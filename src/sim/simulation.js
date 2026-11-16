@@ -41,6 +41,7 @@ import { stepLightning } from './lightning.js';
 import { radiationGain, FLAME_TEMP } from './air.js';
 import { AirSolver } from './solverBackend.js';
 import { stepFlameWind } from './flameWind.js';
+import { stepWebs } from './webs.js';
 import { farRadiation } from './farRadiation.js';
 
 const SIGMA = 5.670374e-8; // Stefan–Boltzmann
@@ -239,6 +240,7 @@ export class Simulation {
     stepVacuum(this, dt);
     this.airSolver.step(w, W, D, dt, this); // sim/air.js stepAir + blurRadiation, on the CPU or the GPU
     stepFlameWind(this, dt); // candles and torches in the moving air: lean, flicker, blown out (sim/flameWind.js)
+    stepWebs(this, dt, D); // spider webs: the air at them, dew, heat (sim/webs.js)
     farRadiation(w); // further out: what a burning car radiates onto the house next to it
     w.airG.fill(0);
     w.airGT.fill(0);

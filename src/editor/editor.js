@@ -47,7 +47,7 @@ export const GROUPS = [
   ['Characters', ['squad', 'enemy', 'dragon']],
   ['Fire & fuel', ['woodPile', 'candle', 'candelabra', 'torch', 'burner', 'metalBar', 'gasCylinder']],
   ['Vehicles', ['car', 'helicopter', 'rowBoat', 'motorBoat', 'sailBoat', 'canoe']],
-  ['Furniture & props', ['couch', 'livingRoom', 'sideTable', 'teaCup', 'clothesline', 'statue', 'scannedProp']],
+  ['Furniture & props', ['couch', 'livingRoom', 'sideTable', 'teaCup', 'clothesline', 'statue', 'scannedProp', 'spiderWeb']],
   ['Nature', ['tree', 'grass', 'hedge', 'volcano', 'terrain']],
   // every kind of tree as an object of its own (models/treeObjects.js: oak, willow, pine, birch, ...)
   ['Trees', Object.keys(TREE_OBJECTS)],

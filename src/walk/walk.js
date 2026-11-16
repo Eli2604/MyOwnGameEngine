@@ -28,6 +28,7 @@ import { playerGear, swimAbility, ditchGear } from '../ai/swim.js';
 import { hasSet, stepGas, breathHoldCap, breathRate, diveAbility, waterLoad, packedDiveKit, gearUpTime, finishGearUp, diveKitName, WATER_VIS } from '../ai/dive.js';
 import { useSmithy } from '../sim/smithy.js';
 import { flameHold, blowOutFlame, relight } from '../sim/flameWind.js';
+import { tearWebs } from '../sim/webs.js';
 
 const EYE_STAND = 1.65;
 const EYE_CRAWL = 0.7;
@@ -1701,6 +1702,8 @@ export class Walkthrough {
     this.stride += Math.hypot(this.pos.x - (this.lastStep?.[0] ?? this.pos.x), this.pos.z - (this.lastStep?.[1] ?? this.pos.z));
     const stepV = this.stride / Math.max(1e-3, w.time - (this.strideT ?? w.time - 1));
     this.lastStep = [this.pos.x, this.pos.z];
+    // spider webs in your way tear (sim/webs.js)
+    if (w.webs?.length && tearWebs(w, [this.pos.x, this.pos.y + (this.crawl ? 0.3 : 0.9), this.pos.z], 0.3, this.crawl ? 0.3 : 0.9)) this.say('You walk into a spider web', 1.5);
     if (this.stride > (this.crawl ? 0.5 : stepV > 2.2 ? 1.2 : 0.75) && !this.swimming) {
       // (the same rule as the soldiers': ai/perception.js stepNoise: your pace, the ground, your kit's rattle)
       const under = w.voxelAt(this.pos.x, this.pos.y - w.h * 0.5, this.pos.z);
