@@ -293,7 +293,7 @@ Decided: a full rename. The internal kind becomes `'human'` everywhere, not only
 - a mirror peek sees the threat while his head stays unseen;
 - an old scene with `kind:'soldier'` still loads.
 
-**Open choice:** do the swords use the anatomy wound model (8) from day one? Recommended: yes, it is the same `WEAPONS` table.
+**Decided:** swords use the anatomy wound model (8) from day one: cut, thrust and blunt profiles in the same `WEAPONS` table. So 8 must be in place before the sword weapons ship (see the order of work).
 
 ---
 
@@ -679,7 +679,7 @@ Full wishbone joint chains (arms of about 5–40 kg against a 2 t chassis) in a 
 - a 50 km/h side impact dents the door and does not detach it, and 90 km/h breaks the door off as its own body;
 - the perf budget holds.
 
-**Open choice:** should dent deformation be vertex-level on meshes (recommended for looks), or only voxel-level?
+**Decided:** dents deform the part meshes at vertex level (a displacement field per part in body space). The voxels follow coarsely for fire and heat.
 
 ---
 
@@ -690,7 +690,7 @@ Full wishbone joint chains (arms of about 5–40 kg against a 2 t chassis) in a 
 | 1 | F1, F5; **10 Temple** (with F2); **1 Webs**; **9 Sound** | Small to medium, visible, mostly independent. They prove F1 and F2 on a contained scene. |
 | 2 | **2 Gas grenades** | Needs F1 and F2. Gives the squads a new tool before their AI is reworked. |
 | 3 | F3, F4; **3a–3d Human, archetypes (pass 1), skill tree and UI**; **6 Radio hit** | Both foundations are needed by everything after this. The radio hit is small once F4 exists. |
-| 4 | **8 Anatomy** (with its compatibility views), then **3e Military acts** (the takedown needs wounds at a site) | |
+| 4 | **8 Anatomy** (with its compatibility views), then the **sword weapons** for knight and samurai, then **3e Military acts** | Swords and the takedown both need wounds at a site. Until then, the knight and samurai carry only their phase-3 looks. |
 | 5 | **4 Squad tree and ambush**; **7 Headset and command intel** (needs 6) | |
 | 6 | F6, F7; **5 Climbing** | Large and self-contained. |
 | 7 | **11 SUV** | The largest piece, with its own physics refactor. It can run in parallel with phases 3–6 on its own branch. |
@@ -706,4 +706,5 @@ Every phase ends with: README sections updated (including correcting the false "
 5. **Rename**: a full change of the internal kind to `human`. Old saved files are converted on load.
 6. **Field of view**: a forward field of view for **all teams**, with the team's sectors covering all round. Existing scenarios need re-tuning.
 
-Still open: swords on the anatomy model from day one (3), and dents at mesh level (11).
+7. **Swords** use the anatomy wound model from day one, so the sword weapons come after 8.
+8. **Car dents** deform the meshes at vertex level.
