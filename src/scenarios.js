@@ -443,6 +443,15 @@ export const SCENARIOS = {
       { type: 'squad', params: { unit: 'Charlie', side: 'red', skill: 'veteran', threatX: 0, threatZ: 40 }, x: 20, z: 6 },
     ],
   },
+  temple: {
+    name: 'Temple: the great door and the candles',
+    description: "A stone temple on a podium at dusk, the wind blowing at its great door. Inside, candles burn on the altar, on stands down the nave and in niches in the side walls; incense smoulders in two braziers by the door. The wind here keeps its mass (a pressure solve on the air grid: sim/airPressure.js): it goes round the temple and over its roof, and gets in only where it can also get out. With the great door shut the hall is open on one side only (the back door, three high slits over the altar): the air inside hardly stirs and the candles burn still. Open the great door (walk up to it, E) and a draught runs the length of the hall and out at the back: the incense smoke streams towards the altar, the candles in its way lean, flicker and go out one by one (sim/flameWind.js), the ones in the niches, out of the stream, keep burning. Close it again and the air settles. Change the wind's speed and direction in the weather panel and watch what changes.",
+    world: { size: [40, 13, 28], h: 0.2, ground: 'soil', airPressure: true },
+    weather: w({ ambient: 12, humidity: 0.6, windSpeed: 6, windDir: 0, time: 19.6, season: 'autumn' }),
+    timeScale: 1,
+    view: { camera: [-16, 7, 12] },
+    objects: [{ type: 'temple', params: {}, x: 22, z: 14 }],
+  },
   droneCamp: {
     name: 'Military camp: drone operations desk',
     description: 'A camp with a swarm of drones flown by the group logic of the drones repo (vendor/drones); a drone operator walks to his desk with a monitor per drone and a tactical map; jammers cut the link to the camp or GNSS.',

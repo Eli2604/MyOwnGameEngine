@@ -92,6 +92,7 @@ export class GpuAirSolver {
   /** Why this World can not run on the GPU (null: it can). */
   unsupported(w) {
     if (w.stirrers?.some((s) => s.kind !== 'vortex')) return 'wind hoses / jets in the air (CPU only)';
+    if (w.airPressure) return 'the wind kept round buildings by a pressure solve (CPU only)';
     const lim = this.device.limits;
     const big = 4 * w.NA * Math.max(N_FIELDS, GEOM_LEN(1));
     if (big > lim.maxStorageBufferBindingSize || big > lim.maxBufferSize) return `air grid too large for this GPU (${(big / 2 ** 20).toFixed(0)} MB buffer)`;

@@ -27,6 +27,7 @@ import { emitSound, stepNoise, BEAM } from '../ai/perception.js';
 import { playerGear, swimAbility, ditchGear } from '../ai/swim.js';
 import { hasSet, stepGas, breathHoldCap, breathRate, diveAbility, waterLoad, packedDiveKit, gearUpTime, finishGearUp, diveKitName, WATER_VIS } from '../ai/dive.js';
 import { useSmithy } from '../sim/smithy.js';
+import { flameHold, blowOutFlame, relight } from '../sim/flameWind.js';
 
 const EYE_STAND = 1.65;
 const EYE_CRAWL = 0.7;
@@ -352,6 +353,13 @@ export class Walkthrough {
     const dk = nearestDoor(w, p, bd);
     if (dk >= 0) best = { door: dk };
     if (!best) {
+      // a candle within reach: blow it out (light it again with the fire torch, 2)
+      const cd = w.heaters.find((ht) => ht.kind === 'candle' && Math.hypot(ht.pos[0] - p[0], ht.pos[1] - p[1], ht.pos[2] - p[2]) < 1.2);
+      if (cd?.on) {
+        blowOutFlame(sim, cd, 'breath');
+        return this.say('You blow the candle out', 2);
+      }
+      if (cd) return this.say('The candle is out: light it with the fire torch (2)', 3);
       // a smith's bellows: work the lever (sim/smithy.js)
       const said = useSmithy(sim, p);
       return this.say(said ?? 'Nothing to use here', said ? 3 : undefined);
@@ -1868,6 +1876,8 @@ export class Walkthrough {
       sim.holdTorch(p, 12000, 0.15);
       this.torching = true;
       this.torchPos = p;
+      // a candle or a wall torch that is out, held in the flame: alight again (sim/flameWind.js)
+      for (const ht of w.heaters) if (!ht.on && flameHold(ht) && Math.hypot(ht.pos[0] - p[0], ht.pos[1] - p[1], ht.pos[2] - p[2]) < 0.35) relight(sim, ht);
     }
     // the bow: the longer you draw (up to 1.2 s), the faster the arrow
     if (this.draw !== undefined) this.draw = Math.min(1.2, this.draw + dt);

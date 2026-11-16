@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { torchWall } from '../sim/patches.js';
+import { flameHold } from '../sim/flameWind.js';
 import { lod } from './lod.js';
 import { raycastDrawn, nearestVoxel, toSim } from './pickThings.js';
 
@@ -273,17 +274,31 @@ export class TorchRenderer {
       const o2 = w.o2[a] ?? 0.232;
       const f = ht.on ? Math.max(0, Math.min(1, (o2 - 0.135) / 0.097)) : 0;
       const s = it.seed;
-      const flick = 0.85 + 0.15 * Math.sin(time * 17 + s) * Math.sin(time * 6.3 + s * 2);
+      // in a draught the flame leans downwind, shortens and flickers, the more the nearer it is to
+      // being blown out (sim/flameWind.js keeps the air it feels: ht.wind)
+      const wv = ht.wind;
+      const ws = wv ? Math.hypot(wv[0], wv[2]) : 0;
+      const lean = ws > 0.01 ? Math.min(1, ws / (flameHold(ht) ?? 12)) : 0;
+      const flick = 0.85 + (0.15 + 0.35 * lean) * Math.sin(time * (17 + 20 * lean) + s) * Math.sin(time * 6.3 + s * 2);
       // (a candle's flame is a small teardrop, ~4 cm, that hardly flickers in still air)
       const k = it.candle ? 0.14 * size : size;
-      const hgt = (0.32 + 0.06 * Math.sin(time * 11 + s)) * f * (it.candle ? 0.96 + 0.04 * flick : flick) * k;
+      const hgt = (0.32 + 0.06 * Math.sin(time * 11 + s)) * f * (it.candle ? 0.96 + (0.04 + 0.5 * lean) * flick : flick) * k * (1 - 0.4 * lean);
       it.flame.visible = f > 0.02;
       it.core.visible = f > 0.02 && lv === 0;
-      it.flame.scale.set(0.17 * k * f * (0.9 + 0.1 * Math.sin(time * 9 + s)), hgt, 1);
+      it.flame.scale.set(0.17 * k * f * (0.9 + 0.1 * Math.sin(time * 9 + s)) * (1 + 0.5 * lean), hgt, 1);
       // (the patch's flame position is over its top burning voxel; the drawn flame's base sits 5 cm under its origin)
-      const [ox, oy, oz] = off ? [off[0], off[1] + 0.04 * k, off[2]] : [0, 0, 0];
+      let [ox, oy, oz] = off ? [off[0], off[1] + 0.04 * k, off[2]] : [0, 0, 0];
+      if (lean > 0) {
+        // downwind, in the flame's own frame (a torch's is turned about y)
+        const r = it.obj.rotation.y;
+        const ux = wv[0] / ws;
+        const uz = wv[2] / ws;
+        const d = 0.6 * lean * hgt;
+        ox += (Math.cos(r) * ux - Math.sin(r) * uz) * d;
+        oz += (Math.sin(r) * ux + Math.cos(r) * uz) * d;
+      }
       it.flame.position.set(ox, oy - 0.05 * k + hgt * 0.42, oz);
-      it.core.position.set(ox, oy - 0.05 * k + hgt * 0.25, oz);
+      it.core.position.set(ox * 0.6, oy - 0.05 * k + hgt * 0.25, oz * 0.6);
       it.core.scale.set(0.08 * k * f, hgt * 0.55, 1);
       it.flame.material.opacity = 0.9 * flick;
       it.head.material.emissiveIntensity = it.candle ? 0.12 * f : 0.22 * f * flick + 0.03;

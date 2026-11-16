@@ -88,6 +88,12 @@ export class DetailPatches {
     // blasts: candles and torches near one are blown out
     for (; this.seen < w.events.length; this.seen++) {
       const e = w.events[this.seen];
+      // the wind (or a hand) put the coarse flame out, or lit it again (sim/flameWind.js): so the patch's
+      if (e.type === 'flameOut' || e.type === 'flameLit') {
+        const p = this.list.find((q) => q.ht === e.heater);
+        if (p?.sim) e.type === 'flameOut' ? p.blowOut() : p.light?.();
+        continue;
+      }
       if (e.type !== 'explosion') continue;
       const R = Math.max(3, (e.radius ?? 1) * 3);
       for (const p of this.list) if (p.blowsOut && dist(p.ht.pos, e.pos) < R) p.blowOut();
@@ -199,6 +205,7 @@ class Patch {
 
   wake() {
     if (!this.sim) this.build();
+    else if (this.ht.out && this.blowsOut) this.blowOut(); // blown out while it slept
     this.awake = true;
     // a candle lit again in the coarse world while this one is out (or the reverse)
     this.offset = this.coarse.world.time - this.sim.world.time;
@@ -278,7 +285,8 @@ class Patch {
     this.hrr += (this.sim.stats.hrr - this.hrr) * 0.2;
     const burning = this.hasFlame();
     this.ht.power = Math.max(0, this.hrr);
-    this.ht.on = burning;
+    // (blown out in the coarse world: it stays out until it is lit again, sim/flameWind.js)
+    this.ht.on = burning && !this.ht.out;
     this.ht.patchLive = this.live;
   }
 

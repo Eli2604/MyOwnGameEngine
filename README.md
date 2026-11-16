@@ -1553,6 +1553,39 @@ Calibration targets used during development (`npm run headless`):
 | 11 kg propane cylinder in a fire | relief valve opens around 17.5 bar; blocked valve: overfill and burst within minutes | vents at 17.5 bar after ~1.5 min; bursts at ~90 bar after ~2 min |
 | Car fuel tank in a car fire | thin tank fails and leaks; explosions are very rare | splits, pool fire to ~10 MW |
 
+### Wind through doorways: the pressure solve (sim/airPressure.js); candles in a draught (sim/flameWind.js)
+
+By default the wind indoors is a flat share of the wind outside (`windShelter`: 1 under the open
+sky, 0.12 under any roof, 0 in a closed room). A scene can ask for wind that keeps its mass
+instead (`world.airPressure: true`; the **Temple** scenario does):
+
+- The weather's wind is laid on the cells under the open sky (with its height profile) and comes
+  into the domain through its open sides and top. A pressure solve (u = u_laid − ∇φ, ∇·u = 0,
+  the faces' open fractions as the weights) takes out what does not keep its mass. So the wind
+  goes round a building and over its roof; a closed room has none; a room with openings on one
+  side has hardly any; a door on the windward side and an opening on the leeward one give a
+  draught straight through. When the wind turns, the draught reverses.
+- The solve is linear in the wind, so it is done once for a unit wind along x and once along z.
+  Every step the field is windX · U_x + windZ · U_z, so gusts and veering cost a blend, not a solve.
+- The solve uses conjugate gradients preconditioned by a geometric multigrid V-cycle
+  (piecewise-constant aggregation). It runs again only when the geometry changes (a door, a
+  wall burnt through: `world.regionHash`), two iterations a step. The air keeps the last
+  converged field until the new one has converged, then follows it over ~0.6 s, so a door flung
+  open gives a gust that settles. At load it is solved to the end. The temple's 231 000 air
+  cells take ~20 iterations, ~90 ms each, on the CPU. It runs on the CPU only for now: a scene
+  with it does not use the GPU air solver.
+
+**Candles and torches in the wind** (`sim/flameWind.js`):
+- A small open flame stays lit while the air past it is slower than it can hold against: a
+  candle ~1 m/s, a guarded one ~3.2 m/s, a wall torch ~12 m/s.
+- The air is read at the wick (`sim/airAt.js`: trilinear between the air cells' centres) and
+  followed over ~0.25 s. Between 80 % and 100 % of its limit a gust may take it.
+- Blown out: `ht.on = false`, `ht.out = 'wind'`, a `flameOut` event (its detail patch puts its
+  own flame out too), and a wisp of smoke. The drawn flame leans downwind, shortens and
+  flickers the nearer it is to going out (`ht.wind`, render/torches.js).
+- In the walk-through **E** by a candle blows it out. Held in the fire torch's flame (tool 2), a
+  candle or torch that is out lights again (`relight`).
+
 ### Performance: only what is doing something is computed
 
 Big scenes are split twice over:

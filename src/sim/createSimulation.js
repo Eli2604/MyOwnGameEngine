@@ -3,6 +3,8 @@ import { Simulation } from './simulation.js';
 import { defaultWeather, exposureOf, INSIDE_AIR, liveWeather } from './weather.js';
 import { toggleDoor } from './doors.js';
 import { initVacuum } from './vacuum.js';
+import { updateRegions } from './oxygen.js';
+import { primeWindPressure } from './airPressure.js';
 import { DetailPatches } from './patches.js';
 import { initSnow } from './snow.js';
 import { enableRigidBodies } from '../physics/simPhysics.js';
@@ -31,6 +33,8 @@ export function createSimulation(scene, prebuilt = null) {
   scene = sc;
   // (a world built ahead, in the background: sim/prebuild.js, from the same description)
   const { world, ignitions, spawn } = prebuilt ?? buildScene({ ...scene, weather });
+  // the wind made to keep its mass round buildings and through doorways (sim/airPressure.js): opt-in per scene
+  if (scene.world?.airPressure) world.airPressure = true;
   world.dark = !!scene.view?.dark; // underground: a light where there should be none is noticed
   world.indoor = !!(scene.indoor ?? zone?.indoor) || exposure !== 'outdoor'; // no sky over it: no snow
   if (weather.snowCover > 0 || world.snowDepth0) initSnow(world, weather.snowCover); // snow lying when it starts (outdoors; a terrain's snowfields too)
@@ -42,6 +46,11 @@ export function createSimulation(scene, prebuilt = null) {
   sim.spawn = scene.walkStart ?? spawn ?? defaultSpawn(world);
   world.doors.forEach((d, k) => d.startOpen && toggleDoor(sim, k, true));
   if (world.vacuum) initVacuum(world); // the cabin has air, space around it none
+  if (world.airPressure) {
+    // (solved now, while the scene loads: the doors as they start)
+    updateRegions(world);
+    primeWindPressure(world);
+  }
   world.events.length = 0;
   sim.markers = [];
   const custom = scene.fireStarts?.length ? scene.fireStarts : null;

@@ -9,6 +9,7 @@ import { O2_AIR } from './world.js';
 import { conserveO2 } from './oxygen.js';
 import { stirAir } from './stirrers.js';
 import { applyDrag } from './bodyAir.js';
+import { stepWindPressure, windProfile } from './airPressure.js';
 
 const CP_AIR = 1005;
 const MAX_AIR_T = 1250;
@@ -170,6 +171,10 @@ export function stepAir(w, W, D, dt, sim) {
   const windTurb = 0.05 * Math.hypot(D.windX, D.windZ);
   const turbAmp = 0.15 + windTurb;
   const shelter = windShelter(w);
+  // the wind made to keep its mass round what stands in it (sim/airPressure.js), where the world asks for it
+  const press = !!w.airPressure;
+  if (press) stepWindPressure(w, D, dt);
+  const { windU, windV, windW } = w;
   // separable turbulence: products of per-axis waves, recomputed per step
   const tx = turbTable(w, 'tx', anx, 1.7, 2.3, t);
   const ty = turbTable(w, 'ty', any, 0.9, -3.1, t);
@@ -179,8 +184,7 @@ export function stepAir(w, W, D, dt, sim) {
   for (let az = 0; az < anz; az++)
     for (let ay = 0; ay < any; ay++) {
       const height = (ay + 0.5) * ah;
-      let prof = Math.pow(Math.max(height, 0.05) / 2, 0.2);
-      if (prof > 1.3) prof = 1.3;
+      const prof = windProfile(height);
       let buoyF = 2.0;
       if (fog > 0 && height > inversionH) buoyF *= 1 - 0.85 * fog; // inversion caps the plume
       const wx = D.windX * prof;
@@ -222,12 +226,13 @@ export function stepAir(w, W, D, dt, sim) {
         // flow only through the open part of the face it comes through
         const sw = shelter[a];
         const tbw = (turbAmp - windTurb * (1 - sw)) * (1 + flame[a] * 2); // indoors, no wind-driven gusting (the fire still stirs the air)
-        let u = (wx * sw + ex + tbw * (tx[ax] * tzv * 0.6 + tyv * 0.4)) * o2;
+        // (with the pressure solve the wind is its own field, already held back by closed faces)
+        let u = ((press ? 0 : wx * sw) + ex + tbw * (tx[ax] * tzv * 0.6 + tyv * 0.4)) * o2;
         u *= u > 0 ? (ax > 0 ? passX[a - 1] : 1) : passX[a];
-        vx[a] = u;
-        let q = (wz * sw + ez + tbw * (tz2v * tx2[ax] * 0.6 - tyv * 0.4)) * o2;
+        vx[a] = press ? u + windU[a] : u;
+        let q = ((press ? 0 : wz * sw) + ez + tbw * (tz2v * tx2[ax] * 0.6 - tyv * 0.4)) * o2;
         q *= q > 0 ? (az > 0 ? passZ[a - sxy] : 1) : passZ[a];
-        vz[a] = q;
+        vz[a] = press ? q + windW[a] : q;
         let v = (up + tb * 0.5 * tx2[ax] * tyv) * open;
         v *= v > 0 ? (ay > 0 ? passY[a - anx] : 1) : passY[a];
         if (v > 0 && ay + 1 < any && passY[a] < 0.25) v *= passY[a] * 4; // under a ceiling
@@ -241,6 +246,7 @@ export function stepAir(w, W, D, dt, sim) {
             v -= d;
           }
         }
+        if (press) v += windV[a]; // (up over a roof, down behind it)
         if (ay === 0 && v < 0) v = 0;
         vy[a] = v;
         if (suck) {
