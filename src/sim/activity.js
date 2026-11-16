@@ -63,6 +63,7 @@ export function updateActivity(sim, D) {
   raw.fill(0);
   const Tamb = w.ambient;
   const { airT, smoke, steam, fgas, supp, o2, flame, radField } = w;
+  const gas = w.gas; // (tear gas, where a canister has gone off: sim/gas.js)
   const o2Rest = w.vacuum ? -1 : O2_AIR;
   // gas
   for (let az = 0; az < anz; az++) {
@@ -76,6 +77,7 @@ export function updateActivity(sim, D) {
           T > T_AIR || T < -T_AIR ||
           smoke[a] > SMOKE || steam[a] > SMOKE || fgas[a] > FGAS || supp[a] > 1e-6 || flame[a] > 0.01 ||
           radField[a] > RAD ||
+          (gas && gas[a] > 1e-9) ||
           (o2Rest > 0 && (o2[a] < o2Rest - 0.002 || o2[a] > o2Rest + 0.002) && o2[a] > 1e-4)
         )
           raw[byo + ((ax / AB) | 0)] = 1;

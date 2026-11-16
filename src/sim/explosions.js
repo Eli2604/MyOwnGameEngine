@@ -6,12 +6,13 @@ const GROUND = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gra
 // a tree's wood and its foliage (models/tree.js)
 const TREE_WOOD = new Set(['oak', 'pine', 'willow', 'bark', 'deadWood'].map((n) => MAT[n]).filter(Boolean));
 const FOLIAGE = new Set(['leaves', 'needles', 'twigs'].map((n) => MAT[n]).filter(Boolean));
-import { raySolid, bulletHole } from './wounds.js';
+import { raySolid, bulletHole, addDecal } from './wounds.js';
 import { boatBlast } from './boats.js';
 import { F_FALLING, F_ANCHOR } from './world.js';
 import { launchVoxel } from './vessels.js';
 import { fellTree } from './trees.js';
 import { blastVehicles } from '../physics/vehicleCore.js';
+import { stepCanister } from './gas.js';
 
 /**
  * Explosions (hand grenades) and gas pipes.
@@ -200,6 +201,13 @@ export function explode(sim, center, E, opts = {}) {
   w.structureDirty = true;
   w.listDirty = true;
   w.events.push({ type: 'explosion', pos: center, time: w.time, energy: E, radius: blastR, name: opts.name ?? 'grenade', flash: opts.flash !== false });
+  // scorched where the fireball met a surface: the ground under it, a wall beside it
+  if (opts.flash !== false) {
+    for (const dir of [[0, -1, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1]]) {
+      const s = raySolid(w, center, dir, dir[1] ? blastR : blastR * 0.6);
+      if (s) addDecal(w, s.p, s.n, Math.min(2.5, blastR * (dir[1] ? 0.55 : 0.35) * (1 - (0.5 * s.t) / blastR)), 'scorch');
+    }
+  }
   emitSound(w, { pos: center, loudness_dB: opts.name === 'grenade' || !opts.name ? LOUDNESS.grenade : LOUDNESS.explosion, kind: 'explosion' });
   sim.ai?.blast(center, blastR);
   sim.dragonAI?.blast(center, blastR);
@@ -319,7 +327,7 @@ export function stepProjectiles(sim, dt) {
         const prev = g.p.slice();
         for (let c = 0; c < 3; c++) g.p[c] += g.v[c] * sdt;
         // enemies in the way
-        if (type !== 'grenade' && sim.hitEnemy && sim.hitEnemy(g.p, type, g)) {
+        if ((type === 'arrow' || type === 'rocket') && sim.hitEnemy && sim.hitEnemy(g.p, type, g)) {
           hit = true;
           g.gone = type === 'arrow';
           break;
@@ -355,6 +363,11 @@ export function stepProjectiles(sim, dt) {
     if (type === 'grenade') {
       if (g.fuse <= 0) explode(sim, g.p, g.energy, { name: 'grenade' });
       else keep.push(g);
+      continue;
+    }
+    if (type === 'gas' || type === 'smoke') {
+      // a tear-gas or smoke canister: its fuse, then its burn where it lies (sim/gas.js)
+      if (stepCanister(sim, g, dt)) keep.push(g);
       continue;
     }
     if (type === 'flash') {

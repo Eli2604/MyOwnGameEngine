@@ -10,6 +10,7 @@ import { conserveO2 } from './oxygen.js';
 import { stirAir } from './stirrers.js';
 import { applyDrag } from './bodyAir.js';
 import { stepWindPressure, windProfile } from './airPressure.js';
+import { stepGas } from './gas.js';
 
 const CP_AIR = 1005;
 const MAX_AIR_T = 1250;
@@ -437,6 +438,8 @@ export function stepAir(w, W, D, dt, sim) {
     steamTotal += steam[a];
   }
   // closed spaces hold exactly their oxygen inventory
+  // tear gas (sim/gas.js), carried by this step's air
+  if (w.gas) stepGas(w, dt, D);
   conserveO2(w);
   sim.stats.smoke = smokeTotal;
   sim.stats.steam = steamTotal;

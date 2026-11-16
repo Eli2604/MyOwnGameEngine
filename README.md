@@ -1586,6 +1586,50 @@ instead (`world.airPressure: true`; the **Temple** scenario does):
 - In the walk-through **E** by a candle blows it out. Held in the fire torch's flame (tool 2), a
   candle or torch that is out lights again (`relight`).
 
+**Spider webs** (model `spiderWeb`, editor group *Furniture & props*; `sim/webs.js`,
+`render/webs.js`):
+- An orb web (radials and a capture spiral) or a cobweb tangle. It has no voxels: put it on its
+  own anywhere, or as a child of any object (a house, a chair, a temple).
+- It hangs from what is round it. Rays in its plane find its anchors in the voxels (a corner, a
+  doorframe, between a column and a wall). With fewer than three, or none from above and both
+  sides, there is nothing to hang it from and it is not drawn.
+- It sways in the air at its hub (`sim/airAt.js`, so a draught through a door or a fan moves it
+  too). The sway is a damped oscillator pushed mostly by the air through its plane, capped at a
+  third of its radius.
+- Dew beads on it in damp air (fog, rain, near the dew point, a dewy morning) and dries in warm
+  dry air. It weighs the web down and makes it swing slower.
+- It is gone in hot gas (over 120 °C) and tears when you walk through it.
+- It is drawn only close up: the threads above ~35 px on the screen, the drops above ~110 px.
+
+### Tear gas and smoke grenades (sim/gas.js)
+
+- **The gas spreads gradually.** A canister (thrown by you or a soldier) pops after its fuse
+  and burns for 30 s, putting out ~2.5 g/s of CS. The cloud is seen by the white smoke it burns
+  off. The agent is a field of its own (`world.gas`), made the first time one goes off.
+  - It is carried by the air's velocity, so the weather's wind, a fan's jet and the draught
+    through a doorway (with the pressure solve) push it.
+  - It settles a little (heavier than air), mixes through open faces only (a closed door holds it,
+    an open one lets it out) and breaks down over ~15 min.
+  - A closed room keeps exactly what is in it, as the oxygen model keeps its inventory.
+  - While there is gas the air runs on the CPU.
+- A **smoke grenade** puts a dense smoke into the `smoke` field (coloured, 50 s). It hides
+  what is behind it from everyone (sight through the voxels counts it) and hurts no one.
+- **Breathing it** (every man, and you): a dose in mg·min/m³ at his face unless his mask is on.
+  Out of it, it wears off over a couple of minutes.
+  - Past ~2: his eyes stream and he coughs (heard, so it gives him away), aims worse and notices
+    slower (`m.gasK`).
+  - Past ~8: he is out of the fight (stunned) and paths keep him out of the cloud.
+- **Masks**: a man with one in his kit pulls it on (a few seconds) as soon as he smells it;
+  masked, the gas does nothing to him. Even those few seconds in a dense cloud are enough to
+  put him down.
+- **Squads** (the squad model's *Gas*: masks, or masks and a tear-gas grenade each):
+  - In a room breach a man with tear gas throws it in instead of the flashbang. The team masks
+    up first and goes in once it has filled the room.
+  - A threat that has dug in (not moved for 8 s) gets tear gas thrown on it ("Gas, gas, gas!").
+  - A man down under too much fire to reach gets screened with smoke (`host.smoke`).
+- **You**: **3** again picks the next grenade (frag, tear gas, smoke). Without your mask (**M**)
+  your eyes stream (the view fogs), you cough, and the HUD tells you to mask up.
+
 ### Performance: only what is doing something is computed
 
 Big scenes are split twice over:
@@ -1812,6 +1856,26 @@ source (`audio/physics.js`, used by `audio/sound.js`):
   (a far crash comes late and dull), muffled through walls (line of sight) and under water.
 - **CPU**: at most 28 one-shots at a time (a quiet one is dropped for a louder), three fire voices
   (the loudest regions, the rest merged), less detail with distance.
+
+**Gunfire, rounds and what they hit.** Every shot is a `shot` event (`sim/wounds.js shoot`):
+muzzle, where the round ended, weapon, its speed and energy (`BALLISTICS`: rifle 910 m/s, MG
+850, shotgun 400, a subsonic 9 mm 330).
+- **The report** of every other gun is placed where it was fired: by its energy, late and dull
+  from far. Your own shots are played by the walk-through.
+- **A round past you** (`audio/physics.js bulletPass`):
+  - **Supersonic**: its crack, the Mach cone sweeping over you (at (t + d/tan θ)/v, sin θ = c/v),
+    which comes before the report from the muzzle, louder the nearer it passes (an N-wave, ~d^−¾).
+  - **Subsonic**: a whizz falling in pitch, heard only within a few metres.
+- **What it hits** (`bulletImpact`): struck in its own material (modal synthesis, as any impact),
+  with dust or splinters. The hole matches what it is in (`surfaceClass`): a bright ring round a
+  dent in steel, splintered wood, chipped stone.
+- **Ricochets**: at a graze (under ~15°) off steel or stone a round glances off (most of the time).
+  It leaves a bright scar, flies on tumbling with its energy cut (a tracer, a falling whine past
+  you), and may strike again.
+- **Rounds into people**: a smack, or the knock and ring of a plate that stops it. The knife and
+  the fists have impact sounds too.
+- **Glass**: a breaking pane throws glinting shards (`render/shards.js`) that tinkle as they land.
+- **Blasts** scorch the ground and the walls next to them (`scorch` decals).
 
 ### Floating: Archimedes (boats, the carrier)
 

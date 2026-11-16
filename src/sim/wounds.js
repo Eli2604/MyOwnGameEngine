@@ -145,11 +145,40 @@ export function splatter(sim, p, dir, amount = 1) {
 }
 
 /** A mark on a surface: blood, or a bullet / arrow hole. */
-export function addDecal(w, p, n, r, kind) {
-  w.decals.push({ p: p.slice(), n: n.slice(), r, kind, t: w.time, seed: Math.random() });
+export function addDecal(w, p, n, r, kind, tone = null) {
+  w.decals.push({ p: p.slice(), n: n.slice(), r, kind, t: w.time, seed: Math.random(), ...(tone ? { tone } : {}) });
   if (w.decals.length > 900) w.decals.splice(0, w.decals.length - 900);
   w.decalVersion = (w.decalVersion ?? 0) + 1;
 }
+
+/**
+ * What each round leaves the muzzle with: speed (m/s) and energy (J). For the sound (the report,
+ * the crack of a supersonic round going past: audio/physics.js gunshot, bulletPass) and for what
+ * it does to what it hits (a ricochet off steel or stone).
+ */
+export const BALLISTICS = {
+  rifle: { v: 910, E: 1750 },
+  carbine: { v: 880, E: 1500 },
+  mg: { v: 850, E: 3500 },
+  marksman: { v: 830, E: 3300 },
+  shotgun: { v: 400, E: 2800 },
+  pistol: { v: 330, E: 450 }, // (a heavy 9 mm load: subsonic)
+  arrow: { v: 60, E: 90 },
+};
+
+/** What a surface is to a round: 'metal', 'stone' (concrete, brick, rock), 'wood', 'glass', 'soft' (soil, cloth, foam). */
+export function surfaceClass(M) {
+  if (!M) return 'soft';
+  if (M.shatterTemp !== undefined && M.shatterTemp !== Infinity) return 'glass';
+  if (M.density > 4000) return 'metal';
+  if (M.brittle || (M.density > 1600 && !M.combustible)) return 'stone';
+  if (M.combustible && M.density > 300) return 'wood';
+  return 'soft';
+}
+
+/** The colour of a bullet hole in each (the chipped ring round it: the bare stuff underneath). */
+const HOLE_TONE = { metal: [0.1, 0.1, 0.11], stone: [0.03, 0.03, 0.03], wood: [0.08, 0.05, 0.03], soft: [0.04, 0.035, 0.03] };
+const CHIP_TONE = { metal: [0.78, 0.78, 0.8], stone: [0.65, 0.65, 0.65], wood: [0.72, 0.56, 0.36] };
 
 /** The first solid along a ray (≤ max m): the point on its surface and the face normal. */
 export function raySolid(w, from, dir, max) {
@@ -247,8 +276,13 @@ export function shoot(sim, from, dir, { shooter = null, player = null, range = 8
       if (Math.hypot(r[0] - d[0] * t, r[1] - d[1] * t, r[2] - d[2] * t) < 1.5) e.shotAt = { time: w.time, from: from.slice(), dir: d.slice() };
     }
   }
-  w.tracers.push({ a: from.slice(), b: best ? best.p : wall ? wall.p : [from[0] + d[0] * range, from[1] + d[1] * range, from[2] + d[2] * range], t: w.time });
+  const end = best ? best.p : wall ? wall.p : [from[0] + d[0] * range, from[1] + d[1] * range, from[2] + d[2] * range];
+  w.tracers.push({ a: from.slice(), b: end.slice(), t: w.time });
   if (w.tracers.length > 40) w.tracers.shift();
+  // the shot, for the sound: the report from the muzzle, the crack of the round past whoever it
+  // goes by (audio/sound.js; your own shots you hear from the walk-through)
+  const B = BALLISTICS[weapon] ?? BALLISTICS.rifle;
+  w.events.push({ type: 'shot', pos: from.slice(), end: end.slice(), weapon, speed: B.v, energy: B.E, by: shooter ? 'ai' : 'player', time: w.time });
   if (best?.enemy) {
     best.wound = wound(sim, best.enemy, best.zone, weapon, best.p, d);
     return best;
@@ -263,7 +297,7 @@ export function shoot(sim, from, dir, { shooter = null, player = null, range = 8
     return best;
   }
   if (wall) {
-    bulletHole(sim, wall);
+    bulletHole(sim, wall, 'hole', { dir: d, weapon, range: range - wall.t });
     // through a car's thin skin into its battery pack (sim/batteries.js: the cells it holes short and go into runaway)
     const cells = cellsShot(sim, wall.p, d);
     return cells ? { wall, cells } : { wall };
@@ -272,17 +306,44 @@ export function shoot(sim, from, dir, { shooter = null, player = null, range = 8
 }
 
 /** A bullet (or an arrow) in a wall: a hole, chips of a brittle wall, glass breaks. */
-export function bulletHole(sim, hit, kind = 'hole') {
+export function bulletHole(sim, hit, kind = 'hole', o = {}) {
   const w = sim.world;
   const M = MATERIALS[w.mat[hit.i]];
-  if (M.shatterTemp !== Infinity) {
+  const cls = surfaceClass(M);
+  if (cls === 'glass') {
     w.flags[hit.i] |= F_FALLING; // glass: the pane breaks
     w.structureDirty = true;
     sim.glassNoise?.(hit.i);
-    return;
+    return null;
   }
-  addDecal(w, hit.p, hit.n, kind === 'arrow' ? 0.02 : 0.013, kind);
-  if (M.brittle && sim.rand() < 0.5) addDecal(w, hit.p, hit.n, 0.035, 'chip'); // spalled around the hole
+  const B = BALLISTICS[o.weapon ?? (kind === 'arrow' ? 'arrow' : 'rifle')] ?? BALLISTICS.rifle;
+  // a round that meets steel or stone at a grazing angle glances off (a ricochet): no hole, a
+  // bright scar, and it goes on with what it has left
+  const d = o.dir;
+  const cosI = d ? -(d[0] * hit.n[0] + d[1] * hit.n[1] + d[2] * hit.n[2]) : 1;
+  const ricochet = kind === 'hole' && d && (cls === 'metal' || cls === 'stone') && cosI < 0.26 && sim.rand() < (cls === 'metal' ? 0.85 : 0.6);
+  w.events.push({ type: 'bulletImpact', pos: hit.p.slice(), n: hit.n.slice(), material: M.name, surface: cls, energy: B.E, speed: B.v, ricochet, kind, time: w.time });
+  if (ricochet) {
+    addDecal(w, hit.p, hit.n, 0.02, 'chip', CHIP_TONE[cls]);
+    const r = [d[0] + 2 * cosI * hit.n[0], d[1] + 2 * cosI * hit.n[1], d[2] + 2 * cosI * hit.n[2]];
+    // (a little off the mirror direction, and lower: it tumbles)
+    for (let k = 0; k < 3; k++) r[k] += (sim.rand() - 0.5) * 0.25;
+    const left = Math.max(0, (o.range ?? 40) * 0.5);
+    const from = [hit.p[0] + hit.n[0] * 0.01, hit.p[1] + hit.n[1] * 0.01, hit.p[2] + hit.n[2] * 0.01];
+    const next = left > 1 ? raySolid(w, from, r, left) : null;
+    const end = next ? next.p : [from[0] + r[0] * left, from[1] + r[1] * left, from[2] + r[2] * left];
+    w.tracers.push({ a: from, b: end.slice(), t: w.time });
+    if (w.tracers.length > 40) w.tracers.shift();
+    // (its whine as it goes: audio/sound.js; slower now, tumbling)
+    w.events.push({ type: 'shot', pos: from, end: end.slice(), weapon: o.weapon ?? 'rifle', speed: B.v * 0.6, energy: B.E * 0.3, by: 'ricochet', time: w.time });
+    if (next && (o.bounces ?? 0) < 1) bulletHole(sim, next, 'hole', { ...o, dir: r.map((v) => v / Math.hypot(...r)), range: left - next.t, bounces: (o.bounces ?? 0) + 1 });
+    return { ricochet: true };
+  }
+  addDecal(w, hit.p, hit.n, kind === 'arrow' ? 0.02 : 0.013, kind, kind === 'hole' ? HOLE_TONE[cls] : null);
+  // spalled round the hole (stone), splinters (wood), the bright bare steel round a dent (metal)
+  const chip = cls === 'stone' ? (M.brittle ? 0.5 : 0.3) : cls === 'wood' ? 0.6 : cls === 'metal' ? 0.9 : 0;
+  if (kind === 'hole' && sim.rand() < chip) addDecal(w, hit.p, hit.n, cls === 'metal' ? 0.02 : 0.035, 'chip', CHIP_TONE[cls]);
+  return null;
 }
 
 /** Every step: wounds bleed (health drains, drops fall), drops land as stains. */

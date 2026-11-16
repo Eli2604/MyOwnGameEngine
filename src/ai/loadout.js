@@ -51,7 +51,7 @@ export const SIDEARM = {
   pistol: { label: 'Pistol (9 mm, holster)', kg: 0.9, mag: { rounds: 15, kg: 0.28 }, mags: 2, arms: 'pistol' },
   none: { label: 'None', kg: 0, mag: null, mags: 0, arms: null },
 };
-export const GRENADE_KG = { frag: 0.4, smoke: 0.5, flash: 0.45 };
+export const GRENADE_KG = { frag: 0.4, smoke: 0.5, flash: 0.45, gas: 0.5 };
 /** litres: the room left in it over what it already holds (for the diving kit, ai/dive.js). */
 export const PACK = { none: { label: 'None', kg: 0, litres: 0 }, assault: { label: 'Assault pack (day pack)', kg: 4, litres: 14 }, rucksack: { label: 'Rucksack (full ruck)', kg: 18, litres: 40 } };
 /**
@@ -113,6 +113,8 @@ export const KIT_FIELDS = {
   frag: { min: 0, max: 8, step: 1, label: 'Frag grenades' },
   smoke: { min: 0, max: 4, step: 1, label: 'Smoke grenades' },
   flash: { min: 0, max: 4, step: 1, label: 'Flash-bangs' },
+  gas: { min: 0, max: 4, step: 1, label: 'Tear-gas grenades (CS)' },
+  mask: { bool: true, label: 'Gas mask' },
   pack: { options: Object.keys(PACK), label: 'Backpack' },
   armour: { options: Object.keys(ARMOUR), label: 'Armour' },
   helmet: { bool: true, label: 'Helmet' },
@@ -134,7 +136,7 @@ export const KIT_FIELDS = {
 
 /** A rifleman's kit: the reference load (mobility() 1.0 on the AI's speeds). */
 export const BASE_KIT = Object.freeze({
-  primary: 'rifle', mags: 5, sidearm: 'carbine', sideMags: 2, frag: 2, smoke: 1, flash: 2, pack: 'assault', armour: 'plates', helmet: true, nvg: false,
+  primary: 'rifle', mags: 5, sidearm: 'carbine', sideMags: 2, frag: 2, smoke: 1, flash: 2, gas: 0, mask: false, pack: 'assault', armour: 'plates', helmet: true, nvg: false,
   radio: 'handheld', rope: false, medkit: 'ifak', drone: false, breach: false, knife: true, torch: true, water: 1,
   fins: false, breather: 'none', drybag: false, weights: 0, diveWorn: false,
 });
@@ -258,7 +260,8 @@ export function kitMass(kit) {
   const S = SIDEARM[k.sidearm] ?? SIDEARM.none;
   add(S.label, S.kg);
   if (S.mag) add(`${k.sideMags} sidearm magazines + the one in it`, (k.sideMags + 1) * S.mag.kg);
-  for (const g of ['frag', 'smoke', 'flash']) add(`${k[g]} × ${g === 'flash' ? 'flash-bang' : g} grenade`, (k[g] ?? 0) * GRENADE_KG[g]);
+  for (const g of ['frag', 'smoke', 'flash', 'gas']) add(`${k[g]} × ${g === 'flash' ? 'flash-bang' : g === 'gas' ? 'tear-gas' : g} grenade`, (k[g] ?? 0) * GRENADE_KG[g]);
+  if (k.mask) add('Gas mask (in its pouch)', 0.7);
   add(PACK[k.pack]?.label ?? '', PACK[k.pack]?.kg ?? 0);
   add(ARMOUR[k.armour]?.label ?? '', ARMOUR[k.armour]?.kg ?? 0);
   add(RADIO[k.radio]?.label ?? '', RADIO[k.radio]?.kg ?? 0);
@@ -350,6 +353,7 @@ export function applyKit(m) {
   if (given) {
     m.flashbangs ??= K.flash;
     m.smokes ??= K.smoke;
+    m.gasNades ??= K.gas ?? 0;
     if (K.rope) m.ropes ??= 1;
   }
   if (K.primary === 'none') m.noKnife ??= !K.knife;

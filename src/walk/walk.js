@@ -29,6 +29,7 @@ import { hasSet, stepGas, breathHoldCap, breathRate, diveAbility, waterLoad, pac
 import { useSmithy } from '../sim/smithy.js';
 import { flameHold, blowOutFlame, relight } from '../sim/flameWind.js';
 import { tearWebs } from '../sim/webs.js';
+import { gasAt } from '../sim/gas.js';
 
 const EYE_STAND = 1.65;
 const EYE_CRAWL = 0.7;
@@ -193,7 +194,15 @@ export class Walkthrough {
       if (e.code === 'KeyN') this.toggleFlashlight();
       if (e.code === 'Digit1') this.tool = 'hose';
       if (e.code === 'Digit2') this.tool = 'torch';
-      if (e.code === 'Digit3') this.tool = 'grenade';
+      if (e.code === 'Digit3') {
+        // again: the next kind (a frag, tear gas, smoke: sim/gas.js)
+        if (this.tool === 'grenade') {
+          const kinds = ['frag', 'gas', 'smoke'];
+          this.nade = kinds[(kinds.indexOf(this.nade ?? 'frag') + 1) % kinds.length];
+          this.say({ frag: 'Frag grenade', gas: 'Tear-gas grenade (put your mask on: M)', smoke: 'Smoke grenade' }[this.nade], 2);
+        }
+        this.tool = 'grenade';
+      }
       if (e.code === 'Digit4' && this.ext) this.tool = 'ext';
       if (e.code === 'Digit5' && this.reel) this.tool = 'reel';
       if (e.code === 'Digit6') this.tool = 'bow';
@@ -1004,6 +1013,17 @@ export class Walkthrough {
       const hc = sim.airCellAt(...pts[2]);
       const o2 = hc >= 0 ? (w.o2[hc] / 0.232) * 20.9 : 20.9;
       dmg += Math.min(14, smokeC * 6000) + Math.max(0, (16 - o2) * 1.5) + Math.max(0, (gas - 60) / 25) + Math.max(0, (rad - 3000) / 4000);
+    }
+    // tear gas (sim/gas.js): with the mask off (or broken) your eyes stream and you cough; it
+    // wears off in a couple of minutes in clean air
+    const cs = w.gas ? gasAt(sim, pts[2]) : 0;
+    const breathing = sealed && !this.maskBurst ? 0 : cs;
+    this.gasDose = (this.gasDose ?? 0) * Math.exp(-dt / 120) + (breathing * dt) / 60;
+    this.tears = Math.min(1, Math.max(0, (this.gasDose - 1) / 8));
+    if (this.tears > 0.05 && (this.coughAt ?? 0) < w.time) {
+      this.coughAt = w.time + 1.8 + Math.random() * 2;
+      this.sound.cough?.();
+      emitSound(w, { pos: pts[2], loudness_dB: 62, kind: 'cough', source: 'player' });
     }
     if (dmg > 0) this.hurt(dmg * dt);
     // a little recovery in clean, cool air
@@ -1968,11 +1988,13 @@ export class Walkthrough {
     if (this.throwRequested) {
       this.throwRequested = false;
       const from = [head[0] + aimFwd.x * 0.4, head[1] - 0.1, head[2] + aimFwd.z * 0.4];
-      sim.throwGrenade(from, [aimFwd.x * 9, aimFwd.y * 9 + 2.5, aimFwd.z * 9]);
+      const vel = [aimFwd.x * 9, aimFwd.y * 9 + 2.5, aimFwd.z * 9];
+      if (this.nade === 'gas' || this.nade === 'smoke') sim.throwCanister(this.nade, from, vel);
+      else sim.throwGrenade(from, vel);
     }
 
     // --- mask overlay
-    if (this.el.fog) this.el.fog.style.opacity = String(Math.min(0.75, steam * 40 + Math.max(0, gasT - 60) / 400 + 0.55 * this.donFog));
+    if (this.el.fog) this.el.fog.style.opacity = String(Math.min(0.85, steam * 40 + Math.max(0, gasT - 60) / 400 + 0.55 * this.donFog + 0.7 * (this.tears ?? 0)));
     if (this.el.heat) this.el.heat.style.opacity = String(heat * (0.6 + 0.4 * Math.sin(w.time * 6)));
     const mins = this.air / Math.max(1, lpm);
     const warn = [];
@@ -1981,6 +2003,7 @@ export class Walkthrough {
     if (this.health < 30) warn.push('HEALTH CRITICAL');
     if (!this.sealed) {
       if (exposure && exposure.smokeC * 6000 > 0.4) warn.push('MASK OFF – BREATHING SMOKE');
+      if ((this.tears ?? 0) > 0.05) warn.push('TEAR GAS – MASK ON (M)');
       if (gasT > 60) warn.push('HOT AIR – IT BURNS YOUR AIRWAY');
       if (o2pct < 17) warn.push('LOW OXYGEN');
     }

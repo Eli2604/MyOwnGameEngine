@@ -42,6 +42,7 @@ import { radiationGain, FLAME_TEMP } from './air.js';
 import { AirSolver } from './solverBackend.js';
 import { stepFlameWind } from './flameWind.js';
 import { stepWebs } from './webs.js';
+import { throwCanister, stepGasExposure } from './gas.js';
 import { farRadiation } from './farRadiation.js';
 
 const SIGMA = 5.670374e-8; // Stefan–Boltzmann
@@ -268,6 +269,7 @@ export class Simulation {
     if (w.rivers?.length || w.mills?.length) stepRivers(this, dt); // rivers, the waterfall, water mills (sim/river.js)
     stepProjectiles(this, dt);
     stepWounds(this, dt); // bleeding, drops of blood
+    stepGasExposure(this, dt); // tear gas breathed in: coughing, streaming eyes, out of the fight (sim/gas.js)
     if (w.volcanoes.length) stepVolcanoes(this, dt);
     stepWater(this, dt);
     stepFlood(this, dt);
@@ -1765,9 +1767,24 @@ export class Simulation {
       // a blow, a throw (rig/objects.js ACT_IMPACTS; sim/impact.js): impact(sim, { ... })
       impact: (o) => impact(this, o),
       flashbang: (e, from, vel) => w.projectiles.push({ type: 'flash', p: from.slice(), v: vel.slice(), fuse: 1.5, by: e.unit, resting: false }),
+      // a tear-gas or smoke canister (sim/gas.js)
+      canister: (e, kind, from, vel) => throwCanister(w, kind, from, vel, e),
+      // smoke to screen something (a man down being dragged clear: ai/casualty.js): thrown by e onto `at`
+      smoke: (e, at) => {
+        if ((e.smokes ?? 1) <= 0) return false;
+        e.smokes = (e.smokes ?? 1) - 1;
+        const from = [e.p[0], e.p[1] + 1.6, e.p[2]];
+        const d = Math.hypot(at[0] - from[0], at[2] - from[2]);
+        const T = Math.max(0.9, Math.min(1.6, d / 12));
+        throwCanister(w, 'smoke', from, [(at[0] - from[0]) / T, (at[1] - from[1] + 4.905 * T * T) / T, (at[2] - from[2]) / T], e);
+        return true;
+      },
       // the knife: into you (the torso, or the neck over the collar of your gear)
       // (or into a soldier of another side)
       stab: (e, h) => {
+        // (the sound of it: the blade going in)
+        const hp = h?.p ?? (h === pl() ? h.p : null);
+        if (hp) w.events.push({ type: 'impact', pos: [hp[0], hp[1] + 1.2, hp[2]], materials: ['steel', 'flesh'], energy: 25, mass: 0.3, speed: 4, radius: 0.002, size: 0.3, sizeA: 0.05, time: w.time, kind: 'stab' });
         if (h === pl()) w.playerHits.push({ zone: Math.random() < 0.3 ? 'head' : 'torso', time: w.time, from: [e.p[0], e.p[1] + 1.3, e.p[2]], weapon: 'knife' });
         else if (foe(h)) {
           h.lastHitT = w.time;
@@ -1776,6 +1793,8 @@ export class Simulation {
       },
       // hand-to-hand (ai/melee.js): a punch, a kick or a throw into you
       melee: (e, h, res) => {
+        // (the sound of it: a fist, a foot, a body thrown down)
+        if (res.hit && h?.p) w.events.push({ type: 'impact', pos: [h.p[0], h.p[1] + (res.zone === 'head' ? 1.6 : res.zone === 'legs' ? 0.6 : 1.2), h.p[2]], materials: ['flesh', 'flesh'], energy: res.blocked ? 40 : 120, mass: 1.5, speed: 7, radius: 0.04, size: 0.4, time: w.time, kind: 'blow' });
         if (h === pl()) w.playerHits.push({ zone: res.zone === 'legs' ? 'legs' : res.zone, time: w.time, from: [e.p[0], e.p[1] + 1.3, e.p[2]], weapon: 'fist', melee: res.kind, down: res.down });
         else if (foe(h) && res.hit) {
           // a soldier of another side: the damage through the guard AI (his death), the daze and the fall
@@ -1836,6 +1855,11 @@ export class Simulation {
   }
 
   /** Throw a hand grenade (energy in J; ~0.18 kg of explosive ≈ 0.8 MJ). */
+  /** A tear-gas or smoke canister thrown from p with velocity v (you: the walk-through). */
+  throwCanister(kind, from, vel) {
+    throwCanister(this.world, kind, from, vel, null);
+  }
+
   throwGrenade(from, vel, energy = 8e5, fuse = 2.5) {
     this.world.projectiles.push({ p: from.slice(), v: vel.slice(), fuse, energy, resting: false });
   }

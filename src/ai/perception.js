@@ -360,7 +360,8 @@ export function perceive(obs, target, dt, ctx = {}) {
   else {
     // seen a moment ago, or where they expect him (the threat they know of, watched): at once
     const recent = now - s.seenT < 3 || (ctx.expect && hypot(ctx.expect[0] - at[0], ctx.expect[2] - at[2]) < 3);
-    const rate = noticeRate({ q: d / max(1e-6, range), view, exposure, moving: target.speed ?? (target.moving ? 1.2 : 0), size: target.size ?? 1, camo: target.camo ?? 0, trans, light: max(light, rK), react: prof.react });
+    // (tear gas in his eyes: slower to make anything out, sim/gas.js)
+    const rate = noticeRate({ q: d / max(1e-6, range), view, exposure, moving: target.speed ?? (target.moving ? 1.2 : 0), size: target.size ?? 1, camo: target.camo ?? 0, trans, light: max(light, rK), react: prof.react }) / (obs.gasK > 1 ? obs.gasK : 1);
     s.a = min(1, s.a + rate * dt * (recent ? 6 : 1));
   }
   const seen = s.a >= 1;

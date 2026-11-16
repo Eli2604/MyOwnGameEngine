@@ -102,7 +102,9 @@ export class EnemyAI {
     const w = this.world;
     const a = this.sim.airCellAt(x, y + 1.2, z);
     if (a < 0) return 0;
-    return Math.max(0, (w.airT[a] - 45) / 25) + w.flame[a] * 25 + Math.min(3, (w.smoke[a] / w.ah ** 3) * 2000);
+    // (tear gas: kept out of, unless they have their masks on: sim/gas.js)
+    const gas = w.gas && !this.masked ? Math.min(4, (w.gas[a] / w.ah ** 3) * 1e6 * 0.4) : 0;
+    return Math.max(0, (w.airT[a] - 45) / 25) + w.flame[a] * 25 + Math.min(3, (w.smoke[a] / w.ah ** 3) * 2000) + gas;
   }
 
   /** A* over a 0.4 m grid on the floors, avoiding hazards. Returns a list of points or null. */

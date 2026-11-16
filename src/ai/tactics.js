@@ -459,7 +459,7 @@ function doorAhead(sq, g) {
 
 export function startBreach(sq, g, room, doorP) {
   const al = g.men.filter((m) => !m.dead);
-  const thrower = al.filter((m) => m.squad !== 'MG' && (m.flashbangs ?? 2) > 0).sort((a, b) => d2(a.p, doorP) - d2(b.p, doorP))[0];
+  const thrower = al.filter((m) => m.squad !== 'MG' && ((m.flashbangs ?? 2) > 0 || (m.gasNades ?? 0) > 0)).sort((a, b) => d2(a.p, doorP) - d2(b.p, doorP))[0];
   (sq.cleared ??= new Set()).add(room.key);
   if (!thrower) return;
   // into the room: its middle (or ~3 m past the door)
@@ -500,15 +500,30 @@ export function breachStep(sq, g, dt) {
     // the flashbang in; the bang ~1.5 s later; in right after it
     const m = B.thrower;
     B.thrown = true;
-    m.flashbangs = (m.flashbangs ?? 2) - 1;
     sq.face(m, B.into, 1, 10);
-    sq.setAnim(m, 'throwFlash');
-    m.throwAt = sq.time + TIMES.flashRelease;
-    m.throwTarget = B.into;
-    m.throwKind = 'flash';
-    m.signal = { text: 'FLASHBANG', until: sq.time + 1.8 };
-    sq.host.shout?.(m, 'Flashbang out!');
-    B.goAt = sq.time + TIMES.flashRelease + 1.5 + 0.4;
+    // tear gas instead, if he has it and every man of the team has his mask (sim/gas.js): masks
+    // on, the canister in, and in once it has filled the room
+    const team = sq.members().filter((o) => !o.dead);
+    if ((m.gasNades ?? 0) > 0 && team.every((o) => o.kit?.mask)) {
+      m.gasNades--;
+      for (const o of team) if (!o.maskOn && o.maskAt == null) o.maskAt = sq.time + 3;
+      sq.setAnim(m, 'throwGrenade');
+      m.throwAt = sq.time + 1.0;
+      m.throwTarget = B.into;
+      m.throwKind = 'gas';
+      m.signal = { text: 'GAS, GAS, GAS', until: sq.time + 2 };
+      sq.host.shout?.(m, 'Gas, gas, gas! Masks on!');
+      B.goAt = sq.time + 1.0 + 1.6 + 6;
+    } else {
+      m.flashbangs = (m.flashbangs ?? 2) - 1;
+      sq.setAnim(m, 'throwFlash');
+      m.throwAt = sq.time + TIMES.flashRelease;
+      m.throwTarget = B.into;
+      m.throwKind = 'flash';
+      m.signal = { text: 'FLASHBANG', until: sq.time + 1.8 };
+      sq.host.shout?.(m, 'Flashbang out!');
+      B.goAt = sq.time + TIMES.flashRelease + 1.5 + 0.4;
+    }
   }
   if (sq.time >= B.goAt) {
     sq.breach = null;

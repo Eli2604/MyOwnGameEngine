@@ -22,6 +22,7 @@ import { FlightRenderer } from './flights.js';
 import { HeliRenderer } from './helis.js';
 import { PropsRenderer } from './props.js';
 import { WebRenderer } from './webs.js';
+import { ShardRenderer } from './shards.js';
 import { DoorRenderer } from './doors.js';
 import { TreeRenderer } from './trees.js';
 import { pickScene } from './pick.js';
@@ -136,6 +137,7 @@ export class View {
     this.helis = new HeliRenderer(this.root); // helicopters (ai/helicopter.js)
     this.props = new PropsRenderer(this.root); // masts, radars, deck detail
     this.webs = new WebRenderer(this.root); // spider webs, close up (sim/webs.js)
+    this.shards = new ShardRenderer(this.root); // glass shards falling from a broken pane
     this.doors = new DoorRenderer(this.root); // doors drawn as doors
     this.trees = new TreeRenderer(this.root); // trees: bark and leaves
     this.volcanoes = new VolcanoRenderer(this.root); // volcanoes: basalt cones, glowing craters
@@ -245,6 +247,7 @@ export class View {
     this.props.sunDir = new THREE.Vector3(...this.lightDir(this.weatherNow)).normalize();
     this.props.setWorld(world);
     this.webs.setWorld(world);
+    this.shards.setWorld(world);
     this.doors.setWorld(world);
     this.trees.setWorld(world);
     this.volcanoes.setWorld(world);
@@ -834,6 +837,7 @@ export class View {
     this.helis.update(this.time, dt);
     this.props.update(dt);
     this.webs.update(dt, this.light ?? 1);
+    this.shards.update(dt);
     this.doors.update(dt);
     this.trees.update(this.time, this.cameraLocal());
     this.volcanoes.update(this.time);

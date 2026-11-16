@@ -51,7 +51,7 @@ import { hammerBlow, quenchSizzle, bellowsWhoosh } from './smithSound.js';
 import { heliCrashSound, heliHitSound } from './heliSound.js';
 import { RoomAcoustics } from './roomReverb.js';
 import { footstepVoice } from './footsteps.js';
-import { impactSound, propagate, fireRoar, crackle, steamHiss, metalTick, aggregate, lodFor, windNoise, rainSound, wingBeat, gunshot, decompression, gainOf, dbOf, P_ATM } from './physics.js';
+import { bulletPass, impactSound, propagate, fireRoar, crackle, steamHiss, metalTick, aggregate, lodFor, windNoise, rainSound, wingBeat, gunshot, decompression, gainOf, dbOf, P_ATM } from './physics.js';
 
 const MAX_VOICES = 28;
 const FIRE_VOICES = 3;
@@ -470,9 +470,37 @@ export class SoundScape {
         this.cry(e.pos, 1.2);
       } else if (e.type === 'shout' || e.type === 'lightSeen') {
         this.shout(e.pos); // "who's there?"
+      } else if (e.type === 'shot') {
+        // a round fired: its report from the muzzle (not your own: the walk-through plays that), and
+        // what you hear of the round itself if it goes past you (the crack, a whizz, a ricochet's whine)
+        if (e.by === 'ai') this.gunReport(e);
+        this.bulletBy(e);
+      } else if (e.type === 'canister') {
+        // a gas or smoke canister going off: the pop of its fuse, then the hiss of its burn
+        const pl = this.place(e.pos, 0.6, 3, { ref: 2 });
+        if (pl) {
+          this.noiseTo(pl.out, pl.t0, 0.08, 'bandpass', 900, 1, 0.6 * pl.gain);
+          this.noiseTo(pl.out, pl.t0 + 0.05, 3, 'highpass', 4500, 0.7, 0.35 * pl.gain);
+        }
+      } else if (e.type === 'cough') {
+        // a man in the gas
+        const pl = this.place(e.pos, 0.35, 0.5, { ref: 2 });
+        if (pl) {
+          this.noiseTo(pl.out, pl.t0, 0.12, 'bandpass', 600, 1.5, 0.7 * pl.gain);
+          this.noiseTo(pl.out, pl.t0 + 0.22, 0.1, 'bandpass', 700, 1.5, 0.5 * pl.gain);
+        }
+      } else if (e.type === 'bulletImpact') {
+        this.bulletImpact(e);
+      } else if (e.type === 'enemyHit' && e.pos) {
+        // a round into a man: a dull smack
+        this.impact({ pos: e.pos, materials: ['steel', 'flesh'], energy: 60, mass: 0.01, speed: 300, radius: 0.004, size: 0.3, sizeA: 0.01 });
+      } else if (e.type === 'armourHit' && e.pos) {
+        // a round stopped by a plate: a hard knock and a ring
+        this.impact({ pos: e.pos, materials: ['steel', 'ceramic'], energy: 150, mass: 0.01, speed: 500, radius: 0.004, size: 0.3, sizeA: 0.25 });
       } else if (e.type === 'glass') {
-        // a pane breaking (heat, a blow): glass struck past its strength: shards
+        // a pane breaking (heat, a blow, a round): glass struck past its strength: shards
         this.impact({ pos: e.pos, materials: ['glass', 'glass'], energy: 40, mass: 2, speed: 6, size: 0.8, sizeA: 0.05, radius: 0.01 });
+        this.shardsLanding(e.pos);
       } else if (e.type === 'heliHit' || e.type === 'heliShed' || e.type === 'heliCrash') {
         this.heliEvent(e);
       } else if (e.type === 'spall') {
@@ -1279,6 +1307,76 @@ export class SoundScape {
     this.burst(t, 0.14, 'bandpass', G.cutoff / 2, 1.0, 1.0 * k);
     this.thump(t, 0.5 * k);
     this.burst(t + 0.06, 0.5, 'lowpass', 600, 0.7, 0.3 * k);
+  }
+
+  /** A gun fired by someone else, at e.pos: its report (sim/wounds.js BALLISTICS: the round's energy and speed). */
+  gunReport(e) {
+    const G = gunshot({ energy: e.energy ?? 1700, velocity: e.speed ?? 900 });
+    const pl = this.place(e.pos, G.gain * 1.3, 1.2, { ref: 3 });
+    if (!pl) return;
+    const k = pl.gain;
+    // the muzzle blast: a sharp broadband crack near, a duller boom far (the air takes the highs: place's lowpass)
+    this.noiseTo(pl.out, pl.t0, 0.035, 'highpass', 2000, 0.7, 0.9 * k);
+    this.noiseTo(pl.out, pl.t0, 0.16, 'bandpass', G.cutoff / 2, 0.9, 1.0 * k);
+    this.noiseTo(pl.out, pl.t0 + 0.01, 0.45, 'lowpass', G.boom * 5, 0.7, 0.55 * k);
+  }
+
+  /** A round going past the listener (audio/physics.js bulletPass): the crack, a whizz, a ricochet's whine. */
+  bulletBy(e) {
+    const lp = this.state?.listener?.pos;
+    if (!lp || e.by === 'player') return;
+    const B = bulletPass({ from: e.pos, end: e.end, speed: e.speed ?? 900, listener: lp });
+    if (!B) return;
+    const pl = this.place(B.at, B.gain, 0.6, { ref: 60, noDelay: true });
+    if (!pl) return;
+    const t0 = this.ctx.currentTime;
+    if (e.by === 'ricochet') {
+      // a tumbling round: a whine falling in pitch as it goes by
+      const ctx = this.ctx;
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      const at = t0 + (B.tWhizz ?? B.tCrack ?? 0);
+      o.frequency.setValueAtTime(3200, at);
+      o.frequency.exponentialRampToValueAtTime(900, at + 0.45);
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 2200;
+      bp.Q.value = 2;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.002, 0.3 * pl.gain), at + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
+      o.connect(bp).connect(g).connect(pl.out);
+      o.start(at);
+      o.stop(at + 0.55);
+      return;
+    }
+    if (B.supersonic) {
+      // the shock wave: a snap, sharper the nearer, and the air rushing after it
+      this.noiseTo(pl.out, t0 + B.tCrack, 0.01, 'highpass', 3500, 0.7, 1.2 * pl.gain);
+      this.noiseTo(pl.out, t0 + B.tCrack + 0.004, 0.03, 'bandpass', 1400, 1.2, 0.5 * pl.gain);
+      if (B.dmin < 1.5) this.noiseTo(pl.out, t0 + B.tCrack, 0.12, 'lowpass', 900, 0.7, 0.4 * pl.gain);
+    } else {
+      // a subsonic round: a whizz, higher as it comes, lower as it goes
+      this.noiseTo(pl.out, t0 + B.tWhizz - 0.06, 0.08, 'bandpass', 1800, 5, 0.6 * pl.gain);
+      this.noiseTo(pl.out, t0 + B.tWhizz + 0.02, 0.12, 'bandpass', 1000, 5, 0.6 * pl.gain);
+    }
+  }
+
+  /** A round striking something (sim/wounds.js bulletHole): by what it strikes; a ricochet rings. */
+  bulletImpact(e) {
+    const S = this.impact({ pos: e.pos, materials: ['steel', e.material ?? 'concrete'], energy: (e.energy ?? 1700) * (e.ricochet ? 0.01 : 0.03), mass: 0.01, speed: (e.speed ?? 900) * 0.3, radius: 0.004, size: 0.4, sizeA: 0.01 });
+    // dust or splinters thrown off it
+    const pl = this.place(e.pos, 0.4, 0.4, { ref: 2 });
+    if (pl) this.noiseTo(pl.out, pl.t0 + 0.005, 0.12, 'bandpass', e.surface === 'wood' ? 1500 : e.surface === 'metal' ? 5000 : 3000, 1.5, 0.35 * pl.gain);
+    return S;
+  }
+
+  /** Shards of glass landing after a pane breaks: a tinkle over a second or so. */
+  shardsLanding(p) {
+    const pl = this.place(p, 0.5, 1.6, { ref: 2 });
+    if (!pl) return;
+    for (let n = 0; n < 14; n++) this.noiseTo(pl.out, pl.t0 + 0.25 + Math.random() * 1.2, 0.02 + Math.random() * 0.03, 'bandpass', 3500 + Math.random() * 4500, 8, (0.15 + Math.random() * 0.25) * pl.gain);
   }
 
   thump(t, level) {

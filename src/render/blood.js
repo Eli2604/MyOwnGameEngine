@@ -63,8 +63,8 @@ export class BloodRenderer {
     scene.add(this.group);
     this.meshes = {};
     const plane = new THREE.PlaneGeometry(1, 1);
-    for (const kind of ['blood', 'hole', 'chip', 'arrow']) {
-      const tex = splatTexture(kind === 'arrow' ? 'hole' : kind);
+    for (const kind of ['blood', 'hole', 'chip', 'arrow', 'scorch']) {
+      const tex = splatTexture(kind === 'arrow' || kind === 'scorch' ? 'hole' : kind);
       const mat = new THREE.MeshStandardMaterial({
         map: tex, alphaMap: tex, transparent: true, depthWrite: false, roughness: kind === 'blood' ? 0.35 : 0.95,
         color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
@@ -108,7 +108,7 @@ export class BloodRenderer {
     const w = this.world;
     if (!w) return;
     // decals: rebuilt when there are new ones, recoloured as blood dries
-    const counts = { blood: 0, hole: 0, chip: 0, arrow: 0 };
+    const counts = { blood: 0, hole: 0, chip: 0, arrow: 0, scorch: 0 };
     const n = new THREE.Vector3();
     const p = new THREE.Vector3();
     const s = new THREE.Vector3();
@@ -135,8 +135,18 @@ export class BloodRenderer {
         c[k * 3] = 0.42 - 0.26 * age;
         c[k * 3 + 1] = 0.02 + 0.03 * age;
         c[k * 3 + 2] = 0.02 + 0.02 * age;
+      } else if (d.tone) {
+        // (by what it is in: sim/wounds.js bulletHole: bright bare steel, splintered wood, chipped stone)
+        c[k * 3] = d.tone[0];
+        c[k * 3 + 1] = d.tone[1];
+        c[k * 3 + 2] = d.tone[2];
       } else if (d.kind === 'chip') {
         c[k * 3] = c[k * 3 + 1] = c[k * 3 + 2] = 0.65;
+      } else if (d.kind === 'scorch') {
+        // soot from a blast: black at its middle, fading out
+        c[k * 3] = 0.02;
+        c[k * 3 + 1] = 0.018;
+        c[k * 3 + 2] = 0.016;
       } else {
         c[k * 3] = c[k * 3 + 1] = c[k * 3 + 2] = 0.03;
       }

@@ -321,6 +321,43 @@ export function gunshot({ energy = 1700, velocity = 900 } = {}) {
   return { db, gain: gainOf(db, 120, 2), crack: velocity > C_AIR, cutoff: clamp(1200 + energy, 1500, 6000), boom: clamp(120 - energy / 100, 50, 120) };
 }
 
+/**
+ * A round going past the listener (`from` → `end`, at `speed` m/s): where it passed nearest
+ * (`at`, `dmin` m), and when, from the shot, the listener hears what:
+ *  - supersonic: the crack (the round's shock wave, the Mach cone: it reaches the listener from
+ *    where the round was when its cone swept over him, before the shot's own report arrives from
+ *    the muzzle) at `tCrack`, its level falling slowly with the distance (an N-wave: ~d^−3/4);
+ *  - subsonic: a whizz (the round's wake, Doppler-shifted, falling in pitch as it passes) at
+ *    the time it passes, heard only close (a few metres).
+ * `tReport`: the report from the muzzle. Null if it never came nearer than `maxD` m, or was
+ * past the listener's side the shot came from (no crack heard behind the muzzle).
+ */
+export function bulletPass({ from, end, speed = 900, listener, maxD = 30 }) {
+  const d = [end[0] - from[0], end[1] - from[1], end[2] - from[2]];
+  const len = Math.hypot(d[0], d[1], d[2]);
+  if (!(len > 0.5) || !listener) return null;
+  for (let i = 0; i < 3; i++) d[i] /= len;
+  const r = [listener[0] - from[0], listener[1] - from[1], listener[2] - from[2]];
+  const along = r[0] * d[0] + r[1] * d[1] + r[2] * d[2];
+  if (along < 1.5) return null; // behind the muzzle, or by it: the report, not the round
+  const t = Math.min(len, along);
+  const at = [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t];
+  const dmin = Math.hypot(listener[0] - at[0], listener[1] - at[1], listener[2] - at[2]);
+  if (dmin > maxD || (along > len + 2 && dmin > 2)) return null; // (stopped short of him, not near where it hit)
+  const tReport = Math.hypot(r[0], r[1], r[2]) / C_AIR;
+  const supersonic = speed > C_AIR * 1.05;
+  if (supersonic) {
+    // the cone's half-angle θ (sin θ = c/v) trails the round: it sweeps over him when the round
+    // is dmin / tan θ past the point nearest him
+    const sinT = C_AIR / speed;
+    const tanT = sinT / Math.sqrt(1 - sinT * sinT);
+    const tCrack = (t + dmin / tanT) / speed;
+    return { at, dmin, supersonic, tCrack: Math.min(tCrack, tReport), tReport, gain: Math.min(1.4, 1.2 * Math.pow(Math.max(0.5, dmin), -0.75)) };
+  }
+  if (dmin > 6) return null; // a subsonic round is heard only close by
+  return { at, dmin, supersonic, tWhizz: t / speed, tReport, gain: Math.min(0.8, 0.6 / Math.max(0.5, dmin)) };
+}
+
 /** An explosion of E J: its level and how low it is (a bigger charge, a longer pulse, a lower boom). */
 export function explosion(E) {
   const db = dbOf(0.01 * Math.max(0, E));

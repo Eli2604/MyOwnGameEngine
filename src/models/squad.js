@@ -53,6 +53,7 @@ export default {
     armour: { value: true, label: 'Body armour (plates) and helmets', group: G.kit },
     armourLevel: { value: 'plates', options: Object.keys(ARMOUR).filter((k) => k !== 'none'), label: 'Armour when worn (soft: a vest against pistol rounds and fragments; plates; heavy: side plates, shoulders)', group: G.kit },
     nvg: { value: 'leader', options: ['leader', 'all', 'none'], label: 'Night vision (the leader, everyone, no one)', group: G.kit },
+    gas: { value: 'none', options: ['none', 'masks', 'masks and tear gas'], label: 'Gas: masks (everyone), and a tear-gas grenade each (thrown into a room before they go in, or to flush a held position: sim/gas.js)', group: G.kit },
     packs: { value: 'role', options: ['role', ...Object.keys(PACK)], label: 'Backpacks (role: an assault pack, the radio operator and the rope man a rucksack)', group: G.kit },
     // their weapons' recoil (ai/recoil.js: physical from the cartridge and the weapon, times this) and fire mode
     recoil: { value: 1, min: 0, max: 3, step: 0.05, label: 'Weapon recoil (× the physical)', group: G.fire },
@@ -170,6 +171,8 @@ export function squadMen(p = {}) {
     if (p.armour === false) Object.assign(over, { armour: 'none', helmet: false });
     else if (p.armourLevel && ARMOUR[p.armourLevel]) over.armour = p.armourLevel;
     if (p.nvg === 'all') over.nvg = true;
+    if (p.gas === 'masks' || p.gas === 'masks and tear gas') over.mask = true;
+    if (p.gas === 'masks and tear gas') over.gas = 1;
     else if (p.nvg === 'none') over.nvg = false;
     if (p.packs && p.packs !== 'role' && PACK[p.packs] && role !== 'flame') over.pack = p.packs;
     over.rope = role === 'rope' || coil.has(i);

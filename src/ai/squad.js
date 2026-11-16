@@ -781,6 +781,7 @@ export class SquadAI {
     const d = dist2(from, G), Tf = Math.max(0.9, Math.min(1.6, d / 12));
     const vel = [(G[0] - from[0]) / Tf, (G[1] - from[1] + 4.905 * Tf * Tf) / Tf, (G[2] - from[2]) / Tf];
     if (m.throwKind === 'flash') this.host.flashbang?.(m, from, vel);
+    else if (m.throwKind === 'gas' || m.throwKind === 'smoke') this.host.canister?.(m, m.throwKind, from, vel); // (sim/gas.js)
     else this.host.grenade?.(m, from, vel);
     m.throwKind = null;
   }
@@ -1975,6 +1976,24 @@ export class SquadAI {
       // a covering rifleman throws a grenade when the threat is in range
       const d = dist2(m.p, T);
       const friendsNear = this.host.members().some((o) => o.squad && !o.dead && dist2(o.p, T) < 7.5);
+      // the threat dug in (not moved for a while): tear gas to flush it out, if the team has masks
+      // (they pull them on first: sim/gas.js)
+      if (covering && !lie && (m.gasNades ?? 0) > 0 && this.time >= (this.gasCd ?? 0) && d > 8 && d < 28 && this.time - this.threatT > 8 && !friendsNear) {
+        const team = this.members().filter((o) => !o.dead);
+        if (team.every((o) => o.kit?.mask)) {
+          m.gasNades--;
+          this.gasCd = this.time + 30;
+          for (const o of team) if (!o.maskOn && o.maskAt == null) o.maskAt = this.time + 3;
+          this.face(m, T, 1, 10);
+          this.setAnim(m, 'throwGrenade');
+          m.throwAt = this.time + 1.0;
+          m.throwTarget = T;
+          m.throwKind = 'gas';
+          m.signal = { text: 'GAS, GAS, GAS', until: this.time + 2 };
+          this.host.shout?.(m, 'Gas, gas, gas! Masks on!');
+          continue;
+        }
+      }
       if (covering && !lie && m.squad !== 'MG' && m.grenades > 0 && this.grenadeCd <= 0 && d > 8 && d < 24 && this.phase === 'bound' && !friendsNear) {
         m.grenades--;
         this.grenadeCd = 14 + Math.random() * 8;
