@@ -186,8 +186,12 @@ export const CAST = [-1, -0.9, -0.75, -0.45, -0.2, 0, 0.2, 0.45, 0.75, 0.9, 1];
  */
 function castGround(c, env, i, x, z, ux, uz, R, from) {
   const M = c.md;
-  let best = -1e9, lean = 0, mid = null, wallA = 0, wallB = 0;
   const axle = M.zu[i];
+  // (the same cast again until the wheel has moved a centimetre, its axle too)
+  const at = M.gndAt[i];
+  if (at && M.gnd[i] && Math.abs(at[0] - x) < 0.01 && Math.abs(at[1] - z) < 0.01 && Math.abs(at[2] - axle) < 0.01 && Math.abs(at[3] - ux) < 0.01) return M.gnd[i];
+  M.gndAt[i] = [x, z, axle, ux];
+  let best = -1e9, lean = 0, mid = null, wallA = 0, wallB = 0;
   for (const k of CAST) {
     const dx = k * R;
     const g = groundAt(c, env, x + ux * dx, z + uz * dx, from);

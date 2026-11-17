@@ -227,3 +227,14 @@ test('the wheels are cast against the ground: it rolls up a kerb (pushed back an
   assert.ok(wall.c.x < 6.2, `a 0.6 m step stops it: x ${wall.c.x.toFixed(2)}`);
   assert.ok(wall.c.md.w.every(Number.isFinite) && wall.c.md.zu.every((z) => z < 0.6), 'not through it, not on it');
 });
+
+test('its cost: a simulated second of the SUV (960 substeps, four corners, wheel casts) within its budget', () => {
+  const env = { ground: (x, z) => ({ y: 0.02 * Math.sin(x * 0.7) * Math.cos(z * 0.5), mu: 1, road: true }) };
+  const c = ready();
+  run(c, 2, env, { throttle: 0.5, brake: 0, steer: 0.3 });
+  const t0 = performance.now();
+  run(c, 5, env, { throttle: 0.5, brake: 0, steer: 0.3 });
+  const perS = (performance.now() - t0) / 5;
+  // (~35 ms on a laptop; the budget leaves room for a loaded machine)
+  assert.ok(perS < 150, `${perS.toFixed(1)} ms per simulated second`);
+});
