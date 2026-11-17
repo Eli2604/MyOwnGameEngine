@@ -29,6 +29,7 @@
  *   battleBlast(ctx, p, E, o)    a warhead's blast (explode where the voxels are)
  *   stepVehicleFires(ctx, dt)    burning cars: the men get out, the tank bursts
  */
+import { SUV_PARTS, suvPartRay } from '../models/suv.js';
 import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integrity } from '../models/vehicleZones.js';
 import { carRot, carToWorld, stopEngine } from './carPhysics.js';
 import { leaveCar } from './cars.js';
@@ -383,6 +384,11 @@ export function carRayHit(c, from, d, max) {
   if (s0 < -R || s0 > max + R || len(sub(sub(mid, from), d.map((x) => x * s0))) > R) return null;
   const lf = carToLocal(c, from);
   const ld = carToLocal(c, d, true);
+  // the SUV: its parts (models/suv.js), each where it is
+  if (S.dyn === 'multibody') {
+    const q = suvPartRay(lf, ld, max);
+    return q ? { k: q.zone, part: q.part.id, t: q.t, p: carToWorld(c, q.p), local: q.p } : null;
+  }
   const r = rayZone('car', lf, ld, max, carDims(c));
   if (!r) return null;
   return { k: r.k, t: r.t, p: carToWorld(c, r.p), local: r.p };
@@ -423,7 +429,7 @@ function effect(ctx, g, hit, d) {
     // (a round: its weight; a rocket's or a missile's warhead: 'rocket', the cockpit through)
     hit.heli.hit(hit.k, amount, p, d, big ? 'rocket' : S.he || amount >= VEHICLE_WEAPONS.shell ? 'shell' : 'bullet');
   } else if (hit.kind === 'car') {
-    carHit(ctx, hit.car, hit.k, amount, p, d, { he: !!S.he, big, ap: S.ap, weapon: S.weapon ?? 'heavy', by });
+    carHit(ctx, hit.car, hit.k, amount, p, d, { he: !!S.he, big, ap: S.ap, weapon: S.weapon ?? 'heavy', by, part: hit.part });
   } else if (hit.kind === 'boat') {
     boatHit(ctx, hit.boat, p, d, { he: !!S.he, big, hole: S.hole, weapon: S.weapon ?? 'heavy', by, amount });
   } else if (hit.kind === 'man') {
@@ -473,6 +479,11 @@ function hurtOccupant(ctx, m, zone, kind, p, d, extra) {
  */
 export function carHit(ctx, c, k, amount, p, dir = null, o = {}) {
   const w = ctx.world;
+  // the SUV's parts: each its own damage; a tyre goes flat, the radiator leaks (models/suv.js)
+  if (o.part && c.spec?.dyn === 'multibody') {
+    suvPartHit(ctx, c, o.part, amount, p);
+    if (!k) return { value: c.partDmg[o.part], destroyed: c.partDmg[o.part] >= 1 };
+  }
   c.zdmg ??= {};
   const r = hitPart(c.zdmg, 'car', k, amount);
   if (!r) return null;
@@ -508,6 +519,23 @@ export function carHit(ctx, c, k, amount, p, dir = null, o = {}) {
     c.armsWreck = true;
   }
   return r;
+}
+/** A part of the SUV hit: its damage (0..1), and what it does to it. */
+function suvPartHit(ctx, c, id, amount, p) {
+  const P = SUV_PARTS.find((q) => q.id === id);
+  if (!P) return;
+  c.partDmg ??= {};
+  const hp = { corner: 25, radiator: 20, door: 160, bumper: 120, bonnet: 140, tailgate: 160, glasshouse: 60, shell: 900, engine: 160, gearbox: 160, tank: 70 }[P.kind] ?? 150;
+  c.partDmg[id] = Math.min(1, (c.partDmg[id] ?? 0) + amount / hp);
+  const w = ctx.world;
+  w.events?.push({ type: 'carPartHit', pos: p.slice(), time: w.time ?? 0, name: c.label ?? 'car', part: id, value: c.partDmg[id] });
+  // a round into a tyre: it goes flat (that corner's: sim/suvDynamics.js runs it low, slow and pulling)
+  if (P.kind === 'corner' && Array.isArray(c.flats) && !c.flats[P.corner]) {
+    c.flats[P.corner] = true;
+    w.events?.push({ type: 'tyreFlat', pos: p.slice(), time: w.time ?? 0, name: c.label ?? 'car', corner: P.corner });
+  }
+  // the radiator holed: its coolant runs out; the engine runs hot, loses power, then seizes
+  if (P.kind === 'radiator') c.coolantLeak = Math.max(c.coolantLeak ?? 0, 0.2 + c.partDmg[id]);
 }
 function killCar(c, why) {
   if (c.running || c.crank > 0) stopEngine(c, why);

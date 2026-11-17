@@ -291,7 +291,19 @@ export function subStepSuv(c, h, env) {
   const Gr = c.gear > 0 ? S.gears[c.gear - 1] * S.final : c.gear < 0 ? -S.reverse * S.final : 0;
   const wR = (M.w[2] + M.w[3]) / 2, wF = (M.w[0] + M.w[1]) / 2;
   const wt = wR * Gr; // the turbine's speed (with the rear axle: the gearbox is on it)
-  const Te = c.running ? suvEngineTorque(E, rpm, thr) : c.crank > 0 ? 80 : suvEngineTorque(E, rpm, 0);
+  // (the radiator holed: the coolant runs out (a few minutes), the engine runs hot, loses power, then seizes)
+  if (c.coolantLeak > 0 && c.running) {
+    c.coolant = Math.max(0, (c.coolant ?? 1) - (c.coolantLeak * h) / 90);
+    if (c.coolant <= 0) {
+      c.seizeT = (c.seizeT ?? 0) + h;
+      if (c.seizeT > 20) {
+        c.dead = true;
+        c.why = 'the engine seized (no coolant)';
+      }
+    }
+  }
+  const hot = c.coolant != null && c.coolant < 0.3 ? Math.max(0.25, c.coolant / 0.3) : 1;
+  const Te = (c.running ? suvEngineTorque(E, rpm, thr) : c.crank > 0 ? 80 : suvEngineTorque(E, rpm, 0)) * (c.running ? hot : 1);
   let To = 0; // at the gearbox's output, through the final drive (N m at the axles)
   let Ilock = 0;
   let Dtc = 0; // −dTo/dω_R: how the converter's torque falls as the rear wheels speed up (taken implicitly: it is stiff in 1st)

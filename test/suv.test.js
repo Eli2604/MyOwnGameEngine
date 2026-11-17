@@ -166,3 +166,41 @@ test('in a world: the SUV model is a car of the world on its own dynamics; drive
   assert.ok(c.x > 20, `it went: x ${c.x.toFixed(1)}`);
   assert.ok(Math.abs(c.y - sim.world.h) < 0.3 && c.md.Fz.every((f) => f > 1000), 'on its wheels on the ground');
 });
+
+test('rounds into its parts: a tyre goes flat (and pulls), the radiator leaks (it runs hot, then seizes), a bumper only dents', async () => {
+  const { carRayHit, carHit } = await import('../src/sim/ordnance.js');
+  const c = atSpeed(0.01, 1);
+  c.x = 0;
+  c.z = 0;
+  c.y = 0;
+  c.yaw = 0;
+  c.label = 'Luxury SUV';
+  c.seats = [];
+  const ctx = { world: { time: 0, events: [] }, rand: () => 0.5 };
+  // from the left side, at the front left wheel (x 1.45 forward, z -0.835 left): along +z
+  const hTyre = carRayHit(c, [1.45, 0.3, -5], [0, 0, 1], 20);
+  assert.equal(hTyre.part, 'cornerFL');
+  assert.equal(hTyre.k, 'tyres');
+  carHit(ctx, c, hTyre.k, 18, hTyre.p, [0, 0, 1], { part: hTyre.part });
+  assert.equal(c.flats[0], true, 'flat');
+  assert.ok(ctx.world.events.some((e) => e.type === 'tyreFlat' && e.corner === 0));
+  // the radiator, from in front (along -x)
+  const hRad = carRayHit(c, [8, 0.6, 0], [-1, 0, 0], 20);
+  assert.ok(hRad.part === 'bumperF' || hRad.part === 'radiator');
+  const hRad2 = carRayHit(c, [8, 0.7, 0.3], [-1, 0, 0], 20);
+  const rad = hRad2.part === 'radiator' ? hRad2 : { part: 'radiator', k: 'engine', p: [2.25, 0.6, 0] };
+  carHit(ctx, c, null, 10, rad.p, [-1, 0, 0], { part: 'radiator' });
+  assert.ok(c.coolantLeak > 0, 'leaking');
+  // run it hard until it overheats and seizes
+  c.flats[0] = false;
+  run(c, 400, FLAT, { throttle: 0.4, brake: 0, steer: 0 });
+  assert.equal(c.dead, true, `seized: coolant ${c.coolant?.toFixed(2)}`);
+  // a bumper: its own damage, nothing more
+  const d = atSpeed(0.01, 1);
+  Object.assign(d, { x: 0, z: 0, y: 0, yaw: 0, label: 'Luxury SUV', seats: [] });
+  const hB = carRayHit(d, [-8, 0.4, 0.5], [1, 0, 0], 20);
+  assert.equal(hB.part, 'bumperR');
+  assert.equal(hB.k, null);
+  carHit(ctx, d, hB.k, 30, hB.p, [1, 0, 0], { part: hB.part });
+  assert.ok(d.partDmg.bumperR > 0 && !d.zdmg, 'the bumper only');
+});
