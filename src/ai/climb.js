@@ -408,14 +408,14 @@ export function bestMove(cl, limb, dir = [0, 1, 0], opts = {}) {
   const side = limb.endsWith('L') ? 1 : -1;
   const com = cl.com ?? [0, 1, 0.3];
   const root = hand ? add(add(com, mul(cl.F.U, BODY.shoulderUp)), [side * BODY.shoulderW, 0, 0]) : add(com, [side * BODY.hipW, 0, 0]);
-  const reach = (hand ? BODY.arm : BODY.leg) + 0.25; // (his body moves with the limb)
+  const reach = (hand ? BODY.arm : BODY.leg) + 0.25 + (opts.extra ?? 0); // (his body moves with the limb; a dyno: further)
   const from = cl.limbs[limb]?.hold?.p ?? cl.limbs[limb]?.p ?? root;
   const taken = new Set(LIMBS.filter((l) => l !== limb && cl.limbs[l]?.hold).map((l) => cl.limbs[l].hold));
   const cand = holdsNear(cl.H, root, reach, (h) => !taken.has(h) && (hand ? h.kind !== 'smear' : h.foot) && (!opts.allow || opts.allow(h, limb)));
   let best = null;
   for (const h of cand) {
     const gain = dot(sub(h.p, from), dir);
-    if (gain < 0.05) continue;
+    if (gain < (opts.minGain ?? 0.05)) continue;
     const limbs = { ...cl.limbs, [limb]: { hold: h } };
     const contacts = LIMBS.filter((l) => limbs[l]).map((l) => contactOf(l, limbs[l], cl.F, cl));
     const b = bodyPosition(contacts, cl.F);
@@ -424,6 +424,46 @@ export function bestMove(cl, limb, dir = [0, 1, 0], opts = {}) {
     if (!best || score > best.score) best = { hold: h, score, body: b, gain };
   }
   return best;
+}
+/**
+ * A dyno (ai/skills.js parkour dyno): a jump for a hold out of reach, up to DYNO.reach further
+ * than a move, with one hand. Caught surely on a jug or a ledge, less so the smaller and rounder
+ * it is and the more pumped he is: { hold, chance } or null (nothing to jump for).
+ */
+export const DYNO = { reach: 0.55, minGain: 0.45 };
+export function dynoTarget(cl, dir = [0, 1, 0], opts = {}) {
+  const com = cl.com ?? [0, 1, 0.3];
+  const H = cl.H;
+  let best = null;
+  for (const limb of ['handL', 'handR']) {
+    const other = limb === 'handL' ? 'handR' : 'handL';
+    const side = limb.endsWith('L') ? 1 : -1;
+    const root = add(add(com, mul(cl.F.U, BODY.shoulderUp)), [side * BODY.shoulderW, 0, 0]);
+    const from = cl.limbs[limb]?.hold?.p ?? root;
+    const cand = holdsNear(H, root, BODY.arm + 0.25 + DYNO.reach, (h) => h.kind !== 'smear' && h.kind !== 'undercling' && (!opts.allow || opts.allow(h, limb)));
+    for (const h of cand) {
+      const gain = dot(sub(h.p, from), dir);
+      if (gain < DYNO.minGain) continue;
+      // where he lands: that hand on it, the other kept if it still reaches, the feet on what is below
+      const feetAt = (s2) => holdsNear(H, [h.p[0] + s2 * 0.15, h.p[1] - 1.6, (h.p[1] - 1.6) * cl.F.t], 0.45, (q) => q.foot && q !== h)[0] ?? null;
+      const fL = feetAt(1), fR0 = feetAt(-1);
+      const fR = fR0 === fL ? null : fR0;
+      for (const keep of [true, false]) {
+        const limbs = { [limb]: { hold: h }, [other]: keep ? cl.limbs[other] : null, footL: fL ? { hold: fL } : null, footR: fR ? { hold: fR } : null };
+        const contacts = LIMBS.filter((l) => limbs[l]).map((l) => contactOf(l, limbs[l], cl.F, cl));
+        const bp = bodyPosition(contacts, cl.F);
+        if (!bp.ok) continue;
+        const score = gain + h.quality - bp.sol.armForce * 0.3;
+        if (!best || score > best.score) best = { limb, hold: h, limbs, body: bp, gain, score };
+        break;
+      }
+    }
+  }
+  if (!best) return null;
+  const K = HOLD_KIND[best.hold.kind] ?? HOLD_KIND.jug;
+  const pump = Math.max(cl.pump?.handL ?? 0, cl.pump?.handR ?? 0);
+  const chance = Math.max(0.05, Math.min(0.97, (K.cap / 0.85) * (0.7 + 0.3 * (best.hold.quality ?? 0.5)) * (1 - 0.6 * pump)));
+  return { ...best, chance };
 }
 /** Move a limb to a hold (or off: null) and find his body anew. */
 export function moveLimb(cl, limb, hold) {

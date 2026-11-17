@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { extractHolds, holdsNear, faceFrame } from '../models/climbRock.js';
-import { newClimber, bestMove, settle, stepPump, contactsOf, bodyPosition, LIMBS } from '../ai/climb.js';
+import { newClimber, bestMove, settle, stepPump, contactsOf, bodyPosition, dynoTarget, LIMBS } from '../ai/climb.js';
 import { loadOperatorAssets, OperatorFigure } from '../operator/rig.js';
 
 /**
@@ -186,6 +186,11 @@ export class RockClimb {
       if (dir) this.move(dir);
     }
     if (keys.has('KeyQ') && !this.shake && !this.anim) this.shakeOut();
+    // Space: a dyno (the key's direction, else up)
+    if (this.fireRequested) {
+      this.fireRequested = false;
+      if (!this.anim && !cl.falling) this.dyno(keys.has('KeyA') ? [-1, 0, 0] : keys.has('KeyD') ? [1, 0, 0] : [0, 1, 0]);
+    }
     if (keys.has('KeyX')) cl.falling = true;
     // hanging on: the pump with the load the stance puts on each arm; checked anew each second
     stepPump(cl, cl.sol, dt);
@@ -217,6 +222,27 @@ export class RockClimb {
     cl.limbs[m.limb] = { hold: m.hold };
     settle(cl);
     this.anim = { limb: m.limb, from, to: m.hold.p.slice(), t: 0 };
+  }
+
+  /** Space: a jump for a hold out of reach (the dyno: your skills); caught, or off you come. */
+  dyno(dir) {
+    if (!this.knows('dyno')) return this.walk.say('You have not learnt the dyno (skill tree: Rock climbing › Dyno)', 2);
+    const cl = this.cl;
+    const d = dynoTarget(cl, dir, { allow: this.allow });
+    if (!d) return this.walk.say('Nothing to jump for that way', 1.2);
+    const from = (cl.limbs[d.limb]?.hold?.p ?? cl.com).slice();
+    if (Math.random() > d.chance) {
+      this.walk.say(`Missed the ${d.hold.kind}`, 2);
+      cl.falling = true;
+      return;
+    }
+    // (where he lands: the feet cut loose and come back on below as he swings in)
+    for (const l of LIMBS) cl.limbs[l] = d.limbs[l] ?? null;
+    if (!settle(cl).ok) {
+      cl.falling = true;
+      return;
+    }
+    this.anim = { limb: d.limb, from, to: d.hold.p.slice(), t: 0 };
   }
 
   /** Q: the more pumped arm off its hold to shake out, if you can hang without it. */
@@ -292,7 +318,7 @@ export class RockClimb {
     this.hud.textContent =
       `CLIMBING  ${(cl.com[1]).toFixed(1)} m up the face   ${cl.F.t > 0.05 ? 'overhang' : cl.F.t < -0.05 ? 'slab' : 'vertical'}   hips ${(cl.d ?? 0).toFixed(2)} m out\n` +
       `pump  L ${bar(cl.pump.handL)}  R ${bar(cl.pump.handR)}   hands ${kind('handL')} / ${kind('handR')}   feet ${kind('footL')} / ${kind('footR')}\n` +
-      'W/A/S/D climb   Q shake out   X let go   E top out / step off   V closer';
+      'W/A/S/D climb   Space dyno   Q shake out   X let go   E top out / step off   V closer';
   }
 
   /** E: over the top (a hand near it), or off at the bottom (feet near the ground). */

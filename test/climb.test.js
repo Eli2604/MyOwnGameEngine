@@ -116,3 +116,29 @@ test('up a real face: each move a hold higher, his body found anew, without fall
   assert.ok(cl.com[1] > y0 + 0.8, `up the face: ${y0.toFixed(2)} → ${cl.com[1].toFixed(2)}`);
   assert.ok(!cl.falling);
 });
+
+test('a dyno: a hold out of reach, caught surely on a jug, less on a crimp', async () => {
+  const { dynoTarget } = await import('../src/ai/climb.js');
+  const v = face(0);
+  const at = (kind, u, y) => hold(kind, v.at(u, y));
+  const lower = { handL: at('jug', 0.25, 1.9), handR: at('jug', -0.25, 1.9), footL: at('ledge', 0.15, 0.6), footR: at('ledge', -0.15, 0.6) };
+  const mk = (kind) => {
+    const far = at(kind, 0, 3.05);
+    const H = { spec: { lean: 0 }, holds: [far, ...Object.values(lower), at('ledge', 0.15, 1.45), at('ledge', -0.15, 1.45)], hash: new Map() };
+    H.holds.forEach((h, i) => ((h.id = i), (h.quality = 0.8)));
+    for (const h of H.holds) {
+      const k = `${Math.floor(h.p[0] / 0.25)},${Math.floor(h.p[1] / 0.25)}`;
+      if (!H.hash.has(k)) H.hash.set(k, []);
+      H.hash.get(k).push(h);
+    }
+    const cl = newClimber(H, lower);
+    return { cl, far };
+  };
+  const { cl, far } = mk('jug');
+  assert.ok(!bestMove(cl, 'handL', UP), 'out of reach for a move');
+  const d = dynoTarget(cl, UP);
+  assert.ok(d && d.hold === far, 'the dyno reaches it');
+  const c2 = mk('crimp');
+  const d2 = dynoTarget(c2.cl, UP);
+  assert.ok(d.chance > 0.85 && d2.chance < d.chance - 0.25, `jug ${d.chance.toFixed(2)} vs crimp ${d2.chance.toFixed(2)}`);
+});
