@@ -38,6 +38,7 @@ export function explode(sim, center, E, opts = {}) {
   const trees = new Map((w.trees ?? []).map((t) => [t.owner, t]));
   const leafR = blastR * 1.6;
   const severR = 0.12 * Math.cbrt(E / 1000); // ~0.8 m for a grenade
+  const crackR = 0.18 * Math.cbrt(E / 1000); // ~1.7 m for a grenade: masonry cracked round the blast
   const trunkHit = new Map(); // tree owner -> voxel rows of its trunk the blast reached
   const snapR = Math.min(0.2, 0.15 * Math.cbrt(E / 3e5)); // the thickest branch it snaps, right at it (m of radius)
   for (let k = 0; k < w.solidCount; k++) {
@@ -127,6 +128,12 @@ export function explode(sim, center, E, opts = {}) {
     // steel plate is tough: a grenade dents a deck, it takes a rocket to hole it (thin hull plating
     // is light enough to be torn out anyway)
     if (speed > (M.name === 'steel' || M.name === 'deckSteel' ? 8 : 3)) victims.push([i, p, speed]);
+    // masonry the blast does not throw out is cracked by it; cracked through (a second grenade in the
+    // same place, a bigger charge) it crumbles out: a breach opens, a column's foot gives way
+    else if (M.brittle && !M.combustible && !(w.flags[i] & F_ANCHOR) && d < crackR) {
+      w.crack[i] += 0.65 * (1 - d / crackR);
+      if (w.crack[i] >= 1) victims.push([i, p, 2.5]);
+    }
   }
   // a trunk with half or more of its cross-section broken somewhere cannot hold the tree: what
   // is left of it there snaps too (at coarse voxels a trunk is a voxel or two across)

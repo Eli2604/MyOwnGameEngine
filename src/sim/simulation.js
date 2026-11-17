@@ -1,4 +1,4 @@
-import { MATERIALS, TBL, CP, cpAt, cpCorrect, enthalpyAt, heatTo } from './materials.js';
+import { MATERIALS, MAT, TBL, CP, cpAt, cpCorrect, enthalpyAt, heatTo } from './materials.js';
 import { F_LIQUID, F_FALLING, F_ANCHOR, F_BURNING, F_SMOLDER, F_BROKEN, O2_AIR, TMAX_STEP } from './world.js';
 import { deriveWeather } from './weather.js';
 import { skyState } from './sky.js';
@@ -52,6 +52,9 @@ const RAD_FRACTION = 0.3; // share of combustion heat leaving as radiation
 const THERMO_HZ = 20; // the heat, air and fire step at most this often (step())
 const MAX_TEMP = 3000;
 /** 0..1 how freely a flame can burn at oxygen mass fraction o (0 below ~15 % by volume). */
+/** The masonry materials (structure: it cannot hang), made once. */
+let MASONRY_MATS = null;
+
 export function oxygenFactor(o) {
   const f = (o - 0.135) / (O2_AIR - 0.135);
   return f < 0 ? 0 : f > 1 ? 1 : f;
@@ -1629,6 +1632,10 @@ export class Simulation {
       const m = mat[i];
       return m !== 0 && !(flags[i] & (F_LIQUID | F_FALLING)) && !MATERIALS[m].granular;
     };
+    // laid masonry (stone, ashlar, brick: no mortar holds it up from above) cannot hang: it is held
+    // from below or beside, never from what is over it; a column whose foot is blown away comes down
+    // (a lintel, an arch, a slab are held from the walls beside them)
+    const masonry = (MASONRY_MATS ??= new Set(['stone', 'ashlar', 'brick', 'sandstone'].map((nm) => MAT[nm]).filter((v) => v != null)));
     for (let k = 0; k < n; k++) {
       const i = solids[k];
       if (!structural(i)) continue;
@@ -1654,6 +1661,7 @@ export class Simulation {
             if (xx < 0 || xx >= nx) continue;
             const j = xx + nx * (yy + ny * zz);
             if (visit[j] === gen || !structural(j)) continue;
+            if (dy < 0 && masonry.has(mat[j]) && !(flags[j] & F_ANCHOR)) continue;
             // separate panels (ceiling tiles) rest on the grid, not on each other
             const gi = group[i];
             const gj = group[j];

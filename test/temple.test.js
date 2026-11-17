@@ -98,3 +98,50 @@ test('temple scenario: it builds, with its doors, candles and the pressure solve
   assert.ok(sc.world.airPressure);
   assert.equal(sc.objects[0].type, 'temple');
 });
+
+test('temple: a grenade blows a way through the front wall; two through the thick side wall; a column whose foot is blown away comes down', async () => {
+  const { explode } = await import('../src/sim/explosions.js');
+  const { MAT } = await import('../src/sim/materials.js');
+  const sim = createSimulation({
+    world: { size: [26, 9, 17], h: 0.2, ground: 'soil' },
+    weather: { ...defaultWeather(), ambient: 12 },
+    objects: [{ type: 'temple', params: { length: 10, width: 6, height: 4, doorHeight: 3, niches: 0, cobwebs: false }, x: 14, z: 8.5 }],
+    noFire: true,
+  });
+  const w = sim.world;
+  run(sim, 0.5);
+  const through = (a, b) => {
+    for (let k = 0; k <= 60; k++) {
+      const t = k / 60;
+      const i = w.voxelAt(a[0] + (b[0] - a[0]) * t, a[1], a[2] + (b[2] - a[2]) * t);
+      if (i >= 0 && w.mat[i]) return false;
+    }
+    return true;
+  };
+  // the front wall: x 8.4..9.0 (L 5, T 0.6), beside the door (z 7.1..9.9), at z 10.6
+  const front = () => [0.9, 1.1, 1.3].some((y) => [10.4, 10.6, 10.8].some((z) => through([7.8, y, z], [9.6, y, z])));
+  assert.equal(front(), false);
+  explode(sim, [9.25, 0.9, 10.6], 8e5, { name: 'grenade' });
+  run(sim, 3);
+  assert.ok(front(), 'one grenade: a way through the front wall');
+  // the side wall, 1.2 m: z 11.5..12.7 (W 3); a grenade against its inner face, then another
+  const side = () => [0.9, 1.2, 1.5].some((y) => [13.8, 14, 14.2].some((x) => through([x, y, 11.2], [x, y, 13.1])));
+  explode(sim, [14, 0.8, 11.3], 8e5, { name: 'grenade' });
+  run(sim, 3);
+  const afterOne = side();
+  explode(sim, [14, 0.8, 11.3], 8e5, { name: 'grenade' });
+  run(sim, 3);
+  assert.ok(side(), `the side wall: through after two grenades (after one: ${afterOne})`);
+  // a column (the first row inside: x 14 - 5 + 2.2 = 11.2, z 8.5 - 1.4 = 7.1)
+  const col = [11.2, 7.1];
+  const topLayers = () => {
+    let n = 0;
+    for (let y = 3.6; y < 4.4; y += 0.2) for (let x = col[0] - 0.3; x < col[0] + 0.3; x += 0.2) for (let z = col[1] - 0.3; z < col[1] + 0.3; z += 0.2) if (w.mat[w.voxelAt(x, y, z)] === MAT.ashlar) n++;
+    return n;
+  };
+  const before = topLayers();
+  assert.ok(before > 0);
+  explode(sim, [col[0] + 0.4, 0.9, col[1]], 8e5, { name: 'grenade' });
+  run(sim, 6);
+  assert.ok(topLayers() < before * 0.5, `the column came down: its top ${before} → ${topLayers()} voxels`);
+});

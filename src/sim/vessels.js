@@ -939,7 +939,9 @@ export function launchVoxel(w, i, vel) {
     melt: w.melt[i],
     char: w.char[i],
     tmax: w.tmax[i],
-    flags: w.flags[i] & ~F_FALLING & ~64, // (no longer hidden: debris is drawn as what it is)
+    // (no longer hidden: debris is drawn as what it is; nor anchored: a stone thrown out of a
+    // fixed podium lands as rubble, held by what it lands on)
+    flags: w.flags[i] & ~F_FALLING & ~64 & ~F_ANCHOR,
     dens: w.dens[i],
     owner: w.owner[i],
     tint: [w.tint[i * 3], w.tint[i * 3 + 1], w.tint[i * 3 + 2]],

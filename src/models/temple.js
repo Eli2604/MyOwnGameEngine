@@ -42,8 +42,11 @@ export default {
     const TS = Math.max(1.2, 6 * h);
     const F = 0.6; // the hall's floor: the top of the podium
     const H = F + p.height;
-    const stone = { material: 'ashlar', anchored: true, color: [0.83, 0.79, 0.7], variation: 0.05 };
+    // (laid stone, not anchored: it stands on what is under it, so a blast can bring a column or a
+    // wall down: sim/simulation.js checkSupport, masonry cannot hang; only the podium is fixed)
+    const stone = { material: 'ashlar', color: [0.83, 0.79, 0.7], variation: 0.05 };
     const dark = { ...stone, color: [0.62, 0.58, 0.5] };
+    const base = { ...dark, anchored: true };
     const oak = { material: 'oak', color: [0.33, 0.22, 0.13], density: 0.7 };
     const bronze = { material: 'brass', color: [0.55, 0.4, 0.2], anchored: true };
     const prims = [];
@@ -51,8 +54,8 @@ export default {
 
     // the podium (with steps up to the portico) and the hall's floor
     const PX = 3.2; // the portico's depth in front of the great door
-    prims.push({ shape: 'box', min: [-L - T - PX, 0, -W - TS - 0.4], max: [L + T + 0.4, F, W + TS + 0.4], ...dark });
-    for (let k = 0; k < 3; k++) prims.push({ shape: 'box', min: [-L - T - PX - 0.4 * (k + 1), 0, -W - 0.4], max: [-L - T - PX, F - 0.2 * (k + 1), W + 0.4], ...dark });
+    prims.push({ shape: 'box', min: [-L - T - PX, 0, -W - TS - 0.4], max: [L + T + 0.4, F, W + TS + 0.4], ...base });
+    for (let k = 0; k < 3; k++) prims.push({ shape: 'box', min: [-L - T - PX - 0.4 * (k + 1), 0, -W - 0.4], max: [-L - T - PX, F - 0.2 * (k + 1), W + 0.4], ...base });
 
     // the walls
     prims.push({ shape: 'box', min: [-L - T, F, -W - TS], max: [L + T, H, -W], ...stone }); // side
