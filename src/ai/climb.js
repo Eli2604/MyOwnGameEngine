@@ -1,0 +1,430 @@
+import { HOLD_KIND, faceFrame, holdsNear } from '../models/climbRock.js';
+
+/**
+ * The climber on a rock face (PLAN.md 5), pure: in the rock's own frame (models/climbRock.js:
+ * x across, y up, the face looking along +z, leaning by `lean`).
+ *
+ * State: four limbs, each on a hold (models/climbRock.js extractHolds) or smearing on the face
+ * (a foot), or free; the centre of mass (CoM: his hips); the pump in each forearm.
+ *
+ * Statics: the contact forces f_i must hold up his weight and turn him neither way:
+ *   Σ f_i = (0, m g, 0)   and   Σ (p_i - c) × f_i = 0,
+ * each force inside its hold's friction cone (along its normal n, μ to the side: a pyramid of
+ * four edges) and no more than the hold takes (a hand: the kind's share of his weight, less as
+ * he pumps out; a foot much more). Solved as a non-negative least squares over the cone edges,
+ * the hands weighted so the feet take what they can (`solveForces`).
+ *
+ * Where his body goes (`bodyPosition`): the CoM across the face and its distance out from it
+ * (the hips), chosen to make the arms' work least with equilibrium and the limbs' reach kept:
+ * on a slab the hips come out over the feet, on a vertical face in close, on an overhang the
+ * arms straight. The torque about the vertical (the "barn door") is one of the six equations:
+ * a stance that opens like a door has no solution.
+ *
+ * The pump (`stepPump`): each forearm tires with the share of its hold's strength it is using,
+ * faster on crimps and slopers, and recovers when shaken out; a pumped hand lets go.
+ */
+export const BODY = { mass: 75, arm: 0.74, leg: 0.95, shoulderUp: 0.46, shoulderW: 0.19, hipW: 0.1 };
+/** What one hand can take, × his weight, by his climbing (ai/skills.js): a beginner … an elite climber. */
+export const STRENGTH = { novice: 0.75, regular: 1, veteran: 1.2, elite: 1.45 };
+/** A foot on a hold, or smearing (rubber on the rock): the most it takes (× weight) and its friction. */
+export const FOOT = { cap: 2.0, smearMu: 1.1 };
+const HANDS = new Set(['handL', 'handR']);
+export const LIMBS = ['handL', 'handR', 'footL', 'footR'];
+
+/* ------------------------------------------------------------------ NNLS */
+/**
+ * Non-negative least squares: min |A x - b| with x ≥ 0 (Lawson–Hanson). A is m × n (rows).
+ */
+export function nnls(A, b, maxIter = 120) {
+  const m = A.length, n = A[0].length;
+  const x = new Float64Array(n);
+  const P = new Array(n).fill(false);
+  const resid = () => {
+    const r = new Float64Array(m);
+    for (let i = 0; i < m; i++) {
+      let s = b[i];
+      for (let j = 0; j < n; j++) s -= A[i][j] * x[j];
+      r[i] = s;
+    }
+    return r;
+  };
+  const grad = (r) => {
+    const w = new Float64Array(n);
+    for (let j = 0; j < n; j++) {
+      let s = 0;
+      for (let i = 0; i < m; i++) s += A[i][j] * r[i];
+      w[j] = s;
+    }
+    return w;
+  };
+  // least squares on the passive set (normal equations, Cholesky with a tiny ridge)
+  const solveP = () => {
+    const idx = [];
+    for (let j = 0; j < n; j++) if (P[j]) idx.push(j);
+    const k = idx.length;
+    const M = Array.from({ length: k }, () => new Float64Array(k));
+    const v = new Float64Array(k);
+    for (let a = 0; a < k; a++) {
+      for (let c = 0; c <= a; c++) {
+        let s = 0;
+        for (let i = 0; i < m; i++) s += A[i][idx[a]] * A[i][idx[c]];
+        M[a][c] = M[c][a] = s;
+      }
+      M[a][a] += 1e-12;
+      let s = 0;
+      for (let i = 0; i < m; i++) s += A[i][idx[a]] * b[i];
+      v[a] = s;
+    }
+    // Cholesky
+    const L = Array.from({ length: k }, () => new Float64Array(k));
+    for (let a = 0; a < k; a++)
+      for (let c = 0; c <= a; c++) {
+        let s = M[a][c];
+        for (let t = 0; t < c; t++) s -= L[a][t] * L[c][t];
+        L[a][c] = a === c ? Math.sqrt(Math.max(s, 1e-18)) : s / L[c][c];
+      }
+    const y = new Float64Array(k);
+    for (let a = 0; a < k; a++) {
+      let s = v[a];
+      for (let t = 0; t < a; t++) s -= L[a][t] * y[t];
+      y[a] = s / L[a][a];
+    }
+    const z = new Float64Array(n);
+    for (let a = k - 1; a >= 0; a--) {
+      let s = y[a];
+      for (let t = a + 1; t < k; t++) s -= L[t][a] * z[idx[t]];
+      z[idx[a]] = s / L[a][a];
+    }
+    return z;
+  };
+  for (let it = 0; it < maxIter; it++) {
+    const w = grad(resid());
+    let jMax = -1, wMax = 1e-10;
+    for (let j = 0; j < n; j++) if (!P[j] && w[j] > wMax) (wMax = w[j]), (jMax = j);
+    if (jMax < 0) break;
+    P[jMax] = true;
+    for (let inner = 0; inner < 3 * n; inner++) {
+      const z = solveP();
+      let ok = true;
+      for (let j = 0; j < n; j++) if (P[j] && z[j] <= 0) ok = false;
+      if (ok) {
+        for (let j = 0; j < n; j++) x[j] = P[j] ? z[j] : 0;
+        break;
+      }
+      let alpha = 1;
+      for (let j = 0; j < n; j++) if (P[j] && z[j] <= 0) alpha = Math.min(alpha, x[j] / (x[j] - z[j] || 1e-18));
+      for (let j = 0; j < n; j++) {
+        x[j] += alpha * ((P[j] ? z[j] : 0) - x[j]);
+        if (P[j] && x[j] <= 1e-12) (P[j] = false), (x[j] = 0);
+      }
+    }
+  }
+  return x;
+}
+
+/* ------------------------------------------------------------------ contacts */
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const unit = (a) => mul(a, 1 / (len(a) || 1));
+
+/**
+ * A limb's contact: on a hold (its normal, friction, strength), or a foot smearing on the face at
+ * p (the face's normal, rubber's friction). Strength in × his weight.
+ */
+export function contactOf(limb, at, F, cl = {}) {
+  const hand = HANDS.has(limb);
+  if (at.hold) {
+    const h = at.hold;
+    const K = HOLD_KIND[h.kind] ?? HOLD_KIND.jug;
+    const str = STRENGTH[cl.level ?? 'regular'] ?? 1;
+    const pump = hand ? (cl.pump?.[limb] ?? 0) : 0;
+    const cap = hand ? K.cap * str * (1 - 0.65 * pump) : h.foot ? FOOT.cap : 0.3;
+    return { limb, p: h.p, n: h.n, mu: hand ? K.mu : Math.max(K.mu, 1.0), cap, kind: h.kind, hold: h };
+  }
+  // smearing: a foot only, on the face where it is
+  return { limb, p: at.p, n: F.N, mu: FOOT.smearMu, cap: hand ? 0 : FOOT.cap, kind: 'smear' };
+}
+
+/** The four edges of a contact's friction pyramid (each has n·e = 1). */
+function edges(c) {
+  const n = unit(c.n);
+  const a = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  const t1 = unit(cross(n, a));
+  const t2 = cross(n, t1);
+  return [add(n, mul(t1, c.mu)), add(n, mul(t1, -c.mu)), add(n, mul(t2, c.mu)), add(n, mul(t2, -c.mu))];
+}
+
+/**
+ * The contact forces (× his weight) that hold him at CoM c: { ok, f: [...], load: [f·n / cap],
+ * resid, armForce }. Weights: the hands dearer, so the feet take what they can.
+ */
+export function solveForces(contacts, c, { handW = 1, footW = 0.08 } = {}) {
+  const live = contacts.filter((k) => k.cap > 0);
+  if (!live.length) return { ok: false, resid: 1, f: [], load: [], armForce: Infinity, slip: null };
+  const E = live.map(edges);
+  const n = E.length * 4;
+  const W = 60; // (the equations: much dearer than the forces)
+  const A = [];
+  const b = [];
+  // Σ f = (0, 1, 0)
+  for (let k = 0; k < 3; k++) {
+    A.push(new Array(n).fill(0));
+    b.push(k === 1 ? W : 0);
+  }
+  // Σ (p - c) × f = 0
+  for (let k = 0; k < 3; k++) {
+    A.push(new Array(n).fill(0));
+    b.push(0);
+  }
+  live.forEach((K, i) => {
+    const r = sub(K.p, c);
+    E[i].forEach((e, j) => {
+      const col = i * 4 + j;
+      const tq = cross(r, e);
+      for (let k = 0; k < 3; k++) {
+        A[k][col] = e[k] * W;
+        A[3 + k][col] = tq[k] * W;
+      }
+    });
+  });
+  // the cost of each force: the hands dearer than the feet; more so the weaker the hold
+  const tryWith = (scale) => {
+    const AA = A.map((r) => r.slice());
+    const bb = b.slice();
+    live.forEach((K, i) => {
+      const w = (HANDS.has(K.limb) ? handW / Math.max(0.1, K.cap) : footW) * scale[i];
+      for (let j = 0; j < 4; j++) {
+        const row = new Array(n).fill(0);
+        row[i * 4 + j] = Math.sqrt(w);
+        AA.push(row);
+        bb.push(0);
+      }
+    });
+    const x = nnls(AA, bb);
+    const f = live.map((_, i) => {
+      let v = [0, 0, 0];
+      for (let j = 0; j < 4; j++) v = add(v, mul(E[i][j], x[i * 4 + j]));
+      return v;
+    });
+    let resid = 0;
+    for (let k = 0; k < 6; k++) {
+      let s = -b[k];
+      for (let j = 0; j < n; j++) s += A[k][j] * x[j];
+      resid += (s / W) ** 2;
+    }
+    return { f, resid: Math.sqrt(resid) };
+  };
+  // too much on a hold: make it dearer and solve again (a few times)
+  const scale = live.map(() => 1);
+  let best = null;
+  for (let it = 0; it < 6; it++) {
+    const r = tryWith(scale);
+    const load = live.map((K, i) => dot(r.f[i], unit(K.n)) / K.cap);
+    const worst = load.reduce((m, l, i) => (l > load[m] ? i : m), 0);
+    best = { ...r, load };
+    if (r.resid > 0.03 || load[worst] <= 1) break;
+    scale[worst] *= 8;
+  }
+  const over = best.load.reduce((m, l, i) => (l > (m < 0 ? 0 : best.load[m]) ? i : m), -1);
+  const ok = best.resid <= 0.03 && best.load.every((l) => l <= 1.0001);
+  const armForce = live.reduce((s, K, i) => s + (HANDS.has(K.limb) ? len(best.f[i]) : 0), 0);
+  return {
+    ok,
+    resid: best.resid,
+    contacts: live,
+    f: best.f,
+    load: best.load,
+    armForce,
+    // what gives first: the most overloaded (or, with no solution at all, the weakest hand)
+    slip: ok ? null : best.load[over] > 1 ? live[over].limb : (live.filter((K) => HANDS.has(K.limb)).sort((a, b2) => a.cap - b2.cap)[0]?.limb ?? live[0].limb),
+  };
+}
+
+/* ------------------------------------------------------------------ the body */
+/**
+ * Where his body goes for these contacts: the CoM across the face, up and out from it (the hips),
+ * the one with the least work for the arms that is in equilibrium and keeps every limb in reach
+ * (his torso from the hips towards his hands). Hips close to the face rest on it (a knee, a hip
+ * against the rock: a contact that pushes out, with little friction). With no feet he hangs
+ * under his hands. A coarse search, then a finer one round the best.
+ * { ok, com, d (hips out from the face), sol, why }.
+ */
+export function bodyPosition(contacts, F, opts = {}) {
+  const hands = contacts.filter((k) => HANDS.has(k.limb));
+  const feet = contacts.filter((k) => !HANDS.has(k.limb));
+  if (!contacts.length) return { ok: false, why: 'no contact' };
+  const mean = (ks, k) => ks.reduce((s, q) => s + q.p[k], 0) / ks.length;
+  const cx = mean(contacts, 0);
+  const hy = hands.length ? mean(hands, 1) : null;
+  const fy = feet.length ? mean(feet, 1) : null;
+  const hm = hands.length ? [mean(hands, 0), hy, mean(hands, 2)] : null;
+  let cy;
+  if (hy != null && fy != null) cy = fy + Math.max(0.45, Math.min(0.95, (hy - fy) * 0.55));
+  else if (hy != null) cy = hy - 1.05;
+  else cy = fy + 0.95;
+  const faceZ = (y) => y * F.t;
+  const outOf = (com) => (com[2] - faceZ(com[1])) * Math.cos(Math.atan(F.t));
+  const reachOk = (com) => {
+    // his torso: from the hips towards his hands (or straight up, standing)
+    const up = hm ? unit(sub(hm, com)) : [0, 1, 0];
+    for (const k of contacts) {
+      const side = k.limb.endsWith('L') ? 1 : -1;
+      if (HANDS.has(k.limb)) {
+        const sh = add(add(com, mul(up, BODY.shoulderUp)), [side * BODY.shoulderW, 0, 0]);
+        if (len(sub(k.p, sh)) > BODY.arm + 0.04) return false;
+      } else {
+        const hip = add(com, [side * BODY.hipW, 0, 0]);
+        if (len(sub(k.p, hip)) > BODY.leg + 0.04) return false;
+      }
+    }
+    return true;
+  };
+  const tryAt = (com) => {
+    const d = outOf(com);
+    if (d < 0.09) return null; // (inside the rock)
+    if (!reachOk(com)) return { reach: false };
+    // close to the face: his body rests on it (a little below his hips)
+    const cs = d < 0.2 ? [...contacts, { limb: 'body', p: [com[0], com[1] - 0.25, faceZ(com[1] - 0.25)], n: F.N, mu: 0.4, cap: 1.2, kind: 'body' }] : contacts;
+    const sol = solveForces(cs, com, opts);
+    if (!sol.ok) return { reach: true, sol };
+    const cost = sol.armForce + 0.02 * (d - 0.3) ** 2;
+    return { reach: true, ok: true, com, d, sol, cost };
+  };
+  let best = null;
+  let anyReach = false;
+  const consider = (com) => {
+    const r = tryAt(com);
+    if (!r) return;
+    if (r.reach) anyReach = true;
+    if (r.ok && (!best || r.cost < best.cost)) best = r;
+  };
+  // hanging: under his hands (as far out as the rock lets him), and a little either way
+  if (hm && !feet.length)
+    for (const dy of [-0.1, 0, 0.1]) {
+      const y = hm[1] - 1.05 + dy;
+      consider([hm[0], y, Math.max(hm[2], faceZ(y) + 0.1)]);
+    }
+  // the search: across, up, out from the face; then finer round the best
+  const grid = (c0, sx, sy, dset) => {
+    for (let ix = -1; ix <= 1; ix++)
+      for (let iy = -1; iy <= 1; iy++)
+        for (const d of dset) {
+          const x = c0[0] + ix * sx, y = c0[1] + iy * sy;
+          consider(add([x, y, faceZ(y)], mul(F.N, d)));
+        }
+  };
+  grid([cx, cy], 0.2, 0.18, [0.12, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]);
+  if (best) {
+    const c = best.com;
+    const y = c[1];
+    grid([c[0], y], 0.08, 0.07, [best.d - 0.05, best.d, best.d + 0.05].filter((d) => d >= 0.1));
+  }
+  if (best) return best;
+  // no stance holds him: what gives first, from where he would hang
+  const com = add([cx, cy, faceZ(cy)], mul(F.N, 0.3));
+  const sol = solveForces(contacts, com, opts);
+  return { ok: false, com, d: 0.3, sol, why: anyReach ? 'no equilibrium' : 'out of reach', slip: sol.slip };
+}
+
+/* ------------------------------------------------------------------ the pump */
+/** Forearm pump: up with the share of the hold's strength used (faster on poor holds), down when shaken out. */
+export const PUMP = { rate: 0.06, rest: 0.035, free: 0.08, start: 0.2 };
+export function stepPump(cl, sol, dt) {
+  cl.pump ??= { handL: 0, handR: 0 };
+  const used = new Map();
+  if (sol?.contacts) sol.contacts.forEach((K, i) => used.set(K.limb, { load: sol.load[i], kind: K.kind }));
+  const lev = { novice: 1.35, regular: 1, veteran: 0.8, elite: 0.65 }[cl.level ?? 'regular'] ?? 1;
+  for (const hnd of ['handL', 'handR']) {
+    const u = used.get(hnd);
+    let p = cl.pump[hnd];
+    if (!u) p -= PUMP.free * dt; // (shaking it out)
+    else {
+      const k = HOLD_KIND[u.kind]?.pump ?? 1;
+      const x = Math.max(0, u.load - PUMP.start);
+      p += x > 0 ? PUMP.rate * k * lev * Math.pow(x, 1.2) * 2.2 * dt : -PUMP.rest * dt;
+    }
+    cl.pump[hnd] = Math.max(0, Math.min(1, p));
+  }
+  return cl.pump;
+}
+
+/* ------------------------------------------------------------------ the climber */
+/** A climber on rock H (extractHolds), starting at the holds given (limb → hold, or { p } to smear). */
+export function newClimber(H, start, opts = {}) {
+  const F = faceFrame(H.spec.lean);
+  const cl = { H, F, limbs: {}, pump: { handL: 0, handR: 0 }, level: opts.level ?? 'regular', falling: false, t: 0 };
+  for (const l of LIMBS) cl.limbs[l] = start[l] ? (start[l].kind ? { hold: start[l] } : { p: start[l].p }) : null;
+  settle(cl);
+  return cl;
+}
+/** His contacts now. */
+export function contactsOf(cl) {
+  const out = [];
+  for (const l of LIMBS) if (cl.limbs[l]) out.push(contactOf(l, cl.limbs[l], cl.F, cl));
+  return out;
+}
+/** Find his body for his contacts: { ok, … }; sets cl.com, cl.d, cl.sol. */
+export function settle(cl) {
+  const b = bodyPosition(contactsOf(cl), cl.F);
+  cl.body = b;
+  if (b.com) cl.com = b.com;
+  cl.d = b.d;
+  cl.sol = b.sol;
+  return b;
+}
+/**
+ * A step of hanging there: the pump, and what gives if he cannot hold on (the weakest hand off;
+ * no stance at all: he falls).
+ */
+export function stepClimber(cl, dt) {
+  if (cl.falling) return cl;
+  cl.t += dt;
+  const b = cl.body ?? settle(cl);
+  stepPump(cl, b.ok ? b.sol : null, dt);
+  // a pumped-out hand lets go
+  for (const hnd of ['handL', 'handR']) if (cl.limbs[hnd] && cl.pump[hnd] >= 1) cl.limbs[hnd] = null;
+  const now = settle(cl);
+  if (!now.ok) {
+    if (now.slip && cl.limbs[now.slip]) cl.limbs[now.slip] = null;
+    const again = settle(cl);
+    if (!again.ok) cl.falling = true;
+  }
+  return cl;
+}
+
+/**
+ * The best hold for one limb to move to, towards dir (a unit vector in the face plane, or null:
+ * up): the holds in its reach from his body as it is, each tried (his body found anew for it),
+ * scored by how far it gets him that way, how good a hold it is, and how much his arms must do.
+ */
+export function bestMove(cl, limb, dir = [0, 1, 0], opts = {}) {
+  const hand = HANDS.has(limb);
+  const side = limb.endsWith('L') ? 1 : -1;
+  const com = cl.com ?? [0, 1, 0.3];
+  const root = hand ? add(add(com, mul(cl.F.U, BODY.shoulderUp)), [side * BODY.shoulderW, 0, 0]) : add(com, [side * BODY.hipW, 0, 0]);
+  const reach = (hand ? BODY.arm : BODY.leg) + 0.25; // (his body moves with the limb)
+  const from = cl.limbs[limb]?.hold?.p ?? cl.limbs[limb]?.p ?? root;
+  const taken = new Set(LIMBS.filter((l) => l !== limb && cl.limbs[l]?.hold).map((l) => cl.limbs[l].hold));
+  const cand = holdsNear(cl.H, root, reach, (h) => !taken.has(h) && (hand ? h.kind !== 'smear' : h.foot) && (!opts.allow || opts.allow(h, limb)));
+  let best = null;
+  for (const h of cand) {
+    const gain = dot(sub(h.p, from), dir);
+    if (gain < 0.05) continue;
+    const limbs = { ...cl.limbs, [limb]: { hold: h } };
+    const contacts = LIMBS.filter((l) => limbs[l]).map((l) => contactOf(l, limbs[l], cl.F, cl));
+    const b = bodyPosition(contacts, cl.F);
+    if (!b.ok) continue;
+    const score = Math.min(gain, hand ? 0.6 : 0.5) * 2 + h.quality - b.sol.armForce * 0.6;
+    if (!best || score > best.score) best = { hold: h, score, body: b, gain };
+  }
+  return best;
+}
+/** Move a limb to a hold (or off: null) and find his body anew. */
+export function moveLimb(cl, limb, hold) {
+  cl.limbs[limb] = hold ? (hold.kind ? { hold } : { p: hold.p }) : null;
+  return settle(cl);
+}
