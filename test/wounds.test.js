@@ -24,20 +24,21 @@ function range() {
   return { sim, w, e };
 }
 
-test('hit zones: head, torso, arms and legs, by height and side', () => {
+test('hit zones: head, torso, arms and legs, by height and side (his own left and right)', () => {
+  // facing +z (yaw 0) his left is +x, his right -x (as the figure is drawn: its right arm at -x)
   const e = { p: [0, 0, 0], yaw: 0 };
   assert.equal(hitZone(e, [0, 1.62, 0]), 'head');
   assert.equal(hitZone(e, [0, 1.2, 0]), 'torso');
-  assert.equal(hitZone(e, [0.26, 1.2, 0]), 'armR');
-  assert.equal(hitZone(e, [-0.26, 1.2, 0]), 'armL');
-  assert.equal(hitZone(e, [0.1, 0.5, 0]), 'legR');
+  assert.equal(hitZone(e, [0.25, 1.2, 0]), 'armL');
+  assert.equal(hitZone(e, [-0.25, 1.2, 0]), 'armR');
+  assert.equal(hitZone(e, [0.1, 0.5, 0]), 'legL');
   assert.equal(hitZone(e, [0.6, 1.2, 0]), null, 'a miss beside them');
 });
 
 test('a shot in the arm stops them firing; in a leg they limp; wounds bleed and leave blood behind', () => {
   const { sim, w, e } = range();
-  // in the right arm (their right, facing -x: right is +z)
-  shoot(sim, [1, 1.2, 2.26], [1, 0, 0]);
+  // in an arm (facing -x: his right is -z, his left +z)
+  shoot(sim, [1, 1.2, 2.3], [1, 0, 0]); // (he stands at z 2.05: his arm hangs 0.25 m to his side)
   assert.equal(e.canFire, false, 'cannot hold the rifle');
   // in the left leg
   shoot(sim, [1, 0.5, 1.9], [1, 0, 0]);

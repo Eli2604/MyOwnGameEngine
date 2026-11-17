@@ -1,3 +1,4 @@
+import { hitAt, pathThrough, PENETRATION, WOUND_TYPE, toLocal } from './anatomy.js';
 import { projectileCandles } from './candleHits.js';
 import { radioStrike } from '../ai/comms.js';
 import { MATERIALS } from './materials.js';
@@ -75,28 +76,9 @@ export function armourStops(e, zone, kind, rand = Math.random) {
 export function hitZone(e, p) {
   // a man well under water (ai/dive.js): a rifle round loses its energy within a metre of water
   if (e.submerged > 0.9) return null;
-  const dy = p[1] - e.p[1];
-  if (dy < 0 || dy > 1.85) return null;
-  const dx = p[0] - e.p[0];
-  const dz = p[2] - e.p[2];
-  const yaw = e.yaw ?? 0;
-  // across the body (right is positive) and along the facing direction
-  const side = dx * Math.cos(yaw) - dz * Math.sin(yaw);
-  const depth = dx * Math.sin(yaw) + dz * Math.cos(yaw);
-  if (e.dead || e.crawling) {
-    // lying / crawling: a low target
-    if (dy > 0.6 || Math.hypot(dx, dz) > 0.9) return null;
-    return 'torso';
-  }
-  if (Math.abs(depth) > 0.2) return null;
-  if (dy > 1.5) return Math.abs(side) < 0.13 ? 'head' : null;
-  if (dy > 0.95) {
-    if (Math.abs(side) < 0.2) return 'torso';
-    if (Math.abs(side) < 0.32) return side > 0 ? 'armR' : 'armL';
-    return null;
-  }
-  if (Math.abs(side) > 0.2) return null;
-  return side > 0 ? 'legR' : 'legL';
+  // the segment of his body the point is in, as he stands, crouches or lies (sim/anatomy.js);
+  // its old zone: head, torso, armL / armR, legL / legR (his own left and right)
+  return hitAt(e, p)?.seg.zone ?? null;
 }
 
 /**
@@ -119,6 +101,10 @@ export function wound(sim, e, zone, kind, p, dir) {
   }
   e.wounds ??= {};
   e.wounds[zone] = (e.wounds[zone] ?? 0) + 1;
+  // what it went through (sim/anatomy.js): the segment, the bone, the vessels cut, the organs, at
+  // the place it went in (in his own frame: where the wound is on him, wherever he goes)
+  const rec = anatomyRecord(e, zone, kind, p, dir);
+  if (rec) (e.woundList ??= []).push({ ...rec, t: w.time });
   e.bleed = (e.bleed ?? 0) + Z.bleed * W.bleed;
   e.lastHitT = w.time;
   e.stains ??= [];
@@ -352,6 +338,21 @@ export function bulletHole(sim, hit, kind = 'hole', o = {}) {
   const chip = cls === 'stone' ? (M.brittle ? 0.5 : 0.3) : cls === 'wood' ? 0.6 : cls === 'metal' ? 0.9 : 0;
   if (kind === 'hole' && sim.rand() < chip) addDecal(w, hit.p, hit.n, cls === 'metal' ? 0.02 : 0.035, 'chip', CHIP_TONE[cls]);
   return null;
+}
+
+/**
+ * A wound's anatomy (sim/anatomy.js): { seg, zone, kind, type (penetrating, stab, cut, blunt),
+ * at (where it went in, his own frame), dir, bone, boneName, vessels, organs, effects, bleed
+ * (L/min of what is cut), depth }. Null where no segment of him is there.
+ */
+export function anatomyRecord(e, zone, kind, p, dir) {
+  if (!p) return null;
+  const P = hitAt(e, p);
+  if (!P) return null;
+  const d = dir && Math.hypot(...dir) > 0 ? dir : [0, 0, 1];
+  const depth = PENETRATION[kind] ?? 0.3;
+  const path = depth > 0 ? pathThrough(e, P, p, d, depth) : { bone: false, vessels: [], organs: [], bleed: 0, effects: [], depthIn: 0 };
+  return { seg: P.seg.id, zone, kind, type: WOUND_TYPE[kind] ?? 'penetrating', at: toLocal(e, p), dir: d.slice(), depth: path.depthIn, bone: path.bone, boneName: path.boneName ?? null, vessels: path.vessels, organs: path.organs, effects: path.effects, bleed: path.bleed };
 }
 
 /** Every step: wounds bleed (health drains, drops fall), drops land as stains. */
