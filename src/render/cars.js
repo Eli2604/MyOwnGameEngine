@@ -1,3 +1,5 @@
+import { applyDents, hideParts, partMesh, dentsOf } from './suvParts.js';
+import { SUV_PARTS } from '../models/suv.js';
 import * as THREE from 'three';
 import { buildCarMesh } from '../rig/vehicleMeshes.js';
 import { bodyLeft } from '../sim/carBody.js';
@@ -114,6 +116,24 @@ export class CarRenderer {
   update(dt = 0, camera = null) {
     const w = this.world;
     const live = new Set();
+    // the parts that came off cars, where they lie (sim/suvParts.js)
+    this.partMeshes ??= new Map();
+    for (const q of w?.carParts ?? []) {
+      let pm = this.partMeshes.get(q);
+      if (!pm) {
+        pm = partMesh(q, q.car?.params?.bodyColor);
+        pm.rotation.order = 'YXZ';
+        this.group.add(pm);
+        this.partMeshes.set(q, pm);
+      }
+      pm.position.set(q.p[0], q.p[1], q.p[2]);
+      pm.rotation.set(q.pitch, q.yaw, q.roll);
+    }
+    for (const [q, pm] of this.partMeshes)
+      if (!(w?.carParts ?? []).includes(q)) {
+        this.group.remove(pm);
+        this.partMeshes.delete(q);
+      }
     for (const c of w?.cars ?? []) {
       if (!c.body?.hidden) continue;
       live.add(c);
@@ -130,6 +150,17 @@ export class CarRenderer {
       // the ground's slope on the whole; the springs on the body
       m.group.rotation.set(c.rollG ?? 0, c.yaw, c.pitchG ?? 0);
       m.body.rotation.set(c.rollS ?? 0, 0, c.pitchS ?? 0);
+      // the SUV: its dents in the mesh, the parts gone off it (sim/suvParts.js, render/suvParts.js)
+      if (c.parts) {
+        const D = dentsOf(c);
+        const off = Object.entries(c.parts).filter(([, st]) => !st.attached).length;
+        if (D.ver !== m.dentVer || off !== m.offN) {
+          m.dentVer = D.ver;
+          m.offN = off;
+          applyDents(m.body, D.list);
+          hideParts(m.body, SUV_PARTS.filter((P) => c.parts[P.id] && !c.parts[P.id].attached).map((P) => P.box));
+        }
+      }
       for (const wl of m.wheels) {
         wl.steer.rotation.y = wl.front ? c.steer : 0;
         wl.spin.rotation.z = -(wl.front ? c.spinF : c.spinR);

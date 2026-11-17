@@ -2594,8 +2594,14 @@ the other cars. It runs on its own dynamics, per wheel (the other cars keep thei
   ESP (the outer front braked when it oversteers, the inner rear when it pushes wide).
 - **Figures**: 0–100 km/h in ~5.4 s, 100–0 km/h in ~38 m (ABS; locked wheels: further), ~0.95 g
   on a 40 m skid pad, understeering.
-- Next (PLAN.md 11): the wheel shape cast against kerbs and debris, its parts (doors and bonnet on
-  hinges), part hits, dents, parts torn off.
+- **Wheels cast against the ground**: each wheel's circle against the ground ahead of and behind
+  it: it rolls up a kerb (with a jolt), and a step higher than its axle is a wall.
+- **Parts** (sim/suvParts.js): rounds go to the part they reach (a tyre goes flat; the radiator
+  leaks until the engine overheats and seizes; a door, the bonnet or the tailgate holed: its
+  latch goes). A crash goes to the part there: below its strength a dent (drawn: its mesh pushed
+  in there), past it the part comes off and falls as a body of its own, the car lighter by it.
+  A sprung door swings open in a turn and slams; flung against its stop, it tears off. The
+  crumple zones (bumpers, bonnet, tailgate) take part of a blow.
 
 ### Rock climbing (models/climbRock.js, ai/climb.js, walk/rockClimb.js)
 

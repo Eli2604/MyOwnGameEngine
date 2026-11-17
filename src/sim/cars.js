@@ -1,3 +1,4 @@
+import { suvImpact, stepSuvParts, stepCarParts } from './suvParts.js';
 import { suvSpec, makeSuv, stepSuv } from './suvDynamics.js';
 import { MATERIALS, MAT } from './materials.js';
 import { carSpec, makeCar, subStep, carRot, carToWorld, setMode, startEngine, stopEngine, sfx, massOf, hasEnergy, wheelPhase, CAR_SUBSTEP } from './carPhysics.js';
@@ -349,6 +350,8 @@ function hitSomething(c, ctx, p, v, n, material) {
   const m = massOf(c);
   c.damage = Math.min(1, c.damage + (v / 26) ** 2);
   sfx(c, 'crash', { v, p, material });
+  // the SUV: the part there dents, springs open or comes off (sim/suvParts.js)
+  if (c.spec.dyn === 'multibody') suvImpact(c, p, m * v * 1.15, [-n[0], -n[1], -n[2]]);
   if (c.spec.battery && ctx.world?.mat) crushCells(ctx.world, p, 0.6 + v * 0.05, clamp((v - 8) / 12, 0, 1.2));
   if (ctx.sim) impact(ctx.sim, { pos: p, mass: m, velocity: n.map((x) => x * v), materials: ['steel', material ?? 'concrete'], kind: 'vehicle', name: c.label, radius: 0.4, size: 1.5, from: [c.x, c.y + 1, c.z] });
   if (c.damage >= 1 && !c.dead) {
@@ -408,6 +411,7 @@ function collideCars(cars, ctx) {
         c._hitT = c.t;
         c.damage = Math.min(1, c.damage + (-vn / 30) ** 2);
         sfx(c, 'crash', { v: -vn, p, material: 'steel' });
+        if (c.spec.dyn === 'multibody') suvImpact(c, p, J, c === a ? [-nx, 0, -nz] : [nx, 0, nz]);
         if (c.spec.battery && ctx.world?.mat) crushCells(ctx.world, p, 0.6 - vn * 0.05, clamp((-vn - 8) / 12, 0, 1.2));
       }
       if (-vn >= 2 && ctx.sim) impact(ctx.sim, { pos: p, mass: (ma * mb) / (ma + mb), velocity: [-vn * nx, 0, -vn * nz], materials: ['steel', 'steel'], kind: 'vehicle', name: 'cars', radius: 0.4, size: 1.5, effects: { crush: false } });
@@ -739,4 +743,7 @@ export function stepCars(sim, dt) {
   });
   ctx.sim = sim;
   stepCarList(w.cars, dt, ctx);
+  // the SUVs' hinged parts swinging, the parts torn off falling (sim/suvParts.js)
+  for (const c of w.cars) if (c.spec.dyn === 'multibody') stepSuvParts(c, dt);
+  if (w.carParts?.length) stepCarParts(w, dt);
 }

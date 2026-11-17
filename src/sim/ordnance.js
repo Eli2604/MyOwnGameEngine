@@ -29,6 +29,7 @@
  *   battleBlast(ctx, p, E, o)    a warhead's blast (explode where the voxels are)
  *   stepVehicleFires(ctx, dt)    burning cars: the men get out, the tank bursts
  */
+import { springLatch } from './suvParts.js';
 import { SUV_PARTS, suvPartRay } from '../models/suv.js';
 import { VEHICLE_ZONES, VEHICLE_WEAPONS, vehicleZones, rayZone, hitPart, integrity } from '../models/vehicleZones.js';
 import { carRot, carToWorld, stopEngine } from './carPhysics.js';
@@ -536,6 +537,8 @@ function suvPartHit(ctx, c, id, amount, p) {
   }
   // the radiator holed: its coolant runs out; the engine runs hot, loses power, then seizes
   if (P.kind === 'radiator') c.coolantLeak = Math.max(c.coolantLeak ?? 0, 0.2 + c.partDmg[id]);
+  // a door, the bonnet, the tailgate: holed enough, its latch goes (sim/suvParts.js: it swings)
+  if ((P.kind === 'door' || P.kind === 'bonnet' || P.kind === 'tailgate') && c.partDmg[id] > 0.3) springLatch(c, id);
 }
 function killCar(c, why) {
   if (c.running || c.crank > 0) stopEngine(c, why);

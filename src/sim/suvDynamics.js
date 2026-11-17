@@ -155,6 +155,9 @@ export function stepSuv(c, dt, env = {}) {
   c.alphaR = (M.alp[2] + M.alp[3]) / 2;
   c.pitch = M.th;
   c.roll = M.ph;
+  // (what the renderer lays on the ground's slope: the springs' share)
+  c.pitchS = M.th - (c.pitchG ?? 0);
+  c.rollS = M.ph - (c.rollG ?? 0);
   c.y = M.zs - c.spec.cgH;
   c.air = M.Fz.every((f) => f <= 0);
 }
