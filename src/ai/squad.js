@@ -1426,7 +1426,7 @@ export class SquadAI {
       return false;
     }
     startPeek(m, c, this.time);
-    this.setAnim(m, c.clip, c.dur);
+    this.setAnim(m, c.anim ?? c.clip, c.dur);
     return true;
   }
   /** How far the team can see (m), with the gear they have on. */

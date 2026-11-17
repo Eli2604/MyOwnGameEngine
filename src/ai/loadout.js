@@ -118,6 +118,7 @@ export const KIT_FIELDS = {
   flash: { min: 0, max: 4, step: 1, label: 'Flash-bangs' },
   gas: { min: 0, max: 4, step: 1, label: 'Tear-gas grenades (CS)' },
   mask: { bool: true, label: 'Gas mask' },
+  mirror: { bool: true, label: 'Inspection mirror (to look round a corner)' },
   pack: { options: Object.keys(PACK), label: 'Backpack' },
   armour: { options: Object.keys(ARMOUR), label: 'Armour' },
   helmet: { bool: true, label: 'Helmet' },
@@ -357,6 +358,7 @@ export function applyKit(m) {
     m.flashbangs ??= K.flash;
     m.smokes ??= K.smoke;
     m.gasNades ??= K.gas ?? 0;
+    if (K.mirror) m.mirror ??= true;
     if (K.rope) m.ropes ??= 1;
   }
   if (K.primary === 'none') m.noKnife ??= !K.knife;

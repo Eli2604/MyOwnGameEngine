@@ -24,7 +24,14 @@ import { EXPERIENCE } from './experience.js';
 
 /** The clips (s, at speed 1) and what each does to the eye (perception: peek.kind). */
 export const PEEK_CLIPS = { peekWall: 2.6, leanLeft: 2.2, leanRight: 2.2, sliceLeft: 2.8, sliceRight: 2.8 };
-export const PEEK_KIND = { peekWall: 'over', leanLeft: 'left', leanRight: 'right', sliceLeft: 'sliceLeft', sliceRight: 'sliceRight' };
+export const PEEK_KIND = { peekWall: 'over', leanLeft: 'left', leanRight: 'right', sliceLeft: 'sliceLeft', sliceRight: 'sliceRight', mirrorLeft: 'left', mirrorRight: 'right' };
+/**
+ * A mirror round the corner (ai/skills.js military: mirrorPeek; a mirror in his kit, or a shard of
+ * broken glass: m.mirror): his eye goes out round the edge (what the mirror shows him), his head
+ * stays in cover (others see only a glint: ai/perception.js headOf); he sees less well in it
+ * (MIRROR_SIGHT); he crouches at the corner meanwhile.
+ */
+export const MIRROR_SIGHT = 0.6;
 export const PEEK_LABELS = { peekWall: 'Peek over (low wall)', leanLeft: 'Peek round the corner (left)', leanRight: 'Peek round the corner (right)', sliceLeft: 'Slice the pie (left)', sliceRight: 'Slice the pie (right)' };
 /** Exposure (s, the whole peek) by experience, and the wait between peeks: [min, spread]. */
 // (from the one experience table, ai/experience.js)
@@ -78,8 +85,11 @@ export function choosePeek(m, opts, rand = Math.random) {
     const sl = s === 'left' ? 'sliceLeft' : 'sliceRight';
     if (opts[sl]) cand.push({ clip: sl, w: 0.5 * (s === natural ? 1 : 0.8) });
   }
+  // a mirror round the corner, if he has one and has learnt it: he would rather (his head stays in cover)
+  if (m.mirror && knows(m, 'mirrorPeek'))
+    for (const s of ['left', 'right']) if (opts[s]) cand.push({ clip: s === 'left' ? 'mirrorLeft' : 'mirrorRight', w: 1.6, mirror: true });
   // (the ones he has learnt: ai/skills.js)
-  for (let i = cand.length - 1; i >= 0; i--) if (!knows(m, cand[i].clip)) cand.splice(i, 1);
+  for (let i = cand.length - 1; i >= 0; i--) if (!cand[i].mirror && !knows(m, cand[i].clip)) cand.splice(i, 1);
   if (!cand.length) return null;
   // the less predictable: away from what he did last time
   for (const c of cand) if (c.clip === m.lastPeek) c.w *= 1 - 0.8 * T.vary;
@@ -95,12 +105,14 @@ export function choosePeek(m, opts, rand = Math.random) {
   const kind = PEEK_KIND[pick.clip];
   // the off side leans further out (the weapon's at the other shoulder)
   const out = kind === 'left' || kind === 'right' ? (kind === natural || oneHand ? 0.42 : 0.52) : undefined;
+  // (the mirror: held out at the corner, low; his body stays crouched behind it)
+  if (pick.mirror) return { clip: pick.clip, anim: 'crouchAim', kind, dur, out: 0.55, low: true, mirror: true };
   return { clip: pick.clip, kind, dur, rise: opts.over?.rise, out };
 }
 /** Start a peek: m.peek for the eye (perception), m.lastPeek, the wait until the next. */
 export function startPeek(m, c, now, rand = Math.random) {
   const T = PEEK_T[m.skill] ?? PEEK_T.regular;
-  m.peek = { kind: c.kind, t0: now, dur: c.dur, rise: c.rise, out: c.out, now, clip: c.clip };
+  m.peek = { kind: c.kind, t0: now, dur: c.dur, rise: c.rise, out: c.out, now, clip: c.clip, ...(c.mirror ? { mirror: true, low: true } : {}) };
   m.lastPeek = c.clip;
   m.peekNext = now + c.dur + T.wait[0] + rand() * T.wait[1];
   return m.peek;

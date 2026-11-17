@@ -158,6 +158,11 @@ export function eyeOf(a, now = a.now ?? 0) {
 /** What the others see of him: his head (where his eye is, a little above it). */
 export function headOf(a, now) {
   if (a.head) return a.head;
+  // looking in a mirror round the corner (ai/peek.js): his head stays where it was, in cover
+  if (a.peek?.mirror) {
+    const e = eyeOf({ ...a, peek: null }, now);
+    return [e[0], e[1] + 0.05, e[2]];
+  }
   const e = eyeOf(a, now);
   return [e[0], e[1] + 0.05, e[2]];
 }
@@ -284,6 +289,9 @@ const keyOf = (t) => t.key ?? t.id ?? (t.head && !t.squad ? 'player' : t);
  * the object itself; a target handed over as a new object each time (no id) is the one he had
  * near where it is now. Old ones are forgotten.
  */
+/** (ai/peek.js MIRROR_SIGHT: what a mirror shows of a target) */
+const MIRROR_SIGHT_K = 0.6;
+
 /** How far obs has noticed target (0..1: 1 seen), from what he remembers (ai/takedown.js). */
 export function awarenessOf(obs, target) {
   return obs?.aware?.get(keyOf(target))?.a ?? 0;
@@ -369,6 +377,8 @@ export function perceive(obs, target, dt, ctx = {}) {
     // seen a moment ago, or where they expect him (the threat they know of, watched): at once
     const recent = now - s.seenT < 3 || (ctx.expect && hypot(ctx.expect[0] - at[0], ctx.expect[2] - at[2]) < 3);
     // (tear gas in his eyes: slower to make anything out, sim/gas.js)
+    // (seen in a small mirror: less of it, less sharp: ai/peek.js MIRROR_SIGHT)
+    if (obs.peek?.mirror) exposure *= MIRROR_SIGHT_K;
     const rate = noticeRate({ q: d / max(1e-6, range), view, exposure, moving: target.speed ?? (target.moving ? 1.2 : 0), size: target.size ?? 1, camo: target.camo ?? 0, trans, light: max(light, rK), react: prof.react }) / (obs.gasK > 1 ? obs.gasK : 1);
     s.a = min(1, s.a + rate * dt * (recent ? 6 : 1));
   }

@@ -1429,6 +1429,8 @@ export class Simulation {
     for (const e of w.noises) if (e.kind === 'glass' && w.time - e.time < 0.5 && Math.hypot(e.p[0] - p[0], e.p[1] - p[1], e.p[2] - p[2]) < 1.5) return;
     w.noises.push({ p, loud: 30, time: w.time, kind: 'glass' });
     w.events.push({ type: 'glass', pos: p, time: w.time, name: 'glass' });
+    // a shard of it: a man close by who knows the trick takes one to look round corners with (ai/peek.js)
+    for (const m of w.enemies) if (!m.dead && !m.mirror && Math.hypot(m.p[0] - p[0], m.p[2] - p[2]) < 4 && knows(m, 'mirrorPeek')) m.mirror = 'shard';
   }
 
   /** Burst a spalling piece off a concrete surface, away from the wall. */

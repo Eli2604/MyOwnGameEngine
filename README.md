@@ -2524,6 +2524,15 @@ lands: a knock on stone, metal or wood (72 dB), a thud on soil or grass (54 dB).
 it goes to look there, away from where it was thrown from (`Simulation.throwStone`, the 'stone'
 projectile).
 
+### A mirror round the corner (ai/peek.js)
+
+A man with a mirror (the kit's *Inspection mirror*, or a shard he takes from a pane that breaks
+near him) who has learnt it (*A mirror round the corner*) would rather look round a corner with it.
+- His eye (what the mirror shows) goes out round the edge while his head stays in cover
+  (`headOf`): others do not see him.
+- He sees less in it (exposure × 0.6).
+- He crouches at the corner meanwhile.
+
 ### Radios that can be shot (ai/comms.js)
 
 Each man carries the set his kit says: none, a handheld in a pouch high on the left of his chest,
