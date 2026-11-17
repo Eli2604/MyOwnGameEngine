@@ -102,6 +102,8 @@
  * For the renderer each member gets: anim (clip name), aimAt, path / pathI, cover, track (where he went, [x, z]),
  * signal { text, until }, moving, speed.
  */
+import { addClimbLinks, canClimb, startAIClimb, stepAIClimb } from './climbAI.js';
+import { rockFrame } from './climb.js';
 import { boardContacts } from './intel.js';
 import { ambushOn, startAmbush, stepAmbush } from './ambush.js';
 import { radioPeers, hasRadio, lostFromNet, VOICE_R } from './comms.js';
@@ -547,6 +549,8 @@ export class SquadAI {
         this.links.get(k).push({ to: ke, geo, kind0 });
       }
     }
+    // rock faces (ai/climbAI.js): their tops ground to stand on, a link up each lane a climber gets up
+    for (const rec of H.climbRocks?.() ?? []) addClimbLinks(this, rec);
   }
   /** Does the host's own floor put a man standing at height y at (x, z) there (a top he can be on)? */
   standsOn(x, z, y) {
@@ -722,9 +726,10 @@ export class SquadAI {
       // parkour: over a wall, up onto a ledge, down off one (what he can do)
       for (const L of links?.get(k) ?? []) {
         if (closed[L.to]) continue;
-        const kind = moveFor(L.geo, ab, 'run');
+        const kind = L.climb ? (canClimb(m) ? 'rockClimb' : null) : moveFor(L.geo, ab, 'run');
         if (!kind) continue;
-        const c = G[k] + costOf(kind, geoFor(kind, L.geo), ab) / this.cs;
+        // (a climb: its time, at a walking pace's worth of ground)
+        const c = G[k] + (L.climb ? (L.climb.lane.time * 1.4) / this.cs : costOf(kind, geoFor(kind, L.geo), ab) / this.cs);
         if (c < G[L.to]) {
           G[L.to] = c;
           from[L.to] = k;
@@ -749,6 +754,7 @@ export class SquadAI {
       // (by the water's edge every cell is kept: a straight line between far points would cut across it)
       const fixed = via.has(cells[i]) || (i + 1 < cells.length && via.has(cells[i + 1])) || (wd && [cells[i] - 1, cells[i] + 1, cells[i] - nx, cells[i] + nx].some((q) => (wd[q] ?? 0) > WADE) !== (wd[cells[i]] > WADE));
       if (via.has(cells[i])) p.move = via.get(cells[i]).kind0;
+      if (via.get(cells[i])?.climb) p.climb = via.get(cells[i]).climb;
       if (i > 0 && i < cells.length - 1 && !fixed) {
         const n = this.cellPos(cells[i + 1]);
         const d = [Math.sign(n[0] - p[0]), Math.sign(n[2] - p[2])];
@@ -980,12 +986,16 @@ export class SquadAI {
     if (m.paceK && !m.swimming) m.tired = stepStamina(m, dt, m.path && !m.trav && !this.busy(m) ? (m.crawling ? 'crawl' : m.moveMode) : 'still');
     if (m.trav?.ext) return; // (a roll the dragon's snatch carries him through: ai/dragonAir.js)
     if (m.trav) return this.traverse(m, dt);
+    // on a rock face (ai/climbAI.js): up it
+    if (m.onRock) return this.climbStep(m, dt);
     // gearing up at the water's edge (ai/dive.js): done when the time is up; deep water ahead with the kit still packed: start
     if (m.gearUp && this.time >= m.gearUp.until) this.gearedUp(m);
     if (!m.path || this.busy(m)) return;
     if (!m.swimming && !m.gearUp && this.host.water && packedDiveKit(m) && this.gearUpAhead(m)) return;
     const mode = m.crawling ? 'crawl' : m.moveMode;
     const tgt = m.path[m.pathI];
+    // at the foot of a climb (a link up a rock face): up it, the rest of the way after
+    if (tgt?.climb && this.climbFrom(m, tgt)) return;
     const dx = tgt[0] - m.p[0], dz = tgt[2] - m.p[2], dist = Math.hypot(dx, dz);
     // narrow (a corridor, a gap): one behind the other; wait while a man is right ahead
     m.inFile = false;
@@ -1127,6 +1137,38 @@ export class SquadAI {
    * started), 'cannot' (an obstacle he cannot get over: wounded at a ledge), { near } (one to do
    * once he has gone `near` m more, to its start), or null (nothing: walk on).
    */
+  /** At the foot of a climb's lane (tgt: the top, its climb): start up. */
+  climbFrom(m, tgt) {
+    const C = tgt.climb;
+    const base = rockFrame(C.rec).toWorld([C.lane.x, 0, 0.75]);
+    if (Math.hypot(base[0] - m.p[0], base[2] - m.p[2]) > 0.9) return false;
+    // (one at a time up a lane: he waits at its foot while another is low on it)
+    if (this.members().some((o) => o !== m && o.onRock?.lane === C.lane && o.onRock.cl.com[1] < 2.4)) {
+      this.setAnim(m, 'crouchAim');
+      return true;
+    }
+    const rest = m.path.slice(m.pathI + 1);
+    if (!startAIClimb(m, C.rec, C.lane, this.time)) return false;
+    m.climbRest = rest;
+    return true;
+  }
+  /** A step up the rock: at the top, on along his path; off it, down hard (host.fallen). */
+  climbStep(m, dt) {
+    const r = stepAIClimb(m, dt);
+    m.moving = r === 'climbing';
+    if (r === 'top') {
+      m.path = m.climbRest?.length ? m.climbRest : null;
+      m.pathI = 0;
+      m.climbRest = null;
+      if (!m.path) m.arrived = true;
+      this.setAnim(m, 'mantle');
+    } else if (r === 'fell') {
+      this.host.fallen?.(m, m.climbFall?.from ?? 0);
+      m.path = null;
+      m.climbRest = null;
+      m.arrived = true;
+    }
+  }
   parkourAhead(m, mode, dist) {
     const H = this.host;
     if (!H.solid) return null;
@@ -1735,6 +1777,10 @@ export class SquadAI {
       if (this.on && this.time > 1.5 && !laying) this.postLookout();
       for (const m of ms) {
         if (m.dead || this.host.ownMove?.(m)) continue;
+        if (m.onRock) {
+          this.move(m, dt);
+          continue;
+        }
         m.squadInit ??= (kit(m), m.arrived = true, m.grenades = m.kitGiven ? m.kit.frag : 2, m.coverCell = -1, m.track = [], true);
         kit(m);
         // laying an ambush (ai/ambush.js): to his spot, then down and still there; no patrol, no reports
@@ -1875,6 +1921,11 @@ export class SquadAI {
     const cmd = al.find((m) => m.squad === 'CMD') ?? al[0];
     for (const m of al) {
       if (this.host.ownMove?.(m)) continue;
+      // on a rock face (ai/climbAI.js): he climbs, nothing else
+      if (m.onRock) {
+        this.move(m, dt);
+        continue;
+      }
       // down wounded, or in a rescue (fetching him, covering): ai/casualty.js has him (falling
       // back, moving, carrying, wiring a door: ai/retreat.js, rescueRole 'retreat')
       if (m.down || m.rescueRole) continue;

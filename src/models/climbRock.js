@@ -34,6 +34,7 @@ export default {
     height: { value: 6, min: 2, max: 20, step: 0.5, label: 'Height (m)' },
     lean: { value: null, min: -60, max: 50, step: 1, label: 'Lean (°; + overhangs; empty: the kind’s)' },
     grade: { value: 'medium', options: Object.keys(GRADES), label: 'Grade (the holds: easy jugs … hard crimps and slopers)' },
+    depth: { value: null, min: 0.8, max: 20, step: 0.5, label: 'Depth (m: how far back its top goes; empty: from its height)' },
     spacing: { value: 0.38, min: 0.2, max: 0.8, step: 0.02, label: 'Spacing of the holds (m)' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Variation' },
   },
@@ -96,7 +97,7 @@ export function rockSpec(p = {}) {
         features.push({ type, u: +u.toFixed(3), v: +(v + (R() - 0.5) * sp * 0.4).toFixed(3), size: 0.8 + 0.4 * R() });
       }
     }
-  return { kind, lean: (leanDeg * Math.PI) / 180, w, h, depth: Math.max(0.8, h * 0.25 + Math.abs(Math.tan((leanDeg * Math.PI) / 180)) * h * 0.5), grade, seed: p.seed ?? 1, rough: p.rough ?? 0.003, features };
+  return { kind, lean: (leanDeg * Math.PI) / 180, w, h, depth: p.depth ?? Math.max(0.8, h * 0.25 + Math.abs(Math.tan((leanDeg * Math.PI) / 180)) * h * 0.5), grade, seed: p.seed ?? 1, rough: p.rough ?? 0.003, features };
 }
 
 /** The bounds of the rock (local), for the voxelizer. */

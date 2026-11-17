@@ -2601,6 +2601,14 @@ Scenario **Crag**: a cliff, a slab and an overhang side by side. Walk up to a fa
 - **Skills** (Parkour › Rock climbing): needed to get on at all; *Crimps and pockets* for those
   holds; *Overhangs* for a face leaning out; your level (regular, veteran, elite) sets your grip
   strength and how fast you pump.
+- **The dyno** (Space, *Dyno* learnt): a jump for a hold out of reach. You land with your feet on
+  what is below it; you catch a jug surely, a crimp or a sloper less so, and a miss is a fall.
+- **Soldiers climb too** (ai/climbAI.js): a rock's top is ground to stand on in a squad's
+  routes, linked from the foot of each lane a climber can get up (each lane tried once: its
+  moves and time). A man who has learnt it, with both arms whole, is routed up the face when that
+  is his way. He climbs a move at a time at his level's pace, one man at a time on a lane,
+  pumps, falls if he loses his stance, and mantles over the top. He is drawn with his hands and
+  feet on the holds.
 
 ### The headset camera and the command's intel board (ai/intel.js)
 

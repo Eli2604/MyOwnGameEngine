@@ -85,3 +85,4 @@ when it is decided or done.
 - The gate: sentries walk straight to the barrier; no driver gets out to open an unmanned gate;
   ordinary doors are not managed gates.
 - Intel board (ai/intel.js): drones (squad.intel) report a point, not a hostile, and are not on the board yet; the command post's monitor wall (render-to-texture from each headcam) and its orders to linked teams are not built.
+- Climbing (ai/climbAI.js): the squad's strategies do not yet seek the top of a rock (high ground, a flank up a cliff); a man takes a climb only when a route he is given ends up there. Hold extraction (models/climbRock.js) takes ~2.7 s per 4×6 m face on the main thread: move it to a worker.

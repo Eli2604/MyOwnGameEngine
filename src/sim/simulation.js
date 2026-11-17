@@ -1760,6 +1760,12 @@ export class Simulation {
     const ai = new SquadAI({
       // what the team has drilled together (ai/squadSkills.js; none: everything)
       squadSkills: squad[0]?.squadSkills ?? null,
+      // rock faces a climber can go up (models/climbRock.js; ai/climbAI.js), and a fall off one
+      climbRocks: () => w.climbRocks ?? [],
+      fallen: (m, h) => {
+        if (h > 2) this.ai?.damage(m, (h - 2) * 13);
+        bodyLanding(this, m, { height: h });
+      },
       // an ambush to lay (the model's Mission: ai/ambush.js)
       ambush: squad[0]?.ambush ?? null,
       // (the world: the command's intel board, ai/intel.js)

@@ -552,6 +552,8 @@ export class EnemyRenderer {
     else if (e.moving && f.slope < -0.3) name = 'stairsDown';
     else if (e.moving) name = e.state === 'flee' || e.state === 'retreat' || e.urgent ? 'run' : e.state === 'investigate' ? 'aimWalk' : PACE[e.pace]?.anim ?? 'walk';
     else name = e.state === 'investigate' ? 'aim' : e.holdStance ?? 'idle'; // (a drawn patrol's pace and stops: ai/patrol.js)
+    // on a rock face (ai/climbAI.js): a still body under the IK that puts his hands and feet on the holds
+    if (e.onRock) name = 'idle';
     // on a rope (ai/rope.js): the figure's rope runs from its anchor to its end (rappelling, fast-roping)
     if (e.rope && e.rope.kind !== 'zipline') [f.ropeTop, f.ropeTail] = ropeEnds(e.rope.rope);
     else f.ropeTop = f.ropeTail = null;
@@ -602,6 +604,8 @@ export class EnemyRenderer {
     f.droneGoal = e.droneGoal ? new THREE.Vector3(e.droneGoal[0], e.droneGoal[1], e.droneGoal[2]) : null;
     // the level of detail: the animation less often further off (the time it skipped made up)
     f.lodDt += dt;
+    // climbing: his hands and feet where ai/climbAI.js put them, his chest towards his hands
+    if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose) : null);
     if (lodBefore(f, e, k)) {
       f.update(f.lodDt);
       f.lodDt = 0;
@@ -721,4 +725,18 @@ export class EnemyRenderer {
         for (let k2 = 0; k2 < 4; k2++) this.flames.spawn(e.p[0] + (Math.random() - 0.5) * 0.5, e.p[1] + Math.random() * 1.7, e.p[2] + (Math.random() - 0.5) * 0.5, 0, 1, 0, 0.3, 0.25, 0, 0.8);
     });
   }
+}
+
+/** A climber's pose (ai/climbAI.js m.onRock.pose, world points) as the figure's IK pose. */
+function climbIK(P) {
+  const v = (p) => (p ? new THREE.Vector3(p[0], p[1], p[2]) : null);
+  const hs = [P.hands.L, P.hands.R].filter(Boolean);
+  let lean = 0;
+  if (hs.length) {
+    const hy = hs.reduce((s, p) => s + p[1], 0) / hs.length - P.hips[1];
+    const fwd = [Math.sin(P.yaw), Math.cos(P.yaw)];
+    const hz = hs.reduce((s, p) => s + (p[0] - P.hips[0]) * fwd[0] + (p[2] - P.hips[2]) * fwd[1], 0) / hs.length;
+    lean = Math.max(-0.4, Math.min(0.9, Math.atan2(hz, Math.max(0.2, hy))));
+  }
+  return { hands: { L: v(P.hands.L), R: v(P.hands.R) }, feet: { L: v(P.feet.L), R: v(P.feet.R) }, lean };
 }

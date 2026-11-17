@@ -470,3 +470,67 @@ export function moveLimb(cl, limb, hold) {
   cl.limbs[limb] = hold ? (hold.kind ? { hold } : { p: hold.p }) : null;
   return settle(cl);
 }
+
+/* ------------------------------------------------------------------ on a rock (walk/rockClimb.js, ai/climbAI.js) */
+/** The rock's frame: local ↔ world (models/voxelizer.js climbRocks: origin, R). */
+export function rockFrame(rec) {
+  const R = rec.R ?? [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const o = rec.origin;
+  return {
+    toWorld: (q) => [o[0] + R[0] * q[0] + R[1] * q[1] + R[2] * q[2], o[1] + R[3] * q[0] + R[4] * q[1] + R[5] * q[2], o[2] + R[6] * q[0] + R[7] * q[1] + R[8] * q[2]],
+    dirToWorld: (d) => [R[0] * d[0] + R[1] * d[1] + R[2] * d[2], R[3] * d[0] + R[4] * d[1] + R[5] * d[2], R[6] * d[0] + R[7] * d[1] + R[8] * d[2]],
+    toLocal: (p) => {
+      const d = [p[0] - o[0], p[1] - o[1], p[2] - o[2]];
+      return [R[0] * d[0] + R[3] * d[1] + R[6] * d[2], R[1] * d[0] + R[4] * d[1] + R[7] * d[2], R[2] * d[0] + R[5] * d[1] + R[8] * d[2]];
+    },
+  };
+}
+
+/** Your climbing level from your skills: none … elite (ai/climb.js STRENGTH, PUMP). */
+export function climbLevel(knows) {
+  if (!knows('rockClimb')) return null;
+  if (knows('overhangClimb') && knows('dyno')) return 'elite';
+  if (knows('crimp') || knows('overhangClimb')) return 'veteran';
+  return 'regular';
+}
+/** Which holds your hands may use (crimps and pockets: crimping). */
+export const handAllows = (knows) => (h, limb) => !limb.startsWith('hand') || !['crimp', 'pocket'].includes(h.kind) || knows('crimp');
+
+/** Holds to start on from where you stand (local p, your feet): hands up, feet low. */
+export function startHolds(H, p, allow = () => true) {
+  const pick = (q, foot, not) => holdsNear(H, q, 0.55, (h) => (foot ? h.foot : h.kind !== 'undercling') && !not.includes(h) && allow(h, foot ? 'foot' : 'hand'))[0];
+  const y = p[1];
+  // (on the face: an overhang's face is further out the higher it is)
+  const t = Math.tan(H.spec.lean);
+  const hL = pick([p[0] - 0.25, y + 1.85, (y + 1.85) * t], false, []);
+  const hR = pick([p[0] + 0.25, y + 1.85, (y + 1.85) * t], false, [hL]);
+  const fL = pick([p[0] - 0.15, y + 0.4, (y + 0.4) * t], true, [hL, hR]);
+  const fR = pick([p[0] + 0.15, y + 0.4, (y + 0.4) * t], true, [hL, hR, fL]);
+  return { handL: hL, handR: hR, footL: fL, footR: fR };
+}
+
+/** Which limb goes next for a move along dir (local, in the face plane), and the hold. */
+export function nextMove(cl, dir, allow, turn = 0) {
+  const at = (l) => cl.limbs[l]?.hold?.p ?? cl.limbs[l]?.p;
+  const y = (l) => at(l)?.[1] ?? (l.startsWith('hand') ? -Infinity : Infinity);
+  const hands = ['handL', 'handR'], feet = ['footL', 'footR'];
+  const gap = Math.max(...hands.map(y)) - Math.min(...feet.map(y));
+  const lowest = (ls) => [...ls].sort((a, b) => y(a) - y(b));
+  const highest = (ls) => [...ls].sort((a, b) => y(b) - y(a));
+  let order;
+  if (dir[1] > 0.5) order = gap < 1.55 ? [...lowest(hands), ...lowest(feet)] : [...lowest(feet), ...lowest(hands)];
+  else if (dir[1] < -0.5) order = gap > 1.0 ? [...highest(feet), ...highest(hands)] : [...highest(hands), ...highest(feet)];
+  else {
+    // sideways: the leading hand, the leading foot, the trailing hand, the trailing foot
+    const lead = dir[0] < 0 ? 'L' : 'R';
+    const trail = lead === 'L' ? 'R' : 'L';
+    const cyc = ['hand' + lead, 'foot' + lead, 'hand' + trail, 'foot' + trail];
+    order = [...cyc.slice(turn % 4), ...cyc.slice(0, turn % 4)];
+  }
+  for (const limb of order) {
+    const m = bestMove(cl, limb, dir, { allow });
+    if (m) return { limb, ...m };
+  }
+  return null;
+}
+
