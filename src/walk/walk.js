@@ -205,9 +205,9 @@ export class Walkthrough {
       if (e.code === 'Digit3') {
         // again: the next kind (a frag, tear gas, smoke: sim/gas.js)
         if (this.tool === 'grenade') {
-          const kinds = ['frag', 'gas', 'smoke'];
+          const kinds = ['frag', 'gas', 'smoke', 'stone'];
           this.nade = kinds[(kinds.indexOf(this.nade ?? 'frag') + 1) % kinds.length];
-          this.say({ frag: 'Frag grenade', gas: 'Tear-gas grenade (put your mask on: M)', smoke: 'Smoke grenade' }[this.nade], 2);
+          this.say({ frag: 'Frag grenade', gas: 'Tear-gas grenade (put your mask on: M)', smoke: 'Smoke grenade', stone: 'A stone (throw it to draw a guard away: he hears where it lands)' }[this.nade], 2);
         }
         this.tool = 'grenade';
       }
@@ -2007,6 +2007,7 @@ export class Walkthrough {
       const from = [head[0] + aimFwd.x * 0.4, head[1] - 0.1, head[2] + aimFwd.z * 0.4];
       const vel = [aimFwd.x * 9, aimFwd.y * 9 + 2.5, aimFwd.z * 9];
       if (this.nade === 'gas' || this.nade === 'smoke') sim.throwCanister(this.nade, from, vel);
+      else if (this.nade === 'stone') sim.throwStone(from, vel, 'player');
       else sim.throwGrenade(from, vel);
     }
 

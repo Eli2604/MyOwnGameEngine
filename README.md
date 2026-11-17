@@ -2517,6 +2517,13 @@ his mouth: a cut throat (the carotids), down at once, a sound of under 30 dB.
 - **The AI** does it in close combat when it finds itself there.
 - **You**: **G** behind a guard who has not seen you does it instead of a punch.
 
+### A stone as a diversion
+
+A stone thrown (you: **3** again until *A stone*; the squads' `host.stone(m, at)`) is heard where it
+lands: a knock on stone, metal or wood (72 dB), a thud on soil or grass (54 dB). A guard who hears
+it goes to look there, away from where it was thrown from (`Simulation.throwStone`, the 'stone'
+projectile).
+
 ### Radios that can be shot (ai/comms.js)
 
 Each man carries the set his kit says: none, a handheld in a pouch high on the left of his chest,

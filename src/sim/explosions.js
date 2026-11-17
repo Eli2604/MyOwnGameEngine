@@ -379,6 +379,20 @@ export function stepProjectiles(sim, dt) {
       else keep.push(g);
       continue;
     }
+    if (type === 'stone') {
+      // a stone thrown as a diversion: where it lands, a knock (heard: ai/perception.js), a sound
+      if (hit && !g.landed) {
+        g.landed = true;
+        const at = g.hitPos ?? g.p;
+        const i = w.voxelAt(at[0], at[1] - h * 0.6, at[2]);
+        const M = i >= 0 && w.mat[i] ? MATERIALS[w.mat[i]] : null;
+        const hard = !!M && (M.density > 1500 || (M.combustible && M.density > 300)); // (stone, metal, wood: not soil, grass)
+        emitSound(w, { pos: at, loudness_dB: hard ? LOUDNESS.stoneHard : LOUDNESS.stoneSoft, kind: 'stone', source: g.by ?? null });
+        w.events.push({ type: 'impact', pos: at.slice(), materials: ['stone', M?.name ?? 'soil'], energy: 6, mass: 0.2, speed: 8, radius: 0.02, size: 0.05, time: w.time, kind: 'stone' });
+      }
+      if (!g.landed && g.age < 6) keep.push(g);
+      continue;
+    }
     if (type === 'gas' || type === 'smoke') {
       // a tear-gas or smoke canister: its fuse, then its burn where it lies (sim/gas.js)
       if (stepCanister(sim, g, dt)) keep.push(g);

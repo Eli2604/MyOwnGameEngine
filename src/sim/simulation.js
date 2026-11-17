@@ -1850,6 +1850,14 @@ export class Simulation {
           this.ai.damage(h, 25);
         }
       },
+      // a stone thrown to land at `at` (a diversion: ai/military): heard where it lands
+      stone: (e, at) => {
+        const from = [e.p[0], e.p[1] + 1.6, e.p[2]];
+        const d = Math.hypot(at[0] - from[0], at[2] - from[2]);
+        const T = Math.max(0.6, Math.min(1.6, d / 14));
+        this.throwStone(from, [(at[0] - from[0]) / T, (at[1] - from[1] + 4.905 * T * T) / T, (at[2] - from[2]) / T], e);
+        return true;
+      },
       // the takedown from behind (ai/takedown.js; the simulation does it: Simulation.takedown)
       takedown: (e, h) => (foe(h) ? this.takedown(e, h) : false),
       // a sword (ai/soldier.js swordFight): a cut where armour is not (the neck, an arm, a leg), a
@@ -1947,6 +1955,11 @@ export class Simulation {
   }
 
   /** Throw a hand grenade (energy in J; ~0.18 kg of explosive ≈ 0.8 MJ). */
+  /** A stone thrown from p with velocity v (a diversion: where it lands it is heard); by: who threw it. */
+  throwStone(from, vel, by = null) {
+    this.world.projectiles.push({ type: 'stone', p: from.slice(), v: vel.slice(), resting: false, by });
+  }
+
   /** A tear-gas or smoke canister thrown from p with velocity v (you: the walk-through). */
   throwCanister(kind, from, vel) {
     throwCanister(this.world, kind, from, vel, null);

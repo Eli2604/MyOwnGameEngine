@@ -390,6 +390,8 @@ export const LOUDNESS = {
   explosion: 180, grenade: 175, flashbang: 172, rocket: 165, bow: 55,
   footstepCrawl: 30, footstepSneak: 38, footstepWalk: 45, footstepRun: 57, footstepSprint: 61,
   voice: 60, shout: 85, radio: 58, door: 75, glass: 90, impact: 80,
+  // a thrown stone landing (ai/military: a diversion): on stone, metal, wood a knock; on soil or grass a thud
+  stoneHard: 72, stoneSoft: 54,
 };
 /** How far a sound of loudness dB carries (m), to the threshold of hearing. */
 export function rangeFromDb(dB) {
