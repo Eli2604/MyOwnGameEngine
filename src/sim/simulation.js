@@ -1757,6 +1757,9 @@ export class Simulation {
     const ai = new SquadAI({
       // what the team has drilled together (ai/squadSkills.js; none: everything)
       squadSkills: squad[0]?.squadSkills ?? null,
+      // an ambush to lay (the model's Mission: ai/ambush.js)
+      ambush: squad[0]?.ambush ?? null,
+      event: (ev) => w.events.push({ ...ev, time: w.time, unit }),
       members: () => w.enemies,
       solid: (x, y, z) => this.ai.solidAt(x, y, z),
       floor: (x, z, m) => {

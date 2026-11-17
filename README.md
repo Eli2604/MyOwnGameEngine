@@ -2545,6 +2545,23 @@ The squad model's **Training** (all, recruit, regular, veteran, elite) gives the
   rope-down or a wire only if drilled. The frontal bounding assault is what any team can do.
 - **All** (the default) is everything, as before.
 
+### The ambush (ai/ambush.js)
+
+The squad model's **Mission: ambush** gives a kill zone (X, Z from the team, a radius) instead of
+a threat to go for. A team that has drilled it (veteran and up) lays the ambush:
+- **Occupy**: a spot for each man in an arc round the zone on the team's side, 7 m out from its
+  edge, each with a clear line into it (cover in front preferred); the gunner in the middle. They
+  go there sneaking, in radio silence, lights off.
+- **Wait**: down, still, facing the zone; hard to make out (exposure 0.12, 0.07 with the Cloak's
+  camouflage; lying, a small target). They hold what they see: no contact, no patrol, no reports.
+- **Lure** (*Lure*: auto with a man who has learnt the stone throw, noise, none): an enemy seen
+  within 40 m of the zone but outside it gets a stone into its middle (every 12 s at most).
+- **Spring** (*Spring when*: any, half or all of those seen in the zone), or at once if one of
+  them has made out one of the team, or after a long wait: "Ambush, ambush, fire!", everyone out
+  of hiding, the threat where the enemy is; the squad's fight takes over. An `ambushSprung` event.
+- **In open ground** a slow approach in daylight (or through thermals in fog) gives the ambush
+  away before the zone; it then springs early, as it should.
+
 ### Radios that can be shot (ai/comms.js)
 
 Each man carries the set his kit says: none, a handheld in a pouch high on the left of his chest,

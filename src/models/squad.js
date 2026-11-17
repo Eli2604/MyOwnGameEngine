@@ -42,6 +42,12 @@ export default {
     // whose side they are on (ai/sides.js): blue fight with you, red against you; teams of other sides fight each other
     side: { value: 'red', options: ['red', 'blue', 'green'], label: 'Side (red: the enemy, they fight you and blue teams; blue: on your side, they fight red teams; green: a third side, against both)', group: G.team },
     // how many, and who (ai/loadout.js: the default composition for the size; each man's role in the Men list)
+    mission: { value: 'engage', options: ['engage', 'ambush'], label: 'Mission (engage: go for the threat; ambush: lie in wait round the kill zone, lure the enemy in, spring on him there: ai/ambush.js)', group: G.threat },
+    killX: { value: 0, min: -60, max: 60, step: 0.5, label: 'Ambush: kill zone X (m from the team)', group: G.threat },
+    killZ: { value: -15, min: -60, max: 60, step: 0.5, label: 'Ambush: kill zone Z (m from the team)', group: G.threat },
+    killR: { value: 5, min: 2, max: 15, step: 0.5, label: 'Ambush: kill zone radius (m)', group: G.threat },
+    lure: { value: 'auto', options: ['auto', 'noise', 'none'], label: 'Ambush: lure (a stone into the zone; auto: if a man has learnt it)', group: G.threat },
+    springWhen: { value: 'half', options: ['any', 'half', 'all'], label: 'Ambush: spring when (any / half / all of those seen are in the zone)', group: G.threat },
     training: { value: 'all', options: ['all', 'recruit', 'regular', 'veteran', 'elite'], label: 'Training (what the team has drilled together: its strategies, drills, comms; all: everything)', group: G.team },
     archetype: { value: 'soldier', options: ARCHETYPE_KEYS, label: 'Deployed as (soldier, knight, magician, kung-fu fighter, samurai: their look, kit and skills; each man can be another in the Men list)', group: G.team },
     size: { value: 4, min: 2, max: 12, step: 1, label: 'Number of soldiers (2..12; the roles: the default composition for the size, each changed in the Men list)', group: G.team },
@@ -105,7 +111,8 @@ export default {
         morale: p.morale ?? 0.5,
         discipline: m.discipline,
         aggression: p.aggression ?? 0.5,
-        threat: area ? undefined : [p.threatX ?? 0, p.level ?? 0, p.threatZ ?? -20],
+        threat: area || p.mission === 'ambush' ? undefined : [p.threatX ?? 0, p.level ?? 0, p.threatZ ?? -20],
+        ...(p.mission === 'ambush' ? { ambush: { zone: [p.killX ?? 0, p.level ?? 0, p.killZ ?? -15], r: p.killR ?? 5, lure: p.lure ?? 'auto', spring: p.springWhen ?? 'half' } } : {}),
         ...(area ? { area, routeStart: -1, guard: true } : {}),
         skill: m.skill,
         armour: m.kit.armour !== 'none',

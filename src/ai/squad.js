@@ -102,6 +102,7 @@
  * For the renderer each member gets: anim (clip name), aimAt, path / pathI, cover, track (where he went, [x, z]),
  * signal { text, until }, moving, speed.
  */
+import { ambushOn, startAmbush, stepAmbush } from './ambush.js';
 import { radioPeers, hasRadio, lostFromNet, VOICE_R } from './comms.js';
 import { knows } from './skills.js';
 import { analyse, openGround, moveGroup, endGroup, stepGroups, clearTo, stepClearing, joinUp, doorOnPath, startBreach, breachStep } from './tactics.js';
@@ -1560,7 +1561,10 @@ export class SquadAI {
         this.clearing = null;
       }
       if (this.split) joinUp(this); // contact: one team again
-      if (!this.threat || dist2(this.threat, seen.p) > 1.5) {
+      // (laying an ambush: what they see they only watch, ai/ambush.js springs it)
+      if (this.amb && this.amb.phase !== 'sprung') {
+        // (held)
+      } else if (!this.threat || dist2(this.threat, seen.p) > 1.5) {
         if (!this.threat) {
           this.threat = seen.p.slice();
           this.contacted = false; // reported below as a contact
@@ -1591,6 +1595,7 @@ export class SquadAI {
       const heard = hears(ear, n, { at: [c[0], n.p[1], c[2]], prof, solid: H.hearWalls === false ? null : H.solid });
       if (!heard) continue;
       if (this.threat) continue; // busy with the threat they have
+      if (this.amb && this.amb.phase !== 'sprung') continue; // (laying an ambush: they stay where they are)
       if (heard.d > prof.investigate) continue;
       if (n.kind === 'explosion' && !this.inv?.urgent) this.investigate(heard.p, 'explosion', { urgent: true });
       else if (!this.inv) this.investigate(heard.p, 'noise');
@@ -1717,12 +1722,26 @@ export class SquadAI {
     stepGroups(this, dt);
     stepClearing(this);
     if (this.breach && !this.breach.g?.route) breachStep(this, this.breach.g, dt);
+    // an ambush (ai/ambush.js): set up, waited in, sprung; until then no contact
+    if (!this.amb && !this.threat && this.on && ambushOn(this)) startAmbush(this);
+    if (this.amb && this.amb.phase !== 'sprung') stepAmbush(this, dt);
     if (!this.threat) {
-      if (this.on && this.time > 1.5) this.postLookout();
+      const laying = this.amb && this.amb.phase !== 'sprung';
+      if (this.on && this.time > 1.5 && !laying) this.postLookout();
       for (const m of ms) {
         if (m.dead || this.host.ownMove?.(m)) continue;
         m.squadInit ??= (kit(m), m.arrived = true, m.grenades = m.kitGiven ? m.kit.frag : 2, m.coverCell = -1, m.track = [], true);
         kit(m);
+        // laying an ambush (ai/ambush.js): to his spot, then down and still there; no patrol, no reports
+        if (laying && this.amb.spots.has(m)) {
+          this.dodge(m);
+          this.move(m, dt);
+          if (!m.path) {
+            this.face(m, this.amb.zone, dt);
+            this.setAnim(m, 'crouchAim');
+          }
+          continue;
+        }
         this.release(m, null);
         if (!this.busy(m)) manage(this, m, dt, this.host.hostiles?.() ?? []);
         this.dodge(m);
