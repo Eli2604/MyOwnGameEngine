@@ -18,7 +18,12 @@ npm run dev        # open the printed URL
 npm run build      # static build in dist/ (relative paths, works on GitHub Pages)
 npm test           # physics + scene tests (node:test)
 npm run headless -- campfire 600   # run a scenario without rendering, print what happens
+npm run serve      # the app without a bundler (http://localhost:5173/), where Vite cannot run
 ```
+
+`npm run serve` (`scripts/serve.mjs`) is for machines whose policy does not let esbuild's
+executable run (Vite then fails with `spawn EPERM` / "access denied"). It serves the source as
+it is, with an import map for `three` and `lil-gui`; nothing is built.
 
 ## The editor: Play, Edit world, Rig
 
