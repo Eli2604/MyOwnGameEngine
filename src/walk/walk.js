@@ -196,6 +196,9 @@ export class Walkthrough {
       if (e.code === 'KeyT') this.setThermal(!this.thermal);
       // H: from behind your shoulder (you drawn: the operator figure), or your eyes
       if (e.code === 'KeyH' && !e.repeat) this.toggleThird();
+      // magic (ai/magic.js, ai/telekinesis.js): U the next spell, I cast it
+      if (e.code === 'KeyU' && !e.repeat) this.nextSpell();
+      if (e.code === 'KeyI' && !e.repeat) this.castSpell();
       // see into people: x-ray (the bones), echo (the vessels and organs), off (render/anatomyVision.js)
       if (e.code === 'KeyY' && !e.repeat && this.view?.setVision) {
         const order = ['off', 'xray', 'echo'];
@@ -466,6 +469,30 @@ export class Walkthrough {
       const c = h.toWorld([2.4, 0, 0]);
       return Math.hypot(c[0] - this.pos.x, c[2] - this.pos.z) < 4.5 && Math.abs(h.p[1] - this.pos.y) < 2;
     }) ?? null;
+  }
+
+  /** U: the next spell (fire bolt, gust, ward, blink, telekinesis). */
+  nextSpell() {
+    const order = ['fireBolt', 'gust', 'ward', 'blink', 'telekinesis'];
+    this.spell = order[(order.indexOf(this.spell) + 1) % order.length];
+    this.say(`Spell: ${{ fireBolt: 'fire bolt', gust: 'gust', ward: 'ward (a wall of mist)', blink: 'blink', telekinesis: 'telekinesis (I: take hold / throw)' }[this.spell]} (I: cast)`, 2);
+  }
+  /** I: cast it where you look (your focus: 100, back by itself). */
+  castSpell() {
+    const sim = this.hooks.getSim();
+    if (!sim?.castSpell) return;
+    this.spell ??= 'fireBolt';
+    const me = (sim.playerMage ??= { focus: 100, p: [0, 0, 0] });
+    me.p = [this.pos.x, this.pos.y, this.pos.z];
+    // (where you look: the camera's way)
+    const d = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
+    me.aimDir = [d.x, d.y, d.z];
+    me.yaw = Math.atan2(d.x, d.z);
+    me.pitch = Math.asin(Math.max(-1, Math.min(1, d.y)));
+    const r = this.spell === 'telekinesis' ? sim.telekinesis(me) : sim.castSpell(me, this.spell, { dir: me.aimDir });
+    if (!r.ok) return this.say(r.why, 1.5);
+    if (this.spell === 'blink') this.pos.set(me.p[0], me.p[1], me.p[2]);
+    this.say(`${this.spell === 'telekinesis' ? (r.thrown ? 'Thrown' : 'Held') : 'Cast'}: focus ${Math.round(me.focus)}`, 1.2);
   }
 
   /** H: third person (from behind your shoulder, you drawn) or your eyes. */
@@ -1808,6 +1835,13 @@ export class Walkthrough {
     }
     // third person (H): the camera back over your shoulder, you drawn walking where you go
     this.thirdView(dt, moving, w);
+    // what you hold by telekinesis follows where you look (ai/telekinesis.js)
+    const mage = this.hooks.getSim()?.playerMage;
+    if (mage?.tk) {
+      const d = new THREE.Vector3(0, 0, -1).applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
+      mage.p = [this.pos.x, this.pos.y, this.pos.z];
+      mage.aimDir = [d.x, d.y, d.z];
+    }
     cam.updateMatrixWorld();
     // your footsteps (ai/perception.js): heard by the guards and soldiers, louder running, on stone or metal
     this.stride += Math.hypot(this.pos.x - (this.lastStep?.[0] ?? this.pos.x), this.pos.z - (this.lastStep?.[1] ?? this.pos.z));

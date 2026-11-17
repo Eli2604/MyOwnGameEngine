@@ -1,3 +1,5 @@
+import { castSpell, stepMagic } from '../ai/magic.js';
+import { grab, release, stepTelekinesis } from '../ai/telekinesis.js';
 import { stepIntel } from '../ai/intel.js';
 import { PRIMARY as PRIMARY_KIT } from '../ai/loadout.js';
 import { knows } from '../ai/skills.js';
@@ -296,6 +298,9 @@ export class Simulation {
     stepWounds(this, dt); // bleeding, drops of blood
     stepPhysiology(this, dt); // what the wounds do: blood, shock, pain, his limbs, self-aid (sim/physiology.js)
     stepGasExposure(this, dt); // tear gas breathed in: coughing, streaming eyes, out of the fight (sim/gas.js)
+    stepMagic(this.magicHost(), dt); // spells: focus back, gusts spent, fire bolts flying (ai/magic.js)
+    for (const m of this.world.enemies) if (m.tk) stepTelekinesis(m, dt);
+    if (this.playerMage?.tk) stepTelekinesis(this.playerMage, dt);
     if (w.volcanoes.length) stepVolcanoes(this, dt);
     stepWater(this, dt);
     stepFlood(this, dt);
@@ -1979,6 +1984,42 @@ export class Simulation {
   }
 
   /** A tear-gas or smoke canister thrown from p with velocity v (you: the walk-through). */
+  /** What the spells work through (ai/magic.js). */
+  magicHost() {
+    return (this._magicHost ??= {
+      world: this.world,
+      solid: (x, y, z) => {
+        const w = this.world;
+        const i = w.voxelAt(x, y, z);
+        return i >= 0 && w.mat[i] !== 0;
+      },
+      ignite: (p, r) => this.ignite(p, r),
+      casters: () => [...this.world.enemies.filter((e) => e.focus != null), ...(this.playerMage ? [this.playerMage] : [])],
+    });
+  }
+  /** A spell cast by m (a man of the world, or the player's mage: walk/walk.js): ai/magic.js. */
+  castSpell(m, spell, o = {}) {
+    return castSpell(this.magicHost(), m, spell, o);
+  }
+  /** Telekinesis: the body nearest his aim (in range), taken hold of; or what he holds thrown. */
+  telekinesis(m, throwSpeed = 14) {
+    if (m.tk) return { ok: true, thrown: !!release(m, { throw: throwSpeed }) };
+    const bodies = this.rigid?.physics?.bodies ?? [];
+    const e = [m.p[0], m.p[1] + 1.5, m.p[2]];
+    const d = m.aimDir ?? [Math.sin(m.yaw ?? 0), 0, Math.cos(m.yaw ?? 0)];
+    let best = null, bs = Infinity;
+    for (const b of bodies) {
+      if (!b.invMass || b.userData?.vehicle) continue;
+      const v = [b.pos[0] - e[0], b.pos[1] - e[1], b.pos[2] - e[2]];
+      const t = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
+      if (t < 0.5 || t > 12) continue;
+      const off = Math.hypot(v[0] - d[0] * t, v[1] - d[1] * t, v[2] - d[2] * t);
+      if (off < 1 + 0.1 * t && off < bs) (best = b), (bs = off);
+    }
+    if (!best) return { ok: false, why: 'nothing loose there to take hold of' };
+    return grab(m, best);
+  }
+
   throwCanister(kind, from, vel) {
     throwCanister(this.world, kind, from, vel, null);
   }

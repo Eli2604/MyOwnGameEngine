@@ -2576,6 +2576,21 @@ or a manpack in his pack. A man without a kit has a handheld.
 - **Intel**: what the other teams see reaches a team by radio within 60 m, and without the radio
   only from men near enough to shout (25 m).
 
+### Magic and telekinesis (ai/magic.js, ai/telekinesis.js)
+
+Spells drive the world's physics (not hit points). Each is an act of the Magic branch of the skill
+tree, costs focus (100, back at 6 a second) and has a cooldown. On foot, **U** picks the next
+spell and **I** casts it where you look.
+- **Fire bolt**: flies where you aim; where it strikes it lights what will burn there, nothing else.
+- **Gust**: a blast of air from your hands for a moment (a jet in the air grid): it blows candles
+  out, pushes gas and smoke, sways webs.
+- **Ward**: a wall of mist across where you point; nobody sees through it.
+- **Blink**: you are at the furthest free spot in sight on that line, up to 9 m.
+- **Telekinesis**: I takes hold of the loose body nearest your aim (debris, a chunk knocked off, a
+  part torn off a car) and holds it in front of you on a spring (it swings and catches on things);
+  I again throws it. The most you can lift goes with your skill (~20 kg to ~300 kg); holding it
+  drains your focus by its mass, and at none it drops.
+
 ### The luxury SUV (models/suv.js, sim/suvDynamics.js)
 
 Scenario **Test track**: a large luxury all-wheel-drive SUV (its class: ~4.93 m, 2.1 t, a turbo V6
