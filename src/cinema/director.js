@@ -375,6 +375,9 @@ export class Director {
   apply(cam, t, dt, blend) {
     const v = this.view;
     const P = cam.params;
+    // what it sees into people with (render/anatomyVision.js): x-ray, echo, or as they are
+    const want = P.vision === 'xray' || P.vision === 'echo' ? P.vision : 'off';
+    if (v?.setVision && v.vision?.mode !== want) v.setVision(want);
     // what it follows and what it looks at (cinema/aim.js), the look eased in (its smoothing)
     const R = resolveTargets(cam, targetsOf(this.ctx.scene, this.ctx.sim?.world));
     let look = R.look;

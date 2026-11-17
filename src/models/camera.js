@@ -58,6 +58,7 @@ export default {
     shutter: focus({ value: 180, min: 0, max: 360, step: 5, label: 'Shutter angle (°; motion blur)' }),
     fps: focus({ value: 24, min: 12, max: 120, step: 1, label: 'Frame rate (shutter time)' }),
     exposure: focus({ value: 0, min: -4, max: 4, step: 0.1, label: 'Exposure (EV)' }),
+    vision: focus({ value: 'normal', options: ['normal', 'xray', 'echo'], label: 'Vision (x-ray: the bones of the people in shot; echo: their vessels and organs)' }),
     whiteBalance: focus({ value: 6500, min: 2000, max: 12000, step: 100, label: 'White balance (K)' }),
     tint: focus({ value: 0, min: -1, max: 1, step: 0.05, label: 'Tint (green − / magenta +)' }),
     grade: fx({ value: 'Neutral', options: Object.keys(GRADES), label: 'Colour grade' }),

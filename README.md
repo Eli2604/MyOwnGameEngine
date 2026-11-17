@@ -2464,6 +2464,24 @@ zone under the cursor flashes and bleeds (`ai/dragon.js` `DRAGON_ZONES` itself).
 `?dragon=1&dact=fly&dzones=1` (or `?tab=dragon`) opens it.
 `node scripts/build-rig-artifact.mjs [out.html]` builds `rig.html` as one self-contained HTML file.
 
+### The body inside: anatomy, x-ray and echo vision (sim/anatomy.js, render/anatomyVision.js)
+
+Every person is 17 segments: head, neck, chest, abdomen, pelvis, the arms, hands, thighs, shins
+and feet.
+- **Segments**: each is a capsule in his own frame (posed as he stands, crouches or lies), with
+  its bone, muscle, vessels (the femoral, brachial, radial, tibial, carotid, iliac arteries, the
+  jugulars, the aorta) and organs (brain, heart, lungs, liver, spleen, kidneys, bowel).
+- **Hits**: a hit is the segment the round is in (`hitAt`). His own left and right: the old box
+  zones had them mirrored.
+- **Wound records**: every wound records what it went through (`e.woundList`: the bone, the
+  vessels cut, the organs, how much they bleed, where it went in).
+
+**Vision**: see into people, through their clothes and through walls.
+- **X-ray**: the skeleton, with a broken bone marked red.
+- **Echo**: arteries red, veins blue, the organs, a bleeding wound pulsing where it went in.
+- **How to switch it**: **Y** in the walk-through cycles normal / x-ray / echo; `?vision=xray|echo`;
+  a film camera's **Vision**.
+
 ### Radios that can be shot (ai/comms.js)
 
 Each man carries the set his kit says: none, a handheld in a pouch high on the left of his chest,

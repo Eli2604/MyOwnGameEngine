@@ -131,6 +131,9 @@ function pose(p, stance) {
   return [p[0], 0.13 + p[2] * 0.6, p[1] - 0.9];
 }
 
+/** A point of the standing body in a stance (his own frame). */
+export const posePoint = pose;
+
 /** His segments where they are now (his own frame): [{ seg, a, b }]. */
 export function posed(e) {
   const st = stanceOf(e);

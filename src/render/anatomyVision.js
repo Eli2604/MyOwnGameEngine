@@ -1,0 +1,181 @@
+import * as THREE from 'three';
+import { SEGMENTS, posePoint, stanceOf } from '../sim/anatomy.js';
+
+/**
+ * Seeing into people (sim/anatomy.js), through their clothes and through walls:
+ *  - 'xray': the skeleton (each segment's bone, glowing white over a faint outline of the body);
+ *    a broken bone (a wound that hit it) marked red where it broke;
+ *  - 'echo': the vascular system and the organs, as an ultrasound shows them: arteries red, veins
+ *    blue, the organs as soft shapes; a cut vessel, a bleeding wound pulsing where it went in.
+ * Off ('off'): nothing drawn. The view sets it (`View.setVision`): the walk-through (Y cycles it),
+ * ?vision=xray|echo, a film camera's Vision.
+ *
+ * Each man's figure is built once per stance in his own frame (standing, crouched, lying: the
+ * anatomy's posing) and moved with him; only men within `RANGE` m of the camera are drawn.
+ */
+export const VISIONS = ['off', 'xray', 'echo'];
+const RANGE = 45;
+
+function cyl(a, b, r, mat) {
+  const A = new THREE.Vector3(...a);
+  const B = new THREE.Vector3(...b);
+  const len = A.distanceTo(B) || 1e-3;
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 8, 1), mat);
+  m.position.copy(A).lerp(B, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), B.clone().sub(A).normalize());
+  return m;
+}
+
+/** A vessel as a thin tube through its points (Line would be a pixel wide: too thin to read). */
+function tube(pts, r, mat) {
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => (p.isVector3 ? p : new THREE.Vector3(...p))));
+  return new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(4, pts.length * 3), r, 5, false), mat);
+}
+
+/** A point at t along a segment, round its axis by ang, off it by `off` (×r), in a stance. */
+function aroundAxis(seg, t, ang, off, stance) {
+  const a = posePoint(seg.a, stance);
+  const b = posePoint(seg.b, stance);
+  const ax = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const rr = off * seg.r;
+  const fx = Math.sin(ang) * rr;
+  const fz = Math.cos(ang) * rr;
+  return stance === 'lie' ? [ax[0] + fx, ax[1] - fz, ax[2]] : [ax[0] + fx, ax[1], ax[2] + fz];
+}
+
+export class AnatomyVision {
+  constructor(root) {
+    this.group = new THREE.Group();
+    this.group.name = 'anatomyVision';
+    this.group.renderOrder = 10;
+    root.add(this.group);
+    this.mode = 'off';
+    this.items = new Map();
+    this.world = null;
+    this.time = 0;
+    const seeThrough = (o) => ({ transparent: true, depthTest: false, depthWrite: false, ...o });
+    this.mats = {
+      bone: new THREE.MeshBasicMaterial(seeThrough({ color: 0xe8f2ff, opacity: 0.9 })),
+      body: new THREE.MeshBasicMaterial(seeThrough({ color: 0x3a6ea8, opacity: 0.12 })),
+      broken: new THREE.MeshBasicMaterial(seeThrough({ color: 0xff3020, opacity: 0.95 })),
+      artery: new THREE.MeshBasicMaterial(seeThrough({ color: 0xff2a20, opacity: 0.95 })),
+      vein: new THREE.MeshBasicMaterial(seeThrough({ color: 0x2a60ff, opacity: 0.95 })),
+      organ: new THREE.MeshBasicMaterial(seeThrough({ color: 0xff8a90, opacity: 0.5 })),
+      bleed: new THREE.MeshBasicMaterial(seeThrough({ color: 0xff2010, opacity: 0.9 })),
+    };
+    this.cache = {}; // per mode and stance: the figure's group (cloned per man)
+  }
+
+  setWorld(world) {
+    for (const it of this.items.values()) this.group.remove(it.obj);
+    this.items.clear();
+    this.world = world;
+  }
+
+  setMode(mode) {
+    this.mode = VISIONS.includes(mode) ? mode : 'off';
+    this.group.visible = this.mode !== 'off';
+    for (const it of this.items.values()) this.group.remove(it.obj);
+    this.items.clear();
+    return this.mode;
+  }
+
+  /** The figure of a mode in a stance (his own frame), built once and shared. */
+  figure(mode, stance) {
+    const key = mode + ':' + stance;
+    if (this.cache[key]) return this.cache[key];
+    const g = new THREE.Group();
+    for (const seg of SEGMENTS) {
+      const a = posePoint(seg.a, stance);
+      const b = posePoint(seg.b, stance);
+      if (mode === 'xray') {
+        g.add(cyl(a, b, seg.r, this.mats.body));
+        if (seg.bone.ring || seg.id === 'head') {
+          // a ring of bone (the skull, the pelvis): a hollow shape
+          const s = new THREE.Mesh(new THREE.SphereGeometry(seg.bone.r, 12, 8), this.mats.bone);
+          s.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+          s.scale.set(1, seg.id === 'head' ? 1.2 : 0.7, 1);
+          g.add(s);
+        } else if (seg.bone.back) {
+          // the spine, behind the axis (its back)
+          const off = (p) => (stance === 'lie' ? [p[0], p[1] + seg.bone.back, p[2]] : [p[0], p[1], p[2] - seg.bone.back]);
+          g.add(cyl(off(a), off(b), seg.bone.r, this.mats.bone));
+        } else g.add(cyl(a, b, seg.bone.r, this.mats.bone));
+      } else {
+        for (const v of seg.vessels ?? []) {
+          const pts = [];
+          for (let k = 0; k <= 6; k++) pts.push(new THREE.Vector3(...aroundAxis(seg, v.t[0] + ((v.t[1] - v.t[0]) * k) / 6, v.ang, v.off, stance)));
+          g.add(tube(pts, Math.max(0.006, v.r * 1.4), /vein/.test(v.name) ? this.mats.vein : this.mats.artery));
+        }
+        // the limbs' veins alongside their arteries (blue, just beside)
+        for (const v of seg.vessels ?? []) {
+          if (!v.tourniquet) continue;
+          const pts = [];
+          for (let k = 0; k <= 6; k++) pts.push(new THREE.Vector3(...aroundAxis(seg, v.t[0] + ((v.t[1] - v.t[0]) * k) / 6, v.ang + 0.35, v.off, stance)));
+          g.add(tube(pts, 0.005, this.mats.vein));
+        }
+        for (const o of seg.organs ?? []) {
+          const s = new THREE.Mesh(new THREE.SphereGeometry(o.r, 14, 10), this.mats.organ);
+          s.position.set(...posePoint(o.c, stance));
+          g.add(s);
+        }
+      }
+    }
+    if (mode === 'echo') {
+      // the great vessels the trunk carries up and down (aorta to the iliacs, the carotids up)
+      const line = (pts, mat) => g.add(tube(pts.map((p) => posePoint(p, stance)), 0.009, mat));
+      line([[0, 1.5, 0.02], [0, 1.3, -0.04], [0, 0.95, -0.03], [0.06, 0.88, 0.02], [0.1, 0.9, 0.04]], this.mats.artery);
+      line([[0, 0.95, -0.03], [-0.06, 0.88, 0.02], [-0.1, 0.9, 0.04]], this.mats.artery);
+      line([[0.01, 1.45, 0.0], [0.02, 1.3, -0.02], [0.02, 0.95, -0.04]], this.mats.vein);
+    }
+    return (this.cache[key] = g);
+  }
+
+  /** Every frame: the men near the camera, in this mode. `cam`: the camera's position [x, y, z] (the world's frame). */
+  update(dt, cam) {
+    this.time += dt;
+    if (this.mode === 'off' || !this.world) return;
+    const live = new Set();
+    for (const e of this.world.enemies ?? []) {
+      if (!e.p) continue;
+      if (cam && Math.hypot(e.p[0] - cam[0], e.p[2] - cam[2]) > RANGE) continue;
+      live.add(e);
+      const stance = stanceOf(e);
+      let it = this.items.get(e);
+      if (!it || it.stance !== stance) {
+        if (it) this.group.remove(it.obj);
+        const obj = new THREE.Group();
+        obj.add(this.figure(this.mode, stance).clone());
+        it = { obj, stance, marks: new THREE.Group(), nMarks: -1 };
+        obj.add(it.marks);
+        this.group.add(obj);
+        this.items.set(e, it);
+      }
+      it.obj.position.set(e.p[0], e.p[1], e.p[2]);
+      it.obj.rotation.y = e.yaw ?? 0;
+      // his wounds (sim/wounds.js anatomy records): a break, a bleed, where it went in
+      const W = e.woundList ?? [];
+      if (W.length !== it.nMarks) {
+        it.marks.clear();
+        for (const r of W) {
+          const show = this.mode === 'xray' ? r.bone : r.bleed > 0 || r.type !== 'blunt';
+          if (!show) continue;
+          const m = new THREE.Mesh(new THREE.SphereGeometry(this.mode === 'xray' ? 0.025 : 0.02 + Math.min(0.03, r.bleed * 0.01), 10, 8), this.mode === 'xray' ? this.mats.broken : this.mats.bleed);
+          m.position.set(...r.at); // (where it went in, in his frame as he was when hit)
+          it.marks.add(m);
+        }
+        it.nMarks = W.length;
+      }
+      // a bleed pulses with his heart
+      if (this.mode === 'echo' && it.marks.children.length) {
+        const s = 1 + 0.35 * Math.max(0, Math.sin(this.time * 7.5));
+        for (const m of it.marks.children) m.scale.setScalar(s);
+      }
+    }
+    for (const [e, it] of this.items)
+      if (!live.has(e)) {
+        this.group.remove(it.obj);
+        this.items.delete(e);
+      }
+  }
+}

@@ -71,6 +71,10 @@ when it is decided or done.
 
 ## Known limits of features already built
 
+- X-ray / echo vision draws the anatomy's simple pose per stance (standing, crouched, lying): the
+  arms hang at the sides even when the figure holds its rifle up. Drive it from the figure's
+  animated bones instead.
+
 - Blue and red soldiers look the same; you can shoot blue soldiers.
 - The smith follows a fixed routine and cannot be hurt by fire.
 - Cars: no gearbox creep at idle; collisions treat the body as a box; hitting the player gives a

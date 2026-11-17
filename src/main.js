@@ -1217,6 +1217,8 @@ if (Number(qs.get('voxel')) > 0) state.voxelScale = Number(qs.get('voxel'));
 if (['cpu', 'gpu', 'auto'].includes(qs.get('solver'))) state.solver = qs.get('solver');
 // ...&lod=2: the level-of-detail bias (render/lod.js; 0.25..3)
 if (Number(qs.get('lod')) > 0) lod.bias = Number(qs.get('lod'));
+// ...&vision=xray|echo: see into people (render/anatomyVision.js; Y in the walk-through)
+if (['xray', 'echo'].includes(qs.get('vision'))) view.setVision(qs.get('vision'));
 if (Number(qs.get('detailvoxel')) > 0) state.patchScale = PATCH.scale = Number(qs.get('detailvoxel'));
 // no graphics card (rendering in software): fewer close-up objects at once
 if (view.softwareGpu) PATCH.maxActive = 4;

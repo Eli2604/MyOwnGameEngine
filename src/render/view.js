@@ -23,6 +23,7 @@ import { HeliRenderer } from './helis.js';
 import { PropsRenderer } from './props.js';
 import { WebRenderer } from './webs.js';
 import { ShardRenderer } from './shards.js';
+import { AnatomyVision } from './anatomyVision.js';
 import { DoorRenderer } from './doors.js';
 import { TreeRenderer } from './trees.js';
 import { pickScene } from './pick.js';
@@ -138,6 +139,7 @@ export class View {
     this.props = new PropsRenderer(this.root); // masts, radars, deck detail
     this.webs = new WebRenderer(this.root); // spider webs, close up (sim/webs.js)
     this.shards = new ShardRenderer(this.root); // glass shards falling from a broken pane
+    this.vision = new AnatomyVision(this.root); // x-ray (bones) or echo (vessels, organs) through people
     this.doors = new DoorRenderer(this.root); // doors drawn as doors
     this.trees = new TreeRenderer(this.root); // trees: bark and leaves
     this.volcanoes = new VolcanoRenderer(this.root); // volcanoes: basalt cones, glowing craters
@@ -232,6 +234,11 @@ export class View {
     return h / (2 * Math.tan((this.camera.fov * Math.PI) / 360));
   }
 
+  /** See into people: 'off', 'xray' (bones), 'echo' (vessels, organs): render/anatomyVision.js. */
+  setVision(mode) {
+    return this.vision.setMode(mode);
+  }
+
   setWorld(world, cameraOffset, keepCamera = false, markers = []) {
     this.world = world;
     this.markers.setMarkers(markers, world);
@@ -248,6 +255,7 @@ export class View {
     this.props.setWorld(world);
     this.webs.setWorld(world);
     this.shards.setWorld(world);
+    this.vision.setWorld(world);
     this.doors.setWorld(world);
     this.trees.setWorld(world);
     this.volcanoes.setWorld(world);
@@ -838,6 +846,7 @@ export class View {
     this.props.update(dt);
     this.webs.update(dt, this.light ?? 1);
     this.shards.update(dt);
+    this.vision.update(dt, this.cameraLocal?.());
     this.doors.update(dt);
     this.trees.update(this.time, this.cameraLocal());
     this.volcanoes.update(this.time);

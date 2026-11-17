@@ -190,6 +190,13 @@ export class Walkthrough {
       if (e.code === 'KeyK' && !e.repeat && this.swimming) this.ditch(); // in deep water: ditch the heaviest of your kit
       if (e.code === 'KeyJ' && !e.repeat && !this.swimming) this.gearUp(); // diving kit in your pack: out and on (ai/dive.js)
       if (e.code === 'KeyT') this.setThermal(!this.thermal);
+      // see into people: x-ray (the bones), echo (the vessels and organs), off (render/anatomyVision.js)
+      if (e.code === 'KeyY' && !e.repeat && this.view?.setVision) {
+        const order = ['off', 'xray', 'echo'];
+        const next = order[(order.indexOf(this.view.vision?.mode ?? 'off') + 1) % order.length];
+        this.view.setVision(next);
+        this.say({ off: 'Vision: normal', xray: 'Vision: x-ray (the bones)', echo: 'Vision: echo (the vessels and organs)' }[next], 2);
+      }
       if (e.code === 'KeyL') this.lampOn = !this.lampOn;
       if (e.code === 'KeyN') this.toggleFlashlight();
       if (e.code === 'Digit1') this.tool = 'hose';
