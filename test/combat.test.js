@@ -98,6 +98,7 @@ test('an enemy who sees you lights something to lure you, then pulls back', () =
   w.rebuildLists();
   const e = w.enemies[0];
   e.lureCooldown = 0;
+  e.fov = 360; // (he sees all round: this is about the lure, not about who walks up behind him)
   sim.ai.player = { p: [13, 0.1, 3], head: [13, 1.75, 3] };
   let lured = false;
   while (w.time < 30) {

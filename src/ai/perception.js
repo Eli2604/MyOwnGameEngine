@@ -58,8 +58,10 @@ const DEG = Math.PI / 180;
  * as far as the weather let them, the guards 22 m, the dragon 45 m, 13 dozing, the phoenix 9).
  */
 export const SENSES = {
-  human: { sightRange: 400, fov: 360, peripheral: 0.5, react: 0.25, nightSight: 1, hearing: 1, hearingPad: 0, investigate: 250 },
-  guard: { sightRange: 22, fov: 360, peripheral: 0.5, react: 0.3, nightSight: 1, hearing: 1, hearingPad: 0, investigate: 120 },
+  // (a man sees forward, ~200° with what the corner of his eye catches: who is behind him is not
+  // seen; a team covers all round by each man watching his own sector: ai/tactics.js)
+  human: { sightRange: 400, fov: 200, peripheral: 0.5, react: 0.25, nightSight: 1, hearing: 1, hearingPad: 0, investigate: 250 },
+  guard: { sightRange: 22, fov: 200, peripheral: 0.5, react: 0.3, nightSight: 1, hearing: 1, hearingPad: 0, investigate: 120 },
   dragon: { sightRange: 45, fov: 360, peripheral: 0.6, react: 0.15, nightSight: 1, hearing: 1.6, hearingPad: 8, investigate: 600, restRange: 13 },
   phoenix: { sightRange: 9, fov: 360, peripheral: 0.6, react: 0.2, nightSight: 1, hearing: 1, hearingPad: 0, investigate: 0 },
   // a jet's pilot: far, through the canopy, forward; deaf in his helmet over the engine

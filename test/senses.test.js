@@ -164,7 +164,7 @@ test('sight range and field of view change what is picked up, and how soon', () 
   const behind = { p: [0, 0, -20], id: 'b' };
   const narrow = { p: [0, 0, 0], yaw: 0, fov: 120 };
   assert.equal(watch(narrow, behind, 5, { ...ctx, prof: senses(narrow, 'soldier') }), null, 'behind him: unseen');
-  assert.ok(watch({ p: [0, 0, 0], yaw: 0 }, behind, 5, { ...ctx, prof: senses({}, 'soldier') }) !== null, 'all round: seen');
+  assert.ok(watch({ p: [0, 0, 0], yaw: 0 }, behind, 5, { ...ctx, prof: senses({ fov: 360 }, 'soldier') }) !== null, 'all round (fov 360): seen');
   // at the edge of the view it takes longer than straight ahead
   const side = { p: [17, 0, 10], id: 's' }, ahead = { p: [0, 0, 20], id: 'a' };
   const tSide = watch({ p: [0, 0, 0], yaw: 0, fov: 130 }, side, 10, { ...ctx, prof: senses({ fov: 130, sightRange: 60 }, 'soldier') });

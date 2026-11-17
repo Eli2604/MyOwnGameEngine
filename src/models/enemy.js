@@ -45,7 +45,7 @@ export default {
     weapon: { value: 'rifle', options: ['rifle', 'shotgun', 'pistol', 'mixed', 'unarmed'], label: 'Weapon (unarmed: they fight hand-to-hand)' },
     // senses (ai/perception.js), scaled by the experience
     sightRange: { value: 22, min: 5, max: 1000, step: 5, label: 'Sight: how far they pick you up in clear sight, daylight (m)' },
-    fov: { value: 360, min: 60, max: 360, step: 5, label: 'Field of view (degrees; 360: all round, the team watching its sectors)' },
+    fov: { value: 200, min: 60, max: 360, step: 5, label: 'Field of view (degrees: each man forward, ~200°; 360: all round)' },
     hearing: { value: 1, min: 0, max: 3, step: 0.05, label: 'Hearing (× how far a sound carries)' },
     // lights (ai/flashlight.js): on the weapon, or a hand torch from the belt with a hand free
     weaponLight: { value: 'standard', options: ['standard', 'all', 'none'], label: 'Weapon lights (standard: rifle, carbine, shotgun; all: the pistol and MG too)' },

@@ -63,7 +63,7 @@ export default {
     fireMode: { value: 'weapon', options: ['weapon', 'single', 'burst', 'auto'], label: 'Fire mode (weapon: each its own; the MG on auto)', group: G.fire },
     // senses (ai/perception.js), scaled by the experience
     sightRange: { value: 400, min: 10, max: 1000, step: 5, label: 'Sight: how far they pick up an enemy in clear sight, daylight (m)', group: G.senses },
-    fov: { value: 360, min: 60, max: 360, step: 5, label: 'Field of view (degrees; 360: all round, the team watching its sectors)', group: G.senses },
+    fov: { value: 200, min: 60, max: 360, step: 5, label: 'Field of view (degrees: each man forward, ~200°; the team all round by its sectors; 360: every man all round)', group: G.senses },
     hearing: { value: 1, min: 0, max: 3, step: 0.05, label: 'Hearing (× how far a sound carries)', group: G.senses },
     // lights (ai/flashlight.js): on the weapon, or a hand torch from the belt with a hand free
     weaponLight: { value: 'standard', options: ['standard', 'all', 'none'], label: 'Weapon lights (standard: rifle, carbine, shotgun; all: the pistol and MG too)', group: G.senses },
@@ -108,7 +108,7 @@ export default {
         armour: m.kit.armour !== 'none',
         recoil: p.recoil ?? 1,
         fireMode: p.fireMode && p.fireMode !== 'weapon' ? p.fireMode : undefined,
-        sightRange: p.sightRange !== 400 && p.sightRange != null ? p.sightRange : undefined, fov: p.fov ?? 360, hearing: p.hearing ?? 1, weaponLight: p.weaponLight === 'all' ? true : p.weaponLight === 'none' ? false : undefined, flashlight: p.flashlight !== false,
+        sightRange: p.sightRange !== 400 && p.sightRange != null ? p.sightRange : undefined, fov: p.fov ?? 200, hearing: p.hearing ?? 1, weaponLight: p.weaponLight === 'all' ? true : p.weaponLight === 'none' ? false : undefined, flashlight: p.flashlight !== false,
         forceScale: p.force ?? 1,
         ropes: m.kit.rope ? 1 : 0,
         teamRope: p.teamRope !== false ? undefined : false,
