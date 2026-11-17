@@ -4,10 +4,11 @@
  * use it as it is.
  */
 import { MELEE, REACT, PAIR_D } from '../ai/melee.js';
+import { normalizeKind } from '../ai/human.js';
 
 /** The rig's objects, in the drop-down's order. */
 export const RIG_OBJECTS = [
-  { kind: 'soldier', label: 'Soldier' },
+  { kind: 'human', label: 'Human (soldier, knight, ...)' },
   { kind: 'squad', label: 'Squad (fire team)' },
   { kind: 'dragon', label: 'Dragon' },
   { kind: 'phoenix', label: 'Phoenix' },
@@ -42,20 +43,21 @@ export const VEHICLE_ACTS = {
   rowBoat: { idle: 'Moored (bobbing)', row: 'Row', loaded: 'Four aboard', rough: 'Rough sea', holed: 'Holed: takes water' },
 };
 
-/** The kind asked for, or 'soldier' (what the rig shows when it does not know the kind). */
+/** The kind asked for (an old 'soldier' is the human), or 'human' (what the rig shows when it does not know the kind). */
 export function rigKind(what) {
-  return RIG_KINDS.includes(what?.kind) ? what.kind : 'soldier';
+  const k = normalizeKind(what?.kind);
+  return RIG_KINDS.includes(k) ? k : 'human';
 }
 
 /** Scene object types (models/index.js) the rig can open, and as what. */
-export const RIG_TYPES = { squad: 'squad', enemy: 'soldier', dragon: 'dragon', car: 'car', jet: 'jet', boat: 'boat', jetFlight: 'jetFlight', catacombs: 'phoenix', helicopter: 'helicopter', rowBoat: 'rowBoat' };
+export const RIG_TYPES = { squad: 'squad', enemy: 'human', dragon: 'dragon', car: 'car', jet: 'jet', boat: 'boat', jetFlight: 'jetFlight', catacombs: 'phoenix', helicopter: 'helicopter', rowBoat: 'rowBoat' };
 
 /** What the rig should show for a scene object ({ type, params }), or null if it has no rig. */
 export function rigTargetFor(o) {
   const kind = o && RIG_TYPES[o.type];
   if (!kind) return null;
   const p = o.params ?? {};
-  if (kind === 'soldier') return { kind, loadout: p.flameTrooper ? 'torch' : 'rifle' };
+  if (kind === 'human') return { kind, loadout: p.flameTrooper ? 'torch' : 'rifle' };
   if (kind === 'squad') return { kind, unit: p.unit, flameTrooper: !!p.flameTrooper, droneOperator: !!p.droneOperator };
   if (VEHICLES.includes(kind) || VEHICLE_GROUPS[kind]) return { kind, params: { ...p } };
   // the catacombs' phoenix (models/catacombs.js `phoenix`, on unless switched off)
@@ -66,7 +68,7 @@ export function rigTargetFor(o) {
 
 /** The editor's button for it. */
 export const RIG_BUTTON = {
-  soldier: '🦴 Rig the soldier (animations, gear, hit zones)',
+  human: '🦴 Rig the human (animations, gear, hit zones, skills)',
   squad: '🦴 Rig the squad (formation, members, hit zones)',
   dragon: '🦴 Rig the dragon (acts, wings, hit zones)',
   phoenix: '🦴 Rig the phoenix (acts, flame wings, hit zones, rebirth)',
@@ -178,7 +180,7 @@ export function parkourHeight(act, h) {
  * What each object weighs (kg): the body mass its parts' striking masses are fractions of
  * (sim/impact.js PART_MASS).
  */
-export const BODY_MASS = { soldier: 85, squad: 85, dragon: 3000, phoenix: 12, jet: 10000, jetFlight: 10000, car: 1300, pilot: 95, boat: 1500, helicopter: 7000, rowBoat: 130 };
+export const BODY_MASS = { human: 85, soldier: 85, squad: 85, dragon: 3000, phoenix: 12, jet: 10000, jetFlight: 10000, car: 1300, pilot: 95, boat: 1500, helicopter: 7000, rowBoat: 130 };
 /**
  * The contacts of each act, as impact keyframes: { t, part, material, target, targetMaterial, v,
  * mass?, contactTime?, zone?, kind?, label?, fromHeight?, sim?, trigger? }.
@@ -196,7 +198,7 @@ export const BODY_MASS = { soldier: 85, squad: 85, dragon: 3000, phoenix: 12, je
  * ACT_FORCE) and shows the force. Other acts add theirs with declareImpacts().
  */
 export const ACT_IMPACTS = {
-  soldier: {
+  human: {
     jump: [{ t: 0.72, part: 'feet', target: 'ground', v: 3, label: 'landing' }],
     vaultSpeed: [{ t: 0.82, part: 'feet', target: 'ground', v: 3.1, label: 'landing' }],
     vaultSide: [{ t: 0.82, part: 'feet', target: 'ground', v: 3.1, label: 'landing' }],
@@ -259,11 +261,11 @@ export const ACT_IMPACTS = {
 };
 /** The impact keyframes of an act of kind ('squad' plays the soldier's), or []. */
 export function impactsOf(kind, act) {
-  const k = kind === 'squad' ? 'soldier' : kind === 'jetFlight' ? 'jet' : kind;
+  const k = kind === 'squad' ? 'human' : kind === 'jetFlight' ? 'jet' : normalizeKind(kind);
   return ACT_IMPACTS[k]?.[act] ?? [];
 }
-/** Declare (replace) the impact keyframes of an act: declareImpacts('soldier', 'kick', [{ t: 0.45, part: 'footR', target: 'opponent', v: 11 }]). */
+/** Declare (replace) the impact keyframes of an act: declareImpacts('human', 'kick', [{ t: 0.45, part: 'footR', target: 'opponent', v: 11 }]). */
 export function declareImpacts(kind, act, list) {
-  (ACT_IMPACTS[kind] ??= {})[act] = list;
+  (ACT_IMPACTS[normalizeKind(kind)] ??= {})[act] = list;
   return list;
 }

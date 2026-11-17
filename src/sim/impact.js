@@ -308,7 +308,12 @@ export function bodyLanding(simOrWorld, who, o = {}) {
 /** Force × per act and per object (the rig stage's sliders; impact() multiplies them in). */
 export const ACT_FORCE = {};
 /** The Force × of an act of kind (the act's own × the object's). */
-export const actForce = (kind, act) => (ACT_FORCE[`${kind}:${act}`] ?? 1) * (ACT_FORCE[kind] ?? 1);
+export const actForce = (kind, act) => {
+  // (an old 'soldier' key is the human's: ai/human.js)
+  const k = kind === 'soldier' || kind === 'human' ? ['human', 'soldier'] : [kind];
+  const pick = (key) => k.map((x) => ACT_FORCE[key(x)]).find((v) => v != null) ?? 1;
+  return pick((x) => `${x}:${act}`) * pick((x) => x);
+};
 
 /**
  * An act's impact keyframe (rig/objects.js ACT_IMPACTS) as impact() args. ctx: { bodyMass (kg),

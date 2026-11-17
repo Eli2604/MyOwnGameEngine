@@ -2339,6 +2339,12 @@ test/           node:test suites
 
 ## Soldiers: the operator rig and fire teams
 
+**Humans.** The agent kind is the **human** (`ai/human.js`); a soldier is what a human is
+deployed as (an archetype). Senses (`SENSES.human`), the rig's object (`select({ kind: 'human' })`,
+`rig.humans`), film subjects (`human:Alpha:1`), body mass and declared impacts all say `human`.
+What was saved with `soldier` (a scene's rig selection, a film's subject ids, declared impacts,
+a sense profile) is read as the human (`normalizeKind`, `normalizeSubjectId`).
+
 Every enemy is drawn as a sculpted, rigged soldier (`src/operator/`), built once in the browser
 (in workers, a few seconds) and shared by all of them; until it is ready (and in Node) the old
 guard figures stand in.
@@ -2398,8 +2404,8 @@ weapon in hand, armour, reload speed and look, the hit areas (shown, resized, da
 (dropped or knocked off as rigid bodies, re-equipped), grenades and flash-bangs, and an FPS
 readout. The range it used to have (walls, crates, the deck, squads and their AI, hostiles,
 noises, fog and night) is gone: squads are tried out in the voxel world now. The editor mounts it
-with `mountRig(el, { onExit })` → `{ show, hide, select, dispose }`; `select({ kind: 'soldier',
-loadout: 'torch' })` or `select({ kind: 'dragon' })` picks what it shows; its markup and CSS stay
+with `mountRig(el, { onExit })` → `{ show, hide, select, dispose }`; `select({ kind: 'human',
+loadout: 'torch' })` (an old `'soldier'` still opens the human) or `select({ kind: 'dragon' })` picks what it shows; its markup and CSS stay
 inside `el` (class `rigst`, elements by `data-id`). URL options: `?anim=`, `?zones=1`, `?t=`,
 `?tab=anim|hit|gear|dragon`, `?cam=`, `?nopanel=1` and the dragon's below.
 Its *Dragon* tab shows the simulation's dragon instead (the same AI and renderer, in a small

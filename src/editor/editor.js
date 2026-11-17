@@ -38,7 +38,7 @@ import { squadFolders, guardFolders, remember } from './settingsPanel.js';
 
 const STORE = 'fireEditor.scenes';
 /** Objects that are characters (no voxels of their own): rigged figures, shown in the rig. */
-const CHARACTERS = { squad: 'soldier', enemy: 'soldier', campPatrol: 'soldier', dragon: 'dragon' };
+const CHARACTERS = { squad: 'human', enemy: 'human', campPatrol: 'human', dragon: 'dragon' };
 // no voxels either: a whirlpool, a wind hose, a jet (sim/stirrers.js) are picked within 3 m
 const STIRRERS = { waterVortex: 1, windHose: 1, windJet: 1 };
 /** The palette, by kind (a model not named here goes under Other). */

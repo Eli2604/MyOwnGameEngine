@@ -15,7 +15,7 @@
  *
  *   const rig = mountRig(el, { onExit: () => editor.setMode('play') });
  *   rig.show();                                      // renders (its own canvas) until hide()
- *   rig.select({ kind: 'soldier', loadout: 'torch' }); // or { kind: 'dragon' }, { kind: 'squad' },
+ *   rig.select({ kind: 'human', loadout: 'torch' }); // or { kind: 'dragon' }, { kind: 'squad' },
  *                                                    // { kind: 'car' | 'jet' | 'boat', params? }
  *   rig.hide(); rig.dispose();
  *
@@ -180,8 +180,8 @@ const HTML = `
     <details><summary class="lab">Code API</summary>
 <pre>const rig = mountRig(el, { onExit });
 rig.show();
-rig.select({ kind:'soldier', loadout:'torch' });
-const s = rig.soldiers[0];
+rig.select({ kind:'human', loadout:'torch' });
+const s = rig.humans[0];
 s.play('reload');      // any clip
 s.damage(25, 'head');  // zone multiplier
 s.detach('helmet');    // a physics body
@@ -1240,7 +1240,7 @@ export function mountRig(root, opts = {}) {
     $('tgLight').setAttribute('aria-pressed', String(!!(e.fig.lightOn || e.fig.torchOn)));
     const s = lightSource({ handling: k, weaponLight: e.weaponLight });
     $('lightInfo').textContent = s.src === 'weapon' ? `The light on the ${HANDLING[k]?.label ?? k} shines along the muzzle, where he aims.` : s.src === 'hand' ? 'A hand free: the torch from the pouch on the left of his belt, in the left hand' + (k === 'pistol' ? ' (with the pistol: under the wrist, Harries; or out to the side, FBI).' : '.') : s.why;
-    const P = senseProfile({ skill: e.skill, ...(e.senses ?? {}) }, 'soldier');
+    const P = senseProfile({ skill: e.skill, ...(e.senses ?? {}) }, 'human');
     $('senseInfo').textContent = `As ${e.skill ?? 'regular'}: picks up an enemy in clear sight to ${Math.round(P.sightRange)} m in daylight (less in fog, smoke and the dark; his light or the enemy's helps), sees ${P.fov}° round, notices something plain and close in ${P.react.toFixed(2)} s, hears ${P.hearing.toFixed(2)}× as far (a rifle shot ~3 km, a walk ~10 m).`;
   }
   tg('tgWLight', (v) => {
@@ -1417,7 +1417,7 @@ export function mountRig(root, opts = {}) {
   tg('tgUav', (v) => ((squadOpts.droneOperator = v), arrange('squad')));
 
   /* ================= the Object drop-down ================= */
-  let kind = 'soldier';
+  let kind = 'human';
   const objSel = $('objSel');
   for (const o of RIG_OBJECTS) objSel.appendChild(Object.assign(document.createElement('option'), { value: o.kind, textContent: o.label }));
   objSel.onchange = () => setKind(objSel.value);
@@ -1436,7 +1436,7 @@ export function mountRig(root, opts = {}) {
   function setKind(k, what = {}) {
     kind = rigKind({ kind: k });
     objSel.value = kind;
-    const man = kind === 'soldier' || kind === 'squad';
+    const man = kind === 'human' || kind === 'squad';
     // off first (each puts the camera back), then on
     if (kind !== 'dragon') dragonRig?.setActive(false);
     if (kind !== 'phoenix') phoenixRig?.setActive(false);
@@ -1459,7 +1459,7 @@ export function mountRig(root, opts = {}) {
     $('tabs').hidden = !man;
     $('selBox').hidden = !man;
     $('squadBox').hidden = kind !== 'squad';
-    $('stats').textContent = man ? soldierStats() : STATS[kind];
+    $('stats').textContent = man ? humanStats() : STATS[kind];
     if (man) {
       const t = root.querySelector('.tabs button.on')?.dataset.tab;
       openTab(['anim', 'hit', 'gear'].includes(t) ? t : 'anim');
@@ -1474,19 +1474,19 @@ export function mountRig(root, opts = {}) {
       arrange(kind);
     } else openTab(kind === 'dragon' || kind === 'phoenix' ? kind : kind === 'helicopter' ? 'heli' : 'vehicle');
   }
-  const soldierStats = () => (A ? `Skinned sculpt · ${Math.round(A.tris / 1000)}k tris · 21 bones · ${Object.keys(LABELS).length} clips` : 'Skinned sculpt · 21 bones');
+  const humanStats = () => (A ? `Skinned sculpt · ${Math.round(A.tris / 1000)}k tris · 21 bones · ${Object.keys(LABELS).length} clips` : 'Skinned sculpt · 21 bones');
 
   /* ================= select (from the editor) ================= */
   let pending = null;
   /**
-   * What to show: { kind: 'soldier', loadout?: 'rifle' | 'torch', name? } (the Animate tab, the
+   * What to show: { kind: 'human', loadout?: 'rifle' | 'torch', name? } (the Animate tab, the
    * soldier with that loadout, whole again), { kind: 'squad', unit?, flameTrooper?, droneOperator? }
    * (the fire team), { kind: 'dragon' }, or { kind: 'car' | 'jet' | 'boat', params? } (the
    * scene object's parameters: its paint, size, rockets).
    */
   function selectWhat(what = {}) {
     setKind(rigKind(what), what);
-    if (kind !== 'soldier') return;
+    if (kind !== 'human') return;
     if (!A) return void (pending = what);
     const e = soldiers[0];
     if (!e) return;
@@ -1516,7 +1516,7 @@ export function mountRig(root, opts = {}) {
     if (disposed) return;
     A = assets;
     spawn({ position: [0, 0, 0], facing: 0.3 });
-    arrange(kind === 'squad' ? 'squad' : 'soldier');
+    arrange(kind === 'squad' ? 'squad' : 'human');
     if (qs.get('anim')) for (const e of soldiers) e.play(qs.get('anim'));
     if (qs.get('det')) for (const p of qs.get('det').split(',')) soldiers[0]?.detach(p);
     if (qs.get('load')) for (const e of soldiers) e.setLoadout(qs.get('load'));
@@ -1545,7 +1545,7 @@ export function mountRig(root, opts = {}) {
       for (const e of soldiers) e.play(qs.get('pk'));
     }
     $('build').hidden = true;
-    if (kind === 'soldier' || kind === 'squad') $('stats').textContent = soldierStats();
+    if (kind === 'human' || kind === 'squad') $('stats').textContent = humanStats();
     if (pending) selectWhat(pending);
     pending = null;
     ready = true;
@@ -1579,10 +1579,10 @@ export function mountRig(root, opts = {}) {
   const fmt = (n, u) => (n >= 1e6 ? (n / 1e6).toFixed(2) + ' M' : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + ' k' : n.toFixed(n >= 10 ? 0 : 1) + ' ') + u;
   /** The act on the stage now: { kind, act, u (0..1 through it, or null) }. */
   function actNow() {
-    if (kind === 'soldier' || kind === 'squad') {
+    if (kind === 'human' || kind === 'squad') {
       const e = selected ?? soldiers[0];
       const a = e?.fig.current;
-      return { kind: 'soldier', act: e?.fig.shown ?? 'idle', u: a ? (a.time % a.getClip().duration) / a.getClip().duration : null };
+      return { kind: 'human', act: e?.fig.shown ?? 'idle', u: a ? (a.time % a.getClip().duration) / a.getClip().duration : null };
     }
     if (kind === 'dragon') return { kind: 'dragon', act: dragonRig?.stage.act ?? 'rest', u: null };
     return { kind: vehicleRig.kind ?? kind, act: vehicleRig.act ?? 'idle', u: null };
@@ -1692,14 +1692,14 @@ export function mountRig(root, opts = {}) {
     }
     return n ? v.divideScalar(n) : new THREE.Vector3(e.d.p[0], e.d.p[1] + 1, e.d.p[2]);
   };
-  function soldierContacts(dt) {
+  function humanContacts(dt) {
     rigWorld.time = now;
     for (const e of soldiers) {
       if (!e.fig) continue;
       const a = e.fig.current;
       const act = e.fig.shown;
       const u = a ? (a.time % a.getClip().duration) / a.getClip().duration : 0;
-      const decls = impactsOf('soldier', act).filter((x) => x.t != null);
+      const decls = impactsOf('human', act).filter((x) => x.t != null);
       let T = F.track.get(e);
       if (!T) F.track.set(e, (T = { act, u, pos: {} }));
       for (const decl of decls) {
@@ -1725,7 +1725,7 @@ export function mountRig(root, opts = {}) {
             }
           }
         }
-        const args = actImpactArgs(decl, { bodyMass: BODY_MASS.soldier, speed, dir: measured && decl.target !== 'ground' ? vel.clone().normalize().toArray() : null, pos: [p.x, decl.target === 'ground' ? 0 : p.y, p.z], scale: actForce('soldier', act), target });
+        const args = actImpactArgs(decl, { bodyMass: BODY_MASS.human, speed, dir: measured && decl.target !== 'ground' ? vel.clone().normalize().toArray() : null, pos: [p.x, decl.target === 'ground' ? 0 : p.y, p.z], scale: actForce('human', act), target });
         const r = impact(rigWorld, { ...args, targetIsPerson: decl.target === 'opponent', effects: { crush: false } });
         showImpact(r, args.pos, `${decl.label ?? decl.part}${target ? ' → ' + target.name : decl.target === 'opponent' ? ' (no one in reach)' : ''}`);
       }
@@ -1777,7 +1777,7 @@ export function mountRig(root, opts = {}) {
   }
   function forceTick(dt) {
     forceSliders();
-    if (kind === 'soldier' || kind === 'squad') soldierContacts(dt);
+    if (kind === 'human' || kind === 'squad') humanContacts(dt);
     else if (kind === 'dragon') dragonContacts();
     else vehicleContacts(dt);
     soundListener();
@@ -1934,6 +1934,7 @@ export function mountRig(root, opts = {}) {
       return shown;
     },
     soldiers,
+    humans: soldiers, // (the same: the human was the soldier)
     /** The dragon's rig (rig/dragon.js), once the dragon has been picked. */
     get dragon() {
       return dragonRig;
@@ -1948,7 +1949,7 @@ export function mountRig(root, opts = {}) {
     },
     /** The car / jet / boat (rig/vehicles.js). */
     vehicles: vehicleRig,
-    /** What is on the stage: 'soldier' | 'squad' | 'dragon' | 'car' | 'jet' | 'boat'. */
+    /** What is on the stage: 'human' | 'squad' | 'dragon' | 'car' | 'jet' | 'boat'. */
     get kind() {
       return kind;
     },

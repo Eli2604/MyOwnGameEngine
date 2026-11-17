@@ -5,11 +5,12 @@ import { RIG_OBJECTS, RIG_KINDS, VEHICLES, VEHICLE_ACTS, rigKind, rigTargetFor, 
 import { MODELS } from '../src/models/index.js';
 
 test('the Object drop-down: soldier, squad, dragon, phoenix, car, jet, boat; every vehicle has its acts', () => {
-  assert.deepEqual(RIG_KINDS, ['soldier', 'squad', 'dragon', 'phoenix', 'car', 'jet', 'jetFlight', 'pilot', 'boat', 'helicopter', 'rowBoat']);
+  assert.deepEqual(RIG_KINDS, ['human', 'squad', 'dragon', 'phoenix', 'car', 'jet', 'jetFlight', 'pilot', 'boat', 'helicopter', 'rowBoat']);
   assert.ok(RIG_OBJECTS.every((o) => o.label && RIG_BUTTON[o.kind]));
-  for (const k of ['squad', 'car', 'jet', 'boat', 'dragon', 'phoenix', 'soldier']) assert.equal(rigKind({ kind: k }), k);
-  assert.equal(rigKind({ kind: 'tank' }), 'soldier', 'an unknown kind: the soldier');
-  assert.equal(rigKind(undefined), 'soldier');
+  for (const k of ['squad', 'car', 'jet', 'boat', 'dragon', 'phoenix', 'human']) assert.equal(rigKind({ kind: k }), k);
+  assert.equal(rigKind({ kind: 'soldier' }), 'human', 'an old saved soldier: the human');
+  assert.equal(rigKind({ kind: 'tank' }), 'human', 'an unknown kind: the human');
+  assert.equal(rigKind(undefined), 'human');
   assert.deepEqual(Object.keys(VEHICLE_ACTS.car), ['idle', 'drive', 'steer', 'doors', 'burning']);
   assert.deepEqual(Object.keys(VEHICLE_ACTS.jet), ['idle', 'taxi', 'gearUp', 'gearDown', 'flaps', 'afterburner', 'bank', 'eject', 'hit', 'burning', 'critical', 'crash', 'evadeBreak', 'evadeRoll']);
   assert.deepEqual(Object.keys(VEHICLE_ACTS.boat), ['idle', 'cruise', 'turn', 'rough']);
@@ -21,7 +22,7 @@ test('the Object drop-down: soldier, squad, dragon, phoenix, car, jet, boat; eve
 
 test('a scene object opens the rig on its kind (the editor: Rig the …, R)', () => {
   assert.deepEqual(rigTargetFor({ type: 'squad', params: { unit: 'Bravo', flameTrooper: true } }), { kind: 'squad', unit: 'Bravo', flameTrooper: true, droneOperator: false });
-  assert.deepEqual(rigTargetFor({ type: 'enemy', params: {} }), { kind: 'soldier', loadout: 'rifle' });
+  assert.deepEqual(rigTargetFor({ type: 'enemy', params: {} }), { kind: 'human', loadout: 'rifle' });
   assert.deepEqual(rigTargetFor({ type: 'dragon' }), { kind: 'dragon' });
   // the catacombs open the rig on their phoenix (unless they have none)
   assert.deepEqual(rigTargetFor({ type: 'catacombs', params: {} }), { kind: 'phoenix' });

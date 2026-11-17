@@ -14,12 +14,13 @@
  */
 import * as THREE from 'three';
 import { BONES, REST } from './rig.js';
-import { createRagdoll, soldierRagdollSpec } from '../physics/ragdoll.js';
+import { createRagdoll, humanRagdollSpec } from '../physics/ragdoll.js';
 
 export const RAGDOLLS = { on: true, blend: 0.3 };
 
 const REST_ARR = Object.fromEntries(Object.entries(REST).map(([k, v]) => [k, v.toArray()]));
-export const SOLDIER_RAGDOLL = soldierRagdollSpec(REST_ARR);
+export const HUMAN_RAGDOLL = humanRagdollSpec(REST_ARR);
+export const SOLDIER_RAGDOLL = HUMAN_RAGDOLL; // (its old name)
 const LIMP = new Set(['chest', 'head', 'handR', 'handL', 'footR', 'footL']);
 const IDENT = new THREE.Quaternion();
 const _pq = new THREE.Quaternion(), _aq = new THREE.Quaternion(), _rq = new THREE.Quaternion();

@@ -1485,7 +1485,7 @@ export class Helicopter {
         if (side == null) continue;
         const view = this.viewOut(side, heliToLocal(this, d.map((x) => x / L), true, A));
         if (!view) continue;
-        let prof = senses(e, 'soldier');
+        let prof = senses(e, 'human');
         // (an armed helicopter's pilots: its sight, for what is big enough to pick out far off)
         if (side === 0 && this.arms && (c.kind === 'heli' || c.kind === 'car' || c.kind === 'boat')) prof = { ...prof, sightRange: this.arms.sensor };
         const r = perceive(e, { ...c, key: c.key ?? c.ref, head: at }, sdt, {
@@ -1521,7 +1521,7 @@ export class Helicopter {
    * crouched or prone) more; the one already on the gun a little more (no flicking between two).
    */
   threatScore(c, d, current = false) {
-    const W = { dragon: 2.5, heli: 2, car: 1.4, boat: 1.3, player: 1.2, soldier: 1, target: 1 };
+    const W = { dragon: 2.5, heli: 2, car: 1.4, boat: 1.3, player: 1.2, human: 1, target: 1 };
     const exp = c.exposure ?? 1;
     return (W[c.kind] ?? 1) * (this.attacking(c) ? 4 : 1) * (0.4 + 0.6 * exp) * (current ? 1.3 : 1) / (1 + d / 60);
   }
@@ -1853,7 +1853,7 @@ export function worldContacts(sim) {
     const prone = e.crawling || /prone|crawl|wounded|peekOver/.test(a);
     const low = !prone && /crouch|peekWall|kneel/i.test(a);
     const h = prone ? 0.3 : low ? 0.85 : 1.25;
-    out.push({ key: e, ref: e, kind: 'soldier', side: sideOf(e), p: e.p, at: [e.p[0], e.p[1] + h, e.p[2]], speed: e.moving ? e.speed ?? 1.3 : 0, exposure: prone ? 0.4 : low ? 0.7 : 1, lightOn: e.lightOn, beam: e.beam,
+    out.push({ key: e, ref: e, kind: 'human', side: sideOf(e), p: e.p, at: [e.p[0], e.p[1] + h, e.p[2]], speed: e.moving ? e.speed ?? 1.3 : 0, exposure: prone ? 0.4 : low ? 0.7 : 1, lightOn: e.lightOn, beam: e.beam,
       // (under water: seen from above only within the water's visibility and his depth; a scuba set's bubbles give him away: ai/perception.js, ai/dive.js)
       submerged: e.submerged, waterVis: e.waterVis, bubbles: e.bubbles });
   }

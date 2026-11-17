@@ -20,11 +20,12 @@
  * The subject: one of the world's moving things (subjectsOf): the dragon, a helicopter, a soldier
  * of a squad, a boat, a car, a jet, the phoenix.
  */
+import { normalizeKind, normalizeSubjectId } from '../ai/human.js';
 import { sampleKeys, keysDuration, ease } from './keyframes.js';
 import { evalPath, pathDuration } from './path.js';
 
 export const MOVES = ['static', 'keys', 'path', 'dolly', 'truck', 'crane', 'orbit', 'follow', 'track'];
-export const SUBJECTS = ['none', 'dragon', 'helicopter', 'soldier', 'boat', 'car', 'jet', 'phoenix'];
+export const SUBJECTS = ['none', 'dragon', 'helicopter', 'human', 'boat', 'car', 'jet', 'phoenix'];
 
 const DEG = Math.PI / 180;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -85,10 +86,10 @@ export function subjectsOf(world) {
   for (const e of world.enemies ?? []) {
     // (numbered with the dead, so the living keep their numbers; the dead not followed)
     const unit = e.unit && e.squad ? e.unit : null;
-    const n = next(unit ? `soldier:${unit}` : 'soldier');
+    const n = next(unit ? `human:${unit}` : 'human');
     if (e.dead || e.health === 0) continue;
     const role = unit ? ROLES[e.squad] : null;
-    put('soldier', unit ? `soldier:${unit}:${n}` : `soldier:${n}`, unit ? `${unit} squad – man ${n}${role ? ` (${role})` : ''}` : `Soldier ${n}`, e.p, e.yaw, 1.3);
+    put('human', unit ? `human:${unit}:${n}` : `human:${n}`, unit ? `${unit} squad – man ${n}${role ? ` (${role})` : ''}` : `${archetypeLabel(e)} ${n}`, e.p, e.yaw, 1.3);
   }
   for (const f of world.floats ?? []) {
     const pose = f.body?.pose;
@@ -114,15 +115,23 @@ export function subjectsOf(world) {
   return out;
 }
 
+/** What a person is called in a film's list: his archetype (a soldier, a knight, ...), or a human. */
+function archetypeLabel(e) {
+  const a = e.archetype ?? 'soldier';
+  return a[0].toUpperCase() + a.slice(1);
+}
+
 /** A subject (or any target with an id) by its id; null when it is not (or no longer) there. */
 export function findSubject(subjects, id) {
   if (!id) return null;
+  id = normalizeSubjectId(id); // (a film saved when they were soldiers: ai/human.js)
   return (subjects ?? []).find((s) => s.id === id) ?? null;
 }
 
 /** The subject a camera asks for: its kind and which one (1: the first). */
 export function pickSubject(subjects, kind, n = 1) {
   if (!kind || kind === 'none') return null;
+  kind = normalizeKind(kind);
   const of = subjects.filter((s) => s.kind === kind);
   if (!of.length) return null;
   return of[(Math.max(1, Math.round(n)) - 1) % of.length];

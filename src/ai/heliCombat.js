@@ -58,7 +58,7 @@ export const COMBAT = {
   hurt: 0.5, // integrity under which it goes home
 };
 
-const W_KIND = { heli: 3, car: 1.6, boat: 1.4, player: 1.3, soldier: 0.7, dragon: 2, target: 0.5 };
+const W_KIND = { heli: 3, car: 1.6, boat: 1.4, player: 1.3, human: 0.7, soldier: 0.7, dragon: 2, target: 0.5 };
 const mounted = (c) => !!(c.ref?.gun || c.ref?.mountedGun || c.ref?.params?.mountedGun && c.ref.params.mountedGun !== 'none');
 
 /** The identified hostile it goes for (or keeps on): { c, score } or null. */
@@ -93,7 +93,7 @@ export function profileFor(h, c) {
   }
   const vehicle = c.kind === 'car' || c.kind === 'boat';
   if (vehicle && A.atgm > 0) return { kind: 'standoff', weapon: 'atgm' };
-  if (A.rockets > 0 && (vehicle || c.kind === 'soldier' || c.kind === 'player')) return { kind: 'rocketDive', weapon: 'rockets' };
+  if (A.rockets > 0 && (vehicle || c.kind === 'human' || c.kind === 'soldier' || c.kind === 'player')) return { kind: 'rocketDive', weapon: 'rockets' };
   if (gun) return { kind: h.attackStyle === 'gunRun' ? 'gunRun' : 'standoff', weapon: 'gun' };
   return null;
 }

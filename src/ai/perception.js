@@ -43,6 +43,7 @@
  * its light; ambientLight reads whatever is there (world.lightAt(p), world.light.level,
  * world.lightLevel, world.ambient, world.sun.light) and falls back to the world's `dark` flag.
  */
+import { normalizeKind } from './human.js';
 import { traceVoxels } from './sight.js';
 import { EXPERIENCE } from './experience.js';
 import { MATERIALS } from '../sim/materials.js';
@@ -57,7 +58,7 @@ const DEG = Math.PI / 180;
  * as far as the weather let them, the guards 22 m, the dragon 45 m, 13 dozing, the phoenix 9).
  */
 export const SENSES = {
-  soldier: { sightRange: 400, fov: 360, peripheral: 0.5, react: 0.25, nightSight: 1, hearing: 1, hearingPad: 0, investigate: 250 },
+  human: { sightRange: 400, fov: 360, peripheral: 0.5, react: 0.25, nightSight: 1, hearing: 1, hearingPad: 0, investigate: 250 },
   guard: { sightRange: 22, fov: 360, peripheral: 0.5, react: 0.3, nightSight: 1, hearing: 1, hearingPad: 0, investigate: 120 },
   dragon: { sightRange: 45, fov: 360, peripheral: 0.6, react: 0.15, nightSight: 1, hearing: 1.6, hearingPad: 8, investigate: 600, restRange: 13 },
   phoenix: { sightRange: 9, fov: 360, peripheral: 0.6, react: 0.2, nightSight: 1, hearing: 1, hearingPad: 0, investigate: 0 },
@@ -75,11 +76,12 @@ export const SENSE_PARAMS = {
   hearing: 'Hearing (× how far a sound carries)',
   nightSight: 'Sight left in the dark (0..1)',
 };
-const KIND_OF = (a) => a.senseKind ?? (a.squad || a.guard ? (a.guard ? 'guard' : 'soldier') : 'soldier');
+const KIND_OF = (a) => normalizeKind(a.senseKind) ?? (a.guard ? 'guard' : 'human');
 
 /** An agent's senses: its kind's defaults, its own params, scaled by its experience. */
 export function senses(a = {}, kind = KIND_OF(a)) {
-  const base = SENSES[kind] ?? SENSES.soldier;
+  kind = normalizeKind(kind); // (an old 'soldier' is the human: ai/human.js)
+  const base = SENSES[kind] ?? SENSES.human;
   const sk = SKILL_SENSES[a.skill] ?? SKILL_SENSES.regular;
   const num = (v, d) => (Number.isFinite(v) ? v : d);
   return {

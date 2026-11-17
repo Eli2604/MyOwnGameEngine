@@ -33,7 +33,7 @@ const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a
 const toward = (a, b, d) => vadd([0, 0, 0], a, vscale([0, 0, 0], dirOf(a, b), d));
 
 /** The soldier (operator rig) ragdoll from the rig's rest bone positions ({ bone: [x, y, z] }). */
-export function soldierRagdollSpec(R) {
+export function humanRagdollSpec(R) {
   const parts = [
     { name: 'pelvis', bone: 'hips', a: [R.thighR[0] - 0.02, R.hips[1] - 0.02, 0], b: [R.thighL[0] + 0.02, R.hips[1] - 0.02, 0], radius: 0.12, mass: 0.15 },
     { name: 'torso', bone: 'spine', a: [0, R.spine[1] + 0.04, 0], b: [0, R.neck[1] - 0.08, 0], radius: 0.15, mass: 0.31, parent: 'pelvis',
@@ -168,3 +168,6 @@ export class Ragdoll {
     for (const b of Object.values(this.bodies)) this.world.removeBody(b);
   }
 }
+
+/** (Its old name: the human was the soldier.) */
+export const soldierRagdollSpec = humanRagdollSpec;

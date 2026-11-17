@@ -1520,7 +1520,7 @@ export class SquadAI {
           if (m.lightOn && m.beam && lightAt([m.beam], at) > 0) R = Math.max(R, m.beam.range ?? BEAM.range);
         }
         const los = H.sightLine ? (a, b) => H.sightLine(a, b) : () => H.lineOfSight?.(m.p, h.p) ?? true;
-        const r = perceive(m, h, dt, { now, range: R, los, light: 1, eye, at, expect: this.threat, prof: senseProfile(m, 'soldier') });
+        const r = perceive(m, h, dt, { now, range: R, los, light: 1, eye, at, expect: this.threat, prof: senseProfile(m, 'human') });
         if (r.seen && (!spot || r.d < spot.d)) spot = { m, d: r.d };
       }
       if (!spot) continue;
@@ -1574,7 +1574,7 @@ export class SquadAI {
       // where it came from only roughly; too far off to go and look: they note it and stay
       const c = centroid(al);
       const ear = this.radioMan() ?? al[0];
-      const prof = senseProfile(ear, 'soldier');
+      const prof = senseProfile(ear, 'human');
       const heard = hears(ear, n, { at: [c[0], n.p[1], c[2]], prof, solid: H.hearWalls === false ? null : H.solid });
       if (!heard) continue;
       if (this.threat) continue; // busy with the threat they have

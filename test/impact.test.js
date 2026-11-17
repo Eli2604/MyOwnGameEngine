@@ -112,8 +112,10 @@ test('wired: a jet crash, a body landing, an act declares its contacts', () => {
         assert.ok(k.sim || k.trigger || (k.t >= 0 && k.t <= 1), `${kind}.${act}: a time in the act`);
         assert.ok(k.sim || k.trigger || k.v > 0 || k.fromHeight, `${kind}.${act}: a speed`);
       }
-  assert.ok(BODY_MASS.dragon > BODY_MASS.soldier);
+  assert.ok(BODY_MASS.dragon > BODY_MASS.human);
+  // (declared under the old name, the soldier: it is the human's, ai/human.js)
   declareImpacts('soldier', 'testKick', [{ t: 0.5, part: 'footL', target: 'opponent', v: 9 }]);
   assert.equal(impactsOf('squad', 'testKick')[0].part, 'footL');
-  delete ACT_IMPACTS.soldier.testKick;
+  assert.equal(impactsOf('soldier', 'testKick')[0].part, 'footL');
+  delete ACT_IMPACTS.human.testKick;
 });

@@ -247,7 +247,7 @@ test('subjects: the moving things of a world, picked by kind and number', () => 
     vehicles: [{ type: 'jet', base: [0, 0, 0] }, { type: 'car', base: [3, 0, 3], heading: 0 }],
   };
   const S = subjectsOf(world);
-  assert.equal(S.filter((s) => s.kind === 'soldier').length, 2, 'the dead not followed');
+  assert.equal(S.filter((s) => s.kind === 'human').length, 2, 'the dead not followed');
   assert.deepEqual(pickSubject(S, 'boat').p, [9, 0.2, 9.5]);
   assert.deepEqual(pickSubject(S, 'soldier', 2).p, [4, 0, 0]);
   assert.deepEqual(pickSubject(S, 'helicopter').p, [5, 30, 5]);
