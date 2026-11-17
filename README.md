@@ -2476,6 +2476,23 @@ and feet.
 - **Wound records**: every wound records what it went through (`e.woundList`: the bone, the
   vessels cut, the organs, how much they bleed, where it went in).
 
+**Physiology** (`sim/physiology.js`): what the wounds do.
+- **Blood** (~5 L): each wound bleeds at what it cut (the femoral ~2.5 L/min, an organ its rate,
+  flesh a little). What is not arterial clots in a minute or two; moving keeps it open.
+- **Shock** by the share lost: class II past 15 %, III past 30 %, IV past 40 % (down,
+  unconscious); past half he dies. A round through the brain or the heart kills at once.
+- **Pain** from fractures, organs, flesh and blows fades over minutes; pills and morphine ease it.
+  It and shock spoil his aim (`m.painK`).
+- **His limbs** (`m.limbs`): a broken bone leaves 0.15, a round through the muscle 0.5. A limb under
+  half takes the rifle away (the knife stays); a leg under 0.4 limps, both crawl. A splint gives
+  some back. A tourniquet stops the bleeding, and over half an hour the limb goes with it.
+- **Treatment** follows the drill (`treatNext`): massive bleeding first (a tourniquet on a limb,
+  packing elsewhere), then bandages, a splint, something for the pain, from the kit (`MED_KIT`:
+  an IFAK, a medic's bag).
+  - Self-aid: a man with a limb's artery bleeding, a tourniquet and a good arm puts it on himself.
+  - The casualty drill's first aid treats by the drill with the rescuer's kit.
+- The old fields (`bleed`, `canFire`, `speedFactor`, `crawling`) are kept, worked out from this.
+
 **Vision**: see into people, through their clothes and through walls.
 - **X-ray**: the skeleton, with a broken bone marked red.
 - **Echo**: arteries red, veins blue, the organs, a bleeding wound pulsing where it went in.

@@ -21,6 +21,7 @@
  * State: sq.rescue { cas, rescuer, coverer, phase: call → go → drag → aid → done, safe, t }, the
  * men's m.down, m.rescueRole ('rescuer' | 'coverer' | 'casualty'), m.safe.
  */
+import { treatNext, medsOf } from '../sim/physiology.js';
 import { badlyHit } from './soldier.js';
 import { exposedTo } from './strategy.js';
 
@@ -253,7 +254,20 @@ export function stepCasualties(sq, al, dt) {
       break;
     }
     case 'aid':
-      cas.bleed = Math.min(cas.bleed ?? 0, 0.3); // (the tourniquet)
+      // the drill (sim/physiology.js treatNext): massive bleeding first (a tourniquet on a limb,
+      // packing elsewhere), then bandages, a splint, something for the pain; from the rescuer's kit
+      if (cas.woundList?.length && !R.aidDone) {
+        R.aidDone = true;
+        const kit = medsOf(r);
+        const done = [];
+        for (let k = 0; k < 4; k++) {
+          const did = treatNext(cas, kit, sq.time);
+          if (!did) break;
+          done.push(did);
+        }
+        cas.aidGiven = done;
+      }
+      cas.bleed = Math.min(cas.bleed ?? 0, 0.3); // (no records: as before, the tourniquet)
       if (R.t > AID_TIME) {
         cas.treated = true;
         sq.say(r, `${sq.unit}, ${NAME[r.squad]}, he's patched up, back in the fight`, 'casualty');

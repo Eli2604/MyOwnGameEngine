@@ -43,6 +43,7 @@ import { AirSolver } from './solverBackend.js';
 import { stepFlameWind } from './flameWind.js';
 import { stepWebs } from './webs.js';
 import { throwCanister, stepGasExposure } from './gas.js';
+import { stepPhysiology } from './physiology.js';
 import { farRadiation } from './farRadiation.js';
 
 const SIGMA = 5.670374e-8; // Stefan–Boltzmann
@@ -272,6 +273,7 @@ export class Simulation {
     if (w.rivers?.length || w.mills?.length) stepRivers(this, dt); // rivers, the waterfall, water mills (sim/river.js)
     stepProjectiles(this, dt);
     stepWounds(this, dt); // bleeding, drops of blood
+    stepPhysiology(this, dt); // what the wounds do: blood, shock, pain, his limbs, self-aid (sim/physiology.js)
     stepGasExposure(this, dt); // tear gas breathed in: coughing, streaming eyes, out of the fight (sim/gas.js)
     if (w.volcanoes.length) stepVolcanoes(this, dt);
     stepWater(this, dt);

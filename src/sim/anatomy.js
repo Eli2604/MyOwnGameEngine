@@ -95,7 +95,8 @@ export const SEGMENTS = [
     ],
   },
   {
-    id: 'pelvis', zone: 'torso', a: [0, 0.84, 0], b: [0, 0.96, 0], r: 0.16,
+    // (across the hips, so its rounded ends stop at the hip joints and do not reach over the thighs)
+    id: 'pelvis', zone: 'torso', a: [-0.07, 0.9, 0], b: [0.07, 0.9, 0], r: 0.12,
     bone: { name: 'pelvis', r: 0.1, fracture: 900, ring: true }, muscle: { name: 'hips', fn: 'walk' },
     vessels: [
       { name: 'left iliac artery', t: [0, 1], ang: 0.5, off: 0.45, r: 0.006, rate: 2.5, tourniquet: false },

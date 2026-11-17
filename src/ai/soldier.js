@@ -116,6 +116,7 @@ export function aimPoint(m, T, rand = Math.random) {
   if (m.moving) s *= 1.8;
   if (m.wounds?.armL || m.wounds?.armR) s *= 2;
   if (m.gasK > 1) s *= m.gasK; // tear gas: eyes streaming (sim/gas.js)
+  if (m.painK > 1) s *= m.painK; // pain and shock (sim/physiology.js)
   if (m.weapon === 'secondary') s *= 1 + d / 25;
   if (m.squad === 'MG') s *= 1.3; // bursts from the bipod: a cone, not a point
   // buckshot: a pattern that opens ~2.5 cm a metre (where its centre goes); a pistol at range
