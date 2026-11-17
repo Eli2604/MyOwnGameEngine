@@ -728,10 +728,16 @@ function restamp(w, c) {
   if (moving) dragAir(w, B, bodyPose(c), vel.v, vel.w);
   const d = Math.abs(c.x - P.x) + Math.abs(c.y - P.y) + Math.abs(c.z - P.z) + angle(c.yaw - P.yaw) * S.L * 0.5 + Math.abs(c.pitch - P.pitch) * S.L * 0.5 + Math.abs(c.roll - P.roll) * S.W * 0.5;
   if (d < w.h * 0.4 && hide === !!B.hidden) return;
+  // (on the move its voxels are hidden (drawn as its mesh): re-stamped at most 4 times a second unless
+  // it burns; each re-stamp rebuilds the air's regions, the activity, the voxel meshes round it)
+  if (hide && B.hidden && !c.burning && c.t - (c._stampT ?? -9) < STAMP_EVERY) return;
+  c._stampT = c.t;
   // (its voxels, its tank sealed as it turns, its loose parts falling off, its cabin's air: sim/movingBody.js)
   const r = stampBody(w, B, { x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, roll: c.roll }, { hidden: hide, vel, air: CABIN });
   c.stampBlocked = r.blocked;
 }
+/** s: a moving car's hidden voxels re-stamped at most this often (unless it burns). */
+export const STAMP_EVERY = 0.25;
 // its cabin and engine bay: the inside of its box less a voxel all round (sim/bodyAir.js carryAir's default)
 const CABIN = {};
 const angle = (a) => Math.abs(((a + Math.PI) % TAU + TAU) % TAU - Math.PI);

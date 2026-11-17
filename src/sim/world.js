@@ -398,6 +398,8 @@ export class World {
 
   /** Open fraction of every air-cell face, from the voxel pairs on both sides of it. */
   updatePass() {
+    // (a version: what reads the faces, sim/oxygen.js updateRegions, need not look at them again until it changes)
+    this.passVersion = (this.passVersion ?? 0) + 1;
     const { nx, ny, nz, anx, any, anz, mat, passX, passY, passZ } = this;
     const nxy = nx * ny;
     const blocks = (i) => mat[i] !== 0 && OCC_WEIGHT[mat[i]] >= 1; // porous fuels let gas through
@@ -470,6 +472,7 @@ export class World {
 
   /** patchDerived's work, now (the cells changed, or those queued). */
   applyDerivedPatch(cells = this.derivedPatch) {
+    this.passVersion = (this.passVersion ?? 0) + 1;
     if (!cells?.size && !cells?.length) return;
     const { nx, ny, nz, anx, any, anz, mat, occ, colTop, passX, passY, passZ, capped } = this;
     const nxy = nx * ny;

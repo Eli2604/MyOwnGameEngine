@@ -28,6 +28,9 @@ function passHash(w) {
 
 /** Label connected air spaces; closed ones get an oxygen inventory. */
 export function updateRegions(w, force = false) {
+  // (the faces unchanged since the last look: nothing to do; changed: their hash says whether the spaces did)
+  if (!force && w.passVersion != null && w.regionVersion === w.passVersion) return;
+  w.regionVersion = w.passVersion;
   const hsh = passHash(w);
   if (!force && w.regionHash === hsh) return;
   w.regionHash = hsh;

@@ -15,6 +15,7 @@ export function toggleDoor(sim, k, open, opts = {}) {
   if (!d) return false;
   const want = open ?? !d.open;
   if (want === d.open) return false;
+  w.regionUrgent = true; // (the air's spaces: again at once, sim/simulation.js)
   // a pressure door with more pressure on one side than the other (a compartment in space
   // vented, sim/vacuum.js): the difference holds it shut (101 kPa on a door: 18 t). Its
   // equalising valve opens instead; the door opens once the two sides are level

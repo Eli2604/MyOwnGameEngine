@@ -247,7 +247,14 @@ export class Simulation {
       else w.applyDerivedPatch();
       this.lastDerived = w.time;
     }
-    updateRegions(w); // only does work when walls / doors / windows changed
+    // the air's connected spaces (sim/oxygen.js): again when walls / doors / windows changed, at most
+    // twice a second (falling debris, a moving car, torn ground change the faces all the time: each
+    // a flood fill of the whole air grid), at once when a door is opened or shut
+    if (w.regionUrgent || w.time - (w.regionT ?? -9) >= 0.5) {
+      updateRegions(w);
+      w.regionT = w.time;
+      w.regionUrgent = false;
+    }
 
     this.applyHeaters(dt);
     this.applyWater(dt, D);
