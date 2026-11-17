@@ -21,6 +21,7 @@ function range() {
   w.rebuildLists();
   const e = w.enemies[0];
   e.yaw = -Math.PI / 2; // facing the shooter (towards -x)
+  e.fov = 360; // (he sees all round: these are about wounds, not about his turning away on patrol)
   return { sim, w, e };
 }
 
