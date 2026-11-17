@@ -83,6 +83,8 @@ export const HANDLING = {
     grip: 'In the right hand, out in front', carry: 'held out', aim: 'held out', fire: 'a flame ~1 m',
     moves: { roll: false, diveProne: false, climbJump: 1.15, mantle: 1.1 },
   },
+  // a sword in both hands (a knight's longsword, a samurai's katana): ai/soldier.js swordFight
+  sword: { slot: 'in its scabbard on the left hip', label: 'Sword', gun: null, mass: 1.3, hands: 2, grip: 'Both hands on the hilt', carry: 'at the ready, the point up', aim: 'on guard', fire: 'cut, thrust', moves: { sprint: 0.98, crawl: 0.7, climbJump: 0.9 } },
   knife: { slot: 'in a sheath on the right thigh', label: 'Knife', gun: null, mass: 0.3, hands: 1, grip: 'Right hand, blade forward', carry: 'low at the side', aim: 'fighting stance', fire: 'stab', moves: { sprint: 1.03 } },
   // no weapon at all (or out of ammunition, the knife gone): fists and feet, boxing and judo
   // (ai/melee.js); the lightest and the most agile: every move, a little quicker

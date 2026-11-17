@@ -3994,6 +3994,56 @@ export class OperatorFigure {
     sec.position.copy(this.A.slungPos);
     sec.quaternion.copy(this.A.slungQ);
   }
+  /**
+   * A sword in his hands (ai/loadout.js PRIMARY .sword: 'longsword' a knight's, 'katana' a
+   * samurai's; null: none): held as the knife is (the grip in the right fist, the blade out of the
+   * top of it), a two-handed grip's length of hilt below.
+   */
+  setSword(kind = null) {
+    if (this.sword?.userData.kind === kind) return this;
+    if (this.sword) {
+      this.sword.parent?.remove(this.sword);
+      this.sword = null;
+    }
+    if (!kind) return this;
+    const g = new THREE.Group();
+    g.userData.kind = kind;
+    const steel = new THREE.MeshStandardMaterial({ color: '#c9ccd0', metalness: 0.9, roughness: 0.25 });
+    const dark = new THREE.MeshStandardMaterial({ color: kind === 'katana' ? '#1a1418' : '#3a2a1c', roughness: 0.8 });
+    const gold = new THREE.MeshStandardMaterial({ color: '#8a6a2a', metalness: 0.7, roughness: 0.4 });
+    const add = (geo, mat, y = 0, rz = 0, x = 0) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, 0);
+      m.rotation.z = rz;
+      m.castShadow = true;
+      g.add(m);
+      return m;
+    };
+    if (kind === 'katana') {
+      // the tsuka (wrapped hilt, long enough for both hands), the round tsuba, the curved blade
+      add(new THREE.CylinderGeometry(0.014, 0.015, 0.26, 10), dark, -0.06);
+      add(new THREE.CylinderGeometry(0.038, 0.038, 0.006, 16), gold, 0.074);
+      const segs = 4;
+      for (let i = 0; i < segs; i++) {
+        const len = 0.18;
+        const curve = 0.045 * i;
+        add(new THREE.BoxGeometry(0.0055, len, 0.026 - i * 0.003), steel, 0.08 + len * (i + 0.5), -curve, -0.004 * i * i);
+      }
+    } else {
+      // the longsword: a long grip and pommel, a straight crossguard, a straight double-edged blade
+      add(new THREE.CylinderGeometry(0.014, 0.016, 0.22, 10), dark, -0.05);
+      add(new THREE.SphereGeometry(0.022, 10, 8), steel, -0.17);
+      add(new THREE.BoxGeometry(0.2, 0.016, 0.022), steel, 0.065);
+      add(new THREE.BoxGeometry(0.044, 0.82, 0.006), steel, 0.48);
+      add(new THREE.ConeGeometry(0.022, 0.06, 4), steel, 0.92).rotation.y = Math.PI / 4;
+    }
+    const T = this.A.knifeHand;
+    g.position.copy(T.p);
+    g.quaternion.copy(T.q);
+    this.bones.handR.add(g);
+    this.sword = g;
+    return this;
+  }
   /** The knife in the right hand, or in its sheath. */
   holdKnife(inHand) {
     const k = this.parts.knife;
@@ -4585,6 +4635,8 @@ export class OperatorFigure {
     const flags = {};
     // the primary on the weapon bone (the flame gun and bare hands need a figure made with them)
     const want = KIT_PRIMARY[k.primary]?.rig ?? 'rifle';
+    // a sword (a knight's, a samurai's): in his hands (setSword)
+    this.setSword(KIT_PRIMARY[k.primary]?.sword ?? null);
     this.needsRebuild = (want === 'torch') !== (this.loadout === 'torch') || (want === 'unarmed') !== (this.loadout === 'unarmed');
     if (!this.needsRebuild && want !== 'torch' && want !== 'unarmed') this.setPrimary(want);
     flags.primary = this.needsRebuild ? this.loadout : want;

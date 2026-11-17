@@ -1,3 +1,6 @@
+import { PRIMARY as PRIMARY_KIT } from '../ai/loadout.js';
+import { knows } from '../ai/skills.js';
+import { EXPERIENCE } from '../ai/experience.js';
 import { MATERIALS, MAT, TBL, CP, cpAt, cpCorrect, enthalpyAt, heatTo } from './materials.js';
 import { F_LIQUID, F_FALLING, F_ANCHOR, F_BURNING, F_SMOLDER, F_BROKEN, O2_AIR, TMAX_STEP } from './world.js';
 import { deriveWeather } from './weather.js';
@@ -1823,6 +1826,31 @@ export class Simulation {
           wound(this, h, neck ? 'head' : 'torso', 'knife', at.p, at.dir, { underArmour: true });
           this.ai.damage(h, 25);
         }
+      },
+      // a sword (ai/soldier.js swordFight): a cut where armour is not (the neck, an arm, a leg), a
+      // thrust into the body (plates may turn it); a man with a sword who has learnt to parry may
+      // turn it aside (ai/skills.js kendo)
+      slash: (e, h, move) => {
+        const kind = PRIMARY_KIT[e.kit?.primary]?.sword ?? 'longsword';
+        const hp = h?.p;
+        if (!hp) return;
+        const parried = h !== pl() && !!PRIMARY_KIT[h.kit?.primary]?.sword && knows(h, 'parry') && !h.slashAt && Math.random() < 0.3 + 0.3 * Math.max(0, 1 - (EXPERIENCE[h.skill]?.react ?? 1));
+        if (parried) {
+          w.events.push({ type: 'impact', pos: [hp[0], hp[1] + 1.3, hp[2]], materials: ['steel', 'steel'], energy: 60, mass: 1.3, speed: 6, radius: 0.005, size: 1, sizeA: 0.01, time: w.time, kind: 'parry' });
+          w.events.push({ type: 'parry', pos: [hp[0], hp[1] + 1.3, hp[2]], time: w.time });
+          return;
+        }
+        w.events.push({ type: 'impact', pos: [hp[0], hp[1] + 1.2, hp[2]], materials: ['steel', 'flesh'], energy: 80, mass: 1.3, speed: 9, radius: 0.003, size: 0.4, sizeA: 0.02, time: w.time, kind: 'slash' });
+        if (h === pl()) {
+          w.playerHits.push({ zone: move === 'thrust' ? 'torso' : Math.random() < 0.3 ? 'head' : 'legs', time: w.time, from: [e.p[0], e.p[1] + 1.3, e.p[2]], weapon: 'knife' });
+          return;
+        }
+        if (!foe(h)) return;
+        h.lastHitT = w.time;
+        const seg = move === 'thrust' ? (Math.random() < 0.5 ? 'abdomen' : 'chest') : ['neck', 'upperArmL', 'upperArmR', 'foreArmR', 'thighL', 'thighR'][Math.floor(Math.random() * 6)];
+        const at = bladeAt(e, h, seg);
+        // (a cut goes where the plates are not; a thrust into the body meets them)
+        wound(this, h, SEGMENT[seg].zone, kind, at.p, at.dir, { underArmour: move !== 'thrust' });
       },
       // hand-to-hand (ai/melee.js): a punch, a kick or a throw into you
       melee: (e, h, res) => {

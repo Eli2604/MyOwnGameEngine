@@ -45,6 +45,9 @@ export const PRIMARY = {
   pistol: { label: 'Pistol (9 mm) only', kg: HANDLING.pistol.mass, mag: { rounds: 15, kg: 0.28 }, mags: 3, arms: 'pistol', loadout: 'pistol', rig: 'pistol' },
   flamer: { label: 'Flame gun (tanks on the back, filled)', kg: HANDLING.torch.mass, mag: null, mags: 0, arms: null, loadout: 'torch', rig: 'torch' },
   none: { label: 'None (hand-to-hand)', kg: 0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed' },
+  // swords (ai/soldier.js swordFight; held by a figure made bare-handed: operator/rig.js setSword)
+  longsword: { label: "Longsword (a knight's)", kg: 1.4, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'longsword' },
+  katana: { label: "Katana (a samurai's)", kg: 1.1, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'katana' },
 };
 export const SIDEARM = {
   carbine: { label: 'Compact carbine (9 mm, across the back)', kg: 2.2, mag: { rounds: 20, kg: 0.3 }, mags: 2, arms: 'secondary' },

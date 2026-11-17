@@ -1,8 +1,8 @@
 /**
  * What a human (ai/human.js) is deployed as: a soldier, a knight, a magician, a kung-fu fighter, a
  * samurai. An archetype is a preset of:
- *  - `kit`: the loadout it starts with (ai/loadout.js fields; the swords come with the anatomy
- *    work, until then the knight and the samurai fight with a knife and their fists);
+ *  - `kit`: the loadout it starts with (ai/loadout.js fields: the knight's longsword, the samurai's
+ *    katana: ai/soldier.js swordFight);
  *  - `outfit`: how the figure looks (operator/rig.js setOutfit: accessories on the bones over the
  *    one sculpt, the uniform recoloured: `cloth` rgb, how much of the camouflage it replaces);
  *  - `skills`: the skill tree it starts with (ai/skills.js: disciplines and their acts), and
@@ -20,7 +20,7 @@ export const ARCHETYPES = {
   },
   knight: {
     label: 'Knight',
-    kit: { primary: 'none', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
+    kit: { primary: 'longsword', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
     outfit: { id: 'knight', cloth: [0.18, 0.2, 0.42], mix: 1, metal: [0.62, 0.63, 0.66] },
     skills: ['kendo', 'grappling', 'equipment', 'jump'],
     extra: ['knife'],
@@ -42,7 +42,7 @@ export const ARCHETYPES = {
   },
   samurai: {
     label: 'Samurai',
-    kit: { primary: 'none', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
+    kit: { primary: 'katana', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
     outfit: { id: 'samurai', cloth: [0.12, 0.13, 0.2], mix: 1, lacquer: [0.42, 0.08, 0.06], trim: [0.7, 0.58, 0.25] },
     skills: ['kendo', 'grappling', 'jump', 'cloak'],
     extra: ['knife'],

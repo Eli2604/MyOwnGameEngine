@@ -2363,8 +2363,17 @@ skills it starts with and how it fights:
 The squad model's *Deployed as* sets the team's archetype; each man can be another in the Men
 list (*Deployed as*). The outfits are pieces on the bones over the one sculpt
 (`OperatorFigure.setOutfit`), with the uniform recoloured (the shader's `uCloth`) and the soldier's
-carrier, helmet and pack taken off. Until the swords come (with the anatomy), knights and samurai
-fight with the knife and their fists, and magicians and kung-fu fighters bare-handed.
+carrier, helmet and pack taken off. Magicians and kung-fu fighters fight bare-handed.
+
+**Swords**: a knight carries a longsword and a samurai a katana (`ai/loadout.js` PRIMARY,
+`OperatorFigure.setSword`). With an enemy within 12 m he closes in and cuts or thrusts, as his
+kendo nodes allow (`ai/soldier.js` swordFight).
+- **A cut** goes where the plates are not (the neck, an arm, a thigh) and opens what it meets.
+- **A thrust** goes into the body, where plates may turn it.
+- **Wounds**: both are cuts in the anatomy (`sim/simulation.js` host.slash) and bleed as
+  physiology has it.
+- **Parrying**: a man with a sword who has learnt to parry turns some aside, a clash of steel.
+- **The strikes** are drawn with the knife's clips for now.
 
 **Skill tree** (`ai/skills.js`): ten disciplines (military, kung-fu, grappling,
 kendo, swim, jump, parkour, magic, cloak, equipment), each of nodes.

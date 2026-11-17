@@ -52,6 +52,9 @@ export const ARMS = {
 // (toPistol: the long gun slung, the sidearm pistol drawn from its holster: operator/rig.js SWITCH_TIME.pistol)
 export const TIMES = { reload: 2.8, toKnife: 1.6, toRifle: 1.8, toSecondary: 2.0, toPistol: 1.7, stab: 0.7, stabHit: 0.36, flash: 1.6, flashRelease: 1.0 };
 export const KNIFE_REACH = 1.6; // m: he stabs from here
+export const SWORD_REACH = 2.0; // m: he cuts from here (a blade beyond his arms)
+const SWORD_ENGAGE = 12; // m: an enemy this close, he goes for him with the sword
+export const SWORD_TIMES = { cut: 0.75, cutHit: 0.4, thrust: 0.65, thrustHit: 0.35 };
 const CLOSE = 2.0; // m: an enemy this close (in arm's reach and a step): the knife
 const CLEAR = 4.5; // m: no one this close any more: back to the rifle
 
@@ -174,6 +177,19 @@ export function manage(sq, m, dt, enemies) {
     m.reloadUntil = 0;
   }
   if (m.weapon === 'torch') return false;
+  // a sword (a knight, a samurai: ai/loadout.js PRIMARY .sword): he goes in with it
+  if (PRIMARY[m.kit?.primary]?.sword && !m.crawling) {
+    let foe = null, fd = Infinity;
+    for (const h of enemies) {
+      if (h.dead) continue;
+      const d = Math.hypot(h.p[0] - m.p[0], h.p[2] - m.p[2]);
+      if (Math.abs((h.p[1] ?? 0) - m.p[1]) < 1.5 && d < fd) (fd = d), (foe = h);
+    }
+    if (foe && fd < SWORD_ENGAGE && (knows(m, 'cut') || knows(m, 'thrust'))) {
+      m.weapon = 'sword';
+      return swordFight(sq, m, foe, fd, dt);
+    }
+  }
   // close combat: the nearest enemy within reach
   let near = null, nd = Infinity;
   for (const h of enemies) {
@@ -296,6 +312,44 @@ function handFight(sq, m, h, d, dt) {
 }
 
 /** With the knife: close in, stab when in reach. */
+/**
+ * The sword (ai/skills.js kendo: cut, thrust): close in, then a cut (the neck, an arm, a leg:
+ * where armour is not) or a thrust (the body), as he has learnt them; host.slash(m, h, move)
+ * lands it (sim/simulation.js: the wound, or a parry).
+ */
+function swordFight(sq, m, h, d, dt) {
+  const t = sq.time;
+  sq.face(m, h.p, dt, 8);
+  if (m.slashAt != null) {
+    if (t >= m.slashAt) {
+      m.slashAt = null;
+      const dd = Math.hypot(h.p[0] - m.p[0], h.p[2] - m.p[2]);
+      if (dd < SWORD_REACH + 0.4) sq.host.slash?.(m, h, m.slashMove);
+    }
+    return true;
+  }
+  if (d > SWORD_REACH) {
+    m.path = [[h.p[0], m.p[1], h.p[2]]];
+    m.pathI = 0;
+    m.moveMode = 'run';
+    m.then = null;
+    return false;
+  }
+  m.path = null;
+  m.slashCd = (m.slashCd ?? 0) - dt;
+  if (m.slashCd <= 0) {
+    const K = skillOf(m);
+    const moves = ['cut', 'thrust'].filter((k) => knows(m, k));
+    const move = moves.length > 1 ? (Math.random() < 0.6 ? 'cut' : 'thrust') : moves[0];
+    m.slashMove = move;
+    m.slashCd = (SWORD_TIMES[move] + 0.4) * K.react;
+    // (drawn as the knife's strike for now, the figure holding the sword: operator/rig.js setSword)
+    sq.setAnim(m, 'stab', SWORD_TIMES[move]);
+    m.slashAt = t + SWORD_TIMES[move + 'Hit'];
+  } else if (!sq.busy(m)) sq.setAnim(m, knows(m, 'swordGuard') ? 'knifeReady' : 'idle');
+  return true;
+}
+
 function knifeFight(sq, m, h, d, dt) {
   const t = sq.time;
   sq.face(m, h.p, dt, 8);

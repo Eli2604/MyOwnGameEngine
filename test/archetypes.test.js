@@ -19,10 +19,11 @@ test('archetypes: soldier, knight, magician, kung-fu fighter, samurai; each a va
   assert.equal(archetypeOf({}).label, 'Soldier', 'none: a soldier');
   assert.equal(archetypeOf({ archetype: 'nonsense' }).label, 'Soldier');
   assert.equal(archetypeOf('samurai').label, 'Samurai');
-  // the non-soldiers carry no firearm, no helmet, no pack (for now: the swords come with the anatomy)
+  // the non-soldiers carry no firearm, no helmet, no pack: a knight his longsword, a samurai his katana
+  const blade = { knight: 'longsword', samurai: 'katana', magician: 'none', kungfu: 'none' };
   for (const k of ['knight', 'magician', 'kungfu', 'samurai']) {
     const kit = fullKit('rifleman', archetypeKit(k));
-    assert.equal(kit.primary, 'none', k);
+    assert.equal(kit.primary, blade[k], k);
     assert.equal(kit.helmet, false, k);
     assert.equal(kit.pack, 'none', k);
   }
@@ -34,7 +35,7 @@ test('a squad deployed as knights, with one man a magician: the kit and the arch
   assert.equal(men[0].archetype, 'knight');
   assert.equal(men[1].archetype, 'magician');
   assert.equal(men[2].archetype, 'knight');
-  assert.equal(men[0].kit.primary, 'none');
+  assert.equal(men[0].kit.primary, 'longsword');
   assert.equal(men[1].kit.knife, false, 'a magician carries no knife');
   const { world } = buildScene({ world: { size: [10, 4, 10], h: 0.2 }, objects: [{ type: 'squad', params: p, x: 5, z: 5 }] });
   assert.deepEqual(world.enemies.slice(0, 3).map((e) => e.archetype), ['knight', 'magician', 'knight']);
