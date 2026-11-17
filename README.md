@@ -2579,6 +2579,8 @@ or a manpack in his pack. A man without a kit has a handheld.
 ### Rock climbing (models/climbRock.js, ai/climb.js, walk/rockClimb.js)
 
 Scenario **Crag**: a cliff, a slab and an overhang side by side. Walk up to a face and press E.
+On foot anywhere, **H** switches to third person (you drawn as the operator figure, the camera
+behind your shoulder, pulled in where a wall is in the way) and back to your eyes.
 - **The rock** (*Climbing rock* model): a signed distance field: a slab of rock leaning at an
   angle (cliff, slab, overhang, boulder) with features by grade: jugs, crimps, foot ledges,
   pockets, slopers, cracks. It is simulated as stone voxels and drawn as a fine mesh of its face

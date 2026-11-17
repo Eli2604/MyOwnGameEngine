@@ -1,3 +1,4 @@
+import { loadOperatorAssets, OperatorFigure } from '../operator/rig.js';
 import { canTakedown } from '../ai/takedown.js';
 import * as THREE from 'three';
 import { defaultSpawn, spawnFloor } from '../sim/createSimulation.js';
@@ -193,6 +194,8 @@ export class Walkthrough {
       if (e.code === 'KeyK' && !e.repeat && this.swimming) this.ditch(); // in deep water: ditch the heaviest of your kit
       if (e.code === 'KeyJ' && !e.repeat && !this.swimming) this.gearUp(); // diving kit in your pack: out and on (ai/dive.js)
       if (e.code === 'KeyT') this.setThermal(!this.thermal);
+      // H: from behind your shoulder (you drawn: the operator figure), or your eyes
+      if (e.code === 'KeyH' && !e.repeat) this.toggleThird();
       // see into people: x-ray (the bones), echo (the vessels and organs), off (render/anatomyVision.js)
       if (e.code === 'KeyY' && !e.repeat && this.view?.setVision) {
         const order = ['off', 'xray', 'echo'];
@@ -465,6 +468,55 @@ export class Walkthrough {
     }) ?? null;
   }
 
+  /** H: third person (from behind your shoulder, you drawn) or your eyes. */
+  toggleThird() {
+    this.third = !this.third;
+    this.say(this.third ? 'From behind you (H: your eyes)' : 'Your eyes (H: from behind you)', 1.5);
+    if (!this.third && this.meFig) this.meFig.group.visible = false;
+  }
+  /**
+   * The third-person view (F6): you as the operator figure (operator/rig.js) at your feet, facing
+   * where you look, walking, running, crawling or standing; the camera 2.6 m behind and a little
+   * to the right of your head, pulled in where a wall is in the way.
+   */
+  thirdView(dt, moving, w) {
+    if (!this.third) return;
+    if (!this.meFig && !this.meFigLoading) {
+      this.meFigLoading = true;
+      loadOperatorAssets({ lod: 'game' }).then((A) => {
+        this.meFig = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
+        this.view.scene.add(this.meFig.group);
+      }, () => {});
+    }
+    const cam = this.view.camera;
+    const head = new THREE.Vector3(this.pos.x, cam.position.y, this.pos.z);
+    const back = new THREE.Vector3(0, 0, 1).applyEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
+    const right = new THREE.Vector3(Math.cos(this.yaw), 0, -Math.sin(this.yaw));
+    let d = 2.6;
+    // (not through a wall: as far back as is clear)
+    for (let s = 0.3; s <= 2.6; s += 0.1) {
+      const q = head.clone().addScaledVector(back, s).addScaledVector(right, 0.45 * (s / 2.6));
+      if (w.voxelAt(q.x, q.y, q.z) >= 0 && w.mat[w.voxelAt(q.x, q.y, q.z)]) {
+        d = Math.max(0.3, s - 0.25);
+        break;
+      }
+    }
+    cam.position.copy(head.clone().addScaledVector(back, d).addScaledVector(right, 0.45 * (d / 2.6)).add(new THREE.Vector3(0, 0.15, 0)));
+    const f = this.meFig;
+    if (!f) return;
+    f.group.visible = true;
+    f.group.position.set(this.pos.x, this.pos.y, this.pos.z);
+    f.group.rotation.set(0, this.yaw + Math.PI, 0);
+    const prev = this.thirdLast ?? [this.pos.x, this.pos.z];
+    const sp = Math.hypot(this.pos.x - prev[0], this.pos.z - prev[1]) / Math.max(dt, 1e-3);
+    this.thirdLast = [this.pos.x, this.pos.z];
+    const want = this.tool === 'rifle' ? 'rifle' : 'unarmed';
+    if (f.loadout !== want && f.setLoadout && !f.needsRebuild) f.setLoadout(want);
+    const name = this.crawl ? 'crawl' : !moving || sp < 0.15 ? 'idle' : sp > 2.6 ? 'run' : 'walk';
+    if (f.shown !== name) f.play(name);
+    f.update(dt);
+  }
+
   /** Onto a rock face (walk/rockClimb.js): you climb it from behind your shoulder. */
   startClimb(near) {
     const sim = this.hooks.getSim();
@@ -704,7 +756,7 @@ export class Walkthrough {
       this.gunUp ??= 0;
     }
     const g = this.gun;
-    const want = this.tool === 'rifle' && !this.downed && !this.flight && this.arm?.mode !== 'mask';
+    const want = this.tool === 'rifle' && !this.downed && !this.flight && !this.third && this.arm?.mode !== 'mask';
     this.gunUp += ((want ? 1 : 0) - this.gunUp) * Math.min(1, dt * 7);
     g.visible = this.gunUp > 0.02;
     if (!g.visible) return;
@@ -1754,6 +1806,8 @@ export class Walkthrough {
       cam.position.y += lean.rise - Math.abs(lean.out) * 0.08;
       cam.rotation.z = -lean.out * 0.35;
     }
+    // third person (H): the camera back over your shoulder, you drawn walking where you go
+    this.thirdView(dt, moving, w);
     cam.updateMatrixWorld();
     // your footsteps (ai/perception.js): heard by the guards and soldiers, louder running, on stone or metal
     this.stride += Math.hypot(this.pos.x - (this.lastStep?.[0] ?? this.pos.x), this.pos.z - (this.lastStep?.[1] ?? this.pos.z));
