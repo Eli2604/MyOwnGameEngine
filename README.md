@@ -2542,8 +2542,8 @@ and the dragon still make them run, and one may still slip off to light a lure.
 **Perception** (`ai/perception.js`) is one set of rules for everyone who senses: the squads and the
 guards (`ai/squad.js`, `ai/enemies.js`), the dragons (`ai/dragon.js`), the phoenix (`ai/phoenix.js`),
 a jet's pilot (a profile, `SENSES.pilot`).
-- **Parameters per agent**: `sightRange` (m, in clear daylight), `fov` (degrees; 360: all round,
-  a team watching its sectors), `hearing` (× how far a sound carries), `nightSight`; the defaults
+- **Parameters per agent**: `sightRange` (m, in clear daylight), `fov` (degrees; a man and a guard
+  ~200° forward, so who comes up behind him is not seen; 360: all round), `hearing` (× how far a sound carries), `nightSight`; the defaults
   per kind keep what each did before (the squads as far as the weather lets them, up to 400 m; a
   guard alone 22 m; the dragon 45 m, 13 m dozing; the phoenix 9 m). The models' params (squad,
   enemies, dragon: *Sight*, *Field of view*, *Hearing*) and the rig's Gear tab (*Senses*) set them;
