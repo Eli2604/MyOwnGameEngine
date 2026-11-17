@@ -176,6 +176,7 @@ export function stepAir(w, W, D, dt, sim) {
   const press = !!w.airPressure;
   if (press) stepWindPressure(w, D, dt);
   const { windU, windV, windW } = w;
+  w.windNow = [D.windX, D.windZ]; // (the weather's wind this step: sim/airAt.js for cells asleep)
   // separable turbulence: products of per-axis waves, recomputed per step
   const tx = turbTable(w, 'tx', anx, 1.7, 2.3, t);
   const ty = turbTable(w, 'ty', any, 0.9, -3.1, t);
@@ -196,7 +197,13 @@ export function stepAir(w, W, D, dt, sim) {
       let a = anx * (ay + any * az);
       for (let ax = 0; ax < anx; ax++, a++) {
         if (awake && !awake[a]) {
-          vx[a] = vy[a] = vz[a] = 0;
+          // asleep: nothing to carry here; with the pressure solve its wind is still what moves
+          // there (a web, a flame, gas feel it: sim/airAt.js)
+          if (press) {
+            vx[a] = windU[a];
+            vy[a] = windV[a];
+            vz[a] = windW[a];
+          } else vx[a] = vy[a] = vz[a] = 0;
           continue;
         }
         const T = airT[a];

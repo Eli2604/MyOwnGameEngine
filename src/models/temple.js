@@ -33,7 +33,7 @@ export default {
     niches: { value: 2, min: 0, max: 3, step: 1, label: 'Candle niches per side wall' },
     naveStands: { value: true, label: 'Candle stands in the nave' },
     braziers: { value: true, label: 'Incense braziers by the door' },
-    cobwebs: { value: true, label: 'Spider webs (corners, between the columns and the walls)' },
+    cobwebs: { value: true, label: 'Spider webs (the corners; across the back doorway and the slits)' },
   },
   build(p, { h }) {
     const L = p.length / 2;
@@ -142,17 +142,17 @@ export default {
         prims.push({ shape: 'cylinder', a: [bx, F + 0.8, bz], b: [bx, F + 0.95, bz], r: 0.24, material: 'charcoal', mode: 'carve' });
         heaters.push({ pos: [bx, F + 0.9, bz], power: 2500, radius: 0.18, height: 0.25, light: false, label: 'brazier', kind: 'brazier', smokeYield: 0.6 });
       }
-    // spider webs: tangles in the hall's upper corners; orb webs between the tops of the columns
-    // and the side walls, facing down the hall (the draught from the great door goes through them)
+    // spider webs: tangles in the hall's upper corners, orb webs across the openings at the back
     const webs = [];
     if (p.cobwebs) {
       let seed = 3;
       for (const sx of [-1, 1])
         for (const sz of [-1, 1])
           webs.push(webSpec({ kind: 'tangle', radius: 0.4, radials: 14, facing: (Math.atan2(-sz, -sx) * 180) / Math.PI, seed: seed++ }, [sx * (L - 0.16), H - 0.22, sz * (W - 0.16)]));
-      const xs = [-L + 2.2, -L + 2.2 + (2 * L - 4.4) / (rows - 1)];
-      for (const x of xs)
-        for (const s of [-1, 1]) webs.push(webSpec({ kind: 'orb', radius: 0.42, radials: 20, turns: 24, facing: 0, seed: seed++ }, [x, H - 0.75, s * (W - 0.62)]));
+      // orb webs strung across the openings the air leaves by: the back doorway and the high slits
+      // (a draught from the great door goes out through them)
+      webs.push(webSpec({ kind: 'orb', radius: 0.42, radials: 20, turns: 24, facing: 0, seed: seed++ }, [L + T / 2, F + 1.75, W * 0.45 + 0.5]));
+      if (p.slits) for (const z of [-1.4, 0, 1.4]) webs.push(webSpec({ kind: 'orb', radius: 0.17, radials: 14, turns: 12, facing: 0, seed: seed++ }, [L + T / 2, H - 1.7, z]));
     }
     return { prims, heaters, webs };
   },

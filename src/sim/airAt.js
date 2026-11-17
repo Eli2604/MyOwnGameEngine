@@ -54,5 +54,17 @@ export function airAt(w, p, out = {}) {
   const a = Math.floor(p[0] / ah) + anx * (Math.floor(p[1] / ah) + any * Math.floor(p[2] / ah));
   out.T = w.airT[a];
   out.o2 = w.o2[a];
+  // a cell asleep (sim/activity.js: nothing doing there) keeps no velocity of its own: the weather's
+  // wind as the air model lays it on (sheltered under a roof, by height); with the pressure solve
+  // a sleeping cell has its wind already (sim/air.js)
+  if (w.airAwake && !w.airAwake[a] && !w.airPressure && w.windNow) {
+    const sh = w.shelter ? w.shelter[a] : 1;
+    const open = 1 - (w.occ[a] ?? 0);
+    const prof = Math.min(1.3, Math.pow(Math.max(p[1], 0.05) / 2, 0.2));
+    out.vx = w.windNow[0] * prof * sh * open * open;
+    out.vy = 0;
+    out.vz = w.windNow[1] * prof * sh * open * open;
+    out.speed = Math.hypot(out.vx, out.vz);
+  }
   return out;
 }
