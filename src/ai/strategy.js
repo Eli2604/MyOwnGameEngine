@@ -28,6 +28,7 @@
  *  - Deterministic for a seed: the choices between equals come from the squad's own numbers
  *    (host.seed, else the call sign).
  */
+import { squadKnows } from './squadSkills.js';
 import { badlyHit, roundsLeft, ARMS } from './soldier.js';
 import { retreatWanted, startRetreat, stepRetreat } from './retreat.js';
 import { friendliesOf } from './retreatRadio.js';
@@ -149,7 +150,8 @@ export function assess(sq) {
 
 /** The strategy for what the leader sees: { kind, side?, why }. */
 export function choose(sq, a, not = null) {
-  const can = (k) => k !== not;
+  // (and what the team has drilled: ai/squadSkills.js)
+  const can = (k) => k !== not && squadKnows(sq, k);
   // the leader's experience and the team's temper (ai/experience.js; a regular, 0.5 and 0.5: as it always was):
   // morale, how far outmatched before they give ground; aggression, attack or hold; experience, how
   // exposed a way round he will still take (a recruit sees fewer, an old hand more)

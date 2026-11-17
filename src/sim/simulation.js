@@ -1755,6 +1755,8 @@ export class Simulation {
     // a soldier of another side (the squads fight each other: blue with you, red against you)
     const foe = (h) => h && h !== pl() && w.enemies.includes(h) && hostile(side, sideOf(h));
     const ai = new SquadAI({
+      // what the team has drilled together (ai/squadSkills.js; none: everything)
+      squadSkills: squad[0]?.squadSkills ?? null,
       members: () => w.enemies,
       solid: (x, y, z) => this.ai.solidAt(x, y, z),
       floor: (x, z, m) => {

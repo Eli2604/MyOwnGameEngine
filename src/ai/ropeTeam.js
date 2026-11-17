@@ -63,6 +63,7 @@
  *   chooseWayDown(sq, m, ed, { ropeT, team, goal })  rope or stairs at edge ed
  *   carriesCoil(m)           a coil to draw on him (render/enemies.js)
  */
+import { squadKnows } from './squadSkills.js';
 import { startRope, groundBelow, outward, ropeEnds, RAPPEL, ROPE_T } from './rope.js';
 import { kit, manage, aimPoint, canShoot, spend, weaponKind, recoilOf, skillOf, TIMES } from './soldier.js';
 import { stepClimb } from './recoil.js';
@@ -656,7 +657,7 @@ export function lowerRope(sq, m, dir) {
 /* ---------- the team rope-down ---------- */
 /** The leader's look: objective below, an edge towards it, ropes enough; then the signal. */
 function considerTeam(sq, ms, dt) {
-  if (!sq.on || sq.ropeTeam || sq.host.teamRope === false) return;
+  if (!sq.on || sq.ropeTeam || sq.host.teamRope === false || !squadKnows(sq, 'ropeDown')) return;
   sq.rtCheck = (sq.rtCheck ?? 0.5) - dt;
   if (sq.rtCheck > 0) return;
   sq.rtCheck = TEAM.every;

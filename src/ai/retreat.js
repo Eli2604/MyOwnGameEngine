@@ -59,6 +59,7 @@
  * carried, left behind, wiring) have m.rescueRole 'retreat' so the squad's own per-man step leaves
  * them to this; the coverers have none and fight as the squad does.
  */
+import { squadKnows } from './squadSkills.js';
 import { roundsLeft, aimPoint, spend, weaponKind, skillOf, canShoot, TIMES } from './soldier.js';
 import { EXPERIENCE } from './experience.js';
 import { exposedTo, srand } from './strategy.js';
@@ -457,7 +458,7 @@ function stepMover(sq, P, m, dt, al, o) {
     g.passed = true;
     const others = al.filter((x) => x !== m && x.rt?.role !== 'left' && !x.dead);
     const last = others.every((x) => side(x.p) > 0.3);
-    if (last && o.tripwire && R.wires < o.wires && (m.wires ?? 1) > 0) return startWire(sq, R, m, g);
+    if (last && o.tripwire && squadKnows(sq, 'tripwire') && R.wires < o.wires && (m.wires ?? 1) > 0) return startWire(sq, R, m, g);
   }
   if (!there) return;
   m.moving = false;

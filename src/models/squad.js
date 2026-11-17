@@ -27,6 +27,7 @@ import { ROLES, ROLE_KEYS, PRIMARY, ARMOUR, PACK, defaultComposition, codesFor, 
 import { LEVELS, RANKS, defaultRank } from '../ai/experience.js';
 import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit } from '../ai/archetypes.js';
 import { presetTree, levelFromTree, closeTree } from '../ai/skills.js';
+import { squadPreset } from '../ai/squadSkills.js';
 
 const G = { team: 'Team', exp: 'Experience & temper', wpn: 'Weapons per role', kit: 'Team kit', fire: 'Fire', senses: 'Senses & lights', strat: 'Strategy on contact', threat: 'Threat & place' };
 /** Per-role weapon params: wpn_<role>, 'role' (the role's own: ai/loadout.js ROLES) or a primary. */
@@ -41,6 +42,7 @@ export default {
     // whose side they are on (ai/sides.js): blue fight with you, red against you; teams of other sides fight each other
     side: { value: 'red', options: ['red', 'blue', 'green'], label: 'Side (red: the enemy, they fight you and blue teams; blue: on your side, they fight red teams; green: a third side, against both)', group: G.team },
     // how many, and who (ai/loadout.js: the default composition for the size; each man's role in the Men list)
+    training: { value: 'all', options: ['all', 'recruit', 'regular', 'veteran', 'elite'], label: 'Training (what the team has drilled together: its strategies, drills, comms; all: everything)', group: G.team },
     archetype: { value: 'soldier', options: ARCHETYPE_KEYS, label: 'Deployed as (soldier, knight, magician, kung-fu fighter, samurai: their look, kit and skills; each man can be another in the Men list)', group: G.team },
     size: { value: 4, min: 2, max: 12, step: 1, label: 'Number of soldiers (2..12; the roles: the default composition for the size, each changed in the Men list)', group: G.team },
     flameTrooper: { value: false, label: 'Rifleman two carries a flame gun', group: G.team },
@@ -95,6 +97,7 @@ export default {
         loadout: m.loadout,
         squadRole: m.role,
         archetype: m.archetype,
+        ...(p.training && p.training !== 'all' ? { squadSkills: p.squadSkills ?? squadPreset(p.training) } : p.squadSkills ? { squadSkills: p.squadSkills } : {}),
         ...(m.skills ? { skills: m.skills } : {}),
         rank: m.rank,
         kit: m.kit,

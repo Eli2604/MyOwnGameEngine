@@ -2533,6 +2533,18 @@ near him) who has learnt it (*A mirror round the corner*) would rather look roun
 - He sees less in it (exposure × 0.6).
 - He crouches at the corner meanwhile.
 
+### What a team has drilled: the squad's skill tree (ai/squadSkills.js)
+
+The squad model's **Training** (all, recruit, regular, veteran, elite) gives the team its tree.
+- **Strategies**: defend, break contact, suppress and flank, retreat under fire, envelopment,
+  the ambush.
+- **Drills**: passing the word, the room breach, the tripwire, the team rope-down, the
+  counter-ambush.
+- **Comms**: hand signals, radio discipline.
+- **The gate**: the leader chooses only among the strategies the team has drilled; a breach, a
+  rope-down or a wire only if drilled. The frontal bounding assault is what any team can do.
+- **All** (the default) is everything, as before.
+
 ### Radios that can be shot (ai/comms.js)
 
 Each man carries the set his kit says: none, a handheld in a pouch high on the left of his chest,

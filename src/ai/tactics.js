@@ -29,6 +29,7 @@
  * moves them as before (bounding, investigating).
  */
 
+import { squadKnows } from './squadSkills.js';
 import { knows } from './skills.js';
 import { TIMES } from './soldier.js';
 
@@ -459,6 +460,7 @@ function doorAhead(sq, g) {
 }
 
 export function startBreach(sq, g, room, doorP) {
+  if (!squadKnows(sq, 'breach')) return; // (a team that has not drilled it goes in as it is: ai/squadSkills.js)
   const al = g.men.filter((m) => !m.dead);
   const thrower = al.filter((m) => m.squad !== 'MG' && (((m.flashbangs ?? 2) > 0 && knows(m, 'flashbang')) || ((m.gasNades ?? 0) > 0 && knows(m, 'gasGrenade')))).sort((a, b) => d2(a.p, doorP) - d2(b.p, doorP))[0];
   (sq.cleared ??= new Set()).add(room.key);
