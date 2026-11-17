@@ -14,6 +14,7 @@
  * (a role, the number of men) rebuilds the panel.
  */
 import { ARCHETYPES, ARCHETYPE_KEYS } from '../ai/archetypes.js';
+import { mountSkillTree } from './skillTree.js';
 import { squadMen } from '../models/squad.js';
 import { guardKit } from '../models/enemy.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, loadSummary } from '../ai/loadout.js';
@@ -100,6 +101,20 @@ export function squadFolders(gui, ob, change, rebuild) {
       field(key, () => cur().kit[key], (v) => put(i, key, v, true));
       const c = F.options ? f.add(proxy, key, optionsOf(key)) : F.bool ? f.add(proxy, key) : f.add(proxy, key, F.min, F.max, F.step);
       c.name(F.label).onFinishChange(after(key === 'primary'));
+    }
+    // his skill tree (ai/skills.js): drawn here, as it grows from him; a tree of his own sets his experience
+    if (f.$children && typeof document !== 'undefined') {
+      const box = document.createElement('div');
+      box.style.padding = '4px 0';
+      f.$children.appendChild(box);
+      mountSkillTree(box, {
+        getTree: () => own(i).skills ?? cur().skills ?? null,
+        setTree: (ids) => {
+          put(i, 'skills', ids);
+          after(true)();
+        },
+        archetype: () => cur().archetype ?? 'soldier',
+      });
     }
     f.add({ reset: () => (p.men?.[i] && (p.men[i] = {}), change(), rebuild()) }, 'reset').name('Reset to the team’s');
   });

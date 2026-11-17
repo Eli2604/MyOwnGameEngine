@@ -2374,6 +2374,16 @@ kendo, swim, jump, parkour, magic, cloak, equipment), each of nodes.
 - **Where it applies**: parkour (`ability`), evasion (a roll not learnt: a side step), hand-to-hand
   (a pure grappler clinches and throws), peeking, ropes, the knife, firing, grenades, flash-bangs,
   tear gas, and the figure's own `allows` (the rig's greyed buttons).
+- **Seeing and editing it** (`editor/skillTree.js`): the tree as it grows from the man in its middle
+  (his archetype, how experienced it makes him, its points). Round him are the disciplines, each
+  with an arc for how far into it he is.
+  - Click a discipline: it opens, the others close up, and its nodes fan out by tier, each joined
+    to what it needs.
+  - Click a node to learn it or forget it (and what needs it). Hovering one plays its first act on
+    the figure.
+  - It is in the rig's **Skills** tab (`?tab=skills`), with **Deployed as** (the archetype: its
+    kit, outfit and preset tree) and a reset to the preset, and in the editor under each man of a
+    squad.
 
 Every enemy is drawn as a sculpted, rigged soldier (`src/operator/`), built once in the browser
 (in workers, a few seconds) and shared by all of them; until it is ready (and in Node) the old

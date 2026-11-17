@@ -83,3 +83,22 @@ test('a team of kung-fu fighters: none fires; soldiers as before; a tree of his 
   assert.equal(own[0].skill, 'elite');
   assert.equal(ACT_NODE.throatCut, 'takedown');
 });
+
+test('the skill tree drawing: every discipline round the middle; an open one\'s nodes in a fan, all inside the frame', async () => {
+  const { layoutTree } = await import('../src/editor/skillTree.js');
+  const size = 360;
+  const closed = layoutTree(null, size);
+  assert.equal(closed.disciplines.length, Object.keys(DISCIPLINES).length);
+  assert.equal(closed.nodes.length, 0);
+  for (const key of Object.keys(DISCIPLINES)) {
+    const L = layoutTree(key, size);
+    assert.equal(L.nodes.length, Object.keys(DISCIPLINES[key].nodes).length, key);
+    for (const p of [...L.disciplines, ...L.nodes]) {
+      const r = p.r + 12; // (and its label)
+      assert.ok(p.x - r > -4 && p.x + r < size + 4 && p.y - r > -4 && p.y + r < size + 14, `${key}: ${p.key ?? p.id} at ${p.x.toFixed(0)},${p.y.toFixed(0)}`);
+    }
+    // nodes do not sit on top of each other
+    for (let i = 0; i < L.nodes.length; i++)
+      for (let j = i + 1; j < L.nodes.length; j++) assert.ok(Math.hypot(L.nodes[i].x - L.nodes[j].x, L.nodes[i].y - L.nodes[j].y) > L.nodes[i].r * 1.5, `${key}: ${L.nodes[i].id} on ${L.nodes[j].id}`);
+  }
+});

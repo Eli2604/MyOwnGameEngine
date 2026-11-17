@@ -45,6 +45,9 @@ import { rootAt, MOVES as PK_MOVES } from '../ai/parkour.js';
 import { ROLLS, rollPoint } from '../ai/evade.js';
 import { recoilSpec, GUNS } from '../ai/recoil.js';
 import { HANDLING, PRIMARIES, whyNot, carried } from '../ai/weapons.js';
+import { whyNot as skillWhyNot, presetTree } from '../ai/skills.js';
+import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit } from '../ai/archetypes.js';
+import { mountSkillTree } from '../editor/skillTree.js';
 import { SKILL, SKILL_INFO } from '../ai/soldier.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY as KIT_PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, fullKit, kitMass, mobility, loadSummary, diveStowage } from '../ai/loadout.js';
 import { diveSummary } from '../ai/dive.js';
@@ -77,7 +80,7 @@ const CSS = `
 .rigst .hp i{display:block;height:100%;width:100%;background:var(--ok);transition:width .2s}
 .rigst .obj{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
 .rigst .obj select{font-family:var(--display);font-size:16px;letter-spacing:.04em;padding:7px 8px}
-.rigst .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.rigst .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}
 .rigst .tabs button{padding:6px 4px;font-size:13px}
 .rigst .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 .rigst .grid button{padding:6px 4px;font-size:13px}
@@ -157,6 +160,7 @@ const HTML = `
     <button type="button" role="tab" data-tab="anim" class="on">Animate</button>
     <button type="button" role="tab" data-tab="hit">Hit areas</button>
     <button type="button" role="tab" data-tab="gear">Gear</button>
+    <button type="button" role="tab" data-tab="skills">Skills</button>
   </div>
 
   <section data-pane="anim">
@@ -195,6 +199,13 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
     <label class="sl"><span>Length</span><input type="range" data-id="zL" min="0.5" max="1.8" step="0.01"><output data-id="zLo"></output></label>
     <label class="sl"><span>Damage ×</span><input type="range" data-id="zM" min="0.1" max="5" step="0.1"><output data-id="zMo"></output></label>
     <p class="hint" data-id="lastHit">Changes apply to every soldier, in the world too (the simulation uses this table). Clicks register on these cylinders: a headshot (×4) kills in one hit.</p>
+  </section>
+
+  <section data-pane="skills" hidden>
+    <label class="sl"><span>Deployed as</span><select data-id="archSel" style="grid-column:2/4" aria-label="Deployed as"></select></label>
+    <div data-id="skillTree" style="color:var(--ink, #ddd)"></div>
+    <p class="hint" data-id="skillHint">The selected human's skill tree (ai/skills.js). Click a discipline to open it, a node to learn it or forget it (and what needs it). What he has not learnt is greyed out on the Animate tab, and the AI does not do it. A soldier with no tree of his own can do everything.</p>
+    <button type="button" data-id="skillReset">Reset to the preset for his archetype and experience</button>
   </section>
 
   <section data-pane="gear" hidden>
@@ -523,6 +534,9 @@ export function mountRig(root, opts = {}) {
       f.onFinished = (name) => name === 'pickup' && f.reequip(['rifle']);
       applyGear(f, this.skill);
       if (this.kit) f.setLoadout(this.kit); // (the Loadout panel's: what he carries, drawn)
+      // what he is deployed as and has learnt (the Skills tab: ai/archetypes.js, ai/skills.js)
+      f.skills = this.skills ?? undefined;
+      if (this.archetype) f.setOutfit(ARCHETYPES[this.archetype].outfit);
       scene.add(f.group);
       old?.dispose();
     }
@@ -976,12 +990,14 @@ export function mountRig(root, opts = {}) {
       // greyed out: what the weapon in his hands does not allow (ai/weapons.js)
       const no = !e.fig.allows(b.dataset.a);
       b.disabled = no;
-      b.title = no ? whyNot(e.fig.handling, b.dataset.a) : '';
+      b.title = no ? skillWhyNot({ handling: e.fig.handling, skills: e.fig.skills }, b.dataset.a) || whyNot(e.fig.handling, b.dataset.a) : '';
     });
     showHandling(e);
     showWeapons(e);
     showLights(e);
     if (document.activeElement !== $('skillSel')) $('skillSel').value = e.skill ?? 'regular';
+    if (document.activeElement !== archSel) archSel.value = e.archetype ?? 'soldier';
+    refreshTree();
     showLoadout(e);
   }
   /* ---------- the loadout (ai/loadout.js): role, every item, fitness; the weight and what it does ---------- */
@@ -1077,6 +1093,43 @@ export function mountRig(root, opts = {}) {
     const slow = Object.entries(H.moves).filter(([, v]) => typeof v === 'number').map(([k, v]) => (k === 'drop' ? `drops up to ${v} m` : ['sprint', 'walk', 'crawl'].includes(k) ? `${k} ×${v}` : `${LABELS[k] ?? k} ×${v} slower`));
     $('handlingInfo').textContent = `${H.label}, ${H.mass} kg. Grip: ${H.grip}. Carry: ${H.carry}; aim: ${H.aim}.` + (no.length ? ` Not with it: ${no.join(', ')}.` : ' Every move allowed.') + (slow.length ? ` ${slow.join('; ')}.` : '');
   }
+  /* ================= the Skills tab: deployed as, the skill tree ================= */
+  const archSel = $('archSel');
+  for (const k of ARCHETYPE_KEYS) archSel.appendChild(Object.assign(document.createElement('option'), { value: k, textContent: ARCHETYPES[k].label }));
+  /** (hoisted: the selection's refresh may come before the tree is drawn) */
+  function refreshTree() {
+    refreshTree.ui?.refresh();
+  }
+  refreshTree.ui = mountSkillTree($('skillTree'), {
+    getTree: () => selected?.skills ?? null,
+    setTree: (ids) => {
+      if (!selected) return;
+      selected.skills = ids;
+      selected.fig.skills = ids;
+      onChange();
+    },
+    archetype: () => selected?.archetype ?? 'soldier',
+    onPreview: (act) => {
+      if (selected && LABELS[act] && selected.fig.allows(act)) selected.play(act);
+    },
+  });
+  /** Deploy the selected human as an archetype: its kit, its outfit, its preset tree. */
+  function deployAs(e, key) {
+    e.archetype = key;
+    e.kit = fullKit(undefined, archetypeKit(key));
+    e.skills = key === 'soldier' ? null : presetTree(key, e.skill ?? 'regular');
+    const lo = e.kit.primary === 'none' ? 'unarmed' : 'rifle';
+    if (lo !== e.loadout) e.setLoadout(lo);
+    else e.makeFigure();
+    onChange();
+  }
+  archSel.onchange = () => selected && deployAs(selected, archSel.value);
+  $('skillReset').onclick = () => {
+    if (!selected) return;
+    selected.skills = (selected.archetype ?? 'soldier') === 'soldier' ? null : presetTree(selected.archetype, selected.skill ?? 'regular');
+    selected.fig.skills = selected.skills ?? undefined;
+    onChange();
+  };
   function openTab(t) {
     $$('.tabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === t));
     $$('section[data-pane]').forEach((s) => (s.hidden = s.dataset.pane !== t));
@@ -1383,7 +1436,7 @@ export function mountRig(root, opts = {}) {
     const p = Object.fromEntries(Object.entries(squadModel.params).map(([k, s]) => [k, s.value]));
     Object.assign(p, squadOpts, { level: 0 });
     // (each with his loadout and role, models/squad.js: drawn as he carries it)
-    return squadModel.build(p).enemies.map((m) => ({ role: m.squad, squadRole: m.squadRole, kit: m.kit, loadout: m.loadout === 'torch' || m.loadout === 'unarmed' || m.loadout === 'mg' || m.loadout === 'shotgun' || m.loadout === 'pistol' ? m.loadout : 'rifle', position: [-m.p[0], 0, -m.p[2]] }));
+    return squadModel.build(p).enemies.map((m) => ({ role: m.squad, squadRole: m.squadRole, kit: m.kit, archetype: m.archetype, skills: m.skills, loadout: m.loadout === 'torch' || m.loadout === 'unarmed' || m.loadout === 'mg' || m.loadout === 'shotgun' || m.loadout === 'pistol' ? m.loadout : 'rifle', position: [-m.p[0], 0, -m.p[2]] }));
   }
   /** Soldier: one man at the middle. Squad: the team in formation, playing together. */
   function arrange(kind) {
@@ -1404,6 +1457,11 @@ export function mountRig(root, opts = {}) {
         e.role = m.squadRole;
         e.kit = m.kit;
         e.fig.setLoadout(m.kit);
+        // what the squad model deploys him as, and his tree (ai/archetypes.js, ai/skills.js)
+        e.archetype = m.archetype ?? 'soldier';
+        e.skills = m.skills ?? null;
+        e.fig.skills = e.skills ?? undefined;
+        e.fig.setOutfit(ARCHETYPES[e.archetype].outfit);
       }
     });
     const ms = $('memberSel');
@@ -1462,7 +1520,7 @@ export function mountRig(root, opts = {}) {
     $('stats').textContent = man ? humanStats() : STATS[kind];
     if (man) {
       const t = root.querySelector('.tabs button.on')?.dataset.tab;
-      openTab(['anim', 'hit', 'gear'].includes(t) ? t : 'anim');
+      openTab(['anim', 'hit', 'gear', 'skills'].includes(t) ? t : 'anim');
       if (kind === 'squad') {
         if (what.unit) squadOpts.unit = what.unit;
         for (const [o, id] of [['flameTrooper', 'tgFlameTr'], ['droneOperator', 'tgUav']])
@@ -1551,7 +1609,7 @@ export function mountRig(root, opts = {}) {
     ready = true;
   });
   // ?tab=anim|hit|gear|dragon (the dragon's own options: rig/dragon.js), ?obj=car|jet|boat|squad|… (&vact= &vzones=1 &vhits=)
-  if (['anim', 'hit', 'gear'].includes(qs.get('tab'))) clickTab(qs.get('tab'));
+  if (['anim', 'hit', 'gear', 'skills'].includes(qs.get('tab'))) clickTab(qs.get('tab'));
   if (qs.get('dragon') || qs.get('tab') === 'dragon') setKind('dragon');
   else if (qs.get('phoenix') || qs.get('tab') === 'phoenix') setKind('phoenix');
   else if (qs.get('obj')) setKind(qs.get('obj'));
