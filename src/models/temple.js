@@ -1,5 +1,3 @@
-import candle from './candle.js';
-import { webSpec } from './spiderWeb.js';
 
 /**
  * A stone temple: a long hall on a podium, a portico of columns before its great double door,
@@ -18,23 +16,26 @@ import { webSpec } from './spiderWeb.js';
  * at −x (into the wind, the scene's wind blowing towards +x), the altar at +x.
  * The walls are two voxels thick or more, so they close the air grid's faces.
  */
+const TEMPLE_PARAMS = {
+  length: { value: 16, min: 10, max: 24, step: 0.5, label: 'Hall length (m)' },
+  width: { value: 9, min: 6, max: 14, step: 0.5, label: 'Hall width (m)' },
+  height: { value: 6, min: 4, max: 9, step: 0.25, label: 'Wall height (m)' },
+  doorWidth: { value: 2.8, min: 1.4, max: 4, step: 0.1, label: 'Great door width (m)' },
+  doorHeight: { value: 3.8, min: 2.2, max: 5, step: 0.1, label: 'Great door height (m)' },
+  mainDoorOpen: { value: false, label: 'Great door open at the start' },
+  backDoorOpen: { value: true, label: 'Back door open at the start' },
+  slits: { value: true, label: 'High slits over the altar (always open)' },
+  altarCandles: { value: 7, min: 0, max: 11, step: 1, label: 'Candles on the altar' },
+  niches: { value: 2, min: 0, max: 3, step: 1, label: 'Candle niches per side wall' },
+  naveStands: { value: true, label: 'Candle stands in the nave' },
+  braziers: { value: true, label: 'Incense braziers by the door' },
+  cobwebs: { value: true, label: 'Spider webs (the corners; across the back doorway and the slits): templeObject' },
+};
+
+/** The temple's shell (its podium, walls, doors, columns, roof, altar): templeObject below fills it. */
 export default {
-  label: 'Temple (stone hall, great door, candles)',
-  params: {
-    length: { value: 16, min: 10, max: 24, step: 0.5, label: 'Hall length (m)' },
-    width: { value: 9, min: 6, max: 14, step: 0.5, label: 'Hall width (m)' },
-    height: { value: 6, min: 4, max: 9, step: 0.25, label: 'Wall height (m)' },
-    doorWidth: { value: 2.8, min: 1.4, max: 4, step: 0.1, label: 'Great door width (m)' },
-    doorHeight: { value: 3.8, min: 2.2, max: 5, step: 0.1, label: 'Great door height (m)' },
-    mainDoorOpen: { value: false, label: 'Great door open at the start' },
-    backDoorOpen: { value: true, label: 'Back door open at the start' },
-    slits: { value: true, label: 'High slits over the altar (always open)' },
-    altarCandles: { value: 7, min: 0, max: 11, step: 1, label: 'Candles on the altar' },
-    niches: { value: 2, min: 0, max: 3, step: 1, label: 'Candle niches per side wall' },
-    naveStands: { value: true, label: 'Candle stands in the nave' },
-    braziers: { value: true, label: 'Incense braziers by the door' },
-    cobwebs: { value: true, label: 'Spider webs (the corners; across the back doorway and the slits)' },
-  },
+  label: 'Temple (stone hall, great door; its candles, braziers, webs: templeObject)',
+  params: TEMPLE_PARAMS,
   build(p, { h }) {
     const L = p.length / 2;
     const W = p.width / 2;
@@ -97,66 +98,65 @@ export default {
       for (const s of [-1, 1]) column(x, s * (W - 1.6), F, H, 0.3);
     }
 
-    // a candle (models/candle.js, a small flame in a scene this coarse) with its foot at `at`
-    const addCandle = (at, height = 0.24, radius = 0.03) => {
-      const c = candle.build({ height, radius, wax: 'beeswax', color: '#efe3c4', wickLength: 0.012, holder: true }, { h });
-      for (const ht of c.heaters ?? []) heaters.push({ ...ht, pos: [at[0] + ht.pos[0], at[1] + ht.pos[1], at[2] + ht.pos[2]] });
-    };
-
-    // the altar on a dais, a cloth on it, its candles in a row
+    // the altar on a dais, a cloth on it (its candles, the stands, the braziers and the webs are
+    // objects of their own: templeObject below puts them in as the temple's children)
     const ax = L - 2.2;
     prims.push({ shape: 'box', min: [ax - 1.6, F, -2.4], max: [L, F + 0.3, 2.4], ...stone });
     prims.push({ shape: 'box', min: [ax - 0.55, F + 0.3, -1.4], max: [ax + 0.55, F + 1.3, 1.4], ...stone });
     prims.push({ shape: 'box', min: [ax - 0.6, F + 1.3, -1.45], max: [ax + 0.6, F + 1.3 + h * 0.5, 1.45], material: 'fabric', color: [0.62, 0.12, 0.1], density: 0.2, anchored: true });
-    const n = p.altarCandles;
-    for (let k = 0; k < n; k++) addCandle([ax, F + 1.3 + h * 0.5, n > 1 ? -1.2 + (2.4 * k) / (n - 1) : 0], k % 2 ? 0.2 : 0.28);
-    // tall stands either side of the altar, a candle on each
-    for (const s of [-1, 1]) {
-      prims.push({ shape: 'cylinder', a: [ax - 1.2, F + 0.3, s * 1.9], b: [ax - 1.2, F + 1.5, s * 1.9], r: 0.06, ...bronze });
-      prims.push({ shape: 'cylinder', a: [ax - 1.2, F + 1.5, s * 1.9], b: [ax - 1.2, F + 1.55, s * 1.9], r: 0.14, ...bronze });
-      addCandle([ax - 1.2, F + 1.55, s * 1.9], 0.34, 0.035);
-    }
-    // candle stands down the middle of the nave
-    if (p.naveStands)
-      for (const x of [-L * 0.45, 0, L * 0.45])
-        for (const s of [-1, 1]) {
-          prims.push({ shape: 'cylinder', a: [x, F, s * 1.0], b: [x, F + 1.1, s * 1.0], r: 0.05, ...bronze });
-          prims.push({ shape: 'cylinder', a: [x, F + 1.1, s * 1.0], b: [x, F + 1.15, s * 1.0], r: 0.12, ...bronze });
-          addCandle([x, F + 1.15, s * 1.0]);
-        }
-    // niches in the side walls (0.8 m deep, out of the draught), a candle in each
-    const nn = p.niches;
-    for (let k = 0; k < nn; k++) {
-      const x = -L + (2 * L * (k + 1)) / (nn + 1) + 1.1; // (between the columns)
-      for (const s of [-1, 1]) {
-        const inner = s * W;
-        const back = s * (W + 0.8);
+    // niches in the side walls (0.8 m deep, out of the draught), a candle in each (templeObject)
+    for (const x of nicheXs(p))
+      for (const s2 of [-1, 1]) {
+        const inner = s2 * W;
+        const back = s2 * (W + 0.8);
         prims.push({ shape: 'box', min: [x - 0.5, F + 1.0, Math.min(inner, back) - 0.01], max: [x + 0.5, F + 2.2, Math.max(inner, back) + 0.01], mode: 'carve' });
-        addCandle([x, F + 1.0, s * (W + 0.55)], 0.22);
       }
-    }
-    // incense braziers inside the great door: bronze bowls on legs, a slow smoky fire
-    if (p.braziers)
-      for (const s of [-1, 1]) {
-        const bx = -L + 1.6;
-        const bz = s * (dw + 0.9);
-        for (const [lx, lz] of [[0.2, 0], [-0.1, 0.17], [-0.1, -0.17]]) prims.push({ shape: 'cylinder', a: [bx + lx, F, bz + lz], b: [bx + lx * 0.4, F + 0.75, bz + lz * 0.4], r: 0.03, ...bronze });
-        prims.push({ shape: 'cylinder', a: [bx, F + 0.75, bz], b: [bx, F + 0.95, bz], r: 0.3, ...bronze });
-        prims.push({ shape: 'cylinder', a: [bx, F + 0.8, bz], b: [bx, F + 0.95, bz], r: 0.24, material: 'charcoal', mode: 'carve' });
-        heaters.push({ pos: [bx, F + 0.9, bz], power: 2500, radius: 0.18, height: 0.25, light: false, label: 'brazier', kind: 'brazier', smokeYield: 0.6 });
-      }
-    // spider webs: tangles in the hall's upper corners, orb webs across the openings at the back
-    const webs = [];
-    if (p.cobwebs) {
-      let seed = 3;
-      for (const sx of [-1, 1])
-        for (const sz of [-1, 1])
-          webs.push(webSpec({ kind: 'tangle', radius: 0.4, radials: 14, facing: (Math.atan2(-sz, -sx) * 180) / Math.PI, seed: seed++ }, [sx * (L - 0.16), H - 0.22, sz * (W - 0.16)]));
-      // orb webs strung across the openings the air leaves by: the back doorway and the high slits
-      // (a draught from the great door goes out through them)
-      webs.push(webSpec({ kind: 'orb', radius: 0.42, radials: 20, turns: 24, facing: 0, seed: seed++ }, [L + T / 2, F + 1.75, W * 0.45 + 0.5]));
-      if (p.slits) for (const z of [-1.4, 0, 1.4]) webs.push(webSpec({ kind: 'orb', radius: 0.17, radials: 14, turns: 12, facing: 0, seed: seed++ }, [L + T / 2, H - 1.7, z]));
-    }
-    return { prims, heaters, webs };
+    void oak;
+    void bronze;
+    return { prims, heaters };
   },
 };
+
+/** The x of the niches down each side wall. */
+function nicheXs(p) {
+  const L = p.length / 2;
+  const out = [];
+  for (let k = 0; k < p.niches; k++) out.push(-L + (2 * L * (k + 1)) / (p.niches + 1) + 1.1);
+  return out;
+}
+
+/**
+ * The temple as a scene object: its shell (this model) and what is in it as objects of their own,
+ * its children (models/composite.js), each placed in the temple's frame: candles (models/candle.js)
+ * on the altar and in the niches, candelabras (models/candelabra.js) either side of the altar and
+ * down the nave, braziers (models/brazier.js) inside the great door, spider webs
+ * (models/spiderWeb.js) in the upper corners and across the openings at the back.
+ *   templeObject({ length: 14 }, { x, z, y: 'auto', rotation })
+ */
+export function templeObject(params = {}, at = {}) {
+  const p = { ...Object.fromEntries(Object.entries(TEMPLE_PARAMS).map(([k, v]) => [k, v.value])), ...params };
+  const L = p.length / 2, W = p.width / 2;
+  const F = 0.6, H = F + p.height;
+  const T = 0.6, dw = p.doorWidth / 2;
+  const ax = L - 2.2;
+  const kids = [];
+  const candle = (x, y, z, height = 0.24, radius = 0.03) => kids.push({ type: 'candle', params: { height, radius, wax: 'beeswax', color: '#efe3c4', holder: true }, x, y, z });
+  // the altar's candles in a row
+  const n = p.altarCandles;
+  for (let k = 0; k < n; k++) candle(ax, F + 1.32, n > 1 ? -1.2 + (2.4 * k) / (n - 1) : 0, k % 2 ? 0.2 : 0.28);
+  // candelabras either side of the altar, and down the nave
+  for (const s of [-1, 1]) kids.push({ type: 'candelabra', params: { scale: 0.9, lit: true }, x: ax - 1.2, y: F + 0.3, z: s * 1.9 });
+  if (p.naveStands) for (const x of [-L * 0.45, 0, L * 0.45]) for (const s of [-1, 1]) kids.push({ type: 'candelabra', params: { scale: 0.7, lit: true }, x, y: F, z: s * 1.0 });
+  // a candle in each niche
+  for (const x of nicheXs(p)) for (const s of [-1, 1]) candle(x, F + 1.0, s * (W + 0.55), 0.22);
+  // braziers inside the great door
+  if (p.braziers) for (const s of [-1, 1]) kids.push({ type: 'brazier', params: { height: 0.95, radius: 0.3 }, x: -L + 1.6, y: F, z: s * (dw + 0.9) });
+  // spider webs: tangles in the hall's upper corners, orb webs across the back doorway and the slits
+  if (p.cobwebs) {
+    let seed = 3;
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) kids.push({ type: 'spiderWeb', params: { kind: 'tangle', radius: 0.4, radials: 14, facing: Math.round((Math.atan2(-sz, -sx) * 180) / Math.PI), seed: seed++ }, x: sx * (L - 0.3), y: H - 0.25, z: sz * (W - 0.3) }); // (in from the walls: each object is snapped to the grid on its own)
+    kids.push({ type: 'spiderWeb', params: { kind: 'orb', radius: 0.42, radials: 20, turns: 24, facing: 0, seed: seed++ }, x: L + T / 2, y: F + 1.75, z: W * 0.45 + 0.5 });
+    if (p.slits) for (const z of [-1.4, 0, 1.4]) kids.push({ type: 'spiderWeb', params: { kind: 'orb', radius: 0.17, radials: 14, turns: 12, facing: 0, seed: seed++ }, x: L + T / 2, y: H - 1.7, z });
+  }
+  return { type: 'temple', params, ...at, children: kids };
+}

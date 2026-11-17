@@ -45,6 +45,7 @@ export const SCENARIO_ALIASES = {
   // (the dragon island, its catacombs and the forest in fog: places of the Fantasy world, src/fantasyWorld.js)
   catacombs: { scenario: 'fantasy', zone: 'catacombs' },
   foggyForest: { scenario: 'fantasy', zone: 'forest' },
+  temple: { scenario: 'fantasy', zone: 'temple' },
   metalBars: { scenario: 'fantasy', zone: 'smithy' },
   campIsland: { scenario: 'carrier', zone: 'camp' },
   carHouse: { scenario: 'carrier', zone: 'carHouse' },
@@ -443,15 +444,7 @@ export const SCENARIOS = {
       { type: 'squad', params: { unit: 'Charlie', side: 'red', skill: 'veteran', threatX: 0, threatZ: 40 }, x: 20, z: 6 },
     ],
   },
-  temple: {
-    name: 'Temple: the great door and the candles',
-    description: "A stone temple on a podium at dusk, the wind blowing at its great door. Inside, candles burn on the altar, on stands down the nave and in niches in the side walls; incense smoulders in two braziers by the door; spider webs hang in the corners and between the tops of the columns and the walls, dew on them in the damp evening air. The wind here keeps its mass (a pressure solve on the air grid: sim/airPressure.js): it goes round the temple and over its roof, and gets in only where it can also get out. With the great door shut the hall is open on one side only (the back door, three high slits over the altar): the air inside hardly stirs and the candles burn still. Open the great door (walk up to it, E) and a draught runs the length of the hall and out at the back: the incense smoke streams towards the altar, the candles in its way lean, flicker and go out one by one (sim/flameWind.js), the ones in the niches, out of the stream, keep burning; the webs in the stream sway in it (walk through one and it tears). Close it again and the air settles. Change the wind's speed and direction in the weather panel and watch what changes.",
-    world: { size: [40, 13, 28], h: 0.2, ground: 'soil', airPressure: true },
-    weather: w({ ambient: 12, humidity: 0.88, windSpeed: 6, windDir: 0, time: 19.6, season: 'autumn' }),
-    timeScale: 1,
-    view: { camera: [-16, 7, 12] },
-    objects: [{ type: 'temple', params: {}, x: 22, z: 14 }],
-  },
+
   suvTrack: {
     name: 'Test track: the luxury SUV (per-wheel dynamics)',
     description: 'A dirt circuit with the luxury SUV lapping it by itself (a driver at the wheel): over a row of humps (the suspension working: pitch and roll), through a puddle (the splash), round a mud drift pad sideways, along a gravel back straight, and straight into a brick wall each lap (dents, parts torn off, bricks flying, until there is nothing left of it). Its tyres leave ruts and throw dirt. Walk up to it (you start beside the start line) and take it yourself: E at the driver door when it stops, W/S/A/D. Its dynamics: sim/suvDynamics.js; its parts: sim/suvParts.js.',

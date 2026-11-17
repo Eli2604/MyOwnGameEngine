@@ -1,5 +1,6 @@
 import { defaultWeather } from './sim/weather.js';
-import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL } from './models/fantasyIsland.js';
+import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, TEMPLE, TEMPLE_MOUNT } from './models/fantasyIsland.js';
+import { templeObject } from './models/temple.js';
 import { smithyScene } from './smithyPlace.js';
 
 /**
@@ -218,6 +219,31 @@ function forestPlace() {
       ...foggyForestObjects(),
       sign(P, [121, 66.6], 'village', 'Path: back along the valley to the village', [1.6, 0]),
       sign(P, [130.6, 60.8], 'castle', 'Path: up to the castle', [0, 1.6]),
+      sign(P, [135.4, 65.2], 'temple', 'Path: up the mountain to the temple', [0, -1.6], 90),
+    ],
+  };
+}
+
+/**
+ * The temple on the mountain east of the forest (models/temple.js: its shell, and its candles,
+ * candelabras, braziers and spider webs as objects of their own). Its air keeps its mass (a
+ * pressure solve: sim/airPressure.js): the wind at its great door, a draught through it when it
+ * is open that blows the candles out.
+ */
+function templePlace() {
+  const P = TEMPLE;
+  return {
+    name: 'Temple on the mountain',
+    label: 'Temple on the mountain',
+    group: ISLE_GROUP,
+    origin: P.origin.slice(),
+    world: { size: P.size.slice(), h: P.h, ground: 'none', airPressure: true },
+    view: { camera: [-2, 6, 4], walk: true },
+    proxy: { color: '#cfc6b2', height: 12, fill: 0.5, sea: SEA_Y - P.origin[1] },
+    objects: [
+      landOf(P),
+      at(P, TEMPLE_MOUNT.c[0], TEMPLE_MOUNT.c[1], templeObject({ length: 14, width: 9, height: 6 }, { rotation: 0 })),
+      sign(P, [156, 64.2], 'forest', 'Path: down the mountain to the forest', [0, 1.6], 270),
     ],
   };
 }
@@ -294,6 +320,7 @@ export function fantasyWorld() {
       catacombs: catacombsPlace(),
       castle: castlePlace(),
       forest: forestPlace(),
+      temple: templePlace(),
     },
   };
 }

@@ -1,3 +1,4 @@
+import { templeObject } from '../src/models/temple.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { World } from '../src/sim/world.js';
@@ -93,7 +94,7 @@ test('webs in the temple: across the openings at the back, they sway far more in
   const sim = createSimulation({
     world: { size: [26, 9, 17], h: 0.2, ground: 'soil', airPressure: true },
     weather: { ...defaultWeather(), ambient: 12, humidity: 0.88, windSpeed: 6 },
-    objects: [{ type: 'temple', params: { length: 10, width: 6, height: 4, doorHeight: 3, niches: 1, naveStands: false, altarCandles: 0 }, x: 14, z: 8.5 }],
+    objects: [templeObject({ length: 10, width: 6, height: 4, doorHeight: 3, niches: 1, naveStands: false, altarCandles: 0 }, { x: 14, z: 8.5 })],
     noFire: true,
   });
   const w = sim.world;

@@ -52,6 +52,10 @@ export const CASTLE = { origin: [112, 1.0, 23], size: [32, 23, 32], h: 0.3 };
 export const PLAZA = { x0: 72, x1: 101, z0: 37, z1: 65, level: 1.2 };
 export const VALLEY = { level: 2.0 };
 export const CASTLE_HILL = { c: [128, 39], r: 15, level: 9 };
+/** The temple's mountain east of the forest valley: a level oval summit (the temple on it), steep flanks. */
+export const TEMPLE_MOUNT = { c: [156, 58], rx: 11.5, rz: 8, level: 12, slope: 1.05 };
+/** The temple's place on the summit (models/temple.js templeObject). */
+export const TEMPLE = { origin: [143, 8, 47], size: [26, 18, 24], h: 0.25 };
 // (where the smithy and the forest stand on the level ground: their floors a voxel up from their origin)
 SMITHY.origin[1] = SEA_Y + PLAZA.level - SMITHY.h;
 FOREST.origin[1] = SEA_Y + VALLEY.level - FOREST.h;
@@ -70,10 +74,13 @@ export const ROADS = [
   { half: 1.0, pts: [[96, 60], [106, 64], [114, 66], [121, 66]] },
   // a steep path from the castle's back down into the valley
   { half: 0.9, pts: [[134, 52], [132, 57], [131, 61]] },
+  // from the forest's east edge round the mountain's southern flank and up to the temple on its summit
+  { half: 0.9, pts: [[136, 66], [143, 69.5], [150, 71.5], [157, 70.5], [161.5, 67.5], [160, 64.5], [156, 63]] },
 ];
 const LOBES = [
   { c: [92, 36], rx: 50, rz: 40 },
   { c: [128, 62], rx: 34, rz: 34 },
+  { c: [158, 59], rx: 17, rz: 16 }, // (the temple's mountain)
 ];
 const HILLS = [
   { c: [100, 9], r: 11, hgt: 9 }, // the north coast's hills
@@ -109,6 +116,12 @@ function extension(x, z) {
   // the castle hill: a level top, steep flanks
   const dc = Math.hypot(x - CASTLE_HILL.c[0], z - CASTLE_HILL.c[1]);
   y = Math.max(y, dc <= CASTLE_HILL.r ? CASTLE_HILL.level : CASTLE_HILL.level - (dc - CASTLE_HILL.r) ** 1.35 * 0.95);
+  // the temple's mountain: its level summit, its flanks falling away (the path winds up them)
+  {
+    const T = TEMPLE_MOUNT;
+    const de = (Math.hypot((x - T.c[0]) / T.rx, (z - T.c[1]) / T.rz) - 1) * Math.min(T.rx, T.rz);
+    y = Math.max(y, de <= 0 ? T.level : T.level - de * T.slope * (1 + 0.08 * Math.sin(x * 0.7 + z * 0.4)));
+  }
   // the valley floor under the forest (and the valley running west from it to the square)
   const fb = { x0: FOREST.origin[0], x1: FOREST.origin[0] + FOREST.size[0], z0: FOREST.origin[2], z1: FOREST.origin[2] + FOREST.size[2] };
   const dv = Math.min(boxDist(x, z, fb), segDist(x, z, [100, 64], [fb.x0, 66]) - 2.5);

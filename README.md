@@ -1562,7 +1562,8 @@ Calibration targets used during development (`npm run headless`):
 
 By default the wind indoors is a flat share of the wind outside (`windShelter`: 1 under the open
 sky, 0.12 under any roof, 0 in a closed room). A scene can ask for wind that keeps its mass
-instead (`world.airPressure: true`; the **Temple** scenario does):
+instead (`world.airPressure: true`; the temple's place in the Fantasy world does: the **Temple** on the mountain east
+of the forest, a gravel path winding up to it from the forest's east edge; its old link opens it there):
 
 - The weather's wind is laid on the cells under the open sky (with its height profile) and comes
   into the domain through its open sides and top. A pressure solve (u = u_laid − ∇φ, ∇·u = 0,
@@ -2617,6 +2618,15 @@ the other cars. It runs on its own dynamics, per wheel (the other cars keep thei
   in there), past it the part comes off and falls as a body of its own, the car lighter by it.
   A sprung door swings open in a turn and slams; flung against its stop, it tears off. The
   crumple zones (bumpers, bonnet, tailgate) take part of a blow.
+
+### The temple: an object of objects (models/temple.js)
+
+The temple's shell (podium, walls, doors, columns, roof, altar) is its own model; what is in it
+are the existing objects, as its children (): candles on the altar and
+in the wall niches (models/candle.js), candelabras either side of the altar and down the nave
+(models/candelabra.js), braziers inside the great door (models/brazier.js, a new reusable
+object), spider webs in the corners and across the back openings (models/spiderWeb.js). Any of
+them can be moved, removed or changed in the editor like any other object.
 
 ### Rock climbing (models/climbRock.js, ai/climb.js, walk/rockClimb.js)
 
