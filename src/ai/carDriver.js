@@ -41,7 +41,10 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
  * Returns the drive (car.drive).
  */
 export function driveTo(car, target, o = {}) {
-  car.drive = { target: target.slice(), speed: o.speed ?? car.cruise ?? 10, radius: o.radius ?? 3, path: null, i: 0, stuckT: 0, backT: 0, done: false, plans: 0, log: [], callsign: o.callsign ?? null, urgent: !!o.urgent, onLog: o.log ?? null, avoid: new Set() };
+  car.drive = { target: target.slice(), speed: o.speed ?? car.cruise ?? 10, radius: o.radius ?? 3, path: null, i: 0, stuckT: 0, backT: 0, done: false, plans: 0, log: [], callsign: o.callsign ?? null, urgent: !!o.urgent, onLog: o.log ?? null, avoid: new Set(),
+    // a lap's waypoint (sim/cars.js c.lap): through it without stopping; straight at it, whatever is in the way (a stunt);
+    // how hard it takes the bends (m/s²: past the tyres' grip it slides: a drift)
+    through: !!o.through, direct: !!o.direct, latMax: o.latMax ?? 3.5 };
   return car.drive;
 }
 export function stopDriving(car) {
@@ -411,7 +414,7 @@ export function stepDriver(car, dt, ctx = {}) {
   if (!D.path) {
     const G = ctx.world ? navGrid(ctx.world) : null;
     const gates = G ? initGates(ctx.world) : [];
-    D.path = (G && planPath(G, p, D.target, { gates, avoid: D.avoid })) || [D.target.slice()];
+    D.path = (!D.direct && G && planPath(G, p, D.target, { gates, avoid: D.avoid })) || [D.target.slice()];
     D.plans++;
     D.i = 0;
     D.log.push(`plan:${D.path.length}`);
@@ -454,7 +457,8 @@ export function stepDriver(car, dt, ctx = {}) {
   // a gate on the way: stop short of it, call, wait, through (gateStep)
   const gs = gateStep(car, D, ctx, dt);
   // what is ahead: slow, stop, steer round
-  const ob = ahead(car, ctx, 8 + speed * 1.2, gs?.skip);
+  let ob = ahead(car, ctx, 8 + speed * 1.2, gs?.skip);
+  if (D.direct && ob?.what === 'wall') ob = null; // (straight at it: through what is in the way)
   let vObs = Infinity;
   // (a wall it has stood in front of for a while: back off, plan again; three times: it gives up)
   if (ob?.what === 'wall' && ob.d < 3.2 && speed < 0.3) D.wallT = (D.wallT ?? 0) + dt;
@@ -483,8 +487,8 @@ export function stepDriver(car, dt, ctx = {}) {
   const steer = clamp(delta / S.maxSteer, -1, 1);
   // the speed it wants: its cruise, the bend, the end, what is ahead
   const kappa = Math.abs(Math.tan(clamp(delta, -S.maxSteer, S.maxSteer))) / wb;
-  const vBend = Math.sqrt(3.5 / Math.max(kappa, 1e-3));
-  const vEnd = Math.sqrt(2 * 3 * Math.max(0, toEnd - D.radius * 0.5));
+  const vBend = Math.sqrt((D.latMax ?? 3.5) / Math.max(kappa, 1e-3));
+  const vEnd = D.through ? Infinity : Math.sqrt(2 * 3 * Math.max(0, toEnd - D.radius * 0.5));
   const vWant = Math.min(D.speed, vBend, vEnd + 0.8, vObs, gs?.vCap ?? Infinity, cornerSpeed(D, p, -car.yaw));
   const e = vWant - car.u;
   let thr = clamp(0.15 + e * 0.35, 0, 1), brk = clamp(-e * 0.5, 0, 1);
@@ -498,6 +502,12 @@ export function stepDriver(car, dt, ctx = {}) {
   // stuck: the foot down, not going
   if (thr > 0.3 && speed < 0.3 && car.running) D.stuckT += dt;
   else D.stuckT = Math.max(0, D.stuckT - dt);
+  // (straight at it and stopped by it: that was the point; on to the next)
+  if (D.direct && D.stuckT > 0.8) {
+    D.done = true;
+    D.log.push('rammed');
+    return;
+  }
   if (D.stuckT > 2) {
     D.stuckT = 0;
     D.backT = 2;

@@ -242,3 +242,22 @@ test('its cost: a simulated second of the SUV (960 substeps, four corners, wheel
   // (~35 ms on a laptop; the budget leaves room for a loaded machine)
   assert.ok(perS < 150, `${perS.toFixed(1)} ms per simulated second`);
 });
+
+test('a showcase lap: a crew man at the wheel drives its waypoints round and round (no helicopter needed); on dry dirt it raises dust', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const sim = createSimulation({
+    world: { size: [44, 4, 20], h: 0.25, ground: 'soil' },
+    objects: [{ type: 'suv', params: { side: 'blue', crewMen: 1, lap: [[18, 0, 9], [18, 6, 7], [0, 6, 8], [0, 0, 8]] }, x: 10, z: 7 }],
+    noFire: true,
+  });
+  const w = sim.world;
+  let maxDust = 0;
+  while (w.time < 40) {
+    sim.step(sim.dt);
+    maxDust = Math.max(maxDust, w.groundMarks?.dust?.length ?? 0);
+  }
+  const c = w.cars[0];
+  assert.ok(c.seats[0].who, 'a driver in its seat');
+  assert.ok(c.lap.i >= 5, `round the lap: waypoint ${c.lap.i}`);
+  assert.ok(maxDust > 5, `dust: ${maxDust} puffs`);
+});

@@ -1,3 +1,5 @@
+import { crush } from './crush.js';
+import { driveTo } from '../ai/carDriver.js';
 import { suvImpact, stepSuvParts, stepCarParts } from './suvParts.js';
 import { suvSpec, makeSuv, stepSuv } from './suvDynamics.js';
 import { MATERIALS, MAT } from './materials.js';
@@ -90,6 +92,11 @@ export function newCar(params = {}, { x = 0, y = 0, z = 0, yaw = 0, owner = -1, 
   // (the luxury SUV: its own dynamics, per wheel: sim/suvDynamics.js; models/suv.js)
   const spec = suv ? suvSpec(params) : carSpec(params);
   const c = suv ? makeSuv(spec, { x, y, z, yaw }) : makeCar(spec, { x, y, z, yaw });
+  // a lap to drive round (params.lap: [x, z, speed, 'ram' | 'drift' …] from where it stands, turned with it)
+  if (Array.isArray(params.lap) && params.lap.length) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw);
+    c.lap = { i: 0, points: params.lap.map(([lx, lz, speed = 10, ...f]) => ({ x: x + lx * cy + lz * sy, z: z - lx * sy + lz * cy, speed, direct: f.includes('ram'), drift: f.includes('drift'), radius: f.includes('ram') ? 2 : 5 })) };
+  }
   return Object.assign(c, {
     isCar: true, kind: 'car', type: 'car', id: id ?? `car-${owner}`, owner, params: { ...params },
     label: suv ? 'Luxury SUV' : spec.heavy ? (spec.L >= 5 ? 'truck' : 'jeep') : 'car',
@@ -354,6 +361,17 @@ function hitSomething(c, ctx, p, v, n, material) {
   if (c.spec.dyn === 'multibody') suvImpact(c, p, m * v * 1.15, [-n[0], -n[1], -n[2]]);
   if (c.spec.battery && ctx.world?.mat) crushCells(ctx.world, p, 0.6 + v * 0.05, clamp((v - 8) / 12, 0, 1.2));
   if (ctx.sim) impact(ctx.sim, { pos: p, mass: m, velocity: n.map((x) => x * v), materials: ['steel', material ?? 'concrete'], kind: 'vehicle', name: c.label, radius: 0.4, size: 1.5, from: [c.x, c.y + 1, c.z] });
+  // what it drives into gives (a garden wall, a crate stack, a fence): cracked across the width of
+  // its bumper by the energy it brings, knocked down and away ahead of it (sim/crush.js)
+  if (ctx.sim?.forSphere && v > 4) {
+    const E = 0.5 * m * v * v;
+    const force = clamp(E / 4e4, 0.3, 4);
+    const side = [-n[2], 0, n[0]];
+    for (const k of [-0.65, 0, 0.65]) {
+      const q = [p[0] + side[0] * k + n[0] * 0.15, p[1] - 0.15, p[2] + side[2] * k + n[2] * 0.15];
+      crush(ctx.sim, q, clamp(0.3 + 0.03 * v, 0.35, 0.8), force, [c.x - n[0] * 2, q[1], c.z - n[2] * 2]);
+    }
+  }
   if (c.damage >= 1 && !c.dead) {
     c.dead = true;
     c.wrecked = true;
@@ -462,6 +480,21 @@ function collidePeople(c, ctx) {
 function controls(c, dt, ctx) {
   const d = driverOf(c);
   if (c.player) return;
+  // a lap (params.lap: its waypoints): on to the next as each is reached (a showcase's circuit)
+  if (d && !d.dead && c.lap && (!c.drive || c.drive.done)) {
+    const L = c.lap;
+    // (round again: a pit stop at the start, its mechanicals patched up; its dents and lost parts stay)
+    if (L.i > 0 && L.i % L.points.length === 0) {
+      c.damage = Math.min(c.damage, 0.4);
+      if (c.wrecked && !c.burning) {
+        c.dead = c.wrecked = false;
+        c.why = null;
+      }
+      c.laps = (c.laps ?? 0) + 1;
+    }
+    const q = L.points[L.i++ % L.points.length];
+    driveTo(c, [q.x, c.y, q.z], { speed: q.speed, radius: q.radius, through: true, direct: q.direct, latMax: q.drift ? 9 : 4 });
+  }
   if (d && !d.dead && c.drive && !c.drive.done) {
     if (!c.running && c.crank <= 0 && carUsable(c)) startEngine(c);
     stepDriver(c, dt, ctx);

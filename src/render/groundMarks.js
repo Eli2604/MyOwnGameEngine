@@ -36,6 +36,32 @@ void main() {
 }
 `;
 
+/** Dust puffs: soft round sprites, each its size (m), colour, opacity. */
+const DUST_VERT = /* glsl */ `
+attribute float aSize;
+attribute float aAlpha;
+attribute vec3 aColor;
+varying float vAlpha;
+varying vec3 vColor;
+void main() {
+  vAlpha = aAlpha;
+  vColor = aColor;
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  gl_PointSize = aSize * 900.0 / max(0.5, -mv.z);
+  gl_Position = projectionMatrix * mv;
+}
+`;
+const DUST_FRAG = /* glsl */ `
+varying float vAlpha;
+varying vec3 vColor;
+void main() {
+  vec2 p = gl_PointCoord - 0.5;
+  float r = length(p) * 2.0;
+  if (r > 1.0) discard;
+  gl_FragColor = vec4(vColor, vAlpha * (1.0 - r * r) * (1.0 - r * 0.3));
+}
+`;
+const MAX_DUST = 600;
 const MAX_MARKS = 40000;
 const MAX_SPRAY = 1500;
 const MAX_WAKE = 600;
@@ -72,6 +98,21 @@ export class GroundMarksRenderer {
     this.spray = new THREE.Points(g, new THREE.PointsMaterial({ size: 0.07, vertexColors: true, sizeAttenuation: true, transparent: true, opacity: 0.9, depthWrite: false }));
     this.spray.frustumCulled = false;
     root.add(this.spray);
+    // dust (sim/groundContact.js emitDust)
+    const dg = new THREE.BufferGeometry();
+    this.dustPos = new Float32Array(MAX_DUST * 3);
+    this.dustCol = new Float32Array(MAX_DUST * 3);
+    this.dustSize = new Float32Array(MAX_DUST);
+    this.dustAlpha = new Float32Array(MAX_DUST);
+    dg.setAttribute('position', new THREE.BufferAttribute(this.dustPos, 3).setUsage(THREE.DynamicDrawUsage));
+    dg.setAttribute('aColor', new THREE.BufferAttribute(this.dustCol, 3).setUsage(THREE.DynamicDrawUsage));
+    dg.setAttribute('aSize', new THREE.BufferAttribute(this.dustSize, 1).setUsage(THREE.DynamicDrawUsage));
+    dg.setAttribute('aAlpha', new THREE.BufferAttribute(this.dustAlpha, 1).setUsage(THREE.DynamicDrawUsage));
+    dg.setDrawRange(0, 0);
+    this.dust = new THREE.Points(dg, new THREE.ShaderMaterial({ vertexShader: DUST_VERT, fragmentShader: DUST_FRAG, transparent: true, depthWrite: false }));
+    this.dust.frustumCulled = false;
+    this.dust.renderOrder = 4;
+    root.add(this.dust);
     // the wake
     const wq = new THREE.PlaneGeometry(1, 1);
     wq.rotateX(-Math.PI / 2);
@@ -158,6 +199,20 @@ export class GroundMarksRenderer {
     g.attributes.position.needsUpdate = true;
     g.attributes.color.needsUpdate = true;
     g.setDrawRange(0, n);
+    // dust: thinning as it ages
+    const du = M.dust ?? [];
+    const nd = Math.min(MAX_DUST, du.length);
+    for (let k = 0; k < nd; k++) {
+      const d = du[k];
+      this.dustPos.set(d.p, k * 3);
+      this.dustCol.set(d.color, k * 3);
+      this.dustSize[k] = d.r * 2;
+      const t = d.age / d.life;
+      this.dustAlpha[k] = d.alpha * Math.min(1, t * 6) * (1 - t) * (1 - t);
+    }
+    const dg = this.dust.geometry;
+    for (const a of ['position', 'aColor', 'aSize', 'aAlpha']) dg.attributes[a].needsUpdate = true;
+    dg.setDrawRange(0, nd);
     // the wake
     const wk = M.wake;
     const m = Math.min(MAX_WAKE, wk.length);

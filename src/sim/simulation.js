@@ -355,7 +355,8 @@ export class Simulation {
     if (w.dragons.length) this.dragonAI.step(dt);
     if (w.phoenixes.length) this.phoenixAI.step(dt);
     if (w.flights?.length) stepWorldFlights(this, dt);
-    if (w.helis?.length) this.heliAI.step(dt);
+    // (and the battle's step: crews put in cars and boats, mounted guns, ordnance: even with no helicopter)
+    if (w.helis?.length || w.cars?.some((c) => !c.manned && (c.params?.crewMen ?? 0) > 0) || w.ordnance?.length) this.heliAI.step(dt);
     endVehicleFrame(w);
     if (w.gasPipes.length && this.stats.steps % 5 === 0) stepGasPipes(this);
     void D;

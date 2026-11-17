@@ -556,6 +556,8 @@ function deform(w, M, c, wl, sl, dt, fwd) {
   const speed = Math.hypot(c.vx, c.vz);
   const col = S.snow ? SURFACE.snow.spray : S.spray ?? [0.4, 0.35, 0.3];
   if (thrown > 0) emitSpray(M, wl.x, gyY + (S.snow?.depth ?? 0) * 0.5 + 0.05, wl.z, fwd, Math.sign(sl.sv) || 1, 0.6 + 0.45 * Math.min(spin, 12), col, Math.min(14, thrown * 2e4), R);
+  // dust: off dry dirt, gravel, sand, ash at speed (more sliding): a cloud that rises, grows, drifts
+  if (DUSTY.has(S.kind) && !S.snow && !(S.water > 0.002) && (speed > 3 || slide > 1.5)) emitDust(M, wl.x, gyY, wl.z, c, speed, slide, S.spray, dt);
   if (S.water > 0.002 && speed > 1.5) {
     const k = Math.min(1, S.water / 0.02) * Math.min(1, speed / 10);
     emitSplash(M, wl.x, y0 + 0.02, wl.z, c.vx, c.vz, Math.min(16, speed * dt * 40 * k + (rand(M) < k ? 1 : 0)));
@@ -715,6 +717,24 @@ function emitSpray(M, x, y, z, fwd, dir, v, color, n, R = 0.33) {
     });
   }
 }
+/** The ground kinds a dry wheel raises dust off. */
+const DUSTY = new Set(['soil', 'gravel', 'sand', 'tephra']);
+export const DUST_MAX = 600;
+/** Dust raised by a wheel at (x, y, z): puffs (by its speed and slide this frame), its colour paler. */
+function emitDust(M, x, y, z, c, speed, slide, color, dt) {
+  const list = (M.dust ??= []);
+  M.dustAcc = (M.dustAcc ?? 0) + dt * (0.6 * Math.max(0, speed - 3) + 2 * slide);
+  while (M.dustAcc >= 1) {
+    M.dustAcc -= 1;
+    if (list.length >= DUST_MAX) list.shift();
+    const col = (color ?? [0.4, 0.33, 0.25]).map((v) => Math.min(1, v * 1.25 + 0.12));
+    list.push({
+      p: [x + (rand(M) - 0.5) * 0.4, y + 0.15, z + (rand(M) - 0.5) * 0.4],
+      v: [c.vx * 0.15 + (rand(M) - 0.5) * 0.8, 0.25 + 0.4 * rand(M), c.vz * 0.15 + (rand(M) - 0.5) * 0.8],
+      r: 0.25 + 0.15 * rand(M), grow: 0.5 + 0.4 * rand(M), age: 0, life: 3 + 3 * rand(M), color: col, alpha: 0.35 + 0.2 * rand(M),
+    });
+  }
+}
 /** Water splashed out sideways and up from a wheel going through it at (vx, vz). */
 function emitSplash(M, x, y, z, vx, vz, n) {
   const sp = Math.hypot(vx, vz) || 1;
@@ -753,6 +773,24 @@ export function stepGroundFx(w, dt, sim = null) {
     if (s.age < s.life && s.p[1] > s.floor) list[k++] = s;
   }
   list.length = k;
+  // the dust: rising a little, slowing, drifting with the wind, spreading out, thinning
+  if (M.dust?.length) {
+    const ws = sim?.weather?.windSpeed ?? 0, wd = ((sim?.weather?.windDir ?? 0) * Math.PI) / 180;
+    const wx = Math.cos(wd) * ws, wz = Math.sin(wd) * ws;
+    let j = 0;
+    for (const d of M.dust) {
+      d.age += dt;
+      const k2 = Math.min(1, dt * 0.8);
+      d.v[0] += (wx - d.v[0]) * k2;
+      d.v[2] += (wz - d.v[2]) * k2;
+      d.v[1] *= Math.max(0, 1 - 0.5 * dt);
+      for (let a = 0; a < 3; a++) d.p[a] += d.v[a] * dt;
+      d.r += d.grow * dt;
+      d.grow *= Math.max(0, 1 - 0.3 * dt);
+      if (d.age < d.life) M.dust[j++] = d;
+    }
+    M.dust.length = j;
+  }
   const wk = M.wake;
   k = 0;
   for (const p of wk) {

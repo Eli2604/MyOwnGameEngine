@@ -95,7 +95,7 @@ export function suvSpec(p = {}) {
     brakeT: 11500, brakeFront: 0.6, handT: 2400,
     maxSteer: 0.6, steerRate: 2.4, steerRatio: 15,
     esp: p.esp !== false, abs: p.abs !== false,
-    maxStep: 0.3,
+    maxStep: 0.42, // (what the body clears: its bumpers' height; the wheels' cast stops it at a step over the axle)
     tank: p.fuelLiters ?? 75,
     soc0: 0,
     whPerKm: 0,
@@ -445,7 +445,7 @@ export function subStepSuv(c, h, env) {
     let Fx = 0, Fy = 0;
     if (Fz > 0) {
       const Fz0 = q.W + S.unsprung * G;
-      const dfz = Fz / Fz0 - 1;
+      const dfz = clamp(Fz / Fz0 - 1, -0.9, 2); // (load sensitivity, within what a tyre sees: a spike of load does not turn its grip negative)
       const mu = S.mu * (g.mu ?? 1) * (1 - S.loadSens * dfz) * (flat ? 0.5 : 1);
       const D = mu * Fz;
       const Bx = (S.cKappa * (1 - 0.1 * dfz)) / (S.Cx * mu);
