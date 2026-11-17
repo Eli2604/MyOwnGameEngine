@@ -1,4 +1,5 @@
 import { applyDents, hideParts, partMesh, dentsOf } from './suvParts.js';
+import { buildSuvMesh, poseSuvParts } from '../rig/suvMesh.js';
 import { SUV_PARTS } from '../models/suv.js';
 import * as THREE from 'three';
 import { buildCarMesh } from '../rig/vehicleMeshes.js';
@@ -139,7 +140,8 @@ export class CarRenderer {
       live.add(c);
       let m = this.items.get(c);
       if (!m) {
-        m = buildCarMesh(c.params ?? {});
+        // (the luxury SUV: its own body, of parts: rig/suvMesh.js)
+        m = c.spec?.dyn === 'multibody' ? buildSuvMesh(c.params ?? {}) : buildCarMesh(c.params ?? {});
         m.group.rotation.order = 'YZX'; // (R = Ry(yaw) · Rz(pitch) · Rx(roll): sim/carPhysics.js carRot)
         m.body.rotation.order = 'ZXY';
         this.group.add(m.group);
@@ -158,8 +160,9 @@ export class CarRenderer {
           m.dentVer = D.ver;
           m.offN = off;
           applyDents(m.body, D.list);
-          hideParts(m.body, SUV_PARTS.filter((P) => c.parts[P.id] && !c.parts[P.id].attached).map((P) => P.box));
+          if (!m.parts) hideParts(m.body, SUV_PARTS.filter((P) => c.parts[P.id] && !c.parts[P.id].attached).map((P) => P.box));
         }
+        if (m.parts) poseSuvParts(m, c);
       }
       for (const wl of m.wheels) {
         wl.steer.rotation.y = wl.front ? c.steer : 0;

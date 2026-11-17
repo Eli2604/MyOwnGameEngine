@@ -127,3 +127,25 @@ test('dents at mesh level: the vertices at a dent pushed in, smoothly to its edg
   assert.equal(other.visible, false);
   assert.equal(panel.visible, true);
 });
+
+test('its mesh: a part each (doors, bonnet, tailgate on hinges); a sprung door swings out to its side, a part gone is not drawn', async () => {
+  const THREE = await import('three');
+  const { buildSuvMesh, poseSuvParts } = await import('../src/rig/suvMesh.js');
+  const m = buildSuvMesh({});
+  for (const id of ['body', 'cabin', 'doorFL', 'doorFR', 'doorRL', 'doorRR', 'bonnet', 'tailgate', 'bumperF', 'bumperR']) assert.ok(m.parts[id], id);
+  assert.equal(m.wheels.length, 4);
+  const c = { parts: { doorFL: { attached: true, open: 0.8 }, doorFR: { attached: true, open: 0.8 }, bonnet: { attached: true, open: 0.6 }, tailgate: { attached: true, open: 1.4 }, bumperR: { attached: false } } };
+  poseSuvParts(m, c);
+  m.group.updateMatrixWorld(true);
+  const edge = (id) => {
+    const p = m.parts[id];
+    const b = new THREE.Box3().setFromObject(p.children[0]);
+    return b;
+  };
+  assert.ok(edge('doorFL').min.z < -1.3, `the left door out to the left: ${edge('doorFL').min.z.toFixed(2)}`);
+  assert.ok(edge('doorFR').max.z > 1.3, 'the right door out to the right');
+  assert.ok(edge('bonnet').max.y > 1.5, 'the bonnet up');
+  assert.ok(edge('tailgate').min.y > 0.8, 'the tailgate up');
+  assert.equal(m.parts.bumperR.visible, false);
+  m.dispose();
+});
