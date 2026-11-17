@@ -2457,6 +2457,20 @@ zone under the cursor flashes and bleeds (`ai/dragon.js` `DRAGON_ZONES` itself).
 `?dragon=1&dact=fly&dzones=1` (or `?tab=dragon`) opens it.
 `node scripts/build-rig-artifact.mjs [out.html]` builds `rig.html` as one self-contained HTML file.
 
+### Radios that can be shot (ai/comms.js)
+
+Each man carries the set his kit says: none, a handheld in a pouch high on the left of his chest,
+or a manpack in his pack. A man without a kit has a handheld.
+- **A shot set**: a round through it (`radioStrike`: the pouch from in front, the pack from behind)
+  breaks it (`m.radioBroken`, a crack and a burst of static), and the set takes some of the round.
+- **The radio man** is the one with a working set (the commander first). With no set left, the
+  team's calls are shouts and hand signals.
+- **Between teams**: a call (contact, orders, pursuit, backup, the retreat) goes out only from a
+  team with a working set and reaches only the teams that have one (`radioPeers`). A team that
+  loses its last set drops out of the net, and the others say so ("lost comms with Bravo").
+- **Intel**: what the other teams see reaches a team by radio within 60 m, and without the radio
+  only from men near enough to shout (25 m).
+
 ### Squads: senses, the commander's calls, cover
 
 Fire teams also find their enemy themselves: they see hostiles as far as fog, smoke and darkness

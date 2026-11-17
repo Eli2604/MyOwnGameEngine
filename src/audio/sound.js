@@ -482,6 +482,13 @@ export class SoundScape {
           this.noiseTo(pl.out, pl.t0, 0.08, 'bandpass', 900, 1, 0.6 * pl.gain);
           this.noiseTo(pl.out, pl.t0 + 0.05, 3, 'highpass', 4500, 0.7, 0.35 * pl.gain);
         }
+      } else if (e.type === 'radioHit') {
+        // a round through a radio: the crack of its case, the set's last burst of static
+        const pl = this.place(e.pos, 0.5, 0.8, { ref: 2 });
+        if (pl) {
+          this.noiseTo(pl.out, pl.t0, 0.03, 'highpass', 3000, 0.7, 0.8 * pl.gain);
+          this.noiseTo(pl.out, pl.t0 + 0.03, 0.6, 'bandpass', 2200, 0.6, 0.35 * pl.gain);
+        }
       } else if (e.type === 'cough') {
         // a man in the gas
         const pl = this.place(e.pos, 0.35, 0.5, { ref: 2 });

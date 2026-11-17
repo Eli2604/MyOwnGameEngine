@@ -102,6 +102,7 @@
  * For the renderer each member gets: anim (clip name), aimAt, path / pathI, cover, track (where he went, [x, z]),
  * signal { text, until }, moving, speed.
  */
+import { radioPeers, hasRadio, lostFromNet, VOICE_R } from './comms.js';
 import { knows } from './skills.js';
 import { analyse, openGround, moveGroup, endGroup, stepGroups, clearTo, stepClearing, joinUp, doorOnPath, startBreach, breachStep } from './tactics.js';
 import { probe, moveFor, ability, geoFor, durFor, rootAt, rootEnd, costOf, surface, clear, MOVES as PK_MOVES, STEP, DROP_MIN } from './parkour.js';
@@ -195,7 +196,7 @@ export class SquadAI {
     const moved = this.lastIntel && Math.hypot(T[0] - this.lastIntel[0], T[2] - this.lastIntel[2]) > 1;
     const dir = (a, b) => BEARING[((Math.round(Math.atan2(b[0] - a[0], -(b[2] - a[2])) / (Math.PI / 4)) % 8) + 8) % 8];
     let text = `${this.unit}, drone, eyes on the threat, ${this.bearing()}, ${moved ? 'it has moved ' + dir(this.lastIntel, T) : 'no movement'}`;
-    const peers = friendliesOf(this);
+    const peers = radioPeers(this);
     for (const p of peers) {
       const c = centroid(p.members().filter((m) => !m.dead));
       text += `, ${p.unit} is ${Math.round(dist2(c, T))} metres ${dir(T, c)} of it`;
@@ -255,7 +256,8 @@ export class SquadAI {
   }
   /** The lead's view of the battle: flanks, hold off, continue. */
   command() {
-    const peers = friendliesOf(this);
+    // (only the teams he can reach on the radio: ai/comms.js)
+    const peers = radioPeers(this);
     const T = this.threat, me = centroid(this.members().filter((m) => !m.dead));
     const dMe = dist2(me, T);
     peers.forEach((p, i) => {
@@ -301,7 +303,7 @@ export class SquadAI {
         const U = this.unit;
         this.say(this.radioMan(), `${U}, threat is moving away, ${this.bearing()}, going into pursuit, all teams follow`, 'order');
         this.startPursuit();
-        friendliesOf(this).forEach((x, i) =>
+        radioPeers(this).forEach((x, i) =>
           x.radioQueue.push({ at: x.time + 2.8 + i * 2.6, text: `${x.unit}, copy, in pursuit`, kind: 'reply', order: { kind: 'pursue' } }));
       } else if (!away) this.report('threat');
     }
@@ -322,8 +324,10 @@ export class SquadAI {
     this.silentUntil = this.time + s;
   }
   radioMan() {
+    // (the one with a working set, the commander first; with none left, the commander: he shouts)
     const al = this.members().filter((m) => !m.dead && m.squad !== 'UAV');
-    return al.find((m) => m.squad === 'CMD') ?? al[0];
+    const sets = al.filter(hasRadio);
+    return sets.find((m) => m.squad === 'CMD') ?? sets[0] ?? al.find((m) => m.squad === 'CMD') ?? al[0];
   }
   /** Where the threat is from the squad, in words. */
   bearing() {
@@ -344,7 +348,7 @@ export class SquadAI {
       manDown: U + ', man down, ' + (who ?? 'one of ours') + ' is down, continuing',
     }[kind];
     this.say(m, text, kind);
-    const peers = friendliesOf(this);
+    const peers = radioPeers(this);
     if (!peers.length) this.radioQueue.push({ at: this.time + 3.2, self: true, text: U + ', no response', kind: 'none' });
     peers.forEach((p, i) => p.radioQueue.push({ at: p.time + 2.8 + i * 2.6, text: p.unit + ', copy ' + U + ', ' + (kind === 'manDown' ? 'understood, out' : 'we have it, out'), kind: 'reply' }));
   }
@@ -358,6 +362,12 @@ export class SquadAI {
     // (a man down, dragging one or covering: no hand free for the radio, he speaks into the mic)
     if (m.squad !== 'UAV' && !m.down && !m.rescueRole && (!this.busy(m) || m.anim === 'crouchAim')) this.setAnim(m, 'radio');
     m.signal = { text: text.toUpperCase(), until: this.time + 3 };
+    // no working set (shot, or none carried): he shouts it (ai/comms.js)
+    if (!hasRadio(m) && m.squad !== 'UAV') {
+      this.host.shout?.(m, text);
+      this.status = 'Shout (no radio): ' + text;
+      return;
+    }
     this.host.radio?.(m, text, kind);
     this.status = 'Radio: ' + text;
   }
@@ -1487,9 +1497,11 @@ export class SquadAI {
     const al = this.members().filter((m) => !m.dead);
     if (al.length) {
       const c = centroid(al);
+      // (by radio from the teams in the net within SHARE_R; without it, only as far as a shout carries: ai/comms.js)
+      const net = new Set(radioPeers(this));
       for (const f of friendliesOf(this)) {
         const fm = f.members().filter((m) => !m.dead);
-        if (fm.length && dist2(centroid(fm), c) < SHARE_R) for (const h of f.seen ?? []) if (!h.dead) out.add(h);
+        if (fm.length && dist2(centroid(fm), c) < (net.has(f) ? SHARE_R : VOICE_R)) for (const h of f.seen ?? []) if (!h.dead) out.add(h);
       }
     }
     return [...out];
@@ -1638,7 +1650,7 @@ export class SquadAI {
     // backup: two men down, or more of them than of us standing
     const down = this.members().filter((m) => m.dead).length;
     if (!this.backupCalled && (down >= 2 || nSeen >= 3 || nSeen > al.length)) {
-      const peers = friendliesOf(this);
+      const peers = radioPeers(this);
       const cmd = this.radioMan();
       if (cmd) {
         this.backupCalled = true;
@@ -1775,6 +1787,11 @@ export class SquadAI {
         this.recallDrone('man down');
       }
     this.flushRadio();
+    // a team gone quiet on the net (its last set shot): noticed, once (ai/comms.js)
+    for (const p of lostFromNet(this)) {
+      const cmd = this.radioMan();
+      if (cmd) this.say(cmd, `All stations, ${this.unit}, lost comms with ${p.unit}`, 'none');
+    }
     for (let i = this.radioQueue.length - 1; i >= 0; i--) {
       const r = this.radioQueue[i];
       if (this.time < r.at) continue;

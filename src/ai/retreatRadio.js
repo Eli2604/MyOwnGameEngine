@@ -57,6 +57,7 @@
  *      else       acknowledges and holds, the rally point noted (sq.friendRally)
  *    Their calls are kept (sq.retreatCalls) and logged ('retreat:call:<unit>:<reaction>').
  */
+import { hasComms } from './comms.js';
 import { badlyHit } from './soldier.js';
 import { srand } from './strategy.js';
 import { LOUDNESS, wallLoss } from './perception.js';
@@ -316,7 +317,8 @@ export function callItIn(sq, P) {
   const call = { from: sq, unit: U, side: sideOf(sq), p: c, T: T.slice(), rally: R.slice(), why: P.why, enemy: E, t: sq.time };
   sq.retreatCall = call;
   const text = `All stations, ${U}, falling back, ${P.why}. Position grid ${Math.round(c[0])} ${Math.round(c[2])}. Enemy ${enemyWords(E)}, ${Math.round(d2(c, T))} metres ${dirWord(c, T)} of us. Rally point ${Math.round(d2(c, R))} metres ${dirWord(c, R)}, over`;
-  const friends = friendliesOf(sq);
+  // (the teams it reaches on the radio: a team without a working set calls no one, ai/comms.js)
+  const friends = hasComms(sq) ? friendliesOf(sq).filter(hasComms) : [];
   sq.radioQueue.push({
     at: sq.time + 0.2,
     text,

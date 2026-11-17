@@ -1,0 +1,69 @@
+import { friendliesOf } from './retreatRadio.js';
+
+/**
+ * Radios: who can talk to whom.
+ *
+ * Each man carries the set his kit says (ai/loadout.js `radio`: none, a handheld in a pouch on
+ * the left of his chest, a manpack in his backpack); a man without a kit has a handheld. A round
+ * through the set (`radioStrike`, from sim/wounds.js) breaks it: `m.radioBroken`.
+ *  - In the team: the radio man is the one with a working set (the commander first); with none
+ *    left, the team's calls are shouts (heard as far as a shout carries) and hand signals.
+ *  - Between teams: a call goes out only if the team has a working set and reaches only the
+ *    teams that have one (`radioPeers`). A team that loses its last set drops out of the net;
+ *    the others notice ("lost comms with Bravo") and stop counting on it.
+ *  - What a team knows of the enemy from the others (ai/squad.js knownHostiles): by radio from any
+ *    team in the net within SHARE_R; without it only from men near enough to shout (VOICE_R).
+ */
+export const VOICE_R = 25;
+
+/** His set: 'none' | 'handheld' | 'manpack', or 'broken'. */
+export function radioOf(m) {
+  if (!m) return 'none';
+  if (m.radioBroken) return 'broken';
+  return m.kit?.radio ?? 'handheld';
+}
+/** Can he talk on the radio? */
+export const hasRadio = (m) => !!m && !m.dead && (radioOf(m) === 'handheld' || radioOf(m) === 'manpack');
+/** Has the team a working set? */
+export const hasComms = (sq) => sq.members().some(hasRadio);
+/** The friendly teams a call from this one reaches (both with a working set). */
+export function radioPeers(sq) {
+  if (!hasComms(sq)) return [];
+  return friendliesOf(sq).filter(hasComms);
+}
+
+/**
+ * A round at p (world) going along dir into man e: does it go through his radio? A handheld in
+ * its pouch high on the left of his chest (hit from in front), a manpack in his pack (from behind).
+ * Breaks it and returns true. (Local frame: forward (sin yaw, cos yaw), his left +x.)
+ */
+export function radioStrike(e, p, dir) {
+  const set = radioOf(e);
+  if (set !== 'handheld' && set !== 'manpack') return false;
+  if (e.crawling || e.dead) return false;
+  const s = Math.sin(e.yaw ?? 0);
+  const c = Math.cos(e.yaw ?? 0);
+  const dx = p[0] - e.p[0];
+  const dz = p[2] - e.p[2];
+  const y = p[1] - e.p[1];
+  const fwd = dx * s + dz * c; // + in front of him
+  const left = dx * c - dz * s; // + to his left
+  const fromFront = dir ? dir[0] * s + dir[2] * c < 0 : fwd > 0;
+  let hit = false;
+  if (set === 'handheld') hit = fromFront && left > 0.03 && left < 0.22 && y > 1.18 && y < 1.48;
+  else hit = !fromFront && Math.abs(left) < 0.2 && y > 0.95 && y < 1.55;
+  if (hit) e.radioBroken = true;
+  return hit;
+}
+
+/**
+ * Who in the net went quiet since the last look (a team whose last set was shot, or that is
+ * gone): each once. `sq.netSeen`: the teams last seen in the net.
+ */
+export function lostFromNet(sq) {
+  const now = new Set(radioPeers(sq));
+  const before = sq.netSeen ?? now;
+  sq.netSeen = now;
+  if (!hasComms(sq)) return [];
+  return [...before].filter((p) => !now.has(p) && p.alive?.());
+}

@@ -1,3 +1,4 @@
+import { radioStrike } from '../ai/comms.js';
 import { MATERIALS } from './materials.js';
 import { emitSound, LOUDNESS } from '../ai/perception.js';
 import { F_FALLING } from './world.js';
@@ -105,6 +106,10 @@ export function wound(sim, e, zone, kind, p, dir) {
   const w = sim.world;
   const Z = ZONES[zone];
   const W = weaponOf(kind);
+  // through his radio (a handheld on his chest, a manpack in his pack: ai/comms.js): the set is
+  // gone, and it took some of the round
+  const radio = zone === 'torso' && kind !== 'knife' && kind !== 'fist' && radioStrike(e, p, dir);
+  if (radio) w.events.push({ type: 'radioHit', pos: p.slice(), time: w.time, name: e.unit ?? '' });
   if (armourStops(e, zone, kind, () => sim.rand())) {
     sim.ai?.damage(e, kind === 'knife' ? 2 : 6 * W.dmg);
     e.lastHitT = w.time;
@@ -122,7 +127,7 @@ export function wound(sim, e, zone, kind, p, dir) {
   e.speedFactor = legs >= 2 || (e.wounds.legL && e.wounds.legR) ? 0.18 : legs ? 0.45 : 1;
   e.crawling = !!(e.wounds.legL && e.wounds.legR);
   // (what got through his armour there still does less: ai/loadout.js armourDamageK)
-  sim.ai?.damage(e, (kind === 'arrow' ? Z.arrow : Z.bullet * W.dmg) * armourDamageK(e.armourLevel, zone));
+  sim.ai?.damage(e, (kind === 'arrow' ? Z.arrow : Z.bullet * W.dmg) * armourDamageK(e.armourLevel, zone) * (radio ? 0.6 : 1));
   // the spray behind the wound, onto whatever is there
   splatter(sim, p, dir, (zone === 'head' ? 2.2 : zone === 'torso' ? 1.6 : 1) * (kind === 'knife' ? 0.6 : 1));
   w.events.push({ type: 'enemyHit', pos: p.slice(), time: w.time, name: zone });
