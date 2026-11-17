@@ -23,7 +23,7 @@ import { HOLD_KIND, faceFrame, holdsNear } from '../models/climbRock.js';
  * The pump (`stepPump`): each forearm tires with the share of its hold's strength it is using,
  * faster on crimps and slopers, and recovers when shaken out; a pumped hand lets go.
  */
-export const BODY = { mass: 75, arm: 0.74, leg: 0.95, shoulderUp: 0.46, shoulderW: 0.19, hipW: 0.1 };
+export const BODY = { mass: 75, arm: 0.74, leg: 0.95, shoulderUp: 0.46, shoulderW: 0.19, hipW: 0.1, footBelow: 0.25 };
 /** What one hand can take, × his weight, by his climbing (ai/skills.js): a beginner … an elite climber. */
 export const STRENGTH = { novice: 0.75, regular: 1, veteran: 1.2, elite: 1.45 };
 /** A foot on a hold, or smearing (rubber on the rock): the most it takes (× weight) and its friction. */
@@ -279,6 +279,8 @@ export function bodyPosition(contacts, F, opts = {}) {
       } else {
         const hip = add(com, [side * BODY.hipW, 0, 0]);
         if (len(sub(k.p, hip)) > BODY.leg + 0.04) return false;
+        // (his feet below his hips: a high step, no higher)
+        if (k.p[1] > com[1] - BODY.footBelow) return false;
       }
     }
     return true;

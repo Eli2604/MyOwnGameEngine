@@ -14,6 +14,8 @@ import { Flight } from './flight.js';
 import { HeliFlight } from './heliFlight.js';
 import { BoatRow } from './boatRow.js';
 import { CarDrive } from './carDrive.js';
+import { RockClimb } from './rockClimb.js';
+import { knows } from '../ai/skills.js';
 import { pressureAt, suctionAt } from '../sim/vacuum.js';
 import { waterStirAt } from '../sim/stirrers.js';
 import { shoot, WEAPONS } from '../sim/wounds.js';
@@ -349,6 +351,9 @@ export class Walkthrough {
     const boat = BoatRow.near(w, [this.pos.x, this.pos.y + 0.5, this.pos.z]);
     if (boat && (!pt || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'))) return this.boardBoat(boat);
     if (pt && this.hooks.onPortal) return this.hooks.onPortal(pt);
+    // a rock face in front of you: onto it (walk/rockClimb.js)
+    const rock = RockClimb.near(w, [this.pos.x, this.pos.y, this.pos.z]);
+    if (rock) return this.startClimb(rock);
     // the jet: climb in
     const veh = w.vehicles.find((q) => Math.hypot(q.seat[0] - this.pos.x, q.seat[2] - this.pos.z) < 4.5 && Math.abs(q.base[1] - this.pos.y) < 2);
     if (veh) return this.board(veh);
@@ -458,6 +463,21 @@ export class Walkthrough {
       const c = h.toWorld([2.4, 0, 0]);
       return Math.hypot(c[0] - this.pos.x, c[2] - this.pos.z) < 4.5 && Math.abs(h.p[1] - this.pos.y) < 2;
     }) ?? null;
+  }
+
+  /** Onto a rock face (walk/rockClimb.js): you climb it from behind your shoulder. */
+  startClimb(near) {
+    const sim = this.hooks.getSim();
+    const c = new RockClimb(this, sim, near, { knows: (act) => knows(this.me ?? {}, act) });
+    if (c.failed) return this.say(c.failed, 3);
+    this.spraying = false;
+    this.arm = null;
+    this.flight = c;
+    if (this.gun) this.gun.visible = false;
+    this.aiming = false;
+    this.aimK = 0;
+    this.el.mask.hidden = true;
+    this.lamp.intensity = 0;
   }
 
   /** Into a rowing boat, at its oars (see boatRow.js). */

@@ -3323,6 +3323,10 @@ function turnWorld(bone, from, to) {
   bone.quaternion.copy(pq.invert().multiply(q.multiply(wq)));
   bone.updateMatrixWorld(true);
 }
+/** Two bones to a target, any limb (an arm: upper, fore, hand; a leg: thigh, shin, foot). */
+export function limbIK(upper, lower, end, T, pole) {
+  return armIK(upper, lower, end, T, pole);
+}
 export function armIK(upper, fore, hand, T, pole) {
   const S = upper.getWorldPosition(new THREE.Vector3()), E = fore.getWorldPosition(new THREE.Vector3()), W = hand.getWorldPosition(new THREE.Vector3());
   const a = S.distanceTo(E), b = E.distanceTo(W);
@@ -4402,6 +4406,42 @@ export class OperatorFigure {
     const roped = fast || this.shown === 'rappel' || this.shown === 'rappelStart' || (this.shown === 'rappelEnd' && a && a.time < 1.0);
     this.rope.visible = !!roped;
     if (roped) this.updateRope(fast);
+    // a pose laid over the clip (setIKPose): the torso leant, the hands and feet put on their points
+    if (this.ikPose) this.applyIKPose();
+  }
+  /**
+   * A pose over the clip (F7: runtime IK; ai/climb.js's climber on a rock): world points for the
+   * hands and feet (null: the clip's), a lean of the torso (radians, + towards his front) and
+   * where the knees and elbows point (world directions; default: knees out and forward, elbows
+   * out and down). null clears it.
+   *   { hands: { L, R }, feet: { L, R }, lean, knee, elbow }   (THREE.Vector3s)
+   */
+  setIKPose(p) {
+    this.ikPose = p;
+  }
+  applyIKPose() {
+    const P = this.ikPose;
+    const B = this.bones;
+    const g = this.group;
+    g.updateMatrixWorld(true);
+    if (P.lean) {
+      const side = new THREE.Vector3(1, 0, 0);
+      for (const [b, k] of [[B.spine, 0.45], [B.chest, 0.55]]) {
+        const q = new THREE.Quaternion().setFromAxisAngle(side, P.lean * k);
+        b.quaternion.premultiply(q);
+        this.bent.push([b, q.clone().invert()]);
+      }
+      g.updateMatrixWorld(true);
+    }
+    const fwd = new THREE.Vector3(0, 0, 1).transformDirection(g.matrixWorld);
+    const up = new THREE.Vector3(0, 1, 0).transformDirection(g.matrixWorld);
+    for (const s of ['L', 'R']) {
+      const out = new THREE.Vector3(s === 'L' ? 1 : -1, 0, 0).transformDirection(g.matrixWorld);
+      const T = P.hands?.[s];
+      if (T) limbIK(B['upperArm' + s], B['foreArm' + s], B['hand' + s], T, P.elbow?.[s] ?? out.clone().multiplyScalar(0.8).addScaledVector(up, -0.6).addScaledVector(fwd, -0.3));
+      const Fp = P.feet?.[s];
+      if (Fp) limbIK(B['thigh' + s], B['shin' + s], B['foot' + s], Fp, P.knee?.[s] ?? fwd.clone().addScaledVector(out, 0.7).addScaledVector(up, 0.2));
+    }
   }
   /**
    * The rope: rappelling, from its anchor (ropeTop: a world point, set by whoever drives the

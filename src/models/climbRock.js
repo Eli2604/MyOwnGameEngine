@@ -42,7 +42,8 @@ export default {
     const sdf = rockSDF(spec);
     const b = rockBounds(spec);
     return {
-      prims: [{ shape: 'custom', bounds: b, test: (x, y, z) => sdf(x, y, z) <= 0, material: 'stone', anchored: true, color: [0.52, 0.5, 0.47], variation: 0.08 }],
+      // (simulated as stone voxels; drawn as its fine mesh: render/climbRock.js)
+      prims: [{ shape: 'custom', bounds: b, test: (x, y, z) => sdf(x, y, z) <= 0, material: 'stone', anchored: true, hidden: true, color: [0.52, 0.5, 0.47], variation: 0.08 }],
       climbRocks: [{ spec }],
     };
   },

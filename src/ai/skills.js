@@ -100,6 +100,10 @@ export const DISCIPLINES = {
       slide: { label: 'Slide into cover', tier: 2, acts: ['slideCover'] },
       climbJump: { label: 'Jump and climb', tier: 3, acts: ['climbJump'], requires: ['mantle'] },
       rockClimb: { label: 'Rock climbing', tier: 3, acts: ['rockClimb'], requires: ['climbJump'] },
+      // (on the rock: ai/climb.js, walk/rockClimb.js)
+      crimping: { label: 'Crimps and pockets', tier: 3, acts: ['crimp'], requires: ['rockClimb'] },
+      overhangs: { label: 'Overhangs', tier: 4, acts: ['overhangClimb'], requires: ['rockClimb'] },
+      dyno: { label: 'Dyno (a jump for a hold)', tier: 4, acts: ['dyno'], requires: ['rockClimb'] },
       wallRun: { label: 'Wall run', tier: 4, acts: ['wallRun'], requires: ['climbJump'] },
     },
   },

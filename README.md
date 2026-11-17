@@ -2576,6 +2576,32 @@ or a manpack in his pack. A man without a kit has a handheld.
 - **Intel**: what the other teams see reaches a team by radio within 60 m, and without the radio
   only from men near enough to shout (25 m).
 
+### Rock climbing (models/climbRock.js, ai/climb.js, walk/rockClimb.js)
+
+Scenario **Crag**: a cliff, a slab and an overhang side by side. Walk up to a face and press E.
+- **The rock** (*Climbing rock* model): a signed distance field: a slab of rock leaning at an
+  angle (cliff, slab, overhang, boulder) with features by grade: jugs, crimps, foot ledges,
+  pockets, slopers, cracks. It is simulated as stone voxels and drawn as a fine mesh of its face
+  (surface nets at 3 cm, render/climbRock.js).
+- **Its holds** are found from the SDF the first time anyone climbs it: rays at the surface round
+  each feature, grouped by which way they face and classified by depth, curvature and recess
+  (jug, ledge, crimp, pocket, sloper, undercling, crack). Each has a pull direction, a friction,
+  a strength (the share of your weight one hand can hold) and a pump rate.
+- **Statics**: your four contacts must hold your weight and turn you neither way (the barn door
+  too), each force in its hold's friction cone and within its strength (non-negative least
+  squares). Your hips go where your arms work least: out over your feet on a slab, in close on
+  a vertical face, tucked in under an overhang. With no stance you fall.
+- **Moving**: W/A/S/D picks the next limb (going up: a hand while your hands are not far above
+  your feet, else a foot) and the hold in reach that gets you furthest with the least arm work;
+  hold the key to keep climbing. Your hands and feet go onto the holds by IK (operator/rig.js
+  setIKPose); the camera is behind your shoulder, further out under an overhang.
+- **Pump**: each forearm tires with the load on it, faster on crimps and slopers. Q shakes the more
+  pumped arm out (if you can hang without it); a pumped hand lets go. X lets go; a fall from
+  more than 2 m hurts. E tops out at the top or steps off at the bottom.
+- **Skills** (Parkour › Rock climbing): needed to get on at all; *Crimps and pockets* for those
+  holds; *Overhangs* for a face leaning out; your level (regular, veteran, elite) sets your grip
+  strength and how fast you pump.
+
 ### The headset camera and the command's intel board (ai/intel.js)
 
 The kit's **Headset camera** (`headcam`): a small camera on the left ear cup of his headset,

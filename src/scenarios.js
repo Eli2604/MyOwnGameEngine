@@ -452,6 +452,19 @@ export const SCENARIOS = {
     view: { camera: [-16, 7, 12] },
     objects: [{ type: 'temple', params: {}, x: 22, z: 14 }],
   },
+  crag: {
+    name: 'Crag: rock climbing (a cliff, a slab, an overhang)',
+    description: 'Three faces of rock side by side on a meadow: a vertical cliff (medium holds), a slab leaning back (easy) and an overhang (hard). Walk up to one (Walk through), E to get on: you climb it in third person, W/A/S/D for the next move that way (hold the key), your hands and feet on its holds: jugs, crimps, ledges, pockets, slopers, cracks (models/climbRock.js). On the slab your hips come out over your feet; on the overhang your arms do the work, and your forearms pump on poor holds (watch the bars): Q to shake one out, or you come off. E at the top to top out, X to let go.',
+    world: { size: [32, 12, 22], h: 0.2, ground: 'grass' },
+    weather: w({ ambient: 18, humidity: 0.5, windSpeed: 2, windDir: 0, time: 15, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [16, 4, 21] },
+    objects: [
+      { type: 'climbRock', params: { kind: 'cliff', width: 4, height: 6, grade: 'medium', seed: 3 }, x: 6, z: 13 },
+      { type: 'climbRock', params: { kind: 'slab', width: 4, height: 4.5, grade: 'easy', seed: 5 }, x: 15, z: 13 },
+      { type: 'climbRock', params: { kind: 'overhang', width: 4, height: 4.5, grade: 'hard', seed: 7 }, x: 24, z: 12 },
+    ],
+  },
   droneCamp: {
     name: 'Military camp: drone operations desk',
     description: 'A camp with a swarm of drones flown by the group logic of the drones repo (vendor/drones); a drone operator walks to his desk with a monitor per drone and a tactical map; jammers cut the link to the camp or GNSS.',

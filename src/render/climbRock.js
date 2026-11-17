@@ -1,0 +1,195 @@
+import * as THREE from 'three';
+import { rockSDF, sdfNormal } from '../models/climbRock.js';
+
+/**
+ * The climbing rocks drawn finely (models/climbRock.js): the face as a mesh of its SDF at a few
+ * centimetres (surface nets over a grid sheared along the face, in a band in front of and
+ * behind it), the rest of the rock (its back, sides, top) as a plain hull. The rock's voxels
+ * are simulated but not drawn (`hidden`). Holds near a climber can be marked (chalk).
+ *
+ *   const r = new ClimbRockRenderer(parent);
+ *   r.update(world)            // every frame: builds a rock's mesh the first time it is seen
+ *   r.chalk(rec, holds)        // mark these holds (local) on that rock; [] clears
+ */
+
+/**
+ * Surface nets over a grid of the SDF: the grid's points p(i, j, k) = at(i, j, k), the field
+ * f(p). Returns { positions, normals, indices } (Float32Array, Float32Array, Uint32Array).
+ */
+export function surfaceNets(f, at, nx, ny, nz, normal = null) {
+  const N = nx * ny * nz;
+  const val = new Float32Array(N);
+  const P = new Float32Array(N * 3);
+  const id = (i, j, k) => i + nx * (j + ny * k);
+  for (let k = 0; k < nz; k++)
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) {
+        const q = at(i, j, k);
+        const n = id(i, j, k);
+        P[n * 3] = q[0];
+        P[n * 3 + 1] = q[1];
+        P[n * 3 + 2] = q[2];
+        val[n] = f(q[0], q[1], q[2]);
+      }
+  // a vertex in each cell the surface crosses: the mean of where it crosses the cell's edges
+  const cellV = new Int32Array((nx - 1) * (ny - 1) * (nz - 1)).fill(-1);
+  const cid = (i, j, k) => i + (nx - 1) * (j + (ny - 1) * k);
+  const pos = [];
+  const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  const corner = new Int32Array(8);
+  for (let k = 0; k < nz - 1; k++)
+    for (let j = 0; j < ny - 1; j++)
+      for (let i = 0; i < nx - 1; i++) {
+        let neg = 0;
+        for (let c = 0; c < 8; c++) {
+          const n = id(i + (c & 1), j + ((c >> 1) & 1), k + ((c >> 2) & 1));
+          corner[c] = n;
+          if (val[n] < 0) neg++;
+        }
+        if (neg === 0 || neg === 8) continue;
+        let sx = 0, sy = 0, sz = 0, cnt = 0;
+        for (const [a, b] of E) {
+          const va = val[corner[a]], vb = val[corner[b]];
+          if (va < 0 === vb < 0) continue;
+          const t = va / (va - vb);
+          const A = corner[a] * 3, B = corner[b] * 3;
+          sx += P[A] + (P[B] - P[A]) * t;
+          sy += P[A + 1] + (P[B + 1] - P[A + 1]) * t;
+          sz += P[A + 2] + (P[B + 2] - P[A + 2]) * t;
+          cnt++;
+        }
+        cellV[cid(i, j, k)] = pos.length / 3;
+        pos.push(sx / cnt, sy / cnt, sz / cnt);
+      }
+  // a quad for each grid edge the surface crosses, between the four cells round it
+  const idx = [];
+  const quad = (a, b, c, d, flip) => {
+    if (a < 0 || b < 0 || c < 0 || d < 0) return;
+    if (flip) idx.push(a, b, c, a, c, d);
+    else idx.push(a, c, b, a, d, c);
+  };
+  for (let k = 0; k < nz; k++)
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) {
+        const v0 = val[id(i, j, k)] < 0;
+        // along x
+        if (i < nx - 1 && j > 0 && k > 0 && v0 !== val[id(i + 1, j, k)] < 0)
+          quad(cellV[cid(i, j - 1, k - 1)], cellV[cid(i, j, k - 1)], cellV[cid(i, j, k)], cellV[cid(i, j - 1, k)], v0);
+        // along y
+        if (j < ny - 1 && i > 0 && k > 0 && v0 !== val[id(i, j + 1, k)] < 0)
+          quad(cellV[cid(i - 1, j, k - 1)], cellV[cid(i - 1, j, k)], cellV[cid(i, j, k)], cellV[cid(i, j, k - 1)], v0);
+        // along z
+        if (k < nz - 1 && i > 0 && j > 0 && v0 !== val[id(i, j, k + 1)] < 0)
+          quad(cellV[cid(i - 1, j - 1, k)], cellV[cid(i, j - 1, k)], cellV[cid(i, j, k)], cellV[cid(i - 1, j, k)], v0);
+      }
+  const positions = new Float32Array(pos);
+  const normals = new Float32Array(pos.length);
+  for (let v = 0; v < pos.length; v += 3) {
+    const n = normal ? normal(pos[v], pos[v + 1], pos[v + 2]) : [0, 1, 0];
+    normals[v] = n[0];
+    normals[v + 1] = n[1];
+    normals[v + 2] = n[2];
+  }
+  return { positions, normals, indices: new Uint32Array(idx) };
+}
+
+/** The face of a rock as a mesh (local): a band of ±band m about its face, every `step` m. */
+export function rockFaceMesh(spec, step = 0.03, band = 0.3) {
+  const sdf = rockSDF(spec);
+  const t = Math.tan(spec.lean);
+  const c = Math.cos(spec.lean);
+  const nx = Math.ceil((spec.w + 0.2) / step) + 1;
+  const ny = Math.ceil((spec.h + 0.2) / step) + 1;
+  const nz = Math.ceil((2 * band) / step) + 1;
+  // (sheared: z follows the face up the rock; s across the band along z, so the band is band·cos thick)
+  const at = (i, j, k) => {
+    const y = -0.1 + j * step;
+    return [-spec.w / 2 - 0.1 + i * step, y, y * t - band / c + (k * step) / c];
+  };
+  return surfaceNets(sdf, at, nx, ny, nz, (x, y, z) => sdfNormal(sdf, x, y, z, step * 0.5));
+}
+
+/** The rest of the rock: its back, sides and top as a plain hull (the face is the fine mesh's). */
+function hullGeometry(spec) {
+  const t = Math.tan(spec.lean);
+  const w = spec.w / 2, h = spec.h, D = spec.depth / Math.cos(spec.lean);
+  const back = -0.12; // (just behind the face: the fine mesh covers the front)
+  const v = [
+    [-w, 0, back], [w, 0, back], [w, h, h * t + back], [-w, h, h * t + back],
+    [-w, 0, -D], [w, 0, -D], [w, h, h * t - D], [-w, h, h * t - D],
+  ];
+  const faces = [
+    [1, 5, 6, 2], // right side (+x)
+    [4, 0, 3, 7], // left side
+    [3, 2, 6, 7], // top
+    [5, 4, 7, 6], // back
+  ];
+  const pos = [];
+  for (const f of faces) for (const k of [0, 1, 2, 0, 2, 3]) pos.push(...v[f[k]]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+const ROCK_MAT = () => new THREE.MeshStandardMaterial({ color: '#8a857c', roughness: 0.92, metalness: 0, flatShading: false });
+
+export class ClimbRockRenderer {
+  constructor(parent) {
+    this.root = new THREE.Group();
+    this.root.name = 'climbRocks';
+    parent.add(this.root);
+    this.made = new Map(); // rec → group
+    this.mat = ROCK_MAT();
+    this.chalkMat = new THREE.MeshBasicMaterial({ color: '#f4f1e8' });
+    this.chalkGeo = new THREE.SphereGeometry(0.012, 6, 4);
+  }
+  /** Each rock's group: placed and turned as its object. */
+  groupOf(rec) {
+    let g = this.made.get(rec);
+    if (g) return g;
+    g = new THREE.Group();
+    const M = new THREE.Matrix4();
+    const R = rec.R ?? [1, 0, 0, 0, 1, 0, 0, 0, 1];
+    M.set(R[0], R[1], R[2], rec.origin[0], R[3], R[4], R[5], rec.origin[1], R[6], R[7], R[8], rec.origin[2], 0, 0, 0, 1);
+    g.matrixAutoUpdate = false;
+    g.matrix.copy(M);
+    const m = rockFaceMesh(rec.spec);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(m.positions, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(m.normals, 3));
+    geo.setIndex(new THREE.BufferAttribute(m.indices, 1));
+    const face = new THREE.Mesh(geo, this.mat);
+    face.castShadow = face.receiveShadow = true;
+    g.add(face);
+    const hull = new THREE.Mesh(hullGeometry(rec.spec), this.mat);
+    hull.castShadow = hull.receiveShadow = true;
+    g.add(hull);
+    g.userData.chalk = new THREE.Group();
+    g.add(g.userData.chalk);
+    this.root.add(g);
+    this.made.set(rec, g);
+    return g;
+  }
+  update(world) {
+    const rocks = world?.climbRocks ?? [];
+    for (const rec of rocks) this.groupOf(rec);
+    for (const [rec, g] of this.made)
+      if (!rocks.includes(rec)) {
+        this.root.remove(g);
+        g.traverse((o) => o.geometry?.dispose?.());
+        this.made.delete(rec);
+      }
+  }
+  /** Chalk on these holds (local points) of a rock. */
+  chalk(rec, holds) {
+    const g = this.groupOf(rec);
+    const C = g.userData.chalk;
+    while (C.children.length) C.remove(C.children[0]);
+    for (const h of holds ?? []) {
+      const m = new THREE.Mesh(this.chalkGeo, this.chalkMat);
+      m.position.set(h.p[0] + h.n[0] * 0.006, h.p[1] + h.n[1] * 0.006, h.p[2] + h.n[2] * 0.006);
+      C.add(m);
+    }
+  }
+}
