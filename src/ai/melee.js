@@ -99,17 +99,18 @@ export function pickMelee(m, foe, d, o = {}) {
   if (down(foe, now)) return null;
   // (poor judgement, o.judgement 0..1: now and then just whatever strike reaches)
   if (o.judgement != null && rand() > o.judgement) {
-    const any = Object.keys(MELEE).filter((k) => MELEE[k].kind === 'strike' && inReach(k, d));
+    const any = Object.keys(MELEE).filter((k) => MELEE[k].kind === 'strike' && inReach(k, d) && knows(m, k));
     return any.length ? any[Math.floor(rand() * any.length)] : null;
   }
   const dazed = (foe.meleeStunUntil ?? -Infinity) > now;
   const held = foe.clinchedBy === m || m.clinchedBy === foe;
   if (held || dazed) {
-    const t = THROWS.filter((k) => inReach(k, d));
+    const t = THROWS.filter((k) => inReach(k, d) && knows(m, k));
     if (t.length && (held || rand() < 0.6)) return t[Math.floor(rand() * t.length)];
   }
-  if (!held && inReach('clinch', d) && rand() < 0.25) return 'clinch';
-  const strikes = Object.keys(MELEE).filter((k) => MELEE[k].kind === 'strike' && inReach(k, d));
+  if (!held && inReach('clinch', d) && knows(m, 'clinch') && rand() < (knows(m, 'jab') ? 0.25 : 0.8)) return 'clinch';
+  // (what he has learnt: ai/skills.js; a grappler with no strikes goes for the clinch)
+  const strikes = Object.keys(MELEE).filter((k) => MELEE[k].kind === 'strike' && inReach(k, d) && knows(m, k));
   if (!strikes.length) return null;
   // the jab and the cross most, the rest now and then
   const w = strikes.map((k) => ({ jab: 3, cross: 2.5, lowKick: 1.5 })[k] ?? 1);
@@ -255,4 +256,5 @@ export function playerMove(what, d, n = 0) {
   if (what === 'kick') return d >= 0.85 ? (n % 2 ? 'roundKick' : 'frontKick') : 'lowKick';
   if (what === 'throw') return d < 0.9 ? (n % 2 ? 'shoulderThrow' : 'hipThrow') : 'footSweep';
   return d < 0.75 ? (n % 3 === 2 ? 'uppercut' : 'hook') : n % 2 ? 'cross' : 'jab';
-}
+}import { knows } from './skills.js';
+

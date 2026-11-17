@@ -1,0 +1,257 @@
+import { allows as weaponAllows, handKind, whyNot as weaponWhyNot } from './weapons.js';
+import { ARCHETYPES } from './archetypes.js';
+
+/**
+ * A human's skill tree: what he has learnt to do.
+ *
+ * Disciplines (military, kung-fu, grappling, kendo, swim, jump, parkour, magic, cloak, equipment),
+ * each of nodes; a node unlocks acts (clip and move names: the ones ai/weapons.js, ai/parkour.js,
+ * ai/evade.js, ai/melee.js and the rest already use) and may need other nodes first. Its tier
+ * (1 basic … 4 master) is what it costs and how experienced it makes him.
+ *
+ * `m.skills`: the node ids he has (an array, as a scene stores it). A man without one (every
+ * soldier before there were trees) can do everything, as before. An archetype (ai/archetypes.js)
+ * starts with its disciplines' nodes up to its level (`presetTree`).
+ *
+ * `can(m, act)`: may he do it now: the weapon in his hands allows it (ai/weapons.js), he has
+ * learnt it, and his body lets him (crawling: only what is done lying down; a bad wound to an
+ * arm: no two-handed act). `whyNot(m, act)` says which. `levelFromTree`: how experienced his tree
+ * makes him (recruit, regular, veteran, elite); `proficiency(m, d)`: how far into a discipline.
+ */
+export const DISCIPLINES = {
+  military: {
+    label: 'Military',
+    icon: '🎖',
+    nodes: {
+      firearms: { label: 'Firearms', tier: 1, acts: ['fire', 'reload', 'aim', 'proneAim', 'proneShoot', 'crouchAim', 'crouchFire', 'aimWalk'] },
+      grenades: { label: 'Grenades', tier: 1, acts: ['grenade', 'throwGrenade'] },
+      knife: { label: 'Knife fighting', tier: 1, acts: ['knife', 'stab'] },
+      radio: { label: 'Radio', tier: 1, acts: ['radio'] },
+      peek: { label: 'Peeking from cover', tier: 2, acts: ['peekWall', 'leanLeft', 'leanRight', 'sliceLeft', 'sliceRight'], requires: ['firearms'] },
+      flashbang: { label: 'Flash-bangs', tier: 2, acts: ['flashbang', 'throwFlash'], requires: ['grenades'] },
+      gasGrenade: { label: 'Tear gas', tier: 2, acts: ['gasGrenade'], requires: ['grenades'] },
+      medic: { label: 'First aid, carrying the wounded', tier: 2, acts: ['firstAid', 'liftCasualty', 'dragCasualty', 'fireCarry'] },
+      stoneThrow: { label: 'Diversion: a thrown stone', tier: 2, acts: ['stoneThrow'] },
+      rope: { label: 'Ropes: rappel, fast rope, zipline', tier: 3, acts: ['rappel', 'rappelQuick', 'fastRope', 'zipline'] },
+      breach: { label: 'Room breach', tier: 3, acts: ['breach'], requires: ['flashbang'] },
+      mirrorPeek: { label: 'A mirror round the corner', tier: 3, acts: ['mirrorPeek'], requires: ['peek'] },
+      takedown: { label: 'Takedown from behind', tier: 4, acts: ['takedown', 'throatCut'], requires: ['knife', 'sneak'] },
+    },
+  },
+  kungfu: {
+    label: 'Kung-fu',
+    icon: '🥋',
+    nodes: {
+      strikes: { label: 'Strikes', tier: 1, acts: ['jab', 'cross', 'hook', 'uppercut'] },
+      block: { label: 'Blocks and slips', tier: 1, acts: ['block', 'slip'] },
+      kicks: { label: 'Kicks', tier: 2, acts: ['frontKick', 'roundKick', 'lowKick'], requires: ['strikes'] },
+      flyingKick: { label: 'Flying kick', tier: 4, acts: ['flyingKick'], requires: ['kicks'] },
+    },
+  },
+  grappling: {
+    label: 'Grappling',
+    icon: '🤼',
+    nodes: {
+      clinch: { label: 'Clinch', tier: 1, acts: ['clinch'] },
+      throws: { label: 'Throws and sweeps', tier: 2, acts: ['hipThrow', 'shoulderThrow', 'footSweep'], requires: ['clinch'] },
+      escape: { label: 'Escapes', tier: 2, acts: ['escape'], requires: ['clinch'] },
+      choke: { label: 'Chokes', tier: 3, acts: ['choke'], requires: ['clinch'] },
+    },
+  },
+  kendo: {
+    label: 'Kendo / swordsmanship',
+    icon: '⚔',
+    nodes: {
+      guard: { label: 'Guard', tier: 1, acts: ['swordGuard'] },
+      cut: { label: 'Cuts', tier: 1, acts: ['cut'] },
+      thrust: { label: 'Thrusts', tier: 2, acts: ['thrust'], requires: ['guard'] },
+      parry: { label: 'Parries', tier: 3, acts: ['parry'], requires: ['guard'] },
+      quickDraw: { label: 'The quick draw (iaijutsu)', tier: 4, acts: ['quickDraw'], requires: ['cut'] },
+    },
+  },
+  swim: {
+    label: 'Swim',
+    icon: '🌊',
+    nodes: {
+      swim: { label: 'Swimming', tier: 1, acts: ['swim'] },
+      dive: { label: 'Diving', tier: 2, acts: ['dive'], requires: ['swim'] },
+      ditchGear: { label: 'Ditching gear in the water', tier: 2, acts: ['ditchGear'], requires: ['swim'] },
+    },
+  },
+  jump: {
+    label: 'Jump',
+    icon: '🦘',
+    nodes: {
+      jump: { label: 'Jumping', tier: 1, acts: ['jump'] },
+      drop: { label: 'Drops', tier: 1, acts: ['dropDown'] },
+      dropRoll: { label: 'Landing roll', tier: 2, acts: ['dropRoll'], requires: ['drop'] },
+      longJump: { label: 'Long jump', tier: 3, acts: ['longJump'], requires: ['jump'] },
+    },
+  },
+  parkour: {
+    label: 'Parkour',
+    icon: '🧗',
+    nodes: {
+      vault: { label: 'Vaults', tier: 1, acts: ['vaultSide', 'vaultStep'] },
+      roll: { label: 'Rolls', tier: 1, acts: ['rollLeft', 'rollRight', 'rollForward'] },
+      dive: { label: 'Dive into cover', tier: 2, acts: ['diveProne'] },
+      mantle: { label: 'Mantle', tier: 2, acts: ['mantle'] },
+      speedVault: { label: 'Speed vault', tier: 2, acts: ['vaultSpeed'], requires: ['vault'] },
+      slide: { label: 'Slide into cover', tier: 2, acts: ['slideCover'] },
+      climbJump: { label: 'Jump and climb', tier: 3, acts: ['climbJump'], requires: ['mantle'] },
+      rockClimb: { label: 'Rock climbing', tier: 3, acts: ['rockClimb'], requires: ['climbJump'] },
+      wallRun: { label: 'Wall run', tier: 4, acts: ['wallRun'], requires: ['climbJump'] },
+    },
+  },
+  magic: {
+    label: 'Magic',
+    icon: '✨',
+    nodes: {
+      gust: { label: 'Gust', tier: 1, acts: ['gust'] },
+      fireBolt: { label: 'Fire bolt', tier: 2, acts: ['fireBolt'] },
+      ward: { label: 'Ward (a wall of mist)', tier: 2, acts: ['ward'] },
+      telekinesis: { label: 'Telekinesis', tier: 2, acts: ['telekinesis'] },
+      blink: { label: 'Blink', tier: 3, acts: ['blink'], requires: ['ward'] },
+      telekinesisPerson: { label: 'Telekinesis on people', tier: 4, acts: ['telekinesisPerson'], requires: ['telekinesis'] },
+    },
+  },
+  cloak: {
+    label: 'Cloak (stealth)',
+    icon: '🥷',
+    nodes: {
+      sneak: { label: 'Sneaking', tier: 1, acts: ['sneak'] },
+      camouflage: { label: 'Camouflage', tier: 2, acts: ['camouflage'] },
+      shadow: { label: 'Hiding in shadow', tier: 3, acts: ['hideInShadow'], requires: ['sneak'] },
+    },
+  },
+  equipment: {
+    label: 'Equipment',
+    icon: '🎒',
+    nodes: {
+      armour: { label: 'Armour', tier: 1, acts: ['armour'] },
+      mask: { label: 'Gas mask', tier: 1, acts: ['mask'] },
+      nvg: { label: 'Night vision, thermals', tier: 2, acts: ['nvg'] },
+      headcam: { label: 'Helmet camera', tier: 2, acts: ['headcam'] },
+      heavyArmour: { label: 'Heavy armour', tier: 3, acts: ['heavyArmour'], requires: ['armour'] },
+    },
+  },
+};
+
+export const DISCIPLINE_KEYS = Object.keys(DISCIPLINES);
+/** Every node by its id: { id, d (its discipline), label, tier, acts, requires }. */
+export const NODES = {};
+/** The node an act belongs to (an act in none: anyone can do it: walk, run, crouch, side step, crawl...). */
+export const ACT_NODE = {};
+for (const [d, D] of Object.entries(DISCIPLINES))
+  for (const [id, N] of Object.entries(D.nodes)) {
+    NODES[id] = { id, d, ...N, requires: N.requires ?? [] };
+    for (const a of N.acts) ACT_NODE[a] = id;
+  }
+
+const LEVEL_TIER = { recruit: 1, regular: 2, veteran: 3, elite: 4 };
+export const TREE_LEVELS = Object.keys(LEVEL_TIER);
+
+/** The tree an archetype starts with at a level: its disciplines' nodes up to the level's tier (and what they need). */
+export function presetTree(archetype = 'soldier', level = 'regular') {
+  const A = ARCHETYPES[archetype] ?? ARCHETYPES.soldier;
+  const top = LEVEL_TIER[level] ?? 2;
+  const out = new Set();
+  for (const d of A.skills) for (const [id, N] of Object.entries(DISCIPLINES[d]?.nodes ?? {})) if (N.tier <= top) out.add(id);
+  for (const id of A.extra ?? []) if (NODES[id] && NODES[id].tier <= Math.max(top, 1)) out.add(id);
+  return closeTree([...out]);
+}
+
+/** A tree with what its nodes need dropped where that is missing (a node without its prerequisite does not count). */
+export function closeTree(ids) {
+  const have = new Set(ids.filter((id) => NODES[id]));
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const id of [...have])
+      if (!NODES[id].requires.every((r) => have.has(r))) {
+        have.delete(id);
+        changed = true;
+      }
+  }
+  return [...have];
+}
+
+/** Points: the tiers of the nodes he has. */
+export const treePoints = (ids = []) => ids.reduce((s, id) => s + (NODES[id]?.tier ?? 0), 0);
+
+/** How experienced a tree makes him, for an archetype: the highest level whose preset he (nearly) matches. */
+export function levelFromTree(ids, archetype = 'soldier') {
+  const pts = treePoints(closeTree(ids ?? []));
+  let level = 'recruit';
+  for (const L of TREE_LEVELS) if (pts >= treePoints(presetTree(archetype, L)) * 0.9) level = L;
+  return level;
+}
+
+/** How far into a discipline (0..1: the share of its points he has). */
+export function proficiency(m, d) {
+  const set = skillSet(m);
+  if (!set) return 1;
+  const nodes = Object.keys(DISCIPLINES[d]?.nodes ?? {});
+  const all = treePoints(nodes);
+  return all ? treePoints(nodes.filter((id) => set.has(id))) / all : 0;
+}
+
+/** His skills as a set (null: no tree, he can do everything). */
+export function skillSet(m) {
+  const s = m?.skills;
+  if (!s) return null;
+  if (s instanceof Set) return s;
+  if (m._skillsOf !== s) {
+    m._skillsOf = s;
+    m._skillSet = new Set(closeTree(s));
+  }
+  return m._skillSet;
+}
+
+/** Has he learnt it? (An act no node holds: anyone can.) */
+export function knows(m, act) {
+  const node = ACT_NODE[act];
+  if (!node) return true;
+  const set = skillSet(m);
+  return !set || set.has(node);
+}
+
+/** Acts done lying down (all a man who can only crawl does). */
+const LYING = new Set(['crawl', 'proneAim', 'proneShoot', 'fire', 'aim', 'reload', 'radio', 'grenade', 'throwGrenade', 'stab', 'knife', 'firstAid', 'mask']);
+/** Acts that need both arms. */
+const TWO_HANDED = new Set(['fire', 'reload', 'aim', 'proneAim', 'proneShoot', 'crouchAim', 'crouchFire', 'aimWalk', 'mantle', 'climbJump', 'rockClimb', 'rappel', 'rappelQuick', 'fastRope', 'zipline', 'clinch', 'hipThrow', 'shoulderThrow', 'choke', 'liftCasualty', 'fireCarry']);
+
+/** Does his body let him (his wounds: legs out, he only crawls; an arm out, nothing two-handed)? */
+export function bodyAllows(m, act) {
+  if (m?.dead) return false;
+  if (m?.crawling && !LYING.has(act)) return false;
+  const armOut = (m?.wounds?.armL ?? 0) > 0 || (m?.wounds?.armR ?? 0) > 0;
+  if (armOut && TWO_HANDED.has(act)) return false;
+  return true;
+}
+
+/** May he do it now: his weapon allows it, he has learnt it, his body lets him. */
+export function can(m, act) {
+  return weaponAllows(m?.handling ? m.handling : handKind(m ?? {}), act) && knows(m, act) && bodyAllows(m, act);
+}
+
+/** Why not (for a message, the rig's greyed buttons): '' when he can. */
+export function whyNot(m, act) {
+  const wk = m?.handling ? m.handling : handKind(m ?? {});
+  if (!weaponAllows(wk, act)) return weaponWhyNot(wk, act);
+  if (!knows(m, act)) {
+    const N = NODES[ACT_NODE[act]];
+    return `Not trained: ${N.label} (${DISCIPLINES[N.d].label})`;
+  }
+  if (!bodyAllows(m, act)) return m?.crawling ? 'Not while he can only crawl' : 'Not with an arm out of use';
+  return '';
+}
+
+/** What stands in for an evade move he cannot do (a roll: a side step; a forward roll: a dive into cover). */
+const EVADE_FALLBACK = { rollLeft: ['sidestepLeft'], rollRight: ['sidestepRight'], rollForward: ['diveProne'] };
+/** The evade move he does for the one wanted, or null (ai/evade.js). */
+export function evadeFor(m, want) {
+  if (can(m, want)) return want;
+  for (const alt of EVADE_FALLBACK[want] ?? []) if (can(m, alt)) return alt;
+  return null;
+}

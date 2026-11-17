@@ -43,6 +43,7 @@
  *  - Hit zones: cylinders on the bones (head, torso, pelvis, arms, legs) with a damage
  *    multiplier each, for picking; they can be shown.
  */
+import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { SC } from './sculpt.js';
 import { makeOperatorMaterial } from './shader.js';
@@ -4032,8 +4033,9 @@ export class OperatorFigure {
   }
   /** May he do act (a clip name: a roll, crawl, a parkour move...) with the weapon in his hands? (ai/weapons.js) */
   allows(act) {
-    // (the flame gun's tanks on his back rule out what they rule out, whatever is in his hands)
-    return handlingAllows(this.parts.tanks?.parent === this.bones.chest ? 'torch' : this.handling, act) && handlingAllows(this.handling, act);
+    // (the flame gun's tanks on his back rule out what they rule out, whatever is in his hands;
+    // and what he has not learnt, if he has a skill tree: this.skills, ai/skills.js)
+    return handlingAllows(this.parts.tanks?.parent === this.bones.chest ? 'torch' : this.handling, act) && handlingAllows(this.handling, act) && knows(this, act);
   }
   /**
    * His primary weapon: 'rifle', 'shotgun', 'pistol' or 'mg' (not for a flame trooper): the

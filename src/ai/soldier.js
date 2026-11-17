@@ -18,6 +18,7 @@
  *  - Under heavy fire from one side (several enemies close together over there, or men
  *    being hit), someone throws a grenade that way and shouts it ("Frag out!").
  */
+import { knows } from './skills.js';
 import { recoilSpec } from './recoil.js';
 import { EXPERIENCE, nerveOf } from './experience.js';
 import { applyKit, PRIMARY, SIDEARM } from './loadout.js';
@@ -182,7 +183,7 @@ export function manage(sq, m, dt, enemies) {
   // no weapon (unarmed, or dry with the knife gone): fists, feet and throws (ai/melee.js)
   if (m.weapon !== 'fists' && m.noKnife && m.dry && near && nd < CLEAR) m.weapon = 'fists';
   if (m.weapon === 'fists') return near && nd < HAND_RANGE ? handFight(sq, m, near, nd, dt) : false;
-  if (near && nd < CLOSE && m.weapon !== 'knife' && !m.crawling && !(m.wounds?.armR)) {
+  if (near && nd < CLOSE && m.weapon !== 'knife' && !m.crawling && !(m.wounds?.armR) && knows(m, 'knife')) {
     switchTo(sq, m, 'knife');
     return true;
   }

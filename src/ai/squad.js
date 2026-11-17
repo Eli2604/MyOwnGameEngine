@@ -102,6 +102,7 @@
  * For the renderer each member gets: anim (clip name), aimAt, path / pathI, cover, track (where he went, [x, z]),
  * signal { text, until }, moving, speed.
  */
+import { knows } from './skills.js';
 import { analyse, openGround, moveGroup, endGroup, stepGroups, clearTo, stepClearing, joinUp, doorOnPath, startBreach, breachStep } from './tactics.js';
 import { probe, moveFor, ability, geoFor, durFor, rootAt, rootEnd, costOf, surface, clear, MOVES as PK_MOVES, STEP, DROP_MIN } from './parkour.js';
 import { pickRoll, startRoll, stepRoll, worthRolling } from './evade.js';
@@ -1250,7 +1251,7 @@ export class SquadAI {
     m.yaw = (m.yaw ?? 0) + Math.max(-rate * dt, Math.min(rate * dt, dy));
   }
   armed(m) {
-    return !m.unarmed && m.canFire !== false;
+    return !m.unarmed && m.canFire !== false && knows(m, 'fire');
   }
 
   /** Each bound: send the moving team to cover nearer the threat. */
@@ -1960,7 +1961,7 @@ export class SquadAI {
         }
       }
       // under heavy fire from one side: a grenade that way (not too close to his own men), shouted
-      const heavy = !lie && m.squad !== 'MG' && m.grenades > 0 && this.time >= (this.heavyCd ?? 0) ? heavyFire(this, al, this.seen ?? []) : null;
+      const heavy = !lie && m.squad !== 'MG' && m.grenades > 0 && knows(m, 'grenade') && this.time >= (this.heavyCd ?? 0) ? heavyFire(this, al, this.seen ?? []) : null;
       if (heavy && dist2(m.p, heavy) > 7 && dist2(m.p, heavy) < 26 && !this.host.members().some((o) => o.squad && !o.dead && dist2(o.p, heavy) < 7.5)) {
         m.grenades--;
         this.heavyCd = this.time + 9;
@@ -1978,7 +1979,7 @@ export class SquadAI {
       const friendsNear = this.host.members().some((o) => o.squad && !o.dead && dist2(o.p, T) < 7.5);
       // the threat dug in (not moved for a while): tear gas to flush it out, if the team has masks
       // (they pull them on first: sim/gas.js)
-      if (covering && !lie && (m.gasNades ?? 0) > 0 && this.time >= (this.gasCd ?? 0) && d > 8 && d < 28 && this.time - this.threatT > 8 && !friendsNear) {
+      if (covering && !lie && (m.gasNades ?? 0) > 0 && knows(m, 'gasGrenade') && this.time >= (this.gasCd ?? 0) && d > 8 && d < 28 && this.time - this.threatT > 8 && !friendsNear) {
         const team = this.members().filter((o) => !o.dead);
         if (team.every((o) => o.kit?.mask)) {
           m.gasNades--;
@@ -1994,7 +1995,7 @@ export class SquadAI {
           continue;
         }
       }
-      if (covering && !lie && m.squad !== 'MG' && m.grenades > 0 && this.grenadeCd <= 0 && d > 8 && d < 24 && this.phase === 'bound' && !friendsNear) {
+      if (covering && !lie && m.squad !== 'MG' && m.grenades > 0 && knows(m, 'grenade') && this.grenadeCd <= 0 && d > 8 && d < 24 && this.phase === 'bound' && !friendsNear) {
         m.grenades--;
         this.grenadeCd = 14 + Math.random() * 8;
         this.setAnim(m, 'throwGrenade');

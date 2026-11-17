@@ -26,6 +26,7 @@ import { PATROL_PARAMS, drawnPatrol } from '../ai/patrol.js';
 import { ROLES, ROLE_KEYS, PRIMARY, ARMOUR, PACK, defaultComposition, codesFor, fullKit, kitMass, mobility, loadSummary } from '../ai/loadout.js';
 import { LEVELS, RANKS, defaultRank } from '../ai/experience.js';
 import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit } from '../ai/archetypes.js';
+import { presetTree, levelFromTree, closeTree } from '../ai/skills.js';
 
 const G = { team: 'Team', exp: 'Experience & temper', wpn: 'Weapons per role', kit: 'Team kit', fire: 'Fire', senses: 'Senses & lights', strat: 'Strategy on contact', threat: 'Threat & place' };
 /** Per-role weapon params: wpn_<role>, 'role' (the role's own: ai/loadout.js ROLES) or a primary. */
@@ -94,6 +95,7 @@ export default {
         loadout: m.loadout,
         squadRole: m.role,
         archetype: m.archetype,
+        ...(m.skills ? { skills: m.skills } : {}),
         rank: m.rank,
         kit: m.kit,
         fitness: m.fitness,
@@ -156,7 +158,10 @@ export function squadMen(p = {}) {
     const code = codes[i];
     const own = per[i] ?? {};
     // the team's level ('mixed': a veteran leader, a recruit as rifleman two, the rest regulars)
-    const skill = own.skill && LEVELS.includes(own.skill) ? own.skill : p.skill && p.skill !== 'mixed' ? p.skill : role === 'leader' && code === 'CMD' ? 'veteran' : i === 3 && code === 'R2' && (role === 'rifleman' || role === 'flame') ? 'recruit' : 'regular';
+    const archetype0 = ARCHETYPES[own.archetype] ? own.archetype : ARCHETYPES[p.archetype] ? p.archetype : 'soldier';
+    // his own skill tree (ai/skills.js): it sets how experienced he is, unless that is given too
+    const ownTree = Array.isArray(own.skills) ? closeTree(own.skills) : null;
+    const skill = own.skill && LEVELS.includes(own.skill) ? own.skill : ownTree ? levelFromTree(ownTree, archetype0) : p.skill && p.skill !== 'mixed' ? p.skill : role === 'leader' && code === 'CMD' ? 'veteran' : i === 3 && code === 'R2' && (role === 'rifleman' || role === 'flame') ? 'recruit' : 'regular';
     // the kit: the role's, the team's settings, the role's weapon, then this man's own fields
     const over = {};
     const w = p[`wpn_${role}`];
@@ -180,13 +185,15 @@ export function squadMen(p = {}) {
     if (p.packs && p.packs !== 'role' && PACK[p.packs] && role !== 'flame') over.pack = p.packs;
     over.rope = role === 'rope' || coil.has(i);
     // what he is deployed as (ai/archetypes.js): its kit over the team's, his own fields over that
-    const archetype = ARCHETYPES[own.archetype] ? own.archetype : ARCHETYPES[p.archetype] ? p.archetype : 'soldier';
+    const archetype = archetype0;
+    // (a soldier with no tree of his own can do all he could before there were trees; the other archetypes start with theirs)
+    const skills = ownTree ?? (archetype === 'soldier' ? null : presetTree(archetype, skill));
     const kit = fullKit(role, { ...over, ...archetypeKit(archetype), ...(own.kit ?? {}) });
     const fitness = Number.isFinite(own.fitness) ? own.fitness : p.fitness ?? 0.5;
     const [x, z] = startAt(i, n, i >= n && role === 'drone');
     const W = kitMass(kit);
     return {
-      role, code, skill, kit, fitness, archetype,
+      role, code, skill, kit, fitness, archetype, skills,
       discipline: Number.isFinite(own.discipline) ? own.discipline : p.discipline ?? 0.5,
       rank: own.rank && RANKS.includes(own.rank) ? own.rank : defaultRank(skill, role),
       loadout: PRIMARY[kit.primary].loadout,

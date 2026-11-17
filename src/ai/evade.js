@@ -29,6 +29,7 @@
  */
 import { mono, clear } from './parkour.js';
 import { handKind, evadeKind } from './weapons.js';
+import { evadeFor } from './skills.js';
 import { nerveOf } from './experience.js';
 
 /** The rolls: their clip duration (s) and the distance the root goes (m). */
@@ -147,7 +148,7 @@ export function pickRoll(m, t, host = {}) {
   // the weapon in his hands may rule a roll out (ai/weapons.js): a side step, or a dive into cover, stands in
   const wk = handKind(m);
   for (const [want0, y0] of tries) {
-    const kind = evadeKind(wk, want0);
+    const kind = m.skills ? evadeFor(m, want0) : evadeKind(wk, want0); // (his skills too: ai/skills.js)
     if (!kind) continue;
     const y = wrap(y0);
     // (it must go the way it is meant to: the root's direction against the way out)

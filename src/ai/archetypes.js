@@ -5,7 +5,8 @@
  *    work, until then the knight and the samurai fight with a knife and their fists);
  *  - `outfit`: how the figure looks (operator/rig.js setOutfit: accessories on the bones over the
  *    one sculpt, the uniform recoloured: `cloth` rgb, how much of the camouflage it replaces);
- *  - `skills`: the skill tree it starts with (ai/skills.js: disciplines and their acts);
+ *  - `skills`: the skill tree it starts with (ai/skills.js: disciplines and their acts), and
+ *    `extra`: single nodes of other disciplines (the knife, until the swords come);
  *  - `style`: how it fights (keeps its distance, closes in).
  * Everything here is plain data: the editor, the rig and the AI read it.
  */
@@ -14,7 +15,7 @@ export const ARCHETYPES = {
     label: 'Soldier',
     kit: {},
     outfit: { id: 'soldier', cloth: null },
-    skills: ['military', 'swim', 'jump', 'parkour', 'equipment'],
+    skills: ['military', 'cloak', 'swim', 'jump', 'parkour', 'equipment'],
     style: { range: 'firearm' },
   },
   knight: {
@@ -22,6 +23,7 @@ export const ARCHETYPES = {
     kit: { primary: 'none', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
     outfit: { id: 'knight', cloth: [0.18, 0.2, 0.42], mix: 1, metal: [0.62, 0.63, 0.66] },
     skills: ['kendo', 'grappling', 'equipment', 'jump'],
+    extra: ['knife'],
     style: { range: 'melee' },
   },
   magician: {
@@ -43,6 +45,7 @@ export const ARCHETYPES = {
     kit: { primary: 'none', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
     outfit: { id: 'samurai', cloth: [0.12, 0.13, 0.2], mix: 1, lacquer: [0.42, 0.08, 0.06], trim: [0.7, 0.58, 0.25] },
     skills: ['kendo', 'grappling', 'jump', 'cloak'],
+    extra: ['knife'],
     style: { range: 'melee' },
   },
 };

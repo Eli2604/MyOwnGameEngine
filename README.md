@@ -2359,6 +2359,22 @@ list (*Deployed as*). The outfits are pieces on the bones over the one sculpt
 carrier, helmet and pack taken off. Until the swords come (with the anatomy), knights and samurai
 fight with the knife and their fists, and magicians and kung-fu fighters bare-handed.
 
+**Skill tree** (`ai/skills.js`): ten disciplines (military, kung-fu, grappling,
+kendo, swim, jump, parkour, magic, cloak, equipment), each of nodes.
+- **Nodes**: each unlocks acts (the move and clip names the AI already uses: a roll, a speed vault,
+  a flashbang, a rappel, a hip throw...), may need other nodes first, and has a tier (1 basic to 4
+  master).
+- **Who has a tree**: `m.skills` (node ids) is a man's tree. A soldier without one can do everything,
+  as before. The other archetypes start with their disciplines' nodes up to their level
+  (`presetTree`), and a tree of his own in the Men list sets how experienced he is
+  (`levelFromTree`).
+- **The gate**: `can(m, act)` is his weapon (`ai/weapons.js`), what he has learnt, and his body
+  (only crawling: what is done lying down; an arm out: nothing two-handed). `whyNot` says which
+  ("Not trained: Speed vault (Parkour)").
+- **Where it applies**: parkour (`ability`), evasion (a roll not learnt: a side step), hand-to-hand
+  (a pure grappler clinches and throws), peeking, ropes, the knife, firing, grenades, flash-bangs,
+  tear gas, and the figure's own `allows` (the rig's greyed buttons).
+
 Every enemy is drawn as a sculpted, rigged soldier (`src/operator/`), built once in the browser
 (in workers, a few seconds) and shared by all of them; until it is ready (and in Node) the old
 guard figures stand in.

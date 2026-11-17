@@ -29,6 +29,7 @@
  * moves them as before (bounding, investigating).
  */
 
+import { knows } from './skills.js';
 import { TIMES } from './soldier.js';
 
 const NARROW = 1.6; // m: narrower than this, a file
@@ -459,7 +460,7 @@ function doorAhead(sq, g) {
 
 export function startBreach(sq, g, room, doorP) {
   const al = g.men.filter((m) => !m.dead);
-  const thrower = al.filter((m) => m.squad !== 'MG' && ((m.flashbangs ?? 2) > 0 || (m.gasNades ?? 0) > 0)).sort((a, b) => d2(a.p, doorP) - d2(b.p, doorP))[0];
+  const thrower = al.filter((m) => m.squad !== 'MG' && (((m.flashbangs ?? 2) > 0 && knows(m, 'flashbang')) || ((m.gasNades ?? 0) > 0 && knows(m, 'gasGrenade')))).sort((a, b) => d2(a.p, doorP) - d2(b.p, doorP))[0];
   (sq.cleared ??= new Set()).add(room.key);
   if (!thrower) return;
   // into the room: its middle (or ~3 m past the door)
@@ -504,7 +505,7 @@ export function breachStep(sq, g, dt) {
     // tear gas instead, if he has it and every man of the team has his mask (sim/gas.js): masks
     // on, the canister in, and in once it has filled the room
     const team = sq.members().filter((o) => !o.dead);
-    if ((m.gasNades ?? 0) > 0 && team.every((o) => o.kit?.mask)) {
+    if ((m.gasNades ?? 0) > 0 && knows(m, 'gasGrenade') && (!knows(m, 'flashbang') || !((m.flashbangs ?? 2) > 0) || team.every((o) => o.kit?.mask))) {
       m.gasNades--;
       for (const o of team) if (!o.maskOn && o.maskAt == null) o.maskAt = sq.time + 3;
       sq.setAnim(m, 'throwGrenade');

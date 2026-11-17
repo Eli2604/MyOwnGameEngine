@@ -18,6 +18,7 @@
  *  - The eye is where the peek puts it (ai/perception.js eyeOf, from m.peek), so a peek reveals what
  *    is there, and his head shows to the enemy while it lasts (headOf).
  */
+import { knows } from './skills.js';
 import { HANDLING, handKind } from './weapons.js';
 import { EXPERIENCE } from './experience.js';
 
@@ -77,6 +78,8 @@ export function choosePeek(m, opts, rand = Math.random) {
     const sl = s === 'left' ? 'sliceLeft' : 'sliceRight';
     if (opts[sl]) cand.push({ clip: sl, w: 0.5 * (s === natural ? 1 : 0.8) });
   }
+  // (the ones he has learnt: ai/skills.js)
+  for (let i = cand.length - 1; i >= 0; i--) if (!knows(m, cand[i].clip)) cand.splice(i, 1);
   if (!cand.length) return null;
   // the less predictable: away from what he did last time
   for (const c of cand) if (c.clip === m.lastPeek) c.w *= 1 - 0.8 * T.vary;

@@ -59,6 +59,7 @@
  *   ropePoint(rope, s)        the point s m down it from the top
  *   nearRope(sim, p, r)       a rope whose top (or, for a cable, whose high end) is within reach
  */
+import { knows } from './skills.js';
 import { bodyLanding } from '../sim/impact.js';
 import { HANDLING, handKind } from './weapons.js';
 
@@ -179,6 +180,7 @@ function loadK(m) {
 export function startRope(sim, m, rope) {
   if (!m || !rope || m.dead || m.rope || m.crawling || !KINDS.includes(rope.kind)) return false;
   if (m.wounds?.armL && m.wounds?.armR) return false;
+  if (!knows(m, { fastrope: 'fastRope', zipline: 'zipline', rappel: 'rappel' }[rope.kind])) return false; // (not trained: ai/skills.js)
   const w = sim.world;
   const L = ropeLength(rope);
   const others = onRope(w, rope);

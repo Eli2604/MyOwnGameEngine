@@ -17,6 +17,7 @@
  *    vaults, shorter drops; a heavy load: lower climbs, or none).
  */
 import { handKind, allows, paceOf, dropMax } from './weapons.js';
+import { knows } from './skills.js';
 
 /** Rises he simply steps up (stairs, a kerb) and drops he steps down. */
 export const STEP = 0.45;
@@ -211,19 +212,20 @@ export function ability(m = {}) {
   const carry = m.carry ?? (m.squad === 'MG' ? 30 : m.squad === 'UAV' ? 27 : 22);
   const wk = handKind(m);
   const no = {};
-  for (const k of ['vaultSpeed', 'vaultSide', 'vaultStep', 'slideCover']) if (!allows(wk, k)) no[k] = true;
+  // (ruled out by the weapon in his hands, or not learnt: ai/skills.js)
+  for (const k of ['vaultSpeed', 'vaultSide', 'vaultStep', 'slideCover']) if (!allows(wk, k) || !knows(m, k)) no[k] = true;
   return {
     wounded,
     carry,
     weapon: wk,
     // wounded: no climbing at all; loaded: the jump climb only so high, very heavy none
-    climb: wounded || carry > 38 || !allows(wk, 'climbJump') ? 0 : carry > 28 ? 1.9 : LIMITS.climb[1],
-    mantle: !wounded && carry <= 38 && allows(wk, 'mantle'),
+    climb: wounded || carry > 38 || !allows(wk, 'climbJump') || !knows(m, 'climbJump') ? 0 : carry > 28 ? 1.9 : LIMITS.climb[1],
+    mantle: !wounded && carry <= 38 && allows(wk, 'mantle') && knows(m, 'mantle'),
     vaultK: (wounded ? 1.6 : carry > 28 ? 1.1 : 1) * paceOf(wk, 'vaultSide'), // how much slower his vaults are
     mantleK: paceOf(wk, 'mantle'),
     climbK: paceOf(wk, 'climbJump'),
     drop: Math.min(wounded ? 1.5 : LIMITS.drop[1], dropMax(wk)),
-    roll: !wounded && allows(wk, 'dropRoll'),
+    roll: !wounded && allows(wk, 'dropRoll') && knows(m, 'dropRoll'),
     no, // moves the weapon rules out
   };
 }
