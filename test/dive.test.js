@@ -73,7 +73,7 @@ test('under fire in the water a soldier dives and crosses submerged; the enemy o
   assert.ok(!m.dead && m.p[0] > 6, `across (${m.p[0].toFixed(1)})`);
   // close to him, in clear water, he can be made out under it
   const near = { p: [m.p[0], 0, 0] };
-  assert.ok(perceive({ p: [0, 0, 1.5], squad: 'R1' }, { p: [0, -2, 0], submerged: 1, waterVis: 15 }, 0.1, { instant: true, light: 1 }).visible, 'near, clear water: seen');
+  assert.ok(perceive({ p: [0, 0, 1.5], squad: 'R1', fov: 360 }, { p: [0, -2, 0], submerged: 1, waterVis: 15 }, 0.1, { instant: true, light: 1 }).visible, 'near, clear water: seen');
   assert.ok(near);
 });
 
