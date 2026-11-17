@@ -1,3 +1,4 @@
+import { headcamStrike } from '../ai/intel.js';
 import { hitAt, pathThrough, PENETRATION, WOUND_TYPE, toLocal } from './anatomy.js';
 import { projectileCandles } from './candleHits.js';
 import { radioStrike } from '../ai/comms.js';
@@ -96,6 +97,8 @@ export function wound(sim, e, zone, kind, p, dir, opts = {}) {
   // gone, and it took some of the round
   const radio = zone === 'torso' && kind !== 'knife' && kind !== 'fist' && radioStrike(e, p, dir);
   if (radio) w.events.push({ type: 'radioHit', pos: p.slice(), time: w.time, name: e.unit ?? '' });
+  // through the camera on his headset (ai/intel.js): his view no longer reaches the command
+  if (zone === 'head' && kind !== 'knife' && kind !== 'fist' && headcamStrike(e, p)) w.events.push({ type: 'radioHit', pos: p.slice(), time: w.time, name: 'headcam' });
   // (a blade put in where the armour is not: opts.underArmour)
   if (!opts.underArmour && armourStops(e, zone, kind, () => sim.rand())) {
     sim.ai?.damage(e, kind === 'knife' ? 2 : 6 * W.dmg);

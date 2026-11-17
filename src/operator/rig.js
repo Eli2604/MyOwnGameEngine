@@ -4687,6 +4687,23 @@ export class OperatorFigure {
       this.headFrame.add(g);
       return g;
     });
+    // the headset camera (ai/intel.js): a small box on the left ear cup, its lens forward, a cable down
+    flags.headcam = show('headcam', !!k.headcam, () => {
+      const g = new THREE.Group();
+      const cam = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.026, 0.045), this.A.black);
+      cam.position.set(0.112, 0.0, 0.035);
+      g.add(cam);
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.012, 10), mat('#20303a'));
+      lens.rotation.x = Math.PI / 2;
+      lens.position.set(0.112, 0.0, 0.062);
+      g.add(lens);
+      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.14, 6), this.A.black);
+      cable.position.set(0.105, -0.08, 0.0);
+      cable.rotation.z = 0.15;
+      g.add(cable);
+      this.headFrame.add(g);
+      return g;
+    });
     // armour: none, the carrier (soft or plates), heavy (shoulder pads on the upper arms)
     this.setArmour(k.armour !== 'none');
     flags.armour = k.armour;

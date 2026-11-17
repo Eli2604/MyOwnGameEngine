@@ -1,3 +1,4 @@
+import { stepIntel } from '../ai/intel.js';
 import { PRIMARY as PRIMARY_KIT } from '../ai/loadout.js';
 import { knows } from '../ai/skills.js';
 import { EXPERIENCE } from '../ai/experience.js';
@@ -339,6 +340,8 @@ export class Simulation {
         }
         this.squads = [...this.squadMap.values()];
         for (const s of this.squads) s.step(dt);
+        // the headcams to the command's board, its contacts back to the linked teams (ai/intel.js)
+        stepIntel(w, this.squads);
       }
       this.ai.debrisHits();
     }
@@ -1759,6 +1762,8 @@ export class Simulation {
       squadSkills: squad[0]?.squadSkills ?? null,
       // an ambush to lay (the model's Mission: ai/ambush.js)
       ambush: squad[0]?.ambush ?? null,
+      // (the world: the command's intel board, ai/intel.js)
+      world: w,
       event: (ev) => w.events.push({ ...ev, time: w.time, unit }),
       members: () => w.enemies,
       solid: (x, y, z) => this.ai.solidAt(x, y, z),

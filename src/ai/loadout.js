@@ -119,6 +119,7 @@ export const KIT_FIELDS = {
   gas: { min: 0, max: 4, step: 1, label: 'Tear-gas grenades (CS)' },
   mask: { bool: true, label: 'Gas mask' },
   mirror: { bool: true, label: 'Inspection mirror (to look round a corner)' },
+  headcam: { bool: true, label: 'Headset camera (streams what he sees to the command: ai/intel.js)' },
   pack: { options: Object.keys(PACK), label: 'Backpack' },
   armour: { options: Object.keys(ARMOUR), label: 'Armour' },
   helmet: { bool: true, label: 'Helmet' },
@@ -140,7 +141,7 @@ export const KIT_FIELDS = {
 
 /** A rifleman's kit: the reference load (mobility() 1.0 on the AI's speeds). */
 export const BASE_KIT = Object.freeze({
-  primary: 'rifle', mags: 5, sidearm: 'carbine', sideMags: 2, frag: 2, smoke: 1, flash: 2, gas: 0, mask: false, pack: 'assault', armour: 'plates', helmet: true, nvg: false,
+  primary: 'rifle', mags: 5, sidearm: 'carbine', sideMags: 2, frag: 2, smoke: 1, flash: 2, gas: 0, mask: false, pack: 'assault', armour: 'plates', helmet: true, nvg: false, headcam: false,
   radio: 'handheld', rope: false, medkit: 'ifak', drone: false, breach: false, knife: true, torch: true, water: 1,
   fins: false, breather: 'none', drybag: false, weights: 0, diveWorn: false,
 });

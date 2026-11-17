@@ -84,3 +84,4 @@ when it is decided or done.
 - Film cameras: one track only; a dissolve needs touching clips; framing ignores roll.
 - The gate: sentries walk straight to the barrier; no driver gets out to open an unmanned gate;
   ordinary doors are not managed gates.
+- Intel board (ai/intel.js): drones (squad.intel) report a point, not a hostile, and are not on the board yet; the command post's monitor wall (render-to-texture from each headcam) and its orders to linked teams are not built.

@@ -2576,6 +2576,23 @@ or a manpack in his pack. A man without a kit has a handheld.
 - **Intel**: what the other teams see reaches a team by radio within 60 m, and without the radio
   only from men near enough to shout (25 m).
 
+### The headset camera and the command's intel board (ai/intel.js)
+
+The kit's **Headset camera** (`headcam`): a small camera on the left ear cup of his headset,
+cabled to his radio.
+- **Linked**: a working set, the camera whole, not jammed (`w.jammers`: comms jamming; GNSS
+  jamming leaves the radio alone), and within the set's range of the command post if the world
+  has one (`w.commandPost`: a handheld 1.5 km, a manpack 6 km).
+- **The board** (`w.intel[side]`): each linked man streams what he sees; it reaches the command
+  after the link's latency (1 s) and ages out after 60 s (its confidence falling meanwhile). The
+  feeds (one per streaming man) are listed for a monitor wall.
+- **Back to the teams**: a linked team knows what the board knows, however far off it was seen
+  (`knownHostiles`), and the command says so on the radio once: "Bravo, Command: two hostiles
+  300 metres north-east of your position, seen by Alpha".
+- **Cut**: a round through the camera (a head hit at his left ear) stops his view reaching the
+  board, his radio still working; a shot radio, jamming or range cut the link. Without it a team
+  works off what it sees and hears itself.
+
 ### Squads: senses, the commander's calls, cover
 
 Fire teams also find their enemy themselves: they see hostiles as far as fog, smoke and darkness

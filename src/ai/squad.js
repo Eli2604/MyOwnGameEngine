@@ -102,6 +102,7 @@
  * For the renderer each member gets: anim (clip name), aimAt, path / pathI, cover, track (where he went, [x, z]),
  * signal { text, until }, moving, speed.
  */
+import { boardContacts } from './intel.js';
 import { ambushOn, startAmbush, stepAmbush } from './ambush.js';
 import { radioPeers, hasRadio, lostFromNet, VOICE_R } from './comms.js';
 import { knows } from './skills.js';
@@ -1505,6 +1506,8 @@ export class SquadAI {
         if (fm.length && dist2(centroid(fm), c) < (net.has(f) ? SHARE_R : VOICE_R)) for (const h of f.seen ?? []) if (!h.dead) out.add(h);
       }
     }
+    // (linked to the command: what its board knows, from the headcams of any team: ai/intel.js)
+    if (this.host.world) for (const h of boardContacts(this.host.world, this, KNOWN_T)) out.add(h);
     return [...out];
   }
   /** Sightings, noises, losing contact; the commander's calls on gear, silence and backup. */
@@ -1521,6 +1524,7 @@ export class SquadAI {
     for (const m of al) if (m.peek) peeking(m, now);
     let seen = null, nSeen = 0;
     this.seen = [];
+    this.spotBy = new Map(); // (who of them sees each: their headcams stream it, ai/intel.js)
     const c0 = centroid(al);
     const hostiles = H.hostiles?.() ?? [];
     for (const h of hostiles) {
@@ -1536,6 +1540,7 @@ export class SquadAI {
         const los = H.sightLine ? (a, b) => H.sightLine(a, b) : () => H.lineOfSight?.(m.p, h.p) ?? true;
         const r = perceive(m, h, dt, { now, range: R, los, light: 1, eye, at, expect: this.threat, prof: senseProfile(m, 'human') });
         if (r.seen && (!spot || r.d < spot.d)) spot = { m, d: r.d };
+        if (r.seen) (this.spotBy.get(h) ?? this.spotBy.set(h, []).get(h)).push(m);
       }
       if (!spot) continue;
       spot = spot.m;
