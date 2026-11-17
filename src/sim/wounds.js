@@ -1,3 +1,4 @@
+import { projectileCandles } from './candleHits.js';
 import { radioStrike } from '../ai/comms.js';
 import { MATERIALS } from './materials.js';
 import { emitSound, LOUDNESS } from '../ai/perception.js';
@@ -287,6 +288,8 @@ export function shoot(sim, from, dir, { shooter = null, player = null, range = 8
   // the shot, for the sound: the report from the muzzle, the crack of the round past whoever it
   // goes by (audio/sound.js; your own shots you hear from the walk-through)
   const B = BALLISTICS[weapon] ?? BALLISTICS.rifle;
+  // a candle or a wall torch on its way is knocked off (sim/candleHits.js); the round goes on
+  projectileCandles(sim, from, end);
   w.events.push({ type: 'shot', pos: from.slice(), end: end.slice(), weapon, speed: B.v, energy: B.E, by: shooter ? 'ai' : 'player', time: w.time });
   if (best?.enemy) {
     best.wound = wound(sim, best.enemy, best.zone, weapon, best.p, d);

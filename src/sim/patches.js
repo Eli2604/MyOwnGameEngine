@@ -105,7 +105,8 @@ export class DetailPatches {
     const k = this.reach > 0 ? this.reach : 1;
     if (this.enabled && cam) {
       const near = this.list
-        .filter((p) => p.wanted())
+        // (a candle knocked off its holder lies drawn as it fell: no upright candle in detail: sim/candleHits.js)
+        .filter((p) => p.wanted() && !p.ht.fallen)
         .map((p) => {
           const d = dist(p.ht.pos, cam);
           return { p, d, size: -d, level: pickLevel(-d, [[-p.near * k, -p.far * k]], p.awake ? 0 : 1) };

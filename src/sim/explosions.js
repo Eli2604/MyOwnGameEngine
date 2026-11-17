@@ -13,6 +13,7 @@ import { launchVoxel } from './vessels.js';
 import { fellTree } from './trees.js';
 import { blastVehicles } from '../physics/vehicleCore.js';
 import { stepCanister } from './gas.js';
+import { projectileCandles } from './candleHits.js';
 
 /**
  * Explosions (hand grenades) and gas pipes.
@@ -333,6 +334,12 @@ export function stepProjectiles(sim, dt) {
         if (type === 'arrow') for (let c = 0; c < 3; c++) g.v[c] *= 1 - 0.02 * sdt;
         const prev = g.p.slice();
         for (let c = 0; c < 3; c++) g.p[c] += g.v[c] * sdt;
+        // a candle or a wall torch in its way (no voxels of their own: sim/candleHits.js): knocked off,
+        // and the arrow, spent on it, drops; its burning rag lights a candle that is out as it passes
+        if (type === 'arrow' && !g.spentOnCandle && projectileCandles(sim, prev, g.p, { burning: (g.burnLeft ?? 25) > 0 })) {
+          g.spentOnCandle = true;
+          for (let c = 0; c < 3; c++) g.v[c] *= 0.04;
+        }
         // enemies in the way
         if ((type === 'arrow' || type === 'rocket') && sim.hitEnemy && sim.hitEnemy(g.p, type, g)) {
           hit = true;

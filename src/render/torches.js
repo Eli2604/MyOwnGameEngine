@@ -252,6 +252,14 @@ export class TorchRenderer {
         it.wick.visible &&= lv === 0;
         const q = live && ht.flamePos ? ht.flamePos : ht.pos;
         it.obj.position.set(q[0], q[1], q[2]);
+        // knocked off its holder (sim/candleHits.js): it lies on its side the way it was pushed
+        if (ht.fallen && !it.lying) {
+          it.lying = true;
+          const fd = ht.fallDir ?? [1, 0, 0];
+          const l = Math.hypot(fd[0], fd[2]) || 1;
+          it.obj.rotation.set((fd[2] / l) * (Math.PI / 2), 0, (-fd[0] / l) * (Math.PI / 2));
+          if (it.body?.[2]) it.body[2].visible = false; // (its dish stays on the holder)
+        }
         if (live) size = Math.max(0.35, Math.min(1.4, Math.sqrt(ht.power / 70)));
       }
       // a torch whose head is in detail (sim/patches.js): the patch's pitch and rags are the

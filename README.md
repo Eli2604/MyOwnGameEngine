@@ -1590,6 +1590,13 @@ instead (`world.airPressure: true`; the **Temple** scenario does):
   flickers the nearer it is to going out (`ht.wind`, render/torches.js).
 - In the walk-through **E** by a candle blows it out. Held in the fire torch's flame (tool 2), a
   candle or torch that is out lights again (`relight`).
+- **Arrows and rounds** meet candles and wall torches, though these have no voxels of their own
+  (`sim/candleHits.js`).
+  - A hit knocks it off its holder: it falls to what is under it and lies there, drawn on its side.
+    Its flame mostly goes out. If it stays lit it sets what it lands on alight, if that burns (an
+    altar cloth).
+  - An arrow that hits one is spent and drops.
+  - A fire arrow passing close to a candle that is out lights it.
 
 **Spider webs** (model `spiderWeb`, editor group *Furniture & props*; `sim/webs.js`,
 `render/webs.js`):
