@@ -159,14 +159,50 @@ export function stepSuv(c, dt, env = {}) {
   c.air = M.Fz.every((f) => f <= 0);
 }
 
-/** The ground under a wheel at (x, z): sampled again once it has moved 2 cm. */
-function groundOf(c, env, i, x, z, from) {
+/** The ground at (x, z) (a cache by the centimetre: the samples of a wheel's cast share it). */
+function groundAt(c, env, x, z, from) {
+  const C = (c.md.gcache ??= new Map());
+  const k = Math.round(x * 50) * 1e6 + Math.round(z * 50);
+  let g = C.get(k);
+  if (!g) {
+    g = env.ground?.(x, z, from) ?? { y: 0, mu: 1, road: true };
+    if (!g || !Number.isFinite(g.y)) g = { y: -1e9, mu: 0 };
+    if (C.size > 4000) C.clear();
+    C.set(k, g);
+  }
+  return g;
+}
+/** Where along the wheel (×R ahead of its centre) its cast samples the ground. */
+export const CAST = [-1, -0.9, -0.75, -0.45, -0.2, 0, 0.2, 0.45, 0.75, 0.9, 1];
+/**
+ * The wheel cast against the ground (PLAN.md 11 step 4): its circle (radius R, in the plane it rolls
+ * in) against the ground under points ahead of and behind its centre. The ground it stands on
+ * as if flat: the most its circle is pushed up by any of them ({ y }), and which way that push
+ * leans (`lean`: dx/h of the point that pushes most: a kerb ahead pushes it back and up, so it
+ * climbs it rather than going through it). Its grip: the ground's under its centre.
+ */
+function castGround(c, env, i, x, z, ux, uz, R, from) {
   const M = c.md;
-  const at = M.gndAt[i];
-  if (at && Math.abs(at[0] - x) < 0.02 && Math.abs(at[1] - z) < 0.02 && M.gnd[i]) return M.gnd[i];
-  const g = env.ground?.(x, z, from) ?? { y: 0, mu: 1, road: true };
-  M.gnd[i] = g && Number.isFinite(g.y) ? g : { y: -1e9, mu: 0 };
-  M.gndAt[i] = [x, z];
+  let best = -1e9, lean = 0, mid = null, wallA = 0, wallB = 0;
+  const axle = M.zu[i];
+  for (const k of CAST) {
+    const dx = k * R;
+    const g = groundAt(c, env, x + ux * dx, z + uz * dx, from);
+    if (k === 0) mid = g;
+    // (higher than its axle: a wall, not a kerb: it pushes the wheel back, never up)
+    if (g.y > axle - 0.03 && k !== 0) {
+      if (dx > 0) wallA = Math.max(wallA, R - dx + 0.02);
+      else wallB = Math.max(wallB, R + dx + 0.02);
+      continue;
+    }
+    const h = Math.max(Math.sqrt(R * R - dx * dx), 0.15 * R);
+    const y = g.y - (R - h); // (the flat ground that pushes the circle as much)
+    if (y > best + 1e-4) {
+      best = y;
+      lean = dx / h;
+    }
+  }
+  M.gnd[i] = { ...mid, y: best, lean: clamp(lean, -1.2, 1.2), wall: wallA - wallB };
   return M.gnd[i];
 }
 
@@ -256,9 +292,11 @@ export function subStepSuv(c, h, env) {
     const q = K[i];
     const wx = c.x + q.x * fx + q.y * rx, wz = c.z + q.x * fz + q.y * rz;
     pts.push([wx, wz]);
-    const g = groundOf(c, env, i, wx, wz, zs + 0.5);
     const flat = c.flats?.[i];
     const Rr = flat ? R0 - 0.07 : R0;
+    // (the way it rolls: the body's forward turned by its steering)
+    const dS = M.delta[i];
+    const g = castGround(c, env, i, wx, wz, fx * Math.cos(dS) + rx * Math.sin(dS), fz * Math.cos(dS) + rz * Math.sin(dS), Rr, zs + 0.5);
     // the tyre: squashed into the ground
     // (past ~9 cm the rim takes it: stiff, but no more than a hard knock)
     const pen = Math.min(Rr - (M.zu[i] - g.y), 0.12);
@@ -436,9 +474,12 @@ export function subStepSuv(c, h, env) {
     if (Math.abs(w) <= dw) w = 0;
     else w -= Math.sign(w) * dw;
     M.w[i] = w;
-    // into the body's frame, at the patch
-    const bx = Fx * cd + Fy * sd;
-    const by = -Fx * sd + Fy * cd;
+    // into the body's frame, at the patch; a kerb's push back on the wheel (its cast leans)
+    let Fk = -M.Fz[i] * (g.lean ?? 0);
+    // a wall in its way: a stiff push back on the wheel (and damped going into it)
+    if (g.wall) Fk += -6e5 * g.wall - (Math.sign(g.wall) === Math.sign(vLong) ? 4e4 * vLong : 0);
+    const bx = (Fx + Fk) * cd + Fy * sd;
+    const by = -(Fx + Fk) * sd + Fy * cd;
     Fxb += bx;
     Fyb += by;
     Mz += q.y * bx - q.x * by;

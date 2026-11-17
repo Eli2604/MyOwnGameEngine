@@ -204,3 +204,26 @@ test('rounds into its parts: a tyre goes flat (and pulls), the radiator leaks (i
   carHit(ctx, d, hB.k, 30, hB.p, [1, 0, 0], { part: hB.part });
   assert.ok(d.partDmg.bumperR > 0 && !d.zdmg, 'the bumper only');
 });
+
+test('the wheels are cast against the ground: it rolls up a kerb (pushed back and up as it meets it); a wall it does not climb', () => {
+  const step = (hgt) => ({ ground: (x) => ({ y: x > 6 ? hgt : 0, mu: 1, road: true }) });
+  const go = (hgt) => {
+    const env = step(hgt);
+    const c = ready();
+    run(c, 1, env);
+    let maxDec = 0, prevU = 0;
+    for (let i = 0; i < 120 * 12 && c.x < 14; i++) {
+      run(c, 1 / 120, env, { throttle: 0.35, brake: 0, steer: 0 });
+      if (c.x > 3) maxDec = Math.max(maxDec, (prevU - c.u) * 120);
+      prevU = c.u;
+    }
+    return { c, maxDec };
+  };
+  const kerb = go(0.15);
+  assert.ok(kerb.c.x > 12, `over the kerb: x ${kerb.c.x.toFixed(1)}`);
+  assert.ok(Math.abs(kerb.c.y - 0.15) < 0.05, `up on it: y ${kerb.c.y.toFixed(2)}`);
+  assert.ok(kerb.maxDec > 1.5, `it felt it: a jolt of ${kerb.maxDec.toFixed(1)} m/s²`);
+  const wall = go(0.6);
+  assert.ok(wall.c.x < 6.2, `a 0.6 m step stops it: x ${wall.c.x.toFixed(2)}`);
+  assert.ok(wall.c.md.w.every(Number.isFinite) && wall.c.md.zu.every((z) => z < 0.6), 'not through it, not on it');
+});
