@@ -47,6 +47,7 @@ export default {
     killZ: { value: -15, min: -60, max: 60, step: 0.5, label: 'Ambush: kill zone Z (m from the team)', group: G.threat },
     killR: { value: 5, min: 2, max: 15, step: 0.5, label: 'Ambush: kill zone radius (m)', group: G.threat },
     lure: { value: 'auto', options: ['auto', 'noise', 'none'], label: 'Ambush: lure (a stone into the zone; auto: if a man has learnt it)', group: G.threat },
+    laid: { value: true, label: 'Ambush: already laid when the scene starts (each man in place, hidden)', group: G.threat },
     springWhen: { value: 'half', options: ['any', 'half', 'all'], label: 'Ambush: spring when (any / half / all of those seen are in the zone)', group: G.threat },
     training: { value: 'all', options: ['all', 'recruit', 'regular', 'veteran', 'elite'], label: 'Training (what the team has drilled together: its strategies, drills, comms; all: everything)', group: G.team },
     archetype: { value: 'soldier', options: ARCHETYPE_KEYS, label: 'Deployed as (soldier, knight, magician, kung-fu fighter, samurai: their look, kit and skills; each man can be another in the Men list)', group: G.team },
@@ -65,6 +66,7 @@ export default {
     armourLevel: { value: 'plates', options: Object.keys(ARMOUR).filter((k) => k !== 'none'), label: 'Armour when worn (soft: a vest against pistol rounds and fragments; plates; heavy: side plates, shoulders)', group: G.kit },
     nvg: { value: 'leader', options: ['leader', 'all', 'none'], label: 'Night vision (the leader, everyone, no one)', group: G.kit },
     gas: { value: 'none', options: ['none', 'masks', 'masks and tear gas'], label: 'Gas: masks (everyone), and a tear-gas grenade each (thrown into a room before they go in, or to flush a held position: sim/gas.js)', group: G.kit },
+    headcams: { value: false, label: 'Headset cameras: each man streams what he sees to the command; linked teams share it (ai/intel.js)', group: G.kit },
     packs: { value: 'role', options: ['role', ...Object.keys(PACK)], label: 'Backpacks (role: an assault pack, the radio operator and the rope man a rucksack)', group: G.kit },
     // their weapons' recoil (ai/recoil.js: physical from the cartridge and the weapon, times this) and fire mode
     recoil: { value: 1, min: 0, max: 3, step: 0.05, label: 'Weapon recoil (× the physical)', group: G.fire },
@@ -112,7 +114,7 @@ export default {
         discipline: m.discipline,
         aggression: p.aggression ?? 0.5,
         threat: area || p.mission === 'ambush' ? undefined : [p.threatX ?? 0, p.level ?? 0, p.threatZ ?? -20],
-        ...(p.mission === 'ambush' ? { ambush: { zone: [p.killX ?? 0, p.level ?? 0, p.killZ ?? -15], r: p.killR ?? 5, lure: p.lure ?? 'auto', spring: p.springWhen ?? 'half' } } : {}),
+        ...(p.mission === 'ambush' ? { ambush: { zone: [p.killX ?? 0, p.level ?? 0, p.killZ ?? -15], r: p.killR ?? 5, lure: p.lure ?? 'auto', spring: p.springWhen ?? 'half', laid: p.laid !== false } } : {}),
         ...(area ? { area, routeStart: -1, guard: true } : {}),
         skill: m.skill,
         armour: m.kit.armour !== 'none',
@@ -192,6 +194,7 @@ export function squadMen(p = {}) {
     else if (p.nvg === 'none') over.nvg = false;
     if (p.gas === 'masks' || p.gas === 'masks and tear gas') over.mask = true;
     if (p.gas === 'masks and tear gas') over.gas = 1;
+    if (p.headcams) over.headcam = true;
     if (p.packs && p.packs !== 'role' && PACK[p.packs] && role !== 'flame') over.pack = p.packs;
     over.rope = role === 'rope' || coil.has(i);
     // what he is deployed as (ai/archetypes.js): its kit over the team's, his own fields over that

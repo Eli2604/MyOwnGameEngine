@@ -39,7 +39,7 @@ export function ambushSpots(zone, r, from, n, solid, offset = AMBUSH_DEFAULTS.of
   const R = r + offset;
   const out = [];
   const tries = [];
-  for (let k = 0; k < 15; k++) tries.push(base + ((k / 14) - 0.5) * (Math.PI * 150) / 180);
+  for (let k = 0; k < 15; k++) tries.push(base + ((k / 14) - 0.5) * (Math.PI * 100) / 180);
   const clearTo = (p) => {
     // (a line into the zone at a crouched man's eye: nothing solid in it past the first metre)
     const d = Math.hypot(zone[0] - p[0], zone[2] - p[2]);
@@ -58,9 +58,16 @@ export function ambushSpots(zone, r, from, n, solid, offset = AMBUSH_DEFAULTS.of
     return false;
   };
   const cand = tries.map((a) => {
-    const p = [zone[0] + Math.cos(a) * R, zone[1], zone[2] + Math.sin(a) * R];
-    const free = !solid(p[0], p[1] + 0.5, p[2]) && !solid(p[0], p[1] + 1.2, p[2]);
-    return { a, p, ok: free && (clearTo(p) || coverAt(p)), cover: coverAt(p) };
+    // along this bearing: out from R up to 6 m further, the first free spot with cover just in front
+    // of it (a hedge, a wall, a bank to lie behind and fire over); none: the spot at R
+    const at = (rr) => [zone[0] + Math.cos(a) * rr, zone[1], zone[2] + Math.sin(a) * rr];
+    const free = (p) => !solid(p[0], p[1] + 0.5, p[2]) && !solid(p[0], p[1] + 1.2, p[2]);
+    for (let rr = R; rr <= R + 6; rr += 0.5) {
+      const p = at(rr);
+      if (free(p) && coverAt(p)) return { a, p, ok: true, cover: true };
+    }
+    const p = at(R);
+    return { a, p, ok: free(p) && clearTo(p), cover: false };
   });
   const good = cand.filter((c) => c.ok);
   const pool = good.length >= n ? good : cand;
@@ -95,6 +102,19 @@ export function startAmbush(sq) {
   });
   sq.silentUntil = Infinity;
   sq.gear && (sq.gear.light = false);
+  // laid before the scene starts (o.laid: the model's "already in place"): each man at his spot, down, hidden
+  if (o.laid) {
+    for (const [m, p] of A.spots) {
+      m.p = [p[0], m.p[1], p[2]];
+      m.path = null;
+      m.exposure = knows(m, 'camouflage') ? CONCEALED * 0.6 : CONCEALED;
+      m.size = LYING;
+      m.lookAt = A.zone.slice();
+      m.yaw = Math.atan2(A.zone[0] - p[0], A.zone[2] - p[2]);
+    }
+    A.phase = 'wait';
+    A.waitT = sq.time;
+  }
   return A;
 }
 

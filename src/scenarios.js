@@ -463,6 +463,38 @@ export const SCENARIOS = {
       { type: 'wall', params: { length: 10, height: 0.8, thickness: 0.4, material: 'concrete' }, x: 116, y: 'auto', z: 20, rotation: 90 },
     ],
   },
+  ambushValley: {
+    name: 'Ambush in the valley (squad tree, headset cameras, command intel)',
+    description: 'A red team has drilled the ambush (the squad tree, ai/squadSkills.js): it lies hidden behind a low hedge above the road, a kill zone marked on it. A blue patrol (Alpha, headset cameras on) walks down the road towards it; the red team waits, low and still, throws a stone into the zone to draw them in, and springs it when they are in it ("ambush, ambush, fire!"). Alpha’s cameras stream what they see to the command; Bravo, waiting far up the valley, is told on the radio ("Bravo, Command: four hostiles … seen by Alpha") and knows of them although it cannot see them (ai/intel.js). A low hedge hides them (they lie behind it and fire over it).',
+    world: { size: [124, 6, 46], h: 0.25, ground: 'grass' },
+    weather: w({ ambient: 14, humidity: 0.8, fog: 0.4, windSpeed: 2, windDir: 0, time: 9, season: 'autumn' }),
+    timeScale: 1,
+    view: { camera: [40, 16, 4] },
+    walkStart: { p: [10, null, 6], yaw: 0 },
+    objects: [
+      { type: 'road', params: { length: 122, width: 4 }, x: 62, z: 20 },
+      { type: 'hedge', params: { length: 30, height: 1.2, thickness: 0.7 }, x: 60, z: 30.4 },
+      // (Bravo waits behind a wall, out of the ambush's sight)
+      { type: 'wall', params: { length: 12, height: 2.6, thickness: 0.4, material: 'concrete' }, x: 110, z: 9, rotation: 90 },
+      { type: 'squad', params: { unit: 'Charlie', side: 'red', size: 4, mission: 'ambush', killX: 0, killZ: -12, killR: 5, lure: 'noise', springWhen: 'half', training: 'veteran' }, x: 60, z: 32 },
+      { type: 'squad', params: { unit: 'Alpha', side: 'blue', size: 4, headcams: true, threatX: 112, threatZ: 0 }, x: 4, z: 20 },
+      { type: 'squad', params: { unit: 'Bravo', side: 'blue', size: 4, headcams: true, threatX: 2, threatZ: 0 }, x: 117, z: 7 },
+    ],
+  },
+  arena: {
+    name: 'Arena: knights, samurai and kung-fu fighters (archetypes, swords, anatomy)',
+    description: 'Three teams deployed as different humans (ai/archetypes.js: their outfits over the soldier figure, their skill trees): knights with longswords (blue), samurai with katanas (red) and a pair of kung-fu fighters bare-handed (green). They close and fight hand to hand: sword cuts and thrusts go through the anatomy (sim/anatomy.js: a cut opens the vessels it reaches, a thrust what it goes through), blood loss and shock take them down (sim/physiology.js). Press Y in the walk-through for x-ray (bones) or echo (vessels) vision. Their skill trees: Rig › Skills.',
+    world: { size: [40, 6, 30], h: 0.2, ground: 'grass' },
+    weather: w({ ambient: 20, humidity: 0.5, windSpeed: 1, windDir: 0, time: 16, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [20, 9, 31] },
+    walkStart: { p: [20, null, 27], yaw: -Math.PI / 2 },
+    objects: [
+      { type: 'squad', params: { unit: 'Alpha', side: 'blue', size: 4, archetype: 'knight', threatX: 14, threatZ: 0 }, x: 11, z: 15 },
+      { type: 'squad', params: { unit: 'Bravo', side: 'red', size: 4, archetype: 'samurai', threatX: -14, threatZ: 0 }, x: 29, z: 15 },
+      { type: 'squad', params: { unit: 'Charlie', side: 'green', size: 2, archetype: 'kungfu', threatX: 0, threatZ: 8, riflemen: 'unarmed' }, x: 20, z: 6 },
+    ],
+  },
   crag: {
     name: 'Crag: rock climbing (a cliff, a slab, an overhang)',
     description: 'Three faces of rock side by side on a meadow: a vertical cliff (medium holds), a slab leaning back (easy) and an overhang (hard), a climber on each going up, resting on top and abseiling down again: watch his hands and feet on the holds, his hips out on the slab and tucked in under the overhang. Walk up to one (Walk through), E to get on: you climb it in third person, W/A/S/D for the next move that way (hold the key), your hands and feet on its holds: jugs, crimps, ledges, pockets, slopers, cracks (models/climbRock.js). On the slab your hips come out over your feet; on the overhang your arms do the work, and your forearms pump on poor holds (watch the bars): Q to shake one out, or you come off. E at the top to top out, X to let go.',
