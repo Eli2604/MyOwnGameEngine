@@ -452,6 +452,15 @@ export const SCENARIOS = {
     view: { camera: [-16, 7, 12] },
     objects: [{ type: 'temple', params: {}, x: 22, z: 14 }],
   },
+  suvTrack: {
+    name: 'Test track: the luxury SUV (per-wheel dynamics)',
+    description: 'A concrete test pad with a large luxury SUV (a 2.1 t all-wheel-drive SUV class, an original vehicle): walk up to the driver door, E to get in, W/S/A/D to drive. It runs on its own per-wheel dynamics (sim/suvDynamics.js): air springs and anti-roll bars (it rolls in a turn, dives under braking), Magic Formula tyres, a torque converter and an 8-speed automatic, a clutch coupling that sends torque forward as the rear slips, open differentials, ABS, traction control and ESP. 0–100 km/h in ~5.4 s; 100–0 in ~38 m.',
+    world: { size: [200, 8, 70], h: 0.25, ground: 'concrete' },
+    weather: w({ ambient: 18, humidity: 0.5, windSpeed: 1, windDir: 0, time: 14, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [14, 4, 42] },
+    objects: [{ type: 'suv', params: {}, x: 20, z: 35 }],
+  },
   crag: {
     name: 'Crag: rock climbing (a cliff, a slab, an overhang)',
     description: 'Three faces of rock side by side on a meadow: a vertical cliff (medium holds), a slab leaning back (easy) and an overhang (hard). Walk up to one (Walk through), E to get on: you climb it in third person, W/A/S/D for the next move that way (hold the key), your hands and feet on its holds: jugs, crimps, ledges, pockets, slopers, cracks (models/climbRock.js). On the slab your hips come out over your feet; on the overhang your arms do the work, and your forearms pump on poor holds (watch the bars): Q to shake one out, or you come off. E at the top to top out, X to let go.',

@@ -1,3 +1,4 @@
+import { suvSpec, makeSuv, stepSuv } from './suvDynamics.js';
 import { MATERIALS, MAT } from './materials.js';
 import { carSpec, makeCar, subStep, carRot, carToWorld, setMode, startEngine, stopEngine, sfx, massOf, hasEnergy, wheelPhase, CAR_SUBSTEP } from './carPhysics.js';
 import { FRESH, crushCells } from './batteries.js';
@@ -84,12 +85,13 @@ export function carSeats(S) {
 }
 
 /** A car of the world (or of a test: no world): its dynamics, seats, the voxels it is made of (owner). */
-export function newCar(params = {}, { x = 0, y = 0, z = 0, yaw = 0, owner = -1, id } = {}) {
-  const spec = carSpec(params);
-  const c = makeCar(spec, { x, y, z, yaw });
+export function newCar(params = {}, { x = 0, y = 0, z = 0, yaw = 0, owner = -1, id, suv = false } = {}) {
+  // (the luxury SUV: its own dynamics, per wheel: sim/suvDynamics.js; models/suv.js)
+  const spec = suv ? suvSpec(params) : carSpec(params);
+  const c = suv ? makeSuv(spec, { x, y, z, yaw }) : makeCar(spec, { x, y, z, yaw });
   return Object.assign(c, {
     isCar: true, kind: 'car', type: 'car', id: id ?? `car-${owner}`, owner, params: { ...params },
-    label: spec.heavy ? (spec.L >= 5 ? 'truck' : 'jeep') : 'car',
+    label: suv ? 'Luxury SUV' : spec.heavy ? (spec.L >= 5 ? 'truck' : 'jeep') : 'car',
     seats: carSeats(spec), body: null, drive: null, player: false, burning: false, wrecked: false,
     cruise: spec.heavy ? 11 : 13,
   });
@@ -100,9 +102,9 @@ export function initCars(w) {
   if (w.cars) return w.cars;
   w.cars = [];
   (w.objectTree ?? []).forEach((e, k) => {
-    if (e?.rec?.type !== 'car') return;
+    if (e?.rec?.type !== 'car' && e?.rec?.type !== 'suv') return;
     const o = w.origins?.[k] ?? [e.rec.x ?? 0, w.h, e.rec.z ?? 0];
-    w.cars.push(newCar(e.rec.params ?? {}, { x: o[0], y: o[1], z: o[2], yaw: ((e.rec.rotation ?? 0) * Math.PI) / 180, owner: k }));
+    w.cars.push(newCar(e.rec.params ?? {}, { x: o[0], y: o[1], z: o[2], yaw: ((e.rec.rotation ?? 0) * Math.PI) / 180, owner: k, suv: e.rec.type === 'suv' }));
   });
   w.carOwners = new Set(w.cars.map((c) => c.owner));
   for (const c of w.cars) c.world = w;
@@ -491,7 +493,8 @@ export function stepCarList(cars, dt, ctx = {}) {
   for (const c of active) carEnv(c, ctx);
   for (let s = 0; s < n; s++) {
     for (const c of active) {
-      subStep(c, ds, c._env);
+      if (c.spec.dyn === 'multibody') stepSuv(c, ds, c._env);
+      else subStep(c, ds, c._env);
       if (w?.mat) groundDrag(c, ds); // (what the soft ground, its ruts, a belly on the ground hold back)
     }
     if (cars.length > 1) collideCars(cars, ctx);
@@ -721,7 +724,7 @@ export function placeAboard(c) {
 export function stepCars(sim, dt) {
   const w = sim.world;
   if (!w.cars) {
-    if (!(w.objectTree ?? []).some((e) => e?.rec?.type === 'car')) return;
+    if (!(w.objectTree ?? []).some((e) => e?.rec?.type === 'car' || e?.rec?.type === 'suv')) return;
     initCars(w);
   }
   if (!w.cars.length) return;

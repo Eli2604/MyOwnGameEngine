@@ -147,3 +147,22 @@ test('idling in drive at a standstill it creeps, steadily (no blow-up); the brak
   run(c, 3, FLAT, { throttle: 0, brake: 1, steer: 0 });
   assert.ok(Math.abs(c.u) < 0.05, 'held');
 });
+
+test('in a world: the SUV model is a car of the world on its own dynamics; driven, it goes', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const sim = createSimulation({ world: { size: [60, 6, 16], h: 0.2, ground: 'concrete' }, objects: [{ type: 'suv', params: {}, x: 8, z: 8 }], noFire: true });
+  sim.step(sim.dt);
+  const c = sim.world.cars[0];
+  assert.equal(c.label, 'Luxury SUV');
+  assert.equal(c.spec.dyn, 'multibody');
+  c.running = true;
+  c.md.we = 800 / 9.549;
+  setMode(c, 'D');
+  c.player = true;
+  for (let i = 0; i < 240; i++) {
+    c.input = { throttle: 0.4, brake: 0, steer: 0, handbrake: false };
+    sim.step(sim.dt);
+  }
+  assert.ok(c.x > 20, `it went: x ${c.x.toFixed(1)}`);
+  assert.ok(Math.abs(c.y - sim.world.h) < 0.3 && c.md.Fz.every((f) => f > 1000), 'on its wheels on the ground');
+});

@@ -2576,6 +2576,27 @@ or a manpack in his pack. A man without a kit has a handheld.
 - **Intel**: what the other teams see reaches a team by radio within 60 m, and without the radio
   only from men near enough to shout (25 m).
 
+### The luxury SUV (models/suv.js, sim/suvDynamics.js)
+
+Scenario **Test track**: a large luxury all-wheel-drive SUV (its class: ~4.93 m, 2.1 t, a turbo V6
+of ~250 kW, an 8-speed automatic, air suspension; an original vehicle). Get in and drive it like
+the other cars. It runs on its own dynamics, per wheel (the other cars keep their axle model):
+- **Body and corners**: a sprung body with heave, pitch and roll on four unsprung corners (air
+  springs for ~1.3 Hz, digressive dampers, bump and rebound stops, anti-roll bars, roll
+  centres). It dives under braking, squats under power and rolls in a turn; on a block one
+  corner up, the diagonal wheels unload.
+- **Tyres**: a Magic Formula for each, with load sensitivity, combined slip and relaxation lengths
+  (smooth at a standstill too). A flat tyre runs lower, drags and pulls the car to its side.
+- **Drivetrain**: a torque converter (multiplying from a stall, locked up once moving), an 8-speed
+  automatic, the rear driven and the front through a clutch coupling that takes more as the
+  rear slips, open differentials (a light wheel spins).
+- **Aids**: ABS (each wheel held at the tyre's peak slip), traction control (the engine trimmed),
+  ESP (the outer front braked when it oversteers, the inner rear when it pushes wide).
+- **Figures**: 0–100 km/h in ~5.4 s, 100–0 km/h in ~38 m (ABS; locked wheels: further), ~0.95 g
+  on a 40 m skid pad, understeering.
+- Next (PLAN.md 11): the wheel shape cast against kerbs and debris, its parts (doors and bonnet on
+  hinges), part hits, dents, parts torn off.
+
 ### Rock climbing (models/climbRock.js, ai/climb.js, walk/rockClimb.js)
 
 Scenario **Crag**: a cliff, a slab and an overhang side by side. Walk up to a face and press E.

@@ -49,7 +49,8 @@ export const VEHICLE_PHYSICS = {
   boat: ENV === 'legacy' ? 'legacy' : 'core',
   heli: ENV === 'legacy' ? 'legacy' : 'core',
 };
-export const vehiclePhysics = (v, kind) => (v?.physics === 'legacy' || v?.physics === 'core' ? v.physics : VEHICLE_PHYSICS[kind]);
+// (the SUV's own per-wheel model, sim/suvDynamics.js: 'multibody')
+export const vehiclePhysics = (v, kind) => (v?.physics === 'legacy' || v?.physics === 'core' || v?.physics === 'multibody' ? v.physics : VEHICLE_PHYSICS[kind]);
 export const isCore = (v, kind) => vehiclePhysics(v, kind) === 'core';
 
 export const VEHICLE_DT = 1 / 120;
