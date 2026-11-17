@@ -328,6 +328,8 @@ export function placeObject(world, obj, ownerIndex = -1) {
   // electric power (sim/power.js): generators (a wind turbine, a solar park) and loads (a camp) on a grid
   for (const g of built.generators ?? []) (world.generators ??= []).push({ ...g, owner: ownerIndex, p: toWorld(...g.p), check: g.check && toWorld(...g.check), ...(g.n ? { n: dirToWorld(g.n) } : {}), ...(g.panelChecks ? { panelChecks: g.panelChecks.map((q) => toWorld(...q)) } : {}), heading: rot });
   for (const ld of built.loads ?? []) (world.loads ??= []).push({ ...ld, owner: ownerIndex, p: toWorld(...ld.p) });
+  // climbing rocks (models/climbRock.js; ai/climb.js): where the face is, which way it looks; its holds found when first climbed
+  for (const cr of built.climbRocks ?? []) (world.climbRocks ??= []).push({ ...cr, owner: ownerIndex, origin: toWorld(0, 0, 0), heading: rot, R: Array.from(R) });
   // spider webs (models/spiderWeb.js; sim/webs.js anchors them on what is round them)
   for (const wb of built.webs ?? []) (world.webs ??= []).push({ ...wb, owner: ownerIndex, p: toWorld(...wb.p), n: dirToWorld(wb.n) });
   // what stirs the water and the air (sim/stirrers.js), and the loose things it can carry
