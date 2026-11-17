@@ -18,6 +18,7 @@
  *  - Under heavy fire from one side (several enemies close together over there, or men
  *    being hit), someone throws a grenade that way and shouts it ("Frag out!").
  */
+import { canTakedown } from './takedown.js';
 import { knows } from './skills.js';
 import { recoilSpec } from './recoil.js';
 import { EXPERIENCE, nerveOf } from './experience.js';
@@ -200,6 +201,22 @@ export function manage(sq, m, dt, enemies) {
   // no weapon (unarmed, or dry with the knife gone): fists, feet and throws (ai/melee.js)
   if (m.weapon !== 'fists' && m.noKnife && m.dry && near && nd < CLEAR) m.weapon = 'fists';
   if (m.weapon === 'fists') return near && nd < HAND_RANGE ? handFight(sq, m, near, nd, dt) : false;
+  // up close behind one who has not noticed him: the takedown (ai/takedown.js), quiet
+  if (m.takedownAt != null) {
+    if (t >= m.takedownAt) {
+      const h = m.takedownOf;
+      m.takedownAt = m.takedownOf = null;
+      if (h && canTakedown(m, h)) sq.host.takedown?.(m, h);
+    }
+    return true;
+  }
+  if (near && canTakedown(m, near)) {
+    m.takedownAt = t + 0.45;
+    m.takedownOf = near;
+    sq.face(m, near.p, 1, 10);
+    sq.setAnim(m, 'stab', 0.8);
+    return true;
+  }
   if (near && nd < CLOSE && m.weapon !== 'knife' && !m.crawling && !(m.wounds?.armR) && knows(m, 'knife')) {
     switchTo(sq, m, 'knife');
     return true;

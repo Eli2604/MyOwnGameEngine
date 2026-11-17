@@ -1400,6 +1400,29 @@ export class Simulation {
     w.structureDirty = true;
   }
 
+  /**
+   * The takedown from behind (ai/takedown.js): e's knife across h's throat, a hand over his mouth.
+   * The wound at the front of his neck (the carotids: sim/anatomy.js), down at once, hardly a sound.
+   * e: a man, or you ({ p }).
+   */
+  takedown(e, h) {
+    const w = this.world;
+    if (!h || h.dead) return false;
+    const P = posed(h).find((x) => x.seg.id === 'neck');
+    const c = P ? toWorld(h, [(P.a[0] + P.b[0]) / 2, (P.a[1] + P.b[1]) / 2, (P.a[2] + P.b[2]) / 2 + 0.025]) : [h.p[0], h.p[1] + 1.5, h.p[2]];
+    // (drawn across him, from his left to his right)
+    const s = Math.sin(h.yaw ?? 0);
+    const k = Math.cos(h.yaw ?? 0);
+    const dir = [-k, 0, s];
+    h.lastHitT = w.time;
+    wound(this, h, 'head', 'knife', [c[0] - dir[0] * 0.03, c[1], c[2] - dir[2] * 0.03], dir, { underArmour: true });
+    this.ai?.damage(h, Math.max(1000, (h.health ?? 0) + 1));
+    h.silenced = true;
+    emitSound(w, { pos: c, loudness_dB: 28, kind: 'takedown', source: e?.unit ? e : null });
+    w.events.push({ type: 'takedown', pos: c, time: w.time, by: e?.unit ?? 'player' });
+    return true;
+  }
+
   glassNoise(i) {
     const w = this.world;
     const p = w.center(...w.coords(i));
@@ -1827,6 +1850,8 @@ export class Simulation {
           this.ai.damage(h, 25);
         }
       },
+      // the takedown from behind (ai/takedown.js; the simulation does it: Simulation.takedown)
+      takedown: (e, h) => (foe(h) ? this.takedown(e, h) : false),
       // a sword (ai/soldier.js swordFight): a cut where armour is not (the neck, an arm, a leg), a
       // thrust into the body (plates may turn it); a man with a sword who has learnt to parry may
       // turn it aside (ai/skills.js kendo)

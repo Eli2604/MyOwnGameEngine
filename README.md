@@ -2508,6 +2508,15 @@ and feet.
 - **How to switch it**: **Y** in the walk-through cycles normal / x-ray / echo; `?vision=xray|echo`;
   a film camera's **Vision**.
 
+### The takedown from behind (ai/takedown.js)
+
+Up close (1.3 m) behind a man who has not noticed him, the knife across his throat and a hand over
+his mouth: a cut throat (the carotids), down at once, a sound of under 30 dB.
+- **When**: only from behind (more than 120° off the way he faces: he sees ~200° forward), with
+  the knife, having learnt it (the military node *Takedown from behind*, which needs *Sneaking*).
+- **The AI** does it in close combat when it finds itself there.
+- **You**: **G** behind a guard who has not seen you does it instead of a punch.
+
 ### Radios that can be shot (ai/comms.js)
 
 Each man carries the set his kit says: none, a handheld in a pouch high on the left of his chest,

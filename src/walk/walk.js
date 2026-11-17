@@ -1,3 +1,4 @@
+import { canTakedown } from '../ai/takedown.js';
 import * as THREE from 'three';
 import { defaultSpawn, spawnFloor } from '../sim/createSimulation.js';
 import { SoundScape } from '../audio/sound.js';
@@ -592,6 +593,15 @@ export class Walkthrough {
       if (Math.abs(e.p[1] - this.pos.y) > 1.2 || d >= bd || (dx * fwd[0] + dz * fwd[1]) / (d || 1) < 0.5) continue;
       best = e;
       bd = d;
+    }
+    // behind one who has not noticed you, within reach: the takedown (ai/takedown.js), not a punch
+    const meT = { p: [this.pos.x, this.pos.y, this.pos.z], yaw: Math.atan2(fwd[0], fwd[1]) };
+    if (best && what === 'punch' && canTakedown(meT, best)) {
+      this.meleeCd = w.time + 1.2;
+      this.arm = { mode: 'swing', t: 0 };
+      sim.takedown(null, best);
+      this.say('Takedown – silent', 1.5);
+      return { hit: true, takedown: true };
     }
     const n = (this.meleeN = (this.meleeN ?? 0) + 1);
     const kind = playerMove(what, bd, n);

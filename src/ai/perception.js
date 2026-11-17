@@ -284,6 +284,10 @@ const keyOf = (t) => t.key ?? t.id ?? (t.head && !t.squad ? 'player' : t);
  * the object itself; a target handed over as a new object each time (no id) is the one he had
  * near where it is now. Old ones are forgotten.
  */
+/** How far obs has noticed target (0..1: 1 seen), from what he remembers (ai/takedown.js). */
+export function awarenessOf(obs, target) {
+  return obs?.aware?.get(keyOf(target))?.a ?? 0;
+}
 function memoryOf(obs, target, at, now) {
   const mem = (obs.aware ??= new Map());
   let k = keyOf(target);
