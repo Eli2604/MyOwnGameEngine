@@ -2345,6 +2345,20 @@ deployed as (an archetype). Senses (`SENSES.human`), the rig's object (`select({
 What was saved with `soldier` (a scene's rig selection, a film's subject ids, declared impacts,
 a sense profile) is read as the human (`normalizeKind`, `normalizeSubjectId`).
 
+**Archetypes** (`ai/archetypes.js`): what a human is deployed as. Each is a kit, an outfit, the
+skills it starts with and how it fights:
+- **Soldier**: as before.
+- **Knight**: great helm, breast- and backplate, pauldrons, greaves, a tabard with a cross.
+- **Samurai**: lacquered kabuto with its neck guard and crest, dō, sode, skirt plates.
+- **Magician**: robe, hood and mantle, a staff with a glowing stone.
+- **Kung-fu fighter**: dark clothes, a red sash and headband, wrist wraps.
+
+The squad model's *Deployed as* sets the team's archetype; each man can be another in the Men
+list (*Deployed as*). The outfits are pieces on the bones over the one sculpt
+(`OperatorFigure.setOutfit`), with the uniform recoloured (the shader's `uCloth`) and the soldier's
+carrier, helmet and pack taken off. Until the swords come (with the anatomy), knights and samurai
+fight with the knife and their fists, and magicians and kung-fu fighters bare-handed.
+
 Every enemy is drawn as a sculpted, rigged soldier (`src/operator/`), built once in the browser
 (in workers, a few seconds) and shared by all of them; until it is ready (and in Node) the old
 guard figures stand in.

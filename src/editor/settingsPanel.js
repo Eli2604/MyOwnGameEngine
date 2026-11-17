@@ -13,6 +13,7 @@
  * Everything is a change of the scene (undo, redo, saved with it); a change of the team's makeup
  * (a role, the number of men) rebuilds the panel.
  */
+import { ARCHETYPES, ARCHETYPE_KEYS } from '../ai/archetypes.js';
 import { squadMen } from '../models/squad.js';
 import { guardKit } from '../models/enemy.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, loadSummary } from '../ai/loadout.js';
@@ -59,7 +60,7 @@ export function squadFolders(gui, ob, change, rebuild) {
     setTeam(team());
     men().forEach((m, i) => lines[i]?.(m.summary));
   };
-  const fm = remember(gui.addFolder('Men (each soldier: role, experience, rank, loadout)'), 'squad:men');
+  const fm = remember(gui.addFolder('Men (each one: deployed as, role, experience, rank, loadout)'), 'squad:men');
   const own = (i) => p.men?.[i] ?? {};
   const put = (i, key, v, inKit) => {
     p.men = Array.isArray(p.men) ? p.men : [];
@@ -83,6 +84,8 @@ export function squadFolders(gui, ob, change, rebuild) {
     };
     const proxy = {};
     const field = (key, get, set) => Object.defineProperty(proxy, key, { get, set, enumerable: true });
+    field('archetype', () => cur().archetype ?? 'soldier', (v) => put(i, 'archetype', v));
+    f.add(proxy, 'archetype', Object.fromEntries(ARCHETYPE_KEYS.map((k) => [ARCHETYPES[k].label, k]))).name('Deployed as').onFinishChange(after(true));
     field('role', () => cur().role, (v) => put(i, 'role', v));
     f.add(proxy, 'role', Object.fromEntries(ROLE_KEYS.map((r) => [ROLES[r].label, r]))).name('Role').onFinishChange(after(true));
     field('skill', () => cur().skill, (v) => put(i, 'skill', v));

@@ -1,3 +1,4 @@
+import { archetypeOf } from '../ai/archetypes.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { loadOperatorAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE } from '../operator/rig.js';
@@ -589,6 +590,12 @@ export class EnemyRenderer {
     if (e.kitGiven && e.kit && f.kitShown !== e.kit && f.setLoadout) {
       f.kitShown = e.kit;
       f.setLoadout(e.kit);
+      f.outfitShown = null;
+    }
+    // what he is deployed as (ai/archetypes.js): his outfit over the sculpt (after the kit: it takes the soldier's off)
+    if (f.setOutfit && f.outfitShown !== (e.archetype ?? 'soldier')) {
+      f.outfitShown = e.archetype ?? 'soldier';
+      f.setOutfit(archetypeOf(e).outfit);
     }
     f.setGear({ thermal: !!e.thermal, light: e.lightSrc !== undefined ? !!e.lightOn && e.lightSrc === 'weapon' : !!e.light, rope: carriesCoil(e) });
     if (e.aimAt) f.droneTarget = new THREE.Vector3(e.aimAt[0], e.aimAt[1], e.aimAt[2]);

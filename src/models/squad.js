@@ -25,6 +25,7 @@
 import { PATROL_PARAMS, drawnPatrol } from '../ai/patrol.js';
 import { ROLES, ROLE_KEYS, PRIMARY, ARMOUR, PACK, defaultComposition, codesFor, fullKit, kitMass, mobility, loadSummary } from '../ai/loadout.js';
 import { LEVELS, RANKS, defaultRank } from '../ai/experience.js';
+import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit } from '../ai/archetypes.js';
 
 const G = { team: 'Team', exp: 'Experience & temper', wpn: 'Weapons per role', kit: 'Team kit', fire: 'Fire', senses: 'Senses & lights', strat: 'Strategy on contact', threat: 'Threat & place' };
 /** Per-role weapon params: wpn_<role>, 'role' (the role's own: ai/loadout.js ROLES) or a primary. */
@@ -39,6 +40,7 @@ export default {
     // whose side they are on (ai/sides.js): blue fight with you, red against you; teams of other sides fight each other
     side: { value: 'red', options: ['red', 'blue', 'green'], label: 'Side (red: the enemy, they fight you and blue teams; blue: on your side, they fight red teams; green: a third side, against both)', group: G.team },
     // how many, and who (ai/loadout.js: the default composition for the size; each man's role in the Men list)
+    archetype: { value: 'soldier', options: ARCHETYPE_KEYS, label: 'Deployed as (soldier, knight, magician, kung-fu fighter, samurai: their look, kit and skills; each man can be another in the Men list)', group: G.team },
     size: { value: 4, min: 2, max: 12, step: 1, label: 'Number of soldiers (2..12; the roles: the default composition for the size, each changed in the Men list)', group: G.team },
     flameTrooper: { value: false, label: 'Rifleman two carries a flame gun', group: G.team },
     // the riflemen's primary (ai/weapons.js: each its grips, carry, aim, and what it allows: no roll with the flame gun...)
@@ -77,7 +79,7 @@ export default {
     teamRope: { value: true, label: 'Team rope-down: on a roof or a cliff with the objective below, the leader can take them all down together (ropes side by side, a flashbang first)', group: G.kit },
     ...WPN,
     // each man: { role?, skill?, rank?, fitness?, kit?: { ...ai/loadout.js KIT_FIELDS } } (editor/squadPanel.js); unset: the team's
-    men: { value: [], list: true, label: 'Men (per soldier: role, experience, rank, loadout)' },
+    men: { value: [], list: true, label: 'Men (each one: deployed as, role, experience, rank, loadout)' },
     ...PATROL_PARAMS,
   },
   build(p) {
@@ -91,6 +93,7 @@ export default {
         side: p.side ?? 'red',
         loadout: m.loadout,
         squadRole: m.role,
+        archetype: m.archetype,
         rank: m.rank,
         kit: m.kit,
         fitness: m.fitness,
@@ -171,17 +174,19 @@ export function squadMen(p = {}) {
     if (p.armour === false) Object.assign(over, { armour: 'none', helmet: false });
     else if (p.armourLevel && ARMOUR[p.armourLevel]) over.armour = p.armourLevel;
     if (p.nvg === 'all') over.nvg = true;
+    else if (p.nvg === 'none') over.nvg = false;
     if (p.gas === 'masks' || p.gas === 'masks and tear gas') over.mask = true;
     if (p.gas === 'masks and tear gas') over.gas = 1;
-    else if (p.nvg === 'none') over.nvg = false;
     if (p.packs && p.packs !== 'role' && PACK[p.packs] && role !== 'flame') over.pack = p.packs;
     over.rope = role === 'rope' || coil.has(i);
-    const kit = fullKit(role, { ...over, ...(own.kit ?? {}) });
+    // what he is deployed as (ai/archetypes.js): its kit over the team's, his own fields over that
+    const archetype = ARCHETYPES[own.archetype] ? own.archetype : ARCHETYPES[p.archetype] ? p.archetype : 'soldier';
+    const kit = fullKit(role, { ...over, ...archetypeKit(archetype), ...(own.kit ?? {}) });
     const fitness = Number.isFinite(own.fitness) ? own.fitness : p.fitness ?? 0.5;
     const [x, z] = startAt(i, n, i >= n && role === 'drone');
     const W = kitMass(kit);
     return {
-      role, code, skill, kit, fitness,
+      role, code, skill, kit, fitness, archetype,
       discipline: Number.isFinite(own.discipline) ? own.discipline : p.discipline ?? 0.5,
       rank: own.rank && RANKS.includes(own.rank) ? own.rank : defaultRank(skill, role),
       loadout: PRIMARY[kit.primary].loadout,

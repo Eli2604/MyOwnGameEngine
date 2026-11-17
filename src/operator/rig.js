@@ -4464,6 +4464,97 @@ export class OperatorFigure {
    * primary (setPrimary; the flame gun and bare hands are a loadout of their own, the figure is made
    * with them: needsRebuild says so). Simple meshes, made the first time. Returns the flags shown.
    */
+  /**
+   * What he is deployed as (ai/archetypes.js outfit): the same sculpt with an outfit over it.
+   * Pieces on the bones (a knight's helm, breastplate, pauldrons and greaves; a samurai's kabuto,
+   * dō, sode and skirt plates; a magician's robe, hood and staff; a kung-fu fighter's sash,
+   * headband and wraps), the uniform recoloured (the shader's uCloth over the camouflage), and
+   * the soldier's carrier, helmet and pack off. 'soldier' (or none): as he was.
+   */
+  setOutfit(o = null) {
+    const id = o?.id ?? 'soldier';
+    const u = this.mat?.userData?.uCloth;
+    if (u) u.value = o?.cloth ? [...o.cloth, o.mix ?? 1] : [0.5, 0.5, 0.5, 0];
+    const P = (this.outfitParts ??= {});
+    if (id !== 'soldier' && !P[id]) P[id] = this.buildOutfit(id, o);
+    for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === id;
+    this.outfit = id;
+    if (id !== 'soldier') {
+      // (none of the soldier's kit shows under it)
+      this.setArmour(false);
+      if (this.parts.helmet) this.parts.helmet.visible = false;
+      if (this.parts.pack) this.parts.pack.visible = false;
+    }
+    return id;
+  }
+
+  /** The pieces of an outfit, each on its bone (a list; shown and hidden together). */
+  buildOutfit(id, o = {}) {
+    const out = [];
+    const T = (w, bone) => V3(w).sub(REST[bone]);
+    const std = (color, o2 = {}) => new THREE.MeshStandardMaterial({ color: new THREE.Color(...color), roughness: 0.75, ...o2 });
+    const metal = std(o.metal ?? [0.6, 0.6, 0.62], { metalness: 0.85, roughness: 0.35 });
+    const cloth = std(o.cloth ?? [0.3, 0.3, 0.3]);
+    const trim = std(o.trim ?? [0.7, 0.55, 0.2], { metalness: 0.6, roughness: 0.4 });
+    const lacq = std(o.lacquer ?? [0.4, 0.08, 0.06], { roughness: 0.3 });
+    const dark = std([0.05, 0.05, 0.05]);
+    const put = (geo, material, at, bone, rot = null, scale = null) => {
+      const m = new THREE.Mesh(geo, material);
+      if (bone === 'headFrame') m.position.set(...at);
+      else m.position.copy(T(at, bone));
+      if (rot) m.rotation.set(...rot);
+      if (scale) m.scale.set(...scale);
+      m.castShadow = true;
+      (bone === 'headFrame' ? this.headFrame : this.bones[bone]).add(m);
+      out.push(m);
+      return m;
+    };
+    const B = (x, y, z) => new THREE.BoxGeometry(x, y, z);
+    const C = (rt, rb, h, n = 14, open = false) => new THREE.CylinderGeometry(rt, rb, h, n, 1, open);
+    const S = (r) => new THREE.SphereGeometry(r, 14, 10);
+    if (id === 'knight') {
+      put(C(0.135, 0.13, 0.27), metal, [0, 0.05, 0.005], 'headFrame'); // the great helm
+      put(B(0.2, 0.012, 0.02), dark, [0, 0.07, 0.137], 'headFrame'); // its eye slit
+      put(B(0.37, 0.36, 0.27), metal, [0, 1.3, 0.005], 'chest'); // breast- and backplate
+      for (const [sd, x] of [['L', 1], ['R', -1]]) {
+        put(S(0.095), metal, [x * 0.2, 1.42, 0], 'upperArm' + sd, null, [1.1, 0.8, 1.1]); // pauldron
+        put(C(0.058, 0.05, 0.26), metal, [x * 0.11, 0.3, 0.05], 'shin' + sd); // greave
+        put(B(0.08, 0.06, 0.1), metal, REST['hand' + sd].toArray(), 'hand' + sd); // gauntlet
+      }
+      put(B(0.32, 0.62, 0.02), cloth, [0, 0.9, 0.15], 'hips'); // the tabard, front
+      put(B(0.32, 0.62, 0.02), cloth, [0, 0.9, -0.15], 'hips'); // and back
+      put(B(0.06, 0.4, 0.022), trim, [0, 0.95, 0.161], 'hips'); // a cross on it
+      put(B(0.24, 0.06, 0.022), trim, [0, 1.02, 0.161], 'hips');
+      put(C(0.17, 0.17, 0.05), dark, [0, 0.97, 0], 'hips'); // sword belt
+    } else if (id === 'samurai') {
+      put(S(0.135), lacq, [0, 0.05, 0], 'headFrame', null, [1, 0.8, 1.05]); // kabuto bowl
+      put(C(0.15, 0.22, 0.09, 16, true), lacq, [0, -0.03, -0.02], 'headFrame'); // its neck guard (shikoro)
+      put(B(0.02, 0.12, 0.2), trim, [0, 0.16, 0.08], 'headFrame', [0.3, 0, 0]); // the crest (maedate)
+      put(B(0.36, 0.34, 0.27), lacq, [0, 1.28, 0.005], 'chest'); // dō
+      for (let k = 0; k < 4; k++) put(B(0.34, 0.025, 0.28), trim, [0, 1.15 + k * 0.07, 0.005], 'chest'); // its lacing rows
+      for (const [sd, x] of [['L', 1], ['R', -1]]) {
+        put(B(0.035, 0.18, 0.15), lacq, [x * 0.24, 1.32, 0], 'upperArm' + sd); // sode
+        put(C(0.055, 0.05, 0.28), lacq, [x * 0.11, 0.3, 0.05], 'shin' + sd); // suneate
+      }
+      for (const [x, z, ry] of [[0, 0.15, 0], [0, -0.15, 0], [0.16, 0, Math.PI / 2], [-0.16, 0, Math.PI / 2]]) put(B(0.2, 0.26, 0.02), lacq, [x, 0.84, z], 'hips', [0, ry, 0]); // kusazuri
+      put(C(0.17, 0.17, 0.06), cloth, [0, 0.98, 0], 'hips'); // obi
+    } else if (id === 'magician') {
+      put(C(0.2, 0.44, 0.88, 18, true), cloth, [0, 0.53, 0.01], 'hips'); // the robe's skirt
+      put(C(0.15, 0.27, 0.32, 16), cloth, [0, 1.36, 0], 'chest'); // its mantle over the shoulders
+      put(new THREE.ConeGeometry(0.15, 0.32, 16, 1, true), cloth, [0, 0.11, -0.03], 'headFrame', [-0.25, 0, 0]); // the hood
+      put(C(0.175, 0.175, 0.04), trim, [0, 0.98, 0], 'hips'); // a gold cord
+      const hr = REST.handR;
+      put(C(0.014, 0.018, 1.7), std([0.33, 0.22, 0.12]), [hr.x, hr.y + 0.2, hr.z], 'handR'); // the staff, upright in his hand
+      put(S(0.045), std([0.5, 0.7, 1], { emissive: new THREE.Color(0.2, 0.4, 0.9), emissiveIntensity: 0.6 }), [hr.x, hr.y + 1.07, hr.z], 'handR'); // its stone
+    } else if (id === 'kungfu') {
+      put(C(0.165, 0.165, 0.07), trim, [0, 0.98, 0], 'hips'); // the sash
+      put(B(0.05, 0.22, 0.02), trim, [0.08, 0.86, 0.15], 'hips'); // its knot hanging
+      put(new THREE.TorusGeometry(0.11, 0.012, 6, 20), trim, [0, 0.07, 0.005], 'headFrame', [Math.PI / 2, 0, 0]); // headband
+      for (const sd of ['L', 'R']) put(C(0.04, 0.035, 0.12), std([0.9, 0.88, 0.82]), REST['foreArm' + sd].clone().lerp(REST['hand' + sd], 0.8).toArray(), 'foreArm' + sd); // wrist wraps
+    }
+    return out;
+  }
+
   setLoadout(kit = {}) {
     const k = fullKit(undefined, kit);
     const P = (this.loParts ??= {});

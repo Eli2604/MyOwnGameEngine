@@ -15,22 +15,24 @@ export const clayUniform = { value: 0 };
 
 /** A material for one figure (each has its own hit flash). */
 export function makeOperatorMaterial() {
-  const U = { clay: clayUniform, hit: { value: 0 } };
+  // uCloth: an outfit's cloth (rgb) over the camouflage, by how much (a): a knight's tabard, a robe (ai/archetypes.js)
+  const U = { clay: clayUniform, hit: { value: 0 }, cloth: { value: [0.5, 0.5, 0.5, 0] } };
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   m.onBeforeCompile = (sh) => operatorShader(sh, U);
-  m.customProgramCacheKey = () => 'operator-v2';
+  m.customProgramCacheKey = () => 'operator-v3';
   m.userData.uHit = U.hit;
+  m.userData.uCloth = U.cloth;
   return m;
 }
 
 function operatorShader(sh, U) {
-  sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;
+  sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;
   sh.vertexShader=sh.vertexShader
    .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;');
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>
-uniform float uClay;uniform float uHit;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
+uniform float uClay;uniform float uHit;uniform vec4 uCloth;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
@@ -85,6 +87,7 @@ void surf(){
  else if(id==15){sc=lin(vec3(.48,.4,.3))*(.9+.12*fbm(p*40.));sr=.95;sh=.0004*wv;
    float row=fract(p.y*38.);sh+=.0012*smoothstep(.0,.06,row)*(1.-smoothstep(.56,.62,row));}
  if(id==0||id==17||id==18||id==9||id==12||id==15||id==4||id==19)sSheen=sc*.55+.03;
+ if(uCloth.a>0.&&(id==0||id==17||id==18)){sc=mix(sc,lin(uCloth.rgb)*(.85+.3*vn(p*60.)),uCloth.a);}
  if(uClay>.5){sc=lin(vec3(.74,.68,.62));sr=.65;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);}
  if(uClay>1.5){float k=float(id);sc=.5+.5*cos(6.28*(k*.13+vec3(0.,.33,.67)));sh=0.;sm=0.;sr=1.;}
 }`)
