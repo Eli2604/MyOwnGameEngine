@@ -85,7 +85,7 @@ export function hitZone(e, p) {
  * Someone is hit in `zone` by a `kind` (a WEAPONS name; 'bullet' is a rifle round) coming
  * along dir. Stopped by armour: a bruise ({ stopped: true }), no wound.
  */
-export function wound(sim, e, zone, kind, p, dir) {
+export function wound(sim, e, zone, kind, p, dir, opts = {}) {
   const w = sim.world;
   const Z = ZONES[zone];
   const W = weaponOf(kind);
@@ -93,7 +93,8 @@ export function wound(sim, e, zone, kind, p, dir) {
   // gone, and it took some of the round
   const radio = zone === 'torso' && kind !== 'knife' && kind !== 'fist' && radioStrike(e, p, dir);
   if (radio) w.events.push({ type: 'radioHit', pos: p.slice(), time: w.time, name: e.unit ?? '' });
-  if (armourStops(e, zone, kind, () => sim.rand())) {
+  // (a blade put in where the armour is not: opts.underArmour)
+  if (!opts.underArmour && armourStops(e, zone, kind, () => sim.rand())) {
     sim.ai?.damage(e, kind === 'knife' ? 2 : 6 * W.dmg);
     e.lastHitT = w.time;
     w.events.push({ type: 'armourHit', pos: p.slice(), time: w.time, name: zone === 'head' ? 'helmet' : 'plate' });

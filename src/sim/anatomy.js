@@ -115,7 +115,7 @@ export function stanceOf(e) {
   if (e.dead || e.down || e.crawling || e.prone) return 'lie';
   const a = e.anim ?? '';
   if (/^(prone|crawl|wounded|dragged|carried)/.test(a)) return 'lie';
-  if (/^(crouch|kneel|peekWall|signal)/i.test(a) || e.crouch) return 'crouch';
+  if (/^(crouch|kneel|peekWall)/i.test(a) || e.crouch) return 'crouch';
   return 'stand';
 }
 

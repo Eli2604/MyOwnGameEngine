@@ -225,7 +225,8 @@ const TWO_HANDED = new Set(['fire', 'reload', 'aim', 'proneAim', 'proneShoot', '
 export function bodyAllows(m, act) {
   if (m?.dead) return false;
   if (m?.crawling && !LYING.has(act)) return false;
-  const armOut = (m?.wounds?.armL ?? 0) > 0 || (m?.wounds?.armR ?? 0) > 0;
+  // (his limbs as physiology has them, sim/physiology.js; else any wound to an arm)
+  const armOut = m?.limbs ? Math.min(m.limbs.armL, m.limbs.armR) <= 0.5 : (m?.wounds?.armL ?? 0) > 0 || (m?.wounds?.armR ?? 0) > 0;
   if (armOut && TWO_HANDED.has(act)) return false;
   return true;
 }

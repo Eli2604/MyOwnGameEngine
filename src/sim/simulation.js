@@ -28,7 +28,8 @@ import { stepWorldFlights } from '../ai/flight.js';
 import { HeliAI } from '../ai/helicopter.js';
 import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
-import { shoot } from './wounds.js';
+import { shoot, wound, anatomyRecord } from './wounds.js';
+import { posed, toWorld, SEGMENT } from './anatomy.js';
 import { stepVacuum } from './vacuum.js';
 import { stepBreach } from './breach.js';
 import { stepSnow, initSnow } from './snow.js';
@@ -105,6 +106,22 @@ export const AGENTS = {
  *     semi-Lagrangian advection of heat/smoke/steam, mixing, weather decay
  *  5. structure: liquids flow, ash piles, unsupported parts fall
  */
+/**
+ * Where a blow or a blade from e meets a part of h (an anatomy segment: sim/anatomy.js), as he
+ * stands, crouches or lies now: on that part, on e's side of it, a little inside its surface; and
+ * the way it goes in. { p (world), dir }.
+ */
+function bladeAt(e, h, segId) {
+  const P = posed(h).find((x) => x.seg.id === segId);
+  const c = P ? toWorld(h, [(P.a[0] + P.b[0]) / 2, (P.a[1] + P.b[1]) / 2, (P.a[2] + P.b[2]) / 2]) : [h.p[0], h.p[1] + 1.2, h.p[2]];
+  const dx = c[0] - e.p[0];
+  const dz = c[2] - e.p[2];
+  const l = Math.hypot(dx, dz) || 1;
+  const dir = [dx / l, -0.1, dz / l];
+  const back = (SEGMENT[segId]?.r ?? 0.12) * 0.7;
+  return { p: [c[0] - dir[0] * back, c[1], c[2] - dir[2] * back], dir };
+}
+
 export class Simulation {
   /**
    * The sun and the moon now, by the sky's clock of the weather (sim/sky.js): sunDir (unit,
@@ -1798,13 +1815,25 @@ export class Simulation {
         if (h === pl()) w.playerHits.push({ zone: Math.random() < 0.3 ? 'head' : 'torso', time: w.time, from: [e.p[0], e.p[1] + 1.3, e.p[2]], weapon: 'knife' });
         else if (foe(h)) {
           h.lastHitT = w.time;
-          this.ai.damage(h, 45);
+          // the blade goes in where it meets him, along the line from the man who holds it: a
+          // wound there (sim/anatomy.js), bleeding from where it went in (sim/physiology.js)
+          // (where the plates are not: the belly under the carrier, or the neck)
+          const neck = Math.random() < 0.3;
+          const at = bladeAt(e, h, neck ? 'neck' : 'abdomen');
+          wound(this, h, neck ? 'head' : 'torso', 'knife', at.p, at.dir, { underArmour: true });
+          this.ai.damage(h, 25);
         }
       },
       // hand-to-hand (ai/melee.js): a punch, a kick or a throw into you
       melee: (e, h, res) => {
         // (the sound of it: a fist, a foot, a body thrown down)
         if (res.hit && h?.p) w.events.push({ type: 'impact', pos: [h.p[0], h.p[1] + (res.zone === 'head' ? 1.6 : res.zone === 'legs' ? 0.6 : 1.2), h.p[2]], materials: ['flesh', 'flesh'], energy: res.blocked ? 40 : 120, mass: 1.5, speed: 7, radius: 0.04, size: 0.4, time: w.time, kind: 'blow' });
+        // a bruise where it landed (a split brow on the head: it bleeds a little): sim/anatomy.js
+        if (res.hit && h?.p && foe(h)) {
+          const at = bladeAt(e, h, res.zone === 'head' ? 'head' : res.zone === 'legs' ? 'thighL' : 'chest');
+          const rec = anatomyRecord(h, res.zone === 'legs' ? 'legL' : res.zone, 'fist', at.p, at.dir);
+          if (rec) (h.woundList ??= []).push({ ...rec, t: w.time, ...(res.zone === 'head' && !res.blocked ? { bleed: 0.05, vessels: [] } : {}) });
+        }
         if (h === pl()) w.playerHits.push({ zone: res.zone === 'legs' ? 'legs' : res.zone, time: w.time, from: [e.p[0], e.p[1] + 1.3, e.p[2]], weapon: 'fist', melee: res.kind, down: res.down });
         else if (foe(h) && res.hit) {
           // a soldier of another side: the damage through the guard AI (his death), the daze and the fall

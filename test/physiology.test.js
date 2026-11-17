@@ -83,3 +83,33 @@ test('self-aid: an arterial bleed on his arm, a tourniquet in his kit, his other
   run(host([h]), 0.5);
   assert.ok(h.dead);
 });
+
+test('a knife in a fight: the wound is where the blade went in, along the line from the man who held it; a blow leaves a bruise', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const sim = createSimulation({
+    world: { size: [12, 3, 8], h: 0.2, ground: 'soil' },
+    objects: [
+      { type: 'squad', params: { unit: 'Alpha', side: 'blue', size: 2, threatX: 0, threatZ: -3 }, x: 4, z: 4 },
+      { type: 'squad', params: { unit: 'Bravo', side: 'red', size: 2, threatX: 0, threatZ: 3 }, x: 8, z: 4 },
+    ],
+    noFire: true,
+  });
+  sim.step(sim.dt);
+  const A = sim.squads.find((s) => s.unit === 'Alpha');
+  const [a] = sim.world.enemies.filter((m) => m.unit === 'Alpha');
+  const [b, c] = sim.world.enemies.filter((m) => m.unit === 'Bravo');
+  a.p = [5, b.p[1], 4];
+  b.p = [6, b.p[1], 4];
+  b.yaw = -Math.PI / 2; // facing a (towards -x)
+  A.host.stab(a, b);
+  const r = b.woundList?.at(-1);
+  assert.ok(r && r.type === 'stab', 'a stab wound');
+  assert.ok(r.at[2] > 0.02, `in his front (facing the blade): ${r.at.map((v) => v.toFixed(2))}`);
+  assert.ok(b.bleed > 0 || r.bleed >= 0);
+  // (the other one: a stab to the neck may have killed the first)
+  c.p = [6, c.p[1], 4.6];
+  c.yaw = -Math.PI / 2;
+  a.p = [5, c.p[1], 4.6];
+  A.host.melee(a, c, { hit: true, zone: 'head', kind: 'jab', dmg: 0 });
+  assert.ok(c.woundList?.some((x) => x.type === 'blunt' && x.seg === 'head'), 'a bruise on his head');
+});
