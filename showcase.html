@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Showcase</title>
+    <style>
+      :root {
+        --bg: #f4f2ee;
+        --card: #ffffff;
+        --ink: #1d1f23;
+        --muted: #5d636b;
+        --line: #dcd8d0;
+        --accent: #b2552b;
+        --tag: #eee8de;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #15171a;
+          --card: #1e2125;
+          --ink: #e9e6e0;
+          --muted: #9aa0a8;
+          --line: #30343a;
+          --accent: #e08a5a;
+          --tag: #2a2d32;
+        }
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      header { padding: 32px 16px 8px; max-width: 1180px; margin: 0 auto; }
+      h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.01em; }
+      header p { margin: 0; color: var(--muted); max-width: 760px; }
+      h2 { max-width: 1180px; margin: 28px auto 10px; padding: 0 16px; font-size: 15px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+      .grid { max-width: 1180px; margin: 0 auto; padding: 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+      .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+      .card h3 { margin: 0; font-size: 16px; }
+      .card p { margin: 0; color: var(--muted); font-size: 14px; }
+      .keys { font-size: 13px; color: var(--ink); }
+      kbd { font: 12px ui-monospace, monospace; background: var(--tag); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; }
+      .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+      .links a { color: var(--accent); text-decoration: none; font-weight: 600; font-size: 13px; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+      .links a:hover { border-color: var(--accent); }
+      .src { font: 12px ui-monospace, monospace; color: var(--muted); }
+      footer { max-width: 1180px; margin: 28px auto 40px; padding: 0 16px; color: var(--muted); font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Showcase</h1>
+      <p>Every feature of the recent plans, where to see it and how to try it. In a scene, <b>Walk through</b> (or the walk-in link) puts you in it; the keys below are for walking.</p>
+    </header>
+
+    <h2>Vehicles</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Luxury SUV on a test track</h3>
+        <p>Laps a dirt circuit by itself: humps (the suspension working), a puddle, a mud drift pad, a brick wall rammed each lap (dents, parts torn off, bricks flying). Ruts, spray and dust behind it.</p>
+        <p class="keys">Wait for it to stop, <kbd>E</kbd> at the driver's door, <kbd>W</kbd><kbd>S</kbd><kbd>A</kbd><kbd>D</kbd>.</p>
+        <div class="links"><a href="./?scenario=suvTrack">Watch</a><a href="./?scenario=suvTrack&walk=1">Walk in</a></div>
+        <span class="src">sim/suvDynamics.js · sim/suvParts.js · rig/suvMesh.js</span>
+      </div>
+    </div>
+
+    <h2>Climbing</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Crag</h3>
+        <p>A cliff, a slab and an overhang, a climber on each: hands and feet on the holds, a rest on top, an abseil down. Climb yourself.</p>
+        <p class="keys">Walk to a face, <kbd>E</kbd>; <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> climb, <kbd>Space</kbd> dyno, <kbd>Q</kbd> shake out, <kbd>X</kbd> let go. <kbd>H</kbd> third person on foot.</p>
+        <div class="links"><a href="./?scenario=crag">Watch</a><a href="./?scenario=crag&walk=1">Walk in</a></div>
+        <span class="src">models/climbRock.js · ai/climb.js · walk/rockClimb.js</span>
+      </div>
+    </div>
+
+    <h2>Humans, skills and squads</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Skill trees</h3>
+        <p>Each archetype's radial skill tree (soldier, knight, magician, kung-fu, samurai): what he can do and how good he is.</p>
+        <div class="links"><a href="./rig.html?tab=skills">Rig › Skills</a></div>
+        <span class="src">ai/skills.js · editor/skillTree.js</span>
+      </div>
+      <div class="card">
+        <h3>Arena: knights, samurai, kung-fu</h3>
+        <p>Three teams deployed as different humans fight hand to hand: sword cuts open the vessels they reach, blood loss and shock take men down.</p>
+        <p class="keys">Walk in, <kbd>Y</kbd>: x-ray (bones), echo (vessels), off.</p>
+        <div class="links"><a href="./?scenario=arena">Watch</a><a href="./?scenario=arena&walk=1">Walk in</a></div>
+        <span class="src">ai/archetypes.js · sim/anatomy.js · sim/physiology.js</span>
+      </div>
+      <div class="card">
+        <h3>Ambush in the valley</h3>
+        <p>A red team lies hidden behind a hedge over the road; a blue patrol walks in; "ambush, ambush, fire!". The blue headset cameras stream to the command, which tells the other blue team on the radio.</p>
+        <div class="links"><a href="./?scenario=ambushValley">Watch</a></div>
+        <span class="src">ai/ambush.js · ai/squadSkills.js · ai/intel.js</span>
+      </div>
+      <div class="card">
+        <h3>Squads on a range, squad against squad</h3>
+        <p>Bounding overwatch, flanking, the radio that can be shot, a takedown from behind, a stone thrown as a diversion, a mirror round a corner.</p>
+        <p class="keys">Behind an unaware guard: <kbd>G</kbd> takedown. <kbd>3</kbd> again and again: frag, tear gas, smoke, a stone.</p>
+        <div class="links"><a href="./?scenario=squadRange">Range</a><a href="./?scenario=squadClash">Clash</a></div>
+        <span class="src">ai/takedown.js · ai/peek.js · ai/comms.js</span>
+      </div>
+      <div class="card">
+        <h3>Magic and telekinesis</h3>
+        <p>Spells drive the world's physics: a fire bolt lights what burns where it strikes, a gust blows candles out, a ward is a wall of mist, blink. Telekinesis lifts and throws loose bodies.</p>
+        <p class="keys">On foot anywhere: <kbd>U</kbd> next spell, <kbd>I</kbd> cast.</p>
+        <div class="links"><a href="./?scenario=temple&walk=1">In the temple</a></div>
+        <span class="src">ai/magic.js · ai/telekinesis.js</span>
+      </div>
+    </div>
+
+    <h2>The world</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Temple on the mountain</h3>
+        <p>In the Fantasy world, up a path from the forest: open the great door (<kbd>E</kbd>) and the draught blows the candles out; spider webs sway with dew on them; grenades breach its walls, arrows knock the candles over.</p>
+        <div class="links"><a href="./?scenario=temple">Temple</a><a href="./?scenario=fantasy">Fantasy world</a></div>
+        <span class="src">models/temple.js · sim/airPressure.js · sim/webs.js</span>
+      </div>
+      <div class="card">
+        <h3>Gas grenades</h3>
+        <p>Tear gas and smoke spread through the air, pushed by the wind and drafts; men cough and their eyes stream unless masked.</p>
+        <p class="keys"><kbd>3</kbd> twice: tear gas; <kbd>M</kbd> your mask.</p>
+        <div class="links"><a href="./?scenario=squadRange&walk=1">Try it</a></div>
+        <span class="src">sim/gas.js</span>
+      </div>
+      <div class="card">
+        <h3>Spider webs</h3>
+        <p>An object of its own: put it anywhere (Edit world › add › Spider web) and it anchors to what is round it; dew, sway in the air, torn when walked through.</p>
+        <div class="links"><a href="./?scenario=temple">In the temple</a></div>
+        <span class="src">models/spiderWeb.js · render/webs.js</span>
+      </div>
+      <div class="card">
+        <h3>Sounds of rounds and blasts</h3>
+        <p>Shots, the crack of a round passing, impacts by what they hit, glass shattering, explosions.</p>
+        <div class="links"><a href="./?scenario=squadClash">Squad clash</a></div>
+        <span class="src">audio/sound.js · audio/physics.js</span>
+      </div>
+    </div>
+    <footer>Served by <code>npm run serve</code> at <code>http://localhost:5173/showcase.html</code>.</footer>
+  </body>
+</html>
