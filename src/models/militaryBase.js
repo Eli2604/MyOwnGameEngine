@@ -1,3 +1,4 @@
+import { wireTopping, TOPPINGS } from '../sim/wire.js';
 import { hexToRgb } from './util.js';
 import { PLACE } from './composite.js';
 
@@ -261,6 +262,7 @@ export const blastWall = {
     height: { value: 2.6, min: 1, max: 5, step: 0.1, label: 'Height (m)' },
     thickness: { value: 0.4, min: 0.2, max: 1, step: 0.05, label: 'Thickness (m)' },
     panel: { value: 1.5, min: 0.5, max: 4, step: 0.1, label: 'Panel width (m)' },
+    topping: { value: 'barbed wire', options: TOPPINGS, label: 'Wire along its top (the agents do not climb over it)' },
   },
   build(p, { h }) {
     const L = p.length / 2;
@@ -278,7 +280,7 @@ export const blastWall = {
         { shape: 'box', min: [x0, -0.6, -T - 0.4], max: [x1, Math.min(0.4, p.height), T + 0.4], material: 'concrete', color: [c, c - 0.01, c - 0.05], variation: 0.03, anchored: true },
       );
     }
-    return { prims };
+    return { prims, wires: wireTopping(p.topping, p.length, p.height) };
   },
 };
 

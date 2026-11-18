@@ -1,3 +1,5 @@
+import { wireTopping, TOPPINGS } from '../sim/wire.js';
+
 /** A free-standing wall (cover on a range): brick or concrete blocks, 1.25 m high by default. */
 export default {
   label: 'Wall (cover)',
@@ -6,9 +8,10 @@ export default {
     height: { value: 1.25, min: 0.4, max: 4, step: 0.05, label: 'Height (m)' },
     thickness: { value: 0.3, min: 0.1, max: 1, step: 0.05, label: 'Thickness (m)' },
     material: { value: 'brick', options: ['brick', 'concrete'], label: 'Material' },
+    topping: { value: 'none', options: TOPPINGS, label: 'Wire along its top (the agents do not climb over it)' },
   },
   build(p) {
     const color = p.material === 'brick' ? [0.72, 0.66, 0.56] : [0.66, 0.65, 0.62];
-    return { prims: [{ shape: 'box', min: [-p.length / 2, 0, -p.thickness / 2], max: [p.length / 2, p.height, p.thickness / 2], material: p.material, color }] };
+    return { prims: [{ shape: 'box', min: [-p.length / 2, 0, -p.thickness / 2], max: [p.length / 2, p.height, p.thickness / 2], material: p.material, color }], wires: wireTopping(p.topping, p.length, p.height) };
   },
 };

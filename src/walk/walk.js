@@ -1,3 +1,4 @@
+import { wireAcross } from '../sim/wire.js';
 import { passable, brushThrough, cutPlants } from '../sim/undergrowth.js';
 import { tread, hasGrass } from '../sim/trails.js';
 import { wade } from '../sim/wading.js';
@@ -1553,7 +1554,14 @@ export class Walkthrough {
       else if (geo.type === 'down') this.say('Too deep to jump down', 1.5);
       return false;
     }
-    this.trav = { kind, t: 0, dur: durFor(kind, ab), geo: geoFor(kind, geo), from: [this.pos.x, this.pos.y, this.pos.z], dir };
+    // wire along its top (sim/wire.js): you get over, snagged and cut, slowly
+    const w = this.hooks.getSim()?.world;
+    const wire = w && wireAcross(w, [this.pos.x, 0, this.pos.z], [this.pos.x + dir[0] * 1.6, 0, this.pos.z + dir[1] * 1.6]);
+    this.trav = { kind, t: 0, dur: durFor(kind, ab) * (wire ? 2.2 : 1), geo: geoFor(kind, geo), from: [this.pos.x, this.pos.y, this.pos.z], dir };
+    if (wire) {
+      for (let k = 0; k < (wire.kind === 'razor' ? 3 : 2); k++) (w.playerHits ??= []).push({ zone: k ? 'legs' : 'arms', time: w.time, from: [this.pos.x, this.pos.y + 1, this.pos.z], weapon: 'wire' });
+      this.say(wire.kind === 'razor' ? 'Razor wire: it cuts you to pieces as you drag yourself over' : 'Barbed wire: it snags and tears you as you get over', 2.5);
+    }
     return true;
   }
   /**

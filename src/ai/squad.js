@@ -551,6 +551,8 @@ export class SquadAI {
       const [x, , z] = this.cellPos(k);
       const top = surface(solid, x, z, this.fy[k], 2.6);
       if (!(top > g + STEP) || top - g > 2.35 || !clear(solid, x, z, top, 0.1, 1.75) || !this.standsOn(x, z, top)) continue;
+      // (wire along its top: no place to be: sim/wire.js)
+      if (H.wired?.(x, z)) continue;
       this.raised[k] = 1;
       this.walk[k] = 1;
       this.fy[k] = top;
@@ -590,6 +592,8 @@ export class SquadAI {
         const E = [p[0] + di * f, p[1] + up, p[2] + dj * f];
         const ke = this.cellOf(E[0], E[2]);
         if (ke < 0 || ke === k || !this.walk[ke] || Math.abs(this.fy[ke] - E[1]) > 0.35) continue;
+        // (not over wire: they go round, by a gate or a gap)
+        if (H.wireAcross?.(p, E)) continue;
         if (!this.links.has(k)) this.links.set(k, []);
         this.links.get(k).push({ to: ke, geo, kind0 });
       }

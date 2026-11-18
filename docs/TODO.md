@@ -20,10 +20,16 @@ From [PLAN3](plans/PLAN3.md):
 
 - **X — hyper-focus**: a skill to slow time and see the enemy through as the echo camera does, to
   place the shot. [PLAN3 phase X](plans/PLAN3.md#phase-x--hyper-focus-time-slowed-the-enemy-seen-through)
-- **Y — barbed wire on a wall**: not vaulted by the agents; they go round or cut it.
-  [PLAN3 phase Y](plans/PLAN3.md#phase-y--barbed-wire-on-a-wall-not-vaulted)
 - **Z — birds and other animals**: rigged birds (flocks lifting off), deer, boar, fox, horse,
   cattle, sheep; their senses and their fear. [PLAN3 phase Z](plans/PLAN3.md#phase-z--birds-and-other-animals)
+
+- **AA — story**: a Story mode: the storylines as a graph of scenes, events and the player's
+  choices, run in Play. [PLAN3 phase AA](plans/PLAN3.md#phase-aa--story-the-storylines-as-a-graph)
+- **AB — a sandy beach, and the sand in the wind**: a beach on an island; dry sand blown by the
+  wind past its threshold, not when wet. [PLAN3 phase AB](plans/PLAN3.md#phase-ab--a-sandy-beach-and-the-sand-in-the-wind)
+- **AC — throws with ragdoll physics**: the man thrown hits a wall and bounces back hurt, falls over
+  a ledge, lands and gets up. [PLAN3 phase AC](plans/PLAN3.md#phase-ac--throws-with-ragdoll-physics)
+- Wire cutters: a squad cutting a way through barbed wire when there is no way round (PLAN3 Y).
 
 Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 

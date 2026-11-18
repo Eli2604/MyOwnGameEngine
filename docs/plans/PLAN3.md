@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–W **done**; X, Y and Z **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–W and Y **done**; X, Z, AA, AB and AC **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -262,7 +262,11 @@ and gets in, unbelted, and at the ram into the wall goes through the windscreen;
 
 ## Phase Y — barbed wire on a wall: not vaulted
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** sim/wire.js (w.wires: barbed or razor wire along a wall's top; wiredAt, wireAcross),
+models/wall.js and models/militaryBase.js blastWall (their `topping`: the camp's blast walls have
+barbed wire), render/wire.js (posts, strands, barbs; a razor coil), ai/squad.js (no top to stand on
+where it runs, no vault or climb across it: they go round), walk/walk.js (you get over, slowly,
+snagged and cut); test/wire.test.js. (Cutting it with wire cutters: left for later.)
 
 - A wall with barbed wire along its top (the military camp's) is not vaulted or climbed by the
   agents (ai/parkour.js: the vault and climb options see the wire); they go round, by a gate or a gap,
@@ -283,8 +287,44 @@ and gets in, unbelted, and at the ram into the wall goes through the windscreen;
 - Tests: a flock lifts off at a shot and settles again; a herd flees a man upwind of it later than
   one downwind; each kind's gaits by speed.
 
+## Phase AA — story: the storylines as a graph
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- A fourth mode beside Play, Edit world and Rig: **Story**. The storylines drawn as a graph: its
+  nodes the scenes and the moments in them (a place reached, a scene finished, an agent killed or
+  spared, an object taken, a time run out), its edges the player's choices and what follows from
+  them (the next scene, another branch, an ending), conditions on the edges (all of these done, any
+  of those, a flag set, a count reached) and what each sets (flags, counters, a squad's mood).
+- In Play the story runs: the world's events (w.events: an enemy down, a door opened, a place
+  reached, a vehicle destroyed…) are matched to the graph's triggers; the player's path through it
+  is lit up, kept per playthrough, and the next scene is loaded or the world changed as an edge says.
+- Tests: a graph of branches followed by events; conditions; the playthrough kept and replayed.
+
+## Phase AB — a sandy beach, and the sand in the wind
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- A sandy beach on one of the islands (the camp island's west shore, or the Fantasy world's): dry
+  sand above the wet strand, dunes with marram grass behind it.
+- The sand moves with the wind on dry days: past a threshold (~5–6 m/s at the surface for dry
+  sand; none when it is wet: rain, the strand) grains creep and saltate downwind (more as the wind
+  rises, ∝ (u − u_t)³), drawn as streamers over the surface, ripples on it, sand piling in the lee of
+  what stands there; verified by a test (no movement wet or under the threshold, more with wind).
+
+## Phase AC — throws with ragdoll physics
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- When an agent throws another (ai/melee.js: a hip throw, a shoulder throw, a foot sweep), the one
+  thrown goes as a ragdoll (physics/ragdoll.js) with the throw's momentum: against a wall he hits it
+  and bounces back, hurt by the impact (sim/impact.js); over a ledge or down stairs he falls over it
+  and down, hurt by the fall; on open ground he lands and rolls; then he gets up if he can.
+- Tests: a throw towards a wall: the impact and the hurt; over a ledge: the fall; on open ground:
+  the landing and getting up.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → X → Y → Z. N builds on the species of M; O works on any vegetation, but is best seen in M's
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC. N builds on the species of M; O works on any vegetation, but is best seen in M's
 rainforest. Each phase ends with the engine docs ([docs/engine](../engine/README.md)),
 [docs/TODO.md](../TODO.md), the showcase page updated, and the node tests green.

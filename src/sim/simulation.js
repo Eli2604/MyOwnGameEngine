@@ -13,6 +13,7 @@ import { wade, stepRings, safeToWade } from './wading.js';
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepOccupants } from './occupants.js';
 import { stepDogs } from './dogs.js';
+import { wiredAt, wireAcross } from './wire.js';
 import { stepClimbers } from './climbers.js';
 import { castSpell, stepMagic } from '../ai/magic.js';
 import { grab, release, stepTelekinesis } from '../ai/telekinesis.js';
@@ -1918,6 +1919,9 @@ export class Simulation {
       event: (ev) => w.events.push({ ...ev, time: w.time, unit }),
       members: () => w.enemies,
       solid: (x, y, z) => this.ai.solidAt(x, y, z),
+      // wire on a wall's top: not climbed over (sim/wire.js)
+      wired: (x, z) => !!wiredAt(w, x, z),
+      wireAcross: (p, q) => !!wireAcross(w, p, q),
       // trails in the grass (sim/trails.js)
       findTrail: (p, r, o) => findTrail(w, p, r, o),
       followTrail: (p, o) => followTrail(w, p, o),

@@ -630,3 +630,10 @@ the wire.
 
 **Hosted**: `scripts/build-rig-artifact.mjs` builds the editor as one file (the rig and the camp
 inside it), to host anywhere.
+
+## Wire on walls
+
+A wall can carry barbed or razor wire along its top (its `topping`; the military camp's blast walls
+have barbed wire: sim/wire.js, drawn by render/wire.js). The agents do not vault it or climb over it:
+their parkour finds no top to stand on where it runs and no move across it, so they go round by a
+gate or a gap. You can get over it, slowly, snagged and cut.

@@ -541,6 +541,8 @@ function buildWeatherFolder() {
   wNowCtl = null;
   skyCtl = null;
   const W = settingsNow();
+  // (a place's weather with fields left out: the defaults for them, so each has a value to show)
+  for (const [k, v] of Object.entries(defaultWeather())) if (W[k] === undefined) W[k] = v;
   const exp = exposureOf(placeNow());
   wNow.here = EXPOSURES[exp];
   fW.add(wNow, 'here').name('Here').disable();

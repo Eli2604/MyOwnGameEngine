@@ -50,6 +50,7 @@ import { GateRenderer } from './gates.js';
 import { EnemyRenderer } from './enemies.js';
 import { DragonRenderer } from './dragon.js';
 import { DogRenderer } from './dogs.js';
+import { WireRenderer } from './wire.js';
 import { LooseRenderer } from './loose.js';
 import { PhoenixRenderer } from './phoenix.js';
 import { PatchRenderer } from './patches.js';
@@ -195,6 +196,7 @@ export class View {
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes
     this.dragons = new DragonRenderer(this.root, this.flames);
     this.dogs = new DogRenderer(this.root); // working dogs: their fur, their gaits (render/dogs.js)
+    this.wire = new WireRenderer(this.root); // wire on the walls' tops (render/wire.js)
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
     this.phoenixes = new PhoenixRenderer(this.root, this.flames);
     this.surfaceMode = 'voxels'; // or 'smooth'
@@ -870,6 +872,8 @@ export class View {
     this.ropes.update();
     this.dragons.update(this.world, this.time, dt);
     this.dogs.update(this.world, this.time, dt);
+    if (this.wire.world !== this.world) this.wire.setWorld(this.world);
+    this.wire.update();
     this.loose.update(this.world);
     this.phoenixes.update(this.world, this.time, dt);
     this.patches.update(this.time, sim.patches, this.voxels.mode, dt, scale);
