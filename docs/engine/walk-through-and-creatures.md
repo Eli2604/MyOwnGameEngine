@@ -350,3 +350,38 @@ long ears and white scut).
 
 The *Wildlife* scene (`?scenario=wildlife&walk=1`): a meadow by a copse with rabbits, squirrels,
 two cats on a crate and a wall, and a tiger at the far end that hunts you.
+
+### Mice, snakes and birds
+
+More species of the animal (models/animal.js), with their own bodies, gaits and fears
+(sim/animals.js, render/animals.js):
+
+- **Mice** (a house mouse, a wood mouse; in fur): they keep to the walls and under cover, scurry
+  in darts and freeze between them, sniff, sit up to wash their faces; frightened, they run for
+  their nest (where they were set down) and are gone into it till it is quiet.
+- **Snakes** (an adder, a grass snake): a smooth tube of rings along the spine, rebuilt each frame
+  from where the body lies, the scales and the coat's pattern in the fragment shader (a viper's
+  zigzag and flank spots, a grass snake's black bars, its yellow collar and chequered belly). They
+  slither by a wave travelling back down the body as fast as the snake goes forward (slither():
+  its sweep wider, its beat quicker the faster it goes, so the body runs along its own track); they
+  bask stretched out on warm stones, lie coiled. They feel a man's footsteps and slither off into
+  cover; an adder a man has come too close to coils, rises with its head in an S and strikes (you:
+  hit and slowed, w.playerBitten; an agent: hurt), but never follows him.
+- **Birds** (a crow, a gull, a pigeon, a buzzard; in feathers: the body an egg of small scallops,
+  each wing an arm and a hand, the coverts in rows, the flight feathers' tips rounded and a crow's
+  or a buzzard's hand fingered, the underside seen from below; a gull's black wing tips, a
+  pigeon's bars and green neck, a buzzard's dark wrist): they walk (a crow hops), peck, preen,
+  perch on walls, roofs and branches; take off beating hard, flap, glide, land flaring with the
+  tail spread and the legs reaching; a buzzard soars in circles high up, banked into its turn. A
+  flock (the birds of one object) lifts off together at a shot or a man come close, wheels round
+  and settles again elsewhere; now and then it moves on by itself.
+- **Cost**: far from the eye (you, the camera: w.eye) an animal thinks less often (every 2nd to
+  16th step, its time saved up; a bird in the air glides on between), and the drawing builds a
+  creature only once it comes within sight, its fur in fewer shells and without a shadow farther
+  off, and none at all beyond its kind's distance (a mouse 30 m, a bird 140 m).
+
+The *Wildlife* scene has them too (mice along the wall, an adder on its stone, a grass snake, a
+flock of pigeons, crows, a buzzard), and the *Fantasy world* (`?scenario=fantasy`) is full of
+them: cats, pigeons, crows and gulls in the village, mice in its houses and the smithy, crows and
+pigeons at the castle, squirrels and rabbits in the forests, a tiger and grass snakes in the great
+forest's rainforest by the river, adders on warm stones, buzzards soaring over the mountains.

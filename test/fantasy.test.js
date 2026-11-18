@@ -160,7 +160,7 @@ test('the places of the isle are joined: every road has its way back, the boats 
 test('the smithy in the village is the smithy scene: the same workshop, air and time', () => {
   const zd = fw.zones.smithy;
   const sc = smithyScene();
-  const types = (list) => list.filter((o) => o.type !== 'fantasyLand' && o.type !== 'signpost').map((o) => [o.type, o.x, o.z]);
+  const types = (list) => list.filter((o) => o.type !== 'fantasyLand' && o.type !== 'signpost' && o.type !== 'animal').map((o) => [o.type, o.x, o.z]);
   assert.deepEqual(types(zd.objects), types(sc.objects));
   assert.equal(zd.exposure, 'indoor');
   assert.equal(zd.timeScale, sc.timeScale);
@@ -170,4 +170,43 @@ test('the smithy in the village is the smithy scene: the same workshop, air and 
   const z = zoneScene(cloneScene(fw), 'smithy');
   assert.equal(z.weather.ambient, 18);
   assert.ok(CASTLE.h >= 0.25, 'the castle in coarse voxels');
+});
+
+test('the Fantasy world is full of life: its animals in every place, each inside its place, fitting it', { timeout: 15 * 60 * 1000 }, () => {
+  const sc = cloneScene(fw);
+  const want = {
+    village: ['cat', 'pigeon', 'crow', 'gull', 'mouse'],
+    smithy: ['mouse'],
+    castle: ['crow', 'pigeon', 'cat', 'mouse', 'rabbit'],
+    forest: ['squirrel', 'rabbit', 'crow'],
+    temple: ['buzzard', 'pigeon', 'crow', 'adder'],
+    siege: ['crow', 'rabbit', 'adder'],
+    greatForest: ['tiger', 'grassSnake', 'adder', 'squirrel', 'rabbit', 'mouse', 'crow', 'pigeon', 'gull', 'buzzard'],
+    island: ['crow', 'pigeon', 'rabbit', 'gull'],
+  };
+  for (const [n, kinds] of Object.entries(want)) {
+    const sim = createSimulation({ ...sc, zone: n, noFire: true });
+    const w = sim.world;
+    const A = w.animals ?? [];
+    // (dozens, not hundreds)
+    assert.ok(A.length > 0 && A.length <= 60, `${n}: ${A.length} animals`);
+    for (const k of kinds) assert.ok(A.some((a) => a.species === k), `${n}: its ${k}`);
+    sim.step(sim.dt);
+    for (const a of A) assert.ok(a.p[0] >= 0 && a.p[2] >= 0 && a.p[0] <= w.size[0] && a.p[2] <= w.size[2] && a.p[1] >= 0, `${n}: the ${a.species} at ${a.p.map((v) => v.toFixed(1))} inside it`);
+    if (n === 'village') {
+      // the mice of the houses on the houses' floors, not on their roofs
+      const P = fw.zones.village;
+      for (const a of A.filter((b) => b.species === 'mouse')) {
+        const land = SEA_Y + dragonIsleHeight(a.p[0] + P.origin[0], a.p[2] + P.origin[2]) - P.origin[1];
+        assert.ok(a.p[1] - land < 1, `a mouse on a floor (${(a.p[1] - land).toFixed(2)} m over the land)`);
+      }
+    }
+    if (n === 'greatForest') {
+      // its tiger is no hunter of men unless it is set to be; the snakes in the warm low rainforest or on their stones
+      assert.ok(A.filter((a) => a.species === 'tiger').every((a) => !a.hunts));
+      const P = fw.zones.greatForest;
+      for (const a of A.filter((b) => b.species === 'grassSnake')) assert.ok(dragonIsleHeight(a.p[0] + P.origin[0], a.p[2] + P.origin[2]) < 5, 'a grass snake in the rainforest');
+      assert.ok(A.filter((a) => a.species === 'buzzard').every((a) => a.air && a.p[1] > 20), 'the buzzards soaring');
+    }
+  }
 });
