@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { extractHolds, holdsNear, faceFrame } from '../models/climbRock.js';
 import { newClimber, bestMove, settle, stepPump, contactsOf, bodyPosition, dynoTarget, LIMBS, rockFrame, climbLevel, handAllows, startHolds, nextMove } from '../ai/climb.js';
 import { loadOperatorAssets, OperatorFigure } from '../operator/rig.js';
+import { climbPose } from '../ai/climbAI.js';
+import { climbIK } from '../render/enemies.js';
 
 /**
  * Climbing a rock face yourself (docs/plans/PLAN1.md 5), seen from behind over your shoulder (you drawn: the
@@ -17,6 +19,10 @@ import { loadOperatorAssets, OperatorFigure } from '../operator/rig.js';
  *
  * Your skills (ai/skills.js): rock climbing to start at all; crimping for crimps and pockets;
  * overhangs for a face leaning out; the dyno (Space: a jump for a hold out of reach).
+ *
+ * You are drawn as the climbers are (ai/climb.js overhang technique): your body on the line of
+ * your torso (along an overhang, your hips held in by your core; plumb below your hands with your
+ * feet off), your pelvis turned on a drop knee, your hips over first and then the hand or foot.
  */
 const MOVE_T = 0.45;
 const UP = [0, 1, 0];
@@ -70,7 +76,7 @@ export class RockClimb {
       return;
     }
     this.anim = null; // the move under way: { limb, from, to, t }
-    this.drawn = { com: this.cl.com.slice(), limbs: this.limbPoints() };
+    this.drawn = { com: this.cl.com.slice(), up: (this.cl.body.up ?? this.cl.F.U).slice(), limbs: this.limbPoints() };
     this.hud = document.createElement('div');
     this.hud.className = 'flightHud';
     Object.assign(this.hud.style, {
@@ -202,11 +208,18 @@ export class RockClimb {
   draw(dt) {
     const cl = this.cl;
     const D = this.drawn;
-    const k = Math.min(1, dt * 6);
-    for (let i = 0; i < 3; i++) D.com[i] += (cl.com[i] - D.com[i]) * k;
+    // (your hips over quickly, first; the limb after them)
+    const k = Math.min(1, dt * 9);
+    const upT = cl.body?.up ?? cl.F.U;
+    for (let i = 0; i < 3; i++) {
+      D.com[i] += (cl.com[i] - D.com[i]) * k;
+      D.up[i] += (upT[i] - D.up[i]) * k;
+    }
+    const ul = Math.hypot(...D.up) || 1;
+    for (let i = 0; i < 3; i++) D.up[i] /= ul;
     const pts = this.limbPoints();
     if (this.anim) {
-      const t = this.anim.t, e = t * t * (3 - 2 * t);
+      const t = Math.max(0, (this.anim.t - 0.35) / 0.65), e = t * t * (3 - 2 * t);
       const N = cl.F.N;
       const lift = Math.sin(Math.PI * t) * 0.1;
       pts[this.anim.limb] = this.anim.from.map((v, i) => v + (this.anim.to[i] - v) * e + N[i] * lift);
@@ -229,22 +242,13 @@ export class RockClimb {
     cam.up.set(0, 1, 0);
     cam.lookAt(comW[0], comW[1] + 0.45, comW[2]);
     cam.updateMatrixWorld();
-    // you: facing the rock, hips at the CoM, hands and feet on the holds
+    // you: facing the rock, hips at the CoM, your body along your torso, hands and feet on the holds
     if (this.fig) {
+      const P = climbPose(cl, W, D.com, D.up, pts);
       const g = this.fig.group;
-      const yaw = Math.atan2(-out[0], -out[2]);
-      g.rotation.set(0, yaw, 0);
+      g.rotation.set(0, P.yaw, 0);
       g.position.set(comW[0], comW[1] - 0.97, comW[2]);
-      const v = (p) => (p ? new THREE.Vector3(...W.toWorld(p)) : null);
-      // leaning into the face: the chest towards the hands
-      const hm = ['handL', 'handR'].map((l) => pts[l]).filter(Boolean);
-      let lean = 0;
-      if (hm.length) {
-        const hy = hm.reduce((s, p) => s + p[1], 0) / hm.length - D.com[1];
-        const hz = D.com[2] - hm.reduce((s, p) => s + p[2], 0) / hm.length;
-        lean = Math.max(-0.4, Math.min(0.9, Math.atan2(hz, Math.max(0.2, hy))));
-      }
-      this.fig.setIKPose({ hands: { L: v(pts.handL), R: v(pts.handR) }, feet: { L: v(pts.footL), R: v(pts.footR) }, lean });
+      this.fig.setIKPose(climbIK(P));
       this.fig.update(dt);
     }
     // chalk on the holds in reach
