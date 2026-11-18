@@ -763,6 +763,22 @@ export const SCENARIOS = {
       { type: 'squad', params: { unit: 'Charlie', side: 'green', size: 2, archetype: 'kungfu', threatX: 0, threatZ: 8, riflemen: 'unarmed' }, x: 20, z: 6 },
     ],
   },
+  dojo: {
+    name: 'Dojo yard: throws (a wall, a ledge, open ground)',
+    description: 'Three sparring pairs (models/throwPair.js): in each one throws the other, again and again: a hip throw, a foot sweep, a shoulder throw. The man thrown goes as a body with the momentum of the throw (ai/thrown.js, drawn as a ragdoll): on the left into a brick wall, which he hits (an impact that hurts) and comes back off; in the middle off the edge of a terrace and down it, hurt by the fall; on the right onto open ground, where he lands and rolls on. Then he lies a moment and gets up, walks back to his mark, and it goes again. Walk in and throw one yourself (B), or get thrown.',
+    world: { size: [26, 8, 16], h: 0.2, ground: 'grass' },
+    weather: w({ ambient: 18, humidity: 0.5, windSpeed: 1, windDir: 0, time: 14, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [13, 4.5, 15] },
+    walkStart: { p: [13, null, 13.5], yaw: 0 },
+    objects: [
+      { type: 'wall', params: { length: 5, height: 2.4, thickness: 0.4, material: 'brick' }, x: 5, z: 8 },
+      { type: 'throwPair', params: { kind: 'mixed', every: 7, delay: 2 }, x: 5, z: 6 },
+      { type: 'wall', params: { length: 6, height: 1.6, thickness: 4, material: 'concrete' }, x: 13, z: 5 },
+      { type: 'throwPair', params: { kind: 'mixed', every: 8, delay: 3, up: 1.6 }, x: 13, z: 5.6 },
+      { type: 'throwPair', params: { kind: 'mixed', every: 7, delay: 4 }, x: 21, z: 6 },
+    ],
+  },
   crag: {
     name: 'Crag: rock climbing (a cliff, a slab, an overhang)',
     description: 'Three faces of rock side by side on a meadow: a vertical cliff (medium holds), a slab leaning back (easy) and an overhang (hard), a climber on each going up, resting on top and abseiling down again: watch his hands and feet on the holds, his hips out on the slab and tucked in under the overhang. Walk up to one (Walk through), E to get on: you climb it in third person, W/A/S/D for the next move that way (hold the key), your hands and feet on its holds: jugs, crimps, ledges, pockets, slopers, cracks (models/climbRock.js). On the slab your hips come out over your feet; on the overhang your arms do the work, and your forearms pump on poor holds (watch the bars): Q to shake one out, or you come off. E at the top to top out, X to let go.',
