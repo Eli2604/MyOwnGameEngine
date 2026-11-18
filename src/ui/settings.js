@@ -52,11 +52,13 @@ const BY_ID = new Map(ACTIONS.map((a) => [a.id, a]));
 export const canonical = (id) => BY_ID.get(id)?.keys[0] ?? null;
 
 export const QUALITY = ['auto', 'high', 'medium', 'low', 'lowest'];
+/** Water reflections (render/waterMirror.js): the sky's colour only and nothing seen through, the bed seen bent through it, and the scene mirrored too. */
+export const WATER_REFLECTIONS = ['off', 'sky', 'planar'];
 
 export function defaults() {
   return {
     v: 1,
-    graphics: { quality: 'auto', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000 },
+    graphics: { quality: 'auto', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar' },
     sound: { master: 0.8, effects: 1, ambience: 1 },
     controls: {
       sensitivity: 1,
@@ -92,6 +94,7 @@ export function load(storage = globalThis.localStorage) {
       grass: clamp(g.grass, 0, 1.5, 1),
       fov: clamp(g.fov, 50, 110, 72),
       viewDistance: clamp(g.viewDistance, 150, 3000, 1000),
+      waterReflections: WATER_REFLECTIONS.includes(g.waterReflections) ? g.waterReflections : D.graphics.waterReflections,
     },
     sound: { master: clamp(so.master, 0, 1, 0.8), effects: clamp(so.effects, 0, 1.5, 1), ambience: clamp(so.ambience, 0, 1.5, 1) },
     controls: {

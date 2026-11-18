@@ -1258,6 +1258,7 @@ function applySettings(s) {
   if (walk.active && !walk.flight) view.camera.fov = G.fov;
   view.camera.far = G.viewDistance;
   view.camera.updateProjectionMatrix();
+  view.setWaterReflections(G.waterReflections); // (render/waterMirror.js)
   walk.sound?.setVolumes?.(s.sound);
   walk.lookSens = s.controls.sensitivity;
   walk.invertY = s.controls.invertY;

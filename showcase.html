@@ -210,6 +210,13 @@
         <span class="src">sim/wading.js · render/waterOptics.js</span>
       </div>
       <div class="card">
+        <h3>Water that reflects and refracts</h3>
+        <p>Ponds, rivers, puddles and the sea reflect by the Fresnel equations (n = 1.333): about 2 % looking straight down, so shallow water is clear, all of it at a grazing look, a mirror. What they mirror is the scene itself (the trees, the banks, you), drawn again from below the water at half resolution, swung about by the ripples of the wind, the rain and your wading. The rest goes in: the bed is seen bent by Snell's law, nearer than it is (three quarters of its depth looking down, less at a slant) and shifting with every ripple, dimmed and tinted over the light's path through the water.</p>
+        <p class="keys">Look across the pond low, then straight down into it. Graphics › Water reflections: off, sky only, planar.</p>
+        <div class="links"><a href="./?scenario=rainyYard">The yard's pond</a><a href="./?scenario=greatForest">The forest's river</a></div>
+        <span class="src">render/waterMirror.js · render/waterOptics.js · render/waterSurface.js</span>
+      </div>
+      <div class="card">
         <h3>Mud after rain</h3>
         <p>Rain soaks the yard's soil and turf; minutes later it is mud: dark and glossy, the grass beaten into it. Walk through it: slower, each step a squelch, your boot prints behind you; your boots and trousers come out caked (crawl and all of you does), and wading washes it off. A few hours after the rain it has dried.</p>
         <p class="keys">Weather › Rain on, or the rainy yard (it has rained before).</p>
