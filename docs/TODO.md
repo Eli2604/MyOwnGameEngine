@@ -21,8 +21,6 @@ From [PLAN3](plans/PLAN3.md):
 - **Z — birds and other animals**: rigged birds (flocks lifting off), deer, boar, fox, horse,
   cattle, sheep; their senses and their fear. [PLAN3 phase Z](plans/PLAN3.md#phase-z--birds-and-other-animals)
 
-- **AA — story**: a Story mode: the storylines as a graph of scenes, events and the player's
-  choices, run in Play. [PLAN3 phase AA](plans/PLAN3.md#phase-aa--story-the-storylines-as-a-graph)
 - **AB — a sandy beach, and the sand in the wind**: a beach on an island; dry sand blown by the
   wind past its threshold, not when wet. [PLAN3 phase AB](plans/PLAN3.md#phase-ab--a-sandy-beach-and-the-sand-in-the-wind)
 - **AC — throws with ragdoll physics**: the man thrown hits a wall and bounces back hurt, falls over

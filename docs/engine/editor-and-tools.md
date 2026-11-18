@@ -417,3 +417,16 @@ looks, its men as designed, its dogs at their handlers' side, its vehicle beside
 
 In Edit world, a squad's men have 🌳 Skill tree… and 🎬 Animations… (overlays over the view: the
 tree full size; the clips in groups, those his skills and gear allow lit, a click and he plays it).
+
+## Story (the storylines)
+
+**📖 Story**, the fourth mode beside Play, Edit world and the Rig, draws the storylines as a graph
+(story/storyPage.js): the start, scenes (a scenario and a place in it), moments, endings, and between
+them the player's **choices**, each with its condition: an event of the world (an agent killed, found
+by a dog, a crash, a door opened, the phoenix freed, a place reached…), so many times, of someone
+(name or unit); a place reached; a time in the node; a flag or a counter; or all / any / not of these
+(JSON). A choice sets flags and counters, and loads the next scene (and its place) or shows a
+message. Drag the nodes; ✚ Connect and click two nodes for a choice; the bar counts the storylines
+from the start to the endings. **▶ Play story** plays it from its start: the world's events go through
+it each frame (story/runner.js), the path taken lights up in the graph, and an ending keeps the
+playthrough. The stories are kept in the browser; ⤓ Export / ⤒ Import as JSON.

@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z (in part: cats, squirrels, rabbits), AA–AE **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–Y **done**; Z (in part: cats, squirrels, rabbits), AB–AE **open**; AA **done** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -293,7 +293,13 @@ snagged and cut); test/wire.test.js. (Cutting it with wire cutters: left for lat
 
 ## Phase AA — story: the storylines as a graph
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** story/story.js (the graph: start, scenes, moments, endings; choices with their
+conditions: events of the world with counts and matches, places reached, time, flags, counters,
+all / any / not; what they set and do; a run fed the world's events; replay; the storylines),
+story/storyPage.js (📖 Story: the graph drawn and edited, a choice's condition in words, playthroughs,
+export / import), story/runner.js (a story played: the events of Play through it, its scenes loaded,
+its messages shown, the playthrough kept at an ending), editor/editor.js (the fourth mode),
+main.js (the runner each frame; a place entered is an event); test/story.test.js.
 
 - A fourth mode beside Play, Edit world and Rig: **Story**. The storylines drawn as a graph: its
   nodes the scenes and the moments in them (a place reached, a scene finished, an agent killed or

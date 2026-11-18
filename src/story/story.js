@@ -1,0 +1,175 @@
+/**
+ * Storylines (PLAN3 AA): the story as a graph, and a playthrough of it.
+ *
+ * A story: { id, name, nodes: [{ id, kind, label, scene?, place?, text?, x, y }], edges: [{ id,
+ * from, to, label, when, set?, action? }] }.
+ *  - nodes: 'start' (where it begins), 'scene' (a scenario to play: scene key, a place in it), 'moment'
+ *    (something that happens in a scene: a man killed, a door opened, a place reached), 'ending'.
+ *  - edges: the player's choices and what follows from them. `when` the condition (CONDITIONS):
+ *      { event: 'enemyDown', match: { name?, unit?, … }, count: 1 }  that many of the world's events
+ *      { reach: 'temple' }        a place of the world reached (the walk-through's zone)
+ *      { time: 120 }              this long in the node (s of play)
+ *      { flag: 'spared', is: true }   a flag set (by an edge before)
+ *      { counter: 'kills', atLeast: 3 }
+ *      { all: [ … ] } / { any: [ … ] } / { not: { … } }
+ *      {} (or none): at once
+ *    `set`: { flags: { spared: true }, add: { kills: 1 } } when taken; `action`: { load: scene key,
+ *    place?, message? } what the game does (main.js: the next scene loaded, a message shown).
+ * A run: where the player is (one node), the flags and counters, the events counted since he came
+ * to the node, the path (each edge taken, when). feed(run, events, ctx) takes the edges whose
+ * conditions hold (the first that does, in order), as many in a row as hold.
+ */
+export const NODE_KINDS = { start: 'Start', scene: 'Scene', moment: 'Moment', ending: 'Ending' };
+/** The world's events a story can wait for (w.events types), with what to call them. */
+export const EVENTS = {
+  enemyDown: 'an agent killed', dogFound: 'found by a dog', trailFound: 'a trail found', boarded: 'got into a vehicle', crash: 'a crash', ejected: 'thrown from a vehicle',
+  swept: 'swept away by water', doorOpen: 'a door opened', explosion: 'an explosion', lightSeen: 'seen by his light', shout: 'spotted by the enemy',
+  dragonDown: 'the dragon killed', phoenixFree: 'the phoenix freed', gateBroken: 'a gate smashed', weaponDone: 'a weapon forged', placeReached: 'a place reached', sceneDone: 'the scene finished',
+};
+
+let seq = 1;
+const nid = (p) => `${p}${Date.now().toString(36)}${(seq++).toString(36)}`;
+
+export function newStory(name = 'A story') {
+  const s = { id: nid('st'), name, nodes: [], edges: [] };
+  addNode(s, { kind: 'start', label: 'Start', x: 80, y: 200 });
+  return s;
+}
+export function addNode(s, o = {}) {
+  const n = { id: nid('n'), kind: o.kind ?? 'scene', label: o.label ?? NODE_KINDS[o.kind ?? 'scene'], x: o.x ?? 100, y: o.y ?? 100, ...(o.scene ? { scene: o.scene } : {}), ...(o.place ? { place: o.place } : {}), ...(o.text ? { text: o.text } : {}) };
+  s.nodes.push(n);
+  return n;
+}
+export function addEdge(s, from, to, o = {}) {
+  const e = { id: nid('e'), from, to, label: o.label ?? '', when: o.when ?? {}, ...(o.set ? { set: o.set } : {}), ...(o.action ? { action: o.action } : {}) };
+  s.edges.push(e);
+  return e;
+}
+export function removeNode(s, id) {
+  s.nodes = s.nodes.filter((n) => n.id !== id);
+  s.edges = s.edges.filter((e) => e.from !== id && e.to !== id);
+}
+export const removeEdge = (s, id) => (s.edges = s.edges.filter((e) => e.id !== id));
+export const nodeOf = (s, id) => s.nodes.find((n) => n.id === id) ?? null;
+export const outOf = (s, id) => s.edges.filter((e) => e.from === id);
+
+/** A playthrough from the start (or a node). */
+export function newRun(s, at = null) {
+  const start = at ?? s.nodes.find((n) => n.kind === 'start')?.id ?? s.nodes[0]?.id ?? null;
+  return { story: s.id, at: start, flags: {}, counters: {}, counts: {}, since: 0, t: 0, path: [], done: nodeOf(s, start)?.kind === 'ending' };
+}
+
+/** Does a world event match an edge's event condition? */
+function matches(ev, c) {
+  if (ev.type !== c.event) return false;
+  for (const [k, v] of Object.entries(c.match ?? {})) if (ev[k] !== v && !(typeof ev[k] === 'string' && typeof v === 'string' && ev[k].toLowerCase().includes(v.toLowerCase()))) return false;
+  return true;
+}
+const key = (c) => JSON.stringify([c.event, c.match ?? {}]);
+
+/** Is condition c met for the run now (ctx: { place: the place he is in })? */
+export function holds(c, run, ctx = {}) {
+  if (!c || !Object.keys(c).length) return true;
+  if (c.all) return c.all.every((q) => holds(q, run, ctx));
+  if (c.any) return c.any.some((q) => holds(q, run, ctx));
+  if (c.not) return !holds(c.not, run, ctx);
+  if (c.event) return (run.counts[key(c)] ?? 0) >= (c.count ?? 1);
+  if (c.reach) return ctx.place === c.reach || (run.counts[key({ event: 'placeReached', match: { place: c.reach } })] ?? 0) > 0;
+  if (c.time != null) return run.since >= c.time;
+  if (c.flag) return (run.flags[c.flag] ?? false) === (c.is ?? true);
+  if (c.counter) return (run.counters[c.counter] ?? 0) >= (c.atLeast ?? 1);
+  return false;
+}
+
+/** The event conditions an edge waits on (to count the events that match them). */
+function eventConds(c, out = []) {
+  if (!c) return out;
+  if (c.event) out.push(c);
+  if (c.reach) out.push({ event: 'placeReached', match: { place: c.reach } });
+  for (const q of c.all ?? c.any ?? []) eventConds(q, out);
+  if (c.not) eventConds(c.not, out);
+  return out;
+}
+
+/**
+ * The run fed the world's new events and dt of play: counts what its node's edges wait on, takes
+ * the edges whose conditions hold. Returns the edges taken (in order: their actions are the game's).
+ */
+export function feed(s, run, events = [], dt = 0, ctx = {}) {
+  if (!run.at || run.done) return [];
+  run.t += dt;
+  run.since += dt;
+  const taken = [];
+  for (let guard = 0; guard < 16; guard++) {
+    const E = outOf(s, run.at);
+    // (count what this node's edges wait for)
+    if (guard === 0)
+      for (const ev of events)
+        for (const e of E)
+          for (const c of eventConds(e.when))
+            if (matches(ev, c)) run.counts[key(c)] = (run.counts[key(c)] ?? 0) + 1;
+    const e = E.find((q) => holds(q.when, run, ctx));
+    if (!e) break;
+    take(s, run, e);
+    taken.push(e);
+    if (run.done) break;
+  }
+  return taken;
+}
+
+/** Take edge e: its sets, on to its node (the counts start again there). */
+export function take(s, run, e) {
+  for (const [k, v] of Object.entries(e.set?.flags ?? {})) run.flags[k] = v;
+  for (const [k, v] of Object.entries(e.set?.add ?? {})) run.counters[k] = (run.counters[k] ?? 0) + v;
+  run.path.push({ edge: e.id, from: e.from, to: e.to, t: +run.t.toFixed(2) });
+  run.at = e.to;
+  run.counts = {};
+  run.since = 0;
+  run.done = nodeOf(s, e.to)?.kind === 'ending';
+}
+
+/** A playthrough again, edge by edge (as it was taken): where it ends, the flags it set. */
+export function replay(s, path) {
+  const run = newRun(s, path[0]?.from ?? null);
+  for (const p of path) {
+    const e = s.edges.find((q) => q.id === p.edge);
+    if (!e || e.from !== run.at) break;
+    run.t = p.t;
+    take(s, run, e);
+  }
+  return run;
+}
+
+/** Every path from the start to an ending (the storylines), as node id lists (no loops). */
+export function storylines(s, max = 64) {
+  const start = s.nodes.find((n) => n.kind === 'start')?.id;
+  const out = [];
+  const walk = (at, seen) => {
+    if (out.length >= max) return;
+    if (nodeOf(s, at)?.kind === 'ending') return out.push([...seen, at]);
+    const E = outOf(s, at).filter((e) => !seen.includes(e.to));
+    if (!E.length) return out.push([...seen, at]);
+    for (const e of E) walk(e.to, [...seen, at]);
+  };
+  if (start) walk(start, []);
+  return out;
+}
+
+/* ---------------- kept in the browser: the stories, the playthroughs ---------------- */
+const KEY = 'fireSim.stories';
+export function loadStories(storage = globalThis.localStorage) {
+  try {
+    const L = JSON.parse(storage?.getItem(KEY) ?? '[]');
+    return Array.isArray(L) ? L : [];
+  } catch {
+    return [];
+  }
+}
+export function saveStories(list, storage = globalThis.localStorage) {
+  try {
+    storage?.setItem(KEY, JSON.stringify(list));
+    return true;
+  } catch {
+    return false;
+  }
+}

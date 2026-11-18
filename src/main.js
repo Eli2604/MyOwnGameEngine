@@ -29,6 +29,7 @@ import { Editor } from './editor/editor.js';
 import { load as loadSettings } from './ui/settings.js';
 import { InputLayer } from './ui/input.js';
 import { GameMenu } from './ui/gameMenu.js';
+import { StoryRunner } from './story/runner.js';
 import { FORMATIONS } from './ai/flight.js';
 import { playSnatch, playFight, AIR_EVENT_TEXT } from './ai/dragonAir.js';
 import { summarizeWorld, menuRelevance } from './ui/menuRelevance.js';
@@ -153,6 +154,8 @@ function syncWeather(applyView = true) {
  */
 function activateZone(name, keepView = false) {
   if (!scene.zones?.[name] || name === scene.zone) return sim;
+  // (a story waits for it: story/story.js reach)
+  sim?.world?.events?.push({ type: 'placeReached', place: name, time: sim.world.time, name });
   const from = scene.zones[scene.zone]?.origin;
   const next = zoneSim(name);
   zoneSims[scene.zone] = sim; // frozen while you are away
@@ -1113,6 +1116,8 @@ function frame(now) {
     return;
   }
   input.poll(dt); // (the gamepad: ui/input.js)
+  // a story being played (story/runner.js): the world's events through its graph, its choices' actions
+  if (editor.mode === 'play') story.frame(dt);
   // (hyper-focus: the world at a quarter of its speed while you hold it: sim/focus.js)
   sim.focusScale = walk.active ? walk.focusWorld ?? 1 : 1;
   if (walk.active) walk.update(dt);
@@ -1183,6 +1188,9 @@ const editor = new Editor({
   get walk() {
     return walk;
   },
+  get story() {
+    return story;
+  },
   io,
   activateZone,
   goToPlace,
@@ -1215,6 +1223,27 @@ document.getElementById('walkRespawn').addEventListener('click', () => {
 // ---------------------------------------------------------------------------
 // The game's settings, its input layer and its menu (ui/settings.js, ui/input.js, ui/gameMenu.js)
 const settings = loadSettings();
+/** A line of text over the view for a few seconds (a story's message when you are not walking). */
+function toast(t) {
+  const d = document.createElement('div');
+  d.textContent = t;
+  d.style.cssText = 'position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:50;background:rgba(18,18,22,.9);color:#eee;padding:10px 16px;border-radius:8px;font:14px system-ui';
+  document.body.append(d);
+  setTimeout(() => d.remove(), 4000);
+}
+// a story played (story/runner.js; made in the Story mode: story/storyPage.js)
+const story = new StoryRunner({
+  getSim: () => sim,
+  place: () => scene.zone ?? state.scenario,
+  load: (k, place) => {
+    if (k && k !== state.scenario && SCENARIOS[k] && !SCENARIOS[k].page) {
+      state.scenario = k;
+      editor.open(cloneScene(SCENARIOS[k]), k);
+    }
+    if (place && scene.zones?.[place]) activateZone(place);
+  },
+  say: (t) => (walk.active ? walk.say(t, 4) : toast(t)),
+});
 function applySettings(s) {
   const G = s.graphics;
   const level = { high: 0, medium: 1, low: 2, lowest: 3 }[G.quality];

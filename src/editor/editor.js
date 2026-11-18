@@ -189,7 +189,7 @@ export class Editor {
     this.sceneBtn = el('button', { class: 'scene', title: 'Open a scene, save this one, start a new one', onclick: () => this.toggleMenu() }, 'Scene ▾');
     bar.append(
       el('span', { class: 'brand' }, 'World editor'),
-      el('div', { class: 'modes' }, btn('play', '▶ Play', 'Run the world: tools, walk-in, squads, fire (P)'), btn('edit', '✎ Edit world', 'Place, move, turn and set up objects (E)'), btn('rig', '🦴 Rig', 'Characters and vehicles (soldier, squad, dragon, car, jet, boat): their animations and hit zones (R)')),
+      el('div', { class: 'modes' }, btn('play', '▶ Play', 'Run the world: tools, walk-in, squads, fire (P)'), btn('edit', '✎ Edit world', 'Place, move, turn and set up objects (E)'), btn('rig', '🦴 Rig', 'Characters and vehicles (soldier, squad, dragon, car, jet, boat): their animations and hit zones (R)'), btn('story', '📖 Story', 'The storylines: scenes, moments, endings and the choices between them, run in Play')),
       this.sceneBtn,
     );
     this.menu = el('div', { id: 'sceneMenu', hidden: true });
@@ -214,7 +214,7 @@ export class Editor {
     const C = this.ctx;
     if (m === this.mode && m !== 'rig') return;
     const prev = this.mode;
-    if (prev === 'rig' || prev === 'camp') this.stages[prev]?.hide();
+    if (prev === 'rig' || prev === 'camp' || prev === 'story') this.stages[prev]?.hide();
     this.mode = m;
     this.bar.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
     document.body.dataset.mode = m;
@@ -241,9 +241,9 @@ export class Editor {
       C.state.running = true;
       if (prev === 'edit') C.restart();
     }
-    C.view.paused = m === 'rig' || m === 'camp';
-    this.stageRoot.hidden = !(m === 'rig' || m === 'camp');
-    if (m === 'rig' || m === 'camp') {
+    C.view.paused = m === 'rig' || m === 'camp' || m === 'story';
+    this.stageRoot.hidden = !(m === 'rig' || m === 'camp' || m === 'story');
+    if (m === 'rig' || m === 'camp' || m === 'story') {
       this.stageRoot.querySelectorAll(':scope > div').forEach((d) => (d.hidden = d.dataset.stage !== m));
       const st = await this.stage(m);
       if (this.mode !== m) return;
@@ -267,11 +267,26 @@ export class Editor {
     if (this.stages[m]) return this.stages[m];
     const box = el('div', { 'data-stage': m, class: 'stage' });
     this.stageRoot.append(box);
-    box.append(el('div', { class: 'loading' }, m === 'rig' ? 'Loading the rig…' : 'Loading the camp…'));
+    box.append(el('div', { class: 'loading' }, m === 'rig' ? 'Loading the rig…' : m === 'story' ? 'Loading the story…' : 'Loading the camp…'));
     const back = () => this.setMode(this.lastWorldMode ?? 'play');
     const params = new URLSearchParams(location.search);
     const st =
-      m === 'rig'
+      m === 'story'
+        ? (async () => {
+            const { mountStory } = await import('../story/storyPage.js');
+            const { SCENARIOS } = await import('../scenarios.js');
+            return mountStory(box, {
+              onExit: back,
+              scenes: Object.entries(SCENARIOS).filter(([, s]) => !s.page).map(([k, s]) => [k, s.name]),
+              // ▶ Play story: from its start, in Play (main.js runs it: story/runner.js)
+              play: (S) => {
+                this.ctx.story?.start(S);
+                this.setMode('play');
+              },
+              run: () => this.ctx.story?.run ?? null,
+            });
+          })()
+        : m === 'rig'
         ? (await import('../rig/stage.js')).mountRig(box, { onExit: back, params, placeSquad: (node) => this.placeSquad(node) })
         : (await import('../camp/stage.js')).mountCamp(box, { onExit: back, params });
     this.stages[m] = await st;
