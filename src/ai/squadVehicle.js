@@ -41,6 +41,7 @@
 import { findVehicles, assignSeats, freeSeats } from './vehicles.js';
 import { srand } from './strategy.js';
 import { aimPoint, spend, weaponKind, canShoot } from './soldier.js';
+import { canShootRiding } from './riding.js';
 
 export const VEH_R = 60; // m: a vehicle this near the squad can be fallen back to
 export const MOUNT_R = 45; // m: a vehicle this near a team can take it to a team that called
@@ -435,6 +436,7 @@ function coverFromInside(sq, B, dt) {
   const seen = (sq.seen ?? []).filter((h) => !h.dead);
   for (const m of B.order) {
     if (m.dead || m.down || m.inVehicle !== V || !V.seats[m.seat]?.shoot || m.canFire === false) continue;
+    if (V.ref?.bk && !canShootRiding(m)) continue; // (from the saddle: only if he has learnt to)
     if (!m.coverNoted) {
       m.coverNoted = true;
       vnote(sq, `vehicle:cover:${m.squad}`);
@@ -456,7 +458,7 @@ function coverFromInside(sq, B, dt) {
     m.vfT = m.vburst > 0 ? 0.15 : 0.9 + srand(sq) * 0.8;
     const at = seen.length ? seen.reduce((a, h) => (d2(h.p, m.p) < d2(a.p, m.p) ? h : a)).p : T;
     spend(m);
-    m.anim = V.kind === 'boat' ? 'sitShoot' : 'kneelShoot'; // (an open boat: over the side from his thwart)
+    m.anim = V.kind === 'boat' ? 'sitShoot' : V.ref?.bk ? 'bikeShoot' : 'kneelShoot'; // (an open boat: over the side from his thwart; a bike: one-handed)
     sq.host.fire?.(m, aimPoint(m, at, () => srand(sq)), weaponKind(m));
     B.shots = (B.shots ?? 0) + 1;
   }

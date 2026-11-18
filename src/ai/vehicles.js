@@ -255,7 +255,8 @@ function floatAdapter(x) {
  * itself: stepCarList). Closed: no one fires out of it.
  */
 function carAdapter(c) {
-  const seats = c.seats.map((s, i) => ({ i, role: s.role, label: s.label, at: s.at.slice(), side: Math.sign(s.at[2]) || 1, drive: !!s.drive, shoot: false, crewed: false }));
+  // (on a bike they are in the open: they may fire from it, if they have learnt to: ai/riding.js)
+  const seats = c.seats.map((s, i) => ({ i, role: s.role, label: s.label, at: s.at.slice(), side: Math.sign(s.at[2]) || 1, drive: !!s.drive, shoot: !!c.bk, crewed: false }));
   const V = {
     isVehicleAdapter: true, kind: 'car', ref: c, id: c.id, seats, radius: Math.max(2.6, c.spec.L / 2 + 0.6), halfW: c.spec.W / 2,
     speed: c.cruise ?? VEH_SPEED.car,

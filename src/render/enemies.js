@@ -586,6 +586,16 @@ export class EnemyRenderer {
       f.setPhase(name === 'walk' ? null : e.animPhase ?? null);
       if (name === 'walk') f.setSpeed(1);
       f.setAim(null);
+    } else if ((e.bikeVault || (e.onBike && (!sq || e.onBike.seats?.some((s) => s.who === e)))) && !e.dead && !e.ejected) {
+      // on a motorcycle or a bicycle (sim/cars.js placeAboard: tilted with it by e.frame), or vaulting onto
+      // one (ai/riding.js): its clip at its phase
+      name = (e.bikeVault ? e.anim : e.bikeAnim ?? e.anim) ?? 'bikeRide';
+      if (ONCE[name] ? e.animT !== f.animT || f.shown !== name : f.shown !== name) {
+        f.animT = e.animT;
+        f.play(name, { restart: !!ONCE[name], fade: 0.2 });
+      }
+      f.setPhase(ONCE[name] ? null : (e.bikeVault ? e.animPhase : e.bikePhase ?? e.animPhase) ?? null);
+      f.setAim(null);
     } else if (e.rope && !e.dead) {
       // posed by the rope module, whoever's AI he belongs to (a guard too): its clip, looped or once
       name = e.anim ?? 'idle';

@@ -20,14 +20,14 @@ const G = [
   ['Signals and radio', /^(signal|radio)/],
   ['Ropes', /^(rappel|fastRope|anchorRope|throwRope|zip|ropeFall)/],
   ['Water', /^(swim|treadWater|drown|finKick|duckDive|surfacing)/],
-  ['Vehicles', /^(car|boat|sitAim|sitShoot)/],
+  ['Vehicles', /^(car|boat|sitAim|sitShoot|bike)/],
   ['Casualties', /^(hit$|die$|woundedDown|dragCasualty|dragged|firstAid|carried|liftCasualty|lifted|putDownCasualty|setDown)/],
 ];
 /** Which skill nodes list each clip (as their acts). */
 const NEEDS = {};
 for (const [id, N] of Object.entries(NODES)) for (const a of N.acts ?? []) (NEEDS[a] ??= []).push(id);
 const FIREARMS = new Set(['rifle', 'carbine', 'mg', 'shotgun', 'marksman', 'pistol']);
-const FIREARM_CLIP = /^(aim|shoot|crouchAim|crouchShoot|proneAim|proneShoot|kneelAim|kneelShoot|reload|coverFire|aimWalk|peekOverAim|sitAim|sitShoot)/;
+const FIREARM_CLIP = /^(aim|shoot|crouchAim|crouchShoot|proneAim|proneShoot|kneelAim|kneelShoot|reload|coverFire|aimWalk|peekOverAim|sitAim|sitShoot|bikeAim|bikeShoot)/;
 
 /** Can an agent ({ kind, skills: [node ids] | null (all), kit: { primary, sidearm, drone } }) do clip id? { allowed, why }. */
 export function clipAllowed(id, agent = {}) {

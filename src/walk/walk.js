@@ -26,6 +26,7 @@ import { Flight } from './flight.js';
 import { HeliFlight } from './heliFlight.js';
 import { BoatRow } from './boatRow.js';
 import { CarDrive } from './carDrive.js';
+import { BikeRide } from './bikeRide.js';
 import { RockClimb } from './rockClimb.js';
 import { knows } from '../ai/skills.js';
 import { pressureAt, suctionAt } from '../sim/vacuum.js';
@@ -661,7 +662,8 @@ export class Walkthrough {
     const sim = this.hooks.getSim();
     this.spraying = false;
     this.arm = null;
-    this.flight = new CarDrive(this, sim, c);
+    // (a motorcycle or a bicycle: astride, walk/bikeRide.js)
+    this.flight = c.bk ? new BikeRide(this, sim, c) : new CarDrive(this, sim, c);
     if (this.flight.seat < 0) {
       this.flight.dispose();
       this.flight = null;

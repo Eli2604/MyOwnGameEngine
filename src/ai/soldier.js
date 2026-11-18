@@ -21,6 +21,7 @@
 import { FOCUS } from '../sim/focus.js';
 import { canTakedown } from './takedown.js';
 import { knows } from './skills.js';
+import { rideSpread } from './riding.js';
 import { recoilSpec } from './recoil.js';
 import { EXPERIENCE, nerveOf } from './experience.js';
 import { applyKit, PRIMARY, SIDEARM } from './loadout.js';
@@ -119,6 +120,7 @@ export function aimPoint(m, T, rand = Math.random) {
   const d = Math.hypot(T[0] - m.p[0], T[2] - m.p[2]);
   let s = 0.012 * skillOf(m).aim * d; // ~0.12 m at 10 m for a regular
   if (m.moving) s *= 1.8;
+  if (m.onBike) s *= rideSpread(m, m.onBike); // one-handed from a moving bike (ai/riding.js)
   if (m.wounds?.armL || m.wounds?.armR) s *= 2;
   if (m.focused) s *= FOCUS.aim; // hyper-focus (sim/focus.js): the shot placed
   if (m.gasK > 1) s *= m.gasK; // tear gas: eyes streaming (sim/gas.js)

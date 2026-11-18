@@ -59,6 +59,13 @@
         <div class="links"><a href="./?scenario=suvTrack">Watch</a><a href="./?scenario=suvTrack&walk=1">Walk in</a></div>
         <span class="src">sim/suvDynamics.js · sim/suvParts.js · rig/suvMesh.js</span>
       </div>
+      <div class="card">
+        <h3>Motocross: a motorcycle and a bicycle</h3>
+        <p>A rider laps a dirt track on a trail bike: leaning into the bends as a bike does (tan φ = v²/gR, the counter-steer its own), off the kickers into the air, up on the pegs over the rough, a foot down when he stops; thrown off, he walks back, picks it up and gets on again. A stunt rider runs at a bicycle and vaults onto it. Riding is a skill (Skills › Vehicles: cycling, cars, motorcycles, off road, stunts, shooting from the saddle): a man without it does not take the bars.</p>
+        <p class="keys"><kbd>E</kbd> by the spare bike, <kbd>W</kbd><kbd>S</kbd> throttle / brake, <kbd>A</kbd><kbd>D</kbd> lean, <kbd>Space</kbd> hop (held: wheelie), click: fire one-handed.</p>
+        <div class="links"><a href="./?scenario=motocross">Watch</a><a href="./?scenario=motocross&walk=1">Walk in</a></div>
+        <span class="src">sim/bikeDynamics.js · ai/riding.js · rig/motorcycleMesh.js · walk/bikeRide.js</span>
+      </div>
     </div>
 
     <div class="grid" style="margin-top:12px">
@@ -242,6 +249,8 @@
         <p class="keys"><kbd>E</kbd> by the agent, <kbd>1</kbd>–<kbd>9</kbd> a reply, <kbd>Esc</kbd> walk away.</p>
         <div class="links"><a href="./?mode=story">Story mode (💬 Conversations)</a></div>
         <span class="src">story/dialogue.js · story/conversationEditor.js · story/dialogueBox.js · story/examples.js</span>
+      </div>
+      <div class="card">
         <h3>Terrain mode: the ground from above, with brushes</h3>
         <p>⛰ Terrain, beside Edit world, the Rig and Story: the world's terrain seen from above (V tilts it to look at it in 3D), its areas listed with their presets and fields, their outlines and handles in the view (drag a centre, a side, the turn handle, a polygon's corners). Brushes raise, lower, smooth, flatten and roughen the ground, paint a surface (grass, sand, mud, gravel, rock, snow, water…) and plant vegetation (trees by kind or a mix, their density and age, shrubs, flowers, stones); a road is clicked out as a line and laid as a flattened strip. Each stroke is previewed as you draw it, applied when you let go: one undo step, saved with the scene as the terrain's brush layer.</p>
         <p class="keys">Left drag: the brush · right drag: pan · wheel: zoom · <kbd>[</kbd><kbd>]</kbd> brush size · <kbd>1</kbd>–<kbd>0</kbd> tools · <kbd>V</kbd> tilt · <kbd>F</kbd> fit · <kbd>Enter</kbd> lays a road · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo.</p>
