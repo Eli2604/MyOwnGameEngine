@@ -66,6 +66,8 @@ export function driveFromAI(f, d, st) {
       // the pack off (ai/retreat.js, before a carry): the figure's staged pack drop, the pack left on the ground
       else if (name === 'dropPack' && f.dropPack?.()) {
         // (dropPack plays the clip)
+      } else if (name === 'packOn' && f.takePack?.()) {
+        // (takePack plays it: the pack from the ground back onto his back, sim/acts.js)
       }
       // the retreat's one-shots (the lift, the put-down, the wire) at the AI's pace (an old hand is quicker)
       else if (RETREAT[name]) f.play(name, { restart: true, fade: 0.15, speed: d.animDur && f.A?.clips?.[name] ? f.A.clips[name].duration / d.animDur : 1 });

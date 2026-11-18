@@ -449,6 +449,28 @@ export const SCENARIOS = {
     ],
   },
 
+  actsYard: {
+    name: 'Men at work: a C4 breach, a chair, bound hands, a laser cutter, a spear, a bow (PLAN2 G)',
+    description: 'A training yard. A sapper walks to the brick wall, sets his pack down, presses a charge on the wall, puts his pack back on, runs back to a safe distance and fires it: the wall blown in. A man takes his pack off and sits down on a chair. A captive stands with his hands zip-tied in front of him (cut free after a while). A man with a laser cutter cuts a slot through a concrete wall (sparks). A spearman thrusts at a target; an archer looses at another. You: 9 the laser cutter, 0 a spear, E at a chair to sit. sim/acts.js, sim/laserCutter.js.',
+    world: { size: [40, 6, 26], h: 0.25, ground: 'concrete' },
+    weather: w({ ambient: 18, windSpeed: 1, time: 14, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [20, 9, -7] },
+    walkStart: { p: [20, null, 2], yaw: Math.PI },
+    objects: [
+      { type: 'wall', params: { length: 4, height: 2.5, thickness: 0.5, material: 'brick' }, x: 6, z: 11, y: 'auto' },
+      { type: 'actor', params: { act: 'c4', delay: 2, tx: 0, tz: 6.75, th: 1.1 }, x: 6, z: 4 },
+      { type: 'chair', params: { kind: 'wooden' }, x: 13, z: 8, y: 'auto' },
+      { type: 'actor', params: { act: 'sit', delay: 3 }, x: 13, z: 4 },
+      { type: 'actor', params: { act: 'bound', delay: 1 }, x: 18, z: 5 },
+      { type: 'wall', params: { length: 3, height: 2.2, thickness: 0.25, material: 'concrete' }, x: 24, z: 9, y: 'auto' },
+      { type: 'actor', params: { act: 'cutter', delay: 2, tx: 0, tz: 4.88, th: 1.0 }, x: 24, z: 4 },
+      { type: 'crate', params: { size: 0.8 }, x: 30, z: 6.4, y: 'auto' },
+      { type: 'actor', params: { act: 'spear', delay: 2, tz: 2.2, every: 3, weapon: 'spear' }, x: 30, z: 4 },
+      { type: 'crate', params: { size: 0.9 }, x: 35, z: 18, y: 'auto' },
+      { type: 'actor', params: { act: 'bow', delay: 2, tz: 14, th: 0.5, every: 5 }, x: 35, z: 4 },
+    ],
+  },
   gravityLab: {
     name: 'Gravity zones: weightless, the moon, sideways (PLAN2 F)',
     description: 'Three bays, each with its own gravity: weightless (the shards of its window and the leaves of its maple drift off and keep drifting; walk in and you float: Space up, C down), the moon\'s 1.6 m/s² (they sink slowly, bounce high) and a field pulling sideways (everything lands on one side). The windows break by themselves one after another; throw a grenade (3) at the crates. Edit world › Gravity zone: a box or a sphere, its strength and direction. sim/gravity.js.',

@@ -34,6 +34,7 @@ export const DISCIPLINES = {
       stoneThrow: { label: 'Diversion: a thrown stone', tier: 2, acts: ['stoneThrow'] },
       rope: { label: 'Ropes: rappel, fast rope, zipline', tier: 3, acts: ['rappel', 'rappelQuick', 'fastRope', 'zipline'] },
       breach: { label: 'Room breach', tier: 3, acts: ['breach'], requires: ['flashbang'] },
+      c4: { label: 'Explosive breach (C4)', tier: 3, acts: ['dropPack', 'placeCharge', 'packOn', 'detonate'], requires: ['grenades'] },
       mirrorPeek: { label: 'A mirror round the corner', tier: 3, acts: ['mirrorPeek'], requires: ['peek'] },
       takedown: { label: 'Takedown from behind', tier: 4, acts: ['takedown', 'throatCut'], requires: ['knife', 'sneak'] },
     },

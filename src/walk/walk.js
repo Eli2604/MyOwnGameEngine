@@ -1,3 +1,5 @@
+import { laserCut } from '../sim/laserCutter.js';
+import { seatNear } from '../sim/acts.js';
 import { alarmNear, pressAlarm, lampNear, pressLamp } from '../sim/alarms.js';
 import { gravityAt } from '../sim/gravity.js';
 import { rustleOf } from '../sim/foliage.js';
@@ -227,6 +229,15 @@ export class Walkthrough {
       if (e.code === 'Digit6') this.tool = 'bow';
       if (e.code === 'Digit7') this.tool = 'rifle';
       if (e.code === 'Digit8') this.tool = 'fists'; // bare hands: hand-to-hand (G / V / B), the most agile
+      // the laser cutter (hold: it cuts what you aim at, sim/laserCutter.js), a spear (click: a thrust; Shift: thrown)
+      if (e.code === 'Digit9') {
+        this.tool = 'cutter';
+        this.say('Laser cutter – hold the mouse: it cuts what you aim at (wood fast, steel slowly)', 3);
+      }
+      if (e.code === 'Digit0') {
+        this.tool = 'spear';
+        this.say('Spear – click: a thrust; Shift + click: thrown', 3);
+      }
       // Q: to the rifle and back to what you had
       if (e.code === 'KeyQ') {
         if (this.tool === 'rifle') this.tool = this.prevTool ?? 'hose';
@@ -342,6 +353,21 @@ export class Walkthrough {
     const sim = this.hooks.getSim();
     const w = sim.world;
     const p = [this.pos.x, this.pos.y + 1.1, this.pos.z];
+    // a chair, a couch: sit down (your pack off first, if you wear one); up again (sim/acts.js seats)
+    if (this.seated) {
+      this.seated.by = null;
+      this.seated = null;
+      return this.say('You get up', 1.5);
+    }
+    const seat = seatNear(w, [this.pos.x, this.pos.y, this.pos.z], 1.3);
+    if (seat) {
+      seat.by = 'you';
+      this.seated = seat;
+      this.pos.x = seat.p[0];
+      this.pos.z = seat.p[2];
+      this.yaw = Math.atan2(-seat.facing[0], -seat.facing[2]);
+      return this.say('You take your pack off and sit down (E: get up)', 3);
+    }
     // an alarm's button, a flood light's switch (sim/alarms.js)
     const ak = alarmNear(w, [this.pos.x, this.pos.y, this.pos.z]);
     if (ak >= 0) {
@@ -1621,10 +1647,11 @@ export class Walkthrough {
     }
 
     // --- movement
-    const eye = this.crawl ? EYE_CRAWL : EYE_STAND;
+    // (sitting on a chair: your eye lower, no walking till you get up: E)
+    const eye = this.crawl ? EYE_CRAWL : this.seated ? EYE_STAND - 0.5 : EYE_STAND;
     let fx = 0;
     let fz = 0;
-    if (locked) {
+    if (locked && !this.seated) {
       if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) fz += 1;
       if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) fz -= 1;
       if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) fx -= 1;
@@ -2047,6 +2074,42 @@ export class Walkthrough {
       }
     } else if (sim.spray && ['hose', 'reel'].includes(sim.spray.agent) || (sim.spray && this.ext && sim.spray.tank === this.ext.tank)) sim.spray = null;
     this.torching = false;
+    // the laser cutter: held, it cuts what it is aimed at (sim/laserCutter.js)
+    if (this.spraying && locked && this.tool === 'cutter') {
+      const t = aim();
+      const r = laserCut(sim, [head[0], head[1] - 0.3, head[2]], t, dt, { by: 'you' });
+      if (r.through && !this.cutSaid) {
+        this.say('Cut through', 1.5);
+        this.cutSaid = true;
+      }
+    } else this.cutSaid = false;
+    // a spear: a click a thrust at the man in front of you (in reach), with Shift it is thrown
+    if (this.spraying && locked && this.tool === 'spear') {
+      this.spraying = false;
+      const fw = [Math.sin(this.yaw) * -1, 0, Math.cos(this.yaw) * -1];
+      const t = aim();
+      const dir = [t[0] - head[0], t[1] - head[1], t[2] - head[2]];
+      const L = Math.hypot(...dir) || 1;
+      if (this.keys.has('ShiftLeft') || this.keys.has('ShiftRight')) {
+        sim.shootArrow([head[0], head[1] - 0.1, head[2]], dir.map((v) => (v / L) * 17));
+        const g = w.projectiles?.[w.projectiles.length - 1];
+        if (g) g.spear = true;
+        this.say('Your spear is thrown', 1.5);
+      } else {
+        let best = null, bd = 2.4;
+        for (const e of w.enemies ?? []) {
+          if (e.dead) continue;
+          const dx = e.p[0] - this.pos.x, dz = e.p[2] - this.pos.z;
+          const d = Math.hypot(dx, dz);
+          if (d < bd && (dx * dir[0] + dz * dir[2]) / (d * Math.hypot(dir[0], dir[2]) || 1) > 0.8) (bd = d), (best = e);
+        }
+        void fw;
+        if (best) {
+          sim.ai?.damage?.(best, 38);
+          this.say('Your spear finds him', 1.5);
+        } else this.say('A thrust at nothing', 1);
+      }
+    }
     if (this.spraying && locked && this.tool === 'torch') {
       // the torch flame reaches ~1 m: it acts where you point, if that is close enough
       const t = aim();

@@ -48,6 +48,7 @@ export default {
         { shape: 'box', min: [-inner, 0.47, -D + 0.12], max: [-inner + 0.25, 0.5, D - 0.4], material: 'fabric', color: pc, variation: 0.12 },
       );
     }
-    return { prims };
+    // its seats (sim/acts.js: someone can sit on it)
+    return { prims, seats: [-inner / 2, inner / 2].map((x) => ({ p: [x, 0.49, -0.12], facing: [0, 0, -1] })) };
   },
 };

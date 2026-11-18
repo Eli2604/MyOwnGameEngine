@@ -1765,10 +1765,104 @@ const PACK_K = (() => {
     [PACK_OFF_T, k({ ...low(0.7), spine: [0.35, 0, 0], bagP: ground, bagR: [0, Math.PI, 0], lTW: [0.18, 0.5, 0.45], rTW: [-0.18, 0.5, 0.45] }, 0)],
   ];
 })();
+/* ---------- acts (sim/acts.js): the charge, the pack back on, sitting, bound hands, a spear, a cutter, a bow ---------- */
+const HANDS_FRONT = (p, l, r, w = 1) => {
+  p.lW = p.rW = w;
+  p.lTW = l;
+  p.rTW = r;
+  p.lPole = [1, -0.7, 0.1];
+  p.rPole = [-1, -0.7, 0.1];
+  return p;
+};
+function seated(p) {
+  p.hipsPos = [0, -0.5, -0.04]; p.thighR = [-1.5, 0, -0.06]; p.thighL = [-1.5, 0, 0.06]; p.shinR = [1.5, 0, 0]; p.shinL = [1.5, 0, 0];
+  return p;
+}
+const ACT_CLIPS = {
+  // the pack back on: the pack-off the other way (lifted, swung round onto the back, the straps done up)
+  packOn: [PACK_OFF_T, (t) => keyed(PACK_K, PACK_OFF_T - t)],
+  // a charge pressed onto the wall in front of him at chest height, smoothed down, the detonator's lead run out
+  placeCharge: [2.2, (t) => {
+    const p = handsFree(stance(pose0()));
+    p.sling2 = 1;
+    const e = env(t, 0.1, 0.6, 1.7, 2.15);
+    HANDS_FRONT(p, [0.1, 1.2, 0.52], [-0.1, 1.2 + 0.03 * sin(t * 14) * env(t, 0.7, 0.8, 1.3, 1.5), 0.54], e);
+    p.head = [0.12 * e, 0, 0];
+    p.spine = [0.12 * e, 0, 0];
+    return p;
+  }],
+  // crouched in cover, the firing device in both hands: "firing, firing, firing" – and it is squeezed
+  detonate: [1.8, (t) => {
+    const p = handsFree(crouchLegs(pose0()));
+    p.sling2 = 1;
+    const e = env(t, 0.05, 0.35, 1.45, 1.8);
+    const sq = t > 1.0 && t < 1.25 ? 0.035 : 0;
+    HANDS_FRONT(p, [0.05, 0.92, 0.3], [-0.05, 0.92 - sq, 0.3], e);
+    p.head = [0.25 - 0.3 * sm01((t - 1.0) / 0.2) * (t < 1.4 ? 1 : 0), 0, 0];
+    p.spine = [0.35, 0, 0];
+    return p;
+  }],
+  // sitting on a chair: his hands on his knees, looking about
+  sitChair: [6.0, (t, u) => {
+    const p = seated(pose0()), f = TAU * u;
+    p.spine = [0.05, 0, 0];
+    p.head = [-0.05 + 0.04 * sin(f * 2), 0.3 * sin(f) + 0.08 * sin(f * 3), 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.16, 0.6, 0.36], [-0.16, 0.6, 0.36]);
+  }],
+  // hands bound in front (zip ties, cord): standing, his head down
+  boundIdle: [3.0, (t, u) => {
+    const p = handsFree(stance(pose0()));
+    p.sling = 1;
+    p.head = [0.18 + 0.03 * sin(TAU * u), 0.1 * sin(TAU * u), 0];
+    p.chest = [0.05, 0, 0];
+    return HANDS_FRONT(p, [0.025, 0.92, 0.28], [-0.025, 0.92, 0.28]);
+  }],
+  boundWalk: [1.2, (t, u) => {
+    const p = walkLegs(pose0(), TAU * u, 0.32);
+    handsFree(p);
+    p.sling = 1;
+    p.head = [0.15, 0, 0];
+    p.spine = [0.08, 0, 0];
+    return HANDS_FRONT(p, [0.025, 0.93, 0.29], [-0.025, 0.93, 0.29]);
+  }],
+  // a spear thrust: drawn back at the hip, driven forward, recovered
+  spearThrust: [1.0, (t) => {
+    const p = stance(pose0());
+    handsFree(p);
+    const back = env(t, 0, 0.2, 0.3, 0.38), fwd = env(t, 0.32, 0.45, 0.55, 0.95);
+    HANDS_FRONT(p, [0.08, 1.15, 0.3 + 0.35 * fwd - 0.1 * back], [-0.16, 1.05, -0.05 + 0.6 * fwd - 0.15 * back]);
+    p.spine = [0.1 * fwd, -0.25 * back + 0.3 * fwd, 0];
+    p.thighL = [-0.35 * fwd, 0, 0];
+    p.shinL = [0.3 * fwd, 0, 0];
+    return p;
+  }],
+  // the laser cutter held in both hands at the work, in front of his chest
+  laserCut: [2.0, (t, u) => {
+    const p = handsFree(stance(pose0()));
+    p.sling2 = 1;
+    const j = 0.006 * sin(TAU * u * 9);
+    p.head = [0.18, 0, 0];
+    p.spine = [0.12, 0, 0];
+    return HANDS_FRONT(p, [0.09, 1.15 + j, 0.45], [-0.07, 1.1, 0.34]);
+  }],
+  // a bow drawn: the bow arm out, the string hand back to the cheek, held, loosed
+  bowDraw: [1.6, (t) => {
+    const p = handsFree(stance(pose0()));
+    p.sling2 = 1;
+    const d = sm01(Math.min(1, t / 0.8)), loose = t > 1.3 ? sm01((t - 1.3) / 0.25) : 0;
+    HANDS_FRONT(p, [0.2, 1.45, 0.62], [0.05 - 0.1 * d + 0.08 * loose, 1.47, 0.55 - 0.5 * d + 0.1 * loose]);
+    p.chest = [0, 0.5, 0];
+    p.head = [0, 0.55, 0];
+    return p;
+  }],
+};
 const GEAR_CLIPS = {
   dropWeapon: [0.8, (t) => dropWeaponPose(t)],
   pickupOne: [1.0, (t) => pickupOnePose(t)],
   dropPack: [PACK_OFF_T, (t) => keyed(PACK_K, t)],
+  ...ACT_CLIPS,
 };
 /* ---------- peeking (ai/peek.js) and the hand torch (ai/flashlight.js) ---------- */
 /**
@@ -1861,7 +1955,7 @@ const PEEK_TORCH_CLIPS = {
 export const PEEK = Object.fromEntries(Object.keys(PEEK_CLIPS).map((k) => [k, 1]));
 export const TORCH_CLIPS = { drawTorch: 1, stowTorch: 1 };
 const PEEK_TORCH_LABELS = { ...PEEK_LABELS, drawTorch: 'Torch: draw from the belt', stowTorch: 'Torch: back on the belt' };
-const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up' };
+const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowDraw: 'Bow: draw, loose' };
 
 const CLIPS = {
   idle: [2.4, (t, u) => {
@@ -2172,7 +2266,7 @@ const CLIPS = {
 };
 
 export const ONCE = { deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, ...PEEK, ...TORCH_CLIPS };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowDraw: 1, ...PEEK, ...TORCH_CLIPS };
 /** Ground speed each moving clip is made for (m/s). */
 export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
@@ -3616,6 +3710,14 @@ export class OperatorFigure {
       if (was === 'holsterRifle' && HIP_SLOT[this.handling]) this.stowHip(this.weapon === 'torch' ? this.parts.torch : this.parts.rifle);
       if (was === 'holsterRifle' || was === 'sheathKnife') this.weapon = 'none';
       // the pack down on the ground in front of him (the flame gun's tanks and wand with it)
+      // the pack on his back again
+      if (was === 'packOn' && this.parts.pack?.userData.goingOn) {
+        const pk = this.parts.pack;
+        this.bones.chest.add(pk);
+        pk.position.copy(pk.userData.rest.p);
+        pk.quaternion.copy(pk.userData.rest.q);
+        pk.userData.goingOn = false;
+      }
       if (was === 'dropPack')
         for (const o of [this.parts.pack, this.parts.tanks])
           if (o && o.parent === this.bones.bag) {
@@ -3948,6 +4050,8 @@ export class OperatorFigure {
   dropPack() {
     const pack = this.parts.pack, bag = this.bones.bag;
     if (this.droneFly || pack.userData.pivot || pack.parent !== this.bones.chest || this.shown === 'die') return false;
+    // (where it sits on his back: it goes back there, takePack)
+    pack.userData.rest ??= { p: pack.position.clone(), q: pack.quaternion.clone() };
     bag.add(pack);
     pack.position.set(0, 0, 0);
     pack.quaternion.identity();
@@ -3964,6 +4068,18 @@ export class OperatorFigure {
       }
     }
     this.play('dropPack', { fade: 0.2, restart: true });
+    return true;
+  }
+  /** The pack he set down picked up and put back on (sim/acts.js): into his hands, onto his back at the clip's end. */
+  takePack() {
+    const pack = this.parts.pack, bag = this.bones.bag;
+    if (!pack.userData.onGround || !pack.userData.rest) return false;
+    bag.attach(pack);
+    pack.position.set(0, 0, 0);
+    pack.quaternion.identity();
+    pack.userData.onGround = false;
+    pack.userData.goingOn = true;
+    this.play('packOn', { fade: 0.2, restart: true });
     return true;
   }
   /** The rifle (with its magazine) onto his back while the carbine is in his hands. */
@@ -4023,7 +4139,13 @@ export class OperatorFigure {
       g.add(m);
       return m;
     };
-    if (kind === 'katana') {
+    if (kind === 'spear') {
+      // an ash shaft as long as he is tall and a bit, held a third of the way up; a leaf-shaped iron head
+      const ash = new THREE.MeshStandardMaterial({ color: '#8a6a44', roughness: 0.85 });
+      add(new THREE.CylinderGeometry(0.014, 0.016, 2.1, 8), ash, 0.35);
+      add(new THREE.ConeGeometry(0.03, 0.26, 4), steel, 1.53).rotation.y = Math.PI / 4;
+      add(new THREE.CylinderGeometry(0.018, 0.016, 0.08, 8), steel, 1.38);
+    } else if (kind === 'katana') {
       // the tsuka (wrapped hilt, long enough for both hands), the round tsuba, the curved blade
       add(new THREE.CylinderGeometry(0.014, 0.015, 0.26, 10), dark, -0.06);
       add(new THREE.CylinderGeometry(0.038, 0.038, 0.006, 16), gold, 0.074);

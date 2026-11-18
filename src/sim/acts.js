@@ -1,0 +1,365 @@
+import { explode } from './explosions.js';
+import { groundTop } from './groundContact.js';
+import { laserCut } from './laserCutter.js';
+import { emitSound } from '../ai/perception.js';
+
+/**
+ * Acts (PLAN2 G): what a man does step by step, the AI holding off him meanwhile (e.actTask:
+ * ai/enemies.js, ai/squad.js leave him to it). Each step: a clip to play (its time), a place to
+ * walk or run to, something done at its end. The figure plays the clips (operator/drive.js).
+ *
+ *  - c4Breach: to the wall; the pack off and set down before him; the charge out and pressed on
+ *    the wall; the pack back on; back to a safe distance (behind cover if there is any); the
+ *    firing device: the wall blown in (sim/explosions.js: its voxels, its blast).
+ *  - sit / stand: to the chair; the pack off first if he wears one; down on the seat; up again.
+ *  - bind / cutFree: hands bound in front (zip ties or cord): no weapon, no climbing, he can walk
+ *    and sit; cut free with a knife (someone beside him).
+ *  - spearThrust, spearThrow, shootBow: a spearman's thrust at a man in reach, his spear thrown, an
+ *    archer's arrow (sim.shootArrow).
+ *  - laserCut: the cutter held to a wall, cutting along a line (sim/laserCutter.js).
+ * e.act: { kind, steps, k (the step), t (in it), done }.
+ */
+export const C4 = { kg: 0.5, joulesPerKg: 6.7e6, safe: 12 };
+
+const now = (sim) => sim.world.time ?? 0;
+function play(sim, e, anim, dur) {
+  e.anim = anim;
+  e.animT = now(sim);
+  e.animDur = dur;
+}
+
+/** Start an act on man e (its steps); any act he was doing is dropped. */
+export function startAct(sim, e, kind, steps, extra = {}) {
+  e.act = { kind, steps, k: 0, t: 0, ...extra };
+  e.actTask = kind;
+  e.moving = false;
+  enter(sim, e);
+  return e.act;
+}
+
+function enter(sim, e) {
+  const A = e.act;
+  const S = A.steps[A.k];
+  if (!S) return;
+  A.t = 0;
+  S.begin?.(sim, e, A);
+  if (S.anim && !S.to) play(sim, e, S.anim, S.dur);
+}
+
+/** The ground's height under (x, z) near y (for walking along). */
+function floorY(w, x, z, y) {
+  const g = groundTop(w, x, z, y + 1.2);
+  return g ? g.y : y;
+}
+
+/** Every step: each man's act along, step by step. */
+export function stepActs(sim, dt) {
+  const w = sim.world;
+  for (const e of w.enemies ?? []) {
+    const A = e.act;
+    if (!A || A.done) continue;
+    if (e.dead) {
+      e.act = null;
+      e.actTask = null;
+      continue;
+    }
+    const S = A.steps[A.k];
+    if (!S) {
+      finish(e);
+      continue;
+    }
+    A.t += dt;
+    if (S.to) {
+      // walking (or running) to its place
+      const to = typeof S.to === 'function' ? S.to(sim, e, A) : S.to;
+      const dx = to[0] - e.p[0], dz = to[2] - e.p[2];
+      const d = Math.hypot(dx, dz);
+      const v = S.run ? 3.4 : 1.35;
+      if (d > 0.15 && A.t < (S.max ?? 30)) {
+        const s = Math.min(d, v * dt);
+        e.p[0] += (dx / d) * s;
+        e.p[2] += (dz / d) * s;
+        e.p[1] = floorY(w, e.p[0], e.p[2], e.p[1]);
+        e.yaw = Math.atan2(dx, dz);
+        e.moving = true;
+        e.speed = v;
+        if (e.anim !== (S.anim ?? (S.run ? 'run' : 'walk'))) e.anim = S.anim ?? (S.run ? 'run' : 'walk');
+        continue;
+      }
+      e.moving = false;
+      if (S.face) e.yaw = Math.atan2(S.face[0], S.face[2]);
+    } else if (A.t < (S.dur ?? 0)) {
+      S.during?.(sim, e, A, dt);
+      if (S.at != null && !S.fired && A.t >= S.at) {
+        S.fired = true;
+        S.fire?.(sim, e, A);
+      }
+      continue;
+    }
+    // the step done
+    if (S.at != null && !S.fired) S.fire?.(sim, e, A);
+    S.end?.(sim, e, A);
+    if (A.done) continue;
+    A.k++;
+    if (A.k >= A.steps.length) finish(e);
+    else enter(sim, e);
+  }
+}
+
+function finish(e) {
+  if (e.act?.hold) return; // (an act that holds him till something ends it: sitting, bound)
+  if (e.act) e.act.done = true;
+  e.act = null;
+  e.actTask = null;
+  e.moving = false;
+}
+
+/* ------------------------------------------------------------------ actors (models/actor.js) */
+/** His target in the world: `target` [across, up, ahead] from where he stood, turned with him. */
+function actorTarget(e) {
+  const [tx, ty, tz] = e.actor.target;
+  const yaw = e.actor.yaw0 ?? e.yaw ?? 0;
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const h = e.actor.home ?? e.p;
+  return [h[0] + tz * s + tx * c, h[1] + ty, h[2] + tz * c - tx * s];
+}
+
+/** The actors of a scene: each starts his act when it is time (a spear, a bow: again and again). */
+export function stepActors(sim, dt) {
+  const w = sim.world;
+  const t = w.time ?? 0;
+  for (const e of w.enemies ?? []) {
+    const R = e.actor;
+    if (!R || e.dead) continue;
+    R.home ??= e.p.slice();
+    R.yaw0 ??= e.yaw ?? 0;
+    if (t < R.delay || (e.act && !e.act.hold)) continue;
+    if (R.started && !['spear', 'bow'].includes(R.act)) {
+      // (bound: cut free after a while, and bound again)
+      if (R.act === 'bound' && e.bound && t - R.started > 20) cutFree(sim, e);
+      else if (R.act === 'bound' && !e.bound && t - R.started > 26) (R.started = t), bind(sim, e, 'cord');
+      continue;
+    }
+    if (R.started && t - R.started < R.every) continue;
+    R.started = t;
+    const T = actorTarget(e);
+    const ahead = [T[0] - R.home[0], 0, T[2] - R.home[2]];
+    const l = Math.hypot(ahead[0], ahead[2]) || 1;
+    const n = [-ahead[0] / l, 0, -ahead[2] / l]; // (the wall's face looks back at him)
+    if (R.act === 'c4') c4Breach(sim, e, T, n);
+    else if (R.act === 'sit') sit(sim, e, seatNear(w, e.p, 8));
+    else if (R.act === 'bound') bind(sim, e, 'zip');
+    else if (R.act === 'cutter') {
+      const across = [-n[2], 0, n[0]];
+      laserCutAct(sim, e, [T[0] - across[0] * 0.6, T[1], T[2] - across[2] * 0.6], [T[0] + across[0] * 0.6, T[1], T[2] + across[2] * 0.6], { n, time: 60 });
+    } else if (R.act === 'spear') {
+      const dummy = { p: [T[0], T[1] - 1.2, T[2]], health: 100 };
+      spearThrust(sim, e, dummy);
+    } else if (R.act === 'bow') shootBow(sim, e, T);
+  }
+}
+
+/* ------------------------------------------------------------------ C4 */
+/**
+ * The breach: wall point `at` (on the wall's face toward him), its face's normal n (out of the
+ * wall). opts: { kg, safe (m), cover: a point to wait at }.
+ */
+export function c4Breach(sim, e, at, n, opts = {}) {
+  const w = sim.world;
+  const kg = opts.kg ?? C4.kg;
+  const stand = [at[0] + n[0] * 0.65, at[1], at[2] + n[2] * 0.65];
+  const safe = opts.cover ?? [at[0] + n[0] * (opts.safe ?? C4.safe), at[1], at[2] + n[2] * (opts.safe ?? C4.safe)];
+  const face = [-n[0], 0, -n[2]];
+  const wore = e.pack !== false;
+  const steps = [
+    { to: stand, face },
+    ...(wore ? [{ anim: 'dropPack', dur: 4.2, end: (s, m) => (m.packOff = true) }] : []),
+    {
+      anim: 'placeCharge', dur: 2.2, at: 1.4,
+      fire: (s, m, A) => {
+        A.charge = { p: at.slice(), n: n.slice(), kg, by: m, armed: true };
+        (w.charges ??= []).push(A.charge);
+        w.events?.push({ type: 'charge', pos: at.slice(), time: w.time, name: 'a charge set (C4)' });
+      },
+    },
+    ...(wore ? [{ anim: 'packOn', dur: 4.2, end: (s, m) => (m.packOff = false) }] : []),
+    { to: safe, run: true, face },
+    {
+      anim: 'detonate', dur: 1.8, at: 1.05,
+      fire: (s, m, A) => {
+        const C = A.charge;
+        if (!C?.armed) return;
+        C.armed = false;
+        w.charges = (w.charges ?? []).filter((q) => q !== C);
+        // (into the wall, a hand's breadth: the blast's centre in the wall's face)
+        explode(s, [C.p[0] - C.n[0] * 0.1, C.p[1], C.p[2] - C.n[2] * 0.1], C.kg * C4.joulesPerKg, { charge: 'C4', by: m });
+        w.events?.push({ type: 'breach', pos: C.p.slice(), time: w.time, name: 'the breach blown' });
+      },
+    },
+  ];
+  return startAct(sim, e, 'c4', steps);
+}
+
+/* ------------------------------------------------------------------ chairs */
+/** The free seat nearest p within r (world.seats: chairs, couches), or null. */
+export function seatNear(w, p, r = 6) {
+  let best = null, bd = r;
+  for (const s of w.seats ?? []) {
+    if (s.by) continue;
+    const d = Math.hypot(s.p[0] - p[0], s.p[2] - p[2]);
+    if (d < bd) (bd = d), (best = s);
+  }
+  return best;
+}
+
+/** Sit down on seat s: to it, the pack off first if he wears one, down. He sits till stand(). */
+export function sit(sim, e, s) {
+  if (!s || s.by) return null;
+  s.by = e;
+  const front = [s.p[0] + s.facing[0] * 0.55, e.p[1], s.p[2] + s.facing[2] * 0.55];
+  const wore = e.pack !== false && !e.packOff;
+  const A = startAct(sim, e, 'sit', [
+    { to: front, face: s.facing },
+    ...(wore ? [{ anim: 'dropPack', dur: 4.2, end: (x, m) => (m.packOff = true) }] : []),
+    {
+      anim: 'sitChair', dur: 0.6,
+      begin: (x, m) => {
+        m.yaw = Math.atan2(s.facing[0], s.facing[2]);
+        m.p = [s.p[0], s.p[1] - 0.47, s.p[2]];
+        m.seated = s;
+      },
+      end: (x, m, A2) => (A2.hold = true),
+    },
+  ]);
+  return A;
+}
+
+/** Up off the seat (and his pack back on, if he took it off). */
+export function stand(sim, e) {
+  const s = e.seated;
+  if (!s) return null;
+  s.by = null;
+  e.seated = null;
+  e.p = [s.p[0] + s.facing[0] * 0.55, e.p[1], s.p[2] + s.facing[2] * 0.55];
+  e.p[1] = floorY(sim.world, e.p[0], e.p[2], s.p[1]);
+  e.act = null;
+  return startAct(sim, e, 'stand', e.packOff ? [{ anim: 'packOn', dur: 4.2, end: (x, m) => (m.packOff = false) }] : [{ anim: 'idle', dur: 0.3 }]);
+}
+
+/* ------------------------------------------------------------------ bound hands */
+/**
+ * His hands bound in front (kind: 'zip' ties or 'cord'): his weapon taken, he cannot use one nor
+ * climb; he stands (or walks where he is led, or sits). A captive: the guard AI leaves him.
+ */
+export function bind(sim, e, kind = 'zip') {
+  e.bound = kind;
+  e.disarmed = true;
+  e.boundFrom ??= { loadout: e.loadout }; // (what he carried: his again when he is cut free)
+  e.loadout = 'unarmed';
+  e.aiming = false;
+  e.state = 'captive';
+  const A = startAct(sim, e, 'bound', [{ anim: 'boundIdle', dur: 0.5, end: (x, m, A2) => (A2.hold = true) }]);
+  sim.world.events?.push({ type: 'bound', pos: e.p.slice(), time: now(sim), name: `hands bound (${kind === 'zip' ? 'zip ties' : 'cord'})` });
+  return A;
+}
+
+/** Led along by his captor: walks (his hands still bound) to p. */
+export function lead(sim, e, p) {
+  if (!e.bound) return null;
+  return startAct(sim, e, 'bound', [{ to: p, anim: 'boundWalk' }, { anim: 'boundIdle', dur: 0.4, end: (x, m, A2) => (A2.hold = true) }]);
+}
+
+/** Cut free (by someone with a knife beside him): his hands his own again. */
+export function cutFree(sim, e, by = null) {
+  if (!e.bound) return false;
+  if (by) play(sim, by, 'stab', 0.6);
+  e.bound = null;
+  e.disarmed = false;
+  if (e.boundFrom) e.loadout = e.boundFrom.loadout;
+  e.boundFrom = null;
+  e.state = 'patrol';
+  e.act = null;
+  e.actTask = null;
+  e.anim = 'idle';
+  sim.world.events?.push({ type: 'freed', pos: e.p.slice(), time: now(sim), name: 'cut free' });
+  return true;
+}
+
+/* ------------------------------------------------------------------ spear, bow */
+/** A spear thrust at man t in reach (~2.3 m): his blow lands in the middle of it. */
+export function spearThrust(sim, e, t) {
+  return startAct(sim, e, 'spear', [
+    {
+      anim: 'spearThrust', dur: 1.0, at: 0.48,
+      begin: (x, m) => (m.yaw = Math.atan2(t.p[0] - m.p[0], t.p[2] - m.p[2])),
+      fire: (s, m) => {
+        if (t.dead || Math.hypot(t.p[0] - m.p[0], t.p[2] - m.p[2]) > 2.4) return;
+        s.ai?.damage?.(t, 38);
+        s.world.events?.push({ type: 'hit', pos: t.p.slice(), time: now(s), name: 'a spear thrust' });
+      },
+    },
+  ]);
+}
+
+/** A spear thrown at p: a heavy, slow shaft (sim.shootArrow, flagged a spear). */
+export function spearThrow(sim, e, p) {
+  return startAct(sim, e, 'spear', [
+    {
+      anim: 'throwGrenade', dur: 1.1, at: 0.6,
+      begin: (x, m) => (m.yaw = Math.atan2(p[0] - m.p[0], p[2] - m.p[2])),
+      fire: (s, m) => {
+        const from = [m.p[0], m.p[1] + 1.7, m.p[2]];
+        const v = aimArc(from, p, 16);
+        s.shootArrow?.(from, v);
+        const g = s.world.projectiles?.[s.world.projectiles.length - 1];
+        if (g) g.spear = true;
+      },
+    },
+  ]);
+}
+
+/** An arrow loosed at p (the bow drawn, held, loosed). */
+export function shootBow(sim, e, p) {
+  return startAct(sim, e, 'bow', [
+    {
+      anim: 'bowDraw', dur: 1.6, at: 1.32,
+      begin: (x, m) => (m.yaw = Math.atan2(p[0] - m.p[0], p[2] - m.p[2])),
+      fire: (s, m) => {
+        const from = [m.p[0], m.p[1] + 1.5, m.p[2]];
+        s.shootArrow?.(from, aimArc(from, p, 45));
+        emitSound(s.world, { pos: from, loudness_dB: 55, kind: 'bow', source: m });
+      },
+    },
+  ]);
+}
+
+/** The velocity at speed v from a to land at b (the lower arc; straight at it if out of reach). */
+export function aimArc(a, b, v) {
+  const dx = b[0] - a[0], dz = b[2] - a[2], dy = b[1] - a[1];
+  const x = Math.hypot(dx, dz) || 1e-6;
+  const g = 9.81;
+  const disc = v ** 4 - g * (g * x * x + 2 * dy * v * v);
+  const th = disc >= 0 ? Math.atan2(v * v - Math.sqrt(disc), g * x) : Math.PI / 4;
+  return [(dx / x) * v * Math.cos(th), v * Math.sin(th), (dz / x) * v * Math.cos(th)];
+}
+
+/* ------------------------------------------------------------------ the laser cutter */
+/** Cutting along the wall from a to b (points on its face) for as long as it takes (power W). */
+export function laserCutAct(sim, e, a, b, opts = {}) {
+  const n = opts.n ?? [0, 0, 1];
+  const stand = [(a[0] + b[0]) / 2 + n[0] * 0.8, e.p[1], (a[2] + b[2]) / 2 + n[2] * 0.8];
+  return startAct(sim, e, 'cutter', [
+    { to: stand, face: [-n[0], 0, -n[2]] },
+    {
+      anim: 'laserCut', dur: opts.time ?? 30,
+      during: (s, m, A, dt) => {
+        // the beam held on the spot till it is cut through, then on along the line (a clean slot)
+        A.u ??= 0;
+        const p = [a[0] + (b[0] - a[0]) * A.u, a[1] + (b[1] - a[1]) * A.u, a[2] + (b[2] - a[2]) * A.u];
+        const from = [m.p[0], m.p[1] + 1.15, m.p[2]];
+        const r = laserCut(s, from, p, dt, { power: opts.power, by: m });
+        if (r.through || r.hit < 0) A.u = Math.min(1, A.u + s.world.h / (Math.hypot(b[0] - a[0], b[2] - a[2]) || 1));
+      },
+    },
+  ]);
+}

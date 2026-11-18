@@ -29,6 +29,8 @@
  * moves them as before (bounding, investigating).
  */
 
+import { c4Breach } from '../sim/acts.js';
+import { nearestDoor } from '../sim/doors.js';
 import { squadKnows } from './squadSkills.js';
 import { knows } from './skills.js';
 import { TIMES } from './soldier.js';
@@ -498,6 +500,36 @@ export function breachStep(sq, g, dt) {
       sq.setAnim(m, 'crouchAim');
       m.aimAt = B.door;
     }
+  }
+  // a locked door, and a man who knows explosives: he blows it first (sim/acts.js c4Breach), the
+  // team held well back meanwhile; then the stack again and the flash-bang
+  const W = sq.host?.world;
+  if (!B.c4Checked && W?.doors?.length) {
+    B.c4Checked = true;
+    const k = nearestDoor(W, B.door, 2);
+    const D = k >= 0 ? W.doors[k] : null;
+    const sapper = D?.locked ? al.filter((m) => knows(m, 'c4') && !m.dead).sort((a, b) => d2(a.p, B.door) - d2(b.p, B.door))[0] : null;
+    if (sapper) {
+      const toUs = [sapper.p[0] - D.center[0], 0, sapper.p[2] - D.center[2]];
+      const l = Math.hypot(toUs[0], toUs[2]) || 1;
+      const n = [toUs[0] / l, 0, toUs[2] / l];
+      for (const m of al) {
+        m.stackWas = m.stackAt;
+        m.stackAt = [B.door[0] + n[0] * 10 + (m.stackAt[0] - B.door[0]) * 0.3, m.p[1], B.door[2] + n[2] * 10 + (m.stackAt[2] - B.door[2]) * 0.3];
+      }
+      c4Breach({ world: W }, sapper, [D.center[0] + n[0] * 0.15, D.center[1], D.center[2] + n[2] * 0.15], n, { safe: 10 });
+      B.c4 = sapper;
+      sapper.signal = { text: 'CHARGE ON THE DOOR, STAND BACK', until: sq.time + 3 };
+      sq.host.shout?.(sapper, 'Charge on the door! Stand back!');
+    }
+  }
+  if (B.c4) {
+    // (till it has blown: then everyone back to the stack)
+    if (B.c4.actTask && !B.c4.dead) return;
+    for (const m of al) if (m.stackWas) (m.stackAt = m.stackWas), (m.stackWas = null);
+    B.c4 = null;
+    B.t = sq.time;
+    return;
   }
   if (!B.thrown && (set || sq.time - B.t > 6)) {
     // the flashbang in; the bang ~1.5 s later; in right after it

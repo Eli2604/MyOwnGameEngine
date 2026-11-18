@@ -1,4 +1,5 @@
 import { rainField } from './weatherZones.js';
+import { stepActs, stepActors } from './acts.js';
 import { installGravity, gravityAt } from './gravity.js';
 import { stepAlarms } from './alarms.js';
 import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
@@ -317,6 +318,8 @@ export class Simulation {
     if (this.world.climbRocks?.length) stepClimbers(this, dt); // the climbers of a scene (models/climber.js)
     // (gravity zones: the rigid bodies feel them too: sim/gravity.js)
     if (w.gravityZones && this.rigid?.physics) installGravity(this.rigid.physics, w);
+    stepActors(this, dt); // the scene's actors start their acts (models/actor.js)
+    stepActs(this, dt); // men's acts: a C4 breach, sitting, bound hands, a spear, a bow, the cutter (sim/acts.js)
     stepAlarms(this, dt); // flood lights on and off, alarms' sensors and sirens, the guards sent (sim/alarms.js)
     stepWindows(this, dt); // the windows' panes breaking by their glass, the shards falling and lying (sim/windows.js)
     stepFoliage(this, dt); // leaves and blossom through the year, shed by the season and the weather, litter whirled (sim/foliage.js)
