@@ -89,7 +89,10 @@ export default {
     B(-hx, 0, -hz, -hx + WT, top, hz, wall);
     B(hx - WT, 0, -hz, hx, top, hz, wall);
     const holes = full ? [P.core.rect] : [];
-    for (let k = 1; k <= NF; k++) {
+    // (a shell on a coarse grid, the city's: its roof only, no floors inside, fewer solids to
+    // step; its floors are its inside's, a place of its own)
+    const coarseShell = !full && h >= 0.5;
+    for (let k = coarseShell ? NF : 1; k <= NF; k++) {
       // (the roof's slab whole: over the stairs too; and a band's ceiling)
       for (const r of rectMinus([-hx + WT, -hz + WT, hx - WT, hz - WT], k < NF ? holes : [])) B(r[0], k * H - st, r[1], r[2], k * H, r[3], slab);
     }

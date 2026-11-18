@@ -271,7 +271,7 @@ function updatePlaces(dt) {
   }
   view.places.editing = editing;
   const list = Object.entries(scene.zones)
-    .filter(([, z]) => placeOrigin(z))
+    .filter(([, z]) => placeOrigin(z) && !z.interior) // (a building's inside: no place of its own in the overview)
     .map(([name, z]) => ({ name, label: z.label ?? z.name, offset: placeOrigin(z).map((v, k) => v - here[k]), size: z.world.size, active: name === scene.zone, color: z.proxy?.color, group: z.group, schematic: !z.origin, real: !!view.scenery.items.get(name)?.shows }));
   const cam = view.cameraLocal();
   const far = view.places.update(list, cam);
@@ -342,6 +342,7 @@ function fitPlaces() {
   let r = 0;
   const here = placeOrigin(scene.zones[scene.zone]) ?? [0, 0, 0];
   for (const z of Object.values(scene.zones)) {
+    if (z.interior) continue;
     const o = placeOrigin(z);
     if (o) for (const c of [0, 1]) r = Math.max(r, Math.hypot(...o.map((v, k) => v + c * z.world.size[k] - here[k])));
   }

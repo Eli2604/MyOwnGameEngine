@@ -15,6 +15,8 @@ const pc = SCENARIOS.portCity;
 const boxes = placeBoxes(pc);
 const box = (n) => boxes.find((b) => b.name === n);
 const overlap = (a, b) => [0, 1, 2].every((k) => a.min[k] < b.max[k] && b.min[k] < a.max[k]);
+// the world's own places (a city building's inside is a zone too, to go to by its door, but no place of the world's)
+const tops = Object.keys(pc.zones).filter((k) => !pc.zones[k].interior);
 const of = (zone, type) => pc.zones[zone].objects.filter((o) => o.type === type);
 
 // each place built once (its build time and its steps measured: the numbers are logged)
@@ -31,7 +33,12 @@ function place(zone) {
 test('the Port city world: three places along a coast (harbour, highway, city), neighbours, their boxes in the overview', () => {
   assert.equal(pc.name, 'Port city');
   assert.ok(pc.places && pc.zones);
-  assert.deepEqual(Object.keys(pc.zones).sort(), ['city', 'harbour', 'highway']);
+  assert.deepEqual(tops.sort(), ['city', 'harbour', 'highway']);
+  // the city's buildings' insides: zones in the city, flagged (left out of the places' lists and boxes)
+  const ins = Object.entries(pc.zones).filter(([, z]) => z.interior);
+  assert.ok(ins.length > 50, `${ins.length} insides`);
+  for (const [k, z] of ins) assert.equal(z.within, 'city', k);
+  assert.ok(Object.keys(pc.zones).filter((k) => !tops.includes(k)).every((k) => pc.zones[k].interior), 'every other zone an inside');
   assert.equal(pc.startZone, 'harbour');
   for (const n of ['harbour', 'highway', 'city']) {
     assert.equal(pc.zones[n].group, 'port', `${n}: one group`);
@@ -171,16 +178,24 @@ test('the city: its place (its ground at the land’s level, its waterfront), wh
   const w = sim.world;
   assert.ok(w.sea && w.sea.level < 0, 'the sea below its ground (its waterfront)');
   assert.ok(w.portals.some((p) => p.to === 'highway'));
+  // coming in from the highway you arrive on the city's level (its streets: one voxel over the
+  // ground layer, models/cityStreets.js), not in the ground under it
+  const back = w.portals.find((p) => p.to === 'highway');
+  const level = 2 * w.h;
+  assert.ok(Math.abs(back.arrive.p[1] - level) < 1e-6, `arrive at ${back.arrive.p[1]}`);
+  assert.ok(w.mat[w.voxelAt(back.arrive.p[0], level - w.h / 2, back.arrive.p[2])], 'on the street layer');
+  assert.equal(w.mat[w.voxelAt(back.arrive.p[0], level + w.h / 2, back.arrive.p[2])], 0, 'nothing over it');
   const sign = zd.objects.find((o) => o.type === 'signpost');
   assert.ok(sign.x < 6 && Math.abs(sign.z - CITY_ENTRY[1]) < 20, 'at the entry');
 });
 
 test('the places are joined both ways: signposts at the roads’ ends', () => {
   const ports = {};
-  for (const n of Object.keys(pc.zones)) ports[n] = place(n).sim.world.portals;
+  for (const n of tops) ports[n] = place(n).sim.world.portals;
   for (const [n, list] of Object.entries(ports))
     for (const p of list) {
       assert.ok(pc.zones[p.to], `${n} → ${p.to}`);
+      if (pc.zones[p.to].interior) continue; // (a building's door: its inside and back, test/cityBuildings.test.js)
       assert.ok(ports[p.to].some((q) => q.to === n), `the road ${n} → ${p.to} has its way back`);
     }
   assert.ok(ports.harbour.some((p) => p.to === 'highway') && ports.highway.some((p) => p.to === 'city'));
@@ -188,7 +203,7 @@ test('the places are joined both ways: signposts at the roads’ ends', () => {
 
 test('cheap enough: each place builds in seconds and steps in tens of milliseconds (dt 0.2)', { timeout: 10 * 60 * 1000 }, () => {
   const rows = [];
-  for (const n of Object.keys(pc.zones)) {
+  for (const n of tops) {
     const { sim, buildMs } = place(n);
     for (let k = 0; k < 6; k++) sim.step(0.2); // (settling: the first steps wake everything)
     const ts = [];

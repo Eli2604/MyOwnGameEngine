@@ -127,7 +127,10 @@ export class EnemyAI {
 
   findPath(from, to, maxNodes) {
     const step = 0.4;
-    const key = (x, z, y) => `${Math.round(x / step)},${Math.round(z / step)},${Math.round(y / 0.5)}`;
+    // (cells counted from the start: its points lie on a lattice through it, so rounding their
+    // offsets is exact; rounded absolute coordinates put two neighbours half a step off the grid
+    // in one cell, and a path missed a doorway it fitted through)
+    const key = (x, z, y) => `${Math.round((x - from[0]) / step)},${Math.round((z - from[2]) / step)},${Math.round(y / 0.5)}`;
     const start = { x: from[0], y: from[1], z: from[2], g: 0, f: 0, prev: null };
     const goal = to;
     const open = [start];

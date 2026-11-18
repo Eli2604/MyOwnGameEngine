@@ -50,7 +50,7 @@ export function cityPlace({ seed = 1, size = [400, 400], origin = [0, 0, 0], h =
     const alongX = Math.abs(bz - az) < 1e-6;
     const len = Math.hypot(bx - ax, bz - az);
     const off = e.width / 2 + 2.6;
-    for (let s = 16; s < len - 16; s += 24) {
+    for (let s = 16; s < len - 16; s += 32) {
       const t = s / len;
       const x = ax + (bx - ax) * t + (alongX ? 0 : -off), z = az + (bz - az) * t + (alongX ? -off : 0);
       objects.push({ type: 'tree', params: { species: R() < 0.5 ? 'oak' : 'willow', height: 6 + R() * 3, crownRadius: 1.8 + R(), seed: 1 + Math.floor(R() * 900) }, x, z, y: h });
@@ -114,6 +114,9 @@ export function interiorPlaces(b, key, { h = INTERIOR_H, maxCells = INTERIOR_MAX
       label: `${LABEL[b.kind]} ${b.id}${keys.length > 1 ? ` (${floors})` : ''}`,
       indoor: true,
       exposure: 'indoor',
+      // (a building's inside: a zone to go to by its door, not a place of the world's own: left out
+      // where the places are listed or drawn, main.js, editor/editor.js, scenarios.js placeBoxes)
+      interior: true,
       world: { size: [sx, sy, sz], h, ground: 'concrete' },
       weather: { ambient: 19, humidity: 0.45 },
       view: { camera: [sx / 2, sy * 0.8, sz + 6], walk: true },
