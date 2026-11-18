@@ -232,8 +232,12 @@ test('guards run from it', () => {
   const sim = field([{ type: 'enemy', params: { count: 1, spread: 0 }, x: 14, z: 15 }]);
   const e = sim.world.enemies[0];
   sim.world.dragons[0].sated = 999; // not hungry
-  run(sim, 4);
-  assert.equal(e.state, 'flee');
+  let fled = false;
+  run(sim, 4, () => (fled ||= e.state === 'flee'));
+  assert.ok(fled, 'he ran');
+  // (still running, or already out of its reach: a dragon is a threat within 16 m, dragonAI.threat)
+  const d = sim.world.dragons[0];
+  assert.ok(e.state === 'flee' || Math.hypot(e.p[0] - d.chest[0], e.p[2] - d.chest[2]) >= 16, `${e.state} at x ${e.p[0].toFixed(1)}`);
   assert.ok(e.p[0] > 14.5, `ran away (x ${e.p[0].toFixed(1)})`);
 });
 

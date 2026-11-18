@@ -313,7 +313,9 @@ export function leashHolds(e, target) {
   if (!a?.leash) return false;
   const out = outside(a, e.p);
   if (out > a.leash) e.leashBack = true;
-  else if (e.leashBack && out <= 0.5) e.leashBack = false;
+  // (let go in the zone itself: let go half a metre outside, a man falling in behind his leader
+  // could hold there, out of it, for good; a route's line is never reached exactly)
+  else if (e.leashBack && out <= (zoneOf(a) ? 0 : 0.5)) e.leashBack = false;
   if (e.leashBack) return true;
   return !!target && outside(a, target) > a.leash;
 }
