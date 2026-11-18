@@ -211,3 +211,42 @@ in the wind (its strength and direction, gusts running across). A lighter sets i
 **Swimming**: the open sea is water to the walk-through too. In deep water you float with
 your head out, riding the waves; hold C / Ctrl to dive and Space to come up; under water
 you swim where you look (W and the mouse) and breathe from your mask.
+
+## The beach and wind-blown sand
+
+**The beach** (models/beach.js): from the sea up, a wet strand at the waterline (dark, washed
+by the sea), the dry sand above it rising gently to a berm, a line of driftwood where the high
+tides left it, and behind it low dunes (their crest wandering along the shore) tufted with
+marram grass, easing into the land. The camp island's south shore, outside the base's south
+wall, is one (models/campIsland.js `beach`, `beachFrom`/`beachTo`: the sector of the shore); the
+Beach object (Edit world › Nature) puts one anywhere, the sea along its +Z edge.
+
+**Wind-blown sand** (sim/sand.js, once a second, on every column whose top is beach sand):
+
+- *Wet or dry.* The strand (its top within 0.3 m of the sea, or beside standing water) is
+  always wet; rain soaks the rest where it reaches (sim/rainPuddles.js) and it dries again over
+  half an hour to an hour, faster in sun and wind. Wet sand does not move.
+- *The wind at the surface.* The weather's (2 m) or, where the air is stirred (a helicopter's
+  downwash), the air's (sim/airAt.js); in the lee of what stands upwind (a wall, a crate, a log,
+  a dune's crest, marram) slowed over a wake ~10 heights long. Its friction speed by the log
+  profile, u* = κ u / ln(z / z0), z0 ≈ 0.1 mm.
+- *The threshold* (Bagnold): u*t = A √((ρs − ρ) g d / ρ) ≈ 0.23 m/s for dry sand of 0.25 mm,
+  ≈ 5.7 m/s at 2 m. Under it nothing moves; damp sand needs more.
+- *The flux* (Lettau and Lettau): q = C (ρ / g) u*² (u* − u*t), C = 6.7: ~0.015 kg/m/s at
+  9 m/s, ~0.05 at 12, rising faster than the cube of the wind. It is carried downwind column
+  to column, a share fanning out to the sides; it piles up against what stands higher than a
+  dune's step, and behind a thing the flanking streams curl into its wake and drop there (a
+  shadow dune). Drifts steeper than the angle of repose slide; a drift a voxel deep becomes a
+  voxel of sand, a column scoured a voxel down loses its top (hours of a gale).
+
+Drawn (render/sand.js) only near the camera: low streamers of grains skimming and hopping
+downwind a hand's breadth over the dry sand, as many as the flux (none where it does not
+move); ripples on the dry sand, ~10 cm apart, their crests across the wind that made them
+(the rain smooths them); fresh drifts paler, rain-soaked sand darker.
+
+Cost: the camp island (~4 000 sand columns, all its shores) adds ~2 ms once a second of
+simulated time (the lee is worked out again only when the wind turns or the ground changes;
+the columns looked at again at most every 10 s, and only those that changed): ~0.1 ms a step
+on average against the scene's ~100 ms (node, 0.05 s steps, a 12 m/s gale).
+
+Try it: `?scenario=campIsland&walk=1&dryGale=1&at=52,4.1,79.5,180` (Weather › Presets › Dry gale).
