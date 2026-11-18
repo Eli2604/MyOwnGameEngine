@@ -1,5 +1,5 @@
 import { SUV_PARTS } from '../models/suv.js';
-import { carRot } from './carPhysics.js';
+import { carRot, carToWorld, stopEngine } from './carPhysics.js';
 
 /**
  * The SUV's parts in a crash (docs/plans/PLAN1.md 11 steps 7, 9, 10): what each takes, dents, swings and tears.
@@ -172,3 +172,148 @@ export function stepCarParts(w, dt) {
   }
 }
 export { toWorldDir };
+
+/* ------------------------------------------------------------------ what a crash does to what makes it go */
+
+/**
+ * A crash (sim/occupants.js crashWatch: the Δv of its pulse, forwards or backwards, the point it
+ * hit: sim/cars.js c.lastHit) on what makes a vehicle go: any car, the SUV, a truck, a tank (the
+ * dents and the parts torn off are suvImpact's, above; this is what is behind them). By the Δv
+ * over the vehicle's toughness (a truck's frame 1.3×, a tank's hull 8×: a wall hardly slows it):
+ *
+ *  - the crumple zone crushed (~4 cm per m/s: a 56 km/h barrier test stoves in ~0.6 m), c.wreck.crush;
+ *  - the radiator holed (frontal, ≥ 6 m/s): the coolant runs out (the SUV's c.coolantLeak: it runs
+ *    hot, loses power, seizes in a minute or two), steam from under the bonnet;
+ *  - the engine (frontal, ≥ 9 m/s, ~32 km/h into something that does not give): pushed back off
+ *    its mounts, the inertia switch cutting the fuel pump: it dies and will not start (c.dead),
+ *    smoke from the bay; the AI at the wheel gives up its route (sim/cars.js controls);
+ *  - the wheel at the corner it hit (the more off-centre, the worse): bent (≥ 4.5: the toe out,
+ *    it pulls to that side, ≤ 16 m/s) or broken (≥ 9.5: the knuckle or the arm snapped, the rim
+ *    on the ground: it drags and pulls hard, ≤ 5 m/s; the SUV's tyre flat, c.flats);
+ *  - the airbags (frontal, ≥ 6 m/s; not a bike's, not a tank's): the belted held softer.
+ *
+ * A lighter hit leaves it drivable but hurt: a top speed (c.wreck.vmax), a pull to one side
+ * (wreck.pull, on the steering), a drag (wreck.drag, on the brake): wreckInput, whoever drives.
+ */
+export const CRASH_HARM = { radiator: 6, airbag: 6, engine: 9, bent: 4.5, broken: 9.5 };
+
+/** The harm of a crash of Δv dv (m/s; dir +1 forwards, −1 backwards; hit: { p } world) to c. Returns c.wreck. */
+export function crashDamage(c, { dv, dir = 1, hit = null }) {
+  const S = c.spec ?? {};
+  const tough = S.tracked ? 8 : S.heavy ? 1.3 : 1;
+  const d = dv / tough;
+  const H = CRASH_HARM;
+  const W = (c.wreck ??= { crush: 0, crushRear: 0, radiator: false, engine: false, airbags: false, wheels: [0, 0, 0, 0], vmax: Infinity, pull: 0, drag: 0, steam: 0, smoke: 0, crashes: 0, worstDv: 0 });
+  W.crashes++;
+  W.worstDv = Math.max(W.worstDv, d);
+  // where it hit, across the car (+: its right): straight on if not known
+  let lat = 0;
+  if (hit?.p) {
+    const dx = hit.p[0] - c.x, dz = hit.p[2] - c.z;
+    lat = dx * Math.sin(c.yaw) + dz * Math.cos(c.yaw);
+  }
+  const off = Math.min(1, Math.abs(lat) / Math.max(0.3, (S.W ?? 1.9) / 2));
+  const front = dir > 0;
+  const crush = Math.min(0.25 * (S.L ?? 4.5), 0.04 * d);
+  if (front) W.crush = Math.max(W.crush, crush);
+  else W.crushRear = Math.max(W.crushRear, crush);
+  // the wheel at that corner (FL, FR, RL, RR)
+  const right = lat > 0;
+  const corner = (front ? 0 : 2) + (right ? 1 : 0);
+  const sev = d * (0.35 + 0.65 * off);
+  const was = W.wheels[corner];
+  W.wheels[corner] = Math.max(was, sev >= H.broken ? 2 : sev >= H.bent ? 1 : 0);
+  const bike = !!c.bk;
+  if (front && d >= H.radiator && !bike) {
+    W.radiator = true;
+    W.steam = 1;
+    c.coolantLeak = Math.max(c.coolantLeak ?? 0, 0.6 + 0.1 * (d - H.radiator));
+  }
+  if (front && d >= H.airbag && !bike && !S.tracked) W.airbags = true;
+  if (front && d >= H.engine && !W.engine) {
+    W.engine = true;
+    W.smoke = 1;
+    W.why = 'the engine died in the crash (the front stove in)';
+    stopEngine(c, W.why);
+    c.dead = true;
+    c.why = W.why;
+  }
+  // the SUV's own parts, as a round through them marks them (sim/ordnance.js suvPartHit)
+  if (S.dyn === 'multibody') {
+    const P = (c.partDmg ??= {});
+    if (front) {
+      P.radiator = Math.min(1, Math.max(P.radiator ?? 0, d / H.radiator - 0.4));
+      P.engine = Math.min(1, Math.max(P.engine ?? 0, d / H.engine - 0.3));
+    }
+    const id = 'corner' + ['FL', 'FR', 'RL', 'RR'][corner];
+    P[id] = Math.min(1, Math.max(P[id] ?? 0, sev / H.broken));
+    if (W.wheels[corner] === 2 && Array.isArray(c.flats)) c.flats[corner] = true;
+  }
+  // what it can still do: a top speed, a pull to the side of the bent or broken front wheel, a drag
+  const side = right ? -1 : 1; // (steer +: to the left)
+  if (W.wheels[corner] > was) {
+    const front2 = corner < 2;
+    W.pull = Math.max(-0.45, Math.min(0.45, W.pull + side * (W.wheels[corner] === 2 ? 0.25 : 0.07) * (front2 ? 1 : 0.5)));
+    if (W.wheels[corner] === 2) W.drag = Math.max(W.drag, 0.3);
+  }
+  const worst = Math.max(...W.wheels);
+  W.vmax = Math.min(W.vmax, Math.max(6, 36 - 2 * d), W.radiator ? 20 : Infinity, worst === 2 ? 5 : worst === 1 ? 16 : Infinity, W.engine ? 0 : Infinity);
+  const w = c.world;
+  w?.events?.push({ type: 'carDamage', pos: [c.x, c.y, c.z], time: w.time ?? 0, name: c.label ?? 'car', dv, crush: W.crush, engine: W.engine, radiator: W.radiator, wheels: W.wheels.slice(), airbags: W.airbags });
+  return W;
+}
+
+/**
+ * What a crash left it able to do, on whoever's hands and feet are on its controls (an AI's, yours:
+ * walk/carDrive.js): no throttle past its top speed, the steering pulled to one side, a broken
+ * wheel dragging. From the input as set (c.input.raw), so it does not build up over steps.
+ */
+export function wreckInput(c) {
+  const W = c.wreck, I = c.input;
+  if (!W || !I) return;
+  const raw = I.raw ?? I;
+  const v = Math.abs(c.u ?? Math.hypot(c.vx ?? 0, c.vz ?? 0));
+  const out = { ...raw, raw };
+  const k = Math.min(1, v / 5);
+  out.steer = Math.max(-1, Math.min(1, (raw.steer ?? 0) + W.pull * k));
+  if (Number.isFinite(W.vmax)) out.throttle = Math.min(raw.throttle ?? 0, Math.max(0, (W.vmax - v) * 0.4));
+  if (W.drag > 0 && v > 0.3) out.brake = Math.max(raw.brake ?? 0, W.drag);
+  c.input = out;
+}
+
+/**
+ * Each step after a crash: steam from a holed radiator (white, thinning over a minute or two),
+ * smoke from a dead engine's bay (grey, a while), into the air over the bonnet; a car without the
+ * SUV's coolant model seizes once its coolant is gone.
+ */
+export function stepWreck(sim, c, dt) {
+  const W = c.wreck;
+  if (!W) return;
+  if (W.radiator && !W.engine && c.running && c.spec?.dyn !== 'multibody') {
+    W.coolant = Math.max(0, (W.coolant ?? 1) - dt / 120);
+    if (W.coolant <= 0) {
+      W.engine = true;
+      W.why = 'the engine seized (no coolant)';
+      stopEngine(c, W.why);
+      c.dead = true;
+      c.why = W.why;
+    }
+  }
+  W.steam = Math.max(0, W.steam - dt / 90);
+  W.smoke = Math.max(0, W.smoke - dt / 240);
+  const w = sim.world;
+  if ((W.steam <= 0 && W.smoke <= 0) || !w?.smoke || !sim.airCellAt) return;
+  const S = c.spec;
+  const p = carToWorld(c, [(S.L ?? 4.5) * 0.36, (S.H ?? 1.5) * 0.75, 0]);
+  const a = sim.airCellAt(p[0], p[1], p[2]);
+  if (a < 0) return;
+  // kg/s: ~1 g/s of steam (enough to see over the bonnet), a little soot from the bay
+  const st = 1e-3 * W.steam * dt, sm = 4e-4 * W.smoke * dt;
+  w.smoke[a] += st + sm;
+  const col = (st * 0.92 + sm * 0.3);
+  if (w.smokeR) {
+    w.smokeR[a] += col;
+    w.smokeG[a] += col;
+    w.smokeB[a] += col + st * 0.03;
+  }
+}

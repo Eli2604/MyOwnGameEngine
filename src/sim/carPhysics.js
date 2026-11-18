@@ -289,7 +289,7 @@ export function startEngine(c) {
   if (c.running || c.crank > 0) return false;
   if (c.dead) {
     sfx(c, 'crankFail');
-    c.why = 'the engine is wrecked';
+    c.why = c.wreck?.why ?? 'the engine is wrecked';
     return false;
   }
   c.crank = c.spec.single ? 0.3 : 0.7;

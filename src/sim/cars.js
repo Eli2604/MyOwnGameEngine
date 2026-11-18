@@ -2,7 +2,7 @@ import { tankSpec, makeTank, stepTank } from './tankDynamics.js';
 import { POD } from './launchers.js';
 import { crush } from './crush.js';
 import { driveTo } from '../ai/carDriver.js';
-import { suvImpact, stepSuvParts, stepCarParts } from './suvParts.js';
+import { suvImpact, stepSuvParts, stepCarParts, wreckInput } from './suvParts.js';
 import { suvSpec, makeSuv, stepSuv } from './suvDynamics.js';
 import { bikeSpec, makeBike, stepBike, bikeSeats, bikeKind, riderAnim, bikeToWorld, bikeFrame, stepRiders } from './bikeDynamics.js';
 import { mayDrive, canVault, startVault, stepVault } from '../ai/riding.js';
@@ -458,7 +458,10 @@ function crushAhead(c, ctx) {
 
 /** It hit something at p, closing at v along n: damage, the impact (what it breaks, the sound). */
 function hitSomething(c, ctx, p, v, n, material) {
-  if (v < 2 || c.t - (c._hitT ?? -9) < 0.35) return;
+  if (v < 2) return;
+  // (where: for the crash it is part of, sim/occupants.js crashWatch → sim/suvParts.js crashDamage)
+  if (!c.lastHit || c.t - c.lastHit.t > 0.3 || v > c.lastHit.v) c.lastHit = { p: p.slice(), n: n.slice(), v, t: c.t };
+  if (c.t - (c._hitT ?? -9) < 0.35) return;
   c._hitT = c.t;
   const m = massOf(c);
   // (a tank's armour: a ram hardly marks it)
@@ -587,8 +590,14 @@ function collidePeople(c, ctx) {
 function controls(c, dt, ctx) {
   const d = driverOf(c);
   if (c.player) return;
+  // its engine dead in a crash (sim/suvParts.js crashDamage): the man at the wheel gives up the route
+  if (c.wreck?.engine && c.drive && !c.drive.done) {
+    c.drive.done = true;
+    c.drive.failed = true;
+    c.drive.log?.push('engine dead');
+  }
   // a lap (params.lap: its waypoints): on to the next as each is reached (a showcase's circuit)
-  if (d && !d.dead && c.lap && (!c.drive || c.drive.done)) {
+  if (d && !d.dead && c.lap && !c.wreck?.engine && (!c.drive || c.drive.done)) {
     const L = c.lap;
     // (round again: a pit stop at the start, its mechanicals patched up; its dents and lost parts stay)
     if (L.i > 0 && L.i % L.points.length === 0) {
@@ -626,6 +635,7 @@ export function stepCarList(cars, dt, ctx = {}) {
   const active = [];
   for (const c of cars) {
     controls(c, dt, ctx);
+    wreckInput(c); // (what a crash left it: a top speed, a pull, a drag: sim/suvParts.js)
     const inp = c.input ?? {};
     const moving = Math.hypot(c.vx, c.vz) > 0.01 || Math.abs(c.wz) > 0.01 || c.vy !== 0 || c.air;
     // (a tank turns on the spot: steering alone moves it; its turret and gun too)
@@ -678,6 +688,7 @@ function stepCoreCars(cars, dt, ctx) {
   const PW = carCoreWorld(cars, ctx);
   for (const c of cars) {
     controls(c, dt, ctx);
+    wreckInput(c); // (what a crash left it: sim/suvParts.js)
     const inp = c.input ?? {};
     const active = c.running || c.crank > 0 || (inp.throttle ?? 0) > 0;
     // (parked and asleep: as it was; its body wakes if it is hit, written to or driven)
@@ -816,7 +827,9 @@ function carsCollided(a, b, e, ctx) {
   const v = e.speed;
   const p = e.point.slice();
   for (const c of [a, b]) {
-    if (v < 2 || c.t - (c._hitT ?? -9) < 0.35) continue;
+    if (v < 2) continue;
+    if (!c.lastHit || c.t - c.lastHit.t > 0.3 || v > c.lastHit.v) c.lastHit = { p: p.slice(), n: e.normal.slice(), v, t: c.t };
+    if (c.t - (c._hitT ?? -9) < 0.35) continue;
     c._hitT = c.t;
     c.damage = Math.min(1, c.damage + (v / 30) ** 2);
     sfx(c, 'crash', { v, p, material: 'steel' });

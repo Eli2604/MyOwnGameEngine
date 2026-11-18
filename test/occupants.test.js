@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { crashWatch, crashOccupants, stepOccupants, CRASH_DV, EJECT_DV } from '../src/sim/occupants.js';
+import { stepThrownMen } from '../src/sim/thrown.js';
 
 test('getting in: he walks to the door, opens it, sits, pulls it shut; then he drives', () => {
   const sim = createSimulation({ world: { size: [40, 4, 24], h: 0.25, ground: 'soil' }, weather: { windSpeed: 0 }, noFire: true, objects: [{ type: 'suv', params: { side: 'blue', crewMen: 1, crewBoard: 'walk in', lap: [[12, 0, 6], [12, 6, 6]] }, x: 10, z: 12 }] });
@@ -56,16 +57,20 @@ test('the people in a crash: belted, held (hurt only by a hard one); unbelted, h
   const c2 = fakeCar([{ at: [0.3, 0.9, -0.4], drive: true, who: { health: 100, belted: true } }, { at: [0.3, 0.9, 0.4], who: back }]);
   crashOccupants(sim, c2, { dv: EJECT_DV + 2, u0: 12, dir: 1 });
   assert.ok(back.ejected, 'thrown out');
-  assert.ok(back.ejected.v[0] > 8, `on at the car's speed (${back.ejected.v[0].toFixed(1)})`);
+  assert.ok(back.thrown.v[0] > 8, `on at the car's speed (${back.thrown.v[0].toFixed(1)})`);
   assert.equal(c2.seats[1].who, null, 'out of his seat');
   assert.ok(sim.world.shards.length > 50, 'the windscreen burst');
   assert.equal(c2.windscreen, 'burst');
   assert.ok(sim.world.events.some((e) => e.type === 'ejected'));
   // he flies, lands, slides, comes to rest
   let t = 0, landed = false;
-  const S = { world: Object.assign(sim.world, { enemies: [back], cars: [] }), ai: { floorAt: () => 0 } };
+  // (his body as a thrown man's, sim/thrown.js, on open flat ground: limp till he is up)
+  const S = { world: Object.assign(sim.world, { enemies: [back], cars: [], h: 0.25, voxelAt: () => -1, mat: [] }), ai: null };
+  assert.ok(back.thrown && back.limp, 'a body in the air, limp');
   while (back.ejected && t < 10) {
     stepOccupants(S, 0.02);
+    stepThrownMen(S, 0.02);
+    S.world.time += 0.02;
     landed ||= back.ejected?.landed;
     t += 0.02;
   }

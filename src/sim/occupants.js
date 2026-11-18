@@ -2,7 +2,9 @@ import { boardCar, leaveCar } from './cars.js';
 import { carToWorld } from './carPhysics.js';
 import { partsOf } from './suvParts.js';
 import { SHARD_KINDS, MAX_SHARDS } from './windows.js';
-import { impact, bodyLanding } from './impact.js';
+import { impact } from './impact.js';
+import { crashDamage, stepWreck } from './suvParts.js';
+import { BODY, ROLL } from '../ai/thrown.js';
 
 /**
  * The people in a vehicle (PLAN3 W).
@@ -140,75 +142,120 @@ function stepBoarding(sim, m, dt) {
   return false;
 }
 
-/** Every step: people getting in; the vehicles' crashes on the people in them; those thrown out flying. */
+/** Every step: people getting in; the vehicles' crashes on the people in them and on what makes them go; those thrown out. */
 export function stepOccupants(sim, dt) {
   const w = sim.world;
   for (const m of w.enemies ?? []) if (m.boarding) stepBoarding(sim, m, dt);
-  for (const c of w.cars ?? []) crashWatch(sim, c, dt);
+  for (const c of w.cars ?? []) {
+    crashWatch(sim, c, dt);
+    if (c.wreck) stepWreck(sim, c, dt);
+  }
   for (const m of w.enemies ?? []) if (m.ejected) stepEjected(sim, m, dt);
 }
 
-/** The vehicle's speed along itself over the last moment: a sudden drop is a crash. */
+/**
+ * The vehicle's speed along itself over the last moment: a sudden drop is a crash. Its Δv is the
+ * whole pulse's: from the speed just before it (the fastest in the last PRE s) to where the drop
+ * ends (the slowest, or bounced back: a wall gives a little back), not the first frame of it. (In
+ * the browser a step is a frame, 1/60 s: a wall's pulse is two or three of them, and the first
+ * alone is already past CRASH_DV; taken there, a 10 m/s ram counted as 4 and threw no one out.)
+ */
+const PRE = 0.15;
 export function crashWatch(sim, c, dt) {
   if (dt <= 0) return null;
-  const w = sim.world;
+  const w = sim.world, now = w.time ?? 0;
   const p = [c.x, c.z];
   const fwd = [Math.cos(c.yaw), -Math.sin(c.yaw)];
   const H = (c.uHist ??= []);
+  let u = null;
   if (c.lastP) {
-    const u = ((p[0] - c.lastP[0]) * fwd[0] + (p[1] - c.lastP[1]) * fwd[1]) / dt;
-    H.push({ t: w.time ?? 0, u });
-    while (H.length && (w.time ?? 0) - H[0].t > WINDOW) H.shift();
+    u = ((p[0] - c.lastP[0]) * fwd[0] + (p[1] - c.lastP[1]) * fwd[1]) / dt;
+    H.push({ t: now, u });
+    while (H.length && now - H[0].t > WINDOW) H.shift();
   }
   c.lastP = p;
-  if (H.length < 2 || (w.time ?? 0) < (c.crashT ?? -9) + 1) return null;
-  const now = H[H.length - 1].u;
-  let peak = now;
+  if (u == null) return null;
+  // a pulse under way: on while the speed still falls (along the way it was going), then the crash
+  const P = c.crashPulse;
+  if (P) {
+    const s = u * P.dir;
+    if (s < P.sMin - 0.05 && now - P.t0 < WINDOW) {
+      P.sMin = s;
+      return null;
+    }
+    c.crashPulse = null;
+    const hit = c.lastHit && (c.t ?? 0) - c.lastHit.t < 1 ? c.lastHit : null;
+    const C = { dv: P.u0 * P.dir - P.sMin, u0: P.u0, dir: P.dir, hit };
+    (w.events ??= []).push({ type: 'crash', pos: [c.x, c.y, c.z], time: now, dv: C.dv, name: c.label ?? 'a car' });
+    C.wreck = crashDamage(c, C);
+    crashOccupants(sim, c, C);
+    return C;
+  }
+  if (H.length < 2 || now < (c.crashT ?? -9) + 1) return null;
+  let peak = 0;
   for (const q of H) if (Math.abs(q.u) > Math.abs(peak)) peak = q.u;
-  const dv = Math.abs(peak) - Math.abs(now);
-  if (dv < CRASH_DV || Math.sign(peak) === -Math.sign(now) && Math.abs(now) > 1) return null;
-  c.crashT = w.time ?? 0;
-  const C = { dv, u0: peak, dir: Math.sign(peak) || 1 };
-  (w.events ??= []).push({ type: 'crash', pos: [c.x, c.y, c.z], time: w.time, dv, name: c.label ?? 'a car' });
-  crashOccupants(sim, c, C);
-  return C;
+  const dir = Math.sign(peak) || 1;
+  if (Math.abs(peak) - u * dir < CRASH_DV) return null;
+  // the start of one: the speed it had just before (the sample before this one at least)
+  let u0 = H[H.length - 2].u * dir;
+  for (let k = 0; k < H.length - 1; k++) if (now - H[k].t <= PRE + 1e-9) u0 = Math.max(u0, H[k].u * dir);
+  c.crashT = now;
+  c.crashPulse = { t0: now, u0: u0 * dir, dir, sMin: u * dir };
+  return null;
 }
 
 /**
  * The people in c in a crash of Δv (m/s; u0 its speed before, dir: forwards or backwards):
- * hurt by it, and the unbelted in a hard frontal one thrown out through the windscreen.
+ * jolted; belted, held (hurt only by a hard one, less with the airbags); unbelted, into the wheel,
+ * the dash, the seat in front, and in a hard frontal one thrown out through the windscreen.
  */
 export function crashOccupants(sim, c, { dv, u0, dir }) {
   const w = sim.world;
   const hurt = (m, amount) => (sim.ai?.damage ? sim.ai.damage(m, amount) : ((m.health = (m.health ?? 100) - amount), m.health <= 0 && (m.dead = true)));
   const out = [];
+  const bags = !!c.wreck?.airbags && dir > 0;
   for (const s of c.seats ?? []) {
     const m = s.who;
     if (!m || m.dead) continue;
     const belted = m.belted ?? c.params?.belts !== 'off';
     m.jolt = { t: w.time ?? 0, g: dv / 0.1 / 9.81 };
     if (belted) {
-      if (dv > 6) hurt(m, (dv - 6) * 3);
+      if (dv > 6) hurt(m, (dv - 6) * 3 * (bags ? 0.6 : 1));
       m.anim = s.drive ? 'carDrive' : 'carSit';
       continue;
     }
-    if (dir > 0 && dv >= EJECT_DV) {
-      // on at the speed the car had, through the windscreen (it bursts), up a little over the bonnet
-      leaveCar(c, m);
-      m.inCar = null;
-      const fwd = [Math.cos(c.yaw), -Math.sin(c.yaw)];
-      const v0 = Math.abs(u0) * 0.85;
-      const ws = carToWorld(c, [(c.spec?.L ?? 4.5) * 0.18, (s.at[1] ?? 0.9) + 0.35, s.at[2] * 0.6]);
-      m.p = [ws[0], ws[1] - 0.6, ws[2]];
-      m.ejected = { v: [fwd[0] * v0, 1.5 + v0 * 0.12, fwd[1] * v0], t: 0, landed: false };
-      m.knock = { v: m.ejected.v.slice(), until: (w.time ?? 0) + 3, down: true };
+    // (a tank's crew: inside a hull, no windscreen to go through)
+    if (dir > 0 && dv >= EJECT_DV && !c.spec?.tracked) {
+      eject(sim, c, s, m, Math.abs(u0), dv);
       hurt(m, 10 + dv * 2.5); // (through the glass)
-      burstWindscreen(sim, c, ws, m.ejected.v);
-      (w.events ??= []).push({ type: 'ejected', pos: m.p.slice(), time: w.time, name: m.name ?? 'a man', dv });
       out.push(m);
-    } else hurt(m, dv * 4); // (into the wheel, the dash, the seat in front)
+    } else hurt(m, dv * 4 * (bags ? 0.7 : 1)); // (into the wheel, the dash, the seat in front)
   }
   return out;
+}
+
+/**
+ * Out through the windscreen: on at most of the speed the car had, a little up over the bonnet; a
+ * body thrown (ai/thrown.js, stepped by sim/thrown.js: off the wall the car hit, landing, rolling
+ * and sliding on, lying still, then up or not), drawn limp (m.limp: render/enemies.js's ragdoll).
+ */
+function eject(sim, c, s, m, u0, dv) {
+  const w = sim.world, now = w.time ?? 0;
+  leaveCar(c, m);
+  m.inCar = null;
+  const fwd = [Math.cos(c.yaw), -Math.sin(c.yaw)];
+  const v0 = u0 * 0.85;
+  // his hips at the windscreen (in front of his seat, over the dash)
+  const ws = carToWorld(c, [(c.spec?.L ?? 4.5) * 0.18, (s.at[1] ?? 0.9) + 0.35, s.at[2] * 0.6]);
+  const v = [fwd[0] * v0, 1.5 + v0 * 0.12, fwd[1] * v0];
+  m.p = [ws[0], ws[1] - BODY.hipsUp, ws[2]];
+  m.thrown = { kind: 'ejected', phase: 'air', start: now, at: now, dir: fwd.slice(), c: ws.slice(), v: v.slice(), power: 1, from: c.y ?? 0, downUntil: now + 4, rolled: 0, walls: 0, landings: 0 };
+  m.limp = { v: v.slice() };
+  m.ejected = { car: c.id ?? c.label, t: 0, landed: false, seen: 0 };
+  m.moving = false;
+  m.speed = 0;
+  burstWindscreen(sim, c, ws, v);
+  (w.events ??= []).push({ type: 'ejected', pos: ws.slice(), time: now, name: m.name ?? 'a man', dv });
 }
 
 /** The windscreen burst: its glass flying on with what went through it (laminated: in sheets and crumbs). */
@@ -235,36 +282,29 @@ function burstWindscreen(sim, c, at, v) {
   impact(sim, { pos: at.slice(), mass: 4, velocity: v.slice(), materials: ['glass', 'glass'], kind: 'shatter', name: 'a windscreen bursting', radius: 0.05, size: 1.2, effects: { crush: false, damage: false, knock: false, shockwave: false } });
 }
 
-/** A man thrown out: through the air, landing, tumbling on, lying hurt; then up (if he can). */
+/**
+ * A man thrown out, while his body flies and tumbles (sim/thrown.js steps it): the first landing
+ * at that speed hurts by how fast he still goes along the ground (the tumble: skin, limbs, head),
+ * beyond what the drop does (sim/thrown.js's impact); once he is up (or lies dead), done.
+ */
 function stepEjected(sim, m, dt) {
-  const w = sim.world, E = m.ejected;
+  const E = m.ejected, T = m.thrown;
   E.t += dt;
-  const floor = sim.ai?.floorAt?.(m.p[0], m.p[2], m.p[1] + 0.6) ?? 0;
-  if (!E.landed) {
-    E.v[1] -= 9.81 * dt;
-    m.p = [m.p[0] + E.v[0] * dt, m.p[1] + E.v[1] * dt, m.p[2] + E.v[2] * dt];
-    if (m.p[1] <= floor) {
-      m.p[1] = floor;
+  if (!T) {
+    m.ejected = null;
+    return;
+  }
+  if (T.landings > E.seen) {
+    if (!E.seen) {
       E.landed = true;
-      E.landT = E.t;
-      const speed = Math.hypot(...E.v);
-      bodyLanding(sim, m, { speed, damage: true, roll: true, name: 'a man thrown from a car' });
-      const hurt = Math.max(0, speed - 4) * 3;
-      if (sim.ai?.damage) sim.ai.damage(m, hurt);
-      else m.health = (m.health ?? 100) - hurt;
-      E.v[1] = 0;
+      E.landSpeed = Math.hypot(T.v[0], T.v[2]) / ROLL.keep;
+      const harm = Math.max(0, E.landSpeed - 4) * 3;
+      if (harm > 0 && sim.ai?.damage) sim.ai.damage(m, harm);
+      else if (harm > 0) {
+        m.health = (m.health ?? 100) - harm;
+        if (m.health <= 0) m.dead = true;
+      }
     }
-  } else {
-    // tumbling and sliding on to a stop (~6 m/s² of the ground's friction)
-    const sp = Math.hypot(E.v[0], E.v[2]);
-    const k = sp > 0 ? Math.max(0, sp - 6 * dt) / sp : 0;
-    E.v[0] *= k;
-    E.v[2] *= k;
-    m.p = [m.p[0] + E.v[0] * dt, floor, m.p[2] + E.v[2] * dt];
-    if (sp < 0.05 && E.t - E.landT > 3) {
-      m.ejected = null;
-      m.knock = null;
-      if (!m.dead) m.anim = (m.health ?? 100) < 45 ? 'woundedDown' : 'idle';
-    }
+    E.seen = T.landings;
   }
 }

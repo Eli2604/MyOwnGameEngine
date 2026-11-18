@@ -35,6 +35,7 @@ export function thrownHost(sim) {
 /** The speed down a normal throw lands at (from its release height): its own harm is in its damage. */
 const ownLanding = (kind) => {
   const F = THROW_FLIGHT[kind];
+  if (!F) return 0; // (not a throw: a man thrown out of a car, sim/occupants.js: all of it his harm)
   return Math.sqrt(Math.max(0, F.vy) ** 2 + 2 * 9.81 * Math.max(0, F.h - BODY.lie));
 };
 
