@@ -1,7 +1,7 @@
 import { archetypeOf } from '../ai/archetypes.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { loadOperatorAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE } from '../operator/rig.js';
+import { loadOperatorAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE, CAR_WORK } from '../operator/rig.js';
 import { SquadViz } from '../operator/squadviz.js';
 import { radioSay, shoutSay, flashBang } from '../audio/radio.js';
 import { driveFromAI } from '../operator/drive.js';
@@ -42,6 +42,9 @@ function tiltAboard(g, e) {
   _tiltM.makeBasis(_tiltF.set(...e.frame.f), _tiltU.set(...e.frame.u), _tiltR.set(...e.frame.r));
   g.quaternion.setFromRotationMatrix(_tiltM).multiply(_tiltQ.setFromAxisAngle(_Y, (e.seatYaw ?? 0) + Math.PI / 2));
 }
+
+/** A man in a car's seat (not a bike's: its own branch) whose clip is a car clip (sim/cars.js placeAboard, sim/occupants.js): drawn in it. */
+export const carSeated = (e) => !!(e.inCar && !e.inCar.bk && CAR_WORK[e.anim] && !e.boarding && !e.dead && !e.ejected && !e.held);
 
 function prepareLod(f) {
   f.autoDetail = false; // (the level of detail below decides, not the distance in onBeforeRender)
@@ -585,6 +588,14 @@ export class EnemyRenderer {
       if (f.shown !== name) f.play(name, { fade: 0.15 });
       f.setPhase(name === 'walk' ? null : e.animPhase ?? null);
       if (name === 'walk') f.setSpeed(1);
+      f.setAim(null);
+    } else if (carSeated(e)) {
+      // in his car seat (sim/cars.js placeAboard): the driver's hands on the wheel at its angle, the
+      // others seated, whatever AI he is under (a guard who walked up and got in has no squad clip:
+      // without this he stood up in his seat, his head out through the roof)
+      name = e.anim;
+      if (f.shown !== name) f.play(name, { fade: 0.2 });
+      f.setPhase(e.animPhase ?? null);
       f.setAim(null);
     } else if ((e.bikeVault || (e.onBike && (!sq || e.onBike.seats?.some((s) => s.who === e)))) && !e.dead && !e.ejected) {
       // on a motorcycle or a bicycle (sim/cars.js placeAboard: tilted with it by e.frame), or vaulting onto
