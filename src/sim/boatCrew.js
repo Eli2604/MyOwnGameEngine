@@ -76,6 +76,9 @@ function work(f, s, who, k) {
     const side = stern ? P.side : -P.side;
     return { anim: 'boatPaddle', phase: (side < 0 ? 0 : 0.5) + 0.5 * clamp(strokePhase(P.phase, P.dir, 0.5), 0, 0.999), seatYaw: 0 };
   }
+  // (a helmsman with a target, his boat lying to: he lets go of the tiller and takes up his weapon:
+  // the boat patrol's, sim/boatPatrol.js)
+  if (role === 'helm' && who?.boatPatrol && who.aimAt) return { anim: 'sitAim', phase: null, seatYaw: 0 };
   if (role === 'helm') {
     // the end of the tiller across him (his left +): an outboard's handle swings to port with the
     // tiller to starboard; a rudder's tiller the other way

@@ -516,6 +516,44 @@ A **lookout** (`host.lookouts`: a raised place, such as a deck): before contact 
 it to look round, and on contact the gunner takes it as his overwatch when it sees the threat; he
 stays up there while the team is within reach, and comes down by the stairs.
 
+### River patrols: day trips, a patrol dog, a boat on patrol
+
+The great forest's river (`?scenario=riverPatrol`: the Fantasy world's great forest at 07:45, the
+sky's clock running a minute a second; `src/fantasyWorld.js` RIVER_PATROLS). The river runs west to
+east between two banks of rainforest (the south bank its own strip of land down to the sea:
+`models/fantasyIsland.js`); on its north bank the patrol base (`models/riverCamp.js`: two tents, the
+fire, sandbags, a jetty, a footbridge on piles to the south bank).
+- **A day trip** is a drawn patrol path (`ai/patrol.js`, back and forth) with two new stop options:
+  `till8` holds the leader there till that time of day by the sky's clock (from when he gets there
+  to the next time the clock shows it; got there late, more than LATE_H = 18 h short of the next
+  one, it is only the stop's pause; with the clock standing still, the pause), and `halt`: while he
+  holds there the others take a ring of 4 m round him, each facing out, every other one down on a
+  knee (sentries). Alpha leaves the camp at 08:00, Bravo at 08:15 over the bridge; both go upstream
+  on their own bank in file (a rifleman on point, the leader, the gunner, the rear guard, who faces
+  back whenever the file stops), halt at their turn till 13:00 and come back to the camp, where the
+  stop till 08:00 keeps them for the night. The patrol panel shows and edits both (pause, hold
+  till, halt per waypoint).
+- **Their bank**: a guard's route (`ai/enemies.js` findPath) wades nothing deeper than 0.6 m and pays
+  for the water it does wade (2 + 10 per metre of depth on the cost of a step), so a team keeps to
+  its bank; a waypoint's height is the ground's there (within 3 m). In a coarse place (0.5 m
+  voxels) a voxel of ground up is a step, not a wall (`stepUp`).
+- **The undergrowth**: they push through the rainforest's leaves and twigs (slowed, the rustle and
+  the snaps heard: `sim/undergrowth.js`) and tread a trail in the grass (`sim/trails.js`); on
+  contact the squad AI has them as anywhere (cover, bounding, the radio, a trail followed).
+- **The patrol dog** (`models/dog.js` start `range`, handler 1: Alpha's leader): it ranges ahead of
+  the point man (RANGE_AHEAD 5 m in front, quartering ±3 m, never more than 15 m from its handler,
+  `sim/dogs.js`), nose down; when the file stops it sits by its handler. What it scents (downwind
+  of you, far) or sees, it goes to and indicates, and its squad looks into it. Squads take no notice
+  of a rabbit's thump or a snake's hiss (the host's `noises`).
+- **The boat** (`sim/boatPatrol.js`; a rowing or motor boat with a route drawn, `lap`, and
+  `crewMen`): a soldier at its helm (seated, posed, held there: no guard or squad AI moves him)
+  takes it from its berth at the jetty up the river to the turn and back down the other side,
+  between `dayFrom` and `dayTo` (07:30-18:30), made fast at the jetty between rounds, lying to at
+  the turn; under way he looks from bank to bank. Seeing you, he throttles back, lies to, takes up
+  his rifle and fires while he sees you, and reports it on the radio ("Boat, contact, 23 metres
+  south-west, on the south bank, holding on the water") to the squads of his side: each looks into
+  it (or moves its threat there) and answers in turn. Out of sight for 12 s, he goes on.
+
 ### Ropes and cables: rappelling, fast-roping, the zipline
 
 `ai/rope.js` (pure logic) takes a man down a rope or along a cable; while he is on it (`m.rope =

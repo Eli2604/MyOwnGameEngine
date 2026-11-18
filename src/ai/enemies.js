@@ -110,7 +110,9 @@ export class EnemyAI {
   blocked(x, z, y) {
     const w = this.world;
     if (x < R || z < R || x > w.size[0] - R || z > w.size[2] - R) return true;
-    for (let hy = y + 0.45; hy <= y + EYE + 0.15; hy += w.h)
+    // (from over the highest step he takes: in a coarse world the next voxel of ground up is a step, not a wall)
+    const lo = w.h * 1.1 > 0.45 ? this.stepUp() + 0.05 : 0.45;
+    for (let hy = y + lo; hy <= y + EYE + 0.15; hy += w.h)
       for (const [dx, dz] of [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]]) if (this.solidAt(x + dx, hy, z + dz)) return true;
     return false;
   }
@@ -164,6 +166,9 @@ export class EnemyAI {
         const y = this.floorAt(x, z, cur.y + 0.5);
         if (y === null || y - cur.y > up || cur.y - y > 1.2) continue;
         if (this.blocked(x, z, y)) continue;
+        // (a diagonal step: not across the corner of something solid, a trunk, a wall's end; he
+        // walks the straight line between the points, and would stick on it)
+        if (dx && dz && (this.blocked(cur.x + dx * step, cur.z, y) || this.blocked(cur.x, cur.z + dz * step, y))) continue;
         // (water whose current would sweep him off: not crossed, sim/wading.js)
         if (this.world.rivers?.length && !safeToWade(this.world, x, z, y)) continue;
         // (standing water: waded only where it is shallow, and walked round if they can; over
@@ -838,7 +843,12 @@ export class EnemyAI {
     if (a.mode === 'route') {
       // (in order: round, there and back, or one way: ai/patrol.js)
       e.leg = nextLeg(e, a);
-      return c[e.leg].slice();
+      // (a drawn path's waypoints are at the height of where it starts: over rising or falling
+      // ground, the ground's height there, within 3 m of it either way)
+      const q = c[e.leg].slice();
+      const fy = this.floorAt(q[0], q[2], q[1] + 3) ?? this.floorAt(q[0], q[2], q[1]);
+      if (fy != null) q[1] = fy;
+      return q;
     }
     // a drawn area (any polygon): a random spot in it, or the next of its sweep
     if (a.poly) return areaGoal(e, a);

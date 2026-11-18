@@ -349,16 +349,16 @@ const FOREST_BANDS = [
  * By the sky's clock when it runs (the riverPatrol scene: a minute a second); with it standing
  * still each stop till a time is a pause of its seconds.
  */
-export const RIVER_CAMP = { c: GREAT_LAND.camp.c, fire: [160, 135.5], jetty: { x: 157, z0: 139, z1: 144 }, bridge: { x: 162, z0: 138.5, z1: 155.5 } };
+export const RIVER_CAMP = { c: GREAT_LAND.camp.c, fire: [160, 135.5], jetty: { x: 157, z0: 139, z1: 144.5 }, bridge: { x: 162, z0: 138.5, z1: 155.5 } };
 /** The paths, world x, z: each squad's from its start in the camp to its turn; the boat's round from its berth. */
 export const RIVER_PATROLS = (() => {
   const north = [152, 146, 140, 134, 128, 122, 116, 110].map((x) => [x, +(riverZ(x) - 7.5).toFixed(2)]);
   const south = [150, 144, 138, 132, 126, 120, 113].map((x) => [x, +(riverZ(x) + 9).toFixed(2)]);
-  const up = [150, 141, 132, 123, 114].map((x) => [x, +(riverZ(x) - 0.8).toFixed(2)]);
+  const up = [150, 141, 132, 123, 114].map((x) => [x, +(riverZ(x) - 0.4).toFixed(2)]);
   return {
-    alpha: { start: [158.5, 135.8], pts: north },
-    bravo: { start: [161.4, 136.3], pts: [[162, 137.9], [162, 156.1], [156, 155.6], ...south] },
-    boat: { berth: [155, 144.6], turn: [107, +riverZ(107).toFixed(2)], up, down: up.map(([x, z]) => [x, +(z + 1.6).toFixed(2)]).reverse() },
+    alpha: { start: [156.4, 136.6], pts: north },
+    bravo: { start: [163.6, 136.6], pts: [[162, 137.9], [162, 156.1], [156, 155.6], ...south] },
+    boat: { berth: [154.3, 145.4], turn: [107, +riverZ(107).toFixed(2)], up, down: up.map(([x, z]) => [x, +(z + 0.8).toFixed(2)]).reverse() },
   };
 })();
 /** A squad's path as its patrolPath text (in its own frame: from its start): the camp, the way out, the turn. */

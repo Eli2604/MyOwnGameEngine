@@ -1975,7 +1975,8 @@ export class Simulation {
       // (the dark: the world's flag, or its light level when it has a time of day: ai/perception.js ambientLight)
       visibility: () => (isDark(w) ? 12 : 30 + 600 * (1 - Math.min(1, this.weather?.fog ?? 0))),
       dark: () => isDark(w),
-      noises: () => w.noises.map((n) => ({ p: n.p, loud: n.loud, dB: n.dB, time: n.time, kind: n.kind, source: n.source, squad: n.source?.unit ?? (n.kind === 'enemy' && w.enemies.find((e) => e.squad && Math.hypot(e.p[0] - n.p[0], e.p[2] - n.p[2]) < 1)?.unit) })),
+      // (not the small noises of the wild: a rabbit thumping, a snake hissing at them: sim/animals.js)
+      noises: () => w.noises.filter((n) => !(n.source?.species && (n.kind === 'thump' || n.kind === 'hiss'))).map((n) => ({ p: n.p, loud: n.loud, dB: n.dB, time: n.time, kind: n.kind, source: n.source, squad: n.source?.unit ?? (n.kind === 'enemy' && w.enemies.find((e) => e.squad && Math.hypot(e.p[0] - n.p[0], e.p[2] - n.p[2]) < 1)?.unit) })),
       peers: () => this.squads ?? [],
       radio: (e, text, kind) => w.events.push({ type: 'radio', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: text, kind }),
       fire: (e, target, weapon = 'rifle') => {
