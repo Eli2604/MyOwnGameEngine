@@ -231,6 +231,20 @@
         <span class="src">city/life.js · city/traffic.js · city/streets.js · city/indoor.js · render/cityLife.js</span>
       </div>
       <div class="card">
+        <h3>The city's police: patrols, crime, calls, arrests</h3>
+        <p>White police cars with a blue band and a light bar drive patrol loops round the districts out of the police station, two officers in each, part of the traffic; more of them at night, a new crew at each shift change. Now and then one of the residents turns burglar (a flat whose people are out or asleep: its door forced, things taken), steals a car or robs someone on a busy pavement. A witness, the victim, or the household coming home calls it in; the nearest free car comes with lights and siren, the cars ahead pulling over for it. The officers question the caller, search the pavements round the scene, run the suspect down if they see him and arrest him (he gives up, or resists and is thrown), then the cells, or a report and back on patrol. Your own crimes too: a shot fired in the street, a car taken, a door broken, a blow at someone.</p>
+        <p class="keys">Walk in and fire a shot in the street: the police come for you.</p>
+        <div class="links"><a href="./?scenario=city&walk=1">The city: walk in</a><a href="./?scenario=city&time=23:00">The city at night</a></div>
+        <span class="src">city/police.js · city/crowd.js · city/traffic.js · render/cityLife.js</span>
+      </div>
+      <div class="card">
+        <h3>Riots in the streets</h3>
+        <p>A crowd gathers on an avenue, marches and chants, smashes shop windows, sets cars and bins on fire (the fire simulation's own flames and smoke) and loots. The street empties as people go indoors and the shops shut. The riot police come in vans and form a line of shields across the avenue, advance at a walk, throw tear gas and snatch those who come too close, until the crowd breaks up and runs. The crowd is one group, so its cost stays low; only the people nearest you are full agents. The story “Riots in the streets” (in the Story mode's library) starts here: join the rioters, help the police, stand by a shopkeeper at his door, or slip away.</p>
+        <p class="keys">Story mode › Riots in the streets › ▶ Play story. Walk up to someone and press <kbd>E</kbd> to talk.</p>
+        <div class="links"><a href="./?scenario=city&walk=1&riot=60">A riot, walking</a><a href="./?scenario=city&riot=80">A riot</a><a href="./?mode=story">The Story mode</a></div>
+        <span class="src">city/riot.js · city/crowd.js · story/examples.js · story/runner.js</span>
+      </div>
+      <div class="card">
         <h3>Windows and breaking glass</h3>
         <p>A window object with its frame (wood, steel, aluminium, lead, stone), its inlets (grid, leaded diamonds, a rose's sectors), its shape (rect, gothic lancet, rose) and its glass. Panes are translucent and mirror the sky at a glancing angle. Each glass breaks its own way: float into long shards, tempered into small cubes, stained into coloured pieces, laminated crazes and stays. The shards fall, bounce and lie, each landing heard. The temple has stained lancets too.</p>
         <p class="keys">Edit world › add › Window. A grenade (<kbd>3</kbd>) breaks them.</p>

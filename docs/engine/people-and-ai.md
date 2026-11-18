@@ -731,3 +731,100 @@ in sim/simulation.js while `world.city` is there):
   ~0.9 ms mean. In the Port city's place (300 × 300 m at 1 m voxels, 300 residents, 92 cars) the
   city's part of a step ~1.1 ms mean at real time (11:00), ~2.3 ms mean at ×60 through the morning rush
   (the place itself ~60–140 ms a step at dt 0.2 on a loaded machine).
+
+## The city's police and riots
+
+The city's police and its crime (src/city/police.js) and its riots (src/city/riot.js) go on in
+the city's step (src/city/life.js advanceCity), on its streets and in its traffic. Their people
+on foot who are not residents (the officers out of their cars, a riot's crowd, the riot police,
+a shopkeeper) are agents of src/city/crowd.js: they walk straight to their goals on the street
+level by the city's clock; the nearest to the player (within 70 m, at most 24) are people of the
+world (`world.enemies` records in their outfits: operator/rig.js `police`, `riotPolice` with its
+helmet, visor and shield, `rioter` with his hood and scarf), the rest are drawn as instances.
+
+- **Patrols**: police cars (white, a blue band along each side, a light bar: dark on patrol,
+  flashing blue on a call, red and blue with the siren) out of the police station, two officers
+  each, round a loop of the roads of their beat (six sectors round the city's middle, three
+  junctions of each: src/city/traffic.js `patrolLoop`; a bus's loop the same way). They are part
+  of the traffic: on their lanes far off, the world's car dynamics near the player. Two by day,
+  four from 20:00 to 06:00 (`POLICE.patrols`); at 06:00, 14:00 and 22:00 each comes in to the
+  station and goes out again with a new crew (`shiftChange`).
+- **Crime**: 3% of the adults are felons, each with a 2% chance an hour of a felony suited to
+  the hour (`commitCrime(city, r, kind)` does one at once): a **burglary** (a flat within 400 m
+  whose people are all out, by day, or all asleep, at night: he walks there, forces its door,
+  the world's door opened and `forced` when it is there, takes a few things, the unit marked
+  `burgled`: `burglary`), a **car stolen** (at night: a parked car driven off to a bay across the
+  city), a **robbery** or an **assault** (out to a busy pavement by a shop, someone passing
+  within 6 m: the victim stands there shaken, the robber runs off along the pavements).
+- **Calls** (`policeCall`): a witness out of doors near it (at once), the victim (a minute on),
+  the household coming home to the burgled flat, the owner finding the bay empty. In
+  `world.events`: `{ type: 'call', service: 'police', crime, at, suspect }` and `callPolice`.
+  The residents' own calls (gunfire, an explosion: life.js `alarm`) go the same way.
+- **Dispatch**: the nearest free patrol car (none out: one from the station) drives there with
+  lights and siren, at 1.25× the road's speed, through red lights; the cars ahead of it on its
+  road slow, pull over to the kerb and wait (traffic.js `yieldTo`, `aside`) while it goes by
+  them; at the scene it stops at the kerb (the traffic passes it). The siren is heard
+  (audio/sound.js, the alarms' siren: walk/walk.js gives it the city's cars on a call).
+- **On the scene**: the officers get out; one walks to the caller (who stands for it, out of
+  doors; indoors, at his building's door) and questions him (40 s), the other searches the
+  pavements within 30 m of the scene (after a robbery or an assault, once the victim has said
+  which way he ran: round where he went). An officer who sees the suspect out of doors within
+  28 m starts a **chase on foot** (both of them, at 4.4 m/s; he runs along the pavements at
+  3.3): caught, he gives up (65%) or **resists** (near the player: a hip throw, ai/melee.js;
+  far: a struggle of a few seconds, and one in ten breaks free) and is **arrested** (`arrest`),
+  his hands bound, walked to the car and driven to the station: the **cells** for 12 hours, then
+  let go. Lost (out of sight, 60 m off, 25 s), or nobody seen in two and a half minutes: the
+  **report** by the car on the radio (`report`), then back on patrol.
+- **The player's crimes**: a shot fired (the residents hear it: the call's suspect `player`), a
+  car taken that is not his, a door blown or forced (`breach`, `doorBroken`), a blow at a
+  resident or an officer (their records hurt with him close by). The officers chase him while
+  they see him; caught: `{ type: 'arrest', suspect: 'player' }`.
+- **A resident the police have hold of** (`r.ctl`: questioned, a victim, arrested, in the cells)
+  is off his plan; life.js `holdResident` / `releaseResident`.
+
+**Riots** (`startRiot(sim, { at, size })`; a story's action `{ riot: { size } }`; `?riot=60`):
+
+- **The crowd as a group**: its centre on the nearest avenue's axis (its straight run through
+  the junctions), each rioter a slot round it (along and across, on the road and its pavements)
+  that he walks to; its will (`morale`) against each one's boldness. Cheap at any size.
+- **Gathering** (a minute): they come in along the avenue from both ways (`riotStarted` at
+  once). The residents out of doors within 70 m go in (home if it is within 150 m, else the
+  nearest shop; those within 25 m run), the shops within 50 m close (`unit.shut`: marked, not
+  drawn), a shopkeeper stands at the nearest one's door. After 45 s someone at a window calls it
+  in (`callPolice`, crime `riot`): the riot police are sent (two to four vans of four, by its size).
+- **Marching**: along the avenue at 0.7 m/s, chanting (a noise every 4 s), turning back at the
+  end of its run, stopping short of the police; every ~15 s something: a shop window smashed
+  (the shop's glass voxels by its door knocked out in a world that has them, their sound:
+  sim/impact.js; `shopSmashed`), a smashed shop looted (three of them in at its door:
+  `shopLooted`, `unit.looted`), a parked car set on fire (burnt black; a 1.2 MW fire of the
+  world's for a quarter of an hour: sim.addTorch, its flames and smoke; `carBurning`; the
+  `fire` event calls the fire brigade), a bin set on fire.
+- **The police line**: the vans stop ~50 m ahead of the crowd, the riot police form a line of
+  shields across the avenue and its pavements (`policeLine`), advance at 0.45 m/s to 9 m from
+  the crowd's front and hold; the bold rioters come to the front and throw stones and bottles
+  (near the player a stone of the world's, sim.throwStone; a hit mostly on a shield; a hurt
+  officer goes back to his van; now and then a petrol bomb's fire); tear gas into the crowd
+  every 25 s (a canister of sim/gas.js where the world has its air; a cloud the crowd feels
+  either way: `tearGas`); every 15 s a snatch of one who came too close (`arrest`, `rioter`).
+- **Dispersal**: the gas, the line close, each arrest and the time wear the crowd's will down;
+  one by one they run off along the avenue and are gone; at a fifth left it is over
+  (`riotDispersed`), the police back into their vans and to the station.
+- **The player in it** (the flags a story's replies set, which the riot hears): `joinedRiot`
+  (close to the line, he is snatched too: `arrest`, suspect `player`), `helpedPolice` (a rioter
+  he knocks down is arrested), `guardShop` (the shopkeeper's shop is not smashed or looted
+  while he is by its door).
+
+**The story** “Riots in the streets” (src/story/examples.js `riotStory`, in the Story mode's
+default library beside “The castle gate”): its first choice loads the city (`portCity`, place
+`city`) and starts a riot of 60 near you (the runner's `riot` hook: main.js starts it once the
+city is there). Three conversations open anytime in the city: a rioter (join them), a riot
+officer (help them, or leave), the shopkeeper (stand by him, or not); or slip away to the
+highway. Its endings: a night in the cells, got away with it, order restored, the shop still
+stands, looted anyway, out of it.
+
+**Cost** (node, test/riots.test.js, the city step alone at real time, 1/30 s steps; 400 residents,
+120 cars, the player by the avenue; a loaded machine): life only 0.54 ms mean (0.40 median), with
+the police 0.52 ms (0.44), with a riot of 80 in its confrontation (the police line, 16 riot police,
+24 agents and 32 residents people of the world) 0.81 ms mean (0.67 median, 1.59 p95), the police
+and the riot ~0.2 ms of it. The 4 cars under the world's dynamics near the player (sim/cars.js,
+not the city's) ~10-12 ms more on that machine.
