@@ -92,7 +92,7 @@ at the top switches between:
 empty scene, and every scenario. The drone camp is a world of another scale (a swarm over
 kilometres of hills, `camp/stage.js`): it opens as a stage of its own, with a way back. The
 old pages `rig.html` and `camp.html` only send you on to the editor (`?mode=rig`,
-`?mode=camp`; `?mode=edit` opens Edit world, `?mode=terrain` the Terrain mode). `node scripts/build-rig-artifact.mjs out.html`
+`?mode=camp`; `?mode=edit` opens Edit world, `?mode=terrain` the Terrain mode, `?mode=story` the Story mode). `node scripts/build-rig-artifact.mjs out.html`
 builds the whole editor as one file.
 
 ### Film cameras and the in-game movie
