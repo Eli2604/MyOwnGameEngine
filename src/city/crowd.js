@@ -180,5 +180,5 @@ export function agentRecs(city, sim) {
 }
 
 /** The world's frame point of an agent (or anything of the city's frame): for what is drawn and heard. */
-export const agentPos = (city, a) => toView(city, a.p);
+export const agentPos = (city, a) => toView(city, Array.isArray(a) ? a : a.p);
 export { fromView as cityFrame };

@@ -178,7 +178,7 @@ function resumePatrol(city, u) {
 }
 
 /** Back to the station (its shift over, a prisoner aboard, not wanted out). */
-function toStation(city, u) {
+export function toStation(city, u) {
   const P = city.police;
   u.state = 'toStation';
   u.car.siren = u.car.emergency = false;
