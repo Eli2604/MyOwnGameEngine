@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MATERIALS, MAT } from '../sim/materials.js';
-import { WATER_GLSL, waterColour, waterSettings } from './waterOptics.js';
+import { WATER_GLSL, WATER_SURFACE_GLSL, waterColour, waterSettings } from './waterOptics.js';
 
 /**
  * The water's light, shared by everything drawn in or under it (render/waterOptics.js has the
@@ -11,8 +11,9 @@ import { WATER_GLSL, waterColour, waterSettings } from './waterOptics.js';
  *  - addUnderwater(shader, P): a floor under the sea (the island group's, the voxels) seen
  *    through the water: red going first, the deep water's colour in front, caustics in the shallows.
  *  - InlandWaterRenderer: the surface of ponds, lakes and canals (voxel water): the colour of
- *    the water over its bed per column (waterColour), ripples, the sky mirrored (Fresnel), the
- *    sun's glitter, an oil film's rainbow sheen.
+ *    the water over its bed per column (waterColour), ripples, the scene or the sky mirrored
+ *    (Fresnel, render/waterMirror.js), the bed seen bent through it (Snell's law) where the
+ *    scene behind the water is there to be seen, the sun's glitter, an oil film's rainbow sheen.
  */
 export const WATER_UNIFORMS = {
   uWSunDir: { value: new THREE.Vector3(0.4, 0.8, 0.3) },
@@ -33,6 +34,20 @@ export const WATER_UNIFORMS = {
   uWDepthTex: { value: null },
   uWDepthBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   uWHole: { value: new THREE.Vector4(0, 0, 0, 0) },
+  // the surface's optics (render/waterMirror.js, WATER_SURFACE_GLSL): the scene mirrored at one
+  // level (its texture, the matrix into it, the part of it drawn), the scene behind the water
+  // (colour and depth) for the refraction, the camera's matrix to find a point in it
+  uWMirror: { value: null },
+  uWMirrorMat: { value: new THREE.Matrix4() },
+  uWMirrorRect: { value: new THREE.Vector4(0, 0, 1, 1) },
+  uWMirrorOn: { value: 0 },
+  uWMirrorY: { value: 0 },
+  uWBehind: { value: null },
+  uWBehindDepth: { value: null },
+  uWBehindRes: { value: new THREE.Vector2(1, 1) },
+  uWBehindZ: { value: 0 },
+  uWRefr: { value: 0 },
+  uWViewProj: { value: new THREE.Matrix4() },
 };
 
 /** The weather's water settings into the shared uniforms. */
@@ -128,10 +143,10 @@ export class InlandWaterRenderer {
     this.material.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, WATER_UNIFORMS);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;')
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIWL = transformed.xz;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nattribute float aIWD;\nvarying float vIWD;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIWL = transformed.xz;\nvIWD = aIWD;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nvarying float vIWD;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}`)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
@@ -155,14 +170,31 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.88, 0.88), iwFoam);`,
           '#include <opaque_fragment>',
           `{
   vec3 V = normalize(cameraPosition - vIW);
-  float fr = 0.02 + 0.98 * pow(1.0 - abs(dot(iwN, V)), 5.0);
-  outgoingLight = mix(outgoingLight, uWSky * 0.95, fr * 0.85);
+  // the share mirrored by the Fresnel equations (n = 1.333): 2 % looking down, all at a grazing look
+  float fr = wFresnel(dot(iwN, V)) * (1.0 - iwFoam);
+  if (wRefrOn() > 0.5 && V.y > 0.0) {
+    // the rest goes in: the bed (the scene drawn behind the water) where the bent ray reaches it,
+    // dimmed and tinted over the light's path down to it and back up, the water's own scattered
+    // light in front (lit as the surface is lit), the caustics' net of light on it
+    float t = wTurbidAt(vIWD);
+    vec3 a = wAbsorb(t);
+    float s = wScatter(t);
+    float k = wPathIn(V);
+    vec3 T = exp(-k * (a + s) * vIWD);
+    vec3 Ta = exp(-k * a * vIWD);
+    float ca = wCaustic(vIW.xz, uWTime) * min(uWSun, 1.0) * exp(-vIWD * (a.g + s) * 1.2) * smoothstep(0.0, 0.3, vIWD) * (1.0 - 0.6 * uWGrease);
+    vec3 bed = wRefracted(vIW, iwN, V, vIWD) * (1.0 + 0.8 * ca);
+    vec3 lit = (reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(material.diffuseColor, vec3(1e-3));
+    vec3 body = bed * (0.6 * T + 0.4 * Ta * exp(-0.5 * k * s * vIWD)) + wDeep(t) * (1.0 - T) * lit + reflectedLight.directSpecular;
+    outgoingLight = mix(body, outgoingLight, iwFoam);
+  }
+  outgoingLight = mix(outgoingLight, wReflection(vIW, iwN, uWSky * 0.95), fr);
   outgoingLight += wGlint(iwN, V, vIW.xz, iwSlick) + wSheen(iwN, V, vIW.xz, iwSlick) * uWSky;
 }
 #include <opaque_fragment>`,
         );
     };
-    this.material.customProgramCacheKey = () => 'inland-water-v3';
+    this.material.customProgramCacheKey = () => 'inland-water-v4';
   }
 
   setWorld(world) {
@@ -172,6 +204,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.88, 0.88), iwFoam);`,
   }
 
   clear() {
+    this.levels = [];
     if (!this.mesh) return;
     this.parent.remove(this.mesh);
     this.mesh.geometry.dispose();
@@ -207,6 +240,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.88, 0.88), iwFoam);`,
     const pos = [];
     const col = [];
     const idx = [];
+    const dep = [];
+    const levels = {};
     const ice = w.ice;
     let n = 0;
     for (let cz = 0; cz < nz && n < 60000; cz++)
@@ -229,15 +264,25 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.88, 0.88), iwFoam);`,
         const top = (y + 1) * h + 0.004;
         pos.push(x0, top, z0, x0 + h, top, z0, x0 + h, top, z0 + h, x0, top, z0 + h);
         for (let k = 0; k < 4; k++) col.push(rgb[0], rgb[1], rgb[2]);
+        dep.push(depth, depth, depth, depth);
+        // the levels the water lies at, and where (render/waterMirror.js mirrors the scene at one)
+        const L = (levels[y] ??= { y: top, n: 0, box: [x0, z0, x0 + h, z0 + h] });
+        L.n++;
+        L.box[0] = Math.min(L.box[0], x0);
+        L.box[1] = Math.min(L.box[1], z0);
+        L.box[2] = Math.max(L.box[2], x0 + h);
+        L.box[3] = Math.max(L.box[3], z0 + h);
         idx.push(n * 4, n * 4 + 2, n * 4 + 1, n * 4, n * 4 + 3, n * 4 + 2);
         n++;
       }
     this.clear();
+    this.levels = Object.values(levels);
     if (!n) return;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('aIWD', new THREE.Float32BufferAttribute(dep, 1)); // the depth down to the bed (m)
     g.setIndex(idx);
     g.computeBoundingSphere();
     this.mesh = new THREE.Mesh(g, this.material);

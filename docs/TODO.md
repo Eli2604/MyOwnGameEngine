@@ -21,10 +21,6 @@ From [PLAN3](plans/PLAN3.md):
 - **Z — the other animals**: deer, boar, fox, horse, cattle, sheep (cats, squirrels, rabbits, mice,
   snakes and birds are done). [PLAN3 phase Z](plans/PLAN3.md#phase-z--birds-and-other-animals)
 
-- **AC — throws with ragdoll physics**: the man thrown hits a wall and bounces back hurt, falls over
-  a ledge, lands and gets up. [PLAN3 phase AC](plans/PLAN3.md#phase-ac--throws-with-ragdoll-physics)
-- **AD — water that refracts and reflects**: puddles, pools, the sea by the Fresnel equations and
-  Snell's law, as the glass. [PLAN3 phase AD](plans/PLAN3.md#phase-ad--water-that-refracts-and-reflects-by-its-physics)
 - **AH — the Port city**: the harbour, a highway, and a city whose buildings are furnished floor by
   floor and whose people live their days and nights, with traffic. [PLAN3 phase AH](plans/PLAN3.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
 - The player's own fall from a rock still ends the climb without a ragdoll (the scene's climbers fall

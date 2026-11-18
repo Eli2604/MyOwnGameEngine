@@ -54,6 +54,7 @@ import { stepWorldFlights } from '../ai/flight.js';
 import { HeliAI } from '../ai/helicopter.js';
 import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
+import { stepThrownMen, stepThrowPairs } from './thrown.js';
 import { shoot, wound, anatomyRecord } from './wounds.js';
 import { posed, toWorld, SEGMENT } from './anatomy.js';
 import { stepVacuum } from './vacuum.js';
@@ -352,6 +353,8 @@ export class Simulation {
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
     if (w.cars?.length) stepOccupants(this, dt); // getting in; a crash on the people in it (sim/occupants.js)
+    if (w.enemies.some((e) => e.throwPair)) stepThrowPairs(this, dt); // sparring pairs (models/throwPair.js)
+    if (w.enemies.some((e) => e.thrown)) stepThrownMen(this, dt); // men thrown hand-to-hand: through the air, off walls, down (sim/thrown.js)
     stepLeaks(this, dt);
     stepBreach(this, dt); // a hull breach: the sea pushes loose things in, the escaping air pulls them out
     stepSmithies(this, dt); // a smith at his forge (sim/smithy.js): the fire, the blade, the quench, the shop
@@ -2075,7 +2078,7 @@ export class Simulation {
         else if (foe(h) && res.hit) {
           // a soldier of another side: the damage through the guard AI (his death), the daze and the fall
           if (res.dmg) this.ai.damage(h, res.dmg);
-          applyMelee(h, { ...res, dmg: 0 }, w.time, e);
+          applyMelee(h, { ...res, dmg: 0 }, w.time, e, { flight: true }); // (thrown: as a body, sim/thrown.js)
         }
       },
       shout: (e, text) => w.events.push({ type: 'shout', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: text }),

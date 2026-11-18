@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { addCloudShadow } from './clouds.js';
-import { MATERIALS } from '../sim/materials.js';
+import { MATERIALS, MAT } from '../sim/materials.js';
 import { F_LIQUID, F_BURNING, F_HIDDEN } from '../sim/world.js';
 import { addPatterns, PATTERN_OF_MAT, PATTERN_UNIFORMS } from './patterns.js';
 import { blackbody, heatmap } from './colors.js';
@@ -72,12 +72,23 @@ export class VoxelRenderer {
     this.visible = new Int32Array(cap);
   }
 
+  /** What the water seen through depends on (the ice over it): rebuilt when it changes. */
+  waterKeyOf(w) {
+    return this.seeThroughWater ? `w${w.ice?.version ?? -1}` : '';
+  }
+
   rebuild() {
     const w = this.world;
     const { nx, ny, nz, mat, h, flags } = w;
     const nxy = nx * ny;
     const cutZ = this.cut >= 1 ? nz : Math.max(1, Math.round(this.cut * nz));
     if (w.listDirty) w.rebuildLists();
+    // water seen through (render/waterMirror.js): under the surface of ponds and rivers
+    // (render/waterSurface.js) its voxels are not drawn, the bed and the banks are
+    const top = this.seeThroughWater ? waterTops(w) : null;
+    const water = MAT.water;
+    const open = (j, c, yy) => !mat[j] || (mat[j] === water && yy >= top[c]);
+    this.waterKey = this.waterKeyOf(w);
     const solids = w.solids;
     const n = w.solidCount;
     this.ensureCapacity(n);
@@ -92,10 +103,13 @@ export class VoxelRenderer {
       if (z >= cutZ) continue;
       if (y === 0 && !this.showGround) continue;
       if (flags[i] & F_HIDDEN) continue; // drawn by its own mesh
-      const exposed =
-        z === cutZ - 1 ||
-        x === 0 || x === nx - 1 || z === 0 || z === nz - 1 || y === ny - 1 ||
-        !mat[i - 1] || !mat[i + 1] || !mat[i + nx] || (y > 0 && !mat[i - nx]) || !mat[i - nxy] || !mat[i + nxy];
+      const edge = z === cutZ - 1 || x === 0 || x === nx - 1 || z === 0 || z === nz - 1 || y === ny - 1;
+      let exposed;
+      if (top) {
+        const c = x + nx * z;
+        if (mat[i] === water && y >= top[c]) continue; // the water's surface is drawn instead
+        exposed = edge || open(i - 1, c - 1, y) || open(i + 1, c + 1, y) || open(i + nx, c, y + 1) || (y > 0 && open(i - nx, c, y - 1)) || open(i - nxy, c - nx, y) || open(i + nxy, c + nx, y);
+      } else exposed = edge || !mat[i - 1] || !mat[i + 1] || !mat[i + nx] || (y > 0 && !mat[i - nx]) || !mat[i - nxy] || !mat[i + nxy];
       if (!exposed) continue;
       vis[c++] = i;
     }
@@ -127,7 +141,7 @@ export class VoxelRenderer {
   update(time) {
     const w = this.world;
     if (!w) return;
-    if (this.version !== w.geomVersion) this.rebuild();
+    if (this.version !== w.geomVersion || this.waterKey !== this.waterKeyOf(w)) this.rebuild();
     PATTERN_UNIFORMS.uPatOn.value = this.mode === 'thermal' ? 0 : 1;
     const col = this.mesh.instanceColor.array;
     const glow = this.glowAttr.array;
@@ -146,6 +160,27 @@ export class VoxelRenderer {
   voxelOfInstance(id) {
     return id >= 0 && id < this.count ? this.visible[id] : -1;
   }
+}
+
+/**
+ * Per column, the lowest layer of the water open to the sky (the run of water down from the
+ * column's top, where its top is water and not frozen: what render/waterSurface.js draws the
+ * surface of); ny where there is none.
+ */
+export function waterTops(w) {
+  const { nx, ny, nz, mat, colTop, ice } = w;
+  const water = MAT.water;
+  const top = new Int16Array(nx * nz).fill(ny);
+  for (let cz = 0; cz < nz; cz++)
+    for (let cx = 0; cx < nx; cx++) {
+      const c = cx + nx * cz;
+      let y = colTop[c];
+      if (y < 0 || mat[cx + nx * (y + ny * cz)] !== water) continue;
+      if (ice && ice.thick[c] > 0.003) continue;
+      while (y > 0 && mat[cx + nx * (y - 1 + ny * cz)] === water) y--;
+      top[c] = y;
+    }
+  return top;
 }
 
 const tmp = [0, 0, 0];

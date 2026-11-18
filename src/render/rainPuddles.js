@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { WATER_GLSL } from './waterOptics.js';
+import { WATER_GLSL, WATER_SURFACE_GLSL } from './waterOptics.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
 import { PUDDLE } from '../sim/rainPuddles.js';
 
@@ -7,8 +7,11 @@ const MAX = 80000;
 
 /**
  * The rain water standing on the ground (sim/rainPuddles.js): a still sheet over each column with
- * water on it, the sky mirrored in it (more at a glancing look), the sun's glint, the rain's
- * rings on it; shallow ones fading out at their edges into wet ground.
+ * water on it, the scene mirrored in it where it lies at the mirror's level (render/waterMirror.js),
+ * else the sky, by the Fresnel equations (2 % looking down, a mirror at a glancing look); the
+ * ground seen through the rest (a few centimetres of water bend it by less than a pixel: the ground
+ * drawn under it is that), the sun's glint, the rain's rings on it; shallow ones fading out at
+ * their edges into wet ground.
  */
 export class RainPuddleRenderer {
   constructor(parent) {
@@ -22,7 +25,7 @@ export class RainPuddleRenderer {
         .replace('#include <common>', '#include <common>\nattribute float aDepth;\nvarying float vPD;\nvarying vec3 vPW;')
         .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvPD = aDepth;\nvPW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying float vPD;\nvarying vec3 vPW;\nuniform vec3 uWSky;\nvec3 pwN;\n${WATER_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying float vPD;\nvarying vec3 vPW;\nuniform vec3 uWSky;\nvec3 pwN;\n${WATER_GLSL}\n${WATER_SURFACE_GLSL}`)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
@@ -37,15 +40,19 @@ pwN = normalize(vec3(pr.x + pn, 1.0, pr.y - pn));`,
           '#include <opaque_fragment>',
           `{
   vec3 V = normalize(cameraPosition - vPW);
-  float fr = 0.03 + 0.97 * pow(1.0 - abs(dot(pwN, V)), 5.0);
-  outgoingLight = mix(outgoingLight, uWSky * 0.9, 0.18 + 0.75 * fr);
-  outgoingLight += wGlint(pwN, V, vPW.xz, 0.0);
-  diffuseColor.a = max(diffuseColor.a * (0.55 + 0.45 * fr), 0.0);
+  float fr = wFresnel(dot(pwN, V));
+  // over the ground drawn under it: the reflected share, and the muddy water's own colour (by its
+  // depth) over the rest that is let through, as one blend: a = F + (1 - F)·body
+  float body = diffuseColor.a * 0.5;
+  float a = fr + (1.0 - fr) * body;
+  outgoingLight = (wReflection(vPW, pwN, uWSky * 0.9) * fr + outgoingLight * (1.0 - fr) * body) / max(a, 1e-3);
+  outgoingLight += wGlint(pwN, V, vPW.xz, 0.0) / max(a, 0.05);
+  diffuseColor.a = a * smoothstep(${PUDDLE.min.toFixed(4)}, 0.006, vPD);
 }
 #include <opaque_fragment>`,
         );
     };
-    mat.customProgramCacheKey = () => 'rain-puddles-v1';
+    mat.customProgramCacheKey = () => 'rain-puddles-v2';
     this.mesh = new THREE.InstancedMesh(geo, mat, MAX);
     this.mesh.count = 0;
     this.mesh.frustumCulled = false;
@@ -58,12 +65,14 @@ pwN = normalize(vec3(pr.x + pn, 1.0, pr.y - pn));`,
     this.world = world;
     this.seen = -1;
     this.mesh.count = 0;
+    this.levels = [];
   }
 
   update(dt) {
     const P = this.world?.puddles;
     if (!P) {
       this.mesh.count = 0;
+      this.levels = [];
       return;
     }
     this.t = (this.t ?? 0) + dt;
@@ -74,6 +83,7 @@ pwN = normalize(vec3(pr.x + pn, 1.0, pr.y - pn));`,
     const m = this.m;
     const ad = this.aDepth.array;
     let n = 0;
+    const levels = {};
     for (let cz = 0; cz < nz && n < MAX; cz++)
       for (let cx = 0; cx < nx && n < MAX; cx++) {
         const c = cx + nx * cz;
@@ -85,7 +95,15 @@ pwN = normalize(vec3(pr.x + pn, 1.0, pr.y - pn));`,
         this.mesh.setMatrixAt(n, m);
         ad[n] = d;
         n++;
+        // the levels the puddles lie at (by 10 cm), and where: the mirror's (render/waterMirror.js)
+        const L = (levels[Math.round(y * 10)] ??= { y: y + 0.004, n: 0, box: [cx * h, cz * h, (cx + 1) * h, (cz + 1) * h] });
+        L.n++;
+        L.box[0] = Math.min(L.box[0], cx * h);
+        L.box[1] = Math.min(L.box[1], cz * h);
+        L.box[2] = Math.max(L.box[2], (cx + 1) * h);
+        L.box[3] = Math.max(L.box[3], (cz + 1) * h);
       }
+    this.levels = Object.values(levels);
     this.mesh.count = n;
     this.mesh.instanceMatrix.needsUpdate = true;
     this.aDepth.needsUpdate = true;

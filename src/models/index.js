@@ -58,6 +58,7 @@ import spiderWeb from './spiderWeb.js';
 import climbRock from './climbRock.js';
 import suv from './suv.js';
 import climber from './climber.js';
+import throwPair from './throwPair.js';
 import brazier from './brazier.js';
 import windowModel from './window.js';
 import weatherZone from './weatherZone.js';
@@ -81,6 +82,8 @@ import { TREE_OBJECTS } from './treeObjects.js';
 import beach from './beach.js';
 import { portLand } from './portCoast.js';
 import { PORT_MODELS } from './port.js';
+import cityBuilding from './cityBuilding.js';
+import cityStreets from './cityStreets.js';
 
 /**
  * Model registry. Every model is:
@@ -92,7 +95,7 @@ import { PORT_MODELS } from './port.js';
  *   }
  * See voxelizer.js for the primitive shapes; models/composite.js for objects in objects.
  */
-export const MODELS = { tree, grass, car, house, candle, metalBar, woodPile, burner, fence, gasCylinder, hallway, shipSection, enemy, catacombs, carrierDeck, jet, carrierBelow, island, spaceship, dragon, church, volcano, cryptChapel, statue, candelabra, clothesline, scannedProp, torch, wall, crate, squad, couch, sideTable, veranda, teaCup, deck, jetFlight, waterVortex, windHose, windJet, carrier, group, place, campIsland, droneCamp, solarPark, windTurbine, campPatrol, hedge, livingRoom, mill, rope, helicopter, terrain, rowBoat, motorBoat, sailBoat, canoe, hqBuilding, barracks, helipad, guardPost, blastWall, road, smithy, camera, castle, temple, spiderWeb, climbRock, suv, climber, brazier, window: windowModel, weatherZone, floodLight, alarm, gravityZone, chair, actor, catapult, tank, motorcycle, rocketTruck, navalLauncher, vegetation, boulder, flowerBed, dog, animal, fantasyLand, signpost, landingStage, beach, ...TREE_OBJECTS, portLand, ...PORT_MODELS };
+export const MODELS = { tree, grass, car, house, candle, metalBar, woodPile, burner, fence, gasCylinder, hallway, shipSection, enemy, catacombs, carrierDeck, jet, carrierBelow, island, spaceship, dragon, church, volcano, cryptChapel, statue, candelabra, clothesline, scannedProp, torch, wall, crate, squad, couch, sideTable, veranda, teaCup, deck, jetFlight, waterVortex, windHose, windJet, carrier, group, place, campIsland, droneCamp, solarPark, windTurbine, campPatrol, hedge, livingRoom, mill, rope, helicopter, terrain, rowBoat, motorBoat, sailBoat, canoe, hqBuilding, barracks, helipad, guardPost, blastWall, road, smithy, camera, castle, temple, spiderWeb, climbRock, suv, climber, throwPair, brazier, window: windowModel, weatherZone, floodLight, alarm, gravityZone, chair, actor, catapult, tank, motorcycle, rocketTruck, navalLauncher, vegetation, boulder, flowerBed, dog, animal, fantasyLand, signpost, landingStage, beach, cityBuilding, cityStreets, ...TREE_OBJECTS, portLand, ...PORT_MODELS };
 
 export function resolveParams(model, given = {}) {
   const out = {};

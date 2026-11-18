@@ -226,7 +226,7 @@ export class EnemyAI {
     if (this.enlistedN === w.enemies.length) return;
     this.enlistedN = w.enemies.length;
     // (an actor is no guard: sim/acts.js has him, models/actor.js; nor a city's resident: src/city/life.js)
-    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.civilian);
+    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.throwPair && !g.civilian);
     if (!free.length) return;
     for (const g of free) g.guard = true;
     this.teams = null;
@@ -285,7 +285,7 @@ export class EnemyAI {
       if (e.dead || (e.squad && !e.guard)) continue; // a soldiers' fire team has only its squad AI (ai/squad.js)
       if (e.rope) continue; // on a rope or a cable: ai/rope.js has him
       if (e.gateTask || e.actTask || e.actor || e.catapultCrew || e.boarding || e.ejected) continue; // (getting into a car, thrown from one: sim/occupants.js) a sentry gone to work the gate (sim/gates.js has him till it is down again); an act of his own (sim/acts.js)
-      if (e.climber) continue; // (a scene's climber: sim/climbers.js has him, his place and facing on the rock too)
+      if (e.climber || e.throwPair) continue; // (a scene's climber, a sparring pair: sim/climbers.js, sim/thrown.js have them, their place and facing too)
       // a combat roll under way (ai/evade.js): carried along it (one the dragon's snatch started, it carries him itself)
       if (e.trav && (!e.squad || e.guardCtl)) {
         if (e.trav.ext) continue;
@@ -633,9 +633,9 @@ export class EnemyAI {
     const all = w.enemies.filter((g) => !g.dead);
     const R = 0.7; // shoulder to shoulder, ~0.35 m each
     for (const e of all) {
-      if (e.squad && !e.guardCtl) continue;
+      if ((e.squad && !e.guardCtl) || e.throwPair) continue; // (a sparring pair: close on purpose, sim/thrown.js)
       for (const o of all) {
-        if (o === e) continue;
+        if (o === e || o.throwPair) continue;
         const dx = e.p[0] - o.p[0];
         const dz = e.p[2] - o.p[2];
         const d = Math.hypot(dx, dz);

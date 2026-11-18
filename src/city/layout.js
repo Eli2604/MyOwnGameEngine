@@ -240,7 +240,7 @@ export function cityLayout({ seed = 1, size = [400, 400] } = {}) {
         const kind = pickKind(R, blk.district);
         if (kind === 'house') {
           // a terrace of houses of one width, touching
-          const hw = 7 + Math.round(R() * 2) * 0.5;
+          const hw = 7.5 + Math.round(R() * 2) * 0.5;
           const n = Math.min(Math.floor((bx1 - x) / hw), 4 + Math.floor(R() * 5));
           if (n < 1) break;
           const fl = 2 + (R() < 0.4 ? 1 : 0);

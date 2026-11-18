@@ -105,6 +105,13 @@
         <span class="src">ai/archetypes.js · sim/anatomy.js · sim/physiology.js</span>
       </div>
       <div class="card">
+        <h3>Dojo yard: throws</h3>
+        <p>Three sparring pairs throw each other again and again (hip throw, foot sweep, shoulder throw). The man thrown goes as a ragdoll with the throw's momentum: into a brick wall and back off it, hurt; off a terrace and down, hurt by the fall; onto open ground, rolling on. Then he gets up and walks back to his mark.</p>
+        <p class="keys">Walk in, <kbd>B</kbd>: throw a man yourself; an unarmed soldier's throw sends you flying too.</p>
+        <div class="links"><a href="./?scenario=dojo">Watch</a><a href="./?scenario=dojo&walk=1">Walk in</a></div>
+        <span class="src">ai/thrown.js · sim/thrown.js · models/throwPair.js · operator/ragdoll.js</span>
+      </div>
+      <div class="card">
         <h3>Ambush in the valley</h3>
         <p>A red team lies hidden behind a hedge over the road; a blue patrol walks in; "ambush, ambush, fire!". The blue headset cameras stream to the command, which tells the other blue team on the radio.</p>
         <div class="links"><a href="./?scenario=ambushValley">Watch</a></div>
@@ -170,6 +177,12 @@
         <span class="src">sim/rainPuddles.js · sim/glassDrops.js · render/glassRain.js</span>
       </div>
       <div class="card">
+        <h3>A city lived in</h3>
+        <p>Avenues and streets, blocks of flats, offices with shops below, rows of terraced houses, a school, a hospital, police and fire stations. Every building has its floors: stairs from the lobby up, corridors, flats with their halls, kitchens, bathrooms and bedrooms, beds, sofas, bookshelves of books, desks; doors that open, windows with curtains. Their insides are built when you come near or go in.</p>
+        <p class="keys">Edit world › add › City building (its detail: full, shell, box). <kbd>E</kbd> at a building's door to go in.</p>
+        <span class="src">city/layout.js · city/plan.js · city/furnish.js · models/cityBuilding.js · city/cityPlace.js</span>
+      </div>
+      <div class="card">
         <h3>Windows and breaking glass</h3>
         <p>A window object with its frame (wood, steel, aluminium, lead, stone), its inlets (grid, leaded diamonds, a rose's sectors), its shape (rect, gothic lancet, rose) and its glass. Panes are translucent and mirror the sky at a glancing angle. Each glass breaks its own way: float into long shards, tempered into small cubes, stained into coloured pieces, laminated crazes and stays. The shards fall, bounce and lie, each landing heard. The temple has stained lancets too.</p>
         <p class="keys">Edit world › add › Window. A grenade (<kbd>3</kbd>) breaks them.</p>
@@ -229,6 +242,13 @@
         <p>Walk into shallow water: it rings round you as you push through (bigger the faster), sloshes, and slows you. A current pushes you downstream; past what your footing holds it sweeps you off your feet. The guards will not cross water too fast and deep for them: they go round to a ford.</p>
         <div class="links"><a href="./?scenario=rainyYard&walk=1">The yard's pond</a><a href="./?scenario=greatForest&walk=1">The forest's river</a></div>
         <span class="src">sim/wading.js · render/waterOptics.js</span>
+      </div>
+      <div class="card">
+        <h3>Water that reflects and refracts</h3>
+        <p>Ponds, rivers, puddles and the sea reflect by the Fresnel equations (n = 1.333): about 2 % looking straight down, so shallow water is clear, all of it at a grazing look, a mirror. What they mirror is the scene itself (the trees, the banks, you), drawn again from below the water at half resolution, swung about by the ripples of the wind, the rain and your wading. The rest goes in: the bed is seen bent by Snell's law, nearer than it is (three quarters of its depth looking down, less at a slant) and shifting with every ripple, dimmed and tinted over the light's path through the water.</p>
+        <p class="keys">Look across the pond low, then straight down into it. Graphics › Water reflections: off, sky only, planar.</p>
+        <div class="links"><a href="./?scenario=rainyYard">The yard's pond</a><a href="./?scenario=greatForest">The forest's river</a></div>
+        <span class="src">render/waterMirror.js · render/waterOptics.js · render/waterSurface.js</span>
       </div>
       <div class="card">
         <h3>Mud after rain</h3>

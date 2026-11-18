@@ -37,6 +37,7 @@ import { playSnatch, playFight, AIR_EVENT_TEXT } from './ai/dragonAir.js';
 import { summarizeWorld, menuRelevance } from './ui/menuRelevance.js';
 import { AIR_BACKEND_MODES } from './sim/solverBackend.js';
 import { sharedGpu, initGpu } from './sim/gpu/gpuContext.js';
+import { interiorsNear } from './city/cityPlace.js';
 
 const $ = (id) => document.getElementById(id);
 const view = new View($('view'));
@@ -246,6 +247,8 @@ function updateProxies(now = false) {
     });
   }
   view.proxies.update(list);
+  // (a city's buildings near the camera: their insides, places of their own, built ahead so their doors open at once: src/city/cityPlace.js)
+  for (const { name, d } of interiorsNear(scene.zones, scene.zone, view.cameraLocal())) if (!zoneSims[name]) prebuild.want(name, zoneDesc(name), 1000 - d);
 }
 
 /**
@@ -1266,6 +1269,7 @@ function applySettings(s) {
   if (walk.active && !walk.flight) view.camera.fov = G.fov;
   view.camera.far = G.viewDistance;
   view.camera.updateProjectionMatrix();
+  view.setWaterReflections(G.waterReflections); // (render/waterMirror.js)
   walk.sound?.setVolumes?.(s.sound);
   walk.lookSens = s.controls.sensitivity;
   walk.invertY = s.controls.invertY;

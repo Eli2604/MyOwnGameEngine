@@ -250,3 +250,38 @@ the columns looked at again at most every 10 s, and only those that changed): ~0
 on average against the scene's ~100 ms (node, 0.05 s steps, a 12 m/s gale).
 
 Try it: `?scenario=campIsland&walk=1&dryGale=1&at=52,4.1,79.5,180` (Weather › Presets › Dry gale).
+
+## Reflection and refraction (PLAN3 AD)
+
+Water's surface works as the glass does (render/windows.js), with water's own index, n = 1.333
+(render/waterOptics.js `fresnel`, `apparentDepth`; `WATER_SURFACE_GLSL` in the shaders):
+
+- **Fresnel**: the share reflected by the full Fresnel equations (the mean of the s- and
+  p-polarised reflectances), ~2 % looking straight down, ~6 % at 60°, a third at 80°, all of it
+  at a grazing look; the rest goes into the water. Shallow water is clear seen from above and a
+  mirror seen low across it. From under the water the surface mirrors everything past the
+  critical angle (48.6°).
+- **Reflection of the scene** (render/waterMirror.js): the scene drawn again from the camera
+  mirrored in the water's level, at half resolution, with nothing below that level drawn (the
+  near plane made the water's plane: oblique clipping). One level a frame, shared: the sea when
+  there is one, else the pond, river or puddles that fill most of the view, and every water
+  within ~0.5 m of it (a puddle a little higher looks it up where its line of sight meets that
+  level); others mirror the sky's colour. The ripples (the wind's, the rain's rings, the rings of
+  someone wading) swing the reflected ray by their slope.
+- **Refraction**: as the first water is drawn, the scene drawn so far (the bed, the banks, the
+  legs of whoever wades, the stones) is copied, colour and depth; the water looks it up where the
+  ray bent by Snell's law reaches the bed. The bed looks nearer than it is (depth/1.333 looking
+  down, depth·cosθi/(n·cosθt) at a slant) and shifts with every ripple. Ponds and rivers then dim
+  and tint it over the light's path down to it and back up (the sun's ray and the line of sight,
+  both bent steeper in the water), lay the caustics on it, and scatter the water's own colour
+  in front; under a pond's surface its water voxels are not drawn, the bed is. The sea's floor
+  is tinted for its depth already (addUnderwater) and is only bent. Something nearer than the
+  water at the point looked up (a leg in front) is not taken for the bed. Puddles are a few
+  centimetres deep: the bend is less than a pixel, the ground under them is drawn as it is.
+- **Cost**: the mirror only covers the part of the screen the water does (the mirrored camera's
+  view narrowed to it), is not drawn when no water is in view, and does not draw the shadows
+  again; the copy is a blit. The refraction is taken where the scene is drawn into a texture in
+  linear light (with ambient occlusion or volumetric smoke: full quality); drawn straight to the
+  screen (lower quality steps), the water shows its own colour over its bed as before.
+  Graphics › **Water reflections**: *off* (the sky's colour, nothing seen through), *sky only*
+  (the refraction), *planar* (both; the default).
