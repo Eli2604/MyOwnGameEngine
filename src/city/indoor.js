@@ -31,8 +31,13 @@ export function buildingIn(city, bi) {
     return [q[0] + ox, q[1] + oz];
   };
   const dirW = (dx, dz) => [c * dx + s * dz, -s * dx + c * dz];
+  // (and back: a point of the world in the building's frame)
+  const toB = (X, Z) => {
+    const dx = X - ox - b.x, dz = Z - oz - b.z;
+    return [c * dx - s * dz, s * dx + c * dz];
+  };
   const H = plan.floorH;
-  const B = { bi, b, plan, W, dirW, H, y0: oy + (city.floorLift ?? 0), rooms: new Map(), adj: new Map(), stairs: [], entrances: [] };
+  const B = { bi, b, plan, W, dirW, toB, H, y0: oy + (city.floorLift ?? 0), rooms: new Map(), adj: new Map(), stairs: [], entrances: [] };
   for (const L of plan.levels) {
     for (const r of L.rooms) {
       const [x0, z0, x1, z1] = r.rect;

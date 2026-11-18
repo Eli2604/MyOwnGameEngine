@@ -634,10 +634,13 @@ export class EnemyRenderer {
       f.outfitShown = null;
     }
     // what he is deployed as (ai/archetypes.js): his outfit over the sculpt (after the kit: it takes the soldier's off)
-    if (f.setOutfit && f.outfitShown !== (e.archetype ?? 'soldier')) {
-      f.outfitShown = e.archetype ?? 'soldier';
-      f.setOutfit(archetypeOf(e).outfit);
+    // (one's own: a city's resident in his clothes' colour, e.outfit)
+    if (f.setOutfit && f.outfitShown !== (e.outfit ?? e.archetype ?? 'soldier')) {
+      f.outfitShown = e.outfit ?? e.archetype ?? 'soldier';
+      f.setOutfit(e.outfit ?? archetypeOf(e).outfit);
     }
+    // a civilian's hands are empty (not up for a fight)
+    if (e.civilian && f.weapon === 'fists') f.weapon = 'none';
     f.setGear({ thermal: !!e.thermal, light: e.lightSrc !== undefined ? !!e.lightOn && e.lightSrc === 'weapon' : !!e.light, rope: carriesCoil(e) });
     if (e.aimAt) f.droneTarget = new THREE.Vector3(e.aimAt[0], e.aimAt[1], e.aimAt[2]);
     f.droneGoal = e.droneGoal ? new THREE.Vector3(e.droneGoal[0], e.droneGoal[1], e.droneGoal[2]) : null;

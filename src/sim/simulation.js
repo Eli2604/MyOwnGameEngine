@@ -38,6 +38,7 @@ import { stepVolcanoes } from './volcano.js';
 import { stepSprinklers, stepWater, stepFlood, stepLeaks, waterDamage } from './water.js';
 import { stepFloats } from './buoyancy.js';
 import { stepCars } from './cars.js';
+import { stepCity } from '../city/life.js';
 import { beginVehicleFrame, endVehicleFrame } from '../physics/vehicleCore.js';
 import { stepGates } from './gates.js';
 import { updateRegions, takeO2, resyncO2 } from './oxygen.js';
@@ -348,6 +349,7 @@ export class Simulation {
     stepFlood(this, dt);
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
+    if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
     if (w.cars?.length) stepOccupants(this, dt); // getting in; a crash on the people in it (sim/occupants.js)
     stepLeaks(this, dt);

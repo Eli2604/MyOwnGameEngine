@@ -1963,6 +1963,19 @@ const ACT_CLIPS = {
     p.lG = p.rG = p.lH = p.rH = 0;
     return HANDS_FRONT(p, [0.16, 0.6, 0.36], [-0.16, 0.6, 0.36]);
   }],
+  // asleep in bed (the city's people, src/city/life.js): on his back, the legs out straight, the arms by
+  // his sides, the head on the pillow; breathing slowly. (Its root at the mattress, the body along its z.)
+  sleep: [8.0, (t, u) => {
+    const p = pose0(), f = TAU * u;
+    p.hips = [-1.52, 0, 0];
+    p.hipsPos = [0, -0.84, 0];
+    p.spine = [0.03 * sin(f), 0, 0];
+    p.head = [0.3, 0.25, 0];
+    p.thighR = [0.02, 0, -0.06]; p.thighL = [0.02, 0, 0.06]; p.shinR = [0.08, 0, 0]; p.shinL = [0.06, 0, 0];
+    p.footR = [0.5, 0, 0]; p.footL = [0.5, 0, 0];
+    p.sling = 1; p.lG = 0; p.lH = 0; p.rG = 0; p.rH = 0;
+    return p;
+  }],
   // hands bound in front (zip ties, cord): standing, his head down
   boundIdle: [3.0, (t, u) => {
     const p = handsFree(stance(pose0()));
@@ -2118,7 +2131,7 @@ const PEEK_TORCH_CLIPS = {
 export const PEEK = Object.fromEntries(Object.keys(PEEK_CLIPS).map((k) => [k, 1]));
 export const TORCH_CLIPS = { drawTorch: 1, stowTorch: 1 };
 const PEEK_TORCH_LABELS = { ...PEEK_LABELS, drawTorch: 'Torch: draw from the belt', stowTorch: 'Torch: back on the belt' };
-const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowDraw: 'Bow: draw, loose', haulRope: 'Haul a windlass' };
+const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', sleep: 'Asleep (in bed)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowDraw: 'Bow: draw, loose', haulRope: 'Haul a windlass' };
 
 const CLIPS = {
   idle: [2.4, (t, u) => {

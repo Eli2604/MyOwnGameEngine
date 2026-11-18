@@ -164,6 +164,8 @@ function cityPlace() {
     world: { size: P.size.slice(), h: P.h, ground: 'soil', ...(built?.world ?? {}) },
     view: { camera: [0, 140, 280], walk: true },
     proxy: { color: '#9a8f80', height: 18, fill: 0.6, sea: SEA_Y - P.origin[1] },
+    // its life (src/city/life.js: residents, traffic), when the builder gives it: { layout, residents, cars, seed }
+    ...(built?.city || built?.layout ? { city: built.city ?? { layout: built.layout, residents: 300, cars: 90, seed: CITY_SEED } } : {}),
     objects: [
       { ...landOf(P), params: { ...landOf(P).params, seaOnly: true } },
       ...(built?.objects ?? []),

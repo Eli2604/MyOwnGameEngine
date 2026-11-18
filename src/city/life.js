@@ -1,6 +1,6 @@
 import { rng } from './layout.js';
 import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from './streets.js';
-import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn } from './indoor.js';
+import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from './indoor.js';
 import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch } from './traffic.js';
 import { dayOf } from '../sim/sky.js';
 import { toggleDoor } from '../sim/doors.js';
@@ -47,7 +47,7 @@ import { F_BURNING } from '../sim/world.js';
  * the nearest under the world's car dynamics (traffic.js syncPhysics), the rest on their lanes.
  */
 
-export const LIFE = { nearR: 80, maxNear: 32, lodEvery: 0.25, walk: [1.15, 1.5], run: 3.3, physR: 90, maxPhys: 8 };
+export const LIFE = { nearR: 80, maxNear: 32, lodEvery: 0.25, walk: [1.15, 1.5], run: 3.3, physR: 70, maxPhys: 4 };
 const DAY = 86400;
 const hyp = Math.hypot;
 const NAMES = ['Anna', 'Ben', 'Clara', 'David', 'Emma', 'Felix', 'Grace', 'Hugo', 'Iris', 'Jack', 'Kate', 'Leo', 'Mia', 'Noah', 'Olivia', 'Paul', 'Rosa', 'Sam', 'Tara', 'Victor', 'Wendy', 'Yusuf', 'Zoe', 'Omar', 'Lena', 'Marco', 'Nina', 'Eli', 'Sofia', 'Tom', 'Lucy', 'Jonas', 'Amira', 'Pieter', 'Hana', 'Ivan', 'Julia', 'Kofi', 'Lars', 'Maya'];
@@ -62,6 +62,11 @@ export const CIVIL_KIT = { primary: 'none', sidearm: 'none', armour: 'none', hel
 
 export function cityLife(sim, layout, o = {}) {
   const w = sim?.world ?? null;
+  // (a city kept going while one is away from it: the same city again, its people where they are)
+  const key = o.persist ? `${o.seed ?? 1}|${layout.size ?? ''}|${layout.buildings?.length}` : null;
+  if (key && LIVE.has(key)) return attach(LIVE.get(key), sim, null);
+  // (each building with its frame: a contract-only layout's from its footprint)
+  layout = { ...layout, buildings: (layout.buildings ?? []).map(framed) };
   const opts = { residents: 300, cars: 100, seed: 1, origin: [0, 0, 0], buses: true, ...o };
   const S = buildStreets(layout, opts.origin);
   const city = {
@@ -78,8 +83,94 @@ export function cityLife(sim, layout, o = {}) {
     w.city = city;
     w.cars ??= [];
   }
+  city.view = null;
+  if (key) LIVE.set(key, city);
   return city;
 }
+
+/** The cities kept going (persist: a world of places, src/portCity.js), by their seed and size. */
+const LIVE = new Map();
+
+/**
+ * The city stepped by another simulation: its own place again (view null), or the inside of
+ * one of its buildings (a place of its own: src/city/cityPlace.js interiorPlaces, zone
+ * `city-<building id>`, a band of floors from `lo`). Its people and traffic go on by their
+ * plans; the near ones are those in that building on those floors (their records in the
+ * interior's frame: the building unturned, its middle at (W/2 + 2, D/2 + 1.5), floor lo on the
+ * interior's ground).
+ */
+function attach(city, sim, view) {
+  const w = sim?.world;
+  for (const c of city.cars) if (c.phys) dropPhysicsOf(c);
+  for (const r of city.residents) {
+    if (r.rec && !r.dead) {
+      const L = r.trip?.legs[r.trip.li];
+      if (L && L.kind !== 'drive') L.t0 = city.t - L.s / L.speed;
+      r.near = false;
+      r.waiting = false;
+    }
+    r.rec = null;
+  }
+  city.sim = sim;
+  city.view = view;
+  city.evSeen = w?.events?.length ?? 0;
+  city.noiseSeen = w?.noises?.length ?? 0;
+  city.fireScan = null;
+  city.doorsOpened = [];
+  if (w) {
+    w.city = city;
+    w.cars ??= [];
+  }
+  return city;
+}
+function dropPhysicsOf(c) {
+  const P = c.phys, w = P.world;
+  const k = w?.cars?.indexOf(P) ?? -1;
+  if (k >= 0) w.cars.splice(k, 1);
+  c.v = Math.max(0, P.u);
+  c.phys = null;
+}
+
+/**
+ * The live city whose building `zoneKey` (`city-<id>` or `city-<id>-<lo>`) is: its inside now
+ * the simulation's world (o.ground: the interior's ground level; o.floors: the band's). Returns
+ * the city, or null (no such city going).
+ */
+export function cityInterior(sim, zoneKey, o = {}) {
+  const m = /^city-(.+?)(?:-(\d+))?$/.exec(zoneKey ?? '');
+  if (!m) return null;
+  for (const city of LIVE.values()) {
+    const bi = city.layout.buildings.findIndex((b) => b.id === m[1]);
+    if (bi < 0) continue;
+    const b = city.layout.buildings[bi];
+    const B = buildingIn(city, bi);
+    const lo = Number(m[2] ?? 0), n = Math.max(1, o.floors ?? b.floors - lo);
+    const y0 = o.ground ?? 0;
+    const a = ((b.rotation ?? 0) * Math.PI) / 180;
+    const view = {
+      kind: 'interior', bi, lo, hi: lo + n,
+      to: (p) => {
+        const q = B.toB(p[0], p[2]);
+        return [q[0] + b.width / 2 + 2, y0 + p[1] - B.y0 - lo * B.H, q[1] + b.depth / 2 + 1.5];
+      },
+      from: (p) => {
+        const q = B.W(p[0] - b.width / 2 - 2, p[2] - b.depth / 2 - 1.5);
+        return [q[0], p[1] - y0 + B.y0 + lo * B.H, q[1]];
+      },
+      yaw: -a,
+      has: (r) => {
+        const q = B.toB(r.p[0], r.p[2]);
+        const f = (r.p[1] - B.y0) / B.H;
+        return Math.abs(q[0]) < b.width / 2 + 0.3 && Math.abs(q[1]) < b.depth / 2 + 0.3 && f > lo - 0.3 && f < lo + n - 0.05;
+      },
+    };
+    return attach(city, sim, view);
+  }
+  return null;
+}
+/** A point of the city (its place's frame) in the frame of the world stepping it now, and back. */
+const toView = (city, p) => (city.view ? city.view.to(p) : p);
+const fromView = (city, p) => (city.view ? city.view.from(p) : p);
 
 /** The world's clock as seconds since the year's first midnight (null: no clock). */
 function clockOf(sim, city) {
@@ -669,7 +760,7 @@ function startTrip(city, r, to, t, o = {}) {
 }
 function beginLeg(city, r, t) {
   const L = r.trip.legs[r.trip.li];
-  if (L.kind === 'walk') {
+  if (L.kind !== 'drive') {
     L.t0 = t;
     L.s = 0;
     L.mi = 0;
@@ -800,14 +891,16 @@ function mayCross(city, m, t) {
 function openDoor(city, r, L, m) {
   const sim = city.sim, w = sim?.world;
   if (!w?.doors?.length) return;
-  if (m.wdoor === undefined) {
+  if (m.wdoorW !== w) {
+    m.wdoorW = w;
     m.wdoor = -1;
     let bd = 1.6;
+    const p = toView(city, [L.x[m.i], L.y[m.i], L.z[m.i]]);
     w.doors.forEach((d, k) => {
       const c = d.center;
       if (!c) return;
-      const dd = hyp(c[0] - L.x[m.i], c[2] - L.z[m.i]);
-      if (dd < bd && Math.abs(c[1] - L.y[m.i] - 1) < 1.6) {
+      const dd = hyp(c[0] - p[0], c[2] - p[2]);
+      if (dd < bd && Math.abs(c[1] - p[1] - 1) < 1.6) {
         bd = dd;
         m.wdoor = k;
       }
@@ -938,15 +1031,15 @@ function senseDangers(city, sim, dtSim) {
   for (; city.evSeen < w.events.length; city.evSeen++) {
     const ev = w.events[city.evSeen];
     if (!ev?.pos) continue;
-    if (ev.type === 'explosion') alarm(city, 'explosion', ev.pos, { why: ev.name ?? 'explosion' });
-    else if (ev.type === 'ignition' || ev.type === 'fire') alarm(city, 'fire', ev.pos, { why: 'fire' });
+    if (ev.type === 'explosion') alarm(city, 'explosion', fromView(city, ev.pos), { why: ev.name ?? 'explosion' });
+    else if (ev.type === 'ignition' || ev.type === 'fire') alarm(city, 'fire', fromView(city, ev.pos), { why: 'fire' });
   }
   if ((w.noises?.length ?? 0) < city.noiseSeen) city.noiseSeen = 0;
   for (; city.noiseSeen < (w.noises?.length ?? 0); city.noiseSeen++) {
     const n = w.noises[city.noiseSeen];
     if (!n?.p) continue;
     if (n.kind === 'gunshot' || n.kind === 'enemy' || n.kind === 'explosion' || n.kind === 'flashbang')
-      alarm(city, n.kind === 'explosion' ? 'explosion' : 'gunfire', n.p, { r: Math.min(130, Math.max(40, n.loud ?? 100)), why: 'gunfire' });
+      alarm(city, n.kind === 'explosion' ? 'explosion' : 'gunfire', fromView(city, n.p), { r: Math.min(130, Math.max(40, n.loud ?? 100)), why: 'gunfire' });
   }
   // burning voxels (a slice of the solids each step; the fires found once round)
   if (w.solids && w.flags && (sim.stats?.burning ?? 0) > 0) {
@@ -965,7 +1058,7 @@ function senseDangers(city, sim, dtSim) {
     }
     F.i = end;
     if (F.i >= n) {
-      for (const B of F.bins.values()) if (B.n >= 4) alarm(city, 'fire', B.p, { why: 'fire' });
+      for (const B of F.bins.values()) if (B.n >= 4) alarm(city, 'fire', fromView(city, B.p), { why: 'fire' });
       F.i = 0;
       F.bins.clear();
     }
@@ -978,7 +1071,8 @@ function senseDangers(city, sim, dtSim) {
       if (!r.near || r.dead || r.trip?.flee) continue;
       let hz = 0;
       try {
-        hz = sim.ai.hazard(r.p[0], r.p[1], r.p[2]);
+        const q = r.rec?.p ?? toView(city, r.p);
+        hz = sim.ai.hazard(q[0], q[1], q[2]);
       } catch {
         hz = 0;
       }
@@ -1035,10 +1129,14 @@ function lod(city, sim, t) {
   const w = sim?.world;
   const F = focusOf(city, sim);
   const near = [];
+  const V = city.view;
   for (const r of city.residents) {
     posNow(city, r, t);
     if (!F || r.dead) continue;
-    const d = hyp(r.p[0] - F[0], r.p[2] - F[2]) + (r.inside ? 30 : 0) + Math.abs(r.p[1] - F[1]) * 2;
+    // (in the city's place: those out of doors, the buildings there shells; inside a building: those in it)
+    if (V ? !V.has(r) : r.inside) continue;
+    const q = toView(city, r.p);
+    const d = hyp(q[0] - F[0], q[2] - F[2]) + Math.abs(q[1] - F[1]) * 2;
     if (d < (r.near ? LIFE.nearR + 8 : LIFE.nearR)) near.push([d, r]);
   }
   near.sort((a, b) => a[0] - b[0]);
@@ -1057,8 +1155,8 @@ function toNear(city, r, t, w) {
   r.near = true;
   if (!w) return;
   r.rec = {
-    p: r.p.slice(), yaw: r.yaw, side: 'neutral', civilian: true, actor: true, guardCtl: true, anim: r.anim ?? 'idle', moving: false, speed: 0,
-    health: 100, name: r.name, looks: r.looks, archetype: 'civilian', outfit: { id: 'civilian', cloth: r.cloth, mix: 1 }, kitGiven: true, kit: CIVIL_KIT,
+    p: r.p.slice(), yaw: r.yaw, side: 'neutral', civilian: true, actTask: 'city', guardCtl: true, anim: r.anim ?? 'idle', moving: false, speed: 0,
+    health: 100, name: r.name, looks: r.looks, outfit: { id: 'civilian', cloth: r.cloth, mix: 1 }, kitGiven: true, kit: CIVIL_KIT,
     loadout: 'unarmed', resident: r.id, mass: r.age === 'child' ? 35 : 72, kitKg: 0,
   };
   w.enemies.push(r.rec);
@@ -1086,14 +1184,15 @@ function updateRecs(city, sim, t) {
     posNow(city, r, t);
     const L = r.trip?.legs[r.trip.li];
     if (L?.kind === 'drive' && L.car.phys && L.car.driver === e) continue; // (in its seat: sim/cars.js placeAboard)
-    let y = r.p[1];
+    const q = toView(city, r.p);
+    let y = q[1];
     if (snap && r.anim !== 'sleep' && r.anim !== 'carDrive') {
-      const f = ai.floorAt(r.p[0], r.p[2], y + 0.6);
+      const f = ai.floorAt(q[0], q[2], y + 0.6);
       if (f != null && Math.abs(f - y) < 0.8) y = f;
     }
     const moving = !!L && L.kind !== 'drive' && !r.waiting;
-    e.p = [r.p[0], y, r.p[2]];
-    e.yaw = r.yaw;
+    e.p = [q[0], y, q[2]];
+    e.yaw = r.yaw + (city.view?.yaw ?? 0);
     e.anim = r.anim;
     e.moving = moving;
     e.speed = moving ? L.speed : 0;
@@ -1166,9 +1265,9 @@ export function advanceCity(city, sim, dt, dtc) {
     city.lodT = 0;
     lod(city, sim, t);
     const F = focusOf(city, sim);
-    syncPhysics(city, sim, F, { r: city.opts.physR ?? LIFE.physR, max: city.opts.maxPhys ?? LIFE.maxPhys, real: (city.rate ?? 1) <= 1.5 && city.opts.physics !== false });
+    syncPhysics(city, sim, F, { r: city.opts.physR ?? LIFE.physR, max: city.opts.maxPhys ?? LIFE.maxPhys, real: (city.rate ?? 1) <= 1.5 && city.opts.physics !== false && !city.view });
     city.stats.phys = city.cars.filter((c) => c.phys).length;
-  } else if (city.cars.some((c) => c.phys)) syncPhysics(city, sim, focusOf(city, sim), { r: city.opts.physR ?? LIFE.physR, max: city.opts.maxPhys ?? LIFE.maxPhys, real: (city.rate ?? 1) <= 1.5 && city.opts.physics !== false });
+  } else if (city.cars.some((c) => c.phys)) syncPhysics(city, sim, focusOf(city, sim), { r: city.opts.physR ?? LIFE.physR, max: city.opts.maxPhys ?? LIFE.maxPhys, real: (city.rate ?? 1) <= 1.5 && city.opts.physics !== false && !city.view });
   P.lod += now() - tp;
   tp = now();
   updateRecs(city, sim, t);

@@ -572,7 +572,7 @@ function makePhysics(city, sim, c) {
   const w = sim.world;
   initCarsOnce(w);
   const y = city.S.y;
-  const P = newCar({ powertrain: 'electric', bodyColor: c.color, ...(c.kind === 'suv' ? {} : {}) }, { x: c.x, y, z: c.z, yaw: c.yaw, id: `city-${c.id}`, suv: false });
+  const P = newCar({ powertrain: 'electric', bodyColor: c.color }, { x: c.x, y, z: c.z, yaw: c.yaw, id: `city-${c.id}`, suv: false });
   P.vx = c.v * Math.cos(c.yaw);
   P.vz = -c.v * Math.sin(c.yaw);
   P.u = c.v;

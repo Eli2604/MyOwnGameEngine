@@ -637,3 +637,64 @@ A wall can carry barbed or razor wire along its top (its `topping`; the military
 have barbed wire: sim/wire.js, drawn by render/wire.js). The agents do not vault it or climb over it:
 their parkour finds no top to stand on where it runs and no move across it, so they go round by a
 gate or a gap. You can get over it, slowly, snagged and cut.
+
+## The city's life: residents and traffic
+
+A city place with a layout (src/city/layout.js: its roads, blocks, buildings and their units)
+lives (`cityLife(sim, layout, { residents, cars, seed, origin })`, src/city/life.js; a scene's or
+a place's `city: { layout, residents, cars, seed }` starts it, sim/createSimulation.js; it steps
+in sim/simulation.js while `world.city` is there):
+
+- **Residents** (civilians, side *neutral*: nobody's enemy): a home (a flat, a house: a bed in
+  it), most adults a job (an office desk, a shop counter, a classroom, a ward, the police, the
+  fire station), the children their school, some a car parked near home. Each day a plan by the
+  world's clock and date (sim.weather's time and day; the day of the week from the date): up,
+  cooking and breakfast, to work, the desk, lunch (at the desk or in a café), the shop or the
+  park on the way home, cooking and dinner, the TV or a book, bed. Shifts: the hospital's and the
+  police's early, late and night (22:00–06:00, then sleeping by day); the fire station's 24
+  hours every third day, asleep in its dormitory. The retired and those without work: the park,
+  the shops, a café, a nap. The weekend: up late, the shops, the park.
+- **Ways**: inside, from the spot through the rooms' doors and down the dog-leg stairs of the
+  building's core (src/city/indoor.js: the building's floor plan, src/city/plan.js, as a graph of
+  rooms and doors), out of its door, along the pavements (a graph of the walking lines down each
+  side of each road, joined round the corners and over the crossings: src/city/streets.js), in
+  at the other door and up to the desk; by car when it is far and the car near. Clips: walk,
+  stairsUp/Down, run, sitChair (tables, sofas, a café), deskSit, *sleep* (in bed: a new clip),
+  idle (a counter, a stove, a ward), carDrive.
+- **Traffic** (src/city/traffic.js): cars on the road graph's lanes, keeping right; their speed
+  by the intelligent driver model (to the road's speed; braking for the car in front with a gap
+  of 2.5 m + 1.3 s, for a red or amber light at the stop line, to give way, for people on a
+  crossing it turns across, at the end of the way); junctions of four roads or with an avenue
+  have lights (two phases, 24 s green, 3 s amber, 2 s all red; offsets along the grid), a T of
+  streets a give-way (the stem waits for the through road and for a clear junction); a car does
+  not drive into a junction it cannot leave. The inner lane to turn left, the outer to turn
+  right. Kerb bays along the streets and the car parks' bays: out when the lane is clear behind,
+  in at the end of the way. Buses round a loop with stops (20 s). Ambient cars drive from bay to
+  bay.
+- **Crossings**: people step onto a lit crossing only in their walk phase (the cars across held;
+  not in its last 5 s), onto a zebra when no car is within 3 s of it or in the junction; the cars
+  turning across a crossing in use wait for them.
+- **Danger**: a fire (an ignition, the burning voxels found a slice of the solids a step, heat and
+  smoke where a near resident is), an explosion, gunfire (its noise): those within its reach
+  (35, 90, 110 m) run (3.3 m/s) out of their building and along a *flee field* (one Dijkstra per
+  danger: from every pavement point the way to the nearest point far enough away) to safety,
+  wait there a quarter of an hour or more, and do not go back while it lasts (45 min). The first
+  calls the fire brigade or the police (`world.events`: `{ type: 'call', service }`); a fire
+  engine or a police car comes from its station through the traffic, lights flashing, through
+  red lights, stays a quarter of an hour, goes back.
+- **Level of detail**: every resident's place is a function of the clock (his activity's spot,
+  or s along his way at his pace: no pathfinding, no physics); the nearest (within 80 m, indoors
+  counting 30 m more; at most 32) are also people of the world (`world.enemies` records,
+  `civilian`, drawn by render/enemies.js in their clothes' colours, hurt like anyone), who wait
+  at the crossings and open the doors they pass. Switching keeps s (near → far: the way's clock
+  start set back so the clock gives the same s). The nearest cars (within 70 m, at most 4, the
+  clock at real time) are the world's cars (sim/cars.js dynamics, ai/carDriver.js at the wheel
+  along the lane's points, its speed the lane model's); the rest move on their lanes. The far
+  ones are drawn as instances (render/cityLife.js), the lights too.
+- **Clock**: the world's sky clock when it runs (a jump of it puts everyone where their plan has
+  them); else the city's own from the world's time of day, at real time (`timeSpeed` to change).
+- **Cost** (node, test/cityLife.test.js: 400 residents, 122 cars, the player in the middle of a
+  300 m city, 07:54 on a Tuesday): ~0.3 ms a step for the residents and the lane traffic, ~0.7 ms
+  for each car under the world's dynamics (4 at most: ~3–6 ms in all with them); at ×60 time
+  ~0.9 ms mean. In the Port city's place (300 × 300 m at 1 m voxels, 300 residents, 90 cars) the
+  city's part of a step ~0.8 ms.
