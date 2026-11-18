@@ -15,13 +15,16 @@ import { thrownHost } from './thrown.js';
  * seat (operator/rig.js carEnter), reaches out and pulls the door shut (carDoorClose); then he is
  * in it (sim/cars.js boardCar: the drive seat's man drives).
  *
- * A crash (stepOccupants): the vehicle's speed along itself, watched over the last fifth of a
- * second: a drop of more than CRASH_DV in that time is a crash (a wall, a tree, another car), its
- * Δv what the people in it feel. Belted, the belt holds them: hurt only by a hard one (whiplash,
- * the belt across the chest). Unbelted, they hit the wheel, the dash, the seat in front; in a hard
- * frontal one (EJECT_DV) they go on at the speed the vehicle had, through the windscreen: it bursts
- * (glass flying with them: sim/windows.js shards), they fly, land and tumble on (a landing at that
- * speed: sim/impact.js), and lie there hurt (their figure a ragdoll meanwhile: render/enemies.js).
+ * A crash (stepOccupants): the vehicle's speed along itself, watched over the last WINDOW s: a
+ * drop of more than CRASH_DV in that time is a crash (a wall, a tree, another car), its Δv (the
+ * whole pulse's, however many steps it takes) what the people in it feel and what the car takes
+ * (sim/suvParts.js crashDamage: crushed, the radiator, the engine, the wheels, the airbags).
+ * Belted, the belt holds them: hurt only by a hard one (whiplash, the belt across the chest; less
+ * with the airbags). Unbelted, they hit the wheel, the dash, the seat in front; in a hard frontal
+ * one (EJECT_DV) they go on at the speed the vehicle had, through the windscreen: it bursts (glass
+ * flying with them: sim/windows.js shards), they fly as a thrown man's body does (ai/thrown.js,
+ * sim/thrown.js: off what the car hit, landing, rolling on, hurt by each), and lie there hurt
+ * (their figure a ragdoll meanwhile: m.limp, render/enemies.js), then up if they can.
  */
 export const CRASH_DV = 4; // m/s lost in 0.4 s: a crash, not braking (the hardest stop: ~3.2)
 export const EJECT_DV = 7; // m/s: unbelted, he goes on through the windscreen (~25 km/h)

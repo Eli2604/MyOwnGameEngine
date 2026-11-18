@@ -178,6 +178,14 @@ export class CarDrive {
     else if (!c.running && c.crank <= 0) warn.push(ev && c.soc <= 0.01 ? '⚠ BATTERY FLAT' : !ev && !hyb && (c.why === 'out of fuel' || c.fuel <= 0.05) ? '⚠ NO FUEL' : `${ev || hyb ? 'off' : 'engine off'}${c.why && c.why !== 'off' ? ` (${c.why})` : ''}: R to start`);
     if (c.crank > 0) warn.push(S.single ? 'starting…' : 'cranking…');
     if (c.damage > 0.05) warn.push(`damage ${Math.round(c.damage * 100)}%`);
+    // what a crash left it (sim/suvParts.js crashDamage: wreckInput holds it to this)
+    const K = c.wreck;
+    if (K && !K.engine) {
+      if (K.wheels.includes(2)) warn.push('⚠ WHEEL BROKEN: dragging');
+      else if (K.wheels.includes(1)) warn.push('wheel bent: pulls');
+      if (K.radiator) warn.push('⚠ RADIATOR HOLED');
+      if (Number.isFinite(K.vmax)) warn.push(`max ${Math.round(K.vmax * 3.6)} km/h`);
+    }
     if (c.skid > 0.4) warn.push('SKIDDING');
     if ((c.regenF ?? 0) > 50 && c.running) warn.push('regen');
     const drive = { fwd: 'FWD', rwd: 'RWD', awd: '4×4', '4x4': '4×4 LOCK' }[S.drive.kind];
