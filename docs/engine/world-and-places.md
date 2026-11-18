@@ -406,3 +406,65 @@ island runs a **ridge** (11 m), and behind it, in the east, a grassy **landing g
 - **Level of detail** (render/campPower.js): the rotor, the panels (one instanced mesh) and the
   camp's screens and lights by their size on the screen; frames, cables, drones and antennas go
   first; the soldiers are the characters' own (render/enemies.js).
+
+## The city: its layout, its buildings, their insides
+
+A city is a place of its own (the Port city world lays one out by its harbour, the highway
+coming in from the west), filled by `cityPlace({ seed, size, origin })`
+(src/city/cityPlace.js) from its **layout** (src/city/layout.js `cityLayout({ seed, size })`,
+pure, a few tens of ms, the same for a seed, shared with the city's people and its traffic):
+
+- **Roads**: a grid of avenues (14 m, 4 lanes, 50 km/h) and streets (8 m, 2 lanes, 30 km/h),
+  their pavements, blocks of varied sizes between them (55–110 m apart); the main avenue runs
+  along the middle from the place's west edge, where the highway comes in (`entry`). A graph:
+  `roads.nodes [{ id, p }]`, `roads.edges [{ id, a, b, lanes, speed, kind, width }]`.
+- **Blocks** by district: the centre (office blocks and blocks of flats with shops at street
+  level, a department store), the residential rest (blocks of flats, rows of terraced houses, a
+  corner shop); among them a school, a hospital, a police and a fire station, a car park (its
+  bays) and a park. A block's buildings stand along its north and south roads, a row each when
+  it is deep enough, their fronts and entrances to the road (`entrances [{ p, floor, road }]`).
+- **Units** per floor, counted from each building's floor plan (src/city/plan.js, the plan its
+  model is built from): flats (`beds`, their rooms: living room, kitchen, bathroom, bedrooms),
+  offices (`desks`), shops; a hospital's wards, a school's classrooms, the police station's cells,
+  the fire station's dormitory (`use`). Each room with its rectangle in the place's frame.
+
+**The buildings** (models/cityBuilding.js, a model of its own: Edit world › add › *City
+building*): kind, width, depth, floors, floor height, shops below, seed, and a **detail**:
+
+| Detail | What is built | Where |
+|---|---|---|
+| `full` | every floor: slabs, the stair core (a dog-leg stair a storey: steps of 0.3 × 0.2 m, a half landing, a wall between the flights, a rail round the well on top), the corridor, the units' walls (brick or concrete between units, plasterboard inside a flat), the doors (sim/doors.js: a flat's front door shut, its inside doors open), windows with panes, frames and curtains, every room furnished (src/city/furnish.js) | the inside: a place of its own, 0.2 m voxels |
+| `shell` | the outside as it is: walls, windows where the rooms have them, the roof (flat with a parapet, a terraced house's tiled gable), the entrance doors; hollow floors | the city's own grid (1 m) |
+| `box` | walls and a roof | far off (`boxBeyond`) |
+
+The floor plans: a corridor along the length (a lobby from the entrance to it, the stairs straight
+across), flats either side (a hall off the corridor, the bathroom behind it and the kitchen at the
+window, the living room beside them, one or two bedrooms; a studio has its bed in its living room);
+a shop's or the fire station's hall with the stairs against its back wall; a terraced house's hall
+along one side, the stairs off it, living room and kitchen downstairs, bedrooms upstairs. The
+furniture by the room: sofa, coffee table, armchair, bookshelves of books (`books`), a TV, a lamp,
+a rug, a dining table with chairs; a double bed, nightstands, a wardrobe of clothes; counters, a
+stove, a fridge; a bath or a shower, a basin, a toilet; desks in rows with office chairs, screens
+and paper, shelves of files; a meeting table; pupils' desks and a blackboard; shop shelves of
+goods and a counter; hospital beds with curtains between; lockers and hose racks. Pieces keep the
+doorways and a way between the doors clear (test/cityBuildings.test.js walks every room of every
+floor as ai/enemies.js paths go). Chairs, sofas and benches are seats (world.seats). Furniture is
+voxels (wood, foam, fabric, books, paper, plastic): it burns, chars and falls as any voxels do;
+the rigid-body furniture of PLAN2 K would take these pieces as they are.
+
+**Insides on demand.** A city at 1 m is 400 × 42 × 400 m = 6.7 M cells; its rooms, stairs and
+furniture want 0.2 m. So each building's inside is a place (a child of type `place` of the
+building: models/composite.js), the building in full detail in a world round it: built the first
+time you go in by its door (its main entrance a portal into it, its own front door the way back
+out), as the Fantasy world's places are. Those within 40 m of the camera (`prebuildNear`) are
+built ahead in the background (main.js: updateProxies asks sim/prebuild.js, `interiorsNear`), so
+the door opens at once. A tall building's inside comes in bands of floors (each at most ~2.5 M
+cells), its stairs portals from one band to the next.
+
+Measured in node (seed 1, 400 × 400 m, 113 buildings, 1 m grid; test/cityBuildings.test.js):
+
+| | Cells | Build | A step |
+|---|---|---|---|
+| The city, every building a shell | 6.7 M (348 k solid) | 2.0 s | 62 ms |
+| Six insides near the middle (offices of 5, 7 and 10 floors, a shop, flats) | 0.5–2.5 M each | 0.6–1.4 s each, 4.9 s together | 57–80 ms (the one you are in) |
+| A block of flats, 4 floors, 24 × 14 m | 1.0 M | 1.0 s (84 doors, 330 pieces) | |

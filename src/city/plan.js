@@ -37,10 +37,10 @@ export const CORE_W = 2.8; // the stair core across (two flights of 1.3 m and a 
 export const LANDING = 1.2; // the half landing at the back of the core (at least)
 export const TREAD = 0.3; // a step's going
 export const MAX_RISE = 0.2; // a step's rise (at most)
-export const DOOR_W = 0.9; // an inner door
+export const DOOR_W = 1.0; // an inner door
 export const WET_W = 2.6; // a flat's hall, bathroom and kitchen column
 export const HALL_D = 1.4; // a flat's hall (from the corridor in)
-export const BATH_D = 1.8;
+export const BATH_D = 2.0;
 
 /** The stair of one storey: its steps a flight, their rise, the flights' run (m). */
 export function stairOf(floorH) {
@@ -60,10 +60,10 @@ export function planKind(kind) {
 
 /**
  * The desks of a room laid out in rows (an office, a classroom): desks 1.4 × 0.7 m, 1.8 m apart
- * along x and 2.0 m across, 0.8 m clear of the walls. Returns [[x, z] desk middles] (its chair at
+ * along x and 2.0 m across, 1.2 m clear of the walls (a way round them). Returns [[x, z] desk middles] (its chair at
  * +z of each). rect: [x0, z0, x1, z1].
  */
-export function deskGrid(rect, { pitchX = 1.8, pitchZ = 2.0, margin = 0.9, max = 40 } = {}) {
+export function deskGrid(rect, { pitchX = 1.8, pitchZ = 2.0, margin = 1.2, max = 40 } = {}) {
   const [x0, z0, x1, z1] = rect;
   const w = x1 - x0 - 2 * margin, d = z1 - z0 - 2 * margin - 0.6;
   const nx = Math.max(0, Math.floor((w - 1.4) / pitchX) + 1);
@@ -76,17 +76,17 @@ export function deskGrid(rect, { pitchX = 1.8, pitchZ = 2.0, margin = 0.9, max =
   return out;
 }
 
-/** The beds of a ward or a dormitory: along its longer wall, 1.4 m apart. */
-export function bedRow(rect, max) {
+/**
+ * The beds of a ward or a dormitory: their heads to a wall (its window wall: the doors are in
+ * the others), 1.4 m apart. Returns [{ s (along that wall), wall }].
+ */
+export function bedRow(rect, max, wall = 'z0') {
   const [x0, z0, x1, z1] = rect;
-  const alongX = x1 - x0 >= z1 - z0;
+  const alongX = wall === 'z0' || wall === 'z1';
   const L = alongX ? x1 - x0 : z1 - z0;
   const n = Math.max(0, Math.min(max, Math.floor((L - 0.6) / 1.4)));
   const out = [];
-  for (let k = 0; k < n; k++) {
-    const s = (alongX ? x0 : z0) + 0.3 + 1.4 * (k + 0.5) + (L - 0.6 - n * 1.4) / 2;
-    out.push(alongX ? { p: [s, z0], wall: 'z0' } : { p: [x0, s], wall: 'x0' });
-  }
+  for (let k = 0; k < n; k++) out.push({ s: (alongX ? x0 : z0) + 0.3 + 1.4 * (k + 0.5) + (L - 0.6 - n * 1.4) / 2, wall });
   return out;
 }
 
@@ -120,7 +120,10 @@ export function floorPlan(b) {
     const r = { id: `${L.floor}:${L.rooms.length}`, kind, rect: toRect(...uv), unit: o.unit ?? null, beds: o.beds ?? 0, desks: o.desks ?? 0 };
     r.outer = outerSides(r.rect, W, D);
     if (kind === 'office' || kind === 'classroom') r.desks = deskGrid(inner(r.rect), kind === 'classroom' ? { pitchX: 1.6, pitchZ: 1.6, max: 30 } : {}).length;
-    if (kind === 'ward' || kind === 'dorm') r.beds = bedRow(inner(r.rect), kind === 'ward' ? 4 : 8).length;
+    if (kind === 'ward' || kind === 'dorm') {
+      r.bedWall = r.outer.find((q) => q[0] === 'z') ?? r.outer[0] ?? 'z0';
+      r.beds = bedRow(inner(r.rect), kind === 'ward' ? 4 : 8, r.bedWall).length;
+    }
     L.rooms.push(r);
     return r;
   };
@@ -264,7 +267,7 @@ export function floorPlan(b) {
     }
   } else {
     // a terraced house: the hall along the x0 side wall, the stairs off it, rooms beside them
-    const hu1 = WT + 1.2;
+    const hu1 = WT + 1.4;
     const vm = WT + Math.max(2.8, (D - 2 * WT - CORE_W) * 0.5);
     core = { uv: [hu1, vm, hu1 + CD, vm + CORE_W], entry: 'u0', stair };
     const u = { id: `${b.id ?? 'b'}-f0-u0`, floor: 0, floors: F, kind: 'flat', use: 'home', beds: 0, desks: 0, rooms: [] };
@@ -323,7 +326,7 @@ function flatRooms(L, room, door, corr, uv, u0, u1, depth) {
     const bath = room(L, 'bathroom', uv(a, a + WET_W, k0, k1));
     const kitchen = room(L, 'kitchen', uv(a, a + WET_W, k1, depth));
     door(L, corr, hall, 'door');
-    door(L, hall, bath);
+    door(L, hall, bath, 'door', { at: 0 });
     return { hall, bath, kitchen };
   };
   if (fw < 7.2) {
