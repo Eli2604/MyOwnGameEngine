@@ -67,6 +67,9 @@ import gravityZone from './gravityZone.js';
 import chair from './chair.js';
 import actor from './actor.js';
 import catapult from './catapult.js';
+import tank from './tank.js';
+import rocketTruck from './rocketTruck.js';
+import navalLauncher from './navalLauncher.js';
 import { fantasyLand, signpost, landingStage } from './fantasyIsland.js';
 import { TREE_OBJECTS } from './treeObjects.js';
 
@@ -80,7 +83,7 @@ import { TREE_OBJECTS } from './treeObjects.js';
  *   }
  * See voxelizer.js for the primitive shapes; models/composite.js for objects in objects.
  */
-export const MODELS = { tree, grass, car, house, candle, metalBar, woodPile, burner, fence, gasCylinder, hallway, shipSection, enemy, catacombs, carrierDeck, jet, carrierBelow, island, spaceship, dragon, church, volcano, cryptChapel, statue, candelabra, clothesline, scannedProp, torch, wall, crate, squad, couch, sideTable, veranda, teaCup, deck, jetFlight, waterVortex, windHose, windJet, carrier, group, place, campIsland, droneCamp, solarPark, windTurbine, campPatrol, hedge, livingRoom, mill, rope, helicopter, terrain, rowBoat, motorBoat, sailBoat, canoe, hqBuilding, barracks, helipad, guardPost, blastWall, road, smithy, camera, castle, temple, spiderWeb, climbRock, suv, climber, brazier, window: windowModel, weatherZone, floodLight, alarm, gravityZone, chair, actor, catapult, fantasyLand, signpost, landingStage, ...TREE_OBJECTS };
+export const MODELS = { tree, grass, car, house, candle, metalBar, woodPile, burner, fence, gasCylinder, hallway, shipSection, enemy, catacombs, carrierDeck, jet, carrierBelow, island, spaceship, dragon, church, volcano, cryptChapel, statue, candelabra, clothesline, scannedProp, torch, wall, crate, squad, couch, sideTable, veranda, teaCup, deck, jetFlight, waterVortex, windHose, windJet, carrier, group, place, campIsland, droneCamp, solarPark, windTurbine, campPatrol, hedge, livingRoom, mill, rope, helicopter, terrain, rowBoat, motorBoat, sailBoat, canoe, hqBuilding, barracks, helipad, guardPost, blastWall, road, smithy, camera, castle, temple, spiderWeb, climbRock, suv, climber, brazier, window: windowModel, weatherZone, floodLight, alarm, gravityZone, chair, actor, catapult, tank, rocketTruck, navalLauncher, fantasyLand, signpost, landingStage, ...TREE_OBJECTS };
 
 export function resolveParams(model, given = {}) {
   const out = {};

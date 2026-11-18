@@ -1,5 +1,7 @@
 import { applyDents, hideParts, partMesh, dentsOf } from './suvParts.js';
 import { buildSuvMesh, poseSuvParts } from '../rig/suvMesh.js';
+import { buildTankMesh } from '../rig/tankMesh.js';
+import { buildRocketTruckMesh } from '../rig/rocketTruckMesh.js';
 import { SUV_PARTS } from '../models/suv.js';
 import * as THREE from 'three';
 import { buildCarMesh } from '../rig/vehicleMeshes.js';
@@ -141,7 +143,8 @@ export class CarRenderer {
       let m = this.items.get(c);
       if (!m) {
         // (the luxury SUV: its own body, of parts: rig/suvMesh.js)
-        m = c.spec?.dyn === 'multibody' ? buildSuvMesh(c.params ?? {}) : buildCarMesh(c.params ?? {});
+        // (a tank: hull, turret, tracks, rig/tankMesh.js; a rocket truck and its pod, rig/rocketTruckMesh.js)
+        m = c.spec?.dyn === 'multibody' ? buildSuvMesh(c.params ?? {}) : c.spec?.dyn === 'tracked' ? buildTankMesh(c.params ?? {}) : c.rl ? buildRocketTruckMesh(c.params ?? {}) : buildCarMesh(c.params ?? {});
         m.group.rotation.order = 'YZX'; // (R = Ry(yaw) · Rz(pitch) · Rx(roll): sim/carPhysics.js carRot)
         m.body.rotation.order = 'ZXY';
         this.group.add(m.group);
@@ -168,6 +171,8 @@ export class CarRenderer {
         wl.steer.rotation.y = wl.front ? c.steer : 0;
         wl.spin.rotation.z = -(wl.front ? c.spinF : c.spinR);
       }
+      // its own moving parts (a tank's turret, gun and tracks; a rocket truck's pod)
+      m.animate?.(c, c.t ?? 0);
       // its char (every half second)
       const k = Math.floor((c.t ?? 0) * 2);
       if (k !== m.tick) {

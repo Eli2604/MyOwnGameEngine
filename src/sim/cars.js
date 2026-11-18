@@ -1,3 +1,5 @@
+import { tankSpec, makeTank, stepTank } from './tankDynamics.js';
+import { POD } from './launchers.js';
 import { crush } from './crush.js';
 import { driveTo } from '../ai/carDriver.js';
 import { suvImpact, stepSuvParts, stepCarParts } from './suvParts.js';
@@ -88,10 +90,22 @@ export function carSeats(S) {
 }
 
 /** A car of the world (or of a test: no world): its dynamics, seats, the voxels it is made of (owner). */
-export function newCar(params = {}, { x = 0, y = 0, z = 0, yaw = 0, owner = -1, id, suv = false } = {}) {
-  // (the luxury SUV: its own dynamics, per wheel: sim/suvDynamics.js; models/suv.js)
-  const spec = suv ? suvSpec(params) : carSpec(params);
-  const c = suv ? makeSuv(spec, { x, y, z, yaw }) : makeCar(spec, { x, y, z, yaw });
+export function newCar(params = {}, { x = 0, y = 0, z = 0, yaw = 0, owner = -1, id, suv = false, kind = null } = {}) {
+  // (the luxury SUV: its own dynamics, per wheel: sim/suvDynamics.js; models/suv.js. A tank: its
+  // tracks, sim/tankDynamics.js; a rocket truck: a 6×6 truck with its launcher pod, sim/launchers.js)
+  const tank = kind === 'tank', rocket = kind === 'rocketTruck';
+  const spec = suv ? suvSpec(params) : tank ? tankSpec(params) : rocket ? carSpec({ ...params, length: 7.0, width: 2.4, height: 2.6, heavy: true }) : carSpec(params);
+  const c = suv ? makeSuv(spec, { x, y, z, yaw }) : tank ? makeTank(spec, { x, y, z, yaw }) : makeCar(spec, { x, y, z, yaw });
+  if (rocket) c.rl = { pod: 0, el: 0, rockets: POD.rockets, ripple: false, next: 0, every: params.fireEvery ?? 0 };
+  // (firing by itself: at a point in its own frame, ahead and across)
+  const aimAt = (cc, ax, az) => [cc.x0 + Math.cos(yaw) * az + Math.sin(yaw) * ax, y, cc.z0 - Math.sin(yaw) * az + Math.cos(yaw) * ax];
+  if (c.rl) c.rl.target = (cc) => aimAt(cc, params.fireAtX ?? 0, params.fireAtZ ?? 150);
+  if (c.td) {
+    c.td.every = params.fireEvery ?? 0;
+    c.td.target = (cc) => aimAt(cc, params.fireAtX ?? 0, params.fireAtZ ?? 60);
+  }
+  c.x0 = x;
+  c.z0 = z;
   // a lap to drive round (params.lap: [x, z, speed, 'ram' | 'drift' …] from where it stands, turned with it)
   if (Array.isArray(params.lap) && params.lap.length) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -99,7 +113,7 @@ export function newCar(params = {}, { x = 0, y = 0, z = 0, yaw = 0, owner = -1, 
   }
   return Object.assign(c, {
     isCar: true, kind: 'car', type: 'car', id: id ?? `car-${owner}`, owner, params: { ...params },
-    label: suv ? 'Luxury SUV' : spec.heavy ? (spec.L >= 5 ? 'truck' : 'jeep') : 'car',
+    label: suv ? 'Luxury SUV' : tank ? 'tank' : rocket ? 'rocket launcher truck' : spec.heavy ? (spec.L >= 5 ? 'truck' : 'jeep') : 'car',
     seats: carSeats(spec), body: null, drive: null, player: false, burning: false, wrecked: false,
     cruise: spec.heavy ? 11 : 13,
   });
@@ -110,9 +124,9 @@ export function initCars(w) {
   if (w.cars) return w.cars;
   w.cars = [];
   (w.objectTree ?? []).forEach((e, k) => {
-    if (e?.rec?.type !== 'car' && e?.rec?.type !== 'suv') return;
+    if (!['car', 'suv', 'tank', 'rocketTruck'].includes(e?.rec?.type)) return;
     const o = w.origins?.[k] ?? [e.rec.x ?? 0, w.h, e.rec.z ?? 0];
-    w.cars.push(newCar(e.rec.params ?? {}, { x: o[0], y: o[1], z: o[2], yaw: ((e.rec.rotation ?? 0) * Math.PI) / 180, owner: k, suv: e.rec.type === 'suv' }));
+    w.cars.push(newCar(e.rec.params ?? {}, { x: o[0], y: o[1], z: o[2], yaw: ((e.rec.rotation ?? 0) * Math.PI) / 180, owner: k, suv: e.rec.type === 'suv', kind: e.rec.type }));
   });
   w.carOwners = new Set(w.cars.map((c) => c.owner));
   for (const c of w.cars) c.world = w;
@@ -350,12 +364,41 @@ function collideWorld(c, prev, dt, ctx) {
   hitSomething(c, ctx, p, vnMax, [nx, 0, nz], what === 'edge' ? 'concrete' : what);
 }
 
+/**
+ * A tank going on: what is just ahead of its bow (a garden wall, a fence, a car) crushed and pushed
+ * over before it gets there, across its width (62 t at a walking pace is more than a brick wall).
+ */
+function crushAhead(c, ctx) {
+  if (!ctx.sim?.forSphere || Math.abs(c.u) < 0.8 || c.t - (c._crushT ?? -9) < 0.15) return;
+  c._crushT = c.t;
+  const S = c.spec, sgn = Math.sign(c.u);
+  const f = [Math.cos(c.yaw) * sgn, 0, -Math.sin(c.yaw) * sgn], r = [Math.sin(c.yaw), 0, Math.cos(c.yaw)];
+  const bow = S.L / 2 + 0.35;
+  // (what is ahead too hard to crush or climb: rock, steel, a dense masonry block: that stops it)
+  const w = ctx.world;
+  let hard = 0;
+  if (w?.mat)
+    for (let k = -S.W / 2 + 0.3; k <= S.W / 2 - 0.3 + 1e-6; k += 0.55)
+      for (const h of [1.2, 2.0]) {
+        const i = w.voxelAt(c.x + f[0] * bow + r[0] * k, c.y + h, c.z + f[2] * bow + r[2] * k);
+        const M = i >= 0 && w.mat[i] && w.owner[i] !== c.owner ? MATERIALS[w.mat[i]] : null; // (not its own gun)
+        if (M && (M.density > 2600 || /rock|bedrock|basalt|steel/.test(M.name))) hard++;
+      }
+  c.td.blocked = hard > 0;
+  for (const h of [0.6, 1.5])
+    for (let k = -S.W / 2 + 0.3; k <= S.W / 2 - 0.3 + 1e-6; k += 0.55) {
+      const q = [c.x + f[0] * bow + r[0] * k, c.y + h, c.z + f[2] * bow + r[2] * k];
+      crush(ctx.sim, q, 0.55, 4, [c.x, q[1], c.z]);
+    }
+}
+
 /** It hit something at p, closing at v along n: damage, the impact (what it breaks, the sound). */
 function hitSomething(c, ctx, p, v, n, material) {
   if (v < 2 || c.t - (c._hitT ?? -9) < 0.35) return;
   c._hitT = c.t;
   const m = massOf(c);
-  c.damage = Math.min(1, c.damage + (v / 26) ** 2);
+  // (a tank's armour: a ram hardly marks it)
+  c.damage = Math.min(1, c.damage + (v / 26) ** 2 * (c.spec.tracked ? 0.05 : 1));
   sfx(c, 'crash', { v, p, material });
   // the SUV: the part there dents, springs open or comes off (sim/suvParts.js)
   if (c.spec.dyn === 'multibody') suvImpact(c, p, m * v * 1.15, [-n[0], -n[1], -n[2]]);
@@ -521,7 +564,9 @@ export function stepCarList(cars, dt, ctx = {}) {
     controls(c, dt, ctx);
     const inp = c.input ?? {};
     const moving = Math.hypot(c.vx, c.vz) > 0.01 || Math.abs(c.wz) > 0.01 || c.vy !== 0 || c.air;
-    if (!(moving || c.running || c.crank > 0 || (inp.throttle ?? 0) > 0)) continue;
+    // (a tank turns on the spot: steering alone moves it; its turret and gun too)
+    const tracked = c.spec.tracked && (Math.abs(inp.steer ?? 0) > 0 || (inp.brake ?? 0) > 0 || c.td?.turretIn || c.td?.elevIn || c.td?.recoil > 0);
+    if (!(moving || tracked || c.running || c.crank > 0 || (inp.throttle ?? 0) > 0)) continue;
     if (w?.mat) ensureBody(w, c);
     active.push(c);
   }
@@ -531,6 +576,10 @@ export function stepCarList(cars, dt, ctx = {}) {
   for (let s = 0; s < n; s++) {
     for (const c of active) {
       if (c.spec.dyn === 'multibody') stepSuv(c, ds, c._env);
+      else if (c.spec.dyn === 'tracked') {
+        crushAhead(c, ctx);
+        stepTank(c, ds, c._env);
+      }
       else subStep(c, ds, c._env);
       if (w?.mat) groundDrag(c, ds); // (what the soft ground, its ruts, a belly on the ground hold back)
     }
@@ -723,7 +772,7 @@ function restamp(w, c) {
   const moving = Math.hypot(c.vx, c.vz) > 0.25 || Math.abs(c.wz) > 0.05;
   if (moving) c.lastMoveT = c.t;
   // (the luxury SUV is drawn as its own body standing too, unless it burns: its voxels are coarse)
-  const hide = c.t - (c.lastMoveT ?? -9) < 1.2 || (S.dyn === 'multibody' && !c.burning);
+  const hide = c.t - (c.lastMoveT ?? -9) < 1.2 || ((S.dyn === 'multibody' || S.dyn === 'tracked' || c.rl) && !c.burning);
   // its velocity and spin (what falls off flies with it; the air round it is dragged along: sim/bodyAir.js)
   const vel = { v: [c.vx, c.vy ?? 0, c.vz], w: [0, c.wz, 0] };
   if (moving) dragAir(w, B, bodyPose(c), vel.v, vel.w);
@@ -768,13 +817,13 @@ export function placeAboard(c) {
 export function stepCars(sim, dt) {
   const w = sim.world;
   if (!w.cars) {
-    if (!(w.objectTree ?? []).some((e) => e?.rec?.type === 'car' || e?.rec?.type === 'suv')) return;
+    if (!(w.objectTree ?? []).some((e) => ['car', 'suv', 'tank', 'rocketTruck'].includes(e?.rec?.type))) return;
     initCars(w);
   }
   if (!w.cars.length) return;
   for (const c of w.cars) c.world = w;
   // (an SUV is drawn as its own body from the start, parked too: its voxels taken up as its body now)
-  for (const c of w.cars) if (c.spec.dyn === 'multibody' && !c.body && !c.burning && ensureBody(w, c)) restamp(w, c);
+  for (const c of w.cars) if ((c.spec.dyn === 'multibody' || c.spec.dyn === 'tracked' || c.rl) && !c.body && !c.burning && ensureBody(w, c)) restamp(w, c);
   const ctx = (w._carCtx ??= {
     world: w, sim, hardIn,
     people: () => {

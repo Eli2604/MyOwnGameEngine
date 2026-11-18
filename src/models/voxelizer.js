@@ -307,6 +307,8 @@ export function placeObject(world, obj, ownerIndex = -1) {
     const C = built.catapult;
     (world.catapults ??= []).push({ ...C, pivot: toWorld(...C.pivot), pile: toWorld(...C.pile), brazier: toWorld(...C.brazier), windlass: toWorld(...C.windlass), fwd: dirToWorld([0, 0, 1]), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
   }
+  // a naval launcher (models/navalLauncher.js): its rack's place and way (sim/launchers.js)
+  if (built.navalLauncher) (world.navalLaunchers ??= []).push({ ...built.navalLauncher, p: toWorld(...built.navalLauncher.p), fwd: dirToWorld([0, 0, 1]), across: dirToWorld([1, 0, 0]), left: 4, owner: ownerIndex });
   // seats (a chair's, a couch's: sim/acts.js): where one sits, which way he faces
   for (const st of built.seats ?? []) (world.seats ??= []).push({ p: toWorld(...st.p), facing: dirToWorld(st.facing), owner: ownerIndex, by: null });
   if (built.lamp) (world.lamps ??= []).push({ ...built.lamp, p: toWorld(...built.lamp.p), dir: dirToWorld(built.lamp.dir), owner: ownerIndex, on: false });

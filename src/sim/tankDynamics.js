@@ -1,0 +1,159 @@
+import { carSpec, makeCar } from './carPhysics.js';
+import { traceVoxels } from '../ai/sight.js';
+import { explode } from './explosions.js';
+import { emitSound } from '../ai/perception.js';
+
+/**
+ * A main battle tank (PLAN2 I, after the Leopard 2's class: 62 t, 1.1 MW, 7.7 m hull, 3.7 m wide,
+ * a 120 mm gun 5.3 m long in a turret on its ring), driven by its tracks: skid steering (the
+ * tracks at different speeds turn it, on the spot too), the drive's force by its power and the
+ * grip of its long track on the ground, its pitch and roll from the ground under the front and
+ * back of each track. Its turret turns on the ring, its gun elevates (-9..+20°); its round is a
+ * line to what it hits (no projectile could be stepped at 1.7 km/s without passing through a
+ * wall), there the shell bursts (sim/explosions.js). c.td: { turret, gunEl, recoil, reload, ... }.
+ *
+ * The rocket truck (HIMARS class: a 6×6 truck with a launcher pod) drives as a truck
+ * (sim/carPhysics.js); its pod is c.rl (sim/launchers.js).
+ */
+export const TANK = { mass: 62000, power: 1.1e6, eta: 0.55, vmax: 19.4, vrev: 8.3, turnRate: 0.62, B: 2.95, contact: 4.95, mu: 0.75, reload: 6, shellE: 6e6, range: 2500, gunLen: 5.3 };
+
+export function tankSpec(p = {}) {
+  const base = carSpec({ length: 7.7, width: 3.7, height: 2.5, bodyColor: p.bodyColor ?? '#5b6142', fuelLiters: 1160, ...p, heavy: true });
+  return { ...base, dyn: 'tracked', name: 'Main battle tank', L: 7.7, W: 3.7, H: 2.5, mass: TANK.mass, heavy: true, tracked: true, turretX: -0.35, turretH: 2.05 };
+}
+
+export function makeTank(spec, at = {}) {
+  const c = makeCar(spec, at);
+  c.physics = 'tracked';
+  c.td = { turret: 0, gunEl: 0, recoil: 0, reload: 0, track: [0, 0], vl: 0, vr: 0, fired: 0 };
+  c.stepTracked = stepTank; // (sim/carPhysics.js stepCar calls it: no import back)
+  return c;
+}
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+
+/** The ground under its tracks: its height at the four ends of the contact, the grip. */
+function ground(c, env) {
+  const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
+  const f = [cy, -sy], r = [sy, cy];
+  const hx = TANK.contact / 2, hz = TANK.B / 2;
+  const pts = [[hx, -hz], [hx, hz], [-hx, -hz], [-hx, hz]].map(([a, b]) => [c.x + f[0] * a + r[0] * b, c.z + f[1] * a + r[1] * b]);
+  const y = pts.map(([x, z]) => env.ground?.(x, z, c.y + 1.5)?.y ?? c.y);
+  return { y, mu: env.ground?.(c.x, c.z, c.y + 1.5)?.mu ?? TANK.mu };
+}
+
+/** Advance dt: the tracks' speeds from the controls, the hull's motion over the ground. */
+export function stepTank(c, dt, env = {}) {
+  const T = c.td;
+  const prev = { x: c.x, y: c.y, z: c.z, yaw: c.yaw };
+  c.t = (c.t ?? 0) + dt; // (its clock: what the cars' step keys on, sim/cars.js)
+  const inp = c.input ?? {};
+  const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
+  let u = c.vx * cy - c.vz * sy;
+  const G = ground(c, env);
+  const m = TANK.mass + (c.load ?? 0);
+  // the target speed and turn: ahead, back (reverse once it is slow), a turn (on the spot when still)
+  const thr = inp.throttle ?? 0, brk = inp.brake ?? 0, steer = clamp(inp.steer ?? 0, -1, 1);
+  let target = thr * TANK.vmax;
+  if (brk > 0 && u < 0.6) target = -brk * TANK.vrev;
+  const braking = brk > 0 && u > 0.6;
+  // the drive's force: the power over the speed, at most what the tracks grip (μ m g)
+  const grip = (G.mu ?? TANK.mu) * m * 9.81;
+  // (at the sprockets: what the transmission, the final drives and the tracks themselves leave of it)
+  const Fdrive = Math.min(grip, (TANK.eta * TANK.power) / Math.max(2, Math.abs(u)));
+  // the slope along it, the tracks' rolling resistance
+  const pitch = Math.atan2((G.y[0] + G.y[1]) / 2 - (G.y[2] + G.y[3]) / 2, TANK.contact);
+  const roll = Math.atan2((G.y[1] + G.y[3]) / 2 - (G.y[0] + G.y[2]) / 2, TANK.B);
+  let a = 0;
+  if (braking) a = -Math.min(grip / m, 7);
+  else if (thr > 0 || (brk > 0 && u < 0.6)) a = clamp(((target - u) / Math.max(0.3, dt)) * 0.5, -Fdrive / m, Fdrive / m);
+  else a = -Math.sign(u) * Math.min(Math.abs(u) / dt, 0.9); // (rolling to a stop: the tracks' drag)
+  a -= 9.81 * Math.sin(pitch) + Math.sign(u) * 0.025 * 9.81;
+  u += a * dt;
+  if (Math.abs(u) < 0.02 && !thr && !brk) u = 0;
+  // the turn: the tracks at different speeds (slower turning at speed: what the tracks can slew)
+  const wz = steer * TANK.turnRate * (1 - 0.45 * Math.min(1, Math.abs(u) / TANK.vmax)) * (u < -0.2 ? -1 : 1);
+  T.vl = u - (wz * TANK.B) / 2;
+  T.vr = u + (wz * TANK.B) / 2;
+  T.track[0] += T.vl * dt;
+  T.track[1] += T.vr * dt;
+  c.wz = wz;
+  c.yaw += wz * dt;
+  const ncy = Math.cos(c.yaw), nsy = Math.sin(c.yaw);
+  c.vx = u * ncy;
+  c.vz = -u * nsy;
+  c.x += c.vx * dt;
+  c.z += c.vz * dt;
+  // (the world's edge: no ground under it there, it stops)
+  if (env.ground && !env.ground(c.x, c.z, c.y + 1.5)) {
+    c.x = prev.x;
+    c.z = prev.z;
+    c.vx = c.vz = 0;
+    u = 0;
+  }
+  c.u = u;
+  c.v = 0;
+  c.ax = a;
+  // its height on the ground under the tracks; its pitch and roll (eased: 62 t on its torsion bars)
+  const gy = Math.max(...G.y.map((v) => (Number.isFinite(v) ? v : -Infinity)));
+  const yAvg = G.y.reduce((s, v) => s + v, 0) / 4;
+  const y = Number.isFinite(gy) ? Math.max(yAvg, gy - 0.25) : c.y;
+  c.y += (y - c.y) * Math.min(1, dt * 8);
+  c.pitch += (pitch - c.pitch) * Math.min(1, dt * 5);
+  c.roll += (roll - c.roll) * Math.min(1, dt * 5);
+  c.pitchG = c.pitch;
+  c.rollG = c.roll;
+  c.rpm = 700 + 1900 * Math.min(1, Math.abs(u) / TANK.vmax + (thr ? 0.2 : 0));
+  // the turret and the gun at their drives' rates
+  T.turret += clamp((T.turretIn ?? 0) * 0.42, -0.42, 0.42) * dt;
+  T.gunEl = clamp(T.gunEl + (T.elevIn ?? 0) * 0.12 * dt, (-9 * Math.PI) / 180, (20 * Math.PI) / 180);
+  T.recoil = Math.max(0, T.recoil - dt * 2.5);
+  T.reload = Math.max(0, T.reload - dt);
+  // what it runs into: only what is too hard to crush or climb stops it (sim/cars.js crushAhead);
+  // rubble and the rest it rides up over on its tracks (its height: the ground under them)
+  if (T.blocked) env.collide?.(c, prev, dt);
+}
+
+/** The muzzle and the gun's direction (world) now. */
+export function gunLine(c) {
+  const T = c.td, S = c.spec;
+  const yaw = c.yaw + T.turret;
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const ce = Math.cos(T.gunEl), se = Math.sin(T.gunEl);
+  const dir = [cy * ce, se, -sy * ce];
+  // (the turret ring behind the middle; the trunnions at its front)
+  const rx = c.x + Math.cos(c.yaw) * (S.turretX ?? -0.35), rz = c.z - Math.sin(c.yaw) * (S.turretX ?? -0.35);
+  const base = [rx + cy * 1.2, c.y + (S.turretH ?? 2.05), rz - sy * 1.2];
+  const muzzle = [base[0] + dir[0] * TANK.gunLen, base[1] + dir[1] * TANK.gunLen, base[2] + dir[2] * TANK.gunLen];
+  return { muzzle, dir, base };
+}
+
+/**
+ * The gun fires (if loaded): the round along the gun's line to the first solid (or the ground) in
+ * its range, the shell bursting there; the blast at the muzzle (heard far), the gun's recoil.
+ */
+export function fireGun(sim, c) {
+  const T = c.td;
+  if (T.reload > 0) return null;
+  const w = sim.world;
+  const { muzzle, dir } = gunLine(c);
+  const R = TANK.range;
+  const end = [muzzle[0] + dir[0] * R, muzzle[1] + dir[1] * R, muzzle[2] + dir[2] * R];
+  let hit = null;
+  traceVoxels(w, muzzle, end, (i, len, t) => {
+    if (i < 0) return false;
+    if (!w.mat[i]) return false;
+    hit = [muzzle[0] + (end[0] - muzzle[0]) * t, muzzle[1] + (end[1] - muzzle[1]) * t, muzzle[2] + (end[2] - muzzle[2]) * t];
+    return true;
+  });
+  T.reload = TANK.reload;
+  T.recoil = 1;
+  T.fired = (T.fired ?? 0) + 1;
+  T.lastShot = { from: muzzle, to: hit ?? end, time: w.time };
+  w.events?.push({ type: 'cannon', pos: muzzle.slice(), time: w.time, name: 'the tank fires (120 mm)' });
+  emitSound(w, { pos: muzzle, loudness_dB: 140, kind: 'explosion' });
+  // the blast at the muzzle (no fragments): a puff that stirs the air, dust off the ground
+  (w.muzzleFlashes ??= []).push({ p: muzzle.slice(), dir: dir.slice(), t: w.time });
+  if (hit) explode(sim, hit, TANK.shellE, { name: 'tank shell' });
+  return { hit, muzzle, dir };
+}

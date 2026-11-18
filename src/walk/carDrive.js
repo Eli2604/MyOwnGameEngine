@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { carNear, boardCar, leaveCar, driverOf } from '../sim/cars.js';
+import { rippleAt } from '../sim/launchers.js';
 import { pedals, startEngine, stopEngine, carToWorld } from '../sim/carPhysics.js';
 import { gateNear, gatePassable, requestGate, callsignOf } from '../sim/gates.js';
 
@@ -95,6 +96,37 @@ export class CarDrive {
     // (the wheel turns as fast as hands turn it, and comes back by itself)
     this.steer += clamp(o.steer - this.steer, -dt * 3, dt * 3);
     c.input = { ...pedals(c, o.ahead, o.back), steer: this.steer, handbrake: o.handbrake };
+    // a tank: its turret (J / L), its gun (I / K), Space fires; a rocket truck: its pod the same,
+    // Space a ripple straight out along it (sim/tankDynamics.js, sim/launchers.js)
+    const k = (code) => (keys.has(code) ? 1 : 0);
+    if (c.td || c.rl) {
+      if (!this.kitSaid) {
+        this.kitSaid = true;
+        this.walk.say(c.td ? 'Tank – W/S, A/D (on the spot too); turret J/L, gun I/K, Space: fire' : 'Rocket truck – drive as a truck; the pod J/L, I/K, Space: a ripple of six', 5);
+      }
+      c.input = { throttle: o.ahead, brake: o.back, steer: this.steer, handbrake: false };
+      const fire = keys.has('Space') && !this.fireWas;
+      this.fireWas = keys.has('Space');
+      if (c.td) {
+        c.td.turretIn = k('KeyJ') - k('KeyL');
+        c.td.elevIn = k('KeyI') - k('KeyK');
+        if (fire) {
+          if (c.td.reload > 0) this.walk.say(`Loading (${c.td.reload.toFixed(0)} s)`, 1);
+          else c.td.fireReq = true;
+        }
+      } else {
+        const R = c.rl;
+        if (!R.ripple) {
+          R.pod += (k('KeyJ') - k('KeyL')) * 0.35 * dt;
+          R.el = Math.max(0, Math.min(1.0, R.el + (k('KeyI') - k('KeyK')) * 0.18 * dt));
+        }
+        if (fire) {
+          // (where the pod points, at the range its elevation gives)
+          const yaw = c.yaw + R.pod, range = (95 * 95 * Math.sin(2 * Math.max(0.25, R.el))) / 9.81;
+          if (!rippleAt(c, [c.x + Math.cos(yaw) * range, c.y, c.z - Math.sin(yaw) * range])) this.walk.say(R.rockets > 0 ? 'Firing' : 'The pod is empty: reloading', 1.5);
+        }
+      }
+    }
     // the horn at a closed gate: as good as a call (G)
     if (o.horn && !this.hornWas) {
       const g = gateNear(this.sim.world, [c.x, c.y, c.z], 18);

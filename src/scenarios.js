@@ -450,6 +450,23 @@ export const SCENARIOS = {
     ],
   },
 
+  armourRange: {
+    name: 'Armour range: a tank, a rocket truck, a naval launcher (PLAN2 I)',
+    description: 'A firing range. A main battle tank (after the Leopard 2 class) lays its gun on a concrete bunker and fires every 12 s: the round bursts in the bunker. A rocket launcher truck (after the HIMARS class) raises its pod and ripples six rockets at targets 230 m down the range every 60 s. A naval canister launcher (after the Mk 141 class) on the quay sends a missile out of each of its four canisters in turn. Walk up to the tank or the truck and take them (E): W/S, A/D (the tank turns on the spot), J/L the turret or the pod, I/K the gun, Space fires. Drive the tank through the brick wall. sim/tankDynamics.js, sim/launchers.js.',
+    world: { size: [300, 16, 120], h: 1, ground: 'soil' },
+    weather: w({ ambient: 16, windSpeed: 3, windDir: 0, time: 11, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [6, 14, 18] },
+    walkStart: { p: [12, null, 52], yaw: 0 },
+    objects: [
+      { type: 'tank', params: { fireEvery: 12, fireAtX: 0, fireAtZ: 70 }, x: 20, z: 40, y: 'auto' },
+      { type: 'wall', params: { length: 8, height: 3, thickness: 2, material: 'concrete' }, x: 90, z: 40, y: 'auto', rotation: 90 },
+      { type: 'wall', params: { length: 6, height: 2, thickness: 0.4, material: 'brick' }, x: 40, z: 60, y: 'auto', rotation: 90 },
+      { type: 'rocketTruck', params: { fireEvery: 60, fireAtX: 0, fireAtZ: 230 }, x: 20, z: 80, y: 'auto' },
+      ...[[245, 74], [252, 80], [248, 88]].map(([x, z]) => ({ type: 'wall', params: { length: 5, height: 2.5, thickness: 1, material: 'concrete' }, x, z, y: 'auto', rotation: 90 })),
+      { type: 'navalLauncher', params: { every: 25 }, x: 14, z: 108, y: 'auto', rotation: 90 },
+    ],
+  },
   actsYard: {
     name: 'Men at work: a C4 breach, a chair, bound hands, a laser cutter, a spear, a bow (PLAN2 G)',
     description: 'A training yard. A sapper walks to the brick wall, sets his pack down, presses a charge on the wall, puts his pack back on, runs back to a safe distance and fires it: the wall blown in. A man takes his pack off and sits down on a chair. A captive stands with his hands zip-tied in front of him (cut free after a while). A man with a laser cutter cuts a slot through a concrete wall (sparks). A spearman thrusts at a target; an archer looses at another. You: 9 the laser cutter, 0 a spear, E at a chair to sit. sim/acts.js, sim/laserCutter.js.',

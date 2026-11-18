@@ -369,6 +369,7 @@ function autoShift(c, thr) {
 export function stepCar(c, dt, env = {}) {
   // (the SUV: per wheel, its own suspension and drivetrain: sim/suvDynamics.js)
   if (c.spec?.dyn === 'multibody') return stepSuv(c, dt, env);
+  if (c.spec?.dyn === 'tracked') return c.stepTracked?.(c, dt, env);
   if (isCore(c, 'car')) return stepCarCore(c, dt, env);
   let left = dt;
   while (left > 1e-9) {
