@@ -4,7 +4,9 @@
  * puddles use (sim/simulation.js applyWater, sim/rainPuddles.js), kept while nothing changes.
  * w.weatherZones: [{ params, c (its middle), across (its width's direction) }].
  */
-const KEYS = ['rain', 'fog', 'windSpeed'];
+const KEYS = ['rain', 'fog', 'windSpeed', 'ambient'];
+/** A zone's setting by the weather's name (its temperature is the weather's ambient); unset: null. */
+const zoneValue = (Z, k) => (k === 'ambient' ? (Z.params.temperature > -90 ? Z.params.temperature : null) : Z.params[k] >= 0 ? Z.params[k] : null);
 
 /** How much zone Z holds at (x, z): 1 inside, 0 outside its edge, smooth between. */
 export function zoneWeight(Z, x, z) {
@@ -28,32 +30,42 @@ export function weatherAt(w, weather, x, z) {
     const f = zoneWeight(Z, x, z);
     if (f <= 0) continue;
     for (const k of KEYS) {
-      const v = Z.params[k];
-      if (v == null || v < 0) continue;
+      const v = zoneValue(Z, k);
+      if (v == null) continue;
       out[k] = (out[k] ?? 0) + (v - (out[k] ?? 0)) * f;
     }
   }
   return out;
 }
 
-/** The rain falling on each ground column (mm/h): the zones' over the world's (null: no zones rain). */
+/**
+ * What falls on each ground column (mm/h of water: rain, or snow where it is cold enough): the
+ * zones' over the world's; and with it w.zoneDT, how much warmer a column's air is than the world's
+ * (°C, a zone's temperature blended in: null if no zone has one). null: no zone changes either.
+ */
 export function rainField(w, weather) {
-  const Z = (w.weatherZones ?? []).filter((q) => q.params.rain >= 0);
+  const Z = (w.weatherZones ?? []).filter((q) => q.params.rain >= 0 || q.params.temperature > -90);
   if (!Z.length) return null;
-  const key = `${weather.rain ?? 0}|${Z.map((q) => q.params.rain + ',' + q.c + ',' + q.params.width + ',' + q.params.depth + ',' + q.params.edge).join(';')}`;
+  const key = `${weather.rain ?? 0}|${weather.ambient}|${Z.map((q) => q.params.rain + ',' + q.params.temperature + ',' + q.c + ',' + q.params.width + ',' + q.params.depth + ',' + q.params.edge).join(';')}`;
   if (w.rainField && w.rainFieldKey === key) return w.rainField;
   const { nx, nz, h } = w;
   const f = w.rainField?.length === nx * nz ? w.rainField : new Float32Array(nx * nz);
-  const g = weather.rain ?? 0;
+  const g = weather.rain ?? 0, T0 = weather.ambient ?? 15;
+  const hot = Z.some((q) => q.params.temperature > -90);
+  const dT = hot ? (w.zoneDT?.length === nx * nz ? w.zoneDT : new Float32Array(nx * nz)) : null;
   for (let cz = 0; cz < nz; cz++)
     for (let cx = 0; cx < nx; cx++) {
-      let r = g;
+      let r = g, T = T0;
       for (const q of Z) {
         const k = zoneWeight(q, (cx + 0.5) * h, (cz + 0.5) * h);
-        if (k > 0) r += (q.params.rain - r) * k;
+        if (k <= 0) continue;
+        if (q.params.rain >= 0) r += (q.params.rain - r) * k;
+        if (q.params.temperature > -90) T += (q.params.temperature - T) * k;
       }
       f[cx + nx * cz] = r;
+      if (dT) dT[cx + nx * cz] = T - T0;
     }
+  w.zoneDT = dT;
   w.rainField = f;
   w.rainFieldKey = key;
   w.rainMax = f.reduce((a, b) => Math.max(a, b), 0);

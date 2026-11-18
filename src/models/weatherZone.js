@@ -1,6 +1,6 @@
 /**
  * A patch of weather of its own (PLAN2 E): a shower over one hill, fog lying in a valley, a gusty
- * ridge. Over its ellipse (width × depth, turned with the object) its settings replace the
+ * ridge, snow on a mountain top (its air colder: what falls there is snow, and it lies). Over its ellipse (width × depth, turned with the object) its settings replace the
  * world's, blended in over its edge (m); a setting left at -1 keeps the world's. Nothing built:
  * sim/weatherZones.js reads it (the rain on the ground, the wind in the trees), the renderer
  * draws its rain and its fog (render/weatherZones.js).
@@ -15,6 +15,7 @@ export default {
     fog: { value: -1, min: -1, max: 1, step: 0.05, label: 'Fog (0..1, -1: the world’s)' },
     fogHeight: { value: 8, min: 1, max: 100, step: 0.5, label: 'Fog bank height (m)' },
     windSpeed: { value: -1, min: -1, max: 40, step: 0.5, label: 'Wind (m/s, -1: the world’s)' },
+    temperature: { value: -99, min: -99, max: 45, step: 0.5, label: 'Air temperature (°C, -99: the world’s)' },
   },
   build(p) {
     return { prims: [], weatherZone: { ...p } };

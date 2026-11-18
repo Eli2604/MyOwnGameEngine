@@ -170,7 +170,13 @@ export class RainRenderer {
   }
 
   update(dt, world, weather, eye = null) {
-    const snow = snowShare(weather.ambient);
+    // (a zone's own cold, sim/weatherZones.js: flakes there, drops elsewhere)
+    const ZT = world?.zoneDT && world.weatherZones?.length ? world.zoneDT : null;
+    this.zoneSnow = ZT ? (x, z) => {
+      const cx = Math.floor(x / world.h), cz = Math.floor(z / world.h);
+      return cx >= 0 && cz >= 0 && cx < world.nx && cz < world.nz ? snowShare(weather.ambient + ZT[cx + world.nx * cz]) : snowShare(weather.ambient);
+    } : null;
+    const snow = ZT ? Math.max(snowShare(weather.ambient), ZT.reduce((m, d) => Math.max(m, snowShare(weather.ambient + d)), 0) * 0.5) : snowShare(weather.ambient);
     // (snow: as many flakes as drops for the same water, they are bigger and slower)
     // (weather zones: as many as the heaviest shower needs, each drop kept where its column's rain is: sim/weatherZones.js)
     const RF = world?.rainField && world.weatherZones?.length ? world.rainField : null;
@@ -211,7 +217,7 @@ export class RainRenderer {
       const cx = Math.min(nx - 1, Math.floor(x / h));
       const cz = Math.min(nz - 1, Math.floor(z / h));
       const top = colTop ? (colTop[cx + nx * cz] + 1) * h : 0;
-      if (y < top || (RF && ((k * 0.618034) % 1) * rMax > RF[cx + nx * cz])) {
+      if (y < top || (RF && ((k * 0.618034) % 1) * rMax > RF[cx + nx * cz]) || (this.zoneSnow && this.zoneSnow(x, z) > 0.5)) {
         this.pos[o] = this.pos[o + 3] = x;
         this.pos[o + 1] = this.pos[o + 4] = -1000;
         this.pos[o + 2] = this.pos[o + 5] = z;
@@ -258,7 +264,7 @@ export class RainRenderer {
       if (st != null) top = Math.max(top, st);
       const o = q * 3;
       this.fpos[o] = x;
-      this.fpos[o + 1] = y < top ? -1000 : y;
+      this.fpos[o + 1] = y < top || (this.zoneSnow && this.zoneSnow(x, z) <= 0.5) || (world.rainField && world.zoneDT && world.rainField[cx + nx * cz] <= 0) ? -1000 : y;
       this.fpos[o + 2] = z;
     }
     this.flakes.geometry.setDrawRange(this.max - n, n);

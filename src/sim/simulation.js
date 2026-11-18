@@ -269,7 +269,9 @@ export class Simulation {
     this.applyHeaters(dt);
     this.applyWater(dt, D);
     // snow: falls when it is freezing, lies, settles, melts in a fire's heat, packs under feet
-    if (!w.snow && !w.noSnow && D.snowRate > 0 && !initSnow(w)) w.noSnow = true;
+    // (snow falls in the world's cold, or in a zone's: sim/weatherZones.js)
+    const zoneSnow = w.zoneDT && w.rainField && (this.weather.rain ?? 0) + (w.rainMax ?? 0) > 0 && w.zoneDT.some((d) => snowShare(this.weather.ambient + d) > 0);
+    if (!w.snow && !w.noSnow && (D.snowRate > 0 || zoneSnow) && !initSnow(w)) w.noSnow = true;
     if (w.snow) stepSnow(this, dt, D);
     // ice on the ponds, the canal and the rivers: forms in a frost, thickens, bears, melts
     if (!w.ice && !w.noIce && (this.weather.ambient <= 0 || (this.weather.iceCover ?? 0) > 0) && !initIce(w, this.weather.iceCover ?? 0)) w.noIce = true;
@@ -410,7 +412,9 @@ export class Simulation {
         for (let x = 0; x < nx; x++) {
           const top = colTop[x + nx * z];
           if (top < 0) continue;
-          const per = RF ? (RF[x + nx * z] / 3600) * liquid * h * h * dt : per0;
+          // (a zone's own temperature: where it is cold, what falls is snow, sim/snow.js)
+          const liq = w.zoneDT ? 1 - snowShare(this.weather.ambient + w.zoneDT[x + nx * z]) : liquid;
+          const per = RF ? (RF[x + nx * z] / 3600) * liq * h * h * dt : per0;
           if (per <= 0) continue;
           let water = per;
           for (let y = top; y >= 0 && water > per * 0.03; y--) {

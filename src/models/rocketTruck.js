@@ -18,6 +18,6 @@ export default {
     const built = car.build({ ...Object.fromEntries(Object.entries(car.params).map(([k, v]) => [k, v.value])), length: 7.0, width: 2.4, height: 2.6, bodyColor: p.bodyColor, fuelLiters: 300, heavy: true, tankMaterial: 'steel' }, ctx);
     // the launcher pod on its turntable over the rear axles
     const prims = [...built.prims, { shape: 'box', min: [-3.3, 2.0, -1.1], max: [-0.6, 2.9, 1.1], material: 'steel', color: [0.4, 0.42, 0.33] }];
-    return { ...built, prims, rocketTruck: { ...p } };
+    return { ...built, prims: prims.map((q) => ({ ...q, anchored: true })), rocketTruck: { ...p } };
   },
 };

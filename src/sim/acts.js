@@ -1,3 +1,4 @@
+import { applyKit } from '../ai/loadout.js';
 import { explode } from './explosions.js';
 import { groundTop } from './groundContact.js';
 import { laserCut } from './laserCutter.js';
@@ -132,6 +133,8 @@ export function stepActors(sim, dt) {
   for (const e of w.enemies ?? []) {
     const R = e.actor;
     if (!R || e.dead) continue;
+    // (his kit, as the scene gives it: what the figure carries, ai/loadout.js; actors are no guards to be kitted out)
+    if (e.kit && !e.kitGiven) applyKit(e);
     R.home ??= e.p.slice();
     R.yaw0 ??= e.yaw ?? 0;
     if (t < R.delay || (e.act && !e.act.hold)) continue;

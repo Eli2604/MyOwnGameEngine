@@ -4150,6 +4150,35 @@ export class OperatorFigure {
       g.add(m);
       return m;
     };
+    if (kind === 'bow') {
+      // a bow in the left fist: its limbs up and down along the grip's axis, curving back to their
+      // tips (towards him), the string between them; the grip as the knife's mirrored to the left hand
+      const yew = new THREE.MeshStandardMaterial({ color: '#7a5230', roughness: 0.7 });
+      let prev = null;
+      for (let k = 0; k <= 16; k++) {
+        const t = -1 + (2 * k) / 16;
+        const pt = new THREE.Vector3(-0.17 * t * t, 0.74 * t, 0);
+        if (prev) {
+          const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.011 - 0.005 * Math.abs(t), 0.011 - 0.005 * Math.abs(t), prev.distanceTo(pt), 6), yew);
+          seg.position.copy(prev).add(pt).multiplyScalar(0.5);
+          seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), pt.clone().sub(prev).normalize());
+          seg.castShadow = true;
+          g.add(seg);
+        }
+        prev = pt;
+      }
+      add(new THREE.CylinderGeometry(0.017, 0.017, 0.12, 8), dark, 0);
+      const string = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.17, 0.74, 0), new THREE.Vector3(-0.17, -0.74, 0)]), new THREE.LineBasicMaterial({ color: 0xe8e2d0 }));
+      g.add(string);
+      const mx = (v) => new THREE.Vector3(-v.x, v.y, v.z);
+      const E = mx(K_E0), Bv = mx(K_B0);
+      const grip = mx(V3(P.rw(P.pg.c))).sub(V3(P.WL));
+      g.position.copy(grip);
+      g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(E, Bv, E.clone().cross(Bv)));
+      this.bones.handL.add(g);
+      this.sword = g;
+      return this;
+    }
     if (kind === 'spear') {
       // an ash shaft as long as he is tall and a bit, held a third of the way up; a leaf-shaped iron head
       const ash = new THREE.MeshStandardMaterial({ color: '#8a6a44', roughness: 0.85 });

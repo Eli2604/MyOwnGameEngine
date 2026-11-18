@@ -24,6 +24,6 @@ export default {
       { shape: 'box', min: [-2.0, 1.75, -1.6], max: [1.3, 2.55, 1.6], ...steel },
       { shape: 'capsule', a: [1.3, 2.15, 0], b: [6.4, 2.15, 0], r: 0.11, ...steel },
     ];
-    return { ...built, prims, tank: { ...p } };
+    return { ...built, prims: prims.map((q) => ({ ...q, anchored: true })), tank: { ...p } };
   },
 };

@@ -68,7 +68,7 @@ export default {
           { role: 'torch', p: [2.4, 0, -1.2] },
           { role: 'commander', p: [-3.0, 0, 1.0] },
           { role: 'release', p: [W + 0.6, 0, 0.0] },
-        ].map((c, k) => ({ p: c.p, catapultCrew: { role: c.role, k }, guardCtl: true, loadout: 'unarmed', side: p.side }))
+        ].map((c, k) => ({ p: c.p, catapultCrew: { role: c.role, k }, guardCtl: true, loadout: 'unarmed', kit: { primary: 'none' }, side: p.side }))
       : [];
     // the brazier the bolts are lit at (models/brazier.js, a hot charcoal fire)
     const br = moved(brazierModel.build({ height: 0.9, radius: 0.3, lit: true, smoke: 0.2 }), [2.4, 0, -2.6]);

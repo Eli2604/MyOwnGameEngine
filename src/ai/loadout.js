@@ -48,6 +48,7 @@ export const PRIMARY = {
   // swords (ai/soldier.js swordFight; held by a figure made bare-handed: operator/rig.js setSword)
   longsword: { label: "Longsword (a knight's)", kg: 1.4, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'longsword' },
   katana: { label: "Katana (a samurai's)", kg: 1.1, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'katana' },
+  bow: { label: 'Bow (arrows)', kg: 1.0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'bow' },
   spear: { label: 'Spear (thrust, thrown)', kg: 1.8, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'spear' },
 };
 export const SIDEARM = {

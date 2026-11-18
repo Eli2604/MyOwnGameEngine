@@ -1,3 +1,4 @@
+import { applyKit } from '../ai/loadout.js';
 import { startAct } from './acts.js';
 import { emitSound } from '../ai/perception.js';
 import { impact } from './impact.js';
@@ -53,6 +54,7 @@ export function stepCatapults(sim, dt) {
       if (d < bd) (bd = d), (best = C);
     }
     e.catapultOwner = best?.owner;
+    if (e.kit && !e.kitGiven) applyKit(e); // (empty-handed: ai/loadout.js)
     e.station = e.p.slice();
     e.yaw = Math.atan2(best.pivot[0] - e.p[0], best.pivot[2] - e.p[2]);
   }

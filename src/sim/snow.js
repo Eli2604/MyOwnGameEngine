@@ -307,15 +307,24 @@ export function stepSnow(sim, dt, D) {
   let dripping = false;
   S.drip.fill(0);
   const qH = heaterFlux(S, w);
+  // (weather zones, sim/weatherZones.js: what falls on each column, and its air's own temperature)
+  const RF = w.zoneDT && w.rainField ? w.rainField : null, ZT = RF ? w.zoneDT : null;
+  const Tamb = sim.weather?.ambient ?? 15;
   for (let j = 0; j < depth.length; j++) {
     const cv = cover[j];
     if (!cv) continue;
     let d = depth[j];
     const a = air[j];
-    const Ta = airT[a];
-    if (fall > 0) {
+    let Ta = airT[a];
+    let fallJ = fall;
+    if (ZT) {
+      const c = Math.floor((j % S.sx) / S.k) + w.nx * Math.floor(Math.floor(j / S.sx) / S.k);
+      Ta += ZT[c];
+      fallJ = (RF[c] / 3600) * snowShare(Tamb + ZT[c]);
+    }
+    if (fallJ > 0) {
       // new snow on top: the layer's mass and depth grow, its density drops towards fresh
-      const add = fall * cv * T;
+      const add = fallJ * cv * T;
       const m = d * rho[j] + add;
       d += add / SNOW.fresh;
       rho[j] = m / d;

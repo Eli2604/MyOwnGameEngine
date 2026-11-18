@@ -69,3 +69,23 @@ test('a shower over one hill: rain and puddles there, the rest of the world dry'
   assert.ok(wet > 0.0001, `under the shower (${(wet * 1000).toFixed(2)} mm)`);
   assert.equal(dry, 0, 'dry beyond it');
 });
+
+test('a cold zone: on a rainy day it snows there and the snow lies; beside it only rain', () => {
+  const sim = createSimulation({
+    world: { size: [40, 4, 20], h: 0.25, ground: 'soil' },
+    weather: { rain: 10, windSpeed: 0, ambient: 8, snowSpeed: 20 },
+    objects: [
+      { type: 'terrain', params: { width: 40, depth: 20, base: 0.5, surface: 'soil', areas: [] }, x: 20, z: 10 },
+      { type: 'weatherZone', params: { width: 14, depth: 14, edge: 2, temperature: -6 }, x: 10, z: 10 },
+    ],
+  });
+  for (let k = 0; k < 100; k++) sim.step(sim.dt);
+  const w = sim.world;
+  assert.ok(w.zoneDT, 'the zone’s own temperature');
+  assert.ok(w.snow, 'snow falls');
+  const S = w.snow;
+  const at = (x, z) => S.depth[Math.floor(x / S.sh) + S.sx * Math.floor(z / S.sh)];
+  assert.ok(at(10, 10) > 0.001, `snow lying in the cold (${(at(10, 10) * 100).toFixed(2)} cm)`);
+  assert.equal(at(32, 10), 0, 'none beside it');
+  assert.equal(weatherAt(w, sim.weather, 10, 10).ambient, -6);
+});

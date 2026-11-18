@@ -43,7 +43,9 @@ export default {
   },
   build(p, ctx) {
     const built = car.build(p, ctx);
-    return { ...built, suvParts: SUV_PARTS };
+    // (held together as built: its seats and dashboard inside the shell do not drop as loose blocks
+    // before it is taken up as its body; sim/cars.js, drawn by its mesh)
+    return { ...built, prims: built.prims.map((q) => ({ ...q, anchored: true })), suvParts: SUV_PARTS };
   },
 };
 

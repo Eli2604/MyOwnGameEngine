@@ -486,7 +486,7 @@ export const SCENARIOS = {
       { type: 'crate', params: { size: 0.8 }, x: 30, z: 6.4, y: 'auto' },
       { type: 'actor', params: { act: 'spear', delay: 2, tz: 2.2, every: 3, weapon: 'spear' }, x: 30, z: 4 },
       { type: 'crate', params: { size: 0.9 }, x: 35, z: 18, y: 'auto' },
-      { type: 'actor', params: { act: 'bow', delay: 2, tz: 14, th: 0.5, every: 5 }, x: 35, z: 4 },
+      { type: 'actor', params: { act: 'bow', delay: 2, tz: 14, th: 0.5, every: 5, weapon: 'bow' }, x: 35, z: 4 },
     ],
   },
   gravityLab: {
@@ -523,7 +523,7 @@ export const SCENARIOS = {
   },
   skyValley: {
     name: 'Clouds over a valley, a shower on the hill, fog below (PLAN2 E)',
-    description: 'Fair-weather cumulus drifting over hills on a breezy summer day, their shadows sweeping across the ground. A shower hangs over the east hill (rain there, dry beside it), fog lies in the valley (walk down into it and the air closes round you). Weather › Clouds: their cover, kind (cumulus, stratus, storm) and height. Add your own zone in Edit world › Weather zone. sim/clouds.js, sim/weatherZones.js.',
+    description: 'Fair-weather cumulus drifting over hills on a breezy summer day, their shadows sweeping across the ground. A shower hangs over the east hill (rain there, dry beside it), snow falls on the top of the west hill in its own cold air and lies, fog lies in the valley (walk down into it and the air closes round you). Weather › Clouds: their cover, kind (cumulus, stratus, storm) and height. Add your own zone in Edit world › Weather zone. sim/clouds.js, sim/weatherZones.js.',
     world: { size: [160, 24, 120], h: 1, ground: 'soil' },
     weather: w({ ambient: 21, humidity: 0.6, windSpeed: 9, windDir: 20, time: 13, day: 200, season: 'summer', sunshine: 0.7, clouds: 0.55, cloudKind: 'cumulus', cloudBase: 900 }),
     timeScale: 1,
@@ -533,9 +533,12 @@ export const SCENARIOS = {
       { type: 'terrain', params: { width: 160, depth: 120, base: 2, surface: 'grass', moisture: 0.3, areas: [
         { name: 'East hill', shape: 'ellipse', x: 42, z: -14, width: 46, depth: 40, height: 13, slope: 16, noise: 0.3, surface: 'grass' },
         { name: 'West hill', shape: 'ellipse', x: -46, z: 8, width: 50, depth: 46, height: 10, slope: 15, noise: 0.3, surface: 'grass' },
+        { name: 'Snowy top', shape: 'ellipse', x: -46, z: 8, width: 24, depth: 20, height: 0, slope: 0, surface: 'snow' },
         { name: 'Valley', shape: 'rectangle', x: 0, z: 0, width: 26, depth: 120, height: -1.5, slope: 8, surface: 'grass' },
       ] }, x: 80, z: 60 },
       { type: 'weatherZone', params: { width: 46, depth: 40, edge: 10, rain: 14, fog: -1, windSpeed: -1 }, x: 122, z: 46 },
+      // the west hill's top in its own cold air: a snow shower, the snow lying (sim/weatherZones.js, sim/snow.js)
+      { type: 'weatherZone', params: { width: 40, depth: 36, edge: 8, rain: 8, temperature: -5, fog: -1, windSpeed: -1 }, x: 34, z: 68 },
       { type: 'weatherZone', params: { width: 30, depth: 110, edge: 8, rain: -1, fog: 0.85, fogHeight: 7, windSpeed: -1 }, x: 80, z: 60 },
       { type: 'tree', params: { species: 'oak', height: 7, crownRadius: 2, seed: 1 }, x: 28, z: 70, y: 'auto' },
       { type: 'tree', params: { species: 'birch', height: 8, crownRadius: 2.4, seed: 2 }, x: 34, z: 80, y: 'auto' },
