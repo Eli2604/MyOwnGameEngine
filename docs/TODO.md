@@ -8,8 +8,9 @@ shortfalls of what was built, and the open topics. What the engine does support 
 
 From [PLAN2](plans/PLAN2.md) (phases A–I are built):
 
-- **J — the harbour**: an island with a container terminal after Antwerp's, alive with cranes
-  and straddle carriers. [PLAN2 phase J](plans/PLAN2.md#phase-j--the-harbour)
+- **J — the harbour, alive**: the container terminal stands in the Port city (src/portCity.js,
+  models/port.js); its cranes lifting containers and its straddle carriers driving are still to do.
+  [PLAN2 phase J](plans/PLAN2.md#phase-j--the-harbour)
 - **K — the house furnished**: furniture and design objects as physics bodies that fall, slide,
   break and burn. [PLAN2 phase K](plans/PLAN2.md#phase-k--the-house-furnished)
 - **L — models from real 3D files**: an object editor mapping an object to a glTF/OBJ file, and
@@ -17,12 +18,14 @@ From [PLAN2](plans/PLAN2.md) (phases A–I are built):
 
 From [PLAN3](plans/PLAN3.md):
 
-
 - **Z — the other animals**: deer, boar, fox, horse, cattle, sheep (cats, squirrels, rabbits, mice,
   snakes and birds are done). [PLAN3 phase Z](plans/PLAN3.md#phase-z--birds-and-other-animals)
 
-- **AH — the Port city**: the harbour, a highway, and a city whose buildings are furnished floor by
-  floor and whose people live their days and nights, with traffic. [PLAN3 phase AH](plans/PLAN3.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
+- **AH — the Port city, what is left**: the gantry cranes and straddle carriers stand still (see J
+  above); the residents do not ride the buses (src/city/traffic.js runs them round their stops
+  empty); the residents do not yet use the seats and beds src/city/furnish.js lays out
+  (`world.seats`: their spots come from the rooms' rectangles, src/city/indoor.js `spotIn`).
+  [PLAN3 phase AH](plans/PLAN3.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
 - The player's own fall from a rock still ends the climb without a ragdoll (the scene's climbers fall
   as ragdolls: ai/climbAI.js).
 - Wire cutters: a squad cutting a way through barbed wire when there is no way round (PLAN3 Y).

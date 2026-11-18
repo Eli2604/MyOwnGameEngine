@@ -1,6 +1,6 @@
 # Weather, sky and water
 
-The sky by date and time, the seasons, snow and ice, trees in the wind, lightning, the waterfall, the river and its mill, the volcano, the sea and storms. The weather panel itself is in [the editor and tools](editor-and-tools.md#using-it).
+The sky by date and time, the seasons, snow and ice, trees in the wind, lightning, the waterfall, the river and its mill, the volcano, the sea and storms, the beach and wind-blown sand, and the reflection and refraction of water's surface. The weather panel itself is in [the editor and tools](editor-and-tools.md#using-it).
 
 ## The sky, the seasons, snow and ice
 
@@ -135,7 +135,6 @@ burnt white.
 
 ## The waterfall, the river, the mill and the volcano
 
-
 A **waterfall** (models/islandFall.js, sim/river.js, render/waterworks.js) is on the other side
 of the island from the volcano, in the west: a stream on a rocky height pours over a 4.4 m cliff
 into a plunge pool. The sheet of water leaves the brink at the speed of critical flow there
@@ -183,7 +182,8 @@ capped at 2.2 m) and length (longer waves run faster, ω = √(g·k)); a low swe
 in a calm, and whitecaps break on the steepest crests above ~6 m/s. Rain roughens it with
 rings. Its colour comes from the depth down to the real bottom under it (the voxels, kept
 up to date): clear turquoise over sand where it is shallow (you see the bottom), dark blue
-where it is deep, grey-green under a grey sky; the sky is mirrored in it by the Fresnel law.
+where it is deep, grey-green under a grey sky; the sky and the scene are mirrored in it by the
+Fresnel law (*Reflection and refraction*, below).
 On the shore the waves shoal (lower and steeper) and break in lines of surf, with foam along
 the waterline; against a hull they are damped in its lee and slap against it in foam.
 
@@ -221,7 +221,8 @@ marram grass, easing into the land. The camp island's south shore, outside the b
 wall, is one (models/campIsland.js `beach`, `beachFrom`/`beachTo`: the sector of the shore); the
 Beach object (Edit world › Nature) puts one anywhere, the sea along its +Z edge.
 
-**Wind-blown sand** (sim/sand.js, once a second, on every column whose top is beach sand):
+**Wind-blown sand** (sim/sand.js, once a second, on every column whose top is sand: a beach, an
+island's shore, a terrain's sandy area):
 
 - *Wet or dry.* The strand (its top within 0.3 m of the sea, or beside standing water) is
   always wet; rain soaks the rest where it reaches (sim/rainPuddles.js) and it dries again over
@@ -251,7 +252,7 @@ on average against the scene's ~100 ms (node, 0.05 s steps, a 12 m/s gale).
 
 Try it: `?scenario=campIsland&walk=1&dryGale=1&at=52,4.1,79.5,180` (Weather › Presets › Dry gale).
 
-## Reflection and refraction (PLAN3 AD)
+## Reflection and refraction
 
 Water's surface works as the glass does (render/windows.js), with water's own index, n = 1.333
 (render/waterOptics.js `fresnel`, `apparentDepth`; `WATER_SURFACE_GLSL` in the shaders):
@@ -265,7 +266,7 @@ Water's surface works as the glass does (render/windows.js), with water's own in
   mirrored in the water's level, at half resolution, with nothing below that level drawn (the
   near plane made the water's plane: oblique clipping). One level a frame, shared: the sea when
   there is one, else the pond, river or puddles that fill most of the view, and every water
-  within ~0.5 m of it (a puddle a little higher looks it up where its line of sight meets that
+  within ~0.6 m of it (a puddle a little higher looks it up where its line of sight meets that
   level); others mirror the sky's colour. The ripples (the wind's, the rain's rings, the rings of
   someone wading) swing the reflected ray by their slope.
 - **Refraction**: as the first water is drawn, the scene drawn so far (the bed, the banks, the

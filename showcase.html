@@ -60,15 +60,19 @@
         <span class="src">sim/suvDynamics.js · sim/suvParts.js · rig/suvMesh.js</span>
       </div>
       <div class="card">
+        <h3>Getting in, and a crash</h3>
+        <p>On the test track the SUV's driver walks up, reaches for the handle, swings the door open, turns and sits, pulls the door shut and drives off round the track. He is not belted: when the SUV rams the brick wall he goes on through the windscreen, which bursts, flies over the bonnet and lands hurt. Belted, the belt holds him.</p>
+        <p class="keys">The vehicle's properties: Crew at the start (walk in), Seat belts.</p>
+        <div class="links"><a href="./?scenario=suvTrack">Test track</a></div>
+        <span class="src">sim/occupants.js · operator/rig.js carEnter</span>
+      </div>
+      <div class="card">
         <h3>Motocross: a motorcycle and a bicycle</h3>
         <p>A rider laps a dirt track on a trail bike: leaning into the bends as a bike does (tan φ = v²/gR, the counter-steer its own), off the kickers into the air, up on the pegs over the rough, a foot down when he stops; thrown off, he walks back, picks it up and gets on again. A stunt rider runs at a bicycle and vaults onto it. Riding is a skill (Skills › Vehicles: cycling, cars, motorcycles, off road, stunts, shooting from the saddle): a man without it does not take the bars.</p>
         <p class="keys"><kbd>E</kbd> by the spare bike, <kbd>W</kbd><kbd>S</kbd> throttle / brake, <kbd>A</kbd><kbd>D</kbd> lean, <kbd>Space</kbd> hop (held: wheelie), click: fire one-handed.</p>
         <div class="links"><a href="./?scenario=motocross">Watch</a><a href="./?scenario=motocross&walk=1">Walk in</a></div>
         <span class="src">sim/bikeDynamics.js · ai/riding.js · rig/motorcycleMesh.js · walk/bikeRide.js</span>
       </div>
-    </div>
-
-    <div class="grid" style="margin-top:12px">
       <div class="card">
         <h3>Armour: a tank, a rocket truck, a naval launcher</h3>
         <p>A main battle tank (after the Leopard 2 class) on its tracks: it turns on the spot, crushes a brick wall and drives on, and lays its gun and fires (the round bursts in the bunker). A rocket launcher truck (after the HIMARS class) raises its pod and ripples six rockets down the range. A naval canister launcher (after the Mk 141 class) fires a missile from each canister in turn. Original models, no markings.</p>
@@ -138,6 +142,50 @@
         <div class="links"><a href="./?scenario=temple&walk=1">In the temple</a></div>
         <span class="src">ai/magic.js · ai/telekinesis.js</span>
       </div>
+      <div class="card">
+        <h3>Hyper-focus</h3>
+        <p>Hold P: time slows to a quarter round you, sound dulls, and you see the enemy through their cover as the echo camera does, to place the shot, as long as your reserve lasts. Soldiers with the skill use it in a tight moment: their shots go closer.</p>
+        <p class="keys"><kbd>P</kbd> held (gamepad R3).</p>
+        <div class="links"><a href="./?scenario=k9&walk=1">Walk in (K9)</a></div>
+        <span class="src">sim/focus.js · render/anatomyVision.js</span>
+      </div>
+      <div class="card">
+        <h3>Barbed wire on the walls</h3>
+        <p>The military camp's blast walls carry barbed wire on posts along their tops. The soldiers do not vault or climb a wall with wire on it: they go round, by the gate. You can get over, slowly, and it snags and cuts you. Any wall can have barbed or razor wire (Edit world › its topping).</p>
+        <div class="links"><a href="./?scenario=campIsland">The camp island</a></div>
+        <span class="src">sim/wire.js · render/wire.js · ai/squad.js</span>
+      </div>
+      <div class="card">
+        <h3>Gas grenades</h3>
+        <p>Tear gas and smoke spread through the air, pushed by the wind and drafts; men cough and their eyes stream unless masked.</p>
+        <p class="keys"><kbd>3</kbd> twice: tear gas; <kbd>M</kbd> your mask.</p>
+        <div class="links"><a href="./?scenario=squadRange&walk=1">Try it</a></div>
+        <span class="src">sim/gas.js</span>
+      </div>
+      <div class="card">
+        <h3>Sounds of rounds and blasts</h3>
+        <p>Shots, the crack of a round passing, impacts by what they hit, glass shattering, explosions.</p>
+        <div class="links"><a href="./?scenario=squadClash">Squad clash</a></div>
+        <span class="src">audio/sound.js · audio/physics.js</span>
+      </div>
+    </div>
+
+    <h2>Animals</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>A patrol with its dog</h3>
+        <p>A German shepherd in fur at its handler's side, trotting and galloping with the patrol. Let them see you and slip away: the dog is put on your track and follows your scent to where you hide, sits and barks; set on you, it runs you down and holds you. Downwind it smells you from far off; upwind only close.</p>
+        <p class="keys">Edit world › Dog: breed, skills (tracking, hunting, guarding, search), its squad.</p>
+        <div class="links"><a href="./?scenario=k9&walk=1">K9: walk in</a><a href="./?scenario=k9">Overview</a></div>
+        <span class="src">sim/dogs.js · render/dogs.js · models/dog.js</span>
+      </div>
+      <div class="card">
+        <h3>Wildlife: rabbits, squirrels, cats, mice, snakes, birds and a tiger</h3>
+        <p>A meadow with rabbits grazing, squirrels under the trees, two cats on a crate and a wall, all in fur. Walk out to them: a rabbit sits up, thumps, freezes, then zigzags to cover; a squirrel darts up a trunk and sits on a branch till you have gone; the cats keep their distance. Mice scurry along the wall in darts and freeze, and are gone into their nest when you come. An adder basks on a warm stone, in scales with its zigzag: step too close and it coils, rises and strikes (it never follows you); a grass snake slithers off, its body a travelling wave. Pigeons and crows walk and peck, in feathers, their wings folded; at a shot or at you the flock lifts off together, wheels round and settles elsewhere; a buzzard soars in circles overhead. The tiger at the far end hunts you: it stalks round to downwind of you, low and slow, then charges and pounces. In the Fantasy world every place has its animals: cats, pigeons, crows and gulls in the village, mice in its houses and the smithy, crows on the castle walls, a tiger and grass snakes in the great forest's rainforest, buzzards over the mountains.</p>
+        <p class="keys">Edit world › Animal: species, coat, how many, range; the big cats: Hunts; the birds: Aloft.</p>
+        <div class="links"><a href="./?scenario=wildlife&walk=1">Wildlife: walk in</a><a href="./?scenario=wildlife">Overview</a><a href="./?scenario=fantasy">Fantasy world</a></div>
+        <span class="src">sim/animals.js · render/animals.js · models/animal.js</span>
+      </div>
     </div>
 
     <h2>The world</h2>
@@ -149,38 +197,38 @@
         <span class="src">models/temple.js · sim/airPressure.js · sim/webs.js</span>
       </div>
       <div class="card">
+        <h3>The catapult and its crew</h3>
+        <p>In the Fantasy world, on the siege field under the north hills (a path up from the village): two men haul the arm down on the windlass, one carries a bolt from the pile and loads it, one lights its head at the brazier, the commander calls "Loose!" and one cuts the release. The springs swing the arm, the bolt leaves at its release angle and arcs down the slope to set the palisade burning.</p>
+        <div class="links"><a href="./?scenario=catapult">Siege field</a><a href="./?scenario=catapult&walk=1">Walk in</a></div>
+        <span class="src">models/catapult.js · sim/catapult.js · render/catapult.js</span>
+      </div>
+      <div class="card">
+        <h3>The great forest</h3>
+        <p>South of the Fantasy world's ridge: a river winding through warm, humid, rainy rainforest (kapok giants, figs, palms, tree ferns), broadleaf woods up the slope, then conifers, larch, dwarf pine and juniper at the tree line, alpine meadow with flowers and stones, and two peaks of bare rock in their own cold, where the rain falls as snow.</p>
+        <p class="keys">Edit world › Terrain › an area › Vegetation: trees by kind or mix, their age (older is bigger), shrubs, flowers, stones.</p>
+        <div class="links"><a href="./?scenario=greatForest">Great forest</a><a href="./?scenario=greatForest&walk=1">Walk in</a></div>
+        <span class="src">src/fantasyWorld.js · models/vegetation.js · models/treeKinds.js · render/flowers.js</span>
+      </div>
+      <div class="card">
         <h3>The Port city: a container terminal, a highway, a city</h3>
-        <p>A world on a flat North Sea coast. A container terminal after Antwerp's: gantry cranes over a moored container ship, blocks of stacked 20 and 40 ft boxes, straddle carriers, a reefer rack, a rail spur with its train, the gate's lanes. From the gate a dual carriageway with a diamond interchange runs to the city's edge; cars drive it.</p>
+        <p>A world on a flat North Sea coast. A container terminal after Antwerp's: gantry cranes over a moored container ship, blocks of stacked 20 and 40 ft boxes, straddle carriers, a reefer rack, a rail spur with its train, the gate's lanes. From the gate a dual carriageway with a diamond interchange runs to the city's edge; cars drive it. The cranes and the straddle carriers stand still for now.</p>
         <p class="keys">Signposts at the roads' ends: <kbd>E</kbd>. Zoomed out, a box per place.</p>
         <div class="links"><a href="./?scenario=portCity&deploy=harbour">On the quay</a><a href="./?scenario=highway">The highway</a><a href="./?scenario=city">The city</a></div>
         <span class="src">src/portCity.js · models/portCoast.js · models/port.js</span>
       </div>
       <div class="card">
-        <h3>The city's life: residents and traffic</h3>
-        <p>Hundreds of people live in the Port city's flats and houses and keep their days by the world's clock: up, breakfast, off to the office, the shop, the school, the hospital's or the police's shifts (nights too), the fire station's 24 hours; lunch at the desk or in a café, the shops and the park, dinner, the TV, bed. They come down the stairs and out of the door, walk the pavements, wait at the crossings for their lights, sit at their desks and tables, lie in bed. Cars, buses and the emergency services keep right through the junctions' lights and give-ways, queue, park in the bays. A fire, a blast or gunfire: they run from it and call the fire brigade or the police, who come. The near ones are people of the world; the rest are points on their ways, so hundreds cost about a millisecond.</p>
-        <p class="keys">Run the sky's clock (Weather › Clock: running, time speed) to watch a day go by. Walk in to meet them.</p>
-        <div class="links"><a href="./?scenario=city&walk=1">The city: walk in</a><a href="./?scenario=city">Overview</a></div>
-        <span class="src">city/life.js · city/traffic.js · city/streets.js · city/indoor.js · render/cityLife.js</span>
-      </div>
-      <div class="card">
-        <h3>Trees through the year</h3>
-        <p>Leaves and blossom by kind and season: maples red, birches gold, an oak keeping brown leaves through winter, apple blossom in spring. Gusts strip the turned leaves, which flutter down and lie round the trees until the wind whirls them on (wet ones stick). They rustle as they go.</p>
-        <p class="keys">Weather › Season or Wind speed; walk in to hear it.</p>
-        <div class="links"><a href="./?scenario=orchard">Orchard</a><a href="./?scenario=orchard&walk=1">Walk in</a></div>
-        <span class="src">sim/foliage.js · render/litter.js · render/trees.js</span>
-      </div>
-      <div class="card">
-        <h3>Rain on everything</h3>
-        <p>Water stands in the hollows and runs together, soaks into lawn and sand, drains off paving and dries after. Rings spread on the pond and the puddles, drops splash round you, wet surfaces darken and shine. Beads gather on the car's windows and run down. Leaves twitch under the drops.</p>
-        <p class="keys">Weather › Rain to 0: it soaks and dries away. Get close to the SUV's windows.</p>
-        <div class="links"><a href="./?scenario=rainyYard">Rainy yard</a><a href="./?scenario=rainyYard&walk=1">Walk in</a></div>
-        <span class="src">sim/rainPuddles.js · sim/glassDrops.js · render/glassRain.js</span>
-      </div>
-      <div class="card">
-        <h3>A city lived in</h3>
-        <p>Avenues and streets, blocks of flats, offices with shops below, rows of terraced houses, a school, a hospital, police and fire stations. Every building has its floors: stairs from the lobby up, corridors, flats with their halls, kitchens, bathrooms and bedrooms, beds, sofas, bookshelves of books, desks; doors that open, windows with curtains. Their insides are built when you come near or go in.</p>
+        <h3>The city's buildings and their insides</h3>
+        <p>Avenues and streets, blocks of flats, offices with shops below, rows of terraced houses, a school, a hospital, police and fire stations. Every building has its floors: stairs from the lobby up, corridors, flats with their halls, kitchens, bathrooms and bedrooms, beds, sofas, bookshelves of books, desks; doors that open, windows with curtains. Each building's inside is a place of its own on a finer grid, built ahead when you come within 40 m or the first time you go in; in the Port city the buildings out in the street are shells.</p>
         <p class="keys">Edit world › add › City building (its detail: full, shell, box). <kbd>E</kbd> at a building's door to go in.</p>
+        <div class="links"><a href="./?scenario=city&walk=1">The city: walk in</a><a href="./?scenario=city">The city</a><a href="./?scenario=portCity&deploy=harbour">The Port city, on the quay</a></div>
         <span class="src">city/layout.js · city/plan.js · city/furnish.js · models/cityBuilding.js · city/cityPlace.js</span>
+      </div>
+      <div class="card">
+        <h3>The city's life: residents and traffic</h3>
+        <p>Hundreds of people live in the Port city's flats and houses and keep their days by the world's clock: up, breakfast, off to the office, the shop, the school, the hospital's or the police's shifts (nights too), the fire station's 24 hours; lunch at the desk or in a café, the shops and the park, dinner, the TV, bed. They come down the stairs and out of the door, walk the pavements, wait at the crossings for their lights, sit at their desks and tables, lie in bed. Cars, buses (nobody rides them yet) and the emergency services keep right through the junctions' lights and give-ways, queue, park in the bays. A fire, a blast or gunfire: they run from it and call the fire brigade or the police, who come. The near ones are people of the world; the rest are points on their ways, so hundreds cost about a millisecond.</p>
+        <p class="keys">Run the sky's clock (Weather › Clock: running, time speed) to watch a day go by. Walk in to meet them.</p>
+        <div class="links"><a href="./?scenario=city&walk=1">The city: walk in</a><a href="./?scenario=city">The city</a><a href="./?scenario=portCity&deploy=harbour">The Port city, on the quay</a></div>
+        <span class="src">city/life.js · city/traffic.js · city/streets.js · city/indoor.js · render/cityLife.js</span>
       </div>
       <div class="card">
         <h3>Windows and breaking glass</h3>
@@ -188,13 +236,6 @@
         <p class="keys">Edit world › add › Window. A grenade (<kbd>3</kbd>) breaks them.</p>
         <div class="links"><a href="./?scenario=glassGallery">Gallery</a><a href="./?scenario=glassGallery&walk=1">Walk in</a><a href="./?scenario=temple">Temple</a></div>
         <span class="src">models/window.js · sim/windows.js · render/windows.js</span>
-      </div>
-      <div class="card">
-        <h3>Clouds, their shadows, local weather</h3>
-        <p>A cloud layer (cumulus, stratus or storm; its cover and height) drifts with the wind aloft, and its shadows sweep over the hills. Weather zones put a shower on one hill, a snow shower and lying snow on a cold summit, and lay fog in a valley; walk down into it and the air closes round you.</p>
-        <p class="keys">Weather › Cloud cover, Clouds, Cloud base. Edit world › add › Weather zone.</p>
-        <div class="links"><a href="./?scenario=skyValley">Sky over a valley</a><a href="./?scenario=skyValley&walk=1">Walk in</a></div>
-        <span class="src">sim/clouds.js · sim/weatherZones.js · render/clouds.js</span>
       </div>
       <div class="card">
         <h3>Flood lights and alarms: the base at night</h3>
@@ -211,17 +252,35 @@
         <span class="src">models/gravityZone.js · sim/gravity.js</span>
       </div>
       <div class="card">
-        <h3>The catapult and its crew</h3>
-        <p>In the Fantasy world, on the siege field under the north hills (a path up from the village): two men haul the arm down on the windlass, one carries a bolt from the pile and loads it, one lights its head at the brazier, the commander calls "Loose!" and one cuts the release. The springs swing the arm, the bolt leaves at its release angle and arcs down the slope to set the palisade burning.</p>
-        <div class="links"><a href="./?scenario=catapult">Siege field</a><a href="./?scenario=catapult&walk=1">Walk in</a></div>
-        <span class="src">models/catapult.js · sim/catapult.js · render/catapult.js</span>
+        <h3>Spider webs</h3>
+        <p>An object of its own: put it anywhere (Edit world › add › Spider web) and it anchors to what is round it; dew, sway in the air, torn when walked through.</p>
+        <div class="links"><a href="./?scenario=temple">In the temple</a></div>
+        <span class="src">models/spiderWeb.js · render/webs.js</span>
+      </div>
+    </div>
+
+    <h2>Weather, ground and water</h2>
+    <div class="grid">
+      <div class="card">
+        <h3>Trees through the year</h3>
+        <p>Leaves and blossom by kind and season: maples red, birches gold, an oak keeping brown leaves through winter, apple blossom in spring. Gusts strip the turned leaves, which flutter down and lie round the trees until the wind whirls them on (wet ones stick). They rustle as they go.</p>
+        <p class="keys">Weather › Season or Wind speed; walk in to hear it.</p>
+        <div class="links"><a href="./?scenario=orchard">Orchard</a><a href="./?scenario=orchard&walk=1">Walk in</a></div>
+        <span class="src">sim/foliage.js · render/litter.js · render/trees.js</span>
       </div>
       <div class="card">
-        <h3>The great forest</h3>
-        <p>South of the Fantasy world's ridge: a river winding through warm, humid, rainy rainforest (kapok giants, figs, palms, tree ferns), broadleaf woods up the slope, then conifers, larch, dwarf pine and juniper at the tree line, alpine meadow with flowers and stones, and two peaks of bare rock in their own cold, where the rain falls as snow.</p>
-        <p class="keys">Edit world › Terrain › an area › Vegetation: trees by kind or mix, their age (older is bigger), shrubs, flowers, stones.</p>
-        <div class="links"><a href="./?scenario=greatForest">Great forest</a><a href="./?scenario=greatForest&walk=1">Walk in</a></div>
-        <span class="src">src/fantasyWorld.js · models/vegetation.js · models/treeKinds.js · render/flowers.js</span>
+        <h3>Rain on everything</h3>
+        <p>Water stands in the hollows and runs together, soaks into lawn and sand, drains off paving and dries after. Rings spread on the pond and the puddles, drops splash round you, wet surfaces darken and shine. Beads gather on the car's windows and run down. Leaves twitch under the drops.</p>
+        <p class="keys">Weather › Rain to 0: it soaks and dries away. Get close to the SUV's windows.</p>
+        <div class="links"><a href="./?scenario=rainyYard">Rainy yard</a><a href="./?scenario=rainyYard&walk=1">Walk in</a></div>
+        <span class="src">sim/rainPuddles.js · sim/glassDrops.js · render/glassRain.js</span>
+      </div>
+      <div class="card">
+        <h3>Clouds, their shadows, local weather</h3>
+        <p>A cloud layer (cumulus, stratus or storm; its cover and height) drifts with the wind aloft, and its shadows sweep over the hills. Weather zones put a shower on one hill, a snow shower and lying snow on a cold summit, and lay fog in a valley; walk down into it and the air closes round you.</p>
+        <p class="keys">Weather › Cloud cover, Clouds, Cloud base. Edit world › add › Weather zone.</p>
+        <div class="links"><a href="./?scenario=skyValley">Sky over a valley</a><a href="./?scenario=skyValley&walk=1">Walk in</a></div>
+        <span class="src">sim/clouds.js · sim/weatherZones.js · render/clouds.js</span>
       </div>
       <div class="card">
         <h3>Through the undergrowth</h3>
@@ -244,18 +303,18 @@
         <span class="src">sim/wading.js · render/waterOptics.js</span>
       </div>
       <div class="card">
-        <h3>Water that reflects and refracts</h3>
-        <p>Ponds, rivers, puddles and the sea reflect by the Fresnel equations (n = 1.333): about 2 % looking straight down, so shallow water is clear, all of it at a grazing look, a mirror. What they mirror is the scene itself (the trees, the banks, you), drawn again from below the water at half resolution, swung about by the ripples of the wind, the rain and your wading. The rest goes in: the bed is seen bent by Snell's law, nearer than it is (three quarters of its depth looking down, less at a slant) and shifting with every ripple, dimmed and tinted over the light's path through the water.</p>
-        <p class="keys">Look across the pond low, then straight down into it. Graphics › Water reflections: off, sky only, planar.</p>
-        <div class="links"><a href="./?scenario=rainyYard">The yard's pond</a><a href="./?scenario=greatForest">The forest's river</a></div>
-        <span class="src">render/waterMirror.js · render/waterOptics.js · render/waterSurface.js</span>
-      </div>
-      <div class="card">
         <h3>Mud after rain</h3>
         <p>Rain soaks the yard's soil and turf; minutes later it is mud: dark and glossy, the grass beaten into it. Walk through it: slower, each step a squelch, your boot prints behind you; your boots and trousers come out caked (crawl and all of you does), and wading washes it off. A few hours after the rain it has dried.</p>
         <p class="keys">Weather › Rain on, or the rainy yard (it has rained before).</p>
         <div class="links"><a href="./?scenario=rainyYard&walk=1&advance=900">The rainy yard, a quarter of an hour on</a></div>
         <span class="src">sim/mud.js · render/groundMarks.js · operator/shader.js</span>
+      </div>
+      <div class="card">
+        <h3>Water that reflects and refracts</h3>
+        <p>Ponds, rivers, puddles and the sea reflect by the Fresnel equations (n = 1.333): about 2 % looking straight down, so shallow water is clear, all of it at a grazing look, a mirror. What they mirror is the scene itself (the trees, the banks, you), drawn again from below the water at half resolution, swung about by the ripples of the wind, the rain and your wading. The rest goes in: the bed is seen bent by Snell's law, nearer than it is (three quarters of its depth looking down, less at a slant) and shifting with every ripple, dimmed and tinted over the light's path through the water.</p>
+        <p class="keys">Look across the pond low, then straight down into it. Graphics › Water reflections: off, sky only, planar.</p>
+        <div class="links"><a href="./?scenario=rainyYard">The yard's pond</a><a href="./?scenario=greatForest">The forest's river</a></div>
+        <span class="src">render/waterMirror.js · render/waterOptics.js · render/waterSurface.js</span>
       </div>
       <div class="card">
         <h3>The beach and wind-blown sand</h3>
@@ -264,6 +323,10 @@
         <div class="links"><a href="./?scenario=campIsland&walk=1&dryGale=1&at=52,4.1,79.5,180">On the beach in a dry gale</a><a href="./?scenario=campIsland&dryGale=1">The camp island</a></div>
         <span class="src">sim/sand.js · render/sand.js · models/beach.js</span>
       </div>
+    </div>
+
+    <h2>The editor and the game</h2>
+    <div class="grid">
       <div class="card">
         <h3>Agents, squads, skill tree and animations</h3>
         <p>Select a squad in Edit world, open a man in Men: 🌳 Skill tree… opens his tree large over the view; 🎬 Animations… his clips in groups as the tree has them, the ones his skills and gear allow lit (the rest greyed, saying why); a click and his figure plays it.</p>
@@ -274,14 +337,14 @@
       <div class="card">
         <h3>Story: the storylines as a graph</h3>
         <p>📖 Story, beside Play, Edit world and the Rig: scenes, moments and endings, and the player's choices between them, each with its condition (an agent killed, a place reached unseen, the phoenix freed, a time, a flag…). ▶ Play story runs it in Play: the world's events take it from choice to choice, loading the next scene; the path you took lights up, and each playthrough is kept.</p>
-        <div class="links"><a href="./?mode=story">Story mode</a></div>
+        <div class="links"><a href="./">The editor: 📖 Story</a></div>
         <span class="src">story/story.js · story/storyPage.js · story/runner.js</span>
       </div>
       <div class="card">
         <h3>Story: conversations with agents</h3>
         <p>Dialogue trees in the stories: his lines and your replies, each reply shown only when its condition holds (a flag, gold enough, an item) and with its effects (flags and counters for the story, an item he gives, a place he tells of, and his attitude: he joins you, lets you pass, raises the alarm or attacks). A Talk node in the graph, and choices on a reply said or a conversation ended at a line. In Play, E by him: the dialogue box at the bottom, 1–9 or the gamepad; he stops and faces you. The library starts with the castle gate's guard: talk your way past, bribe him or fight.</p>
         <p class="keys"><kbd>E</kbd> by the agent, <kbd>1</kbd>–<kbd>9</kbd> a reply, <kbd>Esc</kbd> walk away.</p>
-        <div class="links"><a href="./?mode=story">Story mode (💬 Conversations)</a></div>
+        <div class="links"><a href="./">The editor: 📖 Story › 💬 Conversations</a></div>
         <span class="src">story/dialogue.js · story/conversationEditor.js · story/dialogueBox.js · story/examples.js</span>
       </div>
       <div class="card">
@@ -290,40 +353,6 @@
         <p class="keys">Left drag: the brush · right drag: pan · wheel: zoom · <kbd>[</kbd><kbd>]</kbd> brush size · <kbd>1</kbd>–<kbd>0</kbd> tools · <kbd>V</kbd> tilt · <kbd>F</kbd> fit · <kbd>Enter</kbd> lays a road · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo.</p>
         <div class="links"><a href="./?scenario=rainyYard&mode=terrain">Terrain mode (a yard)</a><a href="./?mode=terrain">Terrain mode</a></div>
         <span class="src">editor/terrainMode.js · models/terrainLayer.js · models/terrain.js</span>
-      </div>
-      <div class="card">
-        <h3>Hyper-focus</h3>
-        <p>Hold P: time slows to a quarter round you, sound dulls, and you see the enemy through their cover as the echo camera does, to place the shot, as long as your reserve lasts. Soldiers with the skill use it in a tight moment: their shots go closer.</p>
-        <p class="keys"><kbd>P</kbd> held (gamepad R3).</p>
-        <div class="links"><a href="./?scenario=k9&walk=1">Walk in (K9)</a></div>
-        <span class="src">sim/focus.js · render/anatomyVision.js</span>
-      </div>
-      <div class="card">
-        <h3>Barbed wire on the walls</h3>
-        <p>The military camp's blast walls carry barbed wire on posts along their tops. The soldiers do not vault or climb a wall with wire on it: they go round, by the gate. You can get over, slowly, and it snags and cuts you. Any wall can have barbed or razor wire (Edit world › its topping).</p>
-        <div class="links"><a href="./?scenario=campIsland">The camp island</a></div>
-        <span class="src">sim/wire.js · render/wire.js · ai/squad.js</span>
-      </div>
-      <div class="card">
-        <h3>A patrol with its dog</h3>
-        <p>A German shepherd in fur at its handler's side, trotting and galloping with the patrol. Let them see you and slip away: the dog is put on your track and follows your scent to where you hide, sits and barks; set on you, it runs you down and holds you. Downwind it smells you from far off; upwind only close.</p>
-        <p class="keys">Edit world › Dog: breed, skills (tracking, hunting, guarding, search), its squad.</p>
-        <div class="links"><a href="./?scenario=k9&walk=1">K9: walk in</a><a href="./?scenario=k9">Overview</a></div>
-        <span class="src">sim/dogs.js · render/dogs.js · models/dog.js</span>
-      </div>
-      <div class="card">
-        <h3>Wildlife: rabbits, squirrels, cats, mice, snakes, birds and a tiger</h3>
-        <p>A meadow with rabbits grazing, squirrels under the trees, two cats on a crate and a wall, all in fur. Walk out to them: a rabbit sits up, thumps, freezes, then zigzags to cover; a squirrel darts up a trunk and sits on a branch till you have gone; the cats keep their distance. Mice scurry along the wall in darts and freeze, and are gone into their nest when you come. An adder basks on a warm stone, in scales with its zigzag: step too close and it coils, rises and strikes (it never follows you); a grass snake slithers off, its body a travelling wave. Pigeons and crows walk and peck, in feathers, their wings folded; at a shot or at you the flock lifts off together, wheels round and settles elsewhere; a buzzard soars in circles overhead. The tiger at the far end hunts you: it stalks round to downwind of you, low and slow, then charges and pounces. In the Fantasy world every place has its animals: cats, pigeons, crows and gulls in the village, mice in its houses and the smithy, crows on the castle walls, a tiger and grass snakes in the great forest's rainforest, buzzards over the mountains.</p>
-        <p class="keys">Edit world › Animal: species, coat, how many, range; the big cats: Hunts; the birds: Aloft.</p>
-        <div class="links"><a href="./?scenario=wildlife&walk=1">Wildlife: walk in</a><a href="./?scenario=wildlife">Overview</a><a href="./?scenario=fantasy">Fantasy world</a></div>
-        <span class="src">sim/animals.js · render/animals.js · models/animal.js</span>
-      </div>
-      <div class="card">
-        <h3>Getting in, and a crash</h3>
-        <p>On the test track the SUV's driver walks up, reaches for the handle, swings the door open, turns and sits, pulls the door shut and drives off round the track. He is not belted: when the SUV rams the brick wall he goes on through the windscreen, which bursts, flies over the bonnet and lands hurt. Belted, the belt holds him.</p>
-        <p class="keys">The vehicle's properties: Crew at the start (walk in), Seat belts.</p>
-        <div class="links"><a href="./?scenario=suvTrack">Test track</a></div>
-        <span class="src">sim/occupants.js · operator/rig.js carEnter</span>
       </div>
       <div class="card">
         <h3>Routes, rounds and a tracking film</h3>
@@ -339,26 +368,8 @@
         <div class="links"><a href="./?scenario=greatForest&walk=1">Walk in</a></div>
         <span class="src">ui/gameMenu.js · ui/input.js · ui/settings.js</span>
       </div>
-      <div class="card">
-        <h3>Gas grenades</h3>
-        <p>Tear gas and smoke spread through the air, pushed by the wind and drafts; men cough and their eyes stream unless masked.</p>
-        <p class="keys"><kbd>3</kbd> twice: tear gas; <kbd>M</kbd> your mask.</p>
-        <div class="links"><a href="./?scenario=squadRange&walk=1">Try it</a></div>
-        <span class="src">sim/gas.js</span>
-      </div>
-      <div class="card">
-        <h3>Spider webs</h3>
-        <p>An object of its own: put it anywhere (Edit world › add › Spider web) and it anchors to what is round it; dew, sway in the air, torn when walked through.</p>
-        <div class="links"><a href="./?scenario=temple">In the temple</a></div>
-        <span class="src">models/spiderWeb.js · render/webs.js</span>
-      </div>
-      <div class="card">
-        <h3>Sounds of rounds and blasts</h3>
-        <p>Shots, the crack of a round passing, impacts by what they hit, glass shattering, explosions.</p>
-        <div class="links"><a href="./?scenario=squadClash">Squad clash</a></div>
-        <span class="src">audio/sound.js · audio/physics.js</span>
-      </div>
     </div>
+
     <footer>Served by <code>npm run serve</code> at <code>http://localhost:5173/showcase.html</code>.</footer>
   </body>
 </html>

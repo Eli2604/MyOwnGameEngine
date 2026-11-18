@@ -1,6 +1,6 @@
 # Plan 2 — showcases that show it, and the next round of the world
 
-Status: phases A–I **done**, J–L **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)). The next round is [PLAN3.md](PLAN3.md).
+Status: phases A–I **done**; J built in part (the harbour stands in the Port city; its cranes and carriers do not move yet); K–L **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)). The next round is [PLAN3.md](PLAN3.md).
 
 Branch `plan-humans-world`, after [PLAN1.md](PLAN1.md) (all its phases built). This plan answers two things:
 the review of what was built (the showcases did not show it), and the next round of requests.
@@ -128,7 +128,12 @@ each phase end.
 
 ## Phase J — the harbour
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Built in part.** The container terminal stands in the Port city world (PLAN3 phase AH:
+`?scenario=portCity&deploy=harbour`): src/portCity.js (the place), models/port.js (the quay, the
+ship-to-shore gantry cranes, the moored container ship, the stacks in blocks, the straddle carriers,
+the reefer rack, the rail spur, the gate), models/portCoast.js (the coast it stands on); test/portCity.test.js.
+Open: the equipment moving (the cranes lifting containers, the carriers driving); it stands still.
+Listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 - An island with a **container terminal** after Antwerp's (Deurganckdok type): a long straight
   quay with ship-to-shore gantry cranes, a container yard of stacks in blocks with straddle

@@ -1,6 +1,6 @@
 # The world: places, zones, models and terrain
 
-How a world is laid out (places and zones), the scenes in it, the parameterised models and the terrain, objects made of objects, and the scene file format.
+How a world is laid out (places and zones), the scenes in it, the parameterised models and the terrain, objects made of objects, the scene file format, the drone operations camp, the Port city world (a container terminal, a highway, a city) and the city itself: its layout, its buildings and their insides. The city's people and traffic are in [people-and-ai.md](people-and-ai.md#the-citys-life-residents-and-traffic).
 
 ## A world of places: boxes from afar, the scenery close up
 
@@ -409,7 +409,8 @@ island runs a **ridge** (11 m), and behind it, in the east, a grassy **landing g
 
 ## The Port city world
 
-`portCity` (src/portCity.js; `?scenario=harbour`, `highway`, `city` open it at that place) is a
+`portCity` (src/portCity.js; `?scenario=harbour`, `highway`, `city` open it at that place;
+`?scenario=portCity&deploy=harbour` puts you down walking on the quay) is a
 world of three places side by side along a flat North Sea coast (models/portCoast.js: the sea at
 y 6, the polder 4 m above it, the sea to the south), all neighbours (group `port`):
 
@@ -417,7 +418,7 @@ y 6, the polder 4 m above it, the sea to the south), all neighbours (group `port
 |---|---|---|---|
 | Harbour: the container terminal | 0, 2, 0 | 240 × 46 × 140 m | 1 m |
 | Highway: harbour to city | 240, 8, 0 | 400 × 16 × 80 m | 1 m |
-| City (its place: the city agents build what is in it) | 640, 9, −110 | 300 × 32 × 300 m | 1 m |
+| City (seed 7: 90 buildings, 300 residents, 90 cars) | 640, 9, −110 | 300 × 35 × 300 m (its height its tallest building's and 4 m) | 1 m |
 
 - **One ground** (models/portCoast.js `portSurface`): the ground's height above the sea and what
   it is (quay concrete, yard paving, asphalt, white and yellow lines, rails flush in ballast,
@@ -447,24 +448,26 @@ y 6, the polder 4 m above it, the sea to the south), all neighbours (group `port
   (test/portCity.test.js), and plans a way off it by a slip road onto the crossroad.
 - **The city**: the place is made here (its ground the voxelizer's ground layer at the land's
   level: what stands on it, y 0; its waterfront its south edge, the sea beyond), what is in it by
-  the city builder `src/city/cityPlace.js` when that module is there:
-  `cityPlace({ seed, size: [300, 300], origin, entry: { p: [0, 150] }, h })` → `{ objects,
-  layout, world? }` (objects in the place's frame; `world` may override its size or voxel). The
-  highway comes in at its west edge (x 0) halfway down (z 150): the city's road entry. It is
-  loaded in sync (in Vite by `import.meta.glob(…, { eager: true })`, in node by `require`), and
-  without it the place stands empty.
+  the city builder (src/city/cityPlace.js, below:
+  `cityPlace({ seed: 7, size: [300, 300], origin, entry: { p: [0, 150] }, h })` → `{ objects,
+  layout, world }`; objects in the place's frame, `world` its height). The highway comes in at its
+  west edge (x 0) halfway down (z 150): the city's road entry. The place's `city` (its layout,
+  300 residents, 90 cars) starts the city's life. The builder is loaded in sync (in Vite by
+  `import.meta.glob(…, { eager: true })`, in node by `require`); should it fail, the place stands
+  empty.
 - **Signposts** at the roads' ends join them both ways (harbour ↔ highway ↔ city).
 - **Cost** (node, one core, measured by test/portCity.test.js on a loaded machine): the harbour
   builds in ~2.3 s and steps in ~40 ms at dt 0.2 (1.5 M cells, ~107 000 solids: the cranes, the
-  ship and ~480 boxes), the highway ~0.25 s and ~15 ms, the empty city ~0.35 s and ~60 ms (its
-  air: 300 × 300 m, 32 m up). The metre's voxel is what keeps them cheap: a box is ~70 voxels.
+  ship and ~480 boxes), the highway ~0.25 s and ~15 ms; the city with its buildings: the table at
+  the end of the next section. The metre's voxel is what keeps them cheap: a box is ~70 voxels.
 
 ## The city: its layout, its buildings, their insides
 
 A city is a place of its own (the Port city world lays one out by its harbour, the highway
 coming in from the west), filled by `cityPlace({ seed, size, origin })`
 (src/city/cityPlace.js) from its **layout** (src/city/layout.js `cityLayout({ seed, size })`,
-pure, a few tens of ms, the same for a seed, shared with the city's people and its traffic):
+pure, a few tens of ms, the same for a seed, shared with the city's people and its traffic:
+[The city's life](people-and-ai.md#the-citys-life-residents-and-traffic)):
 
 - **Roads**: a grid of avenues (14 m, 4 lanes, 50 km/h) and streets (8 m, 2 lanes, 30 km/h),
   their pavements, blocks of varied sizes between them (55–110 m apart); the main avenue runs
@@ -487,7 +490,7 @@ building*): kind, width, depth, floors, floor height, shops below, seed, and a *
 |---|---|---|
 | `full` | every floor: slabs, the stair core (a dog-leg stair a storey: steps of 0.3 × 0.2 m, a half landing, a wall between the flights, a rail round the well on top), the corridor, the units' walls (brick or concrete between units, plasterboard inside a flat), the doors (sim/doors.js: a flat's front door shut, its inside doors open), windows with panes, frames and curtains, every room furnished (src/city/furnish.js) | the inside: a place of its own, 0.2 m voxels |
 | `shell` | the outside as it is: walls, windows where the rooms have them, the roof (flat with a parapet, a terraced house's tiled gable), the entrance doors; hollow (on a coarse grid no floors inside: they are its inside's) | the city's own grid (1 m) |
-| `box` | walls and a roof | far off (`boxBeyond`) |
+| `box` | walls and a roof | far off (`boxBeyond`, from a point `from`; the Port city's city sets neither, so all its buildings are shells) |
 
 The floor plans: a corridor along the length (a lobby from the entrance to it, the stairs straight
 across), flats either side (a hall off the corridor, the bathroom behind it and the kitchen at the

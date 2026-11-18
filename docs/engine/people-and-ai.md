@@ -1,6 +1,6 @@
 # People and AI: soldiers, squads and skills
 
-The operator rig, soldiers and fire teams, their bodies, senses, weapons, gear and tactics, the squad's skills, magic, climbing, ropes and the retreat.
+The operator rig, soldiers and fire teams, their bodies, senses, weapons, gear and tactics, the squad's skills, magic, climbing, hand-to-hand and throws as bodies (ragdolls), ropes and the retreat; wire on walls; and the city's life, its residents and its traffic (the city itself, its buildings and their insides are in [world-and-places.md](world-and-places.md#the-city-its-layout-its-buildings-their-insides)).
 
 ## Soldiers: the operator rig and fire teams
 
@@ -683,7 +683,9 @@ in sim/simulation.js while `world.city` is there):
   side of each road, joined round the corners and over the crossings: src/city/streets.js), in
   at the other door and up to the desk; by car when it is far and the car near. Clips: walk,
   stairsUp/Down, run, sitChair (tables, sofas, a café), deskSit, *sleep* (in bed: a new clip),
-  idle (a counter, a stove, a ward), carDrive.
+  idle (a counter, a stove, a ward), carDrive. The spots are worked out from the room's rectangle
+  (src/city/indoor.js `spotIn`): the residents do not yet use the seats and beds the furniture
+  carries (src/city/furnish.js, `world.seats`).
 - **Traffic** (src/city/traffic.js): cars on the road graph's lanes, keeping right; their speed
   by the intelligent driver model (to the road's speed; braking for the car in front with a gap
   of 2.5 m + 1.3 s, for a red or amber light at the stop line, to give way, for people on a
@@ -692,8 +694,8 @@ in sim/simulation.js while `world.city` is there):
   streets a give-way (the stem waits for the through road and for a clear junction); a car does
   not drive into a junction it cannot leave. The inner lane to turn left, the outer to turn
   right. Kerb bays along the streets and the car parks' bays: out when the lane is clear behind,
-  in at the end of the way. Buses round a loop with stops (20 s). Ambient cars drive from bay to
-  bay.
+  in at the end of the way. Buses round a loop with stops (20 s); nobody rides them yet. Ambient
+  cars drive from bay to bay.
 - **Crossings**: people step onto a lit crossing only in their walk phase (the cars across held;
   not in its last 5 s), onto a zebra when no car is within 3 s of it or in the junction; the cars
   turning across a crossing in use wait for them.
@@ -706,20 +708,21 @@ in sim/simulation.js while `world.city` is there):
   engine or a police car comes from its station through the traffic, lights flashing, through
   red lights, stays a quarter of an hour, goes back.
 - **Level of detail**: every resident's place is a function of the clock (his activity's spot,
-  or s along his way at his pace: no pathfinding, no physics); the nearest (within 80 m, indoors
-  counting 30 m more; at most 32) are also people of the world (`world.enemies` records,
+  or s along his way at his pace: no pathfinding, no physics); the nearest out of doors (within
+  80 m of the player, or of the camera when nobody walks; a difference in height counting double;
+  at most 32: `LIFE` in src/city/life.js) are also people of the world (`world.enemies` records,
   `civilian`, drawn by render/enemies.js in their clothes' colours, hurt like anyone), who wait
   at the crossings and open the doors they pass. Switching keeps s (near → far: the way's clock
   start set back so the clock gives the same s). The nearest cars (within 70 m, at most 4, the
   clock at real time) are the world's cars (sim/cars.js dynamics, ai/carDriver.js at the wheel
   along the lane's points, its speed the lane model's); the rest move on their lanes. The far
   ones are drawn as instances (render/cityLife.js), the lights too.
-- **The Port city** (src/city/cityPlace.js: its buildings shells in the city's place, each one's
-  inside a place of its own, `city-<id>`): the city's place starts its life (its `city`, kept going
-  while you are elsewhere: persist); there the near ones are only those out of doors (the people at
-  home or at work stay with their units, by their plans). Go in by a building's door and the same city
-  goes on, its people in that building (that band of floors) the world's, in the interior's frame
-  (`cityInterior(sim, zoneKey)`, sim/createSimulation.js); back out, the city's place again.
+- **Inside a building** (the Port city, src/portCity.js: its buildings shells in the city's place,
+  each one's inside a place of its own, `city-<id>`): the city's place starts its life (its `city`,
+  kept going while you are elsewhere: `persist`); the people at home or at work stay with their
+  units, by their plans. Go in by a building's door and the same city goes on, its people in that
+  building (that band of floors) the world's, in the interior's frame (`cityInterior(sim, zoneKey)`
+  in src/city/life.js, called by sim/createSimulation.js); back out, the city's place again.
 - **Clock**: the world's sky clock when it runs (a jump of it puts everyone where their plan has
   them); else the city's own from the world's time of day, at real time (`timeSpeed` to change).
 - **Cost** (node, test/cityLife.test.js: 400 residents, 122 cars, the player in the middle of a

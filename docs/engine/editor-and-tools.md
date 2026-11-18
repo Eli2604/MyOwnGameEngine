@@ -1,47 +1,9 @@
 # The editor, the panels and the tools
 
-How to run it, the editor's three modes (Play, Edit world, Rig), the film cameras, and the panels and tools of Play.
-
-
-
-## Drawn tracks: patrols, rounds, routes, a film of a route
-
-With an object selected that moves by a drawn track, its folder in the properties draws it in the
-view (✎ Draw path / area; click the ground; drag the points; Del deletes the picked one):
-
-- a squad, a guard post, a camp patrol: its **patrol** path (pause, look, stance, pace per
-  waypoint) and area;
-- a **dragon**: its round (at each stop: rest, climb, sniff, fly and land, fight) and the area it
-  roams over (it circles that and lands inside it);
-- a **vehicle** (car, jeep, the SUV, the tank, the rocket truck): its **route**, the speed to each
-  waypoint, drift through it, or straight at it whatever is in the way; a driver is put in it, and
-  in Play it drives round. **🎬 Film this route**: a tracking camera following it round (behind and
-  above, easing round the bends), cut-away cameras by the route (outside the bends where it drifts,
-  and every few waypoints) whose picture it is while the vehicle passes them, and a sequence of two
-  laps on the movie (🎬 Movie › ▶ Play movie). The test track's SUV and the armour range's second
-  tank come filmed.
-
-◇ Patrols shows every one of them in the view (in Play: as the world has them).
-
-## The game menu (Play)
-
-In Play the editor's panel is not shown: the game has its own menu (ui/gameMenu.js), opened with
-Esc, a gamepad's Start, or the ☰ button. It pauses the walk and offers:
-
-- **Play**: start / resume, walk in, the scene, leave the walk, and the editor's panel for those
-  who want all the scene's settings.
-- **Graphics**: quality (auto steps it down when frames are slow), render scale, shadows, detail
-  (the LOD bias), the grass's fine blades (0: off), field of view, view distance.
-- **Sound**: master, effects (impacts, shots, steps), ambience (wind, rain, fire, leaves).
-- **Controls**: look sensitivity, invert, the gamepad's look speed, and every action's two keys
-  (or mouse buttons) and its gamepad button. Click one and press the new key; a key another action
-  had is swapped onto it. Back to the defaults at the bottom.
-
-Settings are kept in the browser (localStorage) and applied at once. Rebound keys are translated
-into the codes the game listens for before anything else sees them (ui/input.js), so every part
-of the game takes them. The gamepad (standard mapping): the left stick walks, the right looks,
-its buttons press the actions bound to them, and in the menu the d-pad and stick move, A presses,
-B goes back.
+How to run it (*Quick start*); the editor's modes: Play, Edit world and the Rig (*The editor*, with
+its film cameras and the in-game movie), **Story** (*Story*: the storylines, and *Conversations
+with agents*) and **Terrain** (*Terrain*: the ground edited from above); the drawn tracks of
+patrols and routes; the panels and tools of Play (*Using it*); the game menu; agents and squads.
 
 ## Quick start
 
@@ -58,7 +20,7 @@ npm run serve      # the app without a bundler (http://localhost:5173/), where V
 executable run (Vite then fails with `spawn EPERM` / "access denied"). It serves the source as
 it is, with an import map for `three` and `lil-gui`; nothing is built.
 
-## The editor: Play, Edit world, Rig
+## The editor: Play, Edit world, Rig, Story, Terrain
 
 One page (`index.html`, `src/editor/editor.js`) over one world, the voxel simulation. The bar
 at the top switches between:
@@ -123,12 +85,14 @@ at the top switches between:
   click in the rig; the simulation does not use that table yet. A squad, an enemy, the dragon, a
   car or the jet selected in Edit world opens with *Rig the …*; the catacombs (with their phoenix)
   with *Rig the phoenix*.
+- **📖 Story**: the storylines as a graph, played in Play (see *Story* below).
+- **⛰ Terrain**: the ground edited from above (see *Terrain* below).
 
 **Scene ▾**: save the scene in this browser, open what you saved, export / import JSON, a new
 empty scene, and every scenario. The drone camp is a world of another scale (a swarm over
 kilometres of hills, `camp/stage.js`): it opens as a stage of its own, with a way back. The
 old pages `rig.html` and `camp.html` only send you on to the editor (`?mode=rig`,
-`?mode=camp`; `?mode=edit` opens Edit world). `node scripts/build-rig-artifact.mjs out.html`
+`?mode=camp`; `?mode=edit` opens Edit world, `?mode=terrain` the Terrain mode). `node scripts/build-rig-artifact.mjs out.html`
 builds the whole editor as one file.
 
 ### Film cameras and the in-game movie
@@ -249,6 +213,25 @@ handle of a keyframed or following camera is its look target (its own keys aim i
 camera in another object turns in the world when you let go of its handle (the world rebuilt); a
 path attached to a moving thing follows its position and heading (not its pitch or roll), and
 its points are edited where that thing stands in Edit world.
+
+## Drawn tracks: patrols, rounds, routes, a film of a route
+
+With an object selected that moves by a drawn track, its folder in the properties draws it in the
+view (✎ Draw path / area; click the ground; drag the points; Del deletes the picked one):
+
+- a squad, a guard post, a camp patrol: its **patrol** path (pause, look, stance, pace per
+  waypoint) and area;
+- a **dragon**: its round (at each stop: rest, climb, sniff, fly and land, fight) and the area it
+  roams over (it circles that and lands inside it);
+- a **vehicle** (car, jeep, the SUV, the tank, the rocket truck): its **route**, the speed to each
+  waypoint, drift through it, or straight at it whatever is in the way; a driver is put in it, and
+  in Play it drives round. **🎬 Film this route**: a tracking camera following it round (behind and
+  above, easing round the bends), cut-away cameras by the route (outside the bends where it drifts,
+  and every few waypoints) whose picture it is while the vehicle passes them, and a sequence of two
+  laps on the movie (🎬 Movie › ▶ Play movie). The test track's SUV and the armour range's second
+  tank come filmed.
+
+◇ Patrols shows every one of them in the view (in Play: as the world has them).
 
 ## Using it
 
@@ -403,6 +386,26 @@ away). For example `?scenario=fantasy&zone=island&wind=8&erupt=1`.
 is hidden at the start. In a scene of several zones (the carrier), *Scene objects › Zone*
 takes you to any of them and lists its objects.
 
+## The game menu (Play)
+
+In Play the editor's panel is not shown: the game has its own menu (ui/gameMenu.js), opened with
+Esc, a gamepad's Start, or the ☰ button. It pauses the walk and offers:
+
+- **Play**: start / resume, walk in, the scene, leave the walk, and the editor's panel for those
+  who want all the scene's settings.
+- **Graphics**: quality (auto steps it down when frames are slow), render scale, shadows, detail
+  (the LOD bias), the grass's fine blades (0: off), field of view, view distance.
+- **Sound**: master, effects (impacts, shots, steps), ambience (wind, rain, fire, leaves).
+- **Controls**: look sensitivity, invert, the gamepad's look speed, and every action's two keys
+  (or mouse buttons) and its gamepad button. Click one and press the new key; a key another action
+  had is swapped onto it. Back to the defaults at the bottom.
+
+Settings are kept in the browser (localStorage) and applied at once. Rebound keys are translated
+into the codes the game listens for before anything else sees them (ui/input.js), so every part
+of the game takes them. The gamepad (standard mapping): the left stick walks, the right looks,
+its buttons press the actions bound to them, and in the menu the d-pad and stick move, A presses,
+B goes back.
+
 ## Agents and squads (the Rig)
 
 The Rig's **Agent** tab makes the selected human an agent to keep (ai/agents.js): its name, its
@@ -460,6 +463,7 @@ When it ends his attitude goes into his AI (ai/sides.js side, ai/enemies.js stat
 starts with **The castle gate** (story/examples.js): the guard at the Fantasy castle's gate, talked
 past (with the smith's errand), bribed with the story's gold, asked for another way in (the postern)
 or fought.
+
 ## Terrain (the ground from above)
 
 **⛰ Terrain**, the fifth mode beside Play, Edit world, the Rig and Story (editor/terrainMode.js),

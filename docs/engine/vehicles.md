@@ -1,6 +1,8 @@
 # Vehicles
 
-The helicopter, cars, the jet and the spaceship, the luxury SUV, and how the vehicles run on the rigid-body engine. Boats and ships afloat are in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#floating-archimedes-boats-the-carrier).
+The helicopter, cars, the jet and the spaceship, the luxury SUV, the motorcycle and the bicycle, the
+people in a vehicle (getting in, a crash), and how the vehicles run on the rigid-body engine. Boats
+and ships afloat are in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#floating-archimedes-boats-the-carrier).
 
 ## The helicopter: crew, door guns, fast-rope, and how it comes down
 
@@ -256,6 +258,59 @@ the other cars. It runs on its own dynamics, per wheel (the other cars keep thei
   A sprung door swings open in a turn and slams; flung against its stop, it tears off. The
   crumple zones (bumpers, bonnet, tailgate) take part of a blow.
 
+## Two wheels: the motorcycle and the bicycle
+
+`models/motorcycle.js` (its `kind`: motorcycle or bicycle; its side, its crew) is a vehicle of
+`world.cars` (`sim/cars.js`, kind 'motorcycle' / 'bicycle') on its own dynamics,
+`sim/bikeDynamics.js`, drawn by `rig/motorcycleMesh.js` (render/cars.js).
+
+- **The lean**: the bike is an inverted pendulum on its contact line, h·φ'' = g·sin φ + v²·κ·cos φ.
+  Its rider balances it by steering: he wants the lean of the turn asked for (the bars'
+  curvature; no more than he dares lean, no more than the tyres grip) and steers the curvature
+  that brings the roll there. Steady in a bend that gives tan φ = v²/(g·R); to lean into a turn
+  the curvature is first the other way: the counter-steer falls out of it.
+- **Slow**: below ~1.2 m/s it cannot be balanced by steering (the bars' lock caps the curvature):
+  the rider's foot goes down; parked it stands on its side stand; nobody holding it, it tips over.
+- **Brakes** front and rear (the front most), the drive (a motorcycle's 48 kW over its speed, no
+  more than the rear tyre grips; a bicycle's rider ~420 W, its cranks turning), drag, rolling,
+  the slope.
+- **Wheelies** (Space held on the throttle: the front up on the rear wheel, too far and it loops
+  out), **hops** (a tap of Space) and **jumps**: on the ground it rises with the ground; where the
+  ground falls away faster than it would fly on (a ramp's lip) it leaves it, flies, lands: hard
+  or crooked, it goes down.
+- **Falls**: too much lean, a low-side (a lean the ground cannot hold), a hard landing, a crash
+  (what is ahead of its front wheel higher than a ramp: `collideBike`): its rider is thrown on at
+  its speed (`m.ejected`: sim/occupants.js flies and lands him, a ragdoll meanwhile). A crew's
+  rider gets up, walks back, picks it up and gets on again (`stepRiders`).
+- **The rider's clips** (operator/rig.js `bikeClipPose`): getting on (a leg over), riding (hands
+  on the grips, which turn with the bars; the figure tilted with the bike), the foot down,
+  pedalling, a wheelie, standing on the pegs (off road, in the air), the vault onto a moving
+  bike, falling off, one-handed aim and fire. `riderAnim` picks the clip from what the bike does.
+- **Skills** (ai/skills.js 'vehicles': cycling, cars, motorcycles, off road, stunts, shooting from
+  the saddle; ai/riding.js): a man takes a drive seat only of what he has learnt (`mayDrive`, in
+  `boardCar`); you may, unskilled, and it wobbles. With the stunt skill he runs at a bike and
+  vaults on (`startVault` / `stepVault`); with shootWhileRiding he fires from it, his rounds
+  scattered by `rideSpread` (one hand, its speed, in the air: ai/soldier.js aimPoint).
+- **You** (walk/bikeRide.js): E by it, W/S throttle and brakes (S at a standstill: walk it back),
+  A/D steer (it leans), Space hop (held: wheelie), click fires one-handed, R the engine, E off.
+- The showcase: `motocross` (a dirt track with kickers, a rider lapping it, a stunt rider vaulting
+  onto a bicycle, a spare motorcycle for you). Tests: test/motorcycle.test.js.
+
+## The people in a vehicle: getting in, and a crash
+
+- **Getting in** (sim/occupants.js): a crew set to walk in (a vehicle's `crewBoard`: 'walk in')
+  walk up to the doors of their seats; each reaches for the handle and pulls the door open (the
+  SUV's door swings on its hinge), turns and lowers himself into the seat, reaches out and pulls
+  the door shut; then he is in it, and the driver drives off (its route, its orders).
+- **A crash**: the vehicle's speed along itself, watched over the last 0.4 s: losing more than
+  4 m/s in that time is a crash (a hard stop loses at most ~3). The people in it feel its Δv:
+  belted (`belts` on) they are held, hurt only by a hard one; unbelted they hit the wheel, the
+  dash, the seat in front (hurt by it), and from 7 m/s (25 km/h) in a frontal one they go on at
+  the speed the vehicle had, through the windscreen: it bursts, its glass flying with them; they fly
+  over the bonnet, land (a landing at that speed: sim/impact.js), tumble and slide on, and lie
+  there hurt (limp while they fly: a ragdoll), then get up if they can. On the test track the SUV's
+  driver is unbelted: at the ram into the wall he goes through the windscreen.
+
 ## Vehicles on the rigid-body engine
 
 The engine itself is described in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#rigid-body-physics-srcphysics).
@@ -375,56 +430,3 @@ turned chunk to the grid (a voxel with no free cell is lost, counted in `sim.rig
 a chunk's fire and the air round it pause while it flies; chunk impacts do not yet crack what
 they hit; ragdolls are drawn only (the sim's casualty stays where he fell); boats and helicopters are carried by
 their own models (above).
-
-## The people in a vehicle: getting in, and a crash
-
-- **Getting in** (sim/occupants.js): a crew set to walk in (a vehicle's `crewBoard`: 'walk in')
-  walk up to the doors of their seats; each reaches for the handle and pulls the door open (the
-  SUV's door swings on its hinge), turns and lowers himself into the seat, reaches out and pulls
-  the door shut; then he is in it, and the driver drives off (its route, its orders).
-- **A crash**: the vehicle's speed along itself, watched over the last 0.4 s: losing more than
-  4 m/s in that time is a crash (a hard stop loses at most ~3). The people in it feel its Δv:
-  belted (`belts` on) they are held, hurt only by a hard one; unbelted they hit the wheel, the
-  dash, the seat in front (hurt by it), and from 7 m/s (25 km/h) in a frontal one they go on at
-  the speed the vehicle had, through the windscreen: it bursts, its glass flying with them; they fly
-  over the bonnet, land (a landing at that speed: sim/impact.js), tumble and slide on, and lie
-  there hurt (limp while they fly: a ragdoll), then get up if they can. On the test track the SUV's
-  driver is unbelted: at the ram into the wall he goes through the windscreen.
-
-## Two wheels: the motorcycle and the bicycle (PLAN3 AE)
-
-`models/motorcycle.js` (its `kind`: motorcycle or bicycle; its side, its crew) is a vehicle of
-`world.cars` (`sim/cars.js`, kind 'motorcycle' / 'bicycle') on its own dynamics,
-`sim/bikeDynamics.js`, drawn by `rig/motorcycleMesh.js` (render/cars.js).
-
-- **The lean**: the bike is an inverted pendulum on its contact line, h·φ'' = g·sin φ + v²·κ·cos φ.
-  Its rider balances it by steering: he wants the lean of the turn asked for (the bars'
-  curvature; no more than he dares lean, no more than the tyres grip) and steers the curvature
-  that brings the roll there. Steady in a bend that gives tan φ = v²/(g·R); to lean into a turn
-  the curvature is first the other way: the counter-steer falls out of it.
-- **Slow**: below ~1.2 m/s it cannot be balanced by steering (the bars' lock caps the curvature):
-  the rider's foot goes down; parked it stands on its side stand; nobody holding it, it tips over.
-- **Brakes** front and rear (the front most), the drive (a motorcycle's 48 kW over its speed, no
-  more than the rear tyre grips; a bicycle's rider ~420 W, its cranks turning), drag, rolling,
-  the slope.
-- **Wheelies** (Space held on the throttle: the front up on the rear wheel, too far and it loops
-  out), **hops** (a tap of Space) and **jumps**: on the ground it rises with the ground; where the
-  ground falls away faster than it would fly on (a ramp's lip) it leaves it, flies, lands: hard
-  or crooked, it goes down.
-- **Falls**: too much lean, a low-side (a lean the ground cannot hold), a hard landing, a crash
-  (what is ahead of its front wheel higher than a ramp: `collideBike`): its rider is thrown on at
-  its speed (`m.ejected`: sim/occupants.js flies and lands him, a ragdoll meanwhile). A crew's
-  rider gets up, walks back, picks it up and gets on again (`stepRiders`).
-- **The rider's clips** (operator/rig.js `bikeClipPose`): getting on (a leg over), riding (hands
-  on the grips, which turn with the bars; the figure tilted with the bike), the foot down,
-  pedalling, a wheelie, standing on the pegs (off road, in the air), the vault onto a moving
-  bike, falling off, one-handed aim and fire. `riderAnim` picks the clip from what the bike does.
-- **Skills** (ai/skills.js 'vehicles': cycling, cars, motorcycles, off road, stunts, shooting from
-  the saddle; ai/riding.js): a man takes a drive seat only of what he has learnt (`mayDrive`, in
-  `boardCar`); you may, unskilled, and it wobbles. With the stunt skill he runs at a bike and
-  vaults on (`startVault` / `stepVault`); with shootWhileRiding he fires from it, his rounds
-  scattered by `rideSpread` (one hand, its speed, in the air: ai/soldier.js aimPoint).
-- **You** (walk/bikeRide.js): E by it, W/S throttle and brakes (S at a standstill: walk it back),
-  A/D steer (it leans), Space hop (held: wheelie), click fires one-handed, R the engine, E off.
-- The showcase: `motocross` (a dirt track with kickers, a rider lapping it, a stunt rider vaulting
-  onto a bicycle, a spare motorcycle for you). Tests: test/motorcycle.test.js.

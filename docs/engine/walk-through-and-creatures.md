@@ -1,6 +1,8 @@
 # The walk-through, enemies and creatures
 
-Walking through a scene as a firefighter, the guards that hunt you, the dragon and the phoenix.
+Walking through a scene as a firefighter (through undergrowth, grass, water and mud, and up an
+overhanging rock face), the guards that hunt you and hyper-focus against them, the dragon and the
+phoenix, and the animals: working dogs; cats, squirrels and rabbits; mice, snakes and birds.
 
 ## Firefighter walk-through
 
@@ -113,6 +115,35 @@ leave boot prints (crawling: the marks of a body) that fade as it dries. Mud get
 first, the trousers in deep mud, all of you crawling, wet and dark, drying paler; wading washes it
 off. The agents' figures show it.
 
+### Climbing an overhang
+
+How you climb (holds, statics, the pump, the dyno) is in people-and-ai.md, *Rock climbing*. The
+*Crag* scene also has climbers of its own (models/climber.js: a veteran, a regular and an elite,
+each on a lane of a rock, up it, a rest on top, an abseil down and again; sim/climbers.js). A
+climber on a rock face (ai/climb.js, ai/climbAI.js; you on it: walk/rockClimb.js) keeps his body
+off the rock as climbers are taught to:
+
+- **Straight arms**: he hangs from his skeleton; his shoulders stay an arm's length out from the
+  holds, and the line of his spine 0.2 m off the face (his chest and face are in front of it).
+- **Feet on, body tension**: under an overhang his feet push on holds below him and nearer the
+  wall while his core holds his hips 0.25–0.45 m off the face, his body along it, leaning back as
+  the rock leans out over him (never upright into it).
+- **Drop knee and hooks**: a foothold out to the side at knee height is taken with a drop knee
+  (that knee turned in and down, that hip turned in to the wall: the hips come closer, 0.2 m);
+  one at the hip's height or above with a heel hook or a toe hook (pulling his hips in).
+- **Flagging**: a foot with no hold put out to the side as a counterweight.
+- **Hips before hands**: his hips go over first, then the hand or foot.
+- **Feet off**: when no stance holds him with his feet on, they cut loose and he hangs straight
+  below his hands, swinging under them (an overhang slopes away below: the rock does not touch
+  him). All his weight is on his arms, so he pumps out fast; he gets a foot back on first.
+
+He is drawn with his whole body turned about his hips onto the line of his torso (his pelvis and
+legs with it, not only his spine bent), his pelvis turned on a drop knee, his knees and elbows
+pointed away from the rock. One who comes off (pumped out, a hold gone) falls limp, as a ragdoll,
+through the air with the push off and the swing he had; lands, hurt by the height (sim/impact.js
+bodyLanding: the first 2 m are nothing much); lies a moment and gets up, or, hurt badly, stays down
+a while; then walks back to the foot of his lane and goes again (sim/climbers.js).
+
 ### Enemies
 
 Some scenes (the catacombs, below deck on the carrier, the island, the spaceship) have guards
@@ -152,6 +183,15 @@ other and you. They:
 - are hurt by arrows, rockets, blasts, heat and **falling debris**. A branch or ceiling
   part hits with its real mass and speed (½·m·v²), so a burnt-off oak limb is dangerous.
   The same applies to you.
+
+### Hyper-focus
+
+Hold **P** (rebindable; the gamepad's R3): time slows round you (the world at a quarter of its
+speed, you at half: quicker than it), the sound goes dull and the view narrows, and you see the
+enemies' bodies through their cover as the echo camera does (their bones, vessels and organs), to
+place the shot. It runs on a reserve (6 s), which refills slowly after; spent, it ends. Agents with
+the skill (the military tree's 'Hyper-focus') take it in a tight moment (a man in their sights within
+15 m, or 40 m when hurt): their shots go about three times closer while it lasts (sim/focus.js).
 
 ### The dragon (island)
 
@@ -314,15 +354,6 @@ sniff with its nose to the ground, bark, bite and hold, pant after a run).
   place, it searches round it; at a contact, a hunting dog is sent; what it finds becomes the
   squad's (an investigation, the threat moved there). Its barks are not news to its own side.
 
-### Hyper-focus
-
-Hold **P** (rebindable; the gamepad's R3): time slows round you (the world at a quarter of its
-speed, you at half: quicker than it), the sound goes dull and the view narrows, and you see the
-enemies' bodies through their cover as the echo camera does (their bones, vessels and organs), to
-place the shot. It runs on a reserve (6 s), which refills slowly after; spent, it ends. Agents with
-the skill (the military tree's 'Hyper-focus') take it in a tight moment (a man in their sights within
-15 m, or 40 m when hurt): their shots go about three times closer while it lasts (sim/focus.js).
-
 ### Cats, squirrels and rabbits
 
 An animal (models/animal.js: a house cat, a tiger, a leopard, a lion, a red or grey squirrel, a
@@ -350,32 +381,6 @@ long ears and white scut).
 
 The *Wildlife* scene (`?scenario=wildlife&walk=1`): a meadow by a copse with rabbits, squirrels,
 two cats on a crate and a wall, and a tiger at the far end that hunts you.
-
-### Climbing an overhang
-
-A climber on a rock face (ai/climb.js, ai/climbAI.js; you on it: walk/rockClimb.js) keeps his body
-off the rock as climbers are taught to:
-
-- **Straight arms**: he hangs from his skeleton; his shoulders stay an arm's length out from the
-  holds, and the line of his spine 0.2 m off the face (his chest and face are in front of it).
-- **Feet on, body tension**: under an overhang his feet push on holds below him and nearer the
-  wall while his core holds his hips 0.25–0.45 m off the face, his body along it, leaning back as
-  the rock leans out over him (never upright into it).
-- **Drop knee and hooks**: a foothold out to the side at knee height is taken with a drop knee
-  (that knee turned in and down, that hip turned in to the wall: the hips come closer, 0.2 m);
-  one at the hip's height or above with a heel hook or a toe hook (pulling his hips in).
-- **Flagging**: a foot with no hold put out to the side as a counterweight.
-- **Hips before hands**: his hips go over first, then the hand or foot.
-- **Feet off**: when no stance holds him with his feet on, they cut loose and he hangs straight
-  below his hands, swinging under them (an overhang slopes away below: the rock does not touch
-  him). All his weight is on his arms, so he pumps out fast; he gets a foot back on first.
-
-He is drawn with his whole body turned about his hips onto the line of his torso (his pelvis and
-legs with it, not only his spine bent), his pelvis turned on a drop knee, his knees and elbows
-pointed away from the rock. One who comes off (pumped out, a hold gone) falls limp, as a ragdoll,
-through the air with the push off and the swing he had; lands, hurt by the height (sim/impact.js
-bodyLanding: the first 2 m are nothing much); lies a moment and gets up, or, hurt badly, stays down
-a while; then walks back to the foot of his lane and goes again (sim/climbers.js).
 
 ### Mice, snakes and birds
 

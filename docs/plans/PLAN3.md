@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z (in part: cats, squirrels, rabbits), AA–AG **done**; AH in work; Z done in part (deer, boar, fox, horse, cattle, sheep open) (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–Y **done**; Z done in part (deer, boar, fox, horse, cattle, sheep open); AA–AH **done** (AH's remainders open: the cranes and carriers moving, residents riding the buses, residents using the furniture's seats and beds). The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -404,9 +404,22 @@ vegetation; water level; roads. Stored in the terrain object (undo, save as befo
 
 ## Phase AH — the Port city: the harbour, the highway and a living city
 
-**Status: In work**, three domain agents (the user's request of 2026-11-18: "a whole city next to the
-dockyards, with a highway linking both… every building, apartment with levels, furniture, stairs,
-doors, windows, bookshelves… and people really live in it, have day and night chores and traffic").
+**Status: Done.** src/portCity.js (the world: the harbour, the highway and the city as places on one
+coast, signposts between them; `?scenario=portCity&deploy=harbour`, `highway`, `city`), models/portCoast.js
+(the coast, the land and the sea), models/port.js (the container terminal: quay, gantry cranes, the
+moored ship, stacks, straddle carriers, reefers, rail spur, gate); src/city/layout.js, plan.js,
+furnish.js, cityPlace.js, models/cityBuilding.js, models/cityStreets.js (the city: its roads and blocks,
+its buildings as shells in the city's place, each one's inside a place of its own on a 0.2 m grid,
+furnished floor by floor); src/city/life.js, streets.js, indoor.js, traffic.js, render/cityLife.js (the
+residents' days and nights by the world's clock, fleeing danger and calling the services, the traffic
+by lanes, lights and give-ways, the near ones people and cars of the world). test/portCity.test.js,
+test/cityBuildings.test.js, test/cityLife.test.js. Open: the cranes and the straddle carriers do not
+move (PLAN2 J's "cranes lifting, carriers driving"); nobody rides the buses; the residents do not yet
+use the seats and beds src/city/furnish.js lays out (their spots come from the rooms' rectangles).
+Listed in [docs/TODO.md](../TODO.md#open-plan-items). Built by three domain agents (the user's request
+of 2026-11-18: "a whole city next to the dockyards, with a highway linking both… every building,
+apartment with levels, furniture, stairs, doors, windows, bookshelves… and people really live in it,
+have day and night chores and traffic").
 
 - **Scenery** (branch portWorld): the Port city world (src/portCity.js, scene `portCity`): the harbour
   after Antwerp's container terminal (PLAN2 J: quays, gantry cranes, stacks, a ship, the gate, rail), a
