@@ -2,7 +2,7 @@ import { SUV_PARTS } from '../models/suv.js';
 import { carRot } from './carPhysics.js';
 
 /**
- * The SUV's parts in a crash (PLAN.md 11 steps 7, 9, 10): what each takes, dents, swings and tears.
+ * The SUV's parts in a crash (docs/plans/PLAN1.md 11 steps 7, 9, 10): what each takes, dents, swings and tears.
  *
  *  - An impact (a wall, another car: sim/cars.js) at a point goes to the part there (the
  *    outermost there: a door before the shell under it). Below the part's strength it dents it:

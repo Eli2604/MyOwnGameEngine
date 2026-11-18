@@ -1,7 +1,7 @@
 import { makeCar, sfx, startEngine, G } from './carPhysics.js';
 
 /**
- * A large luxury SUV's dynamics (PLAN.md 11), per wheel (opt-in: spec.dyn 'multibody'; the old
+ * A large luxury SUV's dynamics (docs/plans/PLAN1.md 11), per wheel (opt-in: spec.dyn 'multibody'; the old
  * cars keep sim/carPhysics.js's axle model). Pure: numbers in, numbers out.
  *
  * The class: ~4.93 m long, 1.98 m wide, 1.70 m high, 2.90 m wheelbase, ~2.1 t, a turbo V6 (~250
@@ -178,7 +178,7 @@ function groundAt(c, env, x, z, from) {
 /** Where along the wheel (×R ahead of its centre) its cast samples the ground. */
 export const CAST = [-1, -0.9, -0.75, -0.45, -0.2, 0, 0.2, 0.45, 0.75, 0.9, 1];
 /**
- * The wheel cast against the ground (PLAN.md 11 step 4): its circle (radius R, in the plane it rolls
+ * The wheel cast against the ground (docs/plans/PLAN1.md 11 step 4): its circle (radius R, in the plane it rolls
  * in) against the ground under points ahead of and behind its centre. The ground it stands on
  * as if flat: the most its circle is pushed up by any of them ({ y }), and which way that push
  * leans (`lean`: dx/h of the point that pushes most: a kerb ahead pushes it back and up, so it

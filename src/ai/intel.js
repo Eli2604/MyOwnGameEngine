@@ -2,7 +2,7 @@ import { posed, toLocal } from '../sim/anatomy.js';
 import { hasRadio, radioOf } from './comms.js';
 
 /**
- * The headset camera and the command's intel board (PLAN.md 7).
+ * The headset camera and the command's intel board (docs/plans/PLAN1.md 7).
  *
  * A man with a headcam (ai/loadout.js `headcam`: a small camera on the left ear cup of his
  * headset, cabled to his radio) streams what he sees to the command of his side while he is

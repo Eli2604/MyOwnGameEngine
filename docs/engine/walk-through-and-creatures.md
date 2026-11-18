@@ -1,0 +1,238 @@
+# The walk-through, enemies and creatures
+
+Walking through a scene as a firefighter, the guards that hunt you, the dragon and the phoenix.
+
+## Firefighter walk-through
+
+Press **Walk through as a firefighter** (made for the hallway scenario, but it works in any
+scene). You walk in first person wearing breathing apparatus:
+
+- **Interacting:** **E** opens or closes the nearest door, or picks up the wall extinguisher
+  (slot 4) or the hose reel (slot 5, which only reaches as far as its 30 m hose). It also
+  climbs through a hatch or ladder into another part of a ship, or into the jet. **O**
+  floods the room you are in with inert gas. **F** strikes what is in front of you, which
+  breaks glass loudly. At a locked door with a glass panel, break the glass and press E:
+  your arm reaches through and opens the door from the other side.
+- **Controls:** WASD to move, the mouse to look, Shift to hurry, and **C to crawl**. Below
+  the smoke layer you can see further and it is cooler.
+- **Handheld tools:** 1 / 2 / 3 select the hose (fog nozzle), the fire torch or a hand
+  grenade, and the left mouse button uses them. **6 is a bow with fire arrows**: hold the
+  button to draw (a longer draw shoots faster) and release to shoot. An arrow sticks in what
+  it hits and sets it alight (it burns about 25 s), goes through windows and breaks them,
+  and wounds enemies. **7 (or Q, to swap to it and back) is a rifle**: it fires while you hold
+  the button, 30 rounds to a magazine, and R reloads. Hold the **right mouse button** to bring it
+  up to your eye: you look along its reflex sight (a red dot), the view zooms in a little, the
+  mouse turns you more slowly, shots go where the dot is, and you walk more slowly.
+- **M takes the mask off or puts it back on.** Either takes about a second: your hand goes up to
+  it, the straps, the face piece over your head and the demand valve sound as it comes off or
+  clicks back in. With the mask off you breathe the air round you, not the cylinder. Smoke,
+  hot gas (above about 60 °C it burns the airway), too little oxygen and radiant heat on your
+  face all hurt you. Smoke makes your eyes sting and water (the view blurs) and you cough.
+  Under water you hold your breath for about half a minute. The display in the visor goes
+  with the mask: you see only your health and what you hold. Put back on, the mask mists up
+  for a moment.
+- **T** toggles the thermal imaging camera, which sees through smoke. **L** toggles the
+  helmet lamp.
+- **Water:** you wade through water (it holds you back), swim with your head out where it is
+  deep and there is air above it, and walk the bottom in full gear where the space is flooded
+  to the ceiling. Under water the mask is your only air (you use more of it); without air or
+  with a broken mask you drown. The sea pouring in through a hole pushes you away from it.
+- **Health:** hot gas and radiant heat get through the turnout gear, flames can set your gear
+  alight (crawl to roll it out, or get water on yourself), falling and flying debris hurt,
+  and running out of air or breathing smoke through a broken mask is deadly. At zero health
+  you collapse and can try again.
+- **The visor:** cracks from heat and from things falling on you, and can fail completely, so
+  that air leaks and smoke gets in. Bright light (the fire, the sun) gives glare and a ghost
+  reflection, and the helmet lamp lights up thick smoke in front of you.
+- **Mask display:** your remaining air (consumption depends on effort and heat), the gas
+  temperature at your face, a visibility estimate, and warnings. The visor fogs up in
+  steam and its edges glow red when it gets too hot.
+- **Sound:** generated live, with no audio files: the breathing apparatus (demand-valve
+  click, inhale, exhale; faster when you work hard or get hot), positional fire roar and
+  crackle, the hiss of a gas jet, the hose, the low-air whistle, a heartbeat under heat
+  stress, breaking glass, the bow, enemies' footsteps and shouts, and the jet engine. A blast
+  (a grenade, a rocket) has a sharp crack, the bang, a deep boom and a rumble with echoes, then
+  the debris coming down. It arrives as late as sound takes to travel and is duller from far
+  off. Close by it deafens you for a moment and your ears ring.
+
+### Enemies
+
+Some scenes (the catacombs, below deck on the carrier, the island, the spaceship) have guards
+in them: soldiers with human proportions (render/enemies.js) in olive fatigues and grey armour:
+a plate carrier with webbing and pouches, shoulder plates, elbow and knee pads, shin guards,
+gloves and boots; a helmet with ear guards, a dark glass visor and a breathing filter; a power
+pack and a bullpup rifle. They walk and run with knees and elbows, carry the
+rifle at low ready and raise it when they investigate, hold up a torch to set a lure fire,
+burn, and fall. A light strip under the visor shows what they are up to: cyan on patrol, amber when they come to
+look, red once they have seen you. The guards of one post go as a team, as soldiers do: one
+leads, the others follow in file on the way he went, about 3.5 m apart (not bunched, where one
+burst or one grenade would get them all). When the leader goes to look at something, the others
+hold back at that distance and cover him; when he turns back the way they came, the file turns
+round and the last man takes the point. No two bodies stand in one place: they step round each
+other and you. They:
+
+- **patrol**: around where they start, at random spots inside a **patrol area**, or along a
+  **guard round** (the corners of the area, in turn). Areas are set per enemy group (Patrol,
+  area width and depth, offset) and shown as red outlines with the markers, or drawn in the
+  editor (a path of waypoints with stops and paces, an area of any shape, a leash: *Patrols*
+  in the editor section; `ai/patrol.js`). After
+  investigating or luring they go back to their area.
+- **hear noises**: breaking glass, doors, explosions, arrows hitting, rockets.
+  They go to look where a noise came from. Loud noises carry further. An explosion brings
+  them running, and they search round the place for a while before going back.
+- **see you** unless smoke or walls are in the way. They shout, keep their distance, and
+  try to **lure you** by lighting something nearby (rags, coffins, boxes) with a torch, out
+  of your reach, and then pull back.
+- **notice your light**: underground, a spot lit up by your helmet lamp that they can see,
+  and that no torch explains, makes them come and look (switch the lamp off with L; the
+  thermal camera still works).
+- **use doors**: their routes go through any door they can open (not locked ones). They push
+  a closed door open when they reach it, and most of them close it behind them once they are
+  through (not when someone is in the doorway).
+- **avoid fire**: their path finding (A* on a 0.4 m grid) treats hot gas, flames and thick
+  smoke as costly. They flee from heat, and catch fire and burn like you do.
+- are hurt by arrows, rockets, blasts, heat and **falling debris**. A branch or ceiling
+  part hits with its real mass and speed (½·m·v²), so a burnt-off oak limb is dangerous.
+  The same applies to you.
+
+### The dragon (island)
+
+A dragon lives on the island (models/dragon.js for its lair and route, ai/dragon.js for how it
+moves and hunts, render/dragon.js for how it looks). It is about 9 m from nose to tail, with a
+13 m wingspan, and is built from real animals:
+
+- **Skin like a fish.** Overlapping cycloid scales cover it, each free edge facing the tail,
+  with growth rings and a lip where the scale lifts over the next row (painted and bump
+  mapped). It is countershaded like a tarpon or a carp: a dark back, metallic flanks and a pale
+  belly, with a lateral line. A wet clearcoat and thin-film iridescence make the scales shine
+  the way real ones do. A fin of bony rays runs along its back, its tail ends in a fin above
+  and below, and gill covers sit behind its jaws. The *Scales* option picks bronze, tarpon or
+  koi colours.
+- **Teeth after the great white shark.** They are flat, serrated triangular blades, broad in
+  the upper jaw and narrower and more pointed in the lower. They stand in two rows: the
+  working row upright and the replacement row folded back behind it.
+- **The head** is that of a big monitor lizard: slit-pupilled eyes under bony brows, swept-back
+  horns, and a forked tongue that flicks out to taste the air. Before it breathes fire its
+  throat glows through the scales.
+- **It crawls like a lizard.** Its legs sprawl out to the sides, and the diagonal pairs (left
+  front with right hind) step together. Its trunk swings side to side in a standing wave and
+  a travelling wave runs down its tail. It lies down to rest, chin and belly on the ground.
+  It runs at up to 5.5 m/s, faster than you. It swims across the canal, and it climbs walls
+  and roofs, belly to the wall, its body draping over the edge behind it.
+- **It flies like a bird.** Its wings are built like a bird's, with an arm, a forearm and a
+  hand. Long bony fin rays stand in for the flight feathers, and the outer ones part at the
+  tips like an eagle's primaries. On the ground the wings fold in a Z against its flanks. To
+  take off it crouches and leaps. It flaps to climb and glides to come down, and banks into
+  its turns (tan bank = v·ω/g). On the upstroke the wrist flexes and the wing shortens. It
+  flares with deep wingbeats to land. It cannot hover, so from the air it attacks in passes.
+- **Fire.** A gland in its throat feeds a jet of burning liquid (with a wind-up: the throat
+  glows and the jaws open). In the simulation this is a real directional jet flame of about
+  3.5 MW. It burns oxygen, heats the air, radiates, stops at the first solid it meets and sets
+  that alight, and the splashed fuel burns on there. Whoever is in it catches fire, you
+  included. The gland empties after a few bursts and slowly refills.
+- **It devours.** It lunges and the jaws snap shut. The prey, a guard or you, is held crosswise
+  in its jaws and then swallowed. In the walk-through you see out past its teeth until it
+  swallows. Afterwards it is sated for a minute and goes back to its round.
+- **Senses.** It sees far further than a guard, but walls, smoke and foliage block its view.
+  Sight is traced voxel by voxel, so even a single course of roof tiles met at a slant blocks
+  it. Inside a building it sees you only through a way in for the eye: an open door, a hole,
+  an unfinished wall, a window still without glass, or a glazed window from within about 20 m
+  (the stained glass is coloured and the inside is dim). Guards trace their sight the same way.
+- **It breaks in.** If it saw you and you hide in a building, it does not give up: for about
+  45 s it stays and breaks the place open. It breathes fire on the walls, the door and the
+  roof, and what burns catches. It also climbs onto the building, rears up and comes down
+  with its whole weight. Tiles, boards and glass go first, brick and stone crack and give
+  after a few stamps, and what breaks falls in, possibly onto you. When the roof over you is
+  gone you are in the open, and it comes for you. Steel decks and hulls do not give. Landing
+  on a roof hits it hard too: its weight on all four feet breaks boards and tiles and cracks
+  stone, more the faster it comes in, so a roof it keeps landing on gives way.
+  Resting, it only notices what comes close. Blasts wake it, and it remembers who hurt it.
+- **Its feet are heard.** Every time a diagonal pair of feet comes down there is a thud, heavier
+  when it runs and heaviest when it lands on all four. The guards hear it too, and its
+  wingbeats, its roar and its swallowing are heard as well. Guards run from it.
+- **Wounds.** Fire does not hurt it. Fire arrows do, and so do rockets and blasts. Where a hit
+  lands decides what it does: hit zones (head, neck, chest, belly, tail, each wing, each leg)
+  follow its pose as tapered capsules, each with a damage multiplier (the head ×2.5, the wings
+  ×0.3) and a bleeding rate. A wound bleeds as a soldier's does: its health drains (it heals
+  only once the bleeding has stopped), blood drips from the wound (a trail of drops on the
+  ground under where it crawls or flies), sprays onto what is behind the hit, and stains its
+  scales. Badly hurt, it flies back to its lair to rest and heal. Killed, it falls out of
+  the sky and lies on its side.
+- **Its wings** tear: each counts the full damage of what hits it (WING in ai/dragon.js: three
+  arrows or four bullets make a wing badly hurt, twice that makes it useless; a rocket or a
+  close blast at once). A badly hurt wing beats weakly and hangs half folded: in the air the
+  dragon comes down at once, as steeply as it can, on open ground ahead (anywhere, if there
+  is none), and it cannot take off until the wing mends (lying still, a few minutes). A
+  useless wing does not beat at all: it falls, the good wing flailing, spinning towards the
+  bad one, and crashes (the faster it comes down the more it hurts; it breaks what it lands
+  on). The rig page's Dragon tab has both as acts (*Wing hit: lands*, *Wing shot: falls*).
+
+**Its route** is set on the dragon object (*Route*) as waypoints in the zone's metres:
+`"x,z action; x,z action; …"`. The actions are:
+
+- `rest`: lie down for a while.
+- `climb`: crawl up and over whatever is there (walls, a roof, a steep hilltop). It goes round
+  trees.
+- `sniff`: stop and taste the air. At a stairway it looks in.
+- `fly`: fly there and land.
+
+Without one of these it crawls. Where there is no way on foot, it flies. On the island the
+default round is:
+
+`18,12 rest; 30,12.5 climb; 14.2,24.6 climb; 23,29 sniff; 18,12 fly rest`
+
+1. It rests on the terrace on the hillside.
+2. It crawls up to the hilltop.
+3. It swims the canal to the church, climbs its east wall, crawls over the roof to the crossing
+   and climbs down the far side.
+4. At the stairs down to the catacombs it stops and looks in.
+5. It flies back to the hill and lies down again.
+
+Seeing prey, a noise or a wound interrupts the round, and afterwards it goes on. With an
+empty route it rests in its lair, now and then flies round the island, lands somewhere to
+crawl about, and goes home.
+
+### The phoenix (catacombs)
+
+At the far end of the catacombs a short gallery ends in a dungeon cell behind a locked gate
+of iron bars, and in it, on a stone perch, sits a phoenix: a bird of fire about 1.6 m across
+the wings (models/catacombs.js `phoenix` for the cell, ai/phoenix.js for what it does,
+render/phoenix.js for how it looks). Get it out:
+
+- **The key.** One guard on the round past the cell, the jailer, carries the key ring at his
+  belt (Enemies › `key`). Kill him and he drops it; take it with **E**, then **E** at the gate.
+  A blast that breaks the bars also opens it.
+- **Caged**, it watches you, calls to you the first time it sees you and now and then spreads
+  its wings in the cell. Its light throws the shadows of the bars down the gallery.
+- **Freed**, it flies after you through the passages, a couple of metres behind, low under
+  the ceiling (the guards' path finding, at flight height). It goes round shut doors where
+  there is a way, and otherwise waits at one and calls until you open it: it cannot open
+  doors itself.
+- **The guards** see it by its own light, shout and shoot at it when they do not see you.
+  Bullets and blasts hurt it. Fire does not, since it is made of fire.
+- **Killed**, it bursts into flame (a real flame in the simulation, which can light what is
+  close by) and falls to a heap of glowing ash. About 11 s later it is born again from the
+  ash and goes on.
+- **Out:** lead it to the foot of the entrance stairs and it flies up them and out of the
+  catacombs, free.
+
+Every feather is a flame: white-gold at the root, orange along the vane, crimson at the tip,
+where it breaks up into flickering tongues of fire (a shader). The wings are built like a
+bird of prey's (arm, forearm, hand; they beat with the wrist flexing on the upstroke and
+fold along the back when it sits). It has a train of flame streamers for a tail, a crest of
+fire, a golden hooked beak and white-hot eyes, and it sheds flames and sparks as it flies.
+Its cry is a raptor's scream, made live like the other sounds.
+
+**Its hit zones** (`ai/phoenix.js` `PHOENIX_ZONES`): body, head (×1.5), the wings (×0.6, only
+when spread) and the tail (×0.4), capsules that follow its pose; a guard's round does 22 times
+the zone's multiplier.
+
+**On the rig** (Object › *Phoenix*, `rig/phoenix.js` and `rig/phoenixStage.js`): the same AI
+and renderer on a stone perch in a field of its own, at dusk so its light shows. Its acts as
+buttons: perch (it watches you, the camera), spread wings, call, take off, fly, hover, glide
+(wings spread and still), bank, dive (a stoop with the wings half folded, its fire flaring as it
+pulls out), flame burst, land on the perch, settle on the ground, burst into flame (dies, lies in
+its ash and is born again) and rise from the ashes; a speed control; wing span, flames, size and
+flight speed; its hit zones shown and adjusted (radius, damage), and damage on click.
+`?mode=rig&phoenix=1&pact=dive&pzones=1` opens it (also `&pspan= &pheat= &psize= &pfly=
+&phits=head &psteps=n &pfollow=1 &pdark=0`).

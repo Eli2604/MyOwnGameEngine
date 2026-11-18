@@ -1,7 +1,7 @@
 import car from './car.js';
 
 /**
- * A large luxury SUV (PLAN.md 11): the class of a ~4.93 m, 2.1 t all-wheel-drive SUV with a turbo
+ * A large luxury SUV (docs/plans/PLAN1.md 11): the class of a ~4.93 m, 2.1 t all-wheel-drive SUV with a turbo
  * V6, an 8-speed automatic and air suspension; an original vehicle ("Luxury SUV"), no brand's.
  *
  * Its body is the car model's (models/car.js) at its size; it drives on its own dynamics, per

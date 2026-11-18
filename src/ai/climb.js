@@ -1,7 +1,7 @@
 import { HOLD_KIND, faceFrame, holdsNear } from '../models/climbRock.js';
 
 /**
- * The climber on a rock face (PLAN.md 5), pure: in the rock's own frame (models/climbRock.js:
+ * The climber on a rock face (docs/plans/PLAN1.md 5), pure: in the rock's own frame (models/climbRock.js:
  * x across, y up, the face looking along +z, leaning by `lean`).
  *
  * State: four limbs, each on a hold (models/climbRock.js extractHolds) or smearing on the face

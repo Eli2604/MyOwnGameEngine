@@ -1,0 +1,93 @@
+# Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
+
+Status: phases M–O **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+
+Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
+takes the vegetation further: a whole forest that changes with the climate up a valley, the
+terrain editor painting vegetation on its own, and people that move through the plants and
+are heard doing it. Each piece: implement, node tests, a browser check where it is visual,
+commit; the full suite at each phase end.
+
+## Phase M — a forest across the Fantasy world's valley
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- **The forest** fills the valley of the Fantasy world (`src/fantasyWorld.js`,
+  `models/fantasyIsland.js`), from the river up to the mountains, instead of the one stand in
+  the fog valley. It is laid out by **bands of height and climate**, blended at their edges (no
+  hard lines: the species mix shifts over tens of metres, with outliers up and down a band):
+  - **Near the river, in the south**: warm, humid and often rainy, a **rainforest** in layers:
+    emergent trees over a closed canopy, an understorey of palms, tree ferns and young trees,
+    lianas and epiphytes on the trunks, buttress roots, a shaded floor of ferns and leaf litter.
+  - **Higher and colder**: a broadleaf forest (the existing species: oak, maple, birch, lime),
+    then mixed with conifers.
+  - **The mountain**: vegetation adapted to the cold: a **conifer** belt (pine, spruce, fir:
+    narrow crowns that shed snow), thinning to krummholz at the tree line, then **dwarf shrubs**
+    (heather, juniper, dwarf willow), **alpine meadow**, and **bare rock and snow** at the top.
+- **The climate per zone** comes from the weather zones (`models/weatherZone.js`,
+  `render/weatherZones.js`; PLAN2 phase E): the south of the valley warm, humid and often wet
+  (a rain zone with frequent showers), cooling with height (a lapse rate of ~6.5 °C per km on
+  the zone's temperature), snow lying above a height on the mountain. The trees' seasons
+  (PLAN2 phase B) run on their zone's temperature, so the mountain's leaves turn and fall
+  earlier and the rainforest stays green.
+- **Species as data** (`models/treeKinds.js` species table): each new species its shape (crown,
+  branching, leaf or needle, bark), its leaf colour through the year, its fuel (moisture, how
+  readily it burns: a wet rainforest barely; a dry conifer crown in a crown fire), and the band
+  of height and temperature it grows in.
+- **Cost**: a forest of this size is far more than the voxels of a place can hold. Only the
+  place you are in is voxels (trees as objects of their kind, as today); the rest is drawn as
+  instanced trees and ground cover with distance detail (`render/trees.js`), standing in for
+  what is not built, so a fire can still start anywhere you go.
+- Tests: the species chosen at a height and temperature (rainforest by the river, conifers and
+  dwarf shrubs on the mountain, none on the snow); the blend at a band edge; a zone's
+  temperature by height; the leaf season by the zone's temperature; the instance count within
+  a budget.
+
+## Phase N — vegetation in the terrain editor
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- The terrain editor (`editor/terrainPanel.js`, the terrain's **areas** in `models/terrain.js`)
+  gets **vegetation** per terrain and per area: **flowers**, **grass**, **sand**, **stones**,
+  **shrubs** and **trees** (by species, from the species table of M).
+- Each layer has its **properties**: **density** (per m²), **age** (procedurally bigger and
+  older: a young tree slender with few branches, an old one broad with a thick trunk and dead
+  wood; old grass tussocky), **size variation**, and a **seed** (the same seed, the same
+  scatter).
+- **Painting and scattering**: a brush paints a layer onto an area (add, erase, its density as
+  the brush's strength), or a layer fills a whole area; the scatter keeps a minimum spacing per
+  kind (no two trunks in one place; shrubs not under a trunk), follows the slope (no trees on a
+  cliff, stones gathering at its foot) and the ground (no grass on rock, sand where it is
+  sand).
+- **Saved with the scene** as the layers and their parameters, not as the placed plants: the
+  scatter is rebuilt from the seed. A plant moved or removed by hand is kept as an exception.
+- Tests: the same seed gives the same scatter; density per m² within a tolerance; no plants on
+  a too-steep slope; age makes a tree bigger and older; a hand-removed plant stays removed after
+  a reload.
+
+## Phase O — people among the plants
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- **Going through**: the player and the agents push **branches and leaves** aside as they pass
+  (each branch a spring that the body's capsule pushes away, by its stiffness: a twig gives, a
+  bough stops you), and they **spring back** behind them; tall grass and shrubs bend and rise
+  again. Thick undergrowth slows a walker (its density and stiffness), and the path finding
+  pays for it.
+- **Cutting**: with a **machete** (a new hand tool for the player and a skill for the agents)
+  a branch, a shrub or a liana is cut where it is struck: the cut part falls (a body, then
+  litter) and the stump **stays cut**. A cut path stays open.
+- **Sound from the physics** (`audio/physics.js`): the **rustle** of the leaves by how many
+  are moved and how fast, the **swish** of a branch springing back, the **snap** of twigs by
+  their size and the speed they are bent or stepped on (a thin dry twig a sharp crack, a green
+  one a soft creak), the chop of the machete. The guards hear it (a noise event, like
+  footsteps), so creeping through slowly is quieter than pushing through.
+- Tests: a branch pushed aside springs back to rest; a cut branch stays cut and its part falls;
+  the snap's loudness and pitch by twig size and speed; a guard hears a man pushing through
+  fast and not one creeping.
+
+## Order
+
+M → N → O. N builds on the species of M; O works on any vegetation, but is best seen in M's
+rainforest. Each phase ends with the engine docs ([docs/engine](../engine/README.md)),
+[docs/TODO.md](../TODO.md), the showcase page updated, and the node tests green.

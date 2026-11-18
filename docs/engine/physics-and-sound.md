@@ -1,0 +1,350 @@
+# Impacts, rigid bodies, floating and sound
+
+Forces and damage, blasts, sound synthesised from the physics, floating by Archimedes, and the rigid-body engine with its ragdolls.
+
+## Impacts: force, damage, shockwaves
+
+`sim/impact.js` is one model for every collision: a kick, a punch, a judo throw, a soldier
+landing from a drop or a roll, a body falling, the dragon coming down from the sky or stamping, a
+loose drum it threw hitting the ground, a jet crashing, a car door slamming, a fragment hitting a
+wall. From the masses (reduced mass μ), the closing speed v and the two materials it works out
+the impulse J = μ(1+e)v (e, the restitution, from the materials' hardness and damping), the
+energy ½μv², the contact time (Hertz contact of the two materials: tens of µs steel on steel,
+~0.1 s flesh on soil; a roll spreads a landing over ~0.35 s) and the mean force F = J / t. What it
+does follows from those: blunt trauma to a person (logarithmic in the energy taken, more to the
+head, less through armour and in a long contact; a landing on your feet is harmless up to
+~6.5 m/s), a stagger or a knock-down by the change of speed it gives him (0.6 / 1.5 m/s), loose
+objects knocked flying, voxels crushed (`sim/crush.js`) and, from ~4 kJ on, a **shockwave**
+through the ground of radius 0.25·E^⅓ m (a dragon landing ~10 m, a jet crash ~60 m): a ring of
+dust and clods kicked up (drawn by `render/debris.js`), people near it staggered (close in,
+knocked down), loose things jumping (`render/loose.js`), the camera shaking with the distance
+(`shakeAt`). Every impact is an event (`{ type: 'impact', force, impulse, energy, materials,
+db, ... }`) and, when big, a `shockwave`.
+
+    impact(simOrWorld, { pos, normal, mass, velocity, massB, materials: ['flesh', 'soil'], scale, contactTime, source, target, zone, kind, effects })
+    computeImpact(o)                                   // the physics only (the rig's readout)
+
+**Force ×**: every impact's closing speed is multiplied by its act's and its object's Force ×
+(so the impulse and force ×, the energy ײ). Each act with a contact declares it in
+`rig/objects.js` `ACT_IMPACTS` (`{ t, part, material, target, v }`: when as a fraction of the
+act, which body part, what it hits); the Rig stage measures the part's speed off the animation,
+takes its share of the body's mass (`PART_MASS`: a fist ~5 %, a foot ~12 %, a landing body all of
+it) and shows a **force indicator**: the force in N on a bar, the impulse, energy, contact time,
+damage, knock-down, shockwave radius and the dB, an arrow at the contact and a ring for the
+shockwave, the Force × of the act and of the object as sliders, and (Sound on) the sound. The
+dragon's come from the simulation's own code (`ai/dragon.js impactOf`: landing, stamp, crash,
+falling dead), the jet's crash when it reaches the ground, a car door when it slams. In the
+world editor the dragon, the squad and the enemies have a *Force ×* parameter. Wired in the
+world: the dragon's landings, stamps and crashes, the jet crash (`sim/jetDamage.js`), parkour
+drops, vaults and rolls (`ai/squad.js`, `ai/enemies.js`, your own in the walk-through), a man
+falling dead, debris hitting people (`ai/enemies.js`) and walls (`sim/vessels.js`), and
+whatever the dragon throws (`ai/dragonAir.js`).
+
+**Blasts and the ground**: a blast at the ground digs a crater in loose ground (soil,
+sand, grass, gravel), ~0.8 m · (TNT kg)^(1/3) across (0.4 m for a grenade), throwing the
+earth up and out into a rim; the island's ground is at least 0.6 m deep, so it is never
+holed through. Thin built-in sheet (floorboards, boards, hull plating) is torn out further
+from a blast than solid construction; steel deck plate takes a rocket. The flash of a
+blast lasts 0.8 s on the clock and, indoors, lights the place up without washing it out.
+`&blast=x,y,z,energy` sets one off (for testing; a grenade is ~6e5 J).
+
+## Sound from physics
+
+The sounds are synthesised, not recorded, and take their parameters from the state of their
+source (`audio/physics.js`, used by `audio/sound.js`):
+
+- **Struck solids** (modal synthesis): each body rings at modes set by its material's stiffness
+  and density (c = √(E/ρ)) and its size and shape (flexural f ∝ c·t/L², solid f = c/2L: bigger
+  is lower, stiffer is higher), each decaying with the material's loss factor (τ = 1/(π f η):
+  steel clangs for seconds, wood knocks, flesh only thuds). The contact time decides how high
+  they are excited (hard on hard: bright). The level is 10·log10 of the radiated energy (a share
+  of the impact's, by material). Glass and ice shatter into ringing shards, water splashes with
+  bubbles at their Minnaert frequency (3.3 kHz at 1 mm), a very big impact adds a ground boom.
+  Mechanical and acoustic properties per material: `sim/materials.js mechanics()` (also flesh,
+  scales, feathers, a ceramic plate, kevlar, ice).
+- **Fire**, per burning region of the simulation (`sim/fireAudio.js`, gathered in the solid pass
+  only while the sound runs): the roar is turbulent combustion noise (~2·10⁻⁶ of the heat
+  release, louder in wind), its spectrum peaking at ~160/√D Hz (a bigger fire rumbles lower),
+  puffing at 1.5/√D Hz; the crackle is a pulse train per material whose rate comes from its
+  moisture (steam pockets bursting: most at ~20 %, less when soaked), resin (pine pops more than
+  oak) and grain (grass crackles fast and small, logs seldom and loud); paper flutters, books
+  smoulder quietly, plastics and fuels whoosh; water on hot surfaces hisses by the steam made;
+  metals tick as they heat and cool (thermal expansion); a region flaring up all at once whoomps.
+- **Flows**: the jet engine from its thrust (exhaust velocity, Lighthill's V⁸, Strouhal 0.2, the
+  turbine whine from the spool speed), a breach in the hull from the pressure across it, a gas
+  leak from its mass flow, wind (Aeolian tones), rain (drop rate, bubbles), the dragon's and the
+  phoenix's wings from their area and beat, gunshots from the cartridge's energy, explosions
+  from theirs.
+- **Propagation**: inverse-square, the air absorbing the highs with distance, the speed of sound
+  (a far crash comes late and dull), muffled through walls (line of sight) and under water.
+- **CPU**: at most 28 one-shots at a time (a quiet one is dropped for a louder), three fire voices
+  (the loudest regions, the rest merged), less detail with distance.
+
+**Gunfire, rounds and what they hit.** Every shot is a `shot` event (`sim/wounds.js shoot`):
+muzzle, where the round ended, weapon, its speed and energy (`BALLISTICS`: rifle 910 m/s, MG
+850, shotgun 400, a subsonic 9 mm 330).
+- **The report** of every other gun is placed where it was fired: by its energy, late and dull
+  from far. Your own shots are played by the walk-through.
+- **A round past you** (`audio/physics.js bulletPass`):
+  - **Supersonic**: its crack, the Mach cone sweeping over you (at (t + d/tan θ)/v, sin θ = c/v),
+    which comes before the report from the muzzle, louder the nearer it passes (an N-wave, ~d^−¾).
+  - **Subsonic**: a whizz falling in pitch, heard only within a few metres.
+- **What it hits** (`bulletImpact`): struck in its own material (modal synthesis, as any impact),
+  with dust or splinters. The hole matches what it is in (`surfaceClass`): a bright ring round a
+  dent in steel, splintered wood, chipped stone.
+- **Ricochets**: at a graze (under ~15°) off steel or stone a round glances off (most of the time).
+  It leaves a bright scar, flies on tumbling with its energy cut (a tracer, a falling whine past
+  you), and may strike again.
+- **Rounds into people**: a smack, or the knock and ring of a plate that stops it. The knife and
+  the fists have impact sounds too.
+- **Glass**: a breaking pane throws glinting shards (`render/shards.js`) that tinkle as they land.
+- **Blasts** scorch the ground and the walls next to them (`scorch` decals).
+
+## Floating: Archimedes (boats, the carrier)
+
+`sim/buoyancy.js` floats a rigid hull. The hull is a shape (keel line, sheer line, the
+half-breadth at every height of every station: a box, a rowing boat with a transom and a fine
+stem, a big ship), sampled once into ~1500 cells (the carrier ~11 000), each holding the volume
+of the envelope there and how much of it is the open inside of the boat. The planking's volume
+comes out at its surface × thickness × density (× a factor for frames, thwarts, gunwale): a
+4.3 m clinker boat of larch weighs ~125 kg, an aluminium one ~95 kg, GRP ~135 kg.
+
+Each step, in its pose on the water as it is there (still, or the waves of the weather: the
+same spectrum `render/ocean.js` draws, `waveSpectrum`; in the app the very waves drawn):
+
+- **buoyancy** ρ_w·g·V_submerged, each cell's share where the cell is (their sum acts at the
+  centre of buoyancy); ρ_w 1025 kg/m³ on the sea, 1000 on a pond or a lake;
+- **weight** m·g of the hull, the load and the people at the centre of mass, and of the water
+  aboard where it lies (it runs to the low side);
+- heave, roll and pitch as a rigid body with the water's **added mass** (heave ≈ ½·ρ·π/8·B²·L)
+  and **damping** (making waves: ζ 0.25 heave, 0.08 roll, 0.3 pitch; quadratic drag), the wind
+  heeling it (½·ρ_a·C_d·A·U²).
+
+So the **draft** emerges where buoyancy carries the weight: an empty wooden rowing boat sits
+~8 cm deep, ~12 cm with one aboard, ~15 cm with two, ~19 cm with four (2.5 % deeper in fresh
+water). Pushed down it bobs back (heave period ~1.2 s) and settles. Heeled, the centre of
+buoyancy moves to the low side, outside G while the metacentre is above it (GM = KB + BM − KG,
+BM = I_waterplane/V): GM ~0.4 m, it rights itself in a few rolls. Water comes in through
+**holes** below the waterline (Torricelli, Q = 0.62·A·√(2gΔh)) and **over the gunwale**
+where it dips under (a weir, 1.77·d^1.5 per metre): it settles, the freeboard shrinks, the
+inflow grows. Overloaded (2.5 t in a 4.3 m boat) it swamps and sinks; holed, an aluminium boat
+goes down while a wooden one fills to the outside level and floats waterlogged on its planking,
+as does an aluminium one with buoyancy tanks. In the world the boats' planking is voxels
+(hidden, drawn by `render/floats.js` in their pose): where fire or a blast takes it away below
+the waterline, that is a hole.
+
+**Drifting and rowing** (`sim/boats.js`). A boat also surges, sways and yaws: the water drags
+it towards the current where it is (a river's, a whirlpool's, `w.sea.current`, and the wind's
+surface drift, ~3 % of the wind on the sea) with surge resistance ½·ρ·0.012·S·u² on its wetted
+surface and side-on drag ½·ρ·1.0·L·T·u², its added mass, and the wind on its topsides. Moored
+(params *moored*, *mooring*: a painter from its stem to a ring ahead of it) it swings on its
+line; cast off it drifts, is kept off the shore, and finds the water's level and the bottom as
+it goes. Walk up to one and press E (Shift+E for a boat with a destination): you sit at the
+oars. W/S pull and back water, A/D turn (one oar pulls, the other backs), C casts off or makes
+fast, E steps ashore. Each stroke (2 s, drive 42 %) pushes it at the rowlocks with up to 160 N an
+oar: ~1.4 m/s. AI soldiers take seats with `boardSeat` / `leaveSeat`, and the one on the rowing
+thwart rows it with `row` or `rowToward` (or `f.row.goal`); see the top of `sim/boats.js`.
+A rifle round through its planking (the ray against the hull's shape in its pose) or a blast's
+fragments hole it: below the waterline they let water in by Torricelli and it settles, swamps
+and, with people aboard, sinks; above it they do nothing until it settles that deep.
+
+**Its voxels go with it** (`sim/movingBody.js`, a generic moving voxel body; `stampFloat` in
+`sim/buoyancy.js`). The hull, thwarts, floorboards and oars are kept in the boat's own frame
+with their material state (temperature, fuel, char, moisture, burning, colour) and stamped into
+the grid at its pose whenever it has moved half a voxel (at most ten times a second): the state
+is read back from the grid, the old cells emptied, the voxels placed again (a voxel with no
+room, rotated onto a neighbour, is held off the grid until the next pose). So a boat set alight
+at its berth and rowed away keeps burning where it is, one adrift catches from a fire where it
+drifts, and it burns down to its waterline (what is under the water is kept wet through); its
+burnt planking lets the water in and leaves less shell to float on. A pond's water is pushed out
+of its hull and closes in where it was. Limitations: the hot gas and flames over it stay where
+they were as it moves (the fire makes new ones where it is); each restamp makes the world
+rebuild its list of solids.
+
+**The people aboard** (`sim/boatCrew.js`, drawn by `render/boatCrew.js` and, for the squads'
+men, `render/enemies.js`) sit in their seats (their feet on the floorboards, tilted with the
+boat) and do their seat's work, in step with the boat: the rower pulls (`boatRow`, its phase the
+oars' stroke: catch, drive, recovery), paddlers paddle on their sides, the helmsman's hand
+follows the tiller or the outboard's handle, a sailing crew hike out over the windward side (and
+their weight really goes out: `hikeCrew` moves their loads, so the centre of mass, and that is
+what rights it), passengers sit, aim and fire over the side. The model's *people aboard* are
+drawn as boatmen; you are drawn whenever the camera is not at your eyes (V in the boat: from
+outside).
+
+**Kinds of boat.** The same hull and physics, driven differently (`sim/boats.js`, the model's
+*kind*): the **outboard dinghy**'s motor spins up against its propeller's torque (rpm from the
+throttle, idle ~950 rpm; thrust 130 N a kW × n² × (1 − v / pitch speed) × immersion: ~4 m/s with
+7.5 kW), races to its limiter when the prop leaves the water on a wave, cavitates shallow, stalls
+when swamped (R pulls the cord; W/S throttle, A/D tiller). The **sailing dinghy**'s una rig
+(7 m²) is driven by the apparent wind (the true wind less its own velocity): the boom sheeted
+out to at most the sheet's angle, lift ⊥ the flow by the angle of attack (stall ~17°) and drag
+along it, a centreboard's lift against the leeway, a rudder that steers only with way on. So
+the points of sail emerge: nothing in the ~49° no-go zone, a beam reach fastest; it heels with
+the side force × the height of the sail's centre of effort against its buoyancy's righting
+moment and the crew hiking out; the boom slams across in a gybe (W/S sheet, Q trim, A/D tiller;
+the AI beats upwind, tacking). The **canoe** is paddled, a stroke on the side that turns it.
+Drawn: the sail cambered as it fills and flogging as it luffs, the boom swinging, the outboard
+turning with the tiller, tilted up when off, its wash; the paddle; the oars.
+
+**Boat sounds** (`audio/boatSound.js`, pure; `audio/boatVoices.js`, Web Audio): every boat heard
+from its physics, with distance and Doppler: the outboard's note at its firing frequency
+(rpm / 60 × cylinders / 2 for a four-stroke) and loudness from the power it gives, brighter
+under load and out of the water, its cavitation hiss, the cord and a stall's sputter; the hull's
+hiss with the speed through the water, the prop's wash, the bow slapping down on a wave (from
+the bow's closing speed on the surface), water sloshing aboard, grinding aground, the mooring
+line creaking under tension; each oar or paddle stroke's catch (the rowlock's knock, the plunge)
+and release (splash, creak, drips); the sail flogging when it luffs, rushing when it draws, the
+shrouds' Aeolian hum (0.2·U / d), the boom in a gybe; rounds through the hull.
+
+The squads (`ai/vehicles.js`) board these boats by their own seats (their weight aboard), and
+the man in the drive seat rows, motors or sails them where they go (`f.row.goal`).
+
+The **aircraft carrier** floats by the same law (`carrierBody`): a Nimitz hull, 317 m on the
+waterline and 40.8 m wide there, 100 000 t with its centre of mass 15 m over the keel, floats
+~10.3 m deep with GM ~1.7 m, rolling (period ~20 s) and pitching only a fraction of a degree
+in a fresh breeze. Water flooding a compartment below deck is added at its place: it settles
+(~0.1 m per 1000 t), lists and trims. The flight deck and the decks below are built in the
+ship's frame, and walking, the jets landing, the hatches and every voxel depend on them: so the
+ship stays still there and the **sea moves instead** (`sim/water.js stepBuoyancy`): the sea
+level against the hull rises by how much deeper the hull floats than at rest, and its surface
+tilts by the heel and trim (the ocean, the flooding through the holes and the HUD go by it).
+The hull drawn round the deck (`render/hull.js`) keeps its draft line; the sea comes up it.
+
+## Rigid-body physics (src/physics)
+
+One shared rigid-body engine for everything that tumbles, rolls, swings or drives, colliding with
+the voxel world and with each other. Plain ES modules, no three.js (it runs in the tests as it
+runs in the browser), deterministic (no `Math.random`: `world.rng` is seeded).
+
+```js
+import { PhysicsWorld, Box, Sphere, Capsule, ConvexHull, Compound, VoxelSet, VoxelGridCollider,
+         HingeJoint, BallJoint, FixedJoint, DistanceJoint, SliderJoint, buoyancy } from './physics/index.js';
+
+const world = new PhysicsWorld({ collider: VoxelGridCollider.fromWorld(sim.world) }); // fixedDt 1/60, substeps 2
+const crate = world.createBody({ shape: new Box(0.3, 0.3, 0.3), position: [5, 2, 5], material: 'oak', density: 600 });
+world.addJoint(new HingeJoint(null, door, hingePoint, [0, 1, 0], { lower: 0, upper: 1.6 }));
+world.addForceGenerator(buoyancy({ level: (x, z, y) => 1.2 }));       // water at 1.2 m
+world.onImpact((e) => sound(e.materials, e.speed, e.energy, e.point)); // { a, b, point, normal, impulse, speed, energy, materials, cell }
+world.step(dt);                                   // as many fixed steps as dt holds
+const { position, quaternion } = crate.interpolated(world.alpha);    // drawn between the last two steps
+world.raycast(from, dir, 50); world.sphereCast(from, dir, 0.2, 50); world.overlapSphere(c, r);
+world.explosion(center, { energy: 2e5, radius: 4 });
+```
+
+**Bodies** (`body.js`): dynamic, static or kinematic (`setKinematicTarget`); the pose is the centre
+of mass position + a quaternion; mass and the full inertia tensor from the shape and a density
+(or a mass the tensor is scaled to; a voxel set from its voxels' own masses); linear / angular
+damping, gravity scale, collision filter `{ group, mask }`, `material` (a voxel material: friction
+and restitution come from it), rolling resistance; `applyForce / applyImpulse / applyTorque`,
+`velocityAt`, `toWorld / toLocal`, `setPose`, `interpolated(alpha)`.
+
+**Shapes** (`shapes.js`): `Sphere`, `Box`, `Capsule` (any segment), `ConvexHull` (from points,
+coplanar faces merged), `cylinderHull` (drums, barrels), `Compound` (child shapes with poses),
+`VoxelSet` (a chunk of voxels: mass from every voxel, collision from its surface voxels and outer
+corners). `shape.samples()` gives volume points for buoyancy.
+
+**Collision**: sweep and prune over x (`world.js`), then `collide.js`: analytic sphere / capsule
+pairs, closest-feature sphere and capsule against polyhedra, separating axes with face clipping
+for polyhedron pairs (up to 4 points per normal patch), compounds child by child. Against the
+world (`voxelCollider.js`): spheres against each solid cell near them with the normal components
+that point into a solid neighbour dropped (a flat voxel floor has no seams to catch on),
+polyhedra / voxel sets by their corners in solid cells (out through the cell's nearest open face)
+and the grid's exposed corners inside them; speculative contacts within a margin that grows with
+the speed; a heightfield `ground(x, z)` can stand in. Liquid voxels are not solid.
+
+**Solver**: sequential impulses with warm starting (contacts matched to the last substep's by
+position), Coulomb friction on two tangents (μ = √(μa·μb) from `physics/materials.js`, which
+derives friction and restitution from the voxel materials' mechanics in `sim/materials.js`: shape
+class, hardness, loss factor; measured values for ice, rubber, steel, soil...), rolling resistance
+and spin friction, Baumgarte position correction above a slop, then a relax pass without it (no
+bounce from pushing apart) and restitution e = √(ea·eb) for contacts closing faster than 0.5 m/s.
+**Joints** (`joints.js`): ball (optional swing cone and twist limits, joint friction), hinge (angle
+limits, motor, friction), fixed, distance (rod) / rope (max only), slider (limits, motor); all
+breakable (`breakImpulse`). **CCD**: a body moving more than half its inner radius in a substep is
+swept as its inner sphere against the grid and the other bodies and stopped at the first touch (a
+fragment at 400 m/s does not pass through a one-voxel wall). **Sleeping**: islands (contacts and
+joints); an island whose bodies have all been slow for 0.5 s sleeps; a moving body touching it, a
+joint or an impulse wakes it.
+
+**Budgets**: in the tests 200 scattered bodies settle and sleep at a few ms per fixed step while
+awake (about 7 ms mean on a busy laptop) and well under a millisecond asleep; a dense pile is one
+island and sleeps only when all of it is still. `PhysicsWorld.stats` has bodies, awake, sleeping,
+islands, contacts, pairs and ms per step. In the simulation (below) the chunks are capped
+(`maxBodies` 120, `maxVoxels` 1500 per chunk).
+
+### In the voxel simulation (physics/simPhysics.js)
+
+`enableRigidBodies(sim)` (or a scene with `rigidBodies: true`; the app turns it on for every scene
+through `SIM_OPTIONS.rigidBodies` in `sim/createSimulation.js`, `?rigid=0` turns it off; the tests
+and headless runs keep the old behaviour unless they ask) gives the simulation `sim.rigid`:
+
+- **Debris chunks**: what the structure pass finds detached (`checkSupport` → `F_FALLING`) is
+  grouped into face-connected pieces; a piece of 3..1500 voxels (not glass) becomes one `VoxelSet`
+  body. Its voxels leave the grid with all their state (`sim/movingBody.js` `makeMovingBody`:
+  temperature, char, burning, colour...), it tumbles, bounces, hits (impact events and sounds) and
+  comes to rest; asleep it is stamped back where it lies (`restamp`), whole, still charred or
+  burning, and the structure check takes it from there. In flight `world.rigidChunks` lists them
+  and `render/debris.js` draws their voxels at the body's interpolated pose. Single voxels, glass
+  and anything over the budget fall the old way.
+- **Fire in flight** (`physics/chunkFire.js`): a chunk's voxels are off the grid while it flies,
+  so the solid pass does not see them; `stepChunkFire` burns them where the body is, with the
+  solid pass's laws for a voxel with exposed faces (fine fuel by its residence time, bulk fuel by
+  its regression rate, faster the hotter the surface and the faster the air rushes past): the fuel
+  goes down, the heat (`airQ`, `flameAcc`, radiation), the smoke and the oxygen used go into the
+  air cell each burning voxel is passing through (a trail of flames and hot smoke along its path),
+  neighbours on the chunk heat and catch, burnt-out voxels turn to their residue, the rest cools
+  towards the air it flies through. It stays in the body's state, so the restamp puts it back
+  burning with the fuel it has left. `render/flames.js` draws flames from the burning voxels of
+  the chunks in flight.
+- **Floating debris**: a buoyancy force generator on the world's water level (water voxels,
+  `world.sea.level`): a wooden chunk in a pond floats; afloat it stays a (sleeping) body.
+- **Loose things** (`world.loose`: drums, gas cylinders, crates, the training dummy): knocked by
+  an impact or a blast (`sim/impact.js`, `sim/explosions.js`) they become bodies of their shape
+  (box, 14-sided drum, capsule) that tumble and land; `o.p` / `o.rot` follow the body
+  (`render/loose.js` draws them as before). A dragon picking one up takes it off the physics.
+- **Fragments**: `sim.rigid.launchFragment({ p, v, size | points, material, mass, temp, thrust })`:
+  a hull body with continuous collision and air drag (½ρ·Cd·A·v², a quarter of its surface as the
+  tumbling piece's projected area). A burst vessel hands its shell over here (`sim/vessels.js`):
+  a gas cylinder's steel (its real mass and wall) tears into its two dished ends and two or three
+  lengthwise strips (curved plates), sharing a tenth of the burst energy by mass (tens of m/s, as
+  BLEVE fragments fly); the valve end goes up its axis and, with the liquid still in it flashing
+  out of its open end (5 % of the contents, u = √(2Δp/ρ), for 0.5 s), rockets; each piece is as
+  hot as the wall it was. A voxel vessel's shell (a car's tank) is torn into sectors of its own
+  voxels. A fragment's hit (`fragmentHit`) breaks glass, cracks brittle material, plugs a hole
+  through a thin wall when it carries the perforation energy (≈ π·a·t²·σ/2: a board or a sheet,
+  not a 10 cm plank or masonry) and goes on through, and, hot, lights what it hits or lies on; it
+  cools by convection and radiation. `world.rigidFragments` lists them (`render/debris.js` draws
+  each hull, glowing while hot). Without `sim.rigid` (the headless default) the shell voxels fly
+  as before.
+- **Explosions**: `explode()` pushes every body in range (`physics.explosion`, with the v0 law it
+  throws voxels by).
+- **Impacts**: each one over 15 J becomes a `world.events` `{ type: 'impact', kind: 'rigid',
+  materials, energy, speed, mass, pos }` for the sound (audio/sound.js) and a noise the guards
+  hear; `sim.rigid.onImpact(fn)` has the raw events (for the material-impact synthesis).
+
+### Ragdolls (physics/ragdoll.js, operator/ragdoll.js)
+
+`createRagdoll(world, spec, { pose, velocity })`: capsules on the bones of a rig, ball joints with
+swing cones and twist limits (spine, neck, shoulders, hips) and hinges with angle limits (elbows,
+knees), built in the rest pose (so the limits are the body's, whatever pose he is in) and then
+moved to the pose he is in when he goes limp. `soldierRagdollSpec(rest)` maps the operator rig
+(`operator/rig.js` BONES): pelvis, torso, head, upper and fore arms, thighs and shins, 80 kg.
+`FigureRagdoll` (operator/ragdoll.js) hands an `OperatorFigure`'s skeleton over to it, blending
+from the animation to the ragdoll in 0.3 s; the bones without a part (chest, head, hands, feet)
+go limp to their rest pose. `render/enemies.js` does this for every soldier who dies (guards and
+squads; not while held by the dragon, on a rope or aboard a helicopter); the ragdolls live in a
+render-side world on the voxel grid (`RAGDOLLS.on`).
+
+**The dragon** (`physics/dragonRagdoll.js`): `dragonRagdollSpec(d)` builds it straight and level
+from its body plan (`ai/dragon.js` PLAN, bodyRadius) and size: the spine in capsules as thick as
+the body (three for the neck, chest, belly, four for the tail) chained by ball joints with cones
+and twist limits, and the head; the legs sprawled (a ball at the shoulder / hip, a hinge at the
+elbow / knee); the wings as two hinged plates each (the arm plate on a ball joint at the shoulder,
+the hand plate on a hinge at the wrist that folds back); 3000 kg at 9 m (∝ k³, the young lighter,
+the ancient heavier) shared by volume. Air drag on the wing plates lets them trail as it falls.
+When a dragon dies with `sim.rigid` on (`DRAGON_RAGDOLL.on`), `DragonAI.goLimp` builds the ragdoll
+in the simulation's world from the pose it died in (the legs as they were, by IK), moving as it
+flew; every step `DragonRagdoll.apply` writes its pose back (`d.spine`, `d.rolls`, `d.head`,
+`d.ragLegs`, `d.ragWing`), so `render/dragon.js` and the hit zones follow it. Killed in flight it
+plummets; its first hard hit on the ground is the crash (the impact, `dragonDown`, the noise,
+whoever is under it); blasts push it. Without rigid bodies it falls the old way.

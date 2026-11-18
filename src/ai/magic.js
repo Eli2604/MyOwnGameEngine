@@ -2,7 +2,7 @@ import { knows } from './skills.js';
 import { throwCanister } from '../sim/gas.js';
 
 /**
- * Magic (PLAN.md 3b; decided: spells drive the world's physics, not hit points). Each spell is an
+ * Magic (docs/plans/PLAN1.md 3b; decided: spells drive the world's physics, not hit points). Each spell is an
  * act of the skill tree's Magic branch (ai/skills.js: gust, fireBolt, ward, blink, telekinesis),
  * with a cost from the caster's focus (m.focus, 0..FOCUS_MAX, back at FOCUS_REGEN a second) and a
  * cooldown:

@@ -4,7 +4,7 @@ import { newClimber, bestMove, settle, stepPump, contactsOf, bodyPosition, dynoT
 import { loadOperatorAssets, OperatorFigure } from '../operator/rig.js';
 
 /**
- * Climbing a rock face yourself (PLAN.md 5), seen from behind over your shoulder (you drawn: the
+ * Climbing a rock face yourself (docs/plans/PLAN1.md 5), seen from behind over your shoulder (you drawn: the
  * operator figure with your hands and feet put on the holds, operator/rig.js setIKPose).
  *
  * The climber is ai/climb.js's, on the rock's holds (models/climbRock.js extractHolds, found the

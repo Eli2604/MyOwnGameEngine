@@ -1,11 +1,15 @@
 # Plan 2 — showcases that show it, and the next round of the world
 
-Branch `plan-humans-world`, after PLAN.md (all its phases built). This plan answers two things:
+Status: phases A–I **done**, J–L **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)). The next round is [PLAN3.md](PLAN3.md).
+
+Branch `plan-humans-world`, after [PLAN1.md](PLAN1.md) (all its phases built). This plan answers two things:
 the review of what was built (the showcases did not show it), and the next round of requests.
 Each piece: implement, node tests, a browser check where it is visual, commit; the full suite at
 each phase end.
 
 ## Phase A — the review: make the showcases show what was built
+
+**Status: Done.**
 
 | # | Piece | What |
 |---|---|---|
@@ -17,6 +21,8 @@ each phase end.
 | A6 | **A showcase page** | `showcase.html`: a card per feature (skill tree, webs, gas, anatomy vision, ambush, intel, climbing, SUV, magic, temple, …) with its link and how to try it. |
 
 ## Phase B — trees: leaves and flowers through the seasons
+
+**Status: Done.**
 
 - **Growth** per species (`models/tree*.js` species table): leaf-out (budburst day, how fast), the
   leaf colour through the year (spring light green → summer → autumn colours per species: oak
@@ -33,6 +39,8 @@ each phase end.
 
 ## Phase C — rain on everything
 
+**Status: Done.**
+
 - **Ripples** on water (rings where drops land, by the rain rate), splashes on the ground.
 - **Wetting**: materials' moisture rises under rain (the existing `moist`), with their look:
   darker, glossier (roughness down), puddles forming in hollows (a water depth per ground
@@ -44,6 +52,8 @@ each phase end.
 - Tests: moisture rise and drying; puddles fill and drain; drops run down a pane.
 
 ## Phase D — glass
+
+**Status: Done.**
 
 - **Windows** as objects of their own (`models/window.js`): the pane translucent (transmission,
   tint), its **frame material** (wood, steel, aluminium, lead came, stone tracery), **inlets and
@@ -59,6 +69,8 @@ each phase end.
 
 ## Phase E — the sky
 
+**Status: Done.** Shortfall: a weather zone's wind acts on trees and litter only; the air grid keeps the world's wind ([docs/TODO.md](../TODO.md#known-shortfalls)).
+
 - **Clouds**: a cloud layer (cover, height, kind: cumulus, stratus, storm) drifting with the
   wind; **cloud shadows** moving over the terrain (a shadow map of the cloud layer on the sun).
 - **Localized weather**: weather zones (a shower over one hill, fog in a valley, snow on the
@@ -66,6 +78,8 @@ each phase end.
   steps each.
 
 ## Phase F — editor objects: lights, alarms, gravity
+
+**Status: Done.** Shortfalls: a guard team answers an alarm only by its commander's careful investigation; only the 6 flood lights nearest the eye are real spot lights ([docs/TODO.md](../TODO.md#known-shortfalls)).
 
 - **Directional lights** (spot / flood lights on poles and walls: angle, range, colour, on/off,
   a switch): they light the scene and the agents' sight (the dark-sight rule).
@@ -79,6 +93,8 @@ each phase end.
 
 ## Phase G — humans: more acts
 
+**Status: Done.**
+
 - **C4**: the pack off and set down before him, the charge out, placed on the wall, the pack back
   on, off to a safe distance in cover, the trigger: the breach blows (the wall's voxels, its
   blast). A skill node; the squad's breach can use it.
@@ -91,6 +107,8 @@ each phase end.
 
 ## Phase H — the catapult (fantasy world)
 
+**Status: Done.**
+
 - A siege catapult (a mangonel / bolt thrower on a frame) with its **crew**: two men haul the
   arm down with ropes on a windlass, one drags bolts from a pile and loads one, one takes a torch
   and lights the bolt's head, the commander calls ("loose!") and one **cuts / pulls the release**;
@@ -98,6 +116,8 @@ each phase end.
   burning: it sets what it hits alight).
 
 ## Phase I — military equipment
+
+**Status: Done.** Shortfall: no AI crew drives the tank; it fires by itself only at a fixed target ([docs/TODO.md](../TODO.md#known-shortfalls)).
 
 - **A main battle tank** (Leopard 2 class): hull, turret on its ring, gun with elevation, tracks
   (drivable: track physics on the per-wheel model of PLAN 11: road wheels, idler, sprocket,
@@ -108,6 +128,8 @@ each phase end.
 
 ## Phase J — the harbour
 
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
 - An island with a **container terminal** after Antwerp's (Deurganckdok type): a long straight
   quay with ship-to-shore gantry cranes, a container yard of stacks in blocks with straddle
   carriers (and stacking cranes), a rail buffer, gate and truck lanes, warehouses, offices, a
@@ -116,11 +138,15 @@ each phase end.
 
 ## Phase K — the house furnished
 
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
 - Furniture and design objects (sofa, chairs, tables, lamps, shelves with books, vases, plants,
   rugs, a TV, kitchen things) as **physics bodies**: they fall, slide, tip, break (glass, china)
   and burn; agents sit on chairs (G).
 
 ## Phase L — models from real 3D files
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 - An **object editor** that maps an object to a 3D model file (glTF/GLB, OBJ): import, scale,
   orient, its collision (a box, hull, or voxelised from the mesh: the scannedProp path), its

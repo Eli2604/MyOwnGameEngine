@@ -1,5 +1,5 @@
 /**
- * A climbable rock face (PLAN.md 5): a signed distance field (SDF) built from a base slab of
+ * A climbable rock face (docs/plans/PLAN1.md 5): a signed distance field (SDF) built from a base slab of
  * rock leaning at an angle (`lean`: 0 a vertical cliff, + an overhang, - a slab) with features
  * on its face: jugs (round lips), crimps (thin edges), foot ledges, pockets (holes), slopers
  * (round bulges), cracks (slots) and a fine roughness.

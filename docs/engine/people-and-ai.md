@@ -1,0 +1,632 @@
+# People and AI: soldiers, squads and skills
+
+The operator rig, soldiers and fire teams, their bodies, senses, weapons, gear and tactics, the squad's skills, magic, climbing, ropes and the retreat.
+
+## Soldiers: the operator rig and fire teams
+
+**Humans.** The agent kind is the **human** (`ai/human.js`); a soldier is what a human is
+deployed as (an archetype). Senses (`SENSES.human`), the rig's object (`select({ kind: 'human' })`,
+`rig.humans`), film subjects (`human:Alpha:1`), body mass and declared impacts all say `human`.
+What was saved with `soldier` (a scene's rig selection, a film's subject ids, declared impacts,
+a sense profile) is read as the human (`normalizeKind`, `normalizeSubjectId`).
+
+**Archetypes** (`ai/archetypes.js`): what a human is deployed as. Each is a kit, an outfit, the
+skills it starts with and how it fights:
+- **Soldier**: as before.
+- **Knight**: great helm, breast- and backplate, pauldrons, greaves, a tabard with a cross.
+- **Samurai**: lacquered kabuto with its neck guard and crest, dō, sode, skirt plates.
+- **Magician**: robe, hood and mantle, a staff with a glowing stone.
+- **Kung-fu fighter**: dark clothes, a red sash and headband, wrist wraps.
+
+The squad model's *Deployed as* sets the team's archetype; each man can be another in the Men
+list (*Deployed as*). The outfits are pieces on the bones over the one sculpt
+(`OperatorFigure.setOutfit`), with the uniform recoloured (the shader's `uCloth`) and the soldier's
+carrier, helmet and pack taken off. Magicians and kung-fu fighters fight bare-handed.
+
+**Swords**: a knight carries a longsword and a samurai a katana (`ai/loadout.js` PRIMARY,
+`OperatorFigure.setSword`). With an enemy within 12 m he closes in and cuts or thrusts, as his
+kendo nodes allow (`ai/soldier.js` swordFight).
+- **A cut** goes where the plates are not (the neck, an arm, a thigh) and opens what it meets.
+- **A thrust** goes into the body, where plates may turn it.
+- **Wounds**: both are cuts in the anatomy (`sim/simulation.js` host.slash) and bleed as
+  physiology has it.
+- **Parrying**: a man with a sword who has learnt to parry turns some aside, a clash of steel.
+- **The strikes** are drawn with the knife's clips for now.
+
+**Skill tree** (`ai/skills.js`): ten disciplines (military, kung-fu, grappling,
+kendo, swim, jump, parkour, magic, cloak, equipment), each of nodes.
+- **Nodes**: each unlocks acts (the move and clip names the AI already uses: a roll, a speed vault,
+  a flashbang, a rappel, a hip throw...), may need other nodes first, and has a tier (1 basic to 4
+  master).
+- **Who has a tree**: `m.skills` (node ids) is a man's tree. A soldier without one can do everything,
+  as before. The other archetypes start with their disciplines' nodes up to their level
+  (`presetTree`), and a tree of his own in the Men list sets how experienced he is
+  (`levelFromTree`).
+- **The gate**: `can(m, act)` is his weapon (`ai/weapons.js`), what he has learnt, and his body
+  (only crawling: what is done lying down; an arm out: nothing two-handed). `whyNot` says which
+  ("Not trained: Speed vault (Parkour)").
+- **Where it applies**: parkour (`ability`), evasion (a roll not learnt: a side step), hand-to-hand
+  (a pure grappler clinches and throws), peeking, ropes, the knife, firing, grenades, flash-bangs,
+  tear gas, and the figure's own `allows` (the rig's greyed buttons).
+- **Seeing and editing it** (`editor/skillTree.js`): the tree as it grows from the man in its middle
+  (his archetype, how experienced it makes him, its points). Round him are the disciplines, each
+  with an arc for how far into it he is.
+  - Click a discipline: it opens, the others close up, and its nodes fan out by tier, each joined
+    to what it needs.
+  - Click a node to learn it or forget it (and what needs it). Hovering one plays its first act on
+    the figure.
+  - It is in the rig's **Skills** tab (`?tab=skills`), with **Deployed as** (the archetype: its
+    kit, outfit and preset tree) and a reset to the preset, and in the editor under each man of a
+    squad.
+
+Every enemy is drawn as a sculpted, rigged soldier (`src/operator/`), built once in the browser
+(in workers, a few seconds) and shared by all of them; until it is ready (and in Node) the old
+guard figures stand in.
+
+- **Sculpt** (`operator/sculpt.js`): a signed-distance-field sculpt (body, multicam, plate
+  carrier, backpack, high-cut helmet, beard and hair, gloves, a carbine), turned into meshes by
+  surface nets with baked ambient occlusion. Each separable object is its own closed mesh.
+- **Surface** (`operator/shader.js`): one physically based material, coloured per pixel by
+  material id: multicam ripstop with seams and dust, MOLLE, shemagh weave, suede, skin, worn metal.
+- **Rig** (`operator/rig.js`): 21 bones; the hands hold the rifle by inverse kinematics, so they
+  can let go and come back. 24 clips: idle, walk, run (arm swing), crouch, aim, shoot, crouch
+  aim/fire, aim-walk, prone aim/fire, reload (magazine out, a new one from the back pouch),
+  throw a grenade, radio, draw the secondary, flame gun, jump, crawl, swim, three hand signals,
+  hit, die, pick up a rifle; each with an unarmed version.
+- **Objects**: the person, the rifle (with its magazine), the helmet and the backpack are
+  separate; any can drop off as a rigid body. Everyone carries a compact carbine on his back
+  and draws it when the rifle is gone. A flame trooper carries a flame gun (fires standing only).
+- **Hit zones**: cylinders on the bones with a damage multiplier each.
+
+**Fire teams** (`ai/squad.js`, model `squad`): a commander, a gunner and two riflemen advance on
+a threat by bounding overwatch, from cover to cover (walls and crates: models `wall`, `crate`),
+covering each other with real rounds, throwing grenades, crawling and firing prone when both legs
+are hit. Teams talk on the radio (spoken, `audio/radio.js`): contact, the threat moving, a man
+down; the first team leads and sends the others to a flank, tells them to hold off or continue,
+and calls a pursuit when the threat moves away. Scenario **Squad on a range**; the tool *Squad:
+set the threat* moves the threat.
+
+**Sides**: each team has a *Side* param (`ai/sides.js`): *red* (the default) fight you and the blue
+teams, *blue* are on your side and fight the red ones (never you: their rounds pass you by, and on a
+drawn patrol their guards do not take you for an enemy), *green* is a third side against both.
+Teams of different sides fight each other: each sees the other's men as it sees you
+(`ai/perception.js`: distance, light, smoke, walls, a moment to notice), the nearest one made out is
+its threat and each man fires at the nearest he sees; rounds of another side crack past them
+(`m.shotAt`: pinned down), knives and fists land on them too. The leader counts **every hostile he
+knows of**: the ones his men see, saw in the last 30 s (`sq.known`, `knownHostiles()`) or that a
+friendly team within 60 m sees; and the men standing in the friendly teams fighting beside him (within
+40 m) count for his strength, so it is the team that is outnumbered that falls back
+(`ai/strategy.js assess`: `a.enemies`, `a.friends`); a team that knows it is outnumbered two to one
+weighs it at once, even far off (it breaks contact; pinned down or losing men, it retreats). Each team needs a call sign of its own (two
+teams with one call sign are one team). Scenario **Squad against squad**: two blue teams meet a red
+one on a long range; outnumbered, the red team retreats.
+
+The range has a **lookout**: model `deck` (`models/deck.js`), a concrete deck 3 m up on pillars
+(width, depth and height are parameters), a straight staircase up one side (a step per voxel
+layer, so the 3D paths of `ai/enemies.js` and the walk-through climb it) and glass rails round it,
+open at the head of the stairs. It gives the world its lookouts (`world.lookouts`: the deck's
+corners and the middles of its open sides, at deck height), and the simulation's squads get them
+as `host.lookouts` (only in worlds that have any): before contact a rifleman climbs up to look
+round, on contact a gunner takes it as overwatch when it sees the threat, and the climb goes by
+the stairs (`host.path3d`, the guards' path finder over floors and stairs).
+
+
+**Character rig** (`src/rig/stage.js`, the editor's *Rig* mode; `rig.html` mounts it on a page of
+its own): the soldiers on an empty field, with every clip, the loadouts (rifle, shotgun, pistol, machine gun, flame gun), the
+weapon in hand, armour, reload speed and look, the hit areas (shown, resized, damage multipliers:
+`operator/rig.js` `ZONES` itself, so edits apply in the world too), damage on click, the gear
+(dropped or knocked off as rigid bodies, re-equipped), grenades and flash-bangs, and an FPS
+readout. The range it used to have (walls, crates, the deck, squads and their AI, hostiles,
+noises, fog and night) is gone: squads are tried out in the voxel world now. The editor mounts it
+with `mountRig(el, { onExit })` → `{ show, hide, select, dispose }`; `select({ kind: 'human',
+loadout: 'torch' })` (an old `'soldier'` still opens the human) or `select({ kind: 'dragon' })` picks what it shows; its markup and CSS stay
+inside `el` (class `rigst`, elements by `data-id`). URL options: `?anim=`, `?zones=1`, `?t=`,
+`?tab=anim|hit|gear|dragon`, `?cam=`, `?nopanel=1` and the dragon's below.
+Its *Dragon* tab shows the simulation's dragon instead (the same AI and renderer, in a small
+field of its own with a wall to climb): every act as a button (rest, walk, run, sniff, roar,
+breathe fire, bite, rear and stamp, climb, take off, fly, glide, bank, land, hurt, die, shot
+down), a speed control, its hit zones shown and adjustable (radius, length, damage; the
+simulation uses the same table), and damage on click with an arrow, a bullet or a rocket: the
+zone under the cursor flashes and bleeds (`ai/dragon.js` `DRAGON_ZONES` itself).
+`?dragon=1&dact=fly&dzones=1` (or `?tab=dragon`) opens it.
+`node scripts/build-rig-artifact.mjs [out.html]` builds `rig.html` as one self-contained HTML file.
+
+### The body inside: anatomy, x-ray and echo vision (sim/anatomy.js, render/anatomyVision.js)
+
+Every person is 17 segments: head, neck, chest, abdomen, pelvis, the arms, hands, thighs, shins
+and feet.
+- **Segments**: each is a capsule in his own frame (posed as he stands, crouches or lies), with
+  its bone, muscle, vessels (the femoral, brachial, radial, tibial, carotid, iliac arteries, the
+  jugulars, the aorta) and organs (brain, heart, lungs, liver, spleen, kidneys, bowel).
+- **Hits**: a hit is the segment the round is in (`hitAt`). His own left and right: the old box
+  zones had them mirrored.
+- **Wound records**: every wound records what it went through (`e.woundList`: the bone, the
+  vessels cut, the organs, how much they bleed, where it went in).
+
+**Physiology** (`sim/physiology.js`): what the wounds do.
+- **Blood** (~5 L): each wound bleeds at what it cut (the femoral ~2.5 L/min, an organ its rate,
+  flesh a little). What is not arterial clots in a minute or two; moving keeps it open.
+- **Shock** by the share lost: class II past 15 %, III past 30 %, IV past 40 % (down,
+  unconscious); past half he dies. A round through the brain or the heart kills at once.
+- **Pain** from fractures, organs, flesh and blows fades over minutes; pills and morphine ease it.
+  It and shock spoil his aim (`m.painK`).
+- **His limbs** (`m.limbs`): a broken bone leaves 0.15, a round through the muscle 0.5. A limb under
+  half takes the rifle away (the knife stays); a leg under 0.4 limps, both crawl. A splint gives
+  some back. A tourniquet stops the bleeding, and over half an hour the limb goes with it.
+- **Treatment** follows the drill (`treatNext`): massive bleeding first (a tourniquet on a limb,
+  packing elsewhere), then bandages, a splint, something for the pain, from the kit (`MED_KIT`:
+  an IFAK, a medic's bag).
+  - Self-aid: a man with a limb's artery bleeding, a tourniquet and a good arm puts it on himself.
+  - The casualty drill's first aid treats by the drill with the rescuer's kit.
+- The old fields (`bleed`, `canFire`, `speedFactor`, `crawling`) are kept, worked out from this.
+
+**Vision**: see into people, through their clothes and through walls.
+- **X-ray**: the skeleton, with a broken bone marked red.
+- **Echo**: arteries red, veins blue, the organs, a bleeding wound pulsing where it went in.
+- **How to switch it**: **Y** in the walk-through cycles normal / x-ray / echo; `?vision=xray|echo`;
+  a film camera's **Vision**.
+
+### The takedown from behind (ai/takedown.js)
+
+Up close (1.3 m) behind a man who has not noticed him, the knife across his throat and a hand over
+his mouth: a cut throat (the carotids), down at once, a sound of under 30 dB.
+- **When**: only from behind (more than 120° off the way he faces: he sees ~200° forward), with
+  the knife, having learnt it (the military node *Takedown from behind*, which needs *Sneaking*).
+- **The AI** does it in close combat when it finds itself there.
+- **You**: **G** behind a guard who has not seen you does it instead of a punch.
+
+### A stone as a diversion
+
+A stone thrown (you: **3** again until *A stone*; the squads' `host.stone(m, at)`) is heard where it
+lands: a knock on stone, metal or wood (72 dB), a thud on soil or grass (54 dB). A guard who hears
+it goes to look there, away from where it was thrown from (`Simulation.throwStone`, the 'stone'
+projectile).
+
+### A mirror round the corner (ai/peek.js)
+
+A man with a mirror (the kit's *Inspection mirror*, or a shard he takes from a pane that breaks
+near him) who has learnt it (*A mirror round the corner*) would rather look round a corner with it.
+- His eye (what the mirror shows) goes out round the edge while his head stays in cover
+  (`headOf`): others do not see him.
+- He sees less in it (exposure × 0.6).
+- He crouches at the corner meanwhile.
+
+### What a team has drilled: the squad's skill tree (ai/squadSkills.js)
+
+The squad model's **Training** (all, recruit, regular, veteran, elite) gives the team its tree.
+- **Strategies**: defend, break contact, suppress and flank, retreat under fire, envelopment,
+  the ambush.
+- **Drills**: passing the word, the room breach, the tripwire, the team rope-down, the
+  counter-ambush.
+- **Comms**: hand signals, radio discipline.
+- **The gate**: the leader chooses only among the strategies the team has drilled; a breach, a
+  rope-down or a wire only if drilled. The frontal bounding assault is what any team can do.
+- **All** (the default) is everything, as before.
+
+### The ambush (ai/ambush.js)
+
+The squad model's **Mission: ambush** gives a kill zone (X, Z from the team, a radius) instead of
+a threat to go for. A team that has drilled it (veteran and up) lays the ambush:
+- **Occupy**: a spot for each man in an arc round the zone on the team's side, 7 m out from its
+  edge, each with a clear line into it (cover in front preferred); the gunner in the middle. They
+  go there sneaking, in radio silence, lights off.
+- **Wait**: down, still, facing the zone; hard to make out (exposure 0.12, 0.07 with the Cloak's
+  camouflage; lying, a small target). They hold what they see: no contact, no patrol, no reports.
+- **Lure** (*Lure*: auto with a man who has learnt the stone throw, noise, none): an enemy seen
+  within 40 m of the zone but outside it gets a stone into its middle (every 12 s at most).
+- **Spring** (*Spring when*: any, half or all of those seen in the zone), or at once if one of
+  them has made out one of the team, or after a long wait: "Ambush, ambush, fire!", everyone out
+  of hiding, the threat where the enemy is; the squad's fight takes over. An `ambushSprung` event.
+- **In open ground** a slow approach in daylight (or through thermals in fog) gives the ambush
+  away before the zone; it then springs early, as it should.
+
+### Radios that can be shot (ai/comms.js)
+
+Each man carries the set his kit says: none, a handheld in a pouch high on the left of his chest,
+or a manpack in his pack. A man without a kit has a handheld.
+- **A shot set**: a round through it (`radioStrike`: the pouch from in front, the pack from behind)
+  breaks it (`m.radioBroken`, a crack and a burst of static), and the set takes some of the round.
+- **The radio man** is the one with a working set (the commander first). With no set left, the
+  team's calls are shouts and hand signals.
+- **Between teams**: a call (contact, orders, pursuit, backup, the retreat) goes out only from a
+  team with a working set and reaches only the teams that have one (`radioPeers`). A team that
+  loses its last set drops out of the net, and the others say so ("lost comms with Bravo").
+- **Intel**: what the other teams see reaches a team by radio within 60 m, and without the radio
+  only from men near enough to shout (25 m).
+
+### Magic and telekinesis (ai/magic.js, ai/telekinesis.js)
+
+Spells drive the world's physics (not hit points). Each is an act of the Magic branch of the skill
+tree, costs focus (100, back at 6 a second) and has a cooldown. On foot, **U** picks the next
+spell and **I** casts it where you look.
+- **Fire bolt**: flies where you aim; where it strikes it lights what will burn there, nothing else.
+- **Gust**: a blast of air from your hands for a moment (a jet in the air grid): it blows candles
+  out, pushes gas and smoke, sways webs.
+- **Ward**: a wall of mist across where you point; nobody sees through it.
+- **Blink**: you are at the furthest free spot in sight on that line, up to 9 m.
+- **Telekinesis**: I takes hold of the loose body nearest your aim (debris, a chunk knocked off, a
+  part torn off a car) and holds it in front of you on a spring (it swings and catches on things);
+  I again throws it. The most you can lift goes with your skill (~20 kg to ~300 kg); holding it
+  drains your focus by its mass, and at none it drops.
+
+### Rock climbing (models/climbRock.js, ai/climb.js, walk/rockClimb.js)
+
+Scenario **Crag**: a cliff, a slab and an overhang side by side. Walk up to a face and press E.
+On foot anywhere, **H** switches to third person (you drawn as the operator figure, the camera
+behind your shoulder, pulled in where a wall is in the way) and back to your eyes.
+- **The rock** (*Climbing rock* model): a signed distance field: a slab of rock leaning at an
+  angle (cliff, slab, overhang, boulder) with features by grade: jugs, crimps, foot ledges,
+  pockets, slopers, cracks. It is simulated as stone voxels and drawn as a fine mesh of its face
+  (surface nets at 3 cm, render/climbRock.js).
+- **Its holds** are found from the SDF the first time anyone climbs it: rays at the surface round
+  each feature, grouped by which way they face and classified by depth, curvature and recess
+  (jug, ledge, crimp, pocket, sloper, undercling, crack). Each has a pull direction, a friction,
+  a strength (the share of your weight one hand can hold) and a pump rate.
+- **Statics**: your four contacts must hold your weight and turn you neither way (the barn door
+  too), each force in its hold's friction cone and within its strength (non-negative least
+  squares). Your hips go where your arms work least: out over your feet on a slab, in close on
+  a vertical face, tucked in under an overhang. With no stance you fall.
+- **Moving**: W/A/S/D picks the next limb (going up: a hand while your hands are not far above
+  your feet, else a foot) and the hold in reach that gets you furthest with the least arm work;
+  hold the key to keep climbing. Your hands and feet go onto the holds by IK (operator/rig.js
+  setIKPose); the camera is behind your shoulder, further out under an overhang.
+- **Pump**: each forearm tires with the load on it, faster on crimps and slopers. Q shakes the more
+  pumped arm out (if you can hang without it); a pumped hand lets go. X lets go; a fall from
+  more than 2 m hurts. E tops out at the top or steps off at the bottom.
+- **Skills** (Parkour › Rock climbing): needed to get on at all; *Crimps and pockets* for those
+  holds; *Overhangs* for a face leaning out; your level (regular, veteran, elite) sets your grip
+  strength and how fast you pump.
+- **The dyno** (Space, *Dyno* learnt): a jump for a hold out of reach. You land with your feet on
+  what is below it; you catch a jug surely, a crimp or a sloper less so, and a miss is a fall.
+- **Soldiers climb too** (ai/climbAI.js): a rock's top is ground to stand on in a squad's
+  routes, linked from the foot of each lane a climber can get up (each lane tried once: its
+  moves and time). A man who has learnt it, with both arms whole, is routed up the face when that
+  is his way. He climbs a move at a time at his level's pace, one man at a time on a lane,
+  pumps, falls if he loses his stance, and mantles over the top. He is drawn with his hands and
+  feet on the holds.
+
+### The headset camera and the command's intel board (ai/intel.js)
+
+The kit's **Headset camera** (`headcam`): a small camera on the left ear cup of his headset,
+cabled to his radio.
+- **Linked**: a working set, the camera whole, not jammed (`w.jammers`: comms jamming; GNSS
+  jamming leaves the radio alone), and within the set's range of the command post if the world
+  has one (`w.commandPost`: a handheld 1.5 km, a manpack 6 km).
+- **The board** (`w.intel[side]`): each linked man streams what he sees; it reaches the command
+  after the link's latency (1 s) and ages out after 60 s (its confidence falling meanwhile). The
+  feeds (one per streaming man) are listed for a monitor wall.
+- **Back to the teams**: a linked team knows what the board knows, however far off it was seen
+  (`knownHostiles`), and the command says so on the radio once: "Bravo, Command: two hostiles
+  300 metres north-east of your position, seen by Alpha".
+- **Cut**: a round through the camera (a head hit at his left ear) stops his view reaching the
+  board, his radio still working; a shot radio, jamming or range cut the link. Without it a team
+  works off what it sees and hears itself.
+
+### Squads: senses, the commander's calls, cover
+
+Fire teams also find their enemy themselves: they see hostiles as far as fog, smoke and darkness
+allow (thermal goggles see further), hear noises and send two men to investigate (under radio
+silence), mark what they see as the threat and follow it, and go back to the last known position
+when they lose it. The commander orders thermals, lights on or off (not when that would give them
+away), radio silence and backup; cover at the ends of walls and edges of crates is preferred and
+the gunner takes higher ground a little behind.
+
+**Guards are fire teams.** The simulation's guards are the same agents: each guard team gets a
+call sign and roles (its leader the commander). While nothing is going on the guard AI keeps
+them on their patrol (in file, through doors, on their round); once the team sees you, hears
+something or notices a lamp, the squad AI has them, and gives them back afterwards. Heat, fire
+and the dragon still make them run, and one may still slip off to light a lure.
+
+### Senses: sight and hearing for every agent; peeking; flashlights
+
+**Perception** (`ai/perception.js`) is one set of rules for everyone who senses: the squads and the
+guards (`ai/squad.js`, `ai/enemies.js`), the dragons (`ai/dragon.js`), the phoenix (`ai/phoenix.js`),
+a jet's pilot (a profile, `SENSES.pilot`).
+- **Parameters per agent**: `sightRange` (m, in clear daylight), `fov` (degrees; a man and a guard
+  ~200° forward, so who comes up behind him is not seen; 360: all round), `hearing` (× how far a sound carries), `nightSight`; the defaults
+  per kind keep what each did before (the squads as far as the weather lets them, up to 400 m; a
+  guard alone 22 m; the dragon 45 m, 13 m dozing; the phoenix 9 m). The models' params (squad,
+  enemies, dragon: *Sight*, *Field of view*, *Hearing*) and the rig's Gear tab (*Senses*) set them;
+  **experience** scales them (`SKILL_SENSES`: an elite man sees further and notices sooner).
+- **Sight**: from his eye (standing, crouched, prone, peeking: `eyeOf`), in his field of view
+  (slower at its edge), through the voxels (walls and roofs block it; glass and foliage dim it;
+  smoke builds up and blocks it). **Noticing builds up** (`perceive`): close and plain a fraction
+  of a second; far, in the dark, through smoke, half behind cover, still, camouflaged: seconds or
+  never. Seen a moment ago, or where the threat is known to be: at once.
+- **Light**: the world's light level if it has one (a time of day: `world.lightAt(p)`,
+  `world.light.level`, `world.lightLevel`, `world.ambient`, `world.sun.light`), else its `dark`
+  flag. Darkness shortens sight (by `nightSight`); a beam (a flashlight) lights what it falls on, so
+  the man with the light sees there; and **a light carried on gives its carrier away** from far off
+  (further for whoever looks into it).
+- **Hearing**: sounds are events `{ pos, loudness_dB, kind, source }` (`emitSound(world, ...)`, for
+  the impact and sound modules too) in `world.noises`. A sound carries to the threshold of hearing,
+  spreading and absorbed on the way (`rangeFromDb`: a rifle shot ~3 km, a walk on stone ~20 m);
+  each wall between takes 12 dB off (a low wall it goes over does not); a keen ear hears further.
+  Where it came from is uncertain (the further, the less sure): that is where they go to look, if it
+  is near enough to bother (`investigate`: soldiers 250 m, guards 120 m). Gunshots (per weapon),
+  grenades and explosions, flash-bangs, rockets, the bow, and your footsteps (by pace and ground:
+  running on stone is loud, a crawl on grass hardly) are sounds; older noises with a range in metres
+  are the same thing (`dbFromRange`).
+
+**Peeking** (`ai/peek.js`; the rig's *Peek* group): **over a low wall** (`peekWall`: from the crouch
+he rises just enough for his eyes to clear the top, looks left and right, drops back), **round a
+corner** (`leanLeft` / `leanRight`: the weight onto that leg, the spine rolled over it, the head
+level; a right-handed shooter leans out right more naturally, further to the left; with a pistol
+one-handed, the other hand on the wall) and **slicing the pie** (`sliceLeft` / `sliceRight`). A squad
+man in cover who has lost sight of the enemy (seen before, gone a few seconds) peeks to find him:
+over the wall in front of him, round its edge, or slicing where there is room. The more experienced,
+the shorter (`PEEK_T`: 2.6 s a recruit, 1.1 s elite) and the less predictable (another place or side,
+irregular waits). His eye is where the peek puts it, so the peek finds what is there, and **his
+head shows** while it lasts (others see it: `headOf`). In the walk-through: **Z / X** held lean you
+out left / right (as far as there is room), and low behind a low wall **Z and X together** raise you
+just enough to look over it.
+
+**Flashlights** (`ai/flashlight.js`): a **weapon light** is an attachment (the rifle, carbine and
+shotgun have one by default; the models' *Weapon lights*: standard, all, none; per weapon
+`m.weaponLight`), shining along the muzzle where he aims. Without one, the **hand torch** from the
+pouch on the left of his belt (the models' *A hand torch on the belt*), **only with a hand free**:
+the knife, the pistol (held one-handed; the torch under the wrist, the **Harries** hold, or out to
+the side and high, the **FBI** hold) or bare hands. With a two-handed weapon and no light on it he
+cannot, unless he switches weapons. Drawn and put back by hand (`drawTorch` / `stowTorch`); the
+left arm holds it by its own inverse kinematics over whatever clip plays, pointing it where he looks.
+The team switches lights on in the dark once in contact (not while stealthy, on patrol), and the men
+searching (a last known position, a blast, clearing a building) use theirs. The lights themselves
+are a small pool (`render/flashlights.js`: three spot lights, given each frame to the biggest on the
+screen, `render/lod.js`'s budget `flashlight`); every light has its lens's glow and a faint beam in
+the air. In the walk-through **N** is your flashlight: the rifle's light, or with a hand free (bare
+hands, the fire torch, a grenade) the torch from your belt; not with two hands on the hose, the bow
+or the extinguisher. Your light (and the helmet lamp, L) shows you to the guards in the dark.
+
+### Soldiers: expertise, ammunition, armour, the knife
+
+Each soldier (`ai/soldier.js`) has an **expertise**: recruit, regular, veteran or elite (the
+squad model's *Expertise*; mixed: a veteran commander, regulars, a recruit; guards likewise). It
+sets how far his rounds scatter (more when moving, wounded in an arm, or far off) and how fast
+he reloads and switches weapons. **Ammunition is limited** for everyone: magazines (the gunner a
+belt), reloading with the animation; dry, he goes to the compact secondary, then the knife, and
+says so on the radio. Your rifle has 30 rounds and 4 spare magazines. **Body armour** (plates,
+helmet; the model's *Body armour*) stops most rounds to the torso (a heavy round more often gets
+through, a knife never) and the helmet turns some. **Damage depends on the weapon and where it
+hits** (`sim/wounds.js` `WEAPONS`): rifle, the gunner's heavier round, buckshot, a pistol, the secondary's pistol
+calibre, the knife, fragments, arrows; rifle rounds hit the dragon's zones too. **Close
+combat**: an enemy within ~2 m and the rifle goes away, the knife comes out (an animation each
+way); he closes in and stabs. A man **badly hit** is called in by the nearest of his team
+("Medic!"); under **heavy fire from one side** someone throws a grenade that way and shouts it.
+
+### Weapons: how each is held, and what it lets a man do
+
+The weapon in a man's hands changes his animations and his moves (`ai/weapons.js` `HANDLING`, one
+profile per weapon; `operator/rig.js` `WEAPON_STYLE` holds them on the figure). Primaries: the
+**rifle**, a **pump shotgun** (12 gauge, 7 shells), a **pistol** (9 mm), the gunner's **machine
+gun** and the **flame gun** (its tanks on his back); the carbine is everyone's secondary.
+
+| Weapon | Grip | Carry / aim | Not with it (what he does instead) |
+|---|---|---|---|
+| Rifle, carbine | pistol grip; foregrip (the carbine: magazine well) | low ready / at the shoulder, bladed | everything allowed |
+| Pump shotgun | grip; the left hand on the pump, worked back and forward after every round | muzzle lower / shoulder, weight forward | everything allowed (sprint ×0.97) |
+| Pistol | one hand on the move; aimed, the left cupping the right | compressed ready at the chest / arms out, square to the target | everything allowed |
+| Machine gun | left hand over the top of the handguard | hip carry / shoulder, leaning in | no roll (a dive flat into cover, or a crouched side step), no speed vault (side vault ×1.25), no jump climb, mantle ×1.3, no landing roll, no slide; crawl ×0.7, sprint ×0.85 |
+| Flame gun | trigger grip and the wand's grip | hip carry / from the hip, the nozzle raised | no roll or dive (a crouched side step), no crawling or going prone, no climbing or mantling, side or step-over vaults ×1.4 only, drops up to 1.6 m, no slide; sprint ×0.72 |
+
+- **Clips per weapon**, baked once each and shared (as the firing clips are per recoil): every
+  armed clip held that weapon's way (grip offsets along the weapon, carry, aim, stance), its
+  own reload (the shotgun's shells one at a time from the belt, the pistol's magazine), and
+  the firing clips from its recoil (`ai/recoil.js`: the shotgun's heavy single kick, then the
+  pump stroke; the pistol's muzzle rise). The figure swaps them as the weapon in his hands
+  changes (drawing the carbine, back to the primary); the shotgun's pump slides with the hand.
+- **The AI respects them**: `ai/evade.js` picks a crouched **side step** (`sidestepLeft` /
+  `sidestepRight`) or a **dive into cover** where the weapon rules a roll out; `ai/parkour.js`
+  `ability()` leaves out the moves it rules out (the route planner goes round), slows the rest;
+  the squad's pace follows it (`gaitK`). Guards and the dragon's victims too.
+- **The player**: the rifle and the hand-held fire torch have profiles of their own (the fire
+  torch: no roll or dive while lit, a side step instead; slower climbs).
+- **Models**: the squad's *Riflemen carry* (rifle, shotgun, pistol, mixed) and the guards'
+  *Weapon* (rifle, shotgun, pistol, mixed).
+- **Rig**: the Gear tab's *Primary* select shows each weapon's poses (Animate tab), lists its
+  grip, carry, aim and what it rules out, and greys out the acts it does not allow.
+
+### Hand-to-hand: boxing and judo
+
+A man with no weapon (loadout *unarmed*: the squad's *Riflemen carry*, the guards' *Weapon*; or
+out of ammunition with the knife gone) fights with his fists, feet and throws (`ai/melee.js`). Unarmed is the most
+agile profile (`ai/weapons.js` `unarmed`: every move allowed, a little quicker). From a **boxing
+guard** (left fist forward, the right by the chin, light on his feet) he closes in and picks by
+the distance and his man's state: **jab, cross, hook, uppercut**, a **front kick, roundhouse kick,
+low kick** further out, the **clinch** close in, and from the clinch (or with his man dazed) a
+**hip throw** (o-goshi), **shoulder throw** (seoi-nage) or **foot sweep** (de-ashi-barai). Each
+move lands at its time if the other man is still within its reach (out of it: a miss) for its
+damage and a daze; a **block** takes three quarters off, a **slip** makes a punch to the head miss.
+Hard blows can **knock him down**; a thrown man lands on his back over the thrower (the throws and
+the clinch are paired clips, the thrower's and the thrown man's, in step), lies there, and
+**gets back up**. In the walk-through: **G** punch, **V** kick, **B** throw the man in front of
+you. The rig's Animate tab has a *Hand-to-hand* group: each strike against a sparring partner
+who takes it, the throws and the clinch with the partner in the other half of the pair.
+
+### Gear: carrying, switching, dropping, picking up; experience
+
+- **Where each weapon rides** (`ai/weapons.js` `HANDLING[k].slot`): the rifle, shotgun and machine gun
+  slung across the back, the carbine across the back on the other diagonal, the pistol in a holster
+  on the right hip, the knife in its sheath on the right thigh, the flame gun's wand clipped at the
+  right side (its tanks on his back). **Switching** puts the one in his hands away to its place (the
+  right hand's own path: over the shoulder, down to the hip) and draws the next from its place;
+  `carried(m)` lists what a man has (his primary, the carbine, the knife, bare hands), and the rig's
+  Gear tab shows them as buttons; the AI picks among them by the situation (dry: the carbine; close
+  in: the knife; no knife: the fists). In the walk-through, 8 is bare hands.
+- **Drop weapon** (`OperatorFigure.dropWeapon`): whatever is in his hands (rifle, shotgun, pistol,
+  machine gun, carbine, knife, the flame gun's wand) falls as a rigid body; he is bare-handed after
+  (fists up). On death the same.
+- **Pack off** (`dropPack`): the chest and waist buckles, the right shoulder strap, then the left,
+  the pack swung round to the front and lowered to the ground in front of him; a flame trooper's
+  tanks (and the wand) come off with it, and with them what the tanks ruled out.
+- **Pick up** (`pickUp`): he goes to what he dropped, bends down and takes it (both hands for a long
+  gun or the pack, one for a pistol, the knife, the helmet), or takes it up in a forward roll over it
+  (`rollPickup`). The AI's disarmed men already go and pick their rifle up.
+- **Experience** (`ai/soldier.js` `SKILL`, `SKILL_INFO`): recruit, regular, veteran, elite, per man
+  and per squad / guard group (the models' *Experience*; the rig's Gear tab per soldier): aim
+  (scatter), recoil control (`ai/recoil.js`), reaction (and blocking a blow), reload, switch, drop
+  and pick-up speed, nerve under fire (how readily he flinches into a roll), hand-to-hand (how hard
+  and how well he picks his move).
+- **Contacts for the impact model**: `ai/melee.js` `IMPACTS` declares, as plain data, when and with
+  what each strike, throw landing, knock-down, dropped weapon and lowered pack touches what
+  (`{ t, part, material, target }`); `meleeDamage` is the one place the damage is computed.
+
+### Team tactics: formations, files, splitting, rooms, floors
+
+`ai/tactics.js` measures the ground on the squad's grid (how wide it is, the rooms, junctions).
+- **Formations** (the commander decides each change and signals it by hand): far from the
+  threat in the open the team moves as one: two side by side, three in a wedge, four in a
+  diamond (a square at a halt), more in a wedge; each man watches his sector (front, flanks,
+  rear). Near the threat, or under fire, he signals bounding overwatch.
+- **Narrow places**: they line up in file (also while bounding: each waits for the man ahead).
+- **A T in a corridor**: the commander may split the team; the gunner becomes acting commander
+  of the other half and takes the other branch; they join up at the objective (or on contact).
+- **Into a room** they have not cleared: they stack up beside the door, one throws a
+  **flashbang** in (it stuns whoever sees it and whites out your view), and they go in right
+  after the bang.
+- **Buildings**: to reach something on another floor they work their way up (or down) by the
+  stairs, clearing each floor room by room ("Clear!", "floor 1 clear").
+- **Stairs and hills**: going up or down stairs (or a steep climb) they use the stairs clips (knees
+  high, leaning in; knees bent, eyes on the steps); down a steep hill outdoors they slide, seated,
+  feet first. The guards too.
+
+A **lookout** (`host.lookouts`: a raised place, such as a deck): before contact a rifleman climbs
+it to look round, and on contact the gunner takes it as his overwatch when it sees the threat; he
+stays up there while the team is within reach, and comes down by the stairs.
+
+### Ropes and cables: rappelling, fast-roping, the zipline
+
+`ai/rope.js` (pure logic) takes a man down a rope or along a cable; while he is on it (`m.rope =
+{ rope, s, phase, ... }`) it moves and poses him, and his squad AI (`host.ownMove`) and the guard
+AI leave him alone. A rope is a plain object in `world.ropes`: `{ id, kind: 'fastrope' | 'zipline'
+| 'rappel', top: [x, y, z], bottom: [x, y, z], owner?, attached? }`; its `top` may move every step
+(a hovering helicopter writes it) and whoever is on it goes with it (an `attached` fast rope hangs
+straight down from its top). `startRope(sim, m, rope)` puts a man on one (false if he cannot:
+dead, both arms hit, or the rope taken too close to its top), `stepRopes(sim, dt)` moves everyone
+on ropes (the simulation's step, after the squads).
+- **Rappel**: at the edge he clips in and turns his back to the drop, sits back into the rope over
+  the edge (`rappelStart`), bounds down the wall, feet on it, leaning back, the brake hand letting
+  rope run in each swing out (`rappel`, at most 1.7 m a bound, the depth split into equal bounds:
+  about 1 m/s, never over 3), stands up on the ground and unclips (`rappelEnd`), and the rifle
+  comes back round off his back. A squad man whose way leads over a drop too deep to jump (a roof
+  edge) goes down a rope there, or one lowered by a man who carries one (the rope drill below;
+  the rope stays for the next man); the player with **Space** at such an edge rigs his own
+  (`rappelFrom`).
+- **Fast rope** (a helicopter's, or model `rope`'s gantry): he swings onto the rope, both hands on
+  it and the rope clamped between his boots (`fastRope`), slides down braking with hands and feet
+  (towards 4.5 m/s, slower with a heavy load, braking to land at 1.6 m/s), lands in a crouch and
+  runs 3 m clear, each man a different way. Men on one rope keep 3.2 m apart, and nobody comes
+  down onto a man who has not cleared the bottom.
+- **Zipline** ("vaulting along a cable"): from the high end he hangs from a pulley on the cable
+  (`zipline`) and runs down it with the slope (g sin θ less the pulley's friction and the air's
+  drag; a gloved hand keeps him under 9 m/s), brakes in to the low end, lets go and drops to the
+  ground. Too flat (or rising): hand over hand (`zipHand`).
+- **Hit on the rope** (a wound: `sim/wounds.js`; a round the plate stops only rocks him): his
+  hands open and he falls (`ropeFall`), landing through `sim/impact.js`; a rappeller keeps the guide
+  hand on the rope and slides down it out of control. The weapon is slung all the way (its carry
+  slot, `ai/weapons.js` `HANDLING`).
+- **Placed ropes**: model `rope` (editor group *Cover & buildings*): a fast rope from a gantry, a
+  zipline between a tall and a short pole (height, span, drop), or a rappel anchor at a roof edge
+  (with or without a rappel tower of its own); the voxelizer puts its rope in `world.ropes`.
+  `render/ropes.js` draws every rope and cable (and the pulleys); the figure draws the rope
+  through his hands while rappelling or fast-roping (`operator/rig.js` `updateRope`).
+- **Player**: Space at the top of a rope (a fast rope, a rappel anchor, a zipline's high end
+  overhead) or at a drop too deep to jump: down it as the soldiers go (a stand-in rider in
+  `world.ropeRiders`); hit on the rope, you fall.
+
+#### The rope drill: overwatch on a descent, ropes as gear, the team rope-down
+
+`ai/ropeTeam.js` (pure logic, stepped by each squad AI after its senses) is what the rest of a fire
+team does round the man on the rope. A man it has (`m.ropeTask`: `watch`, `wait`, `rig`, `stack`,
+`hold`) is not the squad AI's to move (`host.ownMove`); the squad gets him back when the drill ends.
+- **Overwatch** (any descent: a helicopter's fast ropes, a gantry, a rappel off a roof): the first
+  man down goes ~4.5 m off the rope's foot (5 m under a helicopter), drops to one knee facing out
+  (`kneelAim`: his sector away from the rope), weapon up, scanning; a hostile the team has
+  identified (`ai/perception.js` through the squad's senses) in his line of sight he fires on in
+  bursts (`kneelShoot`), covering the man on the rope. Each man down after him joins and the
+  sectors are split again (off a wall: an arc of ±72° away from it; in the open: the full circle);
+  the men waiting their turn at the top kneel back from the edge, one behind the other, facing out
+  over the drop and covering the ground below, and go as soon as the rope takes them (a
+  helicopter's troops by its doors crouch in them, covering, as before). All down: the perimeter holds 2 s, then each man
+  is on his way again.
+- **Rope as gear**: a man carries rope coils (`m.ropes`; the squad model's **Rope coils carried**,
+  one a man, the riflemen first; default 2). At a drop too deep to jump (`host.rappel` →
+  `lowerRope`) he uses a rope already there (queueing for it), or with a coil kneels at the edge and
+  ties it off round something solid (a parapet, a post; else round the edge itself: `anchorRope`),
+  stands and throws it down (`throwRope`; "Rope!"), and goes down it; without one he calls the
+  nearest man who has one ("rope up here") and waits while he lowers it. Nobody in the team has a
+  rope: not that way (`'cannot'`: the squad drops it and looks for another). `host.autoRig`: men
+  with no coils listed rig as many as they need (the old behaviour).
+- **Team rope-down**: up on a roof or a cliff with the objective (their goal, the threat, what they
+  investigate) more than 2.2 m below and an edge towards it within 22 m, with two or more ropes in
+  the team, the leader takes them down together (the squad model's **Team rope-down**). He signals
+  it ("rope up, on my mark": a hand signal, and on the radio unless they keep radio silence); each
+  man with a rope goes to his own spot along the edge, 1.7 m apart, anchors and drops his rope and
+  kneels there ready (a man without one waits behind the nearest rope). Set, one throws a flashbang
+  down onto the landing area (the room-breach flashbang: whoever is below with it in view is
+  blinded and deafened for a few seconds); on the bang ("Go, go, go!") they all go over at once, a
+  quick assault rappel (`rappelQuick`: a short sit-back, 3.2 m bounds, ~2.8 m/s), land, take
+  kneeling cover round the foot of the ropes, and the squad carries on from down there (the grid
+  rebuilt on the new level; they do not rope down from that level again).
+
+### The retreat: peeling back, the wounded, a wire on the door
+
+`ai/retreat.js` is one of the leader's strategies (`ai/strategy.js`: suppress and flank,
+envelop, bound, defend, withdraw, **retreat**). There is no button for it: the squad decides,
+signals and reports by itself (`ai/retreatRadio.js`); once begun it is seen through.
+- **Deciding**: the leader weighs, in order, and logs the first reason that holds with its facts
+  (`sq.retreatWhy`, `sq.retreatLog`: `retreat:decide:<why> · <men standing, enemy strength,
+  under fire, ammunition>`): *ordered*; *the commander is down*; *heavy casualties* (men down and
+  an enemy as strong as the men standing); *outgunned* (enemy strength, a man 1, a vehicle 4, a
+  helicopter 6, the dragon 8, twice theirs with heavy weapons among them, or three times theirs);
+  *flanked* (enemies seen well off the line to the threat); *pinned down* (two or more men hit or
+  with rounds cracking past, `m.shotAt`); *low on ammunition*. Plain numbers, two to one, still
+  mean the older team-by-team withdraw.
+- **The word in the squad**: the leader shouts "Fall back! Fall back to the rally point!" and
+  gives the hand signal (clip *signalFallBack*: arm up, circling, swept to the rear; repeated while
+  anyone lacks the word). A man **hears** the shout if it carries over the din (~40 dB quiet, ~65
+  dB in the fight: some 10 m) less the walls between (`perception.js wallLoss`); he **sees** the
+  signal when he looks over (every second or two) and has the leader in sight, within what the
+  weather and the dark allow; otherwise the next man who has it **relays** it ("Rifleman two, fall
+  back, pass it on!", or the signal), a second or so later. Under radio silence there is no shout,
+  only signals. A man who has nothing but sees his mates pull back follows; one alone goes after a
+  while. Each man **acknowledges** ("Falling back!", or a thumbs-up under silence) after his
+  reaction time, and **no man peels back before he has the word**
+  (`sq.strategy.word.men`: how, from whom, when, acknowledged).
+- **Calling it in**: once the squad has it, the radio man calls all friendly stations (the retreat
+  breaks radio silence): position (grid), why, the enemy's strength and kind and where, the rally
+  point. Only teams on the same side hear it (`host.side`, else the men's `m.side`, else all one
+  side; the lead's orders, reports and backup calls also go to friendly teams only). Each answers in
+  turn and acts: a team **within 50 m** moves up to an overwatch beside them, towards the threat,
+  and puts suppressive fire on it (`sq.supporting`); one **in contact beside them, facing the same
+  way**, its flank open now, falls back too ("our flank is exposed"); one **already falling back**
+  says so; one **further off** acknowledges, holds and notes the rally point. Voices go out as
+  radio events (`audio/radio.js` speaks them), the lines over the men's heads (`m.signal`).
+- **Rally point**: a param, else where they started (if that is behind them), else ~20 m back
+  out of the enemy's sight; each man has a slot there.
+- **Peeling back** (bounding overwatch backwards): one man at a time, the one nearest the enemy
+  first, goes to the next cover behind the rearmost man ("Moving!" / "Covering!" / "Set!"), the
+  others firing at what they see; a short bound he backs off with his weapon up (clip
+  *aimWalkBack*), a long one he turns and runs. A man moves only while another covers.
+- **A man down**: carried or left behind, by the param or (auto) by the best carrier's
+  experience, how close the enemy is, whether he can still fight, how badly hurt he is and how
+  many are left. **Carried**: the carrier runs to him, slings his weapon, takes his pack off (the
+  staged pack drop), lifts him into a fireman's carry (*liftCasualty* / *lifted*), walks him back
+  slowly, unable to shoot (*fireCarry* / *carried*), puts him down at the rally point
+  (*putDownCasualty* / *setDown*) and takes his weapon up again. **Left behind**: he stays where
+  he lies and, if he still can, gives covering fire, prone, his aim the worse for his wounds,
+  for as long as he has rounds.
+- **The tripwire**: the last man back through a doorway (a gap in a wall on his way, room on
+  both sides) stops, kneels and strings a wire across it at ankle height with a charge on the
+  jamb (*setTripwire*), then moves on. An enemy whose feet cross it sets it off: the blast
+  (`sim/explosions.js`), its shockwave (`sim/impact.js`), fragments into you. The squad's own men
+  step over it. It is drawn (the charge, the wire) until it goes off.
+
+Squad model params: *Strategy on contact* (auto: the squad decides; retreat: forced, back at once;
+no retreat: never),
+*Rally point offset X/Z*, *A man down in a retreat* (auto, carry, leave), *tripwire*. In code:
+`host.retreat = { order, auto, rally, casualties, tripwire, wires, dropPack }`, or
+`orderRetreat(sq, rally, why)` at any time; `host.din(p)` (dB) for the noise a shout must carry over. The rig's *Casualty* acts show the carry (both men) and
+the wire.
+
+**Hosted**: `scripts/build-rig-artifact.mjs` builds the editor as one file (the rig and the camp
+inside it), to host anywhere.

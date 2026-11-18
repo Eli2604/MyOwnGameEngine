@@ -1,0 +1,363 @@
+# The editor, the panels and the tools
+
+How to run it, the editor's three modes (Play, Edit world, Rig), the film cameras, and the panels and tools of Play.
+
+## Quick start
+
+```bash
+npm install
+npm run dev        # open the printed URL
+npm run build      # static build in dist/ (relative paths, works on GitHub Pages)
+npm test           # physics + scene tests (node:test)
+npm run headless -- campfire 600   # run a scenario without rendering, print what happens
+npm run serve      # the app without a bundler (http://localhost:5173/), where Vite cannot run
+```
+
+`npm run serve` (`scripts/serve.mjs`) is for machines whose policy does not let esbuild's
+executable run (Vite then fails with `spawn EPERM` / "access denied"). It serves the source as
+it is, with an import map for `three` and `lil-gui`; nothing is built.
+
+## The editor: Play, Edit world, Rig
+
+One page (`index.html`, `src/editor/editor.js`) over one world, the voxel simulation. The bar
+at the top switches between:
+
+- **▶ Play** (P): the world runs, with everything under *Using it* below: the tools, the
+  walk-through, squads, fire, the weather.
+- **✎ Edit world** (E): the world stops at its start. On the left the scene's objects (and its
+  zones, in a scene of several); click one there or in the view to select it, drag the arrows to
+  move it (up too, onto a deck or a roof), the ring to turn it (W / T switch, or the buttons),
+  its parameters on the right; **+ Add** opens a palette of every model (walls, crates, the deck
+  with its stairs, houses, characters, fuel, furniture, nature, whole places), then a click puts
+  it there. Del removes, Ctrl+D duplicates, Ctrl+Z / Ctrl+Y undo and redo. With nothing selected
+  the right shows the world: name, size, voxel size, ground, weather, the fire at start. Every
+  change rebuilds the scene (the voxels are made from the description).
+  **Terrain** (*+ Add › Nature › Terrain*): the ground of the world shaped by areas (see
+  [*Terrain*](world-and-places.md#terrain)). It is laid over the whole world, first in the scene, and what stood on the
+  world's ground now sits on it (y *auto*). Selected, its properties list its **areas** in their
+  stack order (later ones lie over earlier ones): click one to edit it (the gizmo jumps to it),
+  ↑ / ↓ move it in the stack, ⧉ duplicates, ✕ deletes; *+ Hill*, *+ Pit / lake*, *+ Plateau*,
+  *+ Patch* (a surface only) and *+ Polygon* add one where the view looks. In the view every
+  area's outline is drawn over the ground (the picked one orange); a click on the terrain picks
+  the topmost area there. With an area picked, the gizmo's arrows move it over the terrain (the
+  up arrow raises or lowers its height), the green ring (T) turns it; Del deletes the area, Ctrl+D
+  duplicates it, Esc lets go of it (the terrain stays selected; Esc again: nothing). Its fields:
+  name, on / off, shape (rectangle, ellipse, polygon: its corners as `x z; x z; …` metres in its
+  own frame), where, size, turn, height (+ raises, − digs), raise / dig or level (flatten at the
+  height), edge slope width and profile (smooth, linear, dome; 0: a cliff), roughness, surface,
+  and per surface its grass moisture and tall grass, its water / lava level, its snow depth.
+  **Patrols** (`editor/patrolPanel.js`, `ai/patrol.js`): with a squad, an enemy group or a soldier
+  squad on patrol selected, its properties have a **Patrol** folder and the view shows its drawn
+  **path** (a blue line over the ground through its waypoints, the first white, an arrow on each
+  leg the way they walk it, both ways for *back and forth*, the leg back to the start dashed for a
+  *loop*, a ring where they stop) and **area** (a yellow outline, a box on each corner).
+  *✎ Draw path*: each click on the ground adds a waypoint at the end; a click on a leg puts one in
+  there. *✎ Draw area*: each click adds a corner (into the nearest edge); *▭ Rect* / *◯ Circle* make
+  a 16 × 16 m or 8 m round area round the squad. Drag a handle to move the point; click it to pick
+  it: Del deletes it, Esc lets go of it, Enter or Esc ends drawing. A picked waypoint's options:
+  pause there (s), look round while waiting, stance (stand / crouch), the pace of the leg to it
+  (walk, patrol: weapon at the ready, run). *Clear path* / *Clear area*, *⇄ Reverse*; the order
+  (*loop*, *back and forth*, *one way*: they stay at the end), the area's *random* spots or
+  *sweep* (rows across it) and the **leash** (m) are in the Parameters. Path and area are text
+  params in the object's frame (`patrolPath` "x,z 4s look crouch run; …", `patrolArea` "x,z; …"),
+  so they move and turn with it, can be typed too, and are saved, undone and redone with the
+  scene. A drawn path takes the place of the model's own patrol (the enemy rectangle, the camp
+  patrol's circle); a squad with one patrols it in file as guards of its own team until contact
+  (its threat offset unused), then fights as a fire team. On the leash: a man further than the
+  leash outside the area (or the path, with no area) breaks off and runs back in, and they do
+  not go after a threat that far out. **◇ Patrols** in the mode bar shows every squad's path and
+  area (Edit: all of the scene's, dim; Play: a debug overlay of the guards' patrols as the
+  world has them).
+- **🦴 Rig** (R from a selected character or vehicle): a stage of its own (`rig/stage.js`) with an
+  **Object** drop-down: the *soldier* (every clip, loadouts, weapons, gear, hit zones), a *squad*
+  (the fire team of `models/squad.js` in formation, playing clips together; pick a member, add a
+  flame trooper or a drone operator), the *dragon* (acts, wings, hit zones), the *phoenix* (acts,
+  flame wings, hit zones, rebirth), a *car* (idle, drive,
+  steer, doors open, burning), a *jet* (idle, taxi, gear up / down, flaps, afterburner, banking)
+  a *boat* (idle bob, cruise, turn, rough sea) and a *row boat* (moored, row, four aboard,
+  rough sea, holed: it floats by Archimedes, `sim/buoyancy.js`, see [*Floating: Archimedes*](physics-and-sound.md#floating-archimedes-boats-the-carrier)). The soldier's, dragon's and phoenix's zone tables are the
+  ones the world's hit tests use, so what you adjust there applies when you play. The vehicles'
+  hit parts (car: engine, fuel tank, tyres, cabin; jet: cockpit, fuel tanks, engines, tail, wings;
+  boat: hull, engine, fuel tank, cabin; row boat: oars, rowers, hull, a hole in it letting the water in) are `models/vehicleZones.js`, shown, resized and hit on
+  click in the rig; the simulation does not use that table yet. A squad, an enemy, the dragon, a
+  car or the jet selected in Edit world opens with *Rig the …*; the catacombs (with their phoenix)
+  with *Rig the phoenix*.
+
+**Scene ▾**: save the scene in this browser, open what you saved, export / import JSON, a new
+empty scene, and every scenario. The drone camp is a world of another scale (a swarm over
+kilometres of hills, `camp/stage.js`): it opens as a stage of its own, with a way back. The
+old pages `rig.html` and `camp.html` only send you on to the editor (`?mode=rig`,
+`?mode=camp`; `?mode=edit` opens Edit world). `node scripts/build-rig-artifact.mjs out.html`
+builds the whole editor as one file.
+
+### Film cameras and the in-game movie
+
+**Edit world › + Add › Cinema › Film camera** puts a camera in the world (`models/camera.js`): an
+object like the others (saved with the scene, in a place / zone, moved and turned with the gizmo:
+turn = pan, *Tilt X* = tilt down, *Tilt Z* = roll), drawn in Edit world as a camera with the
+frustum of its lens, its keyframed path and the focus plane, never in Play or in the movie.
+Its properties, in folders:
+
+- **Lens**: presets 14 / 24 / 35 / 50 / 85 / 135 / 200 mm, fisheye 8 mm (a wide view bent back by
+  strong barrel distortion), anamorphic 35 / 50 mm (2× squeeze: twice the width of view, oval
+  bokeh, blue horizontal streaks, a 2.39:1 frame) or any focal length on a sensor (Super 35, full
+  frame, APS-C, Super 16, Micro 4/3, large format, IMAX, 2/3"); the field of view is worked out
+  from them (`cinema/lens.js`); the frame (letterbox 1.33 … 2.76, or the lens's own).
+- **Focus & exposure**: depth of field from the aperture (f-stop), focal length and focus
+  distance by the thin lens (manual, on its aim point, or on the subject: a focus pull follows
+  it); shutter angle and frame rate (motion blur: 180° at 24 fps is 1/48 s); ISO and exposure
+  compensation (auto exposure, or the ISO / aperture / shutter triangle by hand); white balance
+  (K) and tint.
+- **Effects**: colour grade (neutral, warm, cool, teal & orange, bleach bypass, black & white,
+  vintage film, day for night, night vision, thermal — the voxels by their heat, as Play's
+  thermal camera), film grain, vignette, chromatic aberration, lens distortion, bloom / glare,
+  anamorphic streaks, handheld shake (the dutch angle is under Aim).
+- **Aim** (`cinema/aim.js`): where it points and what it looks at. **Pan** (0: along +z, 90: +x)
+  and **Tilt** (up +) are fields that turn it live (the frustum with them), and the selected
+  camera has an **aim handle** in the view, a yellow ball where it looks: drag it onto a wall, a
+  roof, a tree (or into the air) and the camera turns to it. **Looks at**: its own direction
+  (pan / tilt), its aim point (the ball, anywhere), what it follows, or any target in the list —
+  the place's characters and vehicles by name (*Dragon (koi)*, *Helicopter 1*, *Jeep 1*, *Alpha
+  squad – man 3 (rifleman)*, *Boat 1*…) and the objects you aimed at before (*House 1*,
+  *Crate 2*). **🎯 Aim at…** then a click in the view picks it: the character or vehicle nearest
+  where you clicked, else the object you clicked (named then, the exact spot of it kept, turning
+  with it), else that spot of the ground. **Framing** keeps what it looks at on a third of the
+  frame (left / right / upper / lower thirds, or custom) instead of the middle, drawn as the
+  thirds in its frustum; **Look smoothing** eases the aim after a fast subject; **Roll** (dutch
+  angle). **⤓ Keep this direction** turns where it looks now into its own pan / tilt.
+- **Move** (`cinema/rig.js`): static; keyframes; a dolly (forward / back), a truck (sideways), a
+  crane (up, still looking at what it looked at); an orbit round the point it looks at or what
+  it follows; follow (behind) or track (alongside) with a lag. **Follows** picks what its
+  position goes with, from the same list or **🎯 Pick…** and a click in the view (an object:
+  orbit it); its offset (distance back, height, sideways) and lag. What it follows and what it
+  looks at are separate: stand still and look at the helicopter; follow the jeep and look at the
+  dragon; orbit the church and look at a soldier. In Edit world a green line links a camera to
+  what it follows, a dashed yellow one to what it looks at. (Old cameras keep their *subject by
+  kind* and *which one*.)
+- **Path** (Move: *path*, `cinema/path.js`): the camera travels a path drawn in the world. **✎ Draw
+  path** (in Move), then each click in the view adds a point (over what you click, *new points* m
+  up; in the air at the last point's height); drag a point (blue ball) to move it at its height,
+  its white cone to raise or lower it; Del deletes the picked one; the points are also listed
+  with x, height, z to type. The curve is a centripetal Catmull-Rom spline through the points
+  (no loops where they bunch up), open or a **closed loop**, measured by arc length so a speed in
+  m/s moves evenly along it however the points are spaced — or **timed per point** (a time at
+  each point, the others from the speed, an easing to the next). At its end it stops, goes round
+  again or goes back and forth (ping-pong). It looks along the path (its tangent, or *look ahead*
+  m further on) unless its Aim looks at something (a path past the church, looking at the
+  dragon); *banking* rolls it into the curves as a plane turning at that speed would. A camera
+  can travel **another camera's path** (*Path: Cam A's*), spaced out on it by *start this far
+  along* (m) or *start later* (s); a path can be **on** a moving thing (a ship, a helicopter, a
+  car): its points are in that thing's frame and it moves and turns with it. In Edit world the
+  path is drawn in blue, the camera where it is at the scrubbed time or the movie's playhead.
+- **Keyframes**: scrub the timeline, frame the view, **◆ Set key here** (the view's position and
+  aim, relative to the camera object, so moving it moves the whole path, and the focal length,
+  focus, aperture and roll; with *Keys record the effects too* also the grain, bloom, exposure,
+  white balance…). Each key has its easing to the next (linear, ease in / out / in-out, smooth,
+  hold); positions follow a Catmull-Rom spline (or straight lines). **📷 Camera from view**,
+  **⇢ View from camera**, **👁 Look through** (its picture with all its effects at the scrubbed
+  time; Esc: back), **▶ Preview** (its move played).
+
+**🎬 Movie** (the mode bar): the timeline of the place you are in (saved with it as `movie`,
+`cinema/timeline.js`). A place has **sequences** (named; ＋ new, ⧉ duplicate, ✎ rename, 🗑
+delete; the one marked *plays* is what ▶ Play movie and Play use), each a track of camera
+**clips** under a time ruler (seconds of the movie, and below them, in green, of the simulation
+when it runs at another speed):
+
+- drag a **camera** (the chips above the track) onto it to put a clip there, as long as the
+  camera's move (or 4 s), double click a chip to put it at the playhead;
+- drag a **clip** to move it, its **edges** to trim it (trimming its start keeps its picture
+  where it was: it starts later in the camera's move); clips never lie on each other — a clip
+  dropped or moved onto another goes into the nearest gap it fits. Everything **snaps** to the
+  other clips' edges, the playhead and a grid that follows the zoom (Shift: no snapping);
+- the cut is at the clip's start; a gap between clips is black. A clip's **badge** is how it
+  comes in: a cut, a dissolve (from the clip right before it) or a fade through black (also out
+  of and into a gap); the yellow bar under it is how long that takes;
+- the **playhead** (click or drag the ruler, or type its time in movie or simulation seconds)
+  shows which camera is on and how far into its move; that camera is drawn at that moment in
+  Edit world, **👁 Look** looks through it (scrubbing follows), **▶ Preview** plays the sequence
+  from there with the cuts and dissolves (the world stands still), **✂** cuts the clip there in
+  two;
+- **☰ List**: every clip with its exact times to type — its camera, start (s of movie, or s of
+  simulation), length, from when in its camera's move, its transition and how long.
+
+Per sequence: the world's speed while it plays, **cuts on** movie time or simulation time (the
+clips cut when the simulation reaches their time, however fast it runs, for a cut that must land
+on an event of the simulation), fades in and out, from the scene's start. **▶ Play movie**
+switches to Play, hides the UI, runs the simulation and cuts between the cameras (Esc stops and
+goes back); **⏺ Record** does the same and saves the picture as a video (WebM, MediaRecorder on
+the canvas, 30 fps, no sound) when it ends or on Esc. A movie saved as a shot list (the first
+version) opens as a sequence *Main* with its shots one after the other.
+
+The picture's effects are post-processing (`render/cinePost.js`, three.js `EffectComposer`): the
+frame as the view drew it (any path: plain, ambient occlusion, volumetric smoke, the flames
+over it) through a depth-of-field gather blur (a depth pre-pass of the scene), `UnrealBloomPass`,
+a motion blur that mixes in the frames before by the shutter angle, and a final shader for
+exposure, white balance, grade, streaks, distortion, aberration, vignette, grain and the bars.
+None of it runs unless a camera is looked through or a movie plays. The sums (field of view,
+circle of confusion, exposure, white balance, grades, motion blur weight, easing, keyframes,
+moves, paths, aiming and framing, the timeline) are pure modules in `src/cinema/` (`test/cinema.test.js`,
+`test/cinemaAim.test.js`, `test/cinemaPath.test.js`, `test/cinemaTimeline.test.js`).
+
+Limits: a dissolve fades from a still of the last picture (not two cameras rendered at once);
+motion blur is an accumulation over frames (a smear behind what moves, not per-object vectors);
+the fisheye is a wide perspective view bent round (up to 150°), not a true 180° fisheye; flames,
+sparks and spray take the depth of field of what is behind them; a movie uses the cameras of the
+place you are in; one track (no picture-in-picture, no clips on top of each other); framing on the
+thirds leaves out the roll (a dutch angle moves the subject a little off its third); the aim
+handle of a keyframed or following camera is its look target (its own keys aim it otherwise); a
+camera in another object turns in the world when you let go of its handle (the world rebuilt); a
+path attached to a moving thing follows its position and heading (not its pitch or roll), and
+its points are edited where that thing stands in Edit world.
+
+## Using it
+
+- **Scenario**: a smithy at 4 cm voxels (a smith forging a sword that is a body of steel voxels moving with his tongs: heated point first in a fire of real charcoal voxels he blows up with the bellows through the air model – E at the lever to work it yourself –, hammered on the anvil (physics-driven blows: the anvil's ring, the hot blade's dull thud), quenched in a trough of water voxels that boils off as steam, its hardness from each voxel's cooling, then onto the rack of his shop corner; `?scenario=metalBars`), a wind-driven grass fire, a forest fire in fog, gas cylinders in a bonfire,
+  what a car's fuel tank does in a fire, a gas pipe bursting in an office corridor with sprinklers (the headquarters of the military base),
+  the **Fantasy world** (`?scenario=fantasy`, src/fantasyWorld.js, models/fantasyIsland.js): the dragon isle in a sea of its
+  own, one land of several places: the dragon island (hills, a canal, a pond, a gothic church under construction, a campfire,
+  a house, the volcano, the waterfall with its walkway, river and mill, the dragons) with the catacombs of limestone and
+  stacked bones under the church (torches, guards), the harbour village where you arrive (its landing stage, a boat
+  round the coast) with the smithy off its square, a castle on a hill (models/castle.js: curtain walls, towers, a
+  gatehouse with a portcullis and gates, the keep, a timber hall and stables) and below it the forest fire in fog in the
+  valley between the castle hill and the ridge on the south coast; roads join them (signposts: E), the ground between
+  the places drawn from the same height function as their voxels;
+  an aircraft carrier with a flyable jet, a server room below deck and a gas line bursting in its main passageway (sprinklers; a rack of gas cylinders in the store room off it),
+  its lower decks below the waterline (a fuel line bursts against the hull, the sea pours in, the ship settles and lists),
+  in an island group (an islet with a campfire, the military base on the camp island), and a
+  spaceship in orbit above them, and the lake house (tea on the veranda by its lake, its garden
+  with the washing line and the barbecue, a meadow with a wind-driven grass fire, and beside it
+  oak, willow and pine in a grass fire) and the street
+  beside it (a car fire next to a house, a garden on a dry day), all places of
+  the carrier's world, and a house fire in the rain.
+  (Old links to scenes that are now places of a world, `?scenario=laundry`, `teaGarden`,
+  `winterTea` (the lake frozen), `grassFire`, `threeTrees`, `carHouse` and `neighbourhood` (the carrier's), `catacombs`
+  and `foggyForest` (the Fantasy world's), open it at the place.)
+- **Simulation**: pause and time scale. The HUD shows the speed actually reached; big
+  scenes run slower than real time on slow machines.
+- **Weather**: air temperature, humidity, wind speed and direction, rain and fog. All of
+  these can be changed while the fire burns.
+- **View**: realistic or thermal-camera mode, flames, smoke, steam, fire light, and a
+  section cut to look inside objects (for example heat soaking into a wall).
+  - *Heat colours* (realistic view, `src/render/heatColor.js`): every solid is coloured by its
+    own temperature. Above about 500 °C it glows (dull red, cherry, orange, yellow, white), as
+    strongly as its emissivity: bright aluminium and copper glow far less than oxidised steel or
+    stone at the same temperature, and an oxide layer makes a metal glow more. The hottest a
+    surface has been leaves a lasting tint: steel takes its temper colours (straw ~220 °C,
+    bronze ~250, purple ~280, blue ~300, grey ~330, then black scale), copper tarnishes through
+    rose, violet and blue to dark oxide, aluminium goes matte, wood, paper and cloth brown before
+    they char, sandstone and limestone redden. The glow goes when it cools; the tint stays (it
+    moves, falls and lands with the voxel). On the metal bars the colours spread out from the
+    burner as the heat is conducted along them, and the steel glows over the flame.
+  - *Surfaces*: **voxels** (exactly what is simulated) or **smooth**, a surface-nets mesh of
+    the voxel field, rebuilt chunk by chunk as things burn, melt and collapse.
+  - *Relief*: some surfaces are more than a colour per voxel.
+    - **Bedrock** (the rough quarried rock of the catacomb ceilings and bare walls: strata,
+      cracks, pick marks, soot) and the **quarry floor** (pale sand and gravel) are drawn the
+      same way.
+    - **Limestone** (render/patterns.js) is drawn as dressed blocks with mortar joints, chipped
+      arrises and carved inscriptions, from a colour map and a height map painted on a canvas
+      and mapped in world space over the whole wall. The height has real depth in the shader:
+      parallax occlusion mapping marches the view ray into the stone (joints and letters sit
+      in it and shift with the angle), and normals from the height field let the torches,
+      the lamp and the fire light the relief correctly.
+    - **Ossuary walls** (render/ossuary.js) are built of bones, as real geometry, laid out as
+      in the catacombs of Paris: a facade of long bones stacked end-on, so tightly that only
+      their ends show (ball heads, double knuckles, broken shafts, knobbly ends; every size,
+      each a little in or out and tilted, brown with age), crossed by bands of skulls and
+      crowned with a row of skulls along the top, many turned to show the back of the cranium;
+      round pillars of bones ("tonneaux") laid the same way; crosses and hearts of skulls set into the bone face; engraved
+      stone tablets in the wall (ossuary origins, Latin verses), some on white-washed
+      pedestals; loose bones heaped on top. Lit
+      and shadowed like any object. Each bone sits on the voxel face it belongs to: blast the
+      wall and they go with it, char it and they blacken. Up close the bone surface has pores,
+      pits and stains (procedural bump and colour in the shader). They are drawn in 4 m chunks,
+      only near you and in view. The black guide line runs along the ceiling.
+    - **Wall torches** are objects (an iron bracket, a wooden handle, a pitch-soaked head and
+      a flickering flame) over the hidden voxels that simulate them.
+    - The surface colour still darkens with soot and charring, gets wet and glows with heat.
+    - **Doors** (render/doors.js) are drawn as doors over their simulated voxels, by what they
+      are made of: plank doors with wrought-iron straps, rivets, strap hinges and a ring pull;
+      office doors with a vision panel and lever handles; a ship's watertight steel doors with
+      a stiffening frame and dog levers; framed glass doors. They swing open on their hinges,
+      darken as they char, lose their glass when it breaks, and give way to the voxels once
+      mostly burnt or blown away.
+    - **The jet** (render/jetMesh.js) is a twin-engine fighter in the manner of the MiG-29/35
+      "Fulcrum": pointed nose with a darker radome, bubble canopy, flat centre body between
+      widely spaced nacelles, wedge intakes under the wing-root extensions, swept wings,
+      all-moving tailplanes, twin fins on the nacelles, two nozzles, rockets on pylons. Parked
+      on deck it is drawn over its (hidden) voxels; flying, it is the same model.
+    - **The carrier deck** has a non-skid deck with tyre marks, painted lines, two catapult
+      tracks, arresting wires, safety nets along the edges and its hull number; the island
+      stands to starboard as on a Nimitz-class carrier, stepped, with the bridge, the flight
+      control tier, a lattice mast and turning radars (drawn-only "props", render/props.js).
+    - **The gothic church** on the island (models/church.js, render/church.js) is still being
+      built. Finished: the nave (three rib-vaulted bays), the north transept arm and the
+      polygonal apse, in dressed ashlar (the limestone blocks without inscriptions) under a
+      slate roof, with buttresses and pinnacles, a carved west portal, pews, an altar and an
+      inlaid marble rosette in the crossing ("LVX IN TENEBRIS LVCET..."). Its windows have bar
+      tracery (two lancets and a quatrefoil, single lancets, a rose of twelve petals) and
+      stained glass painted on a canvas: blue grounds, ruby medallions, borders, leading, iron
+      saddle bars. From inside the glass glows, from outside it is dark and glossy. The glass
+      casts the sun's shadow, so the sun only comes in coloured: every light of a window
+      facing the sun is projected along the sunlight onto the floor and the walls behind
+      (clipped to the room, the openings left out), with faint shafts of light in the air. The
+      island's sun (`view.sun` of a scene or zone) is set so that the light through the south
+      windows falls on the rosette. Still under construction: the tower and the south arm.
+      Their masonry stops at stepped, ragged tops and their inner structure is complete and in
+      view: the tower's timber frame, floors, bell and spire skeleton (with the topping-out
+      fir), the south arm's roof trusses, iron tie rods and straps, the wooden centering for
+      its vault ribs, and the iron armatures of windows still waiting for their glass. Pole
+      scaffolding with putlogs, plank decks on every other lift and ladders stands round both,
+      and a treadwheel crane lifts a block to the top of the tower. The south arm is boarded
+      off from the crossing. Timber, boards, glass, pews and the altar are hidden voxels: a part
+      chars with them and disappears once most of them have burnt, shattered or been blown
+      away (burnt timber leaves its remains as voxels; broken glass lets the plain sun in).
+  - *Ambient occlusion* (GTAO, View folder): crevices, corners and the gaps between bones get
+    less light. *Torch & lamp shadows*: the two nearest wall torches and the helmet lamp cast
+    shadows (underground only the objects, not the voxel walls, go into their shadow maps).
+  - *Smoke & flames*: **particles** (fast) or **volumetric**: ray-marched in a shader through
+    3D textures of the air grid, with absorption, self-shadowing, fire-lit smoke and
+    emissive flames, clipped by the scene depth. *Volume quality* sets the number of
+    ray-march steps.
+- **Fire start**: every fire start (and a pending gas-pipe burst) is shown with a marker.
+  *Choose where it starts* switches to the *Set fire start* tool: click the spot (Shift+click
+  adds more) and the scene restarts with the fire there. You can return to the scenario's own
+  start, or start without any fire (the tool then switches to the lighter, so you can set it
+  alight yourself whenever you like).
+- **Walk-in start**: a green marker with an arrow shows where *Walk through as a firefighter*
+  puts you and which way you face. *Set the walk-in start* moves it: click a spot, and you
+  will face the way the camera looks.
+- **Tools** (click on a model; dragging still orbits the camera):
+  - *Inspect*: material, core and surface temperature, fuel left, moisture, state (also of
+    what is drawn over hidden voxels: scans, trees, grass; a garment on a washing line as a
+    whole – see *Laundry on the line*).
+  - *Set fire start* / *Set walk-in start* / *Place new object*: see above and below.
+  - *Ignite*: a lighter.
+  - *Fire torch*: hold the left mouse button to play a flame on a spot.
+  - *Hand grenade*: lobbed to the clicked spot, goes off after 2.5 s. The blast throws light
+    parts as debris, breaks windows, bursts gas pipes in range and its flash ignites what is
+    close.
+  - *Open / close door*: doors can be opened and closed.
+  - *Remove oxygen*: floods the enclosed space you click with inert gas. If the space is open
+    to the outside, the gas leaks away.
+  - *Water bucket*: cools, wets and puts out the fire, making steam.
+  - *Fire extinguisher*: hold the left mouse button to spray where you point; right-drag
+    rotates the view meanwhile. Choose water, AFFF foam, CO2 or dry powder (ABC). Each has
+    a realistic capacity, discharge rate and reach, and a refill button.
+- **Scene objects**: every object's parameters, position, rotation and "burning at start"
+  can be edited, objects can be added and removed, and the world size and voxel size
+  can be changed. To add one, choose its type under *Add object*, press *Add: click the scene
+  to place it* and click where it should go (on the ground, a deck or a roof). Edits restart
+  the simulation. Scenes can be exported and imported as JSON.
+
+**Deep links** open a scene directly: `?scenario=catacombs` (a key of src/scenarios.js),
+`&zone=…` (a zone of it), `&walk=1` (in the walk-through), `&at=x,y,z,yaw,pitch` (standing
+there, degrees), `&lamp=0` (helmet lamp off), `&freeze=1` (paused), `&shot=1` (only the 3D
+view, for screenshots), `&wind=12&winddir=90&rain=8&fog=0.3` (the weather: m/s, degrees,
+mm/h, 0–1), `&storm=1` (a gale with rain), `&time=21:30&day=240` (or `&date=2026-08-28`),
+`&clock=running&timeSpeed=60`, `&lat=51.5` (the sky's clock), `&erupt=1` (the island volcano erupts straight
+away). For example `?scenario=fantasy&zone=island&wind=8&erupt=1`.
+
+**F1** shows or hides the information pane (the scene, its description and the figures); it
+is hidden at the start. In a scene of several zones (the carrier), *Scene objects › Zone*
+takes you to any of them and lists its objects.

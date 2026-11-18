@@ -1,7 +1,59 @@
-# To do: open topics
+# To do: what is still missing
 
-Topics to decide on later. Measured against what AAA game engines offer; strike or move an item
-when it is decided or done.
+This is the one list of what the engine still lacks: the plan items not built yet, the known
+shortfalls of what was built, and the open topics. What the engine does support is described in
+[docs/engine](engine/README.md). Strike or move an item when it is decided or done.
+
+## Open plan items
+
+From [PLAN2](plans/PLAN2.md) (phases A–I are built):
+
+- **J — the harbour**: an island with a container terminal after Antwerp's, alive with cranes
+  and straddle carriers. [PLAN2 phase J](plans/PLAN2.md#phase-j--the-harbour)
+- **K — the house furnished**: furniture and design objects as physics bodies that fall, slide,
+  break and burn. [PLAN2 phase K](plans/PLAN2.md#phase-k--the-house-furnished)
+- **L — models from real 3D files**: an object editor mapping an object to a glTF/OBJ file, and
+  a model library with search and previews. [PLAN2 phase L](plans/PLAN2.md#phase-l--models-from-real-3d-files)
+
+From [PLAN3](plans/PLAN3.md):
+
+- **M — a forest across the Fantasy world's valley**: rainforest by the river in the warm, wet
+  south, changing with height and cold up to conifers, dwarf shrubs, alpine meadow, rock and
+  snow; its climate per weather zone. [PLAN3 phase M](plans/PLAN3.md#phase-m--a-forest-across-the-fantasy-worlds-valley)
+- **N — vegetation in the terrain editor**: flowers, grass, sand, stones, shrubs and trees by
+  species, with density, age, size variation and seed, painted or scattered per terrain area.
+  [PLAN3 phase N](plans/PLAN3.md#phase-n--vegetation-in-the-terrain-editor)
+- **O — people among the plants**: pushing branches aside or cutting them with a machete, the
+  plants springing back or staying cut, with a rustle, swish and snap from the physics.
+  [PLAN3 phase O](plans/PLAN3.md#phase-o--people-among-the-plants)
+
+Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
+
+- Gas: kicking or throwing a canister back, and the AI's "throw it back" for elite humans.
+  [PLAN1 §2](plans/PLAN1.md#2-gas-grenades-spreading-gradually-pushed-by-wind-and-ventilation-ml)
+- Archetypes: sculpted variants instead of the accessory layer on the soldier figure.
+  [PLAN1 §3](plans/PLAN1.md#3-soldier-becomes-human-archetypes-and-a-skill-tree-xl-split-into-3a3d)
+- The ambush's tells beyond the glint and the moving bush (birds).
+  [PLAN1 §4](plans/PLAN1.md#4-squad-skill-tree-and-the-ambush-l)
+- Climbing: the top-rope catch on a fall; climb edges in the AI's route planning, so a squad
+  with climbers can take a cliff (see also *Climbing* under *Known limits* below).
+  [PLAN1 §5](plans/PLAN1.md#5-third-person-realistic-rock-climbing-xl)
+- Command intel: the command's orders to linked squads (see also *Intel board* below).
+  [PLAN1 §7](plans/PLAN1.md#7-a-headset-with-a-camera-under-the-helmet-constantly-linked-to-command-intel-ml)
+- The SUV: real jointed suspension arms (computed suspension for now).
+  [PLAN1 §11](plans/PLAN1.md#11-an-suv-built-from-sub-objects-physically-driven-coming-apart-when-hit-xl)
+
+## Known shortfalls
+
+- Weather zones change rain, fog, wind and temperature; the air grid itself keeps the world's
+  wind (a zone's wind acts on trees and litter only).
+- A guard team answers an alarm by its commander's careful investigation (slow); there is no
+  "all men run to the alarm" mode.
+- The flood light pool lights only the 6 lamps nearest the eye with real spot lights.
+- Tank AI driving (an AI crew driving the tank) is not done; tanks fire by themselves only at a
+  fixed target (`fireEvery`).
+- The full test suite runs about 35–40 min; the tests that fail now and then are listed under
+  *Verification* below.
 
 ## In progress
 

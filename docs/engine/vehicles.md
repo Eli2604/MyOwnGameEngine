@@ -1,0 +1,377 @@
+# Vehicles
+
+The helicopter, cars, the jet and the spaceship, the luxury SUV, and how the vehicles run on the rigid-body engine. Boats and ships afloat are in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#floating-archimedes-boats-the-carrier).
+
+## The helicopter: crew, door guns, fast-rope, and how it comes down
+
+Model `helicopter` (editor group *Vehicles*; `models/helicopter.js`, flown by `ai/helicopter.js`,
+drawn by `render/heliMesh.js` / `render/helis.js`) is a Black Hawk-sized utility helicopter: main
+rotor, tail rotor on the right of the fin, a cabin open inside with sliding doors each side, skids,
+engines on the roof, a fuel tank under the floor, cockpit glass. The object is its landing zone; it
+comes from an offset (in the air, or on the ground with the rotor still: it spins up first) and flies
+its **mission**: *insert* (approach and flare to a hover over the zone, cables out of both doors, the
+troops fast-rope down, cut, climb away and circle), *land* (touch down, the troops jump out, off
+again), *overwatch* (circle the zone, doors open, guns), *hover*. Parameters: soldiers in the back
+(0–8), door guns (both / left / right / none), **side** (*enemy*: red, it brings their soldiers;
+*friendly*: blue, yours), altitude, cruise speed, hover height, rope length, orbit radius, call sign,
+paint.
+
+- **Flight**: a pilot model, not blade aerodynamics: the velocity he wants (to a point, slowing to
+  stop at it; round a circle; up or down) within the accelerations a helicopter has (less with a hurt
+  engine); the attitude follows (nose down to speed up, nose up in the flare, banked in turns). The
+  rotor spins up in 9 s before it can lift and runs down after landing; the doors slide.
+- **Crew**: pilot (right seat), co-pilot, then the men in the back: one door gunner per gun, then
+  troops on the benches. They are the simulation's soldiers (`world.enemies`, drawn by
+  `render/enemies.js`: seated, at the gun, crouched in the door, on the rope) held in their seats
+  (`guardCtl`, `aboard`), posed in the helicopter's frame: each man (and his weapon) tilts with its
+  pitch and roll (`e.frame`, `e.seatYaw`), and his eye (`e.eye`) and his gun's muzzle are where they
+  really are when he looks and shoots.
+- **Who they shoot at**: an *identified threat*, not just you. The crew look out of the doors (the men
+  in the back) and through the glass (the pilots) and notice what they see as the soldiers do
+  (`ai/perception.js perceive`: distance, light, smoke, a moment to notice, sooner where rounds came
+  from or where a friendly squad has its threat); what one man identifies the whole crew knows
+  (`h.known`). The contacts are you on foot, the soldiers, the dragons and the other helicopters, each on
+  a **side** (`ai/sides.js`: you and friendly helicopters *blue*, the simulation's soldiers *red* unless
+  they say otherwise, a dragon everybody's enemy). Of the hostile ones identified and in sight out of
+  his door the gunner picks the most dangerous (`threatScore`: shooting at them ×4, a dragon or a
+  helicopter over a man, nearer and more exposed first); a friendly in the line of fire holds it; an
+  unidentified or friendly contact is never fired at. With a door open the **gunner** fires the pintle
+  machine gun (bursts, spread by the helicopter's speed and vibration) and the **troop by the door**
+  (on one knee in it, weapon ready, covering below and outward; during a fast-rope he is the next man
+  down, waiting his turn there) his own weapon, both through `sim/wounds.js shoot`: real rounds that wound a soldier, strike a dragon,
+  hit another helicopter's parts, or you. Fire teams of the two sides see each other as hostiles too
+  (`squadHostiles`), so troops roped down from a friendly helicopter fight the red ones, not you.
+- **Fast-rope**: the cables are `world.ropes` entries (`{ kind: 'fastrope', top, bottom, owner,
+  attached }`): the helicopter writes `bottom` once and moves `top` with the door every step; each
+  trooper is handed to `ai/rope.js startRope` (retried each step: one man every 3.2 m), off the rope
+  his squad (`ai/squad.js`) has him again.
+- **Hit parts** (`models/vehicleZones.js VEHICLE_ZONES.helicopter`): cockpit (a pilot is hit; both
+  down: nobody flies it), mast, engines, fuel tank, tail rotor, tail boom, main rotor blades (a round
+  through the spinning disc meets a blade 30 % of the time), cabin (the men in the back are hit),
+  skids. Bullets (`shoot`), arrows and rockets (`sim.hitEnemy`) and blasts (`explode`) find them.
+- **Coming down** depends on what went: *tail rotor / boom*: no yaw control, the fuselage spins round
+  the mast faster and faster while it sinks at ~5–6 m/s, a spinning hard landing the crew survive;
+  a boom shot through breaks off at its root and falls as one piece (boom, fin and tail rotor, tumbling,
+  lying where it lands, hurting whoever it lands on), the nose dropping without its weight aft;
+  *main rotor / mast*: no lift, it drops and tumbles, the blades fly off (and hurt whoever they land
+  on); *engine*: autorotation, a ~9 m/s glide with forward speed and a flare to a hard landing; *fuel
+  tank*: it burns, the pilot puts it down at once (too long in the air: it blows up). Every touchdown
+  and crash goes through `sim/impact.js` (force, shockwave, sound); a crash hurts the men by how hard
+  it was, a torn or burning tank lights the fire simulation (`sim.ignite`, a torch) and may explode;
+  the survivors climb out and fight on.
+- **Rig** (*Helicopter* in the Object drop-down, `rig/heli.js`, `rig/heliStage.js`): parked, start-up,
+  hover, transit, approach & flare, land, doors, fast-rope, door gunners fire, troops fire from the
+  doors, and the four ways of being shot down; soldiers and door guns, the hit parts shown and resized,
+  damage on click (bullet, shell, rocket), the crew's state and the radio. The stage's targets are
+  identified like anyone else and the rounds hit them (100 HP each: lit up when hit, knocked over when
+  down). `?mode=rig&obj=helicopter
+  &hact=fastRope&hzones=1&hsteps=n&hfollow=1&hhits=tailRotor`.
+
+## Flying the helicopter
+
+Walk up to a helicopter that is on the ground (parked, landed, or started on the ground) and press
+**E** by its cockpit (`walk/heliFlight.js`): you take the pilot's seat. An enemy crew climb out and
+fight; a friendly pilot moves to the back, a friendly crew stay at the guns and on the benches. The
+rotor runs up first (9 s) before it will lift. **W/S** collective (let go: it holds its height),
+**mouse** (or the **arrow keys**) cyclic: nose down to fly forward, bank to turn (mouse up: nose up, as
+in the jet; the stick centres itself), **A/D** pedals (at speed a bank turns you too). **G** at a steady
+hover low enough for the ropes: the troops in the back fast-rope down, the ropes are cut when all are
+down (G again with nobody on them: cut now). **E** climbs out once it is on the ground and still. The
+crew in the back fight from the open doors on their own (identified threats, above). The hit parts and
+the ways of coming down are the same as for its own pilot: a tail rotor shot away spins you round the
+mast (the pedals do nothing; more collective, faster), a dead engine autorotates (the collective can
+only spend the rotor's spin: save it for the flare), no rotor drops you, a burning tank gives you 14 s
+to put it down; rounds through your side of the cockpit hit you. A crash puts you out of the wreck,
+hurt by how hard it was. Chase camera; the instruments show the collective, rotor speed, height,
+speed, attitude, troops, contacts and damage.
+
+## Driving a car
+
+Every `car` object (the street's cars, the military base's jeep and trucks) can be driven. Walk up
+to a front door and press **E** (`walk/carDrive.js`): you take the driver's seat and turn the key.
+**W/S** on / brake (an automatic: S held at a standstill puts it in reverse, then S drives and W
+brakes), **A/D** steer, **Space** the handbrake, **H** the horn, **R** the engine off / on, the
+**mouse** looks round it, **E** gets you out once it is slow. Chase camera; the HUD shows the speed,
+the gear, the revs and the fuel.
+
+- **Dynamics** (`sim/carPhysics.js`, pure): an engine torque curve (petrol for a car, a diesel for
+  the jeep and trucks) with an idle governor, a rev limiter, engine braking and stalling; an
+  automatic gearbox (a slipping clutch from rest, shifts that come later the harder you press);
+  the driven rear wheels' spin integrated against the tyre's force (slip ratio: wheelspin, locked
+  wheels), lateral tyre forces from the slip angles (a bicycle model: understeer at speed), all in
+  the friction circle of the surface's grip; brakes (front-biased, they lock and skid), rolling
+  resistance, air drag, the load moved on and off the axles, the slope. A hatchback does 0-100 km/h
+  in ~10 s and ~190 km/h. Fuel is burnt from its power (~250 g/kWh) and idle flow.
+- **In the world** (`sim/cars.js`): the ground under each wheel is the top of the voxels there
+  (steps of a coarse grid smoothed into ramps), the grip from its material; its body stops on
+  solid voxels above its ground clearance (an impact: damage, sim/impact.js crushes what it hits
+  and makes the sound); cars push each other (momentum along the normal); a man in the way is
+  knocked down at speed, stopped for when it is slow. Its **voxels move with it**
+  (`sim/carBody.js`): taken out of the grid and put back at its pose with all their state, so a
+  burning car keeps burning as it drives (and its fuel tank stays a sealed vessel). The engine dies
+  when its bay has burnt or the car is wrecked; the fuel left is what the tank's petrol voxels hold.
+  On the move its voxels are hidden and `render/cars.js` draws it with its wheels turning and
+  steering and its body on its springs.
+- **AI drivers** (`ai/carDriver.js`): `driveTo(car, target, { speed })` plans a route over the
+  ground (A* on 1 m cells: roads cost less, walls, trees and water are out, steps of more than
+  ~0.6 m too), follows it by pure pursuit, slows for bends, stops for what is ahead and steers
+  round cars and men just off its line, backs out when stuck. A squad falling back to a car, or
+  mounting up to back up a team that called, is driven by the man at its wheel
+  (`ai/vehicles.js` car adapter: seats with their weight).
+- **Sound** (`audio/carSound.js`, `audio/carVoices.js`): the engine at its firing frequency (rpm /
+  60 × cylinders / 2), louder and brighter under load, the intake, a diesel's rattle, the starter,
+  the gear shifts; the tyres' roll and squeal from their slip, scrub off the road; the wind; the
+  brakes; the horn; crashes; for every car, with distance and the Doppler shift.
+
+## Flying the jet (carrier scenario)
+
+Walk up to any of the jets on the flight deck and press **E** (the two on the bow catapults
+face down the deck, clear of the deck park). W/S sets the throttle (on the deck,
+full throttle fires the catapult), the mouse pitches and rolls, A/D works the rudder, and
+**Space or a click fires a rocket** from under the wings. A rocket's motor burns for 3 s,
+then it flies on ballistically. It explodes in whatever it hits: the island's hills, the house,
+the trees, the ship. That zone is built first if you have not been there yet. The explosion
+throws debris, breaks windows and starts fires. A rocket that hits the sea just splashes.
+
+Lift grows with the square of the speed, so the jet sinks when slow. Banking turns it.
+
+**Damage** changes how it flies. The HUD lists each part:
+
+| Part | What damage does |
+|---|---|
+| Wings | Less lift and more drag. The jet rolls towards the damaged wing, and a wing that is torn off sends it into a spin. |
+| Engine | Less thrust and smoke. Past 60 % the engine catches fire, and the fire keeps eating into the engine, the tail and the fuel tank. |
+| Tail | Sluggish controls and a pitch wobble. |
+| Fuel tank | It leaks, and when it is dry the engine stops. A burning, holed tank can explode. |
+
+Damage comes from blasts (your own rockets fired too close, a bursting tank), from flying
+through flames, hot gas or smoke, from scraping a wing tip or the tail on something, and
+from heavy landings. Hitting something nose first, flying into the sea or landing far too
+hard is a crash. A jet shot to pieces (both wings gone, or almost everything wrecked) breaks up
+in the air. Either way the fuel explodes (at least as hard as a rocket, more with a full tank)
+where it comes down, and starts fires there. As it goes, the seat fires on its own: you come
+down under the parachute (below), steering it as if you had pulled the handle yourself. Only
+in space, with no air for a parachute, are you brought back to the ship.
+
+**X ejects.** The rocket seat throws you clear, and it also works on the deck. The parachute
+opens after 1.2 s and you come down at about 5 m/s, drifting with the wind. W/S makes the
+canopy faster or slower, and A/D or the mouse turns it. Land on the deck or on the island and
+you walk on from there; land in the sea and the ship's boat picks you up. Hitting the ground
+before the canopy opens hurts. The empty jet flies on: its nose drops and it rolls off, until
+it comes down and explodes.
+
+To land, stop on the deck or on flat ground (S brakes) and press **E**. The jet becomes
+voxels again where it stands, with its damage, fuel and remaining rockets kept. It can burn
+and explode like everything else.
+
+## Into space (carrier scenario)
+
+**Hold B for the booster**: a rocket that gives far more thrust than the engine and burns 25
+litres of fuel a second. The air thins with height (on a 350 m scale, squeezed to fit the
+game), and lift, drag and the control surfaces fade with it; thrusters take over the
+steering. Gravity fades too, and is gone above about 2.2 km. The sky goes black and the stars
+come out. Above about 1.5 km you are in **space**:
+
+- Flight is Newtonian: thrust pushes along the nose, and momentum is kept, so turning the
+  nose does not turn your path.
+- S at zero throttle fires the braking thrusters.
+
+The **spaceship** orbits 2.4 km up. It is built when you come within 60 m.
+
+- **Docking:** fly slowly (under 4 m/s) up to its docking port and the jet locks on. You go
+  aboard through the airlock.
+- **Undocking:** the docking port inside the airlock (E) puts you back in the jet.
+- **Impacts:** bump into the hull slowly and you bounce off; ram it fast and you crash and
+  explode against it.
+- **Going home:** fly back down. Coming in too fast through thin air heats the airframe
+  (re-entry damage and flames).
+- **No ejecting up there:** there is no air for a parachute.
+
+Inside the spaceship you walk and fight as anywhere else: the grenade, the bow and the
+extinguishers all work. Its main corridor runs from the bridge, which has big windows, to
+the engine room, which has machinery, cable trays and a propellant tank. Along it are the
+crew quarters, the mess, the cargo bay, a lab and the airlock. Guards walk the corridor,
+and a cable fire starts in the engine room after 40 s.
+
+**Decompression** (sim/vacuum.js) is flooding the other way round (sim/breach.js): on a ship
+holed below the waterline the sea is the higher pressure and comes in; in space the cabin
+air is, and goes out. Breach the hull with a grenade or rocket, shoot out a window, or open
+both airlock doors, and every space connected to the hole empties:
+
+- Each compartment (the air cells joined through open faces; closed doors and bulkheads
+  part them) has one pressure. Through the hole the air leaves as a choked jet,
+  ṁ = Cd·A·p·√(γ/RT)·(2/(γ+1))^((γ+1)/(2(γ−1))) (the pressure ratio to vacuum is always
+  under the critical 0.528), so it empties as exp(−t/τ), τ = V / (Cd·A·0.685·√(RT)): a
+  1 m² hole empties 100 m³ in about a second, a fist-sized one takes minutes.
+- The air converges on the hole: the flow potential of a compartment expanding uniformly
+  (∇²φ = −1/τ, φ = 0 outside the hole) is solved, so the air is slow in the far corners,
+  faster where the way narrows (a doorway) and fastest in the hole (the jet, up to the speed
+  of sound). It carries the smoke out, and drags what is loose with it: ½·ρ·Cd·A·|u−v|·(u−v)
+  against the thing's weight and its friction on the floor. Crates, a gas cylinder, debris,
+  bodies and soldiers (who hold on harder) slide and tumble to the hole, go through it and
+  drift on in space (no air, no gravity out there). Something bigger than the hole is
+  pressed into it and plugs it: the leak almost stops until the pressure behind it (p·A,
+  tonnes) crushes it through. What is strapped down or bolted stays.
+- The oxygen goes too, so fires die. The gas cools as it expands (T ∝ p^((γ−1)/γ)) and
+  its vapour condenses: a fog flash in the compartment, a white plume out of the hole.
+- Interior doors close themselves once their compartment loses pressure (unless something
+  is in the doorway; *Doors close themselves* in the spaceship's parameters). A closed door
+  holds the difference: you cannot open it against it (18 t on a door); its equalising valve
+  lets the air through first (subsonic or choked by the pressure ratio) and it opens once
+  the two sides are level, the air shared out by volume. A door burnt or blown half away
+  bursts when the difference is more than it can take.
+
+The sea's breach works the same way round: the jet of sea water coming in through the hole
+(√(2 g Δh)) shoves loose things away from it, deeper into the ship, the flood floats what
+floats, and soldiers in its way are knocked over.
+
+For you: the suction pulls you towards the hole, and below a third of cabin pressure you get
+hurt. Your breathing apparatus gives you air but not pressure, so get behind a closed door.
+The HUD shows the cabin pressure, and the sound is a roar of escaping air, doors slamming.
+
+## The luxury SUV (models/suv.js, sim/suvDynamics.js)
+
+Scenario **Test track**: a large luxury all-wheel-drive SUV (its class: ~4.93 m, 2.1 t, a turbo V6
+of ~250 kW, an 8-speed automatic, air suspension; an original vehicle). Get in and drive it like
+the other cars. It runs on its own dynamics, per wheel (the other cars keep their axle model):
+- **Body and corners**: a sprung body with heave, pitch and roll on four unsprung corners (air
+  springs for ~1.3 Hz, digressive dampers, bump and rebound stops, anti-roll bars, roll
+  centres). It dives under braking, squats under power and rolls in a turn; on a block one
+  corner up, the diagonal wheels unload.
+- **Tyres**: a Magic Formula for each, with load sensitivity, combined slip and relaxation lengths
+  (smooth at a standstill too). A flat tyre runs lower, drags and pulls the car to its side.
+- **Drivetrain**: a torque converter (multiplying from a stall, locked up once moving), an 8-speed
+  automatic, the rear driven and the front through a clutch coupling that takes more as the
+  rear slips, open differentials (a light wheel spins).
+- **Aids**: ABS (each wheel held at the tyre's peak slip), traction control (the engine trimmed),
+  ESP (the outer front braked when it oversteers, the inner rear when it pushes wide).
+- **Figures**: 0–100 km/h in ~5.4 s, 100–0 km/h in ~38 m (ABS; locked wheels: further), ~0.95 g
+  on a 40 m skid pad, understeering.
+- **Wheels cast against the ground**: each wheel's circle against the ground ahead of and behind
+  it: it rolls up a kerb (with a jolt), and a step higher than its axle is a wall.
+- **Parts** (sim/suvParts.js): rounds go to the part they reach (a tyre goes flat; the radiator
+  leaks until the engine overheats and seizes; a door, the bonnet or the tailgate holed: its
+  latch goes). A crash goes to the part there: below its strength a dent (drawn: its mesh pushed
+  in there), past it the part comes off and falls as a body of its own, the car lighter by it.
+  A sprung door swings open in a turn and slams; flung against its stop, it tears off. The
+  crumple zones (bumpers, bonnet, tailgate) take part of a blow.
+
+## Vehicles on the rigid-body engine
+
+The engine itself is described in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#rigid-body-physics-srcphysics).
+
+### Vehicle adapters (physics/vehicles.js)
+
+Each vehicle becomes one chassis body plus a force generator, so it meets debris, crates,
+ragdolls and the voxel world through ordinary contacts:
+
+- `RaycastVehicle(world, chassis, { wheels })`: per wheel a ray down the chassis from its mount;
+  a spring–damper strut; tyre grip in the ground plane (lateral slip curve, drive, brake, rolling
+  resistance) inside the friction circle μN; the forces at the contact (and back on a body it
+  stands on). `controls = { throttle, brake, steer }`. Tested: it settles on its springs, drives,
+  steers and brakes.
+- `RotorForce(body, { hub, axis, maxThrust })`: collective thrust along the cyclic-tilted rotor
+  axis at the hub, rotor reaction and tail-rotor yaw torque; `hoverCollective()`.
+- `HullBuoyancy(body, { cells, level })`: buoyancy from a hull's own displacement cells.
+
+### The vehicles on the core (physics/vehicleCore.js, carCore.js, boatCore.js, heliCore.js)
+
+Cars, boats and the helicopter run on the engine (the default for all three; `v.physics =
+'legacy'` puts one back on its old model, `VEHICLE_PHYSICS=legacy` all of them for a headless run).
+A sim World has **one** `PhysicsWorld` for everything (`sharedWorld(w)`: `sim.rigid`'s when it is on,
+else one made on demand and taken over by `sim.rigid` if it is enabled later): the cars, the boats,
+the helicopters, the debris chunks, loose things, fragments and ragdolls, the people near a moving
+car and the carrier's hull. Each body has its own view of the grid (`body.collider`: the
+vehicles' `vehicleCollider`, not liquid, not grass / leaves / snow, not a vehicle's own stamped
+voxels, the world's edge a wall; the boats' only the hull's points; the debris' the grid without
+the vehicles' stamped voxels, so a chunk hits a car's body, not its voxels) and a collision group
+(`GROUP`, `MASK`: people meet cars only; the carrier's hull meets boats, helicopters and
+debris). In a simulation's frame (`motionStep`: `beginVehicleFrame` … `endVehicleFrame`) each kind
+does its part before the step as it comes (the boats' models, the drivers, the pilots, the debris
+captured), the world steps **once** for all of them at the end, then each takes what it did
+(`stepVehicles(w, PW, bodies, dt, post)`); outside a frame (a test stepping cars, boats or a
+helicopter alone) the world steps at once with only those bodies moving and the rest held where
+they are as obstacles (`stepAlone`). A car or a boat stepped outside a simulation gets a world of
+its own on its `env.ground` as a heightfield, or open water. Their models drive the bodies two ways:
+
+- **Cars, by forces** (`carCore.js`): the chassis is a convex box (bevelled underneath) from the
+  old ground clearance to the roof, the mass `massOf(c)` (load and fuel: kept up to date), the
+  centre of mass at carSpec's `cgX`, `cgH`. Four spring–dampers (~1.6 Hz, ζ 0.55, preloaded with
+  the static weight: at rest the model origin is on the ground, as before) push along the ground's
+  normal at the wheels; the ground under each is `env.ground` as before (voxels, ruts, sinkage,
+  per-wheel grip from `sim/groundContact.js`). Every substep the body's force generator runs
+  carPhysics' `subStep` unchanged (drivetrains, EV / hybrid, ESP, steering, brakes, tyres) at
+  1/120 s (1/240 s below 4 m/s, where the tyres are stiffest; the old model ran at 1/300 s) over the body's velocity (`env.core`: it does not move the car), with the axles' loads
+  the springs' (so a wheel in the air grips nothing and the load moves across in a turn); the
+  velocity and yaw-rate change it makes, less the slope's pull (gravity's job now), is applied as a
+  force at the ground under the centre of mass and a torque about the vertical. So it dives under
+  braking, leans in a turn and, with enough side force for its track and centre of mass, rolls
+  over (a jeep turned hard across a 20° slope; not a low car, not on the flat). What it hits is a
+  contact (voxels, the other cars' bodies): each impact (closing speed, point, normal, material)
+  goes to `sim/cars.js` for the damage, the crash sound, crushed cells and `sim/impact.js`; two
+  cars exchange momentum through the contact. A parked car's body sleeps; c.x … c.roll, c.vx …
+  are the body's (written from outside, they are taken over: placed, set moving).
+- **Boats and the helicopter, by tracking** (`boatCore.js`, `heliCore.js`): the model moves its
+  vehicle as before (Archimedes over the displacement cells on the waves, water aboard, added mass,
+  drift, wind, oars, outboard, sail; the pilot model and the failures' descents), the body is given
+  the velocities that take it there (`trackPose`) and the world steps; with nothing in the way it
+  arrives exactly (the old results are kept), and what a contact or a joint changed
+  (`trackedChange`) goes back into the model's velocities. A boat's hull is the convex hull of its
+  lines (mass, G, inertia from `updateMass` with the water aboard); boats bump each other; the
+  painter is a rope `DistanceJoint` from the stem to the ring (`f.mooring.taut`, `.tension` from
+  what it takes out); against the voxels only the hull's points, and soft beds (sand, mud, soil)
+  are left to `groundContact`'s furrow; a boat built touching a pier collides with nothing until
+  clear. The helicopter's airframe (cabin, tail boom, two skids; the centre of mass high in the
+  cabin) is carried while it flies or stands; flown or tumbled into something above the ground (a
+  wall, its boom into the ground) that is its crash; its crash (`crash()` decides how hard, as
+  before) lets go of it: a free body with the velocity and spin it hit with that lands on its
+  skids or tips over a skid onto its side or roof; the wreck lies where the body comes to rest.
+
+What meets what in the one world:
+
+- **Helicopters** meet each other, the cars, the boats and the carrier's hull: flown into one
+  another both crash (their models decide how hard) and tumble on as free bodies; one coming down
+  on a car presses it into its springs and dents it (the car's impact code: by the energy of the
+  hit) and the wreck lies on it; skids on another body (a car's roof, a boat) are the model's
+  ground there while they touch (`h.core.under`). The airframe's mass follows the fuel burnt
+  (`heliBodyMass`).
+- **Debris** (sim.rigid's chunks, fragments, loose things) hitting a car pushes it through the
+  contact and dents it (`c.dents`, `c.struck`, damage by the impact's energy, a knock heard);
+  a boat or a helicopter takes the push in its model's velocities (`trackedChange`).
+- **Explosions** push every vehicle body in range (`blastVehicles`: as debris, v0·k·√(2m), at the
+  point of its box nearest the blast and square to that face, so a charge under one side rolls a
+  car over); a car is damaged by it ((Δv / 5)²), a boat or a flying helicopter takes it in its
+  model's velocities.
+- **People** near a moving car are upright capsules of 85 kg (`physics/peopleCore.js`) held where
+  they stand: the car gives up his share of its momentum through the contact; above 2 m/s he is
+  knocked down and hurt (sim/impact.js; you: a hit) and thrown off its side, slower he is pushed
+  aside.
+- **The carrier's hull** (the whole ship round the deck's slice: `physics/shipCore.js`, a static
+  compound of convex sections from the drawn lines, `models/carrierLines.js`) stops a boat
+  against its side or transom (a knock on steel) and a helicopter flown into it.
+- **Cars and boats** meet each other on a ramp or a beach like any two bodies.
+
+The solver applies restitution as a velocity target per contact from its closing speed before the
+solve, all of a manifold's points together (simultaneous passes, then sweeps alternating in
+direction): two cars hit square bounce back square.
+
+Performance (ms of CPU per simulated second, old model → core): a car alone about equal (it was
+~2.8×: the tyres at 1/360 s inside the force generator, CCD and contact searches on the
+heightfield every substep); a car in a voxel street ~0.75–1.0× (it was 1.45×: the voxel-corner
+test scanned the car's whole box each substep); a boat ~1.0–1.2×; a helicopter ~1.4–2× of a
+tiny 0.1–0.3 ms (it was 4–11×: a world per helicopter, its four-part airframe against the grid
+every 1/120 s); parked cars asleep cost ~0.07 ms each. What did it: a vehicle keeps a free box
+round it (the grid is scanned again only when it leaves it, at most every 0.1 s: `worldFreeOf`),
+the grid's exposed corners are found from a one-pass occupancy of the box (`gridCornersIn`), a
+carried body with nothing in its way to its target is put there without the world's steps
+(`clearWay`), a world whose moving bodies all sleep is not stepped, no island search when no body
+is ready to sleep, the tyres at 1/120 s on the move, fewer allocations (inertia, AABBs, the car's
+scratch). test/vehicleWorld.test.js checks the budgets.
+
+**Limitations**: contacts are matched by position (no persistent features); polyhedron–world
+contacts sample corners (an edge crossing a voxel edge is caught a substep late);
+capsule–polyhedron uses a line search (fine for these shapes, not exact); restamping snaps a
+turned chunk to the grid (a voxel with no free cell is lost, counted in `sim.rigid.stats.lost`);
+a chunk's fire and the air round it pause while it flies; chunk impacts do not yet crack what
+they hit; ragdolls are drawn only (the sim's casualty stays where he fell); boats and helicopters are carried by
+their own models (above).

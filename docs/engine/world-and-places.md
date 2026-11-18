@@ -1,0 +1,408 @@
+# The world: places, zones, models and terrain
+
+How a world is laid out (places and zones), the scenes in it, the parameterised models and the terrain, objects made of objects, and the scene file format.
+
+## A world of places: boxes from afar, the scenery close up
+
+The **carrier's world** (`carrier`, `places: true`) is a world of places, each a zone of its
+own voxel size laid out by its `origin`, with a `label`. The lake house and its neighbours
+(the old Garden by the tea house, Laundry on the line, Tea by the lake and Wind-driven grass
+fire scenes):
+
+| Place | Origin | Size | Voxels | Time |
+|---|---|---|---|---|
+| Lake house: tea on the veranda (the lake island) | 240, 1.8, 150 | 22 × 19 × 7 m | 10 cm | 1× |
+| Washing line & barbecue (the lawn east of the island, across ~1 m of water) | 263, 3, 159 | 7 × 5 × 3 m | 5 cm | 15× |
+| Meadow: grass fire (on the shore south of the lake island) | 258, 2.85, 170.5 | 24 × 14 × 9 m | 20 cm | 3× |
+| Car fire by a house (the street, east of the meadow; the old Car fire next to a house) | 284, 2.9, 172 | 14 × 11 × 8 m | 15 cm | 10× |
+| Garden on a dry day (the street, east of the garden; the old scene of that name) | 272, 2.85, 150 | 22 × 18 × 9 m | 20 cm | 10× |
+| Oak, willow & pine: grass fire (east of the meadow; the old Oak, willow and pine in a grass fire) | 283, 2.85, 185 | 22 × 12 × 11 m | 20 cm | 4× |
+
+The lake house and its garden share one weather (the garden's `weatherOf: 'lake'`): a mild
+early-autumn afternoon (19 °C, 45 % humidity, 2.5 m/s, the lake open), so the wash can dry and
+catch and the tea still steams; Weather › Presets › Cold snap (or `?scenario=winterTea`) freezes
+the lake over. The meadow keeps the old grass fire's hot, dry, windy spell (28 °C, 25 %, 4 m/s).
+The two street places keep their old scenes' weather too: the car fire 15 °C with 1.5 m/s of
+wind blowing from the car onto the house, the dry garden 25 °C, 30 % humidity, 2 m/s; both are
+neighbours of the lake house (group `lake`).
+East of the meadow, the field of the oak, the willow and the pine keeps its old scene's weather (30 °C,
+25 %, 3 m/s towards +x, lit on its west edge): the pine goes up in a crown fire, the willow drops
+burning branches, the oak's limbs burn where they are (each tree an object of its kind, below).
+Places inside or under another have no `origin` (the jet, the boats and the stand-ins do not go
+by them) but a schematic `box` for the overview: below deck and the lower decks in the hull, the
+catacombs under the church. Zoomed out, each place is
+drawn as a box at its true location and size with its name over it (render/places.js); close
+up, its scenery: the place you are in as its voxels, the other as its stand-in (its last state,
+render/proxies.js). Click a box or its name and it becomes the place that runs, built the first
+time; the others wait where they were. In Play (not walking or flying) bringing the camera close
+to a neighbour (a place of the same `group` as the one you are in: the lake house, its garden,
+its meadow) does the same; the ship, the islands and orbit are left to their hatches, boats and
+the jet. Walking or flying, the world is its scenery (no boxes). A zone's `timeScale` applies
+while you are there. Edit world lists the places at the top of the outliner (where each is:
+outdoors, indoors, underground or sealed; its size; its voxels; a click goes there) and shows
+their outlines and names all the time. Any zoned scene with `places: true` works this way.
+
+## Zones: big scenes without simulating everything at once
+
+The carrier scenario is split into five **zones**:
+
+| Zone | Voxel size | Size | Cost per step |
+|---|---|---|---|
+| Flight deck (210 × 48 m, 16 jets) | 0.5 m | ~115k solids | ~55 ms |
+| Below deck: corridors, mess, berthing, store room, server room | 0.2 m | ~70k solids | ~25 ms |
+| The island | 0.4 m | ~20k solids | ~20 ms |
+| The catacombs under the island | 0.2 m | ~56k solids | ~40 ms |
+| The spaceship in orbit | 0.2 m | ~52k solids | ~35 ms |
+
+Only the zone you are in is built and simulated. Each of the others is built the first time
+you go there and is frozen while you are away. Fire, smoke and damage are kept when you come
+back. You move between zones with **E**:
+
+- the hatch next to the carrier's island leads below deck, and the ladder leads back up;
+- the boat ladder at the stern takes you to the island's pier, and the boat there takes you back;
+- the stone hut at the island's north shore has stairs down into the catacombs;
+- the spaceship is reached only by flying (and docking).
+
+The flight deck and the island lie in one sea, each at its own `origin`. Flying, you see the
+zone under the jet in full, and the others as simple stand-ins: columns of the voxels' top
+colours, or a placeholder hill for a zone not built yet. When you cross into the island's
+area it becomes the zone that is simulated.
+
+The **island** is a height field: sandy shores, grassy slopes, two hills with rocky tops, a
+canal from the hills to the sea, and a pond on a terrace on the hillside. A plateau holds a
+house and a campfire with dry grass around it. Only the top layers of the terrain are
+voxels, which keeps it cheap. Objects can be put on any surface with `"y": "auto"`.
+
+The **catacombs** belong to the island: the stairs down are in the north arm of the church
+(the crypt), and they are built only when you first go down (the Catacombs scenario is the
+same place, for going there directly). Off their east passage lies an **underground
+church** (models/cryptChapel.js): benches, an altar under a cross, and on it the candles,
+burning (in this scene they are drawn, each a small flame that lights the vault), with tall
+candles on stands either side. The ship's **lower decks**, below the waterline, are the
+carrier's too: a ladder down from the corridor below deck. The **campfire** burns on an islet
+out on the reef (a second boat at the island's pier): a log-cabin fire lit from the kindling
+in a stone ring on dry grass, its logs charring into embers, then ash. The **boats** at the
+piers (the red one back, the blue one on: islet, island, lake island) are rowing boats
+(`models/rowBoat.js`) afloat on the sea: walk up to one and press E (Shift+E: row it yourself).
+
+**Scanned objects that burn and break** (models/statue.js, models/candelabra.js,
+render/statue.js): photo-scanned models (CC0, Poly Haven) are simulated as voxels of their
+material filling their shape, hidden, and the scan is drawn over them with every triangle
+tied to its nearest voxel. A part blown off leaves the object and flies, tumbles and lies
+as that piece of it (not a block); the rest stands or falls; it blackens with soot and
+glows where it is hot, and molten (brass) it is gone. In the underground church: a gothic
+statue (sandstone: a grenade within a metre wrecks it, at 1.5 m it chips) and brass
+candelabra on the altar (each candlestick a column of brass voxels holding its weight in
+metal; their candles burn with flames of ours, which go out when their part is gone).
+The skulls in the ossuary walls are a real skull model (CC0, Khronos glTF samples),
+reduced to 3,000 triangles (render/models/skull.bin).
+
+**Ready-made assets are not kept in the repository**: the photo textures and the scanned
+models are loaded from Poly Haven (and the Khronos samples) when a scene needs them
+(render/assets.js); only what is made from them is kept (the reduced skull, a statue's
+solid shape as voxel cells, models/data/). Without a connection the scenes still work,
+with plain surfaces and the objects shown as their voxels.
+
+**Laundry on the line** (the *Washing line & barbecue* place of the tea house garden;
+models/clothesline.js, render/laundry.js): the wash hangs on the lawn across the water from the
+tea house's island on a mild, sunny autumn afternoon (19 °C, 45 % humidity, a light breeze),
+nearly dry after a few hours: a sheet folded over
+the line, towels, polyester shirts, jeans, a pillowcase, socks. Cotton holds a lot of water and
+dries in the sun and the wind (a dead fuel's moisture, about half an hour from the machine; it
+will not burn while it is wet: the model's Water setting); half a minute in a spark from the
+barbecue lands at the foot of the sheet and catches once it is dry enough (sparks keep
+landing for 20 s; it catches ~30 s in, and nine tenths of the wash are gone ~95 s in, at the
+place's 15× time). Then the fire runs along the line; the shirts
+shrink, melt and drip before they burn; garments burnt through at the top fall; the lawn
+scorches under them. The cloth is drawn as cloth (folds, weave, stripes, seams, pegs),
+swaying in the breeze, and tied to its voxels: it chars, glows and burns through to holes.
+
+*What the cloth is, and what Inspect shows of it* (sim/cloth.js, render/pick.js): every
+garment is real voxels – boxes of cotton or polyester one voxel thick whose density factor
+makes them half a millimetre of cloth (thicker for towels and jeans), the pegged top row
+anchored, all of them *hidden*. They carry the physics (water, heat, char, flames, falling
+when the top burns through); the drawn cloth is only their picture, folded and swaying up
+to ~0.2 m out of their plane at the hem. A click used to be tested against the voxel cubes
+alone, and hidden voxels are not among them: the ray went through the sheet to the lawn, and
+the inspector showed the grass, or nothing. Now the pick (the same one for every tool and the
+editor) also raycasts the drawn cloth as it is drawn – sway, folds and holes – maps the
+triangle hit to its voxel and that voxel to its garment. Inspect then shows the garment as a
+whole (one voxel of a sheet says little): which garment and its cloth, its size and dry
+mass, its water, mean / hottest / surface temperature, how much has burnt (charred, ash,
+fallen off), the cloth left, whether it still hangs from its pegs, its heat release, its
+voxels and the air cells round it, and the clicked voxel's own state. The same pick finds
+the other things drawn over hidden voxels by a mesh of their own: the scanned statues,
+candelabra and props, and trees (bark, leaves) and grass blades.
+
+**More ready-made objects** (models/scannedProp.js: any CC0 Poly Haven model over voxels of
+its material, holding its real weight): in the underground church a brass vase on the
+altar and a tall gothic chair in the apse; in the garden a painted bench and a jerrycan;
+on the flight deck two oil drums. They burn, char, melt and are thrown about with their
+voxels, like the statue. (Poly Haven has no people: the guards are still our own figures.)
+
+## The carrier and its server room
+
+The **carrier**: its flight deck is simulated over 210 × 48 m (a ship of ~250 m drawn round
+it, render/hull.js: a flared hull narrowing to a raked stem under a broad bow, red
+antifouling and a black boot-top, the angled landing deck overhanging to port, deck-edge
+elevators, sponsons with catwalks and nets, the hull number). On deck: a deck park of 16
+jets (two on the bow catapults, two on the waist catapults, rows along both sides of the bow
+with their tails over the deck edge, and the "corral" aft of the island), the angled landing
+deck's lines and its red-and-white foul line, four arresting wires, three numbered
+helicopter spots aft to starboard, and the island (bridge, flight control, mast, radars).
+Every jet is voxels (airframe, fuel tank, rockets): a fire or a blast on deck can spread
+from one to the next.
+
+The **server room** has a raised floor full of cables, rows of racks, a suspended ceiling,
+and a locked glass door. A rack catches fire after 25 s (an electrical fault). Heat
+detectors under the ceiling (the hottest gas within 3 m counts) release the **inert-gas system** at 57 °C. This floods the
+room down to ~3 % oxygen and puts the fire out, but only if the door is shut. With the door
+open (or the glass broken) the gas escapes and the fire keeps burning.
+
+## Models and their parameters
+
+| Model | Parameters |
+|---|---|
+| Tree | kind (any of the kinds below; older scenes' `deciduous` / `conifer` are oak / pine); height, trunk and crown radius, foliage density, foliage and wood moisture, main branches, seed |
+| Oak, Weeping willow, Pine, Birch, Maple, Plane tree, Lombardy poplar, Spruce, Fir, Apple, Palm (`oakTree`, `willowTree`, ...: the palette's *Trees*) | each kind of tree as an object of its own, with its kind's defaults: height, crown and trunk radius, foliage density and moisture, wood moisture, main branches, dead lower branches (age), seed. A kind (models/treeKinds.js) is a parameter set for the procedural generator (models/tree.js): a leader to the top with whorled or spiralled laterals (excurrent: conifers, birch, poplar) or a bole breaking up into limbs (decurrent: maple, plane, apple), branches per order, branching and divergence (phyllotaxis) angle, length and radius ratios, gravitropism (up or drooping), the crown's shape, leaves or needles, the wood. Oak (heavy forking limbs, leaf clusters), weeping willow (arching limbs, hanging whips) and pine (whorls, needle clusters, dead lower branches) keep their own forms; a palm has a leaning stem, arching fronds and a skirt of dead ones. The branch structure comes from the seed. Kinds share the tree woods by how they burn: oak (dense, limbs burn in place: oak, maple, plane, apple), willow (soft, burnt branches snap and fall: willow, birch, poplar), pine (resinous, needles carry a crown fire: pine, spruce, fir). `oakTree` with its defaults is exactly `tree` with `species: 'oak'` and the same parameters (and so on) |
+| Grass patch | size, height, density, moisture (dry vs green), rectangle/ellipse, bare circle in the middle |
+| Car | length, width, height, paint and seat colour, fuel litres, plastic or steel tank, tank vent working or blocked, fire starts in engine or interior. Steel body, glass, foam seats, plastic dashboard and engine parts, rubber tyres, the fuel tank a pressure vessel of petrol |
+| House | size, storeys (1–3, wooden floors with a stairwell), storey height and wall thickness, walls (brick/wood/concrete), roof (tiles/wood shingles/metal), roof pitch, fascia and soffits (wood/uPVC/open), gutter (uPVC/metal/none), windows per side, window width, window frames (wood/uPVC/aluminium), furnished (living room downstairs, bedrooms upstairs), curtains, front door open, back door, chimney |
+| Hedge | kind (conifer: thuja or leylandii, privet, beech, dead), length, height, thickness, drought, seed. Living stems inside a clipped skin of foliage; a dried-out conifer hedge burns like a torch |
+| Living room furniture | room width and depth, sofa and carpet colour, bookshelf, bed. A foam sofa, a coffee table, a bookshelf full of books and a carpet, without walls: the house's living room, to put anywhere. Lit, the sofa burns |
+| Candle | height, radius, paraffin or beeswax, colour, wick length, holder. In a coarse scene (voxels larger than the candle) it is drawn, and burns as a small flame that gives light |
+| Underground church (crypt chapel) | nave length and width, passage to the catacombs, rows of benches. A barrel-vaulted nave cut in the limestone, pillars, benches, a dais and an altar under a cross in a round apse, torches |
+| Metal bar on burner | steel/aluminium/copper, length, thickness, elevation, burner power, position and flame radius, supports |
+| Wood pile / campfire | log cabin / teepee / stack, number, length and radius of logs, moisture, kindling, stone ring |
+| Gas burner | power, flame radius and height, nozzle height |
+| Wooden fence | length, height, boards or rails, moisture |
+| Gas cylinder (LPG) | gas (propane, butane), size (kg when full), fill level, cylinder valve closed / open with the gas burning at it, relief valve working/blocked, colour |
+| Ship section | length, beam, depth, draft (waterline), corridor width, furnished cabins, sprinklers, fuel line burst delay and power, loose stores. Two decks, the lower one below the waterline, a long corridor plus cross corridors out to the hull sides, cabins, a stair, cabin and watertight doors |
+| Catacombs | passages along x and z (default 4 × 4), spacing, width and height, flat or vaulted ceiling, share of masonry walls, share of ossuary walls, torch spacing, entrance open or closed, seed. Vaulted limestone passages with carved inscriptions, stretches of walls of stacked skulls and long bones (ossuary), domed chambers with bone walls and coffins, burial niches with bones and rags, wooden doors on both sides of each chamber (one locked), burning torches on iron brackets that light the passages |
+| Aircraft carrier | an object of objects: the flight deck's params, and in it its 16 jets, the flight of four overhead, a tow tractor, gas bottles and drums, and the places *Below deck* (with *Lower decks* in it). See *Objects of objects* below |
+| Carrier flight deck | length, width, deck height, waterline, where the hatch leads (`hatchTo`). Hull at sea, deck markings, the island with a glazed bridge and door, a hatch below deck |
+| Group | nothing of its own: the objects in it, moved and turned as one |
+| Place | a room of its own (a zone) inside an object or a world: its world (size, voxels), view and objects |
+| Jet fighter | paint, fuel (a pressure vessel of jet fuel), rockets. Aluminium airframe, glass canopy, rubber tyres. Flyable |
+| Island | size, sea level, main hill height, plateau height, canal, pond, which zones the catacomb stairs and the boat lead to, waterfall (where, which way its river runs, height, width, river width, flow), seed. Its boats at the pier are rowing boats (below) |
+| Rowing boat | length, beam, depth, hull of wood planks / aluminium / GRP, hull, inside and stripe colours, thwarts, oars, people aboard (80 kg each on the thwarts), load on the floorboards, buoyancy tanks, the water (auto: the sea, or fresh on a pond), the place it takes you to and where you step ashore coming back, moored (and its line's length; off: it drifts), its kind (rowing boat, outboard dinghy, sailing dinghy, canoe: also the models *Motor boat*, *Sailing dinghy*, *Canoe*), the transom's width, the motor and its power, the sail's area. Floats by Archimedes (`sim/buoyancy.js`): put its origin at the water's level; its hidden voxels burn as their material does, and are drawn afloat in their pose (`render/floats.js`) |
+| Water mill | house size, wall height, wheel radius, width, paddles and their depth, axle height, race wall, millstones grinding (a load) |
+| Volcano | base radius, height, crater radius, how close a moving dragon must come to wake it, how long it erupts, lava rate, seed. A basalt cone with a crater, a vent and old lava ridges |
+| Terrain | width, depth, base ground thickness, base surface, grass moisture, tall grass, water / lava level and snow depth (for a base of those), border slope, ground under the surface (the rest hollow), seed, and its **areas** (see *Terrain* below) |
+| Spaceship | length, width, hull height, engine-room cable fire delay, windows, doors that close themselves on a pressure drop, loose cargo. Pressure hull with vacuum outside, corridor, bridge, engine room, quarters, mess, cargo bay, lab, airlock and docking port |
+| Carrier below deck | length, width, deck height, server rack fire delay, inert-gas system on/off |
+| Helicopter | side (enemy / friendly), mission (insert / land / overwatch / hover), soldiers in the back, door guns, start in the air or on the ground, where it comes from, altitude, cruise speed, fast-rope hover height, rope length, orbit radius, call sign, paint. Flies there with its crew (`ai/helicopter.js`) |
+| Rope / zipline | kind (fast rope from a steel gantry, zipline cable between a tall and a short pole, rappel anchor at a roof edge), height, rope length, zipline span and drop, whether it builds what holds it (gantry, poles, a rappel tower). Gives the world a rope (`world.ropes`) that soldiers and the player go down or along (`ai/rope.js`) |
+| Enemies | number, spread, floor height, patrol (wander / area / guard round), patrol area width, depth and offset, seed; a drawn patrol path and area (order, sweep, leash: see *Patrols* in the editor) |
+| Dragon (lair) | length nose to tail, scales (bronze / tarpon / koi), health, resting or flying at the start, route (waypoints with rest / climb / sniff / fly), seed |
+| Building hallway | size, walls, paint colour, suspended/plain ceiling, void depth, cable tray, doors, entrance, end window, windows in the outer wall, gas pipe in the ceiling void or along the wall, burst on a timer or only by fire/blast, burst position, delay and power, boxes, notice board, carpet |
+| Camp island | size, sea level, ground and pad heights, how far east the pad reaches, ridge height, place and width, where the landing ground is, pier length, the zone the boat goes to, seed. A height field like the island: the level camp pad in the west, the ridge across the middle, the landing ground (its walk-in start) and a pier with a boat in the east |
+| Drone camp | bastion ring radius, which way the gate faces, drones on launch pads, monitors on the desk, jammers, operations and floodlight loads (kW), the grid it runs on, tent canvas moisture. HESCO bastions, the command tent with the operations desk (a monitor per drone, the tactical map), crew tents, launch pads with quadcopters, a radio mast, jammers, floodlights, the power panel |
+| Solar panel park | rows, panels in a row, tilt, facing (compass), row spacing, panel peak power, battery (kWh) and its charge at the start, the grid it feeds, where its cable runs. Panels on steel frames, an inverter/battery container |
+| Wind turbine (windmill) | hub height, rotor radius, rated power, cut-in, rated and cut-out wind, restart speed after a cut-out, yaw rate, the grid it feeds, where its cable runs. Tower, nacelle, three blades turning with the weather's wind |
+| Soldier squad on patrol | soldiers, the round's radius and corners, clockwise, call sign, expertise, body armour, ground height, recoil; a drawn patrol path (in place of the round) and area |
+
+Models are made of simple shapes (box, cylinder, capsule, sphere, ellipsoid, cone, gable
+roof) in their own frame. These are voxelised at any position, rotation and resolution.
+Each shape has a material, optional fill probability (foliage, grass), moisture, colour
+and an **effective density**. The density lets a 15 cm voxel stand for a 1.5 mm car
+panel, a 6 mm glass pane or a 24 mm roof tile with the right mass, heat capacity and
+fuel, so results do not depend on the voxel size.
+
+### Terrain
+
+`terrain` (`models/terrain.js`, edited with `editor/terrainPanel.js`) is the ground of a place:
+a bed of ground `base` metres thick over the world's ground layer, of one surface, and on it a
+list of **areas** in `params.areas`, saved with the scene like any parameter:
+
+```jsonc
+{ "type": "terrain", "x": 15, "z": 15, "params": { "width": 30, "depth": 30, "base": 1, "surface": "grass",
+  "areas": [
+    { "name": "Hill", "shape": "ellipse", "x": -6, "z": -5, "width": 12, "depth": 9, "rotation": 0,
+      "height": 3, "mode": "add", "slope": 4.5, "profile": "smooth", "noise": 0.3, "surface": "grass" },
+    { "name": "Pond", "shape": "ellipse", "x": 6, "z": 5, "width": 7.5, "depth": 5.5,
+      "height": -1.2, "slope": 2, "surface": "water", "level": -0.2 },
+    { "name": "Lava field", "shape": "polygon", "x": 0, "z": 8, "points": [[-3, -2], [3, -2], [0, 3]],
+      "height": -0.6, "slope": 0.5, "surface": "lava", "level": -0.2 }
+  ] } }
+```
+
+- **Footprint**: `rectangle` (width × depth), `ellipse` (across x and z), `polygon` (`points`,
+  [x, z] in metres in the area's frame); `x`, `z` in the terrain's frame (from its centre),
+  `rotation` in degrees.
+- **Height**: `height` metres; `mode` `add` raises a hill or a plateau (+) or digs a pit or a lake
+  bed (−) on the ground as the areas before left it, `level` flattens the ground at `height` above
+  the base (a terrace, a pad). The flanks lie inside the footprint: `slope` metres wide (0: a
+  cliff), `profile` smooth, linear or dome; `noise` metres of roughness. A pit goes down to the
+  world's ground layer at most.
+- **Surface**: `grass` (a turf of grass on soil; `moisture` dry < 0.15 kg/kg, green > 0.6; `tall`
+  metres of tall grass over it: real grass fuel, a fire runs over it, and its blades are drawn),
+  `soil`, `mud`, `sand`, `gravel`, `rock`, `volcanic` (basalt), `ash` (volcanic ash and cinders on
+  basalt), `snow` (`snow` metres of the snow field, `sim/snow.js`, on frozen soil: it lies,
+  settles, is trodden and melts like snow that fell), `water` (a mud bed filled with water to
+  `level` metres above the base: a lake, a pond), `lava` (a basalt bed filled to its level with
+  molten basalt at 1180 °C: it glows, flows, sets what it touches alight and crusts over as it
+  cools), or `keep` (only the height changes).
+- **Stacking**: areas apply in their order; heights add up (or level what is there), the last
+  surface covering a spot wins. `enabled: false` leaves one out.
+
+It is a height field voxelised as columns (the voxelizer's `columns` shape): under the hills only
+a shell of ground (`shell` metres; the rest hollow, as the island's), down at least to the
+lowest neighbour's top so no gap shows at a step. Objects on it stand on its surface with y
+*auto*. Burning at start lights its grass nearest its centre. Two ground materials came with it:
+**mud** (wet soil: heavy, ~2.2 kJ/(kg·K), it holds water) and **tephra** (volcanic ash and
+cinders: porous basalt, ~1.1 t/m³, insulating, it melts as basalt does).
+
+### Objects of objects
+
+Any object can hold objects (`models/composite.js`): its `children`, each placed in its frame
+(x, z and a numeric y in metres from the parent's origin; its turn and tilts on top of the
+parent's), so they move and turn with it, and each stays an object of its own: its own params,
+voxels, animations (the jets fly, the rig opens them), selectable and editable. They are numbered
+depth first (a parent, then what is in it): the voxels' owner, `world.origins` and
+`world.objectTree` (each one's record in the world and its pose).
+
+A child of type `place` is a place: a world of its own (its `world`, `view`, `indoor`…) with its
+own `objects`, which may hold places again. `liftPlaces` (run on every scenario, on
+`cloneScene` and when a scene loads) makes each place a zone of the scene: `scene.zones[key]`
+is the place object itself (editing the zone edits the object), with its schematic `box` where
+it lies in the world and `within`: the place it is in (a portal `to: '..'` leads there). A
+scene of one world with a place put in it becomes a world of places (its world the zone
+`main`).
+
+The **aircraft carrier** (`carrier`, `models/carrier.js`) is one: the hull and flight deck, and
+in it the 16 jets, the flight of four, a tow tractor, gas bottles and drums, and **Below deck**
+(a place: corridors, server room, guards) with the **Lower decks** in it (a place again). The
+carrier scenario is built from it (the deck zone holds one object; below deck and the lower
+decks are its places). Put it into any world from *+ Add › Places › Aircraft carrier*: it comes
+with all of it, its places named apart from any already there (`below2`, … and its hatch and
+ladders pointing at them).
+
+In **Edit world** the outliner shows the objects as a tree (what is in an object under it,
+indented; a place in it as ⌂, a click goes there). The gizmo moves and turns the selected object
+with all that is in it; a child picked in the view or the list is moved on its own, in its
+parent's frame (its X, Z and height in the properties are in that frame). *⇥ Into the one
+above* puts the selected object into the object above it in the list, *⇤ Out* takes it out
+(both keep it where it is in the world); in *+ Add*, *Put it inside …* places the new object
+into the selected one; Duplicate and Delete take what is in an object along. A *Group* (nothing
+of its own) moves things as one; a *Place* adds a room of its own to an object or a world.
+
+### Adding a model
+
+Create `src/models/myModel.js` and register it in `src/models/index.js`:
+
+```js
+export default {
+  label: 'Bench',
+  params: { length: { value: 1.6, min: 0.5, max: 4, step: 0.1, label: 'Length (m)' } },
+  build(p, { h, rng }) {
+    return {
+      prims: [{ shape: 'box', min: [-p.length / 2, 0.4, -0.2], max: [p.length / 2, 0.45, 0.2], material: 'wood' }],
+      ignite: { p: [0, 0.45, 0], radius: 0.2, power: 3000 }, // optional
+      heaters: [], // optional: burners { pos, power, radius, height }
+    };
+  },
+};
+```
+
+Materials live in `src/sim/materials.js`, with all properties documented at the top of
+that file.
+
+## The temple: an object of objects (models/temple.js)
+
+The temple's shell (podium, walls, doors, columns, roof, altar) is its own model; what is in it
+are the existing objects, as its children (`templeObject(params, at)`): candles on the altar and
+in the wall niches (models/candle.js), candelabras either side of the altar and down the nave
+(models/candelabra.js), braziers inside the great door (models/brazier.js, a new reusable
+object), spider webs in the corners and across the back openings (models/spiderWeb.js). Any of
+them can be moved, removed or changed in the editor like any other object.
+
+## Scene file format
+
+```jsonc
+{
+  "name": "My scene",
+  "world": { "size": [12, 8, 10], "h": 0.15, "ground": "soil" },  // metres; h = voxel size
+  "weather": { "ambient": 20, "humidity": 0.4, "windSpeed": 2, "windDir": 0, "rain": 0, "fog": 0 },
+  "timeScale": 5,
+  "view": { "mode": "realistic", "camera": [6, 6, 14] },
+  "objects": [
+    { "type": "house", "params": { "wallMaterial": "wood" }, "x": 6, "z": 6, "rotation": 0, "ignite": true }
+  ]
+}
+```
+
+Objects can stand on something with `"y"` (metres above the ground, e.g. the jet on the
+flight deck), and hold objects of their own (`"children"`, in their frame; a child
+`{ "type": "place", "key", "name", "world", "view", "objects", "x", "y", "z" }` is a place of its
+own: *Objects of objects*). A scene can be split into **zones** instead of having one `world` and
+`objects`:
+
+```jsonc
+{
+  "name": "Carrier", "weather": { … }, "startZone": "deck",
+  "zones": {
+    "deck":  { "name": "Flight deck", "world": { … }, "view": { … }, "objects": [ … ] },
+    "below": { "name": "Below deck",  "world": { … }, "view": { … }, "objects": [ … ] }
+  }
+}
+```
+
+Models connect zones with `portals` (`{ p, r, to: "below", label, arrive? }`). Pressing E
+there switches to that zone, and you arrive at the portal there that leads back (its
+`arrive` point). Zones in the open sea have an `origin` [x, y, z], so the jet and its
+rockets can travel between them, and a `proxy` hint for how they look from afar before they
+are built (`cell`: the stand-in's column size). With `"places": true` the zones are places of
+one world: each with a `label` (its box's name in the overview) and optionally its own
+`timeScale`; the camera coming close to one makes it the simulated one.
+
+## Drone operations camp
+
+A stage of the editor (`src/camp/stage.js`: `mountCamp(el, { onExit })` → `{ show, hide, dispose }`,
+markup and CSS inside `el`, class `campst`); `camp.html` (scenario **Military camp: drone
+operations desk**) mounts it on its own. A camp with a swarm of drones
+flown by the group logic of the [drones](https://github.com/Eli2604/drones) repo, included as a
+git submodule in `vendor/drones` (clone with `git clone --recurse-submodules`, or run
+`git submodule update --init`). The operator walks to his desk in the command tent: a monitor per
+drone (its camera and status: leader, battery, GNSS, link to the camp) and a tactical map of where
+each drone last reported. Jammers (from the drones repo) cut GNSS or the radio link to the camp;
+place more with *Place jammer*. `node scripts/build-rig-artifact.mjs out.html camp` builds it as
+one file.
+
+### The camp island (in the carrier's world)
+
+Another island of the carrier's world (the place **Camp island: drone camp**, `src/campIsland.js`;
+`?scenario=campIsland`), out on its own south-west of the lake house: a drone camp
+(models/droneCamp.js: the camp page's tents, operations desk, launch pads with drones, radio mast
+and jammers, as objects of the voxel world) inside a ring of bastions on a level pad in the west,
+powered by a **solar park** (models/solarPark.js) and a **wind turbine** (models/windTurbine.js)
+beside it, their cables laid on the ground to the camp's power panel. Across the middle of the
+island runs a **ridge** (11 m), and behind it, in the east, a grassy **landing ground** with a pier
+(a boat to the island).
+
+- **Power** (sim/power.js, every heat step): the turbine takes the weather's wind at its hub (the
+  wind at 2 m by the 1/7 power law), turns into it at 6°/s, idles below cut-in (3 m/s), makes
+  ½ρAv³·Cp up to its rating (30 kW at 11 m/s), and above cut-out (25 m/s: a storm) is feathered
+  and braked to a stop, starting again only below 20 m/s; its rotor spins up and down with
+  inertia at a tip-speed ratio of ~6.5. The panels take the weather's sunlight (the season's sun
+  through clouds, rain and fog) by how high the sun stands and the angle it meets them at
+  (beam and sky light), less 0.4 %/K for hot cells and the inverter's 4 %. The sun's direction
+  comes from a time-of-day sky if the simulation has one (`sim.sky.sunDir`, `world.sunDir`,
+  `weather.sunDir` or an hour `weather.timeOfDay`), else a midday sun of the season from a
+  little east of south. A small battery (1 kWh) in the park's container evens it out. Short of
+  power the floodlights (on at night) go out first, then the operations: the monitors, the map,
+  the drones' and jammers' lights go dark. A panel blown away or burnt gives nothing (and is
+  not drawn); the turbine's nacelle or the park's inverter gone, nothing at all.
+- **The patrol** (models/campPatrol.js): a squad of four soldiers (call sign Kilo: a commander,
+  a gunner, two riflemen, in armour) walks a round of eight corners about the camp, outside the
+  bastions, in file (ai/enemies.js), and is a fire team the moment it sees or hears you
+  (ai/squad.js: cover, bounding overwatch, radio, parkour only once alerted). Soldiers, not
+  guards: they do not light fires to lure you.
+- **Deploy**: Play › *Deploy: the camp island, behind the ridge*, the *🪂 Deploy here* entry
+  under the place in Edit world's places list, or `?deploy=camp` (or `?scenario=campIsland&walk=1`)
+  puts you down walking on the landing ground, the island's walk-in start, out of sight of the
+  camp and its patrol (the ridge is between: test/campIsland.test.js traces every line of sight).
+  Like every place it is also a box in the overview (click it), and the jet can fly there.
+- **Level of detail** (render/campPower.js): the rotor, the panels (one instanced mesh) and the
+  camp's screens and lights by their size on the screen; frames, cables, drones and antennas go
+  first; the soldiers are the characters' own (render/enemies.js).

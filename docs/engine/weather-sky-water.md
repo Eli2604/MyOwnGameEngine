@@ -1,0 +1,213 @@
+# Weather, sky and water
+
+The sky by date and time, the seasons, snow and ice, trees in the wind, lightning, the waterfall, the river and its mill, the volcano, the sea and storms. The weather panel itself is in [the editor and tools](editor-and-tools.md#using-it).
+
+## The sky, the seasons, snow and ice
+
+**The time of day and the date** (Weather › Sky: date, time of day, sun and moon; the same in
+Edit world; `&time=hh:mm&day=N&clock=running&timeSpeed=60&lat=…`; sim/sky.js, render/sky.js):
+outdoors the sun and the moon stand where they would for the date, the time and the place on
+the Earth (latitude, longitude, time zone; by default 51.5° N on Greenwich time): the sun by
+the Astronomical Almanac's formulas (its elevation within ~0.1° of NOAA's, sunrise and sunset
+within a minute or two), the moon to a degree or so with its phase (from where the two stand).
+The sunlight and its shadows come from the sun (golden low down, orange at the horizon), by
+night from the moon (as bright as its phase); the sky goes from day blue through the golden
+hour, the sunset's red round the sun, the civil and nautical twilight to a dark blue night
+with stars and the moon's disc lit on the sun's side. The sky's light and the eye's adaptation
+dim the night but never so far that you cannot see; fires, torches and candles stand out.
+The fog, the sea's and the ponds' mirror and the glitter on the water follow (the moon's at
+night). The sun on the ground follows its height (Haurwitz's clear-sky curve through the
+clouds): it melts the snow and the ice; by night a clear sky cools them (frost) and the air
+at the ground is nearer its dew point (dew; dead fuels take up a little water). The clock is
+fixed (planned) or running from its start (× a time speed: 60 is a minute a second, with the
+simulation's own time speed on top); running, the air is warmer in the afternoon and cooler
+before dawn. With "Season follows the date" the leaves and the grass follow the date. Without
+a date set a scene stands on its season's typical day; the carrier's world on 28 August at
+09:48 (its old south-eastern late-morning sun). Indoors and underground nothing changes (their
+own light), though the church's stained glass takes the sun's direction when the place is built.
+
+**Seasons and snow** (Weather: "Season", "Snow lying (m)", "Sunshine", "Snowfall", "Thaw";
+`&season=winter`, `&snow=0.4`, `&thaw=1`; sim/snow.js, render/snow.js): spring, summer, autumn
+and winter each start from a typical day (temperature, humidity, sunshine; the leaves turn
+rust and gold in autumn, oaks keep brown leaves through the winter, the grass goes to straw);
+a season rebuilds the scene at that day's temperature. Below freezing the precipitation is
+snow (sleet to +3 °C). Snow lies as a height field (cells of at most 0.2 m) on whatever is
+open to the sky: the ground, the roofs of the church and the house, decks, ledges (under a
+tree less of it). It builds up as it falls (10 mm of water is ~10 cm of fresh snow), settles
+over days, and melts when the heat it gets outweighs what it loses: the sun (fresh snow sends
+~85% of it back, old and trodden snow less; the season's sun, through the clouds), the air
+over it (above freezing; below, it cools it), a fire's hot gas and radiation (a burner or a
+torch near it straight onto the snow), a hot surface under it; it loses heat to a clear sky.
+334 kJ/kg, taken from the air. Its melt water soaks what lies under it (fuel under snow does
+not catch); off a roof's edge it drips: drops fall from the eaves onto the ground below, which
+gets the water. Feet press it down: a person (~13 kPa) packs fresh snow to ~400 kg/m³, a
+trail of footprints, lower and greyer; a dragon a broad groove; a blast clears it. Deep fresh
+snow slows you down in the walk-through. The other islands of the group turn white with it.
+Steam is drawn only where the air cannot hold it (over its saturation): a fire's or a hose's
+steam, not the little the sea gives off over a whole scene.
+
+**Ice on the water** (Weather: "Ice on the water (m)", "Ice forms / melts faster (×)", "Hard
+frost", "Watch it freeze"; `&frost=1`, `&freeze=1`, `&ice=0.08`; sim/ice.js, render/ice.js): below
+freezing the ponds, the canal and the sheltered sea (inlets and a belt along the shore, not the
+open sea, whose swell breaks it up; salt water freezes at −1.8 °C) freeze over. Open water loses
+heat to the cold air (more in a wind) and to a clear sky, and a skin forms, first along the
+banks; it then thickens from below as the heat gets out through it: at −10 °C a couple of
+millimetres the first hour, ~4-5 cm in a day (Lebedev: ~1.3·FDD^0.58 cm), as fast as real ice,
+so there is a speed-up to watch it happen. It melts from the top in a thaw, in the sun (bare
+ice keeps about half of it) and in a fire's heat, and from below where the water under it is
+warmer (lava running into the canal). A first skin is clear and dark, thicker ice greys and
+whitens, with cracks and bubbles in it; snow lies on it once it is ~3 cm thick; under it the
+sea is still (no waves). It bears a load by Gold's rule (P = A·h², A ≈ 4 kg/cm²): ~5 cm bears a
+firefighter in full gear only just (it creaks and cracks under you, and gives sooner when you
+walk than when you stand), 10 cm is safe, thinner breaks at once and you are in ice-cold water
+(it hurts; swim to the edge and haul yourself out onto it). The guards walk over it where it
+bears them well (~8 cm); a dragon needs ~30 cm, on thinner ice it breaks through. A grenade
+blasts a hole in it. Open water skins over again in the cold.
+
+**A cup of tea** (the *Tea on the veranda* place of the tea house garden, on a mild autumn day,
+and the lake island in the carrier scene, in a frost: a boat from the islet; models/teaCup.js, sim/tea.js, render/tea.js): a porcelain cup on
+its saucer, far smaller than the voxels, so it is drawn and its heat is kept on its own: the tea
+and the cup as one lump (~1.3 kJ/K for 250 ml). It loses heat by convection from its side and
+its open top (natural, or forced by the wind, whichever is more), by radiation, and by
+evaporation, which is most of it while it is hot (by the heat/mass-transfer analogy from the
+convection, driven by the vapour density at the surface over that in the air). 250 ml at 85 °C
+in a room is ~60 °C after a quarter of an hour, and a few grams have gone into the air; in a
+frost with a breeze it cools faster, holds at 0 °C while it freezes (334 kJ/kg) and then the
+ice cools on. Its steam is that vapour condensing as it mixes into the colder air over the
+cup (the same mixing line as a breath): a thin mist in a warm room once it has cooled a
+little, thick wisps in a frost. As it cools it gives off less and the steam thins out; close by, a small label
+shows how hot it is (it cools ~3 K a minute at first in the frost: speed up time to see it go). The heat it gives off warms the air; a fire nearby warms it.
+Where the table under it burns away it falls (and breaks if it falls far); a blast breaks it.
+The place round it: a small island (the island model with its pond made into a lake: `pondX`,
+`pondZ`, `pondRadius`, `pondRadiusZ`, `pondDepth`), the lake open (in the carrier's cold
+snap frozen over, 10 cm: it bears you), a veranda on the shore (models/veranda.js), a couch with a plaid (models/couch.js), a side
+table with a book and a candle (models/sideTable.js); in the carrier scene it has a cold snap
+of its own (the zone's weather).
+
+## Trees, lightning, lava, breath and light
+
+**Trees and grass in the wind; detail by distance** (render/trees.js): the trees sway with
+the wind (more towards the top, in its gusts), their branches swing, more towards their
+tips, and the leaves flutter; the grass bends. Close up every leaf card and twig is drawn;
+further off the crown is thinned evenly to fewer, bigger cards, the thin twigs are left out
+and the leaves cast no shadows; the grass thins out to fewer, wider tufts and is gone past
+~70 m (the turf shows). Their simulation is the scene's voxels (a crown is ~100 m³: finer
+voxels for a tree close up would cost far more than a candle's patch).
+
+**Trees and blasts** (sim/explosions.js, sim/trees.js): a blast shreds a tree's leaves and
+blows them off (further out than it throws anything), snaps its branches (the thicker, the
+nearer: right at it the wood is thrown, further off a branch breaks and drops), and splinters
+its trunk close to it. The trunk's damage adds up blast after blast: a grenade at the bark
+gouges it, a second one (or a rocket) cuts it through, and when half of its cross-section is
+gone the rest snaps. A tree cut through comes down as one: it swings over about the cut, away
+from the blast, slowly at first and faster, and lies along the ground (on top of what is
+there), the stump left standing; its voxels lie where it came down (it burns there).
+
+**Lightning** (sim/lightning.js; Weather: "Lightning (strikes a minute)", the Storm preset
+sets 3, "Lightning strike now"; `&strike=x,z` in the link): in a thunderstorm a strike goes to
+what stands highest round where it comes down (a tree, the church's tower and roof, a mast).
+Where it hits the current heats what it passes in an instant: the wood under it for a few
+metres is scorched and split along its length, a burst of steam at the top blows off leaves,
+bark and loose parts (a roof's tiles crack), and what can burn there catches (a struck tree
+burns, the grass round it catches). A tree is split by a strike and now and then breaks and
+comes down (more likely struck a second time). Drawn as a jagged, forking channel that flickers
+two or three times in a quarter of a second, the sky lighting up with it; thunder (the crack,
+then the rumble). Not under cover: indoors, underground, in space.
+
+**Lava in water** (sim/volcano.js): lava that runs into the sea is quenched (it sets in
+seconds, the sea boils off it). Lava that runs into the canal or the pond boils them where
+it touches: ~1 MW/m² of contact (three times that while it is molten and shatters), the
+water heats to boiling and goes up as steam, a voxel of it boiled dry is gone, and the lava
+sets with a dark crust against it. (A pond's bed holds its water: it seeps into the soil only
+as far as the soil is not wet through.)
+
+**Breath, dew and frost** (render/breath.js, render/trees.js; Weather: "Misty morning",
+`&dew=1`): in cold air the guards' breath and your own show (what you breathe out is warm and
+saturated: mixed into cold air it condenses, more the colder and damper; every few seconds,
+faster when running). When the air is at its dew point the grass and the leaves of the trees
+bead with dew (wet, glossy, the drops glinting); below freezing they are white with hoar frost. Dead fuels take up water
+towards what the damp air holds (they are harder to light).
+
+**Light close up**: candles standing together (an altar's, a candelabra's) are one soft light
+over them, each about a twentieth of a torch's (their heat release); the helmet lamp dims with
+how near what it falls on is (the eye adapts): a white altar cloth a metre off is no longer
+burnt white.
+
+## The waterfall, the river, the mill and the volcano
+
+
+A **waterfall** (models/islandFall.js, sim/river.js, render/waterworks.js) is on the other side
+of the island from the volcano, in the west: a stream on a rocky height pours over a 4.4 m cliff
+into a plunge pool. The sheet of water leaves the brink at the speed of critical flow there
+(depth ≈ 0.715·(q²/g)^⅓) and falls free in a parabola, white with air lower down, with spray and
+mist rising off its foot (it keeps the rocks and the ledge wet). Behind it a **walkway** is cut into
+the cliff: from the level rock beside the pool you step up onto a ledge in an alcove under the brink
+and walk behind the falling water (it passes ~0.8 m in front of you at head height) and out the
+other side. From the pool a **river** runs down through the land to the sea, in level reaches held
+by sills of rock it pours over (small cascades), and out over the beach into the sea. Its water is
+voxels (it soaks, boils off, freezes); the source gives a steady 1 m³/s, and through every
+cross-section of the river v = Q / A (A the open water there, less any ice): slow in the deep
+pool, faster in the narrow race at the mill. What floats (a crate, a swimmer) is carried down to
+the sea. A dam (anything solid filling a section) stops the river below it; frozen to the bottom
+it is shut too; dried out (lava, a crater in the bank) the source fills it again. Running water
+freezes more slowly than still water.
+
+A **water mill** (models/mill.js) stands on the river: a rubble-stone mill house with a timbered
+gable, millstones, a hopper and sacks inside, and an undershot water wheel on its river side, its
+outer bearing on a race wall that narrows the river at the wheel. The wheel turns with the water:
+the drag of the current on its immersed paddles, ½ρ·Cd·A·(v−u)|v−u| (u its rim speed), against
+the friction of its gearing and grinding stones, with the inertia of the wheel and the runner
+stone: it spins up over seconds, runs a little slower than the water (~4 rpm), and runs down and
+stops when the river is dammed or dry, the ice grips it, or it is out of the water. The mill is an
+object of its own: put it on any river bank, or in a whirlpool's current.
+
+A **volcano** (models/volcano.js, sim/volcano.js) stands on the island's main hill. It sleeps
+until a dragon moves within 6 m of its crater; then it erupts: a blast in the crater (heard
+far off), lava welling up in the vent at 1.5 m³/s (molten basalt at 1200 °C, which fills the
+crater, runs over the rim and down the flanks as a liquid, sets grass, trees and houses alight
+and sets into dark rock as it cools), glowing lava bombs thrown out of the crater, and a hot
+ash column over it. After three minutes it calms down.
+
+Its voxels are hidden and the cone is drawn as a mountain over them (render/volcano.js):
+dark basalt with rough clinker on the old flows, grey ash streaks, red-brown oxidised scoria
+and sulphur crusts round the crater, scrub on the lower flanks; while it erupts the crater
+and the vent glow. Fresh lava open to the air crusts over: dark rock glowing dull red, with
+bright cracks that shift as the flow moves under it. Lava that reaches the sea is quenched:
+it sets within seconds and the sea boils off it in clouds of steam.
+
+## The sea, storms and the island group
+
+The **sea** (render/ocean.js) is a sum of Gerstner waves travelling with the wind: the
+wind speed sets their height (a fully developed sea, significant wave height ≈ 0.025·U²,
+capped at 2.2 m) and length (longer waves run faster, ω = √(g·k)); a low swell remains
+in a calm, and whitecaps break on the steepest crests above ~6 m/s. Rain roughens it with
+rings. Its colour comes from the depth down to the real bottom under it (the voxels, kept
+up to date): clear turquoise over sand where it is shallow (you see the bottom), dark blue
+where it is deep, grey-green under a grey sky; the sky is mirrored in it by the Fresnel law.
+On the shore the waves shoal (lower and steeper) and break in lines of surf, with foam along
+the waterline; against a hull they are damped in its lee and slap against it in foam.
+
+**Storms** (Weather › Storm, or `&storm=1`): a gale (the wind goes up to 35 m/s) with
+driving rain under a low dark sky and lightning flashing over the sea. The sea builds with
+the wind: above ~10 m/s the waves keep growing (up to 4.5 m here) and lengthen, whitecaps
+break on most crests and the wind tears the foam off them into streaks (spindrift). The same
+wind drives any fire, and bends the grass flat.
+
+**The island group** (models/archipelago.js, render/archipelago.js): the ship and the island
+lie in a group of islands, drawn round whichever zone you are in: a large high island, a
+long one, volcanic cones, islets, a sand cay and a sunken reef ring, each with its fringing
+reef and lagoon, on a deep ocean floor with ridges and troughs. The sea floor runs on from
+the island's own voxels (a shelf sloping away from it), and the sea takes its depth from it:
+light and clear over the reefs and lagoons, deep blue beyond, surf on the other shores.
+
+**Photographed surfaces**: grass, beach sand, the hilltops' rock, basalt and burnt ground are
+photographs (CC0 scans from [Poly Haven](https://polyhaven.com): `aerial_grass_rock`,
+`coast_sand_01`, `aerial_rocks_02` and `burned_ground_01` by Rob Tuytel, `dark_rock` by
+Amal Kumar; src/render/photo/), colour and normal map, laid on all three axes in world
+space over the voxels' own colours (so charring, wetting and glow still show), and on the
+volcano and the other islands. **Grass** is real blades, a tuft on every grass voxel, bending
+in the wind (its strength and direction, gusts running across). A lighter sets it alight.
+
+**Swimming**: the open sea is water to the walk-through too. In deep water you float with
+your head out, riding the waves; hold C / Ctrl to dive and Space to come up; under water
+you swim where you look (W and the mouse) and breathe from your mask.
