@@ -1,3 +1,4 @@
+import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
 import { stepPuddles } from './rainPuddles.js';
 import { stepFoliage } from './foliage.js';
 import { stepClimbers } from './climbers.js';
@@ -311,6 +312,7 @@ export class Simulation {
     stepGasExposure(this, dt); // tear gas breathed in: coughing, streaming eyes, out of the fight (sim/gas.js)
     stepMagic(this.magicHost(), dt); // spells: focus back, gusts spent, fire bolts flying (ai/magic.js)
     if (this.world.climbRocks?.length) stepClimbers(this, dt); // the climbers of a scene (models/climber.js)
+    stepWindows(this, dt); // the windows' panes breaking by their glass, the shards falling and lying (sim/windows.js)
     stepFoliage(this, dt); // leaves and blossom through the year, shed by the season and the weather, litter whirled (sim/foliage.js)
     for (const m of this.world.enemies) if (m.tk) stepTelekinesis(m, dt);
     if (this.playerMage?.tk) stepTelekinesis(this.playerMage, dt);
@@ -1572,6 +1574,16 @@ export class Simulation {
         const f = flags[i];
         if (f & F_FALLING && !(f & F_LIQUID) && !MATERIALS[mat[i]].granular) loose.push(i);
       }
+      // a window's glass knocked loose: its pane breaks by its glass (sim/windows.js), not as voxels
+      if (loose.length && w.windowVox?.size) {
+        const before = loose.length;
+        loose = catchWindowGlass(this, loose);
+        if (loose.length !== before) {
+          w.rebuildLists();
+          solids = w.solids;
+          n = w.solidCount;
+        }
+      }
       // with rigid bodies (physics/simPhysics.js) the pieces fall as bodies: tumbling, landing whole
       if (this.rigid && loose.length) {
         const before = loose.length;
@@ -1597,7 +1609,12 @@ export class Simulation {
     }
 
     if (this.paneOut?.length) {
-      for (const i of this.paneOut) this.dropPane(i);
+      for (const i of this.paneOut) {
+        // (a window's pane cracked by the heat: it breaks as its glass does)
+        const win = w.windowVox?.get(i);
+        if (win) breakPane(this, win[0], win[1], { side: 1, speed: 1 });
+        else if (w.mat[i]) this.dropPane(i);
+      }
       this.paneOut.length = 0;
     }
     // collect movers

@@ -445,6 +445,24 @@ export const SCENARIOS = {
     ],
   },
 
+  glassGallery: {
+    name: 'Windows of every kind (PLAN2 D)',
+    description: 'A brick wall with a window of each kind set in it: float glass in a wooden frame of four panes, a tempered pane in aluminium, laminated in steel, leaded diamond quarries, a gothic lancet of stained glass in stone tracery, a rose window. The panes are translucent and mirror the sky at a glancing look. One after another they break, each by its glass: float in long shards, tempered in a burst of small cubes, laminated crazes and stays, stained glass in coloured pieces; the shards fall, bounce and lie on the paving, each heard as it lands. Add one in Edit world › Window: its frame, inlets, glass, shape. sim/windows.js, render/windows.js.',
+    world: { size: [24, 5, 14], h: 0.1, ground: 'concrete' },
+    weather: w({ ambient: 16, windSpeed: 1, time: 16, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [12, 2.2, 15] },
+    walkStart: { p: [12, null, 11.5], yaw: -Math.PI / 2 },
+    objects: [
+      { type: 'wall', params: { length: 20, height: 3.4, thickness: 0.3, material: 'brick' }, x: 12, z: 8, y: 'auto' },
+      { type: 'window', params: { width: 1.2, height: 1.4, glass: 'float', frame: 'wood', frameWidth: 0.08, inlets: 'grid', cols: 2, rows: 2, wall: 0.4, breakAt: 6 }, x: 4, z: 8, y: 0.9 },
+      { type: 'window', params: { width: 1.2, height: 1.4, glass: 'tempered', frame: 'aluminium', frameWidth: 0.05, inlets: 'single', wall: 0.4, breakAt: 9 }, x: 7, z: 8, y: 0.9 },
+      { type: 'window', params: { width: 1.2, height: 1.4, glass: 'laminated', frame: 'steel', frameWidth: 0.05, inlets: 'single', wall: 0.4, breakAt: 12 }, x: 10, z: 8, y: 0.9 },
+      { type: 'window', params: { width: 1, height: 1.6, glass: 'float', frame: 'lead', frameWidth: 0.04, inlets: 'diamonds', wall: 0.4, breakAt: 15, tint: '#e4ead8' }, x: 13, z: 8, y: 0.8 },
+      { type: 'window', params: { width: 1, height: 2.6, shape: 'lancet', glass: 'stained', frame: 'stone', frameWidth: 0.1, inlets: 'grid', cols: 2, rows: 3, wall: 0.4, breakAt: 18 }, x: 16, z: 8, y: 0.6 },
+      { type: 'window', params: { width: 1.9, height: 1.9, shape: 'rose', glass: 'stained', frame: 'stone', frameWidth: 0.1, wall: 0.4 }, x: 19.6, z: 8, y: 1.2 },
+    ],
+  },
   rainyYard: {
     name: 'A yard in the rain (PLAN2 C)',
     description: 'An autumn afternoon of steady rain: the paving and the lawn darkened and glossy, the water standing in the hollows and running together (it rained before: 18 mm), rings on the pond and the puddles, splashes round you, the beads on the car windows gathering and running down, the leaves twitching under the drops and beaten off. Stop the rain (Weather › Rain) and watch it soak away and dry. sim/rainPuddles.js, sim/glassDrops.js.',

@@ -25,6 +25,7 @@ import { WebRenderer } from './webs.js';
 import { ClimbRockRenderer } from './climbRock.js';
 import { LitterRenderer } from './litter.js';
 import { RainPuddleRenderer } from './rainPuddles.js';
+import { WindowRenderer } from './windows.js';
 import { updateGlassRain } from './glassRain.js';
 import { ShardRenderer } from './shards.js';
 import { AnatomyVision } from './anatomyVision.js';
@@ -145,6 +146,7 @@ export class View {
     this.climbRocks = new ClimbRockRenderer(this.root); // climbing rocks, their faces fine (models/climbRock.js)
     this.litter = new LitterRenderer(this.root); // fallen leaves and petals, flying and lying (sim/foliage.js)
     this.rainPuddles = new RainPuddleRenderer(this.root); // rain water standing on the ground (sim/rainPuddles.js)
+    this.windowsR = new WindowRenderer(this.root); // windows: frames, panes, shards (sim/windows.js)
     this.shards = new ShardRenderer(this.root); // glass shards falling from a broken pane
     this.vision = new AnatomyVision(this.root); // x-ray (bones) or echo (vessels, organs) through people
     this.doors = new DoorRenderer(this.root); // doors drawn as doors
@@ -264,6 +266,7 @@ export class View {
     this.climbWorld = world;
     this.litter.setWorld(world);
     this.rainPuddles.setWorld(world);
+    this.windowsR.setWorld(world);
     this.shards.setWorld(world);
     this.vision.setWorld(world);
     this.doors.setWorld(world);
@@ -859,6 +862,7 @@ export class View {
     this.climbRocks.update(this.climbWorld);
     this.litter.update();
     this.rainPuddles.update(dt);
+    this.windowsR.update();
     updateGlassRain(dt, sim.weather); // the beads on the glass (render/glassRain.js)
     this.shards.update(dt);
     this.vision.update(dt, this.cameraLocal?.());

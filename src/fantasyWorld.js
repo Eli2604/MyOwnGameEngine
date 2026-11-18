@@ -238,7 +238,7 @@ function templePlace() {
     group: ISLE_GROUP,
     origin: P.origin.slice(),
     world: { size: P.size.slice(), h: P.h, ground: 'none', airPressure: true },
-    view: { camera: [-2, 6, 4], walk: true },
+    view: { camera: [3, 10, 21], walk: true }, // (inside its own box: on the path below the temple)
     proxy: { color: '#cfc6b2', height: 12, fill: 0.5, sea: SEA_Y - P.origin[1] },
     objects: [
       landOf(P),

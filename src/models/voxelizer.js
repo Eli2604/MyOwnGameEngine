@@ -298,6 +298,8 @@ export function placeObject(world, obj, ownerIndex = -1) {
     (world.ropes ??= []).push({ ...r, id: r.id ?? `rope-${ownerIndex}-${k}`, top: toWorld(...r.top), bottom: toWorld(...r.bottom), ...(out ? { out: [out[0], out[2]] } : {}), owner: ownerIndex });
   });
   for (const s of built.inertSystems ?? []) world.inertSystems.push({ ...s, p: toWorld(...s.p), fired: false });
+  // a window (models/window.js): its params and its place (origin at its sill's middle, across it, out of it: sim/windows.js)
+  if (built.window) (world.windows ??= []).push({ params: built.window, owner: ownerIndex, origin: toWorld(0, 0, 0), across: dirToWorld([1, 0, 0]), out: dirToWorld([0, 0, 1]) });
   if (built.vehicle) world.vehicles.push({ ...built.vehicle, seat: toWorld(...built.vehicle.seat), base: toWorld(0, 0, 0), heading: rot, owner: ownerIndex, obj });
   for (const sp of built.sprinklers ?? []) world.sprinklers.push({ actT: 68, rti: 50, rate: 1.0, radius: 2.0, ...sp, p: toWorld(...sp.p), bulb: world.ambient, active: false });
   if (built.vacuum) world.vacuum = true; // in space: no air outside the hull
