@@ -406,3 +406,55 @@ island runs a **ridge** (11 m), and behind it, in the east, a grassy **landing g
 - **Level of detail** (render/campPower.js): the rotor, the panels (one instanced mesh) and the
   camp's screens and lights by their size on the screen; frames, cables, drones and antennas go
   first; the soldiers are the characters' own (render/enemies.js).
+
+## The Port city world
+
+`portCity` (src/portCity.js; `?scenario=harbour`, `highway`, `city` open it at that place) is a
+world of three places side by side along a flat North Sea coast (models/portCoast.js: the sea at
+y 6, the polder 4 m above it, the sea to the south), all neighbours (group `port`):
+
+| Place | Origin | Size | Voxels |
+|---|---|---|---|
+| Harbour: the container terminal | 0, 2, 0 | 240 × 46 × 140 m | 1 m |
+| Highway: harbour to city | 240, 8, 0 | 400 × 16 × 80 m | 1 m |
+| City (its place: the city agents build what is in it) | 640, 9, −110 | 300 × 32 × 300 m | 1 m |
+
+- **One ground** (models/portCoast.js `portSurface`): the ground's height above the sea and what
+  it is (quay concrete, yard paving, asphalt, white and yellow lines, rails flush in ballast,
+  grass), in the world's frame. Each place voxelises its window of it (`portLand`: columns, down
+  to the floor along the quay's wall; no voxels at all over deep water, where the sea is drawn),
+  and the archipelago draws the same land round the place you are in (`lands: ['portCoast']`,
+  registered in `LANDS`), so the ground runs on past a place's edge.
+- **The harbour** (PLAN2 J, after Antwerp's Deurganckdok; models/port.js): a straight quay along
+  deep water (z 100), three ship-to-shore gantry cranes (`stsCrane`: legs on the apron's two rails,
+  the boom out over the water, the A-frame and its stays, the trolley with its spreader at work)
+  over a 160 m container ship moored alongside (`containerShip`: a hollow hull, its bays of boxes,
+  the accommodation aft, its lines to the bollards); behind the apron the yard: blocks of stacks
+  (`containerBlock`: each box a steel box of 20 or 40 ft in a line's colour, up to three high, the
+  straddle lanes between the rows), a block of reefers in their rack, the freight station's shed,
+  straddle carriers (`straddleCarrier`) in its lanes and on the apron, light masts; along its back
+  a rail spur with a container train (`railWagons`); in the east the offices and the gate
+  (`terminalGate`: four lanes, their booths, the canopy, the OCR portal) where the access road
+  leaves for the highway. Its deploy point and walk-in start: on the quay under the cranes.
+- **The highway**: a dual carriageway (two 3.75 m lanes and a hard shoulder each way, the edge
+  lines and dashes in the ground, a concrete barrier on the median with lighting masts on it,
+  guard rails along the edges) level with the polder all the way, from the harbour's gate road
+  (both on the axis z 40) to the city's west edge. Half way a diamond interchange: a crossroad on
+  a bridge over it (`roadBridge`, its pier on the median; its embankments are steep 1 m steps:
+  scenery), slip roads leaving and joining each carriageway that meet the crossroad where it is
+  back at the land's level; sign gantries before the exits. Level because a car does not climb a
+  metre's voxel step: an AI car (ai/carDriver.js) drives it end to end on the road
+  (test/portCity.test.js), and plans a way off it by a slip road onto the crossroad.
+- **The city**: the place is made here (its ground the voxelizer's ground layer at the land's
+  level: what stands on it, y 0; its waterfront its south edge, the sea beyond), what is in it by
+  the city builder `src/city/cityPlace.js` when that module is there:
+  `cityPlace({ seed, size: [300, 300], origin, entry: { p: [0, 150] }, h })` → `{ objects,
+  layout, world? }` (objects in the place's frame; `world` may override its size or voxel). The
+  highway comes in at its west edge (x 0) halfway down (z 150): the city's road entry. It is
+  loaded in sync (in Vite by `import.meta.glob(…, { eager: true })`, in node by `require`), and
+  without it the place stands empty.
+- **Signposts** at the roads' ends join them both ways (harbour ↔ highway ↔ city).
+- **Cost** (node, one core, measured by test/portCity.test.js on a loaded machine): the harbour
+  builds in ~2.3 s and steps in ~40 ms at dt 0.2 (1.5 M cells, ~107 000 solids: the cranes, the
+  ship and ~480 boxes), the highway ~0.25 s and ~15 ms, the empty city ~0.35 s and ~60 ms (its
+  air: 300 × 300 m, 32 m up). The metre's voxel is what keeps them cheap: a box is ~70 voxels.

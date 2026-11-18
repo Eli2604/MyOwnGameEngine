@@ -5,6 +5,7 @@ import { campIslandZone, CAMP_ISLAND_SEA, HQ_PLACE } from './campIsland.js';
 import { fantasyWorld } from './fantasyWorld.js';
 import { heliBattleScene } from './heliBattle.js';
 import { routeFilm } from './cinema/routeFilm.js';
+import { portCityWorld } from './portCity.js';
 
 /**
  * Scene description format (also used for JSON import/export):
@@ -69,6 +70,10 @@ export const SCENARIO_ALIASES = {
   hallway: { scenario: 'carrier', zone: 'below' },
   // the helicopter battle's attack on the convoy at the military base
   heliBattleCamp: { scenario: 'heliBattle', zone: 'camp' },
+  // the Port city world's places (src/portCity.js): the container terminal, the highway, the city
+  harbour: { scenario: 'portCity', zone: 'harbour' },
+  highway: { scenario: 'portCity', zone: 'highway' },
+  city: { scenario: 'portCity', zone: 'city' },
 };
 
 /** A scenario key (old or new) as { scenario, zone, weather? } (zone: null for the scenario's start). */
@@ -243,6 +248,8 @@ export const SCENARIOS = {
   // the dragon isle in a sea of its own: the dragon island (church, catacombs, volcano,
   // waterfall), the harbour village and its smithy, the castle and the forest in the fog valley
   fantasy: fantasyWorld(),
+  // a flat coast: a container terminal, a highway, a city (src/portCity.js)
+  portCity: portCityWorld(),
   carrier: {
     name: 'Carrier, islands and a spaceship',
     description: 'The flight deck of a carrier at sea with a jet fighter: walk up to it and press E to fly it (W/S throttle, mouse to pitch and roll, A/D rudder, Space or click for rockets, E to climb out once stopped on deck). The hatch next to the island (E) leads below deck: corridors, mess, berthing, a store room and a server room behind a locked glass door, where a rack catches fire after 25 s. A ladder at its forward end leads down to the lower decks below the waterline: after 30 s a fuel line bursts against the hull there, the vapour explodes and tears the plating open, and the sea pours in, filling the lower deck from the bottom up (close the watertight doors; under water you breathe from your mask) while the ship settles and lists. Its inert-gas system floods the room when the ceiling gets hot, but only works if the door is shut. Take the boat from the stern to the islet out on the reef (a campfire on dry grass), or fly there. Rockets hit whatever they reach and the jet can be damaged by blasts, flames and scrapes; X ejects. Hold B to boost: climb out of the atmosphere and dock (slowly) at the spaceship in orbit, 2.4 km up. Its hull holds the air: breach it with a grenade or a rocket, or open the outer airlock door, and the ship decompresses. From the islet a boat goes on to the lake house on a small island, on a mild early-autumn afternoon of its own: tea on a veranda by its lake (a cold snap freezes the lake over: Weather › Presets › Cold snap); on the shore beside it its garden, where the wash on the line catches from a spark of the barbecue half a minute in and burns away (15× time), and a meadow of dry grass lit on its upwind edge, the wind driving the fire towards trees and a fence (3× time), and east of it a grass fire running under an oak, a weeping willow and a pine (4× time): the pine goes up in a crown fire, the willow drops burning branches, the limbs of the oak burn where they are. Along the street beyond them a car parked by a wooden house catches fire in its engine bay: as the whole car burns, its heat cracks the windows of the house, the curtains behind them catch, and the fascia, the gutter and the shingles go up (10× time); and in the garden on a dry day next door a fire starts on the sofa of a brick house with a car in the drive, trees, a dried-out conifer hedge, a woodpile and a fence (10× time). South-west of the ship lies the camp island, a military base: inside its blast walls, past the guard post at the gate, a drone camp powered by a solar park and a wind turbine, a squad on its round about it, barracks, a helicopter parked on its helipad (fly it: E), a vehicle park and the headquarters, whose door (E) leads into its office corridor: there the gas pipe in the ceiling bursts after 20 s and the glass-bulb sprinklers go off one by one at 68 °C, cooling the smoke and wetting everything; take the extinguisher or the hose reel off the wall (E) and close the office doors. Deploy on the landing ground behind the ridge, out of sight of the guards. Zoomed out, every place shows as a labelled box (Edit world too): click one to go there. Only the place you are in is simulated; the others are built the first time you get there and frozen while you are away.',
