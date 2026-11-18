@@ -174,7 +174,7 @@ export class EnemyAI {
         // (standing water: waded only where it is shallow, and walked round if they can; over
         // the waist, not on their round: a river is not forded, its banks are kept to)
         const wet = this.world.sea || this.world.rivers?.length ? this.waterAt(x, z, y) : null;
-        if (wet && wet.depth > WADE_MAX) continue;
+        if (wet && wet.depth > WADE_MAX && !this.world.rivers?.length) continue; // (running water: safeToWade has it)
         const k = key(x, z, y);
         // (thick undergrowth costs: it slows them, sim/undergrowth.js)
         const g = cur.g + step * Math.hypot(dx, dz) * (1 + this.hazard(x, y, z) + (this.world.trees?.length ? plantCost(this.world, x, y, z) : 0) + (wet ? 2 + 10 * wet.depth : 0));

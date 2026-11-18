@@ -527,8 +527,9 @@ fire, sandbags, a jetty, a footbridge on piles to the south bank).
   `till8` holds the leader there till that time of day by the sky's clock (from when he gets there
   to the next time the clock shows it; got there late, more than LATE_H = 20 h short of the next
   one, it is only the stop’s pause; with the clock standing still, the pause), and `halt`: while he
-  holds there the others take a ring of 4 m round him, each facing out, every other one down on a
-  knee (sentries). Alpha leaves the camp at 08:00, Bravo at 08:15 over the bridge; both go upstream
+  holds there the others take a ring of 4 m round him (its spots half a step off the way he came,
+  each man the free one nearest him, so nobody walks through him), each facing out, every other
+  one down on a knee (sentries). Alpha leaves the camp at 08:00, Bravo at 08:15 over the bridge; both go upstream
   on their own bank in file (a rifleman on point, the leader, the gunner, the rear guard, who faces
   back whenever the file stops), halt at their turn till 15:30 and come back to the camp, where the
   stop till 08:00 keeps them for the night. The patrol panel shows and edits both (pause, hold
@@ -536,7 +537,10 @@ fire, sandbags, a jetty, a footbridge on piles to the south bank).
 - **Their bank**: a guard's route (`ai/enemies.js` findPath) wades nothing deeper than 0.6 m and pays
   for the water it does wade (2 + 10 per metre of depth on the cost of a step), so a team keeps to
   its bank; a waypoint's height is the ground's there (within 3 m). In a coarse place (0.5 m
-  voxels) a voxel of ground up is a step, not a wall (`stepUp`).
+  voxels) a voxel of ground up is a step, not a wall (`stepUp`), a diagonal step does not cut a
+  trunk's corner, and a stride takes him past an edge to the next point of his route. A leg that
+  takes long (thick undergrowth, the bridge) is planned again, not skipped (a skipped one could
+  leave the next across the river); a file on the narrow bridge passes its own waiting men.
 - **The undergrowth**: they push through the rainforest's leaves and twigs (slowed, the rustle and
   the snaps heard: `sim/undergrowth.js`) and tread a trail in the grass (`sim/trails.js`); on
   contact the squad AI has them as anywhere (cover, bounding, the radio, a trail followed).
