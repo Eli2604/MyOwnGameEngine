@@ -1,3 +1,5 @@
+import { alarmNear, pressAlarm, lampNear, pressLamp } from '../sim/alarms.js';
+import { gravityAt } from '../sim/gravity.js';
 import { rustleOf } from '../sim/foliage.js';
 import { loadOperatorAssets, OperatorFigure } from '../operator/rig.js';
 import { canTakedown } from '../ai/takedown.js';
@@ -340,6 +342,19 @@ export class Walkthrough {
     const sim = this.hooks.getSim();
     const w = sim.world;
     const p = [this.pos.x, this.pos.y + 1.1, this.pos.z];
+    // an alarm's button, a flood light's switch (sim/alarms.js)
+    const ak = alarmNear(w, [this.pos.x, this.pos.y, this.pos.z]);
+    if (ak >= 0) {
+      const A = w.alarms[ak];
+      if (A.active) return this.say('The alarm is already sounding', 2);
+      pressAlarm(sim, ak, 'you');
+      return this.say(`You set off the ${A.sound}: the guards are coming`, 3);
+    }
+    const lk = lampNear(w, [this.pos.x, this.pos.y, this.pos.z], 1.2);
+    if (lk >= 0) {
+      pressLamp(sim, lk);
+      return this.say(`The flood light ${w.lamps[lk].switched ? 'on' : 'off'}`, 2);
+    }
     // a hatch or ladder to another part of the ship
     const pt = w.portals.find((q) => Math.hypot(q.p[0] - this.pos.x, q.p[2] - this.pos.z) < q.r + 0.8 && Math.abs(q.p[1] - this.pos.y) < 1.5);
     // the docking port: back into the jet docked outside
@@ -1818,7 +1833,23 @@ export class Walkthrough {
       this.swimWind = Math.min(1, (this.swimWind ?? 1) + dt / 30);
     }
     const target = this.swimming ? Math.max(floor, this.water.surface - (eye - 0.12) - this.dive) : floor;
-    if (!this.trav && !this.ropeRider) this.pos.y += (target - this.pos.y) * Math.min(1, dt * (this.dive > 0 ? 6 : this.water.depth > 0.3 ? 2.5 : 10)); // settle / fall / float
+    // a gravity zone (sim/gravity.js): next to no pull, you float (Space up, C down, your drift
+    // kept); a weaker or stronger one, you come down slower or faster
+    const gz = w.gravityZones ? gravityAt(w, [this.pos.x, this.pos.y + 1, this.pos.z]) : null;
+    const gN = gz ? Math.hypot(gz[0], gz[1], gz[2]) : 9.81;
+    if (gN < 1.5 && !this.swimming && !this.trav && !this.ropeRider) {
+      if (!this.floatSaid) {
+        this.say('Weightless – Space to push up, C / Ctrl down; you drift', 4);
+        this.floatSaid = true;
+      }
+      const up = this.keys.has('Space') ? 1 : this.keys.has('KeyC') || this.keys.has('ControlLeft') ? -1 : 0;
+      this.floatVy = ((this.floatVy ?? 0) + (up * 2.5 + gz[1]) * dt) * (1 - 0.05 * dt);
+      this.pos.y = Math.max(floor, this.pos.y + this.floatVy * dt);
+      if (this.pos.y <= floor && this.floatVy < 0) this.floatVy = 0;
+    } else if (!this.trav && !this.ropeRider) {
+      this.floatVy = 0;
+      this.pos.y += (target - this.pos.y) * Math.min(1, dt * (this.dive > 0 ? 6 : this.water.depth > 0.3 ? 2.5 : 10 * Math.sqrt(gN / 9.81))); // settle / fall / float
+    }
     const bob = moving ? Math.sin(w.time * 9) * 0.02 : 0;
     const cam = v.camera;
     // a big impact near you (a dragon landing, a crash): the ground shakes, and you with it (sim/impact.js shakeAt)
@@ -2183,6 +2214,8 @@ export class Walkthrough {
       fireVersion: sim.fireAudio?.version,
       wind: { speed: sim.weather?.windSpeed ?? 0 },
       rain: sim.weather?.rain ?? 0,
+      // the alarms sounding (sim/alarms.js)
+      alarms: (w.alarms ?? []).filter((A) => A.active),
       // the trees round you rustling, the leaves skittering (sim/foliage.js; a few times a second)
       rustle: (this.rustleT = (this.rustleT ?? 0) + 1) % 10 === 0 || !this.rustleV ? (this.rustleV = rustleOf(w, head, sim.weather)) : this.rustleV,
       underwater: !!this.underwater,

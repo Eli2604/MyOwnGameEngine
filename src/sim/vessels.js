@@ -1,3 +1,4 @@
+import { gravityAt } from './gravity.js';
 import { MATERIALS, MAT, cpAt, heatTo } from './materials.js';
 import { emitSound, LOUDNESS } from '../ai/perception.js';
 import { airStirAt } from './stirrers.js';
@@ -5,6 +6,7 @@ import { breachFlowAt } from './breach.js';
 import { inHull } from './vacuum.js';
 import { F_BURNING, F_LIQUID, F_FALLING, F_ANCHOR } from './world.js';
 import { blastVehicles } from '../physics/vehicleCore.js';
+const GV = [0, -9.81, 0]; // (a gravity zone's pull: sim/gravity.js)
 
 /**
  * Pressure vessels: closed containers holding a volatile liquid (a car's fuel
@@ -990,7 +992,13 @@ export function stepDebris(sim, dt) {
       const spd = Math.hypot(...rv);
       const f = Math.min(1, kk * spd * sdt); // (in the sea's jet: it takes the water's speed at once)
       for (let c = 0; c < 3; c++) d.v[c] -= f * rv[c];
-      if (!space) d.v[1] -= 9.81 * sdt;
+      // (a gravity zone: its pull, which way and how strong: sim/gravity.js)
+      if (!space) {
+        if (w.gravityZones) {
+          gravityAt(w, d.p, GV);
+          for (let c = 0; c < 3; c++) d.v[c] += GV[c] * sdt;
+        } else d.v[1] -= 9.81 * sdt;
+      }
       const prev = d.p.slice();
       for (let c = 0; c < 3; c++) d.p[c] += d.v[c] * sdt;
       const x = Math.floor(d.p[0] / h);

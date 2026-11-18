@@ -127,6 +127,17 @@ export function campIslandZone() {
       // the perimeter, the gate in its east wall (the booth north of the road), two sentries at it
       ...PERIMETER.map(wallRun),
       onPad('guardPost', { roadWidth: 6, side: '-z' }, GATE_AT),
+      // flood lights over the base inside its walls (on at night; all of them when its alarm sounds:
+      // group 'base'), the alarm by the headquarters' door (its button: the sentries run to it when
+      // they see you), and at the gate a light down the road outside and a camera watching the
+      // approach: what comes is reported to the guards (its bell) before it is at the barrier
+      onPad('floodLight', { height: 7, pan: 180, tilt: 40, cone: 70, range: 30, when: 'night', group: 'base' }, at(-12, -4)),
+      onPad('floodLight', { height: 7, pan: 0, tilt: 40, cone: 70, range: 30, when: 'night', group: 'base' }, at(-14, 5)),
+      onPad('floodLight', { height: 7, pan: 45, tilt: 40, cone: 70, range: 30, when: 'night', group: 'base' }, at(-5, 8)),
+      onPad('floodLight', { height: 7, pan: -90, tilt: 35, cone: 70, range: 35, when: 'night', group: 'base' }, at(-24, -4)),
+      onPad('alarm', { trigger: 'button', sound: 'siren', side: 'red', group: 'base', duration: 90, height: 2.6 }, at(-6, -6.5)),
+      onPad('floodLight', { height: 6, pan: 90, tilt: 22, cone: 50, range: 40, when: 'night', group: 'gate' }, at(5.5, -4.5)),
+      onPad('alarm', { trigger: 'camera', sound: 'bell', side: 'red', group: 'gate', range: 45, field: 50, height: 3.2, duration: 30 }, at(5.5, 4.5), 90),
       // (their round beside the road, by the booth, not in it: the cars would stop for them)
       { type: 'campPatrol', params: { count: 2, radius: 1.8, corners: 4, unit: 'Lima' }, x: GATE_AT[0] - 6.5, z: GATE_AT[1] - 5.4, y: ON_PAD },
       // the roads: the main road from the gate to the camp's gate, a path to the HQ's door, one to

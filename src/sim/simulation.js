@@ -1,4 +1,6 @@
 import { rainField } from './weatherZones.js';
+import { installGravity, gravityAt } from './gravity.js';
+import { stepAlarms } from './alarms.js';
 import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
 import { stepPuddles } from './rainPuddles.js';
 import { stepFoliage } from './foliage.js';
@@ -313,6 +315,9 @@ export class Simulation {
     stepGasExposure(this, dt); // tear gas breathed in: coughing, streaming eyes, out of the fight (sim/gas.js)
     stepMagic(this.magicHost(), dt); // spells: focus back, gusts spent, fire bolts flying (ai/magic.js)
     if (this.world.climbRocks?.length) stepClimbers(this, dt); // the climbers of a scene (models/climber.js)
+    // (gravity zones: the rigid bodies feel them too: sim/gravity.js)
+    if (w.gravityZones && this.rigid?.physics) installGravity(this.rigid.physics, w);
+    stepAlarms(this, dt); // flood lights on and off, alarms' sensors and sirens, the guards sent (sim/alarms.js)
     stepWindows(this, dt); // the windows' panes breaking by their glass, the shards falling and lying (sim/windows.js)
     stepFoliage(this, dt); // leaves and blossom through the year, shed by the season and the weather, litter whirled (sim/foliage.js)
     for (const m of this.world.enemies) if (m.tk) stepTelekinesis(m, dt);
@@ -1579,6 +1584,17 @@ export class Simulation {
         const i = solids[k];
         const f = flags[i];
         if (f & F_FALLING && !(f & F_LIQUID) && !MATERIALS[mat[i]].granular) loose.push(i);
+      }
+      // (in a weightless zone a piece knocked loose stays where it is: it floats: sim/gravity.js)
+      if (loose.length && w.gravityZones) {
+        const g = [0, 0, 0];
+        loose = loose.filter((i) => {
+          const x = ((i % nx) + 0.5) * w.h, y = ((Math.floor(i / nx) % ny) + 0.5) * w.h, z = (Math.floor(i / nxy) + 0.5) * w.h;
+          gravityAt(w, [x, y, z], g);
+          if (Math.hypot(g[0], g[1], g[2]) >= 0.5) return true;
+          flags[i] &= ~F_FALLING;
+          return false;
+        });
       }
       // a window's glass knocked loose: its pane breaks by its glass (sim/windows.js), not as voxels
       if (loose.length && w.windowVox?.size) {

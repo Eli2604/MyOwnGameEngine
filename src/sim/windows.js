@@ -1,7 +1,9 @@
+import { gravityAt } from './gravity.js';
 import { windowLayout, paneAt, insideOutline } from '../models/window.js';
 import { MATERIALS, MAT } from './materials.js';
 import { F_FALLING, F_LIQUID } from './world.js';
 import { impact } from './impact.js';
+const GV = [0, -9.81, 0]; // (a gravity zone's pull: sim/gravity.js)
 
 /**
  * Windows (PLAN2 D, models/window.js): their panes, broken by the glass they are of.
@@ -183,7 +185,10 @@ export function stepWindows(sim, dt) {
     if (q.rest) continue;
     q.age += dt;
     for (let s = 0; s < steps && !q.rest; s++) {
-      q.v[1] -= 9.81 * ddt;
+      if (w.gravityZones) {
+        gravityAt(w, q.p, GV);
+        for (let e = 0; e < 3; e++) q.v[e] += GV[e] * ddt;
+      } else q.v[1] -= 9.81 * ddt;
       // (a big flat shard sails: the air holds it back more)
       const drag = q.kind === 'cube' ? 0.05 : Math.min(2.5, 0.2 + q.size * 6);
       for (let e = 0; e < 3; e++) q.v[e] *= 1 - Math.min(0.5, drag * ddt);
@@ -221,6 +226,9 @@ export function stepWindows(sim, dt) {
       for (let e = 0; e < 3; e++) q.rot[e] += q.spin[e] * ddt;
       if (q.p[1] < -5) q.rest = true;
     }
+    // (out of the world: gone)
+    if (q.p[0] < 0 || q.p[2] < 0 || q.p[0] > w.size[0] || q.p[2] > w.size[2] || q.p[1] > w.size[1] + 5) q.gone = true;
   }
+  if (S.some((q) => q.gone)) w.shards = S.filter((q) => !q.gone);
   w.shardSoundBudget = budget;
 }

@@ -48,6 +48,8 @@ export const SCENARIO_ALIASES = {
   temple: { scenario: 'fantasy', zone: 'temple' },
   metalBars: { scenario: 'fantasy', zone: 'smithy' },
   campIsland: { scenario: 'carrier', zone: 'camp' },
+  // the base at night: its flood lights on, the gate camera watching the road (sim/alarms.js)
+  campNight: { scenario: 'carrier', zone: 'camp', weather: 'CAMP_NIGHT' },
   carHouse: { scenario: 'carrier', zone: 'carHouse' },
   neighbourhood: { scenario: 'carrier', zone: 'dryGarden' },
   // (a house fire in the rain: the lake house in steady rain, light a fire in it; the car fire's
@@ -134,7 +136,9 @@ export const LAKESIDE_WINTER = { ambient: -4, humidity: 0.85, windSpeed: 1.5, wi
 /** Named weathers an old scenario key can start a place in. */
 /** Steady rain at the lake house (the old House fire in the rain): Weather › Presets › Rain. */
 export const LAKESIDE_RAIN = { ...LAKESIDE_AUTUMN, ambient: 10, humidity: 0.9, windSpeed: 1, rain: 15, fog: 0, sunshine: 0.2 };
-export const WEATHERS = { LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN };
+/** The camp at night (Places › the camp island: its flood lights on): a clear night, the clock stopped. */
+export const CAMP_NIGHT = w({ ambient: 12, humidity: 0.7, windSpeed: 4, windDir: 20, time: 23.5, clock: 'fixed', sunshine: 0.9, clouds: 0.15 });
+export const WEATHERS = { LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN, CAMP_NIGHT };
 function lakesideObjects({ boatTo = '', boatLabel = 'Boat', ferryTo = '', ferryLabel = 'Boat' } = {}) {
   return [
     { type: 'island', params: { width: 20, depth: 17, seaLevel: 1.0, hill: 1.2, plateau: 0.9, plateauEast: 0.7, canal: false, pond: true, pondX: 0.05, pondZ: -0.3, pondRadius: 4.2, pondRadiusZ: 2.4, pondDepth: 0.8, pierLength: 4, catacombs: '', hut: false, boatTo, boatLabel, ferryTo, ferryLabel, seed: 21 }, x: 11, z: 9.5 },
@@ -445,6 +449,38 @@ export const SCENARIOS = {
     ],
   },
 
+  gravityLab: {
+    name: 'Gravity zones: weightless, the moon, sideways (PLAN2 F)',
+    description: 'Three bays, each with its own gravity: weightless (the shards of its window and the leaves of its maple drift off and keep drifting; walk in and you float: Space up, C down), the moon\'s 1.6 m/s² (they sink slowly, bounce high) and a field pulling sideways (everything lands on one side). The windows break by themselves one after another; throw a grenade (3) at the crates. Edit world › Gravity zone: a box or a sphere, its strength and direction. sim/gravity.js.',
+    world: { size: [36, 12, 16], h: 0.2, ground: 'concrete' },
+    weather: w({ ambient: 14, windSpeed: 9, windDir: 90, time: 15, season: 'autumn', day: 300 }),
+    timeScale: 1,
+    view: { camera: [18, 5, 24] },
+    walkStart: { p: [18, null, 3], yaw: Math.PI / 2 },
+    objects: [
+      // weightless
+      { type: 'gravityZone', params: { shape: 'box', width: 11, height: 14, depth: 16, strength: 0, edge: 0.5 }, x: 7, z: 8, y: -2 },
+      { type: 'crate', params: { size: 0.8 }, x: 5, z: 9, y: 'auto' },
+      { type: 'crate', params: { size: 0.8 }, x: 6, z: 9, y: 'auto' },
+      { type: 'crate', params: { size: 0.6 }, x: 5.5, z: 9, y: 0.9 },
+      { type: 'window', params: { width: 1.4, height: 1.6, glass: 'float', frame: 'aluminium', frameWidth: 0.05, inlets: 'grid', cols: 2, rows: 2, breakAt: 5 }, x: 9, z: 6, y: 0.8 },
+      { type: 'tree', params: { species: 'maple', height: 4.5, crownRadius: 1.6, seed: 7 }, x: 8, z: 12, y: 'auto' },
+      // the moon's pull
+      { type: 'gravityZone', params: { shape: 'box', width: 11, height: 14, depth: 16, strength: 1.62, dirY: -1, edge: 0.5 }, x: 18, z: 8, y: -2 },
+      { type: 'crate', params: { size: 0.8 }, x: 16, z: 9, y: 'auto' },
+      { type: 'crate', params: { size: 0.8 }, x: 17, z: 9, y: 'auto' },
+      { type: 'crate', params: { size: 0.6 }, x: 16.5, z: 9, y: 0.9 },
+      { type: 'window', params: { width: 1.4, height: 1.6, glass: 'float', frame: 'aluminium', frameWidth: 0.05, inlets: 'grid', cols: 2, rows: 2, breakAt: 8 }, x: 20, z: 6, y: 0.8 },
+      { type: 'tree', params: { species: 'maple', height: 4.5, crownRadius: 1.6, seed: 18 }, x: 19, z: 12, y: 'auto' },
+      // pulled sideways
+      { type: 'gravityZone', params: { shape: 'box', width: 11, height: 14, depth: 16, strength: 9.81, dirX: 1, dirY: -0.4, edge: 0.5 }, x: 29, z: 8, y: -2 },
+      { type: 'crate', params: { size: 0.8 }, x: 27, z: 9, y: 'auto' },
+      { type: 'crate', params: { size: 0.8 }, x: 28, z: 9, y: 'auto' },
+      { type: 'crate', params: { size: 0.6 }, x: 27.5, z: 9, y: 0.9 },
+      { type: 'window', params: { width: 1.4, height: 1.6, glass: 'float', frame: 'aluminium', frameWidth: 0.05, inlets: 'grid', cols: 2, rows: 2, breakAt: 11 }, x: 31, z: 6, y: 0.8 },
+      { type: 'tree', params: { species: 'maple', height: 4.5, crownRadius: 1.6, seed: 29 }, x: 30, z: 12, y: 'auto' },
+    ],
+  },
   skyValley: {
     name: 'Clouds over a valley, a shower on the hill, fog below (PLAN2 E)',
     description: 'Fair-weather cumulus drifting over hills on a breezy summer day, their shadows sweeping across the ground. A shower hangs over the east hill (rain there, dry beside it), fog lies in the valley (walk down into it and the air closes round you). Weather › Clouds: their cover, kind (cumulus, stratus, storm) and height. Add your own zone in Edit world › Weather zone. sim/clouds.js, sim/weatherZones.js.',

@@ -154,6 +154,24 @@ export class SoundScape {
     this.whistleGain.gain.value = 0;
     this.whistle.connect(this.whistleGain).connect(this.master);
     this.whistle.start();
+    // an alarm sounding (sim/alarms.js): a siren wailing up and down, or an electric bell's ring
+    this.siren = ctx.createOscillator();
+    this.siren.type = 'sawtooth';
+    this.siren.frequency.value = 700;
+    this.sirenTone = ctx.createBiquadFilter();
+    this.sirenTone.type = 'lowpass';
+    this.sirenTone.frequency.value = 2600;
+    this.sirenGain = ctx.createGain();
+    this.sirenGain.gain.value = 0;
+    this.siren.connect(this.sirenTone).connect(this.sirenGain).connect(this.master);
+    this.siren.start();
+    this.bell = ctx.createOscillator();
+    this.bell.type = 'square';
+    this.bell.frequency.value = 1750;
+    this.bellGain = ctx.createGain();
+    this.bellGain.gain.value = 0;
+    this.bell.connect(this.bellGain).connect(this.master);
+    this.bell.start();
 
     this.nextBreath = ctx.currentTime + 0.5;
     this.nextCrackle = ctx.currentTime;
@@ -321,6 +339,21 @@ export class SoundScape {
       const flutter = 0.65 + 0.35 * Math.sin(t * 2.3) * Math.sin(t * 0.9 + 1.3);
       this.rustle.gain.gain.setTargetAtTime((state.indoors ? 0.2 : 1) * (0.16 * ru.leaves * flutter + 0.07 * ru.skitter), t, 0.25);
       this.rustle.filters[1].frequency.setTargetAtTime(3600 + 1800 * (ru.autumn ?? 0), t, 0.5);
+    }
+    // the alarms sounding: the nearest siren (its wail: up over a second and a half, down), a bell's ring
+    if (this.siren) {
+      let sv = 0, bv = 0;
+      for (const A of state.alarms ?? []) {
+        const L = state.listener?.pos ?? [0, 0, 0];
+        const d = Math.hypot(A.p[0] - L[0], A.p[1] - L[1], A.p[2] - L[2]);
+        const v = Math.min(0.5, 6 / (6 + d * d * 0.05)) * (state.indoors ? 0.5 : 1);
+        if (A.sound === 'bell') bv = Math.max(bv, v);
+        else sv = Math.max(sv, v);
+      }
+      const ph = (t % 3) / 3;
+      this.siren.frequency.setTargetAtTime(600 + 700 * (ph < 0.5 ? ph * 2 : 2 - ph * 2), t, 0.05);
+      this.sirenGain.gain.setTargetAtTime(sv * 0.22, t, 0.1);
+      this.bellGain.gain.setTargetAtTime(bv * 0.12 * (Math.floor(t * 22) % 2), t, 0.004);
     }
     const rn = rainSound(state.rain ?? 0, !!state.onWater);
     this.rainV.gain.gain.setTargetAtTime(state.indoors ? rn.gain * 0.25 : rn.gain, t, 0.5);

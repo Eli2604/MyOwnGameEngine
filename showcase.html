@@ -146,6 +146,20 @@
         <span class="src">sim/clouds.js · sim/weatherZones.js · render/clouds.js</span>
       </div>
       <div class="card">
+        <h3>Flood lights and alarms: the base at night</h3>
+        <p>Flood lights on poles light the base inside its walls at night; what stands in their light is seen in the dark. The alarm by the headquarters' door brings the guards (the commander radios it and goes to look), and its group of lights comes on. A sentry who sees you runs to press it. At the gate, a light shines down the road and a camera reports what comes before it reaches the barrier.</p>
+        <p class="keys"><kbd>E</kbd> at an alarm's button or a light's pole. Edit world › Flood light, Alarm (button, motion, tripwire, door, camera).</p>
+        <div class="links"><a href="./?scenario=campNight">Base at night</a><a href="./?scenario=campNight&walk=1">Walk in</a></div>
+        <span class="src">models/floodLight.js · models/alarm.js · sim/alarms.js · render/lamps.js</span>
+      </div>
+      <div class="card">
+        <h3>Gravity zones</h3>
+        <p>Three bays with their own gravity: weightless (shards and leaves drift off and keep drifting; walk in and you float), the moon's 1.6 m/s², and a field pulling sideways. Each bay's window breaks by itself.</p>
+        <p class="keys">Weightless: <kbd>Space</kbd> up, <kbd>C</kbd> down. A grenade (<kbd>3</kbd>) at the crates. Edit world › Gravity zone.</p>
+        <div class="links"><a href="./?scenario=gravityLab">Gravity lab</a><a href="./?scenario=gravityLab&walk=1">Walk in</a></div>
+        <span class="src">models/gravityZone.js · sim/gravity.js</span>
+      </div>
+      <div class="card">
         <h3>Gas grenades</h3>
         <p>Tear gas and smoke spread through the air, pushed by the wind and drafts; men cough and their eyes stream unless masked.</p>
         <p class="keys"><kbd>3</kbd> twice: tear gas; <kbd>M</kbd> your mask.</p>

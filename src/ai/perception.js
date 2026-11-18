@@ -224,6 +224,8 @@ export function beamsIn(w, extra = []) {
   const out = extra.slice();
   for (const m of w?.enemies ?? []) if (m.lightOn && !m.dead && m.beam) out.push({ ...m.beam, owner: m });
   if (w?.playerBeam) out.push(w.playerBeam);
+  // the flood lights that are on (sim/alarms.js): what is in their light is seen in the dark
+  for (const b of w?.lampBeams ?? []) out.push(b);
   return out;
 }
 

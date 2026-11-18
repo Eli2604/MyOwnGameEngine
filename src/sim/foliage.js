@@ -1,8 +1,10 @@
+import { gravityAt } from './gravity.js';
 import { TREE_KINDS } from '../models/treeKinds.js';
 import { MAT } from './materials.js';
 import { weatherAt } from './weatherZones.js';
 import { F_LIQUID } from './world.js';
 import { airAt as airCell } from './airAt.js';
+const GV = [0, -9.81, 0]; // (a gravity zone's pull: sim/gravity.js)
 
 // the air's velocity at p into out [x, y, z] (the weather's wind where the air grid does not reach)
 const cell = {};
@@ -215,7 +217,9 @@ export function stepFoliage(sim, dt) {
     const rock = Math.sin(q.age * 5 + q.ph) * 0.6 * (q.kind === 'needle' ? 0.2 : 1);
     q.v[0] += (air[0] + rock * Math.cos(q.ph) - q.v[0]) * k;
     q.v[2] += (air[2] + rock * Math.sin(q.ph) - q.v[2]) * k;
-    q.v[1] += (air[1] - term - q.v[1]) * k;
+    // (in a gravity zone: it falls as the pull there is, or floats: sim/gravity.js)
+    const gs = w.gravityZones ? -gravityAt(w, q.p, GV)[1] / 9.81 : 1;
+    q.v[1] += (air[1] - term * gs - q.v[1]) * k;
     for (let i = 0; i < 3; i++) q.p[i] += q.v[i] * dt;
     for (let i = 0; i < 3; i++) q.spin[i] += dt * (1 + Math.abs(q.v[1]));
     const gy = restY(w, q.p);

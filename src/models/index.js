@@ -61,6 +61,9 @@ import climber from './climber.js';
 import brazier from './brazier.js';
 import windowModel from './window.js';
 import weatherZone from './weatherZone.js';
+import floodLight from './floodLight.js';
+import alarm from './alarm.js';
+import gravityZone from './gravityZone.js';
 import { fantasyLand, signpost, landingStage } from './fantasyIsland.js';
 import { TREE_OBJECTS } from './treeObjects.js';
 
@@ -74,7 +77,7 @@ import { TREE_OBJECTS } from './treeObjects.js';
  *   }
  * See voxelizer.js for the primitive shapes; models/composite.js for objects in objects.
  */
-export const MODELS = { tree, grass, car, house, candle, metalBar, woodPile, burner, fence, gasCylinder, hallway, shipSection, enemy, catacombs, carrierDeck, jet, carrierBelow, island, spaceship, dragon, church, volcano, cryptChapel, statue, candelabra, clothesline, scannedProp, torch, wall, crate, squad, couch, sideTable, veranda, teaCup, deck, jetFlight, waterVortex, windHose, windJet, carrier, group, place, campIsland, droneCamp, solarPark, windTurbine, campPatrol, hedge, livingRoom, mill, rope, helicopter, terrain, rowBoat, motorBoat, sailBoat, canoe, hqBuilding, barracks, helipad, guardPost, blastWall, road, smithy, camera, castle, temple, spiderWeb, climbRock, suv, climber, brazier, window: windowModel, weatherZone, fantasyLand, signpost, landingStage, ...TREE_OBJECTS };
+export const MODELS = { tree, grass, car, house, candle, metalBar, woodPile, burner, fence, gasCylinder, hallway, shipSection, enemy, catacombs, carrierDeck, jet, carrierBelow, island, spaceship, dragon, church, volcano, cryptChapel, statue, candelabra, clothesline, scannedProp, torch, wall, crate, squad, couch, sideTable, veranda, teaCup, deck, jetFlight, waterVortex, windHose, windJet, carrier, group, place, campIsland, droneCamp, solarPark, windTurbine, campPatrol, hedge, livingRoom, mill, rope, helicopter, terrain, rowBoat, motorBoat, sailBoat, canoe, hqBuilding, barracks, helipad, guardPost, blastWall, road, smithy, camera, castle, temple, spiderWeb, climbRock, suv, climber, brazier, window: windowModel, weatherZone, floodLight, alarm, gravityZone, fantasyLand, signpost, landingStage, ...TREE_OBJECTS };
 
 export function resolveParams(model, given = {}) {
   const out = {};

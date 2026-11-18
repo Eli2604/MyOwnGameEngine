@@ -1,3 +1,4 @@
+import { raiseAlarm } from '../sim/alarms.js';
 import { sightLine, perceive, senses, hears, eyeOf, beamsIn } from './perception.js';
 import { MATERIALS } from '../sim/materials.js';
 import { toggleDoor } from '../sim/doors.js';
@@ -312,6 +313,8 @@ export class EnemyAI {
         if (!e.alerted) {
           e.alerted = true;
           w.events.push({ type: 'shout', pos: head, time: w.time, name: 'enemy' });
+          // (an alarm of his side near: he raises it: sim/alarms.js)
+          if (w.alarms?.length) raiseAlarm(w, e);
         }
       }
       // a lit spot in the dark where nothing should be lit: someone is there with a lamp

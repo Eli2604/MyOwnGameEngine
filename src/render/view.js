@@ -27,6 +27,7 @@ import { LitterRenderer } from './litter.js';
 import { RainPuddleRenderer } from './rainPuddles.js';
 import { updateClouds } from './clouds.js';
 import { FogBankRenderer, fogAt } from './weatherZones.js';
+import { LampRenderer } from './lamps.js';
 import { WindowRenderer } from './windows.js';
 import { updateGlassRain } from './glassRain.js';
 import { ShardRenderer } from './shards.js';
@@ -149,6 +150,7 @@ export class View {
     this.litter = new LitterRenderer(this.root); // fallen leaves and petals, flying and lying (sim/foliage.js)
     this.rainPuddles = new RainPuddleRenderer(this.root); // rain water standing on the ground (sim/rainPuddles.js)
     this.windowsR = new WindowRenderer(this.root); // windows: frames, panes, shards (sim/windows.js)
+    this.lampsR = new LampRenderer(this.root); // flood lights and alarms (sim/alarms.js)
     this.fogBanks = new FogBankRenderer(this.root); // weather zones' fog lying in the valleys (render/weatherZones.js)
     this.shards = new ShardRenderer(this.root); // glass shards falling from a broken pane
     this.vision = new AnatomyVision(this.root); // x-ray (bones) or echo (vessels, organs) through people
@@ -271,6 +273,7 @@ export class View {
     this.rainPuddles.setWorld(world);
     this.windowsR.setWorld(world);
     this.fogBanks.setWorld(world);
+    this.lampsR.setWorld(world);
     this.shards.setWorld(world);
     this.vision.setWorld(world);
     this.doors.setWorld(world);
@@ -876,6 +879,7 @@ export class View {
     this.litter.update();
     this.rainPuddles.update(dt);
     this.windowsR.update();
+    this.lampsR.update(this.time ?? 0, this.camera, sim.weather?.fog ?? 0);
     updateGlassRain(dt, sim.weather); // the beads on the glass (render/glassRain.js)
     this.shards.update(dt);
     this.vision.update(dt, this.cameraLocal?.());
