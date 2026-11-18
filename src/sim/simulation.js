@@ -13,6 +13,7 @@ import { wade, stepRings, safeToWade } from './wading.js';
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepOccupants } from './occupants.js';
 import { stepDogs } from './dogs.js';
+import { stepAnimals } from './animals.js';
 import { wiredAt, wireAcross } from './wire.js';
 import { stepClimbers } from './climbers.js';
 import { castSpell, stepMagic } from '../ai/magic.js';
@@ -396,6 +397,7 @@ export class Simulation {
       this.ai.debrisHits();
     }
     if (w.dogs?.length) stepDogs(this, dt); // working dogs: their senses, orders, tracking and hunting (sim/dogs.js)
+    if (w.animals?.length) stepAnimals(this, dt); // cats, squirrels, rabbits: their days, their fears, a tiger's hunt (sim/animals.js)
     // men on ropes and cables (ai/rope.js): rappelling, fast-roping (a helicopter's rope), on a zipline; the player's stand-in too
     if (w.ropes?.length || w.ropeRiders?.length) stepRopes(this, dt);
     if (w.dragons.length) this.dragonAI.step(dt);
