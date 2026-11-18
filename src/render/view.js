@@ -199,7 +199,7 @@ export class View {
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes
     this.dragons = new DragonRenderer(this.root, this.flames);
     this.dogs = new DogRenderer(this.root); // working dogs: their fur, their gaits (render/dogs.js)
-    this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits in fur, their gaits and acts (render/animals.js)
+    this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits, mice in fur, snakes in scales, birds in feathers: their gaits and acts (render/animals.js)
     this.wire = new WireRenderer(this.root); // wire on the walls' tops (render/wire.js)
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
     this.phoenixes = new PhoenixRenderer(this.root, this.flames);
@@ -879,7 +879,9 @@ export class View {
     this.ropes.update();
     this.dragons.update(this.world, this.time, dt);
     this.dogs.update(this.world, this.time, dt);
-    this.animals.update(this.world, this.time, dt);
+    // (the camera: far animals think less often, sim/animals.js, and are drawn cheaply or not at all)
+    if (this.world) this.world.eye = [this.camera.position.x, this.camera.position.y, this.camera.position.z];
+    this.animals.update(this.world, this.time, dt, this.camera.position);
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
     this.wire.update();
     this.loose.update(this.world);

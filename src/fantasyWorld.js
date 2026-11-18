@@ -42,6 +42,13 @@ const at = (P, x, z, o) => {
   const [lx, lz] = local(P, x, z);
   return { ...o, x: lx, z: lz, y: o.y ?? 'auto' };
 };
+/**
+ * Animals (models/animal.js) at x, z of the world: on whatever is there (a roof, a wall's top, the
+ * ground); indoors (under a roof: mice in a house) on the land's level there.
+ */
+const beasts = (P, x, z, params, indoors = false) => at(P, x, z, { type: 'animal', params, ...(indoors ? { y: SEA_Y + dragonIsleHeight(x, z) - P.origin[1] - P.h + 0.25 } : {}) });
+/** A warm stone and the snake that basks on it. */
+const sunStone = (P, x, z, species, size = 0.9, seed = 1) => [at(P, x, z, { type: 'boulder', params: { size, seed } }), beasts(P, x, z, { species, range: 5, seed })];
 
 /** The old Forest fire in fog: its fog, its stand of conifers, the fire lit in its woodpile (its frame: 16 × 12 m). */
 export const FOGGY_FOREST_WEATHER = { fog: 0.8, humidity: 0.9, ambient: 8, windSpeed: 0.5 };
@@ -134,6 +141,11 @@ function islandPlace() {
       { type: 'dragon', params: { length: 8, colours: 'koi', route: '12,44 rest; 34,32 fly fight; 12,44 fly rest', seed: 2 }, x: 12, z: 44, rotation: 30 },
       // the road east out of it, to the harbour village (models/fantasyIsland.js ROADS)
       sign(CORE, [66.5, 55.2], 'village', 'Road: east to the harbour village', [-1.8, 0], 180),
+      // crows by the church, pigeons on it, rabbits on the hill by the house, gulls on the shore
+      { type: 'animal', params: { species: 'crow', count: 5, range: 12, seed: 2 }, x: 30, z: 49, y: 'auto' },
+      { type: 'animal', params: { species: 'pigeon', count: 6, range: 10, seed: 3 }, x: 24, z: 36, y: 'auto' },
+      { type: 'animal', params: { species: 'rabbit', count: 4, range: 8, seed: 4 }, x: 56, z: 34, y: 'auto' },
+      { type: 'animal', params: { species: 'gull', count: 4, range: 10, seed: 5 }, x: 60, z: 52, y: 'auto' },
     ],
   };
 }
@@ -172,6 +184,17 @@ function villagePlace() {
       sign(P, [99.5, 57.2], 'castle', 'Road: up to the castle', [-1.6, 0], 180),
       sign(P, [99.5, 62.5], 'forest', 'Path: along the valley to the forest', [-1.6, 0], 180),
       sign(P, [94, 49.4], 'siege', 'Path: up to the siege field (the catapult)', [0, 1.6], 0),
+      // its animals: cats about the houses, pigeons on the square, crows by the willow, gulls on
+      // the landing and the shore, mice in the houses and the woodpile
+      beasts(P, 79, 57, { species: 'cat', coat: 'tabby', range: 9, seed: 2 }),
+      beasts(P, 89, 58.5, { species: 'cat', coat: 'black', range: 9, seed: 7 }),
+      beasts(P, 84, 58, { species: 'pigeon', count: 9, range: 12, seed: 3 }),
+      beasts(P, 96.5, 57, { species: 'crow', count: 4, range: 12, seed: 4 }),
+      beasts(P, 86, 64.5, { species: 'gull', count: 6, range: 12, seed: 5 }),
+      beasts(P, 91, 51, { species: 'mouse', count: 3, range: 2, seed: 1 }, true),
+      beasts(P, 75, 51.5, { species: 'mouse', count: 2, range: 1.8, seed: 2 }, true),
+      beasts(P, 93, 64, { species: 'mouse', coat: 'houseMouse', count: 2, range: 1.8, seed: 3 }, true),
+      beasts(P, 85, 53.2, { species: 'mouse', coat: 'woodMouse', count: 2, range: 2.5, seed: 4 }),
     ],
   };
 }
@@ -197,6 +220,8 @@ function smithyPlace() {
       ...sc.objects,
       // inside by the doorway: back out to the square
       { type: 'signpost', params: { to: 'village', label: 'Out to the village square', arriveX: 1.6, arriveZ: 0, arriveYaw: 0 }, x: 1.05, z: 2.4 },
+      // mice along its walls, at the coal and the wood
+      { type: 'animal', params: { species: 'mouse', count: 2, range: 1, seed: 6 }, x: 2.5, z: 0.5, y: 0 },
     ],
   };
 }
@@ -223,6 +248,10 @@ function forestPlace() {
       sign(P, [130.6, 60.8], 'castle', 'Path: up to the castle', [0, 1.6]),
       sign(P, [135.4, 65.2], 'temple', 'Path: up the mountain to the temple', [0, -1.6], 90),
       sign(P, [127, 71.2], 'greatForest', 'Path: south over the ridge into the great forest', [0, -1.6], 0),
+      // red squirrels in the pines, rabbits at its edge, a few crows
+      beasts(P, 126.5, 64, { species: 'squirrel', coat: 'red', count: 2, range: 5, seed: 3 }),
+      beasts(P, 131, 69, { species: 'rabbit', count: 3, range: 4, seed: 6 }),
+      beasts(P, 133, 63.5, { species: 'crow', count: 4, range: 6, seed: 8 }),
     ],
   };
 }
@@ -247,6 +276,11 @@ function templePlace() {
       landOf(P),
       at(P, TEMPLE_MOUNT.c[0], TEMPLE_MOUNT.c[1], templeObject({ length: 14, width: 9, height: 6 }, { rotation: 0 })),
       sign(P, [156, 64.2], 'forest', 'Path: down the mountain to the forest', [0, 1.6], 270),
+      // a buzzard soaring over the mountain, pigeons on the temple, crows on the summit, an adder on a warm stone
+      beasts(P, 156, 58, { species: 'buzzard', range: 20, seed: 4 }),
+      beasts(P, 157, 59, { species: 'pigeon', count: 5, range: 8, seed: 2 }),
+      beasts(P, 149, 66, { species: 'crow', count: 3, range: 8, seed: 5 }),
+      ...sunStone(P, 151.5, 63.5, 'adder', 0.8, 3),
     ],
   };
 }
@@ -273,6 +307,11 @@ function siegePlace() {
       at(P, 93.5, 34.5, { type: 'woodPile', params: { arrangement: 'stack', logs: 12, logLength: 1.2, logRadius: 0.1, stones: false, kindling: false } }),
       at(P, 102.5, 34.5, { type: 'woodPile', params: { arrangement: 'stack', logs: 12, logLength: 1.2, logRadius: 0.1, stones: false, kindling: false } }),
       sign(P, [94, 40.5], 'village', 'Path: down to the village', [0, -1.6], 180),
+      // crows on the trampled field (the catapult's shots scatter them), rabbits on the slope, adders on warm stones
+      beasts(P, 104, 26, { species: 'crow', count: 8, range: 12, seed: 6 }),
+      beasts(P, 90, 27, { species: 'rabbit', count: 4, range: 7, seed: 2 }),
+      ...sunStone(P, 106.5, 38.5, 'adder', 0.9, 1),
+      ...sunStone(P, 87.5, 15, 'adder', 0.8, 2),
     ],
   };
 }
@@ -318,6 +357,25 @@ function greatForestPlace() {
       { type: 'weatherZone', params: { width: 20, depth: 18, edge: 6, rain: -1, temperature: 3, fog: -1, windSpeed: -1 }, x: 54, z: 8, y: 0 },
       ...veg,
       sign(P, [127, 93.4], 'forest', 'Path: north over the ridge to the forest in the valley', [0, 1.6], 180),
+      // its life: a tiger in the rainforest by the river (it does not hunt you unless it is set to),
+      // grass snakes there, adders on warm stones higher up; squirrels in the broadleaf woods and the
+      // conifers, rabbits in the clearings and on the alpine meadow, wood mice; crows and wood
+      // pigeons in flocks, gulls at the river, buzzards soaring over the peaks
+      beasts(P, 112, 143, { species: 'tiger', range: 16, seed: 3 }),
+      beasts(P, 104, 144, { species: 'grassSnake', count: 2, range: 8, seed: 1 }),
+      beasts(P, 140, 141, { species: 'grassSnake', range: 8, seed: 4 }),
+      ...sunStone(P, 125, 125, 'adder', 0.9, 5),
+      ...sunStone(P, 152, 121, 'adder', 0.9, 6),
+      beasts(P, 120, 128, { species: 'squirrel', coat: 'red', count: 3, range: 10, seed: 2 }),
+      beasts(P, 150, 113, { species: 'squirrel', coat: 'grey', count: 2, range: 8, seed: 7 }),
+      beasts(P, 105, 122, { species: 'rabbit', count: 5, range: 10, seed: 3 }),
+      beasts(P, 160, 113, { species: 'rabbit', count: 3, range: 8, seed: 8 }),
+      beasts(P, 120, 135, { species: 'mouse', coat: 'woodMouse', count: 3, range: 4, seed: 5 }),
+      beasts(P, 115, 132, { species: 'crow', count: 6, range: 18, seed: 9 }),
+      beasts(P, 135, 128, { species: 'pigeon', count: 8, range: 18, seed: 10 }),
+      beasts(P, 122, 147, { species: 'gull', count: 4, range: 14, seed: 11 }),
+      beasts(P, 164, 104, { species: 'buzzard', range: 30, seed: 12 }),
+      beasts(P, 138, 101, { species: 'buzzard', range: 30, seed: 13 }),
     ],
   };
 }
@@ -341,6 +399,12 @@ function castlePlace() {
       at(P, CASTLE_HILL.c[0] - 14.5, CASTLE_HILL.c[1] + 3.2, { type: 'enemy', params: { count: 1, spread: 0.3, seed: 8 } }),
       sign(P, [114.6, 41.2], 'village', 'Road: down to the village', [1.6, 0]),
       sign(P, [134, 52.4], 'forest', 'Path: down into the valley (the forest)', [0, -1.6], 90),
+      // crows on its walls and in the courtyard, pigeons about the keep, the stable cat, mice, rabbits on the hill outside
+      beasts(P, 126, 38, { species: 'crow', count: 6, range: 14, seed: 3 }),
+      beasts(P, 131, 41, { species: 'pigeon', count: 5, range: 10, seed: 4 }),
+      beasts(P, 124, 36, { species: 'cat', coat: 'ginger', range: 8, seed: 5 }),
+      beasts(P, 121.5, 42, { species: 'mouse', count: 3, range: 3, seed: 6 }),
+      beasts(P, 140, 52, { species: 'rabbit', count: 4, range: 5, seed: 7 }),
     ],
   };
 }
@@ -360,7 +424,7 @@ function catacombsPlace() {
 }
 
 export const FANTASY_DESCRIPTION =
-  "A world of its own: the dragon isle in an open sea, on a bright late-summer morning. You come ashore at the landing stage of the harbour village on its south coast. West along the road lies the old dragon island: hills, a pond, a gothic church being built on a plateau (its tower and south arm in scaffolding, the sun falling through the stained glass) with the catacombs under it (guards, a dungeon cell, an underground chapel), a house with a campfire, a volcano on the main hill and on the far side a waterfall off a rocky height (a walkway behind the falling water, a river to the sea, a water mill on it). A dragon lives there: it rests on the hillside, crawls up the hill (over the volcano: it wakes and erupts), climbs over the church roof and sniffs at the crypt, then flies back; a younger koi-scaled dragon now and then flies out to fight it. They hunt what they see, guards and you: fire breath, and they devour their prey. Off the village square the smithy, where the smith forges a blade (a sword of steel voxels heated in a charcoal fire he blows up with the bellows, hammered on the anvil, quenched in the slack tub: steam). East a road climbs to the castle on its hill: curtain walls, corner towers, a gatehouse with a portcullis and oak gates (E), battlements, the keep, a timber great hall and stables with hay, its garrison. Below the castle, in the valley between its hill and the ridge along the south coast, a stand of conifers burns in the fog that pools there: the inversion caps the plume and the smoke spreads sideways (6× time). Signposts at the ends of the roads take you along them (E), a boat round the coast between the village and the dragon island's pier. Zoomed out every place shows as a labelled box: click one to go there; the village, the smithy, the castle and the forest take over as the camera comes close.";
+  "A world of its own: the dragon isle in an open sea, on a bright late-summer morning. You come ashore at the landing stage of the harbour village on its south coast. West along the road lies the old dragon island: hills, a pond, a gothic church being built on a plateau (its tower and south arm in scaffolding, the sun falling through the stained glass) with the catacombs under it (guards, a dungeon cell, an underground chapel), a house with a campfire, a volcano on the main hill and on the far side a waterfall off a rocky height (a walkway behind the falling water, a river to the sea, a water mill on it). A dragon lives there: it rests on the hillside, crawls up the hill (over the volcano: it wakes and erupts), climbs over the church roof and sniffs at the crypt, then flies back; a younger koi-scaled dragon now and then flies out to fight it. They hunt what they see, guards and you: fire breath, and they devour their prey. Off the village square the smithy, where the smith forges a blade (a sword of steel voxels heated in a charcoal fire he blows up with the bellows, hammered on the anvil, quenched in the slack tub: steam). East a road climbs to the castle on its hill: curtain walls, corner towers, a gatehouse with a portcullis and oak gates (E), battlements, the keep, a timber great hall and stables with hay, its garrison. Below the castle, in the valley between its hill and the ridge along the south coast, a stand of conifers burns in the fog that pools there: the inversion caps the plume and the smoke spreads sideways (6× time). Animals live in every place: cats, pigeons, crows and gulls in the village, mice in its houses and the smithy, crows on the castle's walls, rabbits and squirrels in the forests, a tiger and grass snakes in the rainforest by the great forest's river, adders basking on warm stones, buzzards soaring over the mountains; a shot or you coming close and a flock lifts off together, wheels round and settles elsewhere. Signposts at the ends of the roads take you along them (E), a boat round the coast between the village and the dragon island's pier. Zoomed out every place shows as a labelled box: click one to go there; the village, the smithy, the castle and the forest take over as the camera comes close.";
 
 /** The Fantasy world scene. */
 export function fantasyWorld() {

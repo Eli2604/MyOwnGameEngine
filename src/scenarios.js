@@ -649,8 +649,8 @@ export const SCENARIOS = {
     ],
   },
   wildlife: {
-    name: 'Wildlife: rabbits, squirrels, cats and a tiger',
-    description: 'A summer meadow by a copse. Rabbits graze in the open and sit up with their ears up; squirrels forage under the trees and sit up on their haunches to eat; a tabby and a ginger cat doze on a crate and a low wall, groom, wander. Walk out to them: a rabbit thumps, freezes, then flees zigzagging to cover; a squirrel darts up the nearest trunk and out along a branch; the cats keep their distance or hide behind a tree. A shot scatters them all. At the far end of the meadow a tiger is set to hunt: it stalks you low and slow, round to downwind of you (the wind blows from the west), charges, pounces and bites. sim/animals.js, render/animals.js.',
+    name: 'Wildlife: rabbits, squirrels, cats, mice, snakes, birds and a tiger',
+    description: 'A summer meadow by a copse. Rabbits graze in the open and sit up with their ears up; squirrels forage under the trees and sit up on their haunches to eat; a tabby and a ginger cat doze on a crate and a low wall, groom, wander. Walk out to them: a rabbit thumps, freezes, then flees zigzagging to cover; a squirrel darts up the nearest trunk and out along a branch; the cats keep their distance or hide behind a tree. Mice scurry along the low wall in darts and freeze, and are gone into their nest when you come; an adder basks on a warm stone (step too close: it coils, rises and strikes; it never follows you), a grass snake slithers off through the grass; pigeons and crows walk and peck on the meadow and lift off together at a shot or at you, wheel round and settle elsewhere (on the wall, in a tree); a buzzard soars in circles overhead. A shot scatters them all. At the far end of the meadow a tiger is set to hunt: it stalks you low and slow, round to downwind of you (the wind blows from the west), charges, pounces and bites. sim/animals.js, render/animals.js.',
     world: { size: [90, 10, 60], h: 0.25, ground: 'grass' },
     weather: w({ ambient: 20, humidity: 0.5, windSpeed: 3, windDir: 0, time: 9, season: 'summer' }),
     view: { camera: [30, 9, 58] },
@@ -668,6 +668,14 @@ export const SCENARIOS = {
       { type: 'animal', params: { species: 'cat', coat: 'tabby', range: 8, seed: 3 }, x: 16, z: 42 },
       { type: 'animal', params: { species: 'cat', coat: 'ginger', range: 8, seed: 6 }, x: 22, z: 46 },
       { type: 'animal', params: { species: 'tiger', hunts: true, range: 10, seed: 1 }, x: 82, z: 10 },
+      // mice along the wall, snakes (an adder on its warm stone), birds (a flock of pigeons, crows, a buzzard overhead)
+      { type: 'animal', params: { species: 'mouse', count: 3, range: 3, seed: 2 }, x: 14, z: 40.45 },
+      { type: 'boulder', params: { size: 0.9, seed: 3 }, x: 62, z: 46, y: 'auto' },
+      { type: 'animal', params: { species: 'adder', range: 4, seed: 1 }, x: 62, z: 46, y: 'auto' },
+      { type: 'animal', params: { species: 'grassSnake', range: 6, seed: 2 }, x: 52, z: 38 },
+      { type: 'animal', params: { species: 'pigeon', count: 10, range: 20, seed: 3 }, x: 30, z: 50 },
+      { type: 'animal', params: { species: 'crow', count: 4, range: 16, seed: 4 }, x: 62, z: 28 },
+      { type: 'animal', params: { species: 'buzzard', range: 30, seed: 5 }, x: 45, z: 30 },
     ],
   },
   suvTrack: {
