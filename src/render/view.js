@@ -51,6 +51,7 @@ import { GateRenderer } from './gates.js';
 import { EnemyRenderer } from './enemies.js';
 import { DragonRenderer } from './dragon.js';
 import { DogRenderer } from './dogs.js';
+import { SeaLifeRenderer } from './seaLife.js';
 import { AnimalRenderer } from './animals.js';
 import { WireRenderer } from './wire.js';
 import { LooseRenderer } from './loose.js';
@@ -206,6 +207,7 @@ export class View {
     this.dragons = new DragonRenderer(this.root, this.flames);
     this.dogs = new DogRenderer(this.root); // working dogs: their fur, their gaits (render/dogs.js)
     this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits, mice in fur, snakes in scales, birds in feathers: their gaits and acts (render/animals.js)
+    this.seaLife = new SeaLifeRenderer(this.root); // sharks, fish schools, octopuses, jellyfish, crabs, rays; kelp, seagrass, coral (render/seaLife.js)
     this.wire = new WireRenderer(this.root); // wire on the walls' tops (render/wire.js)
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
     this.phoenixes = new PhoenixRenderer(this.root, this.flames);
@@ -899,6 +901,7 @@ export class View {
     // (the camera: far animals think less often, sim/animals.js, and are drawn cheaply or not at all)
     if (this.world) this.world.eye = [this.camera.position.x, this.camera.position.y, this.camera.position.z];
     this.animals.update(this.world, this.time, dt, this.camera.position);
+    this.seaLife.update(this.world, this.time, dt, this.camera.position, this.sea ? this.ocean.uniforms.uHs.value : 0.3);
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
     this.wire.update();
     this.loose.update(this.world);

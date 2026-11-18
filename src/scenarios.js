@@ -685,6 +685,21 @@ export const SCENARIOS = {
       { type: 'animal', params: { species: 'buzzard', range: 30, seed: 5 }, x: 45, z: 30 },
     ],
   },
+  reef: {
+    name: 'Reef: a warm coast to swim along (fish schools, an octopus, kelp and coral, a shark further out)',
+    description: 'A stretch of warm coast on a summer morning: palms on the land, a sandy beach, then the shallows (a few metres of clear water over sand, seagrass meadows, rocky outcrops with wrack and coral heads, a reef crest along their edge) and beyond it the bottom falling away to 8 m of deep blue water with a kelp forest on its slope. Schools of sardines, yellowtail snappers and damselfish move as one, scatter when you swim at them (or a splash, a shot, the shark) and come together again; a grouper and a wrasse keep to their rocks; an octopus sits on the rocks in the colour of the bed and jets away in a cloud of ink when you come close; moon jellies drift with the current, crabs scuttle sideways on the strand and the bottom, a stingray glides over the sand. Further out a reef shark cruises the deep water: swim out to it and it circles you, its fin up through the surface, closer and closer, then rushes in and bites. A hard splash, a round into the water (a shot), fire held out over it, or a wound turns it away; it keeps off round you and comes back from another side when it is quiet. The plants sway with the waves and the current; it all shows through the water from above and from under it (dive: C). models/seaLife.js, sim/seaLife.js, render/seaLife.js.',
+    world: { size: [84, 15, 70], h: 0.4, ground: 'none' },
+    weather: w({ ambient: 27, humidity: 0.65, windSpeed: 3, windDir: 200, time: 10.5, season: 'summer' }),
+    view: { camera: [42, 16, 4] },
+    walkStart: { p: [42, null, 12], yaw: 0 },
+    objects: [
+      { type: 'reefCoast', params: { width: 84, depth: 70, seaLevel: 9, land: 14, shallows: 22, deep: 8, slope: 12, seed: 3 }, x: 42, z: 35 },
+      { type: 'seaLife', params: { width: 84, depth: 58, kind: 'reef', sharks: 1, fishPerSchool: 45, seed: 2 }, x: 42, z: 41 },
+      { type: 'tree', params: { species: 'palm', height: 3.2, crownRadius: 1.6, seed: 2 }, x: 30, z: 4, y: 'auto' },
+      { type: 'tree', params: { species: 'palm', height: 3.6, crownRadius: 1.7, seed: 5 }, x: 51, z: 3.5, y: 'auto' },
+      { type: 'animal', params: { species: 'gull', count: 5, range: 14, seed: 4 }, x: 40, z: 9 },
+    ],
+  },
   suvTrack: {
     movie: SUV_FILM.movie,
     name: 'Test track: the luxury SUV (per-wheel dynamics)',

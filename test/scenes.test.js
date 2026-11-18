@@ -69,6 +69,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.ok(world.animals.length >= 1, 'an animal is a creature, not voxels');
       continue;
     }
+    if (type === 'seaLife') {
+      // (laid out on the sea bed when the world is ready: sim/seaLife.js)
+      assert.equal(world.seaSpawns?.length, 1, 'sea life is an area of creatures and plants, not voxels');
+      continue;
+    }
     if (type === 'dog') {
       assert.equal(world.dogs.length, 1, 'a dog is a creature, not voxels');
       continue;

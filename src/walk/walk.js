@@ -69,6 +69,8 @@ const AIR_LITRES = 2040;
  * 7 (or Q, to swap to it and back) is the rifle: hold the right mouse button to bring it up
  * to your eye, looking along its sight, the view zoomed in a little.
  * Hand-to-hand (ai/melee.js): G punches, V kicks, B throws the man in front of you.
+ * Z shouts ("Hey! Get back!"): a big cat coming at you thinks again if you stand your ground
+ * (sim/fear.js; a torch going in your hand, a shot, keep it off better).
  * In deep water: C / Ctrl dives, Space comes up, K ditches kit. Under water the mask's air goes
  * faster the deeper you are (the ambient pressure); without it you hold your breath as long as a
  * soldier would (ai/dive.js breathHoldCap). Diving kit in your pack (the scene's loadout): J puts
@@ -211,6 +213,7 @@ export class Walkthrough {
       if (e.code === 'KeyT') this.setThermal(!this.thermal);
       // H: from behind your shoulder (you drawn: the operator figure), or your eyes
       if (e.code === 'KeyH' && !e.repeat) this.toggleThird();
+      if (e.code === 'KeyZ' && !e.repeat) this.shoutNow = true; // (a shout: sim/fear.js, at the next step)
       // hyper-focus (sim/focus.js): on while you hold it, as long as your reserve lasts
       if (e.code === 'KeyP' && !e.repeat) {
         this.focus ??= focusState();
@@ -2310,10 +2313,19 @@ export class Walkthrough {
       this.loose = false;
       this.draw = undefined;
     }
+    // Z: a shout (an animal coming at you hears it: sim/fear.js shoutNear; the guards too)
+    if (this.shoutNow) {
+      this.shoutNow = false;
+      emitSound(w, { pos: head.slice(), loudness_dB: 90, kind: 'shout', source: 'player' });
+      w.events.push({ type: 'shout', pos: head.slice(), time: w.time, name: 'you: "Hey! Get back!"' });
+      this.say('“Hey! Get back!”', 1.5);
+    }
     // where you are, for the enemies (they see your head)
     sim.ai.player = this.downed ? null : { p: [this.pos.x, this.pos.y, this.pos.z], head, moving: this.moving, lightOn: !!(this.lampOn || this.flashLit), beam: this.flashLit ? w.playerBeam : null, crouch: this.crawl,
       // (under water: hidden from above beyond what the water lets one see, bubbles from a scuba set: ai/perception.js)
-      submerged: this.headDepth ?? 0, waterVis: WATER_VIS, bubbles: !!this.bubbles };
+      submerged: this.headDepth ?? 0, waterVis: WATER_VIS, bubbles: !!this.bubbles,
+      // (what the animals heed: you swimming (a shark circles), the fire torch going in your hand (a tiger keeps off): sim/fear.js)
+      swimming: !!this.swimming, torch: this.tool === 'torch' && !!this.spraying };
     // the rifle: held trigger fires ~9 rounds a second, 30 to a magazine and 4 spare
     // magazines (ammunition is limited, as for the soldiers), R reloads
     this.ammo ??= 30;
