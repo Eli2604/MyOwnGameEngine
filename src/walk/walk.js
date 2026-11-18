@@ -1,6 +1,7 @@
 import { passable, brushThrough, cutPlants } from '../sim/undergrowth.js';
 import { tread, hasGrass } from '../sim/trails.js';
 import { wade } from '../sim/wading.js';
+import { mudAt, mudSlow, stepIn } from '../sim/mud.js';
 import { laserCut } from '../sim/laserCutter.js';
 import { seatNear } from '../sim/acts.js';
 import { alarmNear, pressAlarm, lampNear, pressLamp } from '../sim/alarms.js';
@@ -1700,7 +1701,7 @@ export class Walkthrough {
     // (and what is in your hands: ai/weapons.js gaitK)
     const gait = gaitK(this.handling(), this.crawl ? 'crawl' : hurry && this.aimK < 0.5 ? 'run' : 'walk');
     // (and the undergrowth you push through: sim/undergrowth.js, last frame's)
-    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wade * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1) * (this.wadeSlow ?? 1);
+    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wade * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1) * (this.wadeSlow ?? 1) * (this.mudK ?? 1);
     const len = Math.hypot(fx, fz);
     let moving = 0;
     let dip = 0;
@@ -1937,7 +1938,7 @@ export class Walkthrough {
     if (this.stride > (this.crawl ? 0.5 : stepV > 2.2 ? 1.2 : 0.75) && !this.swimming) {
       // (the same rule as the soldiers': ai/perception.js stepNoise: your pace, the ground, your kit's rattle)
       const under = w.voxelAt(this.pos.x, this.pos.y - w.h * 0.5, this.pos.z);
-      const surf = (this.water?.depth ?? 0) > 0.3 ? 'water' : under >= 0 && w.mat[under] ? MATERIALS[w.mat[under]].name : 'soil';
+      const surf = (this.water?.depth ?? 0) > 0.3 ? 'water' : w.mud && mudAt(w, this.pos.x, this.pos.z) > 0.35 ? 'mud' : under >= 0 && w.mat[under] ? MATERIALS[w.mat[under]].name : 'soil';
       const N = stepNoise({ speed: this.crawl ? 0.35 : Math.min(5, stepV), crawl: this.crawl, surface: surf, gearDb: this.gear().mob.noiseDb, stealth: !this.crawl && stepV < 0.9 });
       if (N.dB > 0) {
         emitSound(w, { pos: [this.pos.x, this.pos.y, this.pos.z], loudness_dB: N.dB, kind: 'footstep', source: 'player' });
@@ -1968,6 +1969,18 @@ export class Walkthrough {
       this.wadeSlow = 1;
       this.wadePrev = null;
     }
+    // mud (sim/mud.js): slower, your footprints, the mud on your boots and trousers
+    if (w.mud && !this.swimming && !this.flight && dt > 0) {
+      const m = mudAt(w, this.pos.x, this.pos.z);
+      this.mudK = m > 0.05 ? mudSlow(m) : 1;
+      const pm = this.mudPrev ?? [this.pos.x, this.pos.z];
+      const dd = Math.hypot(this.pos.x - pm[0], this.pos.z - pm[1]);
+      this.mudPrev = [this.pos.x, this.pos.z];
+      const before = this.mudSt?.boots ?? 0;
+      this.mudSt = stepIn(w, { mud: this.mudSt, crawl: this.crawl, wading: this.water?.depth ?? 0, speed: dd / dt, emit: false }, [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pm[0], this.pos.z - pm[1]), dd < 2 ? dd : 0, dt);
+      if (before < 0.3 && this.mudSt.boots >= 0.3) this.say('Your boots are caked in mud', 2);
+      if (before > 0.2 && this.mudSt.boots < 0.05) this.say('The water washes the mud off your boots', 2);
+    } else this.mudK = 1;
     if ((w.trees?.length || hasGrass(w)) && !this.swimming && !this.flight && dt > 0) {
       const pv = this.plantPrev ?? [this.pos.x, this.pos.z];
       const dd = Math.hypot(this.pos.x - pv[0], this.pos.z - pv[1]);

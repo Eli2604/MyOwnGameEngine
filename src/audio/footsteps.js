@@ -21,11 +21,14 @@ export const GROUND = {
   wood: { thud: ['bandpass', 520, 2.2, 0.08], after: null },
   metal: { thud: ['bandpass', 2300, 4.5, 0.12], after: null },
   water: { thud: ['lowpass', 600, 0.7, 0.08], after: ['bandpass', 1100, 0.8, 0.3] },
+  // mud: a soft wet slap, then the suck of the boot pulling out (sim/mud.js)
+  mud: { thud: ['lowpass', 260, 0.9, 0.1], after: ['bandpass', 750, 2.2, 0.26] },
 };
 /** The ground kind for a material name (sim/materials.js names, groundMaterial, 'water' wading). */
 export function groundKind(surface = 'soil') {
   const s = String(surface);
   if (/water|wade|puddle/i.test(s)) return 'water';
+  if (/mud/i.test(s)) return 'mud';
   if (/snow|ice/i.test(s)) return 'snow';
   if (/gravel|rubble|ash/i.test(s)) return 'gravel';
   if (/leaves|twigs|deadWood/i.test(s)) return 'leaves';

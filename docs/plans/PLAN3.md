@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–R **done**; S and T **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–S **done**; T **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -143,7 +143,11 @@ inland water and the sea (render/waterOptics.js wWadeRings); test/wading.test.js
 
 ## Phase S — mud after rain
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** sim/mud.js (soaked soil and turf turning to mud, drying; the pace, the
+footprints, the mud on a man and its washing off), audio/footsteps.js 'mud' (the squelch),
+render/voxels.js (the ground), render/grassFur.js (turf beaten into it), render/groundMarks.js
+(the prints), operator/shader.js uMud (the figures); test/mud.test.js. The player's boots: told in
+the walk-through's messages (your own body is not drawn in first person).
 
 - Rain soaks soil and grass ground (its moisture, as the puddles' model does); wet enough it
   becomes **mud**: slippery and soft, darker and glossy, grass trodden into it.

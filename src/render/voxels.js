@@ -244,6 +244,20 @@ export function shadeVoxel(w, i, time, mode, col, glow, o) {
     g *= d;
     b *= d;
   }
+  // mud (sim/mud.js): the ground's top, a wet dark brown, glossy
+  const MD = w.mud;
+  if (MD) {
+    const nx = w.nx;
+    const c = (i % nx) + nx * Math.floor(i / (nx * w.ny));
+    const m = MD.top[c] === i ? MD.m[c] : 0;
+    if (m > 0.02) {
+      const k = Math.min(1, m) * 0.75;
+      r += (0.3 - r) * k;
+      g += (0.22 - g) * k;
+      b += (0.14 - b) * k;
+      if (SHADE_OUT.wet < m) SHADE_OUT.wet = Math.min(1, m);
+    }
+  }
   // foam / powder blanket
   const ct = coat[i];
   if (ct > 0.02) {

@@ -434,6 +434,7 @@ export const RATTLE_K = { crawl: 0.6, sneak: 0.3, walk: 0.7, run: 1.0, sprint: 1
 /** The ground's share (dB): hard ground rings, soft ground deadens; water splashes (wading). */
 export function surfaceDb(surface = 'soil') {
   if (/water|wade|puddle/i.test(surface)) return 5;
+  if (/mud/i.test(surface)) return 4; // (the squelch and the suck)
   if (/stone|concrete|metal|steel|iron|tile|marble|wood|plank|deck|gravel|glass|asphalt|brick|rock/i.test(surface)) return 6;
   if (/snow|grass|leaves|moss|carpet|turf|sand/i.test(surface)) return -4;
   return 0;

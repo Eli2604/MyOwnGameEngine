@@ -67,6 +67,29 @@ const MAX_MARKS = 40000;
 const MAX_SPRAY = 1500;
 const MAX_WAKE = 600;
 const MAX_TRAIL = 20000;
+const MAX_PRINTS = 1500;
+
+/** A boot print pressed into mud: the sole's outline with its lugs, darker where pressed deepest. */
+function printTexture() {
+  if (typeof document === 'undefined' || typeof document.createElement('canvas').getContext !== 'function') return null;
+  const c = document.createElement('canvas');
+  c.width = 32;
+  c.height = 64;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 32, 64);
+  g.fillStyle = 'rgba(40,28,18,0.9)';
+  g.beginPath();
+  g.ellipse(16, 20, 11, 17, 0, 0, Math.PI * 2); // the ball of the foot
+  g.fill();
+  g.beginPath();
+  g.ellipse(16, 50, 9, 11, 0, 0, Math.PI * 2); // the heel
+  g.fill();
+  g.fillStyle = 'rgba(20,12,6,0.95)';
+  for (let y = 8; y < 60; y += 7) for (const x of [10, 16, 22]) if (y < 36 || y > 41) g.fillRect(x - 2, y, 4, 3); // the lugs
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 /** Blades lying over, along v (the way they were trodden): pale streaks with darker gaps between. */
 function trailTexture() {
@@ -162,6 +185,17 @@ export class GroundMarksRenderer {
     root.add(this.trail);
     this.trailVersion = -1;
     this.trailBuilt = -Infinity;
+    // footprints in the mud (sim/mud.js w.footprints)
+    const pq = new THREE.PlaneGeometry(0.13, 0.3);
+    pq.rotateX(-Math.PI / 2);
+    this.prints = new THREE.InstancedMesh(pq, new THREE.MeshStandardMaterial({ map: printTexture(), color: 0xffffff, roughness: 0.3, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), MAX_PRINTS);
+    this.prints.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_PRINTS * 3), 3);
+    this.prints.count = 0;
+    this.prints.frustumCulled = false;
+    this.prints.receiveShadow = true;
+    this.prints.renderOrder = 2;
+    root.add(this.prints);
+    this.printsV = -1;
     this.m = new THREE.Matrix4();
     this.version = -1;
     this.lastBuild = -Infinity;
@@ -173,6 +207,8 @@ export class GroundMarksRenderer {
     this.version = -1;
     this.trailVersion = -1;
     this.trail.count = 0;
+    this.printsV = -1;
+    this.prints.count = 0;
     this.marks.count = 0;
     this.wake.count = 0;
     this.spray.geometry.setDrawRange(0, 0);
@@ -260,9 +296,54 @@ export class GroundMarksRenderer {
     this.trail.instanceColor.needsUpdate = true;
   }
 
+  /** The footprints in the mud: each on the ground's top, turned the way he walked, fading as it dries. */
+  buildPrints(w) {
+    const F = w?.footprints;
+    if (!F?.length) {
+      this.prints.count = 0;
+      return;
+    }
+    const v = (w.footprintsV ?? 0) + Math.floor((w.time ?? 0) / 30);
+    if (v === this.printsV) return;
+    this.printsV = v;
+    const h = w.h, col = this.prints.instanceColor.array;
+    const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
+    let n = 0;
+    for (const f of F) {
+      if (n >= MAX_PRINTS) break;
+      const ix = Math.floor(f.p[0] / h), iz = Math.floor(f.p[2] / h);
+      if (ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) continue;
+      let y = -1;
+      for (let k = w.ny - 1; k >= 0; k--) {
+        const i = ix + w.nx * (k + w.ny * iz);
+        if (w.mat[i] && !(w.flags[i] & F_HIDDEN)) {
+          y = (k + 1) * h;
+          break;
+        }
+      }
+      if (y < 0) continue;
+      q.setFromAxisAngle(up, f.yaw);
+      p.set(f.p[0], y + 0.008, f.p[2]);
+      this.m.compose(p, q, s.set(f.crawl ? 2 : 1, 1, f.crawl ? 1.4 : 1));
+      this.prints.setMatrixAt(n, this.m);
+      // (older, drier: fainter)
+      const fade = Math.max(0.15, 1 - ((w.time ?? 0) - f.t) / 1800) * (0.5 + 0.5 * Math.min(1, f.depth));
+      const c = 1 + 1.6 * (1 - fade); // (the dark print lightens towards the dried ground)
+      col[n * 3] = c;
+      col[n * 3 + 1] = c;
+      col[n * 3 + 2] = c;
+      n++;
+    }
+    this.prints.count = n;
+    this.prints.material.opacity = 0.9;
+    this.prints.instanceMatrix.needsUpdate = true;
+    this.prints.instanceColor.needsUpdate = true;
+  }
+
   update() {
     const w = this.world;
     this.buildTrails(w);
+    this.buildPrints(w);
     const M = w?.groundMarks;
     if (!M) {
       this.marks.count = 0;

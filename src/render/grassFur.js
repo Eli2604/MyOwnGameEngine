@@ -108,13 +108,15 @@ float bl = length(bend);
 vec2 hd = bl > 1e-4 ? bend / bl : vec2(1.0, 0.0);
 float ang = min(1.45, bl) * t;        // (bends more along its length)
 float pk = clamp(press * 1.4, 0.0, 1.0);
-float Lp = L * (1.0 - 0.3 * pk);
+// (gone to mud, sim/mud.js: the blades beaten down into it, few left standing)
+float mk = Tr.b;
+float Lp = L * (1.0 - 0.3 * pk) * (1.0 - 0.7 * mk);
+if (fract(seed * 17.3) < mk * 0.6) alive = 0.0;
 float hgt = Lp * t * cos(ang * (0.7 + 0.45 * pk));
 vec2 off = hd * Lp * t * sin(ang * (0.8 + 0.3 * pk));
 vec2 face = vec2(-sin(la), cos(la));
 float w = uBladeW * (1.0 - 0.88 * t);
 vec3 transformed = vec3(aRoot.x + off.x + face.x * w * side, G.r + hgt, aRoot.y + off.y + face.y * w * side);
-if (alive < 0.5) transformed = vec3(aRoot.x, -1000.0, aRoot.y);
 // its colour: dark at the root (in the shade of the others), the turf's tint towards the tip, each
 // blade its own; some dry; the season; trodden, paler (the undersides up)
 vec3 tip = texelFetch(uGrassCol, cell, 0).rgb * (0.85 + 0.35 * fract(seed * 13.7));
@@ -123,6 +125,8 @@ tip = mix(tip, uSeason.rgb, uSeason.a * (0.7 + 0.3 * fract(seed * 5.3)));
 vec3 root = tip * vec3(0.5, 0.56, 0.45);
 vFur = mix(root, tip * 1.3, smoothstep(0.0, 0.8, t));
 vFur = mix(vFur, vec3(0.7, 0.74, 0.48), 0.65 * pk * (0.4 + 0.6 * t));
+vFur = mix(vFur, vec3(0.26, 0.19, 0.12), 0.75 * mk * (1.0 - 0.5 * t));
+if (alive < 0.5) transformed = vec3(aRoot.x, -1000.0, aRoot.y);
 `;
 
 export class GrassFur {
@@ -187,7 +191,7 @@ export class GrassFur {
           .replace('#include <begin_vertex>', VERT);
         sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vFur;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vFur;');
       };
-      mat.customProgramCacheKey = () => 'grass-fur-v1';
+      mat.customProgramCacheKey = () => 'grass-fur-v2';
       const maxP = Math.ceil(((Math.PI * (R.radius + PATCH * 1.5) ** 2) / (PATCH * PATCH)) * 1.3) + 8;
       const mesh = new THREE.InstancedMesh(geo, mat, maxP);
       mesh.count = 0;
@@ -269,6 +273,14 @@ export class GrassFur {
         D[j * 4] = Math.min(255, T.press[j] * 255);
         D[j * 4 + 1] = ((((T.dir[j] / (Math.PI * 2)) % 1) + 1) % 1) * 255;
       }
+      this.U.uTrail.value.needsUpdate = true;
+    }
+    // the mud (sim/mud.js) in the trail texture's third channel
+    const M = w.mud;
+    if (M && M.version !== this.mudSeen) {
+      this.mudSeen = M.version;
+      const D = this.trail;
+      for (let j = 0; j < M.m.length && j * 4 < D.length; j++) D[j * 4 + 2] = Math.min(255, M.m[j] * 255);
       this.U.uTrail.value.needsUpdate = true;
     }
     // the patches round the camera (again when it has moved a metre)

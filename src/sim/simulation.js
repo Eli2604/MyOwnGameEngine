@@ -10,6 +10,7 @@ import { stepFoliage } from './foliage.js';
 import { brushThrough, stepBends, cutPlants } from './undergrowth.js';
 import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js';
 import { wade, stepRings, safeToWade } from './wading.js';
+import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepClimbers } from './climbers.js';
 import { castSpell, stepMagic } from '../ai/magic.js';
 import { grab, release, stepTelekinesis } from '../ai/telekinesis.js';
@@ -433,6 +434,16 @@ export class Simulation {
         e.p[0] += wd.drift[0];
         e.p[2] += wd.drift[1];
       }
+      // mud (sim/mud.js): slower, footprints, the mud on him (washed off wading)
+      if (w.mud) {
+        const m = mudAt(w, e.p[0], e.p[2]);
+        if (m > 0.05 && d > 0) {
+          const k = mudSlow(m);
+          e.p[0] = q[0] + (e.p[0] - q[0]) * k;
+          e.p[2] = q[2] + (e.p[2] - q[2]) * k;
+        }
+        e.mud = stepIn(w, { mud: e.mud, crawl: e.stance === 'prone' || e.crawl, wading: wd.depth, speed: d / dt, source: e }, e.p, Math.atan2(dx, dz), d * (m > 0.05 ? mudSlow(m) : 1), dt);
+      } else if (e.mud && wd.depth > 0.1) e.mud = stepIn(w, { mud: e.mud, wading: wd.depth }, e.p, 0, 0, dt);
       if (d > 1e-3) tread(w, e.p, Math.atan2(dx, dz), d, { source: e, weight: 80 + (e.kitKg ?? 15) });
       if (!trees) return;
       const r = brushThrough(w, { p: e.p, speed: d / dt, crawl: e.stance === 'prone' || e.crawl, source: e, brush: e.brush }, dt);
@@ -503,6 +514,7 @@ export class Simulation {
     if (this.spray) this.applySpray(dt);
     // the rain water standing on the ground: puddles in the hollows, soaking and drying away (sim/rainPuddles.js)
     stepPuddles(this, dt, D);
+    stepMud(this, dt); // soaked ground turning to mud, drying (sim/mud.js)
   }
 
   /**

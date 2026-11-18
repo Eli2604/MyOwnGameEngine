@@ -102,6 +102,17 @@ knee deep at ~2.5 m/s). The agents do not cross water whose current would take m
 their hold: their path finding goes round, to a ford. Wading makes rings on the water from the
 power you put into it (bigger pushing through fast), and a slosh the guards hear.
 
+### Mud
+
+Soil and turf the rain has soaked (the puddles' field: the top's room for water used up, or water
+standing on it) turn to mud over minutes (sim/mud.js): faster where they are trodden, slower under
+turf whose roots hold it; a few hours after the rain it has dried again. Mud is a dark, glossy
+brown, the turf beaten into it. In it you (and the agents) go at about half pace in the deepest,
+each step a squelch and the suck of the boot pulling out (louder: the guards hear it further), and
+leave boot prints (crawling: the marks of a body) that fade as it dries. Mud gets on you: the boots
+first, the trousers in deep mud, all of you crawling, wet and dark, drying paler; wading washes it
+off. The agents' figures show it.
+
 ### Enemies
 
 Some scenes (the catacombs, below deck on the carrier, the island, the spaceship) have guards

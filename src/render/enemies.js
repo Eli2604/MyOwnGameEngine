@@ -478,7 +478,15 @@ export class EnemyRenderer {
       this.scene.add(f.group);
       this.ops.push(f);
     }
-    list.forEach((e, k) => this.driveOperator(this.ops[k], e, world, time, dt, k));
+    list.forEach((e, k) => {
+      this.driveOperator(this.ops[k], e, world, time, dt, k);
+      // the mud on him (sim/mud.js): boots, legs, body, how wet
+      const u = this.ops[k].mat?.userData.uMud;
+      if (u && (e.mud || u.value[0] + u.value[1] + u.value[2] > 0)) {
+        const M = e.mud ?? { boots: 0, legs: 0, body: 0, wet: 1 };
+        u.value = [M.boots, M.legs, M.body, M.wet];
+      }
+    });
     // weapon lights and hand torches: the pool's few spot lights to the ones that matter most
     this.flashPool ??= new FlashlightPool(this.scene);
     this.flashPool.update(list.map((e, k) => {
