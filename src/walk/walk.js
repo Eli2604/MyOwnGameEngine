@@ -1,3 +1,4 @@
+import { passable, brushThrough, cutPlants } from '../sim/undergrowth.js';
 import { laserCut } from '../sim/laserCutter.js';
 import { seatNear } from '../sim/acts.js';
 import { alarmNear, pressAlarm, lampNear, pressLamp } from '../sim/alarms.js';
@@ -235,8 +236,14 @@ export class Walkthrough {
         this.say('Laser cutter – hold the mouse: it cuts what you aim at (wood fast, steel slowly)', 3);
       }
       if (e.code === 'Digit0') {
-        this.tool = 'spear';
-        this.say('Spear – click: a thrust; Shift + click: thrown', 3);
+        // again: the machete (it cuts a way through the undergrowth, sim/undergrowth.js)
+        if (this.tool === 'spear') {
+          this.tool = 'machete';
+          this.say('Machete – click: a stroke that cuts the leaves and twigs in front of you (a path stays cut)', 3);
+        } else {
+          this.tool = 'spear';
+          this.say('Spear – click: a thrust; Shift + click: thrown (0 again: a machete)', 3);
+        }
       }
       // Q: to the rifle and back to what you had
       if (e.code === 'KeyQ') {
@@ -1429,6 +1436,8 @@ export class Walkthrough {
     // its ice is (where there is enough of it to stand on: it may still give, see update)
     if (i < 0 || w.mat[i] === 0) return !!w.ice && w.ice.seaBears(w, x, y, z, 40);
     if (MATERIALS[w.mat[i]].fluidity >= 0.95) return !!w.ice && w.ice.bearsAt(w, i, 40);
+    // leaves and twigs you push aside (sim/undergrowth.js); a bough stops you
+    if (passable(w, i)) return false;
     return true;
   }
 
@@ -1674,7 +1683,8 @@ export class Walkthrough {
     }
     // (and what is in your hands: ai/weapons.js gaitK)
     const gait = gaitK(this.handling(), this.crawl ? 'crawl' : hurry && this.aimK < 0.5 ? 'run' : 'walk');
-    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wade * trudge * (1 - 0.45 * this.aimK);
+    // (and the undergrowth you push through: sim/undergrowth.js, last frame's)
+    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wade * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1);
     const len = Math.hypot(fx, fz);
     let moving = 0;
     let dip = 0;
@@ -1920,6 +1930,26 @@ export class Walkthrough {
       this.stride = 0;
       this.strideT = w.time;
     }
+    // the leaves and twigs you push through (sim/undergrowth.js): they slow you, part round you and
+    // spring back, twigs snap; the rustle and the snaps are heard by the guards as by you
+    if (w.trees?.length && !this.swimming && !this.flight && dt > 0) {
+      const pv = this.plantPrev ?? [this.pos.x, this.pos.z];
+      const sp = Math.hypot(this.pos.x - pv[0], this.pos.z - pv[1]) / dt;
+      this.plantPrev = [this.pos.x, this.pos.z];
+      const B = brushThrough(w, { p: [this.pos.x, this.pos.y, this.pos.z], speed: sp < 8 ? sp : 0, crawl: this.crawl, source: 'player', brush: this.brush, r: 0.3 }, dt);
+      this.brush = B.state;
+      this.plantSlow = B.slow;
+      for (const s of B.sounds) if (s.kind === 'rustle') this.sound.plant?.(s);
+      if (B.leaves + B.twigs > 30 && B.slow < 0.6 && !this.thickSaid) {
+        this.thickSaid = true;
+        this.say('Thick undergrowth – a machete (0, then 0 again) cuts a way', 3);
+      }
+    }
+    // (the snaps, swishes and chops round you, yours and theirs)
+    if (w.plantEvents?.length) {
+      for (const e of w.plantEvents) if (e.time > (this.plantHeard ?? -1) && Math.hypot(e.pos[0] - this.pos.x, e.pos[2] - this.pos.z) < 40) this.sound.plant?.(e);
+      this.plantHeard = w.plantEvents[w.plantEvents.length - 1].time;
+    }
     this.stepFlashlight(dt, sim);
     // the eye adapts: close up to something (an altar cloth a metre off) the lamp's spot would
     // burn white at the brightness that lights a passage 5 m ahead; dimmed with the square of
@@ -2083,6 +2113,15 @@ export class Walkthrough {
         this.cutSaid = true;
       }
     } else this.cutSaid = false;
+    // the machete: a click a stroke along your aim, cutting the plants it meets (sim/undergrowth.js)
+    if (this.spraying && locked && this.tool === 'machete') {
+      this.spraying = false;
+      const t = aim();
+      const dir = [t[0] - head[0], t[1] - head[1], t[2] - head[2]];
+      const L = Math.hypot(...dir) || 1;
+      const r = cutPlants(w, [head[0], head[1] - 0.35, head[2]], dir.map((v) => v / L), { reach: 1.3, radius: 0.45, source: 'player' });
+      if (!r.cut) this.sound.whoosh?.([head[0], head[1] - 0.3, head[2]], { gain: 0.35, peak: 900, dur: 0.22 });
+    }
     // a spear: a click a thrust at the man in front of you (in reach), with Shift it is thrown
     if (this.spraying && locked && this.tool === 'spear') {
       this.spraying = false;

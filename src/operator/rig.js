@@ -4185,6 +4185,11 @@ export class OperatorFigure {
       add(new THREE.CylinderGeometry(0.014, 0.016, 2.1, 8), ash, 0.35);
       add(new THREE.ConeGeometry(0.03, 0.26, 4), steel, 1.53).rotation.y = Math.PI / 4;
       add(new THREE.CylinderGeometry(0.018, 0.016, 0.08, 8), steel, 1.38);
+    } else if (kind === 'machete') {
+      // a wooden grip with its rivets, a broad, straight blade widening a little to its tip
+      add(new THREE.CylinderGeometry(0.015, 0.017, 0.13, 8), dark, -0.02);
+      add(new THREE.BoxGeometry(0.005, 0.44, 0.045), new THREE.MeshStandardMaterial({ color: '#8d9296', metalness: 0.8, roughness: 0.45 }), 0.27);
+      add(new THREE.BoxGeometry(0.005, 0.1, 0.055), steel, 0.45, 0, 0.002);
     } else if (kind === 'katana') {
       // the tsuka (wrapped hilt, long enough for both hands), the round tsuba, the curved blade
       add(new THREE.CylinderGeometry(0.014, 0.015, 0.26, 10), dark, -0.06);

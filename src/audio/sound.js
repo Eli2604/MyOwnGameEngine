@@ -832,6 +832,32 @@ export class SoundScape {
    * energy (J), mass, speed, radius, size, sizeA, footprint, delay }: synthesised from the physics
    * (audio/physics.js impactSound): modes of both bodies, the contact noise, bubbles, shards, boom.
    */
+  /**
+   * The plants (sim/undergrowth.js, their physics: audio/physics.js): the rustle of the leaves you
+   * push through (a patter of high, soft scrapes), a twig's snap (a click and its ring at the
+   * broken piece's pitch: a short sharp crack dry, a longer lower creak green), a branch's swish
+   * back (a breath of noise round its Aeolian tone), the machete's chop (a struck blade). At pos,
+   * or at your own body (none).
+   */
+  plant(s) {
+    if (!this.running || !s) return;
+    const lp = this.state?.listener?.pos;
+    const at = s.pos ?? (lp ? [lp[0], lp[1] - 0.8, lp[2]] : null);
+    if (s.kind === 'chop') return s.partials ? this.strike(s, at) : null;
+    const pl = this.place(at, Math.min(1.5, s.gain ?? 0.3), (s.dur ?? 0.35) + 0.15, { noDelay: !s.pos });
+    if (!pl) return;
+    if (s.kind === 'rustle') {
+      for (let k = 0; k < 6; k++) this.noiseTo(pl.out, pl.t0 + k * 0.055 + Math.random() * 0.03, 0.06 + Math.random() * 0.05, 'bandpass', (s.centre ?? 3500) * (0.8 + Math.random() * 0.4), 1.2, Math.max(0.0002, 0.5 * pl.gain));
+    } else if (s.kind === 'snap') {
+      this.noiseTo(pl.out, pl.t0, Math.max(0.004, s.dur * 0.6), 'highpass', 2500 + 3000 * (s.dry ?? 0.5), 0.7, Math.max(0.0002, pl.gain));
+      this.noiseTo(pl.out, pl.t0 + 0.002, Math.max(0.02, s.dur * 2), 'bandpass', s.pitch ?? 800, 6 + 10 * (s.dry ?? 0.5), Math.max(0.0002, 0.8 * pl.gain));
+      // (a green one tears on a little: a second, softer give)
+      if ((s.dry ?? 1) < 0.5) this.noiseTo(pl.out, pl.t0 + s.dur * 0.7, s.dur, 'bandpass', (s.pitch ?? 500) * 0.8, 4, Math.max(0.0002, 0.4 * pl.gain));
+    } else if (s.kind === 'swish') {
+      this.noiseTo(pl.out, pl.t0, s.dur ?? 0.25, 'bandpass', s.tone ?? 900, 1.4, Math.max(0.0002, pl.gain));
+    }
+  }
+
   impact(e) {
     if (!this.running) return;
     // a smith's hammer (sim/smithy.js): the anvil, the blade at its temperature, the hammer's head

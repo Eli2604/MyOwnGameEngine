@@ -1,3 +1,6 @@
+import { passable, plantCost } from '../sim/undergrowth.js';
+// (the noises a man makes moving: his own side's are nothing to look into)
+const PEOPLE_NOISE = new Set(['footstep', 'rustle', 'snap', 'swish', 'chop']);
 import { raiseAlarm } from '../sim/alarms.js';
 import { sightLine, perceive, senses, hears, eyeOf, beamsIn } from './perception.js';
 import { MATERIALS } from '../sim/materials.js';
@@ -54,6 +57,8 @@ export class EnemyAI {
     if (i < 0 || w.mat[i] === 0) return !!w.ice && w.ice.seaBears(w, x, y, z, 250);
     // water is no floor; frozen over and thick enough to bear them well, its ice is
     if (MATERIALS[w.mat[i]].fluidity >= 0.95) return !!w.ice && w.ice.bearsAt(w, i, 250);
+    // leaves and twigs: pushed aside, not a wall (sim/undergrowth.js; a bough is)
+    if (passable(w, i)) return false;
     // planning a route: a door that can be opened is no wall
     if (this.passDoors && w.doorTag[i] && !w.doors[w.doorTag[i] - 1].locked) return false;
     return true;
@@ -144,7 +149,8 @@ export class EnemyAI {
         if (y === null || y - cur.y > 0.45 || cur.y - y > 1.2) continue;
         if (this.blocked(x, z, y)) continue;
         const k = key(x, z, y);
-        const g = cur.g + step * Math.hypot(dx, dz) * (1 + this.hazard(x, y, z));
+        // (thick undergrowth costs: it slows them, sim/undergrowth.js)
+        const g = cur.g + step * Math.hypot(dx, dz) * (1 + this.hazard(x, y, z) + (this.world.trees?.length ? plantCost(this.world, x, y, z) : 0));
         const old = seen.get(k);
         if (old && old.g <= g) continue;
         const node = { x, y, z, g, f: g + Math.hypot(x - goal[0], z - goal[2], (y - goal[1]) * 2), prev: cur };
@@ -339,7 +345,7 @@ export class EnemyAI {
         // heard (ai/perception.js): through walls less; where it was only roughly; far off, not worth a look
         if (['lure', 'retreat', 'flee'].includes(e.state) || n.kind === 'enemy' || n.kind === 'dragon' || n.source === e) continue;
         // (the footsteps of his own side's men: nothing to look into)
-        if (n.kind === 'footstep' && n.source && typeof n.source === 'object' && !hostile(sideOf(e), sideOf(n.source))) continue;
+        if (PEOPLE_NOISE.has(n.kind) && n.source && typeof n.source === 'object' && !hostile(sideOf(e), sideOf(n.source))) continue;
         const prof = senses(e, 'guard');
         const heard = hears(e, n, { at: [e.p[0], e.p[1] + 1.6, e.p[2]], prof, solid: (x, y, z) => this.solidAt(x, y, z) });
         if (heard && heard.d <= prof.investigate) {

@@ -7,6 +7,7 @@ import { stepAlarms } from './alarms.js';
 import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
 import { stepPuddles } from './rainPuddles.js';
 import { stepFoliage } from './foliage.js';
+import { brushThrough, stepBends, cutPlants } from './undergrowth.js';
 import { stepClimbers } from './climbers.js';
 import { castSpell, stepMagic } from '../ai/magic.js';
 import { grab, release, stepTelekinesis } from '../ai/telekinesis.js';
@@ -329,6 +330,7 @@ export class Simulation {
     stepAlarms(this, dt); // flood lights on and off, alarms' sensors and sirens, the guards sent (sim/alarms.js)
     stepWindows(this, dt); // the windows' panes breaking by their glass, the shards falling and lying (sim/windows.js)
     stepFoliage(this, dt); // leaves and blossom through the year, shed by the season and the weather, litter whirled (sim/foliage.js)
+    stepBends(w, dt); // the branches people pushed aside springing back (sim/undergrowth.js)
     for (const m of this.world.enemies) if (m.tk) stepTelekinesis(m, dt);
     if (this.playerMage?.tk) stepTelekinesis(this.playerMage, dt);
     if (w.volcanoes.length) stepVolcanoes(this, dt);
@@ -365,6 +367,8 @@ export class Simulation {
       w.noises.push({ p: s.p.slice(), loud: 40, time: w.time, kind: 'gas' });
     }
     if (w.enemies.length) {
+      // (where each was: what he went through this step, after: sim/undergrowth.js)
+      const plants = w.trees?.length ? w.enemies.map((e) => e.p?.slice()) : null;
       this.ai.step(dt);
       if (w.enemies.some((e) => e.squad)) {
         // one squad AI per unit: the soldiers' fire teams and every guard team (ai/enemies.js enlist)
@@ -378,6 +382,7 @@ export class Simulation {
         // the headcams to the command's board, its contacts back to the linked teams (ai/intel.js)
         stepIntel(w, this.squads);
       }
+      if (plants) this.menInPlants(plants, dt);
       this.ai.debrisHits();
     }
     // men on ropes and cables (ai/rope.js): rappelling, fast-roping (a helicopter's rope), on a zipline; the player's stand-in too
@@ -390,6 +395,34 @@ export class Simulation {
     endVehicleFrame(w);
     if (w.gasPipes.length && this.stats.steps % 5 === 0) stepGasPipes(this);
     void D;
+  }
+
+  /**
+   * The men who moved this step through leaves and twigs (sim/undergrowth.js): slowed by them
+   * (the step taken back by that share), the branches pushed aside, the twigs snapped, the rustle
+   * heard. One with a machete (his kit's primary, or e.machete) cuts his way through thick stuff.
+   */
+  menInPlants(prev, dt) {
+    const w = this.world;
+    w.enemies.forEach((e, k) => {
+      const q = prev[k];
+      if (!q || !e.p || e.dead || e.hp <= 0 || e.vehicle || e.inCar) return;
+      const dx = e.p[0] - q[0], dz = e.p[2] - q[2];
+      const d = Math.hypot(dx, dz);
+      if (d > 2 || dt <= 0) return;
+      const r = brushThrough(w, { p: e.p, speed: d / dt, crawl: e.stance === 'prone' || e.crawl, source: e, brush: e.brush }, dt);
+      e.brush = r.state;
+      if (r.slow < 1 && d > 0) {
+        e.p[0] = q[0] + dx * r.slow;
+        e.p[2] = q[2] + dz * r.slow;
+      }
+      const machete = e.machete || e.kit?.primary === 'machete';
+      if (machete && r.slow < 0.8 && d > 1e-3 && w.time >= (e.cutAt ?? 0)) {
+        e.cutAt = w.time + 0.7;
+        e.anim = 'swing';
+        cutPlants(w, [e.p[0], e.p[1] + 1.1, e.p[2]], [dx / d, -0.15, dz / d], { reach: 1.2, radius: 0.5, source: e });
+      }
+    });
   }
 
   /**

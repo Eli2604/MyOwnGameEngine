@@ -263,6 +263,6 @@ function vesselPoint(cur, seg, v) {
 }
 
 /** How deep each kind of wound goes (m): a rifle round through a man, a fragment a few cm, a fist none. */
-export const PENETRATION = { longsword: 0.22, katana: 0.18, rifle: 0.45, carbine: 0.4, mg: 0.5, marksman: 0.5, shotgun: 0.15, pistol: 0.25, knife: 0.12, arrow: 0.2, fragment: 0.08, fist: 0, sword: 0.2, bullet: 0.45 };
+export const PENETRATION = { longsword: 0.22, katana: 0.18, machete: 0.12, rifle: 0.45, carbine: 0.4, mg: 0.5, marksman: 0.5, shotgun: 0.15, pistol: 0.25, knife: 0.12, arrow: 0.2, fragment: 0.08, fist: 0, sword: 0.2, bullet: 0.45 };
 /** The kind of wound each weapon makes. */
-export const WOUND_TYPE = { knife: 'stab', sword: 'cut', longsword: 'cut', katana: 'cut', fist: 'blunt', fragment: 'penetrating', arrow: 'penetrating' };
+export const WOUND_TYPE = { knife: 'stab', sword: 'cut', longsword: 'cut', katana: 'cut', machete: 'cut', fist: 'blunt', fragment: 'penetrating', arrow: 'penetrating' };

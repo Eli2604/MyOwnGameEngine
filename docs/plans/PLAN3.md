@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M and N **done**; O **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M, N and O **done**; P and Q **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -67,7 +67,9 @@ commit; the full suite at each phase end.
 
 ## Phase O — people among the plants
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** sim/undergrowth.js (going through, springs, cutting, the noises), audio/physics.js
+(leafRustle, twigSnap, branchSwish, macheteChop), render/trees.js (the leaves and grass parting
+round the springs), the machete (walk: 0 twice; ai/loadout.js primary 'machete'); test/undergrowth.test.js.
 
 - **Going through**: the player and the agents push **branches and leaves** aside as they pass
   (each branch a spring that the body's capsule pushes away, by its stiffness: a twig gives, a
@@ -86,8 +88,36 @@ commit; the full suite at each phase end.
   the snap's loudness and pitch by twig size and speed; a guard hears a man pushing through
   fast and not one creeping.
 
+## Phase P — trails in the grass
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- **Crushed under feet**: grass (taller grass more) is pressed flat where the player and the
+  agents walk: the blades lie over in the direction walked, the trodden grass a lighter, duller
+  green; more passes and heavier walkers press it deeper, it rises again over hours (faster
+  after rain). A trail stays visible behind each walker.
+- **Read by the agents**: a fresh trail is a cue — a guard who comes on one that is not his own
+  side's goes to look (investigate along it); a team chasing someone spreads out and follows the
+  trail to where it leads, its freshness telling them how far ahead their quarry is.
+- Tests: walking flattens the grass along the way and it recovers; a guard finds a fresh trail
+  and follows it; a chasing team keeps to the trail when they lose sight.
+
+## Phase Q — the game overlay
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- In **Play** the editor's panel of buttons is not shown; the game has an **overlay** of its own
+  (Esc, or a menu button; a gamepad's Start) that pauses and offers: Resume, Graphics (a quality
+  preset, render scale, shadows, view distance, detail, field of view), Sound (master, effects,
+  ambience, voices, music), Controls (every action rebindable to keys and mouse buttons, the
+  gamepad's buttons and sticks mapped with the Gamepad API, sensitivity, invert look), and back
+  to the editor.
+- Settings are kept per browser (localStorage) and applied at once.
+- Tests: the bindings (a key rebound, a clash swapped, defaults restored), the settings stored
+  and read back.
+
 ## Order
 
-M → N → O. N builds on the species of M; O works on any vegetation, but is best seen in M's
+M → N → O → P → Q. N builds on the species of M; O works on any vegetation, but is best seen in M's
 rainforest. Each phase ends with the engine docs ([docs/engine](../engine/README.md)),
 [docs/TODO.md](../TODO.md), the showcase page updated, and the node tests green.

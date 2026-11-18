@@ -420,3 +420,53 @@ export function aggregate(sources, lp, max = 3) {
   for (const k of ['hrr', 'count', 'steam', 'ticks']) if (rest[0][k] !== undefined) merged[k] = rest.reduce((a, x) => a + (x[k] ?? 0), 0);
   return [...keep, merged];
 }
+
+/* ---------------- plants pushed through (PLAN3 O: sim/undergrowth.js) ---------------- */
+
+/**
+ * Leaves rubbing past a body: many small plates scraping and flapping. The power of that
+ * friction noise grows with the number moved and the cube of the speed (each leaf's flap ∝ v³),
+ * so creeping through at 0.3 m/s is some 20 dB quieter than walking through at 1.4.
+ * Returns { lw (power level, dB re 1 pW), dB (at 1 m), centre (Hz), gain }.
+ */
+export function leafRustle({ n = 0, speed = 0 } = {}) {
+  const W = 9.6e-9 * Math.max(0, n) * Math.max(0, speed) ** 3;
+  const lw = dbOf(W);
+  return { lw, dB: lw - 11, centre: clamp(2600 + 900 * speed, 2600, 6000), gain: W > 1e-11 ? gainOf(lw, 100, 1.2) : 0 };
+}
+
+/**
+ * A twig breaking (diameter d m, bent at `speed` m/s, its moisture): the strain energy a twig of
+ * that size holds when it breaks (σ²/2E over the outer fibres of a piece ~15 d long), of which a
+ * dry, brittle one radiates far more, in a few ms (a sharp crack), than a green, tough one, which
+ * tears slowly (a soft creak). The pitch: the bending mode of the broken piece (0.56 c k / L²,
+ * k = d/4) — the thinner and the drier, the higher. Returns { lw, dB (at 1 m), pitch (Hz), dur (s), dry }.
+ */
+export function twigSnap({ d = 0.005, speed = 1, moist = 0.15 } = {}) {
+  const dry = clamp((0.45 - moist) / 0.35, 0, 1); // 1: dead and dry; 0: green and full of sap
+  const sigma = 50e6 + 50e6 * dry, E = 7e9 + 3e9 * dry, rho = 900 - 400 * dry;
+  const L = 15 * d;
+  const U = ((sigma * sigma) / (2 * E)) * ((Math.PI * d * d) / 4) * L / 9;
+  const eta = 1e-5 * 10 ** dry; // the share radiated (brittle cracks ring, green fibres tear)
+  const dur = 0.06 - 0.055 * dry;
+  const k = clamp(0.5 + speed / 1.5, 0.5, 2.5); // bent faster, it lets go more abruptly
+  const lw = dbOf((eta * U * k) / dur);
+  const pitch = clamp((0.56 * Math.sqrt(E / rho) * (d / 4)) / (L * L), 150, 9000);
+  return { lw, dB: lw - 11, pitch, dur, dry, gain: gainOf(lw, 100, 1.5) };
+}
+
+/**
+ * A branch springing back (its tip at v m/s, its twigs d m thick): the whoosh of air past it
+ * (dipole noise ∝ v⁶ over its leaves) with the Aeolian tone of its twigs (0.2 v / d).
+ */
+export function branchSwish({ v = 1, d = 0.006, leaves = 20 } = {}) {
+  const W = 2e-11 * Math.max(1, leaves) * Math.max(0, v) ** 6;
+  const lw = dbOf(W);
+  return { lw, dB: lw - 11, tone: clamp((0.2 * v) / d, 80, 5000), dur: 0.25, gain: W > 1e-11 ? gainOf(lw, 100, 1) : 0 };
+}
+
+/** A machete (steel) striking a stem d m thick at v m/s: the chop, a struck blade ringing (impactSound). */
+export function macheteChop({ d = 0.02, v = 12, green = true } = {}) {
+  const s = impactSound({ materials: ['steel', green ? 'twigs' : 'wood'], mass: 0.5, speed: v, energy: 0.5 * 0.5 * v * v * 0.04, size: Math.max(0.2, d * 10), sizeA: 0.45, radius: Math.max(0.005, d / 2) });
+  return { ...s, dB: s.db - 11 };
+}

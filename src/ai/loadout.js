@@ -50,6 +50,8 @@ export const PRIMARY = {
   katana: { label: "Katana (a samurai's)", kg: 1.1, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'katana' },
   bow: { label: 'Bow (arrows)', kg: 1.0, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'bow' },
   spear: { label: 'Spear (thrust, thrown)', kg: 1.8, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'spear' },
+  // a machete: cuts a way through the undergrowth (sim/undergrowth.js), a blade in a fight too
+  machete: { label: 'Machete (cuts through undergrowth)', kg: 0.6, mag: null, mags: 0, arms: null, loadout: 'unarmed', rig: 'unarmed', sword: 'machete' },
 };
 export const SIDEARM = {
   carbine: { label: 'Compact carbine (9 mm, across the back)', kg: 2.2, mag: { rounds: 20, kg: 0.3 }, mags: 2, arms: 'secondary' },

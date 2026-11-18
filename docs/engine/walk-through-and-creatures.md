@@ -55,6 +55,27 @@ scene). You walk in first person wearing breathing apparatus:
   the debris coming down. It arrives as late as sound takes to travel and is duller from far
   off. Close by it deafens you for a moment and your ears ring.
 
+### Through the undergrowth
+
+Leaves, needles and the thin twigs of trees and shrubs do not stop you (or a guard or a soldier):
+you push through them; a bough or a trunk does stop you (sim/undergrowth.js).
+
+- **Slowed** by how many there are in your body's column and how stiff (a leaf gives, a twig
+  less): a thicket can take your pace down to a third. The guards' path finding pays for it.
+- **Pushed aside**: what you push is a spring round you; the leaves, twigs and grass part away
+  from you (render/trees.js), and left behind they swing back past their rest and settle.
+- **Twigs snap**: pushed through fast, the twigs in your way break (eased aside slowly, they
+  bend and slip past). Broken twigs stay broken.
+- **A machete** (0, then 0 again; a man whose primary is `machete`): a click is a stroke along
+  your aim that cuts the leaves and twigs it meets. What is cut flutters down, and the cut stays
+  cut, so a path you cut stays open. A man with a machete cuts his way through thick stuff.
+- **Sound from the physics** (audio/physics.js): the rustle ∝ the leaves moved × speed³ (creeping
+  at 0.3 m/s is ~20 dB under walking), the snap from the strain energy a twig holds when it
+  breaks (a dry thin one a short, sharp crack; a green one a softer, lower creak; its pitch the
+  broken piece's bending mode), the swish of a branch springing back (∝ v⁶), the machete's chop
+  (a struck blade). The guards hear them as they hear footsteps: pushing through, you are heard
+  some 15–40 m off; creeping, barely a metre or two.
+
 ### Enemies
 
 Some scenes (the catacombs, below deck on the carrier, the island, the spaceship) have guards

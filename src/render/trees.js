@@ -4,6 +4,21 @@ import { MATERIALS } from '../sim/materials.js';
 import { F_HIDDEN, F_FALLING } from '../sim/world.js';
 import { lod as detail } from './lod.js';
 
+// pushed aside by the people going through (sim/undergrowth.js w.bends: up to four springs, each
+// its place, how far it pushes out, its reach): what is round it parts, away from its middle,
+// less higher or lower than it; let go it swings back past its rest and settles
+const PUSH_HEAD = 'uniform vec4 uPush[4];\nuniform float uPushR[4];';
+const PUSH_GLSL = (v, grass) => `for (int k = 0; k < 4; k++) {
+  vec4 P = uPush[k];
+  if (P.w == 0.0) continue;
+  vec2 pd = ${v}.xz - P.xz;
+  float pl = length(pd) + 1e-4;
+  float pf = 1.0 - smoothstep(0.15, uPushR[k], pl);
+  ${grass ? 'pf *= gH * gH;' : 'pf *= 1.0 - smoothstep(0.7, 1.4, abs(' + v + '.y - P.y));'}
+  ${v}.xz += pd / pl * P.w * pf;
+  ${grass ? v + '.y -= abs(P.w) * pf * 0.5 * uCardH;' : ''}
+}`;
+
 // the wind in the grass (vertex shader, in place of three.js project_vertex)
 const WIND_GLSL = `#ifdef USE_INSTANCING
 vec3 gBase = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -31,6 +46,7 @@ float flutter = 0.06 * sin(uTime * 6.0 + gBase.x * 9.0 + gBase.z * 7.0);
 float bend = (uWindStr * gust + flutter) * gH * gH;
 mvPosition.xz += uWindDir * bend * uCardH;
 mvPosition.y -= 0.45 * bend * bend * uCardH;
+${PUSH_GLSL('mvPosition', true)}
 vGPos = gBase + position;
 vGH = gH;
 mvPosition = modelViewMatrix * mvPosition;
@@ -53,10 +69,11 @@ vec2 dd = uWindDir * sway * 0.05 * uHt * hr * hr;
 dd += vec2(sin(uTime * 2.1 + tp.x * 1.3 + ph), cos(uTime * 1.7 + tp.z * 1.1 + ph)) * 0.03 * uHt * rr * hr * (uWindStr + 0.08);
 tp.xz += dd;
 tp.y -= 0.3 * dot(dd, dd) / max(uHt * hr, 0.1);
+${PUSH_GLSL('tp', false)}
 ${leaf ? 'tp += vec3(sin(uTime * 9.0 + tp.y * 7.0 + ph), sin(uTime * 11.0 + tp.x * 5.0), cos(uTime * 8.0 + tp.z * 6.0)) * 0.012 * (0.25 + uWindStr);\n// the drops knocking the leaves down and letting them spring back (each its own beat)\ntp.y -= uRain * 0.02 * max(0.0, sin(uTime * 23.0 + ph * 13.0 + tp.x * 17.0) * sin(uTime * 7.0 + ph * 5.0));' : ''}
 mvPosition = modelViewMatrix * vec4(tp, 1.0);
 gl_Position = projectionMatrix * mvPosition;`;
-const TREE_HEAD = 'uniform float uTime, uWindStr, uHt, uLeafScale, uRain;\nuniform vec2 uWindDir;\nuniform vec3 uBase;';
+const TREE_HEAD = 'uniform float uTime, uWindStr, uHt, uLeafScale, uRain;\nuniform vec2 uWindDir;\nuniform vec3 uBase;\n' + PUSH_HEAD;
 
 // dew and hoar frost on the blades (fragment shader, after the colour): when the air is at its
 // dew point the blades bead with drops (a glossy, glinting wet); below freezing the water
@@ -371,7 +388,7 @@ function grassTuft(H, foot) {
 
 export class TreeRenderer {
   constructor(scene) {
-    this.windU = { uRain: { value: 0 }, uTime: { value: 0 }, uWindStr: { value: 0.2 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uCardH: { value: 0.4 }, uDew: { value: 0 }, uFrost: { value: 0 } };
+    this.windU = { uPush: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uPushR: { value: [1, 1, 1, 1] }, uRain: { value: 0 }, uTime: { value: 0 }, uWindStr: { value: 0.2 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uCardH: { value: 0.4 }, uDew: { value: 0 }, uFrost: { value: 0 } };
     // the season's colours of the leaves, per species (see setSeason)
     this.leafU = {};
     this.season = { name: 'summer', snow: 0 };
@@ -456,7 +473,7 @@ export class TreeRenderer {
       Object.assign(sh.uniforms, TU);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + TREE_HEAD).replace('#include <project_vertex>', () => TREE_WIND_GLSL(false));
     };
-    bark.customProgramCacheKey = () => 'bark-wind-v1';
+    bark.customProgramCacheKey = () => 'bark-wind-v2';
     bark.color.setRGB(1.7, 1.6, 1.5); // the bark texture is dark; lit like the leaves
     if (bark.map) bark.map.repeat.set(1, 2);
     const segMesh = new THREE.InstancedMesh(geo, bark, t.segs.length);
@@ -498,7 +515,7 @@ export class TreeRenderer {
           }`,
         );
     };
-    leafMat.customProgramCacheKey = () => 'leaf-season-dew-wind-v4';
+    leafMat.customProgramCacheKey = () => 'leaf-season-dew-wind-v5';
     const leafMesh = new THREE.InstancedMesh(cardGeo, leafMat, Math.max(1, leaves.length * cards));
     leafMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, leaves.length * cards) * 3), 3);
     leafMesh.castShadow = true;
@@ -549,7 +566,7 @@ export class TreeRenderer {
       addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime, uWindStr, uCardH;\nuniform vec2 uWindDir;\nvarying vec3 vGPos;\nvarying float vGH;')
+        .replace('#include <common>', '#include <common>\nuniform float uTime, uWindStr, uCardH;\nuniform vec2 uWindDir;\nvarying vec3 vGPos;\nvarying float vGH;\n' + PUSH_HEAD)
         .replace('#include <project_vertex>', () => WIND_GLSL);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uDew, uFrost;\nvarying vec3 vGPos;\nvarying float vGH;\nfloat gDrop = 0.0;')
@@ -558,7 +575,7 @@ export class TreeRenderer {
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, max(uDew * 0.7, gDrop));')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.35, 0.37, 0.4) * gDrop;');
     };
-    mat.customProgramCacheKey = () => 'grass-wind-dew-lod-v3';
+    mat.customProgramCacheKey = () => 'grass-wind-dew-lod-v4';
     const turf = (i) => {
       const [x, y, z] = w.coords(i);
       if (y === 0) return true;
@@ -772,6 +789,20 @@ export class TreeRenderer {
     }
   }
 
+  /** The four bends (sim/undergrowth.js) nearest the camera into the shaders' uPush. */
+  pushes(cam) {
+    const B = this.world.bends ?? [];
+    const P = this.windU.uPush.value, R = this.windU.uPushR.value;
+    const near = B.length > 4 && cam ? B.slice().sort((a, b) => Math.hypot(a.p[0] - cam[0], a.p[2] - cam[2]) - Math.hypot(b.p[0] - cam[0], b.p[2] - cam[2])) : B;
+    for (let k = 0; k < 4; k++) {
+      const b = near[k];
+      if (b && Math.abs(b.x) > 1e-3) {
+        P[k].set(b.p[0], b.p[1], b.p[2], b.x);
+        R[k] = b.r;
+      } else P[k].set(0, 0, 0, 0);
+    }
+  }
+
   /**
    * A tree felled (sim/trees.js, `t.fall`): its voxels lie where it came down; the drawn tree
    * follows them (their new places), the stump below the cut stands, and the rest topples
@@ -833,6 +864,7 @@ export class TreeRenderer {
   update(time, cam) {
     this.windU.uTime.value = time;
     if (!this.world) return;
+    this.pushes(cam);
     const driven = (this.world.trees ?? []).some((t) => t.foliage);
     if (driven !== !!this.foliageDriven) {
       this.foliageDriven = driven;
