@@ -46,3 +46,83 @@ export function gateStory() {
   addEdge(s, fought.id, endBlood.id, { label: 'The gate guard down', when: { event: 'enemyDown' } });
   return s;
 }
+
+/**
+ * Riots in the streets: the Port city world's city (?scenario=city), a riot breaking out on the
+ * avenue near you (the story's first choice starts it: its action `riot`, src/city/riot.js
+ * startRiot). Three people to talk to while it goes on (conversations open anytime in the city):
+ * a rioter (join them), an officer of the riot police (help them), the shopkeeper at his door
+ * (stand by his shop); or slip away along the highway. Each leads on to its own moments and
+ * endings, on the riot's events (src/city/riot.js: riotStarted, policeLine, arrest, shopLooted,
+ * riotDispersed). The flags the replies set (joinedRiot, helpedPolice, guardShop) the riot hears.
+ */
+export function riotStory() {
+  const s = newStory('Riots in the streets');
+  const start = s.nodes[0];
+  // the rioter: join the crowd, or not
+  const rio = newConversation('A rioter', 'rioter', { id: 'riot.rioter', place: 'city', anytime: true, text: 'You with us or with them? They shut the factory, they raise the rents, and now they send the vans. Grab a stone.' });
+  const r0 = rio.nodes[0];
+  r0.id = rio.start = 'rioter.hey';
+  const rJoin = addLine(rio, { id: 'rioter.join', text: 'That is the spirit. Stay with the crowd, keep your face covered, and do not get close to the shields.' });
+  const rNo = addLine(rio, { id: 'rioter.no', text: 'Then get off the street before the gas comes.' });
+  const rWhy = addLine(rio, { id: 'rioter.why', text: 'Because nobody listens to a letter. They listen to this.' });
+  addReply(rio, r0.id, { id: 'r.join', text: 'I am with you.', to: rJoin.id, set: { flags: { joinedRiot: true } } });
+  addReply(rio, r0.id, { id: 'r.why', text: 'Why smash up your own street?', to: rWhy.id });
+  addReply(rio, r0.id, { id: 'r.no', text: 'Not my fight.', to: rNo.id });
+  addReply(rio, rWhy.id, { id: 'r.join2', text: 'Fair enough. Give me that stone.', to: rJoin.id, set: { flags: { joinedRiot: true } } });
+  addReply(rio, rWhy.id, { id: 'r.no2', text: 'I will pass.', to: rNo.id });
+  s.conversations.push(rio);
+  // an officer of the riot police: help them
+  const cop = newConversation('A riot officer', 'police', { id: 'riot.officer', place: 'city', anytime: true, text: 'Stay behind the line. This street is closed.' });
+  const c0 = cop.nodes[0];
+  c0.id = cop.start = 'officer.back';
+  const cHelp = addLine(cop, { id: 'officer.help', text: 'You know this street? Good. If one of them comes at you, put him on the ground: we will cuff him.' });
+  const cOff = addLine(cop, { id: 'officer.off', text: 'Then off you go. Not that way: down the side street.' });
+  addReply(cop, c0.id, { id: 'r.help', text: 'I live here. Let me help.', to: cHelp.id, set: { flags: { helpedPolice: true } } });
+  addReply(cop, c0.id, { id: 'r.leave', text: 'I am going.', to: cOff.id });
+  s.conversations.push(cop);
+  // the shopkeeper at his door
+  const shop = newConversation('The shopkeeper', 'shopkeeper', { id: 'riot.shop', place: 'city', anytime: true, text: 'Thirty years this shop. They have smashed the baker’s already. Please: if you stand here with me, they might pass us by.' });
+  const k0 = shop.nodes[0];
+  k0.id = shop.start = 'shop.please';
+  const kStay = addLine(shop, { id: 'shop.stay', text: 'Thank you. Stand by the door, where they can see you. They are not brave one by one.' });
+  const kSorry = addLine(shop, { id: 'shop.sorry', text: 'I understand. Go, quickly.' });
+  addReply(shop, k0.id, { id: 'r.protect', text: 'I will stand with you.', to: kStay.id, set: { flags: { guardShop: true } } });
+  addReply(shop, k0.id, { id: 'r.sorry', text: 'I cannot. I am sorry.', to: kSorry.id });
+  s.conversations.push(shop);
+
+  const scene = addNode(s, { kind: 'scene', label: 'The avenue', scene: 'portCity', place: 'city', text: 'Shouting up the avenue: a crowd is gathering. People hurry indoors, shutters come down. (Walk up to someone, E to talk: a rioter, the police, the shopkeeper at his door.)', x: 280, y: 260 });
+  const riot = addNode(s, { kind: 'moment', label: 'The riot', text: 'The crowd fills the avenue, chanting. Somewhere glass breaks.', x: 480, y: 260 });
+  const crowd = addNode(s, { kind: 'moment', label: 'With the crowd', text: 'You are one of them now. The vans are coming.', x: 700, y: 60 });
+  const line = addNode(s, { kind: 'moment', label: 'Behind the shields', text: 'Behind the line of shields. The stones start to fly.', x: 700, y: 200 });
+  const guard = addNode(s, { kind: 'talk', label: 'The shopkeeper', with: 'shopkeeper', conversation: shop.id, text: 'At the shopkeeper’s door. Stay close to it.', x: 700, y: 340 });
+  const away = addNode(s, { kind: 'moment', label: 'Slipping away', text: 'Away from the avenue, the noise behind you.', x: 700, y: 480 });
+  const facing = addNode(s, { kind: 'moment', label: 'Face to face with the line', text: 'The riot police are here: a wall of shields across the avenue.', x: 920, y: 60 });
+  const endCell = addNode(s, { kind: 'ending', label: 'A night in the cells', text: 'Cuffed and in the back of a van. A night in the cells.', x: 1140, y: 20 });
+  const endFree = addNode(s, { kind: 'ending', label: 'Got away with it', text: 'The crowd melts away and you with it. Nobody saw your face.', x: 1140, y: 110 });
+  const endOrder = addNode(s, { kind: 'ending', label: 'Order restored', text: 'The avenue is quiet again. The officer nods to you: thanks.', x: 1140, y: 200 });
+  const endShop = addNode(s, { kind: 'ending', label: 'The shop still stands', text: 'The crowd passed by. Mr Haddad sweeps the glass from his neighbours’ doorsteps; his own window is whole.', x: 1140, y: 300 });
+  const endLoot = addNode(s, { kind: 'ending', label: 'Looted anyway', text: 'They came through anyway. The shelves are bare.', x: 1140, y: 390 });
+  const endAway = addNode(s, { kind: 'ending', label: 'Out of it', text: 'You are well out of it. The sirens fade behind you.', x: 1140, y: 480 });
+
+  addEdge(s, start.id, scene.id, { label: 'Into the city', action: { load: 'portCity', place: 'city', riot: { size: 60 }, message: 'The city: something is happening on the avenue.' } });
+  addEdge(s, scene.id, riot.id, { label: 'The riot breaks out', when: { event: 'riotStarted' } });
+  addEdge(s, riot.id, crowd.id, { label: 'Joined the rioters', when: { flag: 'joinedRiot' } });
+  addEdge(s, riot.id, line.id, { label: 'Helping the police', when: { flag: 'helpedPolice' } });
+  addEdge(s, riot.id, guard.id, { label: 'Stood by the shopkeeper', when: { flag: 'guardShop' } });
+  addEdge(s, riot.id, away.id, { label: 'Slipped away', when: { any: [{ reach: 'highway' }, { reach: 'harbour' }, { said: 'r.leave' }, { said: 'r.no' }, { said: 'r.no2' }] } });
+  addEdge(s, crowd.id, endCell.id, { label: 'Arrested', when: { event: 'arrest', match: { suspect: 'player' } } });
+  addEdge(s, crowd.id, facing.id, { label: 'The police line', when: { event: 'policeLine' } });
+  addEdge(s, crowd.id, endFree.id, { label: 'The crowd breaks up', when: { event: 'riotDispersed' } });
+  addEdge(s, facing.id, endCell.id, { label: 'Snatched from the crowd', when: { event: 'arrest', match: { suspect: 'player' } } });
+  addEdge(s, facing.id, endFree.id, { label: 'The crowd breaks up', when: { event: 'riotDispersed' } });
+  addEdge(s, line.id, endOrder.id, { label: 'The riot dispersed', when: { event: 'riotDispersed' } });
+  addEdge(s, guard.id, endLoot.id, { label: 'The shop looted', when: { event: 'shopLooted', match: { keeper: true } } });
+  addEdge(s, guard.id, endShop.id, { label: 'The riot passed', when: { event: 'riotDispersed' } });
+  addEdge(s, guard.id, away.id, { label: 'Left him to it', when: { said: 'r.sorry' } });
+  addEdge(s, away.id, endAway.id, { label: 'Well away', when: { time: 20 } });
+  return s;
+}
+
+/** The default library: the stories the Story mode starts with (story/storyPage.js), each by its name. */
+export const exampleStories = () => [gateStory(), riotStory()];

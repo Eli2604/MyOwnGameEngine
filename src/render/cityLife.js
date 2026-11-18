@@ -14,12 +14,17 @@ import { posNow } from '../city/life.js';
  *    as the car's own mesh (rig/vehicleMeshes.js), its wheels turning and steering.
  *  - The traffic lights: a lamp at each road's stop line into a junction with lights, red, amber
  *    or green as they are; the emergency services' lights flashing.
+ *  - The police (src/city/police.js): its cars white with a blue band along each side and a light
+ *    bar on the roof (dark on patrol; flashing blue on a call, red and blue with the siren on);
+ *    the riot police's vans dark blue. The officers on foot, a riot's crowd, a shopkeeper
+ *    (src/city/crowd.js agents) far off as the residents are (the near ones are people of the
+ *    world); the riot police's shields in front of them. A car set on fire: burnt black.
  *  - Its focus of detail: the camera (when nobody walks: the near ones are near the camera).
  *
  *   const R = new CityLifeRenderer(parent); R.setWorld(world); R.update(dt, cameraPos)
  */
 const MAX_P = 1500, MAX_C = 600;
-const KIND = { car: [4.4, 1.8, 1.45], suv: [4.8, 1.95, 1.7], bus: [12, 2.5, 3.1], police: [4.8, 1.9, 1.5], fire: [8.5, 2.5, 3.1] };
+const KIND = { car: [4.4, 1.8, 1.45], suv: [4.8, 1.95, 1.7], bus: [12, 2.5, 3.1], police: [4.8, 1.9, 1.5], van: [5.4, 2.0, 2.3], fire: [8.5, 2.5, 3.1] };
 
 export class CityLifeRenderer {
   constructor(parent) {
@@ -35,9 +40,12 @@ export class CityLifeRenderer {
     this.carLow = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 }), MAX_C);
     this.carTop = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0x223038, roughness: 0.1, metalness: 0.6 }), MAX_C);
     this.beacons = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.15, 0.3), new THREE.MeshBasicMaterial(), 64);
+    // the police cars' band (along each side), the riot police's shields
+    this.bands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1d4fb8, roughness: 0.5 }), 128);
+    this.shields = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 1.0, 0.04).translate(0, 0.95, 0), new THREE.MeshStandardMaterial({ color: 0xc8d4dc, roughness: 0.2, transparent: true, opacity: 0.6 }), 256);
     this.lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.35, 0.9, 0.35), new THREE.MeshBasicMaterial(), 512);
     this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 3, 6).translate(0, 1.5, 0), new THREE.MeshStandardMaterial({ color: 0x2a2c2e }), 512);
-    for (const m of [this.bodies, this.heads, this.carLow, this.carTop, this.beacons, this.lamps, this.poles]) {
+    for (const m of [this.bodies, this.heads, this.carLow, this.carTop, this.beacons, this.bands, this.shields, this.lamps, this.poles]) {
       m.count = 0;
       m.castShadow = m !== this.lamps && m !== this.beacons;
       m.frustumCulled = false;
@@ -86,18 +94,34 @@ export class CityLifeRenderer {
       this.bodies.setColorAt(n, this._c.setRGB(...r.cloth));
       n++;
     }
+    // the city's other people far off (officers on foot, a riot's crowd: src/city/crowd.js), and the shields
+    let sh = 0;
+    for (const a of city.agents ?? []) {
+      if (a.near || a.inCar || a.gone || n >= MAX_P) continue;
+      const down = a.dead || a.anim === 'downed';
+      this.put(this.bodies, n, a.p[0], a.p[1] + (down ? 0.2 : 0), a.p[2], a.yaw, 1, down ? 0.25 : 1, 1);
+      this.put(this.heads, n, a.p[0], a.p[1] - (down ? 1.4 : 0), a.p[2], a.yaw, 1, 1, 1);
+      this.bodies.setColorAt(n, this._c.setRGB(...(a.cloth ?? [0.3, 0.3, 0.3])));
+      n++;
+      if (a.shield && sh < 256) {
+        const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
+        this.put(this.shields, sh++, a.p[0] + fx * 0.45, a.p[1], a.p[2] + fz * 0.45, a.yaw, 1, 1, 1);
+      }
+    }
+    this.shields.count = sh;
+    this.shields.instanceMatrix.needsUpdate = true;
     this.bodies.count = this.heads.count = n;
     this.bodies.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = true;
     if (this.bodies.instanceColor) this.bodies.instanceColor.needsUpdate = true;
     // the cars
     const y0 = city.S.y;
-    let c0 = 0, b = 0;
+    let c0 = 0, b = 0, bn = 0;
     const flash = Math.floor((this.world.time ?? 0) * 3) % 2;
     const live = new Set();
     for (const c of city.cars) {
       if (c.phys) {
         live.add(c.phys);
-        this.carMesh(c.phys);
+        this.carMesh(c.phys, c, flash);
         continue;
       }
       if (c0 >= MAX_C) break;
@@ -109,17 +133,26 @@ export class CityLifeRenderer {
       const fx = Math.cos(yaw), fz = -Math.sin(yaw);
       const off = big ? 0 : -0.15 * L;
       this.put(this.carTop, c0, c.x + fx * off, y0 + 0.25 + (big ? H - 0.9 : H * 0.5), c.z + fz * off, yaw, big ? L * 0.96 : L * 0.5, big ? 0.5 : H * 0.42, W * 0.92);
-      this.carLow.setColorAt(c0, this._c.set(c.color));
+      this.carLow.setColorAt(c0, this._c.set(c.burning ? '#1a1612' : c.color));
       c0++;
-      if (c.emergency && (c.state === 'drive' || c.state === 'scene') && b < 64) {
-        this.put(this.beacons, b, c.x, y0 + 0.3 + H, c.z, yaw, 1, 1, 1);
-        this.beacons.setColorAt(b, this._c.set(flash ? (c.kind === 'fire' ? 0xff2020 : 0x2050ff) : 0xffffff));
+      // a police car's band along each side
+      if (c.kind === 'police' && bn < 126) {
+        const sx = Math.sin(yaw) * (W / 2 + 0.01), sz = Math.cos(yaw) * (W / 2 + 0.01);
+        for (const sd of [1, -1]) this.put(this.bands, bn++, c.x + sx * sd, y0 + 0.25 + H * 0.28, c.z + sz * sd, yaw, L * 0.96, 0.16, 0.02);
+      }
+      // the light bar: on a call flashing (blue; red and blue with the siren on), dark on patrol
+      if ((c.emergency && (c.state === 'drive' || c.state === 'scene') || c.kind === 'police' || c.kind === 'van') && b < 64) {
+        this.put(this.beacons, b, c.x + fx * off * 0.3, y0 + 0.25 + (big ? H : H * 0.92), c.z + fz * off * 0.3, yaw, 1, 1, 1);
+        const on = c.emergency && (c.state === 'drive' || c.state === 'scene');
+        const col = !on ? 0x182040 : c.kind === 'fire' ? (flash ? 0xff2020 : 0xffffff) : c.siren ? (flash ? 0xff2020 : 0x2050ff) : flash ? 0x2050ff : 0x0a1030;
+        this.beacons.setColorAt(b, this._c.set(col));
         b++;
       }
     }
     this.carLow.count = this.carTop.count = c0;
     this.beacons.count = b;
-    for (const m of [this.carLow, this.carTop, this.beacons]) {
+    this.bands.count = bn;
+    for (const m of [this.carLow, this.carTop, this.beacons, this.bands]) {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
@@ -132,14 +165,20 @@ export class CityLifeRenderer {
     this.trafficLights(city, t);
   }
 
-  carMesh(P) {
+  carMesh(P, c = null, flash = 0) {
     let m = this.meshes.get(P);
     if (!m) {
       m = buildCarMesh(P.params ?? {});
       m.group.rotation.order = 'YZX';
       m.body.rotation.order = 'ZXY';
+      if (c?.kind === 'police' || c?.kind === 'van') policeLivery(m, c.kind);
       this.group.add(m.group);
       this.meshes.set(P, m);
+    }
+    if (m.lightbar) {
+      const on = c?.emergency && (c.state === 'drive' || c.state === 'scene');
+      m.lightbar[0].material.color.set(on ? (flash ? 0x2050ff : 0x0a1030) : 0x182040);
+      m.lightbar[1].material.color.set(on ? (flash ? (c.siren ? 0x0a1030 : 0x2050ff) : c.siren ? 0xff2020 : 0x0a1030) : 0x401818);
     }
     m.group.position.set(P.x, P.y, P.z);
     m.group.rotation.set(P.rollG ?? 0, P.yaw, P.pitchG ?? 0);
@@ -178,4 +217,22 @@ export class CityLifeRenderer {
     this.lamps.instanceMatrix.needsUpdate = true;
     if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
   }
+}
+
+/** A police car's livery on the car's own mesh (rig/vehicleMeshes.js): a blue band along each side, a light bar on the roof. */
+function policeLivery(m, kind) {
+  const [L, H, W] = m.dims;
+  const band = new THREE.MeshStandardMaterial({ color: 0x1d4fb8, roughness: 0.5 });
+  if (kind === 'police') for (const s of [1, -1]) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(L * 0.94, 0.14, 0.02), band);
+    b.position.set(0, 0.62, s * (W / 2 + 0.03));
+    m.body.add(b);
+  }
+  const bar = [0, 1].map((k) => {
+    const q = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.1, 0.5), new THREE.MeshBasicMaterial({ color: 0x182040 }));
+    q.position.set(-0.1 * L, H + 0.05, (k ? -1 : 1) * 0.27);
+    m.body.add(q);
+    return q;
+  });
+  m.lightbar = bar;
 }

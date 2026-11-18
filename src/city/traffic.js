@@ -23,6 +23,10 @@ import { driveTo } from '../ai/carDriver.js';
  *  - The emergency services: a fire engine or a police car from its station to where it is
  *    called (lights flashing: through red lights, a little faster), a quarter of an hour there,
  *    back to the station.
+ *  - Patrols (src/city/police.js): a police car round a loop of the roads (patrolLoop: from where
+ *    it is through a few junctions of its district and back), on until it is called; then with
+ *    lights and siren to the scene (`siren`: the cars ahead of it on its lane slow, pull over to
+ *    the kerb and wait for it to pass; it goes by them), and round its loop again after.
  *  - Near the player (and the clock at real time): a car is the world's own car (sim/cars.js,
  *    its dynamics, ai/carDriver.js at its wheel along the lane's points, its speed set by this
  *    model): it collides, skids, can be hit, stops for a man in the road. Further off it is only
@@ -36,6 +40,7 @@ export const CAR_KINDS = {
   suv: { len: 4.8, w: 1.95, h: 1.7 },
   bus: { len: 12, w: 2.5, h: 3.1 },
   police: { len: 4.8, w: 1.9, h: 1.5 },
+  van: { len: 5.4, w: 2.0, h: 2.3 },
   fire: { len: 8.5, w: 2.5, h: 3.1 },
 };
 const COLOURS = ['#c8c8c8', '#1d1d1f', '#f2f2f0', '#7a1d1d', '#1f3d6b', '#4a4f55', '#2f5d3a', '#9a8a6a', '#b05a1a', '#3b3b6d'];
@@ -210,8 +215,11 @@ function wantAcc(city, c, t) {
   const last = c.ri >= c.route.length - 1;
   const front = c.s + c.len / 2;
   // the car in front, on this lane or (near its end) on the next
-  if (k > 0) {
-    const q = L[k - 1];
+  // (a car pulled over for a siren is no obstacle to the one with its siren on: it goes by; nor a police car stopped at the kerb at its call to anyone)
+  let kq = k - 1;
+  while (kq >= 0 && L[kq].aside > 0.5 && (c.siren || L[kq].state === 'scene')) kq--;
+  if (kq >= 0) {
+    const q = L[kq];
     a = Math.min(a, idmAcc(c.v, v0, q.s - c.s - (q.len + c.len) / 2, c.v - q.v));
   } else if (!last && E.laneLen - c.s < 70) {
     const [e2, d2] = c.route[c.ri + 1];
@@ -236,6 +244,8 @@ function wantAcc(city, c, t) {
   }
   // the end of its way
   if (last && c.dest && !(c.kind === 'bus')) a = Math.min(a, idmAcc(c.v, v0, c.dest.s - c.s + IDM.s0 - 0.3, c.v));
+  // pulled over for a siren behind it: to a stop at the kerb
+  if (c.yieldUntil > t) a = Math.min(a, -Math.min(4, c.v * 1.5 + 0.5));
   return a;
 }
 
@@ -260,6 +270,13 @@ export function carPose(city, c) {
   } else lanePos(S, c.e, c.dir, c.lane, c.s, _p);
   c.x = _p[0];
   c.z = _p[1];
+  // (pulled over for a siren: towards the kerb, on its right)
+  if (c.aside > 0 && c.s >= 0) {
+    const E = S.edges[c.e];
+    const off = c.aside * ((E.perDir - c.lane - 0.5) * E.laneW * 0.8 + 0.5);
+    c.x += -_p[3] * off;
+    c.z += _p[2] * off;
+  }
   c.yaw = Math.atan2(-_p[3], _p[2]);
 }
 
@@ -287,8 +304,8 @@ function advance(city, c, ds) {
       S.nodes[n].box--;
       c.inBox = null;
     }
-    // a bus round its loop: the loop again
-    if (c.kind === 'bus') {
+    // a bus (a patrol car) round its loop: the loop again
+    if (c.loop) {
       c.loopI = (c.loopI + 1) % c.loopN;
       if (c.ri >= c.route.length - 2) extendLoop(c);
     }
@@ -352,7 +369,8 @@ function subStep(city, h, t) {
       }
       continue;
     }
-    // drive
+    // drive (a siren behind it on its lane: pull over and let it by)
+    yieldTo(city, c, h, t);
     const a = wantAcc(city, c, t);
     const v = Math.max(0, c.v + a * h);
     advance(city, c, ((c.v + v) / 2) * h);
@@ -382,6 +400,16 @@ function arrived(city, c, t) {
     c.v = 0;
     c.man = { path: c.dest.slot.path, s: 0 };
     c.log.push('parking');
+  } else if (c.patrol) {
+    // (a patrol car at its call: there until src/city/police.js sends it on)
+    c.state = 'scene';
+    c.v = 0;
+    c.aside = 1; // (at the kerb)
+    c.wait = Infinity;
+    c.log.push('on scene');
+    const cb = c.onArrive;
+    c.onArrive = null;
+    cb?.(c, t);
   } else if (c.emergency) {
     c.state = 'scene';
     c.v = 0;
@@ -490,7 +518,7 @@ function extendLoop(c) {
   // (its route the loop over again: the items it has done dropped, the turns' cache with them)
   const done = c.ri;
   c.route = [...c.route.slice(done), ...c.loop];
-  c.lanes = [...c.lanes.slice(done), ...c.loop.map(() => c.lanes[0])];
+  c.lanes = [...c.lanes.slice(done), ...(c.loopLanes ?? c.loop.map(() => c.lanes[0]))];
   c.turns = c.turns.slice(done);
   c.ri = 0;
 }
@@ -532,6 +560,115 @@ function goBack(city, c) {
   planRoute(city, c);
   if (!c.inLane) moveLane(city, c, c.e, c.dir, c.lanes[0]);
 }
+/* ------------------------------------------------------------------ patrols */
+
+/**
+ * A car on the road where it is (no bay): on lane point { e, dir, s } (a station's door), its
+ * kind's ('police'). Returns the car (state 'drive', going nowhere yet: patrolLoop or driveCar).
+ */
+export function carOnRoad(city, at, o = {}) {
+  const c = addCar(city, null, o);
+  c.e = at.e;
+  c.dir = at.dir;
+  c.s = at.s;
+  c.state = 'drive';
+  c.route = [[c.e, c.dir]];
+  c.lanes = [0];
+  c.turns = [];
+  c.ri = 0;
+  moveLane(city, c, c.e, c.dir, 0);
+  carPose(city, c);
+  return c;
+}
+
+/**
+ * Car c round a loop from the lane it is on through junctions `via` (node indices) and back to
+ * that lane, over and over (as a bus goes round its loop). Returns false if there is no way round.
+ */
+export function patrolLoop(city, c, via) {
+  const S = city.S;
+  let at = [c.e, c.dir];
+  const loop = [];
+  for (const n of [...via, null]) {
+    let seg = null;
+    if (n == null) seg = carRoute(S, at[0], at[1], c.e, c.dir);
+    else {
+      // (to the junction: out of it along any of its roads but the one we came in by)
+      for (const e2 of S.nodes[n].edges) {
+        const q = carRoute(S, at[0], at[1], e2, dirFrom(S, e2, n));
+        if (q && q.length > 1 && (!seg || q.length < seg.length)) seg = q;
+      }
+    }
+    if (!seg) return false;
+    loop.push(...(loop.length ? seg.slice(1) : seg));
+    at = seg.at(-1);
+  }
+  // (the last item is the lane it started on: the loop's first again)
+  if (loop.length > 1) loop.pop();
+  if (loop.length < 3) return false;
+  c.loop = loop;
+  c.loopN = loop.length;
+  c.loopI = 0;
+  c.loopLanes = loop.map(([e], i) => {
+    const P = S.edges[e].perDir;
+    if (P <= 1) return 0;
+    const nx = loop[(i + 1) % loop.length];
+    const ts = turnSide(S, e, loop[i][1], nx[0], nx[1]);
+    return ts > 0 ? P - 1 : 0;
+  });
+  c.dest = null;
+  c.onArrive = null;
+  c.route = loop.slice();
+  c.lanes = c.loopLanes.slice();
+  c.turns = [];
+  c.ri = 0;
+  if (c.state !== 'drive') c.state = 'drive';
+  if (c.lane !== c.lanes[0] || !c.inLane) moveLane(city, c, c.e, c.dir, c.lanes[0]);
+  extendLoop(c);
+  return true;
+}
+
+/** Send a car that is on the road (on a loop, at a scene) to a lane point; its loop dropped. */
+export function sendCar(city, c, to, o = {}) {
+  c.loop = null;
+  c.loopLanes = null;
+  c.dest = { e: to.e, dir: to.dir, s: to.s, slot: null };
+  c.onArrive = o.onArrive ?? null;
+  c.state = 'drive';
+  c.wait = 0;
+  planRoute(city, c);
+  if (!c.inLane) moveLane(city, c, c.e, c.dir, c.lanes[0]);
+  c.aside = 0;
+  c.log.push(`sent to lane ${to.e}`);
+}
+
+/** The lane point nearest (x, z) (world): on the near side of the nearest road, s kept off its ends. */
+export function lanePointNear(S, x, z, edgeId = null) {
+  const f = footOf(S, x, z, edgeId);
+  const E = S.edges[f.e];
+  const dir = f.side === 0 ? 1 : -1;
+  const s = Math.max(4, Math.min(E.laneLen - 4, dir > 0 ? f.t - E.trimA : E.len - f.t - E.trimB));
+  return { e: f.e, dir, s, x: f.x, z: f.z };
+}
+
+/** A car pulls over (to the kerb, stopped) while one with its siren on comes up behind it on its road. */
+function yieldTo(city, c, h, t) {
+  if (c.siren || c.emergency) {
+    c.aside = 0;
+    return;
+  }
+  if (city.sirenN > 0 && c.s >= 0) {
+    const E = city.S.edges[c.e];
+    for (let l = 0; l < E.perDir && !(c.yieldUntil > t); l++) {
+      const L = city.lanes.get(laneKey(c.e, c.dir, l));
+      if (!L) continue;
+      for (const q of L) if (q.siren && q.s < c.s && c.s - q.s < 45) c.yieldUntil = t + 2.5;
+    }
+  }
+  const want = c.yieldUntil > t ? 1 : 0, a = c.aside ?? 0;
+  if (a !== want) c.aside = a + Math.sign(want - a) * Math.min(Math.abs(want - a), h * 0.9);
+}
+
 export function removeCar(city, c) {
   leaveLanes(city, c);
   if (c.slot) c.slot.car = null;

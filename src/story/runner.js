@@ -12,7 +12,7 @@ import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitud
  * talkNear); while the talk goes on he stands facing you; each reply's events go into the world's
  * (so the story takes them as any other), his attitude into his AI.
  *
- * new StoryRunner({ getSim, place(), load(scene, place), say(text), player() → [x,y,z], alarm(agent) })
+ * new StoryRunner({ getSim, place(), load(scene, place), say(text), player() → [x,y,z], alarm(agent), riot({ at?, size }) })
  */
 export class StoryRunner {
   constructor(hooks) {
@@ -120,6 +120,8 @@ export class StoryRunner {
       const a = e.action ?? {};
       if (a.message) this.h.say?.(a.message);
       if (a.load || a.place) this.h.load?.(a.load ?? null, a.place ?? null);
+      // (a riot breaks out in the city: src/city/riot.js startRiot, once the city is there: main.js)
+      if (a.riot) this.h.riot?.(a.riot);
       const n = nodeOf(S, e.to);
       if (n?.text) this.h.say?.(n.text);
       if (n?.kind === 'scene' && !a.load && n.scene) this.h.load?.(n.scene, n.place ?? null);

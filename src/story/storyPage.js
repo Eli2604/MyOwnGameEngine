@@ -1,6 +1,6 @@
 import { NODE_KINDS, EVENTS, newStory, addNode, addEdge, removeNode, removeEdge, nodeOf, storylines, loadStories, saveStories } from './story.js';
 import { newConversation, endingsOf, replyOf } from './dialogue.js';
-import { gateStory } from './examples.js';
+import { exampleStories } from './examples.js';
 
 /**
  * The Story mode (PLAN3 AA): the storylines drawn as a graph, edited here, run in Play.
@@ -46,7 +46,23 @@ export function mountStory(root, o = {}) {
   const svg = $('svg');
   const NS = 'http://www.w3.org/2000/svg';
   let stories = loadStories();
-  if (!stories.length) stories.push(gateStory());
+  // (the examples: all of them in an empty library; one added since, offered once to a library that has stories of its own)
+  {
+    const OFFERED = 'fireSim.storyExamples';
+    let offered = [];
+    try {
+      offered = JSON.parse(localStorage.getItem(OFFERED) ?? '[]');
+    } catch {
+      offered = [];
+    }
+    const fresh = !stories.length;
+    for (const ex of exampleStories()) if ((fresh || !offered.includes(ex.name)) && !stories.some((q) => q.name === ex.name)) stories.push(ex);
+    try {
+      localStorage.setItem(OFFERED, JSON.stringify(exampleStories().map((q) => q.name)));
+    } catch {
+      /* (no storage) */
+    }
+  }
   for (const s of stories) s.conversations ??= [];
   let S = stories[0];
   let sel = null; // { kind: 'node' | 'edge', id }

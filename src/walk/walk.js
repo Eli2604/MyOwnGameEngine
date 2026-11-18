@@ -2454,8 +2454,8 @@ export class Walkthrough {
       fireVersion: sim.fireAudio?.version,
       wind: { speed: sim.weather?.windSpeed ?? 0 },
       rain: sim.weather?.rain ?? 0,
-      // the alarms sounding (sim/alarms.js)
-      alarms: (w.alarms ?? []).filter((A) => A.active),
+      // the alarms sounding (sim/alarms.js), and the sirens of the city's police cars and fire engines on a call (src/city/police.js)
+      alarms: [...(w.alarms ?? []).filter((A) => A.active), ...(w.city && !w.city.view ? w.city.cars.filter((c) => c.siren || (c.emergency && c.state === 'drive' && c.kind === 'fire')).map((c) => ({ p: [c.x, w.city.S.y + 1.5, c.z], active: true, sound: 'siren' })) : [])],
       // the trees round you rustling, the leaves skittering (sim/foliage.js; a few times a second)
       rustle: (this.rustleT = (this.rustleT ?? 0) + 1) % 10 === 0 || !this.rustleV ? (this.rustleV = rustleOf(w, head, sim.weather)) : this.rustleV,
       underwater: !!this.underwater,

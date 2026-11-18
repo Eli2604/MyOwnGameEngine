@@ -38,6 +38,9 @@ import { summarizeWorld, menuRelevance } from './ui/menuRelevance.js';
 import { AIR_BACKEND_MODES } from './sim/solverBackend.js';
 import { sharedGpu, initGpu } from './sim/gpu/gpuContext.js';
 import { interiorsNear } from './city/cityPlace.js';
+import { startRiot } from './city/riot.js';
+/** A riot to start once the city is loaded (src/city/riot.js): a story's action, or ?riot=size. */
+let pendingRiot = null;
 
 const $ = (id) => document.getElementById(id);
 const view = new View($('view'));
@@ -1125,6 +1128,11 @@ function frame(now) {
   input.poll(dt); // (the gamepad: ui/input.js)
   // a story being played (story/runner.js): the world's events through its graph, its choices' actions
   if (editor.mode === 'play') story.frame(dt);
+  // a riot waiting for its city (a story's action, ?riot=60): it breaks out once the city is there
+  if (pendingRiot && sim?.world?.city && !sim.world.city.view) {
+    startRiot(sim, pendingRiot);
+    pendingRiot = null;
+  }
   // (hyper-focus: the world at a quarter of its speed while you hold it: sim/focus.js)
   sim.focusScale = walk.active ? walk.focusWorld ?? 1 : 1;
   if (story.talk) sim.focusScale = 0.1; // (talking with an agent: the world all but held: story/dialogueBox.js)
@@ -1255,6 +1263,7 @@ const story = new StoryRunner({
   say: (t) => (walk.active ? walk.say(t, 4) : toast(t)),
   player: () => (walk.active ? [walk.pos.x, walk.pos.y, walk.pos.z] : null),
   alarm: (a) => sim?.world.alarms?.length && raiseAlarm(sim.world, a),
+  riot: (o) => (pendingRiot = { ...o }),
 });
 function applySettings(s) {
   const G = s.graphics;
@@ -1391,6 +1400,8 @@ if (qs.get('blast') && !(Number(qs.get('advance')) > 0)) {
   if ([bx, by, bz].every(Number.isFinite)) setTimeout(() => import('./sim/explosions.js').then(({ explode }) => explode(sim, [bx, by, bz], Number.isFinite(be) ? be : 6e5)), 1000);
 }
 // ...&erupt=1: the volcano erupts straight away (without waiting for the dragon to pass)
+// ...&riot=60: a riot of that many breaks out in the city (src/city/riot.js), near you (or the camera)
+if (Number(qs.get('riot')) > 0) pendingRiot = { size: Number(qs.get('riot')) };
 if (qs.get('erupt')) import('./sim/volcano.js').then(({ erupt }) => sim.world.volcanoes.forEach((v) => erupt(sim, v)));
 if (qs.get('shot')) {
   // for screenshots: only the 3D view
