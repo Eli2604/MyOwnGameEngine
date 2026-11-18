@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z (in part: cats, squirrels, rabbits), AC–AE **open**; AA, AB **done**; AF–AH in work (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–Y **done**; Z (in part: cats, squirrels, rabbits), AA, AB, AE–AG **done**; AC, AD, AH in work; Z done in part (deer, boar, fox, horse, cattle, sheep open) (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -279,7 +279,13 @@ snagged and cut); test/wire.test.js. (Cutting it with wire cutters: left for lat
 
 ## Phase Z — birds and other animals
 
-**Status: In progress.** Done: cats (house cat, tiger, leopard, lion), squirrels and rabbits (src/models/animal.js, src/sim/animals.js, src/render/animals.js; the `wildlife` scene). In work: mice, snakes, birds, the Fantasy world full of them. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: In progress.** Done: cats (house cat, tiger, leopard, lion), squirrels and rabbits; mice
+(darting along walls, freezing, fleeing to their nest), snakes (adder and grass snake: slithering by a
+travelling wave, basking, coiling; the adder strikes a man too close), birds (crow, gull, pigeon,
+buzzard: walking, pecking, perching on roofs and walls, flying, gliding, soaring; flocks lifting off at a
+shot and settling elsewhere), with a level of detail by distance in thinking and drawing
+(src/models/animal.js, src/sim/animals.js, src/render/animals.js); the Fantasy world's places full of
+them, the `wildlife` scene. Open: deer, boar, fox, horse, cattle, sheep. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 - **Rigged animals** as the dog is (a body of parts, its fur or feathers, its gaits and acts):
   **birds** (a crow, a gull, a pigeon; a raptor): perched, walking, taking off, flapping, gliding,
@@ -353,7 +359,13 @@ weather preset (`&dryGale=1`). test/sand.test.js.
 
 ## Phase AE — motorcycles, and driving as a skill
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** sim/bikeDynamics.js (the lean as an inverted pendulum balanced by steering, so
+tan φ = v²/gR and the counter-steer come out of it; a foot down when slow, the side stand, tipping over
+unheld; brakes, wheelie, hop, jumps off a ramp; falls throwing the rider as a ragdoll; the rider
+getting back on), ai/riding.js (who may drive what by skill, vaulting onto a bike, the aim spread
+riding), the skill tree's 'vehicles' discipline (bicycle, car, motorcycle, offroad, stunt,
+shootWhileRiding), models/motorcycle.js and rig/motorcycleMesh.js (motorcycle and bicycle), 10 rider
+clips, walk/bikeRide.js (you riding), the `motocross` scene. test/motorcycle.test.js.
 
 - **A motorcycle**, rigged: its rider's animations (getting on, the lean into a bend with the bike,
   the feet down stopping, a wheelie, a jump, falling off), its own dynamics (a bike's lean and
@@ -366,14 +378,14 @@ weather preset (`&dryGale=1`). test/sand.test.js.
 
 ## Phase AF — conversations with agents in the stories
 
-**Status: In work** (the storytelling agent, branch dialogue). Dialogue trees with agents (lines,
+**Status: Done** (story/dialogue.js, dialogueBox.js, conversationEditor.js, examples.js; test/dialogue.test.js). Dialogue trees with agents (lines,
 the player's replies with conditions and effects: flags, counters, the agent's attitude: he joins you,
 lets you pass, raises the alarm, attacks), a 'talk' node in the story graph and conditions on what was
 said; in Play, E at an agent opens the dialogue box.
 
 ## Phase AG — the Terrain mode
 
-**Status: In work** (the editor agent, branch terrainMode). The terrain editor as a mode of its own
+**Status: Done** (editor/terrainMode.js, models/terrainLayer.js: strokes kept as the terrain's brush layer; test/terrainMode.test.js). The terrain editor as a mode of its own
 (it lived inside Edit world's properties, behind selecting the terrain object): a top-down view, the
 areas in a roomy panel, and brushes: raise, lower, smooth, flatten, noise; paint surfaces and
 vegetation; water level; roads. Stored in the terrain object (undo, save as before).
