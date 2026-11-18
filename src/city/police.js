@@ -1,0 +1,948 @@
+import { rng } from './layout.js';
+import { buildingIn, entranceFor } from './indoor.js';
+import { pedNear, freeSlot } from './streets.js';
+import { carOnRoad, patrolLoop, sendCar, lanePointNear, removeCar, driveCar } from './traffic.js';
+import { posNow, hourOf, clockText, sendResident, runFrom, releaseResident, holdResident, homeSpotOf, shopNear } from './life.js';
+import { addAgent, removeAgent, moveAgent, face, act, OUTFITS, cityFrame } from './crowd.js';
+import { resolveMelee, applyMelee } from '../ai/melee.js';
+import { toggleDoor } from '../sim/doors.js';
+
+/**
+ * The city's police and its crime (no three.js): patrols, felonies, the calls, the officers' work.
+ *
+ *   initPolice(city)                (src/city/life.js cityLife: with its station, unless opts.police false)
+ *   stepPolice(city, sim, dtc, dt)  (each city step; dtc clock seconds)
+ *   policeCall(city, { crime, at, by, suspect })    a call: the nearest free patrol car goes
+ *   commitCrime(city, r, kind)      a felony by resident r now ('burglary' | 'carTheft' | 'robbery' | 'assault')
+ *
+ * Patrols: police cars (white, a blue band, a light bar on the roof: render/cityLife.js) out of the
+ * police station, two officers in each, round a loop of the roads of their beat (one of six
+ * sectors of the city round its middle: a few junctions of it, src/city/traffic.js patrolLoop),
+ * part of the traffic (on their lanes far off; the world's car dynamics near the player). More of
+ * them at night (POLICE.patrols); at each shift change (06:00, 14:00, 22:00) they come back to the
+ * station and go out again with a new crew ('shiftChange').
+ *
+ * Crime: a few of the residents (POLICE.felons of the adults) now and then (POLICE.crimeOdds an
+ * hour) commit a felony suited to the hour:
+ *  - a burglary (by day while a flat's people are all out, at night while they sleep): he walks
+ *    there, forces its door (the world's door, when it is there: opened, `forced`), takes what
+ *    he can, and the unit is marked `burgled` ('burglary'). A neighbour out in the street may see
+ *    it; else its people find it when they come home, and call;
+ *  - a car stolen (at night, a parked car not his): he drives it off to a bay across the city; a
+ *    passer-by may see it, else its owner finds the bay empty;
+ *  - a robbery or an assault: he goes out to a busy pavement and waits there for someone to pass;
+ *    the victim calls a minute later (a witness at once), the robber runs off along the pavements.
+ * The player's crimes are reported the same way: shooting in the street (the residents hear it:
+ * life.js), a car taken that is not his, a door broken, a blow at a resident or an officer.
+ *
+ * A call ({ type: 'call', service: 'police', crime, at, suspect } and 'callPolice' in world.events):
+ * dispatch sends the nearest free patrol car (none out: one from the station), with lights and
+ * siren, fast and through red lights, the cars ahead pulling over (traffic.js `siren`). There the
+ * officers get out: one questions the caller (who stands for it), the other searches round the
+ * scene (the pavements within ~30 m); one who sees the suspect (within POLICE.sight, out of
+ * doors) gives chase on foot, both run him down (he runs along the pavements: a resident's run;
+ * they are quicker), and arrest him: he gives up (POLICE.surrender), or resists (a throw:
+ * ai/melee.js, when they are people of the world; else a struggle) and is cuffed ('arrest'), walked
+ * to the car and driven to the station (the cells, POLICE.custody, then let go). No one found:
+ * they write their report ('report') and go back on patrol. The player as the suspect: chased
+ * while in sight; caught, he is under arrest ('arrest', suspect 'player').
+ *
+ * The officers on foot are agents of src/city/crowd.js (people of the world near the player, in
+ * the police's uniform); in their car they ride in it.
+ */
+export const POLICE = {
+  patrols: { day: 2, night: 4 },
+  shifts: [6, 14, 22],
+  felons: 0.03, crimeOdds: 0.02,
+  walk: 1.5, run: 4.4, sight: 28, catchD: 1.2, surrender: 0.65,
+  question: 40, search: 150, report: 60, custody: 12 * 3600, lose: 25,
+};
+const NAMES = ['Jansen', 'Peeters', 'Maes', 'Claes', 'Willems', 'Wouters', 'Smit', 'Visser', 'De Vries', 'Mertens', 'Dubois', 'Lambert', 'Hendrickx', 'Bos', 'Vos', 'Mulder', 'Goossens', 'Jacobs'];
+const LOOT = ['a laptop', 'jewellery', 'cash', 'a television', 'a camera', 'a games console', 'watches', 'a bicycle'];
+const hyp = Math.hypot;
+
+/* ------------------------------------------------------------------ setting up */
+
+export function initPolice(city) {
+  const L = city.layout, S = city.S;
+  const bi = L.buildings.findIndex((b) => b.kind === 'police');
+  const P = {
+    rand: rng(city.seed * 131 + 7), units: [], crimes: [], felons: [], n: 0, crimeN: 0, lastLaunch: -1e9,
+    shift: shiftOf(city.t), evSeen: city.sim?.world?.events?.length ?? 0, custody: [], log: [], station: null, beats: [],
+  };
+  city.police = P;
+  if (bi >= 0) {
+    const b = L.buildings[bi];
+    const B = buildingIn(city, bi);
+    const E = entranceFor(B);
+    const ent = b.entrances?.[0];
+    P.station = { bi, door: [E.p[0], E.p[1]], at: lanePointNear(S, E.p[0], E.p[1], ent?.road ?? null), y: B.y0 };
+  }
+  // the beats: six sectors round the city's middle, a few junctions of each (far, middle, near)
+  const N = S.nodes.filter((n) => n.deg >= 2);
+  if (N.length >= 4) {
+    const cx = N.reduce((a, n) => a + n.x, 0) / N.length, cz = N.reduce((a, n) => a + n.z, 0) / N.length;
+    const K = 6;
+    for (let k = 0; k < K; k++) {
+      const sec = N.filter((n) => Math.floor((((Math.atan2(n.z - cz, n.x - cx) / (2 * Math.PI) + 1) % 1) * K)) === k).sort((a, b) => hyp(b.x - cx, b.z - cz) - hyp(a.x - cx, a.z - cz));
+      if (!sec.length) continue;
+      const pick = [sec[0], sec[Math.floor(sec.length / 2)], sec.at(-1)].filter((n, i, a) => a.indexOf(n) === i).map((n) => n.i);
+      P.beats.push(pick);
+    }
+    if (!P.beats.length) P.beats.push(N.slice(0, 3).map((n) => n.i));
+  }
+  // the felons: a few of the adults
+  const adults = city.residents.filter((r) => r.age === 'adult');
+  for (const r of adults) if (P.rand() < POLICE.felons) P.felons.push(r);
+  if (!P.felons.length && adults.length >= 20) P.felons.push(adults[Math.floor(P.rand() * adults.length)]);
+  for (const r of P.felons) {
+    r.felon = true;
+    r.nextCrime = city.t + P.rand() * 3600;
+  }
+  return P;
+}
+
+const shiftOf = (t) => {
+  const h = hourOf(t);
+  return h >= 22 || h < 6 ? 2 : h >= 14 ? 1 : 0;
+};
+const night = (t) => {
+  const h = hourOf(t);
+  return h >= 20 || h < 6;
+};
+const officerName = (P) => `Officer ${NAMES[Math.floor(P.rand() * NAMES.length)]}`;
+const logP = (city, s) => {
+  const P = city.police;
+  P.log.push(`${clockText(city.t)} ${s}`);
+  if (P.log.length > 200) P.log.splice(0, 50);
+};
+function pushEvent(city, ev) {
+  const w = city.sim?.world;
+  const e = { time: w?.time ?? 0, clock: city.t, ...ev };
+  w?.events?.push(e);
+  city.events.push(e);
+  return e;
+}
+
+/* ------------------------------------------------------------------ the patrol units */
+
+/** A patrol car out of the station with its crew (n officers; gear 'riot': the riot police). */
+export function launchUnit(city, o = {}) {
+  const P = city.police;
+  if (!P?.station) return null;
+  const kind = o.kind ?? 'patrol';
+  const car = carOnRoad(city, P.station.at, { kind: kind === 'riot' ? 'van' : 'police', color: kind === 'riot' ? '#1d2a44' : '#f4f4f4' });
+  const u = { id: ++P.n, kind, car, crew: [], state: 'patrol', crime: null, beat: null, shift: shiftOf(city.t), t0: city.t, prisoner: null };
+  car.patrol = u;
+  car.police = true;
+  car.log.push(`unit ${u.id} out`);
+  for (let k = 0; k < (o.crew ?? 2); k++) {
+    const a = addAgent(city, {
+      role: kind === 'riot' ? 'riot' : 'officer', name: officerName(P), unit: 'police', p: [car.x, city.S.y, car.z], speed: POLICE.walk,
+      outfit: kind === 'riot' ? OUTFITS.riot : OUTFITS.police, cloth: (kind === 'riot' ? OUTFITS.riot : OUTFITS.police).cloth,
+      kit: { primary: 'none', sidearm: kind === 'riot' ? 'none' : 'pistol', armour: kind === 'riot' ? 'plate' : 'none', helmet: kind === 'riot', pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+      extra: { inCar: u, police: u, shield: kind === 'riot' },
+    });
+    u.crew.push(a);
+  }
+  P.units.push(u);
+  P.lastLaunch = city.t;
+  if (kind === 'patrol') {
+    // (round its beat: the beats taken in turn; one that has no way round, the next)
+    const nb = P.beats.length;
+    for (let k = 0; k < Math.max(1, nb); k++) {
+      const beat = P.beats[(u.id + k) % nb];
+      if (beat && patrolLoop(city, car, beat)) {
+        u.beat = beat;
+        break;
+      }
+    }
+    logP(city, `unit ${u.id} out on patrol`);
+  }
+  return u;
+}
+
+/** Back on its beat (round its loop again, its lights off). */
+function resumePatrol(city, u) {
+  const c = u.car;
+  c.siren = c.emergency = false;
+  u.state = 'patrol';
+  u.crime = null;
+  if (!u.beat || !patrolLoop(city, c, u.beat)) {
+    for (const beat of city.police.beats) if (patrolLoop(city, c, beat)) {
+      u.beat = beat;
+      break;
+    }
+  }
+  if (!c.loop) toStation(city, u);
+}
+
+/** Back to the station (its shift over, a prisoner aboard, not wanted out). */
+function toStation(city, u) {
+  const P = city.police;
+  u.state = 'toStation';
+  u.car.siren = u.car.emergency = false;
+  sendCar(city, u.car, P.station.at, { onArrive: () => atStation(city, u) });
+}
+
+function atStation(city, u) {
+  const P = city.police, t = city.t;
+  // a prisoner: into the cells
+  if (u.prisoner) {
+    const r = u.prisoner;
+    u.prisoner = null;
+    if (r.resident) {
+      const R = r.resident;
+      R.ctl = 'custody';
+      R.cur = { kind: 'custody', place: { kind: 'in', bi: P.station.bi, p: [P.station.door[0], P.station.y, P.station.door[1]], yaw: 0, anim: 'idle' }, from: t, to: Infinity };
+      P.custody.push({ r: R, until: t + POLICE.custody });
+      logP(city, `${R.name} in the cells`);
+    } else if (r.agent) removeAgent(city, r.agent);
+    pushEvent(city, { type: 'custody', name: r.resident?.name ?? r.agent?.name ?? 'a prisoner', unit: u.id });
+  }
+  const wantOut = !u.retire && u.kind === 'patrol';
+  if (u.change) {
+    // the shift change: the crew in, the next out
+    u.change = false;
+    for (const a of u.crew) {
+      a.name = officerName(P);
+      if (a.rec) a.rec.name = a.name;
+    }
+    u.shift = shiftOf(t);
+    pushEvent(city, { type: 'shiftChange', unit: u.id, shift: ['early', 'late', 'night'][u.shift] });
+    logP(city, `unit ${u.id}: shift change`);
+  }
+  if (wantOut) return resumePatrol(city, u);
+  // (in for the night, or a van back from a riot: off the road)
+  for (const a of u.crew) removeAgent(city, a);
+  removeCar(city, u.car);
+  P.units.splice(P.units.indexOf(u), 1);
+  logP(city, `unit ${u.id} in`);
+}
+
+/* ------------------------------------------------------------------ calls and dispatch */
+
+/**
+ * A call to the police: a crime of `crime` kind at `at` (the city's frame), `by` the resident who
+ * calls (or null: a passer-by), `suspect` (a resident, 'player', or null). The same crime called
+ * in again (the same kind within 30 m in 10 min) is the one already known. Returns the crime.
+ */
+export function policeCall(city, { crime = 'disturbance', at, by = null, suspect = null, why = null, record = null } = {}) {
+  const P = city.police;
+  const t = city.t;
+  let C = record ?? P?.crimes.find((q) => q.kind === crime && t - q.t < 600 && hyp(q.at[0] - at[0], q.at[2] - at[2]) < 30 && !q.closed);
+  if (!C) {
+    C = newCrime(city, crime, at, { suspect });
+    C.state = 'committed';
+  }
+  if (C.called) return C;
+  C.called = t;
+  C.caller = by;
+  C.state = 'reported';
+  const sus = C.suspect === 'player' ? 'player' : C.suspect?.id ?? null;
+  const name = `${by?.name ?? 'A passer-by'} calls the police: ${CRIME_WORDS[crime] ?? crime} near ${at[0].toFixed(0)}, ${at[2].toFixed(0)}`;
+  pushEvent(city, { type: 'call', service: 'police', crime, at: at.slice(), pos: at.slice(), suspect: sus, by: by?.id ?? null, name });
+  pushEvent(city, { type: 'callPolice', crime, at: at.slice(), pos: at.slice(), suspect: sus, by: by?.id ?? null, name });
+  by?.log?.push(`${clockText(t)} called the police (${crime})`);
+  if (P) {
+    logP(city, name);
+    if (crime !== 'riot' && city.opts.dispatch !== false) C.waiting = true;
+  }
+  return C;
+}
+export const CRIME_WORDS = { burglary: 'a break-in', carTheft: 'a car stolen', robbery: 'a robbery', assault: 'an assault', shooting: 'shots fired', explosion: 'an explosion', riot: 'a riot', breakIn: 'a door broken in', disturbance: 'a disturbance' };
+
+function newCrime(city, kind, at, o = {}) {
+  const P = city.police;
+  const C = { id: ++P.crimeN, kind, at: at.slice(), t: city.t, state: 'planned', suspect: o.suspect ?? null, victim: o.victim ?? null, caller: null, unit: null, closed: false, log: [] };
+  P.crimes.push(C);
+  if (P.crimes.length > 80) P.crimes.splice(0, P.crimes.findIndex((q) => !q.closed) > 0 ? 20 : 0);
+  return C;
+}
+
+/** The nearest free patrol to a crime (out on patrol, or going in without a prisoner). */
+function freeUnit(city, at) {
+  let best = null, bd = Infinity;
+  for (const u of city.police.units) {
+    if (u.kind !== 'patrol' || u.prisoner || !(u.state === 'patrol' || u.state === 'toStation')) continue;
+    const d = hyp(u.car.x - at[0], u.car.z - at[2]);
+    if (d < bd) {
+      bd = d;
+      best = u;
+    }
+  }
+  return best;
+}
+
+function dispatchUnit(city, u, C) {
+  const c = u.car;
+  u.state = 'toCall';
+  u.crime = C;
+  u.retire = false;
+  C.unit = u;
+  C.state = 'assigned';
+  C.waiting = false;
+  c.siren = c.emergency = true;
+  const to = lanePointNear(city.S, C.at[0], C.at[2]);
+  sendCar(city, c, to, { onArrive: () => onScene(city, u) });
+  logP(city, `unit ${u.id} to the ${C.kind} (${hyp(c.x - C.at[0], c.z - C.at[2]).toFixed(0)} m off), lights and siren`);
+  pushEvent(city, { type: 'dispatch', service: 'police', crime: C.kind, pos: C.at.slice(), unit: u.id, car: c.id });
+}
+
+/* ------------------------------------------------------------------ on the scene */
+
+function getOut(city, u) {
+  const c = u.car;
+  const sx = Math.sin(c.yaw), sz = Math.cos(c.yaw); // (its side: right of its heading)
+  u.crew.forEach((a, k) => {
+    a.inCar = null;
+    const s = k % 2 ? -1 : 1;
+    a.p[0] = c.x + sx * 1.3 * s - Math.cos(c.yaw) * (k > 1 ? 1.2 : 0);
+    a.p[2] = c.z + sz * 1.3 * s + Math.sin(c.yaw) * (k > 1 ? 1.2 : 0);
+    a.p[1] = city.S.y;
+    a.yaw = c.yaw + Math.PI / 2;
+    a.goal = null;
+    a.task = null;
+  });
+}
+
+function onScene(city, u) {
+  const C = u.crime;
+  u.state = 'onScene';
+  u.sceneT = city.t;
+  getOut(city, u);
+  u.car.siren = false; // (the lights on, the siren off: render/cityLife.js)
+  C.state = 'onScene';
+  logP(city, `unit ${u.id} on the scene of the ${C.kind}`);
+  pushEvent(city, { type: 'policeOnScene', crime: C.kind, pos: C.at.slice(), unit: u.id });
+  const [q, s] = u.crew;
+  q.task = C.caller ? 'question' : 'search';
+  if (s) s.task = 'search';
+}
+
+/** Where the suspect is (city frame), and whether he can be seen out there: { p, out, player }. */
+function suspectNow(city, sim, C) {
+  if (C.suspect === 'player') {
+    const pl = sim?.ai?.player?.p;
+    if (!pl) return null;
+    const p = cityFrame(city, pl);
+    return { p, out: !city.view && !sim.ai.player.inCar, player: true };
+  }
+  const r = C.suspect;
+  if (!r || r.dead) return null;
+  if (r.ctl && r.ctl !== 'chased') return null;
+  const p = posNow(city, r, city.t);
+  return { p, out: !r.inside, r };
+}
+
+function stepUnit(city, sim, u, dt) {
+  const t = city.t, P = city.police;
+  // in the car: the crew where it is
+  for (const a of u.crew) if (a.inCar) {
+    a.p[0] = u.car.x;
+    a.p[2] = u.car.z;
+    a.yaw = u.car.yaw;
+  }
+  if (u.prisoner?.resident && u.prisoner.inCar) {
+    const pl = u.prisoner.resident.cur.place;
+    pl.p[0] = u.car.x;
+    pl.p[2] = u.car.z;
+  }
+  if (u.kind === 'riot') return; // (the riot police: src/city/riot.js)
+  if (u.state === 'patrol') {
+    // the shift's end, or not wanted out: in to the station
+    if (u.shift !== shiftOf(t)) {
+      u.change = true;
+      toStation(city, u);
+    } else if (u.retire) toStation(city, u);
+    return;
+  }
+  if (u.state !== 'onScene') return;
+  const C = u.crime;
+  const sus = suspectNow(city, sim, C);
+  for (const a of u.crew) {
+    if (a.inCar) continue;
+    if (a.downed) continue;
+    // anyone who sees the suspect gives chase (both of them)
+    if (sus?.out && !C.caught && a.task !== 'chase' && a.task !== 'escort' && a.task !== 'board' && hyp(sus.p[0] - a.p[0], sus.p[2] - a.p[2]) < POLICE.sight) {
+      for (const b of u.crew) if (!b.inCar) b.task = 'chase';
+      if (C.state !== 'chase') {
+        C.state = 'chase';
+        logP(city, `unit ${u.id}: the suspect seen, a chase on foot`);
+        pushEvent(city, { type: 'policeChase', crime: C.kind, pos: sus.p.slice(), unit: u.id, suspect: sus.player ? 'player' : sus.r.id });
+      }
+    }
+    officerTask(city, sim, u, a, C, sus, dt);
+  }
+  // all aboard: off (to the station with a prisoner; else on patrol)
+  if (u.crew.every((a) => a.inCar)) {
+    if (u.prisoner) {
+      u.state = 'transport';
+      toStation(city, u);
+    } else resumePatrol(city, u);
+  }
+}
+
+function officerTask(city, sim, u, a, C, sus, dt) {
+  const t = city.t, P = city.police;
+  const c = u.car;
+  switch (a.task) {
+    case 'question': {
+      // to the caller (out of doors: he waits for them; indoors: at his building's door)
+      const r = C.caller;
+      let p = C.at;
+      if (r && !r.dead) {
+        const q = posNow(city, r, t);
+        if (hyp(q[0] - C.at[0], q[2] - C.at[2]) < 80) p = r.inside ? doorOf(city, r) ?? q : q;
+      }
+      a.speed = POLICE.walk;
+      a.goal = [p[0], p[2]];
+      a.reach = 1.2;
+      if (moveAgent(a, dt)) {
+        if (!a.qT) {
+          a.qT = t;
+          if (r && !r.inside && !r.ctl && !r.dead) {
+            const pl = holdResident(city, r, 'questioned', 'idle');
+            pl.yaw = Math.atan2(a.p[0] - pl.p[0], a.p[2] - pl.p[2]);
+            a.questioning = r;
+          }
+          logP(city, `${a.name} questions ${r?.name ?? 'the caller'}`);
+        }
+        face(a, p[0], p[2]);
+        a.anim = 'idle';
+        if (t - a.qT > POLICE.question) {
+          if (a.questioning) {
+            releaseResident(city, a.questioning);
+            a.questioning = null;
+          }
+          C.statement = true;
+          a.qT = 0;
+          a.task = 'search';
+        }
+      }
+      break;
+    }
+    case 'search': {
+      // round the pavements near the scene, a look about at each
+      if (t - (u.sceneT ?? t) > POLICE.search) {
+        a.task = 'report';
+        break;
+      }
+      if (!a.goal && t >= (a.lookUntil ?? 0)) {
+        // (where: round the scene; once the caller has said which way he went (a robbery, an
+        // assault: he was seen), that way, give or take)
+        let c0 = C.at, rr = 30;
+        if (C.statement && C.suspect && C.suspect !== 'player' && (C.kind === 'robbery' || C.kind === 'assault') && !C.suspect.inside) {
+          const q = posNow(city, C.suspect, t);
+          if (hyp(q[0] - C.at[0], q[2] - C.at[2]) < 140) {
+            c0 = [q[0] + (P.rand() - 0.5) * 20, 0, q[2] + (P.rand() - 0.5) * 20];
+            rr = 20;
+          }
+        }
+        const pts = pedNear(city.S, c0[0], c0[2], rr);
+        const k = pts.length ? pts[Math.floor(P.rand() * pts.length)][0] : -1;
+        a.goal = k >= 0 ? [city.S.ped.x[k], city.S.ped.z[k]] : [c0[0] + (P.rand() - 0.5) * rr, c0[2] + (P.rand() - 0.5) * rr];
+        a.reach = 0.6;
+      }
+      a.speed = POLICE.walk;
+      if (a.goal && moveAgent(a, dt)) a.lookUntil = t + 3 + P.rand() * 4;
+      break;
+    }
+    case 'chase': {
+      if (!sus || C.caught) {
+        a.task = C.caught ? 'board' : 'search';
+        break;
+      }
+      a.speed = POLICE.run;
+      a.goal = [sus.p[0], sus.p[2]];
+      a.reach = POLICE.catchD * 0.8;
+      // he runs (a resident: along the pavements, away from them)
+      if (sus.r && !sus.r.trip?.flee && !sus.r.ctl) runFrom(city, sus.r, a.p, 70);
+      const d = hyp(sus.p[0] - a.p[0], sus.p[2] - a.p[2]);
+      if (d > 60 || !sus.out) {
+        a.lostT ??= t;
+        if (t - a.lostT > POLICE.lose) {
+          a.lostT = null;
+          a.task = 'search';
+          if (C.state === 'chase') {
+            C.state = 'lost';
+            logP(city, `unit ${u.id}: lost him`);
+          }
+          break;
+        }
+      } else a.lostT = null;
+      moveAgent(a, dt);
+      if (d < POLICE.catchD) collar(city, sim, u, a, C, sus);
+      break;
+    }
+    case 'struggle': {
+      a.anim = 'clinch';
+      if (t >= a.struggleUntil) {
+        if (P.rand() < 0.9) arrest(city, u, a, C, true);
+        else {
+          // (he breaks free and runs again)
+          a.task = 'chase';
+          releaseResident(city, C.suspect);
+          runFrom(city, C.suspect, a.p, 70);
+          logP(city, `${C.suspect.name} breaks free`);
+        }
+      }
+      break;
+    }
+    case 'escort':
+    case 'board': {
+      // back to the car (the prisoner with him, his hands bound), and in
+      const sd = (u.crew.indexOf(a) % 2 ? -1 : 1) * 1.3;
+      const door = [c.x + Math.sin(c.yaw) * sd, c.z + Math.cos(c.yaw) * sd];
+      a.speed = POLICE.walk;
+      a.goal = door;
+      a.reach = 0.5;
+      const there = moveAgent(a, dt);
+      const pr = u.prisoner;
+      if (pr?.resident && pr.escort === a && !pr.inCar) {
+        const pl = pr.resident.cur.place;
+        pl.p[0] = a.p[0] - Math.sin(a.yaw) * 0.8;
+        pl.p[2] = a.p[2] - Math.cos(a.yaw) * 0.8;
+        pl.yaw = a.yaw;
+        pl.anim = a.goal ? 'boundWalk' : 'boundIdle';
+        if (there) {
+          pr.inCar = true;
+          pl.kind = 'in'; // (in the back seat: out of sight)
+          pl.bi = -1;
+        }
+      }
+      if (there) a.inCar = u;
+      break;
+    }
+    case 'report': {
+      // the report: by the car, on the radio a while
+      const door = [c.x + Math.sin(c.yaw) * 1.4, c.z + Math.cos(c.yaw) * 1.4];
+      a.speed = POLICE.walk;
+      a.goal ??= door;
+      a.reach = 0.6;
+      if (moveAgent(a, dt)) {
+        if (!a.repT) {
+          a.repT = t;
+          act(a, 'radio', t, POLICE.report);
+        }
+        if (t - a.repT > POLICE.report) {
+          a.repT = 0;
+          if (!C.closed) {
+            C.closed = true;
+            C.state = C.caught ? 'arrested' : 'report';
+            pushEvent(city, { type: 'report', crime: C.kind, pos: C.at.slice(), unit: u.id, found: !!C.caught });
+            logP(city, `unit ${u.id}: report written (${C.kind}${C.caught ? ', arrested' : ', no one found'})`);
+          }
+          a.task = 'board';
+        }
+      }
+      break;
+    }
+    default:
+      a.task = 'search';
+  }
+}
+
+/** Caught up with him: he gives up, or he resists (a throw, near the player; a struggle, far). */
+function collar(city, sim, u, a, C, sus) {
+  const P = city.police, t = city.t;
+  if (sus.player) {
+    C.caught = true;
+    pushEvent(city, { type: 'arrest', suspect: 'player', name: 'You are under arrest', crime: C.kind, pos: sus.p.slice(), unit: u.id, by: a.name });
+    logP(city, `${a.name} arrests you (${C.kind})`);
+    if (sim?.ai?.player) sim.ai.player.arrestedAt = sim.world?.time ?? 0;
+    C.state = 'arrested';
+    for (const b of u.crew) if (!b.inCar) b.task = 'report';
+    return;
+  }
+  const r = sus.r;
+  if (P.rand() < POLICE.surrender) return arrest(city, u, a, C, false);
+  // he resists
+  holdResident(city, r, 'resisting', 'fistsUp');
+  if (r.rec && a.rec && sim?.world) {
+    const now = sim.world.time ?? 0;
+    const res = resolveMelee(a.rec, r.rec, 'hipThrow', 0.6, { now });
+    applyMelee(r.rec, res, now, a.rec);
+  }
+  a.task = 'struggle';
+  a.struggleUntil = t + 3 + P.rand() * 4;
+  logP(city, `${r.name} resists`);
+}
+
+function arrest(city, u, a, C, resisted) {
+  const r = C.suspect;
+  C.caught = true;
+  C.state = 'arrested';
+  const pl = holdResident(city, r, 'arrested', 'boundIdle');
+  u.prisoner = { resident: r, escort: a, inCar: false };
+  for (const b of u.crew) if (!b.inCar) b.task = b === a ? 'escort' : 'report';
+  pushEvent(city, { type: 'arrest', suspect: r.name, id: r.id, crime: C.kind, pos: pl.p.slice(), unit: u.id, by: a.name, resisted });
+  logP(city, `${a.name} arrests ${r.name} (${C.kind}${resisted ? ', resisted' : ''})`);
+}
+
+function doorOf(city, r) {
+  const pl = r.cur?.place ?? r.trip?.to?.place;
+  if (!pl || pl.kind !== 'in' || pl.bi < 0) return null;
+  const B = buildingIn(city, pl.bi);
+  const E = entranceFor(B, pl.unit);
+  return [E.p[0] + E.n[0] * 1.2, city.S.y, E.p[1] + E.n[1] * 1.2];
+}
+
+/* ------------------------------------------------------------------ crimes by the residents */
+
+/**
+ * Resident r commits a felony of `kind` now (a test, a story; else his chance comes on its own:
+ * stepFelons). He goes to do it: returns the crime (state 'planned'), or null (nothing to do it to).
+ */
+export function commitCrime(city, r, kind, o = {}) {
+  const P = city.police, t = city.t, S = city.S;
+  if (!P || r.dead || r.ctl) return null;
+  const here = posNow(city, r, t).slice();
+  if (kind === 'burglary') {
+    const home = o.home ?? burglaryTarget(city, r, here);
+    if (!home) return null;
+    const b = city.layout.buildings[home.bi];
+    const B = buildingIn(city, home.bi);
+    const E = entranceFor(B, home.unit);
+    const C = newCrime(city, 'burglary', [E.p[0], S.y, E.p[1]], { suspect: r });
+    C.home = home;
+    C.unitRef = b.units.find((q) => q.id === home.unit);
+    C.household = city.residents.filter((q) => q.home.bi === home.bi && q.home.unit === home.unit);
+    const pl = C.household[0] ? homeSpotOf(city, C.household[0], 'tv') : null;
+    if (!pl) return null;
+    C.act = sendResident(city, r, pl, 'burgle', 420, { crime: C });
+    logP(city, `${r.name} sets off to burgle ${b.id} ${home.unit}`);
+    return C;
+  }
+  if (kind === 'carTheft') {
+    let best = null, bd = 400;
+    for (const c of city.cars) {
+      if (c.state !== 'parked' || c.owner === r || c.kind !== 'car' && c.kind !== 'suv' || c.stolen) continue;
+      const d = hyp(c.x - here[0], c.z - here[2]);
+      if (d < bd) {
+        bd = d;
+        best = c;
+      }
+    }
+    if (!best) return null;
+    const C = newCrime(city, 'carTheft', [best.x, S.y, best.z], { suspect: r });
+    C.car = best;
+    C.owner = best.owner;
+    C.act = sendResident(city, r, { kind: 'out', p: [best.x + 1.2, S.y, best.z], yaw: 0, anim: 'idle' }, 'steal', 30, { crime: C });
+    logP(city, `${r.name} goes to steal car ${best.id}`);
+    return C;
+  }
+  if (kind === 'robbery' || kind === 'assault') {
+    // out to a busy pavement (by a shop), to wait there for someone to pass
+    const shop = shopNear(city, here);
+    const at = shop ? doorOf(city, { cur: { place: shop } }) : null;
+    const p = at ?? here;
+    const C = newCrime(city, kind, p, { suspect: r });
+    C.act = sendResident(city, r, { kind: 'out', p: [p[0] + (P.rand() - 0.5) * 4, S.y, p[2] + (P.rand() - 0.5) * 4], yaw: 0, anim: 'idle' }, 'prowl', 1800, { crime: C });
+    C.state = 'prowl';
+    logP(city, `${r.name} goes out (${kind})`);
+    return C;
+  }
+  return null;
+}
+
+/** A flat whose people are all out (by day) or all asleep (at night): not his own, within ~400 m. */
+function burglaryTarget(city, r, here) {
+  const P = city.police;
+  const homes = city.homes.filter((h) => !(h.bi === r.home.bi && h.unit === r.home.unit));
+  for (let k = 0; k < 30 && homes.length; k++) {
+    const h = homes[Math.floor(P.rand() * homes.length)];
+    const b = city.layout.buildings[h.bi];
+    if (hyp(b.x + city.S.O[0] - here[0], b.z + city.S.O[2] - here[2]) > 400) continue;
+    const people = city.residents.filter((q) => q.home.bi === h.bi && q.home.unit === h.unit && !q.dead);
+    if (!people.length) continue;
+    const unit = b.units?.find((u) => u.id === h.unit);
+    if (unit?.burgled) continue;
+    const ok = people.every((q) => q.cur?.kind === 'sleep' || q.trip || q.cur?.place?.bi !== h.bi || q.cur?.place?.unit !== h.unit);
+    if (ok) return h;
+  }
+  return null;
+}
+
+/** The felons' chances: one look an hour each (POLICE.crimeOdds), a felony suited to the hour. */
+function stepFelons(city) {
+  const P = city.police, t = city.t;
+  for (const r of P.felons) {
+    if (t < r.nextCrime) continue;
+    r.nextCrime = t + 3600 * (0.7 + P.rand() * 0.6);
+    if (r.dead || r.ctl || r.trip || r.age !== 'adult') continue;
+    if (P.rand() > POLICE.crimeOdds * (night(t) ? 1.5 : 1)) continue;
+    const h = hourOf(t);
+    const kinds = (h >= 10 && h < 16) || (h >= 1 && h < 4) ? ['burglary', 'burglary', 'robbery'] : h >= 22 || h < 5 ? ['carTheft', 'robbery', 'assault'] : ['robbery', 'assault'];
+    commitCrime(city, r, kinds[Math.floor(P.rand() * kinds.length)]);
+  }
+}
+
+/** A witness: a resident out of doors within r of p (not the felon, not the victim), with odds k. */
+function witness(city, p, rr, k, not = []) {
+  const P = city.police;
+  for (const q of city.residents) {
+    if (q.dead || q.ctl || q.inside || not.includes(q)) continue;
+    const s = posNow(city, q, city.t);
+    if (hyp(s[0] - p[0], s[2] - p[2]) < rr && P.rand() < k) return q;
+  }
+  return null;
+}
+
+function stepCrimes(city, sim, dtc) {
+  const P = city.police, t = city.t, S = city.S, w = sim?.world;
+  for (const C of P.crimes) {
+    if (C.closed) continue;
+    const r = C.suspect && C.suspect !== 'player' ? C.suspect : null;
+    if (C.state === 'planned' || C.state === 'prowl') {
+      if (!r || r.dead || r.ctl) {
+        C.closed = true;
+        continue;
+      }
+      // (his plan moved him on before he got there: given up)
+      if (r.cur !== C.act && !r.trip) {
+        C.closed = true;
+        continue;
+      }
+      if (r.trip || r.cur !== C.act) continue;
+      if (C.kind === 'burglary') doBurglary(city, sim, C);
+      else if (C.kind === 'carTheft') doCarTheft(city, C);
+      else {
+        // waiting on the pavement for someone to pass (a look every few seconds)
+        C.lookT = (C.lookT ?? 0) + dtc;
+        if (C.lookT < 2) continue;
+        C.lookT = 0;
+        const here = posNow(city, r, t);
+        for (const v of city.residents) {
+          if (v === r || v.dead || v.ctl || v.inside || v.age === 'child') continue;
+          const q = posNow(city, v, t);
+          if (hyp(q[0] - here[0], q[2] - here[2]) < 6) {
+            doStreetCrime(city, C, v);
+            break;
+          }
+        }
+      }
+      continue;
+    }
+    if (C.state !== 'committed') continue;
+    // the call: a witness's (at once), the victim's (a minute on), the household's coming home
+    if (C.callAt != null && t >= C.callAt) {
+      policeCall(city, { crime: C.kind, at: C.at, by: C.callBy ?? null, suspect: C.suspect, record: C });
+      continue;
+    }
+    if (C.kind === 'burglary') {
+      const home = C.household?.find((q) => !q.dead && !q.trip && !q.ctl && q.cur?.place?.bi === C.home.bi && q.cur?.place?.unit === C.home.unit && q.cur.kind !== 'sleep');
+      if (home && t - C.t > 60) {
+        logP(city, `${home.name} comes home to a burgled flat`);
+        home.log.push(`${clockText(t)} found the flat broken into`);
+        policeCall(city, { crime: 'burglary', at: C.at, by: home, suspect: C.suspect, record: C });
+      }
+    } else if (C.kind === 'carTheft' && C.owner && !C.owner.dead && !C.owner.inside) {
+      const q = posNow(city, C.owner, t);
+      if (hyp(q[0] - C.at[0], q[2] - C.at[2]) < 25) policeCall(city, { crime: 'carTheft', at: C.at, by: C.owner, suspect: C.suspect, record: C });
+    }
+  }
+}
+
+function doBurglary(city, sim, C) {
+  const t = city.t, r = C.suspect, w = sim?.world;
+  C.state = 'committed';
+  C.t = t;
+  C.items = [LOOT[Math.floor(city.police.rand() * LOOT.length)], LOOT[Math.floor(city.police.rand() * LOOT.length)]].filter((v, i, a) => a.indexOf(v) === i);
+  if (C.unitRef) C.unitRef.burgled = { t, by: r.id, items: C.items };
+  // the door forced (the world's, if it is there)
+  if (w?.doors?.length && !city.view) {
+    let k = -1, bd = 2.5;
+    w.doors.forEach((d, i) => {
+      const c = d.center;
+      if (c && hyp(c[0] - C.at[0], c[2] - C.at[2]) < bd) {
+        bd = hyp(c[0] - C.at[0], c[2] - C.at[2]);
+        k = i;
+      }
+    });
+    if (k >= 0) {
+      w.doors[k].forced = true;
+      w.doors[k].locked = false;
+      if (!w.doors[k].open) toggleDoor(sim, k, true);
+      C.door = k;
+    }
+  }
+  const b = city.layout.buildings[C.home.bi];
+  pushEvent(city, { type: 'burglary', pos: C.at.slice(), building: b.id, unit: C.home.unit, items: C.items, suspect: r.name, name: `${b.id} ${C.home.unit} broken into` });
+  logP(city, `${r.name} breaks into ${b.id} ${C.home.unit}: ${C.items.join(', ')}`);
+  r.log.push(`${clockText(t)} burgled ${b.id} ${C.home.unit}`);
+  const wit = witness(city, C.at, 15, 0.25, [r]);
+  if (wit) {
+    C.callAt = t + 5;
+    C.callBy = wit;
+  }
+}
+
+function doCarTheft(city, C) {
+  const P = city.police, t = city.t, r = C.suspect, c = C.car;
+  if (c.state !== 'parked') {
+    C.closed = true;
+    return;
+  }
+  C.state = 'committed';
+  C.t = t;
+  c.stolen = C;
+  C.at = [c.x, city.S.y, c.z];
+  // off with it to a bay across the city (he in it, out of sight), then on his way
+  const far = [c.x + (P.rand() - 0.5) * 500, c.z + (P.rand() - 0.5) * 500];
+  const q = freeSlot(city.S, far[0], far[1], 80);
+  const pl = holdResident(city, r, 'driving', 'carDrive');
+  pl.kind = 'in';
+  pl.bi = -1;
+  if (q) {
+    c.owner = null;
+    driveCar(city, c, q, {
+      onArrive: () => {
+        if (r.ctl === 'driving') releaseResident(city, r);
+      },
+    });
+    C.drivingCar = c;
+  } else releaseResident(city, r);
+  pushEvent(city, { type: 'carTheft', pos: C.at.slice(), car: c.id, suspect: r.name });
+  logP(city, `${r.name} steals car ${c.id}`);
+  const wit = witness(city, C.at, 25, 0.4, [r]);
+  if (wit) {
+    C.callAt = t + 10;
+    C.callBy = wit;
+  }
+}
+
+function doStreetCrime(city, C, v) {
+  const P = city.police, t = city.t, r = C.suspect;
+  C.state = 'committed';
+  C.t = t;
+  C.victim = v;
+  const p = posNow(city, v, t).slice();
+  C.at = p.slice();
+  // the victim: knocked down (an assault) or robbed; stands there, shaken, and calls a minute on
+  const pl = holdResident(city, v, 'victim', C.kind === 'assault' ? 'downed' : 'idle');
+  pl.yaw = v.yaw;
+  if (C.kind === 'assault' && v.rec) v.rec.health = Math.max(20, (v.rec.health ?? 100) - 25);
+  v.victimUntil = t + 900;
+  P.victims = [...(P.victims ?? []), v];
+  if (C.kind === 'robbery') C.items = [['a wallet', 'a phone', 'a handbag', 'a watch'][Math.floor(P.rand() * 4)]];
+  pushEvent(city, { type: C.kind, pos: p, victim: v.name, suspect: r.name, items: C.items ?? [] });
+  logP(city, `${r.name} ${C.kind === 'robbery' ? 'robs' : 'attacks'} ${v.name}`);
+  // he runs for it
+  r.cur = { kind: 'walking', place: { kind: 'out', p: posNow(city, r, t).slice(), yaw: r.yaw, anim: 'idle' }, from: t, to: t };
+  runFrom(city, r, p, 60);
+  const wit = witness(city, p, 25, 0.5, [r, v]);
+  C.callAt = t + (wit ? 8 : 40 + P.rand() * 50);
+  C.callBy = wit ?? v;
+}
+
+/* ------------------------------------------------------------------ the player's crimes */
+
+/** The player's doing in the city: a car taken, a door broken, a blow at someone (reported). */
+function playerCrimes(city, sim) {
+  const P = city.police, w = sim?.world, t = city.t;
+  if (!w || city.view) return;
+  const pl = sim.ai?.player;
+  // the world's events: a door blown or forced
+  if ((w.events?.length ?? 0) < P.evSeen) P.evSeen = 0;
+  for (; P.evSeen < (w.events?.length ?? 0); P.evSeen++) {
+    const ev = w.events[P.evSeen];
+    if (!ev?.pos || ev.clock != null) continue;
+    if (ev.type === 'breach' || ev.type === 'doorBroken' || ev.type === 'doorForced') reportPlayer(city, 'breakIn', cityFrame(city, ev.pos));
+  }
+  // a car he drives that is not his (a city car, or anyone's)
+  for (const c of w.cars ?? []) {
+    if (!c.player || c.playerReported || c.owner === 'player') continue;
+    c.playerReported = true;
+    reportPlayer(city, 'carTheft', cityFrame(city, [c.x, c.y ?? city.S.y, c.z]));
+  }
+  // a blow at a resident or an officer (their records hurt with him close by)
+  if (pl?.p) {
+    const pp = pl.p;
+    const look = (e) => {
+      if (!e) return;
+      const h = e.health ?? 100;
+      if (e._h != null && h < e._h - 0.5 && hyp(e.p[0] - pp[0], e.p[2] - pp[2]) < 3) reportPlayer(city, e.unit === 'police' ? 'assaultOfficer' : 'assault', cityFrame(city, e.p), e.unit === 'police' ? 0 : 15);
+      e._h = h;
+    };
+    for (const r of city.residents) if (r.rec) look(r.rec);
+    for (const a of city.agents ?? []) if (a.rec && !a.rioter) look(a.rec);
+  }
+}
+
+/** The player's crime of `kind` at p: called in by someone who saw it (after `delay` s). */
+export function reportPlayer(city, kind, p, delay = 20) {
+  const P = city.police;
+  if (!P) return null;
+  const C = newCrime(city, kind === 'assaultOfficer' ? 'assault' : kind, p, { suspect: 'player' });
+  C.state = 'committed';
+  C.callAt = city.t + delay;
+  C.callBy = witness(city, p, 40, 1, []) ?? null;
+  logP(city, `you: ${kind}`);
+  return C;
+}
+
+/* ------------------------------------------------------------------ the step */
+
+export function stepPolice(city, sim, dtc, dt) {
+  const P = city.police;
+  if (!P) return;
+  const t = city.t;
+  city.sirenN = 0;
+  for (const c of city.cars) if (c.siren) city.sirenN++;
+  if (!(dtc > 0)) return;
+  // the roster: how many cars out (more at night); the shifts
+  if (P.station && city.opts.patrols !== false) {
+    const want = (night(t) ? city.opts.patrols?.night ?? POLICE.patrols.night : city.opts.patrols?.day ?? POLICE.patrols.day);
+    const out = P.units.filter((u) => u.kind === 'patrol' && !u.retire);
+    if (out.length < want && t - P.lastLaunch > 20) launchUnit(city);
+    else if (out.length > want) {
+      const u = out.find((q) => q.state === 'patrol');
+      if (u) u.retire = true;
+    }
+  }
+  const si = shiftOf(t);
+  if (si !== P.shift) {
+    P.shift = si;
+    logP(city, `the ${['early', 'late', 'night'][si]} shift`);
+  }
+  stepFelons(city);
+  stepCrimes(city, sim, dtc);
+  playerCrimes(city, sim);
+  // the calls waiting for a car
+  for (const C of P.crimes) {
+    if (!C.waiting || C.closed) continue;
+    const u = freeUnit(city, C.at);
+    if (u) dispatchUnit(city, u, C);
+    else if (P.station && !P.units.some((q) => q.kind === 'patrol' && (q.state === 'patrol' || q.state === 'toStation')) && t - P.lastLaunch > 5) {
+      const n = launchUnit(city);
+      if (n) dispatchUnit(city, n, C);
+    }
+  }
+  // the units (in chunks of at most a second of the clock: a chase is quick)
+  const n = Math.max(1, Math.ceil(dtc / 1));
+  for (let k = 0; k < n; k++) for (const u of P.units.slice()) stepUnit(city, sim, u, dtc / n);
+  // the victims let go (a quarter of an hour), the cells emptied in time
+  if (P.victims?.length) {
+    P.victims = P.victims.filter((v) => {
+      if (v.ctl !== 'victim') return false;
+      if (t < v.victimUntil) return true;
+      releaseResident(city, v);
+      return false;
+    });
+  }
+  if (P.custody.length) {
+    P.custody = P.custody.filter((q) => {
+      if (t < q.until) return true;
+      if (q.r.ctl === 'custody') releaseResident(city, q.r);
+      return false;
+    });
+  }
+}
+
+/** The police cars out now, and what they are doing (an inspector, a test's message). */
+export function policeReport(city) {
+  const P = city.police;
+  if (!P) return 'no police';
+  return P.units.map((u) => `unit ${u.id} (${u.kind}): ${u.state}${u.crime ? ` ${u.crime.kind}` : ''} @ ${u.car.x.toFixed(0)}, ${u.car.z.toFixed(0)} ${u.car.state}`).join('\n');
+}

@@ -5,6 +5,9 @@ import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysic
 import { dayOf } from '../sim/sky.js';
 import { toggleDoor } from '../sim/doors.js';
 import { F_BURNING } from '../sim/world.js';
+import { initPolice, stepPolice, policeCall } from './police.js';
+import { stepRiots } from './riot.js';
+import { agentsLod, agentRecs } from './crowd.js';
 
 /**
  * The city's life (PLAN3: "people really live in it, have day and night chores and traffic"):
@@ -37,7 +40,15 @@ import { F_BURNING } from '../sim/world.js';
  * building and along the pavements to a safe distance (a flee field: from every pavement point,
  * the way to safety), wait there a while and only go back once it is over; the first to see it
  * calls the fire brigade or the police (world.events: { type: 'call', service }), who come
- * (src/city/traffic.js dispatch).
+ * (src/city/traffic.js dispatch; the police: the nearest free patrol car, src/city/police.js).
+ * A riot (src/city/riot.js): those out of doors near it go indoors (home, if it is near, else
+ * the nearest shop), those right by it run.
+ *
+ * The police and crime (src/city/police.js): patrol cars round the districts, a few of the
+ * residents who commit a felony now and then (a burglary, a car stolen, a robbery, an assault),
+ * the calls and the officers' work. A resident the police have hold of (`r.ctl`: chased down,
+ * arrested, in the cells) is off his plan: his place (`r.cur.place`) is theirs to set, until they
+ * let him go (releaseResident).
  *
  * Level of detail: every resident's place is a function of the clock (where it is in its plan:
  * at a spot, or s along a way at its walking speed: no pathfinding, no physics); the nearest to
@@ -79,6 +90,7 @@ export function cityLife(sim, layout, o = {}) {
   initTraffic(city);
   places(city);
   populate(city);
+  if (opts.police !== false) initPolice(city);
   if (w) {
     w.city = city;
     w.cars ??= [];
@@ -102,6 +114,7 @@ const LIVE = new Map();
 function attach(city, sim, view) {
   const w = sim?.world;
   for (const c of city.cars) if (c.phys) dropPhysicsOf(c);
+  for (const a of city.agents ?? []) a.rec = null;
   for (const r of city.residents) {
     if (r.rec && !r.dead) {
       const L = r.trip?.legs[r.trip.li];
@@ -733,7 +746,7 @@ function walkBetween(city, r, from, to) {
 
 /** Put a resident where his plan has him at clock second t (at the start; after the clock jumps). */
 function resync(city, r, t) {
-  if (r.dead) return;
+  if (r.dead || r.ctl) return;
   if (r.trip?.legs?.[r.trip.li]?.kind === 'drive') return; // (on the road: the traffic has him)
   const a = activityAt(city, r, t);
   dropTrip(r);
@@ -794,6 +807,7 @@ function stepResident(city, r, t, dtc) {
     r.log.push('dead');
     return;
   }
+  if (r.ctl) return; // (the police have him: src/city/police.js moves him)
   if (!r.trip) {
     if (t < r.cur.to) return;
     // set off for what is next (not back into the danger while it lasts)
@@ -925,24 +939,32 @@ function dangerAt(city, p, t) {
 /** A danger at p (kind fire | explosion | gunfire): the residents within its reach run; the first calls for help. */
 export function alarm(city, kind, p, o = {}) {
   const t = city.t;
-  const r0 = o.r ?? (kind === 'explosion' ? 90 : kind === 'gunfire' ? 110 : 35);
+  const r0 = o.r ?? (kind === 'explosion' ? 90 : kind === 'gunfire' ? 110 : kind === 'riot' ? 70 : 35);
   // (the same danger again: the one already known, kept up)
   let I = city.incidents.find((q) => q.kind === kind && hyp(q.p[0] - p[0], q.p[2] - p[2]) < 25 && t - q.t < 600);
   if (I) {
     I.t = t;
     I.r = Math.max(I.r, r0);
   } else {
-    I = { id: (city.incN = (city.incN ?? 0) + 1), kind, p: p.slice(), r: r0, t, t0: t, called: new Set(), field: null, why: o.why ?? kind };
+    I = { id: (city.incN = (city.incN ?? 0) + 1), kind, p: p.slice(), r: r0, t, t0: t, called: new Set(), field: null, why: o.why ?? kind, suspect: o.suspect ?? null };
     city.incidents.push(I);
     city.events.push({ type: 'incident', kind, pos: p.slice(), t });
   }
+  if (o.suspect && !I.suspect) I.suspect = o.suspect;
+  if (o.noCall) for (const s of ['fire', 'police']) I.called.add(s);
   for (const r of city.residents) {
-    if (r.dead || (r.trip?.flee && t - r.trip.fleeT < 120)) continue;
+    if (r.dead || r.ctl || (r.trip?.flee && t - r.trip.fleeT < 120)) continue;
     if (r.trip?.legs[r.trip.li]?.kind === 'drive') continue; // (driving: on, away)
     const q = posNow(city, r, t);
     const d = hyp(q[0] - p[0], q[2] - p[2]);
     if (d > I.r) continue;
-    flee(city, r, I, t);
+    // (a riot: those right by it run; the others out of doors go in, those in stay in)
+    if (kind === 'riot') {
+      if (r.inside) continue;
+      if (d > 25) {
+        if (!r.shelterFrom || r.shelterFrom !== I.id) goIndoors(city, r, I, t);
+      } else flee(city, r, I, t);
+    } else flee(city, r, I, t);
     for (const service of kind === 'fire' ? ['fire'] : kind === 'explosion' ? ['fire', 'police'] : ['police']) {
       if (I.called.has(service)) continue;
       I.called.add(service);
@@ -955,6 +977,13 @@ export function alarm(city, kind, p, o = {}) {
 /** A resident calls the fire brigade or the police (world.events) and they come. */
 function call(city, r, service, I) {
   const w = city.sim?.world;
+  // (the police: their dispatch, src/city/police.js: the nearest free patrol car)
+  if (service === 'police' && city.police) {
+    const crime = I.kind === 'riot' ? 'riot' : I.why === 'gunfire' ? 'shooting' : I.kind;
+    I.policeCrime = policeCall(city, { crime, at: I.p, by: r, suspect: I.suspect ?? null, why: I.why });
+    r.log.push(`${clockText(city.t)} called the police`);
+    return;
+  }
   const name = `${r.name} calls the ${service === 'fire' ? 'fire brigade' : 'police'}: ${I.why === 'gunfire' ? 'shots fired' : I.kind} near ${I.p[0].toFixed(0)}, ${I.p[2].toFixed(0)}`;
   const ev = { type: 'call', service, pos: I.p.slice(), time: w?.time ?? 0, name, by: r.id };
   w?.events?.push(ev);
@@ -1023,6 +1052,60 @@ function flee(city, r, I, t) {
   r.log.push(`${clockText(t)} flees the ${I.kind}`);
 }
 
+/** In off the street (a riot near): home if it is near, else the nearest shop; a while there. */
+function goIndoors(city, r, I, t) {
+  const here = posNow(city, r, t).slice();
+  const home = homePlace(city, r, 'tv');
+  const pl = hyp(home.p[0] - here[0], home.p[2] - here[2]) < 150 ? home : shopPlace(city, city.rand, here) ?? home;
+  r.shelterFrom = I.id;
+  if (r.trip || !r.cur) r.cur = { kind: 'walking', place: { kind: 'out', p: here, yaw: r.yaw, anim: 'idle' }, from: t, to: t };
+  startTrip(city, r, { kind: 'indoors', place: pl, from: t, to: t + 1800 + city.rand() * 900 }, t);
+  r.log.push(`${clockText(t)} goes indoors (${I.kind})`);
+}
+
+/* ------------------------------------------------------------------ for the police and the riots */
+
+/** A resident sent off to a place (an activity of `kind` there for `dur` clock s, then his plan again). */
+export function sendResident(city, r, place, kind, dur, o = {}) {
+  const t = city.t;
+  const here = posNow(city, r, t).slice();
+  if (r.trip) r.cur = { kind: 'walking', place: { kind: 'out', p: here, yaw: r.yaw, anim: 'idle' }, from: t, to: t };
+  const act = { kind, place, from: t, to: t + dur, ...o };
+  startTrip(city, r, act, t);
+  return act;
+}
+/** A resident runs from p (along the pavements, away: as from a danger, without one). */
+export function runFrom(city, r, p, rr = 40) {
+  const I = { id: `run${(city.runN = (city.runN ?? 0) + 1)}`, kind: 'crime', p: p.slice(), r: rr, field: null };
+  flee(city, r, I, city.t);
+}
+/**
+ * A resident taken off his plan (the police have hold of him: `kind` 'questioned', 'arrested',
+ * 'custody', ...): where he is now, his place theirs to move (r.cur.place: p, yaw, anim, kind).
+ */
+export function holdResident(city, r, kind, anim = 'idle') {
+  const t = city.t;
+  const p = posNow(city, r, t).slice();
+  dropTrip(r);
+  r.inCar = null;
+  r.ctl = kind;
+  r.cur = { kind, place: { kind: 'out', p, yaw: r.yaw, anim }, from: t, to: Infinity };
+  r.inside = false;
+  r.log.push(`${clockText(t)} ${kind}`);
+  return r.cur.place;
+}
+/** A resident the police (or anyone) had hold of let go: where his plan has him now. */
+export function releaseResident(city, r) {
+  r.ctl = null;
+  dropTrip(r);
+  r.cur = null;
+  resync(city, r, city.t);
+}
+/** His home's spot for what (sleep, tv, meal, ...): { kind: 'in', bi, unit, room, p, yaw, anim }. */
+export const homeSpotOf = (city, r, what = 'tv') => homePlace(city, r, what);
+/** A shop near p (one of the nearest few): its place inside. */
+export const shopNear = (city, p, cafe = false) => shopPlace(city, city.rand, p, cafe);
+
 /** The dangers the world shows: blasts and fires in its events, gunfire in its noises, burning voxels, a hot smoky spot by a near resident. */
 function senseDangers(city, sim, dtSim) {
   const w = sim?.world;
@@ -1038,8 +1121,9 @@ function senseDangers(city, sim, dtSim) {
   for (; city.noiseSeen < (w.noises?.length ?? 0); city.noiseSeen++) {
     const n = w.noises[city.noiseSeen];
     if (!n?.p) continue;
+    // (a 'gunshot' is yours: sim/wounds.js shoot; a soldier's is 'enemy')
     if (n.kind === 'gunshot' || n.kind === 'enemy' || n.kind === 'explosion' || n.kind === 'flashbang')
-      alarm(city, n.kind === 'explosion' ? 'explosion' : 'gunfire', fromView(city, n.p), { r: Math.min(130, Math.max(40, n.loud ?? 100)), why: 'gunfire' });
+      alarm(city, n.kind === 'explosion' ? 'explosion' : 'gunfire', fromView(city, n.p), { r: Math.min(130, Math.max(40, n.loud ?? 100)), why: 'gunfire', suspect: n.kind === 'gunshot' || (n.source && n.source === sim.ai?.player) ? 'player' : null });
   }
   // burning voxels (a slice of the solids each step; the fires found once round)
   if (w.solids && w.flags && (sim.stats?.burning ?? 0) > 0) {
@@ -1259,11 +1343,17 @@ export function advanceCity(city, sim, dt, dtc) {
   for (const c of city.cars) carPose(city, c);
   P.traffic += now() - tp;
   tp = now();
+  // the police (patrols, crimes, calls, officers on foot) and the riots (src/city/police.js, riot.js)
+  stepPolice(city, sim, dtc, dt);
+  stepRiots(city, sim, dtc, dt);
+  P.police = (P.police ?? 0) + now() - tp;
+  tp = now();
   // the detail: who is a person of the world, which cars the world's dynamics drive
   city.lodT += dt;
   if (city.lodT >= LIFE.lodEvery) {
     city.lodT = 0;
     lod(city, sim, t);
+    agentsLod(city, sim, focusOf(city, sim));
     const F = focusOf(city, sim);
     syncPhysics(city, sim, F, { r: city.opts.physR ?? LIFE.physR, max: city.opts.maxPhys ?? LIFE.maxPhys, real: (city.rate ?? 1) <= 1.5 && city.opts.physics !== false && !city.view });
     city.stats.phys = city.cars.filter((c) => c.phys).length;
@@ -1271,6 +1361,7 @@ export function advanceCity(city, sim, dt, dtc) {
   P.lod += now() - tp;
   tp = now();
   updateRecs(city, sim, t);
+  agentRecs(city, sim);
   P.recs += now() - tp;
   // doors opened by the near ones: shut again behind them
   if (city.doorsOpened?.length && sim?.world) {
