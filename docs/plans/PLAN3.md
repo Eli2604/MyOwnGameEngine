@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z, AA, AB and AC **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–Y **done**; Z (in part: cats, squirrels, rabbits), AA–AE **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -279,7 +279,7 @@ snagged and cut); test/wire.test.js. (Cutting it with wire cutters: left for lat
 
 ## Phase Z — birds and other animals
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: In progress.** Done: cats (house cat, tiger, leopard, lion), squirrels and rabbits (src/models/animal.js, src/sim/animals.js, src/render/animals.js; the `wildlife` scene). In work: mice, snakes, birds, the Fantasy world full of them. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 - **Rigged animals** as the dog is (a body of parts, its fur or feathers, its gaits and acts):
   **birds** (a crow, a gull, a pigeon; a raptor): perched, walking, taking off, flapping, gliding,
@@ -327,8 +327,33 @@ snagged and cut); test/wire.test.js. (Cutting it with wire cutters: left for lat
 - Tests: a throw towards a wall: the impact and the hurt; over a ledge: the fall; on open ground:
   the landing and getting up.
 
+## Phase AD — water that refracts and reflects by its physics
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- Puddles, pools, ponds and the sea refract what lies under and behind them and reflect what is
+  over them as the glass does (render/waterOptics.js, render/windows.js): by the Fresnel equations
+  for water's index (1.33) at the angle you look at it (a mirror at a grazing angle, clear looking
+  straight down), the bottom seen bent by Snell's law (shallower than it is), the ripples (rain,
+  wading, wind) bending both; a screen-space refraction and a reflection of the scene (not only the
+  sky's colour), cheap enough for many puddles.
+- Tests: the Fresnel reflectance by angle; the apparent depth; the shader compiled.
+
+## Phase AE — motorcycles, and driving as a skill
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- **A motorcycle**, rigged: its rider's animations (getting on, the lean into a bend with the bike,
+  the feet down stopping, a wheelie, a jump, falling off), its own dynamics (a bike's lean and
+  counter-steer, the front and rear brakes), driven by you and by agents.
+- **Driving as skills** (ai/skills.js, a 'vehicles' discipline): a bicycle, a car, a motorcycle (and
+  the tank, the boats…): an agent drives only what he has learnt; with the motorcycle skill also
+  vaulting onto a moving bike, shooting from it (a pillion or one-handed), stunts.
+- Tests: the bike's lean by speed and turn radius; an agent without the skill does not drive it;
+  shooting from it (the aim's spread with its motion).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC. N builds on the species of M; O works on any vegetation, but is best seen in M's
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE. N builds on the species of M; O works on any vegetation, but is best seen in M's
 rainforest. Each phase ends with the engine docs ([docs/engine](../engine/README.md)),
 [docs/TODO.md](../TODO.md), the showcase page updated, and the node tests green.

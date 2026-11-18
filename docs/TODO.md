@@ -27,6 +27,10 @@ From [PLAN3](plans/PLAN3.md):
   wind past its threshold, not when wet. [PLAN3 phase AB](plans/PLAN3.md#phase-ab--a-sandy-beach-and-the-sand-in-the-wind)
 - **AC — throws with ragdoll physics**: the man thrown hits a wall and bounces back hurt, falls over
   a ledge, lands and gets up. [PLAN3 phase AC](plans/PLAN3.md#phase-ac--throws-with-ragdoll-physics)
+- **AD — water that refracts and reflects**: puddles, pools, the sea by the Fresnel equations and
+  Snell's law, as the glass. [PLAN3 phase AD](plans/PLAN3.md#phase-ad--water-that-refracts-and-reflects-by-its-physics)
+- **AE — motorcycles, and driving as a skill**: a rigged motorcycle; bicycles, cars, motorcycles as
+  skills (vault onto a bike, shoot from it). [PLAN3 phase AE](plans/PLAN3.md#phase-ae--motorcycles-and-driving-as-a-skill)
 - The crag's overhang: the climber drawn going up it still clips the rock with his shoulders (the
   figure's lean is not taken: render/enemies.js climbIK); standing at its foot and abseiling are clear.
 - Wire cutters: a squad cutting a way through barbed wire when there is no way round (PLAN3 Y).
