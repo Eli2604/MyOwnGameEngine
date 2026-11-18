@@ -26,6 +26,7 @@ export const WATER_UNIFORMS = {
   uWSky: { value: new THREE.Color(0x8fb7dc) },
   uWWind: { value: 0 },
   uWRain: { value: 0 }, // the rain's rings (0..1)
+  uWWade: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, // people wading: their rings (sim/wading.js)
   // the sea, for the floors under it
   uWHasSea: { value: 0 },
   uWSeaLevel: { value: 0 },
@@ -127,10 +128,10 @@ export class InlandWaterRenderer {
     this.material.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, WATER_UNIFORMS);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vIW;')
-        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        .replace('#include <common>', '#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;')
+        .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvIW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvIWL = transformed.xz;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}`)
+        .replace('#include <common>', `#include <common>\nvarying vec3 vIW;\nvarying vec2 vIWL;\nuniform vec3 uWSky;\nuniform float uWWind;\nvec3 iwN; float iwSlick;\n${WATER_GLSL}`)
         .replace(
           '#include <color_fragment>',
           `#include <color_fragment>
@@ -143,7 +144,7 @@ float ie = 0.05;
 float ir0 = wNoise(iq1) + 0.5 * wNoise(iq2);
 float irx = wNoise(iq1 + vec2(ie, 0.0)) + 0.5 * wNoise(iq2 + vec2(ie, 0.0));
 float irz = wNoise(iq1 + vec2(0.0, ie)) + 0.5 * wNoise(iq2 + vec2(0.0, ie));
-vec2 iwRing = wRainRings(vIW.xz);
+vec2 iwRing = wRainRings(vIW.xz) + wWadeRings(vIWL);
 iwN = normalize(vec3(-(irx - ir0) / ie * iwRip + iwRing.x, 1.0, -(irz - ir0) / ie * iwRip + iwRing.y));
 // stirred-up water: flecks of foam
 float iwFoam = uWTurb * smoothstep(0.62, 0.9, wNoise(vIW.xz * 3.0 + uWTime * 0.4) * 0.7 + wNoise(vIW.xz * 11.0) * 0.3) * (1.0 - 0.7 * iwSlick);
@@ -161,7 +162,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.88, 0.88), iwFoam);`,
 #include <opaque_fragment>`,
         );
     };
-    this.material.customProgramCacheKey = () => 'inland-water-v2';
+    this.material.customProgramCacheKey = () => 'inland-water-v3';
   }
 
   setWorld(world) {
@@ -181,6 +182,13 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.88, 0.88), iwFoam);`,
   update(dt, weather) {
     const w = this.world;
     if (!w) return;
+    // the wading rings: the newest sixteen (sim/wading.js)
+    const R = w.wadeRings ?? [], U = WATER_UNIFORMS.uWWade.value;
+    for (let k = 0; k < 16; k++) {
+      const r = R[R.length - 1 - k];
+      if (r) U[k].set(r.p[0], r.p[2], Math.max(0, (w.time ?? 0) - r.t), r.amp);
+      else U[k].set(0, 0, 0, 0);
+    }
     this.t += dt;
     if (this.t < 0.25 && this.mesh) return;
     this.t = 0;

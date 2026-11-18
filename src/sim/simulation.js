@@ -9,6 +9,7 @@ import { stepPuddles } from './rainPuddles.js';
 import { stepFoliage } from './foliage.js';
 import { brushThrough, stepBends, cutPlants } from './undergrowth.js';
 import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js';
+import { wade, stepRings, safeToWade } from './wading.js';
 import { stepClimbers } from './climbers.js';
 import { castSpell, stepMagic } from '../ai/magic.js';
 import { grab, release, stepTelekinesis } from '../ai/telekinesis.js';
@@ -333,6 +334,7 @@ export class Simulation {
     stepFoliage(this, dt); // leaves and blossom through the year, shed by the season and the weather, litter whirled (sim/foliage.js)
     stepBends(w, dt); // the branches people pushed aside springing back (sim/undergrowth.js)
     stepTrails(w, dt); // trodden grass rising again (sim/trails.js)
+    stepRings(w); // the ripples from people wading (sim/wading.js)
     for (const m of this.world.enemies) if (m.tk) stepTelekinesis(m, dt);
     if (this.playerMage?.tk) stepTelekinesis(this.playerMage, dt);
     if (w.volcanoes.length) stepVolcanoes(this, dt);
@@ -370,7 +372,8 @@ export class Simulation {
     }
     if (w.enemies.length) {
       // (where each was: what he went through this step, after: sim/undergrowth.js)
-      const plants = w.trees?.length || hasGrass(w) ? w.enemies.map((e) => e.p?.slice()) : null;
+      // (always: the water they wade through, sim/wading.js, needs it too)
+      const plants = w.enemies.map((e) => e.p?.slice());
       this.ai.step(dt);
       if (w.enemies.some((e) => e.squad)) {
         // one squad AI per unit: the soldiers' fire teams and every guard team (ai/enemies.js enlist)
@@ -414,6 +417,22 @@ export class Simulation {
       const dx = e.p[0] - q[0], dz = e.p[2] - q[2];
       const d = Math.hypot(dx, dz);
       if (d > 2 || dt <= 0) return;
+      // in the water: the current's push (or swept off his feet: carried, whatever he meant to do), the rings he makes
+      const wd = wade(w, { p: e.p, v: [dx / dt, dz / dt], mass: 80 + (e.kitKg ?? 15), source: e, wade: e.wade }, dt);
+      e.wade = wd.state;
+      if (wd.swept) {
+        if (!e.swept) w.events.push({ type: 'swept', pos: e.p.slice(), time: w.time, name: 'enemy' });
+        e.swept = true;
+        e.p[0] = q[0] + wd.drift[0];
+        e.p[2] = q[2] + wd.drift[1];
+        e.repath = 0;
+        return;
+      }
+      e.swept = false;
+      if (wd.drift[0] || wd.drift[1]) {
+        e.p[0] += wd.drift[0];
+        e.p[2] += wd.drift[1];
+      }
       if (d > 1e-3) tread(w, e.p, Math.atan2(dx, dz), d, { source: e, weight: 80 + (e.kitKg ?? 15) });
       if (!trees) return;
       const r = brushThrough(w, { p: e.p, speed: d / dt, crawl: e.stance === 'prone' || e.crawl, source: e, brush: e.brush }, dt);
@@ -2050,6 +2069,8 @@ export class Simulation {
       },
       // the water (ai/swim.js): they wade the shallows, swim the deep, ditch gear or drown under a load
       water: (x, z, y) => this.ai.waterAt(x, z, y),
+      // water too fast and deep to wade (sim/wading.js): not crossed
+      unsafeWater: (x, z, y) => !safeToWade(w, x, z, y),
       drown: (e, hp) => this.ai.damage(e, hp),
       log: (e, text) => w.events.push({ type: 'log', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: text }),
       // their footsteps and gear rattle (ai/perception.js stepNoise): heard by the other side, on the ground under them

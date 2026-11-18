@@ -91,6 +91,17 @@ the man it was chasing follows his trail the way it gets fresher ("tracks in the
 and follow them"): his last known position moves on along it, and they do not give him up while
 it goes on. Keep to stone, gravel, water or bare ground to leave none.
 
+### Wading
+
+You (and the agents) wade through shallow water at a pace its depth allows (sim/wading.js). A
+current pushes on your legs, F = ½ ρ C_d A v² (A: your legs' width × the depth), against your
+footing's hold, μ (m g − buoyancy): the deeper, the lighter you stand and the more of you it
+pushes. Short of the hold you lean into it and drift a little downstream; past it you are swept
+off your feet and carried until slower or shallower water lets you stand (waist deep at ~1.4 m/s,
+knee deep at ~2.5 m/s). The agents do not cross water whose current would take more than 60 % of
+their hold: their path finding goes round, to a ford. Wading makes rings on the water from the
+power you put into it (bigger pushing through fast), and a slosh the guards hear.
+
 ### Enemies
 
 Some scenes (the catacombs, below deck on the carrier, the island, the spaceship) have guards

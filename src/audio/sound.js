@@ -872,6 +872,11 @@ export class SoundScape {
       this.noiseTo(pl.out, pl.t0 + 0.002, Math.max(0.02, s.dur * 2), 'bandpass', s.pitch ?? 800, 6 + 10 * (s.dry ?? 0.5), Math.max(0.0002, 0.8 * pl.gain));
       // (a green one tears on a little: a second, softer give)
       if ((s.dry ?? 1) < 0.5) this.noiseTo(pl.out, pl.t0 + s.dur * 0.7, s.dur, 'bandpass', (s.pitch ?? 500) * 0.8, 4, Math.max(0.0002, 0.4 * pl.gain));
+    } else if (s.kind === 'slosh') {
+      // water pushed aside: a low wash and a splash on top, longer the faster
+      const d = 0.18 + 0.12 * Math.min(2, s.speed ?? 1);
+      this.noiseTo(pl.out, pl.t0, d, 'lowpass', 600 + 300 * Math.min(2, s.speed ?? 1), 0.8, Math.max(0.0002, pl.gain));
+      this.noiseTo(pl.out, pl.t0 + 0.03, d * 0.6, 'bandpass', 2400, 1.2, Math.max(0.0002, 0.4 * pl.gain));
     } else if (s.kind === 'swish') {
       this.noiseTo(pl.out, pl.t0, s.dur ?? 0.25, 'bandpass', s.tone ?? 900, 1.4, Math.max(0.0002, pl.gain));
     }

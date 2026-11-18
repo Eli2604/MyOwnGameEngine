@@ -1,5 +1,6 @@
 import { passable, plantCost } from '../sim/undergrowth.js';
 import { findTrail, followTrail } from '../sim/trails.js';
+import { safeToWade } from '../sim/wading.js';
 // (the noises a man makes moving: his own side's are nothing to look into)
 const PEOPLE_NOISE = new Set(['footstep', 'rustle', 'snap', 'swish', 'chop']);
 import { raiseAlarm } from '../sim/alarms.js';
@@ -149,6 +150,8 @@ export class EnemyAI {
         const y = this.floorAt(x, z, cur.y + 0.5);
         if (y === null || y - cur.y > 0.45 || cur.y - y > 1.2) continue;
         if (this.blocked(x, z, y)) continue;
+        // (water whose current would sweep him off: not crossed, sim/wading.js)
+        if (this.world.rivers?.length && !safeToWade(this.world, x, z, y)) continue;
         const k = key(x, z, y);
         // (thick undergrowth costs: it slows them, sim/undergrowth.js)
         const g = cur.g + step * Math.hypot(dx, dz) * (1 + this.hazard(x, y, z) + (this.world.trees?.length ? plantCost(this.world, x, y, z) : 0));

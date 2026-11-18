@@ -478,6 +478,11 @@ if (uRain > 0.0) {
   float ring = exp(-pow((rr - age * 0.22) * 40.0, 2.0)) * (1.0 - age) * step(t0, uRain);
   oN = normalize(oN + vec3((oxz - ctr) / max(rr, 1e-3), 0.0).xzy * ring * 0.4);
 }
+// the rings of people wading in it (sim/wading.js)
+{
+  vec2 wr = wWadeRings(oxz);
+  oN = normalize(oN + vec3(wr.x, 0.0, wr.y));
+}
 vec3 oV = normalize(cameraPosition - vOWorld);
 float oCos = abs(dot(oN, oV));
 float oFres = 0.02 + 0.98 * pow(1.0 - oCos, 5.0);

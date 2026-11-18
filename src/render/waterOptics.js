@@ -106,6 +106,22 @@ export const WATER_GLSL = /* glsl */ `
 uniform vec3 uWSunDir;
 uniform vec3 uWSunCol;
 uniform float uWSun, uWTime, uWClarity, uWTurbid, uWGrease, uWTurb, uWRain;
+// the rings people wading make (sim/wading.js w.wadeRings): x, z, age (s), height (m)
+uniform vec4 uWWade[16];
+vec2 wWadeRings(vec2 p) {
+  vec2 g = vec2(0.0);
+  for (int k = 0; k < 16; k++) {
+    vec4 R = uWWade[k];
+    if (R.w <= 0.0) continue;
+    vec2 dv = p - R.xy;
+    float d = length(dv);
+    float r = 0.05 + 0.4 * R.z; // (short waves: they spread at a few decimetres a second)
+    float x = (d - r) * 18.0;
+    float env = exp(-x * x * 0.05) * exp(-R.z * 0.8) / (1.0 + 1.5 * d);
+    g += dv / max(d, 1e-3) * cos(x) * env * R.w * 18.0;
+  }
+  return g;
+}
 float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // rain on still water: rings spreading where the drops land (uWRain: 0 none … 1 a downpour);
 // the slope they give the surface at p (m), to add to its normal

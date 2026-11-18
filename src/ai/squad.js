@@ -458,6 +458,11 @@ export class SquadAI {
         this.fy[k] = y;
         if (wd) {
           const W = this.host.water(x, z, y);
+          // (a current too strong to stand in: they go round, sim/wading.js)
+          if (W && this.host.unsafeWater?.(x, z, y)) {
+            raw[k] = 1;
+            continue;
+          }
           wd[k] = W?.depth ?? 0;
           this.wy[k] = wd[k] > SWIM_DEPTH ? (W.surface ?? y + wd[k]) - FLOAT_Y : y;
         }

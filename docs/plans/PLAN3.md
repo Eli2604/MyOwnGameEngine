@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Q **done**; R and S **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–R **done**; S and T **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -124,7 +124,10 @@ gamepad), ui/gameMenu.js (the overlay); test/settings.test.js.
 
 ## Phase R — wading through water
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** sim/wading.js (the forces, swept off, the rings and the slosh, safeToWade),
+the agents (sim/simulation.js menInPlants: carried when swept; ai/enemies.js path finding and
+ai/squad.js nav grid: no crossing too fast and deep), the player (walk/walk.js), the rings drawn on
+inland water and the sea (render/waterOptics.js wWadeRings); test/wading.test.js.
 
 - People (the player, the agents) wade through shallow water (up to the waist or so) at a pace
   the depth and the current allow; the water **ripples** round them by the force they put into it
@@ -152,8 +155,31 @@ gamepad), ui/gameMenu.js (the overlay); test/settings.test.js.
 - Tests: wet soil turns to mud and dries again; the pace and the step's sound in mud; the mud on
   a man by how far he walked in it and how deep.
 
+## Phase T — drawn tracks: patrols for creatures, routes for vehicles, a tracking film
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+What is there: patrol paths and areas drawn for squads, guard posts and camp patrols
+(editor/patrolPanel.js); film cameras that follow and aim at moving things along keyframed paths,
+and a movie timeline cutting between them (editor/cinemaPanel.js, src/cinema/).
+
+- **Patrols for the creatures**: the dragon's (and the phoenix's) patrol area and flight path
+  drawn and edited as the squads' are (its height along the path for a flyer), and shown in the
+  ◇ Patrols overlay.
+- **Routes for vehicles**: any vehicle (the SUV, the tank, the rocket truck, a boat) gets a route
+  drawn on the ground (waypoints, a speed per leg, loop or once, wait at a point); in Play it is
+  driven along it (ai/carDriver.js steering to the next point, braking for bends by their radius;
+  the tank's tracks pivoting), shown in the overlay.
+- **A tracking film**: link a camera to a vehicle's route: it keeps the vehicle framed all along
+  (following at an offset that eases round the bends), and at chosen points on the route cuts to
+  a shot from another angle (a fixed camera by the track, a low one at a bend, from above) and
+  back. Made in the movie timeline from the route (one click: "Film this route"); a ready one for
+  the SUV round the whole test track and for the tank on its range.
+- Tests: a vehicle follows its drawn route (every waypoint passed, in order, within its width);
+  the camera keeps it in frame along the route; the cuts at their points.
+
 ## Order
 
-M → N → O → P → Q → R → S. N builds on the species of M; O works on any vegetation, but is best seen in M's
+M → N → O → P → Q → R → S → T. N builds on the species of M; O works on any vegetation, but is best seen in M's
 rainforest. Each phase ends with the engine docs ([docs/engine](../engine/README.md)),
 [docs/TODO.md](../TODO.md), the showcase page updated, and the node tests green.

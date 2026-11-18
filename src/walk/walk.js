@@ -1,5 +1,6 @@
 import { passable, brushThrough, cutPlants } from '../sim/undergrowth.js';
 import { tread, hasGrass } from '../sim/trails.js';
+import { wade } from '../sim/wading.js';
 import { laserCut } from '../sim/laserCutter.js';
 import { seatNear } from '../sim/acts.js';
 import { alarmNear, pressAlarm, lampNear, pressLamp } from '../sim/alarms.js';
@@ -1699,7 +1700,7 @@ export class Walkthrough {
     // (and what is in your hands: ai/weapons.js gaitK)
     const gait = gaitK(this.handling(), this.crawl ? 'crawl' : hurry && this.aimK < 0.5 ? 'run' : 'walk');
     // (and the undergrowth you push through: sim/undergrowth.js, last frame's)
-    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wade * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1);
+    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wade * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1) * (this.wadeSlow ?? 1);
     const len = Math.hypot(fx, fz);
     let moving = 0;
     let dip = 0;
@@ -1947,6 +1948,26 @@ export class Walkthrough {
     }
     // the leaves and twigs you push through (sim/undergrowth.js): they slow you, part round you and
     // spring back, twigs snap; the rustle and the snaps are heard by the guards as by you
+    // wading (sim/wading.js): the current pushes you downstream, past your footing's hold it
+    // sweeps you off your feet and carries you; the rings you make, the slosh
+    if (!this.swimming && !this.flight && dt > 0 && (this.water?.depth ?? 0) > 0.08) {
+      const pw = this.wadePrev ?? [this.pos.x, this.pos.z];
+      const v = [(this.pos.x - pw[0]) / dt, (this.pos.z - pw[1]) / dt];
+      const R = wade(w, { p: [this.pos.x, this.pos.y, this.pos.z], v: Math.hypot(...v) < 8 ? v : [0, 0], mass: 80 + (this.gear().kg ?? 15), source: 'player', wade: this.wadeSt }, dt);
+      this.wadeSt = R.state;
+      const nx = this.pos.x + R.drift[0], nz = this.pos.z + R.drift[1];
+      if ((R.drift[0] || R.drift[1]) && !this.blocked(nx, nz, this.pos.y, this.crawl ? EYE_CRAWL : EYE_STAND)) {
+        this.pos.x = nx;
+        this.pos.z = nz;
+      }
+      if (R.swept && !this.sweptSaid) this.say('The current sweeps you off your feet!', 2.5);
+      this.sweptSaid = R.swept;
+      this.wadeSlow = R.swept ? 0.15 : 1;
+      this.wadePrev = [this.pos.x, this.pos.z];
+    } else {
+      this.wadeSlow = 1;
+      this.wadePrev = null;
+    }
     if ((w.trees?.length || hasGrass(w)) && !this.swimming && !this.flight && dt > 0) {
       const pv = this.plantPrev ?? [this.pos.x, this.pos.z];
       const dd = Math.hypot(this.pos.x - pv[0], this.pos.z - pv[1]);
