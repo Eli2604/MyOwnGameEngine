@@ -1,0 +1,684 @@
+import { lanePos, laneEnd, dirFrom, turnPath, alongPath, lightOf, carRoute, turnSide, freeSlot, footOf, CROSS_W } from './streets.js';
+import { newCar, boardCar, leaveCar } from '../sim/cars.js';
+import { driveTo } from '../ai/carDriver.js';
+
+/**
+ * The city's traffic (no three.js): cars, buses and the emergency services on the road graph of
+ * src/city/streets.js, keeping right, at each road's speed.
+ *
+ *  - A car on the move is on a lane (edge, dir, lane) at s along it, or turning into the next one
+ *    (s < 0: on the turn's curve through the junction). Its speed by the intelligent driver
+ *    model (IDM: a free road's acceleration towards the road's speed; braking for the car in
+ *    front, with a gap of 2.5 m + 1.3 s; for a red or amber light at the stop line; to give way;
+ *    for people on a crossing it would cross; at the end of its way), stepped in sub-steps of at
+ *    most 0.25 s of the clock: a queue forms behind a stopped car and moves off as it does.
+ *  - Junctions: a red light holds it at the stop line, an amber one if it can still stop; at a
+ *    give-way it waits while a car is in the junction or one on the through road is less than
+ *    4 s off; it does not go into a junction it cannot get out of (its way out queued back).
+ *  - Lanes: on a road of two lanes each way it takes the inner one to turn left, the outer to
+ *    turn right (each lane's choice made for its whole way when it sets off).
+ *  - Parking: in a bay (a kerb bay or a car park's: streets.js slots) it pulls out when the lane
+ *    is clear behind it, and in at the end of its way, along the bay's way in.
+ *  - Buses: round a loop of the city's roads, stopping at its stops (20 s).
+ *  - The emergency services: a fire engine or a police car from its station to where it is
+ *    called (lights flashing: through red lights, a little faster), a quarter of an hour there,
+ *    back to the station.
+ *  - Near the player (and the clock at real time): a car is the world's own car (sim/cars.js,
+ *    its dynamics, ai/carDriver.js at its wheel along the lane's points, its speed set by this
+ *    model): it collides, skids, can be hit, stops for a man in the road. Further off it is only
+ *    its lane position (a few multiplications a step).
+ */
+
+const IDM = { a: 1.4, b: 2.2, T: 1.3, s0: 2.5 };
+const SUB = 0.25; // s of the clock a sub-step, at most
+export const CAR_KINDS = {
+  car: { len: 4.4, w: 1.8, h: 1.45 },
+  suv: { len: 4.8, w: 1.95, h: 1.7 },
+  bus: { len: 12, w: 2.5, h: 3.1 },
+  police: { len: 4.8, w: 1.9, h: 1.5 },
+  fire: { len: 8.5, w: 2.5, h: 3.1 },
+};
+const COLOURS = ['#c8c8c8', '#1d1d1f', '#f2f2f0', '#7a1d1d', '#1f3d6b', '#4a4f55', '#2f5d3a', '#9a8a6a', '#b05a1a', '#3b3b6d'];
+const hyp = Math.hypot;
+const laneKey = (e, dir, lane) => (e * 2 + (dir > 0 ? 0 : 1)) * 4 + lane;
+
+export function initTraffic(city) {
+  city.cars = [];
+  city.lanes = new Map();
+  city.carN = 0;
+  city.t ??= 0;
+}
+
+/** A car parked in bay q (kind car | suv | bus | police | fire). */
+export function addCar(city, q, o = {}) {
+  const K = CAR_KINDS[o.kind ?? 'car'];
+  const c = {
+    id: ++city.carN, kind: o.kind ?? 'car', len: K.len, w: K.w, h: K.h, color: o.color ?? COLOURS[(city.carN * 7) % COLOURS.length],
+    state: 'parked', slot: q, e: q?.e ?? 0, dir: q?.dir ?? 1, lane: 0, s: 0, v: 0, route: null, ri: 0, lanes: null, turns: [],
+    man: null, x: q?.x ?? 0, z: q?.z ?? 0, yaw: q?.yaw ?? 0, owner: o.owner ?? null, vf: 0.92 + ((city.carN * 37) % 17) / 100,
+    emergency: !!o.emergency, phys: null, dest: null, wait: 0, log: [],
+  };
+  if (q) q.car = c;
+  city.cars.push(c);
+  return c;
+}
+
+/** Send a car (parked, or on the move) to a bay or to a lane point { e, dir, s }. onArrive(c) when it is there. */
+export function driveCar(city, c, to, o = {}) {
+  const dest = to.path ? { e: to.e, dir: to.dir, s: to.s, slot: to } : { e: to.e, dir: to.dir, s: to.s, slot: null };
+  if (dest.slot) {
+    if (dest.slot.car && dest.slot.car !== c) return false;
+    dest.slot.car = c;
+  }
+  c.dest = dest;
+  c.onArrive = o.onArrive ?? null;
+  c.urgent = !!o.urgent;
+  c.log.push('off to ' + (dest.slot ? 'bay ' + dest.slot.id : 'lane ' + dest.e));
+  if (c.state === 'parked') {
+    c.state = 'out';
+    c.wait = 0;
+    c.man = null;
+  } else if (c.state === 'drive' || c.state === 'stop') {
+    c.state = 'drive';
+    planRoute(city, c);
+  }
+  return true;
+}
+
+/** Its way from the lane it is on to its destination's lane (round the block when that is behind it). */
+function planRoute(city, c) {
+  const S = city.S, D = c.dest;
+  let r = null;
+  if (D.e === c.e && D.dir === c.dir && D.s > c.s + 4) r = [[c.e, c.dir]];
+  else {
+    const n = laneEnd(S, c.e, c.dir);
+    for (const e2 of S.nodes[n].edges) {
+      if (e2 === c.e && S.nodes[n].deg > 1) continue;
+      const q = carRoute(S, e2, dirFrom(S, e2, n), D.e, D.dir);
+      if (q && (!r || q.length < r.length - 1)) r = [[c.e, c.dir], ...q];
+    }
+  }
+  r ??= [[c.e, c.dir]];
+  c.route = r;
+  c.ri = 0;
+  c.turns = [];
+  // each lane's lane: the inner to turn left, the outer to turn right (or to park), else as it likes
+  c.lanes = r.map(([e, d], i) => {
+    const P = S.edges[e].perDir;
+    if (P <= 1) return 0;
+    if (i === r.length - 1) return D.slot || c.kind === 'bus' ? P - 1 : c.id % P;
+    const ts = turnSide(S, e, d, r[i + 1][0], r[i + 1][1]);
+    return ts < 0 ? 0 : ts > 0 ? P - 1 : c.id % P;
+  });
+  if (c.state === 'drive' && c.lane !== c.lanes[0]) {
+    // (a lane change where it is: across to the one it wants)
+    moveLane(city, c, c.e, c.dir, c.lanes[0]);
+  }
+}
+
+function laneList(city, e, dir, lane) {
+  const k = laneKey(e, dir, lane);
+  let L = city.lanes.get(k);
+  if (!L) city.lanes.set(k, (L = []));
+  return L;
+}
+function moveLane(city, c, e, dir, lane) {
+  if (c.inLane) {
+    const L = laneList(city, c.e, c.dir, c.lane);
+    const k = L.indexOf(c);
+    if (k >= 0) L.splice(k, 1);
+  }
+  c.e = e;
+  c.dir = dir;
+  c.lane = lane;
+  const L = laneList(city, e, dir, lane);
+  let k = 0;
+  while (k < L.length && L[k].s > c.s) k++;
+  L.splice(k, 0, c);
+  c.inLane = true;
+}
+function leaveLanes(city, c) {
+  if (!c.inLane) return;
+  const L = laneList(city, c.e, c.dir, c.lane);
+  const k = L.indexOf(c);
+  if (k >= 0) L.splice(k, 1);
+  c.inLane = false;
+  if (c.inBox != null) {
+    city.S.nodes[c.inBox].box--;
+    c.inBox = null;
+  }
+}
+
+/** The turn into route item i (from item i - 1), made once. */
+function turnInto(city, c, i) {
+  if (c.turns[i]) return c.turns[i];
+  const [e1, d1] = c.route[i - 1], [e2, d2] = c.route[i];
+  return (c.turns[i] = turnPath(city.S, e1, d1, c.lanes[i - 1], e2, d2, c.lanes[i]));
+}
+
+/* ------------------------------------------------------------------ the driver model */
+
+function idmAcc(v, v0, gap, dv) {
+  const free = 1 - (v / Math.max(0.1, v0)) ** 4;
+  if (gap === Infinity) return IDM.a * free;
+  if (gap <= 0.05) return -9;
+  const ss = IDM.s0 + Math.max(0, v * IDM.T + (v * dv) / (2 * Math.sqrt(IDM.a * IDM.b)));
+  return Math.max(-9, IDM.a * (free - (ss / gap) ** 2));
+}
+
+/** Must car c stop at the end of its lane (its light, the give-way, a crossing in use, its way out full)? */
+function mustStop(city, c, t, toLine) {
+  const S = city.S;
+  const n = laneEnd(S, c.e, c.dir);
+  const N = S.nodes[n];
+  if (c.emergency) return false;
+  if (crossBusy(city, n, c.e)) return true;
+  if (N.ctrl === 'signal') {
+    const L = lightOf(S, n, c.e, t);
+    if (L === 'red') return true;
+    if (L === 'amber' && toLine > (c.v * c.v) / (2 * 3.5) + 1) return true;
+  } else if (N.ctrl === 'giveway' && !N.major.has(c.e)) {
+    if (N.box > 0) return true;
+    for (const e of N.major) {
+      const E = S.edges[e];
+      const d = E.b === n ? 1 : -1;
+      for (let l = 0; l < E.perDir; l++) {
+        const L = city.lanes.get(laneKey(e, d, l));
+        const q = L?.[0];
+        if (q && q.s > E.laneLen - 45 && (E.laneLen - q.s) / Math.max(q.v, 1.5) < 4) return true;
+      }
+    }
+  }
+  // (not into a junction it cannot get out of)
+  if (c.ri + 1 < c.route.length && toLine < 12) {
+    const [e2, d2] = c.route[c.ri + 1];
+    const L2 = city.lanes.get(laneKey(e2, d2, c.lanes[c.ri + 1]));
+    const last = L2?.at(-1);
+    if (last && last !== c && last.s < c.len + 1 && last.v < 2) return true;
+  }
+  return false;
+}
+const crossBusy = (city, n, e) => (city.cross?.get(n * 100000 + e) ?? 0) > 0;
+
+/** The acceleration car c wants now. */
+function wantAcc(city, c, t) {
+  const S = city.S, E = S.edges[c.e];
+  const v0 = (c.emergency ? E.speed * 1.25 : E.speed * c.vf) * (c.kind === 'bus' ? 0.85 : 1);
+  let a = idmAcc(c.v, v0, Infinity, 0);
+  const L = laneList(city, c.e, c.dir, c.lane);
+  const k = L.indexOf(c);
+  const last = c.ri >= c.route.length - 1;
+  const front = c.s + c.len / 2;
+  // the car in front, on this lane or (near its end) on the next
+  if (k > 0) {
+    const q = L[k - 1];
+    a = Math.min(a, idmAcc(c.v, v0, q.s - c.s - (q.len + c.len) / 2, c.v - q.v));
+  } else if (!last && E.laneLen - c.s < 70) {
+    const [e2, d2] = c.route[c.ri + 1];
+    const L2 = city.lanes.get(laneKey(e2, d2, c.lanes[c.ri + 1]));
+    const q = L2?.at(-1);
+    if (q && q !== c) a = Math.min(a, idmAcc(c.v, v0, E.laneLen - c.s + turnInto(city, c, c.ri + 1).len + q.s - (q.len + c.len) / 2, c.v - q.v));
+  }
+  // the stop line (not once it is over it)
+  if (!last && c.s >= 0 && front < E.laneLen - 0.2) {
+    const toLine = E.laneLen - front;
+    if (toLine < 80 && mustStop(city, c, t, toLine)) a = Math.min(a, idmAcc(c.v, v0, toLine + IDM.s0 - 0.6, c.v));
+  }
+  // in a junction: people on the crossing it is turning across
+  if (c.s < 0 && c.inBox != null && crossBusy(city, c.inBox, c.e)) {
+    const stop = -(CROSS_W + 1.2);
+    if (front < stop) a = Math.min(a, idmAcc(c.v, v0, stop - front + IDM.s0 - 0.6, c.v));
+  }
+  // a bus stop
+  if (c.kind === 'bus' && c.stops) {
+    const st = c.stops.find((q) => q.ri === c.loopI && q.s > c.s - 0.5);
+    if (st && !c.dwellDone?.has(st)) a = Math.min(a, idmAcc(c.v, v0, st.s - c.s + IDM.s0, c.v));
+  }
+  // the end of its way
+  if (last && c.dest && !(c.kind === 'bus')) a = Math.min(a, idmAcc(c.v, v0, c.dest.s - c.s + IDM.s0 - 0.3, c.v));
+  return a;
+}
+
+/** Its point and heading now (into c.x, c.z, c.yaw). */
+const _p = [0, 0, 0, 0];
+export function carPose(city, c) {
+  const S = city.S;
+  if (c.man) {
+    const m = c.man;
+    alongPath(m.path, m.s, _p);
+    c.x = _p[0];
+    c.z = _p[1];
+    // (backing out of a car park's bay: its nose the other way)
+    const back = m.s < (m.back ?? 0) ? -1 : 1;
+    if (hyp(_p[2], _p[3]) > 0.5) c.yaw = Math.atan2(-_p[3] * back, _p[2] * back);
+    return;
+  }
+  if (c.state === 'parked' || !c.route) return;
+  if (c.s < 0 && c.ri > 0) {
+    const T = turnInto(city, c, c.ri);
+    alongPath(T, T.len + c.s, _p);
+  } else lanePos(S, c.e, c.dir, c.lane, c.s, _p);
+  c.x = _p[0];
+  c.z = _p[1];
+  c.yaw = Math.atan2(-_p[3], _p[2]);
+}
+
+/** On along its way by ds (to the next lane at the end of this one). */
+function advance(city, c, ds) {
+  const S = city.S;
+  c.s += ds;
+  if (c.inBox != null && c.s >= 0) {
+    S.nodes[c.inBox].box--;
+    c.inBox = null;
+  }
+  const E = S.edges[c.e];
+  if (c.s > E.laneLen && c.ri + 1 < c.route.length) {
+    const T = turnInto(city, c, c.ri + 1);
+    const over = c.s - E.laneLen;
+    const n = laneEnd(S, c.e, c.dir);
+    c.ri++;
+    const [e2, d2] = c.route[c.ri];
+    c.s = over - T.len;
+    moveLane(city, c, e2, d2, c.lanes[c.ri]);
+    if (c.inBox != null) S.nodes[c.inBox].box--;
+    c.inBox = n;
+    S.nodes[n].box++;
+    if (c.s >= 0) {
+      S.nodes[n].box--;
+      c.inBox = null;
+    }
+    // a bus round its loop: the loop again
+    if (c.kind === 'bus') {
+      c.loopI = (c.loopI + 1) % c.loopN;
+      if (c.ri >= c.route.length - 2) extendLoop(c);
+    }
+  }
+}
+
+/** The traffic, dtc s of the clock on, at clock second t. */
+export function stepTraffic(city, dtc, t) {
+  const n = Math.max(1, Math.ceil(dtc / SUB - 1e-9));
+  const h = dtc / n;
+  for (let k = 0; k < n; k++) subStep(city, h, t - dtc + (k + 1) * h);
+}
+
+function subStep(city, h, t) {
+  const S = city.S;
+  for (const L of city.lanes.values()) if (L.length > 1) L.sort((p, q) => q.s - p.s);
+  for (const c of city.cars) {
+    if (c.state === 'parked') {
+      if (c.ambient && t >= c.wait) {
+        const q = freeSlot(S, ...randomPoint(city));
+        if (q) driveCar(city, c, q);
+        else c.wait = t + 300;
+      }
+      continue;
+    }
+    if (c.state === 'out') {
+      stepOut(city, c, h, t);
+      continue;
+    }
+    if (c.state === 'in') {
+      const m = c.man;
+      m.s += 2.2 * h;
+      if (m.s >= m.path.len) {
+        c.man = null;
+        c.state = 'parked';
+        c.v = 0;
+        const q = c.dest.slot;
+        c.slot = q;
+        c.x = q.x;
+        c.z = q.z;
+        c.yaw = q.yaw;
+        c.log.push('parked');
+        if (c.ambient) c.wait = t + 300 + city.rand() * 2400;
+        const cb = c.onArrive;
+        c.onArrive = null;
+        c.dest = null;
+        cb?.(c, t);
+      }
+      continue;
+    }
+    if (c.state === 'scene') {
+      if (t >= c.wait) goBack(city, c);
+      continue;
+    }
+    if (c.phys) continue; // (the world's dynamics move it: syncPhysics)
+    if (c.state === 'stop') {
+      c.v = 0;
+      if (t >= c.wait) {
+        c.state = 'drive';
+        c.dwellDone.add(c.stopAt);
+      }
+      continue;
+    }
+    // drive
+    const a = wantAcc(city, c, t);
+    const v = Math.max(0, c.v + a * h);
+    advance(city, c, ((c.v + v) / 2) * h);
+    c.v = v;
+    arrived(city, c, t);
+  }
+}
+
+/** At the end of its way: into its bay, or there (a bus at its stop; the emergency services on the scene). */
+function arrived(city, c, t) {
+  if (c.kind === 'bus' && c.stops) {
+    const st = c.stops.find((q) => q.ri === c.loopI && Math.abs(q.s - c.s) < 1.5);
+    if (st && c.v < 0.3 && !c.dwellDone.has(st)) {
+      c.state = 'stop';
+      c.stopAt = st;
+      c.wait = t + 20;
+      c.log.push('stop');
+    }
+    if (c.dwellDone.size > 0 && !st) c.dwellDone.clear();
+    return;
+  }
+  if (c.ri < c.route.length - 1 || !c.dest) return;
+  if (c.s < c.dest.s - 1.2 || c.v > 0.6) return;
+  if (c.dest.slot) {
+    leaveLanes(city, c);
+    c.state = 'in';
+    c.v = 0;
+    c.man = { path: c.dest.slot.path, s: 0 };
+    c.log.push('parking');
+  } else if (c.emergency) {
+    c.state = 'scene';
+    c.v = 0;
+    c.wait = t + 900;
+    c.log.push('on scene');
+    c.onArrive?.(c, t);
+  } else {
+    c.state = 'stop';
+    c.v = 0;
+    c.wait = Infinity;
+    const cb = c.onArrive;
+    c.onArrive = null;
+    cb?.(c, t);
+  }
+}
+
+/** Out of its bay: when the lane is clear behind, along its way in backwards, and on to the lane. */
+function stepOut(city, c, h, t) {
+  const q = c.man?.from ?? c.slot;
+  if (!c.man) {
+    if (!q) {
+      // (no bay: straight onto its lane)
+      c.state = 'drive';
+      planRoute(city, c);
+      moveLane(city, c, c.e, c.dir, c.lanes[0]);
+      return;
+    }
+    // the lane clear for 25 m behind where it joins it
+    const L = laneList(city, q.e, q.dir, city.S.edges[q.e].perDir - 1);
+    if (L.some((o) => o.s > q.joinS - 25 && o.s < q.joinS + 8)) return;
+    c.man = { path: q.out, s: 0, back: q.backOut, from: q };
+    q.car = null;
+    c.slot = null;
+    c.log.push('pulling out');
+  }
+  const m = c.man;
+  m.s += 2.2 * h;
+  if (m.s >= m.path.len) {
+    c.man = null;
+    c.e = q.e;
+    c.dir = q.dir;
+    c.s = q.joinS;
+    c.v = 2;
+    c.state = 'drive';
+    planRoute(city, c);
+    moveLane(city, c, c.e, c.dir, c.lanes[0]);
+    c.log.push('driving');
+  }
+}
+
+/** A point somewhere in the city (for a car going nowhere in particular). */
+function randomPoint(city) {
+  const B = city.layout.buildings;
+  const b = B[Math.floor(city.rand() * B.length)];
+  return b ? [b.x + city.S.O[0], b.z + city.S.O[2]] : [city.S.nodes[0].x, city.S.nodes[0].z];
+}
+
+/* ------------------------------------------------------------------ buses */
+
+/** A bus round a loop of the roads (out to the farthest junction from its start and back), stops every ~180 m. */
+export function addBus(city, n0 = 0) {
+  const S = city.S;
+  const N = S.nodes;
+  let far = 0, fd = 0;
+  for (const n of N) {
+    const d = hyp(n.x - N[n0].x, n.z - N[n0].z);
+    if (d > fd && n.deg >= 2) {
+      fd = d;
+      far = n.i;
+    }
+  }
+  const e0 = N[n0].edges[0];
+  const d0 = dirFrom(S, e0, n0);
+  const eb = N[far].edges[0];
+  const go = carRoute(S, e0, d0, eb, -dirFrom(S, eb, far));
+  const back = go && carRoute(S, eb, dirFrom(S, eb, far), e0, -d0);
+  if (!go || !back || go.length + back.length < 4) return null;
+  const loop = [...go, ...back];
+  const c = addCar(city, null, { kind: 'bus', color: '#d8a21a' });
+  c.e = e0;
+  c.dir = d0;
+  c.s = 2;
+  c.state = 'drive';
+  c.loop = loop;
+  c.route = loop.slice();
+  c.loopN = loop.length;
+  c.loopI = 0;
+  c.dest = null;
+  c.lanes = c.route.map(([e]) => S.edges[e].perDir - 1);
+  c.turns = [];
+  c.stops = [];
+  let acc = 0;
+  loop.forEach(([e], i) => {
+    const L = S.edges[e].laneLen;
+    if (L > 25 && acc > 150) {
+      c.stops.push({ ri: i, s: L * 0.55 });
+      acc = 0;
+    }
+    acc += L;
+  });
+  c.dwellDone = new Set();
+  moveLane(city, c, e0, d0, c.lanes[0]);
+  return c;
+}
+function extendLoop(c) {
+  // (its route the loop over again: the items it has done dropped, the turns' cache with them)
+  const done = c.ri;
+  c.route = [...c.route.slice(done), ...c.loop];
+  c.lanes = [...c.lanes.slice(done), ...c.loop.map(() => c.lanes[0])];
+  c.turns = c.turns.slice(done);
+  c.ri = 0;
+}
+
+/* ------------------------------------------------------------------ the emergency services */
+
+/**
+ * Send the fire brigade or the police (service 'fire' | 'police') to point p: from its station
+ * (a building of that kind: its door's road) to the road nearest p. Returns the vehicle.
+ */
+export function dispatch(city, service, p) {
+  const S = city.S;
+  const st = city.layout.buildings.findIndex((b) => b.kind === service);
+  const b = city.layout.buildings[st];
+  const at = b ? [b.entrances?.[0]?.p?.[0] ?? b.x, b.entrances?.[0]?.p?.[1] ?? b.z] : [S.nodes[0].x - S.O[0], S.nodes[0].z - S.O[2]];
+  const f0 = footOf(S, at[0] + S.O[0], at[1] + S.O[2], b?.entrances?.[0]?.road);
+  const c = addCar(city, null, { kind: service, color: service === 'fire' ? '#b3141b' : '#f4f4f4', emergency: true });
+  c.e = f0.e;
+  c.dir = f0.side === 0 ? 1 : -1;
+  const E = S.edges[c.e];
+  c.s = Math.max(1, Math.min(E.laneLen - 1, c.dir > 0 ? f0.t - E.trimA : E.len - f0.t - E.trimB));
+  c.home = { e: c.e, dir: c.dir, s: c.s };
+  const f1 = footOf(S, p[0], p[2]);
+  const E1 = S.edges[f1.e];
+  const d1 = f1.side === 0 ? 1 : -1;
+  const s1 = Math.max(4, Math.min(E1.laneLen - 4, d1 > 0 ? f1.t - E1.trimA : E1.len - f1.t - E1.trimB));
+  c.state = 'drive';
+  c.dest = { e: f1.e, dir: d1, s: s1, slot: null };
+  planRoute(city, c);
+  moveLane(city, c, c.e, c.dir, c.lanes[0]);
+  c.log.push(`dispatched to ${p.map((v) => v.toFixed(0)).join(', ')}`);
+  city.events?.push({ type: 'dispatch', service, pos: p.slice(), car: c.id });
+  return c;
+}
+function goBack(city, c) {
+  c.state = 'drive';
+  c.dest = { ...c.home, slot: null };
+  c.onArrive = (car) => removeCar(city, car);
+  planRoute(city, c);
+  if (!c.inLane) moveLane(city, c, c.e, c.dir, c.lanes[0]);
+}
+export function removeCar(city, c) {
+  leaveLanes(city, c);
+  if (c.slot) c.slot.car = null;
+  if (c.dest?.slot) c.dest.slot.car = null;
+  if (c.phys) dropPhysics(city, c);
+  city.cars.splice(city.cars.indexOf(c), 1);
+}
+
+/* ------------------------------------------------------------------ near the player: the world's car */
+
+/**
+ * The cars within `r` m of the focus driven by the world's car dynamics (sim/cars.js), at most
+ * `max` of them (the nearest; only while the clock runs at real time); the others by the lane
+ * model. The switch keeps its place, heading and speed.
+ */
+export function syncPhysics(city, sim, focus, { r = 90, max = 8, real = true } = {}) {
+  const w = sim?.world;
+  if (!w) return;
+  const want = new Set();
+  if (real && focus) {
+    const near = [];
+    for (const c of city.cars) {
+      if (c.state !== 'drive' || c.man) continue;
+      const d = hyp(c.x - focus[0], c.z - focus[2]);
+      if (d < (c.phys ? r + 10 : r)) near.push([d, c]);
+    }
+    near.sort((a, b) => a[0] - b[0]);
+    for (let k = 0; k < Math.min(max, near.length); k++) want.add(near[k][1]);
+  }
+  for (const c of city.cars) {
+    if (c.phys && !want.has(c)) dropPhysics(city, c);
+    else if (!c.phys && want.has(c)) makePhysics(city, sim, c);
+  }
+  for (const c of city.cars) if (c.phys) followPhysics(city, c);
+}
+
+function makePhysics(city, sim, c) {
+  const w = sim.world;
+  initCarsOnce(w);
+  const y = city.S.y;
+  const P = newCar({ powertrain: 'electric', bodyColor: c.color }, { x: c.x, y, z: c.z, yaw: c.yaw, id: `city-${c.id}`, suv: false });
+  P.vx = c.v * Math.cos(c.yaw);
+  P.vz = -c.v * Math.sin(c.yaw);
+  P.u = c.v;
+  P.running = true;
+  P.mode = 'D';
+  P.world = w;
+  P.city = c;
+  const driver = c.owner?.rec ?? { mass: 75, p: [c.x, y, c.z], health: 100, cityDriver: true, side: 'neutral' };
+  boardCar(P, driver, 0);
+  c.driver = driver;
+  driveTo(P, [c.x, y, c.z], { speed: c.v, radius: 0.5, through: true });
+  w.cars.push(P);
+  c.phys = P;
+  c.physPathAt = -1e9;
+  c.log.push('dynamics on');
+}
+
+function dropPhysics(city, c) {
+  const P = c.phys;
+  const w = P.world;
+  if (w?.cars) {
+    const k = w.cars.indexOf(P);
+    if (k >= 0) w.cars.splice(k, 1);
+  }
+  if (c.driver) leaveCar(P, c.driver);
+  c.v = Math.max(0, P.u);
+  c.phys = null;
+  c.log.push('dynamics off');
+}
+
+function initCarsOnce(w) {
+  w.cars ??= [];
+}
+
+/** Its lane position from where the dynamics have put it; its route ahead and the speed it should go to the driver. */
+function followPhysics(city, c) {
+  const S = city.S, P = c.phys;
+  c.x = P.x;
+  c.z = P.z;
+  c.yaw = P.yaw;
+  c.v = Math.max(0, P.u);
+  // where it is along its lane (or the turn into it)
+  const st = lanePos(S, c.e, c.dir, c.lane, 0);
+  const sl = (P.x - st[0]) * st[2] + (P.z - st[1]) * st[3];
+  let s;
+  if (c.s < 0 && c.ri > 0 && sl < 0) {
+    const T = turnInto(city, c, c.ri);
+    let bi = 0, bd = Infinity;
+    for (let i = 0; i < T.x.length; i++) {
+      const d = hyp(T.x[i] - P.x, T.z[i] - P.z);
+      if (d < bd) {
+        bd = d;
+        bi = i;
+      }
+    }
+    s = T.cum[bi] - T.len;
+  } else s = sl;
+  advance(city, c, s - c.s);
+  // the speed it should go (the lane model's), and its points ahead
+  const a = wantAcc(city, c, city.t);
+  const D = P.drive;
+  D.speed = Math.max(0, Math.min(S.edges[c.e].speed * 1.1, c.v + a * 0.8));
+  if (a < -3 && c.v < 2) D.speed = 0;
+  if (Math.abs(c.s - (c.physPathS ?? -1e9)) > 12 || c.ri !== c.physPathRi || D.done) {
+    const pts = aheadPoints(city, c, 70);
+    D.path = pts;
+    D.i = 0;
+    D.target = pts.at(-1).slice();
+    D.done = false;
+    D.gates = [];
+    D.gi = 0;
+    c.physPathS = c.s;
+    c.physPathRi = c.ri;
+  }
+  arrived(city, c, city.t);
+}
+
+/** Points along its way from where it is, `dist` m on: [[x, y, z]…]. */
+function aheadPoints(city, c, dist) {
+  const S = city.S, y = S.y;
+  const out = [];
+  let ri = c.ri, s = c.s, left = dist;
+  const p = [0, 0, 0, 0];
+  while (left > 0 && ri < c.route.length) {
+    const [e, d] = c.route[ri];
+    if (s < 0 && ri > 0) {
+      const T = turnInto(city, c, ri);
+      for (let q = T.len + s; q < T.len && left > 0; q += 3, left -= 3) {
+        alongPath(T, q, p);
+        out.push([p[0], y, p[1]]);
+      }
+      s = 0;
+    }
+    const L = S.edges[e].laneLen;
+    const end = ri === c.route.length - 1 && c.dest ? Math.min(L, c.dest.s) : L;
+    for (; s <= end && left > 0; s += 5, left -= 5) {
+      lanePos(S, e, d, c.lanes[ri], s, p);
+      out.push([p[0], y, p[1]]);
+    }
+    if (ri + 1 >= c.route.length) break;
+    ri++;
+    s = -turnInto(city, c, ri).len;
+  }
+  if (out.length < 2) {
+    lanePos(S, c.e, c.dir, c.lane, c.s + 3, p);
+    out.push([p[0], y, p[1]]);
+  }
+  return out;
+}

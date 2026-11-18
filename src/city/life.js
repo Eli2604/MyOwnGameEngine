@@ -1,0 +1,1312 @@
+import { rng } from './layout.js';
+import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from './streets.js';
+import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from './indoor.js';
+import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch } from './traffic.js';
+import { dayOf } from '../sim/sky.js';
+import { toggleDoor } from '../sim/doors.js';
+import { F_BURNING } from '../sim/world.js';
+
+/**
+ * The city's life (PLAN3: "people really live in it, have day and night chores and traffic"):
+ * its residents, their days by the world's clock, and its traffic (src/city/traffic.js), on the
+ * city's layout (src/city/layout.js) placed in the world at `origin`.
+ *
+ *   const city = cityLife(sim, layout, { residents: 400, cars: 120, seed: 1, origin: [x, y, z] })
+ *   stepCity(sim, dt)      (sim/simulation.js, each step, while world.city is there)
+ *
+ * The residents (civilians: side 'neutral', nobody's enemy): each has a home (a flat, a house:
+ * a bed in it), most adults a job (an office desk, a shop's counter, a classroom, a ward, the
+ * police or the fire station), the children their school, some a car (parked near home). Each day
+ * a plan by the clock (sim.weather's time and date: the day of the week from the date):
+ *   - a working day: up, cooking and breakfast, to work (on foot; by car if it is far and the car
+ *     is near), work at the desk, lunch (at the desk or in a café), work, maybe the shop or the
+ *     park on the way home, cooking and dinner, the evening (the TV on the sofa, reading), bed;
+ *   - shifts: the hospital's and the police's early, late and night shifts (the night: 22:00 to
+ *     06:00, then home to sleep in the day), the fire station's 24 hours every third day (sleeping
+ *     in its dormitory);
+ *   - children: school from 08:30 to 15:15 on weekdays; the retired and those without a job: a
+ *     walk in the park, the shops, a café, a nap; the weekend: up late, the shops, the park.
+ * They go from place to place on their ways: inside, from their spot through the rooms' doors
+ * and down the stairs (src/city/indoor.js) to the building's door, along the pavements, over
+ * the crossings (on a lit one when it is theirs to cross; a zebra when no car is close), in at
+ * the other door and up to where they are going. They sit at desks, tables and sofas (sitChair,
+ * deskSit), lie in bed (sleep), stand at a counter or a stove.
+ *
+ * Danger: a fire (seen by its burning voxels, a hot or smoky spot where one is, an ignition), an
+ * explosion, gunfire (ai/perception.js noises): those within its reach run from it, out of their
+ * building and along the pavements to a safe distance (a flee field: from every pavement point,
+ * the way to safety), wait there a while and only go back once it is over; the first to see it
+ * calls the fire brigade or the police (world.events: { type: 'call', service }), who come
+ * (src/city/traffic.js dispatch).
+ *
+ * Level of detail: every resident's place is a function of the clock (where it is in its plan:
+ * at a spot, or s along a way at its walking speed: no pathfinding, no physics); the nearest to
+ * the player (within ~80 m, at most 32) are also people of the world (world.enemies records,
+ * drawn by render/enemies.js as civilians), who wait at the crossings, open the doors they pass
+ * and are hurt like anyone. Switching keeps the place (the s along the way). Likewise the cars:
+ * the nearest under the world's car dynamics (traffic.js syncPhysics), the rest on their lanes.
+ */
+
+export const LIFE = { nearR: 80, maxNear: 32, lodEvery: 0.25, walk: [1.15, 1.5], run: 3.3, physR: 70, maxPhys: 4 };
+const DAY = 86400;
+const hyp = Math.hypot;
+const NAMES = ['Anna', 'Ben', 'Clara', 'David', 'Emma', 'Felix', 'Grace', 'Hugo', 'Iris', 'Jack', 'Kate', 'Leo', 'Mia', 'Noah', 'Olivia', 'Paul', 'Rosa', 'Sam', 'Tara', 'Victor', 'Wendy', 'Yusuf', 'Zoe', 'Omar', 'Lena', 'Marco', 'Nina', 'Eli', 'Sofia', 'Tom', 'Lucy', 'Jonas', 'Amira', 'Pieter', 'Hana', 'Ivan', 'Julia', 'Kofi', 'Lars', 'Maya'];
+const SURN = ['Smith', 'Jansen', 'Rossi', 'Novak', 'Khan', 'Garcia', 'Müller', 'Dubois', 'Peeters', 'Kowalski', 'Silva', 'Brown', 'Nguyen', 'Haddad', 'Larsen', 'Moreau', 'Costa', 'Ivanov', 'Okafor', 'Bakker'];
+const SKIN = ['light', 'medium', 'tan', 'dark'];
+const HAIR = ['short', 'long', 'ponytail', 'short', 'beard', 'none'];
+const CLOTH = [[0.2, 0.24, 0.36], [0.45, 0.12, 0.12], [0.32, 0.32, 0.3], [0.15, 0.3, 0.2], [0.55, 0.45, 0.3], [0.12, 0.12, 0.14], [0.6, 0.6, 0.62], [0.25, 0.35, 0.55], [0.5, 0.3, 0.4], [0.4, 0.42, 0.2]];
+/** A civilian's kit (ai/loadout.js): nothing in his hands, no armour, no pack. */
+export const CIVIL_KIT = { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false };
+
+/* ------------------------------------------------------------------ setting up */
+
+export function cityLife(sim, layout, o = {}) {
+  const w = sim?.world ?? null;
+  // (a city kept going while one is away from it: the same city again, its people where they are)
+  const key = o.persist ? `${o.seed ?? 1}|${layout.size ?? ''}|${layout.buildings?.length}` : null;
+  if (key && LIVE.has(key)) return attach(LIVE.get(key), sim, null);
+  // (each building with its frame: a contract-only layout's from its footprint)
+  layout = { ...layout, buildings: (layout.buildings ?? []).map(framed) };
+  const opts = { residents: 300, cars: 100, seed: 1, origin: [0, 0, 0], buses: true, ...o };
+  const S = buildStreets(layout, opts.origin);
+  const city = {
+    sim, layout, S, opts, rand: rng(opts.seed * 7919 + 13), seed: opts.seed,
+    residents: [], incidents: [], events: [], cross: new Map(), stats: { near: 0, phys: 0 },
+    year: sim?.weather?.year ?? 2026, lodT: 0, evSeen: w?.events?.length ?? 0, noiseSeen: w?.noises?.length ?? 0,
+    floorLift: opts.floorLift ?? 0,
+  };
+  city.t = clockOf(sim, city) ?? 10 * 3600;
+  initTraffic(city);
+  places(city);
+  populate(city);
+  if (w) {
+    w.city = city;
+    w.cars ??= [];
+  }
+  city.view = null;
+  if (key) LIVE.set(key, city);
+  return city;
+}
+
+/** The cities kept going (persist: a world of places, src/portCity.js), by their seed and size. */
+const LIVE = new Map();
+
+/**
+ * The city stepped by another simulation: its own place again (view null), or the inside of
+ * one of its buildings (a place of its own: src/city/cityPlace.js interiorPlaces, zone
+ * `city-<building id>`, a band of floors from `lo`). Its people and traffic go on by their
+ * plans; the near ones are those in that building on those floors (their records in the
+ * interior's frame: the building unturned, its middle at (W/2 + 2, D/2 + 1.5), floor lo on the
+ * interior's ground).
+ */
+function attach(city, sim, view) {
+  const w = sim?.world;
+  for (const c of city.cars) if (c.phys) dropPhysicsOf(c);
+  for (const r of city.residents) {
+    if (r.rec && !r.dead) {
+      const L = r.trip?.legs[r.trip.li];
+      if (L && L.kind !== 'drive') L.t0 = city.t - L.s / L.speed;
+      r.near = false;
+      r.waiting = false;
+    }
+    r.rec = null;
+  }
+  city.sim = sim;
+  city.view = view;
+  city.evSeen = w?.events?.length ?? 0;
+  city.noiseSeen = w?.noises?.length ?? 0;
+  city.fireScan = null;
+  city.doorsOpened = [];
+  if (w) {
+    w.city = city;
+    w.cars ??= [];
+  }
+  return city;
+}
+function dropPhysicsOf(c) {
+  const P = c.phys, w = P.world;
+  const k = w?.cars?.indexOf(P) ?? -1;
+  if (k >= 0) w.cars.splice(k, 1);
+  c.v = Math.max(0, P.u);
+  c.phys = null;
+}
+
+/**
+ * The live city whose building `zoneKey` (`city-<id>` or `city-<id>-<lo>`) is: its inside now
+ * the simulation's world (o.ground: the interior's ground level; o.floors: the band's). Returns
+ * the city, or null (no such city going).
+ */
+export function cityInterior(sim, zoneKey, o = {}) {
+  const m = /^city-(.+?)(?:-(\d+))?$/.exec(zoneKey ?? '');
+  if (!m) return null;
+  for (const city of LIVE.values()) {
+    const bi = city.layout.buildings.findIndex((b) => b.id === m[1]);
+    if (bi < 0) continue;
+    const b = city.layout.buildings[bi];
+    const B = buildingIn(city, bi);
+    const lo = Number(m[2] ?? 0), n = Math.max(1, o.floors ?? b.floors - lo);
+    const y0 = o.ground ?? 0;
+    const a = ((b.rotation ?? 0) * Math.PI) / 180;
+    const view = {
+      kind: 'interior', bi, lo, hi: lo + n,
+      to: (p) => {
+        const q = B.toB(p[0], p[2]);
+        return [q[0] + b.width / 2 + 2, y0 + p[1] - B.y0 - lo * B.H, q[1] + b.depth / 2 + 1.5];
+      },
+      from: (p) => {
+        const q = B.W(p[0] - b.width / 2 - 2, p[2] - b.depth / 2 - 1.5);
+        return [q[0], p[1] - y0 + B.y0 + lo * B.H, q[1]];
+      },
+      yaw: -a,
+      has: (r) => {
+        const q = B.toB(r.p[0], r.p[2]);
+        const f = (r.p[1] - B.y0) / B.H;
+        return Math.abs(q[0]) < b.width / 2 + 0.3 && Math.abs(q[1]) < b.depth / 2 + 0.3 && f > lo - 0.3 && f < lo + n - 0.05;
+      },
+    };
+    return attach(city, sim, view);
+  }
+  return null;
+}
+/** A point of the city (its place's frame) in the frame of the world stepping it now, and back. */
+const toView = (city, p) => (city.view ? city.view.to(p) : p);
+const fromView = (city, p) => (city.view ? city.view.from(p) : p);
+
+/** The world's clock as seconds since the year's first midnight (null: no clock). */
+function clockOf(sim, city) {
+  const W = sim?.weather;
+  if (!W || !Number.isFinite(W.time)) return null;
+  const day = Number.isFinite(W.day) ? W.day : dayOf(W);
+  city.year = W.year ?? city.year;
+  return (day - 1) * DAY + W.time * 3600;
+}
+/** The day of the week (0 Sunday) of the clock's day index (0: 1 January). */
+export function weekday(city, dayIdx) {
+  return new Date(Date.UTC(city.year, 0, dayIdx + 1)).getUTCDay();
+}
+export const hourOf = (t) => (((t % DAY) + DAY) % DAY) / 3600;
+
+/** Where the city's work, shops and parks are. */
+function places(city) {
+  const L = city.layout;
+  city.jobs = [];
+  city.homes = [];
+  city.shops = [];
+  city.schools = [];
+  L.buildings.forEach((b, bi) => {
+    for (const u of b.units ?? []) {
+      const use = u.use ?? (u.kind === 'flat' ? 'home' : u.kind);
+      if (u.kind === 'flat' || use === 'home') city.homes.push({ bi, unit: u.id, beds: Math.max(1, u.beds ?? 1) });
+      else if (use === 'shop') {
+        city.shops.push({ bi, unit: u.id, centre: b.district === 'centre' });
+        city.jobs.push({ bi, unit: u.id, kind: 'shop', n: 2 });
+      } else if (use === 'classroom') {
+        city.schools.push({ bi, unit: u.id });
+        city.jobs.push({ bi, unit: u.id, kind: 'teacher', n: 1 });
+      } else if (use === 'ward') city.jobs.push({ bi, unit: u.id, kind: 'nurse', n: 3 });
+      else if (use === 'reception') city.jobs.push({ bi, unit: u.id, kind: b.kind === 'hospital' ? 'nurse' : 'office', n: 2 });
+      else if (use === 'cells') continue;
+      else if (b.kind === 'police') city.jobs.push({ bi, unit: u.id, kind: 'police', n: Math.max(2, Math.min(6, u.desks ?? 2)) });
+      else if (b.kind === 'fire') city.jobs.push({ bi, unit: u.id, kind: 'fire', n: 4 });
+      else city.jobs.push({ bi, unit: u.id, kind: 'office', n: Math.max(1, Math.min(12, u.desks ?? 2)) });
+    }
+  });
+  city.parks = (L.parks ?? []).map((p) => p.poly);
+  if (!city.parks.length) city.parks = (L.blocks ?? []).filter((b) => b.use === 'park').map((b) => b.poly);
+}
+
+/** The residents: households in the homes, jobs, schools, cars; and the other cars and the buses. */
+function populate(city) {
+  const R = city.rand, o = city.opts, S = city.S;
+  const homes = city.homes.slice();
+  for (let k = homes.length - 1; k > 0; k--) {
+    const m = Math.floor(R() * (k + 1));
+    [homes[k], homes[m]] = [homes[m], homes[k]];
+  }
+  const jobs = [];
+  for (const j of city.jobs) for (let k = 0; k < j.n; k++) jobs.push({ ...j, k });
+  for (let k = jobs.length - 1; k > 0; k--) {
+    const m = Math.floor(R() * (k + 1));
+    [jobs[k], jobs[m]] = [jobs[m], jobs[k]];
+  }
+  let ji = 0, hi = 0, schoolK = 0;
+  const N = o.residents;
+  while (city.residents.length < N && homes.length) {
+    const h = homes[hi++ % homes.length];
+    const size = Math.max(1, Math.min(h.beds + (R() < 0.3 ? 1 : 0), 1 + Math.floor(R() * 4)));
+    for (let m = 0; m < size && city.residents.length < N; m++) {
+      const i = city.residents.length;
+      const age = m === 0 ? (R() < 0.18 ? 'senior' : 'adult') : R() < 0.35 ? 'child' : R() < 0.15 ? 'senior' : 'adult';
+      const r = {
+        id: `r${i}`, i, name: `${NAMES[Math.floor(R() * NAMES.length)]} ${SURN[Math.floor(R() * SURN.length)]}`, age,
+        home: { bi: h.bi, unit: h.unit }, hh: m, seed: Math.floor(R() * 1e9), job: null, school: null, car: null,
+        speed: age === 'senior' ? 1.0 + R() * 0.2 : LIFE.walk[0] + R() * (LIFE.walk[1] - LIFE.walk[0]),
+        looks: { outfit: '#555555', outfitAmount: 1, skin: SKIN[Math.floor(R() * 4)], hair: age === 'senior' && R() < 0.5 ? 'short' : HAIR[Math.floor(R() * HAIR.length)], hairColour: age === 'senior' ? '#b8b4ac' : ['#2a1d12', '#5a3a1e', '#c9a25a', '#151210', '#7a3a1a'][Math.floor(R() * 5)], tattoos: false, chains: false, ropes: false },
+        cloth: CLOTH[Math.floor(R() * CLOTH.length)],
+        p: [0, 0, 0], yaw: 0, plan: [], planDay: -1, cur: null, trip: null, rec: null, near: false, inside: true, log: [], dead: false,
+      };
+      if (age === 'adult' && ji < jobs.length && R() < 0.88) {
+        const J = jobs[ji++];
+        const shift = J.kind === 'nurse' || J.kind === 'police' ? ['early', 'late', 'night'][J.k % 3] : J.kind === 'fire' ? '24h' : 'day';
+        r.job = { ...J, shift, rota: J.k % 3 };
+      }
+      if (age === 'child' && city.schools.length) r.school = { ...city.schools[schoolK % city.schools.length], k: Math.floor(schoolK++ / city.schools.length) };
+      city.residents.push(r);
+    }
+  }
+  // cars: about 60% of them the residents' (those with a job first), parked near home; the rest drive about
+  const owners = city.residents.filter((r) => r.age === 'adult' && r.hh === 0 && r.job).concat(city.residents.filter((r) => r.age === 'adult' && r.hh === 0 && !r.job));
+  const nOwn = Math.min(owners.length, Math.round(o.cars * 0.6));
+  for (let k = 0; k < nOwn; k++) {
+    const r = owners[k];
+    const B = buildingIn(city, r.home.bi);
+    const E = entranceFor(B, r.home.unit);
+    const q = freeSlot(S, E.p[0], E.p[1], 60);
+    if (!q) break;
+    r.car = addCar(city, q, { kind: R() < 0.3 ? 'suv' : 'car', owner: r });
+  }
+  for (let k = city.cars.length; k < o.cars; k++) {
+    const b = city.layout.buildings[Math.floor(R() * city.layout.buildings.length)];
+    const q = b && freeSlot(S, b.x + S.O[0], b.z + S.O[2], 60);
+    if (!q) break;
+    const c = addCar(city, q, { kind: R() < 0.25 ? 'suv' : 'car' });
+    c.ambient = true;
+    c.wait = city.t + R() * 900;
+  }
+  if (o.buses && S.edges.length > 8) {
+    const b1 = addBus(city, 0);
+    if (b1 && S.nodes.length > 12) addBus(city, Math.floor(S.nodes.length / 2));
+  }
+  for (const r of city.residents) resync(city, r, city.t);
+}
+
+/* ------------------------------------------------------------------ places */
+
+function pick(R, list) {
+  return list[Math.floor(R() * list.length)];
+}
+
+/** A resident's place at home for what he is doing: { kind: 'in', bi, unit, room, p, yaw, anim }. */
+function homePlace(city, r, what) {
+  const H = (r.homeAt ??= {});
+  return (H[what] ??= homeSpot(city, r, what));
+}
+function homeSpot(city, r, what) {
+  const B = buildingIn(city, r.home.bi);
+  const rooms = unitRooms(B, r.home.unit);
+  const by = (k) => rooms.filter((q) => q.kind === k);
+  const beds = rooms.filter((q) => q.beds > 0 && (q.kind === 'bedroom' || q.kind === 'living'));
+  const living = by('living')[0] ?? rooms[0];
+  const kitchen = by('kitchen')[0] ?? living;
+  let room, spot;
+  if (what === 'sleep') {
+    room = beds.length ? beds[Math.floor(r.hh / 2) % beds.length] : living;
+    spot = spotIn(B, room, 'bed');
+    // (two to a bed: side by side)
+    if (r.hh % 2) spot.p = [spot.p[0] + Math.cos(spot.yaw) * 0.7, spot.p[1], spot.p[2] - Math.sin(spot.yaw) * 0.7];
+    spot.p[1] += 0.45;
+  } else if (what === 'cook') {
+    room = kitchen;
+    spot = spotIn(B, room, 'cook');
+  } else if (what === 'meal') {
+    room = by('living').length ? living : kitchen;
+    spot = spotIn(B, room, 'table', r.hh);
+    spot.p = [spot.p[0] + (r.hh - 1) * 0.6, spot.p[1], spot.p[2]];
+  } else if (what === 'read') {
+    room = by('study')[0] ?? living;
+    spot = spotIn(B, room, 'read', r.hh);
+  } else {
+    room = living;
+    spot = spotIn(B, room, 'sofa', r.hh);
+    spot.p = [spot.p[0] + Math.sin(spot.yaw + Math.PI / 2) * (r.hh - 1) * 0.55, spot.p[1], spot.p[2] + Math.cos(spot.yaw + Math.PI / 2) * (r.hh - 1) * 0.55];
+  }
+  return { kind: 'in', bi: r.home.bi, unit: r.home.unit, room: room.id, p: spot.p, yaw: spot.yaw, anim: what === 'sleep' ? 'sleep' : spot.anim };
+}
+
+/** At work: a desk, a counter, by a bed in a ward, a classroom's front; the fire station's dormitory at night. */
+function jobPlace(city, J, k = 0, what = null) {
+  const C = (J.at ??= {});
+  return (C[`${k}|${what}`] ??= jobSpot(city, J, k, what));
+}
+function jobSpot(city, J, k, what) {
+  const B = buildingIn(city, J.bi);
+  const rooms = unitRooms(B, J.unit);
+  const R0 = rooms.find((q) => ['office', 'classroom', 'ward', 'shop', 'garage', 'dorm', 'cell'].includes(q.kind)) ?? rooms[0];
+  let spot;
+  if (what === 'sleep') {
+    const dorm = [...B.rooms.values()].find((q) => q.kind === 'dorm') ?? R0;
+    spot = spotIn(B, dorm, 'rowBed', k);
+    spot.anim = 'sleep';
+    spot.p[1] += 0.45;
+    return { kind: 'in', bi: J.bi, unit: J.unit, room: dorm.id, p: spot.p, yaw: spot.yaw, anim: 'sleep' };
+  }
+  if (J.kind === 'office' || J.kind === 'police') spot = spotIn(B, R0, 'desk', k);
+  else if (J.kind === 'teacher') spot = spotIn(B, R0, 'counter', k);
+  else if (J.kind === 'shop') spot = spotIn(B, R0, k ? 'stand' : 'counter', k);
+  else if (J.kind === 'nurse') spot = spotIn(B, R0, 'bedside', k);
+  else spot = spotIn(B, R0, 'stand', k);
+  if (J.kind === 'teacher') spot.anim = 'idle';
+  return { kind: 'in', bi: J.bi, unit: J.unit, room: spot.room, p: spot.p, yaw: spot.yaw, anim: spot.anim };
+}
+
+function schoolPlace(city, r) {
+  const s = r.school;
+  const B = buildingIn(city, s.bi);
+  const room = unitRooms(B, s.unit).find((q) => q.kind === 'classroom') ?? unitRooms(B, s.unit)[0];
+  const spot = spotIn(B, room, 'desk', s.k);
+  return { kind: 'in', bi: s.bi, unit: s.unit, room: room.id, p: spot.p, yaw: spot.yaw, anim: 'deskSit' };
+}
+
+/** A shop (the nearest few to `near`, one of them), browsing its aisles; a café: a table in a shop of the centre. */
+function shopPlace(city, R, near, cafe = false) {
+  const list = cafe ? city.shops.filter((q) => q.centre).concat(city.shops).slice(0, Math.max(3, city.shops.filter((q) => q.centre).length)) : city.shops;
+  if (!list.length) return null;
+  const L = city.layout.buildings;
+  const O = city.S.O;
+  const sorted = list.map((q) => [hyp(L[q.bi].x + O[0] - near[0], L[q.bi].z + O[2] - near[2]), q]).sort((a, b) => a[0] - b[0]);
+  const q = sorted[Math.floor(R() * Math.min(3, sorted.length))][1];
+  const B = buildingIn(city, q.bi);
+  const room = unitRooms(B, q.unit)[0];
+  const spot = spotIn(B, room, cafe ? 'table' : 'stand', Math.floor(R() * 50));
+  return { kind: 'in', bi: q.bi, unit: q.unit, room: room.id, p: spot.p, yaw: spot.yaw, anim: cafe ? 'sitChair' : 'idle' };
+}
+
+/** A spot in the park (a bench: sitting, or standing about), else on a pavement nearby. */
+function parkPlace(city, R) {
+  const O = city.S.O;
+  if (!city.parks.length) return null;
+  const poly = pick(R, city.parks);
+  const xs = poly.map((q) => q[0]), zs = poly.map((q) => q[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const x = x0 + 3 + R() * Math.max(0, x1 - x0 - 6), z = z0 + 3 + R() * Math.max(0, z1 - z0 - 6);
+  return { kind: 'out', p: [x + O[0], city.S.y, z + O[2]], yaw: R() * 6.28, anim: R() < 0.5 ? 'sitChair' : 'idle' };
+}
+
+
+/* ------------------------------------------------------------------ the day's plan */
+
+/**
+ * The plan of one day (dayIdx: days since 1 January) for a resident: activities { kind, place,
+ * from, to } (clock seconds), from midnight to midnight, each one's `to` the moment he sets off
+ * for the next.
+ */
+export function dayPlan(city, r, dayIdx) {
+  const R = rng((r.seed ^ (dayIdx * 2654435761)) >>> 0);
+  const dow = weekday(city, dayIdx);
+  const weekend = dow === 0 || dow === 6;
+  const t0 = dayIdx * DAY;
+  const out = [];
+  const j = (m) => (R() - 0.5) * 2 * m; // ±m hours
+  const home = (w) => homePlace(city, r, w);
+  const add = (kind, place, from, to) => {
+    if (!place) return;
+    if (out.length) out.at(-1).to = Math.max(out.at(-1).from + 60, t0 + from * 3600);
+    out.push({ kind, place, from: t0 + from * 3600, to: t0 + to * 3600 });
+  };
+  const homeXZ = home('tv').p;
+  const travel = (to) => (to ? hyp(to.p[0] - homeXZ[0], to.p[2] - homeXZ[2]) / 3600 / 1.0 + 0.04 : 0.1);
+  const evening = (from, bed) => {
+    add('cook', home('cook'), from, from + 0.35);
+    add('dinner', home('meal'), from + 0.35, from + 0.9);
+    let t = from + 0.9;
+    if (t < bed - 0.5) add(R() < 0.6 ? 'tv' : 'reading', home(R() < 0.6 ? 'tv' : 'read'), t, bed);
+    t = bed;
+    add('sleep', home('sleep'), t, 24);
+  };
+  const J = r.job;
+  // the fire station's 24 hours (every third day, 08:00 to 08:00)
+  if (J?.kind === 'fire') {
+    const on = (dayIdx + J.rota) % 3 === 0, was = (dayIdx - 1 + J.rota) % 3 === 0;
+    if (was) {
+      add('sleep', jobPlace(city, J, J.k, 'sleep'), 0, 6.5);
+      add('work', jobPlace(city, J, J.k), 6.5, 8);
+    } else add('sleep', home('sleep'), 0, on ? 6.6 : 8 + j(0.5));
+    if (on) {
+      if (!was) add('breakfast', home('meal'), 6.6, 7.4);
+      add('work', jobPlace(city, J, J.k), 8, 22.5);
+      add('sleep', jobPlace(city, J, J.k, 'sleep'), 22.5, 24);
+    } else {
+      add('breakfast', home('meal'), 8.5 + j(0.3), 9.2);
+      if (R() < 0.6) add('shopping', shopPlace(city, R, homeXZ), 10.5, 11.2);
+      add('reading', home('read'), 11.5, 13);
+      if (R() < 0.5) add('park', parkPlace(city, R), 14, 15.5);
+      evening(18 + j(0.4), 22.8 + j(0.4));
+    }
+    return finish(out);
+  }
+  // the shifts (hospital, police): early 06:00–14:00, late 14:00–22:00, night 22:00–06:00, five days a week
+  if (J && J.shift !== 'day') {
+    const works = (d) => (weekday(city, d) + J.rota) % 7 < 5;
+    if (J.shift === 'night') {
+      if (works(dayIdx - 1)) {
+        add('work', jobPlace(city, J, J.k), 0, 6);
+        add('sleep', home('sleep'), 6.6, 14 + j(0.5));
+      } else add('sleep', home('sleep'), 0, 9 + j(0.6));
+      add('breakfast', home('meal'), 14.3, 14.9);
+      if (R() < 0.5) add('shopping', shopPlace(city, R, homeXZ), 15.6, 16.2);
+      if (R() < 0.4) add('park', parkPlace(city, R), 16.5, 17.5);
+      if (works(dayIdx)) {
+        add('cook', home('cook'), 18.5, 18.9);
+        add('dinner', home('meal'), 18.9, 19.5);
+        add('tv', home('tv'), 19.5, 21.3 - travel(jobPlace(city, J, J.k)));
+        add('work', jobPlace(city, J, J.k), 22, 24);
+      } else evening(18.5, 23 + j(0.5));
+      return finish(out);
+    }
+    const early = J.shift === 'early';
+    const start = early ? 6 : 14, end = early ? 14 : 22;
+    const wp = jobPlace(city, J, J.k);
+    if (works(dayIdx)) {
+      const wake = early ? 4.9 : 8.5 + j(0.5);
+      add('sleep', home('sleep'), 0, wake);
+      add('cook', home('cook'), wake, wake + 0.2);
+      add('breakfast', home('meal'), wake + 0.2, early ? start - 0.25 - travel(wp) : wake + 0.8);
+      if (!early) {
+        add('reading', home('read'), wake + 0.8, 11.5);
+        add('lunch', home('meal'), 12, start - 0.25 - travel(wp));
+      }
+      add('work', wp, start, end);
+      if (early) {
+        if (R() < 0.5) add('shopping', shopPlace(city, R, wp.p), end + 0.3, end + 0.8);
+        add('nap', home('tv'), 15.5, 17.5);
+        evening(18.3 + j(0.3), 22 + j(0.3));
+      } else {
+        add('tv', home('tv'), 22.6, 23.6);
+        add('sleep', home('sleep'), 23.6, 24);
+      }
+      return finish(out);
+    }
+    // (a day off)
+    add('sleep', home('sleep'), 0, 8.5 + j(0.7));
+    return dayOff(city, r, R, out, add, evening, homeXZ, home, j);
+  }
+  // children: school days
+  if (r.age === 'child') {
+    if (!weekend && r.school) {
+      add('sleep', home('sleep'), 0, 7 + j(0.2));
+      add('breakfast', home('meal'), 7.3, 8.05);
+      add('school', schoolPlace(city, r), 8.4, 15.25);
+      if (R() < 0.3) add('park', parkPlace(city, R), 15.6, 16.6);
+      add('tv', home('tv'), 16.8, 18.2);
+      add('dinner', home('meal'), 18.4, 19);
+      add('reading', home('read'), 19, 20.3 + j(0.3));
+      add('sleep', home('sleep'), 20.6 + j(0.3), 24);
+      return finish(out);
+    }
+    add('sleep', home('sleep'), 0, 8.5 + j(0.5));
+    add('breakfast', home('meal'), 8.8, 9.4);
+    add('tv', home('tv'), 9.4, 11);
+    if (R() < 0.6) add('park', parkPlace(city, R), 11.2, 12.6);
+    add('lunch', home('meal'), 12.9, 13.4);
+    add('reading', home('read'), 13.4, 15.5);
+    if (R() < 0.4) add('park', parkPlace(city, R), 15.8, 17);
+    add('dinner', home('meal'), 18.3, 19);
+    add('tv', home('tv'), 19, 21);
+    add('sleep', home('sleep'), 21.3, 24);
+    return finish(out);
+  }
+  // the day workers (an office, a shop, a school): the shops six days a week
+  const works = J && (J.kind === 'shop' ? dow !== 0 : !weekend);
+  if (works) {
+    const wp = jobPlace(city, J, J.k);
+    const start = J.kind === 'teacher' ? 8 : J.kind === 'shop' ? 8.75 : 8.5 + j(0.5);
+    const end = J.kind === 'teacher' ? 16 : J.kind === 'shop' ? 18 : start + 8.5 + j(0.4);
+    const go = start - travel(wp) - 0.1;
+    add('sleep', home('sleep'), 0, go - 1.1 + j(0.15));
+    add('cook', home('cook'), go - 1.0, go - 0.75);
+    add('breakfast', home('meal'), go - 0.75, go);
+    add('work', wp, start, 12 + j(0.4));
+    const lunchOut = R() < 0.35 && city.shops.length;
+    const l0 = out.at(-1).to / 3600 - dayIdx * 24;
+    if (lunchOut) {
+      add('lunch', shopPlace(city, R, wp.p, true), l0 + 0.08, l0 + 0.6);
+      add('work', wp, l0 + 0.7, end);
+    } else {
+      add('lunch', { ...wp, anim: 'sitChair' }, l0, l0 + 0.5);
+      add('work', wp, l0 + 0.5, end);
+    }
+    let t = end;
+    if (R() < 0.4) {
+      add('shopping', shopPlace(city, R, wp.p), t + 0.25, t + 0.6);
+      t += 0.6;
+    } else if (R() < 0.2) {
+      add(R() < 0.5 ? 'park' : 'café', R() < 0.5 ? parkPlace(city, R) : shopPlace(city, R, wp.p, true), t + 0.3, t + 1.3);
+      t += 1.3;
+    }
+    evening(Math.max(t + 0.3, 18.2) + j(0.2), 22.6 + j(0.5));
+    return finish(out);
+  }
+  // the weekend, the retired, those without work
+  add('sleep', home('sleep'), 0, (r.age === 'senior' ? 7 : 8.7) + j(0.6));
+  return dayOff(city, r, R, out, add, evening, homeXZ, home, j);
+}
+
+function dayOff(city, r, R, out, add, evening, homeXZ, home, j) {
+  const t = out.at(-1).to / 3600 - Math.floor(out.at(-1).to / DAY) * 24;
+  add('cook', home('cook'), t, t + 0.25);
+  add('breakfast', home('meal'), t + 0.25, t + 0.8);
+  let h = Math.max(t + 1, 9.5);
+  const a = R();
+  if (a < 0.45) add('park', parkPlace(city, R), h, h + 1.2 + j(0.3));
+  else if (a < 0.7) add('café', shopPlace(city, R, homeXZ, true), h, h + 0.9);
+  else add('reading', home('read'), h, h + 1.5);
+  h = Math.max(h + 1.6, 11.3);
+  if (R() < 0.7) add('shopping', shopPlace(city, R, homeXZ), h, h + 0.5);
+  add('lunch', home('meal'), 12.8 + j(0.2), 13.5);
+  add(r.age === 'senior' ? 'nap' : 'tv', home('tv'), 13.5, 15 + j(0.3));
+  if (R() < 0.5) add(R() < 0.6 ? 'park' : 'café', R() < 0.6 ? parkPlace(city, R) : shopPlace(city, R, homeXZ, true), 15.6, 17 + j(0.3));
+  evening(18 + j(0.4), (r.age === 'senior' ? 22 : 23.2) + j(0.5));
+  return finish(out);
+}
+
+function finish(out) {
+  // (in time order, none shorter than a minute; the day's last to midnight)
+  for (let k = 1; k < out.length; k++) if (out[k].from < out[k - 1].from + 60) out[k].from = out[k - 1].from + 60;
+  for (let k = 0; k + 1 < out.length; k++) out[k].to = Math.max(out[k].from + 60, Math.min(out[k].to, out[k + 1].from));
+  return out;
+}
+
+/** The activity of the plan at (or next after) clock second t, the plan made as far as it needs. */
+function activityAt(city, r, t) {
+  const d = Math.floor(t / DAY);
+  if (r.planDay < d + 1) {
+    // (from yesterday on: a night shift's work runs over midnight)
+    const from = Math.max(r.planDay + 1, d - 1);
+    for (let k = from; k <= d + 1; k++) r.plan.push(...dayPlan(city, r, k));
+    r.planDay = d + 1;
+    r.plan = r.plan.filter((a) => a.to > t - DAY);
+  }
+  for (const a of r.plan) if (a.to > t) return a;
+  return r.plan.at(-1);
+}
+
+/** The plans made ahead, a few residents a step (not all at midnight): two days ahead. */
+function planAhead(city, t, n = 6) {
+  const R = city.residents;
+  if (!R.length) return;
+  const d = Math.floor(t / DAY);
+  for (let k = 0; k < n; k++) {
+    const r = R[(city.planI = ((city.planI ?? 0) + 1) % R.length)];
+    if (r.planDay >= 0 && r.planDay < d + 2) {
+      r.plan.push(...dayPlan(city, r, ++r.planDay));
+      if (r.plan.length > 40) r.plan = r.plan.filter((a) => a.to > t - DAY / 2);
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ ways */
+
+const samePlace = (a, b) => a.kind === 'in' && b.kind === 'in' && a.bi === b.bi && a.room === b.room && hyp(a.p[0] - b.p[0], a.p[2] - b.p[2]) < 0.05;
+
+/** A walk along points [[x, y, z]…] with its marks ({ i: point index, kind, … }) and outdoor stretches. */
+function walkLeg(pts, marks, outs, speed, kind = 'walk') {
+  const n = pts.length;
+  const x = new Float64Array(n), y = new Float64Array(n), z = new Float64Array(n), cum = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    x[i] = pts[i][0];
+    y[i] = pts[i][1];
+    z[i] = pts[i][2];
+    if (i) cum[i] = cum[i - 1] + hyp(x[i] - x[i - 1], y[i] - y[i - 1], z[i] - z[i - 1]);
+  }
+  return { kind, x, y, z, cum, len: cum[n - 1] || 0, marks: marks.map((m) => ({ ...m, s: cum[m.i] })), outs: outs.map(([a, b]) => [cum[a], cum[b]]), speed, s: 0, t0: 0, mi: 0 };
+}
+const _q = [0, 0, 0, 0];
+/** The point s along a walk (out: [x, y, z, ux, uz, slope]). */
+function walkAt(L, s, out) {
+  const { x, y, z, cum } = L;
+  const n = cum.length - 1;
+  if (n <= 0) {
+    out[0] = x[0];
+    out[1] = y[0];
+    out[2] = z[0];
+    out[5] = 0;
+    return out;
+  }
+  s = Math.max(0, Math.min(cum[n], s));
+  let lo = 0, hi = n;
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    if (cum[m] <= s) lo = m;
+    else hi = m;
+  }
+  const d = cum[hi] - cum[lo] || 1e-9;
+  const t = (s - cum[lo]) / d;
+  out[0] = x[lo] + (x[hi] - x[lo]) * t;
+  out[1] = y[lo] + (y[hi] - y[lo]) * t;
+  out[2] = z[lo] + (z[hi] - z[lo]) * t;
+  const hz = hyp(x[hi] - x[lo], z[hi] - z[lo]);
+  if (hz > 1e-4) {
+    out[3] = (x[hi] - x[lo]) / hz;
+    out[4] = (z[hi] - z[lo]) / hz;
+  }
+  out[5] = (y[hi] - y[lo]) / Math.max(1e-4, hz);
+  return out;
+}
+
+/** The layout's entrance (place frame + its road) nearest a point (world). */
+function roadOfDoor(city, bi, x, z) {
+  const b = city.layout.buildings[bi];
+  const O = city.S.O;
+  let best = null, bd = Infinity;
+  for (const e of b.entrances ?? []) {
+    const d = hyp(e.p[0] + O[0] - x, e.p[1] + O[2] - z);
+    if (d < bd) {
+      bd = d;
+      best = e;
+    }
+  }
+  return best?.road ?? null;
+}
+
+/** Out of a place to the pavement: its points (from the spot, through the building's door), the door mark, the foot. */
+function wayOut(city, pl, pts, marks) {
+  const y = city.S.y;
+  if (pl.kind === 'out') {
+    const f = footOf(city.S, pl.p[0], pl.p[2]);
+    pts.push(pl.p.slice(), [f.x, y, f.z]);
+    return f;
+  }
+  const B = buildingIn(city, pl.bi);
+  const E = entranceFor(B, pl.unit);
+  const inside = [E.p[0] - E.n[0] * 0.8, B.y0, E.p[1] - E.n[1] * 0.8];
+  for (const q of indoorWay(B, { room: pl.room, p: pl.p }, { room: E.room, p: inside })) pts.push(q);
+  marks.push({ i: pts.length, kind: 'door', dir: 'out', bi: pl.bi, door: E.id });
+  pts.push([E.p[0], B.y0, E.p[1]]);
+  pts.push([E.p[0] + E.n[0] * 1.2, y, E.p[1] + E.n[1] * 1.2]);
+  const f = footOf(city.S, E.p[0] + E.n[0] * 1.2, E.p[1] + E.n[1] * 1.2, roadOfDoor(city, pl.bi, E.p[0], E.p[1]));
+  pts.push([f.x, y, f.z]);
+  return f;
+}
+/** From the pavement into a place: the reverse. */
+function wayIn(city, pl) {
+  const pts = [], marks = [];
+  const f = wayOut(city, pl, pts, marks);
+  pts.reverse();
+  const n = pts.length;
+  return { f, pts, marks: marks.map((m) => ({ ...m, i: n - 1 - m.i, dir: 'in' })) };
+}
+
+/** The trip from one place to another: its legs (a walk; or a walk to the car, the drive, a walk from it). */
+function tripLegs(city, r, from, to, t) {
+  const S = city.S;
+  if (from.kind === 'in' && to.kind === 'in' && from.bi === to.bi) {
+    const B = buildingIn(city, from.bi);
+    return [walkLeg(indoorWay(B, { room: from.room, p: from.p }, { room: to.room, p: to.p }), [], [], r.speed)];
+  }
+  // by car: far, the car parked near, an adult who has one
+  const c = r.car;
+  const dist = hyp(to.p[0] - from.p[0], to.p[2] - from.p[2]);
+  if (c && c.state === 'parked' && c.slot && dist > 170 + (r.seed % 7) * 25 && hyp(c.x - from.p[0], c.z - from.p[2]) < 160) {
+    const dp = to.kind === 'in' ? entranceFor(buildingIn(city, to.bi), to.unit).p : [to.p[0], to.p[2]];
+    const q = freeSlot(S, dp[0], dp[1], 70);
+    if (q && q !== c.slot) {
+      const carPl = { kind: 'out', p: [c.x, S.y, c.z] };
+      const slotPl = { kind: 'out', p: [q.x, S.y, q.z] };
+      const a = walkBetween(city, r, from, carPl);
+      const b = walkBetween(city, r, slotPl, to);
+      q.car = c; // (kept for it)
+      return [a, { kind: 'drive', car: c, slot: q, t0: t }, b];
+    }
+  }
+  return [walkBetween(city, r, from, to)];
+}
+function walkBetween(city, r, from, to) {
+  const pts = [], marks = [];
+  const fa = wayOut(city, from, pts, marks);
+  const W = wayIn(city, to);
+  const pr = pedRoute(city.S, fa, W.f);
+  const y = city.S.y;
+  const base = pts.length;
+  for (const m of pr.marks) marks.push({ i: base + m.i, kind: 'cross', node: m.node, edge: m.edge });
+  for (const q of pr.pts) pts.push([q[0], y, q[1]]);
+  const b0 = pts.length;
+  for (const m of W.marks) marks.push({ ...m, i: b0 + m.i });
+  for (const q of W.pts) pts.push(q);
+  // outdoors: from the door out (or the start, out of doors) to the door in
+  const first = marks.find((m) => m.kind === 'door' && m.dir === 'out');
+  const last = marks.findLast((m) => m.kind === 'door' && m.dir === 'in');
+  const outs = [[first ? first.i : 0, last ? last.i : pts.length - 1]];
+  return walkLeg(pts, marks, outs, r.speed);
+}
+
+/* ------------------------------------------------------------------ the step */
+
+/** Put a resident where his plan has him at clock second t (at the start; after the clock jumps). */
+function resync(city, r, t) {
+  if (r.dead) return;
+  if (r.trip?.legs?.[r.trip.li]?.kind === 'drive') return; // (on the road: the traffic has him)
+  const a = activityAt(city, r, t);
+  dropTrip(r);
+  r.cur = a;
+  r.p = a.place.p.slice();
+  r.yaw = a.place.yaw;
+  r.anim = a.place.anim;
+  r.inside = a.place.kind === 'in';
+}
+
+/** A trip given up (a flight from danger, the clock set): the bay kept for its car let go. */
+function dropTrip(r) {
+  for (const L of r.trip?.legs ?? []) if (L.kind === 'drive' && !L.started && L.slot.car === L.car) L.slot.car = null;
+  r.trip = null;
+}
+
+function startTrip(city, r, to, t, o = {}) {
+  dropTrip(r);
+  const from = r.cur?.place ?? { kind: 'out', p: r.p.slice(), yaw: r.yaw, anim: 'idle' };
+  const legs = o.legs ?? tripLegs(city, r, from, to.place, t);
+  r.trip = { legs, li: 0, to, flee: o.flee ?? null };
+  r.cur = null;
+  beginLeg(city, r, t);
+}
+function beginLeg(city, r, t) {
+  const L = r.trip.legs[r.trip.li];
+  if (L.kind !== 'drive') {
+    L.t0 = t;
+    L.s = 0;
+    L.mi = 0;
+    return;
+  }
+  // the drive: the car to its bay near where he is going (he is in it; the traffic has it)
+  const c = L.car;
+  L.started = true;
+  r.inCar = c;
+  c.log.push(`${r.name} drives`);
+  driveCar(city, c, L.slot, {
+    onArrive: (car, tt) => {
+      if (r.trip?.legs[r.trip.li] !== L) return;
+      r.inCar = null;
+      r.trip.li++;
+      if (r.trip.li < r.trip.legs.length) beginLeg(city, r, tt);
+    },
+  });
+}
+
+/** How far along its walk a resident is at t (the far ones: by the clock; the near ones: as they went). */
+function legS(r, L, t) {
+  return r.near ? L.s : Math.min(L.len, Math.max(0, (t - L.t0) * L.speed));
+}
+
+/** A resident at clock second t, dtc clock seconds since the last step. */
+function stepResident(city, r, t, dtc) {
+  if (r.dead) return;
+  if (r.rec?.dead) {
+    r.dead = true;
+    r.log.push('dead');
+    return;
+  }
+  if (!r.trip) {
+    if (t < r.cur.to) return;
+    // set off for what is next (not back into the danger while it lasts)
+    let next = activityAt(city, r, t);
+    if (next === r.cur) return;
+    if (dangerAt(city, next.place.p, t)) {
+      r.cur.to = t + 300;
+      return;
+    }
+    if (samePlace(r.cur.place, next.place)) {
+      r.cur = next;
+      return;
+    }
+    r.log.push(`${clockText(t)} ${r.cur.kind} → ${next.kind}`);
+    if (r.log.length > 40) r.log.splice(0, 10);
+    startTrip(city, r, next, t);
+    return;
+  }
+  const T = r.trip;
+  const L = T.legs[T.li];
+  if (L.kind === 'drive') {
+    // (in the car: where it is; the car's arrival moves him on: beginLeg's onArrive)
+    r.p[0] = L.car.x;
+    r.p[1] = city.S.y + 0.1;
+    r.p[2] = L.car.z;
+    r.inside = false;
+    if (L.car.state === 'parked' && L.car.slot === L.slot && r.inCar) {
+      // (arrived while nobody was listening: on)
+      r.inCar = null;
+      T.li++;
+      if (T.li < T.legs.length) beginLeg(city, r, t);
+    }
+    return;
+  }
+  if (r.near) walkNear(city, r, L, t, dtc);
+  else L.s = legS(r, L, t);
+  // the marks passed (the doors, logged; the crossings)
+  while (L.mi < L.marks.length && L.marks[L.mi].s <= L.s) {
+    const m = L.marks[L.mi++];
+    if (m.kind === 'door') {
+      r.log.push(`${clockText(t)} door ${m.dir} ${city.layout.buildings[m.bi]?.id ?? m.bi}`);
+      if (r.near) openDoor(city, r, L, m);
+    }
+  }
+  if (L.s >= L.len - 1e-6) {
+    T.li++;
+    if (T.li < T.legs.length) {
+      beginLeg(city, r, r.near ? t : L.t0 + L.len / L.speed);
+      return;
+    }
+    // there
+    r.trip = null;
+    r.cur = T.to;
+    r.log.push(`${clockText(t)} at ${T.to.kind}`);
+  }
+}
+
+/** A near resident's walk: on at his pace, but waiting at a crossing until it is his to cross. */
+function walkNear(city, r, L, t, dtc) {
+  let ds = L.speed * dtc;
+  r.waiting = false;
+  const m = L.marks[L.mi];
+  if (m?.kind === 'cross' && L.s < m.s && L.s + ds >= m.s - 0.4) {
+    if (!mayCross(city, m, t)) {
+      L.s = Math.max(L.s, m.s - 0.4);
+      r.waiting = true;
+      ds = 0;
+    }
+  }
+  L.s = Math.min(L.len, L.s + ds);
+}
+
+/** May one step onto this crossing now (lit: his phase; a zebra: no car coming within 3 s or in the junction)? */
+function mayCross(city, m, t) {
+  const S = city.S, N = S.nodes[m.node];
+  if (N.ctrl === 'signal') return walkOf(S, m.node, m.edge, t);
+  if (N.box > 0) return false;
+  const E = S.edges[m.edge];
+  for (const dir of [1, -1]) {
+    const toward = (dir > 0 ? E.b : E.a) === m.node;
+    for (let l = 0; l < E.perDir; l++) {
+      const Lc = city.lanes.get((m.edge * 2 + (dir > 0 ? 0 : 1)) * 4 + l);
+      if (!Lc) continue;
+      for (const c of Lc) {
+        // (a car coming up to it; or one just leaving the junction over it)
+        const d = toward ? E.laneLen - c.s : c.s;
+        if (d > -2 && d < Math.max(10, c.v * 3)) return false;
+      }
+    }
+  }
+  return true;
+}
+
+/** A near resident at a door of the world: opened as he comes, closed behind him (if it was closed). */
+function openDoor(city, r, L, m) {
+  const sim = city.sim, w = sim?.world;
+  if (!w?.doors?.length) return;
+  if (m.wdoorW !== w) {
+    m.wdoorW = w;
+    m.wdoor = -1;
+    let bd = 1.6;
+    const p = toView(city, [L.x[m.i], L.y[m.i], L.z[m.i]]);
+    w.doors.forEach((d, k) => {
+      const c = d.center;
+      if (!c) return;
+      const dd = hyp(c[0] - p[0], c[2] - p[2]);
+      if (dd < bd && Math.abs(c[1] - p[1] - 1) < 1.6) {
+        bd = dd;
+        m.wdoor = k;
+      }
+    });
+  }
+  if (m.wdoor < 0) return;
+  const d = w.doors[m.wdoor];
+  if (!d.open && !d.locked) {
+    toggleDoor(sim, m.wdoor, true);
+    (city.doorsOpened ??= []).push({ k: m.wdoor, until: city.t + 4 });
+  }
+}
+
+/* ------------------------------------------------------------------ danger */
+
+/** Is p in reach of a danger still going on (an incident of the last 45 min)? */
+function dangerAt(city, p, t) {
+  for (const I of city.incidents) if (t - I.t < 2700 && hyp(p[0] - I.p[0], p[2] - I.p[2]) < I.r) return I;
+  return null;
+}
+
+/** A danger at p (kind fire | explosion | gunfire): the residents within its reach run; the first calls for help. */
+export function alarm(city, kind, p, o = {}) {
+  const t = city.t;
+  const r0 = o.r ?? (kind === 'explosion' ? 90 : kind === 'gunfire' ? 110 : 35);
+  // (the same danger again: the one already known, kept up)
+  let I = city.incidents.find((q) => q.kind === kind && hyp(q.p[0] - p[0], q.p[2] - p[2]) < 25 && t - q.t < 600);
+  if (I) {
+    I.t = t;
+    I.r = Math.max(I.r, r0);
+  } else {
+    I = { id: (city.incN = (city.incN ?? 0) + 1), kind, p: p.slice(), r: r0, t, t0: t, called: new Set(), field: null, why: o.why ?? kind };
+    city.incidents.push(I);
+    city.events.push({ type: 'incident', kind, pos: p.slice(), t });
+  }
+  for (const r of city.residents) {
+    if (r.dead || (r.trip?.flee && t - r.trip.fleeT < 120)) continue;
+    if (r.trip?.legs[r.trip.li]?.kind === 'drive') continue; // (driving: on, away)
+    const q = posNow(city, r, t);
+    const d = hyp(q[0] - p[0], q[2] - p[2]);
+    if (d > I.r) continue;
+    flee(city, r, I, t);
+    for (const service of kind === 'fire' ? ['fire'] : kind === 'explosion' ? ['fire', 'police'] : ['police']) {
+      if (I.called.has(service)) continue;
+      I.called.add(service);
+      call(city, r, service, I);
+    }
+  }
+  return I;
+}
+
+/** A resident calls the fire brigade or the police (world.events) and they come. */
+function call(city, r, service, I) {
+  const w = city.sim?.world;
+  const name = `${r.name} calls the ${service === 'fire' ? 'fire brigade' : 'police'}: ${I.why === 'gunfire' ? 'shots fired' : I.kind} near ${I.p[0].toFixed(0)}, ${I.p[2].toFixed(0)}`;
+  const ev = { type: 'call', service, pos: I.p.slice(), time: w?.time ?? 0, name, by: r.id };
+  w?.events?.push(ev);
+  city.events.push(ev);
+  r.log.push(`${clockText(city.t)} called the ${service}`);
+  if (city.opts.dispatch !== false) I[service + 'Car'] = dispatch(city, service, I.p);
+}
+
+/** Run from danger I: out of the building he is in, along the pavements to safety; then wait there. */
+function flee(city, r, I, t) {
+  const S = city.S, y = S.y;
+  I.field ??= fleeField(S, I.p, I.r + 25);
+  const F = I.field;
+  const pts = [], marks = [];
+  const here = posNow(city, r, t);
+  if (r.inside) {
+    // out by the nearest door: from the activity's spot, or back along the way he was walking
+    let pl = r.cur?.place;
+    if (!pl && r.trip) {
+      const L = r.trip.legs[r.trip.li];
+      const ms = L.marks?.filter((m) => m.kind === 'door') ?? [];
+      const m = ms.sort((a, b) => Math.abs(a.s - L.s) - Math.abs(b.s - L.s))[0];
+      if (m) {
+        const dir = m.s >= L.s ? 1 : -1;
+        const q = [0, 0, 0, 0, 0, 0];
+        for (let s = L.s; dir > 0 ? s < m.s + 2.5 : s > m.s - 2.5; s += dir * 1.0) pts.push(walkAt(L, s, q).slice(0, 3));
+        marks.push({ i: Math.max(0, pts.length - 3), kind: 'door', dir: 'out', bi: m.bi });
+        pl = null;
+      }
+    }
+    if (pl?.kind === 'in') wayOut(city, pl, pts, marks);
+  }
+  if (!pts.length) pts.push(here.slice());
+  const last = pts.at(-1);
+  // the pavement point to start from: near, and not the way of the danger
+  let k0 = -1, best = Infinity;
+  for (const [k, d] of pedNear(S, last[0], last[2], 60)) {
+    const c = d + F.dist[k];
+    if (c < best) {
+      best = c;
+      k0 = k;
+    }
+  }
+  const o0 = pts.length - 1;
+  if (k0 >= 0) {
+    for (let k = k0, n = 0; k >= 0 && n < 400; k = F.next[k], n++) {
+      const L = F.via[k];
+      pts.push([S.ped.x[k], y, S.ped.z[k]]);
+      if (F.next[k] >= 0 && L?.via) for (const v of L.via) pts.push([v[0], y, v[1]]);
+      if (F.dist[k] === 0) break;
+    }
+  }
+  const leg = walkLeg(pts, marks, [[o0, pts.length - 1]], LIFE.run, 'run');
+  const end = pts.at(-1);
+  const shelter = {
+    kind: 'shelter',
+    place: { kind: 'out', p: [end[0] + (city.rand() - 0.5) * 3, y, end[2] + (city.rand() - 0.5) * 3], yaw: Math.atan2(I.p[0] - end[0], I.p[2] - end[2]), anim: 'idle' },
+    from: t, to: t + 900 + city.rand() * 900,
+  };
+  const fromPl = { kind: 'out', p: here };
+  r.cur = { kind: 'fleeing', place: fromPl, from: t, to: t };
+  startTrip(city, r, shelter, t, { legs: [leg], flee: I.id });
+  r.trip.fleeT = t;
+  // (the near ones: on from where they are)
+  if (r.near) leg.s = 0;
+  r.log.push(`${clockText(t)} flees the ${I.kind}`);
+}
+
+/** The dangers the world shows: blasts and fires in its events, gunfire in its noises, burning voxels, a hot smoky spot by a near resident. */
+function senseDangers(city, sim, dtSim) {
+  const w = sim?.world;
+  if (!w) return;
+  if (w.events.length < city.evSeen) city.evSeen = 0;
+  for (; city.evSeen < w.events.length; city.evSeen++) {
+    const ev = w.events[city.evSeen];
+    if (!ev?.pos) continue;
+    if (ev.type === 'explosion') alarm(city, 'explosion', fromView(city, ev.pos), { why: ev.name ?? 'explosion' });
+    else if (ev.type === 'ignition' || ev.type === 'fire') alarm(city, 'fire', fromView(city, ev.pos), { why: 'fire' });
+  }
+  if ((w.noises?.length ?? 0) < city.noiseSeen) city.noiseSeen = 0;
+  for (; city.noiseSeen < (w.noises?.length ?? 0); city.noiseSeen++) {
+    const n = w.noises[city.noiseSeen];
+    if (!n?.p) continue;
+    if (n.kind === 'gunshot' || n.kind === 'enemy' || n.kind === 'explosion' || n.kind === 'flashbang')
+      alarm(city, n.kind === 'explosion' ? 'explosion' : 'gunfire', fromView(city, n.p), { r: Math.min(130, Math.max(40, n.loud ?? 100)), why: 'gunfire' });
+  }
+  // burning voxels (a slice of the solids each step; the fires found once round)
+  if (w.solids && w.flags && (sim.stats?.burning ?? 0) > 0) {
+    const F = (city.fireScan ??= { i: 0, bins: new Map() });
+    const n = w.solidCount ?? w.solids.length;
+    const end = Math.min(n, F.i + 60000);
+    const nx = w.nx, nxy = w.nx * w.ny, h = w.h;
+    for (let k = F.i; k < end; k++) {
+      const i = w.solids[k];
+      if (!(w.flags[i] & F_BURNING)) continue;
+      const x = (i % nx) * h, z = Math.floor(i / nxy) * h, y = Math.floor((i % nxy) / nx) * h;
+      const key = `${Math.floor(x / 8)},${Math.floor(z / 8)}`;
+      const B = F.bins.get(key) ?? { n: 0, p: [x, y, z] };
+      B.n++;
+      F.bins.set(key, B);
+    }
+    F.i = end;
+    if (F.i >= n) {
+      for (const B of F.bins.values()) if (B.n >= 4) alarm(city, 'fire', fromView(city, B.p), { why: 'fire' });
+      F.i = 0;
+      F.bins.clear();
+    }
+  }
+  // the near ones: heat and smoke where they are
+  city.hazT = (city.hazT ?? 0) + dtSim;
+  if (city.hazT > 0.5 && sim.ai?.hazard && w.airT) {
+    city.hazT = 0;
+    for (const r of city.residents) {
+      if (!r.near || r.dead || r.trip?.flee) continue;
+      let hz = 0;
+      try {
+        const q = r.rec?.p ?? toView(city, r.p);
+        hz = sim.ai.hazard(q[0], q[1], q[2]);
+      } catch {
+        hz = 0;
+      }
+      if (hz > 1.2) alarm(city, 'fire', r.p, { r: 30, why: 'fire' });
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ level of detail */
+
+/** Where a resident is at t (into r.p, r.yaw, r.inside; r.anim). */
+export function posNow(city, r, t = city.t) {
+  if (r.dead && r.rec) return r.rec.p;
+  if (!r.trip) {
+    const pl = r.cur.place;
+    r.p[0] = pl.p[0];
+    r.p[1] = pl.p[1];
+    r.p[2] = pl.p[2];
+    r.yaw = pl.yaw;
+    r.anim = pl.anim;
+    r.inside = pl.kind === 'in';
+    return r.p;
+  }
+  const L = r.trip.legs[r.trip.li];
+  if (L.kind === 'drive') {
+    r.p[0] = L.car.x;
+    r.p[1] = city.S.y + 0.1;
+    r.p[2] = L.car.z;
+    r.yaw = L.car.yaw + Math.PI / 2;
+    r.anim = 'carDrive';
+    r.inside = true;
+    return r.p;
+  }
+  const s = legS(r, L, t);
+  walkAt(L, s, _w);
+  r.p[0] = _w[0];
+  r.p[1] = _w[1];
+  r.p[2] = _w[2];
+  r.yaw = Math.atan2(_w[3], _w[4]);
+  r.slope = _w[5];
+  r.inside = !L.outs.some(([a, b]) => s >= a && s <= b);
+  r.anim = r.waiting ? 'idle' : L.kind === 'run' ? 'run' : _w[5] > 0.3 ? 'stairsUp' : _w[5] < -0.3 ? 'stairsDown' : 'walk';
+  return r.p;
+}
+const _w = [0, 0, 0, 0, 1, 0];
+
+/** The focus of the detail: the player (walking), else the city's own (the camera: render/cityLife.js sets it). */
+function focusOf(city, sim) {
+  const pl = sim?.ai?.player?.p;
+  return pl ?? city.focus ?? null;
+}
+
+function lod(city, sim, t) {
+  const w = sim?.world;
+  const F = focusOf(city, sim);
+  const near = [];
+  const V = city.view;
+  for (const r of city.residents) {
+    posNow(city, r, t);
+    if (!F || r.dead) continue;
+    // (in the city's place: those out of doors, the buildings there shells; inside a building: those in it)
+    if (V ? !V.has(r) : r.inside) continue;
+    const q = toView(city, r.p);
+    const d = hyp(q[0] - F[0], q[2] - F[2]) + Math.abs(q[1] - F[1]) * 2;
+    if (d < (r.near ? LIFE.nearR + 8 : LIFE.nearR)) near.push([d, r]);
+  }
+  near.sort((a, b) => a[0] - b[0]);
+  const want = new Set(near.slice(0, city.opts.maxNear ?? LIFE.maxNear).map((q) => q[1]));
+  for (const r of city.residents) {
+    if (r.dead) continue;
+    if (r.near && !want.has(r)) toFar(city, r, t, w);
+    else if (!r.near && want.has(r)) toNear(city, r, t, w);
+  }
+  city.stats.near = want.size;
+}
+
+function toNear(city, r, t, w) {
+  const L = r.trip?.legs[r.trip.li];
+  if (L?.kind === 'walk' || L?.kind === 'run') L.s = legS(r, L, t);
+  r.near = true;
+  if (!w) return;
+  r.rec = {
+    p: r.p.slice(), yaw: r.yaw, side: 'neutral', civilian: true, actTask: 'city', guardCtl: true, anim: r.anim ?? 'idle', moving: false, speed: 0,
+    health: 100, name: r.name, looks: r.looks, outfit: { id: 'civilian', cloth: r.cloth, mix: 1 }, kitGiven: true, kit: CIVIL_KIT,
+    loadout: 'unarmed', resident: r.id, mass: r.age === 'child' ? 35 : 72, kitKg: 0,
+  };
+  w.enemies.push(r.rec);
+}
+function toFar(city, r, t, w) {
+  const L = r.trip?.legs[r.trip.li];
+  // (the walk's clock start set so that the clock gives the s he has got to: no jump)
+  if (L?.kind === 'walk' || L?.kind === 'run') L.t0 = t - L.s / L.speed;
+  r.near = false;
+  r.waiting = false;
+  if (r.rec && w) {
+    const k = w.enemies.indexOf(r.rec);
+    if (k >= 0) w.enemies.splice(k, 1);
+  }
+  r.rec = null;
+}
+
+/** The near ones' records from their places (their clip by what they do; on stairs, waiting, running). */
+function updateRecs(city, sim, t) {
+  const ai = sim?.ai, w = sim?.world;
+  const snap = ai?.floorAt && w?.mat && w.size;
+  for (const r of city.residents) {
+    const e = r.rec;
+    if (!e || e.dead) continue;
+    posNow(city, r, t);
+    const L = r.trip?.legs[r.trip.li];
+    if (L?.kind === 'drive' && L.car.phys && L.car.driver === e) continue; // (in its seat: sim/cars.js placeAboard)
+    const q = toView(city, r.p);
+    let y = q[1];
+    if (snap && r.anim !== 'sleep' && r.anim !== 'carDrive') {
+      const f = ai.floorAt(q[0], q[2], y + 0.6);
+      if (f != null && Math.abs(f - y) < 0.8) y = f;
+    }
+    const moving = !!L && L.kind !== 'drive' && !r.waiting;
+    e.p = [q[0], y, q[2]];
+    e.yaw = r.yaw + (city.view?.yaw ?? 0);
+    e.anim = r.anim;
+    e.moving = moving;
+    e.speed = moving ? L.speed : 0;
+    e.state = L?.kind === 'run' ? 'flee' : 'calm';
+  }
+}
+
+/* ------------------------------------------------------------------ the city's step */
+
+/**
+ * One step of the city (sim/simulation.js while world.city is there): its clock (the world's:
+ * sim.weather's time and date; it runs at the weather clock's speed when that runs, else at
+ * `timeSpeed`, default real time), the dangers, the residents, the traffic, the level of detail.
+ */
+export function stepCity(sim, dt) {
+  const city = sim?.world?.city;
+  if (!city || !(dt > 0)) return;
+  const W = sim.weather;
+  const rate = W?.clock === 'running' ? Math.max(0, W.timeSpeed ?? 60) : city.opts.timeSpeed ?? 1;
+  let dtc = dt * rate;
+  const wt = W?.clock === 'running' ? clockOf(sim, city) : null;
+  let t = city.t + dtc;
+  if (wt != null) {
+    // (following the world's clock: a jump of it (a new time set) puts everyone where they should be)
+    if (Math.abs(wt - t) > Math.max(600, dtc * 4)) {
+      city.t = wt;
+      for (const r of city.residents) resync(city, r, wt);
+      return;
+    }
+    t += (wt - t) * 0.05;
+  }
+  dtc = t - city.t;
+  city.t = t;
+  city.rate = rate;
+  advanceCity(city, sim, dt, dtc);
+}
+
+/** The city on by dtc clock seconds (dt of the world's): the step without the world's clock (the tests drive it). */
+export function advanceCity(city, sim, dt, dtc) {
+  const t = city.t;
+  const now = () => (typeof performance !== 'undefined' ? performance.now() : 0);
+  const t0 = now();
+  const P = (city.prof ??= { senses: 0, residents: 0, traffic: 0, lod: 0, recs: 0, n: 0 });
+  P.n++;
+  senseDangers(city, sim, dt);
+  let tp = now();
+  P.senses += tp - t0;
+  // the crossings people are on (the cars wait for them)
+  city.cross.clear();
+  for (const r of city.residents) {
+    if (!r.near || !r.trip) continue;
+    const L = r.trip.legs[r.trip.li];
+    const m = L.marks?.[L.mi - 1];
+    if (m?.kind === 'cross' && L.s < m.s + 2 * (city.S.edges[m.edge].halfW + city.S.edges[m.edge].pave / 2) - 1) {
+      const k = m.node * 100000 + m.edge;
+      city.cross.set(k, (city.cross.get(k) ?? 0) + 1);
+    }
+  }
+  planAhead(city, t);
+  for (const r of city.residents) stepResident(city, r, t, dtc);
+  P.residents += now() - tp;
+  tp = now();
+  stepTraffic(city, dtc, t);
+  for (const c of city.cars) carPose(city, c);
+  P.traffic += now() - tp;
+  tp = now();
+  // the detail: who is a person of the world, which cars the world's dynamics drive
+  city.lodT += dt;
+  if (city.lodT >= LIFE.lodEvery) {
+    city.lodT = 0;
+    lod(city, sim, t);
+    const F = focusOf(city, sim);
+    syncPhysics(city, sim, F, { r: city.opts.physR ?? LIFE.physR, max: city.opts.maxPhys ?? LIFE.maxPhys, real: (city.rate ?? 1) <= 1.5 && city.opts.physics !== false && !city.view });
+    city.stats.phys = city.cars.filter((c) => c.phys).length;
+  } else if (city.cars.some((c) => c.phys)) syncPhysics(city, sim, focusOf(city, sim), { r: city.opts.physR ?? LIFE.physR, max: city.opts.maxPhys ?? LIFE.maxPhys, real: (city.rate ?? 1) <= 1.5 && city.opts.physics !== false && !city.view });
+  P.lod += now() - tp;
+  tp = now();
+  updateRecs(city, sim, t);
+  P.recs += now() - tp;
+  // doors opened by the near ones: shut again behind them
+  if (city.doorsOpened?.length && sim?.world) {
+    city.doorsOpened = city.doorsOpened.filter((q) => {
+      if (city.t < q.until) return true;
+      const d = sim.world.doors[q.k];
+      const c = d?.center;
+      if (c && city.residents.some((r) => r.near && hyp(r.p[0] - c[0], r.p[2] - c[2]) < 1.5)) {
+        q.until = city.t + 2;
+        return true;
+      }
+      if (d?.open) toggleDoor(sim, q.k, false);
+      return false;
+    });
+  }
+  city.stats.ms = now() - t0;
+}
+
+/** Set the city's clock (hours, a day index optional) and put everyone where they should be then. */
+export function setCityTime(city, hours, dayIdx = Math.floor(city.t / DAY)) {
+  city.t = dayIdx * DAY + hours * 3600;
+  for (const r of city.residents) resync(city, r, city.t);
+}
+
+export function clockText(t) {
+  const h = hourOf(t);
+  return `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`;
+}
+
+/** What a resident is doing now, in words (an inspector, a test's message). */
+export function describe(city, r) {
+  if (r.dead) return `${r.name}: dead`;
+  if (r.trip) {
+    const L = r.trip.legs[r.trip.li];
+    return `${r.name}: ${L.kind === 'drive' ? 'driving' : r.trip.flee ? 'fleeing' : 'walking'} to ${r.trip.to.kind}`;
+  }
+  return `${r.name}: ${r.cur.kind} (${clockText(r.cur.from)}–${clockText(r.cur.to)})`;
+}
+

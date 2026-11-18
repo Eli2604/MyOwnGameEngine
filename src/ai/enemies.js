@@ -205,7 +205,7 @@ export class EnemyAI {
       this.teamsN = this.world.enemies.length;
       this.teams = new Map();
       for (const g of this.world.enemies) {
-        if (g.squad && !g.guard) continue;
+        if ((g.squad && !g.guard) || g.civilian) continue;
         // the same patrol area; or (no area) posted within 4 m of one of the team
         const near = !g.area && [...this.teams].find(([k, t]) => k.startsWith('@') && t.some((o) => Math.hypot(o.home[0] - g.home[0], o.home[2] - g.home[2]) < 4 && Math.abs(o.home[1] - g.home[1]) < 1.5));
         const key = g.area ? JSON.stringify(g.area.corners.map((c) => c.map((v) => Math.round(v * 2)))) : near ? near[0] : `@${g.home.map((v) => v.toFixed(1)).join(',')}`;
@@ -228,8 +228,8 @@ export class EnemyAI {
     const w = this.world;
     if (this.enlistedN === w.enemies.length) return;
     this.enlistedN = w.enemies.length;
-    // (an actor is no guard: sim/acts.js has him, models/actor.js)
-    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.throwPair);
+    // (an actor is no guard: sim/acts.js has him, models/actor.js; nor a city's resident: src/city/life.js)
+    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.throwPair && !g.civilian);
     if (!free.length) return;
     for (const g of free) g.guard = true;
     this.teams = null;

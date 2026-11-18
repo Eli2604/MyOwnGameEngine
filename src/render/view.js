@@ -46,6 +46,7 @@ import { VolcanoRenderer } from './volcano.js';
 import { WaterworksRenderer } from './waterworks.js';
 import { FloatRenderer } from './floats.js';
 import { CarRenderer } from './cars.js';
+import { CityLifeRenderer } from './cityLife.js';
 import { GateRenderer } from './gates.js';
 import { EnemyRenderer } from './enemies.js';
 import { DragonRenderer } from './dragon.js';
@@ -171,6 +172,7 @@ export class View {
     this.waterworks = new WaterworksRenderer(this.root); // waterfalls, rivers, water wheels (sim/river.js)
     this.floats = new FloatRenderer(this.root); // rowing boats afloat (sim/buoyancy.js)
     this.cars = new CarRenderer(this.root); // cars on the move (sim/cars.js): wheels turning and steering
+    this.cityLife = new CityLifeRenderer(this.root); // a city's residents far off, its traffic, its lights (src/city/life.js)
     this.gates = new GateRenderer(this.root); // gate arms swinging (sim/gates.js)
     this.blood = new BloodRenderer(this.root); // blood, bullet holes, shots
     this._camLocal = new THREE.Vector3();
@@ -303,6 +305,7 @@ export class View {
     this.waterworks.setWorld(world);
     this.floats.setWorld(world);
     this.cars.setWorld(world);
+    this.cityLife.setWorld(world);
     this.gates.setWorld(world);
     this.blood.setWorld(world);
     this.flames.setWorld(world);
@@ -935,6 +938,7 @@ export class View {
     this.waterworks.update(dt, this.world.time ?? this.time);
     this.floats.update(dt, this.camera);
     this.cars.update(dt, this.camera);
+    if (this.cityLife.world?.city) this.cityLife.update(dt, this.cameraLocal());
     this.gates.update(dt);
     this.blood.update(this.time);
     this.ossuary.update(this.time, this.root.worldToLocal(this._camLocal.copy(this.camera.position)));

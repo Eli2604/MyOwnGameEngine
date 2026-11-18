@@ -8,6 +8,7 @@ import { primeWindPressure } from './airPressure.js';
 import { DetailPatches } from './patches.js';
 import { initSnow } from './snow.js';
 import { enableRigidBodies } from '../physics/simPhysics.js';
+import { cityLife, cityInterior } from '../city/life.js';
 
 const IGNITION_SECONDS = 40;
 
@@ -75,6 +76,23 @@ export function createSimulation(scene, prebuilt = null) {
   if (world.heaters.some((ht) => ht.detail)) sim.patches = new DetailPatches(sim);
   for (const ht of world.heaters) {
     if (ht.start !== undefined) sim.markers.push({ p: ht.pos, label: `${ht.label ?? 'source'} (after ${ht.start} s)`, kind: 'pending', heater: ht });
+  }
+  // a city's life (src/city/life.js): its residents and traffic on its layout (the scene's or its place's `city`:
+  // { layout, residents, cars, seed, origin? }; no origin: the layout's frame is the world's, on its ground
+  // (its streets' level). A place of a world keeps it going while one is away (persist); inside one of
+  // its buildings (a place of its own, zone 'city-<id>'), the people in there are the world's
+  const cityDef = scene.city ?? zone?.city;
+  if (cityDef?.layout) {
+    const n0 = cityDef.layout.roads?.nodes?.[0]?.p ?? [0, 0];
+    const origin = cityDef.origin ?? [0, spawnFloor(world, [n0[0], null, n0[1]]), 0];
+    cityLife(sim, cityDef.layout, { persist: !!zone, ...cityDef, origin });
+  } else if (zone) {
+    const zkey = scene.zone ?? scene.startZone;
+    const bld = (scene.objects ?? []).find((o) => o.type === 'cityBuilding' && o.params?.floorFrom != null);
+    if (/^city-/.test(zkey ?? '') && bld) {
+      const P = bld.params;
+      cityInterior(sim, zkey, { ground: spawnFloor(world, [0.5, null, 0.5]), floors: (P.floorTo ?? P.floors) - (P.floorFrom ?? 0) });
+    }
   }
   const rigid = scene.rigidBodies ?? SIM_OPTIONS.rigidBodies;
   if (rigid) enableRigidBodies(sim, typeof rigid === 'object' ? rigid : {});
