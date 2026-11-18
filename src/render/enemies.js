@@ -37,6 +37,7 @@ const _tiltM = new THREE.Matrix4();
 const _tiltQ = new THREE.Quaternion();
 const _tiltF = new THREE.Vector3(), _tiltU = new THREE.Vector3(), _tiltR = new THREE.Vector3();
 const _Y = new THREE.Vector3(0, 1, 0);
+const _carE = new THREE.Euler();
 function tiltAboard(g, e) {
   if (!e.frame || e.aboard == null || e.held) return;
   _tiltM.makeBasis(_tiltF.set(...e.frame.f), _tiltU.set(...e.frame.u), _tiltR.set(...e.frame.r));
@@ -597,6 +598,9 @@ export class EnemyRenderer {
       if (f.shown !== name) f.play(name, { fade: 0.2 });
       f.setPhase(e.animPhase ?? null);
       f.setAim(null);
+      // (turned with the car, its pitch and roll too: as render/cars.js poses the seated)
+      const c = e.inCar;
+      g.quaternion.setFromEuler(_carE.set(c.roll ?? 0, c.yaw ?? 0, c.pitch ?? 0, 'YZX')).multiply(_tiltQ.setFromAxisAngle(_Y, Math.PI / 2));
     } else if ((e.bikeVault || (e.onBike && (!sq || e.onBike.seats?.some((s) => s.who === e)))) && !e.dead && !e.ejected) {
       // on a motorcycle or a bicycle (sim/cars.js placeAboard: tilted with it by e.frame), or vaulting onto
       // one (ai/riding.js): its clip at its phase
