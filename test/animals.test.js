@@ -397,3 +397,20 @@ test('a crow walks and hops about and pecks; it lands where it chooses (up on a 
   }
   assert.ok(landedHigh && c.p[1] > ground + 1.5, `on the wall (${c.p[1].toFixed(2)} m)`);
 });
+
+test('far from the eye an animal thinks less often, and keeps up (its time saved up for when it does)', () => {
+  const sim = meadow([{ type: 'animal', params: { species: 'rabbit' }, x: 5, z: 20 }, { type: 'animal', params: { species: 'rabbit' }, x: 65, z: 20 }], { windSpeed: 0 }, [70, 12, 40]);
+  const w = sim.world;
+  const [near, far] = w.animals;
+  w.eye = [5, 3, 22];
+  far.p = [200, far.p[1], 20]; // (as if the place were large: 195 m off)
+  const thought = new Map([[near, 0], [far, 0]]);
+  for (let k = 0; k < 64; k++) {
+    sim.step(1 / 60);
+    for (const a of w.animals) if (a.lodN === 0) thought.set(a, thought.get(a) + 1);
+  }
+  assert.equal(near.lod, 1);
+  assert.equal(thought.get(near), 64, 'near: every step');
+  assert.ok(far.lod >= 8 && thought.get(far) <= 64 / 8, `far: every ${far.lod}th step (${thought.get(far)} of 64)`);
+  assert.ok(Math.abs(far.t - near.t) < 16 / 60 + 1e-9, 'its time kept up');
+});

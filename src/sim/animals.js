@@ -156,6 +156,13 @@ export function sense(sim, a) {
     }
   return best;
 }
+/** What it senses, looked at again at most five times a second (its sight lines are the costly part). */
+function senseNow(sim, a) {
+  const now = sim.world.time ?? 0;
+  if (a.senseT != null && now >= a.senseT && now - a.senseT < 0.2) return a.sensed;
+  a.senseT = now;
+  return (a.sensed = sense(sim, a));
+}
 const isBeast = (w, s) => !!s && typeof s === 'object' && (!!s.species || (w.dogs ?? []).includes(s));
 
 /** A loud noise near enough (a shot, an explosion, a roar): where it was, or null. */
@@ -199,7 +206,7 @@ function think(sim, a, dt) {
   if (a.leap) return leapStep(sim, a, S, dt);
   if (a.tree) return treeStep(sim, a, S, dt);
   if (a.hunts && huntThink(sim, a, S, dt)) return;
-  const t = sense(sim, a);
+  const t = senseNow(sim, a);
   const boom = !a.hunts ? loudNoise(sim, a) : null;
   if (boom) scare(a, boom.p, now, S.calm * 1.5);
   if (t) {
@@ -455,7 +462,7 @@ function treeStep(sim, a, S, dt) {
   const T = a.tree;
   const climb = 2.4;
   a.yaw = Math.atan2(-T.side[0], -T.side[1]);
-  const t = sense(sim, a);
+  const t = senseNow(sim, a);
   if (t && t.d < S.alertAt) a.calmAt = now + S.calm;
   if (loudNoise(sim, a)) a.calmAt = now + S.calm * 1.5;
   a.fear = null;
@@ -650,10 +657,28 @@ function move(sim, a, goal, speed, dt, S) {
       return;
     }
   }
+  if (blocked && !a.hunts && !a.fear && ai?.floorAt) {
+    // in its way on a stroll: a step aside, round it (a path is planned only when it matters: fleeing, hunting)
+    const head = Math.atan2(dx, dz);
+    a.side ??= (a.seed ?? 0.5) > 0.5 ? 1 : -1;
+    for (const turn of [0.6, 1.2, 1.8, -0.6, -1.2, -1.8]) {
+      const g = head + turn * a.side;
+      const sx = a.p[0] + Math.sin(g) * s, sz = a.p[2] + Math.cos(g) * s;
+      const sy = ai.floorAt(sx, sz, a.p[1] + step + 0.05);
+      if (sy == null || sy - a.p[1] > step || (ai.solidAt && ai.solidAt(sx, sy + clear, sz))) continue;
+      a.p = [sx, sy, sz];
+      a.yaw = g;
+      a.speed = s / Math.max(dt, 1e-6);
+      if (turn < 0) a.side = -a.side;
+      return;
+    }
+    return;
+  }
   if (blocked) {
     // in the way: along a path round it (planned now and then)
-    if (ai?.path && (!a.route || (a.routeT ?? 0) < (sim.world.time ?? 0) - 2)) {
-      a.route = ai.path(a.p, [goal[0], goal[1] ?? a.p[1], goal[2]], 1500) ?? null;
+    // (not again within 2 s even when there was none: a search that fails is the costliest; a small creature's a shorter one)
+    if (ai?.path && (a.routeT == null || a.routeT < (sim.world.time ?? 0) - 2)) {
+      a.route = ai.path(a.p, [goal[0], goal[1] ?? a.p[1], goal[2]], S.kg < 3 ? 500 : 1500) ?? null;
       a.routeT = sim.world.time ?? 0;
     }
     const nxt = a.route?.find((q) => Math.hypot(q[0] - a.p[0], q[2] - a.p[2]) > 0.4);
@@ -1033,7 +1058,7 @@ function birdThink(sim, a, S, dt) {
   // on the ground, on its perch: a fright lifts the flock; a man near enough is watched, walked away from
   a.air = false;
   const boom = loudNoise(sim, a);
-  const t = sense(sim, a);
+  const t = senseNow(sim, a);
   const near = t && t.d < S.fleeAt * (a.perch ? 0.6 : 1);
   if (boom || near) {
     if (now - F.alarm > 3) {

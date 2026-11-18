@@ -1280,14 +1280,17 @@ function buildBird(sp, coatName, size) {
     }
   }
   head.add(beak);
+  const details = []; // (the small parts: not drawn farther off)
   const em = eyeMat(new THREE.Color(...pl.eye));
   for (const x of [-1, 1]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.2, 8, 6), em);
     eye.position.set(x * hr * 0.78, hr * 0.25, hr * 0.45);
     head.add(eye);
+    details.push(eye);
     const pupil = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.11, 6, 4), DARK);
     pupil.position.set(x * hr * 0.9, hr * 0.27, hr * 0.5);
     head.add(pupil);
+    details.push(pupil);
   }
   // the tail: a fan from the rump (spread wide landing and soaring)
   const tail = new THREE.Group();
@@ -1348,10 +1351,11 @@ function buildBird(sp, coatName, size) {
       const toe = new THREE.Mesh(new THREE.BoxGeometry(0.008 * L, 0.006 * L, 0.09 * L).translate(0, 0, 0.045 * L), legM);
       toe.rotation.y = ang;
       foot.add(toe);
+      details.push(toe);
     }
     legs.push({ hip, foot });
   }
-  return { kind: 'bird', species: sp, root, body, neck, head, tail, tailM, wings, legs, L, B, phase: 0, rest: { bodyY } };
+  return { kind: 'bird', species: sp, root, body, neck, head, tail, tailM, wings, legs, details, L, B, phase: 0, rest: { bodyY } };
 }
 
 /** Pose a bird: on the ground (standing, walking, hopping, pecking, preening, alert, wings folded) or in the air (its wingbeat, gliding, soaring, landing). */
@@ -1505,6 +1509,7 @@ export class AnimalRenderer {
         F.lod = lod;
         for (const m of F.shells) m.count = [SHELLS, 4, 2][lod];
         for (const m of F.casters) m.castShadow = lod < 2 && !(kind === 'mouse' || (kind === 'bird' && lod > 0));
+        for (const m of F.details ?? []) m.visible = lod < 2;
       }
       if (F.world) {
         // (a snake: its body in the world's frame, rebuilt along where it lies)
