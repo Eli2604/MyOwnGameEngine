@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z (in part: cats, squirrels, rabbits), AA, AB, AE–AG **done**; AC, AD, AH in work; Z done in part (deer, boar, fox, horse, cattle, sheep open) (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–Y **done**; Z (in part: cats, squirrels, rabbits), AA–AG **done**; AH in work; Z done in part (deer, boar, fox, horse, cattle, sheep open) (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -336,7 +336,13 @@ weather preset (`&dryGale=1`). test/sand.test.js.
 
 ## Phase AC — throws with ragdoll physics
 
-**Status: In work** (the rigging agent, branch throws).
+**Status: Done.** ai/thrown.js (held along the throw's clip, released with its momentum: hip throw,
+shoulder throw, foot sweep; a body in flight under gravity in substeps; off a wall at a third of the
+speed; landing, rolling, sliding; over a ledge or down stairs in the air again; lying, then getUp or
+woundedDown), sim/thrown.js (the harm through sim/impact.js: the wall's material at his speed into it,
+a fall beyond a throw's own landing), melee's `flight` option (the squads' hand-to-hand and your B
+throw), drawn as the FigureRagdoll; you thrown the same way. The `dojo` scene (models/throwPair.js:
+into a wall, off a terrace, onto open ground). test/throws.test.js.
 
 - When an agent throws another (ai/melee.js: a hip throw, a shoulder throw, a foot sweep), the one
   thrown goes as a ragdoll (physics/ragdoll.js) with the throw's momentum: against a wall he hits it
@@ -347,7 +353,13 @@ weather preset (`&dryGale=1`). test/sand.test.js.
 
 ## Phase AD — water that refracts and reflects by its physics
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** render/waterOptics.js (the Fresnel equations for water, n = 1.333, in JS and GLSL;
+Snell's law; the apparent depth), render/waterMirror.js (a planar mirror at the main water level at half
+resolution, only over the water's screen area; ripples bend it), screen-space refraction of the bed in
+ponds and rivers (the scene behind copied, sampled along the bent ray, then absorbed and scattered),
+puddles and the sea by the same Fresnel. Graphics › Water reflections: off, sky, planar. Refraction
+needs the full-quality path (off when the adaptive quality draws direct to the screen).
+test/waterOptics.test.js.
 
 - Puddles, pools, ponds and the sea refract what lies under and behind them and reflect what is
   over them as the glass does (render/waterOptics.js, render/windows.js): by the Fresnel equations
