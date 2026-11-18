@@ -241,13 +241,21 @@ export function spotIn(B, room, what, k = 0) {
       }
       return at(cx, cz, 0, -1, 'deskSit');
     }
-    case 'bedside': {
-      const g = bedRow(inner(r.rect), 8);
-      if (g.length) {
-        const q = g[k % g.length];
-        return at(q.p[0] + (q.wall === 'x0' ? 1.6 : 0), q.p[1] + (q.wall === 'z0' ? 1.6 : 0), q.wall === 'x0' ? -1 : 0, q.wall === 'z0' ? -1 : 0, 'idle');
-      }
-      return at(cx, cz, 0, 1, 'idle');
+    case 'bedside':
+    case 'rowBed': {
+      // a ward's or a dormitory's beds: their heads to its window wall (plan.js bedRow), a metre
+      // out from it; beside one (a nurse), or in it (the bed's middle, feet away from the wall)
+      const wall = r.bedWall ?? 'z0';
+      const g = bedRow(inner(r.rect), r.kind === 'ward' ? 4 : 8, wall);
+      if (!g.length) return at(cx, cz, 0, 1, what === 'rowBed' ? 'sleep' : 'idle');
+      const q = g[k % g.length];
+      const [ix0, iz0, ix1, iz1] = inner(r.rect);
+      const n = { z0: [0, 1], z1: [0, -1], x0: [1, 0], x1: [-1, 0] }[wall];
+      const bx = wall === 'x0' ? ix0 + 1.0 : wall === 'x1' ? ix1 - 1.0 : q.s;
+      const bz = wall === 'z0' ? iz0 + 1.0 : wall === 'z1' ? iz1 - 1.0 : q.s;
+      if (what === 'rowBed') return at(bx, bz, n[0], n[1], 'sleep');
+      // (beside it: across the bed's length, facing it)
+      return at(bx + n[1] * 0.75, bz + n[0] * 0.75, -n[1], -n[0], 'idle');
     }
     default: {
       // standing about (a shop's aisles, a hall)

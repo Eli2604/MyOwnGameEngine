@@ -714,10 +714,17 @@ in sim/simulation.js while `world.city` is there):
   clock at real time) are the world's cars (sim/cars.js dynamics, ai/carDriver.js at the wheel
   along the lane's points, its speed the lane model's); the rest move on their lanes. The far
   ones are drawn as instances (render/cityLife.js), the lights too.
+- **The Port city** (src/city/cityPlace.js: its buildings shells in the city's place, each one's
+  inside a place of its own, ): the city's place starts its life (its , kept going
+  while you are elsewhere: persist); there the near ones are only those out of doors (the people at
+  home or at work stay with their units, by their plans). Go in by a building's door and the same city
+  goes on, its people in that building (that band of floors) the world's, in the interior's frame
+  (, sim/createSimulation.js); back out, the city's place again.
 - **Clock**: the world's sky clock when it runs (a jump of it puts everyone where their plan has
   them); else the city's own from the world's time of day, at real time (`timeSpeed` to change).
 - **Cost** (node, test/cityLife.test.js: 400 residents, 122 cars, the player in the middle of a
   300 m city, 07:54 on a Tuesday): ~0.3 ms a step for the residents and the lane traffic, ~0.7 ms
   for each car under the world's dynamics (4 at most: ~3–6 ms in all with them); at ×60 time
-  ~0.9 ms mean. In the Port city's place (300 × 300 m at 1 m voxels, 300 residents, 90 cars) the
-  city's part of a step ~0.8 ms.
+  ~0.9 ms mean. In the Port city's place (300 × 300 m at 1 m voxels, 300 residents, 92 cars) the
+  city's part of a step ~1.1 ms mean at real time (11:00), ~2.3 ms mean at ×60 through the morning rush
+  (the place itself ~60–140 ms a step at dt 0.2 on a loaded machine).

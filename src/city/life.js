@@ -335,7 +335,7 @@ function jobSpot(city, J, k, what) {
   let spot;
   if (what === 'sleep') {
     const dorm = [...B.rooms.values()].find((q) => q.kind === 'dorm') ?? R0;
-    spot = spotIn(B, dorm, 'bedside', k);
+    spot = spotIn(B, dorm, 'rowBed', k);
     spot.anim = 'sleep';
     spot.p[1] += 0.45;
     return { kind: 'in', bi: J.bi, unit: J.unit, room: dorm.id, p: spot.p, yaw: spot.yaw, anim: 'sleep' };
