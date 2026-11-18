@@ -322,3 +322,31 @@ enemies' bodies through their cover as the echo camera does (their bones, vessel
 place the shot. It runs on a reserve (6 s), which refills slowly after; spent, it ends. Agents with
 the skill (the military tree's 'Hyper-focus') take it in a tight moment (a man in their sights within
 15 m, or 40 m when hurt): their shots go about three times closer while it lasts (sim/focus.js).
+
+### Cats, squirrels and rabbits
+
+An animal (models/animal.js: a house cat, a tiger, a leopard, a lion, a red or grey squirrel, a
+rabbit; its coat, how many, the range they wander in; a big cat's *Hunts*) is a creature as the
+dog is (sim/animals.js), drawn in shell fur (render/animals.js: a body of parts, the coat's
+pattern in the fragment shader: a tabby's stripes, a tiger's broken black stripes and white belly,
+a leopard's rosettes, a lion's mane; a squirrel's bushy tail curled up over its back, a rabbit's
+long ears and white scut).
+
+- **Its gaits by its speed** (gaitOf): a cat walks, trots and runs in bounds (the spine flexing);
+  a squirrel bounds; a rabbit hops and runs. **Its acts**: a cat stalks (low and slow), crouches
+  (the rear wiggling), pounces, jumps up onto something low (a crate, a wall's top) and sits or
+  lies there, grooms (a paw to its face), flicks its tail; a squirrel sits up on its haunches to
+  eat and climbs; a rabbit grazes, sits up with its ears up, thumps, freezes flat.
+- **Its senses**: sight, hearing (the footsteps and voices in the world's noises) and smell with
+  the wind (smellRange, as a dog's, by its species' nose: downwind of you far, upwind only close).
+- **Its fear of you**: noticed, it watches (a rabbit sits up, thumps, freezes); close, it flees,
+  each its own way: a rabbit zigzags to cover under a tree and freezes there; a squirrel runs to
+  the nearest tree, darts up the trunk and out along a branch and sits there till you have gone,
+  then comes down head first; a house cat keeps its distance or hides behind a trunk, crouched.
+  A shot, an explosion or a roar scatters them all.
+- **A big cat set to hunt** picks the nearest man and stalks him, circling round to downwind of
+  him (where the wind would carry its scent away from him), charges from close (with a roar),
+  pounces and bites: you are hit and held; an agent is hurt and held.
+
+The *Wildlife* scene (`?scenario=wildlife&walk=1`): a meadow by a copse with rabbits, squirrels,
+two cats on a crate and a wall, and a tiger at the far end that hunts you.
