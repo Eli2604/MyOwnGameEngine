@@ -88,7 +88,7 @@ const GRASS = MATERIALS.findIndex((m) => m.name === 'grass');
 export function carSeats(S) {
   const cx1 = 0.2 * S.L, cx0 = -0.3 * S.L, z = Math.max(0.3, S.W * 0.24);
   // (the cushion's top: models/car.js's, low enough for a seated man's head under its roof; the SUV's higher, its roof too)
-  const y = S.dyn === 'multibody' ? 0.55 : 0.48;
+  const y = S.dyn === 'multibody' ? 0.6 : 0.48;
   return [
     { role: 'driver', label: 'Driver', at: [cx1 - 0.75, y, -z], drive: true, who: null },
     { role: 'passenger', label: 'Front passenger', at: [cx1 - 0.75, y, z], drive: false, who: null },

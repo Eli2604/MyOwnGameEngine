@@ -60,6 +60,7 @@ const CABINS = {
       return BODY.gBelt(x) + (BODY.gRoof(x) - BODY.gBelt(x)) * k - 0.04;
     },
     x: [BODY.g1 + 0.1, 2.0],
+    floor: 0.36, // (the body's underside along the sills)
   },
   car: {
     car: () => newCar({}),
@@ -67,6 +68,7 @@ const CABINS = {
     roof: () => 1.45 - 0.05,
     half: () => 1.8 / 2 - 0.06 - 0.05,
     x: [-0.3 * 4.2 + 0.05, 0.2 * 4.2 - 0.05],
+    floor: 0.28,
   },
 };
 const CLEAR = 0.03; // m: his crown, shoulders, knees this far inside at least
@@ -85,10 +87,10 @@ test('seated, in every seat of the car and the SUV (carSit; the driver carDrive,
           assert.ok(Math.abs(q[2]) <= C.half(q[0], q[1]) - CLEAR, `${where}: inside the doors (${C.half(q[0], q[1]).toFixed(2)})`);
           assert.ok(q[0] >= C.x[0] && q[0] <= C.x[1], `${where}: inside the cabin's length`);
         }
-        // the feet in the footwell: on the floor (models: ~0.3 m), forward of the seat
+        // the feet in the footwell: his ankles on the floor (no lower than 3 cm under it), forward of the seat
         for (const b of ['footL', 'footR']) {
           const q = at(b);
-          assert.ok(q[1] > 0.2 && q[1] < 0.5 && q[0] > s.at[0] + 0.2, `${kind} ${s.label} ${b} in the footwell: ${q.map((x) => x.toFixed(2))}`);
+          assert.ok(q[1] > C.floor - 0.03 && q[1] < C.floor + 0.25 && q[0] > s.at[0] + 0.2, `${kind} ${s.label} ${b} in the footwell: ${q.map((x) => x.toFixed(2))}`);
         }
       }
     }
