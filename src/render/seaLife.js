@@ -156,11 +156,26 @@ uniform float uPat;`,
 
 /* ───────────────────────────── geometry ───────────────────────────── */
 
+/** Its triangles with positions and normals only (so parts of different kinds merge). */
+const pn = (g) => {
+  const n = g.index ? g.toNonIndexed() : g;
+  for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k);
+  if (!n.attributes.normal) n.computeVertexNormals();
+  return n;
+};
+
 /** A fish 1 m long along +z (nose +0.5, tail fin to −0.62): a slim body, the tail fin, a dorsal fin. */
 function fishGeometry(deep = 0.28, wide = 0.12) {
-  const body = new THREE.SphereGeometry(0.5, 10, 7);
+  const body = new THREE.SphereGeometry(0.5, 12, 8);
   body.scale(wide * 2, deep * 2, 1);
-  body.translate(0, 0, 0);
+  // (fuller forward, slim to the tail's root)
+  const bp = body.attributes.position;
+  for (let i = 0; i < bp.count; i++) {
+    const k = 0.25 + 0.75 * THREE.MathUtils.smoothstep(bp.getZ(i), -0.5, 0.15);
+    bp.setX(i, bp.getX(i) * k);
+    bp.setY(i, bp.getY(i) * k);
+  }
+  body.computeVertexNormals();
   const tail = new THREE.BufferGeometry();
   const v = [0, 0, -0.42, 0, deep * 0.9, -0.62, 0, -deep * 0.9, -0.62, 0, 0, -0.42, 0, -deep * 0.9, -0.62, 0, deep * 0.9, -0.62];
   tail.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
@@ -169,7 +184,7 @@ function fishGeometry(deep = 0.28, wide = 0.12) {
   const f = [0, deep * 0.9, 0.12, 0, deep * 1.35, -0.05, 0, deep * 0.85, -0.18, 0, deep * 0.9, 0.12, 0, deep * 0.85, -0.18, 0, deep * 1.35, -0.05];
   fin.setAttribute('position', new THREE.Float32BufferAttribute(f, 3));
   fin.computeVertexNormals();
-  return mergeGeometries([body.toNonIndexed(), tail, fin]);
+  return mergeGeometries([pn(body), pn(tail), pn(fin)]);
 }
 
 /** A shark 1 m long along +z: a body of revolution (fuller forward), the dorsal fin, two pectorals, the tall tail. */
@@ -194,7 +209,7 @@ function sharkGeometry() {
   const tailDn = tri([0, 0.0, -0.44, 0, -0.14, -0.58, 0, -0.01, -0.52]);
   const pecL = tri([0.06, -0.04, 0.16, 0.26, -0.12, -0.02, 0.06, -0.04, 0.02]);
   const pecR = tri([-0.06, -0.04, 0.16, -0.26, -0.12, -0.02, -0.06, -0.04, 0.02]);
-  const g = mergeGeometries([body.toNonIndexed(), dorsal, tailUp, tailDn, pecL, pecR]);
+  const g = mergeGeometries([body, dorsal, tailUp, tailDn, pecL, pecR].map(pn));
   // grey over white (vertex colours: the counter-shading)
   const pos = g.attributes.position;
   const col = new Float32Array(pos.count * 3);
@@ -256,7 +271,7 @@ function coralGeometry(form) {
       p.setXYZ(i, x * k, Math.max(0, y * 0.75 * k) , z * k);
     }
     g.computeVertexNormals();
-    return g.toNonIndexed();
+    return pn(g);
   }
   if (form === 2) {
     const g = new THREE.CircleGeometry(0.5, 12, 0, Math.PI);
@@ -333,11 +348,11 @@ export class SeaLifeRenderer {
   /** Build what is laid out (the plants in chunks, the meshes for the creatures). */
   build(M) {
     this.clear();
-    const geo = { kelp: kelpGeometry(), wrack: bladeClump(5, 0.07, 1.2), seagrass: bladeClump(7, 0.018, 0.6) };
+    const geo = { kelp: kelpGeometry(), wrack: bladeClump(6, 0.1, 1.0), seagrass: bladeClump(9, 0.03, 0.6) };
     const mats = {
-      kelp: seaMaterial({ color: 0x6b5a22, kind: 'plant', amp: 0.18, far: 90, side: THREE.DoubleSide, roughness: 0.7 }),
-      wrack: seaMaterial({ color: 0x5a4a1e, kind: 'plant', amp: 0.12, far: 45, side: THREE.DoubleSide }),
-      seagrass: seaMaterial({ color: 0x4c7a2a, kind: 'plant', amp: 0.2, far: 45, side: THREE.DoubleSide }),
+      kelp: seaMaterial({ color: 0x8f7a2c, kind: 'plant', amp: 0.18, far: 90, side: THREE.DoubleSide, roughness: 0.7, emissive: 0x120e04 }),
+      wrack: seaMaterial({ color: 0x9a8a3c, kind: 'plant', amp: 0.12, far: 45, side: THREE.DoubleSide, emissive: 0x141006 }),
+      seagrass: seaMaterial({ color: 0x6da040, kind: 'plant', amp: 0.2, far: 45, side: THREE.DoubleSide, emissive: 0x0c1406 }),
     };
     const chunked = (list, make) => {
       const chunks = new Map();
@@ -474,7 +489,7 @@ export class SeaLifeRenderer {
         const fx = vx + S.fv[i * 3], fy = vy + S.fv[i * 3 + 1] * 0.5, fz = vz + S.fv[i * 3 + 2];
         const sp = Math.hypot(fx, fz);
         const yaw = sp > 0.05 ? Math.atan2(fx, fz) : S.yaw + Math.sin(i * 2.1) * 0.2;
-        e.set(-Math.atan2(fy, Math.max(sp, 0.2)) * 0.6, yaw, 0);
+        e.set(Math.max(-0.45, Math.min(0.45, -Math.atan2(fy, Math.max(sp, 0.3)) * 0.6)), yaw, 0);
         q.setFromEuler(e);
         const k = len * (0.85 + 0.3 * ((i * 0.618) % 1));
         m4.compose(v.set(S.c[0] + S.off[i * 3], S.c[1] + S.off[i * 3 + 1], S.c[2] + S.off[i * 3 + 2]), q, s.set(k, k, k));

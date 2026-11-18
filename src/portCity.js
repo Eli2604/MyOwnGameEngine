@@ -85,6 +85,8 @@ function harbourPlace() {
       at(197, ROAD_Z - 3, { type: 'car', params: { length: 6.2, width: 2.5, height: 3.2, bodyColor: '#e6e7e8', fuelLiters: 300, tankMaterial: 'steel' }, y: 'auto', rotation: 0 }),
       // the road out: east to the highway
       sign(P, [237, ROAD_Z - 14.5], 'highway', 'Road: the highway, east to the city', [-1.6, 0], 180),
+      // in the dock's water, sparse (models/seaLife.js): schools of sardines, jellyfish, crabs on the quay's foot
+      at(120, (QUAY_Z + 140) / 2, { type: 'seaLife', params: { width: 240, depth: 140 - QUAY_Z, kind: 'harbour', seed: 7 }, y: 0 }),
     ],
   };
 }

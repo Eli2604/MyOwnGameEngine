@@ -163,7 +163,7 @@ function layoutArea(w, M, sp) {
       const forest = patch(1, 11) > 0.5 ? 10 : 0.6;
       put(M.plants.kelp, (sp.kelp * forest) / 100, (q, px, pz) => (q.depth < 1.6 ? null : { p: [px, q.bed, pz], h: Math.min(q.depth - 0.25, q.depth * (0.75 + 0.2 * R())), ph: R() * TAU, yaw: R() * TAU }));
     }
-    if (sp.wrack > 0 && kind === 'rock' && c.depth < 3) put(M.plants.wrack, sp.wrack * 0.6, (q, px, pz) => (q.depth > 3 || bedKind(q.mat) !== 'rock' ? null : { p: [px, q.bed, pz], h: 0.25 + 0.35 * R(), ph: R() * TAU, yaw: R() * TAU }));
+    if (sp.wrack > 0 && kind === 'rock' && c.depth < 3) put(M.plants.wrack, sp.wrack * 0.6, (q, px, pz) => (q.depth > 3 || bedKind(q.mat) !== 'rock' ? null : { p: [px, q.bed, pz], h: Math.min(q.depth + 0.05, 0.25 + 0.35 * R()), ph: R() * TAU, yaw: R() * TAU }));
     if (sp.seagrass > 0 && kind === 'sand' && c.depth >= 0.3 && c.depth <= 5) {
       const meadow = patch(2, 8) > 0.52 ? 1 : 0.04;
       put(M.plants.seagrass, sp.seagrass * meadow, (q, px, pz) => (q.depth < 0.3 || bedKind(q.mat) !== 'sand' ? null : { p: [px, q.bed, pz], h: Math.min(q.depth - 0.1, 0.25 + 0.4 * R()), ph: R() * TAU, yaw: R() * TAU }));
@@ -181,11 +181,11 @@ function layoutArea(w, M, sp) {
   // sharks: in the deepest water there is (at least their minDepth and a little)
   const S = SEA_SPECIES.shark;
   for (let k = 0; k < (sp.sharks ?? 0); k++) {
-    if (maxDepth < S.minDepth + 0.6) break;
-    const q = pickCell((cc) => cc.c.depth >= Math.max(S.minDepth + 0.6, maxDepth * 0.7));
+    if (maxDepth < S.minDepth + 0.3) break; // (no water deep enough for one)
+    const q = pickCell((cc) => cc.c.depth >= Math.max(S.minDepth + 0.3, maxDepth * 0.7));
     if (!q) break;
     const y = q.c.bed + q.c.depth * 0.5;
-    const a = { kind: 'shark', species: 'shark', p: [q.x, y, q.z], home: [q.x, y, q.z], yaw: R() * TAU, vel: [0, 0, 0], mode: 'cruise', hunts: sp.hunts !== false, hunger: (sp.hunger ?? 0.5) * (0.9 + 0.2 * R()), health: S.health, maxHealth: S.health, radius: S.radius, length: S.length * (0.85 + 0.3 * R()), seed: R(), range: Math.min(30, Math.max(10, Math.sqrt(cells.length) * 0.3)), minDepth: S.minDepth, box: sp.box };
+    const a = { kind: 'shark', species: 'shark', p: [q.x, y, q.z], home: [q.x, y, q.z], yaw: R() * TAU, vel: [0, 0, 0], mode: 'cruise', hunts: sp.hunts !== false, hunger: (sp.hunger ?? 0.5) * (0.9 + 0.2 * R()), health: S.health, maxHealth: S.health, radius: S.radius, length: S.length * (0.85 + 0.3 * R()), seed: R(), range: Math.min(30, Math.max(10, Math.sqrt(cells.length) * 0.3)), minDepth: S.minDepth, cruiseDepth: Math.max(S.minDepth + 0.25, Math.min(2.2, maxDepth * 0.75)), box: sp.box };
     M.sharks.push(a);
   }
   // schools: their kinds by the water's
@@ -566,7 +566,7 @@ function sharkThink(sim, a, dt, men) {
       // cruising round its water, at mid depth, slow sweeps of the tail
       // (from one spot of deep water to the next, round its home: it keeps out of the shallows)
       a.fin = false;
-      const deep = Math.max(a.minDepth + 0.8, 2.2);
+      const deep = a.cruiseDepth ?? 2.2;
       if (!a.goal || Math.hypot(a.goal[0] - a.p[0], a.goal[2] - a.p[2]) < 3 || now > (a.goalT ?? 0)) {
         const H = a.home;
         const R = a.range ?? 20;

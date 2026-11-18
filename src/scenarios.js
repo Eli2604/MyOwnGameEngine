@@ -150,6 +150,8 @@ export const WEATHERS = { LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN, CAMP_
 function lakesideObjects({ boatTo = '', boatLabel = 'Boat', ferryTo = '', ferryLabel = 'Boat' } = {}) {
   return [
     { type: 'island', params: { width: 20, depth: 17, seaLevel: 1.0, hill: 1.2, plateau: 0.9, plateauEast: 0.7, canal: false, pond: true, pondX: 0.05, pondZ: -0.3, pondRadius: 4.2, pondRadiusZ: 2.4, pondDepth: 0.8, pierLength: 4, catacombs: '', hut: false, boatTo, boatLabel, ferryTo, ferryLabel, seed: 21 }, x: 11, z: 9.5 },
+    // fish in the water round it, crabs on its shore, seagrass (models/seaLife.js)
+    { type: 'seaLife', params: { width: 22, depth: 19, kind: 'river', sharks: 0, density: 0.8, seed: 4 }, x: 11, z: 9.5 },
     // the veranda on the south shore, open to the lake
     { type: 'veranda', params: { width: 3.6, depth: 2.6 }, x: 12, z: 12.2, y: 1.9 },
     { type: 'couch', params: {}, x: 11.8, z: 12.85, y: 2.1 },
@@ -322,6 +324,8 @@ export const SCENARIOS = {
           { type: 'island', params: { width: 9, depth: 8, seaLevel: 2.5, hill: 0.6, plateau: 0.35, plateauEast: 0.7, canal: false, pond: false, pierLength: 3, catacombs: '', boatTo: 'deck', boatLabel: 'Boat: back to the ship', ferryTo: 'lake', ferryLabel: 'Boat: to the lake island', hut: false, seed: 9 }, x: 5, z: 4.5 },
           { type: 'grass', params: { width: 3.6, depth: 3.2, height: 0.16, density: 0.6, moisture: 0.12, clearRadius: 0.8 }, x: 4.6, z: 5.4, y: 'auto' },
           { type: 'woodPile', params: { logs: 8, logLength: 0.8, logRadius: 0.08 }, x: 4.6, z: 5.4, y: 'auto', ignite: true },
+          // the reef round it (models/seaLife.js): small fish over the shallows, crabs on its shore
+          { type: 'seaLife', params: { width: 10, depth: 9, kind: 'reef', sharks: 0, schools: 1, fishPerSchool: 20, octopi: 0, seed: 2 }, x: 5, z: 4.5 },
         ],
       },
       // the lake house: a small island with a lake in it, tea on a veranda by the water (the old
