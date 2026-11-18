@@ -232,6 +232,10 @@ const SUV_LAP = [[30, 0, 13], [50, 0, 14], [72, -3, 10, 'drift'], [78, -12, 9, '
 const SUV_FILM = lapFilm(SUV_LAP, 20, 30, 'car:luxury suv:1', 'SUV', 0.4);
 const TANK_LAP = [[30, 0, 8], [70, 10, 9], [95, 35, 7], [80, 62, 8], [40, 66, 9], [10, 45, 7]];
 const TANK_FILM = lapFilm(TANK_LAP, 30, 20, 'car:tank:2', 'Tank', 0);
+// the motocross circuit (from the motorcycle at 15, 30 heading +x): the front straight over a kicker,
+// round, the back straight over a kicker and the whoops, round again; the bicycle's infield loop
+const MOTO_LAP = [[20, 0, 12], [50, 0, 14], [70, 4, 9], [74, 12, 7], [66, 18, 9], [40, 18, 13], [10, 18, 10], [-6, 12, 7], [-6, 3, 7], [4, 0, 9]];
+const BIKE_LAP = [[12, 0, 6], [26, -1, 5], [30, -5, 4], [22, -7, 5], [2, -7, 6], [-6, -4, 4], [-4, 0, 5]];
 
 export const SCENARIOS = {
   // (the old Metal bars on burners, then the smithy scene: the smithy in the Fantasy world's harbour village, ?scenario=metalBars)
@@ -686,6 +690,30 @@ export const SCENARIOS = {
       { type: 'crate', params: { size: 1.1 }, x: 35.3, y: 'auto', z: 8.4 },
       { type: 'crate', params: { size: 0.8 }, x: 46, y: 'auto', z: 8.6 },
       { type: 'wall', params: { length: 10, height: 0.8, thickness: 0.4, material: 'concrete' }, x: 116, y: 'auto', z: 20, rotation: 90 },
+    ],
+  },
+  motocross: {
+    name: 'Motocross: a motorcycle and a bicycle on a dirt track (PLAN3 AE)',
+    description: "A dirt circuit with kickers on its straights. A rider laps it on a trail bike: leaning into the bends (tan φ = v²/gR; the counter-steer falls out of the bike's own balance), off the kickers into the air, standing on the pegs over the rough, his foot down when he stops; if he comes off, he gets up, walks back, picks it up and gets on again. A stunt rider runs at a bicycle on its stand and vaults onto it, and pedals round the infield. A spare motorcycle stands by the start for you: E by it, W/S, A/D (it leans), Space a hop, held a wheelie; a click fires one-handed. Riding is a skill (Skills › Vehicles): a man without it does not take the bars. sim/bikeDynamics.js, ai/riding.js, rig/motorcycleMesh.js.",
+    world: { size: [110, 6, 64], h: 0.25, ground: 'soil' },
+    weather: w({ ambient: 21, humidity: 0.35, windSpeed: 2, windDir: 0, time: 15, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [30, 9, 62] },
+    walkStart: { p: [14, null, 24], yaw: Math.PI / 2 },
+    objects: [
+      { type: 'terrain', params: { width: 110, depth: 64, base: 0.4, surface: 'soil', moisture: 0.1, areas: [
+        { name: 'Kicker 1', shape: 'rectangle', x: -10, z: -2, width: 6.5, depth: 14, height: 1.0, slope: 3, profile: 'linear', surface: 'soil' },
+        { name: 'Kicker 2', shape: 'rectangle', x: 0, z: 16, width: 5.7, depth: 14, height: 0.8, slope: 2.6, profile: 'linear', surface: 'soil' },
+        { name: 'Whoops', shape: 'rectangle', x: -20, z: 16, width: 8, depth: 6, height: 0.15, slope: 1, noise: 0.12, surface: 'soil' },
+        { name: 'Infield (grass)', shape: 'ellipse', x: 0, z: 8, width: 50, depth: 12, height: 0, slope: 0, surface: 'grass' },
+      ] }, x: 55, z: 32 },
+      // the rider: round the circuit, over the kickers (a lap in the bike's own frame: x along it, z to its right)
+      { type: 'motorcycle', params: { kind: 'motorcycle', side: 'blue', crewMen: 1, bodyColor: '#c2401c', lap: MOTO_LAP }, x: 15, z: 30, y: 'auto', rotation: 0 },
+      // the stunt rider: beside the bicycle, he runs at it and vaults on; round the infield
+      { type: 'motorcycle', params: { kind: 'bicycle', side: 'blue', crewMen: 1, crewStart: 'vault', bodyColor: '#2a7fb8', lap: BIKE_LAP }, x: 34, z: 43, y: 'auto', rotation: 0 },
+      // yours, by the start
+      { type: 'motorcycle', params: { kind: 'motorcycle', bodyColor: '#d8b020' }, x: 14, z: 21, y: 'auto', rotation: 0 },
+      { type: 'crate', params: { size: 0.8 }, x: 9, y: 'auto', z: 22 },
     ],
   },
   ambushValley: {

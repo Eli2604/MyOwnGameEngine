@@ -4,7 +4,7 @@ import { ARCHETYPES } from './archetypes.js';
 /**
  * A human's skill tree: what he has learnt to do.
  *
- * Disciplines (military, kung-fu, grappling, kendo, swim, jump, parkour, magic, cloak, equipment),
+ * Disciplines (military, kung-fu, grappling, kendo, swim, jump, parkour, magic, cloak, equipment, vehicles),
  * each of nodes; a node unlocks acts (clip and move names: the ones ai/weapons.js, ai/parkour.js,
  * ai/evade.js, ai/melee.js and the rest already use) and may need other nodes first. Its tier
  * (1 basic … 4 master) is what it costs and how experienced it makes him.
@@ -140,6 +140,20 @@ export const DISCIPLINES = {
       nvg: { label: 'Night vision, thermals', tier: 2, acts: ['nvg'] },
       headcam: { label: 'Helmet camera', tier: 2, acts: ['headcam'] },
       heavyArmour: { label: 'Heavy armour', tier: 3, acts: ['heavyArmour'], requires: ['armour'] },
+    },
+  },
+  // driving and riding (ai/riding.js: he takes the wheel or the bars only of what he has learnt;
+  // sim/bikeDynamics.js, operator/rig.js bikeClipPose)
+  vehicles: {
+    label: 'Vehicles',
+    icon: '🏍',
+    nodes: {
+      bicycle: { label: 'Cycling', tier: 1, acts: ['rideBicycle', 'bikePedal'] },
+      car: { label: 'Driving a car', tier: 1, acts: ['driveCar', 'carDrive'] },
+      motorcycle: { label: 'Riding a motorcycle', tier: 2, acts: ['rideMotorcycle', 'bikeRide', 'bikeMount', 'bikeFootDown'], requires: ['bicycle'] },
+      offroad: { label: 'Off road: standing on the pegs', tier: 2, acts: ['offroad', 'bikeStand'], requires: ['motorcycle'] },
+      stunt: { label: 'Stunts: the vault onto a moving bike, wheelies, jumps', tier: 3, acts: ['bikeVault', 'wheelie', 'bikeWheelie', 'bikeJump'], requires: ['motorcycle'] },
+      shootWhileRiding: { label: 'Shooting from the saddle', tier: 3, acts: ['shootRiding', 'bikeAim', 'bikeShoot'], requires: ['motorcycle', 'firearms'] },
     },
   },
 };

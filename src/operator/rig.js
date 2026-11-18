@@ -629,6 +629,126 @@ export function carDoorClosePose(u) {
 }
 /** The car clips (they hold no weapon: slung). */
 export const CAR_WORK = { carDrive: 1, carSit: 1, carEnter: 1, carDoorClose: 1 };
+
+/* ---------- on a motorcycle or a bicycle (sim/bikeDynamics.js; sim/cars.js placeAboard) ---------- */
+/**
+ * Astride, in figure space (+z ahead, +x his left; his root on the pegs, the saddle 0.45 m over
+ * it: sim/cars.js SEAT_DROP): the bars' middle and half their width (a motorcycle's, a bicycle's),
+ * a bicycle's crank axle and its arm.
+ */
+export const BIKE_BARS = { motorcycle: { c: [0, 0.64, 0.58], half: 0.34 }, bicycle: { c: [0, 0.5, 0.64], half: 0.3 }, crank: [0, -0.2, 0.17], arm: 0.17 };
+/** The grips with the bars turned d (rad, + left: the left grip comes back to him): { l, r }. */
+export function barGrips(d = 0, kind = 'motorcycle') {
+  const { c, half: h } = BIKE_BARS[kind] ?? BIKE_BARS.motorcycle;
+  return { l: [c[0] + h * cos(d), c[1], c[2] - h * sin(d)], r: [c[0] - h * cos(d), c[1], c[2] + h * sin(d)] };
+}
+/** The bars' turn (rad) a ride clip's phase holds (0.5 straight; ends ± this). */
+export const BIKE_STEER = 0.6;
+/** On the saddle: the hips on it, the thighs forward, the knees in against the tank, the feet back on the pegs. */
+function saddleLegs(p) {
+  p.hipsPos = [0, -0.52, -0.04];
+  p.thighR = [-1.2, 0, 0.05]; p.thighL = [-1.2, 0, -0.05];
+  p.shinR = [1.75, 0, 0]; p.shinL = [1.75, 0, 0];
+  p.footR = [-0.35, 0, 0]; p.footL = [-0.35, 0, 0];
+  return p;
+}
+/** Both hands on the grips (the bars turned d), leaning to them. */
+function onBars(p, d = 0, kind = 'motorcycle', lean = 0.3) {
+  const { l, r } = barGrips(d, kind);
+  p.spine = [lean, 0, 0]; p.chest = [0.1, 0, 0]; p.head = [-lean - 0.08, 0.6 * d, 0];
+  return freeHands(p, l, r, [1, -0.5, -0.5], [-1, -0.5, -0.5]);
+}
+/** The left foot down on the ground (stopped), the bike leaning a little onto it. */
+function footDown(p) {
+  p.thighL = [-0.3, 0, -0.32]; p.shinL = [0.15, 0, 0]; p.footL = [0.2, 0, 0];
+  return p;
+}
+/**
+ * A bike clip's pose at u (0..1; OperatorFigure.setPhase holds it where the sim says).
+ *   bikeRide       u the bars' turn (0.5 straight, ± BIKE_STEER): hands on the grips, knees in,
+ *                  head into the turn (the lean is the bike's: the figure is tilted with it)
+ *   bikeFootDown   stopped: upright, the left foot down
+ *   bikePedal      u the crank's turn: the legs round with the pedals (a bicycle)
+ *   bikeWheelie    the front up: he leans forward over the bars (the bike is back under him)
+ *   bikeStand      standing on the pegs over rough ground and in the air (u: the bars' turn)
+ *   bikeMount      u through getting on: beside it on its left, a hand on the grip, the right leg
+ *                  swung up and over the back, down into the saddle
+ *   bikeVault      u through the vault onto a moving bike: running, both hands on the bars, the
+ *                  legs tucked over, into the saddle
+ *   bikeFall       thrown off: out of the saddle, arms out (a ragdoll takes him in the world)
+ *   bikeAim, bikeShoot   one-handed: the left hand on its grip, the weapon up in the right
+ */
+export function bikeClipPose(name, u = 0.5, t = 0, kind = 'motorcycle') {
+  const p = saddleLegs(pose0());
+  const d = (u - 0.5) * 2 * BIKE_STEER;
+  if (name === 'bikeRide') return onBars(p, d, kind);
+  if (name === 'bikeFootDown') return footDown(onBars(p, 0, kind, 0.15));
+  if (name === 'bikePedal') {
+    for (const [s, o] of [['R', 0], ['L', Math.PI]]) {
+      const f = TAU * u + o;
+      p['thigh' + s] = [-1.05 - 0.38 * cos(f), 0, s === 'R' ? 0.04 : -0.04];
+      p['shin' + s] = [1.25 + 0.55 * cos(f), 0, 0];
+      p['foot' + s] = [-0.15 + 0.25 * sin(f), 0, 0];
+    }
+    p.hipsPos = [0.012 * sin(TAU * u), -0.52, -0.04];
+    onBars(p, 0, 'bicycle', 0.45);
+    p.hips = [0, 0, 0.04 * sin(TAU * u)];
+    return p;
+  }
+  if (name === 'bikeWheelie') {
+    onBars(p, 0, kind, 0.55);
+    p.head = [-0.75, 0, 0];
+    return p;
+  }
+  if (name === 'bikeStand') {
+    p.hipsPos = [0, -0.22, -0.14];
+    p.thighR = [-0.6, 0, 0.05]; p.thighL = [-0.6, 0, -0.05];
+    p.shinR = [1.0, 0, 0]; p.shinL = [1.0, 0, 0];
+    p.footR = [-0.4, 0, 0]; p.footL = [-0.4, 0, 0];
+    onBars(p, d, kind, 0.55);
+    p.head = [-0.6, 0.6 * d, 0];
+    return p;
+  }
+  if (name === 'bikeMount' || name === 'bikeVault') {
+    const vault = name === 'bikeVault';
+    const ride = onBars(saddleLegs(pose0()), 0, kind);
+    // beside it on its left (his root is the saddle's: down to the ground, out to the side), or running at it
+    const side = onBars(pose0(), 0, kind, 0.3);
+    side.hipsPos = vault ? [0.25, -0.2, -0.3] : [0.45, -0.41, 0.02];
+    if (vault) {
+      side.thighR = [0.5, 0, 0]; side.thighL = [-0.8, 0, 0]; side.shinR = [0.9, 0, 0]; side.shinL = [0.4, 0, 0];
+    }
+    // the right leg up behind and over the back of the saddle (a vault: both legs tucked under him)
+    const over = onBars(pose0(), 0, kind, 0.55);
+    over.hipsPos = vault ? [0.1, -0.05, -0.1] : [0.28, -0.3, -0.05];
+    if (vault) {
+      over.thighR = [-1.5, 0, 0.1]; over.thighL = [-1.5, 0, -0.1]; over.shinR = [2.0, 0, 0]; over.shinL = [2.0, 0, 0];
+    } else {
+      over.thighR = [0.6, 0, -1.0]; over.shinR = [1.2, 0, 0]; over.footR = [0.3, 0, 0];
+    }
+    const K = vault ? [[0, side], [0.45, over], [1, ride]] : [[0, side], [0.4, over], [0.7, ride], [1, ride]];
+    return keyed(K, u);
+  }
+  if (name === 'bikeFall') {
+    const ride = onBars(saddleLegs(pose0()), 0, kind);
+    const off = freeHands(pose0(), [0.7, 1.4, 0.3], [-0.7, 1.4, 0.3], [1, 0.3, 0], [-1, 0.3, 0]);
+    off.hips = [0.4, 0, 1.0]; off.hipsPos = [0.4, -0.2, 0.3]; off.spine = [-0.3, 0, 0.3]; off.head = [0.3, 0, 0];
+    off.thighR = [-0.7, 0, 0.4]; off.thighL = [-0.2, 0, -0.5]; off.shinR = [0.9, 0, 0]; off.shinL = [0.5, 0, 0];
+    return lerpPose(ride, off, sm01(Math.min(1, u * 1.6)));
+  }
+  // bikeAim, bikeShoot: the left hand on its grip, up with the weapon in the right
+  p.spine = [0.15, 0, 0];
+  aimUpper(p, 1);
+  const { l } = barGrips(0, kind);
+  p.lG = 0; p.lH = 0; p.lW = 1; p.lTW = l; p.lPole = [1, -0.5, -0.5];
+  if (name === 'bikeShoot') {
+    const r = burst(t);
+    p.recoil = r; p.chest[0] -= 0.03 * r; p.head[0] -= 0.02 * r;
+  }
+  return p;
+}
+/** The bike clips that hold no weapon (it is slung: both hands on the bars). */
+export const BIKE_WORK = { bikeRide: 1, bikeFootDown: 1, bikePedal: 1, bikeWheelie: 1, bikeStand: 1, bikeMount: 1, bikeVault: 1, bikeFall: 1 };
 /**
  * The firing clips for a weapon's recoil R (ai/recoil.js recoilSpec: its kick, its muzzle rise,
  * its recovery, the fire mode's rounds) and the shooter's control (1 a regular; less, a better
@@ -2174,6 +2294,18 @@ const CLIPS = {
   // getting in: to the door, open it, in, shut it (sim/occupants.js holds the phase)
   carEnter: [2.15, (t, u) => carEnterPose(u)],
   carDoorClose: [0.8, (t, u) => carDoorClosePose(u)],
+  // on a motorcycle or a bicycle (bikeClipPose): the ride's phase the bars' turn, the pedalling's the
+  // crank's, getting on's and the vault's how far through (sim/bikeDynamics.js riderAnim)
+  bikeRide: [2.0, (t, u) => bikeClipPose('bikeRide', u)],
+  bikeFootDown: [3.0, (t, u) => bikeClipPose('bikeFootDown', u)],
+  bikePedal: [1.0, (t, u) => bikeClipPose('bikePedal', u)],
+  bikeWheelie: [2.0, (t, u) => bikeClipPose('bikeWheelie', u)],
+  bikeStand: [2.0, (t, u) => bikeClipPose('bikeStand', u)],
+  bikeMount: [1.3, (t, u) => bikeClipPose('bikeMount', u)],
+  bikeVault: [1.1, (t, u) => bikeClipPose('bikeVault', u)],
+  bikeFall: [1.2, (t, u) => bikeClipPose('bikeFall', u)],
+  bikeAim: [2.6, (t, u) => bikeClipPose('bikeAim', u)],
+  bikeShoot: [1.2, (t, u) => bikeClipPose('bikeShoot', u, t)],
   // flying the drone on a search: bigger stick inputs, the head turning with it
   droneScout: [4.0, (t, u) => {
     const p = droneKneel(pose0(), 1);
@@ -2678,6 +2810,13 @@ Object.assign(NO_STYLE, BOAT_WORK);
 Object.assign(NO_UNARMED, CAR_WORK);
 Object.assign(NO_STYLE, CAR_WORK);
 Object.assign(LABELS, { carDrive: 'Driving (car)', carSit: 'Passenger (car)', carEnter: 'Get in (open the door, sit)', carDoorClose: 'Pull the door shut' });
+// on two wheels (bikeClipPose): riding, a foot down, pedalling, a wheelie, on the pegs, getting on,
+// the vault onto a moving bike, falling off; one-handed fire from the saddle
+Object.assign(NO_UNARMED, BIKE_WORK);
+Object.assign(NO_STYLE, BIKE_WORK);
+Object.assign(ONCE, { bikeFall: 1 });
+Object.assign(AIMING, { bikeAim: 1, bikeShoot: 1 });
+Object.assign(LABELS, { bikeMount: 'Get on (a leg over)', bikeRide: 'Riding (motorcycle, bicycle)', bikeFootDown: 'Stopped: a foot down', bikePedal: 'Pedalling (bicycle)', bikeWheelie: 'Wheelie', bikeStand: 'Standing on the pegs (rough ground, jumps)', bikeVault: 'Vault onto a moving bike', bikeFall: 'Falling off', bikeAim: 'Aim one-handed from the saddle', bikeShoot: 'Fire from the saddle' });
 Object.assign(AIMING, { sitAim: 1, sitShoot: 1 });
 Object.assign(LABELS, { boatRow: 'Rowing (boat)', boatPaddle: 'Paddling (canoe)', boatHelm: 'At the helm (boat)', boatHike: 'Hiking out (dinghy)', boatSit: 'Sitting (boat)', sitAim: 'Seated aim', sitShoot: 'Seated fire' });
 const STYLE_CACHE = new Map();

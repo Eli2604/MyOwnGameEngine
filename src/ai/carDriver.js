@@ -377,13 +377,20 @@ function ahead(car, ctx, range, skip = null) {
   const w = ctx.world;
   if (w?.mat && ctx.hardIn) {
     const R = carRot(car.yaw);
+    // (a bike: the ground followed along its way, so a ramp is ground to ride up, not a wall: ctx.groundAt, sim/cars.js voxelGround)
+    let base = car.y;
     for (let d = 0.5; d < range; d += Math.max(0.5, w.h)) {
       let hit = false;
+      if (car.bk && ctx.groundAt) {
+        const lx = S.L / 2 + d;
+        const g = ctx.groundAt(w, car.x + R[0] * lx, car.z + R[6] * lx, base + 0.6);
+        if (g && g.y <= base + 0.55) base = Math.max(base - 1.5, g.y);
+      }
       for (const z of [-S.W / 2 + 0.2, 0, S.W / 2 - 0.2]) {
         const lx = S.L / 2 + d;
         const x = car.x + R[0] * lx + R[2] * z, zz = car.z + R[6] * lx + R[8] * z;
         if (skip?.(x, zz)) continue; // (a gate's arm: the gate's business, gateStep)
-        if (ctx.hardIn(w, x, zz, car.y + Math.max(0.5, w.h * 1.1), car.y + S.H * 0.8)) {
+        if (ctx.hardIn(w, x, zz, base + Math.max(0.5, w.h * 1.1), base + S.H * 0.8)) {
           hit = true;
           break;
         }
