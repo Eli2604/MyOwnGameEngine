@@ -30,6 +30,8 @@ export const SUV_PARTS = [
 export default {
   label: 'Luxury SUV (per-wheel dynamics)',
   params: {
+    crewBoard: { value: 'seated', options: ['seated', 'walk in'], label: 'Its crew at the start: in their seats, or walking up and getting in (door open, in, door shut)' },
+    belts: { value: 'on', options: ['on', 'off'], label: 'Seat belts (off: in a hard crash they go through the windscreen)' },
     crewMen: { value: 0, min: 0, max: 4, step: 1, label: "Soldiers of its side in it (the first drives: round its drawn route, Route below)" },
     ...car.params,
     length: { ...car.params.length, value: 4.93 },

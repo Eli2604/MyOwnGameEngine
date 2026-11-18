@@ -4,6 +4,8 @@ import { powertrainOf, packKWh, tankLiters } from '../sim/carPhysics.js';
 export default {
   label: 'Car',
   params: {
+    crewBoard: { value: 'seated', options: ['seated', 'walk in'], label: 'Its crew at the start: in their seats, or walking up and getting in (door open, in, door shut)' },
+    belts: { value: 'on', options: ['on', 'off'], label: 'Seat belts (off: in a hard crash they go through the windscreen)' },
     length: { value: 4.2, min: 2.8, max: 5.5, step: 0.05, label: 'Length (m)' },
     width: { value: 1.8, min: 1.4, max: 2.2, step: 0.05, label: 'Width (m)' },
     height: { value: 1.45, min: 1.2, max: 2.0, step: 0.05, label: 'Height (m)' },

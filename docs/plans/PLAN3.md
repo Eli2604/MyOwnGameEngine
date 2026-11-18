@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–T **done**; U and V **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–T and W **done**; U and V **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -219,11 +219,32 @@ and a movie timeline cutting between them (editor/cinemaPanel.js, src/cinema/).
 - **The animations the same way**: an overlay over the selected figure with its animations in
   groups (moves, combat, acts, idles, the dog's own), each a card to play it on the figure now,
   as the skill tree's are.
+- **The Rig as an agent designer**: an agent is defined there, kept with the scene (and a library
+  of them to place): its **name** (a knight, a sniper, a handler), the **kind** it is based on
+  (human, dog, …), its **skill sets** (the skill tree), its **gear** (weapons, armour, kit); its
+  animations follow from those (a knight's sword clips, a dog's gaits, a bowman's draw: the clips
+  its kind, skills and gear allow); its **clothing and looks** (the outfit and its colours, ropes
+  and chains on it, tattoos, skin, hair, a dog's fur and markings).
+- **A squad defined the same way**: its name, the agents that are its members (by the defined
+  agents: two riflemen, a handler and his dog, a jeep's crew), and its skill sets as a group: the
+  tactics and strategy it uses (ai/tactics.js, ai/strategy.js: bounding overwatch, flanking,
+  ambush, clearing, tracking with the dog…).
 - Tests: a squad of a man, a dog and a vehicle built and given an order; the overlays' data (the
-  tree, the animation groups) from the models.
+  tree, the animation groups) from the models; an agent defined in the Rig (kind, skills, gear,
+  looks) placed in a scene as it was defined, its animations those its definition allows.
+
+## Phase W — the people in a vehicle: getting in, and a crash
+
+**Status: Done.** sim/occupants.js (boardSequence: to the door, the hand to the handle, the door
+open, turned and down into the seat, the door pulled shut; crashWatch: a sudden loss of speed;
+crashOccupants: belted held, unbelted hurt, in a hard frontal crash through the windscreen, which
+bursts; the man thrown flying, landing, tumbling, lying hurt), operator/rig.js (carEnter,
+carDoorClose), render/enemies.js (the boarding clips at their phase; the man thrown a ragdoll),
+the vehicles' crewBoard ('walk in') and belts params; on the test track the SUV's driver walks up
+and gets in, unbelted, and at the ram into the wall goes through the windscreen; test/occupants.test.js.
 
 ## Order
 
-M → N → O → P → Q → R → S → T → U → V. N builds on the species of M; O works on any vegetation, but is best seen in M's
+M → N → O → P → Q → R → S → T → W → U → V. N builds on the species of M; O works on any vegetation, but is best seen in M's
 rainforest. Each phase ends with the engine docs ([docs/engine](../engine/README.md)),
 [docs/TODO.md](../TODO.md), the showcase page updated, and the node tests green.

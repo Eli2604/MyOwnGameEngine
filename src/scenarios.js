@@ -228,7 +228,7 @@ function lapFilm(lap, x0, z0, id, name, groundY) {
   return { cameras: F.cameras, movie: { version: 2, active: 0, sequences: [F.sequence] } };
 }
 // the SUV round the test track; a tank round the armour range
-const SUV_LAP = [[30, 0, 13], [50, 0, 14], [72, -3, 10, 'drift'], [78, -12, 9, 'drift'], [68, -18, 12], [32, -18, 11, 'ram'], [18, -18, 12], [-5, -16, 9], [-10, -7, 8], [0, 0, 10]];
+const SUV_LAP = [[30, 0, 13], [50, 0, 14], [72, -3, 10, 'drift'], [78, -12, 9, 'drift'], [68, -18, 12], [32, -18, 16, 'ram'], [18, -18, 12], [-5, -16, 9], [-10, -7, 8], [0, 0, 10]];
 const SUV_FILM = lapFilm(SUV_LAP, 20, 30, 'car:luxury suv:1', 'SUV', 0.4);
 const TANK_LAP = [[30, 0, 8], [70, 10, 9], [95, 35, 7], [80, 62, 8], [40, 66, 9], [10, 45, 7]];
 const TANK_FILM = lapFilm(TANK_LAP, 30, 20, 'car:tank:2', 'Tank', 0);
@@ -641,10 +641,11 @@ export const SCENARIOS = {
     walkStart: { p: [17, null, 37], yaw: Math.PI / 2 },
     objects: [
       { type: 'terrain', params: { width: 130, depth: 60, base: 0.4, surface: 'soil', moisture: 0.1, areas: [{"name":"Hump 1","shape":"rectangle","x":-30,"z":-1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 2","shape":"rectangle","x":-27,"z":1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 3","shape":"rectangle","x":-24,"z":-1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 4","shape":"rectangle","x":-21,"z":1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 5","shape":"rectangle","x":-18,"z":-1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Puddle","shape":"ellipse","x":-5,"z":0,"width":9,"depth":6,"height":-0.25,"slope":3,"surface":"water","level":-0.08},{"name":"Drift pad (mud)","shape":"ellipse","x":30,"z":-10,"width":28,"depth":26,"height":0,"slope":0,"surface":"mud"},{"name":"Back straight (gravel)","shape":"rectangle","x":-15,"z":-18,"width":70,"depth":7,"height":0,"slope":0,"surface":"gravel"}] }, x: 65, z: 30 },
-      { type: 'suv', params: { side: 'blue', crewMen: 1, lap: SUV_LAP }, x: 20, y: 'auto', z: 30 },
+      // its driver walks up and gets in; unbelted: at the ram into the wall he goes through the windscreen
+      { type: 'suv', params: { side: 'blue', crewMen: 1, crewBoard: 'walk in', belts: 'off', lap: SUV_LAP }, x: 20, y: 'auto', z: 30 },
       // filmed: a tracking camera and cut-aways by the drift pad and the straights (🎬 Movie › ▶ Play movie)
       ...SUV_FILM.cameras,
-      { type: 'wall', params: { length: 6, height: 1.2, thickness: 0.3, material: 'brick' }, x: 56, y: 'auto', z: 12, rotation: 90 },
+      { type: 'wall', params: { length: 8, height: 1.6, thickness: 0.6, material: 'brick' }, x: 54, y: 'auto', z: 10, rotation: 90 },
       { type: 'crate', params: { size: 1.1 }, x: 34, y: 'auto', z: 8.4 },
       { type: 'crate', params: { size: 1.1 }, x: 35.3, y: 'auto', z: 8.4 },
       { type: 'crate', params: { size: 0.8 }, x: 46, y: 'auto', z: 8.6 },

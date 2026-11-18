@@ -11,6 +11,7 @@ import { brushThrough, stepBends, cutPlants } from './undergrowth.js';
 import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js';
 import { wade, stepRings, safeToWade } from './wading.js';
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
+import { stepOccupants } from './occupants.js';
 import { stepClimbers } from './climbers.js';
 import { castSpell, stepMagic } from '../ai/magic.js';
 import { grab, release, stepTelekinesis } from '../ai/telekinesis.js';
@@ -344,6 +345,7 @@ export class Simulation {
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
+    if (w.cars?.length) stepOccupants(this, dt); // getting in; a crash on the people in it (sim/occupants.js)
     stepLeaks(this, dt);
     stepBreach(this, dt); // a hull breach: the sea pushes loose things in, the escaping air pulls them out
     stepSmithies(this, dt); // a smith at his forge (sim/smithy.js): the fire, the blade, the quench, the shop

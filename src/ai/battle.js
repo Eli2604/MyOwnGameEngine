@@ -9,6 +9,7 @@
  *   stepBattle(ctx, dt)   ctx: sim/ordnance.js battleCtx(world, sim?)
  *   manVehicles(ctx)      the crews in (once each)
  */
+import { boardSequence, doorOf } from '../sim/occupants.js';
 import { stepOrdnance, stepVehicleFires, battleCtx } from '../sim/ordnance.js';
 import { stepMountedGuns } from './mountedGuns.js';
 import { boardCar } from '../sim/cars.js';
@@ -48,7 +49,17 @@ export function manVehicles(ctx) {
         guardCtl: true, // (in his seat: neither the guard AI nor a squad moves him)
         name: `${v.label ?? kind} ${i === 0 ? 'driver' : i === n - 1 && (v.mountedGun ?? v.params?.mountedGun) ? 'gunner' : `crew ${i + 1}`}`,
       };
-      if (kind === 'car') {
+      if (kind === 'car' && (v.params?.crewBoard ?? 'seated') === 'walk in') {
+        // they walk up and get in (sim/occupants.js): a few metres off its doors, then to them
+        const order = [0, 3, 2, 1];
+        const s = v.seats[order[i]] ?? v.seats.find((q) => !q.who && !q.coming);
+        if (!s) continue;
+        const D = doorOf(v, s);
+        m.p = carToWorld(v, [D.stand[0] - 1.5, 0, D.stand[2] + D.side * 3]);
+        m.p[1] = v.y - 0.3;
+        m.belted = v.params?.belts !== 'off';
+        boardSequence(v, m, v.seats.indexOf(s));
+      } else if (kind === 'car') {
         // the driver, then the back (the gunner's seat last), then the front passenger
         const order = [0, 3, 2, 1];
         if (boardCar(v, m, order[i]) < 0) continue;

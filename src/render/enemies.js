@@ -565,7 +565,14 @@ export class EnemyRenderer {
     // on a rope (ai/rope.js): the figure's rope runs from its anchor to its end (rappelling, fast-roping)
     if (e.rope && e.rope.kind !== 'zipline') [f.ropeTop, f.ropeTail] = ropeEnds(e.rope.rope);
     else f.ropeTop = f.ropeTail = null;
-    if (e.rope && !e.dead) {
+    if (e.boarding && !e.dead) {
+      // getting into a car (sim/occupants.js): walking to its door, then its clips held at their phase
+      name = e.anim ?? 'walk';
+      if (f.shown !== name) f.play(name, { fade: 0.15 });
+      f.setPhase(name === 'walk' ? null : e.animPhase ?? null);
+      if (name === 'walk') f.setSpeed(1);
+      f.setAim(null);
+    } else if (e.rope && !e.dead) {
       // posed by the rope module, whoever's AI he belongs to (a guard too): its clip, looped or once
       name = e.anim ?? 'idle';
       if (ONCE[name] ? e.animT !== f.animT : f.shown !== name) {
@@ -620,7 +627,8 @@ export class EnemyRenderer {
       this.mixerUpdates = (this.mixerUpdates ?? 0) + 1;
     }
     // dead: the ragdoll takes the bones over from the animation (operator/ragdoll.js)
-    if (RAGDOLLS.on && e.dead && !e.held && !e.rope && e.heliCrew == null && this.ragWorld) {
+    // (and thrown from a car, alive: limp while he flies and tumbles, sim/occupants.js)
+    if (RAGDOLLS.on && (e.dead || e.ejected) && !e.held && !e.rope && e.heliCrew == null && this.ragWorld) {
       f.ragdoll ??= new FigureRagdoll(f, this.ragWorld, { velocity: e.knock?.v ?? null });
       f.ragdoll.apply(dt);
     } else if (f.ragdoll) {

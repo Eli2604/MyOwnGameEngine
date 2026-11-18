@@ -375,3 +375,18 @@ turned chunk to the grid (a voxel with no free cell is lost, counted in `sim.rig
 a chunk's fire and the air round it pause while it flies; chunk impacts do not yet crack what
 they hit; ragdolls are drawn only (the sim's casualty stays where he fell); boats and helicopters are carried by
 their own models (above).
+
+## The people in a vehicle: getting in, and a crash
+
+- **Getting in** (sim/occupants.js): a crew set to walk in (a vehicle's `crewBoard`: 'walk in')
+  walk up to the doors of their seats; each reaches for the handle and pulls the door open (the
+  SUV's door swings on its hinge), turns and lowers himself into the seat, reaches out and pulls
+  the door shut; then he is in it, and the driver drives off (its route, its orders).
+- **A crash**: the vehicle's speed along itself, watched over the last 0.4 s: losing more than
+  4 m/s in that time is a crash (a hard stop loses at most ~3). The people in it feel its Δv:
+  belted (`belts` on) they are held, hurt only by a hard one; unbelted they hit the wheel, the
+  dash, the seat in front (hurt by it), and from 7 m/s (25 km/h) in a frontal one they go on at
+  the speed the vehicle had, through the windscreen: it bursts, its glass flying with them; they fly
+  over the bonnet, land (a landing at that speed: sim/impact.js), tumble and slide on, and lie
+  there hurt (limp while they fly: a ragdoll), then get up if they can. On the test track the SUV's
+  driver is unbelted: at the ram into the wall he goes through the windscreen.

@@ -595,8 +595,40 @@ export function carClipPose(name, u) {
   p.spine = [-0.04, 0, 0]; p.head = [-0.04 + 0.04 * sin(2 * f), 0.45 * sin(f) + 0.1 * sin(3 * f), 0];
   return freeHands(p, [0.15, 0.5, 0.3], [-0.15, 0.5, 0.3]);
 }
+/**
+ * Getting into a car (sim/occupants.js: u 0..1 over the whole of it, the sim holding the phase):
+ * standing at the door facing it, his right hand goes out to the handle (to ~0.23), pulls it and
+ * swings the door open towards him (to ~0.49), then he turns and lowers himself into the seat, the
+ * legs swinging in, the hands to his thighs (to 1).
+ */
+export function carEnterPose(u) {
+  const stand = pose0();
+  const sit = carSeatLegs(pose0());
+  const k = sm01((u - 0.49) / 0.51);
+  const p = lerpPose(stand, sit, k);
+  p.spine = [0.08 * (1 - k) + -0.04 * k, 0, 0];
+  p.head = [0.12 * (1 - k), 0, 0];
+  const handle = [-0.12, 1.02, 0.5], pulled = [-0.5, 1.0, 0.18], thighR = [-0.15, 0.5, 0.3], thighL = [0.15, 0.5, 0.3];
+  const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  let r;
+  if (u < 0.23) r = lerp3([-0.25, 0.85, 0.1], handle, sm01(u / 0.23));
+  else if (u < 0.49) r = lerp3(handle, pulled, sm01((u - 0.23) / 0.26));
+  else r = lerp3(pulled, thighR, k);
+  const l = lerp3([0.25, 0.85, 0.05], thighL, k);
+  return freeHands(p, l, r, [1, -0.6, -0.3], [-1, -0.6, -0.3]);
+}
+/** In the seat, the door pulled shut: his left hand out to its inside handle and in (u 0..1). */
+export function carDoorClosePose(u) {
+  const p = carSeatLegs(pose0());
+  p.spine = [-0.04, 0.25 * Math.sin(Math.PI * u), 0];
+  p.head = [0, 0.4 * Math.sin(Math.PI * Math.min(1, u * 1.3)), 0];
+  const out = [0.6, 0.85, 0.25], shut = [0.3, 0.8, 0.3], thigh = [0.15, 0.5, 0.3];
+  const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const l = u < 0.35 ? lerp3(thigh, out, sm01(u / 0.35)) : u < 0.75 ? lerp3(out, shut, sm01((u - 0.35) / 0.4)) : lerp3(shut, thigh, sm01((u - 0.75) / 0.25));
+  return freeHands(p, l, [-0.15, 0.5, 0.3]);
+}
 /** The car clips (they hold no weapon: slung). */
-export const CAR_WORK = { carDrive: 1, carSit: 1 };
+export const CAR_WORK = { carDrive: 1, carSit: 1, carEnter: 1, carDoorClose: 1 };
 /**
  * The firing clips for a weapon's recoil R (ai/recoil.js recoilSpec: its kick, its muzzle rise,
  * its recovery, the fire mode's rounds) and the shooter's control (1 a regular; less, a better
@@ -2139,6 +2171,9 @@ const CLIPS = {
   // in a car (carClipPose): at the wheel, its phase the steering wheel's angle; a passenger
   carDrive: [2.0, (t, u) => carClipPose('carDrive', u)],
   carSit: [6.0, (t, u) => carClipPose('carSit', u)],
+  // getting in: to the door, open it, in, shut it (sim/occupants.js holds the phase)
+  carEnter: [2.15, (t, u) => carEnterPose(u)],
+  carDoorClose: [0.8, (t, u) => carDoorClosePose(u)],
   // flying the drone on a search: bigger stick inputs, the head turning with it
   droneScout: [4.0, (t, u) => {
     const p = droneKneel(pose0(), 1);
@@ -2642,7 +2677,7 @@ Object.assign(NO_UNARMED, BOAT_WORK);
 Object.assign(NO_STYLE, BOAT_WORK);
 Object.assign(NO_UNARMED, CAR_WORK);
 Object.assign(NO_STYLE, CAR_WORK);
-Object.assign(LABELS, { carDrive: 'Driving (car)', carSit: 'Passenger (car)' });
+Object.assign(LABELS, { carDrive: 'Driving (car)', carSit: 'Passenger (car)', carEnter: 'Get in (open the door, sit)', carDoorClose: 'Pull the door shut' });
 Object.assign(AIMING, { sitAim: 1, sitShoot: 1 });
 Object.assign(LABELS, { boatRow: 'Rowing (boat)', boatPaddle: 'Paddling (canoe)', boatHelm: 'At the helm (boat)', boatHike: 'Hiking out (dinghy)', boatSit: 'Sitting (boat)', sitAim: 'Seated aim', sitShoot: 'Seated fire' });
 const STYLE_CACHE = new Map();

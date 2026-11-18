@@ -10,6 +10,8 @@ import car from './car.js';
 export default {
   label: 'Tank (main battle tank)',
   params: {
+    crewBoard: { value: 'seated', options: ['seated', 'walk in'], label: 'Its crew at the start: in their seats, or walking up and getting in (door open, in, door shut)' },
+    belts: { value: 'on', options: ['on', 'off'], label: 'Seat belts (off: in a hard crash they go through the windscreen)' },
     crewMen: { value: 0, min: 0, max: 4, step: 1, label: "Soldiers of its side in it (the first drives: round its drawn route, Route below)" },
     bodyColor: { value: '#5b6142', color: true, label: 'Paint' },
     fireEvery: { value: 0, min: 0, max: 120, step: 1, label: 'Fires by itself every (s; 0: never)' },
