@@ -452,6 +452,12 @@ floor as ai/enemies.js paths go). Chairs, sofas and benches are seats (world.sea
 voxels (wood, foam, fabric, books, paper, plastic): it burns, chars and falls as any voxels do;
 the rigid-body furniture of PLAN2 K would take these pieces as they are.
 
+**One level.** The streets object (models/cityStreets.js) lays one layer of voxels over the
+whole place on the world's ground (objects cannot change the ground layer itself): soil and lawn
+in the blocks, asphalt, pavements, crossings, car parks in it, all at that one level, so a car
+never meets a step (kerbs are a surface, not a step); the buildings and trees stand on it (`y`:
+one voxel).
+
 **Insides on demand.** A city at 1 m is 400 × 42 × 400 m = 6.7 M cells; its rooms, stairs and
 furniture want 0.2 m. So each building's inside is a place (a child of type `place` of the
 building: models/composite.js), the building in full detail in a world round it: built the first

@@ -2,8 +2,10 @@ import { cityLayout, ROADS } from '../city/layout.js';
 
 /**
  * The streets of a city (src/city/cityPlace.js lays one in its place): from its layout
- * (src/city/layout.js, by its seed and size) the road surfaces of its avenues and streets laid
- * in the ground's top layer (no step up), their pavements, the lane markings and the zebra
+ * (src/city/layout.js, by its seed and size) the city's level: one layer of voxels over the whole
+ * place on the world's ground (objects cannot change the ground layer itself), lawn in the blocks,
+ * and in it, at that one level (a car never meets a step: kerbs are a surface, not a step), the
+ * road surfaces of its avenues and streets, their pavements, the lane markings and the zebra
  * crossings over the avenues at the junctions (on a grid fine enough to show them), street
  * lights along the pavements, the car parks with their bays, the park's lawn and paths.
  *
@@ -35,7 +37,9 @@ export default {
     const ox = (Math.floor(p.width / 2 / h) + 0.5) * h, oz = (Math.floor(p.depth / 2 / h) + 0.5) * h;
     const prims = [];
     const fine = h <= 0.5;
-    const G = (x0, z0, x1, z1, o) => prims.push({ shape: 'box', min: [Math.min(x0, x1) - ox, -h, Math.min(z0, z1) - oz], max: [Math.max(x0, x1) - ox, 0, Math.max(z0, z1) - oz], anchored: true, ...o });
+    const G = (x0, z0, x1, z1, o) => prims.push({ shape: 'box', min: [Math.min(x0, x1) - ox, 0, Math.min(z0, z1) - oz], max: [Math.max(x0, x1) - ox, h, Math.max(z0, z1) - oz], anchored: true, ...o });
+    // the level of the whole city: lawn and soil in the blocks (paved over where it is a road, a car park, a building)
+    G(0, 0, p.width, p.depth, { material: 'soil', color: [0.36, 0.42, 0.26], variation: 0.12 });
     const asphalt = { material: 'concrete', color: [0.2, 0.2, 0.22], variation: 0.03 };
     const pave = { material: 'concrete', color: [0.6, 0.58, 0.55], variation: 0.05 };
     const white = { material: 'concrete', color: [0.92, 0.92, 0.88] };
@@ -106,9 +110,9 @@ export default {
           const lx = x - ox, lz = z - oz;
           const dx = alongX ? 0 : -1.2, dz = alongX ? -1.2 : 0;
           prims.push(
-            { shape: 'cylinder', a: [lx, 0, lz], b: [lx, 6, lz], r: 0.08, material: 'steel', color: [0.3, 0.32, 0.33], anchored: true },
-            { shape: 'cylinder', a: [lx, 6, lz], b: [lx + dx, 6, lz + dz], r: 0.05, material: 'steel', color: [0.3, 0.32, 0.33], anchored: true },
-            { shape: 'box', min: [lx + dx - 0.25, 5.8, lz + dz - 0.15], max: [lx + dx + 0.25, 5.95, lz + dz + 0.15], material: 'glass', color: [0.95, 0.92, 0.75], density: 0.2, anchored: true },
+            { shape: 'cylinder', a: [lx, h, lz], b: [lx, 6 + h, lz], r: 0.08, material: 'steel', color: [0.3, 0.32, 0.33], anchored: true },
+            { shape: 'cylinder', a: [lx, 6 + h, lz], b: [lx + dx, 6 + h, lz + dz], r: 0.05, material: 'steel', color: [0.3, 0.32, 0.33], anchored: true },
+            { shape: 'box', min: [lx + dx - 0.25, 5.8 + h, lz + dz - 0.15], max: [lx + dx + 0.25, 5.95 + h, lz + dz + 0.15], material: 'glass', color: [0.95, 0.92, 0.75], density: 0.2, anchored: true },
           );
         }
       }

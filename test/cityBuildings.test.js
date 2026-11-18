@@ -270,3 +270,19 @@ test('a tall building inside: bands of floors, their stairs portals up and down'
   assert.deepEqual(mid.portals.map((q) => q.to).sort(), [bands[0].key, bands[2]?.key].filter(Boolean).sort());
   assert.ok(mid.spawn, 'arriving by the stairs');
 });
+
+test('the city builder loads in sync (the Port city world requires it as it loads) and takes its call', async () => {
+  const { createRequire } = await import('node:module');
+  const req = createRequire(new URL('../src/portCity.js', import.meta.url));
+  const f = req('./city/cityPlace.js').cityPlace;
+  const C = f({ seed: 7, size: [300, 300], origin: [0, 0, 0], entry: { p: [0, 150] }, h: 1 });
+  assert.deepEqual(C.layout.entry.p, [0, 150]);
+  assert.equal(C.world.h, 1);
+  assert.equal(C.world.ground, undefined, "the ground is the world's");
+  // the streets, the car parks, the pavements: all one layer over the ground (no step for a car);
+  // the buildings and the trees stand on it
+  const st = C.objects.find((o) => o.type === 'cityStreets');
+  const built = MODELS.cityStreets.build({ ...st.params, lights: false }, { h: 1 });
+  for (const p of built.prims) assert.ok(p.min[1] >= -1e-9 && p.max[1] <= 1 + 1e-9);
+  for (const o of C.objects) if (o.type !== 'cityStreets') assert.equal(o.y, 1);
+});

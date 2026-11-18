@@ -53,7 +53,7 @@ export function cityPlace({ seed = 1, size = [400, 400], origin = [0, 0, 0], h =
     for (let s = 16; s < len - 16; s += 24) {
       const t = s / len;
       const x = ax + (bx - ax) * t + (alongX ? 0 : -off), z = az + (bz - az) * t + (alongX ? -off : 0);
-      objects.push({ type: 'tree', params: { species: R() < 0.5 ? 'oak' : 'willow', height: 6 + R() * 3, crownRadius: 1.8 + R(), seed: 1 + Math.floor(R() * 900) }, x, z });
+      objects.push({ type: 'tree', params: { species: R() < 0.5 ? 'oak' : 'willow', height: 6 + R() * 3, crownRadius: 1.8 + R(), seed: 1 + Math.floor(R() * 900) }, x, z, y: h });
     }
   }
   for (const pk of layout.parks) {
@@ -62,16 +62,17 @@ export function cityPlace({ seed = 1, size = [400, 400], origin = [0, 0, 0], h =
     for (let k = 0; k < 14; k++) {
       const x = x0 + 4 + R() * (x1 - x0 - 8), z = z0 + 4 + R() * (z1 - z0 - 8);
       if (Math.abs(x - (x0 + x1) / 2) < 4 || Math.abs(z - (z0 + z1) / 2) < 4) continue;
-      objects.push({ type: 'tree', params: { species: ['oak', 'pine', 'willow'][k % 3], height: 7 + R() * 5, crownRadius: 2 + R() * 1.5, seed: 1 + Math.floor(R() * 900) }, x, z });
+      objects.push({ type: 'tree', params: { species: ['oak', 'pine', 'willow'][k % 3], height: 7 + R() * 5, crownRadius: 2 + R() * 1.5, seed: 1 + Math.floor(R() * 900) }, x, z, y: h });
     }
   }
   const ints = [];
   let tallest = 0;
   for (const b of layout.buildings) {
-    tallest = Math.max(tallest, b.height + (b.kind === 'house' ? 4 : 1.2));
+    tallest = Math.max(tallest, b.height + (b.kind === 'house' ? 4 : 1.2) + h);
     const far = from ? Math.hypot(b.x - from[0], b.z - from[1]) > boxBeyond : false;
     const params = { kind: b.kind, width: b.width, depth: b.depth, floors: b.floors, floorH: b.floorH, mixed: b.mixed, seed: b.seed % 999999 || 1, detail: far ? 'box' : 'shell' };
-    const obj = { type: 'cityBuilding', params, x: b.x, z: b.z, rotation: b.rotation, name: `${LABEL[b.kind]} ${b.id}` };
+    // (on the city's level: one layer over the world's ground, models/cityStreets.js)
+    const obj = { type: 'cityBuilding', params, x: b.x, z: b.z, y: h, rotation: b.rotation, name: `${LABEL[b.kind]} ${b.id}` };
     if (interiors && !far) {
       const bands = interiorPlaces(b, `${keyPrefix}${b.id}`);
       obj.params.doorTo = bands[0].key;
