@@ -1,3 +1,4 @@
+import { driverOf } from './cars.js';
 import { emitSound } from '../ai/perception.js';
 import { sightLine } from '../ai/perception.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
@@ -29,7 +30,13 @@ function movers(sim) {
   const pl = sim.ai?.player;
   if (pl?.p && !pl.dead) out.push({ p: pl.p, side: PLAYER_SIDE, kind: 'person', ref: pl, player: true });
   for (const e of w.enemies ?? []) if (!e.dead && !e.aboard) out.push({ p: e.p, side: sideOf(e), kind: 'person', ref: e });
-  for (const c of w.cars ?? []) if (Math.hypot(c.vx ?? 0, c.vz ?? 0) > 0.8) out.push({ p: [c.x, c.y, c.z], side: c.side ?? c.params?.side ?? null, kind: 'vehicle', ref: c });
+  // (a vehicle: its driver's side; you at the wheel, yours)
+  for (const c of w.cars ?? []) {
+    if (Math.hypot(c.vx ?? 0, c.vz ?? 0) <= 0.8) continue;
+    const d = driverOf(c);
+    const side = d === 'you' || d?.player || c.player ? PLAYER_SIDE : d ? sideOf(d) : c.side ?? c.params?.side ?? null;
+    out.push({ p: [c.x, c.y, c.z], v: [c.vx ?? 0, 0, c.vz ?? 0], side, kind: 'vehicle', ref: c });
+  }
   return out;
 }
 
@@ -191,6 +198,8 @@ export function stepAlarms(sim, dt) {
         continue;
       }
       if (A.trigger === 'camera' && m.kind !== 'vehicle' && !m.player && m.side == null) continue;
+      // (a camera reports what comes: a vehicle going away from it, out of the gate, is not news)
+      if (A.trigger === 'camera' && m.v && (m.v[0] * (A.p[0] - m.p[0]) + m.v[2] * (A.p[2] - m.p[2])) <= 0) continue;
       if (sensed(sim, A, m.p, m.kind)) return triggerAlarm(sim, k, m.player ? 'you' : m.kind, m.p);
     }
   });
