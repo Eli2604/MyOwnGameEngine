@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z (in part: cats, squirrels, rabbits), AB–AE **open**; AA **done** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–Y **done**; Z (in part: cats, squirrels, rabbits), AC–AE **open**; AA, AB **done**; AF–AH in work (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -313,7 +313,13 @@ main.js (the runner each frame; a place entered is an event); test/story.test.js
 
 ## Phase AB — a sandy beach, and the sand in the wind
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** On the camp island's south shore (campIsland params beach, beachFrom, beachTo) and
+as a placeable `beach` model: wet strand, dry sand, driftwood, dunes with marram grass. sim/sand.js:
+wet by the sea and by rain (it dries), the wind at the surface cut in the lee of things, a threshold
+of ~0.23 m/s friction speed, Lettau–Lettau flux, sand drifting cell to cell, piling in the lee and
+against faces, sliding when steep, growing and scouring voxels (~0.1 ms a step); render/sand.js:
+streamers, ripples across the wind, fresh drifts, darker wet sand near the camera. The Dry gale
+weather preset (`&dryGale=1`). test/sand.test.js.
 
 - A sandy beach on one of the islands (the camp island's west shore, or the Fantasy world's): dry
   sand above the wet strand, dunes with marram grass behind it.
@@ -324,7 +330,7 @@ main.js (the runner each frame; a place entered is an event); test/story.test.js
 
 ## Phase AC — throws with ragdoll physics
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: In work** (the rigging agent, branch throws).
 
 - When an agent throws another (ai/melee.js: a hip throw, a shoulder throw, a foot sweep), the one
   thrown goes as a ragdoll (physics/ragdoll.js) with the throw's momentum: against a wall he hits it
@@ -372,9 +378,26 @@ said; in Play, E at an agent opens the dialogue box.
 areas in a roomy panel, and brushes: raise, lower, smooth, flatten, noise; paint surfaces and
 vegetation; water level; roads. Stored in the terrain object (undo, save as before).
 
+## Phase AH — the Port city: the harbour, the highway and a living city
+
+**Status: In work**, three domain agents (the user's request of 2026-11-18: "a whole city next to the
+dockyards, with a highway linking both… every building, apartment with levels, furniture, stairs,
+doors, windows, bookshelves… and people really live in it, have day and night chores and traffic").
+
+- **Scenery** (branch portWorld): the Port city world (src/portCity.js, scene `portCity`): the harbour
+  after Antwerp's container terminal (PLAN2 J: quays, gantry cranes, stacks, a ship, the gate, rail), a
+  dual-carriageway highway with an interchange, and the city's place, with portals between them.
+- **Modelling** (branch cityBuildings): src/city/layout.js (roads with lanes, blocks, buildings by
+  district with floors, entrances and units: the contract the others use), models/cityBuilding.js (the
+  shell and, near the player, every floor: stair core, corridors, flats with rooms, doors, windows and
+  furniture: beds, sofas, kitchens, bathrooms, bookshelves; offices, shops), src/city/cityPlace.js.
+- **Simulation & AI** (branch cityLife): src/city/life.js (residents with a home, a job and a day and
+  night schedule by the world's clock; fleeing danger), src/city/traffic.js (lanes, lights, give-way,
+  queues, parking, buses), full agents and cars near the player only, the rest along their routes.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG.
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH.
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
