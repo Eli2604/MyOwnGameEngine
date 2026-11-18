@@ -15,6 +15,8 @@
  */
 import { ARCHETYPES, ARCHETYPE_KEYS } from '../ai/archetypes.js';
 import { mountSkillTree } from './skillTree.js';
+import { openOverlay } from '../ui/overlay.js';
+import { mountAnimations } from './animations.js';
 import { squadMen } from '../models/squad.js';
 import { guardKit } from '../models/enemy.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, loadSummary } from '../ai/loadout.js';
@@ -45,7 +47,7 @@ function readout(folder, name, text) {
 }
 
 /** The squad's folders: Load & speed, and Men (one per soldier). */
-export function squadFolders(gui, ob, change, rebuild) {
+export function squadFolders(gui, ob, change, rebuild, ctx = {}) {
   const p = ob.params;
   const men = () => squadMen(p);
   const fl = remember(gui.addFolder('Load & speed (what each carries, how fast he goes)'), 'squad:load', true);
@@ -98,24 +100,57 @@ export function squadFolders(gui, ob, change, rebuild) {
     field('discipline', () => cur().discipline, (v) => put(i, 'discipline', v));
     f.add(proxy, 'discipline', 0, 1, 0.05).name('Discipline').onFinishChange(after(false));
     for (const [key, F] of Object.entries(KIT_FIELDS)) {
-      field(key, () => cur().kit[key], (v) => put(i, key, v, true));
+      // (a field his kit does not name: its plain value, off / the first / the least)
+      field(key, () => cur().kit[key] ?? (F.bool ? false : F.options ? optionsOf(key)[Object.keys(optionsOf(key))[0]] : F.min ?? 0), (v) => put(i, key, v, true));
       const c = F.options ? f.add(proxy, key, optionsOf(key)) : F.bool ? f.add(proxy, key) : f.add(proxy, key, F.min, F.max, F.step);
       c.name(F.label).onFinishChange(after(key === 'primary'));
     }
-    // his skill tree (ai/skills.js): drawn here, as it grows from him; a tree of his own sets his experience
-    if (f.$children && typeof document !== 'undefined') {
-      const box = document.createElement('div');
-      box.style.padding = '4px 0';
-      f.$children.appendChild(box);
-      mountSkillTree(box, {
-        getTree: () => own(i).skills ?? cur().skills ?? null,
-        setTree: (ids) => {
-          put(i, 'skills', ids);
-          after(true)();
+    // his skill tree (ai/skills.js) and his animations: each opened in an overlay over the view (PLAN3 V)
+    const who = () => `${i + 1}. ${ROLES[cur().role].label}`;
+    // (his figure in the world: the squad's men in order)
+    const figure = () => (ctx.world?.()?.enemies ?? []).filter((e) => e.objIndex === ctx.index)[i] ?? null;
+    f.add({ tree: () => openSkills() }, 'tree').name(`🌳 Skill tree… (${(own(i).skills ?? cur().skills ?? []).length || 'the role’s'} skills)`);
+    f.add({ anims: () => openAnims() }, 'anims').name('🎬 Animations… (what his skills and gear allow; click: he plays it)');
+    const openSkills = () =>
+      openOverlay({
+        title: `Skill tree: ${who()}`,
+        subtitle: 'Click a discipline to open it; a skill to learn or forget it (and what needs it)',
+        mount: (body) => {
+          const box = document.createElement('div');
+          box.style.maxWidth = '720px';
+          box.style.margin = '0 auto';
+          body.append(box);
+          mountSkillTree(box, {
+            size: 720,
+            getTree: () => own(i).skills ?? cur().skills ?? null,
+            setTree: (ids) => {
+              put(i, 'skills', ids);
+              change();
+            },
+            archetype: () => cur().archetype ?? 'soldier',
+            onPreview: (act) => {
+              const e = figure();
+              if (e && act) (e.previewAnim = act), (e.previewT = Date.now());
+            },
+          });
         },
-        archetype: () => cur().archetype ?? 'soldier',
+        onClose: () => rebuild(),
       });
-    }
+    const openAnims = () =>
+      openOverlay({
+        title: `Animations: ${who()}`,
+        subtitle: 'By what he can do: his skills and his gear (greyed: not for him, and why)',
+        wide: true,
+        mount: (body) =>
+          mountAnimations(body, { kind: 'human', skills: own(i).skills ?? cur().skills ?? null, kit: cur().kit }, (id) => {
+            const e = figure();
+            if (e) (e.previewAnim = id), (e.previewT = Date.now());
+          }),
+        onClose: () => {
+          const e = figure();
+          if (e) e.previewAnim = null;
+        },
+      });
     f.add({ reset: () => (p.men?.[i] && (p.men[i] = {}), change(), rebuild()) }, 'reset').name('Reset to the team’s');
   });
   return refresh;

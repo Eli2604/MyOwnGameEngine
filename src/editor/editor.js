@@ -564,7 +564,7 @@ export class Editor {
       const makeup = (ob.type === 'squad' && ['size', 'droneOperator', 'flameTrooper'].includes(key)) || (ob.type === 'enemy' && key === 'loadout');
       c.name(spec.label ?? key).onFinishChange(makeup ? () => (change(), this.buildProps()) : changed);
     }
-    if (ob.type === 'squad') refresh = squadFolders(gui, ob, change, () => this.buildProps());
+    if (ob.type === 'squad') refresh = squadFolders(gui, ob, change, () => this.buildProps(), { world: () => this.ctx.sim?.world, index: this.sel });
     else if (ob.type === 'enemy') refresh = guardFolders(gui, ob);
     if (ob.type === 'terrain') this.terrain.folder(gui, ob, change);
     this.patrol.folder(gui, ob); // (a squad's, a guard post's: its drawn patrol)

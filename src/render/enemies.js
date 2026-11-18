@@ -565,7 +565,16 @@ export class EnemyRenderer {
     // on a rope (ai/rope.js): the figure's rope runs from its anchor to its end (rappelling, fast-roping)
     if (e.rope && e.rope.kind !== 'zipline') [f.ropeTop, f.ropeTail] = ropeEnds(e.rope.rope);
     else f.ropeTop = f.ropeTail = null;
-    if (e.boarding && !e.dead) {
+    if (e.previewAnim && !e.dead) {
+      // the editor's animation overlay (editor/animations.js): the clip asked for, again each time it is asked
+      name = e.previewAnim;
+      if (f.shown !== name || f.previewT !== e.previewT) {
+        f.previewT = e.previewT;
+        f.play(name, { restart: true, fade: 0.15 });
+      }
+      f.setPhase(null);
+      f.setAim(null);
+    } else if (e.boarding && !e.dead) {
       // getting into a car (sim/occupants.js): walking to its door, then its clips held at their phase
       name = e.anim ?? 'walk';
       if (f.shown !== name) f.play(name, { fade: 0.15 });

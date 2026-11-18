@@ -213,7 +213,7 @@ sit, lie, sniff, bark, bite, pant), a dog holding you slows you (walk/walk.js); 
 
 ## Phase V — squads as groups, skill tree and animations as overlays
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: In progress.** Done: the skill tree and the animations as overlays (ui/overlay.js, editor/animations.js: the clips in groups, those the agent's kind, skills and gear allow; a click plays it on the figure). Open: the Rig as agent designer, squads of defined agents, dogs and vehicles. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 - **A squad is a group of objects**: humans, dogs and vehicles (a squad with its jeep, a handler
   and his dog), each member an object of its own (its kit, its skills, its look), the squad above

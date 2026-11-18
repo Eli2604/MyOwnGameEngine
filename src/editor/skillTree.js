@@ -63,7 +63,7 @@ const svgEl = (tag, attrs = {}, text = null) => {
  * archetype() → key, onPreview(act) }. Returns { refresh(), dispose() }.
  */
 export function mountSkillTree(el, o) {
-  const size = 360;
+  const size = o.size ?? 360;
   let expanded = null;
   const svg = svgEl('svg', { viewBox: `0 0 ${size} ${size}`, width: '100%', role: 'img', 'aria-label': 'Skill tree' });
   svg.style.maxWidth = `${size}px`;
