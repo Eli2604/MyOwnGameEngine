@@ -550,7 +550,7 @@ export function boatClipPose(name, u, t = 0) {
  * its centre, the rim's radius, the column's tilt (rad: its rim leans away from him at the top).
  * render/cars.js draws it at the same place in the car (its seat + this).
  */
-export const CAR_WHEEL = { c: [0, 0.8, 0.4], r: 0.185, tilt: 0.44 };
+export const CAR_WHEEL = { c: [0, 0.8, 0.35], r: 0.185, tilt: 0.44 };
 /** The hands hold on round the rim this far (rad) from 9 and 3; turned further, they go hand over hand (they stay, the wheel turns on under them). */
 export const WHEEL_HOLD = 1.75;
 /** A point on the steering wheel's rim (figure space) at phi (rad from 12 o'clock, + towards his left). */
@@ -567,12 +567,14 @@ export function wheelHands(theta) {
   const th = Math.max(-WHEEL_HOLD, Math.min(WHEEL_HOLD, theta));
   return { l: wheelRim(Math.PI / 2 + th), r: wheelRim(-Math.PI / 2 + th), theta: th };
 }
-/** Seated in a car seat: the hips low, the legs out to the pedals. */
+/** Leaning back against the seat back (rad: his spine back, his head forward again to look level; a low roof clears his head). */
+const RECLINE = 0.3;
+/** Seated in a car seat: the hips low on the cushion, the knees up a little (clear under the wheel), the feet forward on the footwell floor. */
 function carSeatLegs(p) {
   p.hipsPos = [0, -0.52, -0.06];
-  p.thighR = [-1.32, 0, -0.1]; p.thighL = [-1.32, 0, 0.1];
-  p.shinR = [1.05, 0, 0]; p.shinL = [1.05, 0, 0];
-  p.footR = [0.3, 0, 0]; p.footL = [0.3, 0, 0];
+  p.thighR = [-1.78, 0, -0.1]; p.thighL = [-1.78, 0, 0.1];
+  p.shinR = [0.98, 0, 0]; p.shinL = [0.98, 0, 0];
+  p.footR = [0.83, 0, 0]; p.footL = [0.83, 0, 0];
   return p;
 }
 /**
@@ -588,12 +590,12 @@ export function carClipPose(name, u) {
     const th = (u - 0.5) * 2 * WHEEL_PHASE_RANGE;
     const { l, r } = wheelHands(th);
     const look = Math.max(-1, Math.min(1, th / 4));
-    p.spine = [-0.06, 0.05 * look, 0]; p.chest = [0.04, 0, 0]; p.head = [-0.02, 0.35 * look, 0];
+    p.spine = [-RECLINE, 0.05 * look, 0]; p.chest = [0.04, 0, 0]; p.head = [0.5 * RECLINE, 0.35 * look, 0];
     return freeHands(p, l, r, [1, -0.7, -0.2], [-1, -0.7, -0.2]);
   }
   const f = TAU * u;
-  p.spine = [-0.04, 0, 0]; p.head = [-0.04 + 0.04 * sin(2 * f), 0.45 * sin(f) + 0.1 * sin(3 * f), 0];
-  return freeHands(p, [0.15, 0.5, 0.3], [-0.15, 0.5, 0.3]);
+  p.spine = [-RECLINE, 0, 0]; p.head = [0.5 * RECLINE + 0.04 * sin(2 * f), 0.45 * sin(f) + 0.1 * sin(3 * f), 0];
+  return freeHands(p, [0.15, 0.58, 0.3], [-0.15, 0.58, 0.3]);
 }
 /**
  * Getting into a car (sim/occupants.js: u 0..1 over the whole of it, the sim holding the phase):
@@ -604,11 +606,16 @@ export function carClipPose(name, u) {
 export function carEnterPose(u) {
   const stand = pose0();
   const sit = carSeatLegs(pose0());
-  const k = sm01((u - 0.49) / 0.51);
+  // (the sit: he ducks, the knees bent and the head down, at the door while sim/occupants.js holds him
+  // there (its SIT_DUCK), then goes in under the door frame and down onto the seat, straightening up)
+  const s = Math.max(0, (u - 0.49) / 0.51);
+  const k = sm01(s / 0.55);
+  const duck = Math.sin(Math.PI * Math.min(1, s));
   const p = lerpPose(stand, sit, k);
-  p.spine = [0.08 * (1 - k) + -0.04 * k, 0, 0];
-  p.head = [0.12 * (1 - k), 0, 0];
-  const handle = [-0.12, 1.02, 0.5], pulled = [-0.5, 1.0, 0.18], thighR = [-0.15, 0.5, 0.3], thighL = [0.15, 0.5, 0.3];
+  p.spine = [0.08 * (1 - k) - RECLINE * k + 0.45 * duck, 0, 0];
+  p.chest = [0.15 * duck, 0, 0];
+  p.head = [0.12 * (1 - k) + (RECLINE - 0.06) * k + 0.3 * duck, 0, 0];
+  const handle = [-0.12, 1.02, 0.5], pulled = [-0.5, 1.0, 0.18], thighR = [-0.15, 0.58, 0.3], thighL = [0.15, 0.58, 0.3];
   const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   let r;
   if (u < 0.23) r = lerp3([-0.25, 0.85, 0.1], handle, sm01(u / 0.23));
@@ -620,12 +627,12 @@ export function carEnterPose(u) {
 /** In the seat, the door pulled shut: his left hand out to its inside handle and in (u 0..1). */
 export function carDoorClosePose(u) {
   const p = carSeatLegs(pose0());
-  p.spine = [-0.04, 0.25 * Math.sin(Math.PI * u), 0];
-  p.head = [0, 0.4 * Math.sin(Math.PI * Math.min(1, u * 1.3)), 0];
-  const out = [0.6, 0.85, 0.25], shut = [0.3, 0.8, 0.3], thigh = [0.15, 0.5, 0.3];
+  p.spine = [-RECLINE, 0.25 * Math.sin(Math.PI * u), 0];
+  p.head = [RECLINE - 0.06, 0.4 * Math.sin(Math.PI * Math.min(1, u * 1.3)), 0];
+  const out = [0.6, 0.85, 0.25], shut = [0.3, 0.8, 0.3], thigh = [0.15, 0.58, 0.3];
   const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   const l = u < 0.35 ? lerp3(thigh, out, sm01(u / 0.35)) : u < 0.75 ? lerp3(out, shut, sm01((u - 0.35) / 0.4)) : lerp3(shut, thigh, sm01((u - 0.75) / 0.25));
-  return freeHands(p, l, [-0.15, 0.5, 0.3]);
+  return freeHands(p, l, [-0.15, 0.58, 0.3]);
 }
 /** The car clips (they hold no weapon: slung). */
 export const CAR_WORK = { carDrive: 1, carSit: 1, carEnter: 1, carDoorClose: 1 };
