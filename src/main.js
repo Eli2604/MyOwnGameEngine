@@ -1459,10 +1459,10 @@ window.addEventListener('keydown', (e) => {
 updateToolHint();
 editor.setMode('play');
 document.body.dataset.mode ||= editor.mode; // (already in Play: setMode had nothing to change)
-// ...&mode=edit / rig / camp (and the old pages' scenarios: the rig, the drone camp)
+// ...&mode=edit / rig / camp / terrain / story (and the old pages' scenarios: the rig, the drone camp)
 {
   const m = qs.get('mode') ?? pageMode(qs.get('scenario'));
-  if (['edit', 'rig', 'camp', 'terrain'].includes(m)) editor.setMode(m);
+  if (['edit', 'rig', 'camp', 'terrain', 'story'].includes(m)) editor.setMode(m);
 }
 requestAnimationFrame(frame);
 
