@@ -33,7 +33,9 @@ import { migrateMovie } from '../cinema/timeline.js';
  *    sniff, fly, fight) and the area it roams (`roamArea`);
  *  - a vehicle (car, jeep, the SUV, the tank, the rocket truck): its route (`lap`, sim/cars.js:
  *    [[x, z, speed m/s, 'drift' | 'ram'], …] from where it stands, turned with it), driven round in
- *    Play by the first of its crew (one is put at the wheel when a route is drawn).
+ *    Play by the first of its crew (one is put at the wheel when a route is drawn);
+ *  - a boat (rowing boat, motor boat, canoe, sailing dinghy): its route the same way (`lap`), its
+ *    patrol (sim/boatPatrol.js): its helmsman takes it round and back to its berth.
  */
 const DRAGON_ACTS = ['', 'rest', 'climb', 'sniff', 'fly', 'fight'];
 const KINDS = {
@@ -41,7 +43,7 @@ const KINDS = {
   dragon: { path: 'route', area: 'roamArea', frame: 'world', what: 'Round', point: 'stop' },
   vehicle: { path: 'lap', area: null, frame: 'object', what: 'Route', point: 'waypoint' },
 };
-const KIND_OF = { squad: 'squad', enemy: 'squad', campPatrol: 'squad', dragon: 'dragon', car: 'vehicle', suv: 'vehicle', tank: 'vehicle', rocketTruck: 'vehicle', motorcycle: 'vehicle' };
+const KIND_OF = { squad: 'squad', enemy: 'squad', campPatrol: 'squad', dragon: 'dragon', car: 'vehicle', suv: 'vehicle', tank: 'vehicle', rocketTruck: 'vehicle', motorcycle: 'vehicle', rowBoat: 'vehicle', motorBoat: 'vehicle', canoe: 'vehicle', sailBoat: 'vehicle' };
 /** The models that have a drawn path (and area). */
 export const PATROL_TYPES = Object.fromEntries(Object.keys(KIND_OF).map((t) => [t, 1]));
 export const kindOf = (type) => KINDS[KIND_OF[type]] ?? null;
@@ -452,7 +454,7 @@ export class PatrolEditing {
       );
     if (T.W.length) list.append(el('p', { class: 'muted' }, 'Path'));
     const tags = (w) =>
-      K === KINDS.vehicle ? [`${w.speed} km/h`, w.drift ? 'drift' : null, w.ram ? 'ram' : null] : K === KINDS.dragon ? [w.act || null] : [w.pause > 0 ? `${w.pause}s` : null, w.look ? 'look' : null, w.stance === 'crouch' ? 'crouch' : null, w.speed && w.speed !== 'walk' ? w.speed : null];
+      K === KINDS.vehicle ? [`${w.speed} km/h`, w.drift ? 'drift' : null, w.ram ? 'ram' : null] : K === KINDS.dragon ? [w.act || null] : [w.pause > 0 ? `${w.pause}s` : null, Number.isFinite(w.until) ? `till ${Math.floor(w.until)}:${String(Math.round((w.until % 1) * 60)).padStart(2, '0')}` : null, w.halt ? 'halt' : null, w.look ? 'look' : null, w.stance === 'crouch' ? 'crouch' : null, w.speed && w.speed !== 'walk' ? w.speed : null];
     T.W.forEach((w, i) => list.append(row('path', i, `${w.p[0]}, ${w.p[1]}`, tags(w).filter(Boolean))));
     if (T.A.length) list.append(el('p', { class: 'muted' }, `Area${T.A.length < 3 ? ' (3 corners at least)' : ''}`));
     T.A.forEach((q, i) => list.append(row('area', i, `${q[0]}, ${q[1]}`, [])));
@@ -486,12 +488,15 @@ export class PatrolEditing {
       fw.add(o, 'act', DRAGON_ACTS).name('There it… (rest, climb, sniff, fly and land, fight)').onFinishChange(() => put(o));
       return;
     }
-    const opt = { pause: w.pause ?? 0, look: !!w.look, stance: w.stance ?? 'stand', speed: w.speed ?? 'walk' };
+    // (till: a time of day, -1 none; ai/patrol.js holdAt)
+    const opt = { pause: w.pause ?? 0, till: Number.isFinite(w.until) ? w.until : -1, halt: !!w.halt, look: !!w.look, stance: w.stance ?? 'stand', speed: w.speed ?? 'walk' };
     const set = () =>
       this.change((T2) =>
-        this.write(T2, 'path', (P) => P.map((q, k) => (k === this.pick.i ? { p: q.p, pause: opt.pause, look: opt.look, stance: opt.stance, speed: opt.speed } : q))),
+        this.write(T2, 'path', (P) => P.map((q, k) => (k === this.pick.i ? { p: q.p, pause: opt.pause, ...(opt.till >= 0 ? { until: opt.till } : {}), halt: opt.halt, look: opt.look, stance: opt.stance, speed: opt.speed } : q))),
       );
     fw.add(opt, 'pause', 0, 120, 0.5).name('Pause here (s)').onFinishChange(set);
+    fw.add(opt, 'till', -1, 23.75, 0.25).name('Hold till (hour by the sky’s clock; −1: no)').onFinishChange(set);
+    fw.add(opt, 'halt').name('A halt: the others in a ring round the leader, facing out').onFinishChange(set);
     fw.add(opt, 'look').name('Look round while waiting').onFinishChange(set);
     fw.add(opt, 'stance', ['stand', 'crouch']).name('Stance while waiting').onFinishChange(set);
     fw.add(opt, 'speed', PACES).name('Pace of the leg to it (walk; patrol: at the ready; run)').onFinishChange(set);

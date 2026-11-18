@@ -8,7 +8,11 @@
  *  - a path is a 'route' (corners: its waypoints) with an order (loop: round and round, the
  *    old rounds; pingpong: there and back; once: to the end, where they stay) and per waypoint
  *    stops: a pause there (s), looking round while they wait, a stance (crouched), and the pace of
- *    the leg to it (walk, patrol: the weapon at the ready, a little slower; run);
+ *    the leg to it (walk, patrol: the weapon at the ready, a little slower; run); a stop held
+ *    till a time of day (`till 8`, `till 13:30`: by the sky's clock, sim/sky.js, from when the
+ *    leader gets there to the next time the clock shows it; with the clock standing still, a
+ *    pause of its seconds: a day trip out of a camp and back); a halt (`halt`: while the leader
+ *    holds there the others take up a ring round him, each facing out: sentries);
  *  - an area is an 'area' with poly (corners: any polygon, not just the old rectangle): the
  *    leader goes to random spots inside it, or sweeps it systematically (rows across it, there
  *    and back, a few metres apart);
@@ -21,7 +25,8 @@
  *
  * In the scene the path and the area are text params, in the object's own frame (they move and
  * turn with it), like a dragon's route:
- *   patrolPath  "x,z opts; x,z opts; …"  opts: 4s (a pause), look, crouch, walk | patrol | run
+ *   patrolPath  "x,z opts; x,z opts; …"  opts: 4s (a pause), till8 (a time of day), halt, look,
+ *                                       crouch, walk | patrol | run
  *   patrolArea  "x,z; x,z; x,z; …"       a polygon's corners
  * so they are saved, loaded and undone with the scene, and can be typed in the properties too.
  *
@@ -31,7 +36,7 @@
 
 /** The params a patrolling model adds (spread into its params). */
 export const PATROL_PARAMS = {
-  patrolPath: { value: '', label: 'Drawn patrol path: "x,z opts; …" (opts: 4s pause, look, crouch, walk/patrol/run). Draw it in the view: Patrol below' },
+  patrolPath: { value: '', label: 'Drawn patrol path: "x,z opts; …" (opts: 4s pause, till8 hold till a time of day, halt sentries round the leader, look, crouch, walk/patrol/run). Draw it in the view: Patrol below' },
   patrolOrder: { value: 'loop', options: ['loop', 'back and forth', 'one way'], label: 'Path order (loop: round; back and forth; one way: they stay at the end)' },
   patrolArea: { value: '', label: 'Drawn patrol area: "x,z; x,z; …" (a polygon)' },
   areaSweep: { value: 'random', options: ['random', 'sweep'], label: 'In the area: random spots, or a systematic sweep (rows across it)' },
@@ -57,9 +62,13 @@ export function parsePath(text) {
     const z = Number(m[2]);
     if (!Number.isFinite(x) || !Number.isFinite(z)) continue;
     const w = { p: [x, z] };
-    for (const t of m[3].toLowerCase().split(/[\s,]+/).filter(Boolean)) {
+    // ("till 8", "till8", "till=13:30": a time of day)
+    for (const t of m[3].toLowerCase().replace(/\btill\s*=?\s*/g, 'till').split(/[\s,]+/).filter(Boolean)) {
+      const u = t.match(/^till(\d{1,2})(?:[:h](\d{1,2}))?$/);
       const s = t.match(/^(?:(?:pause|wait)=?)?([\d.]+)s?$/);
-      if (s && Number.isFinite(+s[1])) w.pause = +s[1];
+      if (u) w.until = Math.min(23.99, +u[1] + (u[2] ? +u[2] / 60 : 0));
+      else if (t === 'halt') w.halt = true;
+      else if (s && Number.isFinite(+s[1])) w.pause = +s[1];
       else if (t === 'look') w.look = true;
       else if (t === 'crouch') w.stance = 'crouch';
       else if (PACES.includes(t)) w.speed = t;
@@ -69,9 +78,14 @@ export function parsePath(text) {
   }
   return out;
 }
+/** A time of day as a path's option: 8 → "till8", 13.5 → "till13:30". */
+const tillText = (h) => {
+  const m = Math.round((h % 1) * 60);
+  return `till${Math.floor(h)}${m ? `:${String(m).padStart(2, '0')}` : ''}`;
+};
 /** Waypoints back to text (only the options set). */
 export function formatPath(W) {
-  return W.map((w) => [`${r2(w.p[0])},${r2(w.p[1])}`, w.pause > 0 ? `${r2(w.pause)}s` : '', w.look ? 'look' : '', w.stance === 'crouch' ? 'crouch' : '', w.speed && w.speed !== 'walk' ? w.speed : ''].filter(Boolean).join(' ')).join('; ');
+  return W.map((w) => [`${r2(w.p[0])},${r2(w.p[1])}`, w.pause > 0 ? `${r2(w.pause)}s` : '', Number.isFinite(w.until) ? tillText(w.until) : '', w.halt ? 'halt' : '', w.look ? 'look' : '', w.stance === 'crouch' ? 'crouch' : '', w.speed && w.speed !== 'walk' ? w.speed : ''].filter(Boolean).join(' ')).join('; ');
 }
 /** "x,z; x,z; …" (or "x z; …") → [[x, z], …]; fewer than 3 corners: none. */
 export function parsePoly(text) {
@@ -155,7 +169,7 @@ export function drawnPatrol(p, level = p.level ?? 0) {
       mode: 'route',
       corners: W.map((w) => at(w.p)),
       order: ORDERS[p.patrolOrder] ?? 'loop',
-      stops: W.map(({ pause, look, stance, speed }) => ({ pause: pause ?? 0, look: !!look, stance: stance ?? 'stand', speed: speed ?? 'walk' })),
+      stops: W.map(({ pause, until, halt, look, stance, speed }) => ({ pause: pause ?? 0, ...(Number.isFinite(until) ? { until } : {}), ...(halt ? { halt: true } : {}), look: !!look, stance: stance ?? 'stand', speed: speed ?? 'walk' })),
       ...(A.length ? { zone: A.map(at) } : {}),
       leash,
     };
@@ -264,21 +278,45 @@ export function areaGoal(e, a, rnd = Math.random) {
 }
 
 /**
- * At a waypoint of the route: does e stay a while (true)? A pause there (looking round if the
- * waypoint says so: his yaw swings ±60°), and the end of a one-way path (for good). Writes
- * e.holdStance for the renderer (crouch, or aim while looking round).
+ * The hours the sky's clock has run (day × 24 + the time of day), or null when it stands still
+ * (sim/sky.js: the weather's clock 'fixed', or no time of day): what a stop held till a time of
+ * day goes by.
  */
-export function holdAt(e, a, now) {
+export function clockHours(W) {
+  if (!W || W.clock !== 'running' || !Number.isFinite(W.time)) return null;
+  return (Number.isFinite(W.day) ? W.day : 0) * 24 + W.time;
+}
+/**
+ * The next time (clock hours, as clockHours) the clock shows `until` (a time of day) after `from`;
+ * null when that is more than LATE_H away: they got there late (past 13:00 for a halt till 13:00),
+ * and do not wait for the next day's.
+ */
+export const LATE_H = 18;
+export function nextClock(from, until) {
+  let t = Math.floor(from / 24) * 24 + until;
+  if (t <= from + 1e-6) t += 24;
+  return t - from > LATE_H ? null : t;
+}
+
+/**
+ * At a waypoint of the route: does e stay a while (true)? A pause there (looking round if the
+ * waypoint says so: his yaw swings ±60°), a stop till a time of day (`clock`: the clock's hours,
+ * clockHours; null, the clock standing still: a pause of its seconds), and the end of a one-way
+ * path (for good). Writes e.holdStance for the renderer (crouch, or aim while looking round).
+ */
+export function holdAt(e, a, now, clock = null) {
   const n = a.corners.length;
   const st = a.stops?.[e.leg];
   const end = (a.order === 'once' && e.leg === n - 1) || n === 1;
-  if (st?.pause > 0 || end) {
+  const till = Number.isFinite(st?.until) && clock != null;
+  if (st?.pause > 0 || end || till) {
     if (e.holdLeg !== e.leg) {
       e.holdLeg = e.leg;
       e.holdT0 = now;
       e.holdYaw = e.yaw ?? 0;
+      e.holdUntil = till ? nextClock(clock, st.until) : null;
     }
-    if (end || now < e.holdT0 + st.pause) {
+    if (end || (till && e.holdUntil != null ? clock < e.holdUntil : now < e.holdT0 + (st?.pause ?? 0))) {
       if (st?.look) e.yaw = e.holdYaw + Math.sin((now - e.holdT0) * 0.9) * 1.05;
       e.holdStance = st?.stance === 'crouch' ? 'crouch' : st?.look ? 'aim' : null;
       return true;

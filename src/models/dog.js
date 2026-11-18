@@ -6,8 +6,11 @@
  *  size       × the breed's (a shepherd ~0.62 m at the withers, ~32 kg)
  *  skills     tracking, hunting, guarding, search (0..1)
  *  unit       the squad it works with (its handler: one of that squad's men); none: on its own
- *  start      heel (at its handler's side), guard (where it stands: barks at what comes), search
- *             (sweeps round where it stands), track (follows the freshest scent from here)
+ *  handler    which of the squad's men is its handler (0: the first, the point man of their file)
+ *  start      heel (at its handler's side), range (a patrol dog: ranging ahead of its squad's file,
+ *             and back to that whenever nothing is going on), guard (where it stands: barks at
+ *             what comes), search (sweeps round where it stands), track (follows the freshest
+ *             scent from here)
  */
 export const BREEDS = {
   shepherd: { label: 'German shepherd', withers: 0.62, kg: 32, coat: { back: [0.08, 0.07, 0.06], body: [0.62, 0.42, 0.22], belly: [0.72, 0.56, 0.36], mask: [0.1, 0.08, 0.07] }, fur: 0.045, ears: 'pricked', tail: 'bushy' },
@@ -23,7 +26,8 @@ export default {
     name: { value: 'Rex', label: 'Name' },
     side: { value: 'red', options: ['red', 'blue', 'green'], label: 'Side (red: with the enemy soldiers; blue: yours)' },
     unit: { value: '', label: 'Squad it works with (its unit name, e.g. Alpha; empty: on its own)' },
-    start: { value: 'heel', options: ['heel', 'guard', 'search', 'track'], label: 'At the start' },
+    handler: { value: 0, min: 0, max: 11, step: 1, label: 'Its handler: which of the squad’s men (0: the first, the point man)' },
+    start: { value: 'heel', options: ['heel', 'range', 'guard', 'search', 'track'], label: 'At the start (range: a patrol dog, ranging ahead of the file)' },
     tracking: { value: 0.8, min: 0, max: 1, step: 0.05, label: 'Skill: tracking (follows a man’s scent to him)', group: 'Skills' },
     hunting: { value: 0.6, min: 0, max: 1, step: 0.05, label: 'Skill: hunting (runs him down, bites and holds)', group: 'Skills' },
     guarding: { value: 0.7, min: 0, max: 1, step: 0.05, label: 'Skill: guarding (barks at what it hears or smells)', group: 'Skills' },
@@ -31,6 +35,6 @@ export default {
   },
   build(p) {
     const B = BREEDS[p.breed] ?? BREEDS.shepherd;
-    return { prims: [], dogs: [{ p: [0, 0, 0], yaw: 0, breed: p.breed ?? 'shepherd', size: p.size ?? 1, name: p.name ?? 'Rex', side: p.side ?? 'red', unit: p.unit || null, mode: p.start ?? 'heel', skills: { tracking: p.tracking ?? 0.8, hunting: p.hunting ?? 0.6, guarding: p.guarding ?? 0.7, search: p.search ?? 0.6 }, health: Math.round(B.kg * 2.5), kg: B.kg * (p.size ?? 1) ** 3 }] };
+    return { prims: [], dogs: [{ p: [0, 0, 0], yaw: 0, breed: p.breed ?? 'shepherd', size: p.size ?? 1, name: p.name ?? 'Rex', side: p.side ?? 'red', unit: p.unit || null, mode: p.start ?? 'heel', ...(p.start === 'range' ? { patrol: 'range' } : {}), ...(p.handler > 0 ? { handlerIndex: Math.round(p.handler) } : {}), skills: { tracking: p.tracking ?? 0.8, hunting: p.hunting ?? 0.6, guarding: p.guarding ?? 0.7, search: p.search ?? 0.6 }, health: Math.round(B.kg * 2.5), kg: B.kg * (p.size ?? 1) ** 3 }] };
   },
 };

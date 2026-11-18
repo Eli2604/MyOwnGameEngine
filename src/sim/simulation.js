@@ -14,6 +14,7 @@ import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepSand } from './sand.js';
 import { stepOccupants } from './occupants.js';
 import { stepDogs } from './dogs.js';
+import { stepBoatPatrols } from './boatPatrol.js';
 import { stepAnimals } from './animals.js';
 import { wiredAt, wireAcross } from './wire.js';
 import { stepClimbers } from './climbers.js';
@@ -348,6 +349,7 @@ export class Simulation {
     if (w.volcanoes.length) stepVolcanoes(this, dt);
     stepWater(this, dt);
     stepFlood(this, dt);
+    if (w.floats?.some((f) => f.patrol)) stepBoatPatrols(this, dt); // a boat on patrol: its helmsman takes it round its route (sim/boatPatrol.js)
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)
