@@ -272,11 +272,27 @@ export class Editor {
     const params = new URLSearchParams(location.search);
     const st =
       m === 'rig'
-        ? (await import('../rig/stage.js')).mountRig(box, { onExit: back, params })
+        ? (await import('../rig/stage.js')).mountRig(box, { onExit: back, params, placeSquad: (node) => this.placeSquad(node) })
         : (await import('../camp/stage.js')).mountCamp(box, { onExit: back, params });
     this.stages[m] = await st;
     box.querySelector(':scope > .loading')?.remove();
     return this.stages[m];
+  }
+
+  /** A squad designed in the Rig (rig/agentPanel.js): into the scene where the view looks, selected in Edit world. */
+  async placeSquad(node) {
+    const C = this.ctx;
+    const t = C.view.controls?.target;
+    const q = t ? C.view.root.worldToLocal(t.clone()) : null;
+    const [sx, , sz] = C.scene.world?.size ?? [40, 0, 40];
+    node.x = +(q?.x ?? sx / 2).toFixed(1);
+    node.z = +(q?.z ?? sz / 2).toFixed(1);
+    this.snapshot();
+    C.scene.objects.push(node);
+    await this.setMode('edit');
+    this.rebuild();
+    this.selectNode(node);
+    this.setHint(`Placed: the squad ${node.params?.name ?? ''} (${node.params?.men?.length ?? 0} men${node.children?.length ? `, ${node.children.length} more` : ''}).`);
   }
 
   /** What the rig should show: the character or vehicle selected in the world, if one is (rig/objects.js). */

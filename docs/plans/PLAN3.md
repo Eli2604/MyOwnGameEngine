@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–U and W **done**; V **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–W **done**; X, Y and Z **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -213,7 +213,7 @@ sit, lie, sniff, bark, bite, pant), a dog holding you slows you (walk/walk.js); 
 
 ## Phase V — squads as groups, skill tree and animations as overlays
 
-**Status: In progress.** Done: the skill tree and the animations as overlays (ui/overlay.js, editor/animations.js: the clips in groups, those the agent's kind, skills and gear allow; a click plays it on the figure). Open: the Rig as agent designer, squads of defined agents, dogs and vehicles. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** ui/overlay.js; editor/animations.js (the clips in groups, those the agent's kind, skills and gear allow, played on the figure); the skill tree full size; ai/agents.js (agents: name, kind, deployed as, role, experience, gear, skills, looks; a dog's breed and skills; the library in the browser; a squad of agents: its men as designed, its dogs and vehicle as its children, its tactics); rig/agentPanel.js (the Rig's Agent tab: name, kind, looks shown on the figure, save and load; 🪖 Squad designer: name, call sign, side, members, vehicle, tactics, placed in the world); operator/rig.js setLooks (clothing colour, skin, hair, beard, tattoos, chains, a rope coil); models/squad.js (each man's name and looks, its own tactics); test/agents.test.js, test/animations.test.js.
 
 - **A squad is a group of objects**: humans, dogs and vehicles (a squad with its jeep, a handler
   and his dog), each member an object of its own (its kit, its skills, its look), the squad above
@@ -248,8 +248,43 @@ carDoorClose), render/enemies.js (the boarding clips at their phase; the man thr
 the vehicles' crewBoard ('walk in') and belts params; on the test track the SUV's driver walks up
 and gets in, unbelted, and at the ram into the wall goes through the windscreen; test/occupants.test.js.
 
+## Phase X — hyper-focus: time slowed, the enemy seen through
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- A human skill (ai/skills.js, its own node): **hyper-focus**. Called on (a key; the AI in a tight
+  moment), time slows round him (the world at a fraction of its speed, he a little faster than it),
+  sounds deepen, the view narrows; while it lasts he sees the enemies' bodies through their cover and
+  clothes as the echo camera does (render/anatomyVision.js: the bones, the vessels, the organs), so
+  the shot can be put where it counts. It tires him: limited by a reserve that refills slowly.
+- Tests: the time scale while focused and back; the reserve; the echo vision on and off with it;
+  an agent with the skill using it at a tight moment.
+
+## Phase Y — barbed wire on a wall: not vaulted
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- A wall with barbed wire along its top (the military camp's) is not vaulted or climbed by the
+  agents (ai/parkour.js: the vault and climb options see the wire); they go round, by a gate or a gap,
+  or cut it (wire cutters in the kit) if there is no way round. You can still try: it snags and cuts.
+- Tests: an agent's route over a plain low wall vaults it; over the same wall with wire, it goes round.
+
+## Phase Z — birds and other animals
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- **Rigged animals** as the dog is (a body of parts, its fur or feathers, its gaits and acts):
+  **birds** (a crow, a gull, a pigeon; a raptor): perched, walking, taking off, flapping, gliding,
+  landing; flocks wheeling together and lifting off at a shot or a man coming close (an alarm the
+  guards may notice); **deer, boar, a fox, a horse, cattle, sheep**: grazing, walking, trotting,
+  fleeing in a herd, a stag's call.
+- Their senses (sight, hearing, smell with the wind) and their fear: they flee people, shots,
+  fire; a placed animal or herd (models/animal.js: its kind, how many, where they range).
+- Tests: a flock lifts off at a shot and settles again; a herd flees a man upwind of it later than
+  one downwind; each kind's gaits by speed.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V. N builds on the species of M; O works on any vegetation, but is best seen in M's
+M → N → O → P → Q → R → S → T → W → U → V → X → Y → Z. N builds on the species of M; O works on any vegetation, but is best seen in M's
 rainforest. Each phase ends with the engine docs ([docs/engine](../engine/README.md)),
 [docs/TODO.md](../TODO.md), the showcase page updated, and the node tests green.

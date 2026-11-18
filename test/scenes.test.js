@@ -65,6 +65,10 @@ test('every model builds voxels with its default parameters', () => {
       assert.equal(countOwned(world, 0), 0, 'a film camera is no voxels');
       continue;
     }
+    if (type === 'dog') {
+      assert.equal(world.dogs.length, 1, 'a dog is a creature, not voxels');
+      continue;
+    }
     if (type === 'flowerBed') {
       // flowers are drawn, not voxels (render/flowers.js); a bed's points come from the vegetation
       assert.ok(Array.isArray(world.flowers ?? []));

@@ -49,7 +49,7 @@ export default {
     lure: { value: 'auto', options: ['auto', 'noise', 'none'], label: 'Ambush: lure (a stone into the zone; auto: if a man has learnt it)', group: G.threat },
     laid: { value: true, label: 'Ambush: already laid when the scene starts (each man in place, hidden)', group: G.threat },
     springWhen: { value: 'half', options: ['any', 'half', 'all'], label: 'Ambush: spring when (any / half / all of those seen are in the zone)', group: G.threat },
-    training: { value: 'all', options: ['all', 'recruit', 'regular', 'veteran', 'elite'], label: 'Training (what the team has drilled together: its strategies, drills, comms; all: everything)', group: G.team },
+    training: { value: 'all', options: ['all', 'recruit', 'regular', 'veteran', 'elite', 'custom'], label: 'Training (what the team has drilled together: its strategies, drills, comms; all: everything)', group: G.team },
     archetype: { value: 'soldier', options: ARCHETYPE_KEYS, label: 'Deployed as (soldier, knight, magician, kung-fu fighter, samurai: their look, kit and skills; each man can be another in the Men list)', group: G.team },
     size: { value: 4, min: 2, max: 12, step: 1, label: 'Number of soldiers (2..12; the roles: the default composition for the size, each changed in the Men list)', group: G.team },
     flameTrooper: { value: false, label: 'Rifleman two carries a flame gun', group: G.team },
@@ -91,6 +91,9 @@ export default {
     ...WPN,
     // each man: { role?, skill?, rank?, fitness?, kit?: { ...ai/loadout.js KIT_FIELDS } } (editor/squadPanel.js); unset: the team's
     men: { value: [], list: true, label: 'Men (each one: deployed as, role, experience, rank, loadout)' },
+    // its own tactics (Training: custom; the Rig's squad designer: ai/agents.js): the squad skill ids
+    squadSkills: { value: null, list: true, label: 'Tactics drilled (its own: Training custom)' },
+    name: { value: '', label: 'Name (as designed)' },
     ...PATROL_PARAMS,
   },
   build(p) {
@@ -107,6 +110,8 @@ export default {
         archetype: m.archetype,
         ...(p.training && p.training !== 'all' ? { squadSkills: p.squadSkills ?? squadPreset(p.training) } : p.squadSkills ? { squadSkills: p.squadSkills } : {}),
         ...(m.skills ? { skills: m.skills } : {}),
+        ...(m.name ? { name: m.name } : {}),
+        ...(m.looks ? { looks: m.looks } : {}),
         rank: m.rank,
         kit: m.kit,
         fitness: m.fitness,
@@ -207,6 +212,9 @@ export function squadMen(p = {}) {
     const W = kitMass(kit);
     return {
       role, code, skill, kit, fitness, archetype, skills,
+      // as designed in the Rig (ai/agents.js): his name, his looks
+      ...(own.name ? { name: own.name } : {}),
+      ...(own.looks ? { looks: { ...own.looks } } : {}),
       discipline: Number.isFinite(own.discipline) ? own.discipline : p.discipline ?? 0.5,
       rank: own.rank && RANKS.includes(own.rank) ? own.rank : defaultRank(skill, role),
       loadout: PRIMARY[kit.primary].loadout,

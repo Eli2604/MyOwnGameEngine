@@ -402,3 +402,18 @@ away). For example `?scenario=fantasy&zone=island&wind=8&erupt=1`.
 **F1** shows or hides the information pane (the scene, its description and the figures); it
 is hidden at the start. In a scene of several zones (the carrier), *Scene objects › Zone*
 takes you to any of them and lists its objects.
+
+## Agents and squads (the Rig)
+
+The Rig's **Agent** tab makes the selected human an agent to keep (ai/agents.js): its name, its
+kind (human; a dog: breed, size, skills), and its looks: clothing colour over the camouflage, skin,
+hair (short, long, a ponytail, a beard) and its colour, tattoos, chains across the chest, a rope
+coiled over the shoulder, shown on the figure as they are set. Who it is deployed as, its skills
+and its gear are the Skills and Gear tabs'; its animations follow from them. 💾 Save agent keeps it
+in the library (in this browser). **🪖 Squad designer…**: a squad of agents from the library (how
+many of each), its name, call sign, side, a vehicle (a jeep, the SUV, a tank), and its tactics as a
+group (the squad's tree: strategies, drills, comms); Place in the world puts it where the view
+looks, its men as designed, its dogs at their handlers' side, its vehicle beside it.
+
+In Edit world, a squad's men have 🌳 Skill tree… and 🎬 Animations… (overlays over the view: the
+tree full size; the clips in groups, those his skills and gear allow lit, a click and he plays it).

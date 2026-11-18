@@ -4165,6 +4165,75 @@ export class OperatorFigure {
    * samurai's; null: none): held as the knife is (the grip in the right fist, the blade out of the
    * top of it), a two-handed grip's length of hilt below.
    */
+  /**
+   * His looks as designed in the Rig (ai/agents.js LOOKS): his clothing's colour over the camouflage
+   * (and how much), his skin's tone, his hair (short, long, a ponytail, a beard) and its colour,
+   * tattoos on his forearms, chains across his chest, a rope coiled over his shoulder. null: none.
+   */
+  setLooks(L) {
+    for (const o of this.looksParts ?? []) o.parent?.remove(o);
+    this.looksParts = [];
+    const U = this.mat?.userData ?? {};
+    const hex = (h, d) => {
+      const m = /^#?([0-9a-f]{6})$/i.exec(String(h ?? ''));
+      if (!m) return d;
+      const v = parseInt(m[1], 16);
+      return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+    };
+    if (U.uCloth) U.uCloth.value = L ? [...hex(L.outfit, [0.36, 0.39, 0.28]), L.outfitAmount ?? 0] : [0.5, 0.5, 0.5, 0];
+    const SKIN = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] };
+    if (U.uSkin) U.uSkin.value = L && SKIN[L.skin] ? [...SKIN[L.skin], 1] : [0, 0, 0, 0];
+    if (U.uTattoo) U.uTattoo.value = L?.tattoos ? 1 : 0;
+    if (!L) return this;
+    const add = (bone, mesh) => {
+      mesh.castShadow = true;
+      this.bones[bone]?.add(mesh);
+      this.looksParts.push(mesh);
+      return mesh;
+    };
+    const hairM = new THREE.MeshStandardMaterial({ color: new THREE.Color(...hex(L.hairColour, [0.23, 0.16, 0.11])).convertSRGBToLinear(), roughness: 0.85 });
+    if (L.hair && L.hair !== 'none') {
+      // (the head bone sits at the base of the skull: the crown ~0.12 m over it)
+      const cap = add('head', new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 10, 0, Math.PI * 2, 0, Math.PI * (L.hair === 'short' ? 0.42 : 0.58)), hairM));
+      cap.position.set(0, 0.1, -0.012);
+      if (L.hair === 'long') {
+        const back = add('head', new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.24, 14, 1, true, Math.PI * 0.5, Math.PI), hairM));
+        back.position.set(0, 0.0, -0.02);
+        back.material.side = THREE.DoubleSide;
+      }
+      if (L.hair === 'ponytail') {
+        const tail = add('head', new THREE.Mesh(new THREE.CapsuleGeometry(0.025, 0.16, 4, 8), hairM));
+        tail.position.set(0, 0.02, -0.12);
+        tail.rotation.x = 0.35;
+      }
+      if (L.hair === 'beard') {
+        const beard = add('head', new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.5), hairM));
+        beard.position.set(0, -0.005, 0.03);
+        beard.scale.set(1, 0.8, 0.9);
+      }
+    }
+    if (L.chains) {
+      // a chain from the left shoulder to the right hip: links, each turned to the last
+      const steel = new THREE.MeshStandardMaterial({ color: 0x9a9c9e, metalness: 0.9, roughness: 0.35 });
+      const link = new THREE.TorusGeometry(0.014, 0.0035, 6, 10);
+      const a = new THREE.Vector3(0.15, 0.17, 0.13), b = new THREE.Vector3(-0.13, -0.3, 0.14);
+      for (let k = 0; k <= 22; k++) {
+        const m = add('chest', new THREE.Mesh(link, steel));
+        m.position.lerpVectors(a, b, k / 22);
+        m.position.z += 0.02 * Math.sin((Math.PI * k) / 22);
+        m.rotation.set(Math.PI / 2, 0, 0.6 + (k % 2) * Math.PI / 2);
+      }
+    }
+    if (L.ropes) {
+      const rope = new THREE.MeshStandardMaterial({ color: 0x8a6f45, roughness: 0.9 });
+      const coil = add('chest', new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.022, 8, 40), rope));
+      coil.position.set(-0.02, -0.02, 0.0);
+      coil.rotation.set(0.15, 0.2, 0.75);
+      coil.scale.set(1, 1.15, 1);
+    }
+    return this;
+  }
+
   setSword(kind = null) {
     if (this.sword?.userData.kind === kind) return this;
     if (this.sword) {

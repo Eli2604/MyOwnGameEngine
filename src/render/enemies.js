@@ -518,6 +518,11 @@ export class EnemyRenderer {
 
   driveOperator(f, e, world, time, dt, k) {
     const g = f.group;
+    // his looks as designed (ai/agents.js): clothing, skin, hair, tattoos, chains, ropes
+    if (f.looksOf !== e.looks) {
+      f.looksOf = e.looks;
+      f.setLooks?.(e.looks ?? null);
+    }
     g.visible = !e.devoured;
     if (e.devoured) return;
     g.position.set(e.p[0], e.p[1], e.p[2]);

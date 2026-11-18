@@ -28,6 +28,7 @@
  * and the dragon's (?dragon=1 ?dact= ?dzones=1 ?dhits= ?dsteps= ?dspeed= ?dfollow=1: rig/dragon.js).
  * The phoenix (rig/phoenix.js): ?phoenix=1 ?pact= ?pzones=1 ?pspan= ?pheat= ?psize= ?pfly= ?phits= ?psteps= ?pspeed= ?pfollow=1 ?pdark=0.
  */
+import { mountAgentPanel } from './agentPanel.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { OperatorFigure, loadOperatorAssets, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
@@ -80,8 +81,9 @@ const CSS = `
 .rigst .hp i{display:block;height:100%;width:100%;background:var(--ok);transition:width .2s}
 .rigst .obj{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center}
 .rigst .obj select{font-family:var(--display);font-size:16px;letter-spacing:.04em;padding:7px 8px}
-.rigst .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}
+.rigst .tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;border-bottom:1px solid var(--line);padding-bottom:8px}
 .rigst .tabs button{padding:6px 4px;font-size:13px}
+.rigst .sl.ag{grid-template-columns:1.2fr 1fr}.rigst .sl.ag input[type=text],.rigst .sl.ag select{width:100%}.rigst .ag-lib{display:flex;gap:6px;align-items:center}.rigst .ag-lib span{flex:1;font-size:12px}
 .rigst .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
 .rigst .grid button{padding:6px 4px;font-size:13px}
 .rigst .row{display:flex;flex-wrap:wrap;gap:6px}
@@ -161,7 +163,9 @@ const HTML = `
     <button type="button" role="tab" data-tab="hit">Hit areas</button>
     <button type="button" role="tab" data-tab="gear">Gear</button>
     <button type="button" role="tab" data-tab="skills">Skills</button>
+    <button type="button" role="tab" data-tab="agent">Agent</button>
   </div>
+  <section data-pane="agent" hidden><div data-id="agentPanel"></div></section>
 
   <section data-pane="anim">
     <div class="grid" data-id="anims"></div>
@@ -1113,6 +1117,17 @@ export function mountRig(root, opts = {}) {
       if (selected && LABELS[act] && selected.fig.allows(act)) selected.play(act);
     },
   });
+  // the Agent tab (rig/agentPanel.js): the selected human as an agent: name, kind, looks; the library; the squad designer
+  mountAgentPanel($('agentPanel'), {
+    selected: () => selected,
+    reload: (e) => {
+      const lo = e.kit?.primary === 'none' ? 'unarmed' : 'rifle';
+      if (lo !== e.loadout) e.setLoadout(lo);
+      else e.makeFigure();
+      onChange();
+    },
+    placeSquad: (node) => opts.placeSquad?.(node),
+  });
   /** Deploy the selected human as an archetype: its kit, its outfit, its preset tree. */
   function deployAs(e, key) {
     e.archetype = key;
@@ -1520,7 +1535,7 @@ export function mountRig(root, opts = {}) {
     $('stats').textContent = man ? humanStats() : STATS[kind];
     if (man) {
       const t = root.querySelector('.tabs button.on')?.dataset.tab;
-      openTab(['anim', 'hit', 'gear', 'skills'].includes(t) ? t : 'anim');
+      openTab(['anim', 'hit', 'gear', 'skills', 'agent'].includes(t) ? t : 'anim');
       if (kind === 'squad') {
         if (what.unit) squadOpts.unit = what.unit;
         for (const [o, id] of [['flameTrooper', 'tgFlameTr'], ['droneOperator', 'tgUav']])
@@ -1609,7 +1624,7 @@ export function mountRig(root, opts = {}) {
     ready = true;
   });
   // ?tab=anim|hit|gear|dragon (the dragon's own options: rig/dragon.js), ?obj=car|jet|boat|squad|… (&vact= &vzones=1 &vhits=)
-  if (['anim', 'hit', 'gear', 'skills'].includes(qs.get('tab'))) clickTab(qs.get('tab'));
+  if (['anim', 'hit', 'gear', 'skills', 'agent'].includes(qs.get('tab'))) clickTab(qs.get('tab'));
   if (qs.get('dragon') || qs.get('tab') === 'dragon') setKind('dragon');
   else if (qs.get('phoenix') || qs.get('tab') === 'phoenix') setKind('phoenix');
   else if (qs.get('obj')) setKind(qs.get('obj'));

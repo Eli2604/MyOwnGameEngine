@@ -17,11 +17,13 @@ From [PLAN2](plans/PLAN2.md) (phases A–I are built):
 
 From [PLAN3](plans/PLAN3.md):
 
-- **V — squads as groups, skill tree and animations as overlays, the Rig as agent designer**: a
-  squad grouping humans, dogs and vehicles; the skill tree and the animations opened as overlays
-  over the selected object; agents defined in the Rig (name, kind, skills, gear, animations,
-  clothing and looks) and squads (name, members, tactics).
-  [PLAN3 phase V](plans/PLAN3.md#phase-v--squads-as-groups-skill-tree-and-animations-as-overlays)
+
+- **X — hyper-focus**: a skill to slow time and see the enemy through as the echo camera does, to
+  place the shot. [PLAN3 phase X](plans/PLAN3.md#phase-x--hyper-focus-time-slowed-the-enemy-seen-through)
+- **Y — barbed wire on a wall**: not vaulted by the agents; they go round or cut it.
+  [PLAN3 phase Y](plans/PLAN3.md#phase-y--barbed-wire-on-a-wall-not-vaulted)
+- **Z — birds and other animals**: rigged birds (flocks lifting off), deer, boar, fox, horse,
+  cattle, sheep; their senses and their fear. [PLAN3 phase Z](plans/PLAN3.md#phase-z--birds-and-other-animals)
 
 Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 
