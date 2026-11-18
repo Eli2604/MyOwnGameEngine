@@ -1,5 +1,5 @@
 import { extractHolds } from '../models/climbRock.js';
-import { newClimber, settle, stepPump, LIMBS, startHolds, nextMove, handAllows, climbLevel, rockFrame } from './climb.js';
+import { newClimber, settle, stepPump, LIMBS, startHolds, nextMove, handAllows, climbLevel, rockFrame, CLEAR, BODY } from './climb.js';
 import { knows } from './skills.js';
 
 /**
@@ -10,7 +10,10 @@ import { knows } from './skills.js';
  * the time it takes). A man whose path runs up one climbs it (`startAIClimb`, `stepAIClimb`): a
  * move every MOVE_T s or so (slower the less he has learnt), his forearms pumping, a fall if he
  * loses his stance, a mantle at the top. `m.onRock.pose` (world points: hips, hands, feet, his
- * facing) is what render/enemies.js draws him in.
+ * facing; the line of his torso, his pelvis turned, each foot's technique: ai/climb.js overhang
+ * technique) is what render/enemies.js draws him in: his hips over before each reach, swinging
+ * under his hands when his feet are off. Off the rock he falls limp (m.limp: a ragdoll) through
+ * the air, lands, lies a moment and gets up (`stepFall`).
  */
 export const MOVE_T = { regular: 1.4, veteran: 1.1, elite: 0.85 };
 export const LANES = 5;
@@ -73,12 +76,16 @@ export function startAIClimb(m, rec, lane, now = 0) {
 }
 
 /**
- * A step of his climb: 'climbing', 'top' (over it: he stands on the top, m.onRock gone), or
- * 'fell' (off: { from: the height he fell } in m.climbFall; m.onRock gone).
+ * A step of his climb: 'climbing', 'top' (over it: he stands on the top, m.onRock gone), or off
+ * it: 'falling' (through the air, limp: m.limp, drawn as a ragdoll), 'fell' once as he lands
+ * ({ from: the height he fell, speed } in m.climbFall: the caller hurts him), 'lying' (limp on the
+ * ground a while), then 'up' (m.onRock gone, m.anim 'getUp', or 'woundedDown' if he is badly
+ * hurt) or 'dead'.
  */
 export function stepAIClimb(m, dt) {
   const C = m.onRock;
   if (!C) return null;
+  if (C.fall) return stepFall(m, dt);
   const cl = C.cl;
   const S = C.rec.spec;
   stepPump(cl, cl.sol, dt);
@@ -104,10 +111,12 @@ export function stepAIClimb(m, dt) {
   }
   C.moveT -= dt;
   if (C.moveT <= 0) {
-    // a breather when pumped: shake out (only when the stance holds without that arm)
     const m2 = nextMove(cl, [0, 1, 0], C.allow);
     if (!m2) return fallOff(m, true);
-    C.from = { limb: m2.limb, p: (cl.limbs[m2.limb]?.hold?.p ?? cl.com).slice() };
+    // (where the limb comes from; a foot that was off: from below his hips, hanging)
+    const was = cl.limbs[m2.limb]?.hold?.p ?? cl.limbs[m2.limb]?.p ?? add(cl.com, mul(cl.body?.up ?? cl.F.U, m2.limb.startsWith('foot') ? -0.85 : 0.6));
+    C.from = { limb: m2.limb, p: was.slice(), com: (C.drawn?.com ?? cl.com).slice(), up: (C.drawn?.up ?? cl.body?.up ?? cl.F.U).slice() };
+    C.moveE = 0;
     cl.limbs[m2.limb] = { hold: m2.hold };
     if (!settle(cl).ok) cl.falling = true;
     C.moveT = (MOVE_T[C.level] ?? 1.4) * (1 + 0.6 * Math.max(cl.pump.handL, cl.pump.handR));
@@ -117,50 +126,175 @@ export function stepAIClimb(m, dt) {
   return 'climbing';
 }
 
-/** Off the rock: down at its foot, from the height he was at. */
+/** How long he lies where he landed before he gets up (s); hurt worse than this, he stays down. */
+export const FALL = { lie: 2.5, hurt: 45 };
+
+/**
+ * Off the rock: he lets go (pumped, a hold gone, or stuck), pushed off it as his feet and hands
+ * come away, with the swing he had: the fall starts from where he was drawn (stepFall).
+ */
 function fallOff(m, stuck = false) {
   const C = m.onRock;
   const cl = C.cl;
-  const from = C.frame.toWorld(cl.com);
-  const land = C.frame.toWorld([cl.com[0], 0, Math.max(0.6, cl.com[1] * cl.F.t + 0.6)]);
-  m.p = land;
-  m.climbFall = { from: Math.max(0, from[1] - 0.97 - land[1]), stuck };
+  const W = C.frame;
+  if (!C.pose) poseOf(m, 0);
+  const floor = W.toWorld([0, 0, 0])[1];
+  // (away from the face, a little up as his feet push off; his swing's speed with him)
+  const vl = add(mul(cl.F.N, stuck ? 0.7 : 1.1), [0, 0.4, 0]);
+  const v = W.dirToWorld(add(vl, C.swing?.vel ?? [0, 0, 0]));
+  C.fall = { v, t: 0, landed: false, floor, from: Math.max(0, m.p[1] - floor), stuck, lie: FALL.lie };
+  m.limp = { v: v.slice() };
+  m.anim = 'idle';
+  return 'falling';
+}
+
+/** Falling (ballistic: m.p and his drawn pose with it), landing, lying limp; then up. */
+function stepFall(m, dt) {
+  const C = m.onRock;
+  const F = C.fall;
+  F.t += dt;
+  if (!F.landed) {
+    F.v[1] -= 9.81 * dt;
+    const d = mul(F.v, dt);
+    m.p = add(m.p, d);
+    const P = C.pose;
+    if (P) {
+      const mv = (q) => q && add(q, d);
+      P.hips = mv(P.hips);
+      P.hands = { L: mv(P.hands.L), R: mv(P.hands.R) };
+      P.feet = { L: mv(P.feet.L), R: mv(P.feet.R) };
+    }
+    if (m.p[1] > F.floor) return 'falling';
+    m.p[1] = F.floor;
+    F.landed = true;
+    C.pose = null;
+    m.climbFall = { from: F.from, stuck: F.stuck, speed: Math.hypot(F.v[0], F.v[1], F.v[2]) };
+    return 'fell';
+  }
+  if (m.dead) {
+    m.onRock = null;
+    m.limp = null;
+    return 'dead';
+  }
+  if ((F.lie -= dt) > 0) return 'lying';
   m.onRock = null;
-  return 'fell';
+  m.limp = null;
+  m.anim = (m.health ?? 100) < FALL.hurt ? 'woundedDown' : 'getUp';
+  return 'up';
 }
 
 /**
- * Where to draw him: his hips (the CoM), his hands and feet (the move under way eased in, the
- * limb lifted off the rock), facing the rock; and m.p his feet's mean (the sim's place for him).
+ * Where to draw him: his hips (the CoM) and the line of his torso up from them (ai/climb.js
+ * torsoDir: along the face under an overhang, plumb below his hands hanging), his pelvis turned
+ * for a drop knee (twist), each foot's technique (toe, smear, drop knee, heel or toe hook, a flag),
+ * his hands and feet: the move under way eased in, his hips over first and then the limb, lifted
+ * off the rock. Hanging with his feet off he swings under his hands (a pendulum, kept off the
+ * rock). Facing the rock; m.p his feet's place under his hips (the sim's place for him).
  */
 export function poseOf(m, dt = 0) {
   const C = m.onRock;
   const cl = C.cl;
   const W = C.frame;
+  const F = cl.F;
+  const b = cl.body ?? {};
   const pts = {};
   for (const l of LIMBS) pts[l] = cl.limbs[l] ? (cl.limbs[l].hold?.p ?? cl.limbs[l].p) : null;
+  let com = cl.com, up = b.up ?? F.U;
   if (C.from && C.moveDur) {
     C.moveE = Math.min(1, (C.moveE ?? 0) + dt / C.moveDur);
-    const t = C.moveE, e = t * t * (3 - 2 * t);
+    const t = C.moveE;
+    // (his hips over first, the first half; the limb in the second, lifted off the rock)
+    const eh = smooth(Math.min(1, t / 0.5));
+    const el = smooth(Math.max(0, (t - 0.35) / 0.65));
+    com = C.from.com.map((v, i) => v + (cl.com[i] - v) * eh);
+    up = unit(C.from.up.map((v, i) => v + (up[i] - v) * eh));
     const to = pts[C.from.limb];
-    if (to && t < 1) pts[C.from.limb] = C.from.p.map((v, i) => v + (to[i] - v) * e + cl.F.N[i] * Math.sin(Math.PI * t) * 0.1);
+    if (to && t < 1) pts[C.from.limb] = C.from.p.map((v, i) => v + (to[i] - v) * el + F.N[i] * Math.sin(Math.PI * el) * 0.1);
     if (t >= 1) {
       C.from = null;
       C.moveE = 0;
     }
   }
-  const out = W.dirToWorld(cl.F.N);
-  const hips = W.toWorld(cl.com);
-  C.pose = {
-    hips,
+  // hanging, feet off: a swing under his hands, damped, kept clear of the rock
+  const hands = ['handL', 'handR'].map((l) => pts[l]).filter(Boolean);
+  if (b.hang && hands.length) {
+    const hm = hands.reduce((s, p) => add(s, mul(p, 1 / hands.length)), [0, 0, 0]);
+    const r = sub(com, hm);
+    const L = Math.max(0.5, len(r));
+    const S = (C.swing ??= { a: 0, w: 0.7 }); // (his feet cut loose: they swing out)
+    S.w += (-(9.81 / L) * Math.sin(S.a) - 0.5 * S.w) * dt;
+    S.a += S.w * dt;
+    const turn = (v, a) => [v[0], v[1] * Math.cos(a) - v[2] * Math.sin(a), v[1] * Math.sin(a) + v[2] * Math.cos(a)];
+    // (about the axis across the face: + swings his hips out from it; not into the rock)
+    const at = (a) => {
+      const hips = add(hm, turn(r, -a));
+      const tu = turn(up, -a);
+      return { hips, up: tu, clear: Math.min(outOf(F, hips) - CLEAR.hips, outOf(F, add(hips, mul(tu, BODY.head))) - CLEAR.head + 0.02, outOf(F, add(hips, mul(tu, BODY.shoulderUp))) - CLEAR.chest + 0.02) };
+    };
+    let s = at(S.a);
+    if (s.clear < 0) {
+      S.a = Math.max(S.a, 0);
+      S.w = Math.abs(S.w) * 0.4;
+      s = at(S.a);
+      if (s.clear < 0) s = at(0);
+    }
+    com = s.hips;
+    up = s.up;
+    S.vel = [0, Math.sin(S.a) * S.w * L, Math.cos(S.a) * S.w * L].map((v) => v * 0.7);
+  } else C.swing = null;
+  C.drawn = { com, up };
+  C.pose = climbPose(cl, W, com, up, pts);
+  m.p = [C.pose.hips[0], C.pose.hips[1] - 0.97, C.pose.hips[2]];
+  m.yaw = C.pose.yaw;
+  return C.pose;
+}
+
+/**
+ * His pose in the world (render/enemies.js climbIK draws it) for his hips at com and his torso
+ * along up (local), the limbs at pts (local; null: free): a free foot with the other on a hold
+ * flagged out to the side as a counterweight; hanging, his legs straight down his body's line
+ * (off the rock: on a face that is not overhanging, his toes on it).
+ */
+export function climbPose(cl, W, com, up, pts) {
+  const F = cl.F;
+  const b = cl.body ?? {};
+  pts = { ...pts };
+  const tech = { L: b.tech?.footL ?? null, R: b.tech?.footR ?? null };
+  for (const [l, s] of [['footL', 1], ['footR', -1]]) {
+    if (pts[l]) continue;
+    if (b.hang) {
+      const q = add(add(com, mul(up, -0.9)), [s * 0.12, 0, 0]);
+      const o = outOf(F, q);
+      pts[l] = o < 0.1 ? add(q, mul(F.N, 0.1 - o)) : q;
+      tech[l.slice(-1)] = 'hang';
+    } else if (pts.footL || pts.footR) {
+      const y = com[1] - 0.75;
+      pts[l] = add([com[0] + s * 0.42, y, y * F.t], mul(F.N, 0.08));
+      tech[l.slice(-1)] = 'flag';
+    }
+  }
+  const out = W.dirToWorld(F.N);
+  return {
+    hips: W.toWorld(com),
+    torso: W.dirToWorld(up),
+    twist: b.twist ?? 0,
+    tech,
+    hang: !!b.hang,
+    out,
     yaw: Math.atan2(-out[0], -out[2]),
     hands: { L: pts.handL && W.toWorld(pts.handL), R: pts.handR && W.toWorld(pts.handR) },
     feet: { L: pts.footL && W.toWorld(pts.footL), R: pts.footR && W.toWorld(pts.footR) },
   };
-  m.p = [hips[0], hips[1] - 0.97, hips[2]];
-  m.yaw = C.pose.yaw;
-  return C.pose;
 }
+
+const smooth = (t) => t * t * (3 - 2 * t);
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const unit = (a) => mul(a, 1 / (len(a) || 1));
+/** How far a point (local) is out from the face. */
+export const outOf = (F, q) => q[2] * F.N[2] + q[1] * F.N[1];
 
 /** Can he climb a rock (learnt it, both arms and legs to do it)? */
 export function canClimb(m) {

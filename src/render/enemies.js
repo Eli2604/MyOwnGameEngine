@@ -634,16 +634,17 @@ export class EnemyRenderer {
     // the level of detail: the animation less often further off (the time it skipped made up)
     f.lodDt += dt;
     // climbing: his hands and feet where ai/climbAI.js put them, his chest towards his hands
-    if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose, e.onRock.rec?.spec?.lean ?? 0) : null);
+    if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose) : null);
     if (lodBefore(f, e, k)) {
       f.update(f.lodDt);
       f.lodDt = 0;
       this.mixerUpdates = (this.mixerUpdates ?? 0) + 1;
     }
     // dead: the ragdoll takes the bones over from the animation (operator/ragdoll.js)
-    // (and thrown from a car, alive: limp while he flies and tumbles, sim/occupants.js)
-    if (RAGDOLLS.on && (e.dead || e.ejected) && !e.held && !e.rope && e.heliCrew == null && this.ragWorld) {
-      f.ragdoll ??= new FigureRagdoll(f, this.ragWorld, { velocity: e.knock?.v ?? null });
+    // (and thrown from a car, alive: limp while he flies and tumbles, sim/occupants.js; a climber
+    // come off the rock, limp as he falls and lies where he landed, ai/climbAI.js m.limp)
+    if (RAGDOLLS.on && (e.dead || e.ejected || e.limp) && !e.held && !e.rope && e.heliCrew == null && this.ragWorld) {
+      f.ragdoll ??= new FigureRagdoll(f, this.ragWorld, { velocity: e.knock?.v ?? e.limp?.v ?? null });
       f.ragdoll.apply(dt);
     } else if (f.ragdoll) {
       f.ragdoll.dispose();
@@ -757,18 +758,27 @@ export class EnemyRenderer {
   }
 }
 
-/** A climber's pose (ai/climbAI.js m.onRock.pose, world points) as the figure's IK pose. */
-function climbIK(P, faceLean = 0) {
+/**
+ * A climber's pose (ai/climbAI.js m.onRock.pose, world points) as the figure's IK pose: his whole
+ * body on the line of his torso about his hips (operator/rig.js applyIKPose), his pelvis turned,
+ * and the knees and elbows pointed away from the rock: out to the side and off the face, a drop
+ * knee in and down, a hooking leg's knee up; the elbows out and down.
+ */
+export function climbIK(P) {
   const v = (p) => (p ? new THREE.Vector3(p[0], p[1], p[2]) : null);
-  const hs = [P.hands.L, P.hands.R].filter(Boolean);
-  let lean = 0;
-  if (hs.length) {
-    const hy = hs.reduce((s, p) => s + p[1], 0) / hs.length - P.hips[1];
-    const fwd = [Math.sin(P.yaw), Math.cos(P.yaw)];
-    const hz = hs.reduce((s, p) => s + (p[0] - P.hips[0]) * fwd[0] + (p[2] - P.hips[2]) * fwd[1], 0) / hs.length;
-    lean = Math.max(-1.0, Math.min(0.9, Math.atan2(hz, Math.max(0.2, hy))));
-    // (under an overhang his torso along the rock out over him, leaning back with it, not upright into it)
-    if (faceLean > 0) lean = Math.min(lean, -faceLean * 0.9);
+  const out = v(P.out) ?? new THREE.Vector3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
+  const torso = v(P.torso) ?? new THREE.Vector3(0, 1, 0);
+  // (his left, across his body: the figure's +x turned by his yaw)
+  const left = new THREE.Vector3(Math.cos(P.yaw), 0, -Math.sin(P.yaw));
+  const knee = {}, elbow = {};
+  for (const [s, k] of [['L', 1], ['R', -1]]) {
+    const side = left.clone().multiplyScalar(k);
+    elbow[s] = side.clone().multiplyScalar(0.6).addScaledVector(out, 1).addScaledVector(torso, -0.4);
+    const t = P.tech?.[s];
+    knee[s] =
+      t === 'drop' ? torso.clone().multiplyScalar(-1).addScaledVector(side, -0.45).addScaledVector(out, 0.45)
+      : t === 'heel' || t === 'toeHook' ? side.clone().multiplyScalar(0.35).addScaledVector(torso, 0.4).addScaledVector(out, 1)
+      : side.clone().multiplyScalar(0.9).addScaledVector(out, 0.6).addScaledVector(torso, 0.1);
   }
-  return { hands: { L: v(P.hands.L), R: v(P.hands.R) }, feet: { L: v(P.feet.L), R: v(P.feet.R) }, lean };
+  return { hips: v(P.hips), torso, twist: P.twist ?? 0, hands: { L: v(P.hands.L), R: v(P.hands.R) }, feet: { L: v(P.feet.L), R: v(P.feet.R) }, knee, elbow };
 }

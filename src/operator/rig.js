@@ -4570,6 +4570,11 @@ export class OperatorFigure {
     // last frame's twist and look off again first: the mixer only writes a bone when its clip moves it
     for (let i = this.bent.length - 1; i >= 0; i--) this.bent[i][0].quaternion.premultiply(this.bent[i][1]);
     this.bent.length = 0;
+    // (and the hips put where an IK pose had them: back where the clip leaves them)
+    if (this.ikHips) {
+      this.bones.hips.position.copy(this.ikHips);
+      this.ikHips = null;
+    }
     const bend = (b, q) => {
       b.quaternion.premultiply(q);
       this.bent.push([b, q.clone().invert()]);
@@ -4686,6 +4691,10 @@ export class OperatorFigure {
    * where the knees and elbows point (world directions; default: knees out and forward, elbows
    * out and down). null clears it.
    *   { hands: { L, R }, feet: { L, R }, lean, knee, elbow }   (THREE.Vector3s)
+   * Or his whole body placed (a climber: ai/climbAI.js poseOf): `hips` (a world point: his hips
+   * bone there) and `torso` (a world direction: the line from his hips up to his neck turned onto
+   * it, about his hips: pelvis, legs and all, not only the spine bent), `twist` (radians about
+   * that line: his pelvis turned, + his right hip forward; his chest turned most of the way back).
    */
   setIKPose(p) {
     this.ikPose = p;
@@ -4695,7 +4704,36 @@ export class OperatorFigure {
     const B = this.bones;
     const g = this.group;
     g.updateMatrixWorld(true);
-    if (P.lean) {
+    if (P.torso) {
+      // a bone turned by a world rotation q (undone next frame, as the twist and look are)
+      const turnBy = (b, q) => {
+        const pq = b.parent.getWorldQuaternion(new THREE.Quaternion());
+        const ql = pq.clone().invert().multiply(q).multiply(pq);
+        b.quaternion.premultiply(ql);
+        this.bent.push([b, ql.invert()]);
+        b.updateMatrixWorld(true);
+      };
+      // (his spine straight from the hips to the head, square to the face: whatever stance the clip had)
+      for (const b of [B.spine, B.chest, B.neck, B.head]) {
+        this.bent.push([b, b.quaternion.clone().normalize()]);
+        b.quaternion.identity();
+      }
+      B.hips.updateMatrixWorld(true);
+      const axis = P.torso.clone().normalize();
+      const hp = B.hips.getWorldPosition(new THREE.Vector3());
+      const line = B.neck.getWorldPosition(new THREE.Vector3()).sub(hp).normalize();
+      turnBy(B.hips, new THREE.Quaternion().setFromUnitVectors(line, axis));
+      if (P.twist) {
+        turnBy(B.hips, new THREE.Quaternion().setFromAxisAngle(axis, P.twist));
+        turnBy(B.spine, new THREE.Quaternion().setFromAxisAngle(axis, -P.twist * 0.45));
+        turnBy(B.chest, new THREE.Quaternion().setFromAxisAngle(axis, -P.twist * 0.35));
+      }
+      if (P.hips) {
+        this.ikHips ??= B.hips.position.clone();
+        B.hips.position.copy(B.hips.parent.worldToLocal(P.hips.clone()));
+        B.hips.updateMatrixWorld(true);
+      }
+    } else if (P.lean) {
       const side = new THREE.Vector3(1, 0, 0);
       for (const [b, k] of [[B.spine, 0.45], [B.chest, 0.55]]) {
         const q = new THREE.Quaternion().setFromAxisAngle(side, P.lean * k);

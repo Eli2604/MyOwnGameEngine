@@ -22,8 +22,38 @@ import { HOLD_KIND, faceFrame, holdsNear } from '../models/climbRock.js';
  *
  * The pump (`stepPump`): each forearm tires with the share of its hold's strength it is using,
  * faster on crimps and slopers, and recovers when shaken out; a pumped hand lets go.
+ *
+ * How a climber keeps his body off the rock (overhang technique, as climbers teach it):
+ *  - Straight arms: he hangs from his skeleton, not his biceps; his shoulders are an arm's length
+ *    out from the holds, never pulled in to them. His chest and head are never on the rock: the
+ *    line of his spine stays CLEAR.chest / CLEAR.head off the face (`torsoDir`).
+ *  - Feet on, body tension (the core): on an overhang his feet push on holds below him and nearer
+ *    the wall, and his core holds his hips in close to the face (CLEAR.overhang: 0.25 – 0.45 m),
+ *    the line from his hips to his shoulders roughly parallel to the face: the rock leans out over
+ *    him, so his body leans back with it; never upright into it.
+ *  - The drop knee (pelvis correction): a foothold out to the side at about knee height; that
+ *    knee turned in and down, that hip rotated in to the wall (`twist`): the hips come closer
+ *    (CLEAR.drop) and the hand on the other side reaches further. His chest turns back to the wall.
+ *  - Heel and toe hooks: a hold out to the side at his hip's height or above it; the heel (or the
+ *    top of the foot, under a hold above) pulls, holding his hips in and stopping the barn door.
+ *  - Flagging: a foot with no hold put out to the side on the face as a counterweight (drawn).
+ *  - Hips before hands: he moves his hips over to the side of the next hold first, then reaches
+ *    (ai/climbAI.js poseOf, walk/rockClimb.js: the body eased over before the hand goes).
+ *  - Feet off (cutting loose, campusing): when no stance holds him with his feet on, they come off
+ *    and he hangs straight below his hands, swinging under them; an overhang slopes away below,
+ *    so the rock does not touch him. All his weight is on his arms then: the pump runs fast, so
+ *    he gets his feet back on as soon as he can (nextMove: a foot first).
  */
-export const BODY = { mass: 75, arm: 0.74, leg: 0.95, shoulderUp: 0.46, shoulderW: 0.19, hipW: 0.1, footBelow: 0.25 };
+export const BODY = { mass: 75, arm: 0.74, leg: 0.95, shoulderUp: 0.46, head: 0.8, shoulderW: 0.19, hipW: 0.1, footBelow: 0.25 };
+/**
+ * How far the line of his body (hips, spine, neck: the bones) stays out from the face, m: his
+ * pelvis, chest and face are ~0.12 – 0.14 m in front of it. On an overhang with his feet on, his
+ * hips CLEAR.overhang (body tension: no closer, and no further than the top of it); turned in on
+ * a drop knee, CLEAR.drop.
+ */
+export const CLEAR = { hips: 0.15, chest: 0.2, head: 0.2, overhang: [0.25, 0.45], drop: 0.2 };
+/** Steeper than this (tan of the lean) is an overhang. */
+const OVERHANG = 0.05;
 /** What one hand can take, × his weight, by his climbing (ai/skills.js): a beginner … an elite climber. */
 export const STRENGTH = { novice: 0.75, regular: 1, veteran: 1.2, elite: 1.45 };
 /** A foot on a hold, or smearing (rubber on the rock): the most it takes (× weight) and its friction. */
@@ -246,12 +276,70 @@ export function solveForces(contacts, c, { handW = 1, footW = 0.08 } = {}) {
 
 /* ------------------------------------------------------------------ the body */
 /**
+ * The line of his torso (a unit vector from his hips up his spine) for hips at com, d out from the
+ * face: towards his hands across and up the face, and out from it as far as it must be: on an
+ * overhang with his feet on, no closer to the face than his hips (body tension: the line parallel
+ * to it, leaning back as the rock leans out); everywhere, his shoulders and his head CLEAR.chest /
+ * CLEAR.head off it (straight arms: his chest is never pulled in to the rock). Hanging with no feet
+ * it is the line to his hands (plumb below them) unless his head would touch.
+ */
+export function torsoDir(com, d, hm, F, feetOn = true) {
+  if (!hm) return [0, 1, 0];
+  const v = unit(sub(hm, com));
+  const k0 = dot(v, F.N);
+  const inPlane = sub(v, mul(F.N, k0));
+  const a = len(inPlane) > 1e-6 ? unit(inPlane) : F.U;
+  let k = k0;
+  if (feetOn && F.t > OVERHANG) k = Math.max(k, 0);
+  k = Math.max(k, (CLEAR.chest - d) / BODY.shoulderUp, (CLEAR.head - d) / BODY.head);
+  k = Math.min(0.95, k);
+  return add(mul(a, Math.sqrt(1 - k * k)), mul(F.N, k));
+}
+
+/**
+ * How each foot is used, for hips at com (overhang technique, above): 'toe' on a hold below him,
+ * 'smear' on the bare face, 'drop' (a drop knee: a hold out to the side at about knee height),
+ * 'heel' (a heel hook: out to the side at his hip's height) or 'toeHook' (out to the side above
+ * his hips). And the pelvis turned for it (`twist`, radians about his torso: + his right hip in to
+ * the wall).
+ */
+export function footTech(contacts, com, F) {
+  const tech = {};
+  let twist = 0;
+  for (const k of contacts) {
+    if (HANDS.has(k.limb) || k.limb === 'body') continue;
+    const side = k.limb.endsWith('L') ? 1 : -1;
+    if (!k.hold) {
+      tech[k.limb] = 'smear';
+      continue;
+    }
+    const dx = (k.p[0] - com[0]) * side; // (out to his own side: +)
+    const dy = k.p[1] - com[1];
+    let t = 'toe';
+    if (F.t > -OVERHANG && dx > 0.28) {
+      if (dy > 0.12 && dy < 0.5 && dx > 0.45) t = 'toeHook';
+      else if (dy > -BODY.footBelow && dy <= 0.12 && dx > 0.4) t = 'heel';
+      else if (dy > -0.75 && dy <= -BODY.footBelow && dx > 0.4 && F.t > OVERHANG) t = 'drop';
+    }
+    tech[k.limb] = t;
+    // (the hip of that leg turned in: + for the right, - for the left)
+    if (t === 'drop') twist += -side * 0.6;
+    else if (t === 'heel' || t === 'toeHook') twist += -side * 0.25;
+  }
+  return { tech, twist: Math.max(-0.7, Math.min(0.7, twist)) };
+}
+
+/**
  * Where his body goes for these contacts: the CoM across the face, up and out from it (the hips),
  * the one with the least work for the arms that is in equilibrium and keeps every limb in reach
- * (his torso from the hips towards his hands). Hips close to the face rest on it (a knee, a hip
- * against the rock: a contact that pushes out, with little friction). With no feet he hangs
- * under his hands. A coarse search, then a finer one round the best.
- * { ok, com, d (hips out from the face), sol, why }.
+ * (his torso: torsoDir). Two regimes on an overhang (overhang technique, above):
+ *  - feet on: his hips held CLEAR.overhang off the face by his core, his body along it; a drop
+ *    knee or a hook where a foothold's place calls for it (footTech);
+ *  - feet off (no stance holds him with them on, or none placed): he hangs straight below his
+ *    hands, all his weight on his arms ({ hang: true, cut: the feet that came off }).
+ * Hips close to a face that is not overhanging rest on it (a knee, a hip against the rock: a
+ * contact that pushes out, with little friction). A coarse search, then a finer one round the best.
+ * { ok, com, d (hips out from the face), up (his torso), tech, twist, hang, cut, sol, why }.
  */
 export function bodyPosition(contacts, F, opts = {}) {
   const hands = contacts.filter((k) => HANDS.has(k.limb));
@@ -262,15 +350,15 @@ export function bodyPosition(contacts, F, opts = {}) {
   const hy = hands.length ? mean(hands, 1) : null;
   const fy = feet.length ? mean(feet, 1) : null;
   const hm = hands.length ? [mean(hands, 0), hy, mean(hands, 2)] : null;
+  const overhang = F.t > OVERHANG;
+  const feetOn = feet.length > 0;
   let cy;
   if (hy != null && fy != null) cy = fy + Math.max(0.45, Math.min(0.95, (hy - fy) * 0.55));
   else if (hy != null) cy = hy - 1.05;
   else cy = fy + 0.95;
   const faceZ = (y) => y * F.t;
   const outOf = (com) => (com[2] - faceZ(com[1])) * Math.cos(Math.atan(F.t));
-  const reachOk = (com) => {
-    // his torso: from the hips towards his hands (or straight up, standing)
-    const up = hm ? unit(sub(hm, com)) : [0, 1, 0];
+  const reachOk = (com, up, tech) => {
     for (const k of contacts) {
       const side = k.limb.endsWith('L') ? 1 : -1;
       if (HANDS.has(k.limb)) {
@@ -279,26 +367,37 @@ export function bodyPosition(contacts, F, opts = {}) {
       } else {
         const hip = add(com, [side * BODY.hipW, 0, 0]);
         if (len(sub(k.p, hip)) > BODY.leg + 0.04) return false;
-        // (his feet below his hips: a high step, no higher)
-        if (k.p[1] > com[1] - BODY.footBelow) return false;
+        // (his feet below his hips: a high step, no higher; a hook out to the side, up to above them)
+        const hook = tech[k.limb] === 'heel' || tech[k.limb] === 'toeHook';
+        if (!hook && k.p[1] > com[1] - BODY.footBelow) return false;
       }
     }
     return true;
   };
   const tryAt = (com) => {
     const d = outOf(com);
-    if (d < 0.09) return null; // (inside the rock)
-    // (his chest and head too: along his torso towards his hands, his back a hand's breadth further
-    // out than that line: under an overhang the rock is further out the higher it goes)
-    const up = hm ? unit(sub(hm, com)) : [0, 1, 0];
-    for (const s of [0.35, 0.6]) if (outOf(add(add(com, mul(up, s)), mul(F.N, 0.1))) < 0.04) return null;
-    if (!reachOk(com)) return { reach: false };
-    // close to the face: his body rests on it (a little below his hips)
-    const cs = d < 0.2 ? [...contacts, { limb: 'body', p: [com[0], com[1] - 0.25, faceZ(com[1] - 0.25)], n: F.N, mu: 0.4, cap: 1.2, kind: 'body' }] : contacts;
+    const { tech, twist } = footTech(feet, com, F);
+    const drop = Object.values(tech).includes('drop');
+    // (inside the rock; on an overhang with his feet on, his core holds his hips in, no further)
+    if (d < CLEAR.hips - 1e-9) return null;
+    if (overhang && feetOn && (d < (drop ? CLEAR.drop : CLEAR.overhang[0]) - 1e-9 || d > CLEAR.overhang[1] + 1e-9)) return null;
+    const up = torsoDir(com, d, hm, F, feetOn);
+    // (his chest and head: clear of the rock; under an overhang it is further out the higher it goes)
+    for (const s of [0.3, BODY.shoulderUp, BODY.head]) if (outOf(add(com, mul(up, s))) < Math.min(CLEAR.chest, CLEAR.head) - 0.01) return null;
+    if (!reachOk(com, up, tech)) return { reach: false };
+    // a hook pulls: the force on him towards the hold across the face and in to the wall
+    let cs = contacts.map((k) => {
+      if (tech[k.limb] !== 'heel' && tech[k.limb] !== 'toeHook') return k;
+      const across = [Math.sign(k.p[0] - com[0]), 0, 0];
+      return { ...k, n: unit(add(add(mul(across, 0.8), mul(F.U, 0.5)), mul(F.N, -0.35))), mu: 0.7, cap: 0.6, kind: tech[k.limb] };
+    });
+    // close to a face that is not overhanging: his body rests on it (a little below his hips)
+    if (d < 0.22 && !overhang) cs = [...cs, { limb: 'body', p: [com[0], com[1] - 0.25, faceZ(com[1] - 0.25)], n: F.N, mu: 0.4, cap: 1.2, kind: 'body' }];
     const sol = solveForces(cs, com, opts);
     if (!sol.ok) return { reach: true, sol };
-    const cost = sol.armForce + 0.02 * (d - 0.3) ** 2;
-    return { reach: true, ok: true, com, d, sol, cost };
+    // (a turned pelvis is work too: a drop knee only where it pays)
+    const cost = sol.armForce + 0.02 * (d - 0.3) ** 2 + 0.04 * Math.abs(twist);
+    return { reach: true, ok: true, com, d, up, tech, twist, hang: !feetOn, sol, cost };
   };
   let best = null;
   let anyReach = false;
@@ -309,10 +408,10 @@ export function bodyPosition(contacts, F, opts = {}) {
     if (r.ok && (!best || r.cost < best.cost)) best = r;
   };
   // hanging: under his hands (as far out as the rock lets him), and a little either way
-  if (hm && !feet.length)
+  if (hm && !feetOn)
     for (const dy of [-0.1, 0, 0.1]) {
       const y = hm[1] - 1.05 + dy;
-      consider([hm[0], y, Math.max(hm[2], faceZ(y) + 0.1)]);
+      consider([hm[0], y, Math.max(hm[2], faceZ(y) + (CLEAR.hips + 0.05) / Math.cos(Math.atan(F.t)))]);
     }
   // the search: across, up, out from the face; then finer round the best
   const grid = (c0, sx, sy, dset) => {
@@ -323,17 +422,22 @@ export function bodyPosition(contacts, F, opts = {}) {
           consider(add([x, y, faceZ(y)], mul(F.N, d)));
         }
   };
-  grid([cx, cy], 0.2, 0.18, [0.12, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]);
+  grid([cx, cy], 0.2, 0.18, overhang && feetOn ? [0.2, 0.25, 0.3, 0.35, 0.4, 0.45] : [0.15, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8]);
   if (best) {
     const c = best.com;
     const y = c[1];
-    grid([c[0], y], 0.08, 0.07, [best.d - 0.05, best.d, best.d + 0.05].filter((d) => d >= 0.1));
+    grid([c[0], y], 0.08, 0.07, [best.d - 0.05, best.d, best.d + 0.05].filter((d) => d >= CLEAR.hips));
   }
   if (best) return best;
+  // feet on, no stance: they come off (cut loose) and he hangs from his hands, if he can
+  if (feetOn && hands.length && opts.cut !== false) {
+    const h = bodyPosition(hands, F, opts);
+    if (h.ok) return { ...h, cut: feet.map((k) => k.limb) };
+  }
   // no stance holds him: what gives first, from where he would hang
   const com = add([cx, cy, faceZ(cy)], mul(F.N, 0.3));
   const sol = solveForces(contacts, com, opts);
-  return { ok: false, com, d: 0.3, sol, why: anyReach ? 'no equilibrium' : 'out of reach', slip: sol.slip };
+  return { ok: false, com, d: 0.3, up: torsoDir(com, 0.3, hm, F, feetOn), sol, why: anyReach ? 'no equilibrium' : 'out of reach', slip: sol.slip };
 }
 
 /* ------------------------------------------------------------------ the pump */
@@ -376,6 +480,8 @@ export function contactsOf(cl) {
 /** Find his body for his contacts: { ok, … }; sets cl.com, cl.d, cl.sol. */
 export function settle(cl) {
   const b = bodyPosition(contactsOf(cl), cl.F);
+  // (no stance with his feet on: they come off, he hangs from his hands)
+  if (b.ok && b.cut) for (const l of b.cut) cl.limbs[l] = null;
   cl.body = b;
   if (b.com) cl.com = b.com;
   cl.d = b.d;
@@ -411,20 +517,24 @@ export function bestMove(cl, limb, dir = [0, 1, 0], opts = {}) {
   const hand = HANDS.has(limb);
   const side = limb.endsWith('L') ? 1 : -1;
   const com = cl.com ?? [0, 1, 0.3];
-  const root = hand ? add(add(com, mul(cl.F.U, BODY.shoulderUp)), [side * BODY.shoulderW, 0, 0]) : add(com, [side * BODY.hipW, 0, 0]);
+  const root = hand ? add(add(com, mul(cl.body?.up ?? cl.F.U, BODY.shoulderUp)), [side * BODY.shoulderW, 0, 0]) : add(com, [side * BODY.hipW, 0, 0]);
   const reach = (hand ? BODY.arm : BODY.leg) + 0.25 + (opts.extra ?? 0); // (his body moves with the limb; a dyno: further)
+  // (a foot off the rock put back on: any foothold that holds him, the gain not asked)
+  const place = !hand && !cl.limbs[limb] && opts.place;
   const from = cl.limbs[limb]?.hold?.p ?? cl.limbs[limb]?.p ?? root;
   const taken = new Set(LIMBS.filter((l) => l !== limb && cl.limbs[l]?.hold).map((l) => cl.limbs[l].hold));
   const cand = holdsNear(cl.H, root, reach, (h) => !taken.has(h) && (hand ? h.kind !== 'smear' : h.foot) && (!opts.allow || opts.allow(h, limb)));
   let best = null;
   for (const h of cand) {
-    const gain = dot(sub(h.p, from), dir);
-    if (gain < (opts.minGain ?? 0.05)) continue;
+    const gain = place ? 0 : dot(sub(h.p, from), dir);
+    if (!place && gain < (opts.minGain ?? 0.05)) continue;
     const limbs = { ...cl.limbs, [limb]: { hold: h } };
     const contacts = LIMBS.filter((l) => limbs[l]).map((l) => contactOf(l, limbs[l], cl.F, cl));
     const b = bodyPosition(contacts, cl.F);
     if (!b.ok) continue;
-    const score = Math.min(gain, hand ? 0.6 : 0.5) * 2 + h.quality - b.sol.armForce * 0.6;
+    // (a foot that cannot stay there is no move; a reach that cuts his feet loose: all on his arms)
+    if (!hand && b.cut) continue;
+    const score = Math.min(gain, hand ? 0.6 : 0.5) * 2 + h.quality - b.sol.armForce * 0.6 - (b.cut ? 0.8 : 0);
     if (!best || score > best.score) best = { hold: h, score, body: b, gain };
   }
   return best;
@@ -531,6 +641,12 @@ export function nextMove(cl, dir, allow, turn = 0) {
     const cyc = ['hand' + lead, 'foot' + lead, 'hand' + trail, 'foot' + trail];
     order = [...cyc.slice(turn % 4), ...cyc.slice(0, turn % 4)];
   }
+  // (his feet off the rock, hanging: a foot back on first, if any foothold holds him)
+  for (const f of feet)
+    if (!cl.limbs[f]) {
+      const m = bestMove(cl, f, dir, { allow, place: true });
+      if (m) return { limb: f, ...m };
+    }
   for (const limb of order) {
     const m = bestMove(cl, limb, dir, { allow });
     if (m) return { limb, ...m };

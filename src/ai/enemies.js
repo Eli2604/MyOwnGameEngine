@@ -285,6 +285,7 @@ export class EnemyAI {
       if (e.dead || (e.squad && !e.guard)) continue; // a soldiers' fire team has only its squad AI (ai/squad.js)
       if (e.rope) continue; // on a rope or a cable: ai/rope.js has him
       if (e.gateTask || e.actTask || e.actor || e.catapultCrew || e.boarding || e.ejected) continue; // (getting into a car, thrown from one: sim/occupants.js) a sentry gone to work the gate (sim/gates.js has him till it is down again); an act of his own (sim/acts.js)
+      if (e.climber) continue; // (a scene's climber: sim/climbers.js has him, his place and facing on the rock too)
       // a combat roll under way (ai/evade.js): carried along it (one the dragon's snatch started, it carries him itself)
       if (e.trav && (!e.squad || e.guardCtl)) {
         if (e.trav.ext) continue;
