@@ -291,6 +291,46 @@ export class SquadAI {
     return this.members().some((m) => !m.dead);
   }
 
+  /**
+   * Trails in the grass (sim/trails.js; the host's findTrail / followTrail). Chasing a man they
+   * have lost sight of: his trail from where he was last seen, followed to its freshest end, is
+   * where he is now (the threat moved on there: the team spreads and advances on it, and does not
+   * give him up while the trail goes on). Not alerted: a man of the team walking onto a fresh
+   * trail not of their own side reads it, and two go to look where it leads.
+   */
+  readTrails(al) {
+    const H = this.host;
+    if (!H.findTrail || !al.length || this.time < (this.trailT ?? 0)) return;
+    this.trailT = this.time + 1.5;
+    const side = manSide(al[0]);
+    const ignore = (s) => s == null || (typeof s === 'object' && (al.includes(s) || manSide(s) === side));
+    if (this.threat && this.lastSeen > -Infinity && this.time - this.lastSeen > 3) {
+      const f = H.followTrail(this.threat, { ignore, reach: 20 });
+      if (f && f.length > 1.5 && Math.hypot(f.p[0] - this.threat[0], f.p[2] - this.threat[2]) > 1.5) {
+        if (!this.tracking) {
+          const cmd = this.radioMan();
+          if (cmd) this.say(cmd, `${this.unit}, tracks in the grass, spread out and follow them`, 'order');
+        }
+        this.tracking = true;
+        this.setThreat([f.p[0], this.threat[1], f.p[2]]);
+        this.lastSeen = Math.max(this.lastSeen, this.time - 8); // (the trail is fresh: not lost yet)
+        H.event?.({ type: 'trailFollowed', pos: f.p.slice(), age: f.age });
+      }
+      return;
+    }
+    this.tracking = false;
+    if (this.threat || this.inv) return;
+    for (const m of al) {
+      if (m.dead || m.squad === 'UAV') continue;
+      const t = H.findTrail(m.p, 2, { ignore });
+      if (!t) continue;
+      const f = H.followTrail(t.p, { ignore, reach: 30 });
+      H.event?.({ type: 'trailFound', pos: t.p.slice(), age: t.age, by: m.squad });
+      this.investigate(f?.p ?? t.p, 'fresh tracks in the grass');
+      return;
+    }
+  }
+
   setThreat(p) {
     const moved = !this.threat || Math.hypot(p[0] - this.threat[0], p[2] - this.threat[2]) > 1;
     if (moved) {
@@ -1627,6 +1667,8 @@ export class SquadAI {
       this.lastSeen = -Infinity;
       this.investigate(last, 'last known position');
     }
+    // trails in the grass (sim/trails.js): followed when the man they chase is lost; noticed
+    this.readTrails(al);
     // noises within earshot (gunfire carries far, a dropped crate not)
     for (const n of H.noises?.() ?? []) {
       if (n.time <= this.heardT) continue;

@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M, N and O **done**; P and Q **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M, N, O and P **done**; Q **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -90,7 +90,11 @@ round the springs), the machete (walk: 0 twice; ai/loadout.js primary 'machete')
 
 ## Phase P — trails in the grass
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** sim/trails.js (tread, recovery, findTrail, followTrail), ai/squad.js readTrails
+and ai/enemies.js (guards), render/grassFur.js (the grass close up as a fur of fine blades, laid
+over in a trail), render/groundMarks.js (the trail on the turf further off); test/trails.test.js.
+Also asked along the way and done here: the grass drawn in high detail, as fur (many fine blades),
+not as coarse cards.
 
 - **Crushed under feet**: grass (taller grass more) is pressed flat where the player and the
   agents walk: the blades lie over in the direction walked, the trodden grass a lighter, duller

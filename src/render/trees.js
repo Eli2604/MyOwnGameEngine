@@ -3,6 +3,7 @@ import { addCloudShadow } from './clouds.js';
 import { MATERIALS } from '../sim/materials.js';
 import { F_HIDDEN, F_FALLING } from '../sim/world.js';
 import { lod as detail } from './lod.js';
+import { GrassFur, FUR_RINGS } from './grassFur.js';
 
 // pushed aside by the people going through (sim/undergrowth.js w.bends: up to four springs, each
 // its place, how far it pushes out, its reach): what is round it parts, away from its middle,
@@ -29,6 +30,11 @@ vec3 gBase = vec3(0.0);
 float gDist = distance((modelMatrix * vec4(gBase, 1.0)).xyz, cameraPosition);
 float gKeep = clamp((70.0 - gDist) / 50.0, 0.0, 1.0);
 float gRand = fract(sin(dot(gBase.xz, vec2(12.9898, 78.233))) * 43758.5453);
+// (close by, the fur of fine blades is the grass: render/grassFur.js)
+if (gDist < uFurR - 3.0 + 3.0 * gRand) {
+  gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+  return;
+}
 if (gRand > gKeep) {
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   return;
@@ -388,11 +394,13 @@ function grassTuft(H, foot) {
 
 export class TreeRenderer {
   constructor(scene) {
-    this.windU = { uPush: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uPushR: { value: [1, 1, 1, 1] }, uRain: { value: 0 }, uTime: { value: 0 }, uWindStr: { value: 0.2 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uCardH: { value: 0.4 }, uDew: { value: 0 }, uFrost: { value: 0 } };
+    this.windU = { uFurR: { value: 0 }, uPush: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uPushR: { value: [1, 1, 1, 1] }, uRain: { value: 0 }, uTime: { value: 0 }, uWindStr: { value: 0.2 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uCardH: { value: 0.4 }, uDew: { value: 0 }, uFrost: { value: 0 } };
     // the season's colours of the leaves, per species (see setSeason)
     this.leafU = {};
     this.season = { name: 'summer', snow: 0 };
     this.group = new THREE.Group();
+    // the grass close by as a fur of fine blades (render/grassFur.js)
+    this.fur = new GrassFur(this.group, this.windU);
     scene.add(this.group);
     this.items = [];
     this.m = new THREE.Matrix4();
@@ -410,6 +418,9 @@ export class TreeRenderer {
     const grass = [];
     for (let k = 0; k < world.solidCount; k++) if (MATERIALS[world.mat[world.solids[k]]].name === 'grass') grass.push(world.solids[k]);
     if (grass.length) this.items.push(this.buildGrass(world, grass));
+    this.fur.setWorld(grass.length ? world : null);
+    this.windU.uFurR.value = this.fur.meshes.length ? FUR_RINGS[FUR_RINGS.length - 1].radius : 0;
+    this.fur.setSeason(GRASS_SEASON[this.season.name]);
     world.geomVersion++;
   }
 
@@ -566,7 +577,7 @@ export class TreeRenderer {
       addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', '#include <common>\nuniform float uTime, uWindStr, uCardH;\nuniform vec2 uWindDir;\nvarying vec3 vGPos;\nvarying float vGH;\n' + PUSH_HEAD)
+        .replace('#include <common>', '#include <common>\nuniform float uTime, uWindStr, uCardH, uFurR;\nuniform vec2 uWindDir;\nvarying vec3 vGPos;\nvarying float vGH;\n' + PUSH_HEAD)
         .replace('#include <project_vertex>', () => WIND_GLSL);
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nuniform float uDew, uFrost;\nvarying vec3 vGPos;\nvarying float vGH;\nfloat gDrop = 0.0;')
@@ -575,7 +586,7 @@ export class TreeRenderer {
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, max(uDew * 0.7, gDrop));')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.35, 0.37, 0.4) * gDrop;');
     };
-    mat.customProgramCacheKey = () => 'grass-wind-dew-lod-v4';
+    mat.customProgramCacheKey = () => 'grass-wind-dew-lod-v5';
     const turf = (i) => {
       const [x, y, z] = w.coords(i);
       if (y === 0) return true;
@@ -609,7 +620,13 @@ export class TreeRenderer {
       if (isTurf[j]) w.flags[i] &= ~F_HIDDEN;
       else w.flags[i] |= F_HIDDEN;
     });
-    const it = { grass: true, leaves: voxels, leafMesh: mesh, cards, meshes: [mesh], tick: -1, owner: null };
+    // (each tuft's standing pose, and its ground column: trodden down it lies over, sim/trails.js)
+    const rest = mesh.instanceMatrix.array.slice(0, n * 16);
+    const col = Int32Array.from(voxels, (i) => {
+      const [x, , z] = w.coords(i);
+      return x + w.nx * z;
+    });
+    const it = { grass: true, leaves: voxels, leafMesh: mesh, cards, meshes: [mesh], tick: -1, owner: null, rest, col, trod: new Set() };
     this.shadeLeaves(it);
     return it;
   }
@@ -657,9 +674,29 @@ export class TreeRenderer {
     this.shadeLeaves(it);
   }
 
+  /**
+   * A tuft trodden down (press 0..1, the way walked: dir = atan2(dx, dz)): from its standing pose,
+   * squashed a little and laid over towards where the walker went, flat at 1.
+   */
+  treadTuft(mesh, n, rest, press, dir) {
+    const m = this.m.fromArray(rest, n * 16);
+    const p = this.v.setFromMatrixPosition(m);
+    m.setPosition(0, 0, 0);
+    if (press > 0.02) {
+      const ax = this.treadAxis ?? (this.treadAxis = new THREE.Vector3());
+      ax.set(Math.cos(dir), 0, -Math.sin(dir));
+      const R = (this.treadR ??= new THREE.Matrix4()).makeRotationAxis(ax, 1.35 * Math.min(1, press));
+      m.premultiply((this.treadS ??= new THREE.Matrix4()).makeScale(1, 1 - 0.25 * press, 1)).premultiply(R);
+    }
+    m.setPosition(p);
+    mesh.setMatrixAt(n, m);
+  }
+
   shadeLeaves(it) {
     const w = this.world;
     const { leafMesh, leaves, cards } = it;
+    // (the trodden grass: sim/trails.js)
+    const TR = it.grass && it.rest ? w.trails : null;
     const owner = it.t?.owner;
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     const lc = leafMesh.instanceColor.array;
@@ -708,6 +745,22 @@ export class TreeRenderer {
           g += (gs[1] - g) * a;
           b += (gs[2] - b) * a;
         }
+        // trodden: laid over, the blades' paler undersides up (sim/trails.js)
+        if (it.grass && it.rest) {
+          const j = it.col[n / cards | 0];
+          const pr = TR ? TR.press[j] : 0;
+          if (pr > 0.02 || it.trod.has(n)) {
+            this.treadTuft(leafMesh, n, it.rest, pr, TR ? TR.dir[j] : 0);
+            if (pr > 0.02) it.trod.add(n);
+            else it.trod.delete(n);
+          }
+          if (pr > 0.02) {
+            const a = 0.45 * pr;
+            r += (0.62 - r) * a;
+            g += (0.66 - g) * a;
+            b += (0.42 - b) * a;
+          }
+        }
         lc[n * 3] = r * c * v;
         lc[n * 3 + 1] = g * c * v;
         lc[n * 3 + 2] = b * c * v;
@@ -751,6 +804,7 @@ export class TreeRenderer {
 
   setSeason(name, snow = 0) {
     this.season = { name, snow };
+    this.fur?.setSeason(GRASS_SEASON[name]);
     for (const sp of Object.keys(this.leafU)) this.tintLeaves(sp);
     for (const it of this.items) it.tick = -1; // re-colour the grass
   }
@@ -865,6 +919,7 @@ export class TreeRenderer {
     this.windU.uTime.value = time;
     if (!this.world) return;
     this.pushes(cam);
+    this.fur.update(cam);
     const driven = (this.world.trees ?? []).some((t) => t.foliage);
     if (driven !== !!this.foliageDriven) {
       this.foliageDriven = driven;

@@ -1,4 +1,5 @@
 import { passable, brushThrough, cutPlants } from '../sim/undergrowth.js';
+import { tread, hasGrass } from '../sim/trails.js';
 import { laserCut } from '../sim/laserCutter.js';
 import { seatNear } from '../sim/acts.js';
 import { alarmNear, pressAlarm, lampNear, pressLamp } from '../sim/alarms.js';
@@ -1932,10 +1933,17 @@ export class Walkthrough {
     }
     // the leaves and twigs you push through (sim/undergrowth.js): they slow you, part round you and
     // spring back, twigs snap; the rustle and the snaps are heard by the guards as by you
-    if (w.trees?.length && !this.swimming && !this.flight && dt > 0) {
+    if ((w.trees?.length || hasGrass(w)) && !this.swimming && !this.flight && dt > 0) {
       const pv = this.plantPrev ?? [this.pos.x, this.pos.z];
-      const sp = Math.hypot(this.pos.x - pv[0], this.pos.z - pv[1]) / dt;
+      const dd = Math.hypot(this.pos.x - pv[0], this.pos.z - pv[1]);
+      const sp = dd / dt;
       this.plantPrev = [this.pos.x, this.pos.z];
+      // the grass you tread down: your trail (sim/trails.js; the guards read it)
+      if (dd > 1e-3 && dd < 2) tread(w, [this.pos.x, this.pos.y, this.pos.z], Math.atan2(this.pos.x - pv[0], this.pos.z - pv[1]), dd, { source: 'player', weight: 80 + (this.gear().kg ?? 15) });
+    }
+    if (w.trees?.length && !this.swimming && !this.flight && dt > 0) {
+      const sp = Math.hypot(this.pos.x - (this.plantPrevB?.[0] ?? this.pos.x), this.pos.z - (this.plantPrevB?.[1] ?? this.pos.z)) / dt;
+      this.plantPrevB = [this.pos.x, this.pos.z];
       const B = brushThrough(w, { p: [this.pos.x, this.pos.y, this.pos.z], speed: sp < 8 ? sp : 0, crawl: this.crawl, source: 'player', brush: this.brush, r: 0.3 }, dt);
       this.brush = B.state;
       this.plantSlow = B.slow;

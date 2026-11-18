@@ -76,6 +76,21 @@ you push through them; a bough or a trunk does stop you (sim/undergrowth.js).
   (a struck blade). The guards hear them as they hear footsteps: pushing through, you are heard
   some 15–40 m off; creeping, barely a metre or two.
 
+### Trails in the grass
+
+Grass under feet (yours, a guard's, a soldier's) is trodden down (sim/trails.js): the blades lie
+over the way he walked, paler (their undersides up), deeper the more passes, the heavier he is and
+the taller the grass; it rises again over hours. Close up the grass is a fur of fine blades
+(render/grassFur.js: hundreds a square metre, each a few millimetres wide, dark at the root, lit at
+the tip, combed by the wind's gusts, parting round people pushing through); further off coarser
+tufts and the turf. The trail shows in both.
+
+The agents read it. A guard (or a team not yet alerted) who comes on a fresh trail (under 20
+minutes) that is not his own side's follows it to see who made it. A team that has lost sight of
+the man it was chasing follows his trail the way it gets fresher ("tracks in the grass, spread out
+and follow them"): his last known position moves on along it, and they do not give him up while
+it goes on. Keep to stone, gravel, water or bare ground to leave none.
+
 ### Enemies
 
 Some scenes (the catacombs, below deck on the carrier, the island, the spaceship) have guards

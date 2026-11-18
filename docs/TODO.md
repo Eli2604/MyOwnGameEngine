@@ -17,9 +17,6 @@ From [PLAN2](plans/PLAN2.md) (phases A–I are built):
 
 From [PLAN3](plans/PLAN3.md):
 
-- **P — trails in the grass**: grass crushed under feet leaves a trail that shows and recovers;
-  agents investigate a fresh trail, and a chasing team spreads out and follows it.
-  [PLAN3 phase P](plans/PLAN3.md#phase-p--trails-in-the-grass)
 - **Q — the game overlay**: in Play no editor panel; an overlay (Esc / Start) with graphics,
   sound and controls settings, keys and gamepad rebindable. [PLAN3 phase Q](plans/PLAN3.md#phase-q--the-game-overlay)
 

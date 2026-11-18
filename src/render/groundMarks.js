@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { F_HIDDEN } from '../sim/world.js';
 
 /**
  * What wheels and keels leave on the ground and the water (sim/groundContact.js):
@@ -65,6 +66,31 @@ const MAX_DUST = 600;
 const MAX_MARKS = 40000;
 const MAX_SPRAY = 1500;
 const MAX_WAKE = 600;
+const MAX_TRAIL = 20000;
+
+/** Blades lying over, along v (the way they were trodden): pale streaks with darker gaps between. */
+function trailTexture() {
+  if (typeof document === 'undefined' || typeof document.createElement('canvas').getContext !== 'function') return null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  g.clearRect(0, 0, 64, 64);
+  let s = 7;
+  const r = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+  for (let k = 0; k < 70; k++) {
+    const x = r() * 64, y = r() * 64, L = 10 + r() * 22;
+    const l = 150 + r() * 70;
+    g.strokeStyle = `rgba(${l | 0},${(l + 15) | 0},${(l * 0.62) | 0},${0.55 + r() * 0.4})`;
+    g.lineWidth = 1 + r() * 1.6;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.quadraticCurveTo(x + (r() - 0.5) * 4, y + L * 0.5, x + (r() - 0.5) * 6, y + L);
+    g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 /** Colour of a rut by its ground (pressed and wet: darker than the ground round it). */
 const RUT_COLOR = {
@@ -124,6 +150,18 @@ export class GroundMarksRenderer {
     this.wake.frustumCulled = false;
     this.wake.renderOrder = 3;
     root.add(this.wake);
+    // trails trodden in the grass (sim/trails.js): the blades laid over the way walked, paler
+    const tq = new THREE.PlaneGeometry(1, 1);
+    tq.rotateX(-Math.PI / 2);
+    this.trail = new THREE.InstancedMesh(tq, new THREE.MeshStandardMaterial({ map: trailTexture(), color: 0xffffff, roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), MAX_TRAIL);
+    this.trail.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_TRAIL * 3), 3);
+    this.trail.count = 0;
+    this.trail.frustumCulled = false;
+    this.trail.receiveShadow = true;
+    this.trail.renderOrder = 1;
+    root.add(this.trail);
+    this.trailVersion = -1;
+    this.trailBuilt = -Infinity;
     this.m = new THREE.Matrix4();
     this.version = -1;
     this.lastBuild = -Infinity;
@@ -133,6 +171,8 @@ export class GroundMarksRenderer {
   setWorld(world) {
     this.world = world;
     this.version = -1;
+    this.trailVersion = -1;
+    this.trail.count = 0;
     this.marks.count = 0;
     this.wake.count = 0;
     this.spray.geometry.setDrawRange(0, 0);
@@ -173,8 +213,56 @@ export class GroundMarksRenderer {
     this.marks.instanceColor.needsUpdate = true;
   }
 
+  /** The trodden grass (sim/trails.js): a decal per pressed cell on the turf, turned the way walked. */
+  buildTrails(w) {
+    const T = w?.trails;
+    if (!T?.active.size) {
+      this.trail.count = 0;
+      return;
+    }
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    if (T.version === this.trailVersion || now - this.trailBuilt < 250) return;
+    this.trailVersion = T.version;
+    this.trailBuilt = now;
+    const h = w.h, col = this.trail.instanceColor.array;
+    const q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), p = new THREE.Vector3(), s = new THREE.Vector3();
+    let n = 0;
+    for (const j of T.active) {
+      if (n >= MAX_TRAIL) break;
+      const pr = T.press[j];
+      if (pr < 0.04) continue;
+      const ix = j % w.nx, iz = (j - ix) / w.nx;
+      // (on the turf: the top voxel that is drawn, the blades over it are not)
+      let y = -1;
+      for (let k = w.ny - 1; k >= 0; k--) {
+        const i = ix + w.nx * (k + w.ny * iz);
+        if (w.mat[i] && !(w.flags[i] & F_HIDDEN)) {
+          y = (k + 1) * h;
+          break;
+        }
+      }
+      if (y < 0) continue;
+      q.setFromAxisAngle(up, T.dir[j]);
+      p.set((ix + 0.5) * h, y + 0.006, (iz + 0.5) * h);
+      s.set(h * 1.25, 1, h * 1.25);
+      this.m.compose(p, q, s);
+      this.trail.setMatrixAt(n, this.m);
+      // (the deeper trodden, the paler and the more of it shows)
+      const a = Math.min(1, 0.35 + 0.75 * pr);
+      col[n * 3] = 0.55 + 0.45 * a;
+      col[n * 3 + 1] = 0.6 + 0.4 * a;
+      col[n * 3 + 2] = 0.45 + 0.3 * a;
+      n++;
+    }
+    this.trail.count = n;
+    this.trail.material.opacity = 0.85;
+    this.trail.instanceMatrix.needsUpdate = true;
+    this.trail.instanceColor.needsUpdate = true;
+  }
+
   update() {
     const w = this.world;
+    this.buildTrails(w);
     const M = w?.groundMarks;
     if (!M) {
       this.marks.count = 0;

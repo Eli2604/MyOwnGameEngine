@@ -8,6 +8,7 @@ import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
 import { stepPuddles } from './rainPuddles.js';
 import { stepFoliage } from './foliage.js';
 import { brushThrough, stepBends, cutPlants } from './undergrowth.js';
+import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js';
 import { stepClimbers } from './climbers.js';
 import { castSpell, stepMagic } from '../ai/magic.js';
 import { grab, release, stepTelekinesis } from '../ai/telekinesis.js';
@@ -331,6 +332,7 @@ export class Simulation {
     stepWindows(this, dt); // the windows' panes breaking by their glass, the shards falling and lying (sim/windows.js)
     stepFoliage(this, dt); // leaves and blossom through the year, shed by the season and the weather, litter whirled (sim/foliage.js)
     stepBends(w, dt); // the branches people pushed aside springing back (sim/undergrowth.js)
+    stepTrails(w, dt); // trodden grass rising again (sim/trails.js)
     for (const m of this.world.enemies) if (m.tk) stepTelekinesis(m, dt);
     if (this.playerMage?.tk) stepTelekinesis(this.playerMage, dt);
     if (w.volcanoes.length) stepVolcanoes(this, dt);
@@ -368,7 +370,7 @@ export class Simulation {
     }
     if (w.enemies.length) {
       // (where each was: what he went through this step, after: sim/undergrowth.js)
-      const plants = w.trees?.length ? w.enemies.map((e) => e.p?.slice()) : null;
+      const plants = w.trees?.length || hasGrass(w) ? w.enemies.map((e) => e.p?.slice()) : null;
       this.ai.step(dt);
       if (w.enemies.some((e) => e.squad)) {
         // one squad AI per unit: the soldiers' fire teams and every guard team (ai/enemies.js enlist)
@@ -401,15 +403,19 @@ export class Simulation {
    * The men who moved this step through leaves and twigs (sim/undergrowth.js): slowed by them
    * (the step taken back by that share), the branches pushed aside, the twigs snapped, the rustle
    * heard. One with a machete (his kit's primary, or e.machete) cuts his way through thick stuff.
+   * And the grass under their feet trodden down: their trail (sim/trails.js).
    */
   menInPlants(prev, dt) {
     const w = this.world;
+    const trees = !!w.trees?.length;
     w.enemies.forEach((e, k) => {
       const q = prev[k];
       if (!q || !e.p || e.dead || e.hp <= 0 || e.vehicle || e.inCar) return;
       const dx = e.p[0] - q[0], dz = e.p[2] - q[2];
       const d = Math.hypot(dx, dz);
       if (d > 2 || dt <= 0) return;
+      if (d > 1e-3) tread(w, e.p, Math.atan2(dx, dz), d, { source: e, weight: 80 + (e.kitKg ?? 15) });
+      if (!trees) return;
       const r = brushThrough(w, { p: e.p, speed: d / dt, crawl: e.stance === 'prone' || e.crawl, source: e, brush: e.brush }, dt);
       e.brush = r.state;
       if (r.slow < 1 && d > 0) {
@@ -1877,6 +1883,9 @@ export class Simulation {
       event: (ev) => w.events.push({ ...ev, time: w.time, unit }),
       members: () => w.enemies,
       solid: (x, y, z) => this.ai.solidAt(x, y, z),
+      // trails in the grass (sim/trails.js)
+      findTrail: (p, r, o) => findTrail(w, p, r, o),
+      followTrail: (p, o) => followTrail(w, p, o),
       floor: (x, z, m) => {
         const from = m ? m.p[1] : refY();
         const y = this.ai.floorAt(x, z, from + 1.2);

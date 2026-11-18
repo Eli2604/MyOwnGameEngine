@@ -1,4 +1,5 @@
 import { passable, plantCost } from '../sim/undergrowth.js';
+import { findTrail, followTrail } from '../sim/trails.js';
 // (the noises a man makes moving: his own side's are nothing to look into)
 const PEOPLE_NOISE = new Set(['footstep', 'rustle', 'snap', 'swish', 'chop']);
 import { raiseAlarm } from '../sim/alarms.js';
@@ -339,6 +340,20 @@ export class EnemyAI {
           e.goal = L.spot.slice();
           e.goal[1] = e.p[1];
           e.repath = 0;
+        }
+      }
+      // a fresh trail in the grass under his feet, not his own side's (sim/trails.js): he follows it to see who made it
+      if (!e.guard && w.trails?.active.size && !['investigate', 'lure', 'retreat', 'flee', 'chase', 'attack'].includes(e.state) && w.time >= (e.trailT ?? 0)) {
+        e.trailT = w.time + 1.5;
+        const ignore = (s) => s == null || s === e || (typeof s === 'object' && !hostile(sideOf(e), sideOf(s)));
+        const t = findTrail(w, e.p, 2, { ignore });
+        if (t) {
+          const f = followTrail(w, t.p, { ignore, reach: 30 });
+          e.state = 'investigate';
+          e.goal = (f?.p ?? t.p).slice();
+          e.goal[1] = e.p[1];
+          e.repath = 0;
+          w.events.push({ type: 'trailFound', pos: t.p.slice(), age: t.age, time: w.time, name: 'enemy' });
         }
       }
       for (const n of e.guard ? [] : noises) { // a guard team hears as a squad (ai/squad.js)
