@@ -1,4 +1,5 @@
 import { rainField } from './weatherZones.js';
+import { stepCatapults } from './catapult.js';
 import { stepActs, stepActors } from './acts.js';
 import { installGravity, gravityAt } from './gravity.js';
 import { stepAlarms } from './alarms.js';
@@ -318,6 +319,7 @@ export class Simulation {
     if (this.world.climbRocks?.length) stepClimbers(this, dt); // the climbers of a scene (models/climber.js)
     // (gravity zones: the rigid bodies feel them too: sim/gravity.js)
     if (w.gravityZones && this.rigid?.physics) installGravity(this.rigid.physics, w);
+    stepCatapults(this, dt); // catapults and their crews, the arm's swing, the bolts loosed (sim/catapult.js)
     stepActors(this, dt); // the scene's actors start their acts (models/actor.js)
     stepActs(this, dt); // men's acts: a C4 breach, sitting, bound hands, a spear, a bow, the cutter (sim/acts.js)
     stepAlarms(this, dt); // flood lights on and off, alarms' sensors and sirens, the guards sent (sim/alarms.js)

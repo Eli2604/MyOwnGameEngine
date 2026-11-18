@@ -275,7 +275,7 @@ export function placeObject(world, obj, ownerIndex = -1) {
   // their senses and lights (ai/perception.js, ai/flashlight.js), only what the scene set
   const senseFields = (en) => Object.fromEntries(['sightRange', 'fov', 'hearing', 'nightSight', 'weaponLight', 'flashlight'].filter((k) => en[k] !== undefined).map((k) => [k, en[k]]));
   // their loadout, role, rank and temper (ai/loadout.js, ai/experience.js), only what the scene set
-  const personFields = (en) => Object.fromEntries(['kit', 'archetype', 'skills', 'squadSkills', 'climber', 'actor', 'guardCtl', 'squadRole', 'rank', 'skill', 'fitness', 'morale', 'discipline', 'aggression'].filter((k) => en[k] !== undefined).map((k) => [k, k === 'kit' ? { ...en.kit } : en[k]]));
+  const personFields = (en) => Object.fromEntries(['kit', 'archetype', 'skills', 'squadSkills', 'climber', 'actor', 'catapultCrew', ...(en.catapultCrew ? ['side'] : []), 'guardCtl', 'squadRole', 'rank', 'skill', 'fitness', 'morale', 'discipline', 'aggression'].filter((k) => en[k] !== undefined).map((k) => [k, k === 'kit' ? { ...en.kit } : en[k]]));
   for (const en of built.enemies ?? []) {
     const p = toWorld(...en.p);
     // the patrol area in world coordinates (its corners, so a rotated object rotates it)
@@ -302,6 +302,11 @@ export function placeObject(world, obj, ownerIndex = -1) {
   // a weather zone (models/weatherZone.js): its settings and its place (sim/weatherZones.js)
   if (built.weatherZone) (world.weatherZones ??= []).push({ params: built.weatherZone, owner: ownerIndex, c: toWorld(0, 0, 0), across: dirToWorld([1, 0, 0]) });
   // a flood light, an alarm, a gravity zone (models/floodLight.js, alarm.js, gravityZone.js: sim/alarms.js, sim/gravity.js)
+  // a catapult (models/catapult.js): its parts' places in the world, the way it throws (sim/catapult.js)
+  if (built.catapult) {
+    const C = built.catapult;
+    (world.catapults ??= []).push({ ...C, pivot: toWorld(...C.pivot), pile: toWorld(...C.pile), brazier: toWorld(...C.brazier), windlass: toWorld(...C.windlass), fwd: dirToWorld([0, 0, 1]), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
+  }
   // seats (a chair's, a couch's: sim/acts.js): where one sits, which way he faces
   for (const st of built.seats ?? []) (world.seats ??= []).push({ p: toWorld(...st.p), facing: dirToWorld(st.facing), owner: ownerIndex, by: null });
   if (built.lamp) (world.lamps ??= []).push({ ...built.lamp, p: toWorld(...built.lamp.p), dir: dirToWorld(built.lamp.dir), owner: ownerIndex, on: false });

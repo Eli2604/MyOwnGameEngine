@@ -56,6 +56,8 @@ export const CASTLE_HILL = { c: [128, 39], r: 15, level: 9 };
 export const TEMPLE_MOUNT = { c: [156, 58], rx: 11.5, rz: 8, level: 12, slope: 1.05 };
 /** The temple's place on the summit (models/temple.js templeObject). */
 export const TEMPLE = { origin: [145, 8, 47], size: [25, 18, 24], h: 0.25 };
+/** The siege field: north of the village, under the hills, a catapult on the slope (sim/catapult.js). */
+export const SIEGE = { origin: [84, 0.5, 10], size: [27, 18, 32], h: 0.25 };
 // (where the smithy and the forest stand on the level ground: their floors a voxel up from their origin)
 SMITHY.origin[1] = SEA_Y + PLAZA.level - SMITHY.h;
 FOREST.origin[1] = SEA_Y + VALLEY.level - FOREST.h;

@@ -347,6 +347,9 @@ export function stepProjectiles(sim, dt) {
           break;
         }
         if (!inside(g.p)) {
+          // (an arrow or a catapult's bolt high over the world: on through the air, it comes down again)
+          const over = g.p[1] >= w.size[1] && g.p[0] >= 0 && g.p[2] >= 0 && g.p[0] < w.size[0] && g.p[2] < w.size[2];
+          if (over && type === 'arrow' && g.age < 30) continue;
           if (type !== 'rocket' || g.age > 12 || g.p[1] < 0) g.gone = true;
           continue;
         }
@@ -363,6 +366,8 @@ export function stepProjectiles(sim, dt) {
           if (type === 'arrow') {
             const hh = raySolid(w, prev, g.v, Math.hypot(...g.v) * sdt + h);
             if (hh) bulletHole(sim, hh, 'arrow');
+            // a burning bolt (a catapult's, sim/catapult.js): what it lodges in catches fire
+            if (g.burning) sim.ignite?.(prev, g.bolt ? 0.45 : 0.2);
           }
           g.p = prev;
           g.dir = g.v.slice();
@@ -429,7 +434,9 @@ export function stepProjectiles(sim, dt) {
         sim.consumeO2(a, 1500, dt);
       }
       keep.push(g);
-    } else if (g.resting) keep.push(Object.assign(g, { burnLeft: 0, spent: true, ttl: (g.ttl ?? 60) - dt })) ;
+    } else if (g.resting) keep.push(Object.assign(g, { burnLeft: 0, spent: true, ttl: (g.ttl ?? 60) - dt }));
+    // (a bolt not burning, still in flight: on till it lands)
+    else if (g.bolt && g.age < 30) keep.push(g);
   }
   w.projectiles = keep.filter((g) => !g.spent || g.ttl > 0);
 }

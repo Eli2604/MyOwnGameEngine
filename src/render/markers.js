@@ -192,10 +192,12 @@ export class MarkerRenderer {
       this.q.setFromUnitVectors(this.fwd, this.dv);
       if (type === 'arrow' && na < 64) {
         // a stuck arrow sits half in what it hit
-        this.pv.set(g.p[0] - this.dv.x * 0.3, g.p[1] - this.dv.y * 0.3, g.p[2] - this.dv.z * 0.3);
-        this.m.compose(this.pv, this.q, this.sv);
+        // (a catapult's bolt, a spear: longer, thicker; a bolt's burning head a bigger flame)
+        const big = g.bolt ? 2.4 : g.spear ? 1.9 : 1;
+        this.pv.set(g.p[0] - this.dv.x * 0.3 * big, g.p[1] - this.dv.y * 0.3 * big, g.p[2] - this.dv.z * 0.3 * big);
+        this.m.compose(this.pv, this.q, big === 1 ? this.sv : (this._svBig ??= this.sv.clone()).copy(this.sv).multiplyScalar(big));
         this.arrows.setMatrixAt(na++, this.m);
-        if (g.burnLeft > 0 && this.flames) this.flames.spawn(g.p[0], g.p[1], g.p[2], 0, 0.6, 0, 0.25, 0.12, 0, 0.7);
+        if (g.burnLeft > 0 && this.flames) for (let k = 0; k < (g.bolt ? 4 : 1); k++) this.flames.spawn(g.p[0], g.p[1], g.p[2], 0, 0.6, 0, g.bolt ? 0.45 : 0.25, g.bolt ? 0.25 : 0.12, 0, 0.7);
       } else if (type === 'rocket' && nr < 32) {
         this.pv.set(...g.p);
         this.m.compose(this.pv, this.q, this.sv);

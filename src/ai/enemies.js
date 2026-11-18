@@ -216,7 +216,7 @@ export class EnemyAI {
     if (this.enlistedN === w.enemies.length) return;
     this.enlistedN = w.enemies.length;
     // (an actor is no guard: sim/acts.js has him, models/actor.js)
-    const free = w.enemies.filter((g) => !g.squad && !g.actor);
+    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew);
     if (!free.length) return;
     for (const g of free) g.guard = true;
     this.teams = null;
@@ -274,7 +274,7 @@ export class EnemyAI {
     for (const e of w.enemies) {
       if (e.dead || (e.squad && !e.guard)) continue; // a soldiers' fire team has only its squad AI (ai/squad.js)
       if (e.rope) continue; // on a rope or a cable: ai/rope.js has him
-      if (e.gateTask || e.actTask || e.actor) continue; // a sentry gone to work the gate (sim/gates.js has him till it is down again); an act of his own (sim/acts.js)
+      if (e.gateTask || e.actTask || e.actor || e.catapultCrew) continue; // a sentry gone to work the gate (sim/gates.js has him till it is down again); an act of his own (sim/acts.js)
       // a combat roll under way (ai/evade.js): carried along it (one the dragon's snatch started, it carries him itself)
       if (e.trav && (!e.squad || e.guardCtl)) {
         if (e.trav.ext) continue;

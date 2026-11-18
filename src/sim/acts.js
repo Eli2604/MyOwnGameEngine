@@ -112,6 +112,7 @@ function finish(e) {
   e.act = null;
   e.actTask = null;
   e.moving = false;
+  e.anim = 'idle'; // (his act done: he stands)
 }
 
 /* ------------------------------------------------------------------ actors (models/actor.js) */

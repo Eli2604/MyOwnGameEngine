@@ -1827,6 +1827,17 @@ const ACT_CLIPS = {
     p.spine = [0.08, 0, 0];
     return HANDS_FRONT(p, [0.025, 0.93, 0.29], [-0.025, 0.93, 0.29]);
   }],
+  // hauling on a windlass's handles (a catapult's arm down: sim/catapult.js): leaning back, the hands round
+  haulRope: [1.6, (t, u) => {
+    const p = handsFree(stance(pose0()));
+    p.sling2 = 1;
+    const a = TAU * u;
+    p.spine = [0.25, 0, 0];
+    p.hipsPos = [0, -0.08, -0.06];
+    p.thighR = [-0.35, 0, 0]; p.shinR = [0.5, 0, 0];
+    p.head = [0.1, 0, 0];
+    return HANDS_FRONT(p, [0.12, 1.0 + 0.12 * sin(a), 0.42 + 0.1 * Math.cos(a)], [-0.12, 1.0 + 0.12 * sin(a), 0.42 + 0.1 * Math.cos(a)]);
+  }],
   // a spear thrust: drawn back at the hip, driven forward, recovered
   spearThrust: [1.0, (t) => {
     const p = stance(pose0());
@@ -1955,7 +1966,7 @@ const PEEK_TORCH_CLIPS = {
 export const PEEK = Object.fromEntries(Object.keys(PEEK_CLIPS).map((k) => [k, 1]));
 export const TORCH_CLIPS = { drawTorch: 1, stowTorch: 1 };
 const PEEK_TORCH_LABELS = { ...PEEK_LABELS, drawTorch: 'Torch: draw from the belt', stowTorch: 'Torch: back on the belt' };
-const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowDraw: 'Bow: draw, loose' };
+const GEAR_LABELS = { dropWeapon: 'Drop weapon', pickupOne: 'Pick up (one hand)', dropPack: 'Pack off (unstrap, lower)', rollPickup: 'Roll pick-up', packOn: 'Pack back on', placeCharge: 'Place a charge (C4)', detonate: 'Fire the charge', sitChair: 'Sit (a chair)', boundIdle: 'Hands bound', boundWalk: 'Hands bound: walk', spearThrust: 'Spear thrust', laserCut: 'Laser cutter', bowDraw: 'Bow: draw, loose', haulRope: 'Haul a windlass' };
 
 const CLIPS = {
   idle: [2.4, (t, u) => {

@@ -1,5 +1,5 @@
 import { defaultWeather } from './sim/weather.js';
-import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, TEMPLE, TEMPLE_MOUNT } from './models/fantasyIsland.js';
+import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, TEMPLE, TEMPLE_MOUNT, SIEGE } from './models/fantasyIsland.js';
 import { templeObject } from './models/temple.js';
 import { smithyScene } from './smithyPlace.js';
 
@@ -170,6 +170,7 @@ function villagePlace() {
       sign(P, [80.6, 49.2], 'smithy', 'Smithy: go in', [0, 1.6]),
       sign(P, [99.5, 57.2], 'castle', 'Road: up to the castle', [-1.6, 0], 180),
       sign(P, [99.5, 62.5], 'forest', 'Path: along the valley to the forest', [-1.6, 0], 180),
+      sign(P, [94, 49.4], 'siege', 'Path: up to the siege field (the catapult)', [0, 1.6], 0),
     ],
   };
 }
@@ -248,6 +249,32 @@ function templePlace() {
   };
 }
 
+/**
+ * The siege field (PLAN2 H): on the slope under the north hills a catapult and its crew
+ * (models/catapult.js) loosing burning bolts at a palisade and stacked logs down by the plaza.
+ */
+function siegePlace() {
+  const P = SIEGE;
+  return {
+    name: 'Siege field: the catapult',
+    label: 'Siege field (catapult)',
+    group: ISLE_GROUP,
+    origin: P.origin.slice(),
+    world: { size: P.size.slice(), h: P.h, ground: 'none' },
+    view: { camera: [22, 13, 4], walk: true },
+    proxy: { color: '#7d8a4f', height: 6, fill: 0.9, sea: SEA_Y - P.origin[1] },
+    objects: [
+      landOf(P, { grass: false }), // (bare, trampled ground: the bolts set only what they hit alight)
+      at(P, 98, 18, { type: 'catapult', params: { power: 6000, interval: 28, burning: true, side: 'red' }, rotation: 0 }),
+      // the targets down the slope: a palisade of boards, stacked logs either side of it
+      at(P, 98, 35, { type: 'fence', params: { length: 6, height: 2, style: 'boards', moisture: 0.1 } }),
+      at(P, 93.5, 34.5, { type: 'woodPile', params: { arrangement: 'stack', logs: 12, logLength: 1.2, logRadius: 0.1, stones: false, kindling: false } }),
+      at(P, 102.5, 34.5, { type: 'woodPile', params: { arrangement: 'stack', logs: 12, logLength: 1.2, logRadius: 0.1, stones: false, kindling: false } }),
+      sign(P, [94, 40.5], 'village', 'Path: down to the village', [0, -1.6], 180),
+    ],
+  };
+}
+
 /** The castle on its hill (models/castle.js), its garrison, the roads down. */
 function castlePlace() {
   const P = CASTLE;
@@ -321,6 +348,7 @@ export function fantasyWorld() {
       castle: castlePlace(),
       forest: forestPlace(),
       temple: templePlace(),
+      siege: siegePlace(),
     },
   };
 }
