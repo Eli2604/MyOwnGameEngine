@@ -362,9 +362,9 @@ export const RIVER_PATROLS = (() => {
   };
 })();
 /** A squad's path as its patrolPath text (in its own frame: from its start): the camp, the way out, the turn. */
-function dayTrip(start, pts, leave) {
+function dayTrip(start, pts, leave, campHalt = true) {
   const rel = ([x, z]) => `${+(x - start[0]).toFixed(2)},${+(z - start[1]).toFixed(2)}`;
-  return [`0,0 ${leave} halt 30s`, ...pts.slice(0, -1).map((q) => `${rel(q)} patrol`), `${rel(pts[pts.length - 1])} till15:30 halt look 60s patrol`].join('; ');
+  return [`0,0 30s ${leave}${campHalt ? ' halt' : ''}`, ...pts.slice(0, -1).map((q) => `${rel(q)} patrol`), `${rel(pts[pts.length - 1])} 60s till15:30 halt look patrol`].join('; ');
 }
 function riverPatrolObjects(P) {
   const L = (x, z) => local(P, x, z);
@@ -402,7 +402,8 @@ function riverPatrolObjects(P) {
     at(P, C.fire[0], C.fire[1], { type: 'woodPile', params: { arrangement: 'teepee', logs: 6, logLength: 0.9, logRadius: 0.08, moisture: 0.15, stones: false }, ignite: true }),
     team('Alpha', R.alpha.start, dayTrip(R.alpha.start, R.alpha.pts, 'till8')),
     at(P, R.alpha.start[0] + 0.8, R.alpha.start[1] + 1, { type: 'dog', params: { name: 'Rex', breed: 'shepherd', side: 'red', unit: 'Alpha', start: 'range', handler: 1 } }),
-    team('Bravo', R.bravo.start, dayTrip(R.bravo.start, R.bravo.pts, 'till8:15')),
+    // (no ring round the leader in the camp: the bridge is beside it)
+    team('Bravo', R.bravo.start, dayTrip(R.bravo.start, R.bravo.pts, 'till8:15', false)),
     {
       type: 'rowBoat',
       params: { side: 'red', crewMen: 1, label: 'Patrol boat', length: 3.4, beam: 1.3, thwarts: 2, hullColor: '#4b5a46', insideColor: '#7d8572', stripeColor: '#2a3326', moored: true, mooring: 1.5, unit: 'Boat', lap, dayFrom: 7.5, dayTo: 18.5, patrolPause: 90, turnPause: 30 },
