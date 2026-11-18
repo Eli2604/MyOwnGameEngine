@@ -442,6 +442,29 @@ the clinch are paired clips, the thrower's and the thrown man's, in step), lies 
 you. The rig's Animate tab has a *Hand-to-hand* group: each strike against a sparring partner
 who takes it, the throws and the clinch with the partner in the other half of the pair.
 
+### Throws as bodies (ragdolls)
+
+In a world, a man thrown goes as a body, not only a clip that ends where it ends (`ai/thrown.js`,
+stepped and judged by `sim/thrown.js`; drawn limp as a ragdoll from `m.limp`, `operator/ragdoll.js`):
+
+- **Held**: his clip (`<throw>_d`) until he leaves the thrower (`THROW_FLIGHT.release`).
+- **In the air**: let go from the release point (over the thrower's hip or shoulder; off his swept
+  foot) with the throw's momentum (a hip throw ~3.2 m/s along, a shoulder throw ~3.6, a sweep 2
+  back), under gravity, his body a ball round his hips.
+- **A wall** in the way: he hits it at the speed into it (an impact, `sim/impact.js`: flesh on
+  brick or concrete; it hurts) and comes back off it (a third of that speed), sliding down it.
+- **Landing**: on his back, rolled onto. The throw's own landing is in its damage already; only
+  what is beyond it hurts: thrown **off a ledge or down stairs** he goes over and down, and the
+  drop hurts as a fall does. **On open ground** he lands and rolls and slides on to a stop.
+- **Lying** a moment (the rest of the daze), then he **gets up** (getUp); badly hurt (under 30
+  health) he stays down (woundedDown) a long while.
+- **You** are thrown the same way in the walk-through (by an unarmed soldier's throw): the view
+  tumbles with you, into the wall or down the drop, then you get up.
+- Cost: nothing unless someone is in the air; ~0.03 ms a thrown man a step.
+
+The *Dojo yard* scene (`?scenario=dojo`): three sparring pairs (`models/throwPair.js`), thrown into a
+brick wall, off a terrace and onto open ground, again and again.
+
 ### Gear: carrying, switching, dropping, picking up; experience
 
 - **Where each weapon rides** (`ai/weapons.js` `HANDLING[k].slot`): the rifle, shotgun and machine gun

@@ -36,6 +36,8 @@ import { ROLLS, rollAt, rollEyeDip } from '../ai/evade.js';
 import { startRope, rappelFrom, nearRope } from '../ai/rope.js';
 import { allows, evadeKind, gaitK, whyNot } from '../ai/weapons.js';
 import { MELEE, resolveMelee, applyMelee, playerMove } from '../ai/melee.js';
+import { startThrown, stepThrown, THROW_FLIGHT } from '../ai/thrown.js';
+import { thrownHost, thrownImpact } from '../sim/thrown.js';
 import { peekOptions } from '../ai/peek.js';
 import { lightSource, TORCH_T } from '../ai/flashlight.js';
 import { emitSound, stepNoise, BEAM } from '../ai/perception.js';
@@ -787,7 +789,7 @@ export class Walkthrough {
     if (res.hit) {
       // the damage through the guard AI (its death, its alarm), the daze and the fall here
       if (sim.ai?.damage && res.dmg) sim.ai.damage(best, res.dmg);
-      applyMelee(best, { ...res, dmg: sim.ai?.damage ? 0 : res.dmg }, w.time, me);
+      applyMelee(best, { ...res, dmg: sim.ai?.damage ? 0 : res.dmg }, w.time, me, { flight: true });
       w.noises.push({ p: best.p.slice(), loud: 6, time: w.time, kind: 'strike' });
       this.sound.door?.();
     }
@@ -926,6 +928,7 @@ export class Walkthrough {
     this.cracks = [];
     this.hits = new Set();
     this.downed = false;
+    this.thrownMe = null;
     this.lastHit = 0;
     this.message = '';
     this.messageUntil = 0;
@@ -1074,6 +1077,44 @@ export class Walkthrough {
       this.hurt(dmg);
       if (hit.zone === 'head' && hit.weapon !== 'fist' && !flying) this.damageMask(0.35, 0.5, 0.4);
       this.say(hit.weapon === 'knife' ? `Stabbed – ${hit.zone}!` : hit.weapon === 'fist' ? (hit.down ? 'Thrown – you hit the ground' : `Struck – ${hit.zone}!`) : `You are hit – ${hit.zone}!${flying ? ' (through the cockpit)' : ''}`, 2);
+      // thrown (ai/melee.js): you go as a body, as the men do (ai/thrown.js): over him or swept back
+      if (!flying && hit.down && THROW_FLIGHT[hit.melee] && hit.from && !this.thrownMe && !this.downed) {
+        const me = { p: [this.pos.x, this.pos.y, this.pos.z], health: this.health };
+        const dx = hit.from[0] - this.pos.x, dz = hit.from[2] - this.pos.z, l = Math.hypot(dx, dz) || 1;
+        startThrown(me, hit.melee, [dx / l, dz / l], w.time, { stun: 1.5 });
+        this.thrownMe = me;
+        this.trav = null;
+      }
+    }
+  }
+
+  /**
+   * Thrown (ai/thrown.js on a stand-in for you, sim/thrown.js its impacts): through the air, into
+   * a wall or down a drop, rolling to a stop, the view tumbling with you; then you get up.
+   */
+  thrownStep(sim, dt) {
+    const w = sim.world;
+    const me = this.thrownMe;
+    me.health = this.health;
+    const kind = me.thrown?.kind;
+    for (const ev of stepThrown(me, dt, thrownHost(sim), w.time)) {
+      const harm = thrownImpact(sim, me, kind, ev, (d) => this.hurt(d));
+      if (ev.type === 'wall') this.say(`Thrown into the wall${harm > 1 ? ' – it hurts' : ''}`, 1.5);
+      else if (ev.type === 'land' && ev.drop > 0.6) this.say(`Thrown down ${ev.drop.toFixed(1)} m`, 1.5);
+    }
+    const T = me.thrown;
+    this.pos.set(me.p[0], me.p[1], me.p[2]);
+    const cam = this.view.camera;
+    const c = T?.c ?? [me.p[0], me.p[1] + 0.9, me.p[2]];
+    const t = w.time - (T?.start ?? w.time);
+    // (the view: from your head, tumbling through the air; on your back, looking up)
+    const lying = !T || T.phase === 'lying' || T.phase === 'ground';
+    cam.position.set(c[0], c[1] + (lying ? 0.15 : 0.5), c[2]);
+    cam.rotation.set(lying ? 1.1 : -0.3 + t * 5, this.yaw, lying ? 0.2 : Math.sin(t * 4) * 0.5, 'YXZ');
+    cam.updateMatrixWorld();
+    if (!T) {
+      this.thrownMe = null;
+      if (!this.downed) this.say('You get up', 1.2);
     }
   }
 
@@ -1690,6 +1731,12 @@ export class Walkthrough {
       cam.updateMatrixWorld();
       this.pos.set(T.p[0], T.p[1] - 0.9, T.p[2]);
       if (sim.ai) sim.ai.player = null;
+      return;
+    }
+    // thrown hand-to-hand: a body through the air until you have stopped and got up
+    if (this.thrownMe && !this.downed) {
+      this.takeHits(w);
+      this.thrownStep(sim, dt);
       return;
     }
     // hints when you stand at a hatch or next to the jet

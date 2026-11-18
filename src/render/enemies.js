@@ -550,7 +550,7 @@ export class EnemyRenderer {
       g.position.set(e.p[0], e.p[1], e.p[2]).add(new THREE.Vector3(0, -0.95, 0).applyEuler(g.rotation));
       name = e.dead ? 'die' : 'swim'; // (struggling; limp once dead)
     } else if (e.dead) name = 'die';
-    else if ((e.heliCrew != null || e.climber || e.actor || e.catapultCrew || e.actTask) && e.guardCtl && e.anim) {
+    else if ((e.heliCrew != null || e.climber || e.actor || e.throwPair || e.catapultCrew || e.actTask) && e.guardCtl && e.anim) {
       // aboard a helicopter or on its cable (ai/helicopter.js): seated, at the door gun, kneeling in the door, roping
       name = e.anim;
       if (!f.A?.clips?.[name]) name = { kneelAim: 'crouchAim', kneelShoot: 'crouchShoot' }[name] ?? name; // (a figure without the kneeling clips)

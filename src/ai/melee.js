@@ -174,9 +174,10 @@ export function resolveMelee(att, def, kind, d, o = {}) {
 /**
  * The result of a move on def (a man of an AI, or a guard): his health, the daze, down on his
  * back for a while (thrown: moved to where he lands, along his facing), his reaction clip.
- * att: the man who did it (his facing for a push). Returns def.
+ * att: the man who did it (his facing for a push). Returns def. o.flight: thrown as a body (in a
+ * world: ai/thrown.js, stepped by sim/thrown.js) with the throw's momentum, from the release on.
  */
-export function applyMelee(def, res, now = 0, att = null) {
+export function applyMelee(def, res, now = 0, att = null, o = {}) {
   if (!res.hit) return def;
   if (res.dmg) def.health = (def.health ?? 100) - res.dmg;
   if (def.health <= 0) def.dead = true;
@@ -202,6 +203,12 @@ export function applyMelee(def, res, now = 0, att = null) {
     const yaw = def.yaw ?? 0;
     const along = res.land || (R === 'knockDown' ? -REACT.knockDown.back : 0);
     def.landAt = [def.p[0] + Math.sin(yaw) * along, def.p[1], def.p[2] + Math.cos(yaw) * along];
+    // as a body: towards (and past) the thrower, or swept back away from him
+    if (o.flight && THROW_FLIGHT[res.kind]) {
+      const dx = att ? att.p[0] - def.p[0] : Math.sin(yaw), dz = att ? att.p[2] - def.p[2] : Math.cos(yaw);
+      const l = Math.hypot(dx, dz) || 1;
+      startThrown(def, res.kind, [dx / l, dz / l], now, { power: o.power ?? 1, stun: def.knockedUntil - now });
+    }
   }
   // a guard (not a squad's man) stops in his tracks too (ai/enemies.js)
   if (!def.squad) def.stunnedUntil = Math.max(def.stunnedUntil ?? 0, now + (res.down ? def.knockedUntil - now : res.stun));
@@ -217,6 +224,7 @@ export function applyMelee(def, res, now = 0, att = null) {
  * when his time is up he gets back up (getUp). Returns true while he is down or getting up.
  */
 export function stepKnocked(m, now) {
+  if (m.thrown) return true; // (thrown as a body: sim/thrown.js has him till he is still)
   if (m.knockedUntil == null) return false;
   if (m.dead) return true;
   if (m.landAt && now >= (m.animUntil ?? 0) && !m.gettingUp) {
@@ -257,4 +265,5 @@ export function playerMove(what, d, n = 0) {
   if (what === 'throw') return d < 0.9 ? (n % 2 ? 'shoulderThrow' : 'hipThrow') : 'footSweep';
   return d < 0.75 ? (n % 3 === 2 ? 'uppercut' : 'hook') : n % 2 ? 'cross' : 'jab';
 }import { knows } from './skills.js';
+import { startThrown, THROW_FLIGHT } from './thrown.js';
 
