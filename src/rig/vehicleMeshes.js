@@ -6,6 +6,7 @@
  * Each returns { group, ..., dispose() } (dispose frees its geometries and materials).
  */
 import * as THREE from 'three';
+import { wearRain } from '../render/glassRain.js';
 import car from '../models/car.js';
 import { buildJetMesh } from '../render/jetMesh.js';
 
@@ -36,7 +37,7 @@ export function buildCarMesh(params = {}) {
   group.add(body);
   const paint = new THREE.MeshStandardMaterial({ color: p.bodyColor, metalness: 0.4, roughness: 0.38 });
   const mats = {
-    glass: new THREE.MeshStandardMaterial({ color: 0x223038, metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.45, depthWrite: false }),
+    glass: wearRain(new THREE.MeshStandardMaterial({ color: 0x223038, metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.45, depthWrite: false })),
     foam: new THREE.MeshStandardMaterial({ color: p.upholstery, roughness: 0.9 }),
     plastic: new THREE.MeshStandardMaterial({ color: 0x1d1e20, roughness: 0.7 }),
     aluminium: new THREE.MeshStandardMaterial({ color: 0x9a9da0, metalness: 0.8, roughness: 0.35 }),
@@ -195,7 +196,7 @@ export function buildBoatMesh(params = {}) {
   walls.position.y = 0.21 - 0.15;
   const roof = shadow(new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 1.35), white));
   roof.position.y = 0.82;
-  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.36, 1.19), new THREE.MeshStandardMaterial({ color: 0x1b2a33, metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.55 }));
+  const glass = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.36, 1.19), wearRain(new THREE.MeshStandardMaterial({ color: 0x1b2a33, metalness: 0.6, roughness: 0.05, transparent: true, opacity: 0.55 })));
   glass.position.y = 0.6;
   const posts = [-1, 1].flatMap((sx) => [-1, 1].map((sz) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.42, 0.05), white);

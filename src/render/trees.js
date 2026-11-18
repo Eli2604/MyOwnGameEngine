@@ -52,10 +52,10 @@ vec2 dd = uWindDir * sway * 0.05 * uHt * hr * hr;
 dd += vec2(sin(uTime * 2.1 + tp.x * 1.3 + ph), cos(uTime * 1.7 + tp.z * 1.1 + ph)) * 0.03 * uHt * rr * hr * (uWindStr + 0.08);
 tp.xz += dd;
 tp.y -= 0.3 * dot(dd, dd) / max(uHt * hr, 0.1);
-${leaf ? 'tp += vec3(sin(uTime * 9.0 + tp.y * 7.0 + ph), sin(uTime * 11.0 + tp.x * 5.0), cos(uTime * 8.0 + tp.z * 6.0)) * 0.012 * (0.25 + uWindStr);' : ''}
+${leaf ? 'tp += vec3(sin(uTime * 9.0 + tp.y * 7.0 + ph), sin(uTime * 11.0 + tp.x * 5.0), cos(uTime * 8.0 + tp.z * 6.0)) * 0.012 * (0.25 + uWindStr);\n// the drops knocking the leaves down and letting them spring back (each its own beat)\ntp.y -= uRain * 0.02 * max(0.0, sin(uTime * 23.0 + ph * 13.0 + tp.x * 17.0) * sin(uTime * 7.0 + ph * 5.0));' : ''}
 mvPosition = modelViewMatrix * vec4(tp, 1.0);
 gl_Position = projectionMatrix * mvPosition;`;
-const TREE_HEAD = 'uniform float uTime, uWindStr, uHt, uLeafScale;\nuniform vec2 uWindDir;\nuniform vec3 uBase;';
+const TREE_HEAD = 'uniform float uTime, uWindStr, uHt, uLeafScale, uRain;\nuniform vec2 uWindDir;\nuniform vec3 uBase;';
 
 // dew and hoar frost on the blades (fragment shader, after the colour): when the air is at its
 // dew point the blades bead with drops (a glossy, glinting wet); below freezing the water
@@ -370,7 +370,7 @@ function grassTuft(H, foot) {
 
 export class TreeRenderer {
   constructor(scene) {
-    this.windU = { uTime: { value: 0 }, uWindStr: { value: 0.2 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uCardH: { value: 0.4 }, uDew: { value: 0 }, uFrost: { value: 0 } };
+    this.windU = { uRain: { value: 0 }, uTime: { value: 0 }, uWindStr: { value: 0.2 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uCardH: { value: 0.4 }, uDew: { value: 0 }, uFrost: { value: 0 } };
     // the season's colours of the leaves, per species (see setSeason)
     this.leafU = {};
     this.season = { name: 'summer', snow: 0 };
@@ -732,6 +732,11 @@ export class TreeRenderer {
     this.season = { name, snow };
     for (const sp of Object.keys(this.leafU)) this.tintLeaves(sp);
     for (const it of this.items) it.tick = -1; // re-colour the grass
+  }
+
+  /** The rain on the leaves (mm/h): they twitch under the drops (0 when it snows). */
+  setRain(rain) {
+    this.windU.uRain.value = Math.min(1, Math.sqrt(Math.max(0, rain) / 15));
   }
 
   /** The wind the grass bends in (m/s, towards +x / +z). */

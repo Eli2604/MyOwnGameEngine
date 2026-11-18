@@ -445,6 +445,27 @@ export const SCENARIOS = {
     ],
   },
 
+  rainyYard: {
+    name: 'A yard in the rain (PLAN2 C)',
+    description: 'An autumn afternoon of steady rain: the paving and the lawn darkened and glossy, the water standing in the hollows and running together (it rained before: 18 mm), rings on the pond and the puddles, splashes round you, the beads on the car windows gathering and running down, the leaves twitching under the drops and beaten off. Stop the rain (Weather › Rain) and watch it soak away and dry. sim/rainPuddles.js, sim/glassDrops.js.',
+    world: { size: [40, 6, 30], h: 0.25, ground: 'soil' },
+    weather: w({ ambient: 11, humidity: 0.95, windSpeed: 3, windDir: 30, rain: 12, fog: 0.1, sunshine: 0.15, time: 15, season: 'autumn', day: 290, rainFallen: 22 }),
+    timeScale: 1,
+    view: { camera: [21, 4.5, 33] },
+    walkStart: { p: [17, null, 24], yaw: -Math.PI / 2 },
+    objects: [
+      { type: 'terrain', params: { width: 40, depth: 30, base: 0.5, surface: 'grass', moisture: 0.3, areas: [
+        { name: 'Yard', shape: 'rectangle', x: -8, z: 4, width: 18, depth: 13, height: 0, slope: 0, surface: 'paving' },
+        { name: 'Dip in the yard', shape: 'ellipse', x: -12, z: 6, width: 3.4, depth: 2.2, height: -0.25, slope: 1, surface: 'paving' },
+        { name: 'Hollow', shape: 'ellipse', x: 6, z: -6, width: 4.5, depth: 3.2, height: -0.25, slope: 2, surface: 'mud' },
+        { name: 'Pond', shape: 'ellipse', x: 12, z: 7, width: 7, depth: 5, height: -1, slope: 2, surface: 'water', level: -0.2 },
+      ] }, x: 20, z: 15 },
+      { type: 'suv', params: { side: 'blue', crewMen: 0 }, x: 13, z: 20, y: 'auto', rotation: 0 },
+      { type: 'tree', params: { species: 'maple', height: 6.5, crownRadius: 2.4, seed: 3 }, x: 27, z: 6, y: 'auto' },
+      { type: 'tree', params: { species: 'oak', height: 7.5, crownRadius: 2.8, seed: 1 }, x: 6, z: 7, y: 'auto' },
+      { type: 'tree', params: { species: 'birch', height: 7, crownRadius: 1.7, seed: 5 }, x: 35, z: 24, y: 'auto' },
+    ],
+  },
   orchard: {
     name: 'Orchard in autumn: leaves through the year (PLAN2 B)',
     description: 'Oaks, maples, birches, a plane, apple trees and a pine in a blustery autumn: the maples gone red, the birches yellow, the leaves letting go in the gusts, fluttering down and lying round the trees, whirled up again and blown along when the wind gets under them (wet ones stick after rain), the rustle of it. Weather › Season (or the date): bare in winter (an oak keeps some brown leaves), fresh green and apple blossom in spring, its petals beaten off by rain and wind. Its calendar per kind: sim/foliage.js.',

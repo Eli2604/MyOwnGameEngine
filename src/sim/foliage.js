@@ -184,6 +184,8 @@ export function stepFoliage(sim, dt) {
       let loss = Math.max(0, F.leaf - target.leaf) * Math.min(1, 0.02 * dts);
       loss += F.leaf * 0.0004 * Math.max(0, U - hold) ** 2 * dts;
       if (frost && !target.evergreen) loss += F.leaf * 0.01 * dts;
+      // (rain beats the turned leaves off: a downpour in autumn strips a crown over hours)
+      if (!target.evergreen) loss += F.leaf * 2e-5 * Math.min(40, rain) * target.autumn * dts;
       if (target.evergreen) loss = (PHENOLOGY[kind]?.needleDrop ?? 0) * (1 + 3 * (day > 260 && day < 320)) * dts / 86400 * 50 + Math.max(0, U - hold) ** 2 * 0.001 * dts;
       if (!target.evergreen) F.leaf = Math.max(0, F.leaf - loss);
       const nLeaves = Math.round(loss * N * (target.evergreen ? 0.02 : 1));

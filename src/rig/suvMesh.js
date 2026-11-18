@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { wearRain } from '../render/glassRain.js';
 
 /**
  * The luxury SUV's mesh (models/suv.js), after the third-generation Cayenne's proportions and
@@ -112,7 +113,7 @@ export function buildSuvMesh(params = {}) {
   const paint = new THREE.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.28 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x141517, roughness: 0.55 });
   const satin = new THREE.MeshStandardMaterial({ color: 0x2a2c30, metalness: 0.4, roughness: 0.45 });
-  const glassM = new THREE.MeshStandardMaterial({ color: 0x55697a, metalness: 0.55, roughness: 0.05, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  const glassM = wearRain(new THREE.MeshStandardMaterial({ color: 0x55697a, metalness: 0.55, roughness: 0.05, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })); // (rain beads on it: render/glassRain.js)
   const chrome = new THREE.MeshStandardMaterial({ color: 0xc4c8cc, metalness: 0.95, roughness: 0.15 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x0f0f10, roughness: 0.95 });
   const lampW = new THREE.MeshStandardMaterial({ color: 0xf6f8ff, emissive: 0xe8eeff, emissiveIntensity: 0.9 });

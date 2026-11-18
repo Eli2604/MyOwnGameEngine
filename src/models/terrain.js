@@ -37,6 +37,7 @@ export const SURFACES = {
   mud: { label: 'Mud', top: 'mud', under: 'soil', thick: 2 },
   sand: { label: 'Sand', top: 'beachSand', under: 'beachSand' },
   gravel: { label: 'Gravel', top: 'quarrySand', under: 'soil', color: [0.5, 0.49, 0.46] },
+  paving: { label: 'Paving (concrete slabs)', top: 'concrete', under: 'soil', color: [0.58, 0.57, 0.55] },
   rock: { label: 'Rock', top: 'hillRock', under: 'hillRock' },
   volcanic: { label: 'Volcanic rock (basalt)', top: 'basalt', under: 'basalt' },
   ash: { label: 'Volcanic ash and cinders', top: 'tephra', under: 'basalt', thick: 2 },

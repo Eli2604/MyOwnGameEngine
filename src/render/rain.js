@@ -47,6 +47,73 @@ export class RainRenderer {
     this.dripLines.frustumCulled = false;
     scene.add(this.dripLines);
     this.dripAcc = new Map();
+    // splashes where the drops land round you: a little crown of droplets thrown up off the
+    // ground, a roof, a car (on water the rings: render/waterOptics.js)
+    this.smax = 2400;
+    this.spos = new Float32Array(this.smax * 3);
+    this.sstate = []; // { x, y, z, vx, vy, vz, floor, life }
+    const sg = new THREE.BufferGeometry();
+    this.sattr = new THREE.BufferAttribute(this.spos, 3).setUsage(THREE.DynamicDrawUsage);
+    sg.setAttribute('position', this.sattr);
+    this.splashes = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xd2dce8, size: 0.012, transparent: true, opacity: 0.75, depthWrite: false }));
+    this.splashes.frustumCulled = false;
+    scene.add(this.splashes);
+    this.sAcc = 0;
+  }
+
+  /**
+   * The splashes within ~12 m of the eye: drops landing at the rain's rate (a drop ~ 30 mg,
+   * thinned to what can be seen), each a crown of 4-6 droplets thrown 2-8 cm up and out.
+   */
+  updateSplashes(dt, world, weather, eye) {
+    const list = this.sstate;
+    const rain = weather.rain ?? 0;
+    if (eye && rain > 0 && snowShare(weather.ambient) < 0.5) {
+      const R = 12;
+      // (crowns a second over the circle: 2 mm/h ~ a few hundred, a downpour thousands, capped)
+      this.sAcc += Math.min(900, rain * 60) * dt;
+      const { nx, nz, h, colTop } = world;
+      const P = world.puddles;
+      while (this.sAcc >= 1 && list.length < this.smax - 6) {
+        this.sAcc -= 1;
+        const a = Math.random() * Math.PI * 2, r = R * Math.sqrt(Math.random());
+        const x = eye[0] + Math.cos(a) * r, z = eye[2] + Math.sin(a) * r;
+        const cx = Math.floor(x / h), cz = Math.floor(z / h);
+        if (cx < 0 || cz < 0 || cx >= nx || cz >= nz) continue;
+        let y = (colTop[cx + nx * cz] + 1) * h;
+        if (P) {
+          const c = cx + nx * cz;
+          if (P.top[c] >= 0 && Math.abs(P.base[c] - y) < h * 0.6) y = Math.max(y, P.base[c] + P.depth[c]);
+        }
+        if (y > eye[1] + 6) continue;
+        const k = 4 + Math.floor(Math.random() * 3);
+        for (let j = 0; j < k; j++) {
+          const b = Math.random() * Math.PI * 2, s = 0.25 + Math.random() * 0.35;
+          list.push({ x, y: y + 0.005, z, vx: Math.cos(b) * s, vy: 0.6 + Math.random() * 0.7, vz: Math.sin(b) * s, floor: y, life: 0.35 });
+        }
+      }
+    }
+    let n = 0;
+    for (let k = 0; k < list.length; k++) {
+      const p = list[k];
+      p.vy -= 9.81 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      p.life -= dt;
+      if (p.y < p.floor || p.life <= 0) continue;
+      list[n++] = p;
+    }
+    list.length = n;
+    const S = this.spos;
+    for (let k = 0; k < n; k++) {
+      S[k * 3] = list[k].x;
+      S[k * 3 + 1] = list[k].y;
+      S[k * 3 + 2] = list[k].z;
+    }
+    this.splashes.geometry.setDrawRange(0, n);
+    this.sattr.needsUpdate = true;
+    this.splashes.visible = n > 0;
   }
 
   /**
@@ -96,7 +163,7 @@ export class RainRenderer {
     this.dripLines.visible = n > 0;
   }
 
-  update(dt, world, weather) {
+  update(dt, world, weather, eye = null) {
     const snow = snowShare(weather.ambient);
     // (snow: as many flakes as drops for the same water, they are bigger and slower)
     const all = Math.min(this.max, Math.round((weather.rain / 30) * this.max * (1 + 3 * snow)));
@@ -107,6 +174,7 @@ export class RainRenderer {
     if (!world) return;
     this.t += dt;
     this.updateDrips(dt, world);
+    this.updateSplashes(dt, world, weather, eye);
     if (nf > 0) this.updateFlakes(nf, world, weather);
     if (!n) return;
     const [sx, sy, sz] = world.size;

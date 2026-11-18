@@ -25,6 +25,7 @@ export const WATER_UNIFORMS = {
   uWTurb: { value: 0 },
   uWSky: { value: new THREE.Color(0x8fb7dc) },
   uWWind: { value: 0 },
+  uWRain: { value: 0 }, // the rain's rings (0..1)
   // the sea, for the floors under it
   uWHasSea: { value: 0 },
   uWSeaLevel: { value: 0 },
@@ -42,6 +43,8 @@ export function setWaterWeather(weather) {
   U.uWGrease.value = s.grease;
   U.uWTurb.value = s.turbulence;
   U.uWWind.value = weather.windSpeed ?? 0;
+  // (the rain's rings: a drizzle a few, 20 mm/h a surface covered; none when it snows)
+  U.uWRain.value = (weather.ambient ?? 10) < 0.5 ? 0 : Math.min(1, Math.sqrt((weather.rain ?? 0) / 20));
   return s;
 }
 
@@ -140,7 +143,8 @@ float ie = 0.05;
 float ir0 = wNoise(iq1) + 0.5 * wNoise(iq2);
 float irx = wNoise(iq1 + vec2(ie, 0.0)) + 0.5 * wNoise(iq2 + vec2(ie, 0.0));
 float irz = wNoise(iq1 + vec2(0.0, ie)) + 0.5 * wNoise(iq2 + vec2(0.0, ie));
-iwN = normalize(vec3(-(irx - ir0) / ie * iwRip, 1.0, -(irz - ir0) / ie * iwRip));
+vec2 iwRing = wRainRings(vIW.xz);
+iwN = normalize(vec3(-(irx - ir0) / ie * iwRip + iwRing.x, 1.0, -(irz - ir0) / ie * iwRip + iwRing.y));
 // stirred-up water: flecks of foam
 float iwFoam = uWTurb * smoothstep(0.62, 0.9, wNoise(vIW.xz * 3.0 + uWTime * 0.4) * 0.7 + wNoise(vIW.xz * 11.0) * 0.3) * (1.0 - 0.7 * iwSlick);
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.88, 0.88), iwFoam);`,
@@ -157,7 +161,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.88, 0.88), iwFoam);`,
 #include <opaque_fragment>`,
         );
     };
-    this.material.customProgramCacheKey = () => 'inland-water-v1';
+    this.material.customProgramCacheKey = () => 'inland-water-v2';
   }
 
   setWorld(world) {

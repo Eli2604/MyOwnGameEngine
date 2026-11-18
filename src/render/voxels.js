@@ -25,10 +25,11 @@ export class VoxelRenderer {
     this.material = new THREE.MeshStandardMaterial({ roughness: 0.85, metalness: 0.0 });
     this.material.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec3 aGlow;\nvarying vec3 vGlow;\nvarying vec3 vUwW;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;\nvUwW = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;');
+        .replace('#include <common>', '#include <common>\nattribute vec3 aGlow;\nattribute float aWet;\nvarying vec3 vGlow;\nvarying vec3 vUwW;\nvarying float vWet;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;\nvWet = aWet;\nvUwW = (modelMatrix * instanceMatrix * vec4(position, 1.0)).xyz;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vGlow;\nvarying vec3 vUwW;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vGlow;\nvarying vec3 vUwW;\nvarying float vWet;')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, vWet); // wet: a sheen (the rain, a hose)')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
       addPatterns(shader, true); // limestone blocks, ossuary walls...
       addUnderwater(shader, 'vUwW', { voxels: true }); // the sea floor: seen through the water (render/waterSurface.js)
@@ -54,6 +55,9 @@ export class VoxelRenderer {
     geo.setAttribute('aGlow', this.glowAttr);
     this.patAttr = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
     geo.setAttribute('aPat', this.patAttr);
+    this.wetAttr = new THREE.InstancedBufferAttribute(new Float32Array(cap), 1);
+    this.wetAttr.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('aWet', this.wetAttr);
     this.mesh = new THREE.InstancedMesh(geo, this.material, cap);
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
@@ -126,7 +130,12 @@ export class VoxelRenderer {
     const col = this.mesh.instanceColor.array;
     const glow = this.glowAttr.array;
     const vis = this.visible;
-    for (let k = 0; k < this.count; k++) shadeVoxel(w, vis[k], time, this.mode, col, glow, k * 3);
+    const wet = this.wetAttr.array;
+    for (let k = 0; k < this.count; k++) {
+      shadeVoxel(w, vis[k], time, this.mode, col, glow, k * 3);
+      wet[k] = SHADE_OUT.wet;
+    }
+    this.wetAttr.needsUpdate = true;
     this.mesh.instanceColor.needsUpdate = true;
     this.glowAttr.needsUpdate = true;
   }
@@ -139,6 +148,8 @@ export class VoxelRenderer {
 
 const tmp = [0, 0, 0];
 const tmp4 = [0, 0, 0, 0];
+/** What shadeVoxel found besides the colour: how wet the surface is (0..1, its sheen). */
+export const SHADE_OUT = { wet: 0 };
 
 /**
  * Colour (linear RGB) and emitted glow of voxel i, written to col/glow at offset o.
@@ -224,6 +235,7 @@ export function shadeVoxel(w, i, time, mode, col, glow, o) {
   // wet surfaces look darker: being rained on / sprayed, or soaked above their normal moisture
   let wet = (moist[i] - M.moisture) / (0.25 * M.maxMoisture + 0.02);
   if (waterIn[i] > 0 && wet < 0.7) wet = 0.7;
+  SHADE_OUT.wet = mode === 'thermal' || wet <= 0 ? 0 : wet > 1 ? 1 : wet;
   if (wet > 0) {
     const d = 1 - 0.38 * Math.min(1, wet);
     r *= d;

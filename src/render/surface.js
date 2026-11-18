@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { shadeVoxel } from './voxels.js';
+import { shadeVoxel, SHADE_OUT } from './voxels.js';
 import { addPatterns, PATTERN_OF_MAT } from './patterns.js';
 import { F_HIDDEN } from '../sim/world.js';
 
@@ -31,10 +31,11 @@ export class SurfaceRenderer {
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
     this.material.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', '#include <common>\nattribute vec3 aGlow;\nvarying vec3 vGlow;')
-        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
+        .replace('#include <common>', '#include <common>\nattribute vec3 aGlow;\nattribute float aWet;\nvarying vec3 vGlow;\nvarying float vWet;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;\nvWet = aWet;');
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nvarying vec3 vGlow;')
+        .replace('#include <common>', '#include <common>\nvarying vec3 vGlow;\nvarying float vWet;')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, vWet); // wet: a sheen (the rain, a hose)')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
       addPatterns(shader, false);
     };
@@ -241,6 +242,7 @@ export class SurfaceRenderer {
     const nv = pos.length / 3;
     geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(nv * 3), 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(nv * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aWet', new THREE.BufferAttribute(new Float32Array(nv), 1).setUsage(THREE.DynamicDrawUsage));
     // the texture of each vertex: the pattern most of the voxels around it have
     const pat = new Float32Array(nv);
     const wm = this.world.mat;
@@ -279,18 +281,21 @@ export class SurfaceRenderer {
     if (!this.colBuf || this.colBuf.length < n * 3) {
       this.colBuf = new Float32Array(Math.ceil(n * 1.3) * 3 + 300);
       this.glowBuf = new Float32Array(this.colBuf.length);
+      this.wetBuf = new Float32Array(this.colBuf.length / 3);
     }
-    const { colBuf, glowBuf, slot } = this;
+    const { colBuf, glowBuf, wetBuf, slot } = this;
     for (let k = 0; k < n; k++) {
       const i = w.solids[k];
       slot[i] = k;
       shadeVoxel(w, i, time, this.mode, colBuf, glowBuf, k * 3);
+      wetBuf[k] = SHADE_OUT.wet;
     }
     const { nx, ny, nz, mat } = w;
     for (const ch of this.chunks) {
       if (!ch.mesh) continue;
       const col = ch.mesh.geometry.attributes.color.array;
       const glow = ch.mesh.geometry.attributes.aGlow.array;
+      const wetA = ch.mesh.geometry.attributes.aWet?.array;
       const cr = ch.corners;
       for (let v = 0; v < cr.length / 3; v++) {
         const cx = cr[v * 3];
@@ -302,6 +307,7 @@ export class SurfaceRenderer {
         let gr = 0;
         let gg = 0;
         let gb = 0;
+        let we = 0;
         let cnt = 0;
         for (let k = 0; k < 8; k++) {
           const x = cx + (k & 1);
@@ -317,6 +323,7 @@ export class SurfaceRenderer {
           gr += glowBuf[o];
           gg += glowBuf[o + 1];
           gb += glowBuf[o + 2];
+          we += wetBuf[slot[i]];
           cnt++;
         }
         if (!cnt) continue;
@@ -327,9 +334,11 @@ export class SurfaceRenderer {
         glow[o] = gr / cnt;
         glow[o + 1] = gg / cnt;
         glow[o + 2] = gb / cnt;
+        if (wetA) wetA[v] = we / cnt;
       }
       ch.mesh.geometry.attributes.color.needsUpdate = true;
       ch.mesh.geometry.attributes.aGlow.needsUpdate = true;
+      if (wetA) ch.mesh.geometry.attributes.aWet.needsUpdate = true;
     }
   }
 

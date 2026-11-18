@@ -24,6 +24,8 @@ import { PropsRenderer } from './props.js';
 import { WebRenderer } from './webs.js';
 import { ClimbRockRenderer } from './climbRock.js';
 import { LitterRenderer } from './litter.js';
+import { RainPuddleRenderer } from './rainPuddles.js';
+import { updateGlassRain } from './glassRain.js';
 import { ShardRenderer } from './shards.js';
 import { AnatomyVision } from './anatomyVision.js';
 import { DoorRenderer } from './doors.js';
@@ -142,6 +144,7 @@ export class View {
     this.webs = new WebRenderer(this.root); // spider webs, close up (sim/webs.js)
     this.climbRocks = new ClimbRockRenderer(this.root); // climbing rocks, their faces fine (models/climbRock.js)
     this.litter = new LitterRenderer(this.root); // fallen leaves and petals, flying and lying (sim/foliage.js)
+    this.rainPuddles = new RainPuddleRenderer(this.root); // rain water standing on the ground (sim/rainPuddles.js)
     this.shards = new ShardRenderer(this.root); // glass shards falling from a broken pane
     this.vision = new AnatomyVision(this.root); // x-ray (bones) or echo (vessels, organs) through people
     this.doors = new DoorRenderer(this.root); // doors drawn as doors
@@ -260,6 +263,7 @@ export class View {
     this.webs.setWorld(world);
     this.climbWorld = world;
     this.litter.setWorld(world);
+    this.rainPuddles.setWorld(world);
     this.shards.setWorld(world);
     this.vision.setWorld(world);
     this.doors.setWorld(world);
@@ -479,6 +483,7 @@ export class View {
     this.waterWeather = weather;
     setWaterWeather(weather);
     this.trees.setWind(D.windX, D.windZ); // the grass bends in it
+    this.trees.setRain(weather.ambient < 0.5 ? 0 : weather.rain ?? 0); // the leaves twitch under the drops
     // the season: the leaves and the grass, a lower and weaker sun in winter
     this.season = weather.season ?? 'summer';
     this.trees.setSeason(this.season, this.snowCover ?? 0);
@@ -823,7 +828,7 @@ export class View {
     this.flames.intensity = volumetric ? 0.8 : 1;
     this.flames.update(dt, scale);
     if (!volumetric) this.smoke.update(scale, this.rh ?? 0.5);
-    this.rain.update(dt, this.world, sim.weather);
+    this.rain.update(dt, this.world, sim.weather, [this.camera.position.x, this.camera.position.y, this.camera.position.z]);
     // the extinguisher / hose and every sprinkler that has gone off
     const sprays = [sim.spray];
     for (const s of this.world.sprinklers) if (s.active) sprays.push({ agent: 'sprinkler', nozzle: s.p, target: [s.p[0], s.p[1] - 2.4, s.p[2]], tank: { remaining: 1 } });
@@ -853,6 +858,8 @@ export class View {
     this.webs.update(dt, this.light ?? 1);
     this.climbRocks.update(this.climbWorld);
     this.litter.update();
+    this.rainPuddles.update(dt);
+    updateGlassRain(dt, sim.weather); // the beads on the glass (render/glassRain.js)
     this.shards.update(dt);
     this.vision.update(dt, this.cameraLocal?.());
     this.doors.update(dt);

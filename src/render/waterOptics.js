@@ -105,8 +105,34 @@ const v3 = (a) => `vec3(${a.map((x) => x.toFixed(5)).join(', ')})`;
 export const WATER_GLSL = /* glsl */ `
 uniform vec3 uWSunDir;
 uniform vec3 uWSunCol;
-uniform float uWSun, uWTime, uWClarity, uWTurbid, uWGrease, uWTurb;
+uniform float uWSun, uWTime, uWClarity, uWTurbid, uWGrease, uWTurb, uWRain;
 float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// rain on still water: rings spreading where the drops land (uWRain: 0 none … 1 a downpour);
+// the slope they give the surface at p (m), to add to its normal
+vec2 wRainRings(vec2 p) {
+  vec2 grad = vec2(0.0);
+  if (uWRain <= 0.0) return grad;
+  for (int L = 0; L < 2; L++) {
+    float sc = L == 0 ? 0.3 : 0.19;
+    vec2 g = p / sc + float(L) * 17.3;
+    vec2 id = floor(g);
+    for (int j = -1; j <= 1; j++)
+      for (int i = -1; i <= 1; i++) {
+        vec2 c = id + vec2(float(i), float(j));
+        float tt = uWTime * 1.5 + wHash(c) * 11.0;
+        float cyc = floor(tt);
+        float a = fract(tt);
+        vec2 hc = vec2(wHash(c + cyc * 1.37), wHash(c * 1.7 - cyc));
+        if (hc.x > uWRain) continue;
+        vec2 dv = g - (c + 0.15 + 0.7 * hc);
+        float d = length(dv) * sc;
+        float x = (d - a * 0.15) * 80.0;
+        float amp = (1.0 - a) * (1.0 - a) * exp(-x * x * 0.12);
+        grad += dv / max(length(dv), 1e-4) * sin(x) * amp;
+      }
+  }
+  return grad * 0.55;
+}
 float wNoise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);

@@ -722,7 +722,8 @@ function restamp(w, c) {
   const B = c.body, P = B.carPose, S = c.spec;
   const moving = Math.hypot(c.vx, c.vz) > 0.25 || Math.abs(c.wz) > 0.05;
   if (moving) c.lastMoveT = c.t;
-  const hide = c.t - (c.lastMoveT ?? -9) < 1.2;
+  // (the luxury SUV is drawn as its own body standing too, unless it burns: its voxels are coarse)
+  const hide = c.t - (c.lastMoveT ?? -9) < 1.2 || (S.dyn === 'multibody' && !c.burning);
   // its velocity and spin (what falls off flies with it; the air round it is dragged along: sim/bodyAir.js)
   const vel = { v: [c.vx, c.vy ?? 0, c.vz], w: [0, c.wz, 0] };
   if (moving) dragAir(w, B, bodyPose(c), vel.v, vel.w);
@@ -772,6 +773,8 @@ export function stepCars(sim, dt) {
   }
   if (!w.cars.length) return;
   for (const c of w.cars) c.world = w;
+  // (an SUV is drawn as its own body from the start, parked too: its voxels taken up as its body now)
+  for (const c of w.cars) if (c.spec.dyn === 'multibody' && !c.body && !c.burning && ensureBody(w, c)) restamp(w, c);
   const ctx = (w._carCtx ??= {
     world: w, sim, hardIn,
     people: () => {

@@ -1,3 +1,4 @@
+import { stepPuddles } from './rainPuddles.js';
 import { stepFoliage } from './foliage.js';
 import { stepClimbers } from './climbers.js';
 import { castSpell, stepMagic } from '../ai/magic.js';
@@ -418,6 +419,8 @@ export class Simulation {
         }
     }
     if (this.spray) this.applySpray(dt);
+    // the rain water standing on the ground: puddles in the hollows, soaking and drying away (sim/rainPuddles.js)
+    stepPuddles(this, dt, D);
   }
 
   /**
