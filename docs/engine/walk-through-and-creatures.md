@@ -376,6 +376,7 @@ pointed away from the rock. One who comes off (pumped out, a hold gone) falls li
 through the air with the push off and the swing he had; lands, hurt by the height (sim/impact.js
 bodyLanding: the first 2 m are nothing much); lies a moment and gets up, or, hurt badly, stays down
 a while; then walks back to the foot of his lane and goes again (sim/climbers.js).
+
 ### Mice, snakes and birds
 
 More species of the animal (models/animal.js), with their own bodies, gaits and fears
