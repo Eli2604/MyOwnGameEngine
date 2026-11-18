@@ -1,4 +1,4 @@
-import { boardCar, leaveCar } from './cars.js';
+import { boardCar, leaveCar, SEAT_DROP } from './cars.js';
 import { carToWorld } from './carPhysics.js';
 import { partsOf } from './suvParts.js';
 import { SHARD_KINDS, MAX_SHARDS } from './windows.js';
@@ -39,6 +39,8 @@ export function doorOf(c, s) {
 
 /** The phases of getting in (s, from its start): walk (as long as it takes), then these. */
 export const BOARD = { reach: 0.5, open: 0.55, sit: 1.1, close: 0.8 };
+/** Of the sit: the share he spends ducking at the door before he goes in (operator/rig.js carEnterPose ducks over it). */
+export const SIT_DUCK = 0.3;
 
 /** Start man m getting into car c, seat i ('drive' or an index): he walks to its door. */
 export function boardSequence(c, m, i = 'drive') {
@@ -52,6 +54,26 @@ export function boardSequence(c, m, i = 'drive') {
 }
 
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+/**
+ * The way from p round car c to its `side` (−1 left, +1 right): the world direction [dx, dz] to the
+ * next corner he must pass (clear of it by CORNER m), or null when the door is in plain view (he is
+ * on its side already).
+ */
+const CORNER = 0.6;
+export function aroundCar(c, p, side) {
+  const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
+  const ox = p[0] - c.x, oz = p[2] - c.z;
+  // (the car's frame: +x forward = (cos yaw, −sin yaw), +z = (sin yaw, cos yaw): sim/carPhysics.js carRot)
+  const lx = ox * cy - oz * sy, lz = ox * sy + oz * cy;
+  const hl = (c.spec?.L ?? 4.5) / 2, hw = (c.spec?.W ?? 1.9) / 2;
+  if (Math.sign(lz) === side && Math.abs(lz) > hw + 0.3) return null; // (on the door's side)
+  const sx = lx >= 0 ? 1 : -1;
+  // beside the car on the far side: to the corner on his own side first; past its end: to the door side's
+  const tz = Math.abs(lx) < hl + CORNER - 0.1 ? Math.sign(lz) || -side : side;
+  const ax = sx * (hl + CORNER) - lx, az = tz * (hw + CORNER) - lz;
+  return [ax * cy + az * sy, -ax * sy + az * cy];
+}
 function setDoor(c, id, open) {
   if (!c.spec?.suv && c.kind !== 'suv' && !c.parts && !c.label?.includes('SUV')) {
     (c.doorOpen ??= {})[id] = open; // (a car without hinged parts: drawn from this, if it can)
@@ -83,10 +105,13 @@ function stepBoarding(sim, m, dt) {
       B.t = 0;
       B.from = m.p.slice();
     } else {
+      // round the car, not through it: by its corners to the door's side
+      const [wx, wz] = aroundCar(c, m.p, D.side) ?? [dx, dz];
+      const wd = Math.hypot(wx, wz) || 1;
       const step = Math.min(d, 1.35 * dt);
-      m.p[0] += (dx / d) * step;
-      m.p[2] += (dz / d) * step;
-      m.yaw = Math.atan2(dx, dz);
+      m.p[0] += (wx / wd) * step;
+      m.p[2] += (wz / wd) * step;
+      m.yaw = Math.atan2(wx, wz);
       m.anim = 'walk';
     }
     return true;
@@ -110,8 +135,10 @@ function stepBoarding(sim, m, dt) {
       B.phase = t < T1 ? 'reach' : 'open';
     } else if (t < T3) {
       B.phase = 'sit';
-      const u = smooth((t - T2) / BOARD.sit);
-      const seat = carToWorld(c, [s.at[0], s.at[1] - 0.45, s.at[2]]);
+      // he ducks and bends his knees at the door first (the clip), then goes in under its frame and
+      // down onto the seat
+      const u = smooth(((t - T2) / BOARD.sit - SIT_DUCK) / (1 - SIT_DUCK));
+      const seat = carToWorld(c, [s.at[0], s.at[1] - SEAT_DROP, s.at[2]]);
       m.p = [at[0] + (seat[0] - at[0]) * u, at[1] + (seat[1] - at[1]) * u, at[2] + (seat[2] - at[2]) * u];
       const dy = Math.atan2(Math.sin(along - into), Math.cos(along - into));
       m.yaw = into + dy * u;

@@ -71,13 +71,15 @@ export default {
     // interior
     const zi = W / 2 - inset - t * 1.5;
     const up = { material: 'foam', color: seat, variation: 0.05 };
+    // (the cushions low enough for a seated man's head under the roof: sim/cars.js carSeats)
+    const cushion = 0.48;
     prims.push(
       { shape: 'box', min: [cx1 - 0.35, floor + t, -zi], max: [cx1 - t, 0.75, zi], material: 'plastic', density: 0.06 }, // dashboard
-      { shape: 'box', min: [cx1 - 1.0, floor + t, -zi + 0.05], max: [cx1 - 0.5, 0.55, -0.08], ...up },
-      { shape: 'box', min: [cx1 - 1.0, floor + t, 0.08], max: [cx1 - 0.5, 0.55, zi - 0.05], ...up },
+      { shape: 'box', min: [cx1 - 1.0, floor + t, -zi + 0.05], max: [cx1 - 0.5, cushion, -0.08], ...up },
+      { shape: 'box', min: [cx1 - 1.0, floor + t, 0.08], max: [cx1 - 0.5, cushion, zi - 0.05], ...up },
       { shape: 'box', min: [cx1 - 1.12, floor + t, -zi + 0.05], max: [cx1 - 0.98, 1.2, -0.08], ...up },
       { shape: 'box', min: [cx1 - 1.12, floor + t, 0.08], max: [cx1 - 0.98, 1.2, zi - 0.05], ...up },
-      { shape: 'box', min: [cx0 + t, floor + t, -zi], max: [cx0 + 0.6, 0.55, zi], ...up }, // rear bench
+      { shape: 'box', min: [cx0 + t, floor + t, -zi], max: [cx0 + 0.6, cushion, zi], ...up }, // rear bench
       { shape: 'box', min: [cx0 + t, floor + t, -zi], max: [cx0 + 0.18, 1.15, zi], ...up },
       { shape: 'box', min: [cx0 + t, floor, -zi], max: [cx1 - t, floor + t * 1.01, zi], material: 'fabric', color: [0.2, 0.2, 0.22], density: thin(0.01) }, // carpet
     );

@@ -1,7 +1,7 @@
 import { archetypeOf } from '../ai/archetypes.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { loadOperatorAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE } from '../operator/rig.js';
+import { loadOperatorAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE, CAR_WORK } from '../operator/rig.js';
 import { SquadViz } from '../operator/squadviz.js';
 import { radioSay, shoutSay, flashBang } from '../audio/radio.js';
 import { driveFromAI } from '../operator/drive.js';
@@ -37,11 +37,15 @@ const _tiltM = new THREE.Matrix4();
 const _tiltQ = new THREE.Quaternion();
 const _tiltF = new THREE.Vector3(), _tiltU = new THREE.Vector3(), _tiltR = new THREE.Vector3();
 const _Y = new THREE.Vector3(0, 1, 0);
+const _carE = new THREE.Euler();
 function tiltAboard(g, e) {
   if (!e.frame || e.aboard == null || e.held) return;
   _tiltM.makeBasis(_tiltF.set(...e.frame.f), _tiltU.set(...e.frame.u), _tiltR.set(...e.frame.r));
   g.quaternion.setFromRotationMatrix(_tiltM).multiply(_tiltQ.setFromAxisAngle(_Y, (e.seatYaw ?? 0) + Math.PI / 2));
 }
+
+/** A man in a car's seat (not a bike's: its own branch) whose clip is a car clip (sim/cars.js placeAboard, sim/occupants.js): drawn in it. */
+export const carSeated = (e) => !!(e.inCar && !e.inCar.bk && CAR_WORK[e.anim] && !e.boarding && !e.dead && !e.ejected && !e.held);
 
 function prepareLod(f) {
   f.autoDetail = false; // (the level of detail below decides, not the distance in onBeforeRender)
@@ -586,6 +590,17 @@ export class EnemyRenderer {
       f.setPhase(name === 'walk' ? null : e.animPhase ?? null);
       if (name === 'walk') f.setSpeed(1);
       f.setAim(null);
+    } else if (carSeated(e)) {
+      // in his car seat (sim/cars.js placeAboard): the driver's hands on the wheel at its angle, the
+      // others seated, whatever AI he is under (a guard who walked up and got in has no squad clip:
+      // without this he stood up in his seat, his head out through the roof)
+      name = e.anim;
+      if (f.shown !== name) f.play(name, { fade: 0.2 });
+      f.setPhase(e.animPhase ?? null);
+      f.setAim(null);
+      // (turned with the car, its pitch and roll too: as render/cars.js poses the seated)
+      const c = e.inCar;
+      g.quaternion.setFromEuler(_carE.set(c.roll ?? 0, c.yaw ?? 0, c.pitch ?? 0, 'YZX')).multiply(_tiltQ.setFromAxisAngle(_Y, Math.PI / 2));
     } else if ((e.bikeVault || (e.onBike && (!sq || e.onBike.seats?.some((s) => s.who === e)))) && !e.dead && !e.ejected) {
       // on a motorcycle or a bicycle (sim/cars.js placeAboard: tilted with it by e.frame), or vaulting onto
       // one (ai/riding.js): its clip at its phase

@@ -87,11 +87,13 @@ const GRASS = MATERIALS.findIndex((m) => m.name === 'grass');
 /** A car's seats (its own frame): the driver front left, a passenger, two in the back. */
 export function carSeats(S) {
   const cx1 = 0.2 * S.L, cx0 = -0.3 * S.L, z = Math.max(0.3, S.W * 0.24);
+  // (the cushion's top: models/car.js's, low enough for a seated man's head under its roof; the SUV's higher, its roof too)
+  const y = S.dyn === 'multibody' ? 0.6 : 0.48;
   return [
-    { role: 'driver', label: 'Driver', at: [cx1 - 0.75, 0.55, -z], drive: true, who: null },
-    { role: 'passenger', label: 'Front passenger', at: [cx1 - 0.75, 0.55, z], drive: false, who: null },
-    { role: 'passenger', label: 'Rear left', at: [cx0 + 0.45, 0.55, -z], drive: false, who: null },
-    { role: 'passenger', label: 'Rear right', at: [cx0 + 0.45, 0.55, z], drive: false, who: null },
+    { role: 'driver', label: 'Driver', at: [cx1 - 0.75, y, -z], drive: true, who: null },
+    { role: 'passenger', label: 'Front passenger', at: [cx1 - 0.75, y, z], drive: false, who: null },
+    { role: 'passenger', label: 'Rear left', at: [cx0 + 0.45, y, -z], drive: false, who: null },
+    { role: 'passenger', label: 'Rear right', at: [cx0 + 0.45, y, z], drive: false, who: null },
   ];
 }
 
