@@ -345,7 +345,7 @@ function grassTuft(H, foot) {
   const pos = [];
   const col = [];
   const idx = [];
-  const blades = 36;
+  const blades = 12; // (the fine blades close by are render/grassFur.js's; these the grass further off)
   for (let b = 0; b < blades; b++) {
     const x0 = (r() - 0.5) * foot * 0.95;
     const z0 = (r() - 0.5) * foot * 0.95;
@@ -358,7 +358,7 @@ function grassTuft(H, foot) {
     const tip = dry ? [0.95, 0.85, 0.5] : [0.55 + 0.2 * r(), 0.9 + 0.1 * r(), 0.35 + 0.15 * r()];
     const base = [0.25, 0.32, 0.16];
     const n0 = pos.length / 3;
-    const segs = 3;
+    const segs = 2;
     for (let k = 0; k <= segs; k++) {
       const t = k / segs;
       // a curve: rises, then bends over in the leaning direction
@@ -417,7 +417,14 @@ export class TreeRenderer {
     for (const t of world.trees ?? []) this.items.push(this.build(world, t));
     const grass = [];
     for (let k = 0; k < world.solidCount; k++) if (MATERIALS[world.mat[world.solids[k]]].name === 'grass') grass.push(world.solids[k]);
-    if (grass.length) this.items.push(this.buildGrass(world, grass));
+    // (in chunks of 12 m, each culled when out of the view: one mesh of all of it drew every tuft every frame)
+    const chunks = new Map();
+    for (const i of grass) {
+      const [x, , z] = world.coords(i);
+      const key = Math.floor((x * world.h) / 12) + ',' + Math.floor((z * world.h) / 12);
+      (chunks.get(key) ?? chunks.set(key, []).get(key)).push(i);
+    }
+    for (const list of chunks.values()) this.items.push(this.buildGrass(world, list));
     this.fur.setWorld(grass.length ? world : null);
     this.windU.uFurR.value = this.fur.meshes.length ? FUR_RINGS[FUR_RINGS.length - 1].radius : 0;
     this.fur.setSeason(GRASS_SEASON[this.season.name]);
@@ -614,6 +621,9 @@ export class TreeRenderer {
     }
     mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
+    // (its bounds, for the view's culling: a little more for the blades and the wind)
+    mesh.computeBoundingSphere();
+    if (mesh.boundingSphere) mesh.boundingSphere.radius += 1;
     this.group.add(mesh);
     // the turf is the ground (drawn as a voxel); the rest is blades only
     voxels.forEach((i, j) => {

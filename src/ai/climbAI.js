@@ -191,7 +191,8 @@ export function addClimbLinks(nav, rec, level = 'regular') {
   }
   for (const lane of climbLanes(rec, level)) {
     if (!lane.ok) continue;
-    const base = W.toWorld([lane.x, 0, 0.75]);
+    // (the foot of the lane: clear of an overhang leaning out over it up to his head)
+    const base = W.toWorld([lane.x, 0, Math.max(0.75, t > 0 ? 1.85 * t + 0.3 : 0)]);
     const top = W.toWorld([lane.x, S.h, S.h * t - 0.6]);
     const kb = nav.cellOf(base[0], base[2]);
     const kt = nav.cellOf(top[0], top[2]);

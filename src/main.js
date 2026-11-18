@@ -1113,12 +1113,14 @@ function frame(now) {
     return;
   }
   input.poll(dt); // (the gamepad: ui/input.js)
+  // (hyper-focus: the world at a quarter of its speed while you hold it: sim/focus.js)
+  sim.focusScale = walk.active ? walk.focusWorld ?? 1 : 1;
   if (walk.active) walk.update(dt);
   view.markers.visible = state.markers && !walk.active && !view.cinema?.active; // no labels (nor in a movie) and patrol outlines in the walk-through
   if (torching && torchPoint) sim.holdTorch(torchPoint, state.torchPower, Math.max(sim.world.h, state.toolRadius * 0.5));
   if (state.running && sim) {
     // the walk-through runs in real time
-    const simDt = dt * (walk.active ? 1 : state.timeScale);
+    const simDt = dt * (walk.active ? 1 : state.timeScale) * (sim.focusScale ?? 1);
     // the weather changing by itself (outdoors, when set to): gusts, the wind veering, showers
     const W = settingsNow();
     const outdoor = exposureOf(placeNow()) === 'outdoor';
@@ -1221,7 +1223,8 @@ function applySettings(s) {
   view.adaptive = G.quality === 'auto';
   view.setQuality(level ?? view.quality.level);
   lod.bias = G.detail;
-  view.trees.setGrassDetail?.(G.grass);
+  view.grassUser = G.grass; // (the quality level thins it further: render/view.js setQuality)
+  view.trees.setGrassDetail?.(G.grass * [1, 0.55, 0, 0][view.quality.level]);
   walk.baseFov = G.fov;
   if (walk.active && !walk.flight) view.camera.fov = G.fov;
   view.camera.far = G.viewDistance;

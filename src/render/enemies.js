@@ -634,7 +634,7 @@ export class EnemyRenderer {
     // the level of detail: the animation less often further off (the time it skipped made up)
     f.lodDt += dt;
     // climbing: his hands and feet where ai/climbAI.js put them, his chest towards his hands
-    if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose) : null);
+    if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose, e.onRock.rec?.spec?.lean ?? 0) : null);
     if (lodBefore(f, e, k)) {
       f.update(f.lodDt);
       f.lodDt = 0;
@@ -758,7 +758,7 @@ export class EnemyRenderer {
 }
 
 /** A climber's pose (ai/climbAI.js m.onRock.pose, world points) as the figure's IK pose. */
-function climbIK(P) {
+function climbIK(P, faceLean = 0) {
   const v = (p) => (p ? new THREE.Vector3(p[0], p[1], p[2]) : null);
   const hs = [P.hands.L, P.hands.R].filter(Boolean);
   let lean = 0;
@@ -766,7 +766,9 @@ function climbIK(P) {
     const hy = hs.reduce((s, p) => s + p[1], 0) / hs.length - P.hips[1];
     const fwd = [Math.sin(P.yaw), Math.cos(P.yaw)];
     const hz = hs.reduce((s, p) => s + (p[0] - P.hips[0]) * fwd[0] + (p[2] - P.hips[2]) * fwd[1], 0) / hs.length;
-    lean = Math.max(-0.4, Math.min(0.9, Math.atan2(hz, Math.max(0.2, hy))));
+    lean = Math.max(-1.0, Math.min(0.9, Math.atan2(hz, Math.max(0.2, hy))));
+    // (under an overhang his torso along the rock out over him, leaning back with it, not upright into it)
+    if (faceLean > 0) lean = Math.min(lean, -faceLean * 0.9);
   }
   return { hands: { L: v(P.hands.L), R: v(P.hands.R) }, feet: { L: v(P.feet.L), R: v(P.feet.R) }, lean };
 }

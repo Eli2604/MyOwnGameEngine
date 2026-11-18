@@ -18,9 +18,11 @@ import { F_HIDDEN } from '../sim/world.js';
 
 const PATCH = 2;
 // [blades per m², blade half-width (m), ring radius (m)]
+// (lighter than it could be: a lawn's blades are thousands a square metre; these read as fur at a
+// fraction of the cost. Graphics › Grass scales them; the quality governor thins or drops them.)
 export const FUR_RINGS = [
-  { density: 700, width: 0.0035, radius: 8 },
-  { density: 160, width: 0.007, radius: 20 },
+  { density: 320, width: 0.0045, radius: 7 },
+  { density: 70, width: 0.009, radius: 15 },
 ];
 
 function rnd(seed) {
@@ -283,9 +285,14 @@ export class GrassFur {
       for (let j = 0; j < M.m.length && j * 4 < D.length; j++) D[j * 4 + 2] = Math.min(255, M.m[j] * 255);
       this.U.uTrail.value.needsUpdate = true;
     }
-    // the patches round the camera (again when it has moved a metre)
-    if (this.lastCam && Math.hypot(cam[0] - this.lastCam[0], cam[2] - this.lastCam[2]) < 1 && Math.abs(cam[1] - this.lastCam[1]) < 3) return;
+    // the patches round the camera, in front of it (again when it has moved a metre or turned)
+    const dir = this.camDir ?? [0, 0, -1];
+    const turned = !this.lastDir || dir[0] * this.lastDir[0] + dir[2] * this.lastDir[2] < 0.94 * Math.hypot(dir[0], dir[2]) * Math.hypot(this.lastDir[0], this.lastDir[2]);
+    if (!turned && this.lastCam && Math.hypot(cam[0] - this.lastCam[0], cam[2] - this.lastCam[2]) < 1 && Math.abs(cam[1] - this.lastCam[1]) < 3) return;
     this.lastCam = cam.slice();
+    this.lastDir = dir.slice();
+    const dl = Math.hypot(dir[0], dir[2]) || 1;
+    const fx = dir[0] / dl, fz = dir[2] / dl;
     const m = new THREE.Matrix4();
     const pnz = this.patchHas.length / this.pnx;
     // (high above the grass, none: it is too fine to see)
@@ -303,6 +310,8 @@ export class GrassFur {
             if (!this.patchHas[px + this.pnx * pz]) continue;
             const d = Math.hypot((px + 0.5) * PATCH - cam[0], (pz + 0.5) * PATCH - cam[2]);
             if (d > R + PATCH * 0.75 || d < Rin - PATCH * 0.75) continue;
+            // (behind the camera: not drawn; a margin for the field of view's sides and the patch's size)
+            if (d > PATCH * 1.5 && ((px + 0.5) * PATCH - cam[0]) * fx + ((pz + 0.5) * PATCH - cam[2]) * fz < -PATCH * 1.2) continue;
             if (n >= mesh.instanceMatrix.count) break;
             m.makeTranslation(px * PATCH, 0, pz * PATCH);
             mesh.setMatrixAt(n++, m);

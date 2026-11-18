@@ -773,6 +773,8 @@ export class View {
   setQuality(level) {
     const q = this.quality;
     q.level = Math.max(0, Math.min(3, level));
+    // the grass's fine blades (render/grassFur.js): thinner a level down, none at the lowest two
+    this.trees?.setGrassDetail?.((this.grassUser ?? 1) * [1, 0.55, 0, 0][q.level]);
     const scale = [1, 0.75, 0.5, 0.35][q.level];
     const r = q.base * scale;
     this.renderer.setPixelRatio(r);
@@ -902,6 +904,9 @@ export class View {
     this.shards.update(dt);
     this.vision.update(dt, this.cameraLocal?.());
     this.doors.update(dt);
+    // (the camera's direction for the grass fur: only what is in front of it)
+    const cd = this.camera.getWorldDirection(this._camDir ?? (this._camDir = new THREE.Vector3()));
+    this.trees.fur.camDir = [cd.x, cd.y, cd.z];
     this.trees.update(this.time, this.cameraLocal());
     this.volcanoes.update(this.time);
     this.waterworks.update(dt, this.world.time ?? this.time);

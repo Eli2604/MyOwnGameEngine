@@ -288,6 +288,10 @@ export function bodyPosition(contacts, F, opts = {}) {
   const tryAt = (com) => {
     const d = outOf(com);
     if (d < 0.09) return null; // (inside the rock)
+    // (his chest and head too: along his torso towards his hands, his back a hand's breadth further
+    // out than that line: under an overhang the rock is further out the higher it goes)
+    const up = hm ? unit(sub(hm, com)) : [0, 1, 0];
+    for (const s of [0.35, 0.6]) if (outOf(add(add(com, mul(up, s)), mul(F.N, 0.1))) < 0.04) return null;
     if (!reachOk(com)) return { reach: false };
     // close to the face: his body rests on it (a little below his hips)
     const cs = d < 0.2 ? [...contacts, { limb: 'body', p: [com[0], com[1] - 0.25, faceZ(com[1] - 0.25)], n: F.N, mu: 0.4, cap: 1.2, kind: 'body' }] : contacts;

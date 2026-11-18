@@ -65,7 +65,8 @@ export function stepClimbers(sim, dt) {
       const S = C.rec.spec;
       const k = Math.min(1, C.t / ABSEIL_T);
       const y = S.h * (1 - k);
-      const q = F.toWorld([C.ln.x, y, y * Math.tan(S.lean) + 0.45]);
+      // (under an overhang he hangs free below its lip, clear of the rock all down him)
+      const q = F.toWorld([C.ln.x, y, abseilOut(S, y)]);
       const out = F.dirToWorld([0, 0, 1]);
       e.p = [q[0], q[1] - 0.9 * (1 - k) * 0, q[2]];
       e.yaw = Math.atan2(-out[0], -out[2]);
@@ -79,9 +80,23 @@ export function stepClimbers(sim, dt) {
   }
 }
 
+/**
+ * How far out from the face's foot a man stands, at height y of his feet, clear of the rock up to his
+ * head: a slab or a vertical face only at his feet; an overhang juts out over him the higher it goes.
+ */
+export function clearOut(S, y = 0, clear = 0.4) {
+  const t = Math.tan(S.lean);
+  return t > 0 ? Math.max(y * t + clear, (y + 1.85) * t + clear * 0.75) : y * t + clear;
+}
+/** Abseiling at height y: down a slab or a wall against it; under an overhang hanging free from the lip. */
+export function abseilOut(S, y) {
+  const t = Math.tan(S.lean);
+  return t > 0 ? Math.max(clearOut(S, y, 0.45), S.h * t + 0.35) : y * t + 0.45;
+}
+
 function atBase(e, C) {
   const F = rockFrame(C.rec);
-  const b = F.toWorld([C.ln.x, 0, 0.75]);
+  const b = F.toWorld([C.ln.x, 0, Math.max(0.75, clearOut(C.rec.spec, 0))]);
   const out = F.dirToWorld([0, 0, 1]);
   e.p = b;
   e.yaw = Math.atan2(-out[0], -out[2]);

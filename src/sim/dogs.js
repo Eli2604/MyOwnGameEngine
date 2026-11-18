@@ -258,7 +258,7 @@ function huntStep(sim, d, m, dt, barking) {
     if ((w.time ?? 0) >= (d.biteT ?? -9)) {
       d.biteT = (w.time ?? 0) + 0.8;
       (w.playerHits ??= []).push({ zone: 'legs', time: w.time, from: d.p.slice(), weapon: 'bite' });
-      w.playerHeld = (w.time ?? 0) + 1; // (held by the arm or the leg: walk/walk.js slows you)
+      w.playerBitten = (w.time ?? 0) + 1; // (held by the arm or the leg: walk/walk.js slows you; not w.playerHeld, a dragon's jaws)
     }
   } else {
     if (sim.ai?.damage) sim.ai.damage(m, BITE_DPS * dt);
