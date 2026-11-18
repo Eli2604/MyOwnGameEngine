@@ -89,6 +89,9 @@ export default {
     speed: move({ value: 20, min: -180, max: 180, step: 1, label: 'Orbit speed (°/s)' }),
     side: move({ value: 0, min: -50, max: 50, step: 0.1, label: 'Follow offset sideways (m; right +) / track ahead' }),
     lag: move({ value: 0.4, min: 0, max: 3, step: 0.05, label: 'Follow lag (s)' }),
+    // a tracking camera's cut-aways (PLAN3 T: cinema/aim.js pickCutAway)
+    cutAways: move({ value: '', label: 'Cut-aways: other cameras by name ("Cam B, Cam C"): the picture is theirs while what it follows passes them' }),
+    cutRadius: move({ value: 15, min: 2, max: 200, step: 1, label: 'Cut-aways: how near what it follows comes to one (m)' }),
     pathTiming: move({ value: 'speed', options: PATH_TIMINGS, label: 'Path: timing (an even speed, or a time at each point)' }),
     pathSpeed: move({ value: 5, min: 0.1, max: 120, step: 0.1, label: 'Path: speed (m/s; per point: where a point has no time)' }),
     pathEnd: move({ value: 'loop', options: PATH_ENDS, label: 'Path: at its end (stop, round again, back and forth)' }),

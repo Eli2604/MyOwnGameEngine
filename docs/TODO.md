@@ -17,9 +17,11 @@ From [PLAN2](plans/PLAN2.md) (phases A–I are built):
 
 From [PLAN3](plans/PLAN3.md):
 
-- **T — drawn tracks**: patrol areas and paths for dragons and other creatures, routes drawn for
-  vehicles (the SUV, the tank) that they drive in Play, a camera linked to a route that tracks the
-  vehicle and cuts to other angles at chosen points. [PLAN3 phase T](plans/PLAN3.md#phase-t--drawn-tracks-patrols-for-creatures-routes-for-vehicles-a-tracking-film)
+- **U — a dog**: a model with fur and its animations; tracking, hunting, guarding and search
+  skills; a member of a squad with its handler. [PLAN3 phase U](plans/PLAN3.md#phase-u--a-dog)
+- **V — squads as groups, skill tree and animations as overlays**: a squad grouping humans, dogs
+  and vehicles; the skill tree and the animations opened as overlays over the selected object.
+  [PLAN3 phase V](plans/PLAN3.md#phase-v--squads-as-groups-skill-tree-and-animations-as-overlays)
 
 Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 

@@ -20,7 +20,8 @@ export default {
     colours: { value: 'bronze', options: ['bronze', 'tarpon', 'koi'], label: 'Scales' },
     health: { value: 600, min: 100, max: 3000, step: 50, label: 'Health' },
     start: { value: 'rest', options: ['rest', 'fly'], label: 'At the start' },
-    route: { value: '', label: 'Route: "x,z action; ..." (rest, climb, sniff, fly, fight)' },
+    route: { value: '', label: 'Route: "x,z action; ..." (rest, climb, sniff, fly, fight). Draw it in the view: Round below' },
+    roamArea: { value: '', label: 'Roams over: "x,z; x,z; …" (a polygon in the world’s metres; empty: the whole island). Draw it: Round below' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Random seed' },
     // its senses (ai/perception.js)
     sightRange: { value: 45, min: 5, max: 400, step: 1, label: 'Sight: how far it picks up someone in clear sight (m; dozing: 13 m of 45)' },
@@ -35,6 +36,6 @@ export default {
     scaleArmour: { value: 0, min: 0, max: 0.8, step: 0.05, label: 'Armour scales (of each wound they take off; added to its age)', group: 'Nature' },
   },
   build(p) {
-    return { prims: [], dragons: [{ p: [0, 0, 0], yaw: 0, length: p.length, colours: p.colours, health: Math.round((p.health ?? 600) * (AGE[p.age]?.health ?? 1)), scaleArmour: Math.min(0.9, (p.scaleArmour ?? 0) + (AGE[p.age]?.armour ?? 0)), fireCapacity: p.fireCapacity ?? 1, aggression: p.aggression ?? 0.5, age: p.age ?? 'adult', startState: p.start, route: p.route, seed: p.seed, sightRange: p.sightRange, fov: p.fov, hearing: p.hearing, forceScale: p.force ?? 1 }] };
+    return { prims: [], dragons: [{ p: [0, 0, 0], yaw: 0, length: p.length, colours: p.colours, health: Math.round((p.health ?? 600) * (AGE[p.age]?.health ?? 1)), scaleArmour: Math.min(0.9, (p.scaleArmour ?? 0) + (AGE[p.age]?.armour ?? 0)), fireCapacity: p.fireCapacity ?? 1, aggression: p.aggression ?? 0.5, age: p.age ?? 'adult', startState: p.start, route: p.route, roamArea: p.roamArea, seed: p.seed, sightRange: p.sightRange, fov: p.fov, hearing: p.hearing, forceScale: p.force ?? 1 }] };
   },
 };

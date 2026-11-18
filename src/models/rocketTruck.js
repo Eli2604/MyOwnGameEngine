@@ -9,6 +9,7 @@ import car from './car.js';
 export default {
   label: 'Rocket launcher truck (6×6)',
   params: {
+    crewMen: { value: 0, min: 0, max: 4, step: 1, label: "Soldiers of its side in it (the first drives: round its drawn route, Route below)" },
     bodyColor: { value: '#5e6448', color: true, label: 'Paint' },
     fireEvery: { value: 0, min: 0, max: 300, step: 1, label: 'Fires a ripple by itself every (s; 0: never)' },
     fireAtX: { value: 0, min: -2000, max: 2000, step: 1, label: 'Its target: across (m)' },

@@ -10,6 +10,7 @@ import car from './car.js';
 export default {
   label: 'Tank (main battle tank)',
   params: {
+    crewMen: { value: 0, min: 0, max: 4, step: 1, label: "Soldiers of its side in it (the first drives: round its drawn route, Route below)" },
     bodyColor: { value: '#5b6142', color: true, label: 'Paint' },
     fireEvery: { value: 0, min: 0, max: 120, step: 1, label: 'Fires by itself every (s; 0: never)' },
     fireAtX: { value: 0, min: -500, max: 500, step: 1, label: 'Its target: across (m)' },

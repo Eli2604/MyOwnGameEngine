@@ -22,9 +22,54 @@
 import * as THREE from 'three';
 import { parsePath, formatPath, formatPoly, insertPoint, deletePoint, movePoint, insertIndex, nearestSegment, rectPoly, circlePoly, PACES } from '../ai/patrol.js';
 import { terrainFrame } from './terrainPanel.js';
+import { routeFilm } from '../cinema/routeFilm.js';
+import { migrateMovie } from '../cinema/timeline.js';
 
-/** The models that patrol (and so have a drawn path and area). */
-export const PATROL_TYPES = { squad: 1, enemy: 1, campPatrol: 1 };
+/**
+ * What each kind of object has drawn (PLAN3 T): where its path and area are kept, in which frame,
+ * and what a point of it says.
+ *  - squads, guard posts, camp patrols: the patrol path and area (ai/patrol.js), their own frame;
+ *  - a dragon: its round (`route`, ai/dragon.js: "x,z act" in the world's metres: rest, climb,
+ *    sniff, fly, fight) and the area it roams (`roamArea`);
+ *  - a vehicle (car, jeep, the SUV, the tank, the rocket truck): its route (`lap`, sim/cars.js:
+ *    [[x, z, speed m/s, 'drift' | 'ram'], …] from where it stands, turned with it), driven round in
+ *    Play by the first of its crew (one is put at the wheel when a route is drawn).
+ */
+const DRAGON_ACTS = ['', 'rest', 'climb', 'sniff', 'fly', 'fight'];
+const KINDS = {
+  squad: { path: 'patrolPath', area: 'patrolArea', frame: 'object', what: 'Patrol', point: 'waypoint' },
+  dragon: { path: 'route', area: 'roamArea', frame: 'world', what: 'Round', point: 'stop' },
+  vehicle: { path: 'lap', area: null, frame: 'object', what: 'Route', point: 'waypoint' },
+};
+const KIND_OF = { squad: 'squad', enemy: 'squad', campPatrol: 'squad', dragon: 'dragon', car: 'vehicle', suv: 'vehicle', tank: 'vehicle', rocketTruck: 'vehicle' };
+/** The models that have a drawn path (and area). */
+export const PATROL_TYPES = Object.fromEntries(Object.keys(KIND_OF).map((t) => [t, 1]));
+export const kindOf = (type) => KINDS[KIND_OF[type]] ?? null;
+const r1 = (v) => Math.round(v * 10) / 10;
+/** A drawn path's points from the params ([{ p: [x, z], …its options }]). */
+export function readPath(ob) {
+  const K = kindOf(ob.type), p = ob.params ?? {};
+  if (!K) return [];
+  if (K === KINDS.vehicle)
+    return (Array.isArray(p.lap) ? p.lap : []).filter((q) => Array.isArray(q) && q.length >= 2).map(([x, z, speed = 10, ...f]) => ({ p: [x, z], speed: r1(speed * 3.6), drift: f.includes('drift'), ram: f.includes('ram') }));
+  if (K === KINDS.dragon)
+    return String(p.route ?? '')
+      .split(';')
+      .map((s) => s.trim().match(/^(-?[\d.]+)\s*,\s*(-?[\d.]+)\s*(.*)$/))
+      .filter(Boolean)
+      .map((m) => ({ p: [+m[1], +m[2]], act: DRAGON_ACTS.find((a) => a && m[3].toLowerCase().split(/[\s,]+/).includes(a)) ?? '' }));
+  return parsePath(p.patrolPath);
+}
+/** Write a drawn path back into the params. */
+export function writePath(ob, W) {
+  const K = kindOf(ob.type), p = (ob.params ??= {});
+  if (K === KINDS.vehicle) {
+    p.lap = W.map((w) => [r2(w.p[0]), r2(w.p[1]), r1((w.speed ?? 36) / 3.6), ...(w.drift ? ['drift'] : []), ...(w.ram ? ['ram'] : [])]);
+    // (someone at the wheel to drive it round)
+    if (W.length && !(p.crewMen > 0)) p.crewMen = 1;
+  } else if (K === KINDS.dragon) p.route = W.map((w) => [`${r2(w.p[0])},${r2(w.p[1])}`, w.act ?? ''].filter(Boolean).join(' ')).join('; ');
+  else p.patrolPath = formatPath(W);
+}
 const PATH_COLOR = 0x4fc3ff;
 const AREA_COLOR = 0xffd54a;
 const PICK_COLOR = 0xff8a3d;
@@ -139,9 +184,11 @@ export class PatrolEditing {
     const origin = w.origins?.[k];
     if (!origin) return null;
     ob.params ??= {};
-    const frame = terrainFrame(w.objectTree?.[k]?.rec ?? ob, origin);
+    const K = kindOf(ob.type);
+    // (the world's metres for a dragon's round; the object's own frame for the rest)
+    const frame = K.frame === 'world' ? { toWorld: (x, y, z) => [x, y, z], toLocal: (x, y, z) => [x, y, z] } : terrainFrame(w.objectTree?.[k]?.rec ?? ob, origin);
     // (an area being drawn keeps its first corners: one with fewer than 3 is not yet one for the AI)
-    return { ob, frame, W: parsePath(ob.params.patrolPath), A: parsePath(ob.params.patrolArea).map((w) => w.p) };
+    return { ob, K, frame, W: readPath(ob), A: K.area ? parsePath(ob.params[K.area]).map((w) => w.p) : [] };
   }
   /** A point of the object's frame on the ground of the world (over what is there). */
   ground(T, x, z) {
@@ -153,7 +200,7 @@ export class PatrolEditing {
     const top = cx >= 0 && cz >= 0 && cx < w.nx && cz < w.nz ? w.colTop?.[cx + w.nx * cz] : undefined;
     return [p[0], top != null && top >= 0 ? (top + 1) * h + 0.08 : p[1] + 0.08, p[2]];
   }
-  orderOf = (ob) => ({ loop: 'loop', 'back and forth': 'pingpong', 'one way': 'once' })[ob.params.patrolOrder ?? 'loop'] ?? 'loop';
+  orderOf = (ob) => (kindOf(ob.type) === KINDS.squad ? ({ loop: 'loop', 'back and forth': 'pingpong', 'one way': 'once' })[ob.params.patrolOrder ?? 'loop'] ?? 'loop' : 'loop');
 
   /** The selection goes to object i (from prev): drawing and the picked point stay with their object. */
   selectObject(i, prev) {
@@ -201,6 +248,18 @@ export class PatrolEditing {
         if (a.mode === 'route') drawPatrol(this.group, { path: a.corners.map(up), order: a.order ?? 'loop', stops: a.stops ?? [], area: (a.zone ?? []).map(up), handles: false });
         else drawPatrol(this.group, { area: a.corners.map(up), handles: false });
       }
+      // the dragons' rounds and areas, the vehicles' routes (PLAN3 T)
+      const gy = (x, z) => {
+        const h = w.h, cx = Math.floor(x / h), cz = Math.floor(z / h);
+        const top = cx >= 0 && cz >= 0 && cx < w.nx && cz < w.nz ? w.colTop?.[cx + w.nx * cz] : -1;
+        return top >= 0 ? (top + 1) * h + 0.12 : 0.12;
+      };
+      for (const d of w.dragons ?? []) {
+        const path = (d.routePts ?? []).map((q) => [q.p[0], gy(q.p[0], q.p[2]), q.p[2]]);
+        const area = (d.roamPoly ?? []).map(([x, z]) => [x, gy(x, z), z]);
+        if (path.length || area.length) drawPatrol(this.group, { path, area, handles: false });
+      }
+      for (const c of w.cars ?? []) if (c.lap?.points?.length) drawPatrol(this.group, { path: c.lap.points.map((q) => [q.x, gy(q.x, q.z), q.z]), handles: false });
       return;
     }
     if (ed.mode !== 'edit') return;
@@ -325,10 +384,10 @@ export class PatrolEditing {
     const p = T.ob.params;
     if (kind === 'path') {
       T.W = fn(T.W);
-      p.patrolPath = formatPath(T.W);
-    } else {
+      writePath(T.ob, T.W);
+    } else if (T.K.area) {
       T.A = fn(T.A);
-      p.patrolArea = formatPoly(T.A);
+      p[T.K.area] = formatPoly(T.A);
     }
   }
   /** A change (undo keeps the scene before it), then rebuilt. */
@@ -369,7 +428,8 @@ export class PatrolEditing {
     if (!PATROL_TYPES[ob.type]) return;
     const T = this.target();
     if (!T) return;
-    const f = gui.addFolder(`Patrol: path (${T.W.length} points), area (${T.A.length >= 3 ? `${T.A.length} corners` : 'none'})`);
+    const K = T.K;
+    const f = gui.addFolder(K.area ? `${K.what}: path (${T.W.length} points), area (${T.A.length >= 3 ? `${T.A.length} corners` : 'none'})` : `${K.what} (${T.W.length} points)`);
     const box = el('div', { class: 'terrainAreas patrolPanel' });
     const tb = (label, title, on, fn) => el('button', { title, class: on ? 'on' : '', onclick: fn }, label);
     box.append(
@@ -377,9 +437,9 @@ export class PatrolEditing {
         'div',
         { class: 'add' },
         tb(this.tool === 'path' ? '✓ Drawing path' : '✎ Draw path', 'Click the ground in the view to add waypoints (Enter / Esc: done)', this.tool === 'path', () => this.setTool('path')),
-        tb(this.tool === 'area' ? '✓ Drawing area' : '✎ Draw area', 'Click the ground in the view to add corners of the area (Enter / Esc: done)', this.tool === 'area', () => this.setTool('area')),
-        tb('▭ Rect', 'A rectangular area (16 × 16 m) round the squad', false, () => this.preset('rect')),
-        tb('◯ Circle', 'A round area (8 m radius) round the squad', false, () => this.preset('circle')),
+        K.area ? tb(this.tool === 'area' ? '✓ Drawing area' : '✎ Draw area', 'Click the ground in the view to add corners of the area (Enter / Esc: done)', this.tool === 'area', () => this.setTool('area')) : null,
+        K.area ? tb('▭ Rect', 'A rectangular area (16 × 16 m) round it', false, () => this.preset('rect')) : null,
+        K.area ? tb('◯ Circle', 'A round area (8 m radius) round it', false, () => this.preset('circle')) : null,
       ),
     );
     const list = el('div', { class: 'list' });
@@ -391,7 +451,9 @@ export class PatrolEditing {
         el('button', { class: 'x', title: 'Delete this point', onclick: () => ((this.pick = { kind, i }), this.removePick()) }, '✕'),
       );
     if (T.W.length) list.append(el('p', { class: 'muted' }, 'Path'));
-    T.W.forEach((w, i) => list.append(row('path', i, `${w.p[0]}, ${w.p[1]}`, [w.pause > 0 ? `${w.pause}s` : null, w.look ? 'look' : null, w.stance === 'crouch' ? 'crouch' : null, w.speed && w.speed !== 'walk' ? w.speed : null].filter(Boolean))));
+    const tags = (w) =>
+      K === KINDS.vehicle ? [`${w.speed} km/h`, w.drift ? 'drift' : null, w.ram ? 'ram' : null] : K === KINDS.dragon ? [w.act || null] : [w.pause > 0 ? `${w.pause}s` : null, w.look ? 'look' : null, w.stance === 'crouch' ? 'crouch' : null, w.speed && w.speed !== 'walk' ? w.speed : null];
+    T.W.forEach((w, i) => list.append(row('path', i, `${w.p[0]}, ${w.p[1]}`, tags(w).filter(Boolean))));
     if (T.A.length) list.append(el('p', { class: 'muted' }, `Area${T.A.length < 3 ? ' (3 corners at least)' : ''}`));
     T.A.forEach((q, i) => list.append(row('area', i, `${q[0]}, ${q[1]}`, [])));
     if (!T.W.length && !T.A.length) list.append(el('p', { class: 'muted' }, 'Nothing drawn: their own patrol. Draw a path or an area:'));
@@ -402,14 +464,28 @@ export class PatrolEditing {
         { class: 'add' },
         T.W.length ? tb('Clear path', 'Delete the whole path', false, () => this.change((T2) => this.write(T2, 'path', () => []))) : null,
         T.A.length ? tb('Clear area', 'Delete the whole area', false, () => this.change((T2) => this.write(T2, 'area', () => []))) : null,
-        T.W.length >= 2 ? tb('⇄ Reverse', 'Walk the path the other way', false, () => this.change((T2) => this.write(T2, 'path', (P) => P.slice().reverse()))) : null,
+        T.W.length >= 2 ? tb('⇄ Reverse', 'Go round the other way', false, () => this.change((T2) => this.write(T2, 'path', (P) => P.slice().reverse()))) : null,
+        K === KINDS.vehicle && T.W.length >= 2 ? tb('🎬 Film this route', 'A tracking camera that follows it all the way round, cut-away cameras by the route (where it drifts, else every few waypoints), and a sequence on the movie: 🎬 Movie › ▶ Play movie', false, () => this.filmRoute(T)) : null,
       ),
     );
     f.$children.append(box);
     // the picked waypoint's options (what the guard AI does there: ai/patrol.js)
     const w = this.pick?.kind === 'path' ? T.W[this.pick.i] : null;
     if (!w) return;
-    const fw = gui.addFolder(`Waypoint ${this.pick.i + 1}`);
+    const fw = gui.addFolder(`${K.point[0].toUpperCase() + K.point.slice(1)} ${this.pick.i + 1}`);
+    const put = (o) => this.change((T2) => this.write(T2, 'path', (P) => P.map((q, k) => (k === this.pick.i ? { ...q, ...o } : q))));
+    if (K === KINDS.vehicle) {
+      const o = { speed: w.speed ?? 36, drift: !!w.drift, ram: !!w.ram };
+      fw.add(o, 'speed', 5, 160, 1).name('Speed on the way to it (km/h)').onFinishChange(() => put(o));
+      fw.add(o, 'drift').name('Drift through it (past the tyres’ grip)').onFinishChange(() => put(o));
+      fw.add(o, 'ram').name('Straight at it, whatever is in the way').onFinishChange(() => put(o));
+      return;
+    }
+    if (K === KINDS.dragon) {
+      const o = { act: w.act ?? '' };
+      fw.add(o, 'act', DRAGON_ACTS).name('There it… (rest, climb, sniff, fly and land, fight)').onFinishChange(() => put(o));
+      return;
+    }
     const opt = { pause: w.pause ?? 0, look: !!w.look, stance: w.stance ?? 'stand', speed: w.speed ?? 'walk' };
     const set = () =>
       this.change((T2) =>
@@ -420,6 +496,47 @@ export class PatrolEditing {
     fw.add(opt, 'stance', ['stand', 'crouch']).name('Stance while waiting').onFinishChange(set);
     fw.add(opt, 'speed', PACES).name('Pace of the leg to it (walk; patrol: at the ready; run)').onFinishChange(set);
   }
+  /** "Film this route" (cinema/routeFilm.js): the cameras into the scene, the sequence into the place's movie. */
+  filmRoute(T) {
+    const ed = this.ed, C = ed.ctx, w = C.sim.world, o = w.origins?.[ed.sel];
+    if (!o) return;
+    // the vehicle in the world: the car built where it stands
+    let car = null, bd = Infinity;
+    for (const c of w.cars ?? []) {
+      const d = Math.hypot(c.x - o[0], c.z - o[2]);
+      if (d < bd) (bd = d), (car = c);
+    }
+    if (!car) return ed.setHint('No vehicle here to film');
+    const label = String(car.label ?? 'car').toLowerCase();
+    const id = `car:${label}:${w.cars.filter((c) => String(c.label ?? 'car').toLowerCase() === label).indexOf(car) + 1}`;
+    const pts = T.W.map((q) => {
+      const p = T.frame.toWorld(q.p[0], 0, q.p[1]);
+      return { x: p[0], z: p[2], speed: (q.speed ?? 36) / 3.6, drift: !!q.drift };
+    });
+    const groundY = (x, z) => {
+      const cx = Math.floor(x / w.h), cz = Math.floor(z / w.h);
+      const top = cx >= 0 && cz >= 0 && cx < w.nx && cz < w.nz ? w.colTop?.[cx + w.nx * cz] : -1;
+      return top >= 0 ? (top + 1) * w.h - w.h : 0;
+    };
+    const name = car.label ? car.label[0].toUpperCase() + car.label.slice(1) : 'Car';
+    const F = routeFilm(pts, id, name, { groundY });
+    if (!F) return;
+    ed.snapshot();
+    // (filmed again: the old cameras of this film replaced)
+    const names = new Set(F.cameras.map((c) => c.params.name));
+    C.scene.objects = C.scene.objects.filter((q) => !(q.type === 'camera' && names.has(q.params?.name)) && !(q.type === 'camera' && String(q.params?.name ?? '').startsWith(`${name} cut `)));
+    C.scene.objects.push(...F.cameras);
+    const place = C.place();
+    if (!place.movie || !Array.isArray(place.movie.sequences)) place.movie = migrateMovie(place.movie);
+    const S = place.movie.sequences;
+    const at = S.findIndex((s) => s.name === F.sequence.name);
+    if (at >= 0) S[at] = F.sequence;
+    else S.push(F.sequence);
+    place.movie.active = S.indexOf(F.sequence);
+    ed.rebuild();
+    ed.setHint(`Filmed: a tracking camera and ${F.cameras.length - 1} cut-aways, a lap of ~${Math.round(F.lapTime)} s. 🎬 Movie › ▶ Play movie`);
+  }
+
   preset(kind) {
     this.change((T) => {
       // round the squad (its origin), or where the view looks if that is near

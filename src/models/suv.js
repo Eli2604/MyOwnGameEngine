@@ -30,6 +30,7 @@ export const SUV_PARTS = [
 export default {
   label: 'Luxury SUV (per-wheel dynamics)',
   params: {
+    crewMen: { value: 0, min: 0, max: 4, step: 1, label: "Soldiers of its side in it (the first drives: round its drawn route, Route below)" },
     ...car.params,
     length: { ...car.params.length, value: 4.93 },
     width: { ...car.params.width, value: 1.98 },

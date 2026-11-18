@@ -3,6 +3,26 @@
 How to run it, the editor's three modes (Play, Edit world, Rig), the film cameras, and the panels and tools of Play.
 
 
+
+## Drawn tracks: patrols, rounds, routes, a film of a route
+
+With an object selected that moves by a drawn track, its folder in the properties draws it in the
+view (✎ Draw path / area; click the ground; drag the points; Del deletes the picked one):
+
+- a squad, a guard post, a camp patrol: its **patrol** path (pause, look, stance, pace per
+  waypoint) and area;
+- a **dragon**: its round (at each stop: rest, climb, sniff, fly and land, fight) and the area it
+  roams over (it circles that and lands inside it);
+- a **vehicle** (car, jeep, the SUV, the tank, the rocket truck): its **route**, the speed to each
+  waypoint, drift through it, or straight at it whatever is in the way; a driver is put in it, and
+  in Play it drives round. **🎬 Film this route**: a tracking camera following it round (behind and
+  above, easing round the bends), cut-away cameras by the route (outside the bends where it drifts,
+  and every few waypoints) whose picture it is while the vehicle passes them, and a sequence of two
+  laps on the movie (🎬 Movie › ▶ Play movie). The test track's SUV and the armour range's second
+  tank come filmed.
+
+◇ Patrols shows every one of them in the view (in Play: as the world has them).
+
 ## The game menu (Play)
 
 In Play the editor's panel is not shown: the game has its own menu (ui/gameMenu.js), opened with

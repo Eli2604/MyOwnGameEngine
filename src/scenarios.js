@@ -4,6 +4,7 @@ import { liftPlaces } from './models/composite.js';
 import { campIslandZone, CAMP_ISLAND_SEA, HQ_PLACE } from './campIsland.js';
 import { fantasyWorld } from './fantasyWorld.js';
 import { heliBattleScene } from './heliBattle.js';
+import { routeFilm } from './cinema/routeFilm.js';
 
 /**
  * Scene description format (also used for JSON import/export):
@@ -217,6 +218,20 @@ function streetPlaces() {
     },
   };
 }
+
+/**
+ * A vehicle's lap filmed (PLAN3 T: cinema/routeFilm.js): the tracking camera, its cut-aways, the
+ * movie's sequence. lap: [[x, z, speed, flags…]] from (x0, z0) (not turned), id: the film subject.
+ */
+function lapFilm(lap, x0, z0, id, name, groundY) {
+  const F = routeFilm(lap.map(([x, z, speed = 10, ...f]) => ({ x: x0 + x, z: z0 + z, speed, drift: f.includes('drift') })), id, name, { groundY: () => groundY });
+  return { cameras: F.cameras, movie: { version: 2, active: 0, sequences: [F.sequence] } };
+}
+// the SUV round the test track; a tank round the armour range
+const SUV_LAP = [[30, 0, 13], [50, 0, 14], [72, -3, 10, 'drift'], [78, -12, 9, 'drift'], [68, -18, 12], [32, -18, 11, 'ram'], [18, -18, 12], [-5, -16, 9], [-10, -7, 8], [0, 0, 10]];
+const SUV_FILM = lapFilm(SUV_LAP, 20, 30, 'car:luxury suv:1', 'SUV', 0.4);
+const TANK_LAP = [[30, 0, 8], [70, 10, 9], [95, 35, 7], [80, 62, 8], [40, 66, 9], [10, 45, 7]];
+const TANK_FILM = lapFilm(TANK_LAP, 30, 20, 'car:tank:2', 'Tank', 0);
 
 export const SCENARIOS = {
   // (the old Metal bars on burners, then the smithy scene: the smithy in the Fantasy world's harbour village, ?scenario=metalBars)
@@ -452,6 +467,7 @@ export const SCENARIOS = {
   },
 
   armourRange: {
+    movie: TANK_FILM.movie,
     name: 'Armour range: a tank, a rocket truck, a naval launcher (PLAN2 I)',
     description: 'A firing range. A main battle tank (after the Leopard 2 class) lays its gun on a concrete bunker and fires every 12 s: the round bursts in the bunker. A rocket launcher truck (after the HIMARS class) raises its pod and ripples six rockets at targets 230 m down the range every 60 s. A naval canister launcher (after the Mk 141 class) on the quay sends a missile out of each of its four canisters in turn. Walk up to the tank or the truck and take them (E): W/S, A/D (the tank turns on the spot), J/L the turret or the pod, I/K the gun, Space fires. Drive the tank through the brick wall. sim/tankDynamics.js, sim/launchers.js.',
     world: { size: [300, 16, 120], h: 1, ground: 'soil' },
@@ -461,6 +477,9 @@ export const SCENARIOS = {
     walkStart: { p: [12, null, 52], yaw: 0 },
     objects: [
       { type: 'tank', params: { fireEvery: 12, fireAtX: 0, fireAtZ: 70 }, x: 20, z: 40, y: 'auto' },
+      // a second tank driving round the range, filmed (a tracking camera, cut-aways: 🎬 Movie › ▶ Play movie)
+      { type: 'tank', params: { crewMen: 1, lap: TANK_LAP }, x: 30, z: 20, y: 'auto' },
+      ...TANK_FILM.cameras,
       { type: 'wall', params: { length: 8, height: 3, thickness: 2, material: 'concrete' }, x: 90, z: 40, y: 'auto', rotation: 90 },
       { type: 'wall', params: { length: 6, height: 2, thickness: 0.4, material: 'brick' }, x: 40, z: 60, y: 'auto', rotation: 90 },
       { type: 'rocketTruck', params: { fireEvery: 60, fireAtX: 0, fireAtZ: 230 }, x: 20, z: 80, y: 'auto' },
@@ -612,6 +631,7 @@ export const SCENARIOS = {
     ],
   },
   suvTrack: {
+    movie: SUV_FILM.movie,
     name: 'Test track: the luxury SUV (per-wheel dynamics)',
     description: 'A dirt circuit with the luxury SUV lapping it by itself (a driver at the wheel): over a row of humps (the suspension working: pitch and roll), through a puddle (the splash), round a mud drift pad sideways, along a gravel back straight, and straight into a brick wall each lap (dents, parts torn off, bricks flying, until there is nothing left of it). Its tyres leave ruts and throw dirt. Walk up to it (you start beside the start line) and take it yourself: E at the driver door when it stops, W/S/A/D. Its dynamics: sim/suvDynamics.js; its parts: sim/suvParts.js.',
     world: { size: [130, 5, 60], h: 0.25, ground: 'soil' },
@@ -621,7 +641,9 @@ export const SCENARIOS = {
     walkStart: { p: [17, null, 37], yaw: Math.PI / 2 },
     objects: [
       { type: 'terrain', params: { width: 130, depth: 60, base: 0.4, surface: 'soil', moisture: 0.1, areas: [{"name":"Hump 1","shape":"rectangle","x":-30,"z":-1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 2","shape":"rectangle","x":-27,"z":1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 3","shape":"rectangle","x":-24,"z":-1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 4","shape":"rectangle","x":-21,"z":1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Hump 5","shape":"rectangle","x":-18,"z":-1,"width":0.9,"depth":1.7,"height":0.2,"slope":0.5,"profile":"smooth","surface":"soil"},{"name":"Puddle","shape":"ellipse","x":-5,"z":0,"width":9,"depth":6,"height":-0.25,"slope":3,"surface":"water","level":-0.08},{"name":"Drift pad (mud)","shape":"ellipse","x":30,"z":-10,"width":28,"depth":26,"height":0,"slope":0,"surface":"mud"},{"name":"Back straight (gravel)","shape":"rectangle","x":-15,"z":-18,"width":70,"depth":7,"height":0,"slope":0,"surface":"gravel"}] }, x: 65, z: 30 },
-      { type: 'suv', params: { side: 'blue', crewMen: 1, lap: [[30, 0, 13], [50, 0, 14], [72, -3, 10, 'drift'], [78, -12, 9, 'drift'], [68, -18, 12], [32, -18, 11, 'ram'], [18, -18, 12], [-5, -16, 9], [-10, -7, 8], [0, 0, 10]] }, x: 20, y: 'auto', z: 30 },
+      { type: 'suv', params: { side: 'blue', crewMen: 1, lap: SUV_LAP }, x: 20, y: 'auto', z: 30 },
+      // filmed: a tracking camera and cut-aways by the drift pad and the straights (🎬 Movie › ▶ Play movie)
+      ...SUV_FILM.cameras,
       { type: 'wall', params: { length: 6, height: 1.2, thickness: 0.3, material: 'brick' }, x: 56, y: 'auto', z: 12, rotation: 90 },
       { type: 'crate', params: { size: 1.1 }, x: 34, y: 'auto', z: 8.4 },
       { type: 'crate', params: { size: 1.1 }, x: 35.3, y: 'auto', z: 8.4 },

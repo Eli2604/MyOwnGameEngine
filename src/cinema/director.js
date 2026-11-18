@@ -19,7 +19,7 @@ import { MODELS } from '../models/index.js';
 import { lensOf, lensView, SENSORS, FRAMES, cocScalePx } from './lens.js';
 import { exposureGain, whiteBalanceGains, gradeUniforms, motionBlurHistory, shake } from './look.js';
 import { evalCamera, basePose, subjectsOf, smoothTowards, moveDuration } from './rig.js';
-import { resolveTargets, objectTargets, framingOf, frameTarget } from './aim.js';
+import { resolveTargets, objectTargets, framingOf, frameTarget, pickCutAway, cutAwayNames, targetPoint } from './aim.js';
 import { migrateMovie, sequenceOf, clipAt, sequenceDuration, clockToMovie } from './timeline.js';
 import { CinePost } from '../render/cinePost.js';
 
@@ -364,12 +364,36 @@ export class Director {
       }
     }
     this.frameSettings = null;
+    cam = this.cutAway(cam);
     if (!cam) {
       // (a clip of a camera that is not here: black)
       this.frameSettings = { black: 1 };
       return;
     }
     this.apply(cam, t, dt, blend);
+  }
+
+  /**
+   * A tracking camera with cut-aways (its params.cutAways: cinema/aim.js pickCutAway): while its
+   * subject passes one of them, that one's picture (a cut there and back).
+   */
+  cutAway(cam) {
+    const names = cutAwayNames(cam?.params);
+    if (!names.length) return cam;
+    const R = resolveTargets(cam, targetsOf(this.ctx.scene, this.ctx.sim?.world));
+    const s = targetPoint(R.follow);
+    const at = {};
+    for (const n of names) {
+      const c = this.cameraNamed(n);
+      if (c) at[n] = c.base.origin;
+    }
+    const pick = pickCutAway(names, at, s, cam.params.cutRadius ?? 15, this.cutName);
+    if (pick !== (this.cutName ?? null)) {
+      this.cutName = pick;
+      this.smoothPos = this.smoothLook = null;
+      this.post.cut();
+    }
+    return pick ? this.cameraNamed(pick) ?? cam : cam;
   }
 
   apply(cam, t, dt, blend) {

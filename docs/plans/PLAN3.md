@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–S **done**; T **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–T **done**; U and V **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -161,7 +161,12 @@ the walk-through's messages (your own body is not drawn in first person).
 
 ## Phase T — drawn tracks: patrols for creatures, routes for vehicles, a tracking film
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** editor/patrolPanel.js (per kind: a squad's patrol, a dragon's round and roam
+area, a vehicle's route with its speeds, drift and ram; the Play overlay shows them all; 🎬 Film
+this route), ai/dragon.js (roamArea), cinema/routeFilm.js (the tracking camera, the cut-aways, the
+sequence), cinema/aim.js pickCutAway and cinema/director.js (the cut there and back), models/camera.js
+(cutAways, cutRadius); the SUV round the test track and a tank round the armour range filmed;
+test/routes.test.js.
 
 What is there: patrol paths and areas drawn for squads, guard posts and camp patrols
 (editor/patrolPanel.js); film cameras that follow and aim at moving things along keyframed paths,
@@ -182,8 +187,43 @@ and a movie timeline cutting between them (editor/cinemaPanel.js, src/cinema/).
 - Tests: a vehicle follows its drawn route (every waypoint passed, in order, within its width);
   the camera keeps it in frame along the route; the cuts at their points.
 
+## Phase U — a dog
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- **The dog**: a model of its own (a working breed: a shepherd's build, its size and coat by
+  breed), its fur drawn as fur (shells or strands, as the grass: render/grassFur.js), and its
+  animations: walk, trot, gallop, sit, lie, sniff (nose down, along a line), bark, bite and hold,
+  shake off water, pant.
+- **Skills** (a skill tree as the soldiers' have, ai/skills.js): **tracking** (it follows a man's
+  scent: his trail (sim/trails.js) and the scent he leaves on what he touched, fresher stronger,
+  the wind carrying it: it finds a man hidden from sight), **hunting** (it chases, cuts off and
+  brings down; holds till called off), **guarding** (barks at what it hears or smells), **search**
+  (sweeps an area, sits and barks at what it finds: a man, explosives).
+- **In a squad**: a dog is a member of a squad with its handler, taking orders (track, search, go,
+  hold, back), its senses (smell far better than a man's, hearing better, sight poorer) feeding
+  the squad's picture.
+- Tests: its gaits by speed; tracking a man out of sight along his trail to where he hides;
+  hunting him down; obeying its handler's recall.
+
+## Phase V — squads as groups, skill tree and animations as overlays
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- **A squad is a group of objects**: humans, dogs and vehicles (a squad with its jeep, a handler
+  and his dog), each member an object of its own (its kit, its skills, its look), the squad above
+  them (its orders, its patrol, its formation); made in the editor by grouping, members added and
+  taken out.
+- **The skill tree as an overlay**: opened over the selected member (or squad) at a size to work
+  with, not squeezed into the side panel; its branches, what each skill needs and gives.
+- **The animations the same way**: an overlay over the selected figure with its animations in
+  groups (moves, combat, acts, idles, the dog's own), each a card to play it on the figure now,
+  as the skill tree's are.
+- Tests: a squad of a man, a dog and a vehicle built and given an order; the overlays' data (the
+  tree, the animation groups) from the models.
+
 ## Order
 
-M → N → O → P → Q → R → S → T. N builds on the species of M; O works on any vegetation, but is best seen in M's
+M → N → O → P → Q → R → S → T → U → V. N builds on the species of M; O works on any vegetation, but is best seen in M's
 rainforest. Each phase ends with the engine docs ([docs/engine](../engine/README.md)),
 [docs/TODO.md](../TODO.md), the showcase page updated, and the node tests green.

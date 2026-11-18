@@ -1,3 +1,4 @@
+import { parsePoly, pointInPolygon } from './patrol.js';
 import { traceVoxels } from './sight.js';
 import { crush } from '../sim/crush.js';
 import { impact as hitImpact, groundMaterial } from '../sim/impact.js';
@@ -236,6 +237,13 @@ export function initDragon(d, w) {
   d.lair = d.p.slice();
   d.lairYaw = yaw;
   d.routePts = parseRoute(d.route);
+  // the area it roams over (drawn in the editor: editor/patrolPanel.js): its middle and size
+  d.roamPoly = parsePoly(d.roamArea);
+  if (d.roamPoly.length >= 3) {
+    const cx = d.roamPoly.reduce((s, q) => s + q[0], 0) / d.roamPoly.length, cz = d.roamPoly.reduce((s, q) => s + q[1], 0) / d.roamPoly.length;
+    d.roamC = [cx, 0, cz];
+    d.roamR = d.roamPoly.reduce((s, q) => s + Math.hypot(q[0] - cx, q[1] - cz), 0) / d.roamPoly.length;
+  } else d.roamPoly = null;
   d.leg = 0;
   // a straight trail behind the chest
   d.trail = [];
@@ -1051,7 +1059,8 @@ export class DragonAI {
   roaming(d, w, dt) {
     const r = (d.roam ??= { phase: d.mode === 'air' ? 'fly' : 'walk', until: 20 });
     r.until -= dt;
-    const c = [w.size[0] / 2, 0, w.size[2] / 2];
+    // (the middle of what it roams: its drawn area, else the island)
+    const c = d.roamC ?? [w.size[0] / 2, 0, w.size[2] / 2];
     switch (r.phase) {
       case 'takeoff':
         if (d.mode === 'air') r.phase = 'fly';
@@ -1066,14 +1075,23 @@ export class DragonAI {
         // round the island, or round the place of a noise
         const ctr = d.investigate ?? c;
         r.ang = (r.ang ?? Math.atan2(d.p[2] - ctr[2], d.p[0] - ctr[0])) + dt * 0.55;
-        const R = d.investigate ? 9 : Math.min(w.size[0], w.size[2]) * 0.36;
+        const R = d.investigate ? 9 : d.roamR ? Math.max(8, d.roamR * 0.8) : Math.min(w.size[0], w.size[2]) * 0.36;
         const goal = [ctr[0] + Math.cos(r.ang) * R, 0, ctr[2] + Math.sin(r.ang) * R];
         const alt = groundAt(w, goal[0], goal[2]).y + (d.investigate ? 9 : 12);
         this.airMove(d, w, dt, goal, alt, 11);
         if (r.until <= 0) {
           d.investigate = null;
           // land somewhere open, crawl about, then go home
-          const spot = this.landingSpot(d, w, [c[0] + (Math.random() - 0.5) * w.size[0] * 0.5, 0, c[2] + (Math.random() - 0.5) * w.size[2] * 0.5], 10);
+          let want = [c[0] + (Math.random() - 0.5) * w.size[0] * 0.5, 0, c[2] + (Math.random() - 0.5) * w.size[2] * 0.5];
+          // (inside its area, when it has one)
+          if (d.roamPoly) for (let k = 0; k < 20; k++) {
+            const q = [c[0] + (Math.random() - 0.5) * 2 * d.roamR, 0, c[2] + (Math.random() - 0.5) * 2 * d.roamR];
+            if (pointInPolygon(d.roamPoly, q[0], q[2])) {
+              want = q;
+              break;
+            }
+          }
+          const spot = this.landingSpot(d, w, want, 10);
           if (spot) {
             r.phase = 'land';
             r.spot = spot;

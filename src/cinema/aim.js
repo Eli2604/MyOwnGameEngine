@@ -226,3 +226,20 @@ export function pickTarget(ray, hit, subjects) {
   if (hit) return { point: hit.point.slice() };
   return null;
 }
+
+/**
+ * A tracking camera's cut-aways (PLAN3 T): the camera follows its subject; its `cutAways` (names
+ * of other cameras, placed along the subject's way) take the picture while the subject is within
+ * `cutRadius` of them (and a third further, once cut to: no flicker at the edge), and give it back
+ * after. names: the cut-away cameras' names; at: { name → [x, y, z] } where they stand; s: the
+ * subject's position; current: the cut-away on now (or null). Returns the one to show, or null.
+ */
+export function pickCutAway(names, at, s, radius, current = null) {
+  if (!s || !names?.length) return null;
+  const d = (n) => (at[n] ? Math.hypot(at[n][0] - s[0], at[n][2] - s[2]) : Infinity);
+  if (current && names.includes(current) && d(current) < radius * 1.35) return current;
+  let best = null, bd = radius;
+  for (const n of names) if (d(n) < bd) (bd = d(n)), (best = n);
+  return best;
+}
+export const cutAwayNames = (P) => String(P?.cutAways ?? '').split(',').map((s) => s.trim()).filter(Boolean);
