@@ -23,6 +23,7 @@ import { HeliRenderer } from './helis.js';
 import { PropsRenderer } from './props.js';
 import { WebRenderer } from './webs.js';
 import { ClimbRockRenderer } from './climbRock.js';
+import { LitterRenderer } from './litter.js';
 import { ShardRenderer } from './shards.js';
 import { AnatomyVision } from './anatomyVision.js';
 import { DoorRenderer } from './doors.js';
@@ -140,6 +141,7 @@ export class View {
     this.props = new PropsRenderer(this.root); // masts, radars, deck detail
     this.webs = new WebRenderer(this.root); // spider webs, close up (sim/webs.js)
     this.climbRocks = new ClimbRockRenderer(this.root); // climbing rocks, their faces fine (models/climbRock.js)
+    this.litter = new LitterRenderer(this.root); // fallen leaves and petals, flying and lying (sim/foliage.js)
     this.shards = new ShardRenderer(this.root); // glass shards falling from a broken pane
     this.vision = new AnatomyVision(this.root); // x-ray (bones) or echo (vessels, organs) through people
     this.doors = new DoorRenderer(this.root); // doors drawn as doors
@@ -257,6 +259,7 @@ export class View {
     this.props.setWorld(world);
     this.webs.setWorld(world);
     this.climbWorld = world;
+    this.litter.setWorld(world);
     this.shards.setWorld(world);
     this.vision.setWorld(world);
     this.doors.setWorld(world);
@@ -849,6 +852,7 @@ export class View {
     this.props.update(dt);
     this.webs.update(dt, this.light ?? 1);
     this.climbRocks.update(this.climbWorld);
+    this.litter.update();
     this.shards.update(dt);
     this.vision.update(dt, this.cameraLocal?.());
     this.doors.update(dt);

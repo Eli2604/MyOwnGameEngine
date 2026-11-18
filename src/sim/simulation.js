@@ -1,3 +1,4 @@
+import { stepFoliage } from './foliage.js';
 import { stepClimbers } from './climbers.js';
 import { castSpell, stepMagic } from '../ai/magic.js';
 import { grab, release, stepTelekinesis } from '../ai/telekinesis.js';
@@ -249,8 +250,9 @@ export class Simulation {
     }
     // the air's connected spaces (sim/oxygen.js): again when walls / doors / windows changed, at most
     // twice a second (falling debris, a moving car, torn ground change the faces all the time: each
-    // a flood fill of the whole air grid), at once when a door is opened or shut
-    if (w.regionUrgent || w.time - (w.regionT ?? -9) >= 0.5) {
+    // a flood fill of the whole air grid), at once when a door is opened or shut, and every step
+    // while something burns (what burns away opens the spaces its fire draws its oxygen from)
+    if (w.regionUrgent || (this.stats?.hrr ?? 0) > 0 || w.time - (w.regionT ?? -9) >= 0.5) {
       updateRegions(w);
       w.regionT = w.time;
       w.regionUrgent = false;
@@ -308,6 +310,7 @@ export class Simulation {
     stepGasExposure(this, dt); // tear gas breathed in: coughing, streaming eyes, out of the fight (sim/gas.js)
     stepMagic(this.magicHost(), dt); // spells: focus back, gusts spent, fire bolts flying (ai/magic.js)
     if (this.world.climbRocks?.length) stepClimbers(this, dt); // the climbers of a scene (models/climber.js)
+    stepFoliage(this, dt); // leaves and blossom through the year, shed by the season and the weather, litter whirled (sim/foliage.js)
     for (const m of this.world.enemies) if (m.tk) stepTelekinesis(m, dt);
     if (this.playerMage?.tk) stepTelekinesis(this.playerMage, dt);
     if (w.volcanoes.length) stepVolcanoes(this, dt);

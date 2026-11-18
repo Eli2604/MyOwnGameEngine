@@ -445,6 +445,27 @@ export const SCENARIOS = {
     ],
   },
 
+  orchard: {
+    name: 'Orchard in autumn: leaves through the year (PLAN2 B)',
+    description: 'Oaks, maples, birches, a plane, apple trees and a pine in a blustery autumn: the maples gone red, the birches yellow, the leaves letting go in the gusts, fluttering down and lying round the trees, whirled up again and blown along when the wind gets under them (wet ones stick after rain), the rustle of it. Weather › Season (or the date): bare in winter (an oak keeps some brown leaves), fresh green and apple blossom in spring, its petals beaten off by rain and wind. Its calendar per kind: sim/foliage.js.',
+    world: { size: [60, 12, 40], h: 0.25, ground: 'grass' },
+    weather: w({ ambient: 9, humidity: 0.75, windSpeed: 7, windDir: 20, time: 14, season: 'autumn', day: 300 }),
+    timeScale: 1,
+    view: { camera: [30, 6, 46] },
+    walkStart: { p: [30, null, 35], yaw: -Math.PI / 2 },
+    objects: [
+      { type: 'tree', params: { species: 'oak', height: 8, crownRadius: 3, seed: 1 }, x: 10, z: 12, y: 'auto' },
+      { type: 'tree', params: { species: 'oak', height: 7.5, crownRadius: 2.8, seed: 2 }, x: 30, z: 26, y: 'auto' },
+      { type: 'tree', params: { species: 'maple', height: 6.5, crownRadius: 2.4, seed: 3 }, x: 20, z: 9, y: 'auto' },
+      { type: 'tree', params: { species: 'maple', height: 6, crownRadius: 2.2, seed: 4 }, x: 40, z: 13, y: 'auto' },
+      { type: 'tree', params: { species: 'birch', height: 8, crownRadius: 1.8, seed: 5 }, x: 14, z: 27, y: 'auto' },
+      { type: 'tree', params: { species: 'birch', height: 7.5, crownRadius: 1.7, seed: 6 }, x: 46, z: 26, y: 'auto' },
+      { type: 'tree', params: { species: 'apple', height: 4, crownRadius: 1.9, seed: 7 }, x: 26, z: 17, y: 'auto' },
+      { type: 'tree', params: { species: 'apple', height: 3.8, crownRadius: 1.8, seed: 8 }, x: 34, z: 18, y: 'auto' },
+      { type: 'tree', params: { species: 'plane', height: 9, crownRadius: 3, seed: 9 }, x: 52, z: 10, y: 'auto' },
+      { type: 'tree', params: { species: 'pine', height: 7, crownRadius: 1.6, seed: 10 }, x: 6, z: 30, y: 'auto' },
+    ],
+  },
   suvTrack: {
     name: 'Test track: the luxury SUV (per-wheel dynamics)',
     description: 'A dirt circuit with the luxury SUV lapping it by itself (a driver at the wheel): over a row of humps (the suspension working: pitch and roll), through a puddle (the splash), round a mud drift pad sideways, along a gravel back straight, and straight into a brick wall each lap (dents, parts torn off, bricks flying, until there is nothing left of it). Its tyres leave ruts and throw dirt. Walk up to it (you start beside the start line) and take it yourself: E at the driver door when it stops, W/S/A/D. Its dynamics: sim/suvDynamics.js; its parts: sim/suvParts.js.',

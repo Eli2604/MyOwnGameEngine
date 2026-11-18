@@ -139,6 +139,8 @@ export class SoundScape {
     this.fire = this.fireVoices[0];
     this.wind = this.loop([{ type: 'lowpass', frequency: 400, Q: 0.5 }, { type: 'bandpass', frequency: 300, Q: 6 }], false);
     this.windTone = this.wind.filters[1];
+    // the leaves rustling in the wind, the litter skittering (sim/foliage.js rustleOf)
+    this.rustle = this.loop([{ type: 'highpass', frequency: 1600, Q: 0.5 }, { type: 'bandpass', frequency: 4200, Q: 0.7 }], false);
     this.rainV = this.loop([{ type: 'highpass', frequency: 1200, Q: 0.5 }, { type: 'peaking', frequency: 3000, Q: 1, gain: 6 }], false);
     this.jet =this.loop([{ type: 'highpass', frequency: 2200, Q: 0.7 }, { type: 'peaking', frequency: 6000, Q: 1, gain: 8 }], true);
     this.hose = this.loop([{ type: 'bandpass', frequency: 2800, Q: 0.5 }], false);
@@ -313,6 +315,13 @@ export class SoundScape {
     this.wind.gain.gain.setTargetAtTime(state.indoors ? wn.gain * 0.15 : wn.gain, t, 0.5);
     this.wind.filters[0].frequency.setTargetAtTime(state.indoors ? Math.min(250, wn.cutoff) : wn.cutoff, t, 0.5);
     this.windTone.frequency.setTargetAtTime(wn.tone * (0.9 + 0.2 * Math.sin(t * 0.7)), t, 0.3);
+    // the leaves: a breathy hiss swelling and fading with the gusts; drier (autumn) brighter; the litter's skitter
+    const ru = state.rustle;
+    if (ru && this.rustle) {
+      const flutter = 0.65 + 0.35 * Math.sin(t * 2.3) * Math.sin(t * 0.9 + 1.3);
+      this.rustle.gain.gain.setTargetAtTime((state.indoors ? 0.2 : 1) * (0.16 * ru.leaves * flutter + 0.07 * ru.skitter), t, 0.25);
+      this.rustle.filters[1].frequency.setTargetAtTime(3600 + 1800 * (ru.autumn ?? 0), t, 0.5);
+    }
     const rn = rainSound(state.rain ?? 0, !!state.onWater);
     this.rainV.gain.gain.setTargetAtTime(state.indoors ? rn.gain * 0.25 : rn.gain, t, 0.5);
     this.rainV.filters[1].frequency.setTargetAtTime(rn.bubble, t, 0.5);

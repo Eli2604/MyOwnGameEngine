@@ -518,6 +518,8 @@ export class TreeRenderer {
     }
     leafMesh.count = n;
     leafMesh.instanceMatrix.needsUpdate = true;
+    // (each card's place kept: a card the season or the wind took off comes back in spring: sim/foliage.js)
+    leafMesh.userData.rest = leafMesh.instanceMatrix.array.slice();
     this.group.add(segMesh, leafMesh);
     for (const i of wood) w.flags[i] |= F_HIDDEN;
     for (const i of leaves) w.flags[i] |= F_HIDDEN;
@@ -640,12 +642,35 @@ export class TreeRenderer {
     const owner = it.t?.owner;
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     const lc = leafMesh.instanceColor.array;
+    // the tree's leaves and blossom this time of year (sim/foliage.js): how many cards, their colour
+    const F = !it.grass ? it.t?.foliage : null;
+    const rest = leafMesh.userData.rest;
+    const im = leafMesh.instanceMatrix.array;
     let n = 0;
     for (const i of leaves) {
       const gone = !w.mat[i] || (owner != null && w.owner[i] !== owner) || (it.grass && MATERIALS[w.mat[i]].name !== 'grass');
       for (let k = 0; k < cards; k++, n++) {
-        if (gone) {
+        const off = F && hash(i, k, 13) >= F.leaf + (F.flower ?? 0) * 0.35;
+        if (gone || off) {
           leafMesh.setMatrixAt(n, zero);
+          continue;
+        }
+        if (F && rest) for (let e = 0; e < 16; e++) im[n * 16 + e] = rest[n * 16 + e];
+        if (F) {
+          // its colour: the season's for its kind (fresh, summer, autumn), or a blossom's
+          const v = 0.85 + 0.3 * hash(i, k, 9);
+          const bloom = F.flower > 0 && F.flowerColour && hash(i, k, 17) < F.flower * 0.45;
+          // (each leaf turns at its own pace: an autumn crown green, gold and red at once)
+          let col = bloom ? F.flowerColour : F.colour;
+          if (!bloom && F.autumn > 0 && F.autumn < 1 && F.green && F.turned) {
+            const a = Math.min(1, Math.max(0, F.autumn * 1.6 - 0.6 * hash(i, k, 21)));
+            col = [0, 1, 2].map((e) => F.green[e] + (F.turned[e] - F.green[e]) * a);
+          }
+          const c = 1 - 0.9 * w.char[i];
+          const keep = bloom ? 0 : 0.12;
+          lc[n * 3] = (col[0] * (1 - keep) + (w.tint[i * 3] / 255) * keep) * c * v;
+          lc[n * 3 + 1] = (col[1] * (1 - keep) + (w.tint[i * 3 + 1] / 255) * keep) * c * v;
+          lc[n * 3 + 2] = (col[2] * (1 - keep) + (w.tint[i * 3 + 2] / 255) * keep) * c * v;
           continue;
         }
         // the voxel's own colour (dries and browns), charred towards black
@@ -682,7 +707,8 @@ export class TreeRenderer {
   tintLeaves(sp) {
     const U = this.leafU[sp];
     const { name, snow } = this.season;
-    const s = LEAF_SEASON[name]?.[sp];
+    // (trees whose foliage the simulation follows through the year are coloured card by card)
+    const s = this.foliageDriven ? null : LEAF_SEASON[name]?.[sp];
     U.uLeafAmt.value = s ? s[3] : 0;
     if (s) U.uLeafTint.value.setRGB(s[0], s[1], s[2]);
     U.uLeafSnow.value = Math.min(0.55, snow * (sp === 'pine' ? 0.55 : 0.4));
@@ -798,6 +824,11 @@ export class TreeRenderer {
   update(time, cam) {
     this.windU.uTime.value = time;
     if (!this.world) return;
+    const driven = (this.world.trees ?? []).some((t) => t.foliage);
+    if (driven !== !!this.foliageDriven) {
+      this.foliageDriven = driven;
+      for (const sp of Object.keys(this.leafU)) this.tintLeaves(sp);
+    }
     if (cam) this.lod(cam);
     for (const it of this.items) if (it.t?.fall) this.fall(it);
     const tick = Math.floor(time * 2);

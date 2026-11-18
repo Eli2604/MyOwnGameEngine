@@ -1,3 +1,4 @@
+import { rustleOf } from '../sim/foliage.js';
 import { loadOperatorAssets, OperatorFigure } from '../operator/rig.js';
 import { canTakedown } from '../ai/takedown.js';
 import * as THREE from 'three';
@@ -2182,6 +2183,8 @@ export class Walkthrough {
       fireVersion: sim.fireAudio?.version,
       wind: { speed: sim.weather?.windSpeed ?? 0 },
       rain: sim.weather?.rain ?? 0,
+      // the trees round you rustling, the leaves skittering (sim/foliage.js; a few times a second)
+      rustle: (this.rustleT = (this.rustleT ?? 0) + 1) % 10 === 0 || !this.rustleV ? (this.rustleV = rustleOf(w, head, sim.weather)) : this.rustleV,
       underwater: !!this.underwater,
       indoors: !!sim.world.vacuum || (this.indoorsT = (this.indoorsT ?? 0) + 1) % 30 === 0 ? (this.indoorsV = roofedAt(sim, head)) : this.indoorsV,
       lineOfSight: (a, b) => sim.ai?.sees ? sim.ai.sees(a, [b[0], b[1] + 0.3, b[2]]) : true,

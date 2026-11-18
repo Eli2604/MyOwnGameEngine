@@ -55,7 +55,7 @@ export const CASTLE_HILL = { c: [128, 39], r: 15, level: 9 };
 /** The temple's mountain east of the forest valley: a level oval summit (the temple on it), steep flanks. */
 export const TEMPLE_MOUNT = { c: [156, 58], rx: 11.5, rz: 8, level: 12, slope: 1.05 };
 /** The temple's place on the summit (models/temple.js templeObject). */
-export const TEMPLE = { origin: [143, 8, 47], size: [26, 18, 24], h: 0.25 };
+export const TEMPLE = { origin: [145, 8, 47], size: [25, 18, 24], h: 0.25 };
 // (where the smithy and the forest stand on the level ground: their floors a voxel up from their origin)
 SMITHY.origin[1] = SEA_Y + PLAZA.level - SMITHY.h;
 FOREST.origin[1] = SEA_Y + VALLEY.level - FOREST.h;
