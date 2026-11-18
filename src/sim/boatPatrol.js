@@ -1,4 +1,4 @@
-import { boardSeat, makeFast, row, initBoat } from './boats.js';
+import { boardSeat, row, initBoat } from './boats.js';
 import { clockHours } from '../ai/patrol.js';
 import { hostile, sideOf, PLAYER_SIDE } from '../ai/sides.js';
 
@@ -11,10 +11,11 @@ import { hostile, sideOf, PLAYER_SIDE } from '../ai/sides.js';
  *    lies (a jetty). It goes round them in order and back to the first (on a river: up one side of
  *    it, back down the other), its helmsman motoring (or rowing) it there (sim/boats.js f.row.goal:
  *    he steers for each, slows as he comes up to it).
- *  - Its stops: at the first (its berth) it is made fast and lies there `pause` s; at the turn
+ *  - Its stops: at the first (its berth, by the jetty) it lies `pause` s; at the turn
  *    (the waypoint furthest from its berth) it lies to for `turnPause` s, its helmsman looking
  *    round. By the sky's clock (sim/sky.js, when it runs) it goes out only between `dayFrom` and
- *    `dayTo` (hours): outside them it goes back to its berth and stays there, made fast.
+ *    `dayTo` (hours): outside them it goes back to its berth and stays there. Stuck under way (against a bank,
+ *    its oars fouling it: hardly moving for UNSTICK_S s) he backs water a few strokes and goes on.
  *  - Its helmsman: a soldier of its side, seated and posed at the helm (sim/boatCrew.js); neither
  *    the guard AI nor a squad's moves him (ai/enemies.js leaves out `boatPatrol`). Under way he looks
  *    from one bank to the other and back (his eyes: `lookAt`, ai/perception.js).
@@ -26,9 +27,11 @@ import { hostile, sideOf, PLAYER_SIDE } from '../ai/sides.js';
  *
  * f.patrol (from the model): { lap, dayFrom, dayTo, pause, turnPause, unit, side }; its state on it
  * as it goes: { pts (world [x, z]), k (the waypoint it is making for), hold (until, s), turn (the
- * index of the turn), man, anchor (its berth), contact { t, p, said } }.
+ * index of the turn), man, contact { t, p, said }, was / backUntil (stuck: backing off) }.
  */
-export const BOAT_PATROL = { radius: 3, look: 4, lostAfter: 12, reportEvery: 25, seen: 45 };
+export const BOAT_PATROL = { radius: 3, look: 4, lostAfter: 12, reportEvery: 25 };
+/** Hardly moving this long under way (s): stuck; it backs water this long (s). */
+export const UNSTICK_S = 6, BACK_S = 3;
 
 /** Every boat on patrol, one step (after the AI, before the boats are stepped: sim/buoyancy.js). */
 export function stepBoatPatrols(sim, dt) {
@@ -91,7 +94,6 @@ export function stepBoatPatrol(sim, f, dt) {
     if (P.pts.length < 2) return;
     P.k = 0;
     P.turn = turnOf(P.pts);
-    P.anchor = f.mooring?.anchor?.slice() ?? null;
     P.hold = 0;
     P.laps = 0;
     P.held = -1;
@@ -131,35 +133,58 @@ export function stepBoatPatrol(sim, f, dt) {
   if (P.state === 'contact') {
     // (lost you: on to the waypoint it was making for)
     P.state = 'under way';
-    if (P.hold <= now) f.row.goal = { p: P.pts[P.k].slice(), radius: BOAT_PATROL.radius };
+    if (P.hold <= now) f.row.goal = { p: P.pts[P.k].slice(), radius: radiusOf(P, P.k) };
   }
-  // --- off duty (the clock outside its hours): back to the berth and made fast there
+  // --- off duty (the clock outside its hours): back to the berth and kept there
   const duty = onDuty(sim, P);
   const at = P.pts[P.k];
   const dist = Math.hypot(at[0] - b.X, at[1] - b.Z);
   if (!duty && P.k !== 0) {
     P.k = 0;
     P.hold = 0;
-    f.row.goal = { p: P.pts[0].slice(), radius: BOAT_PATROL.radius };
+    f.row.goal = { p: P.pts[0].slice(), radius: radiusOf(P, 0) };
   }
   // --- lying at a stop (its berth, the turn)
-  if (P.hold > now || (!duty && P.k === 0 && !f.row.goal)) {
+  if (P.hold > now || (!duty && P.k === 0 && P.state === 'berthed')) {
+    // (lying at a stop: he holds her there with the oars, the wind and the drift taken off, and
+    // brings her bow round the way she will go on: off the bank, no turn to make in the narrows)
+    f.mooring = null;
     f.row.goal = null;
     row(f, 0, 0);
+    holdWater(f, P.pts[(P.k + 1) % P.pts.length], dt);
     look(f, m, now, P.k === 0 ? 0.6 : 1);
     P.state = P.k === 0 ? 'berthed' : 'turn';
     return;
   }
+  // --- stuck under way (against a bank, its oars fouling it): back water a few strokes, then on
+  if (P.backUntil > now) {
+    f.row.goal = null;
+    row(f, -0.8, 0);
+    return;
+  }
+  if (P.backUntil) {
+    P.backUntil = 0;
+    f.row.goal = { p: at.slice(), radius: radiusOf(P, P.k) };
+  }
+  // (where it was UNSTICK_S s ago: hardly moved and hardly turned since, under way, it is stuck)
+  if (P.state === 'under way' && f.row.goal) {
+    if (!P.was || now - P.was.t >= UNSTICK_S) {
+      if (P.was && Math.hypot(b.X - P.was.x, b.Z - P.was.z) < 0.4 && Math.abs(b.yaw - P.was.yaw) < 0.2) {
+        P.backUntil = now + BACK_S;
+        P.unstuck = (P.unstuck ?? 0) + 1;
+      }
+      P.was = { t: now, x: b.X, z: b.Z, yaw: b.yaw };
+    }
+  } else P.was = null;
   // --- under way: arrived at the waypoint it was making for (sim/boats.js clears the goal)?
-  if (!f.row.goal && P.state !== 'under way') {
-    // (setting off: from the berth, or on from the turn)
+  if (P.state !== 'under way' && (duty || P.k !== 0)) {
+    // (setting off: from the berth, or on from the turn; the stop over)
     P.state = 'under way';
     P.k = (P.k + 1) % P.pts.length;
-    f.row.goal = { p: P.pts[P.k].slice(), radius: BOAT_PATROL.radius };
-  } else if (!f.row.goal || dist < BOAT_PATROL.radius) {
+    f.row.goal = { p: P.pts[P.k].slice(), radius: radiusOf(P, P.k) };
+  } else if (!f.row.goal || dist < radiusOf(P, P.k)) {
     if (P.k === 0) {
-      // back at its berth: made fast, it lies there a while (or the night)
-      if (P.anchor) makeFast(f, P.anchor);
+      // back at its berth: it lies there a while (or the night)
       P.hold = now + (P.pause ?? 60);
       P.state = 'berthed';
       P.laps = (P.laps ?? 0) + 1;
@@ -174,10 +199,26 @@ export function stepBoatPatrol(sim, f, dt) {
       return;
     }
     P.k = (P.k + 1) % P.pts.length;
-    f.row.goal = { p: P.pts[P.k].slice(), radius: BOAT_PATROL.radius };
+    f.row.goal = { p: P.pts[P.k].slice(), radius: radiusOf(P, P.k) };
   }
   P.state = 'under way';
   look(f, m, now, 1);
+}
+
+/** How close it comes to a waypoint: its stops (the berth, the turn) closer. */
+const radiusOf = (P, k) => (k === 0 || k === P.turn ? 1.5 : BOAT_PATROL.radius);
+
+
+/** Held at a stop: her way taken off, her bow brought round towards q ([x, z]) at a slow turn. */
+function holdWater(f, q, dt) {
+  const b = f.body;
+  const k = Math.exp(-1.5 * dt);
+  b.vx = (b.vx ?? 0) * k;
+  b.vz = (b.vz ?? 0) * k;
+  // (her bow along (cos yaw, -sin yaw))
+  let d = Math.atan2(-(q[1] - b.Z), q[0] - b.X) - b.yaw;
+  d = Math.atan2(Math.sin(d), Math.cos(d));
+  b.wy = Math.max(-0.35, Math.min(0.35, d * 0.8));
 }
 
 /** His eyes from one bank to the other and back (a few seconds each), a little ahead of the boat. */

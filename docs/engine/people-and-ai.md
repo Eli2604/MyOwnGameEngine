@@ -525,12 +525,12 @@ east between two banks of rainforest (the south bank its own strip of land down 
 fire, sandbags, a jetty, a footbridge on piles to the south bank).
 - **A day trip** is a drawn patrol path (`ai/patrol.js`, back and forth) with two new stop options:
   `till8` holds the leader there till that time of day by the sky's clock (from when he gets there
-  to the next time the clock shows it; got there late, more than LATE_H = 18 h short of the next
-  one, it is only the stop's pause; with the clock standing still, the pause), and `halt`: while he
+  to the next time the clock shows it; got there late, more than LATE_H = 20 h short of the next
+  one, it is only the stop’s pause; with the clock standing still, the pause), and `halt`: while he
   holds there the others take a ring of 4 m round him, each facing out, every other one down on a
   knee (sentries). Alpha leaves the camp at 08:00, Bravo at 08:15 over the bridge; both go upstream
   on their own bank in file (a rifleman on point, the leader, the gunner, the rear guard, who faces
-  back whenever the file stops), halt at their turn till 13:00 and come back to the camp, where the
+  back whenever the file stops), halt at their turn till 15:30 and come back to the camp, where the
   stop till 08:00 keeps them for the night. The patrol panel shows and edits both (pause, hold
   till, halt per waypoint).
 - **Their bank**: a guard's route (`ai/enemies.js` findPath) wades nothing deeper than 0.6 m and pays
@@ -545,8 +545,8 @@ fire, sandbags, a jetty, a footbridge on piles to the south bank).
   `sim/dogs.js`), nose down; when the file stops it sits by its handler. What it scents (downwind
   of you, far) or sees, it goes to and indicates, and its squad looks into it. Squads take no notice
   of a rabbit's thump or a snake's hiss (the host's `noises`).
-- **The boat** (`sim/boatPatrol.js`; a rowing or motor boat with a route drawn, `lap`, and
-  `crewMen`): a soldier at its helm (seated, posed, held there: no guard or squad AI moves him)
+- **The boat** (`sim/boatPatrol.js`; here a rowing boat (it turns on the spot in the narrow river), any rowing or motor boat with a route drawn, `lap`, and
+  `crewMen`): a soldier at its oars or helm (seated, posed, held there: no guard or squad AI moves him)
   takes it from its berth at the jetty up the river to the turn and back down the other side,
   between `dayFrom` and `dayTo` (07:30-18:30), made fast at the jetty between rounds, lying to at
   the turn; under way he looks from bank to bank. Seeing you, he throttles back, lies to, takes up

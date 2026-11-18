@@ -338,11 +338,11 @@ const FOREST_BANDS = [
  * north one.
  *  - Alpha (left bank: four and their dog, Rex, ranging ahead of the point man; the leader, second
  *    in the file, its handler): out of the camp at 08:00 upstream along the north bank through the
- *    rainforest, a halt at the turn till 13:00 (sentries round the leader), back to the camp by the
+ *    rainforest, a halt at the turn till 15:30 (sentries round the leader), back to the camp by the
  *    evening, where they stay the night (a stop till 08:00: ai/patrol.js `till`).
  *  - Bravo (right bank: four, no dog): over the footbridge at 08:15, upstream along the south bank,
  *    the same halt, back over the bridge.
- *  - The boat: a motor boat at the jetty, a soldier at its helm, up the river to the turn and back
+ *  - The boat: a rowing boat at the jetty, a soldier at its oars, up the river to the turn and back
  *    between 07:30 and 18:30, lying at the jetty between rounds (sim/boatPatrol.js); what he sees he
  *    reports on the radio to Alpha and Bravo.
  * Their paths are drawn (the patrol panel: their patrolPath, the boat's lap) and can be edited there.
@@ -358,13 +358,13 @@ export const RIVER_PATROLS = (() => {
   return {
     alpha: { start: [156.4, 136.6], pts: north },
     bravo: { start: [163.6, 136.6], pts: [[162, 137.9], [162, 156.1], [156, 155.6], ...south] },
-    boat: { berth: [154.3, 145.4], turn: [107, +riverZ(107).toFixed(2)], up, down: up.map(([x, z]) => [x, +(z + 0.8).toFixed(2)]).reverse() },
+    boat: { berth: [153, 145.5], turn: [107, +riverZ(107).toFixed(2)], up, down: up.map(([x, z]) => [x, +(z + 0.8).toFixed(2)]).reverse() },
   };
 })();
 /** A squad's path as its patrolPath text (in its own frame: from its start): the camp, the way out, the turn. */
 function dayTrip(start, pts, leave) {
   const rel = ([x, z]) => `${+(x - start[0]).toFixed(2)},${+(z - start[1]).toFixed(2)}`;
-  return [`0,0 ${leave} halt 30s`, ...pts.slice(0, -1).map((q) => `${rel(q)} patrol`), `${rel(pts[pts.length - 1])} till13 halt look 60s patrol`].join('; ');
+  return [`0,0 ${leave} halt 30s`, ...pts.slice(0, -1).map((q) => `${rel(q)} patrol`), `${rel(pts[pts.length - 1])} till15:30 halt look 60s patrol`].join('; ');
 }
 function riverPatrolObjects(P) {
   const L = (x, z) => local(P, x, z);
@@ -404,8 +404,8 @@ function riverPatrolObjects(P) {
     at(P, R.alpha.start[0] + 0.8, R.alpha.start[1] + 1, { type: 'dog', params: { name: 'Rex', breed: 'shepherd', side: 'red', unit: 'Alpha', start: 'range', handler: 1 } }),
     team('Bravo', R.bravo.start, dayTrip(R.bravo.start, R.bravo.pts, 'till8:15')),
     {
-      type: 'motorBoat',
-      params: { side: 'red', crewMen: 1, label: 'Patrol boat', hullColor: '#4b5a46', insideColor: '#7d8572', stripeColor: '#2a3326', motorPower: 3, moored: true, mooring: 1.5, unit: 'Boat', lap, dayFrom: 7.5, dayTo: 18.5, patrolPause: 90, turnPause: 30 },
+      type: 'rowBoat',
+      params: { side: 'red', crewMen: 1, label: 'Patrol boat', length: 3.4, beam: 1.3, thwarts: 2, hullColor: '#4b5a46', insideColor: '#7d8572', stripeColor: '#2a3326', moored: true, mooring: 1.5, unit: 'Boat', lap, dayFrom: 7.5, dayTo: 18.5, patrolPause: 90, turnPause: 30 },
       x: L(bx, bz)[0], z: L(bx, bz)[1], y: sea, rotation: 180,
     },
   ];

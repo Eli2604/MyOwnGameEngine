@@ -154,10 +154,10 @@ export const CAMP_NIGHT = w({ ambient: 12, humidity: 0.7, windSpeed: 4, windDir:
 /**
  * Dawn on the great forest's river (?scenario=riverPatrol): the patrols' camp at 07:45 on the
  * Fantasy world's late-summer day, warm and humid, still; the sky's clock running a minute a
- * second, so the day trips (out at 08:00, the halt till 13:00, back by the evening) go by in
+ * second, so the day trips (out at 08:00, the halt till 15:30, back by the evening) go by in
  * minutes (ai/patrol.js `till`, sim/boatPatrol.js).
  */
-export const RIVER_DAWN = w({ ambient: 22, humidity: 0.85, windSpeed: 1.5, windDir: 250, day: 245, time: 7.75, clock: 'running', timeSpeed: 60, sunshine: 0.7, fog: 0.1 });
+export const RIVER_DAWN = w({ ambient: 22, humidity: 0.85, windSpeed: 1.2, windDir: 270, day: 245, time: 7.75, clock: 'running', timeSpeed: 60, sunshine: 0.7, fog: 0.1 });
 export const WEATHERS = { LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN, CAMP_NIGHT, RIVER_DAWN };
 function lakesideObjects({ boatTo = '', boatLabel = 'Boat', ferryTo = '', ferryLabel = 'Boat' } = {}) {
   return [

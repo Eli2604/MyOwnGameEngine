@@ -291,7 +291,7 @@ export function clockHours(W) {
  * null when that is more than LATE_H away: they got there late (past 13:00 for a halt till 13:00),
  * and do not wait for the next day's.
  */
-export const LATE_H = 18;
+export const LATE_H = 20;
 export function nextClock(from, until) {
   let t = Math.floor(from / 24) * 24 + until;
   if (t <= from + 1e-6) t += 24;
