@@ -162,17 +162,22 @@ export class CarRenderer {
       m.group.rotation.set(c.rollG ?? 0, c.yaw, c.pitchG ?? 0);
       m.body.rotation.set(c.rollS ?? 0, 0, c.pitchS ?? 0);
       // the SUV: its dents in the mesh, the parts gone off it (sim/suvParts.js, render/suvParts.js)
-      if (c.parts) {
-        const D = dentsOf(c);
-        const off = Object.entries(c.parts).filter(([, st]) => !st.attached).length;
-        if (D.ver !== m.dentVer || off !== m.offN) {
-          m.dentVer = D.ver;
+      // any car: its nose or tail crushed in a crash (sim/suvParts.js crashDamage: c.wreck.dents)
+      if (c.parts || c.wreck?.dents) {
+        const D = c.parts ? dentsOf(c) : { list: [], ver: 0 };
+        const crushed = c.wreck?.dents ?? [];
+        const ver = D.ver + 1000 * (c.wreck?.dentN ?? 0);
+        const off = c.parts ? Object.entries(c.parts).filter(([, st]) => !st.attached).length : 0;
+        if (ver !== m.dentVer || off !== m.offN) {
+          m.dentVer = ver;
           m.offN = off;
-          applyDents(m.body, D.list);
-          if (!m.parts) hideParts(m.body, SUV_PARTS.filter((P) => c.parts[P.id] && !c.parts[P.id].attached).map((P) => P.box));
+          applyDents(m.body, crushed.length ? D.list.concat(crushed) : D.list);
+          if (c.parts && !m.parts) hideParts(m.body, SUV_PARTS.filter((P) => c.parts[P.id] && !c.parts[P.id].attached).map((P) => P.box));
         }
         if (m.parts) poseSuvParts(m, c);
       }
+      // the windscreen burst (sim/occupants.js: someone went through it): crazed white, holed
+      if (c.windscreen === 'burst' && !m.crazed) m.crazed = crazeWindscreen(m, c);
       for (const wl of m.wheels) {
         wl.steer.rotation.y = wl.front ? c.steer : 0;
         wl.spin.rotation.z = -(wl.front ? c.spinF : c.spinR);
@@ -328,4 +333,88 @@ export class CarRenderer {
     fig.setPhase(anim === 'carDrive' ? wheelPhase(c.wheelAngle ?? 0) : null);
     fig.update(dt);
   }
+}
+
+/**
+ * A burst windscreen drawn over the car's (m: its mesh; c: the car): a pane of crazed laminated
+ * glass, milky with a spider's web of cracks round where he went through, holed there. The SUV's
+ * windscreen from its glasshouse's lines (rig/suvMesh.js BODY); any other car's the front face of
+ * its glass. Returns the pane (added to m.body).
+ */
+function crazeWindscreen(m, c) {
+  let foot, top, hf, ht;
+  if (c.spec?.dyn === 'multibody') {
+    foot = [1.075, 1.045];
+    top = [0.27, 1.575];
+    hf = 0.85;
+    ht = 0.69;
+  } else {
+    m.body.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(m.body.matrixWorld).invert();
+    const box = new THREE.Box3();
+    for (const g of m.glass ?? []) {
+      if (!g.geometry) continue;
+      g.geometry.computeBoundingBox();
+      box.union(g.geometry.boundingBox.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, g.matrixWorld)));
+    }
+    if (box.isEmpty()) return true;
+    const h = box.max.y - box.min.y;
+    foot = [box.max.x + 0.012, box.min.y + 0.08 * h];
+    top = [box.max.x + 0.012 - 0.12 * h, box.max.y - 0.04 * h];
+    hf = ht = ((box.max.z - box.min.z) / 2) * 0.96;
+  }
+  const geo = new THREE.BufferGeometry();
+  // (a hair outside the glass: from the foot, left to right, to the top)
+  geo.setAttribute('position', new THREE.Float32BufferAttribute([foot[0] + 0.01, foot[1], -hf, foot[0] + 0.01, foot[1], hf, top[0] + 0.01, top[1], ht, top[0] + 0.01, top[1], -ht], 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  geo.computeVertexNormals();
+  const pane = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: crazedTexture(), transparent: true, depthWrite: false, roughness: 0.6, metalness: 0, side: THREE.DoubleSide }));
+  pane.castShadow = false;
+  m.body.add(pane);
+  return pane;
+}
+
+/** The crazed glass: milky, cracks out from the hole (the driver's side: u 0.3) and rings round it. */
+function crazedTexture() {
+  const N = 256;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const g = cv.getContext('2d');
+  g.fillStyle = 'rgba(222,230,234,0.5)';
+  g.fillRect(0, 0, N, N);
+  const cx = 0.3 * N, cy = 0.55 * N;
+  g.strokeStyle = 'rgba(255,255,255,0.95)';
+  g.lineWidth = 1.2;
+  const rays = 30;
+  for (let k = 0; k < rays; k++) {
+    let a = (k / rays) * Math.PI * 2 + Math.random() * 0.15, x = cx, y = cy;
+    g.beginPath();
+    g.moveTo(x, y);
+    for (let s = 0; s < 14; s++) {
+      a += (Math.random() - 0.5) * 0.35;
+      x += Math.cos(a) * 14;
+      y += Math.sin(a) * 14;
+      g.lineTo(x, y);
+    }
+    g.stroke();
+  }
+  for (let r = 18; r < N * 0.7; r += 14 + Math.random() * 16) {
+    g.beginPath();
+    for (let k = 0; k <= 40; k++) {
+      const a = (k / 40) * Math.PI * 2, rr = r * (0.85 + 0.3 * Math.random());
+      g[k ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+    }
+    g.globalAlpha = 0.7;
+    g.stroke();
+    g.globalAlpha = 1;
+  }
+  // the hole he went through
+  g.globalCompositeOperation = 'destination-out';
+  g.beginPath();
+  g.ellipse(cx, cy, 30, 24, 0, 0, Math.PI * 2);
+  g.fill();
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }

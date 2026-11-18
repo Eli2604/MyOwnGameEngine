@@ -179,7 +179,7 @@ export { toWorldDir };
  * A crash (sim/occupants.js crashWatch: the Δv of its pulse, forwards or backwards, the point it
  * hit: sim/cars.js c.lastHit) on what makes a vehicle go: any car, the SUV, a truck, a tank (the
  * dents and the parts torn off are suvImpact's, above; this is what is behind them). By the Δv
- * over the vehicle's toughness (a truck's frame 1.3×, a tank's hull 8×: a wall hardly slows it):
+ * (a tank's: over its hull's toughness, 8×; and a wall hardly slows it):
  *
  *  - the crumple zone crushed (~4 cm per m/s: a 56 km/h barrier test stoves in ~0.6 m), c.wreck.crush;
  *  - the radiator holed (frontal, ≥ 6 m/s): the coolant runs out (the SUV's c.coolantLeak: it runs
@@ -200,7 +200,8 @@ export const CRASH_HARM = { radiator: 6, airbag: 6, engine: 9, bent: 4.5, broken
 /** The harm of a crash of Δv dv (m/s; dir +1 forwards, −1 backwards; hit: { p } world) to c. Returns c.wreck. */
 export function crashDamage(c, { dv, dir = 1, hit = null }) {
   const S = c.spec ?? {};
-  const tough = S.tracked ? 8 : S.heavy ? 1.3 : 1;
+  // (the Δv is what the structure takes: a heavy car's crumple zone is as stiff as its weight needs; a tank's hull is armour)
+  const tough = S.tracked ? 8 : 1;
   const d = dv / tough;
   const H = CRASH_HARM;
   const W = (c.wreck ??= { crush: 0, crushRear: 0, radiator: false, engine: false, airbags: false, wheels: [0, 0, 0, 0], vmax: Infinity, pull: 0, drag: 0, steam: 0, smoke: 0, crashes: 0, worstDv: 0 });

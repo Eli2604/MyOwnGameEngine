@@ -5,6 +5,7 @@ import { SHARD_KINDS, MAX_SHARDS } from './windows.js';
 import { impact } from './impact.js';
 import { crashDamage, stepWreck } from './suvParts.js';
 import { BODY, ROLL } from '../ai/thrown.js';
+import { thrownHost } from './thrown.js';
 
 /**
  * The people in a vehicle (PLAN3 W).
@@ -245,11 +246,15 @@ function eject(sim, c, s, m, u0, dv) {
   m.inCar = null;
   const fwd = [Math.cos(c.yaw), -Math.sin(c.yaw)];
   const v0 = u0 * 0.85;
-  // his hips at the windscreen (in front of his seat, over the dash)
+  // the glass where he goes through it; his body (a ball round his hips) from just out of it, over
+  // the bonnet, clear of the car's own voxels (and anything else there: up till it is free)
   const ws = carToWorld(c, [(c.spec?.L ?? 4.5) * 0.18, (s.at[1] ?? 0.9) + 0.35, s.at[2] * 0.6]);
+  const out = carToWorld(c, [(c.spec?.L ?? 4.5) * 0.3, (s.at[1] ?? 0.9) + 0.45, s.at[2] * 0.6]);
+  const host = w.mat ? thrownHost(sim) : null;
+  for (let k = 0; host && k < 12 && clash(host, out); k++) out[1] += 0.1;
   const v = [fwd[0] * v0, 1.5 + v0 * 0.12, fwd[1] * v0];
-  m.p = [ws[0], ws[1] - BODY.hipsUp, ws[2]];
-  m.thrown = { kind: 'ejected', phase: 'air', start: now, at: now, dir: fwd.slice(), c: ws.slice(), v: v.slice(), power: 1, from: c.y ?? 0, downUntil: now + 4, rolled: 0, walls: 0, landings: 0 };
+  m.p = [out[0], out[1] - BODY.hipsUp, out[2]];
+  m.thrown = { kind: 'ejected', phase: 'air', start: now, at: now, dir: fwd.slice(), c: out.slice(), v: v.slice(), power: 1, from: c.y ?? 0, downUntil: now + 4, rolled: 0, walls: 0, landings: 0 };
   m.limp = { v: v.slice() };
   m.ejected = { car: c.id ?? c.label, t: 0, landed: false, seen: 0 };
   m.moving = false;
@@ -257,6 +262,8 @@ function eject(sim, c, s, m, u0, dv) {
   burstWindscreen(sim, c, ws, v);
   (w.events ??= []).push({ type: 'ejected', pos: ws.slice(), time: now, name: m.name ?? 'a man', dv });
 }
+
+const clash = (host, c, r = BODY.r) => host.solid(c[0], c[1], c[2]) || host.solid(c[0] + r, c[1], c[2]) || host.solid(c[0] - r, c[1], c[2]) || host.solid(c[0], c[1], c[2] + r) || host.solid(c[0], c[1], c[2] - r) || host.solid(c[0], c[1] - r, c[2]);
 
 /** The windscreen burst: its glass flying on with what went through it (laminated: in sheets and crumbs). */
 function burstWindscreen(sim, c, at, v) {
