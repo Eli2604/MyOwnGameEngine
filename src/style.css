@@ -1117,3 +1117,131 @@ body[data-mode='play']:not(.gm-open) #gameMenuButton { display: block; }
 #gameMenu .gm-row select { max-width: 55%; min-width: 0; }
 #gameMenu .gm-row input[type='checkbox'] { width: 18px; height: 18px; flex: none; }
 #gameMenu input[type='range'] { accent-color: #e8673a; }
+
+/* the Terrain mode (editor/terrainMode.js): a roomy panel on the left, the view from above beside it */
+#terrainMode {
+  position: fixed;
+  top: 48px;
+  left: 8px;
+  width: 350px;
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 8px;
+  z-index: 10;
+  font-size: 12px;
+}
+#terrainMode h3 {
+  margin: 2px 4px 8px;
+  font-size: 14px;
+  color: var(--accent);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+#terrainMode .muted {
+  color: var(--muted);
+  font-weight: normal;
+}
+#terrainMode .small {
+  font-size: 11px;
+  margin: 4px 4px 8px;
+}
+#terrainMode .hint {
+  color: var(--muted);
+  margin: 6px 4px;
+  min-height: 1em;
+}
+#terrainMode select {
+  width: 100%;
+  margin-bottom: 6px;
+  font: inherit;
+}
+#terrainMode .row,
+#terrainMode .tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#terrainMode .tools button {
+  flex: 1 0 28%;
+}
+#terrainMode button {
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+#terrainMode button.on {
+  background: rgba(255, 154, 74, 0.35);
+  border-color: var(--accent);
+}
+#terrainMode button.wide {
+  width: 100%;
+}
+#terrainMode .gui .lil-gui {
+  --width: 100%;
+  width: 100%;
+}
+#terrainMode .terrainAreas {
+  padding: 4px 6px 6px;
+}
+#terrainMode .terrainAreas .row {
+  flex-wrap: nowrap;
+  gap: 2px;
+  align-items: stretch;
+}
+#terrainMode .terrainAreas .row button {
+  flex: none;
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+}
+#terrainMode .terrainAreas .row button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+#terrainMode .terrainAreas .row .name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 5px;
+  text-align: left;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#terrainMode .terrainAreas .row.on {
+  background: rgba(255, 154, 74, 0.25);
+  border-radius: 4px;
+}
+#terrainMode .terrainAreas .row.off .name {
+  opacity: 0.5;
+  text-decoration: line-through;
+}
+#terrainMode .terrainAreas .n,
+#terrainMode .terrainAreas .x {
+  color: var(--muted);
+}
+#terrainMode .terrainAreas .tag {
+  font-size: 11px;
+  color: var(--muted);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  padding: 0 4px;
+}
+#terrainMode .terrainAreas .add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+#terrainMode .terrainAreas .add button {
+  flex: 1 0 auto;
+}
+body[data-mode='terrain'] #toolhint {
+  display: none;
+}

@@ -1436,7 +1436,7 @@ document.body.dataset.mode ||= editor.mode; // (already in Play: setMode had not
 // ...&mode=edit / rig / camp (and the old pages' scenarios: the rig, the drone camp)
 {
   const m = qs.get('mode') ?? pageMode(qs.get('scenario'));
-  if (['edit', 'rig', 'camp'].includes(m)) editor.setMode(m);
+  if (['edit', 'rig', 'camp', 'terrain'].includes(m)) editor.setMode(m);
 }
 requestAnimationFrame(frame);
 

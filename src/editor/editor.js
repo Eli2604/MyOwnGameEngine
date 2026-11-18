@@ -11,6 +11,9 @@
  *               fire team in formation), the dragon (acts, wing damage, hit zones), a car, a jet,
  *               a boat (acts, hit parts). The soldier's and dragon's hit zone tables are the ones
  *               the world's hit tests use: edits apply when you play.
+ *   Terrain     the world's ground from above (editor/terrainMode.js): its terrain's areas with
+ *               handles in the view, brushes (raise, lower, smooth, flatten, noise, paint a
+ *               surface, plant vegetation, erase), roads, water; tilted to look at it in 3D.
  *
  * Scenes: the built-in scenarios, scenes saved in this browser (localStorage), a new empty one,
  * JSON import / export. The drone camp, a world of another scale (a swarm over kilometres of
@@ -32,6 +35,7 @@ import { rigTargetFor, RIG_TYPES, RIG_BUTTON } from '../rig/objects.js';
 import { recordToPose, poseToRecord, applyRecord } from './gizmoPose.js';
 import { flattenObjects, toLocal, isPlace, kidsOf, uniquifyPlaces, placeKeys } from '../models/composite.js';
 import { TerrainEditing } from './terrainPanel.js';
+import { TerrainMode } from './terrainMode.js';
 import { PatrolEditing } from './patrolPanel.js';
 import { CinemaEditing } from './cinemaPanel.js';
 import { squadFolders, guardFolders, remember } from './settingsPanel.js';
@@ -167,6 +171,8 @@ export class Editor {
     this.patrol = new PatrolEditing(this);
     // film cameras: drawn with their view and path, their lens and keys, the movie (editor/cinemaPanel.js)
     this.cinema = new CinemaEditing(this);
+    // the Terrain mode: the ground from above, its areas, brushes and roads (editor/terrainMode.js)
+    this.terrainMode = new TerrainMode(this);
     // picking in the view (a click without a drag, so orbiting still works)
     const cv = v.renderer.domElement;
     cv.addEventListener('pointerdown', (e) => {
@@ -189,7 +195,7 @@ export class Editor {
     this.sceneBtn = el('button', { class: 'scene', title: 'Open a scene, save this one, start a new one', onclick: () => this.toggleMenu() }, 'Scene ▾');
     bar.append(
       el('span', { class: 'brand' }, 'World editor'),
-      el('div', { class: 'modes' }, btn('play', '▶ Play', 'Run the world: tools, walk-in, squads, fire (P)'), btn('edit', '✎ Edit world', 'Place, move, turn and set up objects (E)'), btn('rig', '🦴 Rig', 'Characters and vehicles (soldier, squad, dragon, car, jet, boat): their animations and hit zones (R)'), btn('story', '📖 Story', 'The storylines: scenes, moments, endings and the choices between them, run in Play')),
+      el('div', { class: 'modes' }, btn('play', '▶ Play', 'Run the world: tools, walk-in, squads, fire (P)'), btn('edit', '✎ Edit world', 'Place, move, turn and set up objects (E)'), btn('rig', '🦴 Rig', 'Characters and vehicles (soldier, squad, dragon, car, jet, boat): their animations and hit zones (R)'), btn('story', '📖 Story', 'The storylines: scenes, moments, endings and the choices between them, run in Play'), btn('terrain', '⛰ Terrain', 'The ground from above: its areas, brushes (raise, lower, smooth, flatten, noise, paint, plant), roads, water')),
       this.sceneBtn,
     );
     this.menu = el('div', { id: 'sceneMenu', hidden: true });
@@ -223,7 +229,9 @@ export class Editor {
     this.palette.hidden = true;
     this.gizmo.enabled = editing && this.sel >= 0;
     this.gizmoHelper.visible = this.gizmo.enabled;
-    this.terrain.group.visible = editing;
+    this.terrain.group.visible = editing || m === 'terrain';
+    // the Terrain mode (editor/terrainMode.js): the ground from above, its areas and brushes
+    if (prev === 'terrain') this.terrainMode.leave();
     this.patrol.setMode(m);
     this.cinema.setMode(m);
     this.box.visible = editing && this.sel >= 0;
@@ -237,9 +245,16 @@ export class Editor {
       this.refresh();
       this.setHint('Click an object to select it · drag the arrows to move, the ring to turn · Del removes · Ctrl+D duplicates · Ctrl+Z undo');
     } else this.setHint(null);
+    if (m === 'terrain') {
+      if (C.walk.active) C.walk.exit();
+      C.setTool('inspect');
+      if (prev === 'play') C.restart();
+      C.state.running = false;
+      this.terrainMode.enter();
+    }
     if (m === 'play') {
       C.state.running = true;
-      if (prev === 'edit') C.restart();
+      if (prev === 'edit' || prev === 'terrain') C.restart();
     }
     C.view.paused = m === 'rig' || m === 'camp' || m === 'story';
     this.stageRoot.hidden = !(m === 'rig' || m === 'camp' || m === 'story');
@@ -378,7 +393,7 @@ export class Editor {
   }
 
   worldMode() {
-    return this.mode === 'edit' ? 'edit' : 'play';
+    return this.mode === 'edit' || this.mode === 'terrain' ? this.mode : 'play';
   }
 
   open(desc, key) {
@@ -388,8 +403,9 @@ export class Editor {
     this.select(-1);
     this.undo.length = this.redo.length = 0;
     C.load(desc);
-    if (this.mode === 'edit') C.state.running = false;
+    if (this.mode === 'edit' || this.mode === 'terrain') C.state.running = false;
     this.refresh();
+    if (this.mode === 'terrain') this.terrainMode.refresh(), this.terrainMode.fit();
   }
 
   newScene() {
@@ -597,7 +613,10 @@ export class Editor {
     }
     if (ob.type === 'squad') refresh = squadFolders(gui, ob, change, () => this.buildProps(), { world: () => this.ctx.sim?.world, index: this.sel });
     else if (ob.type === 'enemy') refresh = guardFolders(gui, ob);
-    if (ob.type === 'terrain') this.terrain.folder(gui, ob, change);
+    if (ob.type === 'terrain') {
+      this.terrain.folder(gui, ob, change);
+      gui.add({ open: () => this.setMode('terrain') }, 'open').name('⛰ Open in Terrain mode (from above, brushes, roads)');
+    }
     this.patrol.folder(gui, ob); // (a squad's, a guard post's: its drawn patrol)
     if (RIG_TYPES[ob.type] && rigTargetFor(ob)) gui.add({ rig: () => this.setMode('rig', this.rigTarget()) }, 'rig').name(RIG_BUTTON[RIG_TYPES[ob.type]]);
   }
@@ -789,6 +808,7 @@ export class Editor {
     this.patrol.draw();
     this.cinema.draw();
     if (fromUser || this.mode === 'edit') this.refresh();
+    if (this.mode === 'terrain') this.terrainMode.refresh();
   }
 
   /** The stand-in at the selected object, and the box round its voxels. */
@@ -875,6 +895,11 @@ export class Editor {
     }
     this.pending = JSON.stringify(sceneJson(C.scene, C.weather()));
     this.cinema.draw();
+  }
+  /** The scene as it is now (as undo keeps it). */
+  state() {
+    const C = this.ctx;
+    return JSON.stringify(sceneJson(C.scene, C.weather()));
   }
   /** The scene as it is now, for undo (before a change). */
   snapshot() {
@@ -1012,6 +1037,7 @@ export class Editor {
       if (e.code === 'KeyE' && this.mode !== 'edit') return this.setMode('edit');
       if (e.code === 'KeyR' && this.mode === 'edit') return this.setMode('rig', this.rigTarget());
     }
+    if (this.mode === 'terrain') return this.terrainMode.key(e); // (its tools, the view, undo)
     if (this.mode !== 'edit') return;
     if (this.terrain.key(e)) return; // (Esc, Del, Ctrl+D on a terrain's picked area)
     if (this.patrol.key(e)) return; // (Esc, Enter, Del while drawing a patrol, on its picked point)

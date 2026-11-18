@@ -1,5 +1,6 @@
 import { scatter, hasVegetation, patchInside, VEG_KEYS } from './vegetation.js';
 import { areaInside, resolveArea, areaRadius } from './terrain.js';
+import { layerVegetation } from './terrainLayer.js';
 import { MAT, materialId } from '../sim/materials.js';
 import { World, hash3 } from '../sim/world.js';
 import { MODELS, resolveParams } from './index.js';
@@ -213,13 +214,17 @@ export function expandVegetation(objects = [], h = 0.25) {
   };
   for (const o of objects ?? []) {
     if (!o) continue;
-    if (o.type === 'terrain')
+    if (o.type === 'terrain') {
+      // (its brush layer's painted vegetation: there it replaces the areas', models/terrainLayer.js)
+      const L = layerVegetation(o.params);
       for (const a0 of o.params?.areas ?? []) {
         const a = resolveArea(a0);
         if (a.enabled === false || !hasVegetation(a)) continue;
         const R = areaRadius(a);
-        extra.push(...scatter(a, (x, z) => areaInside(a, x, z) >= 0, [a.x - R, a.z - R, a.x + R, a.z + R], place(o)));
+        extra.push(...scatter(a, (x, z) => areaInside(a, x, z) >= 0 && !L?.painted(x, z), [a.x - R, a.z - R, a.x + R, a.z + R], place(o)));
       }
+      if (L) extra.push(...L.objects(place(o)));
+    }
     if (o.type === 'vegetation') {
       const p = o.params ?? {};
       const v = Object.fromEntries(VEG_KEYS.map((k) => [k, p[k]]).filter(([, x]) => x !== undefined));
