@@ -5104,6 +5104,31 @@ export class OperatorFigure {
       put(B(0.05, 0.22, 0.02), trim, [0.08, 0.86, 0.15], 'hips'); // its knot hanging
       put(new THREE.TorusGeometry(0.11, 0.012, 6, 20), trim, [0, 0.07, 0.005], 'headFrame', [Math.PI / 2, 0, 0]); // headband
       for (const sd of ['L', 'R']) put(C(0.04, 0.035, 0.12), std([0.9, 0.88, 0.82]), REST['foreArm' + sd].clone().lerp(REST['hand' + sd], 0.8).toArray(), 'foreArm' + sd); // wrist wraps
+    } else if (id === 'police') {
+      // a patrol officer (src/city/police.js): the peaked cap, the hi-vis vest, the duty belt
+      const navy = std([0.06, 0.08, 0.18]);
+      put(C(0.125, 0.12, 0.06), navy, [0, 0.1, 0], 'headFrame'); // the cap's crown
+      put(C(0.127, 0.127, 0.022), std([0.92, 0.92, 0.94]), [0, 0.08, 0], 'headFrame'); // its band
+      put(B(0.2, 0.012, 0.09), dark, [0, 0.07, 0.12], 'headFrame', [0.15, 0, 0]); // its peak
+      put(B(0.38, 0.3, 0.29), std([0.82, 0.92, 0.12]), [0, 1.28, 0.005], 'chest'); // the vest
+      put(B(0.385, 0.03, 0.295), std([0.78, 0.8, 0.82], { metalness: 0.5, roughness: 0.3 }), [0, 1.2, 0.005], 'chest'); // its reflective band
+      put(C(0.17, 0.17, 0.06), dark, [0, 0.98, 0], 'hips'); // the duty belt
+    } else if (id === 'riotPolice') {
+      // the riot police (src/city/riot.js): helmet and visor, body armour, pads, the shield on the left arm
+      const navy = std([0.05, 0.06, 0.1]);
+      put(S(0.14), navy, [0, 0.06, 0], 'headFrame', null, [1, 0.95, 1.08]); // the helmet
+      put(B(0.25, 0.17, 0.012), std([0.6, 0.7, 0.8], { transparent: true, opacity: 0.45, roughness: 0.1 }), [0, 0, 0.15], 'headFrame', [-0.15, 0, 0]); // its visor, down
+      put(B(0.39, 0.37, 0.3), navy, [0, 1.28, 0.005], 'chest'); // the armour
+      for (const [sd, x] of [['L', 1], ['R', -1]]) {
+        put(S(0.09), navy, [x * 0.2, 1.42, 0], 'upperArm' + sd, null, [1.1, 0.8, 1.1]); // a shoulder pad
+        put(C(0.06, 0.05, 0.3), navy, [x * 0.11, 0.3, 0.06], 'shin' + sd); // a shin guard
+      }
+      const fa = REST.foreArmL.clone().lerp(REST.handL, 0.5);
+      put(B(0.55, 0.95, 0.03), std([0.75, 0.82, 0.88], { transparent: true, opacity: 0.5, roughness: 0.15 }), [fa.x + 0.06, fa.y, fa.z + 0.16], 'foreArmL'); // the shield
+    } else if (id === 'rioter') {
+      // a rioter (src/city/riot.js): his hood up, a scarf over his face
+      put(new THREE.ConeGeometry(0.15, 0.3, 16, 1, true), cloth, [0, 0.1, -0.03], 'headFrame', [-0.3, 0, 0]); // the hood
+      put(C(0.105, 0.1, 0.09, 14), std([0.08, 0.08, 0.09]), [0, -0.05, 0.015], 'headFrame'); // the scarf
     }
     return out;
   }

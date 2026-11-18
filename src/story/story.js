@@ -20,7 +20,8 @@
  *      { all: [ … ] } / { any: [ … ] } / { not: { … } }
  *      {} (or none): at once
  *    `set`: { flags: { spared: true }, add: { kills: 1 } } when taken; `action`: { load: scene key,
- *    place?, message? } what the game does (main.js: the next scene loaded, a message shown).
+ *    place?, message?, riot? } what the game does (main.js: the next scene loaded, a message shown;
+ *    riot: { size, at? } a riot breaks out in the city, src/city/riot.js).
  * A run: where the player is (one node), the flags and counters, the events counted since he came
  * to the node, the path (each edge taken, when). feed(run, events, ctx) takes the edges whose
  * conditions hold (the first that does, in order), as many in a row as hold.
@@ -35,6 +36,9 @@ export const EVENTS = {
   swept: 'swept away by water', doorOpen: 'a door opened', explosion: 'an explosion', lightSeen: 'seen by his light', shout: 'spotted by the enemy',
   dragonDown: 'the dragon killed', phoenixFree: 'the phoenix freed', gateBroken: 'a gate smashed', weaponDone: 'a weapon forged', placeReached: 'a place reached', sceneDone: 'the scene finished',
   said: 'a reply chosen in a conversation', talkEnded: 'a conversation ended',
+  // the city's police and riots (src/city/police.js, src/city/riot.js)
+  riotStarted: 'a riot broke out', riotDispersed: 'the riot dispersed', policeLine: 'the riot police formed a line', arrest: 'someone arrested (suspect: player, you)',
+  burglary: 'a flat broken into', callPolice: 'the police called', shopLooted: 'a shop looted', shopSmashed: 'a shop window smashed', tearGas: 'tear gas thrown',
 };
 
 let seq = 1;
