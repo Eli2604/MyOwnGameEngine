@@ -30,6 +30,8 @@ import { load as loadSettings } from './ui/settings.js';
 import { InputLayer } from './ui/input.js';
 import { GameMenu } from './ui/gameMenu.js';
 import { StoryRunner } from './story/runner.js';
+import { DialogueBox } from './story/dialogueBox.js';
+import { raiseAlarm } from './sim/alarms.js';
 import { FORMATIONS } from './ai/flight.js';
 import { playSnatch, playFight, AIR_EVENT_TEXT } from './ai/dragonAir.js';
 import { summarizeWorld, menuRelevance } from './ui/menuRelevance.js';
@@ -1120,6 +1122,7 @@ function frame(now) {
   if (editor.mode === 'play') story.frame(dt);
   // (hyper-focus: the world at a quarter of its speed while you hold it: sim/focus.js)
   sim.focusScale = walk.active ? walk.focusWorld ?? 1 : 1;
+  if (story.talk) sim.focusScale = 0.1; // (talking with an agent: the world all but held: story/dialogueBox.js)
   if (walk.active) walk.update(dt);
   view.markers.visible = state.markers && !walk.active && !view.cinema?.active; // no labels (nor in a movie) and patrol outlines in the walk-through
   if (torching && torchPoint) sim.holdTorch(torchPoint, state.torchPower, Math.max(sim.world.h, state.toolRadius * 0.5));
@@ -1207,6 +1210,8 @@ const editor = new Editor({
 const walk = new Walkthrough(view, {
   getSim: () => sim,
   onPortal: (pt) => switchZone(pt),
+  // E by an agent the story has a conversation with: the dialogue box (story/dialogueBox.js)
+  talk: (p) => talkTo(p),
   zones: zonesApi,
   // a thermal imaging camera sees heat, and sees through smoke
   onThermal: (on) => {
@@ -1243,6 +1248,8 @@ const story = new StoryRunner({
     if (place && scene.zones?.[place]) activateZone(place);
   },
   say: (t) => (walk.active ? walk.say(t, 4) : toast(t)),
+  player: () => (walk.active ? [walk.pos.x, walk.pos.y, walk.pos.z] : null),
+  alarm: (a) => sim?.world.alarms?.length && raiseAlarm(sim.world, a),
 });
 function applySettings(s) {
   const G = s.graphics;
@@ -1284,6 +1291,15 @@ const input = new InputLayer({ getSettings: () => settings, walk, menu: gameMenu
 gameMenu.host.input = input;
 input.install();
 walk.menu = gameMenu;
+// conversations with agents (story/dialogue.js): E by one the story playing has a conversation with
+const dialogueBox = new DialogueBox({ walk, input });
+function talkTo(p) {
+  if (editor.mode !== 'play' || dialogueBox.isOpen) return false;
+  const near = story.talkNear(p);
+  if (!near) return false;
+  dialogueBox.open(story.open(near));
+  return true;
+}
 applySettings(settings);
 
 function startWalk() {

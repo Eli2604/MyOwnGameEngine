@@ -430,3 +430,33 @@ message. Drag the nodes; ✚ Connect and click two nodes for a choice; the bar c
 from the start to the endings. **▶ Play story** plays it from its start: the world's events go through
 it each frame (story/runner.js), the path taken lights up in the graph, and an ending keeps the
 playthrough. The stories are kept in the browser; ⤓ Export / ⤒ Import as JSON.
+
+### Conversations with agents
+
+A story keeps its **conversations** (story/dialogue.js): dialogue trees of lines (said by him, by
+you or a narrator) and under each line the player's **replies**, each leading on to another line or
+ending the conversation there. A reply can be shown only when its condition holds (a flag, a counter
+such as gold ≥ 5, an item, a reply said before, or all / any / not of these) and has effects: flags
+and counters set in the story's run (for its choices to test), an item he gives (and the flag
+has_<item>), a place he tells of (knows_<place>) and **his attitude**: *join* (his side becomes yours),
+*pass* (neutral: he lets you by), *alarm* (he runs to look and the alarm sounds), *attack* (he takes
+you for the enemy where you stand). A conversation goes with an agent whose name or unit contains
+its `with` (`*` anyone), in a place if it names one.
+
+In the graph, **+ Talk** adds a talk node: the conversation is open in Play while the story is there
+(or anytime, if it says so). Its choices wait on `{ said: '<reply id>' }` (that reply chosen) or
+`{ talked: '<conversation id>', ended: '<line id>' }` (it ended at that line; no line: however it
+ended); `{ item }` tests a gift. Each reply makes a world event (`said`, and `talkEnded` at the end)
+that the story takes as any other; its effects are kept in the playthrough, so a replay sets the
+same flags. **💬 Conversations** opens the editor in an overlay (story/conversationEditor.js): the
+conversations, their lines as an indented tree with the replies under each (where it leads, a new
+line, reorder, delete, the condition and effects folded under it) and a **▶ Preview** played with
+the flags and counters you give it, listing the events it makes.
+
+In Play, walk up to him and press **E**: the dialogue box at the bottom of the screen
+(story/dialogueBox.js) shows his line and your replies (click, **1–9**, or the gamepad as in the
+game menu; **Esc** walks away). The world is all but held while you talk; he stops and faces you.
+When it ends his attitude goes into his AI (ai/sides.js side, ai/enemies.js state). An empty library
+starts with **The castle gate** (story/examples.js): the guard at the Fantasy castle's gate, talked
+past (with the smith's errand), bribed with the story's gold, asked for another way in (the postern)
+or fought.

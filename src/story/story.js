@@ -4,13 +4,19 @@
  * A story: { id, name, nodes: [{ id, kind, label, scene?, place?, text?, x, y }], edges: [{ id,
  * from, to, label, when, set?, action? }] }.
  *  - nodes: 'start' (where it begins), 'scene' (a scenario to play: scene key, a place in it), 'moment'
- *    (something that happens in a scene: a man killed, a door opened, a place reached), 'ending'.
+ *    (something that happens in a scene: a man killed, a door opened, a place reached), 'talk' (a
+ *    conversation with an agent: `with` whom, `conversation` its id in story.conversations: open
+ *    while the story is there, story/dialogue.js), 'ending'.
  *  - edges: the player's choices and what follows from them. `when` the condition (CONDITIONS):
  *      { event: 'enemyDown', match: { name?, unit?, … }, count: 1 }  that many of the world's events
  *      { reach: 'temple' }        a place of the world reached (the walk-through's zone)
  *      { time: 120 }              this long in the node (s of play)
  *      { flag: 'spared', is: true }   a flag set (by an edge before)
  *      { counter: 'kills', atLeast: 3 }
+ *      { said: '<reply id>' }     that reply chosen in a conversation (any time in the run)
+ *      { talked: '<conversation id>', ended: '<line id>' }   that conversation over (at that line;
+ *                                 no `ended`: however it ended)
+ *      { item: 'key' }            an item an agent gave you
  *      { all: [ … ] } / { any: [ … ] } / { not: { … } }
  *      {} (or none): at once
  *    `set`: { flags: { spared: true }, add: { kills: 1 } } when taken; `action`: { load: scene key,
@@ -18,25 +24,29 @@
  * A run: where the player is (one node), the flags and counters, the events counted since he came
  * to the node, the path (each edge taken, when). feed(run, events, ctx) takes the edges whose
  * conditions hold (the first that does, in order), as many in a row as hold.
+ * Conversations (story.conversations, story/dialogue.js): their replies come in as world events
+ * ('said': the reply, its effects; 'talkEnded': the line it ended at), kept on the run (said,
+ * talked, items) and their effects in its path, so a replay sets the same flags.
  */
-export const NODE_KINDS = { start: 'Start', scene: 'Scene', moment: 'Moment', ending: 'Ending' };
+export const NODE_KINDS = { start: 'Start', scene: 'Scene', moment: 'Moment', talk: 'Talk', ending: 'Ending' };
 /** The world's events a story can wait for (w.events types), with what to call them. */
 export const EVENTS = {
   enemyDown: 'an agent killed', dogFound: 'found by a dog', trailFound: 'a trail found', boarded: 'got into a vehicle', crash: 'a crash', ejected: 'thrown from a vehicle',
   swept: 'swept away by water', doorOpen: 'a door opened', explosion: 'an explosion', lightSeen: 'seen by his light', shout: 'spotted by the enemy',
   dragonDown: 'the dragon killed', phoenixFree: 'the phoenix freed', gateBroken: 'a gate smashed', weaponDone: 'a weapon forged', placeReached: 'a place reached', sceneDone: 'the scene finished',
+  said: 'a reply chosen in a conversation', talkEnded: 'a conversation ended',
 };
 
 let seq = 1;
 const nid = (p) => `${p}${Date.now().toString(36)}${(seq++).toString(36)}`;
 
 export function newStory(name = 'A story') {
-  const s = { id: nid('st'), name, nodes: [], edges: [] };
+  const s = { id: nid('st'), name, nodes: [], edges: [], conversations: [] };
   addNode(s, { kind: 'start', label: 'Start', x: 80, y: 200 });
   return s;
 }
 export function addNode(s, o = {}) {
-  const n = { id: nid('n'), kind: o.kind ?? 'scene', label: o.label ?? NODE_KINDS[o.kind ?? 'scene'], x: o.x ?? 100, y: o.y ?? 100, ...(o.scene ? { scene: o.scene } : {}), ...(o.place ? { place: o.place } : {}), ...(o.text ? { text: o.text } : {}) };
+  const n = { id: nid('n'), kind: o.kind ?? 'scene', label: o.label ?? NODE_KINDS[o.kind ?? 'scene'], x: o.x ?? 100, y: o.y ?? 100, ...(o.scene ? { scene: o.scene } : {}), ...(o.place ? { place: o.place } : {}), ...(o.text ? { text: o.text } : {}), ...(o.with ? { with: o.with } : {}), ...(o.conversation ? { conversation: o.conversation } : {}) };
   s.nodes.push(n);
   return n;
 }
@@ -56,7 +66,7 @@ export const outOf = (s, id) => s.edges.filter((e) => e.from === id);
 /** A playthrough from the start (or a node). */
 export function newRun(s, at = null) {
   const start = at ?? s.nodes.find((n) => n.kind === 'start')?.id ?? s.nodes[0]?.id ?? null;
-  return { story: s.id, at: start, flags: {}, counters: {}, counts: {}, since: 0, t: 0, path: [], done: nodeOf(s, start)?.kind === 'ending' };
+  return { story: s.id, at: start, flags: {}, counters: {}, counts: {}, since: 0, t: 0, path: [], said: {}, talked: {}, items: [], done: nodeOf(s, start)?.kind === 'ending' };
 }
 
 /** Does a world event match an edge's event condition? */
@@ -78,6 +88,9 @@ export function holds(c, run, ctx = {}) {
   if (c.time != null) return run.since >= c.time;
   if (c.flag) return (run.flags[c.flag] ?? false) === (c.is ?? true);
   if (c.counter) return (run.counters[c.counter] ?? 0) >= (c.atLeast ?? 1);
+  if (c.said) return !!run.said?.[c.said];
+  if (c.talked) return !!run.talked && c.talked in run.talked && (c.ended == null || run.talked[c.talked] === c.ended);
+  if (c.item) return (run.items ?? []).includes(c.item);
   return false;
 }
 
@@ -99,6 +112,14 @@ export function feed(s, run, events = [], dt = 0, ctx = {}) {
   if (!run.at || run.done) return [];
   run.t += dt;
   run.since += dt;
+  // (a conversation's replies and ends: kept on the run, their effects applied: story/dialogue.js)
+  for (const ev of events) {
+    if (ev.type === 'said') {
+      const p = { said: ev.choice, conv: ev.conv, from: run.at, t: +run.t.toFixed(2), ...(ev.set ? { set: ev.set } : {}), ...(ev.give ? { give: ev.give } : {}) };
+      heard(run, p);
+      run.path.push(p);
+    } else if (ev.type === 'talkEnded') (run.talked ??= {})[ev.conv] = ev.ended ?? null;
+  }
   const taken = [];
   for (let guard = 0; guard < 16; guard++) {
     const E = outOf(s, run.at);
@@ -117,6 +138,14 @@ export function feed(s, run, events = [], dt = 0, ctx = {}) {
   return taken;
 }
 
+/** A reply said (a path entry): kept, its effects into the run. */
+function heard(run, p) {
+  (run.said ??= {})[p.said] = true;
+  for (const [k, v] of Object.entries(p.set?.flags ?? {})) run.flags[k] = v;
+  for (const [k, v] of Object.entries(p.set?.add ?? {})) run.counters[k] = (run.counters[k] ?? 0) + v;
+  if (p.give && !(run.items ??= []).includes(p.give)) run.items.push(p.give);
+}
+
 /** Take edge e: its sets, on to its node (the counts start again there). */
 export function take(s, run, e) {
   for (const [k, v] of Object.entries(e.set?.flags ?? {})) run.flags[k] = v;
@@ -132,6 +161,12 @@ export function take(s, run, e) {
 export function replay(s, path) {
   const run = newRun(s, path[0]?.from ?? null);
   for (const p of path) {
+    // (a reply in a conversation: its effects again)
+    if (p.said) {
+      if (p.from !== run.at) break;
+      heard(run, p);
+      continue;
+    }
     const e = s.edges.find((q) => q.id === p.edge);
     if (!e || e.from !== run.at) break;
     run.t = p.t;

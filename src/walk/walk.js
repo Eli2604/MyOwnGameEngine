@@ -386,6 +386,8 @@ export class Walkthrough {
     const sim = this.hooks.getSim();
     const w = sim.world;
     const p = [this.pos.x, this.pos.y + 1.1, this.pos.z];
+    // an agent the story has a conversation with: talk to him (story/runner.js, story/dialogueBox.js)
+    if (!this.seated && this.hooks.talk?.([this.pos.x, this.pos.y, this.pos.z])) return;
     // a chair, a couch: sit down (your pack off first, if you wear one); up again (sim/acts.js seats)
     if (this.seated) {
       this.seated.by = null;
@@ -1308,6 +1310,8 @@ export class Walkthrough {
   }
 
   pause() {
+    // (talking with an agent: the dialogue box has the pointer, not the menu: story/dialogueBox.js)
+    if (this.talking) return this.keys.clear();
     if (this.menu) this.menu.open('pause');
     else this.el.start.hidden = false;
     this.padEngaged = false;
