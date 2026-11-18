@@ -124,7 +124,7 @@ export function placeOrigin(zd) {
 export function placeBoxes(scene) {
   if (!scene.zones) return [];
   return Object.entries(scene.zones)
-    .filter(([, z]) => placeOrigin(z))
+    .filter(([, z]) => placeOrigin(z) && !z.interior)
     .map(([name, z]) => {
       const o = placeOrigin(z);
       return { name, label: z.label ?? z.name, min: o.slice(), max: o.map((v, k) => v + z.world.size[k]), schematic: !z.origin };

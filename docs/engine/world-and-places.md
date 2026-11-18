@@ -486,7 +486,7 @@ building*): kind, width, depth, floors, floor height, shops below, seed, and a *
 | Detail | What is built | Where |
 |---|---|---|
 | `full` | every floor: slabs, the stair core (a dog-leg stair a storey: steps of 0.3 × 0.2 m, a half landing, a wall between the flights, a rail round the well on top), the corridor, the units' walls (brick or concrete between units, plasterboard inside a flat), the doors (sim/doors.js: a flat's front door shut, its inside doors open), windows with panes, frames and curtains, every room furnished (src/city/furnish.js) | the inside: a place of its own, 0.2 m voxels |
-| `shell` | the outside as it is: walls, windows where the rooms have them, the roof (flat with a parapet, a terraced house's tiled gable), the entrance doors; hollow floors | the city's own grid (1 m) |
+| `shell` | the outside as it is: walls, windows where the rooms have them, the roof (flat with a parapet, a terraced house's tiled gable), the entrance doors; hollow (on a coarse grid no floors inside: they are its inside's) | the city's own grid (1 m) |
 | `box` | walls and a roof | far off (`boxBeyond`) |
 
 The floor plans: a corridor along the length (a lobby from the entrance to it, the stairs straight
@@ -517,13 +517,14 @@ time you go in by its door (its main entrance a portal into it, its own front do
 out), as the Fantasy world's places are. Those within 40 m of the camera (`prebuildNear`) are
 built ahead in the background (main.js: updateProxies asks sim/prebuild.js, `interiorsNear`), so
 the door opens at once. A tall building's inside comes in bands of floors (each at most ~2.5 M
-cells), its stairs portals from one band to the next.
+cells), its stairs portals from one band to the next. An inside is a zone (`interior: true`) but
+no place of the world's own: the places list, the overview's boxes and `placeBoxes` leave it out.
 
 Measured in node (seed 1, 400 × 400 m, 113 buildings, 1 m grid; test/cityBuildings.test.js):
 
 | | Cells | Build | A step |
 |---|---|---|---|
 | The city, every building a shell | 7.0 M (508 k solid) | 1.7–2.3 s | 62–73 ms |
-| The Port city's (seed 7, 300 × 300 m, 90 buildings) | 4.0 M (307 k solid) | 1.0–1.2 s | 31–35 ms |
+| The Port city's (seed 7, 300 × 300 m, 90 buildings; offices up to 8 floors, shells without floors inside) | 3.2 M | 1.5 s | 73 ms (dt 0.2; the empty place ~0.5 s, ~95 ms on the same loaded machine) |
 | Six insides near the middle (offices of 5, 7 and 10 floors, a shop, flats) | 0.5–2.5 M each | 0.6–1.4 s each, 4.9 s together | 57–80 ms (the one you are in) |
 | A block of flats, 4 floors, 24 × 14 m | 1.0 M | 1.0 s (84 doors, 330 pieces) | |

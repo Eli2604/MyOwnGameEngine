@@ -260,7 +260,7 @@ export function cityLayout({ seed = 1, size = [400, 400] } = {}) {
         const depth = Math.min(rowD - 1, kind === 'offices' ? 15 + Math.round(R() * 4) : kind === 'shop' ? 14 + Math.round(R() * 4) : 13 + Math.round(R() * 2));
         if (depth < minDepth(kind)) break;
         const floors =
-          kind === 'offices' ? 5 + Math.floor(R() * 7) : kind === 'shop' ? 1 + (R() < 0.5 ? 1 : 0) : blk.district === 'centre' ? 4 + Math.floor(R() * 4) : 3 + Math.floor(R() * 3);
+          kind === 'offices' ? 5 + Math.floor(R() * 4) : kind === 'shop' ? 1 + (R() < 0.5 ? 1 : 0) : blk.district === 'centre' ? 4 + Math.floor(R() * 4) : 3 + Math.floor(R() * 3);
         const mixed = blk.district === 'centre' && kind !== 'shop' && R() < 0.7;
         place(blk, kind, x, x + bwid, row, depth, { floors, mixed, setback: blk.district === 'centre' ? 0 : 1.5 });
         x += bwid + (blk.district === 'centre' ? 1 : 3);

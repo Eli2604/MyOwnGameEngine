@@ -449,6 +449,8 @@ export class Editor {
       o.append(el('h4', { class: 'muted' }, 'Places'));
       const places = el('div', { class: 'list places' });
       for (const [k, z] of Object.entries(S.zones)) {
+        // (a building's inside is no place of the list: only the one you are in)
+        if (z.interior && k !== S.zone) continue;
         const f = placeFacts(z);
         places.append(
           el(
