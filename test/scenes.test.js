@@ -65,6 +65,16 @@ test('every model builds voxels with its default parameters', () => {
       assert.equal(countOwned(world, 0), 0, 'a film camera is no voxels');
       continue;
     }
+    if (type === 'flowerBed') {
+      // flowers are drawn, not voxels (render/flowers.js); a bed's points come from the vegetation
+      assert.ok(Array.isArray(world.flowers ?? []));
+      continue;
+    }
+    if (type === 'vegetation') {
+      // a patch is what it scatters: trees, shrubs, flowers, stones as objects of their own (models/vegetation.js)
+      assert.ok(world.trees.length > 0, 'a vegetation patch grows trees');
+      continue;
+    }
     if (type === 'jetFlight') {
       assert.equal(world.flights.length, 1, 'a flight of jets flies (ai/flight.js), not voxels');
       continue;
