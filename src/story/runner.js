@@ -1,4 +1,5 @@
 import { newRun, feed, nodeOf } from './story.js';
+import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitude } from './dialogue.js';
 
 /**
  * A story played (PLAN3 AA): each frame the world's new events (w.events since the last frame) and
@@ -6,7 +7,12 @@ import { newRun, feed, nodeOf } from './story.js';
  * game does (its action: a scenario loaded, a place, a message), and the node's text shown. The
  * playthrough is kept in the browser when it reaches an ending (the Story mode lists them).
  *
- * new StoryRunner({ getSim, place(), load(scene, place), say(text) })
+ * Conversations (story/dialogue.js): while the story is at a 'talk' node (or for a conversation
+ * that is open anytime), the agent it is with, walked up to, is talked to (E: walk/walk.js asks
+ * talkNear); while the talk goes on he stands facing you; each reply's events go into the world's
+ * (so the story takes them as any other), his attitude into his AI.
+ *
+ * new StoryRunner({ getSim, place(), load(scene, place), say(text), player() → [x,y,z], alarm(agent) })
  */
 export class StoryRunner {
   constructor(hooks) {
@@ -24,6 +30,71 @@ export class StoryRunner {
   }
   stop() {
     this.story = this.run = null;
+    this.talk = null;
+  }
+  /** The conversations open now: the talk node's the story is at, then those open anytime. */
+  conversations() {
+    const S = this.story, R = this.run;
+    if (!S || !R || R.done) return [];
+    const C = S.conversations ?? [];
+    const n = nodeOf(S, R.at);
+    const here = n?.kind === 'talk' ? C.filter((c) => c.id === n.conversation).map((c) => (n.with && n.with !== c.with ? { ...c, with: n.with } : c)) : [];
+    return [...here, ...C.filter((c) => c.anytime && !here.some((h) => h.id === c.id))];
+  }
+  /** An agent near p to talk to (E): { agent, conv } or null. */
+  talkNear(p, r = 2.6) {
+    const w = this.h.getSim()?.world;
+    const C = this.conversations();
+    if (!w || !C.length) return null;
+    return talkerNear(w.enemies, p, C, r, this.h.place?.() ?? null);
+  }
+  /** Talk to him: { conv, agent, state, line(), replies(), choose(id), leave() } (this.talk while it goes on). */
+  open({ agent, conv }) {
+    const R = this.run;
+    const self = this;
+    const t = {
+      conv,
+      agent,
+      state: startTalk(conv, { flags: R?.flags, counters: R?.counters, items: R?.items, said: R?.said }),
+      line: () => lineNow(conv, t.state),
+      replies: () => repliesNow(conv, t.state),
+      choose: (id) => self.spoke(choose(conv, t.state, id, self.who()), t),
+      leave: () => self.spoke(leave(conv, t.state, self.who()), t),
+    };
+    this.talk = t;
+    this.hold();
+    return t;
+  }
+  who() {
+    const w = this.h.getSim()?.world;
+    return { name: this.talk?.agent?.name ?? this.talk?.conv?.with ?? 'agent', time: w?.time ?? 0 };
+  }
+  /** A reply's events into the world (his attitude into his AI), the story fed them now. */
+  spoke(ev, t) {
+    const w = this.h.getSim()?.world;
+    if (w) (w.events ??= []).push(...ev);
+    const att = ev.find((e) => e.type === 'talkEnded')?.attitude ?? ev.find((e) => e.attitude)?.attitude;
+    if (t.state.done) {
+      if (att) {
+        const out = applyAttitude(t.agent, att, { time: w?.time ?? 0, player: this.h.player?.() });
+        if (w) w.events.push(...out);
+        if (att === 'alarm') this.h.alarm?.(t.agent);
+      }
+      if (this.talk === t) this.talk = null;
+    }
+    this.frame(0);
+    return ev;
+  }
+  /** While talking: he stands, facing you. */
+  hold() {
+    const t = this.talk, w = this.h.getSim()?.world;
+    if (!t || !w) return;
+    const a = t.agent;
+    if (a.dead) return t.leave();
+    a.stunnedUntil = Math.max(a.stunnedUntil ?? 0, (w.time ?? 0) + 0.4);
+    a.moving = a.aiming = false;
+    const p = this.h.player?.();
+    if (p) a.yaw = Math.atan2(p[0] - a.p[0], p[2] - a.p[2]);
   }
   /** (the events already there are not news: from now) */
   mark() {
@@ -33,6 +104,7 @@ export class StoryRunner {
   }
   frame(dt) {
     const S = this.story, R = this.run;
+    if (this.talk) this.hold();
     if (!S || !R || R.done) return [];
     const w = this.h.getSim()?.world;
     // (a new world: a scenario loaded, a place entered: its events from its start)

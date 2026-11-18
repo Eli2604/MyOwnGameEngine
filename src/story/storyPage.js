@@ -1,4 +1,6 @@
 import { NODE_KINDS, EVENTS, newStory, addNode, addEdge, removeNode, removeEdge, nodeOf, storylines, loadStories, saveStories } from './story.js';
+import { newConversation, endingsOf, replyOf } from './dialogue.js';
+import { gateStory } from './examples.js';
 
 /**
  * The Story mode (PLAN3 AA): the storylines drawn as a graph, edited here, run in Play.
@@ -10,7 +12,11 @@ import { NODE_KINDS, EVENTS, newStory, addNode, addEdge, removeNode, removeEdge,
  *    what it sets (flags, counters) and what the game does (load a scene, show a message).
  *  - ▶ Play story: from its start in Play, the world's events fed through it (main.js); the path
  *    taken lit up here, kept as a playthrough (the list beside it: replay, delete).
- *  - The stories kept in the browser; ⤓ / ⤒ export and import one as JSON.
+ *  - Talk nodes (+ Talk): a conversation with an agent; 💬 Conversations edits the dialogue trees
+ *    (story/conversationEditor.js, in an overlay): lines, the player's replies, their conditions and
+ *    effects, a preview. A choice can wait on a reply said or a conversation ended (at a line).
+ *  - The stories kept in the browser (an empty library starts with the castle gate: story/
+ *    examples.js); ⤓ / ⤒ export and import one as JSON.
  *
  * mountStory(root, { scenes: [[key, name]], play(story), run() → the current run or null, onExit })
  */
@@ -40,7 +46,8 @@ export function mountStory(root, o = {}) {
   const svg = $('svg');
   const NS = 'http://www.w3.org/2000/svg';
   let stories = loadStories();
-  if (!stories.length) stories.push(newStory('A story'));
+  if (!stories.length) stories.push(gateStory());
+  for (const s of stories) s.conversations ??= [];
   let S = stories[0];
   let sel = null; // { kind: 'node' | 'edge', id }
   let connect = null; // the node an edge is being drawn from (✚ Connect)
@@ -53,7 +60,12 @@ export function mountStory(root, o = {}) {
       return [];
     }
   };
-  const C = { node: { start: '#3b6e4a', scene: '#2f4f74', moment: '#5b4a7a', ending: '#7a3b3b' } };
+  const C = { node: { start: '#3b6e4a', scene: '#2f4f74', moment: '#5b4a7a', talk: '#7a6230', ending: '#7a3b3b' } };
+  // 💬 the conversation editor (an overlay), on one of the story's conversations
+  const talks = async (id = null) => {
+    const [{ openOverlay }, { mountConversations }] = await Promise.all([import('../ui/overlay.js'), import('./conversationEditor.js')]);
+    openOverlay({ title: '💬 Conversations', subtitle: S.name, wide: true, mount: (body) => mountConversations(body, { story: S, focus: id, save }), onClose: () => (save(), draw()) });
+  };
 
   const bar = () => {
     const B = $('bar');
@@ -83,6 +95,16 @@ export function mountStory(root, o = {}) {
     b('+ Scene', () => (addNode(S, { kind: 'scene', label: 'A scene', scene: o.scenes?.[0]?.[0], ...at() }), save(), draw()));
     b('+ Moment', () => (addNode(S, { kind: 'moment', label: 'A moment', ...at() }), save(), draw()));
     b('+ Ending', () => (addNode(S, { kind: 'ending', label: 'An ending', ...at() }), save(), draw()));
+    b('+ Talk', () => {
+      S.conversations ??= [];
+      if (!S.conversations.length) S.conversations.push(newConversation('A conversation'));
+      const c = S.conversations[0];
+      const n = addNode(S, { kind: 'talk', label: `Talk: ${c.name}`, with: c.with, conversation: c.id, ...at() });
+      sel = { kind: 'node', id: n.id };
+      save();
+      draw();
+    }, 'A conversation with an agent: open in Play while the story is here');
+    b('💬 Conversations', () => talks(), 'The dialogue trees: lines, replies, their conditions and effects');
     b(connect ? '✚ Click the node it leads to' : '✚ Connect', () => ((connect = connect ? null : sel?.kind === 'node' ? sel.id : '?'), draw()), 'Click the node it starts from, then the one it leads to', !!connect);
     b('✕ Delete', () => {
       if (sel?.kind === 'node' && nodeOf(S, sel.id)?.kind !== 'start') removeNode(S, sel.id);
@@ -106,6 +128,7 @@ export function mountStory(root, o = {}) {
         try {
           const s = JSON.parse(await i.files[0].text());
           if (!Array.isArray(s.nodes) || !Array.isArray(s.edges)) throw new Error('not a story');
+          s.conversations ??= [];
           stories.push(s);
           S = s;
           save();
@@ -143,7 +166,7 @@ export function mountStory(root, o = {}) {
       const dx = Math.max(40, Math.abs(x2 - x1) / 2);
       g.append(mk('path', { d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`, 'marker-end': 'url(#arrow)' }));
       const t = mk('text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 6, 'text-anchor': 'middle' });
-      t.textContent = e.label || describe(e.when);
+      t.textContent = e.label || describe(e.when, S);
       g.append(t);
       // (a wide invisible stroke to click)
       const hit = mk('path', { d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}`, stroke: 'transparent', 'stroke-width': 12, fill: 'none' });
@@ -164,7 +187,7 @@ export function mountStory(root, o = {}) {
       const t1 = mk('text', { x: 10, y: 18 });
       t1.textContent = n.label;
       const t2 = mk('text', { x: 10, y: 35, style: 'fill:#bbb;font-size:11px' });
-      t2.textContent = `${NODE_KINDS[n.kind]}${n.scene ? ` · ${n.scene}` : ''}${n.place ? ` › ${n.place}` : ''}${here ? ' · you are here' : ''}`;
+      t2.textContent = `${NODE_KINDS[n.kind]}${n.kind === 'talk' ? ` · with ${n.with || 'anyone'}` : ''}${n.scene ? ` · ${n.scene}` : ''}${n.place ? ` › ${n.place}` : ''}${here ? ' · you are here' : ''}`;
       g.append(t1, t2);
       g.style.cursor = 'move';
       g.addEventListener('mousedown', (ev) => {
@@ -172,7 +195,9 @@ export function mountStory(root, o = {}) {
         if (connect) {
           if (connect === '?') connect = n.id;
           else if (connect !== n.id) {
-            const e = addEdge(S, connect, n.id, { label: '', when: { event: 'enemyDown', count: 1 } });
+            // (from a talk node: on its conversation's end)
+            const f = nodeOf(S, connect);
+            const e = addEdge(S, connect, n.id, { label: '', when: f?.kind === 'talk' && f.conversation ? { talked: f.conversation } : { event: 'enemyDown', count: 1 } });
             connect = null;
             sel = { kind: 'edge', id: e.id };
             save();
@@ -232,21 +257,44 @@ export function mountStory(root, o = {}) {
         field('Scenario', select(o.scenes ?? [], n.scene, (v) => (n.scene = v)));
         field('Place in it (a zone; empty: its own start)', text(n.place, (v) => (n.place = v || undefined)));
       }
+      if (n.kind === 'talk') {
+        const CV = S.conversations ?? [];
+        field('Conversation', select([['', '—'], ...CV.map((c) => [c.id, c.name])], n.conversation ?? '', (v) => {
+          n.conversation = v || undefined;
+          const c = CV.find((q) => q.id === v);
+          if (c && !n.with) n.with = c.with;
+        }));
+        field('With (an agent whose name or unit contains it; * anyone)', text(n.with, (v) => (n.with = v || undefined)));
+        const ed = document.createElement('button');
+        ed.textContent = '💬 Edit the conversation';
+        ed.style.marginTop = '8px';
+        ed.addEventListener('click', () => talks(n.conversation));
+        P.append(ed);
+      }
       field('Text (shown when he gets here)', text(n.text, (v) => (n.text = v || undefined)));
     } else if (sel?.kind === 'edge') {
       const e = S.edges.find((q) => q.id === sel.id);
       if (!e) return;
       h(`Choice: ${nodeOf(S, e.from)?.label} → ${nodeOf(S, e.to)?.label}`);
       field('Its name', text(e.label, (v) => (e.label = v)));
-      const kind = e.when.event ? 'event' : e.when.reach ? 'reach' : e.when.time != null ? 'time' : e.when.flag ? 'flag' : e.when.counter ? 'counter' : Object.keys(e.when).length ? 'json' : 'now';
-      field('When', select([['now', 'At once'], ['event', 'An event of the world'], ['reach', 'A place reached'], ['time', 'After a time here'], ['flag', 'A flag set'], ['counter', 'A counter reached'], ['json', 'All / any / not (JSON)']], kind, (v) => {
-        e.when = v === 'event' ? { event: 'enemyDown', count: 1 } : v === 'reach' ? { reach: '' } : v === 'time' ? { time: 60 } : v === 'flag' ? { flag: '', is: true } : v === 'counter' ? { counter: '', atLeast: 1 } : v === 'json' ? { all: [] } : {};
+      const kind = e.when.event ? 'event' : e.when.reach ? 'reach' : e.when.time != null ? 'time' : e.when.flag ? 'flag' : e.when.counter ? 'counter' : e.when.said ? 'said' : e.when.talked ? 'talked' : e.when.item ? 'item' : Object.keys(e.when).length ? 'json' : 'now';
+      const CV = S.conversations ?? [];
+      field('When', select([['now', 'At once'], ['event', 'An event of the world'], ['reach', 'A place reached'], ['time', 'After a time here'], ['flag', 'A flag set'], ['counter', 'A counter reached'], ['said', 'A reply said (in a conversation)'], ['talked', 'A conversation ended'], ['item', 'An item given'], ['json', 'All / any / not (JSON)']], kind, (v) => {
+        const c0 = CV.find((c) => c.id === nodeOf(S, e.from)?.conversation) ?? CV[0];
+        e.when = v === 'event' ? { event: 'enemyDown', count: 1 } : v === 'reach' ? { reach: '' } : v === 'time' ? { time: 60 } : v === 'flag' ? { flag: '', is: true } : v === 'counter' ? { counter: '', atLeast: 1 } : v === 'said' ? { said: c0?.nodes.flatMap((n) => n.replies)[0]?.id ?? '?' } : v === 'talked' ? { talked: c0?.id ?? '?' } : v === 'item' ? { item: '' } : v === 'json' ? { all: [] } : {};
       }));
       if (kind === 'event') {
         field('Event', select(Object.entries(EVENTS), e.when.event, (v) => (e.when.event = v)));
         field('How many times', text(e.when.count ?? 1, (v) => (e.when.count = Math.max(1, +v || 1))));
         field('Of whom (its name or unit contains; empty: anyone)', text(e.when.match?.name ?? e.when.match?.unit ?? '', (v) => (e.when.match = v ? { name: v } : undefined)));
       } else if (kind === 'reach') field('The place (its key: temple, catacombs…)', text(e.when.reach, (v) => (e.when.reach = v)));
+      else if (kind === 'said')
+        field('The reply', select(CV.flatMap((c) => c.nodes.flatMap((n) => n.replies.map((r) => [r.id, `${c.name}: “${r.text.slice(0, 50)}”`]))), e.when.said, (v) => (e.when.said = v)));
+      else if (kind === 'talked') {
+        field('The conversation', select(CV.map((c) => [c.id, c.name]), e.when.talked, (v) => ((e.when.talked = v), delete e.when.ended)));
+        const c = CV.find((q) => q.id === e.when.talked);
+        field('Ended at', select([['', 'however it ended'], ...(c ? endingsOf(c).map((n) => [n.id, `“${n.text.slice(0, 50)}”`]) : [])], e.when.ended ?? '', (v) => (v ? (e.when.ended = v) : delete e.when.ended)));
+      } else if (kind === 'item') field('The item', text(e.when.item, (v) => (e.when.item = v)));
       else if (kind === 'time') field('Seconds here', text(e.when.time, (v) => (e.when.time = +v || 0)));
       else if (kind === 'flag') field('Flag', text(e.when.flag, (v) => (e.when.flag = v)));
       else if (kind === 'counter') {
@@ -297,6 +345,7 @@ export function mountStory(root, o = {}) {
     show() {
       root.hidden = false;
       stories = loadStories().length ? loadStories() : stories;
+      for (const s of stories) s.conversations ??= [];
       S = stories.find((q) => q.id === S.id) ?? stories[0];
       draw();
     },
@@ -307,16 +356,22 @@ export function mountStory(root, o = {}) {
   };
 }
 
-/** A condition in words (for an edge with no name). */
-export function describe(c = {}) {
+/** A condition in words (for an edge with no name; s the story, for the replies' words). */
+export function describe(c = {}, s = null) {
   if (!c || !Object.keys(c).length) return 'at once';
   if (c.event) return `${EVENTS[c.event] ?? c.event}${(c.count ?? 1) > 1 ? ` ×${c.count}` : ''}${c.match?.name ? ` (${c.match.name})` : ''}`;
   if (c.reach) return `reach ${c.reach}`;
   if (c.time != null) return `after ${c.time} s`;
   if (c.flag) return `${c.flag}${c.is === false ? ' not' : ''} set`;
   if (c.counter) return `${c.counter} ≥ ${c.atLeast ?? 1}`;
-  if (c.all) return c.all.map(describe).join(' and ');
-  if (c.any) return c.any.map(describe).join(' or ');
-  if (c.not) return `not ${describe(c.not)}`;
+  if (c.said) {
+    const r = (s?.conversations ?? []).map((cv) => replyOf(cv, c.said)).find(Boolean);
+    return `said “${(r?.text ?? c.said).slice(0, 32)}”`;
+  }
+  if (c.talked) return `talk ended${c.ended ? ` at ${c.ended}` : ''}`;
+  if (c.item) return `given ${c.item}`;
+  if (c.all) return c.all.map((q) => describe(q, s)).join(' and ');
+  if (c.any) return c.any.map((q) => describe(q, s)).join(' or ');
+  if (c.not) return `not ${describe(c.not, s)}`;
   return '?';
 }
