@@ -1,3 +1,4 @@
+import { focusState, startFocus, stopFocus, stepFocus } from '../sim/focus.js';
 import { wireAcross } from '../sim/wire.js';
 import { passable, brushThrough, cutPlants } from '../sim/undergrowth.js';
 import { tread, hasGrass } from '../sim/trails.js';
@@ -207,6 +208,12 @@ export class Walkthrough {
       if (e.code === 'KeyT') this.setThermal(!this.thermal);
       // H: from behind your shoulder (you drawn: the operator figure), or your eyes
       if (e.code === 'KeyH' && !e.repeat) this.toggleThird();
+      // hyper-focus (sim/focus.js): on while you hold it, as long as your reserve lasts
+      if (e.code === 'KeyP' && !e.repeat) {
+        this.focus ??= focusState();
+        if (!this.focus.on && !startFocus(this.focus)) this.say(this.focus.reserve < 1.5 ? 'Not yet: your focus is spent' : '', 1.2);
+        else this.say('Hyper-focus', 0.8);
+      }
       // magic (ai/magic.js, ai/telekinesis.js): U the next spell, I cast it
       if (e.code === 'KeyU' && !e.repeat) this.nextSpell();
       if (e.code === 'KeyI' && !e.repeat) this.castSpell();
@@ -286,7 +293,10 @@ export class Walkthrough {
         } else if (dirKey) this.lastTap = { code: e.code, t: now };
       }
     });
-    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+      if (e.code === 'KeyP' && this.focus?.on) stopFocus(this.focus);
+    });
     document.getElementById('walkGo').addEventListener('click', () => this.resume());
   }
 
@@ -1621,6 +1631,17 @@ export class Walkthrough {
 
   update(dt) {
     if (!this.active) return;
+    // hyper-focus (sim/focus.js): the world slowed (main.js takes focusWorld), you a little less, the echo vision, sound dulled
+    if (this.focus) {
+      const R = stepFocus(this.focus, dt);
+      this.focusWorld = R.world;
+      if (R.vision !== this.focusVision) {
+        this.focusVision = R.vision;
+        this.view.setVision?.(R.vision ?? 'off');
+        this.sound.setDull?.(R.dull);
+      }
+      dt *= R.self;
+    }
     const sim = this.hooks.getSim();
     const w = sim.world;
     const v = this.view;
@@ -1709,7 +1730,7 @@ export class Walkthrough {
     // (and what is in your hands: ai/weapons.js gaitK)
     const gait = gaitK(this.handling(), this.crawl ? 'crawl' : hurry && this.aimK < 0.5 ? 'run' : 'walk');
     // (and the undergrowth you push through: sim/undergrowth.js, last frame's)
-    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wade * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1) * (this.wadeSlow ?? 1) * (this.mudK ?? 1) * ((this.hooks.getSim()?.world.playerHeld ?? -1) > (this.hooks.getSim()?.world.time ?? 0) ? 0.25 : 1); // (a dog holding you: sim/dogs.js)
+    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wade * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1) * (this.wadeSlow ?? 1) * (this.mudK ?? 1) * ((this.hooks.getSim()?.world.playerBitten ?? -1) > (this.hooks.getSim()?.world.time ?? 0) ? 0.25 : 1); // (a dog holding you: sim/dogs.js)
     const len = Math.hypot(fx, fz);
     let moving = 0;
     let dip = 0;

@@ -102,6 +102,7 @@
  * For the renderer each member gets: anim (clip name), aimAt, path / pathI, cover, track (where he went, [x, z]),
  * signal { text, until }, moving, speed.
  */
+import { agentFocus } from '../sim/focus.js';
 import { addClimbLinks, canClimb, startAIClimb, stepAIClimb } from './climbAI.js';
 import { rockFrame } from './climb.js';
 import { boardContacts } from './intel.js';
@@ -2082,6 +2083,9 @@ export class SquadAI {
           m.shotT = R.gap;
           spend(m);
           const aim = this.seen?.length ? this.seen.reduce((a, h) => (dist2(h.p, m.p) < dist2(a.p, m.p) ? h : a)).p : T;
+          // hyper-focus (sim/focus.js): taken in a tight moment, when he has the skill
+          agentFocus(m, { targetD: Math.hypot(aim[0] - m.p[0], aim[2] - m.p[2]), hurt: (m.health ?? 100) < 60, dt: this.time - (m.focusT ?? this.time) });
+          m.focusT = this.time;
           this.host.fire?.(m, aimPoint(m, aim), weaponKind(m));
           stepClimb(m, R, 0, true);
         }

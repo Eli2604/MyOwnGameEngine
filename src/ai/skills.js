@@ -37,6 +37,8 @@ export const DISCIPLINES = {
       c4: { label: 'Explosive breach (C4)', tier: 3, acts: ['dropPack', 'placeCharge', 'packOn', 'detonate'], requires: ['grenades'] },
       mirrorPeek: { label: 'A mirror round the corner', tier: 3, acts: ['mirrorPeek'], requires: ['peek'] },
       takedown: { label: 'Takedown from behind', tier: 4, acts: ['takedown', 'throatCut'], requires: ['knife', 'sneak'] },
+      // time slowed, the enemy seen through (sim/focus.js)
+      focus: { label: 'Hyper-focus: time slows, the enemy seen through', tier: 4, acts: [], requires: ['firearms'] },
     },
   },
   kungfu: {

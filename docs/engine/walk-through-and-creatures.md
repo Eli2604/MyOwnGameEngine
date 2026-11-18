@@ -313,3 +313,12 @@ sniff with its nose to the ground, bark, bite and hold, pant after a run).
   it was after, the dog is put on his track from where he was last seen; when the squad searches a
   place, it searches round it; at a contact, a hunting dog is sent; what it finds becomes the
   squad's (an investigation, the threat moved there). Its barks are not news to its own side.
+
+### Hyper-focus
+
+Hold **P** (rebindable; the gamepad's R3): time slows round you (the world at a quarter of its
+speed, you at half: quicker than it), the sound goes dull and the view narrows, and you see the
+enemies' bodies through their cover as the echo camera does (their bones, vessels and organs), to
+place the shot. It runs on a reserve (6 s), which refills slowly after; spent, it ends. Agents with
+the skill (the military tree's 'Hyper-focus') take it in a tight moment (a man in their sights within
+15 m, or 40 m when hurt): their shots go about three times closer while it lasts (sim/focus.js).

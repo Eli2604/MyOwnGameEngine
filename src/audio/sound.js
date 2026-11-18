@@ -64,6 +64,12 @@ export class SoundScape {
   }
 
   /** The room acoustics' settings ({ enabled, amount 0..2, occlusion }): the Sound menu. */
+  /** Hyper-focus (sim/focus.js): the world's sound dulled and deepened (0..1). */
+  setDull(k) {
+    if (!this.ctx || !this.muffle) return;
+    this.muffle.frequency.setTargetAtTime(k > 0 ? 900 : 20000, this.ctx.currentTime, 0.12);
+  }
+
   /** The player's volumes (ui/settings.js sound): { master 0..1, effects, ambience }. */
   setVolumes(v) {
     this.vol = { ...v };

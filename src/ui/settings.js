@@ -42,6 +42,7 @@ const A = [
   ['thermal', 'Thermal camera', ['KeyT'], null, 'Gear'],
   ['lamp', 'Helmet lamp', ['KeyL'], 15, 'Gear'],
   ['flashlight', 'Flashlight', ['KeyN'], null, 'Gear'],
+  ['focus', 'Hyper-focus (time slows; with the skill)', ['KeyP'], 11, 'Act'],
   ['menu', 'Game menu', ['Escape'], 9, 'Game'],
   ['info', 'Scene information', ['F1'], 8, 'Game'],
 ];

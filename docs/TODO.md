@@ -18,8 +18,6 @@ From [PLAN2](plans/PLAN2.md) (phases A–I are built):
 From [PLAN3](plans/PLAN3.md):
 
 
-- **X — hyper-focus**: a skill to slow time and see the enemy through as the echo camera does, to
-  place the shot. [PLAN3 phase X](plans/PLAN3.md#phase-x--hyper-focus-time-slowed-the-enemy-seen-through)
 - **Z — birds and other animals**: rigged birds (flocks lifting off), deer, boar, fox, horse,
   cattle, sheep; their senses and their fear. [PLAN3 phase Z](plans/PLAN3.md#phase-z--birds-and-other-animals)
 
@@ -29,6 +27,8 @@ From [PLAN3](plans/PLAN3.md):
   wind past its threshold, not when wet. [PLAN3 phase AB](plans/PLAN3.md#phase-ab--a-sandy-beach-and-the-sand-in-the-wind)
 - **AC — throws with ragdoll physics**: the man thrown hits a wall and bounces back hurt, falls over
   a ledge, lands and gets up. [PLAN3 phase AC](plans/PLAN3.md#phase-ac--throws-with-ragdoll-physics)
+- The crag's overhang: the climber drawn going up it still clips the rock with his shoulders (the
+  figure's lean is not taken: render/enemies.js climbIK); standing at its foot and abseiling are clear.
 - Wire cutters: a squad cutting a way through barbed wire when there is no way round (PLAN3 Y).
 
 Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):

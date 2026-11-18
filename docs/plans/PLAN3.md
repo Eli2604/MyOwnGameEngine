@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–W and Y **done**; X, Z, AA, AB and AC **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–Y **done**; Z, AA, AB and AC **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -250,7 +250,11 @@ and gets in, unbelted, and at the ram into the wall goes through the windscreen;
 
 ## Phase X — hyper-focus: time slowed, the enemy seen through
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** sim/focus.js (the reserve, the world's and his own time scales, the echo vision;
+the agents' use of it in a tight moment), ai/skills.js 'focus', ai/soldier.js aimPoint (a focused
+shot ×0.3 the spread), walk/walk.js (P: held; the echo vision, the dulled sound), main.js (the world
+stepped at a quarter speed), ui/settings.js (the action, rebindable; R3 on the gamepad);
+test/focus.test.js.
 
 - A human skill (ai/skills.js, its own node): **hyper-focus**. Called on (a key; the AI in a tight
   moment), time slows round him (the world at a fraction of its speed, he a little faster than it),

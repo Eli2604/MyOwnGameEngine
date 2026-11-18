@@ -18,6 +18,7 @@
  *  - Under heavy fire from one side (several enemies close together over there, or men
  *    being hit), someone throws a grenade that way and shouts it ("Frag out!").
  */
+import { FOCUS } from '../sim/focus.js';
 import { canTakedown } from './takedown.js';
 import { knows } from './skills.js';
 import { recoilSpec } from './recoil.js';
@@ -119,6 +120,7 @@ export function aimPoint(m, T, rand = Math.random) {
   let s = 0.012 * skillOf(m).aim * d; // ~0.12 m at 10 m for a regular
   if (m.moving) s *= 1.8;
   if (m.wounds?.armL || m.wounds?.armR) s *= 2;
+  if (m.focused) s *= FOCUS.aim; // hyper-focus (sim/focus.js): the shot placed
   if (m.gasK > 1) s *= m.gasK; // tear gas: eyes streaming (sim/gas.js)
   if (m.painK > 1) s *= m.painK; // pain and shock (sim/physiology.js)
   if (m.weapon === 'secondary') s *= 1 + d / 25;
