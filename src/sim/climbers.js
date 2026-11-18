@@ -1,12 +1,18 @@
 import { climbLanes, startAIClimb, stepAIClimb } from '../ai/climbAI.js';
 import { rockFrame } from '../ai/climb.js';
+import { bodyLanding } from './impact.js';
 
 /**
  * The climbers of a scene (models/climber.js): each at the foot of a lane of the nearest rock,
  * up it (ai/climbAI.js: his pose drawn by render/enemies.js), a rest on top, an abseil down its
- * face, and again. A climber is held (guardCtl): no guard or squad AI moves him.
- *   e.climber: { lane, rest, state: 'base' | 'climb' | 'top' | 'down', t, rec, ln }
+ * face, and again. A climber is held (guardCtl): no guard or squad AI moves him. One who comes
+ * off falls limp (ai/climbAI.js: a ragdoll in render/enemies.js), lands (sim/impact.js
+ * bodyLanding: hurt by the height), lies a moment and gets up, walks back to the foot of his
+ * lane and goes again; hurt badly he stays down a long while first.
+ *   e.climber: { lane, rest, state: 'base' | 'climb' | 'top' | 'down' | 'getUp' | 'hurt' | 'back', t, rec, ln }
  */
+/** A climber off the rock: how long getting up takes, how long one badly hurt stays down (s), his walk back (m/s). */
+export const FALLEN = { getUp: 1.6, hurt: 20, walk: 1.1 };
 export const ABSEIL_T = 6;
 
 export function stepClimbers(sim, dt) {
@@ -49,9 +55,41 @@ export function stepClimbers(sim, dt) {
         e.anim = 'mantle';
         C.top = e.p.slice();
       } else if (r === 'fell') {
+        // landed: hurt by the height he fell (the first 2 m are nothing much)
+        const h = e.climbFall?.from ?? 0;
+        bodyLanding(sim, e, { height: h, damage: true, name: 'a climber falling' });
+        if (h > 2) {
+          if (sim.ai?.damage) sim.ai.damage(e, (h - 2) * 13);
+          else e.health = (e.health ?? 100) - (h - 2) * 13;
+        }
+      } else if (r === 'up') {
+        C.state = e.anim === 'woundedDown' ? 'hurt' : 'getUp';
+        C.t = C.state === 'hurt' ? FALLEN.hurt : FALLEN.getUp;
+      }
+    } else if (C.state === 'hurt') {
+      e.anim = 'woundedDown';
+      if ((C.t -= dt) <= 0) {
+        C.state = 'getUp';
+        C.t = FALLEN.getUp;
+        e.anim = 'getUp';
+      }
+    } else if (C.state === 'getUp') {
+      if ((C.t -= dt) <= 0) C.state = 'back';
+    } else if (C.state === 'back') {
+      // back to the foot of his lane, on foot
+      const b = F.toWorld([C.ln.x, 0, Math.max(0.75, clearOut(C.rec.spec, 0))]);
+      const dx = b[0] - e.p[0], dz = b[2] - e.p[2];
+      const d = Math.hypot(dx, dz);
+      if (d < 0.08) {
         C.state = 'base';
-        C.t = 3;
-        e.anim = 'idle';
+        C.t = 2;
+        atBase(e, C);
+      } else {
+        const s = Math.min(d, FALLEN.walk * dt);
+        e.p = [e.p[0] + (dx / d) * s, b[1], e.p[2] + (dz / d) * s];
+        e.yaw = Math.atan2(dx, dz);
+        e.anim = 'walk';
+        e.moving = true;
       }
     } else if (C.state === 'top') {
       if ((C.t -= dt) <= C.rest - 1.2) e.anim = 'idle';
@@ -100,5 +138,6 @@ function atBase(e, C) {
   const out = F.dirToWorld([0, 0, 1]);
   e.p = b;
   e.yaw = Math.atan2(-out[0], -out[2]);
+  e.moving = false;
 }
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);

@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z (in part: cats, squirrels, rabbits), AB–AE **open**; AA **done** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–Y **done**; Z (in part: cats, squirrels, rabbits), AA, AB, AE–AG **done**; AC, AD, AH in work; Z done in part (deer, boar, fox, horse, cattle, sheep open) (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -279,7 +279,13 @@ snagged and cut); test/wire.test.js. (Cutting it with wire cutters: left for lat
 
 ## Phase Z — birds and other animals
 
-**Status: In progress.** Done: cats (house cat, tiger, leopard, lion), squirrels and rabbits (src/models/animal.js, src/sim/animals.js, src/render/animals.js; the `wildlife` scene). In work: mice, snakes, birds, the Fantasy world full of them. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: In progress.** Done: cats (house cat, tiger, leopard, lion), squirrels and rabbits; mice
+(darting along walls, freezing, fleeing to their nest), snakes (adder and grass snake: slithering by a
+travelling wave, basking, coiling; the adder strikes a man too close), birds (crow, gull, pigeon,
+buzzard: walking, pecking, perching on roofs and walls, flying, gliding, soaring; flocks lifting off at a
+shot and settling elsewhere), with a level of detail by distance in thinking and drawing
+(src/models/animal.js, src/sim/animals.js, src/render/animals.js); the Fantasy world's places full of
+them, the `wildlife` scene. Open: deer, boar, fox, horse, cattle, sheep. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 - **Rigged animals** as the dog is (a body of parts, its fur or feathers, its gaits and acts):
   **birds** (a crow, a gull, a pigeon; a raptor): perched, walking, taking off, flapping, gliding,
@@ -313,7 +319,13 @@ main.js (the runner each frame; a place entered is an event); test/story.test.js
 
 ## Phase AB — a sandy beach, and the sand in the wind
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** On the camp island's south shore (campIsland params beach, beachFrom, beachTo) and
+as a placeable `beach` model: wet strand, dry sand, driftwood, dunes with marram grass. sim/sand.js:
+wet by the sea and by rain (it dries), the wind at the surface cut in the lee of things, a threshold
+of ~0.23 m/s friction speed, Lettau–Lettau flux, sand drifting cell to cell, piling in the lee and
+against faces, sliding when steep, growing and scouring voxels (~0.1 ms a step); render/sand.js:
+streamers, ripples across the wind, fresh drifts, darker wet sand near the camera. The Dry gale
+weather preset (`&dryGale=1`). test/sand.test.js.
 
 - A sandy beach on one of the islands (the camp island's west shore, or the Fantasy world's): dry
   sand above the wet strand, dunes with marram grass behind it.
@@ -324,7 +336,7 @@ main.js (the runner each frame; a place entered is an event); test/story.test.js
 
 ## Phase AC — throws with ragdoll physics
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: In work** (the rigging agent, branch throws).
 
 - When an agent throws another (ai/melee.js: a hip throw, a shoulder throw, a foot sweep), the one
   thrown goes as a ragdoll (physics/ragdoll.js) with the throw's momentum: against a wall he hits it
@@ -347,7 +359,13 @@ main.js (the runner each frame; a place entered is an event); test/story.test.js
 
 ## Phase AE — motorcycles, and driving as a skill
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** sim/bikeDynamics.js (the lean as an inverted pendulum balanced by steering, so
+tan φ = v²/gR and the counter-steer come out of it; a foot down when slow, the side stand, tipping over
+unheld; brakes, wheelie, hop, jumps off a ramp; falls throwing the rider as a ragdoll; the rider
+getting back on), ai/riding.js (who may drive what by skill, vaulting onto a bike, the aim spread
+riding), the skill tree's 'vehicles' discipline (bicycle, car, motorcycle, offroad, stunt,
+shootWhileRiding), models/motorcycle.js and rig/motorcycleMesh.js (motorcycle and bicycle), 10 rider
+clips, walk/bikeRide.js (you riding), the `motocross` scene. test/motorcycle.test.js.
 
 - **A motorcycle**, rigged: its rider's animations (getting on, the lean into a bend with the bike,
   the feet down stopping, a wheelie, a jump, falling off), its own dynamics (a bike's lean and
@@ -360,21 +378,38 @@ main.js (the runner each frame; a place entered is an event); test/story.test.js
 
 ## Phase AF — conversations with agents in the stories
 
-**Status: In work** (the storytelling agent, branch dialogue). Dialogue trees with agents (lines,
+**Status: Done** (story/dialogue.js, dialogueBox.js, conversationEditor.js, examples.js; test/dialogue.test.js). Dialogue trees with agents (lines,
 the player's replies with conditions and effects: flags, counters, the agent's attitude: he joins you,
 lets you pass, raises the alarm, attacks), a 'talk' node in the story graph and conditions on what was
 said; in Play, E at an agent opens the dialogue box.
 
 ## Phase AG — the Terrain mode
 
-**Status: In work** (the editor agent, branch terrainMode). The terrain editor as a mode of its own
+**Status: Done** (editor/terrainMode.js, models/terrainLayer.js: strokes kept as the terrain's brush layer; test/terrainMode.test.js). The terrain editor as a mode of its own
 (it lived inside Edit world's properties, behind selecting the terrain object): a top-down view, the
 areas in a roomy panel, and brushes: raise, lower, smooth, flatten, noise; paint surfaces and
 vegetation; water level; roads. Stored in the terrain object (undo, save as before).
 
+## Phase AH — the Port city: the harbour, the highway and a living city
+
+**Status: In work**, three domain agents (the user's request of 2026-11-18: "a whole city next to the
+dockyards, with a highway linking both… every building, apartment with levels, furniture, stairs,
+doors, windows, bookshelves… and people really live in it, have day and night chores and traffic").
+
+- **Scenery** (branch portWorld): the Port city world (src/portCity.js, scene `portCity`): the harbour
+  after Antwerp's container terminal (PLAN2 J: quays, gantry cranes, stacks, a ship, the gate, rail), a
+  dual-carriageway highway with an interchange, and the city's place, with portals between them.
+- **Modelling** (branch cityBuildings): src/city/layout.js (roads with lanes, blocks, buildings by
+  district with floors, entrances and units: the contract the others use), models/cityBuilding.js (the
+  shell and, near the player, every floor: stair core, corridors, flats with rooms, doors, windows and
+  furniture: beds, sofas, kitchens, bathrooms, bookshelves; offices, shops), src/city/cityPlace.js.
+- **Simulation & AI** (branch cityLife): src/city/life.js (residents with a home, a job and a day and
+  night schedule by the world's clock; fleeing danger), src/city/traffic.js (lanes, lights, give-way,
+  queues, parking, buses), full agents and cars near the player only, the rest along their routes.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG.
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH.
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

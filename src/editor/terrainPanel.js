@@ -162,7 +162,7 @@ export class TerrainEditing {
       c.material.dispose();
     }
     this.group.clear();
-    const T = this.ed.mode === 'edit' ? this.terrain() : null;
+    const T = this.ed.mode === 'edit' || this.ed.mode === 'terrain' ? this.terrain() : null;
     if (!T) return;
     const w = this.ed.ctx.sim.world;
     const h = w.h;

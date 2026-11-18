@@ -1,14 +1,19 @@
 /**
- * Wild and not so wild animals (cats and their kin, squirrels, rabbits): creatures, not voxels, as
- * the working dog is (models/dog.js). sim/animals.js gives them their senses, their fears and their
- * days (wandering, grazing, resting, grooming; fleeing a man, up a tree, to cover; a tiger set to
- * hunt stalks from downwind); render/animals.js draws them in fur with their gaits.
- *  species    house cat, tiger, leopard, lion, red/grey squirrel, rabbit
- *  coat       the cat's (tabby, black, ginger, white) or the squirrel's (red, grey); auto: the
- *             species' own (a tiger's orange with black stripes and a white belly)
- *  count      how many, scattered round where the object stands
+ * Wild and not so wild animals (cats and their kin, squirrels, rabbits, mice, snakes, birds):
+ * creatures, not voxels, as the working dog is (models/dog.js). sim/animals.js gives them their
+ * senses, their fears and their days (wandering, grazing, resting, grooming; fleeing a man, up a
+ * tree, to cover, into the nest; a tiger set to hunt stalks from downwind; a viper rises and
+ * strikes; a flock lifts off and wheels round); render/animals.js draws them in fur, in scales and
+ * in feathers, with their gaits.
+ *  species    house cat, tiger, leopard, lion, red/grey squirrel, rabbit; a mouse (a house mouse, a
+ *             wood mouse); a snake (an adder, a grass snake); a bird (a crow, a gull, a pigeon, a
+ *             buzzard)
+ *  coat       the cat's (tabby, black, ginger, white), the squirrel's (red, grey), the mouse's,
+ *             the adder's; auto: the species' own (a tiger's orange with black stripes and a white belly)
+ *  count      how many, scattered round where the object stands (a flock of birds: up to 24)
  *  range      the radius (m) they wander in
  *  hunts      (the big cats) stalks and takes a man: from downwind, a charge, a pounce, a bite
+ *  aloft      (the birds) in the air from the start (auto: a buzzard soars)
  */
 // the coats: base, stripe (or spot), belly; pattern 0 plain, 1 tabby (mackerel), 2 tiger stripes, 3 rosettes
 export const COATS = {
@@ -22,13 +27,30 @@ export const COATS = {
   red: { base: [0.66, 0.26, 0.08], stripe: [0.5, 0.2, 0.06], belly: [0.94, 0.9, 0.84], pattern: 0 },
   grey: { base: [0.5, 0.48, 0.45], stripe: [0.45, 0.33, 0.22], belly: [0.93, 0.92, 0.9], pattern: 0 },
   agouti: { base: [0.48, 0.38, 0.27], stripe: [0.3, 0.24, 0.17], belly: [0.88, 0.85, 0.8], pattern: 0, tail: [0.96, 0.96, 0.95] },
+  // the mice: a house mouse's grey-brown, a wood mouse's warm brown over a white belly (tail: its bare tail and ears)
+  houseMouse: { base: [0.4, 0.36, 0.31], stripe: [0.34, 0.3, 0.26], belly: [0.62, 0.58, 0.52], pattern: 0, tail: [0.6, 0.47, 0.45] },
+  woodMouse: { base: [0.52, 0.36, 0.2], stripe: [0.42, 0.28, 0.16], belly: [0.9, 0.88, 0.84], pattern: 0, tail: [0.64, 0.5, 0.46] },
+  // the snakes' scales (render/animals.js snakeMaterial): pattern 4 a viper's dark zigzag down its
+  // back and the spots along its flanks; 5 a grass snake's olive with black bars down its flanks
+  // and its yellow collar (mane); the belly
+  adder: { base: [0.56, 0.5, 0.4], stripe: [0.07, 0.06, 0.05], belly: [0.16, 0.15, 0.14], pattern: 4, mane: [0.5, 0.18, 0.1] },
+  adderBrown: { base: [0.55, 0.38, 0.22], stripe: [0.2, 0.1, 0.05], belly: [0.18, 0.14, 0.12], pattern: 4, mane: [0.5, 0.18, 0.1] },
+  grassSnake: { base: [0.33, 0.38, 0.22], stripe: [0.05, 0.05, 0.04], belly: [0.82, 0.82, 0.76], pattern: 5, mane: [0.95, 0.85, 0.3] },
+  // the plumages (render/animals.js featherMaterial): base the back and the upper wing, stripe the
+  // dark (a gull's wing tips, a pigeon's bars, a buzzard's barring), belly the underside, mane the
+  // accent (a crow's gloss, a pigeon's sheen on its neck, a buzzard's pale breast band); its beak, legs, eye
+  crow: { base: [0.035, 0.035, 0.045], stripe: [0.02, 0.02, 0.025], belly: [0.04, 0.04, 0.05], pattern: 10, mane: [0.1, 0.12, 0.22], beak: [0.03, 0.03, 0.03], legs: [0.04, 0.04, 0.04], eye: [0.05, 0.04, 0.03] },
+  gull: { base: [0.6, 0.64, 0.68], stripe: [0.04, 0.04, 0.045], belly: [0.95, 0.95, 0.94], pattern: 11, mane: [0.95, 0.95, 0.94], beak: [0.92, 0.78, 0.2], legs: [0.85, 0.6, 0.55], eye: [0.85, 0.8, 0.4] },
+  pigeon: { base: [0.5, 0.53, 0.6], stripe: [0.07, 0.07, 0.09], belly: [0.55, 0.57, 0.64], pattern: 12, mane: [0.25, 0.5, 0.35], beak: [0.15, 0.13, 0.13], legs: [0.75, 0.3, 0.3], eye: [0.9, 0.45, 0.1] },
+  buzzard: { base: [0.33, 0.23, 0.15], stripe: [0.12, 0.08, 0.05], belly: [0.85, 0.78, 0.66], pattern: 13, mane: [0.9, 0.85, 0.74], beak: [0.12, 0.11, 0.1], legs: [0.88, 0.75, 0.25], eye: [0.45, 0.25, 0.1] },
 };
 /**
- * The species: kind (feline, squirrel, rabbit: its body and its gaits), shoulder height (m), mass,
- * fur length (m), gaits (m/s: walk, trot, run), its senses (sight m, hearing × a man's, nose 0..1
- * for smellRange), at what distance from a man it flees (fleeAt; alertAt it has noticed him) and
- * how (hide: a cat keeps its distance or hides; tree: a squirrel goes up one; cover: a rabbit
- * zigzags to it; away: it just goes), how high it can jump up onto something (m).
+ * The species: kind (feline, squirrel, rabbit, mouse, snake, bird: its body and its gaits),
+ * shoulder height (m), mass, fur length (m), gaits (m/s: walk, trot, run), its senses (sight m,
+ * hearing × a man's, nose 0..1 for smellRange), at what distance from a man it flees (fleeAt;
+ * alertAt it has noticed him) and how (hide: a cat keeps its distance or hides; tree: a squirrel
+ * goes up one; cover: a rabbit zigzags to it, a snake slithers off into it; nest: a mouse into its
+ * nest; fly: a bird lifts off; away: it just goes), how high it can jump up onto something (m).
  */
 export const SPECIES = {
   cat: { label: 'House cat', kind: 'feline', shoulder: 0.25, kg: 4.5, fur: 0.01, coats: ['tabby', 'black', 'ginger', 'white'], gaits: { walk: 0.9, trot: 2.2, run: 8 }, sight: 30, hear: 1.6, nose: 0.5, alertAt: 14, fleeAt: 7, flee: 'hide', jump: 1.5, calm: 20 },
@@ -37,8 +59,22 @@ export const SPECIES = {
   lion: { label: 'Lion (male, maned)', kind: 'feline', shoulder: 1.1, kg: 190, fur: 0.012, coats: ['lion'], gaits: { walk: 1.6, trot: 4.5, run: 14 }, sight: 50, hear: 1.5, nose: 0.6, alertAt: 30, fleeAt: 15, flee: 'away', jump: 0.9, calm: 30, bite: 45 },
   squirrel: { label: 'Squirrel', kind: 'squirrel', shoulder: 0.09, kg: 0.3, fur: 0.008, coats: ['red', 'grey'], gaits: { walk: 0.6, trot: 1.5, run: 5 }, sight: 25, hear: 1.4, nose: 0.4, alertAt: 16, fleeAt: 10, flee: 'tree', jump: 0.5, calm: 18 },
   rabbit: { label: 'Rabbit', kind: 'rabbit', shoulder: 0.16, kg: 1.8, fur: 0.01, coats: ['agouti'], gaits: { walk: 0.8, trot: 2, run: 9 }, sight: 35, hear: 1.8, nose: 0.6, alertAt: 22, fleeAt: 12, flee: 'cover', jump: 0.3, calm: 25 },
+  // a mouse: quick and small; it keeps to the walls and to cover, darts and freezes; frightened, into its nest (home)
+  mouse: { label: 'Mouse', kind: 'mouse', shoulder: 0.03, kg: 0.02, fur: 0.004, coats: ['houseMouse', 'woodMouse'], gaits: { walk: 0.25, trot: 0.8, run: 2.6 }, sight: 8, hear: 2.2, nose: 0.5, alertAt: 7, fleeAt: 4, flee: 'nest', jump: 0.2, calm: 14 },
+  // the snakes (length, radius m): they feel a man's footsteps (alertAt) and slither off; a viper a
+  // man has come too close to (strikeAt) coils, rises and strikes (reach) but never follows him
+  adder: { label: 'Adder (viper)', kind: 'snake', shoulder: 0.04, kg: 0.15, length: 0.65, radius: 0.019, coats: ['adder', 'adderBrown'], gaits: { walk: 0.12, trot: 0.3, run: 0.6 }, sight: 6, hear: 1, nose: 0.3, alertAt: 5, fleeAt: 3, strikeAt: 1.5, reach: 1.1, venom: 18, flee: 'cover', jump: 0, calm: 12 },
+  grassSnake: { label: 'Grass snake', kind: 'snake', shoulder: 0.04, kg: 0.25, length: 1.0, radius: 0.02, coats: ['grassSnake'], gaits: { walk: 0.15, trot: 0.5, run: 1.3 }, sight: 8, hear: 1, nose: 0.3, alertAt: 7, fleeAt: 5, flee: 'cover', jump: 0, calm: 14 },
+  // the birds (length, span m; fly: cruising speed m/s; flap: wingbeats a second; glides: how much
+  // of its flight it glides; soars: rides the thermals in circles; perches: how often it settles up
+  // high, on a wall, a roof, a branch): they walk (or hop) on the ground, lift off together at a
+  // fright and wheel round before settling elsewhere
+  crow: { label: 'Crow', kind: 'bird', shoulder: 0.2, kg: 0.5, length: 0.47, span: 0.95, coats: ['crow'], gaits: { walk: 0.6, trot: 1.3, run: 2.2 }, fly: 11, flap: 3.6, glides: 0.25, sight: 60, hear: 1.6, nose: 0.1, alertAt: 24, fleeAt: 13, flee: 'fly', jump: 0, calm: 20, perches: 0.45, hops: true },
+  gull: { label: 'Gull', kind: 'bird', shoulder: 0.25, kg: 1.0, length: 0.6, span: 1.4, coats: ['gull'], gaits: { walk: 0.7, trot: 1.2, run: 2.4 }, fly: 10, flap: 2.6, glides: 0.6, sight: 60, hear: 1.4, nose: 0.1, alertAt: 18, fleeAt: 9, flee: 'fly', jump: 0, calm: 18, perches: 0.55 },
+  pigeon: { label: 'Pigeon', kind: 'bird', shoulder: 0.15, kg: 0.33, length: 0.32, span: 0.65, coats: ['pigeon'], gaits: { walk: 0.5, trot: 0.9, run: 1.6 }, fly: 12, flap: 5.5, glides: 0.15, sight: 40, hear: 1.5, nose: 0.1, alertAt: 10, fleeAt: 5, flee: 'fly', jump: 0, calm: 12, perches: 0.4 },
+  buzzard: { label: 'Buzzard', kind: 'bird', shoulder: 0.25, kg: 0.9, length: 0.54, span: 1.22, coats: ['buzzard'], gaits: { walk: 0.5, trot: 1.1, run: 2 }, fly: 11, flap: 2.8, glides: 0.8, soars: true, sight: 90, hear: 1.3, nose: 0.1, alertAt: 40, fleeAt: 25, flee: 'fly', jump: 0, calm: 30, perches: 0.9 },
 };
-const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey'];
+const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey', 'houseMouse', 'woodMouse', 'adder', 'adderBrown'];
 
 function rng(seed) {
   let s = Math.floor(seed * 9973) % 2147483647 || 1;
@@ -46,14 +82,15 @@ function rng(seed) {
 }
 
 export default {
-  label: 'Animal (cats, squirrels, rabbits)',
+  label: 'Animal (cats, squirrels, rabbits, mice, snakes, birds)',
   params: {
     species: { value: 'cat', options: Object.keys(SPECIES), label: 'Species' },
-    coat: { value: 'auto', options: COAT_OPTIONS, label: 'Coat (a cat’s: tabby, black, ginger, white; a squirrel’s: red, grey)' },
-    count: { value: 1, min: 1, max: 12, step: 1, label: 'How many' },
+    coat: { value: 'auto', options: COAT_OPTIONS, label: 'Coat (a cat’s: tabby, black, ginger, white; a squirrel’s: red, grey; a mouse’s; an adder’s)' },
+    count: { value: 1, min: 1, max: 24, step: 1, label: 'How many (a flock of birds: up to 24)' },
     range: { value: 12, min: 2, max: 60, step: 1, label: 'Range (m: the radius they wander in)' },
     size: { value: 1, min: 0.7, max: 1.3, step: 0.05, label: 'Size (× the species’)' },
     hunts: { value: false, label: 'Hunts (tiger, leopard, lion: stalks a man from downwind and takes him)' },
+    aloft: { value: 'auto', options: ['auto', 'yes', 'no'], label: 'Aloft (birds: in the air from the start; auto: a buzzard soars)' },
     seed: { value: 1, min: 1, max: 99, step: 1, label: 'Seed (where they start)' },
   },
   build(p) {
@@ -64,11 +101,13 @@ export default {
     const range = p.range ?? 12;
     const animals = [];
     for (let k = 0; k < n; k++) {
-      // the first where the object stands; the rest scattered within a third of the range
-      const a = R() * Math.PI * 2, r = k === 0 ? 0 : (0.3 + 0.7 * R()) * range * 0.35;
+      // the first where the object stands; the rest scattered within a third of the range (a flock close together)
+      const a = R() * Math.PI * 2, r = k === 0 ? 0 : (0.3 + 0.7 * R()) * Math.min(range * 0.35, S.kind === 'bird' ? 1 + n * 0.25 : Infinity);
       const coat = p.coat && p.coat !== 'auto' && S.coats.includes(p.coat) ? p.coat : S.coats[k === 0 ? 0 : Math.floor(R() * S.coats.length)];
       const size = (p.size ?? 1) * (0.92 + 0.16 * R());
-      animals.push({ p: [Math.cos(a) * r, 0, Math.sin(a) * r], home: [0, 0, 0], yaw: R() * Math.PI * 2, species: sp, coat, size, range, hunts: !!p.hunts && S.kind === 'feline' && sp !== 'cat', health: Math.round(10 + S.kg * 1.5), kg: S.kg * size ** 3, seed: R() });
+      const an = { p: [Math.cos(a) * r, 0, Math.sin(a) * r], home: [0, 0, 0], yaw: R() * Math.PI * 2, species: sp, coat, size, range, hunts: !!p.hunts && S.kind === 'feline' && sp !== 'cat', health: Math.round(10 + S.kg * 1.5), kg: S.kg * size ** 3, seed: R() };
+      if (S.kind === 'bird' && (p.aloft === 'yes' || ((p.aloft ?? 'auto') === 'auto' && S.soars))) an.aloft = true;
+      animals.push(an);
     }
     return { prims: [], animals };
   },

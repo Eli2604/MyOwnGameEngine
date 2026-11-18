@@ -11,6 +11,7 @@ import { brushThrough, stepBends, cutPlants } from './undergrowth.js';
 import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js';
 import { wade, stepRings, safeToWade } from './wading.js';
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
+import { stepSand } from './sand.js';
 import { stepOccupants } from './occupants.js';
 import { stepDogs } from './dogs.js';
 import { stepAnimals } from './animals.js';
@@ -522,6 +523,7 @@ export class Simulation {
     // the rain water standing on the ground: puddles in the hollows, soaking and drying away (sim/rainPuddles.js)
     stepPuddles(this, dt, D);
     stepMud(this, dt); // soaked ground turning to mud, drying (sim/mud.js)
+    stepSand(this, dt); // dry sand blown by the wind, drifting in the lee (sim/sand.js)
   }
 
   /**

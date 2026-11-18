@@ -1,5 +1,6 @@
 import { VEG_PARAMS } from './vegetation.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
+import { applyLayer } from './terrainLayer.js';
 
 /**
  * Terrain: the ground of a place, shaped by areas. A flat bed of ground (`base` metres thick, of
@@ -20,7 +21,11 @@ import { MATERIALS, MAT } from '../sim/materials.js';
  * (a hill, then a pond dug into its side), and the surface of the last one covering a spot is the
  * one there. They are the object's `params.areas`, saved with the scene like any parameter; the
  * editor edits them in the terrain's properties and with the gizmo in the view
- * (editor/terrainPanel.js).
+ * (editor/terrainPanel.js), and in the Terrain mode (editor/terrainMode.js), seen from above.
+ *
+ * Over the areas, the brush layer (`params.layer`, models/terrainLayer.js): what the Terrain
+ * mode's brushes did (raised, lowered, smoothed, flattened, roughened, painted a surface or
+ * vegetation, laid a road), a grid of height deltas and painted surfaces applied after the areas.
  *
  * It is a height field (like the island's, models/island.js), voxelised as columns (the voxelizer's
  * 'columns' shape): per cell of one voxel a column of ground from its surface down, only a shell of
@@ -244,6 +249,8 @@ export function terrainField(p, h) {
         snow[c] = S.snow ? a.snow : 0;
       }
   });
+  // the brushes' layer over the areas (models/terrainLayer.js)
+  if (p.layer) applyLayer({ nx, nz, hx, hz, h, ground, surf, moist, tall, fluid, snow }, p, { SURFACES, SURFACE_KEYS });
   for (let c = 0; c < N; c++) if (ground[c] < 0) ground[c] = 0;
   return { nx, nz, hx, hz, x0, z0, h, ground, surf, moist, tall, fluid, snow };
 }
@@ -329,6 +336,8 @@ export default {
     shell: { value: 1.2, min: 0.4, max: 6, step: 0.1, label: 'Ground under the surface (m; hollow below)' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Random seed (roughness)' },
     areas: { value: DEFAULT_AREAS, list: true, label: 'Areas' },
+    // (the Terrain mode's brush strokes: models/terrainLayer.js; null: none)
+    layer: { value: null, list: true, label: 'Brush layer' },
   },
   /** A new one: its areas its own (not the defaults' arrays). */
   create(o) {

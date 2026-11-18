@@ -49,7 +49,16 @@ export function manVehicles(ctx) {
         guardCtl: true, // (in his seat: neither the guard AI nor a squad moves him)
         name: `${v.label ?? kind} ${i === 0 ? 'driver' : i === n - 1 && (v.mountedGun ?? v.params?.mountedGun) ? 'gunner' : `crew ${i + 1}`}`,
       };
-      if (kind === 'car' && (v.params?.crewBoard ?? 'seated') === 'walk in') {
+      if (v.bk && i === 0 && v.params?.crewStart === 'vault') {
+        // a stunt rider: off to its side; he runs at it and vaults on (sim/bikeDynamics.js stepRiders)
+        m.p = carToWorld(v, [-4, 0, -4.5]);
+        m.p[1] = v.y;
+        v.lapRider = m;
+        m.home = m.p.slice();
+        (w.enemies ??= []).push(m);
+        continue;
+      }
+      if (kind === 'car' && (v.params?.crewBoard ?? 'seated') === 'walk in' && !v.bk) {
         // they walk up and get in (sim/occupants.js): a few metres off its doors, then to them
         const order = [0, 3, 2, 1];
         const s = v.seats[order[i]] ?? v.seats.find((q) => !q.who && !q.coming);

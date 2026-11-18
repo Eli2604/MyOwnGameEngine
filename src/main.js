@@ -30,6 +30,8 @@ import { load as loadSettings } from './ui/settings.js';
 import { InputLayer } from './ui/input.js';
 import { GameMenu } from './ui/gameMenu.js';
 import { StoryRunner } from './story/runner.js';
+import { DialogueBox } from './story/dialogueBox.js';
+import { raiseAlarm } from './sim/alarms.js';
 import { FORMATIONS } from './ai/flight.js';
 import { playSnatch, playFight, AIR_EVENT_TEXT } from './ai/dragonAir.js';
 import { summarizeWorld, menuRelevance } from './ui/menuRelevance.js';
@@ -607,6 +609,7 @@ function buildWeatherFolder() {
   if (menu.has('preset.lightning')) fP.add({ bolt: () => import('./sim/lightning.js').then(({ strike }) => strike(sim)) }, 'bolt').name('Lightning strike now');
   fP.add({ rain: () => setWeather({ ambient: 10, rain: 15, humidity: 0.9, windSpeed: 1, fog: 0, sunshine: 0.2 }) }, 'rain').name('Rain (10 °C, steady: soaks what is outside, steam off hot surfaces)');
   fP.add({ calm: () => setWeather({ windSpeed: 1.5, rain: 0, humidity: 0.5, fog: 0 }) }, 'calm').name('Calm');
+  fP.add({ dryGale: () => setWeather(DRY_GALE) }, 'dryGale').name('Dry gale (12 m/s, sunny: dry sand blows, drifts in the lee)');
   fP.add({ snowfall: () => setWeather({ ambient: -4, rain: 4, windSpeed: 5, humidity: 0.92, fog: 0.12, sunshine: 0.2, snowSpeed: 30 }) }, 'snowfall').name('Snowfall (−4 °C, snowing: it builds up 30× faster)');
   fP.add({ dew: () => setWeather({ humidity: 0.99, fog: 0.2, windSpeed: 0.5, rain: 0, sunshine: 0.3 }) }, 'dew').name('Misty morning (dew point: dew, or frost below 0 °C)');
   // the sun on the snow at a few degrees above freezing: it shrinks, the ground under it wet
@@ -1120,6 +1123,7 @@ function frame(now) {
   if (editor.mode === 'play') story.frame(dt);
   // (hyper-focus: the world at a quarter of its speed while you hold it: sim/focus.js)
   sim.focusScale = walk.active ? walk.focusWorld ?? 1 : 1;
+  if (story.talk) sim.focusScale = 0.1; // (talking with an agent: the world all but held: story/dialogueBox.js)
   if (walk.active) walk.update(dt);
   view.markers.visible = state.markers && !walk.active && !view.cinema?.active; // no labels (nor in a movie) and patrol outlines in the walk-through
   if (torching && torchPoint) sim.holdTorch(torchPoint, state.torchPower, Math.max(sim.world.h, state.toolRadius * 0.5));
@@ -1207,6 +1211,8 @@ const editor = new Editor({
 const walk = new Walkthrough(view, {
   getSim: () => sim,
   onPortal: (pt) => switchZone(pt),
+  // E by an agent the story has a conversation with: the dialogue box (story/dialogueBox.js)
+  talk: (p) => talkTo(p),
   zones: zonesApi,
   // a thermal imaging camera sees heat, and sees through smoke
   onThermal: (on) => {
@@ -1243,6 +1249,8 @@ const story = new StoryRunner({
     if (place && scene.zones?.[place]) activateZone(place);
   },
   say: (t) => (walk.active ? walk.say(t, 4) : toast(t)),
+  player: () => (walk.active ? [walk.pos.x, walk.pos.y, walk.pos.z] : null),
+  alarm: (a) => sim?.world.alarms?.length && raiseAlarm(sim.world, a),
 });
 function applySettings(s) {
   const G = s.graphics;
@@ -1284,6 +1292,15 @@ const input = new InputLayer({ getSettings: () => settings, walk, menu: gameMenu
 gameMenu.host.input = input;
 input.install();
 walk.menu = gameMenu;
+// conversations with agents (story/dialogue.js): E by one the story playing has a conversation with
+const dialogueBox = new DialogueBox({ walk, input });
+function talkTo(p) {
+  if (editor.mode !== 'play' || dialogueBox.isOpen) return false;
+  const near = story.talkNear(p);
+  if (!near) return false;
+  dialogueBox.open(story.open(near));
+  return true;
+}
 applySettings(settings);
 
 function startWalk() {
@@ -1297,6 +1314,8 @@ function startWalk() {
 // deep links: ?scenario=catacombs&zone=catacombs&walk=1&at=x,y,z,yaw,pitch opens a scene
 // (and a zone of it) straight in the walk-through, standing at a given spot
 const qs = new URLSearchParams(location.search);
+/** A dry, sunny gale blowing north (off the sea onto the camp island's south beach): the sand blows (sim/sand.js). */
+const DRY_GALE = { windSpeed: 12, windDir: 270, rain: 0, humidity: 0.45, fog: 0, sunshine: 0.9 };
 // ...&voxel=1.5: every scene's voxels 1.5x their size; ...&detailvoxel=0.7: the close-up detail's
 if (Number(qs.get('voxel')) > 0) state.voxelScale = Number(qs.get('voxel'));
 // ...&solver=cpu|gpu|auto: where the air model runs (Simulation › Grid solvers)
@@ -1331,6 +1350,8 @@ if (asked && !SCENARIOS[asked.scenario].page) state.scenario = asked.scenario;
   if (qs.get('freeze')) startWeather({ ambient: -15, rain: 0, windSpeed: 4, sunshine: 0.3, iceCover: 0, iceSpeed: 600, season: 'winter' });
   if (Number.isFinite(Number(qs.get('ice'))) && qs.get('ice')) startWeather({ iceCover: Number(qs.get('ice')), ambient: Math.min(startWeather().ambient ?? 0, -2) });
   if (qs.get('dew')) startWeather({ humidity: 0.99, fog: 0.2, windSpeed: 0.5, rain: 0 });
+  // ...&dryGale=1: a dry, sunny gale off the sea (from the south): the beach's dry sand blows (sim/sand.js)
+  if (qs.get('dryGale')) startWeather(DRY_GALE);
   // ...&time=21:30&day=172 (or &date=2026-06-21)&clock=running&timeSpeed=60&lat=51.5: the sky's
   // clock (sim/sky.js): the time of day, the date, fixed or running and how fast, the latitude
   {
@@ -1436,7 +1457,7 @@ document.body.dataset.mode ||= editor.mode; // (already in Play: setMode had not
 // ...&mode=edit / rig / camp (and the old pages' scenarios: the rig, the drone camp)
 {
   const m = qs.get('mode') ?? pageMode(qs.get('scenario'));
-  if (['edit', 'rig', 'camp'].includes(m)) editor.setMode(m);
+  if (['edit', 'rig', 'camp', 'terrain'].includes(m)) editor.setMode(m);
 }
 requestAnimationFrame(frame);
 

@@ -15,7 +15,7 @@ export const ARCHETYPES = {
     label: 'Soldier',
     kit: {},
     outfit: { id: 'soldier', cloth: null },
-    skills: ['military', 'cloak', 'swim', 'jump', 'parkour', 'equipment'],
+    skills: ['military', 'cloak', 'swim', 'jump', 'parkour', 'equipment', 'vehicles'],
     style: { range: 'firearm' },
   },
   knight: {

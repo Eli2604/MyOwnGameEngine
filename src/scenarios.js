@@ -5,6 +5,7 @@ import { campIslandZone, CAMP_ISLAND_SEA, HQ_PLACE } from './campIsland.js';
 import { fantasyWorld } from './fantasyWorld.js';
 import { heliBattleScene } from './heliBattle.js';
 import { routeFilm } from './cinema/routeFilm.js';
+import { portCityWorld } from './portCity.js';
 
 /**
  * Scene description format (also used for JSON import/export):
@@ -69,6 +70,10 @@ export const SCENARIO_ALIASES = {
   hallway: { scenario: 'carrier', zone: 'below' },
   // the helicopter battle's attack on the convoy at the military base
   heliBattleCamp: { scenario: 'heliBattle', zone: 'camp' },
+  // the Port city world's places (src/portCity.js): the container terminal, the highway, the city
+  harbour: { scenario: 'portCity', zone: 'harbour' },
+  highway: { scenario: 'portCity', zone: 'highway' },
+  city: { scenario: 'portCity', zone: 'city' },
 };
 
 /** A scenario key (old or new) as { scenario, zone, weather? } (zone: null for the scenario's start). */
@@ -232,6 +237,10 @@ const SUV_LAP = [[30, 0, 13], [50, 0, 14], [72, -3, 10, 'drift'], [78, -12, 9, '
 const SUV_FILM = lapFilm(SUV_LAP, 20, 30, 'car:luxury suv:1', 'SUV', 0.4);
 const TANK_LAP = [[30, 0, 8], [70, 10, 9], [95, 35, 7], [80, 62, 8], [40, 66, 9], [10, 45, 7]];
 const TANK_FILM = lapFilm(TANK_LAP, 30, 20, 'car:tank:2', 'Tank', 0);
+// the motocross circuit (from the motorcycle at 15, 30 heading +x): the front straight over a kicker,
+// round, the back straight over a kicker and the whoops, round again; the bicycle's infield loop
+const MOTO_LAP = [[20, 0, 12], [50, 0, 14], [70, 4, 9], [74, 12, 7], [66, 18, 9], [40, 18, 13], [10, 18, 10], [-6, 12, 7], [-6, 3, 7], [4, 0, 9]];
+const BIKE_LAP = [[12, 0, 6], [26, -1, 5], [30, -5, 4], [22, -7, 5], [2, -7, 6], [-6, -4, 4], [-4, 0, 5]];
 
 export const SCENARIOS = {
   // (the old Metal bars on burners, then the smithy scene: the smithy in the Fantasy world's harbour village, ?scenario=metalBars)
@@ -239,6 +248,8 @@ export const SCENARIOS = {
   // the dragon isle in a sea of its own: the dragon island (church, catacombs, volcano,
   // waterfall), the harbour village and its smithy, the castle and the forest in the fog valley
   fantasy: fantasyWorld(),
+  // a flat coast: a container terminal, a highway, a city (src/portCity.js)
+  portCity: portCityWorld(),
   carrier: {
     name: 'Carrier, islands and a spaceship',
     description: 'The flight deck of a carrier at sea with a jet fighter: walk up to it and press E to fly it (W/S throttle, mouse to pitch and roll, A/D rudder, Space or click for rockets, E to climb out once stopped on deck). The hatch next to the island (E) leads below deck: corridors, mess, berthing, a store room and a server room behind a locked glass door, where a rack catches fire after 25 s. A ladder at its forward end leads down to the lower decks below the waterline: after 30 s a fuel line bursts against the hull there, the vapour explodes and tears the plating open, and the sea pours in, filling the lower deck from the bottom up (close the watertight doors; under water you breathe from your mask) while the ship settles and lists. Its inert-gas system floods the room when the ceiling gets hot, but only works if the door is shut. Take the boat from the stern to the islet out on the reef (a campfire on dry grass), or fly there. Rockets hit whatever they reach and the jet can be damaged by blasts, flames and scrapes; X ejects. Hold B to boost: climb out of the atmosphere and dock (slowly) at the spaceship in orbit, 2.4 km up. Its hull holds the air: breach it with a grenade or a rocket, or open the outer airlock door, and the ship decompresses. From the islet a boat goes on to the lake house on a small island, on a mild early-autumn afternoon of its own: tea on a veranda by its lake (a cold snap freezes the lake over: Weather › Presets › Cold snap); on the shore beside it its garden, where the wash on the line catches from a spark of the barbecue half a minute in and burns away (15× time), and a meadow of dry grass lit on its upwind edge, the wind driving the fire towards trees and a fence (3× time), and east of it a grass fire running under an oak, a weeping willow and a pine (4× time): the pine goes up in a crown fire, the willow drops burning branches, the limbs of the oak burn where they are. Along the street beyond them a car parked by a wooden house catches fire in its engine bay: as the whole car burns, its heat cracks the windows of the house, the curtains behind them catch, and the fascia, the gutter and the shingles go up (10× time); and in the garden on a dry day next door a fire starts on the sofa of a brick house with a car in the drive, trees, a dried-out conifer hedge, a woodpile and a fence (10× time). South-west of the ship lies the camp island, a military base: inside its blast walls, past the guard post at the gate, a drone camp powered by a solar park and a wind turbine, a squad on its round about it, barracks, a helicopter parked on its helipad (fly it: E), a vehicle park and the headquarters, whose door (E) leads into its office corridor: there the gas pipe in the ceiling bursts after 20 s and the glass-bulb sprinklers go off one by one at 68 °C, cooling the smoke and wetting everything; take the extinguisher or the hose reel off the wall (E) and close the office doors. Deploy on the landing ground behind the ridge, out of sight of the guards. Zoomed out, every place shows as a labelled box (Edit world too): click one to go there. Only the place you are in is simulated; the others are built the first time you get there and frozen while you are away.',
@@ -645,8 +656,8 @@ export const SCENARIOS = {
     ],
   },
   wildlife: {
-    name: 'Wildlife: rabbits, squirrels, cats and a tiger',
-    description: 'A summer meadow by a copse. Rabbits graze in the open and sit up with their ears up; squirrels forage under the trees and sit up on their haunches to eat; a tabby and a ginger cat doze on a crate and a low wall, groom, wander. Walk out to them: a rabbit thumps, freezes, then flees zigzagging to cover; a squirrel darts up the nearest trunk and out along a branch; the cats keep their distance or hide behind a tree. A shot scatters them all. At the far end of the meadow a tiger is set to hunt: it stalks you low and slow, round to downwind of you (the wind blows from the west), charges, pounces and bites. sim/animals.js, render/animals.js.',
+    name: 'Wildlife: rabbits, squirrels, cats, mice, snakes, birds and a tiger',
+    description: 'A summer meadow by a copse. Rabbits graze in the open and sit up with their ears up; squirrels forage under the trees and sit up on their haunches to eat; a tabby and a ginger cat doze on a crate and a low wall, groom, wander. Walk out to them: a rabbit thumps, freezes, then flees zigzagging to cover; a squirrel darts up the nearest trunk and out along a branch; the cats keep their distance or hide behind a tree. Mice scurry along the low wall in darts and freeze, and are gone into their nest when you come; an adder basks on a warm stone (step too close: it coils, rises and strikes; it never follows you), a grass snake slithers off through the grass; pigeons and crows walk and peck on the meadow and lift off together at a shot or at you, wheel round and settle elsewhere (on the wall, in a tree); a buzzard soars in circles overhead. A shot scatters them all. At the far end of the meadow a tiger is set to hunt: it stalks you low and slow, round to downwind of you (the wind blows from the west), charges, pounces and bites. sim/animals.js, render/animals.js.',
     world: { size: [90, 10, 60], h: 0.25, ground: 'grass' },
     weather: w({ ambient: 20, humidity: 0.5, windSpeed: 3, windDir: 0, time: 9, season: 'summer' }),
     view: { camera: [30, 9, 58] },
@@ -664,6 +675,14 @@ export const SCENARIOS = {
       { type: 'animal', params: { species: 'cat', coat: 'tabby', range: 8, seed: 3 }, x: 16, z: 42 },
       { type: 'animal', params: { species: 'cat', coat: 'ginger', range: 8, seed: 6 }, x: 22, z: 46 },
       { type: 'animal', params: { species: 'tiger', hunts: true, range: 10, seed: 1 }, x: 82, z: 10 },
+      // mice along the wall, snakes (an adder on its warm stone), birds (a flock of pigeons, crows, a buzzard overhead)
+      { type: 'animal', params: { species: 'mouse', count: 3, range: 3, seed: 2 }, x: 14, z: 40.45 },
+      { type: 'boulder', params: { size: 0.9, seed: 3 }, x: 62, z: 46, y: 'auto' },
+      { type: 'animal', params: { species: 'adder', range: 4, seed: 1 }, x: 62, z: 46, y: 'auto' },
+      { type: 'animal', params: { species: 'grassSnake', range: 6, seed: 2 }, x: 52, z: 38 },
+      { type: 'animal', params: { species: 'pigeon', count: 10, range: 20, seed: 3 }, x: 30, z: 50 },
+      { type: 'animal', params: { species: 'crow', count: 4, range: 16, seed: 4 }, x: 62, z: 28 },
+      { type: 'animal', params: { species: 'buzzard', range: 30, seed: 5 }, x: 45, z: 30 },
     ],
   },
   suvTrack: {
@@ -686,6 +705,30 @@ export const SCENARIOS = {
       { type: 'crate', params: { size: 1.1 }, x: 35.3, y: 'auto', z: 8.4 },
       { type: 'crate', params: { size: 0.8 }, x: 46, y: 'auto', z: 8.6 },
       { type: 'wall', params: { length: 10, height: 0.8, thickness: 0.4, material: 'concrete' }, x: 116, y: 'auto', z: 20, rotation: 90 },
+    ],
+  },
+  motocross: {
+    name: 'Motocross: a motorcycle and a bicycle on a dirt track (PLAN3 AE)',
+    description: "A dirt circuit with kickers on its straights. A rider laps it on a trail bike: leaning into the bends (tan φ = v²/gR; the counter-steer falls out of the bike's own balance), off the kickers into the air, standing on the pegs over the rough, his foot down when he stops; if he comes off, he gets up, walks back, picks it up and gets on again. A stunt rider runs at a bicycle on its stand and vaults onto it, and pedals round the infield. A spare motorcycle stands by the start for you: E by it, W/S, A/D (it leans), Space a hop, held a wheelie; a click fires one-handed. Riding is a skill (Skills › Vehicles): a man without it does not take the bars. sim/bikeDynamics.js, ai/riding.js, rig/motorcycleMesh.js.",
+    world: { size: [110, 6, 64], h: 0.25, ground: 'soil' },
+    weather: w({ ambient: 21, humidity: 0.35, windSpeed: 2, windDir: 0, time: 15, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [30, 9, 62] },
+    walkStart: { p: [14, null, 24], yaw: Math.PI / 2 },
+    objects: [
+      { type: 'terrain', params: { width: 110, depth: 64, base: 0.4, surface: 'soil', moisture: 0.1, areas: [
+        { name: 'Kicker 1', shape: 'rectangle', x: -10, z: -2, width: 6.5, depth: 14, height: 1.0, slope: 3, profile: 'linear', surface: 'soil' },
+        { name: 'Kicker 2', shape: 'rectangle', x: 0, z: 16, width: 5.7, depth: 14, height: 0.8, slope: 2.6, profile: 'linear', surface: 'soil' },
+        { name: 'Whoops', shape: 'rectangle', x: -20, z: 16, width: 8, depth: 6, height: 0.15, slope: 1, noise: 0.12, surface: 'soil' },
+        { name: 'Infield (grass)', shape: 'ellipse', x: 0, z: 8, width: 50, depth: 12, height: 0, slope: 0, surface: 'grass' },
+      ] }, x: 55, z: 32 },
+      // the rider: round the circuit, over the kickers (a lap in the bike's own frame: x along it, z to its right)
+      { type: 'motorcycle', params: { kind: 'motorcycle', side: 'blue', crewMen: 1, bodyColor: '#c2401c', lap: MOTO_LAP }, x: 15, z: 30, y: 'auto', rotation: 0 },
+      // the stunt rider: beside the bicycle, he runs at it and vaults on; round the infield
+      { type: 'motorcycle', params: { kind: 'bicycle', side: 'blue', crewMen: 1, crewStart: 'vault', bodyColor: '#2a7fb8', lap: BIKE_LAP }, x: 34, z: 43, y: 'auto', rotation: 0 },
+      // yours, by the start
+      { type: 'motorcycle', params: { kind: 'motorcycle', bodyColor: '#d8b020' }, x: 14, z: 21, y: 'auto', rotation: 0 },
+      { type: 'crate', params: { size: 0.8 }, x: 9, y: 'auto', z: 22 },
     ],
   },
   ambushValley: {

@@ -2,6 +2,8 @@ import { applyDents, hideParts, partMesh, dentsOf } from './suvParts.js';
 import { buildSuvMesh, poseSuvParts } from '../rig/suvMesh.js';
 import { buildTankMesh } from '../rig/tankMesh.js';
 import { buildRocketTruckMesh } from '../rig/rocketTruckMesh.js';
+import { buildMotorcycleMesh } from '../rig/motorcycleMesh.js';
+import { riderAnim, bikeToWorld } from '../sim/bikeDynamics.js';
 import { SUV_PARTS } from '../models/suv.js';
 import * as THREE from 'three';
 import { buildCarMesh } from '../rig/vehicleMeshes.js';
@@ -25,6 +27,10 @@ import { loadOperatorAssets, OperatorFigure, CAR_WHEEL } from '../operator/rig.j
  * (operator/rig.js) in his seat, the driver's hands on the rim where it has turned (the clip
  * 'carDrive' held at wheelPhase), the others seated ('carSit'). The world's soldiers in a car are
  * render/enemies.js's (posed the same way: sim/cars.js placeAboard).
+ *
+ * A motorcycle or a bicycle (sim/bikeDynamics.js): its own mesh (rig/motorcycleMesh.js) leaning
+ * with it, its front up in a wheelie (the body pivoted on the rear wheel), no steering wheel; you
+ * on it astride (operator/rig.js bikeClipPose: the clip sim/bikeDynamics.js riderAnim picks).
  *
  *   const R = new CarRenderer(parent, { assets })   // assets: operator/rig.js's (else loaded in the browser)
  *   R.setWorld(world); R.update(dt, camera)
@@ -144,7 +150,7 @@ export class CarRenderer {
       if (!m) {
         // (the luxury SUV: its own body, of parts: rig/suvMesh.js)
         // (a tank: hull, turret, tracks, rig/tankMesh.js; a rocket truck and its pod, rig/rocketTruckMesh.js)
-        m = c.spec?.dyn === 'multibody' ? buildSuvMesh(c.params ?? {}) : c.spec?.dyn === 'tracked' ? buildTankMesh(c.params ?? {}) : c.rl ? buildRocketTruckMesh(c.params ?? {}) : buildCarMesh(c.params ?? {});
+        m = c.bk ? buildMotorcycleMesh({ ...(c.params ?? {}), kind: c.bk.kind }) : c.spec?.dyn === 'multibody' ? buildSuvMesh(c.params ?? {}) : c.spec?.dyn === 'tracked' ? buildTankMesh(c.params ?? {}) : c.rl ? buildRocketTruckMesh(c.params ?? {}) : buildCarMesh(c.params ?? {});
         m.group.rotation.order = 'YZX'; // (R = Ry(yaw) · Rz(pitch) · Rx(roll): sim/carPhysics.js carRot)
         m.body.rotation.order = 'ZXY';
         this.group.add(m.group);
@@ -213,6 +219,20 @@ export class CarRenderer {
     for (const c of w?.cars ?? []) {
       if (c.body && bodyLeft(c.body) < 0.35) continue;
       cars.add(c);
+      if (c.bk) {
+        // (a bike: no steering wheel; its rider and pillion)
+        c.seats.forEach((s, i) => {
+          const m = s.who;
+          if (!m || enemies.has(m) || m.dead) return;
+          if (m.player && camera) {
+            const e = bikeToWorld(c, [s.at[0], s.at[1] - SEAT_DROP + EYE, s.at[2]]);
+            const cp = camera.getWorldPosition ? camera.getWorldPosition(new THREE.Vector3()) : camera.position;
+            if (Math.hypot(cp.x - e[0], cp.y - e[1], cp.z - e[2]) < 0.6) return;
+          }
+          want.push([c, s, m, this.keyOf(m, c, i)]);
+        });
+        continue;
+      }
       let sw = this.wheels.get(c);
       if (!sw) {
         // on its column in the car's frame (in front of the driver's seat), the car's pose over it
@@ -290,6 +310,17 @@ export class CarRenderer {
   /** The figure in his seat, turned with the car (his +z its +x), the driver's clip at the wheel's angle. */
   pose(fig, c, s, dt) {
     const g = fig.group;
+    if (c.bk) {
+      // astride: tilted with the bike's lean and its wheelie (about its rear wheel)
+      g.position.set(...bikeToWorld(c, [s.at[0], s.at[1] - SEAT_DROP, s.at[2]]));
+      g.quaternion.setFromEuler(_e.set(c.rollG ?? c.roll ?? 0, c.yaw, (c.pitchG ?? 0) + (c.bk.fallen ? 0 : c.pitchS ?? 0), 'YZX')).multiply(_q.setFromAxisAngle(_Y, Math.PI / 2));
+      const A = riderAnim(c, s, s.who);
+      const anim = s.who?.down ? 'woundedDown' : A.anim;
+      if (fig.shown !== anim) fig.play(anim, { fade: 0.25 });
+      fig.setPhase(A.phase);
+      fig.update(dt);
+      return;
+    }
     g.position.set(...this.seatRoot(c, s));
     g.quaternion.setFromEuler(_e.set(c.roll ?? 0, c.yaw, c.pitch ?? 0, 'YZX')).multiply(_q.setFromAxisAngle(_Y, Math.PI / 2));
     const anim = s.who?.down ? 'woundedDown' : s.drive ? 'carDrive' : 'carSit';

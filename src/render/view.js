@@ -57,6 +57,7 @@ import { PhoenixRenderer } from './phoenix.js';
 import { PatchRenderer } from './patches.js';
 import { SnowRenderer } from './snow.js';
 import { GroundMarksRenderer } from './groundMarks.js';
+import { SandRenderer } from './sand.js';
 import { BreathRenderer } from './breath.js';
 import { TeaRenderer } from './tea.js';
 import { SmithyRenderer } from './smithy.js';
@@ -190,6 +191,7 @@ export class View {
     this.stirrers = new StirrerRenderer(this.root); // whirlpools, wind hoses, wind jets (sim/stirrers.js)
     this.snow = new SnowRenderer(this.root); // snow lying (sim/snow.js)
     this.groundMarks = new GroundMarksRenderer(this.root); // ruts, furrows, wheel spray, boats' wakes (sim/groundContact.js)
+    this.sandR = new SandRenderer(this.root); // wind-blown sand: grains skimming, ripples, drifts (sim/sand.js)
     this.breath = new BreathRenderer(this.root); // breath that shows in the cold
     this.tea = new TeaRenderer(this.root); // cups of tea and their steam (sim/tea.js)
     this.smithy = new SmithyRenderer(this.root, this.flames); // a smith at his forge, the blade, the bellows, the shop (sim/smithy.js)
@@ -197,7 +199,7 @@ export class View {
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes
     this.dragons = new DragonRenderer(this.root, this.flames);
     this.dogs = new DogRenderer(this.root); // working dogs: their fur, their gaits (render/dogs.js)
-    this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits in fur, their gaits and acts (render/animals.js)
+    this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits, mice in fur, snakes in scales, birds in feathers: their gaits and acts (render/animals.js)
     this.wire = new WireRenderer(this.root); // wire on the walls' tops (render/wire.js)
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
     this.phoenixes = new PhoenixRenderer(this.root, this.flames);
@@ -306,6 +308,7 @@ export class View {
     this.smithy.setWorld(world);
     this.snow.setWorld(world);
     this.groundMarks.setWorld(world);
+    this.sandR.setWorld(world);
     this.smoke.setWorld(world);
     this.spray.setScale(world);
     this.surface.setWorld(world);
@@ -876,7 +879,9 @@ export class View {
     this.ropes.update();
     this.dragons.update(this.world, this.time, dt);
     this.dogs.update(this.world, this.time, dt);
-    this.animals.update(this.world, this.time, dt);
+    // (the camera: far animals think less often, sim/animals.js, and are drawn cheaply or not at all)
+    if (this.world) this.world.eye = [this.camera.position.x, this.camera.position.y, this.camera.position.z];
+    this.animals.update(this.world, this.time, dt, this.camera.position);
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
     this.wire.update();
     this.loose.update(this.world);
@@ -885,6 +890,7 @@ export class View {
     this.flames.skip = this.patches.coarseSkip;
     this.snow.update(this.time);
     this.groundMarks.update();
+    this.sandR.update(dt, this.cameraLocal());
     this.updateSnowCover();
     this.updateBreath(dt, sim, scale);
     this.updateFireLight(stats);

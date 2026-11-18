@@ -1,11 +1,14 @@
 import { placeRowBoat } from './rowBoat.js';
+import { beachGround, beachColor, beachDressing, BEACH } from './beach.js';
 
 /**
  * The camp island: a height field like the other islands (models/island.js: sandy shores, grassy
  * slopes on soil, a rocky top), laid out for a camp. In the west a level pad for the camp (its
  * solar park and wind turbine beside it); across the middle a ridge running north–south, high
  * enough that nobody at the camp sees over it; in the east, behind the ridge, a grassy landing
- * ground (where you are put down: the walk-in start, `spawn`) and a pier with a boat.
+ * ground (where you are put down: the walk-in start, `spawn`) and a pier with a boat. On its
+ * south shore, outside the camp's south wall, a sandy beach (models/beach.js: the wet strand, the
+ * dry sand the wind blows, driftwood, low dunes with marram grass behind it).
  *
  * Its frame: x east, z south, the origin at the centre of the island. `campIslandLayout(p)`
  * gives the same height function and the places on it (the pad, the ridge, the landing) for
@@ -21,7 +24,12 @@ export function campIslandLayout(p) {
   // the pad: the west of the island, inside r < 0.84 of its outline
   const radius = (x, z) => Math.hypot(x / W, z / D);
   const inPad = (x, z) => x < W * p.padEast && radius(x, z) < 0.84;
+  const beach = p.beach ? campBeach(p, W, D, radius) : null;
   const height = (x, z) => {
+    const y = ground(x, z);
+    return beach ? beach.shape(x, z, y) : y;
+  };
+  const ground = (x, z) => {
     const r = radius(x, z);
     const land = Math.min(1, Math.max(0, (0.97 - r) / 0.2));
     // rolling ground a little over the sea, the ridge across the middle (a long low saddle at
@@ -43,7 +51,39 @@ export function campIslandLayout(p) {
     }
     return y;
   };
-  return { W, D, sea, top, ridge, landing, height, inPad, radius };
+  return { W, D, sea, top, ridge, landing, height, inPad, radius, beach };
+}
+
+/**
+ * The beach on the south shore: in a sector of the outline (its heading from the centre, degrees
+ * from +x towards +z on the island's ellipse: south 90), fading out over 10° at its ends, the
+ * ground from the waterline (r = 0.94 of the outline) inland laid as models/beach.js lays it, easing
+ * into the island's own ground behind the dunes. `at(x, z)` → { s (m inland), along (m), band, w }.
+ */
+export function campBeach(p, W, D, radius) {
+  const [a0, a1] = p.beachFrom <= p.beachTo ? [p.beachFrom, p.beachTo] : [p.beachTo, p.beachFrom];
+  const FADE = 10;
+  const rw = 0.94;
+  const o = { seed: p.seed, back: p.pad, yaw: 0 };
+  const total = BEACH.strand + BEACH.dry + BEACH.dunes;
+  const at = (x, z) => {
+    const th = (Math.atan2(z / D, x / W) * 180) / Math.PI;
+    const w = th < a0 ? 1 - (a0 - th) / FADE : th > a1 ? 1 - (th - a1) / FADE : 1;
+    if (w <= 0) return null;
+    const r = radius(x, z);
+    const R = Math.hypot(x, z) / Math.max(r, 1e-6); // (m per unit of r along this heading)
+    const s = (rw - r) * R;
+    if (s > total + 3) return null;
+    const along = (th * Math.PI) / 180 * R * rw;
+    return { s, along, w, g: beachGround(s, along, o) };
+  };
+  const shape = (x, z, y) => {
+    const b = at(x, z);
+    if (!b) return y;
+    const k = b.s <= total ? 1 : 1 - ((b.s - total) / 3) ** 2 * (3 - 2 * ((b.s - total) / 3));
+    return y + (p.seaLevel + b.g.y - y) * b.w * k;
+  };
+  return { at, shape, total, o };
 }
 
 export default {
@@ -59,6 +99,9 @@ export default {
     ridgeX: { value: 0.16, min: -0.3, max: 0.5, step: 0.02, label: 'Ridge at X (share of half width)' },
     ridgeWidth: { value: 5, min: 2, max: 12, step: 0.5, label: 'Ridge width (m, its slopes)' },
     landingX: { value: 0.58, min: 0.3, max: 0.8, step: 0.02, label: 'Landing ground at X (share of half width)' },
+    beach: { value: true, label: 'Sandy beach on the south shore (dunes, marram, driftwood)' },
+    beachFrom: { value: 85, min: -180, max: 180, step: 1, label: 'Beach from heading (° from east towards south)' },
+    beachTo: { value: 120, min: -180, max: 180, step: 1, label: 'Beach to heading (°)' },
     pierLength: { value: 7, min: 3, max: 12, step: 0.5, label: 'Pier length (m)' },
     boatTo: { value: 'deck', label: 'Zone the boat takes you to' },
     boatLabel: { value: 'Boat: to the ship', label: 'What the boat is (its hint)' },
@@ -79,6 +122,17 @@ export default {
         const rock = y > rockAt;
         const sand = y < sea + 0.45;
         const pad = L.inPad(cx, cz) && Math.abs(y - L.top) < 0.01;
+        const bb = L.beach?.at(cx, cz);
+        if (bb && bb.w > 0.5 && bb.s <= L.beach.total && !rock) {
+          // the beach: sand to the dunes' back, each band its colour, marram and driftwood on it
+          const nb = Math.min(height(cx - step, cz), height(cx + step, cz), height(cx, cz - step), height(cx, cz + step));
+          const bottom = Math.max(0, Math.min(y - Math.max(2.2 * h, 0.6), nb - h));
+          prims.push({ shape: 'box', min: [x, bottom, z], max: [x + step, y, z + step], material: 'beachSand', anchored: true, color: beachColor(bb.g.band, n - 0.04), variation: 0.05 });
+          // (the shore runs across the heading: its yaw for the driftwood)
+          const yaw = -Math.atan2(cz, cx) + Math.PI / 2;
+          if (y > sea - 0.3) prims.push(...beachDressing(Math.round(cx / step), Math.round(cz / step), bb.s, bb.along, x, z, y, step, { ...L.beach.o, yaw }));
+          continue;
+        }
         // the pad: trodden, gravelled soil; the slopes grass on soil; the shore sand; the crest rock
         const color = rock ? [0.38 + n, 0.36 + n, 0.32 + n] : sand ? [0.78 + n, 0.7 + n, 0.5] : pad ? [0.47 + n, 0.42 + n, 0.33 + n] : [0.33 + n, 0.43 + n, 0.21];
         const sward = !rock && !sand && !pad;
