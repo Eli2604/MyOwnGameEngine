@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–O **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M and N **done**; O **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -10,7 +10,7 @@ commit; the full suite at each phase end.
 
 ## Phase M — a forest across the Fantasy world's valley
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** In the Fantasy world (`?scenario=greatForest`, src/fantasyWorld.js) and the terrain editor (models/vegetation.js).
 
 - **The forest** fills the valley of the Fantasy world (`src/fantasyWorld.js`,
   `models/fantasyIsland.js`), from the river up to the mountains, instead of the one stand in
@@ -45,7 +45,7 @@ commit; the full suite at each phase end.
 
 ## Phase N — vegetation in the terrain editor
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** In the Fantasy world (`?scenario=greatForest`, src/fantasyWorld.js) and the terrain editor (models/vegetation.js).
 
 - The terrain editor (`editor/terrainPanel.js`, the terrain's **areas** in `models/terrain.js`)
   gets **vegetation** per terrain and per area: **flowers**, **grass**, **sand**, **stones**,

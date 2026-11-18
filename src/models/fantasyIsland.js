@@ -58,6 +58,14 @@ export const TEMPLE_MOUNT = { c: [156, 58], rx: 11.5, rz: 8, level: 12, slope: 1
 export const TEMPLE = { origin: [145, 8, 47], size: [25, 18, 24], h: 0.25 };
 /** The siege field: north of the village, under the hills, a catapult on the slope (sim/catapult.js). */
 export const SIEGE = { origin: [84, 0.5, 10], size: [27, 18, 32], h: 0.25 };
+/**
+ * The great forest (PLAN3 M): the land south of the ridge, from its river in the warm wet south up
+ * to two peaks in the north-east. Its river winds west to east at sea level (riverZ), the ground
+ * climbing north from it, the peaks on top of that.
+ */
+export const GREAT_FOREST = { origin: [84, 0.5, 92], size: [96, 44, 66], h: 0.5 };
+export const GREAT_LAND = { river: { z: 148, amp: 3, k: 0.07, half: 3 }, rise: { z0: 140, z1: 95, hgt: 10 }, peaks: [{ c: [164, 104], r: 14, hgt: 23 }, { c: [138, 100], r: 10, hgt: 12 }] };
+export const riverZ = (x) => GREAT_LAND.river.z + GREAT_LAND.river.amp * Math.sin(x * GREAT_LAND.river.k);
 // (where the smithy and the forest stand on the level ground: their floors a voxel up from their origin)
 SMITHY.origin[1] = SEA_Y + PLAZA.level - SMITHY.h;
 FOREST.origin[1] = SEA_Y + VALLEY.level - FOREST.h;
@@ -83,6 +91,7 @@ const LOBES = [
   { c: [92, 36], rx: 50, rz: 40 },
   { c: [128, 62], rx: 34, rz: 34 },
   { c: [158, 59], rx: 17, rz: 16 }, // (the temple's mountain)
+  { c: [132, 125], rx: 52, rz: 38 }, // (the great forest, south of the ridge)
 ];
 const HILLS = [
   { c: [100, 9], r: 11, hgt: 9 }, // the north coast's hills
@@ -130,6 +139,19 @@ function extension(x, z) {
   y = flatten(y, dv, VALLEY.level, 6);
   // the village square and the smithy's yard
   y = flatten(y, boxDist(x, z, PLAZA), PLAZA.level, 5);
+  // the great forest's land south of the ridge: its river, the rise north, the peaks
+  {
+    const G = GREAT_LAND;
+    const wf = smooth((z - 86) / 10);
+    if (wf > 0) {
+      const t = smooth((G.rise.z0 - z) / (G.rise.z0 - G.rise.z1));
+      let g = 1.2 + G.rise.hgt * t + 0.5 * Math.sin(x * 0.19) * Math.cos(z * 0.23) + 0.3 * Math.sin(x * 0.41 + z * 0.37);
+      for (const P of G.peaks) g += P.hgt * Math.exp(-((x - P.c[0]) ** 2 + (z - P.c[1]) ** 2) / (2 * P.r * P.r));
+      const dr = Math.abs(z - riverZ(x)) - G.river.half;
+      if (dr < 5) g = dr <= 0 ? -1.0 : -1.0 + (g + 1.0) * smooth(dr / 5);
+      y = y * (1 - wf) + Math.max(dr <= 0 ? -1 : y * 0.3, g) * wf;
+    }
+  }
   y = -1.6 + land * (y + 1.6);
   // the basin at the canal's end
   const db = Math.hypot((x - BASIN.c[0]) / BASIN.rx, (z - BASIN.c[1]) / BASIN.rz);

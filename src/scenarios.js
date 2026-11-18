@@ -47,6 +47,7 @@ export const SCENARIO_ALIASES = {
   foggyForest: { scenario: 'fantasy', zone: 'forest' },
   temple: { scenario: 'fantasy', zone: 'temple' },
   catapult: { scenario: 'fantasy', zone: 'siege' },
+  greatForest: { scenario: 'fantasy', zone: 'greatForest' },
   metalBars: { scenario: 'fantasy', zone: 'smithy' },
   campIsland: { scenario: 'carrier', zone: 'camp' },
   // the base at night: its flood lights on, the gate camera watching the road (sim/alarms.js)

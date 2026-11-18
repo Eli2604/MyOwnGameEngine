@@ -17,12 +17,6 @@ From [PLAN2](plans/PLAN2.md) (phases A–I are built):
 
 From [PLAN3](plans/PLAN3.md):
 
-- **M — a forest across the Fantasy world's valley**: rainforest by the river in the warm, wet
-  south, changing with height and cold up to conifers, dwarf shrubs, alpine meadow, rock and
-  snow; its climate per weather zone. [PLAN3 phase M](plans/PLAN3.md#phase-m--a-forest-across-the-fantasy-worlds-valley)
-- **N — vegetation in the terrain editor**: flowers, grass, sand, stones, shrubs and trees by
-  species, with density, age, size variation and seed, painted or scattered per terrain area.
-  [PLAN3 phase N](plans/PLAN3.md#phase-n--vegetation-in-the-terrain-editor)
 - **O — people among the plants**: pushing branches aside or cutting them with a machete, the
   plants springing back or staying cut, with a rustle, swish and snap from the physics.
   [PLAN3 phase O](plans/PLAN3.md#phase-o--people-among-the-plants)

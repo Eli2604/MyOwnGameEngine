@@ -1,5 +1,6 @@
 import { defaultWeather } from './sim/weather.js';
-import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, TEMPLE, TEMPLE_MOUNT, SIEGE } from './models/fantasyIsland.js';
+import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, TEMPLE, TEMPLE_MOUNT, SIEGE, GREAT_FOREST, dragonIsleHeight } from './models/fantasyIsland.js';
+import { scatter } from './models/vegetation.js';
 import { templeObject } from './models/temple.js';
 import { smithyScene } from './smithyPlace.js';
 
@@ -221,6 +222,7 @@ function forestPlace() {
       sign(P, [121, 66.6], 'village', 'Path: back along the valley to the village', [1.6, 0]),
       sign(P, [130.6, 60.8], 'castle', 'Path: up to the castle', [0, 1.6]),
       sign(P, [135.4, 65.2], 'temple', 'Path: up the mountain to the temple', [0, -1.6], 90),
+      sign(P, [127, 71.2], 'greatForest', 'Path: south over the ridge into the great forest', [0, -1.6], 0),
     ],
   };
 }
@@ -271,6 +273,51 @@ function siegePlace() {
       at(P, 93.5, 34.5, { type: 'woodPile', params: { arrangement: 'stack', logs: 12, logLength: 1.2, logRadius: 0.1, stones: false, kindling: false } }),
       at(P, 102.5, 34.5, { type: 'woodPile', params: { arrangement: 'stack', logs: 12, logLength: 1.2, logRadius: 0.1, stones: false, kindling: false } }),
       sign(P, [94, 40.5], 'village', 'Path: down to the village', [0, -1.6], 180),
+    ],
+  };
+}
+
+/**
+ * The great forest (PLAN3 M): south of the ridge, from its river up to two peaks. The vegetation
+ * follows the height (above the sea) and the climate its zones give it: rainforest along the warm,
+ * humid, often rainy river (kapok giants over figs, palms and tree ferns), broadleaf woods above it,
+ * conifers higher up, larch, dwarf pine and juniper at the tree line, alpine meadow (flowers,
+ * stones) over it, bare rock and snow on the peaks in their own cold (models/vegetation.js).
+ */
+const FOREST_BANDS = [
+  { lo: 0.6, hi: 5, v: { trees: 'mix: rainforest', treeDensity: 4.5, treeAge: 70, ageSpread: 0.7, shrubs: 5, shrubKind: 'treeFern', flowers: 0.2, flowerColor: 'red' } },
+  { lo: 5, hi: 11, v: { trees: 'mix: temperate', treeDensity: 3.2, treeAge: 55, ageSpread: 0.6, shrubs: 2.5, shrubKind: 'shrub', flowers: 0.4, flowerColor: 'mixed' } },
+  { lo: 11, hi: 17, v: { trees: 'mix: conifers', treeDensity: 4, treeAge: 50, ageSpread: 0.6, shrubs: 1, shrubKind: 'juniper' } },
+  { lo: 17, hi: 22, v: { trees: 'mix: alpine', treeDensity: 2.5, treeAge: 60, ageSpread: 0.5, shrubs: 3, shrubKind: 'dwarfPine', flowers: 0.8, flowerColor: 'alpine' } },
+  { lo: 22, hi: 25, v: { flowers: 3, flowerColor: 'alpine', stones: 3, stoneSize: 0.6 } },
+  { lo: 25, hi: 99, v: { stones: 2, stoneSize: 0.9 } },
+];
+function greatForestPlace() {
+  const P = GREAT_FOREST;
+  const [ox, , oz] = P.origin, [sx, , sz] = P.size;
+  // (each band where the land is between its heights; the place's frame from the world's)
+  const veg = FOREST_BANDS.flatMap((B, k) =>
+    scatter({ ...B.v, vegSeed: 11 + k }, (x, z) => {
+      const h = dragonIsleHeight(x, z);
+      return h >= B.lo && h < B.hi;
+    }, [ox + 1, oz + 1, ox + sx - 1, oz + sz - 1], (x, z) => ({ x: +(x - ox).toFixed(2), z: +(z - oz).toFixed(2) }), { max: 1200, maxFlowers: 9000 }),
+  );
+  return {
+    name: 'The great forest: rainforest by the river up to the peaks',
+    label: 'Great forest',
+    group: ISLE_GROUP,
+    origin: P.origin.slice(),
+    world: { size: P.size.slice(), h: P.h, ground: 'none' },
+    view: { camera: [46, 16, 64], walk: true },
+    proxy: { color: '#2f5a28', height: 14, fill: 0.95, sea: SEA_Y - P.origin[1] },
+    objects: [
+      landOf(P),
+      // its climate: the river warm, humid and often rainy; the peaks cold (a snow shower over them)
+      { type: 'weatherZone', params: { width: 110, depth: 34, edge: 10, rain: 4, temperature: 27, fog: 0.2, windSpeed: -1, fogHeight: 10 }, x: 48, z: 56, y: 0 },
+      { type: 'weatherZone', params: { width: 34, depth: 30, edge: 8, rain: 3, temperature: -4, fog: -1, windSpeed: -1 }, x: 80, z: 12, y: 0 },
+      { type: 'weatherZone', params: { width: 20, depth: 18, edge: 6, rain: -1, temperature: 3, fog: -1, windSpeed: -1 }, x: 54, z: 8, y: 0 },
+      ...veg,
+      sign(P, [127, 93.4], 'forest', 'Path: north over the ridge to the forest in the valley', [0, 1.6], 180),
     ],
   };
 }
@@ -349,6 +396,7 @@ export function fantasyWorld() {
       forest: forestPlace(),
       temple: templePlace(),
       siege: siegePlace(),
+      greatForest: greatForestPlace(),
     },
   };
 }
