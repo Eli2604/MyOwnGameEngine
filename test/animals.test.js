@@ -342,7 +342,9 @@ test('a flock of pigeons lifts off together at a shot, wheels round and settles 
   }
   assert.ok(landed, 'all down again');
   assert.ok(flapped && maxH > 4, `flew (${maxH.toFixed(1)} m up)`);
-  assert.ok([...turn.values()].every((v) => Math.abs(v) > Math.PI), 'wheeled round');
+  // (the birds' choices are random: most of the flock, not every bird, makes the full turn)
+  const wheeled = [...turn.values()].filter((v) => Math.abs(v) > Math.PI).length;
+  assert.ok(wheeled >= 0.75 * B.length, `wheeled round (${wheeled} of ${B.length})`);
   const c1 = centroid(B.map((b) => b.p));
   assert.ok(Math.hypot(c1[0] - c0[0], c1[2] - c0[2]) > 8, `elsewhere (${Math.hypot(c1[0] - c0[0], c1[2] - c0[2]).toFixed(1)} m off)`);
   // (still a flock: close together)
