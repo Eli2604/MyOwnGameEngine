@@ -10,6 +10,7 @@
  *
  * Every change is a change of the scene (undo, redo, saved with it), and rebuilds it.
  */
+import { VEG_KEYS } from '../models/vegetation.js';
 import * as THREE from 'three';
 import { AREA_PARAMS, SURFACES, DEFAULT_AREAS, newArea, resolveArea, areaPolygon, areaInside, fromArea, terrainAt } from '../models/terrain.js';
 import { MODELS, resolveParams } from '../models/index.js';
@@ -335,14 +336,14 @@ export class TerrainEditing {
         a[k] = x;
       },
     });
-    const add = (k) => {
+    const add = (k, folder = fe) => {
       const spec = AREA_PARAMS[k];
       const f = field(k);
       let c;
-      if (spec.options) c = fe.add(f, 'v', spec.options);
-      else if (typeof spec.value === 'boolean') c = fe.add(f, 'v');
-      else if (typeof spec.value === 'string') c = fe.add(f, 'v');
-      else c = fe.add(f, 'v', spec.min, spec.max, spec.step);
+      if (spec.options) c = folder.add(f, 'v', spec.options);
+      else if (typeof spec.value === 'boolean') c = folder.add(f, 'v');
+      else if (typeof spec.value === 'string') c = folder.add(f, 'v');
+      else c = folder.add(f, 'v', spec.min, spec.max, spec.step);
       c.name(spec.label).onFinishChange(change);
     };
     ['name', 'enabled', 'shape', 'x', 'z'].forEach(add);
@@ -363,5 +364,8 @@ export class TerrainEditing {
     if (S?.grass) ['moisture', 'tall'].forEach(add);
     if (S?.fluid) add('level');
     if (S?.snow) add('snow');
+    // what grows on it: trees (a kind or a mix) by their age, shrubs, flowers, stones (models/vegetation.js)
+    const fv = fe.addFolder('Vegetation: trees, shrubs, flowers, stones');
+    for (const k of VEG_KEYS) add(k, fv);
   }
 }

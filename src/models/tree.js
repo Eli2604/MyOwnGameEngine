@@ -198,6 +198,7 @@ function crownShape(shape, f) {
   if (shape === 'cone') return 1 - f;
   if (shape === 'column') return 0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, f * 1.1 + 0.05));
   if (shape === 'ovoid') return Math.sqrt(Math.max(0, 1 - ((f - 0.35) / 0.68) ** 2));
+  if (shape === 'umbrella') return 0.35 + 0.65 * Math.sqrt(Math.max(0, 1 - ((f - 0.72) / 0.5) ** 2)); // (a flat wide top: a rainforest emergent)
   return Math.sqrt(Math.max(0, 1 - (2 * f - 1) ** 2)); // round
 }
 

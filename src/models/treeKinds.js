@@ -103,7 +103,83 @@ export const TREE_KINDS = {
     form: 'palm', wood: 'bark', leaves: 'leaves', leafColor: [0.3, 0.5, 0.16], render: 'willow',
     defaults: { height: 8, crownRadius: 3, trunkRadius: 0.17, branches: 12, deadBranches: 6, foliageDensity: 0.7, seed: 1 },
   },
+  // ---- the rainforest (PLAN3 M): the giants over the canopy, the stranglers, the ferns
+  kapok: {
+    label: 'Kapok (rainforest giant)',
+    about: 'An emergent of the rainforest: a tall straight bole, the crown a flat umbrella of near-level limbs high over the canopy. Wet, dense leaves.',
+    form: 'branching', excurrent: false, crownBase: 0.68, taper: 0.5, divergence: 137.5, branchAngle: 72,
+    kids: 2, orders: 3, lengthRatio: 0.6, radiusRatio: 0.55, gravitropism: -0.04, shape: 'umbrella', leafSize: 0.55,
+    wood: 'oak', leaves: 'leaves', leafColor: [0.17, 0.4, 0.12], render: 'oak',
+    defaults: { height: 24, crownRadius: 6.5, trunkRadius: 0.55, branches: 6, deadBranches: 0, foliageDensity: 0.55, foliageMoisture: 1.6, seed: 1 },
+  },
+  fig: {
+    label: 'Fig (strangler, broad crown)',
+    about: 'A rainforest fig: a short thick bole of fused roots, a broad dense dome of glossy leaves.',
+    form: 'branching', excurrent: false, crownBase: 0.32, taper: 0.7, divergence: 137.5, branchAngle: 52,
+    kids: 2, orders: 3, lengthRatio: 0.66, radiusRatio: 0.6, gravitropism: 0.02, shape: 'round', leafSize: 0.5,
+    wood: 'oak', leaves: 'leaves', leafColor: [0.14, 0.36, 0.11], render: 'oak',
+    defaults: { height: 15, crownRadius: 5.5, trunkRadius: 0.45, branches: 6, deadBranches: 0, foliageDensity: 0.7, foliageMoisture: 1.5, seed: 1 },
+  },
+  treeFern: {
+    label: 'Tree fern',
+    about: 'The understorey: a fibrous trunk with a rosette of long arching fronds, in the wet shade under the canopy.',
+    form: 'palm', wood: 'bark', leaves: 'leaves', leafColor: [0.22, 0.47, 0.13], render: 'willow',
+    defaults: { height: 4, crownRadius: 2, trunkRadius: 0.12, branches: 10, deadBranches: 3, foliageDensity: 0.75, foliageMoisture: 1.6, seed: 1 },
+  },
+  // ---- the cold: up to the tree line and over it
+  larch: {
+    label: 'Larch',
+    about: 'A conifer of the high slopes that sheds its needles in the autumn (gold first): a light cone of level whorls.',
+    form: 'branching', excurrent: true, whorl: 4, whorlGap: 0.6, crownBase: 0.15, taper: 0.28, divergence: 90, branchAngle: 80,
+    kids: 2, orders: 2, lengthRatio: 0.45, radiusRatio: 0.5, gravitropism: -0.05, shape: 'cone', leafSize: 0.3, needlesAlong: true,
+    wood: 'pine', leaves: 'needles', leafColor: [0.33, 0.52, 0.2], render: 'pine',
+    defaults: { height: 14, crownRadius: 2.4, trunkRadius: 0.22, branches: 6, deadBranches: 2, foliageDensity: 0.45, seed: 1 },
+  },
+  dwarfPine: {
+    label: 'Dwarf mountain pine',
+    about: 'Krummholz at the tree line: low, wide, many upswept stems, dense dark needles; it carries a fire along the ground.',
+    form: 'branching', excurrent: false, crownBase: 0.04, taper: 0.9, divergence: 137.5, branchAngle: 62,
+    kids: 3, orders: 2, lengthRatio: 0.7, radiusRatio: 0.6, gravitropism: 0.25, shape: 'round', leafSize: 0.3, needlesAlong: true,
+    wood: 'pine', leaves: 'needles', leafColor: [0.1, 0.26, 0.13], render: 'pine',
+    defaults: { height: 2.2, crownRadius: 1.8, trunkRadius: 0.08, branches: 6, deadBranches: 1, foliageDensity: 0.75, seed: 1 },
+  },
+  juniper: {
+    label: 'Juniper (shrub)',
+    about: 'A low bushy conifer of dry and high ground, prickly needles.',
+    form: 'branching', excurrent: false, crownBase: 0.03, taper: 0.9, divergence: 137.5, branchAngle: 40,
+    kids: 3, orders: 2, lengthRatio: 0.6, radiusRatio: 0.6, gravitropism: 0.3, shape: 'ovoid', leafSize: 0.25, needlesAlong: true,
+    wood: 'pine', leaves: 'needles', leafColor: [0.16, 0.3, 0.2], render: 'pine',
+    defaults: { height: 1.8, crownRadius: 0.9, trunkRadius: 0.05, branches: 5, deadBranches: 0, foliageDensity: 0.75, seed: 1 },
+  },
+  shrub: {
+    label: 'Shrub (broadleaf bush)',
+    about: 'A bush of many thin stems from the ground and small leaves: the undergrowth.',
+    form: 'branching', excurrent: false, crownBase: 0.02, taper: 0.9, divergence: 137.5, branchAngle: 42,
+    kids: 3, orders: 2, lengthRatio: 0.62, radiusRatio: 0.6, gravitropism: 0.15, shape: 'round', leafSize: 0.35,
+    wood: 'willow', leaves: 'leaves', leafColor: [0.25, 0.45, 0.15], render: 'oak',
+    defaults: { height: 1.6, crownRadius: 1.0, trunkRadius: 0.04, branches: 5, deadBranches: 0, foliageDensity: 0.7, seed: 1 },
+  },
 };
+
+/**
+ * How a kind grows with its age (PLAN3 N): its height towards its greatest, H = max (1 - e^(-age/tau));
+ * crown and trunk with it (a young tree a slim small copy, an old one broad and thick).
+ */
+export const GROWTH = {
+  oak: { max: 25, tau: 60 }, willow: { max: 15, tau: 20 }, pine: { max: 30, tau: 45 }, birch: { max: 20, tau: 25 },
+  maple: { max: 20, tau: 35 }, plane: { max: 30, tau: 50 }, poplar: { max: 25, tau: 15 }, spruce: { max: 35, tau: 50 },
+  fir: { max: 30, tau: 50 }, apple: { max: 7, tau: 15 }, palm: { max: 15, tau: 20 }, kapok: { max: 45, tau: 60 },
+  fig: { max: 25, tau: 40 }, treeFern: { max: 8, tau: 30 }, larch: { max: 30, tau: 50 }, dwarfPine: { max: 3.5, tau: 40 },
+  juniper: { max: 4, tau: 30 }, shrub: { max: 3, tau: 8 },
+};
+
+/** A tree of kind k at age (years): { height, crownRadius, trunkRadius } (its kind's defaults scaled). */
+export function grownSize(k, age) {
+  const K = TREE_KINDS[k] ?? TREE_KINDS.oak, G = GROWTH[k] ?? { max: K.defaults.height * 1.4, tau: 25 };
+  const H = Math.max(0.4, G.max * (1 - Math.exp(-Math.max(0, age) / G.tau)));
+  const s = H / K.defaults.height;
+  return { height: H, crownRadius: Math.max(0.25, K.defaults.crownRadius * s ** 0.85), trunkRadius: Math.max(0.02, K.defaults.trunkRadius * s ** 1.2) };
+}
 
 /** A species / kind name as a kind (older scenes said 'deciduous' / 'conifer'; unknown: oak). */
 export function treeKind(name) {

@@ -1,3 +1,5 @@
+import { scatter, hasVegetation, patchInside, VEG_KEYS } from './vegetation.js';
+import { areaInside, resolveArea, areaRadius } from './terrain.js';
 import { MAT, materialId } from '../sim/materials.js';
 import { World, hash3 } from '../sim/world.js';
 import { MODELS, resolveParams } from './index.js';
@@ -199,6 +201,36 @@ function insideFn(p, h) {
  * one is in).
  * Returns { world, ignitions: [{ p, radius, materials }], heaters }.
  */
+/**
+ * The vegetation of a scene's terrains (their areas' fields) and patches as objects of their own
+ * (models/vegetation.js), after its own objects (their indices, the editor's, stay as they are).
+ */
+export function expandVegetation(objects = [], h = 0.25) {
+  const extra = [];
+  const place = (o) => {
+    const r = ((o.rotation ?? 0) * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
+    return (x, z) => ({ x: +((o.x ?? 0) + c * x + s * z).toFixed(2), z: +((o.z ?? 0) - s * x + c * z).toFixed(2) });
+  };
+  for (const o of objects ?? []) {
+    if (!o) continue;
+    if (o.type === 'terrain')
+      for (const a0 of o.params?.areas ?? []) {
+        const a = resolveArea(a0);
+        if (a.enabled === false || !hasVegetation(a)) continue;
+        const R = areaRadius(a);
+        extra.push(...scatter(a, (x, z) => areaInside(a, x, z) >= 0, [a.x - R, a.z - R, a.x + R, a.z + R], place(o)));
+      }
+    if (o.type === 'vegetation') {
+      const p = o.params ?? {};
+      const v = Object.fromEntries(VEG_KEYS.map((k) => [k, p[k]]).filter(([, x]) => x !== undefined));
+      if (!hasVegetation({ trees: 'mix: temperate', treeDensity: 2, ...v })) continue;
+      extra.push(...scatter({ trees: 'mix: temperate', ...v }, patchInside({ shape: p.shape ?? 'ellipse', width: p.width ?? 20, depth: p.depth ?? 20 }), [-(p.width ?? 20) / 2, -(p.depth ?? 20) / 2, (p.width ?? 20) / 2, (p.depth ?? 20) / 2], place(o)));
+    }
+  }
+  void h;
+  return extra.length ? [...objects, ...extra] : objects;
+}
+
 export function buildScene(scene) {
   const ws = scene.world;
   const world = new World({ size: ws.size, h: ws.h, ambient: scene.weather?.ambient ?? 15 });
@@ -212,7 +244,7 @@ export function buildScene(scene) {
 
   const ignitions = [];
   let spawn = null;
-  const tree = resolveTree(scene.objects, {
+  const tree = resolveTree(expandVegetation(scene.objects, ws.h), {
     h: ws.h,
     size: ws.size,
     placed: (oi, obj) => {
@@ -306,6 +338,29 @@ export function placeObject(world, obj, ownerIndex = -1) {
   if (built.catapult) {
     const C = built.catapult;
     (world.catapults ??= []).push({ ...C, pivot: toWorld(...C.pivot), pile: toWorld(...C.pile), brazier: toWorld(...C.brazier), windlass: toWorld(...C.windlass), fwd: dirToWorld([0, 0, 1]), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
+  }
+  // flowers (models/flowerBed.js): each on the ground under it (drawn: render/flowers.js)
+  if (built.flowers) {
+    const F = (world.flowers ??= []);
+    // (the ground: not a tree's crown or branches, not a blade of tall grass over the turf)
+    const trees = new Set(world.trees.map((t) => t.owner));
+    const G = MAT.grass;
+    for (const [x, z, ci, s] of built.flowers.points) {
+      const q = toWorld(x, 0, z);
+      const cx = Math.floor(q[0] / world.h), cz = Math.floor(q[2] / world.h);
+      if (cx < 0 || cz < 0 || cx >= world.nx || cz >= world.nz) continue;
+      let y = 0;
+      for (let k = world.ny - 1; k >= 0; k--) {
+        const i = cx + world.nx * (k + world.ny * cz);
+        const m = world.mat[i];
+        if (!m || trees.has(world.owner[i]) || (m === G && k > 0 && world.mat[i - world.nx] === G)) continue;
+        {
+          y = (k + 1) * world.h;
+          break;
+        }
+      }
+      F.push({ p: [q[0], y, q[2]], c: built.flowers.colors[ci] ?? built.flowers.colors[0], s });
+    }
   }
   // a naval launcher (models/navalLauncher.js): its rack's place and way (sim/launchers.js)
   if (built.navalLauncher) (world.navalLaunchers ??= []).push({ ...built.navalLauncher, p: toWorld(...built.navalLauncher.p), fwd: dirToWorld([0, 0, 1]), across: dirToWorld([1, 0, 0]), left: 4, owner: ownerIndex });

@@ -1,3 +1,4 @@
+import { VEG_PARAMS } from './vegetation.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 
 /**
@@ -68,6 +69,8 @@ export const AREA_PARAMS = {
   tall: { value: null, min: 0, max: 1.5, step: 0.05, label: 'Tall grass above the turf (m)' },
   level: { value: -0.2, min: -10, max: 20, step: 0.05, label: 'Water / lava level (m above the base ground)' },
   snow: { value: 0.3, min: 0, max: 2, step: 0.05, label: 'Snow depth (m)' },
+  // what grows on it (models/vegetation.js: trees by kind or a mix, their age, shrubs, flowers, stones)
+  ...VEG_PARAMS,
 };
 const AREA_DEFAULTS = Object.fromEntries(Object.entries(AREA_PARAMS).map(([k, s]) => [k, s.value]));
 

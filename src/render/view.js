@@ -30,6 +30,7 @@ import { FogBankRenderer, fogAt } from './weatherZones.js';
 import { LampRenderer } from './lamps.js';
 import { LaserRenderer } from './laser.js';
 import { CatapultRenderer } from './catapult.js';
+import { FlowerRenderer } from './flowers.js';
 import { WindowRenderer } from './windows.js';
 import { updateGlassRain } from './glassRain.js';
 import { ShardRenderer } from './shards.js';
@@ -152,6 +153,7 @@ export class View {
     this.litter = new LitterRenderer(this.root); // fallen leaves and petals, flying and lying (sim/foliage.js)
     this.rainPuddles = new RainPuddleRenderer(this.root); // rain water standing on the ground (sim/rainPuddles.js)
     this.windowsR = new WindowRenderer(this.root); // windows: frames, panes, shards (sim/windows.js)
+    this.flowersR = new FlowerRenderer(this.root); // flowers on the ground (models/vegetation.js)
     this.catapultR = new CatapultRenderer(this.root); // catapults: the arm, the bolt, the rope (sim/catapult.js)
     this.laserR = new LaserRenderer(this.root); // the laser cutter's beam and sparks, charges on walls (sim/laserCutter.js, sim/acts.js)
     this.lampsR = new LampRenderer(this.root); // flood lights and alarms (sim/alarms.js)
@@ -280,6 +282,7 @@ export class View {
     this.lampsR.setWorld(world);
     this.laserR.setWorld(world);
     this.catapultR.setWorld(world);
+    this.flowersR.setWorld(world);
     this.shards.setWorld(world);
     this.vision.setWorld(world);
     this.doors.setWorld(world);

@@ -49,6 +49,10 @@ export const PHENOLOGY = {
   spruce: { evergreen: true, needleDrop: 0.003 },
   fir: { evergreen: true, needleDrop: 0.003 },
   palm: { evergreen: true, needleDrop: 0 },
+  kapok: { evergreen: true, needleDrop: 0.001 }, fig: { evergreen: true, needleDrop: 0.001 }, treeFern: { evergreen: true, needleDrop: 0 },
+  dwarfPine: { evergreen: true, needleDrop: 0.003 }, juniper: { evergreen: true, needleDrop: 0.002 },
+  larch: { bud: 120, full: 150, colour: 268, fall: [282, 310], autumn: [0.85, 0.66, 0.16] },
+  shrub: { bud: 100, full: 125, colour: 275, fall: [290, 320], autumn: [0.7, 0.35, 0.12] },
 };
 /** A day of each season, when the weather gives no date. */
 export const SEASON_DAY = { spring: 122, summer: 196, autumn: 296, winter: 20 };
