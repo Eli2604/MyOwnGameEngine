@@ -1,4 +1,5 @@
 import { defaultWeather } from './sim/weather.js';
+import { cityPlace as buildCity } from './city/cityPlace.js';
 import { SEA_Y, LAND, HARBOUR, HIGHWAY, CITY, QUAY_Z, CITY_ENTRY, ROAD_Z, HW, CROSS, SLIP, BLOCKS, GATE_X, TRACKS } from './models/portCoast.js';
 
 /**
@@ -122,26 +123,11 @@ function highwayPlace() {
 }
 
 /**
- * The city builder (src/city/cityPlace.js: the city-buildings agent's), when it is there: in Vite
- * by a glob (an empty one when the file is missing), in node by require (an ES module, in sync).
- * null: not there, and the city stands empty.
+ * The city builder (src/city/cityPlace.js), imported as any module is. (Not by Vite's
+ * import.meta.glob: the app also runs without a bundler, scripts/serve.mjs, where there is no
+ * glob, and the city stood empty there.)
  */
-function cityBuilder() {
-  try {
-    const m = import.meta.glob('./city/cityPlace.js', { eager: true });
-    const f = Object.values(m)[0]?.cityPlace;
-    if (f) return f;
-  } catch {
-    // (not in Vite)
-  }
-  try {
-    const req = globalThis.process?.getBuiltinModule?.('node:module')?.createRequire(import.meta.url);
-    return req?.('./city/cityPlace.js').cityPlace ?? null;
-  } catch (e) {
-    if (e?.code !== 'MODULE_NOT_FOUND' && e?.code !== 'ERR_MODULE_NOT_FOUND') console.warn('city/cityPlace.js:', e);
-    return null;
-  }
-}
+const cityBuilder = () => buildCity;
 export const CITY_SEED = 7;
 
 /** The city: its ground and waterfront, the highway's end; in it what the city builder makes. */

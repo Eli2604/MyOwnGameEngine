@@ -487,13 +487,16 @@ export class EnemyAI {
           e.follow = leader;
           e.state = leader.state === 'investigate' ? 'investigate' : 'patrol';
           e.urgent = leader.urgent;
-          if (dl <= gap + 0.3) {
+          // (out of the patrol's area, the leader in it: after a pursuit, or behind a leader who
+          // ran back in on the leash: not to hold out there, but to go to him, into it)
+          const astray = !!e.area && e.state === 'patrol' && !this.inArea(e, e.p) && this.inArea(e, leader.p);
+          if (dl <= gap + 0.3 && !astray) {
             // far enough behind: hold here, watching where he is going (covering him)
             e.goal = null;
             e.route = null;
             e.watch = leader.goal ?? leader.p;
           } else if (e.repath <= 0 || !e.route?.length) {
-            const tp = this.trailPoint(leader, gap) ?? leader.p.slice();
+            const tp = astray ? leader.p.slice() : this.trailPoint(leader, gap) ?? leader.p.slice();
             e.goal = tp;
             e.route = this.path(e.p, tp, 1500);
             e.repath = 1;

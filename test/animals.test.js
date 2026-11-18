@@ -98,6 +98,9 @@ test('a tiger set to hunt stalks a man from downwind, charges, pounces and bites
   w.enemies.push(man);
   let stalked = false, downwind = null, pounced = false, maxV = 0;
   while (w.time < 200 && !man.dead) {
+    // (he stands on his spot while it stalks him: on patrol he wandered by chance towards it, and
+    // it charged from his side, close, before it was round; the stalk is what is tested here)
+    if (T.huntPhase !== 'charge' && T.huntPhase !== 'bite') man.p = man.home.slice();
     sim.step(sim.dt);
     if (T.anim === 'stalk') stalked = true;
     // (where it was when it broke into its charge: downwind of him, west)
