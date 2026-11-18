@@ -358,8 +358,26 @@ main.js (the runner each frame; a place entered is an event); test/story.test.js
 - Tests: the bike's lean by speed and turn radius; an agent without the skill does not drive it;
   shooting from it (the aim's spread with its motion).
 
+## Phase AF — conversations with agents in the stories
+
+**Status: In work** (the storytelling agent, branch ). Dialogue trees with agents (lines,
+the player's replies with conditions and effects: flags, counters, the agent's attitude: he joins you,
+lets you pass, raises the alarm, attacks), a 'talk' node in the story graph and conditions on what was
+said; in Play, E at an agent opens the dialogue box.
+
+## Phase AG — the Terrain mode
+
+**Status: In work** (the editor agent, branch ). The terrain editor as a mode of its own
+(it lived inside Edit world's properties, behind selecting the terrain object): a top-down view, the
+areas in a roomy panel, and brushes: raise, lower, smooth, flatten, noise; paint surfaces and
+vegetation; water level; roads. Stored in the terrain object (undo, save as before).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE. N builds on the species of M; O works on any vegetation, but is best seen in M's
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG.
+
+Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
+animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
+testing agent and a documentation agent. N builds on the species of M; O works on any vegetation, but is best seen in M's
 rainforest. Each phase ends with the engine docs ([docs/engine](../engine/README.md)),
 [docs/TODO.md](../TODO.md), the showcase page updated, and the node tests green.
