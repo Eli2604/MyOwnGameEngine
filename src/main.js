@@ -607,6 +607,7 @@ function buildWeatherFolder() {
   if (menu.has('preset.lightning')) fP.add({ bolt: () => import('./sim/lightning.js').then(({ strike }) => strike(sim)) }, 'bolt').name('Lightning strike now');
   fP.add({ rain: () => setWeather({ ambient: 10, rain: 15, humidity: 0.9, windSpeed: 1, fog: 0, sunshine: 0.2 }) }, 'rain').name('Rain (10 °C, steady: soaks what is outside, steam off hot surfaces)');
   fP.add({ calm: () => setWeather({ windSpeed: 1.5, rain: 0, humidity: 0.5, fog: 0 }) }, 'calm').name('Calm');
+  fP.add({ dryGale: () => setWeather(DRY_GALE) }, 'dryGale').name('Dry gale (12 m/s, sunny: dry sand blows, drifts in the lee)');
   fP.add({ snowfall: () => setWeather({ ambient: -4, rain: 4, windSpeed: 5, humidity: 0.92, fog: 0.12, sunshine: 0.2, snowSpeed: 30 }) }, 'snowfall').name('Snowfall (−4 °C, snowing: it builds up 30× faster)');
   fP.add({ dew: () => setWeather({ humidity: 0.99, fog: 0.2, windSpeed: 0.5, rain: 0, sunshine: 0.3 }) }, 'dew').name('Misty morning (dew point: dew, or frost below 0 °C)');
   // the sun on the snow at a few degrees above freezing: it shrinks, the ground under it wet
@@ -1297,6 +1298,8 @@ function startWalk() {
 // deep links: ?scenario=catacombs&zone=catacombs&walk=1&at=x,y,z,yaw,pitch opens a scene
 // (and a zone of it) straight in the walk-through, standing at a given spot
 const qs = new URLSearchParams(location.search);
+/** A dry, sunny gale blowing north (off the sea onto the camp island's south beach): the sand blows (sim/sand.js). */
+const DRY_GALE = { windSpeed: 12, windDir: 270, rain: 0, humidity: 0.45, fog: 0, sunshine: 0.9 };
 // ...&voxel=1.5: every scene's voxels 1.5x their size; ...&detailvoxel=0.7: the close-up detail's
 if (Number(qs.get('voxel')) > 0) state.voxelScale = Number(qs.get('voxel'));
 // ...&solver=cpu|gpu|auto: where the air model runs (Simulation › Grid solvers)
@@ -1331,6 +1334,8 @@ if (asked && !SCENARIOS[asked.scenario].page) state.scenario = asked.scenario;
   if (qs.get('freeze')) startWeather({ ambient: -15, rain: 0, windSpeed: 4, sunshine: 0.3, iceCover: 0, iceSpeed: 600, season: 'winter' });
   if (Number.isFinite(Number(qs.get('ice'))) && qs.get('ice')) startWeather({ iceCover: Number(qs.get('ice')), ambient: Math.min(startWeather().ambient ?? 0, -2) });
   if (qs.get('dew')) startWeather({ humidity: 0.99, fog: 0.2, windSpeed: 0.5, rain: 0 });
+  // ...&dryGale=1: a dry, sunny gale off the sea (from the south): the beach's dry sand blows (sim/sand.js)
+  if (qs.get('dryGale')) startWeather(DRY_GALE);
   // ...&time=21:30&day=172 (or &date=2026-06-21)&clock=running&timeSpeed=60&lat=51.5: the sky's
   // clock (sim/sky.js): the time of day, the date, fixed or running and how fast, the latitude
   {
