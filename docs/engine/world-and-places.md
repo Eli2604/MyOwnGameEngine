@@ -458,7 +458,7 @@ in the blocks, asphalt, pavements, crossings, car parks in it, all at that one l
 never meets a step (kerbs are a surface, not a step); the buildings and trees stand on it (`y`:
 one voxel).
 
-**Insides on demand.** A city at 1 m is 400 × 42 × 400 m = 6.7 M cells; its rooms, stairs and
+**Insides on demand.** A city at 1 m is 400 × 43 × 400 m = 7 M cells; its rooms, stairs and
 furniture want 0.2 m. So each building's inside is a place (a child of type `place` of the
 building: models/composite.js), the building in full detail in a world round it: built the first
 time you go in by its door (its main entrance a portal into it, its own front door the way back
@@ -471,6 +471,7 @@ Measured in node (seed 1, 400 × 400 m, 113 buildings, 1 m grid; test/cityBuildi
 
 | | Cells | Build | A step |
 |---|---|---|---|
-| The city, every building a shell | 6.7 M (348 k solid) | 2.0 s | 62 ms |
+| The city, every building a shell | 7.0 M (508 k solid) | 1.7–2.3 s | 62–73 ms |
+| The Port city's (seed 7, 300 × 300 m, 90 buildings) | 4.0 M (307 k solid) | 1.0–1.2 s | 31–35 ms |
 | Six insides near the middle (offices of 5, 7 and 10 floors, a shop, flats) | 0.5–2.5 M each | 0.6–1.4 s each, 4.9 s together | 57–80 ms (the one you are in) |
 | A block of flats, 4 floors, 24 × 14 m | 1.0 M | 1.0 s (84 doors, 330 pieces) | |
