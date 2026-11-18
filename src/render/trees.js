@@ -843,6 +843,19 @@ export class TreeRenderer {
     }
   }
 
+  /** The fine grass (render/grassFur.js) at k × its density (0: off; the tufts all the way in). */
+  setGrassDetail(k) {
+    const on = k > 0.01;
+    if (this.fur.enabled === on && Math.abs(this.fur.scale - k) < 1e-3) return;
+    this.fur.enabled = on;
+    this.fur.scale = Math.max(0.05, k);
+    if (this.world) {
+      const grass = this.items.some((it) => it.grass);
+      this.fur.setWorld(grass && on ? this.world : null);
+      this.windU.uFurR.value = this.fur.meshes.length ? FUR_RINGS[FUR_RINGS.length - 1].radius : 0;
+    }
+  }
+
   /** The four bends (sim/undergrowth.js) nearest the camera into the shaders' uPush. */
   pushes(cam) {
     const B = this.world.bends ?? [];

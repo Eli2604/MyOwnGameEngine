@@ -26,6 +26,9 @@ import { PlacesOverlay, placeNear } from './render/places.js';
 import { PlaceScenery } from './render/scenery.js';
 import { Prebuild } from './sim/prebuild.js';
 import { Editor } from './editor/editor.js';
+import { load as loadSettings } from './ui/settings.js';
+import { InputLayer } from './ui/input.js';
+import { GameMenu } from './ui/gameMenu.js';
 import { FORMATIONS } from './ai/flight.js';
 import { playSnatch, playFight, AIR_EVENT_TEXT } from './ai/dragonAir.js';
 import { summarizeWorld, menuRelevance } from './ui/menuRelevance.js';
@@ -1107,6 +1110,7 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
+  input.poll(dt); // (the gamepad: ui/input.js)
   if (walk.active) walk.update(dt);
   view.markers.visible = state.markers && !walk.active && !view.cinema?.active; // no labels (nor in a movie) and patrol outlines in the walk-through
   if (torching && torchPoint) sim.holdTorch(torchPoint, state.torchPower, Math.max(sim.world.h, state.toolRadius * 0.5));
@@ -1204,6 +1208,50 @@ document.getElementById('walkRespawn').addEventListener('click', () => {
   walk.respawn();
   walk.resume();
 });
+// ---------------------------------------------------------------------------
+// The game's settings, its input layer and its menu (ui/settings.js, ui/input.js, ui/gameMenu.js)
+const settings = loadSettings();
+function applySettings(s) {
+  const G = s.graphics;
+  const level = { high: 0, medium: 1, low: 2, lowest: 3 }[G.quality];
+  view.quality.base = Math.min(window.devicePixelRatio || 1, 2) * G.renderScale;
+  view.forceNoShadows = !G.shadows;
+  view.adaptive = G.quality === 'auto';
+  view.setQuality(level ?? view.quality.level);
+  lod.bias = G.detail;
+  view.trees.setGrassDetail?.(G.grass);
+  walk.baseFov = G.fov;
+  if (walk.active && !walk.flight) view.camera.fov = G.fov;
+  view.camera.far = G.viewDistance;
+  view.camera.updateProjectionMatrix();
+  walk.sound?.setVolumes?.(s.sound);
+  walk.lookSens = s.controls.sensitivity;
+  walk.invertY = s.controls.invertY;
+  input.refresh();
+}
+const gameMenu = new GameMenu({
+  walk,
+  getSettings: () => settings,
+  apply: (s) => applySettings(s),
+  scenes: Object.entries(scenarioNames).map(([name, k]) => [k, name]),
+  scene: () => state.scenario,
+  chooseScene: (k) => {
+    gameMenu.close();
+    walk.exit();
+    pageMode(k) ? editor.setMode(pageMode(k)) : editor.open(cloneScene(SCENARIOS[k]), k);
+    state.scenario = k;
+  },
+  startWalk: () => startWalk(),
+  leave: () => walk.exit(),
+  devPanel: (on) => document.body.classList.toggle('devpanel', on),
+  devPanelOn: () => document.body.classList.contains('devpanel'),
+});
+const input = new InputLayer({ getSettings: () => settings, walk, menu: gameMenu });
+gameMenu.host.input = input;
+input.install();
+walk.menu = gameMenu;
+applySettings(settings);
+
 function startWalk() {
   inspected = -1;
   inspectedCloth = null;
@@ -1350,6 +1398,7 @@ window.addEventListener('keydown', (e) => {
 });
 updateToolHint();
 editor.setMode('play');
+document.body.dataset.mode ||= editor.mode; // (already in Play: setMode had nothing to change)
 // ...&mode=edit / rig / camp (and the old pages' scenarios: the rig, the drone camp)
 {
   const m = qs.get('mode') ?? pageMode(qs.get('scenario'));

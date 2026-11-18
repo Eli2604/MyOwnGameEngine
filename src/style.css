@@ -1065,3 +1065,55 @@ body.cinema #view {
 #cineBar.keep {
   color: #ff8a8a;
 }
+
+/* the game menu (ui/gameMenu.js): in Play the editor's panel is hidden unless asked for */
+body[data-mode='play']:not(.devpanel) .lil-gui.autoPlace { display: none !important; }
+#walkStart { display: none !important; }
+#gameMenuButton {
+  display: none;
+  position: fixed; top: 54px; left: 12px; z-index: 30;
+  width: 40px; height: 40px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25);
+  background: rgba(18,18,22,0.75); color: #eee; font-size: 20px; cursor: pointer;
+}
+body[data-mode='play']:not(.gm-open) #gameMenuButton { display: block; }
+#gameMenu {
+  position: fixed; inset: 0; z-index: 40; background: rgba(6,8,10,0.55);
+  display: flex; align-items: center; justify-content: center; backdrop-filter: blur(3px);
+  font: 14px/1.45 system-ui, sans-serif; color: #e8e8e8;
+}
+#gameMenu[hidden] { display: none; }
+#gameMenu .gm-panel {
+  position: relative; display: flex; width: min(860px, calc(100vw - 32px)); max-height: min(640px, calc(100vh - 32px));
+  background: rgba(20,22,26,0.96); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+}
+#gameMenu .gm-tabs { display: flex; flex-direction: column; gap: 4px; padding: 16px 10px; background: rgba(255,255,255,0.04); min-width: 130px; }
+#gameMenu .gm-tabs button { text-align: left; padding: 9px 12px; border: 0; border-radius: 7px; background: transparent; color: #cfd3d8; font: inherit; cursor: pointer; }
+#gameMenu .gm-tabs button.on { background: #e8673a; color: #fff; }
+#gameMenu .gm-body { flex: 1; padding: 18px 22px; overflow-y: auto; }
+#gameMenu h3 { margin: 0 0 12px; font-size: 18px; }
+#gameMenu .gm-btn { display: block; width: 100%; max-width: 360px; margin: 6px 0; padding: 10px 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #eee; font: inherit; text-align: left; cursor: pointer; }
+#gameMenu .gm-btn.gm-main { background: #e8673a; border-color: #e8673a; color: #fff; font-weight: 600; }
+#gameMenu .gm-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+#gameMenu .gm-row > span:first-child { flex: 1; }
+#gameMenu .gm-slider { display: flex; align-items: center; gap: 8px; }
+#gameMenu .gm-slider input { width: 180px; }
+#gameMenu .gm-slider output { min-width: 56px; text-align: right; color: #aeb4ba; font-variant-numeric: tabular-nums; }
+#gameMenu select { max-width: 280px; background: #2a2d33; color: #eee; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; padding: 4px 6px; }
+#gameMenu .gm-tip { color: #9aa0a6; font-size: 12px; margin: 10px 0; }
+#gameMenu .gm-binds { width: 100%; border-collapse: collapse; margin: 8px 0 12px; }
+#gameMenu .gm-binds th { text-align: left; color: #9aa0a6; font-weight: 500; padding: 4px; }
+#gameMenu .gm-binds td { padding: 3px 4px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+#gameMenu .gm-group td { color: #e8673a; font-weight: 600; padding-top: 10px; }
+#gameMenu .gm-key { min-width: 96px; padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.18); background: #2a2d33; color: #eee; font: 12px ui-monospace, monospace; cursor: pointer; }
+#gameMenu .gm-key.wait { background: #e8673a; color: #fff; }
+#gameMenu :focus-visible { outline: 2px solid #ffb38a; outline-offset: 2px; }
+#gameMenu .gm-toast { position: absolute; bottom: 14px; right: 16px; background: #333; padding: 8px 12px; border-radius: 8px; }
+@media (max-width: 600px) {
+  #gameMenu .gm-panel { flex-direction: column; }
+  #gameMenu .gm-tabs { flex-direction: row; overflow-x: auto; }
+  #gameMenu .gm-slider input { width: 110px; }
+}
+#gameMenu .gm-row select { max-width: 55%; min-width: 0; }
+#gameMenu .gm-row input[type='checkbox'] { width: 18px; height: 18px; flex: none; }
+#gameMenu input[type='range'] { accent-color: #e8673a; }

@@ -780,7 +780,7 @@ export class View {
       this.composer.setPixelRatio?.(r);
       this.composer.setSize?.(w, h);
     }
-    const shadows = q.level < 2;
+    const shadows = q.level < 2 && !this.forceNoShadows;
     this.sun.castShadow = shadows;
     this.qualityNoShadows = !shadows;
   }

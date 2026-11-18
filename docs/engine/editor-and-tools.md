@@ -2,6 +2,27 @@
 
 How to run it, the editor's three modes (Play, Edit world, Rig), the film cameras, and the panels and tools of Play.
 
+
+## The game menu (Play)
+
+In Play the editor's panel is not shown: the game has its own menu (ui/gameMenu.js), opened with
+Esc, a gamepad's Start, or the ☰ button. It pauses the walk and offers:
+
+- **Play**: start / resume, walk in, the scene, leave the walk, and the editor's panel for those
+  who want all the scene's settings.
+- **Graphics**: quality (auto steps it down when frames are slow), render scale, shadows, detail
+  (the LOD bias), the grass's fine blades (0: off), field of view, view distance.
+- **Sound**: master, effects (impacts, shots, steps), ambience (wind, rain, fire, leaves).
+- **Controls**: look sensitivity, invert, the gamepad's look speed, and every action's two keys
+  (or mouse buttons) and its gamepad button. Click one and press the new key; a key another action
+  had is swapped onto it. Back to the defaults at the bottom.
+
+Settings are kept in the browser (localStorage) and applied at once. Rebound keys are translated
+into the codes the game listens for before anything else sees them (ui/input.js), so every part
+of the game takes them. The gamepad (standard mapping): the left stick walks, the right looks,
+its buttons press the actions bound to them, and in the menu the d-pad and stick move, A presses,
+B goes back.
+
 ## Quick start
 
 ```bash

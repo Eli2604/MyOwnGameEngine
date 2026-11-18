@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M, N, O and P **done**; Q **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–Q **done**; R and S **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -108,7 +108,9 @@ not as coarse cards.
 
 ## Phase Q — the game overlay
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** ui/settings.js (the settings, the actions and their bindings, rebinding with a
+swap), ui/input.js (rebound keys and mouse buttons translated to the codes the game knows; the
+gamepad), ui/gameMenu.js (the overlay); test/settings.test.js.
 
 - In **Play** the editor's panel of buttons is not shown; the game has an **overlay** of its own
   (Esc, or a menu button; a gamepad's Start) that pauses and offers: Resume, Graphics (a quality
@@ -120,8 +122,38 @@ not as coarse cards.
 - Tests: the bindings (a key rebound, a clash swapped, defaults restored), the settings stored
   and read back.
 
+## Phase R — wading through water
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- People (the player, the agents) wade through shallow water (up to the waist or so) at a pace
+  the depth and the current allow; the water **ripples** round them by the force they put into it
+  (rings from each step, a bow wave and a wake as they push through, bigger the faster), drawn
+  on the water's surface and heard (sloshing by the speed).
+- **The current**: the water's velocity at them pushes them downstream (its drag on the legs:
+  ½ρ C_d A v², the deeper the more); past what a man can stand against, he is swept off his feet
+  and carried.
+- **The agents weigh the risk**: a crossing whose current (depth × speed) is too much is not
+  taken; the path finding goes round, looks for a shallower or slower ford, or waits.
+- Tests: ripples by the force put in; the drag by depth and speed; a man swept off past the
+  limit; the path finding refusing a fast deep crossing and taking a ford.
+
+## Phase S — mud after rain
+
+**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- Rain soaks soil and grass ground (its moisture, as the puddles' model does); wet enough it
+  becomes **mud**: slippery and soft, darker and glossy, grass trodden into it.
+- **Walking in it**: slower (the feet sink and slip, by its wetness and how much is clay), the
+  footstep's sound a squelch and a suck as the boot pulls out (from the physics), footprints left.
+- **Filth**: boots and trousers (and a man who falls or crawls, more of him) take on mud as he
+  walks through it, drying lighter over time, washed off in water; shown on the player's view
+  (the boots) and on the agents' figures.
+- Tests: wet soil turns to mud and dries again; the pace and the step's sound in mud; the mud on
+  a man by how far he walked in it and how deep.
+
 ## Order
 
-M → N → O → P → Q. N builds on the species of M; O works on any vegetation, but is best seen in M's
+M → N → O → P → Q → R → S. N builds on the species of M; O works on any vegetation, but is best seen in M's
 rainforest. Each phase ends with the engine docs ([docs/engine](../engine/README.md)),
 [docs/TODO.md](../TODO.md), the showcase page updated, and the node tests green.

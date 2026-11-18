@@ -17,8 +17,10 @@ From [PLAN2](plans/PLAN2.md) (phases A–I are built):
 
 From [PLAN3](plans/PLAN3.md):
 
-- **Q — the game overlay**: in Play no editor panel; an overlay (Esc / Start) with graphics,
-  sound and controls settings, keys and gamepad rebindable. [PLAN3 phase Q](plans/PLAN3.md#phase-q--the-game-overlay)
+- **R — wading through water**: ripples by the force put in, the current's drag (swept off past
+  a limit), agents refusing a crossing too fast and deep. [PLAN3 phase R](plans/PLAN3.md#phase-r--wading-through-water)
+- **S — mud after rain**: wet soil and grass turn to mud: slower, a squelch, footprints, filth on
+  boots and clothes. [PLAN3 phase S](plans/PLAN3.md#phase-s--mud-after-rain)
 
 Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 

@@ -144,23 +144,24 @@ export class Walkthrough {
       if (locked) this.el.start.hidden = true;
     });
     document.addEventListener('mousemove', (e) => {
-      if (!this.active || document.pointerLockElement !== canvas) return;
-      if (this.flight) return this.flight.mouse(e.movementX, e.movementY);
+      if (!this.active || !this.engaged) return;
+      const my = e.movementY * (this.invertY ? -1 : 1);
+      if (this.flight) return this.flight.mouse(e.movementX * (this.lookSens ?? 1), my * (this.lookSens ?? 1));
       // (zoomed in along the sight the mouse turns you less: the view moves as fast on screen)
-      const s = 0.0022 * (this.view.camera.fov / 72);
+      const s = 0.0022 * (this.view.camera.fov / (this.baseFov ?? 72)) * (this.lookSens ?? 1);
       this.yaw -= e.movementX * s;
-      this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - e.movementY * s));
+      this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - my * s));
     });
     canvas.addEventListener('contextmenu', (e) => {
       if (this.active) e.preventDefault();
     });
     document.addEventListener('mousedown', (e) => {
       // right button: the rifle up to the eye (and the bow drawn along the arrow)
-      if (this.active && document.pointerLockElement === canvas && e.button === 2 && !this.flight && (this.tool === 'rifle' || this.tool === 'bow')) {
+      if (this.active && this.engaged && e.button === 2 && !this.flight && (this.tool === 'rifle' || this.tool === 'bow')) {
         this.aiming = true;
         if (this.tool === 'rifle') this.sound.aim?.(true);
       }
-      if (this.active && document.pointerLockElement === canvas && e.button === 0) {
+      if (this.active && this.engaged && e.button === 0) {
         if (this.flight) {
           this.flight.fireRequested = true;
           this.flight.clickRequested = true; // (a helicopter: a click is its rockets, Space its gun)
@@ -286,6 +287,15 @@ export class Walkthrough {
     document.getElementById('walkGo').addEventListener('click', () => this.resume());
   }
 
+  /**
+   * In the game: the pointer locked to the view (mouse and keys), or a gamepad being played with
+   * (ui/input.js sets padEngaged), and the game menu not open (ui/gameMenu.js).
+   */
+  get engaged() {
+    if (this.menuOpen) return false;
+    return document.pointerLockElement === this.view.renderer.domElement || !!this.padEngaged;
+  }
+
   /** Enter walk mode at the scenario's spawn point (or the world's edge). */
   enter() {
     const sim = this.hooks.getSim();
@@ -306,7 +316,7 @@ export class Walkthrough {
     const v = this.view;
     v.controls.enabled = false;
     this.savedFov = v.camera.fov;
-    v.camera.fov = 72;
+    v.camera.fov = this.baseFov ?? 72;
     v.camera.near = 0.05;
     v.camera.updateProjectionMatrix();
     if (!v.camera.parent) v.scene.add(v.camera);
@@ -315,7 +325,9 @@ export class Walkthrough {
     v.camera.add(this.flashLamp);
     v.camera.add(this.flashLamp.target);
     this.el.mask.hidden = false;
-    this.el.start.hidden = false;
+    // (the game menu, when there is one, is the start: ui/gameMenu.js)
+    if (this.menu) this.menu.open('start');
+    else this.el.start.hidden = false;
     this.maskOn = true;
     this.maskK = 1;
     this.aimK = 0;
@@ -504,7 +516,7 @@ export class Walkthrough {
     if (this.gun) this.gun.visible = false;
     this.aiming = false;
     this.aimK = 0;
-    this.view.camera.fov = 72;
+    this.view.camera.fov = this.baseFov ?? 72;
     this.view.camera.updateProjectionMatrix();
     this.el.mask.hidden = true;
     this.lamp.intensity = 0;
@@ -659,7 +671,7 @@ export class Walkthrough {
     if (this.gun) this.gun.visible = false;
     this.aiming = false;
     this.aimK = 0;
-    this.view.camera.fov = 72;
+    this.view.camera.fov = this.baseFov ?? 72;
     this.view.camera.updateProjectionMatrix();
     this.el.mask.hidden = true;
     this.lamp.intensity = 0;
@@ -1283,7 +1295,9 @@ export class Walkthrough {
   }
 
   pause() {
-    this.el.start.hidden = false;
+    if (this.menu) this.menu.open('pause');
+    else this.el.start.hidden = false;
+    this.padEngaged = false;
     this.spraying = false;
     this.keys.clear();
   }
@@ -1601,7 +1615,7 @@ export class Walkthrough {
     const w = sim.world;
     const v = this.view;
     dt = Math.min(dt, 0.1);
-    const locked = document.pointerLockElement === v.renderer.domElement;
+    const locked = this.engaged;
     if (this.orphan) {
       this.orphan.update(dt, new Set());
       if (this.orphan.done) this.orphan = null;
@@ -2004,7 +2018,7 @@ export class Walkthrough {
     // --- the rifle up to the eye: the view zooms in a little, along its sight
     const wantAim = this.aiming && (this.tool === 'rifle' || this.tool === 'bow') && !this.downed && !this.reloading && this.arm?.mode !== 'mask';
     this.aimK += ((wantAim ? 1 : 0) - this.aimK) * Math.min(1, dt * 9);
-    const fov = 72 - (this.tool === 'rifle' ? 24 : 14) * this.aimK;
+    const fov = (this.baseFov ?? 72) - (this.tool === 'rifle' ? 24 : 14) * this.aimK;
     if (Math.abs(cam.fov - fov) > 0.01) {
       cam.fov = fov;
       cam.updateProjectionMatrix();

@@ -64,6 +64,16 @@ export class SoundScape {
   }
 
   /** The room acoustics' settings ({ enabled, amount 0..2, occlusion }): the Sound menu. */
+  /** The player's volumes (ui/settings.js sound): { master 0..1, effects, ambience }. */
+  setVolumes(v) {
+    this.vol = { ...v };
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    this.out?.gain.setTargetAtTime((v.master ?? 0.8) / 0.8, t, 0.05);
+    this.amb?.gain.setTargetAtTime(v.ambience ?? 1, t, 0.05);
+    this.fx?.gain.setTargetAtTime(v.effects ?? 1, t, 0.05);
+  }
+
   setAcoustics(s) {
     Object.assign(this.acoustics, s);
     this.room?.set(this.acoustics);
@@ -86,7 +96,14 @@ export class SoundScape {
     this.muffle = ctx.createBiquadFilter();
     this.muffle.type = 'lowpass';
     this.muffle.frequency.value = 20000;
-    this.master.connect(this.muffle).connect(ctx.destination);
+    // the player's volume (ui/settings.js): after everything (the master itself dips when deafened)
+    this.out = ctx.createGain();
+    this.out.gain.value = this.vol?.master != null ? this.vol.master / 0.8 : 1;
+    this.master.connect(this.muffle).connect(this.out).connect(ctx.destination);
+    // the loops (wind, rain, fire, leaves) through the ambience's gain
+    this.amb = ctx.createGain();
+    this.amb.gain.value = this.vol?.ambience ?? 1;
+    this.amb.connect(this.master);
     // the space's reverb and echoes: a send from the master bus, back in before the muffle
     try {
       this.room = new RoomAcoustics(ctx, this.muffle, this.acoustics);
@@ -101,7 +118,9 @@ export class SoundScape {
     this.limiter.ratio.value = 8;
     this.limiter.attack.value = 0.003;
     this.limiter.release.value = 0.25;
-    this.limiter.connect(this.master);
+    this.fx = ctx.createGain();
+    this.fx.gain.value = this.vol?.effects ?? 1;
+    this.limiter.connect(this.fx).connect(this.master);
     this.voiceEnds = [];
     // 2 s of white noise shared by all noise voices
     const len = ctx.sampleRate * 2;
@@ -223,9 +242,9 @@ export class SoundScape {
       panner.distanceModel = 'inverse';
       panner.refDistance = 1.5;
       panner.rolloffFactor = 1.2;
-      panner.connect(this.master);
+      panner.connect(this.amb ?? this.master);
     }
-    gain.connect(panner ?? this.master);
+    gain.connect(panner ?? this.amb ?? this.master);
     src.start();
     return { src, gain, panner, filters: made };
   }

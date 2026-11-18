@@ -1,0 +1,188 @@
+/**
+ * The game's settings (PLAN3 Q): graphics, sound, controls. Pure data and rules (tested in Node);
+ * kept per browser (localStorage); applied by the game overlay (ui/gameMenu.js) and the input
+ * layer (ui/input.js).
+ *
+ * Controls: every action has up to two keys (or mouse buttons: 'Mouse0' left, 'Mouse2' right) and
+ * a gamepad button (the standard mapping's index) or stick direction ('LX-', 'LY+', …). An action's
+ * first default key is its *canonical* code: the code the game itself listens for, so a rebound
+ * key is translated into it (ui/input.js) and nothing else needs to know.
+ */
+
+/** [id, label, default keys, default gamepad (button index or stick direction), group] */
+const A = [
+  ['forward', 'Walk forward', ['KeyW', 'ArrowUp'], 'LY-', 'Move'],
+  ['back', 'Walk back', ['KeyS', 'ArrowDown'], 'LY+', 'Move'],
+  ['left', 'Step left', ['KeyA', 'ArrowLeft'], 'LX-', 'Move'],
+  ['right', 'Step right', ['KeyD', 'ArrowRight'], 'LX+', 'Move'],
+  ['hurry', 'Hurry (run)', ['ShiftLeft', 'ShiftRight'], 10, 'Move'],
+  ['crawl', 'Crouch / crawl', ['KeyC', 'ControlLeft'], 1, 'Move'],
+  ['jump', 'Vault, climb, jump', ['Space'], 0, 'Move'],
+  ['leanLeft', 'Lean left', ['KeyZ'], 4, 'Move'],
+  ['leanRight', 'Lean right', ['KeyX'], 5, 'Move'],
+  ['use', 'Use what is in your hands (fire, spray, cut)', ['Mouse0'], 7, 'Act'],
+  ['aim', 'Aim (rifle up to the eye, draw the bow)', ['Mouse2'], 6, 'Act'],
+  ['interact', 'Get in, sit, pick up', ['KeyE'], 2, 'Act'],
+  ['reload', 'Reload', ['KeyR'], null, 'Act'],
+  ['rifle', 'To the rifle and back', ['KeyQ'], 3, 'Act'],
+  ['punch', 'Punch', ['KeyG'], null, 'Act'],
+  ['kick', 'Kick', ['KeyV'], null, 'Act'],
+  ['throw', 'Throw (hand-to-hand)', ['KeyB'], null, 'Act'],
+  ['tool1', 'Hose', ['Digit1'], null, 'Tools'],
+  ['tool2', 'Fire torch', ['Digit2'], null, 'Tools'],
+  ['tool3', 'Grenade (again: the next kind)', ['Digit3'], 12, 'Tools'],
+  ['tool4', 'Extinguisher', ['Digit4'], null, 'Tools'],
+  ['tool5', 'Hose reel', ['Digit5'], null, 'Tools'],
+  ['tool6', 'Bow', ['Digit6'], null, 'Tools'],
+  ['tool7', 'Rifle', ['Digit7'], null, 'Tools'],
+  ['tool8', 'Bare hands', ['Digit8'], 13, 'Tools'],
+  ['tool9', 'Laser cutter', ['Digit9'], null, 'Tools'],
+  ['tool0', 'Spear (again: machete)', ['Digit0'], 14, 'Tools'],
+  ['mask', 'Mask off / on', ['KeyM'], null, 'Gear'],
+  ['thermal', 'Thermal camera', ['KeyT'], null, 'Gear'],
+  ['lamp', 'Helmet lamp', ['KeyL'], 15, 'Gear'],
+  ['flashlight', 'Flashlight', ['KeyN'], null, 'Gear'],
+  ['menu', 'Game menu', ['Escape'], 9, 'Game'],
+  ['info', 'Scene information', ['F1'], 8, 'Game'],
+];
+export const ACTIONS = A.map(([id, label, keys, pad, group]) => ({ id, label, keys, pad, group }));
+const BY_ID = new Map(ACTIONS.map((a) => [a.id, a]));
+/** The code the game listens for, per action. */
+export const canonical = (id) => BY_ID.get(id)?.keys[0] ?? null;
+
+export const QUALITY = ['auto', 'high', 'medium', 'low', 'lowest'];
+
+export function defaults() {
+  return {
+    v: 1,
+    graphics: { quality: 'auto', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000 },
+    sound: { master: 0.8, effects: 1, ambience: 1 },
+    controls: {
+      sensitivity: 1,
+      invertY: false,
+      padLook: 1,
+      keys: Object.fromEntries(ACTIONS.map((a) => [a.id, a.keys.slice(0, 2)])),
+      pad: Object.fromEntries(ACTIONS.map((a) => [a.id, a.pad])),
+    },
+  };
+}
+
+const KEY = 'fireSim.settings';
+const clamp = (v, a, b, d) => (Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d);
+
+/** Settings read back (storage: localStorage or a stand-in), mended against the defaults. */
+export function load(storage = globalThis.localStorage) {
+  const D = defaults();
+  let s = null;
+  try {
+    s = JSON.parse(storage?.getItem(KEY) ?? 'null');
+  } catch {
+    s = null;
+  }
+  if (!s || typeof s !== 'object') return D;
+  const g = s.graphics ?? {}, so = s.sound ?? {}, c = s.controls ?? {};
+  return {
+    v: 1,
+    graphics: {
+      quality: QUALITY.includes(g.quality) ? g.quality : D.graphics.quality,
+      renderScale: clamp(g.renderScale, 0.35, 2, 1),
+      shadows: g.shadows !== false,
+      detail: clamp(g.detail, 0.25, 3, 1),
+      grass: clamp(g.grass, 0, 1.5, 1),
+      fov: clamp(g.fov, 50, 110, 72),
+      viewDistance: clamp(g.viewDistance, 150, 3000, 1000),
+    },
+    sound: { master: clamp(so.master, 0, 1, 0.8), effects: clamp(so.effects, 0, 1.5, 1), ambience: clamp(so.ambience, 0, 1.5, 1) },
+    controls: {
+      sensitivity: clamp(c.sensitivity, 0.2, 4, 1),
+      invertY: !!c.invertY,
+      padLook: clamp(c.padLook, 0.2, 4, 1),
+      keys: Object.fromEntries(ACTIONS.map((a) => [a.id, Array.isArray(c.keys?.[a.id]) ? c.keys[a.id].filter((k) => typeof k === 'string').slice(0, 2) : D.controls.keys[a.id]])),
+      pad: Object.fromEntries(ACTIONS.map((a) => [a.id, c.pad && a.id in c.pad ? c.pad[a.id] : a.pad])),
+    },
+  };
+}
+
+export function save(s, storage = globalThis.localStorage) {
+  try {
+    storage?.setItem(KEY, JSON.stringify(s));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Bind `code` to action `id` in slot 0 or 1. Another action that had it gets this action's old
+ * key in that slot instead (a swap), so no key does two things and none is lost. Returns the
+ * action that was swapped, or null.
+ */
+export function rebind(s, id, code, slot = 0) {
+  const K = s.controls.keys;
+  if (!K[id]) return null;
+  const old = K[id][slot] ?? null;
+  let swapped = null;
+  for (const [other, list] of Object.entries(K)) {
+    if (other === id) continue;
+    const j = list.indexOf(code);
+    if (j < 0) continue;
+    swapped = other;
+    if (old) list[j] = old;
+    else list.splice(j, 1);
+  }
+  // (the same key in its other slot: just the one)
+  const mine = K[id].filter((k, j) => j !== slot && k !== code);
+  K[id] = slot === 0 ? [code, ...mine].slice(0, 2) : [...mine.slice(0, 1), code];
+  return swapped;
+}
+
+/** A gamepad button (or stick direction) for action id: one that had it gets this one's old one. */
+export function rebindPad(s, id, b) {
+  const P = s.controls.pad;
+  const old = P[id] ?? null;
+  for (const other of Object.keys(P)) if (other !== id && P[other] === b) P[other] = old;
+  P[id] = b;
+}
+
+export function resetControls(s) {
+  const D = defaults().controls;
+  s.controls.keys = D.keys;
+  s.controls.pad = D.pad;
+  return s;
+}
+
+/**
+ * The physical code → canonical code table for the input layer: each bound key to its action's
+ * canonical code; a default key no longer bound to anything (it was moved away) to null (eaten).
+ * Codes not in it pass as they are (keys the menu does not cover).
+ */
+export function keyTable(s) {
+  const T = new Map();
+  for (const a of ACTIONS) for (const k of a.keys) T.set(k, null);
+  for (const a of ACTIONS) for (const k of s.controls.keys[a.id] ?? []) T.set(k, a.keys[0]);
+  // (an unchanged binding maps to itself: nothing to translate)
+  return T;
+}
+
+/** A key's name for the menu ('KeyW' → 'W', 'Mouse0' → 'Left mouse'). */
+export function keyName(code) {
+  if (!code) return '—';
+  if (code === 'Mouse0') return 'Left mouse';
+  if (code === 'Mouse1') return 'Middle mouse';
+  if (code === 'Mouse2') return 'Right mouse';
+  if (/^Key[A-Z]$/.test(code)) return code.slice(3);
+  if (/^Digit\d$/.test(code)) return code.slice(5);
+  const arrows = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→' };
+  if (arrows[code]) return arrows[code];
+  return code.replace(/(Left|Right)$/, ' ($1)');
+}
+
+/** A gamepad binding's name (the standard mapping, Xbox labels). */
+const PAD = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', 'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'Home'];
+export function padName(b) {
+  if (b == null) return '—';
+  if (typeof b === 'number') return PAD[b] ?? `Button ${b}`;
+  const m = /^([LR])([XY])([+-])$/.exec(b);
+  if (!m) return String(b);
+  return `${m[1]} stick ${m[2] === 'X' ? (m[3] === '-' ? 'left' : 'right') : m[3] === '-' ? 'up' : 'down'}`;
+}
