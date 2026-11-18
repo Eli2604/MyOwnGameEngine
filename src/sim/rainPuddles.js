@@ -190,7 +190,7 @@ export class PuddleField {
   }
 
   /** A step of the weather on it: rain in, soak and dry away, run together. */
-  step(w, dt, weather = {}, rainRate = 0) {
+  step(w, dt, weather = {}, rainRate = 0, field = null) {
     // (the scene's shape changed: again, at most every 2 s: a moving car changes it all the time)
     if (w.geomVersion !== this.seenGeom && (w.time ?? 0) - (this.laidT ?? -9) >= 2) {
       this.laidT = w.time ?? 0;
@@ -201,18 +201,18 @@ export class PuddleField {
     if (this.acc < 1 / PUDDLE.hz) return;
     const t = this.acc;
     this.acc = 0;
-    if (rainRate <= 0 && this.total <= 0) return;
+    if (rainRate <= 0 && !field && this.total <= 0) return;
     const { depth, soak, catchRain, sink } = this;
     const rain = (rainRate / 3.6e6) * t; // m of water (rainRate: mm/h)
     // drying: ~0.1 mm/h on a grey still day, ~0.6 in sun and wind and warmth; not while it rains
     const T = weather.ambient ?? 15;
-    const dry = rainRate > 0 ? 0 : ((0.1 + 0.4 * (weather.sunshine ?? 0.5) + 0.04 * (weather.windSpeed ?? 0)) * Math.max(0.2, (T + 5) / 25) * t) / 3.6e6;
+    const dry = rainRate > 0 || field ? 0 : ((0.1 + 0.4 * (weather.sunshine ?? 0.5) + 0.04 * (weather.windSpeed ?? 0)) * Math.max(0.2, (T + 5) / 25) * t) / 3.6e6;
     for (let c = 0; c < depth.length; c++) {
       if (sink[c]) {
         depth[c] = 0;
         continue;
       }
-      let d = depth[c] + rain * catchRain[c];
+      let d = depth[c] + (field ? (field[c] / 3.6e6) * t : rain) * catchRain[c];
       // (soaking in: fast while the ground has room, then at its saturated rate; the room comes back slowly when dry)
       const room = this.store[c];
       let take = soak[c] * t * (room > 0 ? 3 : 1);
@@ -243,9 +243,10 @@ export function stepPuddles(sim, dt, D) {
   const W = sim.weather ?? {};
   const rate = D?.rainRate ?? 0; // kg/(m²·s) = mm/s
   if (!w.puddles) {
-    if (w.noPuddles || (rate <= 0 && !(W.rainFallen > 0))) return;
+    if (w.noPuddles || (rate <= 0 && !w.rainField && !(W.rainFallen > 0))) return;
     if (W.ambient != null && W.ambient < -1 && rate <= 0) return;
     w.puddles = new PuddleField(w, W.rainFallen ?? 0);
   }
-  w.puddles.step(w, dt, W, rate * 3600);
+  // (a zone's shower: the rain per column, sim/weatherZones.js)
+  w.puddles.step(w, dt, W, rate * 3600, w.rainField && w.weatherZones?.length ? w.rainField : null);
 }

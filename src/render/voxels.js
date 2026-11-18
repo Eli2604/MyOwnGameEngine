@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addCloudShadow } from './clouds.js';
 import { MATERIALS } from '../sim/materials.js';
 import { F_LIQUID, F_BURNING, F_HIDDEN } from '../sim/world.js';
 import { addPatterns, PATTERN_OF_MAT, PATTERN_UNIFORMS } from './patterns.js';
@@ -32,6 +33,7 @@ export class VoxelRenderer {
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, vWet); // wet: a sheen (the rain, a hose)')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
       addPatterns(shader, true); // limestone blocks, ossuary walls...
+      addCloudShadow(shader); // the clouds' shadows (render/clouds.js)
       addUnderwater(shader, 'vUwW', { voxels: true }); // the sea floor: seen through the water (render/waterSurface.js)
     };
     this.matrix = new THREE.Matrix4();

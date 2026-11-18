@@ -23,6 +23,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.ok(world.enemies.length > 0, 'enemies are characters, not voxels');
       continue;
     }
+    if (type === 'weatherZone') {
+      // weather over an area, nothing built: the world knows it
+      assert.equal(world.weatherZones?.length, 1, 'a zone of weather');
+      continue;
+    }
     if (type === 'candle') {
       // smaller than these voxels: it is drawn, and burns as a small flame with its light
       assert.ok(world.heaters.some((h) => h.kind === 'candle' && h.light), 'a candle in a coarse scene is its flame');

@@ -1,5 +1,6 @@
 import { TREE_KINDS } from '../models/treeKinds.js';
 import { MAT } from './materials.js';
+import { weatherAt } from './weatherZones.js';
 import { F_LIQUID } from './world.js';
 import { airAt as airCell } from './airAt.js';
 
@@ -173,9 +174,11 @@ export function stepFoliage(sim, dt) {
       F.flowerColour = target.flowerColour;
       if (!dts) continue;
       const C = crownOf(t);
-      const a = airAt(w, C.c, [0, 0, 0], W);
+      // (the weather where it stands: a zone's shower or gust: sim/weatherZones.js)
+      const Wt = w.weatherZones ? weatherAt(w, W, C.c[0], C.c[2]) : W;
+      const a = airAt(w, C.c, [0, 0, 0], Wt);
       // (a crown stands up in the free wind: at least most of the weather's, more where the air runs faster)
-      const U = Math.max(Math.hypot(a[0], a[2]), 0.8 * (W.windSpeed ?? 0));
+      const U = Math.max(Math.hypot(a[0], a[2]), 0.8 * (Wt.windSpeed ?? 0));
       const N = leavesOf(t);
       // growth: up towards the season's share over a few days
       if (target.leaf > F.leaf) F.leaf = Math.min(target.leaf, F.leaf + dts / (3 * 86400) + (target.leaf - F.leaf) * 0.02 * dts);
@@ -185,7 +188,7 @@ export function stepFoliage(sim, dt) {
       loss += F.leaf * 0.0004 * Math.max(0, U - hold) ** 2 * dts;
       if (frost && !target.evergreen) loss += F.leaf * 0.01 * dts;
       // (rain beats the turned leaves off: a downpour in autumn strips a crown over hours)
-      if (!target.evergreen) loss += F.leaf * 2e-5 * Math.min(40, rain) * target.autumn * dts;
+      if (!target.evergreen) loss += F.leaf * 2e-5 * Math.min(40, Wt.rain ?? rain) * target.autumn * dts;
       if (target.evergreen) loss = (PHENOLOGY[kind]?.needleDrop ?? 0) * (1 + 3 * (day > 260 && day < 320)) * dts / 86400 * 50 + Math.max(0, U - hold) ** 2 * 0.001 * dts;
       if (!target.evergreen) F.leaf = Math.max(0, F.leaf - loss);
       const nLeaves = Math.round(loss * N * (target.evergreen ? 0.02 : 1));
@@ -193,7 +196,7 @@ export function stepFoliage(sim, dt) {
       // blossom: out with the calendar, its petals off as it goes over, and in wind and rain
       if (target.flowerColour) {
         const was = F.flower;
-        let lose = Math.max(0, was - target.flower) + was * (0.01 * Math.max(0, U - HOLD.petal) ** 2 + 0.004 * rain) * dts;
+        let lose = Math.max(0, was - target.flower) + was * (0.01 * Math.max(0, U - HOLD.petal) ** 2 + 0.004 * (Wt.rain ?? rain)) * dts;
         if (target.flower > was) F.flower = Math.min(target.flower, was + 0.05 * dts);
         else F.flower = Math.max(0, was - lose);
         if (target.petal && lose > 0) shed(w, t, Math.round(lose * N * 0.3), 'petal', target.flowerColour);

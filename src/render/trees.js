@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addCloudShadow } from './clouds.js';
 import { MATERIALS } from '../sim/materials.js';
 import { F_HIDDEN, F_FALLING } from '../sim/world.js';
 import { lod as detail } from './lod.js';
@@ -451,6 +452,7 @@ export class TreeRenderer {
     }
     const TU = { ...this.windU, uBase: { value: new THREE.Vector3(...foot) }, uHt: { value: Math.max(1, top - foot[1]) }, uLeafScale: { value: 1 } };
     bark.onBeforeCompile = (sh) => {
+      addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
       Object.assign(sh.uniforms, TU);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + TREE_HEAD).replace('#include <project_vertex>', () => TREE_WIND_GLSL(false));
     };
@@ -471,6 +473,7 @@ export class TreeRenderer {
     // autumn colours, winter's dead leaves, snow on the crown: the photo's light and shade, the season's hue
     const LU = this.leafUniforms(t.species);
     leafMat.onBeforeCompile = (sh) => {
+      addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
       Object.assign(sh.uniforms, LU, TU);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + TREE_HEAD).replace('#include <project_vertex>', () => TREE_WIND_GLSL(true));
       sh.fragmentShader = sh.fragmentShader
@@ -543,6 +546,7 @@ export class TreeRenderer {
     const U = this.windU;
     U.uCardH.value = H;
     mat.onBeforeCompile = (sh) => {
+      addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
       Object.assign(sh.uniforms, U);
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nuniform float uTime, uWindStr, uCardH;\nuniform vec2 uWindDir;\nvarying vec3 vGPos;\nvarying float vGH;')

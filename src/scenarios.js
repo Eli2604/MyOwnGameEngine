@@ -445,6 +445,32 @@ export const SCENARIOS = {
     ],
   },
 
+  skyValley: {
+    name: 'Clouds over a valley, a shower on the hill, fog below (PLAN2 E)',
+    description: 'Fair-weather cumulus drifting over hills on a breezy summer day, their shadows sweeping across the ground. A shower hangs over the east hill (rain there, dry beside it), fog lies in the valley (walk down into it and the air closes round you). Weather › Clouds: their cover, kind (cumulus, stratus, storm) and height. Add your own zone in Edit world › Weather zone. sim/clouds.js, sim/weatherZones.js.',
+    world: { size: [160, 24, 120], h: 1, ground: 'soil' },
+    weather: w({ ambient: 21, humidity: 0.6, windSpeed: 9, windDir: 20, time: 13, day: 200, season: 'summer', sunshine: 0.7, clouds: 0.55, cloudKind: 'cumulus', cloudBase: 900 }),
+    timeScale: 1,
+    view: { camera: [80, 34, 150] },
+    walkStart: { p: [80, null, 100], yaw: -Math.PI / 2 },
+    objects: [
+      { type: 'terrain', params: { width: 160, depth: 120, base: 2, surface: 'grass', moisture: 0.3, areas: [
+        { name: 'East hill', shape: 'ellipse', x: 42, z: -14, width: 46, depth: 40, height: 13, slope: 16, noise: 0.3, surface: 'grass' },
+        { name: 'West hill', shape: 'ellipse', x: -46, z: 8, width: 50, depth: 46, height: 10, slope: 15, noise: 0.3, surface: 'grass' },
+        { name: 'Valley', shape: 'rectangle', x: 0, z: 0, width: 26, depth: 120, height: -1.5, slope: 8, surface: 'grass' },
+      ] }, x: 80, z: 60 },
+      { type: 'weatherZone', params: { width: 46, depth: 40, edge: 10, rain: 14, fog: -1, windSpeed: -1 }, x: 122, z: 46 },
+      { type: 'weatherZone', params: { width: 30, depth: 110, edge: 8, rain: -1, fog: 0.85, fogHeight: 7, windSpeed: -1 }, x: 80, z: 60 },
+      { type: 'tree', params: { species: 'oak', height: 7, crownRadius: 2, seed: 1 }, x: 28, z: 70, y: 'auto' },
+      { type: 'tree', params: { species: 'birch', height: 8, crownRadius: 2.4, seed: 2 }, x: 34, z: 80, y: 'auto' },
+      { type: 'tree', params: { species: 'maple', height: 9, crownRadius: 2.8, seed: 3 }, x: 22, z: 62, y: 'auto' },
+      { type: 'tree', params: { species: 'pine', height: 7, crownRadius: 2, seed: 4 }, x: 126, z: 40, y: 'auto' },
+      { type: 'tree', params: { species: 'oak', height: 8, crownRadius: 2.4, seed: 5 }, x: 118, z: 52, y: 'auto' },
+      { type: 'tree', params: { species: 'birch', height: 9, crownRadius: 2.8, seed: 6 }, x: 132, z: 56, y: 'auto' },
+      { type: 'tree', params: { species: 'maple', height: 7, crownRadius: 2, seed: 7 }, x: 70, z: 30, y: 'auto' },
+      { type: 'tree', params: { species: 'pine', height: 8, crownRadius: 2.4, seed: 8 }, x: 92, z: 95, y: 'auto' },
+    ],
+  },
   glassGallery: {
     name: 'Windows of every kind (PLAN2 D)',
     description: 'A brick wall with a window of each kind set in it: float glass in a wooden frame of four panes, a tempered pane in aluminium, laminated in steel, leaded diamond quarries, a gothic lancet of stained glass in stone tracery, a rose window. The panes are translucent and mirror the sky at a glancing look. One after another they break, each by its glass: float in long shards, tempered in a burst of small cubes, laminated crazes and stays, stained glass in coloured pieces; the shards fall, bounce and lie on the paving, each heard as it lands. Add one in Edit world › Window: its frame, inlets, glass, shape. sim/windows.js, render/windows.js.',

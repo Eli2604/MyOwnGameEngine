@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SKY_CLOUDS_GLSL, CLOUD_UNIFORMS } from './clouds.js';
 
 /**
  * The sky over an outdoor scene by the time of day (sim/sky.js): a dome shaded from the
@@ -59,6 +60,7 @@ uniform vec3 uSunCol;
 uniform float uSunDisc;
 uniform float uFlash;
 varying vec3 vDir;
+${SKY_CLOUDS_GLSL}
 void main() {
   vec3 d = normalize(vDir);
   float h = d.y;
@@ -75,6 +77,8 @@ void main() {
   col += uGlow * uGlowK * pow(c, 90.0) * 0.6;
   // the sun's disc
   col += uSunCol * uSunDisc * smoothstep(0.99955, 0.99975, c) * 4.0;
+  // the clouds it looks through (render/clouds.js)
+  col = skyClouds(col, d, uSunCol, uHorizon);
   col = mix(col, vec3(0.87, 0.9, 0.95), uFlash);
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -121,6 +125,7 @@ export class SkyRenderer {
       uSunCol: { value: new THREE.Color(0xfff2dd) },
       uSunDisc: { value: 1 },
       uFlash: { value: 0 },
+      ...CLOUD_UNIFORMS,
     };
     const dome = new THREE.Mesh(
       new THREE.SphereGeometry(1, 48, 24),

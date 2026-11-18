@@ -569,6 +569,10 @@ function buildWeatherFolder() {
   live(fW.add(W, 'lightning', 0, 20, 0.5).name('Lightning (strikes a minute)'));
   live(fW.add(W, 'fog', 0, 1, 0.01).name('Fog'));
   live(fW.add(W, 'sunshine', 0, 1, 0.05).name('Sunshine (0 overcast, 1 clear)'));
+  // the clouds: their cover, kind and height (sim/clouds.js: they drift with the wind, their shadows on the ground)
+  live(fW.add((W.clouds ??= -1, W), 'clouds', -1, 1, 0.05).name('Cloud cover (-1: by the sunshine)'));
+  live(fW.add((W.cloudKind ??= 'auto', W), 'cloudKind', ['auto', 'cumulus', 'stratus', 'storm']).name('Clouds'));
+  live(fW.add((W.cloudBase ??= 0, W), 'cloudBase', 0, 3000, 50).name('Cloud base (m, 0: by kind)'));
   wc.push(
     fW.add(W, 'season', ['spring', 'summer', 'autumn', 'winter']).name('Season').onChange(setSeason),
     fW.add(W, 'snowCover', 0, 1.5, 0.05).name('Snow lying (m)').onFinishChange(setSnow),

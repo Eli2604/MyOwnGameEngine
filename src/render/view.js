@@ -25,6 +25,8 @@ import { WebRenderer } from './webs.js';
 import { ClimbRockRenderer } from './climbRock.js';
 import { LitterRenderer } from './litter.js';
 import { RainPuddleRenderer } from './rainPuddles.js';
+import { updateClouds } from './clouds.js';
+import { FogBankRenderer, fogAt } from './weatherZones.js';
 import { WindowRenderer } from './windows.js';
 import { updateGlassRain } from './glassRain.js';
 import { ShardRenderer } from './shards.js';
@@ -147,6 +149,7 @@ export class View {
     this.litter = new LitterRenderer(this.root); // fallen leaves and petals, flying and lying (sim/foliage.js)
     this.rainPuddles = new RainPuddleRenderer(this.root); // rain water standing on the ground (sim/rainPuddles.js)
     this.windowsR = new WindowRenderer(this.root); // windows: frames, panes, shards (sim/windows.js)
+    this.fogBanks = new FogBankRenderer(this.root); // weather zones' fog lying in the valleys (render/weatherZones.js)
     this.shards = new ShardRenderer(this.root); // glass shards falling from a broken pane
     this.vision = new AnatomyVision(this.root); // x-ray (bones) or echo (vessels, organs) through people
     this.doors = new DoorRenderer(this.root); // doors drawn as doors
@@ -267,6 +270,7 @@ export class View {
     this.litter.setWorld(world);
     this.rainPuddles.setWorld(world);
     this.windowsR.setWorld(world);
+    this.fogBanks.setWorld(world);
     this.shards.setWorld(world);
     this.vision.setWorld(world);
     this.doors.setWorld(world);
@@ -817,6 +821,15 @@ export class View {
     if (this.sea) this.ocean.updateIce(this.world?.ice);
     this.updateWater(dt);
     this.skyR.update(this.camera);
+    // the clouds drifting, their shadows on the world (render/clouds.js)
+    updateClouds(sim.weather, this.world?.time ?? 0, this.skyR.sunDir);
+    // weather zones: their fog banks; the fog round the eye by the zone it is in (render/weatherZones.js)
+    if (this.world?.weatherZones?.length) {
+      this.fogBanks.update(this.time ?? 0, this.renderer?.domElement?.height ?? 800, this.scene.fog?.color);
+      const eye = this.root.worldToLocal((this._eyeV ??= new THREE.Vector3()).copy(this.camera.position));
+      const f = fogAt(this.world, sim.weather, [eye.x, eye.y, eye.z]);
+      if (this.scene.fog && !(this.spaceT > 0.02)) this.scene.fog.density = f == null ? this.fogBase : f > 0 ? (f * 3.5) / this.diag : 0.02 / this.diag;
+    }
     this.lightning(dt);
     // underground the torches and the lamp cast the shadows; the whole voxel world going into
     // their six-sided shadow maps would cost far too much (and its walls block the light anyway)

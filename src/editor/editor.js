@@ -609,6 +609,9 @@ export class Editor {
     fw.add(W, 'lightning', 0, 20, 0.5).name('Lightning (a minute)').onFinishChange(change);
     fw.add(W, 'fog', 0, 1, 0.01).name('Fog').onFinishChange(change);
     fw.add(W, 'sunshine', 0, 1, 0.05).name('Sunshine').onFinishChange(change);
+    fw.add((W.clouds ??= -1, W), 'clouds', -1, 1, 0.05).name('Cloud cover (-1: by the sunshine)').onFinishChange(change);
+    fw.add((W.cloudKind ??= 'auto', W), 'cloudKind', ['auto', 'cumulus', 'stratus', 'storm']).name('Clouds').onFinishChange(change);
+    fw.add((W.cloudBase ??= 0, W), 'cloudBase', 0, 3000, 50).name('Cloud base (m, 0: by kind)').onFinishChange(change);
     fw.add(W, 'season', ['spring', 'summer', 'autumn', 'winter']).name('Season').onFinishChange(change);
     fw.add(W, 'snowCover', 0, 1.5, 0.05).name('Snow lying (m)').onFinishChange(change);
     fw.add(W, 'iceCover', 0, 0.6, 0.01).name('Ice on water (m)').onFinishChange(change);

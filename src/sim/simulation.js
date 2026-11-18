@@ -1,3 +1,4 @@
+import { rainField } from './weatherZones.js';
 import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
 import { stepPuddles } from './rainPuddles.js';
 import { stepFoliage } from './foliage.js';
@@ -42,7 +43,7 @@ import { shoot, wound, anatomyRecord } from './wounds.js';
 import { posed, toWorld, SEGMENT } from './anatomy.js';
 import { stepVacuum } from './vacuum.js';
 import { stepBreach } from './breach.js';
-import { stepSnow, initSnow } from './snow.js';
+import { stepSnow, initSnow, snowShare } from './snow.js';
 import { stepIce, initIce } from './ice.js';
 import { stepCups } from './tea.js';
 import { stepSmithies } from './smithy.js';
@@ -388,12 +389,17 @@ export class Simulation {
     const w = this.world;
     const { mat, dens, colTop, nx, ny, nz, h } = w;
     stepSprinklers(this, dt);
-    if (D.rainRate > 0) {
-      const per = D.rainRate * h * h * dt;
+    // (weather zones: the rain per column, a shower over one hill: sim/weatherZones.js)
+    const RF = rainField(w, this.weather);
+    if (D.rainRate > 0 || RF) {
+      const per0 = D.rainRate * h * h * dt;
+      const liquid = D.rainRate > 0 ? D.rainRate / Math.max(1e-9, (this.weather.rain ?? 0) / 3600) : snowShare(this.weather.ambient) >= 1 ? 0 : 1;
       for (let z = 0; z < nz; z++)
         for (let x = 0; x < nx; x++) {
           const top = colTop[x + nx * z];
           if (top < 0) continue;
+          const per = RF ? (RF[x + nx * z] / 3600) * liquid * h * h * dt : per0;
+          if (per <= 0) continue;
           let water = per;
           for (let y = top; y >= 0 && water > per * 0.03; y--) {
             const i = x + nx * (y + ny * z);
@@ -409,7 +415,7 @@ export class Simulation {
           }
         }
       const { anx, any, anz, ah, airT, airQ, steam, fgas, occ } = w;
-      const perCell = D.rainRate * ah * ah * dt;
+      const perCell = (RF ? (w.rainMax ?? 0) / 3600 : D.rainRate) * ah * ah * dt;
       for (let az = 0; az < anz; az++)
         for (let ax = 0; ax < anx; ax++) {
           let m = perCell;

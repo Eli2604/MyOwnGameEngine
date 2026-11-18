@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { addCloudShadow } from './clouds.js';
 import { shadeVoxel, SHADE_OUT } from './voxels.js';
 import { addPatterns, PATTERN_OF_MAT } from './patterns.js';
 import { F_HIDDEN } from '../sim/world.js';
@@ -38,6 +39,7 @@ export class SurfaceRenderer {
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.2, vWet); // wet: a sheen (the rain, a hose)')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
       addPatterns(shader, false);
+      addCloudShadow(shader); // the clouds' shadows (render/clouds.js)
     };
     this.mode = 'realistic';
     this.cut = 1;

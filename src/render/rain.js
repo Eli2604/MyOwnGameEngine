@@ -68,10 +68,16 @@ export class RainRenderer {
   updateSplashes(dt, world, weather, eye) {
     const list = this.sstate;
     const rain = weather.rain ?? 0;
-    if (eye && rain > 0 && snowShare(weather.ambient) < 0.5) {
+    const RF = world?.rainField && world.weatherZones?.length ? world.rainField : null;
+    let rainHere = rain;
+    if (RF && eye) {
+      const cx = Math.floor(eye[0] / world.h), cz = Math.floor(eye[2] / world.h);
+      if (cx >= 0 && cz >= 0 && cx < world.nx && cz < world.nz) rainHere = RF[cx + world.nx * cz];
+    }
+    if (eye && rainHere > 0 && snowShare(weather.ambient) < 0.5) {
       const R = 12;
       // (crowns a second over the circle: 2 mm/h ~ a few hundred, a downpour thousands, capped)
-      this.sAcc += Math.min(900, rain * 60) * dt;
+      this.sAcc += Math.min(900, rainHere * 60) * dt;
       const { nx, nz, h, colTop } = world;
       const P = world.puddles;
       while (this.sAcc >= 1 && list.length < this.smax - 6) {
@@ -166,7 +172,10 @@ export class RainRenderer {
   update(dt, world, weather, eye = null) {
     const snow = snowShare(weather.ambient);
     // (snow: as many flakes as drops for the same water, they are bigger and slower)
-    const all = Math.min(this.max, Math.round((weather.rain / 30) * this.max * (1 + 3 * snow)));
+    // (weather zones: as many as the heaviest shower needs, each drop kept where its column's rain is: sim/weatherZones.js)
+    const RF = world?.rainField && world.weatherZones?.length ? world.rainField : null;
+    const rMax = RF ? Math.max(weather.rain, world.rainMax ?? 0) : weather.rain;
+    const all = Math.min(this.max, Math.round((rMax / 30) * this.max * (1 + 3 * snow)));
     const nf = Math.round(all * snow);
     const n = all - nf;
     this.lines.visible = n > 0;
@@ -202,7 +211,7 @@ export class RainRenderer {
       const cx = Math.min(nx - 1, Math.floor(x / h));
       const cz = Math.min(nz - 1, Math.floor(z / h));
       const top = colTop ? (colTop[cx + nx * cz] + 1) * h : 0;
-      if (y < top) {
+      if (y < top || (RF && ((k * 0.618034) % 1) * rMax > RF[cx + nx * cz])) {
         this.pos[o] = this.pos[o + 3] = x;
         this.pos[o + 1] = this.pos[o + 4] = -1000;
         this.pos[o + 2] = this.pos[o + 5] = z;
