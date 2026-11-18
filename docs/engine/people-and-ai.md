@@ -715,11 +715,11 @@ in sim/simulation.js while `world.city` is there):
   along the lane's points, its speed the lane model's); the rest move on their lanes. The far
   ones are drawn as instances (render/cityLife.js), the lights too.
 - **The Port city** (src/city/cityPlace.js: its buildings shells in the city's place, each one's
-  inside a place of its own, ): the city's place starts its life (its , kept going
+  inside a place of its own, `city-<id>`): the city's place starts its life (its `city`, kept going
   while you are elsewhere: persist); there the near ones are only those out of doors (the people at
   home or at work stay with their units, by their plans). Go in by a building's door and the same city
   goes on, its people in that building (that band of floors) the world's, in the interior's frame
-  (, sim/createSimulation.js); back out, the city's place again.
+  (`cityInterior(sim, zoneKey)`, sim/createSimulation.js); back out, the city's place again.
 - **Clock**: the world's sky clock when it runs (a jump of it puts everyone where their plan has
   them); else the city's own from the world's time of day, at real time (`timeSpeed` to change).
 - **Cost** (node, test/cityLife.test.js: 400 residents, 122 cars, the player in the middle of a
