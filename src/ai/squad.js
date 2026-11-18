@@ -1680,7 +1680,7 @@ export class SquadAI {
       this.heardT = Math.max(this.heardT, n.time);
       if (n.squad === this.unit || (n.source && n.source.unit === this.unit)) continue;
       // (the footsteps of men on their own side: nothing to look into; the other side's give them away)
-      if (['footstep', 'rustle', 'snap', 'swish', 'chop'].includes(n.kind) && n.source && typeof n.source === 'object' && manSide(n.source) === manSide(al[0])) continue;
+      if (['footstep', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark'].includes(n.kind) && n.source && typeof n.source === 'object' && manSide(n.source) === manSide(al[0])) continue;
       // heard (ai/perception.js): as far as it carries to the commander's ears, less through walls;
       // where it came from only roughly; too far off to go and look: they note it and stay
       const c = centroid(al);

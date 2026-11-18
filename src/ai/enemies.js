@@ -2,7 +2,7 @@ import { passable, plantCost } from '../sim/undergrowth.js';
 import { findTrail, followTrail } from '../sim/trails.js';
 import { safeToWade } from '../sim/wading.js';
 // (the noises a man makes moving: his own side's are nothing to look into)
-const PEOPLE_NOISE = new Set(['footstep', 'rustle', 'snap', 'swish', 'chop']);
+const PEOPLE_NOISE = new Set(['footstep', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark']);
 import { raiseAlarm } from '../sim/alarms.js';
 import { sightLine, perceive, senses, hears, eyeOf, beamsIn } from './perception.js';
 import { MATERIALS } from '../sim/materials.js';

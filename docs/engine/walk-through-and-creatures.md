@@ -294,3 +294,22 @@ its ash and is born again) and rise from the ashes; a speed control; wing span, 
 flight speed; its hit zones shown and adjusted (radius, damage), and damage on click.
 `?mode=rig&phoenix=1&pact=dive&pzones=1` opens it (also `&pspan= &pheat= &psize= &pfly=
 &phits=head &psteps=n &pfollow=1 &pdark=0`).
+
+### Working dogs
+
+A dog (models/dog.js: a German shepherd, a Malinois, a Labrador, a husky; its size, its side) is a
+creature of its own (sim/dogs.js), drawn in fur (render/dogs.js: shells over a body of parts, the
+coat's pattern by breed) with its gaits by its speed (walk, trot, gallop) and its acts (sit, lie,
+sniff with its nose to the ground, bark, bite and hold, pant after a run).
+
+- **Its senses**: smell above all. Everyone leaves scent (a trace every ~0.6 m, fading over half
+  an hour) and gives it off into the air, which the wind carries: downwind of you a dog has you
+  from tens of metres, upwind only close. Better hearing than a man's; poorer sight.
+- **Its skills** (0..1): tracking (follows your scent trail to you, out of sight, over grass and
+  stone alike), hunting (runs you down at a gallop, bites and holds: you are slowed and hurt till
+  it is called out), guarding (barks at what it hears or smells), search (sweeps an area; finding
+  someone it sits facing them and barks).
+- **With its squad** (its `unit`): it walks at its handler's side; when the squad loses the man
+  it was after, the dog is put on his track from where he was last seen; when the squad searches a
+  place, it searches round it; at a contact, a hunting dog is sent; what it finds becomes the
+  squad's (an investigation, the threat moved there). Its barks are not news to its own side.

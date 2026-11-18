@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–T and W **done**; U and V **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
+Status: phases M–U and W **done**; V **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -189,7 +189,12 @@ and a movie timeline cutting between them (editor/cinemaPanel.js, src/cinema/).
 
 ## Phase U — a dog
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** models/dog.js (breeds: shepherd, Malinois, Labrador, husky; size; skills; side;
+its squad; how it starts), sim/dogs.js (scent laid by everyone and carried by the wind; heel,
+guard, search, track, hunt, hold, out; indicating; its squad's state its orders, what it finds the
+squad's), render/dogs.js (the body of parts in shell fur, the coat by breed; walk, trot, gallop,
+sit, lie, sniff, bark, bite, pant), a dog holding you slows you (walk/walk.js); the K9 scene
+(`?scenario=k9`); test/dogs.test.js.
 
 - **The dog**: a model of its own (a working breed: a shepherd's build, its size and coat by
   breed), its fur drawn as fur (shells or strands, as the grass: render/grassFur.js), and its

@@ -49,6 +49,7 @@ import { CarRenderer } from './cars.js';
 import { GateRenderer } from './gates.js';
 import { EnemyRenderer } from './enemies.js';
 import { DragonRenderer } from './dragon.js';
+import { DogRenderer } from './dogs.js';
 import { LooseRenderer } from './loose.js';
 import { PhoenixRenderer } from './phoenix.js';
 import { PatchRenderer } from './patches.js';
@@ -193,6 +194,7 @@ export class View {
     this.enemies = new EnemyRenderer(this.root, this.flames);
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes
     this.dragons = new DragonRenderer(this.root, this.flames);
+    this.dogs = new DogRenderer(this.root); // working dogs: their fur, their gaits (render/dogs.js)
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
     this.phoenixes = new PhoenixRenderer(this.root, this.flames);
     this.surfaceMode = 'voxels'; // or 'smooth'
@@ -867,6 +869,7 @@ export class View {
     this.enemies.update(this.world, this.time);
     this.ropes.update();
     this.dragons.update(this.world, this.time, dt);
+    this.dogs.update(this.world, this.time, dt);
     this.loose.update(this.world);
     this.phoenixes.update(this.world, this.time, dt);
     this.patches.update(this.time, sim.patches, this.voxels.mode, dt, scale);

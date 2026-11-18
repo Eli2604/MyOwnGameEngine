@@ -630,6 +630,20 @@ export const SCENARIOS = {
       { type: 'tree', params: { species: 'pine', height: 7, crownRadius: 1.6, seed: 10 }, x: 6, z: 30, y: 'auto' },
     ],
   },
+  k9: {
+    name: 'K9: a patrol with its dog (PLAN3 U)',
+    description: 'A meadow with a copse and a wall. A patrol of two (red) walks its round with their German shepherd at heel. Let them see you and slip away out of sight: the dog is put on your track and follows your scent over grass and stone to where you hide, sits and barks; set on you, it runs you down and holds you. Downwind of it, it smells you from far off; upwind, only close. sim/dogs.js, render/dogs.js.',
+    world: { size: [70, 8, 50], h: 0.25, ground: 'grass' },
+    weather: w({ ambient: 14, humidity: 0.6, windSpeed: 3, windDir: 180, time: 10, season: 'summer' }),
+    view: { camera: [20, 8, 44] },
+    walkStart: { p: [62, null, 44], yaw: Math.PI },
+    objects: [
+      { type: 'vegetation', params: { shape: 'ellipse', width: 18, depth: 14, trees: 'mix: temperate', treeDensity: 6, treeAge: 30, shrubs: 6, vegSeed: 4 }, x: 50, z: 14 },
+      { type: 'wall', params: { length: 12, height: 1.6, thickness: 0.5, material: 'stone' }, x: 30, z: 36, y: 'auto' },
+      { type: 'squad', params: { unit: 'Alpha', size: 2, threatX: 0, threatZ: 0, patrolPath: '0,0; 20,0; 20,14; 0,14' }, x: 12, z: 12 },
+      { type: 'dog', params: { name: 'Rex', breed: 'shepherd', unit: 'Alpha', start: 'heel' }, x: 13, z: 12 },
+    ],
+  },
   suvTrack: {
     movie: SUV_FILM.movie,
     name: 'Test track: the luxury SUV (per-wheel dynamics)',

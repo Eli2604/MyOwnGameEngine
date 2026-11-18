@@ -17,8 +17,6 @@ From [PLAN2](plans/PLAN2.md) (phases A–I are built):
 
 From [PLAN3](plans/PLAN3.md):
 
-- **U — a dog**: a model with fur and its animations; tracking, hunting, guarding and search
-  skills; a member of a squad with its handler. [PLAN3 phase U](plans/PLAN3.md#phase-u--a-dog)
 - **V — squads as groups, skill tree and animations as overlays, the Rig as agent designer**: a
   squad grouping humans, dogs and vehicles; the skill tree and the animations opened as overlays
   over the selected object; agents defined in the Rig (name, kind, skills, gear, animations,
