@@ -360,14 +360,14 @@ main.js (the runner each frame; a place entered is an event); test/story.test.js
 
 ## Phase AF — conversations with agents in the stories
 
-**Status: In work** (the storytelling agent, branch ). Dialogue trees with agents (lines,
+**Status: In work** (the storytelling agent, branch dialogue). Dialogue trees with agents (lines,
 the player's replies with conditions and effects: flags, counters, the agent's attitude: he joins you,
 lets you pass, raises the alarm, attacks), a 'talk' node in the story graph and conditions on what was
 said; in Play, E at an agent opens the dialogue box.
 
 ## Phase AG — the Terrain mode
 
-**Status: In work** (the editor agent, branch ). The terrain editor as a mode of its own
+**Status: In work** (the editor agent, branch terrainMode). The terrain editor as a mode of its own
 (it lived inside Edit world's properties, behind selecting the terrain object): a top-down view, the
 areas in a roomy panel, and brushes: raise, lower, smooth, flatten, noise; paint surfaces and
 vegetation; water level; roads. Stored in the terrain object (undo, save as before).
