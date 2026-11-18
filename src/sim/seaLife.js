@@ -524,7 +524,7 @@ function sharkThink(sim, a, dt, men) {
       C2.turned += Math.abs(ang - Math.atan2(a.p[0] - m.p[0], a.p[2] - m.p[2])) / 6;
       const gx = m.p[0] + Math.sin(ang) * C2.r, gz = m.p[2] + Math.cos(ang) * C2.r;
       const c = waterColumn(w, gx, gz);
-      const y = c ? Math.max(c.bed + 0.4, c.surface - 0.45) : a.p[1];
+      const y = c ? Math.max(c.bed + 0.35, c.surface - 0.3) : a.p[1]; // (just under: the dorsal fin cuts the surface)
       swim(w, a, [gx, y, gz], S.cruise * 2.2, dt, 2.5, Math.min(a.minDepth, 1));
       a.anim = 'swim';
       a.fin = true;
