@@ -1,0 +1,444 @@
+import { scatter, hasVegetation, VEG_KEYS, VEG_PARAMS } from './vegetation.js';
+
+/**
+ * The brush layer of a terrain (models/terrain.js): what the Terrain mode's brushes did to it
+ * (editor/terrainMode.js), kept as a grid over the terrain and applied when it builds, after its
+ * areas. Per cell (`cell` metres, in the terrain's frame: x and z from its centre, the grid
+ * aligned on whole cells, cell (i, k) about x0 + (i + ½) cell):
+ *
+ *   h  a height delta (cm: raised +, lowered −; smoothing, flattening and roads write it too),
+ *      laid over the ground smoothly (bilinear between the cells' centres);
+ *   s  a painted surface (0: the areas' own; else 1 + its index in `surfaces`, a palette of the
+ *      surface names of models/terrain.js SURFACES, so saved scenes keep their meaning);
+ *   v  painted vegetation (0: none; else 1 + its index in `vegs`: the settings of a stroke, trees
+ *      by kind or a mix, their density and age, shrubs, flowers, stones as in models/vegetation.js;
+ *      a painted cell's vegetation replaces the areas' there, an empty setting clears it: a road).
+ *
+ * Saved as the terrain's `params.layer` with the scene: the three channels run-length coded as
+ * text ("0*812,25,31,0*40": a value, times how many), `water`: the level painted water stands at
+ * (m above the base ground; a painted pond is dug at least 40 cm under it).
+ *
+ * The strokes (pure: the editor gives them the ground as it is now): raise, lower, smooth,
+ * flatten, noise, paint (a surface), vegetation, erase, and roads (a polyline: a strip of a
+ * surface, flattened along its smoothed line, its shoulders blending into the ground).
+ */
+
+export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'paint', 'vegetation', 'erase', 'road'];
+/** A painted cell counts from this much of the brush's weight (the paint has a crisp edge). */
+const PAINT_AT = 0.4;
+/** The vegetation of a cleared cell (a road): nothing, replacing the areas'. */
+export const BARE = { trees: 'none', shrubs: 0, flowers: 0, stones: 0 };
+
+/* ---------------- run-length text ---------------- */
+/** An array of whole numbers as run-length text: "v*n" runs (n 1: just "v"), comma separated. */
+export function encodeRle(a) {
+  const out = [];
+  for (let i = 0; i < a.length; ) {
+    const v = a[i];
+    let j = i + 1;
+    while (j < a.length && a[j] === v) j++;
+    out.push(j - i > 1 ? `${v}*${j - i}` : `${v}`);
+    i = j;
+  }
+  return out.join(',');
+}
+/** Run-length text back into an array of n (of type T; what it leaves short: 0). */
+export function decodeRle(t, n, T = Int16Array) {
+  const a = new T(n);
+  if (!t) return a;
+  let i = 0;
+  for (const tok of String(t).split(',')) {
+    const star = tok.indexOf('*');
+    const v = star < 0 ? +tok : +tok.slice(0, star);
+    const c = star < 0 ? 1 : +tok.slice(star + 1);
+    if (!Number.isFinite(v) || !(c > 0)) continue;
+    const end = Math.min(n, i + c);
+    if (v) a.fill(v, i, end);
+    i = end;
+    if (i >= n) break;
+  }
+  return a;
+}
+
+/* ---------------- the layer: saved form and working form ---------------- */
+/** The cell size for a terrain (m): half a metre, a metre over a big one. */
+export const layerCell = (p) => ((p.width ?? 30) * (p.depth ?? 30) > 10000 ? 1 : 0.5);
+
+/** An empty working layer over a terrain (its params: width, depth). */
+export function emptyLayer(p, cell = layerCell(p)) {
+  const hx = Math.ceil((p.width ?? 30) / 2 / cell);
+  const hz = Math.ceil((p.depth ?? 30) / 2 / cell);
+  const nx = 2 * hx, nz = 2 * hz, N = nx * nz;
+  return { cell, nx, nz, x0: -hx * cell, z0: -hz * cell, dh: new Float32Array(N), surf: new Uint8Array(N), veg: new Uint8Array(N), surfaces: [], vegs: [], water: p.level ?? -0.2 };
+}
+
+let cache = null; // (the last decoded: a terrain is built, then sampled, many times over)
+/** The working form of a saved layer (typed arrays; heights in metres). */
+export function decodeLayer(L) {
+  if (!L || !(L.cell > 0) || !(L.nx > 0) || !(L.nz > 0)) return null;
+  if (cache && cache.L === L) return cache.D;
+  if (cache && cache.h === L.h && cache.s === L.s && cache.v === L.v && cache.meta === meta(L)) return cache.D;
+  const N = L.nx * L.nz;
+  const cm = decodeRle(L.h, N, Int32Array);
+  const dh = new Float32Array(N);
+  for (let c = 0; c < N; c++) dh[c] = cm[c] / 100;
+  const D = { cell: L.cell, nx: L.nx, nz: L.nz, x0: L.x0, z0: L.z0, dh, surf: decodeRle(L.s, N, Uint8Array), veg: decodeRle(L.v, N, Uint8Array), surfaces: [...(L.surfaces ?? [])], vegs: (L.vegs ?? []).map((v) => ({ ...v })), water: L.water ?? -0.2 };
+  cache = { L, h: L.h, s: L.s, v: L.v, meta: meta(L), D };
+  return D;
+}
+const meta = (L) => `${L.cell}|${L.nx}|${L.nz}|${L.x0}|${L.z0}|${JSON.stringify(L.surfaces ?? [])}|${JSON.stringify(L.vegs ?? [])}|${L.water}`;
+
+/** A working layer as it is saved (the terrain's params.layer). */
+export function encodeLayer(D) {
+  const N = D.nx * D.nz;
+  const cm = new Int32Array(N);
+  for (let c = 0; c < N; c++) cm[c] = Math.round(D.dh[c] * 100);
+  return { cell: D.cell, nx: D.nx, nz: D.nz, x0: D.x0, z0: D.z0, h: encodeRle(cm), s: encodeRle(D.surf), v: encodeRle(D.veg), surfaces: [...D.surfaces], vegs: D.vegs.map((v) => ({ ...v })), water: D.water };
+}
+
+/** Nothing on it? */
+export function layerEmpty(D) {
+  return !D || (D.dh.every((v) => Math.abs(v) < 0.005) && D.surf.every((v) => !v) && D.veg.every((v) => !v));
+}
+
+/**
+ * The working layer of a terrain (its params), a copy to change: its saved one, grown to cover
+ * the terrain if that has grown since (the cells keep their place), or an empty one.
+ */
+export function layerFor(p) {
+  const old = decodeLayer(p.layer);
+  if (!old) return emptyLayer(p);
+  const D = { ...old, dh: old.dh.slice(), surf: old.surf.slice(), veg: old.veg.slice(), surfaces: [...old.surfaces], vegs: old.vegs.map((v) => ({ ...v })) };
+  const want = emptyLayer(p, D.cell);
+  if (want.x0 >= D.x0 && want.z0 >= D.z0 && want.nx <= D.nx && want.nz <= D.nz) return D;
+  // (larger: a grid round both, the old cells copied in at their place)
+  const x0 = Math.min(want.x0, D.x0), z0 = Math.min(want.z0, D.z0);
+  const nx = Math.round((Math.max(want.x0 + want.nx * D.cell, D.x0 + D.nx * D.cell) - x0) / D.cell);
+  const nz = Math.round((Math.max(want.z0 + want.nz * D.cell, D.z0 + D.nz * D.cell) - z0) / D.cell);
+  const G = { ...D, nx, nz, x0, z0, dh: new Float32Array(nx * nz), surf: new Uint8Array(nx * nz), veg: new Uint8Array(nx * nz) };
+  const oi = Math.round((D.x0 - x0) / D.cell), ok = Math.round((D.z0 - z0) / D.cell);
+  for (let k = 0; k < D.nz; k++)
+    for (let i = 0; i < D.nx; i++) {
+      const a = i + D.nx * k, b = i + oi + nx * (k + ok);
+      G.dh[b] = D.dh[a];
+      G.surf[b] = D.surf[a];
+      G.veg[b] = D.veg[a];
+    }
+  return G;
+}
+
+/** The cell a point is in (−1: outside the grid). */
+export function cellAt(D, x, z) {
+  const i = Math.floor((x - D.x0) / D.cell);
+  const k = Math.floor((z - D.z0) / D.cell);
+  return i < 0 || k < 0 || i >= D.nx || k >= D.nz ? -1 : i + D.nx * k;
+}
+/** A cell's centre ([x, z]). */
+export const cellCentre = (D, c) => [D.x0 + ((c % D.nx) + 0.5) * D.cell, D.z0 + (Math.floor(c / D.nx) + 0.5) * D.cell];
+
+/** The height delta at a point (m): bilinear between the cells' centres (0 off the grid). */
+export function deltaAt(D, x, z) {
+  const fx = (x - D.x0) / D.cell - 0.5;
+  const fz = (z - D.z0) / D.cell - 0.5;
+  const i = Math.floor(fx), k = Math.floor(fz);
+  const tx = fx - i, tz = fz - k;
+  const g = (a, b) => (a < 0 || b < 0 || a >= D.nx || b >= D.nz ? 0 : D.dh[a + D.nx * b]);
+  const top = g(i, k) + (g(i + 1, k) - g(i, k)) * tx;
+  const bot = g(i, k + 1) + (g(i + 1, k + 1) - g(i, k + 1)) * tx;
+  return top + (bot - top) * tz;
+}
+
+/* ---------------- applied when the terrain builds ---------------- */
+/**
+ * The layer over a terrain's height field (models/terrain.js terrainField, after its areas): the
+ * height deltas added, the painted surfaces put (S: { SURFACES, SURFACE_KEYS }), a painted pond
+ * dug under its level.
+ */
+export function applyLayer(F, p, S) {
+  const D = decodeLayer(p.layer);
+  if (!D) return;
+  const { nx, nz, hx, hz, h, ground, surf, moist, tall, fluid, snow } = F;
+  const idx = D.surfaces.map((n) => S.SURFACE_KEYS.indexOf(n));
+  const base = p.base ?? 1;
+  for (let k = 0; k < nz; k++)
+    for (let i = 0; i < nx; i++) {
+      const x = (i - hx) * h, z = (k - hz) * h;
+      const c = i + nx * k;
+      ground[c] += deltaAt(D, x, z);
+      const lc = cellAt(D, x, z);
+      const s = lc < 0 ? 0 : D.surf[lc];
+      const si = s ? idx[s - 1] : -1;
+      if (si < 0) continue;
+      const Sf = S.SURFACES[S.SURFACE_KEYS[si]];
+      surf[c] = si;
+      moist[c] = p.moisture ?? 0.2;
+      tall[c] = Sf.grass ? p.tall ?? 0 : 0;
+      snow[c] = Sf.snow ? p.snow ?? 0.3 : 0;
+      fluid[c] = Sf.fluid ? base + D.water : -Infinity;
+      if (Sf.fluid) ground[c] = Math.min(ground[c], base + D.water - 0.4);
+    }
+}
+
+/**
+ * The layer's painted vegetation: painted(x, z) (a cell with vegetation of its own: the areas'
+ * gives way there), and the objects it puts down (at(x, z): the terrain's point in the world).
+ */
+export function layerVegetation(p) {
+  const D = decodeLayer(p?.layer);
+  if (!D || !D.vegs.length) return null;
+  const painted = (x, z) => {
+    const c = cellAt(D, x, z);
+    return c >= 0 && D.veg[c] > 0;
+  };
+  const objects = (at) => {
+    const out = [];
+    D.vegs.forEach((v, j) => {
+      if (!hasVegetation(v)) return;
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (let c = 0; c < D.veg.length; c++) {
+        if (D.veg[c] !== j + 1) continue;
+        const [x, z] = cellCentre(D, c);
+        x0 = Math.min(x0, x - D.cell / 2);
+        z0 = Math.min(z0, z - D.cell / 2);
+        x1 = Math.max(x1, x + D.cell / 2);
+        z1 = Math.max(z1, z + D.cell / 2);
+      }
+      if (!(x1 > x0)) return;
+      out.push(...scatter(v, (x, z) => D.veg[cellAt(D, x, z)] === j + 1, [x0, z0, x1, z1], at));
+    });
+    return out;
+  };
+  return { painted, objects };
+}
+
+/* ---------------- strokes ---------------- */
+/** How much of the brush a point d metres from its centre gets (falloff 0: a hard edge .. 1: from the centre out). */
+export function brushWeight(d, radius, falloff = 0.5) {
+  if (d >= radius) return 0;
+  const f = Math.max(0, Math.min(1, falloff));
+  const inner = radius * (1 - f);
+  if (d <= inner) return 1;
+  const t = (radius - d) / (radius - inner);
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * The cells a stroke touches and how much (Map cell → weight 0..1): along its points (dabs every
+ * quarter radius between them), each cell the most any dab gave it; so a stroke raises by its
+ * strength however slowly it is drawn.
+ */
+export function strokeCells(D, points, radius, falloff = 0.5, into = new Map()) {
+  const r = Math.max(radius, D.cell * 0.5);
+  const dabs = [];
+  points.forEach((q, n) => {
+    if (n === 0) return void dabs.push(q);
+    const p0 = points[n - 1];
+    const L = Math.hypot(q[0] - p0[0], q[1] - p0[1]);
+    const m = Math.max(1, Math.ceil(L / (r / 4)));
+    for (let s = 1; s <= m; s++) dabs.push([p0[0] + ((q[0] - p0[0]) * s) / m, p0[1] + ((q[1] - p0[1]) * s) / m]);
+  });
+  for (const [px, pz] of dabs) {
+    const i0 = Math.max(0, Math.floor((px - r - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.floor((px + r - D.x0) / D.cell));
+    const k0 = Math.max(0, Math.floor((pz - r - D.z0) / D.cell)), k1 = Math.min(D.nz - 1, Math.floor((pz + r - D.z0) / D.cell));
+    for (let k = k0; k <= k1; k++)
+      for (let i = i0; i <= i1; i++) {
+        const x = D.x0 + (i + 0.5) * D.cell, z = D.z0 + (k + 0.5) * D.cell;
+        const w = brushWeight(Math.hypot(x - px, z - pz), r, falloff);
+        if (w <= 0) continue;
+        const c = i + D.nx * k;
+        if (w > (into.get(c) ?? 0)) into.set(c, w);
+      }
+  }
+  return into;
+}
+
+/** The index (1 + in the palette) of a surface in the layer, added if new. */
+export function surfaceId(D, name) {
+  let j = D.surfaces.indexOf(name);
+  if (j < 0) (j = D.surfaces.length), D.surfaces.push(name);
+  return j + 1;
+}
+/** The index (1 + in vegs) of a vegetation setting, the same setting reused (one scatter for all its strokes). */
+export function vegId(D, v0) {
+  const v = Object.fromEntries(VEG_KEYS.map((k) => [k, v0?.[k] ?? (k in BARE ? BARE[k] : VEG_PARAMS[k].value)]));
+  const key = JSON.stringify({ ...v, vegSeed: 0 });
+  let j = D.vegs.findIndex((u) => JSON.stringify({ ...u, vegSeed: 0 }) === key);
+  if (j < 0) {
+    if (v0?.vegSeed == null) v.vegSeed = D.vegs.length + 1;
+    j = D.vegs.length;
+    D.vegs.push(v);
+  }
+  return j + 1;
+}
+
+// value noise for the noise brush (-1..1, ~2 m and ~0.8 m)
+const hash = (i, k, s) => {
+  let n = (Math.imul(i, 374761393) + Math.imul(k, 668265263) + Math.imul(s, 982451653)) | 0;
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+};
+function vnoise(x, z, s) {
+  const i = Math.floor(x), k = Math.floor(z);
+  let fx = x - i, fz = z - k;
+  fx = fx * fx * (3 - 2 * fx);
+  fz = fz * fz * (3 - 2 * fz);
+  const a = hash(i, k, s) + (hash(i + 1, k, s) - hash(i, k, s)) * fx;
+  const b = hash(i, k + 1, s) + (hash(i + 1, k + 1, s) - hash(i, k + 1, s)) * fx;
+  return a + (b - a) * fz;
+}
+const bumps = (x, z, s) => (vnoise(x / 2, z / 2, s) - 0.5) * 1.4 + (vnoise(x / 0.8, z / 0.8, s + 5) - 0.5) * 0.6;
+
+/**
+ * A stroke into the working layer. stroke: { tool, points: [[x, z], …] (the terrain's frame),
+ * radius, strength (m: raise, lower, noise; smooth, flatten: 1 all the way), falloff, surface
+ * (paint), veg (vegetation: its settings), target (flatten: the height to level at; else the
+ * ground where it began), seed (noise); a road: width, shoulder, surface }. ground(x, z): the
+ * ground as it is now (m, the terrain's frame). → the cells it changed (Map cell → weight).
+ */
+export function applyStroke(D, stroke, ground) {
+  const s = stroke;
+  if (s.tool === 'road') return applyRoad(D, s, ground);
+  const pts = s.points ?? [];
+  if (!pts.length) return new Map();
+  const cells = strokeCells(D, pts, s.radius ?? 2, s.falloff ?? 0.5);
+  const str = s.strength ?? 0.5;
+  const amt = Math.max(0, Math.min(1, str));
+  const target = s.tool === 'flatten' ? s.target ?? ground(pts[0][0], pts[0][1]) : 0;
+  const rs = Math.max(2 * D.cell, (s.radius ?? 2) * 0.35);
+  const sid = s.tool === 'paint' ? surfaceId(D, s.surface ?? 'grass') : 0;
+  const vid = s.tool === 'vegetation' ? vegId(D, s.veg ?? {}) : 0;
+  // (the ground before the stroke, for smoothing: all cells read before any is written)
+  const before = new Map();
+  if (s.tool === 'smooth' || s.tool === 'flatten')
+    for (const c of cells.keys()) {
+      const [x, z] = cellCentre(D, c);
+      before.set(c, ground(x, z));
+    }
+  const avg = new Map();
+  if (s.tool === 'smooth')
+    for (const c of cells.keys()) {
+      const [x, z] = cellCentre(D, c);
+      let sum = 0, n = 0;
+      for (let a = 0; a < 12; a++)
+        for (const rr of [rs * 0.5, rs]) {
+          sum += ground(x + Math.cos((a * Math.PI) / 6) * rr, z + Math.sin((a * Math.PI) / 6) * rr);
+          n++;
+        }
+      avg.set(c, (sum + before.get(c) * 2) / (n + 2));
+    }
+  for (const [c, w] of cells) {
+    const [x, z] = cellCentre(D, c);
+    switch (s.tool) {
+      case 'raise':
+        D.dh[c] += str * w;
+        break;
+      case 'lower':
+        D.dh[c] -= str * w;
+        break;
+      case 'noise':
+        D.dh[c] += str * w * bumps(x, z, s.seed ?? 1);
+        break;
+      case 'smooth':
+        D.dh[c] += (avg.get(c) - before.get(c)) * w * amt;
+        break;
+      case 'flatten':
+        D.dh[c] += (target - before.get(c)) * w * amt;
+        break;
+      case 'paint':
+        if (w >= PAINT_AT) D.surf[c] = sid;
+        break;
+      case 'vegetation':
+        if (w >= PAINT_AT) D.veg[c] = vid;
+        break;
+      case 'erase':
+        D.dh[c] *= 1 - w;
+        if (w >= PAINT_AT) D.surf[c] = D.veg[c] = 0;
+        break;
+    }
+  }
+  return cells;
+}
+
+/** The nearest point of a polyline to (x, z): its distance and how far along it (m). */
+export function polylineNearest(P, x, z) {
+  let best = { d: Infinity, along: 0 };
+  let run = 0;
+  for (let n = 1; n < P.length; n++) {
+    const [ax, az] = P[n - 1], [bx, bz] = P[n];
+    const ex = bx - ax, ez = bz - az;
+    const L2 = ex * ex + ez * ez;
+    const L = Math.sqrt(L2);
+    const t = L2 > 1e-12 ? Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)) : 0;
+    const d = Math.hypot(x - ax - ex * t, z - az - ez * t);
+    if (d < best.d) best = { d, along: run + t * L };
+    run += L;
+  }
+  if (P.length === 1) best = { d: Math.hypot(x - P[0][0], z - P[0][1]), along: 0 };
+  return best;
+}
+
+/**
+ * A road (or a path): a strip `width` metres wide along the polyline of its surface (cleared of
+ * vegetation), the ground across it levelled to its line's height (that height smoothed along it
+ * over some metres, so it rises and falls gently), blending back over `shoulder` metres each side.
+ */
+export function applyRoad(D, s, ground) {
+  const P = s.points ?? [];
+  const cells = new Map();
+  if (P.length < 2) return cells;
+  const half = Math.max(0.2, (s.width ?? 3) / 2);
+  const shoulder = Math.max(0, s.shoulder ?? 1.5);
+  // the line's height every half metre, smoothed along it (±3 m)
+  let total = 0;
+  for (let n = 1; n < P.length; n++) total += Math.hypot(P[n][0] - P[n - 1][0], P[n][1] - P[n - 1][1]);
+  const step = 0.5;
+  const m = Math.max(2, Math.ceil(total / step) + 1);
+  const at = (u) => {
+    let run = 0;
+    for (let n = 1; n < P.length; n++) {
+      const L = Math.hypot(P[n][0] - P[n - 1][0], P[n][1] - P[n - 1][1]);
+      if (u <= run + L || n === P.length - 1) {
+        const t = L > 0 ? Math.max(0, Math.min(1, (u - run) / L)) : 0;
+        return [P[n - 1][0] + (P[n][0] - P[n - 1][0]) * t, P[n - 1][1] + (P[n][1] - P[n - 1][1]) * t];
+      }
+      run += L;
+    }
+    return P[0];
+  };
+  let H = Array.from({ length: m }, (_, j) => ground(...at((j * total) / (m - 1))));
+  const win = Math.max(1, Math.round(3 / step));
+  for (let pass = 0; pass < 2; pass++)
+    H = H.map((_, j) => {
+      let sum = 0, n = 0;
+      for (let q = Math.max(0, j - win); q <= Math.min(m - 1, j + win); q++) (sum += H[q]), n++;
+      return sum / n;
+    });
+  const lineAt = (u) => {
+    const f = Math.max(0, Math.min(m - 1, (u / (total || 1)) * (m - 1)));
+    const j = Math.min(m - 2, Math.floor(f));
+    return H[j] + (H[j + 1] - H[j]) * (f - j);
+  };
+  const sid = surfaceId(D, s.surface ?? 'gravel');
+  const vid = vegId(D, BARE);
+  const R = half + shoulder;
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const [x, z] of P) (x0 = Math.min(x0, x)), (z0 = Math.min(z0, z)), (x1 = Math.max(x1, x)), (z1 = Math.max(z1, z));
+  const i0 = Math.max(0, Math.floor((x0 - R - D.x0) / D.cell)), i1 = Math.min(D.nx - 1, Math.floor((x1 + R - D.x0) / D.cell));
+  const k0 = Math.max(0, Math.floor((z0 - R - D.z0) / D.cell)), k1 = Math.min(D.nz - 1, Math.floor((z1 + R - D.z0) / D.cell));
+  for (let k = k0; k <= k1; k++)
+    for (let i = i0; i <= i1; i++) {
+      const x = D.x0 + (i + 0.5) * D.cell, z = D.z0 + (k + 0.5) * D.cell;
+      const { d, along } = polylineNearest(P, x, z);
+      if (d >= R) continue;
+      const c = i + D.nx * k;
+      const t = d <= half ? 1 : shoulder > 0 ? 1 - (d - half) / shoulder : 0;
+      const w = t * t * (3 - 2 * t);
+      D.dh[c] += (lineAt(along) - ground(x, z)) * w;
+      if (d <= half) {
+        D.surf[c] = sid;
+        D.veg[c] = vid;
+      }
+      cells.set(c, w);
+    }
+  return cells;
+}

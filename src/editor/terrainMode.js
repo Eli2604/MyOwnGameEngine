@@ -1,0 +1,768 @@
+/**
+ * The Terrain mode (⛰ Terrain in the editor's bar): the world's ground seen from above and shaped
+ * there. The scene's terrain is the one edited (several: picked in the panel; none: + New terrain
+ * covering the world). The view looks straight down over the whole world (or the place you are
+ * in); the wheel zooms, the right button pans, V tilts it to look at it in 3D (the middle button,
+ * or Alt + drag, then turns it), F fits it again.
+ *
+ * Tools (the panel on the left, roomy):
+ *   Areas      the terrain's areas (models/terrain.js) as in Edit world: the list, the presets, the
+ *              picked one's fields; in the view their outlines, and on the picked one its handles:
+ *              drag its centre (or inside it) to move it, its side handles to size it, the one
+ *              beyond its edge to turn it, a polygon's corners (Shift + click on an edge: a new
+ *              corner there, Ctrl + click on a corner: away with it).
+ *   Brushes    raise, lower, smooth, flatten, noise the ground; paint a surface; paint vegetation
+ *              (trees by kind or a mix, shrubs, flowers, stones: density and age per stroke);
+ *              erase what the brushes did: with a radius, a strength and a falloff ([ and ]: the
+ *              radius). A stroke is previewed over the ground as you draw it, and applied when
+ *              you let go: one undo step, the scene rebuilt once.
+ *   Road       a polyline: click its points, Enter (or a double click) lays it: a strip of its
+ *              surface, its width, flattened along it; Esc drops it, Backspace its last point.
+ *
+ * What the brushes do is the terrain's brush layer (models/terrainLayer.js), saved with the scene
+ * and applied when the terrain builds, after its areas. Ctrl+Z / Ctrl+Y undo and redo here too.
+ */
+import * as THREE from 'three';
+import GUI from 'lil-gui';
+import { MODELS, defaultParams, resolveParams } from '../models/index.js';
+import { SURFACES, SURFACE_KEYS, terrainField, resolveArea, areaPolygon, toArea, fromArea, areaInside, grassColor } from '../models/terrain.js';
+import { VEG_PARAMS, VEG_KEYS } from '../models/vegetation.js';
+import { layerFor, encodeLayer, decodeLayer, layerEmpty, applyStroke, strokeCells, emptyLayer } from '../models/terrainLayer.js';
+import { MATERIALS, MAT } from '../sim/materials.js';
+import { isPlace } from '../models/composite.js';
+import { terrainFrame, areaAt } from './terrainPanel.js';
+import { norm360 } from './gizmoPose.js';
+
+const DEG = 180 / Math.PI;
+const r2 = (v) => +(+v).toFixed(2);
+
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null) e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return e;
+};
+
+/** The tools: [key, label, tooltip]. */
+export const TOOLS = [
+  ['areas', '◩ Areas', 'Pick an area, drag its centre, size and turn handles, a polygon’s corners'],
+  ['raise', '▲ Raise', 'Raise the ground by the strength (m)'],
+  ['lower', '▼ Lower', 'Lower the ground by the strength (m)'],
+  ['smooth', '≈ Smooth', 'Smooth the ground (strength 1: fully)'],
+  ['flatten', '▬ Flatten', 'Level the ground at the height where the stroke begins (strength 1: fully)'],
+  ['noise', '∿ Noise', 'Roughen the ground (± the strength, m)'],
+  ['paint', '🖌 Paint', 'Paint a surface: grass, sand, mud, gravel, rock, snow, water…'],
+  ['vegetation', '🌲 Plant', 'Paint vegetation: trees (a kind or a mix), shrubs, flowers, stones (nothing: clears it)'],
+  ['erase', '⌫ Erase', 'Undo the brushes where you paint (heights back, paint and planting away)'],
+  ['road', '⛙ Road', 'Click the points of a road or path, Enter lays it (Esc: drop it)'],
+];
+const PREVIEW = { raise: 0xff8a3d, lower: 0x3d8aff, smooth: 0x7dff9a, flatten: 0xffe14d, noise: 0xc58aff, vegetation: 0x2f9e44, erase: 0xff4040, road: 0xd9c9a3 };
+
+/**
+ * Where the camera goes to see a box of the world (cx, cz its centre, sx, sz its size, y its
+ * ground) whole: straight down (tilt false) or tilted to look at it in 3D; fov in degrees, aspect
+ * the view's width over its height. → { position: [x, y, z], target: [x, y, z] }.
+ */
+export function viewFor({ cx, cz, sx, sz, y = 0 }, fov, aspect, tilt = false) {
+  const half = Math.tan(((fov ?? 50) * Math.PI) / 360);
+  const d = (1.12 * Math.max(sz, sx / Math.max(0.2, aspect ?? 1))) / (2 * half);
+  if (!tilt) return { position: [cx, y + d, cz + d * 1e-3], target: [cx, y, cz] };
+  return { position: [cx, y + d * 0.72, cz + d * 0.78], target: [cx, y, cz] };
+}
+
+/**
+ * The handles of an area (the terrain's frame): its centre, its width and depth (on its sides,
+ * not a polygon's), its turn (beyond its near edge), a polygon's corners.
+ * → [{ kind: 'centre' | 'width' | 'depth' | 'turn' | 'point', n?, x, z }].
+ */
+export function areaHandles(a0) {
+  const a = resolveArea(a0);
+  const out = [{ kind: 'centre', x: a.x, z: a.z }];
+  if (a.shape === 'polygon') {
+    areaPolygon(a).forEach(([lx, lz], n) => {
+      const [x, z] = fromArea(a, lx, lz);
+      out.push({ kind: 'point', n, x, z });
+    });
+    const far = Math.max(...areaPolygon(a).map(([, lz]) => -lz));
+    const [x, z] = fromArea(a, 0, -far - 1);
+    out.push({ kind: 'turn', x, z });
+    return out;
+  }
+  const [wx, wz] = fromArea(a, a.width / 2, 0);
+  const [dx, dz] = fromArea(a, 0, a.depth / 2);
+  const [tx, tz] = fromArea(a, 0, -a.depth / 2 - 1);
+  out.push({ kind: 'width', x: wx, z: wz }, { kind: 'depth', x: dx, z: dz }, { kind: 'turn', x: tx, z: tz });
+  return out;
+}
+
+/**
+ * An area's fields for a handle dragged to (x, z) (the terrain's frame; grab: where on the
+ * centre it was taken, [dx, dz]). → the fields to write.
+ */
+export function dragArea(a0, h, x, z, grab = [0, 0]) {
+  const a = resolveArea(a0);
+  if (h.kind === 'centre') return { x: r2(x - grab[0]), z: r2(z - grab[1]) };
+  if (h.kind === 'width') return { width: r2(Math.max(0.2, 2 * Math.abs(toArea(a, x, z)[0]))) };
+  if (h.kind === 'depth') return { depth: r2(Math.max(0.2, 2 * Math.abs(toArea(a, x, z)[1]))) };
+  if (h.kind === 'turn') {
+    // (the handle sits at the area's local (0, −L): its offset in the terrain is (−sin r, −cos r) L)
+    const dx = x - a.x, dz = z - a.z;
+    if (Math.hypot(dx, dz) < 1e-6) return {};
+    return { rotation: Math.round(norm360(Math.atan2(-dx, -dz) * DEG)) };
+  }
+  if (h.kind === 'point') {
+    const P = areaPolygon(a).map((q) => q.slice());
+    const [lx, lz] = toArea(a, x, z);
+    P[h.n] = [r2(lx), r2(lz)];
+    return { points: P };
+  }
+  return {};
+}
+
+/** A polygon's corners with a new one on the edge nearest (lx, lz) (its own frame). */
+export function insertPolygonPoint(P, lx, lz) {
+  let best = 0, bd = Infinity;
+  for (let i = 0; i < P.length; i++) {
+    const [ax, az] = P[i], [bx, bz] = P[(i + 1) % P.length];
+    const ex = bx - ax, ez = bz - az;
+    const t = Math.max(0, Math.min(1, ((lx - ax) * ex + (lz - az) * ez) / (ex * ex + ez * ez || 1e-9)));
+    const d = Math.hypot(lx - ax - ex * t, lz - az - ez * t);
+    if (d < bd) (bd = d), (best = i);
+  }
+  const out = P.map((q) => q.slice());
+  out.splice(best + 1, 0, [r2(lx), r2(lz)]);
+  return out;
+}
+
+/** A sampler of a height field's ground (m, the terrain's frame), between its cells. */
+export function groundSampler(F) {
+  return (x, z) => {
+    const fx = Math.max(0, Math.min(F.nx - 1, x / F.h + F.hx));
+    const fz = Math.max(0, Math.min(F.nz - 1, z / F.h + F.hz));
+    const i = Math.min(F.nx - 2, Math.floor(fx)), k = Math.min(F.nz - 2, Math.floor(fz));
+    if (i < 0 || k < 0) return F.ground[0];
+    const tx = fx - i, tz = fz - k;
+    const g = (a, b) => F.ground[a + F.nx * b];
+    const top = g(i, k) + (g(i + 1, k) - g(i, k)) * tx;
+    const bot = g(i, k + 1) + (g(i + 1, k + 1) - g(i, k + 1)) * tx;
+    return top + (bot - top) * tz;
+  };
+}
+
+/** The colour a surface is previewed in. */
+function surfaceColor(k) {
+  const S = SURFACES[k];
+  if (!S) return [0.8, 0.8, 0.8];
+  if (S.fluid === 'water') return [0.2, 0.45, 0.85];
+  if (S.fluid) return [0.95, 0.35, 0.1];
+  if (S.snow) return [0.95, 0.96, 1];
+  if (S.grass) return grassColor(0.35);
+  return S.color ?? MATERIALS[MAT[S.top]]?.color ?? [0.7, 0.7, 0.7];
+}
+
+export class TerrainMode {
+  constructor(ed) {
+    this.ed = ed;
+    this.tool = 'raise';
+    this.brush = { radius: 3, strength: 0.6, falloff: 0.6, surface: 'sand', fixed: false, height: 1 };
+    this.veg = { ...Object.fromEntries(VEG_KEYS.filter((k) => k !== 'vegSeed').map((k) => [k, VEG_PARAMS[k].value])), trees: 'mix: temperate', treeDensity: 4 };
+    this.road = { width: 3, shoulder: 1.5, surface: 'gravel' };
+    this.tilt = false;
+    this.k = -1; // the terrain edited (its number in the world, as the editor numbers objects)
+    this.stroke = null;
+    this.drag = null;
+    this.roadPts = [];
+    const v = ed.ctx.view;
+    this.cv = v.renderer.domElement;
+    // the view's overlay: the brush's ring, the stroke's preview, the road, the picked area's handles
+    this.group = new THREE.Group();
+    this.group.visible = false;
+    v.root.add(this.group);
+    const line = (color) => {
+      const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color, depthTest: false, transparent: true }));
+      l.renderOrder = 8;
+      l.frustumCulled = false;
+      this.group.add(l);
+      return l;
+    };
+    this.ring = line(0xffffff);
+    this.roadLine = line(0xffd27a);
+    this.preview = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 0.4, vertexColors: true, transparent: true, opacity: 0.75, depthTest: false }));
+    this.preview.renderOrder = 7;
+    this.preview.frustumCulled = false;
+    this.group.add(this.preview);
+    this.handles = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 11, sizeAttenuation: false, vertexColors: true, depthTest: false }));
+    this.handles.renderOrder = 9;
+    this.handles.frustumCulled = false;
+    this.group.add(this.handles);
+    this.handleList = [];
+    // the panel
+    this.panel = el('div', { id: 'terrainMode', hidden: true });
+    document.body.append(this.panel);
+    // the pointer: before the orbit controls and the Play tools (a left press here is a stroke)
+    window.addEventListener('pointerdown', (e) => this.down(e), true);
+    window.addEventListener('pointermove', (e) => this.move(e), true);
+    window.addEventListener('pointerup', (e) => this.up(e), true);
+    this.cv.addEventListener('dblclick', (e) => {
+      if (this.on() && this.tool === 'road') this.layRoad();
+      void e;
+    });
+  }
+
+  on() {
+    return this.ed.mode === 'terrain';
+  }
+
+  /* ---------------- entering and leaving ---------------- */
+  enter() {
+    const c = this.ed.ctx.view.controls;
+    this.saved = { buttons: { ...c.mouseButtons }, minPolar: c.minPolarAngle, maxPolar: c.maxPolarAngle, ssp: c.screenSpacePanning, cam: this.ed.ctx.view.camera.position.clone(), target: c.target.clone() };
+    c.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.ROTATE, RIGHT: THREE.MOUSE.PAN };
+    c.screenSpacePanning = false;
+    this.panel.hidden = false;
+    this.group.visible = true;
+    this.ensure();
+    this.fit();
+    this.refresh();
+  }
+  leave() {
+    const c = this.ed.ctx.view.controls;
+    if (this.saved) {
+      c.mouseButtons = this.saved.buttons;
+      c.minPolarAngle = this.saved.minPolar;
+      c.maxPolarAngle = this.saved.maxPolar;
+      c.screenSpacePanning = this.saved.ssp;
+      c.update();
+    }
+    this.stroke = this.drag = null;
+    this.roadPts = [];
+    this.panel.hidden = true;
+    this.group.visible = false;
+    this.gui?.destroy();
+    this.gui = null;
+  }
+
+  /* ---------------- the terrain edited ---------------- */
+  /** The scene's terrains: [{ k, node }] (k: its number in the world). */
+  terrains() {
+    return this.ed
+      .entries()
+      .map((e, k) => ({ k, node: e.node, depth: e.depth }))
+      .filter((e) => e.node?.type === 'terrain');
+  }
+  /** Make the edited terrain the editor's selection (the first one, if none of them is). */
+  ensure() {
+    const ed = this.ed;
+    const T = this.terrains();
+    if (!T.length) return (this.k = -1);
+    const keep = T.find((t) => t.k === ed.sel) ?? T.find((t) => t.k === this.k) ?? T[0];
+    if (ed.sel !== keep.k) {
+      ed.terrain.selectObject(keep.k, ed.sel);
+      ed.sel = keep.k;
+    }
+    this.k = keep.k;
+    ed.terrain.areas(keep.node);
+    return this.k;
+  }
+  /** The edited terrain: { ob, frame, areas, p (its params resolved) }, or null. */
+  cur() {
+    if (this.k < 0) return null;
+    const T = this.ed.terrain.terrain();
+    if (!T) return null;
+    return { ...T, p: resolveParams(MODELS.terrain, T.ob.params) };
+  }
+  /** + New terrain: flat, covering the world (first in the scene; what stood on the ground stands on it). */
+  newTerrain() {
+    const ed = this.ed;
+    const C = ed.ctx;
+    const [sx, , sz] = C.scene.world.size;
+    let o = { type: 'terrain', params: defaultParams('terrain'), x: sx / 2, z: sz / 2, rotation: 0, ignite: false };
+    o = MODELS.terrain.create(o);
+    Object.assign(o.params, { width: sx, depth: sz, areas: [] });
+    ed.snapshot();
+    for (const q of C.scene.objects) if (!isPlace(q) && q.y === undefined) q.y = 'auto';
+    C.scene.objects.unshift(o);
+    ed.selectNode(o);
+    this.k = ed.sel;
+    ed.rebuild();
+    this.fit();
+  }
+
+  /* ---------------- the camera ---------------- */
+  /** The camera over the terrain (or the world), straight down or tilted. */
+  fit() {
+    const v = this.ed.ctx.view;
+    const w = this.ed.ctx.sim?.world;
+    if (!w) return;
+    const T = this.cur();
+    let box = { cx: w.size[0] / 2, cz: w.size[2] / 2, sx: w.size[0], sz: w.size[2], y: w.h };
+    if (T) {
+      const [cx, cy, cz] = T.frame.toWorld(0, 0, 0);
+      box = { cx, cz, sx: Math.min(T.p.width, w.size[0] * 2), sz: Math.min(T.p.depth, w.size[2] * 2), y: cy + (T.p.base ?? 1) };
+    }
+    const r = this.cv.getBoundingClientRect();
+    const { position, target } = viewFor(box, v.camera.fov, r.width / Math.max(1, r.height), this.tilt);
+    const c = v.controls;
+    c.target.copy(v.root.localToWorld(new THREE.Vector3(...target)));
+    v.camera.position.copy(v.root.localToWorld(new THREE.Vector3(...position)));
+    this.setTilt(this.tilt);
+  }
+  /** Straight down (the controls only spin it), or free to look at it in 3D. */
+  setTilt(t) {
+    const c = this.ed.ctx.view.controls;
+    this.tilt = t;
+    c.minPolarAngle = 0;
+    c.maxPolarAngle = t ? Math.PI * 0.48 : 0;
+    c.update();
+    this.panel.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('on', (b.dataset.view === 'tilt') === t));
+  }
+  toggleTilt() {
+    const v = this.ed.ctx.view;
+    const c = v.controls;
+    const d = v.camera.position.distanceTo(c.target);
+    const t = !this.tilt;
+    // (about the same spot: tilted back to ~45°, or up over it)
+    const off = t ? new THREE.Vector3(0, d * 0.68, d * 0.73) : new THREE.Vector3(0, d, d * 1e-3);
+    v.camera.position.copy(c.target).add(off);
+    this.setTilt(t);
+  }
+
+  /* ---------------- the ground under the pointer ---------------- */
+  /** The ray under the pointer in the world's own coordinates. */
+  ray(e) {
+    const v = this.ed.ctx.view;
+    const r = this.cv.getBoundingClientRect();
+    const rc = (this._rc ??= new THREE.Raycaster());
+    rc.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), v.camera);
+    const o = v.root.worldToLocal(rc.ray.origin.clone());
+    const d = v.root.worldToLocal(rc.ray.origin.clone().add(rc.ray.direction)).sub(o).normalize();
+    return { o, d };
+  }
+  /**
+   * Where the pointer meets the ground: marched over the world's columns (their tops), else the
+   * terrain's base plane. → [x, y, z] in the world, or null.
+   */
+  groundHit(e) {
+    const w = this.ed.ctx.sim?.world;
+    if (!w) return null;
+    const { o, d } = this.ray(e);
+    const [sx, sy, sz] = w.size;
+    const h = w.h;
+    // (the ray's span inside the world's box)
+    let t0 = 0, t1 = 1e5;
+    for (const [oa, da, lo, hi] of [[o.x, d.x, 0, sx], [o.y, d.y, 0, sy + 50], [o.z, d.z, 0, sz]]) {
+      if (Math.abs(da) < 1e-9) {
+        if (oa < lo || oa > hi) return this.planeHit(o, d);
+        continue;
+      }
+      let a = (lo - oa) / da, b = (hi - oa) / da;
+      if (a > b) [a, b] = [b, a];
+      t0 = Math.max(t0, a);
+      t1 = Math.min(t1, b);
+    }
+    if (t1 > t0) {
+      const step = h * 0.5;
+      for (let t = t0; t <= t1; t += step) {
+        const x = o.x + d.x * t, y = o.y + d.y * t, z = o.z + d.z * t;
+        const cx = Math.floor(x / h), cz = Math.floor(z / h);
+        if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) continue;
+        const top = (w.colTop[cx + w.nx * cz] + 1) * h;
+        if (y <= top) return [x, top, z];
+      }
+    }
+    return this.planeHit(o, d);
+  }
+  planeHit(o, d) {
+    const T = this.cur();
+    const y = T ? T.frame.toWorld(0, T.p.base ?? 1, 0)[1] : 0;
+    if (Math.abs(d.y) < 1e-6) return null;
+    const t = (y - o.y) / d.y;
+    return t > 0 ? [o.x + d.x * t, y, o.z + d.z * t] : null;
+  }
+  /** The ground under the pointer in the terrain's frame ([x, z]), or null. */
+  terrainPoint(e, T = this.cur()) {
+    const p = T && this.groundHit(e);
+    if (!p) return null;
+    const [x, , z] = T.frame.toLocal(...p);
+    return [x, z];
+  }
+  /** The top of the world's ground at a terrain point (world y, a little above it). */
+  drape(T, x, z, up = 0.08) {
+    const w = this.ed.ctx.sim.world;
+    const p = T.frame.toWorld(x, 0, z);
+    const cx = Math.floor(p[0] / w.h), cz = Math.floor(p[2] / w.h);
+    const top = cx >= 0 && cz >= 0 && cx < w.nx && cz < w.nz ? w.colTop[cx + w.nx * cz] : -1;
+    return [p[0], (top + 1) * w.h + up, p[2]];
+  }
+  /** A world point on screen ([x, y, depth]). */
+  screen(p) {
+    const v = this.ed.ctx.view;
+    const q = v.root.localToWorld(new THREE.Vector3(...p)).project(v.camera);
+    const r = this.cv.getBoundingClientRect();
+    return [r.left + ((q.x + 1) / 2) * r.width, r.top + ((1 - q.y) / 2) * r.height, q.z];
+  }
+
+  /* ---------------- the pointer ---------------- */
+  down(e) {
+    if (!this.on() || e.target !== this.cv || e.button !== 0 || e.altKey) return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    const T = this.cur();
+    if (!T) return;
+    const q = this.terrainPoint(e, T);
+    if (this.tool === 'areas') return this.areaDown(e, T, q);
+    if (!q) return;
+    if (this.tool === 'road') {
+      if (e.detail >= 2) return; // (the double click lays it)
+      this.roadPts.push([r2(q[0]), r2(q[1])]);
+      this.drawRoad(T);
+      this.hint(`Road: ${this.roadPts.length} point${this.roadPts.length > 1 ? 's' : ''} · Enter or double click lays it · Backspace: the last one away · Esc: drop it`);
+      return;
+    }
+    // a stroke: on a working copy of the layer, previewed until you let go
+    const D = layerFor(T.p);
+    this.stroke = { T, D, points: [q], cells: new Map(), pending: true };
+    this.cv.setPointerCapture?.(e.pointerId);
+    this.extendStroke([q]);
+  }
+  move(e) {
+    if (!this.on()) return;
+    if (this.drag) return void this.drag.move(e);
+    const T = this.cur();
+    if (!T) return;
+    const q = e.target === this.cv || this.stroke ? this.terrainPoint(e, T) : null;
+    this.cursor = q;
+    this.drawRing(T);
+    if (this.stroke && q) {
+      const last = this.stroke.points[this.stroke.points.length - 1];
+      if (Math.hypot(q[0] - last[0], q[1] - last[1]) >= Math.max(0.1, this.brush.radius / 8)) {
+        this.stroke.points.push(q);
+        this.extendStroke([last, q]);
+      }
+    }
+  }
+  up(e) {
+    if (!this.on() || e.button !== 0) return;
+    if (this.drag) {
+      e.stopImmediatePropagation();
+      return void this.drag.up(e);
+    }
+    if (!this.stroke) {
+      if (e.target === this.cv && !e.altKey) e.stopImmediatePropagation(); // (no Play tool's click here)
+      return;
+    }
+    e.stopImmediatePropagation();
+    const S = this.stroke;
+    this.stroke = null;
+    this.clearPreview();
+    this.commitStroke(S);
+  }
+
+  /** More of the stroke: its new cells shown over the ground. */
+  extendStroke(pts) {
+    const S = this.stroke;
+    const b = this.brush;
+    strokeCells(S.D, pts, b.radius, b.falloff, S.cells);
+    this.drawPreview(S.T, S.D, S.cells);
+  }
+  /** The stroke into the terrain's layer: one undo step, the scene rebuilt. */
+  commitStroke(S) {
+    const ed = this.ed;
+    const T = this.cur();
+    if (!T) return;
+    const h = ed.ctx.sim.world.h;
+    const ground = groundSampler(terrainField(T.p, h));
+    const b = this.brush;
+    const stroke = { tool: this.tool, points: S.points, radius: b.radius, strength: b.strength, falloff: b.falloff, surface: b.surface, veg: { ...this.veg }, seed: (S.D.vegs.length + S.points.length) % 997 + 1 };
+    if (this.tool === 'flatten' && b.fixed) stroke.target = (T.p.base ?? 1) + b.height;
+    const D = layerFor(T.p);
+    applyStroke(D, stroke, ground);
+    ed.snapshot();
+    T.ob.params.layer = layerEmpty(D) ? null : encodeLayer(D);
+    ed.rebuild();
+  }
+  /** The road drawn: laid into the layer (one undo step). */
+  layRoad() {
+    const T = this.cur();
+    const P = this.roadPts;
+    this.roadPts = [];
+    if (!T || P.length < 2) return this.drawRoad(T);
+    const ed = this.ed;
+    const ground = groundSampler(terrainField(T.p, ed.ctx.sim.world.h));
+    const D = layerFor(T.p);
+    applyStroke(D, { tool: 'road', points: P, width: this.road.width, shoulder: this.road.shoulder, surface: this.road.surface }, ground);
+    ed.snapshot();
+    T.ob.params.layer = encodeLayer(D);
+    this.hint(`Road laid: ${P.length} points, ${this.road.width} m of ${this.road.surface}.`);
+    ed.rebuild();
+  }
+
+  /* ---------------- areas: picking and their handles ---------------- */
+  areaDown(e, T, q) {
+    const ed = this.ed;
+    const TE = ed.terrain;
+    const a = T.areas[TE.area];
+    // a handle of the picked area under the pointer?
+    let h = null;
+    let bd = 12;
+    for (const hd of this.handleList) {
+      const [sx, sy, sz] = this.screen(hd.p);
+      if (sz > 1) continue;
+      const d = Math.hypot(sx - e.clientX, sy - e.clientY);
+      if (d < bd) (bd = d), (h = hd);
+    }
+    if (a && h && h.kind === 'point' && e.ctrlKey && areaPolygon(resolveArea(a)).length > 3) {
+      // (Ctrl + click on a corner: away with it)
+      ed.snapshot();
+      const P = areaPolygon(resolveArea(a)).map((p) => p.slice());
+      P.splice(h.n, 1);
+      a.points = P;
+      return ed.rebuild();
+    }
+    if (a && !h && q && e.shiftKey && resolveArea(a).shape === 'polygon') {
+      ed.snapshot();
+      a.points = insertPolygonPoint(areaPolygon(resolveArea(a)), ...toArea(resolveArea(a), q[0], q[1]));
+      return ed.rebuild();
+    }
+    // inside the picked area: drag it by its centre
+    if (a && !h && q && areaInside(resolveArea(a), q[0], q[1]) > 0) h = { kind: 'centre' };
+    if (!h) {
+      // another area (the topmost there), or none
+      const j = q ? areaAt(T.areas, q[0], q[1]) : -1;
+      TE.area = j;
+      this.refresh();
+      return;
+    }
+    const before = ed.state();
+    const grab = q && h.kind === 'centre' ? [q[0] - resolveArea(a).x, q[1] - resolveArea(a).z] : [0, 0];
+    let moved = false;
+    this.drag = {
+      move: (ev) => {
+        if (!moved && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 3) return;
+        const p = this.terrainPoint(ev, T);
+        if (!p) return;
+        moved = true;
+        Object.assign(a, dragArea(a, h, p[0], p[1], grab));
+        TE.drawOutlines();
+        this.drawHandles(T);
+      },
+      up: () => {
+        this.drag = null;
+        if (!moved) return;
+        ed.undo.push(before);
+        ed.redo.length = 0;
+        ed.rebuild();
+      },
+    };
+  }
+
+  /* ---------------- drawing ---------------- */
+  drawRing(T) {
+    const g = this.ring.geometry;
+    if (!this.cursor || this.tool === 'areas') {
+      g.setFromPoints([]);
+      return;
+    }
+    const r = this.tool === 'road' ? this.road.width / 2 : this.brush.radius;
+    const [cx, cz] = this.cursor;
+    const pts = [];
+    for (let k = 0; k <= 48; k++) {
+      const a = (k / 48) * Math.PI * 2;
+      pts.push(new THREE.Vector3(...this.drape(T, cx + Math.cos(a) * r, cz + Math.sin(a) * r, 0.12)));
+    }
+    g.setFromPoints(pts);
+    this.ring.material.color.set(PREVIEW[this.tool] ?? 0xffffff);
+    if (this.tool === 'road') this.drawRoad(T);
+  }
+  drawPreview(T, D, cells) {
+    const n = cells.size;
+    const pos = new Float32Array(n * 3);
+    const col = new Float32Array(n * 3);
+    const base = new THREE.Color(this.tool === 'paint' ? new THREE.Color(...surfaceColor(this.brush.surface)) : PREVIEW[this.tool] ?? 0xffffff);
+    let j = 0;
+    for (const [c, w] of cells) {
+      const x = D.x0 + ((c % D.nx) + 0.5) * D.cell, z = D.z0 + (Math.floor(c / D.nx) + 0.5) * D.cell;
+      const p = this.drape(T, x, z, 0.1);
+      pos.set(p, j * 3);
+      const f = this.tool === 'paint' || this.tool === 'vegetation' ? (w >= 0.4 ? 1 : 0.25) : 0.35 + 0.65 * w;
+      col.set([base.r * f, base.g * f, base.b * f], j * 3);
+      j++;
+    }
+    const g = this.preview.geometry;
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.computeBoundingSphere();
+    // (a point's size, attenuated, is in units of half the view's height at a distance of 1: a cell across)
+    this.preview.material.size = (D.cell * 0.95) / Math.tan(((this.ed.ctx.view.camera.fov ?? 50) * Math.PI) / 360);
+  }
+  clearPreview() {
+    const g = this.preview.geometry;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(0), 3));
+  }
+  drawRoad(T) {
+    const pts = T ? [...this.roadPts, ...(this.cursor && this.roadPts.length ? [this.cursor] : [])].map(([x, z]) => new THREE.Vector3(...this.drape(T, x, z, 0.15))) : [];
+    this.roadLine.geometry.setFromPoints(pts);
+  }
+  /** The picked area's handles (the Areas tool). */
+  drawHandles(T = this.cur()) {
+    const a = T && this.tool === 'areas' ? T.areas[this.ed.terrain.area] : null;
+    this.handleList = a ? areaHandles(a).map((hd) => ({ ...hd, p: this.drape(T, hd.x, hd.z, 0.2) })) : [];
+    const COL = { centre: [1, 0.7, 0.28], width: [0.3, 0.8, 1], depth: [0.3, 0.8, 1], turn: [0.4, 1, 0.45], point: [1, 1, 1] };
+    const g = this.handles.geometry;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.handleList.flatMap((hd) => hd.p)), 3));
+    g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(this.handleList.flatMap((hd) => COL[hd.kind])), 3));
+  }
+
+  /* ---------------- keys ---------------- */
+  key(e) {
+    const ed = this.ed;
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') return void (e.preventDefault(), e.shiftKey ? ed.doRedo() : ed.doUndo());
+    if ((e.ctrlKey || e.metaKey) && e.code === 'KeyY') return void (e.preventDefault(), ed.doRedo());
+    if (this.tool === 'areas' && ed.terrain.area >= 0) {
+      if (e.code === 'Escape') return void ((ed.terrain.area = -1), this.refresh());
+      if (ed.terrain.key(e)) return;
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'KeyV') return this.toggleTilt();
+    if (e.code === 'KeyF') return this.fit();
+    if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
+      const b = this.brush;
+      b.radius = r2(Math.max(0.3, Math.min(40, b.radius * (e.code === 'BracketLeft' ? 1 / 1.2 : 1.2))));
+      this.gui?.controllersRecursive().forEach((c) => c.updateDisplay());
+      const T = this.cur();
+      if (T) this.drawRing(T);
+      return;
+    }
+    if (this.tool === 'road') {
+      if (e.code === 'Enter') return void (e.preventDefault(), this.layRoad());
+      if (e.code === 'Escape') return void ((this.roadPts = []), this.drawRoad(this.cur()), this.hint(''));
+      if (e.code === 'Backspace') return void (e.preventDefault(), this.roadPts.pop(), this.drawRoad(this.cur()));
+    }
+    const n = e.code.match(/^Digit(\d)$/)?.[1];
+    if (n != null && TOOLS[(+n + 9) % 10]) this.setTool(TOOLS[(+n + 9) % 10][0]);
+  }
+
+  setTool(t) {
+    if (this.tool === 'road' && t !== 'road') this.roadPts = [];
+    this.tool = t;
+    this.refresh();
+  }
+  hint(t) {
+    if (this.hintEl) this.hintEl.textContent = t ?? '';
+  }
+
+  /* ---------------- the panel ---------------- */
+  /** The panel and the view's drawings again (the terrain, its areas, the layer as they are now). */
+  refresh() {
+    if (!this.on()) return;
+    const ed = this.ed;
+    this.ensure();
+    const T = this.cur();
+    ed.terrain.drawOutlines();
+    this.drawHandles(T);
+    this.drawRoad(T);
+    const P = this.panel;
+    const scroll = P.scrollTop;
+    this.gui?.destroy();
+    this.gui = null;
+    P.replaceChildren();
+    const terrains = this.terrains();
+    P.append(el('h3', {}, '⛰ Terrain', el('span', { class: 'muted' }, ed.ctx.scene.name ?? '')));
+    if (terrains.length > 1)
+      P.append(
+        el('select', { title: 'The terrain you edit', onchange: (e) => ((this.k = +e.target.value), (ed.sel = this.k), (ed.terrain.area = -1), this.fit(), this.refresh()) }, ...terrains.map((t) => el('option', { value: t.k, selected: t.k === this.k }, `${t.node.params?.name ?? 'Terrain'} #${t.k + 1} (${t.node.params?.width ?? 30} × ${t.node.params?.depth ?? 30} m)`))),
+      );
+    if (!T) {
+      P.append(el('p', { class: 'muted' }, 'This scene has no terrain. A new one covers the world (flat: shape it with the brushes and areas).'), el('button', { class: 'wide', onclick: () => this.newTerrain() }, '+ New terrain'));
+      return;
+    }
+    // the view
+    P.append(
+      el('div', { class: 'row' }, el('button', { 'data-view': 'top', class: this.tilt ? '' : 'on', title: 'Straight down (V)', onclick: () => this.tilt && this.toggleTilt() }, '⊤ Top'), el('button', { 'data-view': 'tilt', class: this.tilt ? 'on' : '', title: 'Tilted, to look at it in 3D: the middle button or Alt + drag turns it (V)', onclick: () => this.tilt || this.toggleTilt() }, '◿ Tilt 3D'), el('button', { title: 'The whole terrain in view (F)', onclick: () => this.fit() }, '⤢ Fit')),
+      el('p', { class: 'muted small' }, 'Wheel: zoom · right drag: pan · [ ]: brush size · 1–0: tools · Ctrl+Z: undo'),
+    );
+    // the tools
+    P.append(el('div', { class: 'tools' }, ...TOOLS.map(([k, label, title], n) => el('button', { class: this.tool === k ? 'on' : '', title: `${title} (${(n + 1) % 10})`, onclick: () => this.setTool(k) }, label))));
+    this.hintEl = el('p', { class: 'hint' });
+    P.append(this.hintEl);
+    const box = el('div', { class: 'gui' });
+    P.append(box);
+    const gui = (this.gui = new GUI({ container: box, title: TOOLS.find(([k]) => k === this.tool)?.[1] ?? 'Terrain', width: 330 }));
+    // (a field of the terrain changed: undo goes back to the scene before it)
+    const before = ed.state();
+    const change = () => {
+      ed.undo.push(before);
+      ed.redo.length = 0;
+      ed.rebuild();
+    };
+    const b = this.brush;
+    const redraw = () => this.drawRing(T);
+    if (this.tool === 'areas') {
+      ed.terrain.folder(gui, T.ob, change);
+      this.hint('Click an area to pick it · drag its centre, its blue handles to size it, the green one to turn it · Shift+click: a corner on a polygon’s edge, Ctrl+click a corner: away · Del · Ctrl+D');
+    } else if (this.tool === 'road') {
+      gui.add(this.road, 'width', 0.5, 20, 0.1).name('Width (m)').onChange(redraw);
+      gui.add(this.road, 'shoulder', 0, 10, 0.1).name('Shoulders (m, blending in)');
+      gui.add(this.road, 'surface', ['gravel', 'paving', 'soil', 'sand', 'mud', 'rock', 'volcanic', 'ash']).name('Surface');
+      gui.add({ lay: () => this.layRoad() }, 'lay').name('Lay the road (Enter)');
+      this.hint('Click the points of the road · Enter or double click lays it · Backspace: its last point · Esc: drop it');
+    } else {
+      gui.add(b, 'radius', 0.3, 40, 0.1).name('Radius (m)  [ ]').onChange(redraw);
+      if (this.tool !== 'paint' && this.tool !== 'vegetation') gui.add(b, 'strength', 0.02, this.tool === 'smooth' || this.tool === 'flatten' ? 1 : 10, 0.01).name(this.tool === 'smooth' || this.tool === 'flatten' ? 'Strength (1: fully)' : this.tool === 'erase' ? 'Strength' : 'Strength (m)');
+      gui.add(b, 'falloff', 0, 1, 0.05).name('Falloff (0: a hard edge)');
+      if (this.tool === 'flatten') {
+        gui.add(b, 'fixed').name('At a height (else: where it begins)');
+        gui.add(b, 'height', -10, 20, 0.05).name('Height (m above the base)');
+      }
+      if (this.tool === 'paint') gui.add(b, 'surface', SURFACE_KEYS).name('Surface');
+      if (this.tool === 'vegetation') {
+        for (const k of VEG_KEYS) {
+          if (k === 'vegSeed') continue;
+          const s = VEG_PARAMS[k];
+          (s.options ? gui.add(this.veg, k, s.options) : gui.add(this.veg, k, s.min, s.max, s.step)).name(s.label);
+        }
+        this.hint('Each stroke plants these (trees none and nothing else: clears the planting, the areas’ too)');
+      } else this.hint(TOOLS.find(([k]) => k === this.tool)?.[2] ?? '');
+    }
+    // water: the painted water's level, the base surface's
+    const D = decodeLayer(T.ob.params.layer);
+    const fw = gui.addFolder('Water level').close();
+    const lv = { get painted() { return D?.water ?? T.p.level ?? -0.2; }, set painted(v) { const L = layerFor(T.p); L.water = v; T.ob.params.layer = encodeLayer(L); } };
+    fw.add(lv, 'painted', -10, 20, 0.05).name('Painted water (m above the base)').onFinishChange(change);
+    T.ob.params.level ??= T.p.level;
+    fw.add(T.ob.params, 'level', -10, 20, 0.05).name('Base water / lava (m)').onFinishChange(change);
+    // the ground itself
+    const fg = gui.addFolder('Ground (the terrain’s own)').close();
+    for (const k of ['width', 'depth', 'base', 'surface', 'moisture', 'tall', 'edge', 'seed']) {
+      const s = MODELS.terrain.params[k];
+      T.ob.params[k] ??= s.value;
+      (s.options ? fg.add(T.ob.params, k, s.options) : fg.add(T.ob.params, k, s.min, s.max, s.step)).name(s.label).onFinishChange(change);
+    }
+    // the brush layer
+    const fl = gui.addFolder('Brush layer').close();
+    const stats = layerStats(D);
+    fl.add({ s: stats }, 's').name('Cells').disable();
+    fl.add({ clear: () => { if (!D || !confirm('Clear everything the brushes did on this terrain?')) return; ed.snapshot(); T.ob.params.layer = null; ed.rebuild(); } }, 'clear').name('Clear the brush layer');
+    P.scrollTop = scroll;
+  }
+}
+
+/** What a layer holds, in words. */
+export function layerStats(D) {
+  if (!D) return 'none yet';
+  let h = 0, s = 0, v = 0;
+  for (let c = 0; c < D.dh.length; c++) {
+    if (Math.abs(D.dh[c]) >= 0.005) h++;
+    if (D.surf[c]) s++;
+    if (D.veg[c]) v++;
+  }
+  return `${h} shaped, ${s} painted, ${v} planted (${D.cell} m)`;
+}
+
+// (for the tests: an empty layer over a terrain of these params)
+export { emptyLayer };

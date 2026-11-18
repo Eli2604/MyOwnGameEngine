@@ -460,3 +460,44 @@ When it ends his attitude goes into his AI (ai/sides.js side, ai/enemies.js stat
 starts with **The castle gate** (story/examples.js): the guard at the Fantasy castle's gate, talked
 past (with the smith's errand), bribed with the story's gold, asked for another way in (the postern)
 or fought.
+## Terrain (the ground from above)
+
+**⛰ Terrain**, the fifth mode beside Play, Edit world, the Rig and Story (editor/terrainMode.js),
+edits the world's ground seen from above. The scene's terrain is picked by itself (several: a list
+at the top of the panel; none: **+ New terrain**, flat, covering the world, put first in the scene
+with what stood on the ground set on it). The camera looks straight down over the whole terrain;
+the wheel zooms, the right button pans, **V** tilts it to look at it in 3D (the middle button, or
+Alt + drag, then turns it), **F** fits it again. `?mode=terrain` opens it.
+
+The panel on the left holds the tools (**1**–**0**):
+
+- **◩ Areas**: the terrain's areas as in Edit world (the list, + Hill / Pit-lake / Plateau / Patch /
+  Polygon, the picked one's fields, its vegetation). In the view their outlines, and on the picked
+  one its handles: drag the centre (or anywhere inside it) to move it, the blue side handles to size
+  it, the green one beyond its edge to turn it, a polygon's corners; Shift + click on a polygon's
+  edge adds a corner, Ctrl + click on a corner removes it; Del, Ctrl+D, Esc as in Edit world.
+- **Brushes**: ▲ raise and ▼ lower (by the strength, in metres), ≈ smooth, ▬ flatten (at the height
+  where the stroke begins, or at a height you give), ∿ noise (rough ground, ± the strength),
+  🖌 paint a surface (grass, soil, mud, sand, gravel, paving, rock, volcanic, ash, snow, water, lava),
+  🌲 plant (trees by kind or a mix, their density and age and how much the ages vary, shrubs,
+  flowers, stones: the settings of each stroke; planting nothing clears it, the areas' vegetation
+  too), ⌫ erase (what the brushes did there). A radius (**[** **]**), a strength and a falloff
+  (0: a hard edge). The stroke is previewed over the ground as you draw (its cells, coloured by the
+  tool) and applied when you let go: one undo step, the scene rebuilt once.
+- **⛙ Road**: click the points of a road or path, **Enter** (or a double click) lays it: a strip of
+  its surface (gravel, paving, soil…) and width, the ground across it levelled to its line (that line's
+  height smoothed along it), blending back over its shoulders, its vegetation cleared. Backspace
+  takes back the last point, Esc drops it.
+
+Under the tool's settings: **Water level** (the level painted water stands at: a painted pond is dug
+at least 40 cm under it; the base surface's water or lava), **Ground** (the terrain's own size, base,
+surface, grass), **Brush layer** (how many cells are shaped, painted, planted; clear it).
+
+What the brushes do is the terrain's **brush layer** (models/terrainLayer.js), its `params.layer`,
+saved with the scene: a grid over the terrain (half-metre cells, a metre over a big one) of height
+deltas (cm), painted surfaces (a palette of surface names) and painted vegetation (the strokes'
+settings), each run-length coded as text. models/terrain.js applies it when the terrain builds,
+after its areas: the deltas laid smoothly over the ground, the painted surfaces put; the
+vegetation is scattered with the areas' (models/voxelizer.js expandVegetation), a planted cell's
+replacing the areas' there. A terrain made larger keeps its strokes in their place. In Edit world a
+selected terrain's properties have **⛰ Open in Terrain mode**.
