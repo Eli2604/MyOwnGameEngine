@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SPECIES, COATS } from '../models/animal.js';
-import { gaitOf } from '../sim/animals.js';
+import { gaitOf, slither, wingbeat } from '../sim/animals.js';
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -357,8 +357,13 @@ function buildSmall(sp, coatName, size) {
 
 export function buildAnimal(species = 'cat', coat, size = 1) {
   const S = SPECIES[species] ?? SPECIES.cat;
+  if (S.kind === 'mouse') return buildMouse(coat, size);
+  if (S.kind === 'snake') return buildSnake(species, coat, size);
+  if (S.kind === 'bird') return buildBird(species, coat, size);
   return S.kind === 'feline' ? buildFeline(SPECIES[species] ? species : 'cat', coat, size) : buildSmall(species, coat, size);
 }
+/** Beyond how far (m) from the camera each kind is not drawn at all (× the square root of its size). */
+const HIDE_AT = { feline: 110, squirrel: 60, rabbit: 70, mouse: 30, snake: 40, bird: 140 };
 
 // the legs' phase offsets per gait (of the stride: 0..1)
 const OFFSETS = {
@@ -368,7 +373,7 @@ const OFFSETS = {
   bound: { LH: 0, RH: 0.03, LF: 0.5, RF: 0.55 },
   hop: { LH: 0, RH: 0, LF: 0.5, RF: 0.55 },
 };
-const STRIDE = { walk: 0.9, trot: 1.3, run: 2.6, bound: 2.4, hop: 2.2 };
+const STRIDE = { walk: 0.9, trot: 1.3, run: 2.6, bound: 2.4, hop: 2.2, scurry: 1.6 };
 
 function resetPose(F) {
   const { body, neck, head, jaw, tail, legs, rest } = F;
@@ -400,12 +405,16 @@ function swingLegs(F, gait, amp, sm = 1) {
 
 /** Pose figure F for animal a (its anim, speed, pitch) at time t (dt since the last). */
 export function poseAnimal(F, a, t, dt) {
+  if (F.kind === 'snake') return poseSnake(F, a, t, dt);
+  if (F.kind === 'bird') return poseBird(F, a, t, dt);
   const v = a.speed ?? 0;
   const gait = gaitOf(a.species, v);
   const anim = a.anim ?? 'stand';
-  if (gait !== 'stand') F.phase = (F.phase + (v * dt) / (STRIDE[gait] * Math.max(0.05, F.kind === 'feline' ? F.s : 0.25 * F.s))) % 1;
+  if (gait !== 'stand') F.phase = (F.phase + (v * dt) / (STRIDE[gait] * (F.strideScale ?? Math.max(0.05, F.kind === 'feline' ? F.s : 0.25 * F.s)))) % 1;
   resetPose(F);
+  if (F.ears) for (const e of F.ears) e.rotation.x = 0;
   if (F.kind === 'feline') poseFeline(F, a, anim, gait, t);
+  else if (F.kind === 'mouse') poseMouse(F, a, anim, gait, t);
   else if (F.kind === 'squirrel') poseSquirrel(F, a, anim, gait, t);
   else poseRabbit(F, a, anim, gait, t);
 }
@@ -628,24 +637,882 @@ function poseRabbit(F, a, anim, gait, t) {
   }
 }
 
+/* ─────────────────────────────── the mice ─────────────────────────────── */
+
+/**
+ * A mouse (in metres × its size): a small pear of a body in fur, a pointed head with big round
+ * ears, black bead eyes, a pink nose, a long bare tail in pieces, four short legs.
+ */
+function buildMouse(coatName, size) {
+  const coat = COATS[coatName] ?? COATS.houseMouse;
+  const s = size;
+  const mk = (part, len, o = {}) => furMaterial(coat, len, part, { s: 0.08 * s, density: 3000, ...o });
+  const bare = new THREE.MeshStandardMaterial({ color: new THREE.Color(...(coat.tail ?? coat.belly)), roughness: 0.6 });
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const bodyY = 0.02 * s;
+  body.position.y = bodyY;
+  const trunk = furred(ell(0.017 * s, 0.016 * s, 0.035 * s, 12, 8).translate(0, 0, -0.005 * s), mk(0, 0.003), false);
+  body.add(trunk);
+  const neck = new THREE.Group();
+  neck.position.set(0, 0.006 * s, 0.026 * s);
+  neck.rotation.x = -0.1;
+  body.add(neck);
+  const head = new THREE.Group();
+  neck.add(head);
+  const face = new THREE.Group();
+  head.add(face);
+  const skull = furred(new THREE.ConeGeometry(0.012 * s, 0.03 * s, 10).rotateX(Math.PI / 2).translate(0, 0, 0.012 * s), mk(2, 0.002), false);
+  face.add(skull);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.0022 * s, 6, 4), PINK);
+  nose.position.set(0, 0, 0.028 * s);
+  face.add(nose);
+  const jaw = new THREE.Group();
+  face.add(jaw);
+  const em = eyeMat(0x050404);
+  const ears = [];
+  for (const x of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0028 * s, 6, 4), em);
+    eye.position.set(x * 0.0075 * s, 0.004 * s, 0.012 * s);
+    face.add(eye);
+    const ear = new THREE.Group();
+    ear.position.set(x * 0.008 * s, 0.009 * s, 0.002 * s);
+    ear.rotation.z = -x * 0.5;
+    face.add(ear);
+    ear.add(new THREE.Mesh(new THREE.SphereGeometry(1, 10, 6).scale(0.0085 * s, 0.0085 * s, 0.0015 * s).translate(0, 0.007 * s, 0), bare));
+    ears.push(ear);
+  }
+  // the tail: long, thin, bare, in eight pieces from the rump
+  const tail = [];
+  let par = body;
+  let at = new THREE.Vector3(0, -0.004 * s, -0.038 * s);
+  const TL = 0.0105 * s;
+  for (let k = 0; k < 8; k++) {
+    const seg = new THREE.Group();
+    seg.position.copy(at);
+    par.add(seg);
+    seg.add(new THREE.Mesh(limb(0.0018 * s * (1 - k * 0.09), 0.002 * s * (1 - k * 0.09), TL, 5), bare));
+    tail.push(seg);
+    par = seg;
+    at = new THREE.Vector3(0, -TL, 0);
+  }
+  const legs = {};
+  for (const [id, x, z, front] of [['LF', 0.009, 0.018, true], ['RF', -0.009, 0.018, true], ['LH', 0.011, -0.022, false], ['RH', -0.011, -0.022, false]]) {
+    const top = new THREE.Group();
+    top.position.set(x * s, -0.008 * s, z * s);
+    body.add(top);
+    const L1 = 0.007 * s, L2 = 0.006 * s;
+    top.add(new THREE.Mesh(limb(0.003 * s, front ? 0.0035 * s : 0.005 * s, L1, 5), new THREE.MeshStandardMaterial({ color: new THREE.Color(...coat.base), roughness: 0.9 })));
+    const low = new THREE.Group();
+    low.position.y = -L1;
+    top.add(low);
+    low.add(new THREE.Mesh(limb(0.0015 * s, 0.0015 * s, L2, 4), bare));
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.003 * s, 0.001 * s, front ? 0.004 * s : 0.008 * s).translate(0, 0, 0.002 * s), bare);
+    foot.position.y = -L2;
+    low.add(foot);
+    legs[id] = { top, low, front, L1, L2 };
+  }
+  return { kind: 'mouse', root, body, neck, head, jaw, tongue: null, tail, ears, legs, s, phase: 0, strideScale: 0.035 * s, rest: { bodyY, neck: -0.1 } };
+}
+
+function poseMouse(F, a, anim, gait, t) {
+  const { body, neck, head, tail, legs, ears, s } = F;
+  const moving = gait !== 'stand';
+  // the tail: out behind, a little curved, lying on the ground at rest
+  tail[0].rotation.x = 1.35;
+  for (let k = 1; k < tail.length; k++) tail[k].rotation.set(0.04, 0, 0.12 * Math.sin(t * 2 + k * 0.7 + (a.seed ?? 0) * 5));
+  if (moving) {
+    swingLegs(F, gait === 'run' ? 'bound' : 'trot', gait === 'walk' ? 0.5 : 0.8);
+    const g = TAU * F.phase;
+    body.position.y = F.rest.bodyY + (gait === 'run' ? 0.006 : 0.002) * s * Math.max(0, Math.sin(g));
+    if (gait === 'run') body.rotation.x = 0.15 * Math.sin(g);
+    for (let k = 1; k < tail.length; k++) tail[k].rotation.z = 0.25 * Math.sin(t * 14 + k * 0.9);
+  }
+  // (the nose always going)
+  head.rotation.x = 0.06 * Math.sin(t * 23);
+  switch (anim) {
+    case 'sniff': {
+      // up a little on its hind legs, the head up, the nose twitching, turning
+      body.rotation.x = -0.35;
+      body.position.y = F.rest.bodyY * 1.2;
+      neck.rotation.x = -0.35;
+      head.rotation.set(0.1 * Math.sin(t * 25), 0.4 * Math.sin(t * 1.3 + (a.seed ?? 0) * 7), 0);
+      break;
+    }
+    case 'freeze': {
+      // flat and still, the ears forward
+      body.position.y = F.rest.bodyY * 0.8;
+      head.rotation.x = 0;
+      for (const e of ears) e.rotation.x = 0.2;
+      break;
+    }
+    case 'graze': {
+      neck.rotation.x = 0.45;
+      head.rotation.x = 0.25 + 0.08 * Math.sin(t * 15);
+      break;
+    }
+    case 'groom': {
+      // up on its haunches washing its face, the fore paws over the snout
+      body.rotation.x = -1.05;
+      body.position.y = F.rest.bodyY * 1.6;
+      for (const L of [legs.LH, legs.RH]) (L.top.rotation.x = 0.9), (L.low.rotation.x = -0.8);
+      const g = Math.sin(t * 12);
+      for (const L of [legs.LF, legs.RF]) (L.top.rotation.x = -1.5 + 0.35 * g), (L.low.rotation.x = -1.2);
+      neck.rotation.x = 0.4;
+      head.rotation.x = 0.5 + 0.15 * g;
+      break;
+    }
+  }
+}
+
+/* ─────────────────────────────── the snakes ─────────────────────────────── */
+
+const SNAKE_RINGS = 40;
+const SNAKE_SIDES = 10;
+
+/** A snake's scales: rows of them round the body, the coat's pattern down its back, its belly. */
+function snakeMaterial(coat, L, R) {
+  const U = {
+    uBase: { value: new THREE.Color(...coat.base) },
+    uStripe: { value: new THREE.Color(...coat.stripe) },
+    uBelly: { value: new THREE.Color(...coat.belly) },
+    uMane: { value: new THREE.Color(...(coat.mane ?? coat.base)) },
+    uPattern: { value: coat.pattern ?? 4 },
+    uL: { value: L },
+    uR: { value: R },
+  };
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.42, metalness: 0.05 });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSU = uv;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform vec3 uBase, uStripe, uBelly, uMane;
+uniform float uPattern, uL, uR;
+varying vec2 vSU;
+float sh1(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  // where on the body: s metres from the snout, a the way round from the spine (0 the back, ±π the belly), d that in metres
+  float s = vSU.x * uL;
+  float a = (vSU.y - 0.25) * 6.28318;
+  a = a > 3.14159 ? a - 6.28318 : a;
+  float d = a * uR;
+  float belly = smoothstep(2.0, 2.5, abs(a));
+  vec3 c = uBase;
+  float st = 0.0;
+  float head = 1.0 - smoothstep(0.035, 0.05, vSU.x);
+  if (uPattern < 4.5) {
+    // a viper: the dark zigzag down its back, a row of spots along each flank, a V on its head
+    float per = uR * 2.6;
+    float zz = abs(fract(s / per) * 2.0 - 1.0) * 2.0 - 1.0;
+    st = smoothstep(uR * 0.38, uR * 0.26, abs(d - zz * uR * 0.42)) * (1.0 - head);
+    float sp = fract(s / per + 0.5);
+    st = max(st, smoothstep(0.3, 0.18, length(vec2((sp - 0.5) * per, abs(d) - uR * 1.45) / uR)) * (1.0 - head));
+    st = max(st, head * smoothstep(uR * 0.3, uR * 0.15, abs(abs(d) - (vSU.x * uL - 0.004) * 0.9)) * step(abs(a), 1.2));
+    st *= 1.0 - belly;
+  } else {
+    // a grass snake: olive, black bars down its flanks, the yellow collar and the black crescent behind it
+    float per = uR * 3.2;
+    float bar = smoothstep(0.42, 0.3, abs(fract(s / per) - 0.5)) * smoothstep(uR * 0.6, uR * 0.95, abs(d)) * (1.0 - belly);
+    st = bar * step(0.075, vSU.x);
+    float collar = smoothstep(0.045, 0.05, vSU.x) * (1.0 - smoothstep(0.06, 0.065, vSU.x)) * step(0.4, abs(a)) * (1.0 - belly);
+    float crescent = smoothstep(0.064, 0.067, vSU.x) * (1.0 - smoothstep(0.074, 0.078, vSU.x)) * (1.0 - belly);
+    st = max(st, crescent);
+    c = mix(c, uMane, collar);
+  }
+  c = mix(c, uStripe, clamp(st, 0.0, 1.0));
+  // the belly: broad plates across it (a grass snake's chequered)
+  vec3 bc = uBelly;
+  if (uPattern > 4.5) bc = mix(uBelly, uStripe, step(0.5, fract(s / (uR * 1.1) + step(0.0, a) * 0.5)) * 0.85);
+  c = mix(c, bc, belly);
+  // the scales: rows round the body, each row half a scale on from the last; a dark edge and a keel
+  float n = 15.0;
+  vec2 g = vec2(s / (uR * 0.5), vSU.y * n * 2.0);
+  g.y += mod(floor(g.x), 2.0) * 0.5;
+  vec2 f = fract(g) - 0.5;
+  float edge = smoothstep(0.32, 0.5, max(abs(f.x) * 0.9 + f.y * f.y, abs(f.y)));
+  if (belly > 0.5) edge = smoothstep(0.38, 0.5, abs(fract(s / (uR * 0.55)) - 0.5));
+  float keel = (uPattern < 4.5 && belly < 0.5) ? smoothstep(0.06, 0.0, abs(f.y)) * 0.15 : 0.0;
+  c *= (1.0 - 0.35 * edge) * (0.92 + 0.12 * sh1(floor(g))) + keel;
+  diffuseColor.rgb = c;
+}`);
+  };
+  m.customProgramCacheKey = () => 'animal-snake-v1';
+  return m;
+}
+
+/**
+ * A snake: a smooth tube of rings along its spine (its geometry rebuilt each frame from where its
+ * body lies: poseSnake), its head flattened, the tail tapering to a point; eyes, a forked tongue.
+ */
+function buildSnake(sp, coatName, size) {
+  const S = SPECIES[sp];
+  const coat = COATS[coatName] ?? COATS[S.coats[0]];
+  const L = S.length * size, R = S.radius * size;
+  const nV = SNAKE_RINGS * (SNAKE_SIDES + 1);
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(nV * 3), nor = new Float32Array(nV * 3), uv = new Float32Array(nV * 2);
+  const idx = [];
+  // (the rings closer together near the head)
+  const ringS = Array.from({ length: SNAKE_RINGS }, (_, i) => L * (i / (SNAKE_RINGS - 1)) ** 1.25);
+  for (let i = 0; i < SNAKE_RINGS; i++)
+    for (let j = 0; j <= SNAKE_SIDES; j++) {
+      const k = i * (SNAKE_SIDES + 1) + j;
+      uv[k * 2] = ringS[i] / L;
+      uv[k * 2 + 1] = j / SNAKE_SIDES;
+      if (i < SNAKE_RINGS - 1 && j < SNAKE_SIDES) {
+        const a = k, b = k + SNAKE_SIDES + 1;
+        idx.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  const mesh = new THREE.Mesh(geo, snakeMaterial(coat, L, R));
+  mesh.frustumCulled = false;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  // the radius along it: a rounded snout, the head (a viper's broad and flat), the neck, the body, the tail to a point
+  const viper = !!S.venom;
+  const radius = ringS.map((s) => {
+    const u = s / L;
+    if (u < 0.012) return R * (0.35 + 0.45 * Math.sqrt(u / 0.012));
+    if (u < 0.045) return R * (viper ? 1.05 : 0.9);
+    if (u < 0.065) return R * (viper ? 0.68 + 7 * (u - 0.045) : 0.8);
+    if (u < 0.3) return R * (0.82 + 0.18 * (u - 0.065) / 0.235);
+    const t0 = viper ? 0.82 : 0.72;
+    if (u < t0) return R;
+    return R * Math.max(0.02, 1 - ((u - t0) / (1 - t0)) ** 1.15);
+  });
+  const root = new THREE.Group();
+  root.add(mesh);
+  const em = eyeMat(viper ? 0x5a1a08 : 0x1a1208);
+  const eyes = [0, 1].map(() => {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(R * 0.2, 8, 6), em);
+    root.add(e);
+    return e;
+  });
+  const tongueM = new THREE.MeshStandardMaterial({ color: viper ? 0x1a0a0a : 0x2a0c10, roughness: 0.5 });
+  const tongue = new THREE.Group();
+  for (const x of [-1, 1]) {
+    const f = new THREE.Mesh(new THREE.BoxGeometry(R * 0.12, R * 0.08, R * 1.4).translate(0, 0, R * 0.7), tongueM);
+    f.position.z = R * 1.3;
+    f.rotation.y = x * 0.35;
+    tongue.add(f);
+  }
+  tongue.add(new THREE.Mesh(new THREE.BoxGeometry(R * 0.16, R * 0.1, R * 1.4).translate(0, 0, R * 0.7), tongueM));
+  root.add(tongue);
+  return { kind: 'snake', species: sp, root, mesh, eyes, tongue, L, R, ringS, radius, trail: null, coilK: 0, riseK: 0, amp: 0, world: true };
+}
+
+const _v = new THREE.Vector3();
+/** A point at arc length s back along the snake's track (its head's path): [x, y, z] and the way forward there. */
+function alongTrail(tr, s) {
+  let acc = 0;
+  for (let i = 0; i + 1 < tr.length; i++) {
+    const a = tr[i], b = tr[i + 1];
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    if (acc + d >= s && d > 1e-6) {
+      const f = (s - acc) / d;
+      return [[a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f], [(a[0] - b[0]) / d, (a[2] - b[2]) / d]];
+    }
+    acc += d;
+  }
+  // (past the end of it: straight on back)
+  const n = tr.length;
+  const a = tr[n - 1], b = tr[Math.max(0, n - 2)];
+  const d = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1;
+  const fw = n > 1 ? [(b[0] - a[0]) / d, (b[2] - a[2]) / d] : [0, 1];
+  return [[a[0] - fw[0] * (s - acc), a[1], a[2] - fw[1] * (s - acc)], fw];
+}
+
+/**
+ * Where a snake's body lies, each frame: along its track behind its head with the travelling wave
+ * on it (sim/animals.js slither: the wave's phase the distance it has gone, so the body runs along
+ * its own sinuous track), or basking in loose curves; coiled (a flat spiral, the head resting on
+ * it); risen (the front of it up in an S, ready); striking (the S thrown straight out at him).
+ */
+function poseSnake(F, a, t, dt) {
+  const S = SPECIES[a.species];
+  const { L, R, ringS, radius } = F;
+  const n = ringS.length;
+  const y0 = a.p[1];
+  const fw = [Math.sin(a.yaw ?? 0), Math.cos(a.yaw ?? 0)];
+  const side = [fw[1], -fw[0]];
+  // its track: where its head has been
+  if (!F.trail) F.trail = [a.p.slice(), [a.p[0] - fw[0] * L * 1.3, y0, a.p[2] - fw[1] * L * 1.3]];
+  const tr = F.trail;
+  const d0 = Math.hypot(a.p[0] - tr[0][0], a.p[2] - tr[0][2]);
+  if (d0 > 0.012) tr.unshift(a.p.slice());
+  else tr[0] = a.p.slice();
+  let acc = 0;
+  for (let i = 0; i + 1 < tr.length; i++) {
+    acc += Math.hypot(tr[i + 1][0] - tr[i][0], tr[i + 1][2] - tr[i][2]);
+    if (acc > L * 1.4) {
+      tr.length = i + 2;
+      break;
+    }
+  }
+  const anim = a.anim ?? 'stand';
+  const coiled = anim === 'coil' || anim === 'rise' || anim === 'strike';
+  const k = Math.min(1, dt * 1.2);
+  F.coilK += ((coiled ? 1 : 0) - F.coilK) * k;
+  F.riseK += ((anim === 'rise' || anim === 'strike' ? 1 : anim === 'alert' ? 0.35 : 0) - F.riseK) * Math.min(1, dt * 4);
+  const W = slither(a.species, a.speed ?? 0);
+  const baskAmp = anim === 'bask' ? L * 0.07 : L * 0.03;
+  const wantAmp = (a.speed ?? 0) > 0.02 ? W.amp : baskAmp;
+  F.amp += (wantAmp - F.amp) * Math.min(1, dt * 2);
+  const lam = (a.speed ?? 0) > 0.02 ? W.wavelength : L * 0.5;
+  F.wave = a.wave ?? 0;
+  // the coil: a flat spiral in from the tail, the neck on it, the head forward over it (risen: up in an S)
+  const s0 = L * (F.riseK > 0.5 ? 0.32 : 0.22);
+  const rIn = R * 2.4, gap = R * 2.15;
+  const turns = (L - s0) / (TAU * (rIn + gap * 1.2));
+  const rOut = rIn + gap * turns;
+  const o = [a.p[0] - fw[0] * (rIn + s0 * 0.35), a.p[2] - fw[1] * (rIn + s0 * 0.35)];
+  const reach = (a.strikeF ?? 0) * Math.min(S?.reach ?? 0.4, L * 0.55);
+  const H = L * 0.2 * F.riseK * (1 - 0.55 * (a.strikeF ?? 0));
+  const C = F.C ?? (F.C = Array.from({ length: n }, () => [0, 0, 0]));
+  let phi = 0;
+  for (let i = 0; i < n; i++) {
+    const s = ringS[i];
+    // along the track, the wave on it (small at the head)
+    const [q, tf] = alongTrail(tr, s);
+    const env = 0.35 + 0.65 * Math.min(1, s / (L * 0.25));
+    const off = F.amp * env * Math.sin((TAU * (s - F.wave)) / lam);
+    const px = q[0] + tf[1] * off, pz = q[2] - tf[0] * off;
+    let cx, cy, cz;
+    if (s >= s0) {
+      // the spiral (the tail outermost, on the ground; the inner turns a little up on the outer)
+      const f = (s - s0) / (L - s0);
+      const rr = rIn + (rOut - rIn) * f;
+      if (i > 0 && ringS[i - 1] >= s0) phi += (s - ringS[i - 1]) / rr;
+      cx = o[0] + rr * (Math.cos(phi) * fw[0] + Math.sin(phi) * side[0]);
+      cz = o[1] + rr * (Math.cos(phi) * fw[1] + Math.sin(phi) * side[1]);
+      cy = y0 + R * 0.85 + R * 0.7 * (1 - f);
+    } else {
+      // the neck and the head: on from the spiral's start, forward; risen in an S, struck out straight
+      const tau = (s0 - s) / s0;
+      const fwd = s0 * (0.3 * tau - 0.12 * Math.sin(Math.PI * tau) * F.riseK) + reach * tau ** 2;
+      const lat = s0 * 0.18 * Math.sin(Math.PI * tau * 2) * (1 - F.riseK);
+      const bx = o[0] + rIn * fw[0], bz = o[1] + rIn * fw[1];
+      cx = bx + fw[0] * fwd + side[0] * lat;
+      cz = bz + fw[1] * fwd + side[1] * lat;
+      cy = y0 + R * 1.6 + H * Math.sin((Math.PI / 2) * tau) ;
+    }
+    const kk = F.coilK;
+    C[i][0] = px + (cx - px) * kk;
+    C[i][2] = pz + (cz - pz) * kk;
+    // (not coiled: on the ground, its head lifted a little when it is alert)
+    const lift = s < L * 0.12 ? H * (1 - s / (L * 0.12)) : 0;
+    C[i][1] = (q[1] + R * 0.8 + lift) * (1 - kk) + cy * kk;
+  }
+  // the rings round the spine
+  const P = F.mesh.geometry.attributes.position.array, N = F.mesh.geometry.attributes.normal.array;
+  let hx = 0, hz = 1;
+  for (let i = 0; i < n; i++) {
+    const a0 = C[Math.max(0, i - 1)], a1 = C[Math.min(n - 1, i + 1)];
+    let tx = a0[0] - a1[0], ty = a0[1] - a1[1], tz = a0[2] - a1[2];
+    const tl = Math.hypot(tx, ty, tz) || 1;
+    tx /= tl, ty /= tl, tz /= tl;
+    if (i === 0) (hx = tx), (hz = tz);
+    // side = t × up, up' = side × t
+    let sx = -tz, sz = tx;
+    const sl = Math.hypot(sx, sz) || 1;
+    sx /= sl, sz /= sl;
+    const ux = -sz * ty, uy = sz * tx - sx * tz, uz = sx * ty;
+    const r = radius[i];
+    for (let j = 0; j <= SNAKE_SIDES; j++) {
+      const th = (j / SNAKE_SIDES) * TAU;
+      const cs = Math.cos(th), sn = Math.sin(th);
+      // (flat below, its head flattened)
+      const hy = i < n * 0.12 ? 0.7 : 0.88;
+      const vy = sn < 0 ? sn * 0.62 : sn * hy;
+      const k3 = (i * (SNAKE_SIDES + 1) + j) * 3;
+      P[k3] = C[i][0] + r * (cs * sx + vy * ux);
+      P[k3 + 1] = C[i][1] + r * vy * uy;
+      P[k3 + 2] = C[i][2] + r * (cs * sz + vy * uz);
+      const nx = cs * sx + sn * ux, ny = sn * uy, nz = cs * sz + sn * uz;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      N[k3] = nx / nl;
+      N[k3 + 1] = ny / nl;
+      N[k3 + 2] = nz / nl;
+    }
+  }
+  F.mesh.geometry.attributes.position.needsUpdate = true;
+  F.mesh.geometry.attributes.normal.needsUpdate = true;
+  // the eyes on its head, the tongue out of its snout, flicking
+  const hd = C[Math.round(n * 0.03)];
+  const hl = Math.hypot(hx, hz) || 1;
+  const fx = hx / hl, fz = hz / hl;
+  F.eyes.forEach((e, j) => {
+    const sgn = j ? 1 : -1;
+    e.position.set(hd[0] + fz * R * 0.75 * sgn + fx * R * 0.2, hd[1] + R * 0.35, hd[2] - fx * R * 0.75 * sgn + fz * R * 0.2);
+  });
+  const tip = C[0];
+  F.tongue.visible = !!a.tongue && Math.sin(t * 20) > -0.2;
+  F.tongue.position.set(tip[0], tip[1] - R * 0.1, tip[2]);
+  F.tongue.rotation.set(0.15 * Math.sin(t * 31), Math.atan2(fx, fz), 0, 'YXZ');
+  F.tongue.scale.setScalar(0.6 + 0.4 * Math.abs(Math.sin(t * 20)));
+}
+
+/* ─────────────────────────────── the birds ─────────────────────────────── */
+
+/**
+ * Feathers (MeshStandardMaterial, the pattern in the fragment shader): part 0 the body, 1 the arm
+ * of the wing, 2 the hand, 3 the tail, 4 the head. A wing's or the tail's uv: across the span (or
+ * the fan) and along its chord from the leading edge to the trailing: the coverts in rows of small
+ * rounded feathers, the flight feathers long with a dark shaft, their tips rounded off one by one
+ * (the hand's outer ones notched apart: a buzzard's, a crow's fingers); the body in small scallops,
+ * paler underneath. The plumage: a crow's black with a blue gloss; a gull's grey back and white,
+ * its black wing tips with white spots; a pigeon's blue-grey with two black bars across the wing
+ * and the green sheen on its neck; a buzzard's brown, its pale underwing with the dark wrist patch
+ * and the barred flight feathers. Seen from below (gl_FrontFacing) a wing shows its underside.
+ */
+function featherMaterial(pl, part, { L = 0.4, span0 = 0, spanK = 1, fold = 0 } = {}) {
+  const U = {
+    uBase: { value: new THREE.Color(...pl.base) },
+    uStripe: { value: new THREE.Color(...pl.stripe) },
+    uBelly: { value: new THREE.Color(...pl.belly) },
+    uMane: { value: new THREE.Color(...(pl.mane ?? pl.belly)) },
+    uPattern: { value: pl.pattern ?? 10 },
+    uPart: { value: part },
+    uL: { value: L },
+    uSpan0: { value: span0 },
+    uSpanK: { value: spanK },
+    uFold: { value: fold },
+  };
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: pl.pattern === 10 ? 0.5 : 0.85, side: part >= 1 && part <= 3 ? THREE.DoubleSide : THREE.FrontSide });
+  m.userData.U = U;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFU;\nvarying vec3 vFP;\nvarying vec3 vFN;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFU = uv;\nvFP = position;\nvFN = normal;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform vec3 uBase, uStripe, uBelly, uMane;
+uniform float uPattern, uPart, uL, uSpan0, uSpanK, uFold;
+varying vec2 vFU;
+varying vec3 vFP;
+varying vec3 vFN;
+float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+{
+  vec3 c = uBase;
+  bool top = gl_FrontFacing || uFold > 0.5;
+  float shade = 1.0;
+  if (uPart > 0.5 && uPart < 2.5) {
+    // a wing: u the span from the shoulder (the arm to 0.42, the hand beyond), v from the leading edge back
+    float u = uSpan0 + vFU.x * uSpanK;
+    float v = vFU.y;
+    float nF = uPart < 1.5 ? 11.0 : 10.0;
+    float f = fract(vFU.x * nF);
+    float covert = uPart < 1.5 ? 0.42 : 0.36;
+    // the flight feathers' tips, rounded; the hand's outer ones notched apart (its fingers)
+    float notch = (uPart > 1.5 && u > 0.78 && uPattern != 12.0) ? 0.3 : 0.045;
+    if (v > covert && v > 1.0 - notch * (2.0 * f - 1.0) * (2.0 * f - 1.0)) discard;
+    if (v < covert) {
+      // the coverts: rows of small feathers, each row half a feather on
+      float rv = v / covert * 3.0;
+      float row = floor(rv);
+      float g = fract(vFU.x * nF * 2.2 + row * 0.5);
+      shade = 0.86 + 0.14 * smoothstep(0.0, 0.25, fract(rv)) * (1.0 - 0.6 * abs(2.0 * g - 1.0));
+    } else {
+      shade = 0.8 + 0.2 * smoothstep(0.0, 0.12, f) * smoothstep(1.0, 0.88, f);
+      shade *= 1.0 - 0.3 * smoothstep(0.04, 0.0, abs(f - 0.5));
+    }
+    if (uPattern < 10.5) {
+      c = top ? mix(uBase, uMane, 0.25 * (1.0 - v)) : uBelly;
+    } else if (uPattern < 11.5) {
+      // a gull: grey above, white below and along the trailing edge; the hand's tip black, white spots in it
+      c = top ? uBase : uBelly;
+      if (uPart < 1.5 && v > 0.86) c = uBelly;
+      if (u > 0.8) {
+        float tipK = smoothstep(0.8, 0.86, u);
+        c = mix(c, uStripe, tipK * (top ? 1.0 : 0.85));
+        if (u > 0.9 && v > 0.62 && v < 0.82 && f > 0.25 && f < 0.75) c = uBelly;
+      }
+    } else if (uPattern < 12.5) {
+      // a pigeon: blue-grey; two black bars across the arm; the hand darker, its tips black
+      c = top ? uBase : uBelly * 1.15;
+      if (top && uPart < 1.5 && ((v > 0.5 && v < 0.58) || (v > 0.68 && v < 0.77))) c = uStripe;
+      if (uPart > 1.5) c = mix(c * 0.78, uStripe, smoothstep(0.75, 0.92, v) * (top ? 0.9 : 0.5));
+    } else {
+      // a buzzard: brown above, its feathers edged paler; below pale, the dark wrist, the barred flight feathers, the dark trailing edge
+      if (top) c = uBase * (0.9 + 0.25 * fh2(floor(vec2(vFU.x * nF * 2.0, v * 6.0))));
+      else {
+        c = uMane;
+        float wrist = smoothstep(0.1, 0.03, length(vec2(u - 0.43, (v - 0.22) * 0.6)));
+        c = mix(c, uStripe, wrist);
+        if (v > covert) c = mix(c, uStripe, 0.45 * step(0.5, fract(v * 13.0)) + 0.6 * smoothstep(0.86, 0.94, v));
+        if (u > 0.85) c = mix(c, uStripe, 0.7);
+        else c = mix(c, uBase, smoothstep(0.4, 0.1, v) * 0.5 * step(0.5, fh2(floor(vec2(vFU.x * 30.0, v * 12.0)))));
+      }
+    }
+  } else if (uPart > 2.5 && uPart < 3.5) {
+    // the tail: a fan of feathers, their tips rounded
+    float f = fract(vFU.x * 12.0);
+    if (vFU.y > 1.0 - 0.06 * (2.0 * f - 1.0) * (2.0 * f - 1.0)) discard;
+    shade = 0.82 + 0.18 * smoothstep(0.0, 0.15, f) * smoothstep(1.0, 0.85, f);
+    if (uPattern < 10.5) c = uBase;
+    else if (uPattern < 11.5) c = uBelly;
+    else if (uPattern < 12.5) c = mix(uBase * 0.9, uStripe, smoothstep(0.78, 0.84, vFU.y));
+    else c = mix(top ? uBase * 1.15 : uMane, uStripe, step(0.62, fract(vFU.y * 9.0)) * 0.6);
+  } else {
+    // the body and the head: small scallops, paler underneath
+    vec3 P = vFP / uL;
+    vec3 N = normalize(vFN);
+    vec2 g = vec2(P.z * 36.0, atan(P.y, P.x) * 5.0);
+    g.y += mod(floor(g.x), 2.0) * 0.5;
+    vec2 q = fract(g) - 0.5;
+    shade = 0.88 + 0.12 * smoothstep(0.5, 0.2, length(q));
+    float under = smoothstep(-0.15, -0.6, N.y);
+    if (uPattern < 10.5) c = mix(uBase, uMane, 0.3 * smoothstep(0.3, 0.9, N.y));
+    else if (uPattern < 11.5) c = uPart > 3.5 ? uBelly : mix(uBelly, uBase, smoothstep(0.35, 0.75, N.y) * step(-0.05, -P.z));
+    else if (uPattern < 12.5) {
+      c = uPart > 3.5 ? uBase * 0.82 : mix(uBase, uBelly, under);
+      // the sheen on the neck: green, purple by how it is seen
+      float neck = uPart > 3.5 ? smoothstep(0.0, -0.06, P.y) : smoothstep(0.12, 0.2, P.z);
+      c = mix(c, mix(uMane, vec3(0.45, 0.25, 0.5), 0.5 + 0.5 * sin(P.x * 40.0 + P.y * 30.0)), neck * 0.75);
+    } else {
+      c = mix(uBase, uBelly, under);
+      if (under > 0.3) c = mix(c, uStripe, 0.5 * step(0.6, fract(P.x * 50.0 + fh2(floor(P.zz * 30.0)) )) * smoothstep(0.0, 0.2, P.z + 0.1));
+      c = mix(c, uMane, smoothstep(0.03, 0.0, abs(P.z - 0.1)) * under);
+    }
+  }
+  diffuseColor.rgb = c * shade;
+}`);
+  };
+  m.customProgramCacheKey = () => 'animal-feather-v1';
+  return m;
+}
+
+/** A wing's panel (its arm or its hand): span x along it (mirrored for the right wing), chord z from the leading edge back; uv across it. */
+function wingPanel(len, lead, trail, sgn, nu = 6, nv = 4, camber = 0) {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= nu; i++)
+    for (let j = 0; j <= nv; j++) {
+      const u = i / nu, v = j / nv;
+      const zl = lead(u), zt = trail(u);
+      pos.push(sgn * u * len, camber * Math.sin(Math.PI * v) * (1 - 0.6 * u), zl + (zt - zl) * v);
+      uv.push(u, v);
+    }
+  for (let i = 0; i < nu; i++)
+    for (let j = 0; j < nv; j++) {
+      const a = i * (nv + 1) + j, b = a + nv + 1;
+      // (wound so that the top faces up on either wing)
+      if (sgn > 0) idx.push(a, b, a + 1, b, b + 1, a + 1);
+      else idx.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// the birds' builds (× its length; fold: how the wing lies folded, its shoulder's turn): the wing's shape (arm chord, hand chord, the hand's taper: a
+// gull's long and pointed, a buzzard's broad and fingered), the tail, the beak, the legs, the head
+const BUILDS = {
+  crow: { arm: 0.42, hand: 0.4, tipK: 0.55, tail: 0.36, tailW: 0.16, beak: 0.11, beakR: 0.026, hook: 0, legs: 0.17, head: 0.064, stand: -0.3, fold: [-0.6, 1.2, 0.4] },
+  gull: { arm: 0.34, hand: 0.3, tipK: 0.9, tail: 0.26, tailW: 0.18, beak: 0.1, beakR: 0.02, hook: 0.25, legs: 0.14, head: 0.056, stand: -0.15, fold: [-0.8, 1.25, 0.3] },
+  pigeon: { arm: 0.4, hand: 0.36, tipK: 0.8, tail: 0.36, tailW: 0.17, beak: 0.045, beakR: 0.014, hook: 0, legs: 0.11, head: 0.062, stand: -0.3, fold: [-0.4, 1.3, 0.3] },
+  buzzard: { arm: 0.46, hand: 0.44, tipK: 0.45, tail: 0.38, tailW: 0.2, beak: 0.06, beakR: 0.022, hook: 0.7, legs: 0.15, head: 0.068, stand: -0.5, fold: [-0.1, 1.35, 0.3] },
+};
+
+/**
+ * A bird (in metres): its body an egg of feathers, the head with its beak and eyes, the tail a fan,
+ * the wings each an arm and a hand (two panels in a chain from the shoulder: they beat, glide, fold
+ * along its back), two legs with their toes.
+ */
+function buildBird(sp, coatName, size) {
+  const S = SPECIES[sp];
+  const pl = COATS[coatName] ?? COATS[S.coats[0]];
+  const B = BUILDS[sp] ?? BUILDS.crow;
+  const L = S.length * size;
+  const half = (S.span * size) / 2 - 0.08 * L;
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const bodyY = B.legs * L + 0.08 * L;
+  body.position.y = bodyY;
+  const bodyGeo = ell(0.11 * L, 0.105 * L, 0.27 * L, 16, 12);
+  {
+    // (an egg: fuller in front, the rump drawn in)
+    const P = bodyGeo.attributes.position;
+    for (let i = 0; i < P.count; i++) {
+      const z = P.getZ(i) / (0.27 * L);
+      const k = z < 0 ? 1 + 0.35 * z : 1 + 0.05 * z;
+      P.setX(i, P.getX(i) * k);
+      P.setY(i, P.getY(i) * k);
+    }
+    bodyGeo.computeVertexNormals();
+  }
+  const bodyM = new THREE.Mesh(bodyGeo, featherMaterial(pl, 0, { L }));
+  body.add(bodyM);
+  // the neck and head
+  const neck = new THREE.Group();
+  neck.position.set(0, 0.06 * L, 0.2 * L);
+  body.add(neck);
+  const head = new THREE.Group();
+  head.position.set(0, 0.05 * L, 0.05 * L);
+  neck.add(head);
+  const hr = B.head * L;
+  head.add(new THREE.Mesh(ell(hr * 0.95, hr, hr * 1.15, 12, 10), featherMaterial(pl, 4, { L })));
+  const beakM = new THREE.MeshStandardMaterial({ color: new THREE.Color(...pl.beak), roughness: 0.4 });
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(B.beakR * L, B.beak * L, 8).rotateX(Math.PI / 2).translate(0, 0, (B.beak * L) / 2 + hr * 0.85), beakM);
+  beak.scale.y = 0.8;
+  if (B.hook) {
+    // (a hooked tip: a buzzard's, a gull's)
+    const hook = new THREE.Mesh(new THREE.ConeGeometry(B.beakR * L * 0.3, B.beak * L * 0.22, 6).translate(0, -(B.beak * L * 0.35) / 2, 0), beakM);
+    hook.position.set(0, -B.beakR * L * 0.2, hr * 0.85 + B.beak * L * 0.95);
+    hook.rotation.x = -0.3 * B.hook;
+    head.add(hook);
+    if (sp === 'gull') {
+      const spot = new THREE.Mesh(new THREE.SphereGeometry(B.beakR * L * 0.45, 6, 4), new THREE.MeshStandardMaterial({ color: 0xc02818, roughness: 0.5 }));
+      spot.position.set(0, -B.beakR * L * 0.55, hr * 0.85 + B.beak * L * 0.75);
+      head.add(spot);
+    }
+  }
+  head.add(beak);
+  const em = eyeMat(new THREE.Color(...pl.eye));
+  for (const x of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.2, 8, 6), em);
+    eye.position.set(x * hr * 0.78, hr * 0.25, hr * 0.45);
+    head.add(eye);
+    const pupil = new THREE.Mesh(new THREE.SphereGeometry(hr * 0.11, 6, 4), DARK);
+    pupil.position.set(x * hr * 0.9, hr * 0.27, hr * 0.5);
+    head.add(pupil);
+  }
+  // the tail: a fan from the rump (spread wide landing and soaring)
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.03 * L, -0.22 * L);
+  body.add(tail);
+  const TL = B.tail * L, TW = B.tailW * L;
+  const tailGeo = wingPanel(TL, (u) => 0, (u) => 0, -1, 4, 2); // (wound for its top to face up once laid out as a fan)
+  {
+    // (as a fan: across it from one side to the other, out along it)
+    const P = tailGeo.attributes.position, UV = tailGeo.attributes.uv;
+    for (let i = 0; i < P.count; i++) {
+      const along = UV.getX(i), across = UV.getY(i);
+      const w = TW * (0.35 + 0.65 * along);
+      P.setXYZ(i, (across - 0.5) * w, 0, -along * TL);
+      UV.setXY(i, across, along);
+    }
+    tailGeo.computeVertexNormals();
+  }
+  const tailM = new THREE.Mesh(tailGeo, featherMaterial(pl, 3, { L }));
+  tail.add(tailM);
+  // the wings: from the shoulder an arm (its chord broad), the hand (to its tip)
+  const wings = [];
+  const aLen = half * 0.42, hLen = half * 0.58;
+  for (const sgn of [1, -1]) {
+    const shoulder = new THREE.Group();
+    shoulder.position.set(sgn * 0.085 * L, 0.055 * L, 0.1 * L);
+    shoulder.rotation.order = 'YXZ';
+    body.add(shoulder);
+    const armC = B.arm * L, handC = B.hand * L;
+    const armGeo = wingPanel(aLen, (u) => 0.05 * L * (1 - u * 0.3), (u) => -armC * (1 - 0.1 * u), sgn, 5, 4, 0.02 * L);
+    const armMat = featherMaterial(pl, 1, { L, span0: 0, spanK: 0.42 });
+    const arm = new THREE.Mesh(armGeo, armMat);
+    shoulder.add(arm);
+    const hand = new THREE.Group();
+    hand.position.x = sgn * aLen;
+    hand.rotation.order = 'YXZ';
+    shoulder.add(hand);
+    const tip = B.tipK;
+    const handGeo = wingPanel(hLen, (u) => 0.035 * L * (1 - u) - u * u * handC * 0.25 * tip, (u) => -handC * (1 - 0.1 * u) * (1 - tip * u ** 2.2) - u * u * handC * 0.25 * tip, sgn, 7, 4, 0.012 * L);
+    const handMat = featherMaterial(pl, 2, { L, span0: 0.42, spanK: 0.58 });
+    const handM = new THREE.Mesh(handGeo, handMat);
+    hand.add(handM);
+    wings.push({ sgn, shoulder, arm, hand, handM, mats: [armMat, handMat], aLen });
+  }
+  // the legs: the shank, the toes
+  const legM = new THREE.MeshStandardMaterial({ color: new THREE.Color(...pl.legs), roughness: 0.6 });
+  const legs = [];
+  const LL = B.legs * L;
+  for (const x of [-1, 1]) {
+    const hip = new THREE.Group();
+    hip.position.set(x * 0.035 * L, -0.08 * L, 0.02 * L);
+    body.add(hip);
+    hip.add(new THREE.Mesh(limb(0.012 * L, 0.009 * L, LL, 5), legM));
+    const foot = new THREE.Group();
+    foot.position.y = -LL;
+    hip.add(foot);
+    for (const ang of [-0.45, 0, 0.45, Math.PI]) {
+      const toe = new THREE.Mesh(new THREE.BoxGeometry(0.008 * L, 0.006 * L, 0.09 * L).translate(0, 0, 0.045 * L), legM);
+      toe.rotation.y = ang;
+      foot.add(toe);
+    }
+    legs.push({ hip, foot });
+  }
+  return { kind: 'bird', species: sp, root, body, neck, head, tail, tailM, wings, legs, L, B, phase: 0, rest: { bodyY } };
+}
+
+/** Pose a bird: on the ground (standing, walking, hopping, pecking, preening, alert, wings folded) or in the air (its wingbeat, gliding, soaring, landing). */
+function poseBird(F, a, t, dt) {
+  const { body, neck, head, tail, wings, legs, L, B } = F;
+  const anim = a.anim ?? 'stand';
+  const air = !!a.air;
+  const W = wingbeat(a.species, air ? anim : 'stand');
+  F.phase = (F.phase + W.hz * dt) % 1;
+  const ph = TAU * F.phase;
+  body.position.set(0, F.rest.bodyY, 0);
+  body.rotation.set(0, 0, 0);
+  neck.rotation.set(0, 0, 0);
+  head.rotation.set(0, 0, 0);
+  head.position.set(0, 0.05 * L, 0.05 * L);
+  tail.rotation.set(0, 0, 0);
+  tail.scale.set(1, 1, 1);
+  for (const l of legs) (l.hip.rotation.x = 0), (l.foot.rotation.x = 0);
+  let fold = !air;
+  if (air) {
+    // in the air: the body level along its flight (root pitch and bank: sim), the legs tucked back
+    body.position.y = F.rest.bodyY * 0.4;
+    body.position.y -= 0.03 * L * Math.sin(ph) * W.amp;
+    for (const l of legs) l.hip.rotation.x = 1.35;
+    tail.rotation.x = -0.05;
+    const soar = anim === 'soar';
+    const land = anim === 'land';
+    const dihedral = soar ? 0.16 : anim === 'glide' ? (a.species === 'gull' ? 0.1 : 0.05) : land ? 0.6 : 0.15;
+    for (const w of wings) {
+      const s = w.sgn;
+      const beat = W.amp * Math.sin(ph);
+      const up = Math.max(0, Math.cos(ph)) * W.amp; // (the upstroke: the hand swept back, the arm drawn in)
+      w.shoulder.rotation.set(land ? -0.35 : 0.05, s * (0.08 + 0.25 * up + (land ? -0.25 : 0)), s * (dihedral + beat * 0.8));
+      w.arm.scale.set(1 - 0.2 * up, 1, 1);
+      w.handM.scale.z = 1;
+      w.hand.position.x = s * w.aLen * (1 - 0.2 * up);
+      const gullBend = a.species === 'gull' && anim === 'glide' ? -0.22 : 0;
+      w.hand.rotation.set(0, s * (0.05 + 0.5 * up + (soar ? 0 : 0.1)), s * (0.6 * W.amp * Math.sin(ph - 0.7) + gullBend - (soar ? 0.05 : 0)));
+      for (const m of w.mats) m.userData.U.uFold.value = 0;
+    }
+    if (soar || land || anim === 'takeoff') tail.scale.x = soar ? 1.8 : 2.2;
+    if (land) {
+      // flaring: nose up, the tail down and spread, the legs reaching for it
+      body.rotation.x = -0.55;
+      tail.rotation.x = 0.4;
+      for (const l of legs) (l.hip.rotation.x = -0.35), (l.foot.rotation.x = 0.4);
+    }
+    if (anim === 'takeoff') for (const l of legs) l.hip.rotation.x = 0.5;
+    neck.rotation.x = 0.1;
+  } else {
+    // on the ground (on its perch): upright by its build, the wings folded along its back
+    body.rotation.x = B.stand;
+    head.rotation.x = -B.stand * 0.9;
+    tail.rotation.x = -B.stand * 0.4 + 0.15;
+    for (const l of legs) l.hip.rotation.x = -B.stand;
+    const v = a.speed ?? 0;
+    const gait = gaitOf(a.species, v);
+    if (gait !== 'stand' && gait !== 'fly') {
+      if (gait === 'hop') {
+        // both feet together: up and down in bounds
+        F.hopPh = ((F.hopPh ?? 0) + (v * dt) / (0.25 * L + 0.08)) % 1;
+        const h = Math.max(0, Math.sin(TAU * F.hopPh));
+        body.position.y += 0.12 * L * h;
+        for (const l of legs) l.hip.rotation.x += 0.4 * h;
+      } else {
+        // the steps: one foot then the other; a pigeon's head jerked on and held at each step
+        F.walkPh = ((F.walkPh ?? 0) + (v * dt) / (0.22 * L + 0.04)) % 1;
+        const g = TAU * F.walkPh;
+        legs[0].hip.rotation.x += 0.45 * Math.sin(g);
+        legs[1].hip.rotation.x -= 0.45 * Math.sin(g);
+        body.rotation.z = 0.06 * Math.sin(g);
+        if (a.species === 'pigeon') head.position.z += 0.06 * L * (((F.walkPh * 2) % 1) < 0.5 ? (F.walkPh * 2) % 1 : 0.5 - (((F.walkPh * 2) % 1) - 0.5) * 3);
+        else head.position.z += 0.02 * L * Math.sin(g * 2);
+      }
+    }
+    switch (anim) {
+      case 'peck': {
+        // head down to the ground and back, a peck at a time
+        const k = Math.max(0, Math.sin(t * 5 + (a.seed ?? 0) * 9));
+        body.rotation.x = B.stand * 0.3 + 0.35 * k;
+        neck.rotation.x = 0.9 * k;
+        head.rotation.x = 0.4 * k;
+        break;
+      }
+      case 'preen': {
+        // the head turned back into the feathers of a wing, one side then the other
+        const side = Math.sin(t * 0.5 + (a.seed ?? 0) * 7) > 0 ? 1 : -1;
+        neck.rotation.set(0.3, side * 1.9, 0);
+        head.rotation.set(0.6 + 0.15 * Math.sin(t * 9), 0, 0);
+        break;
+      }
+      case 'alert': {
+        // neck up, still, watching
+        neck.rotation.x = -0.3;
+        head.position.y += 0.04 * L;
+        break;
+      }
+      default:
+        // looking round now and then, in quick turns of the head
+        head.rotation.y = 0.7 * Math.sin(Math.floor(t * 0.7 + (a.seed ?? 0) * 13) * 2.3);
+    }
+  }
+  if (fold)
+    for (const w of wings) {
+      const s = w.sgn;
+      // (along its back and flank: the arm drawn in, the feathers stacked, the hand back over the rump)
+      w.shoulder.rotation.set(B.fold[0], s * B.fold[1], s * B.fold[2]);
+      w.arm.scale.set(0.45, 1, 0.6);
+      w.handM.scale.z = 0.7;
+      w.hand.position.x = s * w.aLen * 0.45;
+      w.hand.rotation.set(0, s * 0.12, s * 0.05);
+      for (const m of w.mats) m.userData.U.uFold.value = 1;
+    }
+}
+
 export class AnimalRenderer {
   constructor(parent) {
     this.parent = parent;
     this.figs = new Map();
   }
-  update(world, time, dt) {
+  /**
+   * eye: the camera (in the world's frame). Far off they are drawn cheaply: built only once they
+   * come within sight, their fur in fewer shells, no shadows; beyond HIDE_AT (by their kind) not
+   * at all; a mouse in its nest neither.
+   */
+  update(world, time, dt, eye = null) {
     const A = world?.animals ?? [];
     const seen = new Set();
     for (const a of A) {
+      seen.add(a);
       let F = this.figs.get(a);
+      const kind = SPECIES[a.species]?.kind ?? 'feline';
+      const d = eye ? Math.hypot(eye.x - a.p[0], eye.y - a.p[1], eye.z - a.p[2]) : 0;
+      if (d > (HIDE_AT[kind] ?? 90) * (a.size ?? 1) ** 0.5 || a.hidden) {
+        if (F) F.root.visible = false;
+        continue;
+      }
       if (!F) {
         F = buildAnimal(a.species, a.coat, a.size ?? 1);
+        F.shells = [];
+        F.root.traverse((o) => o.isInstancedMesh && F.shells.push(o));
+        F.casters = [];
+        F.root.traverse((o) => o.isMesh && o.castShadow && F.casters.push(o));
         this.parent.add(F.root);
         this.figs.set(a, F);
       }
-      seen.add(a);
+      F.root.visible = true;
+      // (fewer shells of fur, and no shadow, the farther off)
+      const lod = d < 12 ? 0 : d < 30 ? 1 : 2;
+      if (F.lod !== lod) {
+        F.lod = lod;
+        for (const m of F.shells) m.count = [SHELLS, 4, 2][lod];
+        for (const m of F.casters) m.castShadow = lod < 2 && !(kind === 'mouse' || (kind === 'bird' && lod > 0));
+      }
+      if (F.world) {
+        // (a snake: its body in the world's frame, rebuilt along where it lies)
+        poseSnake(F, a, time, dt);
+        continue;
+      }
       F.root.position.set(a.p[0], a.p[1], a.p[2]);
-      F.root.rotation.set(a.dead ? 0 : (a.pitch ?? 0), a.yaw ?? 0, a.dead ? Math.PI / 2 : 0, 'YXZ');
+      F.root.rotation.set(a.dead ? 0 : (a.pitch ?? 0), a.yaw ?? 0, a.dead ? Math.PI / 2 : a.air ? (a.roll ?? 0) : 0, 'YXZ');
       poseAnimal(F, a.dead ? { species: a.species, anim: 'lie', speed: 0 } : a, time, dt);
     }
     for (const [a, F] of this.figs)

@@ -1,5 +1,6 @@
 import { SPECIES } from '../models/animal.js';
 import { emitSound } from '../ai/perception.js';
+import { MAT } from './materials.js';
 
 /**
  * Animals (models/animal.js): cats and their kin (a house cat, a tiger, a leopard, a lion),
@@ -19,6 +20,20 @@ import { emitSound } from '../ai/perception.js';
  *  - A big cat set to hunt (a.hunts): picks the nearest man, stalks him (low and slow) from
  *    downwind (circling round to where the wind carries his scent to it, so he cannot smell it),
  *    charges from close, pounces and bites: you (w.playerHits) or an agent (sim.ai.damage), held.
+ *  - Mice: they keep to the walls and under cover, scurry in darts and freeze between them,
+ *    sniff, sit up to wash their faces; frightened, they run for their nest (home) and are gone
+ *    into it (a.hidden) till it is quiet.
+ *  - Snakes (an adder, a grass snake): they bask stretched out on their warm stones, lie coiled,
+ *    slither (a travelling wave down the body, its speed and its sweep with the snake's speed:
+ *    slither()); they feel a man's footsteps: they slither off into cover; a viper a man has come
+ *    too close to coils, rises and strikes (its bite: you hit and slowed, an agent hurt), but it
+ *    never follows him.
+ *  - Birds (a crow, a gull, a pigeon, a buzzard): on the ground they walk (a crow hops), peck,
+ *    preen; they perch on walls, roofs and branches; they take off, flap, glide, land; a buzzard
+ *    soars in circles on the thermals. A flock (the birds of one object) lifts off together at a
+ *    shot or a man come close, wheels round and settles again elsewhere (w.flocks).
+ *  - Far from you and the camera (w.eye, set by the view) they think less often (LOD below): a
+ *    bird in the air glides on along its way between.
  * w.animals: [{ p, home, yaw, species, coat, size, range, hunts, speed, anim, pitch, … }].
  */
 const TAU = Math.PI * 2;
@@ -26,25 +41,65 @@ const LOUD_DB = 110; // (a shot, a blast, a roar: they all scatter)
 const LOUD_KINDS = new Set(['gunshot', 'explosion', 'grenade', 'rocket', 'flashbang', 'eruption', 'crash', 'roar', 'canister', 'catapult']);
 
 export const gaitsOf = (species) => (SPECIES[species] ?? SPECIES.cat).gaits;
-/** Its gait by its speed: a cat walks, trots, runs (bounds); a squirrel walks or bounds; a rabbit hops or runs. */
+/**
+ * Its gait by its speed: a cat walks, trots, runs (bounds); a squirrel walks or bounds; a rabbit
+ * hops or runs; a mouse walks or scurries (quick little steps) or runs (bounds); a snake slithers;
+ * a bird walks, hops (a crow) or runs, and past its running speed it flies.
+ */
 export function gaitOf(species, v) {
   const S = SPECIES[species] ?? SPECIES.cat;
   const G = S.gaits;
+  if (S.kind === 'snake') return v < 0.02 ? 'stand' : 'slither';
   if (v < 0.08) return 'stand';
+  if (S.kind === 'bird') return v > G.run * 1.2 ? 'fly' : v < (G.walk + G.trot) / 2 ? 'walk' : S.hops ? 'hop' : 'run';
+  if (S.kind === 'mouse') return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.run) / 2 ? 'scurry' : 'run';
   if (S.kind === 'rabbit') return v < (G.trot + G.run) / 2 ? 'hop' : 'run';
   if (S.kind === 'squirrel') return v < (G.walk + G.trot) / 2 ? 'walk' : 'bound';
   return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.run) / 2 ? 'trot' : 'run';
 }
 
-/** Every step: each animal's senses, fears and acts. */
+/**
+ * How often an animal thinks by how far it is from the nearest eye (you, the camera): every step
+ * near, every 2nd, 4th, 8th, 16th step farther off (its time saved up for when it does). No eye
+ * (a test, a world nobody looks at): every step.
+ */
+export const LOD = [[30, 1], [60, 2], [100, 4], [160, 8], [Infinity, 16]];
+export const lodOf = (d) => LOD.find(([r]) => d < r)[1];
+
+/** Every step: each animal's senses, fears and acts (far ones less often). */
 export function stepAnimals(sim, dt) {
   const w = sim.world;
   if (!w.animals?.length) return;
+  const eyes = eyesOf(sim);
   for (const a of w.animals) {
     if (a.dead) continue;
-    a.t = (a.t ?? 0) + dt;
-    think(sim, a, dt);
+    a.lodDt = (a.lodDt ?? 0) + dt;
+    if (eyes.length) {
+      let d = Infinity;
+      for (const e of eyes) d = Math.min(d, Math.hypot(e[0] - a.p[0], e[1] - a.p[1], e[2] - a.p[2]));
+      a.lod = lodOf(d);
+      a.lodN = (a.lodN ?? 0) + 1;
+      if (a.lodN < a.lod && !a.leap && !a.strike) {
+        // (not its turn: a bird in the air glides on along its way)
+        if (a.air && a.vel) for (let k = 0; k < 3; k++) a.p[k] += a.vel[k] * dt;
+        continue;
+      }
+    } else a.lod = 1;
+    const step = Math.min(a.lodDt, 0.5);
+    a.lodDt = 0;
+    a.lodN = 0;
+    a.t = (a.t ?? 0) + step;
+    think(sim, a, step);
   }
+}
+
+/** The eyes on the world: you (walking) and the camera (w.eye, from the view). */
+function eyesOf(sim) {
+  const out = [];
+  const pl = sim.ai?.player;
+  if (pl?.p) out.push(pl.p);
+  if (sim.world.eye) out.push(sim.world.eye);
+  return out;
 }
 
 /** The people: the soldiers and guards, and you. */
@@ -131,13 +186,16 @@ function think(sim, a, dt) {
   const now = w.time ?? 0;
   if (!a.grounded) {
     // (on the ground where it was placed)
-    const fy = sim.ai?.floorAt?.(a.p[0], a.p[2], a.p[1] + 2.5);
+    const fy = sim.ai?.floorAt?.(a.p[0], a.p[2], a.p[1] + (S.kind === 'mouse' ? 0.6 : 2.5)); // (a mouse set down indoors: the floor under it, not the roof)
     if (fy != null) a.p[1] = fy;
     a.grounded = true;
   }
   a.speed = 0;
   a.pitch = 0;
   a.anim = 'stand';
+  a.hidden = false;
+  if (S.kind === 'bird') return birdThink(sim, a, S, dt);
+  if (S.kind === 'snake') return snakeThink(sim, a, S, dt);
   if (a.leap) return leapStep(sim, a, S, dt);
   if (a.tree) return treeStep(sim, a, S, dt);
   if (a.hunts && huntThink(sim, a, S, dt)) return;
@@ -177,6 +235,7 @@ function alertStep(sim, a, S, dt) {
       }
     } else a.anim = 'freeze';
   } else if (S.kind === 'squirrel') a.anim = 'sitUp';
+  else if (S.kind === 'mouse') a.anim = 'freeze';
   else a.anim = a.species === 'cat' ? 'crouch' : 'stand';
   a.flick = true;
 }
@@ -191,6 +250,7 @@ function flee(sim, a, S, dt, t) {
   const dist = Math.hypot(dx, dz) || 1e-3;
   const away = [dx / dist, dz / dist];
   const run = S.gaits.run * (a.size ?? 1);
+  if (S.flee === 'nest') return mouseFlee(sim, a, S, dt, t, away);
   if (S.flee === 'tree' && F.tree !== false) {
     // a squirrel: to the nearest tree, and up it
     if (F.tree === undefined) F.tree = nearestTree(w, a.p, 30) ?? false;
@@ -222,7 +282,7 @@ function flee(sim, a, S, dt, t) {
       if (L < 0.7 || F.hidden) {
         F.hidden = true;
         a.yaw = turnTo(a.yaw, Math.atan2(-away[0], -away[1]), dt * 3);
-        a.anim = S.kind === 'rabbit' ? 'freeze' : S.kind === 'squirrel' ? 'sitUp' : 'crouch';
+        a.anim = S.kind === 'rabbit' ? 'freeze' : S.kind === 'squirrel' ? 'sitUp' : S.kind === 'snake' ? 'coil' : 'crouch';
         if (t && t.d < S.alertAt) F.until = Math.max(F.until, now + S.calm * 0.5);
         return;
       }
@@ -263,7 +323,12 @@ function idle(sim, a, S, dt) {
   const A = a.act;
   if (A.goal) {
     const dd = Math.hypot(A.goal[0] - a.p[0], A.goal[2] - a.p[2]);
-    if (dd > 0.25 && !(A.kind === 'up' && Math.abs(A.goal[1] - a.p[1]) < 0.1 && dd < 0.6)) {
+    if (dd > (S.kind === 'mouse' ? 0.08 : 0.25) && !(A.kind === 'up' && Math.abs(A.goal[1] - a.p[1]) < 0.1 && dd < 0.6)) {
+      // (a mouse in darts: a dash, then frozen still a moment, sniffing)
+      if (S.kind === 'mouse' && dart(a, now)) {
+        a.anim = 'freeze';
+        return;
+      }
       move(sim, a, A.goal, A.speed, dt, S);
       a.anim = S.kind === 'rabbit' && A.kind === 'graze' ? 'move' : 'move';
       if (a.speed < 0.02) A.stuck = (A.stuck ?? 0) + dt;
@@ -274,6 +339,7 @@ function idle(sim, a, S, dt) {
     A.until = Math.min(A.until, now + (A.then ? A.stay ?? 6 : 0.5));
   }
   a.anim = A.then ?? 'stand';
+  if (A.then === 'hide') a.hidden = true;
   if (A.then === 'stand' || A.then === 'sit') a.flick = Math.sin(a.t * 0.7 + (a.seed ?? 0) * 9) > 0.6;
 }
 
@@ -290,6 +356,14 @@ function nextAct(sim, a, S, now) {
     return [a.p[0] + Math.cos(ang) * r, a.p[1], a.p[2] + Math.sin(ang) * r];
   };
   const G = S.gaits;
+  if (S.kind === 'mouse') {
+    // along the walls (or under something), in darts; nosing about; washing its face; back into its nest a while
+    if (R < 0.45) return { kind: 'scurry', goal: wallSpot(sim, a, Math.max(1.5, range)) ?? near(0.5 + Math.random() * 2), speed: Math.random() < 0.5 ? G.run * 0.7 : G.trot, then: 'sniff', stay: 1 + Math.random() * 2.5, until: now + 20 };
+    if (R < 0.65) return { kind: 'forage', goal: near(0.2 + Math.random() * 0.8), speed: G.walk, then: 'graze', stay: 2 + Math.random() * 4, until: now + 15 };
+    if (R < 0.78) return { kind: 'groom', then: 'groom', until: now + 2 + Math.random() * 3 };
+    if (R < 0.9) return { kind: 'nest', goal: home.slice(), speed: G.trot, then: 'hide', stay: 6 + Math.random() * 14, until: now + 40 };
+    return { kind: 'still', then: 'freeze', until: now + 0.8 + Math.random() * 1.5 };
+  }
   if (S.kind === 'rabbit') {
     if (R < 0.5) return { kind: 'graze', goal: near(0.6 + Math.random() * 1.5), speed: G.walk, then: 'graze', stay: 4 + Math.random() * 6, until: now + 30 };
     if (R < 0.75) return { kind: 'hop', goal: roam(), speed: G.trot, then: 'sitUp', stay: 2, until: now + 30 };
@@ -562,7 +636,7 @@ function move(sim, a, goal, speed, dt, S) {
   const s = Math.min(L, speed * dt);
   const nx = a.p[0] + (dx / L) * s, nz = a.p[2] + (dz / L) * s;
   const ai = sim.ai;
-  const step = S.kind === 'feline' ? 0.45 : 0.3;
+  const step = S.kind === 'feline' ? 0.45 : S.kind === 'snake' ? 0.6 : S.kind === 'mouse' ? 0.2 : 0.3; // (a snake slides up over a stone)
   const clear = Math.min(0.45, S.shoulder * 0.7);
   const fy = ai?.floorAt ? ai.floorAt(nx, nz, a.p[1] + step + 0.05) : a.p[1];
   const blocked = fy == null || fy - a.p[1] > step || (ai?.solidAt && ai.solidAt(nx, (fy ?? a.p[1]) + clear, nz));
@@ -610,4 +684,592 @@ function turnTo(yaw, want, k) {
   while (d > Math.PI) d -= TAU;
   while (d < -Math.PI) d += TAU;
   return yaw + d * Math.min(1, k);
+}
+
+/* ─────────────────────────────── the mice ─────────────────────────────── */
+
+/** A mouse on its way somewhere goes in darts: a dash, then still a moment. true: still now. */
+function dart(a, now) {
+  if (!a.dart || now >= a.dart.until) {
+    const still = !(a.dart?.still ?? true);
+    a.dart = { still, until: now + (still ? 0.25 + Math.random() * 0.7 : 0.35 + Math.random() * 1.1) };
+  }
+  return a.dart.still;
+}
+
+/** Up against a wall (something solid beside it at its height) or under something, within r of home: a spot, or null. */
+function wallSpot(sim, a, r) {
+  const ai = sim.ai;
+  if (!ai?.floorAt || !ai.solidAt) return null;
+  const home = a.home ?? a.p;
+  for (let k = 0; k < 14; k++) {
+    const ang = Math.random() * TAU, d = Math.sqrt(Math.random()) * r;
+    const x = home[0] + Math.cos(ang) * d, z = home[2] + Math.sin(ang) * d;
+    const fy = ai.floorAt(x, z, a.p[1] + 0.3);
+    if (fy == null || Math.abs(fy - a.p[1]) > 0.35) continue;
+    if (snug(ai, x, fy, z)) return [x, fy, z];
+  }
+  return null;
+}
+/** Something solid against it (a wall at its side) or over it (a bench, a shelf, the eaves). */
+const snug = (ai, x, y, z) => [[0.22, 0], [-0.22, 0], [0, 0.22], [0, -0.22]].some(([dx, dz]) => ai.solidAt(x + dx, y + 0.05, z + dz)) || [0.3, 0.7, 1.1].some((h) => ai.solidAt(x, y + h, z));
+
+/** A mouse frightened: to its nest (home) if it is near, else to the nearest snug spot, and into it (gone: a.hidden). */
+function mouseFlee(sim, a, S, dt, t, away) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  const F = a.fear;
+  if (F.cover === undefined) {
+    const home = a.home ?? a.p;
+    F.cover = Math.hypot(home[0] - a.p[0], home[2] - a.p[2]) < 25 ? home.slice() : wallSpot(sim, { p: a.p, home: a.p }, 5) ?? [a.p[0] + away[0] * 6, a.p[1], a.p[2] + away[1] * 6];
+  }
+  const L = Math.hypot(F.cover[0] - a.p[0], F.cover[2] - a.p[2]);
+  if (L < 0.15 || F.hidden) {
+    F.hidden = true;
+    a.hidden = true;
+    a.anim = 'hide';
+    if (t && t.d < S.alertAt) F.until = Math.max(F.until, now + S.calm * 0.5);
+    return;
+  }
+  move(sim, a, F.cover, S.gaits.run * (a.size ?? 1), dt, S);
+  a.anim = 'move';
+  if (a.speed < 0.02) F.stuck = (F.stuck ?? 0) + dt;
+  if ((F.stuck ?? 0) > 1.5) (F.cover = wallSpot(sim, { p: a.p, home: a.p }, 2) ?? a.p.slice()), (F.stuck = 0);
+}
+
+/* ─────────────────────────────── the snakes ─────────────────────────────── */
+
+/**
+ * How a snake slithers at speed v: a wave travelling back down its body (its wavelength along the
+ * body, amp its sweep to either side, hz how many waves a second pass a point of it): the wave goes
+ * back as fast as the snake goes forward, so its body runs along its own track; the sweep wider the
+ * faster it goes.
+ */
+export function slither(species, v) {
+  const S = SPECIES[species] ?? SPECIES.adder;
+  const L = S.length ?? 0.7;
+  const k = Math.min(1, Math.max(0, v) / S.gaits.run);
+  const wavelength = L * (0.42 + 0.08 * k);
+  return { wavelength, amp: v < 0.02 ? 0 : L * (0.035 + 0.075 * k), hz: v / wavelength };
+}
+
+/** The nearest man to a snake (it feels his footsteps within alertAt, sees no farther than its sight): { man, d } or null. */
+function feltMan(sim, a, S) {
+  let best = null;
+  for (const m of people(sim)) {
+    const d = Math.hypot(m.p[0] - a.p[0], m.p[2] - a.p[2]);
+    if (d < Math.max(S.alertAt, S.sight) && Math.abs(m.p[1] - a.p[1]) < 3 && (!best || d < best.d)) best = { man: m, d };
+  }
+  return best;
+}
+
+/** A snake's day and its fear: bask, coil, slither; slither off from a man; a viper come too close coils, rises and strikes. */
+function snakeThink(sim, a, S, dt) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  a.tongue = false;
+  if (a.strike) return strikeStep(sim, a, S, dt);
+  const t = feltMan(sim, a, S);
+  const boom = loudNoise(sim, a);
+  if (boom && !a.defend) scare(a, boom.p, now, S.calm);
+  if (t && t.d < S.alertAt) {
+    a.seen = { p: t.man.p.slice(), t: now };
+    if (S.venom && (t.d < S.strikeAt || (a.defend && t.d < S.fleeAt))) {
+      // too close to get away: it stands its ground, coiled, its head up, facing him
+      if (!a.defend) a.defend = { since: now };
+      a.defend.man = t.man;
+      a.defend.until = now + 2.5;
+      a.fear = null;
+    } else if (t.d < S.fleeAt && !a.defend) scare(a, t.man.p, now, S.calm);
+    else if (!a.fear && !a.defend) {
+      if (!a.alert) a.alert = { start: now };
+      a.alert.until = now + 3;
+      a.alert.man = t.man;
+    }
+  }
+  if (a.defend && now < a.defend.until) return defendStep(sim, a, S, dt, t);
+  if (a.defend) {
+    // he has backed off: now it slips away
+    scare(a, a.defend.man.p, now, S.calm * 0.6);
+    a.defend = null;
+  }
+  if (a.fear && now < a.fear.until) {
+    flee(sim, a, S, dt, t);
+    a.wave = (a.wave ?? 0) + a.speed * dt;
+    return;
+  }
+  a.fear = null;
+  if (a.alert && now < a.alert.until) {
+    // still, its head a little up, the tongue flicking: tasting the air for him
+    a.anim = 'alert';
+    a.tongue = true;
+    a.yaw = turnTo(a.yaw, Math.atan2(a.alert.man.p[0] - a.p[0], a.alert.man.p[2] - a.p[2]), dt * 0.8);
+    return;
+  }
+  a.alert = null;
+  snakeIdle(sim, a, S, dt);
+  a.wave = (a.wave ?? 0) + a.speed * dt;
+}
+
+/** Coiled, the head up in an S, facing him; it strikes when he is within its reach (and does not follow him). */
+function defendStep(sim, a, S, dt, t) {
+  const now = sim.world.time ?? 0;
+  const m = a.defend.man;
+  a.anim = 'rise';
+  a.tongue = Math.sin(now * 9) > 0.3;
+  a.yaw = turnTo(a.yaw, Math.atan2(m.p[0] - a.p[0], m.p[2] - a.p[2]), dt * 5);
+  const d = Math.hypot(m.p[0] - a.p[0], m.p[2] - a.p[2]);
+  if (d < S.strikeAt && now >= (a.strikeReady ?? 0) && now - a.defend.since > 0.35) {
+    a.strike = { t: 0, T: 0.55, man: m, bit: false };
+    emitSound(sim.world, { pos: a.p.slice(), loudness_dB: 50, kind: 'hiss', source: a });
+  }
+}
+
+/** The strike: the head shot out at him and back (strikeF 0..1..0), a bite if he is within its reach. */
+function strikeStep(sim, a, S, dt) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  const K = a.strike;
+  K.t += dt;
+  const f = Math.min(1, K.t / K.T);
+  a.strikeF = f < 0.35 ? f / 0.35 : 1 - (f - 0.35) / 0.65;
+  a.anim = 'strike';
+  const m = K.man;
+  if (!K.bit && f >= 0.3) {
+    K.bit = true;
+    const d = Math.hypot(m.p[0] - a.p[0], m.p[2] - a.p[2]);
+    if (d < S.reach + 0.3 && !m.dead) {
+      a.bites = (a.bites ?? 0) + 1;
+      if (m.isPlayer) {
+        (w.playerHits ??= []).push({ zone: 'legs', time: now, from: a.p.slice(), weapon: 'bite', venom: !!S.venom });
+        w.playerBitten = now + 0.8; // (it slows you: walk/walk.js; not w.playerHeld, a dragon's jaws)
+      } else {
+        if (sim.ai?.damage) sim.ai.damage(m, S.venom ?? 5);
+        else m.health = (m.health ?? 100) - (S.venom ?? 5);
+        m.stunnedUntil = Math.max(m.stunnedUntil ?? 0, now + 0.6);
+      }
+    }
+  }
+  if (f >= 1) {
+    a.strike = null;
+    a.strikeF = 0;
+    a.strikeReady = now + 1.1;
+    a.anim = 'rise';
+  }
+}
+
+/** A snake's day: basking stretched out on its warm stone, lying coiled, slithering about its range and back to its stone. */
+function snakeIdle(sim, a, S, dt) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  if (!a.act || now >= a.act.until) {
+    const R = Math.random();
+    const home = a.home ?? a.p;
+    const G = S.gaits;
+    const sun = sunUp(sim);
+    const range = Math.min(a.range ?? 6, 8);
+    if (R < (sun ? 0.4 : 0.15)) a.act = { kind: 'bask', goal: Math.hypot(home[0] - a.p[0], home[2] - a.p[2]) > 0.6 ? home.slice() : null, speed: G.walk, then: 'bask', stay: 20 + Math.random() * 40, until: now + 90 };
+    else if (R < 0.65) a.act = { kind: 'coil', then: 'coil', until: now + 15 + Math.random() * 30 };
+    else {
+      const ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * range;
+      a.act = { kind: 'roam', goal: [home[0] + Math.cos(ang) * r, a.p[1], home[2] + Math.sin(ang) * r], speed: G.walk + Math.random() * (G.trot - G.walk), then: Math.random() < 0.5 ? 'coil' : 'bask', stay: 10 + Math.random() * 20, until: now + 60 };
+    }
+  }
+  const A = a.act;
+  if (A.goal) {
+    const dd = Math.hypot(A.goal[0] - a.p[0], A.goal[2] - a.p[2]);
+    if (dd > 0.15) {
+      move(sim, a, A.goal, A.speed, dt, S);
+      a.anim = 'move';
+      if (a.speed < 0.01) A.stuck = (A.stuck ?? 0) + dt;
+      if ((A.stuck ?? 0) > 3) A.goal = null;
+      return;
+    }
+    A.goal = null;
+    A.until = Math.min(A.until, now + (A.stay ?? 10));
+  }
+  a.anim = A.then ?? 'coil';
+  a.tongue = Math.sin(a.t * 0.6 + (a.seed ?? 0) * 11) > 0.92;
+}
+
+/** Is the sun up (the sky's clock of its weather, sim/sky.js: 7 till 19 h; no clock: yes)? */
+function sunUp(sim) {
+  const h = sim.weather?.time;
+  return h == null || (h > 7 && h < 19);
+}
+
+/* ─────────────────────────────── the birds ─────────────────────────────── */
+
+const G_ACC = 9.81;
+
+/** The ground (or the roof, the wall's top) under x, z from y down: its top, or null (off the world, or water). */
+export function groundAt(w, x, z, y = w.size[1]) {
+  if (x < 0 || z < 0 || x >= w.size[0] || z >= w.size[2]) return null;
+  const h = w.h;
+  for (let yy = Math.min(y, w.size[1] - h * 0.5); yy > 0; yy -= h) {
+    const i = w.voxelAt(x, yy, z);
+    if (i < 0) continue;
+    const m = w.mat[i];
+    if (m === 0) continue;
+    return m === MAT.water ? null : (Math.floor(yy / h) + 1) * h;
+  }
+  return null;
+}
+
+/** How a bird's wings go: beats a second (0: held out, gliding or soaring; folded on the ground) and their sweep (rad). */
+export function wingbeat(species, anim) {
+  const S = SPECIES[species] ?? SPECIES.crow;
+  switch (anim) {
+    case 'takeoff':
+      return { hz: S.flap * 1.35, amp: 1.25 };
+    case 'flap':
+      return { hz: S.flap, amp: 0.85 };
+    case 'land':
+      return { hz: S.flap * 1.2, amp: 0.7 };
+    case 'glide':
+    case 'soar':
+      return { hz: 0, amp: 0 };
+    default:
+      return { hz: 0, amp: 0, folded: true };
+  }
+}
+
+/** The flock of a bird: the birds of its object, of its species (w.flocks). */
+function flockOf(w, a) {
+  const key = a.flockKey ?? (a.flockKey = `${a.owner ?? 'x'}:${a.species}`);
+  const fl = (w.flocks ??= {});
+  if (!fl[key]) fl[key] = { key, members: w.animals.filter((b) => !b.dead && `${b.owner ?? 'x'}:${b.species}` === key), alarm: -1e9, plan: null, nextMove: (w.time ?? 0) + 30 + Math.random() * 60 };
+  return fl[key];
+}
+
+/** Keep p inside the world's ground plan (margin m). */
+const inside = (w, x, z, m = 1.5) => [Math.max(m, Math.min(w.size[0] - m, x)), Math.max(m, Math.min(w.size[2] - m, z))];
+
+/**
+ * Somewhere for a bird (its flock) to settle: on the ground, or up high (a roof, a wall's top, a
+ * branch: by how much it perches), within reach of `centre`, at least minD from `avoid`: { p, perch } or null.
+ */
+function birdSite(sim, a, S, centre, reach, avoid, minD) {
+  const w = sim.world;
+  const base = a.home?.[1] ?? a.p[1];
+  const high = Math.random() < (S.perches ?? 0.4);
+  let best = null;
+  if (high && w.trees?.length && Math.random() < 0.5) {
+    // a branch in a crown
+    for (const t of w.trees) {
+      if (t.burnt || !t.segs?.length) continue;
+      const foot = t.segs[0].a;
+      const d = Math.hypot(foot[0] - centre[0], foot[2] - centre[2]);
+      if (d > reach || (avoid && Math.hypot(foot[0] - avoid[0], foot[2] - avoid[2]) < minD)) continue;
+      const br = t.segs.filter((s) => !s.trunk && s.a[1] - foot[1] > 2 && s.a[1] - foot[1] < 9);
+      if (!br.length) continue;
+      const s = br[Math.floor(Math.random() * br.length)];
+      const f = 0.4 + 0.3 * Math.random();
+      const p = [s.a[0] + (s.b[0] - s.a[0]) * f, s.a[1] + (s.b[1] - s.a[1]) * f + (s.r ?? 0.05), s.a[2] + (s.b[2] - s.a[2]) * f];
+      const score = Math.random();
+      if (!best || score > best.score) best = { p, perch: 'branch', score };
+    }
+    if (best) return best;
+  }
+  for (let k = 0; k < 24; k++) {
+    const ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * reach;
+    const [x, z] = inside(w, centre[0] + Math.cos(ang) * r, centre[2] + Math.sin(ang) * r, 2);
+    if (avoid && Math.hypot(x - avoid[0], z - avoid[2]) < minD) continue;
+    const y = groundAt(w, x, z);
+    if (y == null) continue;
+    // (a roof, a wall's top: well above the ground near it)
+    const up = y - Math.min(base, groundAt(w, x, z, y - 1.2) ?? y);
+    const isHigh = up > 1.2;
+    const score = (isHigh === high ? 1 : 0) + 0.3 * Math.random() - (avoid ? 0 : r / reach) * 0.2;
+    if (!best || score > best.score) best = { p: [x, y, z], perch: isHigh ? 'high' : null, score };
+  }
+  return best;
+}
+
+/** A flock member's own spot round the flock's site (on the same roof, the same branch's tree). */
+function memberSpot(sim, site, b, i) {
+  const w = sim.world;
+  if (site.perch === 'branch') return { p: [site.p[0] + Math.sin(i * 2.4) * 0.3 * Math.min(i, 3), site.p[1], site.p[2] + Math.cos(i * 2.4) * 0.3 * Math.min(i, 3)], perch: 'branch' };
+  for (const r of [0.5 + 0.35 * i, 0.4 + 0.15 * i, 0.25]) {
+    const ang = i * 2.39996 + (b.seed ?? 0) * 3;
+    const [x, z] = inside(w, site.p[0] + Math.cos(ang) * Math.min(r, 4), site.p[2] + Math.sin(ang) * Math.min(r, 4), 1);
+    const y = groundAt(w, x, z, site.p[1] + 0.6);
+    if (y != null && Math.abs(y - site.p[1]) < 0.4) return { p: [x, y, z], perch: site.perch };
+  }
+  return { p: site.p.slice(), perch: site.perch };
+}
+
+/** Off the ground (or its perch): up and away, wings beating hard. */
+function takeOff(a, S, away, then) {
+  const up = 2.2 + Math.random();
+  const v0 = 2 + Math.random();
+  a.mode = 'air';
+  a.air = true;
+  a.vel = [away[0] * v0, up, away[1] * v0];
+  a.flight = { kind: 'takeoff', t: 0, then };
+  a.perch = null;
+}
+
+/** A bird's day and its fright (on the ground, perched, or in the air). */
+function birdThink(sim, a, S, dt) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  const F = flockOf(w, a);
+  if (!a.mode) {
+    a.vel = [0, 0, 0];
+    a.nest = (a.home ?? a.p).slice(); // (where its flock keeps to: round where it was set down)
+    if (a.aloft) {
+      // in the air from the start: a buzzard on its thermal, the others on their way
+      const g = groundAt(w, a.p[0], a.p[2]) ?? a.p[1];
+      a.p[1] = g + (S.soars ? 28 + (a.seed ?? 0.5) * 14 : 10);
+      a.mode = 'air';
+      a.air = true;
+      const yaw = a.yaw ?? 0;
+      a.vel = [Math.sin(yaw) * S.fly * 0.8, 0, Math.cos(yaw) * S.fly * 0.8];
+      a.flight = S.soars ? soarPlan(w, a, S, a.p) : { kind: 'go', goal: [a.p[0], a.p[1], a.p[2]] };
+    } else a.mode = 'ground';
+  }
+  if (a.mode === 'air') return birdFly(sim, a, S, dt, F);
+  // on the ground, on its perch: a fright lifts the flock; a man near enough is watched, walked away from
+  a.air = false;
+  const boom = loudNoise(sim, a);
+  const t = sense(sim, a);
+  const near = t && t.d < S.fleeAt * (a.perch ? 0.6 : 1);
+  if (boom || near) {
+    if (now - F.alarm > 3) {
+      F.alarm = now;
+      F.from = (boom ? boom.p : t.man.p).slice();
+      F.plan = null;
+    }
+  }
+  if (now - F.alarm < 3 && (a.landed ?? -1e9) < F.alarm) {
+    // the flock goes up: each a moment after the first (it sees the others go)
+    a.lift ??= now + (a === F.members[0] ? 0 : 0.05 + Math.random() * 0.45);
+    if (now >= a.lift) {
+      a.lift = null;
+      const aw = F.from ? horiz(a.p[0] - F.from[0], a.p[2] - F.from[2]) : [Math.sin(a.yaw ?? 0), Math.cos(a.yaw ?? 0)];
+      return takeOff(a, S, aw, 'wheel');
+    }
+  }
+  // a buzzard rested a while goes up to soar again
+  if (S.soars && now - (a.landed ?? -1e9) > 30 + (a.seed ?? 0.5) * 40 && F.members.length === 1) return takeOff(a, S, [Math.sin(a.yaw ?? 0), Math.cos(a.yaw ?? 0)], 'soar');
+  // the flock moves on now and then, all together (a short wheel, somewhere else)
+  if (now >= F.nextMove && a === F.members[0] && F.members.every((b) => b.mode !== 'air')) {
+    F.nextMove = now + 40 + Math.random() * 80;
+    F.alarm = now;
+    F.from = null;
+    F.plan = null;
+    F.calm = true;
+  }
+  if (t && t.d < S.alertAt) {
+    // watching him: head up; on the ground it walks off a little way from him
+    a.yaw = turnTo(a.yaw, Math.atan2(t.man.p[0] - a.p[0], t.man.p[2] - a.p[2]), dt * 3);
+    a.anim = 'alert';
+    if (!a.perch && t.d < S.fleeAt * 1.6) {
+      const aw = horiz(a.p[0] - t.man.p[0], a.p[2] - t.man.p[2]);
+      move(sim, a, [a.p[0] + aw[0], a.p[1], a.p[2] + aw[1]], S.gaits.walk * 1.3, dt, S);
+      a.anim = a.speed > 0.05 ? 'move' : 'alert';
+    }
+    return;
+  }
+  birdIdle(sim, a, S, dt);
+}
+
+/** Its day, at rest: walking about and pecking, hopping (a crow), preening, looking round; perched, it preens and looks. */
+function birdIdle(sim, a, S, dt) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  if (!a.act || now >= a.act.until) {
+    const R = Math.random();
+    const G = S.gaits;
+    if (a.perch) a.act = R < 0.35 ? { kind: 'preen', then: 'preen', until: now + 2 + Math.random() * 4 } : { kind: 'look', then: 'stand', until: now + 3 + Math.random() * 6 };
+    else if (R < 0.45) {
+      const ang = Math.random() * TAU, r = 0.4 + Math.random() * 2.5;
+      const home = a.home ?? a.p;
+      // (wandering, but drawn back towards where it settled)
+      const back = Math.hypot(home[0] - a.p[0], home[2] - a.p[2]) > (a.range ?? 10) ? horiz(home[0] - a.p[0], home[2] - a.p[2]) : [0, 0];
+      const hop = S.hops && Math.random() < 0.35;
+      a.act = { kind: 'walk', goal: [a.p[0] + Math.cos(ang) * r + back[0] * 2, a.p[1], a.p[2] + Math.sin(ang) * r + back[1] * 2], speed: hop ? G.trot : G.walk, then: 'peck', stay: 1 + Math.random() * 3, until: now + 12 };
+    } else if (R < 0.7) a.act = { kind: 'peck', then: 'peck', until: now + 1.5 + Math.random() * 4 };
+    else if (R < 0.85) a.act = { kind: 'preen', then: 'preen', until: now + 2 + Math.random() * 4 };
+    else a.act = { kind: 'look', then: 'stand', until: now + 2 + Math.random() * 4 };
+  }
+  const A = a.act;
+  if (A.goal) {
+    const dd = Math.hypot(A.goal[0] - a.p[0], A.goal[2] - a.p[2]);
+    if (dd > 0.1) {
+      move(sim, a, A.goal, A.speed, dt, S);
+      a.anim = 'move';
+      if (a.speed < 0.02) A.stuck = (A.stuck ?? 0) + dt;
+      if ((A.stuck ?? 0) > 1.5) A.goal = null;
+      return;
+    }
+    A.goal = null;
+    A.until = Math.min(A.until, now + (A.stay ?? 2));
+  }
+  a.anim = A.then ?? 'stand';
+}
+
+/** A buzzard's thermal: a circle round c (a wide one, high up), turning one way. */
+function soarPlan(w, a, S, c) {
+  const [x, z] = inside(w, c[0], c[2], 6);
+  const g = groundAt(w, x, z) ?? a.home?.[1] ?? a.p[1];
+  const R = Math.min(18, Math.max(8, Math.min(w.size[0], w.size[2]) / 2 - 2));
+  return { kind: 'soar', c: [x, g + 26 + (a.seed ?? 0.5) * 16, z], R, dir: (a.seed ?? 0.5) > 0.5 ? 1 : -1, until: (w.time ?? 0) + 40 + Math.random() * 50 };
+}
+
+/** In the air: taking off, on its way, wheeling with its flock, soaring, landing. */
+function birdFly(sim, a, S, dt, F) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  const Fl = a.flight ?? (a.flight = { kind: 'go', goal: a.p.slice() });
+  Fl.t = (Fl.t ?? 0) + dt;
+  a.air = true;
+  // (the ground under it, now and then)
+  if (a.groundT == null || now >= a.groundT) {
+    a.groundY = groundAt(w, a.p[0], a.p[2], a.p[1]) ?? a.groundY ?? a.home?.[1] ?? 0;
+    a.groundT = now + 0.3;
+  }
+  const g = a.groundY;
+  const cruise = S.fly * (a.size ?? 1);
+  let goal, speed = cruise;
+  switch (Fl.kind) {
+    case 'takeoff': {
+      // up steeply, beating hard, then on to what comes next
+      goal = [a.p[0] + a.vel[0], a.p[1] + 3, a.p[2] + a.vel[2]];
+      speed = Math.min(cruise * 0.6, 2 + Fl.t * 5);
+      if (Fl.t > 0.8) a.flight = Fl.then === 'wheel' ? { kind: 'wheel' } : Fl.then === 'soar' ? soarPlan(w, a, S, a.p) : { kind: 'go', goal: Fl.goal ?? a.p.slice(), site: Fl.site };
+      break;
+    }
+    case 'wheel': {
+      // round together over where they were (away from what frightened them), then down somewhere else
+      if (!F.plan) {
+        const ms = F.members;
+        const c = [0, 0, 0];
+        for (const b of ms) for (let k = 0; k < 3; k++) c[k] += b.p[k] / ms.length;
+        const aw = F.from ? horiz(c[0] - F.from[0], c[2] - F.from[2]) : [0, 0];
+        const R = Math.min(F.calm ? 6 : 12, Math.max(5, Math.min(w.size[0], w.size[2]) / 2 - 3));
+        const [cx, cz] = inside(w, c[0] + aw[0] * 6, c[2] + aw[1] * 6, R + 1);
+        const cg = groundAt(w, cx, cz) ?? g;
+        F.plan = { c: [cx, cg + (F.calm ? 5 : 8) + Math.random() * 4, cz], R, dir: Math.random() < 0.5 ? 1 : -1, until: now + (F.calm ? 2 + Math.random() * 2 : 7 + Math.random() * 5), from: F.from, old: c, site: null };
+      }
+      const P = F.plan;
+      if (now >= P.until) {
+        if (!P.site) P.site = birdSite(sim, a, S, a.nest ?? a.home ?? P.c, Math.max(8, Math.min(a.range ?? 20, 40)), P.from ?? P.old, P.from ? Math.max(S.fleeAt * 1.5, 12) : 6) ?? { p: a.home.slice(), perch: null };
+        const i = F.members.indexOf(a);
+        const spot = memberSpot(sim, P.site, a, Math.max(0, i));
+        a.flight = { kind: 'land', goal: spot.p, perch: spot.perch };
+        F.calm = false;
+        return birdFly(sim, a, S, 0, F);
+      }
+      const i = Math.max(0, F.members.indexOf(a));
+      const R = P.R * (0.85 + 0.3 * ((a.seed ?? 0.5) - 0.5)) + (i % 3) * 0.6;
+      const ang = Math.atan2(a.p[2] - P.c[2], a.p[0] - P.c[0]) + P.dir * 0.5;
+      goal = [P.c[0] + Math.cos(ang) * R, P.c[1] + ((i % 4) - 1.5) * 0.7, P.c[2] + Math.sin(ang) * R];
+      speed = cruise * (0.95 + 0.1 * (a.seed ?? 0.5));
+      break;
+    }
+    case 'soar': {
+      // round and round on the thermal, wings held out; now and then on to another, or down to a perch
+      const ang = Math.atan2(a.p[2] - Fl.c[2], a.p[0] - Fl.c[0]) + Fl.dir * 0.35;
+      goal = [Fl.c[0] + Math.cos(ang) * Fl.R, Fl.c[1] + 1.5 * Math.sin(now * 0.2 + (a.seed ?? 0) * 9), Fl.c[2] + Math.sin(ang) * Fl.R];
+      speed = cruise * 0.8;
+      if (now >= Fl.until) {
+        if (Math.random() < 0.25) {
+          const site = birdSite(sim, a, { ...S, perches: 1 }, a.home ?? a.p, Math.min(a.range ?? 30, 40), null, 0);
+          if (site) a.flight = { kind: 'land', goal: site.p, perch: site.perch };
+        } else {
+          const home = a.home ?? a.p;
+          const r = Math.random() * Math.min(a.range ?? 20, 30), q = Math.random() * TAU;
+          a.flight = soarPlan(w, a, S, [home[0] + Math.cos(q) * r, 0, home[2] + Math.sin(q) * r]);
+        }
+      }
+      break;
+    }
+    case 'land': {
+      // down its glide slope to the spot, slowing; the last metres flaring, wings up, legs down
+      const P = Fl.goal;
+      const D = Math.hypot(P[0] - a.p[0], P[2] - a.p[2]);
+      const dy = a.p[1] - P[1];
+      goal = [P[0], P[1] + Math.min(Math.max(dy, 0.4), D * 0.45), P[2]];
+      if (D > 6 && dy < 3) goal[1] = P[1] + Math.min(6, D * 0.3);
+      speed = Math.min(cruise, 0.8 + D * 0.9 + Math.max(0, dy) * 0.3);
+      if (D < 1.2 && Math.abs(dy) < 1.5) {
+        // (the last of it: straight down onto the spot, fluttering)
+        const L = Math.hypot(D, dy) || 1e-6;
+        const s = Math.min(L, 1.6 * dt);
+        a.vel = [((P[0] - a.p[0]) / L) * 1.6, ((P[1] - a.p[1]) / L) * 1.6, ((P[2] - a.p[2]) / L) * 1.6];
+        for (let k = 0; k < 3; k++) a.p[k] += ((P[k] - a.p[k]) / L) * s;
+        a.speed = 1.6;
+        a.anim = 'land';
+        a.pitch = -0.5;
+        a.roll = (a.roll ?? 0) * 0.8;
+      }
+      if (Math.hypot(P[0] - a.p[0], P[2] - a.p[2]) < 0.05 && Math.abs(a.p[1] - P[1]) < 0.05) {
+        // down
+        a.p = P.slice();
+        a.mode = Fl.perch ? 'perch' : 'ground';
+        a.perch = Fl.perch ?? null;
+        a.air = false;
+        a.vel = [0, 0, 0];
+        a.flight = null;
+        a.act = { kind: 'settle', then: 'stand', until: now + 1 + Math.random() };
+        a.landed = now;
+        if (!a.perch) a.home = a.p.slice();
+        a.anim = 'stand';
+        a.speed = 0;
+        a.roll = 0;
+        a.pitch = 0;
+        return;
+      }
+      if (Fl.t > 25) (Fl.goal = a.nest?.slice() ?? a.p.slice()), (Fl.perch = null), (Fl.t = 0); // (it cannot get down there: back where it began)
+      if (D < 1.2 && Math.abs(dy) < 1.5) return;
+      break;
+    }
+    default: {
+      // on its way somewhere: at cruising height, then down to it
+      const P = Fl.goal;
+      const D = Math.hypot(P[0] - a.p[0], P[2] - a.p[2]);
+      goal = [P[0], Math.max(P[1], g + 6), P[2]];
+      if (D < 8) a.flight = Fl.site ? { kind: 'land', goal: Fl.site.p, perch: Fl.site.perch } : S.soars ? soarPlan(w, a, S, a.p) : { kind: 'wheel' };
+    }
+  }
+  steer(a, goal, speed, dt, Fl.kind === 'takeoff' ? 6 : Fl.kind === 'land' ? 3.5 : 1.6);
+  // never into the ground (but where it lands)
+  if (a.flight?.kind !== 'land' && a.p[1] < g + 1) (a.p[1] = g + 1), (a.vel[1] = Math.max(0, a.vel[1]));
+  if (a.p[1] < g + 0.05) a.p[1] = g + 0.05;
+  // its wings: beating hard to take off, flapping to climb or keep up its speed, gliding down, soaring
+  const k = a.flight?.kind ?? 'go';
+  if (k === 'takeoff') a.anim = 'takeoff';
+  else if (k === 'land' && Math.hypot(a.flight.goal[0] - a.p[0], a.flight.goal[2] - a.p[2]) < 3) a.anim = 'land';
+  else if (k === 'soar') a.anim = 'soar';
+  else if (a.vel[1] > 0.6 || a.speed < cruise * 0.7) a.anim = 'flap';
+  else if (a.vel[1] < -0.8) a.anim = 'glide';
+  else a.anim = ((a.t ?? 0) * 0.22 + (a.seed ?? 0)) % 1 < (S.glides ?? 0.3) ? 'glide' : 'flap';
+}
+
+/** Its velocity turned towards the goal at speed (turn: how quickly), it moved; its heading, its pitch, its bank. */
+function steer(a, goal, speed, dt, turn) {
+  const dx = goal[0] - a.p[0], dy = goal[1] - a.p[1], dz = goal[2] - a.p[2];
+  const L = Math.hypot(dx, dy, dz) || 1e-6;
+  const want = [(dx / L) * speed, (dy / L) * speed, (dz / L) * speed];
+  const k = Math.min(1, turn * dt);
+  const yaw0 = Math.atan2(a.vel[0], a.vel[2]);
+  for (let i = 0; i < 3; i++) a.vel[i] += (want[i] - a.vel[i]) * k;
+  // (not past the goal in one step)
+  const v = Math.hypot(...a.vel);
+  const s = Math.min(1, L / Math.max(1e-6, v * dt));
+  for (let i = 0; i < 3; i++) a.p[i] += a.vel[i] * dt * s;
+  const vh = Math.hypot(a.vel[0], a.vel[2]);
+  a.speed = v;
+  if (vh > 0.2) {
+    a.yaw = Math.atan2(a.vel[0], a.vel[2]);
+    let dyaw = a.yaw - yaw0;
+    while (dyaw > Math.PI) dyaw -= TAU;
+    while (dyaw < -Math.PI) dyaw += TAU;
+    // (banked into the turn: tan(bank) = v ω / g)
+    const bank = Math.atan((-(dyaw / Math.max(dt, 1e-3)) * vh) / G_ACC);
+    a.roll = (a.roll ?? 0) + (Math.max(-1, Math.min(1, bank)) - (a.roll ?? 0)) * Math.min(1, dt * 4);
+  }
+  a.pitch = -Math.atan2(a.vel[1], Math.max(vh, 0.5)) * 0.6;
 }
