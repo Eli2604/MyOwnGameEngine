@@ -218,3 +218,110 @@ vec3 wGlint(vec3 N, vec3 V, vec2 xz, float slick) {
   return uWSunCol * uWSun * (core + path);
 }
 `;
+
+/*
+ * The surface itself, as glass is (render/windows.js): water (n = 1.333) reflects by the Fresnel
+ * equations, ~2 % looking straight down, all of it at a grazing look; what is not reflected goes
+ * in, bent towards the vertical by Snell's law, so the floor is seen nearer than it is (straight
+ * down at 1/1.333 of its depth, less still at a slant) and shifted by every ripple's slope.
+ */
+
+/** The refractive index of water (fresh or sea: 1.333 .. 1.34). */
+export const N_WATER = 1.333;
+
+/**
+ * The share of unpolarised light reflected at a surface between media of index n1 (the light's
+ * side) and n2, for an angle of incidence with cosine cosI (the full Fresnel equations: the mean
+ * of the s- and p-polarised reflectances). 1 past the critical angle (total internal reflection,
+ * looking up from under water).
+ */
+export function fresnel(cosI, n1 = 1, n2 = N_WATER) {
+  const c = Math.min(1, Math.max(0, Math.abs(cosI)));
+  const sinT2 = ((n1 / n2) ** 2) * (1 - c * c);
+  if (sinT2 >= 1) return 1;
+  const cosT = Math.sqrt(1 - sinT2);
+  const rs = (n1 * c - n2 * cosT) / (n1 * c + n2 * cosT);
+  const rp = (n2 * c - n1 * cosT) / (n2 * c + n1 * cosT);
+  return 0.5 * (rs * rs + rp * rp);
+}
+
+/** Schlick's approximation of the same (R0 = ((n1 − n2)/(n1 + n2))²: 0.0204 for air to water). */
+export function fresnelSchlick(cosI, n1 = 1, n2 = N_WATER) {
+  const r0 = ((n1 - n2) / (n1 + n2)) ** 2;
+  return r0 + (1 - r0) * (1 - Math.min(1, Math.abs(cosI))) ** 5;
+}
+
+/** Snell's law: the cosine of the refracted ray's angle (from the normal), or null past the critical angle. */
+export function refractCos(cosI, n1 = 1, n2 = N_WATER) {
+  const c = Math.min(1, Math.abs(cosI));
+  const sinT2 = ((n1 / n2) ** 2) * (1 - c * c);
+  return sinT2 >= 1 ? null : Math.sqrt(1 - sinT2);
+}
+
+/**
+ * How deep a floor `depth` m down looks, seen from the air at `angle` (radians from the
+ * vertical): where the straight line of sight passes over the point the bent ray really reaches
+ * (the image the refraction in the shaders draws). depth·cosθi / (n·cosθt): depth/1.333 looking
+ * straight down, shallower at a slant, going to nothing at a grazing look.
+ */
+export function apparentDepth(depth, angle = 0, n = N_WATER) {
+  const cosI = Math.cos(angle);
+  return (depth * cosI) / (n * refractCos(cosI, 1, n));
+}
+
+/**
+ * GLSL: the surface's optics, for the water surfaces (the sea, ponds and rivers, puddles; not the
+ * floors under them). Needs WATER_GLSL before it and the uniforms of render/waterSurface.js
+ * (WATER_UNIFORMS); render/waterMirror.js fills the textures.
+ *  wFresnel(cosI) the reflectance from the air; wPathIn(V) the light's path down to a floor and
+ *  back up to the eye in depths, both bent by the surface; wReflection(P, N, sky) the scene
+ *  mirrored in the water (the planar pass when this water lies at its level, else the sky);
+ *  wRefracted(P, N, V, depth) what lies under the water (the opaque scene behind it) where the
+ *  bent ray meets a floor `depth` m down; wRefrOn() whether that scene is there to be seen.
+ */
+export const WATER_SURFACE_GLSL = /* glsl */ `
+uniform sampler2D uWMirror, uWBehind, uWBehindDepth;
+uniform mat4 uWMirrorMat, uWViewProj;
+uniform vec4 uWMirrorRect;
+uniform vec2 uWBehindRes;
+uniform float uWMirrorOn, uWMirrorY, uWRefr, uWBehindZ;
+const float W_N = ${N_WATER.toFixed(3)};
+float wFresnel(float cosI) {
+  float c = clamp(abs(cosI), 0.0, 1.0);
+  float cosT = sqrt(max(0.0, 1.0 - (1.0 - c * c) / (W_N * W_N)));
+  float rs = (c - W_N * cosT) / (c + W_N * cosT);
+  float rp = (W_N * c - cosT) / (W_N * c + cosT);
+  return 0.5 * (rs * rs + rp * rp);
+}
+// (the cosine of a ray's angle in the water, for one at cosine c in the air)
+float wCosIn(float c) { return sqrt(max(0.0, 1.0 - (1.0 - c * c) / (W_N * W_N))); }
+float wPathIn(vec3 V) { return 1.0 / max(0.4, wCosIn(max(normalize(uWSunDir).y, 0.0))) + 1.0 / max(0.4, wCosIn(abs(V.y))); }
+vec3 wReflection(vec3 P, vec3 N, vec3 sky) {
+  if (uWMirrorOn < 0.5) return sky;
+  // (water a little off the mirror's level: where the line of sight meets that level instead)
+  float dy = P.y - uWMirrorY;
+  float w = 1.0 - smoothstep(0.15, 0.6, abs(dy));
+  if (w <= 0.0) return sky;
+  vec3 E = cameraPosition;
+  vec3 Q = abs(E.y - P.y) > 1e-3 ? E + (P - E) * ((E.y - uWMirrorY) / (E.y - P.y)) : P;
+  vec4 c = uWMirrorMat * vec4(Q, 1.0);
+  if (c.w <= 0.0) return sky;
+  // the ripples tilt the mirror: the reflected ray swings by twice their slope
+  vec2 uv = c.xy / c.w + clamp(N.xz * vec2(0.45, -0.3), -0.06, 0.06);
+  uv = clamp(uv, uWMirrorRect.xy, uWMirrorRect.zw);
+  return mix(sky, texture2D(uWMirror, uv).rgb, w);
+}
+float wRefrOn() { return uWRefr; }
+vec3 wRefracted(vec3 P, vec3 N, vec3 V, float depth) {
+  vec3 T = refract(-V, N, 1.0 / W_N);
+  vec3 F = P + T * (max(depth, 0.0) / max(-T.y, 0.2));
+  vec4 c = uWViewProj * vec4(F, 1.0);
+  vec2 uv0 = gl_FragCoord.xy / uWBehindRes;
+  vec2 uv = c.w > 0.0 ? c.xy / c.w * 0.5 + 0.5 : uv0;
+  uv = clamp(uv, vec2(0.5) / uWBehindRes, vec2(1.0) - vec2(0.5) / uWBehindRes);
+  // (something nearer than the water there, a leg or a post in front of it, is not under it:
+  // the scene straight behind instead)
+  if (uWBehindZ > 0.5 && texture2D(uWBehindDepth, uv).r < gl_FragCoord.z) uv = uv0;
+  return texture2D(uWBehind, uv).rgb;
+}
+`;

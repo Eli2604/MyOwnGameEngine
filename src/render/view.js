@@ -69,6 +69,7 @@ import { skyState } from '../sim/sky.js';
 import { SkyRenderer, sunColor } from './sky.js';
 import { lod, projection } from './lod.js';
 import { InlandWaterRenderer, WATER_UNIFORMS, setWaterWeather, setWaterSun, setWaterSea } from './waterSurface.js';
+import { WaterMirror } from './waterMirror.js';
 import { StirrerRenderer } from './stirrers.js';
 import { RopeRenderer } from './ropes.js';
 
@@ -188,6 +189,9 @@ export class View {
     this.puddles = new PuddleRenderer(this.root);
     this.ice = new IceRenderer(this.root); // ice on the water (sim/ice.js)
     this.inland = new InlandWaterRenderer(this.root); // the surface of ponds, lakes, the canal (render/waterSurface.js)
+    // water's reflection (the scene mirrored at its level) and refraction (the scene behind it bent) (render/waterMirror.js)
+    this.waterMirror = new WaterMirror(this.renderer);
+    this.setWaterReflections('planar');
     this.stirrers = new StirrerRenderer(this.root); // whirlpools, wind hoses, wind jets (sim/stirrers.js)
     this.snow = new SnowRenderer(this.root); // snow lying (sim/snow.js)
     this.groundMarks = new GroundMarksRenderer(this.root); // ruts, furrows, wheel spray, boats' wakes (sim/groundContact.js)
@@ -796,6 +800,16 @@ export class View {
     this.qualityNoShadows = !shadows;
   }
 
+  /**
+   * Water reflections (Graphics, ui/settings.js): 'off' the sky's colour, nothing seen through;
+   * 'sky' the bed seen bent through the water, the sky's colour mirrored; 'planar' and the scene
+   * mirrored (render/waterMirror.js). Seen through, the water's voxels under its surface are not drawn.
+   */
+  setWaterReflections(mode) {
+    this.waterMirror.setMode(mode);
+    this.voxels.seeThroughWater = this.waterMirror.mode !== 'off';
+  }
+
   /** Watch the frame time and step the quality down (or back up). */
   governQuality() {
     if (!this.adaptive) return;
@@ -929,6 +943,8 @@ export class View {
     const r = this.renderer;
     const useVolume = volumetric && this.smoke.enabled;
     let aoDepth = null;
+    // the water's mirror drawn, the copy of the scene behind it armed (render/waterMirror.js)
+    this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
     if (useVolume) {
       this.volume.showSteam = this.smoke.showSteam;
       this.volume.density = this.smoke.density;
@@ -938,6 +954,7 @@ export class View {
       this.composer.render();
       aoDepth = this.ao.depthTexture;
     } else r.render(this.scene, this.camera);
+    this.waterMirror.finish();
     // overlay: flames, sparks, spray. After the volume (or AO) pass the screen has no depth
     // buffer, so the particles test against the scene depth texture themselves.
     const depth = useVolume ? this.volume.target.depthTexture : aoDepth;

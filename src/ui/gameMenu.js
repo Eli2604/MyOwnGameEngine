@@ -1,4 +1,4 @@
-import { ACTIONS, QUALITY, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
+import { ACTIONS, QUALITY, WATER_REFLECTIONS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
 
 /**
  * The game menu (PLAN3 Q): in Play the editor's panel is not shown; this overlay is the game's
@@ -225,6 +225,7 @@ export class GameMenu {
     this.slider(body, 'Grass (fine blades close by; 0 off)', G, 'grass', 0, 1.5, 0.05, (v) => (v > 0 ? `×${(+v).toFixed(2)}` : 'off'));
     this.slider(body, 'Field of view', G, 'fov', 50, 110, 1, (v) => `${v}°`);
     this.slider(body, 'View distance', G, 'viewDistance', 150, 3000, 50, (v) => `${v} m`);
+    this.select(body, 'Water reflections', G, 'waterReflections', WATER_REFLECTIONS.map((q) => [q, { off: 'Off (the sky’s colour, nothing seen through)', sky: 'Sky only (the bed seen bent through the water)', planar: 'Planar (the scene mirrored, ½ resolution)' }[q]]));
   }
 
   render_sound(body) {

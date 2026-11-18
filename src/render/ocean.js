@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { carrierHullEnds } from './hull.js';
-import { WATER_GLSL } from './waterOptics.js';
+import { WATER_GLSL, WATER_SURFACE_GLSL } from './waterOptics.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
 import { funnelDepth } from '../sim/stirrers.js';
 import { waveSpectrum } from '../sim/buoyancy.js';
@@ -17,8 +17,11 @@ import { waveSpectrum } from '../sim/buoyancy.js';
  *    voxels: a depth map rebuilt as the ground changes, e.g. when lava runs into
  *    the sea). Shallow water over sand is clear and turquoise (you see the bottom),
  *    deep water is dark blue; out beyond the scene the bottom falls away as a shelf.
- *    The sky is reflected by the Fresnel law, more at grazing angles; a grey sky
- *    makes a grey-green sea.
+ *    The scene (render/waterMirror.js) or the sky is reflected by the Fresnel equations
+ *    (n = 1.333), more at grazing angles; a grey sky makes a grey-green sea. Where the
+ *    scene behind it is there to be seen, the floor is seen through the water bent by
+ *    Snell's law and shifted by the waves' slopes (the floor drawn under the sea is
+ *    tinted for its depth already: render/waterSurface.js addUnderwater).
  *  - Against land: the waves shoal (they get lower and steeper in shallow water)
  *    and break: lines of surf run in to the beach, foam lies along the waterline.
  *  - Against a hull: the waves are damped in its lee and slap against it, with
@@ -439,7 +442,7 @@ vOCrest = oD.y / max(uHs * 0.5, 0.05);
 vOWorld = oW + oD;`,
         );
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\n' + common)
+        .replace('#include <common>', '#include <common>\n' + common + WATER_SURFACE_GLSL)
         .replace(
           '#include <color_fragment>',
           /* glsl */ `#include <color_fragment>
@@ -485,7 +488,7 @@ if (uRain > 0.0) {
 }
 vec3 oV = normalize(cameraPosition - vOWorld);
 float oCos = abs(dot(oN, oV));
-float oFres = 0.02 + 0.98 * pow(1.0 - oCos, 5.0);
+float oFres = wFresnel(oCos);
 // water colour by depth (render/waterOptics.js): the light that comes back up, off the sandy
 // floor in the shallows (red absorbed first: turquoise), scattered by the water itself deep down
 // (dark blue; brown-green when turbid, stirred up near the shore when turbulent)
@@ -532,10 +535,11 @@ float alpha = uHasBathy > 0.5 ? mix(0.22 + 0.4 * oT, 1.0, pow(smoothstep(0.0, oV
 alpha = min(1.0, alpha + 0.06 * uWGrease + 0.08 * uWTurb);
 diffuseColor.a = clamp(max(alpha + oFres * 0.5, foam), 0.0, 1.0);
 vOFoam = foam;
+vOAlpha = alpha;
 vONw = oN;
 vOFres = oFres;`,
         )
-        .replace('varying vec3 vOWorld;', 'varying vec3 vOWorld;\nvec3 vONw; float vOFoam; float vOFres;')
+        .replace('varying vec3 vOWorld;', 'varying vec3 vOWorld;\nvec3 vONw; float vOFoam; float vOFres; float vOAlpha;')
         .replace(
           '#include <normal_fragment_maps>',
           /* glsl */ `#include <normal_fragment_maps>
@@ -548,14 +552,22 @@ roughnessFactor = mix(roughnessFactor + 0.08 * uRain, 0.9, vOFoam);`,
         )
         .replace(
           '#include <opaque_fragment>',
-          /* glsl */ `// the sky mirrored in the water (Fresnel), not on the foam
-outgoingLight = mix(outgoingLight, uSky * 0.95, vOFres * (1.0 - vOFoam) * 0.85);
+          /* glsl */ `// the scene or the sky mirrored in the water (Fresnel), not on the foam
+vec3 oRefl = wReflection(vOWorld, vONw, uSky * 0.95);
+if (wRefrOn() > 0.5 && gl_FrontFacing && oV.y > 0.0) {
+  // the floor where the bent ray meets it, under the water's own scattered light (its opacity by
+  // the depth), the reflection over it all: one opaque colour
+  vec3 oSeen = wRefracted(vOWorld, vONw, oV, oDep);
+  outgoingLight = mix(oSeen, outgoingLight, clamp(max(vOAlpha, vOFoam), 0.0, 1.0));
+  outgoingLight = mix(outgoingLight, oRefl, vOFres * (1.0 - vOFoam));
+  diffuseColor.a = 1.0;
+} else outgoingLight = mix(outgoingLight, oRefl, vOFres * (1.0 - vOFoam) * 0.85);
 // the sun glittering on the waves, an oil film's rainbow
 outgoingLight += (wGlint(vONw, oV, oxz, oSlick) + wSheen(vONw, oV, oxz, oSlick) * uSky) * (1.0 - vOFoam);
 #include <opaque_fragment>`,
         );
     };
-    m.customProgramCacheKey = () => 'ocean-v2';
+    m.customProgramCacheKey = () => 'ocean-v3';
     return m;
   }
 }
