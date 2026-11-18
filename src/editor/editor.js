@@ -59,6 +59,8 @@ export const GROUPS = [
   ['Groups & rooms', ['group', 'place']],
   // film cameras for an in-game movie (models/camera.js; the 🎬 Movie panel: editor/cinemaPanel.js)
   ['Cinema', ['camera']],
+  // the Port city world's terminal and highway (models/port.js, models/portCoast.js: src/portCity.js)
+  ['Port & highway', ['stsCrane', 'containerBlock', 'containerShip', 'straddleCarrier', 'railWagons', 'terminalGate', 'terminalBuilding', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'portLand']],
 ];
 
 const el = (tag, attrs = {}, ...kids) => {

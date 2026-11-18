@@ -87,6 +87,12 @@ test('every model builds voxels with its default parameters', () => {
       assert.equal(world.flights.length, 1, 'a flight of jets flies (ai/flight.js), not voxels');
       continue;
     }
+    if (['stsCrane', 'roadBridge', 'terminalBuilding'].includes(type)) {
+      // (wider than this little world, nothing at its middle: a crane's portal, under a bridge, inside a building)
+      const big = buildScene({ world: { size: [80, 50, 80], h: 1 }, objects: [{ type, x: 40, z: 40 }] }).world;
+      assert.ok(countOwned(big, 0) > 0, `${type} produced voxels`);
+      continue;
+    }
     assert.ok(countOwned(world, 0) > 0, `${type} produced voxels`);
   }
 });
