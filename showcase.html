@@ -60,11 +60,18 @@
         <span class="src">sim/suvDynamics.js · sim/suvParts.js · rig/suvMesh.js</span>
       </div>
       <div class="card">
-        <h3>Getting in, and a crash</h3>
-        <p>On the test track the SUV's driver walks up, reaches for the handle, swings the door open, turns and sits, pulls the door shut and drives off round the track. He is not belted: when the SUV rams the brick wall he goes on through the windscreen, which bursts, flies over the bonnet and lands hurt. Belted, the belt holds him.</p>
+        <h3>Getting in, and seated at the wheel</h3>
+        <p>On the test track the SUV's driver walks round the car (not through it) to his door, reaches for the handle, swings the door open, ducks under the frame, sits and pulls the door shut. Seated he leans back against the seat, knees up clear of the wheel, feet on the footwell floor, his head under the roof; at the wheel both hands hold the rim where it is drawn and turn with it, hand over hand. Any man in a car seat is drawn so, whatever AI he is under, turned and tilted with the car.</p>
         <p class="keys">The vehicle's properties: Crew at the start (walk in), Seat belts.</p>
-        <div class="links"><a href="./?scenario=suvTrack">Test track</a></div>
-        <span class="src">sim/occupants.js · operator/rig.js carEnter</span>
+        <div class="links"><a href="./?scenario=suvTrack">Test track</a><a href="./?scenario=suvTrack&walk=1">Walk in</a></div>
+        <span class="src">sim/occupants.js · operator/rig.js carEnterPose, carClipPose · render/enemies.js carSeated</span>
+      </div>
+      <div class="card">
+        <h3>A crash: the car and the people in it</h3>
+        <p>A crash is the whole pulse of a sudden loss of speed. The car takes it by its Δv: the crumple zone crushed (the nose drawn dented), the radiator holed and steaming, the airbags, the engine dead past ~32 km/h into a wall, the wheel at the corner it hit bent (it pulls) or broken (it drags); lighter, it drives on slower. The unbelted SUV driver goes through the windscreen at the ram into the wall: it bursts in a spray of glass and stays crazed and holed, he flies over the bonnet, lands, tumbles on and lies hurt, drawn limp where the simulation has his body, then gets up if he can. Belted, the belt holds him. A tank hardly notices.</p>
+        <p class="keys">Drive into something: the HUD shows a bent or broken wheel, the radiator, the top speed left.</p>
+        <div class="links"><a href="./?scenario=suvTrack">Test track: the ram</a><a href="./?scenario=suvTrack&walk=1">Walk in and drive</a></div>
+        <span class="src">sim/occupants.js crashWatch · sim/suvParts.js crashDamage · sim/thrown.js · render/cars.js · walk/carDrive.js</span>
       </div>
       <div class="card">
         <h3>Motocross: a motorcycle and a bicycle</h3>
@@ -168,6 +175,13 @@
         <div class="links"><a href="./?scenario=squadClash">Squad clash</a></div>
         <span class="src">audio/sound.js · audio/physics.js</span>
       </div>
+      <div class="card">
+        <h3>River patrols in the great forest</h3>
+        <p>A patrol base on the river: tents, a fire, a jetty and a footbridge. At 08:00 Alpha (four and their dog, ranging ahead of the point man) goes upstream along the left bank through the rainforest, at 08:15 Bravo (four, no dog) over the bridge and along the right bank; each halts at its turn till 15:30, sentries out round the leader, and is back at the camp by evening. A soldier rows a boat up and down the river from the jetty, looking from bank to bank; seeing you he lies to, fires and reports it on the radio, and the squads come to look. The sky's clock runs a minute a second.</p>
+        <p class="keys">Edit world › Patrols: each squad's path (hold till a time, halt), the boat's route.</p>
+        <div class="links"><a href="./?scenario=riverPatrol">River patrols</a><a href="./?scenario=riverPatrol&walk=1">Walk in</a></div>
+        <span class="src">src/fantasyWorld.js · sim/boatPatrol.js · ai/patrol.js · sim/dogs.js · models/riverCamp.js</span>
+      </div>
     </div>
 
     <h2>Animals</h2>
@@ -178,13 +192,6 @@
         <p class="keys">Edit world › Dog: breed, skills (tracking, hunting, guarding, search), its squad.</p>
         <div class="links"><a href="./?scenario=k9&walk=1">K9: walk in</a><a href="./?scenario=k9">Overview</a></div>
         <span class="src">sim/dogs.js · render/dogs.js · models/dog.js</span>
-      </div>
-      <div class="card">
-        <h3>River patrols in the great forest</h3>
-        <p>A patrol base on the river: tents, a fire, a jetty and a footbridge. At 08:00 Alpha (four and their dog, ranging ahead of the point man) goes upstream along the left bank through the rainforest, Bravo (four, no dog) over the bridge and along the right bank; each halts at its turn till 15:30, sentries out round the leader, and is back at the camp by evening. A soldier rows a boat up and down the river from the jetty, looking from bank to bank; seeing you he lies to, fires and reports it on the radio, and the squads come to look. The sky's clock runs a minute a second.</p>
-        <p class="keys">Edit world › Patrols: each squad's path (hold till a time, halt), the boat's route.</p>
-        <div class="links"><a href="./?scenario=riverPatrol">River patrols</a><a href="./?scenario=riverPatrol&walk=1">Walk in</a></div>
-        <span class="src">src/fantasyWorld.js · sim/boatPatrol.js · ai/patrol.js · sim/dogs.js · models/riverCamp.js</span>
       </div>
       <div class="card">
         <h3>Wildlife: rabbits, squirrels, cats, mice, snakes, birds and a tiger</h3>
@@ -264,6 +271,13 @@
         <p class="keys">Story mode › Riots in the streets › ▶ Play story. Walk up to someone and press <kbd>E</kbd> to talk.</p>
         <div class="links"><a href="./?scenario=city&walk=1&riot=60">A riot, walking</a><a href="./?scenario=city&riot=80">A riot</a><a href="./?mode=story">The Story mode</a></div>
         <span class="src">city/riot.js · city/crowd.js · story/examples.js · story/runner.js</span>
+      </div>
+      <div class="card">
+        <h3>Crowds: hundreds of people, drawn cheaply</h3>
+        <p>The city's far people (residents, officers, a riot's crowd and its riot police) are one instanced low-poly human, each in his outfit's colours (a hi-vis vest and cap, a helmet and shield, a rioter's hood), walking or running in the vertex shader, lying when down. Close up they become full figures, built a few a frame, the nearest first, and handed on to the next person when someone leaves, so a crowd coming near does not stall the page. The lights and shadows the figures may need are in the scene from the start and the figures' shaders are compiled ahead, so nothing recompiles in the middle of a riot.</p>
+        <p class="keys">Walk towards the riot and watch the far figures turn into full ones.</p>
+        <div class="links"><a href="./?scenario=city&walk=1&riot=60">A riot, walking</a><a href="./?scenario=city">The city</a></div>
+        <span class="src">render/crowdFigures.js · render/figurePool.js · render/cityLife.js · render/view.js</span>
       </div>
       <div class="card">
         <h3>Windows and breaking glass</h3>

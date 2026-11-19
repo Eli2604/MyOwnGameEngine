@@ -2,7 +2,9 @@
 
 Walking through a scene as a firefighter (through undergrowth, grass, water and mud, and up an
 overhanging rock face), the guards that hunt you and hyper-focus against them, the dragon and the
-phoenix, and the animals: working dogs; cats, squirrels and rabbits; mice, snakes and birds.
+phoenix, and the animals: working dogs; cats, squirrels and rabbits; mice, snakes and birds;
+predators and what scares them off; animals fleeing fire, smoke and noise. The life in the sea
+(fish, sharks, octopuses, plants) is in [Weather, sky and water](weather-sky-water.md#sea-life).
 
 ## Firefighter walk-through
 
@@ -419,7 +421,7 @@ forest's rainforest by the river, adders on warm stones, buzzards soaring over t
 
 ### Predators, and what scares them off
 
-A tiger, a leopard or a lion set to hunt (and a shark in the sea: *Sea life*, docs/engine/weather-sky-water.md)
+A tiger, a leopard or a lion set to hunt (and a shark in the sea: [Sea life](weather-sky-water.md#sea-life))
 goes for agents (soldiers, guards, civilians: hurt through the same damage path as a round) and
 for you, **unless something scares it off** (sim/fear.js). What frightens it is weighed against
 its **courage** (its species', bolder the hungrier it is, less the more it is hurt: courageOf):

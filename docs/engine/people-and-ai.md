@@ -1,6 +1,6 @@
 # People and AI: soldiers, squads and skills
 
-The operator rig, soldiers and fire teams, their bodies, senses, weapons, gear and tactics, the squad's skills, magic, climbing, hand-to-hand and throws as bodies (ragdolls), ropes and the retreat; wire on walls; and the city's life, its residents and its traffic (the city itself, its buildings and their insides are in [world-and-places.md](world-and-places.md#the-city-its-layout-its-buildings-their-insides)).
+The operator rig, soldiers and fire teams, their bodies, senses, weapons, gear and tactics, the squad's skills, magic, climbing, hand-to-hand and throws as bodies (ragdolls), river patrols (day trips, a patrol dog, a boat), ropes and the retreat; wire on walls; the city's life, its residents and its traffic; and the city's police, its crime and its riots, with the story "Riots in the streets" (the city itself, its buildings and their insides are in [world-and-places.md](world-and-places.md#the-city-its-layout-its-buildings-their-insides)).
 
 ## Soldiers: the operator rig and fire teams
 
@@ -445,7 +445,8 @@ who takes it, the throws and the clinch with the partner in the other half of th
 ### Throws as bodies (ragdolls)
 
 In a world, a man thrown goes as a body, not only a clip that ends where it ends (`ai/thrown.js`,
-stepped and judged by `sim/thrown.js`; drawn limp as a ragdoll from `m.limp`, `operator/ragdoll.js`):
+stepped and judged by `sim/thrown.js`; drawn limp as a ragdoll from `m.limp`, `operator/ragdoll.js`,
+its hips kept each frame on the sim's body: render/enemies.js):
 
 - **Held**: his clip (`<throw>_d`) until he leaves the thrower (`THROW_FLIGHT.release`).
 - **In the air**: let go from the release point (over the thrower's hip or shoulder; off his swept
@@ -534,11 +535,15 @@ fire, sandbags, a jetty, a footbridge on piles to the south bank).
   back whenever the file stops), halt at their turn till 15:30 and come back to the camp, where the
   stop till 08:00 keeps them for the night. The patrol panel shows and edits both (pause, hold
   till, halt per waypoint).
-- **Their bank**: a guard's route (`ai/enemies.js` findPath) wades nothing deeper than 0.6 m and pays
-  for the water it does wade (2 + 10 per metre of depth on the cost of a step), so a team keeps to
-  its bank; a waypoint's height is the ground's there (within 3 m). In a coarse place (0.5 m
-  voxels) a voxel of ground up is a step, not a wall (`stepUp`), a diagonal step does not cut a
-  trunk's corner, and a stride takes him past an edge to the next point of his route. A leg that
+- **Their bank**: a guard's route (`ai/enemies.js` findPath) crosses no running water whose
+  current would sweep him off (`safeToWade`, sim/wading.js: a river is forded only where it is
+  shallow and slow), no standing water deeper than `WADE_MAX` = 0.6 m (in a world without rivers),
+  and pays for the water it does wade (2 + 10 per metre of depth on the cost of a step), so a team
+  keeps to its bank; a waypoint's height is the ground's there (within 3 m). In a coarse place
+  (0.5 m voxels) a voxel of ground up is a step, not a wall (`stepUp`), a diagonal step does not
+  cut a trunk's corner (the corner checked over the higher of the two floors, so a route can still
+  step down off a ledge or a perch: the phoenix's), and a stride takes him past an edge to the
+  next point of his route. A leg that
   takes long (thick undergrowth, the bridge) is planned again, not skipped (a skipped one could
   leave the next across the river); a file on the narrow bridge passes its own waiting men.
 - **The undergrowth**: they push through the rainforest's leaves and twigs (slowed, the rustle and
@@ -758,7 +763,9 @@ in sim/simulation.js while `world.city` is there):
   start set back so the clock gives the same s). The nearest cars (within 70 m, at most 4, the
   clock at real time) are the world's cars (sim/cars.js dynamics, ai/carDriver.js at the wheel
   along the lane's points, its speed the lane model's); the rest move on their lanes. The far
-  ones are drawn as instances (render/cityLife.js), the lights too.
+  ones are drawn as instances (render/cityLife.js), the lights too: the far people as the
+  instanced low-poly human in their clothes, walking in its vertex shader (render/crowdFigures.js:
+  [Performance and rendering](performance-and-rendering.md#many-people-full-figures-within-a-budget-the-far-crowd-instanced)).
 - **Inside a building** (the Port city, src/portCity.js: its buildings shells in the city's place,
   each one's inside a place of its own, `city-<id>`): the city's place starts its life (its `city`,
   kept going while you are elsewhere: `persist`); the people at home or at work stay with their
@@ -864,9 +871,13 @@ officer (help them, or leave), the shopkeeper (stand by him, or not); or slip aw
 highway. Its endings: a night in the cells, got away with it, order restored, the shop still
 stands, looted anyway, out of it.
 
-**Cost** (node, test/riots.test.js, the city step alone at real time, 1/30 s steps; 400 residents,
-120 cars, the player by the avenue; a loaded machine): life only 0.54 ms mean (0.40 median), with
-the police 0.52 ms (0.44), with a riot of 80 in its confrontation (the police line, 16 riot police,
-24 agents and 32 residents people of the world) 0.81 ms mean (0.67 median, 1.59 p95), the police
-and the riot ~0.2 ms of it. The 4 cars under the world's dynamics near the player (sim/cars.js,
-not the city's) ~10-12 ms more on that machine.
+**Cost** (node, test/riots.test.js; 400 residents, 120 cars, the player by the avenue; real time,
+1/30 s steps; a loaded machine). These are the **city's own step** (src/city/life.js advanceCity:
+the residents, the lane traffic, the police and the riot), not the world's whole step: life only
+0.54 ms mean (0.40 median), with the police 0.52 ms (0.44), with a riot of 80 in its confrontation
+(the police line, 16 riot police, 24 agents and 32 residents people of the world) 0.81 ms mean
+(0.67 median, 1.59 p95), the police and the riot ~0.2 ms of it. The 4 cars under the world's
+dynamics near the player (sim/cars.js, not the city's) ~10-12 ms more on that machine. The whole
+step of the city scene (`?scenario=city`: the heat, the air, the people of the world, the cars, and
+the city's step above) is far more: 67–78 ms a step measured in node, almost all of it the world's
+own, not the riot's (listed in [docs/TODO.md](../TODO.md#performance)).

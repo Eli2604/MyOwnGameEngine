@@ -3,7 +3,7 @@
 How to run it (*Quick start*); the editor's modes: Play, Edit world and the Rig (*The editor*, with
 its film cameras and the in-game movie), **Story** (*Story*: the storylines, and *Conversations
 with agents*) and **Terrain** (*Terrain*: the ground edited from above); the drawn tracks of
-patrols and routes; the panels and tools of Play (*Using it*); the game menu; agents and squads.
+patrols (with a hold till a time and a halt), routes and boats; the panels and tools of Play (*Using it*); the game menu; agents and squads.
 
 ## Quick start
 
@@ -18,7 +18,9 @@ npm run serve      # the app without a bundler (http://localhost:5173/), where V
 
 `npm run serve` (`scripts/serve.mjs`) is for machines whose policy does not let esbuild's
 executable run (Vite then fails with `spawn EPERM` / "access denied"). It serves the source as
-it is, with an import map for `three` and `lil-gui`; nothing is built.
+it is, with an import map for `three` and `lil-gui`; nothing is built. So nothing in src/ may
+lean on Vite's transforms (`import.meta.glob`, `import.meta.env`) or on node's `require`
+(test/unbundled.test.js).
 
 ## The editor: Play, Edit world, Rig, Story, Terrain
 
@@ -220,7 +222,10 @@ With an object selected that moves by a drawn track, its folder in the propertie
 view (✎ Draw path / area; click the ground; drag the points; Del deletes the picked one):
 
 - a squad, a guard post, a camp patrol: its **patrol** path (pause, look, stance, pace per
-  waypoint) and area;
+  waypoint; **hold till** an hour by the sky's clock, −1 for none; a **halt**: the others in a
+  ring round the leader, facing out: ai/patrol.js, *River patrols* in
+  [people-and-ai.md](people-and-ai.md#river-patrols-day-trips-a-patrol-dog-a-boat-on-patrol)) and
+  area;
 - a **dragon**: its round (at each stop: rest, climb, sniff, fly and land, fight) and the area it
   roams over (it circles that and lands inside it);
 - a **vehicle** (car, jeep, the SUV, the tank, the rocket truck): its **route**, the speed to each
@@ -229,7 +234,9 @@ view (✎ Draw path / area; click the ground; drag the points; Del deletes the p
   above, easing round the bends), cut-away cameras by the route (outside the bends where it drifts,
   and every few waypoints) whose picture it is while the vehicle passes them, and a sequence of two
   laps on the movie (🎬 Movie › ▶ Play movie). The test track's SUV and the armour range's second
-  tank come filmed.
+  tank come filmed;
+- a **boat** (rowing boat, motor boat, canoe, sailing dinghy): its route the same way (`lap`), its
+  patrol (sim/boatPatrol.js): its helmsman takes it round and back to its berth.
 
 ◇ Patrols shows every one of them in the view (in Play: as the world has them).
 
@@ -379,7 +386,7 @@ view (✎ Draw path / area; click the ground; drag the points; Del deletes the p
 there, degrees), `&lamp=0` (helmet lamp off), `&freeze=1` (paused), `&shot=1` (only the 3D
 view, for screenshots), `&wind=12&winddir=90&rain=8&fog=0.3` (the weather: m/s, degrees,
 mm/h, 0–1), `&storm=1` (a gale with rain), `&time=21:30&day=240` (or `&date=2026-08-28`),
-`&clock=running&timeSpeed=60`, `&lat=51.5` (the sky's clock), `&erupt=1` (the island volcano erupts straight
+`&clock=running&timeSpeed=60`, `&lat=51.5` (the sky's clock), `&riot=60` (a riot of 60 in the city once it is there: src/city/riot.js), `&erupt=1` (the island volcano erupts straight
 away). For example `?scenario=fantasy&zone=island&wind=8&erupt=1`.
 
 **F1** shows or hides the information pane (the scene, its description and the figures); it
@@ -428,8 +435,11 @@ tree full size; the clips in groups, those his skills and gear allow lit, a clic
 them the player's **choices**, each with its condition: an event of the world (an agent killed, found
 by a dog, a crash, a door opened, the phoenix freed, a place reached…), so many times, of someone
 (name or unit); a place reached; a time in the node; a flag or a counter; or all / any / not of these
-(JSON). A choice sets flags and counters, and loads the next scene (and its place) or shows a
-message. Drag the nodes; ✚ Connect and click two nodes for a choice; the bar counts the storylines
+(JSON). The city's events can be waited on too (a riot started or dispersed, the police line
+formed, an arrest, you among the arrested, a burglary, the police called, a shop smashed or
+looted, tear gas). A choice sets flags and counters, and loads the next scene (and its place),
+shows a message, or starts a riot in the city (`riot: { size }`: main.js starts it once the city
+is there). `?mode=story` opens this mode. Drag the nodes; ✚ Connect and click two nodes for a choice; the bar counts the storylines
 from the start to the endings. **▶ Play story** plays it from its start: the world's events go through
 it each frame (story/runner.js), the path taken lights up in the graph, and an ending keeps the
 playthrough. The stories are kept in the browser; ⤓ Export / ⤒ Import as JSON.
@@ -462,7 +472,9 @@ game menu; **Esc** walks away). The world is all but held while you talk; he sto
 When it ends his attitude goes into his AI (ai/sides.js side, ai/enemies.js state). An empty library
 starts with **The castle gate** (story/examples.js): the guard at the Fantasy castle's gate, talked
 past (with the smith's errand), bribed with the story's gold, asked for another way in (the postern)
-or fought.
+or fought; and **Riots in the streets** (`riotStory`): a riot in the city, joined, helped against,
+a shop stood by, or slipped away from (*The city's police and riots* in
+[people-and-ai.md](people-and-ai.md#the-citys-police-and-riots)).
 
 ## Terrain (the ground from above)
 

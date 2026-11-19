@@ -1,7 +1,8 @@
 # Vehicles
 
 The helicopter, cars, the jet and the spaceship, the luxury SUV, the motorcycle and the bicycle, the
-people in a vehicle (getting in, a crash), and how the vehicles run on the rigid-body engine. Boats
+people in a vehicle (getting in round the car, seated at the wheel, a crash: what it does to the car
+and to them, thrown out through the windscreen), and how the vehicles run on the rigid-body engine. Boats
 and ships afloat are in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#floating-archimedes-boats-the-carrier).
 
 ## The helicopter: crew, door guns, fast-rope, and how it comes down
@@ -94,7 +95,8 @@ to a front door and press **E** (`walk/carDrive.js`): you take the driver's seat
 **W/S** on / brake (an automatic: S held at a standstill puts it in reverse, then S drives and W
 brakes), **A/D** steer, **Space** the handbrake, **H** the horn, **R** the engine off / on, the
 **mouse** looks round it, **E** gets you out once it is slow. Chase camera; the HUD shows the speed,
-the gear, the revs and the fuel.
+the gear, the revs and the fuel, and what a crash left it (*A crash, and what it does to the car*,
+below).
 
 - **Dynamics** (`sim/carPhysics.js`, pure): an engine torque curve (petrol for a car, a diesel for
   the jeep and trucks) with an idle governor, a rev limiter, engine braking and stalling; an
@@ -280,7 +282,8 @@ the other cars. It runs on its own dynamics, per wheel (the other cars keep thei
   or crooked, it goes down.
 - **Falls**: too much lean, a low-side (a lean the ground cannot hold), a hard landing, a crash
   (what is ahead of its front wheel higher than a ramp: `collideBike`): its rider is thrown on at
-  its speed (`m.ejected`: sim/occupants.js flies and lands him, a ragdoll meanwhile). A crew's
+  its speed (`m.ejected`: sim/occupants.js flies and lands him; his figure a ragdoll meanwhile,
+  its hips on the sim's body: *The people in a crash*, below). A crew's
   rider gets up, walks back, picks it up and gets on again (`stepRiders`).
 - **The rider's clips** (operator/rig.js `bikeClipPose`): getting on (a leg over), riding (hands
   on the grips, which turn with the bars; the figure tilted with the bike), the foot down,
@@ -296,20 +299,86 @@ the other cars. It runs on its own dynamics, per wheel (the other cars keep thei
 - The showcase: `motocross` (a dirt track with kickers, a rider lapping it, a stunt rider vaulting
   onto a bicycle, a spare motorcycle for you). Tests: test/motorcycle.test.js.
 
-## The people in a vehicle: getting in, and a crash
+## The people in a vehicle: getting in, seated, and a crash
 
-- **Getting in** (sim/occupants.js): a crew set to walk in (a vehicle's `crewBoard`: 'walk in')
-  walk up to the doors of their seats; each reaches for the handle and pulls the door open (the
-  SUV's door swings on its hinge), turns and lowers himself into the seat, reaches out and pulls
-  the door shut; then he is in it, and the driver drives off (its route, its orders).
-- **A crash**: the vehicle's speed along itself, watched over the last 0.4 s: losing more than
-  4 m/s in that time is a crash (a hard stop loses at most ~3). The people in it feel its Δv:
-  belted (`belts` on) they are held, hurt only by a hard one; unbelted they hit the wheel, the
-  dash, the seat in front (hurt by it), and from 7 m/s (25 km/h) in a frontal one they go on at
-  the speed the vehicle had, through the windscreen: it bursts, its glass flying with them; they fly
-  over the bonnet, land (a landing at that speed: sim/impact.js), tumble and slide on, and lie
-  there hurt (limp while they fly: a ragdoll), then get up if they can. On the test track the SUV's
-  driver is unbelted: at the ram into the wall he goes through the windscreen.
+### Getting in and sitting
+
+- **Getting in** (sim/occupants.js `boardSequence`): a crew set to walk in (a vehicle's
+  `crewBoard`: 'walk in') walk up to the doors of their seats, **round the car, not through it**
+  (`aroundCar`: from the far side or past an end, by its corners, 0.6 m clear of them, to the
+  door's side). At the door each reaches for the handle and pulls the door open (the SUV's door
+  swings on its hinge; a car without hinged parts: `c.doorOpen`), turns, **ducks** at the door
+  frame (the first `SIT_DUCK` = 0.3 of the sit: operator/rig.js `carEnterPose` bends him over),
+  goes in under it and down onto the seat, then reaches out and pulls the door shut
+  (`carDoorClose`). Then he is in it (sim/cars.js `boardCar`), and the driver drives off (its
+  route, its orders). The phases' lengths: `BOARD` (reach 0.5 s, open 0.55, sit 1.1, close 0.8).
+- **Seated** (operator/rig.js `carClipPose`): the hips low on the cushion, the knees up a little
+  (clear under the wheel), the feet forward on the footwell floor, the back against the seat back
+  (`RECLINE` 0.3 rad, the head brought forward again to look level). The driver (`carDrive`)
+  holds the steering wheel where it is drawn (`CAR_WHEEL`: its centre, rim and column tilt in the
+  figure's space, render/cars.js draws it at the same place), both hands on the rim at the
+  wheel's angle, hand over hand past ±`WHEEL_HOLD`; a passenger (`carSit`) has his hands on his
+  thighs and looks about. The cushion's top (sim/cars.js `carSeats`) is 0.48 m in a car (its
+  1.45 m roof), 0.6 m in the SUV (its floor along the sills at 0.36 m); the figure's feet go
+  `SEAT_DROP` = 0.45 m below it.
+- **Drawn seated whatever AI he is under** (render/enemies.js `carSeated`): a man in a car's
+  seat whose clip is a car clip is drawn with that clip at its phase, turned with the car (its
+  yaw, pitch and roll), not with his AI state's clip (a guard who walked up and got in stood up
+  in his seat, his head out through the roof).
+- Tests: test/carSeat.test.js (in every seat of the car and the SUV his crown, shoulders and knees
+  inside the cabin, his ankles on its floor; the hands on the drawn wheel, straight and turned;
+  getting in to every seat from either side round the car, ducking, the head never through the
+  roof; render/enemies.js draws him with the car clip), test/occupants.test.js.
+
+### A crash, and what it does to the car
+
+- **Seen** (`crashWatch`, every step for every car): the vehicle's speed along itself over the
+  last 0.4 s; a drop of more than `CRASH_DV` = 4 m/s in that time starts a crash (a hard stop
+  loses at most ~3.2). Its **Δv is the whole pulse's**: from the fastest speed of the 0.15 s
+  before it to where the drop ends (the slowest, or bounced back), not the first frame of it (at
+  60 steps a second a wall's pulse is two or three frames, and the first alone is past
+  `CRASH_DV`: taken there, a 10 m/s ram counted as 4 and threw no one out). An event `crash`
+  (its Δv) goes into `world.events`.
+- **What the car takes** (sim/suvParts.js `crashDamage`, any car, the SUV, a truck, a tank; the
+  dents and the parts torn off are the SUV's `suvImpact`, above): by the Δv (a tank's over its
+  armour, 8×), the crumple zone crushed (~4 cm per m/s, `c.wreck.crush`, front or rear); from
+  6 m/s frontal the radiator holed (the coolant runs out: steam over the bonnet, the engine runs
+  hot and seizes in a minute or two) and the airbags (not a bike's or a tank's); from 9 m/s
+  frontal the **engine** pushed off its mounts and the fuel pump cut (it dies and will not start:
+  `c.dead`, smoke from the bay; the AI at the wheel gives up its route); the wheel at the corner
+  it hit (the more off-centre the worse) **bent** from 4.5 (it pulls to that side, ≤ 16 m/s) or
+  **broken** from 9.5 (the rim on the ground: it drags and pulls hard, ≤ 5 m/s; the SUV's tyre
+  flat). A lighter hit leaves it drivable but hurt: a top speed, a pull, a drag (`wreckInput`, on
+  whoever drives: an AI's controls or yours). An event `carDamage` says what went.
+- **Drawn** (render/cars.js): the crushed nose or tail as dents in any car's mesh; a burst
+  windscreen as a pane of crazed laminated glass over the car's (milky, cracks out from a hole on
+  the driver's side and rings round it).
+- **On the driving HUD** (walk/carDrive.js): the engine dead and why, a wheel bent ("pulls") or
+  broken ("dragging"), the radiator holed, the top speed left.
+
+### The people in a crash
+
+- **Belted** (`belts` on, or the man's own `belted`): held, hurt only by a hard one (over 6 m/s;
+  less with the airbags).
+- **Unbelted**: into the wheel, the dash, the seat in front (hurt by the Δv), and in a frontal one
+  from `EJECT_DV` = 7 m/s (25 km/h) **out through the windscreen** (not a tank's crew: a hull,
+  no windscreen). It bursts, its glass flying with him (160 tempered shards, sim/windows.js; the
+  sound of it). He starts just clear of it over the bonnet (clear of the car's own voxels) at
+  0.85 of the car's speed, a little up, and flies as a **thrown man's body** does (ai/thrown.js,
+  stepped on the voxels by sim/thrown.js: off the wall the car hit, landing, rolling and sliding
+  on, lying, then up if he can); the first landing hurts by how fast he still goes along the
+  ground (beyond 4 m/s). An event `ejected`.
+- **Drawn limp** (render/enemies.js): while he flies and lies his figure is a ragdoll (from
+  `m.limp`) for the limbs, its **hips put each frame on the sim's body** (`m.thrown.c`): on the
+  drawn world's static voxels the ragdoll alone lay on the bonnet against the wall while the sim
+  had him land 6 m on and get up there. A motorcycle's rider thrown off (above) is drawn the
+  same way.
+- **On the test track** the SUV's driver walks up and gets in unbelted: at the ram into the wall
+  he goes through the windscreen and the engine dies.
+- Tests: test/carCrash.test.js (the SUV track's ram as the browser steps it: the driver out
+  through the windscreen, the engine dead; a light bump: dented, still drivable, slower and
+  pulling; a hard one belted: he stays in, hurt little, the AI gives up; the harm by Δv: a tank
+  hardly notices, a corner hit bends the wheel there), test/occupants.test.js.
 
 ## Vehicles on the rigid-body engine
 
@@ -428,5 +497,6 @@ contacts sample corners (an edge crossing a voxel edge is caught a substep late)
 capsule–polyhedron uses a line search (fine for these shapes, not exact); restamping snaps a
 turned chunk to the grid (a voxel with no free cell is lost, counted in `sim.rigid.stats.lost`);
 a chunk's fire and the air round it pause while it flies; chunk impacts do not yet crack what
-they hit; ragdolls are drawn only (the sim's casualty stays where he fell); boats and helicopters are carried by
+they hit; ragdolls are drawn only (the sim's casualty stays where he fell; a man thrown alive,
+out of a car or by a throw, is the sim's body, the ragdoll giving only his limbs); boats and helicopters are carried by
 their own models (above).

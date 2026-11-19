@@ -332,8 +332,12 @@ moved to the pose he is in when he goes limp. `soldierRagdollSpec(rest)` maps th
 `FigureRagdoll` (operator/ragdoll.js) hands an `OperatorFigure`'s skeleton over to it, blending
 from the animation to the ragdoll in 0.3 s; the bones without a part (chest, head, hands, feet)
 go limp to their rest pose. `render/enemies.js` does this for every soldier who dies (guards and
-squads; not while held by the dragon, on a rope or aboard a helicopter); the ragdolls live in a
-render-side world on the voxel grid (`RAGDOLLS.on`).
+squads; not while held by the dragon, on a rope or aboard a helicopter) and for a man thrown alive
+(out through a windscreen, by a throw, a climber come off the rock: `m.limp`); the ragdolls live in
+a render-side world on the voxel grid (`RAGDOLLS.on`). A body the sim throws (ai/thrown.js) is
+where the sim has it: the ragdoll gives the limbs, its hips are put each frame on the thrown
+body's (`m.thrown.c`), so the drawn man does not stay behind on the drawn world's voxels (on a
+car's bonnet) while the sim has him land metres on.
 
 **The dragon** (`physics/dragonRagdoll.js`): `dragonRagdollSpec(d)` builds it straight and level
 from its body plan (`ai/dragon.js` PLAN, bodyRadius) and size: the spine in capsules as thick as

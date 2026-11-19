@@ -201,6 +201,9 @@ open (or the glass broken) the gas escapes and the fire keeps burning.
 | Solar panel park | rows, panels in a row, tilt, facing (compass), row spacing, panel peak power, battery (kWh) and its charge at the start, the grid it feeds, where its cable runs. Panels on steel frames, an inverter/battery container |
 | Wind turbine (windmill) | hub height, rotor radius, rated power, cut-in, rated and cut-out wind, restart speed after a cut-out, yaw rate, the grid it feeds, where its cable runs. Tower, nacelle, three blades turning with the weather's wind |
 | Soldier squad on patrol | soldiers, the round's radius and corners, clockwise, call sign, expertise, body armour, ground height, recoil; a drawn patrol path (in place of the round) and area |
+| River patrol base (`riverCamp`) | its ground over the water, tents (0–4), canvas moisture, the jetty (where, how far out, its deck), the footbridge on piles (from, to, its deck at each end and over the middle, its width). Tents, a fire ring, sandbags, a jetty, a footbridge to the far bank: the great forest's patrol base (*River patrols*, [people-and-ai.md](people-and-ai.md#river-patrols-day-trips-a-patrol-dog-a-boat-on-patrol)) |
+| Sea life (`seaLife`) | its area (width, depth), its water's kind (reef, coast, harbour, river mouth), how much, sharks (whether they hunt, their hunger), fish schools and fish in a school, octopuses, coral and kelp per 100 m², seed. Laid out on the real bed when the world is built ([weather-sky-water.md](weather-sky-water.md#sea-life)) |
+| Reef coast (`reefCoast`) | land, a beach, shallows with rocks and a reef, deep water beyond: the Reef scene's warm coast |
 
 Models are made of simple shapes (box, cylinder, capsule, sphere, ellipsoid, cone, gable
 roof) in their own frame. These are voxelised at any position, rotation and resolution.
@@ -452,9 +455,11 @@ y 6, the polder 4 m above it, the sea to the south), all neighbours (group `port
   `cityPlace({ seed: 7, size: [300, 300], origin, entry: { p: [0, 150] }, h })` → `{ objects,
   layout, world }`; objects in the place's frame, `world` its height). The highway comes in at its
   west edge (x 0) halfway down (z 150): the city's road entry. The place's `city` (its layout,
-  300 residents, 90 cars) starts the city's life. The builder is loaded in sync (in Vite by
-  `import.meta.glob(…, { eager: true })`, in node by `require`); should it fail, the place stands
-  empty.
+  300 residents, 90 cars) starts the city's life. The builder is imported as any module is (it
+  came by Vite's `import.meta.glob` before, which the app served unbundled, `npm run serve`, does
+  not have: there the city stood empty, bare ground); should building it fail, the place stands
+  empty. test/unbundled.test.js checks that nothing in src/ leans on a bundler
+  (`import.meta.glob`, `import.meta.env`, `require`) and that the Port city's city is built.
 - **Signposts** at the roads' ends join them both ways (harbour ↔ highway ↔ city).
 - **Cost** (node, one core, measured by test/portCity.test.js on a loaded machine): the harbour
   builds in ~2.3 s and steps in ~40 ms at dt 0.2 (1.5 M cells, ~107 000 solids: the cranes, the

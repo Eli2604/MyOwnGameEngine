@@ -1,6 +1,6 @@
 # Performance and rendering
 
-Why the world is voxels, how only what is active is computed, the grid solvers on the GPU, adaptive quality, fine detail close up and the voxel size.
+Why the world is voxels, how only what is active is computed, the grid solvers on the GPU, adaptive quality, fine detail close up and the voxel size; many people on the screen (full figures within a budget, the far crowd instanced); shader compiles (why a light or a shadow switched at run time freezes the page, and how the view avoids it); a fire's light in a big place.
 
 ## Why voxels?
 
@@ -31,14 +31,19 @@ Big scenes are split twice over:
   cells (0.8 m at 0.2 m voxels). A block is awake when anything in it is off rest: gas or
   solids off the air temperature, smoke, steam, burning gas, flames, thermal radiation
   arriving, oxygen that is not fresh air, something burning, smouldering, molten, falling,
-  wet or foamed, a heater, debris or a projectile. Awake blocks wake their neighbours (further
-  downwind in strong wind), so fire, heat and smoke spread into sleeping parts the normal
-  way. Only awake blocks go through the solid passes and the air model; every 50th step runs
-  fully awake. Rain, an extinguisher in use, sprinklers or a decompression keep everything
-  awake.
+  wet or foamed, a heater, debris or a projectile. An awake block wakes the blocks round it:
+  one block every way, and downwind as far as the wind carries the air in a step (1 +
+  ⌈wind·dt / block⌉ blocks along x and along z where the wind has a share of more than a tenth
+  of its speed; not upwind, up or across), so fire, heat and smoke spread into sleeping parts
+  the normal way. (Before, it was that reach every way: in the great forest every wisp of the
+  camp fire's smoke drifting over it woke 5³ blocks round it, half its air; now ~35 % is awake
+  and a quiet step went from ~207 to ~180 ms.) Only awake blocks go through the solid passes
+  and the air model; every 50th step runs fully awake. Rain, an extinguisher in use,
+  sprinklers or a decompression keep everything awake.
 - **Soldiers far off are coarser** (OperatorFigure.setDetail): a soldier is ~570k triangles
   sculpted; beyond 6 m from the camera it swaps to the 'low' sculpt (its shadow too),
   ~54k, sculpted in under a second after the first. The rig page's shadow map is 2048².
+  Many people at once: *Many people*, below.
 - **The heat at 20 Hz** (Simulation.step): the heat, the air, fire and smoke and the weather
   step at most 20 times a second; at 60 frames a second they take every third frame (with
   the time since they last stepped), while the soldiers, projectiles, debris and water move
@@ -182,7 +187,9 @@ activity, `updateDerived`, the change scan grow with the grid).
 **Adaptive quality** (View: on by default): when frames are slow (rendering without a
 graphics card, in software) the view steps its resolution, ambient occlusion and shadows
 down, and back up when there is time to spare; a software renderer is recognised at the
-start and begins a step down. The scanned skulls in the ossuary are used up to ~7 m, the
+start and begins a step down. Shadows stepped down are only no longer drawn (the lights keep
+`castShadow`: *Shader compiles*, below); shadows switched off in the View settings are off for
+real. The scanned skulls in the ossuary are used up to ~7 m, the
 light procedural ones beyond.
 
 **Fine detail close up** (sim/patches.js, render/patches.js; View: "Fine detail close up"):
@@ -219,3 +226,73 @@ in the link): a factor on every scene's (and zone's) own voxel size, one on the 
 detail's, how many close-up objects run at once, how many candles go finest, and torches and
 campfires close up on or off. Coarser is faster (1.5×: about a fifth of the work), finer is
 more detailed (half the size: ~16× the work: 8× the voxels, twice the steps).
+
+## Many people: full figures within a budget, the far crowd instanced
+
+A full figure (operator/rig.js `OperatorFigure`: skinned meshes bound to a skeleton of its own,
+its parts and gear, a mixer with an action for every clip, its outfit's pieces) is costly to
+build, and a riot of 80 coming near the camera asked for two dozen at once: the page stopped
+for that frame. So (render/enemies.js, render/figurePool.js, render/crowdFigures.js):
+
+- **The far people** (the city's residents, its officers, a riot's crowd and riot police beyond
+  the people of the world: render/cityLife.js) are **one instanced low-poly human** (a head, a
+  torso, two arms, two legs, the feet; ~400 triangles) for all of them. Each instance carries its
+  look (`figureLook`: the shirt, the trousers, the skin, what is on the head: hair, a police cap,
+  a riot helmet, a rioter's hood; a riot shield on the left arm), taken from the outfit as the
+  full figure is dressed (the same sRGB colours, the same height, so the step between the two is
+  small), its yaw, and a phase and stride rate: the walk (legs swinging about the hips, arms
+  against them, more when he runs) is in the vertex shader, nothing stepped on the CPU. Down
+  (knocked down, dead) it lies on its back. Up to 1500 in a city.
+- **Full figures within a budget** (`FigurePool`, `FIGURE_BUILD`): at most 3 built a frame, and
+  none more once that frame's builds have taken 6 ms (at least one a frame, so it gets on), the
+  nearest first. Those still waiting are drawn as the instanced human meanwhile (`standIns`), in
+  their outfit and at their size.
+- **Pooled**: a person who leaves (out of the detail range, back to the far crowd) gives his
+  figure back, hidden; the next one with the same loadout (armed or bare-handed) takes it, made
+  over as new (`resetFigure`), before anything is built. One that cannot be made over (its rifle
+  dropped) is disposed of.
+- **The near figures' level of detail** (`FIGURE_LOD`, by their size on the screen): the full
+  meshes within ~6 m (at most `lod.budgets.character`), the 'low' meshes without small gear to
+  ~18 m, the animation every 2nd, 4th, 8th frame further off, no shadow when tiny, not drawn out
+  of view.
+- Tests: test/crowdDraw.test.js (the far people one instance each in their outfit's colours and
+  walk phases; the far figure matching the full one; the build budget, the nearest first; pooled
+  figures reused and made over, forgetting the last one they drew).
+
+## Shader compiles: lights and shadows fixed from the start
+
+three.js builds each lit material's shader for the lights in the scene: their number and kinds,
+and which of them cast shadows. **Adding or removing a light, or changing a light's
+`castShadow`, recompiles every lit shader in the scene** (twice over with the post-processing
+composer's pass), and the first frame that draws a new material compiles its shader too. On a
+graphics card that is a stutter; in software rendering it was 20–40 s with the page standing
+still. In a riot it came three times: the figures' flashlights and the flash-bang's light were
+added when the first people came near, the adaptive quality turned the sun's shadows off as the
+frames slowed (and on again), and the figures' own large shader compiled the frame the first
+one came into view. What the view does instead (render/view.js, render/enemies.js,
+render/flashlights.js):
+
+- **The lights are there from the start, dark until used**: the flashlight pool's spot lights
+  (weapon lights and hand torches) and the flash-bang's point light are made with the figure
+  renderer and stay in the scene at intensity 0; an unused flashlight's shadow is not drawn
+  (`shadow.autoUpdate` off).
+- **Shadows are hidden, not switched off**, when the adaptive quality steps them down
+  (`showShadow`: the shadow's intensity 0 and its map no longer updated; `castShadow` kept). Only
+  the View setting turns them off for real (once). The torches' shadows (the nearest two) the
+  same way.
+- **The figures' shaders compiled ahead** (`warmUp`): once the figure assets are loaded (in a
+  world with people, or a city whose people will come near), one figure is made off the scene
+  and compiled with `renderer.compileAsync` for the screen and for the composer's render target
+  (in the background where the browser has `KHR_parallel_shader_compile`), then disposed of; the
+  people are drawn as the instanced human until it is done.
+- **The rule**: a light or a shadow that may be needed later is created up front and dimmed;
+  never add or remove lights, or flip `castShadow`, while playing.
+
+## A fire's light in a big place
+
+The fire's light (render/view.js) sits at the flames' weighted centre and is scaled so that a
+fire filling a third of its **reach** lights it like daylight. The reach is the scene's size, but
+no more than the fire's own spread calls for (6 × its spread + 3 air cells, at least 30 m): in
+the city (426 m across) two cars burning in a riot were lit as a fire over the whole of it (a
+light 7500 strong) and washed the street out white. A blast's flash scales with the scene up to
+60 m the same way.
