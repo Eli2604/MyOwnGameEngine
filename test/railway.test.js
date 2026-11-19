@@ -10,6 +10,8 @@ import { bodySolidAt, bodyFloorAt } from '../src/sim/walkBodies.js';
 import { buildStreets, footOf, pedRoute } from '../src/city/streets.js';
 import { CITY, CITY2, RAILWAY } from '../src/models/portCoast.js';
 import { CITY2_SEED } from '../src/portCity.js';
+import { stepRail } from '../src/rail/trains.js';
+import { schedulePos, routeOf } from '../src/rail/timetable.js';
 
 /**
  * The railway of the Port city world (src/rail/line.js, plan.js, trainData.js; models/rail.js):
@@ -201,12 +203,25 @@ test('a walk from the street through the station, over the footbridge, into a st
   const plan = STATIONS.city.plan;
   const lvl = 2 * w.h;
   assert.ok(w.walkBodies?.length >= 4, 'the station and the train’s cars as walk bodies');
-  // the train standing at platform 2 (A@city), its doors open on the left: car 0's middle
-  const T = pc.zones.city.objects.find((o) => o.type === 'railTrain');
-  assert.ok(T && T.params.track === 'A@city');
-  const t = byId['A@city'];
-  const car0 = pointAt(t, T.params.head + carOf(0, 3).x).p;
-  const cx = car0[0] - CITY.origin[0];
+  // the train standing at platform 2 (A@city): the service's unit there (src/rail/trains.js), the
+  // clock put at a time it stands there with its doors open on the platform's side; its leading
+  // car's middle (the cab at its east end, the way it leaves)
+  const svc = w.rail.svc;
+  let at = null;
+  for (let t = svc.t + 60; !at && t < svc.t + 3600; t += 30)
+    for (const u of svc.units) {
+      const S = schedulePos(u.k, t);
+      const R = svc.routes[S.phase === 'in' ? routeOf(u.k, S.g + 1) : S.route];
+      if (R.depStation === 'central-2' && (S.phase === 'in' || (S.phase === 'dwell' && t < S.dep - 60)) && (S.phase !== 'in' || t > S.arrived + 30)) at = t;
+    }
+  assert.ok(at, 'a unit standing at platform 2');
+  for (const u of svc.units) (u.mode = 'timetable'), (u.force = 'timetable'), (u.delay = 0);
+  svc.t = at;
+  stepRail(sim, 0.01);
+  const unit = svc.units.find((u) => svc.routes[u.route].depStation === 'central-2' && u.phase === 'dwell');
+  assert.ok(unit && unit.doors.state === 'open', 'standing there, its doors open');
+  const lead = unit.cars[unit.flip ? TRAIN.cars - 1 : 0];
+  const cx = lead.origin[0];
   const door = cx + TRAIN.doors[0]; // (its rear doorway, the left side: platform 2's)
   const fb = plan.footbridge, d = plan.stairDir;
   const zS = STATION.platS[1] - 2, zN = STATION.platN[0] + 2;
