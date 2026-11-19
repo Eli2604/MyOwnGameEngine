@@ -44,16 +44,16 @@ import { MATERIALS } from '../sim/materials.js';
 /** The ship's palette (render/villageDrawing.js PALETTE): the library's materials, textured in the ship's own frame (it may move). */
 export const SHIP_PALETTE = {
   shipCopper: ['steel', { scale: 0.45, color: [0.78, 0.46, 0.3], roughness: 0.7, metalness: 0.85, space: 'object' }],
-  shipBlack: ['timberPlanks', { scale: 0.45, color: [0.16, 0.15, 0.14], roughness: 0.8, space: 'object', moss: 0 }],
-  shipOchre: ['timberPlanks', { scale: 0.45, color: [0.95, 0.66, 0.27], roughness: 0.85, space: 'object', moss: 0 }],
-  shipOchreDark: ['timberPlanks', { scale: 0.45, color: [0.62, 0.44, 0.2], roughness: 0.85, space: 'object', moss: 0 }],
-  shipRed: ['timberPlanks', { scale: 0.45, color: [0.66, 0.2, 0.13], roughness: 0.85, space: 'object', moss: 0 }],
-  shipBlue: ['timberPlanks', { scale: 0.35, color: [0.2, 0.3, 0.5], roughness: 0.75, space: 'object', moss: 0 }],
+  shipBlack: ['plaster', { scale: 0.5, color: [0.13, 0.125, 0.12], roughness: 0.8, space: 'object', moss: 0 }],
+  shipOchre: ['plaster', { scale: 0.5, color: [0.95, 0.68, 0.3], roughness: 0.85, space: 'object', moss: 0 }],
+  shipOchreDark: ['plaster', { scale: 0.5, color: [0.7, 0.5, 0.24], roughness: 0.85, space: 'object', moss: 0 }],
+  shipRed: ['plaster', { scale: 0.5, color: [0.62, 0.2, 0.13], roughness: 0.85, space: 'object', moss: 0 }],
+  shipBlue: ['plaster', { scale: 0.4, color: [0.17, 0.27, 0.48], roughness: 0.75, space: 'object', moss: 0 }],
   shipDeck: ['timberPlanks', { scale: 0.32, color: [1.05, 0.96, 0.84], space: 'object', moss: 0.2 }],
   shipWood: ['timberPlanks', { scale: 0.3, color: [0.92, 0.8, 0.64], space: 'object', moss: 0 }],
   shipOak: ['timberBeam', { scale: 0.45, color: [0.78, 0.64, 0.5], space: 'object', moss: 0 }],
   shipMast: ['timberBeam', { scale: 0.6, color: [0.9, 0.74, 0.54], space: 'object', moss: 0 }],
-  shipPaint: ['timberPlanks', { scale: 0.4, color: [1, 1, 1], space: 'object', moss: 0 }],
+  shipPaint: ['plaster', { scale: 0.4, color: [1, 1, 1], space: 'object', moss: 0 }],
   shipIron: ['wroughtIron', { scale: 0.4, color: [0.55, 0.55, 0.57], space: 'object', moss: 0 }],
   shipGilt: ['steel', { scale: 0.3, color: [1.0, 0.72, 0.3], roughness: 0.45, metalness: 1, space: 'object' }],
   shipGlass: ['glass', { transparent: true, opacity: 0.42, color: [0.5, 0.58, 0.58], roughness: 0.05, space: 'object' }],
@@ -475,7 +475,7 @@ export class FrigateDrawing {
     for (const R of L.rigging) {
       const pts = [R.from, ...(R.via ?? []), R.to];
       const standing = !R.pin;
-      add(standing ? 0 : 1, R.id, pts, R.radius ?? 0.015, standing ? tarred : hemp, standing ? 0.003 : 0.012);
+      add(standing ? 0 : 1, R.id, pts, Math.max(0.02, R.radius ?? 0.015), standing ? tarred : hemp, standing ? 0.003 : 0.012);
     }
     // the ratlines: a rung across between each pair of neighbouring shrouds every spacing up
     for (const RL of L.ratlines) {
@@ -489,7 +489,7 @@ export class FrigateDrawing {
           return a.map((v, j) => v + (b[j] - v) * t);
         };
         const pts = S.map(at);
-        add(2, `${RL.id}.${k}`, pts, 0.011, tarred, 0.01);
+        add(2, `${RL.id}.${k}`, pts, 0.016, tarred, 0.01);
       }
     }
     // the lanyards between each shroud's deadeyes; the footropes under the yards and their stirrups
