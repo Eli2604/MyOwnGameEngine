@@ -68,6 +68,20 @@ export const SIEGE = { origin: [84, 0.5, 10], size: [27, 18, 32], h: 0.25 };
  */
 export const GREAT_FOREST = { origin: [84, 0.5, 92], size: [96, 44, 76], h: 0.5 };
 export const GREAT_LAND = { river: { z: 148, amp: 3, k: 0.07, half: 3 }, rise: { z0: 140, z1: 95, hgt: 10 }, peaks: [{ c: [164, 104], r: 14, hgt: 23 }, { c: [138, 100], r: 10, hgt: 12 }], camp: { c: [160, 134.5], rx: 7, rz: 4, level: 1.5 } };
+/**
+ * The sea colossus off the great forest's west coast: a headland runs out from that coast into
+ * the open sea to the west (the swell rolls in from there), a sunken spur of the land runs on
+ * from its point under the water, and on its end, about 95 m out, a rock with the colossus on it
+ * (models/seaColossus.js), a causeway out to it along the spur, awash. Its place: the headland's
+ * point, the spur, the rock (a coarse grid: most of it is sea). The place's frame puts the sea's
+ * level half a voxel up (9.25 m over its floor), so that the causeway's top, a quarter metre
+ * under the still sea, and the landing, a quarter metre over it, are whole voxels.
+ *  axis: the spur's line (world z); shore: where the point's beach meets the sea (world x);
+ *  statue: its centre (world x, z); bed: the sea's depth round the rock (m); rock: its radius
+ *  (m); landing: where the causeway reaches the rock (world x).
+ */
+export const COLOSSUS = { origin: [-40, SEA_Y - 9.25, 113], size: [124, 44, 34], h: 0.5 };
+export const COLOSSUS_SITE = { axis: 130, shore: 70, statue: [-24, 130], bed: 7.5, rock: 9.5, landing: -10.5 };
 export const riverZ = (x) => GREAT_LAND.river.z + GREAT_LAND.river.amp * Math.sin(x * GREAT_LAND.river.k);
 // (where the smithy and the forest stand on the level ground: their floors a voxel up from their origin)
 SMITHY.origin[1] = SEA_Y + PLAZA.level - SMITHY.h;
@@ -118,8 +132,31 @@ const boxDist = (x, z, b) => Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.ma
 /** Level the ground at `level` inside, blending back over `edge` metres. */
 const flatten = (y, d, level, edge) => (d <= 0 ? level : d >= edge ? y : level + (y - level) * smooth(d / edge));
 
+/**
+ * The colossus's headland, its spur and the sea round its rock (world x, z), over the land as it
+ * was (y): the point a low tongue of land with a beach at its tip (a gentle slope, sand from the
+ * sea up to half a metre), grass rising inland; the spur under the sea from the beach's foot out
+ * to the rock, its back sinking to the bed round the rock and falling away either side; past the
+ * rock the floor falls away to the deep. It only raises the ground (the deep either side is left).
+ */
+function colossusGround(x, z, y) {
+  const S = COLOSSUS_SITE;
+  if (x < -90 || x > 100 || z < 90 || z > 170) return y;
+  const q = Math.abs(z - S.axis); // (off the spur's line)
+  const s = x - S.shore; // (inland of the beach's waterline +, out to sea -)
+  const point = s < -12 ? -Infinity : (s < 6 ? 0.06 * s : 0.36 + 0.12 * (s - 6)) - Math.max(0, q - 6) ** 2 * 0.05;
+  const out = -s;
+  const back = Math.max(-S.bed, out < 10 ? -0.06 * out : -0.6 - (out - 10) * 0.085);
+  const past = Math.max(0, S.statue[0] - 12 - x) * 0.6;
+  const spur = back - (q / 16) ** 2 * 3 - past;
+  return Math.max(y, Math.min(2.4, s > 0 ? point : Math.max(point, spur)));
+}
+
 /** The land beyond the old island: height above the sea (world x, z). */
 function extension(x, z) {
+  return colossusGround(x, z, landBeyond(x, z));
+}
+function landBeyond(x, z) {
   let r = Infinity;
   for (const L of LOBES) r = Math.min(r, Math.hypot((x - L.c[0]) / L.rx, (z - L.c[1]) / L.rz));
   r *= 1 + 0.05 * Math.sin(x * 0.21 + 1.3) * Math.cos(z * 0.17) + 0.03 * Math.sin(z * 0.43 - x * 0.11);

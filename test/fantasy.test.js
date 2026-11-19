@@ -20,7 +20,7 @@ const centre = (b) => [(b.min[0] + b.max[0]) / 2, (b.min[2] + b.max[2]) / 2];
 test('the Fantasy world: a world of places of its own, the dragon island and its catacombs moved there from the carrier', () => {
   assert.equal(fw.name, 'Fantasy world');
   assert.ok(fw.places && fw.zones);
-  assert.deepEqual(Object.keys(fw.zones).sort(), ['castle', 'catacombs', 'forest', 'greatForest', 'island', 'siege', 'smithy', 'temple', 'village']);
+  assert.deepEqual(Object.keys(fw.zones).sort(), ['castle', 'catacombs', 'colossus', 'forest', 'greatForest', 'island', 'siege', 'smithy', 'temple', 'village']);
   assert.equal(fw.startZone, 'village', 'you arrive at the harbour village');
   assert.ok(fw.weather.time !== undefined && fw.weather.day !== undefined, 'its own time of day');
   for (const k of ['island', 'catacombs']) assert.equal(SCENARIOS.carrier.zones[k], undefined, `${k}: no longer in the carrier's world`);
