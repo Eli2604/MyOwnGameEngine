@@ -315,6 +315,11 @@ export function holdAt(e, a, now, clock = null) {
       e.holdT0 = now;
       e.holdYaw = e.yaw ?? 0;
       e.holdUntil = till ? nextClock(clock, st.until) : null;
+      e.holdByClock = till;
+    } else if (till && !e.holdByClock) {
+      // (got there before the clock ran (a scene's first moments): held by it from now on)
+      e.holdUntil = nextClock(clock, st.until);
+      e.holdByClock = true;
     }
     if (end || (till && e.holdUntil != null ? clock < e.holdUntil : now < e.holdT0 + (st?.pause ?? 0))) {
       if (st?.look) e.yaw = e.holdYaw + Math.sin((now - e.holdT0) * 0.9) * 1.05;
