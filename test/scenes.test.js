@@ -88,6 +88,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.ok(world.trees.length > 0, 'a vegetation patch grows trees');
       continue;
     }
+    if (type === 'furniturePiece') {
+      // a body, not voxels: it falls, tips, breaks and burns as one (sim/furniture.js)
+      assert.ok(world.furniture?.length >= 1, 'a furniture piece is a body, not voxels');
+      continue;
+    }
     if (type === 'jetFlight') {
       assert.equal(world.flights.length, 1, 'a flight of jets flies (ai/flight.js), not voxels');
       continue;
