@@ -532,9 +532,9 @@ export class SprayCloud {
    * Throw an impact's spray (an entry of w.waveImpacts). lod: 1 near (all its parcels), less
    * further off; far: a few big billows only. Returns how many were added.
    */
-  emit(I, { lod = 1, far = false, wind = [0, 0] } = {}) {
+  emit(I, { lod = 1, far = false, wind = [0, 0], budget = this.max } = {}) {
     if (!(I.spray > 0) || !(I.vUp > SPRAY.minJet)) return 0;
-    const free = this.max - this.n;
+    const free = Math.min(this.max, budget) - this.n;
     if (free <= 0) return 0;
     const [nx, nz] = I.n;
     const tx = -nz, tz = nx;
@@ -555,6 +555,7 @@ export class SprayCloud {
     const m = I.spray / n;
     const wall = smooth(0.8, 3, I.tan ?? 10);
     const over = I.overtop > 0;
+    const n0 = this.n;
     for (let i = 0; i < n; i++) {
       const u = rnd();
       const off = (rnd() - 0.5) * I.width;
@@ -578,7 +579,63 @@ export class SprayCloud {
       }
       added++;
     }
+    // (off a moving hull, sim/hullSpray.js: they leave with most of its velocity, the water was going its way)
+    if (I.v) for (let k = n0; k < this.n; k++) {
+      this.vx[k] += I.v[0] * 0.8;
+      this.vz[k] += I.v[2] * 0.8;
+    }
     return added;
+  }
+
+  /**
+   * A moving bow's sheet (sim/hullSpray.js 'bow'): drops and mist thrown out from the side at ~vS,
+   * `elev` up, swept a little aft, on top of the hull's velocity. Returns how many.
+   */
+  emitFan(E, { lod = 1, budget = this.max } = {}) {
+    const free = Math.min(this.max, budget) - this.n;
+    if (free <= 0 || !(E.spray > 0)) return 0;
+    const n = Math.max(1, Math.min(free, Math.round(Math.min(24, 1 + E.spray / 1.5) * lod)));
+    const m = E.spray / n;
+    const [nx, nz] = E.n, [fx, fz] = E.f;
+    const [x0, y0, z0] = E.p;
+    const v0 = E.v ?? [0, 0, 0];
+    for (let i = 0; i < n; i++) {
+      const vS = E.vS * (0.6 + 0.5 * rnd());
+      const el = E.elev * (0.6 + 0.8 * rnd());
+      const out = vS * Math.cos(el), up = vS * Math.sin(el);
+      // (the sheet leaves the hull going aft in its frame: nearly still along it in the world)
+      const along = -0.25 * vS * rnd();
+      const vx = v0[0] * 0.9 + nx * out + fx * along, vz = v0[2] * 0.9 + nz * out + fz * along;
+      const at = (rnd() - 0.3) * E.width;
+      if (rnd() < 0.3) this.add(KIND.MIST, x0 - fx * at, y0 + 0.05, z0 - fz * at, vx, up * 0.6, vz, lognormal(50e-6, 0.5, 15e-6, 150e-6), m * 0.3, 0.25 + 0.2 * rnd(), 5 + 4 * rnd());
+      else this.add(KIND.DROP, x0 - fx * at, y0 + 0.05, z0 - fz * at, vx, up, vz, lognormal(7e-4, 0.6, 2e-4, 2.5e-3), m, 0.12 + 0.12 * rnd(), 4);
+    }
+    return n;
+  }
+
+  /**
+   * A splash (an oar's blade, a paddle, a man in the surf; 'slam': the forefoot coming down,
+   * sim/hullSpray.js): a crown of drops round p, up at ~vUp, out, a little mist. Returns how many.
+   */
+  emitSplash(E, { lod = 1, budget = this.max } = {}) {
+    const free = Math.min(this.max, budget) - this.n;
+    if (free <= 0 || !(E.spray > 0)) return 0;
+    const slam = E.kind === 'slam';
+    const vUp = slam ? 1.2 * E.vc + 1 : E.vUp;
+    const n = Math.max(1, Math.min(free, Math.round(Math.min(slam ? 40 : 10, 2 + E.spray / (slam ? 2.5 : 0.25)) * lod)));
+    const m = E.spray / n;
+    const [x0, y0, z0] = E.p;
+    const v0 = E.v ?? [0, 0, 0];
+    const r = slam ? E.width * 0.5 : E.r ?? 0.3;
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      const vo = (slam ? 0.8 * E.vc + 1 : 0.6 + vUp * 0.35) * (0.5 + 0.7 * rnd());
+      const x = x0 + ca * r * rnd(), z = z0 + sa * r * rnd();
+      if (rnd() < (slam ? 0.3 : 0.15)) this.add(KIND.MIST, x, y0 + 0.05, z, v0[0] * 0.8 + ca * vo, vUp * 0.5 * rnd(), v0[2] * 0.8 + sa * vo, lognormal(50e-6, 0.5, 15e-6, 150e-6), m * 0.3, 0.2 + 0.25 * rnd() + 0.1 * r, 4 + 3 * rnd());
+      else this.add(KIND.DROP, x, y0 + 0.05, z, v0[0] * 0.8 + ca * vo, vUp * (0.5 + 0.6 * rnd()), v0[2] * 0.8 + sa * vo, lognormal(slam ? 9e-4 : 1.2e-3, 0.5, 3e-4, 3e-3), m, (slam ? 0.18 : 0.06) + 0.08 * rnd(), 3);
+    }
+    return n;
   }
 
   /**

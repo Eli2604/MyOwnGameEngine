@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SprayCloud, KIND, seaWind, SPRAY } from '../sim/waveSpray.js';
 import { waveHeight } from '../sim/buoyancy.js';
 import { airAt } from '../sim/airAt.js';
+import { HULL } from '../sim/hullSpray.js';
 
 /**
  * The spray the waves throw off what stands in the sea (sim/waveSpray.js), drawn as a living
@@ -181,7 +182,7 @@ export class WaveSprayRenderer {
     this.cloud.clear();
     this.foam.length = 0;
     this.lastId = world?.waveImpactId ?? 0;
-    this.points.visible = !!world?.sea;
+    this.points.visible = !!world?.sea || !!world?.floats?.length;
   }
 
   /**
@@ -192,7 +193,8 @@ export class WaveSprayRenderer {
     this.lensOn = lens;
     const w = this.world;
     const C = this.cloud;
-    if (!w?.sea || w.vacuum || !cam) {
+    // (the sea's waves, or boats on a lake or a river: their own spray, sim/hullSpray.js)
+    if (!(w?.sea || w?.floats?.length) || w.vacuum || !cam) {
       this.points.geometry.setDrawRange(0, 0);
       this.setFoam([]);
       return;
@@ -209,8 +211,10 @@ export class WaveSprayRenderer {
     // a rainbow: the sun up but low (under ~42°, else the bow is below the horizon), behind you
     const sd = U.uSun.value;
     U.uBow.value = sd.y > 0.02 && sd.y < 0.67 ? Math.min(1, (sun?.intensity ?? 2) / 2) * (1 - (weather?.sunshine != null ? 1 - weather.sunshine : 0)) : 0;
-    const level = w.sea.level;
-    const spec = w.waveSpec;
+    // (no sea: the level of the water the boats are on, from their last events)
+    const level = w.sea ? w.sea.level : this.pondY ?? 0;
+    this.level = level;
+    const spec = w.sea ? w.waveSpec : null;
     const wt = w.waveTime ? w.waveTime() : w.time ?? 0;
     const mean = seaWind(weather, 10, [0, 0, 0]);
     // the new impacts: near ones throw all their spray, further ones less, far ones a few billows
@@ -220,6 +224,10 @@ export class WaveSprayRenderer {
       n++;
       const d = Math.hypot(I.p[0] - cam[0], I.p[1] - cam[1], I.p[2] - cam[2]);
       if (d > SPRAY.far) continue;
+      if (I.kind) {
+        this.boatEvent(I, d, mean);
+        continue;
+      }
       if (I.spray > 0 && I.vUp > SPRAY.minJet) {
         if (d < NEAR) C.emit(I, { lod: d < 60 ? 1 : 1 - 0.7 * ((d - 60) / (NEAR - 60)), wind: [mean[0], mean[2]] });
         else C.emit(I, { far: true, wind: [mean[0], mean[2]] });
@@ -243,11 +251,11 @@ export class WaveSprayRenderer {
             return o;
           }
         }
-        return seaWind(this.weatherNow, y - this.world.sea.level, o);
+        return seaWind(this.weatherNow, y - this.level, o);
       },
       seaY: (x, z) => {
-        if (!this.spec) return this.world.sea.level;
-        return this.world.sea.level + waveHeight(this.spec, x, z, this.wt);
+        if (!this.spec) return this.level;
+        return this.level + waveHeight(this.spec, x, z, this.wt);
       },
       solid: (x, y, z) => {
         const W = this.world;
@@ -261,7 +269,7 @@ export class WaveSprayRenderer {
     env.T = weather?.ambient ?? 15;
     env.rh = Math.max(0.6, weather?.humidity ?? 0.85);
     env.t = this.time;
-    env.seaTop = w.sea.level + (spec ? 1.6 * spec.Hs + 0.3 : 0.5);
+    env.seaTop = level + (spec ? 1.6 * spec.Hs + 0.3 : 0.5);
     env.drift = [mean[0], mean[2]];
     env.turb = 0.25 + 0.08 * Math.hypot(mean[0], mean[2]);
     void hasAir;
@@ -285,6 +293,42 @@ export class WaveSprayRenderer {
     this.fill(cam);
     this.stats.parcels = C.n;
     this.stats.ms = performance.now() - t0;
+  }
+
+  /**
+   * A boat's event (sim/hullSpray.js): a crest on its side, its bow's sheet, a slam, a splash (an
+   * oar, a paddle, a man), its wake. Their parcels only while the pool is under the boats' share
+   * (HULL.share), none for a boat worked out coarsely (far off: only its white water).
+   */
+  boatEvent(I, d, mean) {
+    const C = this.cloud;
+    const budget = Math.round(C.max * HULL.share);
+    const lod = d < 60 ? 1 : Math.max(0.2, 1 - 0.8 * ((d - 60) / (NEAR - 60)));
+    if (!this.world.sea && I.p) this.pondY = I.kind === 'splash' || I.kind === 'wake' || I.kind === 'slam' ? I.p[1] : this.pondY ?? I.p[1];
+    const T = this.time;
+    switch (I.kind) {
+      case 'hull':
+        if (!I.coarse && I.spray > 0 && I.vUp > SPRAY.minJet) {
+          if (d < NEAR) C.emit(I, { lod, wind: [mean[0], mean[2]], budget });
+          else C.emit(I, { far: true, wind: [mean[0], mean[2]], budget });
+        }
+        if (I.vUp > 1.5) this.foam.push({ x: I.p[0] + I.n[0] * 0.5, z: I.p[2] + I.n[1] * 0.5, t0: T, r0: 0.5 * I.width + 0.4, grow: 0.5 + 0.06 * I.runup, s: Math.min(0.9, 0.2 + I.vUp / 15), dur: 3 + Math.min(4, I.runup) });
+        break;
+      case 'bow':
+        if (d < NEAR) C.emitFan(I, { lod, budget });
+        if (Math.random() < 0.3) this.foam.push({ x: I.p[0] + I.n[0] * 0.6, z: I.p[2] + I.n[1] * 0.6, t0: T, r0: 0.6, grow: 0.5, s: Math.min(0.8, 0.15 + I.V / 15), dur: 3 });
+        break;
+      case 'slam':
+        if (d < NEAR) C.emitSplash(I, { lod, budget });
+        this.foam.push({ x: I.p[0], z: I.p[2], t0: T, r0: 0.5 * I.width + 0.5, grow: 0.6, s: Math.min(0.9, 0.25 + I.vc / 8), dur: 4 });
+        break;
+      case 'splash':
+        if (d < 90) C.emitSplash(I, { lod, budget });
+        break;
+      case 'wake':
+        this.foam.push({ x: I.p[0], z: I.p[2], t0: T, r0: I.r, grow: 0.25, s: Math.min(0.8, I.s), dur: 7 });
+        break;
+    }
   }
 
   /** The white water on the sea (render/ocean.js): [x, z, radius, strength] for the strongest few. */
