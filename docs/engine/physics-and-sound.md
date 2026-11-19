@@ -412,9 +412,9 @@ the simulation's rigid-body world (`initFurniture`, turning `sim.rigid` on), bef
   catches at ~31 s, the coffee table in front of it at ~73 s, the fire peaks at ~3.3 MW, the layer
   under the ceiling reaches ~440 °C by two minutes, and a chair through the door in the next room,
   4.2 m away, stays cold. In the furnished house's big open living room (two rooms through an arch,
-  a hall, the stairwell) the layer stays ~70–90 °C: the air model mixes the room top to bottom
+  a hall, the stairwell) the layer stays ~70 °C with the sofa at ~1.4 MW: the air model mixes the room top to bottom
   rather than keeping a sharp layer, so there the spread is by the flames' radiation (the vase's
-  flowers ~19 s, the table lamp ~45 s, the side table ~60 s, the coffee table ~85 s; the armchair
+  flowers ~18 s, the table lamp ~39 s, the coffee table ~67 s; the side table reaches ~270 °C; the armchair
   2.4 m off gets ~3 kW/m² and does not catch in two minutes). `sim.ignite(p, r)` (a
   fire start, the fire tool, a burning brand) lights the parts within r too (`igniteFurniture`).
   Not yet: water from a hose or a sprinkler does not wet a part (it goes out only for want of
