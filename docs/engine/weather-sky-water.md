@@ -425,11 +425,12 @@ waves itself (sim/hullSpray.js, drawn by the same render/waveSpray.js):
   the chop changes: set the wind in the Weather panel and the sea, the static faces' spray and
   the boats' all follow it), the spray goes downwind with the air, the whitecaps by the wind.
 
-Calm and at rest a boat throws nothing (a 6 m launch lying beam on: no side impacts, 0 kg).
-Lying to in a rising wind (three headings, 30 s each): 7 m/s (Hs 1.4 m) hardly any, 10 m/s
-(Hs 2.3 m) a few bursts, 14 m/s (Hs 3.3 m) tens of them and hundreds of kg. Under way in a calm
-the bow throws ~0.5 kg/s at 2.9 m/s, ~2 kg/s at 3.9, ~6 at 5.1, ~14 at 6.2 (a 30 kW launch);
-into a head sea it slams a few times a minute (none lying to in the same sea). A deep-laden
+Calm and at rest a boat throws nothing (a 6 m launch: no side impacts, 0 kg). Lying to in a
+rising wind (beam on, on the quarter and bow on, 30 s each): 3 m/s (Hs 0.4 m) no side impacts
+and 2 kg (a slap or two off the bow), 7 m/s (Hs 1.4 m) 5 and 50 kg, 10 m/s (Hs 2.3 m) 10 and
+330 kg, 14 m/s (Hs 2.9 m) 20 and ~2 t; the blows on it ~4, 4, 42, 160 kN·s. Under way in a calm
+the bow throws ~0.9 kg/s at 2.9 m/s, ~3.9 at 3.9 m/s, ~22 at 6.2 m/s (a 30 kW launch); into a
+head sea it slams more often than lying to in the same sea. A deep-laden
 open boat with 0.5 m of side in 8 m/s takes green water and its people get wet; a 1 m side does
 not. An open boat lying beam on to a breaking gale can take enough green water to be rolled
 over (its free surface: sim/buoyancy.js).
@@ -439,11 +440,13 @@ eye is worked out every other step on half its segments, its impacts marked coar
 water only, no parcels), its own spray not made; past 900 m nothing. The boats' parcels come
 out of the spray's one pool of 6 000, at most 45 % of it. Eight 6 m boats in a 16 m/s storm:
 ~55–80 segments a step, ~0.2–1 ms a step, their spray ~0.4–4.7 ms a frame (~300–600 parcels;
-the slower figures on a loaded machine).
+the slower figures on a loaded machine). In the browser (the seaSpray scene, two boats in the
+gale) the boats' step ~0.1–1.5 ms, the whole spray 2–10 ms a frame with 1 000–2 300 parcels.
 
 Try it: `?scenario=seaSpray`: a launch moored off the stack, two aboard, and a motor launch
 running up and down past it; `&wind=1` for a calm (the launch's bow still throws its sheet
-under way), `&wind=12` a fresh gale.
+under way), `&wind=12` a fresh gale. In the full 20 m/s gale the two open launches are
+overwhelmed: swept down onto the breakwater and each other, swamped, rolled over.
 
 ## Reflection and refraction
 
