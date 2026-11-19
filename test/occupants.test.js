@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { crashWatch, crashOccupants, stepOccupants, CRASH_DV, EJECT_DV } from '../src/sim/occupants.js';
-import { stepThrownMen } from '../src/sim/thrown.js';
+import { newCar } from '../src/sim/cars.js';
 
 test('getting in: he walks to the door, opens it, sits, pulls it shut; then he drives', () => {
   const sim = createSimulation({ world: { size: [40, 4, 24], h: 0.25, ground: 'soil' }, weather: { windSpeed: 0 }, noFire: true, objects: [{ type: 'suv', params: { side: 'blue', crewMen: 1, crewBoard: 'walk in', lap: [[12, 0, 6], [12, 6, 6]] }, x: 10, z: 12 }] });
@@ -49,32 +49,32 @@ test('a crash is a sudden loss of speed, not a hard stop', () => {
 
 test('the people in a crash: belted, held (hurt only by a hard one); unbelted, hurt; in a hard one through the windscreen', () => {
   const sim = { world: { time: 0, events: [], shards: [] }, ai: null };
-  const belted = { health: 100, belted: true }, loose = { health: 100, belted: false }, back = { health: 100, belted: false };
+  const belted = { health: 100, belted: true }, loose = { health: 100, belted: false }, back = { name: 'thrown', health: 100, belted: false };
   const c = fakeCar([{ at: [0.3, 0.9, -0.4], drive: true, who: belted }, { at: [0.3, 0.9, 0.4], who: loose }]);
   crashOccupants(sim, c, { dv: 5, u0: 10, dir: 1 });
   assert.equal(belted.health, 100, 'a light one: the belt holds him');
-  assert.ok(loose.health < 100 && !loose.ejected, 'into the dash');
-  const c2 = fakeCar([{ at: [0.3, 0.9, -0.4], drive: true, who: { health: 100, belted: true } }, { at: [0.3, 0.9, 0.4], who: back }]);
-  crashOccupants(sim, c2, { dv: EJECT_DV + 2, u0: 12, dir: 1 });
-  assert.ok(back.ejected, 'thrown out');
-  assert.ok(back.thrown.v[0] > 8, `on at the car's speed (${back.thrown.v[0].toFixed(1)})`);
+  assert.ok(!loose.ejected && !(loose.injuries ?? []).some((q) => q.ais >= 2), 'into the dash at 5 m/s: bruised at most');
+  // a hard one: the SUV's cabin, the man in its passenger seat thrown out as a body (sim/bodyRagdoll.js)
+  const c2 = Object.assign(newCar({}, { suv: true }), { x: 0, z: 0, y: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vz: 0, label: 'car' });
+  c2.seats[0].who = { health: 100, belted: true };
+  c2.seats[1].who = back;
+  crashOccupants(sim, c2, { dv: EJECT_DV + 3, u0: 12, dir: 1 });
+  assert.ok(back.ejected && back.body?.bones, 'thrown out, a ragdoll');
+  assert.ok(back.body.v0[0] > 7, `on at the car's Δv against it (${back.body.v0[0].toFixed(1)} m/s)`);
   assert.equal(c2.seats[1].who, null, 'out of his seat');
   assert.ok(sim.world.shards.length > 50, 'the windscreen burst');
   assert.equal(c2.windscreen, 'burst');
   assert.ok(sim.world.events.some((e) => e.type === 'ejected'));
-  // he flies, lands, slides, comes to rest
+  // he flies, lands, slides, comes to rest (on open flat ground: no voxel world)
+  const S = { world: Object.assign(sim.world, { enemies: [back], cars: [c2] }), ai: null };
   let t = 0, landed = false;
-  // (his body as a thrown man's, sim/thrown.js, on open flat ground: limp till he is up)
-  const S = { world: Object.assign(sim.world, { enemies: [back], cars: [], h: 0.25, voxelAt: () => -1, mat: [] }), ai: null };
-  assert.ok(back.thrown && back.limp, 'a body in the air, limp');
-  while (back.ejected && t < 10) {
-    stepOccupants(S, 0.02);
-    stepThrownMen(S, 0.02);
-    S.world.time += 0.02;
+  while (!back.body.still && t < 15) {
+    stepOccupants(S, 1 / 60);
+    S.world.time += 1 / 60;
     landed ||= back.ejected?.landed;
-    t += 0.02;
+    t += 1 / 60;
   }
-  assert.ok(landed && !back.ejected, 'down and still');
+  assert.ok(landed && back.body.still, 'down and still');
   assert.ok(back.p[0] > 5, `metres on (${back.p[0].toFixed(1)} m)`);
-  assert.ok(back.health < 80, 'hurt');
+  assert.ok(back.health < 60 && back.injuries.length > 2, `hurt (${back.health.toFixed(0)}: ${back.injuries.map((q) => q.what).join(', ')})`);
 });

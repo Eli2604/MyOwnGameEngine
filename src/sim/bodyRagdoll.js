@@ -1,0 +1,455 @@
+import { PhysicsWorld, Box, Compound } from '../physics/index.js';
+import { createRagdoll, humanRagdollSpec } from '../physics/ragdoll.js';
+import { vehicleCollider } from '../physics/vehicleCore.js';
+import { qmul, qaxis, qrot } from '../physics/math.js';
+import { carToWorld, carRot } from './carPhysics.js';
+import { blow, graze, outcome, healthOf, injuryList, dashInjuries } from './injury.js';
+
+/**
+ * A man's body thrown by the sim as an articulated ragdoll (physics/ragdoll.js: his pelvis, torso,
+ * head, upper and fore arms, thighs and shins, capsules held by joints with limits: the hips, the
+ * shoulders, the spine and the neck balls in a cone, the elbows and knees hinges), in a physics
+ * world of the sim's own (sim/simulation.js steps it): the voxel world as the vehicles meet it
+ * (physics/vehicleCore.js vehicleCollider: the ground, a wall; not the cars' own voxels) and the
+ * car he was in as a kinematic body of its cabin (carHull: the floor, the seats, the dash, the
+ * steering wheel, the doors, the roof, the windscreen's frame, the bonnet), moved as the car moves.
+ *
+ * Out through a windscreen (sim/occupants.js eject; throwBody): an unbelted man in a hard frontal
+ * crash is, at the end of its pulse, on his way out through the windscreen (his knees met the knee
+ * bolster, his chest folded the wheel, his body pivoted up over the dash, his head burst the glass:
+ * those blows are done to him), every part still moving at what it kept of the car's Δv against
+ * the car (the car stopped, he goes on). From there nothing but physics: out through the opening
+ * (its frame, the A-pillars and the top rail, catching what meets them), over the bonnet, into what
+ * the car hit, down onto the ground, tumbling, sliding and rolling to rest by friction, his limbs
+ * swinging by their own inertia within their joints' limits. The windscreen (while it holds, for a
+ * body still inside: WINDSCREEN) bursts where a part goes into it hard enough.
+ *
+ * Each contact is on a part (the physics world's impacts: the part's body, the speed it closed at,
+ * the impulse): sim/injury.js turns it into that part's injuries (the head, the neck, the chest,
+ * the pelvis, the femurs, the tibias, the arms), and sliding along the ground grazes the skin. His
+ * state follows (outcome: dead, critical, serious...): dead, he goes on as a dead body; at rest, a
+ * man critically hurt lies where he came to rest, stirring weakly now and then (a hand, his head);
+ * one less hurt gets up after a while.
+ *
+ * What the rest of the sim and the drawing see (plain data on the man): m.body = { bones: { bone:
+ * { p, q } } (each part's bone frame in the world: the rig's rest pose is the identity, as
+ * render/enemies.js and operator/ragdoll.js pose a figure), t, still, state }, m.p under his
+ * pelvis, m.injuries (sim/injury.js). The physics stays in a WeakMap by the world (a scene saved or
+ * cloned carries none of it).
+ *
+ *   throwBody(sim, m, { car, seat, dv, onGlass }) → the body (m.body)
+ *   stepBodies(sim, dt)                                  every simulation step (cheap with none)
+ */
+
+/** The operator rig's rest bone positions (operator/rig.js REST, its feet at the origin, facing +z; test/bodyRagdoll.test.js keeps them the same). */
+export const REST = {
+  hips: [0, 0.97, 0], spine: [0, 1.1, 0], chest: [0, 1.28, 0], neck: [0, 1.47, 0.005], head: [0, 1.6, 0.01],
+  upperArmR: [-0.215, 1.42, 0.01], foreArmR: [-0.3488, 1.1831, 0.1102], handR: [-0.1235, 1.2022, 0.2577],
+  upperArmL: [0.215, 1.42, 0.02], foreArmL: [0.2717, 1.1591, 0.1333], handL: [0.0991, 1.029, 0.2951],
+  thighR: [-0.1, 0.95, 0], shinR: [-0.115, 0.52, 0.045], footR: [-0.125, 0.1, 0],
+  thighL: [0.1, 0.95, 0], shinL: [0.115, 0.52, 0.045], footL: [0.125, 0.1, 0],
+};
+export const BODY_SPEC = humanRagdollSpec(REST);
+/** The world's settings; a body at rest (every part slower than restSpeed for restTime s, or after maxAge s). */
+export const RAG = { mass: 80, substeps: 4, iterations: 10, fixedDt: 1 / 60, restSpeed: 0.15, restTime: 1, maxAge: 15, upAfter: 6 };
+/**
+ * Ramping: the car's nose dives as it stops (its tail up) and the cushion tips him forward and up
+ * off it: his speed against the car takes RAMP.up + RAMP.k·Δv m/s upwards too.
+ */
+export const RAMP = { up: 1.5, k: 0.12 };
+/** A windscreen holds a part slower into it than `burst` m/s; bursting, it takes `slows` m/s off it (laminated: it tears). */
+export const WINDSCREEN = { burst: 1.5, slows: 2 };
+/**
+ * Postures (rad, each bone's turn about his left-right axis from the rig's rest pose; + pitches
+ * forward) and where his hips are (car frame). SEATED: his back against the seat back, the thighs
+ * forward, the shins down to the pedals. THROUGH: the end of an unbelted man's crash pulse, going
+ * out through the windscreen: his hips up on the dash's top (moved in towards the middle of the
+ * glass, `inward` of his seat's offset), his chest and head out over the cowl, his arms flung
+ * forward, his legs trailing back over the seat; keep: the share of the Δv each part still has
+ * against the car (the dash stopped the legs first).
+ */
+export const SEATED = { pelvis: -0.35, spine: -0.3, neck: -0.1, thigh: -1.4, shin: -0.3, upperArm: -0.15, foreArm: -0.15, hipsAt: (c, s) => [s.at[0] - 0.02, s.at[1] + 0.15, s.at[2]] };
+export const THROUGH = {
+  pelvis: 0.9, spine: 1.15, neck: 0.95, thigh: 1.2, shin: 1.6, upperArm: 1.4, foreArm: 1.6, inward: 0.55,
+  hipsAt: (c, s) => {
+    const K = cabinOf(c);
+    return [K.cowl[0] - 0.3, K.cowl[1] - 0.03 + 0.16, s.at[2] * THROUGH.inward];
+  },
+  keep: { spine: 0.92, neck: 0.95, upperArm: 0.95, foreArm: 0.97, hips: 0.85, thigh: 0.75, shin: 0.7 },
+  tumble: 0.35, // rad/s of forward pitch per m/s of Δv (his legs stopped by the dash, his body going on over it)
+};
+
+const STATE = new WeakMap();
+const X = [1, 0, 0], Y = [0, 1, 0];
+const sub3 = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const dot3 = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const len3 = (a) => Math.hypot(a[0], a[1], a[2]);
+
+/** A car's turn as a quaternion (sim/carPhysics.js carRot: Ry(yaw)·Rz(pitch)·Rx(roll)). */
+export function carQuat(c) {
+  const qy = qaxis([0, 0, 0, 1], Y, c.yaw ?? 0), qz = qaxis([0, 0, 0, 1], [0, 0, 1], c.pitch ?? 0), qx = qaxis([0, 0, 0, 1], X, c.roll ?? 0);
+  return qmul([0, 0, 0, 1], qmul([0, 0, 0, 1], qy, qz), qx);
+}
+/** A figure's turn in a car (his +z along its +x): the car's, then a quarter turn about its up. */
+const figQuat = (c) => qmul([0, 0, 0, 1], carQuat(c), qaxis([0, 0, 0, 1], Y, Math.PI / 2));
+
+/** The world of bodies of a sim's world: its physics, its collider, the bodies in it. */
+function stateOf(sim) {
+  const w = sim.world;
+  let S = STATE.get(w);
+  if (S) return S;
+  const grid = w.mat && w.nx ? vehicleCollider(w, { edges: false }) : null;
+  const pw = new PhysicsWorld({ collider: grid, substeps: RAG.substeps, iterations: RAG.iterations, fixedDt: RAG.fixedDt, minImpactSpeed: 1, seed: 11, timing: false, sleep: { linear: 0.08, angular: 0.15, time: 0.6 } });
+  // (no voxel world, a test's: flat ground at y = 0)
+  if (!grid) pw.createBody({ type: 'static', shape: new Box(500, 0.5, 500), position: [0, -0.5, 0], material: 'soil' });
+  S = { pw, grid, list: [], hits: [], acc: 0 };
+  pw.onImpact((ev) => S.hits.push(ev));
+  STATE.set(w, S);
+  return S;
+}
+
+/**
+ * A car's cabin in its own frame (x forward, y up from its ground, z to its right): where the
+ * windscreen runs (from its foot at the cowl to its top at the roof's front), the roof, the floor,
+ * the dash, the bonnet, the doors' inside. The luxury SUV's from its body lines (rig/suvMesh.js
+ * BODY: test/bodyRagdoll.test.js checks them); a car's from its size (models/car.js).
+ */
+export function cabinOf(c) {
+  const S = c.spec ?? {};
+  if (S.dyn === 'multibody' || c.kind === 'suv') {
+    return { cowl: [1.08, 1.05], header: [0.25, 1.59], roof: 1.67, rear: -2.2, floor: 0.24, half: 0.86, halfRoof: 0.68, halfOut: 0.97, front: 2.42, bonnet: 0.98, dash: 0.78, dashLow: 0.84, knee: 0.74, kneeLow: 0.6 };
+  }
+  const L = S.L ?? 4.2, W = S.W ?? 1.8, H = S.H ?? 1.45;
+  return { cowl: [0.2 * L + 0.3, 0.92], header: [0.2 * L - 0.12, H - 0.05], roof: H, rear: -0.3 * L, floor: 0.14, half: W / 2 - 0.11, halfRoof: W / 2 - 0.2, halfOut: W / 2 - 0.03, front: L / 2 - 0.05, bonnet: 0.86, dash: 0.2 * L - 0.04, dashLow: 0.7, knee: 0.2 * L - 0.08, kneeLow: 0.48 };
+}
+
+/** The cabin as boxes (car frame): [{ c: centre, h: half sizes, rz: turn about z }]; wheel: false without the steering wheel (his chest has folded its column). */
+export function cabinBoxes(c, { wheel = true } = {}) {
+  const K = cabinOf(c);
+  const B = [];
+  const box = (x0, x1, y0, y1, z0, z1, rz = 0) => B.push({ c: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], h: [Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, Math.abs(z1 - z0) / 2], rz });
+  const [gx0, gy0] = K.cowl, [gx1, gy1] = K.header;
+  box(K.rear, gx0, K.floor - 0.12, K.floor, -K.half, K.half); // the floor
+  box(K.dash, gx0 + 0.05, K.dashLow, gy0 - 0.03, -K.half, K.half); // the dash
+  box(K.knee, gx0 + 0.05, K.kneeLow, K.dashLow, -K.half, K.half); // the knee bolster under it (where the knees meet it, his shins and feet go under)
+  box(gx0, K.front, 0.5, K.bonnet, -K.halfOut, K.halfOut); // the bonnet
+  box(K.rear, gx1 + 0.05, K.roof, K.roof + 0.1, -K.halfRoof - 0.12, K.halfRoof + 0.12); // the roof
+  box(gx1 - 0.08, gx1 + 0.1, gy1 - 0.02, K.roof + 0.05, -K.halfRoof - 0.12, K.halfRoof + 0.12); // the windscreen's top rail
+  for (const s of [-1, 1]) {
+    // the A-pillars along the windscreen's sides; the doors' inside
+    const zp = s * ((K.half + K.halfRoof) / 2 + 0.04), L = Math.hypot(gx1 - gx0, gy1 - gy0);
+    B.push({ c: [(gx0 + gx1) / 2, (gy0 + gy1) / 2, zp], h: [L / 2 + 0.05, 0.05, 0.07], rz: Math.atan2(gy1 - gy0, gx1 - gx0) });
+    box(K.rear, gx0, K.floor, K.roof, s * K.half, s * (K.half + 0.12));
+  }
+  for (const st of c.seats ?? []) {
+    const [x, y, z] = st.at;
+    box(x - 0.27, x + 0.25, K.floor, y - 0.02, z - 0.25, z + 0.25); // the cushion
+    // the back, tilted back
+    B.push({ c: [x - 0.36, y + 0.36, z], h: [0.06, 0.38, 0.25], rz: 0.2 });
+    // the steering wheel on its column, before the driver's chest
+    if (st.drive && wheel) B.push({ c: [x + 0.48, y + 0.42, z], h: [0.03, 0.18, 0.18], rz: -0.45 });
+  }
+  return B;
+}
+
+/** The cabin as a kinematic body (steel) in a physics world, at the car's pose. */
+function carHull(pw, c, o = {}) {
+  const kids = cabinBoxes(c, o).map((b) => ({ shape: new Box(...b.h), pos: b.c, quat: qaxis([0, 0, 0, 1], [0, 0, 1], b.rz) }));
+  const hull = pw.createBody({ type: 'kinematic', shape: new Compound(kids), position: [c.x, c.y ?? 0, c.z], quaternion: carQuat(c), material: 'steel', userData: { car: c.id ?? c.label ?? 'car' } });
+  hull.setPose([c.x, c.y ?? 0, c.z], carQuat(c));
+  return hull;
+}
+
+/**
+ * The bone frames of a man in seat s of car c in a posture (SEATED, THROUGH: each bone's turn from
+ * the rig's rest pose about his left-right axis, + pitching forward; where his hips are in the car's
+ * frame), as physics/ragdoll.js createRagdoll takes them: pose(bone) → { position, quaternion } in
+ * the world. The bones placed down his chain from the hips (forward kinematics on REST).
+ */
+export function posture(c, s, P0 = SEATED) {
+  const ax = (a) => qaxis([0, 0, 0, 1], X, a);
+  const Q = { hips: ax(P0.pelvis), spine: ax(P0.spine), neck: ax(P0.neck) };
+  for (const k of ['L', 'R']) for (const b of ['thigh', 'shin', 'upperArm', 'foreArm']) Q[b + k] = ax(P0[b]);
+  // (down the chain: each bone where its parent's turn puts its rest offset; the chest turns with the spine)
+  const P = { hips: REST.hips.slice() };
+  const from = (b, parent, q) => add3(P[parent], qrot([0, 0, 0], q, sub3(REST[b], REST[parent])));
+  P.spine = from('spine', 'hips', Q.hips);
+  P.chest = from('chest', 'spine', Q.spine);
+  P.neck = from('neck', 'chest', Q.spine);
+  for (const k of ['L', 'R']) {
+    P['upperArm' + k] = from('upperArm' + k, 'chest', Q.spine);
+    P['foreArm' + k] = from('foreArm' + k, 'upperArm' + k, Q['upperArm' + k]);
+    P['thigh' + k] = from('thigh' + k, 'hips', Q.hips);
+    P['shin' + k] = from('shin' + k, 'thigh' + k, Q['thigh' + k]);
+  }
+  const F = figQuat(c);
+  const hips = carToWorld(c, P0.hipsAt(c, s));
+  const o = sub3(hips, qrot([0, 0, 0], F, REST.hips));
+  return (bone) => ({ position: add3(o, qrot([0, 0, 0], F, P[bone] ?? REST[bone])), quaternion: qmul([0, 0, 0, 1], F, Q[bone] ?? [0, 0, 0, 1]) });
+}
+
+/**
+ * Throw man m out of seat `seat` of car `car` through its windscreen, at the end of the crash's
+ * pulse (Δv dv m/s). The pulse and what he did in it (~0.1 s: the knees into the bolster, the chest
+ * over the wheel, the body pivoting up over the dash, the head into the glass) is taken as it ends
+ * (THROUGH, its blows on him: sim/injury.js dashInjuries, the glass's on his head); from there on
+ * physics alone. Each part at the car's velocity now plus what it kept of the Δv against it
+ * (THROUGH.keep: the upper body most, the legs, stopped by the dash, least: he tumbles forward),
+ * and up (RAMP). onGlass(at, v): the windscreen bursting where his head goes through (its shards).
+ * → m.body.
+ */
+export function throwBody(sim, m, { car: c, seat: s, dv = 0, onGlass = null }) {
+  const S = stateOf(sim);
+  const w = sim.world;
+  const R = carRot(c.yaw ?? 0, c.pitch ?? 0, c.roll ?? 0);
+  const fwd = [R[0], R[3], R[6]], upC = [R[1], R[4], R[7]];
+  const vCar = [c.vx ?? 0, c.vy ?? 0, c.vz ?? 0];
+  const up = RAMP.up + RAMP.k * dv;
+  const pose = posture(c, s, THROUGH);
+  // (the tumble: pitching forward over the dash, about his left-right axis through his hips; a
+  // little roll too, towards the car's middle)
+  const left = [-R[2], -R[5], -R[8]];
+  const side = Math.sign(s.at[2]) || -1;
+  const spin = THROUGH.tumble * dv;
+  const om = [left[0] * spin + fwd[0] * spin * 0.15 * side, left[1] * spin + fwd[1] * spin * 0.15 * side, left[2] * spin + fwd[2] * spin * 0.15 * side];
+  const hipsP = pose('hips').position;
+  const vOf = (bone) => {
+    const k = (THROUGH.keep[bone.replace(/[LR]$/, '')] ?? 0.85) * dv;
+    const r = sub3(pose(bone).position, hipsP);
+    const t = [om[1] * r[2] - om[2] * r[1], om[2] * r[0] - om[0] * r[2], om[0] * r[1] - om[1] * r[0]];
+    return [vCar[0] + fwd[0] * k + upC[0] * up + t[0], vCar[1] + fwd[1] * k + upC[1] * up + t[1], vCar[2] + fwd[2] * k + upC[2] * up + t[2]];
+  };
+  const rd = createRagdoll(S.pw, BODY_SPEC, { pose, velocity: vOf, mass: m.mass ?? RAG.mass });
+  for (const b of Object.values(rd.bodies)) b.userData.person = m;
+  const hull = carHull(S.pw, c, { wheel: false });
+  const E = { m, rd, hull, car: c, cabin: cabinOf(c), glass: false, onGlass, t: 0, quiet: 0, grounded: false, next: 0 };
+  S.list.push(E);
+  m.body = { bones: bonesOf(rd), t: 0, still: false, state: 'unhurt', car: c.id ?? c.label ?? 'car', v0: vOf('spine') };
+  // the pulse's blows: his knees, his chest; his head through the glass where it is now
+  const now = w.time ?? 0;
+  hurt(sim, E, dashInjuries(m, dv, { drive: !!s.drive, t: now, head: false }));
+  const head = rd.bodies.head;
+  hurt(sim, E, blow(m, 'head', { v: dv * THROUGH.keep.neck, J: head.mass * WINDSCREEN.slows, surface: 'glass', along: 0.2, at: head.pos.slice(), t: now }));
+  if (c.windscreen !== 'burst') {
+    c.windscreen = 'burst';
+    const K = cabinOf(c);
+    onGlass?.(carToWorld(c, [K.cowl[0] - 0.25, (K.cowl[1] + K.header[1]) / 2, s.at[2] * THROUGH.inward]), head.vel.slice());
+  }
+  return m.body;
+}
+
+/** Each part's bone frame now (plain arrays, for the drawing and the tests). */
+function bonesOf(rd) {
+  const out = {};
+  for (const [bone, f] of rd.bones(1)) out[bone] = { p: f.position.map((x) => +x.toFixed(4)), q: f.quaternion.map((x) => +x.toFixed(5)) };
+  return out;
+}
+
+/** Bodies in the world of sim (being thrown, or lying stirring). */
+export const bodiesOf = (sim) => STATE.get(sim.world)?.list ?? [];
+
+/** Every simulation step: the bodies' physics, what it does to them, their rest. */
+export function stepBodies(sim, dt) {
+  const S = STATE.get(sim.world);
+  if (!S || !S.list.length || dt <= 0) return;
+  const w = sim.world, pw = S.pw;
+  S.acc += dt;
+  let n = 0;
+  while (S.acc >= RAG.fixedDt - 1e-9 && n++ < 8) {
+    S.acc -= RAG.fixedDt;
+    // the cars' cabins where the cars are (kinematic: moved to their pose over the step)
+    for (const E of S.list) if (E.hull) E.hull.setKinematicTarget([E.car.x, E.car.y ?? 0, E.car.z], carQuat(E.car), RAG.fixedDt);
+    pw.stepFixed();
+    for (const E of S.list) windscreen(sim, E);
+  }
+  if (S.acc > RAG.fixedDt) S.acc = 0;
+  // the blows: each on the part that took it
+  for (const ev of S.hits.splice(0)) {
+    for (const [mine, other] of [[ev.a, ev.b], [ev.b, ev.a]]) {
+      const part = mine?.userData?.part;
+      const m = mine?.userData?.person;
+      if (!part || !m) continue;
+      const E = S.list.find((q) => q.m === m);
+      if (!E) continue;
+      const surface = other?.userData?.car ? 'steel' : other ? ev.materials[other === ev.a ? 0 : 1] : ev.materials.find((x) => x !== 'flesh') ?? 'stone';
+      if (!other?.userData?.car) E.grounded = true;
+      let along = 0;
+      if (part === 'head') {
+        // crown first: the blow along his spine (from the torso to the head)
+        const d = sub3(E.rd.bodies.head.pos, E.rd.bodies.torso.pos);
+        along = Math.abs(dot3(d, ev.normal)) / (len3(d) || 1);
+      }
+      hurt(sim, E, blow(m, part, { v: ev.speed, J: ev.impulse, surface, along, at: ev.point, t: w.time ?? 0 }));
+    }
+  }
+  for (const E of S.list.slice()) settle(sim, S, E, dt);
+}
+
+/**
+ * The windscreen (while it holds): a part going into it from inside the cabin. Faster than
+ * WINDSCREEN.burst it bursts there (the part slowed by tearing through it, onGlass for its
+ * shards, the blow on that part); slower, the glass stops it.
+ */
+function windscreen(sim, E) {
+  if (!E.glass) return;
+  const c = E.car, K = E.cabin;
+  if (c.windscreen === 'burst') {
+    E.glass = false;
+    return;
+  }
+  const R = carRot(c.yaw ?? 0, c.pitch ?? 0, c.roll ?? 0);
+  const toCar = (p) => {
+    const d = [p[0] - c.x, p[1] - (c.y ?? 0), p[2] - c.z];
+    return [R[0] * d[0] + R[3] * d[1] + R[6] * d[2], R[1] * d[0] + R[4] * d[1] + R[7] * d[2], R[2] * d[0] + R[5] * d[1] + R[8] * d[2]];
+  };
+  const [gx0, gy0] = K.cowl, [gx1, gy1] = K.header;
+  const gl = Math.hypot(gx1 - gx0, gy1 - gy0);
+  const t = [(gx1 - gx0) / gl, (gy1 - gy0) / gl];
+  const nC = [-t[1], t[0]]; // (out of the cabin: forward and up)
+  const n = [R[0] * nC[0] + R[1] * nC[1], R[3] * nC[0] + R[4] * nC[1], R[6] * nC[0] + R[7] * nC[1]];
+  const vCar = [c.vx ?? 0, c.vy ?? 0, c.vz ?? 0];
+  for (const [part, b] of Object.entries(E.rd.bodies)) {
+    const r = b.shape.radius ?? 0.1;
+    const l = toCar(b.pos);
+    const d = (l[0] - gx0) * nC[0] + (l[1] - gy0) * nC[1];
+    const u = (l[0] - gx0) * t[0] + (l[1] - gy0) * t[1];
+    if (d + r < 0 || d > r + 0.15 || u < -0.05 || u > gl + 0.05 || Math.abs(l[2]) > K.half) continue;
+    const vr = sub3(b.vel, vCar);
+    const vn = dot3(vr, n);
+    if (vn <= 0) continue;
+    if (vn > WINDSCREEN.burst) {
+      // through it: the glass bursts here, and slows him
+      E.glass = false;
+      const slow = Math.min(vn, WINDSCREEN.slows);
+      for (let a = 0; a < 3; a++) b.vel[a] -= n[a] * slow;
+      hurt(sim, E, blow(E.m, part, { v: vn, J: b.mass * slow, surface: 'glass', at: b.pos.slice(), t: sim.world.time ?? 0 }));
+      c.windscreen = 'burst';
+      E.onGlass?.(carToWorld(c, [l[0], l[1], l[2]]), b.vel.slice());
+      return;
+    }
+    // held: the glass stops it (it gives back a little)
+    for (let a = 0; a < 3; a++) b.vel[a] -= n[a] * vn * 1.2;
+  }
+}
+
+/** Injuries done: his health and state from them all; dead, the news of it. */
+function hurt(sim, E, injuries) {
+  if (!injuries.length) return;
+  const m = E.m, w = sim.world;
+  const O = outcome(m);
+  m.body.state = O.state;
+  m.health = Math.min(m.health ?? 100, healthOf(O.iss));
+  if (O.state === 'dead' && !m.dead) {
+    m.dead = true;
+    m.health = 0;
+    const worst = [...m.injuries].sort((a, b) => b.ais - a.ais)[0];
+    const ev = { type: 'killed', pos: E.rd.bodies.pelvis.pos.slice(), time: w.time ?? 0, name: m.name ?? 'a man', cause: worst?.what ?? 'injuries', injuries: injuryList(m) };
+    (w.events ??= []).push(ev, { type: 'enemyDown', pos: ev.pos.slice(), time: ev.time, name: m.name ?? 'enemy' });
+  }
+}
+
+/** After the physics: where he is now (his bones, m.p), the skin grazed sliding, his rest. */
+function settle(sim, S, E, dt) {
+  const m = E.m, w = sim.world, rd = E.rd;
+  E.t += dt;
+  m.body.t = E.t;
+  m.body.bones = bonesOf(rd);
+  const pel = rd.bodies.pelvis.pos;
+  const floor = groundUnder(S, pel);
+  m.p = [pel[0], floor, pel[2]];
+  const hp = rd.bodies.head.pos;
+  m.yaw = Math.atan2(hp[0] - pel[0], hp[2] - pel[2]);
+  if (m.ejected) {
+    m.ejected.t = E.t;
+    if (E.grounded && !m.ejected.landed) {
+      m.ejected.landed = true;
+      m.ejected.landSpeed = Math.hypot(rd.bodies.pelvis.vel[0], rd.bodies.pelvis.vel[2]);
+    }
+  }
+  // sliding along the ground: the skin of what slides
+  for (const [part, b] of Object.entries(rd.bodies)) {
+    const r = b.shape.radius ?? 0.1;
+    if (b.pos[1] - r - groundUnder(S, b.pos) > 0.06) continue;
+    const vh = Math.hypot(b.vel[0], b.vel[2]);
+    if (vh > 3) hurt(sim, E, graze(m, part, vh, w.time ?? 0));
+  }
+  if (m.body.still) return stir(sim, E);
+  E.quiet = rd.maxSpeed() < RAG.restSpeed ? E.quiet + dt : 0;
+  if (E.quiet < RAG.restTime && E.t < RAG.maxAge) return;
+  // at rest: the cabin's body goes (unless he lies on the car); how he is decides what next
+  m.body.still = true;
+  m.body.restAt = w.time ?? 0;
+  if (E.hull && !onCar(E)) {
+    S.pw.removeBody(E.hull);
+    E.hull = null;
+  }
+  const O = outcome(m);
+  m.body.state = O.state;
+  if (m.ejected) m.ejected.landed = true;
+  if (!m.dead) {
+    m.down = O.state === 'critical' || O.state === 'serious';
+    m.anim = 'woundedDown';
+    if (O.state !== 'unhurt') (w.events ??= []).push({ type: 'injured', pos: m.p.slice(), time: w.time ?? 0, name: m.name ?? 'a man', state: O.state, iss: O.iss, injuries: injuryList(m) });
+  }
+  if (m.dead || O.state === 'critical') E.next = (w.time ?? 0) + 2;
+  else E.upAt = (w.time ?? 0) + RAG.upAfter;
+}
+
+/**
+ * At rest: the dead lie still (the body leaves the physics, its pose kept); a man critically hurt
+ * stirs weakly now and then (a hand lifted a little, his head turned); one less hurt gets up.
+ */
+function stir(sim, E) {
+  const m = E.m, w = sim.world, now = w.time ?? 0;
+  if (m.dead) return E.hull ? undefined : drop(sim, E); // (lying on the car: in the physics still, on its cabin)
+  if (E.upAt != null && now >= E.upAt) {
+    drop(sim, E);
+    m.body = null;
+    m.ejected = null;
+    m.anim = 'getUp';
+    m.animT = now;
+    return;
+  }
+  if (now < E.next) return;
+  const parts = ['foreArmL', 'foreArmR', 'head', 'shinL'];
+  const k = Math.floor(now * 7.3) % parts.length;
+  const b = E.rd.bodies[parts[k]];
+  b.applyImpulse([0, b.mass * 0.6, 0], b.toWorld([0, 0.08, 0]));
+  E.next = now + 2.5 + (Math.floor(now * 13.7) % 3);
+}
+
+/** Is any of him over the car (in its box, a little round it)? */
+function onCar(E) {
+  const c = E.car, R = carRot(c.yaw ?? 0, c.pitch ?? 0, c.roll ?? 0);
+  const L = (c.spec?.L ?? 4.5) / 2 + 0.15, W = (c.spec?.W ?? 1.9) / 2 + 0.15, H = (c.spec?.H ?? 1.7) + 0.3;
+  return Object.values(E.rd.bodies).some((b) => {
+    const d = [b.pos[0] - c.x, b.pos[1] - (c.y ?? 0), b.pos[2] - c.z];
+    const x = R[0] * d[0] + R[3] * d[1] + R[6] * d[2], y = R[1] * d[0] + R[4] * d[1] + R[7] * d[2], z = R[2] * d[0] + R[5] * d[1] + R[8] * d[2];
+    return Math.abs(x) < L && Math.abs(z) < W && y < H && y > 0.3;
+  });
+}
+
+/** The body out of the physics (lying where it is; its pose kept on m.body). */
+function drop(sim, E) {
+  const S = STATE.get(sim.world);
+  if (!S) return;
+  if (E.hull) S.pw.removeBody(E.hull);
+  E.rd.remove();
+  S.list.splice(S.list.indexOf(E), 1);
+}
+
+/** The top of the ground under p (the collider's solid cells; none: y = 0). */
+function groundUnder(S, p) {
+  const C = S.grid;
+  if (!C) return 0;
+  const h = C.h;
+  const ix = Math.floor(p[0] / h), iz = Math.floor(p[2] / h);
+  for (let iy = Math.min(C.ny - 1, Math.floor(p[1] / h)); iy >= 0; iy--) if (C.solid(ix, iy, iz)) return (iy + 1) * h;
+  return 0;
+}
+
+/** For the tests: the physics of a body (its parts' bodies by name). */
+export function bodyPartsOf(sim, m) {
+  return bodiesOf(sim).find((E) => E.m === m)?.rd.bodies ?? null;
+}

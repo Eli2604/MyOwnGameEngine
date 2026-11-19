@@ -4,8 +4,9 @@ import { partsOf } from './suvParts.js';
 import { SHARD_KINDS, MAX_SHARDS } from './windows.js';
 import { impact } from './impact.js';
 import { crashDamage, stepWreck } from './suvParts.js';
-import { BODY, ROLL } from '../ai/thrown.js';
-import { thrownHost } from './thrown.js';
+import { ROLL } from '../ai/thrown.js';
+import { throwBody, stepBodies } from './bodyRagdoll.js';
+import { beltInjuries, dashInjuries, outcome, healthOf, injuryList } from './injury.js';
 
 /**
  * The people in a vehicle (PLAN3 W).
@@ -20,11 +21,12 @@ import { thrownHost } from './thrown.js';
  * whole pulse's, however many steps it takes) what the people in it feel and what the car takes
  * (sim/suvParts.js crashDamage: crushed, the radiator, the engine, the wheels, the airbags).
  * Belted, the belt holds them: hurt only by a hard one (whiplash, the belt across the chest; less
- * with the airbags). Unbelted, they hit the wheel, the dash, the seat in front; in a hard frontal
- * one (EJECT_DV) they go on at the speed the vehicle had, through the windscreen: it bursts (glass
- * flying with them: sim/windows.js shards), they fly as a thrown man's body does (ai/thrown.js,
- * sim/thrown.js: off what the car hit, landing, rolling on, hurt by each), and lie there hurt
- * (their figure a ragdoll meanwhile: m.limp, render/enemies.js), then up if they can.
+ * with the airbags: sim/injury.js beltInjuries). Unbelted, they hit the wheel, the dash, the
+ * windscreen (dashInjuries); in a hard frontal one (EJECT_DV) they go on at the speed the vehicle
+ * had, out through the windscreen: it bursts (glass flying with them: sim/windows.js shards), and
+ * the body goes on as an articulated ragdoll in the sim's physics (sim/bodyRagdoll.js: out over the
+ * bonnet, into what the car hit, down, tumbling and sliding to rest, each blow on the part that
+ * took it: sim/injury.js), and lies there dead or badly hurt, or gets up if he can.
  */
 export const CRASH_DV = 4; // m/s lost in 0.4 s: a crash, not braking (the hardest stop: ~3.2)
 export const EJECT_DV = 7; // m/s: unbelted, he goes on through the windscreen (~25 km/h)
@@ -181,7 +183,8 @@ export function stepOccupants(sim, dt) {
     crashWatch(sim, c, dt);
     if (c.wreck) stepWreck(sim, c, dt);
   }
-  for (const m of w.enemies ?? []) if (m.ejected) stepEjected(sim, m, dt);
+  for (const m of w.enemies ?? []) if (m.ejected && !m.body) stepEjected(sim, m, dt);
+  stepBodies(sim, dt); // (the bodies thrown out: sim/bodyRagdoll.js)
 }
 
 /**
@@ -242,58 +245,62 @@ export function crashWatch(sim, c, dt) {
  */
 export function crashOccupants(sim, c, { dv, u0, dir }) {
   const w = sim.world;
-  const hurt = (m, amount) => (sim.ai?.damage ? sim.ai.damage(m, amount) : ((m.health = (m.health ?? 100) - amount), m.health <= 0 && (m.dead = true)));
   const out = [];
   const bags = !!c.wreck?.airbags && dir > 0;
   for (const s of c.seats ?? []) {
     const m = s.who;
     if (!m || m.dead) continue;
     const belted = m.belted ?? c.params?.belts !== 'off';
-    m.jolt = { t: w.time ?? 0, g: dv / 0.1 / 9.81 };
+    const now = w.time ?? 0;
+    m.jolt = { t: now, g: dv / 0.1 / 9.81 };
     if (belted) {
-      if (dv > 6) hurt(m, (dv - 6) * 3 * (bags ? 0.6 : 1));
+      injured(sim, m, beltInjuries(m, dv, { bags, t: now }));
       m.anim = s.drive ? 'carDrive' : 'carSit';
       continue;
     }
     // (a tank's crew: inside a hull, no windscreen to go through)
     if (dir > 0 && dv >= EJECT_DV && !c.spec?.tracked) {
-      eject(sim, c, s, m, Math.abs(u0), dv);
-      hurt(m, 10 + dv * 2.5); // (through the glass)
+      eject(sim, c, s, m, dv);
       out.push(m);
-    } else hurt(m, dv * 4 * (bags ? 0.7 : 1)); // (into the wheel, the dash, the seat in front)
+    } else injured(sim, m, dashInjuries(m, dv, { bags: bags && dir > 0, drive: !!s.drive, t: now })); // (into the wheel, the dash, the windscreen)
   }
   return out;
 }
 
 /**
- * Out through the windscreen: on at most of the speed the car had, a little up over the bonnet; a
- * body thrown (ai/thrown.js, stepped by sim/thrown.js: off the wall the car hit, landing, rolling
- * and sliding on, lying still, then up or not), drawn limp (m.limp: render/enemies.js's ragdoll).
+ * A man in a car hurt in its crash (not thrown out: in his seat still): his injuries (sim/injury.js)
+ * on him, his health from them all; dead of them, the news of it.
  */
-function eject(sim, c, s, m, u0, dv) {
+function injured(sim, m, list) {
+  if (!list.length) return;
+  const w = sim.world;
+  const O = outcome(m);
+  m.health = Math.min(m.health ?? 100, healthOf(O.iss));
+  if (O.state === 'dead' && !m.dead) {
+    m.dead = true;
+    m.health = 0;
+    (w.events ??= []).push({ type: 'killed', pos: m.p?.slice?.() ?? [0, 0, 0], time: w.time ?? 0, name: m.name ?? 'a man', cause: list[0].what, injuries: injuryList(m) });
+  } else (w.events ??= []).push({ type: 'injured', pos: m.p?.slice?.() ?? [0, 0, 0], time: w.time ?? 0, name: m.name ?? 'a man', state: O.state, iss: O.iss, injuries: injuryList(m) });
+}
+
+/**
+ * Out through the windscreen: his body an articulated ragdoll from the end of the crash's pulse
+ * (sim/bodyRagdoll.js throwBody: on at what the car's Δv left him, out over the bonnet; the glass
+ * bursting where his head goes through it, its shards flying on with him).
+ */
+function eject(sim, c, s, m, dv) {
   const w = sim.world, now = w.time ?? 0;
   leaveCar(c, m);
   m.inCar = null;
-  const fwd = [Math.cos(c.yaw), -Math.sin(c.yaw)];
-  const v0 = u0 * 0.85;
-  // the glass where he goes through it; his body (a ball round his hips) from just out of it, over
-  // the bonnet, clear of the car's own voxels (and anything else there: up till it is free)
-  const ws = carToWorld(c, [(c.spec?.L ?? 4.5) * 0.18, (s.at[1] ?? 0.9) + 0.35, s.at[2] * 0.6]);
-  const out = carToWorld(c, [(c.spec?.L ?? 4.5) * 0.3, (s.at[1] ?? 0.9) + 0.45, s.at[2] * 0.6]);
-  const host = w.mat ? thrownHost(sim) : null;
-  for (let k = 0; host && k < 12 && clash(host, out); k++) out[1] += 0.1;
-  const v = [fwd[0] * v0, 1.5 + v0 * 0.12, fwd[1] * v0];
-  m.p = [out[0], out[1] - BODY.hipsUp, out[2]];
-  m.thrown = { kind: 'ejected', phase: 'air', start: now, at: now, dir: fwd.slice(), c: out.slice(), v: v.slice(), power: 1, from: c.y ?? 0, downUntil: now + 4, rolled: 0, walls: 0, landings: 0 };
-  m.limp = { v: v.slice() };
+  m.thrown = null;
+  m.limp = null;
   m.ejected = { car: c.id ?? c.label, t: 0, landed: false, seen: 0 };
   m.moving = false;
   m.speed = 0;
-  burstWindscreen(sim, c, ws, v);
-  (w.events ??= []).push({ type: 'ejected', pos: ws.slice(), time: now, name: m.name ?? 'a man', dv });
+  let ws = null;
+  throwBody(sim, m, { car: c, seat: s, dv, onGlass: (at, v) => burstWindscreen(sim, c, (ws = at), v) });
+  (w.events ??= []).push({ type: 'ejected', pos: (ws ?? [c.x, c.y ?? 0, c.z]).slice(), time: now, name: m.name ?? 'a man', dv });
 }
-
-const clash = (host, c, r = BODY.r) => host.solid(c[0], c[1], c[2]) || host.solid(c[0] + r, c[1], c[2]) || host.solid(c[0] - r, c[1], c[2]) || host.solid(c[0], c[1], c[2] + r) || host.solid(c[0], c[1], c[2] - r) || host.solid(c[0], c[1] - r, c[2]);
 
 /** The windscreen burst: its glass flying on with what went through it (laminated: in sheets and crumbs). */
 function burstWindscreen(sim, c, at, v) {

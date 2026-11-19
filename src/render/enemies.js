@@ -11,7 +11,7 @@ import { PACE } from '../ai/patrol.js';
 import { lod, updateEvery } from './lod.js';
 import { FlashlightPool } from './flashlights.js';
 import { PhysicsWorld as RigidWorld, VoxelGridCollider } from '../physics/index.js';
-import { FigureRagdoll, RAGDOLLS } from '../operator/ragdoll.js';
+import { FigureRagdoll, RAGDOLLS, applyBones, simBones } from '../operator/ragdoll.js';
 import { FigurePool } from './figurePool.js';
 import { CrowdFigures, CROWD_FIG, figureLook, seedOf } from './crowdFigures.js';
 import { BOARD, SIT_DUCK } from '../sim/occupants.js';
@@ -857,7 +857,15 @@ export class EnemyRenderer {
     // dead: the ragdoll takes the bones over from the animation (operator/ragdoll.js)
     // (and thrown from a car, alive: limp while he flies and tumbles, sim/occupants.js; a climber
     // come off the rock, limp as he falls and lies where he landed, ai/climbAI.js m.limp)
-    if (RAGDOLLS.on && (e.dead || e.ejected || e.limp) && !e.held && !e.rope && e.heliCrew == null && this.ragWorld) {
+    if (e.body?.bones) {
+      // a body the sim throws as a ragdoll of its own (sim/bodyRagdoll.js: out through a windscreen):
+      // every part where the sim has it (blended in from his seat's pose over its first moment)
+      f.ragdoll?.dispose();
+      f.ragdoll = null;
+      f.bodyT = f.bodyOf === e.body ? f.bodyT + dt : 0;
+      f.bodyOf = e.body;
+      applyBones(f, simBones(e.body.bones), Math.min(1, f.bodyT / 0.1));
+    } else if (RAGDOLLS.on && (e.dead || e.ejected || e.limp) && !e.held && !e.rope && e.heliCrew == null && this.ragWorld) {
       f.ragdoll ??= new FigureRagdoll(f, this.ragWorld, { velocity: e.knock?.v ?? e.limp?.v ?? null });
       f.ragdoll.apply(dt);
       // a body the sim throws (out through a windscreen, a hip throw: ai/thrown.js) is where the sim

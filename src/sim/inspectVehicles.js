@@ -4,6 +4,7 @@ import { toWorld } from './buoyancy.js';
 import { crewOf } from './boatCrew.js';
 import { carRot } from './carPhysics.js';
 import { FRESH } from './batteries.js';
+import { outcome, injuryList } from './injury.js';
 
 /**
  * The inspector on what moves as a body of voxels and is drawn by a mesh of its own: the boats
@@ -247,7 +248,25 @@ export function personAt(w, origin, dir) {
     if (t === null || (best && t >= best.distance)) continue;
     best = { thing: { kind: 'person', vehicle: s.vehicle, index: s.index, seat: s.seat, crew: s.crew }, distance: t, point: [origin[0] + dir[0] * t, origin[1] + dir[1] * t, origin[2] + dir[2] * t] };
   }
+  // a man thrown out of a car (sim/bodyRagdoll.js m.body): a ball round each part of him
+  (w?.enemies ?? []).forEach((m, k) => {
+    if (!m.body?.bones) return;
+    for (const b of Object.values(m.body.bones)) {
+      const t = raySphere(origin, dir, b.p, 0.22);
+      if (t === null || (best && t >= best.distance)) continue;
+      const index = (w.cars ?? []).findIndex((c) => (c.id ?? c.label ?? 'car') === m.body.car);
+      best = { thing: { kind: 'person', vehicle: 'car', index, seat: -1, enemy: k }, distance: t, point: [origin[0] + dir[0] * t, origin[1] + dir[1] * t, origin[2] + dir[2] * t] };
+    }
+  });
   return best;
+}
+function raySphere(o, d, c, r) {
+  const L = [o[0] - c[0], o[1] - c[1], o[2] - c[2]];
+  const b = L[0] * d[0] + L[1] * d[1] + L[2] * d[2], q = L[0] * L[0] + L[1] * L[1] + L[2] * L[2] - r * r;
+  const disc = b * b - q;
+  if (disc < 0) return null;
+  const t = -b - Math.sqrt(disc);
+  return t >= 0 ? t : null;
 }
 
 // ------------------------------------------------------------------ what they say
@@ -407,16 +426,17 @@ function bodyLeft(B) {
   return a / Math.max(1, B.n);
 }
 
-/** Someone seated in a boat or a car (thing: { vehicle, index, seat, crew }): who, where, how he is. */
+/** Someone seated in a boat or a car (thing: { vehicle, index, seat, crew }), or thrown out of a car (seat -1, enemy: his index): who, where, how he is. */
 export function describePerson(sim, t) {
   const w = sim?.world;
   const v = t.vehicle === 'car' ? w?.cars?.[t.index] : w?.floats?.[t.index];
-  if (!v) return null;
-  const seat = t.seat >= 0 ? v.seats?.[t.seat] : null;
-  const m = seat?.who ?? t.who ?? null;
-  const vname = t.vehicle === 'car' ? v.label ?? 'car' : (KIND[v.kind] ?? 'boat').toLowerCase();
-  const role = seat ? seat.label ?? ROLE[seat.role] ?? seat.role : 'one of its crew';
-  const rows = [`In the ${vname}: ${role}${seat?.drive ? ' (in charge of it)' : ''}`];
+  const thrown = t.enemy != null ? w?.enemies?.[t.enemy] ?? null : null;
+  if (!v && !thrown) return null;
+  const seat = t.seat >= 0 ? v?.seats?.[t.seat] : null;
+  const m = seat?.who ?? thrown ?? t.who ?? null;
+  const vname = !v ? 'car' : t.vehicle === 'car' ? v.label ?? 'car' : (KIND[v.kind] ?? 'boat').toLowerCase();
+  const role = seat ? seat.label ?? ROLE[seat.role] ?? seat.role : thrown ? 'thrown out of it in its crash' : 'one of its crew';
+  const rows = [`${thrown ? 'From' : 'In'} the ${vname}: ${role}${seat?.drive ? ' (in charge of it)' : ''}`];
   if (!m) {
     rows.push('A boatman: the boat’s own crew, 80 kg aboard');
     return { title: 'Boatman', sub: vname, rows };
@@ -427,6 +447,12 @@ export function describePerson(sim, t) {
   rows.push(`Health: ${m.dead ? 'DEAD' : `${hp.toFixed(0)} %`}${m.down ? ', DOWN' : ''}${(m.bleed ?? 0) > 0.05 ? `, bleeding ${(m.bleed).toFixed(1)}` : ''}`);
   const wounds = m.wounds ? Object.entries(m.wounds).filter(([, x]) => x).map(([z]) => z) : [];
   if (wounds.length) rows.push(`Wounds: ${wounds.join(', ')}`);
+  // his injuries by body part (sim/injury.js: a crash, a body thrown), the worst first
+  if (m.injuries?.length) {
+    const O = outcome(m);
+    rows.push(`Injuries (ISS ${O.iss}: ${O.state}${m.body?.still && !m.dead ? ', cannot get up' : ''}):`);
+    for (const line of injuryList(m)) rows.push(`  ${line}`);
+  }
   if (m.onFire || m.burning) rows.push('ON FIRE');
   if (m.state) rows.push(`Doing: ${m.state}`);
   if (m.weapon || m.loadout) rows.push(`Armed: ${m.primary ?? m.weapon ?? m.loadout}${m.mag != null ? `, ${m.mag} rounds in the magazine, ${m.mags ?? 0} spare` : ''}`);

@@ -35,7 +35,7 @@ export const EVENTS = {
   enemyDown: 'an agent killed', dogFound: 'found by a dog', trailFound: 'a trail found', boarded: 'got into a vehicle', crash: 'a crash', ejected: 'thrown from a vehicle',
   swept: 'swept away by water', doorOpen: 'a door opened', explosion: 'an explosion', lightSeen: 'seen by his light', shout: 'spotted by the enemy',
   dragonDown: 'the dragon killed', phoenixFree: 'the phoenix freed', gateBroken: 'a gate smashed', weaponDone: 'a weapon forged', placeReached: 'a place reached', sceneDone: 'the scene finished',
-  said: 'a reply chosen in a conversation', talkEnded: 'a conversation ended',
+  said: 'a reply chosen in a conversation', talkEnded: 'a conversation ended', injured: 'someone hurt (his injuries by body part)', killed: 'someone killed (by his injuries)',
   // the city's police and riots (src/city/police.js, src/city/riot.js)
   riotStarted: 'a riot broke out', riotDispersed: 'the riot dispersed', policeLine: 'the riot police formed a line', arrest: 'someone arrested (suspect: player, you)',
   burglary: 'a flat broken into', callPolice: 'the police called', shopLooted: 'a shop looted', shopSmashed: 'a shop window smashed', tearGas: 'tear gas thrown',
