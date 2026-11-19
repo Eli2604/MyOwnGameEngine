@@ -81,6 +81,15 @@ export const GREAT_LAND = { river: { z: 148, amp: 3, k: 0.07, half: 3 }, rise: {
  *  (m); landing: where the causeway reaches the rock (world x).
  */
 export const COLOSSUS = { origin: [-40, SEA_Y - 9.25, 113], size: [124, 44, 34], h: 0.5 };
+/**
+ * The frigate's anchorage: the deep bay south-west of the village (over 8.7 m of water under her, to 17 m over a muddy
+ * floor, sheltered by the village's coast to the north and the great forest's to the south-east),
+ * the ship riding head to the east, towards the village. FRIGATE_AT: its midships (world x, z);
+ * the place round it (its hull, the boat alongside), the sea's level 5.75 m over its floor (her
+ * keel 5.35 m under the waterline, over the place's floor layer).
+ */
+export const FRIGATE_AT = [39, 94];
+export const FRIGATE = { origin: [14, SEA_Y - 5.75, 84], size: [53, 15, 17], h: 0.25 };
 export const COLOSSUS_SITE = { axis: 130, shore: 70, statue: [-24, 130], bed: 7.5, rock: 9.5, landing: -10.5 };
 export const riverZ = (x) => GREAT_LAND.river.z + GREAT_LAND.river.amp * Math.sin(x * GREAT_LAND.river.k);
 // (where the smithy and the forest stand on the level ground: their floors a voxel up from their origin)
