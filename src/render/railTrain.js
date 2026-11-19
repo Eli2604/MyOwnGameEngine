@@ -112,7 +112,14 @@ function buildCar(car, o) {
   for (const s of [-1, 1]) {
     // the side (white), the window band (dark), the stripe (blue), the skirt
     K.shape('body', sideShape(car, 0.62, 3.36), 0.05, sideAt(s > 0 ? HW - 0.05 : -HW));
-    for (const [a, b] of windowSpans(car)) K.box('band', a - 0.06, WIN[0] - 0.08, s * (HW + 0.002), b + 0.06, WIN[1] + 0.08, s * (HW + 0.006));
+    // (each window framed dark: the band round it)
+    for (const [a, b] of windowSpans(car)) {
+      const z0 = s * (HW - 0.01), z1 = s * (HW + 0.006);
+      K.box('band', a - 0.06, WIN[1], z0, b + 0.06, WIN[1] + 0.08, z1);
+      K.box('band', a - 0.06, WIN[0] - 0.08, z0, b + 0.06, WIN[0], z1);
+      K.box('band', a - 0.06, WIN[0], z0, a, WIN[1], z1);
+      K.box('band', b, WIN[0], z0, b + 0.06, WIN[1], z1);
+    }
     let x = -L + (cabB ? 0.3 : 0);
     for (const dx of [...TRAIN.doors, L - (cabF ? 0.3 : 0) + DW]) {
       const xe = dx - DW;

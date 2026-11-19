@@ -40,6 +40,7 @@ export const RAIL_PALETTE = {
   red: ['steel', { color: [1.25, 0.12, 0.1], metalness: 0.2, roughness: 0.45 }],
   roof: ['steel', { color: [0.85, 0.87, 0.9], roughness: 0.6, metalness: 0.6, scale: 0.5 }],
   rubber: ['leather', { color: [0.35, 0.36, 0.38], roughness: 0.9 }],
+  mesh: ['net', { color: [0.75, 0.8, 0.8], scale: 0.12, side: THREE.DoubleSide, cutout: 0.12 }], // (the fences' welded mesh)
   // the train
   body: ['steel', { color: [1.52, 1.52, 1.5], metalness: 0.15, roughness: 0.35, space: 'object', moss: 0, dirt: 0.4 }],
   stripe: ['steel', { color: [0.12, 0.42, 0.85], metalness: 0.2, roughness: 0.35, space: 'object', moss: 0 }],

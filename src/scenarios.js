@@ -78,6 +78,9 @@ export const SCENARIO_ALIASES = {
   harbour: { scenario: 'portCity', zone: 'harbour' },
   highway: { scenario: 'portCity', zone: 'highway' },
   city: { scenario: 'portCity', zone: 'city' },
+  // (the railway east along the coast, Eastgate at its end: src/rail/line.js)
+  railway: { scenario: 'portCity', zone: 'railway' },
+  eastgate: { scenario: 'portCity', zone: 'city2' },
 };
 
 /** A scenario key (old or new) as { scenario, zone, weather? } (zone: null for the scenario's start). */

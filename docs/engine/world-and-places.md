@@ -467,7 +467,9 @@ y 6, the polder 4 m above it, the sea to the south), all neighbours (group `port
 |---|---|---|---|
 | Harbour: the container terminal | 0, 2, 0 | 240 × 46 × 140 m | 1 m |
 | Highway: harbour to city | 240, 8, 0 | 400 × 16 × 80 m | 1 m |
-| City (seed 7: 90 buildings, 300 residents, 90 cars) | 640, 9, −110 | 300 × 35 × 300 m (its height its tallest building's and 4 m) | 1 m |
+| City (seed 7: its station on its north edge, 300 residents, 90 cars) | 640, 9, −110 | 300 × 35 × 300 m (its height its tallest building's and 4 m) | 1 m |
+| Railway: the line to Eastgate | 940, 4, −125 | 600 × 16 × 60 m | 1 m |
+| Eastgate (seed 31: its station, its centre by it, 220 residents, 60 cars) | 1540, 9, −110 | 300 × 41 × 300 m | 1 m |
 
 - **One ground** (models/portCoast.js `portSurface`): the ground's height above the sea and what
   it is (quay concrete, yard paving, asphalt, white and yellow lines, rails flush in ballast,
@@ -506,7 +508,9 @@ y 6, the polder 4 m above it, the sea to the south), all neighbours (group `port
   not have: there the city stood empty, bare ground); should building it fail, the place stands
   empty. test/unbundled.test.js checks that nothing in src/ leans on a bundler
   (`import.meta.glob`, `import.meta.env`, `require`) and that the Port city's city is built.
-- **Signposts** at the roads' ends join them both ways (harbour ↔ highway ↔ city).
+- **Signposts** at the roads' ends join them both ways (harbour ↔ highway ↔ city), and along
+  the line (city ↔ railway ↔ Eastgate: `?scenario=railway`, `?scenario=eastgate`). The railway and
+  Eastgate: [The railway](#the-railway-the-port-city-to-eastgate) below.
 - **Cost** (node, one core, measured by test/portCity.test.js on a loaded machine): the harbour
   builds in ~2.3 s and steps in ~40 ms at dt 0.2 (1.5 M cells, ~107 000 solids: the cranes, the
   ship and ~480 boxes), the highway ~0.25 s and ~15 ms; the city with its buildings: the table at
@@ -582,3 +586,78 @@ Measured in node (seed 1, 400 × 400 m, 113 buildings, 1 m grid; test/cityBuildi
 | The Port city's (seed 7, 300 × 300 m, 90 buildings; offices up to 8 floors, shells without floors inside) | 3.2 M | 1.5 s | 73 ms (dt 0.2; the empty place ~0.5 s, ~95 ms on the same loaded machine) |
 | Six insides near the middle (offices of 5, 7 and 10 floors, a shop, flats) | 0.5–2.5 M each | 0.6–1.4 s each, 4.9 s together | 57–80 ms (the one you are in) |
 | A block of flats, 4 floors, 24 × 14 m | 1.0 M | 1.0 s (84 doors, 330 pieces) | |
+
+## The railway: the Port city to Eastgate
+
+A double-track electric line runs east along the coast from the Port city's station to
+Eastgate's, a second city 600 m further on (src/portCity.js places `railway` and `city2`; the
+plan: src/rail/plan.js; the line as tracks: src/rail/line.js; the models: models/rail.js; drawn:
+render/rail.js, render/railTrain.js). Left-hand running, as in Belgium: track A (the northern)
+eastbound, track B westbound, 5 m apart.
+
+- **The stations** lie in a strip along each city's north edge, kept clear of roads by its
+  layout (`cityLayout({ …, rail: { from: 'e' | 'w', name } })`: its north street moves to z 52,
+  the station's front; the layout's `stations` give its rects, its entrance on that street's
+  pavement with its road, as a building's, and its spots: the hall, the platforms, the
+  footbridge's ends, for the city's life). The city's level is one voxel over its ground; the
+  tracks lie on the ground itself, in a trough a metre down (models/cityStreets.js leaves it
+  open), so **the platforms are the city's level**: no step from the street to the platform, none
+  from the platform into the train (its floor 0.8 m over the rails, the rails 0.2 m over the
+  ballast). Side platforms (75 m; platform 1 by the building on track B, platform 2 across on A),
+  their coping, tactile strip and yellow line; canopies on Y columns with a glazed strip, the
+  lights, name boards, platform numbers, departure screens and a clock under them; benches and
+  bins. The building: a glazed hall between brick ends under a roof with a deep overhang, the
+  name in lit letters; inside the ticket office, two ticket machines, the big departure board, a
+  clock, benches, a kiosk. A footbridge over the tracks: stairs of 38 steps (0.17 m) with a
+  landing, handrails, a glazed deck, lift towers. Both termini: buffer stops, a crossover in the
+  throat. Eastgate (`CITY2_SEED` 31) has its centre district by its station
+  (`cityLayout({ …, centre })`).
+- **The railway** place (a metre's voxels, the track drawn instanced: cheap): the line on the
+  polder, up a 2 m embankment (a gentle 2.4 % at most) to a truss bridge over the river, down
+  again and through a cutting in a low ridge (models/portCoast.js `railwaySurface`: the bed, its
+  1 : 1.5 slopes, the river, the ridge; the land drawn round the places has them too); a lane
+  crosses it at a level crossing (half barriers on the right of each way, their lights and
+  St Andrew's crosses); fences either side.
+- **The line drawn**: ballast with its shoulders, concrete sleepers every 0.6 m and their clips
+  (instanced), rails (head, web, foot), crossovers, buffer stops; the overhead line: H-beam masts
+  between the tracks every ~45 m, their cantilevers with insulators and steady arms, the
+  messenger wire sagging between them, droppers, the contact wire 5.3 m over the rails
+  zig-zagging ±0.2 m; signals on the left of their tracks (red, yellow, green lamps).
+- **The train** (src/rail/trainData.js: data, no three.js; render/railTrain.js `buildTrain`;
+  both from src/rail/train.js): an EMU of 3 cars (2–4), 20 m bodies on a 20.5 m pitch, 2.84 m
+  wide; two pairs of sliding plug doors a side per car (x ±5.2, 1.3 m wide); a cab at each end
+  (sloped windscreen, the driver's desk with its screens and master controller, his seat, the
+  partition with its door), open gangways with bellows, seats in bays of four (moquette, shells,
+  headrests, armrests, tables by the windows), vestibules with grab poles and glass screens,
+  luggage racks with handrails, light strips, information screens; the pantograph raised on the
+  middle car, bogies with their wheelsets, discs and springs. One stands at the Port city's
+  platform 2 (`railTrain`), its left doors open.
+- **Fully accessible: walk bodies.** A metre's voxels cannot give a 0.17 m step or a floor 0.8 m
+  over the rails, so the train and the footbridge are modelled meshes with a collision body of
+  boxes (sim/walkBodies.js, `world.walkBodies`: a model's `walkBodies`, placed by the
+  voxelizer): floors (with the doors' gap fillers out over the platform's edge, the gangway
+  plates), walls with doorways, door leaves (left out while `open[door]`), seats, the cab's desk.
+  The walk-through (walk/walk.js) stands on the voxels' floor or a body's, whichever is higher,
+  and is stopped by either; the seats are `world.seats` (E to sit). A moving car is the same body
+  with its `origin` and `yaw` set each step.
+
+**The contract** (src/rail/line.js, for the trains that run): `railLine()` → `{ tracks, stations,
+signals, crossings, crossovers, order, floor }`; tracks per place in their direction of travel
+(`A@city → A@railway → A@city2`, `B@city2 → B@railway → B@city`: `next`/`prev`; a train leaving
+one enters the next at s 0), their `points` (world, the rails' top, every 5 m), `length`,
+`speed` limits; stations one per platform (`track`, `at`, `from`/`to`, `stop`: where a head
+stops, `platformSide: 'left'`); `pointAt(track, s)` → `{ p, dir, grade }`; a car's pose
+`carPose(pointAt(track, s_head − (k + 0.5) · 20.5))`. The renderer reads `world.rail`:
+`aspects[signalId]`, `crossings[id].down` (0..1) and `.warning`, `departures` (else a
+quarter-hourly service), `clock`.
+
+| Place | Build | A step (dt 0.2) | Drawn |
+|---|---|---|---|
+| Railway (600 × 16 × 60 m) | ~0.9–1.5 s, 70 k solids | ~28 ms | the line ~180 k triangles in 32 meshes (sleepers and clips instanced) |
+| Eastgate (300 × 41 × 300 m) | ~2.0–2.6 s, 236 k solids | ~100 ms (its life) | its station ~13 k triangles + text panels, the line ~92 k |
+| A train of 3 cars | | | ~37 k triangles, ~40 meshes a car (each door leaf its own) |
+
+(node, one core, a loaded machine: test/railway.test.js.) Tests: test/railway.test.js (the
+line's continuity and chaining, the platforms level with the train's floor, the stations on the
+cities' streets, a walk from the street over the footbridge into a standing train, along it into
+its cab and through its gangway, the cars' colliders, Eastgate, the places joined both ways).
