@@ -238,8 +238,11 @@ function cabFront(K, e, o) {
   const len = Math.hypot(ws1[0] - ws0[0], ws1[1] - ws0[1]);
   const ang = Math.atan2(ws1[1] - ws0[1], Math.abs(ws1[0] - ws0[0]));
   const cx = (ws0[0] + ws1[0]) / 2, cy = (ws0[1] + ws1[1]) / 2;
-  K.boxAt('band', cx, cy, 0, 0.06, len + 0.08, 2 * HW - 0.1, 0, 0, e * (Math.PI / 2 - ang));
-  K.boxAt('glassDark', cx + e * 0.01, cy, 0, 0.05, len - 0.12, 2 * HW - 0.32, 0, 0, e * (Math.PI / 2 - ang));
+  const tilt = e * (Math.PI / 2 - ang);
+  K.boxAt('trainGlass', cx + e * 0.01, cy, 0, 0.04, len - 0.1, 2 * HW - 0.3, 0, 0, tilt);
+  for (const s of [-1, 1]) K.boxAt('band', cx, cy, s * (HW - 0.1), 0.07, len + 0.08, 0.16, 0, 0, tilt);
+  K.boxAt('band', cx, cy, 0, 0.07, 0.1, 0.16, 0, 0, tilt);
+  for (const [px, py] of [ws0, ws1]) K.box('band', px - 0.05, py - 0.06, -HW + 0.05, px + 0.05, py + 0.06, HW - 0.05);
   // the cab's sides up to the windscreen, the roof's end over it
   for (const s of [-1, 1]) K.box('body', X(0.85), 1.8, s * (HW - 0.05), X(0.3), 3.36, s * HW);
   K.box('body', X(0.85), 3.28, -HW + 0.05, X(0.6), 3.82, HW - 0.05);

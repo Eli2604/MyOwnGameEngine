@@ -30,24 +30,24 @@ function place(zone) {
   return built[zone];
 }
 
-test('the Port city world: three places along a coast (harbour, highway, city), neighbours, their boxes in the overview', () => {
+test('the Port city world: places along a coast (harbour, highway, city; the railway on to Eastgate), neighbours, their boxes in the overview', () => {
   assert.equal(pc.name, 'Port city');
   assert.ok(pc.places && pc.zones);
-  assert.deepEqual(tops.sort(), ['city', 'harbour', 'highway']);
+  assert.deepEqual(tops.sort(), ['city', 'city2', 'harbour', 'highway', 'railway']);
   // the city's buildings' insides: zones in the city, flagged (left out of the places' lists and boxes)
   const ins = Object.entries(pc.zones).filter(([, z]) => z.interior);
   assert.ok(ins.length > 50, `${ins.length} insides`);
-  for (const [k, z] of ins) assert.equal(z.within, 'city', k);
+  for (const [k, z] of ins) assert.ok(['city', 'city2'].includes(z.within), k);
   assert.ok(Object.keys(pc.zones).filter((k) => !tops.includes(k)).every((k) => pc.zones[k].interior), 'every other zone an inside');
   assert.equal(pc.startZone, 'harbour');
-  for (const n of ['harbour', 'highway', 'city']) {
+  for (const n of ['harbour', 'highway', 'city', 'railway', 'city2']) {
     assert.equal(pc.zones[n].group, 'port', `${n}: one group`);
     assert.deepEqual(resolveScenario(n), { scenario: 'portCity', zone: n });
     assert.equal(openScenario(n).startZone, n);
   }
   assert.deepEqual(resolveScenario('portCity'), { scenario: 'portCity', zone: null });
   // the boxes: none overlap; side by side, the highway from the harbour's east edge to the city's west edge
-  assert.deepEqual(boxes.map((b) => b.name).sort(), ['city', 'harbour', 'highway']);
+  assert.deepEqual(boxes.map((b) => b.name).sort(), ['city', 'city2', 'harbour', 'highway', 'railway']);
   for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) assert.ok(!overlap(boxes[i], boxes[j]), `${boxes[i].name} / ${boxes[j].name} overlap`);
   assert.equal(box('highway').min[0], box('harbour').max[0]);
   assert.equal(box('highway').max[0], box('city').min[0]);

@@ -5,7 +5,7 @@ import { CITY, CITY2, RAILWAY, SEA_Y, LAND } from './portCoast.js';
 
 /**
  * The railway's models (src/rail/plan.js, line.js): what the line, its stations and its train
- * are in a place. They are drawn by render/rail.js (a prop of kind 'rail', its `part`) as
+ * are in a place. They are drawn by render/rail.js (a prop of type 'rail', its `part`) as
  * modelled meshes in the AAA style (render/pbr.js materials); what they are to the simulation is
  * little: the cities' tracks lie on the ground itself (models/cityStreets.js leaves their trough
  * open), the railway's bed is its ground (models/portCoast.js railwaySurface). Of their own:
@@ -37,7 +37,7 @@ export function placeTracks(place) {
   return railLine().tracks.filter((t) => t.place === place).map((t) => ({ ...t, points: t.points.map((q) => [q[0] - P.origin[0], q[1] - P.origin[1], q[2] - P.origin[2]]) }));
 }
 
-const prop = (part, o, params) => ({ kind: 'rail', part, p: neg(o), heading: 0, params });
+const prop = (part, o, params) => ({ type: 'rail', part, p: neg(o), heading: 0, params });
 
 export const railTrack = {
   label: 'Railway: a place’s tracks, overhead line, signals, fences',
