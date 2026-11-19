@@ -366,7 +366,7 @@ float cDxF(float s, vec4 F) { return F.z * (s - 0.4) * (s - 0.4) * 0.6; }`,
         `#include <beginnormal_vertex>
 vec4 cF = ${instanced ? 'aFlex' : 'uFlex'};
 ${FLEX}
-// (z runs back as s runs: d/dz = −d/ds) the normals turned with the bend
+// (z runs back as s runs: d/dz = -d/ds) the normals turned with the bend
 objectNormal = normalize(objectNormal + vec3(0.0, 0.0, objectNormal.y * cDyDs + objectNormal.x * cDxDs));`,
       )
       .replace(
