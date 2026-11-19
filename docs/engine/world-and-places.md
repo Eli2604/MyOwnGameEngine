@@ -204,6 +204,9 @@ open (or the glass broken) the gas escapes and the fire keeps burning.
 | River patrol base (`riverCamp`) | its ground over the water, tents (0–4), canvas moisture, the jetty (where, how far out, its deck), the footbridge on piles (from, to, its deck at each end and over the middle, its width). Tents, a fire ring, sandbags, a jetty, a footbridge to the far bank: the great forest's patrol base (*River patrols*, [people-and-ai.md](people-and-ai.md#river-patrols-day-trips-a-patrol-dog-a-boat-on-patrol)) |
 | Sea life (`seaLife`) | its area (width, depth), its water's kind (reef, coast, harbour, river mouth), how much, sharks (whether they hunt, their hunger), fish schools and fish in a school, octopuses, coral and kelp per 100 m², seed. Laid out on the real bed when the world is built ([weather-sky-water.md](weather-sky-water.md#sea-life)) |
 | Reef coast (`reefCoast`) | land, a beach, shallows with rocks and a reef, deep water beyond: the Reef scene's warm coast |
+| Sea colossus (`seaColossus`) | the sea's level and depth, the rock's radius, the ledge's height over the sea, the giant's scale, its torch burning. A stone giant on a rock in the sea: the rock (barnacles and weed at the waterline), a dressed pedestal, a landing and steps up to the ledge at its feet; the giant (sandstone: it cracks and spalls) with its torch raised (a beacon) and a sword (the Fantasy world's *Sea colossus*) |
+| Causeway (`causeway`) | length, width, the sea's level, its top over the still sea, every so many blocks a dry one, posts along its side, seed. Stone blocks out through the sea, awash |
+| Waystone (`waystone`) | height, its fire burning, a place it takes you to (a portal, as a signpost's), whether you come ashore there, which way you face. A carved standing stone with a fire on it |
 
 Models are made of simple shapes (box, cylinder, capsule, sphere, ellipsoid, cone, gable
 roof) in their own frame. These are voxelised at any position, rotation and resolution.
@@ -319,6 +322,45 @@ in the wall niches (models/candle.js), candelabras either side of the altar and 
 (models/candelabra.js), braziers inside the great door (models/brazier.js, a new reusable
 object), spider webs in the corners and across the back openings (models/spiderWeb.js). Any of
 them can be moved, removed or changed in the editor like any other object.
+
+## The sea colossus (the Fantasy world)
+
+Off the great forest's west coast, where the open sea is to the west and the swell rolls in from
+it (the world's wind blows towards +x), a headland runs out from the coast (models/fantasyIsland.js
+`colossusGround`): a low point with a beach at its tip, and from there a spur of the land under the
+sea, its back sinking from the beach to the bed round a rock about 95 m out. On the rock the
+**colossus** (models/seaColossus.js): a hooded stone giant in a long robe, its right arm raised with
+a torch whose bowl burns (a heater with its light: a beacon over the sea), its left hand on a sword
+standing point down before it. The rock is weathered stone from the sea floor up out of the water
+(a pale crust of barnacles round the waterline, weed under it, dark where the waves wash); on it a
+dressed pedestal with a ledge round the giant's feet, a landing on the landward side a quarter
+metre over the still sea and steps up from it. The giant is sandstone, weathered grey-green and
+stained at its hem: it takes heat and soot, cracks and spalls, and pieces broken off it fall (only
+its lowest layer is held). The rock and the pedestal stand in the sea: the waves break on them.
+
+The way out: a **waystone** on the beach (a carved standing stone with a fire on it; where you
+come ashore in the place, facing the giant), and from it the **causeway**, blocks of stone along
+the spur to the landing, their tops a quarter metre under the still sea (every fourth one a
+quarter over it, dry), stone posts along its seaward side. You wade it ankle deep; step off it and
+the water is two to seven metres deep (you swim); the guards' path finding walks it (it wades
+water up to 0.6 m) and climbs the steps.
+
+| | |
+|---|---|
+| Place | `colossus` (`?scenario=colossus`), signposts to and from the great forest's west edge |
+| Box | origin −40, −6.35, 113 (world); 124 × 44 × 34 m; 0.5 m voxels (248 × 88 × 68 cells, ~77k solids) |
+| The giant | centre at world x −24, z 130; its crown about 28 m and its torch about 33 m over the sea (41 m over the sea floor); facing the shore (+x) |
+| The rock | radius about 9.5 m (footprint world x −33…−14, z 120…140; the landing on to x −10), its top 1–2.25 m over the sea; the pedestal radius 6.5 m, its ledge 3.25 m over the sea |
+| The sea there | 7.5 m deep round the rock; the spur 0 m at the beach (x 70) sinking to 6–7 m at the rock, deeper either side |
+| The causeway | world x −10.5 (the landing) to 70 (the beach) along z 130, 3 m wide, its top 0.25 m under the still sea |
+| Its weather | the world's, the wind 9 m/s (a swell of about 2 m) |
+| Cost | built in about 0.6 s, about 45 ms a step (node, CPU) |
+
+The place's frame puts the sea's level half a voxel up (9.25 m over its floor), so that the
+causeway's top and the landing are whole voxels; its objects' frame starts a voxel up from the
+place's floor, as every place's does (their `sea` is 8.75 m). Its camera (`view.target`: what a
+scene's camera looks at, else its box's middle) frames the giant from the north-east, low over the
+sea.
 
 ## Scene file format
 
