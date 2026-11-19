@@ -38,7 +38,7 @@ import { placeSmithy } from '../sim/smithy.js';
 
 const EPS = 1e-6;
 
-function insideFn(p, h) {
+export function insideFn(p, h) {
   const minT = h * 0.72; // thin parts still produce at least one voxel line, even between voxel centres
   switch (p.shape) {
     case 'box': {

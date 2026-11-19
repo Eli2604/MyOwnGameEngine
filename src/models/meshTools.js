@@ -322,13 +322,14 @@ export function hullPlanes(pos, maxPoints = 6000) {
  */
 export function computeShape(root, entry, parts = meshParts(root)) {
   const E = normalizeEntry(entry);
-  const { matrix, size } = entryMatrix(root, parts, E.transform);
+  const { matrix, size, scale } = entryMatrix(root, parts, E.transform);
   const tris = collectTriangles(root, parts, matrix);
   const B = bounds(tris.pos);
   const G = voxelizeTriangles(tris.pos, tris.part, { cell: E.collision.cell });
   const hull = hullPlanes(tris.pos);
   return {
     matrix,
+    scale,
     shape: { min: B.min, max: B.max, size, cell: G.cell, origin: G.min, n: G.n, cells: encodeCells(G.cells), count: G.count, hull, tris: tris.part.length },
     grid: G,
   };

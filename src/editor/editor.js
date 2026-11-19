@@ -39,6 +39,8 @@ import { TerrainMode } from './terrainMode.js';
 import { PatrolEditing } from './patrolPanel.js';
 import { CinemaEditing } from './cinemaPanel.js';
 import { squadFolders, guardFolders, remember } from './settingsPanel.js';
+import { getEntry, onRegistered } from '../models/modelLibrary.js';
+import { modelStore } from './modelStore.js';
 
 const STORE = 'fireEditor.scenes';
 /** Objects that are characters (no voxels of their own): rigged figures, shown in the rig. */
@@ -188,6 +190,32 @@ export class Editor {
       this.clickView(e);
     });
     window.addEventListener('keydown', (e) => this.key(e));
+    // the model library (PLAN2 L): its entries known to the world once read from this browser; a
+    // scene with imported objects is built again when they come in (or change in the object editor)
+    let again = 0;
+    onRegistered(() => {
+      if (!flattenObjects(this.ctx.scene?.objects ?? []).some((q) => q.node.type === 'imported')) return;
+      clearTimeout(again);
+      again = setTimeout(() => this.rebuild(), 60);
+    });
+    modelStore().loadIntoRegistry().catch((e) => console.warn('model library', e));
+  }
+
+  /** The model library (editor/modelLibraryUi.js): pick one to place, import 3D files, set them up. */
+  async openLibrary() {
+    const { openModelLibrary } = await import('./modelLibraryUi.js');
+    openModelLibrary({ groups: GROUPS, onPlace: (type, params) => this.placeFromLibrary(type, params) });
+  }
+  /** The object editor for an imported object's model. */
+  async editModel(id) {
+    const e = getEntry(id) ?? (await modelStore().get(id));
+    if (!e) return alert('This model is not in the library of this browser.');
+    const { openObjectEditor } = await import('./modelLibraryUi.js');
+    openObjectEditor(e, { onPlace: (type, params) => this.placeFromLibrary(type, params) });
+  }
+  placeFromLibrary(type, params) {
+    if (this.mode !== 'edit') this.setMode('edit');
+    this.startPlacing(type, params);
   }
 
   /* ---------------- UI ---------------- */
@@ -617,6 +645,14 @@ export class Editor {
     }
     if (ob.type === 'squad') refresh = squadFolders(gui, ob, change, () => this.buildProps(), { world: () => this.ctx.sim?.world, index: this.sel });
     else if (ob.type === 'enemy') refresh = guardFolders(gui, ob);
+    if (ob.type === 'imported') {
+      // a model from a real 3D file (models/imported.js): its library entry, or that it is missing
+      const E = getEntry(ob.params.id);
+      const info = { s: E ? `${E.name} (${E.collision.mode}, ${E.shape?.size?.map((v) => v.toFixed(2)).join(' × ')} m)` : 'Missing: not in this browser’s library' };
+      gui.add(info, 's').name('Model').disable();
+      if (E) gui.add({ edit: () => this.editModel(E.id) }, 'edit').name('✎ Edit the model (object editor)');
+      gui.add({ lib: () => this.openLibrary() }, 'lib').name('📦 Model library');
+    }
     if (ob.type === 'terrain') {
       this.terrain.folder(gui, ob, change);
       gui.add({ open: () => this.setMode('terrain') }, 'open').name('⛰ Open in Terrain mode (from above, brushes, roads)');
@@ -716,14 +752,18 @@ export class Editor {
       }
       if (g.children.length) p.append(el('h4', {}, title), g);
     };
+    // models from real 3D files, and every model with a picture (editor/modelLibraryUi.js)
+    p.append(el('button', { class: 'library', title: 'Your 3D files (glTF, GLB, OBJ): import, set up (size, collision, materials), place; the project models with pictures', onclick: () => ((p.hidden = true), this.openLibrary()) }, '📦 Model library (3D files)…'));
     for (const [t, ks] of GROUPS) add(t, ks);
-    add('Other', Object.keys(MODELS));
+    add('Other', Object.keys(MODELS).filter((k) => k !== 'imported')); // (an imported model: from the library)
   }
 
-  startPlacing(type) {
+  startPlacing(type, params = null) {
+    this.placingParams = params;
     this.palette.hidden = true;
     this.placing = type;
-    this.setHint(`Click where the ${MODELS[type].label.replace(/ \(.*\)$/, '').toLowerCase()} should go (Esc: cancel)`);
+    const what = type === 'imported' && params?.id ? getEntry(params.id)?.name ?? 'model' : MODELS[type].label.replace(/ \(.*\)$/, '').toLowerCase();
+    this.setHint(`Click where the ${what} should go (Esc: cancel)`);
     this.ctx.view.renderer.domElement.style.cursor = 'crosshair';
   }
 
@@ -743,7 +783,7 @@ export class Editor {
       this.placing = null;
       C.view.renderer.domElement.style.cursor = '';
       const M = MODELS[type];
-      let o = { type, params: defaultParams(type), x: +hit.point[0].toFixed(2), z: +hit.point[2].toFixed(2), rotation: 0, ignite: false };
+      let o = { type, params: { ...defaultParams(type), ...(this.placingParams ?? {}) }, x: +hit.point[0].toFixed(2), z: +hit.point[2].toFixed(2), rotation: 0, ignite: false };
       // on a deck, a roof or a hill: stand on what you clicked
       if (hit.point[1] > C.sim.world.h * 1.5) o.y = +hit.point[1].toFixed(2);
       // a place (a room of its own) is made by its model; an object of objects comes with what
@@ -1033,6 +1073,7 @@ export class Editor {
   key(e) {
     const t = e.target;
     if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA')) return;
+    if (document.querySelector('.ov-back')) return; // (an overlay open over it: the model library, the object editor)
     const C = this.ctx;
     if (C.walk.active) return;
     // modes: P play, E edit, R rig (not while typing; not in the rig's own stage keys)

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { MAT } from '../sim/materials.js';
 import { F_FALLING, F_LIQUID, F_HIDDEN } from '../sim/world.js';
 import { loadPolyHavenModel } from './assets.js';
+import { loadImportedModel } from './importedModels.js';
 import { buildLaundry } from './laundry.js';
 
 // objects built here rather than loaded (the wash on a line)
@@ -40,7 +41,7 @@ export class StatueDrawing {
       const c = world.center(...world.coords(i));
       if (Math.hypot(c[0] - pr.p[0], c[2] - pr.p[2]) >= R) continue;
       // (and within its height, when it says: not the deck under an oil drum)
-      if (pr.height && (c[1] < pr.p[1] - world.h || c[1] > pr.p[1] + pr.height + world.h)) continue;
+      if (pr.height && (c[1] < pr.p[1] + (pr.base ?? 0) - world.h || c[1] > pr.p[1] + pr.height + world.h)) continue;
       this.own.push(i);
     }
     // the flames standing on it (they go out with their part)
@@ -51,11 +52,12 @@ export class StatueDrawing {
       Promise.resolve().then(() => this.build(PROCEDURAL[pr.procedural](pr)));
       return;
     }
-    loadPolyHavenModel(pr.polyhaven)
+    // (a model from a real 3D file: the library's, models/imported.js; else a Poly Haven scan)
+    (pr.imported ? loadImportedModel(pr.imported) : loadPolyHavenModel(pr.polyhaven))
       .then((scene) => this.build(scene))
       .catch((e) => {
         // no scan: show the voxels themselves
-        console.warn('scan', pr.polyhaven, e);
+        console.warn('scan', pr.imported ?? pr.polyhaven, e);
         for (const i of this.own) world.flags[i] &= ~F_HIDDEN;
       });
   }
