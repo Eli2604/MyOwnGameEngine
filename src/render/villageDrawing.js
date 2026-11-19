@@ -171,7 +171,8 @@ export class VillageDrawing {
       geo.computeBoundingBox();
       const [mat, det] = k.split('|');
       const mesh = new THREE.Mesh(geo, matOf(mat, true));
-      mesh.castShadow = true;
+      // (fine detail casts no shadow: hinges, leading, flowers; a shadow pass the fewer)
+      mesh.castShadow = det !== '1';
       mesh.receiveShadow = true;
       mesh.userData.detail = det === '1';
       mesh.userData.village = true;
@@ -478,6 +479,11 @@ export class VillageDrawing {
   }
 
   updateLod() {
+    if (!this.flagsSet) {
+      // (render/props.js turns every mesh's shadow on as it places it: the detail's off again)
+      this.flagsSet = true;
+      for (const m of this.meshes) m.castShadow = !m.userData.detail;
+    }
     const S = this.sphere();
     const lv = lod.level(this.lodState, S.x, S.y, S.z, S.r, VILLAGE_LOD);
     this.setLevel(lv);
@@ -489,7 +495,7 @@ export class VillageDrawing {
     this.level = lv;
     for (const m of this.meshes) {
       m.visible = lv < 2 && !(m.userData.detail && lv >= 1);
-      m.castShadow = lv === 0 || !m.userData.detail;
+      m.castShadow = !m.userData.detail;
     }
     // the voxels themselves far away; hidden again coming near
     if (lv === 2 && was < 2) this.hideOwn(false);
