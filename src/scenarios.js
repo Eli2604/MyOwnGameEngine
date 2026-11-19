@@ -80,6 +80,7 @@ export const SCENARIO_ALIASES = {
   city: { scenario: 'portCity', zone: 'city' },
   // (the railway east along the coast, Eastgate at its end: src/rail/line.js)
   railway: { scenario: 'portCity', zone: 'railway' },
+  city2: { scenario: 'portCity', zone: 'city2' },
   eastgate: { scenario: 'portCity', zone: 'city2' },
 };
 
