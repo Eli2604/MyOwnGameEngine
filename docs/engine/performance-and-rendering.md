@@ -1,6 +1,6 @@
 # Performance and rendering
 
-Why the world is voxels, how only what is active is computed, the grid solvers on the GPU, adaptive quality, fine detail close up and the voxel size; many people on the screen (full figures within a budget, the far crowd instanced); shader compiles (why a light or a shadow switched at run time freezes the page, and how the view avoids it); a fire's light in a big place.
+Why the world is voxels, how it is drawn (smooth textured surfaces over them, the material library, the frame's light and post-processing, the quality presets), how only what is active is computed, the grid solvers on the GPU, adaptive quality, fine detail close up and the voxel size; many people on the screen (full figures within a budget, the far crowd instanced); shader compiles (why a light or a shadow switched at run time freezes the page, and how the view avoids it); a fire's light in a big place.
 
 ## Why voxels?
 
@@ -181,6 +181,50 @@ The fine-detail patches (`sim/patches.js`) are small and stay on the CPU. The GP
 every cell, awake or not (the sleeping-block mask is honoured, so results match); the totals
 of smoke and steam count every cell. Finer voxels still cost on the CPU (the solid passes,
 activity, `updateDerived`, the change scan grow with the grid).
+
+## The world drawn: smooth, textured surfaces over the voxels
+
+The voxels stay the simulation; what is drawn over them is a mesh (*Graphics › World surface*:
+**smooth**, the default, or **cubes**, the voxels as they are, render/voxels.js).
+
+- **Meshing** (render/mesher.js, render/worldSurface.js): per 16³ chunk, surface nets on the
+  voxels' occupancy, the vertex placed by the material. Soil, sand, grass, rock: on a density
+  blurred over 5³ voxels, its gradient the normal (terraces become slopes). Masonry, timber,
+  roofs: dual contouring with the normals of a 3³ blur, snapped to the axis on a face or a box's
+  edge, so walls keep their corners and ridges while a roof's voxel staircase becomes its plane;
+  normals split at creases over 35°. A chunk is meshed again only when the occupancy hash of its
+  voxels changes (burnt away, broken, built), nearest the camera first, within the quality's ms
+  a frame; the cubes are drawn until the whole surface has been meshed once. Eight chunks are one
+  draw call (a 32³ batch). Far chunks (beyond the quality's `lodNear`) are meshed at 2-voxel
+  samples, overlapping their neighbours by one coarse sample so no crack shows.
+- **The simulation on it**: per vertex, from the voxels round it (render/voxels.js shadeVoxel):
+  a colour multiplier of the texture (scorching, soot, wet, foam, paint against the material's
+  own colour), char (the char texture blended over it), wetness (a sheen, water in the hollows
+  first) and the glow of hot material; the thermal view as it was. Only chunks with an awake block
+  (sim/activity.js) are shaded again.
+- **Materials** (render/pbr.js, render/pbrBake.js): 26 procedural materials (stone ashlar and
+  rubble, brick, plaster, planks, beams, bark, soil, grass, sand, wet sand, gravel, cobbles, moss,
+  thatch, roof tiles, shingles, iron, steel, glass, cloth, rock, concrete, the water's edge, char,
+  ash), each a GLSL function of its tile baked once on the GPU into two texture arrays (albedo +
+  height; normal + roughness + metalness), sampled triplanar, hex-tiled where the pattern has no
+  courses (no repeat shows), with a large-scale variation, and weathered: dirt in crevices (the
+  texture's hollows, the mesh's occlusion) and near the ground, moss on what faces up. A triangle
+  between materials blends its corners' materials by height. `material(name, opts)` gives the same
+  surfaces to modelled meshes (the API is at the top of render/pbr.js). The bake's programs are
+  compiled in parallel and its loops kept as loops (the D3D compiler unrolled them into a 27 s
+  compile); three r169 does not make an array render target's mip levels, so pbr.js makes them.
+- **Light and the frame** (render/view.js, render/post.js): the sky dome (and a dark ground) as
+  an environment map (PMREM, made again when the sky changes, at most every 2 s, always the same
+  size: no compiles), the hemisphere light turned down by as much; the sun's shadow fitted round
+  what the camera looks at, its centre held to whole texels (no shimmer), PCF with the quality's
+  radius; then GTAO, the flames and spray (before the bloom, so fire glows), bloom, ACES tone
+  mapping, a colour grade (contrast, saturation, warm lights against cool shadows, a vignette) and
+  SMAA or FXAA. Passes are switched on and off, never added: a change of quality compiles nothing.
+  Outdoors the fog has at least the quality's density (aerial perspective: the far islands paler).
+- **Quality** (render/quality.js; *Graphics › Quality*): ultra, high, medium, low, lowest (and
+  auto: from high down by the frame time, back up to high). The table at the top of quality.js
+  says what each changes: resolution, shadows (map size, softness), AO, bloom, AA, grade, the
+  grass blades, texture size, hex tiling, triplanar, LOD distance, meshing budget, haze.
 
 ## Quality, close-up detail and voxel size
 
