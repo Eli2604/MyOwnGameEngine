@@ -1026,6 +1026,19 @@ export class View {
     }
   }
 
+  /**
+   * What the water's mirror (render/waterMirror.js) leaves out: small things, and what is under
+   * the water (its near plane is the water's: drawn for nothing). Each was a draw call or many, in a
+   * mirror drawn at half the size and rippled, where a pigeon or a door's hinge does not show.
+   */
+  mirrorSkip() {
+    const L = (this._mirrorSkip ??= []);
+    L.length = 0;
+    for (const r of [this.animals, this.doors, this.litter, this.blood, this.markers, this.groundMarks, this.flowersR, this.debris, this.furnitureR, this.windowsR, this.seaLife, this.cetaceans, this.sandR, this.shards, this.webs])
+      for (const k of ['group', 'mesh', 'points', 'root']) if (r?.[k]?.isObject3D) L.push(r[k]);
+    return L;
+  }
+
   render(dt, sim) {
     const stats = sim.stats;
     this.governQuality();

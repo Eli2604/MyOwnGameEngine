@@ -63,7 +63,7 @@ test('the animals drawn: one figure for every animal of the world in sight, fewe
   ];
   R.update({ animals }, 0, 0.016, new THREE.Vector3(0, 1, 0));
   assert.equal(R.figs.size, 4);
-  for (const a of animals.slice(0, 4)) assert.ok(R.figs.get(a).root.visible && R.figs.get(a).root.parent === root);
+  for (const a of animals.slice(0, 4)) assert.ok(R.figs.get(a).root.visible && R.figs.get(a).root.parent === R.group && R.group.parent === root);
   const cat = R.figs.get(animals[0]);
   const gull = R.figs.get(animals[3]);
   assert.equal(animalLod(2), 0);

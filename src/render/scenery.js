@@ -124,6 +124,9 @@ export class PlaceScenery {
     if (it.objects) it.objects.group.visible = !!objects;
     it.shows = !!(full || coarse);
     it.group.visible = it.shows;
+    // (a place seen from afar has no ambient occlusion to speak of: the AO's radius is a hand's
+    // breadth, under a pixel there; left out of its pass, render/post.js, a draw or hundreds less)
+    it.group.userData.noAO = lv >= 1;
     if (full) this.stats.full++;
     if (coarse) this.stats.coarse++;
     if (!it.shows) return;

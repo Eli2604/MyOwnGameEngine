@@ -278,8 +278,11 @@ export class WaterMirror {
     pm[10] = clip.z + 1 - 0.003;
     pm[14] = clip.w;
     vc.projectionMatrixInverse.copy(vc.projectionMatrix).invert();
-    // draw it: the water itself hidden, the shadows as they are
+    // draw it: the water itself hidden, the shadows as they are; and what is too small to tell in
+    // a half-sized, rippled mirror (view.mirrorSkip: the animals, the doors, litter, marks, what is
+    // under the water anyway): each a draw (hundreds) for next to nothing seen
     const r = this.renderer;
+    hide = hide.concat(view.mirrorSkip?.() ?? []);
     const was = hide.map((o) => o?.visible);
     for (const o of hide) if (o) o.visible = false;
     const prevTarget = r.getRenderTarget();

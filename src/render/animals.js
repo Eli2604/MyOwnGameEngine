@@ -1508,7 +1508,10 @@ function poseBird(F, a, t, dt) {
 
 export class AnimalRenderer {
   constructor(parent) {
-    this.parent = parent;
+    // (all of them in a group: left out of the water's mirror at once, view.mirrorSkip)
+    this.group = new THREE.Group();
+    parent.add(this.group);
+    this.parent = this.group;
     this.figs = new Map();
   }
   /**
@@ -1550,6 +1553,8 @@ export class AnimalRenderer {
         for (const m of F.shells) setShells(m, SHELL_LOD[lod]);
         for (const m of F.casters) m.castShadow = lod < 2 && !(kind === 'mouse' || (kind === 'bird' && lod > 0));
         for (const m of F.details ?? []) m.visible = lod < 2;
+        // (far off, too small for the ambient occlusion's pass: render/post.js)
+        F.root.userData.noAO = lod === 2;
       }
       if (F.world) {
         // (a snake: its body in the world's frame, rebuilt along where it lies)
@@ -1644,6 +1649,10 @@ export function mergeCreature(F) {
   F.details = [];
   F.merged = [];
   const box = new THREE.Box3();
+  // (one skeleton for all its meshes: its bones' matrices uploaded once a frame, not once each)
+  const bones = [...groups.values()].flatMap((g) => g.list);
+  const boneOf = new Map(bones.map((o, k) => [o, k]));
+  const skeleton = new THREE.Skeleton(bones, bones.map(() => IDENTITY.clone()));
   for (const { kind, detail: isDetail, list } of groups.values()) {
     let nv = 0;
     let ni = 0;
@@ -1663,7 +1672,8 @@ export function mergeCreature(F) {
     const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
     let v0 = 0;
     let i0 = 0;
-    list.forEach((o, bone) => {
+    list.forEach((o) => {
+      const bone = boneOf.get(o);
       const g = o.geometry;
       const P = g.attributes.position;
       const N = g.attributes.normal;
@@ -1748,7 +1758,7 @@ export function mergeCreature(F) {
     } else material = list[0].material;
     const mesh = new THREE.SkinnedMesh(geo, material);
     // (each part a bone: its own place, nothing to undo; the mesh at the creature's root)
-    mesh.bind(new THREE.Skeleton(list, list.map(() => IDENTITY.clone())), IDENTITY);
+    mesh.bind(skeleton, IDENTITY);
     mesh.castShadow = list.some((o) => o.castShadow);
     mesh.receiveShadow = true;
     mesh.userData.parts = list.length;
