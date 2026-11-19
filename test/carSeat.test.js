@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit } from '../src/operator/rig.js';
-import { newCar, SEAT_DROP } from '../src/sim/cars.js';
+import { newCar, SEAT_DROP, placeAboard } from '../src/sim/cars.js';
 import { stepOccupants, boardSequence } from '../src/sim/occupants.js';
 import { wheelPhase } from '../src/sim/carPhysics.js';
 import { BODY } from '../src/rig/suvMesh.js';
 import { steeringWheelFrame } from '../src/render/cars.js';
-import { carSeated } from '../src/render/enemies.js';
+import { carSeated, carRest, EnemyRenderer } from '../src/render/enemies.js';
+import { CROWD_FIG } from '../src/render/crowdFigures.js';
 
 /**
  * The people in a car's seats inside its cabin (the report: the driver's head out through the SUV's
@@ -158,4 +159,86 @@ test('render/enemies.js draws a man in a car seat with its car clip (not his AI 
   assert.ok(!carSeated({ inCar: c, anim: 'carDrive', dead: true }));
   assert.ok(!carSeated({ inCar: null, anim: 'carSit' }));
   assert.ok(!carSeated({ inCar: c, anim: 'carEnter', boarding: {} }));
+});
+
+/**
+ * The stand-ins (what is drawn until the sculpted figures have loaded, a minute in a slow browser,
+ * and for those still waiting for theirs after: render/enemies.js): the plain figure and the
+ * crowd's instanced one. The report was the soldier's head out through the roof: these stood up in
+ * the seat (render/enemies.js restPose left a man in a car out). Their crown: the plain figure's
+ * helmet top over its head group; the crowd figure's head cover's top, CROWD_TOP up its frame.
+ */
+const PLAIN_CROWN = 0.15 + 0.128;
+const CROWD_TOP = 1.665 + 0.115 * 1.05;
+function standIns() {
+  const R = new EnemyRenderer(new THREE.Scene(), null);
+  const crowns = (m) => {
+    R.update({ enemies: [m], time: 0 }, 0);
+    const P = R.figures[0];
+    P.g.updateMatrixWorld(true);
+    const plain = P.head.localToWorld(new THREE.Vector3(0, PLAIN_CROWN, 0)).toArray();
+    R.standIns([m], 0);
+    const M = new THREE.Matrix4();
+    R.crowd.mesh.getMatrixAt(0, M);
+    const crowd = new THREE.Vector3(0, CROWD_TOP, 0).applyMatrix4(M).toArray();
+    const hips = new THREE.Vector3(0, CROWD_FIG.hip, 0).applyMatrix4(M).toArray();
+    return { plain, crowd, hips, plainHips: P.hips.getWorldPosition(new THREE.Vector3()).toArray() };
+  };
+  return crowns;
+}
+
+test('the stand-ins seated in every seat of the car and the SUV (before the sculpted figures load): crown under the roof, inside the doors, hips on the cushion', () => {
+  const crowns = standIns();
+  for (const [kind, C] of Object.entries(CABINS)) {
+    const c = C.car();
+    c.x = c.z = c.y = 0;
+    c.yaw = 0;
+    for (const s of c.seats) {
+      const m = { p: [s.at[0], s.at[1] - SEAT_DROP, s.at[2]], yaw: Math.PI / 2, inCar: c, anim: s.drive ? 'carDrive' : 'carSit', name: 'driver' };
+      s.who = m;
+      assert.ok(carRest(m), 'drawn seated');
+      const q = crowns(m);
+      for (const n of ['plain', 'crowd']) {
+        const p = q[n];
+        const where = `${kind} ${s.label} ${n} crown at ${p.map((x) => x.toFixed(2))}`;
+        assert.ok(p[1] <= C.roof(p[0]) - CLEAR, `${where}: under the roof (${C.roof(p[0]).toFixed(2)})`);
+        assert.ok(Math.abs(p[2]) <= C.half(p[0], p[1]) - CLEAR, `${where}: inside the doors`);
+        assert.ok(p[0] >= C.x[0] && p[0] <= C.x[1], `${where}: inside the cabin's length`);
+      }
+      for (const n of ['hips', 'plainHips']) assert.ok(Math.abs(q[n][1] - s.at[1]) < 0.12, `${kind} ${s.label} ${n} on the cushion (${q[n][1].toFixed(2)}, its top ${s.at[1]})`);
+      s.who = null;
+    }
+  }
+});
+
+test('getting in with the stand-ins, every phase, every seat of the car and the SUV: standing at the door, down into the seat at the door, never with the head through the roof', () => {
+  const crowns = standIns();
+  for (const [kind, C] of Object.entries(CABINS)) {
+    for (let k = 0; k < 4; k++) {
+      const c = C.car();
+      c.y = 0;
+      const m = { p: [0.5, 0, -5], yaw: 0, name: 'driver' };
+      const sim = { world: { time: 0, events: [], enemies: [m], cars: [c] } };
+      boardSequence(c, m, k);
+      const hw = c.spec.W / 2;
+      let worst = Infinity, phases = new Set(), n = 0, sat = 0;
+      while ((m.boarding || !phases.size) && n++ < 900) {
+        stepOccupants(sim, 1 / 30);
+        sim.world.time += 1 / 30;
+        phases.add(m.boarding?.phase ?? 'in');
+        if (m.boarding?.phase === 'walk' || m.boarding?.phase === 'reach') assert.equal(carRest(m), null, 'walking up: standing');
+        if (carRest(m)?.k === 1) sat++;
+        const q = crowns(m);
+        for (const p of [q.plain, q.crowd]) if (Math.abs(p[2]) < hw && p[0] > C.x[0] - 0.2 && p[0] < C.x[1] + 0.2) worst = Math.min(worst, C.roof(p[0]) - p[1]);
+      }
+      // and on, seated as he drives off (placeAboard every step)
+      for (let j = 0; j < 10; j++) {
+        placeAboard(c);
+        const q = crowns(m);
+        for (const p of [q.plain, q.crowd]) worst = Math.min(worst, C.roof(p[0]) - p[1]);
+      }
+      assert.ok(phases.has('sit') && phases.has('close') && sat > 0, `${kind} seat ${k}: in, seated (${[...phases]})`);
+      assert.ok(worst >= 0.02, `${kind} seat ${k}: the stand-ins' heads under the roof all the way in (${worst.toFixed(3)} m)`);
+    }
+  }
 });

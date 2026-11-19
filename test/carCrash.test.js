@@ -42,7 +42,7 @@ test('the SUV track: the ram into the wall throws the unbelted driver out throug
   assert.ok(w.events.concat(events).some((e) => e.type === 'ejected') || m.ejected, 'the driver thrown out');
   assert.ok(!c.seats.some((s) => s.who === m), 'not in his seat');
   assert.equal(c.windscreen, 'shattered');
-  assert.ok(m.limp, 'limp as he flies');
+  assert.ok(m.body?.bones && !m.body.still, 'a ragdoll as he flies (sim/bodyRagdoll.js)');
   assert.ok(c.wreck?.engine && c.dead && !c.running, `the engine dead (${JSON.stringify(c.wreck && { crush: c.wreck.crush, wheels: c.wreck.wheels })})`);
   // he comes down, outside it; the car stays where it stopped
   const at = [c.x, c.z];
@@ -52,6 +52,10 @@ test('the SUV track: the ram into the wall throws the unbelted driver out throug
   const lz = (m.p[0] - c.x) * Math.sin(c.yaw) + (m.p[2] - c.z) * Math.cos(c.yaw);
   assert.ok(Math.abs(lx) > c.spec.L / 2 - 0.3 || Math.abs(lz) > c.spec.W / 2, `out of the car (${lx.toFixed(1)}, ${lz.toFixed(1)} in its frame)`);
   assert.ok((m.health ?? 100) < 70, `hurt (${(m.health ?? 100).toFixed(0)})`);
+  // into the wall at ~40 km/h, unbelted: dead or critically hurt, his injuries by body part
+  const states = ['dead', 'critical'];
+  assert.ok(states.includes(m.body.state), `${m.body.state}: ${(m.injuries ?? []).map((q) => q.what).join(', ')}`);
+  assert.ok(new Set(m.injuries.map((q) => q.region)).size >= 3, 'injured in several body regions');
   assert.ok(Math.hypot(c.x - at[0], c.z - at[1]) < 0.5, 'the car has not driven on');
 });
 

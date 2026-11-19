@@ -26,6 +26,44 @@ const IDENT = new THREE.Quaternion();
 const _pq = new THREE.Quaternion(), _aq = new THREE.Quaternion(), _rq = new THREE.Quaternion();
 const _ap = new THREE.Vector3(), _rp = new THREE.Vector3();
 
+/**
+ * A figure's bones set from a ragdoll's (B: Map bone → { position, quaternion } in the world, the
+ * rig's rest pose the identity: physics/ragdoll.js Ragdoll.bones, or the sim's own bodies:
+ * sim/bodyRagdoll.js m.body.bones through simBones), blended in by w (0 the animation, 1 the
+ * ragdoll); the bones it has no part for limp to their rest pose against their parent.
+ */
+export function applyBones(figure, B, w = 1) {
+  const bones = figure.bones;
+  for (const [name] of BONES) {
+    const bone = bones[name];
+    const r = B.get(name);
+    if (!r) {
+      if (LIMP.has(name)) {
+        bone.quaternion.slerp(IDENT, w);
+        bone.updateMatrixWorld(true);
+      }
+      continue;
+    }
+    const pq = bone.parent.getWorldQuaternion(_pq);
+    const aq = bone.getWorldQuaternion(_aq);
+    aq.slerp(_rq.set(r.quaternion[0], r.quaternion[1], r.quaternion[2], r.quaternion[3]), w);
+    bone.quaternion.copy(pq.invert().multiply(aq));
+    if (name === 'hips') {
+      const ap = bone.getWorldPosition(_ap);
+      ap.lerp(_rp.set(r.position[0], r.position[1], r.position[2]), w);
+      bone.parent.worldToLocal(ap);
+      bone.position.copy(ap);
+    }
+    bone.updateMatrixWorld(true);
+  }
+}
+/** The sim's body bones (sim/bodyRagdoll.js m.body.bones: { bone: { p, q } }) as applyBones takes them. */
+export function simBones(b) {
+  const M = new Map();
+  for (const [k, v] of Object.entries(b)) M.set(k, { position: v.p, quaternion: v.q });
+  return M;
+}
+
 export class FigureRagdoll {
   constructor(figure, physics, { blend = RAGDOLLS.blend, velocity = null, impulse = null } = {}) {
     this.figure = figure;
@@ -48,30 +86,7 @@ export class FigureRagdoll {
   apply(dt) {
     this.t += dt;
     const w = this.blend > 0 ? Math.min(1, this.t / this.blend) : 1;
-    const B = this.rd.bones();
-    const bones = this.figure.bones;
-    for (const [name] of BONES) {
-      const bone = bones[name];
-      const r = B.get(name);
-      if (!r) {
-        if (LIMP.has(name)) {
-          bone.quaternion.slerp(IDENT, w);
-          bone.updateMatrixWorld(true);
-        }
-        continue;
-      }
-      const pq = bone.parent.getWorldQuaternion(_pq);
-      const aq = bone.getWorldQuaternion(_aq);
-      aq.slerp(_rq.set(r.quaternion[0], r.quaternion[1], r.quaternion[2], r.quaternion[3]), w);
-      bone.quaternion.copy(pq.invert().multiply(aq));
-      if (name === 'hips') {
-        const ap = bone.getWorldPosition(_ap);
-        ap.lerp(_rp.set(r.position[0], r.position[1], r.position[2]), w);
-        bone.parent.worldToLocal(ap);
-        bone.position.copy(ap);
-      }
-      bone.updateMatrixWorld(true);
-    }
+    applyBones(this.figure, this.rd.bones(), w);
   }
   dispose() {
     this.rd.remove();
