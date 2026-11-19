@@ -713,6 +713,7 @@ export class View {
     let sy = 0;
     let sz = 0;
     let s = 0;
+    let sq = 0; // (Σ f·r²: the fire's spread)
     // wall torches have lights of their own: their flames do not count towards the fire's light
     const torches = w.heaters.filter((h) => h.light).map((h) => h.pos);
     for (let a = 0; a < NA; a++) {
@@ -731,22 +732,29 @@ export class View {
       sy += f * ay;
       sz += f * az;
       s += f;
+      sq += f * (ax * ax + ay * ay + az * az);
     }
     if (s === 0) {
       this.fireLight.intensity *= 0.9;
       return;
     }
     this.fireLight.position.set(((sx / s) + 0.5) * ah, ((sy / s) + 1) * ah, ((sz / s) + 0.5) * ah);
-    // flicker, and scale so a fire filling ~1/3 of the scene lights it like daylight
-    const ref = 1e5 * (this.diag / 10) ** 2;
+    // the reach of its light: the scene (a fire filling ~1/3 of it lights it like daylight), but no
+    // more than the fire's own spread calls for (at least 30 m): in a big place (the city, 400 m
+    // across) a burning car is not lit as a fire across the whole of it, which washed the streets
+    // round it out white
+    const spread = ah * Math.sqrt(Math.max(0, sq / s - ((sx / s) ** 2 + (sy / s) ** 2 + (sz / s) ** 2)));
+    const reach = Math.min(this.diag, Math.max(30, 6 * spread + 3 * ah));
+    // flicker, and scale so a fire filling ~1/3 of its reach lights it like daylight
+    const ref = 1e5 * (reach / 10) ** 2;
     const torchW = w.heaters.reduce((q, h) => q + (h.light && h.on ? h.power : 0), 0);
     const k = Math.min(3, Math.sqrt(Math.max(0, stats.hrr - torchW) / ref + s * 0.002));
     const flick = 0.85 + 0.15 * Math.sin(this.time * 17) * Math.sin(this.time * 7.3);
-    this.fireLight.intensity = 6 * k * flick * (this.diag / 3) ** 2;
+    this.fireLight.intensity = 6 * k * flick * (reach / 3) ** 2;
     // out in daylight a fire (an eruption) lights its surroundings orange, it does not outshine
-    // the sun: at most about twice the daylight a third of the scene away
+    // the sun: at most about twice the daylight a third of its reach away
     // (by night as by day: in the dark it is all the light there is)
-    if (!this.dark) this.fireLight.intensity = Math.min(this.fireLight.intensity, 2 * Math.max(0.2, this.sun.intensity, 2.4 * (1 - (this.dayF ?? 1))) * (this.diag / 3) ** 1.6 * flick);
+    if (!this.dark) this.fireLight.intensity = Math.min(this.fireLight.intensity, 2 * Math.max(0.2, this.sun.intensity, 2.4 * (1 - (this.dayF ?? 1))) * (reach / 3) ** 1.6 * flick);
     // underground / indoors: a big fire lights the space up strongly, but not white (a blast's
     // fireball and the flames it starts would otherwise wash the whole place out)
     else this.fireLight.intensity = Math.min(this.fireLight.intensity, 14 * flick);
@@ -1170,7 +1178,9 @@ export class View {
     f.t = (performance.now() - f.t0) / 1000;
     const k = Math.max(0, 1 - f.t / 0.8);
     this.flashLight.position.set(...f.pos);
-    this.flashLight.intensity = 400 * f.power * k * k * (this.diag / 3) ** 2;
+    // (scaled with the scene, up to 60 m: in the city, 400 m across, a grenade's flash is not one
+    // that lights all of it)
+    this.flashLight.intensity = 400 * f.power * k * k * (Math.min(this.diag, 60) / 3) ** 2;
     if (this.dark) this.flashLight.intensity = Math.min(this.flashLight.intensity, 120 * k * k); // (a flash in a vault: bright, not white-out)
     if (k <= 0) this.flash = null;
   }
