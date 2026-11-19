@@ -1,0 +1,135 @@
+import { frigateLayout, halfBreadth, innerHalf, railY, sternX, stemX, DECK_Y, BREAKS, DECK_THICK, KEEL_Y, KEEL_DEPTH, HULL } from '../ship/frigateLayout.js';
+
+/**
+ * The frigate (src/ship/frigateLayout.js: a Spanish frigate of the 1780s, 46 m on deck) as
+ * voxels, at anchor: its hull, the decks you walk (the gun deck under the upper deck, the
+ * quarterdeck and forecastle, the gangways along the waist), the companion ladders between them,
+ * its masts' feet, the capstan, the bitts, the guns on their carriages, the galley's stove, the
+ * boat on the booms.
+ *
+ * Simulated like any building (oak planking and decks burn, char and break; the guns are iron;
+ * under the gun deck the hold is filled: ballast and stores, so the sea never shows inside it) but
+ * hidden: the ship is drawn by render/frigate.js from the same layout, part by part over its
+ * voxels (render/villageDrawing.js), and its masts, yards, rigging and sails over the hull.
+ *
+ * Frame: the layout's (x forward, y up, z to port), its origin on the waterline amidships: place
+ * it with its frame at the sea's level (in a place: y = the sea's level less a voxel).
+ */
+const hid = { hidden: true, anchored: true };
+const WOOD = { material: 'oak', color: [0.36, 0.26, 0.17], ...hid };
+const PLANK = { material: 'wood', color: [0.62, 0.5, 0.34], ...hid };
+const IRON = { material: 'steel', color: [0.12, 0.12, 0.12], ...hid };
+
+export const frigate = {
+  label: 'Frigate (18th-century Spanish: 36 guns, three masts)',
+  params: {
+    furnished: { value: true, label: 'Guns, capstan, galley and boat (voxels to walk round)' },
+    boatTo: { value: '', label: 'Place the boat alongside takes you to (down the side at the entry port)' },
+    boatLabel: { value: 'Boat', label: 'What the boat is (its hint)' },
+    seed: { value: 1, min: 1, max: 999, step: 1, label: 'Seed (its looks)' },
+  },
+  build(p, { h }) {
+    const L = frigateLayout();
+    const g = DECK_Y.gun;
+    const u = DECK_Y.upper;
+    const q = DECK_Y.quarterdeck;
+    const T = HULL.frame;
+    const top = Math.max(railY(sternX(8)), railY(stemX(8)), 8.2);
+    const x0 = sternX(top) - 0.3;
+    const x1 = stemX(top) + 0.3;
+    const prims = [];
+    const thin = (m) => Math.min(1, Math.max(0.004, m / h));
+    // the keel under it all
+    prims.push({ shape: 'box', min: [sternX(KEEL_Y) - 0.1, KEEL_Y - KEEL_DEPTH, -0.18], max: [stemX(KEEL_Y) + 0.2, KEEL_Y + 0.05, 0.18], ...WOOD });
+    // the hull's shell: the side's thickness (planking, frames, ceiling) up to the rail, the stern
+    // closed by its transom over the counter; under the gun deck the hold, filled
+    const inHull = (x, y, z) => {
+      const b = halfBreadth(x, y);
+      return b > 0 && Math.abs(z) <= b && y <= railY(x);
+    };
+    prims.push({
+      shape: 'custom',
+      bounds: [[x0, KEEL_Y, -6.2], [x1, top, 6.2]],
+      test: (x, y, z) => inHull(x, y, z) && (Math.abs(z) >= halfBreadth(x, y) - T || x - sternX(y) < T + 0.05),
+      ...WOOD,
+      density: 0.85,
+    });
+    prims.push({
+      shape: 'custom',
+      bounds: [[x0, KEEL_Y, -6.2], [x1, g - DECK_THICK, 6.2]],
+      test: (x, y, z) => inHull(x, y, z) && Math.abs(z) < halfBreadth(x, y) - T + 0.01,
+      material: 'stone',
+      color: [0.4, 0.38, 0.34],
+      ...hid,
+    });
+    // the gunports: cut through the side
+    for (const G of L.guns) {
+      const s = Math.sign(G.port.centre[2]);
+      const zo = Math.abs(G.port.centre[2]);
+      const a = [G.port.centre[0] - G.port.width / 2, G.port.sill, s * (zo + 0.3)];
+      const b = [G.port.centre[0] + G.port.width / 2, G.port.head, s * (zo - T - 0.25)];
+      prims.push({ shape: 'box', min: a.map((v, k) => Math.min(v, b[k])), max: a.map((v, k) => Math.max(v, b[k])), mode: 'carve' });
+    }
+    // the decks: planking on beams (a voxel thick), the companionways open in the upper deck
+    const open = L.hatches.filter((H) => H.open);
+    const inHatch = (x, z, deck) => open.some((H) => H.deck === deck && Math.abs(x - H.centre[0]) < H.size[0] / 2 && Math.abs(z) < H.size[1] / 2);
+    const deck = (y, test, name) =>
+      prims.push({ shape: 'custom', bounds: [[x0, y - DECK_THICK, -6.2], [x1, y, 6.2]], test: (x, yy, z) => Math.abs(z) < innerHalf(x, y) + 0.05 && test(x, z), ...PLANK, density: thin(0.09), name });
+    deck(g, () => true, 'gun deck');
+    deck(u, (x, z) => !inHatch(x, z, 'upper'), 'upper deck');
+    deck(q, (x) => x < BREAKS.quarterdeck, 'quarterdeck');
+    deck(q, (x) => x > BREAKS.forecastle, 'forecastle');
+    deck(q, (x, z) => x >= BREAKS.quarterdeck && x <= BREAKS.forecastle && Math.abs(z) > innerHalf(x, q) - 1.25, 'gangways');
+    // the break of the quarterdeck: the cabin's bulkhead under it, a door in its middle
+    prims.push({ shape: 'custom', bounds: [[BREAKS.quarterdeck - 0.15, u, -6], [BREAKS.quarterdeck + 0.1, q - DECK_THICK, 6]], test: (x, y, z) => Math.abs(z) < innerHalf(x, y) && !(Math.abs(z) < 0.55 && y < u + 1.95), ...PLANK, density: thin(0.06) });
+    // the companion ladders: steps a quarter metre up and along (solid under: a stair you walk up)
+    for (const Ld of L.ladders) {
+      const dx = Math.sign(Ld.top[0] - Ld.foot[0]);
+      const n = Math.round((Ld.top[1] - Ld.foot[1]) / h);
+      for (let k = 0; k < n; k++) {
+        const xa = Ld.foot[0] + dx * k * h;
+        const xb = xa + dx * h;
+        prims.push({ shape: 'box', min: [Math.min(xa, xb), Ld.foot[1], Ld.foot[2] - Ld.width / 2], max: [Math.max(xa, xb), Ld.foot[1] + (k + 1) * h, Ld.foot[2] + Ld.width / 2], ...PLANK, density: thin(0.06) });
+      }
+    }
+    // the masts' feet, through the decks (the rest of them is drawn: masts and rigging have no voxels)
+    for (const M of L.masts) prims.push({ shape: 'cylinder', a: [M.x, g - DECK_THICK, 0], b: [M.x, top, 0], r: M.radius, ...WOOD, mode: 'replace' });
+    if (p.furnished) {
+      // the capstan, the riding bitts, the galley's stove, the wheel
+      const C = L.capstan;
+      prims.push({ shape: 'cylinder', a: [C.at[0], u, 0], b: [C.at[0], C.head.y1, 0], r: C.drum.radius + 0.08, ...WOOD });
+      prims.push({ shape: 'cylinder', a: [C.at[0], C.head.y0, 0], b: [C.at[0], C.head.y1, 0], r: C.head.radius, ...WOOD });
+      for (const z of L.bitts.z) prims.push({ shape: 'box', min: [L.bitts.x - 0.18, u, z - 0.18], max: [L.bitts.x + 0.18, L.bitts.y1, z + 0.18], ...WOOD });
+      const Gy = L.galley;
+      prims.push({ shape: 'box', min: [Gy.at[0] - Gy.size[0] / 2, u, -Gy.size[1] / 2], max: [Gy.at[0] + Gy.size[0] / 2, u + Gy.size[2], Gy.size[1] / 2], material: 'brick', color: [0.45, 0.25, 0.18], ...hid });
+      prims.push({ shape: 'box', min: [L.wheel.at[0] - 0.12, q, -0.85], max: [L.wheel.at[0] + 0.12, q + 1.85, 0.85], ...WOOD, density: thin(0.1) });
+      // the guns on their carriages (run out): the carriage oak, the barrel iron
+      for (const G of L.guns) {
+        const s = Math.sign(G.axis[2]);
+        const fz = G.carriage.front[2];
+        const rz = G.carriage.rear[2];
+        const w = G.carriage.width / 2;
+        prims.push({ shape: 'box', min: [G.at[0] - w, G.at[1], Math.min(fz, rz)], max: [G.at[0] + w, G.at[1] + G.carriage.height, Math.max(fz, rz)], ...WOOD, density: 0.5 });
+        prims.push({ shape: 'cylinder', a: G.breech, b: [G.muzzle[0], G.muzzle[1], G.muzzle[2] - s * 0.35], r: G.calibre * 1.6, ...IRON, mode: 'replace' });
+      }
+      // the launch on the booms over the waist
+      const B = L.boats[0];
+      prims.push({ shape: 'box', min: [L.booms.x0, L.booms.y - 0.2, -L.booms.z], max: [L.booms.x1, L.booms.y, L.booms.z], ...WOOD, density: 0.3 });
+      prims.push({ shape: 'ellipsoid', c: [B.at[0], B.at[1] + 0.25, 0], r: [B.length / 2, 0.5, B.beam / 2], ...PLANK, density: thin(0.04) });
+    }
+    // where you come aboard (walking in, or up the side from a boat): on the starboard gangway at
+    // the entry port, facing inboard; E there takes you down the side into the boat
+    const E = L.entry;
+    const at = [E.top[0], q, E.top[2]];
+    const portals = p.boatTo ? [{ p: at, r: 1.3, to: p.boatTo, label: p.boatLabel, arrive: { p: [at[0], q + 0.05, at[2]], yaw: Math.PI } }] : [];
+    return {
+      prims,
+      portals,
+      ignite: { p: [L.galley.at[0], u + 0.5, 0], radius: 0.4, power: 9000 },
+      props: [{ type: 'frigate', params: { seed: p.seed }, p: [0, 0, 0] }],
+      spawn: { p: [E.top[0], q + 0.05, E.top[2]], yaw: Math.PI },
+    };
+  },
+};
+
+export default frigate;

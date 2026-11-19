@@ -8,6 +8,7 @@ import { lod } from './lod.js';
 import { campPowerDrawing } from './campPower.js';
 import { pickObject } from './pickThings.js';
 import { VillageDrawing } from './villageDrawing.js';
+import { FrigateDrawing } from './frigate.js';
 import { villageDecals } from './decals.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
@@ -285,6 +286,12 @@ export class PropsRenderer {
       case 'village': {
         // the harbour village's houses and props, modelled over their voxels (render/villageDrawing.js)
         const d = new VillageDrawing(pr, this.world);
+        this.drawings.push(d);
+        return d.group;
+      }
+      case 'frigate': {
+        // the frigate: its hull modelled over its voxels, its rig, sails, guns and what moves (render/frigate.js)
+        const d = new FrigateDrawing(pr, this.world);
         this.drawings.push(d);
         return d.group;
       }

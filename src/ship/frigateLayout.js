@@ -719,11 +719,16 @@ function buildGuns() {
 
 function buildDecks(masts) {
   const hatches = [
-    { id: 'mainHatch', deck: 'upper', centre: P(4.6, DECK_Y.upper, 0), size: [2.4, 2.2], grating: true, ladder: 'mainHatchLadder' },
-    { id: 'foreHatch', deck: 'upper', centre: P(8.6, DECK_Y.upper, 0), size: [1.6, 1.6], grating: true, ladder: 'foreHatchLadder' },
-    { id: 'afterHatch', deck: 'upper', centre: P(-4.4, DECK_Y.upper, 0), size: [1.6, 1.6], grating: true, ladder: 'afterHatchLadder' },
-    { id: 'magazineScuttle', deck: 'gun', centre: P(-6.2, DECK_Y.gun, 0), size: [0.8, 0.8], grating: false, ladder: null },
-    { id: 'gunDeckMainHatch', deck: 'gun', centre: P(4.6, DECK_Y.gun, 0), size: [2.4, 2.2], grating: true, ladder: null },
+    // (open: a companionway, its ladder in it; the rest closed: a grating or a scuttle's lid you walk on)
+    { id: 'mainHatch', deck: 'upper', centre: P(4.6, DECK_Y.upper, 0), size: [2.5, 2.0], grating: false, open: true, ladder: 'mainHatchLadder' },
+    { id: 'foreHatch', deck: 'upper', centre: P(8.6, DECK_Y.upper, 0), size: [2.6, 1.4], grating: false, open: true, ladder: 'foreHatchLadder' },
+    { id: 'afterHatch', deck: 'upper', centre: P(-1.3, DECK_Y.upper, 0), size: [2.6, 1.4], grating: false, open: true, ladder: 'afterHatchLadder' },
+    { id: 'mainGrating', deck: 'upper', centre: P(-9.6, DECK_Y.upper, 0), size: [1.4, 1.6], grating: true, open: false, ladder: null },
+    { id: 'foreGrating', deck: 'forecastle', centre: P(13.2, DECK_Y.forecastle, 0), size: [1.4, 1.4], grating: true, open: false, ladder: null },
+    { id: 'skylight', deck: 'quarterdeck', centre: P(-20.0, DECK_Y.quarterdeck, 0), size: [1.6, 1.3], grating: false, skylight: true, open: false, ladder: null },
+    { id: 'magazineScuttle', deck: 'gun', centre: P(-6.2, DECK_Y.gun, 0), size: [0.8, 0.8], grating: false, open: false, ladder: null },
+    { id: 'gunDeckMainHatch', deck: 'gun', centre: P(4.6, DECK_Y.gun, 0), size: [2.5, 2.0], grating: true, open: false, ladder: null },
+    { id: 'gunDeckForeHatch', deck: 'gun', centre: P(11.6, DECK_Y.gun, 0), size: [1.4, 1.4], grating: true, open: false, ladder: null },
   ];
   // the ladders: up through the hatches from the gun deck, up at the breaks to the quarterdeck and the forecastle
   const L = [];
@@ -731,13 +736,15 @@ function buildDecks(masts) {
   const g = DECK_Y.gun;
   const u = DECK_Y.upper;
   const q = DECK_Y.quarterdeck;
-  ladder('mainHatchLadder', 'gun', 'upper', [3.5, g, 0.3], [4.1, u, 0.3]);
-  ladder('foreHatchLadder', 'gun', 'upper', [9.6, g, 0], [8.95, u, 0]);
-  ladder('afterHatchLadder', 'gun', 'upper', [-5.5, g, 0], [-4.85, u, 0]);
+  // (companion ladders at 45°, a step a quarter metre up and along: steps you walk up, the voxels' too)
+  const run = u - g;
+  ladder('mainHatchLadder', 'gun', 'upper', [3.4, g, 0], [3.4 + run, u, 0], 0.8);
+  ladder('foreHatchLadder', 'gun', 'upper', [7.3, g, 0], [7.3 + run, u, 0], 0.75);
+  ladder('afterHatchLadder', 'gun', 'upper', [-2.6, g, 0], [-2.6 + run, u, 0], 0.75);
   for (const side of ['port', 'starboard']) {
     const s = sideSign(side);
-    ladder(`quarterdeckLadder.${side}`, 'upper', 'quarterdeck', [BREAKS.quarterdeck + 1.25, u, s * 2.6], [BREAKS.quarterdeck - 0.05, q, s * 2.6], 0.8);
-    ladder(`forecastleLadder.${side}`, 'upper', 'forecastle', [BREAKS.forecastle - 1.25, u, s * 2.6], [BREAKS.forecastle + 0.05, q, s * 2.6], 0.8);
+    ladder(`quarterdeckLadder.${side}`, 'upper', 'quarterdeck', [BREAKS.quarterdeck + (q - u), u, s * 2.9], [BREAKS.quarterdeck, q, s * 2.9], 0.8);
+    ladder(`forecastleLadder.${side}`, 'upper', 'forecastle', [BREAKS.forecastle - (q - u), u, s * 2.9], [BREAKS.forecastle, q, s * 2.9], 0.8);
   }
   // the gangways along the waist's sides at the quarterdeck's height, booms across between them for the boat
   const gw = DECK_Y.gangway;
@@ -750,7 +757,7 @@ function buildDecks(masts) {
     for (const x of xs.slice().reverse()) pts.push([r3(x), r3(s * (innerHalf(x, gw) - 1.25))]);
     return s > 0 ? pts : pts.reverse();
   };
-  const holes = (deck) => hatches.filter((h) => h.deck === deck).map((h) => ({ id: h.id, x0: r3(h.centre[0] - h.size[0] / 2), x1: r3(h.centre[0] + h.size[0] / 2), z0: r3(-h.size[1] / 2), z1: r3(h.size[1] / 2) }));
+  const holes = (deck) => hatches.filter((h) => h.deck === deck && h.open).map((h) => ({ id: h.id, x0: r3(h.centre[0] - h.size[0] / 2), x1: r3(h.centre[0] + h.size[0] / 2), z0: r3(-h.size[1] / 2), z1: r3(h.size[1] / 2) }));
   const mastHoles = (deckId) => masts.filter((m) => (deckId === 'gun' ? true : deckId === 'upper' ? m.x > BREAKS.quarterdeck && m.x < BREAKS.forecastle : deckId === 'quarterdeck' ? m.x < BREAKS.quarterdeck : m.x > BREAKS.forecastle)).map((m) => ({ id: `${m.id}Partners`, x: m.x, r: m.radius + 0.05 }));
   const decks = [
     { id: 'gun', y: g, outline: deckOutline(g + 0.3), x0: r3(sternX(g) + 0.4), x1: r3(stemX(g) - 0.3), holes: holes('gun'), masts: mastHoles('gun'), clear: r3(u - DECK_THICK - BEAM_DEPTH - g) },
@@ -775,14 +782,14 @@ function buildDecks(masts) {
 function buildGroundTackle() {
   const u = DECK_Y.upper;
   const capstan = {
-    at: P(-7.6, u, 0),
+    at: P(-6.0, u, 0),
     deck: 'upper',
     bars: 10,
     barLength: 2.4,
     radius: 2.75, // where the bars' ends sweep (the men push there)
     drum: { radius: 0.42, y0: r3(u + 0.12), y1: r3(u + 1.0), whelps: 8 },
     head: { radius: 0.62, y0: r3(u + 1.0), y1: r3(u + 1.45), barY: r3(u + 1.22) },
-    pawls: Array.from({ length: 4 }, (_, k) => ({ angle: r3((k * PI) / 2 + PI / 4), at: P(-7.6 + 0.62 * Math.cos((k * PI) / 2 + PI / 4), u + 0.08, 0.62 * Math.sin((k * PI) / 2 + PI / 4)) })),
+    pawls: Array.from({ length: 4 }, (_, k) => ({ angle: r3((k * PI) / 2 + PI / 4), at: P(-6.0 + 0.62 * Math.cos((k * PI) / 2 + PI / 4), u + 0.08, 0.62 * Math.sin((k * PI) / 2 + PI / 4)) })),
     // its gearing: one turn of the drum hauls in its girth of cable
     haulPerTurn: r3(2 * PI * 0.47),
   };
@@ -979,7 +986,7 @@ export function frigateLayout() {
     lanterns,
     magazine: { scuttle: hatches.find((h) => h.id === 'magazineScuttle').centre, deck: 'gun' },
     galley: { at: P(18.0, DECK_Y.upper, 0), size: [1.4, 1.3, 1.2], chimney: P(18.0, DECK_Y.forecastle + 1.2, 0) },
-    pumps: [P(-1.2, DECK_Y.upper, 0.9), P(-1.2, DECK_Y.upper, -0.9)],
+    pumps: [P(0.0, DECK_Y.upper, 1.05), P(0.0, DECK_Y.upper, -1.05)],
   };
   L.crewStations = buildCrewStations(L);
   L.walkColliders = buildWalkColliders(L);
