@@ -103,3 +103,57 @@ test('a working dog merged as the animals are: its fur one draw, its parts where
   R.update({ dogs }, 0, 0.016);
   assert.equal(R.figs.size, 1);
 });
+
+test('trees batched: two draws per kind and cell, every tree in one, a felled tree drawn on its own', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { TreeRenderer, TreeBatch, TREE_BATCH_CELL, leafShare } = await import('../src/render/trees.js');
+  const { explode } = await import('../src/sim/explosions.js');
+  const tree = (species, x, z) => ({ type: 'tree', params: { species, height: 4, crownRadius: 1.4 }, x, z });
+  // four oaks and a pine in one cell, an oak in the next
+  const sim = createSimulation({ world: { size: [44, 7, 12], h: 0.2, ground: 'soil' }, weather: { ambient: 15 }, objects: [tree('oak', 3, 3), tree('oak', 8, 3), tree('oak', 3, 8), tree('oak', 8, 8), tree('pine', 14, 6), tree('oak', TREE_BATCH_CELL + 6, 6)], noFire: true });
+  const w = sim.world;
+  const root = new THREE.Group();
+  const R = new TreeRenderer(root);
+  R.setWorld(w);
+  R.update(0, [20, 2, 30]);
+  const trees = R.items.filter((it) => !it.grass);
+  assert.equal(trees.length, w.trees.length);
+  assert.equal(R.batches.length, 3, 'oaks in the first cell, the pine, the oak in the next');
+  const batched = R.group.children.filter((m) => m.userData.treeBatch);
+  assert.equal(batched.length, 6, 'a bark draw and a leaf draw each');
+  for (const it of trees) assert.ok(it.batch && !it.segMesh.parent && !it.leafMesh.parent, 'not drawn on its own');
+  // every tree's instances in its batch: as many as it draws, its foot and height with each
+  for (const b of R.batches) {
+    assert.equal(b.bark.count, b.members.reduce((s, it) => s + it.segMesh.instanceMatrix.count, 0));
+    assert.equal(b.leaf.count, b.members.reduce((s, it) => s + it.leafMesh.count, 0));
+    const T = b.leaf.geometry.attributes.aTree.array;
+    let n = 0;
+    for (const it of b.members) {
+      for (let e = 0; e < 3; e++) assert.ok(Math.abs(T[n * 4 + e] - it.foot[e]) < 1e-5);
+      n += it.leafMesh.count;
+    }
+  }
+  // further off: fewer leaf cards, packed again (in steps of √2, at least an eighth)
+  assert.equal(leafShare(10), 1);
+  assert.ok(leafShare(60) < 1 && leafShare(60) >= 0.125);
+  assert.equal(leafShare(61), leafShare(60), 'a step, not a slope: nothing packed again for a metre');
+  const b0 = trees[0].batch;
+  const before = b0.leaf.count;
+  R.update(0.1, [3, 2, 300]);
+  assert.ok(b0.leaf.count < before, `fewer cards far off (${before} -> ${b0.leaf.count})`);
+  assert.equal(b0.leaf.count, b0.members.reduce((s, it) => s + it.leafMesh.count, 0));
+  // shadows: the bark casts; a place you are not in (render/scenery.js) none
+  assert.ok(b0.bark.castShadow);
+  R.castShadows = false;
+  R.update(0.2, [3, 2, 300]);
+  assert.ok(!b0.bark.castShadow && !b0.leaf.castShadow);
+  // felled: out of its batch, drawn on its own
+  explode(sim, [3.4, 0.4, 3], 3e5);
+  explode(sim, [2.6, 0.4, 3], 3e5);
+  const felled = trees.find((it) => it.t === w.trees[0]);
+  assert.ok(w.trees[0].fall, 'felled');
+  R.update(0.3, [20, 2, 30]);
+  assert.ok(!felled.batch && felled.segMesh.parent === R.group && felled.leafMesh.parent === R.group);
+  assert.ok(!b0.members.includes(felled));
+  assert.equal(b0.bark.count, b0.members.reduce((s, it) => s + it.segMesh.instanceMatrix.count, 0));
+});
