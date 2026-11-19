@@ -2,13 +2,15 @@ import * as THREE from 'three';
 import { buildCarMesh } from '../rig/vehicleMeshes.js';
 import { lightOf } from '../city/streets.js';
 import { posNow } from '../city/life.js';
+import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
 
 /**
  * A city's life drawn (src/city/life.js, world.city): cheaply, as instances.
  *
  *  - Its residents out of doors who are not people of the world (those far off: the near ones
- *    are world.enemies records, drawn by render/enemies.js as civilians): a figure of two
- *    instanced shapes (body and head) in their clothes' colour, walking along their ways.
+ *    are world.enemies records, drawn by render/enemies.js as civilians): the instanced low-poly
+ *    human (render/crowdFigures.js) in their clothes and hair, walking along their ways (the
+ *    legs and arms swinging in its vertex shader), a child smaller.
  *  - Its cars (and buses, fire engines, police cars): a body and a cabin, instanced, in their
  *    colours; those under the world's dynamics near the player (src/city/traffic.js syncPhysics)
  *    as the car's own mesh (rig/vehicleMeshes.js), its wheels turning and steering.
@@ -18,34 +20,33 @@ import { posNow } from '../city/life.js';
  *    bar on the roof (dark on patrol; flashing blue on a call, red and blue with the siren on);
  *    the riot police's vans dark blue. The officers on foot, a riot's crowd, a shopkeeper
  *    (src/city/crowd.js agents) far off as the residents are (the near ones are people of the
- *    world); the riot police's shields in front of them. A car set on fire: burnt black.
+ *    world), each in his outfit's colours: the officer's hi-vis vest and cap, the riot police in
+ *    navy with helmet and shield, a rioter's hood up; lying when down. A car set on fire: burnt black.
  *  - Its focus of detail: the camera (when nobody walks: the near ones are near the camera).
  *
  *   const R = new CityLifeRenderer(parent); R.setWorld(world); R.update(dt, cameraPos)
  */
 const MAX_P = 1500, MAX_C = 600;
+/** The clips in which one goes somewhere (the far figures swing their legs and arms). */
+const WALKS = { walk: 1, run: 1, stairsUp: 1, stairsDown: 1, boundWalk: 1, aimWalk: 1 };
 const KIND = { car: [4.4, 1.8, 1.45], suv: [4.8, 1.95, 1.7], bus: [12, 2.5, 3.1], police: [4.8, 1.9, 1.5], van: [5.4, 2.0, 2.3], fire: [8.5, 2.5, 3.1] };
 
 export class CityLifeRenderer {
   constructor(parent) {
     this.group = new THREE.Group();
     parent.add(this.group);
-    const body = new THREE.CylinderGeometry(0.2, 0.17, 1.45, 8).translate(0, 0.73, 0);
-    const head = new THREE.SphereGeometry(0.12, 8, 6).translate(0, 1.6, 0);
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
-    const skin = new THREE.MeshStandardMaterial({ color: 0xc9a07e, roughness: 0.7 });
-    this.bodies = new THREE.InstancedMesh(body, mat, MAX_P);
-    this.heads = new THREE.InstancedMesh(head, skin, MAX_P);
+    this.people = new CrowdFigures(MAX_P);
+    this.group.add(this.people.mesh);
+    this.looks = new WeakMap(); // person → { key, look } (figureLook, again when his outfit changes)
     const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
     this.carLow = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 }), MAX_C);
     this.carTop = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0x223038, roughness: 0.1, metalness: 0.6 }), MAX_C);
     this.beacons = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.15, 0.3), new THREE.MeshBasicMaterial(), 64);
-    // the police cars' band (along each side), the riot police's shields
+    // the police cars' band (along each side)
     this.bands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1d4fb8, roughness: 0.5 }), 128);
-    this.shields = new THREE.InstancedMesh(new THREE.BoxGeometry(0.6, 1.0, 0.04).translate(0, 0.95, 0), new THREE.MeshStandardMaterial({ color: 0xc8d4dc, roughness: 0.2, transparent: true, opacity: 0.6 }), 256);
     this.lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.35, 0.9, 0.35), new THREE.MeshBasicMaterial(), 512);
     this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 3, 6).translate(0, 1.5, 0), new THREE.MeshStandardMaterial({ color: 0x2a2c2e }), 512);
-    for (const m of [this.bodies, this.heads, this.carLow, this.carTop, this.beacons, this.bands, this.shields, this.lamps, this.poles]) {
+    for (const m of [this.carLow, this.carTop, this.beacons, this.bands, this.lamps, this.poles]) {
       m.count = 0;
       m.castShadow = m !== this.lamps && m !== this.beacons;
       m.frustumCulled = false;
@@ -70,6 +71,18 @@ export class CityLifeRenderer {
     this.lights = null;
   }
 
+  /** A person's look (render/crowdFigures.js figureLook): kept until his outfit (or shield) changes. */
+  lookOf(o, cloth = null) {
+    const key = o.outfit ?? cloth;
+    let c = this.looks.get(o);
+    if (!c || c.key !== key || c.shield !== !!o.shield) {
+      const look = cloth ? figureLook({ outfit: o.outfit ?? { id: 'civilian', cloth }, looks: o.looks, shield: o.shield }) : figureLook(o);
+      c = { key, shield: !!o.shield, look };
+      this.looks.set(o, c);
+    }
+    return c.look;
+  }
+
   put(mesh, k, x, y, z, yaw, sx, sy, sz) {
     this._q.setFromEuler(this._e.set(0, yaw, 0));
     this._m.compose(this._p.set(x, y, z), this._q, this._s.set(sx, sy, sz));
@@ -84,35 +97,24 @@ export class CityLifeRenderer {
     if (cam) city.focus = [cam.x ?? cam[0], cam.y ?? cam[1], cam.z ?? cam[2]];
     const t = city.t;
     // the residents far off, out of doors
-    let n = 0;
+    const P = this.people;
+    P.begin();
     for (const r of city.residents) {
-      if (r.near || r.dead || n >= MAX_P) continue;
+      if (r.near || r.dead || P.n >= MAX_P) continue;
       posNow(city, r, t);
       if (r.inside) continue;
-      this.put(this.bodies, n, r.p[0], r.p[1], r.p[2], r.yaw, 1, r.age === 'child' ? 0.75 : 1, 1);
-      this.put(this.heads, n, r.p[0], r.p[1] - (r.age === 'child' ? 0.42 : 0), r.p[2], r.yaw, 1, 1, 1);
-      this.bodies.setColorAt(n, this._c.setRGB(...r.cloth));
-      n++;
+      const L = r.trip?.legs[r.trip.li];
+      const moving = WALKS[r.anim] && !r.waiting;
+      P.add(r.p[0], r.p[1], r.p[2], r.yaw, this.lookOf(r, r.cloth), { speed: moving ? L?.speed ?? 1.3 : 0, run: r.anim === 'run', scale: r.age === 'child' ? 0.72 : 1, seed: seedOf(r.id) });
     }
-    // the city's other people far off (officers on foot, a riot's crowd: src/city/crowd.js), and the shields
-    let sh = 0;
+    // the city's other people far off (officers on foot, a riot's crowd: src/city/crowd.js)
     for (const a of city.agents ?? []) {
-      if (a.near || a.inCar || a.gone || n >= MAX_P) continue;
-      const down = a.dead || a.anim === 'downed';
-      this.put(this.bodies, n, a.p[0], a.p[1] + (down ? 0.2 : 0), a.p[2], a.yaw, 1, down ? 0.25 : 1, 1);
-      this.put(this.heads, n, a.p[0], a.p[1] - (down ? 1.4 : 0), a.p[2], a.yaw, 1, 1, 1);
-      this.bodies.setColorAt(n, this._c.setRGB(...(a.cloth ?? [0.3, 0.3, 0.3])));
-      n++;
-      if (a.shield && sh < 256) {
-        const fx = Math.sin(a.yaw), fz = Math.cos(a.yaw);
-        this.put(this.shields, sh++, a.p[0] + fx * 0.45, a.p[1], a.p[2] + fz * 0.45, a.yaw, 1, 1, 1);
-      }
+      if (a.near || a.inCar || a.gone || P.n >= MAX_P) continue;
+      const down = a.dead || a.downed || a.anim === 'downed';
+      const moving = WALKS[a.act?.anim ?? a.anim];
+      P.add(a.p[0], a.p[1], a.p[2], a.yaw, this.lookOf(a), { speed: moving ? a.speed ?? 1.4 : 0, run: a.anim === 'run', down, seed: seedOf(a.id) });
     }
-    this.shields.count = sh;
-    this.shields.instanceMatrix.needsUpdate = true;
-    this.bodies.count = this.heads.count = n;
-    this.bodies.instanceMatrix.needsUpdate = this.heads.instanceMatrix.needsUpdate = true;
-    if (this.bodies.instanceColor) this.bodies.instanceColor.needsUpdate = true;
+    P.end(this.world.time ?? t);
     // the cars
     const y0 = city.S.y;
     let c0 = 0, b = 0, bn = 0;
