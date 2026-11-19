@@ -157,3 +157,58 @@ test('trees batched: two draws per kind and cell, every tree in one, a felled tr
   assert.ok(!b0.members.includes(felled));
   assert.equal(b0.bark.count, b0.members.reduce((s, it) => s + it.segMesh.instanceMatrix.count, 0));
 });
+
+test('doors: their parts merged, the shut ones drawn together by cell; one that opens or chars drawn by itself', async () => {
+  const { SCENARIOS } = await import('../src/scenarios.js');
+  const { buildScene } = await import('../src/models/voxelizer.js');
+  const { DoorRenderer, HIDDEN_LAYER } = await import('../src/render/doors.js');
+  const { toggleDoor } = await import('../src/sim/doors.js');
+  const zone = SCENARIOS.fantasy.zones.island;
+  const world = buildScene({ world: zone.world, objects: zone.objects, weather: SCENARIOS.fantasy.weather }).world;
+  assert.ok(world.doors.length >= 2, 'the island has doors');
+  const root = new THREE.Group();
+  const dr = new DoorRenderer(root);
+  dr.setWorld(world);
+  const camera = new THREE.PerspectiveCamera();
+  const drawnBy = (cam) => {
+    let n = 0;
+    dr.group.traverseVisible((o) => o.isMesh && o.layers.test(cam.layers) && n++);
+    return n;
+  };
+  // every shut door in a batch; its own meshes on a layer no camera draws
+  for (const it of dr.items) {
+    assert.ok(it.batched?.length, 'batched');
+    it.leaf.traverse((m) => m.isMesh && assert.ok(!m.layers.test(camera.layers)));
+  }
+  const parts = dr.items.reduce((s, it) => s + it.batched.length, 0);
+  assert.equal(drawnBy(camera), dr.batches.size, `${dr.items.length} doors (${parts} merged parts) in ${dr.batches.size} draws`);
+  assert.ok(dr.batches.size <= parts);
+  // a plank door: its planks one mesh (one material, the tones in its vertices)
+  const it = dr.items.find((x) => x.mats.length === 1 && x.mats[0].vertexColors);
+  if (it) {
+    let wood = 0;
+    it.leaf.traverse((m) => m.isMesh && m.material === it.mats[0] && wood++);
+    assert.equal(wood, 1, 'its planks merged');
+  }
+  // opened: out of its batch (collapsed there), drawn by itself
+  const k = dr.items[0].k;
+  const door = dr.items[0];
+  const { b, start, count } = door.batched[0];
+  toggleDoor({ world }, k, true);
+  for (let n = 0; n < 10; n++) dr.update(0.05);
+  assert.equal(door.batched, null);
+  const P = b.mesh.geometry.attributes.position.array;
+  assert.ok(P.subarray(start * 3, (start + count) * 3).every((x) => x === 0), 'its vertices in the batch collapsed');
+  door.leaf.traverse((m) => m.isMesh && assert.ok(m.layers.test(camera.layers), 'its own meshes drawn'));
+  assert.equal(drawnBy(camera), dr.batches.size + door.leaf.children.filter((m) => m.isMesh).length);
+  toggleDoor({ world }, k, false);
+  // charred: out of its batch, its own colour darkened
+  const other = dr.items.find((x) => x.batched && x.mats.length);
+  if (other) {
+    for (const i of other.d.voxels) world.char[i] = 0.8;
+    dr.update(0.05);
+    assert.equal(other.batched, null);
+    assert.ok(other.mats[0].color.r < other.mats[0].userData.base.r);
+  }
+  assert.equal(HIDDEN_LAYER, 30);
+});
