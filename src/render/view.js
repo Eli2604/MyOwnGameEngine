@@ -95,6 +95,29 @@ function showShadow(l, on) {
   l.shadow.autoUpdate = on;
 }
 
+/**
+ * An object whose matrices (its own and all under it) are not updated while it is hidden, and
+ * all of them again the frame it is shown (View.skipHiddenMatrices). three.js goes down every
+ * child every frame, drawn or not; matrixWorldAutoUpdate does not stop it.
+ */
+const LAZY = new WeakSet();
+const updateMatrixWorld = THREE.Object3D.prototype.updateMatrixWorld;
+export function lazyMatrices(o) {
+  if (LAZY.has(o) || o.isLight || o.isCamera) return;
+  LAZY.add(o);
+  o.updateMatrixWorld = function (force) {
+    if (!this.visible) {
+      this.userData.matricesStale = true;
+      return;
+    }
+    if (this.userData.matricesStale) {
+      this.userData.matricesStale = false;
+      force = true;
+    }
+    updateMatrixWorld.call(this, force);
+  };
+}
+
 /** Owns the three.js scene and all renderers of the simulation state. */
 export class View {
   constructor(canvas) {
@@ -1077,7 +1100,7 @@ export class View {
       this.root.updateMatrix();
     }
     for (const g of this.root.children) {
-      g.matrixWorldAutoUpdate = g.visible;
+      lazyMatrices(g);
       const p = g.position, q = g.quaternion, s = g.scale;
       const still = p.x === 0 && p.y === 0 && p.z === 0 && q.x === 0 && q.y === 0 && q.z === 0 && q.w === 1 && s.x === 1 && s.y === 1 && s.z === 1;
       const M = (this._stillGroups ??= new WeakSet());
@@ -1091,7 +1114,7 @@ export class View {
         g.updateMatrix();
         M.delete(g);
       }
-      if (g.visible) for (const c of g.children) c.matrixWorldAutoUpdate = c.visible;
+      if (g.visible) for (const c of g.children) lazyMatrices(c);
     }
   }
 

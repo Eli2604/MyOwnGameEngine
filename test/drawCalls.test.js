@@ -358,6 +358,21 @@ test('hidden objects keep their matrices as they were; shown or moved ones are u
   live.position.x = 0;
   frame();
   assert.equal(new THREE.Vector3().setFromMatrixPosition(jet.matrixWorld).x, 4);
+  // a place moved while hidden (its matrix set by hand, as render/scenery.js does), then shown: where it is
+  const place = new THREE.Group();
+  place.matrixAutoUpdate = false;
+  place.visible = false;
+  const house = new THREE.Mesh();
+  house.position.set(1, 0, 0);
+  place.add(house);
+  live.add(place);
+  frame();
+  place.position.set(100, 0, 0);
+  place.updateMatrix();
+  frame();
+  place.visible = true;
+  frame();
+  assert.equal(new THREE.Vector3().setFromMatrixPosition(house.matrixWorld).x, 101, 'shown: all under it updated');
 });
 
 test('a tree shaded again as it was uploads nothing; one that chars is packed again', async () => {
