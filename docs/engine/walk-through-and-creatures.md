@@ -455,3 +455,73 @@ come out again when it is quiet (envNow, five times a second). Fish scatter too 
 Tests: test/predators.test.js (a tiger attacks a standing man; turns from a torch and comes again
 from another side once it is out; from a gunshot; from a burning area; a soldier shoots at it;
 small animals flee a fire and come out again).
+
+### Dolphins and whales
+
+Part of the sea life ([Sea life](weather-sky-water.md#sea-life): models/seaLife.js `dolphins`,
+`podSize`, `whales`, `roam`; sim/cetaceans.js; render/cetaceans.js). In the reef scene a pod of six
+bottlenose dolphins and a humpback further out; a pod and a humpback round the Fantasy world's
+colossus, a pod into its village bay, a pod in the camp island's waters. They have the open sea
+past the world's edge too (where the edge is water: the bottom falling away at 1 in 4 to 30 m).
+
+**A pod of dolphins (3–8)** is one record far off (its centre, velocity, heading, mood); within
+150 m of the eye its dolphins are there each in its own right, holding a loose chevron 1–3 m apart,
+each weaving on its own beat, kept apart from the next. They swim by **vertical fluke beats**: a
+wave runs back down the body in the vertex shader, growing to the fluke, its frequency from the
+speed (f ≈ 1.25·U/L + 0.3 Hz: a Strouhal number ~0.25), the body bending into a turn.
+
+- **Cruising** 1–3 m under at ~2.2 m/s from one spot of water at least 3.5 m deep to the next.
+- **Breathing** every 30–90 s each: up till the blowhole breaks the surface, a puff of spray and the
+  chuff of the blow, then a short roll over (head up, the back arching through, down again).
+- **Leaping**, a few times a minute a pod: down a little, then up at 6–8 m/s at the angle that takes
+  it 1–3 m up (sin θ = √(2gh)/v), out on a **ballistic arc** (gravity alone, its horizontal velocity
+  unchanged), its pitch following its velocity, in again **head first**, along with the pod. Some
+  **spin** two or three turns about their length; some **breach**, coming down on the side (a
+  splash 2.5× as big).
+- **Bow-riding**: a boat under way (world.floats faster than 1.5 m/s) within 50 m, they swim just
+  ahead of its stem in the wave it pushes, matching its speed, leaping more.
+- **Curious** about a swimmer within 35 m: they come round him 6 m off, slowly.
+- **A shot, a blast** (over 95 dB where they are: sim/fear.js loudestAt) or a round into the water:
+  off fast (6 m/s) and deep (3 m) for 25 s, no leaping.
+
+**A humpback whale** (~14 m, 30 t; one record, the fine mesh only within 120 m): slow to speed up
+and to turn (τ ~4 s); cruising 2–5 m under, 30–60 m from its dolphins. Every 2–4 minutes it comes
+up for **3–5 breaths 12–20 s apart**, each a **tall bushy blow** (a column of mist 3–4 m high the
+wind carries off, its whoosh and the breath in), then mostly **sounds**: its back arches over, the
+tail stock lifts and **the fluke comes clear of the water** as it goes down (for 2–4 minutes). Now
+and then instead a **breach** (down to 10 m, up steep at ~8 m/s, its middle 2–3 m out, rolling onto
+its side or back in the air and crashing down: a splash ~10× a dolphin's, its rings longer and
+faster, a deep whump), **pec slaps** (on its side, a long white pectoral fin up and down on the
+water) or **tail slaps** (head down, the fluke up and down). It ignores a boat but keeps clear of it
+(away from its course, and down under it if it comes close); nothing hunts it.
+
+**Splashes, rings and sound.** Each exit and re-entry (and a slap, a crash) is a splash of strength
+S = v·L^¾ (× 2.5 falling flat): a **crown of drops** thrown up and out (a jet up the middle after a
+clean head-first entry; mist off a big one) from a pool of 3000 particles on the world's clock;
+**foam** spreading round it; **rings** spreading on the surface (w.splashRings: their height ∝ S,
+their wavelength ~ the body's size, at the deep-water speed √(gλ/2π): render/waterOptics.js
+wSplashRings, on the ocean and on the water in the voxels alike); the **sound** (audio/physics.js
+cetaceanSplashSound: the thump or the whump of the body and the air it drags down, ~900·L^−0.8 Hz,
+the crash, the drops hissing back, the bubbles at their Minnaert pitch; blowSound: a dolphin's
+chuff, a whale's roaring whoosh) and a 'splash' noise that the fish and the sharks hear.
+
+**The look.** The bodies are lofted smooth surfaces (the beak and the melon's crease, the keeled
+tail stock; the humpback's knobbly head), the fins lofted from aerofoil sections (a falcate dorsal,
+the flippers, the notched fluke; the humpback's long pectorals with knobs along their leading edges,
+its fluke's scalloped trailing edge). The skin is a clear-coated physical material (a wet sheen over
+satin), countershaded in the shader: a dolphin's dark cape over grey flanks and a pale belly, the
+eye and the line to it, the mouth's line, the blowhole; a humpback black over mottled white, the
+throat grooves, white pectorals.
+
+| measured in node (a shared machine) | |
+|---|---|
+| a step, two pods of 8 and the whale near | 0.13 ms |
+| a step, all of them far off (each pod one record) | 0.014 ms |
+| the renderer's update a frame (16 dolphins and the whale) | ~0.1 ms, the same with a breach's 1100 drops in the air |
+| the meshes | a dolphin ~2300 vertices (instanced), the whale ~4000 near, ~1000 far |
+
+Tests: test/dolphins.test.js (the pod swims on and keeps together; breathing every 30–90 s, the
+blowhole up through the surface, a roll; a leap's ballistic arc, its pitch along its velocity, in
+head first; a breach on its side, a spin; splashes, rings, foam and sound at the exit and the
+re-entry, scaled by the speed and the size; bow-riding; fleeing a gunshot; curious about a swimmer;
+the whale's blows, its fluke-up dive, its breach, its pec and tail slaps, clear of a boat; the cost).

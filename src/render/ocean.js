@@ -507,7 +507,7 @@ if (uRain > 0.0) {
 }
 // the rings of people wading in it (sim/wading.js)
 {
-  vec2 wr = wWadeRings(oxz);
+  vec2 wr = wWadeRings(oxz) + wSplashRings(oxz); // (and a splash's: sim/cetaceans.js)
   oN = normalize(oN + vec3(wr.x, 0.0, wr.y));
 }
 vec3 oV = normalize(cameraPosition - vOWorld);
@@ -549,6 +549,7 @@ caps = max(caps, smoothstep(0.55, 1.1, vOCrest) * smoothstep(14.0, 22.0, capW));
 float chop = uWTurb * smoothstep(0.5, 0.85, fn + 0.25 * clamp(vOCrest, 0.0, 1.0));
 float cover = max(max(surf, edge), max(max(hull * 0.9, caps), max(drift * 0.8, chop * 0.8)));
 cover = max(cover, oSprayFoam(oxz));
+cover = max(cover, wSplashFoam(oxz)); // (round a dolphin's splash, a whale's: sim/cetaceans.js)
 float foam = clamp(cover * mix(lace, 1.0, cover * cover * 0.6) * smoothstep(0.3, 0.6, fn + 0.2), 0.0, 1.0) * 0.9 * (1.0 - 0.75 * oSlick);
 diffuseColor.rgb = mix(wcol, vec3(0.92, 0.95, 0.96), foam);
 // clear where it is shallow (you see the bottom), opaque deep down and at grazing angles

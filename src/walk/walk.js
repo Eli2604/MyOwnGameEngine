@@ -2103,7 +2103,7 @@ export class Walkthrough {
       this.waveHeard = w.waveEvents[w.waveEvents.length - 1].time;
     }
     if (w.plantEvents?.length) {
-      for (const e of w.plantEvents) if (e.time > (this.plantHeard ?? -1) && Math.hypot(e.pos[0] - this.pos.x, e.pos[2] - this.pos.z) < 40) this.sound.plant?.(e);
+      for (const e of w.plantEvents) if (e.time > (this.plantHeard ?? -1) && Math.hypot(e.pos[0] - this.pos.x, e.pos[2] - this.pos.z) < (e.range ?? 40)) this.sound.plant?.(e); // (a whale's splash, its blow: heard further)
       this.plantHeard = w.plantEvents[w.plantEvents.length - 1].time;
     }
     this.stepFlashlight(dt, sim);

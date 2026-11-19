@@ -218,7 +218,8 @@ The sea is full (models/seaLife.js, sim/seaLife.js, render/seaLife.js). A **sea 
 marks an area (its kind: a *reef*, the most and coral; a *coast*; a *harbour*, sparse; a *river*
 mouth); when the world is built its creatures and plants are **laid out on the real bed**: the
 water column at every metre (the surface, the sea's or the water voxels', the bed under it, rock
-or sand), each only where the water is deep enough for it and the bed is its own.
+or sand), each only where the water is deep enough for it and the bed is its own. Dolphins in pods
+and humpback whales are part of it too: [Dolphins and whales](walk-through-and-creatures.md#dolphins-and-whales).
 
 - **Plants**: kelp forests (≥ 1.6 m of water, 0.75–0.95 of the depth tall), wrack on the rocks in
   the shallows, seagrass meadows on sand, coral heads (branching, brain, fan) on a reef. Drawn

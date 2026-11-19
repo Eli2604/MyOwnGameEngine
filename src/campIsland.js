@@ -116,7 +116,8 @@ export function campIslandZone() {
     objects: [
       { type: 'campIsland', params: { ...T }, x: CX, z: CZ },
       // the life in the shallows round it (models/seaLife.js: fish schools, crabs, a ray, seagrass, wrack; a blacktip shark in the deepest of it)
-      { type: 'seaLife', params: { width: 128, depth: 96, kind: 'coast', density: 0.8, seed: 5 }, x: 64, z: 48 },
+      // (and a pod of bottlenose dolphins in its waters: sim/cetaceans.js)
+      { type: 'seaLife', params: { width: 128, depth: 96, kind: 'coast', density: 0.8, dolphins: 1, roam: 40, seed: 5 }, x: 64, z: 48 },
       { type: 'droneCamp', params: { gate: 90 }, x: CAMP_AT[0], z: CAMP_AT[1], y: 'auto' },
       { type: 'solarPark', params: { ...SOLAR, cableX: PANEL[0] - SOLAR_BOX[0], cableZ: PANEL[1] - SOLAR_BOX[1] }, x: SOLAR_AT[0], z: SOLAR_AT[1], y: 'auto' },
       { type: 'windTurbine', params: { cableX: PANEL[0] - TURBINE_AT[0], cableZ: PANEL[1] - TURBINE_AT[1] }, x: TURBINE_AT[0], z: TURBINE_AT[1], y: 'auto' },

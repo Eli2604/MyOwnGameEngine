@@ -198,7 +198,8 @@ function villagePlace() {
       beasts(P, 93, 64, { species: 'mouse', coat: 'houseMouse', count: 2, range: 1.8, seed: 3 }, true),
       beasts(P, 85, 53.2, { species: 'mouse', coat: 'woodMouse', count: 2, range: 2.5, seed: 4 }),
       // in the bay by the landing stage (sparser, as in a harbour): a school or two, crabs, jellyfish
-      at(P, 86, 63, { type: 'seaLife', params: { width: 32, depth: 30, kind: 'harbour', seed: 6 }, y: 0 }),
+      // (and a pod of dolphins coming into the bay, out past it: sim/cetaceans.js)
+      at(P, 86, 63, { type: 'seaLife', params: { width: 32, depth: 30, kind: 'harbour', dolphins: 1, podSize: 5, roam: 40, seed: 6 }, y: 0 }),
     ],
   };
 }
@@ -549,7 +550,8 @@ function colossusPlace() {
       // gulls on the giant's shoulders and the rock, on the beach; the sea's life round the rock and along the spur
       at(P, S.statue[0], S.statue[1], { type: 'animal', params: { species: 'gull', count: 6, range: 14, seed: 4 } }),
       beasts(P, S.shore + 6, S.axis + 3, { species: 'gull', count: 4, range: 8, seed: 9 }),
-      { type: 'seaLife', params: { width: 90, depth: 30, kind: 'coast', density: 0.6, sharks: 0, seed: 12 }, x: (bx + sx) / 2, z: sz, y: 0 },
+      // (and dolphins round the rock, a humpback out in the open sea past it: sim/cetaceans.js)
+      { type: 'seaLife', params: { width: 90, depth: 30, kind: 'coast', density: 0.6, sharks: 0, dolphins: 1, whales: 1, roam: 60, seed: 12 }, x: (bx + sx) / 2, z: sz, y: 0 },
     ],
   };
 }

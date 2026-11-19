@@ -51,7 +51,7 @@ import { hammerBlow, quenchSizzle, bellowsWhoosh } from './smithSound.js';
 import { heliCrashSound, heliHitSound } from './heliSound.js';
 import { RoomAcoustics } from './roomReverb.js';
 import { footstepVoice } from './footsteps.js';
-import { waveImpactSound } from './physics.js';
+import { waveImpactSound, cetaceanSplashSound, blowSound } from './physics.js';
 import { bulletPass, impactSound, propagate, fireRoar, crackle, steamHiss, metalTick, aggregate, lodFor, windNoise, rainSound, wingBeat, gunshot, decompression, gainOf, dbOf, P_ATM } from './physics.js';
 
 const MAX_VOICES = 28;
@@ -868,6 +868,8 @@ export class SoundScape {
   plant(s) {
     if (!this.running || !s) return;
     if (s.kind === 'wave') return this.wave(s);
+    if (s.kind === 'splash' || s.kind === 'whump') return this.cetSplash(s);
+    if (s.kind === 'blow') return this.cetBlow(s);
     const lp = this.state?.listener?.pos;
     const at = s.pos ?? (lp ? [lp[0], lp[1] - 0.8, lp[2]] : null);
     if (s.kind === 'chop') return s.partials ? this.strike(s, at) : null;
@@ -888,6 +890,40 @@ export class SoundScape {
     } else if (s.kind === 'swish') {
       this.noiseTo(pl.out, pl.t0, s.dur ?? 0.25, 'bandpass', s.tone ?? 900, 1.4, Math.max(0.0002, pl.gain));
     }
+  }
+
+  /**
+   * A dolphin or a whale going into the sea, or out (sim/cetaceans.js splashAt; its physics:
+   * audio/physics.js cetaceanSplashSound): the thump or the whump of the body and the air it drags
+   * down, the crash of the sheet, the drops hissing back, the bubbles ringing.
+   */
+  cetSplash(e) {
+    if (!this.running || !e?.pos) return;
+    const flat = e.S && e.speed && e.size ? Math.max(1, e.S / (e.speed * e.size ** 0.75)) : 1;
+    const W = cetaceanSplashSound({ v: e.speed ?? 5, L: e.size ?? 2.5, flat });
+    const pl = this.place(e.pos, Math.max(W.boom.gain, W.crash.gain), W.hiss.delay + W.hiss.dur + 0.3, { ref: e.size > 5 ? 8 : 3 });
+    if (!pl) return W;
+    const G = pl.gain / Math.max(1e-3, Math.max(W.boom.gain, W.crash.gain));
+    const t = pl.t0;
+    this.noiseTo(pl.out, t, W.boom.dur, 'lowpass', W.boom.cutoff, 1.1, Math.max(0.0002, W.boom.gain * G));
+    this.noiseTo(pl.out, t + 0.01, W.crash.dur, 'bandpass', W.crash.band, 0.7, Math.max(0.0002, 0.8 * W.crash.gain * G));
+    if (pl.dist < 200) for (let k = 0; k < 3; k++) this.noiseTo(pl.out, t + W.hiss.delay + k * W.hiss.dur * 0.25, W.hiss.dur * 0.55, 'highpass', W.hiss.band * (0.75 + 0.15 * k), 0.6, Math.max(0.0002, 0.45 * W.hiss.gain * G));
+    if (pl.dist < 80) for (let k = 0; k < W.bubbles.n; k++) this.noiseTo(pl.out, t + 0.05 + Math.random() * W.bubbles.spread, 0.04 + Math.random() * 0.05, 'bandpass', W.bubbles.fLo + Math.random() * (W.bubbles.fHi - W.bubbles.fLo), 18, Math.max(0.0002, 0.25 * W.crash.gain * G));
+    return W;
+  }
+
+  /** A blow (sim/cetaceans.js blowAt; audio/physics.js blowSound): the breath forced out, then the breath in. */
+  cetBlow(e) {
+    if (!this.running || !e?.pos) return;
+    const B = blowSound({ L: e.size ?? 2.5, h: e.h ?? 1 });
+    const pl = this.place(e.pos, B.out.gain, B.in.delay + B.in.dur + 0.2, { ref: e.size > 5 ? 6 : 2 });
+    if (!pl) return B;
+    const G = pl.gain / Math.max(1e-3, B.out.gain);
+    const t = pl.t0;
+    this.noiseTo(pl.out, t, B.out.dur, 'bandpass', B.out.band, B.out.Q, Math.max(0.0002, B.out.gain * G));
+    if (B.out.low) this.noiseTo(pl.out, t, B.out.dur * 1.1, 'lowpass', B.out.low, 0.8, Math.max(0.0002, 0.8 * B.out.gain * G));
+    this.noiseTo(pl.out, t + B.in.delay, B.in.dur, 'bandpass', B.in.band, 1.2, Math.max(0.0002, B.in.gain * G));
+    return B;
   }
 
   /**
