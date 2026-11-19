@@ -212,6 +212,63 @@ in the wind (its strength and direction, gusts running across). A lighter sets i
 your head out, riding the waves; hold C / Ctrl to dive and Space to come up; under water
 you swim where you look (W and the mouse) and breathe from your mask.
 
+## Sea life
+
+The sea is full (models/seaLife.js, sim/seaLife.js, render/seaLife.js). A **sea life** object
+marks an area (its kind: a *reef*, the most and coral; a *coast*; a *harbour*, sparse; a *river*
+mouth); when the world is built its creatures and plants are **laid out on the real bed**: the
+water column at every metre (the surface, the sea's or the water voxels', the bed under it, rock
+or sand), each only where the water is deep enough for it and the bed is its own.
+
+- **Plants**: kelp forests (≥ 1.6 m of water, 0.75–0.95 of the depth tall), wrack on the rocks in
+  the shallows, seagrass meadows on sand, coral heads (branching, brain, fan) on a reef. Drawn
+  instanced in chunks of 16 m (culled out of view, faded out far off), **swaying in the vertex
+  shader** in the world's frame: the waves' to-and-fro (stronger the higher the sea), more up the
+  plant, leant over by the current (w.sea.current).
+- **Fish schools**: one record per school (its centre wandering its home water, at its depth),
+  each fish an offset from it pulled back to its slot by a spring, so the school holds its shape
+  and moves as one. A swimmer close, a shark, a splash, a round into the water: each fish darts
+  off from it, the school bolts; then they come together again. Drawn instanced, one mesh per kind
+  (sardines, yellowtail snappers, damselfish), only within 55 m of the camera, the tails wagging
+  in the vertex shader. **Bigger fish** (a grouper, a wrasse) keep to their rocks and dart off.
+- **An octopus** sits on the rocks, its colour going to the bed's as it sits; disturbed, it
+  flushes dark red, **jets off** mantle first, arms trailing, in a **cloud of ink**, settles 5–8 m
+  off and goes pale to the bed again.
+- **Jellyfish** drift with the current, pulsing; **crabs** scuttle sideways about the bottom and the
+  strand and run off from a man; **rays** glide low over the sand and burst away.
+- **Sharks** (a blacktip reef shark) cruise the deepest water there is, never into water too
+  shallow (they feel ahead and turn). A man in the water within 45 m is **circled**, the fin up
+  through the surface, the circle closing from ~10 m to 3 m, then the rush and the **bite** (you hit
+  and held a moment; an agent hurt), past and round again. Like the big cats it has a courage: a
+  **hard splash** or a **round into the water** (sim/wounds.js: a shot that meets the sea makes a
+  spout and a crack, 'shotWater'), a blast, fire held over it or a wound **turn it away**; under
+  water what comes from the air is ~30 dB weaker. It keeps off round you and comes back from
+  another side when it is quiet.
+- **Seen from above and below**: everything is under the water's look (addUnderwater: red going
+  first, bluer and darker deeper, the caustics), so it shows through the sea's refraction from
+  above in the shallows, and under water when you dive.
+- **Cost**: far from the eye they think less often (the animals' LOD), the schools are one record
+  each, the fish are drawn only near the camera, the plants are instanced and culled by chunk.
+
+| scene | what | sea life a step (sim) | whole step, none → with it | the draw's CPU a frame | drawn |
+|---|---|---|---|---|---|
+| Reef | 282 fish in 8 schools, 1 shark, 4 octopuses, 2525 plants | 0.13 ms (eye mid-scene); 3.2 ms with you among them on a loaded machine | 26.7 → 23.6 ms (noise) | 0.7–3.0 ms | 320 meshes, ~223 k triangles |
+| Camp island | 204 fish in 6 schools, 1 shark, 3229 plants | 0.11–0.8 ms | 99.6 → 129.7 ms (noise: the machine shared) | 0.66 ms | 209 meshes, ~198 k triangles |
+
+(Measured in node on a shared, loaded machine: the whole step varies more from run to run than the sea life costs. The GPU frame time was not measured: the browser was not available.)
+
+Where it lives: round the **camp island** (a coast: schools, crabs, rays, seagrass, a blacktip in
+the deepest of its shallows), the **Fantasy world** (round the dragon island, in the village's bay,
+in the great forest's river and its mouth with a shark come up into it), the **harbour** (sparse:
+sardines, jellyfish), the **lake island** and the **islet**. The **Reef** scene
+(`?scenario=reef&walk=1`): a warm coast to swim along, palms on the land, the shallows with rocks,
+coral and seagrass, a kelp forest on the drop-off, schools, an octopus, rays, and a shark further
+out.
+
+Tests: test/seaLife.test.js (plants only under water on their own bed; a shark circles and bites a
+swimmer; a splash and a shot drive it off; a school scatters from a swimmer and regroups; an
+octopus jets off in ink; the cost bound).
+
 ## The beach and wind-blown sand
 
 **The beach** (models/beach.js): from the sea up, a wet strand at the waterline (dark, washed
