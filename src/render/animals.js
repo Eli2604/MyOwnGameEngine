@@ -1545,11 +1545,11 @@ export class AnimalRenderer {
         }
         this.parent.add(F.root);
         this.figs.set(a, F);
-        F.radius = F.merged?.[0]?.boundingSphere?.radius ?? 1;
+        F.cullR = F.merged?.[0]?.boundingSphere?.radius ?? 1;
       }
       // out of the view: not posed, not drawn, its matrices not updated (view.js lazyMatrices; render/lod.js: the
       // view's frustum, as the figures are culled; none in a test without one)
-      const out = !F.world && detail.inView && !detail.inView(a.p[0], a.p[1], a.p[2], F.radius);
+      const out = !F.world && detail.inView && !detail.inView(a.p[0], a.p[1], a.p[2], F.cullR);
       F.root.visible = !out;
       if (out) continue;
       // (fewer shells of fur, and no shadow, the farther off)

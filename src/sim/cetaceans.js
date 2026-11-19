@@ -416,7 +416,10 @@ function podStep(sim, pod, dt, men, M) {
   if (now > pod.nextLeap) {
     pod.nextLeap = now + (pod.mode === 'bow' ? 5 + 8 * Math.random() : 10 + 18 * Math.random());
     if (pod.mode !== 'flee') {
-      const free = pod.members.filter((m) => m.mode === 'swim');
+      // (one with open water ahead: a leap runs on 10–15 m, and come down in the shallows or past
+      // the beach it would have to find its way back)
+      const deep = (m, r) => (seaAt(w, m.p[0] + Math.sin(m.yaw) * r, m.p[2] + Math.cos(m.yaw) * r)?.depth ?? 0) >= 1.5;
+      const free = pod.members.filter((m) => m.mode === 'swim' && deep(m, 6) && deep(m, 12));
       if (free.length) startLeap(free[Math.floor(Math.random() * free.length)], pod);
     }
   }
@@ -614,12 +617,36 @@ function dolphinStep(sim, pod, d, dt, c, s) {
 
 /** Move under the water (its bed and its surface kept). */
 function moveUnder(w, d, dt, col) {
-  const nx = d.p[0] + d.vel[0] * dt, nz = d.p[2] + d.vel[2] * dt;
-  const c = seaAt(w, nx, nz) ?? col;
-  if (c && c.depth > 0.7) {
+  // (where it is too shallow already, or dry, or caught a second in a pool of the shallows: come
+  // down there from a leap over them. Then any way through water will do, and off the dry any way
+  // at all, round the flats where its way is barred; or it lay stranded for good as the pod swam on)
+  const here = col?.depth ?? -1;
+  const loose = here <= 0.7 || (d.stuck ?? 0) > 1;
+  const ok = (q) => (q?.depth ?? -1) > 0.7 || (loose && (q?.depth ?? -1) > 0.15) || here < 0;
+  let nx = d.p[0] + d.vel[0] * dt, nz = d.p[2] + d.vel[2] * dt;
+  let cn = seaAt(w, nx, nz);
+  let moved = ok(cn) ? 'on' : null;
+  if (!moved && loose) {
+    // (the way it wants turned a little at a time to its own side: the first it can go, along the edge)
+    const sp = Math.max(Math.hypot(d.vel[0], d.vel[2]), 0.8);
+    const a0 = Math.atan2(d.vel[0], d.vel[2]);
+    d.side ??= (d.seed ?? 0.5) < 0.5 ? -1 : 1;
+    for (const t of [0.6, 1.2, 1.8, 2.5, -0.6, -1.2, -1.8, -2.5]) {
+      const g = a0 + t * d.side;
+      const qx = d.p[0] + Math.sin(g) * sp * dt, qz = d.p[2] + Math.cos(g) * sp * dt;
+      const q = seaAt(w, qx, qz);
+      if (!ok(q)) continue;
+      (nx = qx), (nz = qz), (cn = q), (moved = 'round');
+      d.vel[0] = Math.sin(g) * sp;
+      d.vel[2] = Math.cos(g) * sp;
+      break;
+    }
+  }
+  const c = cn ?? col;
+  if (moved) {
     d.p[0] = nx;
     d.p[2] = nz;
-    d.stuck = 0;
+    if (moved === 'on') d.stuck = 0;
   } else (d.vel[0] *= -0.3), (d.vel[2] *= -0.3), (d.stuck = (d.stuck ?? 0) + dt);
   if (c) d.p[1] = clamp(d.p[1] + d.vel[1] * dt, c.bed + 0.4, c.surface - 0.2);
   const vh = Math.hypot(d.vel[0], d.vel[2]);

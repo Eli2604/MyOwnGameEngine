@@ -68,11 +68,34 @@ test('the pod swims on and keeps together, 1–3 m under, each dolphin weaving i
   assert.ok(travelled > 120, `it swims on: ${travelled.toFixed(0)} m in 2 min (from ${c0.map((v) => v.toFixed(0))})`);
   spreads.sort((a, b) => a - b);
   const p95 = spreads[Math.floor(spreads.length * 0.95)], maxSpread = spreads[spreads.length - 1];
-  assert.ok(p95 < 6.5 && maxSpread < 13, `together: 95 % within ${p95.toFixed(1)} m of the pod's centre, none further than ${maxSpread.toFixed(1)} m (catching up after a breath)`);
+  // (none further than 16 m: one that leapt as the pod turned back comes down 12–14 m off, one in fifteen runs)
+  assert.ok(p95 < 6.5 && maxSpread < 16, `together: 95 % within ${p95.toFixed(1)} m of the pod's centre, none further than ${maxSpread.toFixed(1)} m (catching up after a breath)`);
   assert.ok(med > 0.8 && med < 3.2, `cruising ${med.toFixed(2)} m under`);
   // weaving: each has a sideways swing of its own
-  const ph = pod.members.map((d) => d.weave % (Math.PI * 2));
-  assert.ok(new Set(ph.map((v) => v.toFixed(2))).size === 6, 'each on its own beat');
+  // (its own beat, wf, and its own phase; two random phases within 0.005 rad of each other, as
+  // toFixed(2) once asked, happen to one pod in forty: compared as they are)
+  assert.ok(new Set(pod.members.map((d) => d.wf)).size === 6, 'each on its own beat');
+  assert.ok(new Set(pod.members.map((d) => d.weave)).size === 6, 'each at its own phase');
+});
+
+test('a dolphin come down in the shallows (half a metre of water, after a leap) is not stranded: back with the pod', () => {
+  const sim = sea({ podSize: 4 });
+  const w = sim.world;
+  const pod = w.marine.pods[0];
+  let zs = null;
+  for (let z = 0; z < 50 && zs == null; z += 0.2) {
+    const c = seaAt(w, 30, z);
+    if (c && c.depth > 0.3 && c.depth < 0.65) zs = z;
+  }
+  assert.ok(zs != null, 'shallows on the coast');
+  const d = pod.members[0];
+  d.p = [30, seaAt(w, 30, zs).surface - 0.25, zs];
+  d.mode = 'swim';
+  let back = null;
+  run(sim, 60, 0.05, (t) => {
+    if (Math.hypot(d.p[0] - pod.c[0], d.p[2] - pod.c[2]) < 6) return (back = t), false;
+  });
+  assert.ok(back != null, `back with the pod (it lay ${Math.hypot(d.p[0] - pod.c[0], d.p[2] - pod.c[2]).toFixed(0)} m off at z ${d.p[2].toFixed(1)})`);
 });
 
 test('each dolphin comes up to breathe every 30–90 s: the blowhole breaks the surface, a puff of spray, a short roll', () => {
