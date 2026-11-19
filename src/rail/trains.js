@@ -456,14 +456,23 @@ export function platformSide(svc, u) {
 
 /**
  * You drive (u.driver 'player'): u.lever (−1 the full brake .. 0 .. 1 full power, as you set it
- * in the cab: walk/trainCab.js). The train protection is not yours to switch off: past a red
- * the emergency brake (TPWS); over the limit by more than 10% the brake until it is under it;
+ * in the cab: walk/trainRide.js). The train protection is not yours to switch off: coming up to a
+ * red too fast to stop within its overlap, or past one, the emergency brake (TPWS); over the limit by more than 10% the brake until it is under it;
  * the vigilance: no hand on the lever for 60 s, its alarm, 5 s more, the emergency brake.
  */
 function playerControls(svc, u, R, reds, h) {
   const lv = u.lever ?? 0;
   u.notch = lv > 0 ? lv : 0;
   u.brake = lv < 0 ? -lv * EMU.service : 0;
+  // coming up to a red too fast to stop within its overlap (the protection's overspeed sensor, TPWS):
+  // the emergency brake
+  if (reds.length) {
+    const d = reds[0] + RAIL.overlap + 40 - u.x;
+    if (u.v * u.v > 2 * 1.2 * Math.max(0.1, d) && !u.emergency) {
+      u.emergency = true;
+      svc.events.push({ type: 'trainProtection', unit: u.k, why: 'overspeed at a red', t: svc.t });
+    }
+  }
   // past a red signal: the train protection trips
   const B = R.blocks.find((b) => b.x0 >= u.x - 2 && b.x0 <= u.x + 0.2);
   if (B && !u.blocks.has(B.id) && !tryReserve(svc, u, B)) {
