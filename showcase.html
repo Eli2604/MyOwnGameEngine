@@ -53,25 +53,11 @@
     <h2>Vehicles</h2>
     <div class="grid">
       <div class="card">
-        <h3>Luxury SUV on a test track</h3>
-        <p>Laps a dirt circuit by itself: humps (the suspension working), a puddle, a mud drift pad, a brick wall rammed each lap (dents, parts torn off, bricks flying). Ruts, spray and dust behind it.</p>
-        <p class="keys">Wait for it to stop, <kbd>E</kbd> at the driver's door, <kbd>W</kbd><kbd>S</kbd><kbd>A</kbd><kbd>D</kbd>.</p>
-        <div class="links"><a href="./?scenario=suvTrack">Watch</a><a href="./?scenario=suvTrack&walk=1">Walk in</a></div>
-        <span class="src">sim/suvDynamics.js · sim/suvParts.js · rig/suvMesh.js</span>
-      </div>
-      <div class="card">
-        <h3>Getting in, and seated at the wheel</h3>
-        <p>On the test track the SUV's driver walks round the car (not through it) to his door, reaches for the handle, swings the door open, ducks under the frame, sits and pulls the door shut. Seated he leans back against the seat, knees up clear of the wheel, feet on the footwell floor, his head under the roof; at the wheel both hands hold the rim where it is drawn and turn with it, hand over hand. Any man in a car seat is drawn so, whatever AI he is under, turned and tilted with the car.</p>
-        <p class="keys">The vehicle's properties: Crew at the start (walk in), Seat belts.</p>
-        <div class="links"><a href="./?scenario=suvTrack">Test track</a><a href="./?scenario=suvTrack&walk=1">Walk in</a></div>
-        <span class="src">sim/occupants.js · operator/rig.js carEnterPose, carClipPose · render/enemies.js carSeated</span>
-      </div>
-      <div class="card">
-        <h3>A crash: the car and the people in it</h3>
-        <p>A crash is the whole pulse of a sudden loss of speed. The car takes it by its Δv: the crumple zone crushed (the nose drawn dented), the radiator holed and steaming, the airbags, the engine dead past ~32 km/h into a wall, the wheel at the corner it hit bent (it pulls) or broken (it drags); lighter, it drives on slower. The unbelted SUV driver goes through the windscreen at the ram into the wall: it bursts in a spray of glass and stays crazed and holed, he flies over the bonnet, lands, tumbles on and lies hurt, drawn limp where the simulation has his body, then gets up if he can. Belted, the belt holds him. A tank hardly notices.</p>
-        <p class="keys">Drive into something: the HUD shows a bent or broken wheel, the radiator, the top speed left.</p>
-        <div class="links"><a href="./?scenario=suvTrack">Test track: the ram</a><a href="./?scenario=suvTrack&walk=1">Walk in and drive</a></div>
-        <span class="src">sim/occupants.js crashWatch · sim/suvParts.js crashDamage · sim/thrown.js · render/cars.js · walk/carDrive.js</span>
+        <h3>Luxury SUV on a test track: driving, getting in, the crash</h3>
+        <p>The SUV laps a dirt circuit by itself: humps (the suspension working), a puddle, a mud drift pad, ruts, spray and dust behind it. Its driver walks round the car to his door, opens it, ducks in, sits and pulls it shut; seated, his hands on the wheel turn with it. Each lap ends in a brick wall: the crash is measured over the whole impact, and the car takes it by its Δv (front crushed, radiator holed and steaming, airbags, engine dead past ~32 km/h, a wheel bent or broken). Unbelted, the driver goes through the windscreen and lands hurt; belted, he stays in his seat.</p>
+        <p class="keys">Wait for it to stop, <kbd>E</kbd> at the driver's door, <kbd>W</kbd><kbd>S</kbd><kbd>A</kbd><kbd>D</kbd>. The vehicle's properties: Crew at the start, Seat belts.</p>
+        <div class="links"><a href="./?scenario=suvTrack">Watch</a><a href="./?scenario=suvTrack&walk=1">Walk in and drive</a></div>
+        <span class="src">sim/suvDynamics.js · sim/suvParts.js · sim/occupants.js · sim/thrown.js · render/cars.js · render/enemies.js</span>
       </div>
       <div class="card">
         <h3>Motocross: a motorcycle and a bicycle</h3>
