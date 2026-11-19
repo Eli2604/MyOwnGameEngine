@@ -203,7 +203,7 @@ export function frigateSpray(w, F, dt, spec, t) {
   const k0 = KEEL_Y - KEEL_DEPTH;
   const A = (F.adapter ??= {
     body: {
-      hull: { x0: sternX(0), x1: stemX(0), L: stemX(0) - sternX(0), B: H.Bm, D: railY(0) - k0, half: (x, y) => halfBreadth(x, y + k0), sheer: (x) => railY(x) - k0 },
+      hull: { x0: sternX(0), x1: stemX(0), L: stemX(0) - sternX(0), B: H.Bm, D: railY(0) - k0, half: (x, y) => halfBreadth(x, y + k0), sheer: (x) => railY(x) - k0, keel: () => 0 },
       eq: { draft: -k0 }, rho: 1025, water: 0, Vcap: 0, loads: [], sunk: false, swamped: false, submerged: 1,
     },
     water: { level: F.level, sea: true },

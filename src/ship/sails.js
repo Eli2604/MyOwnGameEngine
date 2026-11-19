@@ -276,9 +276,11 @@ export function stepCloth(s, A, dt, wind, g, t) {
   const P = cl.P, Pp = cl.Pp, F = cl.F;
   const area0 = Math.max(1, quadArea(A));
   const mNode = (SAIL.canvas * area0) / NN;
+  // (sub-steps of SAIL.sub, at most three a step: a long step, a coarser cloth)
+  const n = Math.min(3, Math.max(1, Math.round(dt / SAIL.sub)));
   let left = dt;
   while (left > 1e-6) {
-    const h = Math.min(SAIL.sub, left);
+    const h = dt / n;
     left -= h;
     loadPanels(s, P, F, wind, t + (dt - left), true);
     const damp = SAIL.damp;
@@ -603,8 +605,13 @@ export function stepSail(s, rig, dt, wind, g, t, near) {
   if (!s.cloth) {
     wind(s.ce, V);
     s.cloth = makeCloth(A, V);
+    s.clothAcc = SAIL.sub;
   }
-  stepCloth(s, A, dt, wind, g, t);
+  // (the cloth moves at most SAIL.sub's rate: at 60 frames a second, every other frame; its forces held between)
+  s.clothAcc = (s.clothAcc ?? 0) + dt;
+  if (s.clothAcc < SAIL.sub - 1e-6) return s;
+  stepCloth(s, A, s.clothAcc, wind, g, t);
+  s.clothAcc = 0;
   // the spanker's gaff and boom follow its clew to leeward
   if (s.kind === 'gaff') {
     const P = s.cloth.P;

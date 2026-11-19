@@ -234,13 +234,13 @@ export function stepGun(g, dt) {
       left -= h;
       let f = -Math.sign(g.v) * GUN.rollFriction * mass * GRAV;
       const ext = g.x - (G.recoil + B.slack);
-      if (ext > 0) f += -B.k * ext - c * Math.max(0, g.v);
+      if (ext > 0) f += -B.k * ext - c * g.v;
       const v1 = g.v + (f / mass) * h;
       // (friction stops it, it does not drive it back)
       g.v = Math.sign(v1) !== Math.sign(g.v) && ext <= 0 ? 0 : v1;
       g.x += g.v * h;
       g.maxRecoil = Math.max(g.maxRecoil, g.x);
-      if (Math.abs(g.v) < 0.02 && ext <= 0) {
+      if (Math.abs(g.v) < 0.03 && ext < 0.01) {
         g.v = 0;
         break;
       }
