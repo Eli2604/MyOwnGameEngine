@@ -10,7 +10,7 @@ import { initSnow } from './snow.js';
 import { enableRigidBodies } from '../physics/simPhysics.js';
 import { initFurniture } from './furniture.js';
 import { cityLife, cityInterior } from '../city/life.js';
-import { attachRail } from '../rail/trains.js';
+import { attachRail, LINE_PLACES } from '../rail/trains.js';
 
 const IGNITION_SECONDS = 40;
 
@@ -94,7 +94,10 @@ export function createSimulation(scene, prebuilt = null) {
   if (cityDef?.layout) {
     const n0 = cityDef.layout.roads?.nodes?.[0]?.p ?? [0, 0];
     const origin = cityDef.origin ?? [0, spawnFloor(world, [n0[0], null, n0[1]]), 0];
-    cityLife(sim, cityDef.layout, { persist: !!zone, ...cityDef, origin });
+    // (a city on the railway: its key in the line, for its commuters: src/rail/trains.js)
+    const zk = scene.zone ?? scene.startZone;
+    const railCity = zone?.group === 'port' && LINE_PLACES.has(zk) && cityDef.layout.stations?.length ? zk : null;
+    cityLife(sim, cityDef.layout, { persist: !!zone, ...cityDef, origin, railCity });
   } else if (zone) {
     const zkey = scene.zone ?? scene.startZone;
     const bld = (scene.objects ?? []).find((o) => o.type === 'cityBuilding' && o.params?.floorFrom != null);

@@ -62,7 +62,7 @@ export function syncWorld(sim, svc) {
   const keep = [];
   const seats = [];
   for (const u of svc.units) {
-    u.bodies ??= u.cars.map((c) => makeBody(u, c.p));
+    bodiesOf(u);
     for (const c of u.cars) {
       const b = u.bodies[c.p];
       const near = c.origin[0] > -NEAR && c.origin[0] < size[0] + NEAR && c.origin[2] > -NEAR && c.origin[2] < size[2] + NEAR;
@@ -93,6 +93,11 @@ export function syncWorld(sim, svc) {
   // (the world's own bodies and seats kept: the stations' stairs, the chairs)
   w.walkBodies = (w.walkBodies ?? []).filter((b) => !b.rail).concat(keep);
   w.seats = (w.seats ?? []).filter((s) => !s.rail).concat(seats);
+}
+
+/** A unit's cars' walk bodies (made once: their seats the ones the riders and you sit on). */
+export function bodiesOf(u) {
+  return (u.bodies ??= u.cars.map((c) => makeBody(u, c.p)));
 }
 
 function makeBody(u, p) {

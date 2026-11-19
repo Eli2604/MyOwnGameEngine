@@ -4,6 +4,7 @@ import { runProfile, schedulePos, profileT, depAt, routeOf, trainNo, DWELL_MIN, 
 import { railLine } from './line.js';
 import { dayOf } from '../sim/sky.js';
 import { syncWorld } from './aboard.js';
+import { stepRiders, riderRecords } from './riders.js';
 
 /**
  * The trains running (PLAN: the Port city world's railway; no three.js): the units of the
@@ -185,6 +186,7 @@ export function stepRail(sim, dt) {
   advanceRail(svc, dtc, rate > 8);
   // the bodies, the seats, the signals, the boards in this world; the people
   syncWorld(sim, svc);
+  riderRecords(sim, svc);
   svc.hooks?.step?.(sim, svc, dtc);
   const ms = now() - t0;
   const S = svc.stats;
@@ -224,6 +226,8 @@ export function advanceRail(svc, dtc, fast = false) {
   for (const u of svc.units) if (u.mode !== 'physics') placeByTimetable(svc, u);
   for (const u of svc.units) poses(svc, u);
   if (svc.place === 'railway') stepLane(svc, dtc);
+  // the people taking the trains (src/rail/riders.js)
+  stepRiders(svc, dtc);
   svc.stats.physics = nPhys;
   svc.stats.timetable = svc.units.length - nPhys;
 }
