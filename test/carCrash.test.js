@@ -41,7 +41,7 @@ test('the SUV track: the ram into the wall throws the unbelted driver out throug
   const m = w.enemies.find((e) => e.ejected || e.thrown) ?? w.enemies[0];
   assert.ok(w.events.concat(events).some((e) => e.type === 'ejected') || m.ejected, 'the driver thrown out');
   assert.ok(!c.seats.some((s) => s.who === m), 'not in his seat');
-  assert.equal(c.windscreen, 'burst');
+  assert.equal(c.windscreen, 'shattered');
   assert.ok(m.limp, 'limp as he flies');
   assert.ok(c.wreck?.engine && c.dead && !c.running, `the engine dead (${JSON.stringify(c.wreck && { crush: c.wreck.crush, wheels: c.wreck.wheels })})`);
   // he comes down, outside it; the car stays where it stopped

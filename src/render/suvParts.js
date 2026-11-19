@@ -78,9 +78,12 @@ export function hideParts(root, boxes) {
   });
 }
 
-/** A part that came off, as a slab of its size in the car's paint. */
+/** A part that came off, as a slab of its size in the car's paint (a bumper its black plastic; a headlight its clear lens). */
 export function partMesh(rec, color = '#3a3f45') {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(...rec.size.map((s) => Math.max(0.04, s))), new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.3 }));
+  const mat = rec.lamp
+    ? new THREE.MeshStandardMaterial({ color: rec.colour ?? '#dfe6ee', roughness: 0.08, metalness: 0.2, emissive: 0x222428 })
+    : new THREE.MeshStandardMaterial({ color: rec.colour ?? color, roughness: 0.45, metalness: rec.colour ? 0.05 : 0.3 });
+  const m = new THREE.Mesh(new THREE.BoxGeometry(...rec.size.map((s) => Math.max(0.04, s))), mat);
   m.castShadow = true;
   return m;
 }
