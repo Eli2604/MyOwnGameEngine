@@ -12,6 +12,12 @@
  *  - An octopus on the bottom among the rocks: its colour going to the bed's, it jets away in a
  *    cloud of ink when disturbed.
  *  - Jellyfish drifting with the current, crabs on the sea floor and the shore, rays on the sand.
+ *  - Bottlenose dolphins in pods (3–8): cruising a metre or three under the surface, up to blow
+ *    every half minute to a minute and a half, now and then a leap clear of the water (a spin, a
+ *    breach on the side), bow-riding a boat under way, curious about a swimmer, off from a shot.
+ *  - A humpback whale (14 m) near them, further out in the deep water: up every few minutes for
+ *    a few tall bushy blows, then a deep dive with its fluke up; now and then a breach, a pec slap,
+ *    a tail slap (sim/cetaceans.js).
  *  - Plants: kelp in forests on deeper rock and sand (up towards the surface, swaying with the
  *    waves and the current), wrack on the rocks in the shallows, seagrass meadows on sandy bottoms,
  *    coral in shallow warm water.
@@ -32,6 +38,10 @@ export const SEA_SPECIES = {
   jelly: { label: 'Jellyfish (moon jelly)', kind: 'jelly', length: 0.25, speed: 0.08 },
   crab: { label: 'Shore crab', kind: 'crab', length: 0.12, speed: 0.35, run: 1.2 },
   ray: { label: 'Stingray', kind: 'ray', length: 1.2, kg: 15, speed: 0.6, burst: 3, radius: 0.25, health: 40 },
+  // (sim/cetaceans.js) depth: how far under the surface they cruise (m); breathe: s between breaths; leapV: the exit speed (m/s); leapH: how high (m)
+  dolphin: { label: 'Bottlenose dolphins (a pod)', kind: 'dolphin', length: 2.6, kg: 200, cruise: 2.2, sprint: 7.5, depth: [1, 3], minDepth: 2.5, breathe: [30, 90], leapV: [6, 8], leapH: [1, 3], pod: [3, 8] },
+  // dive: s down between surfacings; breaths at the surface, s between them; the blow's height (m)
+  whale: { label: 'Humpback whale', kind: 'whale', length: 14, kg: 30000, cruise: 1.4, breachV: 8, depth: [2, 5], minDepth: 6, dive: [120, 240], breaths: [3, 5], blowEvery: [12, 20], blowH: [3, 4] },
 };
 /** The plants: kelp (m tall, by the depth), wrack, seagrass, coral. */
 export const SEA_PLANTS = {
@@ -63,6 +73,10 @@ export default {
     schools: { value: -1, min: -1, max: 30, step: 1, label: 'Fish schools (−1: its kind’s)' },
     fishPerSchool: { value: 40, min: 5, max: 200, step: 1, label: 'Fish in a school' },
     octopi: { value: -1, min: -1, max: 12, step: 1, label: 'Octopuses (−1: its kind’s)' },
+    dolphins: { value: -1, min: -1, max: 6, step: 1, label: 'Dolphin pods (−1: none unless asked)' },
+    podSize: { value: 0, min: 0, max: 8, step: 1, label: 'Dolphins in a pod (0: 3–8)' },
+    whales: { value: 0, min: 0, max: 3, step: 1, label: 'Humpback whales (further out, in the deep water)' },
+    roam: { value: 40, min: 0, max: 200, step: 5, label: 'How far out past the area the dolphins and whales go (m)' },
     coral: { value: -1, min: -1, max: 6, step: 0.1, label: 'Coral (per 100 m²; −1: its kind’s: only a reef)' },
     kelp: { value: -1, min: -1, max: 6, step: 0.1, label: 'Kelp (per 100 m²; −1: its kind’s)' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Random seed' },
@@ -87,6 +101,10 @@ export default {
       jellies: Math.round(K.jellies * k * Math.min(2, area / 36)),
       crabs: Math.round(K.crabs * k * Math.min(2, area / 36)),
       rays: Math.round(K.rays * k * Math.min(2, area / 36)),
+      dolphins: Math.round(pick(p.dolphins, K.dolphins ?? 0)),
+      podSize: p.podSize ?? 0,
+      whales: Math.round(p.whales ?? 0),
+      roam: p.roam ?? 40,
       // plants per 100 m² of water deep enough for them
       kelp: pick(p.kelp, K.kelp) * k,
       wrack: K.wrack * k,

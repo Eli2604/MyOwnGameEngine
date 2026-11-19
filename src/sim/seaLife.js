@@ -3,6 +3,7 @@ import { MAT, MATERIALS } from './materials.js';
 import { emitSound } from '../ai/perception.js';
 import { predatorThreat, courageOf, hurtOf, splashNear, loudestAt } from './fear.js';
 import { lodOf, defendAgainst, playerNow, preyKey } from './animals.js';
+import { layoutCetaceans, stepCetaceans } from './cetaceans.js';
 
 /**
  * Sea life (models/seaLife.js), laid out on the real bed and stepped; drawn by render/seaLife.js.
@@ -120,7 +121,7 @@ function vnoise(x, z, s) {
 /** Lay out the sea life of every seaLife area (w.seaSpawns) on the bed as it is now: w.marine. */
 export function layoutSea(sim) {
   const w = sim.world;
-  const M = (w.marine = { sharks: [], schools: [], fish: [], octopi: [], jellies: [], crabs: [], rays: [], inks: [], plants: { kelp: [], wrack: [], seagrass: [], coral: [] }, big: [], version: 1 });
+  const M = (w.marine = { sharks: [], schools: [], fish: [], octopi: [], jellies: [], crabs: [], rays: [], inks: [], pods: [], whales: [], plants: { kelp: [], wrack: [], seagrass: [], coral: [] }, big: [], version: 1 });
   for (const sp of w.seaSpawns ?? []) layoutArea(w, M, sp);
   M.big = [...M.sharks, ...M.fish, ...M.octopi, ...M.rays];
   return M;
@@ -234,6 +235,8 @@ function layoutArea(w, M, sp) {
     const Rr = SEA_SPECIES.ray;
     M.rays.push({ kind: 'ray', species: 'ray', p: [q.x, q.c.bed + 0.25, q.z], home: [q.x, q.c.bed, q.z], yaw: R() * TAU, vel: [0, 0, 0], mode: 'glide', radius: Rr.radius, health: Rr.health, maxHealth: Rr.health, size: 0.8 + 0.4 * R(), seed: R() });
   }
+  // dolphins in pods, a whale further out (sim/cetaceans.js)
+  if ((sp.dolphins ?? 0) > 0 || (sp.whales ?? 0) > 0) layoutCetaceans(w, M, sp, cells, rng((sp.seed ?? 1) + 77));
 }
 
 /** A school: its centre and heading, each fish's slot in it (an ellipsoid, flattened), its offset and velocity. */
@@ -345,6 +348,8 @@ export function stepSea(sim, dt) {
     ink.p[1] += 0.03 * dt;
   }
   if (M.inks.length) M.inks = M.inks.filter((k) => now - k.t0 < k.life);
+  // dolphins and whales (sim/cetaceans.js): a pod one record far off, its dolphins near the eye
+  if (M.pods?.length || M.whales?.length || w.splashFx?.length) stepCetaceans(sim, dt, M, men, eyes);
 }
 
 /** Its velocity on (not its turn to think): a shark glides on. */
