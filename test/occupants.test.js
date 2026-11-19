@@ -63,7 +63,7 @@ test('the people in a crash: belted, held (hurt only by a hard one); unbelted, h
   assert.ok(back.body.v0[0] > 7, `on at the car's Δv against it (${back.body.v0[0].toFixed(1)} m/s)`);
   assert.equal(c2.seats[1].who, null, 'out of his seat');
   assert.ok(sim.world.shards.length > 50, 'the windscreen burst');
-  assert.equal(c2.windscreen, 'burst');
+  assert.equal(c2.windscreen, 'shattered', 'a body through it: shattered');
   assert.ok(sim.world.events.some((e) => e.type === 'ejected'));
   // he flies, lands, slides, comes to rest (on open flat ground: no voxel world)
   const S = { world: Object.assign(sim.world, { enemies: [back], cars: [c2] }), ai: null };

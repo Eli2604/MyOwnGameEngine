@@ -550,7 +550,15 @@ export class EnemyRenderer {
     // (a city: its people will come near; loaded before they do)
     if (!this.opLoading && ((world?.enemies?.length ?? 0) > 0 || world?.city) && typeof window !== 'undefined' && typeof Worker !== 'undefined') {
       this.opLoading = true;
-      loadOperatorAssets({ lod: 'game' }).then((a) => this.warmUp(a), () => {});
+      // (a failed load is said and tried again later, not swallowed: else everyone stays a stand-in
+      // for good, with no weapons, outfits or clips)
+      loadOperatorAssets({ lod: 'game' }).then(
+        (a) => this.warmUp(a),
+        (err) => {
+          console.error('the figures did not load:', err);
+          setTimeout(() => (this.opLoading = false), 5000);
+        },
+      );
     }
     return false;
   }
@@ -567,7 +575,9 @@ export class EnemyRenderer {
       try {
         const f = new OperatorFigure(A, { zones: false, loadout: 'rifle' });
         f.setOutfit?.({ id: 'civilian', cloth: [0.4, 0.4, 0.4], mix: 1 });
-        await this.precompile(f.group);
+        // (at most a few seconds: where the browser cannot compile in the background, compileAsync
+        // may never settle, and the figures must not wait on it; they compile when first drawn then)
+        await Promise.race([this.precompile(f.group), new Promise((r) => setTimeout(r, 4000))]);
         f.dispose();
       } catch {
         // (compiled when first drawn, then)

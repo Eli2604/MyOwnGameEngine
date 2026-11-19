@@ -1,8 +1,10 @@
-import { PhysicsWorld, Box, Compound } from '../physics/index.js';
+import { PhysicsWorld, Box, Compound, ConvexHull } from '../physics/index.js';
 import { createRagdoll, humanRagdollSpec } from '../physics/ragdoll.js';
 import { vehicleCollider } from '../physics/vehicleCore.js';
 import { qmul, qaxis, qrot } from '../physics/math.js';
 import { carToWorld, carRot } from './carPhysics.js';
+import { windscreenOf, windscreenPoint } from './crashGlass.js';
+import { crushAll, dimsOf } from './crashDeform.js';
 import { blow, graze, outcome, healthOf, injuryList, dashInjuries } from './injury.js';
 
 /**
@@ -21,8 +23,10 @@ import { blow, graze, outcome, healthOf, injuryList, dashInjuries } from './inju
  * the car (the car stopped, he goes on). From there nothing but physics: out through the opening
  * (its frame, the A-pillars and the top rail, catching what meets them), over the bonnet, into what
  * the car hit, down onto the ground, tumbling, sliding and rolling to rest by friction, his limbs
- * swinging by their own inertia within their joints' limits. The windscreen (while it holds, for a
- * body still inside: WINDSCREEN) bursts where a part goes into it hard enough.
+ * swinging by their own inertia within their joints' limits. The glass is torn open where his head
+ * goes into it (sim/crashGlass.js windscreenThrough: c.windscreenOpening) and he goes out through
+ * the hole; the cabin's frame round it and the bonnet are as the crash left them (sim/crashDeform.js
+ * crushAll: the nose stoved in, the pillars pushed back).
  *
  * Each contact is on a part (the physics world's impacts: the part's body, the speed it closed at,
  * the impulse): sim/injury.js turns it into that part's injuries (the head, the neck, the chest,
@@ -57,8 +61,8 @@ export const RAG = { mass: 80, substeps: 4, iterations: 10, fixedDt: 1 / 60, res
  * off it: his speed against the car takes RAMP.up + RAMP.k·Δv m/s upwards too.
  */
 export const RAMP = { up: 1.5, k: 0.12 };
-/** A windscreen holds a part slower into it than `burst` m/s; bursting, it takes `slows` m/s off it (laminated: it tears). */
-export const WINDSCREEN = { burst: 1.5, slows: 2 };
+/** Tearing through the windscreen takes `slows` m/s off his head (laminated: it bulges, then tears). */
+export const WINDSCREEN = { slows: 2 };
 /**
  * Postures (rad, each bone's turn about his left-right axis from the rig's rest pose; + pitches
  * forward) and where his hips are (car frame). SEATED: his back against the seat back, the thighs
@@ -73,7 +77,9 @@ export const THROUGH = {
   pelvis: 0.9, spine: 1.15, neck: 0.95, thigh: 1.2, shin: 1.6, upperArm: 1.4, foreArm: 1.6, inward: 0.55,
   hipsAt: (c, s) => {
     const K = cabinOf(c);
-    return [K.cowl[0] - 0.3, K.cowl[1] - 0.03 + 0.16, s.at[2] * THROUGH.inward];
+    // (in line with the hole in the glass where it is: sim/crashGlass.js c.windscreenOpening)
+    const z = c.windscreenOpening?.open ? c.windscreenOpening.at[2] : s.at[2] * THROUGH.inward;
+    return [K.cowl[0] - 0.3, K.cowl[1] - 0.03 + 0.16, z];
   },
   keep: { spine: 0.92, neck: 0.95, upperArm: 0.95, foreArm: 0.97, hips: 0.85, thigh: 0.75, shin: 0.7 },
   tumble: 0.35, // rad/s of forward pitch per m/s of Δv (his legs stopped by the dash, his body going on over it)
@@ -112,16 +118,18 @@ function stateOf(sim) {
 /**
  * A car's cabin in its own frame (x forward, y up from its ground, z to its right): where the
  * windscreen runs (from its foot at the cowl to its top at the roof's front), the roof, the floor,
- * the dash, the bonnet, the doors' inside. The luxury SUV's from its body lines (rig/suvMesh.js
- * BODY: test/bodyRagdoll.test.js checks them); a car's from its size (models/car.js).
+ * the dash, the bonnet, the doors' inside. The windscreen's lines are sim/crashGlass.js's; the rest
+ * of the luxury SUV's from its body lines (rig/suvMesh.js BODY: test/bodyRagdoll.test.js checks
+ * them); a car's from its size (models/car.js).
  */
 export function cabinOf(c) {
   const S = c.spec ?? {};
+  const G = windscreenOf(c); // (the pane's foot and top, as sim/crashGlass.js has them)
   if (S.dyn === 'multibody' || c.kind === 'suv') {
-    return { cowl: [1.08, 1.05], header: [0.25, 1.59], roof: 1.67, rear: -2.2, floor: 0.24, half: 0.86, halfRoof: 0.68, halfOut: 0.97, front: 2.42, bonnet: 0.98, dash: 0.78, dashLow: 0.84, knee: 0.74, kneeLow: 0.6 };
+    return { cowl: G.foot.slice(), header: G.top.slice(), roof: 1.67, rear: -2.2, floor: 0.24, half: 0.86, halfRoof: 0.68, halfOut: 0.97, front: 2.42, bonnet: 0.98, dash: 0.78, dashLow: 0.84, knee: 0.74, kneeLow: 0.6 };
   }
   const L = S.L ?? 4.2, W = S.W ?? 1.8, H = S.H ?? 1.45;
-  return { cowl: [0.2 * L + 0.3, 0.92], header: [0.2 * L - 0.12, H - 0.05], roof: H, rear: -0.3 * L, floor: 0.14, half: W / 2 - 0.11, halfRoof: W / 2 - 0.2, halfOut: W / 2 - 0.03, front: L / 2 - 0.05, bonnet: 0.86, dash: 0.2 * L - 0.04, dashLow: 0.7, knee: 0.2 * L - 0.08, kneeLow: 0.48 };
+  return { cowl: G.foot.slice(), header: G.top.slice(), roof: H, rear: -0.3 * L, floor: 0.14, half: W / 2 - 0.11, halfRoof: W / 2 - 0.2, halfOut: W / 2 - 0.03, front: L / 2 - 0.05, bonnet: 0.86, dash: 0.2 * L - 0.04, dashLow: 0.7, knee: 0.2 * L - 0.08, kneeLow: 0.48 };
 }
 
 /** The cabin as boxes (car frame): [{ c: centre, h: half sizes, rz: turn about z }]; wheel: false without the steering wheel (his chest has folded its column). */
@@ -155,7 +163,20 @@ export function cabinBoxes(c, { wheel = true } = {}) {
 
 /** The cabin as a kinematic body (steel) in a physics world, at the car's pose. */
 function carHull(pw, c, o = {}) {
-  const kids = cabinBoxes(c, o).map((b) => ({ shape: new Box(...b.h), pos: b.c, quat: qaxis([0, 0, 0, 1], [0, 0, 1], b.rz) }));
+  const hits = c.wreck?.hits ?? [];
+  const dims = dimsOf(c);
+  const kids = cabinBoxes(c, o).map((b) => {
+    const q = qaxis([0, 0, 0, 1], [0, 0, 1], b.rz);
+    if (!hits.length) return { shape: new Box(...b.h), pos: b.c, quat: q };
+    // crushed (sim/crashDeform.js crushAll: the bonnet stoved in and buckled, the pillars pushed
+    // back): the box's points, three slices along it, moved as the body's are; their hull
+    const pts = [];
+    for (const sx of [-1, -1 / 3, 1 / 3, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+      const p = qrot([0, 0, 0], q, [sx * b.h[0], sy * b.h[1], sz * b.h[2]]);
+      pts.push(crushAll([b.c[0] + p[0], b.c[1] + p[1], b.c[2] + p[2]], hits, dims));
+    }
+    return { shape: new ConvexHull(pts), pos: [0, 0, 0] };
+  });
   const hull = pw.createBody({ type: 'kinematic', shape: new Compound(kids), position: [c.x, c.y ?? 0, c.z], quaternion: carQuat(c), material: 'steel', userData: { car: c.id ?? c.label ?? 'car' } });
   hull.setPose([c.x, c.y ?? 0, c.z], carQuat(c));
   return hull;
@@ -196,7 +217,8 @@ export function posture(c, s, P0 = SEATED) {
  * (THROUGH, its blows on him: sim/injury.js dashInjuries, the glass's on his head); from there on
  * physics alone. Each part at the car's velocity now plus what it kept of the Δv against it
  * (THROUGH.keep: the upper body most, the legs, stopped by the dash, least: he tumbles forward),
- * and up (RAMP). onGlass(at, v): the windscreen bursting where his head goes through (its shards).
+ * and up (RAMP). onGlass(at, v): the windscreen torn where his head goes through (sim/occupants.js:
+ * sim/crashGlass.js windscreenThrough, its crumbs), before he is placed, in line with the hole.
  * → m.body.
  */
 export function throwBody(sim, m, { car: c, seat: s, dv = 0, onGlass = null }) {
@@ -206,6 +228,12 @@ export function throwBody(sim, m, { car: c, seat: s, dv = 0, onGlass = null }) {
   const fwd = [R[0], R[3], R[6]], upC = [R[1], R[4], R[7]];
   const vCar = [c.vx ?? 0, c.vy ?? 0, c.vz ?? 0];
   const up = RAMP.up + RAMP.k * dv;
+  // the glass: torn open where his head goes into it (sim/crashGlass.js windscreenThrough), first,
+  // so that he goes out through the hole
+  const P = windscreenPoint(c, s.at[1] + 0.72, s.at[2] * THROUGH.inward);
+  const vHead = [vCar[0] + fwd[0] * dv * THROUGH.keep.neck + upC[0] * up, vCar[1] + fwd[1] * dv * THROUGH.keep.neck + upC[1] * up, vCar[2] + fwd[2] * dv * THROUGH.keep.neck + upC[2] * up];
+  if (onGlass) onGlass(carToWorld(c, P.at), vHead);
+  else c.windscreen = 'shattered';
   const pose = posture(c, s, THROUGH);
   // (the tumble: pitching forward over the dash, about his left-right axis through his hips; a
   // little roll too, towards the car's middle)
@@ -223,7 +251,7 @@ export function throwBody(sim, m, { car: c, seat: s, dv = 0, onGlass = null }) {
   const rd = createRagdoll(S.pw, BODY_SPEC, { pose, velocity: vOf, mass: m.mass ?? RAG.mass });
   for (const b of Object.values(rd.bodies)) b.userData.person = m;
   const hull = carHull(S.pw, c, { wheel: false });
-  const E = { m, rd, hull, car: c, cabin: cabinOf(c), glass: false, onGlass, t: 0, quiet: 0, grounded: false, next: 0 };
+  const E = { m, rd, hull, car: c, t: 0, quiet: 0, grounded: false, next: 0 };
   S.list.push(E);
   m.body = { bones: bonesOf(rd), t: 0, still: false, state: 'unhurt', car: c.id ?? c.label ?? 'car', v0: vOf('spine') };
   // the pulse's blows: his knees, his chest; his head through the glass where it is now
@@ -231,11 +259,6 @@ export function throwBody(sim, m, { car: c, seat: s, dv = 0, onGlass = null }) {
   hurt(sim, E, dashInjuries(m, dv, { drive: !!s.drive, t: now, head: false }));
   const head = rd.bodies.head;
   hurt(sim, E, blow(m, 'head', { v: dv * THROUGH.keep.neck, J: head.mass * WINDSCREEN.slows, surface: 'glass', along: 0.2, at: head.pos.slice(), t: now }));
-  if (c.windscreen !== 'burst') {
-    c.windscreen = 'burst';
-    const K = cabinOf(c);
-    onGlass?.(carToWorld(c, [K.cowl[0] - 0.25, (K.cowl[1] + K.header[1]) / 2, s.at[2] * THROUGH.inward]), head.vel.slice());
-  }
   return m.body;
 }
 
@@ -261,7 +284,6 @@ export function stepBodies(sim, dt) {
     // the cars' cabins where the cars are (kinematic: moved to their pose over the step)
     for (const E of S.list) if (E.hull) E.hull.setKinematicTarget([E.car.x, E.car.y ?? 0, E.car.z], carQuat(E.car), RAG.fixedDt);
     pw.stepFixed();
-    for (const E of S.list) windscreen(sim, E);
   }
   if (S.acc > RAG.fixedDt) S.acc = 0;
   // the blows: each on the part that took it
@@ -284,53 +306,6 @@ export function stepBodies(sim, dt) {
     }
   }
   for (const E of S.list.slice()) settle(sim, S, E, dt);
-}
-
-/**
- * The windscreen (while it holds): a part going into it from inside the cabin. Faster than
- * WINDSCREEN.burst it bursts there (the part slowed by tearing through it, onGlass for its
- * shards, the blow on that part); slower, the glass stops it.
- */
-function windscreen(sim, E) {
-  if (!E.glass) return;
-  const c = E.car, K = E.cabin;
-  if (c.windscreen === 'burst') {
-    E.glass = false;
-    return;
-  }
-  const R = carRot(c.yaw ?? 0, c.pitch ?? 0, c.roll ?? 0);
-  const toCar = (p) => {
-    const d = [p[0] - c.x, p[1] - (c.y ?? 0), p[2] - c.z];
-    return [R[0] * d[0] + R[3] * d[1] + R[6] * d[2], R[1] * d[0] + R[4] * d[1] + R[7] * d[2], R[2] * d[0] + R[5] * d[1] + R[8] * d[2]];
-  };
-  const [gx0, gy0] = K.cowl, [gx1, gy1] = K.header;
-  const gl = Math.hypot(gx1 - gx0, gy1 - gy0);
-  const t = [(gx1 - gx0) / gl, (gy1 - gy0) / gl];
-  const nC = [-t[1], t[0]]; // (out of the cabin: forward and up)
-  const n = [R[0] * nC[0] + R[1] * nC[1], R[3] * nC[0] + R[4] * nC[1], R[6] * nC[0] + R[7] * nC[1]];
-  const vCar = [c.vx ?? 0, c.vy ?? 0, c.vz ?? 0];
-  for (const [part, b] of Object.entries(E.rd.bodies)) {
-    const r = b.shape.radius ?? 0.1;
-    const l = toCar(b.pos);
-    const d = (l[0] - gx0) * nC[0] + (l[1] - gy0) * nC[1];
-    const u = (l[0] - gx0) * t[0] + (l[1] - gy0) * t[1];
-    if (d + r < 0 || d > r + 0.15 || u < -0.05 || u > gl + 0.05 || Math.abs(l[2]) > K.half) continue;
-    const vr = sub3(b.vel, vCar);
-    const vn = dot3(vr, n);
-    if (vn <= 0) continue;
-    if (vn > WINDSCREEN.burst) {
-      // through it: the glass bursts here, and slows him
-      E.glass = false;
-      const slow = Math.min(vn, WINDSCREEN.slows);
-      for (let a = 0; a < 3; a++) b.vel[a] -= n[a] * slow;
-      hurt(sim, E, blow(E.m, part, { v: vn, J: b.mass * slow, surface: 'glass', at: b.pos.slice(), t: sim.world.time ?? 0 }));
-      c.windscreen = 'burst';
-      E.onGlass?.(carToWorld(c, [l[0], l[1], l[2]]), b.vel.slice());
-      return;
-    }
-    // held: the glass stops it (it gives back a little)
-    for (let a = 0; a < 3; a++) b.vel[a] -= n[a] * vn * 1.2;
-  }
 }
 
 /** Injuries done: his health and state from them all; dead, the news of it. */

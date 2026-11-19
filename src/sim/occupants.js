@@ -7,6 +7,7 @@ import { crashDamage, stepWreck } from './suvParts.js';
 import { ROLL } from '../ai/thrown.js';
 import { throwBody, stepBodies } from './bodyRagdoll.js';
 import { beltInjuries, dashInjuries, outcome, healthOf, injuryList } from './injury.js';
+import { crashGlass, windscreenThrough } from './crashGlass.js';
 
 /**
  * The people in a vehicle (PLAN3 W).
@@ -222,6 +223,8 @@ export function crashWatch(sim, c, dt) {
     const C = { dv: P.u0 * P.dir - P.sMin, u0: P.u0, dir: P.dir, hit };
     (w.events ??= []).push({ type: 'crash', pos: [c.x, c.y, c.z], time: now, dv: C.dv, name: c.label ?? 'a car' });
     C.wreck = crashDamage(c, C);
+    // its glass: the windscreen crazed or shattered, the side windows burst (sim/crashGlass.js)
+    crashGlass(sim, c, C);
     crashOccupants(sim, c, C);
     return C;
   }
@@ -302,28 +305,9 @@ function eject(sim, c, s, m, dv) {
   (w.events ??= []).push({ type: 'ejected', pos: (ws ?? [c.x, c.y ?? 0, c.z]).slice(), time: now, name: m.name ?? 'a man', dv });
 }
 
-/** The windscreen burst: its glass flying on with what went through it (laminated: in sheets and crumbs). */
+/** The windscreen with a body through it: shattered, its inner layer torn open, its crumbs flying on with him (sim/crashGlass.js). */
 function burstWindscreen(sim, c, at, v) {
-  const w = sim.world;
-  c.windscreen = 'burst';
-  const K = SHARD_KINDS.tempered;
-  const S = (w.shards ??= []);
-  const n = 160;
-  for (let j = 0; j < n; j++) {
-    if (S.length >= MAX_SHARDS) S.shift();
-    const r = () => Math.random() - 0.5;
-    const k = 0.4 + Math.random() * 0.7;
-    S.push({
-      p: [at[0] + r() * 0.5, at[1] + r() * 0.35, at[2] + r() * 1.1],
-      v: [v[0] * k + r() * 2, v[1] * k + Math.random() * 1.5, v[2] * k + r() * 2],
-      rot: [Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3],
-      spin: [r() * 30, r() * 30, r() * 30],
-      size: K.size[0] + (K.size[1] - K.size[0]) * Math.random(), kind: K.kind, bounce: K.bounce, colour: null, shape: Math.floor(Math.random() * 4), rest: false, age: 0,
-      mass: 2500 * 0.01 ** 3,
-    });
-  }
-  w.windowsVersion = (w.windowsVersion ?? 0) + 1;
-  impact(sim, { pos: at.slice(), mass: 4, velocity: v.slice(), materials: ['glass', 'glass'], kind: 'shatter', name: 'a windscreen bursting', radius: 0.05, size: 1.2, effects: { crush: false, damage: false, knock: false, shockwave: false } });
+  windscreenThrough(sim, c, at, v);
 }
 
 /**

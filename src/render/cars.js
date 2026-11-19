@@ -1,4 +1,8 @@
-import { applyDents, hideParts, partMesh, dentsOf } from './suvParts.js';
+import { hideParts, partMesh, dentsOf } from './suvParts.js';
+import { deformBody, hideTorn, cutGlass, shatterScreen, buildAirbags, poseAirbags, puddleMesh, plume, wheelHarm, sagOf, pieceBox, sideWindowOf } from './crashDamage.js';
+import { dimsOf } from '../sim/crashDeform.js';
+import { windscreenOf } from '../sim/crashGlass.js';
+import { carToWorld } from '../sim/carPhysics.js';
 import { buildSuvMesh, poseSuvParts } from '../rig/suvMesh.js';
 import { buildTankMesh } from '../rig/tankMesh.js';
 import { buildRocketTruckMesh } from '../rig/rocketTruckMesh.js';
@@ -110,6 +114,10 @@ export class CarRenderer {
       it.fig.dispose?.();
     }
     this.figures.clear();
+    for (const pm of this.puddles?.values() ?? []) this.group.remove(pm);
+    this.puddles?.clear();
+    for (const pm of this.partMeshes?.values() ?? []) this.group.remove(pm);
+    this.partMeshes?.clear();
   }
 
   /** The operator's assets: given, or loaded once in the browser (null until then: nobody drawn). */
@@ -161,25 +169,48 @@ export class CarRenderer {
       // the ground's slope on the whole; the springs on the body
       m.group.rotation.set(c.rollG ?? 0, c.yaw, c.pitchG ?? 0);
       m.body.rotation.set(c.rollS ?? 0, 0, c.pitchS ?? 0);
+      // sagging onto a broken corner (render/crashDamage.js)
+      if (c.wreck && !c.bk) {
+        const g = sagOf(c.wreck, dimsOf(c));
+        m.body.rotation.x += g.roll;
+        m.body.rotation.z += g.pitch;
+        m.body.position.y = g.y;
+      }
       // the SUV: its dents in the mesh, the parts gone off it (sim/suvParts.js, render/suvParts.js)
-      // any car: its nose or tail crushed in a crash (sim/suvParts.js crashDamage: c.wreck.dents)
-      if (c.parts || c.wreck?.dents) {
+      // any car: crushed in a crash, what came off it hidden, its glass broken (sim/crashDeform.js,
+      // sim/crashGlass.js: render/crashDamage.js), laid on once per change, not per frame
+      if (c.parts || c.wreck || c.glassVer) {
         const D = c.parts ? dentsOf(c) : { list: [], ver: 0 };
-        const crushed = c.wreck?.dents ?? [];
-        const ver = D.ver + 1000 * (c.wreck?.dentN ?? 0);
+        const ver = D.ver + 1000 * (c.wreck?.ver ?? 0) + 1e6 * (c.glassVer ?? 0);
         const off = c.parts ? Object.entries(c.parts).filter(([, st]) => !st.attached).length : 0;
         if (ver !== m.dentVer || off !== m.offN) {
           m.dentVer = ver;
           m.offN = off;
-          applyDents(m.body, crushed.length ? D.list.concat(crushed) : D.list);
+          this.damageLook(m, c, D);
           if (c.parts && !m.parts) hideParts(m.body, SUV_PARTS.filter((P) => c.parts[P.id] && !c.parts[P.id].attached).map((P) => P.box));
         }
         if (m.parts) poseSuvParts(m, c);
       }
-      // the windscreen burst (sim/occupants.js: someone went through it): crazed white, holed
+      // the windscreen: crazed white (a head against it), or shattered (a hard one; a body through it)
       if (c.windscreen === 'burst' && !m.crazed) m.crazed = crazeWindscreen(m, c);
+      if (c.windscreen === 'shattered') {
+        if (!m.shatter) {
+          if (m.crazed && m.crazed !== true) m.body.remove(m.crazed);
+          m.crazed = true;
+          m.shatter = shatterScreen(m, c);
+        }
+        if (m.shatterThrough !== !!c.ws?.through) {
+          m.shatterThrough = !!c.ws?.through;
+          m.shatter.done = false;
+        }
+        m.shatter.update(this.world?.time ?? 0);
+      }
+      this.wreckLook(m, c, dt);
       for (const wl of m.wheels) {
-        wl.steer.rotation.y = wl.front ? c.steer : 0;
+        // (bent or broken in a crash: toed out, cambered: render/crashDamage.js)
+        const WH = c.wreck && !c.bk ? wheelHarm(c.wreck, wl) : null;
+        wl.steer.rotation.y = (wl.front ? c.steer : 0) + (WH?.toe ?? 0);
+        if (WH) wl.steer.rotation.x = WH.camber;
         wl.spin.rotation.z = -(wl.front ? c.spinF : c.spinR);
       }
       // its own moving parts (a tank's turret, gun and tracks; a rocket truck's pod)
@@ -209,10 +240,70 @@ export class CarRenderer {
     for (const [c, m] of this.items)
       if (!live.has(c)) {
         this.group.remove(m.group);
+        if (m.plume) {
+          this.group.remove(m.plume.group);
+          m.plume.dispose();
+        }
         m.dispose();
         this.items.delete(c);
       }
     this.cabs(dt, camera);
+  }
+
+  /**
+   * A crashed car's mesh as its damage has it (on a change only): crushed and dented, what came off
+   * hidden, the burst side windows' glass gone (render/crashDamage.js).
+   */
+  damageLook(m, c, D) {
+    const dims = dimsOf(c);
+    const SW = Object.keys(c.sideWindows ?? {});
+    if (SW.length && m.sideCut !== SW.join()) {
+      m.sideCut = SW.join();
+      const G = windscreenOf(c);
+      const boxes = SW.map((k) => sideWindowOf(c, k));
+      cutGlass(m, (p) => {
+        // (behind the windscreen: its sides are not the door's glass)
+        const xw = G.foot[0] + ((G.top[0] - G.foot[0]) * (p.y - G.foot[1])) / (G.top[1] - G.foot[1]);
+        if (p.x > xw - 0.06) return false;
+        return boxes.some((P) => p.x > P.x0 - 0.04 && p.x < P.x1 + 0.04 && p.y > P.y0 - 0.06 && p.y < P.y1 + 0.08 && Math.sign(p.z) === Math.sign(P.z) && Math.abs(p.z) > Math.abs(P.z) - 0.35);
+      });
+    }
+    deformBody(m.body, { hits: c.wreck?.hits ?? [], dents: D.list, dims });
+    const torn = (c.wreck?.torn ?? []).map((id) => pieceBox(id, dims)).filter(Boolean);
+    hideTorn(m.body, torn);
+  }
+
+  /** Its airbags, the puddle under it, the steam and smoke from its bay (each frame, cheap). */
+  wreckLook(m, c, dt) {
+    const W = c.wreck;
+    if (!W || c.bk) return;
+    const now = this.world?.time ?? 0;
+    if (W.airbags && !m.bags) {
+      const ds = c.seats?.find((s) => s.drive);
+      m.bags = buildAirbags(m, c, ds ? steeringWheelFrame(ds) : null);
+      m.bagT0 = now;
+    }
+    if (m.bags && !m.bagsDone) {
+      poseAirbags(m.bags, now - m.bagT0);
+      m.bagsDone = now - m.bagT0 > 1;
+    }
+    for (const pd of W.puddles ?? []) {
+      this.puddles ??= new Map();
+      let pm = this.puddles.get(pd);
+      if (!pm) {
+        pm = puddleMesh(pd.kind);
+        pm.position.set(pd.p[0], pd.p[1] + 0.02, pd.p[2]);
+        pm.rotation.y = c.yaw ?? 0;
+        this.group.add(pm);
+        this.puddles.set(pd, pm);
+      }
+      pm.scale.setScalar(Math.max(0.05, pd.r ?? 0.1));
+    }
+    if ((W.steam > 0 || W.smoke > 0) && !m.plume) {
+      m.plume = plume();
+      this.group.add(m.plume.group);
+    }
+    m.plume?.update(dt, c, (l) => carToWorld(c, l));
   }
 
   /** Each car's steering wheel and the people in it this draws. */

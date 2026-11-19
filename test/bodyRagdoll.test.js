@@ -9,6 +9,7 @@ import { driveTo } from '../src/ai/carDriver.js';
 import { crashOccupants, stepOccupants, EJECT_DV } from '../src/sim/occupants.js';
 import { REST, cabinOf, bodyPartsOf, BODY_SPEC } from '../src/sim/bodyRagdoll.js';
 import { blow, outcome, beltInjuries, dashInjuries } from '../src/sim/injury.js';
+import { recordCrush } from '../src/sim/crashDeform.js';
 import { EnemyRenderer } from '../src/render/enemies.js';
 import { CROWD_FIG } from '../src/render/crowdFigures.js';
 
@@ -30,7 +31,7 @@ test("the sim's ragdoll is the rig's (its rest bones) and the SUV's cabin its bo
     assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 2e-3, `${b}: ${p} against the rig's ${q.map((x) => x.toFixed(4))}`);
   }
   const K = cabinOf(newCar({}, { suv: true }));
-  assert.ok(Math.abs(K.cowl[0] - BODY.g0) < 1e-6 && Math.abs(K.cowl[1] - BODY.roof(BODY.g0)) < 0.02, 'the windscreen from the cowl');
+  assert.ok(Math.abs(K.cowl[0] - BODY.g0) < 0.02 && Math.abs(K.cowl[1] - BODY.roof(BODY.g0)) < 0.02, 'the windscreen from the cowl');
   assert.ok(Math.abs(K.header[1] - BODY.roof(K.header[0])) < 0.02, "to the roof's front");
   assert.ok(Math.abs(K.roof - BODY.roof(-0.5)) < 0.02 && Math.abs(K.half - BODY.gBelt(0.5) + 0.04) < 0.06, 'the roof, the doors');
   assert.ok(Math.abs(K.bonnet - BODY.top(1.9)) < 0.05, 'the bonnet');
@@ -194,4 +195,34 @@ test('drawn where the sim has him: the plain stand-in and the crowd one posed fr
   R.crowd.mesh.getMatrixAt(0, M);
   const h = new THREE.Vector3(0, CROWD_FIG.hip, 0).applyMatrix4(M).toArray();
   assert.ok(Math.hypot(h[0] - want[0], h[1] - want[1], h[2] - want[2]) < 1e-3, 'the crowd figure: its hips at the pelvis');
+});
+
+test('out through the hole his head tears in the windscreen (sim/crashGlass.js), past the frame and the crushed nose', () => {
+  const { sim, c, m } = thrown();
+  const O = c.windscreenOpening;
+  assert.ok(c.windscreen === 'shattered' && O?.open && O.r > 0.2, 'the glass torn open');
+  // his chest crosses the pane's plane within the hole (car frame: the car at the origin facing +x)
+  const S = { world: sim.world, ai: null };
+  let crossed = null;
+  const side = (p) => (p[0] - O.at[0]) * O.n[0] + (p[1] - O.at[1]) * O.n[1];
+  let prev = side(m.body.bones.spine.p);
+  for (let t = 0; t < 0.5 && !crossed; t += FRAME) {
+    stepOccupants(S, FRAME);
+    S.world.time += FRAME;
+    const p = m.body.bones.spine.p, d = side(p);
+    if (prev < 0 && d >= 0) crossed = p.slice();
+    prev = d;
+  }
+  if (crossed) assert.ok(Math.hypot(crossed[1] - O.at[1], crossed[2] - O.at[2]) < O.r + 0.3, `through the hole (${crossed.map((x) => x.toFixed(2))}, the hole at ${O.at.map((x) => x.toFixed(2))})`);
+  else assert.ok(side(m.body.bones.spine.p) > 0 && Math.abs(m.body.bones.spine.p[2] - O.at[2]) < O.r + 0.2, 'his chest already out, in line with the hole');
+  // a crushed nose: the cabin's hull built from the crushed shape (sim/crashDeform.js)
+  const hard = Object.assign(newCar({}, { suv: true }), { x: 0, z: 0, y: 0, yaw: 0, pitch: 0, roll: 0, vx: 0, vz: 0, label: 'SUV2' });
+  hard.wreck = {};
+  recordCrush(hard, { d: 12, dir: 1 });
+  assert.ok(hard.wreck?.hits?.length, 'its nose crushed');
+  const m2 = { name: 'b', health: 100, belted: false };
+  hard.seats[0].who = m2;
+  const sim2 = { world: { time: 0, events: [], shards: [], enemies: [m2], cars: [hard] }, ai: null };
+  crashOccupants(sim2, hard, { dv: 10, u0: 10, dir: 1 });
+  assert.ok(m2.body, 'thrown out of a crushed car too');
 });

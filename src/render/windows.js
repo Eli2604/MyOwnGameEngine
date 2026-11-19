@@ -120,7 +120,7 @@ export class WindowRenderer {
     const shardMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
     this.tris = new THREE.InstancedMesh(tri, shardMat, 4000);
     this.tris.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(4000 * 3), 3);
-    this.cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.7, 1), new THREE.MeshStandardMaterial({ color: 0xcfe6e4, roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.7 }), 4000);
+    this.cubes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.7, 1), new THREE.MeshStandardMaterial({ color: 0xd8eeec, roughness: 0.04, metalness: 0.55, transparent: true, opacity: 0.8 }), 4000); // (tempered cubes: their faces catch the sky, glittering where they lie)
     for (const m of [this.tris, this.cubes]) {
       m.count = 0;
       m.frustumCulled = false;

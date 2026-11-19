@@ -1,5 +1,6 @@
 import { SUV_PARTS } from '../models/suv.js';
 import { carRot, carToWorld, stopEngine } from './carPhysics.js';
+import { recordCrush, tearOff, stepLeak } from './crashDeform.js';
 
 /**
  * The SUV's parts in a crash (docs/plans/PLAN1.md 11 steps 7, 9, 10): what each takes, dents, swings and tears.
@@ -153,6 +154,15 @@ export function stepCarParts(w, dt) {
   for (const q of w.carParts ?? []) {
     if (q.rest) continue;
     q.v[1] -= 9.81 * dt;
+    // (into a wall, the car's own body aside: bounced back off it)
+    if (w.voxelAt && w.mat) {
+      const solid = (x, y, z) => {
+        const i = w.voxelAt(x, y, z);
+        return i >= 0 && w.mat[i] && w.owner?.[i] !== q.car?.owner;
+      };
+      if (solid(q.p[0] + q.v[0] * dt, q.p[1], q.p[2])) q.v[0] *= -0.3;
+      if (solid(q.p[0], q.p[1], q.p[2] + q.v[2] * dt)) q.v[2] *= -0.3;
+    }
     for (let i = 0; i < 3; i++) q.p[i] += q.v[i] * dt;
     q.yaw += q.spin[1] * dt;
     q.pitch += q.spin[0] * dt;
@@ -198,7 +208,7 @@ export { toWorldDir };
 export const CRASH_HARM = { radiator: 6, airbag: 6, engine: 9, bent: 4.5, broken: 9.5 };
 
 /** The harm of a crash of Δv dv (m/s; dir +1 forwards, −1 backwards; hit: { p } world) to c. Returns c.wreck. */
-export function crashDamage(c, { dv, dir = 1, hit = null }) {
+export function crashDamage(c, { dv, dir = 1, hit = null, u0 = null }) {
   const S = c.spec ?? {};
   // (the Δv is what the structure takes: a heavy car's crumple zone is as stiff as its weight needs; a tank's hull is armour)
   const tough = S.tracked ? 8 : 1;
@@ -215,9 +225,8 @@ export function crashDamage(c, { dv, dir = 1, hit = null }) {
   }
   const off = Math.min(1, Math.abs(lat) / Math.max(0.3, (S.W ?? 1.9) / 2));
   const front = dir > 0;
-  const crush = Math.min(0.25 * (S.L ?? 4.5), 0.04 * d);
-  if (front) W.crush = Math.max(W.crush, crush);
-  else W.crushRear = Math.max(W.crushRear, crush);
+  // its shape: the front (or tail) stoved in, the energies of its crashes adding (sim/crashDeform.js)
+  const blow = recordCrush(c, { d, dir, hit });
   // the wheel at that corner (FL, FR, RL, RR)
   const right = lat > 0;
   const corner = (front ? 0 : 2) + (right ? 1 : 0);
@@ -250,6 +259,12 @@ export function crashDamage(c, { dv, dir = 1, hit = null }) {
     P[id] = Math.min(1, Math.max(P[id] ?? 0, sev / H.broken));
     if (W.wheels[corner] === 2 && Array.isArray(c.flats)) c.flats[corner] = true;
   }
+  // what comes off: the bumper, the headlights, a mirror, the bonnet, flung off with the blow (sim/crashDeform.js)
+  const detachPart = S.dyn === 'multibody' ? (id) => {
+    const P = SUV_PARTS.find((q) => q.id === id);
+    return P && partsOf(c)[id]?.attached ? detach(c, P, 0, hit?.n ? hit.n.map((x) => -x) : [0, 0, 0]) : null;
+  } : null;
+  W.debris = tearOff(c, { d, dir, u0: u0 ?? dv, lat: blow.lat, nOut: hit?.n ?? null, detachPart });
   // what it can still do: a top speed, a pull to the side of the bent or broken front wheel, a drag
   const side = right ? -1 : 1; // (steer +: to the left)
   if (W.wheels[corner] > was) {
@@ -300,6 +315,8 @@ export function stepWreck(sim, c, dt) {
       c.why = W.why;
     }
   }
+  // what runs out of it onto the ground: coolant, oil (sim/crashDeform.js)
+  stepLeak(c, dt);
   W.steam = Math.max(0, W.steam - dt / 90);
   W.smoke = Math.max(0, W.smoke - dt / 240);
   const w = sim.world;
