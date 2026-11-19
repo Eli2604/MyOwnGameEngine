@@ -176,7 +176,7 @@ export const PIECES = {
   vase(o = {}) {
     const H = o.height ?? 0.3, r = o.radius ?? 0.08;
     const parts = [cyl(0, 0, 0, r, H, 'ceramic', o.color ?? [0.85, 0.85, 0.9], { fill: 0.3 })];
-    if (o.flowers !== false) parts.push(cyl(0, H, 0, r * 1.5, H + 0.18, 'leaves', o.flowerColor ?? [0.75, 0.25, 0.3], { fill: 0.15 }));
+    if (o.flowers !== false) parts.push(cyl(0, H, 0, r * 0.35, H + 0.12, 'leaves', [0.25, 0.45, 0.2], { fill: 0.3 }), cyl(0, H + 0.12, 0, r * 1.1, H + 0.2, 'leaves', o.flowerColor ?? [0.75, 0.25, 0.3], { fill: 0.15 }));
     return { kind: 'vase', label: 'Vase', parts, breaks: 'china' };
   },
   /** A potted plant: a clay pot of soil, the plant's leaves over it. */

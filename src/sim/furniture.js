@@ -728,7 +728,11 @@ export function stepFurniture(sim, dt) {
       if (P.burning) {
         st.burning++;
         w.furnitureHot.push({ p: b.pos.slice(), r: Math.max(0.5, b.aabb[4] - b.aabb[1]) + w.ah });
-        if (b.sleeping) syncPose(P); // (its seats: not to be sat on while it burns)
+        if (b.sleeping) {
+          // (its seats: not to be sat on while it burns; who sits there gets up)
+          syncPose(P);
+          for (const s of P.seats) if (s.by && !s.usable) unseat(sim, s);
+        }
       }
     }
   }
