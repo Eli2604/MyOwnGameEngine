@@ -246,13 +246,14 @@ export function shatterScreen(m, c) {
         let outw = bulge * Math.exp(-((r / 0.38) ** 2));
         let sx = 0, sv = 0;
         if (open > 0 && r < R) {
-          // a petal: the glass inside the hole torn into flaps, folded out round its rim
+          // a petal: the glass inside the hole torn into flaps, folded out round its rim (the middle open)
           const th = Math.atan2(ev, eu);
-          const flap = (R - r) * open;
-          const rimR = r + flap * (0.35 + 0.15 * Math.sin(5 * th + (W.seed ?? 0)));
-          sx = (Math.cos(th) * (rimR - r));
-          sv = (Math.sin(th) * (rimR - r));
-          outw += flap * (0.8 + 0.25 * Math.sin(7 * th));
+          const jag = R * (0.85 + 0.15 * Math.sin(5 * th + (W.seed ?? 0)) * Math.sin(3 * th));
+          const flap = Math.max(0, jag - r);
+          const to = jag + 0.3 * flap; // (out to the rim, flared)
+          sx = Math.cos(th) * (to - r) * open;
+          sv = Math.sin(th) * (to - r) * open;
+          outw += flap * 0.85 * open;
         }
         const q = [p[0] + N[0] * outw + (dx / l) * sv, p[1] + N[1] * outw + (dy / l) * sv, p[2] + sx];
         pos[k++] = q[0];
@@ -284,7 +285,9 @@ function webTexture(cu, cv, aspect, seed) {
   cv2.width = NWd;
   cv2.height = NHt;
   const g = cv2.getContext('2d');
-  g.clearRect(0, 0, NWd, NHt);
+  // (all of it crazed a little: the laminate gone milky)
+  g.fillStyle = 'rgba(225,232,236,0.16)';
+  g.fillRect(0, 0, NWd, NHt);
   const cx = cu * NWd, cy = cv * NHt;
   // the milky bruise round the strike
   const halo = g.createRadialGradient(cx, cy, 0, cx, cy, NHt * 0.5);
@@ -329,11 +332,11 @@ function webTexture(cu, cv, aspect, seed) {
           by += Math.sin(b) * 22;
           br.push([bx, by]);
         }
-        line(br, 2.2, 0.8);
+        line(br, 3, 0.85);
       }
     }
     ends.push(pts);
-    line(pts, 3.4 - Math.min(1.4, steps / 40), 0.95);
+    line(pts, 5 - Math.min(2, steps / 30), 0.95);
   }
   // the rings: concentric cracks between the rays, closer near the middle
   for (let r = 14; r < NWd * 0.45; r *= 1.28 + rnd() * 0.15) {
@@ -341,14 +344,14 @@ function webTexture(cu, cv, aspect, seed) {
       if (rnd() < 0.25) continue;
       const a0 = (k / rays) * Math.PI * 2, a1 = ((k + 1) / rays) * Math.PI * 2;
       const r0 = r * (0.9 + 0.2 * rnd()), r1 = r * (0.9 + 0.2 * rnd());
-      line([[cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0], [cx + Math.cos((a0 + a1) / 2) * (r0 + r1) * 0.47, cy + Math.sin((a0 + a1) / 2) * (r0 + r1) * 0.47], [cx + Math.cos(a1) * r1, cy + Math.sin(a1) * r1]], 2, 0.85);
+      line([[cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0], [cx + Math.cos((a0 + a1) / 2) * (r0 + r1) * 0.47, cy + Math.sin((a0 + a1) / 2) * (r0 + r1) * 0.47], [cx + Math.cos(a1) * r1, cy + Math.sin(a1) * r1]], 3, 0.9);
     }
   }
   // the crazing at the middle: fine cracks every way
   for (let k = 0; k < 160; k++) {
     const a = rnd() * Math.PI * 2, r = rnd() ** 1.5 * 70;
     const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r, b = rnd() * Math.PI;
-    line([[x, y], [x + Math.cos(b) * 12, y + Math.sin(b) * 12]], 1, 0.8);
+    line([[x, y], [x + Math.cos(b) * 14, y + Math.sin(b) * 14]], 1.6, 0.85);
   }
   const t = new THREE.CanvasTexture(cv2);
   t.colorSpace = THREE.SRGBColorSpace;
