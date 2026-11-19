@@ -309,6 +309,73 @@ on average against the scene's ~100 ms (node, 0.05 s steps, a 12 m/s gale).
 
 Try it: `?scenario=campIsland&walk=1&dryGale=1&at=52,4.1,79.5,180` (Weather › Presets › Dry gale).
 
+## Waves breaking on what stands in the sea, and their spray
+
+Whatever stands in the sea (a sea stack, a statue's plinth, a breakwater, a quay, a pier's
+piles, a ship's side) takes the waves: they slam into it, run up it as a sheet and burst into
+spray that billows on the wind (sim/waveSpray.js, drawn by render/waveSpray.js).
+
+- *The waterline* (`findWaterline`): the solid cells at the still level with open sea beside
+  them. The sea there is the empty cells of that layer joined to one open to the sky (so a
+  basement dug below the sea level is not sea, and the water under a pier is). Grouped into
+  segments ~1.5 m wide, each with its face's outward normal, its slope (how far the face stands
+  back as it rises 1.5 m), the depth at its toe and its freeboard. Faces gentler than ~27° are
+  beaches: their swash is the ocean's surf, not spray. Found once per place, again only when
+  the voxels change (at most every 4 s).
+- *The incoming wave* (`waveField`): the same eight Gerstner components the ocean draws and
+  the boats ride (sim/buoyancy.js `waveSpectrum`), in the drawn waves' clock, so a burst comes
+  when a crest you see reaches the face. They shoal as the ocean's do; their kinematics are
+  those of water h deep: ω² = g k tanh(kh), the phase speed c = √(g/k · tanh(kh)), the
+  surface's orbital velocity a ω / tanh(kh) (no faster than the crest, √(g h), in the shallows).
+- *The impact* (`waveImpact`), when a crest is at a face: the water runs into it at its
+  orbital velocity into the face, plus, for a wave that breaks (depth-limited, H ≈ 0.5–0.78 h;
+  too steep, H/L ≈ 0.07–0.13; or a gale's crests breaking anyway, whitecaps), up to 0.7 of the
+  crest's speed c. The momentum flux on the face ρ u² A (A the segment's width × H; up to ×3 for
+  a breaker's slam): ~3 kPa from a 2.5 m swell in 6 m of water, ~220 kPa from a 5.5 m breaker.
+  The run-up: Hunt's on a slope, R = H · min(ξ, 2.2), ξ = tan α / √(H / L₀) (the Iribarren
+  number); on a steep face the flow is turned up it as a jet, (κ u)² / 2g with κ = 1.5–2.7 (the
+  flip-through), up to 3 H more. A breaker on a sheer face throws water five wave heights up;
+  the causeway's 1:1 rubble lets it run up and back. The sheet leaves the waterline at √(2 g R)
+  and past ~3.5 m/s it tears into spray (a share by how hard it broke and how steep the face).
+  Run-up over the face's top overtops: green water and a surge across what is behind.
+- *The spray* (`SprayCloud`): parcels of drops of one radius each, thrown off the face with the
+  sheet's speed: a jet going up the face at its full speed and bursting into drops and mist at
+  its top; drops (0.2–3 mm) torn off along the sheet's height, up and out from the face; mist
+  (10–150 µm). Gravity and drag (Schiller–Naumann C_d by the Reynolds number, integrated
+  exactly over a step: the mist's response time is milliseconds); the wind (the air
+  simulation's where it reaches, else the weather's over the sea by the log profile); eddies
+  (curl noise: divergence-free, the mist follows them, the big drops do not); evaporation
+  (d(r²)/dt = −2 D Δρᵥ / ρw, ventilated, down to the salt left in it). A 1 mm drop settles at
+  ~7 m/s and is back on the sea in a second or two, splashing white; 40 µm mist settles at
+  ~0.2 m/s, rides the wind hundreds of metres and dries to haze in ~15 s. Drops that hit a face
+  wash down it as foam. Each parcel spreads (turbulent diffusion, σ² grows by 2K dt).
+- *Drawn like flames, but water*: soft billboards whose density is domain-warped noise churning
+  over their life, so the cloud billows, rises, spreads and fades. Their opacity is the optical
+  thickness τ = N r² / σ² (N drops of radius r spread over σ): opaque white where it is thick, a
+  grey-blue veil as it thins, a haze as it dries. Lit by the sun with forward scattering
+  (Henyey–Greenstein, g = 0.75): a bright rim on the spray against the sun. With the sun low
+  behind you the mist shows a rainbow (40.6–42.3° from the antisolar point, red outside). White
+  water spreads round each face's base and where the drops fall back (render/ocean.js
+  `setSprayFoam`). Near the camera only (a pool of 6 000 parcels, all of an impact's within
+  60 m, fewer to 160 m); further off a few big billows; past 900 m nothing.
+- *People*: in the shallows the waves' orbital velocity is in the current at a wader's feet
+  (sim/wading.js `waterAtFeet`), and on low ground behind a face (the causeway) the overtopping
+  surge is (its depth ~0.3 (R − Rc), its speed ~√(g (R − Rc)), falling off inland): past his
+  footing's hold it knocks him down and carries him (`wadeForces`). Waist deep in 1.5 m of water
+  a wave knocks a man over from H ≈ 0.6 m (a 7 s swell). Standing in the spray you get drops on
+  your eyes (blurred beads on the screen, running down).
+- *Sound* (audio/physics.js `waveImpactSound`, audio/sound.js `wave`): the boom of the slam (by
+  its energy, lower the bigger, ~1 % of it as sound, late by the speed of sound far off), the
+  hiss of the spray falling back (as long as it is up), the wash running off the face.
+
+Costs (node, test/waveSpray.test.js): finding the waterline of a 60 × 50 m coast at 0.5 m
+cells ~16 ms (once); the impacts ~0.2 ms a step (72 segments); the spray ~10 ms for a frame of
+6 000 parcels with the wind, the eddies and the faces (fewer in practice: ~1–3 000 in a gale).
+
+Try it: `?scenario=seaSpray` (a sea stack, a breakwater and a low causeway in a 20 m/s
+onshore gale; `&walk=1` to walk out on the causeway). Weather › Wind: calm it and the spray
+dies away (a calm sea throws none).
+
 ## Reflection and refraction
 
 Water's surface works as the glass does (render/windows.js), with water's own index, n = 1.333
