@@ -63,6 +63,10 @@ export class WorldSurface {
     this.budgetMs = 6; // meshing a frame (quality presets: render/quality.js)
     this.lodNear = 60; // metres: farther chunks meshed coarser
     this.lastShade = -1;
+    // shading a frame (ms): with every block awake (rain on all of it) the whole surface was shaded
+    // again every 60 ms in one frame; now a sweep goes on over frames within this, where it left off
+    this.shadeMs = 3;
+    this.shadeAt = 0;
     this.stats = { meshed: 0, meshMs: 0, tris: 0, batches: 0 };
   }
 
@@ -156,9 +160,8 @@ export class WorldSurface {
     const cam = camera ? this.group.worldToLocal((this._cam ??= new THREE.Vector3()).copy(camera.position)) : null;
     if (this.forceAll || this.version !== w.geomVersion || cam) this.findDirty(cam, now);
     this.remesh(cam);
-    if (now - this.lastShade > 60 || this.shadeAll) {
-      this.shade(time);
-      this.lastShade = now;
+    if (this.shadeAt > 0 || now - this.lastShade > 60 || this.shadeAll) {
+      if (this.shade(time)) this.lastShade = now;
     }
   }
 
@@ -373,7 +376,9 @@ export class WorldSurface {
    */
   shade(time) {
     const w = this.world;
-    const all = this.shadeAll || this.shadedMode !== this.mode || !w.blockAct || !(w.asleep > 0);
+    // (a new mesh or another mode: all of it now, unshaded it must not show; else within the budget)
+    const full = this.shadeAll || this.shadedMode !== this.mode;
+    const all = full || !w.blockAct || !(w.asleep > 0);
     this.shadeAll = false;
     this.shadedMode = this.mode;
     this.uniforms.uPbrOn.value = this.mode === 'thermal' ? 0 : 1;
@@ -382,7 +387,15 @@ export class WorldSurface {
     const C = CHUNK;
     const V = 2 * AB;
     const [bx, by] = w.blockDim ?? [0, 0];
-    for (const b of this.batches) {
+    const t0 = performance.now();
+    const n = this.batches.length;
+    const k0 = full ? 0 : Math.min(this.shadeAt, n);
+    for (let k = k0; k < n; k++) {
+      if (!full && k > k0 && performance.now() - t0 > this.shadeMs) {
+        this.shadeAt = k; // (on from here next frame)
+        return false;
+      }
+      const b = this.batches[k];
       if (!b.mesh) continue;
       let any = false;
       for (const part of b.parts) {
@@ -469,6 +482,8 @@ export class WorldSurface {
       }
       b.shaded = true;
     }
+    this.shadeAt = 0;
+    return true;
   }
 
   /** Raycast the surface; the voxel behind the hit. */

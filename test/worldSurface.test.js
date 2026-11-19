@@ -201,3 +201,21 @@ test('quality presets: ordered, the low one cheap', () => {
   assert.equal(levelOf('auto'), null);
   assert.equal(AUTO_BEST, 1);
 });
+
+test('the surface shaded again within a budget a frame: a sweep goes on where it left off', () => {
+  const w = village();
+  const s = surfaceOf(w);
+
+  assert.ok(s.batches.length >= 2, `${s.batches.length} batches`);
+  // everything awake (rain on all of it): a sweep of one batch a frame at the smallest budget
+  s.shadeMs = -1;
+  const done = [];
+  for (let k = 0; k < s.batches.length + 2; k++) done.push(s.shade(k));
+  assert.equal(done[0], false, 'not all in one frame');
+  assert.ok(done.includes(true), 'the sweep comes round');
+  assert.equal(done.indexOf(true), s.batches.length - 1, 'one batch a frame, every batch once');
+  // a new mesh (shadeAll): all of it at once, whatever the budget
+  s.shadeAll = true;
+  assert.equal(s.shade(9), true);
+
+});
