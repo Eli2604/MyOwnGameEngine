@@ -8,7 +8,7 @@ import { portSurface, SEA_Y } from '../models/portCoast.js';
 import { TRAIN } from '../rail/trainData.js';
 
 /**
- * The railway drawn (the props of models/rail.js: kind 'rail', by `part`), modelled in the AAA
+ * The railway drawn (the props of models/rail.js: type 'rail', by `part`), modelled in the AAA
  * style over what little of it is voxels: render/railKit.js's PBR palette, merged per material,
  * the repeated parts instanced.
  *
@@ -743,8 +743,10 @@ function footbridge(K, plan) {
     K.box('glass', l0, lvl, z1 - 0.03, l1, FB.deck + 2.55, z1);
     K.box('glass', d > 0 ? l0 : l1 - 0.03, lvl, z0, d > 0 ? l0 + 0.03 : l1, FB.deck + 2.55, z1);
     K.box('roof', l0 - 0.15, FB.deck + 2.55, z0 - 0.15, l1 + 0.15, FB.deck + 2.75, z1 + 0.15);
-    K.box('steel', l0 + 0.25, lvl + 0.02, z0 + 0.25, l1 - 0.25, lvl + 2.3, z1 - 0.25);
-    K.box('paintDark', l0 + 0.2, lvl + 2.3, z0 + 0.2, l1 - 0.2, lvl + 2.45, z1 - 0.2);
+    // (the lift's car down at the platform: glass sides on a steel frame)
+    K.box('floor', l0 + 0.25, lvl, z0 + 0.25, l1 - 0.25, lvl + 0.06, z1 - 0.25);
+    for (const x of [l0 + 0.25, l1 - 0.25]) for (const z of [z0 + 0.25, z1 - 0.25]) K.box('steel', x - 0.04, lvl, z - 0.04, x + 0.04, lvl + 2.3, z + 0.04);
+    K.box('steel', l0 + 0.2, lvl + 2.3, z0 + 0.2, l1 - 0.2, lvl + 2.45, z1 - 0.2);
   }
 }
 
