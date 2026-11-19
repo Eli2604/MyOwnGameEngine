@@ -219,3 +219,23 @@ test('the surface shaded again within a budget a frame: a sweep goes on where it
   assert.equal(s.shade(9), true);
 
 });
+
+test('a chunk meshed again: only its batch shaded with it, not the whole surface', () => {
+  const w = village();
+  const s = surfaceOf(w);
+  assert.ok(s.batches.length >= 2);
+  // the occupancy changes in one corner: that chunk meshed again
+  w.clearVoxel(w.idx(12, 5, 10));
+  w.rebuildLists();
+  s.lastHash = -1e9;
+  s.lastShade = performance.now() + 1e9; // (no sweep of the awake ones meanwhile)
+  const geo0 = s.batches.map((b) => b.mesh?.geometry);
+  const ver0 = s.batches.map((b) => b.mesh?.geometry.attributes.color.version);
+  s.update(1);
+  for (let k = 0; k < 20 && (s.chunks.some((c) => c.dirty) || s.shadeNew); k++) s.update(1);
+  const rebuilt = s.batches.filter((b, i) => b.mesh?.geometry !== geo0[i]).length;
+  const reshaded = s.batches.filter((b, i) => b.mesh?.geometry === geo0[i] && b.mesh.geometry.attributes.color.version !== ver0[i]).length;
+  assert.ok(rebuilt >= 1 && rebuilt < s.batches.length, `${rebuilt} of ${s.batches.length} batches rebuilt`);
+  assert.equal(reshaded, 0, 'the others not shaded again with it');
+  assert.ok(s.batches.every((b) => !b.mesh || b.shaded), 'every batch shaded');
+});
