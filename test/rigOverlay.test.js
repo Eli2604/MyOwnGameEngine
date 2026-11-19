@@ -273,3 +273,20 @@ test('a sword in both hands: on guard, a cut, a thrust; moving with it at the re
   assert.equal(clipAllowed('swordCut', { kit: { primary: 'katana' } }).allowed, true);
   assert.equal(clipAllowed('swordCut', { kit: { primary: 'rifle' } }).why, 'needs a sword');
 });
+
+test('stand-ins before the figures load: sitting and climbing poses, not a standing man hovering', async () => {
+  const { CrowdFigures, FIG_FLAG } = await import('../src/render/crowdFigures.js');
+  const C = new CrowdFigures(4);
+  const look = { cloth: [0.3, 0.3, 0.3], legs: [0.2, 0.2, 0.2], skin: [0.6, 0.4, 0.3], head: [0.1, 0.1, 0.1], flags: 0 };
+  C.begin();
+  C.add(0, 0, 0, 0, look, { pose: 'sit', speed: 1.4 });
+  C.add(0, 0, 0, 0, look, { pose: 'climb' });
+  C.add(0, 0, 0, 0, look, { speed: 1.4 });
+  C.end(0);
+  const W = (k) => Array.from(C.walk.array.slice(k * 4, k * 4 + 4));
+  assert.equal(W(0)[3] & FIG_FLAG.sit, FIG_FLAG.sit);
+  assert.equal(W(0)[1], 0, 'seated: no stride');
+  assert.equal(W(1)[3] & FIG_FLAG.climb, FIG_FLAG.climb);
+  assert.ok(W(1)[1] > 0, 'reaching in turn');
+  assert.equal(W(2)[3] & (FIG_FLAG.sit | FIG_FLAG.climb), 0, 'walking: neither');
+});

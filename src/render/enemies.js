@@ -13,7 +13,7 @@ import { FlashlightPool } from './flashlights.js';
 import { PhysicsWorld as RigidWorld, VoxelGridCollider } from '../physics/index.js';
 import { FigureRagdoll, RAGDOLLS } from '../operator/ragdoll.js';
 import { FigurePool } from './figurePool.js';
-import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
+import { CrowdFigures, CROWD_FIG, figureLook, seedOf } from './crowdFigures.js';
 
 /**
  * The soldiers' level of detail (render/lod.js), by their size on the screen (radius ~0.9 m):
@@ -636,8 +636,10 @@ export class EnemyRenderer {
       const rest = restPose(e);
       const yw = e.yaw ?? 0;
       const px = rest === 'lie' ? e.p[0] + Math.sin(yw) * 0.9 : e.p[0], pz = rest === 'lie' ? e.p[2] + Math.cos(yw) * 0.9 : e.p[2];
-      C.add(px, e.p[1] + (rest === 'sit' ? 0.25 : 0), pz, yw, look, {
+      // (sitting: the hips on the seat, SIT_HIPS over his root; on the rock: reaching for the holds)
+      C.add(px, e.p[1] + (rest === 'sit' ? SIT_HIPS - CROWD_FIG.hip : 0), pz, yw, look, {
         speed: e.moving && !rest ? Math.max(1, e.speed ?? 1.4) : 0, run: e.state === 'flee', down: !!e.dead || rest === 'lie', seed: seedOf(e.name ?? e.id),
+        pose: rest === 'sit' ? 'sit' : e.onRock && !e.dead && !e.limp ? 'climb' : null,
       });
     }
     C.end(time);
