@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { BREEDS } from '../models/dog.js';
+import { mergeCreature } from './animals.js';
 
 /**
  * Working dogs drawn (PLAN3 U; sim/dogs.js w.dogs): a body of parts (the chest, the loins, the
@@ -16,7 +17,9 @@ import { BREEDS } from '../models/dog.js';
  */
 const SHELLS = 8;
 
-function furMaterial(coat, furLen, part) {
+function furMaterial(coat, furLen, part, merged = false) {
+  // merged (render/animals.js mergeCreature): one material for all of a dog's fur, each part's
+  // fur length and part by vertex (aFurA: x the length, y the part)
   const U = {
     uFur: { value: furLen },
     uBack: { value: new THREE.Color(...coat.back) },
@@ -26,11 +29,14 @@ function furMaterial(coat, furLen, part) {
     uPart: { value: part }, // 0 trunk, 1 leg, 2 head, 3 tail, 4 muzzle
   };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
+  m.userData.fur = { furLen, part, s: 1, density: 220, axis: 0, off: 0 };
+  m.userData.mergedMaterial = () => furMaterial(coat, 0, 0, true);
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nuniform float uFur;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;')
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;' + (merged ? '\nattribute vec4 aFurA;\nvarying float vPart;' : '\nuniform float uFur;'))
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+${merged ? 'float uFur = aFurA.x;\nvPart = aFurA.y;' : ''}
 vShell = aShell;
 vFP = position;
 vFN = normal;
@@ -40,13 +46,14 @@ transformed.y -= aShell * aShell * uFur * 0.35;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec3 uBack, uBody, uBelly, uMask;
-uniform float uPart;
+${merged ? 'varying float vPart;' : 'uniform float uPart;'}
 varying float vShell;
 varying vec3 vFP;
 varying vec3 vFN;
 float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
+  ${merged ? 'float uPart = floor(vPart + 0.5);' : ''}
   // the strands: a cell of the surface a strand; past the first shell, only where it is long enough
   vec3 q = floor(vFP * 220.0);
   float len = fh(q);
@@ -63,7 +70,7 @@ float fh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.54
   diffuseColor.rgb = c;
 }`);
   };
-  m.customProgramCacheKey = () => 'dog-fur-v1';
+  m.customProgramCacheKey = () => (merged ? 'dog-fur-merged-v1' : 'dog-fur-v1');
   return m;
 }
 
@@ -295,6 +302,7 @@ export class DogRenderer {
       let F = this.figs.get(d);
       if (!F) {
         F = buildDog(d.breed, d.size);
+        mergeCreature(F); // (its parts drawn together: render/animals.js)
         this.parent.add(F.root);
         this.figs.set(d, F);
       }

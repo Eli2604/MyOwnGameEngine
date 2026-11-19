@@ -80,6 +80,57 @@ ${leaf ? 'tp += vec3(sin(uTime * 9.0 + tp.y * 7.0 + ph), sin(uTime * 11.0 + tp.x
 mvPosition = modelViewMatrix * vec4(tp, 1.0);
 gl_Position = projectionMatrix * mvPosition;`;
 const TREE_HEAD = 'uniform float uTime, uWindStr, uHt, uLeafScale, uRain;\nuniform vec2 uWindDir;\nuniform vec3 uBase;\n' + PUSH_HEAD;
+// (the trees drawn together, render/trees.js TreeBatch: each instance carries its tree's foot and
+// height, and its leaf cards' scale, in place of the one tree's uniforms)
+const BATCH_HEAD = 'uniform float uTime, uWindStr, uRain;\nuniform vec2 uWindDir;\nattribute vec4 aTree;\nattribute float aLeafS;\n' + PUSH_HEAD;
+const BATCH_LOCALS = 'vec3 uBase = aTree.xyz;\nfloat uHt = aTree.w;\nfloat uLeafScale = aLeafS;\n';
+
+/** A tree's bark (batched: one material for every tree of its kind drawn together). */
+function barkMaterial(species, U, batched) {
+  const bark = new THREE.MeshStandardMaterial({ map: barkTex(species), roughness: 0.95 });
+  bark.onBeforeCompile = (sh) => {
+    addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD)).replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + TREE_WIND_GLSL(false));
+  };
+  bark.customProgramCacheKey = () => (batched ? 'bark-wind-batch-v1' : 'bark-wind-v2');
+  bark.color.setRGB(1.7, 1.6, 1.5); // the bark texture is dark; lit like the leaves
+  if (bark.map) bark.map.repeat.set(1, 2);
+  return bark;
+}
+
+/** A tree's leaf cards: the season's colours, dew and frost, in the wind. */
+function leafMaterial(species, U, batched) {
+  const leafMat = new THREE.MeshStandardMaterial({ map: leafTex(species), color: 0xffffff, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
+  leafMat.onBeforeCompile = (sh) => {
+    addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD)).replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + TREE_WIND_GLSL(true));
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uLeafTint;\nuniform float uLeafAmt, uLeafSnow, uDew, uFrost;\nfloat lDrop = 0.0;')
+      // dew beads on the leaves (glossy, glinting), hoar frost whitens them, as on the grass
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.25, max(uDew * 0.6, lDrop));')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.3, 0.32, 0.35) * lDrop;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        // (after the leaf's own colour: the voxel's, drying and charring)
+        float leafL = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
+        diffuseColor.rgb = mix(diffuseColor.rgb, leafL * uLeafTint * 2.4, uLeafAmt);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.87, 0.9) * (0.6 + leafL), uLeafSnow);
+        {
+          vec2 lq = floor(vMapUv * 48.0);
+          float ln = fract(sin(dot(lq, vec2(12.9898, 78.233))) * 43758.5453);
+          float ldrop = step(1.0 - 0.07 * uDew, ln);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.92, 0.98), ldrop * 0.7);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97) * (0.7 + 0.5 * leafL), uFrost * 0.55 * (0.8 + 0.2 * ln));
+          lDrop = ldrop * uDew + step(0.94, ln) * uFrost * 0.5;
+        }`,
+      );
+  };
+  leafMat.customProgramCacheKey = () => (batched ? 'leaf-season-dew-wind-batch-v1' : 'leaf-season-dew-wind-v5');
+  return leafMat;
+}
 
 // dew and hoar frost on the blades (fragment shader, after the colour): when the air is at its
 // dew point the blades bead with drops (a glossy, glinting wet); below freezing the water
@@ -412,16 +463,20 @@ export class TreeRenderer {
 
   setWorld(world) {
     for (const it of this.items) for (const m of it.meshes) this.group.remove(m);
+    for (const b of this.batches ?? []) b.dispose(this.group);
     this.items = [];
     this.world = world;
     for (const t of world.trees ?? []) this.items.push(this.build(world, t));
+    this.batches = batchTrees(this, this.items);
     const grass = [];
     for (let k = 0; k < world.solidCount; k++) if (MATERIALS[world.mat[world.solids[k]]].name === 'grass') grass.push(world.solids[k]);
-    // (in chunks of 12 m, each culled when out of the view: one mesh of all of it drew every tuft every frame)
+    // (in chunks of 12 m, each culled when out of the view: one mesh of all of it drew every tuft every frame;
+    // a place you are not in, render/scenery.js, in chunks of 48 m: fewer draws, its grass seen as a whole)
     const chunks = new Map();
     for (const i of grass) {
       const [x, , z] = world.coords(i);
-      const key = Math.floor((x * world.h) / 12) + ',' + Math.floor((z * world.h) / 12);
+      const C = this.grassCell ?? 12;
+      const key = Math.floor((x * world.h) / C) + ',' + Math.floor((z * world.h) / C);
       (chunks.get(key) ?? chunks.set(key, []).get(key)).push(i);
     }
     for (const list of chunks.values()) this.items.push(this.buildGrass(world, list));
@@ -477,7 +532,6 @@ export class TreeRenderer {
     // --- bark: one instanced, tapered unit cylinder per segment
     const geo = new THREE.CylinderGeometry(0.82, 1, 1, 10, 1, false);
     geo.translate(0, 0.5, 0);
-    const bark = new THREE.MeshStandardMaterial({ map: barkTex(t.species), roughness: 0.95 });
     // the tree in the wind (TREE_WIND_GLSL): its foot and height; its leaf cards' scale (far off)
     let foot = t.segs[0]?.a ?? [0, 0, 0];
     let top = foot[1] + 1;
@@ -486,14 +540,7 @@ export class TreeRenderer {
       top = Math.max(top, s.b[1]);
     }
     const TU = { ...this.windU, uBase: { value: new THREE.Vector3(...foot) }, uHt: { value: Math.max(1, top - foot[1]) }, uLeafScale: { value: 1 } };
-    bark.onBeforeCompile = (sh) => {
-      addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-      Object.assign(sh.uniforms, TU);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + TREE_HEAD).replace('#include <project_vertex>', () => TREE_WIND_GLSL(false));
-    };
-    bark.customProgramCacheKey = () => 'bark-wind-v2';
-    bark.color.setRGB(1.7, 1.6, 1.5); // the bark texture is dark; lit like the leaves
-    if (bark.map) bark.map.repeat.set(1, 2);
+    const bark = barkMaterial(t.species, TU, false);
     const segMesh = new THREE.InstancedMesh(geo, bark, t.segs.length);
     segMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(t.segs.length * 3).fill(1), 3);
     segMesh.castShadow = true;
@@ -504,36 +551,8 @@ export class TreeRenderer {
     const cards = t.species === 'willow' ? 2 : 3;
     const size = Math.max(0.35, h * (t.species === 'pine' ? 2.4 : 2.8));
     const cardGeo = t.species === 'willow' ? new THREE.PlaneGeometry(size * 0.55, size * 1.6) : new THREE.PlaneGeometry(size, size);
-    const leafMat = new THREE.MeshStandardMaterial({ map: leafTex(t.species), color: 0xffffff, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
     // autumn colours, winter's dead leaves, snow on the crown: the photo's light and shade, the season's hue
-    const LU = this.leafUniforms(t.species);
-    leafMat.onBeforeCompile = (sh) => {
-      addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-      Object.assign(sh.uniforms, LU, TU);
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + TREE_HEAD).replace('#include <project_vertex>', () => TREE_WIND_GLSL(true));
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform vec3 uLeafTint;\nuniform float uLeafAmt, uLeafSnow, uDew, uFrost;\nfloat lDrop = 0.0;')
-        // dew beads on the leaves (glossy, glinting), hoar frost whitens them, as on the grass
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.25, max(uDew * 0.6, lDrop));')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.3, 0.32, 0.35) * lDrop;')
-        .replace(
-          '#include <color_fragment>',
-          `#include <color_fragment>
-          // (after the leaf's own colour: the voxel's, drying and charring)
-          float leafL = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
-          diffuseColor.rgb = mix(diffuseColor.rgb, leafL * uLeafTint * 2.4, uLeafAmt);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.87, 0.9) * (0.6 + leafL), uLeafSnow);
-          {
-            vec2 lq = floor(vMapUv * 48.0);
-            float ln = fract(sin(dot(lq, vec2(12.9898, 78.233))) * 43758.5453);
-            float ldrop = step(1.0 - 0.07 * uDew, ln);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.92, 0.98), ldrop * 0.7);
-            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97) * (0.7 + 0.5 * leafL), uFrost * 0.55 * (0.8 + 0.2 * ln));
-            lDrop = ldrop * uDew + step(0.94, ln) * uFrost * 0.5;
-          }`,
-        );
-    };
-    leafMat.customProgramCacheKey = () => 'leaf-season-dew-wind-v5';
+    const leafMat = leafMaterial(t.species, { ...this.leafUniforms(t.species), ...TU }, false);
     const leafMesh = new THREE.InstancedMesh(cardGeo, leafMat, Math.max(1, leaves.length * cards));
     leafMesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(Math.max(1, leaves.length * cards) * 3), 3);
     leafMesh.castShadow = true;
@@ -558,10 +577,11 @@ export class TreeRenderer {
     leafMesh.instanceMatrix.needsUpdate = true;
     // (each card's place kept: a card the season or the wind took off comes back in spring: sim/foliage.js)
     leafMesh.userData.rest = leafMesh.instanceMatrix.array.slice();
-    this.group.add(segMesh, leafMesh);
+    // (not added to the scene: drawn with the others of its kind nearby, TreeBatch, until it falls)
     for (const i of wood) w.flags[i] |= F_HIDDEN;
     for (const i of leaves) w.flags[i] |= F_HIDDEN;
-    const it = { t, segMesh, leafMesh, segVox, leaves, cards, meshes: [segMesh, leafMesh], tick: -1, n, TU, foot, rmin: 0, geo, bark };
+    // (phase: the trees shaded each on its own beat, not all in the same frame)
+    const it = { t, segMesh, leafMesh, segVox, leaves, cards, meshes: [segMesh, leafMesh], tick: -1, n, TU, foot, rmin: 0, geo, bark, phase: hash(t.owner ?? this.items.length, 3, 5), leafS: 1, dirty: true };
     this.shade(it);
     return it;
   }
@@ -658,6 +678,16 @@ export class TreeRenderer {
     const { t, segMesh, leafMesh, segVox, leaves, cards } = it;
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     const col = segMesh.instanceColor.array;
+    // (what changed since it was shaded last: its batch packed again and uploaded only then)
+    const shown = (it.segShown ??= new Uint8Array(t.segs.length).fill(2));
+    let changed = false;
+    const set = (a, o, v) => {
+      const f = Math.fround(v);
+      if (a[o] !== f) {
+        a[o] = f;
+        changed = true;
+      }
+    };
     t.segs.forEach((s, k) => {
       const vox = segVox[k];
       let left = 0;
@@ -671,16 +701,24 @@ export class TreeRenderer {
         }
       const there = vox.length === 0 ? true : left >= vox.length * 0.5;
       // (far off the thin twigs are not drawn: the leaves cover them; felled, the stump is its own)
-      if (!there || s.r < it.rmin || it.stumpOnly?.has(k)) segMesh.setMatrixAt(k, zero);
-      else this.placeSeg(segMesh, k, it.cutSeg?.get(k) ?? s, w.h);
+      const show = !there || s.r < it.rmin || it.stumpOnly?.has(k) ? 0 : 1;
+      if (show !== shown[k] || it.cutSeg?.has(k)) {
+        shown[k] = show;
+        changed = true;
+        if (!show) segMesh.setMatrixAt(k, zero);
+        else this.placeSeg(segMesh, k, it.cutSeg?.get(k) ?? s, w.h);
+      }
       const c = left ? 1 - 0.85 * (ch / left) : 1;
       const glow = Math.max(0, Math.min(1, (hot - 450) / 500));
-      col[k * 3] = c + glow * 1.5;
-      col[k * 3 + 1] = c + glow * 0.4;
-      col[k * 3 + 2] = c;
+      set(col, k * 3, c + glow * 1.5);
+      set(col, k * 3 + 1, c + glow * 0.4);
+      set(col, k * 3 + 2, c);
     });
-    segMesh.instanceMatrix.needsUpdate = true;
-    segMesh.instanceColor.needsUpdate = true;
+    if (changed) {
+      segMesh.instanceMatrix.needsUpdate = true;
+      segMesh.instanceColor.needsUpdate = true;
+      it.dirty = true;
+    }
     this.shadeLeaves(it);
   }
 
@@ -714,16 +752,34 @@ export class TreeRenderer {
     const F = !it.grass ? it.t?.foliage : null;
     const rest = leafMesh.userData.rest;
     const im = leafMesh.instanceMatrix.array;
+    // (what changed since it was shaded last: uploaded, and its batch packed again, only then)
+    let mch = false;
+    let cch = false;
+    const set = (o, v) => {
+      const f = Math.fround(v);
+      if (lc[o] !== f) {
+        lc[o] = f;
+        cch = true;
+      }
+    };
     let n = 0;
     for (const i of leaves) {
       const gone = !w.mat[i] || (owner != null && w.owner[i] !== owner) || (it.grass && MATERIALS[w.mat[i]].name !== 'grass');
       for (let k = 0; k < cards; k++, n++) {
         const off = F && hash(i, k, 13) >= F.leaf + (F.flower ?? 0) * 0.35;
         if (gone || off) {
-          leafMesh.setMatrixAt(n, zero);
+          if (im[n * 16] !== 0 || im[n * 16 + 5] !== 0 || im[n * 16 + 10] !== 0) {
+            leafMesh.setMatrixAt(n, zero);
+            mch = true;
+          }
           continue;
         }
-        if (F && rest) for (let e = 0; e < 16; e++) im[n * 16 + e] = rest[n * 16 + e];
+        if (F && rest)
+          for (let e = 0; e < 16; e++)
+            if (im[n * 16 + e] !== rest[n * 16 + e]) {
+              im[n * 16 + e] = rest[n * 16 + e];
+              mch = true;
+            }
         if (F) {
           // its colour: the season's for its kind (fresh, summer, autumn), or a blossom's
           const v = 0.85 + 0.3 * hash(i, k, 9);
@@ -736,9 +792,9 @@ export class TreeRenderer {
           }
           const c = 1 - 0.9 * w.char[i];
           const keep = bloom ? 0 : 0.12;
-          lc[n * 3] = (col[0] * (1 - keep) + (w.tint[i * 3] / 255) * keep) * c * v;
-          lc[n * 3 + 1] = (col[1] * (1 - keep) + (w.tint[i * 3 + 1] / 255) * keep) * c * v;
-          lc[n * 3 + 2] = (col[2] * (1 - keep) + (w.tint[i * 3 + 2] / 255) * keep) * c * v;
+          set(n * 3, (col[0] * (1 - keep) + (w.tint[i * 3] / 255) * keep) * c * v);
+          set(n * 3 + 1, (col[1] * (1 - keep) + (w.tint[i * 3 + 1] / 255) * keep) * c * v);
+          set(n * 3 + 2, (col[2] * (1 - keep) + (w.tint[i * 3 + 2] / 255) * keep) * c * v);
           continue;
         }
         // the voxel's own colour (dries and browns), charred towards black
@@ -761,6 +817,7 @@ export class TreeRenderer {
           const pr = TR ? TR.press[j] : 0;
           if (pr > 0.02 || it.trod.has(n)) {
             this.treadTuft(leafMesh, n, it.rest, pr, TR ? TR.dir[j] : 0);
+            mch = true;
             if (pr > 0.02) it.trod.add(n);
             else it.trod.delete(n);
           }
@@ -771,13 +828,14 @@ export class TreeRenderer {
             b += (0.42 - b) * a;
           }
         }
-        lc[n * 3] = r * c * v;
-        lc[n * 3 + 1] = g * c * v;
-        lc[n * 3 + 2] = b * c * v;
+        set(n * 3, r * c * v);
+        set(n * 3 + 1, g * c * v);
+        set(n * 3 + 2, b * c * v);
       }
     }
-    leafMesh.instanceMatrix.needsUpdate = true;
-    leafMesh.instanceColor.needsUpdate = true;
+    if (mch) leafMesh.instanceMatrix.needsUpdate = true;
+    if (cch) leafMesh.instanceColor.needsUpdate = true;
+    if (mch || cch) it.dirty = true; // (its batch copies it again: TreeBatch.pack)
   }
 
   leafUniforms(species) {
@@ -841,10 +899,16 @@ export class TreeRenderer {
     for (const it of this.items) {
       if (it.grass || !it.foot) continue;
       const d = detail.equivalentDistance(Math.hypot(cam[0] - it.foot[0], cam[1] - it.foot[1], cam[2] - it.foot[2]));
-      const f = d < 20 ? 1 : Math.max(0.12, (20 / d) ** 1.5);
-      it.leafMesh.count = Math.max(1, Math.round(it.n * f));
-      it.TU.uLeafScale.value = Math.min(2.5, 1 / Math.sqrt(f));
+      // (in steps of √2: the trees drawn together are packed again only when one changes step)
+      const f = leafShare(d);
+      const count = Math.max(1, Math.round(it.n * f));
+      const leafS = Math.min(2.5, 1 / Math.sqrt(f));
+      if (count !== it.leafMesh.count || leafS !== it.leafS) it.dirty = true;
+      it.leafMesh.count = count;
+      it.TU.uLeafScale.value = it.leafS = leafS;
       it.leafMesh.castShadow = d < 45;
+      // (shaded from its voxels twice a second close by, less often far off: 2 s, 5 s)
+      it.shadeEvery = d < 30 ? 1 : d < 80 ? 4 : 10;
       const rmin = d < 25 ? 0 : Math.min(0.12, (d - 25) * 0.002);
       if (Math.abs(rmin - it.rmin) > 0.005 || (rmin === 0) !== (it.rmin === 0)) {
         it.rmin = rmin;
@@ -890,6 +954,11 @@ export class TreeRenderer {
     const w = this.world;
     if (!it.fallen) {
       it.fallen = true;
+      // (drawn on its own from now on: it moves as one, about the cut)
+      if (it.batch) {
+        it.batch.remove(it);
+        this.group.add(it.segMesh, it.leafMesh);
+      }
       const m = (i) => f.map.get(i) ?? i;
       it.segVox = it.segVox.map((l) => l.map(m));
       it.leaves = it.leaves.map((i) => f.map.get(i) ?? (Math.floor(i / w.nx) % w.ny < Math.floor(f.cutY / w.h) ? i : -1));
@@ -950,12 +1019,173 @@ export class TreeRenderer {
     }
     if (cam) this.lod(cam);
     for (const it of this.items) if (it.t?.fall) this.fall(it);
-    const tick = Math.floor(time * 2);
+    // (from its voxels, each on its own beat: twice a second close by, see lod. A place you are not in,
+    // render/scenery.js, is frozen: shaded again only when asked, tick -1: the season, its detail)
     for (const it of this.items) {
+      if (this.frozen && it.tick !== -1) continue;
+      const tick = Math.floor((time * 2) / (it.shadeEvery ?? 1) + (it.phase ?? 0));
       if (it.tick === tick) continue;
       it.tick = tick;
       if (it.grass) this.shadeLeaves(it);
       else this.shade(it);
+    }
+    for (const b of this.batches ?? []) b.sync(this.castShadows !== false);
+  }
+}
+
+/**
+ * The share of a tree's leaf cards drawn at an (equivalent) distance d: all within 20 m, fewer
+ * further off (each card bigger), in steps of √2 (at least an eighth).
+ */
+export function leafShare(d) {
+  if (d < 20) return 1;
+  const f = Math.max(0.12, (20 / d) ** 1.5);
+  return Math.max(0.125, 2 ** (Math.round(Math.log2(f) * 2) / 2));
+}
+
+/** The size of the cells (m) the trees standing in one are drawn together in. */
+export const TREE_BATCH_CELL = 64;
+
+/** The trees of a renderer in batches: by their kind and the cell (TREE_BATCH_CELL) their foot is in. */
+function batchTrees(R, items) {
+  const by = new Map();
+  for (const it of items) {
+    if (it.grass || !it.foot) continue;
+    const key = `${it.t.species}|${Math.floor(it.foot[0] / TREE_BATCH_CELL)},${Math.floor(it.foot[2] / TREE_BATCH_CELL)}`;
+    (by.get(key) ?? by.set(key, []).get(key)).push(it);
+  }
+  return [...by.values()].map((list) => new TreeBatch(R, list));
+}
+
+/**
+ * The trees of one kind in one cell, drawn together: their bark segments one instanced draw, their
+ * leaf cards another (and the same again for the sun's shadow), where each tree was two of its own.
+ * Each tree keeps its own instanced meshes, off the scene, as the record its shading and its level
+ * of detail write to (render/pick.js picks on them); the batch copies them in when one has changed
+ * (`it.dirty`), each instance with its tree's foot and height (the wind) and its cards' scale. A tree
+ * that falls leaves its batch and is drawn on its own (it moves as one about the cut).
+ */
+export class TreeBatch {
+  constructor(R, members) {
+    this.members = members.slice();
+    const first = members[0];
+    const sp = first.t.species;
+    const windU = R.windU;
+    const segCap = members.reduce((s, it) => s + it.segMesh.instanceMatrix.count, 0);
+    const leafCap = members.reduce((s, it) => s + it.leafMesh.instanceMatrix.count, 0);
+    const make = (geo, mat, cap) => {
+      const g = geo.clone();
+      g.setAttribute('aTree', new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4));
+      g.setAttribute('aLeafS', new THREE.InstancedBufferAttribute(new Float32Array(cap).fill(1), 1));
+      const m = new THREE.InstancedMesh(g, mat, cap);
+      m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
+      m.castShadow = m.receiveShadow = true;
+      m.matrixAutoUpdate = false;
+      m.matrixWorldNeedsUpdate = true;
+      m.count = 0;
+      return m;
+    };
+    this.bark = make(first.geo, barkMaterial(sp, { ...windU }, true), segCap);
+    this.leaf = make(first.leafMesh.geometry, leafMaterial(sp, { ...windU, ...R.leafUniforms(sp) }, true), leafCap);
+    this.bark.userData.treeBatch = this.leaf.userData.treeBatch = this;
+    // (its bounds: its trees', with room for the wind)
+    const box = new THREE.Box3();
+    const s = new THREE.Sphere();
+    for (const it of members)
+      for (const m of [it.segMesh, it.leafMesh]) {
+        m.computeBoundingSphere();
+        if (m.boundingSphere) box.union(s.copy(m.boundingSphere).getBoundingBox(new THREE.Box3()));
+      }
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    sphere.radius += 1.5;
+    this.bark.boundingSphere = sphere;
+    this.leaf.boundingSphere = sphere.clone();
+    for (const it of members) it.batch = this;
+    R.group.add(this.bark, this.leaf);
+    this.stale = true;
+  }
+
+  /** A tree no longer drawn with these (fallen). */
+  remove(it) {
+    this.members = this.members.filter((m) => m !== it);
+    it.batch = null;
+    this.stale = true;
+  }
+
+  /** Copied again when a tree has changed; the leaves' shadow while one of them casts it. */
+  sync(shadows = true) {
+    let dirty = this.stale;
+    let leafShadow = false;
+    for (const it of this.members) {
+      if (it.dirty) dirty = true;
+      if (it.leafMesh.castShadow) leafShadow = true;
+    }
+    this.bark.castShadow = shadows;
+    this.leaf.castShadow = shadows && leafShadow;
+    if (dirty) this.pack();
+  }
+
+  /** The members' instances (bark: every segment; leaves: as many as each draws now) copied in. */
+  pack() {
+    this.stale = false;
+    const changed = [false, false];
+    [this.bark, this.leaf].forEach((B, j) => {
+      const M = B.instanceMatrix.array;
+      const C = B.instanceColor.array;
+      const T = B.geometry.attributes.aTree.array;
+      const S = B.geometry.attributes.aLeafS.array;
+      let n = 0;
+      let ch = false;
+      for (const it of this.members) {
+        it.dirty = false;
+        const src = j ? it.leafMesh : it.segMesh;
+        const cnt = j ? src.count : src.instanceMatrix.count;
+        const sm = src.instanceMatrix.array;
+        const sc = src.instanceColor.array;
+        const fx = it.foot[0], fy = it.foot[1], fz = it.foot[2], ht = it.TU.uHt.value, ls = it.leafS ?? 1;
+        // (written only where it differs: a tree shaded again as it was uploads nothing)
+        for (let k = 0; k < cnt; k++, n++) {
+          const a = n * 16, b = k * 16;
+          for (let e = 0; e < 16; e++)
+            if (M[a + e] !== sm[b + e]) {
+              M[a + e] = sm[b + e];
+              ch = true;
+            }
+          for (let e = 0; e < 3; e++)
+            if (C[n * 3 + e] !== sc[k * 3 + e]) {
+              C[n * 3 + e] = sc[k * 3 + e];
+              ch = true;
+            }
+          const t = n * 4;
+          if (T[t] !== fx || T[t + 1] !== fy || T[t + 2] !== fz || T[t + 3] !== ht || S[n] !== ls) {
+            T[t] = fx;
+            T[t + 1] = fy;
+            T[t + 2] = fz;
+            T[t + 3] = ht;
+            S[n] = ls;
+            ch = true;
+          }
+        }
+      }
+      if (B.count !== n) ch = true;
+      B.count = n;
+      if (ch) {
+        B.instanceMatrix.needsUpdate = true;
+        B.instanceColor.needsUpdate = true;
+        B.geometry.attributes.aTree.needsUpdate = true;
+        B.geometry.attributes.aLeafS.needsUpdate = true;
+      }
+      changed[j] = ch;
+    });
+    return changed;
+  }
+
+  dispose(group) {
+    for (const m of [this.bark, this.leaf]) {
+      group.remove(m);
+      m.geometry.dispose();
+      m.material.dispose();
+      m.dispose();
     }
   }
 }

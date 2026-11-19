@@ -201,3 +201,41 @@ test('quality presets: ordered, the low one cheap', () => {
   assert.equal(levelOf('auto'), null);
   assert.equal(AUTO_BEST, 1);
 });
+
+test('the surface shaded again within a budget a frame: a sweep goes on where it left off', () => {
+  const w = village();
+  const s = surfaceOf(w);
+
+  assert.ok(s.batches.length >= 2, `${s.batches.length} batches`);
+  // everything awake (rain on all of it): a sweep of one batch a frame at the smallest budget
+  s.shadeMs = -1;
+  const done = [];
+  for (let k = 0; k < s.batches.length + 2; k++) done.push(s.shade(k));
+  assert.equal(done[0], false, 'not all in one frame');
+  assert.ok(done.includes(true), 'the sweep comes round');
+  assert.equal(done.indexOf(true), s.batches.length - 1, 'one batch a frame, every batch once');
+  // a new mesh (shadeAll): all of it at once, whatever the budget
+  s.shadeAll = true;
+  assert.equal(s.shade(9), true);
+
+});
+
+test('a chunk meshed again: only its batch shaded with it, not the whole surface', () => {
+  const w = village();
+  const s = surfaceOf(w);
+  assert.ok(s.batches.length >= 2);
+  // the occupancy changes in one corner: that chunk meshed again
+  w.clearVoxel(w.idx(12, 5, 10));
+  w.rebuildLists();
+  s.lastHash = -1e9;
+  s.lastShade = performance.now() + 1e9; // (no sweep of the awake ones meanwhile)
+  const geo0 = s.batches.map((b) => b.mesh?.geometry);
+  const ver0 = s.batches.map((b) => b.mesh?.geometry.attributes.color.version);
+  s.update(1);
+  for (let k = 0; k < 20 && (s.chunks.some((c) => c.dirty) || s.shadeNew); k++) s.update(1);
+  const rebuilt = s.batches.filter((b, i) => b.mesh?.geometry !== geo0[i]).length;
+  const reshaded = s.batches.filter((b, i) => b.mesh?.geometry === geo0[i] && b.mesh.geometry.attributes.color.version !== ver0[i]).length;
+  assert.ok(rebuilt >= 1 && rebuilt < s.batches.length, `${rebuilt} of ${s.batches.length} batches rebuilt`);
+  assert.equal(reshaded, 0, 'the others not shaded again with it');
+  assert.ok(s.batches.every((b) => !b.mesh || b.shaded), 'every batch shaded');
+});

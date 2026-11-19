@@ -3,6 +3,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { doorGlassBroken } from '../sim/doors.js';
 import { raycastDrawn, nearestOf, toSim } from './pickThings.js';
+import { mergeByMaterial } from './mergeStatic.js';
 
 /**
  * Doors drawn as doors. A door is simulated as voxels (they burn, char, break,
@@ -58,6 +59,17 @@ function woodTexture() {
   return woodTex;
 }
 
+/** The size (m) of the cells the shut doors standing in one are drawn together in (DoorRenderer.batch). */
+export const DOOR_CELL = 96;
+/** A layer no camera draws: a batched door's own meshes there, still found by a click. */
+export const HIDDEN_LAYER = 30;
+const WHITE = new THREE.Color(1, 1, 1);
+
+/** Materials alike enough to draw together (their colour taken into the vertices). */
+function templateKey(m) {
+  return [m.type, m.map?.source?.uuid ?? '-', m.roughness, m.metalness, m.transparent ? m.opacity : 1, m.side, m.emissive?.getHexString() ?? ''].join('|');
+}
+
 export class DoorRenderer {
   constructor(scene) {
     this.group = new THREE.Group();
@@ -76,6 +88,7 @@ export class DoorRenderer {
   }
 
   setWorld(world) {
+    for (const b of this.batches?.values() ?? []) b.mesh.geometry.dispose();
     this.group.clear();
     this.items = [];
     this.world = world;
@@ -83,6 +96,119 @@ export class DoorRenderer {
       const it = this.build(world, d, k);
       if (it) this.items.push(it);
     });
+    this.batch();
+  }
+
+  /**
+   * The doors that stand shut and whole drawn together: per cell of DOOR_CELL m (96) and per kind of
+   * material, one mesh of all of them (each door's colour in its vertices). A city's hundreds of
+   * doors were each a few draws (forty, before their parts were merged), twice over with the sun's
+   * shadow. A door that opens, chars, loses its glass or goes leaves its batch (its vertices
+   * collapsed there) and is drawn by itself; its own meshes, kept on a layer no camera draws, are
+   * what a click finds.
+   */
+  batch() {
+    this.batches = new Map();
+    this.group.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(this.group.matrixWorld).invert();
+    const rel = new THREE.Matrix4();
+    const nm = new THREE.Matrix3();
+    const v = new THREE.Vector3();
+    const parts = new Map(); // key -> [{ it, mesh }]
+    for (const it of this.items) {
+      if (it.d.open || it.gone) continue;
+      it.batched = [];
+      const c = it.pivot.position;
+      const cell = `${Math.floor(c.x / DOOR_CELL)},${Math.floor(c.z / DOOR_CELL)}`;
+      it.leaf.traverse((m) => {
+        if (!m.isMesh || m.isInstancedMesh || !m.visible || Array.isArray(m.material)) return;
+        const key = cell + '|' + templateKey(m.material);
+        (parts.get(key) ?? parts.set(key, []).get(key)).push({ it, m });
+      });
+    }
+    for (const [key, list] of parts) {
+      let nv = 0;
+      let ni = 0;
+      for (const { m } of list) {
+        nv += m.geometry.attributes.position.count;
+        ni += m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count;
+      }
+      const pos = new Float32Array(nv * 3);
+      const nrm = new Float32Array(nv * 3);
+      const uv = new Float32Array(nv * 2);
+      const col = new Float32Array(nv * 3);
+      const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+      let v0 = 0;
+      let i0 = 0;
+      const ranges = [];
+      for (const { it, m } of list) {
+        const g = m.geometry;
+        const P = g.attributes.position, N = g.attributes.normal, T = g.attributes.uv, C = g.attributes.color;
+        rel.multiplyMatrices(inv, m.matrixWorld);
+        nm.getNormalMatrix(rel);
+        const mc = m.material.color ?? WHITE;
+        for (let k = 0; k < P.count; k++) {
+          const o = v0 + k;
+          v.fromBufferAttribute(P, k).applyMatrix4(rel);
+          pos.set([v.x, v.y, v.z], o * 3);
+          if (N) {
+            v.fromBufferAttribute(N, k).applyMatrix3(nm).normalize();
+            nrm.set([v.x, v.y, v.z], o * 3);
+          }
+          if (T) uv.set([T.getX(k), T.getY(k)], o * 2);
+          col.set([mc.r * (C ? C.getX(k) : 1), mc.g * (C ? C.getY(k) : 1), mc.b * (C ? C.getZ(k) : 1)], o * 3);
+        }
+        const flip = rel.determinant() < 0;
+        if (g.index) {
+          const I = g.index.array;
+          for (let k = 0; k < g.index.count; k += 3) {
+            idx[i0 + k] = I[k] + v0;
+            idx[i0 + k + 1] = I[k + (flip ? 2 : 1)] + v0;
+            idx[i0 + k + 2] = I[k + (flip ? 1 : 2)] + v0;
+          }
+          i0 += g.index.count;
+        } else {
+          for (let k = 0; k < P.count; k++) idx[i0 + k] = v0 + k;
+          i0 += P.count;
+        }
+        ranges.push({ it, start: v0, count: P.count });
+        v0 += P.count;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      geo.computeBoundingSphere();
+      const src = list[0].m.material;
+      const mat = src.clone();
+      mat.vertexColors = true;
+      mat.color?.setRGB(1, 1, 1);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = list.some(({ m }) => m.castShadow);
+      mesh.receiveShadow = true;
+      mesh.matrixAutoUpdate = false;
+      mesh.matrixWorldNeedsUpdate = true;
+      mesh.userData.doorBatch = true;
+      this.group.add(mesh);
+      const b = { key, mesh, ranges };
+      this.batches.set(key, b);
+      for (const r of ranges) r.it.batched.push({ b, start: r.start, count: r.count });
+      for (const { m } of list) m.layers.set(HIDDEN_LAYER);
+    }
+  }
+
+  /** A door out of its batch: its vertices there collapsed, its own meshes drawn again. */
+  unbatch(it) {
+    if (!it.batched) return;
+    for (const { b, start, count } of it.batched) {
+      const P = b.mesh.geometry.attributes.position;
+      P.array.fill(0, start * 3, (start + count) * 3);
+      P.needsUpdate = true;
+    }
+    it.batched = null;
+    it.leaf.traverse((m) => m.isMesh && m.layers.set(0));
   }
 
   /** The door's box, the axis it is thin along, what it is made of. */
@@ -146,6 +272,9 @@ export class DoorRenderer {
         o.receiveShadow = true;
       }
     });
+    // (its boards, straps, rivets and hinges one mesh per material: ~40 draws were a door; the
+    // glass kept apart, it goes when it breaks)
+    mergeByMaterial(leaf, new Set(parts?.glass ?? []));
     this.group.add(pivot);
     // hide the voxels it stands for
     for (const i of d.voxels) w.flags[i] |= F_HIDDEN;
@@ -203,18 +332,20 @@ export class DoorRenderer {
     const tex = woodTexture();
     const n = Math.max(3, Math.round(W / 0.15));
     const pw = W / n;
-    const mats = [];
+    // (one material for all its planks: each plank's tone in its vertex colours, its own piece
+    // of the grain in its UVs; a material and a texture each made every plank a draw of its own)
+    const mat = new THREE.MeshStandardMaterial({ map: tex ?? null, color: 0xffffff, vertexColors: true, roughness: 0.85 });
+    const mats = [mat];
     for (let k = 0; k < n; k++) {
       const tone = 0.78 + 0.3 * Math.random();
-      const mat = new THREE.MeshStandardMaterial({ map: tex ?? null, color: new THREE.Color(0.82 * tone, 0.72 * tone, 0.62 * tone), roughness: 0.85 });
-      if (tex) {
-        mat.map = tex.clone();
-        mat.map.needsUpdate = true;
-        mat.map.offset.set(Math.random(), Math.random());
-        mat.map.repeat.set(0.4, H / 2);
-      }
-      mats.push(mat);
-      this.box(leaf, mat, pw - 0.008, H - 0.01, T * (0.92 + Math.random() * 0.1), pw * (k + 0.5), H / 2, 0);
+      const m = this.box(leaf, mat, pw - 0.008, H - 0.01, T * (0.92 + Math.random() * 0.1), pw * (k + 0.5), H / 2, 0);
+      const g = m.geometry;
+      const cols = new Float32Array(g.attributes.position.count * 3);
+      for (let i = 0; i < cols.length; i += 3) cols.set([0.82 * tone, 0.72 * tone, 0.62 * tone], i);
+      g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      const ou = Math.random(), ov = Math.random();
+      const uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.4 + ou, uv.getY(i) * (H / 2) + ov);
     }
     // wrought-iron straps across, with rivets; strap hinges on the hinge side
     for (const y of [0.25, H * 0.5, H - 0.25]) {
@@ -322,6 +453,8 @@ export class DoorRenderer {
       const want = d.open ? -1.55 : 0;
       it.angle += (want - it.angle) * Math.min(1, dt * 5);
       it.leaf.rotation.y = it.angle;
+      // (swinging: drawn by itself from now on)
+      if (it.batched && (d.open || Math.abs(it.angle) > 1e-4)) this.unbatch(it);
       // burnt or blown away for the most part: show what is left of the voxels instead
       if (!d.open) {
         // (a door that was shut again has its voxels back: drawn by this, not as voxels)
@@ -337,6 +470,7 @@ export class DoorRenderer {
             ch += w.char[i];
           }
         if (left < it.n0 * 0.75) {
+          this.unbatch(it);
           it.gone = true;
           it.pivot.visible = false;
           for (const i of d.voxels) if (w.mat[i]) w.flags[i] &= ~F_HIDDEN;
@@ -344,11 +478,14 @@ export class DoorRenderer {
           continue;
         }
         const dark = 1 - 0.8 * (left ? ch / left : 0);
+        const broken = it.glassMeshes.length > 0 && doorGlassBroken(w, it.k);
+        // (charring or its glass gone: drawn by itself, its own colour, from now on)
+        if (it.batched && (dark < 0.995 || broken)) this.unbatch(it);
         for (const m of it.mats) {
           m.userData.base ??= m.color.clone();
           m.color.copy(m.userData.base).multiplyScalar(dark);
         }
-        for (const g of it.glassMeshes) g.visible = !doorGlassBroken(w, it.k);
+        for (const g of it.glassMeshes) g.visible = !broken;
       }
     }
   }

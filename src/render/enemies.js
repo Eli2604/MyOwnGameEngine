@@ -30,6 +30,41 @@ import { BOARD, SIT_DUCK } from '../sim/occupants.js';
  */
 export const FIGURE_LOD = { radius: 0.9, levels: [120, 40, 12], rates: [1, 2, 4, 8], small: 0.08 };
 
+/**
+ * Beyond this (m from the camera; in, out: the hysteresis) a city's people, a crowd, the police
+ * are drawn as the far crowd is (render/crowdFigures.js: one instanced draw for all of them) and
+ * not as full figures (ten draws or more each, twice with the shadow): at 25 m a figure is ~60 px
+ * tall and the instanced one, in his outfit's colours and walk, reads the same. Soldiers (their
+ * rifles, their kit), and anyone held, aboard, burning or luring, stay full figures.
+ */
+export const FIGURE_FAR = { in: 23, out: 27 };
+const CROWD_OUTFITS = new Set(['civilian', 'police', 'riotPolice', 'rioter']);
+/** Drawn as the far crowd is, when far enough. */
+export function crowdDrawable(e) {
+  if (e.held || e.devoured || e.aboard != null || e.onFire > 0 || e.state === 'lure' || e.droneStage) return false;
+  return !!(e.civilian || e.actTask === 'city' || e.rioter || e.role === 'police' || e.role === 'riot' || CROWD_OUTFITS.has(e.outfit?.id));
+}
+/** The people split: those drawn as full figures, those as the far crowd (fullOnes: who was full, for the hysteresis). */
+export function splitFar(list, dist, fullOnes) {
+  const full = [];
+  const far = [];
+  for (const e of list) {
+    if (!dist || !crowdDrawable(e)) {
+      full.push(e);
+      continue;
+    }
+    const was = fullOnes.has(e);
+    if (dist(e) < (was ? FIGURE_FAR.out : FIGURE_FAR.in)) {
+      full.push(e);
+      fullOnes.add(e);
+    } else {
+      far.push(e);
+      fullOnes.delete(e);
+    }
+  }
+  return { full, far };
+}
+
 /** What the level of detail switches on a figure: its small parts and its shadow casters. */
 /**
  * A man aboard a helicopter (ai/helicopter.js placeCrew: e.frame its axes, e.seatYaw his heading in
@@ -624,9 +659,12 @@ export class EnemyRenderer {
       });
       this.viz ??= new SquadViz(this.scene);
     }
-    // who has a figure; those still waiting for theirs drawn as the far crowd is (render/crowdFigures.js)
+    // who has a figure; those still waiting for theirs drawn as the far crowd is (render/crowdFigures.js),
+    // and so are the people of a city or a crowd beyond FIGURE_FAR (their figures given back)
     const cam = lod.cam;
-    const { waiting } = this.pool.assign(list, cam ? (e) => Math.hypot(e.p[0] - cam[0], e.p[1] - cam[1], e.p[2] - cam[2]) : null);
+    const dist = cam ? (e) => Math.hypot(e.p[0] - cam[0], e.p[1] - cam[1], e.p[2] - cam[2]) : null;
+    const { full, far } = splitFar(list, dist, (this.fullOnes ??= new WeakSet()));
+    const { waiting } = this.pool.assign(full, dist);
     list.forEach((e, k) => {
       const f = this.pool.of(e);
       if (!f) return;
@@ -638,7 +676,7 @@ export class EnemyRenderer {
         u.value = [M.boots, M.legs, M.body, M.wet];
       }
     });
-    this.standIns(waiting, time);
+    this.standIns(far.length ? waiting.concat(far) : waiting, time);
     // weapon lights and hand torches: the pool's few spot lights to the ones that matter most
     this.flashPool.update(list.map((e) => {
       const f = this.pool.of(e);

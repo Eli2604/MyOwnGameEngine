@@ -10,6 +10,7 @@ import { FloatRenderer } from './floats.js';
 import { TorchRenderer } from './torches.js';
 import { DoorRenderer } from './doors.js';
 import { F_HIDDEN } from '../sim/world.js';
+import { mergeByMaterial, freezeMatrices } from './mergeStatic.js';
 
 /**
  * The places of a world you are not in, drawn as they are (the island seen from the flight deck:
@@ -77,10 +78,14 @@ export class PlaceScenery {
         }
         if (!it) {
           it = { name, world: z.world, group: new THREE.Group(), state: {}, sea: z.sea ?? 0, coarse: null, objects: null, full: null, used: { objects: 0, full: 0 } };
+          it.group.matrixAutoUpdate = false; // (moved only when its offset changes: below)
           this.group.add(it.group);
           this.items.set(name, it);
         }
-        it.group.position.set(...z.offset);
+        if (it.group.position.x !== z.offset[0] || it.group.position.y !== z.offset[1] || it.group.position.z !== z.offset[2]) {
+          it.group.position.set(...z.offset);
+          it.group.updateMatrix();
+        }
         // (drawn as it looks at any distance its level allows: far off the places overlay
         // outlines it instead of filling its box, render/places.js; only its stand-in gives way)
         this.place(it, z, view, dt);
@@ -191,6 +196,7 @@ export class PlaceScenery {
       c.mesh = mesh;
       c.ready = true;
       it.group.add(mesh);
+      freezeMatrices(it.group, new Set(it.group.children.filter((o) => o !== mesh)));
     }, () => it.coarse === c));
   }
 
@@ -200,6 +206,7 @@ export class PlaceScenery {
     it.group.add(ob.group);
     const w = it.world;
     const alive = () => it.objects === ob;
+    let turning = new Set();
     this.jobs.push(
       (function* () {
         // (TreeRenderer.setWorld bumps the world's geometry version: that is ours, not a change)
@@ -210,7 +217,17 @@ export class PlaceScenery {
         ob.props.setWorld(w);
         yield;
         if (!alive()) return;
+        // (frozen: each prop's parts one mesh per kind of material, their colours in the vertices
+        // (a church of parts each its own material to char by itself), all but what turns)
+        turning = new Set(ob.props.spin.map((s) => s.o));
+        for (const o of ob.props.group.children) mergeByMaterial(o, turning, { template: true });
+        yield;
+        if (!alive()) return;
         ob.trees = new TreeRenderer(ob.group);
+        // (frozen: shaded once, not twice a second; no shadows from a place you are not in)
+        ob.trees.frozen = true;
+        ob.trees.castShadows = false;
+        ob.trees.grassCell = 48;
         ob.trees.setWorld(w);
         w.geomVersion = v;
         yield;
@@ -223,6 +240,11 @@ export class PlaceScenery {
         ob.waterworks.setWorld(w);
         ob.floats = new FloatRenderer(ob.group);
         ob.floats.setWorld(w);
+        // (its props and trees stand still: their matrices not composed again every frame)
+        ob.group.updateMatrixWorld(true);
+        freezeMatrices(ob.props.group, turning);
+        freezeMatrices(ob.trees.group, new Set(ob.trees.fur?.meshes ?? []));
+        for (const g of [ob.group, ob.props.group, ob.trees.group]) g.matrixAutoUpdate = false;
         ob.ready = true;
       })(),
     );
@@ -241,6 +263,7 @@ export class PlaceScenery {
         f.voxels.setWorld(w);
         f.voxels.update(0);
         finishStatic(f.voxels.mesh);
+        if (f.voxels.mesh) freezeMatrices(f.group, new Set(f.group.children.filter((o) => o !== f.voxels.mesh)));
         yield;
         if (!alive()) return;
         f.torches = new TorchRenderer(f.group);

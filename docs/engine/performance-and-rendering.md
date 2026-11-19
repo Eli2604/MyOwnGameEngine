@@ -322,9 +322,97 @@ for that frame. So (render/enemies.js, render/figurePool.js, render/crowdFigures
   meshes within ~6 m (at most `lod.budgets.character`), the 'low' meshes without small gear to
   ~18 m, the animation every 2nd, 4th, 8th frame further off, no shadow when tiny, not drawn out
   of view.
+- **Beyond ~25 m the people of a city or a crowd are the far crowd too** (`FIGURE_FAR`, render/
+  enemies.js `splitFar`): a person of the world (a resident near the focus, the police, a riot's
+  people) further than that is drawn as the instanced human, his full figure given back to the
+  pool; soldiers (their rifles, their kit), and anyone held, aboard, burning or luring, stay full.
 - Tests: test/crowdDraw.test.js (the far people one instance each in their outfit's colours and
   walk phases; the far figure matching the full one; the build budget, the nearest first; pooled
-  figures reused and made over, forgetting the last one they drew).
+  figures reused and made over, forgetting the last one they drew); test/drawCalls.test.js (who is
+  drawn far, nobody missing, the hysteresis).
+
+## Draw calls: what a frame costs the CPU
+
+On integrated graphics through ANGLE (Intel UHD, D3D11) every draw call costs ~40–70 µs of CPU
+(three.js's uniforms and state, the driver), whatever its size: the Fantasy village at street
+level was ~3 300 draw calls a frame on the high preset (1 650 on low) and 140 ms, while its world
+surface is 21 draws. What drew them, and what draws them now:
+
+- **Trees** (render/trees.js `TreeBatch`): each tree was two draws (bark, leaf cards) and its own
+  material; the trees of one kind in a 64 m cell are now one instanced draw for the bark and one
+  for the leaves, each instance carrying its tree's foot and height (the wind) and its cards'
+  scale. Each tree keeps its own instanced meshes off the scene as the record its shading and
+  level of detail write to (and render/pick.js picks on); the batch copies them in only when one
+  has changed, writing only what differs (a tree shaded again as it was uploads nothing). Leaf
+  detail by distance in steps of √2 (`leafShare`), so a batch is packed again only when a tree
+  changes step. A felled tree leaves its batch. Trees are shaded each on its own beat, not all in
+  one frame; a place you are not in (render/scenery.js) is shaded once. The great forest seen from
+  the village was 650 draws, now ~10.
+- **Animals** (render/animals.js `mergeCreature`; render/dogs.js uses it too): a creature was 22–32
+  meshes (each part, each part's fur shells). Its parts stay where they are in its hierarchy,
+  posed as before, but are bones now (not drawn): one skinned mesh for all its fur (every shell of
+  it one instanced draw; each part's fur length, pattern and strands by vertex), one for a bird's
+  feathers, one for its plain parts (colours, roughness, glow by vertex), one for the small parts
+  given up far off; one skeleton. A cat is 2 draws, a bird 4. Culled by a sphere round the creature
+  (the shells were drawn wherever it was); out of view it is neither posed nor its matrices
+  updated. Shells by distance: 8, 4, 2 (`SHELL_LOD`); no shadow from mice, from birds beyond 12 m,
+  from anything beyond 30 m.
+- **Doors** (render/doors.js): a door was ~40 meshes (each plank its own material and texture);
+  its parts are merged by material (render/mergeStatic.js `mergeByMaterial`), a plank door's
+  planks one material (tones in the vertex colours, the grain in the UVs), and the shut ones are
+  drawn together per 96 m cell and kind of material (their colours in the vertices). A door that
+  opens, chars or loses its glass leaves its batch (collapsed there) and is drawn by itself; its
+  own meshes, kept on a layer no camera draws (`HIDDEN_LAYER`), are what a click finds. The city's
+  doors were 6 600 draws a frame at street level on high (with the shadow and the mirror); 42 now.
+- **A place you are not in** (render/scenery.js): its props merged by material (all but what
+  turns), its trees batched and shaded once, its matrices frozen (its group moved only when its
+  offset changes).
+- **The ambient occlusion from the scene's own depth** (render/post.js): GTAO drew the whole scene
+  a second time for its normals, and as three.js draws the shadow maps in every `render` of a
+  scene with lights, the sun's shadow a second time with it. It now reads the depth texture of the
+  composer's target the scene was drawn into (the normals reconstructed from it).
+- **The water's mirror leaves out what does not show in it** (`view.mirrorSkip`): animals, doors,
+  litter, blood, marks, flowers, debris, furniture, windows, what is under the water (sea life,
+  dolphins). Never a light: the mirror is drawn with the frame's lights, or three.js looks every
+  material's program up again twice a frame.
+- **The world surface's shading** (render/worldSurface.js) is no draw call but was the great
+  forest's biggest CPU cost: every batch of the surface was shaded again whenever any chunk was
+  meshed, and with every block awake (rain on all of it) the whole surface every 60 ms in one
+  frame. Now a chunk meshed again has its own batch shaded with it, and a sweep of the awake ones
+  goes on over frames within `shadeMs` (3 ms) a frame, where it left off. Trees are shaded from
+  their voxels twice a second close by, every 2 s to 80 m, every 5 s beyond, and they and the
+  grass upload only what changed (each chunk of grass was uploaded whole twice a second).
+- **Matrices** (render/view.js `skipHiddenMatrices`, `lazyMatrices`): three.js composes every
+  object's matrix every frame, and an object it composed forces everything below it to be
+  multiplied again; the scene and the root (which never move) forced all of it. They, and a
+  renderer's group while it stands still, are no longer composed; what is hidden directly in a
+  renderer's group (the helicopters', tank's and flights' pools: 1 500 objects in the village,
+  none in use; an animal out of view) is not updated at all while hidden, and all of it again the
+  frame it is shown. A matrix set by hand must be flagged (`matrixWorldNeedsUpdate`) as three.js
+  asks: nothing above it forces it any more.
+
+The view's frame alone (`view.render` and `gl.finish`, 24 frames: median, and the fastest in
+brackets; the machine was shared, so the medians wander), at 1280×720 on Intel UHD:
+
+| Scene | draw calls high | ms high | draw calls low | ms low |
+| --- | --- | --- | --- | --- |
+| Village street (22, 5.2, 8), before | 3 191 | 108 (98) | 857 | 48 (29) |
+| Village street, after | 479 | 63 (21) | 300 | 24 (12) |
+| City street (a resident's place), before | 7 298 | 162 (132) | 4 332 | 71 (46) |
+| City street, after | 315 | 52 (22) | 197 | 24 (13) |
+| Great forest (its view), before | 5 408 | 294 (215) | 2 601 | 136 (110) |
+| Great forest, after | 636 | 141 (103) | 380 | 50 (35) |
+
+The great forest is now held by its triangles (6 M at high: the leaf cards) and the simulation,
+not its draw calls.
+
+Measure with the view's debug hook (`window.__fs.view`): `renderer.info.render.calls` after
+`view.render(...)` with `info.autoReset` off, per renderer by wrapping `renderer.renderBufferDirect`
+and climbing each drawn object's parents to the view's renderer that owns it.
+Tests: test/drawCalls.test.js (a creature merged into a few draws, every skinned vertex where its
+part puts it, inside its bounds; the animals drawn for the world's list, shells and shadows by
+distance; dogs; trees batched per kind and cell, packed as they change, a felled one alone; doors
+merged and batched, one that opens or chars alone; the far people).
 
 ## Shader compiles: lights and shadows fixed from the start
 

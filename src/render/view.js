@@ -95,6 +95,29 @@ function showShadow(l, on) {
   l.shadow.autoUpdate = on;
 }
 
+/**
+ * An object whose matrices (its own and all under it) are not updated while it is hidden, and
+ * all of them again the frame it is shown (View.skipHiddenMatrices). three.js goes down every
+ * child every frame, drawn or not; matrixWorldAutoUpdate does not stop it.
+ */
+const LAZY = new WeakSet();
+const updateMatrixWorld = THREE.Object3D.prototype.updateMatrixWorld;
+export function lazyMatrices(o) {
+  if (LAZY.has(o) || o.isLight || o.isCamera) return;
+  LAZY.add(o);
+  o.updateMatrixWorld = function (force) {
+    if (!this.visible) {
+      this.userData.matricesStale = true;
+      return;
+    }
+    if (this.userData.matricesStale) {
+      this.userData.matricesStale = false;
+      force = true;
+    }
+    updateMatrixWorld.call(this, force);
+  };
+}
+
 /** Owns the three.js scene and all renderers of the simulation state. */
 export class View {
   constructor(canvas) {
@@ -1026,6 +1049,75 @@ export class View {
     }
   }
 
+  /**
+   * What the water's mirror (render/waterMirror.js) leaves out: small things, and what is under
+   * the water (its near plane is the water's: drawn for nothing). Each was a draw call or many, in a
+   * mirror drawn at half the size and rippled, where a pigeon or a door's hinge does not show.
+   */
+  mirrorSkip() {
+    const L = (this._mirrorSkip ??= []);
+    L.length = 0;
+    // (never a light: the lights the mirror is drawn with must be the frame's, or every material's
+    // program is looked up again twice a frame, three.js's lights state changing; a group with a
+    // light in it is left out by its other parts)
+    // (which have one: looked again every 120 frames)
+    if (!this._litCache || ++this._litAge > 120) {
+      this._litCache = new Map();
+      this._litAge = 0;
+    }
+    const lit = (o) => {
+      let l = this._litCache.get(o);
+      if (l === undefined) {
+        l = false;
+        o.traverse((c) => (l ||= !!c.isLight));
+        this._litCache.set(o, l);
+      }
+      return l;
+    };
+    const add = (o) => {
+      if (o.isLight) return;
+      if (!lit(o)) L.push(o);
+      else for (const c of o.children) add(c);
+    };
+    for (const r of [this.animals, this.doors, this.litter, this.blood, this.markers, this.groundMarks, this.flowersR, this.debris, this.furnitureR, this.windowsR, this.seaLife, this.cetaceans, this.sandR, this.shards, this.webs])
+      for (const k of ['group', 'mesh', 'points', 'root']) if (r?.[k]?.isObject3D) add(r[k]);
+    return L;
+  }
+
+  /**
+   * What is hidden has its matrices left alone: three.js composes every object's matrix every
+   * frame, drawn or not, and the renderers' pools (a helicopter's tracers, a tank's puffs, a
+   * flight's jets: 1 500 objects in the village, none in use) were most of it. The renderers'
+   * groups and what is directly under them: not updated while hidden, again from the frame they
+   * are shown (set here, after the updates, before anything is drawn).
+   */
+  skipHiddenMatrices() {
+    // (three.js forces the whole tree below an object whose matrix it composed: the scene, the
+    // root and a renderer's group, none of which moves, are not composed, only what is in them)
+    if (this.scene.matrixAutoUpdate || this.root.matrixAutoUpdate) {
+      this.scene.matrixAutoUpdate = this.root.matrixAutoUpdate = false;
+      this.scene.updateMatrix();
+      this.root.updateMatrix();
+    }
+    for (const g of this.root.children) {
+      lazyMatrices(g);
+      const p = g.position, q = g.quaternion, s = g.scale;
+      const still = p.x === 0 && p.y === 0 && p.z === 0 && q.x === 0 && q.y === 0 && q.z === 0 && q.w === 1 && s.x === 1 && s.y === 1 && s.z === 1;
+      const M = (this._stillGroups ??= new WeakSet());
+      if (still && g.matrixAutoUpdate) {
+        g.matrixAutoUpdate = false;
+        g.updateMatrix();
+        M.add(g);
+      } else if (!still && M.has(g)) {
+        // (moved after all: composed every frame again)
+        g.matrixAutoUpdate = true;
+        g.updateMatrix();
+        M.delete(g);
+      }
+      if (g.visible) for (const c of g.children) lazyMatrices(c);
+    }
+  }
+
   render(dt, sim) {
     const stats = sim.stats;
     this.governQuality();
@@ -1140,6 +1232,7 @@ export class View {
     this.ossuary.update(this.time, this.root.worldToLocal(this._camLocal.copy(this.camera.position)));
     this.updateFlash(dt);
     this.updateBolts();
+    this.skipHiddenMatrices();
     const r = this.renderer;
     const useVolume = volumetric && this.smoke.enabled;
     let aoDepth = null;

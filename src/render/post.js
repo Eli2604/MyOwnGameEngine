@@ -16,7 +16,9 @@ import { Pass } from 'three/addons/postprocessing/Pass.js';
  *   overlay   the flames, sparks and spray (the view's overlay scene) over it: before the bloom,
  *             so fire glows. Right after the scene they test the scene's own depth buffer; after
  *             the ambient occlusion (its pass swaps the targets) they test GTAO's depth texture
- *   ao        GTAO: the light that reaches a crevice, a corner, under the eaves is less
+ *   ao        GTAO: the light that reaches a crevice, a corner, under the eaves is less. From the
+ *             scene's own depth (the target's depth texture; the normals from it): the scene is
+ *             not drawn a second time for its normals, which doubled the frame's draw calls
  *   bloom     what is brighter than white bleeds light round it (UnrealBloom, from the HDR)
  *   output    tone mapping (the renderer's: ACES filmic) and sRGB
  *   grade     a gentle grade: contrast, saturation, warm lights against cool shadows, a vignette
@@ -43,13 +45,19 @@ export class PostFX {
     const ao = new GTAOPass(scene, camera, size.x, size.y);
     ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.5, thickness: 1.2, distanceFallOff: 1, scale: 1.25, samples: 12 });
     ao.blendIntensity = 0.85;
-    // flames, glows and other see-through billboards are no surfaces: keep them out of the AO
-    ao.overrideVisibility = function () {
-      const cache = this._visibilityCache;
-      this.scene.traverse((o) => {
-        cache.set(o, o.visible);
-        if (o.isPoints || o.isLine || o.isSprite || o.userData.noAO) o.visible = false;
-      });
+    // its depth: the scene's own, as drawn into the composer's target (two targets, swapped by
+    // the passes: the one the scene was drawn into this frame, taken as it comes)
+    for (const t of [composer.renderTarget1, composer.renderTarget2]) t.depthTexture = new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType);
+    ao.setGBuffer(composer.renderTarget2.depthTexture);
+    const aoRender = ao.render.bind(ao);
+    ao.render = (renderer, writeBuffer, readBuffer, dt, mask) => {
+      const d = readBuffer.depthTexture;
+      if (d && ao.depthTexture !== d) {
+        ao.depthTexture = d;
+        ao.gtaoMaterial.uniforms.tDepth.value = d;
+        ao.pdMaterial.uniforms.tDepth.value = d;
+      }
+      aoRender(renderer, writeBuffer, readBuffer, dt, mask);
     };
     this.ao = ao;
     composer.addPass(ao);

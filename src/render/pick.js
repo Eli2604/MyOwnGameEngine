@@ -70,7 +70,12 @@ export function pickScene(raycaster, { world, root, voxels, surface = null, draw
       [it.leafMesh, (k) => it.leaves?.[Math.floor(k / (it.cards || 1))] ?? -1],
     ];
     for (const [mesh, voxelOf] of parts) {
-      if (!mesh || !shown(mesh)) continue;
+      if (!mesh) continue;
+      // (a tree drawn in a batch, render/trees.js TreeBatch: its own meshes are off the scene, in the trees' frame)
+      if (!mesh.parent && trees.group) {
+        if (!shown(trees.group)) continue;
+        mesh.matrixWorld.copy(trees.group.matrixWorld);
+      } else if (!shown(mesh)) continue;
       for (const hit of raycaster.intersectObject(mesh, false)) {
         const v = voxelOf(hit.instanceId);
         if (v < 0 || (world && !world.mat[v])) continue; // (burnt away: drawn no more)
