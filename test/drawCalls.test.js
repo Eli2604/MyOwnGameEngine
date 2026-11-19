@@ -85,3 +85,21 @@ test('the animals drawn: one figure for every animal of the world in sight, fewe
   // draws in all: a handful each
   assert.ok(drawn(root) <= 3 * 5, `${drawn(root)} draws for 3 animals`);
 });
+
+test('a working dog merged as the animals are: its fur one draw, its parts where they were', async () => {
+  const { buildDog, DogRenderer } = await import('../src/render/dogs.js');
+  const { BREEDS } = await import('../src/models/dog.js');
+  for (const breed of Object.keys(BREEDS)) {
+    const F = buildDog(breed, 1);
+    const before = drawn(F.root);
+    mergeCreature(F);
+    const after = drawn(F.root);
+    assert.ok(after <= 4 && after * 5 <= before, `${breed}: ${before} -> ${after}`);
+    assert.ok(F.shells.length === 1 && F.shells[0].geometry.instanceCount > 1, 'its fur: shells in one instanced draw');
+  }
+  const root = new THREE.Group();
+  const R = new DogRenderer(root);
+  const dogs = [{ breed: Object.keys(BREEDS)[0], p: [0, 0, 0], yaw: 0, anim: 'walk', speed: 1 }];
+  R.update({ dogs }, 0, 0.016);
+  assert.equal(R.figs.size, 1);
+});

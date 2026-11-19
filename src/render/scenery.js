@@ -10,6 +10,7 @@ import { FloatRenderer } from './floats.js';
 import { TorchRenderer } from './torches.js';
 import { DoorRenderer } from './doors.js';
 import { F_HIDDEN } from '../sim/world.js';
+import { mergeByMaterial } from './mergeStatic.js';
 
 /**
  * The places of a world you are not in, drawn as they are (the island seen from the flight deck:
@@ -124,9 +125,6 @@ export class PlaceScenery {
     if (it.objects) it.objects.group.visible = !!objects;
     it.shows = !!(full || coarse);
     it.group.visible = it.shows;
-    // (a place seen from afar has no ambient occlusion to speak of: the AO's radius is a hand's
-    // breadth, under a pixel there; left out of its pass, render/post.js, a draw or hundreds less)
-    it.group.userData.noAO = lv >= 1;
     if (full) this.stats.full++;
     if (coarse) this.stats.coarse++;
     if (!it.shows) return;
@@ -211,6 +209,11 @@ export class PlaceScenery {
         ob.props.sunLight = null; // (stained glass: lit as by a steady sun, not the active place's light)
         ob.props.sunDir = new THREE.Vector3(...(w.sunDir ?? view.sunDir ?? [0.6, 1.2, 0.4])).normalize();
         ob.props.setWorld(w);
+        yield;
+        if (!alive()) return;
+        // (frozen: each prop's parts one mesh per material, all but what turns: a radar, a wheel)
+        const turning = new Set(ob.props.spin.map((s) => s.o));
+        for (const o of ob.props.group.children) mergeByMaterial(o, turning);
         yield;
         if (!alive()) return;
         ob.trees = new TreeRenderer(ob.group);

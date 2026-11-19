@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf, slither, wingbeat } from '../sim/animals.js';
+import { lod as detail } from './lod.js';
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -1544,8 +1545,14 @@ export class AnimalRenderer {
         }
         this.parent.add(F.root);
         this.figs.set(a, F);
+        F.radius = F.merged?.[0]?.boundingSphere?.radius ?? 1;
       }
-      F.root.visible = true;
+      // out of the view: not posed, its matrices not updated, not drawn (render/lod.js: the
+      // view's frustum, as the figures are culled; none in a test without one)
+      const out = !F.world && detail.inView && !detail.inView(a.p[0], a.p[1], a.p[2], F.radius);
+      F.root.visible = !out;
+      F.root.matrixWorldAutoUpdate = !out;
+      if (out) continue;
       // (fewer shells of fur, and no shadow, the farther off)
       const lod = animalLod(d);
       if (F.lod !== lod) {
@@ -1553,8 +1560,6 @@ export class AnimalRenderer {
         for (const m of F.shells) setShells(m, SHELL_LOD[lod]);
         for (const m of F.casters) m.castShadow = lod < 2 && !(kind === 'mouse' || (kind === 'bird' && lod > 0));
         for (const m of F.details ?? []) m.visible = lod < 2;
-        // (far off, too small for the ambient occlusion's pass: render/post.js)
-        F.root.userData.noAO = lod === 2;
       }
       if (F.world) {
         // (a snake: its body in the world's frame, rebuilt along where it lies)
@@ -1744,7 +1749,7 @@ export function mergeCreature(F) {
       geo.setAttribute('aFurB', new THREE.BufferAttribute(B, 2));
       geo.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, k) => k / (SHELLS - 1)), 1));
       geo.instanceCount = SHELLS;
-      material = furMaterial(list[0].material.userData.fur.coat, 0, 0, {}, true);
+      material = list[0].material.userData.mergedMaterial?.() ?? furMaterial(list[0].material.userData.fur.coat, 0, 0, {}, true);
     } else if (kind === 'feather') {
       geo.setAttribute('aFeat', new THREE.BufferAttribute(A, 4));
       const fe = list[0].material.userData.feather;
