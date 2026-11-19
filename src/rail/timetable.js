@@ -36,7 +36,7 @@ export const SETS = 2;
 /** The least time between a train's arrival and its next departure (s): the passengers off and on. */
 export const DWELL_MIN = 45;
 /** Recovery time added to the run (s) before it is rounded up to the half minute. */
-export const RECOVERY = 15;
+export const RECOVERY = 6;
 
 /** The clock time of departure slot g (g: N_DEPS a day from day 0's first). */
 export const depAt = (g) => Math.floor(g / N_DEPS) * DAY + DAY_DEPS[((g % N_DEPS) + N_DEPS) % N_DEPS];
