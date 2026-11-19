@@ -26,6 +26,17 @@ From [PLAN3](plans/PLAN3.md):
   empty); the residents do not yet use the seats and beds src/city/furnish.js lays out
   (`world.seats`: their spots come from the rooms' rectangles, src/city/indoor.js `spotIn`).
   [PLAN3 phase AH](plans/PLAN3.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
+- **AI — crashes and the seated driver, what is left**: getting out of a car (there is no clip for
+  an AI driver getting out: sim/occupants.js has only the way in); a tank commander standing in his
+  open hatch; in the plain car (models/car.js) a seated man's feet go into its dashboard; on the test
+  track the SUV reaches the wall at ~10 m/s, not the 16 m/s its ram waypoint asks for (the crash and
+  the ejection are tuned to what it does reach).
+  [PLAN3 phase AI](plans/PLAN3.md#phase-ai--crashes-and-the-seated-driver)
+- **AJ — police and riots, what is left**: the shops' shutters are marked (`unit.shut`) but not
+  drawn; no riot gear for the player (a shield, a helmet); a car thief is hidden while he drives the
+  stolen car off; the crowd's agents (src/city/crowd.js) walk straight to their goals without
+  pathfinding (through what is in the way).
+  [PLAN3 phase AJ](plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)
 - The player's own fall from a rock still ends the climb without a ragdoll (the scene's climbers fall
   as ragdolls: ai/climbAI.js).
 - Wire cutters: a squad cutting a way through barbed wire when there is no way round (PLAN3 Y).
@@ -58,6 +69,32 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 - The full test suite runs about 35–40 min; the tests that fail now and then are listed under
   *Verification* below.
 
+## Performance
+
+Whole steps measured in node (dt 0.2 s unless said; a loaded machine), the scenes too slow to play
+smoothly ([Performance and rendering](engine/performance-and-rendering.md)):
+
+- **The great forest** (`?scenario=greatForest`, `riverPatrol`): ~180 ms a quiet step (it was
+  ~207 before the sleeping blocks stopped waking upwind: b1ca694), dominated by the air solve over
+  its 96 × 44 × 76 air grid (~35 % of it awake with the camp fire's smoke drifting over the
+  forest); and at start-up the loose voxels of its trees settle for ~8 s.
+- **The city** (`?scenario=city`): ~78 ms a step (67–78 ms measured), almost all of it the world's
+  own step, not the city's life, police or riot (under 1 ms:
+  [people-and-ai.md](engine/people-and-ai.md#the-citys-police-and-riots)).
+- **Motocross** (`?scenario=motocross`): ~80 ms median a step, with spikes of 1.5 s.
+- **The rainy yard** (`rainyYard`): ~68 ms a step.
+- Scenes to fix while there:
+  - the great forest's opening camera sits inside a tree crown;
+  - `riverPatrol`'s opening camera faces away from the camp
+    ([PLAN3 phase AK](plans/PLAN3.md#phase-ak--river-patrols-in-the-great-forest));
+  - the river camp fire's smoke is a large white cloud over the tents.
+- While the figures load (render/enemies.js: the low-poly stand-ins, render/crowdFigures.js), a man
+  thrown (out of a car, by a throw) flies upright: the stand-in knows standing, walking and lying
+  dead, not limp in the air.
+- `opLoading` (render/enemies.js `useOperator`) is never reset: if the figures' assets fail to
+  load they are never tried again, and a city's people stay the low-poly stand-ins
+  ([PLAN3 phase AN](plans/PLAN3.md#phase-an--crowd-figures-and-shader-compiles)).
+
 ## In progress
 
 - Grid solvers (heat, air, smoke, water) on the GPU with WebGPU compute, CPU path kept as fallback.
@@ -72,7 +109,8 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   budget (vehiclePerf, a wall-clock ratio). Seed their random draws and make the timing ones
   measure work, not wall-clock time.
 - Look at the recent features in a real browser: poses, sounds, film cameras, sailing, driving,
-  the gate, the smithy. Most are covered by node tests only.
+  the gate, the smithy, the seated drivers and the crash, the riot, the river patrols, the reef
+  (its GPU frame time was not measured). Most are covered by node tests only.
 - Automated screenshot comparisons and frame-time budgets per scene.
 - A profiler view in the app (time per solver per step).
 
@@ -87,8 +125,9 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 ## Animation
 
 - Motion-captured clips and smooth blending between motions.
-- Full-body inverse kinematics: feet on uneven ground, hands on grips, oars, the steering wheel.
-- Ragdolls (depends on the shared physics) and facial animation.
+- Full-body inverse kinematics: feet on uneven ground, hands on grips and oars (a driver's hands
+  on the steering wheel are done: operator/rig.js `wheelHands`).
+- Facial animation. (Ragdolls are done: the dead, the thrown, a climber's fall; physics/ragdoll.js.)
 
 ## Audio
 

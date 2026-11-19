@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z done in part (deer, boar, fox, horse, cattle, sheep open); AA–AH **done** (AH's remainders open: the cranes and carriers moving, residents riding the buses, residents using the furniture's seats and beds). The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
+Status: phases M–Y **done**; Z done in part (deer, boar, fox, horse, cattle, sheep open); AA–AN **done** (remainders open: AH's cranes and carriers moving, residents riding the buses and using the furniture's seats and beds; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard). The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -432,9 +432,147 @@ have day and night chores and traffic").
   night schedule by the world's clock; fleeing danger), src/city/traffic.js (lanes, lights, give-way,
   queues, parking, buses), full agents and cars near the player only, the rest along their routes.
 
+## Phase AI — crashes and the seated driver
+
+**Status: Done.** sim/occupants.js (crashWatch: the Δv of the whole pulse, from the fastest speed of
+the 0.15 s before it to where the drop ends, not its first frame; the man thrown out starts clear of
+the car over the bonnet and flies as a thrown man's body, ai/thrown.js and sim/thrown.js; boarding
+round the car by its corners, aroundCar, ducking at the door, SIT_DUCK), sim/suvParts.js (crashDamage:
+the crumple zone, the radiator, the airbags, the engine, the wheel at the corner it hit, by Δv for
+any car, a tank's over its armour; wreckInput: a top speed, a pull, a drag on whoever drives;
+stepWreck: steam and smoke, a seized engine), render/cars.js (the crushed nose or tail as dents on
+any car, the burst windscreen crazed and holed), walk/carDrive.js (the crash's harm on the HUD),
+operator/rig.js (carClipPose and carEnterPose: leaning back, RECLINE; the knees clear of the wheel,
+the feet on the floor; CAR_WHEEL nearer, the hands on its rim), render/enemies.js (carSeated: a man in
+a car seat drawn with its car clip, turned and tilted with the car; a thrown man's ragdoll with its
+hips on the sim's body), sim/cars.js (the cushions: 0.48 m in a car, 0.6 m in the SUV).
+test/carCrash.test.js, test/carSeat.test.js, test/occupants.test.js. Open: getting out of a car (no
+clip for the AI drivers); a tank commander standing in his hatch; the plain car's feet into its
+dashboard; the SUV reaching the test track's wall at ~10 m/s, not the 16 m/s its ram waypoint asks.
+Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+
+- **The crash** seen as a whole pulse (at 60 steps a second the first frame of a wall's pulse was
+  already past the threshold: a 10 m/s ram counted as 4, no one was thrown out); what it does to
+  what makes the car go, drawn and shown on the HUD; the AI gives up with a dead engine.
+- **Thrown out** through the windscreen as a body of ai/thrown.js (off what the car hit, landing,
+  rolling), drawn where the sim has him.
+- **Getting in and sitting**: round the car, not through it; ducking under the door frame; seated
+  inside the cabin in every seat of the car and the SUV, the head under the roof, the hands on the
+  drawn wheel; a guard who walked up and got in drawn seated, not standing up through the roof.
+- Tests: the SUV track's ram as the browser steps it (the driver out through the windscreen, the
+  engine dead); a light bump (dented, drivable, slower, pulling); a hard one belted; a tank hardly
+  noticing; a corner hit bending its wheel; each seat's crown, shoulders, knees and ankles; the
+  hands on the wheel; getting in from either side.
+
+## Phase AJ — the city's police, crime and riots
+
+**Status: Done.** src/city/police.js (patrol cars round their beats, two by day and four at night, a
+new crew at each shift change; felonies by a few residents: burglary, car theft, robbery, assault;
+the calls, the dispatch with lights and siren, the officers who question, search, chase and arrest;
+the cells; your own crimes), src/city/riot.js (a crowd on an avenue as one group: gathering,
+marching, smashing, burning, looting; the riot police in vans, the shield line, tear gas, snatches,
+dispersal; startRiot, `?riot=N`), src/city/crowd.js (the people on foot who are not residents,
+straight to their goals; the nearest 24 within 70 m people of the world), src/city/traffic.js
+(patrolLoop, yieldTo: cars pull over for a siren), src/city/life.js (holdResident, releaseResident),
+operator/rig.js (the police, riot police and rioter outfits), render/cityLife.js (the livery, light
+bars, the vans), src/story/examples.js riotStory, src/story/runner.js (the `riot` action), story.js
+(the city's events), main.js (`?mode=story`, `?riot=`). test/cityPolice.test.js, test/riots.test.js.
+Open: the shops' shutters are not drawn; no riot gear for the player; car thieves hidden while they
+drive off; the crowd's agents walk straight, without pathfinding. Listed in
+[docs/TODO.md](../TODO.md#open-plan-items).
+
+- **Police**: patrols, crime, calls, dispatch, the officers' work on the scene, the chase, the
+  arrest, the report; the player's shots, a car taken, a door broken, a blow reported.
+- **Riots**: a crowd of any size as a level-of-detail group; the riot police's line; the player in
+  it (joined, helping the police, guarding a shop).
+- **The story** "Riots in the streets" in the Story mode's default library: join, help, stand by
+  the shopkeeper, slip away; six endings.
+- Cost: the city's own step 0.5–0.8 ms with a riot of 80 (the city scene's whole step ~67–78 ms in
+  node, the world's own).
+- Tests: a burglary called in on coming home and answered; a robber run down and arrested; the
+  patrols round their beats, more at night, the shift change; your shots reported and you arrested;
+  a riot gathering, the line, gas, arrests, dispersal; the story's two paths to an ending; the cost.
+
+## Phase AK — river patrols in the great forest
+
+**Status: Done.** src/fantasyWorld.js (RIVER_PATROLS, the `riverPatrol` scene: the great forest at
+07:45, the clock a minute a second), models/fantasyIsland.js (the river's south bank), models/riverCamp.js
+(two tents, the fire, sandbags, a jetty, a footbridge on piles), ai/patrol.js (a stop held till a
+time of day by the sky's clock, LATE_H; a halt with sentries in a ring round the leader), sim/boatPatrol.js
+(a boat on a drawn route from its berth, by day, made fast between rounds; the helmsman fires and
+reports what he sees on the radio), ai/enemies.js (a route out of deep still water, a river forded
+only where safeToWade; a voxel of ground a step in a coarse place, no corner cut, a step down off a
+perch; a long leg planned again), sim/dogs.js (the dog ranging ahead of the point man),
+editor/patrolPanel.js (Hold till, Halt; boats' routes). test/riverPatrols.test.js.
+Open: the great forest's step (~180 ms) and its opening camera inside a
+tree crown; the riverPatrol camera facing away from the camp; the camp fire's smoke a large white
+cloud over the tents. Listed in [docs/TODO.md](../TODO.md#performance).
+
+- **Day trips**: Alpha with its dog on the north bank at 08:00, Bravo on the south at 08:15, each
+  in file, halting at its turn till 15:30, back at the camp by evening.
+- **The boat**: a rowing boat up and down the river 07:30–18:30.
+- **Their ground**: they keep to their bank, climb a voxel step, push through the undergrowth.
+- Tests: a stop till a time and a halt parsed, written back and held by the clock; the place (the
+  camp, both squads, the dog, the boat); a day (out at 08:00, the halt, back by evening, the boat);
+  the cost with and without the patrols.
+
+## Phase AL — predators and fear
+
+**Status: Done.** sim/fear.js (fire, torches, a burning area, smoke, the loudness at the animal, a
+shout, men together, splashes, wounds; predatorThreat against courageOf), sim/animals.js (a big cat
+backs off snarling, circles, comes again from another side up to three times, runs from a threat
+far over its courage; every animal flees fire, thick smoke and a shot or a blast; soldiers shoot at
+a predator or wave a torch: defendAgainst), sim/wounds.js (rounds hit animals and splash into the
+water), render/animals.js (the snarl), walk/walk.js (Z shouts; the animals know your fire torch).
+test/predators.test.js.
+
+- **What scares a predator off**, weighed against its courage (bolder the hungrier, less hurt).
+- **Small animals** flee fire, smoke and noise their own ways and come out when it is quiet.
+- Tests: a tiger attacks a standing man; turns from a torch and comes again from another side; from
+  a gunshot; from a burning area; a soldier shoots at it; small animals flee a fire and come out
+  again.
+
+## Phase AM — sea life
+
+**Status: Done.** models/seaLife.js (a sea life area: reef, coast, harbour, river mouth; its sharks,
+schools, octopuses, plants; `reefCoast`), sim/seaLife.js (laid out on the real bed; schools as one
+record with each fish on a spring to its slot; sharks that circle, bite and are turned by a splash or
+a shot; an octopus that jets off in ink; jellyfish, crabs, rays), render/seaLife.js (plants
+instanced in 16 m chunks swaying in the vertex shader; fish instanced per kind within 55 m; all
+under the water's look), the `reef` scene, sea life round the camp island, the Fantasy world's
+coasts and river mouth, the harbour, the lake island and the islet. test/seaLife.test.js.
+
+- **Plants**: kelp, wrack, seagrass, coral, each on its own bed and depth.
+- **Animals**: schools, bigger fish, an octopus, jellyfish, crabs, rays, a blacktip reef shark.
+- Cost: ~0.1 ms a step for the sea life in node with the eye mid-scene; the plants instanced and
+  culled by chunk.
+- Tests: plants only under water on their own bed; a shark circles and bites a swimmer; a splash
+  and a shot drive it off; a school scatters and regroups; an octopus jets off in ink; the cost.
+
+## Phase AN — crowd figures and shader compiles
+
+**Status: Done.** render/crowdFigures.js (one instanced low-poly human for the far people, its look
+from the outfit, its walk in the vertex shader), render/figurePool.js (full figures built within a
+budget each frame, the nearest first, pooled and made over for the next person), render/cityLife.js
+(the city's far people as crowd figures), render/enemies.js (stand-ins while figures wait; the
+flashlight pool and the flash-bang's light in the scene from the start; the figures' shaders
+compiled ahead, warmUp), render/flashlights.js (an unused light's shadow not drawn), render/view.js
+(shadows hidden rather than switched off by the adaptive quality; precompile for the screen and the
+composer; the fire's light reach set by its spread, at least 30 m; a blast's flash up to 60 m).
+test/crowdDraw.test.js. Open: while the figures load, a thrown man's stand-in flies upright;
+`opLoading` is never reset. Listed in [docs/TODO.md](../TODO.md#performance).
+
+- **The lesson**: adding a light or toggling a light's `castShadow` recompiles every lit shader in
+  the scene (twice with the composer's pass; 20–40 s in software, the page standing still): the
+  lights are made up front and dimmed, shadows are hidden, and new shaders are compiled ahead
+  ([Performance and rendering](../engine/performance-and-rendering.md#shader-compiles-lights-and-shadows-fixed-from-the-start)).
+- Tests: the far people one instance each in their outfit's colours and walk phases; the far
+  figure matching the full one; the build budget, the nearest first; pooled figures reused and made
+  over.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH.
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN.
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
