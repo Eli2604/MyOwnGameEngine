@@ -28,6 +28,10 @@ export const WATER_UNIFORMS = {
   uWWind: { value: 0 },
   uWRain: { value: 0 }, // the rain's rings (0..1)
   uWWade: { value: Array.from({ length: 16 }, () => new THREE.Vector4()) }, // people wading: their rings (sim/wading.js)
+  // splashes (sim/cetaceans.js: a dolphin's leap, a whale's breach): their rings and their foam (render/cetaceans.js sets them)
+  uWSplash: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
+  uWSplashW: { value: Array.from({ length: 8 }, () => new THREE.Vector4(1, 1, 1, 0)) },
+  uWSplashFoam: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) },
   // the sea, for the floors under it
   uWHasSea: { value: 0 },
   uWSeaLevel: { value: 0 },
@@ -159,11 +163,14 @@ float ie = 0.05;
 float ir0 = wNoise(iq1) + 0.5 * wNoise(iq2);
 float irx = wNoise(iq1 + vec2(ie, 0.0)) + 0.5 * wNoise(iq2 + vec2(ie, 0.0));
 float irz = wNoise(iq1 + vec2(0.0, ie)) + 0.5 * wNoise(iq2 + vec2(0.0, ie));
-vec2 iwRing = wRainRings(vIW.xz) + wWadeRings(vIWL);
+vec2 iwRing = wRainRings(vIW.xz) + wWadeRings(vIWL) + wSplashRings(vIWL);
 iwN = normalize(vec3(-(irx - ir0) / ie * iwRip + iwRing.x, 1.0, -(irz - ir0) / ie * iwRip + iwRing.y));
 // stirred-up water: flecks of foam
 float iwFoam = uWTurb * smoothstep(0.62, 0.9, wNoise(vIW.xz * 3.0 + uWTime * 0.4) * 0.7 + wNoise(vIW.xz * 11.0) * 0.3) * (1.0 - 0.7 * iwSlick);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.88, 0.88), iwFoam);`,
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.85, 0.88, 0.88), iwFoam);
+// a splash's white water (sim/cetaceans.js), lacy
+float iwSp = wSplashFoam(vIWL) * smoothstep(0.35, 0.75, wNoise(vIW.xz * 4.0 + uWTime * 0.2) * 0.6 + wNoise(vIW.xz * 13.0) * 0.4 + 0.2);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.96), iwSp);`,
         )
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize((viewMatrix * vec4(iwN, 0.0)).xyz);')
         .replace(

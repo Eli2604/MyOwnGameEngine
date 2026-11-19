@@ -53,6 +53,7 @@ import { EnemyRenderer } from './enemies.js';
 import { DragonRenderer } from './dragon.js';
 import { DogRenderer } from './dogs.js';
 import { SeaLifeRenderer } from './seaLife.js';
+import { CetaceanRenderer } from './cetaceans.js';
 import { AnimalRenderer } from './animals.js';
 import { WireRenderer } from './wire.js';
 import { LooseRenderer } from './loose.js';
@@ -63,6 +64,7 @@ import { SnowRenderer } from './snow.js';
 import { GroundMarksRenderer } from './groundMarks.js';
 import { SandRenderer } from './sand.js';
 import { WaveSprayRenderer } from './waveSpray.js';
+import { seaWind } from '../sim/waveSpray.js';
 import { BreathRenderer } from './breath.js';
 import { TeaRenderer } from './tea.js';
 import { SmithyRenderer } from './smithy.js';
@@ -231,6 +233,7 @@ export class View {
     this.dogs = new DogRenderer(this.root); // working dogs: their fur, their gaits (render/dogs.js)
     this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits, mice in fur, snakes in scales, birds in feathers: their gaits and acts (render/animals.js)
     this.seaLife = new SeaLifeRenderer(this.root); // sharks, fish schools, octopuses, jellyfish, crabs, rays; kelp, seagrass, coral (render/seaLife.js)
+    this.cetaceans = new CetaceanRenderer(this.root); // dolphins and whales, their splashes, blows and rings (render/cetaceans.js)
     this.wire = new WireRenderer(this.root); // wire on the walls' tops (render/wire.js)
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
     this.furnitureR = new FurnitureRenderer(this.root); // the furniture as bodies (sim/furniture.js)
@@ -944,6 +947,11 @@ export class View {
     if (this.world) this.world.eye = [this.camera.position.x, this.camera.position.y, this.camera.position.z];
     this.animals.update(this.world, this.time, dt, this.camera.position);
     this.seaLife.update(this.world, this.time, dt, this.camera.position, this.sea ? this.ocean.uniforms.uHs.value : 0.3);
+    {
+      // (the wind that carries a blow's mist off: the weather's over the sea, 3 m up)
+      const wv = seaWind(sim.weather, 3);
+      this.cetaceans.update(this.world, this.time, dt, this.camera.position, { scale: this.pointScale(), sun: { color: this.sun.color, intensity: this.sun.intensity }, amb: (this._cetAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), wind: [wv[0], wv[2]] });
+    }
     if (this.sea) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), scale: this.pointScale(), lens: !this.controls.enabled && !this.cinema?.active });
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
     this.wire.update();

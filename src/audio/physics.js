@@ -490,3 +490,42 @@ export function waveImpactSound({ energy = 0, spray = 0, runup = 0 } = {}) {
   const wash = { db: wdb, gain: gainOf(wdb, 145, 1.4), dur: clamp(1 + 0.4 * Math.sqrt(runup), 1, 4), delay: clamp(0.3 + 0.35 * air, 0.3, 3), cutoff: 700 };
   return { boom, hiss, wash };
 }
+
+/**
+ * A body going into (or out of) the sea (sim/cetaceans.js splashAt: a dolphin's leap, a whale's
+ * breach; v m/s, L its length m, flat 2.5 coming down on its side): { boom, crash, hiss, bubbles }.
+ * Its kinetic energy ½·m·v² (m ≈ 11·L³ kg) of which ~5·10⁻⁴ goes to sound. The boom: the slap and
+ * the cavity of air it drags down collapsing, its pitch lower the bigger the body (~900·L^−0.8 Hz:
+ * a dolphin's ~400 Hz thump, a whale's ~110 Hz whump), louder flat; the crash: the sheet tearing
+ * (broadband round 1.5–2 kHz); the hiss: the drops falling back (bright, as long as they are up:
+ * 2·v_up/g); the bubbles: ringing at their Minnaert frequency (3.26 / R Hz·m: 1–5 mm, 0.6–3 kHz).
+ */
+export function cetaceanSplashSound({ v = 5, L = 2.5, flat = 1 } = {}) {
+  const m = 11.4 * L ** 3;
+  const E = 0.5 * m * v * v * flat;
+  const db = dbOf(5e-4 * E);
+  const up = (1.2 + 0.42 * v) * (L > 5 ? 1.45 : 1);
+  return {
+    db,
+    boom: { gain: gainOf(db, 138, 2), cutoff: clamp(900 * L ** -0.8 / Math.sqrt(flat), 45, 600), dur: clamp(0.2 + 0.07 * L * Math.sqrt(flat), 0.2, 1.6) },
+    crash: { gain: gainOf(db - 4, 134, 1.6), band: clamp(2400 / L ** 0.25, 900, 2400), dur: clamp(0.25 + 0.04 * L * flat, 0.25, 1.2) },
+    hiss: { gain: gainOf(db - 10, 128, 1.2), delay: clamp(0.4 * up / 9.81, 0.05, 0.6), dur: clamp((2 * up) / 9.81, 0.4, 2.5), band: 5200 },
+    bubbles: { n: Math.round(clamp(4 + E / 2000, 4, 24)), fLo: 650, fHi: 3300, spread: clamp(0.3 + 0.05 * L, 0.3, 1.2) },
+  };
+}
+
+/**
+ * A dolphin's or a whale's blow (sim/cetaceans.js blowAt: L its length, h the column m): { out, in }.
+ * The breath out: air forced through the blowhole (a dolphin's sharp chuff ~0.25 s round 1.4 kHz; a
+ * whale's roaring whoosh ~1.5 s, lower, its lungs' 2000 L through a slit), the breath in after it,
+ * quieter and higher.
+ */
+export function blowSound({ L = 2.5, h = 1 } = {}) {
+  const big = L > 5;
+  const db = 70 + 12 * Math.log10(L) + 3 * Math.log10(1 + h);
+  return {
+    db,
+    out: { gain: gainOf(db, 80, 1.4), dur: big ? 1.5 : 0.25, band: big ? 700 : 1400, Q: big ? 0.5 : 0.9, low: big ? 260 : 0 },
+    in: { gain: gainOf(db - 9, 80, 1), delay: big ? 1.8 : 0.45, dur: big ? 1.1 : 0.3, band: big ? 1300 : 2300 },
+  };
+}

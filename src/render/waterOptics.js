@@ -122,6 +122,42 @@ vec2 wWadeRings(vec2 p) {
   }
   return g;
 }
+// the rings a splash sends out (a dolphin's leap, a whale's breach: sim/cetaceans.js w.splashRings):
+// uWSplash x, z, age (s), height (m); uWSplashW its wavelength (m), speed (m/s), life (s). A packet of
+// waves λ long spreading at c, widening as it goes (the longer waves run ahead), lower as it spreads
+uniform vec4 uWSplash[8];
+uniform vec4 uWSplashW[8];
+// the white water round a splash: x, z, radius (m), strength 0..1
+uniform vec4 uWSplashFoam[8];
+vec2 wSplashRings(vec2 p) {
+  vec2 g = vec2(0.0);
+  for (int k = 0; k < 8; k++) {
+    vec4 R = uWSplash[k];
+    if (R.w <= 0.0) continue;
+    vec4 W = uWSplashW[k];
+    vec2 dv = p - R.xy;
+    float d = length(dv);
+    float r = W.y * R.z;
+    float kw = 6.2832 / W.x;
+    float sig = W.x * (0.9 + 0.35 * R.z);
+    float x = d - r;
+    float env = exp(-x * x / (sig * sig)) * smoothstep(W.z, W.z * 0.4, R.z) / (1.0 + 0.6 * d / W.x);
+    // (only behind the front: the ripples trail it)
+    env *= smoothstep(sig * 1.2, 0.0, x) * smoothstep(0.0, 0.3, R.z);
+    g += dv / max(d, 1e-3) * sin(x * kw - R.z * 3.0) * env * R.w * kw;
+  }
+  return g;
+}
+float wSplashFoam(vec2 p) {
+  float f = 0.0;
+  for (int k = 0; k < 8; k++) {
+    vec4 F = uWSplashFoam[k];
+    if (F.w <= 0.0) continue;
+    float d = length(p - F.xy) / max(F.z, 0.05);
+    f = max(f, F.w * smoothstep(1.0, 0.45, d) * (0.65 + 0.35 * smoothstep(0.9, 0.2, d)));
+  }
+  return f;
+}
 float wHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 // rain on still water: rings spreading where the drops land (uWRain: 0 none … 1 a downpour);
 // the slope they give the surface at p (m), to add to its normal
