@@ -126,9 +126,9 @@ export default {
         const { r, ri, H, roofH } = Lo;
         cyl([0, 0, 0], [0, H, 0], r, 'stone', { anchored: true });
         prims.push({ shape: 'cylinder', a: [0, 0.05, 0], b: [0, H + 0.1, 0], r: ri, mode: 'carve' });
-        for (const s of [-1, 1]) box([s * (r - 0.05) - 0.07, 0, -0.07], [s * (r - 0.05) + 0.07, roofH, 0.07], 'oak');
-        cyl([-r, 1.25, 0], [r, 1.25, 0], 0.07, 'oak');
-        prims.push({ shape: 'gable', x0: -r - 0.15, x1: r + 0.15, y0: roofH - 0.05, half: 0.75, rise: 0.55, shell: h * 1.05, material: 'shingles', ...hid });
+        for (const s of [-1, 1]) box([s * (r - 0.05) - 0.07, 0, -0.07], [s * (r - 0.05) + 0.07, roofH, 0.07], 'oak', { anchored: true });
+        cyl([-r, 1.25, 0], [r, 1.25, 0], 0.07, 'oak', { anchored: true });
+        prims.push({ shape: 'gable', x0: -r - 0.15, x1: r + 0.15, y0: roofH - 0.05, half: 0.75, rise: 0.55, shell: h * 1.05, material: 'shingles', anchored: true, ...hid }); // (held up by the posts: anchored)
         break;
       }
       case 'fence':

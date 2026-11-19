@@ -239,8 +239,9 @@ const BUILD = {
       bd.add(box(2 * r + 0.3, 0.03, 0.93).applyMatrix4(mat4(0, roofH + 0.22, s * 0.37, s * pitch, 0, 0, 1)));
       for (let row = 0; row < 5; row++)
         for (let x = -r - 0.15 + (row % 2) * 0.08 + 0.08; x < r + 0.15; x += 0.16) {
-          const d = 0.88 - row * 0.17 - 0.12;
-          const m = mat4(x, roofH + 0.25 + (0.93 / 2 - d) * Math.sin(pitch) * 1 + 0.0, s * (0.75 - d * Math.cos(pitch) - 0.0) * 1 - s * 0.02, s * (pitch + 0.04), R.jit(0.03), 0, [0.15, 0.014, 0.26]);
+          // (t: up the slope from the eaves; the boards' top under them)
+          const t = 0.13 + row * 0.17;
+          const m = mat4(x, roofH - 0.05 + t * Math.sin(pitch) + 0.035, s * (0.75 - t * Math.cos(pitch)), s * (pitch + 0.04), R.jit(0.03), 0, [0.15, 0.014, 0.26]);
           B.inst('wellShingle', () => box(1, 1, 1), 'shingle', m, { tint: tint(R, 0.15, 0.04, [0.85, 0.8, 0.72]), name: 'shingle' });
         }
     }
@@ -416,7 +417,7 @@ const BUILD = {
       for (let x = -W / 2 - 0.25 + (row % 2) * 0.09 + 0.09; x < W / 2 + 0.25; x += 0.18) {
         if (x > -W / 2 + 0.55 && x < -W / 2 + 1.55 && Math.abs(zf - d * Math.cos(pitch) - (-D / 2 + 0.7)) < 0.32) continue; // (the chimney through it)
         const z = zf - d * Math.cos(pitch);
-        const m = mat4(x + R.jit(0.01), roofAt(z) + 0.012, z, -pitch - 0.035, R.jit(0.03), 0, [0.17 * R.range(0.85, 1), 0.013, 0.36]);
+        const m = mat4(x + R.jit(0.01), roofAt(z) + 0.012, z, pitch + 0.035, R.jit(0.03), 0, [0.17 * R.range(0.85, 1), 0.013, 0.36]);
         B.inst('shingle', () => box(1, 1, 1), 'shingle', m, { tint: tint(R, 0.15, 0.04, [0.82, 0.76, 0.68]), name: 'shingle' });
       }
     // the hearth: a block of stone, its fire pot of glowing coal, the hood and chimney

@@ -183,7 +183,7 @@ function villagePlace() {
       prop(96.4, 55.2, 'sacks', { count: 3, seed: 7 }, 30),
       prop(88.0, 61.6, 'cart', { load: 'sacks', seed: 3 }, -20),
       prop(79.1, 51.3, 'woodpile', { length: 1.8, seed: 5 }, 90),
-      prop(87.7, 49.6, 'barrel', { count: 2, seed: 9 }),
+      prop(86.7, 52.9, 'barrel', { count: 2, seed: 9 }),
       prop(84.2, 65.0, 'barrel', { count: 3, seed: 12 }, 20),
       prop(87.9, 64.7, 'crate', { count: 4, seed: 13 }, -10),
       prop(83.0, 63.6, 'sacks', { count: 4, seed: 14 }),
