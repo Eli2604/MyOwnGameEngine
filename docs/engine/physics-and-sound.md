@@ -322,6 +322,98 @@ and headless runs keep the old behaviour unless they ask) gives the simulation `
   materials, energy, speed, mass, pos }` for the sound (audio/sound.js) and a noise the guards
   hear; `sim.rigid.onImpact(fn)` has the raw events (for the material-impact synthesis).
 
+### Furniture as bodies (sim/furniture.js; PLAN2 K)
+
+A model's `built.furniture` (the catalogue `models/furniturePieces.js`; one piece a scene object:
+`furniturePiece`; a whole house: `furnishedHouse`; the city's flats: `city/furnish.js` with
+`bodies`) is a list of pieces `{ kind, def, p, yaw }`, each a few boxes of its materials in its own
+frame (origin on the floor under its middle, front at +z). `createSimulation` makes them bodies of
+the simulation's rigid-body world (`initFurniture`, turning `sim.rigid` on), before the fires start.
+
+- **The body**: a `Compound` of its parts (a round part an eight-sided hull: a vase rolls), each
+  part's mass its material's density × its volume × its fill (a bookshelf's carcass, a hollow pot):
+  a wooden chair ~8 kg, a three-seat sofa ~80 kg, a bookshelf ~28 kg, a book ~1 kg, a double bed
+  ~130 kg. Friction from what it stands on (its lowest part's material, `physics/materials.js`),
+  restitution at most 0.2. Group `FURNITURE_GROUP` (cars, debris and other furniture meet it; the
+  people's car-only bodies do not).
+- **Set down and asleep**: each starts where the model put it, set onto the voxels under its
+  footprint (up onto a rug, down onto a worktop a voxel lower), out of a wall or a curtain it was
+  put into (a model's wall face half a voxel off the grid's), and what stands on or in another
+  piece (a vase on a table, books on a shelf, a TV on its stand) moved with it. All asleep: no
+  integration, no contacts; a moving body that touches one, an impulse, a blast, or the floor under
+  it burnt or blown away (looked at when the grid changes, at most once a second) wakes it. It
+  falls, slides, tips over its centre of mass, stacks, and sleeps again when still (the world's
+  sleep: 0.5 s slow).
+- **Pushed**: a man walking into a piece shoves it at his hips' height (or its top): a force by how
+  far he is into it and how fast (~1800 N/m, 120 N per m/s), no faster than he goes (a light thing
+  is carried along, not flung); up to 300 N for you or a man running, 70 N for one walking calmly,
+  who brushes only what stands on the floor (the AI walks through things, not round them: a chair
+  slides a little, a table stays, the plates on it are left alone). A chair shoved hard slides and,
+  let go at speed, catches its feet and goes over (it does when μ·h > b: its friction times the
+  height of its centre of mass over half its base); eased off, it stops on its legs.
+- **Breaking**: glass and china (`def.breaks`) shatter when a hit's speed change (the impulse over
+  its mass, or the closing speed) passes 2.6 m/s (glass) or 3 m/s (china), twice that onto
+  something soft (foam, fabric, a rug, leaves, soil): a vase knocked off a 0.76 m table or a glass
+  dropped from a metre breaks, one from 8 cm does not. Its body goes, its shards fly on with its
+  velocity (`w.shards`: `sim/windows.js` steps them, `render/windows.js` draws them; china as
+  coloured pieces), the glass-break sound (a `glass` event) or a ceramic shatter (an `impact`
+  event); a pot's earth spills (soil voxels). A blast within 1.5 × its radius breaks them too. A
+  lamp's bulb breaks in a 2.5 m/s knock or when the lamp falls over (its light goes out); a TV's
+  screen cracks at 3.5 m/s.
+- **Fire, coupled through the air grid**: each combustible part keeps its own surface temperature,
+  fuel and char. Where the part is now (the body's pose: the fire moves with it) up to three points
+  along its longest side read their air cells: the gas temperature (in a flame, the flame's: up to
+  ~900 °C) and the radiation arriving. It heats by convection (12 W/m²K over 60 % of its surface)
+  and radiation into its surface layer (4 mm deep), and catches at its material's ignition
+  temperature. Burning, a flame front spreads over it from where it caught (~3 cm/s on upholstery,
+  1 cm/s on wood); it pyrolyses at its material's `burnRate` over the burning share of its surface
+  (a quarter of it at most: the flame front, not the whole box), faster the hotter (×0.3–1.2) and
+  slower as the oxygen round it runs low (out below 10 %); the heat it releases goes into its cells
+  as the voxel fire's does (`airQ`, radiation `radSrc`, `flameAcc` for the drawn flames, smoke by its
+  material's yield and colour, the oxygen it uses: `consumeO2Near`), and those blocks are kept awake
+  (`w.furnitureHot`, `sim/activity.js`). So the room's air, its walls and curtains heat, the next
+  piece catches from the hot gas, and a burning chair kicked across the room carries its fire
+  along. Its parts heat each other where they touch; its char darkens it (`render/furniture.js`),
+  and a charred seat is not sat on. When less than 30 % of its fuel is left, or the parts that hold
+  it up have burnt through, it **collapses**: the body goes, its remains drop into the grid where it
+  stood as charcoal voxels (burning, ~650 °C; a non-combustible part as voxels of its material), and
+  from then on it is the voxel fire's; what stood on it is woken. A three-seat foam sofa lit on a
+  cushion in a closed 5 × 5 × 3 m room grows to ~1 MW in half a minute, the air over it at
+  ~1200 °C, and burns down as the room's oxygen does (test/furniture.test.js). `sim.ignite(p, r)` (a
+  fire start, the fire tool, a burning brand) lights the parts within r too (`igniteFurniture`).
+  Not yet: water from a hose or a sprinkler does not wet a part (it goes out only for want of
+  oxygen); a plastic part does not melt.
+- **Seats and beds** (`world.seats`, `world.beds`, made with the world: `spotsOf`): their point and
+  facing come from the body's pose each step it is awake; a piece tipped more than ~30°, burning or
+  charred is not `usable` (`sim/acts.js` `seatNear` passes it over, as it does a seat on another
+  floor); who sits on it when it goes over or is knocked 25 cm away gets up (`stand`). The city's
+  residents (`city/life.js` `onFurniture`), at rest sitting or asleep, go onto the nearest free seat
+  or bed of the building's bodies (their spot from the room's rectangle, `city/indoor.js` `spotIn`,
+  says only roughly where): on the seat, 0.47 m over the root, or along the bed; with no seat
+  standing there (knocked over, burnt) they stand about instead.
+- **The city's level of detail**: a building's shell in the city's coarse world has no furniture;
+  its inside, a place of its own (`city/cityPlace.js` `interiorPlaces`, `cityBuilding` detail
+  `full`, param `bodies`), has its movable furniture as bodies (a bookshelf's books a row a shelf,
+  one body each), made when you go in, all asleep: only the interior you are in has bodies. A band
+  of three floors of an apartment block: ~250 bodies. The fitted things (counters, stoves, fridges,
+  baths, toilets, wardrobes, shop shelves, lockers) stay voxels.
+
+**What it costs** (test/furniture.test.js prints the table; the furnished house, 169 bodies, steps
+of 1/60 s, on a shared, busy machine, so the absolute times swing by 2×):
+
+| case (furnished house, steps of 1/60 s) | whole step ms | rigid world ms | bodies awake |
+|---|---|---|---|
+| the house, unfurnished | 23.9 | – | – |
+| furnished, 169 bodies, all asleep | 23.0 | 0.000 (does not step) | 0 |
+| the 2 s after a grenade in the living room | 101.4 | 20.2 | 57 |
+| 2–12 s after (asleep again; the blast's fire and smoke go on) | 54.8 | 0.5 | 0 |
+
+All asleep, the rigid world does not step at all (nothing to integrate or collide) and the
+furniture's own pass (the fire looked at four times a second, the shoves) is well under a
+millisecond: the furnished house steps as the bare one does. After a grenade ~60 bodies are awake
+for a few seconds and the rigid world takes ~10–40 ms a step (compounds against the voxel grid);
+then they sleep again.
+
 ### Ragdolls (physics/ragdoll.js, operator/ragdoll.js)
 
 `createRagdoll(world, spec, { pose, velocity })`: capsules on the bones of a rig, ball joints with

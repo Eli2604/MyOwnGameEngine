@@ -214,7 +214,7 @@ test('a grenade in the living room sends its things flying, breaks the china and
   console.log('  | case                          | step ms | rigid world ms | bodies awake |');
   console.log('  |-------------------------------|---------|----------------|--------------|');
   console.log(`  | the house, unfurnished        | ${tBare.toFixed(2).padStart(7)} |              – |            – |`);
-  console.log(`  | furnished, ${F.length} bodies asleep | ${tAsleep.toFixed(2).padStart(7)} | ${physAsleep.toFixed(3).padStart(14)} | ${'0'.padStart(12)} |`);
+  console.log(`  | furnished, ${F.length} bodies asleep  | ${tAsleep.toFixed(2).padStart(7)} | ${physAsleep.toFixed(3).padStart(14)} | ${'0'.padStart(12)} |`);
   console.log(`  | the 2 s after a grenade       | ${tBlast.toFixed(2).padStart(7)} | ${physBlast.toFixed(3).padStart(14)} | ${String(awakeMax).padStart(12)} |`);
   console.log(`  | 2–12 s after                  | ${tAfter.toFixed(2).padStart(7)} | ${PW.stats.ms.toFixed(3).padStart(14)} | ${String(PW.stats.awake).padStart(12)} |`);
   console.log(`  ${flew.length} pieces thrown or broken (${broken.length} broken: ${[...new Set(broken.map((P) => P.kind))].join(', ')}), the fastest at ${peak.toFixed(1)} m/s`);
@@ -235,4 +235,33 @@ test('a resident\'s seat and bed: the nearest usable one of the bodies', () => {
   const sofa = w.furniture.find((P) => P.kind === 'sofa');
   const s = furnitureSpot(w, [sofa.body.pos[0], sofa.body.aabb[1], sofa.body.pos[2] + 1.2], 'sit', 3);
   assert.ok(sofa.seats.includes(s), 'a seat of the sofa');
+});
+
+test('a city resident at rest sits on the nearest seat of the bodies, sleeps on the bed; a seat knocked over, he stands', async () => {
+  const { onFurniture } = await import('../src/city/life.js');
+  const sim = house();
+  const w = sim.world;
+  const arm = w.furniture.find((P) => P.kind === 'armchair');
+  const bed = w.furniture.find((P) => P.kind === 'bed');
+  // where his day puts him: by the armchair (a spot from the room's rectangle), sitting
+  const e = { p: [arm.body.pos[0] + 0.8, arm.body.aabb[1], arm.body.pos[2] + 0.4], anim: 'sitChair', yaw: 0 };
+  onFurniture(w, e, false);
+  assert.equal(e.furnSpot, arm.seats[0], 'the armchair\'s seat');
+  assert.equal(arm.seats[0].by, e);
+  assert.ok(Math.hypot(e.p[0] - arm.seats[0].p[0], e.p[2] - arm.seats[0].p[2]) < 1e-6 && Math.abs(e.p[1] - (arm.seats[0].p[1] - 0.47)) < 1e-6, 'on it');
+  // the armchair knocked over: he does not sit on it (another seat near, the sofa's, or he stands)
+  arm.body.setPose(arm.body.shapeToWorld([0, 0.4, 0]), [0, 0, Math.sin(Math.PI / 4), Math.cos(Math.PI / 4)]);
+  run(sim, 2);
+  onFurniture(w, e, false);
+  assert.notEqual(e.furnSpot, arm.seats[0], 'not the armchair on its side');
+  assert.ok(e.furnSpot ? e.furnSpot.usable : e.anim === 'idle');
+  // asleep: on the bed, along it
+  const s = { p: [bed.body.pos[0] + 0.3, bed.body.aabb[1] + 0.45, bed.body.pos[2]], anim: 'sleep' };
+  onFurniture(w, s, false);
+  assert.equal(s.furnSpot, bed.bedSpot);
+  assert.ok(s.p[1] > bed.body.aabb[1] + 0.5, 'on the mattress');
+  // up and off: the bed free again
+  s.anim = 'walk';
+  onFurniture(w, s, true);
+  assert.equal(bed.bedSpot.by, null);
 });

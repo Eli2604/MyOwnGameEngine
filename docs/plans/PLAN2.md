@@ -1,6 +1,6 @@
 # Plan 2 — showcases that show it, and the next round of the world
 
-Status: phases A–I **done**; J built in part (the harbour stands in the Port city; its cranes and carriers do not move yet); K–L **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)). The next round is [PLAN3.md](PLAN3.md).
+Status: phases A–I **done**; J built in part (the harbour stands in the Port city; its cranes and carriers do not move yet); K **done**; L **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)). The next round is [PLAN3.md](PLAN3.md).
 
 Branch `plan-humans-world`, after [PLAN1.md](PLAN1.md) (all its phases built). This plan answers two things:
 the review of what was built (the showcases did not show it), and the next round of requests.
@@ -143,7 +143,7 @@ Listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 ## Phase K — the house furnished
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** The furniture as rigid bodies: sim/furniture.js (the bodies, people shoving them, glass and china breaking, the fire coupled through the air grid, collapse into embers, seats and beds from the pose), models/furniturePieces.js (the catalogue: sofa, armchair, chairs, dining, coffee and side tables, floor and table lamps, bookshelves with their books, vases, plants, a TV and its stand, beds, nightstands, a wardrobe, a desk, pots, plates, glasses, mugs, a kettle, a bowl; rugs stay flat voxels), models/furniturePiece.js (one piece in a scene), models/furnishedHouse.js and the `furnishedHouse` scenario (agents sit on its chairs and sofa), render/furniture.js; the city's interiors furnished with bodies (src/city/furnish.js with `bodies`, models/cityBuilding.js), their residents sitting and sleeping on them (src/city/life.js `onFurniture`); test/furniture.test.js. See [physics-and-sound.md](../engine/physics-and-sound.md#furniture-as-bodies-simfurniturejs-plan2-k). Left: water does not wet a part, plastic does not melt, the AI walks through furniture ([docs/TODO.md](../TODO.md#known-limits-of-features-already-built)).
 
 - Furniture and design objects (sofa, chairs, tables, lamps, shelves with books, vases, plants,
   rugs, a TV, kitchen things) as **physics bodies**: they fall, slide, tip, break (glass, china)
