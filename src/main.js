@@ -45,6 +45,8 @@ let pendingRiot = null;
 const $ = (id) => document.getElementById(id);
 const view = new View($('view'));
 view.proxies = new ProxyRenderer(view.scene);
+// (for measuring from the browser's console or a test driver: the view, the simulation)
+window.__fs = { view, get sim() { return sim; } };
 view.places = new PlacesOverlay(view.scene); // a world of places: each a labelled box, zoomed out
 view.places.camera = view.camera; // (its names kept apart on the screen)
 view.scenery = new PlaceScenery(view.root); // the places you are not in, as they look, with level of detail
