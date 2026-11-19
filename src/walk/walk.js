@@ -50,6 +50,7 @@ import { flameHold, blowOutFlame, relight } from '../sim/flameWind.js';
 import { tearWebs } from '../sim/webs.js';
 import { gasAt } from '../sim/gas.js';
 import { bodySolidAt, bodyFloorAt } from '../sim/walkBodies.js';
+import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, leaveControls, cabStep, trainHint } from './trainRide.js';
 
 const EYE_STAND = 1.65;
 const EYE_CRAWL = 0.7;
@@ -396,6 +397,21 @@ export class Walkthrough {
     const p = [this.pos.x, this.pos.y + 1.1, this.pos.z];
     // an agent the story has a conversation with: talk to him (story/runner.js, story/dialogueBox.js)
     if (!this.seated && this.hooks.talk?.([this.pos.x, this.pos.y, this.pos.z])) return;
+    // a train (walk/trainRide.js): at its controls, E hands them back; at the leading cab's seat, take
+    // them; at an open door, through it (in, or out onto the platform)
+    if (this.trainCab) {
+      leaveControls(this);
+      if (this.seated) this.seated.by = null;
+      this.seated = null;
+      return this.say('You hand the train back to its driver', 2);
+    }
+    if (!this.seated && w.rail) {
+      const here = [this.pos.x, this.pos.y, this.pos.z];
+      const C = cabNear(w, here);
+      if (C) return this.say(takeControls(this, C), 5);
+      const D = doorNear(w, here);
+      if (D) return this.say(throughDoor(this, w, D), 2);
+    }
     // a chair, a couch: sit down (your pack off first, if you wear one); up again (sim/acts.js seats)
     if (this.seated) {
       this.seated.by = null;
@@ -1756,11 +1772,14 @@ export class Walkthrough {
       this.thrownStep(sim, dt);
       return;
     }
+    // in a train's car: carried with it (walk/trainRide.js); at its controls, the lever and the display
+    rideBody(this, w);
+    if (this.trainCab) cabStep(this, dt, locked ? this.keys : new Set());
     // hints when you stand at a hatch or next to the jet
     {
       const pt = w.portals.find((q) => Math.hypot(q.p[0] - this.pos.x, q.p[2] - this.pos.z) < q.r + 0.8 && Math.abs(q.p[1] - this.pos.y) < 1.5);
       const veh = w.vehicles.find((q) => Math.hypot(q.seat[0] - this.pos.x, q.seat[2] - this.pos.z) < 4.5 && Math.abs(q.base[1] - this.pos.y) < 2);
-      const near = pt ? `E: ${pt.label}` : veh ? 'E: climb into the jet' : this.heliNear(w) ? 'E: fly the helicopter' : (w.cars?.length && CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z])) ? `E: drive the ${CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z]).label}` : null;
+      const near = pt ? `E: ${pt.label}` : veh ? 'E: climb into the jet' : this.heliNear(w) ? 'E: fly the helicopter' : (w.cars?.length && CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z])) ? `E: drive the ${CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z]).label}` : this.trainCab ? null : trainHint(w, [this.pos.x, this.pos.y, this.pos.z]);
       if (near && near !== this.near) this.say(near, 3);
       this.near = near;
     }
@@ -2007,6 +2026,7 @@ export class Walkthrough {
       this.floatVy = 0;
       this.pos.y += (target - this.pos.y) * Math.min(1, dt * (this.dive > 0 ? 6 : this.water.depth > 0.3 ? 2.5 : 10 * Math.sqrt(gN / 9.81))); // settle / fall / float
     }
+    noteBody(this, w); // (where you are in the car you stand in: walk/trainRide.js)
     const bob = moving ? Math.sin(w.time * 9) * 0.02 : 0;
     const cam = v.camera;
     // a big impact near you (a dragon landing, a crash): the ground shakes, and you with it (sim/impact.js shakeAt)

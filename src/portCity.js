@@ -181,8 +181,8 @@ function cityPlace() {
       ...(built?.objects ?? []),
       // where the highway comes in: back out along it
       sign(P, [P.origin[0] + 3, P.origin[2] + CITY_ENTRY[1] - 15], 'highway', 'Road: the highway, west to the harbour', [1.6, 0], 0),
-      // the railway: its tracks, the station on the north edge, a train standing at platform 2; the way along the line
-      ...(built ? [railAt('railTrack', { place: 'city' }), railAt('railStation', { city: 'city' }), railAt('railTrain', { track: 'A@city', head: 78, cars: 3, doors: 'left' }), lineSign(P, 'city')] : []),
+      // the railway: its tracks, the station on the north edge (its trains: the service's, src/rail/trains.js); the way along the line
+      ...(built ? [railAt('railTrack', { place: 'city' }), railAt('railStation', { city: 'city' }), lineSign(P, 'city')] : []),
     ],
   };
 }
