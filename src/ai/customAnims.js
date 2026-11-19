@@ -1,0 +1,320 @@
+import * as THREE from 'three';
+import { CUSTOM, CUSTOM_PREFIX, HANDS } from './customReg.js';
+import { DISCIPLINES, DISCIPLINE_KEYS, NODES, ACT_NODE } from './skills.js';
+import { MELEE } from './melee.js';
+import { LABELS, ONCE } from '../operator/rig.js';
+import { ADJ_BONES, evalKeys, setKey } from '../operator/animAdjust.js';
+
+/**
+ * New animations made in the Rig (the animation editor's "+ New animation"): clips of one's own,
+ * named, in a group, keyed over the whole body, with events on their timeline, needing what they
+ * need in his hands, and placed in the skill tree as a node (in a discipline that is there, or in a
+ * new one made for them).
+ *
+ * A clip (normalizeClip):
+ *   { id ('c_…'), name, label, group (one of editor/animations.js's groups, or a new one),
+ *     base: '_rest' (blank: the rest pose) or a clip it was duplicated from (played under its keys),
+ *     length (s), loop (bool), blendIn, blendOut (s; null: the caller's),
+ *     bones: { bone: { amp: 1, keys: [[phase, x, y, z]] } }   rotations over the base (rad, XYZ)
+ *     root: [[phase, x, y, z, rx, ry, rz]]                    the hips moved (m) and turned (rad): jumps, rolls, steps
+ *     ik: { handL|handR|footL|footR: { keys: [[phase, x, y, z, w]] } }  a hand or foot on a point (figure space) at a weight
+ *     events: [{ u (phase), type: 'sound'|'hit'|'release'|'footstep', to (a hit's window end),
+ *                damage, reach: [min, max], stun, zone, limb, sound }],
+ *     needs: { hands: (customReg.js HANDS), kinds: ['human', 'dog', 'animal', 'vehicle'] },
+ *     skill: null | { discipline, node, label, tier (1..4), cost, requires: [node ids] } }
+ *
+ * The library (loadCustom / saveCustom, in the browser beside the agents; exportAll / importAll
+ * with them as one JSON): { clips: { id: clip }, disciplines: { key: { label, icon, colour } } }.
+ * installCustom(lib) puts them in use, everywhere at once: the figure plays them (operator/rig.js,
+ * the keys in the same tables as the adjustments: operator/animAdjust.js), the cards show them
+ * (editor/animations.js), the skill tree has their nodes and disciplines (ai/skills.js: an agent
+ * who learns the node can play the clip), and a clip with a hit event is a melee move the AI picks
+ * (ai/melee.js MELEE: its window, reach and damage).
+ */
+export const KINDS = ['human', 'dog', 'animal', 'vehicle'];
+export const EVENT_TYPES = { sound: 'Sound', hit: 'Hit window (melee)', release: 'Release (a throw)', footstep: 'Footstep' };
+export const ROOT6 = [['x', 'Root x (m, his left)'], ['y', 'Root y (m, up)'], ['z', 'Root z (m, forward)'], ['rx', 'Root pitch (rad)'], ['ry', 'Root turn (rad)'], ['rz', 'Root roll (rad)']];
+/** The built-in clip a stand-in or crowd figure shows for a custom one, by its group (else idle). */
+export const GROUP_FALLBACK = { Moving: 'walk', Weapons: 'aim', 'Close combat': 'jab', 'Blades and bows': 'stab', 'Gear and acts': 'pickupOne', 'Signals and radio': 'signalHalt', Ropes: 'rappel', Water: 'swim', Vehicles: 'carSit', Casualties: 'firstAid' };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const num = (v, d) => (Number.isFinite(+v) && v !== null && v !== '' ? +v : d);
+
+/** A name to a clip id: 'Spin kick' → 'c_spinKick'. */
+export function clipId(name) {
+  const w = String(name ?? '').replace(/[^A-Za-z0-9 ]+/g, ' ').trim().split(/\s+/).filter(Boolean);
+  const s = w.map((x, i) => (i ? x[0].toUpperCase() + x.slice(1) : x[0].toLowerCase() + x.slice(1))).join('');
+  return CUSTOM_PREFIX + (s || 'clip');
+}
+const keys = (K, n) =>
+  (Array.isArray(K) ? K : [])
+    .filter((k) => Array.isArray(k) && k.length >= n + 1)
+    .map((k) => [clamp(num(k[0], 0), 0, 1), ...k.slice(1, n + 1).map((v) => num(v, 0))])
+    .sort((a, b) => a[0] - b[0])
+    .filter((k, i, A) => i === 0 || k[0] - A[i - 1][0] > 1e-4);
+
+/** A clip as it is kept (in range, keys sorted). */
+export function normalizeClip(c = {}) {
+  const id = typeof c.id === 'string' && c.id.startsWith(CUSTOM_PREFIX) ? c.id : clipId(c.name ?? c.label);
+  const o = {
+    id,
+    name: String(c.name ?? c.label ?? id.slice(2)).slice(0, 40),
+    label: String(c.label ?? c.name ?? id.slice(2)).slice(0, 60),
+    group: String(c.group || 'Other').slice(0, 40),
+    base: typeof c.base === 'string' && c.base ? c.base : '_rest',
+    length: clamp(num(c.length, 1), 0.1, 30),
+    loop: !!c.loop,
+    blendIn: c.blendIn == null || c.blendIn === '' ? null : clamp(num(c.blendIn, 0.25), 0, 2),
+    blendOut: c.blendOut == null || c.blendOut === '' ? null : clamp(num(c.blendOut, 0.25), 0, 2),
+    bones: {},
+    root: keys(c.root, 6),
+    ik: {},
+    events: [],
+    needs: { hands: HANDS[c.needs?.hands] ? c.needs.hands : 'any', kinds: (Array.isArray(c.needs?.kinds) ? c.needs.kinds : ['human']).filter((k) => KINDS.includes(k)) },
+    skill: null,
+  };
+  if (!o.needs.kinds.length) o.needs.kinds = ['human'];
+  for (const [b, B] of Object.entries(c.bones ?? {})) if (ADJ_BONES.includes(b) && B) o.bones[b] = { amp: clamp(num(B.amp, 1), 0, 3), keys: keys(B.keys, 3) };
+  for (const t of ['handL', 'handR', 'footL', 'footR']) {
+    const K = keys(c.ik?.[t]?.keys, 4).map((k) => [k[0], clamp(k[1], -2, 2), clamp(k[2], -1, 3), clamp(k[3], -2, 2), clamp(k[4], 0, 1)]);
+    if (K.length) o.ik[t] = { keys: K };
+  }
+  for (const e of Array.isArray(c.events) ? c.events : []) {
+    if (!EVENT_TYPES[e?.type]) continue;
+    const E = { u: clamp(num(e.u, 0), 0, 1), type: e.type };
+    if (e.type === 'hit') {
+      E.to = clamp(num(e.to, E.u + 0.1), E.u, 1);
+      E.damage = clamp(num(e.damage, 8), 0, 200);
+      E.reach = [clamp(num(e.reach?.[0], 0.4), 0, 5), clamp(num(e.reach?.[1], 1.2), 0, 5)].sort((a, b) => a - b);
+      E.stun = clamp(num(e.stun, 0.4), 0, 5);
+      E.zone = ['head', 'torso', 'legs'].includes(e.zone) ? e.zone : 'torso';
+      E.limb = e.limb === 'foot' ? 'foot' : 'hand';
+    }
+    if (e.type === 'sound' || e.type === 'footstep') E.sound = String(e.sound ?? (e.type === 'footstep' ? 'step' : 'whoosh')).slice(0, 40);
+    o.events.push(E);
+  }
+  o.events.sort((a, b) => a.u - b.u);
+  const S = c.skill;
+  if (S && typeof S === 'object' && S.discipline) {
+    const tier = clamp(Math.round(num(S.tier, 1)), 1, 4);
+    o.skill = { discipline: String(S.discipline), node: String(S.node || id), label: String(S.label ?? o.label).slice(0, 60), tier, cost: clamp(Math.round(num(S.cost, tier)), 0, 20), requires: (Array.isArray(S.requires) ? S.requires : []).map(String) };
+  }
+  return o;
+}
+
+/**
+ * A new clip: from blank (the rest pose), a duplicate of a clip (it plays under the new keys:
+ * its length, loop), or a recording of one (its pose sampled into keys over the rest pose:
+ * recordFrom). o: { name, label, group, from: 'blank' | 'duplicate' | 'record', source, length, loop, keys }.
+ */
+export function newClip(o = {}, sourceInfo = null) {
+  const c = normalizeClip({ name: o.name, label: o.label, group: o.group, length: o.length ?? sourceInfo?.duration ?? 1, loop: o.loop ?? sourceInfo?.loops ?? false, blendIn: o.blendIn, blendOut: o.blendOut, needs: o.needs });
+  if (o.from === 'duplicate' && o.source) c.base = o.source;
+  return c;
+}
+
+/* ---------- pose tools ---------- */
+const MIRROR = { upperArmR: 'upperArmL', foreArmR: 'foreArmL', handR: 'handL', thighR: 'thighL', shinR: 'shinL', footR: 'footL' };
+for (const [a, b] of Object.entries(MIRROR)) MIRROR[b] = a;
+const IKM = { handL: 'handR', handR: 'handL', footL: 'footR', footR: 'footL' };
+/** A rotation (XYZ Euler, rad) mirrored left to right (about the figure's x axis plane). */
+const mRot = (v) => [v[0], -v[1], -v[2]];
+/** The whole body at phase u: { bones: { b: [x, y, z] }, root: [x, y, z, rx, ry, rz], ik: { t: [x, y, z, w] } }. */
+export function copyPose(c, u) {
+  const P = { bones: {}, root: null, ik: {} };
+  for (const [b, B] of Object.entries(c.bones)) if (B.keys.length) P.bones[b] = evalKeys(B.keys, u, c.loop, [0, 0, 0]);
+  if (c.root.length) P.root = evalKeys(c.root, u, c.loop, [0, 0, 0, 0, 0, 0]);
+  for (const [t, I] of Object.entries(c.ik)) if (I.keys.length) P.ik[t] = evalKeys(I.keys, u, c.loop, [0, 0, 0, 0]);
+  return P;
+}
+/** A pose (copyPose's) keyed at phase u: every bone, the root, the IK ends it has. */
+export function pastePose(c, u, P) {
+  for (const [b, v] of Object.entries(P.bones)) setKey((c.bones[b] ??= { amp: 1, keys: [] }).keys, u, v);
+  if (P.root) setKey(c.root, u, P.root);
+  for (const [t, v] of Object.entries(P.ik ?? {})) setKey((c.ik[t] ??= { keys: [] }).keys, u, v);
+  return c;
+}
+/** A pose mirrored left to right: the right arm's and leg's keys the left's and back, the spine's turn and roll the other way, the root's sideways the other way. */
+export function mirrorPose(P) {
+  const M = { bones: {}, root: null, ik: {} };
+  for (const [b, v] of Object.entries(P.bones)) M.bones[MIRROR[b] ?? b] = mRot(v);
+  if (P.root) M.root = [-P.root[0], P.root[1], P.root[2], P.root[3], -P.root[4], -P.root[5]];
+  for (const [t, v] of Object.entries(P.ik)) M.ik[IKM[t]] = [-v[0], v[1], v[2], v[3]];
+  return M;
+}
+/** The pose at phase u mirrored there (the bones the pose leaves out keyed at none: the mirror side gets the other's). */
+export function mirrorAt(c, u) {
+  const P = copyPose(c, u);
+  for (const b of Object.keys(P.bones)) if (MIRROR[b] && !P.bones[MIRROR[b]]) P.bones[MIRROR[b]] = [0, 0, 0];
+  // (an end keyed on one side only: the other side's let go there, weight 0)
+  for (const t of Object.keys(P.ik)) if (!P.ik[IKM[t]]) P.ik[IKM[t]] = [0, 0, 0, 0];
+  return pastePose(c, u, mirrorPose(P));
+}
+/** The whole clip mirrored: every key list swapped side for side and turned. */
+export function mirrorClip(c) {
+  const bones = {};
+  for (const [b, B] of Object.entries(c.bones)) bones[MIRROR[b] ?? b] = { amp: B.amp, keys: B.keys.map((k) => [k[0], ...mRot(k.slice(1))]) };
+  c.bones = bones;
+  c.root = c.root.map((k) => [k[0], -k[1], k[2], k[3], k[4], -k[5], -k[6]]);
+  const ik = {};
+  for (const [t, I] of Object.entries(c.ik)) ik[IKM[t]] = { keys: I.keys.map((k) => [k[0], -k[1], k[2], k[3], k[4]]) };
+  c.ik = ik;
+  return c;
+}
+/** A limb snapped to a point at phase u: its IK keyed there (figure space, full weight). */
+export function snapIK(c, u, limb, p, w = 1) {
+  setKey((c.ik[limb] ??= { keys: [] }).keys, u, [p[0], p[1], p[2], w]);
+  return c;
+}
+
+/**
+ * A clip recorded into keys over the rest pose: n poses of src (a mixer clip: THREE.AnimationClip)
+ * sampled evenly over it (loops: not its last, the same as its first), each bone's turn from the
+ * rest pose (rest: the '_rest' clip) and the hips' move as the root.
+ */
+export function recordFrom(c, src, rest, n = 8) {
+  const at = (clip, name, t) => {
+    const tr = clip.tracks.find((x) => x.name === name);
+    return tr ? Array.from(tr.createInterpolant().evaluate(t)) : null;
+  };
+  const q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), e = new THREE.Euler();
+  const m = c.loop ? n : n + 1;
+  c.bones = {};
+  c.root = [];
+  for (let i = 0; i < m; i++) {
+    const u = i / n, t = u * src.duration;
+    for (const b of ADJ_BONES) {
+      const a = at(rest, b + '.quaternion', 0), s = at(src, b + '.quaternion', t);
+      if (!a || !s) continue;
+      q0.fromArray(a).invert().multiply(q1.fromArray(s));
+      e.setFromQuaternion(q0, 'XYZ');
+      setKey((c.bones[b] ??= { amp: 1, keys: [] }).keys, u, [e.x, e.y, e.z]);
+    }
+    const a = at(rest, 'hips.position', 0), s = at(src, 'hips.position', t);
+    if (a && s) setKey(c.root, u, [s[0] - a[0], s[1] - a[1], s[2] - a[2], 0, 0, 0]);
+  }
+  // (a bone that does not move from the rest pose: no keys)
+  for (const [b, B] of Object.entries(c.bones)) if (!B.keys.some((k) => k.slice(1).some((v) => Math.abs(v) > 1e-4))) delete c.bones[b];
+  if (!c.root.some((k) => k.slice(1).some((v) => Math.abs(v) > 1e-4))) c.root = [];
+  return c;
+}
+
+/* ---------- the library ---------- */
+const KEY = 'fireSim.customAnims';
+export function emptyLibrary() {
+  return { clips: {}, disciplines: {} };
+}
+export function normalizeLibrary(L = {}) {
+  const o = emptyLibrary();
+  for (const c of Object.values(L?.clips ?? {})) {
+    const n = normalizeClip(c);
+    o.clips[n.id] = n;
+  }
+  for (const [k, D] of Object.entries(L?.disciplines ?? {})) {
+    if (!/^[A-Za-z][\w-]*$/.test(k) || (DISCIPLINES[k] && !DISCIPLINES[k].custom)) continue;
+    o.disciplines[k] = { label: String(D?.label ?? k).slice(0, 40), icon: String(D?.icon ?? '✦').slice(0, 4), colour: /^#[0-9a-f]{6}$/i.test(D?.colour) ? D.colour : '#7c6cd8' };
+  }
+  return o;
+}
+export function loadCustom(storage = globalThis.localStorage) {
+  try {
+    return normalizeLibrary(JSON.parse(storage?.getItem(KEY) ?? '{}'));
+  } catch {
+    return emptyLibrary();
+  }
+}
+export function saveCustom(lib, storage = globalThis.localStorage) {
+  try {
+    storage?.setItem(KEY, JSON.stringify(normalizeLibrary(lib)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** A key for a new discipline from its name. */
+export const disciplineKey = (name) => 'd_' + clipId(name).slice(CUSTOM_PREFIX.length);
+/** The agents, the archetypes' adjustments and the custom clips and disciplines as one JSON (export). */
+export function exportAll({ agents = [], animSets = {}, custom = emptyLibrary() } = {}) {
+  return JSON.stringify({ kind: 'fireSim.library', version: 1, agents, animSets, custom: normalizeLibrary(custom) }, null, 2);
+}
+/** Back from exportAll's JSON: { agents, animSets, custom } (what is missing empty). */
+export function importAll(text) {
+  const J = typeof text === 'string' ? JSON.parse(text) : text;
+  return { agents: Array.isArray(J?.agents) ? J.agents : [], animSets: J?.animSets && typeof J.animSets === 'object' ? J.animSets : {}, custom: normalizeLibrary(J?.custom ?? {}) };
+}
+
+/* ---------- in use ---------- */
+let INSTALLED = { clips: [], nodes: [], discs: [], melee: [], acts: [] };
+let LIB = emptyLibrary();
+/** The library in use (installCustom's). */
+export const customLibrary = () => LIB;
+function uninstall() {
+  for (const id of INSTALLED.clips) {
+    delete CUSTOM[id];
+    delete LABELS[id];
+    delete ONCE[id];
+  }
+  for (const id of INSTALLED.melee) delete MELEE[id];
+  for (const [d, n] of INSTALLED.nodes) {
+    if (DISCIPLINES[d]) delete DISCIPLINES[d].nodes[n];
+    delete NODES[n];
+  }
+  for (const [a, prev] of INSTALLED.acts) {
+    if (prev) ACT_NODE[a] = prev;
+    else delete ACT_NODE[a];
+  }
+  for (const k of INSTALLED.discs) {
+    delete DISCIPLINES[k];
+    const i = DISCIPLINE_KEYS.indexOf(k);
+    if (i >= 0) DISCIPLINE_KEYS.splice(i, 1);
+  }
+  INSTALLED = { clips: [], nodes: [], discs: [], melee: [], acts: [] };
+}
+/** Put a library in use (the previous one taken out first): its clips, disciplines, nodes and melee moves. Returns it. */
+export function installCustom(lib = loadCustom()) {
+  uninstall();
+  LIB = normalizeLibrary(lib);
+  for (const [k, D] of Object.entries(LIB.disciplines)) {
+    if (DISCIPLINES[k]) continue;
+    DISCIPLINES[k] = { label: D.label, icon: D.icon, colour: D.colour, nodes: {}, custom: true };
+    DISCIPLINE_KEYS.push(k);
+    INSTALLED.discs.push(k);
+  }
+  const placed = [];
+  for (const c of Object.values(LIB.clips)) {
+    CUSTOM[c.id] = c;
+    LABELS[c.id] = c.label;
+    if (!c.loop) ONCE[c.id] = 1;
+    INSTALLED.clips.push(c.id);
+    const S = c.skill;
+    if (S && DISCIPLINES[S.discipline]) {
+      const D = DISCIPLINES[S.discipline];
+      let N = D.nodes[S.node];
+      if (N && NODES[S.node]?.custom) N.acts.push(c.id);
+      else if (!N && !NODES[S.node]) {
+        N = D.nodes[S.node] = { label: S.label, tier: S.tier, cost: S.cost, acts: [c.id], requires: S.requires.slice(), custom: true };
+        NODES[S.node] = { id: S.node, d: S.discipline, ...N, requires: N.requires };
+        INSTALLED.nodes.push([S.discipline, S.node]);
+        placed.push(S.node);
+      }
+      INSTALLED.acts.push([c.id, ACT_NODE[c.id]]);
+      if (NODES[S.node]) ACT_NODE[c.id] = S.node;
+    }
+    // a hit window: a melee move (ai/melee.js: the AI picks it when its man has learnt it and the foe is in its reach)
+    const hit = c.events.find((e) => e.type === 'hit');
+    if (hit && !MELEE[c.id]) {
+      MELEE[c.id] = { label: c.label, kind: 'strike', limb: hit.limb, dur: c.length, hit: hit.u * c.length, window: [hit.u * c.length, hit.to * c.length], reach: hit.reach, dmg: hit.damage, stun: hit.stun, zone: hit.zone, custom: true };
+      INSTALLED.melee.push(c.id);
+    }
+  }
+  // (what the nodes need: only nodes that are there)
+  for (const n of placed) {
+    NODES[n].requires = NODES[n].requires.filter((r) => NODES[r] && r !== n);
+    DISCIPLINES[NODES[n].d].nodes[n].requires = NODES[n].requires;
+  }
+  return LIB;
+}
+/** The built-in clip shown for a custom one where it cannot be played (a stand-in, a crowd figure; a clip gone: idle). */
+export function fallbackClip(id) {
+  const c = CUSTOM[id];
+  return c ? GROUP_FALLBACK[c.group] ?? 'idle' : 'idle';
+}

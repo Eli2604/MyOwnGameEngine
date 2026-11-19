@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { BONES, REST } from '../operator/rig.js';
-import { ADJ_BONES, IK_TARGETS } from '../operator/animAdjust.js';
+import { ADJ_BONES, IK_TARGETS, evalKeys } from '../operator/animAdjust.js';
 
 /**
  * The animation editor's pieces on the Rig's stage (rig/stage.js; editor/animEditor.js):
@@ -14,7 +14,7 @@ import { ADJ_BONES, IK_TARGETS } from '../operator/animAdjust.js';
  *  - boneAt: the bone a ray passes nearest (a click on the figure picks it in the editor).
  */
 export class AnimGhost {
-  constructor(fig, scene) {
+  constructor(fig, scene, colour = '#7cc8ff', opacity = 0.3) {
     this.fig = fig;
     this.scene = scene;
     this.group = new THREE.Group();
@@ -29,7 +29,7 @@ export class AnimGhost {
     }
     this.bones = bones;
     this.group.add(bones.root);
-    this.mat = new THREE.MeshBasicMaterial({ color: '#7cc8ff', transparent: true, opacity: 0.3, depthWrite: false });
+    this.mat = new THREE.MeshBasicMaterial({ color: colour, transparent: true, opacity, depthWrite: false });
     const meshes = [];
     fig.parts.person.traverse((m) => {
       if (m.isSkinnedMesh && m.visible) meshes.push(m);
@@ -67,11 +67,50 @@ export class AnimGhost {
     this.group.matrix.copy(f.group.matrixWorld);
     this.group.updateMatrixWorld(true);
   }
+  /**
+   * Posed as a custom clip c (ai/customAnims.js) has him at phase u (the onion skin: a key before,
+   * a key after): its base clip's tracks there (clip: the mixer clip it plays on), then its keys.
+   */
+  poseAt(clip, c, u) {
+    const f = this.fig;
+    if (this.clipOf !== clip) {
+      this.clipOf = clip;
+      this.ints = clip.tracks
+        .map((tr) => {
+          const [b, prop] = tr.name.split('.');
+          return { bone: this.bones[b], prop, it: tr.createInterpolant() };
+        })
+        .filter((x) => x.bone && (x.prop === 'quaternion' || x.prop === 'position'));
+    }
+    for (const [n] of BONES) this.bones[n].position.copy(f.bones[n].position);
+    const t = Math.max(0, Math.min(1, u)) * clip.duration;
+    for (const x of this.ints) {
+      const v = x.it.evaluate(t);
+      if (x.prop === 'quaternion') x.bone.quaternion.fromArray(v).normalize();
+      else x.bone.position.fromArray(v);
+    }
+    const v = [0, 0, 0], r = [0, 0, 0, 0, 0, 0];
+    for (const [b, B] of Object.entries(c.bones)) {
+      if (!B.keys.length || !this.bones[b]) continue;
+      evalKeys(B.keys, u, c.loop, v);
+      this.bones[b].quaternion.multiply(this._q.setFromEuler(_E.set(v[0], v[1], v[2], 'XYZ')));
+    }
+    if (c.root.length) {
+      evalKeys(c.root, u, c.loop, r);
+      this.bones.hips.position.x += r[0];
+      this.bones.hips.position.y += r[1];
+      this.bones.hips.position.z += r[2];
+      this.bones.hips.quaternion.premultiply(this._q.setFromEuler(_E.set(r[3], r[4], r[5], 'YXZ')));
+    }
+    this.group.matrix.copy(f.group.matrixWorld);
+    this.group.updateMatrixWorld(true);
+  }
   dispose() {
     this.group.removeFromParent();
     this.mat.dispose();
   }
 }
+const _E = new THREE.Euler();
 
 export class IKGizmos {
   constructor(scene) {

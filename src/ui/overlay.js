@@ -76,6 +76,7 @@ if (typeof document !== 'undefined' && !document.getElementById('ov-style')) {
 .ov-edit { display: inline-block; margin-top: 5px; padding: 1px 7px; border-radius: 10px; font-size: 11px; background: rgba(255, 255, 255, 0.08); color: #ddd; cursor: pointer; }
 .ov-edit:hover { background: #e8673a; color: #fff; }
 .ov-edit.adj { box-shadow: inset 0 0 0 1px #e8673a; }
+.ov-new { display: block; width: 100%; text-align: center; border-style: dashed; color: #e8673a; font-weight: 600; margin-bottom: 4px; }
 .ov-card.on small { color: #ffe0d2; }
 .ov-group { margin: 14px 0 6px; color: #e8673a; font-weight: 600; }
 .ov-row { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }

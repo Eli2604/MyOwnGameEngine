@@ -1,3 +1,5 @@
+import { CUSTOM } from '../ai/customReg.js';
+import { fallbackClip } from '../ai/customAnims.js';
 import { archetypeOf } from '../ai/archetypes.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -760,8 +762,10 @@ export class EnemyRenderer {
       }
       const px = rest === 'lie' ? e.p[0] + Math.sin(yw) * 0.9 : e.p[0], pz = rest === 'lie' ? e.p[2] + Math.cos(yw) * 0.9 : e.p[2];
       // (sitting: the hips on the seat, SIT_HIPS over his root; on the rock: reaching for the holds)
+      // (a custom clip, ai/customAnims.js: the stand-in shows its group's built-in pose: a moving one walks)
+      const fb = CUSTOM[e.anim] ? fallbackClip(e.anim) : null;
       C.add(px, e.p[1], pz, yw, look, {
-        speed: e.moving && !rest ? Math.max(1, e.speed ?? 1.4) : 0, run: e.state === 'flee', down: !!e.dead || rest === 'lie', seed,
+        speed: (e.moving || fb === 'walk') && !rest ? Math.max(1, e.speed ?? 1.4) : 0, run: e.state === 'flee', down: !!e.dead || rest === 'lie', seed,
         pose: rest === 'sit' ? 'sit' : e.onRock && !e.dead && !e.limp ? 'climb' : null,
       });
     }

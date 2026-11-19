@@ -2,6 +2,7 @@ import { openOverlay } from '../ui/overlay.js';
 import { mountSkillTree, treeSummary } from '../editor/skillTree.js';
 import { mountAnimations } from '../editor/animations.js';
 import { mountAnimEditor } from '../editor/animEditor.js';
+import { mountNewClip, mountClipEditor } from '../editor/clipEditor.js';
 
 /**
  * The Rig's overlays (PLAN3 V), opened beside the figure (ui/overlay.js docked left: the figure
@@ -93,7 +94,7 @@ export function openAnimsOverlay(e, o = {}) {
     subtitle: 'In groups as the skill tree is; a card plays it on him (greyed: his skills or gear rule it out, and why)',
     dock: 'left',
     mount: (body) => {
-      out.ui = mountAnimations(body, o.agent ?? { kind: 'human', skills: e.skills ?? null, kit: e.kit ?? {} }, o.play ?? ((id) => e.play?.(id)), { check: o.check, edit: o.edit, edited: o.edited });
+      out.ui = mountAnimations(body, o.agent ?? { kind: 'human', skills: e.skills ?? null, kit: e.kit ?? {} }, o.play ?? ((id) => e.play?.(id)), { check: o.check, edit: o.edit, edited: o.edited, newClip: o.newClip });
     },
     onClose: () => o.onClose?.(),
   });
@@ -115,6 +116,40 @@ export function openAnimEditor(e, id, o = {}) {
     dock: 'left',
     mount: (body) => {
       out.ui = mountAnimEditor(body, { clip: id, ...o });
+    },
+    onClose: () => {
+      out.ui?.dispose?.();
+      o.onClose?.();
+    },
+  });
+  o.onOpen?.(out.overlay);
+  return out;
+}
+
+/** "+ New animation" beside him (editor/clipEditor.js mountNewClip). o: { clips, groups, create(spec), onOpen, onClose }. */
+export function openNewClip(e, o = {}) {
+  const out = { overlay: null, ui: null };
+  out.overlay = openOverlay({
+    title: `New animation · ${e.name}`,
+    subtitle: 'Its name, group, and what it starts from; then keyed in the editor',
+    dock: 'left',
+    mount: (body) => {
+      out.ui = mountNewClip(body, o);
+    },
+    onClose: () => o.onClose?.(),
+  });
+  o.onOpen?.(out.overlay);
+  return out;
+}
+/** A custom clip in its editor beside him (editor/clipEditor.js mountClipEditor). */
+export function openClipEditor(e, id, o = {}) {
+  const out = { overlay: null, ui: null };
+  out.overlay = openOverlay({
+    title: `New animation: ${o.get?.()?.label ?? id} · ${e.name}`,
+    subtitle: 'The whole body keyed over the clip, its events, its place in the skill tree',
+    dock: 'left',
+    mount: (body) => {
+      out.ui = mountClipEditor(body, o);
     },
     onClose: () => {
       out.ui?.dispose?.();

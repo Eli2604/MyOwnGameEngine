@@ -197,8 +197,8 @@ export function closeTree(ids) {
   return [...have];
 }
 
-/** Points: the tiers of the nodes he has. */
-export const treePoints = (ids = []) => ids.reduce((s, id) => s + (NODES[id]?.tier ?? 0), 0);
+/** Points: the tiers of the nodes he has (a custom node: its cost, ai/customAnims.js). */
+export const treePoints = (ids = []) => ids.reduce((s, id) => s + (NODES[id]?.cost ?? NODES[id]?.tier ?? 0), 0);
 
 /** How experienced a tree makes him, for an archetype: the highest level whose preset he (nearly) matches. */
 export function levelFromTree(ids, archetype = 'soldier') {

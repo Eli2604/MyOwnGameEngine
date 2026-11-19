@@ -27,6 +27,7 @@
  * moves (vaultSpeed, vaultSide, vaultStep, climbJump, mantle, dropDown, dropRoll, slideCover:
  * ai/parkour.js), sprint (the run).
  */
+import { CUSTOM, handsAllow } from './customReg.js';
 
 /** The groups the per-act rules fall back on: an act not named itself takes its group's rule. */
 const GROUP = {
@@ -117,6 +118,8 @@ export const PRIMARIES = ['rifle', 'shotgun', 'pistol', 'mg', 'torch', 'unarmed'
 
 const prof = (kind) => HANDLING[kind] ?? HANDLING.rifle;
 const rule = (kind, act) => {
+  // (a custom clip: what it needs in his hands, ai/customReg.js)
+  if (CUSTOM[act]) return handsAllow(CUSTOM[act].needs?.hands, kind);
   const mv = prof(kind).moves;
   if (act in mv) return mv[act];
   const g = GROUP[act];

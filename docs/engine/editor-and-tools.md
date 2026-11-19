@@ -517,6 +517,66 @@ through the agent library and the archetype sets into a squad, the world's man a
 preview clock's rates and steps; compiled once, cheap a frame), test/animEditor.test.js (✏️ Edit on
 a card; every control of the editor on its adjustment).
 
+### New animations (+ New animation)
+
+**+ New animation** heads the animations overlay (and is in both editors). The form
+(editor/clipEditor.js `mountNewClip`) asks for its **name** (its id: `c_` and the name, e.g.
+`c_palmStrike`), its **label** and **group** (one of the animations' groups, or a new one: its
+cards get a group of their own), and what it **starts from**:
+
+- **blank**: the rest pose (operator/rig.js `_rest`: standing, the weapon slung, the arms down),
+  its length and loop or once set there;
+- **a duplicate** of a clip: that clip plays under its keys (its base), at its length;
+- **a recording** of a clip: its poses sampled into keys over the rest pose (eight over it,
+  ai/customAnims.js `recordFrom`), to change as one likes.
+
+Its editor (`mountClipEditor`, rig/overlays.js `openClipEditor`, the figure live beside it):
+
+| Section | What it sets |
+| --- | --- |
+| **Clip** | its label and group; length; looping or once; blend in and out |
+| **Preview** | as the animation editor's (rates, ◀ ▶, scrub), the keys (◆) and events (⚔ ♪ ➶ 👣) marked under the timeline (a click goes there); **onion skin**: the poses at the keys before and after the time shown as two ghosts (rig/animGhost.js `poseAt`) |
+| **Bones** | the whole body: per bone x, y, z (±180°) at the time shown, keyed there; its curves |
+| **Root** | the hips moved (x, y, z m) and turned (pitch, turn, roll) keyed over the clip: jumps, rolls, steps (the figure's `adjLayer.rootMotion` says where it has the body now, for whoever moves him) |
+| **IK** | per hand and foot, a point (figure space) and a weight keyed: 📌 Pin it here (where it is now: snap the limb to its target at this key), Let go here (weight 0), the point's sliders; its ball on the figure dragged keys it at the time shown |
+| **Pose tools** | ⇆ mirror the pose here (left for right: the arms' and legs' keys swapped, the spine's turn and roll and the root's sideways reversed, the IK points across) or the whole clip; ⧉ copy the pose, 📋 paste it at another time |
+| **Events** | at the time shown: a **sound**, a **hit window** (its end, damage, reach, where it lands, hand or foot), a **release** (a throw), a **footstep** |
+| **Needs** | what he must have in his hands (anything, empty hands, a long gun, a pistol, a sword, a knife, a bow, a spear, the flame gun, a hand torch: ai/customReg.js `HANDS`) and which kinds play it (human, dog, animal, vehicle) |
+| **In the skill tree** | a node for it in a discipline that is there (its tier, cost in points, the nodes it needs first) or in a **new discipline** made here (its name, icon, colour: drawn in that colour in the tree) |
+| **Save** | 💾 into the library (in this browser, in use at once), 🗑 delete, ⤓ export / ⤒ import: the agents, the archetypes' adjustments and the clips and disciplines as one JSON (`exportAll` / `importAll`) |
+
+**In use** (ai/customAnims.js `installCustom`, run at start by main.js and the Rig, and again on
+each save): its label among the animations' (operator/rig.js `LABELS`, `ONCE` for a clip played
+once); its card in its group (editor/animations.js `animationGroups`; `clipAllowed`: the kind, what
+is in his hands, and its node: "needs Palm strike" for a man who has not learnt it); its node in
+`DISCIPLINES`, `NODES` and `ACT_NODE` (ai/skills.js: `can` / `knows`, `presetTree` for an archetype
+whose disciplines hold it, its cost in `treePoints`); a new discipline in `DISCIPLINE_KEYS` and the
+tree; what it needs in his hands in ai/weapons.js's rules. The figure plays it on its base clip with
+its keys compiled into the same tables as the adjustments (operator/animAdjust.js `compileCustom`:
+bones, root6, keyed IK, events), with no allocation a frame; its events go to `onClipEvent(ev,
+figure)`, a release to `onRelease` (as a grenade's), and while a hit window is open `hitWindow` is it.
+
+**What the AI does with it, on its own**:
+
+| Use | Automatic? |
+| --- | --- |
+| A clip with a **hit window**: a melee move (ai/melee.js `MELEE[id]`: kind strike, its hit time, window, reach, damage, stun, zone). A man fighting hand to hand (ai/soldier.js through `pickMelee`) picks it when the foe is in its reach and he has learnt its node; `resolveMelee` lands it for its damage | yes |
+| Played in the Rig and on the world's figures wherever something sets it as a man's clip (`e.anim`), and in a scene's men: by its id | yes |
+| An emote while idle, a signal, a throw thrown by the AI | no hook yet: the clip plays when told; its release event says when |
+
+**Stored and missing**: the library is kept under `fireSim.customAnims`; a scene keeps only clip ids,
+so a world opened where the library lacks one plays **idle** for it, with one warning in the console
+("no clip c_…: idle instead"). Stand-ins and crowd figures (render/enemies.js `standIns`) show the
+built-in pose of its group (`fallbackClip`: Moving walks, Close combat a jab, …; else idle).
+
+Tests: test/customAnims.test.js (from blank and from a duplicate; recorded; keys interpolate; the
+root moves and turns the body; an IK key puts the hand on its point; mirroring a pose and a whole
+clip, copy and paste; events at their times, a hit window registering a melee hit, the AI picking
+it; placed in kung-fu and in a new discipline (drawn in the tree), learnt and played, not learnt
+and not; needs in the hands and kinds; round-trip through export, import and the browser's store;
+a missing clip played as idle with one warning; the stand-ins' fallback), test/clipEditor.test.js
+(the form and every section of the editor).
+
 ## Models from real 3D files (the model library)
 
 Edit world › **+ Add › 📦 Model library (3D files)…** opens the model library over the view

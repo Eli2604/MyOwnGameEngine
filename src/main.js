@@ -40,6 +40,10 @@ import { AIR_BACKEND_MODES } from './sim/solverBackend.js';
 import { sharedGpu, initGpu } from './sim/gpu/gpuContext.js';
 import { interiorsNear } from './city/cityPlace.js';
 import { startRiot } from './city/riot.js';
+import { installCustom } from './ai/customAnims.js';
+
+// the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
+installCustom();
 /** A riot to start once the city is loaded (src/city/riot.js): a story's action, or ?riot=size. */
 let pendingRiot = null;
 

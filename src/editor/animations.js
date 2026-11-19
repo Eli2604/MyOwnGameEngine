@@ -1,5 +1,6 @@
 import { LABELS } from '../operator/rig.js';
-import { NODES } from '../ai/skills.js';
+import { NODES, ACT_NODE } from '../ai/skills.js';
+import { CUSTOM, HANDS, kitAllows } from '../ai/customReg.js';
 import { SPECIES } from '../models/animal.js';
 import { VEHICLE_ACTS } from '../rig/objects.js';
 
@@ -25,6 +26,8 @@ const G = [
   ['Vehicles', /^(car|boat|sitAim|sitShoot|bike)/],
   ['Casualties', /^(hit$|die$|woundedDown|dragCasualty|dragged|firstAid|carried|liftCasualty|lifted|putDownCasualty|setDown)/],
 ];
+/** The groups' names (a custom clip's group is one of these, or a new one). */
+export const GROUP_NAMES = [...G.map(([g]) => g), 'Other'];
 /**
  * An animal's clips by its body (models/animal.js SPECIES kind; sim/animals.js and render/animals.js
  * do them in the world): the gaits it has, how it rests, its own acts. A hunter's (a big cat set
@@ -69,6 +72,16 @@ const FIREARM_CLIP = /^(aim|shoot|crouchAim|crouchShoot|proneAim|proneShoot|knee
 export function clipAllowed(id, agent = {}) {
   const kit = agent.kit ?? {};
   const prim = kit.primary ?? 'rifle';
+  // a custom clip (ai/customAnims.js): the kinds that play it, what it needs in his hands, its node in the tree
+  const cus = CUSTOM[id];
+  if (cus) {
+    const kind = agent.kind ?? 'human';
+    if (!cus.needs.kinds.includes(kind)) return { allowed: false, why: `not for a ${kind}` };
+    if (kind === 'human' && !kitAllows(cus.needs.hands, prim)) return { allowed: false, why: `needs ${HANDS[cus.needs.hands].toLowerCase()}` };
+    const node = ACT_NODE[id];
+    if (node && Array.isArray(agent.skills) && !agent.skills.includes(node)) return { allowed: false, why: `needs ${NODES[node].label}` };
+    return { allowed: true, why: node ? `from ${NODES[node].label}` : 'custom' };
+  }
   if (FIREARM_CLIP.test(id) && !FIREARMS.has(prim)) return { allowed: false, why: 'needs a firearm' };
   if (id === 'bowDraw' && prim !== 'bow') return { allowed: false, why: 'needs a bow' };
   if (/^sword/.test(id) && !SWORDS.has(prim)) return { allowed: false, why: 'needs a sword' };
@@ -81,7 +94,18 @@ export function clipAllowed(id, agent = {}) {
   return { allowed: true, why: needs ? `from ${needs.map((n) => NODES[n].label).join(', ')}` : '' };
 }
 
+/** The custom clips (ai/customAnims.js) a kind of agent plays, as cards. */
+const customFor = (agent) => Object.values(CUSTOM).filter((c) => c.needs.kinds.includes(agent.kind ?? 'human')).map((c) => ({ id: c.id, label: c.label, group: c.group, ...clipAllowed(c.id, agent) }));
+
 export function animationGroups(agent = {}) {
+  if (agent.kind && agent.kind !== 'human') {
+    const own = animationGroupsOwn(agent), mine = customFor(agent);
+    if (mine.length) own.push({ group: 'Custom', clips: mine.map(({ group, ...c }) => c) });
+    return own;
+  }
+  return animationGroupsOwn(agent);
+}
+function animationGroupsOwn(agent = {}) {
   if (agent.kind === 'dog') return [{ group: 'The dog', clips: Object.entries(DOG_CLIPS).map(([id, label]) => ({ id, label, allowed: true, why: '' })) }];
   if (agent.kind === 'animal') {
     const a = agent.animal ?? {};
@@ -96,6 +120,15 @@ export function animationGroups(agent = {}) {
   const other = { group: 'Other', clips: [] };
   for (const [id, label] of Object.entries(LABELS)) {
     if (/_d$/.test(id)) continue; // (the partner's half of a throw)
+    // (a custom clip: in its own group, one of these or a new one after them)
+    const cus = CUSTOM[id];
+    if (cus) {
+      if (!cus.needs.kinds.includes('human')) continue;
+      let g = out.find((x) => x.group === cus.group);
+      if (!g) out.push((g = { group: cus.group, clips: [] }));
+      g.clips.push({ id, label, ...clipAllowed(id, agent) });
+      continue;
+    }
     const k = G.findIndex(([, re]) => re.test(id));
     (k >= 0 ? out[k] : other).clips.push({ id, label, ...clipAllowed(id, agent) });
   }
@@ -124,6 +157,17 @@ export function mountAnimations(el, agent, play, o = {}) {
     }));
   const draw = () => {
     el.replaceChildren();
+    // (+ New animation: a clip of his own, ai/customAnims.js)
+    if (o.newClip) {
+      const nb = document.createElement('button');
+      nb.type = 'button';
+      nb.className = 'ov-card ov-new';
+      nb.dataset.id = 'newClip';
+      nb.textContent = '+ New animation';
+      nb.title = 'A clip of his own: blank, a duplicate or a recording; keyed, with events, placed in the skill tree';
+      nb.addEventListener('click', () => o.newClip());
+      el.append(nb);
+    }
     for (const g of groups()) {
       const h = document.createElement('div');
       h.className = 'ov-group';
