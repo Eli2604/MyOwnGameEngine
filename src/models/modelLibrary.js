@@ -37,6 +37,7 @@ export const COLLISION_MODES = { box: 'A box (its mesh drawn over it)', hull: 'I
 export const UP_AXES = ['y', 'z', 'x', '-y', '-z', '-x'];
 
 // part names that say what a part is made of (the first that matches)
+// (furniture's oak and pine are cut, dried wood: 'wood'; the sim's oak and pine are the living trees')
 const BY_NAME = [
   [/glass|window|windscreen|windshield|lens|bottle|pane|mirror/, 'glass'],
   [/alumin/, 'aluminium'],
@@ -49,9 +50,7 @@ const BY_NAME = [
   [/fabric|cloth|cushion|curtain|sofa|couch|pillow|textile|upholst|carpet|rug/, 'fabric'],
   [/paper|cardboard|carton|book/, 'paper'],
   [/candle|wax/, 'wax'],
-  [/oak/, 'oak'],
-  [/pine/, 'pine'],
-  [/wood|plank|timber|log\b|board|crate|bark|walnut|birch|maple|bamboo/, 'wood'],
+  [/wood|oak|pine|plank|timber|log\b|board|crate|bark|walnut|birch|maple|bamboo/, 'wood'],
   [/plastic|pvc|vinyl|acrylic|nylon/, 'plastic'],
   [/sandstone/, 'sandstone'],
   [/marble|granite|stone|rock|slate/, 'stone'],

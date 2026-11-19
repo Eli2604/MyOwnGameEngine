@@ -368,6 +368,20 @@ export function placedModel(root, entry, parts = meshParts(root)) {
   const { matrix } = entryMatrix(root, parts, normalizeEntry(entry).transform);
   const inner = root.clone(true);
   inner.applyMatrix4(matrix);
+  // (its own materials: drawn without an environment to reflect, a full metal would be black)
+  const own = new Map();
+  const mat = (m) => {
+    if (!m?.isMaterial) return m;
+    if (!own.has(m)) {
+      const c = m.clone();
+      if (c.metalness > 0.4) c.metalness = 0.4;
+      own.set(m, c);
+    }
+    return own.get(m);
+  };
+  inner.traverse((o) => {
+    if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(mat) : mat(o.material);
+  });
   const g = new THREE.Group();
   g.name = `imported:${entry.id}`;
   g.add(inner);

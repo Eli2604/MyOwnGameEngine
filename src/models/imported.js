@@ -104,9 +104,27 @@ export default {
       const d = Math.min(1, (E.kg * k ** 3) / vol);
       for (const q of prims) q.density = d;
     }
+    // set alight (Burning at start): at the lowest cell of a part that burns, a small flame held there
+    const burns = [...used].filter((m) => MATERIALS[MAT[m]]?.combustible);
+    let ignite;
+    if (burns.length) {
+      let at = [0, (mn[1] + mx[1]) / 2, 0];
+      const cells = shapeCells(E);
+      const [nx, ny, nz] = S.n;
+      const ok = new Set(E.parts.map((q, i) => (burns.includes(q.material) ? i + 1 : 0)).filter(Boolean));
+      found: for (let j = 0; j < ny; j++)
+        for (let q = 0; q < nz; q++)
+          for (let i = 0; i < nx; i++)
+            if (mode !== 'voxels' ? cells[i + nx * (j + ny * q)] : ok.has(cells[i + nx * (j + ny * q)])) {
+              at = [S.origin[0] + (i + 0.5) * S.cell, S.origin[1] + (j + 0.5) * S.cell, S.origin[2] + (q + 0.5) * S.cell].map((v) => v * k);
+              break found;
+            }
+      ignite = { p: at, radius: Math.max(h * 2, 0.15), materials: burns, power: 3000 };
+    }
     const radius = Math.hypot(Math.max(Math.abs(mn[0]), Math.abs(mx[0])), Math.max(Math.abs(mn[2]), Math.abs(mx[2]))) + 0.6;
     return {
       prims,
+      ...(ignite ? { ignite } : {}),
       props: [{ type: 'statueMesh', imported: E.id, materials: [...used], p: [0, 0, 0], scale: k, radius, height: mx[1] + h, base: mn[1] - h }],
     };
   },

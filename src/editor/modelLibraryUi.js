@@ -280,7 +280,8 @@ export function openModelLibrary({ onPlace, groups = [] } = {}) {
   function draw() {
     if (!grid) return;
     queue.length = 0;
-    const list = searchLibrary([...st.mine, ...st.project], st.q, { source: st.source });
+    // (yours first, then the project's)
+    const list = [...searchLibrary(st.mine, st.q, { source: st.source }), ...searchLibrary(st.project, st.q, { source: st.source })];
     grid.replaceChildren(...list.slice(0, 240).map(card));
     if (!list.length) grid.append(el('div', { class: 'ml-empty' }, st.mine.length || st.source !== 'imported' ? 'Nothing matches.' : 'No imported models yet: drop .glb, .gltf or .obj files here.'));
     pump();
@@ -334,6 +335,7 @@ export async function openObjectEditor(entry0, { root = null, onPlace = null, on
   let model = null, overlay = null, grid = null, matrix = null;
   const fields = {};
   let showCol = true;
+  let partMeshes = [];
 
   const ov = openOverlay({
     title: 'Object editor',
@@ -374,9 +376,15 @@ export async function openObjectEditor(entry0, { root = null, onPlace = null, on
     },
   });
 
-  const field = (label, input, title) => el('label', { class: 'ov-field', title }, el('span', {}, label), input);
-  const num = (v, step, on, attrs = {}) => el('input', { type: 'number', value: v ?? '', step, min: 0, ...attrs, onchange: (ev) => on(ev.target.value === '' ? null : +ev.target.value) });
-  const sel = (opts, v, on) => el('select', { onchange: (ev) => on(ev.target.value) }, ...Object.entries(opts).map(([k, t]) => el('option', { value: k, selected: k === v }, t)));
+  function field(label, input, title) {
+    return el('label', { class: 'ov-field', title }, el('span', {}, label), input);
+  }
+  function num(v, step, on, attrs = {}) {
+    return el('input', { type: 'number', value: v ?? '', step, min: 0, ...attrs, onchange: (ev) => on(ev.target.value === '' ? null : +ev.target.value) });
+  }
+  function sel(opts, v, on) {
+    return el('select', { onchange: (ev) => on(ev.target.value) }, ...Object.entries(opts).map(([k, t]) => el('option', { value: k, selected: k === v }, t)));
+  }
 
   function side(R) {
     const T = e.transform;
@@ -422,8 +430,7 @@ export async function openObjectEditor(entry0, { root = null, onPlace = null, on
     );
   }
 
-  // the parts' meshes in the preview (their materials cloned: lit up when their row is pointed at)
-  let partMeshes = [];
+  // (the parts' meshes in the preview: partMeshes, their materials cloned, lit up when their row is pointed at)
   function highlight(k, on) {
     for (const m of partMeshes[k] ?? []) if (m.emissive) m.emissive.setHex(on ? 0x884422 : 0x000000);
   }
@@ -441,7 +448,12 @@ export async function openObjectEditor(entry0, { root = null, onPlace = null, on
     const copies = [];
     model.traverse((o) => o.isMesh && copies.push(o));
     copies.forEach((o, i) => {
-      const mats = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone();
+      const own = (m) => {
+        const c = m.clone();
+        c.userData = { wasTransparent: m.transparent, opacity: m.opacity };
+        return c;
+      };
+      const mats = Array.isArray(o.material) ? o.material.map(own) : own(o.material);
       o.material = mats;
       parts.forEach((p, k) => {
         if (p.mesh !== flat[i]) return;
@@ -464,7 +476,7 @@ export async function openObjectEditor(entry0, { root = null, onPlace = null, on
     if (reframe) {
       const c = new THREE.Vector3(0, sz[1] / 2, 0);
       controls.target.copy(c);
-      cam.position.copy(c).add(new THREE.Vector3(1, 0.7, 1.3).normalize().multiplyScalar(R * 2.2));
+      cam.position.copy(c).add(new THREE.Vector3(1, 0.7, 1.3).normalize().multiplyScalar(R * 3));
       cam.near = R / 200;
       cam.far = R * 200;
       cam.updateProjectionMatrix();
@@ -478,6 +490,8 @@ export async function openObjectEditor(entry0, { root = null, onPlace = null, on
       overlay.traverse((o) => o.geometry?.dispose());
     }
     overlay = new THREE.Group();
+    // (the model see-through while its collision is shown over it)
+    for (const L of partMeshes) for (const m of L) Object.assign(m, { transparent: showCol || m.userData.wasTransparent, opacity: showCol ? 0.3 : m.userData.opacity ?? 1, depthWrite: !showCol });
     if (!showCol || !e.shape) return;
     const Sh = e.shape;
     const mode = e.collision.mode;

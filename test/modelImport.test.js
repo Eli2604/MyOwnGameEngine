@@ -6,7 +6,7 @@ import { parseModel, meshParts, entryMatrix, entryFromModel, computeShape, voxel
 import { searchLibrary, guessMaterial, normalizeEntry, registerEntries, getEntry, unregisterEntry, encodeCells, decodeCells, libraryToJson, libraryFromJson, shapeCells } from '../src/models/modelLibrary.js';
 import { ModelStore, memoryBackend } from '../src/editor/modelStore.js';
 import { buildScene } from '../src/models/voxelizer.js';
-import { MATERIALS, MAT } from '../src/sim/materials.js';
+import { MATERIALS } from '../src/sim/materials.js';
 import { F_HIDDEN } from '../src/sim/world.js';
 
 const fx = (f) => ({ name: f, data: new Uint8Array(readFileSync(fileURLToPath(new URL(`./fixtures/${f}`, import.meta.url)))) });
@@ -25,8 +25,8 @@ test('a .glb and an .obj (with its .mtl) are read: their parts, materials and co
   assert.equal(Q[1].color, '#0d0d0d', 'its .mtl colour (Kd 0.05, as sRGB)');
   // the guesses: by name, then finish, then colour
   const e = entryFromModel(chair, [fx('chair.glb')]);
-  assert.deepEqual(e.parts.map((p) => p.material), ['oak', 'steel']);
-  assert.deepEqual(entryFromModel(post, [fx('post.obj'), fx('post.mtl')]).parts.map((p) => p.material), ['pine', 'rubber']);
+  assert.deepEqual(e.parts.map((p) => p.material), ['wood', 'steel'], 'its oak: cut wood (the sim’s oak is the living tree)');
+  assert.deepEqual(entryFromModel(post, [fx('post.obj'), fx('post.mtl')]).parts.map((p) => p.material), ['wood', 'rubber'], 'pine planks: wood (pine is the living tree)');
   assert.equal(guessMaterial('Cushion_01'), 'fabric');
   assert.equal(guessMaterial('Mesh.003', '#8a5a2b'), 'wood', 'brown');
   assert.equal(guessMaterial('Mesh.004', '#202020', { metalness: 0.9 }), 'steel');
@@ -104,24 +104,24 @@ test('in the world: voxels of its parts’ materials (hidden: its mesh drawn ove
   };
   const { world } = buildScene(scene());
   const c = count(world);
-  assert.ok(c.oak > 50, `its oak seat (${c.oak})`);
+  assert.ok(c.wood > 50, `its wooden seat (${c.wood})`);
   assert.ok(c.steel >= 8, `its steel leg, thinner than two voxels, still there (${c.steel})`);
   let hidden = 0;
   for (let i = 0; i < world.mat.length; i++) if (world.owner[i] === 0 && world.mat[i] && world.flags[i] & F_HIDDEN) hidden++;
-  assert.equal(hidden, c.oak + c.steel, 'all hidden: its mesh drawn over them');
+  assert.equal(hidden, c.wood + c.steel, 'all hidden: its mesh drawn over them');
   const pr = world.props.find((p) => p.type === 'statueMesh');
   assert.equal(pr.imported, 'test-chair');
-  assert.deepEqual(pr.materials.sort(), ['oak', 'steel']);
+  assert.deepEqual(pr.materials.sort(), ['steel', 'wood']);
   // twice the size: about eight times the voxels
   const c2 = count(buildScene(scene({ scale: 2 })).world);
-  assert.ok(c2.oak > c.oak * 5, `scaled (${c2.oak})`);
+  assert.ok(c2.wood > c.wood * 5, `scaled (${c2.wood})`);
   // a box: all of it the material most of it is, its whole box; a hull: less than the box
   e.collision.mode = 'box';
   const box = count(buildScene(scene()).world);
-  assert.deepEqual(Object.keys(box), ['oak']);
+  assert.deepEqual(Object.keys(box), ['wood']);
   e.collision.mode = 'hull';
   const hull = count(buildScene(scene()).world);
-  assert.ok(hull.oak < box.oak && hull.oak > c.oak, `the hull between (${c.oak} < ${hull.oak} < ${box.oak})`);
+  assert.ok(hull.wood < box.wood && hull.wood > c.wood, `the hull between (${c.wood} < ${hull.wood} < ${box.wood})`);
   // a weight: its voxels that light
   e.collision.mode = 'voxels';
   e.kg = 3;
@@ -130,8 +130,6 @@ test('in the world: voxels of its parts’ materials (hidden: its mesh drawn ove
   for (let i = 0; i < w3.mat.length; i++) if (w3.owner[i] === 0 && w3.mat[i]) m += MATERIALS[w3.mat[i]].density * w3.dens[i] * 0.05 ** 3;
   assert.ok(m > 1.5 && m < 6, `about its 3 kg (${m.toFixed(1)} kg)`);
   e.kg = null;
-  // the oak burns, the steel does not
-  assert.ok(MATERIALS[MAT.oak].combustible && !MATERIALS[MAT.steel].combustible);
   unregisterEntry('test-chair');
 });
 
@@ -200,4 +198,29 @@ test('a scene with an imported object saves and loads (by library id); missing, 
   registerEntries([e]);
   assert.equal(cells(buildScene(loaded).world), cells(A));
   unregisterEntry('saved-chair');
+});
+
+test('set alight, it burns by its parts: the wooden seat burns, the steel leg does not burn', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const chair = await parseModel([fx('chair.glb')]);
+  const e = entryFromModel(chair, [fx('chair.glb')], { id: 'burn-chair', name: 'Stool' });
+  e.transform.height = 0.75;
+  e.collision.cell = 0.025;
+  e.shape = computeShape(chair, e).shape;
+  registerEntries([e]);
+  const sim = createSimulation({ world: { size: [3, 2, 3], h: 0.05, ground: 'concrete' }, objects: [{ type: 'imported', params: { id: 'burn-chair' }, x: 1.5, z: 1.5, ignite: true }] });
+  for (let k = 0; k < 150; k++) sim.step(sim.dt);
+  const w = sim.world;
+  let woodBurnt = 0, steelBurnt = 0, hot = 0;
+  for (let i = 0; i < w.mat.length; i++) {
+    if (w.owner[i] !== 0) continue;
+    const m = MATERIALS[w.mat[i]]?.name;
+    if (w.skin[i] > 300) hot++;
+    if (m === 'wood' && w.fuel[i] < 1) woodBurnt++;
+    if (m === 'steel' && w.fuel[i] < 1 && MATERIALS[w.mat[i]].combustible) steelBurnt++;
+  }
+  assert.ok(hot > 0, 'heated where it was set alight');
+  assert.ok(woodBurnt > 0, `the wood burns (${woodBurnt} voxels burning)`);
+  assert.equal(steelBurnt, 0);
+  unregisterEntry('burn-chair');
 });
