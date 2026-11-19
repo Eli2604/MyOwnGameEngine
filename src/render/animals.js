@@ -521,6 +521,21 @@ function poseFeline(F, a, anim, gait, t) {
       for (let k = 1; k < tail.length; k++) tail[k].rotation.z = 0.25;
       break;
     }
+    case 'snarl': {
+      // backing off from a fire, a torch, a shot (sim/animals.js scaredStep): low at the front, the
+      // head up and drawn back, the jaw wide (the teeth bared), a fore paw up and swiping, the tail lashing
+      body.position.y = F.rest.bodyY * 0.8;
+      body.rotation.x = 0.1;
+      neck.rotation.x = -0.15;
+      head.rotation.x = -0.25;
+      jaw.rotation.x = 0.55 + 0.1 * Math.sin(t * 6);
+      if (tongue) tongue.visible = false;
+      const sw = Math.max(0, Math.sin(t * 3.2));
+      legs.RF.top.rotation.x = -0.4 - 0.9 * sw;
+      legs.RF.low.rotation.x = 0.6 + 0.6 * sw;
+      for (let k = 1; k < tail.length; k++) tail[k].rotation.z = 0.5 * Math.sin(t * 5 + k);
+      break;
+    }
     case 'bite': {
       // the head down and twisting, the jaw clamped, the fore paws holding
       neck.rotation.x = 0.2;

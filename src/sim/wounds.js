@@ -9,6 +9,27 @@ import { boatShot } from './boats.js';
 import { cellsShot } from './batteries.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { armourPen, armourDamageK } from '../ai/loadout.js';
+import { rayAnimal, hurtAnimal } from './fear.js';
+import { SPECIES } from '../models/animal.js';
+
+/** What a round does to an animal (health points; a tiger has ~340, a shark ~250). */
+const BEAST_DMG = { rifle: 30, carbine: 26, mg: 34, marksman: 45, shotgun: 40, pistol: 16, secondary: 24, arrow: 20 };
+/** An animal's body for a round (m): a big cat's, a fox-sized one's; the small ones are too small to aim at. */
+const beastR = (a) => {
+  const kg = (SPECIES[a.species]?.kg ?? 0) * (a.size ?? 1) ** 3;
+  return kg >= 8 ? 0.22 + 0.0016 * Math.min(kg, 250) : 0;
+};
+/** Where a round going d from `from` meets water (the sea, or water in the voxels) before maxT: { t, p } or null. */
+function waterEntry(w, from, d, maxT) {
+  const sea = w.sea && !w.vacuum && !w.sea.ship ? w.sea.level : -Infinity;
+  for (let t = 0.3; t < maxT; t += 0.4) {
+    const p = [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t];
+    if (p[1] < sea) return { t, p: [p[0], sea, p[2]] };
+    const i = w.voxelAt(...p);
+    if (i >= 0 && w.mat[i] && MATERIALS[w.mat[i]].name === 'water') return { t, p };
+  }
+  return null;
+}
 
 /**
  * Wounds, blood and bullets.
@@ -260,6 +281,25 @@ export function shoot(sim, from, dir, { shooter = null, player = null, range = 8
   const tB = best ? Math.hypot(best.p[0] - from[0], best.p[1] - from[1], best.p[2] - from[2]) : wall ? wall.t + w.h : range;
   const bo = w.floats?.length ? boatShot(sim, from, d, tB, weapon) : null;
   if (bo) best = { boat: bo.boat, zone: 'hull', p: bo.p, holes: bo.holes };
+  // into the water: a crack and a spout (what a shark and a school shy from: sim/fear.js); a round
+  // goes no more than ~1.5 m on in the water
+  const tW = best ? Math.hypot(best.p[0] - from[0], best.p[1] - from[1], best.p[2] - from[2]) : wall ? wall.t : range;
+  const wet = (w.sea || w.marine) ? waterEntry(w, from, d, tW) : null;
+  if (wet) {
+    emitSound(w, { pos: wet.p, loudness_dB: 120, kind: 'shotWater', source: shooter ?? player ?? null });
+    w.events.push({ type: 'splash', pos: wet.p.slice(), time: w.time, name: 'a round into the water', size: 0.12 });
+  }
+  // an animal nearer (a big cat, a shark, a big fish): hurt (it flees, a predator loses its nerve)
+  {
+    const tA = Math.min(tW, wet ? wet.t + 1.5 : Infinity);
+    const an = w.animals?.length ? rayAnimal(w.animals, from, d, tA, beastR) : null;
+    const sea = w.marine?.big?.length ? rayAnimal(w.marine.big, from, d, an ? an.t : tA, (a) => a.radius ?? 0) : null;
+    const hit = sea ?? an;
+    if (hit) {
+      hurtAnimal(w, hit.a, BEAST_DMG[weapon] ?? 25, from);
+      best = { animal: hit.a, p: hit.p, zone: 'body' };
+    }
+  }
   // the report (ai/perception.js): a rifle's crack carries kilometres (who hears it goes to look only nearer)
   emitSound(w, { pos: from, loudness_dB: LOUDNESS[weapon] ?? LOUDNESS.rifle, kind: shooter ? 'enemy' : 'gunshot', source: shooter ?? player ?? null });
   // the ones it cracks past (within ~1.5 m of the round's way, not hit): they know they are shot at
@@ -289,7 +329,7 @@ export function shoot(sim, from, dir, { shooter = null, player = null, range = 8
     best.wound = wound(sim, best.enemy, best.zone, weapon, best.p, d);
     return best;
   }
-  if (best?.dragon || best?.heli || best?.boat) return best;
+  if (best?.dragon || best?.heli || best?.boat || best?.animal) return best;
   if (best?.player) {
     best.weapon = weapon;
     return best;

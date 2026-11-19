@@ -94,7 +94,8 @@ test('a tiger set to hunt stalks a man from downwind, charges, pounces and bites
   const w = sim.world;
   const T = w.animals[0];
   const y = yAt(sim, 30, 36);
-  const man = { p: [30, y, 36], home: [30, y, 36], health: 100, yaw: 0, state: 'patrol', side: 'blue', guardCtl: true };
+  // (a civilian: unarmed, he does not shoot at it; a soldier would, sim/animals.js defendAgainst)
+  const man = { p: [30, y, 36], home: [30, y, 36], health: 100, yaw: 0, state: 'patrol', side: 'blue', guardCtl: true, civilian: true };
   w.enemies.push(man);
   let stalked = false, downwind = null, pounced = false, maxV = 0;
   while (w.time < 200 && !man.dead) {

@@ -1,6 +1,9 @@
 import { SPECIES } from '../models/animal.js';
 import { emitSound } from '../ai/perception.js';
 import { MAT } from './materials.js';
+import { anyFire, fireNear, smokeAt, SMOKE_FLEE, predatorThreat, courageOf, hurtOf } from './fear.js';
+import { shoot } from './wounds.js';
+import { canShoot, spend, aimPoint, kit } from '../ai/soldier.js';
 
 /**
  * Animals (models/animal.js): cats and their kin (a house cat, a tiger, a leopard, a lion),
@@ -165,6 +168,29 @@ function senseNow(sim, a) {
 }
 const isBeast = (w, s) => !!s && typeof s === 'object' && (!!s.species || (w.dogs ?? []).includes(s));
 
+/**
+ * Fire or smoke near it (sim/fear.js), looked at five times a second: { p (what it flees from),
+ * calm (s it stays away after) } or null. A fire within its fleeing distance (at least 8 m; a big
+ * cat's 15 m), smoke thick enough round its head (it flees from upwind of it: the fire is there,
+ * or else back along the wind).
+ */
+export function envNow(sim, a, S) {
+  const now = sim.world.time ?? 0;
+  if (a.envT != null && now >= a.envT && now - a.envT < 0.2) return a.env;
+  a.envT = now;
+  a.env = null;
+  if (!anyFire(sim) && !((sim.stats?.smoke ?? 0) > 0)) return null;
+  const f = fireNear(sim, a.p, Math.max(8, Math.min(S.fleeAt ?? 8, 15)));
+  if (f) return (a.env = { p: f.p, calm: S.calm, kind: 'fire' });
+  if (smokeAt(sim, a.p, (S.shoulder ?? 0.2) + 0.3) > SMOKE_FLEE) {
+    const W = windOf(sim);
+    const U = Math.hypot(W[0], W[1]);
+    const up = U > 0.3 ? [a.p[0] - (W[0] / U) * 6, a.p[1], a.p[2] - (W[1] / U) * 6] : [a.p[0] + Math.sin(a.yaw ?? 0) * 3, a.p[1], a.p[2] + Math.cos(a.yaw ?? 0) * 3];
+    return (a.env = { p: up, calm: S.calm * 0.7, kind: 'smoke' });
+  }
+  return null;
+}
+
 /** A loud noise near enough (a shot, an explosion, a roar): where it was, or null. */
 function loudNoise(sim, a) {
   const w = sim.world;
@@ -209,6 +235,9 @@ function think(sim, a, dt) {
   const t = senseNow(sim, a);
   const boom = !a.hunts ? loudNoise(sim, a) : null;
   if (boom) scare(a, boom.p, now, S.calm * 1.5);
+  // fire and smoke (sim/fear.js): fled as a man is, and kept from till it is out
+  const env = envNow(sim, a, S);
+  if (env) scare(a, env.p, now, env.calm);
   if (t) {
     a.seen = { p: t.man.p.slice(), t: now };
     if (t.d < S.fleeAt || (a.fear && t.d < S.alertAt)) scare(a, t.man.p, now, S.calm);
@@ -465,6 +494,7 @@ function treeStep(sim, a, S, dt) {
   const t = senseNow(sim, a);
   if (t && t.d < S.alertAt) a.calmAt = now + S.calm;
   if (loudNoise(sim, a)) a.calmAt = now + S.calm * 1.5;
+  if (envNow(sim, a, S)) a.calmAt = Math.max(a.calmAt ?? 0, now + S.calm);
   a.fear = null;
   switch (T.phase) {
     case 'up': {
@@ -547,20 +577,37 @@ function leapStep(sim, a, S, dt) {
  * A big cat's hunt: the nearest man (within 90 m); stalking low and slow, round to downwind of him
  * (where the wind carries his scent: he cannot smell it); a charge from close; a pounce; the bite
  * (a man held and hurt; you hit, held). true while it is hunting (the rest of its day waits).
+ *
+ * Unless it is scared off (sim/fear.js predatorThreat against its courage, courageOf: hungrier
+ * bolder, hurt less): fire or a torch near it or in its prey's hand, a burning area, a shot or a
+ * blast loud enough at it, a man shouting and standing his ground, men together, a wound. Then it
+ * lets go, backs off facing the threat, snarling (scaredStep); circles off at a distance; and when
+ * all has been quiet a while comes on again from where it has got round to (another side), up to
+ * three times. A threat far over its courage, or a bad wound: it runs, and gives up on him a while.
+ * Soldiers who see it coming shoot at it, or wave a torch, or shout (defendAgainst).
  */
 function huntThink(sim, a, S, dt) {
   const w = sim.world;
   const now = w.time ?? 0;
+  a.hunger = Math.min(1, (a.hunger ?? 0.5) + dt / 1200); // (hungrier by the hour)
+  if (a.prey?.isPlayer) a.prey = playerNow(sim); // (you: where you are now)
   let m = a.prey && !a.prey.dead ? a.prey : null;
   if (a.prey?.dead) {
     // its kill: it lies at it
     a.anim = Math.hypot(a.prey.p[0] - a.p[0], a.prey.p[2] - a.p[2]) < 2.5 ? 'lie' : 'stand';
     if (a.anim === 'stand') move(sim, a, a.prey.p, S.gaits.walk, dt, S), (a.anim = 'move');
+    a.hunger = 0;
+    a.scared = null;
     return true;
+  }
+  if (a.scared) {
+    if (scaredStep(sim, a, S, dt)) return true;
+    m = a.prey && !a.prey.dead ? a.prey : null;
   }
   if (!m) {
     let best = null;
     for (const p of people(sim)) {
+      if ((a.spared?.get(preyKey(p)) ?? -1) > now || inDeepWater(sim, p)) continue; // (one it gave up on a while; a man swimming)
       const d = Math.hypot(p.p[0] - a.p[0], p.p[2] - a.p[2]);
       if (d < 90 && (!best || d < best.d)) best = { m: p, d };
     }
@@ -572,6 +619,17 @@ function huntThink(sim, a, S, dt) {
   const dx = m.p[0] - a.p[0], dz = m.p[2] - a.p[2];
   const dist = Math.hypot(dx, dz) || 1e-3;
   const dir = [dx / dist, dz / dist];
+  // its nerve (five times a second): a threat over its courage turns it
+  if (a.threatT == null || now - a.threatT >= 0.2 || now < a.threatT || (a.hurtT ?? -9) > a.threatT) {
+    a.threatT = now;
+    a.threat = predatorThreat(sim, a, m, people(sim));
+  }
+  if (a.threat && a.threat.score > courageOf(a, S)) {
+    startScare(sim, a, S, a.threat, m);
+    return scaredStep(sim, a, S, dt) || true;
+  }
+  // (seen coming: charging, or close; the men near drive it off)
+  if (a.huntPhase === 'charge' || a.huntPhase === 'bite' || dist < 12) defendAgainst(sim, a, m);
   if (a.huntPhase === 'bite') {
     if (dist > 2.4 * size) a.huntPhase = 'charge';
     else return biteStep(sim, a, S, m, dir, dt);
@@ -612,6 +670,174 @@ function huntThink(sim, a, S, dt) {
   move(sim, a, goal, S.gaits.walk * 0.85 * size, dt, S);
   a.anim = 'stalk';
   return true;
+}
+
+/** You as the animals see you now (the walk-through sets a new sim.ai.player each frame), or null. */
+export function playerNow(sim) {
+  const pl = sim.ai?.player;
+  return pl && !pl.dead ? pl.ref ?? Object.assign(pl, { isPlayer: true }) : null;
+}
+/** Who a prey is, kept from one step to the next (you: 'player'). */
+export const preyKey = (m) => (m.isPlayer ? 'player' : m);
+
+/** Is he in water too deep to stand in (swimming)? A big cat does not go in after him. */
+function inDeepWater(sim, m) {
+  if (m.swimming) return true;
+  const w = sim.world;
+  if (!w.sea && !w.colTop) return false;
+  const y = m.p[1];
+  if (w.sea && w.sea.level - y > 1.2) return true;
+  return false;
+}
+
+/**
+ * Turned by a threat (t: { score, from, kind }): it lets go of him, snarls (a growl the others
+ * hear), and backs off from it; far over its courage, or badly hurt, it runs instead (and leaves
+ * him be a while).
+ */
+function startScare(sim, a, S, t, m) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  const C = courageOf(a, S);
+  const run = t.score > C + 1.2 || hurtOf(a) > 0.5;
+  if (a.biting) a.biting.heldByAnimal = null;
+  a.biting = null;
+  a.leap = null;
+  const prev = a.scared;
+  a.scared = { from: t.from.slice(), kind: t.kind, start: now, phase: run ? 'flee' : 'backoff', quiet: null, R: run ? 40 : 22, dir: prev?.dir ?? ((a.seed ?? 0.5) > 0.5 ? 1 : -1), tries: (prev?.tries ?? a.tries ?? 0) };
+  a.huntPhase = 'scared';
+  (w.events ??= []).push({ type: 'animalScared', pos: a.p.slice(), time: now, name: a.species, by: t.kind, run });
+  if (!prev || now - (a.snarlT ?? -9) > 3) {
+    a.snarlT = now;
+    emitSound(w, { pos: [a.p[0], a.p[1] + S.shoulder, a.p[2]], loudness_dB: 88, kind: 'snarl', source: a });
+  }
+}
+
+/**
+ * Scared: backing off facing what scared it, snarling (2.5 s, or 7 m), then off round him at a
+ * distance (circling); a run first if it was badly frightened. All quiet a while (the threat well
+ * under its courage for 6 s; 15 s after a run), it comes on again from where it is now: true while
+ * it is still scared, false when it is over (the hunt goes on).
+ */
+function scaredStep(sim, a, S, dt) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  const K = a.scared;
+  const m = a.prey && !a.prey.dead ? a.prey : null;
+  const size = a.size ?? 1;
+  // still frightening? (five times a second)
+  if (a.threatT == null || now - a.threatT >= 0.2 || now < a.threatT || (a.hurtT ?? -9) > a.threatT) {
+    a.threatT = now;
+    a.threat = predatorThreat(sim, a, m, people(sim));
+  }
+  const C = courageOf(a, S);
+  const T = a.threat;
+  if (T && T.score > C * 0.6) {
+    K.quiet = null;
+    if (T.score > C) {
+      K.from = T.from.slice();
+      if (T.score > C + 1.2 || hurtOf(a) > 0.5) K.phase = 'flee';
+      else if (K.phase === 'circle' && Math.hypot(T.from[0] - a.p[0], T.from[2] - a.p[2]) < 10) (K.phase = 'backoff'), (K.start = now);
+    }
+  } else K.quiet ??= now;
+  const fx = a.p[0] - K.from[0], fz = a.p[2] - K.from[2];
+  const fd = Math.hypot(fx, fz) || 1e-3;
+  const away = [fx / fd, fz / fd];
+  if (m && m.heldByAnimal === a) m.heldByAnimal = null;
+  if (K.phase === 'backoff') {
+    // backing away, facing it: head low, ears flat, the teeth bared, a paw up
+    move(sim, a, [a.p[0] + away[0] * 2, a.p[1], a.p[2] + away[1] * 2], S.gaits.walk * 1.1 * size, dt, S);
+    a.yaw = Math.atan2(-away[0], -away[1]);
+    a.anim = 'snarl';
+    a.backing = true;
+    if (now - K.start > 2.5 || fd > 9) (K.phase = 'circle'), (K.start = now);
+    return true;
+  }
+  a.backing = false;
+  if (K.phase === 'flee') {
+    // off at a run, well away
+    if (fd < K.R) {
+      move(sim, a, [a.p[0] + away[0] * 3, a.p[1], a.p[2] + away[1] * 3], S.gaits.run * 0.8 * size, dt, S);
+      a.anim = 'move';
+      return true;
+    }
+    K.phase = 'circle';
+    K.start = now;
+    if (m) (a.spared ??= new Map()).set(preyKey(m), now + 30); // (it leaves him be a while)
+  }
+  // off round him (or round what scared it) at a distance, trotting
+  const c = m ?? { p: K.from };
+  const cx = a.p[0] - c.p[0], cz = a.p[2] - c.p[2];
+  const ang = Math.atan2(cx, cz) + K.dir * 0.35;
+  const goal = [c.p[0] + Math.sin(ang) * K.R, a.p[1], c.p[2] + Math.cos(ang) * K.R];
+  move(sim, a, goal, S.gaits.trot * 0.6 * size, dt, S);
+  a.anim = 'move';
+  const settle = K.R > 30 ? 15 : 6;
+  if (K.quiet != null && now - K.quiet > settle && now - K.start > 4) {
+    // all quiet: on again, from this side (or give it up after three tries)
+    K.tries++;
+    a.tries = K.tries;
+    a.scared = null;
+    a.threat = null;
+    if (K.tries > 3 || !m) {
+      if (m) (a.spared ??= new Map()).set(preyKey(m), now + 120);
+      a.prey = null;
+      a.tries = 0;
+    }
+    a.huntPhase = 'stalk';
+    a.approach = Math.atan2(a.p[0] - (m?.p[0] ?? 0), a.p[2] - (m?.p[2] ?? 0)); // (the side it comes on from now)
+    return false;
+  }
+  return true;
+}
+
+/**
+ * The men near a predator coming at one of them (within 30 m of it, not you): each who can see it
+ * (its eyes looked at twice a second) drives it off: a soldier with rounds shoots at it (aimed as
+ * at a man: ai/soldier.js aimPoint; the round may hit it, sim/wounds.js); one with a torch (the
+ * flame trooper's) waves it; the rest shout at it.
+ */
+export function defendAgainst(sim, a, prey) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  for (const m of w.enemies ?? []) {
+    if (m.dead || m.inCar || m.civilian || m.heldByAnimal || (m.stunnedUntil ?? 0) > now) continue;
+    const d = Math.hypot(m.p[0] - a.p[0], m.p[2] - a.p[2]);
+    if (d > 30 || (m.beastT ?? -9) > now) continue;
+    m.beastT = now + 0.35 + 0.25 * Math.random();
+    const eye = [m.p[0], m.p[1] + 1.6, m.p[2]];
+    const at = [a.p[0], a.p[1] + (a.bodyH ?? 0.6), a.p[2]];
+    if (d > 4 && sim.ai?.sees && !sim.ai.sees(eye, at, 40)) continue;
+    // (a moment to take it in: then he turns on it)
+    if (m.sawBeast?.a !== a || now - m.sawBeast.last > 2) m.sawBeast = { a, t: now, last: now };
+    m.sawBeast.last = now;
+    if (now - m.sawBeast.t < 0.5) continue;
+    m.yaw = Math.atan2(a.p[0] - m.p[0], a.p[2] - m.p[2]);
+    if (m.squad || m.soldier || m.guard || m.state) {
+      if (!m.kitted && m.squad) kit(m);
+      const torch = m.weapon === 'torch' || m.loadout === 'torch';
+      const gun = !torch && m.weapon !== 'fists' && m.weapon !== 'knife' && m.loadout !== 'unarmed' && !m.swimming && (!m.kitted || canShoot(m));
+      if (gun) {
+        const muzzle = [m.p[0] + Math.sin(m.yaw) * 0.6, m.p[1] + 1.4, m.p[2] + Math.cos(m.yaw) * 0.6];
+        const T = aimPoint(m, [a.p[0], a.p[1] - 0.9 + (a.bodyH ?? 0.6), a.p[2]]);
+        m.flashUntil = now + 0.06;
+        m.aiming = true;
+        shoot(sim, muzzle, [T[0] - muzzle[0], T[1] - muzzle[1], T[2] - muzzle[2]], { shooter: m, weapon: m.primary ?? 'rifle' });
+        if (m.kitted) spend(m);
+        continue;
+      }
+      if (torch) {
+        m.waveTorch = now + 3;
+        continue;
+      }
+    }
+    // (no gun, no torch: he shouts at it, standing his ground)
+    if ((m.shoutT ?? -9) < now - 2) {
+      m.shoutT = now;
+      w.events.push({ type: 'shout', pos: [m.p[0], m.p[1] + 1.6, m.p[2]], time: now, name: 'enemy: "Get back! Hey!"' });
+      emitSound(w, { pos: [m.p[0], m.p[1] + 1.6, m.p[2]], loudness_dB: 88, kind: 'shout', source: m });
+    }
+  }
 }
 
 function biteStep(sim, a, S, m, dir, dt) {
@@ -797,6 +1023,8 @@ function snakeThink(sim, a, S, dt) {
   const t = feltMan(sim, a, S);
   const boom = loudNoise(sim, a);
   if (boom && !a.defend) scare(a, boom.p, now, S.calm);
+  const env = envNow(sim, a, S);
+  if (env && !a.defend) scare(a, env.p, now, env.calm);
   if (t && t.d < S.alertAt) {
     a.seen = { p: t.man.p.slice(), t: now };
     if (S.venom && (t.d < S.strikeAt || (a.defend && t.d < S.fleeAt))) {
@@ -1060,10 +1288,11 @@ function birdThink(sim, a, S, dt) {
   const boom = loudNoise(sim, a);
   const t = senseNow(sim, a);
   const near = t && t.d < S.fleeAt * (a.perch ? 0.6 : 1);
-  if (boom || near) {
+  const env = envNow(sim, a, S); // (fire, smoke: the flock goes up from it)
+  if (boom || near || env) {
     if (now - F.alarm > 3) {
       F.alarm = now;
-      F.from = (boom ? boom.p : t.man.p).slice();
+      F.from = (boom ? boom.p : near ? t.man.p : env.p).slice();
       F.plan = null;
     }
   }

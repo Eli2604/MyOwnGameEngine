@@ -150,6 +150,8 @@ export const WEATHERS = { LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN, CAMP_
 function lakesideObjects({ boatTo = '', boatLabel = 'Boat', ferryTo = '', ferryLabel = 'Boat' } = {}) {
   return [
     { type: 'island', params: { width: 20, depth: 17, seaLevel: 1.0, hill: 1.2, plateau: 0.9, plateauEast: 0.7, canal: false, pond: true, pondX: 0.05, pondZ: -0.3, pondRadius: 4.2, pondRadiusZ: 2.4, pondDepth: 0.8, pierLength: 4, catacombs: '', hut: false, boatTo, boatLabel, ferryTo, ferryLabel, seed: 21 }, x: 11, z: 9.5 },
+    // fish in the water round it, crabs on its shore, seagrass (models/seaLife.js)
+    { type: 'seaLife', params: { width: 22, depth: 19, kind: 'river', sharks: 0, density: 0.8, seed: 4 }, x: 11, z: 9.5 },
     // the veranda on the south shore, open to the lake
     { type: 'veranda', params: { width: 3.6, depth: 2.6 }, x: 12, z: 12.2, y: 1.9 },
     { type: 'couch', params: {}, x: 11.8, z: 12.85, y: 2.1 },
@@ -322,6 +324,8 @@ export const SCENARIOS = {
           { type: 'island', params: { width: 9, depth: 8, seaLevel: 2.5, hill: 0.6, plateau: 0.35, plateauEast: 0.7, canal: false, pond: false, pierLength: 3, catacombs: '', boatTo: 'deck', boatLabel: 'Boat: back to the ship', ferryTo: 'lake', ferryLabel: 'Boat: to the lake island', hut: false, seed: 9 }, x: 5, z: 4.5 },
           { type: 'grass', params: { width: 3.6, depth: 3.2, height: 0.16, density: 0.6, moisture: 0.12, clearRadius: 0.8 }, x: 4.6, z: 5.4, y: 'auto' },
           { type: 'woodPile', params: { logs: 8, logLength: 0.8, logRadius: 0.08 }, x: 4.6, z: 5.4, y: 'auto', ignite: true },
+          // the reef round it (models/seaLife.js): small fish over the shallows, crabs on its shore
+          { type: 'seaLife', params: { width: 10, depth: 9, kind: 'reef', sharks: 0, schools: 1, fishPerSchool: 20, octopi: 0, seed: 2 }, x: 5, z: 4.5 },
         ],
       },
       // the lake house: a small island with a lake in it, tea on a veranda by the water (the old
@@ -683,6 +687,21 @@ export const SCENARIOS = {
       { type: 'animal', params: { species: 'pigeon', count: 10, range: 20, seed: 3 }, x: 30, z: 50 },
       { type: 'animal', params: { species: 'crow', count: 4, range: 16, seed: 4 }, x: 62, z: 28 },
       { type: 'animal', params: { species: 'buzzard', range: 30, seed: 5 }, x: 45, z: 30 },
+    ],
+  },
+  reef: {
+    name: 'Reef: a warm coast to swim along (fish schools, an octopus, kelp and coral, a shark further out)',
+    description: 'A stretch of warm coast on a summer morning: palms on the land, a sandy beach, then the shallows (a few metres of clear water over sand, seagrass meadows, rocky outcrops with wrack and coral heads, a reef crest along their edge) and beyond it the bottom falling away to 8 m of deep blue water with a kelp forest on its slope. Schools of sardines, yellowtail snappers and damselfish move as one, scatter when you swim at them (or a splash, a shot, the shark) and come together again; a grouper and a wrasse keep to their rocks; an octopus sits on the rocks in the colour of the bed and jets away in a cloud of ink when you come close; moon jellies drift with the current, crabs scuttle sideways on the strand and the bottom, a stingray glides over the sand. Further out a reef shark cruises the deep water: swim out to it and it circles you, its fin up through the surface, closer and closer, then rushes in and bites. A hard splash, a round into the water (a shot), fire held out over it, or a wound turns it away; it keeps off round you and comes back from another side when it is quiet. The plants sway with the waves and the current; it all shows through the water from above and from under it (dive: C). models/seaLife.js, sim/seaLife.js, render/seaLife.js.',
+    world: { size: [84, 15, 70], h: 0.4, ground: 'none' },
+    weather: w({ ambient: 27, humidity: 0.65, windSpeed: 3, windDir: 200, time: 10.5, season: 'summer' }),
+    view: { camera: [42, 16, 4] },
+    walkStart: { p: [42, null, 12], yaw: 0 },
+    objects: [
+      { type: 'reefCoast', params: { width: 84, depth: 70, seaLevel: 9, land: 14, shallows: 22, deep: 8, slope: 12, seed: 3 }, x: 42, z: 35 },
+      { type: 'seaLife', params: { width: 84, depth: 58, kind: 'reef', sharks: 1, fishPerSchool: 45, seed: 2 }, x: 42, z: 41 },
+      { type: 'tree', params: { species: 'palm', height: 3.2, crownRadius: 1.6, seed: 2 }, x: 30, z: 4, y: 'auto' },
+      { type: 'tree', params: { species: 'palm', height: 3.6, crownRadius: 1.7, seed: 5 }, x: 51, z: 3.5, y: 'auto' },
+      { type: 'animal', params: { species: 'gull', count: 5, range: 14, seed: 4 }, x: 40, z: 9 },
     ],
   },
   suvTrack: {

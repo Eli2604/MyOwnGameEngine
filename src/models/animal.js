@@ -12,7 +12,9 @@
  *             the adder's; auto: the species' own (a tiger's orange with black stripes and a white belly)
  *  count      how many, scattered round where the object stands (a flock of birds: up to 24)
  *  range      the radius (m) they wander in
- *  hunts      (the big cats) stalks and takes a man: from downwind, a charge, a pounce, a bite
+ *  hunts      (the big cats) stalks and takes a man: from downwind, a charge, a pounce, a bite;
+ *             unless something scares it off (fire, a torch, a shot, a shout, a wound: sim/fear.js)
+ *  hunger     (a hunter) the hungrier, the bolder
  *  aloft      (the birds) in the air from the start (auto: a buzzard soars)
  */
 // the coats: base, stripe (or spot), belly; pattern 0 plain, 1 tabby (mackerel), 2 tiger stripes, 3 rosettes
@@ -54,9 +56,10 @@ export const COATS = {
  */
 export const SPECIES = {
   cat: { label: 'House cat', kind: 'feline', shoulder: 0.25, kg: 4.5, fur: 0.01, coats: ['tabby', 'black', 'ginger', 'white'], gaits: { walk: 0.9, trot: 2.2, run: 8 }, sight: 30, hear: 1.6, nose: 0.5, alertAt: 14, fleeAt: 7, flee: 'hide', jump: 1.5, calm: 20 },
-  tiger: { label: 'Tiger', kind: 'feline', shoulder: 1.0, kg: 220, fur: 0.014, coats: ['tiger'], gaits: { walk: 1.6, trot: 4.5, run: 15 }, sight: 50, hear: 1.6, nose: 0.7, alertAt: 30, fleeAt: 15, flee: 'away', jump: 0.9, calm: 30, bite: 45 },
-  leopard: { label: 'Leopard', kind: 'feline', shoulder: 0.65, kg: 60, fur: 0.01, coats: ['leopard'], gaits: { walk: 1.4, trot: 4, run: 16 }, sight: 50, hear: 1.6, nose: 0.7, alertAt: 30, fleeAt: 15, flee: 'away', jump: 1.2, calm: 30, bite: 30 },
-  lion: { label: 'Lion (male, maned)', kind: 'feline', shoulder: 1.1, kg: 190, fur: 0.012, coats: ['lion'], gaits: { walk: 1.6, trot: 4.5, run: 14 }, sight: 50, hear: 1.5, nose: 0.6, alertAt: 30, fleeAt: 15, flee: 'away', jump: 0.9, calm: 30, bite: 45 },
+  // (courage: what a threat must weigh to turn it from its prey, sim/fear.js predatorThreat; hungrier bolder, hurt less)
+  tiger: { label: 'Tiger', kind: 'feline', shoulder: 1.0, kg: 220, fur: 0.014, coats: ['tiger'], gaits: { walk: 1.6, trot: 4.5, run: 15 }, sight: 50, hear: 1.6, nose: 0.7, alertAt: 30, fleeAt: 15, flee: 'away', jump: 0.9, calm: 30, bite: 45, courage: 1.0 },
+  leopard: { label: 'Leopard', kind: 'feline', shoulder: 0.65, kg: 60, fur: 0.01, coats: ['leopard'], gaits: { walk: 1.4, trot: 4, run: 16 }, sight: 50, hear: 1.6, nose: 0.7, alertAt: 30, fleeAt: 15, flee: 'away', jump: 1.2, calm: 30, bite: 30, courage: 0.8 },
+  lion: { label: 'Lion (male, maned)', kind: 'feline', shoulder: 1.1, kg: 190, fur: 0.012, coats: ['lion'], gaits: { walk: 1.6, trot: 4.5, run: 14 }, sight: 50, hear: 1.5, nose: 0.6, alertAt: 30, fleeAt: 15, flee: 'away', jump: 0.9, calm: 30, bite: 45, courage: 1.1 },
   squirrel: { label: 'Squirrel', kind: 'squirrel', shoulder: 0.09, kg: 0.3, fur: 0.008, coats: ['red', 'grey'], gaits: { walk: 0.6, trot: 1.5, run: 5 }, sight: 25, hear: 1.4, nose: 0.4, alertAt: 16, fleeAt: 10, flee: 'tree', jump: 0.5, calm: 18 },
   rabbit: { label: 'Rabbit', kind: 'rabbit', shoulder: 0.16, kg: 1.8, fur: 0.01, coats: ['agouti'], gaits: { walk: 0.8, trot: 2, run: 9 }, sight: 35, hear: 1.8, nose: 0.6, alertAt: 22, fleeAt: 12, flee: 'cover', jump: 0.3, calm: 25 },
   // a mouse: quick and small; it keeps to the walls and to cover, darts and freezes; frightened, into its nest (home)
@@ -90,6 +93,7 @@ export default {
     range: { value: 12, min: 2, max: 60, step: 1, label: 'Range (m: the radius they wander in)' },
     size: { value: 1, min: 0.7, max: 1.3, step: 0.05, label: 'Size (× the species’)' },
     hunts: { value: false, label: 'Hunts (tiger, leopard, lion: stalks a man from downwind and takes him)' },
+    hunger: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Hunger (a hunter: the hungrier, the bolder; fire, a shot, a shout drive it off the less)' },
     aloft: { value: 'auto', options: ['auto', 'yes', 'no'], label: 'Aloft (birds: in the air from the start; auto: a buzzard soars)' },
     seed: { value: 1, min: 1, max: 99, step: 1, label: 'Seed (where they start)' },
   },
@@ -105,7 +109,7 @@ export default {
       const a = R() * Math.PI * 2, r = k === 0 ? 0 : (0.3 + 0.7 * R()) * Math.min(range * 0.35, S.kind === 'bird' ? 1 + n * 0.25 : Infinity);
       const coat = p.coat && p.coat !== 'auto' && S.coats.includes(p.coat) ? p.coat : S.coats[k === 0 ? 0 : Math.floor(R() * S.coats.length)];
       const size = (p.size ?? 1) * (0.92 + 0.16 * R());
-      const an = { p: [Math.cos(a) * r, 0, Math.sin(a) * r], home: [0, 0, 0], yaw: R() * Math.PI * 2, species: sp, coat, size, range, hunts: !!p.hunts && S.kind === 'feline' && sp !== 'cat', health: Math.round(10 + S.kg * 1.5), kg: S.kg * size ** 3, seed: R() };
+      const an = { p: [Math.cos(a) * r, 0, Math.sin(a) * r], home: [0, 0, 0], yaw: R() * Math.PI * 2, species: sp, coat, size, range, hunts: !!p.hunts && S.kind === 'feline' && sp !== 'cat', hunger: (p.hunger ?? 0.5) * (0.9 + 0.2 * R()), health: Math.round(10 + S.kg * 1.5), kg: S.kg * size ** 3, seed: R() };
       if (S.kind === 'bird' && (p.aloft === 'yes' || ((p.aloft ?? 'auto') === 'auto' && S.soars))) an.aloft = true;
       animals.push(an);
     }

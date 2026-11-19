@@ -328,6 +328,11 @@ export function placeObject(world, obj, ownerIndex = -1) {
   for (const dg of built.dogs ?? []) (world.dogs ??= []).push({ ...dg, p: toWorld(...dg.p), home: toWorld(...dg.p), yaw: (dg.yaw ?? 0) + rot, owner: ownerIndex });
   // animals: cats, squirrels, rabbits (models/animal.js, sim/animals.js); home: the object's centre
   for (const an of built.animals ?? []) (world.animals ??= []).push({ ...an, p: toWorld(...an.p), home: toWorld(...(an.home ?? an.p)), yaw: (an.yaw ?? 0) + rot, owner: ownerIndex });
+  // sea life (models/seaLife.js): its area in the world, laid out on the bed when the world is ready (sim/seaLife.js)
+  for (const sl of built.seaLife ?? []) {
+    const cs = [toWorld(sl.box[0], 0, sl.box[1]), toWorld(sl.box[2], 0, sl.box[1]), toWorld(sl.box[0], 0, sl.box[3]), toWorld(sl.box[2], 0, sl.box[3])];
+    (world.seaSpawns ??= []).push({ ...sl, box: [Math.min(...cs.map((c) => c[0])), Math.min(...cs.map((c) => c[2])), Math.max(...cs.map((c) => c[0])), Math.max(...cs.map((c) => c[2]))], owner: ownerIndex });
+  }
   for (const fl of built.flights ?? []) world.flights.push({ ...fl, p: toWorld(...fl.p), target: toWorld(...fl.target), home: toWorld(...fl.home), owner: ownerIndex });
   for (const he of built.helis ?? []) world.helis.push({ ...he, p: toWorld(...he.p), lz: toWorld(...he.lz), yaw: (he.yaw ?? 0) + rot, owner: ownerIndex }); // ai/helicopter.js
   for (const ph of built.phoenixes ?? []) world.phoenixes.push({ ...ph, owner: ownerIndex, p: toWorld(...ph.p), yaw: (ph.yaw ?? 0) + rot, exit: toWorld(...ph.exit), flight: ph.flight.map((q) => toWorld(...q)) });

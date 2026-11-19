@@ -146,6 +146,8 @@ function islandPlace() {
       { type: 'animal', params: { species: 'pigeon', count: 6, range: 10, seed: 3 }, x: 24, z: 36, y: 'auto' },
       { type: 'animal', params: { species: 'rabbit', count: 4, range: 8, seed: 4 }, x: 56, z: 34, y: 'auto' },
       { type: 'animal', params: { species: 'gull', count: 4, range: 10, seed: 5 }, x: 60, z: 52, y: 'auto' },
+      // the sea round it (models/seaLife.js): fish schools, crabs, an octopus on the rocks, seagrass and wrack
+      { type: 'seaLife', params: { width: 68, depth: 62, kind: 'coast', density: 0.8, sharks: 0, seed: 3 }, x: 34, z: 31 },
     ],
   };
 }
@@ -195,6 +197,8 @@ function villagePlace() {
       beasts(P, 75, 51.5, { species: 'mouse', count: 2, range: 1.8, seed: 2 }, true),
       beasts(P, 93, 64, { species: 'mouse', coat: 'houseMouse', count: 2, range: 1.8, seed: 3 }, true),
       beasts(P, 85, 53.2, { species: 'mouse', coat: 'woodMouse', count: 2, range: 2.5, seed: 4 }),
+      // in the bay by the landing stage (sparser, as in a harbour): a school or two, crabs, jellyfish
+      at(P, 86, 63, { type: 'seaLife', params: { width: 32, depth: 30, kind: 'harbour', seed: 6 }, y: 0 }),
     ],
   };
 }
@@ -376,6 +380,9 @@ function greatForestPlace() {
       beasts(P, 122, 147, { species: 'gull', count: 4, range: 14, seed: 11 }),
       beasts(P, 164, 104, { species: 'buzzard', range: 30, seed: 12 }),
       beasts(P, 138, 101, { species: 'buzzard', range: 30, seed: 13 }),
+      // in the river and its mouth (models/seaLife.js): fish, crabs, a ray; a blacktip shark come up
+      // into the mouth where it is deep enough for it
+      at(P, 132, 149, { type: 'seaLife', params: { width: 96, depth: 18, kind: 'river', sharks: 1, seed: 8 }, y: 0 }),
     ],
   };
 }

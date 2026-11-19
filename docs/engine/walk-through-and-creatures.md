@@ -416,3 +416,40 @@ flock of pigeons, crows, a buzzard), and the *Fantasy world* (`?scenario=fantasy
 them: cats, pigeons, crows and gulls in the village, mice in its houses and the smithy, crows and
 pigeons at the castle, squirrels and rabbits in the forests, a tiger and grass snakes in the great
 forest's rainforest by the river, adders on warm stones, buzzards soaring over the mountains.
+
+### Predators, and what scares them off
+
+A tiger, a leopard or a lion set to hunt (and a shark in the sea: *Sea life*, docs/engine/weather-sky-water.md)
+goes for agents (soldiers, guards, civilians: hurt through the same damage path as a round) and
+for you, **unless something scares it off** (sim/fear.js). What frightens it is weighed against
+its **courage** (its species', bolder the hungrier it is, less the more it is hurt: courageOf):
+
+| threat (predatorThreat) | weight |
+|---|---|
+| fire near it (a flame, a burning area: the air grid's flames sampled round it) | 2.6 at 3 m, nothing past 12 m |
+| a torch carried (its prey's, anyone's; your fire torch going) | 2.4 at 3 m, nothing past 15 m |
+| a shot or a blast, by its loudness at the animal ((dB − 95) / 20) | a rifle at 20 m ~1.8, at 150 m ~0.9 |
+| a wound just taken | 1.5 and more the worse it is hurt |
+| a man shouting (Z in the walk-through; a soldier without a gun) | 0.7; 1.2 if its prey stands his ground |
+| men together round its prey | 0.3 for each one more |
+
+A tiger at moderate hunger (courage ~1.3) turns from a torch at about 8 m, from a rifle shot within
+~60 m, from a burning woodpile by its prey; a shout alone does not turn it. Turned, it **lets go,
+backs off facing the threat, snarling** (a growl; the teeth bared, a paw up: render/animals.js
+`snarl`), then circles off at ~22 m; when all has been quiet a while (6 s) it **comes on again from
+where it has got round to** (another side), up to three times. A threat far over its courage, or a
+bad wound, sends it off at a run, and it leaves that man be a while. **Soldiers who see it coming**
+(charging, or close) take a moment, then shoot at it (a round can hit it: sim/wounds.js, its
+health down), a flame trooper waves his torch, the rest shout (defendAgainst).
+
+### Animals flee fire, smoke and noise
+
+Not only men: every animal flees **fire** (a flame source, a burning area, a torch carried) and
+**thick smoke** (from upwind of it) as it flees a man, each its own way (a squirrel up a tree, a
+rabbit zigzagging to cover, a mouse into its nest, a snake into cover, a house cat bolting, a
+flock lifting off), and a **shot or a blast** scatters them; they stay away while it lasts and
+come out again when it is quiet (envNow, five times a second). Fish scatter too (*Sea life*).
+
+Tests: test/predators.test.js (a tiger attacks a standing man; turns from a torch and comes again
+from another side once it is out; from a gunshot; from a burning area; a soldier shoots at it;
+small animals flee a fire and come out again).
