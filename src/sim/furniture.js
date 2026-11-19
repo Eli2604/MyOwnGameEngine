@@ -4,6 +4,7 @@ import { MATERIALS, MAT, cpAt } from './materials.js';
 import { F_BURNING } from './world.js';
 import { stand } from './acts.js';
 import { spotsOf } from '../models/furniturePieces.js';
+import { radiantSources } from './farRadiation.js';
 
 /**
  * The furniture as rigid bodies (PLAN2 K): every piece a model gives (built.furniture, the
@@ -64,7 +65,6 @@ export const FURNITURE_GROUP = 1 << 8;
 export const BREAK = { glass: 2.6, china: 3.0 };
 const SOFT = new Set(['foam', 'fabric', 'leaves', 'soil', 'grass', 'mud', 'snow', 'paper', 'pages', 'cotton', 'polyester', 'ash', 'water']);
 const RAD_FRACTION = 0.3;
-const SKIN = 0.004; // m: the depth of a part's surface that heats first
 const UPRIGHT = 0.85; // a seat's up axis' y at least this (~30°)
 
 /* ------------------------------------------------------------------ bodies */
@@ -104,7 +104,13 @@ function partState(P, Tamb) {
     const V = 8 * q.s[0] * q.s[1] * q.s[2];
     const mass = Math.max(1e-4, M.density * (q.fill ?? 1) * V);
     const area = 8 * (q.s[0] * q.s[1] + q.s[1] * q.s[2] + q.s[0] * q.s[2]);
-    return { M, mass, area, T: Tamb, fuel: M.combustible ? 1 : 0, char: 0, burning: false, combustible: !!M.combustible };
+    // its thermal inertia: the heat capacity behind each m² of its surface, to the depth the heat
+    // soaks in, √(α·t) (foam and fabric ~5 mm of a light stuff, wood ~3 mm of a dense one), or
+    // half of a thin part (a lampshade, a plaid)
+    const alpha = (M.conductivity ?? 0.1) / Math.max(1, M.density * M.specificHeat);
+    const depth = Math.min(0.01, Math.max(5e-4, Math.sqrt(alpha * SOAK)));
+    const cm = Math.min(M.density * depth, mass / Math.max(1e-6, 0.5 * area));
+    return { M, mass, area, cm, T: Tamb, fuel: M.combustible ? 1 : 0, char: 0, burning: false, combustible: !!M.combustible };
   });
 }
 
@@ -241,6 +247,9 @@ export function initFurniture(sim) {
     P.mass = P.body.mass;
     P.burning = false;
     P.warm = 0;
+    // (its footprint's diameter: how tall its flame stands for its heat release)
+    const fp = footprint(P);
+    P.D = Math.sqrt((4 * Math.max(0.01, (fp[2] - fp[0]) * (fp[3] - fp[1]))) / Math.PI);
     P.maxT = Tamb;
     P.lit = !!P.def.light && P.on !== false;
     // (its seats and bed: made with the world, models/voxelizer.js; here if it was not)
@@ -253,7 +262,7 @@ export function initFurniture(sim) {
     syncPose(P);
   });
   w.furnitureReady = true;
-  w.furnitureStats = { pieces: w.furniture.length, broken: 0, collapsed: 0, burning: 0, pushes: 0, awake: 0 };
+  w.furnitureStats = { pieces: w.furniture.length, broken: 0, collapsed: 0, burning: 0, hrr: 0, pushes: 0, awake: 0 };
   sim.rigid.physics.onImpact((e) => onImpact(sim, e));
 }
 
@@ -492,23 +501,226 @@ export function igniteFurniture(sim, p, r, materials = null) {
   return n;
 }
 
-/** Whether there is anything hot round the piece (one air cell at its middle). */
+/* ------------------------------------------------------------------ the heat a piece takes in */
+
+const SIGMA = 5.67e-8;
+const H_CONV = 12; // W/(m²·K): the gas round a part to its surface (natural convection, a slow plume)
+const R_MIN = 0.6; // m: nearer than this a flame is no point (its own size: the near field has it)
+const SMOKE_K = 1000; // m²/kg: what a kg of smoke (its soot) in the way absorbs of the heat radiation
+const GAS_K = 0.1; // 1/m: hot combustion gas' own absorption (its CO₂ and water vapour)
+const SOAK = 60; // s: the heat of a surface soaks in √(α·t) deep over this (its thermal penetration)
+const WARM_FLUX = 1000; // W/m² arriving at a piece: below it nothing it is made of is near catching
+const BASE = 0.35; // share of a part's flame's heat put where it burns; the rest up its flame
+
+/**
+ * A flame's irradiance (W/m²) at d m from it as a point source: χr·Q / (4π d²), of heat release
+ * Q W of which the share χr is radiated (0.3: sooty flames, as the voxel fire's). Nearer than
+ * R_MIN the flame is not a point; there it is the near field's (sim/air.js's blurred radiation).
+ */
+export function pointSourceFlux(Q, d, chi = RAD_FRACTION) {
+  const r = Math.max(R_MIN, d);
+  return (chi * Q) / (4 * Math.PI * r * r);
+}
+
+/**
+ * What the hot layer under a ceiling radiates down onto a surface at (x, y, z) (W/m², net of the
+ * room's ambient): the air column over it marched up cell by cell to the ceiling, each cell giving
+ * εσ(T⁴ − Ta⁴) through what is below it, its emissivity from its smoke (its soot: SMOKE_K per kg)
+ * and the hot gas' own; at the ceiling, its surface through all of it. A 1D slab: the layer is
+ * wide and the surface sees all of it (its slant paths ~1.5 times the vertical).
+ */
+export function layerFlux(w, x, y, z) {
+  const { ah, anx, any, anz } = w;
+  const ax = Math.floor(x / ah), az = Math.floor(z / ah);
+  if (ax < 0 || az < 0 || ax >= anx || az >= anz) return 0;
+  const Ta = w.ambient ?? 15;
+  const TaK4 = (Ta + 273.15) ** 4;
+  const V = ah * ah * ah;
+  let tau = 1, E = 0;
+  for (let ay = Math.max(0, Math.floor(y / ah)); ay < any; ay++) {
+    const a = w.airIdx(ax, ay, az);
+    // the ceiling: the first solid voxel over it (a floor of thin boards too: the air grid's
+    // occupancy is low there, but nothing radiates through it); its surface through all below
+    let ceil = -1;
+    for (let vy = ay * ah + w.h * 0.5; vy < (ay + 1) * ah && ceil < 0; vy += w.h) {
+      if (vy < y) continue;
+      const i = w.voxelAt(x, vy, z);
+      if (i >= 0 && w.mat[i]) ceil = i;
+    }
+    if (ceil >= 0) {
+      E += tau * 0.9 * SIGMA * ((w.temp[ceil] + 273.15) ** 4 - TaK4);
+      break;
+    }
+    const T = w.airT[a];
+    if (T < Ta + 20 && !(w.smoke[a] > 1e-6)) continue; // (fresh air: neither gives nor takes)
+    const k = (SMOKE_K * w.smoke[a]) / V + (T > Ta + 50 ? GAS_K : 0);
+    const em = 1 - Math.exp(-k * ah * 1.5);
+    E += tau * em * SIGMA * ((T + 273.15) ** 4 - TaK4);
+    tau *= 1 - em;
+    if (tau < 0.01) break;
+  }
+  return E > 0 ? E : 0;
+}
+
+/**
+ * Whether the way from p to the flame s (d m) is clear of solid voxels (a wall, a pane, a floor
+ * of boards): marched in voxel steps, the first 10 cm (what it stands on, against) and the last
+ * 30 cm (the flame's own surface: what burns) not counted.
+ */
+function clearPath(w, p, s, d) {
+  const h = w.h;
+  const n = Math.floor((d - 0.4) / h);
+  if (n < 1) return true;
+  const ux = (s.x - p[0]) / d, uy = (s.y - p[1]) / d, uz = (s.z - p[2]) / d;
+  for (let k = 0; k <= n; k++) {
+    const t = 0.1 + k * h;
+    const i = w.voxelAt(p[0] + ux * t, p[1] + uy * t, p[2] + uz * t);
+    if (i >= 0 && w.mat[i]) return false;
+  }
+  return true;
+}
+
+const _faces = new Float64Array(6);
+/**
+ * The radiation arriving at the most exposed face of a box at p, its axes R's columns (a body's
+ * rotation), its top at height top (W/m²): each flame of the fire (sim/farRadiation.js's sources:
+ * the voxel fire's and the burning furniture's, blocks of ~1.2 m) a point source on each face by
+ * its cosine, shaded by what is solid in the way (a wall: the next room gets none of it); the hot
+ * layer over it on its upward faces.
+ */
+export function irradiance(w, p, R, top) {
+  const F = _faces.fill(0);
+  for (const s of radiantSources(w)) {
+    const dx = s.x - p[0], dy = s.y - p[1], dz = s.z - p[2];
+    const d = Math.hypot(dx, dy, dz) || 1e-6;
+    let e = pointSourceFlux(s.P, d, 1);
+    if (e < 50) continue;
+    if (!clearPath(w, p, s, d)) continue;
+    if (!(e > 0)) continue;
+    const ux = dx / d, uy = dy / d, uz = dz / d;
+    for (let k = 0; k < 3; k++) {
+      const c = ux * R[k] + uy * R[3 + k] + uz * R[6 + k];
+      if (c > 0) F[2 * k] += e * c;
+      else F[2 * k + 1] -= e * c;
+    }
+  }
+  const L = layerFlux(w, p[0], top, p[2]);
+  if (L > 0)
+    for (let k = 0; k < 3; k++) {
+      const c = R[3 + k];
+      if (c > 0) F[2 * k] += L * c;
+      else F[2 * k + 1] -= L * c;
+    }
+  let E = 0;
+  for (let k = 0; k < 6; k++) if (F[k] > E) E = F[k];
+  return E;
+}
+
+/**
+ * The flame's height over a burning piece (m): Heskestad's L = 0.235·Q^(2/5) − 1.02·D (Q its heat
+ * release in kW, D its footprint's diameter), at least a cell.
+ */
+export const flameHeight = (Q, D, ah = 0.2) => Math.max(ah, 0.235 * Math.max(0, Q / 1e3) ** 0.4 - 1.02 * D);
+
+/** Whether anything round the piece heats it: warm gas, flames or radiation at its middle; radiation from a flame or the hot layer onto it. */
 function warmth(w, P) {
   const b = P.body;
   const a = airAt(w, b.pos[0], b.pos[1], b.pos[2]);
   if (a < 0) return false;
   const Ta = w.ambient ?? 15;
-  return w.airT[a] > Ta + 25 || w.flame[a] > 0.01 || (w.radField?.[a] ?? 0) > 1500;
+  if (w.airT[a] > Ta + 25 || w.flame[a] > 0.01 || (w.radField?.[a] ?? 0) > 1500) return true;
+  P.qr = irradiance(w, b.pos, b.R, b.aabb[4]);
+  return P.qr > WARM_FLUX;
+}
+
+/** One cell's share q (W) of a piece's flame: its heat, radiation, flame and smoke into the air. */
+function deposit(sim, a, q, M, dt) {
+  const w = sim.world;
+  // what its flame radiates (the blurred near field from here; and further out, as one of the
+  // fire's radiant sources: sim/farRadiation.js); the rest is the hot gas of its flame and plume
+  // (its surface at its burning temperature, what its flame gives back to it goes out with them)
+  w.airQ[a] += q * (1 - RAD_FRACTION);
+  w.radSrc[a] += q * RAD_FRACTION;
+  w.flameAcc[a] += q;
+  const share = sim.airShare ?? 1;
+  const sm = (q * (dt) * (M.smokeYield ?? 0.01)) / (M.heatOfCombustion || 1) / share;
+  if (sm > 0) {
+    const sc = M.smokeColor ?? [0.3, 0.3, 0.3];
+    w.smoke[a] += sm;
+    w.smokeR[a] += sm * sc[0];
+    w.smokeG[a] += sm * sc[1];
+    w.smokeB[a] += sm * sc[2];
+  }
+}
+
+/**
+ * q W into the open cells round air cell c across (±r cells in x and z, at its height): a flame
+ * is as wide as what burns, not one cell (all of it in one would only be clipped at the air's
+ * hottest, sim/air.js MAX_AIR_T, and lost).
+ */
+function spread(sim, c, q, M, dt, r) {
+  const w = sim.world;
+  const { anx, any, anz, occ } = w;
+  const ax = c % anx, az = Math.floor(c / (anx * any));
+  const S = anx * any;
+  const ring = _ring;
+  ring.length = 0;
+  for (let dz = -r; dz <= r; dz++)
+    for (let dx = -r; dx <= r; dx++) {
+      const x = ax + dx, z = az + dz;
+      if (x < 0 || z < 0 || x >= anx || z >= anz) continue;
+      const b = c + dx + dz * S;
+      if (occ[b] < 0.5) ring.push(b);
+    }
+  if (!ring.length) ring.push(c);
+  const per = q / ring.length;
+  for (const b of ring) deposit(sim, b, per, M, dt);
+}
+const _ring = [];
+
+/** Whether air cell a holds any solid voxel (a floor of thin boards: little occupancy, still a ceiling). */
+function solidIn(w, a) {
+  const { anx, any, nx, ny, nz, mat } = w;
+  const ax = a % anx, ay = Math.floor(a / anx) % any, az = Math.floor(a / (anx * any));
+  for (let z = 2 * az; z < Math.min(nz, 2 * az + 2); z++)
+    for (let y = 2 * ay; y < Math.min(ny, 2 * ay + 2); y++)
+      for (let x = 2 * ax; x < Math.min(nx, 2 * ax + 2); x++) if (mat[x + nx * (y + ny * z)]) return true;
+  return false;
+}
+
+/**
+ * A part's flame of q W (this step's share) from air cell a: BASE of it where it burns, the rest
+ * spread up the n cells of its flame over it (each level 3 cells across); stopped by a ceiling,
+ * what is left spreads along under it (the flame turned along the ceiling, 5 cells across).
+ */
+function flameUp(sim, a, q, n, M, dt) {
+  const w = sim.world;
+  const { anx, any, occ } = w;
+  if (n < 1) return spread(sim, a, q, M, dt, 1);
+  spread(sim, a, q * BASE, M, dt, 1);
+  const up = (q * (1 - BASE)) / n;
+  let c = a;
+  for (let j = 0; j < n; j++) {
+    const ay = Math.floor(c / anx) % any;
+    const nxt = ay + 1 < any ? c + anx : -1;
+    if (nxt < 0 || occ[nxt] > 0.5 || solidIn(w, nxt)) return spread(sim, c, up * (n - j), M, dt, 2);
+    c = nxt;
+    spread(sim, c, up, M, dt, 1);
+  }
 }
 
 /** One step of a piece's fire: each part's heat, burning, char; what it gives the air. */
-function stepPieceFire(sim, P, dt) {
+function stepPieceFire(sim, P, dt, look) {
   const w = sim.world;
   const b = P.body;
+  const R = b.R;
   const share = sim.airShare ?? 1;
   const Ta = w.ambient ?? 15;
+  const TaK4 = (Ta + 273.15) ** 4;
   const parts = P.def.parts;
-  let burning = 0, Q = 0;
+  // its flame's height (by its heat release last step): the cells its flame's heat goes up
+  const nUp = P.burning ? Math.round(flameHeight(P.hrr ?? 0, P.D ?? 0.5, w.ah) / w.ah) : 0;
+  let burning = 0, Q = 0, qr = 0;
   for (let k = 0; k < parts.length; k++) {
     const q = parts[k], S = P.parts[k];
     if (!S.combustible) continue;
@@ -522,7 +734,10 @@ function stepPieceFire(sim, P, dt) {
       const off = n === 1 ? 0 : ((j / (n - 1)) * 2 - 1) * q.s[ax] * 0.6;
       const l = [q.c[0] + (ax === 0 ? off : 0), q.c[1], q.c[2] + (ax === 2 ? off : 0)];
       const c = b.shapeToWorld(l, _p);
-      const a = airAt(w, c[0], c[1], c[2]);
+      let a = airAt(w, c[0], c[1], c[2]);
+      // (a cell half floor: what the air model has there is partly the room under it, through
+      // a floor of thin boards; the one over it is this room's)
+      if (a >= 0 && w.occ[a] >= 0.5 && a + w.anx < w.NA && w.occ[a + w.anx] < 0.5) a += w.anx;
       cells.push(a);
       if (a < 0) {
         Tg += Ta;
@@ -534,13 +749,23 @@ function stepPieceFire(sim, P, dt) {
     }
     Tg /= n;
     rad /= n;
-    // (the surface the gas round it heats: most of its box's; the surface burning at a time: a
-    // quarter of it, the flame front over a piece: a three-seat foam sofa peaks at ~3 MW, as
-    // furniture calorimeter tests give)
-    const A = S.area * 0.6;
-    const Ab = S.area * 0.25;
-    const Cs = Math.max(1e-3, Math.min(S.mass, (S.mass / Math.max(1e-6, 8 * q.s[0] * q.s[1] * q.s[2])) * S.area * SKIN) * cpAt(MAT[q.material], S.T));
-    let qin = A * (12 * (Tg - S.T) + 0.5 * (M.emissivity ?? 0.9) * rad - 0.9 * 5.67e-8 * ((S.T + 273) ** 4 - (Ta + 273) ** 4) * 0.3);
+    // the radiation onto its most exposed face: the flames' and the hot layer's (looked at four
+    // times a second: the sources change once a second), at least the near field's (half of it
+    // on a face: it comes from all round)
+    if (look || S.Ef === undefined) {
+      const c = b.shapeToWorld(q.c, [0, 0, 0]);
+      const top = c[1] + Math.abs(R[3]) * q.s[0] + Math.abs(R[4]) * q.s[1] + Math.abs(R[5]) * q.s[2];
+      S.Ef = irradiance(w, c, R, top);
+    }
+    const E = Math.max(S.Ef, 0.5 * rad);
+    if (E > qr) qr = E;
+    // its surface's heat capacity per m² (to its penetration depth, or half a thin part)
+    const Cs = Math.max(1e-3, S.cm * cpAt(MAT[q.material], S.T) * S.area);
+    // its surface's heat balance (W/m²): the gas round it, the radiation it takes in, what it
+    // radiates away (a material's piloted ignition: where these balance at its ignition
+    // temperature is its critical heat flux, ~9 kW/m² for wood, ~8 for foam)
+    const eps = M.emissivity ?? 0.9;
+    let qin = S.area * (H_CONV * (Tg - S.T) + eps * E - eps * SIGMA * ((S.T + 273.15) ** 4 - TaK4));
     if (S.burning) {
       const res = M.residue ?? 0;
       const fuel0 = S.mass * (1 - res);
@@ -555,6 +780,9 @@ function stepPieceFire(sim, P, dt) {
         S.front = Math.min(1, (S.front ?? 0.05) + (v * dt) / Math.sqrt(Math.max(0.01, S.area / 2)));
         let tf = 0.6 + (S.T - M.ignitionTemp) / 500;
         tf = Math.min(1.2, Math.max(0.3, tf)) * Math.min(1, (o2 - 0.1) / 0.06) * S.front;
+        // (the surface burning at a time: a quarter of its box's, the flame front over a piece:
+        // a three-seat foam sofa peaks at ~1–3 MW, as furniture calorimeter tests give)
+        const Ab = S.area * 0.25;
         let dm = M.burnTime > 0 ? (fuel0 / M.burnTime) * tf * dt : M.burnRate * Ab * tf * dt;
         dm = Math.min(dm, S.fuel * fuel0);
         S.fuel -= dm / Math.max(1e-9, fuel0);
@@ -565,20 +793,8 @@ function stepPieceFire(sim, P, dt) {
         S.T = Math.min(M.maxBurnTemp ?? 900, Math.max(S.T, M.ignitionTemp + 100) + (qw * (M.selfHeating ?? 0.3) * dt) / Cs * 0.05);
         qin = 0;
         const per = (qw * share) / cells.length;
-        const Hc = M.heatOfCombustion || 1;
-        const sc = M.smokeColor ?? [0.3, 0.3, 0.3];
-        for (const a of cells) {
-          if (a < 0) continue;
-          w.airQ[a] += per * (1 - (M.selfHeating ?? 0.3) - RAD_FRACTION);
-          w.radSrc[a] += per * RAD_FRACTION;
-          w.flameAcc[a] += per;
-          const sm = (per * dt * (M.smokeYield ?? 0.01)) / Hc / share;
-          w.smoke[a] += sm;
-          w.smokeR[a] += sm * sc[0];
-          w.smokeG[a] += sm * sc[1];
-          w.smokeB[a] += sm * sc[2];
-          sim.consumeO2Near?.(a, per, dt);
-        }
+        for (const a of cells) if (a >= 0) flameUp(sim, a, per, nUp, M, dt);
+        for (const a of cells) if (a >= 0) sim.consumeO2Near?.(a, per, dt);
         S.char = Math.max(S.char, 0.5 + 0.5 * (1 - S.fuel)); // (its burning surface black)
         // the parts next to it heat up (and catch)
         for (let j = 0; j < parts.length; j++) {
@@ -587,21 +803,28 @@ function stepPieceFire(sim, P, dt) {
           const gap = Math.max(Math.abs(o.c[0] - q.c[0]) - o.s[0] - q.s[0], Math.abs(o.c[1] - q.c[1]) - o.s[1] - q.s[1], Math.abs(o.c[2] - q.c[2]) - o.s[2] - q.s[2]);
           if (gap > 0.05) continue;
           const T2 = P.parts[j];
-          const C2 = Math.max(1e-3, Math.min(T2.mass, (T2.mass / Math.max(1e-6, 8 * o.s[0] * o.s[1] * o.s[2])) * T2.area * SKIN) * 1400);
+          const C2 = Math.max(1e-3, T2.cm * T2.area * cpAt(MAT[o.material], T2.T));
           T2.T = Math.min(T2.M.maxBurnTemp ?? 900, T2.T + (qw * 0.04 * dt) / C2);
         }
       }
     }
     if (!S.burning) {
-      // heating (or cooling) towards the gas round it
+      // heating (or cooling) by what it takes in
       const dT = (qin * dt) / Cs;
       S.T += Math.abs(dT) > Math.abs(Tg - S.T) + 50 ? Math.sign(dT) * (Math.abs(Tg - S.T) + 50) : dT;
       if (S.T > 160 && M.combustible) S.char = Math.max(S.char, Math.min(0.3, (S.T - 160) / 400)); // (scorched)
-      if (S.fuel > 0 && S.T >= M.ignitionTemp) S.burning = true;
+      // piloted: at its ignition temperature it catches (the flames and the burning brands of a
+      // room on fire light the gases it gives off)
+      if (S.fuel > 0 && S.T >= M.ignitionTemp) {
+        S.burning = true;
+        S.front = Math.max(S.front ?? 0, 0.05);
+      }
     }
   }
+  if (burning > 0 && P.ignitedAt == null) P.ignitedAt = w.time;
   P.burning = burning > 0;
   P.hrr = Q;
+  P.qr = qr;
   P.maxT = P.parts.reduce((m, S) => (S.combustible && S.T > m ? S.T : m), -Infinity);
   // burnt through: most of its fuel gone, or what holds it up (its lowest combustible parts)
   let f0 = 0, f1 = 0, feet = false;
@@ -693,6 +916,7 @@ export function stepFurniture(sim, dt) {
   pushByPeople(sim, dt);
   st.awake = 0;
   st.burning = 0;
+  st.hrr = 0;
   w.furnitureHot = [];
   const look = (w._furnLook = (w._furnLook ?? 0) + dt) >= 0.25;
   if (look) w._furnLook = 0;
@@ -723,11 +947,13 @@ export function stepFurniture(sim, dt) {
     // fire: a look round it now and then; step by step while anything is hot
     if (look && !P.burning) P.warm = warmth(w, P) ? 2 : Math.max(0, P.warm - 0.25);
     if (P.burning || P.warm > 0 || P.maxT > (w.ambient ?? 15) + 40) {
-      stepPieceFire(sim, P, dt);
+      stepPieceFire(sim, P, dt, look);
       if (P.state !== 'ok') continue;
       if (P.burning) {
         st.burning++;
-        w.furnitureHot.push({ p: b.pos.slice(), r: Math.max(0.5, b.aabb[4] - b.aabb[1]) + w.ah });
+        st.hrr += P.hrr ?? 0;
+        // (the air round it and up its flame awake: sim/activity.js)
+        w.furnitureHot.push({ p: b.pos.slice(), r: Math.max(0.5, b.aabb[4] - b.aabb[1], flameHeight(P.hrr ?? 0, P.D ?? 0.5, w.ah)) + w.ah });
         if (b.sleeping) {
           // (its seats: not to be sat on while it burns; who sits there gets up)
           syncPose(P);

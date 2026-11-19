@@ -281,8 +281,9 @@ export class Simulation {
     // the air's connected spaces (sim/oxygen.js): again when walls / doors / windows changed, at most
     // twice a second (falling debris, a moving car, torn ground change the faces all the time: each
     // a flood fill of the whole air grid), at once when a door is opened or shut, and every step
-    // while something burns (what burns away opens the spaces its fire draws its oxygen from)
-    if (w.regionUrgent || (this.stats?.hrr ?? 0) > 0 || w.time - (w.regionT ?? -9) >= 0.5) {
+    // while something burns (what burns away opens the spaces its fire draws its oxygen from), the
+    // furniture too (sim/furniture.js: a sofa on fire with nothing else alight)
+    if (w.regionUrgent || (this.stats?.hrr ?? 0) > 0 || (w.furnitureStats?.burning ?? 0) > 0 || w.time - (w.regionT ?? -9) >= 0.5) {
       updateRegions(w);
       w.regionT = w.time;
       w.regionUrgent = false;
@@ -318,8 +319,9 @@ export class Simulation {
     w.radSrc.fill(0);
     w.flameAcc.fill(0);
     this.inThermo = false;
-    // jet flames from vents and fireballs count as heat release too
-    let extra = this.stats.ventHrr;
+    // jet flames from vents and fireballs count as heat release too, and the burning furniture
+    // (sim/furniture.js: bodies, not voxels; what it put into the air since the last air step)
+    let extra = this.stats.ventHrr + (w.furnitureStats?.hrr ?? 0);
     for (const ht of w.heaters) if ((ht.fireball || ht.jet) && ht.on && !(ht.start !== undefined && w.time < ht.start)) extra += ht.power;
     this.stats.hrr += extra;
   }
