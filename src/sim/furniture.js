@@ -3,6 +3,7 @@ import { enableRigidBodies } from '../physics/simPhysics.js';
 import { MATERIALS, MAT, cpAt } from './materials.js';
 import { F_BURNING } from './world.js';
 import { stand } from './acts.js';
+import { spotsOf } from '../models/furniturePieces.js';
 
 /**
  * The furniture as rigid bodies (PLAN2 K): every piece a model gives (built.furniture, the
@@ -18,7 +19,7 @@ import { stand } from './acts.js';
  *    falls, slides, tips over its centre of mass, stacks (books on the shelves, a vase on the
  *    table, the TV on its stand), and sleeps again when it is still.
  *  - People push it: a man walking into a piece shoves it (a force by how far he is into it and
- *    how fast, up to ~300 N, at his hips' height or its top: a light tall thing tips, a heavy low
+ *    how fast, up to ~300 N for you or a man running, ~70 N for one walking calmly, at his hips' height or its top: a light tall thing tips, a heavy low
  *    one slides). He is not stopped by it (people walk the voxels).
  *  - Glass and china break: a hit whose speed change (the impulse over its mass, or the closing
  *    speed) is past its threshold (glass 2.6 m/s, china 3 m/s; twice that onto something soft:
@@ -134,20 +135,26 @@ function footprint(P) {
 function settle(w) {
   const h = w.h;
   const feet = w.furniture.map(footprint);
+  const feet0 = feet.map((F) => F.slice());
   w.furniture.forEach((P, k) => {
     const F = feet[k];
     // (on or in another piece, one placed before it: a vase on a table, a book on a shelf: as
     // much as that one was moved)
     let on = null;
     for (let j = 0; j < k; j++) {
-      const G = feet[j], Q = w.furniture[j];
+      const G = feet0[j], Q = w.furniture[j];
       const y0 = Q.p[1] - Q.lift0;
       if (P.p[1] > y0 + 0.01 && P.p[1] < y0 + G[4] + 0.03 && P.p[0] > G[0] && P.p[0] < G[2] && P.p[2] > G[1] && P.p[2] < G[3]) on = Q;
     }
     if (on) {
       P.lift0 = on.lift0;
-      P.shift0 = on.shift0;
       P.p = [P.p[0] + on.shift0[0], P.p[1] + on.lift0, P.p[2] + on.shift0[1]];
+      // (and out of what it alone reaches: a TV on its stand in a curtain)
+      const Fs = [F[0] + on.shift0[0], F[1] + on.shift0[1], F[2] + on.shift0[0], F[3] + on.shift0[1], F[4]];
+      const own = outOfWalls(w, P, Fs);
+      P.shift0 = [on.shift0[0] + own[0], on.shift0[1] + own[1]];
+      P.p[0] += own[0];
+      P.p[2] += own[1];
       return;
     }
     // out of a wall it was put into (a model's wall face half a voxel off where the grid has it)
@@ -179,14 +186,16 @@ function settle(w) {
 /**
  * How far to move a piece (footprint F) across the floor to be out of the walls round it: each
  * side of its footprint looked at, the cells of a wall standing in it (over its height, above the
- * floor) give the depth it is in; out by that (at most 15 cm, and not when both sides are in).
+ * floor) give the depth it is in; out by that (at most 35 cm: a curtain and a wall, and not when both sides are in).
  */
 function outOfWalls(w, P, F) {
   const h = w.h;
   const y0 = P.p[1] + 0.06, y1 = P.p[1] + Math.max(0.1, Math.min(F[4], 1.6));
   // (the strip of the footprint from u to its edge e along axis a: any solid cell in it?)
   const solidAt = (a, u) => {
-    const [lo, hi] = a === 0 ? [F[1] + 0.02, F[3] - 0.02] : [F[0] + 0.02, F[2] - 0.02];
+    // (across the strip, off its ends by most of a voxel: the wall along the other side is that side's)
+    const m = Math.min(h * 0.6 + 0.02, (a === 0 ? F[3] - F[1] : F[2] - F[0]) * 0.3);
+    const [lo, hi] = a === 0 ? [F[1] + m, F[3] - m] : [F[0] + m, F[2] - m];
     for (let y = y0; y < y1; y += h)
       for (let v = lo; v <= hi; v += h * 0.5) {
         const i = a === 0 ? w.voxelAt(u, y, v) : w.voxelAt(v, y, u);
@@ -204,7 +213,7 @@ function outOfWalls(w, P, F) {
       const cell = Math.floor(u / h) * h;
       d = side > 0 ? e - cell : cell + h - e;
     }
-    return d > 0.15 ? 0 : d;
+    return d > 0.35 ? 0 : d;
   };
   const out = [0, 0];
   for (const a of [0, 1]) {
@@ -234,14 +243,12 @@ export function initFurniture(sim) {
     P.warm = 0;
     P.maxT = Tamb;
     P.lit = !!P.def.light && P.on !== false;
-    P.seats = (P.def.seats ?? []).map((s) => {
-      const seat = { p: [0, 0, 0], facing: [0, 0, 1], local: s, piece: P, owner: P.owner ?? -1, by: null, usable: true };
-      w.seats.push(seat);
-      return seat;
-    });
-    if (P.def.bed) {
-      P.bedSpot = { p: [0, 0, 0], yaw: 0, piece: P, by: null, usable: true };
-      w.beds.push(P.bedSpot);
+    // (its seats and bed: made with the world, models/voxelizer.js; here if it was not)
+    if (!P.seats) {
+      const sp = spotsOf(P);
+      P.seats = sp.seats;
+      w.seats.push(...sp.seats);
+      if (sp.bed) w.beds.push((P.bedSpot = sp.bed));
     }
     syncPose(P);
   });
@@ -431,7 +438,16 @@ function pushByPeople(sim, dt) {
       const nx = d > 1e-4 ? dx / d : vx / sp, nz = d > 1e-4 ? dz / d : vz / sp;
       const into = vx * nx + vz * nz;
       if (into <= 0) continue;
-      const F = Math.min(300, 1800 * (PERSON_R - d) + 120 * into);
+      // (you, or a man running, barge into it; one walking calmly about the house only brushes
+      // what stands on the floor: ~70 N, a chair slides a little, a table stays, and what is on
+      // the table is left alone: the people walk through things, not round them)
+      const barge = e.player || sp > 2.5;
+      if (!barge && a[1] > p[1] + 0.15) continue;
+      let F = Math.min(barge ? 300 : 70, 1800 * (PERSON_R - d) + 120 * into);
+      // (no faster than he goes: a light thing is carried along, not flung)
+      const vn = P.body.vel[0] * nx + P.body.vel[2] * nz;
+      F = Math.min(F, (P.mass * Math.max(0, into * 1.1 - vn)) / dt);
+      if (F <= 0) continue;
       const y = Math.min(a[4] - 0.02, Math.max(a[1] + 0.02, p[1] + 0.9));
       pushPiece(sim, P, [nx * F, 0, nz * F], [cx, y, cz], dt);
       w.furnitureStats.pushes++;

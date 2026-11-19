@@ -1,3 +1,4 @@
+import { spotsOf } from './furniturePieces.js';
 import { scatter, hasVegetation, patchInside, VEG_KEYS } from './vegetation.js';
 import { areaInside, resolveArea, areaRadius } from './terrain.js';
 import { layerVegetation } from './terrainLayer.js';
@@ -384,7 +385,15 @@ export function placeObject(world, obj, ownerIndex = -1) {
   if (built.furniture?.length) {
     const ax = dirToWorld([1, 0, 0]);
     const objYaw = Math.atan2(-ax[2], ax[0]);
-    for (const f of built.furniture) (world.furniture ??= []).push({ ...f, p: toWorld(...f.p), yaw: (f.yaw ?? 0) + objYaw, owner: ownerIndex });
+    for (const f of built.furniture) {
+      const P = { ...f, p: toWorld(...f.p), yaw: (f.yaw ?? 0) + objYaw, owner: ownerIndex };
+      (world.furniture ??= []).push(P);
+      // its seats and bed from the start (where they are now; the body moves them)
+      const { seats, bed } = spotsOf(P);
+      P.seats = seats;
+      for (const st of seats) (world.seats ??= []).push(st);
+      if (bed) (world.beds ??= []).push((P.bedSpot = bed));
+    }
   }
   // seats (a chair's, a couch's: sim/acts.js): where one sits, which way he faces
   for (const st of built.seats ?? []) (world.seats ??= []).push({ p: toWorld(...st.p), facing: dirToWorld(st.facing), owner: ownerIndex, by: null });

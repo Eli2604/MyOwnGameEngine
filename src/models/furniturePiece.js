@@ -11,7 +11,7 @@ import { hexToRgb } from './util.js';
 export default {
   label: 'Furniture piece (a body: falls, tips, breaks, burns)',
   params: {
-    kind: { value: 'chair', options: PIECE_KINDS.filter((k) => k !== 'book'), label: 'Kind' },
+    kind: { value: 'chair', options: PIECE_KINDS.filter((k) => k !== 'book' && k !== 'bookRow'), label: 'Kind' },
     color: { value: '', color: true, label: 'Colour (empty: its own)' },
     variant: { value: 'wooden', options: ['wooden', 'office', 'armchair'], label: 'Chair kind' },
     width: { value: 0, min: 0, max: 3, step: 0.05, label: 'Width (m; 0: its own)' },

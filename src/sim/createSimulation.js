@@ -54,6 +54,13 @@ export function createSimulation(scene, prebuilt = null) {
     primeWindPressure(world);
   }
   world.events.length = 0;
+  // the furniture as bodies (sim/furniture.js: it turns the rigid bodies on): made before the fires
+  // start, so a fire start on a sofa lights it
+  const rigid = scene.rigidBodies ?? SIM_OPTIONS.rigidBodies;
+  if (world.furniture?.length) {
+    if (rigid) enableRigidBodies(sim, typeof rigid === 'object' ? rigid : {});
+    initFurniture(sim);
+  }
   sim.markers = [];
   const custom = scene.fireStarts?.length ? scene.fireStarts : null;
   const starts = scene.noFire
@@ -95,10 +102,7 @@ export function createSimulation(scene, prebuilt = null) {
       cityInterior(sim, zkey, { ground: spawnFloor(world, [0.5, null, 0.5]), floors: (P.floorTo ?? P.floors) - (P.floorFrom ?? 0) });
     }
   }
-  const rigid = scene.rigidBodies ?? SIM_OPTIONS.rigidBodies;
   if (rigid) enableRigidBodies(sim, typeof rigid === 'object' ? rigid : {});
-  // the furniture as bodies (sim/furniture.js: it turns the rigid bodies on)
-  if (world.furniture?.length) initFurniture(sim);
   return sim;
 }
 

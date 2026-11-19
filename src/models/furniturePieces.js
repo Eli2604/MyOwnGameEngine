@@ -147,6 +147,12 @@ export const PIECES = {
       // a row of books standing on it, from the left, a gap here and there (not every shelf full)
       let x = -W + t + 0.01;
       const end = -W + t + (2 * W - 2 * t) * (k % 2 ? 0.55 : 0.7);
+      if (o.rows) {
+        // (the cheaper kind, the city's: the shelf's books one body, a row of them)
+        const hh = Math.min(pitch - 0.05, 0.24);
+        items.push({ kind: 'bookRow', p: [(x + end) / 2, y + 0.001, 0.005], yaw: 0, o: { w: end - x, h: hh, d: 0.19, color: BOOK_COLS[Math.floor(R() * BOOK_COLS.length)] } });
+        continue;
+      }
       while (true) {
         const th = 0.025 + R() * 0.035, hh = Math.min(pitch - 0.05, 0.19 + R() * 0.1), dd = 0.15 + R() * 0.07;
         if (x + th > end) break;
@@ -160,6 +166,11 @@ export const PIECES = {
   book(o = {}) {
     const t = o.t ?? 0.035, h = o.h ?? 0.23, d = o.d ?? 0.17;
     return { kind: 'book', label: 'Book', parts: [box(-t / 2, 0, -d / 2, t / 2, h, d / 2, 'books', o.color ?? [0.5, 0.2, 0.15])] };
+  },
+  /** A row of books on a shelf as one body (a city flat's bookshelf: models/cityBuilding.js). */
+  bookRow(o = {}) {
+    const w = o.w ?? 0.5, h = o.h ?? 0.23, d = o.d ?? 0.19;
+    return { kind: 'bookRow', label: 'Books', parts: [box(-w / 2, 0, -d / 2, w / 2, h, d / 2, 'books', o.color ?? [0.5, 0.3, 0.25], { fill: 0.9 })] };
   },
   /** A china vase (with a few flowers in it): it breaks. */
   vase(o = {}) {
@@ -270,4 +281,24 @@ export function placed(kind, p, yaw = 0, o = {}) {
   }
   delete def.items;
   return out;
+}
+
+/**
+ * A placed piece's seats and bed in the world, made when the world is built (models/voxelizer.js:
+ * world.seats, world.beds hold them from the start; sim/furniture.js moves them with the body):
+ * spec { def, p, yaw, owner }. → { seats: [{ p, facing, local, piece, owner, by, usable }], bed }
+ */
+export function spotsOf(f) {
+  const c = Math.cos(f.yaw), s = Math.sin(f.yaw);
+  const at = (q) => [f.p[0] + c * q[0] + s * q[2], f.p[1] + q[1], f.p[2] - s * q[0] + c * q[2]];
+  const seats = (f.def.seats ?? []).map((st) => ({
+    p: at(st.p), facing: [c * st.facing[0] + s * st.facing[2], 0, -s * st.facing[0] + c * st.facing[2]],
+    local: st, piece: f, owner: f.owner ?? -1, by: null, usable: true,
+  }));
+  let bed = null;
+  if (f.def.bed) {
+    const head = at(f.def.bed.head), foot = at(f.def.bed.foot);
+    bed = { p: head, yaw: Math.atan2(foot[0] - head[0], foot[2] - head[2]), piece: f, owner: f.owner ?? -1, by: null, usable: true };
+  }
+  return { seats, bed };
 }
