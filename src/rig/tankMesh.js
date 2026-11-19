@@ -8,6 +8,13 @@ import * as THREE from 'three';
  * wedge-shaped front armour, the bustle, the sights and smoke dischargers, the 120 mm gun with its
  * thermal sleeve and fume extractor, the mantlet. The car's frame: x forward, y up, z right.
  *   m.animate(c, time): the turret round, the gun up, its recoil, the tracks and the wheels running.
+ *
+ * The turret (on its ring) and the gun (on its trunnions, in its mantlet, its barrel on its recoil
+ * slide) are their own groups. The simulation steps the turret and the gun at their drives' rates
+ * (sim/tankDynamics.js: 40°/s, 4°/s) but only every step (0.2 s on a coarse range: 8° at a time);
+ * drawn, they go on towards the stepped angle at those same rates frame by frame, so they turn,
+ * never jump. Each shot (c.td.fired) runs the barrel back 0.55 m and out again over ~0.4 s, its
+ * flash at the muzzle for a few frames (on the screen's clock: a 0.2 s step would hide both).
  */
 const TRACK = { y0: 0.08, top: 1.1, rear: -3.35, front: 3.2, rS: 0.38, rI: 0.33, wheels: 7, rW: 0.35, wheelY: 0.43, shoe: 0.16, gauge: 2.95, width: 0.635 };
 
@@ -161,18 +168,44 @@ export function buildTankMesh(p = {}) {
   recoil.add(flashLight);
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
+  // (what is drawn: the turret's and the gun's angles, the shot's run back and flash, on the screen's clock)
+  const shown = { turret: null, el: null, fired: null, shotAt: -1e9, last: null };
+  const TRAVERSE = (40 * Math.PI) / 180, ELEVATE = (4 * Math.PI) / 180;
   const tank = {
     group, body, turret, gun, recoil, shoes, wheels: [], doors: [], paint,
     dims: [7.7, 2.6, 3.7],
     animate(c, time) {
       const T = c.td ?? {};
-      turret.rotation.y = T.turret ?? 0;
-      gun.rotation.z = T.gunEl ?? 0;
-      recoil.position.x = -0.55 * (T.recoil ?? 0) ** 2;
-      const fl = Math.max(0, (T.recoil ?? 0) - 0.8) / 0.2;
+      const now = (globalThis.performance?.now?.() ?? Date.now()) / 1000;
+      const fdt = shown.last == null ? 0 : Math.min(0.25, Math.max(0, now - shown.last));
+      shown.last = now;
+      const yaw = T.turret ?? 0, el = T.gunEl ?? 0;
+      if (shown.turret == null || fdt === 0) (shown.turret = yaw), (shown.el = el);
+      else {
+        // (on towards the stepped angle at the drive's rate; a little over it, so it keeps up between steps)
+        let e = Math.atan2(Math.sin(yaw - shown.turret), Math.cos(yaw - shown.turret));
+        if (Math.abs(e) > 0.6) shown.turret = yaw; // (set, not turned: the editor, a reset)
+        else shown.turret += Math.max(-TRAVERSE * 1.15 * fdt, Math.min(TRAVERSE * 1.15 * fdt, e));
+        shown.el += Math.max(-ELEVATE * 1.15 * fdt, Math.min(ELEVATE * 1.15 * fdt, el - shown.el));
+      }
+      turret.rotation.y = shown.turret;
+      gun.rotation.z = shown.el;
+      // a shot: the barrel back on its recoil and out again, the flash at the muzzle
+      if (shown.fired == null) shown.fired = T.fired ?? 0;
+      if ((T.fired ?? 0) !== shown.fired) {
+        shown.fired = T.fired ?? 0;
+        shown.shotAt = now;
+        // (laid when it fired: the drawn angles onto the gun's)
+        shown.turret = yaw;
+        shown.el = el;
+      }
+      const ts = now - shown.shotAt;
+      const back = ts < 0.06 ? ts / 0.06 : Math.max(0, 1 - (ts - 0.06) / 0.4);
+      recoil.position.x = -0.55 * back * (2 - back);
+      const fl = ts < 0.12 ? 1 - ts / 0.12 : 0;
       flash.material.opacity = fl;
-      flash.scale.setScalar(0.6 + fl);
-      flashLight.intensity = fl * 40;
+      flash.scale.set(0.8 + 2.4 * fl, 0.6 + fl, 0.6 + fl);
+      flashLight.intensity = fl * 60;
       // the wheels turn with their track; the shoes run round
       for (const wl of wheels) wl.g.rotation.z = -(T.track?.[wl.side < 0 ? 0 : 1] ?? 0) / wl.r;
       let n = 0;

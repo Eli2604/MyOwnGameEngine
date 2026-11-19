@@ -10,7 +10,7 @@ import { ARCHETYPES } from '../ai/archetypes.js';
  *  - Click one and it expands: it moves out from the middle, the others close up to make room,
  *    and its nodes open in a fan round it, each joined to what it needs. A node he has is filled;
  *    one he cannot have yet (what it needs is missing) is dimmed. Click a node to learn it or to
- *    forget it (and what needs it). Hovering a node previews its first act (`onPreview`).
+ *    forget it (and what needs it); clicking or hovering it previews its first act (`onPreview`).
  *
  * `layoutTree` is the geometry alone (the tests use it); `mountSkillTree` draws it as SVG.
  */
@@ -48,6 +48,27 @@ export function layoutTree(expanded = null, size = 360) {
     }
   }
   return out;
+}
+
+/**
+ * The tree in a few lines (the Rig's Skills tab, the Agent tab: the full tree opens in an overlay):
+ * what he is deployed as, how experienced his tree makes him, its points, and per discipline how
+ * many of its skills he has. ids null: no tree of his own, everything. → { archetype, level,
+ * points, all, rows: [{ key, label, icon, have, total }] }.
+ */
+export function treeSummary(ids, archetype = 'soldier') {
+  const t = ids ? closeTree(ids) : null;
+  const all = Object.keys(NODES);
+  return {
+    archetype: (ARCHETYPES[archetype] ?? ARCHETYPES.soldier).label,
+    level: t ? levelFromTree(t, archetype) : 'elite',
+    points: treePoints(t ?? all),
+    all: !t,
+    rows: DISCIPLINE_KEYS.map((key) => {
+      const ns = Object.keys(DISCIPLINES[key].nodes);
+      return { key, label: DISCIPLINES[key].label, icon: DISCIPLINES[key].icon, have: t ? ns.filter((n) => t.includes(n)).length : ns.length, total: ns.length };
+    }),
+  };
 }
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -112,7 +133,8 @@ export function mountSkillTree(el, o) {
       g.appendChild(svgEl('text', { x: nn.x, y: nn.y + nn.r + 10, 'text-anchor': 'middle', 'font-size': 8.5, fill: 'currentColor', 'fill-opacity': reach || have ? 0.95 : 0.4 }, N.label.length > 22 ? N.label.slice(0, 21) + '…' : N.label));
       g.appendChild(svgEl('text', { x: nn.x, y: nn.y + 3, 'text-anchor': 'middle', 'font-size': 8, fill: have ? '#111' : 'currentColor' }, '★'.repeat(N.tier)));
       g.appendChild(svgEl('title', {}, `${N.label} (tier ${N.tier}${N.requires.length ? `; needs ${N.requires.map((r) => NODES[r].label).join(', ')}` : ''}): ${N.acts.join(', ')}`));
-      g.addEventListener('click', () => toggle(nn.id));
+      // (a click learns or forgets it, and shows its first act on the figure: onPreview)
+      g.addEventListener('click', () => (toggle(nn.id), o.onPreview?.(N.acts[0], { click: true })));
       g.addEventListener('keydown', (ev) => (ev.key === 'Enter' || ev.key === ' ') && toggle(nn.id));
       g.addEventListener('mouseenter', () => o.onPreview?.(N.acts[0]));
       svg.appendChild(g);

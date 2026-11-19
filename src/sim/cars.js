@@ -113,6 +113,9 @@ export function newCar(params = {}, { x = 0, y = 0, z = 0, yaw = 0, owner = -1, 
   if (c.td) {
     c.td.every = params.fireEvery ?? 0;
     c.td.target = (cc) => aimAt(cc, params.fireAtX ?? 0, params.fireAtZ ?? 60);
+    // (its rounds in turn: sim/tankGun.js ROUNDS)
+    c.td.ammo = String(params.ammo ?? 'he').toLowerCase().split(/[^a-z]+/).filter((k) => k === 'he' || k === 'apfsds');
+    if (!c.td.ammo.length) c.td.ammo = ['he'];
   }
   c.x0 = x;
   c.z0 = z;

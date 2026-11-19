@@ -14,13 +14,16 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
  *    shoulders, more when he runs; still when he stands. Nothing to step on the CPU.
  *  - Facing where he goes: the instance's yaw (a yaw of 0 looks along +z, as the full figures).
  *  - Down (knocked down, dead): lying on his back along where he faced.
+ *  - Sitting (pose 'sit'): the legs forward and down from the hips to the floor, the hands on the
+ *    thighs; climbing (pose 'climb'): the arms up over his head to the holds, reaching in turn,
+ *    the legs stepping up under him.
  *
  *   const C = new CrowdFigures(1500); parent.add(C.mesh);
  *   C.begin(); C.add(x, y, z, yaw, look, { speed, run, down, scale, seed }); C.end(time);
  */
 export const CROWD_FIG = { hip: 0.9, shoulder: 1.44, stride: 1.5, walkAmp: 0.42, runAmp: 0.8, seatHip: 0.47 };
 /** Seated: the legs' and the arms' swing forward (rad, about the hips and the shoulders). */
-export const CROWD_FIG_SIT = { legs: 1.0, arms: 0.9 };
+export const CROWD_FIG_SIT = { legs: 1.0, arms: 0.75 };
 
 /** sRGB [r, g, b] (0..1) to the linear values the instances carry. */
 const _c = new THREE.Color();
@@ -29,7 +32,7 @@ const hex = (h) => (_c.set(h), [_c.r, _c.g, _c.b]); // (a '#rrggbb' is sRGB alre
 
 const SKIN = { light: [0.86, 0.69, 0.58], medium: [0.74, 0.55, 0.42], tan: [0.6, 0.42, 0.3], dark: [0.34, 0.23, 0.16] };
 /** Flags of a look: a shield on the left arm; a hood (the head's cover larger, down to the neck). */
-export const FIG_FLAG = { shield: 1, hood: 2, sit: 4 };
+export const FIG_FLAG = { shield: 1, hood: 2, sit: 4, climb: 8 };
 
 /**
  * The look of a person (a city resident, a crowd agent, a world.enemies record): linear colours
@@ -141,16 +144,16 @@ export class CrowdFigures {
   /**
    * One figure: at (x, y, z) facing yaw, in its look (figureLook). o: speed (m/s; 0 standing),
    * run (a longer swing), down (lying), scale (a child: smaller), seed (his phase: who he is);
-   * sit (0..1: how far down into a seat: his hips CROWD_FIG.seatHip over (x, y, z) when down in
-   * it, the legs and the arms held forward) and lean (rad: his back against the seat back, about
-   * his hips); or quat ([x, y, z, w]: a body's whole turn, a ragdoll's torso) about the point
-   * `pivot` m up the figure, which is then at (x, y, z).
+   * pose ('sit', 'climb': FIG_FLAG; 'sit' is sit: 1); sit (0..1: how far down into a seat: his hips
+   * CROWD_FIG.seatHip over (x, y, z) when down in it, the legs and the arms held forward) and lean
+   * (rad: his back against the seat back, about his hips); or quat ([x, y, z, w]: a body's whole
+   * turn, a ragdoll's torso) about the point `pivot` m up the figure, which is then at (x, y, z).
    */
   add(x, y, z, yaw, look, o = {}) {
     const k = this.n;
     if (k >= this.max) return -1;
     this.n++;
-    const down = !!o.down, sc = o.scale ?? 1, sit = down || o.quat ? 0 : Math.max(0, Math.min(1, o.sit ?? 0));
+    const down = !!o.down, sc = o.scale ?? 1, sit = down || o.quat ? 0 : Math.max(0, Math.min(1, o.sit ?? (o.pose === 'sit' ? 1 : 0)));
     let pivot = null;
     if (o.quat) {
       this._q.set(o.quat[0], o.quat[1], o.quat[2], o.quat[3]);
@@ -181,11 +184,12 @@ export class CrowdFigures {
       S[k * 3 + i] = look.skin[i];
     }
     const sp = down || sit || o.quat ? 0 : o.speed ?? 0;
+    const climb = o.pose === 'climb' && !down && !o.quat;
     W[k * 4] = ((o.seed ?? k) * 2.399963) % (Math.PI * 2); // (the golden angle: neighbours out of step)
-    W[k * 4 + 1] = sp > 0.05 ? (Math.PI * 2 * sp) / (CROWD_FIG.stride * sc) : 0; // a full step cycle each stride
+    W[k * 4 + 1] = climb ? 1.6 : sp > 0.05 ? (Math.PI * 2 * sp) / (CROWD_FIG.stride * sc) : 0; // a full step cycle each stride
     // (seated: how far down, the legs and the arms held forward by the shader)
-    W[k * 4 + 2] = sit > 0 ? sit : sp > 0.05 ? (o.run || sp > 2.4 ? CROWD_FIG.runAmp : CROWD_FIG.walkAmp) : 0;
-    W[k * 4 + 3] = (look.flags ?? 0) | (sit > 0 ? FIG_FLAG.sit : 0);
+    W[k * 4 + 2] = sit > 0 ? sit : climb ? 0.35 : sp > 0.05 ? (o.run || sp > 2.4 ? CROWD_FIG.runAmp : CROWD_FIG.walkAmp) : 0;
+    W[k * 4 + 3] = (look.flags ?? 0) | (sit > 0 ? FIG_FLAG.sit : 0) | (climb ? FIG_FLAG.climb : 0);
     return k;
   }
 
@@ -215,13 +219,22 @@ const CROWD_GLSL = `attribute float aPart; attribute float aZone; attribute vec3
 uniform float uTime;
 // the swing of a part (the legs about the hips, the arms against them about the shoulders), its pivot's height
 vec2 crowdSwing() {
-  // seated (the flag 4): the legs and the arms held forward, by how far down he is (iWalk.z)
+  // seated (the flag 4): the legs forward and down to the floor, the hands forward to his thighs or
+  // a wheel, by how far down he is (iWalk.z)
   if (mod(floor(iWalk.w / 4.0), 2.0) > 0.5) {
     if (aPart > 0.5 && aPart < 2.5) return vec2(${(-CROWD_FIG_SIT.legs).toFixed(2)} * iWalk.z, ${CROWD_FIG.hip.toFixed(2)});
     if (aPart > 2.5 && aPart < 4.5) return vec2(${(-CROWD_FIG_SIT.arms).toFixed(2)} * iWalk.z, ${CROWD_FIG.shoulder.toFixed(2)});
     return vec2(0.0);
   }
   float s = iWalk.z * sin(iWalk.x + uTime * iWalk.y);
+  // climbing: the arms up to the holds over his head, reaching in turn; the legs stepping under him
+  if (mod(floor(iWalk.w / 8.0), 2.0) > 0.5) {
+    if (aPart > 0.5 && aPart < 1.5) return vec2(-0.25 - max(s, 0.0), ${CROWD_FIG.hip.toFixed(2)});
+    if (aPart > 1.5 && aPart < 2.5) return vec2(-0.25 - max(-s, 0.0), ${CROWD_FIG.hip.toFixed(2)});
+    if (aPart > 2.5 && aPart < 3.5) return vec2(-2.75 + s, ${CROWD_FIG.shoulder.toFixed(2)});
+    if (aPart > 3.5 && aPart < 4.5) return vec2(-2.75 - s, ${CROWD_FIG.shoulder.toFixed(2)});
+    return vec2(0.0);
+  }
   if (aPart > 0.5 && aPart < 1.5) return vec2(s, ${CROWD_FIG.hip.toFixed(2)});
   if (aPart > 1.5 && aPart < 2.5) return vec2(-s, ${CROWD_FIG.hip.toFixed(2)});
   if (aPart > 2.5 && aPart < 3.5) return vec2(-0.8 * s, ${CROWD_FIG.shoulder.toFixed(2)});

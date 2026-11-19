@@ -1,25 +1,26 @@
 import { carSpec, makeCar } from './carPhysics.js';
-import { traceVoxels } from '../ai/sight.js';
-import { explode } from './explosions.js';
-import { emitSound } from '../ai/perception.js';
+import { fireRound } from './tankGun.js';
 
 /**
  * A main battle tank (PLAN2 I, after the Leopard 2's class: 62 t, 1.1 MW, 7.7 m hull, 3.7 m wide,
  * a 120 mm gun 5.3 m long in a turret on its ring), driven by its tracks: skid steering (the
  * tracks at different speeds turn it, on the spot too), the drive's force by its power and the
  * grip of its long track on the ground, its pitch and roll from the ground under the front and
- * back of each track. Its turret turns on the ring, its gun elevates (-9..+20°); its round is a
- * line to what it hits (no projectile could be stepped at 1.7 km/s without passing through a
- * wall), there the shell bursts (sim/explosions.js). c.td: { turret, gunEl, recoil, reload, ... }.
+ * back of each track. Its turret turns on the ring at its drive's rate (40°/s), its gun elevates
+ * on its trunnions (-9..+20°, a few °/s): by hand (turretIn, elevIn: -1..1) or laid by the fire
+ * control on an angle (c.td.lay: { yaw, el }, sim/launchers.js); the gun is stabilised (its
+ * elevation is the world's, not the hull's). Its rounds fly (sim/tankGun.js: HE, APFSDS; gravity,
+ * drag, each step's segment tested against what it can meet). c.td: { turret, gunEl, recoil,
+ * reload, lay, ammo, ... }.
  *
  * The rocket truck (HIMARS class: a 6×6 truck with a launcher pod) drives as a truck
  * (sim/carPhysics.js); its pod is c.rl (sim/launchers.js).
  */
-export const TANK = { mass: 62000, power: 1.1e6, eta: 0.55, vmax: 19.4, vrev: 8.3, turnRate: 0.62, B: 2.95, contact: 4.95, mu: 0.75, reload: 6, shellE: 6e6, range: 2500, gunLen: 5.3 };
+export const TANK = { mass: 62000, power: 1.1e6, eta: 0.55, vmax: 19.4, vrev: 8.3, turnRate: 0.62, B: 2.95, contact: 4.95, mu: 0.75, reload: 6, range: 2500, gunLen: 5.3, traverse: (40 * Math.PI) / 180, elevate: (4 * Math.PI) / 180, elMin: (-9 * Math.PI) / 180, elMax: (20 * Math.PI) / 180 };
 
 export function tankSpec(p = {}) {
   const base = carSpec({ length: 7.7, width: 3.7, height: 2.5, bodyColor: p.bodyColor ?? '#5b6142', fuelLiters: 1160, ...p, heavy: true });
-  return { ...base, dyn: 'tracked', name: 'Main battle tank', L: 7.7, W: 3.7, H: 2.5, mass: TANK.mass, heavy: true, tracked: true, turretX: -0.35, turretH: 2.05 };
+  return { ...base, dyn: 'tracked', name: 'Main battle tank', L: 7.7, W: 3.7, H: 2.5, mass: TANK.mass, heavy: true, tracked: true, turretX: -0.35, turretH: 2.18 };
 }
 
 export function makeTank(spec, at = {}) {
@@ -53,7 +54,9 @@ export function stepTank(c, dt, env = {}) {
   const G = ground(c, env);
   const m = TANK.mass + (c.load ?? 0);
   // the target speed and turn: ahead, back (reverse once it is slow), a turn (on the spot when still)
-  const thr = inp.throttle ?? 0, brk = inp.brake ?? 0, steer = clamp(inp.steer ?? 0, -1, 1);
+  // (parked: the brake on and the handbrake, the tracks held: never a reverse)
+  const parked = !!inp.handbrake && !(inp.throttle > 0);
+  const thr = inp.throttle ?? 0, brk = parked ? 0 : inp.brake ?? 0, steer = clamp(inp.steer ?? 0, -1, 1);
   let target = thr * TANK.vmax;
   if (brk > 0 && u < 0.6) target = -brk * TANK.vrev;
   const braking = brk > 0 && u > 0.6;
@@ -67,8 +70,8 @@ export function stepTank(c, dt, env = {}) {
   let a = 0;
   if (braking) a = -Math.min(grip / m, 7);
   else if (thr > 0 || (brk > 0 && u < 0.6)) a = clamp(((target - u) / Math.max(0.3, dt)) * 0.5, -Fdrive / m, Fdrive / m);
-  else a = -Math.sign(u) * Math.min(Math.abs(u) / dt, 0.9); // (rolling to a stop: the tracks' drag)
-  a -= 9.81 * Math.sin(pitch) + Math.sign(u) * 0.025 * 9.81;
+  else a = -Math.sign(u) * Math.min(Math.abs(u) / dt, parked ? 7 : 0.9); // (rolling to a stop: the tracks' drag; parked, braked)
+  if (!parked) a -= 9.81 * Math.sin(pitch) + Math.sign(u) * 0.025 * 9.81;
   u += a * dt;
   if (Math.abs(u) < 0.02 && !thr && !brk) u = 0;
   // the turn: the tracks at different speeds (slower turning at speed: what the tracks can slew)
@@ -104,10 +107,24 @@ export function stepTank(c, dt, env = {}) {
   c.pitchG = c.pitch;
   c.rollG = c.roll;
   c.rpm = 700 + 1900 * Math.min(1, Math.abs(u) / TANK.vmax + (thr ? 0.2 : 0));
-  // the turret and the gun at their drives' rates
-  T.turret += clamp((T.turretIn ?? 0) * 0.42, -0.42, 0.42) * dt;
-  T.gunEl = clamp(T.gunEl + (T.elevIn ?? 0) * 0.12 * dt, (-9 * Math.PI) / 180, (20 * Math.PI) / 180);
+  // the turret and the gun at their drives' rates: laid on an angle (the fire control), or by hand
+  const trav = TANK.traverse * dt, elev = TANK.elevate * dt;
+  if (T.lay) {
+    let e = T.lay.yaw - T.turret;
+    e = Math.atan2(Math.sin(e), Math.cos(e));
+    T.turret += clamp(e, -trav, trav);
+    T.gunEl += clamp(clamp(T.lay.el, TANK.elMin, TANK.elMax) - T.gunEl, -elev, elev);
+  } else {
+    T.turret += clamp(T.turretIn ?? 0, -1, 1) * trav;
+    T.gunEl = clamp(T.gunEl + clamp(T.elevIn ?? 0, -1, 1) * elev, TANK.elMin, TANK.elMax);
+  }
+  T.turret = Math.atan2(Math.sin(T.turret), Math.cos(T.turret));
+  // the gun runs back on its recoil and out again (~0.4 s); the hull rocks back on its torsion
+  // bars with the shot (a damped swing: render/cars.js tilts the body by c.pitchS)
   T.recoil = Math.max(0, T.recoil - dt * 2.5);
+  T.rockV = (T.rockV ?? 0) - ((T.rock ?? 0) * 60 + (T.rockV ?? 0) * 5) * dt;
+  T.rock = (T.rock ?? 0) + T.rockV * dt;
+  c.pitchS = T.rock;
   T.reload = Math.max(0, T.reload - dt);
   // what it runs into: only what is too hard to crush or climb stops it (sim/cars.js crushAhead);
   // rubble and the rest it rides up over on its tracks (its height: the ground under them)
@@ -124,36 +141,27 @@ export function gunLine(c) {
   // (the turret ring behind the middle; the trunnions at its front)
   const rx = c.x + Math.cos(c.yaw) * (S.turretX ?? -0.35), rz = c.z - Math.sin(c.yaw) * (S.turretX ?? -0.35);
   const base = [rx + cy * 1.2, c.y + (S.turretH ?? 2.05), rz - sy * 1.2];
-  const muzzle = [base[0] + dir[0] * TANK.gunLen, base[1] + dir[1] * TANK.gunLen, base[2] + dir[2] * TANK.gunLen];
+  // (the muzzle where the mesh has it: the barrel's 5.3 m from the breech, the mantlet before it)
+  const L = TANK.gunLen + 0.37;
+  const muzzle = [base[0] + dir[0] * L, base[1] + dir[1] * L, base[2] + dir[2] * L];
   return { muzzle, dir, base };
 }
 
 /**
- * The gun fires (if loaded): the round along the gun's line to the first solid (or the ground) in
- * its range, the shell bursting there; the blast at the muzzle (heard far), the gun's recoil.
+ * The gun fires (if loaded): a round (kind: 'he' | 'apfsds', else the next of c.td.ammo) out of
+ * the muzzle along the gun's line, flown by sim/tankGun.js; the blast at the muzzle (heard far,
+ * the dust in front kicked up), the gun's recoil, the hull rocked back. Returns { round, muzzle,
+ * dir } or null (still loading).
  */
-export function fireGun(sim, c) {
+export function fireGun(sim, c, kind = null) {
   const T = c.td;
   if (T.reload > 0) return null;
-  const w = sim.world;
   const { muzzle, dir } = gunLine(c);
-  const R = TANK.range;
-  const end = [muzzle[0] + dir[0] * R, muzzle[1] + dir[1] * R, muzzle[2] + dir[2] * R];
-  let hit = null;
-  traceVoxels(w, muzzle, end, (i, len, t) => {
-    if (i < 0) return false;
-    if (!w.mat[i]) return false;
-    hit = [muzzle[0] + (end[0] - muzzle[0]) * t, muzzle[1] + (end[1] - muzzle[1]) * t, muzzle[2] + (end[2] - muzzle[2]) * t];
-    return true;
-  });
+  const round = fireRound(sim, c, muzzle, dir, kind);
   T.reload = TANK.reload;
   T.recoil = 1;
+  T.rockV = (T.rockV ?? 0) + 0.12 * Math.cos(T.turret); // (the shot's kick along the gun: the hull's pitch)
   T.fired = (T.fired ?? 0) + 1;
-  T.lastShot = { from: muzzle, to: hit ?? end, time: w.time };
-  w.events?.push({ type: 'cannon', pos: muzzle.slice(), time: w.time, name: 'the tank fires (120 mm)' });
-  emitSound(w, { pos: muzzle, loudness_dB: 140, kind: 'explosion' });
-  // the blast at the muzzle (no fragments): a puff that stirs the air, dust off the ground
-  (w.muzzleFlashes ??= []).push({ p: muzzle.slice(), dir: dir.slice(), t: w.time });
-  if (hit) explode(sim, hit, TANK.shellE, { name: 'tank shell' });
-  return { hit, muzzle, dir };
+  T.lastShot = { from: muzzle, kind: round.kind, time: sim.world.time };
+  return { round, muzzle, dir };
 }

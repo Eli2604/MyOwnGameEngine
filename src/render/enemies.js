@@ -709,8 +709,10 @@ export class EnemyRenderer {
         continue;
       }
       const px = rest === 'lie' ? e.p[0] + Math.sin(yw) * 0.9 : e.p[0], pz = rest === 'lie' ? e.p[2] + Math.cos(yw) * 0.9 : e.p[2];
+      // (sitting: the hips on the seat, SIT_HIPS over his root; on the rock: reaching for the holds)
       C.add(px, e.p[1], pz, yw, look, {
-        speed: e.moving && !rest ? Math.max(1, e.speed ?? 1.4) : 0, run: e.state === 'flee', down: !!e.dead || rest === 'lie', sit: rest === 'sit' ? 1 : 0, seed,
+        speed: e.moving && !rest ? Math.max(1, e.speed ?? 1.4) : 0, run: e.state === 'flee', down: !!e.dead || rest === 'lie', seed,
+        pose: rest === 'sit' ? 'sit' : e.onRock && !e.dead && !e.limp ? 'climb' : null,
       });
     }
     C.end(time);
@@ -848,6 +850,7 @@ export class EnemyRenderer {
     // (one's own: a city's resident in his clothes' colour, e.outfit)
     if (f.setOutfit && f.outfitShown !== (e.outfit ?? e.archetype ?? 'soldier')) {
       f.outfitShown = e.outfit ?? e.archetype ?? 'soldier';
+      // (his looks' clothing colour, set above, stays over it: OperatorFigure.setOutfit)
       f.setOutfit(e.outfit ?? archetypeOf(e).outfit);
     }
     // a civilian's hands are empty (not up for a fight)

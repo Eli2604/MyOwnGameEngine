@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { fireGun, TANK } from '../src/sim/tankDynamics.js';
-import { rippleAt, POD } from '../src/sim/launchers.js';
+import { rippleAt, POD, podAim, rocketRange } from '../src/sim/launchers.js';
 
 function range(objects, size = [90, 10, 60]) {
   const sim = createSimulation({ world: { size, h: 0.25, ground: 'concrete' }, weather: { windSpeed: 0 }, objects });
@@ -63,9 +63,12 @@ test('62 t through a brick wall: it crushes it and goes on; the gun fires, its s
   }
   c.td.turretIn = 0;
   const r = fireGun(sim, c);
-  assert.ok(r?.hit, 'it hit');
-  assert.ok(Math.hypot(r.hit[0] - 80, r.hit[2] - 12) < 3, `on the bunker (${r.hit.map((v) => v.toFixed(1))})`);
+  assert.ok(r?.round, 'it fired');
+  // (its round flies, sim/tankGun.js: at 70 m it is there within the step)
   run(sim, 1);
+  const hit = r.round.shot.hitAt;
+  assert.ok(hit, 'it hit');
+  assert.ok(Math.hypot(hit[0] - 80, hit[2] - 12) < 3, `on the bunker (${hit.map((v) => v.toFixed(1))})`);
   assert.ok(solid(w, 79, 81.5, 0.3, 3, 9, 15) < before, 'the shell broke its wall');
   assert.equal(fireGun(sim, c), null, `loading (${TANK.reload} s)`);
 });
@@ -85,7 +88,10 @@ test('the rocket truck: the pod laid, a ripple of six, one after another', () =>
   }
   assert.equal(times.length, POD.rockets, `six (${times.length})`);
   for (let k = 1; k < times.length; k++) assert.ok(times[k] - times[k - 1] >= POD.rate - 0.25, 'one after another');
-  assert.ok(maxEl >= 0.249, 'the pod raised (down again after)');
+  // (raised to what its rockets' flight needs for 200 m and 60 m across: low, they are fast; down again after)
+  const want = podAim(c, [c.x + 200, c.y, c.z - 60]).el;
+  assert.ok(want > 0.01 && maxEl >= want - 0.01, `the pod raised (${maxEl.toFixed(3)} for ${want.toFixed(3)})`);
+  assert.ok(Math.abs(rocketRange(want, 3.6) - Math.hypot(200, 60)) < 3, 'that elevation puts them there');
   assert.ok(Math.abs(c.rl.pod) > 0.1, 'and turned to its aim');
   assert.equal(c.rl.rockets, 0);
 });
