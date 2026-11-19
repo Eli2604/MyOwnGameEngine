@@ -304,7 +304,7 @@ const BUILD = {
     axe.add(rod([bx + 0.02, 0.5, 0.22], [bx + 0.45, 0.78, 0.15], 0.018, 0.016, 6));
     B.part('iron', { follow: blk.id, detail: true }).add(box(0.12, 0.09, 0.015).applyMatrix4(mat4(bx + 0.01, 0.47, 0.23, 0, 0.15, 0.55, 1)));
     const chips = B.part('wood', { detail: true, tint: [1, 0.92, 0.78] });
-    for (let k = 0; k < 18; k++) chips.add(box(0.05 + R() * 0.04, 0.012, 0.025).applyMatrix4(mat4(bx + R.jit(0.6), 0.008, 0.25 + R.jit(0.6), 0, R() * 6.28, 0, 1)));
+    for (let k = 0; k < 18; k++) chips.add(box(0.05 + R() * 0.04, 0.012, 0.025).applyMatrix4(mat4(bx + R.jit(0.45), 0.008, 0.25 + R.jit(0.3), 0, R() * 6.28, 0, 1)));
   },
   sacks(B, Lo) {
     for (const s of Lo.sacks) sack(B, s.x, s.y, s.z, s.turn, s.fat);
