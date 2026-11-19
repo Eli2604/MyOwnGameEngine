@@ -10,6 +10,7 @@ import { stepFoliage } from './foliage.js';
 import { brushThrough, stepBends, cutPlants } from './undergrowth.js';
 import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js';
 import { wade, stepRings, safeToWade } from './wading.js';
+import { stepWaveSpray } from './waveSpray.js';
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepSand } from './sand.js';
 import { stepOccupants } from './occupants.js';
@@ -345,6 +346,7 @@ export class Simulation {
     stepBends(w, dt); // the branches people pushed aside springing back (sim/undergrowth.js)
     stepTrails(w, dt); // trodden grass rising again (sim/trails.js)
     stepRings(w); // the ripples from people wading (sim/wading.js)
+    if (w.sea) stepWaveSpray(this, dt); // the waves breaking on what stands in the sea: impacts, run-up, surges (sim/waveSpray.js)
     for (const m of this.world.enemies) if (m.tk) stepTelekinesis(m, dt);
     if (this.playerMage?.tk) stepTelekinesis(this.playerMage, dt);
     if (w.volcanoes.length) stepVolcanoes(this, dt);

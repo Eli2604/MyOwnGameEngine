@@ -3,6 +3,7 @@ import { wireAcross } from '../sim/wire.js';
 import { passable, brushThrough, cutPlants } from '../sim/undergrowth.js';
 import { tread, hasGrass } from '../sim/trails.js';
 import { wade } from '../sim/wading.js';
+import { surgeAt } from '../sim/waveSpray.js';
 import { mudAt, mudSlow, stepIn } from '../sim/mud.js';
 import { laserCut } from '../sim/laserCutter.js';
 import { seatNear } from '../sim/acts.js';
@@ -1937,6 +1938,15 @@ export class Walkthrough {
     // deep water: you float with your head out, as long as there is air above it;
     // with the space full to the ceiling your gear takes you down and you walk the bottom
     this.water = this.waterAt(this.pos.x, this.pos.z, floor);
+    // a wave thrown over the causeway, the quay you stand on: its surge round your legs (sim/waveSpray.js)
+    if (w.waveSurges?.length && this.water.depth < 0.1) {
+      const S = surgeAt(w, this.pos.x, this.pos.z, floor);
+      if (S && S.depth > this.water.depth) {
+        this.water = { depth: S.depth, surface: floor + S.depth, air: true, surge: true };
+        if (!this.surgeSaid) this.say('A wave breaks over you!', 2);
+        this.surgeSaid = true;
+      } else this.surgeSaid = false;
+    }
     this.swimming = this.water.depth > 1.3 && this.water.air;
     if (w.ice && this.water.depth > 0.6 && !this.downed && sim.weather.ambient <= 2) {
       this.hurt(dt * (this.sealed ? 0.4 : 0.8));

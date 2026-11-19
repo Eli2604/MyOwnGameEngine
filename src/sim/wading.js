@@ -1,5 +1,6 @@
 import { waterStirAt, waterSurfaceAt } from './stirrers.js';
 import { emitSound } from '../ai/perception.js';
+import { waveField, surgeAt } from './waveSpray.js';
 
 /**
  * Wading (PLAN3 R): a man walking through shallow water (to the waist or so).
@@ -48,11 +49,28 @@ export function wadeForces({ depth = 0, current = [0, 0], walk = [0, 0], mass = 
   return { drag: vr > 0 ? [(rx / vr) * F, (rz / vr) * F] : [0, 0], F, hold, ratio, swept: ratio > 1, buoyancy: buoy };
 }
 
-/** The water at a man's feet (x, z, floor y): { depth, surface, current [vx, vz], speed } or null. */
+/**
+ * The water at a man's feet (x, z, floor y): { depth, surface, current [vx, vz], speed } or null.
+ * In the sea the waves are in it (sim/waveSpray.js): the surface rides them and their orbital
+ * velocity is in the current (a big swell in the shallows pushes him to and fro, and over); on
+ * low ground behind a face (a causeway, a quay) the water a wave throws over it runs as a surge.
+ */
 export function waterAtFeet(w, x, z, y) {
-  const s = waterSurfaceAt(w, x, z, y + 2.5);
-  if (s == null || s <= y + 0.05) return null;
-  const c = waterStirAt(w, x, z, [0, 0]);
+  let s = waterSurfaceAt(w, x, z, y + 2.5);
+  let c = null;
+  // (only where his floor is under the still level: the sea's waves do not run on over the land)
+  if (s != null && w.sea && !w.vacuum && w.waveSpec && Math.abs(s - w.sea.level) < 1e-6 && y < s) {
+    const F = waveField(w.waveSpec, x, z, w.waveTime ? w.waveTime() : w.time ?? 0, Math.max(0.3, s - y));
+    s += F.eta;
+    c = waterStirAt(w, x, z, [0, 0]);
+    c[0] += F.u[0];
+    c[1] += F.u[1];
+  }
+  if (s == null || s <= y + 0.05) {
+    const S = w.waveSurges?.length ? surgeAt(w, x, z, y) : null;
+    return S ? { depth: S.depth, surface: y + S.depth, current: S.current, speed: S.speed, surge: true } : null;
+  }
+  c ??= waterStirAt(w, x, z, [0, 0]);
   return { depth: s - y, surface: s, current: c, speed: Math.hypot(c[0], c[1]) };
 }
 

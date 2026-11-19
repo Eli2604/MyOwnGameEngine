@@ -470,3 +470,23 @@ export function macheteChop({ d = 0.02, v = 12, green = true } = {}) {
   const s = impactSound({ materials: ['steel', green ? 'twigs' : 'wood'], mass: 0.5, speed: v, energy: 0.5 * 0.5 * v * v * 0.04, size: Math.max(0.2, d * 10), sizeA: 0.45, radius: Math.max(0.005, d / 2) });
   return { ...s, dB: s.db - 11 };
 }
+
+/**
+ * A wave breaking on a face (sim/waveSpray.js: its impact energy J, the spray thrown kg, its
+ * run-up m): { boom, hiss, wash }. The boom: the slam and the air pocket it traps (~1 % of the
+ * energy as sound, its pitch lower the bigger the wave: the pocket's Minnaert-like ring at ~R⁻¹,
+ * 30–160 Hz); the hiss: the spray falling back and tearing (broadband, bright, as long as the drops
+ * are up: ~2·√(2R/g)); the wash: the water running back down the face and off it (low, a few
+ * seconds, from ~half a second on).
+ */
+export function waveImpactSound({ energy = 0, spray = 0, runup = 0 } = {}) {
+  const E = Math.max(0, energy);
+  const db = dbOf(0.01 * E);
+  const air = runup > 0 ? 2 * Math.sqrt((2 * runup) / 9.81) : 0;
+  const boom = { db, gain: gainOf(db, 150, 2.2), cutoff: clamp(220 / Math.cbrt(Math.max(1, E / 1e4)), 30, 220), dur: clamp(0.4 + 0.25 * Math.log10(1 + E / 1e3), 0.4, 2.2) };
+  const hdb = spray > 0 ? dbOf(2e-4 * spray * Math.sqrt(2 * 9.81 * runup)) : 0;
+  const hiss = { db: hdb, gain: spray > 0 ? gainOf(hdb, 125, 1.2) : 0, dur: clamp(air + 0.5, 0.5, 6), delay: clamp(0.1 * air, 0.05, 0.6), band: 5200 };
+  const wdb = dbOf(0.003 * E);
+  const wash = { db: wdb, gain: gainOf(wdb, 145, 1.4), dur: clamp(1 + 0.4 * Math.sqrt(runup), 1, 4), delay: clamp(0.3 + 0.35 * air, 0.3, 3), cutoff: 700 };
+  return { boom, hiss, wash };
+}
