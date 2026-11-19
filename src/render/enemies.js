@@ -247,6 +247,12 @@ export class EnemyRenderer {
     this.scene = scene;
     this.flames = flames;
     this.figures = [];
+    // the lights the figures may need, in the scene from the start (dark until used): a light added
+    // later recompiles every lit shader in the scene, twice over with the composer's pass (in
+    // software, ~40 s each: the page stood still as the first people of a riot came near)
+    this.flashPool = new FlashlightPool(scene); // weapon lights and hand torches
+    this.flashLight = new THREE.PointLight(0xfff8ee, 0, 30, 1.5); // a flash-bang's flash
+    scene.add(this.flashLight);
     const std = (color, roughness, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
     this.mats = {
       fatigue: std(C.fatigue, 0.92),
@@ -527,7 +533,6 @@ export class EnemyRenderer {
     });
     this.standIns(waiting, time);
     // weapon lights and hand torches: the pool's few spot lights to the ones that matter most
-    this.flashPool ??= new FlashlightPool(this.scene);
     this.flashPool.update(list.map((e) => {
       const f = this.pool.of(e);
       const s = f && f.group.visible && !e.dead ? f.lightSource() : null;
@@ -546,13 +551,12 @@ export class EnemyRenderer {
       else if (ev.type === 'explosion') this.ragWorld?.explosion(ev.pos, { energy: ev.energy, radius: (ev.radius ?? 2) * 1.5 }); // (the dead are thrown too)
       else if (ev.type === 'flashbang') {
         // the flash: a blinding light for an instant, then the bang
-        this.flashLight ??= this.scene.add(new THREE.PointLight(0xfff8ee, 0, 30, 1.5)).children.at(-1);
         this.flashLight.position.set(ev.pos[0], ev.pos[1] + 0.3, ev.pos[2]);
         this.flashUntil = time + 0.18;
         flashBang();
       }
     }
-    if (this.flashLight) this.flashLight.intensity = time < (this.flashUntil ?? 0) ? 4000 : 0;
+    this.flashLight.intensity = time < (this.flashUntil ?? 0) ? 4000 : 0;
   }
 
   /** A new full figure (the costly part: render/figurePool.js keeps it within a budget). */

@@ -27,6 +27,7 @@ export class FlashlightPool {
         l.shadow.camera.near = 0.1;
         l.shadow.camera.far = FLASHLIGHT.range;
         l.shadow.bias = -0.0015;
+        l.shadow.autoUpdate = false; // (its shadow drawn only while it is given to someone: update)
       }
       scene.add(l, l.target);
       this.lights.push(l);
@@ -54,9 +55,11 @@ export class FlashlightPool {
       // (unused: dark, but still there: a light added or removed would recompile every shader)
       if (!r) {
         l.intensity = 0;
+        if (l.castShadow) l.shadow.autoUpdate = false;
         return;
       }
       l.intensity = FLASHLIGHT.intensity;
+      if (l.castShadow) l.shadow.autoUpdate = true;
       l.position.copy(r.pos);
       l.target.position.copy(r.pos).addScaledVector(r.dir, 5);
       l.target.updateMatrixWorld();
