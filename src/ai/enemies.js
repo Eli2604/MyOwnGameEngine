@@ -167,8 +167,11 @@ export class EnemyAI {
         if (y === null || y - cur.y > up || cur.y - y > 1.2) continue;
         if (this.blocked(x, z, y)) continue;
         // (a diagonal step: not across the corner of something solid, a trunk, a wall's end; he
-        // walks the straight line between the points, and would stick on it)
-        if (dx && dz && (this.blocked(cur.x + dx * step, cur.z, y) || this.blocked(cur.x, cur.z + dz * step, y))) continue;
+        // walks the straight line between the points, and would stick on it; looked at over the
+        // higher of the two floors: stepping down off something (a ledge, the phoenix's perch),
+        // what he stands on is no corner he catches on)
+        const yc = Math.max(y, cur.y);
+        if (dx && dz && (this.blocked(cur.x + dx * step, cur.z, yc) || this.blocked(cur.x, cur.z + dz * step, yc))) continue;
         // (water whose current would sweep him off: not crossed, sim/wading.js)
         if (this.world.rivers?.length && !safeToWade(this.world, x, z, y)) continue;
         // (standing water: waded only where it is shallow, and walked round if they can; over
