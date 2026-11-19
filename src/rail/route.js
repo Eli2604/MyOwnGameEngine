@@ -5,22 +5,26 @@ import { railLine, pointAt, trackById } from './line.js';
  * one terminus to the other, as one distance x along it (metres, from the departure platform's
  * buffer stop), over the tracks it runs on.
  *
- * Both stations are termini with one crossover in the throat (line.js X@city, X@city2). Its
- * diagonal leads from the track in from the line onto the other one, nearer the platforms: an
- * arriving train crosses over to the platform of the track the trains leave by, and leaves from
- * it again, straight out, the other way. So:
+ * Both stations are termini with a scissors crossover in the throat (line.js): X, the arrivals'
+ * diagonal from the track in from the line onto the other one; Y, the departures' from the
+ * other platform road (run against its track's direction) onto the track out. A train comes in at
+ * either platform (straight on along its own track, or over X) and leaves from the one it came in
+ * at, the other way (its driver walks to the other cab: the last car is the first): from the
+ * platform of the track out straight along it, from the other back along its platform road and
+ * over Y. The timetable gives each unit its platform (timetable.js PLATFORM: unit 1 platform 2 at
+ * both ends, unit 2 platform 1), so a station's departures alternate between its two. Routes:
  *
- *   east: A@city (out of the Port city's platform 2, from its buffers) → A@railway → A@city2 as
- *         far as the crossover → X@city2 → B@city2 back towards its buffers: in at Eastgate's
- *         platform 1, running against B's own direction (s falling);
- *   west: B@city2 (out of Eastgate's platform 1) → B@railway → B@city to the crossover →
- *         X@city → A@city back to its buffers: in at the Port city's platform 2.
+ *   east2: A@city (out of the Port city's platform 2) → A@railway → A@city2 straight on to
+ *          Eastgate's platform 2;
+ *   east1: B@city back from its buffers (out of platform 1) → Y@city → A@city → A@railway →
+ *          A@city2 to the crossover → X@city2 → B@city2 back to its buffers (Eastgate's platform 1);
+ *   west2, west1: the same the other way (out of Eastgate's platform 2 over Y@city2, in at the
+ *          Port city's platform 2 over X@city).
  *
- * A train in at a platform leaves it the other way: its driver walks to the other cab, the
- * last car is the first. Each route's x starts at its departure platform's buffer stop, so a
- * train in at a terminus (its head at `arr` on one route) stands at `dep` on the other.
+ * Each route's x starts at its departure platform's buffer stop, so a train in at a terminus
+ * (its head at `arr` on one route) stands at `dep` on the next one out of that platform.
  *
- *   ROUTES() -> { east, west }: { id, from, to, legs, length, dep, arr, limits, signals, crossings, places, blocks }
+ *   ROUTES() -> { east2, east1, west2, west1 }: { id, dir, platform, from, to, legs, length, dep, arr, limits, signals, crossings, places, blocks }
  *   routeAt(route, x) -> { track, s, p, dir (the way of travel, unit), grade (rise per m, that way) }
  */
 
@@ -32,15 +36,27 @@ let memo = null;
 export function ROUTES() {
   if (memo) return memo;
   const L = railLine();
-  memo = { east: build(L, 'east'), west: build(L, 'west') };
+  memo = {};
+  for (const dir of ['east', 'west']) for (const p of [2, 1]) memo[dir + p] = build(L, dir, p);
   return memo;
 }
+/** A route's way: 'east' or 'west'. */
+export const dirOf = (id) => (id.startsWith('east') ? 'east' : 'west');
 
-function build(L, id) {
-  const chain = L.order[id]; // the tracks out of the departure city in their own direction
-  const arrCity = id === 'east' ? 'city2' : 'city';
-  const depCity = id === 'east' ? 'city' : 'city2';
-  const X = L.crossovers.find((c) => c.place === arrCity);
+/** Where a head running towards a platform's buffers stops (s on its track), and how far that is from them. */
+function stopOf(st) {
+  const T = trackById(st.track);
+  return T.buffer === 'start' ? { s: st.from + STOP_SHORT, toBuffer: st.from + STOP_SHORT } : { s: st.to - STOP_SHORT, toBuffer: T.length - (st.to - STOP_SHORT) };
+}
+
+function build(L, dir, plat) {
+  const chain = L.order[dir]; // the tracks out of the departure city in their own direction
+  const arrCity = dir === 'east' ? 'city2' : 'city';
+  const depCity = dir === 'east' ? 'city' : 'city2';
+  const depSt = L.stations.find((st) => st.city === depCity && st.platform === plat);
+  const arrSt = L.stations.find((st) => st.city === arrCity && st.platform === plat);
+  const X = L.crossovers.find((q) => q.place === arrCity && !q.departures);
+  const Y = L.crossovers.find((q) => q.place === depCity && q.departures);
   const legs = [];
   let x = 0;
   const leg = (track, s0, s1) => {
@@ -49,33 +65,37 @@ function build(L, id) {
     legs.push({ track, place: T.place, s0, s1, sign: s1 >= s0 ? 1 : -1, x0: x, len });
     x += len;
   };
-  for (const tid of chain) {
-    const T = trackById(tid);
-    if (tid === X.from.track) {
-      leg(tid, 0, X.from.at);
-      break;
-    }
-    leg(tid, 0, T.length);
+  // out: straight along the track out, or back along the other platform road and over Y onto it
+  if (depSt.track === chain[0]) leg(chain[0], 0, trackById(chain[0]).length);
+  else {
+    leg(depSt.track, trackById(depSt.track).length, Y.from.at);
+    leg(Y.track, 0, trackById(Y.track).length);
+    leg(chain[0], Y.to.at, trackById(chain[0]).length);
   }
-  leg(X.track, 0, trackById(X.track).length);
-  leg(X.to.track, X.to.at, 0); // (back towards its buffers)
+  for (const tid of chain.slice(1, -1)) leg(tid, 0, trackById(tid).length);
+  // in: straight on to the in-track's buffers, or over X and back along the other track to its buffers
+  const last = chain.at(-1);
+  if (arrSt.track === last) leg(last, 0, trackById(last).length);
+  else {
+    leg(last, 0, X.from.at);
+    leg(X.track, 0, trackById(X.track).length);
+    leg(X.to.track, X.to.at, 0);
+  }
   const length = x;
-  const route = { id, from: depCity, to: arrCity, legs, length };
-  // the platforms: the first leg's (out of it) and the last's (in at it)
-  const depSt = L.stations.find((st) => st.track === legs[0].track);
-  const arrSt = L.stations.find((st) => st.track === legs.at(-1).track);
+  const id = dir + plat;
+  const route = { id, dir, platform: plat, from: depCity, to: arrCity, legs, length };
   route.depStation = depSt.id;
   route.arrStation = arrSt.id;
   // in at the platform running towards the buffers: the head STOP_SHORT short of its buffer end
-  route.arr = xOf(route, arrSt.track, arrSt.from + STOP_SHORT);
-  // out of it: the train stands where it came in (the arrival's head at from + 2), its far end now its head
-  route.dep = depSt.from + STOP_SHORT + TRAIN_LEN;
+  route.arr = xOf(route, arrSt.track, stopOf(arrSt).s);
+  // out of it: the train stands where it came in, its far end now its head
+  route.dep = stopOf(depSt).toBuffer + TRAIN_LEN;
   // the speed limits along it (the least of each track's ranges over each piece)
   route.limits = limitsOf(route);
-  // the signals facing the way it runs (on the legs run in their track's direction)
+  // the signals facing the way it runs (on the legs run the way they face: dir −1 against the track's direction)
   route.signals = [];
   for (const sg of L.signals) {
-    const x = xOf(route, sg.track, sg.at, true);
+    const x = xOf(route, sg.track, sg.at, sg.dir ?? 1);
     if (x != null && x > route.dep - 1) route.signals.push({ id: sg.id, kind: sg.kind, x, track: sg.track, at: sg.at });
   }
   route.signals.sort((a, b) => a.x - b.x);
@@ -99,11 +119,11 @@ function build(L, id) {
   return route;
 }
 
-/** x along the route of s on a track (null if the route does not run over it there; forward: only on legs run in the track's direction). */
-export function xOf(route, track, s, forward = false) {
+/** x along the route of s on a track (null if the route does not run over it there; sign: only on legs run that way along the track). */
+export function xOf(route, track, s, sign = 0) {
   for (const g of route.legs) {
     if (g.track !== track) continue;
-    if (forward && g.sign < 0) continue;
+    if (sign && g.sign !== sign) continue;
     const lo = Math.min(g.s0, g.s1), hi = Math.max(g.s0, g.s1);
     if (s < lo - 1e-6 || s > hi + 1e-6) continue;
     return g.x0 + (s - g.s0) * g.sign;
@@ -145,11 +165,15 @@ export function pieces(route, x0, x1, out = []) {
   return out;
 }
 
-/** Do two sets of pieces share any track (more than a few centimetres of it)? */
+/** Do two sets of pieces share any track (more than a few centimetres of it)? A throat's two crossovers cross each other: as one. */
 export function overlaps(A, B) {
-  for (const a of A) for (const b of B) if (a.track === b.track && Math.min(a.hi, b.hi) - Math.max(a.lo, b.lo) > 0.05) return true;
+  for (const a of A)
+    for (const b of B) {
+      if (a.track === b.track ? Math.min(a.hi, b.hi) - Math.max(a.lo, b.lo) > 0.05 : scissors(a.track, b.track)) return true;
+    }
   return false;
 }
+const scissors = (a, b) => (a[0] === 'X' || a[0] === 'Y') && (b[0] === 'X' || b[0] === 'Y') && a.slice(1) === b.slice(1);
 
 function limitsOf(route) {
   // cut the route at every range's ends, the least max over each cut
@@ -189,5 +213,5 @@ export function limitAt(route, x) {
   return route.limits.at(-1).max;
 }
 
-/** The other route (out the way this one came in). */
-export const otherRoute = (id) => (id === 'east' ? 'west' : 'east');
+/** The route out of the platform this one comes in at. */
+export const otherRoute = (id) => (dirOf(id) === 'east' ? 'west' : 'east') + id.slice(-1);

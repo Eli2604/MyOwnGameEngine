@@ -79,7 +79,7 @@ export function throughDoor(walk, w, D) {
   const q = fromBody(D.b, D.x, TRAIN.floor + 0.02, lz);
   walk.pos.set(q[0], walk.floorAt(q[0], q[2], q[1] + 0.45), q[2]);
   noteBody(walk, w);
-  return D.inside ? 'You step out onto the platform' : `You board the train (${D.u?.route === 'east' ? 'to Eastgate' : 'to Port City Central'})`;
+  return D.inside ? 'You step out onto the platform' : `You board the train (${D.u?.route.startsWith('east') ? 'to Eastgate' : 'to Port City Central'})`;
 }
 
 /** The driver's seat of a leading cab within reach (of a unit under its dynamics here). */
@@ -172,6 +172,6 @@ export function trainHint(w, p) {
   if (!w.rail) return null;
   if (cabNear(w, p)) return 'E: drive the train';
   const D = doorNear(w, p, 1.2);
-  if (D) return D.inside ? 'E: step off the train' : `E: board the train (${D.u?.route === 'east' ? 'to Eastgate' : 'to Port City Central'})`;
+  if (D) return D.inside ? 'E: step off the train' : `E: board the train (${D.u?.route.startsWith('east') ? 'to Eastgate' : 'to Port City Central'})`;
   return null;
 }

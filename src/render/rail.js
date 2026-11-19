@@ -306,7 +306,8 @@ function bufferStop(K, p, yaw) {
 /** A signal on the left of its track at sg.at: its mast, head (three lamps: red, yellow, green), hoods, plate. */
 function signal(K, group, t, sg) {
   const at = pointAt(t, sg.at);
-  const yaw = Math.atan2(-at.dir[2], at.dir[0]);
+  // (a signal facing the trains run against its track's direction, sg.dir −1: turned round)
+  const yaw = Math.atan2(-at.dir[2], at.dir[0]) + (sg.dir === -1 ? Math.PI : 0);
   // (left of the direction of travel: −z of the track's frame)
   const lx = Math.sin(yaw) * -2.35, lz = Math.cos(yaw) * -2.35;
   const base = [at.p[0] + lx, at.p[1] - 0.2, at.p[2] + lz];

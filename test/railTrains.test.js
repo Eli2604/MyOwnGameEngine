@@ -52,12 +52,13 @@ test('the timetable: every 15 min by day, fewer at night, none 01:00–05:00; bo
 test('a train runs from the Port city to Eastgate on time: away, cruising, braking, stopped at the platform within ±0.5 m', () => {
   const svc = fresh();
   for (const u of svc.units) u.force = 'physics';
-  const R = ROUTES().east;
-  const u = svc.units.find((q) => schedulePos(q.k, T0 + 120).route === 'east');
+  const R = ROUTES().east2;
+  const u = svc.units.find((q) => schedulePos(q.k, T0 + 120).route.startsWith('east'));
+  u.route0 = schedulePos(u.k, T0 + 120).route;
   let vmax = 0, aMax = 0, aMin = 0, departed = null;
   const seen = [];
   run(svc, 240, 0.1, () => {
-    if (u.route === 'east' && u.phase === 'run') {
+    if (u.route.startsWith('east') && u.phase === 'run') {
       departed ??= svc.t;
       vmax = Math.max(vmax, u.v);
       aMax = Math.max(aMax, u.a);
@@ -70,8 +71,8 @@ test('a train runs from the Port city to Eastgate on time: away, cruising, braki
   assert.equal(arr.at, 'city2');
   const dep = depAt(slotAt(T0 + 120));
   assert.ok(Math.abs(departed - dep) < 0.2, `left at its time (${departed - dep} s)`);
-  assert.ok(arr.t <= dep + runTime('east') + 1, `on time: ${arr.t - dep} s (scheduled ${runTime('east')})`);
-  assert.ok(Math.abs(arr.t - dep - runProfile('east').T) < 5, `as its profile: ${arr.t - dep} vs ${runProfile('east').T}`);
+  assert.ok(arr.t <= dep + runTime(u.route0) + 1, `on time: ${arr.t - dep} s (scheduled ${runTime(u.route0)})`);
+  assert.ok(Math.abs(arr.t - dep - runProfile(u.route0).T) < 5, `as its profile: ${arr.t - dep} vs ${runProfile(u.route0).T}`);
   assert.ok(Math.abs(arr.stopError) <= 0.5, `stopped ${arr.stopError} m off the mark`);
   assert.ok(aMax > 0.7 && aMax < 1.2, `accelerates ~1 m/s²: ${aMax}`);
   assert.ok(vmax > 20 && vmax <= 27.8 * 1.02, `cruises: ${vmax}`);
@@ -79,9 +80,23 @@ test('a train runs from the Port city to Eastgate on time: away, cruising, braki
   for (let k = 1; k < seen.length; k++) assert.ok(seen[k] >= seen[k - 1] - 1e-9, 'never backwards');
   // and it turned round: now the west route's, at its departure platform, doors open
   run(svc, 10);
-  assert.equal(u.route, 'west');
+  assert.ok(u.route.startsWith('west'));
   assert.equal(u.phase, 'dwell');
   assert.equal(u.doors.state, 'open');
+});
+
+test('both platforms at each terminus: departures alternate between them, each unit in at its own over the scissors crossover, at its mark', () => {
+  const deps = departures('city', T0, 4);
+  assert.deepEqual(deps.map((d) => d.platform), [deps[0].platform, 3 - deps[0].platform, deps[0].platform, 3 - deps[0].platform]);
+  assert.deepEqual(new Set(departures('city2', T0, 4).map((d) => d.platform)), new Set([1, 2]));
+  const svc = fresh();
+  for (const u of svc.units) u.force = 'physics';
+  run(svc, 33 * 60, 0.1);
+  const arr = svc.events.filter((e) => e.type === 'trainArrives');
+  const at = new Set(arr.map((e) => `${e.at}:${e.platform}`));
+  for (const k of ['city:1', 'city:2', 'city2:1', 'city2:2']) assert.ok(at.has(k), `a train in at ${k} (${[...at]})`);
+  for (const e of arr) assert.ok(Math.abs(e.stopError) <= 0.5, `${e.at}:${e.platform} ${e.stopError}`);
+  for (const e of arr) assert.ok(e.late < 30, `${e.at}:${e.platform} late ${e.late}`);
 });
 
 test('the doors open on the platform side only, only when stopped', () => {
@@ -113,11 +128,11 @@ test('the doors open on the platform side only, only when stopped', () => {
 
 test('a red signal stops a following train short of it, until the block ahead is clear', () => {
   const svc = fresh();
-  const R = ROUTES().east;
+  const R = ROUTES().east2;
   const [a, b] = svc.units;
   // a: stood on the line past the block signal (held there: its brake on); b: behind it at speed
   for (const [u, x, v] of [[a, 560, 0], [b, 250, 16]]) {
-    Object.assign(u, { mode: 'physics', force: 'physics', route: 'east', g: 0, x, v, phase: 'run', dep: svc.t - 60 });
+    Object.assign(u, { mode: 'physics', force: 'physics', route: 'east2', g: 0, x, v, phase: 'run', dep: svc.t - 60 });
     u.blocks.clear();
   }
   a.driver = 'player';
@@ -195,9 +210,9 @@ test('trains not simulated are where the timetable has them; one leaving the pla
   const modes = [];
   run(s2, 150, 0.1, () => modes.push(s2.units.map((u) => u.mode).join()));
   assert.ok(modes.some((m) => m.includes('physics')));
-  const u = s2.units.find((q) => q.route === 'west' && q.phase === 'dwell') ?? s2.units[0];
+  const u = s2.units.find((q) => q.route.startsWith('west') && q.phase === 'dwell') ?? s2.units[0];
   void u;
-  const east = s2.units.find((q) => q.g === slotAt(279 * DAY + 11 * 3600) && q.route === 'east') ?? s2.units.find((q) => q.mode === 'timetable');
+  const east = s2.units.find((q) => q.g === slotAt(279 * DAY + 11 * 3600) && q.route.startsWith('east')) ?? s2.units.find((q) => q.mode === 'timetable');
   assert.ok(east);
 });
 
@@ -210,7 +225,7 @@ test('the departure board: the next trains, live delays', () => {
   // a unit held: the board shows it late
   for (const u of svc.units) u.force = 'physics';
   run(svc, 90);
-  const u = svc.units.find((q) => q.route === 'west' && q.phase === 'run');
+  const u = svc.units.find((q) => q.route.startsWith('west') && q.phase === 'run');
   assert.ok(u, 'the westbound away');
   u.driver = 'player';
   u.lever = -1;

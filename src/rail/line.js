@@ -27,17 +27,29 @@ import { TRACK, STATION, stationPlan, RAILWAY_LEN, bedRise, CROSSING, BRIDGE } f
  *   east: A@city (from the buffers) → A@railway → A@city2 (to the buffers)
  *   west: B@city2 (from the buffers) → B@railway → B@city (to the buffers)
  *
- * Both stations are termini. A train in at one platform goes out again from it the other way
- * (running backwards along its track to the crossover in the throat, over it onto the other
- * track): each station's crossover (X@city, X@city2) is a track of its own from one track to the
- * other, `from`/`to` where it leaves and joins them. In the city it leaves B (westbound, in from
- * the line) and joins A; in Eastgate it leaves A and joins B.
+ * Both stations are termini, with a scissors crossover in the throat: two crossovers over the
+ * same stretch, crossing each other in its middle, each a track of its own from one track to the
+ * other (`from`/`to` where it leaves and joins them, in its own direction):
+ *
+ *   X@city, X@city2   the arrivals' diagonal: from the track in from the line onto the other one
+ *                     (in the city from B to A, westbound; in Eastgate from A to B, eastbound): a
+ *                     train coming in takes it to the platform of the other track, or runs on
+ *                     straight to its own track's platform;
+ *   Y@city, Y@city2   the departures' diagonal: from the platform road of the track in from the
+ *                     line, run against that track's direction, onto the track out (in the city
+ *                     from B to A, eastbound; in Eastgate from A to B, westbound).
+ *
+ * So a train can come in at either platform and goes out again from the one it came in at, the
+ * other way (its driver walks to the other cab): from the platform of the track out straight
+ * along it; from the other one back along its own track (against its direction: the platform
+ * road, its starter facing that way) and over Y onto the track out (src/rail/route.js).
  *
  * stations: one per platform (its track, the platform's middle `at` along it, its length; the
  * side the doors open on, relative to the track's direction: 'left'; `stop`: where the head of a
  * train running in the track's direction stops, its whole length then along the platform). The
  * platforms' top is the train's floor (level boarding: src/rail/trainData.js).
- * signals: at the platforms' ends (starters), before each station's throat (home), half way along
+ * signals: at the platforms' line ends (starters, facing the trains leaving: `dir` −1 where that
+ * is against the track's direction), before each station's throat (home), half way along
  * the line (block); `at` along the track, on its left. crossings: where a road crosses (the lane
  * in the railway place), `half` the road's half-width along the track.
  */
@@ -117,12 +129,17 @@ export function railLine(world) {
   const xo1 = C1.plan.xover, xo2 = C2.plan.xover;
   const X1 = T({ id: 'X@city', line: 'X', place: 'city', dir: 'west', points: sCurve(x1(xo1[1]), TRACK_Z.B, x1(xo1[0]), TRACK_Z.A, cityY), prev: 'B@city', next: 'A@city', crossover: true });
   const X2 = T({ id: 'X@city2', line: 'X', place: 'city2', dir: 'east', points: sCurve(x2(xo2[0]), TRACK_Z.A, x2(xo2[1]), TRACK_Z.B, cityY), prev: 'A@city2', next: 'B@city2', crossover: true });
-  tracks.push(X1, X2);
-  byId[X1.id] = X1;
-  byId[X2.id] = X2;
+  // the departures' diagonals (the scissors' other half): in the city from B (run eastward, out of
+  // platform 1) to A; in Eastgate from A (run westward, out of platform 2) to B
+  const Y1 = T({ id: 'Y@city', line: 'Y', place: 'city', dir: 'east', points: sCurve(x1(xo1[0]), TRACK_Z.B, x1(xo1[1]), TRACK_Z.A, cityY), prev: 'B@city', next: 'A@city', crossover: true });
+  const Y2 = T({ id: 'Y@city2', line: 'Y', place: 'city2', dir: 'west', points: sCurve(x2(xo2[1]), TRACK_Z.A, x2(xo2[0]), TRACK_Z.B, cityY), prev: 'A@city2', next: 'B@city2', crossover: true });
+  tracks.push(X1, X2, Y1, Y2);
+  for (const X of [X1, X2, Y1, Y2]) byId[X.id] = X;
   const crossovers = [
     { id: 'X@city', place: 'city', track: 'X@city', from: { track: 'B@city', at: sAt('B@city', x1(xo1[1])) }, to: { track: 'A@city', at: sAt('A@city', x1(xo1[0])) } },
     { id: 'X@city2', place: 'city2', track: 'X@city2', from: { track: 'A@city2', at: sAt('A@city2', x2(xo2[0])) }, to: { track: 'B@city2', at: sAt('B@city2', x2(xo2[1])) } },
+    { id: 'Y@city', place: 'city', track: 'Y@city', from: { track: 'B@city', at: sAt('B@city', x1(xo1[0])) }, to: { track: 'A@city', at: sAt('A@city', x1(xo1[1])) }, departures: true },
+    { id: 'Y@city2', place: 'city2', track: 'Y@city2', from: { track: 'A@city2', at: sAt('A@city2', x2(xo2[1])) }, to: { track: 'B@city2', at: sAt('B@city2', x2(xo2[0])) }, departures: true },
   ];
   // speeds (m/s): 40 km/h in the cities, 30 over the crossovers and along the platforms; 100 on the line, 60 near its ends
   const city = (id) => {
@@ -140,8 +157,7 @@ export function railLine(world) {
     const L = byId[id].length;
     byId[id].speed = [{ from: 0, to: L, max: 27.8 }, { from: 0, to: 60, max: 16.7 }, { from: L - 60, to: L, max: 16.7 }];
   }
-  X1.speed = X2.speed = undefined;
-  for (const X of [X1, X2]) X.speed = [{ from: 0, to: X.length, max: 8.3 }];
+  for (const X of [X1, X2, Y1, Y2]) X.speed = [{ from: 0, to: X.length, max: 8.3 }];
 
   // the stations: one per platform (platform 1 the south, by the building: track B; 2 the north: track A)
   const train = LINE_CARS * 20.5;
@@ -173,7 +189,11 @@ export function railLine(world) {
   // signals (on the left of their track): the starters at the platforms' far ends, the homes
   // before the throats, the block signals half way along the line
   const signals = [];
-  for (const st of stations) signals.push({ id: `S-${st.id}`, track: st.track, at: R2(st.to + 3), kind: 'starter' });
+  // (the starters at the platforms' line ends: past it where the buffers are at the track's start; before it, facing the other way, where they are at its end)
+  for (const st of stations) {
+    const out = byId[st.track].buffer === 'start';
+    signals.push({ id: `S-${st.id}`, track: st.track, at: R2(out ? st.to + 3 : st.from - 3), kind: 'starter', ...(out ? {} : { dir: -1 }) });
+  }
   for (const [id, x] of [['B@city', x1(xo1[1] + 20)], ['A@city2', x2(xo2[0] - 20)]]) signals.push({ id: `H-${id}`, track: id, at: sAt(id, x), kind: 'home' });
   signals.push({ id: 'B-A', track: 'A@railway', at: 300, kind: 'block' });
   signals.push({ id: 'B-B', track: 'B@railway', at: 300, kind: 'block' });

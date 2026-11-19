@@ -123,23 +123,29 @@ function makeBody(u, p) {
  * homes red (they clear for a train), the crossing's with its barriers down.
  */
 function aspects(svc, out) {
-  for (const id of ['east', 'west']) {
+  // (a signal on more than one route, e.g. the line's for both platforms' trains: the route whose
+  // unit it is cleared for decides; else red if any route finds its block taken)
+  const seen = {};
+  for (const id of Object.keys(svc.routes)) {
     const R = svc.routes[id];
     R.blocks.forEach((B, k) => {
       const sg = R.signals[k];
       let a = sg.kind === 'starter' || sg.kind === 'home' ? 'red' : 'green';
       let holder = null;
       for (const u of svc.units) if (u.route === id && u.blocks.has(B.id)) holder = u;
-      if (holder && holder.x < B.x0 + 0.5) {
+      const held = !!holder && holder.x < B.x0 + 0.5;
+      if (held) {
         a = 'green';
         if (sg.kind === 'crossing' && svc.lc.state !== 'down') a = 'red';
         const nx = R.blocks[k + 1];
         if (a === 'green' && nx && !holder.blocks.has(nx.id) && nx.x0 - holder.x < 900) a = 'yellow';
       } else if (holder || taken(svc, B)) a = 'red';
       else if (sg.kind === 'crossing' && svc.lc.state !== 'down') a = 'red';
-      out[sg.id] = a;
+      const was = seen[sg.id];
+      if (!was || (held && !was.held) || (!was.held && a === 'red')) seen[sg.id] = { a, held };
     });
   }
+  for (const [id, q] of Object.entries(seen)) out[id] = q.a;
   return out;
 }
 function taken(svc, B) {

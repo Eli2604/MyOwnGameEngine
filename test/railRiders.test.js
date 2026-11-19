@@ -33,7 +33,7 @@ test('people board through the doors, sit while there are seats, stand when they
   for (let k = 0; k < 220; k++) R.push(railTrip(svc, 'city', 'city2'));
   // to the 11:00 (from 10:50: they walk in over the footbridge and board as the doors are open)
   for (let i = 0; i < 600 * 4; i++) advanceRail(svc, 0.25);
-  const u = svc.units.find((q) => q.route === 'east' && q.phase === 'run' || (q.route === 'west' && q.g > 0 && R[0].unit === q.k));
+  const u = svc.units.find((q) => q.route.startsWith('east') && q.phase === 'run' || (q.route.startsWith('west') && q.g > 0 && R[0].unit === q.k));
   void u;
   const aboard = R.filter((r) => r.state === 'aboard' || r.state === 'alighting' || r.state === 'gone');
   assert.ok(aboard.length >= 200, `${aboard.length} aboard`);
@@ -84,7 +84,7 @@ test('you board, the train moves, you go with it sitting on a seat; into the nex
   svc.travellers = false;
   const w = sim.world;
   stepRail(sim, 0.1);
-  const u = svc.units.find((q) => q.route === 'east');
+  const u = svc.units.find((q) => q.route.startsWith('east'));
   assert.equal(u.phase, 'dwell');
   // through an open door from the platform (E): in
   for (let i = 0; i < 40; i++) stepRail(sim, 0.1);
@@ -121,7 +121,7 @@ test('you board, the train moves, you go with it sitting on a seat; into the nex
     assert.ok(Math.hypot(seat.p[0] - me.pos.x, seat.p[2] - me.pos.z) < 0.01, 'on the seat');
     // the car you are in out of the city: the world changes place with it (main.js followTrain)
     const c = u.cars[car.rail.car];
-    if (c.x > svc.routes.east.places[0].x1) {
+    if (c.x > svc.routes[u.route].places[0].x1) {
       const before = [me.pos.x + CITY.origin[0], me.pos.y + CITY.origin[1], me.pos.z + CITY.origin[2]];
       sim2 = placeSim(RAILWAY);
       attachRail(sim2, 'railway', RAILWAY.origin);
@@ -155,7 +155,7 @@ test('the cab: you drive the train (power, brake), the train protection stops it
   attachRail(sim, 'railway', RAILWAY.origin);
   const svc = railService();
   svc.travellers = false;
-  const u = svc.units.find((q) => q.route === 'east');
+  const u = svc.units.find((q) => q.route.startsWith('east'));
   u.force = 'physics';
   stepRail(sim, 0.1);
   for (let i = 0; i < 1200 && u.x < 240; i++) stepRail(sim, 0.1);
@@ -177,7 +177,7 @@ test('the cab: you drive the train (power, brake), the train protection stops it
   assert.equal(u.v, 0, 'the brake stops it');
   // a red ahead (the other unit stood in the next block): full power, the protection trips at the signal
   const o = svc.units.find((q) => q !== u);
-  Object.assign(o, { force: 'physics', mode: 'physics', route: 'east', x: u.x + 330, v: 0, phase: 'run', driver: 'player', lever: -1 });
+  Object.assign(o, { force: 'physics', mode: 'physics', route: u.route, x: u.x + 330, v: 0, phase: 'run', driver: 'player', lever: -1 });
   o.blocks.clear();
   u.blocks.clear(); // (what it was given ahead taken back: the one ahead stands in it)
   u.lever = 1;

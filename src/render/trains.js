@@ -42,7 +42,7 @@ export class TrainsRenderer {
       const out = (p) => Math.max(-p[0], p[0] - size[0], -p[2], p[2] - size[2], 0);
       const near = Math.min(out(c0), out(cN)) < SIGHT;
       let d = this.units.get(u.k);
-      const dest = u.route === 'east' ? 'Eastgate' : 'Port City Central';
+      const dest = u.route.startsWith('east') ? 'Eastgate' : 'Port City Central';
       if (d && (!near || d.dest !== dest)) {
         this.group.remove(d.T.group);
         this.units.delete(u.k);

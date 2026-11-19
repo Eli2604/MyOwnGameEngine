@@ -56,9 +56,14 @@ export function slotAt(t) {
   return g;
 }
 /** The route unit k runs on slot g. */
-export const routeOf = (k, g) => (((k + g) % 2) + 2) % 2 === 0 ? 'east' : 'west';
+/** Each unit's platform at both ends (unit 1 platform 2, unit 2 platform 1): a station's departures alternate between its two. */
+export const PLATFORM = [2, 1];
+/** The way unit k runs on slot g. */
+export const dirOfSlot = (k, g) => ((((k + g) % 2) + 2) % 2 === 0 ? 'east' : 'west');
+/** The route unit k runs on slot g (its way and its platforms: route.js ROUTES). */
+export const routeOf = (k, g) => dirOfSlot(k, g) + PLATFORM[k];
 /** A train's number for slot g on a route (shown on the boards). */
-export const trainNo = (g, route) => 6400 + 2 * (((g % N_DEPS) + N_DEPS) % N_DEPS) + (route === 'east' ? 1 : 2);
+export const trainNo = (g, route) => 6400 + 2 * (((g % N_DEPS) + N_DEPS) % N_DEPS) + (route.startsWith('east') ? 1 : 2);
 
 /* ------------------------------------------------------------------ the run profile */
 
@@ -178,18 +183,20 @@ export function schedulePos(k, t, delay = 0, out = {}) {
 export function departures(city, t, n = 6) {
   const out = [];
   let g = Math.max(0, slotAt(t - 120));
-  const route = city === 'city' ? 'east' : 'west';
-  const R = ROUTES()[route];
-  const L = R.depStation;
+  const dir = city === 'city' ? 'east' : 'west';
   while (out.length < n) {
     const time = depAt(g);
-    if (time >= t - 120) out.push({ g, time, no: trainNo(g, route), route, to: route === 'east' ? 'Eastgate' : 'Port City Central', platform: Number(L.split('-').pop()), arr: time + runTime(route), unit: unitOn(g, route) });
+    if (time >= t - 120) {
+      const unit = unitOn(g, dir);
+      const route = routeOf(unit, g);
+      out.push({ g, time, no: trainNo(g, route), route, to: dir === 'east' ? 'Eastgate' : 'Port City Central', platform: ROUTES()[route].platform, arr: time + runTime(route), unit });
+    }
     g++;
   }
   return out;
 }
-/** The unit that runs slot g's trip on a route. */
-export const unitOn = (g, route) => Array.from({ length: SETS }, (_, k) => k).find((k) => routeOf(k, g) === route);
+/** The unit that runs slot g's trip the given way ('east', 'west'; or a route's id). */
+export const unitOn = (g, dir) => Array.from({ length: SETS }, (_, k) => k).find((k) => dir.startsWith(dirOfSlot(k, g)));
 
 /** Seconds of the clock as hh:mm. */
 export function hm(t) {

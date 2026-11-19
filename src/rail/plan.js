@@ -7,7 +7,7 @@
  * the Port city's station east along the coast to Eastgate's, through a place of its own between
  * them (the railway: src/portCity.js). Left-hand running (as in Belgium): track A, the northern
  * one, eastbound; track B, the southern one, westbound. Both stations are termini (buffer stops),
- * a crossover in each station's throat.
+ * a scissors crossover in each station's throat (both platforms in use: src/rail/line.js).
  *
  * A station lies in a strip along its city's north edge (the city's layout keeps it clear of
  * roads: src/city/layout.js `rail`), the tracks running east-west through it. The city's level

@@ -4,7 +4,7 @@ import { bodiesOf } from './aboard.js';
 import { STATIONS } from './line.js';
 import { STATION } from './plan.js';
 import { footbridgeBoxes } from '../models/rail.js';
-import { depAt, slotAt, trainNo, DAY } from './timetable.js';
+import { depAt, slotAt, trainNo, DAY, routeOf, unitOn } from './timetable.js';
 import { fromBody } from '../sim/walkBodies.js';
 import { CIVIL_KIT } from '../city/life.js';
 
@@ -38,11 +38,11 @@ const lerp = (a, b, f) => a + (b - a) * f;
 const DEP_TRACK = { city: 'A@city', city2: 'B@city2' };
 
 /**
- * The way (world points) from a station's entrance to a spot on its departure platform (x: the
- * spot's, along it; zs its distance back from the edge): through the hall onto platform 1; in the
- * Port city up the footbridge, over the tracks and down to platform 2.
+ * The way (world points) from a station's entrance to a spot on one of its platforms (x: the
+ * spot's, along it; back: its distance back from the edge): through the hall onto platform 1 (by
+ * the building); to platform 2 on from there up the footbridge, over the tracks and down.
  */
-export function stationWay(city, x, back = 2.5) {
+export function stationWay(city, x, back = 2.5, platform = 1) {
   const C = STATIONS[city];
   const P = C.P, plan = C.plan, S = STATION;
   const lvl = P.origin[1] + 2; // (the city's level: the platforms' top, world)
@@ -50,7 +50,7 @@ export function stationWay(city, x, back = 2.5) {
   const mid = plan.mid;
   const pts = [W(mid, 2, S.forecourt[1] + 0.5), W(mid, 2, S.hall[1] - 1), W(mid, 2, S.hall[0] + 0.6), W(mid, 2, (S.platS[0] + S.platS[1]) / 2 + 0.5)];
   const lx = x - P.origin[0];
-  if (city === 'city') {
+  if (platform === 2) {
     // over the footbridge: platform 1's stair (z mid of it), up, across the deck, down platform 2's
     const F = footbridgeBoxes(plan);
     const d = plan.stairDir;
@@ -114,20 +114,27 @@ function riders(svc) {
 export function railTrip(svc, from, to, o = {}) {
   const RS = riders(svc);
   const id = ++RS.seq;
-  const r = makeRider(svc, id, from, to, svc.t, o.who);
+  // (for the first train he can get to: its platform)
+  const r = makeRider(svc, id, from, to, svc.t, o.who, platformOf(svc, from, slotAt(svc.t + 150) + 1));
   r.resident = o.resident ?? null;
   r.onArrive = o.onArrive ?? null;
   RS.list.push(r);
   return r;
 }
 
-function makeRider(svc, id, from, to, t, who = null) {
+/** The platform slot g's train leaves a terminus from (the timetable's: its unit's). */
+function platformOf(svc, city, g) {
+  const dir = city === 'city' ? 'east' : 'west';
+  return svc.routes[routeOf(unitOn(g, dir), g)].platform;
+}
+
+function makeRider(svc, id, from, to, t, who = null, platform = 2) {
   const u = hash(id * 7919 + 17);
   // a spot by one of the doors the trains will have there (their stop is exact)
-  const doors = platformDoors(svc, from);
+  const doors = platformDoors(svc, from, platform);
   const D = doors[Math.floor(hash(id * 31 + 5) * doors.length)];
   const along = D.x + (hash(id * 13 + 3) - 0.5) * 2.4;
-  const way = polyline(stationWay(from, along, 1.8 + hash(id * 17 + 1) * 1.8));
+  const way = polyline(stationWay(from, along, 1.8 + hash(id * 17 + 1) * 1.8, platform));
   return {
     id,
     name: who?.name ?? `${NAMES[Math.floor(u * NAMES.length)]}`,
@@ -135,6 +142,7 @@ function makeRider(svc, id, from, to, t, who = null) {
     cloth: who?.cloth ?? CLOTH[(id * 5) % CLOTH.length],
     from,
     to,
+    platform,
     state: 'toPlatform',
     t0: t,
     way,
@@ -151,18 +159,18 @@ function makeRider(svc, id, from, to, t, who = null) {
 }
 
 /** Where the departure platform's doors will be (world points by the edge, x along it), from the route out of it. */
-function platformDoors(svc, city) {
+function platformDoors(svc, city, platform) {
   const C = (svc._doors ??= {});
-  if (C[city]) return C[city];
-  const route = city === 'city' ? 'east' : 'west';
-  const R = svc.routes[route];
+  const key = city + platform;
+  if (C[key]) return C[key];
+  const R = svc.routes[(city === 'city' ? 'east' : 'west') + platform];
   const out = [];
   // (a unit at its departure mark: each car's middle, its doors either way along it)
   for (let k = 0; k < TRAIN.cars; k++) {
     const xc = R.dep - (k + 0.5) * TRAIN.pitch;
     for (const dx of TRAIN.doors) out.push({ x: xAt(R, xc + dx) });
   }
-  return (C[city] = out);
+  return (C[key] = out);
 }
 const xAt = (R, x) => routeAt(R, x).p[0];
 
@@ -183,7 +191,7 @@ function spawnTravellers(svc, t) {
       for (let k = 0; k < n; k++) {
         const id = ++RS.seq;
         const lead = RIDERS.early[0] + hash(id * 5 + 9) * (RIDERS.early[1] - RIDERS.early[0]);
-        const r = makeRider(svc, id, city, city === 'city' ? 'city2' : 'city', Math.max(t, dep - lead));
+        const r = makeRider(svc, id, city, city === 'city' ? 'city2' : 'city', Math.max(t, dep - lead), null, platformOf(svc, city, g));
         r.traveller = true;
         RS.list.push(r);
       }
@@ -238,13 +246,13 @@ function stepRider(svc, r, t, dtc) {
         r.state = 'waiting';
         r.anim = 'idle';
         // (facing the track)
-        r.yaw = r.from === 'city' ? 0 : Math.PI;
+        r.yaw = r.platform === 2 ? 0 : Math.PI;
       }
       break;
     }
     case 'waiting': {
       r.anim = 'idle';
-      const u = svc.units.find((q) => q.phase === 'dwell' && svc.routes[q.route].from === r.from && q.doors.state === 'open' && t < q.dep - 14);
+      const u = svc.units.find((q) => q.phase === 'dwell' && svc.routes[q.route].from === r.from && svc.routes[q.route].platform === r.platform && q.doors.state === 'open' && t < q.dep - 14);
       if (u) startBoarding(svc, r, u, t);
       break;
     }
@@ -409,7 +417,7 @@ function startAlighting(svc, r, u, t) {
   // out: the platform to the entrance (the station's way, backwards from beside the door)
   const c = u.cars[r.car];
   const out = fromBody({ origin: c.world, yaw: c.yaw }, dx, TRAIN.floor, side * (HW + 0.8));
-  const back = stationWay(r.to, out[0], 1.5).reverse();
+  const back = stationWay(r.to, out[0], 1.5, svc.routes[u.route].platform).reverse();
   back.unshift([out[0], out[1], out[2]]);
   r.way = polyline(back);
   r.s = 0;

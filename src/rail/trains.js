@@ -99,7 +99,7 @@ function makeUnit(k) {
     k,
     name: `Unit ${k + 1}`,
     mode: 'timetable',
-    route: 'east',
+    route: 'east2',
     g: 0,
     x: 0,
     v: 0,
@@ -395,7 +395,7 @@ function arrive(svc, u, t) {
   u.stopError = u.x - R.arr;
   const sched = depAt(u.g) + runTime(u.route);
   log(svc, u, `in at ${R.arrStation} ${hm(t)}, ${(u.stopError * 100).toFixed(0)} cm off the mark, ${Math.round(t - sched)} s against the timetable`);
-  svc.events.push({ type: 'trainArrives', unit: u.k, no: trainNo(u.g, u.route), at: R.to, t, late: t - sched, stopError: u.stopError });
+  svc.events.push({ type: 'trainArrives', unit: u.k, no: trainNo(u.g, u.route), at: R.to, platform: R.platform, t, late: t - sched, stopError: u.stopError });
   // the turn round: the next trip, out the other way from where it stands
   u.blocks.clear();
   u.g += 1;
@@ -506,7 +506,7 @@ export function limitNow(R, u) {
 function makeCrossing(line) {
   const R = ROUTES();
   const parts = [];
-  for (const id of ['east', 'west']) for (const c of R[id].crossings) parts.push({ route: id, x: c.x, half: c.half, id: c.id });
+  for (const id of Object.keys(R)) for (const c of R[id].crossings) parts.push({ route: id, x: c.x, half: c.half, id: c.id });
   const c0 = line.crossings[0];
   return { id: 'lane', road: c0?.road ?? 'lane', parts, state: 'up', k: 0, timer: 0, lights: false, log: [] };
 }
@@ -573,7 +573,7 @@ function stepCrossing(svc, h, t) {
 /** The lane across the line (the railway place): its x, its ends, the stop lines (world z), from the tracks. */
 export function laneGeometry(svc = railService()) {
   const L = svc.line;
-  const R = svc.routes.east;
+  const R = svc.routes.east2;
   const c = R.crossings[0];
   const p = routeAt(R, c.x).p;
   const zs = L.tracks.filter((q) => q.place === 'railway').map((q) => q.points[0][2]);
