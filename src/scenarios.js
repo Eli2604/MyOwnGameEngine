@@ -50,6 +50,8 @@ export const SCENARIO_ALIASES = {
   temple: { scenario: 'fantasy', zone: 'temple' },
   catapult: { scenario: 'fantasy', zone: 'siege' },
   greatForest: { scenario: 'fantasy', zone: 'greatForest' },
+  // the colossus in the sea off the great forest's west coast, the causeway out to it (src/fantasyWorld.js)
+  colossus: { scenario: 'fantasy', zone: 'colossus' },
   // the great forest's river patrols from their camp at dawn, the sky's clock running (a minute a second): src/fantasyWorld.js
   riverPatrol: { scenario: 'fantasy', zone: 'greatForest', weather: 'RIVER_DAWN', view: { camera: [62, 13, 58] }, walkStart: { p: [64, null, 33], yaw: 2.4 } },
   metalBars: { scenario: 'fantasy', zone: 'smithy' },

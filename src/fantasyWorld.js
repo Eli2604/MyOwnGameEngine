@@ -1,5 +1,5 @@
 import { defaultWeather } from './sim/weather.js';
-import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, TEMPLE, TEMPLE_MOUNT, SIEGE, GREAT_FOREST, GREAT_LAND, riverZ, dragonIsleHeight } from './models/fantasyIsland.js';
+import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, TEMPLE, TEMPLE_MOUNT, SIEGE, GREAT_FOREST, GREAT_LAND, COLOSSUS, COLOSSUS_SITE, riverZ, dragonIsleHeight } from './models/fantasyIsland.js';
 import { scatter } from './models/vegetation.js';
 import { templeObject } from './models/temple.js';
 import { smithyScene } from './smithyPlace.js';
@@ -449,6 +449,7 @@ function greatForestPlace() {
       { type: 'weatherZone', params: { width: 20, depth: 18, edge: 6, rain: -1, temperature: 3, fog: -1, windSpeed: -1 }, x: 54, z: 8, y: 0 },
       ...veg,
       sign(P, [127, 93.4], 'forest', 'Path: north over the ridge to the forest in the valley', [0, 1.6], 180),
+      sign(P, [87.5, COLOSSUS_SITE.axis], 'colossus', 'Path: west out onto the point (the colossus in the sea)', [1.6, 0], 0),
       // the river patrols: their base on the north bank, two squads (Alpha with its dog on the
       // left bank, Bravo on the right) out and back each day, a boat up and down the river
       ...riverPatrolObjects(P),
@@ -507,6 +508,48 @@ function castlePlace() {
   };
 }
 
+/**
+ * The colossus in the sea (models/seaColossus.js) off the great forest's west coast, where the
+ * swell rolls in from the open west and breaks on its rock: the headland's point with a waystone
+ * on its beach, the causeway from there out along the sunken spur to the landing on the rock,
+ * awash (you wade it, ankle deep, or swim where you step off it; the waves wash over it), the
+ * steps up to the ledge round the giant's feet. A coarse grid (half-metre voxels), most of it
+ * sea. Its own weather: the world's, the wind fresher off the open sea (a bigger swell).
+ */
+export const COLOSSUS_WEATHER = { windSpeed: 9, windDir: 0 };
+function colossusPlace() {
+  const P = COLOSSUS;
+  const S = COLOSSUS_SITE;
+  const sea = SEA_Y - P.origin[1]; // (the still sea's level in its frame: 9.25 m)
+  const [sx, sz] = local(P, ...S.statue);
+  const [lx] = local(P, S.landing, S.axis);
+  const [bx] = local(P, S.shore + 3, S.axis);
+  return {
+    name: 'The sea colossus: the causeway out to the giant on its rock',
+    label: 'Sea colossus',
+    origin: P.origin.slice(),
+    world: { size: P.size.slice(), h: P.h, ground: 'none' },
+    weather: { ...COLOSSUS_WEATHER },
+    // from the north-east, low over the sea: the giant on its rock, the waves breaking on it, the causeway
+    view: { camera: [sx + 38, 12, sz - 34], target: [sx + 2, sea + 12, sz], walk: true },
+    proxy: { color: '#77776e', height: 30, fill: 0.08, sea },
+    objects: [
+      landOf(P),
+      // the giant on its rock, facing the shore (its torch a beacon over the sea)
+      { type: 'seaColossus', params: { sea, bed: S.bed, rock: S.rock }, x: sx, z: sz, y: 0 },
+      // the causeway from the landing on the rock back to the beach, along the spur
+      { type: 'causeway', params: { length: S.shore - S.landing, sea }, x: lx, z: sz, y: 0 },
+      // the waystone at its head on the beach (where you come ashore here), the path back up the point
+      at(P, S.shore + 3, S.axis - 2.4, { type: 'waystone', params: { label: 'Waystone: the causeway out to the colossus', facing: 180 } }),
+      sign(P, [82.6, S.axis + 2], 'greatForest', 'Path: back up the point into the great forest', [-1.6, 0], 180),
+      // gulls on the giant's shoulders and the rock, on the beach; the sea's life round the rock and along the spur
+      at(P, S.statue[0], S.statue[1], { type: 'animal', params: { species: 'gull', count: 6, range: 14, seed: 4 } }),
+      beasts(P, S.shore + 6, S.axis + 3, { species: 'gull', count: 4, range: 8, seed: 9 }),
+      { type: 'seaLife', params: { width: 90, depth: 30, kind: 'coast', density: 0.6, sharks: 0, seed: 12 }, x: (bx + sx) / 2, z: sz, y: 0 },
+    ],
+  };
+}
+
 /** The catacombs under the church (schematic box: under the church on the dragon island). */
 function catacombsPlace() {
   return {
@@ -559,6 +602,7 @@ export function fantasyWorld() {
       temple: templePlace(),
       siege: siegePlace(),
       greatForest: greatForestPlace(),
+      colossus: colossusPlace(),
     },
   };
 }
