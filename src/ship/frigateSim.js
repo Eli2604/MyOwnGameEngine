@@ -456,13 +456,16 @@ export class Frigate {
         a.hauling = 0;
         cap.rate = 0;
       }
-    } else if ((a.haulSpeed = 0) || a.payRate > 0) {
+      return;
+    }
+    a.haulSpeed = 0;
+    if (a.payRate > 0) {
       // veering: the cable running out turns the capstan backwards, its pawls off
       cap.pawls = false;
       turnCapstan(cap, -a.payRate * dt, dt, 0);
     } else if (!Object.values(this.anchors).some((q) => q.hauling > 0 || q.payRate > 0)) {
       cap.rate = 0;
-      cap.torque = Math.max(...Object.values(this.anchors).map((q) => (q.hauling > 0 ? q.tension : 0)), 0) * (cap.def.drum.radius + 0.085);
+      cap.torque = 0;
     }
   }
 
