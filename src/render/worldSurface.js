@@ -242,7 +242,8 @@ export class WorldSurface {
     const x1 = Math.min(x0 + C, w.nx), y1 = Math.min(y0 + C, w.ny), z1 = Math.min(z0 + C, w.nz);
     this.groundOf(x0, z0, x1, z1);
     let sample = (x, y, z) => this.sampleAt(x, y, z);
-    let box = [x0, y0, z0, x1, y1, z1];
+    // (the chunks on the world's low sides own the faces against the outside there too)
+    let box = [x0 || -1, y0, z0 || -1, x1, y1, z1];
     if (s > 1) {
       // coarse: a sample per 2³ voxels, the topmost solid's material; one sample of overlap round it
       sample = (X, Y, Z) => {
