@@ -69,3 +69,21 @@ export function countDraws(node) {
   });
   return n;
 }
+
+/**
+ * Matrices frozen under a node: what does not move is not composed again every frame (three.js
+ * composes every object's matrix each frame unless told not to; a place you are not in is
+ * thousands of them). keep: nodes (and all under them) that move by themselves. The node's own
+ * matrix is left as it is (its owner moves it, and updates its matrix when it does).
+ */
+export function freezeMatrices(node, keep = new Set()) {
+  const walk = (o) => {
+    if (keep.has(o)) return;
+    if (o !== node) {
+      o.updateMatrix();
+      o.matrixAutoUpdate = false;
+    }
+    for (const c of o.children) walk(c);
+  };
+  walk(node);
+}
