@@ -198,6 +198,30 @@ class FrigateHullDrawing extends VillageDrawing {
   updateLod() {}
 
   /**
+   * Brought up to its voxels a slice at a time (its 4 400 parts over 260 000 voxels were ~6.5 ms
+   * in one frame four times a second): the whole of it every quarter second, spread over the frames.
+   */
+  update(dt = 0) {
+    if (!this.parts || !this.world || !this.bound) return;
+    const all = this.parts.list;
+    this.cursor ??= 0;
+    const n = Math.max(1, Math.ceil((all.length * Math.min(dt, 0.25)) / 0.25));
+    const slice = [];
+    for (let k = 0; k < n && k < all.length; k++) slice.push(all[(this.cursor + k) % all.length]);
+    this.cursor = (this.cursor + n) % all.length;
+    this.parts.list = slice;
+    try {
+      this.refresh();
+    } finally {
+      this.parts.list = all;
+    }
+    if (this.collapse > 0) {
+      this.collapse -= dt;
+      if ((this.tick = (this.tick ?? 0) + 1) % 15 === 0) this.sweepFalling();
+    }
+  }
+
+  /**
    * Tie every part to its voxels (as render/villageDrawing.js does) through a grid of them (1 m
    * cells): thousands of parts over two hundred thousand voxels, each part's box looked up in the
    * grid, not swept cell by cell, and a part with none under it given the nearest.
