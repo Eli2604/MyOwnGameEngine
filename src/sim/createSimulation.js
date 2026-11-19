@@ -10,6 +10,7 @@ import { initSnow } from './snow.js';
 import { enableRigidBodies } from '../physics/simPhysics.js';
 import { initFurniture } from './furniture.js';
 import { cityLife, cityInterior } from '../city/life.js';
+import { attachRail } from '../rail/trains.js';
 
 const IGNITION_SECONDS = 40;
 
@@ -102,6 +103,10 @@ export function createSimulation(scene, prebuilt = null) {
       cityInterior(sim, zkey, { ground: spawnFloor(world, [0.5, null, 0.5]), floors: (P.floorTo ?? P.floors) - (P.floorFrom ?? 0) });
     }
   }
+  // the railway (src/rail/trains.js): a world of places with a line (the Port city's) keeps its trains
+  // running in every outdoor place of it (the place's own: zone.rail; else any of the Port city's group)
+  const railPlace = zone?.rail ?? (zone?.group === 'port' && zone.origin && !zone.interior ? scene.zone ?? scene.startZone : null);
+  if (railPlace) attachRail(sim, railPlace, zone.origin ?? [0, 0, 0]);
   if (rigid) enableRigidBodies(sim, typeof rigid === 'object' ? rigid : {});
   return sim;
 }

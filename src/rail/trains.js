@@ -3,6 +3,7 @@ import { stepMotion, EMU, PLAN_B } from './dynamics.js';
 import { runProfile, schedulePos, profileT, depAt, routeOf, trainNo, DWELL_MIN, departures, runTime, hm, DAY } from './timetable.js';
 import { railLine } from './line.js';
 import { dayOf } from '../sim/sky.js';
+import { syncWorld } from './aboard.js';
 
 /**
  * The trains running (PLAN: the Port city world's railway; no three.js): the units of the
@@ -137,12 +138,11 @@ export function attachRail(sim, place, origin = [0, 0, 0]) {
   if (svc.t == null) svc.t = clockOf(sim) ?? 11 * 3600;
   svc.place = place;
   svc.origin = origin.slice();
-  // (the units out of the place it was in: on by the timetable from where they are)
-  for (const u of svc.units) {
-    if (u.mode === 'physics') toTimetable(svc, u);
-  }
-  for (const u of svc.units) placeByTimetable(svc, u);
+  // (those by the timetable where it has them; those under their dynamics go on as they are: the
+  // next step puts each by what the new place needs)
+  for (const u of svc.units) if (u.mode !== 'physics') placeByTimetable(svc, u);
   for (const u of svc.units) poses(svc, u);
+  syncWorld(sim, svc);
   svc.hooks?.attach?.(sim, svc);
   return w.rail;
 }
@@ -183,7 +183,8 @@ export function stepRail(sim, dt) {
   }
   svc.rate = rate;
   advanceRail(svc, dtc, rate > 8);
-  // the people, the bodies, the seats in this world
+  // the bodies, the seats, the signals, the boards in this world; the people
+  syncWorld(sim, svc);
   svc.hooks?.step?.(sim, svc, dtc);
   const ms = now() - t0;
   const S = svc.stats;
