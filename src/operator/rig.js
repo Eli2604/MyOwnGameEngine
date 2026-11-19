@@ -58,7 +58,8 @@ import { FAST, ZIP, RAPPEL_QUICK, ROPE_T } from '../ai/rope.js';
 import { RT_T } from '../ai/retreat.js';
 import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
 import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
-import { AdjustLayer, compileAdjust, compiledK, easeRateAt } from './animAdjust.js';
+import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt } from './animAdjust.js';
+import { CUSTOM, isCustomId } from '../ai/customReg.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -2563,6 +2564,8 @@ const CLIPS = {
   // peeking over a wall and round corners, slicing the pie; the hand torch drawn and put away
   ...PEEK_TORCH_CLIPS,
 };
+// the rest pose a blank custom clip (ai/customAnims.js) is keyed over: standing, the weapon slung, the arms down at his sides
+CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0.93, 0.03], [1, -0.3, -0.6], [-1, -0.3, -0.6])];
 
 export const ONCE = { deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowDraw: 1, ...PEEK, ...TORCH_CLIPS };
@@ -2586,7 +2589,7 @@ const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelA
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
 const NO_UNARMED = { ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
-Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL);
+Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, { _rest: 1 });
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
 const KNIFE_AS = { aim: 'knifeReady', shoot: 'knifeReady', crouchAim: 'crouch', crouchShoot: 'crouch', kneelAim: 'crouch', kneelShoot: 'crouch', aimWalk: 'walk', proneShoot: 'proneAim', reload: 'knifeReady', flame: 'knifeReady' };
 const PRONE = { crawl: 1, proneAim: 1, proneShoot: 1, peekOver: 1, peekOverAim: 1 };
@@ -3723,6 +3726,9 @@ const PUMP_PERP = (() => {
 // every clip a weapon's style may replace (weaponClips), and the clips as baked first (operatorClips)
 const STYLED = [...Object.keys(CLIPS).filter((k) => !NO_STYLE[k] && !SHOOT[k]), 'holsterRifle', 'drawRifle'];
 const BASE_CLIPS = new Set();
+// (the custom clips compiled, per definition; the missing ones warned of once)
+const CUSTOM_C = new WeakMap();
+const MISSING = new Set();
 const HEAD_FRAME = V3(P.H.o);
 const NO_TWIST = 2.3;
 const ROPE_L = V3(P.rw(P.fgp.c)).sub(REST.handL); // the left palm (where it holds the foregrip)
@@ -4810,6 +4816,13 @@ export class OperatorFigure {
   }
   /** The compiled adjustment of clip name (null: none). */
   adjOf(name) {
+    // (a custom clip: its own keys, compiled once for all figures)
+    const cus = CUSTOM[name];
+    if (cus) {
+      let C = CUSTOM_C.get(cus);
+      if (!C) CUSTOM_C.set(cus, (C = compileCustom(cus)));
+      return C;
+    }
     if (!this.adjSet || !name) return null;
     let C = this.adjC.get(name);
     if (C === undefined) this.adjC.set(name, (C = compileAdjust(this.adjSet[name], !ONCE[name])));
@@ -4817,8 +4830,30 @@ export class OperatorFigure {
   }
   /** How much faster the clip playing runs for its adjustment (its length and speed). */
   adjK(a = this.current, name = this.shown) {
-    const C = this.adjSet && a ? this.adjOf(name) : null;
+    const C = (this.adjSet || CUSTOM[name]) && a ? this.adjOf(name) : null;
     return C ? compiledK(C, a.getClip().duration) : 1;
+  }
+  /**
+   * A custom clip's events as it passes them (ai/customAnims.js): each one to onClipEvent(ev,
+   * figure) (a sound, a footstep, a hit, a release); a release to onRelease(the right hand's world
+   * point, figure) as a grenade's is; while a hit's window is open, hitWindow is it (else null).
+   */
+  clipEvents() {
+    const a = this.current;
+    const E = a && this.adjOf(this.shown)?.events;
+    const u = a ? a.time / a.getClip().duration : 0;
+    const u0 = this.evU ?? -1;
+    this.evU = u;
+    this.hitWindow = null;
+    if (!E?.length) return;
+    for (const ev of E) {
+      if (ev.type === 'hit' && u >= ev.u && u <= ev.to) this.hitWindow = ev;
+      if (u === u0) continue;
+      const crossed = u0 < u ? ev.u > u0 && ev.u <= u : ev.u > u0 || ev.u <= u;
+      if (!crossed) continue;
+      this.onClipEvent?.(ev, this);
+      if (ev.type === 'release') this.onRelease?.(this.bones.handR.getWorldPosition(new THREE.Vector3()), this);
+    }
   }
   /** An eased clip: its rate where it is now (slow at its ends, quicker between; the same period). */
   easeAdjusted() {
@@ -4860,13 +4895,25 @@ export class OperatorFigure {
   play(name, o = {}) {
     if (this.shown === 'die' && name !== 'die' && !o.force) return this;
     this.switching = null;
+    // a custom clip (ai/customAnims.js): its base clip played under its keys; one that is gone: idle, said once
+    if (isCustomId(name) && !CUSTOM[name]) {
+      if (!MISSING.has(name)) console.warn(`operator: no clip ${name} (a custom animation not in this library): idle instead`);
+      MISSING.add(name);
+      name = 'idle';
+    }
+    const cus = CUSTOM[name];
     name = this.arrange(name);
     if (!name) return this;
     this.restyle();
-    const key = this.clipName(name);
+    const key = this.clipName(cus ? cus.base : name);
     const a = this.actions[key];
     if (!a) return this;
-    if (this.current === a && !ONCE[name] && !o.restart) return this;
+    if (this.current === a && this.shown === name && !ONCE[name] && !o.restart) return this;
+    if (cus) {
+      this.adjLayer ??= new AdjustLayer(this);
+      this.adjCustom = true;
+    }
+    this.evU = -1;
     // (adjusted: its blend in, or the blend out of the one it starts from; its loop; its length and speed)
     const C = this.adjSet ? this.adjOf(name) : null;
     const Cp = this.adjSet && this.current && this.current !== a ? this.adjOf(this.shown) : null;
@@ -4973,7 +5020,8 @@ export class OperatorFigure {
     if (this.adjLayer) this.adjLayer.restore();
     if (this.adjSet) this.easeAdjusted();
     this.mixer.update(dt);
-    if (this.adjSet || this.adjWatch) this.applyAdjust(dt);
+    if (this.adjSet || this.adjWatch || this.adjCustom) this.applyAdjust(dt);
+    if (CUSTOM[this.shown]) this.clipEvents();
     // upper-body twist towards the aim point while moving (not when it is behind: no spinning)
     let want = 0;
     if (this.aimAt && MOVING[this.state] && AIMING[this.shown]) {

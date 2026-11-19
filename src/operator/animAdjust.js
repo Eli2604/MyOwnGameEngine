@@ -285,9 +285,36 @@ const _qk = new THREE.Quaternion();
  */
 export function compileAdjust(adj, clipLoops = true) {
   if (!adj || isDefaultAdjust(adj)) return null;
-  const a = normalizeAdjust(adj);
+  return build(normalizeAdjust(adj), clipLoops);
+}
+/**
+ * A custom clip (ai/customAnims.js) compiled the same way, over the clip it plays on (its base):
+ * its length and loop, its bones' keys; and its own: the root moved and turned (root6: x, y, z,
+ * rx, ry, rz), the hands and feet keyed onto points (ikk: x, y, z, weight, figure space), its
+ * events (in order of their phase).
+ */
+export function compileCustom(c) {
+  const a = normalizeAdjust({ length: c.length, loop: c.loop ? 'loop' : 'once', blendIn: c.blendIn, blendOut: c.blendOut, bones: c.bones });
+  const C = build(a, !!c.loop);
+  C.custom = c;
+  C.events = (c.events ?? []).slice().sort((x, y) => x.u - y.u);
+  const v6 = [0, 0, 0, 0, 0, 0], v4 = [0, 0, 0, 0];
+  if (c.root?.length) {
+    C.root6 = new Float32Array((N + 1) * 6);
+    for (let i = 0; i <= N; i++) C.root6.set(evalKeys(c.root, i / N, C.loops, v6), i * 6);
+  }
+  C.ikk = [];
+  for (const [name, I] of Object.entries(c.ik ?? {})) {
+    if (!IK_TARGETS[name] || !I.keys?.length) continue;
+    const tab = new Float32Array((N + 1) * 4);
+    for (let i = 0; i <= N; i++) tab.set(evalKeys(I.keys, i / N, C.loops, v4), i * 4);
+    C.ikk.push({ name, bones: IK_TARGETS[name].bones, tab });
+  }
+  return C;
+}
+function build(a, clipLoops) {
   const loops = loopsOf(a, clipLoops);
-  const C = { a, loops, loop: a.loop, speed: a.speed, length: a.length, ease: a.ease, blendIn: a.blendIn, blendOut: a.blendOut, footLock: a.footLock, bones: [], root: null, ik: [], easeTab: null };
+  const C = { a, loops, loop: a.loop, speed: a.speed, length: a.length, ease: a.ease, blendIn: a.blendIn, blendOut: a.blendOut, footLock: a.footLock, bones: [], root: null, ik: [], easeTab: null, root6: null, ikk: null, events: null };
   const v = [0, 0, 0];
   for (const [name, B] of Object.entries(a.bones)) {
     let tab = null;
@@ -333,10 +360,10 @@ function sampleQuat(tab, u, out) {
   if (tab[o] * tab[o + 4] + tab[o + 1] * tab[o + 5] + tab[o + 2] * tab[o + 6] + tab[o + 3] * tab[o + 7] < 0) s = -1;
   return out.set(tab[o] + (s * tab[o + 4] - tab[o]) * t, tab[o + 1] + (s * tab[o + 5] - tab[o + 1]) * t, tab[o + 2] + (s * tab[o + 6] - tab[o + 2]) * t, tab[o + 3] + (s * tab[o + 7] - tab[o + 3]) * t).normalize();
 }
-function sampleVec(tab, u, out) {
+function sampleVec(tab, u, out, n = 3) {
   const f = clamp(u, 0, 1) * N, i = Math.min(N - 1, Math.floor(f)), t = f - i;
-  const o = i * 3;
-  for (let k = 0; k < 3; k++) out[k] = tab[o + k] + (tab[o + 3 + k] - tab[o + k]) * t;
+  const o = i * n;
+  for (let k = 0; k < n; k++) out[k] = tab[o + k] + (tab[o + n + k] - tab[o + k]) * t;
   return out;
 }
 
@@ -406,7 +433,7 @@ export function solveLimb(up, lo, end, T, pole) {
 /* ---------- laid over the figure each frame ---------- */
 const _q = new THREE.Quaternion(), _qm = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _ID = new THREE.Quaternion();
 const _X = new THREE.Vector3(1, 0, 0);
-const _v3 = [0, 0, 0];
+const _v3 = [0, 0, 0], _v4 = [0, 0, 0, 0], _v6 = [0, 0, 0, 0, 0, 0];
 const _T = new THREE.Vector3(), _F = new THREE.Vector3(), _L = new THREE.Vector3(), _H = new THREE.Vector3(), _O = new THREE.Vector3();
 const _gq = new THREE.Quaternion();
 const _q1 = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
@@ -441,6 +468,7 @@ export class AdjustLayer {
       this.reach[k] = 0;
     }
     this.watch = false; // (the editor's: keep the ends' points every frame)
+    this.rootMotion = new THREE.Vector3(); // (a custom clip's root offset now, figure space)
   }
   /** The bones as the mixer left them (the pose before this layer: the editor's ghost). */
   restore() {
@@ -474,6 +502,7 @@ export class AdjustLayer {
   apply(dt, entries, n = entries.length) {
     const B = this.fig.bones, g = this.fig.group;
     let any = false, lock = 0, ik = false;
+    this.rootMotion.set(0, 0, 0);
     for (let k = 0; k < n; k++) {
       const [C, act, w] = entries[k];
       if (!C || !act || w <= 0) continue;
@@ -507,7 +536,16 @@ export class AdjustLayer {
         hp.x += _v3[2] * w;
         if (_v3[1]) B.spine.quaternion.premultiply(_q.setFromAxisAngle(_X, _v3[1] * w));
       }
-      if (C.ik.length) ik = true;
+      // (a custom clip's root: the hips moved and turned, figure space; kept for whoever moves him: rootMotion)
+      if (C.root6) {
+        sampleVec(C.root6, u, _v6, 6);
+        B.hips.position.x += _v6[0] * w;
+        B.hips.position.y += _v6[1] * w;
+        B.hips.position.z += _v6[2] * w;
+        this.rootMotion.set(_v6[0] * w, _v6[1] * w, _v6[2] * w);
+        if (_v6[3] || _v6[4] || _v6[5]) B.hips.quaternion.premultiply(_q.setFromEuler(_e.set(_v6[3] * w, _v6[4] * w, _v6[5] * w, 'YXZ')));
+      }
+      if (C.ik.length || C.ikk?.length) ik = true;
       if (C.footLock) lock = Math.max(lock, w);
     }
     if (!any && !this.watch) return false;
@@ -547,6 +585,28 @@ export class AdjustLayer {
         }
         if (this.watch) this.targets[e.name].copy(_T);
       }
+      // a custom clip's keyed ends: the hand or foot on its point (figure space) at its weight
+      if (C.ikk)
+        for (const e of C.ikk) {
+          const act = entries[k][1];
+          sampleVec(e.tab, clamp(act.time / act.getClip().duration, 0, 1), _v4, 4);
+          const wt = w0 * _v4[3];
+          if (wt <= 0) continue;
+          const up = B[e.bones[0]], lo = B[e.bones[1]], end = B[e.bones[2]];
+          _T.set(_v4[0], _v4[1], _v4[2]);
+          g.localToWorld(_T);
+          _q1.copy(up.quaternion);
+          _q2.copy(lo.quaternion);
+          this.reach[e.name] = solveLimb(up, lo, end, _T, null);
+          if (wt < 1) {
+            _qa.copy(up.quaternion);
+            up.quaternion.copy(_q1).slerp(_qa, wt);
+            _qa.copy(lo.quaternion);
+            lo.quaternion.copy(_q2).slerp(_qa, wt);
+            up.updateMatrixWorld(true);
+          }
+          if (this.watch) this.targets[e.name].copy(_T);
+        }
     }
     // (the feet: locked; or only watched, for the editor's slide)
     if (lock > 0 || this.watch) this.lockFeet(dt, lock);
