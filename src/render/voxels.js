@@ -6,6 +6,7 @@ import { addPatterns, PATTERN_OF_MAT, PATTERN_UNIFORMS } from './patterns.js';
 import { blackbody, heatmap } from './colors.js';
 import { HEAT_KIND, TINT_FROM, heatTint, GLOW_EPS, GLOW_OX } from './heatColor.js';
 import { addUnderwater } from './waterSurface.js';
+import { AB } from '../sim/activity.js';
 
 /**
  * Renders the surface voxels of the world as one InstancedMesh. Geometry is
@@ -147,10 +148,32 @@ export class VoxelRenderer {
     const glow = this.glowAttr.array;
     const vis = this.visible;
     const wet = this.wetAttr.array;
+    // (only the voxels of the awake blocks shaded again, sim/activity.js: a sleeping one is as it
+    // was; all of them after a rebuild or a change of mode. And sent to the GPU only if any
+    // changed: the three buffers of every voxel went up every frame)
+    const act = w.blockAct;
+    const full = !act || !w.blockDim || this.shadedVersion !== this.version || this.shadedMode !== this.mode || !(w.asleep > 0);
+    const [bx, by] = w.blockDim ?? [0, 0];
+    const V = 2 * AB;
+    const { nx, ny } = w;
+    let changed = full;
     for (let k = 0; k < this.count; k++) {
-      shadeVoxel(w, vis[k], time, this.mode, col, glow, k * 3);
+      const i = vis[k];
+      if (!full) {
+        const x = i % nx;
+        const rr = (i - x) / nx;
+        const y = rr % ny;
+        if (!act[((x / V) | 0) + bx * (((y / V) | 0) + by * (((rr - y) / ny / V) | 0))]) continue;
+      }
+      const o = k * 3;
+      const c0 = col[o], c1 = col[o + 1], c2 = col[o + 2], g0 = glow[o], g1 = glow[o + 1], g2 = glow[o + 2], w0 = wet[k];
+      shadeVoxel(w, i, time, this.mode, col, glow, o);
       wet[k] = SHADE_OUT.wet;
+      if (!changed && (col[o] !== c0 || col[o + 1] !== c1 || col[o + 2] !== c2 || glow[o] !== g0 || glow[o + 1] !== g1 || glow[o + 2] !== g2 || wet[k] !== w0)) changed = true;
     }
+    this.shadedVersion = this.version;
+    this.shadedMode = this.mode;
+    if (!changed) return;
     this.wetAttr.needsUpdate = true;
     this.mesh.instanceColor.needsUpdate = true;
     this.glowAttr.needsUpdate = true;
