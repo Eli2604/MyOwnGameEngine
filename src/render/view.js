@@ -381,7 +381,8 @@ export class View {
     this.farBase = Math.max(diag * 30, (this.ocean.extent ?? 0) * 2.6);
     this.camera.far = this.farBase;
     this.camera.updateProjectionMatrix();
-    const target = new THREE.Vector3(sx / 2, sy * 0.22, sz / 2);
+    // (what the camera looks at: the scene's view.target, set by main.js as viewTarget; else the box's middle)
+    const target = this.viewTarget ? new THREE.Vector3(...this.viewTarget) : new THREE.Vector3(sx / 2, sy * 0.22, sz / 2);
     const sameSize = this.lastSize && this.lastSize.every((v, k) => Math.abs(v - world.size[k]) < 1e-6);
     this.lastSize = world.size.slice();
     if (!(keepCamera && sameSize)) this.placeCamera(target, cameraOffset);

@@ -521,6 +521,7 @@ function colossusPlace() {
   const P = COLOSSUS;
   const S = COLOSSUS_SITE;
   const sea = SEA_Y - P.origin[1]; // (the still sea's level in its frame: 9.25 m)
+  const seaO = sea - P.h; // (in its objects' frame: theirs starts a voxel up, over the place's floor layer)
   const [sx, sz] = local(P, ...S.statue);
   const [lx] = local(P, S.landing, S.axis);
   const [bx] = local(P, S.shore + 3, S.axis);
@@ -536,9 +537,9 @@ function colossusPlace() {
     objects: [
       landOf(P),
       // the giant on its rock, facing the shore (its torch a beacon over the sea)
-      { type: 'seaColossus', params: { sea, bed: S.bed, rock: S.rock }, x: sx, z: sz, y: 0 },
+      { type: 'seaColossus', params: { sea: seaO, bed: S.bed, rock: S.rock }, x: sx, z: sz, y: 0 },
       // the causeway from the landing on the rock back to the beach, along the spur
-      { type: 'causeway', params: { length: S.shore - S.landing, sea }, x: lx, z: sz, y: 0 },
+      { type: 'causeway', params: { length: S.shore - S.landing, sea: seaO }, x: lx, z: sz, y: 0 },
       // the waystone at its head on the beach (where you come ashore here), the path back up the point
       at(P, S.shore + 3, S.axis - 2.4, { type: 'waystone', params: { label: 'Waystone: the causeway out to the colossus', facing: 180 } }),
       sign(P, [82.6, S.axis + 2], 'greatForest', 'Path: back up the point into the great forest', [-1.6, 0], 180),
