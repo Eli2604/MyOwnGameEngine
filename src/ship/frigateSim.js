@@ -35,7 +35,8 @@ import { rot, waveHeight } from '../sim/buoyancy.js';
  *   steer(heading | null)            the helmsman holding a heading (rad, as `heading`), or not
  *   letGo(anchorId, { scope })       the anchor dropped, its cable veered to scope (m) once it holds
  *   veer(anchorId, length)           more cable out (or less: then weigh)
- *   weigh(anchorId, rate)            the capstan turned at rate (rad/s; 0 stops): the cable hauled in
+ *   weigh(anchorId, rate, maxTorque) the capstan turned at rate (rad/s; 0 stops): the cable hauled
+ *                                    in, unless it asks more torque than the men give (it stands)
  *   gun drill (guns.js): openPort, closePort, runIn, runOut, sponge, loadCartridge, loadWad,
  *                                    loadShot, ram, prime, elevate, fire(gunId, linstock)
  * State: ship.state { speed (m/s), knots, heading (rad), course, heel, pitch, leeway (rad), twa,
@@ -251,10 +252,11 @@ export class Frigate {
   }
 
   /** The capstan turned at rate (rad/s, the men at its bars): the anchor's cable hauled in. 0: stop (the pawls hold it). */
-  weigh(anchorId, rate) {
+  weigh(anchorId, rate, maxTorque = Infinity) {
     const a = this.anchors[anchorId];
     if (!a) return false;
     a.hauling = Math.max(0, rate);
+    a.maxTorque = maxTorque;
     this.capstan.pawls = true;
     this.capstan.bars = true;
     if (rate > 0) a.scope = 0;
@@ -279,7 +281,12 @@ export class Frigate {
   ram(id) { return this.gunStep('ram', id); }
   prime(id) { return this.gunStep('prime', id); }
   elevate(id, rad) { return this.gunStep('elevate', id, rad); }
-  fire(id, linstock) { return this.gunStep('fire', id, linstock); }
+  fire(id, linstock) {
+    const r = this.gunStep('fire', id, linstock);
+    // (the priming flashes at the vent: a puff of smoke up out of the touch-hole)
+    if (r.ok) this.emit('vent', this.toWorld(gunsMod.ventOf(this.guns[id])), { gun: id });
+    return r;
+  }
   /** The vent (touch-hole) of a gun, ship frame: where the match goes. */
   vent(id) { return this.guns[id] ? gunsMod.ventOf(this.guns[id]) : null; }
 
@@ -387,9 +394,6 @@ export class Frigate {
     // the guns and their shot
     for (const gg of Object.values(this.guns)) {
       const r = gunsMod.stepGun(gg, dt);
-      for (const e of gg.events) {
-        if (e.kind === 'vent') this.emit('vent', this.toWorld(e.p), { gun: gg.id });
-      }
       if (r) {
         const pW = this.toWorld(r.shot.p);
         const dW = mulv(b.R, r.shot.dir);
@@ -440,15 +444,19 @@ export class Frigate {
     const cap = this.capstan;
     if (a.hauling > 0 && a.state !== 'stowed') {
       // heaving in: the capstan's rate; the cable in by the drum's girth a turn
-      const dIn = Math.min(a.out, ((a.hauling * cap.def.haulPerTurn) / (2 * Math.PI)) * dt);
+      // (the men at the bars push only so hard: past what they can give, the capstan stands, held by its pawls)
+      const need = a.tension * (cap.def.drum.radius + 0.085);
+      const dIn = need > (a.maxTorque ?? Infinity) ? 0 : Math.min(a.out, ((a.hauling * cap.def.haulPerTurn) / (2 * Math.PI)) * dt);
+      cap.stalled = dIn === 0 && a.out > 0;
       a.out -= dIn;
+      a.haulSpeed = dIn / dt;
       turnCapstan(cap, dIn, dt, a.tension);
       for (const e of cap.events) this.emit('pawl', this.toWorld(cap.def.at), { n: e.n });
       if (a.state === 'stowed') {
         a.hauling = 0;
         cap.rate = 0;
       }
-    } else if (a.payRate > 0) {
+    } else if ((a.haulSpeed = 0) || a.payRate > 0) {
       // veering: the cable running out turns the capstan backwards, its pawls off
       cap.pawls = false;
       turnCapstan(cap, -a.payRate * dt, dt, 0);

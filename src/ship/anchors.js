@@ -33,6 +33,7 @@ export const ANCHOR = {
   payRate: 1.2, // m/s: veering cable at the bitts (letting it run to the scope asked)
   pawlTeeth: 8, // clicks a turn
   breakOut: 1.6, // the anchor's weight times this lifts it out of the bottom
+  damp: 8e5, // N·s/m: the taut cable's damping
 };
 const GRAV = 9.81;
 const RHO = 1025;
@@ -196,8 +197,13 @@ export function stepAnchor(a, dt, { hawse, hawseV, cathead, floor, level, cap })
     a.tension = c.T;
     a.onBottom = c.lying;
     const ux = X > 1e-6 ? (a.p[0] - hawse[0]) / X : 0, uz = X > 1e-6 ? (a.p[2] - hawse[2]) / X : 0;
-    F[0] = c.H * ux;
-    F[2] = c.H * uz;
+    // (a cable coming taut is no spring that throws her about: its hemp and the water it moves through damp it)
+    // (the rate the cable stretches: the hawse going away from the anchor, the cable hauled in at the capstan)
+    const vAway = -(hawseV[0] * ux + hawseV[2] * uz) + (a.haulSpeed ?? 0) - (a.payRate ?? 0);
+    const Hd = Math.max(0, c.H + ANCHOR.damp * Math.min(1, c.H / 1e5) * vAway);
+    a.H = Hd;
+    F[0] = Hd * ux;
+    F[2] = Hd * uz;
     F[1] = -c.V;
     // the anchor holds what it is dug in for; pulled harder, it drags (towards the ship), bedding itself in
     a.hold = W * GRAV * (ANCHOR.holdOnBottom + (ANCHOR.holdDug - ANCHOR.holdOnBottom) * a.dug);
