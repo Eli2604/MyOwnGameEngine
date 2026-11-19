@@ -2,7 +2,7 @@ import { scatter, hasVegetation, patchInside, VEG_KEYS } from './vegetation.js';
 import { areaInside, resolveArea, areaRadius } from './terrain.js';
 import { layerVegetation } from './terrainLayer.js';
 import { MAT, materialId } from '../sim/materials.js';
-import { World, hash3 } from '../sim/world.js';
+import { World, hash3, F_ANCHOR } from '../sim/world.js';
 import { MODELS, resolveParams } from './index.js';
 import { waterSurfaceAt } from '../sim/stirrers.js';
 import { resolveTree, rotationMatrix } from './composite.js';
@@ -259,10 +259,38 @@ export function buildScene(scene) {
       return world.origins[oi][1];
     },
   });
+  anchorCutTrees(world);
   world.objectTree = tree.map(({ path, depth, parent, end, rec, pose }) => ({ path, depth, parent, end, rec, pose }));
   if (scene.within) for (const pt of world.portals) if (pt.to === '..') pt.to = scene.within;
   world.rebuildLists();
   return { world, ignitions, spawn };
+}
+
+/**
+ * A tree whose crown reaches over the world's side or top is cut there: the part of it outside
+ * still holds what is inside (the world is a window of a larger land). Its voxels on the world's
+ * bounds are anchored, so a crown piece whose branch runs outside does not come loose and fall
+ * at the start.
+ */
+function anchorCutTrees(world) {
+  if (!world.trees?.length) return;
+  const owners = new Set(world.trees.map((t) => t.owner));
+  const { nx, ny, nz, mat, owner, flags } = world;
+  const at = (x, y, z) => {
+    const i = x + nx * (y + ny * z);
+    if (mat[i] && owners.has(owner[i])) flags[i] |= F_ANCHOR;
+  };
+  for (let z = 0; z < nz; z++)
+    for (let y = 1; y < ny; y++) {
+      at(0, y, z);
+      at(nx - 1, y, z);
+    }
+  for (let x = 0; x < nx; x++)
+    for (let y = 1; y < ny; y++) {
+      at(x, y, 0);
+      at(x, y, nz - 1);
+    }
+  for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) at(x, ny - 1, z);
 }
 
 // (the rotation of a scene object: models/composite.js, which places objects in objects)
@@ -289,13 +317,26 @@ export function placeObject(world, obj, ownerIndex = -1) {
   if (obj.y === 'auto') {
     const cx = Math.min(world.nx - 1, Math.max(0, Math.floor(ox / h)));
     const cz = Math.min(world.nz - 1, Math.max(0, Math.floor(oz / h)));
+    // (not on a tree's crown or trunk: a tree put under another's canopy stood on its leaves, and
+    // the great forest's crowns were stacked up to the world's top, where they hung loose and fell)
+    const nt = world.trees?.length ?? 0;
+    if (nt && world.treeOwnerSet?.n !== nt) world.treeOwnerSet = { n: nt, set: new Set(world.trees.map((t) => t.owner)) };
+    const trees = nt ? world.treeOwnerSet.set : null;
+    let lowestTree = -1; // (a tree's voxels put where the ground was: it stands on what was under them)
+    let found = false;
     for (let y = world.ny - 1; y > 0; y--) {
-      const m = world.mat[world.idx(cx, y, cz)];
-      if (m && m !== MAT.water) {
-        oy = (y + 1) * h;
-        break;
+      const i = world.idx(cx, y, cz);
+      const m = world.mat[i];
+      if (!m || m === MAT.water) continue;
+      if (trees && trees.has(world.owner[i])) {
+        lowestTree = y;
+        continue;
       }
+      oy = (y + 1) * h;
+      found = true;
+      break;
     }
+    if (!found && lowestTree > 0) oy = lowestTree * h;
   }
   const rot = ((obj.rotation ?? 0) * Math.PI) / 180;
   // turned about the vertical (rotation), optionally tilted (tiltX, tiltZ: degrees, applied in

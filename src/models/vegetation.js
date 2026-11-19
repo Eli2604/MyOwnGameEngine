@@ -81,7 +81,9 @@ export function scatter(v0, inside, box, at, opts = {}) {
     for (let z = z0 + cell / 2; z < z1; z += cell)
       for (let x = x0 + cell / 2; x < x1; x += cell) {
         const px = x + (r() - 0.5) * cell * 0.9, pz = z + (r() - 0.5) * cell * 0.9;
-        if (!inside(px, pz) || out.length >= max) continue;
+        // (not past the box: the jitter of a sparse grid put trees outside the world, their crowns
+        // cut off at its edge and hanging there loose)
+        if (px < x0 || px > x1 || pz < z0 || pz > z1 || !inside(px, pz) || out.length >= max) continue;
         fn(px, pz, r);
       }
   };
