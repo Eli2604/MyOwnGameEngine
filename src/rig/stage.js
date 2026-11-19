@@ -48,7 +48,8 @@ import { recoilSpec, GUNS } from '../ai/recoil.js';
 import { HANDLING, PRIMARIES, whyNot, carried } from '../ai/weapons.js';
 import { whyNot as skillWhyNot, presetTree } from '../ai/skills.js';
 import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit } from '../ai/archetypes.js';
-import { mountSkillTree } from '../editor/skillTree.js';
+import { openSkillsOverlay, openAnimsOverlay, drawTreeSummary } from './overlays.js';
+import { animationGroups } from '../editor/animations.js';
 import { SKILL, SKILL_INFO } from '../ai/soldier.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY as KIT_PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, fullKit, kitMass, mobility, loadSummary, diveStowage } from '../ai/loadout.js';
 import { diveSummary } from '../ai/dive.js';
@@ -85,6 +86,9 @@ const CSS = `
 .rigst .tabs button{padding:6px 4px;font-size:13px}
 .rigst .sl.ag{grid-template-columns:1.2fr 1fr}.rigst .sl.ag input[type=text],.rigst .sl.ag select{width:100%}.rigst .ag-lib{display:flex;gap:6px;align-items:center}.rigst .ag-lib span{flex:1;font-size:12px}
 .rigst .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.rigst button.big{padding:11px 12px;font-size:16px;background:var(--accent);color:#1d1f18;border-color:var(--accent);font-weight:600}
+.rigst .sumbox{display:grid;grid-template-columns:1fr auto;gap:3px 10px;font-size:13px;color:var(--muted)}
+.rigst .sumbox b{color:var(--ink);font-weight:500}.rigst .sumbox .t{grid-column:1/3;color:var(--ink);font-family:var(--display);letter-spacing:.06em;text-transform:uppercase}
 .rigst .grid button{padding:6px 4px;font-size:13px}
 .rigst .row{display:flex;flex-wrap:wrap;gap:6px}
 .rigst section{display:grid;gap:10px}
@@ -159,26 +163,17 @@ const HTML = `
     <div class="row"><button data-id="tgFlameTr" type="button" aria-pressed="false">Flame trooper (R2)</button><button data-id="tgUav" type="button" aria-pressed="false">Drone operator</button></div>
   </div>
   <div class="tabs" role="tablist" data-id="tabs">
+    <button type="button" role="tab" data-tab="agent" title="The agent as one definition: name, kind, skills, gear, clothing and looks; the library; the squad designer">Agent</button>
+    <button type="button" role="tab" data-tab="skills">Skills</button>
+    <button type="button" role="tab" data-tab="gear">Gear</button>
     <button type="button" role="tab" data-tab="anim" class="on">Animate</button>
     <button type="button" role="tab" data-tab="hit">Hit areas</button>
-    <button type="button" role="tab" data-tab="gear">Gear</button>
-    <button type="button" role="tab" data-tab="skills">Skills</button>
-    <button type="button" role="tab" data-tab="agent">Agent</button>
   </div>
   <section data-pane="agent" hidden><div data-id="agentPanel"></div></section>
 
   <section data-pane="anim">
-    <div class="grid" data-id="anims"></div>
-    <div class="lab">Parkour (over its own wall or ledge)</div>
-    <div class="grid" data-id="pkActs"></div>
-    <div class="lab">Evade (combat rolls: out of a line of fire, a grenade, a dive)</div>
-    <div class="grid" data-id="evActs"></div>
-    <div class="lab">Casualty (a man down, dragged out, first aid, cover fire)</div>
-    <div class="grid" data-id="casActs"></div>
-    <div class="lab">Hand-to-hand (boxing and judo: strikes, kicks, defence, the clinch, throws with a partner)</div>
-    <div class="grid" data-id="melActs"></div>
-    <div class="lab">Peek (over a low wall, round a corner, slicing the pie; the hand torch, with a hand free)</div>
-    <div class="grid" data-id="peekActs"></div>
+    <div class="sumbox" data-id="animSum" aria-live="polite"></div>
+    <button type="button" class="big" data-id="openAnims" title="Every clip, in groups as the skill tree is, beside the figure: a card plays it on him; one his skills or gear rule out is greyed, with why">🎬 Open animations</button>
     <label class="sl"><span>Obstacle</span><input type="range" data-id="pkH" min="0.45" max="3.3" step="0.05" value="0.9"><output data-id="pkHo">0.90 m</output></label>
     <div class="row">
       <button data-id="tgAll" type="button" aria-pressed="false">Apply to all</button>
@@ -207,8 +202,9 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
 
   <section data-pane="skills" hidden>
     <label class="sl"><span>Deployed as</span><select data-id="archSel" style="grid-column:2/4" aria-label="Deployed as"></select></label>
-    <div data-id="skillTree" style="color:var(--ink, #ddd)"></div>
-    <p class="hint" data-id="skillHint">The selected human's skill tree (ai/skills.js). Click a discipline to open it, a node to learn it or forget it (and what needs it). What he has not learnt is greyed out on the Animate tab, and the AI does not do it. A soldier with no tree of his own can do everything.</p>
+    <div class="sumbox" data-id="skillSum" aria-live="polite"></div>
+    <button type="button" class="big" data-id="openTree" title="The full-size tree beside the figure: click a discipline to open it, a skill to learn or forget it (he shows its act)">🌳 Open skill tree</button>
+    <p class="hint" data-id="skillHint">The selected human's skill tree (ai/skills.js), opened full size beside him. What he has not learnt is greyed out in the animations, and the AI does not do it. A soldier with no tree of his own can do everything.</p>
     <button type="button" data-id="skillReset">Reset to the preset for his archetype and experience</button>
   </section>
 
@@ -541,6 +537,8 @@ export function mountRig(root, opts = {}) {
       // what he is deployed as and has learnt (the Skills tab: ai/archetypes.js, ai/skills.js)
       f.skills = this.skills ?? undefined;
       if (this.archetype) f.setOutfit(ARCHETYPES[this.archetype].outfit);
+      // his looks (the Agent tab: hair, skin, tattoos, chains, a rope coil), over the outfit
+      if (this.looks) f.setLooks(this.looks);
       scene.add(f.group);
       old?.dispose();
     }
@@ -1097,28 +1095,62 @@ export function mountRig(root, opts = {}) {
     const slow = Object.entries(H.moves).filter(([, v]) => typeof v === 'number').map(([k, v]) => (k === 'drop' ? `drops up to ${v} m` : ['sprint', 'walk', 'crawl'].includes(k) ? `${k} ×${v}` : `${LABELS[k] ?? k} ×${v} slower`));
     $('handlingInfo').textContent = `${H.label}, ${H.mass} kg. Grip: ${H.grip}. Carry: ${H.carry}; aim: ${H.aim}.` + (no.length ? ` Not with it: ${no.join(', ')}.` : ' Every move allowed.') + (slow.length ? ` ${slow.join('; ')}.` : '');
   }
-  /* ================= the Skills tab: deployed as, the skill tree ================= */
+  /* ================= the Skills tab: deployed as, the tree in a few lines, the full tree in an overlay ================= */
   const archSel = $('archSel');
   for (const k of ARCHETYPE_KEYS) archSel.appendChild(Object.assign(document.createElement('option'), { value: k, textContent: ARCHETYPES[k].label }));
-  /** (hoisted: the selection's refresh may come before the tree is drawn) */
+  /** (hoisted: the selection's refresh may come before the tree is drawn; onChange runs a few times a second: redrawn only when what they show has changed) */
   function refreshTree() {
-    refreshTree.ui?.refresh();
+    const e = selected;
+    const key = e ? JSON.stringify([soldiers.indexOf(e), e.skills ?? null, e.archetype ?? 'soldier', e.kit ?? null, e.loadout, e.fig?.handling, !!e.d?.dead]) : '';
+    if (key === refreshTree.key) return drawAnimNow(e);
+    refreshTree.key = key;
+    drawTreeSummary($('skillSum'), e);
+    skillsOv?.refresh();
+    animsOv?.ui?.refresh();
+    drawAnimSummary();
+    agentUI?.refreshSummary?.();
   }
-  refreshTree.ui = mountSkillTree($('skillTree'), {
-    getTree: () => selected?.skills ?? null,
-    setTree: (ids) => {
-      if (!selected) return;
-      selected.skills = ids;
-      selected.fig.skills = ids;
-      onChange();
+  /** The Animate tab's "now playing" line (it changes as he plays). */
+  function drawAnimNow(e) {
+    const t = $('animSum')?.querySelector('.t');
+    if (t && e?.fig) t.textContent = `Now: ${LABELS[e.fig.shown] ?? e.fig.shown ?? '–'}`;
+  }
+  /**
+   * The overlays open beside the figure (rig/overlays.js, docked left): the view's picture moved
+   * over to the free part on the right (the camera's view offset), so he stays in the middle of
+   * what is left of it, live, as he plays what is clicked.
+   */
+  // eslint-disable-next-line no-var
+  var viewShift = 0, skillsOv = null, animsOv = null;
+  const docked = (onClose) => ({
+    onOpen: (ov) => {
+      viewShift = ov.panel.getBoundingClientRect().right;
+      resize();
     },
-    archetype: () => selected?.archetype ?? 'soldier',
-    onPreview: (act) => {
-      if (selected && LABELS[act] && selected.fig.allows(act)) selected.play(act);
+    onClose: () => {
+      viewShift = 0;
+      resize();
+      onClose();
     },
   });
-  // the Agent tab (rig/agentPanel.js): the selected human as an agent: name, kind, looks; the library; the squad designer
-  mountAgentPanel($('agentPanel'), {
+  /** The full-size skill tree of the selected human, beside him: a skill clicked is learnt or forgotten, and he shows its act. */
+  function openSkills() {
+    if (!selected) return null;
+    const e = selected;
+    skillsOv = openSkillsOverlay(e, {
+      setTree: () => onChange(),
+      onPreview: (act) => {
+        if (LABELS[act] && e.fig.allows(act)) e.play(act);
+      },
+      ...docked(() => (skillsOv = null)),
+    });
+    return skillsOv;
+  }
+  $('openTree').onclick = openSkills;
+  // the Agent tab (rig/agentPanel.js): the selected human as one agent: name, kind, skills, gear, clothing and looks; the library; the squad designer
+  // eslint-disable-next-line no-var
+  var agentUI = null;
+  agentUI = mountAgentPanel($('agentPanel'), {
     selected: () => selected,
     reload: (e) => {
       const lo = e.kit?.primary === 'none' ? 'unarmed' : 'rifle';
@@ -1126,7 +1158,30 @@ export function mountRig(root, opts = {}) {
       else e.makeFigure();
       onChange();
     },
-    placeSquad: (node) => opts.placeSquad?.(node),
+    placeSquad: opts.placeSquad ? (node) => opts.placeSquad(node) : null,
+    openSkills,
+    openAnims,
+    treeSummary: (el) => drawTreeSummary(el, selected),
+    archetypes: ARCHETYPE_KEYS.map((k) => [k, ARCHETYPES[k].label]),
+    deployAs: (k) => selected && deployAs(selected, k),
+    primaries: [...PRIMARIES.map((k) => [k, HANDLING[k].label])],
+    primary: () => (selected ? (selected.loadout === 'torch' || selected.loadout === 'unarmed' ? selected.loadout : selected.fig.primaryKind) : 'rifle'),
+    setPrimary: (k) => {
+      $('primarySel').value = k;
+      $('primarySel').onchange();
+    },
+    sidearms: Object.keys(SIDEARM).map((k) => [k, SIDEARM[k].label]),
+    sidearm: () => (selected ? currentKit(selected).sidearm : 'none'),
+    setSidearm: (k) => {
+      for (const t of gearTargets()) wearKit(t, { ...currentKit(t), sidearm: k });
+      onChange();
+    },
+    setLooks: (L) => {
+      // (kept on him: a new figure, after a change of loadout or of what he is deployed as, wears them too)
+      if (!selected) return;
+      selected.looks = L;
+      selected.fig.setLooks?.(L);
+    },
   });
   /** Deploy the selected human as an archetype: its kit, its outfit, its preset tree. */
   function deployAs(e, key) {
@@ -1152,45 +1207,65 @@ export function mountRig(root, opts = {}) {
   $$('.tabs button').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
   /** The tab as if clicked. */
   const clickTab = (t) => root.querySelector(`.tabs button[data-tab="${t}"]`)?.click();
-  const animBox = $('anims');
+  /* ================= the animations: in groups as the skill tree is (editor/animations.js), cards in an overlay beside him ================= */
   let pkHeight = null; // the Obstacle slider (null: each act's own default)
-  Object.keys(LABELS).forEach((k) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = LABELS[k];
-    b.dataset.a = k;
-    if (k === 'hit' || k === 'die') b.classList.add('warn');
-    b.onclick = () => {
+  /** Play clip k on the selected man (or on all of them: Apply to all), as its card says. */
+  function playAct(k) {
+    if (PEEK_ACTS[k]?.torch) {
+      // the torch only with a hand free (the knife, a pistol, bare hands): ai/flashlight.js
       for (const e of allMode ? soldiers : [selected]) {
-        if (!e) continue;
-        if (k === 'hit') e.damage(e.hp > 25 ? 25 : 0);
-        else if (k === 'die') e.damage(e.hp);
-        else e.play(k);
-      }
-      onChange();
-    };
-    if (k === 'dragged' || k.endsWith('_d')) return; // (the other man's half of a pair: shown with the act)
-    if (PEEK_ACTS[k]?.torch)
-      b.onclick = () => {
-        // the torch only with a hand free (the knife, a pistol, bare hands): ai/flashlight.js
-        for (const e of allMode ? soldiers : [selected]) {
-          if (!e || e.d.dead) continue;
-          const s = lightSource({ handling: e.fig.handling, weaponLight: false });
-          if (k === 'drawTorch' && s.src !== 'hand') {
-            toast(`${e.name}: ${s.why}`);
-            continue;
-          }
-          e.fig.drawTorch(k === 'drawTorch');
-          e.fig.setTorch(k === 'drawTorch', k === 'drawTorch', $('torchGrip').value);
+        if (!e || e.d.dead) continue;
+        const s = lightSource({ handling: e.fig.handling, weaponLight: false });
+        if (k === 'drawTorch' && s.src !== 'hand') {
+          toast(`${e.name}: ${s.why}`);
+          continue;
         }
-        onChange();
-      };
-    (PARKOUR_ACTS[k] ? $('pkActs') : EVADE_ACTS[k] ? $('evActs') : CASUALTY_ACTS[k] ? $('casActs') : MELEE_ACTS[k] ? $('melActs') : PEEK_ACTS[k] ? $('peekActs') : animBox).appendChild(b);
-  });
+        e.fig.drawTorch(k === 'drawTorch');
+        e.fig.setTorch(k === 'drawTorch', k === 'drawTorch', $('torchGrip').value);
+      }
+      return onChange();
+    }
+    pkShow(k);
+    for (const e of allMode ? soldiers : [selected]) {
+      if (!e) continue;
+      if (k === 'hit') e.damage(e.hp > 25 ? 25 : 0);
+      else if (k === 'die') e.damage(e.hp);
+      else e.play(k);
+    }
+    onChange();
+  }
+  /** The selected human as an agent for the animations (editor/animations.js clipAllowed): his kind, tree and kit. */
+  function animAgent(e = selected) {
+    return { kind: 'human', skills: e?.skills ?? null, kit: e ? currentKit(e) : {} };
+  }
+  /** What the figure itself rules out (the weapon in his hands, his tree: ai/weapons.js, ai/skills.js), with why. */
+  function figCheck(id) {
+    const e = selected;
+    if (!e || !LABELS[id] || e.fig.allows(id)) return null;
+    return { allowed: false, why: String(skillWhyNot({ handling: e.fig.handling, skills: e.fig.skills }, id) || whyNot(e.fig.handling, id) || 'not with what he holds').replace(/^Not with/, 'not with') };
+  }
+  /** The Animate tab's lines: per group, how many of its clips he can play now. */
+  function drawAnimSummary() {
+    const el = $('animSum');
+    if (!el || !selected?.fig) return;
+    const t = Object.assign(document.createElement('div'), { className: 't', textContent: `Now: ${LABELS[selected.fig.shown] ?? selected.fig.shown ?? '–'}` });
+    el.replaceChildren(t, ...animationGroups(animAgent()).flatMap((g) => {
+      const ok = g.clips.filter((c) => c.allowed && !figCheck(c.id)).length;
+      return [Object.assign(document.createElement('span'), { textContent: g.group }), Object.assign(document.createElement('b'), { textContent: `${ok} / ${g.clips.length}` })];
+    }));
+  }
+  /** The animations overlay beside him: the groups of cards; a card plays it on him; greyed, with why, what he cannot do. */
+  function openAnims() {
+    if (!selected) return null;
+    const e = selected;
+    animsOv = openAnimsOverlay(e, { agent: () => animAgent(e), check: figCheck, play: playAct, ...docked(() => (animsOv = null)) });
+    return animsOv;
+  }
+  $('openAnims').onclick = openAnims;
   // the Obstacle slider: the selected act's range; moving it replays the act over the new height
   let pkLast = null;
   const pkSlider = $('pkH');
-  const pkShow = (k) => {
+  function pkShow(k) {
     const a = PARKOUR_ACTS[k];
     if (!a) return;
     pkLast = k;
@@ -1199,8 +1274,7 @@ export function mountRig(root, opts = {}) {
     const h = parkourHeight(k, pkHeight);
     pkSlider.value = h;
     $('pkHo').textContent = h.toFixed(2) + ' m';
-  };
-  $('pkActs').addEventListener('click', (ev) => pkShow(ev.target.dataset?.a), true);
+  }
   pkSlider.oninput = () => {
     pkHeight = +pkSlider.value;
     $('pkHo').textContent = pkHeight.toFixed(2) + ' m';
@@ -1477,6 +1551,8 @@ export function mountRig(root, opts = {}) {
         e.skills = m.skills ?? null;
         e.fig.skills = e.skills ?? undefined;
         e.fig.setOutfit(ARCHETYPES[e.archetype].outfit);
+        e.looks = m.looks ?? null;
+        if (e.looks) e.fig.setLooks(e.looks);
       }
     });
     const ms = $('memberSel');
@@ -1872,6 +1948,9 @@ export function mountRig(root, opts = {}) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = w / h < 0.8 ? 52 : 36;
+    // an overlay docked on the left (openDocked): the picture moved over to the free part on its right
+    if (viewShift > 0 && viewShift < w - 120) camera.setViewOffset(w, h, -viewShift / 2, 0, w, h);
+    else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
   if (qs.get('nopanel')) {

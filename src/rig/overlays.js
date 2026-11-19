@@ -1,0 +1,99 @@
+import { openOverlay } from '../ui/overlay.js';
+import { mountSkillTree, treeSummary } from '../editor/skillTree.js';
+import { mountAnimations } from '../editor/animations.js';
+
+/**
+ * The Rig's overlays (PLAN3 V), opened beside the figure (ui/overlay.js docked left: the figure
+ * stays in sight on the right, live, as he plays what is clicked):
+ *
+ *  - openSkillsOverlay: his skill tree full size (editor/skillTree.js at SKILL_TREE_SIZE): who he is
+ *    deployed as, the tree in a few lines over it; a discipline clicked opens, a skill clicked is
+ *    learnt or forgotten and he shows its act.
+ *  - openAnimsOverlay: his animations in groups, as the skill tree is (editor/animations.js
+ *    animationGroups: moving, weapons, close combat, blades and bows, ropes, water, vehicles...),
+ *    each a card that plays it on him; one his kind, skills or gear rule out greyed and disabled,
+ *    the reason on it.
+ *
+ * Kept apart from rig/stage.js (WebGL) so the tests can open them on stand-ins.
+ */
+export const SKILL_TREE_SIZE = 680;
+
+/** The tree in a few lines into el: who he is deployed as, his level, its points; per discipline, how many of its skills he has. */
+export function drawTreeSummary(el, e) {
+  if (!el) return;
+  const S = treeSummary(e?.skills ?? null, e?.archetype ?? 'soldier');
+  const t = document.createElement('div');
+  t.className = 't';
+  t.textContent = `${S.archetype} · ${S.all ? 'no tree of his own: everything' : S.level} · ${S.points} pts`;
+  const rows = S.rows.flatMap((r) => {
+    const a = document.createElement('span');
+    a.textContent = `${r.icon} ${r.label}`;
+    const b = document.createElement('b');
+    b.textContent = `${r.have} / ${r.total}`;
+    return [a, b];
+  });
+  el.replaceChildren(t, ...rows);
+}
+
+/**
+ * e: the selected human ({ name, skills, archetype, fig: { skills, allows(act) }, play(act) }).
+ * o: { setTree(ids) (after it is set on him), onPreview(act), onOpen(overlay), onClose() }.
+ * → { overlay, tree (its refresh), refresh() }.
+ */
+export function openSkillsOverlay(e, o = {}) {
+  const out = { overlay: null, tree: null, refresh: () => {} };
+  out.overlay = openOverlay({
+    title: `Skill tree: ${e.name}`,
+    subtitle: 'Click a discipline to open it; a skill to learn or forget it (and what needs it): he shows its act',
+    dock: 'left',
+    mount: (body) => {
+      const sum = document.createElement('div');
+      sum.className = 'ov-sum';
+      const box = document.createElement('div');
+      box.dataset.id = 'treeLarge';
+      body.append(sum, box);
+      drawTreeSummary(sum, e);
+      out.tree = mountSkillTree(box, {
+        size: SKILL_TREE_SIZE,
+        getTree: () => e.skills ?? null,
+        setTree: (ids) => {
+          e.skills = ids;
+          if (e.fig) e.fig.skills = ids;
+          o.setTree?.(ids);
+        },
+        archetype: () => e.archetype ?? 'soldier',
+        onPreview: (act) => {
+          if (o.onPreview) return o.onPreview(act);
+          if (act && e.fig?.allows?.(act) !== false) e.play?.(act);
+        },
+      });
+      out.refresh = () => {
+        drawTreeSummary(sum, e);
+        out.tree.refresh();
+      };
+    },
+    onClose: () => o.onClose?.(),
+  });
+  o.onOpen?.(out.overlay);
+  return out;
+}
+
+/**
+ * e: the selected human. o: { agent() → { kind, skills, kit } (editor/animations.js clipAllowed),
+ * check(id) → { allowed, why } | null (what the figure itself rules out: the weapon in his hands),
+ * play(id), onOpen(overlay), onClose() }. → { overlay, ui (refresh(), groups()) }.
+ */
+export function openAnimsOverlay(e, o = {}) {
+  const out = { overlay: null, ui: null };
+  out.overlay = openOverlay({
+    title: `Animations: ${e.name}`,
+    subtitle: 'In groups as the skill tree is; a card plays it on him (greyed: his skills or gear rule it out, and why)',
+    dock: 'left',
+    mount: (body) => {
+      out.ui = mountAnimations(body, o.agent ?? { kind: 'human', skills: e.skills ?? null, kit: e.kit ?? {} }, o.play ?? ((id) => e.play?.(id)), { check: o.check });
+    },
+    onClose: () => o.onClose?.(),
+  });
+  o.onOpen?.(out.overlay);
+  return out;
+}

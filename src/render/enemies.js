@@ -776,6 +776,13 @@ export class EnemyRenderer {
     if (f.setOutfit && f.outfitShown !== (e.outfit ?? e.archetype ?? 'soldier')) {
       f.outfitShown = e.outfit ?? e.archetype ?? 'soldier';
       f.setOutfit(e.outfit ?? archetypeOf(e).outfit);
+      f.looksShown = undefined;
+    }
+    // his looks as designed in the Rig (ai/agents.js: hair, skin, tattoos, chains, a rope coil, his
+    // clothing's colour), over the outfit
+    if (f.setLooks && f.looksShown !== (e.looks ?? null)) {
+      f.looksShown = e.looks ?? null;
+      f.setLooks(e.looks ?? null);
     }
     // a civilian's hands are empty (not up for a fight)
     if (e.civilian && f.weapon === 'fists') f.weapon = 'none';

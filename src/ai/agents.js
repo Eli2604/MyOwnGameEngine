@@ -1,14 +1,19 @@
+import { SPECIES } from '../models/animal.js';
+
 /**
- * Agents and squads as designed in the Rig (PLAN3 V). An agent: its name (a knight, a sniper, a
- * handler), the kind it is (human, dog), who it is deployed as (ai/archetypes.js), its role and
- * experience, its gear (ai/loadout.js kit), its skill tree (ai/skills.js; its animations follow:
- * editor/animations.js), its looks (clothing and its colour, skin, hair, tattoos, chains, ropes;
- * a dog: its breed and size). A squad: its name, its members (agents: men and dogs; a vehicle), its
- * tactics as a group (ai/squadSkills.js: strategies, drills, comms), its side.
+ * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
+ * (a knight, a sniper, a handler); the kind it is (a human; a dog; an animal: a cat, a big cat, a
+ * bird, a snake...; a vehicle: a car, an SUV, a tank, a motorbike); a human's skill tree (ai/skills.js)
+ * and who he is deployed as (ai/archetypes.js), his role and experience; his gear (ai/loadout.js
+ * kit: the weapons, the kit); his clothing and looks (clothing and its colour, skin, hair, tattoos,
+ * chains, ropes; a dog's breed and size, an animal's coat, a vehicle's paint). Its animations follow
+ * from the kind, the skills and the gear (editor/animations.js). A squad: its name, its members
+ * (agents: men, dogs, animals, vehicles), its tactics as a group (ai/squadSkills.js: strategies,
+ * drills, comms), its side.
  *
  * Kept in a library in the browser (localStorage) to use in any scene; a squad placed in a scene
  * carries its men's definitions in its params (models/squad.js men: each one as designed), its
- * dogs and its vehicle as objects of its own (its children), so the scene stands on its own.
+ * dogs, animals and vehicles as objects of its own (its children), so the scene stands on its own.
  */
 export const LOOKS = {
   outfit: { value: '#5b6347', label: 'Clothing colour (over the camouflage)' },
@@ -20,8 +25,12 @@ export const LOOKS = {
   chains: { value: false, label: 'Chains (across the chest)' },
   ropes: { value: false, label: 'Ropes (a coil over the shoulder)' },
 };
-export const KINDS = ['human', 'dog'];
-const DEFAULT = { name: 'Soldier', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, dog: null };
+export const KINDS = ['human', 'dog', 'animal', 'vehicle'];
+export const KIND_LABELS = { human: 'Human', dog: 'Dog', animal: 'Animal (cat, big cat, bird, snake, ...)', vehicle: 'Vehicle (car, SUV, tank, motorbike)' };
+/** The animals an agent can be (models/animal.js SPECIES) and the vehicles (their scene objects; the paint their bodyColor where they have one). */
+export const ANIMALS = Object.keys(SPECIES);
+export const VEHICLE_TYPES = { car: { label: 'Car', paint: true }, suv: { label: 'SUV', paint: false }, tank: { label: 'Tank', paint: false }, motorcycle: { label: 'Motorbike', paint: true } };
+const DEFAULT = { name: 'Soldier', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, dog: null, animal: null, vehicle: null };
 
 export function normalizeAgent(a = {}) {
   const o = { ...DEFAULT, ...a };
@@ -29,8 +38,34 @@ export function normalizeAgent(a = {}) {
   o.kind = KINDS.includes(o.kind) ? o.kind : 'human';
   o.looks = { ...Object.fromEntries(Object.entries(LOOKS).map(([k, F]) => [k, F.value])), ...(a.looks ?? {}) };
   if (o.kind === 'dog') o.dog = { breed: 'shepherd', size: 1, tracking: 0.8, hunting: 0.6, guarding: 0.7, search: 0.6, ...(a.dog ?? {}) };
+  if (o.kind === 'animal') {
+    const sp = SPECIES[a.animal?.species] ? a.animal.species : 'cat';
+    o.animal = { size: 1, hunts: false, ...(a.animal ?? {}), species: sp };
+    // (its coat one of its species': else its own)
+    if (!SPECIES[sp].coats.includes(o.animal.coat)) o.animal.coat = 'auto';
+  }
+  if (o.kind === 'vehicle') o.vehicle = { type: 'car', paint: '#2f5fa8', ...(a.vehicle ?? {}) };
+  if (o.kind === 'vehicle' && !VEHICLE_TYPES[o.vehicle.type]) o.vehicle.type = 'car';
   return o;
 }
+
+/** What it is, in a few words (the library's lines, the squad designer's members). */
+export function describeAgent(a) {
+  const A = normalizeAgent(a);
+  if (A.kind === 'dog') return `dog (${A.dog.breed})`;
+  if (A.kind === 'animal') return SPECIES[A.animal.species].label.toLowerCase();
+  if (A.kind === 'vehicle') return VEHICLE_TYPES[A.vehicle.type].label.toLowerCase();
+  return `${A.archetype}${A.kit?.primary ? `, ${A.kit.primary}` : ''}`;
+}
+
+/** A few to start from (the library is empty the first time: the squad designer offers these). */
+export const AGENT_PRESETS = [
+  { name: 'Knight', kind: 'human', archetype: 'knight', kit: { primary: 'longsword', armour: 'plates' }, looks: { outfit: '#8a1c1c', outfitAmount: 0.7, hair: 'beard', chains: true } },
+  { name: 'Samurai', kind: 'human', archetype: 'samurai', kit: { primary: 'katana' }, looks: { hair: 'ponytail', hairColour: '#111111' } },
+  { name: 'Rifleman', kind: 'human', archetype: 'soldier', kit: { primary: 'rifle' }, looks: { ropes: true } },
+  { name: 'Rex', kind: 'dog', dog: { breed: 'malinois', hunting: 0.9 } },
+  { name: 'Jeep', kind: 'vehicle', vehicle: { type: 'car', paint: '#4a5a3a' } },
+];
 
 const KEY = 'fireSim.agents';
 export function loadLibrary(storage = globalThis.localStorage) {
@@ -70,16 +105,20 @@ export const SQUAD_VEHICLES = { none: null, jeep: { type: 'car', params: { heavy
 /**
  * A squad as a scene object (models/squad.js) from its design: { name, unit (call sign), side,
  * members: [agents], tactics: [squad skill ids] | null (all), vehicle: 'none' | 'jeep' | … }.
- * Its men in its params; its dogs (at their handlers' side) and its vehicle (beside it, crewed by
- * its men when they mount) as its children.
+ * Its men in its params; its dogs (at their handlers' side), its animals (models/animal.js: with
+ * it) and its vehicles (the members that are vehicles and the one picked; beside it, crewed by its
+ * men when they mount) as its children.
  */
 export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', members = [], tactics = null, vehicle = 'none' } = {}) {
   const A = members.map(normalizeAgent);
   const men = A.filter((a) => a.kind === 'human');
   const dogs = A.filter((a) => a.kind === 'dog');
   const children = dogs.map((d, k) => ({ type: 'dog', params: { name: d.name, breed: d.dog.breed, size: d.dog.size, side, unit, start: 'heel', tracking: d.dog.tracking, hunting: d.dog.hunting, guarding: d.dog.guarding, search: d.dog.search }, x: 1.2 + k * 0.8, z: -0.8 }));
+  A.filter((a) => a.kind === 'animal').forEach((a, k) => children.push({ type: 'animal', params: { species: a.animal.species, coat: a.animal.coat, size: a.animal.size, hunts: !!a.animal.hunts, count: 1, range: 4 }, x: -1.5 - k * 0.8, z: -1 }));
+  const vs = A.filter((a) => a.kind === 'vehicle').map((a) => ({ type: a.vehicle.type, params: VEHICLE_TYPES[a.vehicle.type].paint ? { bodyColor: a.vehicle.paint } : {} }));
   const V = SQUAD_VEHICLES[vehicle];
-  if (V) children.push({ type: V.type, params: { ...V.params, side, crewBoard: 'walk in' }, x: 5, z: -4, y: 'auto' });
+  if (V) vs.unshift(V);
+  vs.forEach((v, k) => children.push({ type: v.type, params: { ...v.params, side, ...(v.type === 'motorcycle' ? {} : { crewBoard: 'walk in' }) }, x: 5 + k * 5, z: -4, y: 'auto' }));
   return {
     type: 'squad',
     params: { name, unit, side, size: Math.max(2, men.length), men: men.map(agentToMan), ...(Array.isArray(tactics) ? { training: 'custom', squadSkills: tactics.slice() } : {}) },

@@ -4320,14 +4320,11 @@ export class OperatorFigure {
     sec.quaternion.copy(this.A.slungQ);
   }
   /**
-   * A sword in his hands (ai/loadout.js PRIMARY .sword: 'longsword' a knight's, 'katana' a
-   * samurai's; null: none): held as the knife is (the grip in the right fist, the blade out of the
-   * top of it), a two-handed grip's length of hilt below.
-   */
-  /**
    * His looks as designed in the Rig (ai/agents.js LOOKS): his clothing's colour over the camouflage
    * (and how much), his skin's tone, his hair (short, long, a ponytail, a beard) and its colour,
    * tattoos on his forearms, chains across his chest, a rope coiled over his shoulder. null: none.
+   * The clothing's colour only when it is asked for (outfitAmount > 0): else what he is deployed
+   * as keeps its own (a knight's tabard: setOutfit), so call it after setOutfit.
    */
   setLooks(L) {
     for (const o of this.looksParts ?? []) o.parent?.remove(o);
@@ -4339,7 +4336,8 @@ export class OperatorFigure {
       const v = parseInt(m[1], 16);
       return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
     };
-    if (U.uCloth) U.uCloth.value = L ? [...hex(L.outfit, [0.36, 0.39, 0.28]), L.outfitAmount ?? 0] : [0.5, 0.5, 0.5, 0];
+    if (U.uCloth) U.uCloth.value = L?.outfitAmount > 0 ? [...hex(L.outfit, [0.36, 0.39, 0.28]), L.outfitAmount] : (this.outfitCloth ?? [0.5, 0.5, 0.5, 0]).slice();
+    this.looks = L ?? null;
     const SKIN = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] };
     if (U.uSkin) U.uSkin.value = L && SKIN[L.skin] ? [...SKIN[L.skin], 1] : [0, 0, 0, 0];
     if (U.uTattoo) U.uTattoo.value = L?.tattoos ? 1 : 0;
@@ -4393,6 +4391,11 @@ export class OperatorFigure {
     return this;
   }
 
+  /**
+   * A sword in his hands (ai/loadout.js PRIMARY .sword: 'longsword' a knight's, 'katana' a
+   * samurai's; null: none): held as the knife is (the grip in the right fist, the blade out of the
+   * top of it), a two-handed grip's length of hilt below.
+   */
   setSword(kind = null) {
     if (this.sword?.userData.kind === kind) return this;
     if (this.sword) {
@@ -5034,7 +5037,9 @@ export class OperatorFigure {
   setOutfit(o = null) {
     const id = o?.id ?? 'soldier';
     const u = this.mat?.userData?.uCloth;
-    if (u) u.value = o?.cloth ? [...o.cloth, o.mix ?? 1] : [0.5, 0.5, 0.5, 0];
+    // (its own cloth kept: his looks' clothing colour, when he has none, gives this back)
+    this.outfitCloth = o?.cloth ? [...o.cloth, o.mix ?? 1] : [0.5, 0.5, 0.5, 0];
+    if (u) u.value = this.looks?.outfitAmount > 0 ? u.value : this.outfitCloth.slice();
     const P = (this.outfitParts ??= {});
     if (id !== 'soldier' && !P[id]) P[id] = this.buildOutfit(id, o);
     for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === id;

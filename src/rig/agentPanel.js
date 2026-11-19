@@ -1,21 +1,34 @@
-import { LOOKS, KINDS, normalizeAgent, loadLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES } from '../ai/agents.js';
+import { LOOKS, KINDS, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, loadLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES } from '../ai/agents.js';
 import { BREEDS } from '../models/dog.js';
+import { SPECIES } from '../models/animal.js';
 import { SQUAD_TREE, squadPreset } from '../ai/squadSkills.js';
 import { openOverlay } from '../ui/overlay.js';
+import { mountAnimations } from '../editor/animations.js';
 
 /**
- * The Rig's Agent tab (PLAN3 V): the selected figure as an agent to keep: its name, its kind (a
- * human: who it is deployed as, its skills and gear are the Skills and Gear tabs'; a dog: its breed,
- * size and skills), its looks (clothing, skin, hair, tattoos, chains, ropes: shown on the figure as
- * they are set), saved to the library (ai/agents.js), loaded back. 🪖 Squad designer…: a squad of
- * agents from the library (its name, call sign, side, members, vehicle, its tactics as a group:
- * ai/squadSkills.js), placed in the world (opts.placeSquad).
+ * The Rig's Agent tab (PLAN3 V): the selected figure as one agent to keep, made in the order it is
+ * asked for:
+ *  1. its name (a knight, a sniper, a handler);
+ *  2. its kind: a human, a dog, an animal (a cat, a big cat, a bird, a snake...), a vehicle;
+ *  3. its skills: a human's tree (who he is deployed as, the tree in a few lines, 🌳 the full tree
+ *     beside him); a dog's tracking, hunting, guarding, search;
+ *  4. its gear: the weapon in his hands and his sidearm (the whole loadout: the Gear tab);
+ *  5. its clothing and looks: clothing colour, skin, hair and its colour, tattoos, chains, ropes
+ *     (shown on the figure as they are set); a dog's breed and size, an animal's coat, a vehicle's paint;
+ *  6. its animations: what follows from 2–4 (editor/animations.js), 🎬 as cards beside him.
+ * Saved to the library (ai/agents.js), loaded back. 🪖 Squad designer…: a squad of agents from the
+ * library (its name, call sign, side, members, vehicle, its tactics as a group: ai/squadSkills.js),
+ * placed in the world (opts.placeSquad).
  *
- * mountAgentPanel(el, { selected: () => the rig's selected human, apply: () => (redraw), placeSquad(node) })
+ * mountAgentPanel(el, { selected: () => the rig's selected human, reload(e), placeSquad(node),
+ *   openSkills(), openAnims(), treeSummary(el), archetypes: [[key, label]], deployAs(key),
+ *   primaries / sidearms: [[key, label]], primary(), setPrimary(k), sidearm(), setSidearm(k),
+ *   setLooks(looks) }) → { refresh, refreshSummary, agent() }
  */
 export function mountAgentPanel(el, o) {
   const lib = loadLibrary();
   let A = normalizeAgent({ name: 'Soldier' });
+  let sumEl = null;
   const field = (label, input) => {
     const r = document.createElement('label');
     r.className = 'sl ag';
@@ -34,9 +47,27 @@ export function mountAgentPanel(el, o) {
   };
   const sel = (opts, value, on) => {
     const s = document.createElement('select');
-    for (const v of opts) s.add(new Option(v, v, false, v === value));
+    for (const v of opts) {
+      const [k, label] = Array.isArray(v) ? v : [v, v];
+      s.add(new Option(label, k, false, k === value));
+    }
     s.addEventListener('change', () => on(s.value));
     return s;
+  };
+  const step = (n, text) => {
+    const h = document.createElement('div');
+    h.className = 'lab';
+    h.textContent = `${n}. ${text}`;
+    el.append(h);
+  };
+  const btn = (label, fn, title = '', cls = '') => {
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = label;
+    x.title = title;
+    if (cls) x.className = cls;
+    x.addEventListener('click', fn);
+    return x;
   };
   // the figure's own (its archetype, kit, tree), with this tab's name, kind and looks
   const fromFigure = () => {
@@ -44,48 +75,74 @@ export function mountAgentPanel(el, o) {
     return normalizeAgent({ ...A, archetype: e?.archetype ?? A.archetype, skill: e?.skill ?? A.skill, kit: e?.kit ? { ...e.kit } : A.kit, skills: e?.skills ?? null });
   };
   const show = () => {
-    const e = o.selected();
-    if (e?.fig?.setLooks && A.kind === 'human') e.fig.setLooks(A.looks);
-    o.apply?.();
+    if (A.kind === 'human') o.setLooks?.({ ...A.looks });
+  };
+  /** Its animations (not a human: a list of what it does in the world; not played on this stage). */
+  const animsOf = () => {
+    if (A.kind === 'human') return o.openAnims?.();
+    return openOverlay({
+      title: `Animations: ${A.name}`,
+      subtitle: `What a ${describeAgent(A)} does (in the world: this stage shows the humans)`,
+      wide: true,
+      mount: (body) => mountAnimations(body, A, () => {}),
+    });
   };
   const draw = () => {
     el.replaceChildren();
+    step(1, 'Name');
     el.append(field('Name', inp('text', A.name, (v) => (A.name = v))));
-    el.append(field('Kind', sel(KINDS, A.kind, (v) => ((A = normalizeAgent({ ...A, kind: v })), draw()))));
+    step(2, 'Kind');
+    el.append(field('Kind', sel(KINDS.map((k) => [k, KIND_LABELS[k]]), A.kind, (v) => ((A = normalizeAgent({ ...A, kind: v })), draw()))));
     if (A.kind === 'human') {
-      const h = document.createElement('div');
-      h.className = 'lab';
-      h.textContent = 'Clothing and looks (deployed as, skills and gear: the Skills and Gear tabs)';
-      el.append(h);
+      step(3, 'Skills (the tree; who he is deployed as)');
+      if (o.archetypes) el.append(field('Deployed as', sel(o.archetypes, o.selected()?.archetype ?? A.archetype, (v) => (o.deployAs?.(v), (A.archetype = v), draw()))));
+      sumEl = document.createElement('div');
+      sumEl.className = 'sumbox';
+      el.append(sumEl);
+      o.treeSummary?.(sumEl);
+      el.append(btn('🌳 Open skill tree', () => o.openSkills?.(), 'The full-size tree beside the figure', 'big'));
+      step(4, 'Gear (the whole loadout: the Gear tab)');
+      if (o.primaries) el.append(field('Weapon', sel(o.primaries, o.primary?.(), (v) => (o.setPrimary?.(v), draw()))));
+      if (o.sidearms) el.append(field('Sidearm', sel(o.sidearms, o.sidearm?.(), (v) => (o.setSidearm?.(v), draw()))));
+      step(5, 'Clothing and looks');
       for (const [k, F] of Object.entries(LOOKS)) {
         const v = A.looks[k];
         const set = (x) => ((A.looks[k] = x), show());
         el.append(field(F.label, F.options ? sel(F.options, v, set) : typeof F.value === 'boolean' ? inp('checkbox', v, set) : typeof F.value === 'number' ? Object.assign(inp('range', v, set), { min: F.min, max: F.max, step: F.step }) : inp('color', v, set)));
       }
+    } else if (A.kind === 'dog') {
+      step(3, 'Skills');
+      for (const k of ['tracking', 'hunting', 'guarding', 'search']) el.append(field(k[0].toUpperCase() + k.slice(1), Object.assign(inp('range', A.dog[k], (v) => (A.dog[k] = v)), { min: 0, max: 1, step: 0.05 })));
+      step(4, 'Looks (drawn in the world: models/dog.js)');
+      el.append(field('Breed (build, coat)', sel(Object.keys(BREEDS), A.dog.breed, (v) => (A.dog.breed = v))));
+      el.append(field('Size', Object.assign(inp('range', A.dog.size, (v) => (A.dog.size = v)), { min: 0.6, max: 1.3, step: 0.05 })));
+    } else if (A.kind === 'animal') {
+      step(3, 'Species and skills');
+      el.append(field('Species', sel(ANIMALS.map((k) => [k, SPECIES[k].label]), A.animal.species, (v) => ((A = normalizeAgent({ ...A, animal: { ...A.animal, species: v, coat: 'auto' } })), draw()))));
+      if (SPECIES[A.animal.species].bite) el.append(field('Hunts (stalks a man)', inp('checkbox', A.animal.hunts, (v) => (A.animal.hunts = v))));
+      step(4, 'Looks: its coat, fur or feathers (drawn in the world: render/animals.js)');
+      el.append(field('Coat', sel(['auto', ...SPECIES[A.animal.species].coats], A.animal.coat, (v) => (A.animal.coat = v))));
+      el.append(field('Size', Object.assign(inp('range', A.animal.size, (v) => (A.animal.size = v)), { min: 0.7, max: 1.3, step: 0.05 })));
     } else {
-      const h = document.createElement('div');
-      h.className = 'lab';
-      h.textContent = 'The dog (drawn in the world: models/dog.js)';
-      el.append(h);
-      el.append(field('Breed', sel(Object.keys(BREEDS), A.dog.breed, (v) => (A.dog.breed = v))));
-      for (const k of ['size', 'tracking', 'hunting', 'guarding', 'search']) el.append(field(k[0].toUpperCase() + k.slice(1), Object.assign(inp('range', A.dog[k], (v) => (A.dog[k] = v)), { min: k === 'size' ? 0.6 : 0, max: k === 'size' ? 1.3 : 1, step: 0.05 })));
+      step(3, 'Which vehicle');
+      el.append(field('Type', sel(Object.entries(VEHICLE_TYPES).map(([k, V]) => [k, V.label]), A.vehicle.type, (v) => ((A.vehicle.type = v), draw()))));
+      if (VEHICLE_TYPES[A.vehicle.type].paint) {
+        step(4, 'Looks');
+        el.append(field('Paint', inp('color', A.vehicle.paint, (v) => (A.vehicle.paint = v))));
+      }
     }
+    step(A.kind === 'human' ? 6 : A.kind === 'vehicle' && !VEHICLE_TYPES[A.vehicle.type].paint ? 4 : 5, 'Animations (from its kind, skills and gear)');
+    el.append(btn('🎬 Open animations', animsOf, 'Every clip it has, in groups; greyed what its skills or gear rule out, and why', 'big'));
     const row = document.createElement('div');
     row.className = 'row';
-    const b = (label, fn, title = '') => {
-      const x = document.createElement('button');
-      x.type = 'button';
-      x.textContent = label;
-      x.title = title;
-      x.addEventListener('click', fn);
-      row.append(x);
-    };
-    b('💾 Save agent', () => {
-      putAgent(lib, A.kind === 'human' ? fromFigure() : A);
-      saveLibrary(lib);
-      draw();
-    }, 'Into the library (this browser): a squad can be made of it');
-    b('🪖 Squad designer…', () => squadDesigner(lib, o), 'A squad of agents from the library: placed in the world');
+    row.append(
+      btn('💾 Save agent', () => {
+        putAgent(lib, A.kind === 'human' ? fromFigure() : A);
+        saveLibrary(lib);
+        draw();
+      }, 'Into the library (this browser): a squad can be made of it'),
+      btn('🪖 Squad designer…', () => squadDesigner(lib, o), 'A squad of agents from the library: placed in the world'),
+    );
     el.append(row);
     // the library
     const h2 = document.createElement('div');
@@ -96,46 +153,40 @@ export function mountAgentPanel(el, o) {
       const r = document.createElement('div');
       r.className = 'row ag-lib';
       const n = document.createElement('span');
-      n.textContent = `${a.name} · ${a.kind === 'dog' ? `dog (${a.dog.breed})` : a.archetype}`;
-      const load = document.createElement('button');
-      load.type = 'button';
-      load.textContent = 'Load';
-      load.addEventListener('click', () => {
+      n.textContent = `${a.name} · ${describeAgent(a)}`;
+      const load = btn('Load', () => {
         A = normalizeAgent(a);
         const e = o.selected();
         if (e && A.kind === 'human') {
           e.archetype = A.archetype;
           if (A.kit) e.kit = { ...A.kit };
           e.skills = A.skills;
+          e.looks = { ...A.looks };
           if (e.fig) e.fig.skills = A.skills ?? undefined;
           o.reload?.(e);
         }
         show();
         draw();
       });
-      const del = document.createElement('button');
-      del.type = 'button';
-      del.textContent = '✕';
-      del.title = 'Delete it from the library';
-      del.addEventListener('click', () => {
+      const del = btn('✕', () => {
         lib.splice(lib.indexOf(a), 1);
         saveLibrary(lib);
         draw();
-      });
+      }, 'Delete it from the library');
       r.append(n, load, del);
       el.append(r);
     }
   };
   draw();
-  return { refresh: draw, agent: () => A };
+  return { refresh: draw, refreshSummary: () => sumEl?.isConnected && o.treeSummary?.(sumEl), agent: () => A };
 }
 
 /** The squad designer (an overlay): its name, call sign, side, members from the library, vehicle, tactics. */
-export function squadDesigner(lib, o) {
+export function squadDesigner(lib, o = {}) {
   const S = { name: 'Squad', unit: 'Alpha', side: 'red', counts: {}, vehicle: 'none', tactics: squadPreset('regular') };
-  openOverlay({
+  return openOverlay({
     title: 'Squad designer',
-    subtitle: 'A squad of agents from the library: its members, its vehicle, its tactics as a group',
+    subtitle: 'A squad of agents from the library: its members (humans, dogs, animals, vehicles), its tactics as a group',
     wide: true,
     mount: (body, close) => {
       const draw = () => {
@@ -146,16 +197,26 @@ export function squadDesigner(lib, o) {
         left.className = 'ov-col';
         const right = document.createElement('div');
         right.className = 'ov-col';
+        right.style.flex = '1.4';
         row.append(left, right);
         body.append(row);
-        const f = (label, input) => {
+        const f = (label, input, to = left) => {
           const r = document.createElement('label');
           r.className = 'ov-field';
           const s = document.createElement('span');
           s.textContent = label;
           r.append(s, input);
-          left.append(r);
+          to.append(r);
+          return r;
         };
+        const group = (text, to = left) => {
+          const h = document.createElement('div');
+          h.className = 'ov-group';
+          h.textContent = text;
+          to.append(h);
+          return h;
+        };
+        group('1. Name');
         const t = document.createElement('input');
         t.type = 'text';
         t.value = S.name;
@@ -169,32 +230,61 @@ export function squadDesigner(lib, o) {
         };
         f('Call sign', mk(['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'], 'unit'));
         f('Side', mk(['red', 'blue', 'green'], 'side'));
-        f('Vehicle', mk(Object.keys(SQUAD_VEHICLES), 'vehicle'));
-        const h = document.createElement('div');
-        h.className = 'ov-group';
-        h.textContent = 'Members (from the library: how many of each)';
-        left.append(h);
-        if (!lib.length) left.append(Object.assign(document.createElement('p'), { textContent: 'The library is empty: design agents in the Agent tab and 💾 Save them.' }));
-        for (const a of lib) {
-          const n = document.createElement('input');
-          n.type = 'number';
-          n.min = 0;
-          n.max = 12;
-          n.value = S.counts[a.name] ?? 0;
-          n.style.width = '60px';
-          n.addEventListener('input', () => (S.counts[a.name] = Math.max(0, Math.min(12, +n.value || 0))));
-          f(`${a.name} (${a.kind === 'dog' ? 'dog' : a.archetype})`, n);
+        group('2. Members (from the library: how many of each)');
+        if (!lib.length) {
+          const p = document.createElement('p');
+          p.textContent = 'The library is empty: design agents in the Agent tab and 💾 Save them, or start from these.';
+          const add = document.createElement('button');
+          add.className = 'ov-btn';
+          add.dataset.id = 'presets';
+          add.textContent = '+ Knight, samurai, rifleman, a dog, a jeep';
+          add.addEventListener('click', () => {
+            for (const a of AGENT_PRESETS) putAgent(lib, a);
+            saveLibrary(lib);
+            draw();
+          });
+          left.append(p, add);
         }
+        const summary = () => {
+          const m = lib.flatMap((a) => Array.from({ length: S.counts[a.name] ?? 0 }, () => a));
+          const by = (k) => m.filter((a) => a.kind === k).length;
+          return `${by('human')} men, ${by('dog')} dogs, ${by('animal')} animals, ${by('vehicle') + (S.vehicle !== 'none' ? 1 : 0)} vehicles; ${S.tactics.length} tactics drilled`;
+        };
+        const sum = document.createElement('p');
+        sum.style.color = '#9aa0a6';
+        for (const kind of KINDS) {
+          const of = lib.filter((a) => a.kind === kind);
+          if (!of.length) continue;
+          const sub = document.createElement('div');
+          sub.style.cssText = 'color:#9aa0a6;font-size:12px;margin-top:6px';
+          sub.textContent = KIND_LABELS[kind].replace(/ \(.*/, '') + 's';
+          left.append(sub);
+          for (const a of of) {
+            const n = document.createElement('input');
+            n.type = 'number';
+            n.min = 0;
+            n.max = 12;
+            n.value = S.counts[a.name] ?? 0;
+            n.style.width = '60px';
+            n.addEventListener('input', () => {
+              S.counts[a.name] = Math.max(0, Math.min(12, +n.value || 0));
+              sum.textContent = summary();
+            });
+            f(`${a.name} (${describeAgent(a)})`, n).dataset.member = a.name;
+          }
+        }
+        const veh = mk(Object.keys(SQUAD_VEHICLES), 'vehicle');
+        veh.addEventListener('change', () => (sum.textContent = summary()));
+        f('Vehicle (besides its members)', veh);
+        sum.textContent = summary();
+        left.append(sum);
         // the tactics: the squad's tree (ai/squadSkills.js)
-        const ht = document.createElement('div');
-        ht.className = 'ov-group';
-        ht.textContent = 'Tactics: what the team has drilled together';
-        right.append(ht);
+        group('3. Tactics: what the team has drilled together (its skill tree as a group)', right);
         for (const [, D] of Object.entries(SQUAD_TREE)) {
           const g = document.createElement('div');
           g.className = 'ov-group';
           g.style.color = '#ccc';
-          g.textContent = D.label;
+          g.textContent = `${D.icon ? D.icon + ' ' : ''}${D.label} (${Object.keys(D.nodes).filter((id) => S.tactics.includes(id)).length} of ${Object.keys(D.nodes).length})`;
           right.append(g);
           const grid = document.createElement('div');
           grid.className = 'ov-grid';
@@ -202,9 +292,10 @@ export function squadDesigner(lib, o) {
             const c = document.createElement('button');
             const on = S.tactics.includes(id);
             c.className = 'ov-card' + (on ? ' on' : '');
+            c.dataset.tactic = id;
             c.append(N.label);
             const sm = document.createElement('small');
-            sm.textContent = `tier ${N.tier}${N.requires ? ` · needs ${N.requires.join(', ')}` : ''}`;
+            sm.textContent = `tier ${N.tier}${N.requires?.length ? ` · needs ${N.requires.join(', ')}` : ''}`;
             c.append(sm);
             c.addEventListener('click', () => {
               S.tactics = on ? S.tactics.filter((q) => q !== id) : [...S.tactics, id, ...(N.requires ?? []).filter((q) => !S.tactics.includes(q))];
@@ -220,7 +311,8 @@ export function squadDesigner(lib, o) {
         go.addEventListener('click', () => {
           const members = lib.flatMap((a) => Array.from({ length: S.counts[a.name] ?? 0 }, () => a));
           if (!members.some((a) => a.kind === 'human')) return alert('A squad needs at least one man.');
-          o.placeSquad?.(squadFromAgents({ name: S.name, unit: S.unit, side: S.side, members, tactics: S.tactics, vehicle: S.vehicle }));
+          if (!o.placeSquad) return alert('Open the Rig from the editor (Edit world) to place it in a world.');
+          o.placeSquad(squadFromAgents({ name: S.name, unit: S.unit, side: S.side, members, tactics: S.tactics, vehicle: S.vehicle }));
           close();
         });
         left.append(go);

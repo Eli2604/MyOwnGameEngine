@@ -1,17 +1,19 @@
 /**
  * A large overlay over the view (PLAN3 V): the skill tree, the animations, the agent designer open
  * in one of these, at a size to work with, instead of squeezed into the side panel. Esc, the ✕ or
- * a click beside it closes it. openOverlay({ title, subtitle, mount(body, close), onClose, wide })
- * → { close, body }.
+ * a click beside it closes it. openOverlay({ title, subtitle, mount(body, close), onClose, wide, dock })
+ * → { close, body, panel }. dock 'left': down the left of the view, nothing over the rest (no
+ * dimming, the view keeps the mouse: the Rig's figure stays in sight beside it, live, and can be
+ * turned round); only the ✕ or Esc close it then.
  */
 let current = null;
 
-export function openOverlay({ title = '', subtitle = '', mount, onClose = null, wide = false } = {}) {
+export function openOverlay({ title = '', subtitle = '', mount, onClose = null, wide = false, dock = null } = {}) {
   current?.close();
   const back = document.createElement('div');
-  back.className = 'ov-back';
+  back.className = 'ov-back' + (dock === 'left' ? ' dock' : '');
   const panel = document.createElement('div');
-  panel.className = 'ov-panel' + (wide ? ' wide' : '');
+  panel.className = 'ov-panel' + (wide ? ' wide' : '') + (dock === 'left' ? ' dock' : '');
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', title);
   const head = document.createElement('div');
@@ -47,7 +49,7 @@ export function openOverlay({ title = '', subtitle = '', mount, onClose = null, 
   x.addEventListener('click', close);
   back.addEventListener('mousedown', (e) => e.target === back && close());
   window.addEventListener('keydown', key, true);
-  current = { back, close, body };
+  current = { back, close, body, panel };
   mount?.(body, close);
   return current;
 }
@@ -79,7 +81,13 @@ if (typeof document !== 'undefined' && !document.getElementById('ov-style')) {
 .ov-field select, .ov-field input[type=text] { background: #2a2d33; color: #eee; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 6px; padding: 4px 6px; max-width: 60%; }
 .ov-btn { padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06); color: #eee; font: inherit; cursor: pointer; margin: 4px 6px 4px 0; }
 .ov-btn.main { background: #e8673a; border-color: #e8673a; color: #fff; }
-@media (max-width: 600px) { .ov-panel { height: calc(100vh - 16px); } }
+.ov-back.dock { background: none; backdrop-filter: none; pointer-events: none; justify-content: flex-start; align-items: stretch; padding: 16px; }
+.ov-panel.dock { pointer-events: auto; width: min(760px, 58vw); height: auto; }
+.ov-card:disabled { cursor: not-allowed; }
+.ov-card.off:hover { border-color: rgba(255, 255, 255, 0.12); }
+.ov-sum { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 13px; margin: 6px 0 10px; }
+.ov-sum b { color: #e8673a; font-weight: 600; }
+@media (max-width: 600px) { .ov-panel { height: calc(100vh - 16px); } .ov-panel.dock { width: calc(100vw - 32px); } }
 `;
   document.head.append(st);
 }
