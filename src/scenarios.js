@@ -716,6 +716,16 @@ export const SCENARIOS = {
       { type: 'animal', params: { species: 'gull', count: 5, range: 14, seed: 4 }, x: 40, z: 9 },
     ],
   },
+  seaSpray: {
+    name: 'Sea spray: storm waves breaking on a sea stack and a breakwater',
+    description: 'A rocky coast in a gale blowing onshore (20 m/s): the swell runs in from the south, steep and breaking, and bursts on what stands in the sea. Off the beach a sea stack (13 m of sheer rock), a concrete breakwater to the east, and a low causeway of rubble out to the stack, its top half a metre over the still level. Each crest that reaches a face slams into it and the water shoots up it as a sheet, several wave heights up a sheer face (less up the causeway’s rubble slope), tears into spray at its top and bursts: big drops fall back in a second or two and splash white on the sea, the fine mist billows on the wind over the stack and the land, spreading, lingering and thinning. White water spreads round each base; foam washes down the faces. Walk out along the causeway (the waves throw green water over it: past your footing’s hold it knocks you down and carries you) and stand in the spray (drops on your eyes). Weather › Wind: calm it to watch the spray die away (a calm sea throws none). sim/waveSpray.js, render/waveSpray.js, models/seaRocks.js.',
+    world: { size: [100, 26, 80], h: 0.5, ground: 'none' },
+    weather: w({ ambient: 11, humidity: 0.88, windSpeed: 20, windDir: 270, rain: 0, sunshine: 0.55, clouds: 0.6, cloudKind: 'storm', time: 16.5, season: 'autumn', day: 290 }),
+    timeScale: 1,
+    view: { camera: [62, 16, 18] },
+    walkStart: { p: [32, null, 26], yaw: Math.PI },
+    objects: [{ type: 'seaRocks', params: { width: 100, depth: 80, seaLevel: 9, land: 12, deep: 7, slope: 30, pillarX: -18, pillarZ: 14, pillarRadius: 4, pillarHeight: 13, wallX: 20, wallZ: 18, wallLength: 30, wallThick: 3, wallCrest: 3.5, causeway: true, causewayHeight: 0.6, seed: 4 }, x: 50, z: 40 }],
+  },
   suvTrack: {
     movie: SUV_FILM.movie,
     name: 'Test track: the luxury SUV (per-wheel dynamics)',

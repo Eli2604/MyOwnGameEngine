@@ -257,3 +257,19 @@ test('costs: per step (impacts on the waterline) and per frame (the spray)', () 
   assert.ok(rows[2][1] < 16, 'a frame under 16 ms');
   void waveSpectrum;
 });
+
+test('the seaSpray scene: a storm on a sea stack and a breakwater throws spray', async () => {
+  const { openScenario } = await import('../src/scenarios.js');
+  const sim = createSimulation(openScenario('seaSpray'));
+  const w = sim.world;
+  const WL = findWaterline(w);
+  assert.ok(WL.n > 40, `its waterline (${WL.n} segments)`);
+  let spray = 0, over = 0;
+  for (let t = 0; t < 40; t += 0.1) {
+    w.time += 0.1;
+    stepWaveSpray(sim, 0.1);
+    for (const e of w.waveImpacts ?? []) if (e.time === w.time) (spray += e.spray > 0 ? 1 : 0), (over += e.overtop > 0 ? 1 : 0);
+  }
+  assert.ok(spray > 20, `spray thrown (${spray} impacts in 40 s)`);
+  assert.ok(over > 0, `the causeway and the breakwater overtopped (${over})`);
+});

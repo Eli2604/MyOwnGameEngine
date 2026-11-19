@@ -2097,6 +2097,11 @@ export class Walkthrough {
       }
     }
     // (the snaps, swishes and chops round you, yours and theirs)
+    // the waves breaking on the faces round you (sim/waveSpray.js): heard a long way off
+    if (w.waveEvents?.length) {
+      for (const e of w.waveEvents) if (e.time > (this.waveHeard ?? -1) && Math.hypot(e.pos[0] - this.pos.x, e.pos[2] - this.pos.z) < 600) this.sound.wave?.(e);
+      this.waveHeard = w.waveEvents[w.waveEvents.length - 1].time;
+    }
     if (w.plantEvents?.length) {
       for (const e of w.plantEvents) if (e.time > (this.plantHeard ?? -1) && Math.hypot(e.pos[0] - this.pos.x, e.pos[2] - this.pos.z) < 40) this.sound.plant?.(e);
       this.plantHeard = w.plantEvents[w.plantEvents.length - 1].time;

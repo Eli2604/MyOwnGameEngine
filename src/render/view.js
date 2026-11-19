@@ -60,6 +60,7 @@ import { PatchRenderer } from './patches.js';
 import { SnowRenderer } from './snow.js';
 import { GroundMarksRenderer } from './groundMarks.js';
 import { SandRenderer } from './sand.js';
+import { WaveSprayRenderer } from './waveSpray.js';
 import { BreathRenderer } from './breath.js';
 import { TeaRenderer } from './tea.js';
 import { SmithyRenderer } from './smithy.js';
@@ -205,6 +206,7 @@ export class View {
     this.snow = new SnowRenderer(this.root); // snow lying (sim/snow.js)
     this.groundMarks = new GroundMarksRenderer(this.root); // ruts, furrows, wheel spray, boats' wakes (sim/groundContact.js)
     this.sandR = new SandRenderer(this.root); // wind-blown sand: grains skimming, ripples, drifts (sim/sand.js)
+    this.waveSpray = new WaveSprayRenderer(this.root); // the spray the waves throw off what stands in the sea (sim/waveSpray.js)
     this.breath = new BreathRenderer(this.root); // breath that shows in the cold
     this.tea = new TeaRenderer(this.root); // cups of tea and their steam (sim/tea.js)
     this.smithy = new SmithyRenderer(this.root, this.flames); // a smith at his forge, the blade, the bellows, the shop (sim/smithy.js)
@@ -370,6 +372,9 @@ export class View {
     setWaterSea(world, this.sea ? this.ocean : null); // the floors under the sea see it (render/waterSurface.js)
     // what floats on it rides the waves drawn (sim/buoyancy.js stepFloats: their height over the still sea)
     world.waveAt = this.sea ? (x, z) => this.ocean.heightAt(x, z) : null;
+    // (the drawn waves' clock: the waves breaking on the faces in the simulation are the ones you see: sim/waveSpray.js)
+    world.waveTime = this.sea ? () => this.time : null;
+    this.waveSpray.setWorld(world, this.sea ? this.ocean : null);
     this.ground.scale.set(diag * 12, diag * 12, 1);
     // (a zone's view may say what lies round it: open water at its level, by a place of a world)
     this.ground.position.set(sx / 2, this.groundAround?.y ?? world.h * 0.9, sz / 2);
@@ -933,6 +938,7 @@ export class View {
     if (this.world) this.world.eye = [this.camera.position.x, this.camera.position.y, this.camera.position.z];
     this.animals.update(this.world, this.time, dt, this.camera.position);
     this.seaLife.update(this.world, this.time, dt, this.camera.position, this.sea ? this.ocean.uniforms.uHs.value : 0.3);
+    if (this.sea) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.45 * this.hemi.intensity), scale: this.pointScale() });
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
     this.wire.update();
     this.loose.update(this.world);

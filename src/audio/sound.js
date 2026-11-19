@@ -51,6 +51,7 @@ import { hammerBlow, quenchSizzle, bellowsWhoosh } from './smithSound.js';
 import { heliCrashSound, heliHitSound } from './heliSound.js';
 import { RoomAcoustics } from './roomReverb.js';
 import { footstepVoice } from './footsteps.js';
+import { waveImpactSound } from './physics.js';
 import { bulletPass, impactSound, propagate, fireRoar, crackle, steamHiss, metalTick, aggregate, lodFor, windNoise, rainSound, wingBeat, gunshot, decompression, gainOf, dbOf, P_ATM } from './physics.js';
 
 const MAX_VOICES = 28;
@@ -866,6 +867,7 @@ export class SoundScape {
    */
   plant(s) {
     if (!this.running || !s) return;
+    if (s.kind === 'wave') return this.wave(s);
     const lp = this.state?.listener?.pos;
     const at = s.pos ?? (lp ? [lp[0], lp[1] - 0.8, lp[2]] : null);
     if (s.kind === 'chop') return s.partials ? this.strike(s, at) : null;
@@ -886,6 +888,25 @@ export class SoundScape {
     } else if (s.kind === 'swish') {
       this.noiseTo(pl.out, pl.t0, s.dur ?? 0.25, 'bandpass', s.tone ?? 900, 1.4, Math.max(0.0002, pl.gain));
     }
+  }
+
+  /**
+   * A wave breaking on a face (sim/waveSpray.js; its physics: audio/physics.js waveImpactSound): the
+   * boom of the slam (low, by its energy; far off only it is heard, late by the speed of sound), the
+   * hiss of the spray as it falls back, the wash running off the face.
+   */
+  wave(e) {
+    if (!this.running || !e?.pos) return;
+    const W = waveImpactSound(e);
+    const pl = this.place(e.pos, W.boom.gain, W.wash.delay + W.wash.dur + 0.2, { ref: 8 });
+    if (!pl) return W;
+    const G = pl.gain / Math.max(1e-3, W.boom.gain);
+    const t = pl.t0;
+    this.noiseTo(pl.out, t, W.boom.dur, 'lowpass', W.boom.cutoff, 0.9, Math.max(0.0002, 0.9 * W.boom.gain * G));
+    this.noiseTo(pl.out, t + 0.02, W.boom.dur * 0.5, 'bandpass', W.boom.cutoff * 2.2, 0.7, Math.max(0.0002, 0.4 * W.boom.gain * G));
+    if (W.hiss.gain > 0 && pl.dist < 250) for (let k = 0; k < 3; k++) this.noiseTo(pl.out, t + W.hiss.delay + k * W.hiss.dur * 0.25, W.hiss.dur * 0.6, 'highpass', W.hiss.band * (0.7 + 0.2 * k), 0.6, Math.max(0.0002, 0.5 * W.hiss.gain * G));
+    for (let k = 0; k < 2; k++) this.noiseTo(pl.out, t + W.wash.delay + k * W.wash.dur * 0.35, W.wash.dur * 0.7, 'lowpass', W.wash.cutoff, 0.7, Math.max(0.0002, 0.6 * W.wash.gain * G));
+    return W;
   }
 
   impact(e) {

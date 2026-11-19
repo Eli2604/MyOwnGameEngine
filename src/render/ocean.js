@@ -67,6 +67,9 @@ export class Ocean {
       // whirlpools: [x, z, radius, depth] (render/stirrers.js draws their funnels)
       uVort: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
       uVortN: { value: 0 },
+      // white water where the waves break on what stands in the sea (render/waveSpray.js): [x, z, radius, strength]
+      uSprayFoam: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) },
+      uSprayFoamN: { value: 0 },
     };
     this.material = this.makeMaterial();
     this.weather = { windSpeed: 3, windDir: 0, rain: 0, fog: 0 };
@@ -260,6 +263,14 @@ export class Ocean {
     u.uVortN.value = this.vort.length;
   }
 
+  /** The white water round the faces the waves break on, and where the spray falls back (up to 24: [x, z, r, s]). */
+  setSprayFoam(list) {
+    const u = this.uniforms;
+    const n = Math.min(24, list.length);
+    for (let k = 0; k < n; k++) u.uSprayFoam.value[k].set(list[k][0], list[k][1], list[k][2], list[k][3]);
+    u.uSprayFoamN.value = n;
+  }
+
   /** Waves from the wind: their height, length, direction and spread. */
   setWeather(weather, sky, grey) {
     this.weather = weather;
@@ -346,7 +357,20 @@ uniform sampler2D uIceTex;
 uniform float uHasIce;
 uniform vec4 uVort[4];
 uniform float uVortN;
+uniform vec4 uSprayFoam[24];
+uniform float uSprayFoamN;
 ${WATER_GLSL}
+// the white water of the waves breaking on a face, spreading from its base (render/waveSpray.js)
+float oSprayFoam(vec2 xz) {
+  float f = 0.0;
+  for (int k = 0; k < 24; k++) {
+    if (float(k) >= uSprayFoamN) break;
+    vec4 F = uSprayFoam[k];
+    float d = length(xz - F.xy);
+    f = max(f, F.w * (1.0 - smoothstep(0.45 * F.z, F.z, d)));
+  }
+  return f;
+}
 // round a whirlpool the waves die down (1: none near)
 float oVortCalm(vec2 xz) {
   float c = 1.0;
@@ -524,6 +548,7 @@ caps = max(caps, smoothstep(0.55, 1.1, vOCrest) * smoothstep(14.0, 22.0, capW));
 // turbulent water: patches of churned foam everywhere
 float chop = uWTurb * smoothstep(0.5, 0.85, fn + 0.25 * clamp(vOCrest, 0.0, 1.0));
 float cover = max(max(surf, edge), max(max(hull * 0.9, caps), max(drift * 0.8, chop * 0.8)));
+cover = max(cover, oSprayFoam(oxz));
 float foam = clamp(cover * mix(lace, 1.0, cover * cover * 0.6) * smoothstep(0.3, 0.6, fn + 0.2), 0.0, 1.0) * 0.9 * (1.0 - 0.75 * oSlick);
 diffuseColor.rgb = mix(wcol, vec3(0.92, 0.95, 0.96), foam);
 // clear where it is shallow (you see the bottom), opaque deep down and at grazing angles
@@ -567,7 +592,7 @@ outgoingLight += (wGlint(vONw, oV, oxz, oSlick) + wSheen(vONw, oV, oxz, oSlick) 
 #include <opaque_fragment>`,
         );
     };
-    m.customProgramCacheKey = () => 'ocean-v3';
+    m.customProgramCacheKey = () => 'ocean-v4';
     return m;
   }
 }

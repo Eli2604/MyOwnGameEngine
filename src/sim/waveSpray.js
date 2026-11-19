@@ -582,7 +582,8 @@ export class SprayCloud {
   }
 
   /**
-   * Move them dt. env: { wind(x, y, z, out[3]) (m/s), seaY(x, z) (the sea's surface), solid(x, y, z),
+   * Move them dt. env: { wind(x, y, z, out[3]) (m/s), seaY(x, z) (the sea's surface), seaTop (its
+   * highest: above it seaY is not asked), solid(x, y, z),
    * T, rh, t (s, for the eddies), turb (m/s: the eddies' strength), drift [x, z] (the mean wind) }.
    */
   step(dt, env) {
@@ -667,7 +668,8 @@ export class SprayCloud {
           this.add(KIND.MIST, x, y, z, this.vx[k] + Math.cos(a) * v, 0.5 * v * rnd(), this.vz[k] + Math.sin(a) * v, lognormal(35e-6, 0.5, 10e-6, 120e-6), this.m[k] * 0.15, this.sig[k] * 1.3, 8 + 5 * rnd());
         }
       }
-      const sy = env.seaY(x, z);
+      // (the sea's surface worked out only near it: under seaTop, its highest crest)
+      const sy = y < (env.seaTop ?? Infinity) ? env.seaY(x, z) : -Infinity;
       if (y < sy) {
         if (kind === KIND.DROP || kind === KIND.JET || r > 1.5e-4) {
           S.push(x, z, this.m[k]);
