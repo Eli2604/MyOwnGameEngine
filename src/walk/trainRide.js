@@ -1,6 +1,7 @@
 import { bodyAt, toBody, fromBody } from '../sim/walkBodies.js';
 import { TRAIN } from '../rail/trainData.js';
-import { limitNow } from '../rail/trains.js';
+import { limitNow, expectedIn } from '../rail/trains.js';
+import { trainNo, hm } from '../rail/timetable.js';
 
 /**
  * You and the trains (walk/walk.js; the trains: src/rail/trains.js, their bodies and seats in the
@@ -174,4 +175,22 @@ export function trainHint(w, p) {
   const D = doorNear(w, p, 1.2);
   if (D) return D.inside ? 'E: step off the train' : `E: board the train (${D.u?.route.startsWith('east') ? 'to Eastgate' : 'to Port City Central'})`;
   return null;
+}
+
+/**
+ * A passenger's readout (the walk-through's HUD when you wear no firefighter's kit: a city's
+ * places): in a train, its number and where it goes, its speed, the next stop (its platform,
+ * when it is expected in) or, standing at a platform, when it leaves; else nothing.
+ */
+export function riderReadout(walk, w) {
+  const b = walk.onBody?.b;
+  const svc = w.rail?.svc;
+  if (!b?.rail || !svc) return '';
+  const u = svc.units[b.rail.unit];
+  const R = svc.routes[u.route];
+  const to = R.to === 'city2' ? 'Eastgate' : 'Port City Central';
+  const from = R.from === 'city2' ? 'Eastgate' : 'Port City Central';
+  const no = trainNo(u.g, u.route);
+  if (u.phase === 'dwell') return `TRAIN ${no} TO ${to.toUpperCase()} · at ${from}, platform ${R.platform} · departs ${hm(u.dep)}${u.doors.state === 'closing' ? ' · DOORS CLOSING' : ''}`;
+  return `TRAIN ${no} TO ${to.toUpperCase()} · ${(u.v * 3.6).toFixed(0)} km/h · next stop ${to}, platform ${R.platform} · ${hm(expectedIn(svc, u))}`;
 }

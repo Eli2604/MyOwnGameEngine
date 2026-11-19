@@ -255,6 +255,8 @@ export function portCityWorld() {
     // a grey, breezy autumn morning on the coast at 51.3° N, 11:00 on 7 October
     weather: w({ ambient: 13, humidity: 0.78, windSpeed: 7, windDir: 240, day: 280, time: 11, clouds: 0.55, sunshine: 0.5 }),
     timeScale: 1,
+    // you walk it as yourself, no firefighter's kit (walk/walk.js civilian: no breathing set, a passenger's readout on the trains)
+    walkKit: 'civilian',
     startZone: 'harbour',
     places: true,
     // the sea round the coast (drawn: models/archipelago.js): the polder and its coast, a few islands off it

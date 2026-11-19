@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { railService, resetRail, advanceRail, attachRail, stepRail } from '../src/rail/trains.js';
 import { railTrip } from '../src/rail/riders.js';
-import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls } from '../src/walk/trainRide.js';
+import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, riderReadout } from '../src/walk/trainRide.js';
 import { bodyFloorAt, toBody } from '../src/sim/walkBodies.js';
 import { CITY, RAILWAY } from '../src/models/portCoast.js';
 import { cityPlace } from '../src/city/cityPlace.js';
@@ -133,6 +133,8 @@ test('you board, the train moves, you go with it sitting on a seat; into the nex
   assert.ok(u.x - x0 > 100, `it moved (${u.x - x0} m)`);
   assert.ok(maxDev < 1e-6, `you stayed where you were in the car (${maxDev})`);
   assert.ok(sim2, 'it ran into the railway place');
+  // the passenger's readout (no firefighter's kit: walk/walk.js civilian): the train, its speed, the next stop
+  assert.match(riderReadout(me, sim2.world), /^TRAIN \d+ TO EASTGATE · \d+ km\/h · next stop Eastgate, platform [12] · \d\d:\d\d$/);
   const d = Math.hypot(...switched.before.map((v, k) => v - switched.after[k]));
   assert.ok(d < 1e-6, `the same spot in the world (${d})`);
   assert.ok(me.onBody?.b === car, 'still in the car');

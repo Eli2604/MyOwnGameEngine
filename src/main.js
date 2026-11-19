@@ -1260,6 +1260,8 @@ const walk = new Walkthrough(view, {
   // E by an agent the story has a conversation with: the dialogue box (story/dialogueBox.js)
   talk: (p) => talkTo(p),
   zones: zonesApi,
+  // no firefighter's kit where the place (or the scene) says so (its walkKit 'civilian': the Port city's places)
+  civilian: () => (placeNow()?.walkKit ?? scene.walkKit) === 'civilian',
   // a thermal imaging camera sees heat, and sees through smoke
   onThermal: (on) => {
     view.voxels.mode = on ? 'thermal' : state.mode;

@@ -50,7 +50,7 @@ import { flameHold, blowOutFlame, relight } from '../sim/flameWind.js';
 import { tearWebs } from '../sim/webs.js';
 import { gasAt } from '../sim/gas.js';
 import { bodySolidAt, bodyFloorAt } from '../sim/walkBodies.js';
-import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, leaveControls, cabStep, trainHint } from './trainRide.js';
+import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, leaveControls, cabStep, trainHint, riderReadout } from './trainRide.js';
 
 const EYE_STAND = 1.65;
 const EYE_CRAWL = 0.7;
@@ -350,8 +350,12 @@ export class Walkthrough {
     // (the game menu, when there is one, is the start: ui/gameMenu.js)
     if (this.menu) this.menu.open('start');
     else this.el.start.hidden = false;
-    this.maskOn = true;
-    this.maskK = 1;
+    // (in a place where you are no firefighter, a city's: no breathing set, no mask, a passenger's
+    // readout for the HUD: hooks.civilian, main.js from the place's walkKit)
+    this.civilian = !!this.hooks.civilian?.();
+    this.maskOn = !this.civilian;
+    this.maskK = this.civilian ? 0 : 1;
+    if (this.civilian) this.lampOn = false; // (no helmet lamp either: L still lights a torch)
     this.aimK = 0;
     this.aiming = false;
   }
@@ -364,6 +368,7 @@ export class Walkthrough {
    */
   toggleMask() {
     if (this.downed || this.flight || (this.maskK > 0.05 && this.maskK < 0.95)) return;
+    if (this.civilian) return this.say('You have no breathing set here', 2);
     this.maskOn = !this.maskOn;
     this.sound.maskSwap?.(this.maskOn);
     this.arm = { mode: 'mask', t: 0, on: this.maskOn };
@@ -2473,10 +2478,20 @@ export class Walkthrough {
     if (gasT > 100) warn.push('HIGH HEAT');
     if (visibility < 1.5 && !this.thermal) warn.push('ZERO VISIBILITY – use T (thermal camera) or crawl (C)');
     const toolLabel = { hose: '1 HOSE', torch: '2 FIRE TORCH', grenade: '3 GRENADE', ext: `4 EXTINGUISHER ${this.ext ? this.ext.tank.remaining.toFixed(1) : ''}`, reel: '5 HOSE REEL', bow: `6 BOW${this.draw !== undefined ? ' – drawing ' + Math.round((this.draw / 1.2) * 100) + '%' : ' (fire arrows)'}`, fists: '8 BARE HANDS (G punch · V kick · B throw)', rifle: `7 RIFLE ${this.reloading ? 'reloading' : (this.ammo ?? 30) + '/30'} · ${this.mags ?? 4} mags${this.aimK > 0.5 ? ' · AIMING' : ''}` }[this.tool];
-    // the mask off: no display in the visor, only what you know (how you are, what you hold)
+    // the mask off: no display in the visor, only what you know (how you are, what you hold);
+    // no firefighter's kit at all (a city's places): a passenger's readout (the train you are on:
+    // walk/trainRide.js), your health only when you are hurt, what is wrong round you
     const bare = this.maskK < 0.6;
     this.el.hud.classList.toggle('bare', bare);
-    if (bare) {
+    if (this.civilian) {
+      const ride = riderReadout(this, w);
+      const wc = warn.filter((s) => !/MASK|AIR\b|CYLINDER/.test(s));
+      this.el.hud.innerHTML = `
+      ${this.health < 99 ? `<div class="bars"><span>HEALTH</span><div class="air"><div class="fill" style="width:${this.health.toFixed(0)}%;background:${this.health < 30 ? '#ff4a3a' : this.health < 60 ? '#ffb13a' : '#5fb8ff'}"></div></div></div>` : ''}
+      ${ride ? `<div class="row"><span>${ride}</span></div>` : ''}
+      ${wc.length ? `<div class="warn">${wc.join(' · ')}</div>` : ''}
+      ${w.time < this.messageUntil ? `<div class="msg">${this.message}</div>` : ''}`;
+    } else if (bare) {
       this.el.hud.innerHTML = `
       <div class="bars"><span>HEALTH</span><div class="air"><div class="fill" style="width:${this.health.toFixed(0)}%;background:${this.health < 30 ? '#ff4a3a' : this.health < 60 ? '#ffb13a' : '#5fb8ff'}"></div></div></div>
       <div class="row"><span>MASK OFF · M to put it on</span><span>[${toolLabel}]</span></div>
