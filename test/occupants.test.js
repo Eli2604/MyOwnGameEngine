@@ -60,7 +60,7 @@ test('the people in a crash: belted, held (hurt only by a hard one); unbelted, h
   assert.ok(back.thrown.v[0] > 8, `on at the car's speed (${back.thrown.v[0].toFixed(1)})`);
   assert.equal(c2.seats[1].who, null, 'out of his seat');
   assert.ok(sim.world.shards.length > 50, 'the windscreen burst');
-  assert.equal(c2.windscreen, 'burst');
+  assert.equal(c2.windscreen, 'shattered', 'a body through it: shattered');
   assert.ok(sim.world.events.some((e) => e.type === 'ejected'));
   // he flies, lands, slides, comes to rest
   let t = 0, landed = false;
