@@ -731,7 +731,8 @@ export const SCENARIOS = {
     walkStart: { p: [42, null, 12], yaw: 0 },
     objects: [
       { type: 'reefCoast', params: { width: 84, depth: 70, seaLevel: 9, land: 14, shallows: 22, deep: 8, slope: 12, seed: 3 }, x: 42, z: 35 },
-      { type: 'seaLife', params: { width: 84, depth: 58, kind: 'reef', sharks: 1, fishPerSchool: 45, seed: 2 }, x: 42, z: 41 },
+      // (and a pod of bottlenose dolphins; a humpback further out in the deep water: sim/cetaceans.js)
+      { type: 'seaLife', params: { width: 84, depth: 58, kind: 'reef', sharks: 1, fishPerSchool: 45, dolphins: 1, podSize: 6, whales: 1, roam: 50, seed: 2 }, x: 42, z: 41 },
       { type: 'tree', params: { species: 'palm', height: 3.2, crownRadius: 1.6, seed: 2 }, x: 30, z: 4, y: 'auto' },
       { type: 'tree', params: { species: 'palm', height: 3.6, crownRadius: 1.7, seed: 5 }, x: 51, z: 3.5, y: 'auto' },
       { type: 'animal', params: { species: 'gull', count: 5, range: 14, seed: 4 }, x: 40, z: 9 },

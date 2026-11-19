@@ -438,10 +438,10 @@ function dropMembers(pod) {
 }
 
 /** A leap begun: what kind (a plain leap, a spin, a breach on the side), how fast out and how high. */
-function startLeap(d, pod) {
+function startLeap(d, pod, kind = null) {
   const D = SEA_SPECIES.dolphin;
   const r = Math.random();
-  const kind = r < 0.7 ? 'leap' : r < 0.85 ? 'spin' : 'breach';
+  kind ??= r < 0.7 ? 'leap' : r < 0.85 ? 'spin' : 'breach';
   const v0 = lerp(D.leapV[0], D.leapV[1], Math.random());
   const h = kind === 'breach' ? lerp(1.5, 2.5, Math.random()) : lerp(D.leapH[0], D.leapH[1], Math.random());
   const sinT = Math.min(0.97, Math.sqrt(2 * G * h) / v0);
@@ -454,8 +454,7 @@ function startLeap(d, pod) {
 export function leapNow(pod, i = null, kind = null) {
   const d = pod.members?.[i ?? pod.members.findIndex((m) => m.mode === 'swim')];
   if (!d) return null;
-  startLeap(d, pod);
-  if (kind) d.leap.kind = kind;
+  startLeap(d, pod, kind);
   return d;
 }
 
@@ -513,9 +512,10 @@ function dolphinStep(sim, pod, d, dt, c, s) {
       const Lp = d.leap;
       const goalY = Math.max((col?.bed ?? surf - 4) + 0.7, surf - 2.0);
       const want = [fwdX * Lp.v0 * Lp.cosT, clamp((goalY - d.p[1]) * 1.5, -2, 1), fwdZ * Lp.v0 * Lp.cosT];
-      // (towards the pod's heading if it has drifted off it)
-      const ph = Math.atan2(pod.vel[0], pod.vel[2]);
-      const yawW = Math.hypot(pod.vel[0], pod.vel[2]) > 0.5 ? d.yaw + clamp(wrap(ph - d.yaw), -1, 1) * Math.min(1, dt * 2) : d.yaw;
+      // (along with the pod: at where its slot will be in a few seconds, so it comes down among them)
+      const sl = pod.slots[d.i];
+      const ax = pod.c[0] + sl[0] * c + sl[2] * s + pod.vel[0] * 4 - d.p[0], az = pod.c[2] - sl[0] * s + sl[2] * c + pod.vel[2] * 4 - d.p[2];
+      const yawW = Math.hypot(ax, az) > 1 ? d.yaw + clamp(wrap(Math.atan2(ax, az) - d.yaw), -1, 1) * Math.min(1, dt * 3) : d.yaw;
       want[0] = Math.sin(yawW) * Lp.v0 * Lp.cosT;
       want[2] = Math.cos(yawW) * Lp.v0 * Lp.cosT;
       for (let k = 0; k < 3; k++) d.vel[k] += (want[k] - d.vel[k]) * Math.min(1, dt * 2.5);
@@ -616,10 +616,11 @@ function dolphinStep(sim, pod, d, dt, c, s) {
 function moveUnder(w, d, dt, col) {
   const nx = d.p[0] + d.vel[0] * dt, nz = d.p[2] + d.vel[2] * dt;
   const c = seaAt(w, nx, nz) ?? col;
-  if (c && c.depth > 1) {
+  if (c && c.depth > 0.7) {
     d.p[0] = nx;
     d.p[2] = nz;
-  } else (d.vel[0] *= -0.3), (d.vel[2] *= -0.3);
+    d.stuck = 0;
+  } else (d.vel[0] *= -0.3), (d.vel[2] *= -0.3), (d.stuck = (d.stuck ?? 0) + dt);
   if (c) d.p[1] = clamp(d.p[1] + d.vel[1] * dt, c.bed + 0.4, c.surface - 0.2);
   const vh = Math.hypot(d.vel[0], d.vel[2]);
   if (vh > 0.2) {
@@ -636,7 +637,9 @@ function slot(w, pod, d, dt, c, s, col, yk) {
   d.weave += dt * TAU * d.wf;
   const wx = Math.sin(d.weave) * 0.9, wy = Math.sin(d.weave * 0.7 + 1.3) * 0.35;
   const lx = sl[0] * k + wx, lz = sl[2] * k;
-  const tx = pod.c[0] + lx * c + lz * s, tz = pod.c[2] - lx * s + lz * c;
+  let tx = pod.c[0] + lx * c + lz * s, tz = pod.c[2] - lx * s + lz * c;
+  // (its slot over the shallows, or it is caught on them: to the pod's middle, the way the pod came)
+  if ((d.stuck ?? 0) > 0.3 || (seaAt(w, tx, tz)?.depth ?? 0) < 1.5) (tx = pod.c[0]), (tz = pod.c[2]);
   const ty = pod.c[1] + sl[1] * k + wy;
   let ax = pod.vel[0] + (tx - d.p[0]) * 0.9, ay = pod.vel[1] + (ty - d.p[1]) * 0.8 * yk, az = pod.vel[2] + (tz - d.p[2]) * 0.9;
   // apart from the next (1.3 m)
