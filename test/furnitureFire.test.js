@@ -11,7 +11,6 @@ import { MAT } from '../src/sim/materials.js';
  * ignition at the material's ignition temperature; the furniture's heat release in sim.stats.hrr.
  */
 
-
 test('the radiation of a flame as a point source: χr·Q / (4π r²)', () => {
   // 1 MW, 30 % radiated, at 1.5 m: 0.3 MW over a sphere of 1.5 m, 10.6 kW/m²
   const q = pointSourceFlux(1e6, 1.5);

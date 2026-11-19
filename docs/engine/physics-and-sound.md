@@ -363,23 +363,59 @@ the simulation's rigid-body world (`initFurniture`, turning `sim.rigid` on), bef
 - **Fire, coupled through the air grid**: each combustible part keeps its own surface temperature,
   fuel and char. Where the part is now (the body's pose: the fire moves with it) up to three points
   along its longest side read their air cells: the gas temperature (in a flame, the flame's: up to
-  ~900 °C) and the radiation arriving. It heats by convection (12 W/m²K over 60 % of its surface)
-  and radiation into its surface layer (4 mm deep), and catches at its material's ignition
-  temperature. Burning, a flame front spreads over it from where it caught (~3 cm/s on upholstery,
-  1 cm/s on wood); it pyrolyses at its material's `burnRate` over the burning share of its surface
-  (a quarter of it at most: the flame front, not the whole box), faster the hotter (×0.3–1.2) and
-  slower as the oxygen round it runs low (out below 10 %); the heat it releases goes into its cells
-  as the voxel fire's does (`airQ`, radiation `radSrc`, `flameAcc` for the drawn flames, smoke by its
-  material's yield and colour, the oxygen it uses: `consumeO2Near`), and those blocks are kept awake
-  (`w.furnitureHot`, `sim/activity.js`). So the room's air, its walls and curtains heat, the next
-  piece catches from the hot gas, and a burning chair kicked across the room carries its fire
-  along. Its parts heat each other where they touch; its char darkens it (`render/furniture.js`),
-  and a charred seat is not sat on. When less than 30 % of its fuel is left, or the parts that hold
-  it up have burnt through, it **collapses**: the body goes, its remains drop into the grid where it
-  stood as charcoal voxels (burning, ~650 °C; a non-combustible part as voxels of its material), and
-  from then on it is the voxel fire's; what stood on it is woken. A three-seat foam sofa lit on a
-  cushion in a closed 5 × 5 × 3 m room grows to ~1 MW in half a minute, the air over it at
-  ~1200 °C, and burns down as the room's oxygen does (test/furniture.test.js). `sim.ignite(p, r)` (a
+  ~900 °C) and the near (blurred) radiation field. What heats its exposed surface, per m²:
+  - **convection** from the gas round it, 12 W/m²K (the hot layer, once it is down to the part,
+    heats it this way too);
+  - **the flames' radiation**, by distance and view: every flame of the fire (the voxel fire's and
+    the burning furniture's alike: `sim/farRadiation.js` gathers them into ~1.2 m blocks once a
+    second, `radiantSources`) is a point source, χr·Q / (4π d²) with χr = 0.3 (no nearer than
+    0.6 m: a flame is not a point), on each face of the part by its cosine, shaded by what is solid
+    in the way (`sight`: a wall, an unbroken pane; the next room gets none). A 1 MW flame gives
+    10.6 kW/m² at 1.5 m, 24 at 1 m (`pointSourceFlux`);
+  - **the hot layer** over it (`layerFlux`): the air column from its top to the ceiling marched cell
+    by cell, each cell radiating εσ(T⁴ − Ta⁴) through what is below it, its emissivity from its smoke
+    (1000 m²/kg of soot) and the hot gas' own (0.1 /m), and the ceiling's surface through all of
+    it: a smoky layer at ~500 °C puts ~20 kW/m² on the floor's furniture, as before a flashover;
+  - the face taking most of the flames and the layer counts (at least half the near field), looked
+    at four times a second; it loses εσ(T⁴ − Ta⁴) by its own radiation.
+
+  Its **thermal inertia** is its material's: the heat capacity behind each m² down to the depth the
+  heat soaks in over a minute, √(α·60 s) (α = k/ρc: foam ~5 mm of 60 kg/m³, ~450 J/m²K; fabric
+  ~690; pine ~3 mm of 500 kg/m³, ~2500), or half a thin part (a lampshade, a plaid). It catches
+  (**piloted**: the room's flames light the gases it gives off) at its material's ignition
+  temperature; where its gains and losses balance there is its critical heat flux (~8–9 kW/m² for
+  foam and wood): upholstery near a burning sofa catches in tens of seconds, a wooden table top in
+  about a minute or two. A piece far from any fire is looked at four times a second by its middle
+  (warm gas, flames, more than 1 kW/m² arriving: then it steps).
+
+  Burning, a flame front spreads over it from where it caught (~3 cm/s on upholstery, 1 cm/s on
+  wood); it pyrolyses at its material's `burnRate` over the burning share of its surface (a quarter
+  of it at most: the flame front, not the whole box), faster the hotter (×0.3–1.2) and slower as the
+  oxygen round it runs low (out below 10 %). Its heat goes into the air as the voxel fire's does
+  (`airQ` 70 %, radiation `radSrc` 30 %, `flameAcc` for the drawn flames and as a radiant source,
+  smoke by its material's yield and colour, the oxygen it uses: `consumeO2Near`), not into one cell
+  but up its flame: a third where it burns, the rest up Heskestad's flame height
+  L = 0.235·Q^(2/5) − 1.02·D (Q in kW, D its footprint's diameter; a 1.2 MW sofa's ~2.4 m: it
+  reaches the ceiling), each level three cells across, what reaches the ceiling spread along under
+  it; those blocks are kept awake (`w.furnitureHot`, `sim/activity.js`). Its heat release is in
+  `sim.stats.hrr` (the HUD's; `w.furnitureStats.hrr`, the last step's), and while anything of it
+  burns the oxygen regions are updated every air step, as for the voxel fire. So the room's air, its
+  walls and curtains heat, the next piece catches by the flame's radiation and the layer's, and a
+  burning chair kicked across the room carries its fire along. Its parts heat each other where
+  they touch; its char darkens it (`render/furniture.js`), and a charred seat is not sat on. When
+  less than 30 % of its fuel is left, or the parts that hold it up have burnt through, it
+  **collapses**: the body goes, its remains drop into the grid where it stood as charcoal voxels
+  (burning, ~650 °C; a non-combustible part as voxels of its material), and from then on it is the
+  voxel fire's; what stood on it is woken. In a 4.7 × 4 × 2.5 m concrete living room with a door
+  out (test/furnitureFire.test.js), a two-metre foam sofa lit on its middle cushion grows to ~1.5 MW
+  in half a minute; the armchair at its front corner (1.5 m centre to centre, ~14 kW/m² on it)
+  catches at ~31 s, the coffee table in front of it at ~73 s, the fire peaks at ~3.3 MW, the layer
+  under the ceiling reaches ~440 °C by two minutes, and a chair through the door in the next room,
+  4.2 m away, stays cold. In the furnished house's big open living room (two rooms through an arch,
+  a hall, the stairwell) the layer stays ~70–90 °C: the air model mixes the room top to bottom
+  rather than keeping a sharp layer, so there the spread is by the flames' radiation (the vase's
+  flowers ~19 s, the table lamp ~45 s, the side table ~60 s, the coffee table ~85 s; the armchair
+  2.4 m off gets ~3 kW/m² and does not catch in two minutes). `sim.ignite(p, r)` (a
   fire start, the fire tool, a burning brand) lights the parts within r too (`igniteFurniture`).
   Not yet: water from a hose or a sprinkler does not wet a part (it goes out only for want of
   oxygen); a plastic part does not melt.
