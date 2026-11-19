@@ -20,6 +20,7 @@ import { OssuaryRenderer } from './ossuary.js';
 import { VehicleRenderer } from './vehicles.js';
 import { FlightRenderer } from './flights.js';
 import { HeliRenderer } from './helis.js';
+import { TankFx } from './tankFx.js';
 import { PropsRenderer } from './props.js';
 import { WebRenderer } from './webs.js';
 import { ClimbRockRenderer } from './climbRock.js';
@@ -162,6 +163,7 @@ export class View {
     this.vehicles = new VehicleRenderer(this.root); // the parked jet
     this.flights = new FlightRenderer(this.root); // flights of jets in formation (ai/flight.js)
     this.helis = new HeliRenderer(this.root); // helicopters (ai/helicopter.js)
+    this.tankFx = new TankFx(this.root); // a tank gun's tracers, muzzle blasts and impacts (sim/tankGun.js)
     this.props = new PropsRenderer(this.root); // masts, radars, deck detail
     this.webs = new WebRenderer(this.root); // spider webs, close up (sim/webs.js)
     this.climbRocks = new ClimbRockRenderer(this.root); // climbing rocks, their faces fine (models/climbRock.js)
@@ -308,6 +310,7 @@ export class View {
     this.vehicles.setWorld(world);
     this.flights.setWorld(world);
     this.helis.setWorld(world);
+    this.tankFx.setWorld(world);
     this.props.sunLight = this.sun; // stained glass: where its light falls, and how bright
     this.props.sunDir = new THREE.Vector3(...this.lightDir(this.weatherNow)).normalize();
     this.props.setWorld(world);
@@ -961,6 +964,7 @@ export class View {
     this.vehicles.update(this.time);
     this.flights.update(this.time, dt);
     this.helis.update(this.time, dt);
+    this.tankFx.update(dt);
     this.props.update(dt);
     this.webs.update(dt, this.light ?? 1);
     this.climbRocks.update(this.climbWorld);
@@ -1085,7 +1089,8 @@ export class View {
       }
       if (e.type !== 'explosion' || e.name === 'lightning') continue;
       // no white flash where there is no fireball (an eruption: rock and ash, lit by the lava)
-      if (e.flash !== false) this.flash = { t: 0, pos: e.pos, power: Math.min(4, 0.5 + Math.cbrt(e.energy / 1e5)) };
+      // (its own power where the event gives one: a shell bursting in daylight lights its surroundings, not the whole range)
+      if (e.flash !== false) this.flash = { t: 0, pos: e.pos, power: e.flashPower ?? Math.min(4, 0.5 + Math.cbrt(e.energy / 1e5)) };
       const n = Math.min(600, 150 + Math.round(e.energy / 2000));
       for (let k = 0; k < n; k++) {
         const th = Math.random() * Math.PI * 2;

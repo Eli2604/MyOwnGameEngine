@@ -1,0 +1,241 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createSimulation } from '../src/sim/createSimulation.js';
+import { SCENARIOS, cloneScene } from '../src/scenarios.js';
+import { fireGun, TANK } from '../src/sim/tankDynamics.js';
+import { laySolution, aimPoint } from '../src/sim/launchers.js';
+import { ROUNDS, ballisticEl } from '../src/sim/tankGun.js';
+import { MAT } from '../src/sim/materials.js';
+
+// The armour range (PLAN2 I; src/scenarios.js armourRange): the tank's turret and gun on their
+// drives, its fire control, its rounds' flight (sim/tankGun.js), what they do to the bunker.
+
+/** A small range like the scene's: h 1, a tank at (20, 30), a concrete bunker 70 m ahead (8 × 3 × 2 m). */
+function range(tank = {}, extra = []) {
+  const sim = createSimulation({
+    world: { size: [140, 12, 60], h: 1, ground: 'soil' },
+    weather: { windSpeed: 0 },
+    objects: [
+      { type: 'terrain', params: { width: 14, depth: 58, base: 0.2, surface: 'soil', moisture: 0.1, areas: [{ name: 'Berm', shape: 'rectangle', x: 0, z: 0, width: 10, depth: 56, height: 9, slope: 4, profile: 'smooth', surface: 'soil' }] }, x: 132, z: 30 },
+      { type: 'tank', params: { fireAtX: 0, fireAtZ: 70, ...tank }, x: 20, z: 30, y: 'auto' },
+      { type: 'wall', params: { length: 8, height: 3, thickness: 2, material: 'concrete' }, x: 90, z: 30, y: 'auto', rotation: 90 },
+      ...extra,
+    ],
+  });
+  sim.step(sim.dt);
+  return sim;
+}
+const run = (sim, s, each) => {
+  for (let k = 0; k < Math.round(s / sim.dt); k++) {
+    sim.step(sim.dt);
+    each?.();
+  }
+};
+/** The bunker's standing voxels (the scene's: at x 89..91, z 26..34 in the small range). */
+const standing = (w, x0, x1, z0, z1) => {
+  let n = 0;
+  for (let x = x0; x <= x1; x++) for (let y = 1; y < 6; y++) for (let z = z0; z <= z1; z++) {
+    const i = w.voxelAt(x + 0.5, y + 0.5, z + 0.5);
+    if (i >= 0 && w.mat[i] === MAT.concrete && !(w.flags[i] & 1)) n++;
+  }
+  return n;
+};
+
+test('the turret traverses at its drive’s rate (40°/s), not at once; the gun elevates at a few °/s', () => {
+  const sim = range();
+  const c = sim.world.cars[0];
+  assert.equal(c.td.turret, 0);
+  c.td.lay = { yaw: 1.5, el: 0.1 };
+  const seen = [];
+  run(sim, 3, () => seen.push([c.td.turret, c.td.gunEl]));
+  const at1 = seen[Math.round(1 / sim.dt) - 1];
+  // after 1 s: 40° round (not the whole 86°), the gun up 4°
+  assert.ok(Math.abs(at1[0] - TANK.traverse) < 0.02, `1 s: turret ${(at1[0] * 57.3).toFixed(1)}° (40°/s)`);
+  assert.ok(Math.abs(at1[1] - TANK.elevate) < 0.01, `1 s: gun ${(at1[1] * 57.3).toFixed(1)}° (4°/s)`);
+  // never faster than its drive from step to step
+  for (let k = 1; k < seen.length; k++) assert.ok(seen[k][0] - seen[k - 1][0] <= TANK.traverse * sim.dt + 1e-9);
+  // on the angle by 3 s, held there
+  assert.ok(Math.abs(c.td.turret - 1.5) < 1e-6, `laid: ${(c.td.turret * 57.3).toFixed(1)}°`);
+  assert.ok(Math.abs(c.td.gunEl - 0.1) < 1e-6, `gun laid: ${(c.td.gunEl * 57.3).toFixed(2)}°`);
+});
+
+test('the fire control: its sector watch between shots, laid on the bunker before each, the gun recoils', () => {
+  const sim = range({ fireEvery: 12 });
+  const c = sim.world.cars[0];
+  let maxT = 0, shotAt = null, recoil = 0, rock = 0, laidAtShot = null;
+  run(sim, 26, () => {
+    maxT = Math.max(maxT, Math.abs(c.td.turret));
+    if (c.td.fired && shotAt == null) {
+      shotAt = sim.world.time;
+      laidAtShot = { yaw: c.td.turret, el: c.td.gunEl };
+      recoil = c.td.recoil;
+    }
+    rock = Math.max(rock, Math.abs(c.pitchS ?? 0));
+  });
+  assert.ok(shotAt != null, 'it fired');
+  assert.ok(maxT > 0.5, `it watched its sector (the turret swung ${(maxT * 57.3).toFixed(0)}° off the target)`);
+  // (the gun's run back: 1 when it fires, out again over 0.4 s; the step's own share of that gone)
+  assert.ok(recoil > 0.4, `the gun ran back on its recoil (${recoil.toFixed(2)})`);
+  assert.ok(rock > 0.005, 'the hull rocked with the shot');
+  // the solution for the bunker at 70 m: hardly any elevation, straight ahead
+  const L = laySolution(c, aimPoint(sim.world, c.td.target(c)), 'he');
+  assert.ok(Math.abs(laidAtShot.yaw - L.yaw) < 0.002, 'laid on the bunker when it fired');
+  assert.equal(c.td.fired, 2, 'every 12 s');
+});
+
+test('ballistics: the drop over the range in the elevation; HE at ~1,050 m/s, APFSDS at 1,700', () => {
+  // (flat fire at 70 m: a fraction of a mrad; at 2 km the HE round needs ~5 mrad more than the rod)
+  assert.ok(ballisticEl(70, 0, ROUNDS.he.v0) > 0 && ballisticEl(70, 0, ROUNDS.he.v0) < 1e-3);
+  assert.ok(ballisticEl(2000, 0, ROUNDS.he.v0) - ballisticEl(2000, 0, ROUNDS.apfsds.v0) > 0.004);
+  const sim = range();
+  const c = sim.world.cars[0];
+  const r = fireGun(sim, c, 'apfsds');
+  assert.ok(Math.abs(Math.hypot(...r.round.v) - 1700) < 1);
+  // a round fired up at 2° comes down again (in the berm at the end of the range): gravity
+  c.td.reload = 0;
+  c.td.gunEl = 0.035;
+  const r2 = fireGun(sim, c, 'he');
+  run(sim, 1);
+  assert.ok(r2.round.shot.hitAt, 'it landed');
+  assert.ok(r2.round.shot.hitAt[0] > 115 && r2.round.shot.inside, `in the berm (${r2.round.shot.hitAt.map((v) => v.toFixed(1))})`);
+});
+
+test('the firing tank’s rounds hit the bunker (the scene)', () => {
+  const sim = createSimulation(cloneScene(SCENARIOS.armourRange));
+  sim.step(sim.dt);
+  const w = sim.world;
+  run(sim, 17);
+  const shots = (w.tankShots ?? []).filter((s) => s.tHit != null);
+  assert.ok(shots.length >= 2, `${shots.length} rounds landed`);
+  for (const s of shots) {
+    const [x, y, z] = s.hitAt;
+    // (the bunker: x 89..91, z 36..44, 1..4 m up; within 0.6 m of it)
+    assert.ok(x > 88.4 && x < 91.6 && z > 35.4 && z < 45.6 && y < 4.6, `${s.kind} on the bunker (${s.hitAt.map((v) => v.toFixed(2))})`);
+  }
+});
+
+test('no round leaves the world without an impact: through or past the bunker, it ends in the ground or the berm', () => {
+  const sim = createSimulation(cloneScene(SCENARIOS.armourRange));
+  sim.step(sim.dt);
+  const w = sim.world;
+  const c = w.cars[0];
+  c.td.every = 0;
+  const shot = (yaw, el, kind) => {
+    c.td.lay = null;
+    c.td.turret = yaw;
+    c.td.gunEl = el;
+    c.td.reload = 0;
+    const s = fireGun(sim, c, kind).round.shot;
+    run(sim, 1.2);
+    return s;
+  };
+  // the fire control's: laid on the bunker, HE and the rod (on through it); then over its top, past
+  // its ends (the range's arc: the berm across its end takes them)
+  const L = laySolution(c, aimPoint(w, c.td.target(c)), 'apfsds');
+  const shots = [shot(L.yaw, L.el, 'he'), shot(L.yaw, L.el, 'apfsds'), shot(0, 0.02, 'he'), shot(0, 0.024, 'apfsds'), shot(0.08, 0.002, 'he'), shot(-0.09, 0.001, 'apfsds')];
+  for (const s of shots) {
+    assert.ok(s.hitAt, `${s.kind} landed`);
+    assert.ok(s.inside, `${s.kind} landed in the world (${s.hitAt.map((v) => v.toFixed(1))}: ${s.what})`);
+  }
+  for (const s of shots.slice(2)) assert.ok(s.hitAt[0] > 270, `what flew past the bunker: in the berm (${s.hitAt.map((v) => v.toFixed(1))}: ${s.what})`);
+  assert.ok(!w.events.some((e) => e.type === 'roundLost'));
+  // fired high over the berm it goes on beyond the range: not dropped unseen, the place it left recorded
+  const hi = shot(0, 0.05, 'he');
+  assert.equal(hi.what, 'beyond');
+  assert.ok(Math.abs(hi.hitAt[0] - w.size[0]) < 0.01, 'left over the end of the range');
+  assert.ok(w.events.some((e) => e.type === 'roundLost'));
+});
+
+test('an HE round on concrete: voxels broken out, chips and debris, the blast', () => {
+  const sim = range();
+  const w = sim.world, c = w.cars[0];
+  const before = standing(w, 88, 92, 25, 35);
+  const P = aimPoint(w, c.td.target(c));
+  const L = laySolution(c, P, 'he');
+  c.td.turret = L.yaw;
+  c.td.gunEl = L.el;
+  const ev0 = w.events.length;
+  fireGun(sim, c, 'he');
+  run(sim, 0.4);
+  const evs = w.events.slice(ev0);
+  const imp = evs.find((e) => e.type === 'shellImpact');
+  assert.ok(imp, 'it burst');
+  assert.equal(imp.material, 'concrete');
+  assert.ok(evs.some((e) => e.type === 'explosion' && e.name === ROUNDS.he.label && e.energy === ROUNDS.he.E), 'the blast (sim/explosions.js)');
+  assert.ok(standing(w, 88, 92, 25, 35) <= before - 3, `concrete broken out (${before} → ${standing(w, 88, 92, 25, 35)})`);
+  assert.ok(w.debris.filter((d) => d.chip).length >= 20, 'chips of the face in the air');
+  assert.ok(w.debris.some((d) => d.dust), 'the dust ring');
+  assert.ok(w.tankImpacts.some((q) => q.kind === 'he'));
+});
+
+test('an APFSDS round punches through the bunker and spalls its back', () => {
+  const sim = range();
+  const w = sim.world, c = w.cars[0];
+  const P = aimPoint(w, c.td.target(c));
+  const L = laySolution(c, P, 'apfsds');
+  c.td.turret = L.yaw;
+  c.td.gunEl = L.el;
+  const before = standing(w, 88, 92, 25, 35);
+  const r = fireGun(sim, c, 'apfsds');
+  let spall = false;
+  run(sim, 0.6, () => (spall ||= w.debris.some((d) => d.p[0] > 91.5 && d.v[0] > 3)));
+  const exit = w.tankImpacts.find((q) => q.kind === 'exit');
+  assert.ok(exit && exit.p[0] > 90.5, 'out the back of it');
+  assert.ok(r.round.shot.hitAt[0] > exit.p[0] + 5, `and on beyond (${r.round.shot.hitAt.map((v) => v.toFixed(1))})`);
+  assert.ok(spall, 'the back face spalled off behind it');
+  assert.ok(standing(w, 88, 92, 25, 35) <= before - 3, 'a hole through its 3 m');
+});
+
+test('shot at its foot, the bunker comes down over the breach after several hits', () => {
+  const sim = range({ fireEvery: 6, ammo: 'HE' });
+  const w = sim.world, c = w.cars[0];
+  const n0 = standing(w, 88, 92, 25, 35);
+  let collapse = null, shots = 0;
+  run(sim, 50, () => {
+    shots = c.td.fired;
+    if (!collapse) {
+      collapse = w.events.find((e) => e.type === 'collapse');
+      if (collapse) collapse.shots = shots;
+    }
+  });
+  const n1 = standing(w, 88, 92, 25, 35);
+  assert.ok(collapse, `it came down (${n0} → ${n1} voxels standing after ${shots} rounds)`);
+  assert.ok(collapse.shots <= 6, `after ${collapse.shots} rounds`);
+  // the breach right through it at its foot, and nothing left over its middle (what hung over it came down)
+  let over = 0;
+  for (let x = 89; x <= 91; x++) for (let y = 2; y <= 3; y++) for (const z of [30]) if (w.mat[w.voxelAt(x + 0.5, y + 0.5, z + 0.5)] === MAT.concrete) over++;
+  assert.equal(over, 0, 'a gap through it, nothing hanging over it (the rubble at its foot aside)');
+  assert.ok(n1 < n0 * 0.75, `a quarter of it or more gone (${n0} → ${n1})`);
+});
+
+test('the scene’s cost per step, a shot and its impact in it', () => {
+  const sim = createSimulation(cloneScene(SCENARIOS.armourRange));
+  sim.step(sim.dt);
+  const w = sim.world;
+  const rows = [];
+  let n0 = 0;
+  for (let k = 0; k < Math.round(20 / sim.dt); k++) {
+    const a = performance.now();
+    sim.step(sim.dt);
+    const ms = performance.now() - a;
+    const fired = w.cars[0].td.fired > n0;
+    n0 = w.cars[0].td.fired;
+    rows.push({ t: w.time, ms, fired, impact: fired ? { ...(w.tankCost ?? {}) } : null });
+  }
+  const quiet = rows.filter((r) => !r.fired && r.t > 5).map((r) => r.ms).sort((a, b) => a - b);
+  const shot = rows.filter((r) => r.fired);
+  const med = quiet[Math.floor(quiet.length / 2)];
+  const table = [
+    ['step', 'ms'],
+    ['quiet step (median)', med.toFixed(1)],
+    ['quiet step (90th pct)', quiet[Math.floor(quiet.length * 0.9)].toFixed(1)],
+    ...shot.map((r) => [`step with a shot (t ${r.t.toFixed(1)} s)`, r.ms.toFixed(1)]),
+    ...Object.entries(shot.at(-1)?.impact ?? {}).map(([k, v]) => [`  of it, the impact: ${k}`, v.toFixed(2)]),
+  ];
+  console.log(table.map(([a, b]) => `| ${a.padEnd(36)} | ${String(b).padStart(7)} |`).join('\n'));
+  assert.ok(shot.length >= 1, 'a shot in it');
+  // the impact itself: bounded (a few ms), whatever the rest of the step costs
+  const imp = Object.values(shot.at(-1).impact).reduce((s, v) => s + v, 0);
+  assert.ok(imp < 60, `the impact ${imp.toFixed(1)} ms`);
+  assert.ok(w.debris.filter((d) => d.chip).length <= 240, 'chips capped');
+});

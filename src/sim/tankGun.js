@@ -1,0 +1,505 @@
+import { MATERIALS, MAT } from './materials.js';
+import { explode } from './explosions.js';
+import { launchVoxel } from './vessels.js';
+import { shockwave } from './impact.js';
+import { addDecal } from './wounds.js';
+import { battleCtx, firstHit, carHit, hurtMan, fragBlast, carRayHit } from './ordnance.js';
+import { VEHICLE_WEAPONS } from '../models/vehicleZones.js';
+import { emitSound, LOUDNESS } from '../ai/perception.js';
+import { F_FALLING, F_ANCHOR } from './world.js';
+
+/**
+ * A tank gun's rounds (PLAN2 I; the 120 mm smoothbore of the Leopard 2 class, sim/tankDynamics.js),
+ * flown as what they are: out of the muzzle at their muzzle velocity, gravity and the air's drag
+ * on them (dv/dt = -k|v|v), each step's flight cut into short straight pieces that are tested
+ * against what they can meet (sim/ordnance.js firstHit: a car, a man, you, the voxels, the ground):
+ * at 1.7 km/s a round crosses 340 m in one 0.2 s step, and passes through nothing on the way.
+ *
+ *  - HE (high explosive, multi-purpose: ~1,050 m/s, ~2.2 kg of explosive, ~10 MJ): it bursts
+ *    where it strikes. What it struck is broken out at the point of contact (concrete, brick,
+ *    stone: the voxels there thrown off by the charge), then the blast (sim/explosions.js
+ *    explode: the fireball and what it sets alight, the voxels round it thrown or cracked, the
+ *    crater in loose ground, the men, the cars, the rigid bodies, the AI's blast), the shell's
+ *    fragments (sim/ordnance.js fragBlast), the dust ring (sim/impact.js shockwave), chips of the
+ *    face (flakes, w.debris) and a scorch on it.
+ *  - APFSDS (a tungsten long rod: 1,700 m/s): no charge; it punches through by its energy (a
+ *    budget of ~0.65 m of steel armour, worth (7850/ρ)^1.3 times as much of a lighter material: ~3.2 m
+ *    of concrete), the voxels on its way thrown on ahead, the back face spalled off behind it,
+ *    and flies on (slower) to whatever stops it next: the ground, the berm behind the range.
+ *
+ * A structure it breaks (a wall, a bunker: what the round struck, its owner's voxels) stands on
+ * what is left of its foot: a voxel more than SPAN from the nearest intact one of its lowest row
+ * cannot hang there (plain concrete does not carry a span) and comes down (sim/simulation.js:
+ * falling voxels, rigid bodies where the rigid-body physics is on). The world's own support
+ * check (connected to the ground) does the rest.
+ *
+ * What the renderer draws (render/tankFx.js): w.tankShots (each round: its path, the tracer),
+ * w.tankImpacts (where it struck and how), w.muzzleBlasts (the shot: flash, smoke, dust).
+ *
+ *   fireRound(sim, c, muzzle, dir, kind?)   a round out of tank c's gun
+ *   stepTankRounds(sim, dt)                 fly them (sim/launchers.js, each step)
+ *   ballisticEl(R, dy, v)                   the elevation that puts a round of speed v on a point
+ *                                           R m off and dy m up (the flatter of the two arcs)
+ */
+export const ROUNDS = {
+  he: { label: '120 mm HE', v0: 1050, k: 1.1e-4, E: 1e7, life: 8 },
+  apfsds: { label: '120 mm APFSDS', v0: 1700, k: 3.5e-5, pen: 0.65, life: 6 },
+};
+/** How far a broken structure's voxels can hang off the nearest intact one of its foot (m). */
+export const SPAN = 1.6;
+const G = 9.81;
+const SEG = 30; // the longest straight piece of a flight tested at once (m)
+const KEEP = 16; // shots and impacts kept for the renderer
+const CHIPS = 240; // chips (flakes) of struck faces in the air at once, at most
+const GROUND_M = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gravel', 'mud', 'tephra'].map((n) => MAT[n]).filter((v) => v != null));
+const BREAKS = new Set(['concrete', 'brick', 'stone', 'ashlar', 'sandstone', 'plaster', 'hillRock', 'basalt'].map((n) => MAT[n]).filter((v) => v != null));
+
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const along = (p, d, t) => [p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t];
+
+/** The elevation (rad) for a round at v m/s onto a point R m away, dy m above the muzzle (no drag). */
+export function ballisticEl(R, dy, v) {
+  const v2 = v * v;
+  const disc = v2 * v2 - G * (G * R * R + 2 * dy * v2);
+  if (disc < 0 || R < 1e-3) return Math.atan2(dy, Math.max(R, 1e-3)) + 0.5 * Math.asin(Math.min(1, (G * R) / v2));
+  return Math.atan2(v2 - Math.sqrt(disc), G * R);
+}
+
+// (inside the grid the voxels are the ground, met by the voxel test; a column's top is no ground
+// for a round: it is the top of whatever stands there. Outside the grid, the sea's level.)
+const ctxOf = (sim) => {
+  const w = sim.world;
+  const inGrid = (x, z) => x >= 0 && z >= 0 && x < w.size[0] && z < w.size[2];
+  return (w._tankCtx ??= battleCtx(w, sim, { ground: (x, z) => (inGrid(x, z) ? -Infinity : w.sea ? w.sea.level : 0) }));
+};
+
+/** A round out of tank c's gun at `muzzle` along unit `dir` (kind: 'he' | 'apfsds' | null: its next). */
+export function fireRound(sim, c, muzzle, dir, kind = null) {
+  const w = sim.world;
+  const T = c.td;
+  if (!kind) {
+    const seq = T.ammo ?? ['he'];
+    kind = seq[(T.fired ?? 0) % seq.length];
+  }
+  const S = ROUNDS[kind] ?? ROUNDS.he;
+  const g = {
+    id: (w.tankRoundN = (w.tankRoundN ?? 0) + 1), kind, owner: c, p: muzzle.slice(), v: dir.map((x) => x * S.v0), t: 0,
+    budget: S.pen ?? 0, shot: null,
+  };
+  g.shot = { id: g.id, kind, from: muzzle.slice(), path: [muzzle.slice()], t0: w.time ?? 0, hitAt: null, tHit: null, inside: true };
+  (w.tankRounds ??= []).push(g);
+  push(w, 'tankShots', g.shot);
+  push(w, 'muzzleBlasts', { p: muzzle.slice(), dir: dir.slice(), t: w.time ?? 0, ground: c.y, id: g.id });
+  w.events?.push({ type: 'cannon', pos: muzzle.slice(), time: w.time ?? 0, name: `the tank fires (${S.label})` });
+  emitSound(w, { pos: muzzle, loudness_dB: 140, kind: 'explosion' });
+  // the muzzle blast: the dust on the ground in front of the gun kicked up, men near it knocked
+  const under = [muzzle[0] + dir[0] * 2, c.y + 0.2, muzzle[2] + dir[2] * 2];
+  shockwave(sim, w, under, 2e6, 6, { source: c });
+  return g;
+}
+
+function push(w, key, o) {
+  const a = (w[key] ??= []);
+  a.push(o);
+  if (a.length > KEEP) a.shift();
+}
+
+/** Fly the tanks' rounds (each step). */
+export function stepTankRounds(sim, dt) {
+  const w = sim.world;
+  if (!w.tankRounds?.length) return;
+  const ctx = ctxOf(sim);
+  const keep = [];
+  for (const g of w.tankRounds) {
+    if (flyRound(sim, ctx, g, dt)) keep.push(g);
+  }
+  w.tankRounds = keep;
+}
+
+/** One step of a round's flight: false once it is spent. */
+function flyRound(sim, ctx, g, dt) {
+  const w = sim.world;
+  const S = ROUNDS[g.kind];
+  let left = dt;
+  while (left > 1e-9) {
+    const sp = len(g.v);
+    const h = Math.min(left, SEG / Math.max(sp, 1));
+    left -= h;
+    g.t += h;
+    // gravity and the drag over this piece (the drag on the speed, along the flight)
+    const k = Math.exp(-S.k * sp * h);
+    const prev = g.p.slice();
+    g.v[1] -= G * h;
+    for (let i = 0; i < 3; i++) g.v[i] *= k;
+    for (let i = 0; i < 3; i++) g.p[i] += g.v[i] * h;
+    const seg = [g.p[0] - prev[0], g.p[1] - prev[1], g.p[2] - prev[2]];
+    const L = len(seg);
+    const d = seg.map((x) => x / (L || 1));
+    const hit = hitOnWay(ctx, g, prev, d, L);
+    if (!hit) {
+      // out over the side or the end of the simulated ground (over the berm, off the range's arc):
+      // it is gone beyond the range, the place it left by recorded (never dropped unseen)
+      const out = leaves(w, prev, d, L);
+      if (out) {
+        g.shot.path.push(out);
+        return land(sim, g, out, d, { kind: 'beyond' });
+      }
+      g.shot.path.push(g.p.slice());
+      if (g.t > S.life) return land(sim, g, g.p, d, { kind: 'air' });
+      continue;
+    }
+    g.shot.path.push(hit.p.slice());
+    const go = strike(sim, ctx, g, hit, d);
+    if (!go) return false;
+  }
+  return true;
+}
+
+/**
+ * The first thing on the way from  along d (L m): sim/ordnance.js firstHit, its own tank's
+ * voxels passed over (the gun's barrel is in the grid where the tank stands: the round starts in it).
+ */
+function hitOnWay(ctx, g, from, d, L) {
+  const w = ctx.world;
+  const own = g.owner?.owner ?? -2;
+  let t0 = 0;
+  for (let k = 0; k < 8; k++) {
+    const hit = firstHit(ctx, along(from, d, t0), d, L - t0, { owner: g.owner, type: 'round', spec: { he: g.kind === 'he' } });
+    if (!hit || hit.kind !== 'wall' || w.owner[hit.wall.i] !== own) return hit;
+    t0 += hit.t + w.h * 0.5;
+    if (t0 >= L) return null;
+  }
+  return null;
+}
+
+/** Where the piece from p along d (L m) leaves the world's ground over its side or end (null: it does not). */
+function leaves(w, p, d, L) {
+  let t = Infinity;
+  for (const k of [0, 2]) {
+    if (d[k] > 1e-9) t = Math.min(t, (w.size[k] - p[k]) / d[k]);
+    else if (d[k] < -1e-9) t = Math.min(t, -p[k] / d[k]);
+  }
+  return t >= 0 && t <= L ? along(p, d, t) : null;
+}
+
+/** Where a round's flight ends: the shot's record for the renderer. */
+function land(sim, g, p, d, hit) {
+  const w = sim.world;
+  g.shot.hitAt = p.slice();
+  g.shot.tHit = w.time ?? 0;
+  g.shot.inside = hit.kind !== 'beyond' && p[0] >= 0 && p[2] >= 0 && p[0] <= w.size[0] && p[2] <= w.size[2];
+  g.shot.what = hit.kind;
+  if (!g.shot.inside) w.events?.push({ type: 'roundLost', pos: p.slice(), time: w.time ?? 0, name: `${ROUNDS[g.kind].label} beyond the range` });
+  return false;
+}
+
+/** What a round does where it strikes: true if it flies on (a rod through a wall). */
+function strike(sim, ctx, g, hit, d) {
+  const w = sim.world;
+  const p = hit.p;
+  const i = hit.kind === 'wall' ? hit.wall.i : -1;
+  const m = i >= 0 ? w.mat[i] : 0;
+  const ground = hit.kind === 'ground' || hit.kind === 'water' || GROUND_M.has(m);
+  const by = g.owner;
+  // a vehicle, a man, you: hit by the round itself first
+  if (hit.kind === 'car') carHit(ctx, hit.car, hit.k, VEHICLE_WEAPONS.shell * (g.kind === 'apfsds' ? 3 : 1.5), p, d, { he: g.kind === 'he', big: true, ap: g.kind === 'apfsds', by });
+  else if (hit.kind === 'man') hurtMan(ctx, hit.man, hit.zone, g.kind === 'he' ? 'fragment' : 'mg', p, d, 150);
+  else if (hit.kind === 'player') (w.playerHits ??= []).push({ zone: hit.zone, time: w.time ?? 0, from: g.shot.from.slice(), weapon: 'fragment' });
+  const n = hit.wall?.n ?? [-d[0], -d[1], -d[2]];
+  if (g.kind === 'he') {
+    detonate(sim, ctx, g, p, d, n, i, ground);
+    return land(sim, g, p, d, hit);
+  }
+  // the long rod: through what its energy takes it through
+  if (i >= 0 && !ground) {
+    const out = penetrate(sim, g, p, d);
+    if (out) {
+      g.p = out.p;
+      g.v = g.v.map((x) => x * out.keep);
+      g.shot.path.push(out.p.slice());
+      impactRec(w, { p: out.p, n: d, kind: 'exit', mat: m, id: g.id });
+      return len(g.v) > 150;
+    }
+    impactRec(w, { p, n, kind: 'apfsds', mat: m, id: g.id });
+    return land(sim, g, p, d, hit);
+  }
+  // into the ground (the berm): it digs in, the dirt thrown up
+  impactRec(w, { p, n, kind: 'apfsds', mat: m || MAT.soil, id: g.id, ground: true });
+  shockwave(sim, w, p, 3e6, 4, {});
+  if (w.mat) addDecal(w, p, n, 0.5, 'scorch');
+  emitSound(w, { pos: p, loudness_dB: LOUDNESS.explosion - 20, kind: 'explosion' });
+  return land(sim, g, p, d, hit);
+}
+
+function impactRec(w, o) {
+  push(w, 'tankImpacts', { ...o, p: o.p.slice(), n: o.n.slice(), t: w.time ?? 0 });
+}
+
+/**
+ * The HE round bursts at p (struck along d, the face's normal n, the voxel i): the face broken out
+ * at the point of contact, the blast, the fragments, the dust, the chips of the face, the scorch;
+ * then what it broke may come down.
+ */
+function detonate(sim, ctx, g, p, d, n, i, ground) {
+  const w = sim.world;
+  const S = ROUNDS.he;
+  // (the charge goes off at the face, just in front of it)
+  const at = along(p, n, 0.15);
+  const m = i >= 0 ? w.mat[i] : 0;
+  const owner = i >= 0 ? w.owner[i] : -1;
+  const target = !ground && owner >= 0 && !carOwner(w, owner) ? structureOf(w, owner) : null;
+  // (what each part costs, ms: the scene's cost table, test/armourRange.test.js)
+  const cost = {};
+  let t0 = performance.now();
+  const tick = (k) => {
+    const t1 = performance.now();
+    cost[k] = t1 - t0;
+    t0 = t1;
+  };
+  const broken = !ground && i >= 0 ? breakOut(sim, p, d, n, S.E) : 0;
+  tick('breakOut');
+  explode(sim, at, S.E, { name: S.label });
+  // (its flash: the burst lights what is round it, not the whole range white: render/view.js)
+  const ev = w.events?.at(-1);
+  if (ev?.type === 'explosion') ev.flashPower = 0.1;
+  tick('explode');
+  fragBlast(ctx, at, 14, 60, { owner: g.owner });
+  shockwave(sim, w, at, S.E, ground ? 9 : 6, {});
+  chips(sim, at, n, m || MAT.soil, ground ? 30 : 40, ground ? 9 : 14);
+  tick('fragments, dust, chips');
+  impactRec(w, { p, n, kind: 'he', mat: m || MAT.soil, id: g.id, ground, broken });
+  w.events?.push({ type: 'shellImpact', pos: p.slice(), time: w.time ?? 0, name: S.label, material: MATERIALS[m]?.name ?? 'ground', owner, broken });
+  if (target) undermine(sim, target);
+  tick('undermine');
+  w.tankCost = cost;
+}
+
+/**
+ * The face broken out where an HE round bursts on it: the concrete, brick or stone within ~1.2 m of
+ * the point of contact (for 10 MJ; ∝ ∛E), at most 5 voxels (what is beyond it the blast cracks:
+ * sim/explosions.js). Fine voxels are thrown off whole, back out of the hole and outwards; coarse
+ * ones (over 0.3 m: a 1 m block of concrete is no fragment) shatter: their chips fly (flakes).
+ * Returns how many it broke.
+ */
+function breakOut(sim, p, d, n, E) {
+  const w = sim.world;
+  const h = w.h;
+  const r = Math.max(h * 0.75, 1.2 * Math.cbrt(E / 1e7));
+  const out = [];
+  const R = Math.ceil(r / h) + 1;
+  const [cx, cy, cz] = [Math.floor(p[0] / h - n[0] * 0.5), Math.floor(p[1] / h - n[1] * 0.5), Math.floor(p[2] / h - n[2] * 0.5)];
+  for (let dz = -R; dz <= R; dz++)
+    for (let dy = -R; dy <= R; dy++)
+      for (let dx = -R; dx <= R; dx++) {
+        const x = cx + dx, y = cy + dy, z = cz + dz;
+        if (x < 0 || y < 1 || z < 0 || x >= w.nx || y >= w.ny || z >= w.nz) continue;
+        const j = w.idx(x, y, z);
+        if (!w.mat[j] || !BREAKS.has(w.mat[j]) || w.flags[j] & F_ANCHOR) continue;
+        const c = w.center(x, y, z);
+        const dd = Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2]);
+        if (dd > r) continue;
+        out.push([j, c, dd]);
+      }
+  out.sort((a, b) => a[2] - b[2]);
+  const list = out.slice(0, 5);
+  list.forEach(([j, c, dd], k) => {
+    // (back out of the crater and away from its middle; the nearer, the faster)
+    const s = 6 + 8 * (1 - dd / r) + sim.rand() * 3;
+    const a = [c[0] - p[0] + n[0] * 1.2, c[1] - p[1] + n[1] * 1.2 + 0.4, c[2] - p[2] + n[2] * 1.2];
+    const l = len(a) || 1;
+    if (h <= 0.3) return launchVoxel(w, j, a.map((x) => (x / l) * s));
+    const m = w.mat[j];
+    w.clearVoxel(j);
+    chips(sim, c, a.map((x) => x / l), m, k ? 10 : 18, s * 1.3);
+  });
+  w.structureDirty = true;
+  w.listDirty = true;
+  return list.length;
+}
+
+/**
+ * The rod through the solid from p along d: its budget spent voxel by voxel (its thickness on the
+ * way times 7850/ρ for what is lighter than steel armour); the voxels it goes through thrown on
+ * ahead of it; through: the back face spalled off behind, { p (where it came out), keep (the share
+ * of its speed it keeps) }; stopped in it: null (that voxel cracked).
+ */
+function penetrate(sim, g, p, d) {
+  const w = sim.world;
+  const h = w.h;
+  const step = h * 0.2;
+  const b0 = g.budget;
+  let budget = b0;
+  let q = along(p, d, 0.01);
+  let cur = -1, inCur = 0;
+  const through = [];
+  for (let t = 0; t < 40; t += step) {
+    q = along(p, d, t + 0.01);
+    if (q[0] < 0 || q[1] < 0 || q[2] < 0 || q[0] >= w.size[0] || q[1] >= w.size[1] || q[2] >= w.size[2]) break;
+    const i = w.voxelAt(q[0], q[1], q[2]);
+    if (i !== cur) {
+      if (cur >= 0 && inCur > 0) through.push(cur);
+      cur = i;
+      inCur = 0;
+    }
+    if (i < 0 || !w.mat[i]) {
+      if (through.length) {
+        // out the back: what it went through, and the back face spalled off round where it came out
+        g.budget = budget;
+        const keep = Math.sqrt(Math.max(0, budget / b0));
+        const sp = len(g.v);
+        through.slice(0, 6).forEach((j, k) => {
+          if (!w.mat[j]) return;
+          const jit = () => (sim.rand() - 0.5) * 0.5;
+          const s = Math.min(60, 12 + 0.02 * sp * keep) * (0.6 + 0.4 * sim.rand());
+          // (coarse voxels: the hole's edge shattered, chips on ahead; the last one, the back face, thrown off whole)
+          if (h > 0.3 && k < through.length - 1) {
+            chips(sim, w.center(...w.coords(j)), d, w.mat[j], 10, s);
+            w.clearVoxel(j);
+          } else launchVoxel(w, j, [(d[0] + jit()) * s * 0.4, (d[1] + jit() + 0.3) * s * 0.4, (d[2] + jit()) * s * 0.4]);
+        });
+        chips(sim, q, d, w.mat[through[0]] || MAT.concrete, 36, 22);
+        w.structureDirty = true;
+        w.listDirty = true;
+        const owner = w.owner[through[0]];
+        if (owner >= 0 && !carOwner(w, owner)) undermine(sim, structureOf(w, owner));
+        return { p: q, keep };
+      }
+      continue;
+    }
+    const M = MATERIALS[w.mat[i]];
+    // (a long rod goes ~its own length into steel armour, ~5 into concrete at 1.7 km/s: (7850/ρ)^1.3)
+    const k = Math.max(1, (7850 / Math.max(50, M.density * (w.dens[i] || 1))) ** 1.3);
+    budget -= step / k;
+    inCur += step;
+    if (budget <= 0) {
+      // stopped in it: the voxel it stopped in cracked through; what it went through before, gone
+      for (const j of through.slice(0, 6)) if (w.mat[j]) launchVoxel(w, j, [d[0] * 4, 1, d[2] * 4]);
+      if (M.brittle) w.crack[i] = Math.max(w.crack[i], 0.8);
+      g.budget = 0;
+      w.structureDirty = true;
+      w.listDirty = true;
+      return null;
+    }
+  }
+  g.budget = budget;
+  return null;
+}
+
+/** Chips of the struck face thrown out of it (flakes: they fly and settle; at most `n`). */
+function chips(sim, p, n, m, count, speed) {
+  const w = sim.world;
+  if (!Array.isArray(w.debris)) return;
+  const live = w.debris.reduce((s, q) => s + (q.chip ? 1 : 0), 0);
+  count = Math.max(0, Math.min(count, CHIPS - live));
+  const M = MATERIALS[m] ?? MATERIALS[MAT.concrete];
+  const base = (M.color ?? [0.6, 0.6, 0.6]).map((c) => Math.round(Math.sqrt(c) * 255));
+  for (let k = 0; k < count; k++) {
+    const r = () => sim.rand() - 0.5;
+    const v = [n[0] + r() * 1.4, n[1] + r() * 1.4 + 0.35, n[2] + r() * 1.4];
+    const l = len(v) || 1;
+    const s = speed * (0.35 + 0.65 * sim.rand());
+    const t = 0.85 + 0.3 * sim.rand();
+    w.debris.push({
+      p: p.slice(), v: v.map((x) => (x / l) * s), mat: m, temp: 20, skin: 20, fuel: 0, moist: 0, melt: 0, char: 0, flags: 0, dens: 1, owner: -1,
+      tint: base.map((c) => Math.min(255, c * t)), age: 0, flake: true, chip: true, silent: true,
+    });
+  }
+}
+
+/** Whether an owner's voxels are a vehicle's (not a structure that stands on its foot). */
+const carOwner = (w, owner) => (w.cars ?? []).some((c) => c.owner === owner);
+
+/** The structure an owner's voxels make: its box and its lowest row (found once, kept on the world). */
+function structureOf(w, owner) {
+  const S = (w.tankTargets ??= new Map());
+  let T = S.get(owner);
+  if (T) return T;
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -1, y1 = -1, z1 = -1, n = 0;
+  for (let k = 0; k < w.solidCount; k++) {
+    const i = w.solids[k];
+    if (w.owner[i] !== owner || !w.mat[i]) continue;
+    const [x, y, z] = w.coords(i);
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+    if (z < z0) z0 = z;
+    if (z > z1) z1 = z;
+    n++;
+  }
+  T = { owner, box: [x0, y0, z0, x1, y1, z1], n0: n };
+  S.set(owner, T);
+  return T;
+}
+
+/** Standing voxels of a structure now. */
+export function structureLeft(w, T) {
+  const [x0, y0, z0, x1, y1, z1] = T.box;
+  let n = 0;
+  for (let z = z0; z <= z1; z++)
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const i = w.idx(x, y, z);
+        if (w.mat[i] && w.owner[i] === T.owner && !(w.flags[i] & F_FALLING)) n++;
+      }
+  return n;
+}
+
+/**
+ * What a broken structure can still carry: its voxels more than SPAN from the nearest intact one
+ * of its lowest row (its foot on the ground) come down (they fall: sim/simulation.js).
+ */
+function undermine(sim, T) {
+  const w = sim.world;
+  if (!T || !(T.n0 > 0)) return;
+  const h = w.h;
+  const [x0, y0, z0, x1, y1, z1] = T.box;
+  const foot = [];
+  for (let z = z0; z <= z1; z++)
+    for (let x = x0; x <= x1; x++) {
+      const i = w.idx(x, y0, z);
+      if (w.mat[i] && w.owner[i] === T.owner && !(w.flags[i] & F_FALLING)) foot.push([x, z]);
+    }
+  const reach = SPAN / h;
+  let fell = 0;
+  for (let y = y0 + 1; y <= y1; y++)
+    for (let z = z0; z <= z1; z++)
+      for (let x = x0; x <= x1; x++) {
+        const i = w.idx(x, y, z);
+        if (!w.mat[i] || w.owner[i] !== T.owner || w.flags[i] & (F_FALLING | F_ANCHOR)) continue;
+        let near = Infinity;
+        for (const [fx, fz] of foot) near = Math.min(near, Math.hypot(fx - x, fz - z));
+        if (near > reach) {
+          w.flags[i] |= F_FALLING;
+          fell++;
+        }
+      }
+  if (fell) {
+    w.structureDirty = true;
+    w.events?.push({ type: 'collapse', pos: w.center(Math.round((x0 + x1) / 2), y0, Math.round((z0 + z1) / 2)), time: w.time ?? 0, name: `${fell} voxels of it come down` });
+  }
+}
+
+/**
+ * What is in tank c's line of fire to p (a car, a man, you; a vehicle's voxels), or null: clear.
+ * (Its fire control holds fire till it is: sim/launchers.js.)
+ */
+export function lineClear(sim, c, p) {
+  const w = sim.world;
+  const ctx = ctxOf(sim);
+  const from = [c.x, c.y + (c.spec?.turretH ?? 2.18), c.z];
+  const v = [p[0] - from[0], p[1] - from[1], p[2] - from[2]];
+  const L = len(v);
+  if (L < 6) return null;
+  const d = v.map((x) => x / L);
+  const hit = hitOnWay(ctx, { owner: c, kind: 'he' }, along(from, d, 4), d, L - 4.5);
+  if (hit && (hit.kind === 'car' || hit.kind === 'man' || hit.kind === 'player' || hit.kind === 'heli' || hit.kind === 'boat')) return hit;
+  if (hit?.kind === 'wall' && carOwner(w, w.owner[hit.wall.i])) return hit;
+  // (and beyond it, where a round that goes through or over it flies on: a vehicle there)
+  for (const o of w.cars ?? []) {
+    if (o === c) continue;
+    const r = carRayHit(o, along(from, d, 4), d, 400);
+    if (r) return { kind: 'car', car: o, t: r.t, p: r.p };
+  }
+  return null;
+}
