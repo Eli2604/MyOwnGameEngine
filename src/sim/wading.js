@@ -1,6 +1,7 @@
 import { waterStirAt, waterSurfaceAt } from './stirrers.js';
 import { emitSound } from '../ai/perception.js';
 import { waveField, surgeAt } from './waveSpray.js';
+import { bodySplash } from './hullSpray.js';
 
 /**
  * Wading (PLAN3 R): a man walking through shallow water (to the waist or so).
@@ -57,11 +58,12 @@ export function wadeForces({ depth = 0, current = [0, 0], walk = [0, 0], mass = 
  */
 export function waterAtFeet(w, x, z, y) {
   let s = waterSurfaceAt(w, x, z, y + 2.5);
-  let c = null;
+  let c = null, wave = null;
   // (only where his floor is under the still level: the sea's waves do not run on over the land)
   if (s != null && w.sea && !w.vacuum && w.waveSpec && Math.abs(s - w.sea.level) < 1e-6 && y < s) {
     const F = waveField(w.waveSpec, x, z, w.waveTime ? w.waveTime() : w.time ?? 0, Math.max(0.3, s - y));
     s += F.eta;
+    wave = F;
     c = waterStirAt(w, x, z, [0, 0]);
     c[0] += F.u[0];
     c[1] += F.u[1];
@@ -71,7 +73,7 @@ export function waterAtFeet(w, x, z, y) {
     return S ? { depth: S.depth, surface: y + S.depth, current: S.current, speed: S.speed, surge: true } : null;
   }
   c ??= waterStirAt(w, x, z, [0, 0]);
-  return { depth: s - y, surface: s, current: c, speed: Math.hypot(c[0], c[1]) };
+  return { depth: s - y, surface: s, current: c, speed: Math.hypot(c[0], c[1]), wave };
 }
 
 /** Would an agent wade here (standing still, his kit on)? false: too fast and too deep for him. */
@@ -108,6 +110,15 @@ export function wade(w, b, dt) {
     // leaning into it: pushed downstream by how much of his hold it takes
     const k = 0.35 * f.ratio * f.ratio;
     out.drift = [W.current[0] * k * dt, W.current[1] * k * dt];
+  }
+  // a crest reaching him in the surf: it breaks round his body, a splash (sim/hullSpray.js bodySplash)
+  if (W.wave) {
+    const F = W.wave;
+    if (st.deta > 0 && F.deta <= 0 && F.eta > 0.08 && W.depth - F.eta < 1.9) {
+      const ux = W.current[0] - v[0], uz = W.current[1] - v[1];
+      bodySplash(w, [b.p[0], W.surface, b.p[2]], { H: 2 * F.eta, u: Math.hypot(ux, uz), width: 0.45, T: F.T, L: F.L, h: W.depth });
+    }
+    st.deta = F.deta;
   }
   // the ripples: the power he puts into the water (pushing it aside), and his steps
   const sp = Math.hypot(v[0], v[1]);
