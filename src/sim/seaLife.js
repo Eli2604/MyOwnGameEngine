@@ -37,6 +37,7 @@ import { layoutCetaceans, stepCetaceans } from './cetaceans.js';
  *  - Jellyfish drift with the current (w.sea.current), pulsing; crabs scuttle sideways about the
  *    bottom and the strand and run off from a man; rays glide over the sand, and burst away.
  *  - Far from the eye (you, the camera) they think less often, as the animals (sim/animals.js lodOf).
+ *  - Dolphins in pods and humpback whales: sim/cetaceans.js (laid out and stepped from here).
  */
 const TAU = Math.PI * 2;
 
