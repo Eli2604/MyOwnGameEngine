@@ -31,6 +31,13 @@ const EVERY = 1; // s between updates
 const MAX_IRRADIANCE = 200e3;
 const WAKE = 31; // W/m² in the blurred field: keeps the cells it reaches awake (sim/activity.js: 30)
 
+/**
+ * The flames' radiant sources as last gathered: [{ x, y, z (m), P (W radiated) }], blocks of
+ * ~1.2 m, once a second; the voxel fire's flames and the burning furniture's alike (both put
+ * their flames into w.flameAcc).
+ */
+export const radiantSources = (w) => w.farRad?.src ?? [];
+
 /** Updates w.radFar (once a second) and keeps the cells it reaches awake. Call after blurRadiation (with this step's flames, w.flameAcc, still in). */
 export function farRadiation(w) {
   const t = w.time ?? 0;
@@ -67,8 +74,12 @@ function update(w, st) {
   // gather the sources into blocks of ~1.2 m (coarser if there are many)
   let B = Math.max(1, Math.round(1.2 / ah));
   let src = gather(w, B);
+  st.src = src ?? [];
   if (!src) return;
   while (src.length > MAX_SOURCES) src = gather(w, (B *= 2));
+  // (kept: the furniture takes what each flame radiates onto it from these, near or far:
+  // sim/furniture.js)
+  st.src = src;
   let total = 0;
   for (const s of src) total += s.P;
   if (total < MIN_TOTAL) return;
@@ -211,7 +222,7 @@ function gather(w, B) {
  * between are marched in half-cell steps; what is solid in them (occupancy) shades it. The
  * cell itself (it holds the surface) and the last cell before the source are not counted.
  */
-function sight(w, occ, ax, ay, az, s, d) {
+export function sight(w, occ, ax, ay, az, s, d) {
   const { anx, any, anz, ah } = w;
   const steps = Math.floor((d / ah) * 2);
   if (steps < 4) return 1;
