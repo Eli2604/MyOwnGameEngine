@@ -40,6 +40,7 @@ const _tiltQ = new THREE.Quaternion();
 const _tiltF = new THREE.Vector3(), _tiltU = new THREE.Vector3(), _tiltR = new THREE.Vector3();
 const _Y = new THREE.Vector3(0, 1, 0);
 const _carE = new THREE.Euler();
+const _hipsTo = new THREE.Vector3();
 function tiltAboard(g, e) {
   if (!e.frame || e.aboard == null || e.held) return;
   _tiltM.makeBasis(_tiltF.set(...e.frame.f), _tiltU.set(...e.frame.u), _tiltR.set(...e.frame.r));
@@ -768,6 +769,17 @@ export class EnemyRenderer {
     if (RAGDOLLS.on && (e.dead || e.ejected || e.limp) && !e.held && !e.rope && e.heliCrew == null && this.ragWorld) {
       f.ragdoll ??= new FigureRagdoll(f, this.ragWorld, { velocity: e.knock?.v ?? e.limp?.v ?? null });
       f.ragdoll.apply(dt);
+      // a body the sim throws (out through a windscreen, a hip throw: ai/thrown.js) is where the sim
+      // has it: the ragdoll gives the limbs, not the place (on the drawn world's voxels, held by the
+      // car or the wall it hit, it lay on the bonnet while he flew on and landed metres away)
+      const c = e.thrown?.c;
+      if (c && f.bones?.hips) {
+        const hb = f.bones.hips;
+        _hipsTo.set(c[0], c[1], c[2]);
+        hb.parent.worldToLocal(_hipsTo);
+        hb.position.copy(_hipsTo);
+        hb.updateMatrixWorld(true);
+      }
     } else if (f.ragdoll) {
       f.ragdoll.dispose();
       f.ragdoll = null;
