@@ -28,6 +28,10 @@ import { BAKE_VERT, BAKE_FRAG } from './pbrBake.js';
  *                (× the material's own amounts, PBR_LAYERS; 0 = clean). Default 1
  *     groundY    world height of the ground under it (for the darkening near the ground);
  *                default: none
+ *     decal      how much the decals take on it (render/decals.js: streaks, damp, soot, moss
+ *                in the joints; × the layer's own, PBR_LAYERS[k].decal). Default 1
+ *     cutout     cut away (discard) where the texture's height is below this: 'net' 0.12 by
+ *                default (its holes), the rest none
  *     transparent, opacity, side: passed on ('glass' is transparent at 0.3 by default)
  *   Materials made by material() share one shader program (only uniforms differ): any number of
  *   them costs no extra compiles. It works before the textures are baked (each shows its mean
@@ -43,23 +47,32 @@ import { BAKE_VERT, BAKE_FRAG } from './pbrBake.js';
  *                             a Promise; the programs compile in parallel and the page keeps
  *                             running meanwhile (until then every surface shows its mean colour)
  *   setPBRQuality({ hex, tri, macro })  hex tiling, full triplanar, the large-scale variation
- *   PBR_UNIFORMS              the shared uniforms (textures, per-layer tables, quality, moss amount)
+ *   PBR_UNIFORMS              the shared uniforms (textures, per-layer tables, quality, moss amount,
+ *                             the decals' map: render/decals.js sets it)
+ *   pbrMacro(u, v, tile)      the large-scale variation at a point of a face's plane (metres): the
+ *                             shader's, on the CPU (for tests and tools)
  *   injectPBR(shader, mode)   the shader hooks (mode 'mesh' or 'voxel'); used by material() and
  *                             render/worldSurface.js
  *
  * The names: stoneAshlar stoneRubble brick plaster timberPlanks timberBeam bark soil grass sand
  * wetSand gravel cobbles moss thatch roofTiles shingles iron steel glass cloth rock concrete
- * waterEdge char ash.
+ * waterEdge char ash clay rope net leather burlap straw wroughtIron algae.
  *
  * How it works. Each material is a GLSL function of a point on its tile (render/pbrBake.js),
  * baked on the GPU into two texture arrays, one layer each: albedo + height, normal + roughness +
  * metalness. In the shader every surface samples them triplanar (three projections blended by
  * the normal, the normal maps joined with the "whiteout" blend), each projection hex-tiled
  * (Mikkelsen 2022: the plane cut into hexagons, each taking the tile at a random offset, blended
- * by height at the seams, so no repeat shows), with a large-scale variation in brightness on top.
+ * by height at the seams, so no repeat shows). On top, the large scale (pbrMacroVary): over
+ * metres the brightness and warmth wander, darker stains and paler bleached patches come and go
+ * with the roughness, and further off (the tile a few pixels across) the same surface at a quarter
+ * of its frequency is blended in, so a big wall does not read as one repeated swatch.
  * Ambient occlusion comes from the height (the joints, the pores) and, on the voxel surface, from
  * the mesh. Weathering: dirt in the crevices (the texture's hollows, the mesh's occlusion) and
  * near the ground, moss on upward faces (more in the hollows), by the material's susceptibility.
+ * Decals (render/decals.js, pbrDecal): grime streaks, damp and algae, soot plumes and moss in the
+ * joints on what stands up, from a map of the buildings' sills, eaves and flues and of where fire
+ * has been. All of it is in the one program: the materials differ only in uniforms.
  */
 
 const L = (name, tile, base, o = {}) => ({
@@ -75,7 +88,11 @@ const L = (name, tile, base, o = {}) => ({
   metal: o.metal ?? 0,
   // (hex tiling: for what has no courses to keep in line; bricks, blocks, tiles and boards repeat on their own lattice)
   hex: o.hex ?? 0,
+  // how much the decals (grime streaks, damp, algae, soot, moss in the joints) take on it: walls 1,
+  // what lies on the ground 0 (it has its own weathering)
+  decal: o.decal ?? (GROUNDISH.has(name) ? 0 : 1),
 });
+const GROUNDISH = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'moss', 'waterEdge', 'char', 'ash', 'glass']);
 
 /** The layers: name, metres per tile, mean albedo (sRGB), and how each behaves. */
 export const PBR_LAYERS = [
@@ -105,6 +122,14 @@ export const PBR_LAYERS = [
   L('waterEdge', 2, [0.33, 0.28, 0.22], { relief: 0.025, tw: 0.3, hex: 1 }),
   L('char', 1, [0.07, 0.065, 0.06], { relief: 0.02, sharp: 0.5, tw: 0, hex: 1 }),
   L('ash', 1, [0.5, 0.49, 0.47], { relief: 0.006, tw: 0.5, hex: 1 }),
+  L('clay', 0.5, [0.66, 0.36, 0.24], { relief: 0.004, moss: 0.7, dirt: 0.5, sharp: 0.6, tw: 0.45, hex: 1, decal: 0.8 }),
+  L('rope', 0.06, [0.62, 0.52, 0.36], { relief: 0.006, dirt: 0.4, sharp: 0.3, tw: 0.6, decal: 0.5 }),
+  L('net', 0.5, [0.5, 0.45, 0.36], { relief: 0.004, dirt: 0.3, sharp: 0.3, tw: 0.6, decal: 0.3 }),
+  L('leather', 0.3, [0.36, 0.22, 0.13], { relief: 0.002, dirt: 0.5, sharp: 0.5, tw: 0.6, hex: 1, decal: 0.6 }),
+  L('burlap', 0.25, [0.6, 0.5, 0.34], { relief: 0.003, dirt: 0.5, sharp: 0.3, tw: 0.6, decal: 0.6 }),
+  L('straw', 0.5, [0.74, 0.6, 0.32], { relief: 0.03, moss: 0.2, dirt: 0.3, sharp: 0.2, tw: 0.5, hex: 1, decal: 0.6 }),
+  L('wroughtIron', 0.5, [0.16, 0.16, 0.17], { relief: 0.002, dirt: 0.5, sharp: 1, tw: 0.6, metal: 1, hex: 1, decal: 0.6 }),
+  L('algae', 0.5, [0.16, 0.2, 0.07], { relief: 0.02, tw: 0.4, decal: 0 }),
 ];
 export const PBR_NAMES = PBR_LAYERS.map((l) => l.name);
 export const PBR = Object.fromEntries(PBR_NAMES.map((n, k) => [n, k]));
@@ -114,13 +139,48 @@ const N = PBR_LAYERS.length;
 const OF_SIM = {
   soil: 'soil', wood: 'timberPlanks', bark: 'bark', oak: 'bark', willow: 'bark', pine: 'bark', deadWood: 'timberBeam', twigs: 'bark',
   leaves: 'moss', needles: 'moss', grass: 'grass', steel: 'steel', basalt: 'rock', aluminium: 'steel', copper: 'steel', glass: 'glass',
-  ceramic: 'plaster', brick: 'brick', concrete: 'concrete', plaster: 'plaster', ceilingTile: 'plaster', steelProfile: 'steel', cable: 'iron',
+  ceramic: 'clay', brick: 'brick', concrete: 'concrete', plaster: 'plaster', ceilingTile: 'plaster', steelProfile: 'steel', cable: 'iron',
   stone: 'stoneAshlar', deckSteel: 'steel', bedrock: 'rock', quarrySand: 'gravel', ossuary: 'stoneRubble', bone: 'plaster', tiles: 'roofTiles',
   shingles: 'shingles', rubber: 'concrete', plastic: 'plaster', foam: 'plaster', fabric: 'cloth', paper: 'plaster', pages: 'plaster', books: 'cloth',
   wax: 'plaster', beeswax: 'plaster', wick: 'cloth', gasoline: 'glass', propane: 'glass', water: 'glass', charcoal: 'char', ash: 'ash',
   ashlar: 'stoneAshlar', beachSand: 'sand', hillRock: 'rock', cotton: 'cloth', polyester: 'cloth', brass: 'steel', sandstone: 'stoneAshlar',
   pitch: 'char', mud: 'waterEdge', tephra: 'ash', liion: 'steel', butane: 'glass', forgeCoal: 'char',
 };
+// the shader's hash and value noise (pbrH22, pbrVN), for the twins on the CPU
+const fract = (x) => x - Math.floor(x);
+function h22x(x, y) {
+  let a = fract(x * 0.1031), b = fract(y * 0.103), c = fract(x * 0.0973);
+  const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33);
+  a += d;
+  b += d;
+  c += d;
+  return fract((a + b) * c);
+}
+/** The shader's value noise (pbrVN), on the CPU. */
+export function pbrVN(x, y) {
+  const i = Math.floor(x), j = Math.floor(y);
+  let fx = x - i, fy = y - j;
+  fx = fx * fx * (3 - 2 * fx);
+  fy = fy * fy * (3 - 2 * fy);
+  const a = h22x(i, j), b = h22x(i + 1, j), c = h22x(i, j + 1), d = h22x(i + 1, j + 1);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+}
+const smooth = (e0, e1, x) => {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
+/**
+ * The large-scale variation (the shader's pbrMacroAt) at (u, v) metres on a face's plane, the
+ * tile `tile` metres: { bright, warm, stain, bleach }, each 0..1. A function of the place only:
+ * the same wall looks the same every time and from every side.
+ */
+export function pbrMacro(u, v, tile) {
+  const bright = pbrVN((u / tile) * 0.23, (v / tile) * 0.23) * 0.6 + pbrVN((u / tile) * 0.71 + 3.1, (v / tile) * 0.71 + 3.1) * 0.4;
+  const warm = pbrVN(u * 0.11 + 11, v * 0.11 + 11);
+  const pn = pbrVN(u * 0.37 + 5.3, v * 0.37 + 5.3) * 0.65 + pbrVN(u * 1.3 + 1.1, v * 1.3 + 1.1) * 0.35;
+  return { bright, warm, stain: smooth(0.6, 0.78, pn), bleach: smooth(0.34, 0.2, pn) };
+}
+
 /** The layer name of a simulation material (by its name). */
 export const pbrOfMaterial = (name) => OF_SIM[name] ?? 'plaster';
 /** The layer of every simulation material id. */
@@ -143,7 +203,20 @@ export const PBR_UNIFORMS = {
   uPbrTri: { value: 1 },
   uPbrMacro: { value: 1 },
   uPbrMoss: { value: 1 }, // the world's moss (less in a dry place)
+  uPbrDecalL: { value: PBR_LAYERS.map((l) => l.decal) },
+  // the decals' map (render/decals.js; none: an empty one, off)
+  uDecE1: { value: emptyMap() },
+  uDecE2: { value: emptyMap() },
+  uDecMap: { value: new THREE.Vector4(0, 0, 1, 1) }, // x, z of its corner; 1 / its size in x, z
+  uDecOn: { value: 0 },
+  uDecSun: { value: new THREE.Vector2(0.6, 0.8) }, // towards the sun, in x, z (the shaded side faces away)
 };
+
+function emptyMap() {
+  const t = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType);
+  t.needsUpdate = true;
+  return t;
+}
 
 /** Quality: hex tiling (3 taps a projection), full triplanar (else the dominant axis), the large-scale variation. */
 export function setPBRQuality({ hex = true, tri = true, macro = true } = {}) {
@@ -283,6 +356,12 @@ uniform float uPbrTile[PBR_N];
 uniform vec4 uPbrInfo[PBR_N];
 uniform vec3 uPbrBase[PBR_N];
 uniform float uPbrHexL[PBR_N];
+uniform float uPbrDecalL[PBR_N];
+uniform highp sampler2D uDecE1;
+uniform highp sampler2D uDecE2;
+uniform vec4 uDecMap;
+uniform float uDecOn;
+uniform vec2 uDecSun;
 struct PbrS { vec3 a; float h; vec3 n; float r; float m; };
 
 vec2 pbrH22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
@@ -315,6 +394,40 @@ void pbrTap(vec2 uv, vec2 dx, vec2 dy, float L, out vec4 A, out vec4 B) {
   k /= (k.x + k.y + k.z);
   A = a1 * k.x + a2 * k.y + a3 * k.z;
   B = textureGrad(uPbrB, vec3(uv + o1, L), dx, dy) * k.x + textureGrad(uPbrB, vec3(uv + o2, L), dx, dy) * k.y + textureGrad(uPbrB, vec3(uv + o3, L), dx, dy) * k.z;
+}
+
+// the large scale (pbrMacro in render/pbr.js is its twin on the CPU), over the face's plane in
+// metres: x the brightness wandering, y warm or cool, z a darker stain (damp, dirt), w a paler
+// patch (bleached by the sun); tl: the tile's size (the brightness goes with the pattern's scale)
+vec4 pbrMacroAt(vec2 wp, float tl) {
+  vec2 mp = wp / tl;
+  float v = pbrVN(mp * 0.23) * 0.6 + pbrVN(mp * 0.71 + 3.1) * 0.4;
+  float warm = pbrVN(wp * 0.11 + 11.0);
+  float pn = pbrVN(wp * 0.37 + 5.3) * 0.65 + pbrVN(wp * 1.3 + 1.1) * 0.35;
+  return vec4(v, warm, smoothstep(0.6, 0.78, pn), smoothstep(0.34, 0.2, pn));
+}
+
+// big surfaces must not read as one swatch: the large-scale variation in colour and roughness,
+// and further off (a tile a few pixels across: q's footprint, dq, in tiles a pixel) the same
+// surface at a quarter of its frequency blended in, its own large features breaking the repeat
+void pbrMacroVary(inout PbrS s, int li, vec3 p, vec3 n, vec3 q, vec3 dqx, vec3 dqy, float scale) {
+  vec3 an = abs(n);
+  bool top = an.y >= an.x && an.y >= an.z, sx = an.x >= an.z;
+  vec2 wp = top ? p.xz : sx ? p.zy : p.xy;
+  vec4 M = pbrMacroAt(wp, uPbrTile[li] * scale);
+  s.a *= 0.82 + 0.36 * M.x;
+  s.a *= mix(vec3(0.94, 0.98, 1.04), vec3(1.05, 1.0, 0.93), M.y);
+  s.a = mix(s.a, s.a * vec3(0.7, 0.68, 0.64), M.z * 0.55);
+  float lum = dot(s.a, vec3(0.3, 0.59, 0.11));
+  s.a = mix(s.a, mix(s.a, vec3(lum), 0.35) * 1.15, M.w * 0.45);
+  s.r = clamp(s.r * (0.92 + 0.16 * M.x) + 0.08 * M.z - 0.04 * M.w, 0.02, 1.0);
+  float far = smoothstep(0.004, 0.03, max(length(dqx), length(dqy)));
+  if (far > 0.01) {
+    vec2 uv = (top ? q.xz : sx ? q.zy : q.xy) * 0.25 + 0.31;
+    vec2 gx = (top ? dqx.xz : sx ? dqx.zy : dqx.xy) * 0.25, gy = (top ? dqy.xz : sx ? dqy.zy : dqy.xy) * 0.25;
+    vec3 rel = textureGrad(uPbrA, vec3(uv, float(li)), gx, gy).rgb / max(uPbrBase[li], vec3(0.02));
+    s.a *= mix(vec3(1.0), clamp(rel, vec3(0.4), vec3(1.8)), far * 0.45);
+  }
 }
 
 // triplanar: p the position and n the normal (unit) in the same space, scale × the tile
@@ -359,12 +472,7 @@ PbrS pbrSample(float L, vec3 p, vec3 n, float scale) {
   A /= tw; B /= tw;
   s.a = A.rgb; s.h = A.a; s.r = B.z; s.m = B.w;
   s.n = normalize(nn + n * 1e-4);
-  if (uPbrMacro > 0.5) {
-    // the large scale: brightness wandering over metres (no tile repeats at a distance)
-    vec2 mp = (abs(n.y) > 0.7 ? p.xz : abs(n.x) > abs(n.z) ? p.zy : p.xy) / (uPbrTile[li] * scale);
-    float v = pbrVN(mp * 0.23) * 0.6 + pbrVN(mp * 0.71 + 3.1) * 0.4;
-    s.a *= 0.8 + 0.4 * v;
-  }
+  if (uPbrMacro > 0.5) pbrMacroVary(s, li, p, n, q, dqx, dqy, scale);
   return s;
 }
 
@@ -389,6 +497,54 @@ void pbrWeather(inout PbrS s, float L, vec3 pw, vec3 nw, float ao, float above, 
     s.m *= 1.0 - moss;
     s.n = normalize(mix(s.n, nw, moss * 0.6));
   }
+}
+
+// a run down from h (a sill, the eaves): full under it, fading over len metres; none above it
+float pbrRun(float h, float y, float len) { return h > 0.0 ? step(y, h) * (1.0 - smoothstep(0.0, len, h - y)) : 0.0; }
+// a plume up from h (an opening's head, a flue): from just under it, fading over len metres
+float pbrPlume(float h, float y, float len) { return h > 0.0 ? smoothstep(-0.15, 0.05, y - h) * (1.0 - smoothstep(0.0, len, y - h)) : 0.0; }
+
+// the decals (render/decals.js; decalAt there is the masks' twin on the CPU), on what stands up
+// (walls, posts, stacks): grime streaking down from the sills and the eaves, damp rising from the
+// ground with algae in it (more on the shaded side and under a downpipe), soot in plumes above
+// the flues always and above the openings as much as has burnt there, moss in the joints on the
+// shaded side. Where they are comes from the map (render/decals.js: from the buildings and the
+// simulation), looked up just in front of the face; the rest from the face's own height (its
+// joints) and which way it faces. k: how much (the material's, × the layer's own)
+void pbrDecal(inout PbrS s, float L, vec3 pw, vec3 nw, float above, float k) {
+  int li = int(L + 0.5);
+  k *= uPbrDecalL[li] * uDecOn;
+  float vert = 1.0 - smoothstep(0.4, 0.75, abs(nw.y));
+  if (k * vert < 0.01) return;
+  vec2 hn = normalize(nw.xz + vec2(1e-5));
+  float along = dot(pw.xz, vec2(-hn.y, hn.x));
+  float cav = 1.0 - s.h;
+  vec2 jit = vec2(pbrVN(pw.xz * 6.0 + pw.y * 2.0), pbrVN(pw.zx * 6.0 - pw.y * 2.0)) - 0.5;
+  vec2 m = (pw.xz + hn * 0.12 + jit * 0.16 - uDecMap.xy) * uDecMap.zw;
+  vec4 e1 = vec4(0.0), e2 = vec4(0.0);
+  if (m.x > 0.0 && m.y > 0.0 && m.x < 1.0 && m.y < 1.0) { e1 = texture(uDecE1, m); e2 = texture(uDecE2, m); }
+  float shade = smoothstep(0.1, -0.6, dot(hn, uDecSun));
+  float sn = pbrVN(vec2(along * 11.0, pw.y * 0.7)) * 0.7 + pbrVN(vec2(along * 31.0, pw.y * 2.1)) * 0.3;
+  float grime = max(max(pbrRun(e1.r, pw.y, 1.1), pbrRun(e1.g, pw.y, 1.1)), 0.75 * pbrRun(e1.b, pw.y, 2.6));
+  grime *= smoothstep(0.35, 0.75, sn + 0.12) * vert;
+  float tide = 0.3 + 0.35 * pbrVN(vec2(along * 1.7, 0.5)) + 0.25 * shade + 0.7 * e1.a;
+  float damp = (1.0 - smoothstep(tide * 0.55, tide, above)) * vert;
+  float algae = damp * smoothstep(0.45, 0.8, pbrVN(vec2(along * 4.0, pw.y * 5.0)) + 0.3 * shade + 0.3 * e1.a + 0.3 * cav);
+  float soot = max(pbrPlume(e2.r, pw.y, 1.6), pbrPlume(e2.g, pw.y, 1.6)) * e2.a;
+  soot = max(soot, pbrPlume(e2.b, pw.y, 1.2) * max(0.7, e2.a));
+  soot = max(soot, e2.a * 0.35);
+  soot *= smoothstep(0.1, 0.55, pbrVN(vec2(along * 3.0, pw.y * 1.4)) + 0.3) * vert;
+  float mj = vert * shade * smoothstep(0.5, 0.75, cav) * uPbrInfo[li].y * uPbrMoss * smoothstep(0.4, 0.7, pbrVN(vec2(along, pw.y) * 0.9 + 2.0));
+  s.a = mix(s.a, s.a * vec3(0.5, 0.47, 0.42), grime * 0.75 * k);
+  s.r = mix(s.r, min(1.0, s.r + 0.1), grime * k);
+  s.a = mix(s.a, s.a * vec3(0.62, 0.6, 0.55), damp * 0.5 * k);
+  s.r = mix(s.r, s.r * 0.75, damp * 0.5 * k);
+  s.a = mix(s.a, vec3(0.04, 0.055, 0.022) * (0.7 + 0.6 * sn), algae * 0.7 * k);
+  s.a = mix(s.a, vec3(0.07, 0.1, 0.03) * (0.7 + 0.6 * sn), mj * 0.85 * k);
+  s.r = mix(s.r, 0.95, max(algae * 0.5, mj) * k);
+  s.a = mix(s.a, vec3(0.025, 0.022, 0.02), soot * 0.92 * k);
+  s.r = mix(s.r, 0.95, soot * k);
+  s.m *= 1.0 - soot * k;
 }
 `;
 
@@ -427,7 +583,7 @@ ${voxel ? 'attribute vec3 aPbrIds;\nattribute float aPbrCorner;\nattribute vec4 
     );
   const uniformsMesh = voxel
     ? 'uniform float uPbrOn;'
-    : 'uniform float uPbrLayer, uPbrScale, uPbrRough, uPbrMetal, uPbrNrm, uPbrGroundY;\nuniform vec3 uPbrTint;\nuniform vec2 uPbrWeather;\nuniform mat4 modelMatrix;';
+    : 'uniform float uPbrLayer, uPbrScale, uPbrRough, uPbrMetal, uPbrNrm, uPbrGroundY, uPbrCut;\nuniform vec3 uPbrTint;\nuniform vec3 uPbrWeather;\nuniform mat4 modelMatrix;';
   // the sampled surface: for the voxels the triangle's layers blended (by the corners' weights
   // and the heights), char over it; for a mesh its one layer, tinted
   const main = voxel
@@ -459,6 +615,7 @@ PbrS pbrMain(vec3 nw) {
   }
   // (vPbrMisc: x the mesh's occlusion, y metres above the ground, z char, w wet)
   pbrWeather(s, ids.x, vPbrP, nw, vPbrMisc.x, vPbrMisc.y, 1.0, 1.0);
+  pbrDecal(s, ids.x, vPbrP, nw, vPbrMisc.y, 1.0);
   float ch = vPbrMisc.z;
   if (ch > 0.02) {
     PbrS c = pbrSample(PBR_CHAR, vPbrP, nw, 1.0);
@@ -504,6 +661,7 @@ PbrS pbrMain(vec3 nw) {
   vec3 pw = ${objSpace ? '(modelMatrix * vec4(vPbrP, 1.0)).xyz' : 'vPbrP'};
   vec3 nWorld = ${objSpace ? 'normalize(mat3(modelMatrix) * nw)' : 'nw'};
   pbrWeather(s, uPbrLayer, pw, nWorld, 1.0, pw.y - uPbrGroundY, uPbrWeather.x, uPbrWeather.y);
+  pbrDecal(s, uPbrLayer, pw, nWorld, pw.y - uPbrGroundY, uPbrWeather.z);
   s.a *= uPbrTint;
   s.r *= uPbrRough;
   if (uPbrMetal >= 0.0) s.m = uPbrMetal;
@@ -528,6 +686,7 @@ ${main}`)
       `#include <map_fragment>
 vec3 pbrNw = normalize(vPbrN) * (gl_FrontFacing ? 1.0 : -1.0);
 PbrS pbr = pbrMain(pbrNw);
+${voxel ? '' : '// (a cut-out material, the net: open where its height is low; a uniform, so one program for all)\nif (pbr.h < uPbrCut) discard;'}
 diffuseColor.rgb *= pbr.a;
 float pbrAO = mix(1.0, smoothstep(0.0, 0.7, pbr.h), uPbrInfo[${voxel ? 'int(vPbrIds.x + 0.5)' : 'int(uPbrLayer + 0.5)'}].x * ${voxel ? 'uPbrOn' : '1.0'})${voxel ? ' * mix(0.35, 1.0, vPbrMisc.x)' : ''};`,
     )
@@ -577,7 +736,8 @@ export function material(name, opts = {}) {
     uPbrNrm: { value: opts.normalScale ?? 1 },
     uPbrGroundY: { value: opts.groundY ?? -1e6 },
     uPbrTint: { value: toColor(opts.color) },
-    uPbrWeather: { value: new THREE.Vector2(opts.dirt ?? 1, opts.moss ?? 1) },
+    uPbrWeather: { value: new THREE.Vector3(opts.dirt ?? 1, opts.moss ?? 1, opts.decal ?? 1) },
+    uPbrCut: { value: opts.cutout ?? (name === 'net' ? 0.12 : -1) },
   };
   const space = opts.space === 'object' ? 'object' : 'world';
   const useUv = !!opts.uv;

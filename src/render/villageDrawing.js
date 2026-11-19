@@ -36,17 +36,17 @@ export const VILLAGE_LOD = [[95, 70], [10, 7]];
 export const VILLAGE_KINDS = { house: (p) => buildHouse(p, p.seed), ...Object.fromEntries(['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'landing', 'cobbles'].map((k) => [k, (p, ctx) => buildProp(k, p, ctx)])) };
 
 /** The palette: a key of the parts -> the library's material and options. */
-const PALETTE = {
+export const PALETTE = {
   stone: ['stoneRubble', { scale: 0.55 }],
   ashlar: ['stoneAshlar', { scale: 0.35, moss: 0.6 }],
   plaster: ['plaster', { scale: 0.7 }],
   oak: ['timberBeam', { scale: 0.6, color: [0.85, 0.78, 0.72] }],
   board: ['timberPlanks', { scale: 0.45 }],
-  tile: ['concrete', { scale: 0.35, color: [0.78, 0.4, 0.26], roughness: 0.95, moss: 1.5 }],
+  tile: ['clay', { scale: 0.6, moss: 1.5 }], // (roof tiles, ridge tiles, chimney pots)
   shingle: ['timberPlanks', { scale: 0.25, color: [0.78, 0.7, 0.62], moss: 1.5 }],
   thatch: ['thatch', { scale: 0.7, side: THREE.DoubleSide }],
-  straw: ['thatch', { scale: 0.4, color: [1.05, 1.0, 0.85] }],
-  iron: ['iron', { scale: 0.5 }],
+  straw: ['straw', { scale: 0.5 }],
+  iron: ['wroughtIron', { scale: 0.5 }], // (straps, hinges, cames, hoops, the smith's work: all wrought)
   steel: ['steel', { scale: 0.5 }],
   glass: ['glass', { transparent: true, opacity: 0.55, color: [0.6, 0.68, 0.68], roughness: 0.05 }],
   soil: ['soil', { scale: 0.4 }],
@@ -56,11 +56,13 @@ const PALETTE = {
   wood: ['timberPlanks', { scale: 0.3, color: [0.95, 0.85, 0.75] }],
   endgrain: ['timberBeam', { scale: 0.15, color: [1.25, 1.1, 0.85] }],
   cloth: ['cloth', { scale: 0.6 }],
-  rope: ['cloth', { scale: 0.12, color: [1.1, 0.95, 0.72], normalScale: 2 }],
-  leather: ['cloth', { scale: 0.3, color: [0.55, 0.36, 0.24], roughness: 0.7 }],
+  rope: ['rope', { scale: 1 }],
+  net: ['net', { scale: 0.7, side: THREE.DoubleSide }],
+  sack: ['burlap', { scale: 1, color: [1.25, 1.25, 1.3] }], // (the sacks' tints are cloth's: lifted)
+  leather: ['leather', { scale: 1 }],
   coal: ['char', { scale: 0.3 }],
   cobble: ['stoneRubble', { scale: 0.25 }],
-  weed: ['moss', { scale: 0.25, color: [0.45, 0.6, 0.3] }],
+  weed: ['algae', { scale: 0.5 }],
   barnacle: ['stoneRubble', { scale: 0.12, color: [1.3, 1.28, 1.2] }],
   water: ['glass', { transparent: true, opacity: 0.75, color: [0.2, 0.28, 0.27], roughness: 0.05 }],
   brick: ['brick', { scale: 0.4 }],

@@ -197,7 +197,18 @@ export class Parts {
   constructor(seed = 1) {
     this.list = [];
     this.shapes = new Map(); // inst key -> { geo, mat }
+    this.marks = []; // for the decals (render/decals.js)
     this.R = rng(seed);
+  }
+
+  /**
+   * A mark for the decals (render/decals.js), in the model's frame: 'sill', 'eaves', 'opening'
+   * (a, b the ends along the wall's face, out its outward normal, y the height: the sill's, the
+   * eaves', the opening's head), 'pipe' (a downpipe: a its foot on the wall's face, out), 'flue'
+   * (a, b the corners of a box round a chimney's top or a hood, y where the soot starts).
+   */
+  mark(kind, a, b, out, y = 0) {
+    this.marks.push({ kind, a, b, out, y });
   }
 
   part(mat, o = {}) {

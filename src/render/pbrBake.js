@@ -533,7 +533,7 @@ Surf surf(vec2 uv) {
   s.m = 0.0;
   return s;
 }
-#else
+#elif LAYER == 25
 // ash: a soft grey powder
 Surf surf(vec2 uv) {
   Surf s;
@@ -541,6 +541,167 @@ Surf surf(vec2 uv) {
   s.a = uBase * (0.85 + 0.3 * f);
   s.h = 0.4 + 0.3 * f + 0.2 * fbm(uv, vec2(6.0), 3);
   s.r = 0.98;
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 26
+// fired clay (terracotta: roof tiles, chimney pots): flashed darker where the kiln's flame licked
+// it, specks of grit and burnt-out pores, a thin slip that glazed in patches (glossier), lime bloom
+Surf surf(vec2 uv) {
+  float big = fbm(uv, vec2(3.0), 5), mid = fbm(uv, vec2(18.0), 4);
+  float flash = smoothstep(0.55, 0.78, fbm(uv + 4.0, vec2(4.0), 5));
+  vec3 g = vor(uv * 70.0, vec2(70.0), 1.0);
+  float grit = step(0.9, g.y) * (1.0 - smoothstep(0.08, 0.22, g.z));
+  vec3 p = vor(uv * 140.0, vec2(140.0), 1.0);
+  float pore = step(0.86, p.y) * (1.0 - smoothstep(0.06, 0.18, p.z));
+  float glaze = smoothstep(0.5, 0.7, fbm(uv + 9.0, vec2(6.0), 4));
+  float bloom = smoothstep(0.66, 0.82, fbm(uv + 2.5, vec2(5.0), 5));
+  Surf s;
+  vec3 a = uBase * (0.82 + 0.3 * big) * (0.92 + 0.16 * mid);
+  a = mix(a, a * vec3(0.55, 0.45, 0.42), flash * 0.75);
+  a = mix(a, vec3(0.08, 0.07, 0.06), grit * 0.6);
+  a = mix(a, vec3(dot(a, vec3(0.4))) * vec3(1.25, 1.22, 1.15), bloom * 0.35);
+  s.a = a * (1.0 - 0.45 * pore);
+  s.h = 0.55 + 0.12 * (mid - 0.5) + 0.08 * (fbm(uv, vec2(90.0), 3) - 0.5) - 0.35 * pore + 0.1 * grit;
+  s.r = mix(0.82, 0.42, glaze) + 0.08 * mid + 0.1 * bloom;
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 27
+// rope: three strands laid up in a helix (along u: on a mesh's own uv they follow its curve), each
+// strand of fibres twisted the other way, hairs standing off it
+Surf surf(vec2 uv) {
+  // (whole-number slopes: the stripes wrap with the tile)
+  float A = uv.x * 6.0 + uv.y * 18.0;       // across the strands
+  float Bf = -uv.x * 18.0 + uv.y * 6.0;     // along them
+  float sa = fract(A), strand = floor(mod(A, 3.0));
+  float bump = sin(sa * 3.14159);
+  float fibre = 0.5 + 0.5 * sin(fract(Bf * 2.0 - A * 3.0) * 6.2832);
+  float hair = vn(vec2(A * 8.0, Bf * 32.0), vec2(48.0, 192.0));
+  Surf s;
+  s.h = 0.12 + 0.75 * pow(bump, 0.7) * (0.85 + 0.15 * fibre) + 0.08 * hair;
+  vec3 a = uBase * (0.75 + 0.1 * strand) * (0.7 + 0.3 * fibre) * (0.85 + 0.3 * hair);
+  s.a = a * mix(0.35, 1.0, smoothstep(0.0, 0.35, bump)) * (0.9 + 0.2 * fbm(uv, vec2(3.0), 3));
+  s.r = 0.9;
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 28
+// net: knotted twine in diamonds, open between (its height ~0 there: cut away, render/pbr.js: cutout)
+Surf surf(vec2 uv) {
+  float n = 10.0;
+  vec2 d = vec2(uv.x * n + uv.y * n, uv.x * n - uv.y * n);
+  vec2 f = fract(d) - 0.5, c = floor(d);
+  // (a little slack: each mesh's sides wander; the knots are where they cross)
+  float wob = (vn(c * 1.3, vec2(2.0 * n)) - 0.5) * 0.08;
+  float l1 = abs(f.x + wob), l2 = abs(f.y - wob);
+  float tw = 0.045;
+  float line = max(1.0 - smoothstep(tw * 0.6, tw, 0.5 - l1), 1.0 - smoothstep(tw * 0.6, tw, 0.5 - l2));
+  float knot = 1.0 - smoothstep(0.06, 0.1, length(vec2(0.5 - l1, 0.5 - l2)));
+  float twist = 0.5 + 0.5 * sin((d.x + d.y) * 6.2832 * 6.0);
+  Surf s;
+  float body = max(line, knot);
+  s.h = body * (0.45 + 0.25 * twist + 0.3 * knot);
+  s.a = uBase * (0.7 + 0.25 * twist + 0.15 * knot) * (0.85 + 0.3 * fbm(uv, vec2(4.0), 3));
+  s.r = 0.92;
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 29
+// leather: oiled hide, creased where it bends (fine creases between the hide's cells, a few deep
+// folds), its pores, scuffed paler, the oil darker and glossier in patches
+Surf surf(vec2 uv) {
+  vec3 c = vor(uv * vec2(22.0, 16.0), vec2(22.0, 16.0), 0.9);
+  float crease = 1.0 - smoothstep(0.0, 0.07, c.x);
+  float fold = 1.0 - smoothstep(0.0, 0.02, abs(fbm(uv, vec2(3.0, 5.0), 5) - 0.5));
+  float pore = smoothstep(0.62, 0.7, vn(uv * 300.0, vec2(300.0)));
+  float oil = smoothstep(0.4, 0.75, fbm(uv + 5.0, vec2(4.0), 5));
+  float scuff = smoothstep(0.68, 0.85, fbm(uv + 1.0, vec2(9.0), 4));
+  Surf s;
+  s.h = 0.6 + 0.2 * smoothstep(0.0, 0.25, c.x) - 0.35 * crease - 0.3 * fold - 0.08 * pore;
+  vec3 a = uBase * (0.85 + 0.25 * c.y) * mix(1.0, 0.7, oil) * (1.0 - 0.35 * crease - 0.4 * fold);
+  s.a = mix(a, a * vec3(1.6, 1.45, 1.3), scuff * 0.6) * (1.0 - 0.15 * pore);
+  s.r = mix(0.68, 0.38, oil) + 0.2 * scuff + 0.1 * crease;
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 30
+// burlap (hessian, for sacks): a coarse plain weave of thick, uneven jute yarns, gaps between,
+// hairs and slubs
+Surf surf(vec2 uv) {
+  float n = 36.0;
+  vec2 q = uv * n, f = fract(q), c = floor(q);
+  float thx = 0.62 + 0.3 * h12(vec2(c.x, 1.0) + uSeed), thy = 0.62 + 0.3 * h12(vec2(c.y, 2.0) + uSeed);
+  float over = mod(c.x + c.y, 2.0);
+  float wx = 1.0 - smoothstep(thx * 0.5 - 0.12, thx * 0.5, abs(f.x - 0.5));
+  float wy = 1.0 - smoothstep(thy * 0.5 - 0.12, thy * 0.5, abs(f.y - 0.5));
+  float warp = wx * (0.55 + 0.45 * sin(f.y * 3.14159));
+  float weft = wy * (0.55 + 0.45 * sin(f.x * 3.14159));
+  float hgt = over > 0.5 ? max(warp, weft * 0.7) : max(weft, warp * 0.7);
+  float fib = vn(uv * vec2(700.0, 70.0), vec2(700.0, 70.0)) * 0.5 + vn(uv * vec2(70.0, 700.0), vec2(70.0, 700.0)) * 0.5;
+  float slub = fbm(uv, vec2(5.0, 40.0), 3);
+  Surf s;
+  s.h = hgt * (0.8 + 0.2 * fib);
+  vec3 a = uBase * (0.7 + 0.35 * hgt) * (0.85 + 0.3 * fib) * (0.85 + 0.3 * slub);
+  s.a = mix(vec3(0.04, 0.03, 0.02), a, smoothstep(0.0, 0.25, hgt));
+  s.r = 0.97;
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 31
+// loose straw (hay, a mattress): hollow stalks lying every way, a bright stripe along each, a few
+// grey and green ones, dark gaps where it is deep
+Surf surf(vec2 uv) {
+  float sh1, sh2, sh3;
+  float b1 = blades(uv * 14.0, vec2(14.0), 0.95, 0.06, sh1);
+  float b2 = blades(uv * 22.0 + 0.5, vec2(22.0), 0.95, 0.07, sh2);
+  float b3 = blades(uv * 9.0 + 0.25, vec2(9.0), 1.0, 0.045, sh3);
+  float bl = max(b1, max(b2 * 0.85, b3 * 0.95));
+  float sh = b1 >= b2 * 0.85 && b1 >= b3 * 0.95 ? sh1 : b3 * 0.95 >= b2 * 0.85 ? sh3 : sh2;
+  float gloss = smoothstep(0.55, 0.95, bl);
+  vec3 stalk = uBase * (0.6 + 0.7 * sh);
+  stalk = mix(stalk, vec3(dot(stalk, vec3(0.33))) * 0.8, step(0.85, sh) * 0.6);
+  stalk = mix(stalk, stalk * vec3(0.7, 0.9, 0.45), step(sh, 0.08) * 0.6);
+  Surf s;
+  s.a = mix(uBase * 0.12, stalk * (0.6 + 0.6 * gloss), smoothstep(0.02, 0.2, bl));
+  s.h = 0.08 + 0.92 * bl;
+  s.r = mix(0.95, 0.6, gloss);
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 32
+// wrought iron and lead (straps, hinges, cames): blackened, forge scale flaking, hammer marks, the
+// iron's fibre, a little rust in the pits; darker than plain iron
+Surf surf(vec2 uv) {
+  vec3 d = vor(uv * 10.0, vec2(10.0), 1.0);
+  float dimple = smoothstep(0.0, 0.5, d.z);
+  float scale = smoothstep(0.45, 0.6, fbm(uv, vec2(8.0), 5));
+  float fibre = fbm(uv, vec2(3.0, 90.0), 3);
+  float pit = smoothstep(0.7, 0.82, fbm(uv, vec2(70.0), 3));
+  Surf s;
+  vec3 m = uBase * (0.8 + 0.4 * fibre) * mix(1.0, 0.55, scale);
+  s.a = mix(m, vec3(0.12, 0.05, 0.02), pit * 0.7);
+  s.h = 0.5 - 0.12 * dimple + 0.1 * scale - 0.25 * pit + 0.05 * fibre;
+  s.r = mix(0.5 + 0.15 * dimple, 0.78, scale) + 0.15 * pit;
+  s.m = mix(0.85, 0.35, scale) * (1.0 - pit);
+  return s;
+}
+#elif LAYER == 33
+// weed and slime at the waterline: wet, glossy, stringy olive and brown fronds hanging along v, a
+// film of green between, bubbles caught in it
+Surf surf(vec2 uv) {
+  float fr = ridged(uv + vec2(fbm(uv, vec2(3.0, 2.0), 3) * 0.15, 0.0), vec2(26.0, 3.0), 4);
+  float frond = smoothstep(0.55, 0.9, fr);
+  float film = fbm(uv, vec2(10.0), 4);
+  vec3 b = vor(uv * 60.0, vec2(60.0), 1.0);
+  float bub = step(0.93, b.y) * (1.0 - smoothstep(0.1, 0.3, b.z));
+  Surf s;
+  vec3 olive = uBase * (0.6 + 0.8 * film);
+  vec3 brown = vec3(0.09, 0.07, 0.03) * (0.7 + 0.6 * fr);
+  s.a = mix(olive, brown, smoothstep(0.45, 0.75, fbm(uv + 3.0, vec2(5.0), 4)) * 0.7) * (0.6 + 0.6 * frond);
+  s.a = mix(s.a, vec3(0.4, 0.45, 0.35), bub * 0.4);
+  s.h = 0.3 + 0.5 * frond + 0.15 * film + 0.15 * bub;
+  s.r = mix(0.35, 0.12, frond) - 0.05 * bub;
   s.m = 0.0;
   return s;
 }

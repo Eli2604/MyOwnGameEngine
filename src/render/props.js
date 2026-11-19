@@ -8,6 +8,7 @@ import { lod } from './lod.js';
 import { campPowerDrawing } from './campPower.js';
 import { pickObject } from './pickThings.js';
 import { VillageDrawing } from './villageDrawing.js';
+import { villageDecals } from './decals.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
 export const PROP_LOD = [24, 1];
@@ -72,6 +73,10 @@ export class PropsRenderer {
       this.group.add(o);
       this.lodItems.push({ o, state: {}, r: 0, c: new THREE.Vector3(), seen: -1 });
     }
+    // the village's decals (render/decals.js): streaks from its sills and eaves, soot over its
+    // flues and, once they have burnt, its openings; read by every library material
+    this.decals?.dispose();
+    this.decals = villageDecals(world, this.drawings.filter((d) => d instanceof VillageDrawing), this.sunDir ? [this.sunDir.x, this.sunDir.z] : null);
   }
 
   /**
@@ -299,6 +304,7 @@ export class PropsRenderer {
   update(dt) {
     for (const s of this.spin) s.o.rotation.y += s.rate * dt;
     for (const d of this.drawings ?? []) d.update(dt);
+    this.decals?.update(dt);
     this.updateLod();
   }
 }
