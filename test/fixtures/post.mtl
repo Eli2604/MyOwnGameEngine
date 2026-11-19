@@ -1,0 +1,5 @@
+newmtl pine
+Kd 0.8 0.65 0.4
+
+newmtl rubber_black
+Kd 0.05 0.05 0.05

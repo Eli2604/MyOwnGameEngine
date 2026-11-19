@@ -1,0 +1,113 @@
+/**
+ * An object made from a real 3D file (PLAN2 L): a model library entry (models/modelLibrary.js),
+ * by its id. Simulated as hidden voxels of its parts' materials over its shape, its mesh drawn over
+ * them (render/statue.js, as a scanned object: models/scannedProp.js), so it burns, chars, glows,
+ * melts, breaks and flies apart by what each part is made of:
+ *
+ *   voxels  its own cells, made from the mesh (each part its material: a chair's wooden seat burns,
+ *           its steel legs do not); thinner than a world voxel, a part still fills that voxel;
+ *   hull    its convex hull, filled; box: its box, filled (both of the material most of it is).
+ *
+ * Its weight, when its entry gives one, spreads over its voxels (their density); else they are
+ * solid. Not in the library (a scene from another browser, an entry deleted): a magenta and black
+ * checkered cube stands there, the missing-model sign, until the model is in the library again.
+ */
+import { getEntry, shapeCells, dominantMaterial, solidMass } from './modelLibrary.js';
+import { MATERIALS, MAT } from '../sim/materials.js';
+
+export const MISSING_SIZE = 0.6;
+
+/** The missing-model sign: a checkered cube (magenta and black), drawn as voxels. */
+function missing(h) {
+  const s = Math.max(MISSING_SIZE, h * 2);
+  const half = s / 2;
+  const q = s / 2;
+  const prims = [];
+  for (let i = 0; i < 2; i++)
+    for (let j = 0; j < 2; j++)
+      for (let k = 0; k < 2; k++)
+        prims.push({ shape: 'box', min: [-half + i * q, j * q, -half + k * q], max: [-half + (i + 1) * q, (j + 1) * q, -half + (k + 1) * q], material: 'plaster', color: (i + j + k) % 2 ? [0.05, 0.05, 0.05] : [1, 0, 1], variation: 0 });
+  return { prims, missing: true };
+}
+
+export default {
+  label: 'Imported model (library)',
+  about: 'An object from a real 3D file (glTF, GLB, OBJ) in the model library: + Add › Model library',
+  params: {
+    id: { value: '', label: 'Library model (id)' },
+    scale: { value: 1, min: 0.1, max: 10, step: 0.05, label: 'Scale (× its size in the library)' },
+  },
+  build(p, { h }) {
+    const E = getEntry(p.id);
+    const S = E?.shape;
+    if (!S?.n || !S.cells) return missing(h);
+    const k = p.scale > 0 ? p.scale : 1;
+    const mode = E.collision?.mode ?? 'voxels';
+    const mn = S.min.map((v) => v * k);
+    const mx = S.max.map((v) => v * k);
+    const used = new Set();
+    const prims = [];
+    if (mode === 'voxels') {
+      const cells = shapeCells(E);
+      const [nx, ny, nz] = S.n;
+      const c = S.cell * k;
+      const o = S.origin.map((v) => v * k);
+      // the material of each cell (a part's number + 1 → its material's name)
+      const matOf = (v) => E.parts[v - 1]?.material ?? 'wood';
+      let test;
+      if (c >= h * 0.999) {
+        // its cells as big as the world's voxels or bigger: each voxel takes the cell it is in
+        test = (x, y, z) => {
+          const i = Math.floor((x - o[0]) / c), j = Math.floor((y - o[1]) / c), q = Math.floor((z - o[2]) / c);
+          if (i < 0 || j < 0 || q < 0 || i >= nx || j >= ny || q >= nz) return 0;
+          return cells[i + nx * (j + ny * q)];
+        };
+      } else {
+        // finer than the world's voxels: a voxel takes the part that has a cell in it (the most of
+        // them), so a thin leg or rail is still there (its voxels lie at h multiples from the origin)
+        const key = (x, y, z) => `${Math.round(x / h)},${Math.floor(y / h)},${Math.round(z / h)}`;
+        const tally = new Map();
+        for (let q = 0; q < nz; q++)
+          for (let j = 0; j < ny; j++)
+            for (let i = 0; i < nx; i++) {
+              const v = cells[i + nx * (j + ny * q)];
+              if (!v) continue;
+              const K = key(o[0] + (i + 0.5) * c, o[1] + (j + 0.5) * c, o[2] + (q + 0.5) * c);
+              let t = tally.get(K);
+              if (!t) tally.set(K, (t = new Map()));
+              t.set(v, (t.get(v) ?? 0) + 1);
+            }
+        const coarse = new Map();
+        for (const [K, t] of tally) {
+          let best = 0, bn = 0;
+          for (const [v, n] of t) if (n > bn) (bn = n), (best = v);
+          coarse.set(K, best);
+        }
+        test = (x, y, z) => coarse.get(key(x, y, z)) ?? 0;
+      }
+      const mats = [...new Set(E.parts.map((q) => q.material))];
+      for (const m of mats) {
+        const ids = new Set(E.parts.map((q, i) => (q.material === m ? i + 1 : 0)).filter(Boolean));
+        prims.push({ shape: 'custom', bounds: [mn.map((v) => v - h), mx.map((v) => v + h)], test: (x, y, z) => ids.has(test(x, y, z)), material: m, hidden: true });
+        used.add(m);
+      }
+    } else {
+      const m = dominantMaterial(E);
+      used.add(m);
+      if (mode === 'hull' && S.hull?.length)
+        prims.push({ shape: 'custom', bounds: [mn, mx], test: (x, y, z) => S.hull.every(([a, b, c, d]) => a * x + b * y + c * z <= d * k + 1e-6), material: m, hidden: true });
+      else prims.push({ shape: 'box', min: mn, max: mx, material: m, hidden: true });
+    }
+    // its weight over its voxels: the density they take (at most solid)
+    if (E.kg) {
+      const vol = (mode === 'voxels' ? solidMass(E, k) : ((mx[0] - mn[0]) * (mx[1] - mn[1]) * (mx[2] - mn[2]) * (MATERIALS[MAT[[...used][0]]]?.density ?? 1000)) * (mode === 'hull' ? 0.6 : 1)) || 1;
+      const d = Math.min(1, (E.kg * k ** 3) / vol);
+      for (const q of prims) q.density = d;
+    }
+    const radius = Math.hypot(Math.max(Math.abs(mn[0]), Math.abs(mx[0])), Math.max(Math.abs(mn[2]), Math.abs(mx[2]))) + 0.6;
+    return {
+      prims,
+      props: [{ type: 'statueMesh', imported: E.id, materials: [...used], p: [0, 0, 0], scale: k, radius, height: mx[1] + h, base: mn[1] - h }],
+    };
+  },
+};

@@ -1,0 +1,300 @@
+/**
+ * The model library (PLAN2 L): objects made from real 3D files (glTF / GLB, OBJ), as the object
+ * editor set them up (editor/modelEditor.js): how big, which way up, where their pivot is, what
+ * holds them up (a box, their convex hull, or their own voxels) and what each part is made of.
+ *
+ * An entry:
+ *   { id, name, tags: [..], source: 'imported',
+ *     files: [{ name, type, size }]     the original files (kept in the browser: editor/modelStore.js)
+ *     main                              the one of them that is read (the .glb, .gltf or .obj)
+ *     transform: { scale, height, up, rot: [qx, qy, qz], pivot }
+ *                scale: a factor, or height: its real height in metres (then the scale follows);
+ *                up: the file's up axis ('y', 'z', 'x', '-y', '-z', '-x'); rot: quarter turns
+ *                about x, y, z after that; pivot: 'base' (its base's centre) or 'origin' (the file's)
+ *     collision: { mode: 'box' | 'hull' | 'voxels', cell }  cell: the voxel size (m) of its shape
+ *     parts: [{ name, color, material }]  every mesh part (a mesh, or a material of one) and the
+ *                                         sim material it is (what burns, breaks, conducts)
+ *     kg                                  its weight, if known (else its parts are solid)
+ *     shape: { min, max, cell, n: [nx, ny, nz], cells, hull, size }
+ *            its solid as cells (base64 run lengths of part number + 1, 0: empty), its convex
+ *            hull as planes [nx, ny, nz, d] (inside: n·p <= d), all in its own frame (metres, y
+ *            up, the pivot at the origin), made from the mesh (models/meshTools.js)
+ *     thumb                               a small picture (a data URL), rendered on import
+ *   }
+ *
+ * The entries the world knows are registered here (registerEntries): models/imported.js builds an
+ * object from its entry by id, synchronously, as every model builds. This file runs in node too.
+ */
+import { MATERIALS, MAT } from '../sim/materials.js';
+
+export const LIBRARY_FORMAT = 'fireSim.modelLibrary';
+export const LIBRARY_VERSION = 1;
+
+/** The sim materials a part may be, with what they are (the object editor's choice). */
+export const PART_MATERIALS = ['wood', 'oak', 'pine', 'plastic', 'rubber', 'foam', 'fabric', 'cotton', 'polyester', 'paper', 'wax', 'steel', 'aluminium', 'copper', 'brass', 'glass', 'ceramic', 'stone', 'sandstone', 'concrete', 'brick', 'plaster'].filter((m) => MAT[m] != null);
+
+export const COLLISION_MODES = { box: 'A box (its mesh drawn over it)', hull: 'Its convex hull', voxels: 'Voxelised from the mesh' };
+export const UP_AXES = ['y', 'z', 'x', '-y', '-z', '-x'];
+
+// part names that say what a part is made of (the first that matches)
+const BY_NAME = [
+  [/glass|window|windscreen|windshield|lens|bottle|pane|mirror/, 'glass'],
+  [/alumin/, 'aluminium'],
+  [/copper/, 'copper'],
+  [/brass|bronze|gold/, 'brass'],
+  [/steel|iron|metal|chrome|bolt|screw|nail|hinge|blade|wire|pipe|rim\b|barrel_metal|drum/, 'steel'],
+  [/rubber|tyre|tire/, 'rubber'],
+  [/foam|sponge|mattress/, 'foam'],
+  [/cotton|towel|sheet|linen/, 'cotton'],
+  [/fabric|cloth|cushion|curtain|sofa|couch|pillow|textile|upholst|carpet|rug/, 'fabric'],
+  [/paper|cardboard|carton|book/, 'paper'],
+  [/candle|wax/, 'wax'],
+  [/oak/, 'oak'],
+  [/pine/, 'pine'],
+  [/wood|plank|timber|log\b|board|crate|bark|walnut|birch|maple|bamboo/, 'wood'],
+  [/plastic|pvc|vinyl|acrylic|nylon/, 'plastic'],
+  [/sandstone/, 'sandstone'],
+  [/marble|granite|stone|rock|slate/, 'stone'],
+  [/concrete|cement/, 'concrete'],
+  [/brick/, 'brick'],
+  [/plaster|stucco/, 'plaster'],
+  [/ceramic|porcelain|tile|pottery|clay|vase|\bpot\b/, 'ceramic'],
+];
+
+/**
+ * A guess at a part's material from its name (and its material's name) and colour: a name that
+ * says it first, then a metallic finish (steel), then the colour (brown: wood; near black:
+ * rubber; grey: stone; clear: glass; bright: plastic). color: '#rrggbb' or [r, g, b] (0..1).
+ */
+export function guessMaterial(name = '', color = null, { metalness = 0, opacity = 1 } = {}) {
+  const n = String(name).toLowerCase().replace(/[_\-.\d]+/g, ' ');
+  for (const [re, m] of BY_NAME) if (re.test(n)) return m;
+  if (opacity < 0.7) return 'glass';
+  if (metalness > 0.5) return 'steel';
+  const c = typeof color === 'string' ? hexRgb(color) : color;
+  if (!c) return 'wood';
+  const [r, g, b] = c;
+  const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+  const sat = hi > 0 ? (hi - lo) / hi : 0;
+  if (hi < 0.12) return 'rubber';
+  if (sat < 0.15) return hi > 0.85 ? 'ceramic' : 'stone';
+  // brown / tan: red above green above blue, not too bright
+  if (r >= g && g >= b && sat < 0.75 && hi < 0.9) return 'wood';
+  return 'plastic';
+}
+
+export function hexRgb(h) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(h));
+  if (!m) return null;
+  const v = parseInt(m[1], 16);
+  return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+}
+
+/* ---------------- entries ---------------- */
+
+export function newId(name = 'model') {
+  const slug = String(name).toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'model';
+  return `${slug}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** An entry with every field there (the defaults for what it does not say). */
+export function normalizeEntry(e = {}) {
+  const t = e.transform ?? {};
+  const c = e.collision ?? {};
+  return {
+    id: String(e.id || newId(e.name)),
+    name: String(e.name || 'Model').slice(0, 60),
+    tags: Array.isArray(e.tags) ? e.tags.map((s) => String(s).trim().toLowerCase()).filter(Boolean) : [],
+    source: e.source ?? 'imported',
+    created: e.created ?? Date.now(),
+    files: Array.isArray(e.files) ? e.files.map((f) => ({ name: String(f.name), type: f.type ?? '', size: f.size ?? 0 })) : [],
+    main: e.main ?? e.files?.[0]?.name ?? null,
+    transform: {
+      scale: Number.isFinite(t.scale) && t.scale > 0 ? t.scale : 1,
+      height: Number.isFinite(t.height) && t.height > 0 ? t.height : null,
+      up: UP_AXES.includes(t.up) ? t.up : 'y',
+      rot: Array.isArray(t.rot) ? [0, 1, 2].map((k) => (((Math.round(t.rot[k] ?? 0) % 4) + 4) % 4)) : [0, 0, 0],
+      pivot: t.pivot === 'origin' ? 'origin' : 'base',
+    },
+    collision: { mode: COLLISION_MODES[c.mode] ? c.mode : 'voxels', cell: Number.isFinite(c.cell) && c.cell > 0 ? c.cell : 0.05 },
+    parts: Array.isArray(e.parts) ? e.parts.map((p) => ({ name: String(p.name ?? 'part'), color: p.color ?? '#999999', material: MAT[p.material] != null ? p.material : 'wood', ...(p.tris ? { tris: p.tris } : {}) })) : [],
+    kg: Number.isFinite(e.kg) && e.kg > 0 ? e.kg : null,
+    shape: e.shape ?? null,
+    thumb: e.thumb ?? null,
+  };
+}
+
+/* ---------------- the registry: what the world can build ---------------- */
+
+const REG = new Map();
+/** Make entries known to the world (models/imported.js): by id, replacing one of that id. */
+export function registerEntries(list) {
+  for (const e of list ?? []) if (e?.id) REG.set(e.id, e);
+  for (const f of listeners) f();
+}
+export function unregisterEntry(id) {
+  REG.delete(id);
+}
+export function getEntry(id) {
+  return REG.get(id) ?? null;
+}
+export function libraryEntries() {
+  return [...REG.values()];
+}
+const listeners = new Set();
+/** Told when entries come in (the editor rebuilds a scene that waited for its models). */
+export function onRegistered(f) {
+  listeners.add(f);
+  return () => listeners.delete(f);
+}
+
+/* ---------------- search ---------------- */
+
+/**
+ * Entries that match a search (every word in their name, tags or parts' materials) and a source
+ * ('all', 'imported', 'project'): the best first (a name that starts with it, then one with it,
+ * then a tag), then by name.
+ */
+export function searchLibrary(list, query = '', { source = 'all' } = {}) {
+  const words = String(query).toLowerCase().split(/\s+/).filter(Boolean);
+  const out = [];
+  for (const e of list) {
+    if (source !== 'all' && (e.source ?? 'imported') !== source) continue;
+    const name = String(e.name ?? '').toLowerCase();
+    const tags = (e.tags ?? []).map((t) => String(t).toLowerCase());
+    const mats = (e.parts ?? []).map((p) => p.material);
+    let score = 0;
+    let all = true;
+    for (const w of words) {
+      if (name.startsWith(w)) score += 4;
+      else if (name.includes(w)) score += 3;
+      else if (tags.some((t) => t === w)) score += 2;
+      else if (tags.some((t) => t.includes(w)) || mats.includes(w) || String(e.id).toLowerCase().includes(w)) score += 1;
+      else {
+        all = false;
+        break;
+      }
+    }
+    if (all) out.push([score, e]);
+  }
+  out.sort((a, b) => b[0] - a[0] || String(a[1].name).localeCompare(String(b[1].name)));
+  return out.map((q) => q[1]);
+}
+
+/* ---------------- its shape as cells ---------------- */
+
+/** Bytes to base64 and back (in a browser and in node). */
+export function toBase64(u8) {
+  if (typeof Buffer !== 'undefined') return Buffer.from(u8.buffer, u8.byteOffset, u8.byteLength).toString('base64');
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+export function fromBase64(b64) {
+  if (typeof Buffer !== 'undefined') return new Uint8Array(Buffer.from(b64, 'base64'));
+  const s = atob(b64);
+  const u = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
+  return u;
+}
+
+/** Cells (a byte each) as runs: [count (varint), value]..., base64. Most of a model is air or solid. */
+export function encodeCells(cells) {
+  const out = [];
+  let i = 0;
+  while (i < cells.length) {
+    const v = cells[i];
+    let n = 1;
+    while (i + n < cells.length && cells[i + n] === v) n++;
+    let c = n;
+    while (c >= 0x80) {
+      out.push((c & 0x7f) | 0x80);
+      c >>>= 7;
+    }
+    out.push(c, v);
+    i += n;
+  }
+  return toBase64(Uint8Array.from(out));
+}
+export function decodeCells(b64, count) {
+  const src = fromBase64(b64);
+  const cells = new Uint8Array(count);
+  let i = 0, o = 0;
+  while (i < src.length && o < count) {
+    let n = 0, sh = 0, b;
+    do {
+      b = src[i++];
+      n |= (b & 0x7f) << sh;
+      sh += 7;
+    } while (b & 0x80);
+    const v = src[i++];
+    cells.fill(v, o, Math.min(count, o + n));
+    o += n;
+  }
+  return cells;
+}
+
+/** An entry's cells, decoded once (kept on the entry, not saved). */
+export function shapeCells(e) {
+  const S = e?.shape;
+  if (!S?.cells) return null;
+  if (S._cells?.src !== S.cells) Object.defineProperty(S, '_cells', { value: { src: S.cells, cells: decodeCells(S.cells, S.n[0] * S.n[1] * S.n[2]) }, writable: true, configurable: true, enumerable: false });
+  return S._cells.cells;
+}
+
+/** Of its parts' materials, the one most of its cells are (a box's, a hull's material). */
+export function dominantMaterial(e) {
+  const cells = shapeCells(e);
+  const count = new Map();
+  if (cells) for (const c of cells) if (c) count.set(c, (count.get(c) ?? 0) + 1);
+  const byMat = new Map();
+  for (const [c, k] of count) {
+    const m = e.parts[c - 1]?.material ?? 'wood';
+    byMat.set(m, (byMat.get(m) ?? 0) + k);
+  }
+  let best = e.parts?.[0]?.material ?? 'wood', bk = -1;
+  for (const [m, k] of byMat) if (k > bk) (bk = k), (best = m);
+  return best;
+}
+
+/** Its weight (kg) as solid cells of its parts' materials (their densities), at a scale. */
+export function solidMass(e, k = 1) {
+  const S = e.shape;
+  const cells = shapeCells(e);
+  if (!cells) return 0;
+  const v = (S.cell * k) ** 3;
+  let m = 0;
+  for (const c of cells) if (c) m += (MATERIALS[MAT[e.parts[c - 1]?.material ?? 'wood']]?.density ?? 1000) * v;
+  return m;
+}
+
+/* ---------------- the library as a file ---------------- */
+
+/**
+ * The library as one JSON file: its entries, their original files inside (base64), so it can be
+ * moved to another browser or kept with a project. files: Map('id/name' -> Uint8Array).
+ */
+export function libraryToJson(entries, files = new Map()) {
+  return {
+    format: LIBRARY_FORMAT,
+    version: LIBRARY_VERSION,
+    exported: new Date().toISOString(),
+    entries: entries.map((e0) => {
+      const e = normalizeEntry(e0);
+      return { ...e, files: e.files.map((f) => ({ ...f, data: files.has(`${e.id}/${f.name}`) ? toBase64(files.get(`${e.id}/${f.name}`)) : null })) };
+    }),
+  };
+}
+
+/** A library file read back: { entries, files: Map('id/name' -> Uint8Array) }; throws if it is not one. */
+export function libraryFromJson(json) {
+  const J = typeof json === 'string' ? JSON.parse(json) : json;
+  if (J?.format !== LIBRARY_FORMAT || !Array.isArray(J.entries)) throw new Error('Not a model library file');
+  const files = new Map();
+  const entries = J.entries.map((e0) => {
+    const e = normalizeEntry(e0);
+    for (const f of e0.files ?? []) if (f.data) files.set(`${e.id}/${f.name}`, fromBase64(f.data));
+    return e;
+  });
+  return { entries, files };
+}
