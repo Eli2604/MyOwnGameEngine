@@ -3,6 +3,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { doorGlassBroken } from '../sim/doors.js';
 import { raycastDrawn, nearestOf, toSim } from './pickThings.js';
+import { mergeByMaterial } from './mergeStatic.js';
 
 /**
  * Doors drawn as doors. A door is simulated as voxels (they burn, char, break,
@@ -146,6 +147,9 @@ export class DoorRenderer {
         o.receiveShadow = true;
       }
     });
+    // (its boards, straps, rivets and hinges one mesh per material: ~40 draws were a door; the
+    // glass kept apart, it goes when it breaks)
+    mergeByMaterial(leaf, new Set(parts?.glass ?? []));
     this.group.add(pivot);
     // hide the voxels it stands for
     for (const i of d.voxels) w.flags[i] |= F_HIDDEN;

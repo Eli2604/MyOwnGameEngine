@@ -26,7 +26,11 @@ const SHELLS = 8;
 const TAU = Math.PI * 2;
 
 /** The fur: shells, strands, the coat's pattern. part: 0 trunk, 1 leg, 2 head, 3 tail, 4 muzzle (pale), 5 mane, 6 pale (a scut, an ear's inside). */
-function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off = 0 } = {}) {
+function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off = 0 } = {}, merged = false) {
+  // merged (mergeCreature): one material for all of a creature's fur, each part's own values
+  // (the fur's length, the part, its scale, the strands' density, the pattern's axis and offset)
+  // from its vertices (aFurA, aFurB) where they were uniforms
+  const PER_PART = 'uniform float uPart, uS, uDensity, uAxis, uOff;';
   const U = {
     uFur: { value: furLen },
     uBase: { value: new THREE.Color(...coat.base) },
@@ -41,11 +45,18 @@ function furMaterial(coat, furLen, part, { s = 1, density = 260, axis = 0, off =
     uOff: { value: off },
   };
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.93 });
+  m.userData.fur = { coat, furLen, part, s, density, axis, off };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nuniform float uFur;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;')
+      .replace(
+        '#include <common>',
+        merged
+          ? '#include <common>\nattribute float aShell;\nattribute vec4 aFurA;\nattribute vec2 aFurB;\nvarying vec4 vFurA;\nvarying vec2 vFurB;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;'
+          : '#include <common>\nattribute float aShell;\nuniform float uFur;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vFN;',
+      )
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+${merged ? 'float uFur = aFurA.x;\nvFurA = aFurA;\nvFurB = aFurB;' : ''}
 vShell = aShell;
 vFP = position;
 vFN = normal;
@@ -55,7 +66,8 @@ transformed.y -= aShell * aShell * uFur * 0.3;`);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec3 uBase, uStripe, uBelly, uMane;
-uniform float uPattern, uPart, uS, uDensity, uAxis, uOff;
+uniform float uPattern;
+${merged ? 'varying vec4 vFurA;\nvarying vec2 vFurB;' : PER_PART}
 varying float vShell;
 varying vec3 vFP;
 varying vec3 vFN;
@@ -78,6 +90,7 @@ float worley(vec3 p) {
 }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
+  ${merged ? 'float uPart = floor(vFurA.y + 0.5), uS = vFurA.z, uDensity = vFurA.w, uAxis = vFurB.x, uOff = vFurB.y;' : ''}
   // the strands: a cell of the surface a strand; past the first shell, only where it is long enough
   vec3 q = floor(vFP * uDensity);
   float len = fh(q);
@@ -116,7 +129,7 @@ float worley(vec3 p) {
   diffuseColor.rgb = c;
 }`);
   };
-  m.customProgramCacheKey = () => 'animal-fur-v1';
+  m.customProgramCacheKey = () => (merged ? 'animal-fur-merged-v1' : 'animal-fur-v1');
   return m;
 }
 
@@ -1087,7 +1100,11 @@ function poseSnake(F, a, t, dt) {
  * and the green sheen on its neck; a buzzard's brown, its pale underwing with the dark wrist patch
  * and the barred flight feathers. Seen from below (gl_FrontFacing) a wing shows its underside.
  */
-function featherMaterial(pl, part, { L = 0.4, span0 = 0, spanK = 1, fold = 0 } = {}) {
+function featherMaterial(pl, part, { L = 0.4, span0 = 0, spanK = 1, fold = 0 } = {}, merged = false) {
+  // merged (mergeCreature): one material for all of a bird's feathers, each part's own values
+  // (the part, where its span starts and how much of it it is, whether it folds) from its
+  // vertices (aFeat); seen from both sides, as the wings and the tail were
+  const PER_PART = 'uniform float uPart, uSpan0, uSpanK;';
   const U = {
     uBase: { value: new THREE.Color(...pl.base) },
     uStripe: { value: new THREE.Color(...pl.stripe) },
@@ -1100,25 +1117,28 @@ function featherMaterial(pl, part, { L = 0.4, span0 = 0, spanK = 1, fold = 0 } =
     uSpanK: { value: spanK },
     uFold: { value: fold },
   };
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: pl.pattern === 10 ? 0.5 : 0.85, side: part >= 1 && part <= 3 ? THREE.DoubleSide : THREE.FrontSide });
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: pl.pattern === 10 ? 0.5 : 0.85, side: merged || (part >= 1 && part <= 3) ? THREE.DoubleSide : THREE.FrontSide });
   m.userData.U = U;
+  m.userData.feather = { pl, part, L, span0, spanK };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vFU;\nvarying vec3 vFP;\nvarying vec3 vFN;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFU = uv;\nvFP = position;\nvFN = normal;');
+      .replace('#include <common>', '#include <common>\nvarying vec2 vFU;\nvarying vec3 vFP;\nvarying vec3 vFN;' + (merged ? '\nattribute vec4 aFeat;\nvarying vec4 vFeat;' : ''))
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFU = uv;\nvFP = position;\nvFN = normal;' + (merged ? '\nvFeat = aFeat;' : ''));
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
 uniform vec3 uBase, uStripe, uBelly, uMane;
-uniform float uPattern, uPart, uL, uSpan0, uSpanK, uFold;
+uniform float uPattern, uL, uFold;
+${merged ? 'varying vec4 vFeat;' : PER_PART}
 varying vec2 vFU;
 varying vec3 vFP;
 varying vec3 vFN;
 float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
+  ${merged ? 'float uPart = floor(vFeat.x + 0.5), uSpan0 = vFeat.y, uSpanK = vFeat.z;' : ''}
   vec3 c = uBase;
-  bool top = gl_FrontFacing || uFold > 0.5;
+  bool top = gl_FrontFacing || uFold${merged ? ' * vFeat.w' : ''} > 0.5;
   float shade = 1.0;
   if (uPart > 0.5 && uPart < 2.5) {
     // a wing: u the span from the shoulder (the arm to 0.42, the hand beyond), v from the leading edge back
@@ -1202,7 +1222,7 @@ float fh2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); 
   diffuseColor.rgb = c * shade;
 }`);
   };
-  m.customProgramCacheKey = () => 'animal-feather-v1';
+  m.customProgramCacheKey = () => (merged ? 'animal-feather-merged-v1' : 'animal-feather-v1');
   return m;
 }
 
@@ -1510,19 +1530,24 @@ export class AnimalRenderer {
       }
       if (!F) {
         F = buildAnimal(a.species, a.coat, a.size ?? 1);
-        F.shells = [];
-        F.root.traverse((o) => o.isInstancedMesh && F.shells.push(o));
-        F.casters = [];
-        F.root.traverse((o) => o.isMesh && o.castShadow && F.casters.push(o));
+        // (its parts drawn together: a few draws where there were twenty or thirty; a snake is
+        // one mesh already, rebuilt along where it lies)
+        if (!F.world && this.merge !== false) mergeCreature(F);
+        else {
+          F.shells = [];
+          F.root.traverse((o) => o.isInstancedMesh && F.shells.push(o));
+          F.casters = [];
+          F.root.traverse((o) => o.isMesh && o.castShadow && F.casters.push(o));
+        }
         this.parent.add(F.root);
         this.figs.set(a, F);
       }
       F.root.visible = true;
       // (fewer shells of fur, and no shadow, the farther off)
-      const lod = d < 12 ? 0 : d < 30 ? 1 : 2;
+      const lod = animalLod(d);
       if (F.lod !== lod) {
         F.lod = lod;
-        for (const m of F.shells) m.count = [SHELLS, 4, 2][lod];
+        for (const m of F.shells) setShells(m, SHELL_LOD[lod]);
         for (const m of F.casters) m.castShadow = lod < 2 && !(kind === 'mouse' || (kind === 'bird' && lod > 0));
         for (const m of F.details ?? []) m.visible = lod < 2;
       }
@@ -1541,8 +1566,208 @@ export class AnimalRenderer {
         F.root.traverse((o) => {
           o.geometry?.dispose();
           if (o.material && o.material !== DARK && o.material !== PINK) o.material.dispose?.();
+          o.skeleton?.dispose();
         });
         this.figs.delete(a);
       }
   }
+}
+
+/** The level of detail of an animal d m off: 0 close, 1, 2 far (fewer shells of fur; no shadow; no small parts). */
+export const animalLod = (d) => (d < 12 ? 0 : d < 30 ? 1 : 2);
+/** The shells of fur drawn at each level. */
+export const SHELL_LOD = [SHELLS, 4, 2];
+function setShells(m, n) {
+  if (m.isInstancedMesh) m.count = n;
+  else m.geometry.instanceCount = n;
+}
+
+/** Plain parts (a nose, the eyes, a beak, the legs): a standard material, nothing of its own in its shader. */
+function isPlain(m) {
+  return m.isMeshStandardMaterial && !m.isMeshPhysicalMaterial && !m.map && !m.transparent && !m.userData.fur && !m.userData.feather && m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile;
+}
+
+/** One material for all of a creature's plain parts: their colours, roughness, metalness and glow by vertex. */
+function plainMaterial(side) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, side });
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aPlain;\nattribute vec3 aEmis;\nvarying vec2 vPlain;\nvarying vec3 vEmis;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPlain = aPlain;\nvEmis = aEmis;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vPlain;\nvarying vec3 vEmis;')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = vPlain.x;')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = vPlain.y;')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vEmis;');
+  };
+  m.customProgramCacheKey = () => 'animal-plain-merged-v1';
+  return m;
+}
+
+const _rootInv = new THREE.Matrix4();
+const _rel = new THREE.Matrix4();
+const _pv = new THREE.Vector3();
+const IDENTITY = new THREE.Matrix4();
+
+/**
+ * A creature's parts drawn together (draw calls: the CPU's cost of a frame, not the triangles).
+ * Each part stays where it is in the creature's hierarchy, posed as before, but no longer drawn
+ * itself: it is a bone of a skinned mesh (rigidly: each vertex wholly its part's), one for all of
+ * its fur (every shell of it one instanced draw; each part's fur length, pattern and strands by
+ * vertex), one for a bird's feathers, one for its plain parts (nose, eyes, beak, legs: their
+ * colours by vertex), one for the small parts given up far off (F.details), and one for any other
+ * material. A cat of 32 meshes is 2 draws, a bird of 22 is 4; and they are culled by a sphere round
+ * the creature (the fur's shells were drawn wherever it was).
+ *
+ * Kept apart: what is switched on and off in a pose (a tongue). Sets F.shells (the fur, its
+ * shells by the level of detail), F.casters, F.details and a bird's wings' materials (their fold).
+ */
+export function mergeCreature(F) {
+  const root = F.root;
+  root.updateMatrixWorld(true);
+  _rootInv.copy(root.matrixWorld).invert();
+  const keep = new Set();
+  if (F.tongue) F.tongue.traverse((o) => keep.add(o));
+  const detail = new Set(F.details ?? []);
+  const groups = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh || keep.has(o) || o.isSkinnedMesh || Array.isArray(o.material)) return;
+    for (let p = o; p && p !== root; p = p.parent) if (!p.visible) return;
+    const m = o.material;
+    const kind = m.userData.fur ? 'fur' : m.userData.feather ? 'feather' : isPlain(m) ? 'plain' : 'mat';
+    const key = (kind === 'mat' ? m.uuid : kind === 'plain' ? 'plain' + m.side : kind) + (detail.has(o) ? '|d' : '');
+    const g = groups.get(key) ?? groups.set(key, { kind, detail: detail.has(o), list: [] }).get(key);
+    g.list.push(o);
+  });
+  F.shells = [];
+  F.casters = [];
+  F.details = [];
+  F.merged = [];
+  const box = new THREE.Box3();
+  for (const { kind, detail: isDetail, list } of groups.values()) {
+    let nv = 0;
+    let ni = 0;
+    for (const o of list) {
+      const g = o.geometry;
+      nv += g.attributes.position.count;
+      ni += g.index ? g.index.count : g.attributes.position.count;
+    }
+    const pos = new Float32Array(nv * 3);
+    const nrm = new Float32Array(nv * 3);
+    const uv = kind === 'feather' ? new Float32Array(nv * 2) : null;
+    const si = new Uint16Array(nv * 4);
+    const sw = new Float32Array(nv * 4);
+    const A = kind === 'fur' ? new Float32Array(nv * 4) : kind === 'feather' ? new Float32Array(nv * 4) : kind === 'plain' ? new Float32Array(nv * 3) : null; // fur aFurA, feather aFeat, plain colour
+    const B = kind === 'fur' ? new Float32Array(nv * 2) : kind === 'plain' ? new Float32Array(nv * 2) : null; // fur aFurB, plain aPlain
+    const E = kind === 'plain' ? new Float32Array(nv * 3) : null;
+    const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    let v0 = 0;
+    let i0 = 0;
+    list.forEach((o, bone) => {
+      const g = o.geometry;
+      const P = g.attributes.position;
+      const N = g.attributes.normal;
+      const T = g.attributes.uv;
+      const n = P.count;
+      _rel.multiplyMatrices(_rootInv, o.matrixWorld);
+      const mat = o.material;
+      const fu = mat.userData.fur;
+      const fe = mat.userData.feather;
+      for (let k = 0; k < n; k++) {
+        const v = v0 + k;
+        pos[v * 3] = P.getX(k);
+        pos[v * 3 + 1] = P.getY(k);
+        pos[v * 3 + 2] = P.getZ(k);
+        if (N) {
+          nrm[v * 3] = N.getX(k);
+          nrm[v * 3 + 1] = N.getY(k);
+          nrm[v * 3 + 2] = N.getZ(k);
+        }
+        if (uv && T) {
+          uv[v * 2] = T.getX(k);
+          uv[v * 2 + 1] = T.getY(k);
+        }
+        si[v * 4] = bone;
+        sw[v * 4] = 1;
+        if (kind === 'fur') {
+          A.set([fu.furLen, fu.part, fu.s, fu.density], v * 4);
+          B.set([fu.axis, fu.off], v * 2);
+        } else if (kind === 'feather') {
+          A.set([fe.part, fe.span0, fe.spanK, fe.part === 1 || fe.part === 2 ? 1 : 0], v * 4);
+        } else if (kind === 'plain') {
+          A.set([mat.color.r, mat.color.g, mat.color.b], v * 3);
+          B.set([mat.roughness, mat.metalness], v * 2);
+          E.set([mat.emissive.r * mat.emissiveIntensity, mat.emissive.g * mat.emissiveIntensity, mat.emissive.b * mat.emissiveIntensity], v * 3);
+        }
+        box.expandByPoint(_pv.set(P.getX(k), P.getY(k), P.getZ(k)).applyMatrix4(_rel));
+      }
+      // (a part mirrored by its scale: its triangles wound back, as three.js draws it)
+      const flip = o.matrixWorld.determinant() < 0;
+      if (g.index) {
+        const I = g.index.array;
+        for (let k = 0; k < g.index.count; k += 3) {
+          idx[i0 + k] = I[k] + v0;
+          idx[i0 + k + 1] = I[k + (flip ? 2 : 1)] + v0;
+          idx[i0 + k + 2] = I[k + (flip ? 1 : 2)] + v0;
+        }
+        i0 += g.index.count;
+      } else {
+        for (let k = 0; k < n; k += 3) {
+          idx[i0 + k] = v0 + k;
+          idx[i0 + k + 1] = v0 + k + (flip ? 2 : 1);
+          idx[i0 + k + 2] = v0 + k + (flip ? 1 : 2);
+        }
+        i0 += n;
+      }
+      v0 += n;
+    });
+    const geo = kind === 'fur' ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4));
+    geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    let material;
+    if (kind === 'fur') {
+      geo.setAttribute('aFurA', new THREE.BufferAttribute(A, 4));
+      geo.setAttribute('aFurB', new THREE.BufferAttribute(B, 2));
+      geo.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, k) => k / (SHELLS - 1)), 1));
+      geo.instanceCount = SHELLS;
+      material = furMaterial(list[0].material.userData.fur.coat, 0, 0, {}, true);
+    } else if (kind === 'feather') {
+      geo.setAttribute('aFeat', new THREE.BufferAttribute(A, 4));
+      const fe = list[0].material.userData.feather;
+      material = featherMaterial(fe.pl, 0, { L: fe.L }, true);
+      for (const w of F.wings ?? []) w.mats = [material];
+    } else if (kind === 'plain') {
+      geo.setAttribute('color', new THREE.BufferAttribute(A, 3));
+      geo.setAttribute('aPlain', new THREE.BufferAttribute(B, 2));
+      geo.setAttribute('aEmis', new THREE.BufferAttribute(E, 3));
+      material = plainMaterial(list[0].material.side);
+    } else material = list[0].material;
+    const mesh = new THREE.SkinnedMesh(geo, material);
+    // (each part a bone: its own place, nothing to undo; the mesh at the creature's root)
+    mesh.bind(new THREE.Skeleton(list, list.map(() => IDENTITY.clone())), IDENTITY);
+    mesh.castShadow = list.some((o) => o.castShadow);
+    mesh.receiveShadow = true;
+    mesh.userData.parts = list.length;
+    root.add(mesh);
+    for (const o of list) o.visible = false; // (a bone now: posed, not drawn)
+    if (kind === 'fur') F.shells.push(mesh);
+    if (mesh.castShadow) F.casters.push(mesh);
+    if (isDetail) F.details.push(mesh);
+    F.merged.push(mesh);
+  }
+  // (one sphere round it, in its own frame, for every part: as wide again, for a tail curled up or
+  // a wing raised, whatever the pose)
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  sphere.radius = sphere.radius * 2 + 0.02;
+  for (const m of F.merged) {
+    m.boundingSphere = sphere;
+    m.geometry.boundingSphere = sphere;
+  }
+  // (the tongue: as it was, drawn by itself when shown)
+  if (F.tongue) F.tongue.traverse((o) => o.isMesh && o.castShadow && F.casters.push(o));
+  return F;
 }
