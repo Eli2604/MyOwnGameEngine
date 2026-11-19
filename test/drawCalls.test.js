@@ -110,7 +110,7 @@ test('trees batched: two draws per kind and cell, every tree in one, a felled tr
   const { explode } = await import('../src/sim/explosions.js');
   const tree = (species, x, z) => ({ type: 'tree', params: { species, height: 4, crownRadius: 1.4 }, x, z });
   // four oaks and a pine in one cell, an oak in the next
-  const sim = createSimulation({ world: { size: [44, 7, 12], h: 0.2, ground: 'soil' }, weather: { ambient: 15 }, objects: [tree('oak', 3, 3), tree('oak', 8, 3), tree('oak', 3, 8), tree('oak', 8, 8), tree('pine', 14, 6), tree('oak', TREE_BATCH_CELL + 6, 6)], noFire: true });
+  const sim = createSimulation({ world: { size: [TREE_BATCH_CELL + 12, 7, 12], h: 0.25, ground: 'soil' }, weather: { ambient: 15 }, objects: [tree('oak', 3, 3), tree('oak', 8, 3), tree('oak', 3, 8), tree('oak', 8, 8), tree('pine', 14, 6), tree('oak', TREE_BATCH_CELL + 6, 6)], noFire: true });
   const w = sim.world;
   const root = new THREE.Group();
   const R = new TreeRenderer(root);

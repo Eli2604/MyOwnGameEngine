@@ -1003,7 +1003,7 @@ export function leafShare(d) {
 }
 
 /** The size of the cells (m) the trees standing in one are drawn together in. */
-export const TREE_BATCH_CELL = 32;
+export const TREE_BATCH_CELL = 64;
 
 /** The trees of a renderer in batches: by their kind and the cell (TREE_BATCH_CELL) their foot is in. */
 function batchTrees(R, items) {
