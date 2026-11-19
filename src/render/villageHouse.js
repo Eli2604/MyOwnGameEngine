@@ -180,6 +180,7 @@ export function buildHouse(params, seed = params.seed ?? 1) {
       frame.add(wbox(op.side, 0, u0 - fw, u0, 0.18, op.y1, fo[0], fo[1]), wbox(op.side, 0, u1, u1 + fw, 0.18, op.y1, fo[0], fo[1]), wbox(op.side, 0, u0 - fw - 0.08, u1 + fw + 0.08, op.y1, op.y1 + 0.2, fo[0], fo[1] + 0.01));
       B.piece('ashlar', wbox(op.side, 0, u0 - 0.25, u1 + 0.25, 0, 0.18, -0.05, 0.42), { tint: tint(R, 0.05, 0.02, [0.8, 0.78, 0.74]), name: 'step' });
       if (P.ground === 'stone') B.piece('ashlar', wbox(op.side, 0, u0 - 0.35, u1 + 0.35, op.y1 + 0.2, op.y1 + 0.42, -wt, 0.015), { tint: [0.9, 0.86, 0.8], name: 'doorLintel' });
+      B.mark('opening', wp(op.side, 0, u0, 0, 0), wp(op.side, 0, u1, 0, 0), SIDE_N[op.side], op.y1);
       continue;
     }
     const fw = 0.065;
@@ -203,6 +204,9 @@ export function buildHouse(params, seed = params.seed ?? 1) {
       B.piece('oak', wbox(op.side, 0, u0 - 0.16, u1 + 0.16, op.y1, op.y1 + 0.18, -wt, 0.012), { tint: ot, name: 'lintel' });
     }
     if (op.storey < 2) B.piece('ashlar', wbox(op.side, st, u0 - 0.06, u1 + 0.06, op.y0 - 0.07, op.y0, -T * 0.6, 0.07), { tint: tint(R, 0.04, 0.02, [0.86, 0.83, 0.78]), name: 'sill' });
+    // (for the decals, render/decals.js: grime streaks down from the sill, soot over the head)
+    B.mark('sill', wp(op.side, st, u0 - 0.06, 0, 0), wp(op.side, st, u1 + 0.06, 0, 0), SIDE_N[op.side], op.y0 - 0.07);
+    B.mark('opening', wp(op.side, st, u0, 0, 0), wp(op.side, st, u1, 0, 0), SIDE_N[op.side], op.y1);
     // shutters, most windows: boards on ledges, hung on iron straps, open at their own angle
     if (op.storey < 2 && R() < 0.85) {
       const n = SIDE_N[op.side];
@@ -284,6 +288,8 @@ export function buildHouse(params, seed = params.seed ?? 1) {
     B.piece('ashlar', boxMinMax([Math.min(ox, xi) - 0.05, C.top - 0.4, C.z0 - 0.05], [Math.max(ox, xi) + 0.05, C.top - 0.26, C.z1 + 0.05]), { tint: [0.6, 0.57, 0.53], name: 'corbel' });
     B.piece('stone', boxMinMax([Math.min(ox, xi), C.top - 0.26, C.z0], [Math.max(ox, xi), C.top - 0.08, C.z1]), { tint: stoneTint.map((c) => c * 0.5), name: 'chimneyTop' });
     B.piece('ashlar', boxMinMax([Math.min(ox, xi) - 0.06, C.top - 0.08, C.z0 - 0.06], [Math.max(ox, xi) + 0.06, C.top, C.z1 + 0.06]), { tint: [0.55, 0.53, 0.5], name: 'cap' });
+    // (its soot, render/decals.js: the top courses and the pots)
+    B.mark('flue', [Math.min(ox, xi) - 0.06, 0, C.z0 - 0.06], [Math.max(ox, xi) + 0.06, 0, C.z1 + 0.06], null, C.top - 0.9);
     const cx = (ox + xi) / 2;
     const pots = R() < 0.5 ? 1 : 2;
     for (let k = 0; k < pots; k++) {
@@ -356,11 +362,9 @@ function buildRoof(B, P, look) {
   const gauge = tiles ? 0.2 : 0.15; // the course spacing (each laps over the one below)
   const Ls = half / cos; // eaves to ridge, along the slope
   const key = tiles ? 'tile' : 'shingle';
-  const make = () => {
-    if (!tiles) return box(1, 1, 1);
-    // a clay tile: slightly cambered, its lower edge thicker (the nib under its head ignored)
-    return box(1, 1, 1);
-  };
+  // (a shingle: a unit box, scaled per instance; a clay tile: made at its size, curved, only its
+  // width scaled: the verges' cut ones)
+  const make = () => (tiles ? pantile(tw, tt, tl) : box(1, 1, 1));
   const base = look.roofTint;
   const roofCol = tiles ? [0.98 * base[0], 0.92 * base[1], 0.9 * base[2]] : [0.9 * base[0], 0.88 * base[1], 0.84 * base[2]];
   for (const s of [-1, 1]) {
@@ -385,8 +389,15 @@ function buildRoof(B, P, look) {
         const y = surf(z) + lift / cos + sag(xm, f) + R.jit(0.004);
         // tilted a little steeper than the roof (lying on the next course's head), turned a hair
         const tilt = P.pitch + (row > 0 ? 0.035 : 0.01) + R.jit(0.012);
-        const m = mat4(xm, y, z, s * tilt, R.jit(0.02), R.jit(0.015), [w, tt, len]);
+        const m = mat4(xm, y, z, s * tilt, R.jit(0.02), R.jit(0.015), tiles ? [w / tw, 1, 1] : [w, tt, len]);
         let t = tint(R, tiles ? 0.12 : 0.15, tiles ? 0.05 : 0.03, roofCol);
+        if (tiles) {
+          // every tile its own firing: some flashed dark in the kiln, some pale, some browner
+          const f = R();
+          if (f < 0.14) t = [t[0] * 0.7, t[1] * 0.6, t[2] * 0.58];
+          else if (f < 0.24) t = [t[0] * 1.1, t[1] * 1.08, t[2] * 1.02];
+          else if (f < 0.34) t = [t[0] * 0.92, t[1] * 0.86, t[2] * 0.74];
+        }
         // moss and lichen: on the shady slope, low down and in the laps; weathered grey shingles
         const mossy = shady ? R() < 0.25 * look.moss * (1.2 - f) : R() < 0.05 * look.moss;
         if (mossy) t = [t[0] * 0.62, t[1] * 0.78, t[2] * 0.45];
@@ -415,6 +426,8 @@ function buildRoof(B, P, look) {
   const gutterY = y0 - 0.1;
   for (const s of [-1, 1]) {
     const z = s * (half + 0.05);
+    // (the wall under the eaves streaked: render/decals.js; both storeys' faces, a jetty between)
+    for (const zf of new Set([P.hz, P.hzU])) B.mark('eaves', [x0, 0, s * zf], [x1, 0, s * zf], [0, 0, s], gutterY);
     const gut = B.part('iron', { tint: [0.75, 0.72, 0.7], name: 'gutter', bind: [[x0, gutterY - 0.3, Math.min(z + s * 0.1, z - s * 0.35)], [x1, gutterY + 0.2, Math.max(z + s * 0.1, z - s * 0.35)]] });
     const g = clean(new THREE.CylinderGeometry(0.07, 0.07, x1 - x0 - 0.1, 10, 1, true, Math.PI / 2, Math.PI)).rotateZ(Math.PI / 2);
     // (open side up; both faces drawn: its own inside too)
@@ -441,8 +454,67 @@ function buildRoof(B, P, look) {
       pipe.add(rod([xp, gutterY - 0.3, P.hzU + 0.07], [xp, 0.12, P.hzU + 0.07], 0.035, 0.035, 8));
       pipe.add(rod([xp, gutterY - 0.3, z - 0.1 * s], [xp, gutterY - 0.3, P.hzU + 0.07], 0.035, 0.035, 8));
       pipe.add(rod([xp, 0.15, P.hzU + 0.07], [xp, 0.06, P.hzU + 0.25], 0.035, 0.04, 8));
+      B.mark('pipe', [xp, 0, P.hz], null, [0, 0, 1]);
     }
   }
+}
+
+/**
+ * A clay pantile, made at its size: w across (x), t thick, len down the slope (z), centred. Its
+ * section an S: a wide shallow pan, then a roll standing up a little over 4 cm that the next
+ * tile's pan edge tucks under; both edges at the same height, so a course reads as waves. Its top
+ * smooth-shaded (the light rolls over the curve), the underside and the lower end closed, the
+ * upper end (under the next course) left open.
+ */
+export function pantile(w, t, len, A = 0.042) {
+  const us = [0, 0.175, 0.35, 0.525, 0.7, 0.8, 0.9, 1];
+  const c = (u) => (u <= 0.7 ? A * 0.35 * (1 - Math.sin((Math.PI * u) / 0.7)) : A * (0.35 + 0.65 * Math.sin((Math.PI * (u - 0.7)) / 0.3)));
+  const dc = (u) => (u <= 0.7 ? (-A * 0.35 * Math.PI * Math.cos((Math.PI * u) / 0.7)) / 0.7 : (A * 0.65 * Math.PI * Math.cos((Math.PI * (u - 0.7)) / 0.3)) / 0.3);
+  const P = [];
+  const N = [];
+  const v = (x, y, z, n) => {
+    P.push(x, y, z);
+    N.push(n[0], n[1], n[2]);
+  };
+  const z0 = -len / 2;
+  const z1 = len / 2;
+  const pt = us.map((u) => {
+    const x = (u - 0.5) * w;
+    const y = c(u);
+    // (the slope across: dy/dx)
+    const s = dc(u) / w;
+    const l = Math.hypot(s, 1);
+    return { x, y, n: [-s / l, 1 / l, 0] };
+  });
+  for (let k = 0; k < pt.length - 1; k++) {
+    const a = pt[k], b = pt[k + 1];
+    const ta = a.y + t / 2, tb = b.y + t / 2, ba = a.y - t / 2, bb = b.y - t / 2;
+    const na = a.n, nb = b.n, da = na.map((q) => -q), db = nb.map((q) => -q);
+    // the top (towards +y), the underside, the lower end (at -z: the eaves' side, towards -z)
+    v(a.x, ta, z0, na); v(b.x, tb, z1, nb); v(b.x, tb, z0, nb);
+    v(a.x, ta, z0, na); v(a.x, ta, z1, na); v(b.x, tb, z1, nb);
+    v(a.x, ba, z0, da); v(b.x, bb, z0, db); v(b.x, bb, z1, db);
+    v(a.x, ba, z0, da); v(b.x, bb, z1, db); v(a.x, ba, z1, da);
+    const e = [0, 0, -1];
+    v(a.x, ba, z0, e); v(b.x, tb, z0, e); v(b.x, bb, z0, e);
+    v(a.x, ba, z0, e); v(a.x, ta, z0, e); v(b.x, tb, z0, e);
+  }
+  // the two long edges
+  for (const [q, sx] of [[pt[0], -1], [pt[pt.length - 1], 1]]) {
+    const n = [sx, 0, 0];
+    const lo = q.y - t / 2, hi = q.y + t / 2;
+    if (sx < 0) {
+      v(q.x, lo, z0, n); v(q.x, lo, z1, n); v(q.x, hi, z1, n);
+      v(q.x, lo, z0, n); v(q.x, hi, z1, n); v(q.x, hi, z0, n);
+    } else {
+      v(q.x, lo, z0, n); v(q.x, hi, z1, n); v(q.x, lo, z1, n);
+      v(q.x, lo, z0, n); v(q.x, hi, z0, n); v(q.x, hi, z1, n);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  return g;
 }
 
 /** A half-round pipe along x (a ridge tile): radius r, length l, wall t, open side down. */

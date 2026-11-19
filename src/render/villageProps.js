@@ -143,7 +143,7 @@ function sack(B, x, y, z, turn, fat = 1, col = [0.78, 0.68, 0.5]) {
   }
   g.computeVertexNormals();
   g.rotateY(turn).translate(x, y + 0.13, z);
-  const s = B.piece('cloth', g, { tint: tint(R, 0.08, 0.04, col), name: 'sack' });
+  const s = B.piece('sack', g, { tint: tint(R, 0.08, 0.04, col), name: 'sack' });
   B.part('rope', { detail: true, follow: s.id }).add(ring(0.05, 0.012, 10, 4).translate(x, y + 0.36, z), lump(0.06, [1, 0.6, 1], 0.3, R, 0).translate(x, y + 0.42, z));
   return s;
 }
@@ -433,6 +433,8 @@ const BUILD = {
     hood.add(lathe([[0.62, 0], [0.62, 0.08], [0.3, 0.6], [0.3, 0.65]], 4, Math.PI / 4).scale(1, 1, 0.75).translate((hx0 + hx1) / 2, 1.55, -D / 2 + 0.72));
     hood.add(box(0.5, H + 1.4 - 2.2, 0.4, (hx0 + hx1) / 2, (2.2 + H + 1.4) / 2, -D / 2 + 0.72));
     B.piece('ashlar', box(0.6, 0.08, 0.5, (hx0 + hx1) / 2, H + 1.42, -D / 2 + 0.72), { tint: [0.55, 0.52, 0.5], name: 'chimneyCap' });
+    // (the soot over the hood and up the wall behind it: render/decals.js)
+    B.mark('flue', [hx0, 0, hz0], [hx1, 0, hz1], null, 1.45);
     // the bellows: two boards, the leather between them pleated, a nozzle to the hearth, the lever
     const bx = -W / 2 + 2.1;
     const bz = -D / 2 + 0.8;
@@ -469,7 +471,7 @@ const BUILD = {
     }
     for (let k = 0; k < 3; k++) tools.add(ring(0.06, 0.009, 10, 4).rotateX(Math.PI / 2).translate(1.35 + k * 0.15, 1.6, wz + 0.04));
     // coal and a bucket by the hearth, a scatter of scale on the floor
-    const sacks = B.part('cloth', { tint: [0.4, 0.38, 0.36], name: 'coalSack' });
+    const sacks = B.part('sack', { tint: [0.4, 0.38, 0.36], name: 'coalSack' });
     sacks.add(lump(0.2, [1, 1.2, 0.9], 0.12, R, 1).translate(hx1 + 0.1, 0.2, hz1 + 0.35));
   },
   cobbles(B, Lo, p, ctx) {
@@ -556,7 +558,7 @@ const BUILD = {
     // a net drying over the side rail: a draped cloth, its floats
     const rail = B.piece('oak', beam([0.85, ph + 0.6, 1.0], [0.85, ph + 0.6, 3.6], 0.06, 0.06, 0.01), { tint: wood, name: 'netRail' });
     for (const z of [1.0, 3.6]) B.part('oak', { follow: rail.id, tint: wood }).add(beam([0.85, ph, z], [0.85, ph + 0.6, z], 0.07, 0.07, 0.01));
-    const net = B.part('rope', { follow: rail.id, tint: [0.75, 0.72, 0.62], name: 'net' });
+    const net = B.part('net', { follow: rail.id, tint: [0.75, 0.72, 0.62], name: 'net' });
     {
       const P = [];
       const nu = 14;
