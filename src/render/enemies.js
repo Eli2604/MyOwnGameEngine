@@ -98,6 +98,18 @@ export function restPose(e) {
 }
 export const SIT_HIPS = 0.47; // m over his root: the seat (sim/acts.js puts the root 0.47 m under it)
 
+/**
+ * His clips played his way (the Rig's animation editor: e.animAdjust, from his agent's `anim`,
+ * ai/agents.js; operator/animAdjust.js): set on his figure when it changes (none: the figure is not
+ * touched).
+ */
+export function adjustFigure(f, e) {
+  const s = e.animAdjust ?? null;
+  if (f.adjustOf === s) return false;
+  f.adjustOf = s;
+  f.setAnimAdjust?.(s);
+  return true;
+}
 export const carSeated = (e) => !!(e.inCar && !e.inCar.bk && CAR_WORK[e.anim] && !e.boarding && !e.dead && !e.ejected && !e.held);
 
 /**
@@ -763,6 +775,7 @@ export class EnemyRenderer {
       f.looksOf = e.looks;
       f.setLooks?.(e.looks ?? null);
     }
+    adjustFigure(f, e);
     g.visible = !e.devoured;
     if (e.devoured) return;
     g.position.set(e.p[0], e.p[1], e.p[2]);

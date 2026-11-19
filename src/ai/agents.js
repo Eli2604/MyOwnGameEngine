@@ -1,4 +1,5 @@
 import { SPECIES } from '../models/animal.js';
+import { cleanSet, mergeSets } from '../operator/animAdjust.js';
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -7,7 +8,9 @@ import { SPECIES } from '../models/animal.js';
  * and who he is deployed as (ai/archetypes.js), his role and experience; his gear (ai/loadout.js
  * kit: the weapons, the kit); his clothing and looks (clothing and its colour, skin, hair, tattoos,
  * chains, ropes; a dog's breed and size, an animal's coat, a vehicle's paint). Its animations follow
- * from the kind, the skills and the gear (editor/animations.js). A squad: its name, its members
+ * from the kind, the skills and the gear (editor/animations.js); how a human plays them, his own
+ * way, is his `anim` (the Rig's animation editor: { clip: adjustment }, operator/animAdjust.js),
+ * over what is kept for everyone deployed as his archetype (loadAnimSets). A squad: its name, its members
  * (agents: men, dogs, animals, vehicles), its tactics as a group (ai/squadSkills.js: strategies,
  * drills, comms), its side.
  *
@@ -30,7 +33,7 @@ export const KIND_LABELS = { human: 'Human', dog: 'Dog', animal: 'Animal (cat, b
 /** The animals an agent can be (models/animal.js SPECIES) and the vehicles (their scene objects; the paint their bodyColor where they have one). */
 export const ANIMALS = Object.keys(SPECIES);
 export const VEHICLE_TYPES = { car: { label: 'Car', paint: true }, suv: { label: 'SUV', paint: false }, tank: { label: 'Tank', paint: false }, motorcycle: { label: 'Motorbike', paint: true } };
-const DEFAULT = { name: 'Soldier', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, dog: null, animal: null, vehicle: null };
+const DEFAULT = { name: 'Soldier', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, dog: null, animal: null, vehicle: null, anim: null };
 
 export function normalizeAgent(a = {}) {
   const o = { ...DEFAULT, ...a };
@@ -46,6 +49,8 @@ export function normalizeAgent(a = {}) {
   }
   if (o.kind === 'vehicle') o.vehicle = { type: 'car', paint: '#2f5fa8', ...(a.vehicle ?? {}) };
   if (o.kind === 'vehicle' && !VEHICLE_TYPES[o.vehicle.type]) o.vehicle.type = 'car';
+  // (a human's clips adjusted his way: only what changes something kept)
+  o.anim = o.kind === 'human' ? cleanSet(a.anim) : null;
   return o;
 }
 
@@ -93,10 +98,52 @@ export function putAgent(list, a) {
   return list;
 }
 
-/** An agent as a man of a squad (models/squad.js men[i]: his own role, experience, kit, tree, looks, name). */
-export function agentToMan(a) {
+/**
+ * The animation adjustments kept per archetype (the animation editor's "for everyone deployed as
+ * …"): { archetype: { clip: adjustment } }, in the browser beside the library.
+ */
+const ANIM_KEY = 'fireSim.animSets';
+export function loadAnimSets(storage = globalThis.localStorage) {
+  try {
+    const S = JSON.parse(storage?.getItem(ANIM_KEY) ?? '{}');
+    const o = {};
+    if (S && typeof S === 'object') for (const [k, set] of Object.entries(S)) if (cleanSet(set)) o[k] = cleanSet(set);
+    return o;
+  } catch {
+    return {};
+  }
+}
+export function saveAnimSets(sets, storage = globalThis.localStorage) {
+  try {
+    const o = {};
+    for (const [k, set] of Object.entries(sets ?? {})) if (cleanSet(set)) o[k] = cleanSet(set);
+    storage?.setItem(ANIM_KEY, JSON.stringify(o));
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** One clip's adjustment for an archetype put in the sets (null or one that changes nothing: taken out). */
+export function putAnimSet(sets, archetype, clip, adj) {
+  const set = { ...(sets[archetype] ?? {}) };
+  if (adj) set[clip] = adj;
+  else delete set[clip];
+  const c = cleanSet(set);
+  if (c) sets[archetype] = c;
+  else delete sets[archetype];
+  return sets;
+}
+/** How an agent plays his clips: his archetype's adjustments (sets), his own over them; null if none. */
+export function animOf(a, sets = null) {
   const A = normalizeAgent(a);
-  return { name: A.name, archetype: A.archetype, role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks } };
+  return A.kind === 'human' ? mergeSets(sets?.[A.archetype], A.anim) : null;
+}
+
+/** An agent as a man of a squad (models/squad.js men[i]: his own role, experience, kit, tree, looks, name, his clips adjusted his way). */
+export function agentToMan(a, animSets = null) {
+  const A = normalizeAgent(a);
+  const anim = animOf(A, animSets);
+  return { name: A.name, archetype: A.archetype, role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(anim ? { anim } : {}) };
 }
 
 /** The vehicles a squad may have. */
@@ -107,9 +154,10 @@ export const SQUAD_VEHICLES = { none: null, jeep: { type: 'car', params: { heavy
  * members: [agents], tactics: [squad skill ids] | null (all), vehicle: 'none' | 'jeep' | … }.
  * Its men in its params; its dogs (at their handlers' side), its animals (models/animal.js: with
  * it) and its vehicles (the members that are vehicles and the one picked; beside it, crewed by its
- * men when they mount) as its children.
+ * men when they mount) as its children. animSets: the archetypes' animation adjustments
+ * (loadAnimSets), folded into each man's own so the scene stands on its own.
  */
-export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', members = [], tactics = null, vehicle = 'none' } = {}) {
+export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', members = [], tactics = null, vehicle = 'none' } = {}, { animSets = null } = {}) {
   const A = members.map(normalizeAgent);
   const men = A.filter((a) => a.kind === 'human');
   const dogs = A.filter((a) => a.kind === 'dog');
@@ -121,7 +169,7 @@ export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', 
   vs.forEach((v, k) => children.push({ type: v.type, params: { ...v.params, side, ...(v.type === 'motorcycle' ? {} : { crewBoard: 'walk in' }) }, x: 5 + k * 5, z: -4, y: 'auto' }));
   return {
     type: 'squad',
-    params: { name, unit, side, size: Math.max(2, men.length), men: men.map(agentToMan), ...(Array.isArray(tactics) ? { training: 'custom', squadSkills: tactics.slice() } : {}) },
+    params: { name, unit, side, size: Math.max(2, men.length), men: men.map((m) => agentToMan(m, animSets)), ...(Array.isArray(tactics) ? { training: 'custom', squadSkills: tactics.slice() } : {}) },
     ...(children.length ? { children } : {}),
   };
 }

@@ -58,6 +58,7 @@ import { FAST, ZIP, RAPPEL_QUICK, ROPE_T } from '../ai/rope.js';
 import { RT_T } from '../ai/retreat.js';
 import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
 import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
+import { AdjustLayer, compileAdjust, compiledK, easeRateAt } from './animAdjust.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -2991,6 +2992,30 @@ export function operatorClips() {
   for (const k in c) BASE_CLIPS.add(c[k]);
   return c;
 }
+/**
+ * A clip as the animation editor shows it (editor/animEditor.js): its own duration (s), whether it
+ * loops, and what its hands and feet hold (the IK ends it uses: a hand on the weapon, on a target
+ * such as the wheel or a hold, or free; the feet on the ground, the pedals or pegs, the footwell).
+ */
+export function clipInfo(name) {
+  const c = CLIPS[name];
+  if (!c) return null;
+  const [duration, fn] = c;
+  const uses = { handL: 'free', handR: 'free', footL: 'the ground', footR: 'the ground' };
+  let p = null;
+  try {
+    p = fn(duration * 0.5, 0.5);
+  } catch {
+    p = null;
+  }
+  if (p) for (const s of ['L', 'R']) {
+    const l = s.toLowerCase();
+    uses['hand' + s] = p[l + 'W'] > 0.5 ? 'a target (the wheel, a hold, a handle)' : p[l + 'G'] > 0.5 && !p.sling && !p.sling2 ? 'the weapon' : 'free';
+  }
+  const feet = /^bike/.test(name) ? 'the pegs or pedals' : CAR_WORK[name] ? 'the footwell' : WATER[name] || DIVE[name] ? 'the water (free)' : /^(rappel|fastRope|zip|climb)/.test(name) ? 'the wall or rope' : 'the ground';
+  uses.footL = uses.footR = feet;
+  return { duration, loops: !ONCE[name], uses, label: LABELS[name] ?? name };
+}
 
 /* ================= hit zones ================= */
 export const ZONES = [
@@ -3880,6 +3905,13 @@ export class OperatorFigure {
     this.bent = []; // [bone, undo] for the twist and look laid over the clip
     this.pitch = 0;
     this.clipSpeed = {};
+    // the animation editor's adjustments (setAnimAdjust; operator/animAdjust.js): none, the clips as they are
+    this.adjSet = null;
+    this.adjC = null;
+    this.adjLayer = null;
+    this.adjPrev = null;
+    this.adjE = [[null, null, 0], [null, null, 0]];
+    this.rate0 = 1;
     if (loadout === 'torch') {
       // a flame trooper: the flame gun in place of the rifle, the tanks on his back
       rifle.visible = mag.visible = this.sling.visible = false;
@@ -4737,8 +4769,77 @@ export class OperatorFigure {
   /** How fast a clip plays from now on (e.g. a veteran's reload, 0.7..1.5). */
   setClipSpeed(name, k) {
     this.clipSpeed[name] = k;
-    if (this.shown === name) this.current?.setEffectiveTimeScale(k);
+    if (this.shown === name) {
+      this.rate0 = k;
+      this.current?.setEffectiveTimeScale(k * this.adjK());
+    }
     return this;
+  }
+  /**
+   * The animation editor's adjustments for this figure (operator/animAdjust.js: { clipName:
+   * adjustment }, as an agent keeps them: ai/agents.js anim): each clip played adjusted, its timing,
+   * its bones' offsets and amplitude, its root, its IK ends, its feet locked. null: the clips as they
+   * are (nothing done a frame). Called again after the set was changed (the editor): compiled anew.
+   */
+  setAnimAdjust(set) {
+    const on = !!(set && typeof set === 'object' && Object.keys(set).length);
+    this.adjSet = on ? set : null;
+    this.adjC = on ? new Map() : null;
+    if (on) this.adjLayer ??= new AdjustLayer(this);
+    else this.adjLayer?.restore();
+    // (what plays now at its new rate, its loop as it is set)
+    const a = this.current;
+    if (a) {
+      const C = this.adjOf(this.shown);
+      if ((C && C.loop !== 'clip') || a.adjLoop) {
+        const once = C ? !C.loops : !!ONCE[this.shown];
+        a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+        a.clampWhenFinished = once;
+        a.adjLoop = !!C && C.loop !== 'clip';
+      }
+      if (a.getEffectiveTimeScale() !== 0) a.setEffectiveTimeScale(this.rate0 * this.adjK());
+    }
+    return this;
+  }
+  /** The compiled adjustment of clip name (null: none). */
+  adjOf(name) {
+    if (!this.adjSet || !name) return null;
+    let C = this.adjC.get(name);
+    if (C === undefined) this.adjC.set(name, (C = compileAdjust(this.adjSet[name], !ONCE[name])));
+    return C;
+  }
+  /** How much faster the clip playing runs for its adjustment (its length and speed). */
+  adjK(a = this.current, name = this.shown) {
+    const C = this.adjSet && a ? this.adjOf(name) : null;
+    return C ? compiledK(C, a.getClip().duration) : 1;
+  }
+  /** An eased clip: its rate where it is now (slow at its ends, quicker between; the same period). */
+  easeAdjusted() {
+    const a = this.current;
+    const C = a && this.adjOf(this.shown);
+    if (!C?.easeTab || a.getEffectiveTimeScale() === 0) return;
+    const d = a.getClip().duration;
+    a.setEffectiveTimeScale(this.rate0 * compiledK(C, d) * easeRateAt(C, a.time / d));
+  }
+  /** The adjustments laid over the mixer's pose: the clip playing's, and the one it fades from while it does. */
+  applyAdjust(dt) {
+    const E = this.adjE;
+    let n = 0;
+    const a = this.current;
+    if (a) {
+      E[0][0] = this.adjOf(this.shown);
+      E[0][1] = a;
+      E[0][2] = a.getEffectiveWeight();
+      n = 1;
+    }
+    const P = this.adjPrev;
+    if (P && P[0] !== a && P[0].getEffectiveWeight() > 0) {
+      E[n][0] = this.adjOf(P[1]);
+      E[n][1] = P[0];
+      E[n][2] = P[0].getEffectiveWeight();
+      n++;
+    } else this.adjPrev = null;
+    this.adjLayer.apply(dt, E, n);
   }
   /** Look up (+) or down (-), radians (about +-1.1): the head, neck and upper body bend, the arms and rifle with them, over any clip. */
   setLook(pitch) {
@@ -4758,17 +4859,29 @@ export class OperatorFigure {
     const key = this.clipName(name);
     const a = this.actions[key];
     if (!a) return this;
-    const fade = o.fade ?? 0.25;
     if (this.current === a && !ONCE[name] && !o.restart) return this;
+    // (adjusted: its blend in, or the blend out of the one it starts from; its loop; its length and speed)
+    const C = this.adjSet ? this.adjOf(name) : null;
+    const Cp = this.adjSet && this.current && this.current !== a ? this.adjOf(this.shown) : null;
+    const fade = C?.blendIn ?? Cp?.blendOut ?? o.fade ?? 0.25;
     if (ONCE[name] && !ONCE[this.shown]) this.resume = this.state;
     a.reset();
-    a.setEffectiveTimeScale(o.speed ?? o.timeScale ?? this.clipSpeed[name] ?? 1);
+    if ((C && C.loop !== 'clip') || a.adjLoop) {
+      const once = C ? !C.loops : !!ONCE[name];
+      a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
+      a.clampWhenFinished = once;
+      a.adjLoop = !!C && C.loop !== 'clip';
+    }
+    this.rate0 = o.speed ?? o.timeScale ?? this.clipSpeed[name] ?? 1;
+    a.setEffectiveTimeScale(this.rate0 * compiledK(C, a.getClip().duration));
     a.setEffectiveWeight(1);
     a.time = ONCE[name] || o.restart ? 0 : Math.random() * a.getClip().duration;
     a.play();
     if (this.current && this.current !== a) {
       if (fade > 0) this.current.crossFadeTo(a, fade, false);
       else this.current.stop();
+      // (the one faded from: its adjustment goes on with its weight while it fades)
+      this.adjPrev = fade > 0 ? [this.current, this.shown] : null;
     }
     this.current = a;
     this.shown = name;
@@ -4784,7 +4897,8 @@ export class OperatorFigure {
     this.play(ONCE[n] && n !== 'die' ? this.state : n, { fade: 0.2, force: n === 'die' });
   }
   setSpeed(k) {
-    this.current?.setEffectiveTimeScale(k);
+    this.rate0 = k;
+    this.current?.setEffectiveTimeScale(k * this.adjK());
   }
   /**
    * Hold the clip playing at phase u (0..1 of it) instead of running it on its clock: the boat's
@@ -4794,7 +4908,7 @@ export class OperatorFigure {
     const a = this.current;
     if (!a) return this;
     if (u == null) {
-      if (a.getEffectiveTimeScale() === 0) a.setEffectiveTimeScale(this.clipSpeed[this.shown] ?? 1);
+      if (a.getEffectiveTimeScale() === 0) a.setEffectiveTimeScale((this.clipSpeed[this.shown] ?? 1) * this.adjK());
       return this;
     }
     const d = a.getClip().duration;
@@ -4848,7 +4962,11 @@ export class OperatorFigure {
       b.quaternion.premultiply(q);
       this.bent.push([b, q.clone().invert()]);
     };
+    // (the adjustment layer's bones back as the mixer left them; an eased clip run at its rate where it is)
+    if (this.adjLayer) this.adjLayer.restore();
+    if (this.adjSet) this.easeAdjusted();
     this.mixer.update(dt);
+    if (this.adjSet) this.applyAdjust(dt);
     // upper-body twist towards the aim point while moving (not when it is behind: no spinning)
     let want = 0;
     if (this.aimAt && MOVING[this.state] && AIMING[this.shown]) {

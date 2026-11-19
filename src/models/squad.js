@@ -112,6 +112,8 @@ export default {
         ...(m.skills ? { skills: m.skills } : {}),
         ...(m.name ? { name: m.name } : {}),
         ...(m.looks ? { looks: m.looks } : {}),
+        // (his clips adjusted his way: the Rig's animation editor; render/enemies.js lays it on his figure)
+        ...(m.anim ? { animAdjust: m.anim } : {}),
         rank: m.rank,
         kit: m.kit,
         fitness: m.fitness,
@@ -215,6 +217,7 @@ export function squadMen(p = {}) {
       // as designed in the Rig (ai/agents.js): his name, his looks
       ...(own.name ? { name: own.name } : {}),
       ...(own.looks ? { looks: { ...own.looks } } : {}),
+      ...(own.anim && typeof own.anim === 'object' ? { anim: own.anim } : {}),
       discipline: Number.isFinite(own.discipline) ? own.discipline : p.discipline ?? 0.5,
       rank: own.rank && RANKS.includes(own.rank) ? own.rank : defaultRank(skill, role),
       loadout: PRIMARY[kit.primary].loadout,

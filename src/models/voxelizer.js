@@ -353,8 +353,8 @@ export function placeObject(world, obj, ownerIndex = -1) {
   for (const pk of built.pickups ?? []) world.pickups.push({ ...pk, p: toWorld(...pk.p), owner: ownerIndex, voxels: [], taken: false });
   // their senses and lights (ai/perception.js, ai/flashlight.js), only what the scene set
   const senseFields = (en) => Object.fromEntries(['sightRange', 'fov', 'hearing', 'nightSight', 'weaponLight', 'flashlight'].filter((k) => en[k] !== undefined).map((k) => [k, en[k]]));
-  // their loadout, role, rank and temper (ai/loadout.js, ai/experience.js), only what the scene set
-  const personFields = (en) => Object.fromEntries(['kit', 'archetype', 'skills', 'squadSkills', 'climber', 'actor', 'throwPair', 'catapultCrew', ...(en.catapultCrew ? ['side'] : []), 'guardCtl', 'squadRole', 'rank', 'skill', 'fitness', 'morale', 'discipline', 'aggression', 'looks', 'name'].filter((k) => en[k] !== undefined).map((k) => [k, k === 'kit' ? { ...en.kit } : en[k]]));
+  // their loadout, role, rank and temper (ai/loadout.js, ai/experience.js), looks and clips adjusted their way, only what the scene set
+  const personFields = (en) => Object.fromEntries(['kit', 'archetype', 'skills', 'squadSkills', 'climber', 'actor', 'throwPair', 'catapultCrew', ...(en.catapultCrew ? ['side'] : []), 'guardCtl', 'squadRole', 'rank', 'skill', 'fitness', 'morale', 'discipline', 'aggression', 'looks', 'animAdjust', 'name'].filter((k) => en[k] !== undefined).map((k) => [k, k === 'kit' ? { ...en.kit } : en[k]]));
   for (const en of built.enemies ?? []) {
     const p = toWorld(...en.p);
     // the patrol area in world coordinates (its corners, so a rotated object rotates it)
