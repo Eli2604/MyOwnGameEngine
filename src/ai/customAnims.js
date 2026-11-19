@@ -145,7 +145,8 @@ export function mirrorPose(P) {
 export function mirrorAt(c, u) {
   const P = copyPose(c, u);
   for (const b of Object.keys(P.bones)) if (MIRROR[b] && !P.bones[MIRROR[b]]) P.bones[MIRROR[b]] = [0, 0, 0];
-  for (const t of Object.keys(P.ik)) if (!P.ik[IKM[t]]) delete P.ik[t];
+  // (an end keyed on one side only: the other side's let go there, weight 0)
+  for (const t of Object.keys(P.ik)) if (!P.ik[IKM[t]]) P.ik[IKM[t]] = [0, 0, 0, 0];
   return pastePose(c, u, mirrorPose(P));
 }
 /** The whole clip mirrored: every key list swapped side for side and turned. */
@@ -186,12 +187,13 @@ export function recordFrom(c, src, rest, n = 8) {
       if (!a || !s) continue;
       q0.fromArray(a).invert().multiply(q1.fromArray(s));
       e.setFromQuaternion(q0, 'XYZ');
-      if (Math.abs(e.x) + Math.abs(e.y) + Math.abs(e.z) < 1e-4 && !c.bones[b]) continue;
       setKey((c.bones[b] ??= { amp: 1, keys: [] }).keys, u, [e.x, e.y, e.z]);
     }
     const a = at(rest, 'hips.position', 0), s = at(src, 'hips.position', t);
     if (a && s) setKey(c.root, u, [s[0] - a[0], s[1] - a[1], s[2] - a[2], 0, 0, 0]);
   }
+  // (a bone that does not move from the rest pose: no keys)
+  for (const [b, B] of Object.entries(c.bones)) if (!B.keys.some((k) => k.slice(1).some((v) => Math.abs(v) > 1e-4))) delete c.bones[b];
   if (!c.root.some((k) => k.slice(1).some((v) => Math.abs(v) > 1e-4))) c.root = [];
   return c;
 }

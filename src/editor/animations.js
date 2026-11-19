@@ -157,6 +157,17 @@ export function mountAnimations(el, agent, play, o = {}) {
     }));
   const draw = () => {
     el.replaceChildren();
+    // (+ New animation: a clip of his own, ai/customAnims.js)
+    if (o.newClip) {
+      const nb = document.createElement('button');
+      nb.type = 'button';
+      nb.className = 'ov-card ov-new';
+      nb.dataset.id = 'newClip';
+      nb.textContent = '+ New animation';
+      nb.title = 'A clip of his own: blank, a duplicate or a recording; keyed, with events, placed in the skill tree';
+      nb.addEventListener('click', () => o.newClip());
+      el.append(nb);
+    }
     for (const g of groups()) {
       const h = document.createElement('div');
       h.className = 'ov-group';

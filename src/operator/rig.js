@@ -3729,6 +3729,10 @@ const BASE_CLIPS = new Set();
 // (the custom clips compiled, per definition; the missing ones warned of once)
 const CUSTOM_C = new WeakMap();
 const MISSING = new Set();
+/** A custom clip changed in place (the editor): compiled again when next played. */
+export function forgetCustom(c) {
+  CUSTOM_C.delete(c);
+}
 const HEAD_FRAME = V3(P.H.o);
 const NO_TWIST = 2.3;
 const ROPE_L = V3(P.rw(P.fgp.c)).sub(REST.handL); // the left palm (where it holds the foregrip)

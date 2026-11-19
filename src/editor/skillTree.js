@@ -144,7 +144,8 @@ export function mountSkillTree(el, o) {
       const Dd = DISCIPLINES[d.key];
       const p = proficiency(man, d.key);
       const g = svgEl('g', { tabindex: 0, role: 'button', 'aria-expanded': d.open, style: 'cursor:pointer' });
-      g.appendChild(svgEl('circle', { cx: d.x, cy: d.y, r: d.r, fill: 'var(--panel, #1c1f24)', stroke: 'currentColor', 'stroke-opacity': 0.35 }));
+      // (a discipline made in the Rig: its own colour, ai/customAnims.js)
+      g.appendChild(svgEl('circle', { cx: d.x, cy: d.y, r: d.r, fill: Dd.colour ?? 'var(--panel, #1c1f24)', 'fill-opacity': Dd.colour ? 0.45 : 1, stroke: Dd.colour ?? 'currentColor', 'stroke-opacity': Dd.colour ? 0.9 : 0.35 }));
       // how far into it: an arc round it
       if (p > 0) {
         const a0 = -Math.PI / 2;

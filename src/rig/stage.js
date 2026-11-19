@@ -54,6 +54,13 @@ import { clipInfo } from '../operator/rig.js';
 import { PreviewClock, defaultAdjust, mergeSets, cleanSet, periodOf, loopsOf, IK_TARGETS } from '../operator/animAdjust.js';
 import { loadAnimSets, saveAnimSets, putAnimSet } from '../ai/agents.js';
 import { AnimGhost, IKGizmos, boneAt } from './animGhost.js';
+import { installCustom, saveCustom, customLibrary, newClip, recordFrom, disciplineKey, exportAll, importAll } from '../ai/customAnims.js';
+import { CUSTOM } from '../ai/customReg.js';
+import { forgetCustom } from '../operator/rig.js';
+import { DISCIPLINES, DISCIPLINE_KEYS } from '../ai/skills.js';
+import { openNewClip, openClipEditor } from './overlays.js';
+import { GROUP_NAMES } from '../editor/animations.js';
+import { loadLibrary, saveLibrary, putAgent } from '../ai/agents.js';
 import { animationGroups } from '../editor/animations.js';
 import { SKILL, SKILL_INFO } from '../ai/soldier.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY as KIT_PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, fullKit, kitMass, mobility, loadSummary, diveStowage } from '../ai/loadout.js';
@@ -352,6 +359,8 @@ const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 export function mountRig(root, opts = {}) {
   const qs = opts.params ?? new URLSearchParams(location.search);
   ensureStageFonts();
+  // (the animations made here: in use, as kept in this browser)
+  if (!Object.keys(customLibrary().clips).length) installCustom();
   root.classList.add('rigst');
   root.hidden = true;
   root.innerHTML = `<style>${CSS}</style>${HTML}`;
@@ -1265,7 +1274,7 @@ export function mountRig(root, opts = {}) {
   function openAnims() {
     if (!selected) return null;
     const e = selected;
-    animsOv = openAnimsOverlay(e, { agent: () => animAgent(e), check: figCheck, play: playAct, edit: (id) => openAnimEdit(id), edited: (id) => !!animOfMan(e)?.[id], ...docked(() => (animsOv = null)) });
+    animsOv = openAnimsOverlay(e, { agent: () => animAgent(e), check: figCheck, play: playAct, edit: (id) => (CUSTOM[id] ? openClipEdit(id) : openAnimEdit(id)), edited: (id) => !!CUSTOM[id] || !!animOfMan(e)?.[id], newClip: () => openNew(), ...docked(() => (animsOv = null)) });
     return animsOv;
   }
   $('openAnims').onclick = openAnims;
@@ -1366,6 +1375,129 @@ export function mountRig(root, opts = {}) {
     applyAnim(e);
     return animEdOv;
   }
+  /* ---------- new animations (ai/customAnims.js, editor/clipEditor.js) ---------- */
+  /** The groups a clip can be in: the animations' and the custom ones'. */
+  const clipGroups = () => [...new Set([...GROUP_NAMES, ...Object.values(CUSTOM).map((c) => c.group)])];
+  /** Put the library in use again (after a change) and keep it. */
+  function keepCustom() {
+    saveCustom(customLibrary());
+    installCustom(customLibrary());
+    animsOv?.ui?.refresh();
+    skillsOv?.refresh();
+  }
+  /** "+ New animation": its name, group and start; then its editor. */
+  function openNew() {
+    const e = selected;
+    if (!e) return null;
+    const clips = Object.entries(LABELS).filter(([id]) => !/_d$/.test(id) && clipInfo(id)).map(([id, l]) => [id, l]);
+    return openNewClip(e, {
+      clips,
+      groups: clipGroups,
+      create: (spec) => {
+        const info = spec.source ? clipInfo(spec.source) : null;
+        const c = newClip(spec, info);
+        // (a name taken: a number after it)
+        let id = c.id, n = 2;
+        while (customLibrary().clips[id] || LABELS[id]) id = c.id + n++;
+        c.id = id;
+        if (spec.from === 'record' && info) {
+          c.loop = info.loops;
+          c.length = info.duration;
+          const src = e.fig.actions[e.fig.clipName(spec.source)]?.getClip() ?? A.clips[spec.source];
+          if (src) recordFrom(c, src, A.clips._rest, 8);
+        }
+        customLibrary().clips[id] = c;
+        keepCustom();
+        openClipEdit(id);
+        return '';
+      },
+      ...docked(() => {}),
+    });
+  }
+  /** A new animation in its editor beside him: he plays it at the editor's time. */
+  function openClipEdit(id) {
+    const e = selected;
+    if (!e || e.d.dead || !CUSTOM[id]) return null;
+    const get = () => customLibrary().clips[id];
+    animEd = { e, id, custom: true, info: { duration: get().length, loops: get().loop }, clock: new PreviewClock(), fig: null, ghost: null, ghostOn: false, gizmos: null, gizmosOn: true, bone: null, tried: 0, onion: null, onionOn: false };
+    const Ed = animEd;
+    e.patrol = null;
+    e.fig.play(id, { fade: 0, restart: true });
+    animEdOv = openClipEditor(e, id, {
+      get,
+      clock: Ed.clock,
+      changed: () => {
+        const c = get();
+        forgetCustom(c);
+        LABELS[id] = c.label;
+        if (c.loop) delete ONCE[id];
+        else ONCE[id] = 1;
+      },
+      endOf: (t) => {
+        const L = e.fig.adjLayer;
+        if (!L) return null;
+        return e.fig.group.worldToLocal(L.targets[t].clone()).toArray().map((v) => Math.round(v * 1000) / 1000);
+      },
+      setOnion: (on) => (Ed.onionOn = on),
+      setGizmos: (on) => (Ed.gizmosOn = on),
+      selectBone: (b) => (Ed.bone = b),
+      groups: clipGroups,
+      disciplines: () => DISCIPLINE_KEYS.map((k) => [k, DISCIPLINES[k].label, !!DISCIPLINES[k].custom]),
+      nodesOf: (d) => Object.entries(DISCIPLINES[d]?.nodes ?? {}).map(([n, N]) => [n, N.label]),
+      makeDiscipline: (D) => {
+        const key = disciplineKey(D.label);
+        customLibrary().disciplines[key] = D;
+        keepCustom();
+        return key;
+      },
+      save: () => {
+        keepCustom();
+        e.fig.play(id, { fade: 0, restart: true });
+        const c = get();
+        return `Saved: ${c.label}${c.skill ? ` (a node in ${DISCIPLINES[c.skill.discipline]?.label ?? c.skill.discipline})` : ''}${c.events.some((x) => x.type === 'hit') ? ', a melee move' : ''}`;
+      },
+      remove: () => {
+        delete customLibrary().clips[id];
+        keepCustom();
+        e.fig.play('idle', { fade: 0.2 });
+        setTimeout(() => openAnims(), 0);
+        return 'Deleted';
+      },
+      exportJSON: () => {
+        const json = exportAll({ agents: loadLibrary(), animSets, custom: customLibrary() });
+        try {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+          a.download = 'fireSim-library.json';
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        } catch {
+          /* (no download here) */
+        }
+        return `Exported ${Object.keys(customLibrary().clips).length} animations and the agents`;
+      },
+      importJSON: (text) => {
+        try {
+          const L = importAll(text);
+          Object.assign(customLibrary().clips, L.custom.clips);
+          Object.assign(customLibrary().disciplines, L.custom.disciplines);
+          const lib = loadLibrary();
+          for (const ag of L.agents) putAgent(lib, ag);
+          saveLibrary(lib);
+          for (const [k, set] of Object.entries(L.animSets)) animSets[k] = { ...(animSets[k] ?? {}), ...set };
+          saveAnimSets(animSets);
+          keepCustom();
+          return `Imported ${Object.keys(L.custom.clips).length} animations, ${L.agents.length} agents`;
+        } catch {
+          return 'Not a library file';
+        }
+      },
+      newClip: () => openNew(),
+      back: () => openAnims(),
+      ...docked(() => closeAnimEdit()),
+    });
+    return animEdOv;
+  }
   function closeAnimEdit() {
     const A = animEd;
     animEd = null;
@@ -1373,6 +1505,7 @@ export function mountRig(root, opts = {}) {
     if (!A) return;
     A.ghost?.dispose();
     A.gizmos?.dispose();
+    for (const g of A.onion ?? []) g.dispose();
     ikDrag.detach();
     if (A.fig) {
       A.fig.watchAdjust(false);
@@ -1395,6 +1528,21 @@ export function mountRig(root, opts = {}) {
     const A = animEd, t = ikDrag.object?.userData.ik;
     if (!A || !t || !A.gizmos?.dragging) return;
     const f = A.e.fig, L = f.adjLayer;
+    // (a new animation: the point keyed where it was dragged, at the time shown)
+    if (A.custom) {
+      const c = CUSTOM[A.id];
+      const p = f.group.worldToLocal(ikDrag.object.position.clone());
+      const u = A.clock.phase({}, c.length, c.loop);
+      const I = (c.ik[t] ??= { keys: [] });
+      const k = I.keys.find((x) => Math.abs(x[0] - u) < 0.015);
+      if (k) k.splice(1, 4, p.x, p.y, p.z, 1);
+      else {
+        I.keys.push([u, p.x, p.y, p.z, 1]);
+        I.keys.sort((a, b) => a[0] - b[0]);
+      }
+      forgetCustom(c);
+      return;
+    }
     const off = f.group.worldToLocal(ikDrag.object.position.clone()).sub(f.group.worldToLocal(L.ends[t].clone()));
     const a = A.e.anim[A.id];
     a.ik ??= {};
@@ -1414,15 +1562,28 @@ export function mountRig(root, opts = {}) {
       A.fig.watchAdjust(true);
       applyAnim(e);
     }
-    const a = e.anim?.[A.id] ?? defaultAdjust();
-    const T = periodOf(a, A.info.duration), L = loopsOf(a, A.info.loops);
+    const cus = A.custom ? CUSTOM[A.id] : null;
+    if (A.custom && !cus) return animEdOv?.overlay.close();
+    const a = cus ?? e.anim?.[A.id] ?? defaultAdjust();
+    const T = cus ? cus.length : periodOf(a, A.info.duration), L = cus ? cus.loop : loopsOf(a, A.info.loops);
     A.clock.advance(dt, T, L);
     // (he plays it: again if something else took over, a once clip done)
     if (e.fig.shown !== A.id && !e.d.dead && (A.tried -= dt) <= 0) {
       A.tried = 0.5;
       e.fig.play(A.id, { fade: 0, restart: true });
     }
-    if (e.fig.shown === A.id) e.fig.setPhase(A.clock.phase(a, A.info.duration, A.info.loops));
+    const u = cus ? A.clock.phase({}, cus.length, cus.loop) : A.clock.phase(a, A.info.duration, A.info.loops);
+    if (e.fig.shown === A.id) e.fig.setPhase(u);
+    // the onion skin (a new animation): the poses at the keys before and after the time shown
+    if (cus && A.onionOn && e.fig.shown === A.id && e.fig.current) {
+      A.onion ??= [new AnimGhost(e.fig, scene, '#7cc8ff', 0.22), new AnimGhost(e.fig, scene, '#ffb27c', 0.22)];
+      const K = animEdOv?.ui?.keyPhases?.() ?? [];
+      const prev = [...K].reverse().find((k) => k < u - 1e-3), next = K.find((k) => k > u + 1e-3);
+      [prev, next].forEach((k, i) => {
+        A.onion[i].visible = k != null;
+        if (k != null) A.onion[i].poseAt(e.fig.current.getClip(), cus, k);
+      });
+    } else for (const g of A.onion ?? []) g.visible = false;
     // the ghost: the clip as made, over him
     if (A.ghostOn && !A.ghost) A.ghost = new AnimGhost(e.fig, scene);
     if (A.ghost) {
@@ -1431,7 +1592,7 @@ export function mountRig(root, opts = {}) {
     }
     A.gizmos ??= new IKGizmos(scene);
     const on = {};
-    for (const t in IK_TARGETS) on[t] = !!a.ik?.[t];
+    for (const t in IK_TARGETS) on[t] = cus ? !!cus.ik[t]?.keys.length : !!a.ik?.[t];
     A.gizmos.visible = A.gizmosOn;
     if (e.fig.adjLayer) A.gizmos.place(e.fig.adjLayer, on, camera);
     if (!A.gizmosOn && ikDrag.object) ikDrag.detach();

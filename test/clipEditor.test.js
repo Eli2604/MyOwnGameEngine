@@ -1,0 +1,135 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { installFakeDom } from './fakeDom.js';
+import { PreviewClock } from '../src/operator/animAdjust.js';
+import { newClip, installCustom } from '../src/ai/customAnims.js';
+import { DISCIPLINE_KEYS, DISCIPLINES } from '../src/ai/skills.js';
+
+/**
+ * "+ New animation" and its editor (editor/clipEditor.js through rig/overlays.js), on a stand-in
+ * DOM: the form makes a clip from blank, a duplicate or a recording; the editor keys the body, the
+ * root, an IK point, mirrors and copies poses, puts events on the timeline, sets what it needs,
+ * places it in the skill tree (a new discipline too), and saves.
+ */
+const doc = installFakeDom();
+const { openAnimsOverlay, openNewClip, openClipEditor } = await import('../src/rig/overlays.js');
+const body = () => doc.body.querySelector('.ov-body');
+const q = (sel) => body().querySelector(sel);
+const input = (sel, v) => {
+  const i = q(sel);
+  assert.ok(i, sel);
+  i.value = String(v);
+  i.dispatch('input');
+};
+const change = (sel, v) => {
+  const i = q(sel);
+  assert.ok(i, sel);
+  if (i.type === 'checkbox') i.checked = v;
+  else i.value = String(v);
+  i.dispatch('change');
+};
+
+test('+ New animation: on the animations overlay; the form makes it from blank, a duplicate or a recording', () => {
+  let opened = 0;
+  const A = openAnimsOverlay({ name: 'S1', fig: { allows: () => true } }, { agent: () => ({ kind: 'human', skills: null, kit: {} }), play: () => {}, newClip: () => opened++ });
+  q('[data-id="newClip"]').click();
+  assert.equal(opened, 1);
+  A.overlay.close();
+  const made = [];
+  const N = openNewClip({ name: 'S1' }, { clips: [['walk', 'Walk'], ['jab', 'Jab']], create: (s) => (made.push(s), 'made') });
+  q('[data-id="nc_create"]').click();
+  assert.equal(made.length, 0, 'a name first');
+  input('[data-id="nc_name"]', 'Spin kick');
+  change('[data-id="nc_group"]', '+');
+  input('[data-id="nc_newGroup"]', 'Capoeira moves');
+  input('[data-id="nc_length"]', 1.4);
+  change('[data-id="nc_loop"]', 'loop');
+  q('[data-id="nc_create"]').click();
+  assert.deepEqual(made[0], { name: 'Spin kick', label: 'Spin kick', group: 'Capoeira moves', from: 'blank', source: null, length: 1.4, loop: true });
+  change('[data-id="nc_from"]', 'duplicate');
+  change('[data-id="nc_source"]', 'jab');
+  q('[data-id="nc_create"]').click();
+  assert.equal(made[1].from, 'duplicate');
+  assert.equal(made[1].source, 'jab');
+  change('[data-id="nc_from"]', 'record');
+  q('[data-id="nc_create"]').click();
+  assert.equal(made[2].from, 'record');
+  N.overlay.close();
+});
+
+test('the new animation’s editor: keys, root, IK, pose tools, events, needs, the skill tree, save', () => {
+  const c = newClip({ name: 'Palm strike', group: 'Close combat', length: 1 });
+  installCustom({ clips: {} });
+  const clock = new PreviewClock();
+  const calls = { changed: 0, onion: [], saved: 0, disc: [] };
+  const E = openClipEditor({ name: 'S1' }, c.id, {
+    get: () => c,
+    clock,
+    changed: () => calls.changed++,
+    endOf: (t) => (t === 'handR' ? [-0.2, 1.3, 0.45] : [0.1, 0.1, 0]),
+    setOnion: (on) => calls.onion.push(on),
+    disciplines: () => DISCIPLINE_KEYS.map((k) => [k, DISCIPLINES[k].label, false]),
+    nodesOf: (d) => Object.entries(DISCIPLINES[d]?.nodes ?? {}).map(([n, N]) => [n, N.label]),
+    makeDiscipline: (D) => (calls.disc.push(D), 'd_capoeira'),
+    save: () => (calls.saved++, 'Saved'),
+  });
+  assert.match(doc.body.querySelector('.ov-head h2').textContent, /New animation: Palm strike/);
+  // a bone keyed at the time shown
+  q('[data-bone="upperArmR"]').click();
+  clock.seek(0.5, c.length);
+  E.ui.tick(true);
+  input('[data-id="rotz"]', -60);
+  assert.equal(c.bones.upperArmR.keys.length, 1);
+  assert.ok(Math.abs(c.bones.upperArmR.keys[0][0] - 0.5) < 1e-9);
+  assert.ok(Math.abs(c.bones.upperArmR.keys[0][3] + Math.PI / 3) < 1e-9);
+  // the root moved forward there
+  input('[data-id="root_z"]', 0.4);
+  assert.equal(c.root[0][3], 0.4);
+  // an IK point pinned where the hand is now
+  q('[data-id="pin_handR"]').click();
+  assert.deepEqual(c.ik.handR.keys[0], [0.5, -0.2, 1.3, 0.45, 1]);
+  // mirror here: the left arm as the right was
+  q('[data-id="mirrorHere"]').click();
+  assert.ok(Math.abs(c.bones.upperArmL.keys[0][3] - Math.PI / 3) < 1e-9);
+  assert.deepEqual(c.ik.handL.keys[0], [0.5, 0.2, 1.3, 0.45, 1]);
+  // copy, and paste a frame on
+  q('[data-id="copyPose"]').click();
+  clock.seek(0.8, c.length);
+  q('[data-id="pastePose"]').click();
+  assert.equal(c.bones.upperArmL.keys.length, 2);
+  // onion skin
+  change('[data-id="onion"]', true);
+  assert.deepEqual(calls.onion, [true]);
+  // an event: a hit window at the time shown, its damage
+  change('[data-id="eventType"]', 'hit');
+  q('[data-id="addEvent"]').click();
+  assert.equal(c.events.length, 1);
+  assert.equal(c.events[0].type, 'hit');
+  assert.ok(Math.abs(c.events[0].u - 0.8) < 0.02);
+  input('[data-id="evdmg0"]', 22);
+  assert.equal(c.events[0].damage, 22);
+  assert.ok(body().querySelector('[data-event="hit"]'), 'marked on the timeline');
+  // what it needs; who plays it
+  change('[data-id="hands"]', 'none');
+  change('[data-id="kind_dog"]', true);
+  assert.equal(c.needs.hands, 'none');
+  assert.deepEqual(c.needs.kinds, ['human', 'dog']);
+  // the skill tree: kung-fu, tier 2, after strikes
+  change('[data-id="discipline"]', 'kungfu');
+  assert.equal(c.skill.discipline, 'kungfu');
+  change('[data-id="tier"]', 2);
+  change('[data-id="req_strikes"]', true);
+  assert.equal(c.skill.tier, 2);
+  assert.deepEqual(c.skill.requires, ['strikes']);
+  // or a new discipline
+  change('[data-id="discipline"]', '+');
+  input('[data-id="discName"]', 'Capoeira');
+  q('[data-id="makeDisc"]').click();
+  assert.equal(calls.disc[0].label, 'Capoeira');
+  assert.equal(c.skill.discipline, 'd_capoeira');
+  q('[data-id="save"]').click();
+  assert.equal(calls.saved, 1);
+  assert.equal(q('[data-id="msg"]').textContent, 'Saved');
+  assert.ok(calls.changed > 5);
+  E.overlay.close();
+});

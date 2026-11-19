@@ -454,6 +454,7 @@ export function mountAnimEditor(el, o) {
       btn('⤒ Import…', () => file.click?.(), 'Adjustments from a JSON file (over his own)'),
       file,
     );
+    if (o.newClip) row2.append(btn('+ New animation', () => o.newClip(), 'A clip of his own (from blank, a duplicate of this one, or a recording)'));
     if (o.back) row2.append(btn('← Animations', () => o.back(), 'Back to his animations'));
     box.append(row, row2, msg);
   }
