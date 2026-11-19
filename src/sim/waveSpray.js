@@ -182,6 +182,10 @@ export function findWaterline(w, force = false) {
   const hull = bx1 - bx0 > 0.01 && bz1 - bz0 > 0.01;
   const L = nx * nz;
   const at = (x, y, z) => x + nx * (y + ny * z);
+  // (what floats is not a face: a boat's voxels go where it goes, its waves are sim/hullSpray.js's)
+  const fl = [];
+  for (const f of w.floats ?? []) if (f.mb?.cells?.size) fl.push(f.mb.cells);
+  const filled = fl.length ? (i) => mat[i] !== 0 && !fl.some((s) => s.has(i)) : (i) => mat[i] !== 0;
   // the sea in the layer at the still level: empty cells joined to one open to the sky (or the edge)
   const sea = new Uint8Array(L);
   const stack = [];
@@ -189,7 +193,7 @@ export function findWaterline(w, force = false) {
   for (let z = 0; z < nz; z++)
     for (let x = 0; x < nx; x++) {
       const c = x + nx * z;
-      if (mat[at(x, yL, z)]) continue;
+      if (filled(at(x, yL, z))) continue;
       if (hull && (x + 0.5) * h > bx0 && (x + 0.5) * h < bx1 && (z + 0.5) * h > bz0 && (z + 0.5) * h < bz1) continue;
       let open = x === 0 || z === 0 || x === nx - 1 || z === nz - 1;
       if (!open) {
@@ -214,20 +218,20 @@ export function findWaterline(w, force = false) {
     for (const d of nb) {
       if (d < 0 || sea[d]) continue;
       const dx = d % nx, dz = (d / nx) | 0;
-      if (mat[at(dx, yL, dz)]) continue;
+      if (filled(at(dx, yL, dz))) continue;
       if (hull && (dx + 0.5) * h > bx0 && (dx + 0.5) * h < bx1 && (dz + 0.5) * h > bz0 && (dz + 0.5) * h < bz1) continue;
       sea[d] = 1;
       stack.push(d);
     }
   }
-  const solid = (x, y, z) => x >= 0 && z >= 0 && x < nx && z < nz && y >= 0 && y < ny && mat[at(x, y, z)] !== 0;
+  const solid = (x, y, z) => x >= 0 && z >= 0 && x < nx && z < nz && y >= 0 && y < ny && filled(at(x, y, z));
   // the segments: cells binned by ~1.5 m and by the way their face looks (two sides of a thin wall apart)
   const B = Math.max(SPRAY.segment, 2 * h);
   const bins = new Map();
   const up = Math.max(1, Math.round(1.5 / h));
   for (let z = 0; z < nz; z++)
     for (let x = 0; x < nx; x++) {
-      if (!mat[at(x, yL, z)]) continue;
+      if (!filled(at(x, yL, z))) continue;
       let sx = 0, sz = 0;
       if (x > 0 && sea[x - 1 + nx * z]) sx -= 1;
       if (x < nx - 1 && sea[x + 1 + nx * z]) sx += 1;

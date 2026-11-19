@@ -114,7 +114,7 @@ export function wade(w, b, dt) {
   // a crest reaching him in the surf: it breaks round his body, a splash (sim/hullSpray.js bodySplash)
   if (W.wave) {
     const F = W.wave;
-    if (st.deta > 0 && F.deta <= 0 && F.eta > 0.08 && W.depth < 1.8) {
+    if (st.deta > 0 && F.deta <= 0 && F.eta > 0.08 && W.depth - F.eta < 1.9) {
       const ux = W.current[0] - v[0], uz = W.current[1] - v[1];
       bodySplash(w, [b.p[0], W.surface, b.p[2]], { H: 2 * F.eta, u: Math.hypot(ux, uz), width: 0.45, T: F.T, L: F.L, h: W.depth });
     }

@@ -1184,7 +1184,8 @@ export class View {
       const wv = seaWind(sim.weather, 3);
       this.cetaceans.update(this.world, this.time, dt, this.camera.position, { scale: this.pointScale(), sun: { color: this.sun.color, intensity: this.sun.intensity }, amb: (this._cetAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), wind: [wv[0], wv[2]] });
     }
-    if (this.sea) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), scale: this.pointScale(), lens: !this.controls.enabled && !this.cinema?.active });
+    // (the sea's spray, and the boats' own on a lake or a river: sim/hullSpray.js)
+    if (this.sea || this.world?.floats?.length) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), scale: this.pointScale(), lens: !this.controls.enabled && !this.cinema?.active });
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
     this.wire.update();
     this.loose.update(this.world);

@@ -70,6 +70,10 @@ export const HULL = {
   wakeEvery: 0.35, // s: a patch of white water astern this often
 };
 
+const hash = (i, t) => {
+  const s = Math.sin(i * 12.9898 + t * 78.233) * 43758.5453;
+  return s - Math.floor(s);
+};
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -137,19 +141,22 @@ export function hullLine(hull, yWL) {
  *    entering the water at V with deadrise β throws its spray root at π/2·V·cot β; here β is the
  *    side's slope from the level, tan β = tan), up to 4·rise;
  * the faster of the two the sheet's speed vUp, torn into spray past ~3.5 m/s as on a face; over the
- * crest's own height d. Overtopping: d + the sheet's climb over the gunwale (free, m up its side).
+ * crest's own height d. A crest that breaks (a whitecap) brings its own height Hb with it, however
+ * the boat rides: its water runs on up the side as high as that. Overtopping: d + the sheet's climb
+ * over the gunwale (free, m up its side).
  */
-export function hullImpact({ H, d = H / 2, rise = 0, L, T, h = 30, tan = 3, incidence = 1, u = 0, width = 0.6, free = 0.5, whitecap = 0 }) {
+export function hullImpact({ H, Hb = 0, d = H / 2, rise = 0, L, T, h = 30, tan = 3, incidence = 1, u = 0, width = 0.6, free = 0.5, whitecap = 0 }) {
   const I = waveImpact({ H, L, T, h, tan, incidence, u, width, free: Infinity, whitecap });
   const wall = smooth(0.8, 3, tan);
   const kappa = 1.2 + 1.2 * I.breaking;
-  const blow = Math.min(1.5 * H * (0.4 + 0.6 * wall), (kappa * I.uIn) ** 2 / (2 * G));
+  const He = Math.max(H, I.breaking * Hb);
+  const blow = Math.min(1.5 * He * (0.4 + 0.6 * wall), (kappa * I.uIn) ** 2 / (2 * G));
   const wagner = (Math.PI / 2) * Math.max(0, rise) * Math.min(4, 1 / Math.max(0.25, tan));
   const vUp = Math.max(Math.sqrt(2 * G * blow), 0.8 * wagner);
-  const jet = Math.min(1.5 * H + 0.3, (vUp * vUp) / (2 * G));
+  const jet = Math.min(1.5 * He + 0.3, (vUp * vUp) / (2 * G));
   const tear = smooth(SPRAY.minJet, SPRAY.minJet * 2.2, vUp) * (0.06 + 0.16 * I.breaking);
   const runup = Math.max(0, d) + jet * (0.6 + 0.4 * wall);
-  const spray = RHO_SEA * width * H * Math.min(jet, 3 * H) * 0.5 * tear;
+  const spray = RHO_SEA * width * He * Math.min(jet, 3 * He) * 0.5 * tear;
   return { ...I, runup, vUp, spray, jet, overtop: Math.max(0, runup - free) };
 }
 
@@ -167,7 +174,7 @@ export function pushSpray(w, e) {
 export function bodySplash(w, p, { H, u = 0, width = 0.5, T = 6, L = 40, h = 1 }) {
   const I = waveImpact({ H, L, T, h, tan: 4, incidence: 1, u, width, whitecap: 0 });
   if (I.vUp < 1.2) return null;
-  const kg = Math.min(30, RHO_SEA * width * H * 0.08 * smooth(0.6, 3, I.uIn + I.vUp * 0.3));
+  const kg = Math.min(30, RHO_SEA * width * H * 0.08 * smooth(1.3, 3.5, I.uIn + I.vUp * 0.3));
   if (kg < 0.5) return null;
   return pushSpray(w, { kind: 'splash', p: [p[0], p[1], p[2]], spray: kg, vUp: Math.min(6, I.vUp * 0.8), r: 0.4 + 0.3 * width, v: [0, 0, 0], energy: I.energy });
 }
@@ -227,6 +234,8 @@ export function hullSprayBoat(w, f, dt, ctx) {
     S.dd = new Float32Array(HL.n);
     S.lo = new Float32Array(HL.n);
     S.up = new Float32Array(HL.n);
+    S.eta = new Float32Array(HL.n);
+    S.de = new Float32Array(HL.n);
     S.last = new Float32Array(HL.n).fill(-1e9);
     S.px = new Float64Array(HL.n * 3);
     S.first = true;
@@ -235,6 +244,8 @@ export function hullSprayBoat(w, f, dt, ctx) {
   const Hs = spec?.Hs ?? 0;
   const depth = Math.max(0.3, level - (f.bottom ?? level - 30));
   const shoaled = spec ? Hs * shoal(depth, Hs) : 0;
+  // (the share of the big crests a gale breaks at it, whitecaps: none under ~6 m/s, most of them past ~18)
+  const pBreak = ctx.pBreak ?? (spec ? 0.8 * smooth(6, 18, spec.U ?? 0) : 0);
   const bw = (S.burst ??= []);
   bw.length = 0;
   let Jx = 0, Jy = 0, Jz = 0, Tx = 0, Ty = 0, Tz = 0, uMax = 0; // world impulse and its moment about G
@@ -246,12 +257,15 @@ export function hullSprayBoat(w, f, dt, ctx) {
     S.px[k3] = P[0];
     S.px[k3 + 1] = P[1];
     S.px[k3 + 2] = P[2];
-    // how far the water stands up its side over the waterline
-    const d = surface(P[0], P[2]) - P[1];
-    const dd = S.first ? 0 : (d - S.d[i]) / h;
-    const wasUp = S.dd[i] > 0;
+    // how far the water stands up its side over the waterline; the sea's own height there
+    const sY = surface(P[0], P[2]);
+    const d = sY - P[1], eta = sY - level;
+    const dd = S.first ? 0 : (d - S.d[i]) / h, de = S.first ? 0 : (eta - S.eta[i]) / h;
+    const wasUp = S.dd[i] > 0, waveUp = S.de[i] > 0;
     S.d[i] = d;
     S.dd[i] = dd;
+    S.eta[i] = eta;
+    S.de[i] = de;
     out.work++;
     if (S.first) {
       S.lo[i] = d;
@@ -259,12 +273,19 @@ export function hullSprayBoat(w, f, dt, ctx) {
     }
     if (d < S.lo[i] || dd < -0.02) S.lo[i] = Math.min(S.lo[i], d);
     if (dd > S.up[i]) S.up[i] = Math.min(6, dd); // (the fastest the water rose up it since the trough)
-    if (!spec || !(wasUp && dd <= 0)) continue; // (the top of a rise against its side)
-    const H = d - S.lo[i];
-    const rise = S.up[i];
-    S.lo[i] = d;
-    S.up[i] = 0;
-    if (H < Math.max(0.06, 0.15 * shoaled)) continue;
+    if (!spec) continue;
+    // a crest against it: the top of a rise up its side (in its own frame: the boat not riding it), or
+    // a wave's crest there that breaks (a whitecap: however the boat rides, its water runs on at it)
+    const top = wasUp && dd <= 0;
+    const H = top ? d - S.lo[i] : 0;
+    const rise = top ? S.up[i] : 0;
+    if (top) {
+      S.lo[i] = d;
+      S.up[i] = 0;
+    }
+    const rel = top && H >= Math.max(0.06, 0.15 * shoaled);
+    const breaker = pBreak > 0 && waveUp && de <= 0 && eta > 0.25 * shoaled && hash(i, t) < pBreak;
+    if (!rel && !breaker) continue;
     waveField(spec, P[0], P[2], t, depth, FIELD);
     if (t - S.last[i] < 0.3 * Math.min(FIELD.T, 4)) continue;
     S.last[i] = t;
@@ -283,8 +304,11 @@ export function hullSprayBoat(w, f, dt, ctx) {
     // its freeboard in this pose (a heeled boat's low side: less), up its side from the waterline
     world(HL.x[i], yWL + HL.free[i], HL.z[i], Q);
     const free = Q[1] - P[1];
-    const Hc = Math.min(H, 2.2 * shoaled + 0.1, 0.78 * depth + 0.3);
-    const I = hullImpact({ H: Hc, d, rise, L: FIELD.L, T: FIELD.T, h: depth, tan: HL.tan[i], incidence, u: uh, width: HL.len[i] * stride, free, whitecap: ctx.whitecap });
+    // (a breaker only on the side it runs at)
+    const brk = breaker && waveIn > 0 ? 0.85 : 0;
+    if (!rel && !brk) continue;
+    const Hc = Math.min(Math.max(H, brk ? 1.8 * eta : 0), 2.2 * shoaled + 0.1, 0.78 * depth + 0.3);
+    const I = hullImpact({ H: Hc, Hb: brk ? 1.8 * eta : 0, d, rise, L: FIELD.L, T: FIELD.T, h: depth, tan: HL.tan[i], incidence, u: uh, width: HL.len[i] * stride, free, whitecap: brk });
     // the slam's impulse: the crest's water over the segment stopped at its speed across the side (half
     // reflected; a breaker more). (Not the water's rise up it: its heave and roll in the wave are
     // buoyancy's, sim/buoyancy.js: only what that has not got, the horizontal blow.)
@@ -315,7 +339,7 @@ export function hullSprayBoat(w, f, dt, ctx) {
       const o = I.overtop;
       const depthG = Math.min(0.6, 0.3 * o + 0.03), vG = Math.min(8, Math.sqrt(G * o) * 1.2);
       // (over the gunwale while the sheet is over it: its rise and fall, 2·√(2·o/g))
-      const V = Math.min(b.Vcap - b.water, 0.5 * depthG * vG * HL.len[i] * stride * Math.min(0.35 * FIELD.T, 2 * Math.sqrt((2 * o) / G)));
+      const V = Math.min(b.Vcap - b.water, 0.15 * depthG * vG * HL.len[i] * stride * Math.min(0.35 * FIELD.T, 2 * Math.sqrt((2 * o) / G)));
       if (V > 0) {
         b.water += V;
         out.green += V;
@@ -330,7 +354,7 @@ export function hullSprayBoat(w, f, dt, ctx) {
     const mh = M + (b.addedMass ?? 0);
     const mSway = M * 1.4;
     let dvx = Jx / mSway, dvz = Jz / mSway, dvy = Jy / mh;
-    const dv = Math.hypot(dvx, dvy, dvz), lim = 0.5 * uMax;
+    const dv = Math.hypot(dvx, dvy, dvz), lim = 0.08 * uMax;
     const k = dv > lim ? lim / dv : 1;
     b.vx = (b.vx ?? 0) + dvx * k;
     b.vz = (b.vz ?? 0) + dvz * k;
@@ -339,7 +363,7 @@ export function hullSprayBoat(w, f, dt, ctx) {
     const tr = Tx * R[0] + Ty * R[3] + Tz * R[6];
     const tp = Tx * R[2] + Ty * R[5] + Tz * R[8];
     const Iz = M * (0.27 * hull.L) ** 2 * 1.3;
-    const cap = (dw, r) => Math.max(-lim / r, Math.min(lim / r, dw));
+    const cap = (dw, r) => Math.max(-Math.min(0.15, lim / r), Math.min(0.15, lim / r, dw));
     b.wr += cap(tr / (b.Iroll || M), hull.B / 2);
     b.wp += cap(tp / (b.Ipitch || M), hull.L / 2);
     b.wy = (b.wy ?? 0) + cap(Ty / Iz, hull.L / 2);
@@ -408,23 +432,28 @@ function ownSpray(w, f, h, { surface, level, spec, t, world, R, out }) {
   const T = Math.min(hull.D, Math.max(0.03, (b.M + b.rho * (b.water ?? 0)) / (b.rho * Awp)));
   const vel = [b.vx ?? 0, b.vy ?? 0, b.vz ?? 0];
   // the forefoot: out of the water and back in (a slam), and how fast the bow moves up and down in the sea
-  const xf = hull.x1 - 0.22 * Lw;
+  const xf = hull.x1 - 0.15 * Lw;
   const yWL = b.eq?.draft ?? T;
   world(xf, Math.min(hull.keel(xf) + 0.03, yWL - 0.04), 0, P);
   const gap = P[1] - surface(P[0], P[2]);
   const closing = S.gap != null ? (S.gap - gap) / h : 0;
   const heaveRel = Math.abs(closing);
-  if (S.out && gap <= 0 && closing > 1) {
+  // (a slam: the forefoot out of the water, back into it faster than Ochi's threshold, 0.093·√(gL), at least 1.2 m/s)
+  const vth = Math.max(1.2, 0.093 * Math.sqrt(G * Lw));
+  if (S.out && gap <= 0 && closing > vth) {
     const vc = closing;
-    const kg = Math.min(150, 2 * hull.B * (vc - 0.6) ** 2 * (1 + 0.15 * V));
+    const kg = Math.min(150, 2 * hull.B * (vc - 0.7 * vth) ** 2 * (1 + 0.15 * V));
     pushSpray(w, { kind: 'slam', p: [P[0], surface(P[0], P[2]), P[2]], v: vel, vc, spray: kg, width: hull.B, f: fwd, energy: 0.5 * RHO_SEA * hull.B * hull.B * 0.2 * Lw * vc * vc });
     out.spray += kg;
     out.slams = (out.slams ?? 0) + 1;
-    // the water's added mass under the forefoot stopped at vc: the bow lifted (von Kármán)
+    // the water's added mass under the forefoot stopped at vc: the bow lifted (von Kármán). (Its
+    // buoyancy as it goes in is sim/buoyancy.js's: this is the blow on top, at most ~30 % of the
+    // bow's closing speed taken out of it, through the boat's mass and pitch inertia there.)
     const ma = RHO_SEA * (Math.PI / 2) * (hull.B / 2) ** 2 * 0.15 * Lw;
-    const J = 0.5 * ma * vc;
-    b.vy += J / (b.M + (b.addedMass ?? 0));
-    b.wp += (J * (xf - b.G[0])) / (b.Ipitch || b.M);
+    const mh = b.M + (b.addedMass ?? 0), Ip = b.Ipitch || b.M, r = xf - b.G[0];
+    const J = Math.min(0.5 * ma * vc, (0.3 * vc) / (1 / mh + (r * r) / Ip));
+    b.vy += J / mh;
+    b.wp += (J * r) / Ip;
     (w.waveEvents ??= []).push({ kind: 'wave', time: w.time ?? 0, pos: P.slice(), energy: 0.5 * ma * vc * vc, spray: kg, runup: vc * vc / (2 * G), H: vc * 0.5, breaking: 1, T: 2, boat: true });
   }
   S.gap = gap;
