@@ -498,16 +498,18 @@ export const SCENARIOS = {
   armourRange: {
     movie: TANK_FILM.movie,
     name: 'Armour range: a tank, a rocket truck, a naval launcher (PLAN2 I)',
-    description: 'A firing range. A main battle tank (after the Leopard 2 class) lays its gun on a concrete bunker and fires every 12 s: the round bursts in the bunker. A rocket launcher truck (after the HIMARS class) raises its pod and ripples six rockets at targets 230 m down the range every 60 s. A naval canister launcher (after the Mk 141 class) on the quay sends a missile out of each of its four canisters in turn. Walk up to the tank or the truck and take them (E): W/S, A/D (the tank turns on the spot), J/L the turret or the pod, I/K the gun, Space fires. Drive the tank through the brick wall. sim/tankDynamics.js, sim/launchers.js.',
+    description: 'A firing range. A main battle tank (after the Leopard 2 class) watches its sector, lays its gun on a concrete bunker 70 m off and fires every 12 s, two HE rounds and an APFSDS in turn (real ballistics, a tracer): the HE bursts on the bunker (the face broken out, the blast, fragments, fire, dust, chips), the long rod punches through it and spalls its back; shot away at its foot, the bunker comes down. Rounds that miss end in the earth berm at the end of the range. A second tank drives round the range, its gunner sweeping his sector and laying on the targets. A rocket launcher truck (after the HIMARS class) raises its pod and ripples six rockets at targets 230 m down the range every 60 s. A naval canister launcher (after the Mk 141 class) on the quay sends a missile out of each of its four canisters in turn. Walk up to the tank or the truck and take them (E): W/S, A/D (the tank turns on the spot), J/L the turret or the pod, I/K the gun, Space fires. Drive the tank through the brick wall. sim/tankDynamics.js, sim/launchers.js.',
     world: { size: [300, 16, 120], h: 1, ground: 'soil' },
     weather: w({ ambient: 16, windSpeed: 3, windDir: 0, time: 11, season: 'summer' }),
     timeScale: 1,
     view: { camera: [6, 14, 18] },
     walkStart: { p: [12, null, 52], yaw: 0 },
     objects: [
-      { type: 'tank', params: { fireEvery: 12, fireAtX: 0, fireAtZ: 70 }, x: 20, z: 40, y: 'auto' },
+      // the backstop: an earth berm across the end of the range (what misses ends in it)
+      { type: 'terrain', params: { width: 16, depth: 118, base: 0.2, surface: 'soil', moisture: 0.1, areas: [{ name: 'Berm', shape: 'rectangle', x: 0, z: 0, width: 12, depth: 116, height: 9, slope: 4, profile: 'smooth', surface: 'soil' }] }, x: 290, z: 60 },
+      { type: 'tank', params: { fireEvery: 12, fireAtX: 0, fireAtZ: 70, ammo: 'HE HE APFSDS' }, x: 20, z: 40, y: 'auto' },
       // a second tank driving round the range, filmed (a tracking camera, cut-aways: 🎬 Movie › ▶ Play movie)
-      { type: 'tank', params: { crewMen: 1, lap: TANK_LAP }, x: 30, z: 20, y: 'auto' },
+      { type: 'tank', params: { side: 'blue', crewMen: 1, lap: TANK_LAP }, x: 30, z: 20, y: 'auto' },
       ...TANK_FILM.cameras,
       { type: 'wall', params: { length: 8, height: 3, thickness: 2, material: 'concrete' }, x: 90, z: 40, y: 'auto', rotation: 90 },
       { type: 'wall', params: { length: 6, height: 2, thickness: 0.4, material: 'brick' }, x: 40, z: 60, y: 'auto', rotation: 90 },
