@@ -1,6 +1,6 @@
 # Plan 2 — showcases that show it, and the next round of the world
 
-Status: phases A–I **done**; J built in part (the harbour stands in the Port city; its cranes and carriers do not move yet); K–L **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)). The next round is [PLAN3.md](PLAN3.md).
+Status: phases A–I **done**; J built in part (the harbour stands in the Port city; its cranes and carriers do not move yet); K **open** (listed in [docs/TODO.md](../TODO.md#open-plan-items)); L **done**. The next round is [PLAN3.md](PLAN3.md).
 
 Branch `plan-humans-world`, after [PLAN1.md](PLAN1.md) (all its phases built). This plan answers two things:
 the review of what was built (the showcases did not show it), and the next round of requests.
@@ -151,7 +151,11 @@ Listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 ## Phase L — models from real 3D files
 
-**Status: Open.** Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done.** The model library and the object editor (editor/modelLibraryUi.js,
+editor/modelStore.js), the files read and voxelised (models/meshTools.js), the `imported` object
+(models/imported.js); described in [docs/engine/editor-and-tools.md](../engine/editor-and-tools.md#models-from-real-3d-files-the-model-library).
+Shortfalls: no online source yet (Poly Haven, Sketchfab need a key); a box or a hull is all of one
+material ([docs/TODO.md](../TODO.md#known-shortfalls)).
 
 - An **object editor** that maps an object to a 3D model file (glTF/GLB, OBJ): import, scale,
   orient, its collision (a box, hull, or voxelised from the mesh: the scannedProp path), its

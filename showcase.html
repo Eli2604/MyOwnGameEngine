@@ -404,6 +404,13 @@
         <span class="src">editor/terrainMode.js · models/terrainLayer.js · models/terrain.js</span>
       </div>
       <div class="card">
+        <h3>Models from real 3D files: the model library and the object editor</h3>
+        <p>Edit world › + Add › 📦 Model library: drop a .glb, a .gltf with its .bin and textures, or an .obj with its .mtl on it. The object editor opens on it: turn it about in a preview, give it its real height (or a scale), its up axis and quarter turns, its pivot at its base; choose what holds it in the world (a box, its convex hull, or voxels of a size you set, shown over it) and what every part is made of (guessed from the parts’ names and colours: wood, steel, glass, fabric, plastic…). Placed, it is simulated as voxels of those materials under its own mesh: its wooden seat burns, its steel leg does not.</p>
+        <p>The library shows your models and the project’s own as pictures (rendered on import), searched by name, tag or material and filtered by source; it goes out as one JSON file with the files inside and comes back in. A scene keeps only the library id: without the model a magenta and black cube stands there.</p>
+        <div class="links"><a href="./?mode=edit">Edit world</a></div>
+        <span class="src">editor/modelLibraryUi.js · editor/modelStore.js · models/meshTools.js · models/modelLibrary.js · models/imported.js</span>
+      </div>
+      <div class="card">
         <h3>Routes, rounds and a tracking film</h3>
         <p>Draw a vehicle's route in the editor (its speed and drifts per waypoint) and it drives round in Play; a dragon's round and the area it roams; a squad's patrol. 🎬 Film this route: a camera tracks the vehicle all the way round and cuts to cameras by the track as it passes them. The SUV round the test track and a tank round the armour range come filmed.</p>
         <p class="keys">🎬 Movie › ▶ Play movie. Edit world › select the SUV › Route › 🎬 Film this route.</p>

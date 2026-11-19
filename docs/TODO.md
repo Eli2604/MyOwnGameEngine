@@ -6,15 +6,13 @@ shortfalls of what was built, and the open topics. What the engine does support 
 
 ## Open plan items
 
-From [PLAN2](plans/PLAN2.md) (phases A–I are built):
+From [PLAN2](plans/PLAN2.md) (phases A–I and L are built):
 
 - **J — the harbour, alive**: the container terminal stands in the Port city (src/portCity.js,
   models/port.js); its cranes lifting containers and its straddle carriers driving are still to do.
   [PLAN2 phase J](plans/PLAN2.md#phase-j--the-harbour)
 - **K — the house furnished**: furniture and design objects as physics bodies that fall, slide,
   break and burn. [PLAN2 phase K](plans/PLAN2.md#phase-k--the-house-furnished)
-- **L — models from real 3D files**: an object editor mapping an object to a glTF/OBJ file, and
-  a model library with search and previews. [PLAN2 phase L](plans/PLAN2.md#phase-l--models-from-real-3d-files)
 
 From [PLAN3](plans/PLAN3.md):
 
@@ -66,6 +64,11 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 - The flood light pool lights only the 6 lamps nearest the eye with real spot lights.
 - Tank AI driving (an AI crew driving the tank) is not done; tanks fire by themselves only at a
   fixed target (`fireEvery`).
+- Models from real 3D files (PLAN2 L): no online source yet (Poly Haven, Sketchfab need an account or
+  an API key; the library's Online sources area waits for one); a box or a hull collision is all of
+  the one material most of the model is (voxelised keeps each part's); a model is one object (its parts
+  do not come apart as objects of their own, only as its voxels' pieces); its shape is at most 64
+  cells along its longest side; an OBJ's textures (.mtl maps) load after its picture is rendered.
 - The full test suite runs about 35–40 min; the tests that fail now and then are listed under
   *Verification* below.
 
