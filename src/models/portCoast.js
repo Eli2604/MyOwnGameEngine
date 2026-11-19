@@ -1,4 +1,5 @@
 import { LANDS } from './fantasyIsland.js';
+import { RAILWAY_LEN, RIVER, ridgeRise, bedRise, CROSSING, STATION, TRACK } from '../rail/plan.js';
 
 /**
  * The coast of the Port city world (src/portCity.js): a flat polder coast, the sea to the south.
@@ -37,6 +38,14 @@ export const LAND = 4;
 export const HARBOUR = { origin: [0, 2, 0], size: [240, 46, 140], h: 1 };
 export const HIGHWAY = { origin: [240, SEA_Y + LAND - 2, 0], size: [400, 16, 80], h: 1 };
 export const CITY = { origin: [640, SEA_Y + LAND - 1, -110], size: [300, 32, 300], h: 1 };
+/**
+ * The railway east of the city (src/rail/plan.js, line.js): a place of its own, long and narrow
+ * round the line (from the city's east edge to Eastgate's west edge), and Eastgate, the second
+ * city, further along the coast. The line runs along the cities' north edges (their stations).
+ * The railway's floor is low enough for the river's bed under its bridge.
+ */
+export const RAILWAY = { origin: [940, 0, -125], size: [RAILWAY_LEN, 26, 60], h: 1 };
+export const CITY2 = { origin: [940 + RAILWAY_LEN, SEA_Y + LAND - 1, -110], size: [300, 32, 300], h: 1 };
 /** The quay's edge (z) along the harbour: deep water south of it. */
 export const QUAY_Z = 100;
 /** The city's waterfront (its frame z: its south edge): the water beyond it. */
