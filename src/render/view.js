@@ -1034,8 +1034,30 @@ export class View {
   mirrorSkip() {
     const L = (this._mirrorSkip ??= []);
     L.length = 0;
+    // (never a light: the lights the mirror is drawn with must be the frame's, or every material's
+    // program is looked up again twice a frame, three.js's lights state changing; a group with a
+    // light in it is left out by its other parts)
+    // (which have one: looked again every 120 frames)
+    if (!this._litCache || ++this._litAge > 120) {
+      this._litCache = new Map();
+      this._litAge = 0;
+    }
+    const lit = (o) => {
+      let l = this._litCache.get(o);
+      if (l === undefined) {
+        l = false;
+        o.traverse((c) => (l ||= !!c.isLight));
+        this._litCache.set(o, l);
+      }
+      return l;
+    };
+    const add = (o) => {
+      if (o.isLight) return;
+      if (!lit(o)) L.push(o);
+      else for (const c of o.children) add(c);
+    };
     for (const r of [this.animals, this.doors, this.litter, this.blood, this.markers, this.groundMarks, this.flowersR, this.debris, this.furnitureR, this.windowsR, this.seaLife, this.cetaceans, this.sandR, this.shards, this.webs])
-      for (const k of ['group', 'mesh', 'points', 'root']) if (r?.[k]?.isObject3D) L.push(r[k]);
+      for (const k of ['group', 'mesh', 'points', 'root']) if (r?.[k]?.isObject3D) add(r[k]);
     return L;
   }
 
