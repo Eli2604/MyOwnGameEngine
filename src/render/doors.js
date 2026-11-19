@@ -189,6 +189,7 @@ export class DoorRenderer {
       mesh.castShadow = list.some(({ m }) => m.castShadow);
       mesh.receiveShadow = true;
       mesh.matrixAutoUpdate = false;
+      mesh.matrixWorldNeedsUpdate = true;
       mesh.userData.doorBatch = true;
       this.group.add(mesh);
       const b = { key, mesh, ranges };

@@ -1044,6 +1044,7 @@ export class TreeBatch {
       m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3);
       m.castShadow = m.receiveShadow = true;
       m.matrixAutoUpdate = false;
+      m.matrixWorldNeedsUpdate = true;
       m.count = 0;
       return m;
     };

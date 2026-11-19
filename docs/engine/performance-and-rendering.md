@@ -337,7 +337,7 @@ surface is 21 draws. What drew them, and what draws them now:
 - **Doors** (render/doors.js): a door was ~40 meshes (each plank its own material and texture);
   its parts are merged by material (render/mergeStatic.js `mergeByMaterial`), a plank door's
   planks one material (tones in the vertex colours, the grain in the UVs), and the shut ones are
-  drawn together per 48 m cell and kind of material (their colours in the vertices). A door that
+  drawn together per 96 m cell and kind of material (their colours in the vertices). A door that
   opens, chars or loses its glass leaves its batch (collapsed there) and is drawn by itself; its
   own meshes, kept on a layer no camera draws (`HIDDEN_LAYER`), are what a click finds. The city's
   doors were 5 350 draws a frame on high; ~90 now.
@@ -352,6 +352,12 @@ surface is 21 draws. What drew them, and what draws them now:
   litter, blood, marks, flowers, debris, furniture, windows, what is under the water (sea life,
   dolphins). Never a light: the mirror is drawn with the frame's lights, or three.js looks every
   material's program up again twice a frame.
+- **The world surface's shading** (render/worldSurface.js) is no draw call but was the great
+  forest's biggest CPU cost: every batch of the surface was shaded again whenever any chunk was
+  meshed, and with every block awake (rain on all of it) the whole surface every 60 ms in one
+  frame. Now a chunk meshed again has its own batch shaded with it, and a sweep of the awake ones
+  goes on over frames within `shadeMs` (3 ms) a frame, where it left off. Trees are shaded from
+  their voxels twice a second close by, every 2 s to 80 m, every 5 s beyond.
 
 | Fantasy village, street (22, 5.2, 8) | draw calls high | ms high | draw calls low | ms low |
 | --- | --- | --- | --- | --- |

@@ -1061,6 +1061,40 @@ export class View {
     return L;
   }
 
+  /**
+   * What is hidden has its matrices left alone: three.js composes every object's matrix every
+   * frame, drawn or not, and the renderers' pools (a helicopter's tracers, a tank's puffs, a
+   * flight's jets: 1 500 objects in the village, none in use) were most of it. The renderers'
+   * groups and what is directly under them: not updated while hidden, again from the frame they
+   * are shown (set here, after the updates, before anything is drawn).
+   */
+  skipHiddenMatrices() {
+    // (three.js forces the whole tree below an object whose matrix it composed: the scene, the
+    // root and a renderer's group, none of which moves, are not composed, only what is in them)
+    if (this.scene.matrixAutoUpdate || this.root.matrixAutoUpdate) {
+      this.scene.matrixAutoUpdate = this.root.matrixAutoUpdate = false;
+      this.scene.updateMatrix();
+      this.root.updateMatrix();
+    }
+    for (const g of this.root.children) {
+      g.matrixWorldAutoUpdate = g.visible;
+      const p = g.position, q = g.quaternion, s = g.scale;
+      const still = p.x === 0 && p.y === 0 && p.z === 0 && q.x === 0 && q.y === 0 && q.z === 0 && q.w === 1 && s.x === 1 && s.y === 1 && s.z === 1;
+      const M = (this._stillGroups ??= new WeakSet());
+      if (still && g.matrixAutoUpdate) {
+        g.matrixAutoUpdate = false;
+        g.updateMatrix();
+        M.add(g);
+      } else if (!still && M.has(g)) {
+        // (moved after all: composed every frame again)
+        g.matrixAutoUpdate = true;
+        g.updateMatrix();
+        M.delete(g);
+      }
+      if (g.visible) for (const c of g.children) c.matrixWorldAutoUpdate = c.visible;
+    }
+  }
+
   render(dt, sim) {
     const stats = sim.stats;
     this.governQuality();
@@ -1175,6 +1209,7 @@ export class View {
     this.ossuary.update(this.time, this.root.worldToLocal(this._camLocal.copy(this.camera.position)));
     this.updateFlash(dt);
     this.updateBolts();
+    this.skipHiddenMatrices();
     const r = this.renderer;
     const useVolume = volumetric && this.smoke.enabled;
     let aoDepth = null;

@@ -323,3 +323,39 @@ test('mergeByMaterial by template: plain materials alike but for their colour me
   for (let i = 0; i < C.count; i++) rs.add(+C.getX(i).toFixed(2));
   assert.deepEqual([...rs].sort(), [0.2, 0.5, 0.9]);
 });
+
+test('hidden objects keep their matrices as they were; shown or moved ones are updated', async () => {
+  const { View } = await import('../src/render/view.js');
+  const scene = new THREE.Scene();
+  const root = new THREE.Group();
+  scene.add(root);
+  const pool = new THREE.Group();
+  const live = new THREE.Group();
+  root.add(pool, live);
+  const puff = new THREE.Mesh();
+  puff.visible = false;
+  pool.add(puff);
+  const jet = new THREE.Mesh();
+  live.add(jet);
+  const fake = { scene, root };
+  const frame = () => {
+    View.prototype.skipHiddenMatrices.call(fake);
+    scene.updateMatrixWorld();
+  };
+  frame();
+  puff.position.set(1, 2, 3);
+  jet.position.set(4, 5, 6);
+  frame();
+  assert.equal(new THREE.Vector3().setFromMatrixPosition(puff.matrixWorld).x, 0, 'hidden: not composed again');
+  assert.equal(new THREE.Vector3().setFromMatrixPosition(jet.matrixWorld).x, 4);
+  puff.visible = true;
+  frame();
+  assert.equal(new THREE.Vector3().setFromMatrixPosition(puff.matrixWorld).y, 2, 'shown: updated the frame it shows');
+  // a renderer's group moved after all: composed again, with what is in it
+  live.position.x = 10;
+  frame();
+  assert.equal(new THREE.Vector3().setFromMatrixPosition(jet.matrixWorld).x, 14);
+  live.position.x = 0;
+  frame();
+  assert.equal(new THREE.Vector3().setFromMatrixPosition(jet.matrixWorld).x, 4);
+});

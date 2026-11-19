@@ -154,6 +154,7 @@ export class ClimbRockRenderer {
     M.set(R[0], R[1], R[2], rec.origin[0], R[3], R[4], R[5], rec.origin[1], R[6], R[7], R[8], rec.origin[2], 0, 0, 0, 1);
     g.matrixAutoUpdate = false;
     g.matrix.copy(M);
+    g.matrixWorldNeedsUpdate = true;
     const m = rockFaceMesh(rec.spec);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(m.positions, 3));
