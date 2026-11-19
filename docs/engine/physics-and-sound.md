@@ -370,9 +370,11 @@ the simulation's rigid-body world (`initFurniture`, turning `sim.rigid` on), bef
     the burning furniture's alike: `sim/farRadiation.js` gathers them into ~1.2 m blocks once a
     second, `radiantSources`) is a point source, χr·Q / (4π d²) with χr = 0.3 (no nearer than
     0.6 m: a flame is not a point), on each face of the part by its cosine, shaded by what is solid
-    in the way (`sight`: a wall, an unbroken pane; the next room gets none). A 1 MW flame gives
+    in the way (the line marched voxel by voxel: a wall, an unbroken pane, a floor of boards; the
+    next room, the room upstairs get none). A 1 MW flame gives
     10.6 kW/m² at 1.5 m, 24 at 1 m (`pointSourceFlux`);
-  - **the hot layer** over it (`layerFlux`): the air column from its top to the ceiling marched cell
+  - **the hot layer** over it (`layerFlux`): the air column from its top to the ceiling (its first
+    solid voxel) marched cell
     by cell, each cell radiating εσ(T⁴ − Ta⁴) through what is below it, its emissivity from its smoke
     (1000 m²/kg of soot) and the hot gas' own (0.1 /m), and the ceiling's surface through all of
     it: a smoky layer at ~500 °C puts ~20 kW/m² on the floor's furniture, as before a flashover;
@@ -409,7 +411,7 @@ the simulation's rigid-body world (`initFurniture`, turning `sim.rigid` on), bef
   voxel fire's; what stood on it is woken. In a 4.7 × 4 × 2.5 m concrete living room with a door
   out (test/furnitureFire.test.js), a two-metre foam sofa lit on its middle cushion grows to ~1.5 MW
   in half a minute; the armchair at its front corner (1.5 m centre to centre, ~14 kW/m² on it)
-  catches at ~31 s, the coffee table in front of it at ~73 s, the fire peaks at ~3.3 MW, the layer
+  catches at ~30 s, the coffee table in front of it at ~70 s, the fire peaks at ~3.3 MW, the layer
   under the ceiling reaches ~440 °C by two minutes, and a chair through the door in the next room,
   4.2 m away, stays cold. In the furnished house's big open living room (two rooms through an arch,
   a hall, the stairwell) the layer stays ~70 °C with the sofa at ~1.4 MW: the air model mixes the room top to bottom

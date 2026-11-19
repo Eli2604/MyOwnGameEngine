@@ -4,7 +4,7 @@ import { MATERIALS, MAT, cpAt } from './materials.js';
 import { F_BURNING } from './world.js';
 import { stand } from './acts.js';
 import { spotsOf } from '../models/furniturePieces.js';
-import { radiantSources, sight } from './farRadiation.js';
+import { radiantSources } from './farRadiation.js';
 
 /**
  * The furniture as rigid bodies (PLAN2 K): every piece a model gives (built.furniture, the
@@ -539,11 +539,16 @@ export function layerFlux(w, x, y, z) {
   let tau = 1, E = 0;
   for (let ay = Math.max(0, Math.floor(y / ah)); ay < any; ay++) {
     const a = w.airIdx(ax, ay, az);
-    if (w.occ[a] > 0.5) {
-      // the ceiling's surface (the voxel at the bottom of this cell, or the one over it)
-      let i = w.voxelAt(x, ay * ah + w.h * 0.5, z);
-      if (i >= 0 && !w.mat[i]) i = w.voxelAt(x, ay * ah + w.h * 1.5, z);
-      if (i >= 0 && w.mat[i]) E += tau * 0.9 * SIGMA * ((w.temp[i] + 273.15) ** 4 - TaK4);
+    // the ceiling: the first solid voxel over it (a floor of thin boards too: the air grid's
+    // occupancy is low there, but nothing radiates through it); its surface through all below
+    let ceil = -1;
+    for (let vy = ay * ah + w.h * 0.5; vy < (ay + 1) * ah && ceil < 0; vy += w.h) {
+      if (vy < y) continue;
+      const i = w.voxelAt(x, vy, z);
+      if (i >= 0 && w.mat[i]) ceil = i;
+    }
+    if (ceil >= 0) {
+      E += tau * 0.9 * SIGMA * ((w.temp[ceil] + 273.15) ** 4 - TaK4);
       break;
     }
     const T = w.airT[a];
@@ -557,6 +562,24 @@ export function layerFlux(w, x, y, z) {
   return E > 0 ? E : 0;
 }
 
+/**
+ * Whether the way from p to the flame s (d m) is clear of solid voxels (a wall, a pane, a floor
+ * of boards): marched in voxel steps, the first 10 cm (what it stands on, against) and the last
+ * 30 cm (the flame's own surface: what burns) not counted.
+ */
+function clearPath(w, p, s, d) {
+  const h = w.h;
+  const n = Math.floor((d - 0.4) / h);
+  if (n < 1) return true;
+  const ux = (s.x - p[0]) / d, uy = (s.y - p[1]) / d, uz = (s.z - p[2]) / d;
+  for (let k = 0; k <= n; k++) {
+    const t = 0.1 + k * h;
+    const i = w.voxelAt(p[0] + ux * t, p[1] + uy * t, p[2] + uz * t);
+    if (i >= 0 && w.mat[i]) return false;
+  }
+  return true;
+}
+
 const _faces = new Float64Array(6);
 /**
  * The radiation arriving at the most exposed face of a box at p, its axes R's columns (a body's
@@ -567,16 +590,12 @@ const _faces = new Float64Array(6);
  */
 export function irradiance(w, p, R, top) {
   const F = _faces.fill(0);
-  const { ah, anx, any, anz } = w;
-  const ax = Math.min(anx - 1, Math.max(0, Math.floor(p[0] / ah)));
-  const ay = Math.min(any - 1, Math.max(0, Math.floor(p[1] / ah)));
-  const az = Math.min(anz - 1, Math.max(0, Math.floor(p[2] / ah)));
   for (const s of radiantSources(w)) {
     const dx = s.x - p[0], dy = s.y - p[1], dz = s.z - p[2];
     const d = Math.hypot(dx, dy, dz) || 1e-6;
     let e = pointSourceFlux(s.P, d, 1);
     if (e < 50) continue;
-    e *= sight(w, w.occ, ax, ay, az, s, d);
+    if (!clearPath(w, p, s, d)) continue;
     if (!(e > 0)) continue;
     const ux = dx / d, uy = dy / d, uz = dz / d;
     for (let k = 0; k < 3; k++) {
