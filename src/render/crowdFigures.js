@@ -1,0 +1,208 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/**
+ * People far off, drawn cheaply: one instanced low-poly human (a head, a torso, two arms, two
+ * legs, the feet; ~400 triangles) for all of them, each instance in its own clothes and walking.
+ *
+ *  - Its look (figureLook): the shirt, the trousers, the skin and what is on the head (hair, a
+ *    police cap, a riot helmet, a rioter's hood), and a riot shield on the left arm; from the
+ *    person's outfit as operator/rig.js setOutfit dresses the full figure (the same colours,
+ *    taken as sRGB as its shader takes them, the same height: the step between them small).
+ *  - Its walk: in the vertex shader. Each instance has a phase (fixed, from who he is) and a
+ *    stride rate (from his speed): the legs swing about the hips, the arms against them about the
+ *    shoulders, more when he runs; still when he stands. Nothing to step on the CPU.
+ *  - Facing where he goes: the instance's yaw (a yaw of 0 looks along +z, as the full figures).
+ *  - Down (knocked down, dead): lying on his back along where he faced.
+ *
+ *   const C = new CrowdFigures(1500); parent.add(C.mesh);
+ *   C.begin(); C.add(x, y, z, yaw, look, { speed, run, down, scale, seed }); C.end(time);
+ */
+export const CROWD_FIG = { hip: 0.9, shoulder: 1.44, stride: 1.5, walkAmp: 0.42, runAmp: 0.8 };
+
+/** sRGB [r, g, b] (0..1) to the linear values the instances carry. */
+const _c = new THREE.Color();
+const lin = (rgb) => (_c.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace), [_c.r, _c.g, _c.b]);
+const hex = (h) => (_c.set(h), [_c.r, _c.g, _c.b]); // (a '#rrggbb' is sRGB already)
+
+const SKIN = { light: [0.86, 0.69, 0.58], medium: [0.74, 0.55, 0.42], tan: [0.6, 0.42, 0.3], dark: [0.34, 0.23, 0.16] };
+/** Flags of a look: a shield on the left arm; a hood (the head's cover larger, down to the neck). */
+export const FIG_FLAG = { shield: 1, hood: 2 };
+
+/**
+ * The look of a person (a city resident, a crowd agent, a world.enemies record): linear colours
+ * { cloth, legs, skin, head, flags }. By the outfit: a patrol officer (the hi-vis vest, navy
+ * trousers, his cap), the riot police (navy, the helmet, the shield), a rioter (his hood's colour
+ * all over, the hood up), anyone else (a civilian: the clothes' colour, the trousers a shade
+ * darker, as the full figure's uniform recoloured looks from afar; his hair).
+ */
+export function figureLook(o) {
+  const id = o.outfit?.id ?? (o.role === 'police' ? 'police' : o.role === 'riot' ? 'riotPolice' : o.rioter ? 'rioter' : 'civilian');
+  const cloth = o.outfit?.cloth ?? o.cloth ?? [0.3, 0.3, 0.3];
+  const L = o.looks;
+  const skin = lin(SKIN[L?.skin] ?? SKIN.medium);
+  const hair = L?.hair === 'none' ? skin : L?.hairColour ? hex(L.hairColour) : lin([0.16, 0.11, 0.07]);
+  const dark = (c, k) => lin(c.map((v) => v * k));
+  let flags = o.shield ? FIG_FLAG.shield : 0;
+  if (id === 'police') return { cloth: lin([0.82, 0.92, 0.12]), legs: lin([0.06, 0.08, 0.18]), skin, head: lin([0.06, 0.08, 0.18]), flags };
+  if (id === 'riotPolice') return { cloth: lin([0.05, 0.06, 0.1]), legs: lin([0.05, 0.06, 0.1]), skin, head: lin([0.05, 0.06, 0.1]), flags: flags | FIG_FLAG.shield };
+  if (id === 'rioter') return { cloth: lin(cloth), legs: dark(cloth, 0.7), skin: lin([0.08, 0.08, 0.09]), head: lin(cloth), flags: flags | FIG_FLAG.hood };
+  return { cloth: lin(cloth), legs: dark(cloth, 0.72), skin, head: hair, flags };
+}
+
+/**
+ * The figure's geometry: its parts merged, each vertex with its part (aPart: 0 the body,
+ * 1 / 2 the left / right leg, 3 / 4 the left / right arm, 5 the shield, 6 the head's cover) and
+ * the colour it takes (aZone: 0 the shirt, 1 the trousers, 2 the skin, 3 the head's cover,
+ * 4 the shield, 5 the shoes).
+ */
+export function crowdFigureGeometry() {
+  const parts = [];
+  const P = (geo, part, zone, x, y, z, sx = 1, sy = 1, sz = 1) => {
+    geo.scale(sx, sy, sz).translate(x, y, z);
+    const n = geo.attributes.position.count;
+    geo.setAttribute('aPart', new THREE.Float32BufferAttribute(new Float32Array(n).fill(part), 1));
+    geo.setAttribute('aZone', new THREE.Float32BufferAttribute(new Float32Array(n).fill(zone), 1));
+    parts.push(geo);
+  };
+  const cyl = (rt, rb, h, n = 6) => new THREE.CylinderGeometry(rt, rb, h, n);
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const ball = (r, w = 7, h = 5) => new THREE.SphereGeometry(r, w, h);
+  P(cyl(0.2, 0.16, 0.56, 8), 0, 0, 0, 1.2, 0, 1, 1, 0.62); // the torso (chest broader than the waist)
+  P(box(0.32, 0.16, 0.2), 0, 1, 0, 0.92, 0); // the hips
+  P(cyl(0.05, 0.055, 0.1, 6), 0, 2, 0, 1.53, 0); // the neck
+  P(ball(0.105), 0, 2, 0, 1.65, 0.005, 1, 1.12, 1); // the head
+  P(new THREE.SphereGeometry(0.115, 7, 3, 0, Math.PI * 2, 0, Math.PI / 2), 6, 3, 0, 1.665, -0.008, 1, 1.05, 1.06); // the head's cover
+  for (const [s, leg, arm] of [[1, 1, 3], [-1, 2, 4]]) {
+    P(cyl(0.078, 0.055, 0.86, 6), leg, 1, s * 0.1, 0.47, 0); // a leg (hip to ankle)
+    P(box(0.1, 0.07, 0.24), leg, 5, s * 0.1, 0.035, 0.04); // its shoe
+    P(cyl(0.058, 0.045, 0.6, 6), arm, 0, s * 0.235, 1.13, 0); // an arm (shoulder to wrist)
+    P(ball(0.045, 5, 4), arm, 2, s * 0.24, 0.8, 0.01); // its hand
+  }
+  P(box(0.55, 0.95, 0.03), 5, 4, 0.12, 1.0, 0.36); // the shield (on the left arm, in front)
+  const g = mergeGeometries(parts);
+  for (const p of parts) p.dispose();
+  return g;
+}
+
+export class CrowdFigures {
+  constructor(max = 1500) {
+    this.max = max;
+    const geo = crowdFigureGeometry();
+    // per instance: the trousers, the head's cover (rgb); the walk (phase, stride rate, swing, flags)
+    this.legs = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+    this.head = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+    this.skin = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+    this.walk = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
+    for (const a of [this.legs, this.head, this.skin, this.walk]) a.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('iLegs', this.legs);
+    geo.setAttribute('iHead', this.head);
+    geo.setAttribute('iSkin', this.skin);
+    geo.setAttribute('iWalk', this.walk);
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
+    this.uTime = { value: 0 };
+    mat.onBeforeCompile = (sh) => this.patch(sh, true);
+    mat.customProgramCacheKey = () => 'crowdFigures';
+    // (the shadow: the same walk, the shields folded away as in the figure)
+    const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+    depth.onBeforeCompile = (sh) => this.patch(sh, false);
+    depth.customProgramCacheKey = () => 'crowdFiguresDepth';
+    this.mesh = new THREE.InstancedMesh(geo, mat, max);
+    this.mesh.customDepthMaterial = depth;
+    this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
+    this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    this.mesh.count = 0;
+    this.mesh.castShadow = true;
+    this.mesh.frustumCulled = false;
+    this.n = 0;
+    this._m = new THREE.Matrix4();
+    this._q = new THREE.Quaternion();
+    this._e = new THREE.Euler(0, 0, 0, 'YXZ');
+    this._s = new THREE.Vector3();
+    this._p = new THREE.Vector3();
+  }
+
+  /** The vertex shader's walk (lit: the colours by zone too, the normals turned with the limbs). */
+  patch(sh, lit) {
+    sh.uniforms.uTime = this.uTime;
+    let v = sh.vertexShader.replace('#include <common>', `#include <common>\n${CROWD_GLSL}`);
+    if (lit) v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec2 cSw = crowdSwing();\nobjectNormal = crowdRot(cSw.x) * objectNormal;');
+    v = v.replace('#include <begin_vertex>', `#include <begin_vertex>\n${lit ? '' : 'vec2 cSw = crowdSwing();'}\n${CROWD_POSE}`);
+    if (lit) v = v.replace('#include <color_vertex>', `#include <color_vertex>\n${CROWD_COLOR}`);
+    sh.vertexShader = v;
+  }
+
+  begin() {
+    this.n = 0;
+  }
+
+  /**
+   * One figure: at (x, y, z) facing yaw, in its look (figureLook). o: speed (m/s; 0 standing),
+   * run (a longer swing), down (lying), scale (a child: smaller), seed (his phase: who he is).
+   */
+  add(x, y, z, yaw, look, o = {}) {
+    const k = this.n;
+    if (k >= this.max) return -1;
+    this.n++;
+    const down = !!o.down, sc = o.scale ?? 1;
+    this._e.set(down ? -Math.PI / 2 : 0, yaw, 0);
+    this._q.setFromEuler(this._e);
+    this._m.compose(this._p.set(x, y + (down ? 0.12 : 0), z), this._q, this._s.set(sc, sc, sc));
+    this.mesh.setMatrixAt(k, this._m);
+    const c = this.mesh.instanceColor.array, L = this.legs.array, H = this.head.array, S = this.skin.array, W = this.walk.array;
+    for (let i = 0; i < 3; i++) {
+      c[k * 3 + i] = look.cloth[i];
+      L[k * 3 + i] = look.legs[i];
+      H[k * 3 + i] = look.head[i];
+      S[k * 3 + i] = look.skin[i];
+    }
+    const sp = down ? 0 : o.speed ?? 0;
+    W[k * 4] = ((o.seed ?? k) * 2.399963) % (Math.PI * 2); // (the golden angle: neighbours out of step)
+    W[k * 4 + 1] = sp > 0.05 ? (Math.PI * 2 * sp) / (CROWD_FIG.stride * sc) : 0; // a full step cycle each stride
+    W[k * 4 + 2] = sp > 0.05 ? (o.run || sp > 2.4 ? CROWD_FIG.runAmp : CROWD_FIG.walkAmp) : 0;
+    W[k * 4 + 3] = look.flags ?? 0;
+    return k;
+  }
+
+  end(time = 0) {
+    this.uTime.value = time;
+    this.mesh.count = this.n;
+    this.mesh.instanceMatrix.needsUpdate = true;
+    for (const a of [this.mesh.instanceColor, this.legs, this.head, this.skin, this.walk]) a.needsUpdate = true;
+  }
+
+  /** The swing of instance k's left leg at time t (as the shader has it; the tests read it). */
+  swingAt(k, t) {
+    const W = this.walk.array;
+    return W[k * 4 + 2] * Math.sin(W[k * 4] + t * W[k * 4 + 1]);
+  }
+}
+
+/** A stable seed from an id (a string or a number). */
+export function seedOf(id) {
+  if (typeof id === 'number') return id;
+  let h = 0;
+  for (const ch of String(id ?? '')) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return Math.abs(h);
+}
+
+const CROWD_GLSL = `attribute float aPart; attribute float aZone; attribute vec3 iLegs; attribute vec3 iHead; attribute vec3 iSkin; attribute vec4 iWalk;
+uniform float uTime;
+// the swing of a part (the legs about the hips, the arms against them about the shoulders), its pivot's height
+vec2 crowdSwing() {
+  float s = iWalk.z * sin(iWalk.x + uTime * iWalk.y);
+  if (aPart > 0.5 && aPart < 1.5) return vec2(s, ${CROWD_FIG.hip.toFixed(2)});
+  if (aPart > 1.5 && aPart < 2.5) return vec2(-s, ${CROWD_FIG.hip.toFixed(2)});
+  if (aPart > 2.5 && aPart < 3.5) return vec2(-0.8 * s, ${CROWD_FIG.shoulder.toFixed(2)});
+  if (aPart > 3.5 && aPart < 4.5) return vec2(0.8 * s, ${CROWD_FIG.shoulder.toFixed(2)});
+  return vec2(0.0);
+}
+mat3 crowdRot(float a) { float c = cos(a), s = sin(a); return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c); }`;
+// (no shield: the shield's vertices folded away; a hood: the head's cover larger, down over the nape)
+const CROWD_POSE = `float cFl = iWalk.w;
+if (aPart > 4.5 && aPart < 5.5 && mod(cFl, 2.0) < 0.5) transformed *= 0.0;
+if (aPart > 5.5 && mod(floor(cFl / 2.0), 2.0) > 0.5) transformed = vec3(0.0, 1.62, -0.01) + (transformed - vec3(0.0, 1.62, -0.01)) * vec3(1.3, 1.45, 1.3);
+transformed.y -= cSw.y;
+transformed = crowdRot(cSw.x) * transformed;
+transformed.y += cSw.y;`;
+const CROWD_COLOR = `vColor.xyz = aZone < 0.5 ? instanceColor.xyz : aZone < 1.5 ? iLegs : aZone < 2.5 ? iSkin : aZone < 3.5 ? iHead : aZone < 4.5 ? vec3(0.55, 0.64, 0.72) : vec3(0.03);`;
