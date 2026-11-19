@@ -211,6 +211,9 @@ export class PlaceScenery {
         yield;
         if (!alive()) return;
         ob.trees = new TreeRenderer(ob.group);
+        // (frozen: shaded once, not twice a second; no shadows from a place you are not in)
+        ob.trees.frozen = true;
+        ob.trees.castShadows = false;
         ob.trees.setWorld(w);
         w.geomVersion = v;
         yield;
