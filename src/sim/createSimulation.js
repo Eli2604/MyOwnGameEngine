@@ -8,6 +8,7 @@ import { primeWindPressure } from './airPressure.js';
 import { DetailPatches } from './patches.js';
 import { initSnow } from './snow.js';
 import { enableRigidBodies } from '../physics/simPhysics.js';
+import { initFurniture } from './furniture.js';
 import { cityLife, cityInterior } from '../city/life.js';
 
 const IGNITION_SECONDS = 40;
@@ -96,6 +97,8 @@ export function createSimulation(scene, prebuilt = null) {
   }
   const rigid = scene.rigidBodies ?? SIM_OPTIONS.rigidBodies;
   if (rigid) enableRigidBodies(sim, typeof rigid === 'object' ? rigid : {});
+  // the furniture as bodies (sim/furniture.js: it turns the rigid bodies on)
+  if (world.furniture?.length) initFurniture(sim);
   return sim;
 }
 

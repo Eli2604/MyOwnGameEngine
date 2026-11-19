@@ -209,7 +209,8 @@ export function c4Breach(sim, e, at, n, opts = {}) {
 export function seatNear(w, p, r = 6) {
   let best = null, bd = r;
   for (const s of w.seats ?? []) {
-    if (s.by) continue;
+    // (not one taken, nor a chair knocked over, burning or burnt: sim/furniture.js; nor one on another floor)
+    if (s.by || s.usable === false || Math.abs(s.p[1] - 0.47 - p[1]) > 1.5) continue;
     const d = Math.hypot(s.p[0] - p[0], s.p[2] - p[2]);
     if (d < bd) (bd = d), (best = s);
   }
@@ -231,6 +232,7 @@ export function sit(sim, e, s) {
         m.yaw = Math.atan2(s.facing[0], s.facing[2]);
         m.p = [s.p[0], s.p[1] - 0.47, s.p[2]];
         m.seated = s;
+        s.at = s.p.slice(); // (where it was when he sat: knocked away from under him, he gets up: sim/furniture.js)
       },
       end: (x, m, A2) => (A2.hold = true),
     },
@@ -243,6 +245,7 @@ export function stand(sim, e) {
   const s = e.seated;
   if (!s) return null;
   s.by = null;
+  s.at = null;
   e.seated = null;
   e.p = [s.p[0] + s.facing[0] * 0.55, e.p[1], s.p[2] + s.facing[2] * 0.55];
   e.p[1] = floorY(sim.world, e.p[0], e.p[2], s.p[1]);

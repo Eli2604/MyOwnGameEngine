@@ -380,6 +380,12 @@ export function placeObject(world, obj, ownerIndex = -1) {
   }
   // a naval launcher (models/navalLauncher.js): its rack's place and way (sim/launchers.js)
   if (built.navalLauncher) (world.navalLaunchers ??= []).push({ ...built.navalLauncher, p: toWorld(...built.navalLauncher.p), fwd: dirToWorld([0, 0, 1]), across: dirToWorld([1, 0, 0]), left: 4, owner: ownerIndex });
+  // the furniture as bodies (models/furniturePieces.js, sim/furniture.js): each piece where it stands, turned with the object
+  if (built.furniture?.length) {
+    const ax = dirToWorld([1, 0, 0]);
+    const objYaw = Math.atan2(-ax[2], ax[0]);
+    for (const f of built.furniture) (world.furniture ??= []).push({ ...f, p: toWorld(...f.p), yaw: (f.yaw ?? 0) + objYaw, owner: ownerIndex });
+  }
   // seats (a chair's, a couch's: sim/acts.js): where one sits, which way he faces
   for (const st of built.seats ?? []) (world.seats ??= []).push({ p: toWorld(...st.p), facing: dirToWorld(st.facing), owner: ownerIndex, by: null });
   if (built.lamp) (world.lamps ??= []).push({ ...built.lamp, p: toWorld(...built.lamp.p), dir: dirToWorld(built.lamp.dir), owner: ownerIndex, on: false });
