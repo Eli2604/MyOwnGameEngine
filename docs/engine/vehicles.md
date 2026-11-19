@@ -490,18 +490,24 @@ moving platform, at the controls in the cab, and the world changing place with t
 
 ### Routes (src/rail/route.js)
 
-- Both stations are termini with one crossover in the throat. Its diagonal leads from the track
-  in from the line onto the other one: an arriving train **crosses over to the platform of the
-  track the trains leave by**, and leaves from it again, straight out, the other way (its driver
-  walks to the other cab: the last car is the first). So the Port city's trains leave from
-  platform 2 (track A, over the footbridge) and Eastgate's from platform 1 (track B, by the
-  building).
-- A route is one distance x along it from its departure platform's buffer stop:
-  `east`: A@city → A@railway → A@city2 to the crossover → X@city2 → B@city2 back to its buffers;
-  `west` likewise. 930 m each: the city 0–165, the railway 165–765, the other city 765–930.
-  `routeAt(route, x)` gives the track and s, the point, the way of travel and its grade. A train
-  in at a platform (its head at `arr` = 923.3 on one route) stands at `dep` = 68.5 on the other:
-  its far end, 2 m short of the platform's buffer end, 61.5 m (3 × 20.5) back.
+- Both stations are termini with a **scissors crossover** in the throat (line.js): X, the
+  arrivals' diagonal, from the track in from the line onto the other one; Y, the departures', from
+  the other platform road (run against its track's direction) onto the track out. A train comes
+  in at either platform (straight on along its own track, or over X) and leaves from the one it
+  came in at, the other way (its driver walks to the other cab: the last car is the first): from
+  the platform of the track out straight along it, from the other back along its platform road
+  (its starter facing that way: a signal's `dir` −1) and over Y. The two diagonals cross each
+  other in the middle: one piece of track for the blocks.
+- Each unit has its platform at both ends (timetable.js `PLATFORM`: unit 1 platform 2, unit 2
+  platform 1), so a station's departures alternate between its two platforms. Four routes,
+  `east2`, `east1`, `west2`, `west1`, each one distance x from its departure platform's buffer
+  stop, e.g. `east2`: A@city → A@railway → A@city2 straight on to Eastgate's platform 2;
+  `east1`: B@city back from its buffers → Y@city → A@city → A@railway → A@city2 → X@city2 →
+  B@city2 back to its buffers. 930–931 m each: the city 0–165, the railway 165–765, the other
+  city 765–930. `routeAt(route, x)` gives the track and s, the point, the way of travel and its
+  grade. A train in at a platform (its head at `arr` ≈ 923 on one route) stands at `dep` = 68.5
+  on the next one out of it: its far end, 2 m short of the platform's buffer end, 61.5 m
+  (3 × 20.5) back.
 - Along it, by x: the speed limits (the least of each track's ranges: 30 km/h along the
   platforms and over the crossovers, 40 in the cities, 60 near the railway's ends, 100 on the
   line), the signals facing its way (a starter, the crossing's signal, the block signal half way,
@@ -559,7 +565,9 @@ moving platform, at the controls in the cab, and the world changing place with t
 - The departure boards (trains.js `board`; world.rail.departures for the stations' screens and
   the hall's board): the next trains, their platform, and live: Boarding, Doors closing,
   Departed, or the expected time when its unit is late (`expectedIn`: what is left of its run's
-  profile from where it is, and the turn round).
+  profile from where it is, and the turn round). Worked out each second; `world.rail.boardsRev`
+  bumped only when what they show changes, and the screens (render/rail.js) redraw then as well
+  as on the minute: a handful of redraws round a departure, none in between.
 
 ### In the place you are in, and in the others
 
@@ -589,7 +597,7 @@ moving platform, at the controls in the cab, and the world changing place with t
   its track and the car's yaw) 2 s after the stop, the chime 18 s before the departure, shut over
   2.5 s from 12 s before it; locked shut while the unit moves (no traction with a door open).
 - Travellers for each departure (2–4 by day, 6–10 in the rush hours, 1–2 late), at the
-  station's entrance 2–7 minutes before it: through the hall (in the Port city up the footbridge,
+  station's entrance 2–7 minutes before it: through the hall (to the platform their train leaves from: to platform 2 up the footbridge,
   over the tracks and down to platform 2), to a spot on the platform by where a door of the train
   will be (the trains stop at their mark: their doors are known), waiting there; when a unit
   stands at the platform with its doors open, to the nearest door, in, along the car to a free
@@ -606,6 +614,12 @@ moving platform, at the controls in the cab, and the world changing place with t
 
 ### You on the train (walk/trainRide.js)
 
+- No firefighter's kit in the Port city's places (the scene's `walkKit`: 'civilian'; walk/walk.js
+  `civilian`): no breathing set, mask or helmet lamp, and the HUD a passenger's readout
+  (trainRide.js `riderReadout`): on a train its number and where it goes, its speed, the next
+  stop with its platform and when it is expected in; standing at a platform, when it leaves; your
+  health only when you are hurt. The firefighter's HUD (air, gas, visibility, the hose) only where
+  he wears the kit.
 - Riding: a car is a moving platform. Standing in one, where you are in it is kept in its own
   frame from frame to frame (`rideBody`, `noteBody`): you go and turn with it; you walk about in
   it (its walls, seats and doors stop you), sit on a seat (E), look out of its windows.
