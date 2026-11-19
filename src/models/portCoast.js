@@ -1,4 +1,5 @@
 import { LANDS } from './fantasyIsland.js';
+import { RAILWAY_LEN, RIVER, ridgeRise, bedRise, CROSSING, STATION, TRACK } from '../rail/plan.js';
 
 /**
  * The coast of the Port city world (src/portCity.js): a flat polder coast, the sea to the south.
@@ -37,6 +38,14 @@ export const LAND = 4;
 export const HARBOUR = { origin: [0, 2, 0], size: [240, 46, 140], h: 1 };
 export const HIGHWAY = { origin: [240, SEA_Y + LAND - 2, 0], size: [400, 16, 80], h: 1 };
 export const CITY = { origin: [640, SEA_Y + LAND - 1, -110], size: [300, 32, 300], h: 1 };
+/**
+ * The railway east of the city (src/rail/plan.js, line.js): a place of its own, long and narrow
+ * round the line (from the city's east edge to Eastgate's west edge), and Eastgate, the second
+ * city, further along the coast. The line runs along the cities' north edges (their stations).
+ * The railway's floor is low enough for the river's bed under its bridge.
+ */
+export const RAILWAY = { origin: [940, 4, -125], size: [RAILWAY_LEN, 16, 60], h: 1 };
+export const CITY2 = { origin: [940 + RAILWAY_LEN, SEA_Y + LAND - 1, -110], size: [300, 32, 300], h: 1 };
 /** The quay's edge (z) along the harbour: deep water south of it. */
 export const QUAY_Z = 100;
 /** The city's waterfront (its frame z: its south edge): the water beyond it. */
@@ -161,18 +170,52 @@ function citySurface() {
   return { y: LAND, kind: K.soil };
 }
 
+/**
+ * The railway's ground (world x, z): the polder with the river across it and the low ridge, the
+ * line's bed through it (src/rail/plan.js): on the land, up on its embankment to the bridge over
+ * the river and down again (its sides at 1 : 1.5, grass), through the ridge in a cutting; the
+ * lane across it at the level crossing. The bed's top (ballast) is the rails' less 0.2 m, a little
+ * under it where it is not on whole metres (the voxels; the ballast drawn over them: render/rail.js).
+ */
+const LINE_Z = () => CITY.origin[2] + (STATION.zA + STATION.zB) / 2;
+const BED_HALF = TRACK.spacing / 2 + 2.6;
+function railwaySurface(x, z) {
+  const u = x - RAILWAY.origin[0];
+  const a = Math.abs(z - LINE_Z());
+  const ground = polder(x, z);
+  if (ground.kind === K.water) return ground;
+  // the lane: across the line at the level crossing, at the land's level
+  const lane = Math.abs(u - CROSSING.u) <= CROSSING.width / 2;
+  if (lane && a > BED_HALF) return { y: LAND, kind: Math.abs(u - CROSSING.u) > CROSSING.width / 2 - 0.6 ? K.white : K.asphalt };
+  const bed = LAND + bedRise(u);
+  const q = Math.floor(bed); // (the voxels' top under the bed: whole metres, under the ballast)
+  if (a <= BED_HALF) return { y: lane ? LAND : q, kind: lane ? K.asphalt : K.ballast };
+  const slope = (a - BED_HALF) / 1.5;
+  if (ground.y < bed) return { y: Math.max(ground.y, q - slope), kind: K.grass };
+  return { y: Math.min(ground.y, bed + slope), kind: K.grass };
+}
+/** The river's channel (its middle, world x) and the polder round it with the ridge. */
+const RIVER_X = () => RAILWAY.origin[0] + (RIVER.u0 + RIVER.u1) / 2;
+function polder(x, z) {
+  if (Math.abs(x - RIVER_X()) < (RIVER.u1 - RIVER.u0) / 2 && z < coastZ(x)) return { y: RIVER.bed, kind: K.water };
+  return { y: LAND + ridgeRise(x - RAILWAY.origin[0]), kind: K.grass };
+}
+
 /** The ground (world x, z): its height above the sea, and what it is (K). */
 export function portSurface(x, z) {
   if (inBox(HARBOUR, x, z)) return harbourSurface(x, z);
   if (inBox(HIGHWAY, x, z)) return highwaySurface(x, z);
-  if (inBox(CITY, x, z)) return citySurface(x, z);
+  if (inBox(CITY, x, z) || inBox(CITY2, x, z)) return citySurface(x, z);
+  if (inBox(RAILWAY, x, z)) return railwaySurface(x, z);
   return { y: drawnHeight(x, z), kind: K.grass };
 }
 
-/** The land as drawn round the places (outside them): flat polder, the coast's bank, the sea floor. */
+/** The land as drawn round the places (outside them): flat polder (the river and the ridge east of the city), the coast's bank, the sea floor. */
 export function drawnHeight(x, z) {
-  const d = Math.max(z - coastZ(x), -260 - x, x - 1180, -700 - z);
-  if (d <= 0) return LAND;
+  const d = Math.max(z - coastZ(x), -260 - x, x - 1990, -700 - z);
+  if (d <= 0) {
+    return polder(x, z).y;
+  }
   return d < 6 ? LAND - (d / 6) * 18 : -14 - Math.min(40, (d - 6) * 0.08);
 }
 

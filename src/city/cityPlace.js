@@ -1,4 +1,4 @@
-import { layoutOf } from '../models/cityStreets.js';
+import { layoutOf, layoutOpts } from '../models/cityStreets.js';
 import { PLACE } from '../models/composite.js';
 import { rng } from './layout.js';
 
@@ -35,13 +35,15 @@ export const INTERIOR_H = 0.2;
 export const INTERIOR_MAX_CELLS = 2.5e6;
 const LABEL = { apartments: 'Apartments', offices: 'Offices', shop: 'Shop', house: 'House', school: 'School', hospital: 'Hospital', police: 'Police station', fire: 'Fire station' };
 
-export function cityPlace({ seed = 1, size = [400, 400], origin = [0, 0, 0], h = 1, interiors = true, keyPrefix = 'city-', boxBeyond = Infinity, from = null, entry = null } = {}) {
+export function cityPlace({ seed = 1, size = [400, 400], origin = [0, 0, 0], h = 1, interiors = true, keyPrefix = 'city-', boxBeyond = Infinity, from = null, entry = null, rail = null, centre = null } = {}) {
   const [w, d] = size;
-  const layout = layoutOf(seed, w, d);
+  // (a city on the railway: its station's strip along the north edge, src/city/layout.js `rail`)
+  const streets = { seed, width: w, depth: d, ...(rail ? { rail: rail.from, station: rail.name ?? '' } : {}), ...(centre ? { centreX: centre[0], centreZ: centre[1] } : {}) };
+  const layout = layoutOf(seed, w, d, layoutOpts(streets));
   // (the highway comes in at the west edge, halfway down: the layout's main avenue starts there)
   if (entry && (entry.p[0] !== layout.entry.p[0] || Math.abs(entry.p[1] - layout.entry.p[1]) > 0.5)) console.warn(`cityPlace: the entry is at ${layout.entry.p}, not ${entry.p}`);
   const R = rng(seed * 7 + 3);
-  const objects = [{ type: 'cityStreets', params: { seed, width: w, depth: d }, x: w / 2, z: d / 2 }];
+  const objects = [{ type: 'cityStreets', params: streets, x: w / 2, z: d / 2 }];
   // trees: along the avenues' pavements, in the park
   const N = layout.roads.nodes;
   for (const e of layout.roads.edges) {
