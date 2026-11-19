@@ -133,7 +133,7 @@ test('the windscreen: crazed by a head in a lighter crash, shattered in a hard o
   assert.equal(k.w.shards.length, 0, 'no glass off it');
   // hard: shattered, a web from the head's point, the side window on that side burst into cubes
   k = wreck(SUV_SPEC, seats(true));
-  crashGlass(k.sim, k.c, { dv: 11.3, u0: 11.3, dir: 1, hit: { p: [k.c.x + 2.4, 0.6, k.c.z - 0.3], n: [1, 0, 0] } });
+  crashGlass(k.sim, k.c, { dv: 10, u0: 11.3, dir: 1, hit: { p: [k.c.x + 2.4, 0.6, k.c.z - 0.3], n: [1, 0, 0] } });
   assert.equal(k.c.windscreen, 'shattered');
   assert.ok(k.c.windscreenOpening && k.c.windscreenOpening.at[2] < 0, "the web on the driver's side");
   assert.ok(k.c.sideWindows?.FL === 'burst' && !k.c.sideWindows.FR, 'the side window on the hit side burst');

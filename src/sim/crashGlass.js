@@ -7,7 +7,7 @@ import { impact } from './impact.js';
  *
  *  - The windscreen is laminated (two sheets on a plastic interlayer): it does not fall out, it
  *    cracks. A lighter frontal one (≥ 5 m/s) with someone unbelted in front: his head stars it
- *    (c.windscreen 'burst': render/cars.js's crazed, milky pane). A hard one (≥ 10 m/s, ~36 km/h
+ *    (c.windscreen 'burst': render/cars.js's crazed, milky pane). A hard one (≥ 9 m/s, ~32 km/h
  *    into something that does not give: the frame twisting round it) or a body going through it:
  *    'shattered', a spider's web of cracks radiating from where it was struck (c.ws.at: the head's
  *    point), a few crumbs spalling off. A body through it (windscreenThrough): the inner layer
@@ -15,8 +15,8 @@ import { impact } from './impact.js';
  *    crumbs flying on with him.
  *  - The side windows are tempered: struck or wrenched they burst at once into thousands of small
  *    cubes (sim/windows.js shards, 'cube'), flung on with the car's speed and out to that side,
- *    falling and lying glittering on the ground. A frontal ≥ 10 m/s bursts the front one on the
- *    side it hit (both ≥ 12: the doors' frames wrenched); a side impact ≥ 4 m/s, that side's.
+ *    falling and lying glittering on the ground. A frontal ≥ 8 m/s bursts the front one on the
+ *    side it hit (both ≥ 11: the doors' frames wrenched); a side impact ≥ 4 m/s, that side's.
  *  - Each its glass-breaking sound (sim/impact.js 'shatter').
  *
  * What it leaves for the people in it (sim/occupants.js, the driver's way out): c.windscreen ===
@@ -24,7 +24,7 @@ import { impact } from './impact.js';
  * (the hole's radius, 0 till torn), open (a body can pass), foot, top, hf, ht (the pane's lines:
  * its foot and top edge in x, y of the car's frame, their half widths) }.
  */
-export const GLASS_DV = { burst: 5, shatter: 10, side: 10, sideBoth: 12, sideImpact: 4 };
+export const GLASS_DV = { burst: 5, shatter: 9, side: 8, sideBoth: 11, sideImpact: 4 };
 const SIDE_CUBES = 900; // per window (a front door's ~0.4 m² of 4 mm tempered glass: a few thousand ~1 cm cubes; this many drawn)
 
 /** Its windscreen's lines in its frame: the foot's and the top's (x, y), their half widths. */
@@ -188,7 +188,9 @@ export function burstSideWindow(sim, c, key, u0 = 0) {
 export function windscreenThrough(sim, c, at, v) {
   const w = sim.world, now = w.time ?? 0;
   const l = toLocal(c, at);
-  const P = windscreenPoint(c, l[1], l[2]);
+  // (his chest and head go through it: not lower than half way up the glass)
+  const G0 = windscreenOf(c);
+  const P = windscreenPoint(c, Math.max(l[1], G0.foot[1] + 0.5 * (G0.top[1] - G0.foot[1])), l[2]);
   const was = c.windscreen;
   // (the web is where his head struck it first; the hole where he went through)
   setScreen(c, 'shattered', was === 'shattered' ? { ...P, at: c.ws.at } : P, now, { through: true, tThrough: now, holeAt: P.at, hole: 0.34 });

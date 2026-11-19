@@ -287,10 +287,11 @@ function webTexture(cu, cv, aspect, seed) {
   g.clearRect(0, 0, NWd, NHt);
   const cx = cu * NWd, cy = cv * NHt;
   // the milky bruise round the strike
-  const halo = g.createRadialGradient(cx, cy, 0, cx, cy, NHt * 0.35);
-  halo.addColorStop(0, 'rgba(235,240,244,0.85)');
-  halo.addColorStop(0.35, 'rgba(225,232,236,0.35)');
-  halo.addColorStop(1, 'rgba(220,228,232,0.04)');
+  const halo = g.createRadialGradient(cx, cy, 0, cx, cy, NHt * 0.5);
+  halo.addColorStop(0, 'rgba(238,242,245,0.95)');
+  halo.addColorStop(0.3, 'rgba(226,233,237,0.6)');
+  halo.addColorStop(0.7, 'rgba(220,228,232,0.25)');
+  halo.addColorStop(1, 'rgba(215,224,228,0.12)');
   g.fillStyle = halo;
   g.fillRect(0, 0, NWd, NHt);
   const line = (pts, wdt, a) => {
@@ -300,8 +301,8 @@ function webTexture(cu, cv, aspect, seed) {
     pts.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x, y));
     g.stroke();
     // (a dark edge beside each crack: it reads against a bright sky too)
-    g.lineWidth = wdt * 0.6;
-    g.strokeStyle = `rgba(40,48,54,${a * 0.35})`;
+    g.lineWidth = wdt * 0.8;
+    g.strokeStyle = `rgba(30,36,40,${a * 0.6})`;
     g.beginPath();
     pts.forEach(([x, y], k) => g[k ? 'lineTo' : 'moveTo'](x + 1.2, y + 1.2));
     g.stroke();
@@ -328,11 +329,11 @@ function webTexture(cu, cv, aspect, seed) {
           by += Math.sin(b) * 22;
           br.push([bx, by]);
         }
-        line(br, 1.6, 0.7);
+        line(br, 2.2, 0.8);
       }
     }
     ends.push(pts);
-    line(pts, 2.4 - Math.min(1.2, steps / 40), 0.9);
+    line(pts, 3.4 - Math.min(1.4, steps / 40), 0.95);
   }
   // the rings: concentric cracks between the rays, closer near the middle
   for (let r = 14; r < NWd * 0.45; r *= 1.28 + rnd() * 0.15) {
@@ -340,7 +341,7 @@ function webTexture(cu, cv, aspect, seed) {
       if (rnd() < 0.25) continue;
       const a0 = (k / rays) * Math.PI * 2, a1 = ((k + 1) / rays) * Math.PI * 2;
       const r0 = r * (0.9 + 0.2 * rnd()), r1 = r * (0.9 + 0.2 * rnd());
-      line([[cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0], [cx + Math.cos((a0 + a1) / 2) * (r0 + r1) * 0.47, cy + Math.sin((a0 + a1) / 2) * (r0 + r1) * 0.47], [cx + Math.cos(a1) * r1, cy + Math.sin(a1) * r1]], 1.4, 0.75);
+      line([[cx + Math.cos(a0) * r0, cy + Math.sin(a0) * r0], [cx + Math.cos((a0 + a1) / 2) * (r0 + r1) * 0.47, cy + Math.sin((a0 + a1) / 2) * (r0 + r1) * 0.47], [cx + Math.cos(a1) * r1, cy + Math.sin(a1) * r1]], 2, 0.85);
     }
   }
   // the crazing at the middle: fine cracks every way
@@ -475,7 +476,7 @@ export function plume() {
   let acc = 0, next = 0;
   const update = (dt, c, toWorld) => {
     const W = c.wreck;
-    const rate = 22 * (W?.steam ?? 0) + 14 * (W?.smoke ?? 0);
+    const rate = 12 * (W?.steam ?? 0) + 9 * (W?.smoke ?? 0);
     acc += rate * dt;
     while (acc >= 1) {
       acc -= 1;
@@ -505,8 +506,8 @@ export function plume() {
       q.s.position.y += q.v[1] * dt;
       q.s.position.z += q.v[2] * dt;
       q.v[1] *= 1 - 0.3 * dt;
-      q.s.scale.setScalar(0.25 + 1.6 * k);
-      q.s.material.opacity = (q.smoke ? 0.55 : 0.5) * Math.min(1, q.age / 0.15) * (1 - k) ** 1.4;
+      q.s.scale.setScalar(0.2 + 1.1 * k);
+      q.s.material.opacity = (q.smoke ? 0.4 : 0.32) * Math.min(1, q.age / 0.15) * (1 - k) ** 1.6;
     }
   };
   return { group, update, dispose: () => P.forEach((q) => q.s.material.dispose()) };

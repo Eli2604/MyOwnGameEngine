@@ -189,7 +189,7 @@ export function pieceBox(id, dims) {
 }
 const PIECE = {
   bumper: { mass: 6, size: (d) => [0.14, 0.32, d.W * 0.9], colour: '#1e1f22' },
-  headlight: { mass: 1.5, size: () => [0.16, 0.12, 0.4], colour: '#dfe6ee', lamp: true },
+  headlight: { mass: 1.5, size: () => [0.1, 0.08, 0.3], colour: '#b9c2cc', lamp: true },
   mirror: { mass: 1.2, size: () => [0.16, 0.12, 0.24], colour: null },
 };
 
