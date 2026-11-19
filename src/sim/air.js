@@ -183,8 +183,38 @@ export function stepAir(w, W, D, dt, sim) {
   const tz = turbTable(w, 'tz', anz, 1.3, -1.9, t);
   const tx2 = turbTable(w, 'tx2', anx, 1.1, -2.7, t + 3);
   const tz2 = turbTable(w, 'tz2', anz, 0.8, 2.1, t + 7);
-  for (let az = 0; az < anz; az++)
-    for (let ay = 0; ay < any; ay++) {
+  // (only the awake cells are gone through, as runs along x: sim/activity.js; most of a big
+  // place sleeps, and going over all its cells to skip them cost more than the awake ones)
+  const S = awakeSpans(w, awake);
+  const SP = S.list;
+  const nS = S.n;
+  if (awake) {
+    // asleep: nothing to carry there; with the pressure solve its wind is still what moves
+    // there (a web, a flame, gas feel it: sim/airAt.js); without, still air (the cells that
+    // moved last step and sleep now set so, the rest already are)
+    if (press) {
+      for (let a = 0; a < NA; a++)
+        if (!awake[a]) {
+          vx[a] = windU[a];
+          vy[a] = windV[a];
+          vz[a] = windW[a];
+        }
+    } else if (S.prev && !w.velAllDirty) {
+      const PL = S.prev.list;
+      for (let s = 0; s < S.prev.n; s++)
+        for (let a = PL[2 * s], e = a + PL[2 * s + 1]; a < e; a++) if (!awake[a]) vx[a] = vy[a] = vz[a] = 0;
+      for (const a of w.velDirty ?? []) if (!awake[a]) vx[a] = vy[a] = vz[a] = 0;
+    } else for (let a = 0; a < NA; a++) if (!awake[a]) vx[a] = vy[a] = vz[a] = 0;
+  }
+  if (w.velDirty) w.velDirty.length = 0;
+  w.velAllDirty = false;
+  for (let s = 0; s < nS; s++) {
+    let a = SP[2 * s];
+    const ax0 = a % anx;
+    const ayz = (a - ax0) / anx;
+    const ay = ayz % any;
+    const az = (ayz - ay) / any;
+    {
       const height = (ay + 0.5) * ah;
       const prof = windProfile(height);
       let buoyF = 2.0;
@@ -194,18 +224,7 @@ export function stepAir(w, W, D, dt, sim) {
       const tyv = ty[ay];
       const tzv = tz[az];
       const tz2v = tz2[az];
-      let a = anx * (ay + any * az);
-      for (let ax = 0; ax < anx; ax++, a++) {
-        if (awake && !awake[a]) {
-          // asleep: nothing to carry here; with the pressure solve its wind is still what moves
-          // there (a web, a flame, gas feel it: sim/airAt.js)
-          if (press) {
-            vx[a] = windU[a];
-            vy[a] = windV[a];
-            vz[a] = windW[a];
-          } else vx[a] = vy[a] = vz[a] = 0;
-          continue;
-        }
+      for (let ax = ax0, ae = ax0 + SP[2 * s + 1]; ax < ae; ax++, a++) {
         const T = airT[a];
         const dT = T - Tamb;
         // in a stratified layer under a ceiling, gas only rises if it is hotter than the gas above it
@@ -264,13 +283,18 @@ export function stepAir(w, W, D, dt, sim) {
         }
       }
     }
+  }
 
   // moving bodies (a car, a boat: sim/bodyAir.js dragAir) drag the air round them along
+  // (the cells they and the stirrers set: still again next step if they sleep then)
+  const velDirty = (w.velDirty ??= []);
+  if (w.dragList?.length) for (const a of w.dragList) velDirty.push(a);
   applyDrag(w);
   // wind hoses and jets (sim/stirrers.js): their own air on top
   stirAir(w, dt);
   const stirM = w.stirList?.length ? w.stirM : null;
   const stirD = w.stirD;
+  if (stirM) for (const a of w.stirList) velDirty.push(a);
 
   // --- 2. advection into the tmp buffers
   const oT = w.tmpA;
@@ -283,23 +307,46 @@ export function stepAir(w, W, D, dt, sim) {
   const oX = w.tmpH;
   const oO = w.tmpI;
   const inv = dt / ah;
-  for (let az = 0; az < anz; az++)
-    for (let ay = 0; ay < any; ay++) {
-      let a = anx * (ay + any * az);
-      for (let ax = 0; ax < anx; ax++, a++) {
-        if (awake && !awake[a]) {
-          // asleep: carried over as it is
-          oT[a] = airT[a];
-          oS[a] = smoke[a];
-          oR[a] = smokeR[a];
-          oG[a] = smokeG[a];
-          oB[a] = smokeB[a];
-          oW[a] = steam[a];
-          oF[a] = fgas[a];
-          oX[a] = supp[a];
-          oO[a] = o2[a];
-          continue;
-        }
+  if (awake) {
+    // asleep: carried over as it is (only where the mixing below reads it: the sleeping cells
+    // next to awake ones; copied first, the awake ones then overwritten by their advection)
+    const copy = (a0, e) => {
+      for (let a = a0; a < e; a++) {
+        if (awake[a]) continue;
+        oT[a] = airT[a];
+        oS[a] = smoke[a];
+        oR[a] = smokeR[a];
+        oG[a] = smokeG[a];
+        oB[a] = smokeB[a];
+        oW[a] = steam[a];
+        oF[a] = fgas[a];
+        oX[a] = supp[a];
+        oO[a] = o2[a];
+      }
+    };
+    for (let s = 0; s < nS; s++) {
+      const a0 = SP[2 * s];
+      const len = SP[2 * s + 1];
+      const ax0 = a0 % anx;
+      const ayz = (a0 - ax0) / anx;
+      const ay = ayz % any;
+      const az = (ayz - ay) / any;
+      if (ax0 > 0) copy(a0 - 1, a0);
+      if (ax0 + len < anx) copy(a0 + len, a0 + len + 1);
+      if (ay > 0) copy(a0 - anx, a0 - anx + len);
+      if (ay + 1 < any) copy(a0 + anx, a0 + anx + len);
+      if (az > 0) copy(a0 - sxy, a0 - sxy + len);
+      if (az + 1 < anz) copy(a0 + sxy, a0 + sxy + len);
+    }
+  }
+  for (let s = 0; s < nS; s++) {
+    let a = SP[2 * s];
+    const ax0 = a % anx;
+    const ayz = (a - ax0) / anx;
+    const ay = ayz % any;
+    const az = (ayz - ay) / any;
+    {
+      for (let ax = ax0, ae = ax0 + SP[2 * s + 1]; ax < ae; ax++, a++) {
         let px = ax - vx[a] * inv;
         let py = ay - vy[a] * inv;
         let pz = az - vz[a] * inv;
@@ -360,6 +407,7 @@ export function stepAir(w, W, D, dt, sim) {
         oO[a] = o2[i0] * w0 + o2[i1] * w1 + o2[i2] * w2 + o2[i3] * w3 + o2[i4] * w4 + o2[i5] * w5 + o2[i6] * w6 + o2[i7] * w7;
       }
     }
+  }
 
   // --- 3. mixing + weather decay, written back into the main fields
   const Dturb = 0.004 + 0.01 * Math.hypot(D.windX, D.windZ);
@@ -372,11 +420,14 @@ export function stepAir(w, W, D, dt, sim) {
   const steamKeep = Math.exp(-(0.01 + 0.12 * (1.02 - D.rh)) * dt);
   const fgasKeep = Math.exp(-dt / FLAME_TAU);
   const suppKeep = Math.exp(-0.05 * dt);
-  for (let az = 0; az < anz; az++)
-    for (let ay = 0; ay < any; ay++) {
-      let a = anx * (ay + any * az);
-      for (let ax = 0; ax < anx; ax++, a++) {
-        if (awake && !awake[a]) continue;
+  for (let s = 0; s < nS; s++) {
+    let a = SP[2 * s];
+    const ax0 = a % anx;
+    const ayz = (a - ax0) / anx;
+    const ay = ayz % any;
+    const az = (ayz - ay) / any;
+    {
+      for (let ax = ax0, ae = ax0 + SP[2 * s + 1]; ax < ae; ax++, a++) {
         // neighbour indices; open boundaries mix with ambient (-1), the ground is closed
         const xm = ax > 0 ? a - 1 : -1;
         const xp = ax + 1 < anx ? a + 1 : -1;
@@ -419,6 +470,7 @@ export function stepAir(w, W, D, dt, sim) {
         if (steam[a] < 1e-12) steam[a] = 0;
       }
     }
+  }
 
   // --- 4 + 5. heat exchange with solids (implicit, unconditionally stable),
   // sources, and flame presence
@@ -450,6 +502,52 @@ export function stepAir(w, W, D, dt, sim) {
   conserveO2(w);
   sim.stats.smoke = smokeTotal;
   sim.stats.steam = steamTotal;
+}
+
+/**
+ * The awake air cells (w.airAwake; all of them without it) as runs along x: { list: [first
+ * cell, length, ...], n, prev } (prev: the last step's, whose cells that sleep now are set still).
+ */
+function awakeSpans(w, awake) {
+  const { anx, any, anz } = w;
+  const rows = any * anz;
+  const prev = w.spansNow ?? null;
+  const cur = w.spansNext ?? { list: new Int32Array(2 * rows), n: 0, prev: null };
+  if (prev) prev.prev = null;
+  let L = cur.list;
+  let n = 0;
+  if (!awake) {
+    if (L.length < 2 * rows) L = cur.list = new Int32Array(2 * rows);
+    for (let r = 0; r < rows; r++) {
+      L[2 * n] = r * anx;
+      L[2 * n + 1] = anx;
+      n++;
+    }
+  } else
+    for (let r = 0, a = 0; r < rows; r++) {
+      const e = a + anx;
+      while (a < e) {
+        if (!awake[a]) {
+          a++;
+          continue;
+        }
+        const a0 = a;
+        while (a < e && awake[a]) a++;
+        if (2 * n + 2 > L.length) {
+          const bigger = new Int32Array(L.length * 2);
+          bigger.set(L);
+          L = cur.list = bigger;
+        }
+        L[2 * n] = a0;
+        L[2 * n + 1] = a - a0;
+        n++;
+      }
+    }
+  cur.n = n;
+  cur.prev = prev;
+  w.spansNow = cur;
+  w.spansNext = prev; // (its buffer filled again next step)
+  return cur;
 }
 
 const P = new Float32Array(6); // open fraction of the 6 faces of the current cell

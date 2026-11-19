@@ -487,6 +487,8 @@ function blowTuyere(w, S, mAir, dt) {
   if (!w.forcedAir || w.forcedAir.length !== w.NA) w.forcedAir = new Float32Array(w.NA);
   for (const a of air) {
     if (w.vy[a] < v) w.vy[a] = v;
+    if ((w.velDirty ??= []).length < 65536) w.velDirty.push(a); // (still again once its air sleeps: sim/air.js)
+    else w.velAllDirty = true;
     w.forcedAir[a] = v;
     if (w.airAwake) w.airAwake[a] = 1;
   }

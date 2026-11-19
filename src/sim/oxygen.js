@@ -41,7 +41,8 @@ export function updateRegions(w, force = false) {
   region.fill(-1);
   const open = [];
   const mass = [];
-  const queue = new Int32Array(NA);
+  // (the queue kept: a flood fill of the whole grid every step while a fire burns)
+  const queue = w.regionQueue?.length === NA ? w.regionQueue : (w.regionQueue = new Int32Array(NA));
   let r = 0;
   for (let s = 0; s < NA; s++) {
     if (region[s] >= 0 || occ[s] > 0.95) continue;
@@ -56,18 +57,32 @@ export function updateRegions(w, force = false) {
       const ay = ((a - ax) / anx) % any;
       const az = (a - ax - ay * anx) / sxy;
       if (ax === 0 || az === 0 || ax === anx - 1 || az === anz - 1 || ay === any - 1) isOpen = true;
-      const go = (b, p) => {
-        if (p > 0.25 && region[b] < 0 && occ[b] <= 0.95) {
-          region[b] = r;
-          queue[qt++] = b;
-        }
-      };
-      if (ax + 1 < anx) go(a + 1, passX[a]);
-      if (ax > 0) go(a - 1, passX[a - 1]);
-      if (ay + 1 < any) go(a + anx, passY[a]);
-      if (ay > 0) go(a - anx, passY[a - anx]);
-      if (az + 1 < anz) go(a + sxy, passZ[a]);
-      if (az > 0) go(a - sxy, passZ[a - sxy]);
+      // (each open face to a cell not yet reached and not solid: into the queue)
+      let b;
+      if (ax + 1 < anx && passX[a] > 0.25 && region[(b = a + 1)] < 0 && occ[b] <= 0.95) {
+        region[b] = r;
+        queue[qt++] = b;
+      }
+      if (ax > 0 && passX[a - 1] > 0.25 && region[(b = a - 1)] < 0 && occ[b] <= 0.95) {
+        region[b] = r;
+        queue[qt++] = b;
+      }
+      if (ay + 1 < any && passY[a] > 0.25 && region[(b = a + anx)] < 0 && occ[b] <= 0.95) {
+        region[b] = r;
+        queue[qt++] = b;
+      }
+      if (ay > 0 && passY[a - anx] > 0.25 && region[(b = a - anx)] < 0 && occ[b] <= 0.95) {
+        region[b] = r;
+        queue[qt++] = b;
+      }
+      if (az + 1 < anz && passZ[a] > 0.25 && region[(b = a + sxy)] < 0 && occ[b] <= 0.95) {
+        region[b] = r;
+        queue[qt++] = b;
+      }
+      if (az > 0 && passZ[a - sxy] > 0.25 && region[(b = a - sxy)] < 0 && occ[b] <= 0.95) {
+        region[b] = r;
+        queue[qt++] = b;
+      }
     }
     // a pocket of a few cells (inside a log pile, between debris) is not a room:
     // it breathes through its part-open faces
@@ -75,12 +90,19 @@ export function updateRegions(w, force = false) {
     mass.push(0);
     r++;
   }
-  // inventories of the closed spaces from the current field
+  // inventories of the closed spaces from the current field; their cells (conserveO2 goes
+  // through those alone, not the whole grid)
+  let nc = 0;
   for (let a = 0; a < NA; a++) {
     const k = region[a];
-    if (k >= 0 && !open[k]) mass[k] += w.o2[a] * cellAirMass(w, a);
+    if (k >= 0 && !open[k]) {
+      mass[k] += w.o2[a] * cellAirMass(w, a);
+      queue[nc++] = a;
+    }
   }
+  w.closedCells = queue.slice(0, nc);
   w.regionOpen = open;
+  w.regionClosed = open.some((o) => !o); // (none closed: nothing for conserveO2 to hold)
   w.regionO2 = mass;
 }
 
@@ -96,17 +118,30 @@ export function takeO2(w, a, m) {
 
 /** After transport: make every closed space hold exactly its inventory. */
 export function conserveO2(w) {
-  if (!w.region) return;
+  if (!w.region || w.regionClosed === false) return;
   const n = w.regionOpen.length;
   const sum = (w._regionSum ??= new Float64Array(0)).length >= n ? w._regionSum.fill(0) : (w._regionSum = new Float64Array(n * 2));
   const { region, o2 } = w;
-  for (let a = 0; a < w.NA; a++) {
-    const k = region[a];
-    if (k >= 0 && !w.regionOpen[k]) sum[k] += o2[a] * cellAirMass(w, a);
+  const cells = w.closedCells;
+  if (!cells) {
+    // (regions from before the list was kept)
+    let nc = 0;
+    const q = new Int32Array(w.NA);
+    for (let a = 0; a < w.NA; a++) if (region[a] >= 0 && !w.regionOpen[region[a]]) q[nc++] = a;
+    w.closedCells = q.slice(0, nc);
+    return conserveO2(w);
   }
-  for (let a = 0; a < w.NA; a++) {
+  const occ = w.occ;
+  const m0 = 1.2 * w.ah ** 3;
+  for (let c = 0; c < cells.length; c++) {
+    const a = cells[c];
+    const o = 1 - occ[a];
+    sum[region[a]] += o2[a] * (m0 * (o > 0.1 ? o : 0.1));
+  }
+  for (let c = 0; c < cells.length; c++) {
+    const a = cells[c];
     const k = region[a];
-    if (k < 0 || w.regionOpen[k] || sum[k] <= 0) continue;
+    if (sum[k] <= 0) continue;
     const v = o2[a] * (w.regionO2[k] / sum[k]);
     o2[a] = v > O2_AIR ? O2_AIR : v;
   }

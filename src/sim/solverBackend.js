@@ -76,6 +76,8 @@ export class AirSolver {
     if (pick.backend === 'gpu' && !this.gpu.busy) {
       try {
         this.gpu.step(w, W, D, dt, sim);
+        // (the CPU step's record of the cells it moved no longer holds: sim/air.js awakeSpans)
+        w.spansNow = w.spansNext = null;
         this.active = 'gpu';
         this.gpuSteps++;
         return;

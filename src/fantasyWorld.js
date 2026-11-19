@@ -415,10 +415,13 @@ function riverPatrolObjects(P) {
     },
   ];
 }
-/** No trees or shrubs in the camp's yard, on its jetty or at the ends of its footbridge. */
+/** No trees or shrubs in the camp's yard, on its jetty, at the ends of its footbridge or on the patrols' stops. */
 function riverCampClear(x, z) {
   const C = RIVER_CAMP;
   const E = GREAT_LAND.camp;
+  // (a tree on a stop of a patrol's path: its point man could not reach it, the squad held there)
+  const R = RIVER_PATROLS;
+  if ([R.alpha.start, ...R.alpha.pts, R.bravo.start, ...R.bravo.pts].some(([px, pz]) => Math.hypot(x - px, z - pz) < 2.5)) return true;
   if (Math.hypot((x - E.c[0]) / (E.rx + 2.5), (z - E.c[1]) / (E.rz + 2.5)) < 1) return true;
   if (Math.abs(x - C.bridge.x) < 2.5 && z > C.bridge.z0 - 3 && z < C.bridge.z1 + 3) return true;
   return Math.abs(x - C.jetty.x) < 2.5 && z > C.jetty.z0 - 3 && z < C.jetty.z1;
