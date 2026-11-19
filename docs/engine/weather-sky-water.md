@@ -377,6 +377,74 @@ Try it: `?scenario=seaSpray` (a sea stack, a breakwater and a low causeway in a 
 onshore gale; `&walk=1` to walk out on the causeway). Weather › Wind: calm it and the spray
 dies away (a calm sea throws none).
 
+### On what floats: boats, a man in the surf, the debris
+
+The boats are rigid bodies, not voxels on the waterline (sim/buoyancy.js, sim/boats.js; their
+hidden voxels are left out of `findWaterline`), so each has its own waterline and meets the
+waves itself (sim/hullSpray.js, drawn by the same render/waveSpray.js):
+
+- *Its waterline* (`hullLine`): the hull's outline at its design waterline in its own frame
+  (its half-breadth there, sim/buoyancy.js), cut into segments ~0.6 m long down each side (at
+  most 16 a side) and a transom where one is in the water. Each: its outward normal, its length,
+  its freeboard (the sheer over the waterline), its flare (the side's slope there), the bow's.
+- *A crest against it*: every step, each segment in the body's pose now (heave, roll, pitch,
+  yaw), and the water's height there on the same surface the body floats on: how far it stands
+  up the side, d. A boat that rides the waves keeps d nearly still; at each top of d the rise
+  since the trough is the wave it meets. The water runs into it at the waves' orbital velocity
+  less the side's own (its displacement over the step: the body's velocity and its turning,
+  heaving, rolling), and rises up it at d's rate. Besides, a gale breaks a share of its crests
+  (whitecaps: none under ~6 m/s, ~60 % past 18): a breaking crest reaching the windward side
+  brings its own height and its speed c however the boat rides.
+- *The impact* (`hullImpact`): the face's (`waveImpact`: the slam ρu²A, breaking, the energy),
+  and up the side the faster of the blow across it turned up as a sheet, (κ u)²/2g with κ =
+  1.2–2.4 (a hull gives: less than on a quay), and the water rising up a flared or round side
+  thrown off it as a jet (Wagner: a wedge entering at V with deadrise β throws its spray root at
+  π/2 · V · cot β); torn into spray past ~3.5 m/s. Over the gunwale (its freeboard in this pose:
+  the low side of a heeled boat less) it is *green water*: a third of the sheet (~0.3 (R − F)
+  deep at ~√(g (R − F)) for 2 √(2 (R − F)/g)) comes aboard (sim/buoyancy.js's water aboard: its
+  weight, its free surface), and the people near it are wet (`who.wet` 0..1), pushed
+  (`who.greenWater`: its speed, its force; their weight slides with it up to ~25 cm).
+- *The blow on the boat*: the crest's water over the segment stopped at its speed across the
+  side (half reflected, a breaker more) is an impulse on its sway and surge, about its centre of
+  mass (roll from the waterline under G, yaw), a breaker's lift on a flare. Only the dynamic
+  blow: the wave's heave and roll are buoyancy's own. Bounded: a step's blows change the hull at
+  most by ~8 % of the water's speed at it (±0.15 rad/s in roll, pitch, yaw).
+- *Its own motion*: under way the bow wave climbs the stem and peels off as a sheet (past
+  Fn = V/√(gL) ~0.3; a planing hull's whisker spray), ~0.06 ρ V T² kg/s a side, thrown out and
+  up at V·(0.5–1), its root moving aft as it gets up to planing, more when the bow also rises and
+  falls in a sea. *Slamming*: the forefoot (0.15 L aft of the stem) out of the water and back in
+  faster than Ochi's threshold 0.093 √(gL) (at least 1.2 m/s): a burst ~2 B (v − 0.7 v_th)² kg
+  and the bow lifted (the added mass stopped at v, at most 30 % of its closing speed: buoyancy
+  does the rest). *Wake*: white water astern every 0.35 s under way (the ocean's foam), the
+  prop's wash. *Oars* and the canoe's *paddle*: a splash where each blade goes in and comes out
+  (the oars' catch and release, sim/boats.js) and a ring on the water (sim/wading.js `ring`).
+- *A man in the surf* (sim/wading.js `wade`): at each crest that reaches him a splash off his
+  body (`bodySplash`: the face's impact on a 0.45 m wide body; nothing in a calm). *The debris
+  afloat* (physics/simPhysics.js chunks: a crate, a barrel, a plank), near the eye: the same.
+- *The weather*: the waves are the weather's (`seaWaves`, worked out again whenever the wind or
+  the chop changes: set the wind in the Weather panel and the sea, the static faces' spray and
+  the boats' all follow it), the spray goes downwind with the air, the whitecaps by the wind.
+
+Calm and at rest a boat throws nothing (a 6 m launch lying beam on: no side impacts, 0 kg).
+Lying to in a rising wind (three headings, 30 s each): 7 m/s (Hs 1.4 m) hardly any, 10 m/s
+(Hs 2.3 m) a few bursts, 14 m/s (Hs 3.3 m) tens of them and hundreds of kg. Under way in a calm
+the bow throws ~0.5 kg/s at 2.9 m/s, ~2 kg/s at 3.9, ~6 at 5.1, ~14 at 6.2 (a 30 kW launch);
+into a head sea it slams a few times a minute (none lying to in the same sea). A deep-laden
+open boat with 0.5 m of side in 8 m/s takes green water and its people get wet; a 1 m side does
+not. An open boat lying beam on to a breaking gale can take enough green water to be rolled
+over (its free surface: sim/buoyancy.js).
+
+Level of detail and costs (node, test/hullSpray.test.js): a boat farther than 220 m from the
+eye is worked out every other step on half its segments, its impacts marked coarse (white
+water only, no parcels), its own spray not made; past 900 m nothing. The boats' parcels come
+out of the spray's one pool of 6 000, at most 45 % of it. Eight 6 m boats in a 16 m/s storm:
+~55–80 segments a step, ~0.2–1 ms a step, their spray ~0.4–4.7 ms a frame (~300–600 parcels;
+the slower figures on a loaded machine).
+
+Try it: `?scenario=seaSpray`: a launch moored off the stack, two aboard, and a motor launch
+running up and down past it; `&wind=1` for a calm (the launch's bow still throws its sheet
+under way), `&wind=12` a fresh gale.
+
 ## Reflection and refraction
 
 Water's surface works as the glass does (render/windows.js), with water's own index, n = 1.333
