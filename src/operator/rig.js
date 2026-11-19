@@ -1169,6 +1169,102 @@ function stabPose(t) {
   p.thighR[0] += 0.25 * th; p.shinR[0] -= 0.1 * th; p.footR[0] -= 0.15 * th;
   return p;
 }
+/*
+ * The sword in both hands (a knight's longsword, a samurai's katana: setSword; ai/soldier.js
+ * swordFight). The blade's angle th from straight up, forward positive (0 up, π/2 level ahead,
+ * past it down): its direction and its edge leading the cut. The right hand under the guard, the
+ * left below it at the end of the hilt (SWORD_HILT along the blade back from the right), both
+ * elbows in.
+ */
+const SWORD_HILT = 0.14;
+function swordBlade(p, th, side = 0) {
+  const d = [side, Math.cos(th), Math.sin(th)];
+  const n = Math.hypot(...d);
+  const k = d.map((v) => v / n);
+  // the edge: the way the blade turns as th grows (forward and down), square to it
+  const e = [0, -Math.sin(th), Math.cos(th)];
+  const dot = e[0] * k[0] + e[1] * k[1] + e[2] * k[2];
+  p.kW = 1; p.kDir = k; p.kEdge = e.map((v, i) => v - dot * k[i]);
+  return k;
+}
+/** Both hands on the hilt: the right at r, the left SWORD_HILT back along the blade (k). */
+function swordHands(p, r, k) {
+  p.rG = p.lG = p.rH = p.lH = 0;
+  p.sling2 = 1;
+  p.rT = r.slice();
+  p.lT = [r[0] - SWORD_HILT * k[0] + 0.02, r[1] - SWORD_HILT * k[1], r[2] - SWORD_HILT * k[2]];
+  p.rPole = [-1, -0.6, -0.3]; p.lPole = [1, -0.6, -0.3];
+  return p;
+}
+/** On guard (chūdan, the middle guard): square on, the right foot a little ahead, knees soft, the point at the throat of the man in front. */
+function swordStance(p, f = 0) {
+  const b = sin(f);
+  p.hipsPos = [0, -0.07 - 0.006 * b, 0.02];
+  p.thighR = [-0.42, 0, -0.06]; p.shinR = [0.6, 0, 0]; p.footR = [-0.18, 0, 0];
+  p.thighL = [0.22, 0, 0.08]; p.shinL = [0.45, 0, 0]; p.footL = [-0.6, 0, 0];
+  p.spine = [0.08, 0, 0]; p.chest = [0.04 + 0.01 * b, 0, 0]; p.neck = [-0.04, 0, 0]; p.head = [-0.06, 0, 0];
+  const k = swordBlade(p, 0.95 + 0.02 * b);
+  return swordHands(p, [-0.02, 1.07 + 0.006 * b, 0.38], k);
+}
+/** A cut (kesa-giri): up over the right shoulder, down across him to the left, the front foot stepping in; back on guard. */
+const SWORD_CUT = [
+  // t (s), blade angle, its lean (to his left +), the right hand
+  [0, 0.95, 0, [-0.02, 1.07, 0.38]],
+  [0.24, -0.55, -0.25, [-0.1, 1.7, 0.1]],
+  [0.4, 1.55, 0.18, [0.02, 1.22, 0.58]],
+  [0.5, 2.05, 0.35, [0.1, 1.0, 0.46]],
+  [0.75, 0.95, 0, [-0.02, 1.07, 0.38]],
+];
+function swordCutPose(t) {
+  const p = swordStance(pose0());
+  const u = t / 0.75;
+  const K = SWORD_CUT.map(([s, th, x, r]) => [s / 0.75, [th, x, ...r]]);
+  const [th, x, ...r] = pathK(K, u);
+  swordHands(p, r, swordBlade(p, th, x));
+  const up = env(t, 0.05, 0.22, 0.26, 0.4), go = env(t, 0.26, 0.4, 0.52, 0.75);
+  p.spine = [0.08 - 0.1 * up + 0.25 * go, 0.12 * up - 0.18 * go, 0];
+  p.chest[0] += 0.08 * go;
+  p.head = [-0.06 - 0.12 * up, 0, 0];
+  p.hipsPos = [0, -0.07 - 0.06 * go, 0.02 + 0.16 * go];
+  p.thighR[0] -= 0.28 * go; p.shinR[0] += 0.18 * go; p.footR[0] += 0.12 * go;
+  p.thighL[0] += 0.2 * go; p.footL[0] -= 0.1 * go;
+  return p;
+}
+/** A thrust (tsuki): the hands drawn in a little, then driven out level at the chest off a lunge; back on guard. */
+function swordThrustPose(t) {
+  const p = swordStance(pose0());
+  const back = env(t, 0, 0.12, 0.16, 0.24), go = env(t, 0.16, 0.35, 0.42, 0.65);
+  const r = [-0.02, 1.07 + 0.12 * go, 0.38 - 0.08 * back + 0.34 * go];
+  swordHands(p, r, swordBlade(p, 0.95 + 0.6 * go));
+  p.spine = [0.08 + 0.22 * go, 0, 0];
+  p.head = [-0.06 - 0.15 * go, 0, 0];
+  p.hipsPos = [0, -0.07 - 0.08 * go, 0.02 + 0.24 * go];
+  p.thighR[0] -= 0.38 * go; p.shinR[0] += 0.2 * go; p.footR[0] += 0.15 * go;
+  p.thighL[0] += 0.3 * go; p.shinL[0] -= 0.1 * go; p.footL[0] -= 0.15 * go;
+  return p;
+}
+/**
+ * Moving with the sword (walking, running, crouching, jumping, his idle when nobody is near):
+ * the legs the clip's own, both hands on the hilt in front of the belly, the point up ("at the
+ * ready, the point up": ai/weapons.js HANDLING.sword).
+ */
+function swordAs(name, base) {
+  return (t, u) => {
+    const p = base(t, u);
+    const s = sin(TAU * u);
+    let r = [-0.04, 1.02, 0.3], th = 0.45;
+    if (name === 'walk') r = [-0.04, 1.02 + 0.01 * s, 0.3];
+    else if (name === 'run') (r = [-0.05, 1.08 + 0.03 * s, 0.26]), (th = 0.35);
+    else if (name === 'crouch' || name === 'jump') (r = [-0.03, 1.0, 0.36]), (th = 0.8);
+    swordHands(p, r, swordBlade(p, th));
+    p.lMag = 0; p.mag = 0; p.aim = 0; p.cw = 0; p.sling = 0;
+    return p;
+  };
+}
+/** With a sword in his hands: what each clip becomes (the guard for the aimed ones, the knife's strike a cut). */
+const SWORD_AS = { idle: 'swordGuard', aim: 'swordGuard', shoot: 'swordGuard', knifeReady: 'swordGuard', guard: 'swordGuard', fistsUp: 'swordGuard', stab: 'swordCut', jab: 'swordCut', cross: 'swordCut', flame: 'swordGuard', reload: 'swordGuard', crouchAim: 'crouch_s', kneelAim: 'crouch_s' };
+/** The clips that get a sword version (name + '_s'). */
+const SWORD_MOVES = { walk: 1, run: 1, crouch: 1, jump: 1 };
 // the flash-bang, underarm: the right hand to the belt, up to the chest (the pin), swing back low, bowl it
 const FLASH_K = [[0, [-0.2, 1.02, 0.14]], [0.25, [-0.13, 0.97, 0.13]], [0.45, [-0.08, 1.28, 0.28]], [0.8, [-0.26, 0.86, -0.2]], [1.0, [-0.14, 0.98, 0.42]], [1.15, [-0.08, 1.2, 0.55]], [1.6, [-0.2, 1.05, 0.15]]]
   .map(([k, v]) => [k / 1.6, v]);
@@ -2416,6 +2512,10 @@ const CLIPS = {
   sheathKnife: [PUT_T, (t) => knifeDraw(DRAW_T.knife * (1 - t / PUT_T))],
   knifeReady: [2.0, (t, u) => knifeStance(pose0(), TAU * u)],
   stab: [0.7, (t) => stabPose(t)],
+  // the sword (a knight's, a samurai's): on guard, a cut, a thrust
+  swordGuard: [2.0, (t, u) => swordStance(pose0(), TAU * u)],
+  swordCut: [0.75, (t) => swordCutPose(t)],
+  swordThrust: [0.65, (t) => swordThrustPose(t)],
   throwFlash: [1.6, (t) => {
     const p = stance(pose0());
     const e = env(t, 0, 0.2, 1.25, 1.55);
@@ -2464,13 +2564,13 @@ const CLIPS = {
 };
 
 export const ONCE = { deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowDraw: 1, ...PEEK, ...TORCH_CLIPS };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowDraw: 1, ...PEEK, ...TORCH_CLIPS };
 /** Ground speed each moving clip is made for (m/s). */
 export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
 export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim: 1, kneelShoot: 1, aimWalk: 1, flame: 1, peekWall: 1, leanLeft: 1, leanRight: 1, sliceLeft: 1, sliceRight: 1 };
 export const LABELS = { idle: 'Idle', walk: 'Walk', run: 'Run', stairsUp: 'Stairs up', stairsDown: 'Stairs down', slide: 'Slide (hill)', crouch: 'Crouch', aim: 'Aim', shoot: 'Shoot', crouchAim: 'Crouch aim', crouchShoot: 'Crouch fire', aimWalk: 'Aim-walk',
   reload: 'Reload', throwGrenade: 'Grenade', jump: 'Jump', crawl: 'Crawl', proneAim: 'Prone aim', proneShoot: 'Prone fire', drawSecondary: 'Draw 2nd', flame: 'Flame gun', deployDrone: 'Drone', droneControl: 'Drone ctrl', droneScout: 'Drone scout', deskSit: 'Desk', swim: 'Swim', signalMove: 'Sig: move', signalHalt: 'Sig: halt', signalDown: 'Sig: down', radio: 'Radio', hit: 'Hit', die: 'Die',
-  holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab',
+  holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab', swordGuard: 'Sword: on guard', swordCut: 'Sword: cut', swordThrust: 'Sword: thrust',
   throwFlash: 'Flash-bang', rappelStart: 'Rappel: over', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
   vaultSpeed: 'Vault (speed)', vaultSide: 'Vault (side)', vaultStep: 'Vault (step-over)', climbJump: 'Climb up (jump)', mantle: 'Mantle', dropDown: 'Drop down', dropRoll: 'Drop down (roll)', slideCover: 'Slide into cover', ...ROLL_LABELS,
   woundedDown: 'Wounded down', dragCasualty: 'Drag casualty (rescuer + casualty)', dragged: 'Dragged (casualty)', firstAid: 'First aid', coverFire: 'Cover fire', ...MELEE_LABELS, ...GEAR_LABELS, ...PEEK_TORCH_LABELS };
@@ -2484,7 +2584,7 @@ Object.assign(LABELS, RETREAT_LABELS);
 const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelAim', proneShoot: 'proneAim', reload: 'idle', flame: 'aim' };
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
 const NO_UNARMED = { ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, rappel: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
 Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL);
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
 const KNIFE_AS = { aim: 'knifeReady', shoot: 'knifeReady', crouchAim: 'crouch', crouchShoot: 'crouch', kneelAim: 'crouch', kneelShoot: 'crouch', aimWalk: 'walk', proneShoot: 'proneAim', reload: 'knifeReady', flame: 'knifeReady' };
@@ -2687,7 +2787,7 @@ function pistolReload(t) {
 }
 const RELOAD_AS = { shotgun: [SHOTGUN_RELOAD, shotgunReload], pistol: [PISTOL_RELOAD, pistolReload] };
 /** Clips a weapon's style leaves alone (they place the weapons themselves, or hold none). */
-const NO_STYLE = { ...CASUALTY, ...MELEE_CLIP, pickupOne: 1, dropPack: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, swim: 1, pickup: 1, drawSecondary: 1, holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, rappel: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1, die: 1 };
+const NO_STYLE = { ...CASUALTY, ...MELEE_CLIP, pickupOne: 1, dropPack: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, swim: 1, pickup: 1, drawSecondary: 1, holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1, die: 1 };
 Object.assign(NO_STYLE, RETREAT, ROPE_DRILL);
 /**
  * The pistol as a sidearm (a holster on the right thigh, ai/loadout.js sidearm 'pistol'): drawn
@@ -2876,7 +2976,7 @@ export function weaponPose(kind, name, t = 0) {
   return (S && !NO_STYLE[name] ? styled(S, name, fn) : fn)(t, t / dur);
 }
 let CLIP_CACHE = null;
-/** The clips (baked once): armed ones by name, unarmed ones as name + '_u', knife ones as name + '_k'. */
+/** The clips (baked once): armed ones by name, unarmed ones as name + '_u', knife ones as name + '_k', the sword's (moving) as name + '_s'. */
 export function operatorClips() {
   if (CLIP_CACHE) return CLIP_CACHE;
   const c = {};
@@ -2885,6 +2985,7 @@ export function operatorClips() {
     if (k === 'swim') c.swim_u = c.swim;
     else if (!UNARMED_AS[k] && !NO_UNARMED[k]) c[k + '_u'] = makeClip(k + '_u', CLIPS[k][0], unarm(k, CLIPS[k][1]));
     if (!KNIFE_AS[k] && !NO_UNARMED[k]) c[k + '_k'] = makeClip(k + '_k', CLIPS[k][0], knifeAs(k, CLIPS[k][1]));
+    if (SWORD_MOVES[k]) c[k + '_s'] = makeClip(k + '_s', CLIPS[k][0], swordAs(k, CLIPS[k][1]));
   }
   CLIP_CACHE = c;
   for (const k in c) BASE_CLIPS.add(c[k]);
@@ -3958,6 +4059,12 @@ export class OperatorFigure {
    * the knife out or empty-handed after putting a weapon away (weapon 'knife' or 'none').
    */
   clipName(name) {
+    // a sword in his hands (setSword: a knight's, a samurai's): on guard, cuts, moving with it held at the ready
+    if (this.weapon === 'fists' && this.sword && this.sword.userData.kind !== 'bow') {
+      const n = SWORD_AS[name] ?? name;
+      if (SWORD_MOVES[n]) return n + '_s';
+      if (n !== name || /^sword/.test(n)) return n;
+    }
     if (NO_UNARMED[name]) return name;
     if (this.weapon === 'fists') {
       // fists up: the guard for the aimed clips, the hand-to-hand clips themselves, else empty-handed
@@ -4320,14 +4427,11 @@ export class OperatorFigure {
     sec.quaternion.copy(this.A.slungQ);
   }
   /**
-   * A sword in his hands (ai/loadout.js PRIMARY .sword: 'longsword' a knight's, 'katana' a
-   * samurai's; null: none): held as the knife is (the grip in the right fist, the blade out of the
-   * top of it), a two-handed grip's length of hilt below.
-   */
-  /**
    * His looks as designed in the Rig (ai/agents.js LOOKS): his clothing's colour over the camouflage
    * (and how much), his skin's tone, his hair (short, long, a ponytail, a beard) and its colour,
    * tattoos on his forearms, chains across his chest, a rope coiled over his shoulder. null: none.
+   * The clothing's colour only when it is asked for (outfitAmount > 0): else what he is deployed
+   * as keeps its own (a knight's tabard: setOutfit), so call it after setOutfit.
    */
   setLooks(L) {
     for (const o of this.looksParts ?? []) o.parent?.remove(o);
@@ -4339,7 +4443,8 @@ export class OperatorFigure {
       const v = parseInt(m[1], 16);
       return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
     };
-    if (U.uCloth) U.uCloth.value = L ? [...hex(L.outfit, [0.36, 0.39, 0.28]), L.outfitAmount ?? 0] : [0.5, 0.5, 0.5, 0];
+    if (U.uCloth) U.uCloth.value = L?.outfitAmount > 0 ? [...hex(L.outfit, [0.36, 0.39, 0.28]), L.outfitAmount] : (this.outfitCloth ?? [0.5, 0.5, 0.5, 0]).slice();
+    this.looks = L ?? null;
     const SKIN = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] };
     if (U.uSkin) U.uSkin.value = L && SKIN[L.skin] ? [...SKIN[L.skin], 1] : [0, 0, 0, 0];
     if (U.uTattoo) U.uTattoo.value = L?.tattoos ? 1 : 0;
@@ -4393,6 +4498,11 @@ export class OperatorFigure {
     return this;
   }
 
+  /**
+   * A sword in his hands (ai/loadout.js PRIMARY .sword: 'longsword' a knight's, 'katana' a
+   * samurai's; null: none): held as the knife is (the grip in the right fist, the blade out of the
+   * top of it), a two-handed grip's length of hilt below.
+   */
   setSword(kind = null) {
     if (this.sword?.userData.kind === kind) return this;
     if (this.sword) {
@@ -5034,7 +5144,9 @@ export class OperatorFigure {
   setOutfit(o = null) {
     const id = o?.id ?? 'soldier';
     const u = this.mat?.userData?.uCloth;
-    if (u) u.value = o?.cloth ? [...o.cloth, o.mix ?? 1] : [0.5, 0.5, 0.5, 0];
+    // (its own cloth kept: his looks' clothing colour, when he has none, gives this back)
+    this.outfitCloth = o?.cloth ? [...o.cloth, o.mix ?? 1] : [0.5, 0.5, 0.5, 0];
+    if (u) u.value = this.looks?.outfitAmount > 0 ? u.value : this.outfitCloth.slice();
     const P = (this.outfitParts ??= {});
     if (id !== 'soldier' && !P[id]) P[id] = this.buildOutfit(id, o);
     for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === id;
