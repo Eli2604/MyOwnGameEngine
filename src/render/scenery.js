@@ -227,6 +227,7 @@ export class PlaceScenery {
         // (frozen: shaded once, not twice a second; no shadows from a place you are not in)
         ob.trees.frozen = true;
         ob.trees.castShadows = false;
+        ob.trees.grassCell = 48;
         ob.trees.setWorld(w);
         w.geomVersion = v;
         yield;

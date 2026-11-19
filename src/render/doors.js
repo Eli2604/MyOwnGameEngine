@@ -60,7 +60,7 @@ function woodTexture() {
 }
 
 /** The size (m) of the cells the shut doors standing in one are drawn together in (DoorRenderer.batch). */
-export const DOOR_CELL = 48;
+export const DOOR_CELL = 96;
 /** A layer no camera draws: a batched door's own meshes there, still found by a click. */
 export const HIDDEN_LAYER = 30;
 const WHITE = new THREE.Color(1, 1, 1);
@@ -100,7 +100,7 @@ export class DoorRenderer {
   }
 
   /**
-   * The doors that stand shut and whole drawn together: per cell of DOOR_CELL m and per kind of
+   * The doors that stand shut and whole drawn together: per cell of DOOR_CELL m (96) and per kind of
    * material, one mesh of all of them (each door's colour in its vertices). A city's hundreds of
    * doors were each a few draws (forty, before their parts were merged), twice over with the sun's
    * shadow. A door that opens, chars, loses its glass or goes leaves its batch (its vertices

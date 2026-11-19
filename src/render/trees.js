@@ -470,11 +470,13 @@ export class TreeRenderer {
     this.batches = batchTrees(this, this.items);
     const grass = [];
     for (let k = 0; k < world.solidCount; k++) if (MATERIALS[world.mat[world.solids[k]]].name === 'grass') grass.push(world.solids[k]);
-    // (in chunks of 12 m, each culled when out of the view: one mesh of all of it drew every tuft every frame)
+    // (in chunks of 12 m, each culled when out of the view: one mesh of all of it drew every tuft every frame;
+    // a place you are not in, render/scenery.js, in chunks of 48 m: fewer draws, its grass seen as a whole)
     const chunks = new Map();
     for (const i of grass) {
       const [x, , z] = world.coords(i);
-      const key = Math.floor((x * world.h) / 12) + ',' + Math.floor((z * world.h) / 12);
+      const C = this.grassCell ?? 12;
+      const key = Math.floor((x * world.h) / C) + ',' + Math.floor((z * world.h) / C);
       (chunks.get(key) ?? chunks.set(key, []).get(key)).push(i);
     }
     for (const list of chunks.values()) this.items.push(this.buildGrass(world, list));
