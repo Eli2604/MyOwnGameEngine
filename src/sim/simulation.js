@@ -34,7 +34,7 @@ import { stepBatteries } from './batteries.js';
 import { stepStirrers } from './stirrers.js';
 import { stepRivers } from './river.js';
 import { stepProjectiles, stepGasPipes, explode } from './explosions.js';
-import { updateActivity } from './activity.js';
+import { updateActivity, solidAtRest } from './activity.js';
 import { stepWounds } from './wounds.js';
 import { stepVolcanoes } from './volcano.js';
 import { stepSprinklers, stepWater, stepFlood, stepLeaks, waterDamage } from './water.js';
@@ -85,6 +85,12 @@ const MAX_TEMP = 3000;
 /** 0..1 how freely a flame can burn at oxygen mass fraction o (0 below ~15 % by volume). */
 /** The masonry materials (structure: it cannot hang), made once. */
 let MASONRY_MATS = null;
+let GRANULAR = null;
+/** Per material: granular (sand, gravel: it trickles), as a typed lookup for the per-voxel scans. */
+function granularOf() {
+  if (!GRANULAR || GRANULAR.length !== MATERIALS.length) GRANULAR = Uint8Array.from(MATERIALS, (m) => (m?.granular ? 1 : 0));
+  return GRANULAR;
+}
 
 export function oxygenFactor(o) {
   const f = (o - 0.135) / (O2_AIR - 0.135);
@@ -512,7 +518,7 @@ export class Simulation {
             // into the house); foliage, grass and loose fuel let part of it through
             const intercept = y === 0 || M.burnTime === 0 ? 1 : 0.45;
             const take = water * intercept;
-            this.addWater(i, take);
+            this.rainOn(i, take);
             water -= take;
           }
         }
@@ -644,6 +650,36 @@ export class Simulation {
     const w = this.world;
     if (!w.waterIn[i]) w.waterList.push(i);
     w.waterIn[i] += m;
+  }
+
+  /**
+   * Rain on voxel i (m kg this step). On a solid at rest (sim/activity.js solidAtRest: at the air's
+   * temperature, not burning) it does what solidPassB would do with it there: it soaks in as far
+   * as the material takes it, wets the surface, the rest runs off (puddles) — at once, without
+   * waking its block (which kept every block in the rain awake, and with rain over the whole world
+   * all of them). Anything else gets it as water arriving (solidPassB: boiling off, cooling, quenching).
+   */
+  rainOn(i, m) {
+    const w = this.world;
+    if (w.waterIn[i] > 0 || !solidAtRest(w, i)) return this.addWater(i, m);
+    const M = MATERIALS[w.mat[i]];
+    const rest = m * (M.waterReach ?? 1);
+    if (!(rest > 0)) return;
+    const massFrac = M.combustible ? M.residue + (1 - M.residue) * w.fuel[i] : 1;
+    const dry = M.density * w.dens[i] * w.h ** 3 * (massFrac > 0.05 ? massFrac : 0.05);
+    const mo = w.moist[i];
+    const take = Math.min(rest, Math.max(0, (M.maxMoisture - mo) * dry));
+    w.moist[i] = mo + take / dry;
+    if (w.moist[i] > 0) w.wetSkin[i] = 1;
+    if (rest - take > 0) {
+      const { nx } = w;
+      const x = i % nx;
+      const r = (i - x) / nx;
+      const y = r % w.ny;
+      const c = x + nx * ((r - y) / w.ny);
+      w.runoff[c] += rest - take;
+      (w.runoffY ??= new Int16Array(nx * w.nz))[c] = y;
+    }
   }
 
   /** Evaporate water mass m (kg) in air cell a if it is hot: cooling, steam, weaker flames. */
@@ -1677,12 +1713,18 @@ export class Simulation {
 
     // Pieces that broke loose fall under gravity as real fragments (with speed, so
     // their impact counts); a very large collapse still slides down cell by cell.
+    // (one look at every solid's flags: most steps nothing falls, flows or trickles, and the
+    // second look for what moves is not needed)
+    const G = granularOf();
+    let anyMove = false;
     {
       let loose = [];
       for (let k = 0; k < n; k++) {
         const i = solids[k];
         const f = flags[i];
-        if (f & F_FALLING && !(f & F_LIQUID) && !MATERIALS[mat[i]].granular) loose.push(i);
+        if (!(f & (F_FALLING | F_LIQUID)) && !G[mat[i]]) continue;
+        anyMove = true;
+        if (f & F_FALLING && !(f & F_LIQUID) && !G[mat[i]]) loose.push(i);
       }
       // (in a weightless zone a piece knocked loose stays where it is: it floats: sim/gravity.js)
       if (loose.length && w.gravityZones) {
@@ -1730,6 +1772,7 @@ export class Simulation {
     }
 
     if (this.paneOut?.length) {
+      anyMove = true;
       for (const i of this.paneOut) {
         // (a window's pane cracked by the heat: it breaks as its glass does)
         const win = w.windowVox?.get(i);
@@ -1742,14 +1785,14 @@ export class Simulation {
     const movers = this.movers;
     const seaMask = w.seaMask; // cells that are open sea (water must not leave the hull there)
     movers.length = 0;
-    for (let k = 0; k < n; k++) {
+    for (let k = 0; anyMove && k < n; k++) {
       const i = solids[k];
       const f = flags[i];
       // (a sealed vessel's contents stay in it: the vessel model holds them, sim/vessels.js; a leak
       // or a burst clears their tag and they run. At coarse voxels a thin tank's shell does not
       // always close round them: a 0.5 m truck's tank is one layer of petrol, no floor under it)
       if (f & F_LIQUID && !(f & F_FALLING) && w.vesselTag[i] < 0) continue;
-      if (f & (F_FALLING | F_LIQUID) || MATERIALS[mat[i]].granular) movers.push(k);
+      if (f & (F_FALLING | F_LIQUID) || G[mat[i]]) movers.push(k);
     }
     if (!movers.length) {
       this.stats.falling = 0;
@@ -1837,9 +1880,10 @@ export class Simulation {
     const queue = this.queue;
     let qh = 0;
     let qt = 0;
+    const G = granularOf();
     const structural = (i) => {
       const m = mat[i];
-      return m !== 0 && !(flags[i] & (F_LIQUID | F_FALLING)) && !MATERIALS[m].granular;
+      return m !== 0 && !(flags[i] & (F_LIQUID | F_FALLING)) && !G[m];
     };
     // laid masonry (stone, ashlar, brick: no mortar holds it up from above) cannot hang: it is held
     // from below or beside, never from what is over it; a column whose foot is blown away comes down

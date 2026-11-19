@@ -136,6 +136,29 @@ function cpuStep({ sim, w, W, D, dt }) {
   return out;
 }
 
+/** The cells whose advected copy the CPU step writes (awake, or a face neighbour of one); null: all. */
+function advectedCells(w) {
+  const aw = w.airAwake;
+  if (!aw) return null;
+  const { anx, any, anz } = w;
+  const sxy = anx * any;
+  const used = new Uint8Array(w.NA);
+  for (let a = 0; a < w.NA; a++) {
+    if (!aw[a]) continue;
+    const ax = a % anx;
+    const ay = ((a - ax) / anx) % any;
+    const az = (a - ax - ay * anx) / sxy;
+    used[a] = 1;
+    if (ax > 0) used[a - 1] = 1;
+    if (ax + 1 < anx) used[a + 1] = 1;
+    if (ay > 0) used[a - anx] = 1;
+    if (ay + 1 < any) used[a + anx] = 1;
+    if (az > 0) used[a - sxy] = 1;
+    if (az + 1 < anz) used[a + sxy] = 1;
+  }
+  return used;
+}
+
 function checkKernels(c) {
   const { w, W, D, dt } = c;
   const cpu = cpuStep(c);
@@ -146,7 +169,11 @@ function checkKernels(c) {
   emuVelocity(P, b);
   for (const k of ['vx', 'vy', 'vz']) close(`velocity ${k}`, field(F[k.toUpperCase()]), cpu[k], { atol: ATOL[k] });
   emuAdvect(P, b);
-  for (let k = 0; k < N_ADVECTED; k++) close(`advect ${FIELD_NAMES[k]}`, b.tmp.subarray(k * NA, (k + 1) * NA), cpu[ADV_TMP[k]], { atol: ATOL[FIELD_NAMES[k]] });
+  // (the CPU fills its advected copies only where the mixing reads them: the awake cells and the
+  // sleeping ones next to them, sim/air.js; the rest are scratch)
+  const used = advectedCells(w);
+  const only = (a) => (used ? a.map((v, i) => (used[i] ? v : 0)) : a);
+  for (let k = 0; k < N_ADVECTED; k++) close(`advect ${FIELD_NAMES[k]}`, only(b.tmp.subarray(k * NA, (k + 1) * NA)), only(cpu[ADV_TMP[k]]), { atol: ATOL[FIELD_NAMES[k]] });
   emuMixHeat(P, b);
   for (const pass of RAD_PASSES) emuRadiationPass(P, b, pass);
   const before = snap(w);
