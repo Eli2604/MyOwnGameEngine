@@ -12,6 +12,8 @@ import { lod, updateEvery } from './lod.js';
 import { FlashlightPool } from './flashlights.js';
 import { PhysicsWorld as RigidWorld, VoxelGridCollider } from '../physics/index.js';
 import { FigureRagdoll, RAGDOLLS } from '../operator/ragdoll.js';
+import { FigurePool } from './figurePool.js';
+import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
 
 /**
  * The soldiers' level of detail (render/lod.js), by their size on the screen (radius ~0.9 m):
@@ -90,6 +92,28 @@ function lodBefore(f, e, k) {
   // the animation: every frame near, less often further off or out of view (staggered)
   const every = f.lodState.inView ? updateEvery(lv, FIGURE_LOD.rates) : FIGURE_LOD.rates.at(-1);
   return every <= 1 || (lod.frame + k) % every === 0;
+}
+
+/**
+ * A pooled figure made over for someone else (render/figurePool.js): what it kept of the last one
+ * it drew (his speed, his looks, outfit and kit as shown, his stains, the squad AI's state, a
+ * clip under way) forgotten, so the next update draws him as a new figure would.
+ */
+const NOT_YET = Symbol('not yet');
+export function resetFigure(f) {
+  f.prev = null;
+  f.speed = 0;
+  f.slope = 0;
+  f.looksOf = NOT_YET;
+  f.outfitShown = null;
+  f.kitShown = null;
+  f.stainsSeen = 0;
+  f.aiState = null;
+  f.animT = f.rollT = f.previewT = undefined;
+  f.lodDt = 0;
+  f.group.visible = true;
+  f.play?.('idle', { restart: true, fade: 0 });
+  return f;
 }
 
 /** After it: the small parts hidden away from full detail. */
@@ -456,14 +480,26 @@ export class EnemyRenderer {
     for (const f of this.figures) f.g.visible = false;
     if (this.opWorld !== world) {
       // a new scene: new figures and physics
-      for (const f of this.ops ?? []) {
-        f.ragdoll?.dispose();
-        f.ragdoll = null;
-        f.dispose();
-      }
+      this.pool?.clear();
+      // the figures: built a few a frame, the nearest first, and given back for reuse (render/figurePool.js)
+      this.pool = new FigurePool({
+        build: (e, loadout) => this.buildOperator(loadout),
+        reset: (f) => resetFigure(f),
+        hide: (f) => {
+          f.ragdoll?.dispose();
+          f.ragdoll = null;
+          f.group.visible = false;
+        },
+        reusable: (f) => f.armed !== false && !f.droneStage,
+        dispose: (f) => {
+          f.ragdoll?.dispose();
+          f.ragdoll = null;
+          this.scene.remove(f.group);
+          f.dispose();
+        },
+      });
       // the dead go limp: ragdolls (physics/ragdoll.js) on the world's voxels, drawn only (the sim keeps its own body)
       this.ragWorld = new RigidWorld({ collider: VoxelGridCollider.fromWorld(world), substeps: 3 });
-      this.ops = [];
       this.opWorld = world;
       this.seenEvents = world.events.length;
       this.physics = new PhysicsWorld({
@@ -475,27 +511,26 @@ export class EnemyRenderer {
       });
       this.viz ??= new SquadViz(this.scene);
     }
-    while (this.ops.length < list.length) {
-      const f = new OperatorFigure(this.op, { zones: false, loadout: list[this.ops.length]?.loadout });
-      f.autoFlash = false;
-      prepareLod(f);
-      this.scene.add(f.group);
-      this.ops.push(f);
-    }
+    // who has a figure; those still waiting for theirs drawn as the far crowd is (render/crowdFigures.js)
+    const cam = lod.cam;
+    const { waiting } = this.pool.assign(list, cam ? (e) => Math.hypot(e.p[0] - cam[0], e.p[1] - cam[1], e.p[2] - cam[2]) : null);
     list.forEach((e, k) => {
-      this.driveOperator(this.ops[k], e, world, time, dt, k);
+      const f = this.pool.of(e);
+      if (!f) return;
+      this.driveOperator(f, e, world, time, dt, k);
       // the mud on him (sim/mud.js): boots, legs, body, how wet
-      const u = this.ops[k].mat?.userData.uMud;
+      const u = f.mat?.userData.uMud;
       if (u && (e.mud || u.value[0] + u.value[1] + u.value[2] > 0)) {
         const M = e.mud ?? { boots: 0, legs: 0, body: 0, wet: 1 };
         u.value = [M.boots, M.legs, M.body, M.wet];
       }
     });
+    this.standIns(waiting, time);
     // weapon lights and hand torches: the pool's few spot lights to the ones that matter most
     this.flashPool ??= new FlashlightPool(this.scene);
-    this.flashPool.update(list.map((e, k) => {
-      const f = this.ops[k];
-      const s = f.group.visible && !e.dead ? f.lightSource() : null;
+    this.flashPool.update(list.map((e) => {
+      const f = this.pool.of(e);
+      const s = f && f.group.visible && !e.dead ? f.lightSource() : null;
       if (s) s.key = f;
       return s;
     }));
@@ -518,6 +553,39 @@ export class EnemyRenderer {
       }
     }
     if (this.flashLight) this.flashLight.intensity = time < (this.flashUntil ?? 0) ? 4000 : 0;
+  }
+
+  /** A new full figure (the costly part: render/figurePool.js keeps it within a budget). */
+  buildOperator(loadout) {
+    const f = new OperatorFigure(this.op, { zones: false, loadout });
+    f.autoFlash = false;
+    prepareLod(f);
+    this.scene.add(f.group);
+    return f;
+  }
+
+  /**
+   * Those whose figure is not built yet: the instanced low-poly human (render/crowdFigures.js),
+   * in their outfit's colours, walking or standing, until it is.
+   */
+  standIns(list, time) {
+    if (!list.length && !this.crowd) return;
+    if (!this.crowd) {
+      this.crowd = new CrowdFigures(256);
+      this.scene.add(this.crowd.mesh);
+    }
+    const C = this.crowd;
+    const looks = (this.standInLooks ??= new WeakMap());
+    C.begin();
+    for (const e of list) {
+      if (e.devoured || e.held) continue;
+      let look = looks.get(e);
+      if (!look) looks.set(e, (look = figureLook({ ...e, outfit: e.outfit ?? archetypeOf(e).outfit })));
+      C.add(e.p[0], e.p[1], e.p[2], e.yaw ?? 0, look, {
+        speed: e.moving ? Math.max(1, e.speed ?? 1.4) : 0, run: e.state === 'flee', down: !!e.dead, seed: seedOf(e.name ?? e.id),
+      });
+    }
+    C.end(time);
   }
 
   driveOperator(f, e, world, time, dt, k) {
