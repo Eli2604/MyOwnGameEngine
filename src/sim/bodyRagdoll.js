@@ -171,11 +171,23 @@ function carHull(pw, c, o = {}) {
     // crushed (sim/crashDeform.js crushAll: the bonnet stoved in and buckled, the pillars pushed
     // back): the box's points, three slices along it, moved as the body's are; their hull
     const pts = [];
+    let moved = 0;
     for (const sx of [-1, -1 / 3, 1 / 3, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
       const p = qrot([0, 0, 0], q, [sx * b.h[0], sy * b.h[1], sz * b.h[2]]);
-      pts.push(crushAll([b.c[0] + p[0], b.c[1] + p[1], b.c[2] + p[2]], hits, dims));
+      const o = [b.c[0] + p[0], b.c[1] + p[1], b.c[2] + p[2]];
+      const x = crushAll(o, hits, dims);
+      moved = Math.max(moved, Math.hypot(x[0] - o[0], x[1] - o[1], x[2] - o[2]));
+      pts.push(x);
     }
-    return { shape: new ConvexHull(pts), pos: [0, 0, 0] };
+    if (moved < 0.005) return { shape: new Box(...b.h), pos: b.c, quat: q }; // (clear of the crush)
+    try {
+      const shape = new ConvexHull(pts);
+      if (shape.massProps(1000).volume > 1e-5) return { shape, pos: [0, 0, 0] };
+    } catch {
+      // (flattened past a hull: the box where its middle went)
+    }
+    const m = crushAll(b.c, hits, dims);
+    return { shape: new Box(...b.h.map((x) => Math.max(0.02, x * 0.6))), pos: m, quat: q };
   });
   const hull = pw.createBody({ type: 'kinematic', shape: new Compound(kids), position: [c.x, c.y ?? 0, c.z], quaternion: carQuat(c), material: 'steel', userData: { car: c.id ?? c.label ?? 'car' } });
   hull.setPose([c.x, c.y ?? 0, c.z], carQuat(c));
