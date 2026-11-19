@@ -194,3 +194,22 @@ test('the cab: you drive the train (power, brake), the train protection stops it
 function await_fromBody() {
   return { fromBody: (b, lx, ly, lz) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw); return [b.origin[0] + c * lx + s * lz, b.origin[1] + ly, b.origin[2] - s * lx + c * lz]; } };
 }
+
+test('the boards redraw when what they show changes (Boarding, Doors closing, Departed), not every step', () => {
+  resetRail();
+  const sim = placeSim(CITY, 10 + 58 / 60);
+  attachRail(sim, 'city', CITY.origin);
+  const R = sim.world.rail;
+  const seen = [];
+  let rev = R.boardsRev, bumps = 0;
+  for (let i = 0; i < 10 * 240; i++) {
+    stepRail(sim, 0.1);
+    if (R.boardsRev !== rev) {
+      rev = R.boardsRev;
+      bumps++;
+      seen.push(R.departures.find((q) => q.city === 'city')?.status);
+    }
+  }
+  for (const s of ['Doors closing', 'Departed']) assert.ok(seen.includes(s), `${s} shown (${seen})`);
+  assert.ok(bumps < 20, `redrawn ${bumps} times in 4 minutes`);
+});

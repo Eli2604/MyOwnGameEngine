@@ -32,7 +32,8 @@ import { TRAIN } from '../rail/trainData.js';
  *    0 up .. 1 down) and their flashing lights, the St Andrew's crosses;
  *  - 'train': a unit at a platform (render/railTrain.js), its doors open on the platform's side.
  *
- * update(dt): the clocks' hands, the departure boards (each minute), the signals' lamps, the
+ * update(dt): the clocks' hands, the departure boards (each minute, and when what they show changes:
+ * world.rail.boardsRev), the signals' lamps, the
  * barriers and the crossing's lights.
  */
 
@@ -510,7 +511,7 @@ function drawStation(d, city) {
     d.group.add(L);
     (d.lights ??= []).push(L);
   }
-  let boardT = -1;
+  let boardT = -1, boardRev = -1;
   d.update = () => {
     const t = clockOf(d.world);
     // the clocks' hands
@@ -522,8 +523,11 @@ function drawStation(d, city) {
     }
     // the boards: once a minute
     const minute = Math.floor(t / 60);
-    if (minute !== boardT) {
+    // (and as soon as what they show changes: world.rail.boardsRev, src/rail/aboard.js)
+    const rev = d.world?.rail?.boardsRev ?? 0;
+    if (minute !== boardT || rev !== boardRev) {
       boardT = minute;
+      boardRev = rev;
       for (const b of boards) b.draw(t, d.world);
     }
     // the lamps: on from dusk to dawn

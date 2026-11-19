@@ -41,9 +41,11 @@ export function syncWorld(sim, svc) {
   const lc = svc.lc;
   R.crossings ??= {};
   for (const p of lc.parts) R.crossings[p.id] = { down: lc.k, warning: lc.lights, state: lc.state };
-  // the boards (each few seconds: they are drawn once a minute)
-  if (!(R.boardT > svc.t - 5 && R.boardT <= svc.t)) {
+  // the boards (each second): what they show; its revision bumped only when that changes (the
+  // screens redraw then: render/rail.js; Boarding, Doors closing, Departed, a delay at once)
+  if (!(R.boardT > svc.t - 1 && R.boardT <= svc.t)) {
     R.boardT = svc.t;
+    const was = R.departures;
     R.departures = [];
     for (const city of ['city', 'city2']) {
       const st = STATIONS[city];
@@ -56,6 +58,11 @@ export function syncWorld(sim, svc) {
         R.departures.push({ time, to: q.to, platform: q.platform, status: q.status, station: st.id, city, no: q.no, late: q.late });
       }
     }
+    const sig = R.departures.map((q) => q.no + q.status + q.platform).join();
+    if (!was || sig !== R.boardsSig) {
+      R.boardsSig = sig;
+      R.boardsRev = (R.boardsRev ?? 0) + 1;
+    } else R.departures = was;
   }
   // the cars' walk bodies and seats (those in or near the place)
   const size = w.size;
