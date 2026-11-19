@@ -1,6 +1,6 @@
 # Impacts, rigid bodies, floating and sound
 
-Forces and damage, blasts, sound synthesised from the physics, floating by Archimedes, and the rigid-body engine with its ragdolls.
+Forces and damage, blasts, sound synthesised from the physics, floating by Archimedes, and the rigid-body engine: in the voxel world, furniture as bodies (falling, pushed, breaking, burning and spreading its fire), and ragdolls (a man thrown out of a car a ragdoll in the sim).
 
 ## Impacts: force, damage, shockwaves
 
@@ -363,7 +363,9 @@ the simulation's rigid-body world (`initFurniture`, turning `sim.rigid` on), bef
 - **Fire, coupled through the air grid**: each combustible part keeps its own surface temperature,
   fuel and char. Where the part is now (the body's pose: the fire moves with it) up to three points
   along its longest side read their air cells: the gas temperature (in a flame, the flame's: up to
-  ~900 °C) and the near (blurred) radiation field. What heats its exposed surface, per m²:
+  ~900 °C) and the near (blurred) radiation field. Where the air cell is half floor (a floor of
+  thin boards, half in the room below) it reads the cell over it, this room's air. What heats its
+  exposed surface, per m²:
   - **convection** from the gas round it, 12 W/m²K (the hot layer, once it is down to the part,
     heats it this way too);
   - **the flames' radiation**, by distance and view: every flame of the fire (the voxel fire's and
@@ -464,11 +466,18 @@ moved to the pose he is in when he goes limp. `soldierRagdollSpec(rest)` maps th
 from the animation to the ragdoll in 0.3 s; the bones without a part (chest, head, hands, feet)
 go limp to their rest pose. `render/enemies.js` does this for every soldier who dies (guards and
 squads; not while held by the dragon, on a rope or aboard a helicopter) and for a man thrown alive
-(out through a windscreen, by a throw, a climber come off the rock: `m.limp`); the ragdolls live in
+(by a throw, a rider off his bike, a climber come off the rock: `m.limp`); the ragdolls live in
 a render-side world on the voxel grid (`RAGDOLLS.on`). A body the sim throws (ai/thrown.js) is
 where the sim has it: the ragdoll gives the limbs, its hips are put each frame on the thrown
-body's (`m.thrown.c`), so the drawn man does not stay behind on the drawn world's voxels (on a
-car's bonnet) while the sim has him land metres on.
+body's (`m.thrown.c`), so the drawn man does not stay behind on the drawn world's voxels while the
+sim has him land metres on.
+
+**Thrown out of a car** (sim/bodyRagdoll.js) the body is a ragdoll in the simulation itself, not
+the render side's: `throwBody` builds the rig's ragdoll (`humanRagdollSpec`, 80 kg, 4 substeps of
+1/60 s) in a physics world of the sim's, the car's cabin a kinematic hull shaped by its crush, and
+each contact is a blow on the part that takes it (sim/injury.js). Its bones (`m.body.bones`) are
+what is drawn: `simBones` → `applyBones` on the sculpted figure, `posePlain` on a stand-in. The
+crash, the glass and the injuries are in [Vehicles: the people in a crash](vehicles.md#the-people-in-a-crash).
 
 **The dragon** (`physics/dragonRagdoll.js`): `dragonRagdollSpec(d)` builds it straight and level
 from its body plan (`ai/dragon.js` PLAN, bodyRadius) and size: the spine in capsules as thick as
