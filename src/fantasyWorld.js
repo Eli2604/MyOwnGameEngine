@@ -157,10 +157,6 @@ function villagePlace() {
   const P = VILLAGE;
   const house = (x, z, params, rotation = 0) => at(P, x, z, { type: 'villageHouse', params, rotation });
   const prop = (x, z, kind, params = {}, rotation = 0) => at(P, x, z, { type: 'villageProp', params: { kind, ...params }, rotation });
-  const cobbles = (pts, half, seed) => {
-    const [ox, oz] = pts[0];
-    return prop(ox, oz, 'cobbles', { pts: pts.map(([x, z]) => [x - ox, z - oz]), half, seed });
-  };
   return {
     name: 'Harbour village',
     label: 'Harbour village (landing stage)',
@@ -196,9 +192,6 @@ function villagePlace() {
       prop(81.2, 55.2, 'lantern', { seed: 17 }, 180),
       prop(92.0, 59.0, 'lantern', { seed: 18 }),
       prop(86.9, 64.9, 'lantern', { seed: 19 }, 90),
-      // the cobbled road through the square and the lane up to the smithy (worn, dirt between)
-      cobbles([[70.3, 56], [82, 57], [96, 60], [101.5, 60.4]], 1.05, 1),
-      cobbles([[82, 56], [82, 48.3]], 0.85, 2),
       at(P, 97, 51, { type: 'grass', params: { width: 2.2, depth: 1.6, height: 0.9, density: 0.9, moisture: 0.1, clearRadius: 0 } }),
       at(P, 72.5, 64, { type: 'tree', params: { species: 'oak', height: 6.5, crownRadius: 2.6, seed: 21 } }),
       at(P, 99, 54, { type: 'tree', params: { species: 'willow', height: 5.5, crownRadius: 2.2, seed: 22 } }),

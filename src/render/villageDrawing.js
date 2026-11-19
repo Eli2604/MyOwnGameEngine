@@ -48,7 +48,7 @@ const PALETTE = {
   straw: ['thatch', { scale: 0.4, color: [1.05, 1.0, 0.85] }],
   iron: ['iron', { scale: 0.5 }],
   steel: ['steel', { scale: 0.5 }],
-  glass: ['glass', { transparent: false, opacity: 1, color: [0.16, 0.19, 0.2], roughness: 0.2 }],
+  glass: ['glass', { transparent: true, opacity: 0.55, color: [0.6, 0.68, 0.68], roughness: 0.05 }],
   soil: ['soil', { scale: 0.4 }],
   leaf: ['moss', { scale: 0.3, color: [0.6, 0.85, 0.45] }],
   petal: ['cloth', { scale: 0.2, color: [1.4, 1.4, 1.4] }],

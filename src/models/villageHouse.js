@@ -5,7 +5,7 @@
  * chimney stack on one gable, glazed windows with shutters, a plank door on a stone step.
  *
  * Simulated as voxels like any building: stone, plaster, the oak of the frame, floor boards,
- * rafters and the roof's covering (thatch is dry straw: grass), glass, the door (sim/doors.js:
+ * rafters and the roof's covering (thatch is dry straw: kindling, twigs), glass, the door (sim/doors.js:
  * it opens, E) and a little furniture inside (a table, a bench, a bed of straw). The voxels are
  * hidden: the house is drawn by render/villageHouse.js from the same plan (`housePlan`), part by
  * part over its voxels, and follows them as they char, burn away or fall (render/villageDrawing.js).
@@ -15,7 +15,7 @@
  * +x (front, back) or +z (left, right).
  */
 
-const ROOFS = { tiles: 'tiles', shingles: 'shingles', thatch: 'grass' };
+const ROOFS = { tiles: 'tiles', shingles: 'shingles', thatch: 'twigs' }; // (straw: kindling-dry stems; not 'grass', which grows blades: render/grassFur.js)
 const PITCH = { tiles: 44, shingles: 47, thatch: 52 };
 
 /** Seeded numbers for the plan (the same in the model and its drawing). */
@@ -283,7 +283,7 @@ export default {
         { shape: 'box', min: [tx - 0.45, h, -0.3], max: [tx + 0.45, 0.7, 0.3], material: 'wood', density: 0.25, ...hid },
         { shape: 'box', min: [tx - 0.5, h, 0.55], max: [tx + 0.5, 0.45, 0.85], material: 'wood', density: 0.35, ...hid },
         { shape: 'box', min: [-0.9, h, -iz + 0.05], max: [0.9, 0.45, -iz + 0.95], material: 'wood', density: 0.4, ...hid },
-        { shape: 'box', min: [-0.85, 0.45, -iz + 0.1], max: [0.85, 0.62, -iz + 0.9], material: 'grass', moisture: 0.06, color: [0.7, 0.6, 0.38], ...hid },
+        { shape: 'box', min: [-0.85, 0.45, -iz + 0.1], max: [0.85, 0.62, -iz + 0.9], material: 'twigs', moisture: 0.06, color: [0.7, 0.6, 0.38], ...hid },
       );
       ignite = { p: [0, 0.55, -iz + 0.5], radius: 0.35, power: 9000 };
     }

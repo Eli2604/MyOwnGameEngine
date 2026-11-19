@@ -119,7 +119,7 @@ export default {
         }
         cyl([0, wheelR, -W / 2 - 0.2], [0, wheelR, W / 2 + 0.2], 0.05, 'wood');
         if (Lo.load === 'sacks') prims.push({ shape: 'ellipsoid', c: [-0.2, bed + 0.25, 0], r: [0.6, 0.25, 0.4], material: 'fabric', color: [0.7, 0.6, 0.45], ...hid });
-        else prims.push({ shape: 'ellipsoid', c: [0, bed + 0.2, 0], r: [0.8, 0.35, 0.5], material: 'grass', moisture: 0.06, color: [0.72, 0.62, 0.36], ...hid });
+        else prims.push({ shape: 'ellipsoid', c: [0, bed + 0.2, 0], r: [0.8, 0.35, 0.5], material: 'twigs', moisture: 0.06, color: [0.72, 0.62, 0.36], ...hid });
         break;
       }
       case 'well': {
