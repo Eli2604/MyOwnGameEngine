@@ -13,7 +13,8 @@ import { FlashlightPool } from './flashlights.js';
 import { PhysicsWorld as RigidWorld, VoxelGridCollider } from '../physics/index.js';
 import { FigureRagdoll, RAGDOLLS } from '../operator/ragdoll.js';
 import { FigurePool } from './figurePool.js';
-import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
+import { CrowdFigures, CROWD_FIG, figureLook, seedOf } from './crowdFigures.js';
+import { BOARD, SIT_DUCK } from '../sim/occupants.js';
 
 /**
  * The soldiers' level of detail (render/lod.js), by their size on the screen (radius ~0.9 m):
@@ -63,6 +64,65 @@ export function restPose(e) {
 export const SIT_HIPS = 0.47; // m over his root: the seat (sim/acts.js puts the root 0.47 m under it)
 
 export const carSeated = (e) => !!(e.inCar && !e.inCar.bk && CAR_WORK[e.anim] && !e.boarding && !e.dead && !e.ejected && !e.held);
+
+/**
+ * A man in a car's seat, or getting into it, as the figures that are not the sculpted one draw him
+ * (the plain guard below, the crowd's stand-in: what is seen until the sculpted figures have
+ * loaded, a minute in a slow browser): { k, lean } — how far down into the sitting pose he is (0
+ * standing at the door, 1 seated: his hips on the cushion) and how far his back leans against the
+ * seat back (rad: a man upright in a car seat is taller than its roof is high), or null. Getting
+ * in (sim/occupants.js stepBoarding): standing while he walks up and opens the door, down into the
+ * seat over the duck at the door (SIT_DUCK of the sit), then seated as he goes in and pulls it
+ * shut. (Before, these figures stood in the seat: their head out through the roof.)
+ */
+export const CAR_LEAN = 0.3;
+export function carRest(e) {
+  if (!e || e.dead || e.held || e.ejected || e.body) return null;
+  const B = e.boarding;
+  if (B && !e.inCar) {
+    if (B.phase !== 'sit') return null;
+    const u = (B.t - BOARD.reach - BOARD.open) / (BOARD.sit * SIT_DUCK);
+    const k = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+    return { k, lean: CAR_LEAN * k };
+  }
+  if (e.inCar?.seats && !e.inCar.bk) return { k: 1, lean: CAR_LEAN };
+  return null;
+}
+/**
+ * The plain figure posed as a ragdoll the sim has (sim/bodyRagdoll.js m.body.bones: each part's
+ * bone frame in the world, { p, q }; identity is the rig's rest pose, as the plain figure's own is
+ * near enough): his hips where its pelvis is, every part turned as its body is, from its parent's.
+ */
+const _pq0 = new THREE.Quaternion(), _pq1 = new THREE.Quaternion();
+const rel = (o, parent, child) => {
+  if (!parent || !child) return;
+  _pq0.set(parent.q[0], parent.q[1], parent.q[2], parent.q[3]).invert();
+  o.quaternion.copy(_pq0.multiply(_pq1.set(child.q[0], child.q[1], child.q[2], child.q[3])));
+};
+export function posePlain(f, B) {
+  f.g.position.set(0, 0, 0);
+  f.g.rotation.set(0, 0, 0);
+  f.hips.position.set(B.hips.p[0], B.hips.p[1], B.hips.p[2]);
+  f.hips.quaternion.set(B.hips.q[0], B.hips.q[1], B.hips.q[2], B.hips.q[3]);
+  rel(f.torso, B.hips, B.spine);
+  rel(f.head, B.spine, B.neck);
+  // (the plain figure's left limbs are on its -x side: the rig's right ones)
+  for (const [p, s] of [['L', 'R'], ['R', 'L']]) {
+    const leg = f['leg' + p], arm = f['arm' + p];
+    rel(leg.upper, B.hips, B['thigh' + s]);
+    rel(leg.lower, B['thigh' + s], B['shin' + s]);
+    leg.foot.rotation.set(0, 0, 0);
+    rel(arm.upper, B.spine, B['upperArm' + s]);
+    rel(arm.lower, B['upperArm' + s], B['foreArm' + s]);
+  }
+  f.torch.visible = false;
+}
+/** A seated stand-in turned with his car (its pitch and roll too), as the sculpted figure is. */
+function carTurn(g, e) {
+  const c = e.inCar;
+  if (!c?.seats || c.yaw == null) return;
+  g.quaternion.setFromEuler(_carE.set(c.roll ?? 0, c.yaw, c.pitch ?? 0, 'YZX')).multiply(_tiltQ.setFromAxisAngle(_Y, Math.PI / 2));
+}
 
 function prepareLod(f) {
   f.autoDetail = false; // (the level of detail below decides, not the distance in onBeforeRender)
@@ -625,9 +685,22 @@ export class EnemyRenderer {
       // (in bed: lying along it, his hips where his root is; sitting: down on the seat's height)
       const rest = restPose(e);
       const yw = e.yaw ?? 0;
+      const seed = seedOf(e.name ?? e.id);
+      // a body the sim throws as a ragdoll (sim/bodyRagdoll.js): lying along his torso where it is
+      if (e.body?.bones) {
+        const B = e.body.bones;
+        C.add(B.hips.p[0], B.hips.p[1], B.hips.p[2], yw, look, { quat: B.spine.q, pivot: CROWD_FIG.hip, seed });
+        continue;
+      }
+      // in a car's seat or getting into it: sitting, leaning back against the seat back
+      const car = carRest(e);
+      if (car) {
+        C.add(e.p[0], e.p[1], e.p[2], yw, look, { sit: car.k, lean: car.lean + 0.05 * car.k, seed });
+        continue;
+      }
       const px = rest === 'lie' ? e.p[0] + Math.sin(yw) * 0.9 : e.p[0], pz = rest === 'lie' ? e.p[2] + Math.cos(yw) * 0.9 : e.p[2];
-      C.add(px, e.p[1] + (rest === 'sit' ? 0.25 : 0), pz, yw, look, {
-        speed: e.moving && !rest ? Math.max(1, e.speed ?? 1.4) : 0, run: e.state === 'flee', down: !!e.dead || rest === 'lie', seed: seedOf(e.name ?? e.id),
+      C.add(px, e.p[1], pz, yw, look, {
+        speed: e.moving && !rest ? Math.max(1, e.speed ?? 1.4) : 0, run: e.state === 'flee', down: !!e.dead || rest === 'lie', sit: rest === 'sit' ? 1 : 0, seed,
       });
     }
     C.end(time);
@@ -846,6 +919,13 @@ export class EnemyRenderer {
         f.armR.upper.rotation.set(-1.6 - 0.7 * fl, 0, -0.5);
         return;
       }
+      f.hips.position.set(0, f.hips.position.y, 0);
+      f.hips.rotation.set(0, 0, 0);
+      // a body the sim throws as a ragdoll (sim/bodyRagdoll.js): each part where it is
+      if (e.body?.bones) {
+        posePlain(f, e.body.bones);
+        return;
+      }
       if (e.dead) {
         f.g.rotation.set(-Math.PI / 2, e.yaw ?? 0, 0, 'YXZ');
         f.g.position.y = e.p[1] + 0.16;
@@ -858,6 +938,31 @@ export class EnemyRenderer {
       // at rest on a seat or in bed (until the sculpted figures are loaded these stand in for them):
       // sitting, the hips on the seat, the thighs forward, the shins down, the rifle across his lap;
       // lying on his back along the bed, his hips at his root
+      // in a car's seat, or getting into it: down into the seat by k, his back against the seat back
+      // (the hips on the cushion, the thighs forward, the shins down to the pedals, his hands to the
+      // wheel or his lap, turned with the car)
+      const car = carRest(e);
+      if (car) {
+        const { k, lean } = car;
+        for (const [leg, s] of [[f.legL, 1], [f.legR, -1]]) {
+          leg.upper.rotation.set((-Math.PI / 2 + lean * 0.5) * k, 0, 0.06 * s * k);
+          leg.lower.rotation.set((Math.PI / 2 - 0.2) * k, 0, 0);
+          leg.foot.rotation.set(0, 0, 0);
+        }
+        f.hips.position.y = 0.93 + (SIT_HIPS - 0.93) * k;
+        f.torso.rotation.set(-lean, 0, 0);
+        f.head.rotation.set(lean * 0.8, 0, 0);
+        const drive = e.inCar?.seats?.find((s) => s.who === e)?.drive;
+        for (const [arm, s] of [[f.armL, 1], [f.armR, -1]]) {
+          arm.upper.rotation.set((drive ? -1.1 : -0.55) * k + -0.35 * (1 - k), 0, 0.15 * s);
+          arm.lower.rotation.set((drive ? -0.5 : -0.8) * k + -1.1 * (1 - k), 0, 0);
+        }
+        f.rifle.rotation.set(1.3, -0.2, 0.2);
+        f.rifle.position.set(0.05, 0.24, 0.2);
+        f.torch.visible = false;
+        if (e.inCar) carTurn(f.g, e);
+        return;
+      }
       const rest = restPose(e);
       if (rest) {
         for (const [leg, s] of [[f.legL, 1], [f.legR, -1]]) {

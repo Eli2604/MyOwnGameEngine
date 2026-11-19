@@ -18,7 +18,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
  *   const C = new CrowdFigures(1500); parent.add(C.mesh);
  *   C.begin(); C.add(x, y, z, yaw, look, { speed, run, down, scale, seed }); C.end(time);
  */
-export const CROWD_FIG = { hip: 0.9, shoulder: 1.44, stride: 1.5, walkAmp: 0.42, runAmp: 0.8 };
+export const CROWD_FIG = { hip: 0.9, shoulder: 1.44, stride: 1.5, walkAmp: 0.42, runAmp: 0.8, seatHip: 0.47 };
+/** Seated: the legs' and the arms' swing forward (rad, about the hips and the shoulders). */
+export const CROWD_FIG_SIT = { legs: 1.0, arms: 0.9 };
 
 /** sRGB [r, g, b] (0..1) to the linear values the instances carry. */
 const _c = new THREE.Color();
@@ -27,7 +29,7 @@ const hex = (h) => (_c.set(h), [_c.r, _c.g, _c.b]); // (a '#rrggbb' is sRGB alre
 
 const SKIN = { light: [0.86, 0.69, 0.58], medium: [0.74, 0.55, 0.42], tan: [0.6, 0.42, 0.3], dark: [0.34, 0.23, 0.16] };
 /** Flags of a look: a shield on the left arm; a hood (the head's cover larger, down to the neck). */
-export const FIG_FLAG = { shield: 1, hood: 2 };
+export const FIG_FLAG = { shield: 1, hood: 2, sit: 4 };
 
 /**
  * The look of a person (a city resident, a crowd agent, a world.enemies record): linear colours
@@ -138,15 +140,37 @@ export class CrowdFigures {
 
   /**
    * One figure: at (x, y, z) facing yaw, in its look (figureLook). o: speed (m/s; 0 standing),
-   * run (a longer swing), down (lying), scale (a child: smaller), seed (his phase: who he is).
+   * run (a longer swing), down (lying), scale (a child: smaller), seed (his phase: who he is);
+   * sit (0..1: how far down into a seat: his hips CROWD_FIG.seatHip over (x, y, z) when down in
+   * it, the legs and the arms held forward) and lean (rad: his back against the seat back, about
+   * his hips); or quat ([x, y, z, w]: a body's whole turn, a ragdoll's torso) about the point
+   * `pivot` m up the figure, which is then at (x, y, z).
    */
   add(x, y, z, yaw, look, o = {}) {
     const k = this.n;
     if (k >= this.max) return -1;
     this.n++;
-    const down = !!o.down, sc = o.scale ?? 1;
-    this._e.set(down ? -Math.PI / 2 : 0, yaw, 0);
-    this._q.setFromEuler(this._e);
+    const down = !!o.down, sc = o.scale ?? 1, sit = down || o.quat ? 0 : Math.max(0, Math.min(1, o.sit ?? 0));
+    let pivot = null;
+    if (o.quat) {
+      this._q.set(o.quat[0], o.quat[1], o.quat[2], o.quat[3]);
+      pivot = (o.pivot ?? 0) * sc;
+    } else {
+      this._e.set(down ? -Math.PI / 2 : -(o.lean ?? 0), yaw, 0);
+      this._q.setFromEuler(this._e);
+      // seated: his hip joints (CROWD_FIG.hip up the figure) down to the seat's, the lean about them
+      if (sit > 0 || o.lean) {
+        pivot = CROWD_FIG.hip * sc;
+        y += (CROWD_FIG.hip + (CROWD_FIG.seatHip - CROWD_FIG.hip) * sit) * sc;
+      }
+    }
+    if (pivot != null) {
+      // (the instance's origin: where its point `pivot` up the figure lands at (x, y, z))
+      this._p.set(0, pivot, 0).applyQuaternion(this._q);
+      x -= this._p.x;
+      y -= this._p.y;
+      z -= this._p.z;
+    }
     this._m.compose(this._p.set(x, y + (down ? 0.12 : 0), z), this._q, this._s.set(sc, sc, sc));
     this.mesh.setMatrixAt(k, this._m);
     const c = this.mesh.instanceColor.array, L = this.legs.array, H = this.head.array, S = this.skin.array, W = this.walk.array;
@@ -156,11 +180,12 @@ export class CrowdFigures {
       H[k * 3 + i] = look.head[i];
       S[k * 3 + i] = look.skin[i];
     }
-    const sp = down ? 0 : o.speed ?? 0;
+    const sp = down || sit || o.quat ? 0 : o.speed ?? 0;
     W[k * 4] = ((o.seed ?? k) * 2.399963) % (Math.PI * 2); // (the golden angle: neighbours out of step)
     W[k * 4 + 1] = sp > 0.05 ? (Math.PI * 2 * sp) / (CROWD_FIG.stride * sc) : 0; // a full step cycle each stride
-    W[k * 4 + 2] = sp > 0.05 ? (o.run || sp > 2.4 ? CROWD_FIG.runAmp : CROWD_FIG.walkAmp) : 0;
-    W[k * 4 + 3] = look.flags ?? 0;
+    // (seated: how far down, the legs and the arms held forward by the shader)
+    W[k * 4 + 2] = sit > 0 ? sit : sp > 0.05 ? (o.run || sp > 2.4 ? CROWD_FIG.runAmp : CROWD_FIG.walkAmp) : 0;
+    W[k * 4 + 3] = (look.flags ?? 0) | (sit > 0 ? FIG_FLAG.sit : 0);
     return k;
   }
 
@@ -190,6 +215,12 @@ const CROWD_GLSL = `attribute float aPart; attribute float aZone; attribute vec3
 uniform float uTime;
 // the swing of a part (the legs about the hips, the arms against them about the shoulders), its pivot's height
 vec2 crowdSwing() {
+  // seated (the flag 4): the legs and the arms held forward, by how far down he is (iWalk.z)
+  if (mod(floor(iWalk.w / 4.0), 2.0) > 0.5) {
+    if (aPart > 0.5 && aPart < 2.5) return vec2(${(-CROWD_FIG_SIT.legs).toFixed(2)} * iWalk.z, ${CROWD_FIG.hip.toFixed(2)});
+    if (aPart > 2.5 && aPart < 4.5) return vec2(${(-CROWD_FIG_SIT.arms).toFixed(2)} * iWalk.z, ${CROWD_FIG.shoulder.toFixed(2)});
+    return vec2(0.0);
+  }
   float s = iWalk.z * sin(iWalk.x + uTime * iWalk.y);
   if (aPart > 0.5 && aPart < 1.5) return vec2(s, ${CROWD_FIG.hip.toFixed(2)});
   if (aPart > 1.5 && aPart < 2.5) return vec2(-s, ${CROWD_FIG.hip.toFixed(2)});
