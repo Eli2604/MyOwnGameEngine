@@ -155,7 +155,8 @@ function islandPlace() {
 /** The harbour village on the south coast: where you arrive (its landing stage), the square, the roads out. */
 function villagePlace() {
   const P = VILLAGE;
-  const house = (x, z, params, rotation = 0) => at(P, x, z, { type: 'house', params, rotation });
+  const house = (x, z, params, rotation = 0) => at(P, x, z, { type: 'villageHouse', params, rotation });
+  const prop = (x, z, kind, params = {}, rotation = 0) => at(P, x, z, { type: 'villageProp', params: { kind, ...params }, rotation });
   return {
     name: 'Harbour village',
     label: 'Harbour village (landing stage)',
@@ -168,16 +169,30 @@ function villagePlace() {
       landOf(P),
       // the landing stage out into the bay, a boat round the coast to the dragon island's pier
       { type: 'landingStage', params: { length: 9, sea: SEA_Y - P.origin[1] - P.h, boatTo: 'island', boatLabel: 'Boat: round the coast to the dragon island' }, x: local(P, 86, 0)[0], z: local(P, 0, 66)[1], y: 0 },
-      // houses round the square, either side of the road
-      house(75, 51.5, { width: 5, depth: 4, wallMaterial: 'wood', roofMaterial: 'wood shingles' }),
-      house(91, 51, { width: 6, depth: 5 }),
-      house(77, 62.5, { width: 5, depth: 4, wallMaterial: 'wood', roofMaterial: 'wood shingles' }, 90),
-      house(93, 64, { width: 5.5, depth: 4.5, roofMaterial: 'wood shingles' }),
-      // firewood, a hay pile, barrels at the landing, trees on the square
-      at(P, 85, 52, { type: 'woodPile', params: { arrangement: 'stack', logs: 12, logLength: 1.2, logRadius: 0.1, stones: false, kindling: false }, rotation: 90 }),
+      // houses round the square, either side of the road (models/villageHouse.js: stone or plastered
+      // ground floors, timber-framed upper storeys, tiles, thatch or shingles; drawn modelled)
+      house(75, 51.5, { width: 5.5, depth: 4.25, storeys: 2, ground: 'stone', roof: 'tiles', plasterColor: 'cream', seed: 3 }),
+      house(91, 51, { width: 6, depth: 4.5, storeys: 1, ground: 'stone', roof: 'thatch', plasterColor: 'white', seed: 8 }),
+      house(77, 62.5, { width: 5.5, depth: 4.25, storeys: 2, ground: 'plaster', roof: 'shingles', plasterColor: 'ochre', seed: 5 }, 90),
+      house(93, 64, { width: 5.5, depth: 4.25, storeys: 2, ground: 'timber', roof: 'tiles', plasterColor: 'white', jetty: 0.35, seed: 11 }, 180),
+      // the smith's open forge on the square (his workshop itself: the smithy place, up the lane)
+      prop(85.2, 50.2, 'forge', { seed: 2 }),
+      // the square's furniture: the well, a market stall, a cart, firewood, barrels, crates, sacks, fences, lanterns
+      prop(89.5, 55.2, 'well', { seed: 4 }),
+      prop(94.6, 55.4, 'stall', { seed: 6 }),
+      prop(96.4, 55.2, 'sacks', { count: 3, seed: 7 }, 30),
+      prop(88.0, 61.6, 'cart', { load: 'sacks', seed: 3 }, -20),
+      prop(79.1, 51.3, 'woodpile', { length: 1.8, seed: 5 }, 90),
+      prop(86.7, 52.9, 'barrel', { count: 2, seed: 9 }),
+      prop(84.2, 65.0, 'barrel', { count: 3, seed: 12 }, 20),
+      prop(87.9, 64.7, 'crate', { count: 4, seed: 13 }, -10),
+      prop(83.0, 63.6, 'sacks', { count: 4, seed: 14 }),
+      prop(75.0, 48.7, 'fence', { length: 5, seed: 15 }),
+      prop(72.6, 61.2, 'fence', { length: 4, seed: 16 }, 90),
+      prop(81.2, 55.2, 'lantern', { seed: 17 }, 180),
+      prop(92.0, 59.0, 'lantern', { seed: 18 }),
+      prop(86.9, 64.9, 'lantern', { seed: 19 }, 90),
       at(P, 97, 51, { type: 'grass', params: { width: 2.2, depth: 1.6, height: 0.9, density: 0.9, moisture: 0.1, clearRadius: 0 } }),
-      at(P, 84.6, 65.2, { type: 'scannedProp', params: { asset: 'drum' } }),
-      at(P, 85.3, 65.6, { type: 'scannedProp', params: { asset: 'drum' }, rotation: 40 }),
       at(P, 72.5, 64, { type: 'tree', params: { species: 'oak', height: 6.5, crownRadius: 2.6, seed: 21 } }),
       at(P, 99, 54, { type: 'tree', params: { species: 'willow', height: 5.5, crownRadius: 2.2, seed: 22 } }),
       // the roads out: west to the dragon island, north to the smithy, east up to the castle and along the valley to the forest

@@ -7,6 +7,7 @@ import { ChurchDrawing } from './church.js';
 import { lod } from './lod.js';
 import { campPowerDrawing } from './campPower.js';
 import { pickObject } from './pickThings.js';
+import { VillageDrawing } from './villageDrawing.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
 export const PROP_LOD = [24, 1];
@@ -273,6 +274,12 @@ export class PropsRenderer {
       case 'church': {
         // the gothic church: everything that is more than its voxels (render/church.js)
         const d = new ChurchDrawing(pr.spec, this.world, pr, this.sunDir, this.sunLight);
+        this.drawings.push(d);
+        return d.group;
+      }
+      case 'village': {
+        // the harbour village's houses and props, modelled over their voxels (render/villageDrawing.js)
+        const d = new VillageDrawing(pr, this.world);
         this.drawings.push(d);
         return d.group;
       }
