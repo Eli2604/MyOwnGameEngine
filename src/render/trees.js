@@ -868,6 +868,8 @@ export class TreeRenderer {
       it.leafMesh.count = count;
       it.TU.uLeafScale.value = it.leafS = leafS;
       it.leafMesh.castShadow = d < 45;
+      // (shaded from its voxels twice a second close by, less often far off: 2 s, 5 s)
+      it.shadeEvery = d < 30 ? 1 : d < 80 ? 4 : 10;
       const rmin = d < 25 ? 0 : Math.min(0.12, (d - 25) * 0.002);
       if (Math.abs(rmin - it.rmin) > 0.005 || (rmin === 0) !== (it.rmin === 0)) {
         it.rmin = rmin;
@@ -978,11 +980,11 @@ export class TreeRenderer {
     }
     if (cam) this.lod(cam);
     for (const it of this.items) if (it.t?.fall) this.fall(it);
-    // (twice a second each, from its voxels: each on its own beat. A place you are not in,
+    // (from its voxels, each on its own beat: twice a second close by, see lod. A place you are not in,
     // render/scenery.js, is frozen: shaded again only when asked, tick -1: the season, its detail)
     for (const it of this.items) {
       if (this.frozen && it.tick !== -1) continue;
-      const tick = Math.floor(time * 2 + (it.phase ?? 0));
+      const tick = Math.floor((time * 2) / (it.shadeEvery ?? 1) + (it.phase ?? 0));
       if (it.tick === tick) continue;
       it.tick = tick;
       if (it.grass) this.shadeLeaves(it);
