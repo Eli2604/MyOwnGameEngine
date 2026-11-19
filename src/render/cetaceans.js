@@ -787,7 +787,10 @@ export class CetaceanRenderer {
       if (f.kind === 'blow') spawnBlow(this.pool, f);
       else spawnCrown(this.pool, f);
     }
-    this.pool.step(Math.min(dt, 0.05), opts.wind ?? [0, 0]);
+    // (on the world's clock: held when it is, faster when it runs faster)
+    const simDt = Math.max(0, Math.min(0.1, (world.time ?? 0) - (this.lastT ?? world.time ?? 0)));
+    this.lastT = world.time ?? 0;
+    this.pool.step(simDt, opts.wind ?? [0, 0]);
     this.fillPoints(opts);
     this.setWater(world);
     this.stats = { dolphins: n, whales: nw, particles: this.pool.n, ms: performance.now() - t0 };
