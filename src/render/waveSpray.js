@@ -316,7 +316,6 @@ export class WaveSprayRenderer {
         break;
       case 'bow':
         if (d < NEAR) C.emitFan(I, { lod, budget });
-        if (Math.random() < 0.3) this.foam.push({ x: I.p[0] + I.n[0] * 0.6, z: I.p[2] + I.n[1] * 0.6, t0: T, r0: 0.6, grow: 0.5, s: Math.min(0.8, 0.15 + I.V / 15), dur: 3 });
         break;
       case 'slam':
         if (d < NEAR) C.emitSplash(I, { lod, budget });
@@ -326,7 +325,7 @@ export class WaveSprayRenderer {
         if (d < 90) C.emitSplash(I, { lod, budget });
         break;
       case 'wake':
-        this.foam.push({ x: I.p[0], z: I.p[2], t0: T, r0: I.r, grow: 0.25, s: Math.min(0.8, I.s), dur: 7 });
+        this.foam.push({ x: I.p[0], z: I.p[2], t0: T, r0: I.r, grow: 0.06, s: Math.min(0.35, I.s), dur: 5 });
         break;
     }
   }

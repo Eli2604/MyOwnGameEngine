@@ -408,10 +408,10 @@ waves itself (sim/hullSpray.js, drawn by the same render/waveSpray.js):
   side (half reflected, a breaker more) is an impulse on its sway and surge, about its centre of
   mass (roll from the waterline under G, yaw), a breaker's lift on a flare. Only the dynamic
   blow: the wave's heave and roll are buoyancy's own. Bounded: a step's blows change the hull at
-  most by ~8 % of the water's speed at it (±0.15 rad/s in roll, pitch, yaw).
+  most by ~4 % of the water's speed at it (±0.1 rad/s in roll, pitch, yaw).
 - *Its own motion*: under way the bow wave climbs the stem and peels off as a sheet (past
-  Fn = V/√(gL) ~0.3; a planing hull's whisker spray), ~0.06 ρ V T² kg/s a side, thrown out and
-  up at V·(0.5–1), its root moving aft as it gets up to planing, more when the bow also rises and
+  Fn = V/√(gL) ~0.3; a planing hull's whisker spray), ~0.1 ρ V T² kg/s a side, thrown out and
+  up (~35–45°) at V·(0.75–1.1), its root moving aft as it gets up to planing, more when the bow also rises and
   falls in a sea. *Slamming*: the forefoot (0.15 L aft of the stem) out of the water and back in
   faster than Ochi's threshold 0.093 √(gL) (at least 1.2 m/s): a burst ~2 B (v − 0.7 v_th)² kg
   and the bow lifted (the added mass stopped at v, at most 30 % of its closing speed: buoyancy

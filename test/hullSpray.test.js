@@ -92,6 +92,7 @@ test('a rising wind: the waves meet its sides harder, the spray grows with the w
     return r;
   });
   const say = rows.map((r) => `U ${r.U}: Hs ${r.Hs.toFixed(1)} m, ${r.hull} side impacts, ${r.spray.toFixed(0)} kg, J ${r.J.toFixed(0)} N·s`).join('; ');
+  console.log(`lying to in a rising wind: ${say}`);
   assert.equal(rows[0].hull, 0, `a light breeze bursts nothing on its sides (${say})`);
   assert.ok(rows[0].spray < 0.02 * rows[3].spray, `hardly a slap off its bow (${say})`);
   for (let k = 1; k < rows.length; k++) {
@@ -110,7 +111,8 @@ test('a motorboat under way: the bow throws spray, more the faster it goes; in h
     ['7.5 kW full', { drive: 1, p: { motorPower: 7.5 } }],
     ['30 kW full', { drive: 1, p: { motorPower: 30 } }],
   ].map(([k, o]) => ({ k, ...sail('motor', 0, { s: 24, ...o }) }));
-  const say = runs.map((r) => `${r.k}: ${r.V.toFixed(1)} m/s, ${(r.bow / 12).toFixed(1)} kg/s`).join('; ');
+  const say = runs.map((r) => `${r.k}: ${r.V.toFixed(1)} m/s, ${(r.bow / 24).toFixed(1)} kg/s`).join('; ');
+  console.log(`under way in a calm: ${say}`);
   for (let k = 1; k < runs.length; k++) {
     assert.ok(runs[k].V > runs[k - 1].V, `faster (${say})`);
     assert.ok(runs[k].bow > 1.5 * runs[k - 1].bow, `more bow spray (${say})`);
@@ -123,6 +125,7 @@ test('a motorboat under way: the bow throws spray, more the faster it goes; in h
   // head seas (the waves running to −x, the boat heading +x): its bow out of a crest and down into the next
   const head = sail('motor', 5, { s: 30, drive: 1, windDir: 180, p: { motorPower: 30, ...LAUNCH } });
   const rest = sail('motor', 5, { s: 30, drive: 0, windDir: 180, p: { motorPower: 30, ...LAUNCH } });
+  console.log(`head sea (5 m/s wind): ${head.slams} slams under way, ${rest.slams} lying to`);
   assert.ok(head.slams >= 3, `slams under way (${head.slams})`);
   assert.ok(head.slams > rest.slams, `more than lying to (${head.slams} vs ${rest.slams})`);
   const slams = head.w.waveImpacts.filter((e) => e.kind === 'slam');

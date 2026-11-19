@@ -749,8 +749,8 @@ export const SCENARIOS = {
     objects: [{ type: 'seaRocks', params: { width: 100, depth: 80, seaLevel: 9, land: 12, deep: 7, slope: 30, pillarX: -18, pillarZ: 14, pillarRadius: 4, pillarHeight: 13, wallX: 20, wallZ: 18, wallLength: 30, wallThick: 3, wallCrest: 3.5, causeway: true, causewayHeight: 0.6, seed: 4 }, x: 50, z: 40 },
       // boats off the stack: a launch moored, two aboard (the crests burst on its sides, green water over its gunwale);
       // a motor launch running up and down past it (its bow's spray, slamming into the swell, its wake: sim/hullSpray.js)
-      { type: 'rowBoat', params: { length: 5.5, beam: 1.9, depth: 0.9, crew: 2, moored: true, mooring: 4, hullColor: '#2f5d7a', label: 'Moored launch' }, x: 47, z: 66, y: 9 },
-      { type: 'motorBoat', params: { length: 6, beam: 2.1, depth: 1.0, motorPower: 30, crewMen: 1, side: 'blue', moored: false, hullColor: '#b8b2a2', stripeColor: '#7a1f1f', label: 'Motor launch', unit: 'Launch', lap: [[0, 0, 9], [36, 0, 9], [36, 6, 9], [0, 6, 9]], dayFrom: 0, dayTo: 24, patrolPause: 0, turnPause: 0 }, x: 28, z: 72, y: 9 },
+      { type: 'rowBoat', params: { length: 5.5, beam: 1.9, depth: 0.9, crew: 2, moored: true, mooring: 4, hullColor: '#2f5d7a', label: 'Moored launch' }, x: 42, z: 64, y: 9 },
+      { type: 'motorBoat', params: { length: 6, beam: 2.1, depth: 1.0, motorPower: 30, crewMen: 1, side: 'blue', moored: false, hullColor: '#b8b2a2', stripeColor: '#7a1f1f', label: 'Motor launch', unit: 'Launch', lap: [[0, 0, 9], [34, 0, 9], [34, -5, 9], [0, -5, 9]], dayFrom: 0, dayTo: 24, patrolPause: 0, turnPause: 0 }, x: 26, z: 75, y: 9 },
     ],
   },
   suvTrack: {

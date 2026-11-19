@@ -36,8 +36,8 @@ import { ring } from './wading.js';
  *    only the dynamic slam on top.
  *  - Its own motion:
  *      bow spray  under way, the bow wave climbing the stem and peeling off it as a sheet (past
- *                 Fn = V/√(gL) ~0.3; a planing hull's whisker spray): ~0.06·ρ·V·T² kg/s a side,
- *                 thrown out and up at ~V·(0.5–1), more when the bow is also rising and falling
+ *                 Fn = V/√(gL) ~0.3; a planing hull's whisker spray): ~0.1·ρ·V·T² kg/s a side,
+ *                 thrown out and up (~35–45°) at ~V·(0.75–1.1), more when the bow is also rising and falling
  *                 in a sea (its vertical speed relative to the water).
  *      slamming   the forefoot leaving the water and coming back into it (a crest, a trough, at
  *                 speed): a burst ~2·B·v² kg (v: its closing speed), and the water's added mass
@@ -354,7 +354,7 @@ export function hullSprayBoat(w, f, dt, ctx) {
     const mh = M + (b.addedMass ?? 0);
     const mSway = M * 1.4;
     let dvx = Jx / mSway, dvz = Jz / mSway, dvy = Jy / mh;
-    const dv = Math.hypot(dvx, dvy, dvz), lim = 0.08 * uMax;
+    const dv = Math.hypot(dvx, dvy, dvz), lim = 0.04 * uMax;
     const k = dv > lim ? lim / dv : 1;
     b.vx = (b.vx ?? 0) + dvx * k;
     b.vz = (b.vz ?? 0) + dvz * k;
@@ -363,7 +363,7 @@ export function hullSprayBoat(w, f, dt, ctx) {
     const tr = Tx * R[0] + Ty * R[3] + Tz * R[6];
     const tp = Tx * R[2] + Ty * R[5] + Tz * R[8];
     const Iz = M * (0.27 * hull.L) ** 2 * 1.3;
-    const cap = (dw, r) => Math.max(-Math.min(0.15, lim / r), Math.min(0.15, lim / r, dw));
+    const cap = (dw, r) => Math.max(-Math.min(0.1, lim / r), Math.min(0.1, lim / r, dw));
     b.wr += cap(tr / (b.Iroll || M), hull.B / 2);
     b.wp += cap(tp / (b.Ipitch || M), hull.L / 2);
     b.wy = (b.wy ?? 0) + cap(Ty / Iz, hull.L / 2);
@@ -467,11 +467,11 @@ function ownSpray(w, f, h, { surface, level, spec, t, world, R, out }) {
     const on = smooth(0.28, 0.9, Fn) * smooth(1.2, 2.5, V);
     if (on > 0.01 && gap < 0.25) {
       const sea = Math.min(2, heaveRel / 1.5);
-      const kg = 0.06 * RHO_SEA * V * T * T * on * (1 + sea) * dtB;
+      const kg = 0.1 * RHO_SEA * V * T * T * on * (1 + sea) * dtB;
       // where the sheet leaves the hull: the bow's shoulder, further aft as it gets up to planing
       const xs = hull.x1 - Lw * (0.12 + 0.2 * smooth(0.5, 1.4, Fn));
       const ys = (b.eq?.draft ?? T) + 0.02;
-      const vS = V * (0.5 + 0.5 * smooth(0.4, 1.2, Fn)) + 0.5 * heaveRel;
+      const vS = V * (0.75 + 0.35 * smooth(0.4, 1.2, Fn)) + 0.5 * heaveRel;
       for (const side of [-1, 1]) {
         const half = hull.half(xs, ys) || hull.B * 0.3;
         world(xs, ys, side * half, P);
@@ -480,7 +480,7 @@ function ownSpray(w, f, h, { surface, level, spec, t, world, R, out }) {
         const nl = Math.hypot(nx, nz) || 1;
         nx /= nl;
         nz /= nl;
-        pushSpray(w, { kind: 'bow', p: [P[0] + nx * 0.15, P[1], P[2] + nz * 0.15], n: [nx, nz], f: fwd, v: vel, vS, spray: kg, elev: 0.35 + 0.25 * smooth(0.5, 1.5, Fn), width: 0.3 + 0.1 * Lw, V, energy: 0 });
+        pushSpray(w, { kind: 'bow', p: [P[0] + nx * 0.15, P[1], P[2] + nz * 0.15], n: [nx, nz], f: fwd, v: vel, vS, spray: kg, elev: 0.6 + 0.2 * smooth(0.5, 1.5, Fn), width: 0.3 + 0.1 * Lw, V, energy: 0 });
         out.spray += kg;
       }
       out.bow = (out.bow ?? 0) + 2 * kg;
@@ -493,8 +493,8 @@ function ownSpray(w, f, h, { surface, level, spec, t, world, R, out }) {
     if (V > 0.8) {
       world(hull.x0 - 0.3, 0, 0, P);
       const thrust = f.motor?.thrust ?? 0;
-      const s = smooth(0.8, 6, V) * 0.7 + Math.min(0.3, thrust / 3000);
-      pushSpray(w, { kind: 'wake', p: [P[0], level, P[2]], s, r: hull.B * (0.5 + 0.15 * V), spray: 0, energy: 0 });
+      const s = smooth(0.8, 6, V) * 0.3 + Math.min(0.1, thrust / 8000);
+      pushSpray(w, { kind: 'wake', p: [P[0], level, P[2]], s, r: hull.B * (0.2 + 0.03 * V), spray: 0, energy: 0 });
       if (thrust > 300 && Fn > 0.35) pushSpray(w, { kind: 'splash', p: [P[0], level, P[2]], spray: Math.min(6, thrust / 400), vUp: 1.5 + 0.25 * V, r: 0.4, v: [vel[0] * 0.6, 0, vel[2] * 0.6], energy: 0 });
     }
   }

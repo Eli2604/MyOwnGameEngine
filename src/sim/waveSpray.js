@@ -598,7 +598,7 @@ export class SprayCloud {
   emitFan(E, { lod = 1, budget = this.max } = {}) {
     const free = Math.min(this.max, budget) - this.n;
     if (free <= 0 || !(E.spray > 0)) return 0;
-    const n = Math.max(1, Math.min(free, Math.round(Math.min(24, 1 + E.spray / 1.5) * lod)));
+    const n = Math.max(1, Math.min(free, Math.round(Math.min(24, 3 + E.spray / 0.15) * lod)));
     const m = E.spray / n;
     const [nx, nz] = E.n, [fx, fz] = E.f;
     const [x0, y0, z0] = E.p;
