@@ -415,9 +415,9 @@ void pbrMacroVary(inout PbrS s, int li, vec3 p, vec3 n, vec3 q, vec3 dqx, vec3 d
   bool top = an.y >= an.x && an.y >= an.z, sx = an.x >= an.z;
   vec2 wp = top ? p.xz : sx ? p.zy : p.xy;
   vec4 M = pbrMacroAt(wp, uPbrTile[li] * scale);
-  s.a *= 0.82 + 0.36 * M.x;
+  s.a *= 0.78 + 0.44 * M.x;
   s.a *= mix(vec3(0.96, 0.99, 1.02), vec3(1.04, 1.0, 0.94), M.y);
-  s.a = mix(s.a, s.a * vec3(0.7, 0.68, 0.64), M.z * 0.55);
+  s.a = mix(s.a, s.a * vec3(0.62, 0.6, 0.55), M.z * 0.7);
   // (bleached: paler and drier, towards a warm grey: never towards blue)
   const vec3 LUM = vec3(0.3, 0.59, 0.11);
   float lum = dot(s.a, LUM);
@@ -540,9 +540,9 @@ void pbrDecal(inout PbrS s, float L, vec3 pw, vec3 nw, float above, float k) {
   soot = max(soot, e2.a * 0.35);
   soot *= smoothstep(0.1, 0.55, pbrVN(vec2(along * 3.0, pw.y * 1.4)) + 0.3) * vs;
   float mj = vert * shade * smoothstep(0.5, 0.75, cav) * uPbrInfo[li].y * uPbrMoss * smoothstep(0.4, 0.7, pbrVN(vec2(along, pw.y) * 0.9 + 2.0));
-  s.a = mix(s.a, s.a * vec3(0.5, 0.47, 0.42), grime * 0.75 * k);
+  s.a = mix(s.a, s.a * vec3(0.42, 0.39, 0.34), grime * 0.85 * k);
   s.r = mix(s.r, min(1.0, s.r + 0.1), grime * k);
-  s.a = mix(s.a, s.a * vec3(0.62, 0.6, 0.55), damp * 0.5 * k);
+  s.a = mix(s.a, s.a * vec3(0.6, 0.58, 0.52), damp * 0.6 * k);
   s.r = mix(s.r, s.r * 0.75, damp * 0.5 * k);
   s.a = mix(s.a, vec3(0.04, 0.055, 0.022) * (0.7 + 0.6 * sn), algae * 0.7 * k);
   s.a = mix(s.a, vec3(0.07, 0.1, 0.03) * (0.7 + 0.6 * sn), mj * 0.85 * k);
