@@ -1,8 +1,8 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z done in part (deer, boar, fox, horse, cattle, sheep open); AA–AN **done** (remainders open: AH's cranes and carriers moving, residents riding the buses and using the furniture's seats and beds; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard). The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
+Status: phases M–Y **done**; Z done in part (deer, boar, fox, horse, cattle, sheep open); AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open**. The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
-Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open). This plan
+Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open then; K and L since built). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
 terrain editor painting vegetation on its own, and people that move through the plants and
 are heard doing it. Each piece: implement, node tests, a browser check where it is visual,
@@ -449,7 +449,8 @@ hips on the sim's body), sim/cars.js (the cushions: 0.48 m in a car, 0.6 m in th
 test/carCrash.test.js, test/carSeat.test.js, test/occupants.test.js. Open: getting out of a car (no
 clip for the AI drivers); a tank commander standing in his hatch; the plain car's feet into its
 dashboard; the SUV reaching the test track's wall at ~10 m/s, not the 16 m/s its ram waypoint asks.
-Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+Listed in [docs/TODO.md](../TODO.md#open-plan-items). The man thrown out as a body of ai/thrown.js and
+the dents were replaced in phase AO (a ragdoll in the sim, sim/bodyRagdoll.js; the crush, sim/crashDeform.js).
 
 - **The crash** seen as a whole pulse (at 60 steps a second the first frame of a wall's pulse was
   already past the threshold: a 10 m/s ram counted as 4, no one was thrown out); what it does to
@@ -570,9 +571,185 @@ test/crowdDraw.test.js. Open: while the figures load, a thrown man's stand-in fl
   figure matching the full one; the build budget, the nearest first; pooled figures reused and made
   over.
 
+## Phase AO — crash damage and the body
+
+**Status: Done.** sim/crashDeform.js (the crush recorded by Δv, ~4 cm per m/s, front and rear apart,
+crashes adding as energies, each blow kept; the crush of a point; the parts torn off by Δv: the
+headlights, the bumper, the SUV's mirror and bonnet, flying on as bodies of their own, world.carParts;
+coolant and oil puddles, stepLeak), sim/crashGlass.js (the laminated windscreen crazed by a head or
+shattered, a hole torn by a body through it; the tempered side windows into cubes; the shatter's
+sound), sim/bodyRagdoll.js (a man thrown out an articulated ragdoll in the sim's own physics world,
+the car's cabin a kinematic hull shaped by its crush; throwBody out through the hole his head tears,
+each part keeping its share of the Δv; at rest dead, critical or up after 6 s), sim/injury.js
+(AIS by body region from each blow's speed or force, softened by what it hits; ISS, the outcome and
+the health; beltInjuries, dashInjuries), sim/occupants.js (eject through throwBody; the injuries in
+the seat), sim/suvParts.js (crashDamage: the crush, the tear-off, the top speed), render/crashDamage.js
+(the mesh crushed once per crash, the torn parts hidden, the glass cut, the shattered windscreen's
+web and hole, the airbags, the wheels toed and the body sagging, the puddles, the plume),
+render/cars.js, operator/ragdoll.js (simBones: the sim's bones onto the figure), render/enemies.js
+(the figure posed from m.body; the stand-ins seated in a car's seat, on a chair, sofa or bed, lying
+along it, and climbing, before the figures load: posePlain, restPose, carRest),
+render/crowdFigures.js (sitting, leaning, a ragdoll's torso turn), sim/inspectVehicles.js (the
+injuries, the ISS and the state on the inspector). test/crashDamage.test.js,
+test/bodyRagdoll.test.js, test/carCrash.test.js, test/carSeat.test.js, test/seatPose.test.js,
+test/occupants.test.js. Supersedes AI's thrown man (ai/thrown.js) and its dents. Described in
+[Vehicles: a crash](../engine/vehicles.md#a-crash-and-what-it-does-to-the-car).
+
+- **The car**: crushed where it was hit as deep as its Δv, its pieces flying off, its glass
+  crazed, shattered or cubed, its airbags out, its fluids running out under it.
+- **The body**: out through the windscreen as a ragdoll of the rig's own bones, every blow on the
+  way scored on the part it lands on; drawn where the sim has him, the stand-ins too.
+- Tests: a 40 km/h wall crushes the front by the crush depth, the rear untouched, a second crash
+  deeper; an offset blow its own side most; what comes off flies with the blow; the windscreen
+  crazed, shattered, holed; drawn once per crash; the ragdoll the rig's, within its joints' limits;
+  the injury thresholds; unbelted at ~40 km/h dead or critical, a slow bump unhurt, belted light
+  injuries; the stand-ins seated in every seat, on a sofa, lying on a bed.
+
+## Phase AP — the armour range
+
+**Status: Done.** sim/tankDynamics.js (the turret at its drive's 40°/s, the gun at 4°/s within −9°
+to +20°, laid by `c.td.lay` or by hand; the recoil and the hull's rock; a parked tank held),
+sim/tankGun.js (the rounds flown: HE at 1050 m/s, APFSDS at 1700 under gravity and drag, in pieces
+of at most 30 m against the voxels; HE breaking out the face and bursting, APFSDS through on a
+penetration budget and spalling the back; `undermine`: what is left without a foot comes down; a
+round lost beyond the world reported), sim/launchers.js (`tankFireControl`: the sector watch, laid
+before each shot by the range's drop, fired when laid, loaded and clear; the rocket truck's pod laid
+by its rockets' flight), rig/tankMesh.js (the turret and gun eased between steps, the recoil and
+flash on the screen's clock), render/tankFx.js (tracers, the muzzle blast and dust, the impacts' fire,
+smoke, dust and sparks, the exit's spall), models/tank.js (`ammo`), the `armourRange` scene (the
+bunker 70 m off, the berm, a second tank filmed round its lap). test/armourRange.test.js,
+test/military.test.js. Described in [Vehicles: the armour range](../engine/vehicles.md#the-armour-range-the-tanks-gun-the-rocket-truck-the-naval-launcher).
+Open: the bunker comes down only in part; the first shot costs a long step (365–514 ms); the lay
+ignores drag; the tracer is a straight line, drawn after the hit; a crewed tank does not fire
+([docs/TODO.md](../TODO.md#known-limits-of-features-already-built)).
+
+- **The gun**: traverse and elevation at their drives' rates, laid before each shot, the recoil.
+- **The rounds**: real muzzle velocities, the drop and the drag, HE and APFSDS impacts on the
+  voxels; nothing leaves the world without an impact (the berm).
+- Tests: the traverse at 40°/s; the sector watch and the lay; the drop in the elevation and the
+  rounds' speeds; the rounds hit the bunker; none lost; an HE round on concrete; an APFSDS through
+  the bunker; the bunker down over the breach; the cost of a shot.
+
+## Phase AQ — the Rig's overlays, agent kinds and sword clips
+
+**Status: Done.** rig/overlays.js (`openSkillsOverlay`, `openAnimsOverlay`: the skill tree and the
+animations full size, docked down the left, the figure live beside them; a skill clicked learnt and
+shown, a clip clicked played, what is ruled out greyed with its reason), ui/overlay.js (`dock:
+'left'`), rig/stage.js (the view moved over), rig/agentPanel.js (the Agent tab in its order: name,
+kind, skills, gear, clothing and looks, animations; the squad designer), ai/agents.js (`KINDS`:
+human, dog, animal, vehicle; `AGENT_PRESETS`; a squad's animals and vehicles its children),
+editor/animations.js (`DOG_CLIPS`, `ANIMAL_CLIPS` by body, `VEHICLE_CLIPS`; the swords in the
+Blades group, needing one), editor/skillTree.js (`treeSummary`), operator/rig.js (`swordGuard`,
+`swordCut`, `swordThrust`, `walk_s`, `run_s`, `crouch_s`, `jump_s`, `SWORD_AS`), ai/soldier.js (the
+knights and samurai fight with them), render/enemies.js (`setLooks`: the looks drawn in the world).
+test/rigOverlay.test.js (with test/fakeDom.js, a DOM stand-in). Described in
+[The editor: agents and squads](../engine/editor-and-tools.md#agents-and-squads-the-rig).
+
+- **Overlays beside the figure**, not over it; the Skills and Animate tabs a summary and a button.
+- **Every kind of agent**: a dog, an animal of any species, a vehicle, each with its own clips.
+- **Swords in both hands**: on guard, the cut, the thrust, moving at the ready.
+- Tests: the tree beside the figure, a skill learnt and shown; the animation cards and a clip
+  played; clips ruled out with their reason; kind, skills and gear deciding the clips; looks on the
+  figure; the Agent tab's order; the squad designer; a squad of every kind; the sword clips; the
+  stand-ins sitting and climbing.
+
+## Phase AR — furniture fire spread
+
+**Status: Done.** sim/furniture.js (each part's surface heated by convection from the gas round it,
+by every flame's radiation by distance and view, shaded by the voxels in the way, and by the hot
+layer over it, `pointSourceFlux`, `layerFlux`; its thermal inertia from its material, piloted
+ignition at its temperature; burning, a flame front over it, its heat up a Heskestad flame
+column stopped at the first solid voxel, spread under the ceiling; a part over a half-floor cell
+reads the room's own air), sim/farRadiation.js (`radiantSources`: the voxel fire's and the
+furniture's flames gathered once a second), sim/simulation.js (the furniture's heat release in
+`sim.stats.hrr`; the oxygen regions updated each air step while it burns). test/furnitureFire.test.js.
+Described in [Furniture as bodies](../engine/physics-and-sound.md#furniture-as-bodies-simfurniturejs-plan2-k).
+Open: in the furnished house's open living room the air model mixes the room top to bottom, no
+hot layer forms and there is no flashover; water does not wet a part
+([docs/TODO.md](../TODO.md#known-limits-of-features-already-built)).
+
+- **Spread by radiation**: the sofa's fire reaches the armchair at its corner in ~30 s and the
+  coffee table at ~61 s in a closed room; the next room through a door and the bedroom above a
+  floor of boards stay cold.
+- Tests: the armchair and the coffee table catch; the hot layer under the ceiling; the next room
+  stays cold; `stats.hrr`; the oxygen regions; the point-source flux.
+
+## Phase AS — the sea colossus and waves breaking with spray
+
+**Status: Done.** models/seaColossus.js (the rock with barnacles and weed at the waterline, the
+pedestal, the landing and steps, the sandstone giant with its torch and sword), models/fantasyIsland.js
+(`colossusGround`: the headland and the sunken spur), models/seaRocks.js (`causeway`, `waystone`, the
+rocky coast), src/fantasyWorld.js (the `colossus` place, its signposts; scenes' `view.target`),
+sim/waveSpray.js (the waterline and its faces, the incoming Gerstner waves shoaling, the impact's
+momentum flux, the run-up, the overtopping, the spray as parcels of drops under gravity, drag, the
+wind, eddies and evaporation), render/waveSpray.js (billowing soft particles by optical thickness,
+forward scattering, a rainbow), render/ocean.js (`setSprayFoam`), sim/wading.js (the waves' orbital
+velocity and the overtopping surge at a wader's feet), audio/physics.js (`waveImpactSound`), the
+`seaSpray` scene. test/seaStatue.test.js, test/waveSpray.test.js. Described in
+[The sea colossus](../engine/world-and-places.md#the-sea-colossus-the-fantasy-world) and
+[Waves breaking](../engine/weather-sky-water.md#waves-breaking-on-what-stands-in-the-sea-and-their-spray).
+
+- **The colossus**: a beacon over the sea off the great forest, a causeway awash out to it.
+- **Spray**: every face standing in the sea takes the waves, the slam heard, the spray on the wind.
+- Tests: the colossus a place of its own, with its alias; the statue in the sea at its depth; the
+  waystone on the beach; the causeway wadeable out to the landing, the steps; the signposts both ways;
+  the waterline found (not the beach, not a basement below the sea); the impact and run-up by the
+  wave and the face; spray in a storm, none in a calm; drops ballistic with drag, downwind; the
+  particle budget; a wave knocking a wader over; the sound; the costs; the seaSpray scene.
+
+## Phase AT — sea life: dolphins and a whale
+
+**Status: Done.** sim/cetaceans.js (a pod one record far off, its dolphins each in its own right
+within 150 m; cruising, breathing, leaping on a ballistic arc, spins and breaches, bow-riding,
+curiosity, fleeing a shot; the humpback's breaths, its fluke-up dive, breaches, pec and tail slaps,
+clear of a boat; splashes S = v·L^¾, rings, foam and sound), render/cetaceans.js (lofted bodies and
+fins, the fluke beats in the vertex shader, a countershaded clear-coat skin, the blows, the crowns of
+drops), models/seaLife.js (`dolphins`, `podSize`, `whales`, `roam`), render/waterOptics.js
+(`wSplashRings`), audio/physics.js (`cetaceanSplashSound`, `blowSound`); pods in the reef, round the
+colossus, in the village bay and the camp island's waters. test/dolphins.test.js. Described in
+[Dolphins and whales](../engine/walk-through-and-creatures.md#dolphins-and-whales). Open: a dolphin
+can stray ~55 m from its pod (the pod test fails now and then).
+
+- **Dolphins**: a pod of 3–8 swimming by fluke beats, up to breathe, leaping and in head first.
+- **The humpback**: tall blows, the fluke up as it sounds, a breach that crashes down.
+- Tests: the pod swims on together; the breaths; a leap's arc; a breach, a spin; the splashes
+  scaled by speed and size; bow-riding; fleeing a shot; curious about a swimmer; the whale's
+  blows, dive, breach and slaps; the cost.
+
+## Phase AU — the AAA look, phase 1
+
+**Status: Done.** render/mesher.js and render/worldSurface.js (the voxels meshed per 16³ chunk:
+surface nets on a blurred density for the ground, dual contouring for what keeps its edges; meshed
+again only where the occupancy changes, within a budget a frame; far chunks coarser, no cracks),
+render/pbr.js and render/pbrBake.js (26 procedural materials baked on the GPU into texture arrays,
+triplanar, hex-tiled, weathered; `material(name, opts)` for modelled meshes; mipmaps made by hand),
+render/post.js (GTAO, the flames before the bloom, bloom, ACES, a grade, SMAA or FXAA, switched,
+never added), render/quality.js (ultra … lowest, auto), render/view.js (the sky as image-based
+light, the sun's shadow fitted round the view; `?cam=&look=` for the start camera),
+render/voxels.js (the simulation's colour, char, wet and heat on the surface's vertices),
+ui/settings.js (*Graphics › World surface*). Tuned on the Fantasy world's village.
+test/worldSurface.test.js. Described in
+[The world drawn](../engine/performance-and-rendering.md#the-world-drawn-smooth-textured-surfaces-over-the-voxels).
+
+- **Surfaces**, not cubes: slopes for the ground, corners and ridges kept for walls and roofs.
+- **Materials** that do not repeat, weathered; the simulation still drawn on them.
+- **The frame**: image-based light, a fitted shadow, ambient occlusion, bloom, a filmic grade.
+- Tests: a cube closed and sharp, a sphere smooth, terrain steps a slope; chunks rebuilt only where
+  changed, no cracks between them; colour, char, wet and heat on the vertices; the materials'
+  mapping; the quality presets.
+
+## Phase AV — the AAA look on the other scenes
+
+**Status: Open.** Phase AU was tuned on the village. Next: go scene by scene (the great forest, the
+city, the camp island, the carrier, the interiors) for the materials each needs, their mapping from
+the sim's materials and their weathering; the village's default camera (it loads the great forest);
+the windows drawn as glass, not white blobs; CC0 scanned textures (grass, bark, soil, rock) where the
+procedural ones fall short; the frame time on integrated GPUs. Listed in
+[docs/TODO.md](../TODO.md#open-plan-items).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN.
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV.
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

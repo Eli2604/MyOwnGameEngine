@@ -3,7 +3,7 @@
 How to run it (*Quick start*); the editor's modes: Play, Edit world and the Rig (*The editor*, with
 its film cameras and the in-game movie), **Story** (*Story*: the storylines, and *Conversations
 with agents*) and **Terrain** (*Terrain*: the ground edited from above); the drawn tracks of
-patrols (with a hold till a time and a halt), routes and boats; the panels and tools of Play (*Using it*); the game menu; agents and squads.
+patrols (with a hold till a time and a halt), routes and boats; the panels and tools of Play (*Using it*); the game menu; agents and squads (the Rig's Agent tab, every kind of agent, the skill tree and the animations in overlays beside the figure, swords in both hands); models from real 3D files (the model library and the object editor).
 
 ## Quick start
 
@@ -86,7 +86,8 @@ at the top switches between:
   boat: hull, engine, fuel tank, cabin; row boat: oars, rowers, hull, a hole in it letting the water in) are `models/vehicleZones.js`, shown, resized and hit on
   click in the rig; the simulation does not use that table yet. A squad, an enemy, the dragon, a
   car or the jet selected in Edit world opens with *Rig the …*; the catacombs (with their phoenix)
-  with *Rig the phoenix*.
+  with *Rig the phoenix*. A figure's Agent, Skills and Animate tabs, and the skill tree and the
+  animations open beside it, are under [*Agents and squads*](#agents-and-squads-the-rig), below.
 - **📖 Story**: the storylines as a graph, played in Play (see *Story* below).
 - **⛰ Terrain**: the ground edited from above (see *Terrain* below).
 
@@ -415,18 +416,57 @@ B goes back.
 
 ## Agents and squads (the Rig)
 
-The Rig's **Agent** tab makes the selected human an agent to keep (ai/agents.js): its name, its
-kind (human; a dog: breed, size, skills), and its looks: clothing colour over the camouflage, skin,
-hair (short, long, a ponytail, a beard) and its colour, tattoos, chains across the chest, a rope
-coiled over the shoulder, shown on the figure as they are set. Who it is deployed as, its skills
-and its gear are the Skills and Gear tabs'; its animations follow from them. 💾 Save agent keeps it
-in the library (in this browser). **🪖 Squad designer…**: a squad of agents from the library (how
-many of each), its name, call sign, side, a vehicle (a jeep, the SUV, a tank), and its tactics as a
-group (the squad's tree: strategies, drills, comms); Place in the world puts it where the view
-looks, its men as designed, its dogs at their handlers' side, its vehicle beside it.
+The Rig's **Agent** tab (rig/agentPanel.js `mountAgentPanel`) makes the selected figure an agent to
+keep (ai/agents.js), in this order:
 
-In Edit world, a squad's men have 🌳 Skill tree… and 🎬 Animations… (overlays over the view: the
-tree full size; the clips in groups, those his skills and gear allow lit, a click and he plays it).
+1. **Name**;
+2. **Kind** (`KINDS`): a *human*; a *dog* (breed, size, tracking, hunting, guarding, search); an
+   *animal* (any species of models/animal.js: a cat, a big cat, a squirrel, a rabbit, a mouse, a
+   snake, a bird…; its size, coat and whether it hunts); a *vehicle* (car, SUV, tank, motorbike; a
+   car and a motorbike take a paint);
+3. **Skills**: who he is deployed as and his tree in a few lines, **🌳 Open skill tree**;
+4. **Gear**: his primary and his sidearm;
+5. **Clothing and looks**: clothing colour over the camouflage, skin, hair (short, long, a
+   ponytail, a beard) and its colour, tattoos, chains across the chest, a rope coiled over the
+   shoulder: shown on the figure as they are set, and drawn so in the world (render/enemies.js
+   `setLooks`);
+6. **Animations**: what follows from his kind, skills and gear, **🎬 Open animations**.
+
+💾 Save agent keeps it in the library (in this browser); the presets (Knight, Samurai, Rifleman,
+Rex the dog, a Jeep: `AGENT_PRESETS`) are a start.
+
+**The skill tree and the animations** open full size in overlays docked down the left of the view
+(rig/overlays.js `openSkillsOverlay`, `openAnimsOverlay`; ui/overlay.js `openOverlay({ dock: 'left' })`:
+no dimming, the view keeps the mouse, ✕ or Esc closes it), the view moved over so the figure stays
+live beside them (rig/stage.js: the camera's view offset). In the tree a click on a skill learns or
+forgets it and the figure plays its first act; a summary heads it. The animations are cards in
+groups (`animationGroups`: moving, weapons, close combat, blades and bows, ropes, water,
+vehicles…); a click plays one on the figure. A clip his kind, skills or gear rule out is greyed,
+the reason on its card ("needs a sword"); a dog, an animal (by its body: a feline stalks and
+pounces, only a viper strikes, only a buzzard soars) and a vehicle have clips of their own
+(editor/animations.js `DOG_CLIPS`, `ANIMAL_CLIPS`, `VEHICLE_CLIPS`). The **Skills** and **Animate**
+tabs show the same summaries and buttons.
+
+**Swords in both hands** (operator/rig.js): a knight's longsword or a samurai's katana is held in
+both hands: *Sword: on guard* (`swordGuard`, chūdan), *cut* (`swordCut`: over the shoulder and down
+across) and *thrust* (`swordThrust`: off a lunge), and walking, running, crouching and jumping at
+the ready (`walk_s`, `run_s`, `crouch_s`, `jump_s`); with a sword in hand his idle, aim and guard
+clips become the guard and his stabs the cut (`SWORD_AS`), and the knights and samurai fight with
+them (ai/soldier.js). In the animations' Blades group, needing a sword.
+
+**🪖 Squad designer…**: a squad of agents from the library (how many of each), its name, call sign,
+side, a vehicle (a jeep, the SUV, a tank), and its tactics as a group (the squad's tree:
+strategies, drills, comms); Place in the world puts it where the view looks, its men as designed,
+its dogs at their handlers' side, its animals and vehicles objects of their own beside it.
+
+In Edit world, a squad's men have 🌳 Skill tree… and 🎬 Animations… (the same overlays over the
+view).
+
+Tests: test/rigOverlay.test.js (with a DOM stand-in, test/fakeDom.js: the tree beside the figure, a
+skill learnt and shown; the animation cards, a card played; clips ruled out with their reason; an
+agent's kind, skills and gear deciding its clips; looks on the figure; the Agent tab's order, every
+kind; the squad designer; a sword in both hands; the stand-ins sitting and climbing before the
+figures load).
 
 ## Models from real 3D files (the model library)
 

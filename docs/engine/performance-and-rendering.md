@@ -1,6 +1,6 @@
 # Performance and rendering
 
-Why the world is voxels, how it is drawn (smooth textured surfaces over them, the material library, the frame's light and post-processing, the quality presets), how only what is active is computed, the grid solvers on the GPU, adaptive quality, fine detail close up and the voxel size; many people on the screen (full figures within a budget, the far crowd instanced); shader compiles (why a light or a shadow switched at run time freezes the page, and how the view avoids it); a fire's light in a big place.
+Why the world is voxels; how only what is active is computed (sleeping blocks, the air over its awake cells, measuring with scripts/bench.js); the grid solvers on the GPU; how it is drawn (smooth textured surfaces over the voxels, the material library, the frame's light and post-processing, the quality presets); adaptive quality, fine detail close up and the voxel size; many people on the screen (full figures within a budget, the far crowd instanced); shader compiles (why a light or a shadow switched at run time freezes the page, and how the view avoids it); a fire's light in a big place.
 
 ## Why voxels?
 
@@ -36,10 +36,21 @@ Big scenes are split twice over:
   ⌈wind·dt / block⌉ blocks along x and along z where the wind has a share of more than a tenth
   of its speed; not upwind, up or across), so fire, heat and smoke spread into sleeping parts
   the normal way. (Before, it was that reach every way: in the great forest every wisp of the
-  camp fire's smoke drifting over it woke 5³ blocks round it, half its air; now ~35 % is awake
-  and a quiet step went from ~207 to ~180 ms.) Only awake blocks go through the solid passes
-  and the air model; every 50th step runs fully awake. Rain, an extinguisher in use,
-  sprinklers or a decompression keep everything awake.
+  camp fire's smoke drifting over it woke 5³ blocks round it, half its air.) Only awake blocks
+  go through the solid passes and the air model: its velocity, advection and mixing passes run
+  over the awake cells as runs along x (sim/air.js `awakeSpans`), a sleeping cell copied only
+  where it touches an awake one (the fields come out the same to the bit). Every block is still
+  computed once in 50 steps, a fiftieth of them (a slab) each step (it was all of them every 50th
+  step: a 0.5–0.7 s step every 10 s in the motocross). With heat steps shorter than 0.2 s (real
+  time, 20 a second) what was awake last step is looked at each step and the sleeping air and
+  solids in turns, every one within 0.2 s. Rain on a solid at rest soaks in and runs off without
+  waking its block (`solidAtRest`, Simulation.rainOn: the river's rain had kept ~2900 blocks
+  awake); an extinguisher in use, sprinklers or a decompression keep everything awake. The
+  oxygen's conservation goes only over the closed spaces' cells (with none it is skipped), and the
+  scan for what falls, flows or trickles runs only when something does. The voxel cubes' colours
+  are shaded only for the awake blocks and uploaded only when a value changed (render/voxels.js).
+  In the great forest the quiet step went from ~360 to ~85–135 ms (0.2 s steps; the air from
+  ~200–280 to 30–60 ms, the solid passes from ~120–180 to 12–19), only the camp fire's plume awake.
 - **Soldiers far off are coarser** (OperatorFigure.setDetail): a soldier is ~570k triangles
   sculpted; beyond 6 m from the camera it swaps to the 'low' sculpt (its shadow too),
   ~54k, sculpted in under a second after the first. The rig page's shadow map is 2048².
@@ -59,7 +70,17 @@ Big scenes are split twice over:
 | The island (campfire, wind) | 116 ms | 46 ms |
 | Catacombs (18 burning torches) | 222 ms | 120 ms |
 
-(ms per 0.2 s step on the test machine.) Drawing: the voxel renderer draws only exposed
+(ms per 0.2 s step on the test machine, measured before the work above: dated.)
+
+**Measuring**: `node scripts/bench.js <scenario> [warm=50] [steps=20] [dt=0.2]` builds a scenario
+headless (`openScenario`, `createSimulation`), steps it `warm` times, then times `steps` steps. It
+prints the build and warm-up times, the median, mean and slowest step, and the average ms a step
+of each part (the thermo and motion steps, the solid passes, `structure`, the heaters, the water,
+the air), the grids' sizes and the solid count (`BENCH_JSON=1`: a JSON line too). The times swing
+with the machine's load: compare runs made one after the other on one machine. The latest figures
+are in [docs/TODO.md](../TODO.md#performance).
+
+Drawing: the voxel renderer draws only exposed
 voxel faces; ossuary bones are drawn only in the chunks near you. The resolution is the same
 everywhere in a zone: a coarser grid far from you is not done.
 
@@ -201,7 +222,8 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   a colour multiplier of the texture (scorching, soot, wet, foam, paint against the material's
   own colour), char (the char texture blended over it), wetness (a sheen, water in the hollows
   first) and the glow of hot material; the thermal view as it was. Only chunks with an awake block
-  (sim/activity.js) are shaded again.
+  (sim/activity.js) are shaded again (the cubes too: render/voxels.js shades only the awake blocks,
+  all of them after a rebuild, and uploads only what changed).
 - **Materials** (render/pbr.js, render/pbrBake.js): 26 procedural materials (stone ashlar and
   rubble, brick, plaster, planks, beams, bark, soil, grass, sand, wet sand, gravel, cobbles, moss,
   thatch, roof tiles, shingles, iron, steel, glass, cloth, rock, concrete, the water's edge, char,
@@ -222,7 +244,8 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   SMAA or FXAA. Passes are switched on and off, never added: a change of quality compiles nothing.
   Outdoors the fog has at least the quality's density (aerial perspective: the far islands paler).
 - **Quality** (render/quality.js; *Graphics › Quality*): ultra, high, medium, low, lowest (and
-  auto: from high down by the frame time, back up to high). The table at the top of quality.js
+  auto: from high down by the frame time, back up to high; on a software GPU it starts at medium
+  and goes no higher). The table at the top of quality.js
   says what each changes: resolution, shadows (map size, softness), AO, bloom, AA, grade, the
   grass blades, texture size, hex tiling, triplanar, LOD distance, meshing budget, haze.
 
@@ -326,9 +349,12 @@ render/flashlights.js):
   same way.
 - **The figures' shaders compiled ahead** (`warmUp`): once the figure assets are loaded (in a
   world with people, or a city whose people will come near), one figure is made off the scene
-  and compiled with `renderer.compileAsync` for the screen and for the composer's render target
-  (in the background where the browser has `KHR_parallel_shader_compile`), then disposed of; the
-  people are drawn as the instanced human until it is done.
+  and compiled for the screen and for the composer's render target (render/view.js
+  `compileAhead`: `renderer.compile` lists its materials' programs, then they are polled every
+  10 ms until each is ready, `isReady`, in the background where the browser has
+  `KHR_parallel_shader_compile`; not `compileAsync`, which in some browsers never settled), then
+  disposed of; the people are drawn as the instanced human until it is done. The wait is capped
+  (4 s in `warmUp`): past it the figures compile when first drawn.
 - **The rule**: a light or a shadow that may be needed later is created up front and dimmed;
   never add or remove lights, or flip `castShadow`, while playing.
 

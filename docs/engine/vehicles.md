@@ -1,8 +1,10 @@
 # Vehicles
 
-The helicopter, cars, the jet and the spaceship, the luxury SUV, the motorcycle and the bicycle, the
-people in a vehicle (getting in round the car, seated at the wheel, a crash: what it does to the car
-and to them, thrown out through the windscreen), and how the vehicles run on the rigid-body engine. Boats
+The helicopter, cars, the jet and the spaceship, the luxury SUV, the armour range (the tank's turret
+and gun, its rounds' ballistics and impacts, the rocket truck), the motorcycle and the bicycle, the
+people in a vehicle (getting in round the car, seated at the wheel, a crash: the car crushed, its
+parts torn off, its glass; the people's injuries, thrown out through the windscreen as a ragdoll),
+and how the vehicles run on the rigid-body engine. Boats
 and ships afloat are in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#floating-archimedes-boats-the-carrier).
 
 ## The helicopter: crew, door guns, fast-rope, and how it comes down
@@ -260,6 +262,60 @@ the other cars. It runs on its own dynamics, per wheel (the other cars keep thei
   A sprung door swings open in a turn and slams; flung against its stop, it tears off. The
   crumple zones (bumpers, bonnet, tailgate) take part of a blow.
 
+## The armour range: the tank's gun, the rocket truck, the naval launcher
+
+Scenario **Armour range** (`armourRange`; `&walk=1` to walk it): a 300 × 120 m range of soil at
+11:00 in summer. A tank at its near end shoots at a **bunker** 70 m down the range (a concrete
+`wall` 8 m long, 3 m high, 2 m thick) every 12 s, its rounds in turn `HE HE APFSDS` (the tank's
+`ammo`); a second tank with one man aboard drives a lap round it (filmed: 🎬 Movie › ▶ Play movie);
+a brick wall to drive through; a rocket truck firing a ripple of six at three concrete walls
+~230 m off every 60 s; a naval launcher; an **earth berm** 9 m high across the far end, where a
+round that misses ends.
+
+- **The turret and the gun** (sim/tankDynamics.js; the tank 62 t, 1.1 MW, reload 6 s): the turret
+  traverses at its drive's **40°/s** and the gun elevates at **4°/s** (−9° to +20°, stabilised),
+  laid by the fire control (`c.td.lay`) or by hand. Firing, the barrel recoils (back 0.55 m over
+  ~0.46 s, drawn) and the hull rocks on its springs. A parked tank (handbrake on, no throttle) stays
+  where it is. The mesh (rig/tankMesh.js) eases to the stepped angles each frame, so the turret
+  turns smoothly between the sim's steps; the recoil and the muzzle flash run on the screen's clock.
+- **The fire control** (sim/launchers.js `tankFireControl`): between shots it watches its sector
+  (±50° at 15°/s, a pause at each end); 4.5 s before a shot it lays on the target (`laySolution`:
+  the elevation for the range's drop, without drag), and fires once laid, loaded, due and the line
+  of fire clear. It aims 0.8 m up the target, and once that is gone at the nearest part still
+  standing within 4 m, low first. A crewed tank sweeps and now and then lays on the nearest
+  concrete wall, but does not fire. Your tank's fire control is off: you lay it.
+- **The rounds fly** (sim/tankGun.js `ROUNDS`): **HE** at 1050 m/s (10 MJ) and **APFSDS** at
+  1700 m/s (a penetrator of 0.65 m steel equivalent), each under gravity and drag
+  (dv/dt = −k|v|v), stepped in straight pieces of at most 30 m tested against the voxels
+  (`ordnance.firstHit`, the tank's own voxels skipped). One that leaves the world is a `roundLost`
+  event. The shot is a 140 dB report, a `cannon` event and a 2 MJ blast on the ground before the
+  muzzle (dust).
+- **The impacts**: **HE** breaks out up to five voxels of concrete, brick or stone round where it
+  struck (voxels of 0.3 m or less fly whole, bigger ones as chips), then bursts (`explode`, its
+  fragments, a dust shockwave). **APFSDS** goes through on a budget: each material counts as
+  (7850/ρ)^1.3 less than steel (0.65 m of steel is ~3.2 m of concrete), it throws the voxels ahead
+  of it out and spalls the back face; through, it flies on with √(what is left) of its speed; stopped
+  inside, the voxel it stopped in is cracked. Into the ground it leaves a crater's blast and a
+  scorch. A vehicle hit takes a shell's damage (×3 for APFSDS, ×1.5 for HE); a man 150.
+- **The bunker coming down** (`undermine`): what of the struck structure is more than 1.6 m from
+  an intact voxel of its lowest row falls (the world's own ground support does the rest); several
+  hits at its foot bring it down over the breach.
+- **Drawn** (render/tankFx.js): the tracer (once the round has struck, fading over 0.5 s), the
+  muzzle's fireball, its ring of smoke, the gun smoke drifting off and the dust ring the blast
+  raises; an HE burst's fire, dark smoke and dust of the material's colour; APFSDS sparks and dust,
+  a cone of spall dust out of the exit hole; the impacts' flash from one light made at the start
+  (a light added later would compile every material again).
+- **You** (walk/carDrive.js): E by the tank or the truck; W/S, A/D drive (the tank turns on the
+  spot), J/L the turret (the truck's pod), I/K the gun, Space fires ("Loading (n s)" until it is
+  loaded). Your shots take the next round of the tank's `ammo`.
+- Tests: test/armourRange.test.js (the traverse at 40°/s, the gun at a few °/s; the sector watch,
+  laid on the bunker before each shot, the recoil; the drop over the range in the elevation, the
+  rounds' speeds; the firing tank's rounds hit the bunker; no round leaves the world without an
+  impact; an HE round on concrete; an APFSDS round through the bunker, spalling its back; the
+  bunker down over the breach after several hits at its foot; the cost of a shot),
+  test/military.test.js (the tank on its tracks and through a brick wall, the rocket truck's
+  ripple, the naval launcher).
+
 ## Two wheels: the motorcycle and the bicycle
 
 `models/motorcycle.js` (its `kind`: motorcycle or bicycle; its side, its crew) is a vehicle of
@@ -282,8 +338,8 @@ the other cars. It runs on its own dynamics, per wheel (the other cars keep thei
   or crooked, it goes down.
 - **Falls**: too much lean, a low-side (a lean the ground cannot hold), a hard landing, a crash
   (what is ahead of its front wheel higher than a ramp: `collideBike`): its rider is thrown on at
-  its speed (`m.ejected`: sim/occupants.js flies and lands him; his figure a ragdoll meanwhile,
-  its hips on the sim's body: *The people in a crash*, below). A crew's
+  its speed (sim/bikeDynamics.js `throwOff`: `m.ejected`, `m.knock`, the clip `bikeFall`; his
+  figure a ragdoll meanwhile). A crew's
   rider gets up, walks back, picks it up and gets on again (`stepRiders`).
 - **The rider's clips** (operator/rig.js `bikeClipPose`): getting on (a leg over), riding (hands
   on the grips, which turn with the bars; the figure tilted with the bike), the foot down,
@@ -339,46 +395,87 @@ the other cars. It runs on its own dynamics, per wheel (the other cars keep thei
   60 steps a second a wall's pulse is two or three frames, and the first alone is past
   `CRASH_DV`: taken there, a 10 m/s ram counted as 4 and threw no one out). An event `crash`
   (its Δv) goes into `world.events`.
-- **What the car takes** (sim/suvParts.js `crashDamage`, any car, the SUV, a truck, a tank; the
-  dents and the parts torn off are the SUV's `suvImpact`, above): by the Δv (a tank's over its
-  armour, 8×), the crumple zone crushed (~4 cm per m/s, `c.wreck.crush`, front or rear); from
-  6 m/s frontal the radiator holed (the coolant runs out: steam over the bonnet, the engine runs
-  hot and seizes in a minute or two) and the airbags (not a bike's or a tank's); from 9 m/s
-  frontal the **engine** pushed off its mounts and the fuel pump cut (it dies and will not start:
-  `c.dead`, smoke from the bay; the AI at the wheel gives up its route); the wheel at the corner
-  it hit (the more off-centre the worse) **bent** from 4.5 (it pulls to that side, ≤ 16 m/s) or
-  **broken** from 9.5 (the rim on the ground: it drags and pulls hard, ≤ 5 m/s; the SUV's tyre
-  flat). A lighter hit leaves it drivable but hurt: a top speed, a pull, a drag (`wreckInput`, on
-  whoever drives: an AI's controls or yours). An event `carDamage` says what went.
-- **Drawn** (render/cars.js): the crushed nose or tail as dents in any car's mesh; a burst
-  windscreen as a pane of crazed laminated glass over the car's (milky, cracks out from a hole on
-  the driver's side and rings round it).
+- **What the car takes** (sim/suvParts.js `crashDamage`, any car, the SUV, a truck, a tank; a
+  lighter knock on one of the SUV's parts is its `suvImpact`, above), by the Δv (a tank's over its
+  armour, 8×); a new crash cannot start within 1 s of the last:
+  - **the crush** (sim/crashDeform.js `recordCrush`): the crumple zone pushed in ~4 cm per m/s
+    (`CRUSH_PER_DV`), front (`c.wreck.crush`) or rear (`crushRear`) as it was hit, a second crash
+    adding to the first as energies do (√Σd², at most a quarter of the car's length), each blow
+    kept in `c.wreck.hits` (where, how hard);
+  - **what comes off** (`tearOff`; not a bike's or a tank's): the headlight on the side hit from
+    6 m/s, both from 9.5, the bumper from 8, the SUV's mirror from 10 and its bonnet from 16. Each
+    flies on as a body of its own (`world.carParts`, an event `carPartOff`), the car lighter by it;
+  - **the engine bay**: from 6 m/s frontal the radiator holed (the coolant runs out: steam over the
+    bonnet, the engine runs hot and seizes in a minute or two) and the airbags fire (not a bike's or
+    a tank's); from 9 m/s frontal the **engine** pushed off its mounts and the fuel pump cut (it
+    dies and will not start: `c.dead`, smoke from the bay; the AI at the wheel gives up its route);
+    coolant (7 l) and oil (3 l) spread in puddles under it (`stepLeak`, at most six);
+  - **the wheel** at the corner it hit (the more off-centre the worse) **bent** from 4.5 (it pulls
+    to that side, ≤ 16 m/s) or **broken** from 9.5 (the rim on the ground: it drags and pulls hard,
+    ≤ 5 m/s; the SUV's tyre flat). A lighter hit leaves it drivable but hurt: a top speed
+    (36 − 2·Δv m/s, at least 6), a pull, a drag (`wreckInput`, on whoever drives: an AI's controls
+    or yours). An event `carDamage` says what went;
+  - **the glass** (sim/crashGlass.js): the windscreen is laminated. A head that hits it in a
+    frontal crash from 5 m/s (someone unbelted in a front seat) **crazes** it (`burst`: a star
+    where the head struck); from 9 m/s it is **shattered** (140 crumbs fly); a body going through
+    it tears a hole of ~0.34 m (`windscreenThrough`, 260 crumbs more). The side windows are
+    tempered and go into cubes (900 a pane): the front one on the side hit from 8 m/s frontal, both
+    from 11; the front and rear on the side of a side impact from 4. Each break makes a shatter's
+    sound.
+- **Drawn** (render/cars.js with render/crashDamage.js, once per crash, not every frame): the
+  body's mesh crushed as the sim has it (`deformBody`: the front pushed back and flattened onto
+  what it hit, the metal folded, the bonnet tented, the wings bowed out, the grille dished in; past
+  0.28 m the A-pillars' feet pushed back); the parts torn off hidden; a crazed windscreen
+  (`crazeWindscreen`) or a shattered one, a spider's web from where it was hit with petals and a
+  hole where a body went through (`shatterScreen`); a broken side window gone from its frame; the
+  airbags (full in 30 ms, limp over half a second); a bent or broken wheel toed in or out and the
+  body sagging onto a dropped corner; the puddles; the steam or smoke over the bay.
 - **On the driving HUD** (walk/carDrive.js): the engine dead and why, a wheel bent ("pulls") or
   broken ("dragging"), the radiator holed, the top speed left.
 
 ### The people in a crash
 
-- **Belted** (`belts` on, or the man's own `belted`): held, hurt only by a hard one (over 6 m/s;
-  less with the airbags).
-- **Unbelted**: into the wheel, the dash, the seat in front (hurt by the Δv), and in a frontal one
-  from `EJECT_DV` = 7 m/s (25 km/h) **out through the windscreen** (not a tank's crew: a hull,
-  no windscreen). It bursts, its glass flying with him (160 tempered shards, sim/windows.js; the
-  sound of it). He starts just clear of it over the bonnet (clear of the car's own voxels) at
-  0.85 of the car's speed, a little up, and flies as a **thrown man's body** does (ai/thrown.js,
-  stepped on the voxels by sim/thrown.js: off the wall the car hit, landing, rolling and sliding
-  on, lying, then up if he can); the first landing hurts by how fast he still goes along the
-  ground (beyond 4 m/s). An event `ejected`.
-- **Drawn limp** (render/enemies.js): while he flies and lies his figure is a ragdoll (from
-  `m.limp`) for the limbs, its **hips put each frame on the sim's body** (`m.thrown.c`): on the
-  drawn world's static voxels the ragdoll alone lay on the bonnet against the wall while the sim
-  had him land 6 m on and get up there. A motorcycle's rider thrown off (above) is drawn the
-  same way.
-- **On the test track** the SUV's driver walks up and gets in unbelted: at the ram into the wall
-  he goes through the windscreen and the engine dies.
+- **Everyone** in it feels the jolt (its g from the Δv). Injuries are scored per body region on
+  the AIS scale and summed as an ISS (sim/injury.js): dead with any AIS 6 or an ISS of 50 or more,
+  critical with an AIS 5 or an ISS of 25 or more, serious with an AIS of 3 or more or an ISS of 9 or more; his
+  health follows the ISS. An event `injured` or `killed`; the inspector
+  (sim/inspectVehicles.js `describePerson`) lists his injuries, the ISS and his state.
+- **Belted** (the vehicle's `belts`, on by default, or the man's own `belted`): held by the belt
+  (`beltInjuries`): an airbag's grazes from 6 m/s, whiplash from 7, a belt bruise from 9, the
+  sternum from 11 and ribs from 14 (14 and 17 with the airbags), a concussion from 13 without them.
+- **Unbelted**: into the wheel, the dash, the seat in front (`dashInjuries`: the thighs at the Δv,
+  the chest and the head at most of it, softened by an airbag), and in a frontal one from
+  `EJECT_DV` = 7 m/s (25 km/h) **out through the windscreen** (not a tank's crew: a hull, no
+  windscreen). His body is then an **articulated ragdoll** in the sim (sim/bodyRagdoll.js
+  `throwBody`: the rig's own bones, 80 kg, in a physics world of the sim's, the car's cabin a
+  kinematic hull shaped by its crush). It starts doubled over at the cowl in line with where his
+  head breaks the glass (the hole torn, `windscreenThrough`), each part keeping most of the Δv
+  relative to the car (0.7 of it for a shin, 0.97 for a forearm), thrown up a little
+  (1.5 + 0.12·Δv m/s) and tumbling forward. Every blow on the way (the glass, the bonnet, the wall,
+  the ground) is scored on the part it lands on by its speed or force (injury.js `blow`: the head
+  from 3 m/s, the neck, the chest, the pelvis, the femurs, the shins, the arms; softened by what it
+  hits: glass, steel, an airbag), and sliding faster than 3 m/s grazes. At rest he lies dead, or
+  critical (stirring now and then), or gets up after 6 s. An event `ejected`.
+- **Drawn where the sim has him** (render/enemies.js): the sculpted figure posed from his body's
+  bones (`m.body.bones`: operator/ragdoll.js `simBones` → `applyBones`, blended in over 0.1 s);
+  a stand-in (before the figures have loaded) from the same bones (`posePlain`), and the far
+  crowd's figure turned with his torso (render/crowdFigures.js). The same stand-ins sit in a car's
+  seats in its clip's pose (`carRest`) and on a chair, sofa or bed body (`restPose`, the hips
+  0.47 m over the floor), as the full figures do.
+- **On the test track** (`suvTrack`) the SUV's driver walks up and gets in unbelted: at the ram
+  into the wall he goes through the windscreen and the engine dies.
 - Tests: test/carCrash.test.js (the SUV track's ram as the browser steps it: the driver out
   through the windscreen, the engine dead; a light bump: dented, still drivable, slower and
   pulling; a hard one belted: he stays in, hurt little, the AI gives up; the harm by Δv: a tank
-  hardly notices, a corner hit bends the wheel there), test/occupants.test.js.
+  hardly notices, a corner hit bends the wheel there), test/crashDamage.test.js (a 40 km/h wall
+  crushes the front by the crush depth, the rear untouched, a second crash deepens it; an offset
+  blow its own side most; what comes off flies with the blow; the windscreen crazed, shattered or
+  holed, the side windows into cubes; drawn once per crash), test/bodyRagdoll.test.js (the sim's
+  ragdoll is the rig's; thrown at the car's Δv, tumbling and sliding to rest within its joints'
+  limits; the injury thresholds; unbelted into a wall at ~40 km/h: thrown out, dead or critical; a
+  slow bump: unhurt; out through the hole his head tears; drawn where the sim has him),
+  test/carSeat.test.js and test/seatPose.test.js (the stand-ins seated in every seat, on a sofa,
+  lying on a bed), test/occupants.test.js.
 
 ## Vehicles on the rigid-body engine
 

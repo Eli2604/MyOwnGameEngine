@@ -731,8 +731,10 @@ in sim/simulation.js while `world.city` is there):
   at the other door and up to the desk; by car when it is far and the car near. Clips: walk,
   stairsUp/Down, run, sitChair (tables, sofas, a café), deskSit, *sleep* (in bed: a new clip),
   idle (a counter, a stove, a ward), carDrive. The spots are worked out from the room's rectangle
-  (src/city/indoor.js `spotIn`): the residents do not yet use the seats and beds the furniture
-  carries (src/city/furnish.js, `world.seats`).
+  (src/city/indoor.js `spotIn`); at rest a resident goes from there onto the nearest free seat or
+  bed body within ~3 m (src/city/life.js `onFurniture`, `world.seats`, `world.beds`: in the
+  interior you are in, where the furniture is bodies: [Furniture as bodies](physics-and-sound.md#furniture-as-bodies-simfurniturejs-plan2-k)),
+  sitting on it or lying along it; with none there he stands about.
 - **Traffic** (src/city/traffic.js): cars on the road graph's lanes, keeping right; their speed
   by the intelligent driver model (to the road's speed; braking for the car in front with a gap
   of 2.5 m + 1.3 s, for a red or amber light at the stop line, to give way, for people on a
