@@ -1,0 +1,498 @@
+import * as THREE from 'three';
+import { material } from './pbr.js';
+import { lod } from './lod.js';
+import { F_FALLING, F_HIDDEN, TMAX_STEP } from '../sim/world.js';
+import { MATERIALS } from '../sim/materials.js';
+import { buildHouse } from './villageHouse.js';
+import { buildProp } from './villageProps.js';
+
+/**
+ * The harbour village's buildings and props drawn as modelled meshes over their voxels
+ * (models/villageHouse.js, models/villageProp.js; the props' `{ type: 'village', kind }`). The
+ * voxels stay the simulation (heat, fire, char, breaking, falling) but are hidden; this draws the
+ * model (render/villageHouse.js, render/villageProps.js) in their place and keeps it true to them:
+ *
+ *  - every part is tied to the voxels under it when it is built (those of its object inside its
+ *    bounds, else the nearest); a part follows them: it chars (darkens) as they char, is sooted
+ *    where stone has been hot, glows where they glow, and once most of them have burnt away,
+ *    broken off or fallen it is gone from the mesh, and what is left of its voxels (the charcoal,
+ *    the stones) shows as voxels; its voxels falling (a collapse) fall as voxels;
+ *  - drawing: per object, one merged mesh per material (and one for its fine detail), every part
+ *    a range of its vertices (vertex colours: its tint and char; a vertex attribute: its glow); the
+ *    repeated pieces (tiles, shingles, planks, staves, cobbles) one instanced mesh per shape,
+ *    every part an instance. Removing a part collapses its vertices (or its instance's matrix);
+ *  - level of detail (render/lod.js, by its size on the screen, VILLAGE_LOD): 0 all of it;
+ *    1 without the fine detail (nails, hinges, leading, flowers) and its shadows; 2 the voxels
+ *    themselves (shown again), the meshes hidden.
+ *
+ * The materials are the PBR library's (render/pbr.js), one set per object (its ground height for
+ * the dirt near the ground), with a glow added (one more program per variant, shared by all).
+ */
+
+/** The screen sizes (px, radius) where it drops a level: detail off, then the voxels. */
+export const VILLAGE_LOD = [[95, 70], [10, 7]];
+
+/** The models by kind. */
+export const VILLAGE_KINDS = { house: (p) => buildHouse(p, p.seed), ...Object.fromEntries(['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'landing', 'cobbles'].map((k) => [k, (p, ctx) => buildProp(k, p, ctx)])) };
+
+/** The palette: a key of the parts -> the library's material and options. */
+const PALETTE = {
+  stone: ['stoneRubble', { scale: 0.55 }],
+  ashlar: ['stoneAshlar', { scale: 0.35, moss: 0.6 }],
+  plaster: ['plaster', { scale: 0.7 }],
+  oak: ['timberBeam', { scale: 0.6, color: [0.85, 0.78, 0.72] }],
+  board: ['timberPlanks', { scale: 0.45 }],
+  tile: ['concrete', { scale: 0.35, color: [0.78, 0.4, 0.26], roughness: 0.95, moss: 1.5 }],
+  shingle: ['timberPlanks', { scale: 0.25, color: [0.78, 0.7, 0.62], moss: 1.5 }],
+  thatch: ['thatch', { scale: 0.7, side: THREE.DoubleSide }],
+  straw: ['thatch', { scale: 0.4, color: [1.05, 1.0, 0.85] }],
+  iron: ['iron', { scale: 0.5 }],
+  steel: ['steel', { scale: 0.5 }],
+  glass: ['glass', { transparent: false, opacity: 1, color: [0.16, 0.19, 0.2], roughness: 0.2 }],
+  soil: ['soil', { scale: 0.4 }],
+  leaf: ['moss', { scale: 0.3, color: [0.6, 0.85, 0.45] }],
+  petal: ['cloth', { scale: 0.2, color: [1.4, 1.4, 1.4] }],
+  bark: ['bark', { scale: 0.5 }],
+  wood: ['timberPlanks', { scale: 0.3, color: [0.95, 0.85, 0.75] }],
+  endgrain: ['timberBeam', { scale: 0.15, color: [1.25, 1.1, 0.85] }],
+  cloth: ['cloth', { scale: 0.6 }],
+  rope: ['cloth', { scale: 0.12, color: [1.1, 0.95, 0.72], normalScale: 2 }],
+  leather: ['cloth', { scale: 0.3, color: [0.55, 0.36, 0.24], roughness: 0.7 }],
+  coal: ['char', { scale: 0.3 }],
+  cobble: ['stoneRubble', { scale: 0.25 }],
+  weed: ['moss', { scale: 0.25, color: [0.45, 0.6, 0.3] }],
+  barnacle: ['stoneRubble', { scale: 0.12, color: [1.3, 1.28, 1.2] }],
+  water: ['glass', { transparent: true, opacity: 0.75, color: [0.2, 0.28, 0.27], roughness: 0.05 }],
+  brick: ['brick', { scale: 0.4 }],
+};
+
+// (the glow: an attribute added to the library's shader; one more program per variant)
+const glowFns = new Map();
+function withGlow(m) {
+  const base = m.onBeforeCompile;
+  const key = m.customProgramCacheKey();
+  if (!glowFns.has(base)) {
+    glowFns.set(base, function (shader) {
+      base.call(this, shader);
+      shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow;\nvarying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vGlow;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n// embers: dull red to orange-yellow as it gets hotter\ntotalEmissiveRadiance += mix(vec3(0.9, 0.18, 0.04), vec3(1.0, 0.55, 0.15), vGlow) * vGlow * vGlow * 4.0;');
+    });
+  }
+  m.onBeforeCompile = glowFns.get(base);
+  m.customProgramCacheKey = () => `${key}|glow`;
+  return m;
+}
+
+/** A palette material: per key, vertex colours or not (instances carry theirs), the ground's height. */
+export function villageMaterial(key, vertexColors, groundY = -1e6) {
+  const [name, o] = PALETTE[key] ?? PALETTE.plaster;
+  const m = withGlow(material(name, { ...o, groundY }));
+  m.vertexColors = vertexColors;
+  m.name = `village:${key}`;
+  return m;
+}
+
+const CHAR = new THREE.Color(0.055, 0.045, 0.04);
+const isCombustible = (id) => !!MATERIALS[id]?.combustible;
+
+export class VillageDrawing {
+  /**
+   * pr: the prop ({ kind, params, p, heading, owner }); world: the simulation's (none: drawn as
+   * built, nothing tied); built: the model's parts, if made already (else made from pr).
+   */
+  constructor(pr, world, built = null) {
+    this.pr = pr;
+    this.world = world;
+    this.group = new THREE.Group();
+    this.group.name = `village:${pr.kind}`;
+    const make = VILLAGE_KINDS[pr.kind];
+    this.built = built ?? (make ? make({ ...(pr.params ?? {}), seed: (pr.params?.seed ?? 1) * 7 + (pr.owner ?? 0) * 13 }, { ground: world ? (x, z) => this.groundAt(x, z) : null }) : null);
+    this.parts = this.built?.parts ?? null;
+    this.lodState = {};
+    this.level = 0;
+    this.check = 0;
+    this.collapse = 0; // s left to sweep for its falling voxels
+    this.stats = { parts: 0, gone: 0, merged: 0, instanced: 0, drawCalls: 0, tris: 0, inst: {} };
+    if (!this.parts) return;
+    this.buildMeshes();
+    if (world) this.bind();
+  }
+
+  // ------------------------------------------------------------ meshes
+
+  buildMeshes() {
+    const B = this.parts;
+    const list = B.list;
+    const gy = this.pr.p?.[1] ?? -1e6;
+    const mats = new Map();
+    const matOf = (key, vc) => {
+      const k = `${key}|${vc}`;
+      if (!mats.has(k)) mats.set(k, villageMaterial(key, vc, gy + 0.02));
+      return mats.get(k);
+    };
+    this.meshes = [];
+    // merged: by material and detail
+    const groups = new Map();
+    for (const p of list) {
+      p.state = { char: 0, glow: 0, gone: false };
+      if (p.inst) continue;
+      const k = `${p.mat}|${p.detail ? 1 : 0}`;
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(p);
+    }
+    for (const [k, ps] of groups) {
+      let n = 0;
+      for (const p of ps) for (const g of p.geos) n += g.attributes.position.count;
+      if (!n) continue;
+      const P = new Float32Array(n * 3);
+      const N = new Float32Array(n * 3);
+      const C = new Float32Array(n * 3);
+      const Gl = new Float32Array(n);
+      let o = 0;
+      for (const p of ps) {
+        const start = o;
+        for (const g of p.geos) {
+          P.set(g.attributes.position.array, o * 3);
+          N.set(g.attributes.normal.array, o * 3);
+          o += g.attributes.position.count;
+        }
+        for (let v = start; v < o; v++) C.set(p.tint, v * 3);
+        if (p.lit) Gl.fill(p.lit, start, o);
+        p.range = [start, o - start];
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(P, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+      geo.setAttribute('color', new THREE.BufferAttribute(C, 3));
+      geo.setAttribute('aGlow', new THREE.BufferAttribute(Gl, 1));
+      geo.computeBoundingSphere();
+      geo.computeBoundingBox();
+      const [mat, det] = k.split('|');
+      const mesh = new THREE.Mesh(geo, matOf(mat, true));
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.detail = det === '1';
+      mesh.userData.village = true;
+      for (const p of ps) p.mesh = mesh;
+      this.group.add(mesh);
+      this.meshes.push(mesh);
+      this.stats.merged++;
+      this.stats.tris += n / 3;
+    }
+    // instanced: by shape
+    const inst = new Map();
+    for (const p of list) if (p.inst) (inst.get(p.inst) ?? inst.set(p.inst, []).get(p.inst)).push(p);
+    for (const [key, ps] of inst) {
+      const shape = B.shapes.get(key);
+      const geo = shape.geo.clone();
+      geo.setAttribute('aGlow', new THREE.InstancedBufferAttribute(new Float32Array(ps.length), 1));
+      const mesh = new THREE.InstancedMesh(geo, matOf(shape.mat, false), ps.length);
+      const c = new THREE.Color();
+      ps.forEach((p, k) => {
+        mesh.setMatrixAt(k, p.matrix);
+        mesh.setColorAt(k, c.setRGB(p.tint[0], p.tint[1], p.tint[2]));
+        if (p.lit) geo.attributes.aGlow.setX(k, p.lit);
+        p.mesh = mesh;
+        p.slot = k;
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.village = true;
+      mesh.userData.instKey = key;
+      this.group.add(mesh);
+      this.meshes.push(mesh);
+      this.stats.instanced++;
+      this.stats.inst[key] = ps.length;
+      this.stats.tris += (geo.attributes.position.count / 3) * ps.length;
+    }
+    this.stats.parts = list.length;
+    this.stats.drawCalls = this.meshes.length;
+    const box = new THREE.Box3();
+    for (const m of this.meshes) {
+      m.geometry.computeBoundingBox?.();
+      if (m.isInstancedMesh) {
+        m.computeBoundingBox();
+        box.union(m.boundingBox);
+      } else box.union(m.geometry.boundingBox);
+    }
+    this.box = box;
+  }
+
+  // ------------------------------------------------------------ voxels
+
+  /** The ground's height (the object's frame) under a point of it: the top of the voxels there. */
+  groundAt(x, z) {
+    const w = this.world;
+    const { p: O, c, s } = this.frame();
+    const wx = O[0] + c * x + s * z;
+    const wz = O[2] - s * x + c * z;
+    const cx = Math.floor(wx / w.h);
+    const cz = Math.floor(wz / w.h);
+    if (cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz) return 0;
+    for (let y = w.ny - 1; y >= 0; y--) {
+      const i = w.idx(cx, y, cz);
+      if (w.mat[i] && !MATERIALS[w.mat[i]]?.liquid && MATERIALS[w.mat[i]]?.name !== 'water') return (y + 1) * w.h - O[1];
+    }
+    return 0;
+  }
+
+  /** The object's frame: local -> world (the voxels' coordinates). */
+  frame() {
+    const p = this.pr.p ?? [0, 0, 0];
+    const a = this.pr.heading ?? 0;
+    return { p, c: Math.cos(a), s: Math.sin(a) };
+  }
+
+  /** Tie every part to the voxels it stands for. */
+  bind() {
+    const w = this.world;
+    const owner = this.pr.owner ?? -1;
+    const { p: O, c, s } = this.frame();
+    const h = w.h;
+    // (three's rotation about y: x' = c x + s z, z' = -s x + c z)
+    const toW = (x, y, z) => [O[0] + c * x + s * z, O[1] + y, O[2] - s * x + c * z];
+    const toL = (x, y, z) => {
+      const dx = x - O[0];
+      const dz = z - O[2];
+      return [c * dx - s * dz, y - O[1], s * dx + c * dz];
+    };
+    // its voxels (for the parts with none inside their bounds: the nearest)
+    const own = [];
+    for (let k = 0; k < w.solidCount; k++) {
+      const i = w.solids[k];
+      if (w.owner[i] === owner) own.push(i);
+    }
+    if (!own.length) for (let i = 0; i < w.N; i++) if (w.mat[i] && w.owner[i] === owner) own.push(i);
+    this.own = own;
+    const ownL = own.map((i) => toL(...w.center(...w.coords(i))));
+    const e = h * 0.55;
+    const B = this.parts;
+    const byId = B.list;
+    for (const p of byId) {
+      if (p.follow != null) continue;
+      const b = B.bounds(p);
+      const mn = [b.min.x - e, b.min.y - e, b.min.z - e];
+      const mx = [b.max.x + e, b.max.y + e, b.max.z + e];
+      // its bounds in the world, as cells
+      let lo = [Infinity, Infinity, Infinity];
+      let hi = [-Infinity, -Infinity, -Infinity];
+      for (const X of [mn[0], mx[0]]) for (const Y of [mn[1], mx[1]]) for (const Z of [mn[2], mx[2]]) {
+        const q = toW(X, Y, Z);
+        lo = lo.map((v, k) => Math.min(v, q[k]));
+        hi = hi.map((v, k) => Math.max(v, q[k]));
+      }
+      const cells = [];
+      const x0 = Math.max(0, Math.floor(lo[0] / h)), x1 = Math.min(w.nx - 1, Math.floor(hi[0] / h));
+      const y0 = Math.max(0, Math.floor(lo[1] / h)), y1 = Math.min(w.ny - 1, Math.floor(hi[1] / h));
+      const z0 = Math.max(0, Math.floor(lo[2] / h)), z1 = Math.min(w.nz - 1, Math.floor(hi[2] / h));
+      if ((x1 - x0 + 1) * (y1 - y0 + 1) * (z1 - z0 + 1) < 400000)
+        for (let z = z0; z <= z1; z++)
+          for (let y = y0; y <= y1; y++)
+            for (let x = x0; x <= x1; x++) {
+              const i = w.idx(x, y, z);
+              if (!w.mat[i] || w.owner[i] !== owner) continue;
+              const l = toL((x + 0.5) * h, (y + 0.5) * h, (z + 0.5) * h);
+              if (l[0] < mn[0] || l[0] > mx[0] || l[1] < mn[1] || l[1] > mx[1] || l[2] < mn[2] || l[2] > mx[2]) continue;
+              cells.push(i);
+            }
+      if (!cells.length && ownL.length) {
+        // none under it (thinner than a voxel, or out past them): the nearest of its object's
+        const cx = (b.min.x + b.max.x) / 2, cy = (b.min.y + b.max.y) / 2, cz = (b.min.z + b.max.z) / 2;
+        let best = -1;
+        let bd = Infinity;
+        for (let k = 0; k < ownL.length; k++) {
+          const d = (ownL[k][0] - cx) ** 2 + (ownL[k][1] - cy) ** 2 + (ownL[k][2] - cz) ** 2;
+          if (d < bd) {
+            bd = d;
+            best = k;
+          }
+        }
+        if (best >= 0) cells.push(own[best]);
+      }
+      p.cells = Int32Array.from(cells);
+      p.mat0 = Uint8Array.from(cells, (i) => w.mat[i]);
+      p.burns = p.mat0.some(isCombustible);
+    }
+    for (const p of byId) if (p.follow != null) p.lead = byId[p.follow];
+    this.owner = owner;
+    this.bound = true;
+    this.hideOwn(true);
+  }
+
+  /** Hide (or show) the voxels of the parts still standing. */
+  hideOwn(hide) {
+    const w = this.world;
+    if (!w) return;
+    for (const p of this.parts.list) {
+      if (!p.cells || p.state.gone) continue;
+      for (let k = 0; k < p.cells.length; k++) {
+        const i = p.cells[k];
+        if (w.mat[i] !== p.mat0[k] || w.owner[i] !== this.owner) continue;
+        if (w.doorTag?.[i]) continue; // (a door is drawn by render/doors.js)
+        if (hide) w.flags[i] |= F_HIDDEN;
+        else w.flags[i] &= ~F_HIDDEN;
+      }
+    }
+    w.geomVersion++;
+  }
+
+  // ------------------------------------------------------------ following the simulation
+
+  /** A part's state from its voxels now: { alive share, char, glow }. */
+  measure(p) {
+    const w = this.world;
+    let alive = 0;
+    let ch = 0;
+    let gl = 0;
+    let soot = 0;
+    for (let k = 0; k < p.cells.length; k++) {
+      const i = p.cells[k];
+      if (w.mat[i] !== p.mat0[k] || w.owner[i] !== this.owner || w.flags[i] & F_FALLING) continue;
+      alive++;
+      ch += w.char[i];
+      const T = w.temp[i];
+      if (T > 480) gl += Math.min(1, (T - 480) / 520);
+      soot += Math.min(1, Math.max(0, (w.tmax[i] * TMAX_STEP - 160) / 450));
+    }
+    const n = p.cells.length;
+    if (!alive) return { share: 0, char: 1, glow: 0 };
+    return { share: alive / n, char: Math.max(ch / alive, (soot / alive) * 0.75), glow: p.burns ? gl / alive : (gl / alive) * 0.6 };
+  }
+
+  update(dt = 0) {
+    if (!this.parts) return;
+    this.updateLod();
+    if (!this.world || !this.bound) return;
+    this.check -= dt;
+    if (this.check > 0) return;
+    this.check = 0.25;
+    this.refresh();
+    if (this.collapse > 0) {
+      this.collapse -= 0.25;
+      this.sweepFalling();
+    }
+  }
+
+  /** Bring every part up to its voxels. */
+  refresh() {
+    const list = this.parts.list;
+    let changed = false;
+    const dirty = new Set();
+    for (const p of list) {
+      if (p.state.gone) continue;
+      let st;
+      if (p.lead) {
+        if (p.lead.state.gone) st = { share: 0, char: 1, glow: 0 };
+        else st = { share: 1, char: p.lead.state.char, glow: p.lead.state.glow };
+      } else if (p.cells?.length) st = this.measure(p);
+      else continue;
+      const n = p.lead ? 1 : p.cells.length;
+      if (st.share < 0.5 || (n === 1 && st.share === 0)) {
+        this.remove(p);
+        dirty.add(p.mesh);
+        changed = true;
+        continue;
+      }
+      if (Math.abs(st.char - p.state.char) > 0.03 || Math.abs(st.glow - p.state.glow) > 0.04) {
+        p.state.char = st.char;
+        p.state.glow = st.glow;
+        this.paint(p);
+        dirty.add(p.mesh);
+      }
+    }
+    for (const m of dirty) {
+      if (m.isInstancedMesh) {
+        m.instanceMatrix.needsUpdate = true;
+        if (m.instanceColor) m.instanceColor.needsUpdate = true;
+        m.geometry.attributes.aGlow.needsUpdate = true;
+      } else {
+        m.geometry.attributes.position.needsUpdate = true;
+        m.geometry.attributes.color.needsUpdate = true;
+        m.geometry.attributes.aGlow.needsUpdate = true;
+      }
+    }
+    if (changed) {
+      this.world.geomVersion++;
+      this.collapse = 20;
+      this.sweepFalling();
+    }
+  }
+
+  /** Its colour (tint darkened by char) and glow. */
+  paint(p) {
+    const glow = Math.max(p.lit ?? 0, p.state.glow);
+    const c = new THREE.Color(p.tint[0], p.tint[1], p.tint[2]).lerp(CHAR, Math.min(1, p.state.char * 1.05));
+    if (p.inst) {
+      p.mesh.setColorAt(p.slot, c);
+      p.mesh.geometry.attributes.aGlow.setX(p.slot, glow);
+      return;
+    }
+    const C = p.mesh.geometry.attributes.color;
+    const G = p.mesh.geometry.attributes.aGlow;
+    const [a, n] = p.range;
+    for (let v = a; v < a + n; v++) {
+      C.setXYZ(v, c.r, c.g, c.b);
+      G.setX(v, glow);
+    }
+  }
+
+  /** A part gone: out of its mesh; what is left of its voxels shows as voxels. */
+  remove(p) {
+    p.state.gone = true;
+    this.stats.gone++;
+    if (p.inst) {
+      p.mesh.setMatrixAt(p.slot, new THREE.Matrix4().makeScale(0, 0, 0));
+    } else {
+      const P = p.mesh.geometry.attributes.position;
+      const [a, n] = p.range;
+      P.array.fill(0, a * 3, (a + n) * 3);
+    }
+    const w = this.world;
+    if (p.cells) for (const i of p.cells) if (w.mat[i] && w.owner[i] === this.owner) w.flags[i] &= ~F_HIDDEN;
+  }
+
+  /** Its voxels that are falling (a wall coming down, a roof caving in) are shown as voxels. */
+  sweepFalling() {
+    const w = this.world;
+    for (let k = 0; k < w.solidCount; k++) {
+      const i = w.solids[k];
+      if (w.owner[i] === this.owner && (w.flags[i] & (F_FALLING | F_HIDDEN)) === (F_FALLING | F_HIDDEN)) w.flags[i] &= ~F_HIDDEN;
+    }
+  }
+
+  // ------------------------------------------------------------ level of detail
+
+  /** Its centre and radius in the world's frame (the group is placed at pr.p, turned by heading). */
+  sphere() {
+    if (!this._sph) {
+      const c = this.box.getCenter(new THREE.Vector3());
+      const { p, c: cs, s } = this.frame();
+      this._sph = { x: p[0] + cs * c.x + s * c.z, y: p[1] + c.y, z: p[2] - s * c.x + cs * c.z, r: this.box.getSize(new THREE.Vector3()).length() / 2 };
+    }
+    return this._sph;
+  }
+
+  updateLod() {
+    const S = this.sphere();
+    const lv = lod.level(this.lodState, S.x, S.y, S.z, S.r, VILLAGE_LOD);
+    this.setLevel(lv);
+  }
+
+  setLevel(lv) {
+    if (lv === this.level) return;
+    const was = this.level;
+    this.level = lv;
+    for (const m of this.meshes) {
+      m.visible = lv < 2 && !(m.userData.detail && lv >= 1);
+      m.castShadow = lv === 0 || !m.userData.detail;
+    }
+    // the voxels themselves far away; hidden again coming near
+    if (lv === 2 && was < 2) this.hideOwn(false);
+    if (lv < 2 && was === 2) this.hideOwn(true);
+  }
+}

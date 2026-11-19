@@ -353,10 +353,10 @@ export const landingStage = {
     const ph = p.sea + 0.6;
     const L = p.length;
     const prims = [
-      { shape: 'box', min: [-0.8, ph - 0.12, 0], max: [0.8, ph, L], material: 'wood', density: 0.3, color: [0.5, 0.38, 0.24], anchored: true },
+      { shape: 'box', min: [-0.8, ph - 0.12, 0], max: [0.8, ph, L], material: 'wood', density: 0.3, color: [0.5, 0.38, 0.24], anchored: true, hidden: true },
       ...Array.from({ length: Math.floor(L / 2) + 1 }, (_, k) => Math.min(L - 0.2, k * 2 + 0.3)).flatMap((z) => [
-        { shape: 'cylinder', a: [-0.7, -1.5, z], b: [-0.7, ph, z], r: 0.1, material: 'wood', anchored: true },
-        { shape: 'cylinder', a: [0.7, -1.5, z], b: [0.7, ph, z], r: 0.1, material: 'wood', anchored: true },
+        { shape: 'cylinder', a: [-0.7, -1.5, z], b: [-0.7, ph, z], r: 0.1, material: 'wood', anchored: true, hidden: true },
+        { shape: 'cylinder', a: [0.7, -1.5, z], b: [0.7, ph, z], r: 0.1, material: 'wood', anchored: true, hidden: true },
       ]),
     ];
     const portals = [];
@@ -368,6 +368,9 @@ export const landingStage = {
       floats = b.floats;
       portals.push(...b.portals);
     }
-    return { prims, portals, floats, spawn: { p: [0, ph, 1.2], yaw: -Math.PI / 2 } };
+    // (drawn as a modelled stage over its voxels: planks, piles with weed and barnacles, mooring
+    // posts, rope, a net: render/villageProps.js)
+    const props = [{ type: 'village', kind: 'landing', params: { length: L, ph, sea: p.sea, seed: p.seed }, p: [0, 0, 0] }];
+    return { prims, portals, floats, props, spawn: { p: [0, ph, 1.2], yaw: -Math.PI / 2 } };
   },
 };
