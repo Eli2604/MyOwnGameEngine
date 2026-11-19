@@ -283,11 +283,12 @@
     <h2>The editor and the game</h2>
     <div class="grid">
       <div class="card">
-        <h3>The Rig: agents, the skill tree, the animations</h3>
+        <h3>The Rig: agents, the skill tree, the animations and their editor</h3>
         <p>The Rig's Agent tab makes an agent to keep, step by step: its name; its kind (a human, a dog, an animal of any species, a vehicle: car, SUV, tank, motorbike); its skills; its gear; its clothing and looks (clothing colour, skin, hair or a beard, tattoos, chains, a rope coil, drawn so in the world); its animations. Presets to start from: a knight, a samurai, a rifleman, a dog, a jeep.</p>
         <p>🌳 Open skill tree and 🎬 Open animations dock full size down the left of the view, the figure still live beside them: click a skill and he learns it and shows its act; click a clip and he plays it; what his kind, skills or gear rule out is greyed with the reason ("needs a sword"). A knight or a samurai holds his sword in both hands: on guard, a cut, a thrust, walking and running at the ready. The 🪖 Squad designer makes a squad of saved agents, dogs, animals and a vehicle, with its tactics, and places it in the world.</p>
-        <div class="links"><a href="./?mode=rig&amp;tab=agent">Rig › Agent</a><a href="./rig.html?tab=skills">Rig › Skills</a></div>
-        <span class="src">ai/agents.js · rig/agentPanel.js · rig/overlays.js · rig/stage.js · editor/skillTree.js · editor/animations.js · ui/overlay.js</span>
+        <p>✏️ Edit on a clip's card opens the animation editor beside him: its length, speed, looping or once, ease and blend in and out; a timeline to scrub, played at 1/24, 1/30 or 1/60 s or stepped frame by frame with ◀ ▶; a bone picked from the list or clicked on him, its motion scaled and its rotation keyed over the clip with its curves; the hips raised, leant, swayed; each hand and foot's IK target moved (balls to drag on him), its weight, its elbow or knee, its reach; the feet locked to the ground on a walk; the clip as made as a ghost over him. Saved for him in the agent library or for everyone deployed as his archetype, it is how his figure plays the clip in the world too.</p>
+        <div class="links"><a href="./?mode=rig&amp;tab=agent">Rig › Agent</a><a href="./rig.html?tab=skills">Rig › Skills</a><a href="./?mode=rig&amp;tab=anim">Rig › Animate</a></div>
+        <span class="src">ai/agents.js · rig/agentPanel.js · rig/overlays.js · rig/stage.js · rig/animGhost.js · editor/skillTree.js · editor/animations.js · editor/animEditor.js · operator/animAdjust.js · ui/overlay.js</span>
       </div>
       <div class="card">
         <h3>Models from real 3D files: the model library and the object editor</h3>

@@ -468,6 +468,55 @@ agent's kind, skills and gear deciding its clips; looks on the figure; the Agent
 kind; the squad designer; a sword in both hands; the stand-ins sitting and climbing before the
 figures load).
 
+### The animation editor (✏️ Edit on a clip)
+
+The clips stay what operator/rig.js makes them (pose functions sampled into the mixer's tracks);
+the editor lays **adjustments** over them, one agent's way of playing them. **✏️ Edit** on a card in
+🎬 Open animations opens it on that clip (rig/overlays.js `openAnimEditor`, editor/animEditor.js
+`mountAnimEditor`), docked down the left like the other overlays, the figure playing the clip live
+beside it at the editor's time.
+
+| Section | What it sets |
+| --- | --- |
+| **Timing** | its length (s) and speed (the period shown: length / speed); plays as the clip does, looping or once; ease in/out of the whole clip (slow at its ends, quicker between, the period the same); blend in and blend out (the cross-fade when it starts from another clip, and when another starts from it; "as called" leaves the caller's) |
+| **Preview** | ▶/⏸, the frame rate (1/24, 1/30, 1/60 s, or stepped), ◀ ▶ (and the arrow keys; space plays) a frame at a time, a scrub timeline; the time, frame and clip phase shown |
+| **Bones** | a bone from the list, or clicked on the figure (a ring marks it): its **amplitude** (its motion about its mean over the clip, 0 holds it there, 2 doubles it) and its **rotation** x, y, z at the time shown: moving a slider keys it there (◆ Key here, ✕ Key); its three **curves** under it, the keys as dots (a click goes to one), the time as a line |
+| **Root** | the hips' height, the lean (at the spine) and the sway, keyed the same way, with their curves |
+| **IK** | per hand and foot, on what the clip has it (`clipInfo`: the weapon, a target such as the wheel or a hold, the ground, the pedals): its **target** moved (cm, figure space), its **weight** (the clip's limb ↔ the solved one), the **elbow or knee** as the clip bends it or pointed, its **reach** (of the limb's length; "out of reach by" shown); **targets on the figure** as balls (orange in use) to drag with a gizmo; **lock the feet** to the ground (a walk: each foot held where it was set down while it is down), with how fast the clip's feet slide while down |
+| **Compare** | before / after: the clip as made, a see-through ghost over him at the same moment |
+| **Save** | for **him** (his `anim`, kept with him in the agent library) or for **everyone deployed as** his archetype (`loadAnimSets` / `saveAnimSets`, beside the library); ↺ Reset (as made; for the archetype too when that is chosen); ⤓ Export and ⤒ Import (JSON) |
+
+**How it is played** (operator/animAdjust.js; operator/rig.js `OperatorFigure.setAnimAdjust`): an
+adjustment set is `{ clip: { length, speed, loop, ease, blendIn, blendOut, bones: { bone: { amp,
+keys: [[phase, x, y, z]] } }, root: [[phase, height, lean, sway]], ik: { handL|handR|footL|footR:
+{ w, off, pole, reach } }, footLock } }`, kept normalized (`normalizeAdjust`; what changes nothing
+is left out: `cleanSet`). Each clip's is compiled once (`compileAdjust`: the keys, Catmull-Rom
+between them and round the end on a loop, into tables over the phase; the ease's rate over the
+phase) and laid over the mixer's pose each frame by the figure's `AdjustLayer`, without
+allocating: amplitude about the bone's mean over the clip, the keyed rotation in the bone's own
+frame, the root, then the IK (two bones to the moved target, the pole or the clip's own bend,
+clamped to the reach, blended by the weight) and the foot lock. The bones it changed are put back
+as the mixer left them before the next mixer update (the mixer writes a bone only when its clip
+moves it), so nothing accumulates; while a clip fades into another, both adjustments go on by their
+weights. Length and speed set the action's time scale (the clip's own seconds kept, so its events,
+a grenade's release, a knife's grip, stay where they are in it); the ease changes it through the
+clip. **A figure without adjustments is not touched**: one null check a frame.
+
+**Where it is played**: in the Rig, the selected man's figure (his own over his archetype's); in
+the world, an agent's `anim` (ai/agents.js `normalizeAgent`, `animOf`) goes into his squad's men
+(`agentToMan`, `squadFromAgents(design, { animSets })`: the archetype's folded in, so the scene
+stands on its own), onto the man (models/squad.js → models/voxelizer.js `animAdjust`) and onto his
+figure (render/enemies.js `adjustFigure`, as his looks are).
+
+Tests: test/animAdjust.test.js (length and speed set the period, the ease keeps it; looping or once;
+blend in and out; a rotation key turns the bone at its phase and is interpolated between keys;
+amplitude doubles or holds the motion; an IK offset puts the hand on the spot within a centimetre,
+half the weight half way, the pole turns the elbow, the reach limits it; the foot lock keeps a foot
+planted during stance where it would slide; reset gives the clip back exactly; the set round-trips
+through the agent library and the archetype sets into a squad, the world's man and his figure; the
+preview clock's rates and steps; compiled once, cheap a frame), test/animEditor.test.js (✏️ Edit on
+a card; every control of the editor on its adjustment).
+
 ## Models from real 3D files (the model library)
 
 Edit world › **+ Add › 📦 Model library (3D files)…** opens the model library over the view
