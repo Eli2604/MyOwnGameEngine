@@ -941,7 +941,7 @@ export class View {
     if (this.world) this.world.eye = [this.camera.position.x, this.camera.position.y, this.camera.position.z];
     this.animals.update(this.world, this.time, dt, this.camera.position);
     this.seaLife.update(this.world, this.time, dt, this.camera.position, this.sea ? this.ocean.uniforms.uHs.value : 0.3);
-    if (this.sea) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.45 * this.hemi.intensity), scale: this.pointScale() });
+    if (this.sea) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), scale: this.pointScale(), lens: !this.controls.enabled && !this.cinema?.active });
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
     this.wire.update();
     this.loose.update(this.world);

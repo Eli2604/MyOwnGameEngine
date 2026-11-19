@@ -643,7 +643,7 @@ export class SprayCloud {
       const r2 = r * r - lam0 * (1 + 0.3 * Math.sqrt(Re)) * dt;
       this.r[k] = Math.sqrt(Math.max(r2, (SALT * this.r0[k]) ** 2));
       // spreading: turbulent diffusion, σ² grows by 2K dt (K by the eddies' strength and size)
-      const K = (kind === KIND.DROP || kind === KIND.JET ? 0.04 : 0.25) * (0.3 + turb);
+      const K = (kind === KIND.DROP || kind === KIND.JET ? 0.1 : 0.3) * (0.3 + turb);
       const s = this.sig[k];
       this.sig[k] = Math.min(kind === KIND.FAR ? 18 : 9, Math.sqrt(s * s + 2 * K * dt));
       // a face: a drop sticks and washes down it; mist piles up against it

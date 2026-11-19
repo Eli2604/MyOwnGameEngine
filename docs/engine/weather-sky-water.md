@@ -362,15 +362,15 @@ spray that billows on the wind (sim/waveSpray.js, drawn by render/waveSpray.js).
   (sim/wading.js `waterAtFeet`), and on low ground behind a face (the causeway) the overtopping
   surge is (its depth ~0.3 (R − Rc), its speed ~√(g (R − Rc)), falling off inland): past his
   footing's hold it knocks him down and carries him (`wadeForces`). Waist deep in 1.5 m of water
-  a wave knocks a man over from H ≈ 0.6 m (a 7 s swell). Standing in the spray you get drops on
+  a wave knocks a man over from H ≈ 0.95 m (a 7 s swell). Standing in the spray you get drops on
   your eyes (blurred beads on the screen, running down).
 - *Sound* (audio/physics.js `waveImpactSound`, audio/sound.js `wave`): the boom of the slam (by
   its energy, lower the bigger, ~1 % of it as sound, late by the speed of sound far off), the
   hiss of the spray falling back (as long as it is up), the wash running off the face.
 
 Costs (node, test/waveSpray.test.js): finding the waterline of a 60 × 50 m coast at 0.5 m
-cells ~16 ms (once); the impacts ~0.2 ms a step (72 segments); the spray ~10 ms for a frame of
-6 000 parcels with the wind, the eddies and the faces (fewer in practice: ~1–3 000 in a gale).
+cells ~8–16 ms (once); the impacts ~0.15–0.2 ms a step (72 segments); the spray ~6–10 ms for a frame of
+6 000 parcels with the wind, the eddies and the faces (fewer in practice: ~1 500–3 000 in a gale, ~2–7 ms a frame in the browser).
 
 Try it: `?scenario=seaSpray` (a sea stack, a breakwater and a low causeway in a 20 m/s
 onshore gale; `&walk=1` to walk out on the causeway). Weather › Wind: calm it and the spray

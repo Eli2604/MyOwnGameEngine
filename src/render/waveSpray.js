@@ -99,23 +99,26 @@ void main() {
     float g = fbm(pc * vec2(4.0, 9.0) + vec2(vSeed * 13.0, uTime * 0.7));
     dens = (1.0 - smoothstep(0.3, 1.0, r)) * smoothstep(0.35, 0.65, g);
   } else {
-    // mist, the jet, a far billow: a churning puff (domain-warped noise, its shape turning over its life)
-    vec2 q = pc * 2.6 + vSeed * 17.0;
-    float t = uTime * 0.35 + vAge * 0.6;
+    // mist, the jet, a far billow: a churning puff (domain-warped noise, its shape turning over its
+    // life), its edge eaten away by the noise so no two are round
+    vec2 q = pc * 2.2 + vSeed * 17.0;
+    float t = uTime * 0.3 + vAge * 0.5;
     vec2 warp = vec2(fbm(q + vec2(t, -t)), fbm(q + vec2(5.2 - t, 1.3 + t * 0.7)));
-    float g = fbm(q + 1.8 * warp + vec2(0.0, -vAge * 0.8));
-    dens = (1.0 - smoothstep(0.15, 1.0, r)) * smoothstep(0.18, 0.75, g + 0.35 * (1.0 - r));
+    float g = fbm(q + 2.2 * warp + vec2(0.0, -vAge * 0.7));
+    float core = pow(max(0.0, 1.0 - r * r), 1.5);
+    dens = core * smoothstep(0.32, 0.8, g + 0.45 * core - 0.1);
   }
-  float a = clamp(vAlpha * dens, 0.0, 1.0);
+  float a = clamp(vAlpha * dens * (vKind < 0.5 ? 1.0 : 0.75), 0.0, 1.0);
   if (a < 0.004) discard;
   // thick: white; thin: grey-blue
-  vec3 base = mix(vec3(0.56, 0.64, 0.72), vec3(0.97, 0.98, 1.0), clamp(dens * 1.4 * min(1.0, vAlpha * 1.5), 0.0, 1.0));
+  vec3 base = mix(vec3(0.74, 0.8, 0.86), vec3(0.98, 0.99, 1.0), clamp(dens * 1.3 * min(1.0, vAlpha * 1.5), 0.0, 1.0));
   // the sun: forward scattering (Henyey–Greenstein), brightest at the thin edges against it
   float mu = dot(vDir, uSun);
   float g = 0.75;
   float hg = (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * mu, 1.5) / (4.0 * 3.14159);
   float rim = (0.35 + 0.65 * (1.0 - dens)) * hg;
-  vec3 col = base * (uAmb + uSunCol * (0.35 + 0.25 * max(uSun.y, 0.0))) + uSunCol * rim * 0.9;
+  // (the sky's light all round, the sun's through it: white spray stays white in a grey storm)
+  vec3 col = base * (uAmb + uSunCol * (0.45 + 0.3 * max(uSun.y, 0.0))) + uSunCol * rim * 0.9;
   // the rainbow in the mist (the sun behind the camera)
   if (vKind > 0.5 && vKind < 1.5 && uBow > 0.0) {
     float ang = degrees(acos(clamp(dot(vDir, -uSun), -1.0, 1.0)));
@@ -185,7 +188,8 @@ export class WaveSprayRenderer {
    * One frame: dt (s), cam [x, y, z] (the world's frame), weather, the sun ({ dir: Vector3, color,
    * intensity }), the ambient light (Color), scale (the points' size per metre at 1 m: View.pointScale).
    */
-  update(dt, { cam, weather, sun, amb, scale }) {
+  update(dt, { cam, weather, sun, amb, scale, lens = false }) {
+    this.lensOn = lens;
     const w = this.world;
     const C = this.cloud;
     if (!w?.sea || w.vacuum || !cam) {
@@ -322,7 +326,8 @@ export class WaveSprayRenderer {
       if (kind === KIND.SHEET) a = Math.min(0.85, a + 0.3) * fadeOut;
       Al[k] = a;
       // the drawn size: twice its spread (a jet's column stretched by its speed)
-      Sz[k] = kind === KIND.JET ? 2 * sig + 0.05 * Math.abs(C.vy[k]) : 2.2 * sig;
+      // (a cluster of drops is drawn as the cloud it makes: a little larger than its spread)
+      Sz[k] = kind === KIND.JET ? 2.4 * sig + 0.12 * Math.abs(C.vy[k]) + 0.6 : kind === KIND.DROP ? 2.4 * sig + 0.5 : 2.2 * sig;
       Se[k] = C.seed[k];
       Ki[k] = kind === KIND.JET ? 1 : kind === KIND.FAR ? 3 : kind;
       Ag[k] = age;
@@ -344,6 +349,7 @@ export class WaveSprayRenderer {
   /** Drops on the screen when you stand in the spray (a few blurred beads, running down; dry off). */
   drops(wet) {
     if (typeof document === 'undefined') return;
+    if (!this.lensOn) wet = 0; // (only through your own eyes: the walk-through)
     if (!this.lens) {
       if (wet < 0.05) return;
       const el = document.createElement('div');
@@ -354,8 +360,8 @@ export class WaveSprayRenderer {
     const L = this.lens;
     if (wet > 0.05 && L.beads.length < 26 && Math.random() < wet * 0.6) {
       const b = document.createElement('div');
-      const s = 14 + Math.random() * 46;
-      b.style.cssText = `position:absolute;left:${Math.random() * 100}%;top:${Math.random() * 90}%;width:${s}px;height:${s * (1 + Math.random() * 0.3)}px;border-radius:50%;backdrop-filter:blur(3px) brightness(1.08);-webkit-backdrop-filter:blur(3px);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,0.35),rgba(255,255,255,0.04) 55%,rgba(0,0,0,0.08));box-shadow:0 1px 2px rgba(0,0,0,0.15)`;
+      const s = 8 + Math.random() * 26;
+      b.style.cssText = `position:absolute;left:${Math.random() * 100}%;top:${Math.random() * 90}%;width:${s}px;height:${s * (1 + Math.random() * 0.3)}px;border-radius:50%;backdrop-filter:blur(3px) brightness(1.08);-webkit-backdrop-filter:blur(3px);background:radial-gradient(circle at 35% 30%,rgba(255,255,255,0.22),rgba(255,255,255,0.02) 55%,rgba(0,0,0,0.05))`;
       L.el.appendChild(b);
       L.beads.push({ el: b, life: 2 + Math.random() * 4, y: 0, v: Math.random() < 0.3 ? 8 + Math.random() * 20 : 0 });
     }
