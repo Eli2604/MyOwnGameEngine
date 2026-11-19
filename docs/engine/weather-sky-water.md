@@ -1,6 +1,6 @@
 # Weather, sky and water
 
-The sky by date and time, the seasons, snow and ice, trees in the wind, lightning, the waterfall, the river and its mill, the volcano, the sea and storms, sea life (plants, fish schools, sharks, octopuses), the beach and wind-blown sand, and the reflection and refraction of water's surface. The weather panel itself is in [the editor and tools](editor-and-tools.md#using-it).
+The sky by date and time, the seasons, snow and ice, trees in the wind, lightning, the waterfall, the river and its mill, the volcano, the sea and storms, sea life (plants, fish schools, sharks, octopuses; the dolphins and whales are in [the creatures](walk-through-and-creatures.md#dolphins-and-whales)), the beach and wind-blown sand, waves breaking on what stands in the sea and their spray, and the reflection and refraction of water's surface. The weather panel itself is in [the editor and tools](editor-and-tools.md#using-it).
 
 ## The sky, the seasons, snow and ice
 

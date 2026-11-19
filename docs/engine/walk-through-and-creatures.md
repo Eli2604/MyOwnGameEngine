@@ -3,8 +3,8 @@
 Walking through a scene as a firefighter (through undergrowth, grass, water and mud, and up an
 overhanging rock face), the guards that hunt you and hyper-focus against them, the dragon and the
 phoenix, and the animals: working dogs; cats, squirrels and rabbits; mice, snakes and birds;
-predators and what scares them off; animals fleeing fire, smoke and noise. The life in the sea
-(fish, sharks, octopuses, plants) is in [Weather, sky and water](weather-sky-water.md#sea-life).
+predators and what scares them off; animals fleeing fire, smoke and noise; dolphins and whales.
+The rest of the life in the sea (fish, sharks, octopuses, plants) is in [Weather, sky and water](weather-sky-water.md#sea-life).
 
 ## Firefighter walk-through
 

@@ -32,6 +32,13 @@ From [PLAN3](plans/PLAN3.md):
   stolen car off; the crowd's agents (src/city/crowd.js) walk straight to their goals without
   pathfinding (through what is in the way).
   [PLAN3 phase AJ](plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)
+- **AV — the AAA look on the other scenes** (phase AU built it and tuned it on the Fantasy
+  world's village): the materials, their mapping and weathering scene by scene (the great forest,
+  the city, the camp island, the carrier, the interiors); CC0 scanned textures for grass, bark, soil
+  and rock if the procedural ones fall short; the windows are drawn as white blobs (until the props
+  agent's work lands); the village's default camera loads the great forest; the frame time on
+  integrated GPUs (being worked on).
+  [PLAN3 phase AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)
 - The player's own fall from a rock still ends the climb without a ragdoll (the scene's climbers fall
   as ragdolls: ai/climbAI.js).
 - Wire cutters: a squad cutting a way through barbed wire when there is no way round (PLAN3 Y).
@@ -71,26 +78,34 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 
 ## Performance
 
-Whole steps measured in node (dt 0.2 s unless said; a loaded machine), the scenes too slow to play
-smoothly ([Performance and rendering](engine/performance-and-rendering.md)):
+Whole steps measured in node with `node scripts/bench.js <scenario> [warm] [steps] [dt]` (see
+[Performance and rendering](engine/performance-and-rendering.md#performance-only-what-is-doing-something-is-computed)),
+in the last testing pass, on a shared machine under load (other agents' test runs at the same
+time): the times swing by up to 2× from run to run, so compare runs made one after the other. The
+scenes still too slow to play smoothly:
 
-- **The great forest** (`?scenario=greatForest`, `riverPatrol`): ~180 ms a quiet step (it was
-  ~207 before the sleeping blocks stopped waking upwind: b1ca694), dominated by the air solve over
-  its 96 × 44 × 76 air grid (~35 % of it awake with the camp fire's smoke drifting over the
-  forest); and at start-up the loose voxels of its trees settle for ~8 s.
-- **The city** (`?scenario=city`): ~78 ms a step (67–78 ms measured), almost all of it the world's
-  own step, not the city's life, police or riot (under 1 ms:
+- **The great forest** (`?scenario=greatForest`, `riverPatrol`): 224 ms a step at dt 0.2 (the
+  `perf` work measured ~85–135 ms on a quieter machine; ~360 before it). Its trees no longer come
+  loose at the start.
+- **The city** (`?scenario=city`): 89 and 63 ms a step in two runs at dt 0.05, almost all of it the
+  world's own step, not the city's life, police or riot (under 1 ms:
   [people-and-ai.md](engine/people-and-ai.md#the-citys-police-and-riots)).
-- **Motocross** (`?scenario=motocross`): ~80 ms median a step, with spikes of 1.5 s.
-- **The rainy yard** (`rainyYard`): ~68 ms a step.
+- **Motocross** (`?scenario=motocross`): 64–119 ms a step, the slowest 0.35 s (the 1.5 s spikes, a
+  whole-world refresh every 50th step, are gone: the refresh is spread over the steps).
+- **The rainy yard** (`rainyYard`): 33 ms a step (rain on solids at rest no longer wakes their
+  blocks).
+- **The armour range** (`armourRange`): the first shot costs a step of 365–514 ms (the later shots'
+  impacts stay under 60 ms: test/armourRange.test.js).
+- The frame time on integrated GPUs with the AAA look (render/worldSurface.js, render/post.js): being
+  worked on (see *AV* above).
 - Scenes to fix while there:
   - the great forest's opening camera sits inside a tree crown;
   - `riverPatrol`'s opening camera faces away from the camp
     ([PLAN3 phase AK](plans/PLAN3.md#phase-ak--river-patrols-in-the-great-forest));
   - the river camp fire's smoke is a large white cloud over the tents.
 - While the figures load (render/enemies.js: the low-poly stand-ins, render/crowdFigures.js), a man
-  thrown (out of a car, by a throw) flies upright: the stand-in knows standing, walking and lying
-  dead, not limp in the air.
+  thrown by a throw flies upright (one thrown out of a car is posed from his ragdoll's bones,
+  `posePlain`; a seated or climbing man sits or climbs: only the hip-thrown are left).
 - `opLoading` (render/enemies.js `useOperator`) is never reset: if the figures' assets fail to
   load they are never tried again, and a city's people stay the low-poly stand-ins
   ([PLAN3 phase AN](plans/PLAN3.md#phase-an--crowd-figures-and-shader-compiles)).
@@ -106,11 +121,13 @@ smoothly ([Performance and rendering](engine/performance-and-rendering.md)):
 - Tests that fail now and then (random draws or timing under a loaded machine; each passes on its
   own): squad against squad (squadSides "two squads engage"), catacomb guards closing doors
   (fixes), a squad's drawn patrol (patrolDraw), hand-to-hand moves (melee), and the vehicle cost
-  budget (vehiclePerf, a wall-clock ratio). Seed their random draws and make the timing ones
+  budget (vehiclePerf, a wall-clock ratio); the dolphins' pod keeping together (test/dolphins.test.js:
+  a dolphin can stray ~55 m from its pod). Seed their random draws and make the timing ones
   measure work, not wall-clock time.
 - Look at the recent features in a real browser: poses, sounds, film cameras, sailing, driving,
   the gate, the smithy, the seated drivers and the crash, the riot, the river patrols, the reef
-  (its GPU frame time was not measured). Most are covered by node tests only.
+  (its GPU frame time was not measured), the dolphins and the whale, the colossus and the spray,
+  the armour range, the crash's ragdoll, the furniture fire. Most are covered by node tests only.
 - Automated screenshot comparisons and frame-time budgets per scene.
 - A profiler view in the app (time per solver per step).
 
@@ -120,7 +137,9 @@ smoothly ([Performance and rendering](engine/performance-and-rendering.md)):
   places built on arrival.
 - Global illumination, better shadows, temporal anti-aliasing, reflections.
 - Volumetric smoke, steam and fog instead of particles.
-- Authored physically based art (textures, materials) instead of simple shapes.
+- Authored physically based art: the world has procedural PBR materials over smooth surfaces
+  (render/pbr.js, render/worldSurface.js, PLAN3 AU); scanned textures and authored models are not
+  in yet (see *AV* above).
 
 ## Animation
 
@@ -187,4 +206,13 @@ smoothly ([Performance and rendering](engine/performance-and-rendering.md)):
   long sofa's base burns as three); after a blast ~60 awake bodies cost the rigid world 10–40 ms a
   step for a few seconds; a city resident takes the nearest free seat or bed within ~3 m of the spot
   his room gives him (it may be in the next room through a wall).
+- Furniture fire (sim/furniture.js, PLAN3 AR): in the furnished house's big open living room no
+  hot layer forms (~65 °C under the ceiling with the sofa at ~1.4 MW: the air model mixes the room
+  top to bottom), so the spread there is by the flames' radiation alone and there is no flashover;
+  in a closed room the layer does form (~600 °C).
+- The armour range (sim/tankGun.js, PLAN3 AP): the bunker comes down only in part (what is within
+  1.6 m of an intact foot voxel stands; HE breaks at most five voxels a round); the first shot
+  costs a step of 365–514 ms; the lay ignores drag (fine at 70 m, not at long range); the tracer is
+  a straight line drawn once the round has struck; a crewed tank lays on targets but does not fire;
+  the voxel turret and barrel do not turn (only the drawn mesh does).
 - Magic (ai/magic.js): the squad AI does not cast yet (a magician fights with his staff); no cast clips or spell effects drawn (a fire bolt is seen only by the fire it lights); telekinesis on people (its skill node) is not built.
