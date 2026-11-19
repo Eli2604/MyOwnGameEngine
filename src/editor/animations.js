@@ -106,7 +106,9 @@ export function animationGroups(agent = {}) {
 /**
  * The animations overlay's body: the groups of cards (as animationGroups gives them); a click plays
  * it (play(id)). One not for this agent (its kind, skills or gear; o.check(id) → { allowed, why }
- * adds the figure's own reasons: the weapon in his hands) is disabled, the reason on it.
+ * adds the figure's own reasons: the weapon in his hands) is disabled, the reason on it. With
+ * o.edit(id), each one he can play has ✏️ Edit on it: the animation editor (editor/animEditor.js);
+ * o.edited(id) → true marks the ones he plays adjusted.
  * agent may be a function (read again on each draw). Returns { refresh(), groups() }.
  */
 export function mountAnimations(el, agent, play, o = {}) {
@@ -140,6 +142,19 @@ export function mountAnimations(el, agent, play, o = {}) {
         const sm = document.createElement('small');
         sm.textContent = c.allowed ? c.why || c.id : `✕ ${c.why}`;
         b.append(sm);
+        if (o.edit && c.allowed) {
+          const ed = document.createElement('span');
+          ed.className = 'ov-edit' + (o.edited?.(c.id) ? ' adj' : '');
+          ed.dataset.edit = c.id;
+          ed.setAttribute('role', 'button');
+          ed.title = `Edit how he plays it: timing, keyed bones, IK${o.edited?.(c.id) ? ' (adjusted)' : ''}`;
+          ed.textContent = o.edited?.(c.id) ? '✏️ Edit •' : '✏️ Edit';
+          ed.addEventListener('click', (ev) => {
+            ev.stopPropagation?.();
+            o.edit(c.id);
+          });
+          b.append(ed);
+        }
         b.addEventListener('click', () => {
           if (!c.allowed) return;
           on = c.id;

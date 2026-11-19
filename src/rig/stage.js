@@ -48,7 +48,12 @@ import { recoilSpec, GUNS } from '../ai/recoil.js';
 import { HANDLING, PRIMARIES, whyNot, carried } from '../ai/weapons.js';
 import { whyNot as skillWhyNot, presetTree } from '../ai/skills.js';
 import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit } from '../ai/archetypes.js';
-import { openSkillsOverlay, openAnimsOverlay, drawTreeSummary } from './overlays.js';
+import { openSkillsOverlay, openAnimsOverlay, openAnimEditor, drawTreeSummary } from './overlays.js';
+import { TransformControls } from 'three/addons/controls/TransformControls.js';
+import { clipInfo } from '../operator/rig.js';
+import { PreviewClock, defaultAdjust, mergeSets, cleanSet, periodOf, loopsOf, IK_TARGETS } from '../operator/animAdjust.js';
+import { loadAnimSets, saveAnimSets, putAnimSet } from '../ai/agents.js';
+import { AnimGhost, IKGizmos, boneAt } from './animGhost.js';
 import { animationGroups } from '../editor/animations.js';
 import { SKILL, SKILL_INFO } from '../ai/soldier.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY as KIT_PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, fullKit, kitMass, mobility, loadSummary, diveStowage } from '../ai/loadout.js';
@@ -539,6 +544,8 @@ export function mountRig(root, opts = {}) {
       if (this.archetype) f.setOutfit(ARCHETYPES[this.archetype].outfit);
       // his looks (the Agent tab: hair, skin, tattoos, chains, a rope coil), over the outfit
       if (this.looks) f.setLooks(this.looks);
+      // his clips his way (the animation editor: his own, over his archetype's)
+      f.setAnimAdjust(animOfMan(this));
       scene.add(f.group);
       old?.dispose();
     }
@@ -1258,10 +1265,181 @@ export function mountRig(root, opts = {}) {
   function openAnims() {
     if (!selected) return null;
     const e = selected;
-    animsOv = openAnimsOverlay(e, { agent: () => animAgent(e), check: figCheck, play: playAct, ...docked(() => (animsOv = null)) });
+    animsOv = openAnimsOverlay(e, { agent: () => animAgent(e), check: figCheck, play: playAct, edit: (id) => openAnimEdit(id), edited: (id) => !!animOfMan(e)?.[id], ...docked(() => (animsOv = null)) });
     return animsOv;
   }
   $('openAnims').onclick = openAnims;
+
+  /* ================= the animation editor (✏️ Edit on a card: editor/animEditor.js, operator/animAdjust.js) ================= */
+  // (the archetypes' adjustments, kept in the browser beside the agent library: ai/agents.js)
+  // eslint-disable-next-line no-var
+  var animSets = loadAnimSets(), animEd = null, animEdOv = null;
+  /** How a man plays his clips: his archetype's adjustments, his own over them (null: as made). */
+  function animOfMan(e) {
+    return mergeSets(animSets?.[e.archetype ?? 'soldier'], e.anim);
+  }
+  /** His figure plays them so, now (after each change in the editor). */
+  function applyAnim(e) {
+    e.fig.setAnimAdjust(animOfMan(e));
+  }
+  /**
+   * The editor on clip id of the selected man, docked beside him: he plays it, held at the
+   * editor's time (its clock: playing, paused, stepped, scrubbed); a ghost of it as made, the IK
+   * targets as balls to drag, a click on him picks a bone.
+   */
+  function openAnimEdit(id) {
+    const e = selected;
+    if (!e || e.d.dead) return null;
+    const info = clipInfo(id) ?? { duration: 1, loops: !ONCE[id], uses: {}, label: LABELS[id] ?? id };
+    playAct(id);
+    const arch = e.archetype ?? 'soldier';
+    const copy = (x) => JSON.parse(JSON.stringify(x));
+    e.anim ??= {};
+    e.anim[id] ??= copy(animSets[arch]?.[id] ?? defaultAdjust());
+    const get = () => ((e.anim ??= {})[id] ??= defaultAdjust());
+    animEd = { e, id, info, clock: new PreviewClock(), fig: null, ghost: null, ghostOn: false, gizmos: null, gizmosOn: true, bone: null, tried: 0 };
+    const A = animEd;
+    const archLabel = ARCHETYPES[arch]?.label ?? arch;
+    animEdOv = openAnimEditor(e, id, {
+      info,
+      get,
+      clock: A.clock,
+      changed: () => applyAnim(e),
+      reading: () => (e.fig.adjLayer ? { slide: e.fig.adjLayer.slide, locked: e.fig.adjLayer.locked, reach: e.fig.adjLayer.reach } : null),
+      setGhost: (on) => (A.ghostOn = on),
+      setGizmos: (on) => (A.gizmosOn = on),
+      selectBone: (b) => (A.bone = b),
+      scopes: [['agent', `him (${e.name}): the agent library`], ['archetype', `everyone deployed as ${archLabel}`]],
+      save: (scope) => {
+        const adj = cleanSet({ [id]: get() })?.[id] ?? null;
+        if (scope === 'archetype') {
+          putAnimSet(animSets, arch, id, adj);
+          saveAnimSets(animSets);
+          // (his own given up for it: he plays the archetype's)
+          e.anim[id] = copy(animSets[arch]?.[id] ?? defaultAdjust());
+          applyAnim(e);
+          return adj ? `Saved for everyone deployed as ${archLabel}` : `${archLabel}: as made`;
+        }
+        e.anim = cleanSet(e.anim) ?? {};
+        const name = agentUI?.save?.();
+        e.anim[id] ??= defaultAdjust();
+        applyAnim(e);
+        return name ? `Saved with the agent “${name}” in the library` : 'Kept on him';
+      },
+      reset: (scope) => {
+        if (scope === 'archetype') {
+          putAnimSet(animSets, arch, id, null);
+          saveAnimSets(animSets);
+        }
+        e.anim[id] = defaultAdjust();
+        applyAnim(e);
+        return scope === 'archetype' ? `As made (for everyone deployed as ${archLabel} too)` : 'As made';
+      },
+      exportJSON: () => {
+        const json = JSON.stringify({ agent: e.name, archetype: arch, anim: animOfMan(e) ?? {} }, null, 2);
+        try {
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+          a.download = `anim-${e.name.replace(/\W+/g, '_')}.json`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        } catch {
+          /* (no download here) */
+        }
+        return `Exported ${Object.keys(animOfMan(e) ?? {}).length} adjusted clips`;
+      },
+      importJSON: (text) => {
+        try {
+          const J = JSON.parse(text);
+          const set = cleanSet(J.anim ?? J);
+          if (!set) return 'Nothing in it';
+          e.anim = { ...(e.anim ?? {}), ...set };
+          applyAnim(e);
+          return `Imported ${Object.keys(set).length} clips`;
+        } catch {
+          return 'Not an adjustments file';
+        }
+      },
+      back: () => openAnims(),
+      ...docked(() => closeAnimEdit()),
+    });
+    applyAnim(e);
+    return animEdOv;
+  }
+  function closeAnimEdit() {
+    const A = animEd;
+    animEd = null;
+    animEdOv = null;
+    if (!A) return;
+    A.ghost?.dispose();
+    A.gizmos?.dispose();
+    ikDrag.detach();
+    if (A.fig) {
+      A.fig.watchAdjust(false);
+      A.fig.setPhase(null);
+    }
+    A.e.anim = cleanSet(A.e.anim);
+    if (A.e.fig) applyAnim(A.e);
+  }
+  // dragging an IK target: its offset from where the clip has the hand or foot
+  const ikDrag = new TransformControls(camera, renderer.domElement);
+  ikDrag.setSize(0.6);
+  scene.add(ikDrag.getHelper());
+  ikDrag.addEventListener('dragging-changed', (ev) => {
+    controls.enabled = !ev.value;
+    if (!animEd?.gizmos) return;
+    animEd.gizmos.dragging = ev.value ? ikDrag.object?.userData.ik ?? null : null;
+    if (!ev.value) animEdOv?.ui?.refresh();
+  });
+  ikDrag.addEventListener('objectChange', () => {
+    const A = animEd, t = ikDrag.object?.userData.ik;
+    if (!A || !t || !A.gizmos?.dragging) return;
+    const f = A.e.fig, L = f.adjLayer;
+    const off = f.group.worldToLocal(ikDrag.object.position.clone()).sub(f.group.worldToLocal(L.ends[t].clone()));
+    const a = A.e.anim[A.id];
+    a.ik ??= {};
+    a.ik[t] = { w: a.ik[t]?.w ?? 1, pole: a.ik[t]?.pole ?? null, reach: a.ik[t]?.reach ?? 1, off: off.toArray().map((v) => Math.round(v * 1000) / 1000) };
+    applyAnim(A.e);
+  });
+  /** Each frame: he plays the clip at the editor's time; the ghost, the targets, the bone's ring with him. */
+  function stepAnimEdit(dt) {
+    const A = animEd;
+    const e = A.e;
+    if (!e.fig || soldiers.indexOf(e) < 0) return animEdOv?.overlay.close();
+    if (A.fig !== e.fig) {
+      // (a new figure: a change of loadout, of what he is deployed as)
+      A.ghost?.dispose();
+      A.ghost = null;
+      A.fig = e.fig;
+      A.fig.watchAdjust(true);
+      applyAnim(e);
+    }
+    const a = e.anim?.[A.id] ?? defaultAdjust();
+    const T = periodOf(a, A.info.duration), L = loopsOf(a, A.info.loops);
+    A.clock.advance(dt, T, L);
+    // (he plays it: again if something else took over, a once clip done)
+    if (e.fig.shown !== A.id && !e.d.dead && (A.tried -= dt) <= 0) {
+      A.tried = 0.5;
+      e.fig.play(A.id, { fade: 0, restart: true });
+    }
+    if (e.fig.shown === A.id) e.fig.setPhase(A.clock.phase(a, A.info.duration, A.info.loops));
+    // the ghost: the clip as made, over him
+    if (A.ghostOn && !A.ghost) A.ghost = new AnimGhost(e.fig, scene);
+    if (A.ghost) {
+      A.ghost.visible = A.ghostOn;
+      if (A.ghostOn) A.ghost.sync();
+    }
+    A.gizmos ??= new IKGizmos(scene);
+    const on = {};
+    for (const t in IK_TARGETS) on[t] = !!a.ik?.[t];
+    A.gizmos.visible = A.gizmosOn;
+    if (e.fig.adjLayer) A.gizmos.place(e.fig.adjLayer, on, camera);
+    if (!A.gizmosOn && ikDrag.object) ikDrag.detach();
+    const mk = A.gizmos.mark;
+    mk.visible = !!A.bone;
+    if (A.bone) e.fig.bones[A.bone].getWorldPosition(mk.position);
+    animEdOv?.ui?.tick();
+  }
   // the Obstacle slider: the selected act's range; moving it replays the act over the new height
   let pkLast = null;
   const pkSlider = $('pkH');
@@ -1497,6 +1675,20 @@ export function mountRig(root, opts = {}) {
     const r = renderer.domElement.getBoundingClientRect();
     mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(mouse, camera);
+    // the animation editor open: a target ball takes the drag gizmo, a bone of his is picked
+    if (animEd) {
+      const A = animEd;
+      const g = A.gizmosOn && A.gizmos ? ray.intersectObjects(Object.values(A.gizmos.balls), false)[0] : null;
+      if (g) {
+        ikDrag.attach(g.object);
+        return;
+      }
+      const b = A.e.fig && boneAt(A.e.fig, ray.ray);
+      if (b) {
+        animEdOv?.ui?.selectBone(b);
+        return;
+      }
+    }
     const hits = ray.intersectObjects(soldiers.filter((e) => !e.d.dead).flatMap((e) => e.fig.zones), false);
     if (!hits.length) return;
     const { enemy, zone } = hits[0].object.userData;
@@ -1991,6 +2183,7 @@ export function mountRig(root, opts = {}) {
     }
     if (frozen) dt = 0;
     if (A && people()) tick(dt);
+    if (animEd) stepAnimEdit(frozen ? 0 : dt);
     if (selected) {
       ring.position.set(selected.d.p[0], 0.02, selected.d.p[2]);
       ring.visible = !selected.d.dead && people();

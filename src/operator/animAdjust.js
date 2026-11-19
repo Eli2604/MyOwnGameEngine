@@ -510,7 +510,7 @@ export class AdjustLayer {
       if (C.ik.length) ik = true;
       if (C.footLock) lock = Math.max(lock, w);
     }
-    if (!any) return false;
+    if (!any && !this.watch) return false;
     if (!ik && !lock && !this.watch) return true;
     g.updateMatrixWorld(true);
     g.getWorldQuaternion(_gq);

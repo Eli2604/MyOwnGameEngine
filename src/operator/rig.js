@@ -4785,8 +4785,8 @@ export class OperatorFigure {
     const on = !!(set && typeof set === 'object' && Object.keys(set).length);
     this.adjSet = on ? set : null;
     this.adjC = on ? new Map() : null;
-    if (on) this.adjLayer ??= new AdjustLayer(this);
-    else this.adjLayer?.restore();
+    if (on || this.adjWatch) this.adjLayer ??= new AdjustLayer(this);
+    if (!on) this.adjLayer?.restore();
     // (what plays now at its new rate, its loop as it is set)
     const a = this.current;
     if (a) {
@@ -4799,6 +4799,13 @@ export class OperatorFigure {
       }
       if (a.getEffectiveTimeScale() !== 0) a.setEffectiveTimeScale(this.rate0 * this.adjK());
     }
+    return this;
+  }
+  /** The editor watching (on): its readings kept each frame (the ends, the targets, the feet's slide), adjusted or not. */
+  watchAdjust(on) {
+    this.adjWatch = !!on;
+    if (on) this.adjLayer ??= new AdjustLayer(this);
+    if (this.adjLayer) this.adjLayer.watch = !!on;
     return this;
   }
   /** The compiled adjustment of clip name (null: none). */
@@ -4966,7 +4973,7 @@ export class OperatorFigure {
     if (this.adjLayer) this.adjLayer.restore();
     if (this.adjSet) this.easeAdjusted();
     this.mixer.update(dt);
-    if (this.adjSet) this.applyAdjust(dt);
+    if (this.adjSet || this.adjWatch) this.applyAdjust(dt);
     // upper-body twist towards the aim point while moving (not when it is behind: no spinning)
     let want = 0;
     if (this.aimAt && MOVING[this.state] && AIMING[this.shown]) {

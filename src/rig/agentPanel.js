@@ -72,7 +72,7 @@ export function mountAgentPanel(el, o) {
   // the figure's own (its archetype, kit, tree), with this tab's name, kind and looks
   const fromFigure = () => {
     const e = o.selected();
-    return normalizeAgent({ ...A, archetype: e?.archetype ?? A.archetype, skill: e?.skill ?? A.skill, kit: e?.kit ? { ...e.kit } : A.kit, skills: e?.skills ?? null });
+    return normalizeAgent({ ...A, archetype: e?.archetype ?? A.archetype, skill: e?.skill ?? A.skill, kit: e?.kit ? { ...e.kit } : A.kit, skills: e?.skills ?? null, anim: e ? e.anim ?? null : A.anim });
   };
   const show = () => {
     if (A.kind === 'human') o.setLooks?.({ ...A.looks });
@@ -136,11 +136,7 @@ export function mountAgentPanel(el, o) {
     const row = document.createElement('div');
     row.className = 'row';
     row.append(
-      btn('💾 Save agent', () => {
-        putAgent(lib, A.kind === 'human' ? fromFigure() : A);
-        saveLibrary(lib);
-        draw();
-      }, 'Into the library (this browser): a squad can be made of it'),
+      btn('💾 Save agent', save, 'Into the library (this browser): a squad can be made of it'),
       btn('🪖 Squad designer…', () => squadDesigner(lib, o), 'A squad of agents from the library: placed in the world'),
     );
     el.append(row);
@@ -162,6 +158,8 @@ export function mountAgentPanel(el, o) {
           if (A.kit) e.kit = { ...A.kit };
           e.skills = A.skills;
           e.looks = { ...A.looks };
+          // (his clips his way: the animation editor's)
+          e.anim = A.anim ? JSON.parse(JSON.stringify(A.anim)) : null;
           if (e.fig) e.fig.skills = A.skills ?? undefined;
           o.reload?.(e);
         }
@@ -177,8 +175,16 @@ export function mountAgentPanel(el, o) {
       el.append(r);
     }
   };
+  /** Into the library (the human: as the figure is, his clips' adjustments too). Returns the name it is kept under. */
+  function save() {
+    if (A.kind === 'human') A = fromFigure();
+    putAgent(lib, A);
+    saveLibrary(lib);
+    draw();
+    return A.name;
+  }
   draw();
-  return { refresh: draw, refreshSummary: () => sumEl?.isConnected && o.treeSummary?.(sumEl), agent: () => A };
+  return { refresh: draw, refreshSummary: () => sumEl?.isConnected && o.treeSummary?.(sumEl), agent: () => A, save };
 }
 
 /** The squad designer (an overlay): its name, call sign, side, members from the library, vehicle, tactics. */
