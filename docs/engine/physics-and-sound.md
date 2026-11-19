@@ -398,7 +398,8 @@ the simulation's rigid-body world (`initFurniture`, turning `sim.rigid` on), bef
   smoke by its material's yield and colour, the oxygen it uses: `consumeO2Near`), not into one cell
   but up its flame: a third where it burns, the rest up Heskestad's flame height
   L = 0.235·Q^(2/5) − 1.02·D (Q in kW, D its footprint's diameter; a 1.2 MW sofa's ~2.4 m: it
-  reaches the ceiling), each level three cells across, what reaches the ceiling spread along under
+  reaches the ceiling), each level three cells across, what reaches the ceiling (its first solid
+  voxel: a floor of thin boards too, which the air grid sees as half open) spread along under
   it; those blocks are kept awake (`w.furnitureHot`, `sim/activity.js`). Its heat release is in
   `sim.stats.hrr` (the HUD's; `w.furnitureStats.hrr`, the last step's), and while anything of it
   burns the oxygen regions are updated every air step, as for the voxel fire. So the room's air, its
@@ -411,12 +412,12 @@ the simulation's rigid-body world (`initFurniture`, turning `sim.rigid` on), bef
   voxel fire's; what stood on it is woken. In a 4.7 × 4 × 2.5 m concrete living room with a door
   out (test/furnitureFire.test.js), a two-metre foam sofa lit on its middle cushion grows to ~1.5 MW
   in half a minute; the armchair at its front corner (1.5 m centre to centre, ~14 kW/m² on it)
-  catches at ~30 s, the coffee table in front of it at ~70 s, the fire peaks at ~3.3 MW, the layer
-  under the ceiling reaches ~440 °C by two minutes, and a chair through the door in the next room,
+  catches at ~30 s, the coffee table in front of it at ~61 s, the fire peaks at ~3.1 MW, the layer
+  under the ceiling reaches ~600 °C by two minutes, and a chair through the door in the next room,
   4.2 m away, stays cold. In the furnished house's big open living room (two rooms through an arch,
-  a hall, the stairwell) the layer stays ~70 °C with the sofa at ~1.4 MW: the air model mixes the room top to bottom
+  a hall, the stairwell) the layer stays ~65 °C with the sofa at ~1.4 MW: the air model mixes the room top to bottom
   rather than keeping a sharp layer, so there the spread is by the flames' radiation (the vase's
-  flowers ~18 s, the table lamp ~39 s, the coffee table ~67 s; the side table reaches ~270 °C; the armchair
+  flowers ~18 s, the table lamp ~35 s, the coffee table ~64 s; the side table reaches ~270 °C; the armchair
   2.4 m off gets ~3 kW/m² and does not catch in two minutes). `sim.ignite(p, r)` (a
   fire start, the fire tool, a burning brand) lights the parts within r too (`igniteFurniture`).
   Not yet: water from a hose or a sprinkler does not wet a part (it goes out only for want of

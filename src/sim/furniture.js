@@ -678,6 +678,16 @@ function spread(sim, c, q, M, dt, r) {
 }
 const _ring = [];
 
+/** Whether air cell a holds any solid voxel (a floor of thin boards: little occupancy, still a ceiling). */
+function solidIn(w, a) {
+  const { anx, any, nx, ny, nz, mat } = w;
+  const ax = a % anx, ay = Math.floor(a / anx) % any, az = Math.floor(a / (anx * any));
+  for (let z = 2 * az; z < Math.min(nz, 2 * az + 2); z++)
+    for (let y = 2 * ay; y < Math.min(ny, 2 * ay + 2); y++)
+      for (let x = 2 * ax; x < Math.min(nx, 2 * ax + 2); x++) if (mat[x + nx * (y + ny * z)]) return true;
+  return false;
+}
+
 /**
  * A part's flame of q W (this step's share) from air cell a: BASE of it where it burns, the rest
  * spread up the n cells of its flame over it (each level 3 cells across); stopped by a ceiling,
@@ -693,7 +703,7 @@ function flameUp(sim, a, q, n, M, dt) {
   for (let j = 0; j < n; j++) {
     const ay = Math.floor(c / anx) % any;
     const nxt = ay + 1 < any ? c + anx : -1;
-    if (nxt < 0 || occ[nxt] > 0.5) return spread(sim, c, up * (n - j), M, dt, 2);
+    if (nxt < 0 || occ[nxt] > 0.5 || solidIn(w, nxt)) return spread(sim, c, up * (n - j), M, dt, 2);
     c = nxt;
     spread(sim, c, up, M, dt, 1);
   }
@@ -724,7 +734,10 @@ function stepPieceFire(sim, P, dt, look) {
       const off = n === 1 ? 0 : ((j / (n - 1)) * 2 - 1) * q.s[ax] * 0.6;
       const l = [q.c[0] + (ax === 0 ? off : 0), q.c[1], q.c[2] + (ax === 2 ? off : 0)];
       const c = b.shapeToWorld(l, _p);
-      const a = airAt(w, c[0], c[1], c[2]);
+      let a = airAt(w, c[0], c[1], c[2]);
+      // (a cell half floor: what the air model has there is partly the room under it, through
+      // a floor of thin boards; the one over it is this room's)
+      if (a >= 0 && w.occ[a] >= 0.5 && a + w.anx < w.NA && w.occ[a + w.anx] < 0.5) a += w.anx;
       cells.push(a);
       if (a < 0) {
         Tg += Ta;
