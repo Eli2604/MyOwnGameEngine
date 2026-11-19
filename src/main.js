@@ -180,6 +180,7 @@ function activateZone(name, keepView = false) {
   view.zoneOrigin = zd.origin ?? null;
   const cam = view.camera.position.clone();
   const target = view.controls.target.clone();
+  view.viewTarget = zd.view?.target ?? null;
   view.setWorld(sim.world, zd.view?.camera, true, sim.markers);
   if (keepView && from && zd.origin) {
     // the same spot in the world, in the new zone's frame; looking the same way, at the place
@@ -301,7 +302,7 @@ function goToPlace(name) {
   if (name !== scene.zone) activateZone(name);
   const zd = scene.zones[name];
   const [sx, sy, sz] = zd.world.size;
-  view.placeCamera(new Vector3(sx / 2, sy * 0.22, sz / 2), zd.view?.camera);
+  view.placeCamera(zd.view?.target ? new Vector3(...zd.view.target) : new Vector3(sx / 2, sy * 0.22, sz / 2), zd.view?.camera);
   view.controls.update();
   fitPlaces();
   editor.refresh();
@@ -409,6 +410,7 @@ function load(desc, fresh = true) {
   view.groundAround = scene.view?.around ?? null;
   view.archSpec = scene.archipelago ?? null;
   view.zoneOrigin = scene.zones?.[scene.zone]?.origin ?? (scene.archipelago ? [0, 0, 0] : null);
+  view.viewTarget = scene.view?.target ?? null;
   view.setWorld(sim.world, scene.view?.camera, !fresh, sim.markers);
   fitPlaces();
   updateProxies(true);

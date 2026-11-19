@@ -143,6 +143,13 @@
         <span class="src">sim/acts.js · sim/laserCutter.js · models/actor.js · models/chair.js</span>
       </div>
       <div class="card">
+        <h3>The house furnished: furniture as bodies</h3>
+        <p>A two-storey house where everything that can be moved is a rigid body, ~170 of them asleep until touched: sofa, armchairs, the dining table and chairs, bookshelves with every book a body, lamps lit, a TV, plants, vases, the kitchen's pots, plates and glasses, the bed. Four people come in and sit on the sofa, the armchairs and a chair (the seat is where the body is: a chair knocked over is not sat on). Walk into a chair and it slides; shove a bookshelf over and the books spill; a grenade throws it all, the china and glass shatter, the lamps go out; the sofa set alight burns, chars and collapses into embers. The city's flats are furnished with bodies too, and their residents sit and sleep on them.</p>
+        <p class="keys">Walk in: barge into things; <kbd>3</kbd> a grenade; the fire tool on the sofa.</p>
+        <div class="links"><a href="./?scenario=furnishedHouse">The house</a><a href="./?scenario=furnishedHouse&walk=1">Walk in</a></div>
+        <span class="src">sim/furniture.js · models/furniturePieces.js · models/furnishedHouse.js · render/furniture.js · city/furnish.js</span>
+      </div>
+      <div class="card">
         <h3>Magic and telekinesis</h3>
         <p>Spells drive the world's physics: a fire bolt lights what burns where it strikes, a gust blows candles out, a ward is a wall of mist, blink. Telekinesis lifts and throws loose bodies.</p>
         <p class="keys">On foot anywhere: <kbd>U</kbd> next spell, <kbd>I</kbd> cast.</p>
@@ -243,6 +250,13 @@
         <p class="keys">Edit world › Terrain › an area › Vegetation: trees by kind or mix, their age (older is bigger), shrubs, flowers, stones.</p>
         <div class="links"><a href="./?scenario=greatForest">Great forest</a><a href="./?scenario=greatForest&walk=1">Walk in</a></div>
         <span class="src">src/fantasyWorld.js · models/vegetation.js · models/treeKinds.js · render/flowers.js</span>
+      </div>
+      <div class="card">
+        <h3>The colossus in the sea</h3>
+        <p>Off the great forest's west coast, where the swell rolls in from the open sea: a stone giant on a rock about 95 m out, hooded and robed, a burning torch raised over the sea and a sword standing point down before it, barnacles and weed on its rock at the waterline. A waystone with a fire on it stands on the beach of the point; from it a causeway of stone blocks runs out along a sunken spur, awash, to a landing on the rock and steps up to the ledge at the giant's feet. Wade it ankle deep while the waves wash over it; step off and you swim. The giant is sandstone: it scorches, cracks and breaks.</p>
+        <p class="keys">From the great forest: the signpost at its west edge (<kbd>E</kbd>). Walking, you come ashore at the waystone.</p>
+        <div class="links"><a href="./?scenario=colossus">Sea colossus</a><a href="./?scenario=colossus&walk=1">Walk the causeway</a></div>
+        <span class="src">src/fantasyWorld.js · models/seaColossus.js · models/fantasyIsland.js</span>
       </div>
       <div class="card">
         <h3>The Port city: a container terminal, a highway, a city</h3>

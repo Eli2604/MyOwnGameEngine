@@ -50,6 +50,8 @@ export const SCENARIO_ALIASES = {
   temple: { scenario: 'fantasy', zone: 'temple' },
   catapult: { scenario: 'fantasy', zone: 'siege' },
   greatForest: { scenario: 'fantasy', zone: 'greatForest' },
+  // the colossus in the sea off the great forest's west coast, the causeway out to it (src/fantasyWorld.js)
+  colossus: { scenario: 'fantasy', zone: 'colossus' },
   // the great forest's river patrols from their camp at dawn, the sky's clock running (a minute a second): src/fantasyWorld.js
   riverPatrol: { scenario: 'fantasy', zone: 'greatForest', weather: 'RIVER_DAWN', view: { camera: [62, 13, 58] }, walkStart: { p: [64, null, 33], yaw: 2.4 } },
   metalBars: { scenario: 'fantasy', zone: 'smithy' },
@@ -534,6 +536,23 @@ export const SCENARIOS = {
       { type: 'actor', params: { act: 'spear', delay: 2, tz: 2.2, every: 3, weapon: 'spear' }, x: 30, z: 4 },
       { type: 'crate', params: { size: 0.9 }, x: 35, z: 18, y: 'auto' },
       { type: 'actor', params: { act: 'bow', delay: 2, tz: 14, th: 0.5, every: 5, weapon: 'bow' }, x: 35, z: 4 },
+    ],
+  },
+  furnishedHouse: {
+    name: 'The house furnished: furniture as bodies that fall, tip, break and burn (PLAN2 K)',
+    description: 'A two-storey house with everything in it a rigid body: the sofa, armchairs, the dining table and its chairs, the coffee table with a vase and a bowl, the TV on its stand, bookshelves full of books (each a body), lamps lit, plants, the kitchen\'s pots, plates, glasses and kettle, the bed upstairs. Four people come in and sit down on the sofa, the armchairs and a dining chair (the seat is where the body is: a chair knocked over is not sat on). Walk into a chair and it slides; shove a bookshelf over and its books spill; throw a grenade (3) and it all flies, the china and the glass shatter, the lamps go out; set the sofa alight (the fire tool) and it burns, chars, sets the room going and collapses into embers. sim/furniture.js, models/furniturePieces.js.',
+    world: { size: [18, 7, 16], h: 0.1, ground: 'soil' },
+    weather: w({ ambient: 14, windSpeed: 1.5, time: 18.5, season: 'autumn', day: 290, sunshine: 0.5 }),
+    timeScale: 1,
+    noFire: true,
+    view: { camera: [5.2, 2.3, 10.4] },
+    walkStart: { p: [8.4, null, 9.6], yaw: Math.PI },
+    objects: [
+      { type: 'furnishedHouse', params: {}, x: 9, z: 7 },
+      { type: 'actor', params: { act: 'sit', delay: 2 }, x: 6.6, z: 6.4, y: 0.1 },
+      { type: 'actor', params: { act: 'sit', delay: 4 }, x: 7.6, z: 5.6, y: 0.1 },
+      { type: 'actor', params: { act: 'sit', delay: 3 }, x: 11.6, z: 7.6, y: 0.1 },
+      { type: 'actor', params: { act: 'sit', delay: 5 }, x: 8.2, z: 9.4, y: 3.0 },
     ],
   },
   gravityLab: {

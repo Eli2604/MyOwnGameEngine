@@ -55,6 +55,7 @@ import { SeaLifeRenderer } from './seaLife.js';
 import { AnimalRenderer } from './animals.js';
 import { WireRenderer } from './wire.js';
 import { LooseRenderer } from './loose.js';
+import { FurnitureRenderer } from './furniture.js';
 import { PhoenixRenderer } from './phoenix.js';
 import { PatchRenderer } from './patches.js';
 import { SnowRenderer } from './snow.js';
@@ -230,6 +231,7 @@ export class View {
     this.seaLife = new SeaLifeRenderer(this.root); // sharks, fish schools, octopuses, jellyfish, crabs, rays; kelp, seagrass, coral (render/seaLife.js)
     this.wire = new WireRenderer(this.root); // wire on the walls' tops (render/wire.js)
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
+    this.furnitureR = new FurnitureRenderer(this.root); // the furniture as bodies (sim/furniture.js)
     this.phoenixes = new PhoenixRenderer(this.root, this.flames);
     this.surfaceMode = 'voxels'; // or 'smooth'
     this.smokeMode = 'particles'; // or 'volumetric'
@@ -386,7 +388,8 @@ export class View {
     this.farBase = Math.max(diag * 30, (this.ocean.extent ?? 0) * 2.6);
     this.camera.far = this.farBase;
     this.camera.updateProjectionMatrix();
-    const target = new THREE.Vector3(sx / 2, sy * 0.22, sz / 2);
+    // (what the camera looks at: the scene's view.target, set by main.js as viewTarget; else the box's middle)
+    const target = this.viewTarget ? new THREE.Vector3(...this.viewTarget) : new THREE.Vector3(sx / 2, sy * 0.22, sz / 2);
     const sameSize = this.lastSize && this.lastSize.every((v, k) => Math.abs(v - world.size[k]) < 1e-6);
     this.lastSize = world.size.slice();
     if (!(keepCamera && sameSize)) this.placeCamera(target, cameraOffset);
@@ -942,6 +945,7 @@ export class View {
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
     this.wire.update();
     this.loose.update(this.world);
+    this.furnitureR.update(this.world, this.camera);
     this.phoenixes.update(this.world, this.time, dt);
     this.patches.update(this.time, sim.patches, this.voxels.mode, dt, scale);
     this.flames.skip = this.patches.coarseSkip;

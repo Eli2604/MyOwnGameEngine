@@ -48,6 +48,20 @@ function tiltAboard(g, e) {
 }
 
 /** A man in a car's seat (not a bike's: its own branch) whose clip is a car clip (sim/cars.js placeAboard, sim/occupants.js): drawn in it. */
+/**
+ * A man at rest on a seat or in bed (sim/acts.js sit: e.seated; a city resident at rest:
+ * city/life.js onFurniture, e.furnSpot; the clips sitChair, deskSit, sleep) as the figures that are
+ * not the sculpted one draw him: 'sit' (hips on the seat: his root 0.47 m under it, thighs forward,
+ * shins down, the rifle lowered), 'lie' (on his back along where he faces), or null.
+ */
+export function restPose(e) {
+  if (!e || e.dead || e.held || e.inCar || (e.moving && !e.seated)) return null;
+  if (e.anim === 'sleep') return 'lie';
+  if (e.seated || e.anim === 'sitChair' || e.anim === 'deskSit') return 'sit';
+  return null;
+}
+export const SIT_HIPS = 0.47; // m over his root: the seat (sim/acts.js puts the root 0.47 m under it)
+
 export const carSeated = (e) => !!(e.inCar && !e.inCar.bk && CAR_WORK[e.anim] && !e.boarding && !e.dead && !e.ejected && !e.held);
 
 function prepareLod(f) {
@@ -608,8 +622,12 @@ export class EnemyRenderer {
       if (e.devoured || e.held) continue;
       let look = looks.get(e);
       if (!look) looks.set(e, (look = figureLook({ ...e, outfit: e.outfit ?? archetypeOf(e).outfit })));
-      C.add(e.p[0], e.p[1], e.p[2], e.yaw ?? 0, look, {
-        speed: e.moving ? Math.max(1, e.speed ?? 1.4) : 0, run: e.state === 'flee', down: !!e.dead, seed: seedOf(e.name ?? e.id),
+      // (in bed: lying along it, his hips where his root is; sitting: down on the seat's height)
+      const rest = restPose(e);
+      const yw = e.yaw ?? 0;
+      const px = rest === 'lie' ? e.p[0] + Math.sin(yw) * 0.9 : e.p[0], pz = rest === 'lie' ? e.p[2] + Math.cos(yw) * 0.9 : e.p[2];
+      C.add(px, e.p[1] + (rest === 'sit' ? 0.25 : 0), pz, yw, look, {
+        speed: e.moving && !rest ? Math.max(1, e.speed ?? 1.4) : 0, run: e.state === 'flee', down: !!e.dead || rest === 'lie', seed: seedOf(e.name ?? e.id),
       });
     }
     C.end(time);
@@ -835,6 +853,33 @@ export class EnemyRenderer {
         f.legR.upper.rotation.set(0.1, 0, -0.15);
         f.armL.upper.rotation.set(-0.3, 0, 0.6);
         f.armR.upper.rotation.set(-0.2, 0, -0.5);
+        return;
+      }
+      // at rest on a seat or in bed (until the sculpted figures are loaded these stand in for them):
+      // sitting, the hips on the seat, the thighs forward, the shins down, the rifle across his lap;
+      // lying on his back along the bed, his hips at his root
+      const rest = restPose(e);
+      if (rest) {
+        for (const [leg, s] of [[f.legL, 1], [f.legR, -1]]) {
+          leg.upper.rotation.set(rest === 'sit' ? -Math.PI / 2 : 0, 0, rest === 'sit' ? 0.06 * s : 0.04 * s);
+          leg.lower.rotation.set(rest === 'sit' ? Math.PI / 2 : 0.05, 0, 0);
+          leg.foot.rotation.set(0, 0, 0);
+        }
+        f.hips.position.y = rest === 'sit' ? SIT_HIPS : 0.93;
+        f.torso.rotation.set(rest === 'sit' ? 0.05 : 0, 0, 0);
+        f.rifle.rotation.set(1.3, -0.2, 0.2);
+        f.rifle.position.set(0.05, 0.24, 0.2);
+        f.armR.upper.rotation.set(rest === 'sit' ? -0.55 : 0.05, 0, -0.15);
+        f.armR.lower.rotation.set(rest === 'sit' ? -0.8 : -0.1, 0, 0);
+        f.armL.upper.rotation.set(rest === 'sit' ? -0.55 : 0.05, 0, 0.15);
+        f.armL.lower.rotation.set(rest === 'sit' ? -0.8 : -0.1, 0, 0);
+        f.head.rotation.set(0.05, 0, 0);
+        f.torch.visible = false;
+        if (rest === 'lie') {
+          const yw = e.yaw ?? 0;
+          f.g.rotation.set(-Math.PI / 2, yw, 0, 'YXZ');
+          f.g.position.set(e.p[0] + Math.sin(yw) * 0.93, e.p[1] + 0.1, e.p[2] + Math.cos(yw) * 0.93);
+        }
         return;
       }
       const run = e.state === 'flee' || e.state === 'retreat' || (e.state === 'investigate' && e.urgent);

@@ -15,7 +15,8 @@ import { hexToRgb } from './util.js';
  *    a flat), the doors (sim/doors.js: a flat's front door shut, the doors inside it open), the
  *    windows in the outer walls with their panes and frames and curtains, and the rooms furnished
  *    by their kind (src/city/furnish.js: beds, sofas, bookshelves of books, kitchens, bathrooms,
- *    desks, shelves of goods), their chairs and sofas seats (world.seats). Its interior is meant
+ *    desks, shelves of goods), their chairs and sofas seats (world.seats); what can be moved
+ *    rigid bodies (bodies: sim/furniture.js, asleep until touched). Its interior is meant
  *    for a place of its own on a fine grid (0.2 m: the stairs' steps; cityPlace makes one a
  *    building, entered by its door).
  *  - 'shell': the outside as it is (walls, the windows where the rooms have them, the roof, the
@@ -57,6 +58,7 @@ export default {
     floorTo: { value: 0, min: 0, max: 14, step: 1, label: 'Inside: up to floor (0: its top)' },
     upTo: { value: '', label: 'Place its stairs lead up to (the band above)' },
     downTo: { value: '', label: 'Place its stairs lead down to (the band below)' },
+    bodies: { value: true, label: 'Inside: its furniture as bodies (they fall, tip, break, burn)' },
   },
   build(p, { h }) {
     const thin = thinOf(h);
@@ -188,6 +190,7 @@ export default {
     // ---- inside: the walls, the doors, the stairs, the furniture, floor by floor
     const seats = [];
     const items = [];
+    const furniture = [];
     let ignite = null;
     const brickIn = p.kind === 'house' || p.kind === 'apartments' || p.kind === 'school' || p.kind === 'police' || p.kind === 'fire';
     const party = { material: brickIn ? 'brick' : 'concrete', color: [0.85, 0.83, 0.78], anchored: true };
@@ -236,15 +239,16 @@ export default {
       for (const r of L.rooms) {
         const rr = seeded(p.seed * 131 + hashStr(r.unit ?? r.id));
         const doors = L.doors.filter((d) => d.a === r.id || d.b === r.id);
-        const fr = furnishRoom(r, { f, doors, rng: rr });
+        const fr = furnishRoom(r, { f, doors, rng: rr, bodies: p.bodies !== false });
         prims.push(...fr.prims);
         seats.push(...fr.seats);
+        furniture.push(...fr.furniture);
         for (const it of fr.items) items.push({ ...it, room: r.id, floor: L.floor, unit: r.unit, kindOfRoom: r.kind });
         ignite ??= fr.ignite;
       }
     }
     prims.push(...curtains);
-    return { prims, seats, portals, spawn, ignite: ignite ?? undefined, city: { plan: summary(P), items } };
+    return { prims, seats, furniture, portals, spawn, ignite: ignite ?? undefined, city: { plan: summary(P), items } };
   },
 };
 

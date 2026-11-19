@@ -6,13 +6,11 @@ shortfalls of what was built, and the open topics. What the engine does support 
 
 ## Open plan items
 
-From [PLAN2](plans/PLAN2.md) (phases A–I and L are built):
+From [PLAN2](plans/PLAN2.md) (phases A–I, K and L are built):
 
 - **J — the harbour, alive**: the container terminal stands in the Port city (src/portCity.js,
   models/port.js); its cranes lifting containers and its straddle carriers driving are still to do.
   [PLAN2 phase J](plans/PLAN2.md#phase-j--the-harbour)
-- **K — the house furnished**: furniture and design objects as physics bodies that fall, slide,
-  break and burn. [PLAN2 phase K](plans/PLAN2.md#phase-k--the-house-furnished)
 
 From [PLAN3](plans/PLAN3.md):
 
@@ -21,8 +19,7 @@ From [PLAN3](plans/PLAN3.md):
 
 - **AH — the Port city, what is left**: the gantry cranes and straddle carriers stand still (see J
   above); the residents do not ride the buses (src/city/traffic.js runs them round their stops
-  empty); the residents do not yet use the seats and beds src/city/furnish.js lays out
-  (`world.seats`: their spots come from the rooms' rectangles, src/city/indoor.js `spotIn`).
+  empty).
   [PLAN3 phase AH](plans/PLAN3.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
 - **AI — crashes and the seated driver, what is left**: getting out of a car (there is no clip for
   an AI driver getting out: sim/occupants.js has only the way in); a tank commander standing in his
@@ -183,4 +180,11 @@ smoothly ([Performance and rendering](engine/performance-and-rendering.md)):
   ordinary doors are not managed gates.
 - Intel board (ai/intel.js): drones (squad.intel) report a point, not a hostile, and are not on the board yet; the command post's monitor wall (render-to-texture from each headcam) and its orders to linked teams are not built.
 - Climbing (ai/climbAI.js): the squad's strategies do not yet seek the top of a rock (high ground, a flank up a cliff); a man takes a climb only when a route he is given ends up there. Hold extraction (models/climbRock.js) takes ~2.7 s per 4×6 m face on the main thread: move it to a worker.
+- Furniture as bodies (sim/furniture.js, PLAN2 K): water from a hose, an extinguisher or a
+  sprinkler does not wet a part (a burning piece goes out only for want of oxygen); a plastic part
+  does not melt; the AI walks through furniture (a man walking calmly only brushes what stands on the
+  floor), it does not path round it; a piece's fire reads the air at up to three points a part (a
+  long sofa's base burns as three); after a blast ~60 awake bodies cost the rigid world 10–40 ms a
+  step for a few seconds; a city resident takes the nearest free seat or bed within ~3 m of the spot
+  his room gives him (it may be in the next room through a wall).
 - Magic (ai/magic.js): the squad AI does not cast yet (a magician fights with his staff); no cast clips or spell effects drawn (a fire bolt is seen only by the fire it lights); telekinesis on people (its skill node) is not built.
