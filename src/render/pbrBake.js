@@ -7,8 +7,10 @@
  *
  * Baked once at start-up into two texture arrays (one layer per material), on the GPU:
  *   A: albedo.rgb, height        B: normal.xy (from the height, its relief in metres), roughness, metalness
- * One small program per material (`#define LAYER k`): a single shader with every material in it
- * took the D3D compiler (ANGLE) far longer than the sum of the small ones.
+ * One small program per material and pass (`#define LAYER k`, `#define PASS p`), compiled in
+ * parallel; the loops' bounds are uniforms (uOne, uOct), so the D3D compiler (ANGLE) keeps them as
+ * loops instead of unrolling every noise octave and Voronoi neighbour into one huge program (that
+ * took ~27 s for the library). The normals come from the height already baked (texture A).
  */
 
 export const BAKE_VERT = /* glsl */ `
@@ -22,7 +24,10 @@ uniform float uTile;     // metres across the tile
 uniform float uRelief;   // metres between the deepest and the proudest point
 uniform float uTexel;    // 1 / the tile's size in texels
 uniform float uSeed;
-uniform int uPass;       // 0: albedo + height, 1: normal + roughness + metalness
+uniform int uOne;        // 1, as a uniform: loops the compiler cannot unroll
+uniform int uOct;        // 7, likewise
+uniform highp sampler2DArray uA; // (pass 1: the albedo + height already baked)
+uniform float uLayer;
 varying vec2 vUv;
 
 struct Surf { vec3 a; float h; float r; float m; };
@@ -42,7 +47,7 @@ float vn(vec2 p, vec2 per) {
 // fractal sum over the tile: f cells across at the first octave (whole numbers: it wraps)
 float fbm(vec2 uv, vec2 f, int oct) {
   float s = 0.0, a = 0.5, n = 0.0;
-  for (int i = 0; i < 7; i++) {
+  for (int i = 0; i < uOct; i++) {
     if (i >= oct) break;
     s += a * vn(uv * f + float(i) * 7.31, f);
     n += a;
@@ -57,8 +62,8 @@ vec3 vor(vec2 p, vec2 per, float jit) {
   vec2 n = floor(p), f = fract(p);
   vec2 mg = vec2(0.0), mr = vec2(0.0);
   float md = 8.0;
-  for (int j = -1; j <= 1; j++)
-    for (int i = -1; i <= 1; i++) {
+  for (int j = -uOne; j <= uOne; j++)
+    for (int i = -uOne; i <= uOne; i++) {
       vec2 g = vec2(float(i), float(j));
       vec2 o = 0.5 + jit * (h22(mod(n + g, per) + uSeed) - 0.5);
       vec2 r = g + o - f;
@@ -66,8 +71,8 @@ vec3 vor(vec2 p, vec2 per, float jit) {
       if (d < md) { md = d; mr = r; mg = g; }
     }
   float bd = 8.0;
-  for (int j = -2; j <= 2; j++)
-    for (int i = -2; i <= 2; i++) {
+  for (int j = -2 * uOne; j <= 2 * uOne; j++)
+    for (int i = -2 * uOne; i <= 2 * uOne; i++) {
       vec2 g = mg + vec2(float(i), float(j));
       vec2 o = 0.5 + jit * (h22(mod(n + g, per) + uSeed) - 0.5);
       vec2 r = g + o - f;
@@ -80,8 +85,8 @@ float blades(vec2 p, vec2 per, float len, float wid, out float shade) {
   vec2 n = floor(p), f = fract(p);
   float best = 0.0;
   shade = 0.5;
-  for (int j = -1; j <= 1; j++)
-    for (int i = -1; i <= 1; i++) {
+  for (int j = -uOne; j <= uOne; j++)
+    for (int i = -uOne; i <= uOne; i++) {
       vec2 g = vec2(float(i), float(j));
       vec3 r = h32(mod(n + g, per) + uSeed);
       vec2 q = f - g - r.xy;
@@ -543,17 +548,17 @@ Surf surf(vec2 uv) {
 
 void main() {
   vec2 uv = vUv;
-  if (uPass == 0) {
-    Surf s = surf(uv);
-    gl_FragColor = vec4(clamp(s.a, 0.0, 1.0), clamp(s.h, 0.0, 1.0));
-    return;
-  }
   Surf s = surf(uv);
+#if PASS == 0
+  gl_FragColor = vec4(clamp(s.a, 0.0, 1.0), clamp(s.h, 0.0, 1.0));
+#else
+  // the slope from the baked height (it wraps): metres per metre, the height's span (uRelief)
+  // over the step (2 texels of the tile)
   float e = uTexel;
-  float hx = surf(uv + vec2(e, 0.0)).h - surf(uv - vec2(e, 0.0)).h;
-  float hy = surf(uv + vec2(0.0, e)).h - surf(uv - vec2(0.0, e)).h;
-  // the slope in metres per metre: the height's span (uRelief) over the step (2 texels of the tile)
+  float hx = texture(uA, vec3(fract(uv + vec2(e, 0.0)), uLayer)).a - texture(uA, vec3(fract(uv - vec2(e, 0.0)), uLayer)).a;
+  float hy = texture(uA, vec3(fract(uv + vec2(0.0, e)), uLayer)).a - texture(uA, vec3(fract(uv - vec2(0.0, e)), uLayer)).a;
   float k = uRelief / (2.0 * e * uTile);
   vec3 n = normalize(vec3(-hx * k, -hy * k, 1.0));
   gl_FragColor = vec4(n.xy * 0.5 + 0.5, clamp(s.r, 0.02, 1.0), clamp(s.m, 0.0, 1.0));
+#endif
 }`;

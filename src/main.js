@@ -1357,6 +1357,14 @@ if (asked && !SCENARIOS[asked.scenario].page) state.scenario = asked.scenario;
   const sc = asked?.scenario === state.scenario ? openScenario(qs.get('scenario')) : cloneScene(SCENARIOS[state.scenario]);
   const zone = qs.get('zone');
   if (sc.zones && sc.zones[zone]) sc.startZone = zone;
+  // ...&cam=x,y,z&look=x,y,z: the camera (and what it looks at) in the place it starts in, its frame
+  {
+    const cam = (qs.get('cam') ?? '').split(',').map(Number);
+    const look = (qs.get('look') ?? '').split(',').map(Number);
+    const zd = sc.zones?.[sc.startZone] ?? sc;
+    if (cam.length === 3 && cam.every(Number.isFinite)) zd.view = { ...zd.view, camera: cam, walk: false };
+    if (look.length === 3 && look.every(Number.isFinite)) zd.view = { ...zd.view, target: look };
+  }
   // (the weather of the place it starts in: its own, the one it shares, or the scene's)
   const startWeather = (o = {}) => {
     const zd = sc.zones?.[sc.startZone];

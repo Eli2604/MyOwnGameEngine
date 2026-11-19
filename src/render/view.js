@@ -248,11 +248,10 @@ export class View {
     // the material library's textures, baked once on the GPU (render/pbr.js), and the sky's light
     // as an environment map: both there before the first frame (a texture appearing later would
     // compile every lit shader again)
-    try {
-      this.pbrMs = bakePBR(this.renderer, presetOf(this.quality.level).tex);
-    } catch (e) {
-      console.warn('pbr bake failed', e);
-    }
+    this.pbrMs = 0;
+    bakePBR(this.renderer, presetOf(this.quality.level).tex)
+      .then((ms) => (this.pbrMs = ms))
+      .catch((e) => console.warn('pbr bake failed', e));
     this.initEnvironment();
     this.setQuality(this.quality.level);
     this.resize();
@@ -924,11 +923,7 @@ export class View {
     this.trees?.setGrassDetail?.((this.grassUser ?? 1) * P.grass);
     // the textures (render/pbr.js: baked again only for another size), the world's surface
     setPBRQuality(P);
-    try {
-      if (this.pbrMs !== undefined) bakePBR(this.renderer, P.tex);
-    } catch (e) {
-      console.warn('pbr bake failed', e);
-    }
+    if (this.pbrMs !== undefined) bakePBR(this.renderer, P.tex).catch((e) => console.warn('pbr bake failed', e));
     if (this.surface) {
       this.surface.budgetMs = P.meshMs;
       this.surface.lodNear = P.lodNear;

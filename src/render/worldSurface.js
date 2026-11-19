@@ -315,7 +315,8 @@ export class WorldSurface {
     mesh.receiveShadow = true;
     mesh.userData.batch = b;
     b.mesh = mesh;
-    b.parts = parts;
+    // (what it was built from: a chunk meshed again meanwhile is only shaded once its batch is rebuilt)
+    b.parts = parts.map((c) => ({ ch: c, data: c.data }));
     b.shaded = false;
     this.group.add(mesh);
     let tris = 0;
@@ -383,8 +384,9 @@ export class WorldSurface {
     for (const b of this.batches) {
       if (!b.mesh) continue;
       let any = false;
-      for (const ch of b.parts) {
-        const D = ch.data;
+      for (const part of b.parts) {
+        const ch = part.ch;
+        const D = part.data;
         if (!all && b.shaded) {
           // (any awake block over the chunk?)
           let awake = false;

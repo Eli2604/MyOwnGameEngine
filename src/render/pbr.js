@@ -39,7 +39,9 @@ import { BAKE_VERT, BAKE_FRAG } from './pbrBake.js';
  *                             tintWeight (how much a voxel's own colour shows through)
  *   PBR_OF_MAT                Uint8Array: the layer of every simulation material id (sim/materials.js)
  *   pbrOfMaterial(name)       the layer name of a simulation material
- *   bakePBR(renderer, size)   bake the textures (render/view.js does, once); size 128..1024 per layer
+ *   bakePBR(renderer, size)   bake the textures (render/view.js does, once; again for another size):
+ *                             a Promise; the programs compile in parallel and the page keeps
+ *                             running meanwhile (until then every surface shows its mean colour)
  *   setPBRQuality({ hex, tri, macro })  hex tiling, full triplanar, the large-scale variation
  *   PBR_UNIFORMS              the shared uniforms (textures, per-layer tables, quality, moss amount)
  *   injectPBR(shader, mode)   the shader hooks (mode 'mesh' or 'voxel'); used by material() and
@@ -151,12 +153,22 @@ export function setPBRQuality({ hex = true, tri = true, macro = true } = {}) {
 }
 
 let baked = null;
+let baking = null;
 /**
- * Bake every layer (once; again only for another size): two array render targets, a program per
- * layer. size: texels per tile. Returns the time it took (ms).
+ * Bake every layer (once; again only for another size): two array render targets, two small
+ * programs per layer (albedo + height; then roughness, metalness and the normal from that
+ * height), compiled in parallel first. size: texels per tile. Resolves to the time it took (ms).
  */
 export function bakePBR(renderer, size = 512) {
-  if (baked?.size === size) return 0;
+  if (baked?.size === size) return Promise.resolve(0);
+  if (baking?.size === size) return baking.promise;
+  const job = { size };
+  job.promise = bakeNow(renderer, size, job);
+  baking = job;
+  return job.promise;
+}
+
+async function bakeNow(renderer, size, job) {
   const t0 = performance.now();
   const opts = { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat };
   const mk = () => {
@@ -165,59 +177,99 @@ export function bakePBR(renderer, size = 512) {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;
-    t.generateMipmaps = false; // (made once, after the last layer)
+    // (mipmapped from the start: storage allocated without levels cannot take them later)
+    t.generateMipmaps = true;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     return rt;
   };
   const A = mk();
   const B = mk();
+  // (allocated with their mip levels, then the levels made once at the end, not after every layer)
+  renderer.initRenderTarget(A);
+  renderer.initRenderTarget(B);
+  A.texture.generateMipmaps = B.texture.generateMipmaps = false;
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
   quad.frustumCulled = false;
   const scene = new THREE.Scene();
   scene.add(quad);
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const mats = [];
+  for (let k = 0; k < N; k++) {
+    const l = PBR_LAYERS[k];
+    for (const pass of [0, 1])
+      mats.push(
+        new THREE.ShaderMaterial({
+          vertexShader: BAKE_VERT,
+          fragmentShader: BAKE_FRAG,
+          defines: { LAYER: k, PASS: pass },
+          uniforms: {
+            uBase: { value: new THREE.Vector3(...PBR_BASE_LINEAR[k]) },
+            uTile: { value: l.tile },
+            uRelief: { value: l.relief },
+            uTexel: { value: 1 / size },
+            uSeed: { value: 0.37 + k * 1.618 },
+            uOne: { value: 1 },
+            uOct: { value: 7 },
+            uA: { value: A.texture },
+            uLayer: { value: k },
+          },
+          depthTest: false,
+          depthWrite: false,
+          toneMapped: false,
+        }),
+      );
+  }
+  // every program compiled first, in parallel (KHR_parallel_shader_compile), for a render target
+  // (their output as it will be: linear, no tone mapping)
+  const comp = new THREE.Scene();
+  for (const m of mats) {
+    const q = new THREE.Mesh(quad.geometry, m);
+    q.frustumCulled = false;
+    comp.add(q);
+  }
+  const was0 = renderer.getRenderTarget();
+  renderer.setRenderTarget(A, 0);
+  const pending = renderer.compileAsync(comp, cam);
+  renderer.setRenderTarget(was0);
+  await pending;
+  if (baking !== job) {
+    // (another size asked for meanwhile)
+    for (const m of mats) m.dispose();
+    A.dispose();
+    B.dispose();
+    return 0;
+  }
   const was = renderer.getRenderTarget();
   const auto = renderer.autoClear;
   renderer.autoClear = false;
-  for (let k = 0; k < N; k++) {
-    const l = PBR_LAYERS[k];
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: BAKE_VERT,
-      fragmentShader: BAKE_FRAG,
-      defines: { LAYER: k },
-      uniforms: {
-        uBase: { value: new THREE.Vector3(...PBR_BASE_LINEAR[k]) },
-        uTile: { value: l.tile },
-        uRelief: { value: l.relief },
-        uTexel: { value: 1 / size },
-        uSeed: { value: 0.37 + k * 1.618 },
-        uPass: { value: 0 },
-      },
-      depthTest: false,
-      depthWrite: false,
-    });
-    quad.material = mat;
-    for (const [pass, rt] of [[0, A], [1, B]]) {
-      mat.uniforms.uPass.value = pass;
-      // (the mipmaps made once, after the last layer of each)
-      rt.texture.generateMipmaps = k === N - 1;
+  for (const [pass, rt] of [[0, A], [1, B]])
+    for (let k = 0; k < N; k++) {
+      quad.material = mats[k * 2 + pass];
       renderer.setRenderTarget(rt, k);
       renderer.render(scene, cam);
     }
-    mat.dispose();
-  }
   renderer.setRenderTarget(was);
   renderer.autoClear = auto;
+  // the mip levels, once (three r169 binds an array target as TEXTURE_2D for this: it never makes them)
+  const gl = renderer.getContext();
+  for (const rt of [A, B]) {
+    renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(rt.texture).__webglTexture);
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    renderer.state.unbindTexture();
+  }
+  for (const m of mats) m.dispose();
   quad.geometry.dispose();
   if (baked) {
     baked.A.dispose();
     baked.B.dispose();
   }
   baked = { size, A, B };
+  baking = null;
   PBR_UNIFORMS.uPbrA.value = A.texture;
   PBR_UNIFORMS.uPbrB.value = B.texture;
   PBR_UNIFORMS.uPbrReady.value = 1;
-  return performance.now() - t0;
+  PBR_UNIFORMS.bakeMs = performance.now() - t0;
+  return PBR_UNIFORMS.bakeMs;
 }
 
 /** The runtime sampling: triplanar, hex-tiled, from the baked arrays. */
@@ -326,10 +378,10 @@ void pbrWeather(inout PbrS s, float L, vec3 pw, vec3 nw, float ao, float above, 
   float gnd = info.z * dirtK * (1.0 - smoothstep(0.0, 0.8, above));
   s.a *= 1.0 - 0.45 * gnd;
   float up = smoothstep(0.3, 0.85, nw.y);
-  float moss = info.y * mossK * uPbrMoss * up;
+  float moss = 0.8 * info.y * mossK * uPbrMoss * up;
   if (moss > 0.01) {
     float mn = pbrVN(pw.xz * 1.3) * 0.65 + pbrVN(pw.xz * 5.1 + 7.0) * 0.35;
-    moss *= smoothstep(0.45, 0.75, mn + cav * 0.45 + (1.0 - ao) * 0.35);
+    moss *= smoothstep(0.62, 0.92, mn + cav * 0.4 + (1.0 - ao) * 0.4);
     float fine = pbrVN(pw.xz * 61.0 + pw.y * 13.0);
     vec3 mc = mix(vec3(0.05, 0.075, 0.018), vec3(0.11, 0.14, 0.035), fine);
     s.a = mix(s.a, mc, moss);
@@ -466,10 +518,11 @@ varying vec3 vPbrP;
 varying vec3 vPbrN;
 ${useUv ? 'varying vec2 vPbrUv;' : ''}
 ${voxel ? 'flat varying vec3 vPbrIds;\nvarying vec3 vPbrBary;\nvarying vec4 vPbrMisc;' : ''}
-${uniformsMesh}
-${PBR_GLSL}
-${main}`,
+${uniformsMesh}`,
     )
+    .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>
+${PBR_GLSL}
+${main}`)
     .replace(
       '#include <map_fragment>',
       `#include <map_fragment>
