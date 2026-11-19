@@ -5,6 +5,7 @@ import { clean, box, beam, rod, lathe, hoop, ring, lump, merge, rng } from './vi
 import { buildFrigateHull, gridGeo } from './frigateHull.js';
 import { frigateLayout, DECK_Y, halfBreadth } from '../ship/frigateLayout.js';
 import { pickObject } from './pickThings.js';
+import { driveFrigate } from './frigateSail.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 
@@ -1171,6 +1172,8 @@ export class FrigateDrawing {
       this.setLevel(lod.level(this.lodState, S.x, S.y, S.z, S.r, FRIGATE_LOD));
     }
     if (this.level < 2 && dt > 0) this.waveFlags(this.time);
+    // (her simulation, when the world has one: her pose, sails, rigging, guns, anchors: render/frigateSail.js)
+    if (this.world?.frigates) driveFrigate(this, dt);
   }
 
   /** A click on it: the ship. */

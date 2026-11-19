@@ -11,8 +11,8 @@ import { rot, G as GRAV, RHO_SEA, waveHeight } from '../sim/buoyancy.js';
  * it from the weather's waves (sim/buoyancy.js waveSpectrum, as render/ocean.js draws them). Her
  * mass is the sea her hull displaces to the waterline (1,550 t: ship, guns, stores, the ballast
  * of stone and iron in the hold); her centre of gravity G is set by the ballast low enough to give
- * a metacentric height GM of 1.3 m (KG 4.7 m over the keel: GM = KB + BM − KG), so she rolls in
- * ~9 s and stands up to her canvas: the sails' heeling moment against Δ·g·GM·sin φ.
+ * a metacentric height GM of 1.6 m (KG 4.4 m over the keel: GM = KB + BM − KG), so she rolls in
+ * ~8 s and stands up to her canvas: the sails' heeling moment against Δ·g·GM·sin φ.
  *
  * The water on the moving hull (body axes: u forward, v across, w up):
  *  - resistance ahead: ½·ρ·S·(Cf + Cw(Fn))·u|u|, friction on her 660 m² of wetted copper and the
@@ -35,9 +35,9 @@ export const HULL_DYN = {
   dx: 1.0,
   dy: 0.5,
   top: 7.5, // cells up to here (over the waterline: heeled, the side goes under)
-  GM: 1.3,
-  zeta: { h: 0.22, r: 0.06, p: 0.25 },
-  rollDrag: 0.9, // the bilges' quadratic drag on rolling
+  GM: 1.6,
+  zeta: { h: 0.22, r: 0.08, p: 0.25 },
+  rollDrag: 1.5, // the bilges' quadratic drag on rolling
   wetted: 660, // m²
   Cf: 0.0032, // friction and fouling
   Cw0: 0.0006,

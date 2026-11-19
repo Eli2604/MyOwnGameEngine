@@ -34,15 +34,16 @@ export const RHO_AIR = 1.2;
 
 export const SAIL = {
   n: 8, // nodes along each edge of the cloth
-  canvas: 0.65, // kg/m² (flax canvas, roped)
+  canvas: 2.0, // kg/m²: flax canvas (~0.65) with its bolt ropes, reef bands and the air it carries along
   cnMax: { square: 1.3, triangle: 1.45, gaff: 1.45 },
   alpha0: 0.2, // rad: how fast Cn rises with the angle of attack (Cn = cnMax·(1 − e^(−α/α0)))
   ct: 0.025, // skin friction along the wind
   luff: 0.13, // rad (~7.5°): under this the sail does not fill, it shakes
   flutter: 0.45, // the shaking's force at a luffing panel (× its dynamic pressure)
-  iters: 8, // constraint passes a step
+  iters: 10, // constraint passes a step
+  press: 0.4, // the share of the wind's pressure the cloth's shape is worked out under (the force on the ship is all of it: a stiffer cloth for few passes)
   damp: 0.97, // the cloth's velocity kept a sub-step
-  fullness: [0.045, 0.03], // the cloth cut fuller than its edges (across, down): its belly
+  fullness: [0.03, 0.025], // the cloth cut fuller than its edges (across, down): its belly
   sub: 1 / 30, // s: the cloth's sub-step
   braceMax: 0.61, // rad (35°): the yards braced up sharp, as far as the shrouds and stays let them
 };
@@ -83,7 +84,7 @@ export function makeRig(L, { set = 1 } = {}) {
   for (const S of L.sails) {
     const kind = S.kind === 'square' ? 'square' : S.shape === 'gaff' ? 'gaff' : 'triangle';
     const Y = S.yard ? L.yards[S.yard] : null;
-    const ease = kind === 'square' ? 0.25 : kind === 'gaff' ? 2.2 : 1.6;
+    const ease = kind === 'square' ? 0.06 : kind === 'gaff' ? 2.2 : 1.6;
     sails[S.id] = {
       id: S.id, def: S, kind, mast: S.mast, yard: S.yard ?? null, below: S.below ?? null,
       // (a topsail's and a topgallant's yards are lowered to the cap with them furled; a course's yard stays up)
@@ -292,7 +293,7 @@ export function stepCloth(s, A, dt, wind, g, t) {
       for (let q = 0; q < 3; q++) {
         const vel = (P[o + q] - Pp[o + q]) * damp;
         Pp[o + q] = P[o + q];
-        P[o + q] += vel + (F[o + q] / mNode + g[q]) * h * h;
+        P[o + q] += vel + ((F[o + q] * SAIL.press) / mNode + g[q]) * h * h;
       }
     }
     relax(P, A);
@@ -323,7 +324,7 @@ function relax(P, A) {
       const l = Math.sqrt(dx * dx + dy * dy + dz * dz);
       if (l < 1e-9) continue;
       let diff = (l - rest) / l;
-      if (diff < 0) diff *= 0.25;
+      if (diff < 0 && C[2] === 2) diff *= 0.25;
       const k = diff / (wa + wb);
       P[oa] += wa * k * dx;
       P[oa + 1] += wa * k * dy;
@@ -340,6 +341,13 @@ function relax(P, A) {
         if (pin[k]) continue;
         tether(P, k, i, rV[i] * j);
         if (A.side) tether(P, k, j * N, rH[j] * i);
+      }
+    // (a square sail's foot: no farther from either clew than the cloth along it)
+    if (!A.side)
+      for (let i = 1; i < N - 1; i++) {
+        const k = (N - 1) * N + i;
+        tether(P, k, (N - 1) * N, rH[N - 1] * i);
+        tether(P, k, N * N - 1, rH[N - 1] * (N - 1 - i));
       }
     for (const R of A.ropes) {
       const o = R.i * 3;
@@ -379,7 +387,7 @@ function quadArea(A) {
  */
 function loadPanels(s, P, F, wind, t, cloth) {
   F.fill(0);
-  let fx = 0, fy = 0, fz = 0, mx = 0, my = 0, mz = 0, cw = 0, cx = 0, cy = 0, cz = 0, aA = 0, aw = 0, luffA = 0, qA = 0;
+  let fx = 0, fy = 0, fz = 0, mx = 0, my = 0, mz = 0, cw = 0, cx = 0, cy = 0, cz = 0, aA = 0, aw = 0, luffA = 0, qA = 0, nx0 = 0, ny0 = 0, nz0 = 0;
   const kind = s.kind;
   const half = 0.5 * RHO_AIR;
   for (let j = 0; j < N - 1; j++)
@@ -413,6 +421,9 @@ function loadPanels(s, P, F, wind, t, cloth) {
       my += Cc[2] * px - Cc[0] * pz;
       mz += Cc[0] * py - Cc[1] * px;
       const fm = Math.abs(fn) + 1e-9;
+      nx0 += fn * nx;
+      ny0 += fn * ny;
+      nz0 += fn * nz;
       cw += fm;
       cx += Cc[0] * fm;
       cy += Cc[1] * fm;
@@ -451,7 +462,8 @@ function loadPanels(s, P, F, wind, t, cloth) {
   s.area = aw;
   s.aoa = aw > 0 ? aA / aw : 0;
   s.q = aw > 0 ? qA / aw : 0;
-  if (cloth) s.luff = aw > 0 ? luffA / aw : 0;
+  // (luffing: its panels at no angle to the wind, or pushed this way and that: a sail that shakes does not draw)
+  if (cloth) s.luff = aw > 0 ? Math.max(luffA / aw, 1 - Math.hypot(nx0, ny0, nz0) / Math.max(cw, 1e-9)) : 0;
 }
 
 /** After a step: how far the cloth bellies out of the plane of its edges, downwind (m); aback or not. */
@@ -459,21 +471,23 @@ function measure(s, A, P, wind) {
   const n = cross3(sub3(A.b, A.c), sub3(A.d, A.a));
   const l = Math.hypot(n[0], n[1], n[2]) || 1;
   wind(s.ce, V);
-  const wl = Math.hypot(V[0], V[1], V[2]) || 1;
-  // (the plane's normal turned to where the wind goes: the belly is + to leeward)
-  let sg = Math.sign(n[0] * V[0] + n[1] * V[1] + n[2] * V[2]) || 1;
-  if (s.kind === 'square') sg = 1;
+  // (its normal: a square sail's + towards the bow, as it fills from aft (− aback); a fore-and-aft sail's to leeward)
+  const sg = s.kind === 'square' ? Math.sign(n[0]) || 1 : Math.sign(n[0] * V[0] + n[1] * V[1] + n[2] * V[2]) || 1;
+  const nn = [(sg * n[0]) / l, (sg * n[1]) / l, (sg * n[2]) / l];
   let best = 0;
-  const c = [(A.a[0] + A.b[0] + A.c[0] + A.d[0]) / 4, (A.a[1] + A.b[1] + A.c[1] + A.d[1]) / 4, (A.a[2] + A.b[2] + A.c[2] + A.d[2]) / 4];
-  // (a square sail: + towards the bow, as it fills from aft; − aback)
-  const nn = s.kind === 'square' ? [Math.sign(n[0]) * n[0] / l, Math.sign(n[0]) * n[1] / l, Math.sign(n[0]) * n[2] / l] : [(sg * n[0]) / l, (sg * n[1]) / l, (sg * n[2]) / l];
-  for (let k = 0; k < NN; k++) {
-    if (A.pinned[k]) continue;
-    const d = (P[k * 3] - c[0]) * nn[0] + (P[k * 3 + 1] - c[1]) * nn[1] + (P[k * 3 + 2] - c[2]) * nn[2];
-    if (Math.abs(d) > Math.abs(best)) best = d;
-  }
+  const top = [0, 0, 0], bot = [0, 0, 0], q = [0, 0, 0];
+  // the cloth's depth out of the flat sail between its corners
+  for (let j = 1; j < N; j++)
+    for (let i = 0; i < N; i++) {
+      const k = j * N + i;
+      if (A.pinned[k]) continue;
+      lerp3(A.a, A.b, i / (N - 1), top);
+      lerp3(A.c, A.d, i / (N - 1), bot);
+      lerp3(top, bot, j / (N - 1), q);
+      const d = (P[k * 3] - q[0]) * nn[0] + (P[k * 3 + 1] - q[1]) * nn[1] + (P[k * 3 + 2] - q[2]) * nn[2];
+      if (Math.abs(d) > Math.abs(best)) best = d;
+    }
   s.belly = best;
-  void wl;
   finish(s);
 }
 

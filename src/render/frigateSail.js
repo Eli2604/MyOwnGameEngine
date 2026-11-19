@@ -1,0 +1,291 @@
+import * as THREE from 'three';
+import { Puffs } from './flights.js';
+import { resampleSail, spread } from '../ship/sails.js';
+import { linePointsNow, sagLine } from '../ship/rigging.js';
+import { runOf } from '../ship/guns.js';
+import { cablePoints } from '../ship/anchors.js';
+import { worldToShip } from '../ship/hullDynamics.js';
+
+/**
+ * The frigate's drawing (render/frigate.js FrigateDrawing) following her simulation
+ * (src/ship/frigateWorld.js: world.frigates), each frame:
+ *  - her pose: the whole drawing where her hull is (heave, roll, pitch, swinging);
+ *  - the yards braced and hoisted, the gaff and boom swung, each sail's surface (its cloth near
+ *    the camera, resampled onto the drawing's grid; far, its flat panel bellied; furled, rolled up
+ *    on its yard);
+ *  - the rigging: every line along its leads as they are now (on the yards, the clews), sagging
+ *    by its tension (taut under load, a bight when eased);
+ *  - the guns run in and out, their lids, the capstan turning, the wheel and rudder, the anchors
+ *    (falling, on the bottom) and the cable out to them (a catenary);
+ *  - what she does in the air: the guns' flash and their powder smoke (white, drifting down the
+ *    wind; a broadside's smoke hangs round her), the puff out of a vent, the balls in flight, the
+ *    sediment an anchor throws up off the bottom. (The splashes are the sea spray's,
+ *    render/waveSpray: sim/hullSpray.js pushSpray; the shot's strike, render/tankFx.js.)
+ */
+
+const M4 = new THREE.Matrix4();
+const V3 = new THREE.Vector3();
+
+export function driveFrigate(d, dt) {
+  const w = d.world;
+  const F = (d._sim ??= w?.frigates?.find((f) => f.pr === d.pr)) ?? null;
+  if (!F) return;
+  const ship = F.ship;
+  const S = (d._drive ??= { lines: 0, sails: 0, yards: {}, seen: 0, t: 0, furled: {} });
+  S.t += dt;
+  // her pose
+  const pose = ship.pose();
+  const R = pose.R;
+  M4.set(R[0], R[1], R[2], 0, R[3], R[4], R[5], 0, R[6], R[7], R[8], 0, 0, 0, 0, 1);
+  d.group.quaternion.setFromRotationMatrix(M4);
+  d.group.position.set(pose.p[0], pose.p[1], pose.p[2]);
+  // (her level of detail where she is now)
+  d._sph = { x: pose.p[0], y: pose.p[1] + 16, z: pose.p[2], r: 40 };
+  const near = d.level < 2;
+  // the yards and spars
+  for (const Y of Object.values(ship.yards)) {
+    const k = `${Y.y.toFixed(3)}|${Y.brace.toFixed(4)}`;
+    if (S.yards[Y.id] === k) continue;
+    S.yards[Y.id] = k;
+    d.setYard(Y.id, { y: Y.y, brace: Y.brace });
+  }
+  const sp = ship.sails.spanker;
+  if (sp) {
+    d.setSpar('boom', { swing: sp.swing });
+    d.setSpar('gaff', { swing: sp.swing * 0.8 });
+  }
+  // the sails (far off: twice a second)
+  S.sails += dt;
+  if (near || S.sails > 0.5) {
+    S.sails = 0;
+    for (const s of Object.values(ship.sails)) {
+      const g = d.sails?.[s.id];
+      if (!g) continue;
+      if (spread(s) < 0.03 || !s.anchors) {
+        const key = s.yard ? `${ship.yards[s.yard].y.toFixed(2)}|${ship.yards[s.yard].brace.toFixed(3)}` : '0';
+        if (S.furled[s.id] !== key) {
+          S.furled[s.id] = key;
+          d.setSailSet(s.id, 0);
+        }
+        continue;
+      }
+      S.furled[s.id] = null;
+      const out = (g._buf ??= new Float32Array(g.nu * g.nv * 3));
+      resampleSail(s, g.nu, g.nv, out);
+      d.setSail(s.id, out);
+    }
+  }
+  // the rigging (near: ten times a second)
+  S.lines += dt;
+  if (d.level === 0 && S.lines > 0.1) {
+    S.lines = 0;
+    const gS = [0, 0, 0];
+    const b = ship.body;
+    gS[0] = b.R[3] * -1;
+    gS[1] = b.R[4] * -1;
+    gS[2] = b.R[5] * -1;
+    for (const R2 of ship.L.rigging) {
+      const ln = d.lines[R2.id];
+      if (!ln) continue;
+      const pts = linePointsNow(ship.rig, ship.lineAttach, R2.id);
+      if (!pts) continue;
+      const T = ship.tension[R2.id] ?? 1000;
+      // (a sheet eased further than its clew has gone: the rest of it hangs in a bight)
+      const slack = R2.kind === 'sheet' ? sheetSlack(ship, R2) : 0;
+      d.setLine(R2.id, sagLine(pts, T, R2.radius ?? 0.015, gS, ln.count + 1, slack));
+    }
+  }
+  // the guns and lids
+  for (const g of Object.values(ship.guns)) {
+    const run = runOf(g);
+    const key = `${run.toFixed(3)}|${g.elevation.toFixed(3)}|${g.lid.toFixed(2)}`;
+    if (g._drawn === key) continue;
+    g._drawn = key;
+    d.setGun(g.id, { run, elevation: g.elevation });
+    d.setLid?.(g.id, g.lid);
+  }
+  d.setCapstan(ship.capstan.angle, ship.capstan.bars);
+  d.setWheel(ship.wheel);
+  d.setRudder(ship.rudder.angle);
+  // the anchors and their cables
+  for (const a of Object.values(ship.anchors)) drawAnchor(d, ship, a, S);
+  fx(d, ship, F, dt, S);
+}
+
+function sheetSlack(ship, R) {
+  const s = ship.sails[R.sail];
+  if (!s?.cloth || !s.anchors) return 0.3;
+  const N = 8;
+  let i = N * N - 1;
+  if (s.kind === 'square') i = R.side === 'port' ? (N - 1) * N : N * N - 1;
+  else if (R.side && R.side !== (s.F[2] >= 0 ? 'port' : 'starboard')) return 1.5; // (the weather sheet: let fly)
+  const rope = s.anchors.ropes.find((q) => q.i === i);
+  if (!rope) return 0;
+  const k = i * 3;
+  const P = s.cloth.P;
+  const dd = Math.hypot(P[k] - rope.t[0], P[k + 1] - rope.t[1], P[k + 2] - rope.t[2]);
+  return Math.max(0, rope.r - dd);
+}
+
+// ------------------------------------------------------------------ the anchors
+
+function drawAnchor(d, ship, a, S) {
+  const st = (S[`a.${a.id}`] ??= { state: null });
+  if (a.state === 'stowed') {
+    if (st.state !== 'stowed') {
+      d.setAnchor(a.id, null);
+      d.setLine(`${a.id}.cable.out`, d.linePoints(`${a.id}.cable.out`));
+      if (st.cable) st.cable.visible = false;
+    }
+    st.state = 'stowed';
+    return;
+  }
+  st.state = a.state;
+  const H = ship.H, b = ship.body;
+  const ring = worldToShip(H, b, a.p);
+  const hawse = a.def.hawse.out;
+  // its axes: hanging or falling, shank down; on the bottom, lying out from the ship, a fluke in
+  let y;
+  if (a.state === 'bottom') {
+    y = V3.set(hawse[0] - ring[0], 0, hawse[2] - ring[2]).normalize().clone();
+    y.y = 0.25;
+    y.normalize();
+  } else y = new THREE.Vector3(0, 1, 0);
+  const x = new THREE.Vector3(0, 1, 0).cross(y);
+  if (x.lengthSq() < 1e-6) x.set(1, 0, 0);
+  x.normalize();
+  if (a.state === 'bottom') x.applyAxisAngle(y, 0.5);
+  const z = x.clone().cross(y).normalize();
+  const m = new THREE.Matrix4().makeBasis(x, y, z).setPosition(ring[0], ring[1] + (a.state === 'bottom' ? 4.7 * 0.25 * 0 + 0.2 : 0), ring[2]);
+  d.setAnchor(a.id, m);
+  // the cable out of the hawse (the drawing's own short piece folded away: ours runs to the anchor)
+  d.setLine(`${a.id}.cable.out`, [hawse, hawse]);
+  const cab = (st.cable ??= makeCable(d));
+  cab.visible = true;
+  const hw = ship.toWorld(hawse);
+  const ptsW = a.state === 'bottom' ? cablePoints(hw, a.p, a.H, a.out, undefined, 24, null) : straight(hw, a.p, a.out);
+  for (let k = 0; k < ptsW.length - 1; k++) {
+    const p0 = worldToShip(H, b, ptsW[k]);
+    const p1 = worldToShip(H, b, ptsW[k + 1]);
+    cab.setMatrixAt(k, segment(p0, p1, a.def.cable.diameter / 2));
+  }
+  cab.instanceMatrix.needsUpdate = true;
+}
+
+/** Falling: the cable hangs from the hawse in a loose bight down to the anchor. */
+function straight(a, b, len) {
+  const pts = [];
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const sag = Math.min(4, Math.sqrt(Math.max(0, (3 * L * Math.max(0, len - L)) / 8)));
+  for (let k = 0; k < 24; k++) {
+    const t = k / 23;
+    pts.push([a[0] + (b[0] - a[0]) * t + sag * 0.3 * Math.sin(Math.PI * t), a[1] + (b[1] - a[1]) * t - 4 * sag * t * (1 - t), a[2] + (b[2] - a[2]) * t]);
+  }
+  return pts;
+}
+
+function makeCable(d) {
+  const geo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0);
+  const mat = new THREE.MeshStandardMaterial({ color: 0x6b5638, roughness: 0.9 });
+  const m = new THREE.InstancedMesh(geo, mat, 23);
+  m.name = 'frigate:cable';
+  m.frustumCulled = false;
+  m.castShadow = true;
+  d.rig.add(m);
+  return m;
+}
+
+const QS = new THREE.Quaternion();
+const UPv = new THREE.Vector3(0, 1, 0);
+function segment(a, b, r) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
+  const len = Math.hypot(dx, dy, dz) || 1e-4;
+  QS.setFromUnitVectors(UPv, V3.set(dx / len, dy / len, dz / len));
+  return new THREE.Matrix4().compose(new THREE.Vector3(a[0], a[1], a[2]), QS, new THREE.Vector3(r, len, r));
+}
+
+// ------------------------------------------------------------------ the guns' smoke, the balls, the sediment
+
+function fx(d, ship, F, dt, S) {
+  const parent = d.group.parent;
+  if (!parent) return;
+  const X = (d._fx ??= makeFx(parent));
+  const wind = ship.trueWind(4);
+  for (const e of ship.fx) {
+    if (e.id <= S.seen) continue;
+    S.seen = e.id;
+    if (ship.t - e.t > 2) continue;
+    const p = new THREE.Vector3(...e.p);
+    if (e.kind === 'muzzle') {
+      const dir = new THREE.Vector3(...e.dir);
+      X.flash(p, 1);
+      for (let k = 0; k < 6; k++) X.puffs.emit(p.clone().addScaledVector(dir, 0.3 + k * 0.45), 'fire', 1.1 + k * 0.3, dir.clone().multiplyScalar(5 + k * 4), 0.2);
+      // the powder smoke: a white bank rolling out of the port and down the wind
+      for (let k = 0; k < 14; k++) {
+        const v = dir.clone().multiplyScalar(14 - k * 0.8).add(new THREE.Vector3((Math.random() - 0.5) * 3, Math.random() * 1.5, (Math.random() - 0.5) * 3));
+        X.smoke(p.clone().addScaledVector(dir, 0.6 + k * 0.5), 2.2 + k * 0.25, v, 14 + Math.random() * 8, '#e8e4dc');
+      }
+    } else if (e.kind === 'vent') {
+      for (let k = 0; k < 3; k++) X.smoke(p, 0.35 + k * 0.1, new THREE.Vector3(0, 2 + k, 0), 3, '#d8d2c8');
+      X.puffs.emit(p, 'fire', 0.3, new THREE.Vector3(0, 3, 0), 0.15);
+    } else if (e.kind === 'sediment') {
+      // the mud off the bottom: a brown cloud welling up round the anchor
+      for (let k = 0; k < 18; k++) {
+        const a = (k / 18) * Math.PI * 2;
+        X.smoke(p.clone().add(new THREE.Vector3(Math.cos(a) * 0.6, 0.2, Math.sin(a) * 0.6)), 1.2 + Math.random(), new THREE.Vector3(Math.cos(a) * 1.8, 0.6 + Math.random() * 0.8, Math.sin(a) * 1.8), 9 + Math.random() * 5, '#6e5a3e', true);
+      }
+    }
+  }
+  X.update(dt, wind);
+  // the balls in flight
+  X.balls.count = 0;
+  for (const b of ship.balls) {
+    if (X.balls.count >= 32) break;
+    X.balls.setMatrixAt(X.balls.count++, new THREE.Matrix4().makeTranslation(b.p[0], b.p[1], b.p[2]));
+  }
+  X.balls.instanceMatrix.needsUpdate = true;
+}
+
+function makeFx(parent) {
+  const root = new THREE.Group();
+  root.name = 'frigate:fx';
+  parent.add(root);
+  const puffs = new Puffs(root, 600);
+  const light = new THREE.PointLight(0xffb070, 0, 80, 2);
+  root.add(light);
+  const balls = new THREE.InstancedMesh(new THREE.SphereGeometry(0.066, 8, 6), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5, metalness: 0.6 }), 32);
+  balls.frustumCulled = false;
+  balls.count = 0;
+  root.add(balls);
+  let lt = 1, power = 0;
+  const drift = [];
+  return {
+    root, puffs, balls,
+    flash(p, n) {
+      light.position.copy(p);
+      power = Math.min(120, power * Math.max(0, 1 - lt / 0.2) + 60 * n);
+      lt = 0;
+    },
+    smoke(p, size, v, life, color, under = false) {
+      puffs.emit(p, 'smoke', size, v, life);
+      const s = puffs.list[(puffs.next - 1 + puffs.list.length) % puffs.list.length];
+      s.material.color.set(color);
+      s.userData.drift = !under;
+      drift.push(s);
+      if (drift.length > 600) drift.shift();
+    },
+    update(dt, wind) {
+      lt += dt;
+      light.intensity = lt < 0.2 ? power * (1 - lt / 0.2) : 0;
+      puffs.update(dt);
+      // (the smoke goes with the wind once its own push has died: Puffs slows it)
+      for (const s of puffs.list) {
+        if (!s.visible || !s.userData.drift || s.userData.kind !== 'smoke') continue;
+        const k = Math.min(1, s.userData.t / 1.5);
+        s.position.x += wind[0] * k * dt;
+        s.position.z += wind[2] * k * dt;
+        s.position.y += 0.15 * dt;
+      }
+    },
+  };
+}

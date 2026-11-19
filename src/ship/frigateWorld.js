@@ -51,7 +51,7 @@ export function stepFrigates(sim, dt) {
       eye: w.eye,
       hooks: F.hooks,
     });
-    if (spec && w.sea && !F.noSpray) spray(w, F, dt, spec, t);
+    if (spec && w.sea && !F.noSpray) frigateSpray(w, F, dt, spec, t);
     for (const e of ship.fx) {
       if (e.id <= F.seen) continue;
       if (e.kind === 'muzzle') {
@@ -196,7 +196,7 @@ function impactRec(w, o) {
  * Her hull for sim/hullSpray.js: a float's body (sim/buoyancy.js's frame: from the keel up,
  * the same axes and rotation) made from hers, its kicks (vx, vy, vz, wr, wp, wy) put back on her.
  */
-function spray(w, F, dt, spec, t) {
+export function frigateSpray(w, F, dt, spec, t) {
   const ship = F.ship;
   const b = ship.body;
   const H = ship.H;

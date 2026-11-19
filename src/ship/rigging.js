@@ -6,8 +6,9 @@ import { onYard, clothNode, SAIL } from './sails.js';
  *
  * Tension (N) in every line from the sails' forces, statically:
  *  - running rigging: a square sail's sheets take the pull at its clews (~30 % of its force each),
- *    a course's weather tack the rest of its foot; its braces hold the yard against the turning
- *    moment of the sail about the mast (the brace on the side the wind would swing the yard);
+ *    a course's weather tack the rest of its foot; its braces hold the yardarms back against the
+ *    sail's pull and the yard against the sail's turning moment about the mast (the brace on the
+ *    side the wind would swing it);
  *    the halyard (jeers) the yard's weight and the sail's lift on it; a jib's lee sheet half its
  *    force, its halyard the luff's tension; the spanker's sheet, outhaul, halyards and lee vang;
  *    clewlines and buntlines only hauling the sail up;
@@ -179,6 +180,8 @@ export function rigTensions(L, rig, out = {}) {
       const tau = s.ce[2] * F[0] - (s.ce[0] - Y.mastX) * F[2];
       const lever = 0.4 * Y.def.length;
       add(`${s.yard}.brace.${tau > 0 ? 'port' : 'starboard'}`, Math.abs(tau) / lever);
+      // (and the yardarms pulled forward by the sail: the braces lead aft, they hold them back)
+      for (const side of ['port', 'starboard']) add(`${s.yard}.brace.${side}`, 0.12 * f);
       for (const id of S.lifts ?? []) add(id, 0);
       const hauling = s.setTarget < s.set - 1e-3;
       for (const id of [...(S.clewlines ?? []), ...(S.buntlines ?? [])]) add(id, hauling ? 600 + 0.04 * f : s.set < 0.05 ? 300 : 0);
