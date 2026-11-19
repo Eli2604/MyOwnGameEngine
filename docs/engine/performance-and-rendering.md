@@ -357,7 +357,16 @@ surface is 21 draws. What drew them, and what draws them now:
   meshed, and with every block awake (rain on all of it) the whole surface every 60 ms in one
   frame. Now a chunk meshed again has its own batch shaded with it, and a sweep of the awake ones
   goes on over frames within `shadeMs` (3 ms) a frame, where it left off. Trees are shaded from
-  their voxels twice a second close by, every 2 s to 80 m, every 5 s beyond.
+  their voxels twice a second close by, every 2 s to 80 m, every 5 s beyond, and they and the
+  grass upload only what changed (each chunk of grass was uploaded whole twice a second).
+- **Matrices** (render/view.js `skipHiddenMatrices`, `lazyMatrices`): three.js composes every
+  object's matrix every frame, and an object it composed forces everything below it to be
+  multiplied again; the scene and the root (which never move) forced all of it. They, and a
+  renderer's group while it stands still, are no longer composed; what is hidden directly in a
+  renderer's group (the helicopters', tank's and flights' pools: 1 500 objects in the village,
+  none in use; an animal out of view) is not updated at all while hidden, and all of it again the
+  frame it is shown. A matrix set by hand must be flagged (`matrixWorldNeedsUpdate`) as three.js
+  asks: nothing above it forces it any more.
 
 | Fantasy village, street (22, 5.2, 8) | draw calls high | ms high | draw calls low | ms low |
 | --- | --- | --- | --- | --- |
