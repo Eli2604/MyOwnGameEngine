@@ -17,6 +17,7 @@ import { skyFolder } from './skyGui.js';
 import { dayOfDate } from './sim/sky.js';
 import { PATCH } from './sim/patches.js';
 import { lod } from './render/lod.js';
+import { levelOf, presetOf, AUTO_BEST } from './render/quality.js';
 import { describeCloth, clothRows } from './sim/cloth.js';
 import { describeThing } from './sim/inspectThings.js';
 import { vehicleOfVoxel } from './sim/inspectVehicles.js';
@@ -46,7 +47,7 @@ const $ = (id) => document.getElementById(id);
 const view = new View($('view'));
 view.proxies = new ProxyRenderer(view.scene);
 // (for measuring from the browser's console or a test driver: the view, the simulation)
-window.__fs = { view, get sim() { return sim; } };
+window.__fs = { view, get sim() { return sim; }, get walk() { return walk; } };
 view.places = new PlacesOverlay(view.scene); // a world of places: each a labelled box, zoomed out
 view.places.camera = view.camera; // (its names kept apart on the screen)
 view.scenery = new PlaceScenery(view.root); // the places you are not in, as they look, with level of detail
@@ -71,7 +72,7 @@ const state = {
   fireLight: true,
   section: 1,
   smokeDensity: 1,
-  surfaces: 'voxels',
+  surfaces: 'smooth',
   smokeStyle: 'particles',
   volumeSteps: 96,
   markers: true,
@@ -638,7 +639,7 @@ fV.add(state, 'mode', { Realistic: 'realistic', 'Thermal camera': 'thermal' })
     view.voxels.mode = v;
     updateLegend();
   });
-fV.add(state, 'surfaces', { Voxels: 'voxels', Smooth: 'smooth' })
+const surfacesCtl = fV.add(state, 'surfaces', { 'Cubes (voxels)': 'voxels', 'Smooth (meshed, textured)': 'smooth' })
   .name('Surfaces')
   .onChange((v) => (view.surfaceMode = v));
 fV.add(state, 'smokeStyle', { 'Particles (fast)': 'particles', 'Volumetric (ray-marched)': 'volumetric' })
@@ -678,7 +679,7 @@ fD.add(PATCH, 'maxFine', 0, 3, 1).name('Finest candles (half the voxels, within 
 fD.add(PATCH, 'torches').name('Torch heads close up (~3 candles each)');
 fD.add(PATCH, 'fires').name('Campfires close up');
 fD.close();
-fV.add(view, 'adaptive').name('Adaptive quality').onChange((v) => !v && view.setQuality(0));
+fV.add(view, 'adaptive').name('Adaptive quality').onChange((v) => !v && view.setQuality(AUTO_BEST));
 fV.add(state, 'torchShadows').name('Torch & lamp shadows').onChange((v) => {
   view.torchShadows = v;
   walk.lamp.castShadow = v;
@@ -1271,14 +1272,17 @@ const story = new StoryRunner({
 });
 function applySettings(s) {
   const G = s.graphics;
-  const level = { high: 0, medium: 1, low: 2, lowest: 3 }[G.quality];
+  const level = levelOf(G.quality); // (render/quality.js: 0 ultra .. 4 lowest; auto: null)
   view.quality.base = Math.min(window.devicePixelRatio || 1, 2) * G.renderScale;
   view.forceNoShadows = !G.shadows;
   view.adaptive = G.quality === 'auto';
   view.setQuality(level ?? view.quality.level);
   lod.bias = G.detail;
   view.grassUser = G.grass; // (the quality level thins it further: render/view.js setQuality)
-  view.trees.setGrassDetail?.(G.grass * [1, 0.55, 0, 0][view.quality.level]);
+  view.trees.setGrassDetail?.(G.grass * presetOf(view.quality.level).grass);
+  // the world's surface: smooth and textured, or the cubes (render/worldSurface.js, render/voxels.js)
+  view.surfaceMode = state.surfaces = G.worldSurface === 'cubes' ? 'voxels' : 'smooth';
+  surfacesCtl?.updateDisplay();
   walk.baseFov = G.fov;
   if (walk.active && !walk.flight) view.camera.fov = G.fov;
   view.camera.far = G.viewDistance;

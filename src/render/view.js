@@ -1,16 +1,15 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { VoxelRenderer } from './voxels.js';
 import { FlameRenderer } from './flames.js';
 import { SmokeRenderer } from './smoke.js';
 import { RainRenderer } from './rain.js';
 import { SprayRenderer } from './spray.js';
 import { DebrisRenderer } from './debris.js';
-import { SurfaceRenderer } from './surface.js';
+import { WorldSurface } from './worldSurface.js';
+import { PostFX } from './post.js';
+import { bakePBR, setPBRQuality } from './pbr.js';
+import { presetOf, AUTO_BEST, QUALITY_LEVELS } from './quality.js';
 import { VolumeRenderer } from './volume.js';
 import { MarkerRenderer } from './markers.js';
 import { PuddleRenderer } from './puddles.js';
@@ -103,7 +102,8 @@ export class View {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // (PCF: its radius, set by the quality, softens the shadows; PCFSoft's kernel is fixed)
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;
 
@@ -140,13 +140,13 @@ export class View {
     // adaptive quality: slow frames (no graphics card: rendering in software) step the
     // resolution, ambient occlusion and shadows down, fast ones step them back up
     this.adaptive = true;
-    this.quality = { level: 0, t0: 0, frames: 0, slowFor: 0, fastFor: 0, base: Math.min(window.devicePixelRatio || 1, 2) };
+    this.quality = { level: AUTO_BEST, t0: 0, frames: 0, slowFor: 0, fastFor: 0, base: Math.min(window.devicePixelRatio || 1, 2) };
     {
       const gl = this.renderer.getContext();
       const info = gl.getExtension('WEBGL_debug_renderer_info');
       const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
       this.softwareGpu = /swiftshader|llvmpipe|software|basic render/i.test(name);
-      if (this.softwareGpu) this.setQuality(1); // start a step down: there is no graphics card
+      if (this.softwareGpu) this.quality.level = AUTO_BEST + 1; // start a step down: there is no graphics card
     }
     this.torchShadows = true;
 
@@ -194,7 +194,8 @@ export class View {
     this.rain = new RainRenderer(this.root);
     this.spray = new SprayRenderer(this.overlay);
     this.debris = new DebrisRenderer(this.root);
-    this.surface = new SurfaceRenderer(this.root);
+    // the voxel world as smooth, textured surfaces (render/worldSurface.js; the cubes are this.voxels)
+    this.surface = new WorldSurface(this.root);
     this.volume = new VolumeRenderer(this.renderer);
     this.markers = new MarkerRenderer(this.root);
     this.markers.flames = this.flames;
@@ -235,7 +236,7 @@ export class View {
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
     this.furnitureR = new FurnitureRenderer(this.root); // the furniture as bodies (sim/furniture.js)
     this.phoenixes = new PhoenixRenderer(this.root, this.flames);
-    this.surfaceMode = 'voxels'; // or 'smooth'
+    this.surfaceMode = 'smooth'; // or 'voxels' (Graphics › World surface)
     this.smokeMode = 'particles'; // or 'volumetric'
     this.flashLight = new THREE.PointLight(0xffd7a0, 0, 0, 1.4);
     this.root.add(this.flashLight);
@@ -244,8 +245,100 @@ export class View {
     this.raycaster = new THREE.Raycaster();
     this.fireLightOn = true;
     this.time = 0;
+    // the material library's textures, baked once on the GPU (render/pbr.js), and the sky's light
+    // as an environment map: both there before the first frame (a texture appearing later would
+    // compile every lit shader again)
+    try {
+      this.pbrMs = bakePBR(this.renderer, presetOf(this.quality.level).tex);
+    } catch (e) {
+      console.warn('pbr bake failed', e);
+    }
+    this.initEnvironment();
+    this.setQuality(this.quality.level);
     this.resize();
     window.addEventListener('resize', () => this.resize());
+  }
+
+  /**
+   * Image-based light: the sky dome (render/sky.js) and a dark ground under the horizon rendered
+   * into a cube and prefiltered (PMREM) as scene.environment: the sky's light from every
+   * direction on what faces it, and its reflection on metal, glass and water. Made again when
+   * the sky changes (at most every 2 s; always the same size: no shader compiles).
+   */
+  initEnvironment() {
+    this.pmrem = new THREE.PMREMGenerator(this.renderer);
+    const es = new THREE.Scene();
+    this.envDome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), this.skyR.dome.material);
+    this.envDome.frustumCulled = false;
+    es.add(this.envDome);
+    this.envGround = new THREE.Mesh(new THREE.CircleGeometry(80, 24), new THREE.MeshBasicMaterial({ color: 0x2c281f, fog: false }));
+    this.envGround.rotation.x = -Math.PI / 2;
+    this.envGround.position.y = -1.2;
+    es.add(this.envGround);
+    this.envScene = es;
+    this.envKey = '';
+    this.envT = -1e9;
+    this.updateEnvironment(true);
+  }
+
+  updateEnvironment(force = false) {
+    const now = performance.now();
+    if (!force && now - this.envT < 2000) return;
+    const U = this.skyR.uniforms;
+    const sky = this.skyR.group.visible;
+    const bg = this.scene.background?.isColor ? this.scene.background : null;
+    const key = [sky, U.uZenith.value.getHexString(), U.uHorizon.value.getHexString(), U.uSunDir.value.toArray().map((v) => v.toFixed(2)), bg?.getHexString(), this.light?.toFixed(2)].join('|');
+    if (!force && key === this.envKey) return;
+    this.envKey = key;
+    this.envT = now;
+    this.envDome.visible = sky;
+    this.envScene.background = sky ? null : (bg ?? new THREE.Color(0x8fb7dc)).clone();
+    // the ground under the horizon: dim, earthy, as lit as the day is
+    this.envGround.material.color.setRGB(0.05, 0.045, 0.035).multiplyScalar(0.3 + 0.7 * (this.light ?? 1) * (this.dayF ?? 1));
+    const rt = this.pmrem.fromScene(this.envScene, 0, 0.1, 100);
+    this.scene.environment = rt.texture;
+    this.envRT?.dispose();
+    this.envRT = rt;
+  }
+
+  /**
+   * The sun's shadow fitted round what the camera looks at (not the whole world): finer shadows
+   * close up. The frustum's centre is held to whole texels in the light's frame, so the shadows
+   * do not shimmer as the camera moves.
+   */
+  fitShadows() {
+    if (!this.world || !this.sun.castShadow || !this._sd) return;
+    const c = this.cameraLocal();
+    const dir = this.camera.getWorldDirection((this._fd ??= new THREE.Vector3()));
+    const tg = this.controls.enabled ? this.root.worldToLocal((this._ft ??= new THREE.Vector3()).copy(this.controls.target)) : null;
+    const dist = tg ? Math.hypot(tg.x - c[0], tg.y - c[1], tg.z - c[2]) : 12;
+    const look = tg ?? (this._ft ??= new THREE.Vector3()).set(c[0] + dir.x * 12, c[1] + dir.y * 12, c[2] + dir.z * 12);
+    const R = Math.max(12, Math.min(this.diag * 0.75, dist * 1.3 + 10));
+    const sd = this._sd;
+    const S = this.sun.shadow;
+    const texel = (2 * R) / S.mapSize.x;
+    // the light's frame: snap the centre to its texels
+    const right = (this._fr ??= new THREE.Vector3()).set(0, 1, 0).cross(sd);
+    if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+    right.normalize();
+    const up = (this._fu ??= new THREE.Vector3()).copy(sd).cross(right).normalize();
+    const a = Math.round(look.dot(right) / texel) * texel;
+    const b = Math.round(look.dot(up) / texel) * texel;
+    const d = look.dot(sd);
+    const centre = (this._fc2 ??= new THREE.Vector3()).copy(right).multiplyScalar(a).addScaledVector(up, b).addScaledVector(sd, d);
+    const back = R * 2 + this.diag;
+    this.sun.target.position.copy(centre);
+    this.sun.position.copy(centre).addScaledVector(sd, back);
+    const cam = S.camera;
+    if (Math.abs(cam.right - R) > 1e-3 || Math.abs(cam.far - (back + R * 2)) > 1e-3) {
+      cam.left = -R;
+      cam.right = R;
+      cam.top = R;
+      cam.bottom = -R;
+      cam.near = 0.1;
+      cam.far = back + R * 2;
+      cam.updateProjectionMatrix();
+    }
   }
 
   resize() {
@@ -255,7 +348,7 @@ export class View {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
-    this.composer?.setSize(w, h);
+    this.post?.setSize(w, h, this.renderer.getPixelRatio());
   }
 
   /**
@@ -265,27 +358,25 @@ export class View {
    * of the overlay pass still hide behind walls.
    */
   ensureComposer() {
-    if (this.composer) return;
-    const r = this.renderer;
-    const size = r.getSize(new THREE.Vector2());
-    const composer = new EffectComposer(r);
-    composer.addPass(new RenderPass(this.scene, this.camera));
-    const ao = new GTAOPass(this.scene, this.camera, size.x, size.y);
-    ao.updateGtaoMaterial({ radius: 0.35, distanceExponent: 1.5, thickness: 1.2, distanceFallOff: 1, scale: 1.4, samples: 16 });
-    ao.blendIntensity = 0.85;
-    // flames, glows and other see-through billboards are no surfaces: keep them out of the AO
-    ao.overrideVisibility = function () {
-      const cache = this._visibilityCache;
-      this.scene.traverse((o) => {
-        cache.set(o, o.visible);
-        if (o.isPoints || o.isLine || o.isSprite || o.userData.noAO) o.visible = false;
-      });
-    };
-    composer.addPass(ao);
-    composer.addPass(new OutputPass());
-    composer.setSize(size.x, size.y);
-    this.composer = composer;
-    this.ao = ao;
+    if (this.post) return;
+    // the post-processing chain (render/post.js): AO, the flames over it, bloom, tone mapping, grade, AA
+    this.post = new PostFX(this.renderer, this.scene, this.camera, this.overlay);
+    this.composer = this.post.composer;
+    this.ao = this.post.ao;
+    this.post.beforeOverlay = (depth) => this.overlayDepth(depth);
+    this.post.configure({ ...this.preset, ao: this.preset.ao && this.aoOn });
+    const c = this.renderer.domElement;
+    this.post.setSize(c.clientWidth || c.width, c.clientHeight || c.height, this.renderer.getPixelRatio());
+  }
+
+  /** The flames' and the spray's depth test: a depth texture to test against, or the hardware's. */
+  overlayDepth(depth) {
+    const res = this.renderer.getDrawingBufferSize((this._res ??= new THREE.Vector2()));
+    for (const m of [this.flames.material, this.spray.material]) {
+      m.uniforms.uUseDepth.value = depth ? 1 : 0;
+      m.uniforms.uDepth.value = depth;
+      m.uniforms.uRes.value.copy(res);
+    }
   }
 
   /** Point size scale: pixels per metre at distance 1. */
@@ -538,6 +629,9 @@ export class View {
     this.scene.fog = new THREE.FogExp2(0x050505, this.dark ? 0.02 / this.diag : fogDensity);
     // underground / indoor scenes: hardly any daylight
     this.light = (1 - 0.55 * grey) * (1 - 0.45 * storm) * (this.dark ? 0.06 : 1);
+    this.fogRaw = this.scene.fog.density;
+    // (aerial perspective: outdoors at least the quality's haze, the far islands paler)
+    if (!this.dark && this.preset?.fog) this.scene.fog.density = Math.max(this.fogRaw, this.preset.fog);
     this.fogBase = this.scene.fog.density;
     this.spaceT = 0;
     this.rh = D.rh;
@@ -823,25 +917,44 @@ export class View {
    */
   setQuality(level) {
     const q = this.quality;
-    q.level = Math.max(0, Math.min(3, level));
+    q.level = Math.max(0, Math.min(QUALITY_LEVELS.length - 1, level));
+    const P = presetOf(q.level);
+    this.preset = P;
     // the grass's fine blades (render/grassFur.js): thinner a level down, none at the lowest two
-    this.trees?.setGrassDetail?.((this.grassUser ?? 1) * [1, 0.55, 0, 0][q.level]);
-    const scale = [1, 0.75, 0.5, 0.35][q.level];
+    this.trees?.setGrassDetail?.((this.grassUser ?? 1) * P.grass);
+    // the textures (render/pbr.js: baked again only for another size), the world's surface
+    setPBRQuality(P);
+    try {
+      if (this.pbrMs !== undefined) bakePBR(this.renderer, P.tex);
+    } catch (e) {
+      console.warn('pbr bake failed', e);
+    }
+    if (this.surface) {
+      this.surface.budgetMs = P.meshMs;
+      this.surface.lodNear = P.lodNear;
+    }
+    // the sun's shadow map: its size (a new map, no compile), its softness
+    if (this.sun.shadow.mapSize.x !== P.shadowMap) {
+      this.sun.shadow.mapSize.set(P.shadowMap, P.shadowMap);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+    }
+    this.sun.shadow.radius = P.softness;
+    this.post?.configure({ ...P, ao: P.ao && this.aoOn });
+    if (this.scene.fog && this.fogRaw !== undefined) this.fogBase = this.scene.fog.density = Math.max(this.fogRaw, this.dark ? 0 : P.fog);
+    const scale = P.scale;
     const r = q.base * scale;
     this.renderer.setPixelRatio(r);
     const c = this.renderer.domElement;
     const w = c.clientWidth || c.width;
     const h = c.clientHeight || c.height;
     this.renderer.setSize(w, h, false);
-    if (this.composer) {
-      this.composer.setPixelRatio?.(r);
-      this.composer.setSize?.(w, h);
-    }
+    this.post?.setSize(w, h, r);
     // the shadows: off in the settings, really off (once: every lit shader recompiles); stepped down
     // by the frame time, only no longer drawn (the shadow pass skipped, its darkening at nothing):
     // a light's castShadow changed at run time recompiled every lit shader in the scene, twice
     // over with the composer's pass, ~20 s in software just as the frames were slow already
-    const shadows = q.level < 2 && !this.forceNoShadows;
+    const shadows = P.shadows && !this.forceNoShadows;
     this.sun.castShadow = !this.forceNoShadows;
     showShadow(this.sun, shadows);
     this.qualityNoShadows = !shadows;
@@ -877,10 +990,10 @@ export class View {
       q.fastFor++;
       q.slowFor = 0;
     } else q.slowFor = q.fastFor = 0;
-    if (q.slowFor >= 2 && q.level < 3) {
+    if (q.slowFor >= 2 && q.level < QUALITY_LEVELS.length - 1) {
       this.setQuality(q.level + 1);
       q.slowFor = 0;
-    } else if (q.fastFor >= 5 && q.level > (this.softwareGpu ? 1 : 0)) {
+    } else if (q.fastFor >= 5 && q.level > (this.softwareGpu ? AUTO_BEST + 1 : AUTO_BEST)) {
       this.setQuality(q.level - 1);
       q.fastFor = 0;
     }
@@ -899,7 +1012,9 @@ export class View {
     this.markers.update(this.time, this.world);
     const smooth = this.surfaceMode === 'smooth';
     const volumetric = this.smokeMode === 'volumetric';
-    if (this.voxels.mesh) this.voxels.mesh.visible = !smooth;
+    // (the cubes until the smooth surface has been meshed once)
+    const smoothShown = smooth && this.surface.ready;
+    if (this.voxels.mesh) this.voxels.mesh.visible = !smoothShown;
     this.updateSea();
     if (this.sea) this.ocean.update(this.time);
     if (this.sea) this.ocean.updateIce(this.world?.ice);
@@ -918,10 +1033,11 @@ export class View {
     // underground the torches and the lamp cast the shadows; the whole voxel world going into
     // their six-sided shadow maps would cost far too much (and its walls block the light anyway)
     if (this.voxels.mesh) this.voxels.mesh.castShadow = !(this.dark && this.torchShadows);
-    if (!smooth) this.voxels.update(this.time);
+    if (!smoothShown) this.voxels.update(this.time);
     if (smooth !== this.surface.visible) this.surface.setVisible(smooth);
     this.surface.mode = this.voxels.mode;
-    this.surface.update(this.time);
+    this.surface.update(this.time, this.camera);
+    this.surface.group.visible = smooth && this.surface.ready;
     const scale = this.pointScale();
     this.handleEvents();
     this.smoke.points && (this.smoke.points.visible = this.smoke.enabled && !volumetric);
@@ -995,16 +1111,28 @@ export class View {
     const r = this.renderer;
     const useVolume = volumetric && this.smoke.enabled;
     let aoDepth = null;
+    let overlayDone = false;
+    // the light: the sky's (image-based) and the hemisphere's share of it, the shadow round the view
+    this.updateEnvironment();
+    const ibl = this.preset.ibl;
+    this.scene.environmentIntensity = ibl ? 0.9 : 0;
+    const hemiWas = this.hemi.intensity;
+    if (ibl) this.hemi.intensity = hemiWas * 0.4;
+    this.fitShadows();
     // the water's mirror drawn, the copy of the scene behind it armed (render/waterMirror.js)
     this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
     if (useVolume) {
       this.volume.showSteam = this.smoke.showSteam;
       this.volume.density = this.smoke.density;
       this.volume.render(this.scene, this.camera, this);
-    } else if (this.aoOn && this.quality.level < 1) {
+    } else if (this.preset.post) {
+      // (the flames and spray are drawn inside it, before the bloom: render/post.js)
       this.ensureComposer();
-      this.composer.render();
-      aoDepth = this.ao.depthTexture;
+      this.post.ao.enabled = this.preset.ao && this.aoOn;
+      this.post.overlayEarly.enabled = !this.post.ao.enabled;
+      this.post.overlayLate.enabled = this.post.ao.enabled;
+      this.post.render();
+      overlayDone = true;
     } else r.render(this.scene, this.camera);
     this.waterMirror.finish();
     // overlay: flames, sparks, spray. After the volume (or AO) pass the screen has no depth
@@ -1016,9 +1144,12 @@ export class View {
       m.uniforms.uDepth.value = depth;
       m.uniforms.uRes.value.copy(res);
     }
-    r.autoClear = false;
-    r.render(this.overlay, this.camera);
-    r.autoClear = true;
+    this.hemi.intensity = hemiWas;
+    if (!overlayDone) {
+      r.autoClear = false;
+      r.render(this.overlay, this.camera);
+      r.autoClear = true;
+    }
     // ... and its lens and look over the frame (render/cinePost.js); nothing otherwise
     if (this.cinema?.active) this.cinema.afterRender();
   }
