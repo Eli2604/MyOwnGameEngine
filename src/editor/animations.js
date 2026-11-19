@@ -17,7 +17,7 @@ const G = [
   ['Moving', /^(idle|walk|run|stairs|slide$|crouch$|crawl|jump|vault|climbJump|mantle|drop(Down|Roll)|slideCover|roll(Left|Right|Forward)|diveProne|sidestep|sitChair|deskSit|getUp|gearUp)/],
   ['Weapons', /^(aim|shoot|crouchAim|crouchShoot|proneAim|proneShoot|kneel|reload|coverFire|aimWalk|drawSecondary|holsterRifle|drawRifle|holsterSecondary|drawPistol|holsterPistol|flame|throwGrenade|throwFlash|peek|lean|slice|fireCarry)/],
   ['Close combat', /^(guard|fistsUp|jab|cross|hook|uppercut|frontKick|roundKick|lowKick|hipThrow|shoulderThrow|footSweep|clinch|block|slip|hitHead|hitBody|knockDown|downed)/],
-  ['Blades and bows', /^(drawKnife|sheathKnife|knifeReady|stab|spearThrust|bowDraw)/],
+  ['Blades and bows', /^(drawKnife|sheathKnife|knifeReady|stab|sword|spearThrust|bowDraw)/],
   ['Gear and acts', /^(dropWeapon|pickupOne|rollPickup|dropPack|packOn|placeCharge|detonate|laserCut|haulRope|drawTorch|stowTorch|setTripwire|deployDrone|droneControl|droneScout|boundIdle|boundWalk)/],
   ['Signals and radio', /^(signal|radio)/],
   ['Ropes', /^(rappel|fastRope|anchorRope|throwRope|zip|ropeFall)/],
@@ -60,6 +60,9 @@ function animalAllowed(id, a = {}) {
 const NEEDS = {};
 for (const [id, N] of Object.entries(NODES)) for (const a of N.acts ?? []) (NEEDS[a] ??= []).push(id);
 const FIREARMS = new Set(['rifle', 'carbine', 'mg', 'shotgun', 'marksman', 'pistol']);
+const SWORDS = new Set(['longsword', 'katana']);
+// (the sword's clips are the kendo skills' acts by other names)
+for (const [clip, act] of [['swordGuard', 'swordGuard'], ['swordCut', 'cut'], ['swordThrust', 'thrust']]) if (NEEDS[act] && clip !== act) NEEDS[clip] = NEEDS[act];
 const FIREARM_CLIP = /^(aim|shoot|crouchAim|crouchShoot|proneAim|proneShoot|kneelAim|kneelShoot|reload|coverFire|aimWalk|peekOverAim|sitAim|sitShoot|bikeAim|bikeShoot)/;
 
 /** Can an agent ({ kind, skills: [node ids] | null (all), kit: { primary, sidearm, drone } }) do clip id? { allowed, why }. */
@@ -68,6 +71,7 @@ export function clipAllowed(id, agent = {}) {
   const prim = kit.primary ?? 'rifle';
   if (FIREARM_CLIP.test(id) && !FIREARMS.has(prim)) return { allowed: false, why: 'needs a firearm' };
   if (id === 'bowDraw' && prim !== 'bow') return { allowed: false, why: 'needs a bow' };
+  if (/^sword/.test(id) && !SWORDS.has(prim)) return { allowed: false, why: 'needs a sword' };
   if (id === 'spearThrust' && prim !== 'spear') return { allowed: false, why: 'needs a spear' };
   if (id === 'flame' && prim !== 'flamer') return { allowed: false, why: 'needs the flame gun' };
   if (/Pistol$/.test(id) && kit.sidearm !== 'pistol' && prim !== 'pistol') return { allowed: false, why: 'needs a pistol' };

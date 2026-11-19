@@ -243,3 +243,33 @@ test('a squad of every kind: its animals and vehicles its children', () => {
   assert.ok(node.children.some((c) => c.type === 'motorcycle' && c.params.bodyColor === '#123456'));
   assert.ok(node.children.some((c) => c.type === 'tank'));
 });
+
+test('a sword in both hands: on guard, a cut, a thrust; moving with it at the ready (not boxing with it)', async () => {
+  const { weaponPose, operatorClips, LABELS: L, ONCE } = await import('../src/operator/rig.js');
+  const f = Object.assign(Object.create(OperatorFigure.prototype), { weapon: 'fists', sword: { userData: { kind: 'longsword' } } });
+  assert.equal(f.clipName('idle'), 'swordGuard');
+  assert.equal(f.clipName('stab'), 'swordCut', 'the AI’s strike');
+  assert.equal(f.clipName('swordThrust'), 'swordThrust');
+  assert.equal(f.clipName('walk'), 'walk_s');
+  assert.equal(f.clipName('run'), 'run_s');
+  f.sword = null;
+  assert.equal(f.clipName('idle'), 'guard', 'bare-handed: the boxing guard, as before');
+  const C = operatorClips();
+  for (const k of ['swordGuard', 'swordCut', 'swordThrust', 'walk_s', 'run_s', 'crouch_s']) assert.ok(C[k], k);
+  assert.ok(L.swordCut && ONCE.swordCut && ONCE.swordThrust && !ONCE.swordGuard);
+  // both hands on the hilt, the left behind the right along the blade
+  const g = weaponPose('sword', 'swordGuard', 0);
+  assert.equal(g.kW, 1);
+  const hilt = Math.hypot(...g.rT.map((v, i) => v - g.lT[i]));
+  assert.ok(hilt > 0.1 && hilt < 0.2, `hands a hilt apart (${hilt.toFixed(2)} m)`);
+  assert.ok(g.kDir[2] > 0.5 && g.kDir[1] > 0.3, 'the point forward and up');
+  // the cut: raised over the head, then down in front (the blade past level)
+  const up = weaponPose('sword', 'swordCut', 0.24), hit = weaponPose('sword', 'swordCut', 0.45);
+  assert.ok(up.rT[1] > 1.55 && up.kDir[2] < 0, 'raised: the blade back over his head');
+  assert.ok(hit.rT[2] > 0.45 && hit.kDir[1] < 0, 'down and through in front of him');
+  const th = weaponPose('sword', 'swordThrust', 0.38);
+  assert.ok(th.rT[2] > 0.65 && Math.abs(th.kDir[1]) < 0.35, 'the thrust: out level');
+  // the animations: a sword's clips need one
+  assert.equal(clipAllowed('swordCut', { kit: { primary: 'katana' } }).allowed, true);
+  assert.equal(clipAllowed('swordCut', { kit: { primary: 'rifle' } }).why, 'needs a sword');
+});

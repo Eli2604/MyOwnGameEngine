@@ -364,10 +364,10 @@ function swordFight(sq, m, h, d, dt) {
     const move = moves.length > 1 ? (Math.random() < 0.6 ? 'cut' : 'thrust') : moves[0];
     m.slashMove = move;
     m.slashCd = (SWORD_TIMES[move] + 0.4) * K.react;
-    // (drawn as the knife's strike for now, the figure holding the sword: operator/rig.js setSword)
-    sq.setAnim(m, 'stab', SWORD_TIMES[move]);
+    // (the figure's own cut and thrust with the sword in both hands: operator/rig.js swordCut, swordThrust)
+    sq.setAnim(m, move === 'thrust' ? 'swordThrust' : 'swordCut', SWORD_TIMES[move]);
     m.slashAt = t + SWORD_TIMES[move + 'Hit'];
-  } else if (!sq.busy(m)) sq.setAnim(m, knows(m, 'swordGuard') ? 'knifeReady' : 'idle');
+  } else if (!sq.busy(m)) sq.setAnim(m, knows(m, 'swordGuard') ? 'swordGuard' : 'idle');
   return true;
 }
 
