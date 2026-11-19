@@ -212,3 +212,28 @@ test('doors: their parts merged, the shut ones drawn together by cell; one that 
   }
   assert.equal(HIDDEN_LAYER, 30);
 });
+
+test('people beyond ~25 m drawn as the instanced crowd, not as full figures; soldiers stay full', async () => {
+  const { splitFar, crowdDrawable, FIGURE_FAR } = await import('../src/render/enemies.js');
+  const civ = (x) => ({ civilian: true, actTask: 'city', p: [x, 0, 0] });
+  const list = [civ(5), civ(24), civ(40), { role: 'police', p: [60, 0, 0] }, { archetype: 'soldier', squad: 'a', p: [60, 0, 0] }, { ...civ(50), held: true }];
+  const dist = (e) => Math.abs(e.p[0]);
+  const fullOnes = new WeakSet();
+  let { full, far } = splitFar(list, dist, fullOnes);
+  assert.deepEqual(full, [list[0], list[4], list[5]], 'near, a soldier, one held: full figures');
+  assert.deepEqual(far, [list[1], list[2], list[3]]);
+  assert.equal(full.length + far.length, list.length, 'nobody missing');
+  // the hysteresis: one that came near stays a full figure a little further out
+  list[1].p[0] = 20;
+  ({ full } = splitFar(list, dist, fullOnes));
+  assert.ok(full.includes(list[1]));
+  list[1].p[0] = (FIGURE_FAR.in + FIGURE_FAR.out) / 2;
+  ({ full } = splitFar(list, dist, fullOnes));
+  assert.ok(full.includes(list[1]), 'between in and out: as it was');
+  list[1].p[0] = FIGURE_FAR.out + 1;
+  ({ far } = splitFar(list, dist, fullOnes));
+  assert.ok(far.includes(list[1]));
+  // no camera (a test, a precompile): everyone full
+  assert.equal(splitFar(list, null, new WeakSet()).full.length, list.length);
+  assert.ok(!crowdDrawable({ civilian: true, onFire: 1 }), 'burning: the full figure (its flames from its bones)');
+});
