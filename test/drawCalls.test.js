@@ -359,3 +359,32 @@ test('hidden objects keep their matrices as they were; shown or moved ones are u
   frame();
   assert.equal(new THREE.Vector3().setFromMatrixPosition(jet.matrixWorld).x, 4);
 });
+
+test('a tree shaded again as it was uploads nothing; one that chars is packed again', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { TreeRenderer } = await import('../src/render/trees.js');
+  const sim = createSimulation({ world: { size: [12, 7, 12], h: 0.25, ground: 'soil' }, weather: { ambient: 15 }, objects: [{ type: 'tree', params: { species: 'oak', height: 4, crownRadius: 1.4 }, x: 6, z: 6 }], noFire: true });
+  const w = sim.world;
+  const R = new TreeRenderer(new THREE.Group());
+  R.setWorld(w);
+  R.update(0, [6, 2, 12]);
+  const it = R.items.find((x) => !x.grass);
+  const b = it.batch;
+  const v0 = [b.leaf.instanceColor.version, b.bark.instanceColor.version];
+  for (let t = 1; t < 4; t += 0.5) R.update(t, [6, 2, 12]);
+  assert.deepEqual([b.leaf.instanceColor.version, b.bark.instanceColor.version], v0, 'nothing changed: nothing uploaded');
+  // its leaves char: their colour, packed again
+  for (const i of it.leaves) w.char[i] = 0.6;
+  R.update(5, [6, 2, 12]);
+  R.update(5.6, [6, 2, 12]);
+  assert.ok(b.leaf.instanceColor.version > v0[0], 'charred: uploaded');
+  assert.ok(b.leaf.instanceColor.array[0] < 0.6);
+  // the grass too: shaded as it was, not uploaded
+  const g = R.items.find((x) => x.grass);
+  if (g) {
+    const gv = g.leafMesh.instanceColor.version;
+    R.update(7, [6, 2, 12]);
+    R.update(8, [6, 2, 12]);
+    assert.equal(g.leafMesh.instanceColor.version, gv);
+  }
+});

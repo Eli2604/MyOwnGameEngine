@@ -678,6 +678,16 @@ export class TreeRenderer {
     const { t, segMesh, leafMesh, segVox, leaves, cards } = it;
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     const col = segMesh.instanceColor.array;
+    // (what changed since it was shaded last: its batch packed again and uploaded only then)
+    const shown = (it.segShown ??= new Uint8Array(t.segs.length).fill(2));
+    let changed = false;
+    const set = (a, o, v) => {
+      const f = Math.fround(v);
+      if (a[o] !== f) {
+        a[o] = f;
+        changed = true;
+      }
+    };
     t.segs.forEach((s, k) => {
       const vox = segVox[k];
       let left = 0;
@@ -691,16 +701,24 @@ export class TreeRenderer {
         }
       const there = vox.length === 0 ? true : left >= vox.length * 0.5;
       // (far off the thin twigs are not drawn: the leaves cover them; felled, the stump is its own)
-      if (!there || s.r < it.rmin || it.stumpOnly?.has(k)) segMesh.setMatrixAt(k, zero);
-      else this.placeSeg(segMesh, k, it.cutSeg?.get(k) ?? s, w.h);
+      const show = !there || s.r < it.rmin || it.stumpOnly?.has(k) ? 0 : 1;
+      if (show !== shown[k] || it.cutSeg?.has(k)) {
+        shown[k] = show;
+        changed = true;
+        if (!show) segMesh.setMatrixAt(k, zero);
+        else this.placeSeg(segMesh, k, it.cutSeg?.get(k) ?? s, w.h);
+      }
       const c = left ? 1 - 0.85 * (ch / left) : 1;
       const glow = Math.max(0, Math.min(1, (hot - 450) / 500));
-      col[k * 3] = c + glow * 1.5;
-      col[k * 3 + 1] = c + glow * 0.4;
-      col[k * 3 + 2] = c;
+      set(col, k * 3, c + glow * 1.5);
+      set(col, k * 3 + 1, c + glow * 0.4);
+      set(col, k * 3 + 2, c);
     });
-    segMesh.instanceMatrix.needsUpdate = true;
-    segMesh.instanceColor.needsUpdate = true;
+    if (changed) {
+      segMesh.instanceMatrix.needsUpdate = true;
+      segMesh.instanceColor.needsUpdate = true;
+      it.dirty = true;
+    }
     this.shadeLeaves(it);
   }
 
@@ -734,16 +752,34 @@ export class TreeRenderer {
     const F = !it.grass ? it.t?.foliage : null;
     const rest = leafMesh.userData.rest;
     const im = leafMesh.instanceMatrix.array;
+    // (what changed since it was shaded last: uploaded, and its batch packed again, only then)
+    let mch = false;
+    let cch = false;
+    const set = (o, v) => {
+      const f = Math.fround(v);
+      if (lc[o] !== f) {
+        lc[o] = f;
+        cch = true;
+      }
+    };
     let n = 0;
     for (const i of leaves) {
       const gone = !w.mat[i] || (owner != null && w.owner[i] !== owner) || (it.grass && MATERIALS[w.mat[i]].name !== 'grass');
       for (let k = 0; k < cards; k++, n++) {
         const off = F && hash(i, k, 13) >= F.leaf + (F.flower ?? 0) * 0.35;
         if (gone || off) {
-          leafMesh.setMatrixAt(n, zero);
+          if (im[n * 16] !== 0 || im[n * 16 + 5] !== 0 || im[n * 16 + 10] !== 0) {
+            leafMesh.setMatrixAt(n, zero);
+            mch = true;
+          }
           continue;
         }
-        if (F && rest) for (let e = 0; e < 16; e++) im[n * 16 + e] = rest[n * 16 + e];
+        if (F && rest)
+          for (let e = 0; e < 16; e++)
+            if (im[n * 16 + e] !== rest[n * 16 + e]) {
+              im[n * 16 + e] = rest[n * 16 + e];
+              mch = true;
+            }
         if (F) {
           // its colour: the season's for its kind (fresh, summer, autumn), or a blossom's
           const v = 0.85 + 0.3 * hash(i, k, 9);
@@ -756,9 +792,9 @@ export class TreeRenderer {
           }
           const c = 1 - 0.9 * w.char[i];
           const keep = bloom ? 0 : 0.12;
-          lc[n * 3] = (col[0] * (1 - keep) + (w.tint[i * 3] / 255) * keep) * c * v;
-          lc[n * 3 + 1] = (col[1] * (1 - keep) + (w.tint[i * 3 + 1] / 255) * keep) * c * v;
-          lc[n * 3 + 2] = (col[2] * (1 - keep) + (w.tint[i * 3 + 2] / 255) * keep) * c * v;
+          set(n * 3, (col[0] * (1 - keep) + (w.tint[i * 3] / 255) * keep) * c * v);
+          set(n * 3 + 1, (col[1] * (1 - keep) + (w.tint[i * 3 + 1] / 255) * keep) * c * v);
+          set(n * 3 + 2, (col[2] * (1 - keep) + (w.tint[i * 3 + 2] / 255) * keep) * c * v);
           continue;
         }
         // the voxel's own colour (dries and browns), charred towards black
@@ -781,6 +817,7 @@ export class TreeRenderer {
           const pr = TR ? TR.press[j] : 0;
           if (pr > 0.02 || it.trod.has(n)) {
             this.treadTuft(leafMesh, n, it.rest, pr, TR ? TR.dir[j] : 0);
+            mch = true;
             if (pr > 0.02) it.trod.add(n);
             else it.trod.delete(n);
           }
@@ -791,14 +828,14 @@ export class TreeRenderer {
             b += (0.42 - b) * a;
           }
         }
-        lc[n * 3] = r * c * v;
-        lc[n * 3 + 1] = g * c * v;
-        lc[n * 3 + 2] = b * c * v;
+        set(n * 3, r * c * v);
+        set(n * 3 + 1, g * c * v);
+        set(n * 3 + 2, b * c * v);
       }
     }
-    leafMesh.instanceMatrix.needsUpdate = true;
-    leafMesh.instanceColor.needsUpdate = true;
-    it.dirty = true; // (its batch copies it again: TreeBatch.pack)
+    if (mch) leafMesh.instanceMatrix.needsUpdate = true;
+    if (cch) leafMesh.instanceColor.needsUpdate = true;
+    if (mch || cch) it.dirty = true; // (its batch copies it again: TreeBatch.pack)
   }
 
   leafUniforms(species) {
