@@ -213,13 +213,42 @@ export class View {
     this.smithy = new SmithyRenderer(this.root, this.flames); // a smith at his forge, the blade, the bellows, the shop (sim/smithy.js)
     this.enemies = new EnemyRenderer(this.root, this.flames);
     // (the figures' shaders compiled ahead, for the screen and for the composer's pass: render/enemies.js warmUp)
+    // (three's compileAsync polls each material's program and throws, in a timer, once one of them
+    // has no program any more — a material disposed meanwhile: its promise then never settles and
+    // the figures stayed the stand-ins for good. Here a material without its program is done, and
+    // after 60 s the wait ends anyway.)
+    const compileAhead = (obj) => {
+      const R = this.renderer;
+      let mats;
+      try {
+        mats = R.compile(obj, this.camera, this.scene);
+      } catch {
+        return Promise.resolve(); // (compiled when first drawn, then)
+      }
+      const t0 = performance.now();
+      return new Promise((resolve) => {
+        const check = () => {
+          try {
+            for (const m of mats) {
+              const prog = R.properties.get(m)?.currentProgram;
+              if (!prog || prog.isReady()) mats.delete(m);
+            }
+          } catch {
+            mats.clear(); // (whatever is left: compiled when first drawn)
+          }
+          if (!mats.size || performance.now() - t0 > 60000) resolve();
+          else setTimeout(check, 10);
+        };
+        check();
+      });
+    };
     this.enemies.precompile = (obj) => {
       const R = this.renderer, was = R.getRenderTarget();
-      const jobs = [R.compileAsync(obj, this.camera, this.scene)];
+      const jobs = [compileAhead(obj)];
       const rt = this.composer?.readBuffer;
       if (rt) {
         R.setRenderTarget(rt);
-        jobs.push(R.compileAsync(obj, this.camera, this.scene));
+        jobs.push(compileAhead(obj));
         R.setRenderTarget(was);
       }
       return Promise.all(jobs);
