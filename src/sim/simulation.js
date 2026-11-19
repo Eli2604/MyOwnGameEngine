@@ -14,6 +14,7 @@ import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepSand } from './sand.js';
 import { stepOccupants } from './occupants.js';
 import { stepDogs } from './dogs.js';
+import { stepBoatPatrols } from './boatPatrol.js';
 import { stepAnimals } from './animals.js';
 import { stepSea } from './seaLife.js';
 import { wiredAt, wireAcross } from './wire.js';
@@ -349,6 +350,7 @@ export class Simulation {
     if (w.volcanoes.length) stepVolcanoes(this, dt);
     stepWater(this, dt);
     stepFlood(this, dt);
+    if (w.floats?.some((f) => f.patrol)) stepBoatPatrols(this, dt); // a boat on patrol: its helmsman takes it round its route (sim/boatPatrol.js)
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)
@@ -1975,7 +1977,8 @@ export class Simulation {
       // (the dark: the world's flag, or its light level when it has a time of day: ai/perception.js ambientLight)
       visibility: () => (isDark(w) ? 12 : 30 + 600 * (1 - Math.min(1, this.weather?.fog ?? 0))),
       dark: () => isDark(w),
-      noises: () => w.noises.map((n) => ({ p: n.p, loud: n.loud, dB: n.dB, time: n.time, kind: n.kind, source: n.source, squad: n.source?.unit ?? (n.kind === 'enemy' && w.enemies.find((e) => e.squad && Math.hypot(e.p[0] - n.p[0], e.p[2] - n.p[2]) < 1)?.unit) })),
+      // (not the small noises of the wild: a rabbit thumping, a snake hissing at them: sim/animals.js)
+      noises: () => w.noises.filter((n) => !(n.source?.species && (n.kind === 'thump' || n.kind === 'hiss'))).map((n) => ({ p: n.p, loud: n.loud, dB: n.dB, time: n.time, kind: n.kind, source: n.source, squad: n.source?.unit ?? (n.kind === 'enemy' && w.enemies.find((e) => e.squad && Math.hypot(e.p[0] - n.p[0], e.p[2] - n.p[2]) < 1)?.unit) })),
       peers: () => this.squads ?? [],
       radio: (e, text, kind) => w.events.push({ type: 'radio', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: text, kind }),
       fire: (e, target, weapon = 'rifle') => {

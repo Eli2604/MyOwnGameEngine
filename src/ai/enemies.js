@@ -10,7 +10,7 @@ import { toggleDoor } from '../sim/doors.js';
 import { hitZone, wound, shoot } from '../sim/wounds.js';
 import { dangers, pickRoll, startRoll, stepRoll, worthRolling } from './evade.js';
 import { impact, groundMaterial, bodyLanding } from '../sim/impact.js';
-import { nextLeg, areaGoal, holdAt, paceOf, leashHolds, insideZone } from './patrol.js';
+import { nextLeg, areaGoal, holdAt, paceOf, leashHolds, insideZone, clockHours } from './patrol.js';
 import { sideOf, hostile, PLAYER_SIDE } from './sides.js';
 import { applyKit } from './loadout.js';
 
@@ -39,6 +39,8 @@ const EYE = 1.6;
 const R = 0.25;
 const SPEED = 1.3;
 const RUN = 2.6;
+/** The deepest water a guard's route wades (m): deeper (a river's channel) it goes round, or not at all. */
+const WADE_MAX = 0.6;
 const FUELS = new Set(['paper', 'fabric', 'foam', 'wood', 'cable', 'grass', 'leaves', 'twigs', 'deadWood', 'plastic', 'shingles']);
 
 export class EnemyAI {
@@ -91,6 +93,14 @@ export class EnemyAI {
     return depth > 0.02 ? { depth, surface } : null;
   }
 
+  /**
+   * The highest step up a man takes in his stride: 0.45 m, or a voxel where the world is coarser
+   * than that (the ground of a big place, 0.5 m voxels: a slope in steps of a voxel, not a wall).
+   */
+  stepUp() {
+    return Math.max(0.45, this.world.h * 1.1);
+  }
+
   floorAt(x, z, from) {
     const h = this.world.h;
     for (let y = from; y > from - 3; y -= h * 0.5) if (this.solidAt(x, y - h * 0.25, z)) return Math.floor((y - h * 0.25) / h) * h + h;
@@ -100,7 +110,9 @@ export class EnemyAI {
   blocked(x, z, y) {
     const w = this.world;
     if (x < R || z < R || x > w.size[0] - R || z > w.size[2] - R) return true;
-    for (let hy = y + 0.45; hy <= y + EYE + 0.15; hy += w.h)
+    // (from over the highest step he takes: in a coarse world the next voxel of ground up is a step, not a wall)
+    const lo = w.h * 1.1 > 0.45 ? this.stepUp() + 0.05 : 0.45;
+    for (let hy = y + lo; hy <= y + EYE + 0.15; hy += w.h)
       for (const [dx, dz] of [[0, 0], [R, 0], [-R, 0], [0, R], [0, -R]]) if (this.solidAt(x + dx, hy, z + dz)) return true;
     return false;
   }
@@ -133,6 +145,7 @@ export class EnemyAI {
     const key = (x, z, y) => `${Math.round((x - from[0]) / step)},${Math.round((z - from[2]) / step)},${Math.round(y / 0.5)}`;
     const start = { x: from[0], y: from[1], z: from[2], g: 0, f: 0, prev: null };
     const goal = to;
+    const up = this.stepUp();
     const open = [start];
     const seen = new Map([[key(start.x, start.z, start.y), start]]);
     let best = start;
@@ -151,13 +164,20 @@ export class EnemyAI {
         const x = cur.x + dx * step;
         const z = cur.z + dz * step;
         const y = this.floorAt(x, z, cur.y + 0.5);
-        if (y === null || y - cur.y > 0.45 || cur.y - y > 1.2) continue;
+        if (y === null || y - cur.y > up || cur.y - y > 1.2) continue;
         if (this.blocked(x, z, y)) continue;
+        // (a diagonal step: not across the corner of something solid, a trunk, a wall's end; he
+        // walks the straight line between the points, and would stick on it)
+        if (dx && dz && (this.blocked(cur.x + dx * step, cur.z, y) || this.blocked(cur.x, cur.z + dz * step, y))) continue;
         // (water whose current would sweep him off: not crossed, sim/wading.js)
         if (this.world.rivers?.length && !safeToWade(this.world, x, z, y)) continue;
+        // (standing water: waded only where it is shallow, and walked round if they can; over
+        // the waist, not on their round: a river is not forded, its banks are kept to)
+        const wet = this.world.sea || this.world.rivers?.length ? this.waterAt(x, z, y) : null;
+        if (wet && wet.depth > WADE_MAX && !this.world.rivers?.length) continue; // (running water: safeToWade has it)
         const k = key(x, z, y);
         // (thick undergrowth costs: it slows them, sim/undergrowth.js)
-        const g = cur.g + step * Math.hypot(dx, dz) * (1 + this.hazard(x, y, z) + (this.world.trees?.length ? plantCost(this.world, x, y, z) : 0));
+        const g = cur.g + step * Math.hypot(dx, dz) * (1 + this.hazard(x, y, z) + (this.world.trees?.length ? plantCost(this.world, x, y, z) : 0) + (wet ? 2 + 10 * wet.depth : 0));
         const old = seen.get(k);
         if (old && old.g <= g) continue;
         const node = { x, y, z, g, f: g + Math.hypot(x - goal[0], z - goal[2], (y - goal[1]) * 2), prev: cur };
@@ -205,7 +225,7 @@ export class EnemyAI {
       this.teamsN = this.world.enemies.length;
       this.teams = new Map();
       for (const g of this.world.enemies) {
-        if ((g.squad && !g.guard) || g.civilian) continue;
+        if ((g.squad && !g.guard) || g.civilian || g.boatPatrol) continue;
         // the same patrol area; or (no area) posted within 4 m of one of the team
         const near = !g.area && [...this.teams].find(([k, t]) => k.startsWith('@') && t.some((o) => Math.hypot(o.home[0] - g.home[0], o.home[2] - g.home[2]) < 4 && Math.abs(o.home[1] - g.home[1]) < 1.5));
         const key = g.area ? JSON.stringify(g.area.corners.map((c) => c.map((v) => Math.round(v * 2)))) : near ? near[0] : `@${g.home.map((v) => v.toFixed(1)).join(',')}`;
@@ -229,7 +249,8 @@ export class EnemyAI {
     if (this.enlistedN === w.enemies.length) return;
     this.enlistedN = w.enemies.length;
     // (an actor is no guard: sim/acts.js has him, models/actor.js; nor a city's resident: src/city/life.js)
-    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.throwPair && !g.civilian);
+    // (nor the helmsman of a boat on patrol: sim/boatPatrol.js has him)
+    const free = w.enemies.filter((g) => !g.squad && !g.actor && !g.catapultCrew && !g.throwPair && !g.civilian && !g.boatPatrol);
     if (!free.length) return;
     for (const g of free) g.guard = true;
     this.teams = null;
@@ -261,6 +282,43 @@ export class EnemyAI {
         if (m.kit) applyKit(m);
       }
     }
+  }
+
+  /**
+   * A follower's place at a halt (ai/patrol.js `halt`): n spots on a ring of 4 m round the leader,
+   * evenly round it, half a step either side of the way he came (none straight ahead or behind:
+   * the file is not walked through him); a spot in deep water or in something solid moves round
+   * the ring till it is clear. Each follower, in the file's order, takes the free one nearest him.
+   * Kept for the halt (leader.holdT0).
+   */
+  haltSpot(leader, e, rank, n) {
+    if (e.halt?.t0 === leader.holdT0 && e.halt.leader === leader) return e.halt.p;
+    let H = leader.haltRing;
+    if (!H || H.t0 !== leader.holdT0) {
+      const a0 = leader.holdYaw ?? leader.yaw ?? 0;
+      const R0 = 4, m = Math.max(1, n);
+      const pts = [];
+      for (let i = 0; i < m; i++)
+        for (let k = 0; k < 8; k++) {
+          const a = a0 + (2 * Math.PI * (i + 0.5)) / m + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * (Math.PI / 4 / m);
+          const x = leader.p[0] + Math.sin(a) * R0, z = leader.p[2] + Math.cos(a) * R0;
+          const y = this.floorAt(x, z, leader.p[1] + 1);
+          if (y == null || this.blocked(x, z, y)) continue;
+          const wet = this.waterAt(x, z, y);
+          if (wet && wet.depth > 0.2) continue;
+          pts.push([x, y, z]);
+          break;
+        }
+      H = leader.haltRing = { t0: leader.holdT0, pts, taken: new Set() };
+    }
+    let best = -1;
+    H.pts.forEach((q, i) => {
+      if (H.taken.has(i)) return;
+      if (best < 0 || Math.hypot(q[0] - e.p[0], q[2] - e.p[2]) < Math.hypot(H.pts[best][0] - e.p[0], H.pts[best][2] - e.p[2])) best = i;
+    });
+    if (best >= 0) H.taken.add(best);
+    e.halt = { t0: leader.holdT0, leader, p: best >= 0 ? H.pts[best].slice() : leader.p.slice() };
+    return e.halt.p;
   }
 
   /** Where a follower should be: on the leader's track, gap metres behind him. */
@@ -490,11 +548,29 @@ export class EnemyAI {
           // (out of the patrol's area, the leader in it: after a pursuit, or behind a leader who
           // ran back in on the leash: not to hold out there, but to go to him, into it)
           const astray = !!e.area && e.state === 'patrol' && !this.inArea(e, e.p) && this.inArea(e, leader.p);
-          if (dl <= gap + 0.3 && !astray) {
-            // far enough behind: hold here, watching where he is going (covering him)
+          // a halt on the round (ai/patrol.js `halt`): while the leader holds there, a ring of
+          // sentries round him, each facing out (every other one down on a knee, resting)
+          const stop = leader.holdLeg != null && leader.area?.mode === 'route' ? leader.area.stops?.[leader.holdLeg] : null;
+          const spot = stop?.halt && e.state === 'patrol' && !astray && !leader.moving ? this.haltSpot(leader, e, rank, team.filter((g) => !g.dead).length - 1) : null;
+          if (spot) {
+            if (Math.hypot(spot[0] - e.p[0], spot[2] - e.p[2]) < 0.7) {
+              e.goal = null;
+              e.route = null;
+              e.watch = [spot[0] + (spot[0] - leader.p[0]) * 2, spot[1], spot[2] + (spot[2] - leader.p[2]) * 2];
+              e.holdStance = rank % 2 ? 'aim' : 'crouch';
+            } else if (e.repath <= 0 || !e.route?.length) {
+              e.goal = spot.slice();
+              e.route = this.path(e.p, spot, 1500);
+              e.repath = 2;
+              e.watch = null;
+            }
+          } else if (dl <= gap + 0.3 && !astray) {
+            // far enough behind: hold here, watching where he is going (covering him); the last
+            // of three or more, the rear guard, watches the way they came
+            const n = team.filter((g) => !g.dead).length;
             e.goal = null;
             e.route = null;
-            e.watch = leader.goal ?? leader.p;
+            e.watch = rank === n - 1 && n > 2 ? [2 * e.p[0] - leader.p[0], e.p[1], 2 * e.p[2] - leader.p[2]] : leader.goal ?? leader.p;
           } else if (e.repath <= 0 || !e.route?.length) {
             const tp = astray ? leader.p.slice() : this.trailPoint(leader, gap) ?? leader.p.slice();
             e.goal = tp;
@@ -535,8 +611,15 @@ export class EnemyAI {
           }
         }
         if (e.state === 'patrol' && !e.follow && (!e.goal || e.timer <= 0)) {
-          e.goal = this.patrolGoal(e);
-          e.timer = 6 + Math.random() * 6;
+          // (a leg of a drawn path that takes long, through thick undergrowth, over a bridge: planned
+          // again, not skipped (a skipped one could leave the next across a river); given up only
+          // after a few tries)
+          if (e.goal && e.area?.mode === 'route' && e.area.stops && (e.legTries = (e.legTries ?? 0) + 1) < 5) e.timer = 30;
+          else {
+            e.goal = this.patrolGoal(e);
+            e.timer = 6 + Math.random() * 6;
+            e.legTries = 0;
+          }
           e.repath = 0;
         }
         if (e.repath <= 0 && e.goal) {
@@ -573,10 +656,11 @@ export class EnemyAI {
         } else if (e.state === 'patrol' && e.area?.mode === 'route') {
           // a guard round: straight on to the next corner (a drawn path's waypoint may hold him
           // a while first, looking round, crouched; the end of a one-way path for good: ai/patrol.js)
-          if (holdAt(e, e.area, w.time)) e.timer = Math.max(e.timer, 1);
+          if (holdAt(e, e.area, w.time, clockHours(this.sim.weather))) e.timer = Math.max(e.timer, 1);
           else {
             e.goal = this.patrolGoal(e);
             e.timer = 30;
+            e.legTries = 0;
             e.repath = 0;
           }
         }
@@ -663,7 +747,9 @@ export class EnemyAI {
   crowded(e, x, z) {
     const pl = this.player;
     for (const o of this.world.enemies) {
-      if (o === e || o.dead) continue;
+      // (the men of his file waiting on him stand aside as he goes by, and he past his leader standing at a
+      // halt: a file on a narrow bridge is no wall to itself)
+      if (o === e || o.dead || o.follow === e || (e.follow === o && !o.moving)) continue;
       if (Math.abs(o.p[1] - e.p[1]) > 1.2) continue;
       const dn = Math.hypot(o.p[0] - x, o.p[2] - z);
       if (dn < 0.7 && dn < Math.hypot(o.p[0] - e.p[0], o.p[2] - e.p[2])) return true;
@@ -693,13 +779,23 @@ export class EnemyAI {
     const nz = e.p[2] + (dz / d) * s;
     if (this.crowded(e, nx, nz)) return;
     const fy = this.floorAt(nx, nz, e.p[1] + 0.5);
-    if (fy === null || fy - e.p[1] > 0.45 || this.blocked(nx, nz, fy)) {
+    if (fy === null || fy - e.p[1] > this.stepUp() || this.blocked(nx, nz, fy)) {
       // a closed door in the way: open it (unless it is locked)
       const k = this.doorAhead(e, nx, nz, dx / d, dz / d);
       if (k >= 0) {
         this.useDoor(k, true);
         e.openedDoor = k;
         e.doorWait = 0.4; // the time it takes to push it open
+        return;
+      }
+      // (the next point of his route, close by and clear itself, the way to it clipping an edge (a
+      // step down off the side of a deck, a corner): he is there in that stride (a coarse place: its
+      // voxels wider than the route's steps, no wall lies between two of them)
+      if (this.world.h * 1.1 > 0.45 && d < 0.6 && target[1] != null && target[1] - e.p[1] <= this.stepUp() && e.p[1] - target[1] <= 1.2 && !this.blocked(target[0], target[2], target[1])) {
+        e.p = [target[0], target[1], target[2]];
+        e.yaw = Math.atan2(dx, dz);
+        e.moving = true;
+        e.walkPhase = (e.walkPhase ?? 0) + d * 4;
         return;
       }
       e.repath = 0; // something changed (a door closed, debris): plan again
@@ -781,7 +877,12 @@ export class EnemyAI {
     if (a.mode === 'route') {
       // (in order: round, there and back, or one way: ai/patrol.js)
       e.leg = nextLeg(e, a);
-      return c[e.leg].slice();
+      // (a drawn path's waypoints are at the height of where it starts: over rising or falling
+      // ground, the ground's height there, within 3 m of it either way)
+      const q = c[e.leg].slice();
+      const fy = this.floorAt(q[0], q[2], q[1] + 3) ?? this.floorAt(q[0], q[2], q[1]);
+      if (fy != null) q[1] = fy;
+      return q;
     }
     // a drawn area (any polygon): a random spot in it, or the next of its sweep
     if (a.poly) return areaGoal(e, a);

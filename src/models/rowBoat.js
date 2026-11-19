@@ -19,6 +19,11 @@ import { hexToRgb } from './util.js';
  * Moored (`moored`, a `mooring` line from its stem to a point ahead of it) it swings on its line;
  * cast off it drifts with the current and the wind and can be rowed (sim/boats.js: its seats,
  * boardSeat / leaveSeat / row / rowToward, holes shot in its hull; walk/boatRow.js: you at the oars).
+ * On patrol: a route drawn for it (`lap`: [x, z, …] in its frame, from where it lies, as a car's;
+ * the patrol panel, editor/patrolPanel.js) and a crew (`crewMen`): a soldier at its helm takes it
+ * round the route and back to its berth, over and over, between `dayFrom` and `dayTo` by the
+ * sky's clock, lying at its berth `patrolPause` s and at the turn `turnPause` s; he reports what
+ * he sees on the radio to the squads of his side as `unit` (sim/boatPatrol.js).
  */
 export const ROW_BOAT_PARAMS = {
   length: { value: 4.3, min: 2.4, max: 7, step: 0.1, label: 'Length (m)' },
@@ -51,7 +56,14 @@ export const ROW_BOAT_PARAMS = {
   // whose it is in a fight (ai/vehicleSides.js: auto, the side of the men in it; empty and unmarked: nobody's), a gun in its bow (ai/mountedGuns.js)
   side: { value: 'auto', options: ['auto', 'blue', 'red', 'green', 'neutral'], label: 'Side (auto: of the men in it)' },
   mountedGun: { value: 'none', options: ['none', 'mg', 'hmg'], label: 'Gun in the bow (7.62 / 12.7 mm, manned from the front thwart)' },
-  crewMen: { value: 0, min: 0, max: 4, step: 1, label: 'Soldiers of its side in it (ai/battle.js: one at the helm, one at the gun)' },
+  crewMen: { value: 0, min: 0, max: 4, step: 1, label: 'Soldiers of its side in it (ai/battle.js: one at the helm, one at the gun; with a route drawn: its patrol, sim/boatPatrol.js)' },
+  // on patrol (a route drawn for it, Route in the patrol panel: sim/boatPatrol.js)
+  lap: { value: [], list: true, label: 'On patrol: its route ([x, z, speed m/s] from where it lies; draw it in the view: Route)' },
+  unit: { value: 'Boat', label: 'On patrol: its call sign on the radio' },
+  dayFrom: { value: 7, min: 0, max: 24, step: 0.25, label: 'On patrol: out from (hour, by the sky’s clock when it runs)' },
+  dayTo: { value: 19, min: 0, max: 24, step: 0.25, label: 'On patrol: back at its berth by (hour)' },
+  patrolPause: { value: 60, min: 0, max: 3600, step: 5, label: 'On patrol: lies at its berth between rounds (s)' },
+  turnPause: { value: 20, min: 0, max: 600, step: 5, label: 'On patrol: lies to at the turn (s)' },
 };
 // (the editor's folders for these: editor/editor.js puts a param in the folder its group names)
 for (const [g, keys] of Object.entries({
@@ -61,6 +73,7 @@ for (const [g, keys] of Object.entries({
   'Water & mooring': ['water', 'moored', 'mooring'],
   'Where it takes you': ['goesTo', 'label', 'arriveX', 'arriveY', 'arriveZ', 'arriveYaw'],
   Fight: ['side', 'mountedGun', 'crewMen'],
+  Patrol: ['unit', 'dayFrom', 'dayTo', 'patrolPause', 'turnPause'],
 })) for (const k of keys) if (ROW_BOAT_PARAMS[k]) ROW_BOAT_PARAMS[k].group = g;
 
 const PERSON = 80; // kg
@@ -270,7 +283,7 @@ function rowBoatBuild(p, { h }) {
     for (const q of prims) q.anchored = true;
     return {
       prims,
-      floats: [{ model: 'rowBoat', spec, label: p.label || 'boat', waterKind: p.water, ...seatsOf(p, hull), moor: { moored: p.moored !== false, length: p.mooring ?? 2 }, boatKind: p.kind ?? 'row', ...(p.side && p.side !== 'auto' ? { side: p.side } : {}), ...(p.mountedGun && p.mountedGun !== 'none' ? { mountedGun: p.mountedGun } : {}), ...(p.crewMen > 0 ? { crewMen: p.crewMen } : {}), ...(hasMotor(p) ? { outboard: { power: p.motorPower ?? 7.5 } } : {}), ...(p.kind === 'sail' ? { sail: sailRigOf(p, hull) } : {}), params: { kind: p.kind ?? 'row', length: p.length, beam: p.beam, depth: p.depth, transom: p.transom, material: p.material, hullColor: p.hullColor, insideColor: p.insideColor, stripeColor: p.stripeColor, thwarts: p.thwarts, oars: p.oars, crew: p.crew, load: p.load, motor: hasMotor(p) ? 'outboard' : 'none', sailArea: p.sailArea } }],
+      floats: [{ model: 'rowBoat', spec, label: p.label || 'boat', waterKind: p.water, ...seatsOf(p, hull), moor: { moored: p.moored !== false, length: p.mooring ?? 2 }, boatKind: p.kind ?? 'row', ...(p.side && p.side !== 'auto' ? { side: p.side } : {}), ...(p.mountedGun && p.mountedGun !== 'none' ? { mountedGun: p.mountedGun } : {}), ...(p.crewMen > 0 ? { crewMen: p.crewMen } : {}), ...(p.crewMen > 0 && Array.isArray(p.lap) && p.lap.length >= 2 ? { manned: true, patrol: { lap: p.lap.map((q) => q.slice()), unit: p.unit || 'Boat', side: p.side && !['auto', 'neutral'].includes(p.side) ? p.side : 'red', dayFrom: p.dayFrom ?? 7, dayTo: p.dayTo ?? 19, pause: p.patrolPause ?? 60, turnPause: p.turnPause ?? 20 } } : {}), ...(hasMotor(p) ? { outboard: { power: p.motorPower ?? 7.5 } } : {}), ...(p.kind === 'sail' ? { sail: sailRigOf(p, hull) } : {}), params: { kind: p.kind ?? 'row', length: p.length, beam: p.beam, depth: p.depth, transom: p.transom, material: p.material, hullColor: p.hullColor, insideColor: p.insideColor, stripeColor: p.stripeColor, thwarts: p.thwarts, oars: p.oars, crew: p.crew, load: p.load, motor: hasMotor(p) ? 'outboard' : 'none', sailArea: p.sailArea } }],
       portals,
     };
 }

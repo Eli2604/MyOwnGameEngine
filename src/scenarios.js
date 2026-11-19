@@ -50,6 +50,8 @@ export const SCENARIO_ALIASES = {
   temple: { scenario: 'fantasy', zone: 'temple' },
   catapult: { scenario: 'fantasy', zone: 'siege' },
   greatForest: { scenario: 'fantasy', zone: 'greatForest' },
+  // the great forest's river patrols from their camp at dawn, the sky's clock running (a minute a second): src/fantasyWorld.js
+  riverPatrol: { scenario: 'fantasy', zone: 'greatForest', weather: 'RIVER_DAWN', view: { camera: [62, 13, 58] }, walkStart: { p: [64, null, 33], yaw: 2.4 } },
   metalBars: { scenario: 'fantasy', zone: 'smithy' },
   campIsland: { scenario: 'carrier', zone: 'camp' },
   // the base at night: its flood lights on, the gate camera watching the road (sim/alarms.js)
@@ -97,6 +99,9 @@ export function openScenario(key) {
       const src = sc.zones[zd.weatherOf] ?? zd; // (the place whose weather it shares)
       src.weather = { ...(src.weather ?? {}), ...WEATHERS[r.weather] };
     }
+    // (where it opens: its own camera, where you start walking)
+    if (r.view) sc.zones[r.zone].view = { ...(sc.zones[r.zone].view ?? {}), ...r.view };
+    if (r.walkStart) sc.zones[r.zone].walkStart = { ...r.walkStart, p: r.walkStart.p.slice() };
   }
   return sc;
 }
@@ -146,7 +151,14 @@ export const LAKESIDE_WINTER = { ambient: -4, humidity: 0.85, windSpeed: 1.5, wi
 export const LAKESIDE_RAIN = { ...LAKESIDE_AUTUMN, ambient: 10, humidity: 0.9, windSpeed: 1, rain: 15, fog: 0, sunshine: 0.2 };
 /** The camp at night (Places › the camp island: its flood lights on): a clear night, the clock stopped. */
 export const CAMP_NIGHT = w({ ambient: 12, humidity: 0.7, windSpeed: 4, windDir: 20, time: 23.5, clock: 'fixed', sunshine: 0.9, clouds: 0.15 });
-export const WEATHERS = { LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN, CAMP_NIGHT };
+/**
+ * Dawn on the great forest's river (?scenario=riverPatrol): the patrols' camp at 07:45 on the
+ * Fantasy world's late-summer day, warm and humid, still; the sky's clock running a minute a
+ * second, so the day trips (out at 08:00, the halt till 15:30, back by the evening) go by in
+ * minutes (ai/patrol.js `till`, sim/boatPatrol.js).
+ */
+export const RIVER_DAWN = w({ ambient: 22, humidity: 0.85, windSpeed: 1.2, windDir: 270, day: 245, time: 7.75, clock: 'running', timeSpeed: 60, sunshine: 0.7, fog: 0.1 });
+export const WEATHERS = { LAKESIDE_AUTUMN, LAKESIDE_WINTER, LAKESIDE_RAIN, CAMP_NIGHT, RIVER_DAWN };
 function lakesideObjects({ boatTo = '', boatLabel = 'Boat', ferryTo = '', ferryLabel = 'Boat' } = {}) {
   return [
     { type: 'island', params: { width: 20, depth: 17, seaLevel: 1.0, hill: 1.2, plateau: 0.9, plateauEast: 0.7, canal: false, pond: true, pondX: 0.05, pondZ: -0.3, pondRadius: 4.2, pondRadiusZ: 2.4, pondDepth: 0.8, pierLength: 4, catacombs: '', hut: false, boatTo, boatLabel, ferryTo, ferryLabel, seed: 21 }, x: 11, z: 9.5 },

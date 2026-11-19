@@ -14,15 +14,22 @@ import { emitSound } from '../ai/perception.js';
  *    and stone alike), hunting (chases what it is set on, brings it down and holds it till called
  *    off), guarding (barks at what it hears or smells: the alarm), search (sweeps an area; finding
  *    someone it sits and barks: indicates).
- *  - Its orders (commandDog: heel, guard, search, track, hunt, hold, out): from its handler; in a
- *    squad (dog.unit: models/dog.js) its squad's state gives them: a lost man to track, a place being
- *    searched, a contact to go for; what it finds goes back to the squad (an investigation, the
- *    threat moved).
+ *  - Its orders (commandDog: heel, range, guard, search, track, hunt, hold, out): from its handler;
+ *    in a squad (dog.unit: models/dog.js) its squad's state gives them: a lost man to track, a place
+ *    being searched, a contact to go for; what it finds goes back to the squad (an investigation, the
+ *    threat moved). With nothing going on it is back at heel, or (`range`: a patrol dog, its
+ *    `patrol` order) ranging ahead of the file: quartering the ground a few metres in front of the
+ *    point man, nose down, never further than RANGE_LEASH from its handler; it sits by its handler
+ *    when the file stops.
+ *  - Its handler (dog.handlerIndex: models/dog.js): which of its squad's men holds the lead (0 the
+ *    first of them, the point man of their file; the next one if he is down).
  * w.dogs: [{ p, yaw, mode, state, skills, side, unit, speed, gait, anim, … }].
  */
 export const GAITS = { walk: 1.4, trot: 3.6, gallop: 9 };
 export const gaitOf = (v) => (v < 0.15 ? 'stand' : v < 2.2 ? 'walk' : v < 5.5 ? 'trot' : 'gallop');
 const SCENT_EVERY = 0.6, SCENT_LIFE = 1800, NOSE = 2.2;
+/** Ranging ahead of a file: how far in front of the point man (m), how wide it quarters, its leash from its handler. */
+export const RANGE_AHEAD = 5, RANGE_SWEEP = 3, RANGE_LEASH = 15;
 const BITE_DPS = 9;
 
 /** Every step: the scent people leave; each dog's senses, orders, moves and acts. */
@@ -102,12 +109,12 @@ function sense(sim, d) {
   return best;
 }
 
-/** An order: heel (to the handler's left), guard (here: barks), search (round p), track (from p), hunt (man), hold, out (let go). */
+/** An order: heel (to the handler's left), range (ahead of the file), guard (here: barks), search (round p), track (from p), hunt (man), hold, out (let go). */
 export function commandDog(d, cmd, arg = null) {
   if (d.cmd === cmd && d.arg === arg) return;
   d.cmd = cmd;
   d.arg = arg;
-  d.mode = cmd === 'out' ? 'heel' : cmd;
+  d.mode = cmd === 'out' ? (d.patrol === 'range' ? 'range' : 'heel') : cmd;
   d.state = null;
   d.goal = null;
   d.found = null;
@@ -121,7 +128,10 @@ export function commandDog(d, cmd, arg = null) {
 function squadOrders(sim, d) {
   if (!d.unit) return;
   const w = sim.world;
-  if (!d.handler || d.handler.dead) d.handler = (w.enemies ?? []).find((e) => !e.dead && e.unit === d.unit && e.squad !== 'UAV') ?? null;
+  if (!d.handler || d.handler.dead) {
+    const men = (w.enemies ?? []).filter((e) => e.unit === d.unit && e.squad !== 'UAV');
+    d.handler = men.slice(d.handlerIndex ?? 0).find((e) => !e.dead) ?? men.find((e) => !e.dead) ?? null;
+  }
   const S = sim.squadMap?.get(d.unit);
   if (!S) return;
   if (d.found && (w.time ?? 0) - d.found.t < 1 && !d.found.told) {
@@ -135,7 +145,17 @@ function squadOrders(sim, d) {
     const t = sense(sim, d);
     if (t && t.d < 30) commandDog(d, 'hunt', t.man);
   } else if (S.inv && !d.found) commandDog(d, 'search', S.inv.p);
-  else if (!S.threat && !S.inv && d.mode !== 'guard') commandDog(d, 'heel');
+  else if (!S.threat && !S.inv && d.mode !== 'guard') commandDog(d, d.patrol === 'range' ? 'range' : 'heel');
+}
+
+/**
+ * The point man of the file its handler walks in (the guard AI's: ai/enemies.js, the one he
+ * follows, and the one that one follows...), or the handler himself.
+ */
+function pointOf(h) {
+  let p = h;
+  for (let k = 0; k < 12 && p.follow && !p.follow.dead; k++) p = p.follow;
+  return p;
 }
 
 function think(sim, d, dt) {
@@ -204,6 +224,33 @@ function think(sim, d, dt) {
     case 'hold':
       d.anim = 'sit';
       return;
+    case 'range': {
+      // a patrol dog ranging ahead of the file: what it scents or sees, it goes to and indicates
+      // (the squad told: squadOrders); the file stopped, it comes back and sits by its handler
+      const h = d.handler;
+      if (t && t.how !== 'hearing') return indicate(sim, d, t, barking);
+      if (!h) {
+        d.anim = 'sit';
+        return;
+      }
+      const pt = pointOf(h);
+      if (!h.moving && !pt.moving) {
+        d.mode = 'heel';
+        think(sim, d, dt);
+        d.mode = 'range';
+        return;
+      }
+      const py = pt.yaw ?? 0;
+      const sw = Math.sin((d.t ?? 0) * 0.7) * RANGE_SWEEP;
+      let want = [pt.p[0] + Math.sin(py) * RANGE_AHEAD + Math.cos(py) * sw, pt.p[1], pt.p[2] + Math.cos(py) * RANGE_AHEAD - Math.sin(py) * sw];
+      const lh = Math.hypot(want[0] - h.p[0], want[2] - h.p[2]);
+      if (lh > RANGE_LEASH) want = [h.p[0] + ((want[0] - h.p[0]) * RANGE_LEASH) / lh, want[1], h.p[2] + ((want[2] - h.p[2]) * RANGE_LEASH) / lh];
+      const dd = Math.hypot(want[0] - d.p[0], want[2] - d.p[2]);
+      if (dd > 0.6) move(sim, d, want, dd > 8 ? GAITS.trot : GAITS.walk * 1.4, dt);
+      d.anim = dd > 8 ? d.anim : 'sniff';
+      if (t && t.d < 15 && (d.skills?.guarding ?? 0) > 0.3) barking();
+      return;
+    }
     case 'heel':
     default: {
       const h = d.handler;

@@ -1,5 +1,5 @@
 import { defaultWeather } from './sim/weather.js';
-import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, TEMPLE, TEMPLE_MOUNT, SIEGE, GREAT_FOREST, dragonIsleHeight } from './models/fantasyIsland.js';
+import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, TEMPLE, TEMPLE_MOUNT, SIEGE, GREAT_FOREST, GREAT_LAND, riverZ, dragonIsleHeight } from './models/fantasyIsland.js';
 import { scatter } from './models/vegetation.js';
 import { templeObject } from './models/temple.js';
 import { smithyScene } from './smithyPlace.js';
@@ -335,6 +335,94 @@ const FOREST_BANDS = [
   { lo: 22, hi: 25, v: { flowers: 3, flowerColor: 'alpine', stones: 3, stoneSize: 0.6 } },
   { lo: 25, hi: 99, v: { stones: 2, stoneSize: 0.9 } },
 ];
+/**
+ * The river patrols of the great forest (world x, z): their base on the north bank of the river
+ * (models/riverCamp.js: tents, the fire, a jetty, a footbridge to the south bank), and from it each
+ * day two squads and a boat. The river runs west to east; upstream is west, so its left bank is the
+ * north one.
+ *  - Alpha (left bank: four and their dog, Rex, ranging ahead of the point man; the leader, second
+ *    in the file, its handler): out of the camp at 08:00 upstream along the north bank through the
+ *    rainforest, a halt at the turn till 15:30 (sentries round the leader), back to the camp by the
+ *    evening, where they stay the night (a stop till 08:00: ai/patrol.js `till`).
+ *  - Bravo (right bank: four, no dog): over the footbridge at 08:15, upstream along the south bank,
+ *    the same halt, back over the bridge.
+ *  - The boat: a rowing boat at the jetty, a soldier at its oars, up the river to the turn and back
+ *    between 07:30 and 18:30, lying at the jetty between rounds (sim/boatPatrol.js); what he sees he
+ *    reports on the radio to Alpha and Bravo.
+ * Their paths are drawn (the patrol panel: their patrolPath, the boat's lap) and can be edited there.
+ * By the sky's clock when it runs (the riverPatrol scene: a minute a second); with it standing
+ * still each stop till a time is a pause of its seconds.
+ */
+export const RIVER_CAMP = { c: GREAT_LAND.camp.c, fire: [160, 135.5], jetty: { x: 157, z0: 139, z1: 144.5 }, bridge: { x: 162, z0: 138.5, z1: 155.5 } };
+/** The paths, world x, z: each squad's from its start in the camp to its turn; the boat's round from its berth. */
+export const RIVER_PATROLS = (() => {
+  const north = [152, 146, 140, 134, 128, 122, 116, 110].map((x) => [x, +(riverZ(x) - 7.5).toFixed(2)]);
+  const south = [150, 144, 138, 132, 126, 120, 113].map((x) => [x, +(riverZ(x) + 9).toFixed(2)]);
+  const up = [150, 141, 132, 123, 114].map((x) => [x, +(riverZ(x) - 0.4).toFixed(2)]);
+  return {
+    alpha: { start: [156.4, 136.6], pts: north },
+    bravo: { start: [163.6, 136.6], pts: [[162, 137.9], [162, 156.1], [156, 155.6], ...south] },
+    boat: { berth: [153, 145.5], turn: [107, +riverZ(107).toFixed(2)], up, down: up.map(([x, z]) => [x, +(z + 0.8).toFixed(2)]).reverse() },
+  };
+})();
+/** A squad's path as its patrolPath text (in its own frame: from its start): the camp, the way out, the turn. */
+function dayTrip(start, pts, leave, campHalt = true) {
+  const rel = ([x, z]) => `${+(x - start[0]).toFixed(2)},${+(z - start[1]).toFixed(2)}`;
+  return [`0,0 30s ${leave}${campHalt ? ' halt' : ''}`, ...pts.slice(0, -1).map((q) => `${rel(q)} patrol`), `${rel(pts[pts.length - 1])} 60s till15:30 halt look patrol`].join('; ');
+}
+function riverPatrolObjects(P) {
+  const L = (x, z) => local(P, x, z);
+  const sea = SEA_Y - P.origin[1]; // (the river's level in the place's frame)
+  const C = RIVER_CAMP, R = RIVER_PATROLS;
+  const [cx, cz] = C.c;
+  const team = (unit, [x, z], path) => {
+    const [lx, lz] = L(x, z);
+    return {
+      type: 'squad',
+      params: {
+        unit, side: 'red', size: 4, skill: 'mixed', training: 'all',
+        // (in file: a rifleman on point, the leader (the dog's handler in Alpha), the gunner, a rifleman at the rear)
+        men: [{ role: 'rifleman' }, { role: 'leader' }, { role: 'gunner' }, { role: 'rifleman' }],
+        patrolPath: path, patrolOrder: 'back and forth', leash: 25, nvg: 'leader', packs: 'role',
+      },
+      x: lx, z: lz, y: 'auto',
+    };
+  };
+  const [bx, bz] = R.boat.berth;
+  // (the boat lies bow upstream, west: rotation 180°; its route in its own frame, bow along +x)
+  const boatRel = ([x, z]) => [+(bx - x).toFixed(2), +(bz - z).toFixed(2), 2.5];
+  const lap = [[0, 0, 2], ...R.boat.up.map(boatRel), boatRel(R.boat.turn), ...R.boat.down.map(boatRel)];
+  return [
+    at(P, cx, cz, {
+      type: 'riverCamp',
+      y: sea,
+      params: {
+        ground: GREAT_LAND.camp.level,
+        jettyX: C.jetty.x - cx, jettyZ0: C.jetty.z0 - cz, jettyZ1: C.jetty.z1 - cz, jettyDeck: 0.6,
+        bridgeX: C.bridge.x - cx, bridgeZ0: C.bridge.z0 - cz, bridgeZ1: C.bridge.z1 - cz,
+        bridgeY0: +dragonIsleHeight(C.bridge.x, C.bridge.z0).toFixed(2), bridgeY1: +dragonIsleHeight(C.bridge.x, C.bridge.z1).toFixed(2), bridgeRise: 1.9,
+      },
+    }),
+    at(P, C.fire[0], C.fire[1], { type: 'woodPile', params: { arrangement: 'teepee', logs: 6, logLength: 0.9, logRadius: 0.08, moisture: 0.15, stones: false }, ignite: true }),
+    team('Alpha', R.alpha.start, dayTrip(R.alpha.start, R.alpha.pts, 'till8')),
+    at(P, R.alpha.start[0] + 0.8, R.alpha.start[1] + 1, { type: 'dog', params: { name: 'Rex', breed: 'shepherd', side: 'red', unit: 'Alpha', start: 'range', handler: 1 } }),
+    // (no ring round the leader in the camp: the bridge is beside it)
+    team('Bravo', R.bravo.start, dayTrip(R.bravo.start, R.bravo.pts, 'till8:15', false)),
+    {
+      type: 'rowBoat',
+      params: { side: 'red', crewMen: 1, label: 'Patrol boat', length: 3.4, beam: 1.3, thwarts: 2, hullColor: '#4b5a46', insideColor: '#7d8572', stripeColor: '#2a3326', moored: true, mooring: 1.5, unit: 'Boat', lap, dayFrom: 7.5, dayTo: 18.5, patrolPause: 90, turnPause: 30 },
+      x: L(bx, bz)[0], z: L(bx, bz)[1], y: sea, rotation: 180,
+    },
+  ];
+}
+/** No trees or shrubs in the camp's yard, on its jetty or at the ends of its footbridge. */
+function riverCampClear(x, z) {
+  const C = RIVER_CAMP;
+  const E = GREAT_LAND.camp;
+  if (Math.hypot((x - E.c[0]) / (E.rx + 2.5), (z - E.c[1]) / (E.rz + 2.5)) < 1) return true;
+  if (Math.abs(x - C.bridge.x) < 2.5 && z > C.bridge.z0 - 3 && z < C.bridge.z1 + 3) return true;
+  return Math.abs(x - C.jetty.x) < 2.5 && z > C.jetty.z0 - 3 && z < C.jetty.z1;
+}
 function greatForestPlace() {
   const P = GREAT_FOREST;
   const [ox, , oz] = P.origin, [sx, , sz] = P.size;
@@ -342,7 +430,7 @@ function greatForestPlace() {
   const veg = FOREST_BANDS.flatMap((B, k) =>
     scatter({ ...B.v, vegSeed: 11 + k }, (x, z) => {
       const h = dragonIsleHeight(x, z);
-      return h >= B.lo && h < B.hi;
+      return h >= B.lo && h < B.hi && !riverCampClear(x, z);
     }, [ox + 1, oz + 1, ox + sx - 1, oz + sz - 1], (x, z) => ({ x: +(x - ox).toFixed(2), z: +(z - oz).toFixed(2) }), { max: 1200, maxFlowers: 9000 }),
   );
   return {
@@ -361,6 +449,9 @@ function greatForestPlace() {
       { type: 'weatherZone', params: { width: 20, depth: 18, edge: 6, rain: -1, temperature: 3, fog: -1, windSpeed: -1 }, x: 54, z: 8, y: 0 },
       ...veg,
       sign(P, [127, 93.4], 'forest', 'Path: north over the ridge to the forest in the valley', [0, 1.6], 180),
+      // the river patrols: their base on the north bank, two squads (Alpha with its dog on the
+      // left bank, Bravo on the right) out and back each day, a boat up and down the river
+      ...riverPatrolObjects(P),
       // its life: a tiger in the rainforest by the river (it does not hunt you unless it is set to),
       // grass snakes there, adders on warm stones higher up; squirrels in the broadleaf woods and the
       // conifers, rabbits in the clearings and on the alpine meadow, wood mice; crows and wood
