@@ -3001,7 +3001,7 @@ export function clipInfo(name) {
   const c = CLIPS[name];
   if (!c) return null;
   const [duration, fn] = c;
-  const uses = { handL: 'free', handR: 'free', footL: 'the ground', footR: 'the ground' };
+  const uses = { handL: 'free', handR: 'free', footL: 'on the ground', footR: 'on the ground' };
   let p = null;
   try {
     p = fn(duration * 0.5, 0.5);
@@ -3010,9 +3010,9 @@ export function clipInfo(name) {
   }
   if (p) for (const s of ['L', 'R']) {
     const l = s.toLowerCase();
-    uses['hand' + s] = p[l + 'W'] > 0.5 ? 'a target (the wheel, a hold, a handle)' : p[l + 'G'] > 0.5 && !p.sling && !p.sling2 ? 'the weapon' : 'free';
+    uses['hand' + s] = p[l + 'W'] > 0.5 ? 'on a target: the wheel, a hold, a handle' : p[l + 'G'] > 0.5 && !p.sling && !p.sling2 ? 'on the weapon' : 'free';
   }
-  const feet = /^bike/.test(name) ? 'the pegs or pedals' : CAR_WORK[name] ? 'the footwell' : WATER[name] || DIVE[name] ? 'the water (free)' : /^(rappel|fastRope|zip|climb)/.test(name) ? 'the wall or rope' : 'the ground';
+  const feet = /^bike/.test(name) ? 'on the pegs or pedals' : CAR_WORK[name] ? 'in the footwell' : WATER[name] || DIVE[name] ? 'free, in the water' : /^(rappel|fastRope|zip|climb)/.test(name) ? 'on the wall or rope' : 'on the ground';
   uses.footL = uses.footR = feet;
   return { duration, loops: !ONCE[name], uses, label: LABELS[name] ?? name };
 }

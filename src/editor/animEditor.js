@@ -366,7 +366,7 @@ export function mountAnimEditor(el, o) {
       const I = a.ik[t];
       const card = mk('div', 'ae-ik' + (I ? ' on' : ''));
       card.dataset.ik = t;
-      const head = check(`${T.label}: on ${o.info?.uses?.[t] ?? 'what the clip has'}`, !!I, (v) => {
+      const head = check(`${T.label} (${o.info?.uses?.[t] ?? 'as the clip has it'})`, !!I, (v) => {
         if (v) A().ik[t] = { w: 1, off: [0, 0, 0], pole: null, reach: 1 };
         else delete A().ik[t];
         changed();
@@ -486,7 +486,8 @@ export function mountAnimEditor(el, o) {
     const a = A();
     const T = period(), L = loops();
     const u = phase();
-    if (st.editing > 0) st.editing--;
+    // (a slider let go: the sliders shown at the time again)
+    if (st.editing > 0 && --st.editing === 0) force = true;
     if (ui.time) {
       const f = o.clock.frame(T, L), n = o.clock.frames(T);
       ui.time.textContent = `${fmt(o.clock.shown(T, L))} s of ${fmt(T)} s · frame ${f} / ${n} · clip phase ${fmt(u, 3)}`;
