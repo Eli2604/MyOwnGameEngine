@@ -120,6 +120,7 @@ export function updateActivity(sim, D) {
   for (const ht of w.heaters) if (ht.on && !(ht.start !== undefined && w.time < ht.start - 1)) mark(ht.pos, Math.max(ht.radius, ht.height ?? 0) + w.ah);
   for (const d of w.debris) mark(d.p, w.ah);
   for (const p of w.projectiles) mark(p.p, w.ah * 2);
+  for (const q of w.furnitureHot ?? []) mark(q.p, q.r); // (burning furniture: sim/furniture.js)
   for (const l of w.leaks) mark(l.p, 1);
   for (const s of w.stirrers ?? []) if (s.kind !== 'vortex') mark(s.p, s.kind === 'hose' ? Math.max(s.radius * 6, s.height) : s.range); // (wind hoses, jets: sim/stirrers.js)
   // wake the neighbours (further downwind: the air moves ~wind·dt a step)

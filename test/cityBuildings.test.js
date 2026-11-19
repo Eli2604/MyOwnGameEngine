@@ -204,9 +204,13 @@ test('a building in full: doors between its rooms and onto its stairs, windows i
       if (r.kind === 'bathroom') assert.ok(inRoom(r, 'toilet') === 1 && inRoom(r, 'basin') === 1, `bathroom ${r.id}`);
     }
   assert.ok(world.seats.length >= P.units.filter((u) => u.kind === 'flat').length * 2);
-  // what burns: books on the shelves, foam in the sofas and mattresses, wooden frames, fabric
+  // what burns: books on the shelves, foam in the sofas and mattresses, wooden frames, fabric (in
+  // the voxels, or the furniture's bodies: sim/furniture.js)
   const mats = new Set();
   for (let i = 0; i < world.N; i++) if (world.mat[i]) mats.add(world.mat[i]);
+  for (const f of world.furniture ?? []) for (const q of f.def.parts) mats.add(MAT[q.material]);
+  // (the sofas, beds, chairs, tables, bookshelves, lamps: bodies, asleep where they stand)
+  assert.ok(['sofa', 'bed', 'chair', 'bookshelf', 'bookRow'].every((k) => world.furniture.some((f) => f.kind === k)));
   for (const m of ['books', 'foam', 'fabric', 'wood', 'plaster', 'glass', 'ceramic']) assert.ok(mats.has(MAT[m]), m);
 });
 

@@ -5,6 +5,7 @@ import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysic
 import { dayOf } from '../sim/sky.js';
 import { toggleDoor } from '../sim/doors.js';
 import { F_BURNING } from '../sim/world.js';
+import { furnitureSpot } from '../sim/furniture.js';
 import { initPolice, stepPolice, policeCall } from './police.js';
 import { stepRiots } from './riot.js';
 import { agentsLod, agentRecs } from './crowd.js';
@@ -1278,9 +1279,49 @@ function updateRecs(city, sim, t) {
     e.p = [q[0], y, q[2]];
     e.yaw = r.yaw + (city.view?.yaw ?? 0);
     e.anim = r.anim;
+    // sitting or asleep: on the seat or the bed that is there (the furniture's bodies: sim/furniture.js)
+    if (w?.furniture?.length) onFurniture(w, e, moving);
     e.moving = moving;
     e.speed = moving ? L.speed : 0;
     e.state = L?.kind === 'run' ? 'flee' : 'calm';
+  }
+}
+
+/**
+ * A resident at rest sitting (a sofa, a table's chair, a desk) or asleep: on the nearest seat or bed
+ * of the building's furniture (bodies, sim/furniture.js) that nobody else has, where it is now and
+ * facing as it does; a chair knocked over, burning or gone is not sat on (he stands about there
+ * instead), and a bed gone neither. On his way again, it is free for the next.
+ */
+export function onFurniture(w, e, moving) {
+  const what = e.anim === 'sleep' ? 'sleep' : e.anim === 'sitChair' || e.anim === 'deskSit' ? 'sit' : null;
+  const was = e.furnSpot;
+  if (moving || !what) {
+    if (was) {
+      if (was.by === e) was.by = null;
+      e.furnSpot = null;
+    }
+    return;
+  }
+  const isBed = !!was && was.piece?.bedSpot === was;
+  let s = was && was.usable && (!was.by || was.by === e) && isBed === (what === 'sleep') ? was : null;
+  if (!s) {
+    if (was?.by === e) was.by = null;
+    s = furnitureSpot(w, e.p, what, what === 'sleep' ? 3.5 : 3, e);
+  }
+  e.furnSpot = s;
+  if (!s) {
+    // (no seat there now: knocked over, burnt, gone) he stands about instead; (no bed) he lies where his bed was
+    if (what === 'sit') e.anim = 'idle';
+    return;
+  }
+  s.by = e;
+  if (what === 'sleep') {
+    e.p = [s.p[0], s.p[1], s.p[2]];
+    e.yaw = s.yaw;
+  } else {
+    e.p = [s.p[0], s.p[1] - 0.47, s.p[2]];
+    e.yaw = Math.atan2(s.facing[0], s.facing[2]);
   }
 }
 

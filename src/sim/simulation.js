@@ -64,6 +64,7 @@ import { stepBreach } from './breach.js';
 import { stepSnow, initSnow, snowShare } from './snow.js';
 import { stepIce, initIce } from './ice.js';
 import { stepCups } from './tea.js';
+import { stepFurniture, igniteFurniture } from './furniture.js';
 import { stepSmithies } from './smithy.js';
 import { stepPower } from './power.js';
 import { impact, bodyLanding, shockwave, groundMaterial } from './impact.js';
@@ -325,6 +326,7 @@ export class Simulation {
     this.structure(dt);
     stepDebris(this, dt);
     this.rigid?.step(dt); // rigid bodies: debris chunks, knocked loose things, fragments (physics/simPhysics.js)
+    if (w.furniture?.length) stepFurniture(this, dt); // the furniture as bodies: shoved, broken, burning, its seats (sim/furniture.js)
     stepStirrers(this, dt); // whirlpools and wind hoses: what floats and what is light goes with them
     if (w.rivers?.length || w.mills?.length) stepRivers(this, dt); // rivers, the waterfall, water mills (sim/river.js)
     stepProjectiles(this, dt);
@@ -2244,6 +2246,8 @@ export class Simulation {
       w.flags[i] |= F_BURNING;
       count++;
     });
+    // (and the furniture's bodies: sim/furniture.js)
+    if (w.furniture?.length && w.furnitureReady) count += igniteFurniture(this, p, radius, materials);
     return count;
   }
 

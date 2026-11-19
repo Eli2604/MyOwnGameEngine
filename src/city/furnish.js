@@ -1,5 +1,6 @@
 import chair from '../models/chair.js';
 import { deskGrid, bedRow, inner } from './plan.js';
+import { placed } from '../models/furniturePieces.js';
 
 /**
  * The furniture of the city's rooms (models/cityBuilding.js furnishes each room of a building
@@ -24,7 +25,14 @@ import { deskGrid, bedRow, inner } from './plan.js';
  * beds in a ward's row). Chairs are models/chair.js's. A piece's frame: x across its front,
  * z out from the wall it stands against (0 at the wall), y up from the floor; it faces +z.
  *
- * furnishRoom(room, { f, doors, rng, h }) -> { prims, seats, items: [{ kind, p }], ignite? }
+ * furnishRoom(room, { f, doors, rng, h, bodies }) -> { prims, seats, items: [{ kind, p }], furniture, ignite? }
+ *
+ * With bodies (PLAN2 K; models/cityBuilding.js in full detail, a building's inside), what can be
+ * moved is a rigid body instead of voxels (sim/furniture.js; the catalogue models/furniturePieces.js):
+ * the sofas, armchairs and chairs, the tables, beds and nightstands, the desks, the bookshelves (their
+ * books a row a shelf: a body each), the TV on its stand, the lamps, the plants; furniture: their
+ * specs, their seats and beds the bodies' (world.seats, world.beds). The fitted things stay voxels:
+ * counters, stoves, fridges, baths, basins, toilets, wardrobes, shop shelves, lockers, bunks.
  */
 
 // a quarter turn q of (x, z): q 1 turns +z to +x (as a piece against an x0 wall faces)
@@ -75,6 +83,7 @@ const sofa = (col, w = 2.0) => ({
     box(w / 2 - 0.18, 0.12, 0.05, w / 2, 0.62, 0.88, 'foam', { color: col }),
   ],
   seats: [-0.5, 0.5].map((x) => ({ p: [x, 0.46, 0.55], facing: [0, 0, 1] })),
+  body: [{ kind: 'sofa', at: [0, 0, 0.47], o: { width: w, color: col, plaid: false } }],
 });
 const bookshelf = (w = 1.0, H = 1.9) => ({
   w, d: 0.35, tag: 'bookshelf',
@@ -83,6 +92,7 @@ const bookshelf = (w = 1.0, H = 1.9) => ({
     // the books on its shelves (bound paper, many colours)
     box(-w / 2 + 0.04, 0.1, 0.03, w / 2 - 0.04, H - 0.12, 0.3, 'books', { color: [0.55, 0.35, 0.25], variation: 0.35 }),
   ],
+  body: [{ kind: 'bookshelf', at: [0, 0, 0.17], o: { width: w, height: H, rows: true } }],
 });
 const tv = () => ({
   w: 1.4, d: 0.45, tag: 'tv',
@@ -90,6 +100,7 @@ const tv = () => ({
     box(-0.7, 0, 0, 0.7, 0.5, 0.45, 'wood', { color: [0.25, 0.22, 0.2] }),
     box(-0.55, 0.5, 0.15, 0.55, 1.15, 0.22, 'plastic', { color: [0.06, 0.06, 0.07] }),
   ],
+  body: [{ kind: 'tvStand', at: [0, 0, 0.24], o: { width: 1.4 } }, { kind: 'tv', at: [0, 0.48, 0.26], o: { width: 1.1 } }],
 });
 const lamp = () => ({
   w: 0.45, d: 0.45, tag: 'lamp',
@@ -97,6 +108,7 @@ const lamp = () => ({
     { shape: 'cylinder', a: [0, 0, 0.22], b: [0, 1.5, 0.22], r: 0.03, material: 'steel', color: [0.3, 0.3, 0.3] },
     { shape: 'cylinder', a: [0, 1.4, 0.22], b: [0, 1.7, 0.22], r: 0.2, material: 'fabric', color: [0.92, 0.88, 0.75] },
   ],
+  body: [{ kind: 'floorLamp', at: [0, 0, 0.23] }],
 });
 const armchair = () => chairPiece('armchair', 0.8);
 const wardrobe = () => ({
@@ -115,6 +127,7 @@ const bed = (w, col) => ({
     box(-w / 2 + 0.05, 0.52, 0.6, w / 2 - 0.05, 0.6, 2.05, 'fabric', { color: col, density: 0.3 }),
     box(-w / 2 + 0.15, 0.52, 0.12, w / 2 - 0.15, 0.64, 0.5, 'fabric', { color: [0.95, 0.95, 0.93], density: 0.3 }),
   ],
+  body: [{ kind: 'bed', at: [0, 0, 1.06], o: { width: w, duvet: col } }],
 });
 const hospitalBed = () => ({
   w: 1.0, d: 2.1, tag: 'bed',
@@ -124,13 +137,16 @@ const hospitalBed = () => ({
     box(-0.45, 0.65, 0.7, 0.45, 0.7, 2.0, 'fabric', { color: [0.75, 0.85, 0.9], density: 0.3 }),
     ...[-0.45, 0.45].flatMap((x) => [0.1, 2.0].map((z) => box(x - 0.03, 0, z - 0.03, x + 0.03, 0.2, z + 0.03, 'steel'))),
   ],
+  body: [{ kind: 'bed', at: [0, 0, 1.06], o: { width: 1.0, color: [0.85, 0.86, 0.88], duvet: [0.75, 0.85, 0.9] } }],
 });
 const nightstand = () => ({
   w: 0.45, d: 0.4, tag: 'nightstand',
   prims: [box(-0.22, 0, 0, 0.22, 0.5, 0.4, 'wood', { color: [0.5, 0.36, 0.24], density: 0.3 }), box(-0.06, 0.5, 0.1, 0.06, 0.75, 0.22, 'fabric', { color: [0.95, 0.9, 0.7] })],
+  body: [{ kind: 'nightstand', at: [0, 0, 0.21] }, { kind: 'tableLamp', at: [0, 0.5, 0.18], o: { color: [0.85, 0.8, 0.7] } }],
 });
 const desk = (w = 1.2, d = 0.6, office = false) => ({
   w, d, tag: 'desk',
+  body: [{ kind: 'desk', at: [0, 0, d / 2], o: { width: w, depth: d, color: office ? [0.75, 0.72, 0.66] : [0.55, 0.4, 0.26] } }],
   prims: [
     box(-w / 2, 0.71, 0, w / 2, 0.75, d, 'wood', { color: office ? [0.75, 0.72, 0.66] : [0.55, 0.4, 0.26] }),
     ...[-1, 1].map((s) => box(s * (w / 2 - 0.05) - 0.03, 0, 0.05, s * (w / 2 - 0.05) + 0.03, 0.71, d - 0.05, office ? 'steel' : 'wood', { color: [0.3, 0.3, 0.32] })),
@@ -176,7 +192,7 @@ const lockers = (w) => ({ w, d: 0.5, tag: 'lockers', prims: [box(-w / 2, 0, 0, w
 const blackboard = (w) => ({ w, d: 0.06, tag: 'blackboard', prims: [box(-w / 2, 0.9, 0, w / 2, 2.1, 0.05, 'wood', { color: [0.12, 0.2, 0.15] })] });
 const mailboxes = () => ({ w: 1.2, d: 0.3, tag: 'mailboxes', prims: [box(-0.6, 0.9, 0, 0.6, 1.6, 0.3, 'steel', { color: [0.55, 0.57, 0.6], density: 0.1 })] });
 const bench = (w = 1.4) => ({ w, d: 0.45, tag: 'bench', prims: [box(-w / 2, 0.42, 0, w / 2, 0.47, 0.45, 'wood', { color: [0.5, 0.35, 0.2] }), ...[-1, 1].map((s) => box(s * (w / 2 - 0.08) - 0.03, 0, 0.05, s * (w / 2 - 0.08) + 0.03, 0.42, 0.4, 'steel'))], seats: [{ p: [0, 0.48, 0.25], facing: [0, 0, 1] }] });
-const plant = () => ({ w: 0.5, d: 0.5, tag: 'plant', prims: [{ shape: 'cylinder', a: [0, 0, 0.25], b: [0, 0.4, 0.25], r: 0.18, material: 'ceramic', color: [0.6, 0.35, 0.25] }, { shape: 'sphere', c: [0, 0.85, 0.25], r: 0.3, material: 'leaves', color: [0.25, 0.45, 0.2], fill: 0.7 }] });
+const plant = () => ({ w: 0.5, d: 0.5, tag: 'plant', prims: [{ shape: 'cylinder', a: [0, 0, 0.25], b: [0, 0.4, 0.25], r: 0.18, material: 'ceramic', color: [0.6, 0.35, 0.25] }, { shape: 'sphere', c: [0, 0.85, 0.25], r: 0.3, material: 'leaves', color: [0.25, 0.45, 0.2], fill: 0.7 }], body: [{ kind: 'plant', at: [0, 0, 0.25] }] });
 const washer = () => ({ w: 0.6, d: 0.62, tag: 'washer', prims: [box(-0.3, 0, 0, 0.3, 0.85, 0.6, 'steel', { color: [0.94, 0.94, 0.95], density: 0.12 })] });
 const coatRack = () => ({ w: 0.9, d: 0.3, tag: 'coats', prims: [box(-0.45, 1.0, 0.02, 0.45, 1.7, 0.28, 'fabric', { color: [0.35, 0.3, 0.3], variation: 0.3, density: 0.3 }), box(-0.45, 0, 0, 0.45, 0.45, 0.3, 'wood', { color: [0.5, 0.4, 0.3] })] });
 const hoseRack = (w) => ({ w, d: 0.4, tag: 'hoses', prims: [box(-w / 2, 0, 0, w / 2, 1.8, 0.4, 'steel', { color: [0.6, 0.15, 0.12], density: 0.08 }), box(-w / 2 + 0.05, 0.4, 0.05, w / 2 - 0.05, 1.6, 0.35, 'rubber', { color: [0.75, 0.7, 0.6], density: 0.4 })] });
@@ -188,6 +204,7 @@ function chairPiece(kind, w = 0.5) {
   const t = T(2, 0, 0.28);
   return {
     w, d: 0.6, tag: 'chair',
+    body: [{ kind: 'chair', at: [0, 0, kind === 'armchair' ? 0.42 : 0.3], o: { kind } }],
     prims: built.prims.map((p) => place(p, t, 0)),
     seats: built.seats.map((s) => {
       const [x, z] = apply(t, s.p[0], s.p[2]);
@@ -199,7 +216,9 @@ function chairPiece(kind, w = 0.5) {
 /* ---------------- the packer ---------------- */
 
 class Room {
-  constructor(rect, f, doors) {
+  constructor(rect, f, doors, bodies = false) {
+    this.bodies = bodies;
+    this.furniture = [];
     this.r = rect; // inside its walls
     this.f = f;
     this.taken = [];
@@ -242,6 +261,16 @@ class Room {
     const a = this.foot(pc, t);
     if (!force && !this.free(a)) return null;
     if (solid) this.taken.push(a);
+    if (this.bodies && pc.body) {
+      // (as bodies: each where its frame is in the room, turned with the piece; its seats the body's)
+      for (const b of pc.body) {
+        const [x, z] = apply(t, b.at[0], b.at[2]);
+        this.furniture.push(...placed(b.kind, [x, this.f + (b.at[1] ?? 0), z], (t.q * Math.PI) / 2 + (b.yaw ?? 0), b.o ?? {}));
+      }
+      const [cx, cz] = apply(t, 0, pc.d / 2);
+      this.items.push({ kind: pc.tag, p: [cx, this.f, cz], body: true });
+      return t;
+    }
     for (const p of pc.prims) this.prims.push(place(p, t, this.f));
     for (const s of pc.seats ?? []) {
       const [x, z] = apply(t, s.p[0], s.p[2]);
@@ -288,6 +317,7 @@ function tableSet(R, cx, cz, w, d, n, col, kind = 'wooden') {
   const turned = R.r[2] - R.r[0] < R.r[3] - R.r[1];
   const table = {
     w, d, tag: 'table',
+    body: [{ kind: 'diningTable', at: [0, 0, d / 2], o: { width: w, depth: d, color: col } }],
     prims: [
       box(-w / 2, 0.72, 0, w / 2, 0.76, d, 'wood', { color: col }),
       ...[-1, 1].flatMap((sx) => [0.06, d - 0.06].map((z) => box(sx * (w / 2 - 0.06) - 0.03, 0, z - 0.03, sx * (w / 2 - 0.06) + 0.03, 0.72, z + 0.03, 'wood', { color: col }))),
@@ -316,9 +346,9 @@ const pick = (rng, list) => list[Math.floor(rng() * list.length) % list.length];
  * desks); f: its floor's height; doors: the doors in its walls (plan doors); rng: a random source
  * (its unit's: one style a flat).
  */
-export function furnishRoom(room, { f = 0, doors = [], rng = Math.random } = {}) {
+export function furnishRoom(room, { f = 0, doors = [], rng = Math.random, bodies = false } = {}) {
   const rect = inner(room.rect, 0.12);
-  const R = new Room(rect, f, doors);
+  const R = new Room(rect, f, doors, bodies);
   const [x0, z0, x1, z1] = rect;
   const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const w = x1 - x0, d = z1 - z0;
@@ -331,7 +361,7 @@ export function furnishRoom(room, { f = 0, doors = [], rng = Math.random } = {})
       const s = R.wall(sofa(pick(rng, SOFAS), Math.min(2.0, Math.max(1.4, w - 1.2))), order);
       if (s) {
         // the coffee table in front of it, the rug under that, the TV across the room from it
-        R.put({ w: 1.0, d: 0.55, tag: 'coffeeTable', prims: [box(-0.5, 0.38, 0, 0.5, 0.42, 0.55, 'wood', { color: [0.4, 0.28, 0.18] }), ...[-0.44, 0.44].flatMap((x) => [0.05, 0.5].map((z) => box(x - 0.025, 0, z - 0.025, x + 0.025, 0.38, z + 0.025, 'wood')))] }, compose(s, T(0, 0, 1.1)), { solid: true });
+        R.put({ w: 1.0, d: 0.55, tag: 'coffeeTable', body: [{ kind: 'coffeeTable', at: [0, 0, 0.275] }], prims: [box(-0.5, 0.38, 0, 0.5, 0.42, 0.55, 'wood', { color: [0.4, 0.28, 0.18] }), ...[-0.44, 0.44].flatMap((x) => [0.05, 0.5].map((z) => box(x - 0.025, 0, z - 0.025, x + 0.025, 0.38, z + 0.025, 'wood')))] }, compose(s, T(0, 0, 1.1)), { solid: true });
         ignite = { p: [...applyY(s, 0, 0.46 + f, 0.5)], radius: 0.35, materials: ['foam', 'fabric'], power: 8000 };
       }
       R.wall(tv(), order.slice().reverse());
@@ -448,7 +478,7 @@ export function furnishRoom(room, { f = 0, doors = [], rng = Math.random } = {})
     default:
       break;
   }
-  return { prims: R.prims, seats: R.seats, items: R.items, ignite };
+  return { prims: R.prims, seats: R.seats, items: R.items, furniture: R.furniture, ignite };
 }
 
 /** A point of a piece's frame (x, z) at height y, in the room. */
