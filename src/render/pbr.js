@@ -416,17 +416,20 @@ void pbrMacroVary(inout PbrS s, int li, vec3 p, vec3 n, vec3 q, vec3 dqx, vec3 d
   vec2 wp = top ? p.xz : sx ? p.zy : p.xy;
   vec4 M = pbrMacroAt(wp, uPbrTile[li] * scale);
   s.a *= 0.82 + 0.36 * M.x;
-  s.a *= mix(vec3(0.94, 0.98, 1.04), vec3(1.05, 1.0, 0.93), M.y);
+  s.a *= mix(vec3(0.96, 0.99, 1.02), vec3(1.04, 1.0, 0.94), M.y);
   s.a = mix(s.a, s.a * vec3(0.7, 0.68, 0.64), M.z * 0.55);
-  float lum = dot(s.a, vec3(0.3, 0.59, 0.11));
-  s.a = mix(s.a, mix(s.a, vec3(lum), 0.35) * 1.15, M.w * 0.45);
+  // (bleached: paler and drier, towards a warm grey: never towards blue)
+  const vec3 LUM = vec3(0.3, 0.59, 0.11);
+  float lum = dot(s.a, LUM);
+  s.a = mix(s.a, mix(s.a, lum * vec3(1.1, 1.02, 0.86), 0.35) * 1.15, M.w * 0.45);
   s.r = clamp(s.r * (0.92 + 0.16 * M.x) + 0.08 * M.z - 0.04 * M.w, 0.02, 1.0);
   float far = smoothstep(0.004, 0.03, max(length(dqx), length(dqy)));
   if (far > 0.01) {
+    // (its brightness only, against the layer's mean: the hue stays the near texture's)
     vec2 uv = (top ? q.xz : sx ? q.zy : q.xy) * 0.25 + 0.31;
     vec2 gx = (top ? dqx.xz : sx ? dqx.zy : dqx.xy) * 0.25, gy = (top ? dqy.xz : sx ? dqy.zy : dqy.xy) * 0.25;
-    vec3 rel = textureGrad(uPbrA, vec3(uv, float(li)), gx, gy).rgb / max(uPbrBase[li], vec3(0.02));
-    s.a *= mix(vec3(1.0), clamp(rel, vec3(0.4), vec3(1.8)), far * 0.45);
+    float rel = dot(textureGrad(uPbrA, vec3(uv, float(li)), gx, gy).rgb, LUM) / max(dot(uPbrBase[li], LUM), 0.01);
+    s.a *= mix(1.0, clamp(rel, 0.5, 1.6), far * 0.45);
   }
 }
 
@@ -515,7 +518,9 @@ void pbrDecal(inout PbrS s, float L, vec3 pw, vec3 nw, float above, float k) {
   int li = int(L + 0.5);
   k *= uPbrDecalL[li] * uDecOn;
   float vert = 1.0 - smoothstep(0.4, 0.75, abs(nw.y));
-  if (k * vert < 0.01) return;
+  // (soot settles on slopes too: a hood, the roof round a stack)
+  float vs = 1.0 - smoothstep(0.8, 0.97, abs(nw.y));
+  if (k * vs < 0.01) return;
   vec2 hn = normalize(nw.xz + vec2(1e-5));
   float along = dot(pw.xz, vec2(-hn.y, hn.x));
   float cav = 1.0 - s.h;
@@ -533,7 +538,7 @@ void pbrDecal(inout PbrS s, float L, vec3 pw, vec3 nw, float above, float k) {
   float soot = max(pbrPlume(e2.r, pw.y, 1.6), pbrPlume(e2.g, pw.y, 1.6)) * e2.a;
   soot = max(soot, pbrPlume(e2.b, pw.y, 1.2) * max(0.7, e2.a));
   soot = max(soot, e2.a * 0.35);
-  soot *= smoothstep(0.1, 0.55, pbrVN(vec2(along * 3.0, pw.y * 1.4)) + 0.3) * vert;
+  soot *= smoothstep(0.1, 0.55, pbrVN(vec2(along * 3.0, pw.y * 1.4)) + 0.3) * vs;
   float mj = vert * shade * smoothstep(0.5, 0.75, cav) * uPbrInfo[li].y * uPbrMoss * smoothstep(0.4, 0.7, pbrVN(vec2(along, pw.y) * 0.9 + 2.0));
   s.a = mix(s.a, s.a * vec3(0.5, 0.47, 0.42), grime * 0.75 * k);
   s.r = mix(s.r, min(1.0, s.r + 0.1), grime * k);

@@ -250,6 +250,7 @@ const plume = (h, y, len) => (h > 0 ? sstep(-0.15, 0.05, y - h) * (1 - sstep(0, 
  */
 export function decalAt(map, p, n, above = 10) {
   const vert = 1 - sstep(0.4, 0.75, Math.abs(n[1]));
+  const vs = 1 - sstep(0.8, 0.97, Math.abs(n[1]));
   const hl = Math.hypot(n[0], n[2]) || 1;
   const hn = [n[0] / hl, n[2] / hl];
   const k = map.cellOf(p[0] + hn[0] * 0.12, p[2] + hn[1] * 0.12);
@@ -261,7 +262,7 @@ export function decalAt(map, p, n, above = 10) {
   const tide = 0.3 + 0.35 * pbrVN(along * 1.7, 0.5) + 0.7 * e1[3];
   const damp = (1 - sstep(tide * 0.55, tide, above)) * vert;
   let soot = Math.max(plume(e2[0], y, 1.6), plume(e2[1], y, 1.6)) * e2[3];
-  soot = Math.max(soot, plume(e2[2], y, 1.2) * Math.max(0.7, e2[3]), e2[3] * 0.35) * vert;
+  soot = Math.max(soot, plume(e2[2], y, 1.2) * Math.max(0.7, e2[3]), e2[3] * 0.35) * vs;
   return { grime, damp, soot };
 }
 
