@@ -477,7 +477,9 @@ speed (f ≈ 1.25·U/L + 0.3 Hz: a Strouhal number ~0.25), the body bending into
   it 1–3 m up (sin θ = √(2gh)/v), out on a **ballistic arc** (gravity alone, its horizontal velocity
   unchanged), its pitch following its velocity, in again **head first**, along with the pod. Some
   **spin** two or three turns about their length; some **breach**, coming down on the side (a
-  splash 2.5× as big).
+  splash 2.5× as big). A dolphin leaps only with open water ahead (1.5 m deep 6 and 12 m on); one
+  that comes down in the shallows or past the beach all the same works its way back to the pod,
+  round the flats.
 - **Bow-riding**: a boat under way (world.floats faster than 1.5 m/s) within 50 m, they swim just
   ahead of its stem in the wave it pushes, matching its speed, leaping more.
 - **Curious** about a swimmer within 35 m: they come round him 6 m off, slowly.
@@ -520,7 +522,7 @@ throat grooves, white pectorals.
 | the renderer's update a frame (16 dolphins and the whale) | ~0.1 ms, the same with a breach's 1100 drops in the air |
 | the meshes | a dolphin ~2300 vertices (instanced), the whale ~4000 near, ~1000 far |
 
-Tests: test/dolphins.test.js (the pod swims on and keeps together; breathing every 30–90 s, the
+Tests: test/dolphins.test.js (the pod swims on and keeps together; one left in the shallows is back with it; breathing every 30–90 s, the
 blowhole up through the surface, a roll; a leap's ballistic arc, its pitch along its velocity, in
 head first; a breach on its side, a spin; splashes, rings, foam and sound at the exit and the
 re-entry, scaled by the speed and the size; bow-riding; fleeing a gunshot; curious about a swimmer;
