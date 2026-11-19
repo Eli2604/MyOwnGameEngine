@@ -49,6 +49,7 @@ import { useSmithy } from '../sim/smithy.js';
 import { flameHold, blowOutFlame, relight } from '../sim/flameWind.js';
 import { tearWebs } from '../sim/webs.js';
 import { gasAt } from '../sim/gas.js';
+import { bodySolidAt, bodyFloorAt } from '../sim/walkBodies.js';
 
 const EYE_STAND = 1.65;
 const EYE_CRAWL = 0.7;
@@ -1510,6 +1511,10 @@ export class Walkthrough {
 
   solidAt(x, y, z) {
     const w = this.hooks.getSim().world;
+    return this.voxelSolidAt(x, y, z) || (!!w.walkBodies?.length && bodySolidAt(w, x, y, z));
+  }
+  voxelSolidAt(x, y, z) {
+    const w = this.hooks.getSim().world;
     const i = w.voxelAt(x, y, z);
     // water (and other free liquids) is no floor: you wade through it, or swim; frozen over,
     // its ice is (where there is enough of it to stand on: it may still give, see update)
@@ -1666,8 +1671,10 @@ export class Walkthrough {
   floorAt(x, z, from) {
     const w = this.hooks.getSim().world;
     const h = w.h;
-    for (let y = from; y > 0; y -= h * 0.5) if (this.solidAt(x, y - h * 0.25, z)) return Math.floor((y - h * 0.25) / h) * h + h;
-    return h;
+    // (the voxels' floor, or a walk body's (a railway car's, a station's stairs: sim/walkBodies.js) where it is higher)
+    const fb = w.walkBodies?.length ? bodyFloorAt(w, x, z, from) : -Infinity;
+    for (let y = from; y > 0; y -= h * 0.5) if (this.voxelSolidAt(x, y - h * 0.25, z)) return Math.max(fb, Math.floor((y - h * 0.25) / h) * h + h);
+    return Math.max(fb, h);
   }
 
   /** Is a body standing at (x, z) on floor y (eye height `eye`) intersecting anything? */

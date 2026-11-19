@@ -67,6 +67,8 @@ export const GROUPS = [
   ['Cinema', ['camera']],
   // the Port city world's terminal and highway (models/port.js, models/portCoast.js: src/portCity.js)
   ['Port & highway', ['stsCrane', 'containerBlock', 'containerShip', 'straddleCarrier', 'railWagons', 'terminalGate', 'terminalBuilding', 'lightMast', 'crashBarrier', 'roadBridge', 'signGantry', 'portLand']],
+  // the railway between the Port city and Eastgate (models/rail.js: src/rail/line.js)
+  ['Railway', ['railTrack', 'railStation', 'railBridge', 'levelCrossing', 'railTrain']],
 ];
 
 const el = (tag, attrs = {}, ...kids) => {

@@ -14,13 +14,18 @@ import { cityLayout, ROADS } from '../city/layout.js';
  * allowing for its origin being put on a voxel's middle.
  */
 const memo = new Map();
-export function layoutOf(seed, w, d) {
-  const k = `${seed}:${w}:${d}`;
+export function layoutOf(seed, w, d, o = {}) {
+  // (o: a city on the railway, its station: { rail: { from, name }, centre: [x, z] }: src/city/layout.js)
+  const k = `${seed}:${w}:${d}:${o.rail ? `${o.rail.from}/${o.rail.name ?? ''}` : ''}:${o.centre ?? ''}`;
   if (!memo.has(k)) {
     if (memo.size > 8) memo.clear();
-    memo.set(k, cityLayout({ seed, size: [w, d] }));
+    memo.set(k, cityLayout({ seed, size: [w, d], ...(o.rail ? { rail: o.rail } : {}), ...(o.centre ? { centre: o.centre } : {}) }));
   }
   return memo.get(k);
+}
+/** A city streets object's params → the layout's options (its station, its centre). */
+export function layoutOpts(p) {
+  return { ...(p.rail ? { rail: { from: p.rail, name: p.station || undefined } } : {}), ...(p.centreX || p.centreZ ? { centre: [p.centreX, p.centreZ] } : {}) };
 }
 
 export default {
@@ -30,18 +35,34 @@ export default {
     width: { value: 400, min: 100, max: 1000, step: 10, label: 'City width X (m)' },
     depth: { value: 400, min: 100, max: 1000, step: 10, label: 'City depth Z (m)' },
     lights: { value: true, label: 'Street lights' },
+    rail: { value: '', label: "A railway station on its north edge: the line in from its east ('e') or west ('w') edge" },
+    station: { value: '', label: "The station's name" },
+    centreX: { value: 0, min: 0, max: 1000, step: 1, label: 'Centre district at X (0: the middle)' },
+    centreZ: { value: 0, min: 0, max: 1000, step: 1, label: 'Centre district at Z (0: the middle)' },
   },
   build(p, { h }) {
-    const L = layoutOf(p.seed, p.width, p.depth);
+    const L = layoutOf(p.seed, p.width, p.depth, layoutOpts(p));
     // (the origin went to a voxel's middle: the layout's coordinates from the place's corner)
     const ox = (Math.floor(p.width / 2 / h) + 0.5) * h, oz = (Math.floor(p.depth / 2 / h) + 0.5) * h;
     const prims = [];
     const fine = h <= 0.5;
     const G = (x0, z0, x1, z1, o) => prims.push({ shape: 'box', min: [Math.min(x0, x1) - ox, 0, Math.min(z0, z1) - oz], max: [Math.max(x0, x1) - ox, h, Math.max(z0, z1) - oz], anchored: true, ...o });
     // the level of the whole city: lawn and soil in the blocks (paved over where it is a road, a car park, a building)
-    G(0, 0, p.width, p.depth, { material: 'soil', color: [0.36, 0.42, 0.26], variation: 0.12 });
+    // (but for a railway's trough: its tracks lie on the ground itself, a metre under the city's level, src/rail/plan.js)
+    const lawn = { material: 'soil', color: [0.36, 0.42, 0.26], variation: 0.12 };
     const asphalt = { material: 'concrete', color: [0.2, 0.2, 0.22], variation: 0.03 };
     const pave = { material: 'concrete', color: [0.6, 0.58, 0.55], variation: 0.05 };
+    const ST = L.stations?.[0];
+    if (ST) {
+      const [tx0, tz0, tx1, tz1] = ST.trough;
+      G(0, 0, p.width, tz0, lawn);
+      G(0, tz1, p.width, p.depth, lawn);
+      G(0, tz0, tx0, tz1, lawn);
+      G(tx1, tz0, p.width, tz1, lawn);
+      // the station's paving: its platforms, the ticket hall's floor and the forecourt out to the pavement
+      for (const pl of ST.platforms) G(pl.rect[0], pl.rect[1], pl.rect[2], pl.rect[3], { ...pave, color: [0.56, 0.55, 0.53] });
+      G(ST.hall[0] - 4, ST.hall[1], ST.hall[2] + 4, ST.rect[3], pave);
+    } else G(0, 0, p.width, p.depth, lawn);
     const white = { material: 'concrete', color: [0.92, 0.92, 0.88] };
     const N = L.roads.nodes;
     // the pavements first, the carriageways over them (so the junctions are road)
