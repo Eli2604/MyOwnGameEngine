@@ -18,7 +18,7 @@ import { stand } from './acts.js';
  *    falls, slides, tips over its centre of mass, stacks (books on the shelves, a vase on the
  *    table, the TV on its stand), and sleeps again when it is still.
  *  - People push it: a man walking into a piece shoves it (a force by how far he is into it and
- *    how fast, up to ~400 N, at his hips' height or its top: a light tall thing tips, a heavy low
+ *    how fast, up to ~300 N, at his hips' height or its top: a light tall thing tips, a heavy low
  *    one slides). He is not stopped by it (people walk the voxels).
  *  - Glass and china break: a hit whose speed change (the impulse over its mass, or the closing
  *    speed) is past its threshold (glass 2.6 m/s, china 3 m/s; twice that onto something soft:
@@ -418,7 +418,8 @@ function pushByPeople(sim, dt) {
     // (a man standing still does not shove; one teleported far is not walking into anything)
     if (sp < 0.2 || sp > 12) continue;
     for (const P of w.furniture) {
-      if (P.state !== 'ok') continue;
+      // (not the chair he is going to sit on: he goes round it to its front)
+      if (P.state !== 'ok' || (e.act?.kind === 'sit' && P.seats.some((s) => s.by === e))) continue;
       const a = P.body.aabb;
       if (p[1] + 1.7 < a[1] || p[1] + 0.05 > a[4]) continue;
       // the nearest point of its box to him (across the floor)
@@ -430,7 +431,7 @@ function pushByPeople(sim, dt) {
       const nx = d > 1e-4 ? dx / d : vx / sp, nz = d > 1e-4 ? dz / d : vz / sp;
       const into = vx * nx + vz * nz;
       if (into <= 0) continue;
-      const F = Math.min(400, 2500 * (PERSON_R - d) + 160 * into);
+      const F = Math.min(300, 1800 * (PERSON_R - d) + 120 * into);
       const y = Math.min(a[4] - 0.02, Math.max(a[1] + 0.02, p[1] + 0.9));
       pushPiece(sim, P, [nx * F, 0, nz * F], [cx, y, cz], dt);
       w.furnitureStats.pushes++;
@@ -455,12 +456,18 @@ export function igniteFurniture(sim, p, r, materials = null) {
       const S = P.parts[k];
       if (!S.combustible || S.fuel <= 0) return;
       if (materials && !materials.includes(MAT[q.material]) && !materials.includes(q.material)) return;
-      const c = P.body.shapeToWorld(q.c, _p);
-      // (the nearest point of the part's box to p within r)
-      const d = Math.max(0, Math.hypot(c[0] - p[0], c[1] - p[1], c[2] - p[2]) - Math.max(q.s[0], q.s[1], q.s[2]));
-      if (d > r) return;
-      S.T = Math.max(S.T, S.M.ignitionTemp + 150);
+      // (how far p is from the part's box: in the piece's own frame)
+      const l = P.body.toLocal(p, _p);
+      const off = P.body.shapeOffset;
+      let d2 = 0;
+      for (let a = 0; a < 3; a++) {
+        const e = Math.abs(l[a] - off[a] - q.c[a]) - q.s[a];
+        if (e > 0) d2 += e * e;
+      }
+      if (d2 > r * r) return;
+      S.T = Math.max(S.T, S.M.ignitionTemp + 100);
       S.burning = true;
+      S.front = Math.max(S.front ?? 0, 0.05);
       P.maxT = Math.max(P.maxT ?? 0, S.T);
       n++;
     });
@@ -511,18 +518,28 @@ function stepPieceFire(sim, P, dt) {
     }
     Tg /= n;
     rad /= n;
-    const A = S.area * Math.min(2, M.surfaceFactor ?? 1) * 0.7;
+    // (the surface the gas round it heats: most of its box's; the surface burning at a time: a
+    // quarter of it, the flame front over a piece: a three-seat foam sofa peaks at ~3 MW, as
+    // furniture calorimeter tests give)
+    const A = S.area * 0.6;
+    const Ab = S.area * 0.25;
     const Cs = Math.max(1e-3, Math.min(S.mass, (S.mass / Math.max(1e-6, 8 * q.s[0] * q.s[1] * q.s[2])) * S.area * SKIN) * cpAt(MAT[q.material], S.T));
     let qin = A * (12 * (Tg - S.T) + 0.5 * (M.emissivity ?? 0.9) * rad - 0.9 * 5.67e-8 * ((S.T + 273) ** 4 - (Ta + 273) ** 4) * 0.3);
     if (S.burning) {
       const res = M.residue ?? 0;
       const fuel0 = S.mass * (1 - res);
-      const o2 = cells[0] >= 0 ? w.o2[cells[0]] : 0.232;
+      // (the oxygen it draws: the best of the air round it, its cells and the one over it: a
+      // flame on a piece pulls its air in from round it)
+      let o2 = 0;
+      for (const a of cells) if (a >= 0) o2 = Math.max(o2, w.o2[a], w.o2[Math.min(w.NA - 1, a + w.anx)] ?? 0);
       if (o2 < 0.1 || S.fuel <= 0) S.burning = false;
       else {
+        // the flame spreads over it from where it caught (upholstery ~3 cm/s, wood ~1 cm/s)
+        const v = M.burnRate > 0.01 ? 0.03 : 0.01;
+        S.front = Math.min(1, (S.front ?? 0.05) + (v * dt) / Math.sqrt(Math.max(0.01, S.area / 2)));
         let tf = 0.6 + (S.T - M.ignitionTemp) / 500;
-        tf = Math.min(1.2, Math.max(0.3, tf)) * Math.min(1, (o2 - 0.1) / 0.08);
-        let dm = M.burnTime > 0 ? (fuel0 / M.burnTime) * tf * dt : M.burnRate * A * tf * dt;
+        tf = Math.min(1.2, Math.max(0.3, tf)) * Math.min(1, (o2 - 0.1) / 0.06) * S.front;
+        let dm = M.burnTime > 0 ? (fuel0 / M.burnTime) * tf * dt : M.burnRate * Ab * tf * dt;
         dm = Math.min(dm, S.fuel * fuel0);
         S.fuel -= dm / Math.max(1e-9, fuel0);
         const qw = (dm * M.heatOfCombustion) / Math.max(dt, 1e-6);
@@ -546,7 +563,7 @@ function stepPieceFire(sim, P, dt) {
           w.smokeB[a] += sm * sc[2];
           sim.consumeO2Near?.(a, per, dt);
         }
-        S.char = Math.max(S.char, 0.3 + 0.7 * (1 - S.fuel));
+        S.char = Math.max(S.char, 0.5 + 0.5 * (1 - S.fuel)); // (its burning surface black)
         // the parts next to it heat up (and catch)
         for (let j = 0; j < parts.length; j++) {
           if (j === k || !P.parts[j].combustible || P.parts[j].burning) continue;
