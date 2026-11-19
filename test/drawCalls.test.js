@@ -237,3 +237,89 @@ test('people beyond ~25 m drawn as the instanced crowd, not as full figures; sol
   assert.equal(splitFar(list, null, new WeakSet()).full.length, list.length);
   assert.ok(!crowdDrawable({ civilian: true, onFire: 1 }), 'burning: the full figure (its flames from its bones)');
 });
+
+test("the water's mirror leaves out small things and what is under the water, never a light", async () => {
+  const { View } = await import('../src/render/view.js');
+  const g = (name, ...ch) => {
+    const o = new THREE.Group();
+    o.name = name;
+    for (const c of ch) o.add(c);
+    return o;
+  };
+  const lamp = new THREE.PointLight();
+  const decals = new THREE.Mesh();
+  const fake = {
+    animals: { group: g('animals') },
+    doors: { group: g('doors') },
+    blood: { group: g('blood', decals, lamp) }, // (its flash light inside)
+    seaLife: { group: g('seaLife') },
+    litter: { mesh: new THREE.InstancedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 1) },
+  };
+  const L = View.prototype.mirrorSkip.call(fake);
+  assert.ok(L.includes(fake.animals.group) && L.includes(fake.doors.group) && L.includes(fake.seaLife.group) && L.includes(fake.litter.mesh));
+  assert.ok(!L.includes(fake.blood.group), 'a group with a light in it is not hidden whole');
+  assert.ok(L.includes(decals) && !L.includes(lamp), 'its other parts are');
+  for (const o of L) o.traverse((c) => assert.ok(!c.isLight, 'never a light'));
+});
+
+test("mergeByMaterial: a node's still parts one mesh per material, where they were; kept and turning parts left alone", async () => {
+  const { mergeByMaterial, freezeMatrices } = await import('../src/render/mergeStatic.js');
+  const A = new THREE.MeshStandardMaterial();
+  const B = new THREE.MeshStandardMaterial();
+  const node = new THREE.Group();
+  node.position.set(5, 0, 0);
+  const sub = new THREE.Group();
+  sub.rotation.y = 0.5;
+  sub.scale.set(-1, 1, 1); // (mirrored: wound back)
+  node.add(sub);
+  const parts = [];
+  for (let k = 0; k < 6; k++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), k % 2 ? A : B);
+    m.position.set(k, k * 0.5, 0);
+    (k < 3 ? node : sub).add(m);
+    parts.push(m);
+  }
+  const wheel = new THREE.Group();
+  const spoke = new THREE.Mesh(new THREE.BoxGeometry(), A);
+  wheel.add(spoke);
+  node.add(wheel);
+  node.updateMatrixWorld(true);
+  const before = new THREE.Box3().setFromObject(node);
+  const made = mergeByMaterial(node, new Set([wheel]));
+  node.updateMatrixWorld(true);
+  assert.equal(made.length, 2, 'one per material');
+  assert.equal(drawn(node), 3, 'two merged and the turning wheel');
+  assert.equal(spoke.parent, wheel);
+  const after = new THREE.Box3().setFromObject(node);
+  assert.ok(before.min.distanceTo(after.min) < 1e-5 && before.max.distanceTo(after.max) < 1e-5, 'where they were');
+  // frozen: not composed again, but moved with the node when it is
+  freezeMatrices(node, new Set([wheel]));
+  assert.ok(!made[0].matrixAutoUpdate && wheel.matrixAutoUpdate);
+  node.position.x = 7;
+  node.updateMatrixWorld();
+  assert.ok(Math.abs(new THREE.Box3().setFromObject(node).min.x - after.min.x - 2) < 1e-5);
+});
+
+test('mergeByMaterial by template: plain materials alike but for their colour merged, the colours in the vertices', async () => {
+  const { mergeByMaterial, templateOf } = await import('../src/render/mergeStatic.js');
+  const node = new THREE.Group();
+  const reds = [0.2, 0.5, 0.9].map((r) => new THREE.MeshStandardMaterial({ color: new THREE.Color(r, 0.1, 0.1), roughness: 0.7 }));
+  const shiny = new THREE.MeshStandardMaterial({ roughness: 0.1 });
+  const custom = new THREE.MeshStandardMaterial();
+  custom.onBeforeCompile = () => {};
+  for (const [k, m] of [...reds, shiny, shiny, custom, custom].entries()) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.1), m);
+    mesh.position.x = k;
+    node.add(mesh);
+  }
+  assert.equal(templateOf(reds[0]), templateOf(reds[2]));
+  assert.notEqual(templateOf(reds[0]), templateOf(shiny));
+  assert.equal(templateOf(custom), null, 'a shader of its own: by its material only');
+  mergeByMaterial(node, new Set(), { template: true });
+  assert.equal(drawn(node), 3, 'the reds one, the shiny one, the custom one');
+  const red = node.children.find((m) => m.material.vertexColors);
+  const C = red.geometry.attributes.color;
+  const rs = new Set();
+  for (let i = 0; i < C.count; i++) rs.add(+C.getX(i).toFixed(2));
+  assert.deepEqual([...rs].sort(), [0.2, 0.5, 0.9]);
+});

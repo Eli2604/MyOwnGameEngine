@@ -11,12 +11,15 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
  * glass, which goes when it breaks). Instanced and skinned meshes, points and lines are left too,
  * as is anything under a node that is not visible (it may be shown later). The merged mesh casts a
  * shadow if any of its parts did, and receives one if any did. Returns the meshes made.
+ *
+ * template: materials alike but for their colour merged too (a frozen place's church, its parts
+ * each a material of their own so that each can char): their colours taken into the vertices.
+ * Only plain three.js materials (no shader of their own), alike in every other respect.
  */
-export function mergeByMaterial(node, keep = new Set()) {
+export function mergeByMaterial(node, keep = new Set(), { template = false } = {}) {
   node.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(node.matrixWorld).invert();
   const groups = new Map();
-  const take = [];
   node.traverse((o) => {
     // (a mesh with children of its own stays: they hang on it)
     if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || keep.has(o) || Array.isArray(o.material) || o.children.length) return;
@@ -24,14 +27,25 @@ export function mergeByMaterial(node, keep = new Set()) {
     if (o.morphTargetInfluences || o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return;
     const g = o.geometry;
     // (geometries merge only with the same attributes, indexed or not alike)
-    const sig = Object.keys(g.attributes).sort().join(',') + (g.index ? '|i' : '|n') + '|' + o.material.uuid;
+    const t = template && templateOf(o.material);
+    const sig = Object.keys(g.attributes).filter((k) => !t || k !== 'color').sort().join(',') + (g.index ? '|i' : '|n') + '|' + (t ? 't:' + t : o.material.uuid);
     (groups.get(sig) ?? groups.set(sig, []).get(sig)).push(o);
   });
   const made = [];
-  for (const list of groups.values()) {
+  for (const [sig, list] of groups) {
     if (list.length < 2) continue;
+    const baked = sig.includes('|t:');
     const geos = list.map((o) => {
       const g = o.geometry.clone();
+      if (baked) {
+        // (its colour into its vertices, times theirs)
+        const c = o.material.color ?? WHITE;
+        const C = g.attributes.color;
+        const n = g.attributes.position.count;
+        const out = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) out.set([c.r * (C ? C.getX(i) : 1), c.g * (C ? C.getY(i) : 1), c.b * (C ? C.getZ(i) : 1)], i * 3);
+        g.setAttribute('color', new THREE.BufferAttribute(out, 3));
+      }
       for (const k of Object.keys(g.morphAttributes)) delete g.morphAttributes[k];
       g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
       // (a mirrored part turned inside out by its scale: its winding put back)
@@ -46,7 +60,13 @@ export function mergeByMaterial(node, keep = new Set()) {
     for (const g of geos) g.dispose();
     if (!merged) continue;
     merged.computeBoundingSphere();
-    const m = new THREE.Mesh(merged, list[0].material);
+    let mat = list[0].material;
+    if (baked) {
+      mat = mat.clone();
+      mat.vertexColors = true;
+      mat.color?.setRGB(1, 1, 1);
+    }
+    const m = new THREE.Mesh(merged, mat);
     m.castShadow = list.some((o) => o.castShadow);
     m.receiveShadow = list.some((o) => o.receiveShadow);
     m.renderOrder = list[0].renderOrder;
@@ -59,6 +79,16 @@ export function mergeByMaterial(node, keep = new Set()) {
     made.push(m);
   }
   return made;
+}
+
+const WHITE = new THREE.Color(1, 1, 1);
+const TEMPLATE_TYPES = new Set(['MeshStandardMaterial', 'MeshPhysicalMaterial', 'MeshLambertMaterial', 'MeshPhongMaterial', 'MeshBasicMaterial']);
+const MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'aoMap', 'alphaMap', 'bumpMap', 'envMap', 'lightMap'];
+/** What a material is but for its colour (null: one of its own shader, not to be merged so). */
+export function templateOf(m) {
+  if (!TEMPLATE_TYPES.has(m.type) || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile || m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey) return null;
+  const e = m.emissive ? m.emissive.getHexString() + '*' + m.emissiveIntensity : '';
+  return [m.type, ...MAPS.map((k) => m[k]?.uuid ?? ''), m.roughness, m.metalness, e, m.transparent ? m.opacity : 1, m.side, m.alphaTest, m.depthWrite, m.depthTest, m.blending, m.flatShading, m.toneMapped, m.fog, m.polygonOffset].join('|');
 }
 
 /** Meshes and draws under a node (as drawn: its visible meshes; an instanced mesh is one). */

@@ -217,9 +217,10 @@ export class PlaceScenery {
         ob.props.setWorld(w);
         yield;
         if (!alive()) return;
-        // (frozen: each prop's parts one mesh per material, all but what turns: a radar, a wheel)
+        // (frozen: each prop's parts one mesh per kind of material, their colours in the vertices
+        // (a church of parts each its own material to char by itself), all but what turns)
         turning = new Set(ob.props.spin.map((s) => s.o));
-        for (const o of ob.props.group.children) mergeByMaterial(o, turning);
+        for (const o of ob.props.group.children) mergeByMaterial(o, turning, { template: true });
         yield;
         if (!alive()) return;
         ob.trees = new TreeRenderer(ob.group);
