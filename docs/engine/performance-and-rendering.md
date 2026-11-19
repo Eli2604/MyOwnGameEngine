@@ -340,7 +340,7 @@ surface is 21 draws. What drew them, and what draws them now:
   drawn together per 96 m cell and kind of material (their colours in the vertices). A door that
   opens, chars or loses its glass leaves its batch (collapsed there) and is drawn by itself; its
   own meshes, kept on a layer no camera draws (`HIDDEN_LAYER`), are what a click finds. The city's
-  doors were 5 350 draws a frame on high; ~90 now.
+  doors were 6 600 draws a frame at street level on high (with the shadow and the mirror); 42 now.
 - **A place you are not in** (render/scenery.js): its props merged by material (all but what
   turns), its trees batched and shaded once, its matrices frozen (its group moved only when its
   offset changes).
@@ -368,10 +368,20 @@ surface is 21 draws. What drew them, and what draws them now:
   frame it is shown. A matrix set by hand must be flagged (`matrixWorldNeedsUpdate`) as three.js
   asks: nothing above it forces it any more.
 
-| Fantasy village, street (22, 5.2, 8) | draw calls high | ms high | draw calls low | ms low |
+The view's frame alone (`view.render` and `gl.finish`, 24 frames: median, and the fastest in
+brackets; the machine was shared, so the medians wander), at 1280×720 on Intel UHD:
+
+| Scene | draw calls high | ms high | draw calls low | ms low |
 | --- | --- | --- | --- | --- |
-| before | 3 274 | 140 | 1 652 | 70 |
-| after | see the report | | | |
+| Village street (22, 5.2, 8), before | 3 191 | 108 (98) | 857 | 48 (29) |
+| Village street, after | 479 | 63 (21) | 300 | 24 (12) |
+| City street (a resident's place), before | 7 298 | 162 (132) | 4 332 | 71 (46) |
+| City street, after | 315 | 52 (22) | 197 | 24 (13) |
+| Great forest (its view), before | 5 408 | 294 (215) | 2 601 | 136 (110) |
+| Great forest, after | 636 | 141 (103) | 380 | 50 (35) |
+
+The great forest is now held by its triangles (6 M at high: the leaf cards) and the simulation,
+not its draw calls.
 
 Measure with the view's debug hook (`window.__fs.view`): `renderer.info.render.calls` after
 `view.render(...)` with `info.autoReset` off, per renderer by wrapping `renderer.renderBufferDirect`
