@@ -289,6 +289,7 @@ export class FrigateDrawing {
     this.L = frigateLayout();
     this.group = new THREE.Group();
     this.group.name = 'frigate';
+    this.group.userData.drawing = this;
     const seed = pr.params?.seed ?? 1;
     this.R = rng(seed * 31 + 7);
     this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, world, { parts: buildFrigateHull(this.L, seed) });
@@ -310,6 +311,8 @@ export class FrigateDrawing {
     this.buildAnchors();
     this.buildLanterns();
     this.buildFlags();
+    // (at anchor her sails furled; set, their rest shape)
+    if ((pr.params?.sails ?? 'set') === 'furled') for (const id of Object.keys(this.sails)) this.setSailSet(id, 0);
     for (const m of this.still.meshes('frigate:rig')) this.rig.add(m);
     // (its bounds: the hull's and the rig's, for its level of detail)
     this.box = new THREE.Box3(V(-27, -5.5, -12), V(38, 44, 12));

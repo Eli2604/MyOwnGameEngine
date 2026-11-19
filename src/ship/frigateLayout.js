@@ -800,7 +800,7 @@ function buildGroundTackle() {
     const hy = u + 0.65; // the hawse holes: through the bow on the upper deck, under the forecastle
     const hz = 1.45;
     const hx = xAtHalf(hy, hz, true);
-    const hawseOut = P(hx + 0.08, hy - 0.15, s * (hz + 0.06));
+    const hawseOut = P(hx, hy, s * hz);
     const hawseIn = P(hx - 1.1, hy, s * 1.25);
     // the cathead: a beam out over the bow at the forecastle's rail, the anchor hung from it, its stock across, its shank down the bow
     const cx = 19.4;

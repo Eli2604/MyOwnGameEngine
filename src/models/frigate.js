@@ -24,6 +24,7 @@ export const frigate = {
   label: 'Frigate (18th-century Spanish: 36 guns, three masts)',
   params: {
     furnished: { value: true, label: 'Guns, capstan, galley and boat (voxels to walk round)' },
+    sails: { value: 'set', options: ['set', 'furled'], label: 'Her sails (as drawn, until they are worked)' },
     boatTo: { value: '', label: 'Place the boat alongside takes you to (down the side at the entry port)' },
     boatLabel: { value: 'Boat', label: 'What the boat is (its hint)' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Seed (its looks)' },
@@ -50,14 +51,14 @@ export const frigate = {
     prims.push({
       shape: 'custom',
       bounds: [[x0, KEEL_Y, -6.2], [x1, top, 6.2]],
-      test: (x, y, z) => inHull(x, y, z) && (Math.abs(z) >= halfBreadth(x, y) - T || x - sternX(y) < T + 0.05),
+      test: (x, y, z) => y > KEEL_Y && inHull(x, y, z) && (Math.abs(z) >= halfBreadth(x, y) - T || x - sternX(y) < T + 0.05),
       ...WOOD,
       density: 0.85,
     });
     prims.push({
       shape: 'custom',
       bounds: [[x0, KEEL_Y, -6.2], [x1, g - DECK_THICK, 6.2]],
-      test: (x, y, z) => inHull(x, y, z) && Math.abs(z) < halfBreadth(x, y) - T + 0.01,
+      test: (x, y, z) => y < g - DECK_THICK && inHull(x, y, z) && Math.abs(z) < halfBreadth(x, y) - T + 0.01,
       material: 'stone',
       color: [0.4, 0.38, 0.34],
       ...hid,
@@ -74,22 +75,22 @@ export const frigate = {
     const open = L.hatches.filter((H) => H.open);
     const inHatch = (x, z, deck) => open.some((H) => H.deck === deck && Math.abs(x - H.centre[0]) < H.size[0] / 2 && Math.abs(z) < H.size[1] / 2);
     const deck = (y, test, name) =>
-      prims.push({ shape: 'custom', bounds: [[x0, y - DECK_THICK, -6.2], [x1, y, 6.2]], test: (x, yy, z) => Math.abs(z) < innerHalf(x, y) + 0.05 && test(x, z), ...PLANK, density: thin(0.09), name });
+      prims.push({ shape: 'custom', bounds: [[x0, y - DECK_THICK, -6.2], [x1, y, 6.2]], test: (x, yy, z) => yy > y - DECK_THICK && yy < y && Math.abs(z) < innerHalf(x, y) + 0.05 && test(x, z), ...PLANK, density: thin(0.09), name });
     deck(g, () => true, 'gun deck');
     deck(u, (x, z) => !inHatch(x, z, 'upper'), 'upper deck');
     deck(q, (x) => x < BREAKS.quarterdeck, 'quarterdeck');
     deck(q, (x) => x > BREAKS.forecastle, 'forecastle');
     deck(q, (x, z) => x >= BREAKS.quarterdeck && x <= BREAKS.forecastle && Math.abs(z) > innerHalf(x, q) - 1.25, 'gangways');
     // the break of the quarterdeck: the cabin's bulkhead under it, a door in its middle
-    prims.push({ shape: 'custom', bounds: [[BREAKS.quarterdeck - 0.15, u, -6], [BREAKS.quarterdeck + 0.1, q - DECK_THICK, 6]], test: (x, y, z) => Math.abs(z) < innerHalf(x, y) && !(Math.abs(z) < 0.55 && y < u + 1.95), ...PLANK, density: thin(0.06) });
+    prims.push({ shape: 'custom', bounds: [[BREAKS.quarterdeck - 0.15, u, -6], [BREAKS.quarterdeck + 0.1, q - DECK_THICK, 6]], test: (x, y, z) => x > BREAKS.quarterdeck - 0.15 && x < BREAKS.quarterdeck + 0.1 && y > u && y < q - DECK_THICK && Math.abs(z) < innerHalf(x, y) && !(Math.abs(z) < 0.55 && y < u + 1.95), ...PLANK, density: thin(0.06) });
     // the companion ladders: steps a quarter metre up and along (solid under: a stair you walk up)
     for (const Ld of L.ladders) {
       const dx = Math.sign(Ld.top[0] - Ld.foot[0]);
       const n = Math.round((Ld.top[1] - Ld.foot[1]) / h);
       for (let k = 0; k < n; k++) {
-        const xa = Ld.foot[0] + dx * k * h;
-        const xb = xa + dx * h;
-        prims.push({ shape: 'box', min: [Math.min(xa, xb), Ld.foot[1], Ld.foot[2] - Ld.width / 2], max: [Math.max(xa, xb), Ld.foot[1] + (k + 1) * h, Ld.foot[2] + Ld.width / 2], ...PLANK, density: thin(0.06) });
+        // (each step one column of voxels: centred on the voxel centre nearest its middle; the frame's origin is a voxel centre)
+        const c = Math.round((Ld.foot[0] + dx * (k + 0.5) * h - dx * 1e-3) / h) * h;
+        prims.push({ shape: 'box', min: [c - 0.45 * h, Ld.foot[1], Ld.foot[2] - Ld.width / 2], max: [c + 0.45 * h, Ld.foot[1] + (k + 1) * h, Ld.foot[2] + Ld.width / 2], ...PLANK, density: thin(0.06) });
       }
     }
     // the masts' feet, through the decks (the rest of them is drawn: masts and rigging have no voxels)
@@ -126,7 +127,7 @@ export const frigate = {
       prims,
       portals,
       ignite: { p: [L.galley.at[0], u + 0.5, 0], radius: 0.4, power: 9000 },
-      props: [{ type: 'frigate', params: { seed: p.seed }, p: [0, 0, 0] }],
+      props: [{ type: 'frigate', params: { seed: p.seed, sails: p.sails }, p: [0, 0, 0] }],
       spawn: { p: [E.top[0], q + 0.05, E.top[2]], yaw: Math.PI },
     };
   },
