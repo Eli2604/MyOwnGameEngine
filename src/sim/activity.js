@@ -123,8 +123,13 @@ export function updateActivity(sim, D) {
   for (const l of w.leaks) mark(l.p, 1);
   for (const s of w.stirrers ?? []) if (s.kind !== 'vortex') mark(s.p, s.kind === 'hose' ? Math.max(s.radius * 6, s.height) : s.range); // (wind hoses, jets: sim/stirrers.js)
   // wake the neighbours (further downwind: the air moves ~wind·dt a step)
-  const reach = 1 + Math.ceil((Math.hypot(D.windX, D.windZ) * sim.dt) / (w.ah * AB));
-  dilate(raw, act, bx, by, bz, reach);
+  // (one block every way; downwind, as far as the wind carries the air in a step: not upwind,
+  // up or across, which woke 5³ blocks round every wisp of a campfire's smoke drifting over a
+  // big forest, half its air)
+  const wind = Math.hypot(D.windX, D.windZ);
+  const reach = 1 + Math.ceil((wind * sim.dt) / (w.ah * AB));
+  const down = (c) => (c > 0.1 * wind ? 1 : c < -0.1 * wind ? -1 : 0);
+  dilate(raw, act, bx, by, bz, reach, down(D.windX), down(D.windZ));
   // per air cell, for the air model
   const awake = w.airAwake;
   for (let az = 0; az < anz; az++) {
@@ -155,10 +160,14 @@ export function updateActivity(sim, D) {
   w.asleep = sleeping / NB;
 }
 
-/** act = raw grown by `r` blocks in every direction (separable max filter). */
-function dilate(raw, act, bx, by, bz, r) {
+/**
+ * act = raw grown by one block in every direction, and by `r` downwind (sx, sz: the wind's way
+ * along x and z, -1, 0 or 1) (a separable max filter).
+ */
+function dilate(raw, act, bx, by, bz, r, sx = 0, sz = 0) {
   const tmp = (dilate.tmp && dilate.tmp.length === raw.length ? dilate.tmp : (dilate.tmp = new Uint8Array(raw.length)));
-  const pass = (src, dst, stride, len, n1, s1, n2, s2) => {
+  // (rF: the blocks after an active one along the axis, rB: before it)
+  const pass = (src, dst, stride, len, n1, s1, n2, s2, rF, rB) => {
     for (let b = 0; b < n2; b++)
       for (let a = 0; a < n1; a++) {
         const base = a * s1 + b * s2;
@@ -166,18 +175,18 @@ function dilate(raw, act, bx, by, bz, r) {
         // forward: distance since the last active cell
         for (let k = 0; k < len; k++) {
           if (src[base + k * stride]) last = k;
-          dst[base + k * stride] = k - last <= r ? 1 : 0;
+          dst[base + k * stride] = k - last <= rF ? 1 : 0;
         }
         last = 1e9;
         for (let k = len - 1; k >= 0; k--) {
           if (src[base + k * stride]) last = k;
-          if (last - k <= r) dst[base + k * stride] = 1;
+          if (last - k <= rB) dst[base + k * stride] = 1;
         }
       }
   };
-  pass(raw, tmp, 1, bx, by, bx, bz, bx * by); // along x
-  pass(tmp, act, bx, by, bx, 1, bz, bx * by); // along y
+  pass(raw, tmp, 1, bx, by, bx, bz, bx * by, sx > 0 ? r : 1, sx < 0 ? r : 1); // along x
+  pass(tmp, act, bx, by, bx, 1, bz, bx * by, 1, 1); // along y
   tmp.set(act);
-  pass(tmp, act, bx * by, bz, bx, 1, by, bx); // along z
+  pass(tmp, act, bx * by, bz, bx, 1, by, bx, sz > 0 ? r : 1, sz < 0 ? r : 1); // along z
 }
 
