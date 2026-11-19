@@ -4,7 +4,7 @@ The helicopter, cars, the jet and the spaceship, the luxury SUV, the armour rang
 and gun, its rounds' ballistics and impacts, the rocket truck), the motorcycle and the bicycle, the
 people in a vehicle (getting in round the car, seated at the wheel, a crash: the car crushed, its
 parts torn off, its glass; the people's injuries, thrown out through the windscreen as a ragdoll),
-the frigate (an 18th-century Spanish frigate: her layout, model and drawing), and how the vehicles run on the rigid-body engine. Boats
+the frigate (an 18th-century Spanish frigate: her layout, model and drawing; under sail: her sails, rigging, hull, anchors and guns), and how the vehicles run on the rigid-body engine. Boats
 and ships afloat are in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#floating-archimedes-boats-the-carrier).
 
 ## The helicopter: crew, door guns, fast-rope, and how it comes down
@@ -619,6 +619,145 @@ the ports open, every voxel hidden; the draw-call budget by level, the triangles
 the moving parts' answers (a gun run in by its recoil, a lid shut and open, a sail furled and set
 again, a line, a yard, the capstan, the rudder, an anchor); the anchorage's depth, the boat out
 and back.
+
+## The frigate under sail (src/ship/: sails, rigging, hull, anchors, guns)
+
+Her simulation, on her layout (the contract above): `new Frigate({ x, z, heading, level, sails:
+'set' | 'furled' })` (src/ship/frigateSim.js), stepped `ship.step(dt, { wind: { speed, dir },
+waves, t, level, floor(x, z), eye, hooks })`. In the world every `frigate` prop gets one
+(src/ship/frigateWorld.js `stepFrigates`, in sim/simulation.js after the boats' spray: the
+weather's wind, its sea's waves, the voxel sea bed, the camera's distance), on `world.frigates`
+`[{ pr, ship, level, floor, hooks }]`; her drawing follows it every frame (render/frigateSail.js
+`driveFrigate`, called from `FrigateDrawing.update`).
+
+**The sails** (src/ship/sails.js). Each is a sheet of canvas held at its edges: a square sail's
+head laced to its yard (hoisted to its height, braced round its mast), its clews on their sheets
+at the yardarms below (a course's out to the side), hauled up to the yard by the clewlines and
+buntlines as it is clewed up; a jib's or staysail's luff along its stay (hoisted up it), its clew
+on its sheet; the spanker's head on the gaff, its luff to the mizzen, its clew at the boom's end
+(gaff and boom swing to leeward with it). Near the camera (`LOD.near`, 320 m) a sail is cloth: an
+8 × 8 grid of nodes (position-based dynamics: stretch-stiff, soft in shear; long-range tethers to
+the edges it hangs from so it never stretches out of its cut; each clew on its rope, no farther
+from its sheet's lead than the sheet is eased), stepped at most 30 times a second. The wind on each
+panel: the apparent wind V (the true wind at its height, the log profile over the sea, less the
+ship's motion there, her rolling included) at angle of attack α presses with
+½·ρ·|V|²·A·Cn(α) along the panel's normal (Cn = Cn_max·(1 − e^(−α/0.2)), Cn_max 1.3 square, 1.45
+fore-and-aft) plus a little skin friction; a panel under ~7.5° shakes (a flutter across it). So a
+sail bellies out to leeward (a course or topsail 15–25 % of its width), shakes head to wind (a jib:
+more than a quarter of it not drawing, its middle flapping), and a square sail with the wind on its
+fore side is taken aback: pressed back against the mast (its drive astern). The force on the ship
+is the sum over the panels (the cloth's shape is worked out under 40 % of it, `SAIL.press`: a
+stiffer cloth for its few passes); far off, the same law on one flat panel between the sail's
+corners (a jib weathercocking within its sheet's swing). The yards brace to ±35° (the shrouds and
+stays stop them: `SAIL.braceMax`).
+
+**Rigging under load** (src/ship/rigging.js). Every line's tension from the sails' forces: a square
+sail's sheets ~30 % of its force each, a course's weather tack, its braces holding the yardarms back
+and the yard against its turning moment, its halyard the yard's weight; a jib's lee sheet, halyard
+and stay; the spanker's sheet, outhaul, halyards, lee vang; clewlines and buntlines only while
+hauling. The masts' loads into the standing rigging at their hounds: the weather shrouds (lower and
+topmast) take the sideways pull (F·h/(H·sin θ)), the lee shrouds ease off their setting-up tension,
+the backstays take the drive, the stays a sail aback. Each line is drawn along its leads as they are
+now (on the braced yards, at the clews of the cloth) sagging as a shallow catenary, sag =
+w·L²/(8·T) across the span (gravity in her heeled frame): the weather shrouds taut, the lee ones in a
+curve, an eased sheet in a bight.
+
+**Her hull** (src/ship/hullDynamics.js): six degrees of freedom on Archimedes, her hull's shape
+(`halfBreadth`) cut into ~4,300 cells a metre long, half a metre high, a quarter of the half-breadth
+wide, each pushing up ρ·g·(its submerged volume) under the weather's waves (sim/buoyancy.js
+`waveSpectrum`: the sea render/ocean.js draws). Her mass is what she displaces to her waterline:
+1,530 t. The ballast sets her centre of gravity: KG 4.4 m over the keel, GM 1.6 m (KB 3.3, BM 2.7):
+she rolls in ~8 s, heaves in ~5 s. The water on her: resistance ½·ρ·S·(Cf + Cw(Fn))·u|u| (660 m²
+wetted, the wave-making rising steeply past Fn 0.11); across, her hull and keel as a wing of low
+aspect ratio (lift with leeway, acting ahead of amidships with way on: weather helm) and the
+cross-flow drag; yaw, roll (and the bilges' quadratic drag), pitch and heave damped; the rudder a
+foil at the stern (stalling past ~25°). Added masses 5 % ahead, 80 % across, 90 % heaving. Plus the
+wind on her hull and rig (furled sails, spars), the anchors' cables at the hawse, the guns' recoil.
+Under all plain sail in 12 m/s (the weather's wind at 2 m; ~15 m/s at her yards): a beam reach at
+7.5 kn, heeled 10°, 7.5° leeway, 10° of weather helm; close-hauled at 70° 7 kn but 0.9 kn to
+windward (her leeway), at 60° 5.5 kn and little better, at 40° nothing; running 7.3 kn; head to
+the wind she gathers sternway. In 20 m/s with her topgallants and flying jib in she heels to ~22°
+and rights herself when it drops; in a gale's sea (Hs 3.4 m) she pitches and rolls (under 25°). Her
+hull meets the waves through sim/hullSpray.js (an adapter: her hull as a float's body): spray off
+her bow and sides, slams, her wake, the seas' blows back on her.
+
+**Held to her voxels.** Her voxels (the decks you walk) stay where the place built them, so in the
+world she is held there as if moored fore and aft (`ship.hold`: a soft spring on her place and
+heading, ~25 s): she heaves, rolls, pitches, heels under sail and to the guns, but does not sail off
+from under her decks. `ship.hold = null` frees her (she sails; her drawing goes with her, her voxels
+stay: walking her decks under way is still to come, sim/movingBody.js).
+
+**The anchors** (src/ship/anchors.js). `letGo(anchorId, { scope })`: the bower falls from the
+cathead through the air and the sea (its weight less the water's buoyancy against its drag:
+~4.5 m/s), the cable running out after it through the hawse, the capstan turning backwards with its
+pawls off. It strikes the sea bed (the voxels under it; a puff of sediment), digs in, and the cable
+is veered to the scope asked (or three times the depth and the hawse's height). The cable hangs as a
+catenary (its weight in the water 60 N/m; part of it lying on the bottom; past its length it
+stretches, damped): its pull at the hawse swings her head to the wind and holds her downwind of her
+anchor; the wind veers, she swings to it. An anchor holds 2× its weight on the bottom, up to 8×
+bedded in; pulled harder it drags, and beds itself in as it drags. `weigh(anchorId, rate,
+maxTorque)`: the capstan turned at `rate` (rad/s, the men at its bars) hauls in its drum's girth a
+turn (2.95 m), its pawls clicking eight times a turn, heaving her up to her anchor; the torque it
+needs is the cable's pull at the drum (`capstan.torque`); more than the men give (`maxTorque`) and
+it stands, held by its pawls. Hove short, the anchor breaks out, comes up under the hawse and is
+catted (stowed).
+
+**The guns** (src/ship/guns.js). Each gun: its lid, its run (out against the side, or in by its
+recoil's length), its loading in order: `openPort`, `runIn`, `sponge`, `loadCartridge`, (`loadWad`),
+`loadShot`, `ram`, `runOut` (the lid open), `prime`, `fire(gunId, linstock)`; every step refused
+with its reason when out of order (no loading a foul gun, nothing through a shut port, no firing
+unprimed, run in, or without a lit match held by a crewman within 0.6 m of the vent). Fired: the
+priming flashes at the vent, 0.12 s later the charge: the flash and powder smoke at the muzzle, the
+ball away at 480 m/s (an 8-pounder 450) with her own way on it, and the recoil (the shot's and the
+gases' momentum, 6.9 kN·s: 2.5 m/s for the 2.7 t of gun and carriage) rolling it back on its trucks
+until the breeching takes it up as a stiff damped spring (no more than ~8 cm past its 1.4 m); it is
+left run in, foul. The reaction kicks the ship: one gun heels her 0.04°, a broadside of 13 rocks her
+~0.5°. The ball flies with gravity and drag (Cd of a sphere by its Mach number, ~0.9 at Mach 1.4):
+first graze at ~330 m fired level from the gun deck, 1,550 m at 5° (4,100 m in vacuo), arriving at
+~170 m/s. On the sea: a column of water where it falls in (sim/hullSpray.js `pushSpray`), a skip
+when it strikes at under 7° (it ricochets on, slower, as round shot did). On the voxels: solid shot,
+it breaks through what its energy takes it through (~0.4 MJ a metre of oak, ~1.1 MJ of brick: an
+18-pounder through half a metre of brick wall), the voxels thrown on ahead of it, its dust
+(render/tankFx.js), the strike heard; it stops in what it cannot.
+
+**For the crew** (the controls move at the rate they haul; angles in radians):
+
+| Control | What it does |
+|---|---|
+| `brace(yardId, angle, rate)`, `braceMast(mast, angle, rate)`, `braceAll(angle, rate)` | a yard braced round its mast (+ the port yardarm forward: braced up for the wind from port) |
+| `sheet(sailId, ease, rate)` | a sheet eased (m; 0 home) |
+| `hoist(sailId, fraction, rate)` | a topsail's or topgallant's yard hoisted, a jib up its stay |
+| `loose(sailId, rate)`, `furl(sailId, rate)`, `setFraction(sailId, f, rate)` | set (clewlines, buntlines, brails, downhaul): 0 furled … 1 set |
+| `trim(rate)` | every yard braced for the apparent wind (a sailor's rule) |
+| `helm(angle, rate)`, `steer(heading)` | the rudder (+ to port: the bow turns to port; the wheel follows, `ship.wheel`), or the helmsman holding a heading |
+| `letGo(anchorId, { scope })`, `veer(anchorId, length)`, `weigh(anchorId, rate, maxTorque)` | the anchors and the capstan |
+| `openPort`, `closePort`, `runIn`, `runOut`, `sponge`, `loadCartridge`, `loadWad`, `loadShot`, `ram`, `prime`, `elevate`, `fire(gunId, { lit, by, at })`, `vent(gunId)` | the gun drill (each returns `{ ok }` or `{ ok: false, reason }`) |
+
+State: `ship.state` { speed, knots, heading, course, heel, pitch, leeway, twa, awa, aws, drive,
+side, rudder, wheel, position }; `ship.sails[id]` { set, hoist, ease, F, ce, aoa, luff, backed,
+belly, swing }; `ship.yards[id]` { brace, y }; `ship.tension[lineId]` (N); `ship.anchors[id]`
+{ state: stowed | falling | bottom | hanging, p, out, scope, H, tension, dug, dragging };
+`ship.capstan` { angle, rate, torque, pawls, clicks, stalled }; `ship.guns[id]` { lid, x (m back
+from run out), elevation, loaded, foul, fired, maxRecoil }; `ship.balls`; `ship.fx` (what happened,
+for the drawing and the crew: vent, muzzle, splash, ricochet, strike, letGo, sediment, pawl,
+breakOut, catted). Frames: `ship.toWorld(p)`, `ship.toShip(p)`, `ship.pose()`.
+
+**Cost** (test/frigateSails.test.js, steps of 1/30 s): ~2.5–3 ms a step near the camera (14 cloth
+sails, the hull's 4,300 cells, the rigging's loads), ~0.2–0.3 ms far (flat sails); in the world at
+its 0.2 s steps ~10 ms (the cloth's three sub-steps). The drawing: the sails resampled onto their
+grids every frame near (twice a second far), the lines ten times a second at full detail.
+
+Tests: test/frigateSails.test.js (a sail bellying to leeward, the jib's clew out on its sheet; head
+to wind the jib luffing and flapping, the square sails aback; the drive falling off as she points
+higher; a beam reach at 5–9 kn, close-hauled making ground to windward, running, no way into the
+wind; her heel bounded in 20 m/s and righting; a gale's sea with the spray off her; the rigging's
+tensions and sags; the controls' rates; the helm; the cost), test/frigateAnchor.test.js (the
+catenary; the fall to the bottom, the sediment, the capstan run back, veered, swinging head to wind
+and to a new wind; weighed by the capstan's turns, its clicks, the torque, a crew too weak; dragging
+in a squall), test/frigateGuns.test.js (the drill in order; the flash, the recoil within the
+breeching, 480 m/s, the drag's range; a broadside's roll; splashes and ricochets; a brick wall broken
+by round shot, the splash in the world's sea), test/frigateWorld.test.js (her place in the Fantasy
+world: held to her voxels, the anchor to the voxel bed, a gun heard).
 
 ## Vehicles on the rigid-body engine
 
