@@ -84,6 +84,12 @@ const smooth = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
+/** A light's shadow drawn or not, without changing its castShadow (that would recompile the shaders). */
+function showShadow(l, on) {
+  l.shadow.intensity = on ? 1 : 0;
+  l.shadow.autoUpdate = on;
+}
+
 /** Owns the three.js scene and all renderers of the simulation state. */
 export class View {
   constructor(canvas) {
@@ -202,6 +208,18 @@ export class View {
     this.tea = new TeaRenderer(this.root); // cups of tea and their steam (sim/tea.js)
     this.smithy = new SmithyRenderer(this.root, this.flames); // a smith at his forge, the blade, the bellows, the shop (sim/smithy.js)
     this.enemies = new EnemyRenderer(this.root, this.flames);
+    // (the figures' shaders compiled ahead, for the screen and for the composer's pass: render/enemies.js warmUp)
+    this.enemies.precompile = (obj) => {
+      const R = this.renderer, was = R.getRenderTarget();
+      const jobs = [R.compileAsync(obj, this.camera, this.scene)];
+      const rt = this.composer?.readBuffer;
+      if (rt) {
+        R.setRenderTarget(rt);
+        jobs.push(R.compileAsync(obj, this.camera, this.scene));
+        R.setRenderTarget(was);
+      }
+      return Promise.all(jobs);
+    };
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes
     this.dragons = new DragonRenderer(this.root, this.flames);
     this.dogs = new DogRenderer(this.root); // working dogs: their fur, their gaits (render/dogs.js)
@@ -798,8 +816,13 @@ export class View {
       this.composer.setPixelRatio?.(r);
       this.composer.setSize?.(w, h);
     }
+    // the shadows: off in the settings, really off (once: every lit shader recompiles); stepped down
+    // by the frame time, only no longer drawn (the shadow pass skipped, its darkening at nothing):
+    // a light's castShadow changed at run time recompiled every lit shader in the scene, twice
+    // over with the composer's pass, ~20 s in software just as the frames were slow already
     const shadows = q.level < 2 && !this.forceNoShadows;
-    this.sun.castShadow = shadows;
+    this.sun.castShadow = !this.forceNoShadows;
+    showShadow(this.sun, shadows);
     this.qualityNoShadows = !shadows;
   }
 
@@ -1010,7 +1033,9 @@ export class View {
       const f = Math.max(0, Math.min(1, (o2 - 0.135) / 0.097)); // a torch dims and dies as the oxygen goes
       l.position.set(s.pos[0], s.pos[1] + (s.candle ? 0 : 0.25), s.pos[2]);
       // the nearest two cast shadows (bones, skulls, people in the light of a torch)
-      const shadow = this.torchShadows && !this.qualityNoShadows && k < 2;
+      // (stepped down by the frame time: kept, only not drawn, as the sun's: setQuality)
+      const shadow = this.torchShadows && !this.forceNoShadows && k < 2;
+      showShadow(l, shadow && !this.qualityNoShadows);
       if (l.castShadow !== shadow) {
         l.castShadow = shadow;
         l.shadow.mapSize.set(512, 512);

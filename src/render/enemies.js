@@ -472,11 +472,33 @@ export class EnemyRenderer {
    */
   useOperator(world) {
     if (this.op) return true;
-    if (!this.opLoading && (world?.enemies?.length ?? 0) > 0 && typeof window !== 'undefined' && typeof Worker !== 'undefined') {
+    // (a city: its people will come near; loaded before they do)
+    if (!this.opLoading && ((world?.enemies?.length ?? 0) > 0 || world?.city) && typeof window !== 'undefined' && typeof Worker !== 'undefined') {
       this.opLoading = true;
-      loadOperatorAssets({ lod: 'game' }).then((a) => (this.op = a), () => {});
+      loadOperatorAssets({ lod: 'game' }).then((a) => this.warmUp(a), () => {});
     }
     return false;
+  }
+
+  /**
+   * The figures' shaders compiled before the first is drawn (render/view.js precompile: in the
+   * background where the browser can, KHR_parallel_shader_compile): one figure, made and compiled
+   * off the scene. Their surface is a large shader; in software it took half a minute or more,
+   * and the page stood still in the frame the first one came into view. Until then the people
+   * are drawn as the far ones are (standIns).
+   */
+  async warmUp(A) {
+    if (this.precompile) {
+      try {
+        const f = new OperatorFigure(A, { zones: false, loadout: 'rifle' });
+        f.setOutfit?.({ id: 'civilian', cloth: [0.4, 0.4, 0.4], mix: 1 });
+        await this.precompile(f.group);
+        f.dispose();
+      } catch {
+        // (compiled when first drawn, then)
+      }
+    }
+    this.op = A;
   }
 
   updateOperators(world, time) {
@@ -763,6 +785,11 @@ export class EnemyRenderer {
   update(world, time) {
     const list = world?.enemies ?? [];
     if (world && this.useOperator(world)) return this.updateOperators(world, time);
+    if (this.opLoading && world?.city && list.length) {
+      // (a city's figures on their way: its people stand in as the far crowd does meanwhile)
+      for (const f of this.figures) f.g.visible = false;
+      return this.standIns(list, time);
+    }
     while (this.figures.length < list.length) this.figures.push(this.figure());
     this.figures.forEach((f, k) => {
       const e = list[k];
