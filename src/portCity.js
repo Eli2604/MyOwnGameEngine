@@ -1,6 +1,8 @@
 import { defaultWeather } from './sim/weather.js';
 import { cityPlace as buildCity } from './city/cityPlace.js';
-import { SEA_Y, LAND, HARBOUR, HIGHWAY, CITY, QUAY_Z, CITY_ENTRY, ROAD_Z, HW, CROSS, SLIP, BLOCKS, GATE_X, TRACKS } from './models/portCoast.js';
+import { SEA_Y, LAND, HARBOUR, HIGHWAY, CITY, CITY2, RAILWAY, QUAY_Z, CITY_ENTRY, ROAD_Z, HW, CROSS, SLIP, BLOCKS, GATE_X, TRACKS } from './models/portCoast.js';
+import { STATIONS, TRACK_Z } from './rail/line.js';
+import { STATION, CROSSING } from './rail/plan.js';
 
 /**
  * The Port city world (scenarios.js `portCity`; ?scenario=harbour, highway, city open it at that
@@ -131,6 +133,24 @@ function highwayPlace() {
  */
 const cityBuilder = () => buildCity;
 export const CITY_SEED = 7;
+/** Eastgate: the second city, along the coast east of the railway; its centre by its station. */
+export const CITY2_SEED = 31;
+export const CITY2_NAME = 'Eastgate';
+
+/**
+ * The railway in a place (models/rail.js, src/rail/line.js): its tracks and overhead line; in a
+ * city its station (the platforms, the canopy, the building, the footbridge), at a voxel's middle
+ * of the place's corner (the models work in the place's frame).
+ */
+const railAt = (type, params = {}) => ({ type, params, x: 0.5, z: 0.5, y: 0 });
+/** The signpost along the line at a city's edge (its frame: the lawn south of the trough). */
+const lineSign = (P, key) => {
+  const C = STATIONS[key];
+  const east = C.plan.from === 'e';
+  const x = east ? P.size[0] - 4 : 4;
+  const z = STATION.platS[1] + 4;
+  return { type: 'signpost', params: { to: 'railway', label: east ? `Along the line: east to ${CITY2_NAME} (the railway)` : 'Along the line: west to the Port city (the railway)', arriveX: east ? -1.6 : 1.6, arriveZ: 0, arriveYaw: east ? 180 : 0 }, x, z, y: 'auto' };
+};
 
 /** The city: its ground and waterfront, the highway's end; in it what the city builder makes. */
 function cityPlace() {
@@ -138,7 +158,7 @@ function cityPlace() {
   const build = cityBuilder();
   let built = null;
   try {
-    built = build?.({ seed: CITY_SEED, size: [P.size[0], P.size[2]], origin: P.origin.slice(), entry: { p: CITY_ENTRY.slice() }, h: P.h }) ?? null;
+    built = build?.({ seed: CITY_SEED, size: [P.size[0], P.size[2]], origin: P.origin.slice(), entry: { p: CITY_ENTRY.slice() }, h: P.h, rail: { from: 'e', name: STATIONS.city.name } }) ?? null;
   } catch (e) {
     console.warn('cityPlace:', e);
   }
@@ -152,6 +172,8 @@ function cityPlace() {
     world: { size: P.size.slice(), h: P.h, ground: 'soil', ...(built?.world ?? {}) },
     view: { camera: [0, 140, 280], walk: true },
     proxy: { color: '#9a8f80', height: 18, fill: 0.6, sea: SEA_Y - P.origin[1] },
+    // its station (src/rail/line.js STATIONS.city): the layout's, for its life (layout.stations)
+    station: STATIONS.city.name,
     // its life (src/city/life.js: residents, traffic), when the builder gives it: { layout, residents, cars, seed }
     ...(built?.city || built?.layout ? { city: built.city ?? { layout: built.layout, residents: 300, cars: 90, seed: CITY_SEED } } : {}),
     objects: [
@@ -159,6 +181,65 @@ function cityPlace() {
       ...(built?.objects ?? []),
       // where the highway comes in: back out along it
       sign(P, [P.origin[0] + 3, P.origin[2] + CITY_ENTRY[1] - 15], 'highway', 'Road: the highway, west to the harbour', [1.6, 0], 0),
+      // the railway: its tracks, the station on the north edge, a train standing at platform 2; the way along the line
+      ...(built ? [railAt('railTrack', { place: 'city' }), railAt('railStation', { city: 'city' }), railAt('railTrain', { track: 'A@city', head: 78, cars: 3, doors: 'left' }), lineSign(P, 'city')] : []),
+    ],
+  };
+}
+
+/**
+ * The railway between the cities (src/rail/plan.js, line.js): a long, narrow place round the
+ * double-track electric line from the city's east edge to Eastgate's west edge: the polder, up
+ * on an embankment over the river (a truss bridge), through a cutting in the low ridge; the lane
+ * across it at the level crossing (half barriers, lights); the masts and wires of the overhead
+ * line, signals, fences. A metre's voxels and the track drawn instanced: cheap.
+ */
+function railwayPlace() {
+  const P = RAILWAY;
+  const zc = (TRACK_Z.A + TRACK_Z.B) / 2;
+  return {
+    name: 'Railway: the line to Eastgate',
+    label: 'Railway (to Eastgate)',
+    group: PORT_GROUP,
+    origin: P.origin.slice(),
+    world: { size: P.size.slice(), h: P.h, ground: 'none' },
+    view: { camera: [60, 30, 75], walk: true },
+    proxy: { color: '#6f6a5c', height: 4, fill: 0.35, sea: SEA_Y - P.origin[1] },
+    objects: [
+      landOf(P),
+      railAt('railTrack', { place: 'railway' }),
+      railAt('railBridge'),
+      railAt('levelCrossing'),
+      // the ways on along the line, at its ends (south of the tracks, inside the fence)
+      sign(P, [P.origin[0] + 3, zc + 9], 'city', 'Along the line: west to the Port city (its station)', [1.6, 0], 0),
+      sign(P, [P.origin[0] + P.size[0] - 3, zc + 9], 'city2', `Along the line: east to ${CITY2_NAME} (its station)`, [-1.6, 0], 180),
+    ],
+  };
+}
+
+/** Eastgate: a second city (another seed, its centre district by the station), its station on its north edge, the line in from the west. */
+function city2Place() {
+  const P = CITY2;
+  let built = null;
+  try {
+    built = cityBuilder()({ seed: CITY2_SEED, size: [P.size[0], P.size[2]], origin: P.origin.slice(), h: P.h, keyPrefix: 'eastgate-', rail: { from: 'w', name: STATIONS.city2.name }, centre: [STATIONS.city2.plan.mid, 100] });
+  } catch (e) {
+    console.warn('city2Place:', e);
+  }
+  return {
+    name: built ? CITY2_NAME : `${CITY2_NAME} (not built)`,
+    label: CITY2_NAME,
+    group: PORT_GROUP,
+    origin: P.origin.slice(),
+    world: { size: P.size.slice(), h: P.h, ground: 'soil', ...(built?.world ?? {}) },
+    view: { camera: [60, 60, 120], walk: true },
+    proxy: { color: '#a08c78', height: 16, fill: 0.6, sea: SEA_Y - P.origin[1] },
+    station: STATIONS.city2.name,
+    ...(built?.layout ? { city: { layout: built.layout, residents: 220, cars: 60, seed: CITY2_SEED } } : {}),
+    objects: [
+      { ...landOf(P), params: { ...landOf(P).params, seaOnly: true } },
+      ...(built?.objects ?? []),
+      ...(built ? [railAt('railTrack', { place: 'city2' }), railAt('railStation', { city: 'city2' }), lineSign(P, 'city2')] : []),
     ],
   };
 }
@@ -190,6 +271,8 @@ export function portCityWorld() {
       harbour: harbourPlace(),
       highway: highwayPlace(),
       city: cityPlace(),
+      railway: railwayPlace(),
+      city2: city2Place(),
     },
   };
 }
