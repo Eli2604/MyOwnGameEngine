@@ -1,0 +1,383 @@
+/**
+ * Smooth meshing of the voxel world's solids (pure: no three.js; tested in node).
+ *
+ * The voxels' centres are samples, solid or empty; every cell of 2×2×2 samples that is partly
+ * solid gets one vertex, and every pair of neighbouring samples one solid and one empty becomes a
+ * quad between the four cells round their edge (surface nets: closed, no cracks between chunks,
+ * the topology the voxels' own). Where the vertex goes depends on the material (sharp: 0..1):
+ *
+ *  - smooth (soil, sand, grass, rock): the surface of a density blurred over 5³ voxels (the
+ *    voxels' steps become slopes); its normal the density's gradient, so even what is left of a
+ *    terrace shades as a slope;
+ *  - sharp (masonry, timber, roofs): dual contouring. Each edge the surface crosses gives a plane
+ *    (its midpoint, the normal of a density blurred over 3³, snapped to the axis when it is within
+ *    ~20° of one) and the vertex is the point nearest all of them (a least-squares fit, held in its
+ *    cell): a wall's corner stays a corner, a ridge a ridge, while a staircase of voxels along a
+ *    roof's slope becomes its plane. Normals split where faces meet at more than ~35°.
+ *
+ * A vertex between the two is a mix of both positions. Per vertex also: its cell (the colouring
+ * looks up the voxels round it), its material (the most common among its solid samples) and an
+ * ambient occlusion (how much solid is just outside the surface there: corners, crevices).
+ *
+ * meshChunk(sample, box, opts) -> { pos, nrm, sharp, ao, mat, cell, idx } or null (nothing there)
+ *   sample(x, y, z) -> material id at a sample (0 empty); called with a margin of 4 round the box
+ *   box [x0, y0, z0, x1, y1, z1]: the samples whose +x/+y/+z edges this chunk owns
+ *   opts.sharpOf(mat) -> 0..1, opts.h: metres per sample, opts.step: samples are step voxels apart
+ *   (a coarser mesh far off: positions in metres = sample coords × step × h)
+ * expandMesh(m) -> flat triangles (three corners each, no sharing): per corner its vertex, normal
+ *   (smooth or split by angle) and the triangle's three materials (for blending between them).
+ */
+
+const M = 4; // margin round the box (the 5³ blur, its gradient, the occlusion probe)
+
+export function meshChunk(sample, box, opts = {}) {
+  const [x0, y0, z0, x1, y1, z1] = box;
+  const sharpOf = opts.sharpOf ?? (() => 0);
+  const h = (opts.h ?? 1) * (opts.step ?? 1);
+  const gx0 = x0 - M, gy0 = y0 - M, gz0 = z0 - M;
+  const nx = x1 - x0 + 2 * M + 1, ny = y1 - y0 + 2 * M + 1, nz = z1 - z0 + 2 * M + 1;
+  const nxy = nx * ny;
+  const NN = nxy * nz;
+  const mat = new Uint16Array(NN);
+  const occ = new Float32Array(NN);
+  let any = 0;
+  for (let z = 0; z < nz; z++)
+    for (let y = 0; y < ny; y++)
+      for (let x = 0; x < nx; x++) {
+        const m = sample(gx0 + x, gy0 + y, gz0 + z);
+        const i = x + nx * (y + ny * z);
+        mat[i] = m;
+        if (m) {
+          occ[i] = 1;
+          any++;
+        }
+      }
+  if (!any || any === NN) return null;
+  const B3 = boxBlur(occ, nx, ny, nz, 1);
+  const B5 = boxBlur(occ, nx, ny, nz, 2);
+  const L = (gx, gy, gz) => gx - gx0 + nx * (gy - gy0 + ny * (gz - gz0));
+  const solid = (gx, gy, gz) => occ[L(gx, gy, gz)] > 0;
+
+  // trilinear sample of a field at a point in sample coordinates
+  const tri = (F, px, py, pz) => {
+    let fx = px - gx0, fy = py - gy0, fz = pz - gz0;
+    fx = Math.max(0, Math.min(nx - 1.001, fx));
+    fy = Math.max(0, Math.min(ny - 1.001, fy));
+    fz = Math.max(0, Math.min(nz - 1.001, fz));
+    const ix = Math.floor(fx), iy = Math.floor(fy), iz = Math.floor(fz);
+    const tx = fx - ix, ty = fy - iy, tz = fz - iz;
+    const i = ix + nx * (iy + ny * iz);
+    const c00 = F[i] + (F[i + 1] - F[i]) * tx;
+    const c10 = F[i + nx] + (F[i + nx + 1] - F[i + nx]) * tx;
+    const c01 = F[i + nxy] + (F[i + nxy + 1] - F[i + nxy]) * tx;
+    const c11 = F[i + nxy + nx] + (F[i + nxy + nx + 1] - F[i + nxy + nx]) * tx;
+    const c0 = c00 + (c10 - c00) * ty;
+    const c1 = c01 + (c11 - c01) * ty;
+    return c0 + (c1 - c0) * tz;
+  };
+  // the outward normal (down the density) at a point
+  const grad = (F, px, py, pz, out) => {
+    out[0] = tri(F, px - 0.5, py, pz) - tri(F, px + 0.5, py, pz);
+    out[1] = tri(F, px, py - 0.5, pz) - tri(F, px, py + 0.5, pz);
+    out[2] = tri(F, px, py, pz - 0.5) - tri(F, px, py, pz + 0.5);
+    const l = Math.hypot(out[0], out[1], out[2]);
+    if (l > 1e-6) {
+      out[0] /= l;
+      out[1] /= l;
+      out[2] /= l;
+      return true;
+    }
+    return false;
+  };
+
+  // is the crossing from solid sample s to its empty neighbour s+d on a face, or a box's edge or
+  // corner? Every sideways neighbour pair is flat (solid beside solid, empty beside empty) or
+  // convex (both empty): nothing solid stands beyond it as on a step
+  const boxy = (sx, sy, sz, dx, dy, dz) => {
+    for (let a = 0; a < 3; a++) {
+      if ((a === 0 && dx) || (a === 1 && dy) || (a === 2 && dz)) continue;
+      for (const sg of [-1, 1]) {
+        const ox = a === 0 ? sg : 0, oy = a === 1 ? sg : 0, oz = a === 2 ? sg : 0;
+        if (solid(sx + dx + ox, sy + dy + oy, sz + dz + oz)) return false;
+      }
+    }
+    return true;
+  };
+  // cells: [x0-1, x1-1] × ...; their vertex ids cached
+  const cx0 = x0 - 1, cy0 = y0 - 1, cz0 = z0 - 1;
+  const cnx = x1 - x0 + 1, cny = y1 - y0 + 1, cnz = z1 - z0 + 1;
+  const cache = new Int32Array(cnx * cny * cnz).fill(-1);
+  const pos = [];
+  const nrm = [];
+  const shp = [];
+  const aoA = [];
+  const vmat = [];
+  const cells = [];
+  const g = [0, 0, 0];
+  const cnt = new Map();
+  const vert = (cx, cy, cz) => {
+    const key = cx - cx0 + cnx * (cy - cy0 + cny * (cz - cz0));
+    const c = cache[key];
+    if (c !== -1) return c;
+    let mask = 0;
+    for (let k = 0; k < 8; k++) if (solid(cx + (k & 1), cy + ((k >> 1) & 1), cz + ((k >> 2) & 1))) mask |= 1 << k;
+    if (mask === 0 || mask === 255) {
+      cache[key] = -2;
+      return -2;
+    }
+    // the cell's material: the most common of its solid samples; its sharpness
+    cnt.clear();
+    let best = 0;
+    let bestN = 0;
+    for (let k = 0; k < 8; k++) {
+      if (!((mask >> k) & 1)) continue;
+      const m = mat[L(cx + (k & 1), cy + ((k >> 1) & 1), cz + ((k >> 2) & 1))];
+      const n = (cnt.get(m) ?? 0) + 1;
+      cnt.set(m, n);
+      if (n > bestN) {
+        bestN = n;
+        best = m;
+      }
+    }
+    const s = Math.max(0, Math.min(1, sharpOf(best)));
+    // smooth: the mean of the crossings of the 5³ density on the cell's edges
+    let ax = 0, ay = 0, az = 0, an = 0;
+    // sharp: the planes at the crossings' midpoints (normals of the 3³ density)
+    let a00 = 0, a01 = 0, a02 = 0, a11 = 0, a12 = 0, a22 = 0, b0 = 0, b1 = 0, b2 = 0;
+    let mx = 0, my = 0, mz = 0;
+    for (let k = 0; k < 8; k++)
+      for (let b = 0; b < 3; b++) {
+        const j = k | (1 << b);
+        if (j === k) continue;
+        const sk = (mask >> k) & 1;
+        if (sk === ((mask >> j) & 1)) continue;
+        const kx = cx + (k & 1), ky = cy + ((k >> 1) & 1), kz = cz + ((k >> 2) & 1);
+        const jx = cx + (j & 1), jy = cy + ((j >> 1) & 1), jz = cz + ((j >> 2) & 1);
+        // (from the solid end to the empty one)
+        const [sx, sy, sz, ex, ey, ez] = sk ? [kx, ky, kz, jx, jy, jz] : [jx, jy, jz, kx, ky, kz];
+        const bs = B5[L(sx, sy, sz)], be = B5[L(ex, ey, ez)];
+        let t = 0.5;
+        if (bs > 0.5 && be < 0.5) t = Math.max(0.08, Math.min(0.92, (bs - 0.5) / (bs - be)));
+        ax += sx + (ex - sx) * t;
+        ay += sy + (ey - sy) * t;
+        az += sz + (ez - sz) * t;
+        an++;
+        const px = (sx + ex) / 2, py = (sy + ey) / 2, pz = (sz + ez) / 2;
+        mx += px;
+        my += py;
+        mz += pz;
+        if (s > 0) {
+          // (a face, or the edge or corner of a box: its axis; a staircase: the blurred density's slope)
+          if (boxy(sx, sy, sz, ex - sx, ey - sy, ez - sz) || !grad(B3, px, py, pz, g)) {
+            g[0] = ex - sx;
+            g[1] = ey - sy;
+            g[2] = ez - sz;
+          } else snapAxis(g);
+          const d = g[0] * px + g[1] * py + g[2] * pz;
+          a00 += g[0] * g[0];
+          a01 += g[0] * g[1];
+          a02 += g[0] * g[2];
+          a11 += g[1] * g[1];
+          a12 += g[1] * g[2];
+          a22 += g[2] * g[2];
+          b0 += g[0] * d;
+          b1 += g[1] * d;
+          b2 += g[2] * d;
+        }
+      }
+    let vx = ax / an, vy = ay / an, vz = az / an;
+    if (s > 0) {
+      mx /= an;
+      my /= an;
+      mz /= an;
+      // (solved about the mass point, pulled to it a little: a flat face's vertex stays central)
+      const lam = 0.05 * an;
+      const r0 = b0 - (a00 * mx + a01 * my + a02 * mz);
+      const r1 = b1 - (a01 * mx + a11 * my + a12 * mz);
+      const r2 = b2 - (a02 * mx + a12 * my + a22 * mz);
+      const d = solve3(a00 + lam, a01, a02, a11 + lam, a12, a22 + lam, r0, r1, r2);
+      let qx = mx + d[0], qy = my + d[1], qz = mz + d[2];
+      qx = Math.max(cx + 0.02, Math.min(cx + 0.98, qx));
+      qy = Math.max(cy + 0.02, Math.min(cy + 0.98, qy));
+      qz = Math.max(cz + 0.02, Math.min(cz + 0.98, qz));
+      vx += (qx - vx) * s;
+      vy += (qy - vy) * s;
+      vz += (qz - vz) * s;
+    }
+    const id = pos.length / 3;
+    // (positions: sample i sits at the centre of voxel i, (i + 0.5) voxels from the origin)
+    pos.push((vx + 0.5) * h, (vy + 0.5) * h, (vz + 0.5) * h);
+    if (!grad(B5, vx, vy, vz, g)) grad(B3, vx, vy, vz, g);
+    nrm.push(g[0], g[1], g[2]);
+    shp.push(s);
+    // occlusion: the density a voxel and a half out along the normal (0.25 or so on an open
+    // flat face; more in a corner or a crevice)
+    const o = tri(B5, vx + g[0] * 1.5, vy + g[1] * 1.5, vz + g[2] * 1.5);
+    aoA.push(Math.max(0, Math.min(1, 1 - (o - 0.18) * 2.2)));
+    vmat.push(best);
+    cells.push(cx, cy, cz);
+    cache[key] = id;
+    return id;
+  };
+  const idx = [];
+  const quad = (a, b, c, d, flip) => {
+    if (a < 0 || b < 0 || c < 0 || d < 0) return;
+    // (split along the shorter diagonal: the smoother of the two)
+    const d02 = dist2(pos, a, c), d13 = dist2(pos, b, d);
+    if (d02 <= d13) {
+      if (flip) idx.push(a, c, b, a, d, c);
+      else idx.push(a, b, c, a, c, d);
+    } else if (flip) idx.push(a, d, b, b, d, c);
+    else idx.push(a, b, d, b, c, d);
+  };
+  for (let z = z0; z < z1; z++)
+    for (let y = y0; y < y1; y++)
+      for (let x = x0; x < x1; x++) {
+        const s = solid(x, y, z);
+        if (s !== solid(x + 1, y, z)) quad(vert(x, y - 1, z - 1), vert(x, y, z - 1), vert(x, y, z), vert(x, y - 1, z), !s);
+        if (s !== solid(x, y + 1, z)) quad(vert(x - 1, y, z - 1), vert(x - 1, y, z), vert(x, y, z), vert(x, y, z - 1), !s);
+        if (s !== solid(x, y, z + 1)) quad(vert(x - 1, y - 1, z), vert(x, y - 1, z), vert(x, y, z), vert(x - 1, y, z), !s);
+      }
+  if (!idx.length) return null;
+  return {
+    pos: Float32Array.from(pos),
+    nrm: Float32Array.from(nrm),
+    sharp: Float32Array.from(shp),
+    ao: Float32Array.from(aoA),
+    mat: Uint16Array.from(vmat),
+    cell: Int32Array.from(cells),
+    idx: Uint32Array.from(idx),
+  };
+}
+
+const dist2 = (p, a, b) => (p[a * 3] - p[b * 3]) ** 2 + (p[a * 3 + 1] - p[b * 3 + 1]) ** 2 + (p[a * 3 + 2] - p[b * 3 + 2]) ** 2;
+
+/** A normal within ~20° of an axis put on it (a wall's face stays flat to its corner). */
+function snapAxis(g) {
+  const ax = Math.abs(g[0]), ay = Math.abs(g[1]), az = Math.abs(g[2]);
+  const m = Math.max(ax, ay, az);
+  if (m < 0.94) return;
+  if (m === ax) g.splice(0, 3, Math.sign(g[0]), 0, 0);
+  else if (m === ay) g.splice(0, 3, 0, Math.sign(g[1]), 0);
+  else g.splice(0, 3, 0, 0, Math.sign(g[2]));
+}
+
+/** The symmetric 3×3 system [a00 a01 a02; a01 a11 a12; a02 a12 a22] x = b (Cramer). */
+function solve3(a00, a01, a02, a11, a12, a22, b0, b1, b2) {
+  const c00 = a11 * a22 - a12 * a12;
+  const c01 = a02 * a12 - a01 * a22;
+  const c02 = a01 * a12 - a02 * a11;
+  const det = a00 * c00 + a01 * c01 + a02 * c02;
+  if (Math.abs(det) < 1e-9) return [0, 0, 0];
+  const c11 = a00 * a22 - a02 * a02;
+  const c12 = a01 * a02 - a00 * a12;
+  const c22 = a00 * a11 - a01 * a01;
+  return [(c00 * b0 + c01 * b1 + c02 * b2) / det, (c01 * b0 + c11 * b1 + c12 * b2) / det, (c02 * b0 + c12 * b1 + c22 * b2) / det];
+}
+
+/** Box blur over (2r+1)³, separable, clamped at the borders. */
+export function boxBlur(src, nx, ny, nz, r) {
+  let a = Float32Array.from(src);
+  let b = new Float32Array(src.length);
+  const w = 1 / (2 * r + 1);
+  const pass = (stride, n, count, outer) => {
+    // run along one axis: for every line (outer index -> its start), a moving sum
+    for (const start of outer()) {
+      let s = 0;
+      for (let k = -r; k <= r; k++) s += a[start + Math.max(0, Math.min(n - 1, k)) * stride];
+      for (let i = 0; i < n; i++) {
+        b[start + i * stride] = s * w;
+        s += a[start + Math.min(n - 1, i + r + 1) * stride] - a[start + Math.max(0, i - r) * stride];
+      }
+    }
+    [a, b] = [b, a];
+  };
+  const nxy = nx * ny;
+  pass(1, nx, 0, function* () {
+    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) yield nx * (y + ny * z);
+  });
+  pass(nx, ny, 0, function* () {
+    for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) yield x + nxy * z;
+  });
+  pass(nxy, nz, 0, function* () {
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) yield x + nx * y;
+  });
+  return a;
+}
+
+const COS_SPLIT = Math.cos((35 * Math.PI) / 180);
+/**
+ * Flat triangles from a mesh: per corner (3 per triangle) its vertex (vert), position, normal and
+ * the triangle's three materials (mats: the same three on each of its corners) with the corner's
+ * place among them (corner 0, 1, 2). A sharp vertex's normal is the mean of the faces round it
+ * within 35° of this face's (a crease); a smooth one's the density's.
+ */
+export function expandMesh(m) {
+  const { pos, nrm, sharp, idx, mat } = m;
+  const nt = idx.length / 3;
+  const nv = pos.length / 3;
+  const fn = new Float32Array(nt * 3);
+  const fa = new Float32Array(nt);
+  for (let t = 0; t < nt; t++) {
+    const a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2];
+    const vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    const l = Math.hypot(x, y, z);
+    fa[t] = l;
+    if (l > 0) {
+      x /= l;
+      y /= l;
+      z /= l;
+    }
+    fn[t * 3] = x;
+    fn[t * 3 + 1] = y;
+    fn[t * 3 + 2] = z;
+  }
+  // the triangles round each vertex
+  const start = new Int32Array(nv + 1);
+  for (let k = 0; k < idx.length; k++) start[idx[k] + 1]++;
+  for (let v = 0; v < nv; v++) start[v + 1] += start[v];
+  const fill = start.slice(0, nv);
+  const ring = new Int32Array(idx.length);
+  for (let k = 0; k < idx.length; k++) ring[fill[idx[k]]++] = (k / 3) | 0;
+  const n = nt * 3;
+  const out = { count: n, vert: new Uint32Array(n), position: new Float32Array(n * 3), normal: new Float32Array(n * 3), mats: new Uint16Array(n * 3), corner: new Uint8Array(n) };
+  for (let t = 0; t < nt; t++)
+    for (let e = 0; e < 3; e++) {
+      const k = t * 3 + e;
+      const v = idx[k];
+      out.vert[k] = v;
+      out.corner[k] = e;
+      out.position[k * 3] = pos[v * 3];
+      out.position[k * 3 + 1] = pos[v * 3 + 1];
+      out.position[k * 3 + 2] = pos[v * 3 + 2];
+      for (let q = 0; q < 3; q++) out.mats[k * 3 + q] = mat[idx[t * 3 + q]];
+      let x, y, z;
+      if (sharp[v] > 0.5) {
+        x = y = z = 0;
+        for (let r = start[v]; r < start[v + 1]; r++) {
+          const f = ring[r];
+          if (fn[f * 3] * fn[t * 3] + fn[f * 3 + 1] * fn[t * 3 + 1] + fn[f * 3 + 2] * fn[t * 3 + 2] < COS_SPLIT) continue;
+          x += fn[f * 3] * fa[f];
+          y += fn[f * 3 + 1] * fa[f];
+          z += fn[f * 3 + 2] * fa[f];
+        }
+      } else {
+        x = nrm[v * 3];
+        y = nrm[v * 3 + 1];
+        z = nrm[v * 3 + 2];
+        // (a density normal facing away from the face: the face's own)
+        if (x * fn[t * 3] + y * fn[t * 3 + 1] + z * fn[t * 3 + 2] < 0.2) {
+          x = fn[t * 3];
+          y = fn[t * 3 + 1];
+          z = fn[t * 3 + 2];
+        }
+      }
+      const l = Math.hypot(x, y, z) || 1;
+      out.normal[k * 3] = x / l;
+      out.normal[k * 3 + 1] = y / l;
+      out.normal[k * 3 + 2] = z / l;
+    }
+  return out;
+}

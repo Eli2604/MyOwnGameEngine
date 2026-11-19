@@ -1,0 +1,164 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
+import { Pass } from 'three/addons/postprocessing/Pass.js';
+
+/**
+ * The frame's post-processing (render/view.js; Graphics › Quality, render/quality.js):
+ *
+ *   scene     drawn into a half-float target (linear, HDR: a fire, the sun on metal can be > 1)
+ *   overlay   the flames, sparks and spray (the view's overlay scene) over it: before the bloom,
+ *             so fire glows. Right after the scene they test the scene's own depth buffer; after
+ *             the ambient occlusion (its pass swaps the targets) they test GTAO's depth texture
+ *   ao        GTAO: the light that reaches a crevice, a corner, under the eaves is less
+ *   bloom     what is brighter than white bleeds light round it (UnrealBloom, from the HDR)
+ *   output    tone mapping (the renderer's: ACES filmic) and sRGB
+ *   grade     a gentle grade: contrast, saturation, warm lights against cool shadows, a vignette
+ *   aa        SMAA or FXAA (the canvas's own multisampling does not reach into the targets)
+ *
+ * Passes are switched on and off (pass.enabled) and never added or removed: no shader of the
+ * scene compiles again for a change of quality.
+ */
+export class PostFX {
+  constructor(renderer, scene, camera, overlay) {
+    this.renderer = renderer;
+    this.scene = scene;
+    this.camera = camera;
+    this.overlayScene = overlay;
+    const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+    const rt = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, depthBuffer: true });
+    const composer = new EffectComposer(renderer, rt);
+    this.composer = composer;
+    this.renderPass = new RenderPass(scene, camera);
+    composer.addPass(this.renderPass);
+    // the overlay straight after the scene (its depth buffer) when there is no AO
+    this.overlayEarly = new OverlayPass(this, false);
+    composer.addPass(this.overlayEarly);
+    const ao = new GTAOPass(scene, camera, size.x, size.y);
+    ao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.5, thickness: 1.2, distanceFallOff: 1, scale: 1.25, samples: 12 });
+    ao.blendIntensity = 0.85;
+    // flames, glows and other see-through billboards are no surfaces: keep them out of the AO
+    ao.overrideVisibility = function () {
+      const cache = this._visibilityCache;
+      this.scene.traverse((o) => {
+        cache.set(o, o.visible);
+        if (o.isPoints || o.isLine || o.isSprite || o.userData.noAO) o.visible = false;
+      });
+    };
+    this.ao = ao;
+    composer.addPass(ao);
+    this.overlayLate = new OverlayPass(this, true);
+    composer.addPass(this.overlayLate);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.55, 1.05);
+    composer.addPass(this.bloom);
+    composer.addPass(new OutputPass());
+    this.grade = new ShaderPass(GRADE);
+    composer.addPass(this.grade);
+    this.smaa = new SMAAPass(size.x, size.y);
+    composer.addPass(this.smaa);
+    this.fxaa = new ShaderPass(FXAAShader);
+    composer.addPass(this.fxaa);
+    this.beforeOverlay = null; // (view: the flames' depth uniforms)
+    this.configure({ ao: true, bloom: true, aa: 'smaa', grade: true, aoSamples: 12 });
+  }
+
+  configure(p) {
+    this.ao.enabled = !!p.ao;
+    if (p.ao && p.aoSamples && this.aoSamples !== p.aoSamples) {
+      this.ao.updateGtaoMaterial({ samples: p.aoSamples });
+      this.aoSamples = p.aoSamples;
+    }
+    this.overlayEarly.enabled = !p.ao;
+    this.overlayLate.enabled = !!p.ao;
+    this.bloom.enabled = !!p.bloom;
+    this.grade.enabled = !!p.grade;
+    this.smaa.enabled = p.aa === 'smaa';
+    this.fxaa.enabled = p.aa === 'fxaa';
+  }
+
+  setSize(w, h, pixelRatio) {
+    this.composer.setPixelRatio(pixelRatio);
+    this.composer.setSize(w, h);
+    const W = Math.round(w * pixelRatio), H = Math.round(h * pixelRatio);
+    this.fxaa.material.uniforms.resolution.value.set(1 / W, 1 / H);
+    this.grade.material.uniforms.uAspect.value = W / Math.max(1, H);
+  }
+
+  render() {
+    this.composer.render();
+  }
+}
+
+/** The view's overlay scene (flames, sparks, spray) drawn into the frame being built. */
+class OverlayPass extends Pass {
+  constructor(post, late) {
+    super();
+    this.post = post;
+    this.late = late;
+    this.needsSwap = false;
+  }
+
+  render(renderer, writeBuffer, readBuffer) {
+    const P = this.post;
+    // (after the AO the target holds no depth of the scene: GTAO's own depth texture, the hardware test off)
+    const depth = this.late ? P.ao.depthTexture : null;
+    P.beforeOverlay?.(depth);
+    const mats = [];
+    if (this.late)
+      P.overlayScene.traverse((o) => {
+        if (o.material && o.material.depthTest) {
+          mats.push(o.material);
+          o.material.depthTest = false;
+        }
+      });
+    const auto = renderer.autoClear;
+    renderer.autoClear = false;
+    renderer.setRenderTarget(readBuffer);
+    renderer.render(P.overlayScene, P.camera);
+    renderer.autoClear = auto;
+    for (const m of mats) m.depthTest = true;
+  }
+}
+
+/** The grade, in display space (after tone mapping). */
+const GRADE = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uContrast: { value: 1.06 },
+    uSaturation: { value: 1.08 },
+    uWarm: { value: new THREE.Vector3(1.02, 1.0, 0.97) },
+    uCool: { value: new THREE.Vector3(0.97, 0.99, 1.03) },
+    uVignette: { value: 0.22 },
+    uAspect: { value: 16 / 9 },
+  },
+  vertexShader: /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */ `
+uniform sampler2D tDiffuse;
+uniform float uContrast, uSaturation, uVignette, uAspect;
+uniform vec3 uWarm, uCool;
+varying vec2 vUv;
+void main() {
+  vec4 c = texture2D(tDiffuse, vUv);
+  vec3 col = c.rgb;
+  float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  // split toning: the lights a touch warm, the shadows a touch cool
+  col *= mix(uCool, uWarm, smoothstep(0.15, 0.75, l));
+  // contrast round the middle grey, a gentle S
+  col = clamp((col - 0.5) * uContrast + 0.5, 0.0, 1.0);
+  col = mix(col, col * col * (3.0 - 2.0 * col), 0.15);
+  l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = mix(vec3(l), col, uSaturation);
+  // the vignette
+  vec2 d = (vUv - 0.5) * vec2(uAspect, 1.0);
+  col *= 1.0 - uVignette * smoothstep(0.35, 1.05, length(d));
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a);
+}`,
+};

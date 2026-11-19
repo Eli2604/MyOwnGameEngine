@@ -1776,7 +1776,8 @@ export class Walkthrough {
     const swimK = this.swimAb ? (this.swimAb.cls === 'swims' ? Math.min(1.25, Math.max(0.5, this.swimAb.speed / 0.6)) : this.swimAb.cls === 'struggles' ? 0.45 : 0.15) : 1;
     // (under water with fins on: faster, ai/dive.js)
     const finK = this.dive > 0.2 && this.gearState?.kit?.diveWorn && this.gearState.kit.fins ? 1.45 : 1;
-    const wade = wet < 0.15 ? 1 : this.swimming ? 0.4 * swimK * finK :Math.max(0.3, 1 - 0.5 * Math.min(wet, 1.3));
+    // (not 'wade': that is sim/wading.js, called further on in this same function)
+    const wadeK = wet < 0.15 ? 1 : this.swimming ? 0.4 * swimK * finK :Math.max(0.3, 1 - 0.5 * Math.min(wet, 1.3));
     // deep snow holds you back too (fresh powder more than a trodden trail: sim/snow.js)
     const sn = this.hooks.getSim()?.world.snow;
     let trudge = 1;
@@ -1787,7 +1788,7 @@ export class Walkthrough {
     // (and what is in your hands: ai/weapons.js gaitK)
     const gait = gaitK(this.handling(), this.crawl ? 'crawl' : hurry && this.aimK < 0.5 ? 'run' : 'walk');
     // (and the undergrowth you push through: sim/undergrowth.js, last frame's)
-    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wade * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1) * (this.wadeSlow ?? 1) * (this.mudK ?? 1) * ((this.hooks.getSim()?.world.playerBitten ?? -1) > (this.hooks.getSim()?.world.time ?? 0) ? 0.25 : 1); // (a dog holding you: sim/dogs.js)
+    const speed = (this.crawl ? 0.5 : hurry && this.aimK < 0.5 ? 2.2 : 1.2) * gait * wadeK * trudge * (1 - 0.45 * this.aimK) * (this.plantSlow ?? 1) * (this.wadeSlow ?? 1) * (this.mudK ?? 1) * ((this.hooks.getSim()?.world.playerBitten ?? -1) > (this.hooks.getSim()?.world.time ?? 0) ? 0.25 : 1); // (a dog holding you: sim/dogs.js)
     const len = Math.hypot(fx, fz);
     let moving = 0;
     let dip = 0;

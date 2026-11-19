@@ -1,0 +1,203 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { World } from '../src/sim/world.js';
+import { MAT, MATERIALS } from '../src/sim/materials.js';
+import { meshChunk, expandMesh } from '../src/render/mesher.js';
+import { WorldSurface } from '../src/render/worldSurface.js';
+import { PBR_NAMES, PBR_OF_MAT, PBR_LAYERS, pbrOfMaterial, material, PBR } from '../src/render/pbr.js';
+import { QUALITY_LEVELS, QUALITY_PRESETS, presetOf, levelOf, AUTO_BEST } from '../src/render/quality.js';
+
+/** Every edge shared by exactly two triangles (by vertex index). */
+function closed(idx) {
+  const e = new Map();
+  for (let t = 0; t < idx.length; t += 3)
+    for (let k = 0; k < 3; k++) {
+      const a = idx[t + k], b = idx[t + ((k + 1) % 3)];
+      const key = a < b ? `${a},${b}` : `${b},${a}`;
+      e.set(key, (e.get(key) ?? 0) + 1);
+    }
+  for (const n of e.values()) if (n !== 2) return false;
+  return e.size > 0;
+}
+
+test('a cube meshes closed, its corners kept sharp where the material wants them', () => {
+  const cube = (x, y, z) => (x >= 5 && x < 15 && y >= 5 && y < 15 && z >= 5 && z < 15 ? 1 : 0);
+  const sharp = meshChunk(cube, [0, 0, 0, 20, 20, 20], { sharpOf: () => 1, h: 1 });
+  assert.ok(closed(sharp.idx), 'watertight');
+  // the faces where the voxels' faces are: x = 5 and x = 15 (to a few hundredths: the fit's pull)
+  let xmin = Infinity, xmax = -Infinity;
+  for (let v = 0; v < sharp.pos.length / 3; v++) {
+    xmin = Math.min(xmin, sharp.pos[v * 3]);
+    xmax = Math.max(xmax, sharp.pos[v * 3]);
+  }
+  assert.ok(Math.abs(xmin - 5) < 0.06 && Math.abs(xmax - 15) < 0.06, `${xmin} ${xmax}`);
+  // a corner vertex at the cube's corner (sharp), not cut off (smooth)
+  const corner = (m) => Math.min(...Array.from({ length: m.pos.length / 3 }, (_, v) => Math.hypot(m.pos[v * 3] - 5, m.pos[v * 3 + 1] - 5, m.pos[v * 3 + 2] - 5)));
+  const smooth = meshChunk(cube, [0, 0, 0, 20, 20, 20], { sharpOf: () => 0, h: 1 });
+  assert.ok(corner(sharp) < 0.12, `sharp corner ${corner(sharp)}`);
+  assert.ok(corner(smooth) > 0.4, `smooth corner rounded ${corner(smooth)}`);
+});
+
+test('a sphere meshes smooth: on its radius, normals radial', () => {
+  const sphere = (x, y, z) => ((x - 10) ** 2 + (y - 10) ** 2 + (z - 10) ** 2 <= 49 ? 1 : 0);
+  const m = meshChunk(sphere, [0, 0, 0, 20, 20, 20], { h: 1 });
+  assert.ok(closed(m.idx));
+  const e = expandMesh(m);
+  let worst = 1;
+  for (let v = 0; v < m.pos.length / 3; v++) {
+    const x = m.pos[v * 3] - 10.5, y = m.pos[v * 3 + 1] - 10.5, z = m.pos[v * 3 + 2] - 10.5;
+    const r = Math.hypot(x, y, z);
+    assert.ok(r > 6.3 && r < 7.6, `radius ${r}`);
+    worst = Math.min(worst, (x * m.nrm[v * 3] + y * m.nrm[v * 3 + 1] + z * m.nrm[v * 3 + 2]) / r);
+  }
+  assert.ok(worst > 0.98, `normals radial (worst cos ${worst})`);
+  // triangles wound outwards
+  for (let t = 0; t < e.count / 3; t++) {
+    const p = (k) => [0, 1, 2].map((c) => e.position[(t * 3 + k) * 3 + c]);
+    const [a, b, c] = [p(0), p(1), p(2)];
+    const u = b.map((q, i) => q - a[i]), w = c.map((q, i) => q - a[i]);
+    const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const ctr = [0, 1, 2].map((i) => (a[i] + b[i] + c[i]) / 3 - 10.5);
+    assert.ok(n[0] * ctr[0] + n[1] * ctr[1] + n[2] * ctr[2] > 0);
+  }
+});
+
+test('terrain steps become a slope', () => {
+  const terr = (x, y, z) => (y <= 4 + Math.floor(x / 4) ? 1 : 0);
+  const m = meshChunk(terr, [0, 0, 0, 16, 16, 16], { h: 1 });
+  // the top's normals all lean the same way (no flat treads and vertical risers)
+  let up = 0, n = 0;
+  for (let v = 0; v < m.pos.length / 3; v++) if (m.pos[v * 3 + 2] > 3 && m.pos[v * 3 + 2] < 13 && m.pos[v * 3] > 3 && m.pos[v * 3] < 13 && m.nrm[v * 3 + 1] > 0.5) {
+    n++;
+    if (m.nrm[v * 3] < -0.1) up++;
+  }
+  assert.ok(n > 10 && up / n > 0.8, `${up}/${n}`);
+});
+
+function village() {
+  const w = new World({ size: [4, 2, 4], h: 0.1 });
+  for (let x = 0; x < 40; x++) for (let z = 0; z < 40; z++) for (let y = 0; y < 3; y++) w.setVoxel(w.idx(x, y, z), y === 2 ? MAT.grass : MAT.soil);
+  for (let x = 10; x < 20; x++) for (let z = 10; z < 20; z++) for (let y = 3; y < 9; y++) if (x === 10 || x === 19 || z === 10 || z === 19) w.setVoxel(w.idx(x, y, z), MAT.brick);
+  w.rebuildLists();
+  return w;
+}
+function surfaceOf(w) {
+  const s = new WorldSurface(new THREE.Scene());
+  s.setWorld(w);
+  s.setVisible(true);
+  for (let k = 0; k < 20 && !s.ready; k++) s.update(0);
+  return s;
+}
+/** The vertices (corners) of the surface whose voxels round them include voxel i. */
+function cornersNear(s, w, x, y, z) {
+  const out = [];
+  for (const b of s.batches)
+    if (b.mesh)
+      for (const { ch, data: D } of b.parts) {
+        for (let k = 0; k < D.e.count; k++) {
+          const v = D.e.vert[k];
+          const cx = D.m.cell[v * 3], cy = D.m.cell[v * 3 + 1], cz = D.m.cell[v * 3 + 2];
+          if (x - cx >= 0 && x - cx <= 1 && y - cy >= 0 && y - cy <= 1 && z - cz >= 0 && z - cz <= 1) out.push({ geo: b.mesh.geometry, k: D.offset + k });
+        }
+        void ch;
+      }
+  return out;
+}
+
+test('the world surface: closed across chunks, rebuilt only where it changed', () => {
+  const w = village();
+  const s = surfaceOf(w);
+  assert.ok(s.ready && s.stats.tris > 100);
+  const before = new Map(s.chunks.map((c) => [c, c.data]));
+  w.clearVoxel(w.idx(12, 5, 10)); // a hole in the wall
+  w.rebuildLists();
+  s.lastHash = -1e9; // (the occupancy is hashed again at most every 200 ms)
+  s.update(1);
+  for (let k = 0; k < 20 && s.chunks.some((c) => c.dirty); k++) s.update(1);
+  const changed = s.chunks.filter((c) => c.data !== before.get(c));
+  assert.ok(changed.length >= 1 && changed.length <= 8, `${changed.length} of ${s.chunks.length} chunks rebuilt`);
+  // the surfaces of all chunks together: every edge of a triangle met by another (by position)
+  const edges = new Map();
+  for (const b of s.batches) {
+    if (!b.mesh) continue;
+    const p = b.mesh.geometry.attributes.position.array;
+    const key = (i) => [0, 1, 2].map((c) => Math.round(p[i * 3 + c] * 1e4)).join(',');
+    for (let t = 0; t < p.length / 9; t++)
+      for (let e = 0; e < 3; e++) {
+        const a = key(t * 3 + e), c = key(t * 3 + ((e + 1) % 3));
+        const k = a < c ? `${a}|${c}` : `${c}|${a}`;
+        edges.set(k, (edges.get(k) ?? 0) + 1);
+      }
+  }
+  let open = 0;
+  // (the world has no underside: its floor, y = 0, is open)
+  for (const [k, n] of edges) if (n % 2 && k.split('|').some((q) => Number(q.split(',')[1]) > 10)) open++;
+  assert.equal(open, 0, 'no cracks between chunks');
+});
+
+test('colour, char, wetness and heat carry over to the vertices', () => {
+  const w = village();
+  const s = surfaceOf(w);
+  const i = w.idx(15, 8, 10); // the wall's top
+  const near = cornersNear(s, w, 15, 8, 10);
+  assert.ok(near.length > 0);
+  const misc = (q) => q.geo.attributes.aPbrMisc.array;
+  const glow = (q) => q.geo.attributes.aGlow.array;
+  const col = (q) => q.geo.attributes.color.array;
+  const c0 = near.map((q) => col(q)[q.k * 3]);
+  w.char[i] = 1;
+  w.moist[i] = 1;
+  w.temp[i] = w.skin[i] = 1100; // glowing
+  w.tint[i * 3] = 30; // painted dark
+  s.shadeAll = true;
+  s.update(2);
+  assert.ok(near.every((q) => misc(q)[q.k * 4 + 2] > 0.05), 'char');
+  assert.ok(near.every((q) => misc(q)[q.k * 4 + 3] > 0.05), 'wet');
+  assert.ok(near.every((q) => glow(q)[q.k * 3] > 0.01), 'heat glow');
+  assert.ok(near.some((q, k) => col(q)[q.k * 3] !== c0[k]), 'colour');
+  // the thermal view: the voxels' heat map as the colour, the texture off
+  s.mode = 'thermal';
+  s.shadeAll = true;
+  s.update(3);
+  assert.equal(s.uniforms.uPbrOn.value, 0);
+});
+
+test('materials map from the simulation onto the library', () => {
+  assert.equal(PBR_OF_MAT.length, MATERIALS.length);
+  for (let m = 1; m < MATERIALS.length; m++) assert.ok(PBR_OF_MAT[m] < PBR_NAMES.length);
+  assert.equal(pbrOfMaterial('brick'), 'brick');
+  assert.equal(pbrOfMaterial('grass'), 'grass');
+  assert.equal(pbrOfMaterial('stone'), 'stoneAshlar');
+  assert.equal(pbrOfMaterial('wood'), 'timberPlanks');
+  assert.equal(pbrOfMaterial('beachSand'), 'sand');
+  assert.equal(pbrOfMaterial('shingles'), 'shingles');
+  assert.equal(PBR_OF_MAT[MAT.tiles], PBR.roofTiles);
+  for (const n of ['stoneAshlar', 'stoneRubble', 'brick', 'plaster', 'timberPlanks', 'timberBeam', 'bark', 'soil', 'grass', 'sand', 'wetSand', 'gravel', 'cobbles', 'moss', 'thatch', 'roofTiles', 'shingles', 'iron', 'steel', 'glass', 'cloth', 'waterEdge']) assert.ok(PBR_NAMES.includes(n), n);
+  // a library material: shared program, its own uniforms
+  const a = material('brick'), b = material('timberPlanks', { scale: 0.5, color: '#884422', space: 'object' });
+  assert.ok(a.isMeshStandardMaterial && b.isMeshStandardMaterial);
+  assert.equal(a.customProgramCacheKey(), material('stoneAshlar').customProgramCacheKey());
+  assert.equal(b.userData.pbrUniforms.uPbrScale.value, 0.5);
+  assert.throws(() => material('unobtainium'));
+  assert.ok(PBR_LAYERS.every((l) => l.tile > 0 && l.base.length === 3));
+});
+
+test('quality presets: ordered, the low one cheap', () => {
+  assert.deepEqual(QUALITY_LEVELS, ['ultra', 'high', 'medium', 'low', 'lowest']);
+  const P = QUALITY_PRESETS;
+  for (let k = 1; k < QUALITY_LEVELS.length; k++) {
+    const a = P[QUALITY_LEVELS[k - 1]], b = P[QUALITY_LEVELS[k]];
+    assert.ok(b.scale <= a.scale && b.shadowMap <= a.shadowMap && b.lodNear <= a.lodNear && b.tex <= a.tex, QUALITY_LEVELS[k]);
+  }
+  assert.equal(P.low.shadows, false);
+  assert.equal(P.low.ao, false);
+  assert.equal(P.low.hex, false);
+  assert.equal(P.lowest.post, false);
+  assert.ok(P.ultra.ao && P.ultra.bloom && P.ultra.aa === 'smaa');
+  assert.equal(presetOf(99).name, 'lowest');
+  assert.equal(presetOf(-1).name, 'ultra');
+  assert.equal(levelOf('medium'), 2);
+  assert.equal(levelOf('auto'), null);
+  assert.equal(AUTO_BEST, 1);
+});

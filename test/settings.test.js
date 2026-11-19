@@ -18,10 +18,11 @@ test('settings kept and read back; nonsense mended to the defaults', () => {
   assert.equal(r.graphics.fov, 90);
   assert.equal(r.sound.master, 0.3);
   assert.equal(r.controls.invertY, true);
-  S.setItem('fireSim.settings', JSON.stringify({ graphics: { fov: 9999, quality: 'ultra' }, sound: { master: 'loud' } }));
+  S.setItem('fireSim.settings', JSON.stringify({ graphics: { fov: 9999, quality: 'cinematic', worldSurface: 'blobs' }, sound: { master: 'loud' } }));
   const m = load(S);
   assert.equal(m.graphics.fov, 110, 'clamped');
   assert.equal(m.graphics.quality, 'auto', 'unknown preset: the default');
+  assert.equal(m.graphics.worldSurface, 'smooth', 'unknown surface: the default');
   assert.equal(m.sound.master, 0.8);
   assert.deepEqual(m.controls.keys.forward, ['KeyW', 'ArrowUp']);
   S.setItem('fireSim.settings', '{broken');

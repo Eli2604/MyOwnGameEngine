@@ -1,10 +1,11 @@
-import { ACTIONS, QUALITY, WATER_REFLECTIONS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
+import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
 
 /**
  * The game menu (PLAN3 Q): in Play the editor's panel is not shown; this overlay is the game's
  * own. Esc (the pointer let go), a gamepad's Start, or the ☰ button open it; it pauses the walk.
  *  - Play: start / resume, the scene, leave the walk, the editor's panel (for those who want it);
- *  - Graphics: quality (auto: stepped down when frames are slow), render scale, shadows, detail,
+ *  - Graphics: quality (auto: stepped down when frames are slow; render/quality.js), the world's
+ *    surface (smooth or cubes), render scale, shadows, detail,
  *    the grass's fine blades, field of view, view distance;
  *  - Sound: master, effects, ambience;
  *  - Controls: look sensitivity, invert, the gamepad's look speed; every action's two keys (or
@@ -218,7 +219,8 @@ export class GameMenu {
   render_graphics(body) {
     const G = this.s.graphics;
     this.h(body, 'Graphics');
-    this.select(body, 'Quality', G, 'quality', QUALITY.map((q) => [q, { auto: 'Auto (steps down when slow)', high: 'High', medium: 'Medium (¾ resolution)', low: 'Low (½ resolution, no shadows)', lowest: 'Lowest' }[q]]));
+    this.select(body, 'Quality', G, 'quality', QUALITY.map((q) => [q, { auto: 'Auto (steps down when slow)', ultra: 'Ultra (4K shadows, all effects)', high: 'High (AO, bloom, SMAA)', medium: 'Medium (¾ resolution, no AO)', low: 'Low (½ resolution, no shadows)', lowest: 'Lowest (no post-processing)' }[q]]));
+    this.select(body, 'World surface', G, 'worldSurface', WORLD_SURFACES.map((q) => [q, { smooth: 'Smooth (meshed, textured)', cubes: 'Cubes (the voxels as they are)' }[q]]));
     this.slider(body, 'Render scale', G, 'renderScale', 0.35, 2, 0.05, (v) => `${Math.round(v * 100)} %`);
     this.check(body, 'Shadows', G, 'shadows');
     this.slider(body, 'Detail (how far things keep their detail)', G, 'detail', 0.25, 3, 0.05, (v) => `×${(+v).toFixed(2)}`);

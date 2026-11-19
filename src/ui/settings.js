@@ -51,14 +51,16 @@ const BY_ID = new Map(ACTIONS.map((a) => [a.id, a]));
 /** The code the game listens for, per action. */
 export const canonical = (id) => BY_ID.get(id)?.keys[0] ?? null;
 
-export const QUALITY = ['auto', 'high', 'medium', 'low', 'lowest'];
+export const QUALITY = ['auto', 'ultra', 'high', 'medium', 'low', 'lowest'];
+/** The voxel world drawn as smooth, textured surfaces (render/worldSurface.js) or as its cubes (render/voxels.js). */
+export const WORLD_SURFACES = ['smooth', 'cubes'];
 /** Water reflections (render/waterMirror.js): the sky's colour only and nothing seen through, the bed seen bent through it, and the scene mirrored too. */
 export const WATER_REFLECTIONS = ['off', 'sky', 'planar'];
 
 export function defaults() {
   return {
     v: 1,
-    graphics: { quality: 'auto', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar' },
+    graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar' },
     sound: { master: 0.8, effects: 1, ambience: 1 },
     controls: {
       sensitivity: 1,
@@ -88,6 +90,7 @@ export function load(storage = globalThis.localStorage) {
     v: 1,
     graphics: {
       quality: QUALITY.includes(g.quality) ? g.quality : D.graphics.quality,
+      worldSurface: WORLD_SURFACES.includes(g.worldSurface) ? g.worldSurface : D.graphics.worldSurface,
       renderScale: clamp(g.renderScale, 0.35, 2, 1),
       shadows: g.shadows !== false,
       detail: clamp(g.detail, 0.25, 3, 1),

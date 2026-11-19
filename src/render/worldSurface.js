@@ -1,0 +1,502 @@
+import * as THREE from 'three';
+import { addCloudShadow } from './clouds.js';
+import { addUnderwater } from './waterSurface.js';
+import { shadeVoxel, SHADE_OUT } from './voxels.js';
+import { F_HIDDEN } from '../sim/world.js';
+import { AB } from '../sim/activity.js';
+import { meshChunk, expandMesh } from './mesher.js';
+import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR } from './pbr.js';
+
+const CHUNK = 16; // voxels a side: the unit that is meshed again when its voxels change
+const BATCH = 2; // chunks a side drawn as one mesh (2×2×2: 8 chunks a draw call)
+const GROUND = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'cobbles', 'rock', 'waterEdge', 'moss']);
+const SHARP_OF_MAT = Float32Array.from(PBR_OF_MAT, (k) => PBR_LAYERS[k].sharp);
+const TINT_W = Float32Array.from(PBR_OF_MAT, (k) => PBR_LAYERS[k].tintWeight);
+const GROUND_MAT = Uint8Array.from(PBR_OF_MAT, (k) => (GROUND.has(PBR_LAYERS[k].name) ? 1 : 0));
+
+/**
+ * The voxel world drawn as smooth, textured surfaces (Graphics › World surface: smooth). The
+ * simulation keeps its voxels; this draws over them:
+ *
+ *  - a mesh of the solids' surface per 16³ chunk (render/mesher.js: smooth where the material is
+ *    soil, sand, rock; corners and ridges kept where it is masonry, timber, a roof), the chunks
+ *    drawn 8 at a time (one draw call per 32³ voxels);
+ *  - textured by the material library (render/pbr.js): each triangle's corners carry their
+ *    voxels' layers, blended across it by height;
+ *  - the simulation's state on top, per vertex from the voxels round it (render/voxels.js
+ *    shadeVoxel): the colour (paint, scorching, soot, wet, foam) as a multiplier of the texture's,
+ *    char (the char texture over it), wetness (the sheen, water in the hollows) and the glow of
+ *    hot material; the thermal view as it is;
+ *  - a chunk is meshed again only when its voxels change (burnt away, broken, built): by its
+ *    occupancy hash, nearest the camera first, within a budget of ms a frame; the rest wait;
+ *  - far chunks meshed at half the resolution (lodNear metres: farther than that), overlapping
+ *    their neighbours by a coarse voxel so no crack shows between the two.
+ *
+ * Same interface as the voxel view's other surfaces (render/view.js): setWorld, setVisible,
+ * update(time, camera), invalidate, pick(raycaster), mode ('realistic' | 'thermal'), cut.
+ */
+export class WorldSurface {
+  constructor(parent) {
+    this.group = new THREE.Group();
+    this.group.name = 'worldSurface';
+    parent.add(this.group);
+    this.uniforms = { uPbrOn: { value: 1 } };
+    this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
+    this.material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, this.uniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec3 aGlow;\nvarying vec3 vGlow;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vGlow;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
+      injectPBR(shader, 'voxel');
+      addCloudShadow(shader);
+      addUnderwater(shader, 'vPbrP', { voxels: true });
+    };
+    this.material.customProgramCacheKey = () => 'worldSurface1';
+    this.mode = 'realistic';
+    this.cut = 1;
+    this.showGround = true;
+    this.visible = false;
+    this.group.visible = false;
+    this.budgetMs = 6; // meshing a frame (quality presets: render/quality.js)
+    this.lodNear = 60; // metres: farther chunks meshed coarser
+    this.lastShade = -1;
+    this.stats = { meshed: 0, meshMs: 0, tris: 0, batches: 0 };
+  }
+
+  setWorld(world) {
+    for (const b of this.batches ?? []) this.disposeBatch(b);
+    this.world = world;
+    const C = CHUNK;
+    this.cdim = [Math.ceil(world.nx / C), Math.ceil(world.ny / C), Math.ceil(world.nz / C)];
+    const [cx, cy, cz] = this.cdim;
+    this.chunks = [];
+    for (let z = 0; z < cz; z++) for (let y = 0; y < cy; y++) for (let x = 0; x < cx; x++) this.chunks.push({ x, y, z, hash: -1, lod: 0, data: null, dirty: true, built: false });
+    const bd = [Math.ceil(cx / BATCH), Math.ceil(cy / BATCH), Math.ceil(cz / BATCH)];
+    this.bdim = bd;
+    this.batches = [];
+    for (let z = 0; z < bd[2]; z++) for (let y = 0; y < bd[1]; y++) for (let x = 0; x < bd[0]; x++) this.batches.push({ x, y, z, chunks: [], mesh: null, dirty: false });
+    for (const ch of this.chunks) {
+      const b = this.batches[((ch.x / BATCH) | 0) + bd[0] * (((ch.y / BATCH) | 0) + bd[1] * ((ch.z / BATCH) | 0))];
+      b.chunks.push(ch);
+      ch.batch = b;
+    }
+    // the ground's top per column (for the darkening near it), and the shading's per-voxel memo
+    this.groundTop = new Int16Array(world.nx * world.nz).fill(-1);
+    this.groundDone = new Uint8Array(world.nx * world.nz);
+    this.stamp = new Int32Array(world.N);
+    this.vcol = new Float32Array(world.N * 3);
+    this.vglow = new Float32Array(world.N * 3);
+    this.vmisc = new Float32Array(world.N * 2);
+    this.pass = 1;
+    this.version = -1;
+    this.forceAll = true;
+    this.ready = false; // (every chunk meshed once: the view shows the cubes till then)
+  }
+
+  setVisible(v) {
+    this.visible = v;
+    this.group.visible = v;
+    if (v) this.forceAll = true;
+  }
+
+  invalidate() {
+    this.forceAll = true;
+  }
+
+  disposeBatch(b) {
+    if (!b.mesh) return;
+    this.group.remove(b.mesh);
+    b.mesh.geometry.dispose();
+    b.mesh = null;
+  }
+
+  /** The material id at voxel (x, y, z) as the surface sees it (0: empty). */
+  sampleAt(x, y, z) {
+    const w = this.world;
+    if (y < 0) return x >= 0 && z >= 0 && x < w.nx && z < w.nz && this.showGround ? w.mat[x + w.nx * w.ny * z] || 0 : 0;
+    if (x < 0 || z < 0 || x >= w.nx || z >= w.nz || y >= w.ny || z >= this.cutZ) return 0;
+    if (y === 0 && !this.showGround) return 0;
+    const i = x + w.nx * (y + w.ny * z);
+    const m = w.mat[i];
+    return m && !(w.flags[i] & F_HIDDEN) ? m : 0;
+  }
+
+  /** Occupancy hash of what a chunk's mesh depends on (its voxels and a margin round them). */
+  chunkHash(ch) {
+    const C = CHUNK;
+    const w = this.world;
+    const { nx, ny, nz, mat, flags } = w;
+    let hsh = (2166136261 ^ this.cutZ ^ (ch.lod << 20)) >>> 0;
+    const xa = Math.max(0, ch.x * C - 3), xb = Math.min(nx - 1, ch.x * C + C + 3);
+    const ya = Math.max(0, ch.y * C - 3), yb = Math.min(ny - 1, ch.y * C + C + 3);
+    const za = Math.max(0, ch.z * C - 3), zb = Math.min(nz - 1, Math.min(this.cutZ - 1, ch.z * C + C + 3));
+    for (let z = za; z <= zb; z++)
+      for (let y = ya; y <= yb; y++) {
+        let i = xa + nx * (y + ny * z);
+        for (let x = xa; x <= xb; x++, i++) {
+          const m = mat[i] && !(flags[i] & F_HIDDEN) ? mat[i] : 0;
+          hsh = Math.imul(hsh ^ m, 16777619);
+        }
+      }
+    return hsh >>> 0;
+  }
+
+  update(time, camera) {
+    const w = this.world;
+    if (!w || !this.visible) return;
+    const now = performance.now();
+    const cutZ = this.cut >= 1 ? w.nz : Math.max(1, Math.round(this.cut * w.nz));
+    if (cutZ !== this.cutZ) this.forceAll = true;
+    this.cutZ = cutZ;
+    this.time = time;
+    // the camera in the world's frame (for the order of meshing and the far chunks' detail)
+    const cam = camera ? this.group.worldToLocal((this._cam ??= new THREE.Vector3()).copy(camera.position)) : null;
+    if (this.forceAll || this.version !== w.geomVersion || cam) this.findDirty(cam, now);
+    this.remesh(cam);
+    if (now - this.lastShade > 60 || this.shadeAll) {
+      this.shade(time);
+      this.lastShade = now;
+    }
+  }
+
+  /** Mark the chunks whose voxels changed (or whose detail should, by the camera's distance). */
+  findDirty(cam, now) {
+    const w = this.world;
+    const C = CHUNK * w.h;
+    const geom = this.forceAll || (this.version !== w.geomVersion && now - (this.lastHash ?? -1e9) > 200);
+    for (const ch of this.chunks) {
+      if (cam) {
+        const dx = Math.max(0, Math.abs(cam.x - (ch.x + 0.5) * C) - C / 2);
+        const dy = Math.max(0, Math.abs(cam.y - (ch.y + 0.5) * C) - C / 2);
+        const dz = Math.max(0, Math.abs(cam.z - (ch.z + 0.5) * C) - C / 2);
+        ch.dist = Math.hypot(dx, dy, dz);
+        // (a little either way before it changes: no flicker back and forth)
+        const want = ch.dist > this.lodNear * (ch.lod ? 0.85 : 1.15) ? 1 : 0;
+        if (want !== ch.lod && ch.built) {
+          ch.lod = want;
+          ch.dirty = true;
+        }
+      }
+      if (!geom) continue;
+      const hh = this.chunkHash(ch);
+      if (this.forceAll || hh !== ch.hash) {
+        ch.hash = hh;
+        ch.dirty = true;
+      }
+    }
+    if (geom) {
+      this.version = w.geomVersion;
+      this.lastHash = now;
+      this.forceAll = false;
+    }
+  }
+
+  /** Mesh the dirty chunks, nearest first, within the budget; then rebuild their batches. */
+  remesh(cam) {
+    const dirty = this.chunks.filter((c) => c.dirty);
+    if (!dirty.length) return;
+    if (cam) dirty.sort((a, b) => a.dist - b.dist);
+    const t0 = performance.now();
+    // (until it is whole the cubes are drawn: a bigger share of the frame for it then)
+    const budget = this.ready ? this.budgetMs : 40;
+    for (const ch of dirty) {
+      this.buildChunk(ch);
+      ch.dirty = false;
+      ch.built = true;
+      ch.batch.dirty = true;
+      if (performance.now() - t0 > budget) break;
+    }
+    this.stats.meshMs = performance.now() - t0;
+    for (const b of this.batches) if (b.dirty && !b.chunks.some((c) => c.dirty)) this.buildBatch(b);
+    this.shadeAll = true;
+    if (!this.ready && this.chunks.every((c) => c.built)) this.ready = true;
+  }
+
+  /** The ground's top in the columns of a chunk (the highest voxel of soil, sand, rock...). */
+  groundOf(x0, z0, x1, z1) {
+    const w = this.world;
+    const { nx, ny, mat } = w;
+    for (let z = z0; z < z1; z++)
+      for (let x = x0; x < x1; x++) {
+        const c = x + nx * z;
+        let top = -1;
+        for (let y = ny - 1; y >= 0; y--) {
+          const m = mat[x + nx * (y + ny * z)];
+          if (m && GROUND_MAT[m]) {
+            top = y;
+            break;
+          }
+        }
+        this.groundTop[c] = top;
+      }
+  }
+
+  buildChunk(ch) {
+    const w = this.world;
+    const C = CHUNK;
+    const s = ch.lod ? 2 : 1;
+    const x0 = ch.x * C, y0 = ch.y * C, z0 = ch.z * C;
+    const x1 = Math.min(x0 + C, w.nx), y1 = Math.min(y0 + C, w.ny), z1 = Math.min(z0 + C, w.nz);
+    this.groundOf(x0, z0, x1, z1);
+    let sample = (x, y, z) => this.sampleAt(x, y, z);
+    // (the chunks on the world's low sides own the faces against the outside there too)
+    let box = [x0 || -1, y0, z0 || -1, x1, y1, z1];
+    if (s > 1) {
+      // coarse: a sample per 2³ voxels, the topmost solid's material; one sample of overlap round it
+      sample = (X, Y, Z) => {
+        for (let dy = 1; dy >= 0; dy--)
+          for (let dz = 0; dz < 2; dz++)
+            for (let dx = 0; dx < 2; dx++) {
+              const m = this.sampleAt(X * 2 + dx, Y * 2 + dy, Z * 2 + dz);
+              if (m) return m;
+            }
+        return 0;
+      };
+      box = [Math.floor(x0 / 2) - 1, Math.floor(y0 / 2) - 1, Math.floor(z0 / 2) - 1, Math.ceil(x1 / 2) + 1, Math.ceil(y1 / 2) + 1, Math.ceil(z1 / 2) + 1];
+    }
+    const t0 = performance.now();
+    const m = meshChunk(sample, box, { sharpOf: (mt) => SHARP_OF_MAT[mt], h: w.h, step: s });
+    this.stats.meshed++;
+    this.stats.lastChunkMs = performance.now() - t0;
+    if (!m) {
+      ch.data = null;
+      return;
+    }
+    const e = expandMesh(m);
+    const nv = m.pos.length / 3;
+    // per unique vertex: the voxels round it (its cell's solid samples, in voxels), its occlusion and height over the ground
+    const cells = m.cell;
+    const above = new Float32Array(nv);
+    const { nx, nz } = w;
+    for (let v = 0; v < nv; v++) {
+      const gx = Math.max(0, Math.min(nx - 1, Math.floor(m.pos[v * 3] / w.h)));
+      const gz = Math.max(0, Math.min(nz - 1, Math.floor(m.pos[v * 3 + 2] / w.h)));
+      const gt = this.groundTop[gx + nx * gz];
+      above[v] = gt < 0 ? 99 : Math.max(0, m.pos[v * 3 + 1] - (gt + 1) * w.h);
+    }
+    const ids = new Float32Array(e.count * 3);
+    for (let k = 0; k < e.count * 3; k++) ids[k] = PBR_OF_MAT[e.mats[k]];
+    ch.data = { m, e, nv, cells, step: s, above, ids, col: new Float32Array(nv * 3), glow: new Float32Array(nv * 3), misc: new Float32Array(nv * 2) };
+  }
+
+  /** One mesh of a batch's chunks (their arrays end to end). */
+  buildBatch(b) {
+    b.dirty = false;
+    const parts = b.chunks.filter((c) => c.data);
+    this.disposeBatch(b);
+    if (!parts.length) return;
+    let n = 0;
+    for (const c of parts) n += c.data.e.count;
+    const pos = new Float32Array(n * 3), nrm = new Float32Array(n * 3), ids = new Float32Array(n * 3), corner = new Float32Array(n);
+    let o = 0;
+    for (const c of parts) {
+      const e = c.data.e;
+      c.data.offset = o;
+      pos.set(e.position, o * 3);
+      nrm.set(e.normal, o * 3);
+      ids.set(c.data.ids, o * 3);
+      for (let k = 0; k < e.count; k++) corner[o + k] = e.corner[k];
+      o += e.count;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    geo.setAttribute('aPbrIds', new THREE.BufferAttribute(ids, 3));
+    geo.setAttribute('aPbrCorner', new THREE.BufferAttribute(corner, 1));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    geo.setAttribute('aPbrMisc', new THREE.BufferAttribute(new Float32Array(n * 4).fill(1), 4).setUsage(THREE.DynamicDrawUsage));
+    geo.computeBoundingSphere();
+    geo.computeBoundingBox();
+    const mesh = new THREE.Mesh(geo, this.material);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.userData.batch = b;
+    b.mesh = mesh;
+    // (what it was built from: a chunk meshed again meanwhile is only shaded once its batch is rebuilt)
+    b.parts = parts.map((c) => ({ ch: c, data: c.data }));
+    b.shaded = false;
+    this.group.add(mesh);
+    let tris = 0;
+    let nb = 0;
+    for (const bb of this.batches) if (bb.mesh) {
+      tris += bb.mesh.geometry.attributes.position.count / 3;
+      nb++;
+    }
+    this.stats.tris = tris;
+    this.stats.batches = nb;
+  }
+
+  /** A voxel's shading (memoised for this pass): its colour multiplier, glow, wet and char. */
+  voxelShade(i, time) {
+    if (this.stamp[i] === this.pass) return;
+    this.stamp[i] = this.pass;
+    const w = this.world;
+    const o = i * 3;
+    const thermal = this.mode === 'thermal';
+    shadeVoxel(w, i, time, this.mode, this.vcol, this.vglow, o);
+    const wet = SHADE_OUT.wet;
+    const ch = thermal ? 0 : w.char[i];
+    if (ch > 0) {
+      // the colour without the char (the char's own texture is drawn over it, by how charred)
+      w.char[i] = 0;
+      const g0 = this.vglow[o], g1 = this.vglow[o + 1], g2 = this.vglow[o + 2];
+      shadeVoxel(w, i, time, this.mode, this.vcol, this.vglow, o);
+      this.vglow[o] = g0;
+      this.vglow[o + 1] = g1;
+      this.vglow[o + 2] = g2;
+      w.char[i] = ch;
+    }
+    if (!thermal) {
+      // a multiplier of the texture: the voxel's colour against its own (its damage: scorching,
+      // soot, wet, foam) and, by the material's weight, against the texture's (its paint)
+      const mt = w.mat[i];
+      const k = TINT_W[mt];
+      const base = PBR_BASE_LINEAR[PBR_OF_MAT[mt]];
+      const t = w.tint;
+      for (let c = 0; c < 3; c++) {
+        const tl = Math.max(0.004, (t[o + c] / 255) ** 2);
+        const v = this.vcol[o + c] * ((1 - k) / tl + k / Math.max(0.01, base[c]));
+        this.vcol[o + c] = Math.min(3, v);
+      }
+    }
+    this.vmisc[i * 2] = ch;
+    this.vmisc[i * 2 + 1] = wet;
+  }
+
+  /**
+   * Colour the vertices from the voxels round them: every chunk after it is meshed, then only
+   * those with an awake block of the simulation in them (sim/activity.js; a sleeping one is as it was).
+   */
+  shade(time) {
+    const w = this.world;
+    const all = this.shadeAll || this.shadedMode !== this.mode || !w.blockAct || !(w.asleep > 0);
+    this.shadeAll = false;
+    this.shadedMode = this.mode;
+    this.uniforms.uPbrOn.value = this.mode === 'thermal' ? 0 : 1;
+    this.pass++;
+    const { nx, ny, nz, mat } = w;
+    const C = CHUNK;
+    const V = 2 * AB;
+    const [bx, by] = w.blockDim ?? [0, 0];
+    for (const b of this.batches) {
+      if (!b.mesh) continue;
+      let any = false;
+      for (const part of b.parts) {
+        const ch = part.ch;
+        const D = part.data;
+        if (!all && b.shaded) {
+          // (any awake block over the chunk?)
+          let awake = false;
+          const x0 = (ch.x * C) / V, x1 = Math.min(nx, ch.x * C + C) / V;
+          const y0 = (ch.y * C) / V, y1 = Math.min(ny, ch.y * C + C) / V;
+          const z0 = (ch.z * C) / V, z1 = Math.min(nz, ch.z * C + C) / V;
+          for (let z = Math.floor(z0); z < Math.ceil(z1) && !awake; z++)
+            for (let y = Math.floor(y0); y < Math.ceil(y1) && !awake; y++)
+              for (let x = Math.floor(x0); x < Math.ceil(x1); x++)
+                if (w.blockAct[x + bx * (y + by * z)]) {
+                  awake = true;
+                  break;
+                }
+          if (!awake) continue;
+        }
+        any = true;
+        const cr = D.cells;
+        const s = D.step;
+        for (let v = 0; v < D.nv; v++) {
+          let r = 0, g = 0, bl = 0, gr = 0, gg = 0, gb = 0, ch2 = 0, we = 0, cnt = 0;
+          const cx = cr[v * 3] * s, cy = cr[v * 3 + 1] * s, cz = cr[v * 3 + 2] * s;
+          const span = 2 * s;
+          for (let dz = 0; dz < span; dz++)
+            for (let dy = 0; dy < span; dy++)
+              for (let dx = 0; dx < span; dx++) {
+                const x = cx + dx, y = cy + dy, z = cz + dz;
+                if (x < 0 || y < 0 || z < 0 || x >= nx || y >= ny || z >= nz) continue;
+                const i = x + nx * (y + ny * z);
+                if (!mat[i]) continue;
+                this.voxelShade(i, time);
+                const o = i * 3;
+                r += this.vcol[o];
+                g += this.vcol[o + 1];
+                bl += this.vcol[o + 2];
+                gr += this.vglow[o];
+                gg += this.vglow[o + 1];
+                gb += this.vglow[o + 2];
+                ch2 += this.vmisc[i * 2];
+                we += this.vmisc[i * 2 + 1];
+                cnt++;
+              }
+          if (!cnt) continue;
+          const o = v * 3;
+          D.col[o] = r / cnt;
+          D.col[o + 1] = g / cnt;
+          D.col[o + 2] = bl / cnt;
+          D.glow[o] = gr / cnt;
+          D.glow[o + 1] = gg / cnt;
+          D.glow[o + 2] = gb / cnt;
+          D.misc[v * 2] = ch2 / cnt;
+          D.misc[v * 2 + 1] = we / cnt;
+        }
+        // scattered to the triangles' corners
+        const geo = b.mesh.geometry;
+        const col = geo.attributes.color.array, glow = geo.attributes.aGlow.array, misc = geo.attributes.aPbrMisc.array;
+        const { e, m, above } = D;
+        const off = D.offset;
+        for (let k = 0; k < e.count; k++) {
+          const v = e.vert[k];
+          const q = (off + k) * 3;
+          col[q] = D.col[v * 3];
+          col[q + 1] = D.col[v * 3 + 1];
+          col[q + 2] = D.col[v * 3 + 2];
+          glow[q] = D.glow[v * 3];
+          glow[q + 1] = D.glow[v * 3 + 1];
+          glow[q + 2] = D.glow[v * 3 + 2];
+          const p = (off + k) * 4;
+          misc[p] = m.ao[v];
+          misc[p + 1] = above[v];
+          misc[p + 2] = D.misc[v * 2];
+          misc[p + 3] = D.misc[v * 2 + 1];
+        }
+      }
+      if (any) {
+        const geo = b.mesh.geometry;
+        geo.attributes.color.needsUpdate = true;
+        geo.attributes.aGlow.needsUpdate = true;
+        geo.attributes.aPbrMisc.needsUpdate = true;
+      }
+      b.shaded = true;
+    }
+  }
+
+  /** Raycast the surface; the voxel behind the hit. */
+  pick(raycaster) {
+    const meshes = this.batches.filter((b) => b.mesh).map((b) => b.mesh);
+    const hits = raycaster.intersectObjects(meshes, false);
+    if (!hits.length) return null;
+    const hit = hits[0];
+    const w = this.world;
+    const p = this.group.worldToLocal(hit.point.clone());
+    const nrm = hit.face ? hit.face.normal : new THREE.Vector3(0, 1, 0);
+    let best = -1;
+    let bestD = Infinity;
+    const bx = p.x - nrm.x * w.h * 0.5, by = p.y - nrm.y * w.h * 0.5, bz = p.z - nrm.z * w.h * 0.5;
+    for (let dz = -1; dz <= 1; dz++)
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const i = w.voxelAt(bx + dx * w.h, by + dy * w.h, bz + dz * w.h);
+          if (i < 0 || !w.mat[i]) continue;
+          const c = w.center(...w.coords(i));
+          const d = (c[0] - bx) ** 2 + (c[1] - by) ** 2 + (c[2] - bz) ** 2;
+          if (d < bestD) {
+            bestD = d;
+            best = i;
+          }
+        }
+    return { voxel: best, point: [hit.point.x, hit.point.y, hit.point.z], normal: [nrm.x, nrm.y, nrm.z] };
+  }
+}
+
+export { CHUNK, BATCH, SHARP_OF_MAT, PBR };
