@@ -146,14 +146,60 @@ export class EnemyAI {
     const start = { x: from[0], y: from[1], z: from[2], g: 0, f: 0, prev: null };
     const goal = to;
     const up = this.stepUp();
+    // (the open list a binary heap by f, the earlier pushed first among equals: the node the
+    // linear search took, in log time; and what is solid round a point looked at once a search)
+    start.seq = 0;
     const open = [start];
+    let seq = 1;
+    const before = (a, b) => a.f < b.f || (a.f === b.f && a.seq < b.seq);
+    const push = (nd) => {
+      let k = open.length;
+      open.push(nd);
+      while (k > 0) {
+        const p = (k - 1) >> 1;
+        if (!before(nd, open[p])) break;
+        open[k] = open[p];
+        k = p;
+      }
+      open[k] = nd;
+    };
+    const pop = () => {
+      const top = open[0];
+      const last = open.pop();
+      if (open.length) {
+        let k = 0;
+        const m = open.length;
+        for (;;) {
+          const l = 2 * k + 1;
+          if (l >= m) break;
+          const c = l + 1 < m && before(open[l + 1], open[l]) ? l + 1 : l;
+          if (!before(open[c], last)) break;
+          open[k] = open[c];
+          k = c;
+        }
+        open[k] = last;
+      }
+      return top;
+    };
+    const floorMemo = new Map();
+    const floorAt = (x, z, from) => {
+      const fk = x + ',' + z + ',' + from;
+      let v = floorMemo.get(fk);
+      if (v === undefined) floorMemo.set(fk, (v = this.floorAt(x, z, from)));
+      return v;
+    };
+    const blockedMemo = new Map();
+    const blocked = (x, z, y) => {
+      const bk = x + ',' + z + ',' + y;
+      let v = blockedMemo.get(bk);
+      if (v === undefined) blockedMemo.set(bk, (v = this.blocked(x, z, y)));
+      return v;
+    };
     const seen = new Map([[key(start.x, start.z, start.y), start]]);
     let best = start;
     let n = 0;
     while (open.length && n++ < maxNodes) {
-      let bi = 0;
-      for (let k = 1; k < open.length; k++) if (open[k].f < open[bi].f) bi = k;
-      const cur = open.splice(bi, 1)[0];
+      const cur = pop();
       const dg = Math.hypot(cur.x - goal[0], cur.z - goal[2], (cur.y - goal[1]) * 2);
       if (dg < Math.hypot(best.x - goal[0], best.z - goal[2], (best.y - goal[1]) * 2)) best = cur;
       if (dg < 0.6) {
@@ -163,15 +209,15 @@ export class EnemyAI {
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
         const x = cur.x + dx * step;
         const z = cur.z + dz * step;
-        const y = this.floorAt(x, z, cur.y + 0.5);
+        const y = floorAt(x, z, cur.y + 0.5);
         if (y === null || y - cur.y > up || cur.y - y > 1.2) continue;
-        if (this.blocked(x, z, y)) continue;
+        if (blocked(x, z, y)) continue;
         // (a diagonal step: not across the corner of something solid, a trunk, a wall's end; he
         // walks the straight line between the points, and would stick on it; looked at over the
         // higher of the two floors: stepping down off something (a ledge, the phoenix's perch),
         // what he stands on is no corner he catches on)
         const yc = Math.max(y, cur.y);
-        if (dx && dz && (this.blocked(cur.x + dx * step, cur.z, yc) || this.blocked(cur.x, cur.z + dz * step, yc))) continue;
+        if (dx && dz && (blocked(cur.x + dx * step, cur.z, yc) || blocked(cur.x, cur.z + dz * step, yc))) continue;
         // (water whose current would sweep him off: not crossed, sim/wading.js)
         if (this.world.rivers?.length && !safeToWade(this.world, x, z, y)) continue;
         // (standing water: waded only where it is shallow, and walked round if they can; over
@@ -183,9 +229,9 @@ export class EnemyAI {
         const g = cur.g + step * Math.hypot(dx, dz) * (1 + this.hazard(x, y, z) + (this.world.trees?.length ? plantCost(this.world, x, y, z) : 0) + (wet ? 2 + 10 * wet.depth : 0));
         const old = seen.get(k);
         if (old && old.g <= g) continue;
-        const node = { x, y, z, g, f: g + Math.hypot(x - goal[0], z - goal[2], (y - goal[1]) * 2), prev: cur };
+        const node = { x, y, z, g, f: g + Math.hypot(x - goal[0], z - goal[2], (y - goal[1]) * 2), prev: cur, seq: seq++ };
         seen.set(k, node);
-        open.push(node);
+        push(node);
       }
     }
     if (best === start) return null;
@@ -393,6 +439,10 @@ export class EnemyAI {
           if (w.alarms?.length) raiseAlarm(w, e);
         }
       }
+      // on a bike (sim/cars.js boardCar: the bike carries him, its rider's lap or yours steers it):
+      // no walking patrol, no route on foot (the motocross riders found each other's tyre tracks
+      // and planned a walk after them every step: half the scene's time)
+      if (e.onBike) continue;
       // a lit spot in the dark where nothing should be lit: someone is there with a lamp
       const L = this.lamp;
       if (L && w.dark && w.time - L.time < 0.6 && !seesPlayer && !['lure', 'retreat', 'flee', 'engage'].includes(e.state) && !((e.lightCooldown ?? 0) > w.time)) {

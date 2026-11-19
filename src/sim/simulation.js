@@ -263,6 +263,7 @@ export class Simulation {
   thermoStep(dt, W, D) {
     const w = this.world;
     this.thermoSteps = (this.thermoSteps ?? 0) + 1;
+    this.thermoDt = dt; // (sim/activity.js: how often it looks at what sleeps)
     this.inThermo = true;
     // (the sources the air takes in are cleared once it has: what moving things added since
     // the last air step is in them)

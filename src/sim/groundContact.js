@@ -695,7 +695,14 @@ function wearGrass(w, M, i, wl, ds, scrub, dt, u) {
   M.wear.delete(i);
   // torn to the soil under it (its moisture, its owner, its temperature kept)
   const moist = Math.min(MATERIALS[MAT.soil].maxMoisture, w.moist[i] * 0.3 + 0.12);
+  // (a voxel for a voxel, held as it was: the solids' list and what holds what are unchanged, only
+  // the air's view of it: not the whole world's list rebuilt and its support checked, a 0.3 s hitch
+  // in the motocross each time a wheel tore through the turf)
+  const listDirty = w.listDirty, structureDirty = w.structureDirty;
   w.setVoxel(i, MAT.soil, { owner: w.owner[i], anchored: !!(w.flags[i] & F_ANCHOR), temp: w.temp[i], moisture: moist, color: [0.3, 0.23, 0.15], variation: 0.12 });
+  w.listDirty = listDirty;
+  w.structureDirty = structureDirty;
+  w.patchDerived([i]);
   emitSpray(M, wl.x, (Math.floor(i / nx) % w.ny + 1) * w.h + 0.03, wl.z, [Math.sign(u) || 1, 0], 1, 1.5, SURFACE.grass.spray, 6, 0.3);
 }
 
