@@ -259,6 +259,9 @@ function detonate(sim, ctx, g, p, d, n, i, ground) {
   const broken = !ground && i >= 0 ? breakOut(sim, p, d, n, S.E) : 0;
   tick('breakOut');
   explode(sim, at, S.E, { name: S.label });
+  // (its flash: the burst lights what is round it, not the whole range white: render/view.js)
+  const ev = w.events?.at(-1);
+  if (ev?.type === 'explosion') ev.flashPower = 0.1;
   tick('explode');
   fragBlast(ctx, at, 14, 60, { owner: g.owner });
   shockwave(sim, w, at, S.E, ground ? 9 : 6, {});
