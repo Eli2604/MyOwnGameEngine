@@ -45,16 +45,16 @@ import { MATERIALS } from '../sim/materials.js';
 /** The ship's palette (render/villageDrawing.js PALETTE): the library's materials, textured in the ship's own frame (it may move). */
 export const SHIP_PALETTE = {
   shipCopper: ['steel', { scale: 0.45, color: [0.78, 0.46, 0.3], roughness: 0.7, metalness: 0.85, space: 'object' }],
-  shipBlack: ['timberPlanks', { scale: 0.45, color: [0.16, 0.15, 0.14], roughness: 0.8, space: 'object', moss: 0 }],
-  shipOchre: ['timberPlanks', { scale: 0.45, color: [0.95, 0.66, 0.27], roughness: 0.85, space: 'object', moss: 0 }],
-  shipOchreDark: ['timberPlanks', { scale: 0.45, color: [0.62, 0.44, 0.2], roughness: 0.85, space: 'object', moss: 0 }],
-  shipRed: ['timberPlanks', { scale: 0.45, color: [0.66, 0.2, 0.13], roughness: 0.85, space: 'object', moss: 0 }],
-  shipBlue: ['timberPlanks', { scale: 0.35, color: [0.2, 0.3, 0.5], roughness: 0.75, space: 'object', moss: 0 }],
+  shipBlack: ['plaster', { scale: 0.5, color: [0.13, 0.125, 0.12], roughness: 0.8, space: 'object', moss: 0 }],
+  shipOchre: ['plaster', { scale: 0.5, color: [0.95, 0.68, 0.3], roughness: 0.85, space: 'object', moss: 0 }],
+  shipOchreDark: ['plaster', { scale: 0.5, color: [0.7, 0.5, 0.24], roughness: 0.85, space: 'object', moss: 0 }],
+  shipRed: ['plaster', { scale: 0.5, color: [0.62, 0.2, 0.13], roughness: 0.85, space: 'object', moss: 0 }],
+  shipBlue: ['plaster', { scale: 0.4, color: [0.17, 0.27, 0.48], roughness: 0.75, space: 'object', moss: 0 }],
   shipDeck: ['timberPlanks', { scale: 0.32, color: [1.05, 0.96, 0.84], space: 'object', moss: 0.2 }],
   shipWood: ['timberPlanks', { scale: 0.3, color: [0.92, 0.8, 0.64], space: 'object', moss: 0 }],
   shipOak: ['timberBeam', { scale: 0.45, color: [0.78, 0.64, 0.5], space: 'object', moss: 0 }],
   shipMast: ['timberBeam', { scale: 0.6, color: [0.9, 0.74, 0.54], space: 'object', moss: 0 }],
-  shipPaint: ['timberPlanks', { scale: 0.4, color: [1, 1, 1], space: 'object', moss: 0 }],
+  shipPaint: ['plaster', { scale: 0.4, color: [1, 1, 1], space: 'object', moss: 0 }],
   shipIron: ['wroughtIron', { scale: 0.4, color: [0.55, 0.55, 0.57], space: 'object', moss: 0 }],
   shipGilt: ['steel', { scale: 0.3, color: [1.0, 0.72, 0.3], roughness: 0.45, metalness: 1, space: 'object' }],
   shipGlass: ['glass', { transparent: true, opacity: 0.42, color: [0.5, 0.58, 0.58], roughness: 0.05, space: 'object' }],
@@ -199,6 +199,30 @@ class FrigateHullDrawing extends VillageDrawing {
   updateLod() {}
 
   /**
+   * Brought up to its voxels a slice at a time (its 4 400 parts over 260 000 voxels were ~6.5 ms
+   * in one frame four times a second): the whole of it every quarter second, spread over the frames.
+   */
+  update(dt = 0) {
+    if (!this.parts || !this.world || !this.bound) return;
+    const all = this.parts.list;
+    this.cursor ??= 0;
+    const n = Math.max(1, Math.ceil((all.length * Math.min(dt, 0.25)) / 0.25));
+    const slice = [];
+    for (let k = 0; k < n && k < all.length; k++) slice.push(all[(this.cursor + k) % all.length]);
+    this.cursor = (this.cursor + n) % all.length;
+    this.parts.list = slice;
+    try {
+      this.refresh();
+    } finally {
+      this.parts.list = all;
+    }
+    if (this.collapse > 0) {
+      this.collapse -= dt;
+      if ((this.tick = (this.tick ?? 0) + 1) % 15 === 0) this.sweepFalling();
+    }
+  }
+
+  /**
    * Tie every part to its voxels (as render/villageDrawing.js does) through a grid of them (1 m
    * cells): thousands of parts over two hundred thousand voxels, each part's box looked up in the
    * grid, not swept cell by cell, and a part with none under it given the nearest.
@@ -290,6 +314,7 @@ export class FrigateDrawing {
     this.L = frigateLayout();
     this.group = new THREE.Group();
     this.group.name = 'frigate';
+    this.group.userData.drawing = this;
     const seed = pr.params?.seed ?? 1;
     this.R = rng(seed * 31 + 7);
     this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, world, { parts: buildFrigateHull(this.L, seed) });
@@ -311,6 +336,8 @@ export class FrigateDrawing {
     this.buildAnchors();
     this.buildLanterns();
     this.buildFlags();
+    // (at anchor her sails furled; set, their rest shape)
+    if ((pr.params?.sails ?? 'set') === 'furled') for (const id of Object.keys(this.sails)) this.setSailSet(id, 0);
     for (const m of this.still.meshes('frigate:rig')) this.rig.add(m);
     // (its bounds: the hull's and the rig's, for its level of detail)
     this.box = new THREE.Box3(V(-27, -5.5, -12), V(38, 44, 12));
@@ -449,7 +476,7 @@ export class FrigateDrawing {
     for (const R of L.rigging) {
       const pts = [R.from, ...(R.via ?? []), R.to];
       const standing = !R.pin;
-      add(standing ? 0 : 1, R.id, pts, R.radius ?? 0.015, standing ? tarred : hemp, standing ? 0.003 : 0.012);
+      add(standing ? 0 : 1, R.id, pts, Math.max(0.02, R.radius ?? 0.015), standing ? tarred : hemp, standing ? 0.003 : 0.012);
     }
     // the ratlines: a rung across between each pair of neighbouring shrouds every spacing up
     for (const RL of L.ratlines) {
@@ -463,7 +490,7 @@ export class FrigateDrawing {
           return a.map((v, j) => v + (b[j] - v) * t);
         };
         const pts = S.map(at);
-        add(2, `${RL.id}.${k}`, pts, 0.011, tarred, 0.01);
+        add(2, `${RL.id}.${k}`, pts, 0.016, tarred, 0.01);
       }
     }
     // the lanyards between each shroud's deadeyes; the footropes under the yards and their stirrups

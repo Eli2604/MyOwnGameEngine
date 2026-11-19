@@ -582,7 +582,7 @@ function colossusPlace() {
  */
 function frigatePlace() {
   const P = FRIGATE;
-  const sea = SEA_Y - P.origin[1]; // (the still sea's level in its frame: 5.5 m)
+  const sea = SEA_Y - P.origin[1]; // (the still sea's level in its frame: 5.75 m)
   const seaO = sea - P.h; // (in its objects' frame)
   const [fx, fz] = local(P, ...FRIGATE_AT);
   return {
@@ -596,7 +596,7 @@ function frigatePlace() {
     proxy: { color: '#3a2c20', height: 40, fill: 0.12, sea },
     objects: [
       landOf(P),
-      { type: 'frigate', params: { boatTo: 'village', boatLabel: 'Down the side into the boat: ashore to the village' }, x: fx, z: fz, y: seaO },
+      { type: 'frigate', params: { sails: 'furled', boatTo: 'village', boatLabel: 'Down the side into the boat: ashore to the village' }, x: fx, z: fz, y: seaO },
       // her boat alongside at the foot of the entry steps
       { type: 'rowBoat', params: { hullColor: '#2b2b2b', stripeColor: '#d9a040', insideColor: '#b89870', length: 4.6, moored: true, mooring: 1.0, seed: 4 }, x: fx - 1.6, z: fz - 6.95, y: seaO, rotation: 0 },
       // gulls about her; fish in the bay

@@ -4,7 +4,7 @@ The helicopter, cars, the jet and the spaceship, the luxury SUV, the armour rang
 and gun, its rounds' ballistics and impacts, the rocket truck), the motorcycle and the bicycle, the
 people in a vehicle (getting in round the car, seated at the wheel, a crash: the car crushed, its
 parts torn off, its glass; the people's injuries, thrown out through the windscreen as a ragdoll),
-and how the vehicles run on the rigid-body engine. Boats
+the frigate (an 18th-century Spanish frigate: her layout, model and drawing), and how the vehicles run on the rigid-body engine. Boats
 and ships afloat are in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#floating-archimedes-boats-the-carrier).
 
 ## The helicopter: crew, door guns, fast-rope, and how it comes down
@@ -476,6 +476,149 @@ round that misses ends.
   slow bump: unhurt; out through the hole his head tears; drawn where the sim has him),
   test/carSeat.test.js and test/seatPose.test.js (the stand-ins seated in every seat, on a sofa,
   lying on a bed), test/occupants.test.js.
+
+## The frigate (src/ship/frigateLayout.js, models/frigate.js, render/frigate.js)
+
+A Spanish frigate of the 1780s, after the Fregata Siglo XVIII replica, at anchor in the Fantasy
+world (`?scenario=frigate`; place `frigate`, its label *Frigate (at anchor)*): 46.2 m on deck,
+11.5 m in the beam, 5.35 m draft; 26 eighteen-pounders on the gun deck under the upper deck, ten
+eight-pounders on the quarterdeck and forecastle; three masts with tops, topmasts, topgallants
+and their yards; square sails on the fore and the main (course, topsail, topgallant) and a
+mizzen topsail, a spanker on the mizzen, three jibs and three staysails. She rides head to the
+east in the deep bay south-west of the village (8.7 m of water under her at the shallowest, to
+17 m), sheltered by the village's coast to the north and the great forest's to the south-east.
+A boat at the village's landing stage (*Boat: out to the frigate at anchor*, E) rows you out: you
+come up her starboard side at the entry port onto the gangway; E there takes you down into her
+boat and ashore. Her own boat lies alongside at the foot of the entry steps, her launch on the
+booms over the waist.
+
+**The layout is the contract** (`frigateLayout()`, plain numbers, no three.js; the model, the
+drawing, the simulation of the sails, rigging, anchors and guns and the crew all read it). In the
+ship's frame, metres: x forward, y up (0 the waterline at rest), z to port.
+
+- `hull`: `halfBreadth(x, y)` (the midship section, a round bilge and a tumblehome over 1 m, fined
+  to the stem, full in the bow, the run to the sternpost, the stern wide to its transom),
+  `stemX(y)`, `sternX(y)`, `railY(x)`, `innerHalf(x, y)` (less the side's 0.3 m), the wales and
+  the paint's bands; `deckOutline(y, x0, x1, inset)`, `inOutline`, `outlineArea`.
+- `decks`: `gun` (y 1.5), `upper` (3.75, full length; the waist open from x −11 to 11),
+  `quarterdeck` and `forecastle` (6.0, aft of −11 and forward of 11), the two `gangway`s along the
+  waist at 6.0; each with its outline, its open hatches (holes), the masts through it, its clear
+  height under the beams (1.8 m under every covered deck: the deck 0.25 and its beams 0.2 under it).
+- `ladders`: companion ladders at 45° (a step a quarter metre up and along, so the voxels' stairs
+  are walked up as any): gun deck to upper deck through the main, fore and after hatches; upper deck
+  to the quarterdeck and to the forecastle at the breaks, both sides.
+- `masts` (fore x 15.5, main 1.0, mizzen −14.0): `step`, `height`, `parts` (lower, topmast,
+  topgallant: ends and radii), `tops` (the top: centre, size, the lubber's hole; the crosstrees),
+  `hounds`, `cap`, `yards` (`{ id, x, y, lowered, length, radius, sail }`: y hoisted, `lowered` where
+  a topsail or topgallant yard comes down to). `yards` by id; `spars`: the bowsprit (steeved 30°),
+  the jib boom, the spanker's gaff and boom; `stays`.
+- `sails` (14): `{ id, kind 'square'|'fore-and-aft', shape, corners, area, mast, yard, below,
+  stay, halyard, sheets, tacks, braces, clewlines, buntlines, downhaul, outhaul, peakHalyard,
+  brails }`: corners in the rest pose (set, the yards square): a square sail's `headL headR footL
+  footR` (L port), a jib's or staysail's `head tack clew` (its luff on its stay), the spanker's
+  `throat peak clew tack`. 1 386 m² in all (the main course 206 m²).
+- `rigging` (262 lines): `{ id, kind, from, via, to, pin, sail, yard, mast, side, radius, length }`.
+  Standing (no pin): shrouds (lower: 8, 9 and 6 a side, set up with deadeyes on the channels;
+  topmast; topgallant), futtocks, stays, backstays, bobstays, the bowsprit's shrouds, lifts. Running
+  (115, each from where it works through its leads, `via`, the blocks, to `to`, the pin it is
+  belayed on): halyards (a course's jeers), sheets, tacks, braces, clewlines, buntlines, a jib's
+  downhaul, the spanker's peak and throat halyards, outhaul, brails and sheet, the gaff's vangs.
+- `pins` (302) on `rails`: pin rails along the bulwarks at the gangways' height from the
+  quarterdeck to the forecastle, fife rails round the masts' feet; every running line on its own
+  pin (the nearest free one to where it leads, on its own side).
+- `ratlines` (12 sets): `{ mast, side, level 'lower'|'topmast', shrouds, spacing 0.38, rungs, corners }`.
+- `guns` (36): `{ id, deck 'gun'|'upper', level, side, index, at (the carriage on the deck), port
+  { centre, width, height, sill, head, lid { hinge } }, axis (out of the port), muzzle, breech,
+  trunnion, carriage { front, rear, … }, recoil, weight, calibre, shot, length, crewSpots, rack,
+  cartridges, rammer, sponge, tub }`. An 18-pounder: 2 130 kg, a 137 mm bore, 8.2 kg shot, 2.75 m
+  long, 1.4 m of recoil, a crew of nine (the captain behind the breech, the loader and sponger at the
+  muzzle run in, four on the tackles, a handspike, the powder boy); an 8-pounder 1 100 kg, six.
+- `capstan`: at x −6.0 on the upper deck, 10 bars of 2.4 m (their ends sweep 2.75 m), the `drum`
+  (radius 0.42, from 3.87 to 4.75 m: the cables come in at 4.4, the hawse holes' height), the
+  `head` with its bar holes, four `pawls`, `haulPerTurn`. `bitts`: the riding bitts at x 13.4.
+- `anchors` (the two bowers): `cathead` (inboard, end), `hawse { out, in, r }` (through the bow
+  on the upper deck under the forecastle), `cable { path (ring, hawse out, hawse in, bitts, the
+  drum's side), length 219 m, diameter }`, `anchor { weight 2 400 kg, shank, stock, arms, ring,
+  crown }` (stowed at the cathead), `stopper`, `fish`.
+- `wheel` (a double wheel on the quarterdeck, its axis along x), `rudder` (its axis up the
+  sternpost, its chord, ±35°), `tiller`; `boats`, `booms`, `entry`, `lanterns`, `magazine` (the
+  scuttle on the gun deck), `galley`, `pumps`, `hatches`.
+- `crewStations`: `sails` (per line: the men tailing on along the deck from its pin, the task
+  hoist, trim, brace or furl; per square sail the men out on its yard's footropes), `capstan` (two
+  to a bar, the way they push), `guns` (each gun's spots), `helm`, `anchors` (catting, the stopper,
+  the cable).
+- `walkColliders`: `deck`s, the three `top`s (walkable outlines at a height, their holes),
+  `ladder`s (and the entry from the water), `ratlines` (climbable quads up to the top or the
+  crosstrees), `footrope`s, and what stands on the decks: `cylinder`s (the masts, the capstan) and
+  `box`es (each gun run out, the wheel, the launch, the bitts).
+
+**Her voxels** (models/frigate.js): the hull's side 0.3 m thick up to the rail, the transom, the
+keel; under the gun deck the hold filled (ballast and stores: the sea never shows inside her);
+the decks a voxel thick, the companionways open, the stairs a voxel column a step; the masts'
+feet; the capstan, the bitts, the galley stove, the wheel, the guns on their carriages (oak and
+iron), the launch on its booms; the gunports cut through. All hidden (210 000 voxels at 0.25 m):
+she is drawn over them. Her place: 53 × 15 × 17 m at 0.25 m, her waterline 5.75 m over its floor.
+
+**Drawn** (render/frigateHull.js, render/frigate.js), in her frame, the textures in her own frame
+too (`space: 'object'`: she may move):
+
+- the hull (over its voxels through render/villageDrawing.js: each part chars, glows and burns
+  away with the voxels under it; never shown as voxels far off): planking strakes lofted on the
+  half-breadths (17 girth strakes under the waterline, level ones over it, so that the gunports'
+  sills and heads are seams), butted every ~6 m and staggered, each plank a part with its edges set
+  in (the seam); copper sheathing under the waterline, black wales and upper works, an ochre band
+  along the gun deck's ports; inside red ochre, the ports lined, the rail capped. The stern: a
+  rounded transom, the great cabin's gallery of seven lights between gilt mullions, a stern walk
+  with its balusters, quarter galleries, the carved taffrail with the arms, three gilt stern
+  lanterns. The bow: the knee of the head, the head rails, a crowned gilt lion leaping off the stem,
+  catheads with gilt faces, the hawse holes lined with iron. The decks: 1 086 planks (instanced,
+  one draw) over the pitch in their seams, beams and hanging knees under them, stanchions,
+  waterways, coamings and gratings, the companion ladders, the cabin's bulkhead under the
+  quarterdeck, breastwork rails at the breaks, the gangways' rails. Fittings: pin rails and fife
+  rails, 302 belaying pins and a coil on every one in use, channels and chainplates, the riding
+  bitts, the galley stove and its chimney, the pumps, the belfry, the binnacle, the skylight. On the
+  gun deck: shot racks with their balls, cartridge boxes, rammers and sponges on hooks under the
+  beams, match tubs, mess tables hung between the guns. The launch on the booms.
+- the rig: masts (tapered, the hounds, iron hoops), tops (planked, rimmed, a rail on their after
+  edge, trestle and cross trees), caps, crosstrees, the bowsprit (its gammoning), the jib boom, the
+  spritsail yard, the martingale: merged. The yards, the gaff and the boom: one instanced spar.
+  Every line (standing and running rigging, ratlines, footropes and stirrups, the deadeyes'
+  lanyards, the anchor cables, each gun's breeching and side tackles): segments of one instanced
+  tube (3 880), sagging by their length; blocks at every lead, deadeyes (instanced).
+- the sails: one mesh, each sail a grid (15 × 13 square, 11 × 12 fore-and-aft) with uv in metres,
+  its rest shape full (a square sail bellied forward, a course's foot cut up in a curve); the
+  ensign (red, yellow, red) at the gaff's peak and a pennant at the main truck, streaming and
+  flapping.
+- what moves: the guns (instanced barrels and carriages), the gun deck's 26 port lids (instanced,
+  ochre outside, red inside, hinged at the head), the capstan (drum, whelps, head, the cable's turns,
+  its bars), the wheel, the rudder and tiller, the two anchors, the lanterns' glass.
+
+**For the simulation** (render/frigate.js `FrigateDrawing`, its group's `userData.drawing`):
+`setYard(id, { y, brace })`, `setSpar('gaff'|'boom', { swing, peak })`, `setLine(id, points)` (a
+line's segments spread over a new polyline), `linePoints(id)`, `sailGrid(id)`, `setSail(id,
+positions)` (its normals made again), `setSailSet(id, amount)` (1 set; 0 a square sail rolled on
+top of its yard, a headsail handed down its stay, the spanker brailed in to the mast),
+`setGun(id, { run, elevation })`, `setLid(id, open)`, `setCapstan(angle, bars)`, `setWheel(angle)`,
+`setRudder(angle)`, `setAnchor(id, matrix | null)`, `setLanterns(glow)`. The model's `sails`
+parameter (set, furled) is how she is drawn until they are worked: at anchor, furled.
+
+**Level of detail** (`FRIGATE_LOD`, by her size on the screen): 0 everything; 1 (under ~200 px)
+the ratlines, lanyards, footropes and the hull's fine detail off, no shadow from the lines; 2
+(under ~55 px) the running rigging, the blocks, deadeyes, guns and capstan off, no shadow from the
+sails. The lines are drawn by tiers out of the one instanced mesh (its `count`): the standing
+rigging first, then the running, then the fine.
+
+**Cost**: COST
+
+Tests: test/frigate.test.js: her size; every sail's lines on their own pins; the guns behind their
+ports, inboard, their crews on their decks; headroom under every covered deck, the ladders joining
+the decks, every deck reached; the capstan's drum level with the hawse holes, the cables clear of
+the masts, the capstan's sweep clear; crew stations and walk colliders; her voxels walkable where
+the colliders say, the stairs a quarter metre a step, the spawn on the gangway, the hold filled,
+the ports open, every voxel hidden; the draw-call budget by level, the triangles, the instancing;
+the moving parts' answers (a gun run in by its recoil, a lid shut and open, a sail furled and set
+again, a line, a yard, the capstan, the rudder, an anchor); the anchorage's depth, the boat out
+and back.
 
 ## Vehicles on the rigid-body engine
 
