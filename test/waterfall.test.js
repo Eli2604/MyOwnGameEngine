@@ -163,6 +163,7 @@ test('the walkway behind the fall: reachable on foot from the plateau, under the
   const P = Walkthrough.prototype;
   const me = { hooks: { getSim: () => sim } };
   me.solidAt = P.solidAt.bind(me);
+  me.voxelSolidAt = P.voxelSolidAt.bind(me);
   const floorAt = P.floorAt.bind(me);
   const blocked = P.blocked.bind(me);
   const step = 0.2;
