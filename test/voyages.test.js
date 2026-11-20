@@ -212,3 +212,33 @@ test('a world of places: out of the place that runs the boat goes on as arithmet
   // the cost: the service's step, all in
   assert.ok(svc.stats.ms / svc.stats.steps < 1, `${(svc.stats.ms / svc.stats.steps).toFixed(3)} ms a step`);
 });
+
+test('a frigate on a route: its legs given to her pilot (goTo) one after another in the place frame; a fight takes her course until she has run it out', async () => {
+  const { stepShipRoutes } = await import('../src/voyage/ships.js');
+  const { SHIP_ROUTES } = await import('../src/fantasyWorld.js');
+  const depthAt = (x, z) => -dragonIsleHeight(x, z);
+  const svc = { ships: SHIP_ROUTES.map((r) => ({ ...r })), depthAt, origin: [14, 0, 84], box: [14, 84, 67, 101] };
+  // her pilot as src/ship/frigatePilot.js has it: phase, route (marks), mark, goTo
+  const P = { phase: 'sail', route: [[1e4, 0]], mark: 0, goTo(m) { this.route = m.map((q) => q.slice()); this.mark = 0; this.calls = (this.calls ?? 0) + 1; return this; } };
+  const pos = [-6800 - 14, 0, 300 - 84];
+  const F = { nation: 'britain', voyage: P, ship: { state: { position: pos } } };
+  const sim = { world: { frigates: [F, { nation: 'spain', voyage: null }] } };
+  stepShipRoutes(sim, svc);
+  assert.equal(P.calls, 1, 'a leg given');
+  const R = svc.ships[0].route;
+  assert.ok(R.legs.length === 4 && R.legs.every((L) => !L.failed), 'her cruise planned round the isle');
+  // on for the west mark (the nearest), in the place's frame
+  assert.deepEqual(P.route.at(-1), [-1200 - 14, 300 - 84]);
+  for (const L of R.legs) for (const q of L.pts) assert.ok(depthAt(q[0], q[1]) >= 9 || L.pts.indexOf(q) === 0, 'deep water for her');
+  // a fight takes her course (battle.js: goTo a point near the enemy), then gives back what was left
+  P.goTo([[500, 500]]);
+  stepShipRoutes(sim, { ...svc, ships: svc.ships });
+  assert.deepEqual(P.route, [[500, 500]], 'her course while it lasts');
+  // there: the next leg
+  pos[0] = 500;
+  pos[2] = 500;
+  P.mark = 0;
+  stepShipRoutes(sim, svc);
+  assert.equal(F.shipRoute.legs, 1, 'on to the next leg');
+  assert.deepEqual(P.route.at(-1), [0 - 14, -700 - 84], 'the north mark next');
+});

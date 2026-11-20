@@ -5,6 +5,7 @@ import { initFloat, floatOwns } from '../sim/buoyancy.js';
 import { MATERIALS } from '../sim/materials.js';
 import { clockHours } from '../ai/patrol.js';
 import { LANDS } from '../models/fantasyIsland.js';
+import { stepShipRoutes } from './ships.js';
 import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf, tavernOf, heardUpTo, CREW_KIT } from './ashore.js';
 
 /**
@@ -62,8 +63,8 @@ const waterMats = () => (WATER ??= new Set(MATERIALS.map((m, i) => (m.fluidity >
 
 /* ------------------------------------------------------------------ the service */
 
-export function makeVoyageService(specs = [], { depthAt = null, level = 0 } = {}) {
-  const svc = { voyages: [], t: 0, place: null, origin: [0, 0, 0], box: null, depthAt, level, stats: { steps: 0, ms: 0, max: 0, last: 0 }, seq: 0 };
+export function makeVoyageService(specs = [], { depthAt = null, level = 0, ships = [] } = {}) {
+  const svc = { voyages: [], ships: ships.map((r) => ({ ...r })), t: 0, place: null, origin: [0, 0, 0], box: null, depthAt, level, stats: { steps: 0, ms: 0, max: 0, last: 0 }, seq: 0 };
   specs.forEach((s, k) => svc.voyages.push(makeVoyage(svc, s, k)));
   return svc;
 }
@@ -123,7 +124,7 @@ export function sceneVoyages(scene) {
   let svc = SCENE_SVC.get(key);
   if (!svc) {
     const L = LANDS[scene.voyageLand];
-    svc = makeVoyageService(key, { depthAt: L ? (x, z) => -L.drawn(x, z) : null });
+    svc = makeVoyageService(key, { depthAt: L ? (x, z) => -L.drawn(x, z) : null, ships: scene.shipRoutes ?? [] });
     SCENE_SVC.set(key, svc);
   }
   return svc;
@@ -343,6 +344,8 @@ export function stepVoyages(sim, dt) {
   svc.tod = timeOfDay(sim.weather);
   for (const V of svc.voyages) stepVoyage(sim, svc, V, dt);
   stepLocals(sim, svc, dt);
+  // the frigates on their routes' legs (src/voyage/ships.js)
+  stepShipRoutes(sim, svc);
   heardUpTo(sim.world);
   const ms = now() - t0;
   const S = svc.stats;

@@ -659,6 +659,22 @@ export const VOYAGES = [
   voyageOf('Otter', 'motor', [{ ...HARBOURS.islandEast, stay: 200, ashore: 'auto' }, { ...HARBOURS.pointNorth, stay: 200, ashore: 'auto' }, { ...HARBOURS.villageBeach2, stay: 200, ashore: 'auto' }], [['Wout', 'skipper', [0.2, 0.3, 0.24]], ['Fenna', 'hand', [0.5, 0.48, 0.44]], ['Kees', 'cook', [0.36, 0.24, 0.2]]], { boat: { hullColor: '#4a5a3a', stripeColor: '#d8c27a', length: 4.4 }, start: 2, wait: 40 }),
 ];
 
+/**
+ * The frigates' cruises (src/voyage/ships.js): the British one, out at sea, round the isle from
+ * mark to mark, wide of the far islands (the archipelago's: keepOff), her legs planned for her
+ * draft; met by a ship of another flag she fights (src/ship/battle.js) and then goes on.
+ */
+export const SHIP_ROUTES = [
+  {
+    nation: 'britain',
+    route: {
+      name: 'The British cruise',
+      stops: [{ name: 'West mark', p: [-1200, 300] }, { name: 'North mark', p: [0, -700] }, { name: 'East mark', p: [1500, 0] }, { name: 'South mark', p: [0, 900] }],
+      keepOff: [{ c: [-700, -500], r: 330 }, { c: [900, 700], r: 260 }, { c: [-400, 900], r: 160 }, { c: [1300, -400], r: 300 }, { c: FRIGATE_AT.slice(), r: 60 }],
+    },
+  },
+];
+
 /** The catacombs under the church (schematic box: under the church on the dragon island). */
 function catacombsPlace() {
   return {
@@ -691,6 +707,8 @@ export function fantasyWorld() {
     // the world, attached to the place that runs; planned over this land's depths)
     voyages: VOYAGES,
     voyageLand: 'dragonIsle',
+    // the British frigate's cruise round the isle (src/voyage/ships.js: its legs to her pilot)
+    shipRoutes: SHIP_ROUTES,
     // the sea round the isle (drawn: models/archipelago.js): the isle's own ground (lands), a few
     // far islands on the horizon, the shelf round the old island's voxels
     archipelago: {
