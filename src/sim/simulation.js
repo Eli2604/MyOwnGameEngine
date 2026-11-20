@@ -37,7 +37,7 @@ import { stepBatteries } from './batteries.js';
 import { stepStirrers } from './stirrers.js';
 import { stepRivers } from './river.js';
 import { stepProjectiles, stepGasPipes, explode } from './explosions.js';
-import { updateActivity, solidAtRest } from './activity.js';
+import { updateActivity, solidFields, solidAtRestIn } from './activity.js';
 import { stepWounds } from './wounds.js';
 import { stepVolcanoes } from './volcano.js';
 import { stepSprinklers, stepWater, stepFlood, stepLeaks, waterDamage } from './water.js';
@@ -506,13 +506,14 @@ export class Simulation {
    */
   applyWater(dt, D) {
     const w = this.world;
-    const { mat, dens, colTop, nx, ny, nz, h } = w;
+    const { colTop, nx, nz, h } = w;
     stepSprinklers(this, dt);
     // (weather zones: the rain per column, a shower over one hill: sim/weatherZones.js)
     const RF = rainField(w, this.weather);
     if (D.rainRate > 0 || RF) {
       const per0 = D.rainRate * h * h * dt;
       const liquid = D.rainRate > 0 ? D.rainRate / Math.max(1e-9, (this.weather.rain ?? 0) / 3600) : snowShare(this.weather.ambient) >= 1 ? 0 : 1;
+      const R = rainFields(w);
       for (let z = 0; z < nz; z++)
         for (let x = 0; x < nx; x++) {
           const top = colTop[x + nx * z];
@@ -521,19 +522,7 @@ export class Simulation {
           const liq = w.zoneDT ? 1 - snowShare(this.weather.ambient + w.zoneDT[x + nx * z]) : liquid;
           const per = RF ? (RF[x + nx * z] / 3600) * liq * h * h * dt : per0;
           if (per <= 0) continue;
-          let water = per;
-          for (let y = top; y >= 0 && water > per * 0.03; y--) {
-            const i = x + nx * (y + ny * z);
-            const m = mat[i];
-            if (!m) continue;
-            const M = MATERIALS[m];
-            // a roof, a wall top, a car body shed the rain (it does not soak through
-            // into the house); foliage, grass and loose fuel let part of it through
-            const intercept = y === 0 || M.burnTime === 0 ? 1 : 0.45;
-            const take = water * intercept;
-            this.rainOn(i, take);
-            water -= take;
-          }
+          rainColumn(R, x, z, top, per);
         }
       const { anx, any, anz, ah, airT, airQ, steam, fgas, occ } = w;
       const perCell = (RF ? (w.rainMax ?? 0) / 3600 : D.rainRate) * ah * ah * dt;
@@ -543,7 +532,8 @@ export class Simulation {
           for (let ay = any - 1; ay >= 0; ay--) {
             const a = ax + anx * (ay + any * az);
             if (occ[a] > 0.6) break; // under a roof
-            this.coolGas(a, m * Math.min(0.5, (airT[a] - 100) / 1500), dt, airT, airQ, steam, fgas);
+            // (coolGas does nothing at 100 °C or less: nearly all the air the rain falls through)
+            if (airT[a] > 100) this.coolGas(a, m * Math.min(0.5, (airT[a] - 100) / 1500), dt, airT, airQ, steam, fgas);
           }
         }
     }
@@ -674,25 +664,11 @@ export class Simulation {
    */
   rainOn(i, m) {
     const w = this.world;
-    if (w.waterIn[i] > 0 || !solidAtRest(w, i)) return this.addWater(i, m);
-    const M = MATERIALS[w.mat[i]];
-    const rest = m * (M.waterReach ?? 1);
-    if (!(rest > 0)) return;
-    const massFrac = M.combustible ? M.residue + (1 - M.residue) * w.fuel[i] : 1;
-    const dry = M.density * w.dens[i] * w.h ** 3 * (massFrac > 0.05 ? massFrac : 0.05);
-    const mo = w.moist[i];
-    const take = Math.min(rest, Math.max(0, (M.maxMoisture - mo) * dry));
-    w.moist[i] = mo + take / dry;
-    if (w.moist[i] > 0) w.wetSkin[i] = 1;
-    if (rest - take > 0) {
-      const { nx } = w;
-      const x = i % nx;
-      const r = (i - x) / nx;
-      const y = r % w.ny;
-      const c = x + nx * ((r - y) / w.ny);
-      w.runoff[c] += rest - take;
-      (w.runoffY ??= new Int16Array(nx * w.nz))[c] = y;
-    }
+    const { nx } = w;
+    const x = i % nx;
+    const r = (i - x) / nx;
+    const y = r % w.ny;
+    rainVoxel(rainFields(w), i, m, x + nx * ((r - y) / w.ny), y);
   }
 
   /** Evaporate water mass m (kg) in air cell a if it is hot: cooling, steam, weaker flames. */
@@ -2403,5 +2379,59 @@ export class Simulation {
       state: state.join(', '),
       owner: w.owner[i],
     };
+  }
+}
+
+/** What rain on the solids reads and writes (rainColumn, rainVoxel), the world's fields at hand. */
+function rainFields(w) {
+  const S = solidFields(w, w.ambient);
+  const { nx, ny, waterIn, waterList, fuel, dens, moist, wetSkin, runoff, runoffY, mat } = w;
+  return { w, S, nx, ny, h3: w.h ** 3, waterIn, waterList, fuel, dens, moist, wetSkin, runoff, runoffY: runoffY ?? null, mat };
+}
+
+/**
+ * Rain (per kg) down column x, z from its top: each surface it meets intercepts part of it
+ * (Simulation.applyWater), till less than 3 % of it is left.
+ */
+function rainColumn(R, x, z, top, per) {
+  const { nx, ny, mat } = R;
+  const c = x + nx * z;
+  let water = per;
+  for (let y = top; y >= 0 && water > per * 0.03; y--) {
+    const i = x + nx * (y + ny * z);
+    const m = mat[i];
+    if (!m) continue;
+    const M = MATERIALS[m];
+    // a roof, a wall top, a car body shed the rain (it does not soak through
+    // into the house); foliage, grass and loose fuel let part of it through
+    const intercept = y === 0 || M.burnTime === 0 ? 1 : 0.45;
+    const take = water * intercept;
+    rainVoxel(R, i, take, c, y);
+    water -= take;
+  }
+}
+
+/** Rain on voxel i (m kg this step; c its column, y its height): Simulation.rainOn. */
+function rainVoxel(R, i, m, c, y) {
+  const { waterIn } = R;
+  if (waterIn[i] > 0 || !solidAtRestIn(R.S, i)) {
+    // (Simulation.addWater)
+    if (!waterIn[i]) R.waterList.push(i);
+    waterIn[i] += m;
+    return;
+  }
+  const M = MATERIALS[R.mat[i]];
+  const rest = m * (M.waterReach ?? 1);
+  if (!(rest > 0)) return;
+  const massFrac = M.combustible ? M.residue + (1 - M.residue) * R.fuel[i] : 1;
+  const dry = M.density * R.dens[i] * R.h3 * (massFrac > 0.05 ? massFrac : 0.05);
+  const moist = R.moist;
+  const mo = moist[i];
+  const take = Math.min(rest, Math.max(0, (M.maxMoisture - mo) * dry));
+  moist[i] = mo + take / dry;
+  if (moist[i] > 0) R.wetSkin[i] = 1;
+  if (rest - take > 0) {
+    R.runoff[c] += rest - take;
+    (R.runoffY ??= R.w.runoffY ??= new Int16Array(R.nx * R.w.nz))[c] = y;
   }
 }

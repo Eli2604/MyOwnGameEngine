@@ -139,14 +139,16 @@ export function windShelter(w) {
   w.shelterHash = w.regionHash;
   const { anx, any, anz, passY, occ } = w;
   const sh = (w.shelter ??= new Float32Array(w.NA));
+  const region = w.region;
+  const regionOpen = w.regionOpen;
   for (let az = 0; az < anz; az++)
     for (let ax = 0; ax < anx; ax++) {
       let covered = false;
       for (let ay = any - 1; ay >= 0; ay--) {
         const a = ax + anx * (ay + any * az);
         if (occ[a] > 0.6 || (ay + 1 < any && passY[a] < 0.25)) covered = true;
-        const k = w.region ? w.region[a] : -1;
-        const sealed = k >= 0 && w.regionOpen && !w.regionOpen[k];
+        const k = region ? region[a] : -1;
+        const sealed = k >= 0 && regionOpen && !regionOpen[k];
         sh[a] = sealed ? 0 : covered ? 0.12 : 1;
       }
     }
@@ -154,7 +156,7 @@ export function windShelter(w) {
 }
 
 export function stepAir(w, W, D, dt, sim) {
-  const { anx, any, anz, ah, airT, airG, airGT, airQ, flame, flameAcc, occ, vx, vy, vz } = w;
+  const { anx, any, anz, ah, airT, flame, occ, vx, vy, vz } = w;
   const { smoke, smokeR, smokeG, smokeB, steam, fgas, supp, passX, passY, passZ, capped, o2 } = w;
   const NA = w.NA;
   const ah3 = ah * ah * ah;
@@ -339,6 +341,53 @@ export function stepAir(w, W, D, dt, sim) {
       if (az + 1 < anz) copy(a0 + sxy, a0 + sxy + len);
     }
   }
+  advect(w, SP, nS, inv, stirM, stirD, Tamb, O2B);
+
+  // --- 3. mixing + weather decay, written back into the main fields
+  const Dturb = 0.004 + 0.01 * Math.hypot(D.windX, D.windZ);
+  let alpha = (Dturb * dt) / (ah * ah);
+  if (alpha > 0.14) alpha = 0.14;
+  const fireMix = Math.min(0.15, (0.25 * dt) / (ah * ah));
+  const relaxT = 1 - Math.exp(-(0.03 + 0.08 * D.rainFrac) * dt);
+  const smokeKeep = Math.exp(-(0.0005 + 0.03 * D.rainFrac) * dt); // soot deposits slowly
+  // steam: droplets evaporate quickly in dry air, linger in humid air / fog
+  const steamKeep = Math.exp(-(0.01 + 0.12 * (1.02 - D.rh)) * dt);
+  const fgasKeep = Math.exp(-dt / FLAME_TAU);
+  const suppKeep = Math.exp(-0.05 * dt);
+  mixStep(w, SP, nS, Tamb, O2B, dt, alpha, fireMix, relaxT, smokeKeep, steamKeep, fgasKeep, suppKeep);
+
+  // --- 4 + 5. heat exchange with solids (implicit, unconditionally stable),
+  // sources, and flame presence
+  const flameRefJ = FLAME_REF * ah3;
+  const tot = exchange(w, awake, dt, ah3, Tamb, flameRefJ);
+  const smokeTotal = tot.smoke;
+  const steamTotal = tot.steam;
+  // closed spaces hold exactly their oxygen inventory
+  // tear gas (sim/gas.js), carried by this step's air
+  if (w.gas) stepGas(w, dt, D);
+  conserveO2(w);
+  sim.stats.smoke = smokeTotal;
+  sim.stats.steam = steamTotal;
+}
+
+/**
+ * Step 2 of stepAir: each awake cell's gas carried from where the air there came from (a
+ * semi-Lagrangian trace back, trilinear) into the tmp buffers. (Steps 2, 3 and 4-5 are functions
+ * of their own: inside stepAir, one huge function, V8 did not inline lap and ran its loops as
+ * on-stack replaced code.)
+ */
+function advect(w, SP, nS, inv, stirM, stirD, Tamb, O2B) {
+  const { anx, any, anz, ah, airT, vx, vy, vz, smoke, smokeR, smokeG, smokeB, steam, fgas, supp, o2 } = w;
+  const sxy = anx * any;
+  const oT = w.tmpA;
+  const oS = w.tmpB;
+  const oR = w.tmpC;
+  const oG = w.tmpD;
+  const oB = w.tmpE;
+  const oW = w.tmpF;
+  const oF = w.tmpG;
+  const oX = w.tmpH;
+  const oO = w.tmpI;
   for (let s = 0; s < nS; s++) {
     let a = SP[2 * s];
     const ax0 = a % anx;
@@ -408,18 +457,21 @@ export function stepAir(w, W, D, dt, sim) {
       }
     }
   }
+}
 
-  // --- 3. mixing + weather decay, written back into the main fields
-  const Dturb = 0.004 + 0.01 * Math.hypot(D.windX, D.windZ);
-  let alpha = (Dturb * dt) / (ah * ah);
-  if (alpha > 0.14) alpha = 0.14;
-  const fireMix = Math.min(0.15, (0.25 * dt) / (ah * ah));
-  const relaxT = 1 - Math.exp(-(0.03 + 0.08 * D.rainFrac) * dt);
-  const smokeKeep = Math.exp(-(0.0005 + 0.03 * D.rainFrac) * dt); // soot deposits slowly
-  // steam: droplets evaporate quickly in dry air, linger in humid air / fog
-  const steamKeep = Math.exp(-(0.01 + 0.12 * (1.02 - D.rh)) * dt);
-  const fgasKeep = Math.exp(-dt / FLAME_TAU);
-  const suppKeep = Math.exp(-0.05 * dt);
+/** Step 3 of stepAir: mixing through the open faces and the weather's decay, back into the main fields. */
+function mixStep(w, SP, nS, Tamb, O2B, dt, alpha, fireMix, relaxT, smokeKeep, steamKeep, fgasKeep, suppKeep) {
+  const { anx, any, anz, airT, flame, occ, smoke, smokeR, smokeG, smokeB, steam, fgas, supp, o2, passX, passY, passZ } = w;
+  const sxy = anx * any;
+  const oT = w.tmpA;
+  const oS = w.tmpB;
+  const oR = w.tmpC;
+  const oG = w.tmpD;
+  const oB = w.tmpE;
+  const oW = w.tmpF;
+  const oF = w.tmpG;
+  const oX = w.tmpH;
+  const oO = w.tmpI;
   for (let s = 0; s < nS; s++) {
     let a = SP[2 * s];
     const ax0 = a % anx;
@@ -436,22 +488,25 @@ export function stepAir(w, W, D, dt, sim) {
         const zm = az > 0 ? a - sxy : -1;
         const zp = az + 1 < anz ? a + sxy : -1;
         // mixing only through open faces
-        P[0] = ax > 0 ? passX[a - 1] : 1;
-        P[1] = passX[a];
-        P[2] = ay > 0 ? passY[a - anx] : 1;
-        P[3] = passY[a];
-        P[4] = az > 0 ? passZ[a - sxy] : 1;
-        P[5] = passZ[a];
+        // (lap written out for each field, the open fractions at hand: nine calls a cell, more than
+        // V8 would inline)
+        const p0 = ax > 0 ? passX[a - 1] : 1;
+        const p1 = passX[a];
+        const p2 = ay > 0 ? passY[a - anx] : 1;
+        const p3 = passY[a];
+        const p4 = az > 0 ? passZ[a - sxy] : 1;
+        const p5 = passZ[a];
+        let c;
         const k = alpha * (1 - occ[a] * 0.8);
         const dTk = oT[a] - Tamb;
-        let T = lap(oT, a, xm, xp, ym, yp, zm, zp, Tamb, k);
+        let T = ((c = oT[a]), c + k * (((xm >= 0 ? oT[xm] : Tamb) - c) * p0 + ((xp >= 0 ? oT[xp] : Tamb) - c) * p1 + (oT[ym] - c) * p2 + ((yp >= 0 ? oT[yp] : Tamb) - c) * p3 + ((zm >= 0 ? oT[zm] : Tamb) - c) * p4 + ((zp >= 0 ? oT[zp] : Tamb) - c) * p5));
         T += (Tamb - T) * relaxT;
         airT[a] = T;
-        smoke[a] = lap(oS, a, xm, xp, ym, yp, zm, zp, 0, k) * smokeKeep;
-        smokeR[a] = lap(oR, a, xm, xp, ym, yp, zm, zp, 0, k) * smokeKeep;
-        smokeG[a] = lap(oG, a, xm, xp, ym, yp, zm, zp, 0, k) * smokeKeep;
-        smokeB[a] = lap(oB, a, xm, xp, ym, yp, zm, zp, 0, k) * smokeKeep;
-        steam[a] = lap(oW, a, xm, xp, ym, yp, zm, zp, 0, k) * steamKeep;
+        smoke[a] = ((c = oS[a]), c + k * (((xm >= 0 ? oS[xm] : 0) - c) * p0 + ((xp >= 0 ? oS[xp] : 0) - c) * p1 + (oS[ym] - c) * p2 + ((yp >= 0 ? oS[yp] : 0) - c) * p3 + ((zm >= 0 ? oS[zm] : 0) - c) * p4 + ((zp >= 0 ? oS[zp] : 0) - c) * p5)) * smokeKeep;
+        smokeR[a] = ((c = oR[a]), c + k * (((xm >= 0 ? oR[xm] : 0) - c) * p0 + ((xp >= 0 ? oR[xp] : 0) - c) * p1 + (oR[ym] - c) * p2 + ((yp >= 0 ? oR[yp] : 0) - c) * p3 + ((zm >= 0 ? oR[zm] : 0) - c) * p4 + ((zp >= 0 ? oR[zp] : 0) - c) * p5)) * smokeKeep;
+        smokeG[a] = ((c = oG[a]), c + k * (((xm >= 0 ? oG[xm] : 0) - c) * p0 + ((xp >= 0 ? oG[xp] : 0) - c) * p1 + (oG[ym] - c) * p2 + ((yp >= 0 ? oG[yp] : 0) - c) * p3 + ((zm >= 0 ? oG[zm] : 0) - c) * p4 + ((zp >= 0 ? oG[zp] : 0) - c) * p5)) * smokeKeep;
+        smokeB[a] = ((c = oB[a]), c + k * (((xm >= 0 ? oB[xm] : 0) - c) * p0 + ((xp >= 0 ? oB[xp] : 0) - c) * p1 + (oB[ym] - c) * p2 + ((yp >= 0 ? oB[yp] : 0) - c) * p3 + ((zm >= 0 ? oB[zm] : 0) - c) * p4 + ((zp >= 0 ? oB[zp] : 0) - c) * p5)) * smokeKeep;
+        steam[a] = ((c = oW[a]), c + k * (((xm >= 0 ? oW[xm] : 0) - c) * p0 + ((xp >= 0 ? oW[xp] : 0) - c) * p1 + (oW[ym] - c) * p2 + ((yp >= 0 ? oW[yp] : 0) - c) * p3 + ((zm >= 0 ? oW[zm] : 0) - c) * p4 + ((zp >= 0 ? oW[zp] : 0) - c) * p5)) * steamKeep;
         // CO2 / powder: carried with the gas, slowly diluting and settling; it
         // starves and inhibits the flames in its cell
         // a fire is turbulent: its flames and hot gas stir fresh air in from all around
@@ -461,25 +516,36 @@ export function stepAir(w, W, D, dt, sim) {
           kf += fireMix * (flame[a] > 0.5 ? 1 : flame[a] * 2 + (dTk > 300 ? 0.5 : dTk / 600));
           if (kf > 0.16) kf = 0.16;
         }
-        o2[a] = lap(oO, a, xm, xp, ym, yp, zm, zp, O2B, kf);
-        const sp = lap(oX, a, xm, xp, ym, yp, zm, zp, 0, k) * suppKeep;
+        o2[a] = ((c = oO[a]), c + kf * (((xm >= 0 ? oO[xm] : O2B) - c) * p0 + ((xp >= 0 ? oO[xp] : O2B) - c) * p1 + (oO[ym] - c) * p2 + ((yp >= 0 ? oO[yp] : O2B) - c) * p3 + ((zm >= 0 ? oO[zm] : O2B) - c) * p4 + ((zp >= 0 ? oO[zp] : O2B) - c) * p5));
+        const sp = ((c = oX[a]), c + k * (((xm >= 0 ? oX[xm] : 0) - c) * p0 + ((xp >= 0 ? oX[xp] : 0) - c) * p1 + (oX[ym] - c) * p2 + ((yp >= 0 ? oX[yp] : 0) - c) * p3 + ((zm >= 0 ? oX[zm] : 0) - c) * p4 + ((zp >= 0 ? oX[zp] : 0) - c) * p5)) * suppKeep;
         supp[a] = sp;
-        fgas[a] = lap(oF, a, xm, xp, ym, yp, zm, zp, 0, k) * fgasKeep * (sp > 0 ? Math.exp(-6 * sp * dt) : 1);
+        fgas[a] = ((c = oF[a]), c + k * (((xm >= 0 ? oF[xm] : 0) - c) * p0 + ((xp >= 0 ? oF[xp] : 0) - c) * p1 + (oF[ym] - c) * p2 + ((yp >= 0 ? oF[yp] : 0) - c) * p3 + ((zm >= 0 ? oF[zm] : 0) - c) * p4 + ((zp >= 0 ? oF[zp] : 0) - c) * p5)) * fgasKeep * (sp > 0 ? Math.exp(-6 * sp * dt) : 1);
         if (fgas[a] < 1e-3) fgas[a] = 0; // the last trace of burning gas is gone
         if (smoke[a] < 1e-12) smoke[a] = smokeR[a] = smokeG[a] = smokeB[a] = 0;
         if (steam[a] < 1e-12) steam[a] = 0;
       }
     }
   }
+}
 
-  // --- 4 + 5. heat exchange with solids (implicit, unconditionally stable),
-  // sources, and flame presence
-  const flameRefJ = FLAME_REF * ah3;
+const TOT = { smoke: 0, steam: 0 };
+
+/**
+ * Steps 4 and 5 of stepAir over every cell: those asleep with nothing arriving are skipped (heat
+ * put into one wakes it). (Its own function, not inside stepAir: V8 runs it as one optimised
+ * loop, not the big step's on-stack replaced one; and the three fields' bits ORed at once, 0
+ * but for the sign only if all three are 0, for the three comparisons per sleeping cell.)
+ */
+function exchange(w, awake, dt, ah3, Tamb, flameRefJ) {
+  const { NA, airT, airG, airGT, airQ, flame, flameAcc, occ, smoke, steam, fgas, supp } = w;
+  const qB = new Int32Array(airQ.buffer, airQ.byteOffset, NA);
+  const gB = new Int32Array(airG.buffer, airG.byteOffset, NA);
+  const fB = new Int32Array(flameAcc.buffer, flameAcc.byteOffset, NA);
   let smokeTotal = 0;
   let steamTotal = 0;
   for (let a = 0; a < NA; a++) {
     // asleep and nothing arriving: unchanged (heat put into it wakes it)
-    if (awake && !awake[a] && airQ[a] === 0 && airG[a] === 0 && flameAcc[a] === 0) continue;
+    if (awake && !awake[a] && ((qB[a] | gB[a] | fB[a]) & 0x7fffffff) === 0) continue;
     const T = airT[a];
     const rho = 353 / (T + 273.15);
     const Ca = rho * CP_AIR * ah3 * (1 - 0.9 * occ[a]);
@@ -496,12 +562,9 @@ export function stepAir(w, W, D, dt, sim) {
     smokeTotal += smoke[a];
     steamTotal += steam[a];
   }
-  // closed spaces hold exactly their oxygen inventory
-  // tear gas (sim/gas.js), carried by this step's air
-  if (w.gas) stepGas(w, dt, D);
-  conserveO2(w);
-  sim.stats.smoke = smokeTotal;
-  sim.stats.steam = steamTotal;
+  TOT.smoke = smokeTotal;
+  TOT.steam = steamTotal;
+  return TOT;
 }
 
 /**
@@ -548,20 +611,6 @@ function awakeSpans(w, awake) {
   w.spansNow = cur;
   w.spansNext = prev; // (its buffer filled again next step)
   return cur;
-}
-
-const P = new Float32Array(6); // open fraction of the 6 faces of the current cell
-
-function lap(s, a, xm, xp, ym, yp, zm, zp, b, k) {
-  const c = s[a];
-  const sum =
-    ((xm >= 0 ? s[xm] : b) - c) * P[0] +
-    ((xp >= 0 ? s[xp] : b) - c) * P[1] +
-    (s[ym] - c) * P[2] +
-    ((yp >= 0 ? s[yp] : b) - c) * P[3] +
-    ((zm >= 0 ? s[zm] : b) - c) * P[4] +
-    ((zp >= 0 ? s[zp] : b) - c) * P[5];
-  return c + k * sum;
 }
 
 function turbTable(w, key, n, freq, speed, t) {

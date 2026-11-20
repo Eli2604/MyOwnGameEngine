@@ -39,10 +39,15 @@ const FGAS = 1; // J of burning gas per cell (a flame of 1 % or less)
  * block): rain on it only soaks in and runs off (Simulation.rainOn), it need not wake the block.
  */
 export function solidAtRest(w, i) {
-  const Tamb = w.ambient;
-  const dT = w.temp[i] - Tamb;
-  const dS = w.skin[i] - Tamb;
-  return !(w.flags[i] & (F_BURNING | F_SMOLDER | F_LIQUID | F_FALLING)) && dT <= T_SOLID && dT >= -T_SOLID && dS <= T_SOLID && dS >= -T_SOLID && !(w.coat[i] > 0.001) && !(DRIES[w.mat[i]] && w.moist[i] > 0.1);
+  return solidAtRestIn(solidFields(w, w.ambient), i);
+}
+
+/** solidAtRest with the fields at hand (solidFields): rain on every column of a big world. */
+export function solidAtRestIn(S, i) {
+  const Tamb = S.Tamb;
+  const dT = S.temp[i] - Tamb;
+  const dS = S.skin[i] - Tamb;
+  return !(S.flags[i] & (F_BURNING | F_SMOLDER | F_LIQUID | F_FALLING)) && dT <= T_SOLID && dT >= -T_SOLID && dS <= T_SOLID && dS >= -T_SOLID && !(S.coat[i] > 0.001) && !(DRIES[S.mat[i]] && S.moist[i] > 0.1);
 }
 
 export function updateActivity(sim, D) {
@@ -76,8 +81,6 @@ export function updateActivity(sim, D) {
   }
   raw.fill(0);
   const Tamb = w.ambient;
-  const { airT, smoke, steam, fgas, supp, o2, flame, radField } = w;
-  const gas = w.gas; // (tear gas, where a canister has gone off: sim/gas.js)
   const o2Rest = w.vacuum ? -1 : O2_AIR;
   // Where to look. What sleeps keeps its state: it is found still at rest unless something put heat,
   // smoke, water or fire into it from outside the steps (a click, a blast...). With heat steps of
@@ -88,31 +91,8 @@ export function updateActivity(sim, D) {
   const turn = (sim.thermoSteps ?? 0) % K;
   const spans = K > 1 ? w.spansNow : null; // (the air step's awake cells, last step: sim/air.js)
   // gas
-  const gasAt = (a, b) => {
-    const T = airT[a] - Tamb;
-    if (
-      T > T_AIR || T < -T_AIR ||
-      smoke[a] > SMOKE || steam[a] > SMOKE || fgas[a] > FGAS || supp[a] > 1e-6 || flame[a] > 0.01 ||
-      radField[a] > RAD ||
-      (gas && gas[a] > 1e-9) ||
-      (o2Rest > 0 && (o2[a] < o2Rest - 0.002 || o2[a] > o2Rest + 0.002) && o2[a] > 1e-4)
-    )
-      raw[b] = 1;
-  };
-  const gasRows = (az0, az1) => {
-    for (let az = az0; az < az1; az++) {
-      const bzo = ((az / AB) | 0) * bx * by;
-      for (let ay = 0; ay < any; ay++) {
-        const byo = bzo + ((ay / AB) | 0) * bx;
-        let a = anx * (ay + any * az);
-        for (let ax = 0; ax < anx; ax++, a++) {
-          const b = byo + ((ax / AB) | 0);
-          if (!raw[b]) gasAt(a, b); // (its block already awake: not again)
-        }
-      }
-    }
-  };
-  if (!spans) gasRows(0, anz);
+  const G = gasFields(w, Tamb, o2Rest);
+  if (!spans) gasRows(G, raw, 0, anz, anx, any, bx, by);
   else {
     const L = spans.list;
     for (let q = 0; q < spans.n; q++) {
@@ -123,41 +103,26 @@ export function updateActivity(sim, D) {
       const byo = ((((ayz - ay) / any) / AB) | 0) * bx * by + ((ay / AB) | 0) * bx;
       for (let a = a0, ax = ax0, e = a0 + L[2 * q + 1]; a < e; a++, ax++) {
         const b = byo + ((ax / AB) | 0);
-        if (!raw[b]) gasAt(a, b);
+        if (!raw[b] && stirred(G, a)) raw[b] = 1;
       }
     }
     // (in turns: whole blocks' rows of z)
     const zb = Math.ceil(bz / K);
-    gasRows(Math.min(anz, turn * zb * AB), Math.min(anz, (turn + 1) * zb * AB));
+    gasRows(G, raw, Math.min(anz, turn * zb * AB), Math.min(anz, (turn + 1) * zb * AB), anx, any, bx, by);
   }
   // solids
-  const { solids, temp, skin, flags, waterIn, coat, nx, ny, mat, moist } = w;
+  const { solids, mat } = w;
   const n = w.solidCount;
   const V = 2 * AB; // voxels per block edge
-  const solidAt = (i) => {
-    const f = flags[i];
-    const dT = temp[i] - Tamb;
-    const dS = skin[i] - Tamb;
-    if (
-      f & (F_BURNING | F_SMOLDER | F_LIQUID | F_FALLING) ||
-      dT > T_SOLID || dT < -T_SOLID || dS > T_SOLID || dS < -T_SOLID ||
-      waterIn[i] > 0 || coat[i] > 0.001 ||
-      (DRIES[mat[i]] && moist[i] > 0.1)
-    ) {
-      const x = i % nx;
-      const r = (i - x) / nx;
-      const y = r % ny;
-      const z = (r - y) / ny;
-      raw[((x / V) | 0) + bx * (((y / V) | 0) + by * ((z / V) | 0))] = 1;
-    }
-  };
+  const blockOf = voxelBlocks(w, V, bx, by);
+  const S = solidFields(w, Tamb);
   const prev = K > 1 && w.activeSolids && w.activeSolids !== solids ? w.activeSolids : null;
-  if (K === 1 || !prev) for (let k = 0; k < n; k++) solidAt(solids[k]);
+  if (K === 1 || !prev) solidsAt(S, raw, blockOf, solids, 0, n, false);
   else {
     // (last step's active solids: still there and solid)
-    for (let k = 0, m = w.activeCount; k < m; k++) if (mat[prev[k]]) solidAt(prev[k]);
+    solidsAt(S, raw, blockOf, prev, 0, w.activeCount, true);
     const per = Math.ceil(n / K);
-    for (let k = turn * per, e = Math.min(n, (turn + 1) * per); k < e; k++) solidAt(solids[k]);
+    solidsAt(S, raw, blockOf, solids, turn * per, Math.min(n, (turn + 1) * per), false);
   }
   // sources and moving things
   const mark = (p, rad) => {
@@ -197,29 +162,142 @@ export function updateActivity(sim, D) {
   // per air cell, for the air model
   const awake = w.airAwake;
   if (sleeping === NB) awake.fill(0);
-  else for (let az = 0; az < anz; az++) {
-    const bzo = ((az / AB) | 0) * bx * by;
-    for (let ay = 0; ay < any; ay++) {
-      const byo = bzo + ((ay / AB) | 0) * bx;
-      let a = anx * (ay + any * az);
-      for (let ax = 0; ax < anx; ax++, a++) awake[a] = act[byo + ((ax / AB) | 0)];
-    }
-  }
+  else airAwake(awake, act, anx, any, anz, bx, by);
   // the solids to compute this step
   // (its own buffer: never the world's list of solids itself)
   if (!w.activeBuf || w.activeBuf.length < n) w.activeBuf = new Int32Array(Math.ceil(n * 1.2) + 64);
   const list = w.activeBuf;
   w.activeSolids = list;
   let c = 0;
-  for (let k = 0; sleeping < NB && k < n; k++) {
-    const i = solids[k];
-    const x = i % nx;
-    const r = (i - x) / nx;
-    const y = r % ny;
-    const z = (r - y) / ny;
-    if (act[((x / V) | 0) + bx * (((y / V) | 0) + by * ((z / V) | 0))]) list[c++] = i;
-  }
+  if (sleeping < NB) c = activeOf(list, solids, n, act, blockOf);
   w.activeCount = c;
+}
+
+// (the scans below are module functions, not closures made each step: those V8 kept calling
+// cell by cell, three times as slow over a big world's 300 000 air cells and 200 000 solids)
+
+/** Int32 view of a Float32Array: every bit of a field at 0 means 0 (not -0, NaN or anything else). */
+const bits = (f) => new Int32Array(f.buffer, f.byteOffset, f.length);
+
+/** The air's fields as the gas test reads them. */
+function gasFields(w, Tamb, o2Rest) {
+  const { airT, smoke, steam, fgas, supp, o2, flame, radField } = w;
+  const gas = w.gas ?? null; // (tear gas, where a canister has gone off: sim/gas.js)
+  return {
+    airT, smoke, steam, fgas, supp, o2, flame, radField, gas, Tamb, o2Rest,
+    o2Lo: o2Rest - 0.002,
+    o2Hi: o2Rest + 0.002,
+    // (the fields' bits: a cell with no smoke, steam, burning gas, suppressant, flame, radiation
+    // or tear gas has all of them 0, and one OR of them says so: nearly every cell of a big world)
+    smokeB: bits(smoke), steamB: bits(steam), fgasB: bits(fgas), suppB: bits(supp), flameB: bits(flame), radB: bits(radField),
+    gasB: gas ? bits(gas) : null,
+  };
+}
+
+/** Air cell a not at rest by the measures above (updateActivity). */
+function stirred(G, a) {
+  const T = G.airT[a] - G.Tamb;
+  if (T > T_AIR || T < -T_AIR) return true;
+  if (G.o2Rest > 0) {
+    const o = G.o2[a];
+    if ((o < G.o2Lo || o > G.o2Hi) && o > 1e-4) return true;
+  }
+  const gB = G.gasB;
+  if ((G.smokeB[a] | G.steamB[a] | G.fgasB[a] | G.suppB[a] | G.flameB[a] | G.radB[a] | (gB !== null ? gB[a] : 0)) === 0) return false;
+  return G.smoke[a] > SMOKE || G.steam[a] > SMOKE || G.fgas[a] > FGAS || G.supp[a] > 1e-6 || G.flame[a] > 0.01 || G.radField[a] > RAD || (G.gas !== null && G.gas[a] > 1e-9);
+}
+
+/** Rows az0..az1 of air cells: a block at a time (once one of its cells is stirred, the others not looked at). */
+function gasRows(G, raw, az0, az1, anx, any, bx, by) {
+  for (let az = az0; az < az1; az++) {
+    const bzo = ((az / AB) | 0) * bx * by;
+    for (let ay = 0; ay < any; ay++) {
+      const byo = bzo + ((ay / AB) | 0) * bx;
+      const row = anx * (ay + any * az);
+      for (let ax = 0, b = byo; ax < anx; ax += AB, b++) {
+        if (raw[b]) continue; // (its block already awake: not again)
+        for (let a = row + ax, e = row + Math.min(anx, ax + AB); a < e; a++)
+          if (stirred(G, a)) {
+            raw[b] = 1;
+            break;
+          }
+      }
+    }
+  }
+}
+
+/** The solids' fields as the solid test reads them. */
+export function solidFields(w, Tamb) {
+  const { temp, skin, flags, waterIn, coat, mat, moist } = w;
+  return { temp, skin, flags, waterIn, coat, mat, moist, Tamb, waterB: bits(waterIn), coatB: bits(coat) };
+}
+
+/** The solids list[k0..k1] (only those still solid if `check`): their blocks woken where one is not at rest. */
+function solidsAt(S, raw, blockOf, list, k0, k1, check) {
+  const { temp, skin, flags, waterIn, coat, mat, moist, Tamb, waterB, coatB } = S;
+  for (let k = k0; k < k1; k++) {
+    const i = list[k];
+    if (check && !mat[i]) continue;
+    const dT = temp[i] - Tamb;
+    const dS = skin[i] - Tamb;
+    if (
+      flags[i] & (F_BURNING | F_SMOLDER | F_LIQUID | F_FALLING) ||
+      dT > T_SOLID || dT < -T_SOLID || dS > T_SOLID || dS < -T_SOLID ||
+      ((waterB[i] | coatB[i]) !== 0 && (waterIn[i] > 0 || coat[i] > 0.001)) ||
+      (DRIES[mat[i]] && moist[i] > 0.1)
+    )
+      raw[blockOf(i)] = 1;
+  }
+}
+
+/** Each air cell awake as its block is. */
+function airAwake(awake, act, anx, any, anz, bx, by) {
+  const col = new Int32Array(anx); // (the block of each column along x)
+  for (let ax = 0; ax < anx; ax++) col[ax] = (ax / AB) | 0;
+  for (let az = 0; az < anz; az++) {
+    const bzo = ((az / AB) | 0) * bx * by;
+    for (let ay = 0; ay < any; ay++) {
+      const byo = bzo + ((ay / AB) | 0) * bx;
+      for (let ax = 0, a = anx * (ay + any * az); ax < anx; ax++, a++) awake[a] = act[byo + col[ax]];
+    }
+  }
+}
+
+/** Into list: the solids in awake blocks; how many. */
+function activeOf(list, solids, n, act, blockOf) {
+  let c = 0;
+  for (let k = 0; k < n; k++) {
+    const i = solids[k];
+    if (act[blockOf(i)]) list[c++] = i;
+  }
+  return c;
+}
+
+/**
+ * The block of voxel i, ((x / V) | 0) + bx * (((y / V) | 0) + by * ((z / V) | 0)) with x, y, z
+ * its coordinates, by lookup tables and a multiply instead of integer divisions (for every solid,
+ * every step). (i + 0.5) / nx is never within rounding of a whole number: the floors are exact.
+ */
+function voxelBlocks(w, V, bx, by) {
+  const { nx, ny, nz } = w;
+  let t = w.voxelBlockTabs;
+  if (!t || t.nx !== nx || t.ny !== ny || t.nz !== nz || t.V !== V || t.bx !== bx || t.by !== by) {
+    const X = new Int32Array(nx);
+    const Y = new Int32Array(ny);
+    const Z = new Int32Array(nz);
+    for (let x = 0; x < nx; x++) X[x] = (x / V) | 0;
+    for (let y = 0; y < ny; y++) Y[y] = bx * ((y / V) | 0);
+    for (let z = 0; z < nz; z++) Z[z] = bx * by * ((z / V) | 0);
+    const inx = 1 / nx;
+    const iny = 1 / ny;
+    const f = (i) => {
+      const r = Math.floor((i + 0.5) * inx);
+      const z = Math.floor((r + 0.5) * iny);
+      return X[i - r * nx] + Y[r - z * ny] + Z[z];
+    };
+    t = w.voxelBlockTabs = { nx, ny, nz, V, bx, by, f };
+  }
+  return t.f;
 }
 
 /**

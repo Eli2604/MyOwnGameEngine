@@ -34,62 +34,14 @@ export function updateRegions(w, force = false) {
   const hsh = passHash(w);
   if (!force && w.regionHash === hsh) return;
   w.regionHash = hsh;
-  const { anx, any, anz, passX, passY, passZ, occ } = w;
-  const sxy = anx * any;
   const NA = w.NA;
   const region = (w.region ??= new Int32Array(NA));
-  region.fill(-1);
   const open = [];
   const mass = [];
   // (the queue kept: a flood fill of the whole grid every step while a fire burns)
   const queue = w.regionQueue?.length === NA ? w.regionQueue : (w.regionQueue = new Int32Array(NA));
-  let r = 0;
-  for (let s = 0; s < NA; s++) {
-    if (region[s] >= 0 || occ[s] > 0.95) continue;
-    let qh = 0;
-    let qt = 0;
-    queue[qt++] = s;
-    region[s] = r;
-    let isOpen = false;
-    while (qh < qt) {
-      const a = queue[qh++];
-      const ax = a % anx;
-      const ay = ((a - ax) / anx) % any;
-      const az = (a - ax - ay * anx) / sxy;
-      if (ax === 0 || az === 0 || ax === anx - 1 || az === anz - 1 || ay === any - 1) isOpen = true;
-      // (each open face to a cell not yet reached and not solid: into the queue)
-      let b;
-      if (ax + 1 < anx && passX[a] > 0.25 && region[(b = a + 1)] < 0 && occ[b] <= 0.95) {
-        region[b] = r;
-        queue[qt++] = b;
-      }
-      if (ax > 0 && passX[a - 1] > 0.25 && region[(b = a - 1)] < 0 && occ[b] <= 0.95) {
-        region[b] = r;
-        queue[qt++] = b;
-      }
-      if (ay + 1 < any && passY[a] > 0.25 && region[(b = a + anx)] < 0 && occ[b] <= 0.95) {
-        region[b] = r;
-        queue[qt++] = b;
-      }
-      if (ay > 0 && passY[a - anx] > 0.25 && region[(b = a - anx)] < 0 && occ[b] <= 0.95) {
-        region[b] = r;
-        queue[qt++] = b;
-      }
-      if (az + 1 < anz && passZ[a] > 0.25 && region[(b = a + sxy)] < 0 && occ[b] <= 0.95) {
-        region[b] = r;
-        queue[qt++] = b;
-      }
-      if (az > 0 && passZ[a - sxy] > 0.25 && region[(b = a - sxy)] < 0 && occ[b] <= 0.95) {
-        region[b] = r;
-        queue[qt++] = b;
-      }
-    }
-    // a pocket of a few cells (inside a log pile, between debris) is not a room:
-    // it breathes through its part-open faces
-    open.push(isOpen || qt < 4);
-    mass.push(0);
-    r++;
-  }
+  labelSpaces(w, region, open);
+  for (let k = 0; k < open.length; k++) mass.push(0);
   // inventories of the closed spaces from the current field; their cells (conserveO2 goes
   // through those alone, not the whole grid)
   let nc = 0;
@@ -104,6 +56,73 @@ export function updateRegions(w, force = false) {
   w.regionOpen = open;
   w.regionClosed = open.some((o) => !o); // (none closed: nothing for conserveO2 to hold)
   w.regionO2 = mass;
+}
+
+/** The root of a in the union-find up, halving the path on the way. */
+function find(up, a) {
+  while (up[a] !== a) {
+    const g = up[up[a]];
+    up[a] = g;
+    a = g;
+  }
+  return a;
+}
+
+/** Join the spaces of a and b: the later root under the earlier one (a space's root stays its first cell). */
+function join(up, a, b) {
+  const ra = find(up, a);
+  const rb = find(up, b);
+  if (ra < rb) up[rb] = ra;
+  else if (rb < ra) up[ra] = rb;
+}
+
+/**
+ * The connected spaces (updateRegions): region[a] the space of air cell a (-1 in a solid cell, occ
+ * over 0.95), numbered in the order of their first cells; open[k] whether space k reaches the
+ * domain's sides or top (or is a pocket of under 4 cells). Two cells are joined through a face
+ * more than a quarter open. One pass over the grid joining each cell to the ones before it
+ * (union-find, every space's root its first cell), then one numbering them: the same spaces and
+ * numbers as a flood fill from each first cell, without one's queue and the divisions to find each
+ * cell's place (a fill of the whole grid every step a fire burns, 20 ms in the great forest).
+ */
+function labelSpaces(w, region, open) {
+  const { anx, any, anz, passX, passY, passZ, occ, NA } = w;
+  const sxy = anx * any;
+  const up = w.regionParent?.length === NA ? w.regionParent : (w.regionParent = new Int32Array(NA));
+  for (let az = 0, a = 0; az < anz; az++)
+    for (let ay = 0; ay < any; ay++)
+      for (let ax = 0; ax < anx; ax++, a++) {
+        up[a] = a;
+        if (!(occ[a] <= 0.95)) continue;
+        let b;
+        if (ax > 0 && passX[(b = a - 1)] > 0.25 && occ[b] <= 0.95 && up[b] !== up[a]) join(up, b, a);
+        if (ay > 0 && passY[(b = a - anx)] > 0.25 && occ[b] <= 0.95 && up[b] !== up[a]) join(up, b, a);
+        if (az > 0 && passZ[(b = a - sxy)] > 0.25 && occ[b] <= 0.95 && up[b] !== up[a]) join(up, b, a);
+      }
+  // numbered in order: a root (its space's first cell) comes before the rest of its space
+  const size = [];
+  let r = 0;
+  for (let az = 0, a = 0; az < anz; az++)
+    for (let ay = 0; ay < any; ay++)
+      for (let ax = 0; ax < anx; ax++, a++) {
+        if (!(occ[a] <= 0.95)) {
+          region[a] = -1;
+          continue;
+        }
+        const root = find(up, a);
+        let k;
+        if (root === a) {
+          k = r++;
+          open.push(false);
+          size.push(0);
+        } else k = region[root];
+        region[a] = k;
+        size[k]++;
+        if (ax === 0 || az === 0 || ax === anx - 1 || az === anz - 1 || ay === any - 1) open[k] = true;
+      }
+  // a pocket of a few cells (inside a log pile, between debris) is not a room:
+  // it breathes through its part-open faces
+  for (let k = 0; k < r; k++) if (size[k] < 4) open[k] = true;
 }
 
 /** Take m kg of oxygen out of cell a (and out of its closed space's inventory). */
