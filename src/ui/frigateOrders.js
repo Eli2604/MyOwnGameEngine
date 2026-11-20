@@ -43,7 +43,7 @@ export function sailingMaster(crew, F) {
     return F.demo.pilot;
   }
   const P = F.startDemo();
-  crew.say('the master has her: a turn round the bay');
+  crew.say(P ? 'the master has her: a turn round the bay' : `the master: not now (${F.refused ?? 'she cannot get under way'})`);
   return P;
 }
 

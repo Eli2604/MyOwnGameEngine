@@ -3,6 +3,7 @@ import { MOUSE, Raycaster, Vector2, Vector3 } from 'three';
 import { AGENTS } from './sim/simulation.js';
 import { Walkthrough } from './walk/walk.js';
 import { attachRail } from './rail/trains.js';
+import { carryFrigate, shipPlaceAt } from './ship/frigateWorld.js';
 import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
 import { View } from './render/view.js';
@@ -236,6 +237,41 @@ function followTrain() {
   }
   const ahead = R.places.find((q) => q.x0 > c.x && q.x0 - c.x < 450);
   if (ahead && scene.zones[ahead.place] && !zoneSims[ahead.place] && ahead.place !== scene.zone) prebuild.want(ahead.place, zoneDesc(ahead.place), 5000);
+}
+
+/**
+ * Aboard the frigate under way (walk/trainRide.js: you stand on her deck body): when she sails out
+ * of the place you are in into another place in the open (src/ship/frigateWorld.js shipPlaceAt),
+ * the world changes place with her as with a train (followTrain): she is carried across
+ * (carryFrigate: the same ship, crew and deck body, in the new place's frame; you where you were
+ * on her deck); the places she is coming up to built in the background first.
+ */
+function followShip() {
+  const F = sim.world.frigates?.find((f) => f.body && f.body === walk.onBody.b);
+  const here = scene.zones[scene.zone]?.origin;
+  if (!F || !here) return;
+  F.homeName ??= scene.zone;
+  const s = F.ship;
+  const p = [s.body.X + here[0], s.body.Y + here[1], s.body.Z + here[2]];
+  const to = shipPlaceAt(scene.zones, scene.zone, p, F.homeName);
+  // (into it once it is built: a place with no sea she cannot be in, she stays where she is)
+  if (to !== scene.zone && (zoneSims[to] || prebuild.world(to))) {
+    const next = zoneSim(to);
+    if (next?.world?.sea) {
+      carryFrigate(F, sim, next, scene.zones[to].origin.map((v, k) => v - here[k]));
+      activateZone(to);
+      return;
+    }
+  }
+  // (the places 150 m ahead of her: built ahead)
+  const v = [s.body.vx, s.body.vz];
+  const ahead = [p[0] + v[0] * 20, p[2] + v[1] * 20];
+  for (const [name, z] of Object.entries(scene.zones)) {
+    if (name === scene.zone || zoneSims[name] || !z.origin || z.interior || z.indoor) continue;
+    const cx = Math.max(z.origin[0], Math.min(ahead[0], z.origin[0] + z.world.size[0]));
+    const cz = Math.max(z.origin[2], Math.min(ahead[1], z.origin[2] + z.world.size[2]));
+    if (Math.hypot(cx - ahead[0], cz - ahead[1]) < 150 || name === to) prebuild.want(name, zoneDesc(name), 4000);
+  }
 }
 
 /** Zones in the open (ship decks, islands) are placed in one sea: `origin` [x, y, z]. */
@@ -1210,6 +1246,7 @@ function frame(now) {
   } else speed *= 0.9;
   if (scene.zones) updateProxies();
   if (walk.active && walk.onBody?.b?.rail && scene.zones) followTrain();
+  if (walk.active && walk.onBody?.b?.ship && scene.zones) followShip();
   prebuild.pump();
   updatePlaces(dt);
   view.render(dt, sim);

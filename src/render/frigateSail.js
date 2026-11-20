@@ -40,6 +40,10 @@ export function driveFrigate(d, dt) {
     } else if (!free && d._hullBound) {
       d.hull.bound = true;
       d._hullBound = false;
+    } else if (!free && !d.hull.world && w) {
+      // (built away from her voxels: tied to them now she is berthed)
+      d.hull.world = w;
+      d.hull.bind();
     }
   }
   const S = (d._drive ??= { lines: 0, sails: 0, yards: {}, seen: 0, t: 0, furled: {} });

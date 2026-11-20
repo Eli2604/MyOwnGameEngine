@@ -8,6 +8,7 @@ import { MATERIALS, MAT } from '../sim/materials.js';
 import { emitSound } from '../ai/perception.js';
 import { deckBoxes } from './frigateDecks.js';
 import { Pilot } from './frigatePilot.js';
+import { shipToWorld } from './hullDynamics.js';
 
 /**
  * The frigate in the simulation's world (src/ship/frigateSim.js): every 'frigate' prop
@@ -41,6 +42,14 @@ export function stepFrigates(sim, dt) {
     for (const pr of w.props ?? []) if (pr.type === 'frigate' && !pr.ship) addFrigate(sim, pr);
   }
   if (!w.frigates?.length) return;
+  // (arrows and rockets in the air meet her hull while she is under way: sim/explosions.js asks
+  // sim.hitEnemy each sub-step; chained to whatever else answers it, put back if replaced)
+  if (!sim.hitEnemy?._frigates) {
+    const prev = sim.hitEnemy;
+    const f = (p, type, g) => (prev ? prev(p, type, g) : false) || missileHitsHer(sim, p, type, g);
+    f._frigates = true;
+    sim.hitEnemy = f;
+  }
   const W = sim.weather ?? {};
   const spec = w.sea ? seaWaves(w, W) : null;
   const t = w.waveTime ? w.waveTime() : w.time ?? 0;
@@ -59,6 +68,7 @@ export function stepFrigates(sim, dt) {
     });
     if (spec && w.sea && !F.noSpray) frigateSpray(w, F, dt, spec, t);
     if (F.body) moveDecks(w, F);
+    if (F.riders) moveRiders(F);
     if (F.mode === 'warping') warp(sim, F);
     if (F.demo) stepDemo(sim, F, dt);
     for (const e of ship.fx) {
@@ -80,7 +90,12 @@ export function addFrigate(sim, pr, opts = {}) {
   const ship = new Frigate({ x: pr.p[0], z: pr.p[2], heading: pr.heading ?? 0, level, sails: opts.sails ?? pr.params?.sails ?? 'furled' });
   ship.hold = opts.free ? null : { x: pr.p[0], z: pr.p[2], yaw: pr.heading ?? 0, period: 25 };
   const F = { pr, ship, level, seen: 0, owner: pr.owner ?? -99, mode: 'berth', berth: { x: pr.p[0], z: pr.p[2], yaw: pr.heading ?? 0 } };
-  F.floor = (x, z) => floorAt(w, x, z, level, F.owner);
+  // (her own place: her voxels' grid; where she is now, another place she was carried into: carryFrigate)
+  F.home = sim;
+  F.sim = sim;
+  F.ownerHome = F.owner;
+  F.off = [0, 0, 0];
+  F.floor = (x, z) => floorAt(w, x, z, F.level, F.owner);
   F.hooks = worldHooks(sim, F);
   pr.ship = ship;
   // her crew (src/ship/crew.js), and the scene's routine for them unless the prop says not
@@ -134,6 +149,12 @@ export function worldHooks(sim, F) {
   const w = sim.world;
   const own = F.owner;
   const hit = (p0, p1) => {
+    // (another ship under way in the shot's path: her hull, no voxels of hers to meet)
+    for (const G of w.frigates ?? []) {
+      if (G === F || G.mode === 'berth') continue;
+      const H = hullHit(G, p0, p1);
+      if (H) return H;
+    }
     const h = w.h;
     const d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
     const L = Math.hypot(d[0], d[1], d[2]);
@@ -150,6 +171,7 @@ export function worldHooks(sim, F) {
     return null;
   };
   const strike = (ball, H) => {
+    if (H.ship) return strikeUnderWay(sim, H.ship, ball, H);
     const sp = Math.hypot(ball.v[0], ball.v[1], ball.v[2]);
     const d = ball.v.map((x) => x / (sp || 1));
     let E = 0.5 * ball.m * sp * sp;
@@ -281,7 +303,21 @@ export function frigateSpray(w, F, dt, spec, t) {
 export function getUnderWay(sim, F) {
   if (F.mode === 'underWay') return false;
   const w = sim.world;
-  if (F.mode === 'berth') stashVoxels(w, F);
+  if (F.mode === 'berth') {
+    // (not with a fire aboard: it is fought where it is, at her berth, with her voxels)
+    const fire = burningAboard(w, F);
+    if (fire) {
+      F.refused = `a fire aboard (${fire} voxels burning): put it out first`;
+      w.events?.push({ type: 'frigate', time: w.time ?? 0, name: `the frigate cannot get under way: ${F.refused}` });
+      return false;
+    }
+    F.refused = null;
+    // (her frame at her berth: where each stashed voxel was, for shot and heat while she is away)
+    const b = F.ship.body;
+    F.berthBody = { X: b.X, Y: b.Y, Z: b.Z, R: b.R.slice() };
+    stashVoxels(w, F);
+    boardRiders(w, F);
+  }
   F.mode = 'underWay';
   F.ship.hold = null;
   if (!F.body) {
@@ -340,8 +376,11 @@ function warp(sim, F) {
 }
 
 function berthed(sim, F) {
-  const w = sim.world;
+  // (in another place: carried home first, main.js followShip does it when you are aboard)
+  if (F.home && F.home !== sim) carryFrigate(F, sim, F.home, F.off.map((v) => -v));
+  const w = F.home?.world ?? sim.world;
   restoreVoxels(w, F);
+  landRiders(F);
   F.mode = 'berth';
   F.ship.hold = { ...F.berth, period: 25 };
   if (F.body) {
@@ -395,12 +434,251 @@ function restoreVoxels(w, F) {
     const a = w[k];
     if (!a) continue;
     const d = S.data[k];
-    for (let j = 0; j < S.idx.length; j++) for (let q = 0; q < n; q++) a[S.idx[j] * n + q] = d[j * n + q];
+    for (let j = 0; j < S.idx.length; j++) {
+      // (shot away while she was out: left empty, a hole)
+      if (S.gone?.[j]) continue;
+      for (let q = 0; q < n; q++) a[S.idx[j] * n + q] = d[j * n + q];
+    }
   }
   F.stash = null;
   w.listDirty = true;
   w.structureDirty = true;
   w.geomVersion++;
+}
+
+// ------------------------------------------------------------------ under way: what rides with her, what hits her
+
+/** How many of her voxels are burning (their heat release over 1 kW): 0 none. */
+export function burningAboard(w, F) {
+  if (!w.hrr) return 0;
+  let n = 0;
+  // (every cell: the solids' list may be stale, ~2 ms once)
+  for (let i = 0; i < w.N; i++) if (w.hrr[i] > 1000 && w.owner[i] === F.owner && w.mat[i]) n++;
+  return n;
+}
+
+/**
+ * What of her place rides with her (as a train's seats and riders do, src/rail/aboard.js): the
+ * place's ways off her (its portals on her decks: the entry port's boat, where you arrive by it),
+ * kept in her frame and moved with her each step; put back where they were at her berth.
+ */
+function boardRiders(w, F) {
+  const s = F.ship;
+  const on = (p) => {
+    const q = s.toShip(p);
+    if (q[0] < sternX(q[1]) - 1 || q[0] > stemX(q[1]) + 1 || q[1] < KEEL_Y || q[1] > railY(q[0]) + 2) return false;
+    return Math.abs(q[2]) < halfBreadth(q[0], Math.min(q[1], railY(q[0]) - 0.1)) + 1.5;
+  };
+  const list = [];
+  for (const pt of w.portals ?? []) {
+    if (!on(pt.p)) continue;
+    list.push({ o: pt, at: pt.p.slice(), local: s.toShip(pt.p) });
+    if (pt.arrive?.p) list.push({ o: pt.arrive, at: pt.arrive.p.slice(), local: s.toShip(pt.arrive.p) });
+  }
+  F.riders = list;
+}
+function moveRiders(F) {
+  for (const R of F.riders) R.o.p = F.ship.toWorld(R.local);
+}
+function landRiders(F) {
+  for (const R of F.riders ?? []) R.o.p = R.at.slice();
+  F.riders = null;
+}
+
+/** A point (world) inside her hull (her frame: q, filled in), with a margin m. */
+function insideHull(F, p, q, m = 0.1) {
+  F.ship.toShip(p, q);
+  if (q[1] < KEEL_Y - KEEL_DEPTH || q[1] > railY(q[0]) + m) return false;
+  const y = Math.min(q[1], railY(q[0]) - 0.05);
+  return Math.abs(q[2]) <= halfBreadth(q[0], Math.max(KEEL_Y, y)) + m;
+}
+
+/** The first point of a segment (world) in her hull: { p, q (her frame), n, i: -1, ship: F } or null. */
+export function hullHit(F, p0, p1) {
+  const b = F.ship.body;
+  const d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+  const L = Math.hypot(d[0], d[1], d[2]);
+  if (!(L > 1e-6)) return null;
+  // (nowhere near her: she is 46 m long)
+  const t0 = Math.max(0, Math.min(1, ((b.X - p0[0]) * d[0] + (b.Y - p0[1]) * d[1] + (b.Z - p0[2]) * d[2]) / (L * L)));
+  if (Math.hypot(p0[0] + d[0] * t0 - b.X, p0[1] + d[1] * t0 - b.Y, p0[2] + d[2] * t0 - b.Z) > 30) return null;
+  const n = Math.ceil(L / 0.2);
+  const q = [0, 0, 0];
+  for (let k = 0; k <= n; k++) {
+    const t = k / n;
+    const p = [p0[0] + d[0] * t, p0[1] + d[1] * t, p0[2] + d[2] * t];
+    if (insideHull(F, p, q)) return { p, q: q.slice(), n: [-d[0] / L, -d[1] / L, -d[2] / L], i: -1, ship: F };
+  }
+  return null;
+}
+
+/** Her stashed voxel at a point of her frame (where it was at her berth): its index in the stash, or -1. */
+export function stashCell(F, q) {
+  const S = F.stash;
+  if (!S || !F.berthBody) return -1;
+  const W = F.home.world;
+  if (!S.at) {
+    S.at = new Map();
+    for (let j = 0; j < S.idx.length; j++) S.at.set(S.idx[j], j);
+    S.gone ??= new Uint8Array(S.idx.length);
+  }
+  const p = shipToWorld(F.ship.H, F.berthBody, q);
+  const i = W.voxelAt(p[0], p[1], p[2]);
+  const j = i >= 0 ? S.at.get(i) : undefined;
+  return j == null || S.gone[j] ? -1 : j;
+}
+
+/**
+ * Round shot striking her under way: no voxels of hers in the grid, so through her stashed ones
+ * (where they were at her berth, along the shot's way through her frame): each it has the energy
+ * for broken (gone from the stash: a hole when she is berthed again), the rest of the energy
+ * carried on; the blow on her hull; heard, and listed as a strike.
+ */
+export function strikeUnderWay(sim, F, ball, H) {
+  const w = sim.world;
+  const s = F.ship;
+  const sp = Math.hypot(ball.v[0], ball.v[1], ball.v[2]);
+  const E0 = 0.5 * ball.m * sp * sp;
+  let E = E0;
+  const dW = ball.v.map((x) => x / (sp || 1));
+  // (the shot's way in her frame)
+  const a = s.toShip([H.p[0] + dW[0], H.p[1] + dW[1], H.p[2] + dW[2]]);
+  const dq = [a[0] - H.q[0], a[1] - H.q[1], a[2] - H.q[2]];
+  const h = F.home.world.h;
+  const S = F.stash;
+  let broke = 0, out = false, last = -1;
+  const q = [0, 0, 0];
+  for (let t = 0; t < 14; t += h / 3) {
+    q[0] = H.q[0] + dq[0] * t;
+    q[1] = H.q[1] + dq[1] * t;
+    q[2] = H.q[2] + dq[2] * t;
+    const j = stashCell(F, q);
+    if (j < 0 || j === last) {
+      // (out through her other side)
+      if (t > 1 && j < 0 && !insideHull(F, s.toWorld(q), [0, 0, 0], 0)) {
+        out = true;
+        break;
+      }
+      continue;
+    }
+    last = j;
+    const cost = breakEnergy(MATERIALS[S.data.mat[j]]) * h * (S.data.dens?.[j] || 1);
+    if (E < cost) break;
+    E -= cost;
+    S.gone[j] = 1;
+    broke++;
+  }
+  const keep = out ? Math.sqrt(Math.max(0, E / E0)) : 0;
+  // the blow: the momentum it lost, on her at the strike
+  const J = (1 - keep) * ball.m * sp;
+  s.impulse(H.p, [dW[0] * J, dW[1] * J, dW[2] * J]);
+  impactRec(w, { p: H.p, n: H.n, kind: 'apfsds', mat: MAT.oak ?? null, id: ball.from });
+  emitSound(w, { pos: H.p, loudness_dB: 125, kind: 'impact' });
+  w.events?.push({ type: 'roundShot', pos: H.p.slice(), time: w.time ?? 0, name: `round shot strikes the frigate under way (${broke} broken)` });
+  F.hits = (F.hits ?? 0) + 1;
+  if (keep > 0.15) {
+    ball.p = s.toWorld(q);
+    ball.v = ball.v.map((x) => x * keep);
+    return { through: true, broke, mat: MAT.oak };
+  }
+  return { through: false, broke, mat: MAT.oak };
+}
+
+/**
+ * An arrow or a rocket (sim/explosions.js) meeting her hull under way: it stops there (true). A
+ * rocket breaks her stashed voxels within half a metre; it, or a burning arrow, heats those round
+ * it to 320 °C: a fire that starts at her berth, with her voxels (nothing burns or cools in the
+ * stash while she is away).
+ */
+export function missileHitsHer(sim, p, type, g) {
+  const w = sim.world;
+  if (type !== 'arrow' && type !== 'rocket') return false;
+  for (const F of w.frigates ?? []) {
+    if (F.mode === 'berth' || !F.stash) continue;
+    const q = [0, 0, 0];
+    if (!insideHull(F, p, q, 0.05)) continue;
+    const S = F.stash;
+    const hot = type === 'rocket' || !!g?.burning || (g?.burnLeft ?? 25) > 0;
+    const h = F.home.world.h;
+    const r = type === 'rocket' ? 1.0 : h;
+    let broke = 0;
+    for (let x = -r; x <= r + 1e-6; x += h)
+      for (let y = -r; y <= r + 1e-6; y += h)
+        for (let z = -r; z <= r + 1e-6; z += h) {
+          const d = Math.hypot(x, y, z);
+          if (d > r + 1e-6) continue;
+          const j = stashCell(F, [q[0] + x, q[1] + y, q[2] + z]);
+          if (j < 0) continue;
+          if (type === 'rocket' && d < 0.5) {
+            S.gone[j] = 1;
+            broke++;
+          } else if (hot && S.data.temp) {
+            S.data.temp[j] = Math.max(S.data.temp[j], 320);
+            if (S.data.skin) S.data.skin[j] = Math.max(S.data.skin[j], 320);
+          }
+        }
+    if (g) g.hitPos = p.slice();
+    w.events?.push({ type: 'frigateHit', pos: p.slice(), time: w.time ?? 0, name: `${type === 'rocket' ? 'a rocket' : hot ? 'a burning arrow' : 'an arrow'} strikes the frigate under way${broke ? ` (${broke} broken)` : ''}` });
+    F.hits = (F.hits ?? 0) + 1;
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Into another place of the world with her (main.js followShip, as main.js followTrain carries a
+ * train's car): d = the new place's origin − the old one's (world metres). Everything of hers in
+ * the place's frame moved by −d (her body, anchors, shot in flight, berth, the prop, what rides
+ * with her), her entries in the old world's lists (frigates, props, walk bodies) moved to the
+ * new one's; there she owns no voxels (her stash stays her own place's, put back at her berth).
+ */
+export function carryFrigate(F, from, to, d) {
+  const wf = from.world, wt = to.world;
+  const s = F.ship, b = s.body;
+  const sh = (p) => {
+    if (!p) return;
+    p[0] -= d[0];
+    p[1] -= d[1];
+    p[2] -= d[2];
+  };
+  b.X -= d[0];
+  b.Y -= d[1];
+  b.Z -= d[2];
+  for (const a of Object.values(s.anchors)) sh(a.p);
+  for (const q of s.balls) sh(q.p);
+  if (s.hold) (s.hold.x -= d[0]), (s.hold.z -= d[2]);
+  F.berth = { ...F.berth, x: F.berth.x - d[0], z: F.berth.z - d[2] };
+  if (F.demo?.pilot) {
+    const P = F.demo.pilot;
+    P.route = P.route.map((m) => [m[0] - d[0], m[1] - d[2]]);
+    P.anchorAt = [P.anchorAt[0] - d[0], P.anchorAt[1] - d[2]];
+  }
+  sh(F.pr.p);
+  for (const R of F.riders ?? []) sh(R.at);
+  F.off = F.off.map((v, k) => v + d[k]);
+  // the lists
+  wf.frigates = (wf.frigates ?? []).filter((q) => q !== F);
+  (wt.frigates ??= []).push(F);
+  wt._frigateScan = true;
+  wf.props = (wf.props ?? []).filter((q) => q !== F.pr);
+  (wt.props ??= []).push(F.pr);
+  if (F.body) {
+    wf.walkBodies = (wf.walkBodies ?? []).filter((q) => q !== F.body);
+    (wt.walkBodies ??= []).push(F.body);
+  }
+  // (her voxels: her own place's; elsewhere she owns none, and its owner numbers are others')
+  const home = to === F.home;
+  F.owner = home ? F.ownerHome : -99;
+  F.pr.away = !home;
+  F.level = wt.sea?.level ?? F.level - d[1];
+  s.level = F.level;
+  F.floor = (x, z) => floorAt(wt, x, z, F.level, F.owner);
+  F.hooks = worldHooks(to, F);
+  F.sim = to;
+  F.adapter = null;
+  if (F.body) moveDecks(wt, F);
+  wt.events?.push({ type: 'frigate', time: wt.time ?? 0, name: home ? 'the frigate back in her own place' : 'the frigate sails into the place' });
+  return F;
 }
 
 // ------------------------------------------------------------------ the demonstration
@@ -419,6 +697,8 @@ export function sailDemo(sim, F, opts = {}) {
   const { reach = 90, ride = 20, rest = 30, warp = 1.2 } = opts;
   if (F.demo) return F.demo.pilot;
   getUnderWay(sim, F);
+  // (refused: a fire aboard, F.refused)
+  if (F.mode === 'berth') return null;
   const s = F.ship;
   const a = ((sim.weather?.windDir ?? 0) * Math.PI) / 180;
   // (the wind's way (u) and across it (n): the marks laid out across the wind, a little down it)
@@ -452,4 +732,23 @@ function stepDemo(sim, F, dt) {
       warpToBerth(sim, F, D.warp);
     }
   } else if (F.mode === 'berth') F.demo = null;
+}
+
+/**
+ * The place of a world she is in (main.js followShip): zones { name: { origin, world: { size } } },
+ * the one she is in now (here), her position p in the world's frame. Still inside the one she is
+ * in: it; else the open-air place whose box she has come 2 m into (her own first); in none of
+ * them (the open sea between them): the one she is in. Returns its name.
+ */
+export function shipPlaceAt(zones, here, p, home = null) {
+  const inBox = (z, m) => {
+    const o = z?.origin;
+    if (!o || z.interior || z.indoor) return false;
+    const s = z.world?.size ?? [0, 0, 0];
+    return p[0] >= o[0] + m && p[0] <= o[0] + s[0] - m && p[2] >= o[2] + m && p[2] <= o[2] + s[2] - m;
+  };
+  if (inBox(zones[here], 0)) return here;
+  if (home && home !== here && inBox(zones[home], 2)) return home;
+  for (const [name, z] of Object.entries(zones)) if (name !== here && inBox(z, 2)) return name;
+  return here;
 }
