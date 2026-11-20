@@ -150,9 +150,11 @@ const LEAF_NORMAL_GLSL = `
   vec3 bent = tp - lc;
   bent.y *= 1.3;
   bent = normalize(bent + vec3(0.0, 0.08 * uHt, 0.0));
+  // (never far down: the crown's underside turned to the dark ground of the sky's light went black)
+  bent = normalize(vec3(bent.x, max(bent.y, -0.15), bent.z));
   vec3 cn = normalize(mat3(instanceMatrix) * objectNormal);
   cn *= dot(cn, bent) < 0.0 ? -1.0 : 1.0;
-  vLeafN = normalize(normalMatrix * normalize(mix(cn, bent, 0.7)));
+  vLeafN = normalize(normalMatrix * normalize(mix(cn, bent, 0.6)));
 }`;
 // leaves are thin: the sun through them from behind (looking towards it under the crown), and a
 // little light wrapped round to their shaded side; yellower, as light through a leaf is

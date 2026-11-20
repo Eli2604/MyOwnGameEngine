@@ -584,7 +584,10 @@ ${voxel ? 'attribute vec3 aPbrIds;\nattribute float aPbrCorner;\nattribute vec4 
   vec3 pn = objectNormal;
   #ifdef USE_INSTANCING
   pp = instanceMatrix * pp;
-  pn = mat3(instanceMatrix) * pn;
+  // (the normal by the inverse transpose, as three's own: an instance scaled unevenly, a tree's
+  // segment long and thin, had its normals tilted up its length and the side textured from above)
+  mat3 pim = mat3(instanceMatrix);
+  pn = pim * (pn / vec3(dot(pim[0], pim[0]), dot(pim[1], pim[1]), dot(pim[2], pim[2])));
   #endif
   ${objSpace ? 'vPbrP = pp.xyz; vPbrN = pn;' : 'vPbrP = (modelMatrix * pp).xyz; vPbrN = mat3(modelMatrix) * pn;'}
   ${useUv ? 'vPbrUv = uv;' : ''}
