@@ -794,13 +794,15 @@ Surf surf(vec2 uv) {
   float sh = n1 >= n2 * 0.9 && n1 >= n3 * 0.8 && n1 >= n4 ? sh1 : n4 >= n2 * 0.9 && n4 >= n3 * 0.8 ? sh4 : n2 >= n3 * 0.8 ? sh2 : sh3;
   float big = fbm(uv, vec2(6.0), 4);
   vec3 duff = vec3(0.11, 0.07, 0.042) * (0.75 + 0.5 * fbm(uv, vec2(50.0), 3));
-  vec3 needle = sh < 0.08 ? vec3(0.16, 0.2, 0.07) : mix(vec3(0.38, 0.19, 0.08), vec3(0.3, 0.25, 0.18), sh) * (0.7 + 0.5 * big);
+  // (fresh-fallen rust in drifts, older grey-brown between: a pattern that still reads from afar)
+  float drift = smoothstep(0.38, 0.62, fbm(uv + 4.0, vec2(3.0), 4));
+  vec3 needle = sh < 0.08 ? vec3(0.16, 0.2, 0.07) : mix(vec3(0.3, 0.24, 0.17), vec3(0.46, 0.2, 0.07), drift) * (0.7 + 0.5 * sh) * (0.8 + 0.4 * big);
   // cone scales: small rounded flakes here and there
   vec3 cs = vor(uv * 45.0, vec2(45.0), 1.0);
   float scale = step(0.95, cs.y) * (1.0 - smoothstep(0.18, 0.32, cs.z));
   Surf s;
-  float cover = clamp(nd * 1.6 + big * 0.5 - 0.1, 0.0, 1.0);
-  s.a = mix(duff, needle * (0.6 + 0.6 * nd), cover);
+  float cover = clamp(nd * 2.2 + big * 0.6 - 0.1, 0.0, 1.0);
+  s.a = mix(duff, needle * (0.65 + 0.5 * nd), cover);
   s.a = mix(s.a, vec3(0.25, 0.14, 0.07), scale * 0.9);
   s.h = 0.1 + 0.25 * big + 0.55 * nd + 0.3 * scale;
   s.r = 0.9 - 0.15 * nd;
