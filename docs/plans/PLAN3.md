@@ -985,7 +985,7 @@ nation, hauled down when struck). test/frigateBattle.test.js. Described in
 
 ## Phase BJ — the kraken
 
-**Status: Done (the look to be gone over in the browser: see what's left).** sim/kraken.js (the
+**Status: Done.** sim/kraken.js (the
 animal: a body that swims to where its state wants it, eight arms as position-based chains with
 weight, drag and muscle to a goal curve; the wraps' paths on a ship in her frame, the grips, the
 pull through the free span onto her hull's body and back on its own; the splashes, the swell and
@@ -1009,7 +1009,9 @@ test/kraken.test.js. Described in
   the boats; the masts it breaks and the holes it makes are not drawn (as the sea battle's); the
   arms pass through her masts, yards and rigging (only her hull is in their way); a ship at her
   berth is taken off her voxels rather than crushed in them; the sea's bottom does not stop it; no
-  ink, no sound of its own.
+  ink, no sound of its own; under the surface it is hidden by the sea's own colour until it is
+  nearly through (the swell and the boil are what show it coming). Seen in the browser by day and
+  at night in the gale (`?scenario=kraken`, `?scenario=krakenStorm`).
 
 ## Order
 

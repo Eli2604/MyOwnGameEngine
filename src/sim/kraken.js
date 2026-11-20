@@ -1222,8 +1222,9 @@ export class Kraken {
         j = at(arc, a.rad[k] * sq);
         if (ahead > 0) {
           // ahead of the front on her: on along the path's way there, standing off her a little
-          const off = Math.min(ahead, 6) * 0.5;
-          for (let c = 0; c < 3; c++) _p[c] += _t[c] * ahead + _n[c] * off;
+          // (and bent over towards her the farther on: not a mast of its own)
+          const off = Math.min(ahead, 6) * 0.5 - Math.min(ahead * ahead, 900) / 90;
+          for (let c = 0; c < 3; c++) _p[c] += _t[c] * ahead * 0.96 + _n[c] * off;
           j = -1;
         }
       }

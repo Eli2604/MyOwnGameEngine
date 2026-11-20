@@ -306,7 +306,7 @@ ${NOISE}`,
   c = mix(c, vec3(0.74, 0.72, 0.68), uKPale * 0.85);
   diffuseColor.rgb = c;
   // points of cold light along it in the dark
-  kGlow = smoothstep(0.87, 0.92, kN(P * 2.1 + 11.0)) * (1.0 - belly) * (0.45 + 0.55 * sin(uKTime * 1.1 + n1 * 23.0));
+  kGlow = smoothstep(0.925, 0.955, kN(P * 2.1 + 11.0)) * (1.0 - belly) * (0.45 + 0.55 * sin(uKTime * 1.1 + n1 * 23.0));
 }`,
       )
       .replace(
@@ -326,7 +326,7 @@ ${NOISE}`,
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-totalEmissiveRadiance += vec3(0.16, 0.7, 0.62) * kGlow * uKGlow;`,
+totalEmissiveRadiance += vec3(0.1, 0.42, 0.38) * kGlow * uKGlow;`,
       );
     addUnderwater(sh, 'vKW');
   };
