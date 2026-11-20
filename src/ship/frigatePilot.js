@@ -13,7 +13,7 @@
  *  - makeSail, cast: head to wind she must be cast off it first: her boats tow her bow round
  *    (ship.tow); fallen off past 80°: the topsails, courses, jib, fore topmast staysail and spanker loosed and sheeted
  *    home, the yards trimmed to the wind;
- *  - sail: the helmsman steering for each mark of the route in turn (never closer to the wind than
+ * *  - sail: the helmsman steering for each mark of the route in turn (never closer to the wind than
  *    70°: a square-rigger cannot), the yards trimmed as the wind comes round;
  *  - home: past the last mark, across the wind to the anchorage's line (downwind of it: she cannot
  *    work up to windward against her leeway);
@@ -26,6 +26,7 @@
 const CLOSE = (70 * Math.PI) / 180;
 const TOW = 30000; // N: her boats towing her head round
 const SAILS = ['foreTopsail', 'mainTopsail', 'mizzenTopsail', 'foreCourse', 'mainCourse', 'jib', 'foreTopmastStaysail', 'spanker'];
+const AFTER = ['spanker', 'mizzenTopsail']; // (taken in while she wears)
 
 /** Her heading (rad, as `heading`) for a bow pointing along (dx, dz) in the world. */
 export const headingOf = (dx, dz) => Math.atan2(-dz, dx);
@@ -59,6 +60,10 @@ export class Pilot {
   }
 
   go(phase) {
+    // (a new order: the boats let go of her, a wear left off with her after sails set again)
+    this.ship.tow = null;
+    if (this.wearing && phase !== 'roundUp') for (const id of AFTER) this.ship.loose(id, 1 / 10);
+    this.wearing = 0;
     this.phase = phase;
     this.tPhase = 0;
     this.log.push([+this.t.toFixed(1), phase]);
@@ -174,8 +179,9 @@ export class Pilot {
       case 'roundUp': {
         const p = s.state.position;
         const d = Math.hypot(this.anchorAt[0] - p[0], this.anchorAt[1] - p[2]);
-        // her way off her, or over the spot: let go
-        if ((s.state.speed < 0.5 && this.tPhase > 10) || d < 8) {
+        // her way off her (her headway gone: lying across a sea she still drifts down the wind, rolling;
+        // the cable will bring her head round), a minute after the helm went down, or over the spot: let go
+        if (((s.state.speed < 0.5 || s.state.surge < 0.3) && this.tPhase > 10) || this.tPhase > 60 || d < 8) {
           s.steer(null);
           s.helm(0);
           s.letGo(this.anchor, { scope: this.scope });
@@ -197,11 +203,34 @@ export class Pilot {
     const s = this.ship;
     const side = Math.sign(wrap(s.body.yaw - windHead)) || 1;
     const wantSide = Math.sign(wrap(want - windHead)) || 1;
-    if (!this.wearing && wantSide !== side && Math.abs(wrap(s.body.yaw - windHead)) < 2.6) this.wearing = side;
+    if (!this.wearing && wantSide !== side && Math.abs(wrap(s.body.yaw - windHead)) < 2.6) {
+      this.wearing = side;
+      // (to bear away the after sails come in: the spanker brailed up, the mizzen topsail clewed
+      // up, so her headsails pay her head off; with them drawing, her weather helm and a sea on
+      // her beam hold her up against the rudder)
+      for (const id of AFTER) s.furl(id, 1 / 4);
+      this.wear = { t: 0, best: Math.abs(wrap(s.body.yaw - windHead)), at: 0 };
+    }
     if (this.wearing) {
       const down = wrap(windHead + Math.PI);
-      if (Math.abs(wrap(s.body.yaw - down)) < 0.4) this.wearing = 0;
-      else want = wrap(s.body.yaw + this.wearing * 0.6);
+      const offWind = Math.abs(wrap(s.body.yaw - windHead));
+      const W = this.wear;
+      W.t += dt;
+      if (offWind > W.best + 0.05) (W.best = offWind), (W.at = W.t);
+      if (Math.abs(wrap(s.body.yaw - down)) < 0.4) {
+        this.wearing = 0;
+        s.tow = null;
+        for (const id of AFTER) s.loose(id, 1 / 10);
+      } else {
+        want = wrap(s.body.yaw + this.wearing * 0.6);
+        // (rolling in a beam sea she may hang there, the rudder hard over and her head not paying
+        // off: her boats tow her bow round, as when she was cast. A stand-in: a seaway's yawing of
+        // her hull, src/ship/hullDynamics.js, holds her up harder than a ship was held)
+        if (W.t - W.at > 30 || s.tow) {
+          const y = s.body.yaw + this.wearing * (Math.PI / 2);
+          s.tow = { at: [22, 0.5, 0], F: [Math.cos(y) * TOW, 0, -Math.sin(y) * TOW] };
+        }
+      }
     }
     s.steer(want);
     if (Math.floor(this.t) !== Math.floor(this.t - dt)) s.trim(0.2);

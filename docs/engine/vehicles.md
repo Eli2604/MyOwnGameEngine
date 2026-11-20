@@ -866,8 +866,71 @@ her bow and sides, slams, her wake, the seas' blows back on her.
 **Held to her voxels.** Her voxels (the decks you walk) stay where the place built them, so in the
 world she is held there as if moored fore and aft (`ship.hold`: a soft spring on her place and
 heading, ~25 s): she heaves, rolls, pitches, heels under sail and to the guns, but does not sail off
-from under her decks. `ship.hold = null` frees her (she sails; her drawing goes with her, her voxels
-stay: walking her decks under way is still to come, sim/movingBody.js).
+from under her decks. `ship.hold = null` frees her for the simulation alone; in the world she is
+let go by getting under way (below).
+
+**Under way** (src/ship/frigateWorld.js `getUnderWay(sim, F)`). Her voxels cannot sail with her, so
+they are taken up: every voxel of hers (`owner`) cleared from the grid, each with its whole state
+kept (every per-voxel array of the world: material, heat, char, moisture, damage...), and the
+spring let go (`F.mode`: 'berth' → 'underWay'). Her decks become a walk body
+(src/ship/frigateDecks.js `deckBoxes(L)`, ~620 boxes in her frame: the decks in half-metre slices
+cut round the open hatches, the gangways, the bulwarks and sides up to the rail, the ladders as
+quarter-metre steps, the masts, capstan, wheel, guns and boat from the layout's walk colliders) on
+`world.walkBodies` with `ship` and `moving`, moved every step to her frame's origin with her
+whole rotation (`R`, row-major: heading, heel and pitch; sim/walkBodies.js uses it in place of
+`yaw`, its floor where the world's vertical meets a box's top: heeled 10°, 4 m across her deck
+slopes 0.7 m). The walk-through stands on it, is stopped by it and rides it as in a railway car
+(walk/trainRide.js `noteBody` takes any `moving` body; `rideBody` keeps where you are in her
+frame and turns you with her heading). Her hull's drawing stops following the voxels and keeps its
+look (render/frigateSail.js: `hull.bound` off while `F.mode` is not 'berth'). Not while under
+way: fire and damage aboard (no voxels to burn or break: round shot passes through her), her
+place following her as a train's does (main.js `followTrain`): she can sail out of her place's box.
+
+**Back to her berth** (`warpToBerth(sim, F, speed = 0.6)`, `F.mode` 'warping'): as a ship was
+warped in, by her boats and kedges and the capstan. Her anchors weighed first (the capstan at 0.6
+rad/s); then hauled (`ship.tow`: a force at a point of her frame, here the warp at her bow, at most
+150 kN along the line and 80 kN across it: enough against a fresh breeze and its sea on her bare
+poles, her head coming round to it) towards her berth at `speed` (slowing within 0.15·d of it), her
+way across the line taken off; within 6 m the spring takes her the rest of the way and turns her to her berth's
+heading; there (0.35 m, 0.03 rad, under 0.15 m/s) her voxels are put back into the same cells with
+the state they left with, the deck body taken off `world.walkBodies`, and she is held over them
+again. From ~120 m out at 2 m/s: ~5 minutes.
+
+**The sailing master** (src/ship/frigatePilot.js `new Pilot(ship, { route, anchorAt, anchor,
+ride, scope, on })`, `P.step(dt)` after each `ship.step`): orders given through her own controls
+at their hauling rates (the crew AI can follow the same phases with its men). `P.phase`:
+riding (`ride` s at anchor) → weigh (the capstan manned; aweigh: `on.underWay`) → cast (head to
+wind a square-rigger cannot sail off it: her boats tow her bow round, `ship.tow` 30 kN across it
+22 m forward, to the side the first mark is on, until she lies 80° off the wind) → sail (topsails,
+courses, jib, fore topmast staysail and spanker loosed and sheeted home, the yards trimmed; steering
+for each mark, never closer than 70° to the wind: to windward of her she holds close-hauled; she
+goes about by wearing, round before the wind, not by tacking through it, the spanker and mizzen
+topsail taken in while she bears away and set again once she is round; hanging in the wind 30 s
+without paying off (rolling in a beam sea), her boats tow her head round as when she was cast;
+caught aback with sternway she is cast again; a mark is rounded within 60 m or once abreast of it across the wind) → home (a
+beam reach to her anchorage's line downwind of it: against her leeway she cannot work back up to
+windward) → roundUp (on the line: everything clewed up, the yards squared, her head put to the
+wind: she rounds up and carries her way; her headway gone (lying across a sea she still drifts
+down the wind), a minute after the helm went down, or within 8 m of the spot, let go) → anchored
+(`on.anchored`). `headToWind(dir)`, `headingOf(dx, dz)`: the headings.
+
+**The demonstration** (`sailDemo(sim, F, { reach = 90, ride = 20, rest = 30, warp = 1.2 })`, stepped in
+`stepFrigates`; `F.demo` { pilot, phase: sailing | resting | warping }): she gets under way, lets
+go her starboard bower and rides to it; the sailing master weighs, casts, sails two marks laid
+across the wind from her berth (`reach` m to one side, then 0.45·reach down the wind and 0.9·reach
+to the other), comes home and anchors downwind of her berth; after `rest` s at anchor she is warped
+in at `warp` m/s and her voxels put back. In 9 m/s (its sea: Hs 2.1 m) the whole turn takes ~32
+minutes of the world's time (~9,600 steps of 0.2 s, ~13–17 ms each in node): weighed by 1.5 min,
+under sail by 2, her circuit 300–800 m out at up to 7 kn heeling to 19° as she rolls, anchored at
+~13.5 min some 800 m downwind of her berth, warped home by ~32. (In a seaway she sails her marks
+wide: her leeway and the seas make her ground downwind.)
+
+**In a seaway, two corrections to her hull** (src/ship/hullDynamics.js): her heave is damped on the
+world's vertical (damped along her own vertical axis, pitching in a sea its fore-and-aft share drove
+her along, under bare poles at up to 5 kn), and her rudder's lift reverses when the water comes at
+it from behind (going astern, or the cross-flow as she rolls with little way on: the lift had kept
+its side and sculled her along). Under bare poles in 9 m/s and its sea she now drifts down the wind
+at ~0.4 m/s whatever her helm (test/frigateSails.test.js).
 
 **The anchors** (src/ship/anchors.js). `letGo(anchorId, { scope })`: the bower falls from the
 cathead through the air and the sea (its weight less the water's buoyancy against its drag:
@@ -927,7 +990,11 @@ breakOut, catted). Frames: `ship.toWorld(p)`, `ship.toShip(p)`, `ship.pose()`.
 **Cost** (test/frigateSails.test.js, steps of 1/30 s): ~2.5–3 ms a step near the camera (14 cloth
 sails, the hull's 4,300 cells, the rigging's loads), ~0.2–0.3 ms far (flat sails); in the world at
 its 0.2 s steps ~10 ms (the cloth's three sub-steps). The drawing: the sails resampled onto their
-grids every frame near (twice a second far), the lines ten times a second at full detail.
+grids every frame near (twice a second far), the lines ten times a second at full detail. The canvas lets
+the light through: its shaded side glows (an emissive of canvas colour, scaled twice a second by the
+scene's sun and sky: render/view.js), so a sail seen from its lee is not black, and at night it is as
+dark as the night. No line segment has no length (a folded cable, coincident sag points: their
+matrices were NaN).
 
 Tests: test/frigateSails.test.js (a sail bellying to leeward, the jib's clew out on its sheet; head
 to wind the jib luffing and flapping, the square sails aback; the drive falling off as she points
@@ -939,7 +1006,14 @@ and to a new wind; weighed by the capstan's turns, its clicks, the torque, a cre
 in a squall), test/frigateGuns.test.js (the drill in order; the flash, the recoil within the
 breeching, 480 m/s, the drag's range; a broadside's roll; splashes and ricochets; a brick wall broken
 by round shot, the splash in the world's sea), test/frigateWorld.test.js (her place in the Fantasy
-world: held to her voxels, the anchor to the voxel bed, a gun heard).
+world: held to her voxels, the anchor to the voxel bed, a gun heard; under way: her voxels taken up,
+a walker on her deck body carried 10+ m, warped back and every voxel put back with its heat),
+test/frigateDecks.test.js (her deck body heeled 10°: the floor under a walker on both sides of her,
+the slope across her, room to stand, the frames round trip, R of a heading alone as yaw),
+test/frigatePilot.test.js (the circuit: weigh, cast, sail, home, round up, anchored; 200+ m out,
+over 4.5 kn, head to wind at anchor downwind of the anchorage), test/frigateWorld.test.js's
+demonstration (under way, weighed, cast, under plain sail making way, her deck body with her) and
+test/frigateSails.test.js's bare poles in a seaway (drifting downwind, helm amidships or hard over).
 
 ## Vehicles on the rigid-body engine
 

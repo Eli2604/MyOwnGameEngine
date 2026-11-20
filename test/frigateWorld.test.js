@@ -90,3 +90,23 @@ test('under way: her voxels taken up (their state kept), her decks a walk body t
   assert.ok(!w.walkBodies.includes(B), 'her deck body gone: the voxels are her decks again');
   assert.ok(s.hold, 'held over them');
 });
+
+test('the demonstration: under way, her anchor let go and weighed, cast off the wind by her boats and under sail, her deck body with her', async () => {
+  const { sailDemo } = await import('../src/ship/frigateWorld.js');
+  const sim = createSimulation(zoneScene(cloneScene(SCENARIOS.fantasy), 'frigate'));
+  const w = sim.world;
+  sim.weather.windSpeed = 9;
+  sim.weather.windDir = 180;
+  sim.step(sim.dt);
+  const F = w.frigates[0];
+  const P = sailDemo(sim, F);
+  assert.equal(F.mode, 'underWay');
+  for (let k = 0; k < 1200 && !(P.phase === 'sail' && P.tPhase > 60); k++) sim.step(sim.dt);
+  const phases = P.log.map((q) => q[1]);
+  for (const ph of ['weigh', 'cast', 'sail']) assert.ok(phases.includes(ph), `${ph} (${phases.join(' → ')})`);
+  const s = F.ship;
+  assert.ok(s.state.knots > 2, `making way (${s.state.knots.toFixed(1)} kn)`);
+  assert.ok(Object.values(s.sails).filter((q) => q.set > 0.9).length >= 6, 'plain sail set (the spanker and mizzen topsail in while she wears)');
+  const p = s.toWorld([0, 0, 0]);
+  assert.ok(Math.hypot(F.body.origin[0] - p[0], F.body.origin[2] - p[2]) < 1e-6 && F.body.R.every(Number.isFinite), 'her deck body where she is');
+});
