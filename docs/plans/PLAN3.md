@@ -1030,7 +1030,7 @@ test/kraken.test.js. Described in
   nearly through (the swell and the boil are what show it coming). Seen in the browser by day and
   at night in the gale (`?scenario=kraken`, `?scenario=krakenStorm`).
 
-## Phase BJ — voyages: boats from harbour to harbour, their crews ashore
+## Phase BK — voyages: boats from harbour to harbour, their crews ashore
 
 **Status: Done (first pass).** src/voyage/route.js (routes: stops, the legs planned by sea, the
 marks to steer for), src/voyage/voyages.js (the service: the boats under way, made fast, the crew
@@ -1061,9 +1061,45 @@ on the island's south beach and the colossus's point). test/voyages.test.js. Des
   gives its sailing master the marks and where to anchor, `nextWaypoint` the mark to steer for.
 - What's left: see [TODO](../TODO.md) (*Voyages*).
 
+## Phase BL — the docks and the shipyard
+
+**Status: Done (node); seen in the browser once (the quay at sunset: her hull alongside, the brow, the captain at its foot, the crane, casks and cases); the yard and a repair in progress not yet captured (the machine's memory).** The request: *"When a damaged ship enters the
+docks, the captain will leave the ship to get builders at the shipyard to come and fix the ship."*
+And for a film's opening, the frigate at a proper dock of a harbour town, her captain on the quay
+with his papers.
+
+- **The docks** (models/fantasyIsland.js `DOCKS`, models/docks.js, render/docks.js): a stone quay
+  51 × 15 m built out over the shoal north of the frigate's berth (the land's own ground: level,
+  upright sides, flagged apron, a sawpit sunk in the yard), a causeway and a gravel road from the
+  village square down to it, signposts both ways; the frigate's place moved and widened to hold it
+  (origin z 84 → 70, 53 × 15 × 31 m). On the quay: bollards, fenders, boat steps, lanterns, sheers,
+  a crane, the harbour office; a brow of voxels from the quay over her rail at the entry port and
+  down to her gangway. The yard: a slip with a hull in frame on the stocks in its scaffolding, the
+  sawpit, timber stacks, the steam box, pitch pots, a rope walk, a workshop, a forge. One batched
+  model in the AAA look: 28 draw calls, ~28 000 triangles.
+- **The shipyard** (src/ship/shipyard.js, render/shipyardDrawing.js): a master shipwright and
+  eight shipwrights in leather aprons at their work in the yard (adze, mallet and caulking iron,
+  the pit saw, the plane, the tar brush); a ship's captain (coat, cocked hat, papers) on the quay.
+  A damaged ship lying at the quay (or still within 220 m: the yard's launch) is taken in hand by
+  itself, or by `sim.world.shipyard.repair(ship)`: the captain goes ashore to the master, they
+  talk, the gang comes with tools, planks, canvas and the cart, and works where she is hurt:
+  stages over the side at the shot holes, the pumps, the sheers and a new mast, canvas sent up,
+  lines spliced, seams caulked and payed: each calling `repair(ship, part, amount)` as the men get
+  on, until `damageState` is sound; then they go back and the captain goes aboard.
+- **Cost**: the yard 0.05 ms a step at rest, 0.1–0.15 ms in a repair; the place's step in node
+  51 ms (33 ms before: 1.58 M cells for 0.86 M, the quay's ground a half-metre shell).
+- test/shipyard.test.js (six tests: the ground and the road; the model's batching; the whole
+  repair in a bare sea; an undamaged ship; the launch and a director's order; in the Fantasy world).
+  Described in [The world: the docks](../engine/world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world)
+  and [Vehicles: the shipyard](../engine/vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs).
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): not seen in the browser; the yard's men
+  walk straight lines through one another; her voxels' shot holes are not filled; the talk is not
+  on the screen; the brow's voxels stay when she sails; only frigates; the docks are not drawn from
+  the village (another place).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle), BJ (voyages).
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics), BJ (the kraken), BK (voyages), BL (the docks and the shipyard).
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

@@ -61,13 +61,14 @@ export function driveCrew(d, dt) {
 }
 
 export class CrewDrawing {
-  constructor(d, F) {
+  /** o.orders false: no orders panel (the shipyard's men: render/shipyardDrawing.js); o.name: its group's. */
+  constructor(d, F, o = {}) {
     installCrewClips();
     this.d = d;
     this.F = F;
     this.crew = F.crew;
     this.group = new THREE.Group();
-    this.group.name = 'frigate:crew';
+    this.group.name = o.name ?? 'frigate:crew';
     this.group.userData.crew = this; // (for the tools: the drawing, F.crew)
     d.group.add(this.group);
     this.far = new CrowdFigures(80, { kind: 'sailor' });
@@ -91,7 +92,7 @@ export class CrewDrawing {
     this.A = null;
     this.time = 0;
     this.cost = { ms: 0, avg: 0, full: 0, far: 0 };
-    this.orders = typeof document !== 'undefined' ? new FrigateOrders(F) : null;
+    this.orders = o.orders !== false && typeof document !== 'undefined' ? new FrigateOrders(F) : null;
   }
 
   assets() {
@@ -109,12 +110,13 @@ export class CrewDrawing {
       const k = m.look;
       // (as the full figure has them: the shirt sRGB (its shader's uCloth); the breeches, the kerchief,
       // the cap and the hat linear (rig.js setOutfit's materials); his hair a '#rrggbb': Color.set makes it linear)
-      const head = k.hat === 'knit' ? [0.32, 0.04, 0.035] : k.hat === 'tarred' ? [0.06, 0.06, 0.07] : _c.set(k.hairColour ?? '#2a1c12').toArray();
+      const head = k.hat === 'knit' ? (k.cap ?? [0.32, 0.04, 0.035]) : k.hat === 'tarred' || k.hat === 'cocked' ? [0.06, 0.06, 0.07] : _c.set(k.hairColour ?? '#2a1c12').toArray();
       // (a striped shirt reads from afar as the mix of its cloth and its stripe)
-      const shirt = k.stripe ? k.shirt.map((v, i) => v * 0.6 + k.stripe[i] * 0.4) : k.shirt;
+      // (a coat or a leather apron over it: what shows from afar)
+      const shirt = k.coat ?? (k.apron ? k.shirt.map((v, i) => v * 0.5 + k.apron[i] * 0.5) : k.stripe ? k.shirt.map((v, i) => v * 0.6 + k.stripe[i] * 0.4) : k.shirt);
       // (each a little his own: the cloth's shade varies as worn and washed)
       const wash = 0.9 + 0.2 * ((seedOf(m.id) * 0.618) % 1);
-      L = { cloth: lin(shirt.map((v) => Math.min(1, v * wash))), legs: k.breeches.slice(), skin: lin(SKIN[k.skin] ?? SKIN.medium), head, extra: (k.kerchief ?? [0.7, 0.1, 0.1]).slice(), flags: (k.barefoot ? FIG_FLAG.bare : 0) | (k.hat === 'tarred' ? FIG_FLAG.brim : 0) };
+      L = { cloth: lin(shirt.map((v) => Math.min(1, v * wash))), legs: k.breeches.slice(), skin: lin(SKIN[k.skin] ?? SKIN.medium), head, extra: (k.kerchief ?? [0.7, 0.1, 0.1]).slice(), flags: (k.barefoot ? FIG_FLAG.bare : 0) | (k.hat === 'tarred' || k.hat === 'cocked' ? FIG_FLAG.brim : 0) };
       this.looks.set(m, L);
     }
     return L;
@@ -188,7 +190,7 @@ export class CrewDrawing {
     this.orders?.update(eye ? Math.hypot(eye.x, eye.z) : 1e9);
     const ms = performance.now() - t0;
     this.cost = { ms, avg: this.cost.avg + (ms - this.cost.avg) * 0.05, max: Math.max((this.cost.max ?? 0) * 0.995, ms), full: full.size, far: F.n, props: this.props.n };
-    if (typeof window !== 'undefined') window.__crewDrawCost = this.cost;
+    if (typeof window !== 'undefined') window[this.orders === null && this.group.name !== 'frigate:crew' ? '__yardDrawCost' : '__crewDrawCost'] = this.cost;
   }
 
   build(A, m) {
@@ -201,11 +203,11 @@ export class CrewDrawing {
     if (fig.flashBelt) fig.flashBelt.visible = false;
     const k = m.look;
     fig.setLooks({ skin: k.skin, hair: k.hat === 'none' ? k.hair : 'none', hairColour: k.hairColour });
-    fig.setOutfit({ id: 'sailor', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, kerchief: k.kerchief, hat: k.hat, skin: k.skin, barefoot: k.barefoot });
+    fig.setOutfit({ id: 'sailor', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, kerchief: k.kerchief, hat: k.hat, skin: k.skin, barefoot: k.barefoot, ...(k.cap ? { cap: k.cap } : {}), ...(k.apron ? { apron: k.apron } : {}), ...(k.coat ? { coat: k.coat } : {}), ...(k.facings ? { facings: k.facings } : {}) });
     fig.group.scale.setScalar(k.height);
     // (no headset's microphone on a seaman)
     for (const o of fig.headFrame?.children ?? []) if (o.geometry === A.mic || o.geometry === A.foam) o.visible = false;
-    fig.group.name = `frigate:crew ${m.name}`;
+    fig.group.name = `${this.group.name} ${m.name}`;
     this.group.add(fig.group);
     return fig;
   }
@@ -273,6 +275,10 @@ const MAT = {
   match: new THREE.MeshBasicMaterial({ color: 0xffa040 }),
   glow: new THREE.SpriteMaterial({ color: 0xff8a30, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
   swab: new THREE.MeshStandardMaterial({ color: 0xb8ab88, roughness: 1 }),
+  pale: new THREE.MeshStandardMaterial({ color: 0xc9a777, roughness: 0.85 }),
+  blade: new THREE.MeshStandardMaterial({ color: 0x8a8d90, roughness: 0.4, metalness: 0.8, side: THREE.DoubleSide }),
+  tar: new THREE.MeshStandardMaterial({ color: 0x0c0b0a, roughness: 0.35 }),
+  paper: new THREE.MeshStandardMaterial({ color: 0xe9e0c8, roughness: 0.9 }),
 };
 /** The match's glow: a soft round spot (its texture drawn once, where there is a canvas). */
 function glowMat() {
@@ -306,6 +312,15 @@ const KIND = {
   bow: { r: 0.006, mat: 'wood' },
   fiddle: { r: 0.08, mat: 'wood' },
   line: { r: 0.014, mat: 'rope' },
+  // the shipwrights' (src/ship/shipyard.js): the adze, the caulking mallet and its iron, the pit saw, the tar brush, the pump's brake; a plank or a roll of canvas on the shoulder
+  adze: { r: 0.018, mat: 'wood', end: [new THREE.BoxGeometry(0.035, 0.05, 0.17).translate(0, 0, 0.06), 'iron'] },
+  mallet: { r: 0.016, mat: 'wood', end: [new THREE.CylinderGeometry(0.045, 0.045, 0.16, 10).rotateX(Math.PI / 2), 'pale'] },
+  iron: { r: 0.008, mat: 'iron' },
+  saw: { geo: new THREE.BoxGeometry(0.004, 1, 0.17).translate(0, 0.5, 0), mat: 'blade', head: [new THREE.BoxGeometry(0.5, 0.05, 0.05), 'wood'], end: [new THREE.BoxGeometry(0.4, 0.05, 0.05), 'wood'] },
+  tarBrush: { r: 0.014, mat: 'wood', end: [new THREE.SphereGeometry(0.05, 8, 6).scale(1, 1.5, 1), 'tar'] },
+  brake: { r: 0.026, mat: 'wood' },
+  plank: { geo: new THREE.BoxGeometry(0.24, 1, 0.045).translate(0, 0.5, 0), mat: 'pale' },
+  canvas: { r: 0.11, mat: 'flannel' },
 };
 const POINT = {
   ball: [new THREE.SphereGeometry(1, 12, 8), 'iron'],
@@ -315,6 +330,9 @@ const POINT = {
   coil: [new THREE.TorusGeometry(0.3, 0.05, 6, 16).rotateX(Math.PI / 2), 'rope'],
   // (boarders' cutlasses: src/ship/tactics.js; a curved blade's straight stand-in, up from the hand)
   cutlass: [new THREE.BoxGeometry(0.035, 0.72, 0.008).translate(0, 0.38, 0), 'iron'],
+  // (the shipyard: a captain's papers, a jack plane)
+  papers: [new THREE.BoxGeometry(0.21, 0.012, 0.29), 'paper'],
+  plane: [new THREE.BoxGeometry(0.075, 0.08, 0.36).translate(0, 0.04, 0), 'wood'],
 };
 
 /** The tools in use this frame, from pools by kind (meshes kept, shown or hidden). */
@@ -349,7 +367,7 @@ class Props {
     const K = KIND[p.kind];
     if (K && p.a && p.b) {
       const rod = this.take(p.kind, () => {
-        const m = new THREE.Mesh((this.geo[p.kind] ??= unitRod(K.r)), MAT[K.mat]);
+        const m = new THREE.Mesh((this.geo[p.kind] ??= K.geo ?? unitRod(K.r)), MAT[K.mat]);
         m.castShadow = true;
         return m;
       });

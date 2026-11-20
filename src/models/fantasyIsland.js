@@ -1,5 +1,6 @@
 import island, { islandTerrain } from './island.js';
 import { placeRowBoat } from './rowBoat.js';
+import { docksPaved } from './docks.js';
 
 /**
  * The dragon isle of the Fantasy world (src/fantasyWorld.js): one land, several places on it.
@@ -89,7 +90,22 @@ export const COLOSSUS = { origin: [-40, SEA_Y - 9.25, 113], size: [124, 44, 34],
  * keel 5.35 m under the waterline, over the place's floor layer).
  */
 export const FRIGATE_AT = [39, 94];
-export const FRIGATE = { origin: [14, SEA_Y - 5.75, 84], size: [53, 15, 17], h: 0.25 };
+export const FRIGATE = { origin: [14, SEA_Y - 5.75, 70], size: [53, 15, 31], h: 0.25 };
+/**
+ * The docks and the shipyard (models/docks.js, src/ship/shipyard.js): a stone quay built out over
+ * the shoal north of the frigate's berth, its south face (z1) the berth's wall, her starboard side
+ * 2.4 m off it (the brow from the quay up to her entry port); behind the quay's apron the yard: a
+ * slip with a hull on the stocks (launched west, into the deep), a sawpit (`pit`: sunk in the
+ * ground), timber, a steam box, a rope walk, a forge, a workshop. `road`: the way from the village
+ * square down to it, on a causeway (`neck`: its half width on top, and the bank's run down to the
+ * shoal). In the frigate's place (its window of the land: the quay is ground you walk on).
+ */
+export const DOCKS = {
+  x0: 15, x1: 66, z0: 71, z1: 86, level: 1.25,
+  pit: { x0: 43, x1: 48, z0: 72.6, z1: 74.2, depth: 1.0 },
+  road: [[73.9, 56.4], [73.9, 65], [71.5, 70], [68, 75.5], [66.3, 79.5], [62, 80.5], [41, 80.5]],
+  neck: { half: 2.2, bank: 2.5 },
+};
 export const COLOSSUS_SITE = { axis: 130, shore: 70, statue: [-24, 130], bed: 7.5, rock: 9.5, landing: -10.5 };
 export const riverZ = (x) => GREAT_LAND.river.z + GREAT_LAND.river.amp * Math.sin(x * GREAT_LAND.river.k);
 // (where the smithy and the forest stand on the level ground: their floors a voxel up from their origin)
@@ -108,6 +124,8 @@ export const ROADS = [
   { half: 1.3, pts: [[96, 60], [104, 55], [109, 48], [112, 42], [115.5, 39]] },
   // from the square along the valley to the forest
   { half: 1.0, pts: [[96, 60], [106, 64], [114, 66], [121, 66]] },
+  // from the square's west end down to the docks and along the quay (DOCKS.road)
+  { half: 1.0, pts: DOCKS.road },
   // a steep path from the castle's back down into the valley
   { half: 0.9, pts: [[134, 52], [132, 57], [131, 61]] },
   // from the forest's east edge round the mountain's southern flank and up to the temple on its summit
@@ -163,7 +181,26 @@ function colossusGround(x, z, y) {
 
 /** The land beyond the old island: height above the sea (world x, z). */
 function extension(x, z) {
-  return colossusGround(x, z, landBeyond(x, z));
+  return docksGround(x, z, colossusGround(x, z, landBeyond(x, z)));
+}
+/**
+ * The docks (DOCKS) over the land as it was (y): the quay and the yard level ground with upright
+ * sides (walls: drawn, render/docks.js), the sawpit sunk in it, and the causeway from the village's
+ * shore out to it (level on top, a bank down to the shoal either side). It only raises the ground
+ * (but for the pit).
+ */
+function docksGround(x, z, y) {
+  const D = DOCKS;
+  if (x < D.x0 || x > 80 || z < 60 || z > D.z1) return y;
+  let d = Infinity;
+  for (let k = 2; k < 5; k++) d = Math.min(d, segDist(x, z, D.road[k - 1], D.road[k]));
+  d -= D.neck.half;
+  if (d < D.neck.bank) y = Math.max(y, flatten(y, d, D.level, D.neck.bank));
+  if (x <= D.x1 && z >= D.z0) {
+    const P = D.pit;
+    y = x > P.x0 && x < P.x1 && z > P.z0 && z < P.z1 ? D.level - P.depth : Math.max(y, D.level);
+  }
+  return y;
 }
 function landBeyond(x, z) {
   let r = Infinity;
@@ -244,7 +281,7 @@ export function dragonIsleHeight(x, z) {
 
 /** The lands a place can be part of (models/island.js `land`, fantasyLand, the archipelago's `lands`). */
 export const LANDS = {
-  dragonIsle: { height: extension, road: onRoad, drawn: dragonIsleHeight },
+  dragonIsle: { height: extension, road: onRoad, drawn: dragonIsleHeight, paved: (x, z) => docksPaved(x - DOCKS.x0, z - DOCKS.z1) },
 };
 
 /**
@@ -284,7 +321,9 @@ export const fantasyLand = {
         const c = i + nx * k;
         top[c] = Math.max(0, q(SEA_Y + y - p.wy));
         const slope = Math.max(Math.abs(L.drawn(x + 1, z) - L.drawn(x - 1, z)), Math.abs(L.drawn(x, z + 1) - L.drawn(x, z - 1))) / 2;
-        kind[c] = y < 0.45 ? 2 : slope > 1.1 || y > 10.5 ? 3 : L.road(x, z) ? 4 : p.grass ? 0 : 1;
+        // (built ground first: a quay's flagstones to its very edge, a yard's trodden earth)
+        const paved = L.paved ? L.paved(x, z) : 0;
+        kind[c] = paved === 1 ? 5 : y < 0.45 ? 2 : paved === 2 ? 4 : slope > 1.1 || y > 10.5 ? 3 : L.road(x, z) ? 4 : p.grass ? 0 : 1;
       }
     const layers = new Map();
     const SPEC = [
@@ -293,6 +332,8 @@ export const fantasyLand = {
       { material: 'beachSand', color: [0.78, 0.7, 0.5], anchored: true },
       { material: 'hillRock', color: [0.37, 0.35, 0.32], anchored: true },
       { material: 'quarrySand', color: [0.52, 0.46, 0.35], anchored: true },
+      // (a quay's top and its fill: not rock to a ship's keel, src/ship/tactics.js: a quay she touches does not wreck her)
+      { material: 'quarrySand', color: [0.5, 0.48, 0.44], anchored: true },
     ];
     const put = (key, spec, c, lo, hi) => {
       if (!(hi > lo)) return;

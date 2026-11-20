@@ -1,5 +1,5 @@
 import { defaultWeather } from './sim/weather.js';
-import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, TEMPLE, TEMPLE_MOUNT, SIEGE, GREAT_FOREST, GREAT_LAND, COLOSSUS, COLOSSUS_SITE, FRIGATE, FRIGATE_AT, riverZ, dragonIsleHeight } from './models/fantasyIsland.js';
+import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, TEMPLE, TEMPLE_MOUNT, SIEGE, GREAT_FOREST, GREAT_LAND, COLOSSUS, COLOSSUS_SITE, FRIGATE, FRIGATE_AT, DOCKS, riverZ, dragonIsleHeight } from './models/fantasyIsland.js';
 import { scatter } from './models/vegetation.js';
 import { templeObject } from './models/temple.js';
 import { smithyScene } from './smithyPlace.js';
@@ -208,6 +208,8 @@ function villagePlace() {
       sign(P, [99.5, 57.2], 'castle', 'Road: up to the castle', [-1.6, 0], 180),
       sign(P, [99.5, 62.5], 'forest', 'Path: along the valley to the forest', [-1.6, 0], 180),
       sign(P, [94, 49.4], 'siege', 'Path: up to the siege field (the catapult)', [0, 1.6], 0),
+      // south-west off the square's end: down the causeway to the docks (the frigate alongside, the shipyard)
+      sign(P, [75.1, 66.6], 'frigate', 'Road: down to the docks (the frigate at the quay, the shipyard)', [-1.2, -1.2], 90),
       // its animals: cats about the houses, pigeons on the square, crows by the willow, gulls on
       // the landing and the shore, mice in the houses and the woodpile
       beasts(P, 79, 57, { species: 'cat', coat: 'tabby', range: 9, seed: 2 }),
@@ -583,11 +585,16 @@ function colossusPlace() {
 }
 
 /**
- * The frigate at anchor in the bay south-west of the village (models/frigate.js, its layout
+ * The frigate in the bay south-west of the village (models/frigate.js, its layout
  * src/ship/frigateLayout.js): a Spanish frigate of the 1780s, 46 m on deck, 26 eighteen-pounders
- * on her gun deck, three masts square-rigged, her sails furled on the yards. A boat at the
- * village's landing stage rows you out; you come up her side at the entry port onto the starboard
- * gangway, and E there takes you back down into the boat and ashore.
+ * on her gun deck, three masts square-rigged, her sails furled on the yards. She lies alongside
+ * the stone quay of the docks (models/docks.js; its ground the land's: models/fantasyIsland.js
+ * DOCKS), her starboard side to it, a brow from the quay up to her entry port; behind the quay
+ * the shipyard (a hull on the stocks, the sawpit, the rope walk, the workshop: src/ship/shipyard.js,
+ * its shipwrights mend a ship that comes in damaged). The road from the village square comes down
+ * the causeway to the quay; a boat at the village's landing stage rows you out as well (you come
+ * up her side at the entry port onto the starboard gangway, and E there takes you back down into
+ * the boat and ashore).
  */
 function frigatePlace() {
   const P = FRIGATE;
@@ -595,16 +602,27 @@ function frigatePlace() {
   const seaO = sea - P.h; // (in its objects' frame)
   const [fx, fz] = local(P, ...FRIGATE_AT);
   return {
-    name: 'The frigate at anchor in the bay',
-    label: 'Frigate (at anchor)',
+    name: 'The frigate at the docks: the quay and the shipyard',
+    label: 'Frigate (at the docks)',
     group: ISLE_GROUP,
     origin: P.origin.slice(),
     world: { size: P.size.slice(), h: P.h, ground: 'none' },
-    // from off her starboard bow, a little above her rail: the hull, the rig, the village behind
-    view: { camera: [fx + 34, 14, fz - 38], target: [fx + 2, sea + 9, fz], walk: true },
+    // from the north-east, over the yard: the quay, her hull alongside it, the rig, the bay beyond
+    view: { camera: [fx + 31, 21, fz - 37], target: [fx + 1, sea + 7, fz - 3], walk: true },
     proxy: { color: '#3a2c20', height: 40, fill: 0.12, sea },
     objects: [
-      landOf(P),
+      landOf(P, { shell: 0.5 }), // (a thin shell of ground: the quay is a big flat, and most of the place is sea)
+      // the docks: the quay she lies at, the shipyard behind it (before her: her voxels over the brow's where they meet)
+      { type: 'docks', params: { level: DOCKS.level, shipX: FRIGATE_AT[0] - DOCKS.x0, shipZ: FRIGATE_AT[1] - DOCKS.z1 }, x: local(P, DOCKS.x0, 0)[0], z: local(P, 0, DOCKS.z1)[1], y: seaO },
+      // the harbour office on the quay's east end, the yard's forge behind the workshop's end
+      at(P, DOCKS.x0 + 47.2, DOCKS.z1 - 2.8, { type: 'villageHouse', params: { width: 5, depth: 3.5, storeys: 2, ground: 'stone', roof: 'tiles', plasterColor: 'white', jetty: 0, seed: 17 } }),
+      at(P, DOCKS.x0 + 48.2, DOCKS.z1 - 12.6, { type: 'villageProp', params: { kind: 'forge', seed: 5 } }),
+      // on the apron: casks and cases landed from her, sacks
+      at(P, DOCKS.x0 + 32.4, DOCKS.z1 - 1.7, { type: 'villageProp', params: { kind: 'barrel', count: 4, seed: 21 } }),
+      at(P, DOCKS.x0 + 16.5, DOCKS.z1 - 1.5, { type: 'villageProp', params: { kind: 'barrel', count: 3, seed: 22 }, rotation: 40 }),
+      at(P, DOCKS.x0 + 38.5, DOCKS.z1 - 1.4, { type: 'villageProp', params: { kind: 'crate', count: 5, seed: 23 }, rotation: -15 }),
+      at(P, DOCKS.x0 + 8.6, DOCKS.z1 - 3.2, { type: 'villageProp', params: { kind: 'crate', count: 4, seed: 24 }, rotation: 20 }),
+      at(P, DOCKS.x0 + 41.6, DOCKS.z1 - 3.6, { type: 'villageProp', params: { kind: 'sacks', count: 5, seed: 25 } }),
       { type: 'frigate', params: { sails: 'furled', boatTo: 'village', boatLabel: 'Down the side into the boat: ashore to the village' }, x: fx, z: fz, y: seaO },
       // a British frigate cruising in from the open sea to the west (no voxels: a ship at sea); some
       // twenty minutes on, her lookout and the Spaniard's sight each other and they fight
@@ -612,6 +630,9 @@ function frigatePlace() {
       { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 5, seed: 2 }, x: local(P, -6800, 300)[0], z: local(P, -6800, 300)[1], y: seaO },
       // her boat alongside at the foot of the entry steps
       { type: 'rowBoat', params: { hullColor: '#2b2b2b', stripeColor: '#d9a040', insideColor: '#b89870', length: 4.6, moored: true, mooring: 1.0, seed: 4 }, x: fx - 1.6, z: fz - 6.95, y: seaO, rotation: 0 },
+      // the road's end at the yard's gate: back up the causeway to the village (after her: the first way
+      // to the village in the place's list is her entry port's boat)
+      sign(P, [DOCKS.x0 + 50.2, DOCKS.z1 - 4.4], 'village', 'Road: up the causeway to the harbour village', [-1.6, -1.2], 180),
       // gulls about her; fish in the bay
       beasts(P, FRIGATE_AT[0] + 4, FRIGATE_AT[1] - 3, { species: 'gull', count: 5, range: 16, seed: 21 }),
       { type: 'seaLife', params: { width: 50, depth: 16, kind: 'harbour', dolphins: 0, seed: 23 }, x: fx, z: fz, y: 0 },
@@ -690,7 +711,7 @@ function catacombsPlace() {
 }
 
 export const FANTASY_DESCRIPTION =
-  "A world of its own: the dragon isle in an open sea, on a bright late-summer morning. You come ashore at the landing stage of the harbour village on its south coast. West along the road lies the old dragon island: hills, a pond, a gothic church being built on a plateau (its tower and south arm in scaffolding, the sun falling through the stained glass) with the catacombs under it (guards, a dungeon cell, an underground chapel), a house with a campfire, a volcano on the main hill and on the far side a waterfall off a rocky height (a walkway behind the falling water, a river to the sea, a water mill on it). A dragon lives there: it rests on the hillside, crawls up the hill (over the volcano: it wakes and erupts), climbs over the church roof and sniffs at the crypt, then flies back; a younger koi-scaled dragon now and then flies out to fight it. They hunt what they see, guards and you: fire breath, and they devour their prey. Off the village square the smithy, where the smith forges a blade (a sword of steel voxels heated in a charcoal fire he blows up with the bellows, hammered on the anvil, quenched in the slack tub: steam). East a road climbs to the castle on its hill: curtain walls, corner towers, a gatehouse with a portcullis and oak gates (E), battlements, the keep, a timber great hall and stables with hay, its garrison. Below the castle, in the valley between its hill and the ridge along the south coast, a stand of conifers burns in the fog that pools there: the inversion caps the plume and the smoke spreads sideways (6× time). Animals live in every place: cats, pigeons, crows and gulls in the village, mice in its houses and the smithy, crows on the castle's walls, rabbits and squirrels in the forests, a tiger and grass snakes in the rainforest by the great forest's river, adders basking on warm stones, buzzards soaring over the mountains; a shot or you coming close and a flock lifts off together, wheels round and settles elsewhere. Signposts at the ends of the roads take you along them (E), a boat round the coast between the village and the dragon island's pier. In the bay south-west of the village a Spanish frigate of the 1780s rides at anchor (26 eighteen-pounders on her gun deck, three masts, her sails furled): a boat at the landing stage rows you out to her. Zoomed out every place shows as a labelled box: click one to go there; the village, the smithy, the castle and the forest take over as the camera comes close.";
+  "A world of its own: the dragon isle in an open sea, on a bright late-summer morning. You come ashore at the landing stage of the harbour village on its south coast. West along the road lies the old dragon island: hills, a pond, a gothic church being built on a plateau (its tower and south arm in scaffolding, the sun falling through the stained glass) with the catacombs under it (guards, a dungeon cell, an underground chapel), a house with a campfire, a volcano on the main hill and on the far side a waterfall off a rocky height (a walkway behind the falling water, a river to the sea, a water mill on it). A dragon lives there: it rests on the hillside, crawls up the hill (over the volcano: it wakes and erupts), climbs over the church roof and sniffs at the crypt, then flies back; a younger koi-scaled dragon now and then flies out to fight it. They hunt what they see, guards and you: fire breath, and they devour their prey. Off the village square the smithy, where the smith forges a blade (a sword of steel voxels heated in a charcoal fire he blows up with the bellows, hammered on the anvil, quenched in the slack tub: steam). East a road climbs to the castle on its hill: curtain walls, corner towers, a gatehouse with a portcullis and oak gates (E), battlements, the keep, a timber great hall and stables with hay, its garrison. Below the castle, in the valley between its hill and the ridge along the south coast, a stand of conifers burns in the fog that pools there: the inversion caps the plume and the smoke spreads sideways (6× time). Animals live in every place: cats, pigeons, crows and gulls in the village, mice in its houses and the smithy, crows on the castle's walls, rabbits and squirrels in the forests, a tiger and grass snakes in the rainforest by the great forest's river, adders basking on warm stones, buzzards soaring over the mountains; a shot or you coming close and a flock lifts off together, wheels round and settles elsewhere. Signposts at the ends of the roads take you along them (E), a boat round the coast between the village and the dragon island's pier. In the bay south-west of the village a Spanish frigate of the 1780s lies at the stone quay of the docks (26 eighteen-pounders on her gun deck, three masts, her sails furled; a brow from the quay to her entry port, her captain at its foot), a shipyard behind the quay (a hull on the stocks, a sawpit, a rope walk; its shipwrights mend a ship that comes in damaged): the road from the square's west end goes down the causeway to it, and a boat at the landing stage rows you out to her. Zoomed out every place shows as a labelled box: click one to go there; the village, the smithy, the castle and the forest take over as the camera comes close.";
 
 /** The Fantasy world scene. */
 export function fantasyWorld() {
