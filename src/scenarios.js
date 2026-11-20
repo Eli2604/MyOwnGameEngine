@@ -772,6 +772,19 @@ export const SCENARIOS = {
       { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 270, seed: 2 }, x: 330, z: 1500, y: 7, rotation: 90 },
     ],
   },
+  kraken: {
+    name: 'The kraken: a gigantic octopus takes a frigate, crushes her and drags her under',
+    description: 'The open sea in a fresh breeze, a frigate cruising. Deep under her a kraken (a mantle of 30 m, eight arms of 63 m): it comes up beside her (a swell over it, the water boiling white, then the mantle breaking the surface, its eyes on her), throws its arms out of the sea and over her: four round her hull (up her side, over the rail, across the deck, down the far side and under her keel), three round her masts in coils, one in the air. It squeezes: she heels towards it, her masts go one after another, her sides are stove in and the sea comes in; then it goes down and takes her with it. Every arm is a chain with its own weight, drag and muscle; where it breaks the surface or slaps down there is spray, rings and white water. A lookout who sights it reports a monster and the captain bears away (src/ship/battle.js). A small place (only the sea), so it builds in seconds. src/sim/kraken.js, src/render/kraken.js, src/models/kraken.js.',
+    world: { size: [60, 14, 60], h: 0.5, ground: 'none' },
+    weather: w({ ambient: 16, humidity: 0.75, windSpeed: 9, windDir: 0, rain: 0, sunshine: 0.7, clouds: 0.45, time: 17.5, season: 'summer', day: 200 }),
+    timeScale: 1,
+    view: { camera: [-70, 26, 60], target: [30, 9, 110] },
+    objects: [
+      { type: 'openSea', params: { width: 60, depth: 60, level: 7.5 }, x: 30, z: 30 },
+      { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 90, seed: 1 }, x: 30, z: 30, y: 7 },
+      { type: 'kraken', params: { size: 30, depth: 60, delay: 2, range: 2000, side: 'port', seed: 7 }, x: 60, z: 170, y: 7.5 },
+    ],
+  },
   suvTrack: {
     movie: SUV_FILM.movie,
     name: 'Test track: the luxury SUV (per-wheel dynamics)',

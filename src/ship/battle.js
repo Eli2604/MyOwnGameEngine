@@ -32,6 +32,12 @@ import { Pilot, headToWind } from './frigatePilot.js';
  *    comes down (F.struck; drawn: render/frigate.js), the guns secured, the sails let go; nobody
  *    fires at a ship that has struck. The other's fight is won: his guns secured, his voyage resumed.
  *
+ *  - a monster (src/sim/kraken.js: w.krakens): the lookout sights it when it shows on the surface
+ *    within BATTLE.monster m (less in fog and rain): a contact F.monster { kind: 'monster', kraken,
+ *    p, range, seen }; the captain bears away from it (the pilot steered straight from it, the
+ *    battle's courses left) until it has been out of sight for BATTLE.monsterLost s, then back on
+ *    her route. Not a ship it has in its arms (F.seizedBy), nor one told not to (F.ignoreMonsters).
+ *
  *   stepBattle(sim, F, dt)   (src/ship/frigateWorld.js stepFrigates, after her ship's step)
  *   F.battle  { enemy, state: 'closing' | 'engaged' | 'flight' | 'won' | 'struck', side, t, broadsides, log }
  */
@@ -47,6 +53,8 @@ export const BATTLE = {
   breakHull: 0.45, breakRig: 0.35,
   strikeMen: 0.45, strikeHull: 0.22, strikeWater: 330,
   escape: 120, // s with a running enemy out of range before the chase is given up
+  monster: 1200, // m: a monster on the surface is seen this far
+  monsterLost: 40, // s out of sight before she is back on her course
 };
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -128,13 +136,64 @@ function lookout(sim, F) {
   }
 }
 
+/** A monster on the surface within sight (w.krakens): the contact F.monster, sighted, kept, lost. */
+function monsters(sim, F) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  const vis = Math.min(BATTLE.monster, visibility(sim.weather));
+  const p = F.ship.toWorld([0, 0, 0]);
+  let best = null, bd = vis;
+  for (const K of w.krakens ?? []) {
+    if (!K.visible) continue;
+    const d = Math.hypot(K.p[0] - p[0], K.p[2] - p[2]);
+    if (d < bd) (bd = d), (best = K);
+  }
+  const M = F.monster;
+  if (best) {
+    if (!M) {
+      F.monster = { kind: 'monster', kraken: best, p: best.p.slice(), range: bd, first: now, seen: now, fleeing: false, tick: 0 };
+      w.events?.push({ type: 'seaBattle', time: now, pos: best.p.slice(), name: `${NATIONS[nationOf(F)]?.adjective ?? ''} frigate: a monster sighted at ${bd.toFixed(0)} m` });
+    } else Object.assign(M, { kraken: best, p: best.p.slice(), range: bd, seen: now });
+  } else if (M && now - M.seen > BATTLE.monsterLost) {
+    // gone: back on her course
+    if (M.fleeing && M.pilot && M.saved) {
+      const rest = M.saved.route.slice(M.saved.mark);
+      if (rest.length) M.pilot.goTo(rest, { anchorAt: M.saved.anchorAt ?? undefined });
+      w.events?.push({ type: 'seaBattle', time: now, name: `${NATIONS[nationOf(F)]?.adjective ?? ''} frigate: the monster is gone, back on her course` });
+    }
+    F.monster = null;
+  }
+}
+
+/** The captain with a monster in sight: away from it (every half second the course straight from it). */
+function fleeMonster(sim, F, dt) {
+  const M = F.monster;
+  if (!M || F.ignoreMonsters || F.seizedBy || F.struck || F.damage?.sunk) return;
+  M.tick -= dt;
+  if (M.tick > 0) return;
+  M.tick = 0.5;
+  const P = M.pilot ?? pilotOf(F);
+  if (!P || !['sail', 'home', 'roundUp'].includes(P.phase)) return;
+  if (!M.fleeing) {
+    M.fleeing = true;
+    M.pilot = P;
+    // (her route kept: the battle's own saved one if she is in one)
+    M.saved = F.battle?.saved ?? { route: P.route.map((m) => m.slice()), mark: P.mark, anchorAt: P.anchorAt };
+    sim.world.events?.push({ type: 'seaBattle', time: sim.world.time ?? 0, name: `${NATIONS[nationOf(F)]?.adjective ?? ''} frigate: she bears away from the monster` });
+  }
+  const p = F.ship.toWorld([0, 0, 0]);
+  P.steerFor(Math.atan2(M.p[2] - p[2], -(M.p[0] - p[0])));
+}
+
 /** The battle's step for one ship (after her ship's and her crew's). */
 export function stepBattle(sim, F, dt) {
   F._look = (F._look ?? Math.random() * BATTLE.lookEvery) - dt;
   if (F._look <= 0) {
     F._look = BATTLE.lookEvery;
     if (!F.struck) lookout(sim, F);
+    if (sim.world.krakens?.length || F.monster) monsters(sim, F);
   }
+  if (F.monster) fleeMonster(sim, F, dt);
   if (F.damage) stepDamage(sim, F, dt);
   if (F.battle) captain(sim, F, dt);
 }
@@ -239,7 +298,9 @@ function captain(sim, F, dt) {
   } else B.sideT = 0;
   // the course
   const P = B.pilot;
-  if (P && ['sail', 'home', 'roundUp'].includes(P.phase)) {
+  if (P && F.monster?.fleeing) {
+    // (a monster in sight: her course is away from it, fleeMonster)
+  } else if (P && ['sail', 'home', 'roundUp'].includes(P.phase)) {
     const wind = headToWind(sim.weather?.windDir ?? 0); // her heading head to wind
     const up = [Math.cos(wind), -Math.sin(wind)]; // (the way up wind, x and z)
     if (B.state === 'flight') {
