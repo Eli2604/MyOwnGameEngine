@@ -242,8 +242,9 @@ export function hullForces(H, b, env, F = [0, 0, 0], T = [0, 0, 0]) {
   // (with way on the side force acts ahead of amidships: it turns her into the wind; drifting broadside, amidships)
   const xl = D.xLat * L * (Math.abs(u) / (Math.abs(u) + Math.abs(v) + 0.3));
   mb[1] += -xl * side; // r × F about y: z·Fx − x·Fz (at x = xl, z = 0)
-  // heave, roll, pitch, yaw: damped
-  fb[1] = -H.C.h * w;
+  // heave, roll, pitch, yaw: damped (her heave on the world's vertical: damped along her own
+  // axis, pitching in a seaway, its fore-and-aft share would push her along, a ship rowing herself)
+  fb[1] = 0;
   mb[0] = -H.C.r * b.wr - D.rollDrag * half * L * Tdr * (H.Bm / 2) ** 3 * b.wr * Math.abs(b.wr);
   mb[2] = -H.C.p * b.wp;
   mb[1] += -D.Nr * half * Tdr * L ** 3 * Math.abs(u) * b.wy - D.Ndr * half * Tdr * (L ** 4 / 32) * b.wy * Math.abs(b.wy);
@@ -260,7 +261,10 @@ export function hullForces(H, b, env, F = [0, 0, 0], T = [0, 0, 0]) {
     const cdot = chx * dx + chz * dz;
     const px = chx - cdot * dx, pz = chz - cdot * dz;
     const pl = Math.hypot(px, pz);
-    const alpha = Math.atan2(pl, cdot);
+    // (the water from behind it, going astern or swaying across it as she rolls: the blade works the
+    // other way round, its lift reversed with the flow; it does not scull her along)
+    const back = cdot < 0;
+    const alpha = back ? Math.atan2(pl, -cdot) : Math.atan2(pl, cdot);
     const AR = (2 * D.rudderSpan * D.rudderSpan) / D.rudderArea;
     const CLa = (2 * Math.PI * AR) / (AR + 2);
     const CL = alpha < 0.44 ? CLa * alpha : CLa * 0.44 * Math.max(0.55, 1 - (alpha - 0.44) * 1.2);
@@ -269,8 +273,9 @@ export function hullForces(H, b, env, F = [0, 0, 0], T = [0, 0, 0]) {
     const drag = q * (0.02 + (CL * CL) / (Math.PI * AR) + 1.1 * Math.sin(alpha) ** 2);
     let fx = drag * dx, fz = drag * dz;
     if (pl > 1e-9) {
-      fx += (-px / pl) * lift;
-      fz += (-pz / pl) * lift;
+      const sg = back ? 1 : -1;
+      fx += ((sg * px) / pl) * lift;
+      fz += ((sg * pz) / pl) * lift;
     }
     fb[0] += fx;
     fb[2] += fz;
@@ -285,6 +290,7 @@ export function hullForces(H, b, env, F = [0, 0, 0], T = [0, 0, 0]) {
     F[k] += fw[k];
     T[k] += mw[k];
   }
+  F[1] -= H.C.h * b.vy;
   return { F, T, V, u, v, w };
 }
 

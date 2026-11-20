@@ -31,6 +31,17 @@ export function driveFrigate(d, dt) {
   const F = (d._sim ??= w?.frigates?.find((f) => f.pr === d.pr)) ?? null;
   if (!F) return;
   const ship = F.ship;
+  // (under way her voxels are taken up: the hull's drawing stops following them, keeping its look)
+  if (d.hull) {
+    const free = F.mode && F.mode !== 'berth';
+    if (free && d.hull.bound) {
+      d._hullBound = true;
+      d.hull.bound = false;
+    } else if (!free && d._hullBound) {
+      d.hull.bound = true;
+      d._hullBound = false;
+    }
+  }
   const S = (d._drive ??= { lines: 0, sails: 0, yards: {}, seen: 0, t: 0, furled: {} });
   S.t += dt;
   // her pose
@@ -53,6 +64,31 @@ export function driveFrigate(d, dt) {
   if (sp) {
     d.setSpar('boom', { swing: sp.swing });
     d.setSpar('gaff', { swing: sp.swing * 0.8 });
+  }
+  // (canvas lets the light through: a sail's shaded side glows with what falls on its other face, not black)
+  if (!S.cloth && d.sailMesh) {
+    S.cloth = true;
+    const m = d.sailMesh.material.clone();
+    m.emissive?.setRGB(0.3, 0.28, 0.24);
+    d.sailMesh.material = m;
+  }
+  // (as bright as the light falling on her: the scene's sun and sky (render/view.js) looked at
+  // twice a second, so at night the canvas is as dark as the night, not lit from within)
+  S.glow = (S.glow ?? 1) + dt;
+  if (S.glow > 0.5 && d.sailMesh?.material.emissive) {
+    S.glow = 0;
+    let root = d.group;
+    while (root.parent) root = root.parent;
+    if (S.lights?.root !== root) {
+      S.lights = { root, sun: null, hemi: null };
+      for (const o of root.children) {
+        if (o.isDirectionalLight) S.lights.sun ??= o;
+        if (o.isHemisphereLight) S.lights.hemi ??= o;
+      }
+    }
+    const { sun, hemi } = S.lights;
+    const k = sun || hemi ? Math.min(1, 0.7 * ((sun?.intensity ?? 0) / 2.4) + 0.3 * ((hemi?.intensity ?? 0) / 1.2)) : 1;
+    d.sailMesh.material.emissive.setRGB(0.3 * k, 0.28 * k, 0.24 * k);
   }
   // the sails (far off: twice a second)
   S.sails += dt;
@@ -92,7 +128,7 @@ export function driveFrigate(d, dt) {
       const T = ship.tension[R2.id] ?? 1000;
       // (a sheet eased further than its clew has gone: the rest of it hangs in a bight)
       const slack = R2.kind === 'sheet' ? sheetSlack(ship, R2) : 0;
-      d.setLine(R2.id, sagLine(pts, T, R2.radius ?? 0.015, gS, ln.count + 1, slack));
+      d.setLine(R2.id, apart(sagLine(pts, Number.isFinite(T) ? T : 1000, R2.radius ?? 0.015, gS, ln.count + 1, slack)));
     }
   }
   // the guns and lids
@@ -110,6 +146,15 @@ export function driveFrigate(d, dt) {
   // the anchors and their cables
   for (const a of Object.values(ship.anchors)) drawAnchor(d, ship, a, S);
   fx(d, ship, F, dt, S);
+}
+
+/** (no two points of a line together: a segment of no length has no direction, its matrix NaN) */
+function apart(pts) {
+  for (let k = 1; k < pts.length; k++) {
+    const a = pts[k - 1], b = pts[k];
+    if (Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-4) b[1] -= 2e-3;
+  }
+  return pts;
 }
 
 function sheetSlack(ship, R) {
@@ -159,7 +204,7 @@ function drawAnchor(d, ship, a, S) {
   const m = new THREE.Matrix4().makeBasis(x, y, z).setPosition(ring[0], ring[1] + (a.state === 'bottom' ? 4.7 * 0.25 * 0 + 0.2 : 0), ring[2]);
   d.setAnchor(a.id, m);
   // the cable out of the hawse (the drawing's own short piece folded away: ours runs to the anchor)
-  d.setLine(`${a.id}.cable.out`, [hawse, hawse]);
+  d.setLine(`${a.id}.cable.out`, [hawse, [hawse[0], hawse[1] + 0.02, hawse[2]]]);
   const cab = (st.cable ??= makeCable(d));
   cab.visible = true;
   const hw = ship.toWorld(hawse);
@@ -199,7 +244,8 @@ const QS = new THREE.Quaternion();
 const UPv = new THREE.Vector3(0, 1, 0);
 function segment(a, b, r) {
   const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
-  const len = Math.hypot(dx, dy, dz) || 1e-4;
+  const len = Math.hypot(dx, dy, dz);
+  if (!(len > 1e-5)) return new THREE.Matrix4().makeScale(0, 0, 0);
   QS.setFromUnitVectors(UPv, V3.set(dx / len, dy / len, dz / len));
   return new THREE.Matrix4().compose(new THREE.Vector3(a[0], a[1], a[2]), QS, new THREE.Vector3(r, len, r));
 }

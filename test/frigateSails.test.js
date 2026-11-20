@@ -246,3 +246,20 @@ test('the cost: cloth sails near the camera, flat ones far', () => {
   // (the numbers for the docs)
   console.log(`cost: near ${tn.toFixed(2)} ms, far ${tf.toFixed(3)} ms a step`);
 });
+
+test('under bare poles in a seaway she drifts down the wind: the waves do not drive her along (her heave damped on the vertical, not along her pitching axis; her rudder hard over in the rolling cross-flow does not scull her)', () => {
+  const W = { windSpeed: 9, windDir: 180 };
+  const spec = waveSpectrum(W);
+  for (const [hd, helm] of [[0, 0], [0, 35], [180, -35]]) {
+    const s = new Frigate({ heading: hd * D, sails: 'furled' });
+    s.helm(helm * D, 10);
+    const env = { wind: { speed: 9, dir: 180 }, waves: spec, floor: () => -40, near: false, t: 0 };
+    for (let k = 0; k < 1500; k++) {
+      env.t = k * 0.2;
+      s.step(0.2, env);
+    }
+    const p = s.state.position;
+    // (the wind blows to −x: downwind she goes, at a knot or less)
+    assert.ok(p[0] < 0 && Math.hypot(p[0], p[2]) < 250 && s.state.speed < 1, `heading ${hd}°, helm ${helm}°: moved (${p[0].toFixed(0)}, ${p[2].toFixed(0)}) in 5 min, ${s.state.knots.toFixed(1)} kn`);
+  }
+});

@@ -8,7 +8,11 @@
  *
  * A body's boxes are in its own frame (turned by yaw about y, as three.js turns: x' = c x + s z,
  * z' = −s x + c z; then moved to origin). A moving body (a train's car) is moved by setting its
- * origin and yaw; a door box is left out while its `open[door]` is true.
+ * origin and yaw; a door box is left out while its `open[door]` is true. A body that heels and
+ * pitches as well (a ship under way: src/ship/frigateWorld.js) gives its whole rotation, `R` (3×3,
+ * row-major, its frame to the world's), used in place of yaw (yaw is still kept, for turning what
+ * rides on it): its decks slope as hers do, and its floor under (x, z) is where the world's
+ * vertical through (x, z) meets a box's top.
  *
  *   bodySolidAt(w, x, y, z)        is (x, y, z) inside any body's box
  *   bodyFloorAt(w, x, z, from)     the highest top of a box under (x, z) at or below `from`, or −Infinity
@@ -35,18 +39,27 @@ function prep(b) {
 /** (x, y, z) of the world in a body's frame. */
 export function toBody(b, x, y, z) {
   const dx = x - b.origin[0], dz = z - b.origin[2];
+  const R = b.R;
+  if (R) {
+    const dy = y - b.origin[1];
+    return [R[0] * dx + R[3] * dy + R[6] * dz, R[1] * dx + R[4] * dy + R[7] * dz, R[2] * dx + R[5] * dy + R[8] * dz];
+  }
   const c = Math.cos(b.yaw ?? 0), s = Math.sin(b.yaw ?? 0);
   return [c * dx - s * dz, y - b.origin[1], s * dx + c * dz];
 }
 /** A point of a body's frame in the world. */
 export function fromBody(b, lx, ly, lz) {
+  const R = b.R;
+  if (R) return [b.origin[0] + R[0] * lx + R[1] * ly + R[2] * lz, b.origin[1] + R[3] * lx + R[4] * ly + R[5] * lz, b.origin[2] + R[6] * lx + R[7] * ly + R[8] * lz];
   const c = Math.cos(b.yaw ?? 0), s = Math.sin(b.yaw ?? 0);
   return [b.origin[0] + c * lx + s * lz, b.origin[1] + ly, b.origin[2] - s * lx + c * lz];
 }
 
 const near = (b, x, z) => {
   prep(b);
-  return Math.abs(x - b.origin[0]) <= b._r + 0.5 && Math.abs(z - b.origin[2]) <= b._r + 0.5;
+  // (a heeled body leans out over its footprint: up to a third of its height)
+  const m = b._r + 0.5 + (b.R ? 0.35 * Math.max(-b._y[0], b._y[1]) : 0);
+  return Math.abs(x - b.origin[0]) <= m && Math.abs(z - b.origin[2]) <= m;
 };
 
 export function bodySolidAt(w, x, y, z) {
@@ -70,6 +83,10 @@ export function bodyFloorAt(w, x, z, from) {
   if (!B?.length) return best;
   for (const b of B) {
     if (!near(b, x, z)) continue;
+    if (b.R) {
+      best = Math.max(best, tiltedFloor(b, x, z, from));
+      continue;
+    }
     const [lx, , lz] = toBody(b, x, 0, z);
     const top = from - b.origin[1];
     for (const q of b.boxes) {
@@ -77,6 +94,25 @@ export function bodyFloorAt(w, x, z, from) {
       if (q.max[1] > top + EPS) continue;
       if (lx >= q.min[0] && lx <= q.max[0] && lz >= q.min[2] && lz <= q.max[2] && b.origin[1] + q.max[1] > best) best = b.origin[1] + q.max[1];
     }
+  }
+  return best;
+}
+
+/** A heeled body's floor: down the world's vertical from (x, from, z) to the highest box top it meets. */
+function tiltedFloor(b, x, z, from) {
+  const R = b.R;
+  const p = toBody(b, x, from, z);
+  // (the world's up in the body's frame: R's middle row)
+  const ux = R[3], uy = R[4], uz = R[5];
+  if (uy < 0.2) return -Infinity;
+  let best = -Infinity;
+  for (const q of b.boxes) {
+    if (q.door && b.open?.[q.door]) continue;
+    // t: how far up (the world's metres) from `from` the vertical meets this box's top
+    const t = (q.max[1] - p[1]) / uy;
+    if (t > EPS || from + t <= best) continue;
+    const lx = p[0] + ux * t, lz = p[2] + uz * t;
+    if (lx >= q.min[0] && lx <= q.max[0] && lz >= q.min[2] && lz <= q.max[2]) best = from + t;
   }
   return best;
 }

@@ -6,6 +6,8 @@ import { hullSprayBoat, pushSpray } from '../sim/hullSpray.js';
 import { launchVoxel } from '../sim/vessels.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { emitSound } from '../ai/perception.js';
+import { deckBoxes } from './frigateDecks.js';
+import { Pilot } from './frigatePilot.js';
 
 /**
  * The frigate in the simulation's world (src/ship/frigateSim.js): every 'frigate' prop
@@ -17,9 +19,10 @@ import { emitSound } from '../ai/perception.js';
  * Where her voxels are: her hull's voxels stay where the place built them (the decks you walk);
  * so in the world she is held there, as moored fore and aft, by a soft spring on her place and
  * heading (ship.hold): she heaves, rolls and pitches to the waves and the guns, swings a little,
- * but does not sail off from under her decks. ship.hold = null frees her: she sails (her drawing
- * with her; her voxels stay behind: walking her decks under way is the moving-body work still to
- * come, sim/movingBody.js).
+ * but does not sail off from under her decks. To sail she gets under way (getUnderWay): her voxels
+ * taken up with their state, her decks a walk body that sails, heels and pitches with her
+ * (src/ship/frigateDecks.js); warpToBerth brings her back and puts them down again. sailDemo has
+ * a sailing master (src/ship/frigatePilot.js) take her round the bay and home.
  *
  * What she does to the world:
  *  - her hull in the waves: bow spray, the seas on her sides, slams, her wake (sim/hullSpray.js,
@@ -55,6 +58,9 @@ export function stepFrigates(sim, dt) {
       hooks: F.hooks,
     });
     if (spec && w.sea && !F.noSpray) frigateSpray(w, F, dt, spec, t);
+    if (F.body) moveDecks(w, F);
+    if (F.mode === 'warping') warp(sim, F);
+    if (F.demo) stepDemo(sim, F, dt);
     for (const e of ship.fx) {
       if (e.id <= F.seen) continue;
       if (e.kind === 'muzzle') {
@@ -73,7 +79,7 @@ export function addFrigate(sim, pr, opts = {}) {
   const level = w.sea?.level ?? pr.p[1];
   const ship = new Frigate({ x: pr.p[0], z: pr.p[2], heading: pr.heading ?? 0, level, sails: opts.sails ?? pr.params?.sails ?? 'furled' });
   ship.hold = opts.free ? null : { x: pr.p[0], z: pr.p[2], yaw: pr.heading ?? 0, period: 25 };
-  const F = { pr, ship, level, seen: 0, owner: pr.owner ?? -99 };
+  const F = { pr, ship, level, seen: 0, owner: pr.owner ?? -99, mode: 'berth', berth: { x: pr.p[0], z: pr.p[2], yaw: pr.heading ?? 0 } };
   F.floor = (x, z) => floorAt(w, x, z, level, F.owner);
   F.hooks = worldHooks(sim, F);
   pr.ship = ship;
@@ -255,4 +261,180 @@ export function frigateSpray(w, F, dt, spec, t) {
   b.wy += a.wy - before[5];
   F.sprayStats = r;
   return r;
+}
+
+// ------------------------------------------------------------------ under way and back
+
+/**
+ * Under way: her voxels (the decks you walk at her berth) taken up, every one with its state
+ * (heat, char, moisture, damage) kept to be put back; her decks a walk body that sails with her
+ * (src/ship/frigateDecks.js); the spring that held her over them let go. The drawing stops
+ * following the voxels (it keeps its last look). What is lost under way: fire and damage on
+ * board (no voxels to burn or break: round shot passes through her, a fire aboard waits for her
+ * berth), and the hold's ballast as voxels (her ballast is in her simulated mass).
+ */
+export function getUnderWay(sim, F) {
+  if (F.mode === 'underWay') return false;
+  const w = sim.world;
+  if (F.mode === 'berth') stashVoxels(w, F);
+  F.mode = 'underWay';
+  F.ship.hold = null;
+  if (!F.body) {
+    F.body = { id: 'frigate', ship: F.ship, moving: true, boxes: deckBoxes(F.ship.L), origin: [0, 0, 0], yaw: 0 };
+    (w.walkBodies ??= []).push(F.body);
+  }
+  moveDecks(w, F);
+  w.events?.push({ type: 'frigate', time: w.time ?? 0, name: 'the frigate gets under way' });
+  return true;
+}
+
+/**
+ * Back to her berth: warped in (as a ship was, with her boats' kedges and the capstan) to where
+ * her voxels were, slowly; there her voxels are put back as they were and she is held over them.
+ */
+export function warpToBerth(sim, F, speed = 0.6) {
+  if (F.mode !== 'underWay') return false;
+  F.mode = 'warping';
+  F.warpSpeed = speed;
+  return true;
+}
+
+/** Warping: her anchors weighed first, then towed at a walking pace to her berth, held there, turned to her heading; in: berthed. */
+function warp(sim, F) {
+  const s = F.ship;
+  const out = Object.values(s.anchors).filter((a) => a.state !== 'stowed');
+  if (out.length) {
+    for (const a of out) if (!(a.hauling > 0)) s.weigh(a.id, 0.6);
+    return;
+  }
+  const p = s.state.position;
+  const dx = F.berth.x - p[0], dz = F.berth.z - p[2];
+  const d = Math.hypot(dx, dz);
+  if (d > 6) {
+    const ux = dx / d, uz = dz / d;
+    const b = s.body;
+    const along = b.vx * ux + b.vz * uz, side = -b.vx * uz + b.vz * ux;
+    const want = Math.min(F.warpSpeed ?? 0.6, 0.15 * d);
+    // (the warp's pull at her bow, as the capstan heaves on it: up to 150 kN, enough to bring her
+    // up against a fresh breeze and its sea on her bare poles; her head comes round to it)
+    const fa = Math.max(-1.5e5, Math.min(1.5e5, 2e5 * (want - along)));
+    const fs = Math.max(-8e4, Math.min(8e4, -2e5 * side));
+    s.hold = null;
+    s.tow = { at: [20, 0.5, 0], F: [ux * fa - uz * fs, 0, uz * fa + ux * fs] };
+    return;
+  }
+  s.tow = null;
+  s.hold = { ...F.berth, period: 25 };
+  let dy = s.body.yaw - F.berth.yaw;
+  dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+  if (d < 0.35 && Math.abs(dy) < 0.03 && s.state.speed < 0.15) berthed(sim, F);
+}
+
+function berthed(sim, F) {
+  const w = sim.world;
+  restoreVoxels(w, F);
+  F.mode = 'berth';
+  F.ship.hold = { ...F.berth, period: 25 };
+  if (F.body) {
+    w.walkBodies = (w.walkBodies ?? []).filter((b) => b !== F.body);
+    F.body = null;
+  }
+  w.events?.push({ type: 'frigate', time: w.time ?? 0, name: 'the frigate in her berth' });
+}
+
+/** Her decks where she is: her frame's origin, and her whole rotation (heel and pitch as well as heading: sim/walkBodies.js R). */
+function moveDecks(w, F) {
+  const b = F.ship.body;
+  F.ship.toWorld([0, 0, 0], F.body.origin);
+  const R = (F.body.R ??= new Array(9));
+  for (let k = 0; k < 9; k++) R[k] = b.R[k];
+  F.body.yaw = b.yaw;
+}
+
+/** Every per-voxel array of the world (its length N or 3·N): what a voxel is. */
+function voxelArrays(w) {
+  const out = [];
+  for (const k of Object.keys(w)) {
+    const a = w[k];
+    if (ArrayBuffer.isView(a) && !(a instanceof DataView) && (a.length === w.N || a.length === 3 * w.N)) out.push([k, a.length === w.N ? 1 : 3]);
+  }
+  return out;
+}
+
+function stashVoxels(w, F) {
+  const idx = [];
+  for (let i = 0; i < w.N; i++) if (w.mat[i] && w.owner[i] === F.owner) idx.push(i);
+  const arrays = voxelArrays(w);
+  const data = {};
+  for (const [k, n] of arrays) {
+    const a = w[k];
+    const d = new a.constructor(idx.length * n);
+    for (let j = 0; j < idx.length; j++) for (let q = 0; q < n; q++) d[j * n + q] = a[idx[j] * n + q];
+    data[k] = d;
+  }
+  F.stash = { idx: Int32Array.from(idx), data, arrays };
+  for (const i of idx) w.clearVoxel(i);
+  w.listDirty = true;
+  w.structureDirty = true;
+  w.geomVersion++;
+}
+
+function restoreVoxels(w, F) {
+  const S = F.stash;
+  if (!S) return;
+  for (const [k, n] of S.arrays) {
+    const a = w[k];
+    if (!a) continue;
+    const d = S.data[k];
+    for (let j = 0; j < S.idx.length; j++) for (let q = 0; q < n; q++) a[S.idx[j] * n + q] = d[j * n + q];
+  }
+  F.stash = null;
+  w.listDirty = true;
+  w.structureDirty = true;
+  w.geomVersion++;
+}
+
+// ------------------------------------------------------------------ the demonstration
+
+/**
+ * A turn round the bay and home: she gets under way, lets go an anchor and rides to it, then the
+ * sailing master (src/ship/frigatePilot.js) weighs it, has her cast off the wind by her boats, sets
+ * all plain sail and takes her round two marks across the wind (wearing between them), home to
+ * her berth's line downwind of it, rounds her up head to wind and lets go; after `rest` s at
+ * anchor she is warped back into her berth.
+ *
+ *   sailDemo(sim, F, { reach = 90, ride = 20, rest = 30, warp = 1.2 })   -> the Pilot (warp: m/s home)
+ *   F.demo: { pilot, phase: 'sailing' | 'resting' | 'warping', t }
+ */
+export function sailDemo(sim, F, { reach = 90, ride = 20, rest = 30, warp = 1.2 } = {}) {
+  if (F.demo) return F.demo.pilot;
+  getUnderWay(sim, F);
+  const s = F.ship;
+  const a = ((sim.weather?.windDir ?? 0) * Math.PI) / 180;
+  // (the wind's way (u) and across it (n): the marks laid out across the wind, a little down it)
+  const u = [Math.cos(a), Math.sin(a)], n = [-Math.sin(a), Math.cos(a)];
+  const at = (down, across) => [F.berth.x + u[0] * down + n[0] * across, F.berth.z + u[1] * down + n[1] * across];
+  if (s.anchors['bower.starboard'].state === 'stowed') s.letGo('bower.starboard', { scope: 30 });
+  const pilot = new Pilot(s, { route: [at(0, reach), at(0.45 * reach, -0.9 * reach)], anchorAt: [F.berth.x, F.berth.z], ride, scope: 30 });
+  F.demo = { pilot, phase: 'sailing', t: 0, rest, warp };
+  w0(sim).events?.push({ type: 'frigate', time: w0(sim).time ?? 0, name: 'the frigate makes a turn round the bay' });
+  return pilot;
+}
+const w0 = (sim) => sim.world;
+
+function stepDemo(sim, F, dt) {
+  const D = F.demo;
+  D.t += dt;
+  if (D.phase === 'sailing') {
+    D.pilot.step(dt);
+    if (D.pilot.phase === 'anchored') {
+      D.phase = 'resting';
+      D.t = 0;
+    }
+  } else if (D.phase === 'resting') {
+    if (D.t > D.rest) {
+      D.phase = 'warping';
+      warpToBerth(sim, F, D.warp);
+    }
+  } else if (F.mode === 'berth') F.demo = null;
 }
