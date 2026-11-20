@@ -129,6 +129,8 @@ export function addFrigate(sim, pr, opts = {}) {
   F.ownerHome = F.owner;
   F.off = [0, 0, 0];
   F.floor = (x, z) => floorAt(w, x, z, F.level, F.owner);
+  // (the bed she can strike: real voxels only, src/ship/tactics.js stepGrounding)
+  F.bedAt = (x, z) => floorAt(w, x, z, F.level, F.owner, 30, true);
   F.hooks = worldHooks(sim, F);
   pr.ship = ship;
   // her flag (src/ship/nations.js: ships of different flags fight when they meet, src/ship/battle.js)
@@ -170,7 +172,7 @@ export function seaward(F, ship) {
 }
 
 /** The sea bed's height at (x, z): the first voxel down from the sea's level (not her own); off the grid, deep water. */
-export function floorAt(w, x, z, level, own = -99, deep = 30) {
+export function floorAt(w, x, z, level, own = -99, deep = 30, bedOnly = false) {
   const h = w.h;
   const ix = Math.floor(x / h), iz = Math.floor(z / h);
   if (!w.mat || ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) return level - deep;
@@ -178,8 +180,8 @@ export function floorAt(w, x, z, level, own = -99, deep = 30) {
     const i = w.idx(ix, iy, iz);
     if (w.mat[i] && w.owner[i] !== own) return (iy + 1) * h;
   }
-  // (the grid's floor: the bottom of the world)
-  return 0;
+  // (the grid's floor: the bottom of the world; not a sea bed she can strike: bedOnly)
+  return bedOnly ? -Infinity : 0;
 }
 
 // ------------------------------------------------------------------ her shot in the world
@@ -742,6 +744,7 @@ export function carryFrigate(F, from, to, d) {
   F.level = wt.sea?.level ?? F.level - d[1];
   s.level = F.level;
   F.floor = (x, z) => floorAt(wt, x, z, F.level, F.owner);
+  F.bedAt = (x, z) => floorAt(wt, x, z, F.level, F.owner, 30, true);
   F.hooks = worldHooks(to, F);
   F.sim = to;
   F.adapter = null;

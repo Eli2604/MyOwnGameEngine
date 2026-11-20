@@ -2,6 +2,7 @@ import { KEEL_Y, KEEL_DEPTH, railY, halfBreadth, stemX, DECK_Y, BREAKS } from '.
 import { pointVelocity } from './hullDynamics.js';
 import { damageOf, hullRammed, DAMAGE } from './shipDamage.js';
 import { swimAbility } from '../ai/swim.js';
+import { MATERIALS } from '../sim/materials.js';
 import { pickMelee, startMelee, resolveMelee, applyMelee, stepKnocked, defendAgainst, MELEE } from '../ai/melee.js';
 import { headToWind } from './frigatePilot.js';
 
@@ -639,14 +640,24 @@ export function stepAbandon(sim, F, dt) {
  */
 export function stepGrounding(sim, F) {
   const s = F.ship;
-  if (!F.floor || F.mode === 'berth' || F.wreck) return null;
+  if (!(F.bedAt ?? F.floor) || F.mode === 'berth' || F.wreck) return null;
   const level = F.level ?? s.level;
   if (F.aground) return F.aground;
   for (const x of [stemX(-4) - 1, 10, -6, -18]) {
     const q = [x, KEEL_Y + 0.2, 0];
     const p = s.toWorld(q);
-    const bed = F.floor(p[0], p[2]);
+    const bed = (F.bedAt ?? F.floor)(p[0], p[2]);
     if (bed < p[1] + 0.3 || bed < level - 25) continue;
+    // (a soft bottom, sand or mud, she only touches: it drags at her keel, she can be got off; rock wrecks her)
+    if (!rockAt(F, p[0], bed - 0.1, p[2])) {
+      const vp0 = pointVelocity(s.H, s.body, q);
+      s.impulse(p, [-vp0[0] * s.H.M * 0.02, 0, -vp0[2] * s.H.M * 0.02]);
+      if (!F.touched) {
+        F.touched = true;
+        sim.world.events?.push({ type: 'seaBattle', time: sim.world.time ?? 0, name: 'she touches the ground (a soft bottom)' });
+      }
+      continue;
+    }
     const vp = pointVelocity(s.H, s.body, q);
     const v = Math.hypot(vp[0], vp[2]);
     const M = s.H.M;
@@ -667,6 +678,16 @@ export function stepGrounding(sim, F) {
     return F.aground;
   }
   return null;
+}
+
+const ROCK = new Set(['basalt', 'stone', 'bedrock', 'hillRock', 'sandstone', 'ashlar', 'concrete', 'brick']);
+/** Rock at a point of her world (her place's voxels; F.rockAt overrides): what wrecks a ship. */
+function rockAt(F, x, y, z) {
+  if (F.rockAt) return F.rockAt(x, y, z);
+  const w = F.sim?.world;
+  if (!w?.mat) return true;
+  const i = w.voxelAt(x, y, z);
+  return i >= 0 && ROCK.has(MATERIALS[w.mat[i]]?.name);
 }
 
 /**

@@ -1326,8 +1326,11 @@ closes to board (within 900 m, with 0.9 × his men or more) and boards at odds a
 not (her ratio counted 1.4 ×). (The crew's outfit is the navy's: no rougher pirate dress yet.)
 
 **Aground** (`stepGrounding`, each step for a ship not at her berth): her keel at four places along
-it (the forefoot, 10 m forward, 6 and 18 m aft) against the sea bed under it (F.floor: her place's
-voxels, a rock standing out of the sea, a shore); shoaler than she draws: she strikes. Her way taken
+it (the forefoot, 10 m forward, 6 and 18 m aft) against the sea bed under it (`F.bedAt`: her
+place's voxels only, not the grid's floor; a rock standing out of the sea, a shore); shoaler than she
+draws. On a soft bottom (sand, mud, soil) she only touches: it drags at her keel (2 % of her way
+there a step) and she can be got off. On rock (basalt, stone, bedrock, hill rock, sandstone, ashlar,
+concrete, brick; `F.rockAt` overrides) she strikes. Her way taken
 off her at the point (an impulse, no bounce: low in her, it heels her), its energy (60 % of ½ M v²)
 into her hull, a breach of 0.4 m² in her bottom if she struck at over 0.8 m/s, the men thrown down,
 her sails let fly; then she is held there (her hold: a stiff spring on her place and heading) and

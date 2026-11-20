@@ -179,7 +179,8 @@ test('aground: steered onto the rocks (a director: captain.order("wreck", [x, z]
     place(B, 0, 2600, 0, 3);
     // a reef: from x = 150 on, rock a metre over the sea
     const level = A.level;
-    A.floor = (x, z) => (x > 150 && Math.abs(z) < 300 ? level + 1 : level - 30);
+    A.floor = A.bedAt = (x, z) => (x > 150 && Math.abs(z) < 300 ? level + 1 : level - 30);
+    A.rockAt = () => true;
   });
   B.ship.body.X = 9000; // (out of sight: no fight)
   A.captain.order('wreck', [400, 0]);
