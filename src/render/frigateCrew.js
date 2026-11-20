@@ -63,6 +63,7 @@ export class CrewDrawing {
     this.crew = F.crew;
     this.group = new THREE.Group();
     this.group.name = 'frigate:crew';
+    this.group.userData.crew = this; // (for the tools: the drawing, F.crew)
     d.group.add(this.group);
     this.far = new CrowdFigures(80);
     this.far.mesh.name = 'frigate:crew far';
@@ -157,7 +158,8 @@ export class CrewDrawing {
     this.props.end();
     this.orders?.update(eye ? Math.hypot(eye.x, eye.z) : 1e9);
     const ms = performance.now() - t0;
-    this.cost = { ms, avg: this.cost.avg + (ms - this.cost.avg) * 0.05, full: full.size, far: F.n, props: this.props.n };
+    this.cost = { ms, avg: this.cost.avg + (ms - this.cost.avg) * 0.05, max: Math.max((this.cost.max ?? 0) * 0.995, ms), full: full.size, far: F.n, props: this.props.n };
+    if (typeof window !== 'undefined') window.__crewDrawCost = this.cost;
   }
 
   build(A, m) {

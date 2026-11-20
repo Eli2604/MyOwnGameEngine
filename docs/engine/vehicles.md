@@ -941,6 +941,85 @@ breeching, 480 m/s, the drag's range; a broadside's roll; splashes and ricochets
 by round shot, the splash in the world's sea), test/frigateWorld.test.js (her place in the Fantasy
 world: held to her voxels, the anchor to the voxel bed, a gun heard).
 
+## The frigate's crew (src/ship/crew.js, src/ship/crewClips.js, render/frigateCrew.js)
+
+Fifty seamen aboard her (the prop's `crew` param: 40–60; 0 none), each a small state machine
+walking a plan of steps, set to work by orders. They drive the ship only through her controls and
+only as fast as they work: nothing sets, turns or fires unless the men are at it.
+
+**Their ways** (`crewNav`, built once): lanes along each deck (the gun deck inboard of the guns'
+crews, the waist either side of the hatches and the capstan, the gangways, the quarterdeck and
+forecastle), joined across where clear and by the companion ladders and the ladders at the breaks;
+next hops between all ~130 nodes by Floyd–Warshall. A route: the nearest node, the hops, the
+point; segments `walk` or `ladder` (the stairs clips). **Aloft** (`aloftRoute`): from the deck
+beside the shrouds onto the rail, up the lower ratlines, out over the futtock shrouds to the top's
+rim, up the topmast ratlines, onto the crosstrees and up the topgallant shrouds, as high as the
+yard's footrope is now (a topsail's yard lowered or hoisted), across to the footrope and out
+along it to his place; a yard's points are in its own frame (`onYard`), so the men on it go round
+with its brace. Coming down is the way up reversed.
+
+**Everything is in the ship's frame** (x forward, y up, z to port; `ship.toWorld` / `toShip` for
+the world): their places, paths and poses, so they ride with her as she heaves and rolls (and
+sails, once her decks move with her). The drawing is a group under hers.
+
+**Orders** (`crew.order(kind, arg, opts)` → its task `{ state, done, ok, reason, history }`; the
+panel aboard, shown within 180 m of her: `\` opens it, then a key):
+
+| Order | Key | What the men do |
+|---|---|---|
+| `setSail` id / `furl` id; `setAll`, `furlAll` (`{ only }`) | 1 / 2 | square: topmen up to the yard to cast off the gaskets, then in off it; the gang at the halyard and sheets hauls hand over hand (the set and the yard's hoist rising at `CREW.setRate`, `hoistRate` × the share of the gang hauling; nobody hauling, nothing moves), then belays at the pin. Furling: the clewlines and buntlines hauled (the yard lowered), the topmen waiting in the top, then out on the yard gathering it up and passing the gaskets. Fore-and-aft sails: the halyard, or the downhaul and brails. All sail: one sail after another, three at once |
+| `brace` angle, `trim` | 3 | men on each mast's braces in turn, the yards swung at `CREW.braceRate` while they haul |
+| `tack`, `wear` | | the helm put over (`steer`), the yards braced round as the wind comes over the other side |
+| `letGo` anchor (`{ scope }`) | 4 | a man knocks the capstan's pawls out with a maul, another the stopper off at the cathead: the anchor falls, the cable runs out, the capstan spins backwards (its bars out, everyone clear); stoppered at its scope |
+| `weigh` anchor | 5 | 8–12 men ship the bars and heave the capstan round, walking a circle leaning into them, feet planted as they drive; each pushes `CREW.pushF` (650 N) standing, nothing at `CREW.pushV` (1.35 m/s): the rate is where their torque meets the cable's (its tension at the drum): ~0.55 rad/s on a slack cable, ~0.2 heaving her up, near stalling as it breaks out. The pawls click; a fiddler plays by the capstan when there are hands to spare. At the cathead: the bars unshipped, two men cat and fish her |
+| `beatToQuarters` side (`{ guns }`) | 6 / 7 | four to a gun (captain, sponger who also rams, loader, a tackle man who trains it), the gun deck's guns first from amidships, a powder boy to every four guns: 60 men man the side's 13 eighteen-pounders and one more |
+| `fire` side (`{ mode: 'broadside' \| 'ripple' \| 'atWill', force }`) | 8 / 9 | each ready gun's captain touches off; reloaded, they wait for the next order (at will: fire as they come ready) |
+| `secure` | 0 | the crews finish what is in hand and stand down |
+| `demo` | - | the scene's routine (on in the Fantasy world unless the prop's `crewDemo` is false): topsails and courses set, furled, the anchor let go, a salute broadside to seaward, secured, weighed; and round again |
+
+**The gun drill** (each gun's `GunCrew`, its steps as clips with their tools in hand, the guns.js
+call at the clip's act): the port lid hauled up (`openPort`); run in on the train tackle
+(`runIn`); the sponge on its staff down the bore and out (`sponge`); the powder boy's cartridge
+from the magazine scuttle into the muzzle (`loadCartridge`), a wad (`loadWad`), a ball from the
+rack (`loadShot`); the rammer, two strokes (`ram`); the captain's pricker and horn at the vent
+(`prime`); run out on the side tackles, the men leaning back (`runOut`); the handspike under the
+carriage, the captain sighting and the quoin (`elevate`: level with the sea, her heel taken out);
+everyone stands clear, the captain beside the breech with the linstock, its match glowing. On the
+order the match goes to the vent (`fire(gun, { lit, at: the match's tip, by })`): the flash, the
+shot, the recoil. Nobody may be in the recoil's path (`inRecoilPath`: the carriage's run back and a
+body's breadth): the captain tells them to stand clear and waits; forced, whoever is there is
+struck down (`m.hurt`, up again after 12 s). A trained crew (`pace` 1): ~2 min to quarters with
+the first load, ~85 s from shot to shot (`pace` 2: twice as quick).
+
+**The clips** (src/ship/crewClips.js; installed as custom clips in the group 'Ship', so the Rig's
+animation editor lists them): haul, belay, climb, lay out, gaskets (loose), furl the sail, capstan,
+ship a bar, maul, sponge, load, ram, prime, handspike, sight, touch off, pick up, coil, swab, the
+rail, the fiddle, stand by. Each has root keys (lowered, leant), some IK keys for the editor's
+preview, and its acts as events (`actsBetween`). Aboard, the logic holds each man's clip at its
+phase and lays his IK pose over it (render/frigateCrew.js → operator/rig.js `setIKPose`): hands on
+the rope, the bar, the rungs, the staff, the vent; feet on the rungs, the footrope, the deck as he
+drives the capstan; hips and torso placed (climbing, leaning over a yard, crouched at the gun).
+The long tools (sponge, rammer, linstock, maul, handspike, swab, a bar) are placed between his
+hands; a cartridge or a ball rides his hand bone.
+
+**Idle**: coiling down lines at the pin rails, swabbing, at the rail, yarning; a new duty every
+half minute to two minutes.
+
+**Drawing and cost**: full figures (operator/rig.js, the `sailor` outfit: a shirt plain or striped,
+knee breeches, a kerchief, a knitted cap or a tarred hat, bare calves and feet or stockings and
+shoes) for the 18 nearest within 38 m of the camera, two built a frame; the instanced low-poly
+human (render/crowdFigures.js) in their colours farther (walking, climbing, leaning back on a line
+or into a bar, down), nobody beyond 520 m. The logic: ~0.02–0.05 ms a step for 50–60 men at work
+in node (test bound 0.5 ms), the worst step under 1 ms.
+
+Tests: test/frigateCrew.test.js (the ways reach every deck; the aloft routes; a sail set by
+topmen on the yard and a gang whose haul alone moves it, furled back; a gang that stops stops the
+sail; let go with the pawls out first and the capstan spinning back; weighed only while they push,
+slower under tension, to the cathead; the drill in order with its tools in hand, fired only primed,
+run out and the match at the vent, the recoil clear; a man in the path makes them wait, forced he
+is struck; a broadside of the side's 14 guns within 3 min, fired within 3 s, reloaded in 60–120 s;
+the cost; the clips).
+
 ## Vehicles on the rigid-body engine
 
 The engine itself is described in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#rigid-body-physics-srcphysics).
