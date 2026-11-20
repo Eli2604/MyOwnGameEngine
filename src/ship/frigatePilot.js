@@ -145,6 +145,32 @@ export class Pilot {
     this.log = [];
   }
 
+  /**
+   * A new course: steer for these marks ([x, z], world) in turn, from the first (a route's next
+   * waypoint, a point to close an enemy on, ...); anchorAt: where to come to anchor after the last
+   * (kept if not given). Under way she bears up for it at once; at anchor or making sail, when she
+   * gets there.
+   */
+  goTo(marks, { anchorAt } = {}) {
+    this.route = marks.map((m) => [m[0], m[1]]);
+    this.mark = 0;
+    this.lastAc = null;
+    this.lastAcross = null;
+    if (anchorAt) this.anchorAt = anchorAt;
+    if (['home', 'roundUp'].includes(this.phase)) {
+      // (the sails still set or being set: back on her course; furled for rounding up: made again)
+      if (this.phase === 'roundUp') this.hands.set(SAILS, 1 / 12);
+      this.ship.steer(null);
+      this.go('sail');
+    }
+    return this;
+  }
+  /** Steer for a bearing (rad, as `heading`): a mark a long way off along it. */
+  steerFor(heading, { far = 5000 } = {}) {
+    const p = this.ship.state.position ?? this.ship.toWorld([0, 0, 0]);
+    return this.goTo([[p[0] + Math.cos(heading) * far, p[2] - Math.sin(heading) * far]]);
+  }
+
   go(phase) {
     // (a new order: the boats let go of her, a wear left off with her after sails set again)
     this.ship.tow = null;

@@ -89,3 +89,41 @@ test('the master’s hands: a sail ordered the other way while it is being worke
   assert.ok(!crew.tasks.some((q) => q.kind === 'setSail' && q.sailId === 'spanker' && !q.done) && !T.queue.includes('spanker'), 'its setting belayed');
   assert.ok(H.setting(), 'the others still being set');
 });
+
+test('a new course given under way (goTo / steerFor: a route’s next waypoint, a point to close on): she bears away for it', () => {
+  const s = new Frigate({ heading: 0 });
+  const env = { wind: { speed: 9, dir: 90 }, floor: () => -40, near: false };
+  const P = new Pilot(s, { route: [[0, -2000]], anchorAt: [0, 0] });
+  for (let k = 0; k < 30 * 240; k++) (s.step(1 / 30, env), P.step(1 / 30));
+  assert.equal(P.phase, 'sail');
+  const p0 = s.state.position.slice();
+  // now east, then a bearing north-west-ish (still off the wind)
+  P.goTo([[p0[0] + 600, p0[2]]]);
+  for (let k = 0; k < 30 * 200; k++) (s.step(1 / 30, env), P.step(1 / 30));
+  const p1 = s.state.position;
+  assert.ok(p1[0] - p0[0] > 150, `east ${(p1[0] - p0[0]).toFixed(0)} m`);
+  P.steerFor(Math.PI);
+  for (let k = 0; k < 30 * 300; k++) (s.step(1 / 30, env), P.step(1 / 30));
+  assert.ok(s.state.position[0] < p1[0] + 150, `back west (${(s.state.position[0] - p1[0]).toFixed(0)} m)`);
+  assert.equal(P.route.length, 1);
+});
+
+test('her way off her at a crawl: from 1.2 m/s on a calm sea, sails furled, under 0.3 m/s within 5 minutes (the quadratic drag alone: still ~1 m/s)', async () => {
+  const { HULL_DYN } = await import('../src/ship/hullDynamics.js');
+  const coast = () => {
+    const s = new Frigate({ heading: 0 });
+    s.body.vx = 1.2;
+    for (let k = 0; k < 30 * 300; k++) s.step(1 / 30, { wind: { speed: 0, dir: 0 }, floor: () => -40, near: false });
+    return s.state.surge;
+  };
+  const now = coast();
+  assert.ok(now < 0.3 && now > 0, `${now.toFixed(2)} m/s after 5 min`);
+  const c = HULL_DYN.creep;
+  HULL_DYN.creep = 0;
+  try {
+    const was = coast();
+    assert.ok(was > 0.8, `without it ${was.toFixed(2)} m/s`);
+  } finally {
+    HULL_DYN.creep = c;
+  }
+});
