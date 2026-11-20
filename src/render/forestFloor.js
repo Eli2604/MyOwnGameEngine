@@ -8,8 +8,8 @@ import { PBR, pbrVN } from './pbr.js';
  * the tops of the rocks there mossy. In patches (a noise over the metres), never in squares.
  *
  *   canopyOf(world)            per column: { leaf, needle } (0..1), how much crown is over it
- *                              (its leaf and needle voxels, blurred over ~1.5 m); kept on the world
- *                              (`world.canopy`) until its trees change (forgetCanopy)
+ *                              (its leaf and needle voxels, blurred over ~1.5 m); made once and kept
+ *                              on the world (`world.canopy`): a crown burnt away leaves its litter
  *   litterAt(c, x, z, h)       0..1: how much litter covers the ground at voxel column (x, z)
  *   floorLayer(c, layer, x, z, h, onTop)  the material library's layer (render/pbr.js) a ground
  *                              voxel's surface is drawn with: soil and grass under the crowns as
@@ -58,11 +58,6 @@ export function canopyOf(w) {
   }
   w.canopy = c;
   return c;
-}
-
-/** Forget a world's canopy (its trees grew, fell or burnt down): made again when next asked. */
-export function forgetCanopy(w) {
-  w.canopy = null;
 }
 
 // a box blur, separable, radius R (in place)
