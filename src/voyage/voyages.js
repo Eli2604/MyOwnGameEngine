@@ -295,7 +295,7 @@ function putMan(sim, svc, V, c) {
   c.e = {
     p: [lp[0], w.sea?.level ?? 0, lp[1]], yaw: 0, side: 'neutral', civilian: true, actTask: 'voyage', guardCtl: true, anim: 'idle', moving: false, speed: 0,
     health: c.health ?? 100, name: c.name, unit: V.name, looks: c.looks, outfit: { id: 'civilian', cloth: c.cloth, mix: 1 }, kitGiven: true, kit: CREW_KIT,
-    loadout: 'unarmed', mass: 78, kitKg: 0, voyageCrew: V.id, crewRole: c.role, state: 'patrol', careful: true,
+    loadout: 'unarmed', armour: false, helmet: false, mass: 78, kitKg: 0, voyageCrew: V.id, crewRole: c.role, state: 'patrol', careful: true,
   };
   c.ew = w;
   w.enemies.push(c.e);
