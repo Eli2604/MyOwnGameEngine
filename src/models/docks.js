@@ -54,8 +54,8 @@ export function docksLayout(p = {}) {
     bollards: [2, 8, 14, 20, 31, 37, 43, 49].map((x) => [x, -0.55]),
     lanterns: [[6.5, -4.2], [19, -4.2], [33, -4.2], [43.5, -4.5], [26.2, -9.2], [38.6, -8.6]],
     stairs: { x0: 3, x1: 5.4, w: 0.9 }, // (boat steps down the quay's face, the yard's launch at their foot)
-    sheers: { at: [12, -1.1], h: 9, reach: 2.6 },
-    crane: { at: [34, -1.5], h: 5.2, jib: 4.6 },
+    sheers: { at: [12, -1.1], h: 9, reach: 1.7 },
+    crane: { at: [34, -1.5], h: 5.2, jib: 3.0 },
     slip, frames,
     pit,
     stacks: [

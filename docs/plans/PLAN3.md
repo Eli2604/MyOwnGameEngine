@@ -985,7 +985,7 @@ nation, hauled down when struck). test/frigateBattle.test.js. Described in
 
 ## Phase BJ — the docks and the shipyard
 
-**Status: Done (node); not yet seen in the browser.** The request: *"When a damaged ship enters the
+**Status: Done (node); seen in the browser once (the quay at sunset: her hull alongside, the brow, the captain at its foot, the crane, casks and cases); the yard and a repair in progress not yet captured (the machine's memory).** The request: *"When a damaged ship enters the
 docks, the captain will leave the ship to get builders at the shipyard to come and fix the ship."*
 And for a film's opening, the frigate at a proper dock of a harbour town, her captain on the quay
 with his papers.
