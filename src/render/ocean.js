@@ -78,6 +78,8 @@ export class Ocean {
       // whirlpools: [x, z, radius, depth] (render/stirrers.js draws their funnels)
       uVort: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
       uVortN: { value: 0 },
+      // swells: the sea lifted over something big coming up under it [x, z, radius, height] (render/kraken.js)
+      uSwell: { value: Array.from({ length: 2 }, () => new THREE.Vector4()) },
       // white water where the waves break on what stands in the sea (render/waveSpray.js): [x, z, radius, strength]
       uSprayFoam: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) },
       uSprayFoamN: { value: 0 },
@@ -279,6 +281,16 @@ export class Ocean {
     u.uVortN.value = this.vort.length;
   }
 
+  /** The sea lifted over what comes up under it (up to 2: the kraken's swell, sim/kraken.js K.swell { x, z, r, h }). */
+  setSwells(list) {
+    const u = this.uniforms.uSwell.value;
+    for (let k = 0; k < 2; k++) {
+      const s = list?.[k];
+      if (s) u[k].set(s.x, s.z, Math.max(1, s.r), s.h);
+      else u[k].set(0, 0, 1, 0);
+    }
+  }
+
   /** The white water round the faces the waves break on, and where the spray falls back (up to 24: [x, z, r, s]). */
   setSprayFoam(list) {
     const u = this.uniforms;
@@ -373,6 +385,7 @@ uniform sampler2D uIceTex;
 uniform float uHasIce;
 uniform vec4 uVort[4];
 uniform float uVortN;
+uniform vec4 uSwell[2];
 uniform vec4 uSprayFoam[24];
 uniform float uSprayFoamN;
 ${WATER_GLSL}
@@ -477,6 +490,15 @@ float oDep = oDepth(oW.xz);
 vec3 oN;
 vec3 oD = oWaves(oW.xz, oDamp(oW.xz, oDep) * (1.0 - oIce(oW.xz)), oN);
 // local frame of the sea plane: x = world x, y = -world z, z = up
+// a swell over something coming up under the sea: lifted there, its slope in the normal
+for (int k = 0; k < 2; k++) {
+  vec4 sw = uSwell[k];
+  if (sw.w <= 0.0) continue;
+  vec2 sd = oW.xz - sw.xy;
+  float se = sw.w * exp(-dot(sd, sd) / (sw.z * sw.z));
+  oD.y += se;
+  oN = normalize(oN + vec3(sd.x, 0.0, sd.y) * (2.0 * se / (sw.z * sw.z)));
+}
 transformed += vec3(oD.x, -oD.z, oD.y);
 vOCrest = oD.y / max(uHs * 0.5, 0.05);
 vOWorld = oW + oD;`,
