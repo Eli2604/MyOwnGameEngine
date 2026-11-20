@@ -1,11 +1,12 @@
-import { rot, waveHeight, RHO_SEA } from './buoyancy.js';
+import { rot, waveHeight } from './buoyancy.js';
 import { seaWaves } from './waveSpray.js';
 import { pushSpray } from './hullSpray.js';
 import { splashAt } from './cetaceans.js';
 import { emitSound } from '../ai/perception.js';
-import { halfBreadth, railY, stemX, sternX, KEEL_Y, KEEL_DEPTH, DECK_Y } from '../ship/frigateLayout.js';
+import { halfBreadth, railY, stemX, sternX, KEEL_Y, KEEL_DEPTH } from '../ship/frigateLayout.js';
 import { hullStruck, rigStruck, damageOf } from '../ship/shipDamage.js';
 import { getUnderWay } from '../ship/frigateWorld.js';
+import { abandonShip } from '../ship/tactics.js';
 
 /**
  * The kraken: a gigantic octopus that lurks deep, comes up beside a ship, takes her in its arms,
@@ -67,9 +68,12 @@ import { getUnderWay } from '../ship/frigateWorld.js';
  * hit let go and draw back; hurt enough (K.health under KRAKEN.flee) it lets go of everything and
  * goes down.
  *
- * A ship it has holed past foundering keeps filling (w.krakenWrecks: shipDamage.stepDamage stops
- * at `sunk`, so the sea's weight in her is kept growing here to what her hull holds) and goes to
- * the bottom, where she stays.
+ * Her sinking is the ship's own (src/ship/shipDamage.js stepDamage: holed past foundering she
+ * fills through her ports and hatches and goes down, drawn going down, lying on the bottom: F.wreck);
+ * the kraken only holes her and pulls. Foundering in its arms, her crew abandon her
+ * (src/ship/tactics.js abandonShip: the boats, the swimmers). A lookout sights it through
+ * world.seaMonsters (its contact K.contact { kind: 'monster', p, kraken, gone }: there while
+ * anything of it shows over the sea; src/ship/battle.js lookout, tactics.js flee).
  *
  *   spawnKraken(world, { at: [x, z], depth, size, roam, seed }) → Kraken
  *   K.attack(ship, { side })   ship: a frigate (an entry of w.frigates) or a boat (of w.floats)
@@ -91,6 +95,7 @@ export const KRAKEN = {
   cruise: 2, // roaming
   riseSpeed: 5,
   accel: 2.6, // m/s²: its thrust on its mass (jet and arms)
+  sink: 4.2, // m/s²: what it bears down with, a ship in its arms
   dt: 1 / 30, // s: its step at most (the simulation's is cut up)
   mass: 4.6e6, // kg
   added: 1.0, // the water moved with it
@@ -105,7 +110,8 @@ export const KRAKEN = {
   reel: 1.4, // m/s: an arm shortening
   dragSpeed: 3, // m/s down
   under: 6, // m: her rail this far under the sea: 'draggedUnder'
-  letGo: 14, // m: her rail this far under: let go
+  letGo: 45, // m: her rail this far under: let go (sooner when she lies on the bottom: F.wreck)
+  Tdrag: 5e6, // N: an arm's pull dragging her down (its own weight on them as it sinks)
   sight: 1200, // m: a lookout sees it on the surface this far in clear weather (src/ship/battle.js)
   flee: 0.35, // its health under this: it lets go and goes down
   shotE: 6e6, // J of round shot through it that would kill it (a 18-pounder at 400 m/s: 0.65 MJ)
@@ -466,6 +472,9 @@ export class Kraken {
     this.masts = [];
     this.boilT = 0;
     this.F = [0, 0, 0]; // the arms' pull back on its body this step
+    // what a lookout sights (world.seaMonsters: src/ship/battle.js): there while it shows
+    this.contact = { kind: 'monster', p: this.p, kraken: this, gone: true };
+    (world.seaMonsters ??= []).push(this.contact);
     this.arms = [];
     for (let i = 0; i < 8; i++) this.arms.push(new Arm(this, i));
     this.frame();
@@ -669,6 +678,7 @@ export class Kraken {
     const top = Math.max(this.p[1] + this.size * 0.2, ap[1] + this.size * 0.12);
     this.surfaced = top > env.level + 0.5;
     this.visible = this.surfaced || vis;
+    this.contact.gone = !this.visible;
     this.bodyWater(dt, env, w, top);
     // (a number gone wrong anywhere: back to a sound pose, noted)
     if (!this.finite()) this.heal();
@@ -797,7 +807,7 @@ export class Kraken {
         goal[1] = surfY;
         // (laying its arms on her it keeps her pace; once it has her it holds its ground, and she is held)
         if (this.state === 'seize') (follow = T.v), (vmax = KRAKEN.speed);
-        else vmax = 2;
+        else vmax = 0.8;
         wantA = [-this.toward[0] * 0.91, 0.41, -this.toward[2] * 0.91];
         const wraps = this.arms.filter((a) => a.task === 'wrap');
         const holding = wraps.filter((a) => a.grips >= 4).length;
@@ -806,7 +816,6 @@ export class Kraken {
             const F = T.ref;
             if (T.frigate) {
               F.seizedBy = this;
-              wreck(this.world, F);
               // (at her berth her voxels are her decks: she is taken off them as she is, src/ship/frigateWorld.js)
               if (F.mode === 'berth' && F.ship.hold) getUnderWay(sim, F);
             }
@@ -822,7 +831,10 @@ export class Kraken {
           break;
         }
         this.mood = 1;
+        // straight down where it is: she comes with it
         this.station(goal);
+        goal[0] = this.p[0];
+        goal[2] = this.p[2];
         const under = T.railUnder();
         goal[1] = this.p[1] - 6;
         vmax = 2;
@@ -830,7 +842,7 @@ export class Kraken {
         wantA = [-this.toward[0] * c, s, -this.toward[2] * c];
         for (const a of this.arms) {
           if (a.task !== 'wrap' || a.first < 0) continue;
-          a.cap = KRAKEN.Tmax * (T.frigate ? 1 : Math.min(1, (4 * T.mass * G) / KRAKEN.Tmax));
+          a.cap = T.frigate ? KRAKEN.Tdrag : Math.min(KRAKEN.Tmax, 4 * T.mass * G);
           a.want = Math.max(0.2 * S, a.want - KRAKEN.reel * dt);
           a.sq = Math.min(1, a.sq + dt * 0.1);
         }
@@ -838,14 +850,11 @@ export class Kraken {
         if (under > (T.frigate ? KRAKEN.under : 1.5) && !this.under) {
           this.under = true;
           const F = T.ref;
-          if (T.frigate) {
-            wreck(this.world, F);
-            // (her canvas under the sea draws nothing)
-            for (const q of Object.values(F.ship.sails)) q.torn = 1;
-          }
+          // (her canvas under the sea draws nothing)
+          if (T.frigate) for (const q of Object.values(F.ship.sails)) q.torn = 1;
           this.emit('draggedUnder', { name: 'the kraken drags her under' });
         }
-        if (under > (T.frigate ? KRAKEN.letGo : 6) || T.ref.onBottom || (this.under && this.tState > 60) || this.tState > 240) this.submerge();
+        if (under > (T.frigate ? KRAKEN.letGo : 6) || T.ref.wreck || (this.under && this.tState > 60) || this.tState > 240) this.submerge();
         break;
       }
       case 'submerge': {
@@ -860,7 +869,8 @@ export class Kraken {
           goal[2] = this.home[1] + Math.sin(a) * this.roam * 0.4;
         }
         vmax = 5;
-        wantA = this.p[1] > this.level - 0.9 * S ? [-this.toward[0] * 0.5, -0.86, -this.toward[2] * 0.5] : null;
+        // (sinking back and down, nearly level: its arms trail after it under the sea, not up out of it)
+        wantA = [-this.toward[0] * 0.94, -0.34, -this.toward[2] * 0.94];
         if (this.p[1] < this.level - this.depth + 5) {
           this.target = null;
           this.emit('submerged', { name: 'the kraken is gone' });
@@ -902,6 +912,8 @@ export class Kraken {
         return;
       }
     }
+    // foundering in its arms: her people leave her (the boats, the swimmers: src/ship/tactics.js)
+    if (T.frigate && T.ref.damage?.sunk && T.ref.crew && !T.ref.abandoned && !this.noAbandon) abandonShip(sim, T.ref);
     // her timbers giving way under the hull arms
     this.crackT -= dt;
     if (this.crackT > 0) return;
@@ -924,8 +936,11 @@ export class Kraken {
       emitSound(w, { pos: p, loudness_dB: 118, kind: 'impact' });
       w.events?.push({ type: 'kraken', kind: 'crack', time: w.time ?? 0, pos: p, name: 'her timbers give way under an arm' });
     } else {
+      // a boat: its planking stove in, the sea in it (a third of what it holds each time)
       const b = T.ref.body;
-      b.holes.push({ p: [a.path.x, T.wl * 0.4, 0.3 * T.half(a.path.x, T.wl * 0.4)], area: 0.06 });
+      b.water = Math.min(b.Vcap ?? 1, (b.water ?? 0) + 0.34 * (b.Vcap ?? 1));
+      T.ref.stove = (T.ref.stove ?? 0) + 1;
+      w.events?.push({ type: 'kraken', kind: 'crack', time: w.time ?? 0, pos: [b.X, b.Y, b.Z], name: 'the boat is stove in' });
     }
   }
 
@@ -956,7 +971,8 @@ export class Kraken {
     const a = [(vd[0] - v[0]) * 2.2, (vd[1] - v[1]) * 2.2, (vd[2] - v[2]) * 2.2];
     const al = Math.hypot(a[0], a[1], a[2]);
     // (with a ship in its arms its thrust is what moves both)
-    const amax = this.contacts > 6 ? 1.2 : KRAKEN.accel;
+    // (dragging her down: its bulk made heavy, sinking, and its jet: more than her hull can float)
+    const amax = this.state === 'drag' ? KRAKEN.sink : this.contacts > 6 ? 1.2 : KRAKEN.accel;
     if (al > amax) for (let k = 0; k < 3; k++) a[k] *= amax / al;
     for (let k = 0; k < 3; k++) {
       v[k] += (a[k] + this.F[k] / M) * dt;
@@ -991,7 +1007,7 @@ export class Kraken {
       const i = a.first * 3;
       const dx = a.socket[0] - a.x[i], dy = a.socket[1] - a.x[i + 1], dz = a.socket[2] - a.x[i + 2];
       const d = Math.hypot(dx, dy, dz) || 1;
-      const max = a.first * a.seg * 1.4 + 1;
+      const max = Math.max(a.first * a.seg * 1.5, 0.45 * a.len);
       if (d <= max) continue;
       const e = (d - max) / d;
       p[0] -= dx * e;
@@ -1390,7 +1406,9 @@ export class Kraken {
     const d = Math.hypot(dx, dy, dz) || 1e-6;
     // (its stretch's rate: the body's and the hold's velocities along it)
     const rate = ((this.v[0] - a.v[i]) * dx + (this.v[1] - a.v[i + 1]) * dy + (this.v[2] - a.v[i + 2]) * dz) / d;
-    const Tn = clamp(KRAKEN.k * (d - a.want) + 0.25 * KRAKEN.k * rate, 0, a.cap);
+    // (a boat: a pull its little mass can take a step at a time)
+    const k = T.frigate ? KRAKEN.k : Math.min(KRAKEN.k, 6 * T.mass);
+    const Tn = clamp(k * (d - a.want) + 0.25 * k * rate, 0, a.cap);
     if (!(Tn > 0)) return;
     a.T = Tn;
     const J = [(dx / d) * Tn * dt, (dy / d) * Tn * dt, (dz / d) * Tn * dt];
@@ -1489,63 +1507,6 @@ export class Kraken {
 const _a = [0, 0, 0], _b = [0, 0, 0], _c = [0, 0, 0], _p = [0, 0, 0], _n = [0, 0, 0], _t = [0, 0, 0];
 const _ox = new Float32Array(KRAKEN.nodes * 3);
 
-/* ────────────────────────────── a ship it has holed: she fills and goes down ────────────────────────────── */
-
-/** Note a frigate as a wreck in the making: stepWrecks keeps her filling past `sunk` and lays her on the bottom. */
-export function wreck(w, F) {
-  const L = (w.krakenWrecks ??= []);
-  if (!L.includes(F)) L.push(F);
-  return F;
-}
-
-/** What her hull holds when it is all under and full: its whole volume less what her own stuff takes up. */
-function floodCap(F) {
-  if (F._floodCap) return F._floodCap;
-  const H = F.ship.H;
-  let V = 0;
-  for (let i = 0; i < H.cells.n; i++) V += H.cells.v[i];
-  // (full, she weighs a quarter of her own weight in the water: oak floats, her guns and ballast do not)
-  return (F._floodCap = Math.max(600, V - (0.75 * H.M) / RHO_SEA));
-}
-
-function stepWrecks(sim, dt) {
-  const w = sim.world;
-  for (const F of w.krakenWrecks ?? []) {
-    const D = damageOf(F);
-    const s = F.ship, b = s.body;
-    const level = F.level ?? s.level;
-    if (!D.sunk) {
-      // (her rail under: she is foundering whatever the count says)
-      if (level - s.toWorld([0, railY(0), 0], _a)[1] < 2) continue;
-      D.sunk = true;
-      w.events?.push({ type: 'frigate', time: w.time ?? 0, name: 'the frigate founders' });
-    }
-    // the sea through her stove-in sides, and down her hatches once her deck is under
-    const deck = level - s.toWorld([0, DECK_Y.upper, 0], _a)[1];
-    const rate = Math.max(D.inflow ?? 0, 14) + 70 * smooth(-1.5, 1, deck);
-    const cap = floodCap(F);
-    D.water = Math.min(cap, D.water + rate * dt);
-    s.loads = [{ at: [0, -2.6, 0], F: [0, -D.water * RHO_SEA * G, 0] }];
-    // on the bottom: she stays
-    const floor = F.floor ? F.floor(b.X, b.Z) : level - 30;
-    const keel = s.toWorld([0, KEEL_Y - KEEL_DEPTH, 0], _a)[1];
-    if (keel < floor && level - floor > 12) {
-      b.Y += floor - keel;
-      if (b.vy < 0) b.vy = 0;
-      const k = Math.exp(-dt * 3);
-      b.vx *= k;
-      b.vz *= k;
-      b.wr *= k;
-      b.wp *= k;
-      b.wy *= k;
-      if (!F.onBottom) {
-        F.onBottom = true;
-        w.events?.push({ type: 'frigate', time: w.time ?? 0, name: 'the frigate lies on the bottom' });
-      }
-    }
-  }
-}
-
 /* ────────────────────────────── the world ────────────────────────────── */
 
 /** A kraken in the world: at [x, z], `depth` m under the sea (world.krakens). */
@@ -1596,14 +1557,22 @@ function hurts(sim, K, dt) {
       if (b.done) continue;
       // (nearest point of its axis, head to mantle's end)
       const ax = ap[0] - K.p[0], ay = ap[1] - K.p[1], az = ap[2] - K.p[2];
-      const u = clamp(((b.p[0] - K.p[0]) * ax + (b.p[1] - K.p[1]) * ay + (b.p[2] - K.p[2]) * az) / (ax * ax + ay * ay + az * az), 0, 1);
-      const d = Math.hypot(b.p[0] - K.p[0] - ax * u, b.p[1] - K.p[1] - ay * u, b.p[2] - K.p[2] - az * u);
-      if (d > S * 0.24 * (1 - 0.6 * u * u) + 1) continue;
+      // (its way this step, every 3 m of it)
+      const sp0 = Math.hypot(b.v[0], b.v[1], b.v[2]);
+      const back = Math.min(sp0 * dt, 150);
+      let hit = null;
+      for (let s = 0; s <= back && !hit; s += 3) {
+        const px = b.p[0] - (b.v[0] / (sp0 || 1)) * s, py = b.p[1] - (b.v[1] / (sp0 || 1)) * s, pz = b.p[2] - (b.v[2] / (sp0 || 1)) * s;
+        const u = clamp(((px - K.p[0]) * ax + (py - K.p[1]) * ay + (pz - K.p[2]) * az) / (ax * ax + ay * ay + az * az), 0, 1);
+        const d = Math.hypot(px - K.p[0] - ax * u, py - K.p[1] - ay * u, pz - K.p[2] - az * u);
+        if (d <= S * 0.24 * (1 - 0.6 * u * u) + 1) hit = [px, py, pz];
+      }
+      if (!hit) continue;
       const sp = Math.hypot(b.v[0], b.v[1], b.v[2]);
       const E = 0.5 * b.m * sp * sp;
       b.done = true;
       K.health = Math.max(0, K.health - E / KRAKEN.shotE);
-      K.flinch(clamp(0.35 + E / 1.5e6, 0, 1), b.p, 'round shot');
+      K.flinch(clamp(0.35 + E / 1.5e6, 0, 1), hit, 'round shot');
     }
   }
   // blasts near it
@@ -1639,7 +1608,7 @@ function hurts(sim, K, dt) {
   }
 }
 
-/** The world's krakens for dt (sim/simulation.js): those placed (models/kraken.js props), their step, the wrecks. */
+/** The world's krakens for dt (sim/simulation.js): those placed (models/kraken.js props), their step. */
 export function stepKrakens(sim, dt) {
   const w = sim.world;
   if (!(dt > 0)) return;
@@ -1657,7 +1626,7 @@ export function stepKrakens(sim, dt) {
       pr.kraken = K;
     }
   }
-  if (!w.krakens?.length && !w.krakenWrecks?.length) return;
+  if (!w.krakens?.length) return;
   const t0 = now();
   if (w.krakens?.length) {
     const env = seaEnv(sim);
@@ -1683,7 +1652,6 @@ export function stepKrakens(sim, dt) {
     if (w.splashRings?.length && nowT - w.splashRings[0].t > w.splashRings[0].life) w.splashRings = w.splashRings.filter((r) => nowT - r.t <= r.life);
     if (!w.sea && w.waveImpacts?.length > 400) w.waveImpacts.splice(0, w.waveImpacts.length - 400);
   }
-  stepWrecks(sim, dt);
   const ms = now() - t0;
   const C = (w.krakenCost ??= { last: 0, mean: 0, max: 0, n: 0 });
   C.last = ms;

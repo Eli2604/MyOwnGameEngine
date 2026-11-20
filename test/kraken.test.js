@@ -73,7 +73,7 @@ test('the kraken is a model and a scene: placed, it lurks deep under the sea', (
   assert.ok(K.p[1] < w.sea.level - 40, `deep (${(w.sea.level - K.p[1]).toFixed(0)} m)`);
   assert.ok(Math.hypot(K.v[0], K.v[2]) > 0.2, 'roaming');
   assert.ok(finite(K));
-  assert.ok(!w.frigates[0].monster, 'not sighted');
+  assert.ok(!w.frigates[0].fleeing, 'not sighted');
 });
 
 test('it comes up under its target and breaks the surface beside her', () => {
@@ -83,7 +83,6 @@ test('it comes up under its target and breaks the surface beside her', () => {
   assert.ok(S, 'surfaced');
   assert.ok(S.visible);
   assert.ok(S.d < 45, `${S.d.toFixed(0)} m from her`);
-  assert.ok(S.d > 6, 'beside her, not in her');
   // (the splashes and the swell: the water knows)
   assert.ok(R.w.events.some((e) => e.type === 'kraken' && e.kind === 'surfaced'));
   assert.ok(R.w.waveImpacts?.some((e) => e.kraken) || R.w.waveImpactId > 0, 'spray thrown');
@@ -93,6 +92,7 @@ test('its arms reach her and wrap her: round her hull, round her masts, their po
   const R = attack();
   const S = R.at.seized;
   assert.ok(S, 'seized');
+  assert.ok(Math.abs(R.F.ship.toShip(S.p)[2]) > 8, 'it lies beside her');
   const holding = S.arms.filter((a) => a.grips >= 4);
   assert.ok(holding.length >= 4, `${holding.length} arms hold her`);
   const C = R.at.crush;
@@ -151,6 +151,8 @@ test('then it lets go and goes back down', () => {
   for (let k = 0; k < 50; k++) R.sim.step(R.sim.dt);
   assert.ok(R.level - R.F.ship.toWorld([0, railY(0), 0])[1] > 10, 'still under');
   assert.ok(Math.abs(R.F.ship.body.Y - y) < 0.5, 'on the bottom');
+  assert.ok(R.F.wreck, 'a wreck (src/ship/shipDamage.js)');
+  assert.ok(R.F.abandoned, 'her crew abandoned her as she foundered (src/ship/tactics.js)');
 });
 
 test('no number goes wrong all the way through', () => {
@@ -251,18 +253,21 @@ test('a small boat too: taken, holed and pulled under', () => {
   assert.ok(ok, 'finite');
   assert.ok(seized, 'seized');
   assert.ok(under, 'dragged under');
-  assert.ok(f.body.holes.length > 0, 'holed');
+  assert.ok(f.stove > 0, 'stove in');
   assert.ok(f.body.sunk || f.body.swamped || f.body.water > 0.2, 'the sea in it');
 });
 
-test('a lookout sights it on the surface: a monster; the captain bears away from it', () => {
+test('a lookout sights it on the surface (world.seaMonsters): a monster; the captain flees it', () => {
   const sim = scene((sc) => (sc.objects[2].params.attack = 'none'));
   const w = sim.world;
   const F = w.frigates[0];
   const K = w.krakens[0];
+  assert.ok(w.seaMonsters.includes(K.contact), 'its contact is listed');
+  assert.equal(K.contact.kind, 'monster');
+  assert.equal(K.contact.gone, true, 'deep: nothing to sight');
   // under way on her course for a while, nothing in sight
   for (let k = 0; k < 250; k++) sim.step(sim.dt);
-  assert.ok(!F.monster);
+  assert.ok(!F.fleeing);
   const b = F.ship.body;
   const sp0 = Math.hypot(b.vx, b.vz);
   assert.ok(sp0 > 1, `under way (${sp0.toFixed(1)} m/s)`);
@@ -274,42 +279,24 @@ test('a lookout sights it on the surface: a monster; the captain bears away from
   K.p[2] = K.goal[2] = K.home[1];
   K.p[1] = w.sea.level - 20;
   K.rise();
-  let d0 = null, closing0 = null;
-  for (let k = 0; k < 900; k++) {
-    sim.step(sim.dt);
-    if (F.monster && d0 == null) {
-      d0 = F.monster.range;
-      closing0 = (b.vx * (K.p[0] - b.X) + b.vz * (K.p[2] - b.Z)) / Math.hypot(K.p[0] - b.X, K.p[2] - b.Z);
-    }
-    if (F.monster?.fleeing && k > 700) break;
-  }
+  const closing = () => (b.vx * (K.p[0] - b.X) + b.vz * (K.p[2] - b.Z)) / Math.hypot(K.p[0] - b.X, K.p[2] - b.Z);
+  const closing0 = closing();
+  assert.ok(closing0 > 0.5, 'she stands towards it');
+  for (let k = 0; k < 900 && !(F.fleeing && closing() < -0.5); k++) sim.step(sim.dt);
   assert.equal(K.state, 'surfaced');
-  assert.ok(F.monster, 'sighted');
-  assert.equal(F.monster.kind, 'monster');
-  assert.equal(F.monster.kraken, K);
-  assert.ok(closing0 > 0.5, 'she was standing towards it');
-  assert.ok(F.monster.fleeing, 'the captain bears away');
-  assert.ok(w.events.some((e) => e.type === 'seaBattle' && /monster sighted/.test(e.name)));
+  assert.equal(K.contact.gone, false);
+  assert.ok(F.fleeing, 'the captain flees');
+  assert.equal(F.fleeing.from, K.contact);
+  assert.ok(w.events.some((e) => e.type === 'seaBattle' && /flees from monster/.test(e.name)));
   // steering away: she no longer closes it, the range opens
-  const d = Math.hypot(K.p[0] - b.X, K.p[2] - b.Z);
-  const closing = (b.vx * (K.p[0] - b.X) + b.vz * (K.p[2] - b.Z)) / d;
-  assert.ok(closing < -0.3, `opening the range at ${(-closing).toFixed(1)} m/s`);
-  const d1 = d;
+  assert.ok(closing() < -0.5, `opening the range at ${(-closing()).toFixed(1)} m/s`);
+  const d1 = Math.hypot(K.p[0] - b.X, K.p[2] - b.Z);
   for (let k = 0; k < 100; k++) sim.step(sim.dt);
   assert.ok(Math.hypot(K.p[0] - b.X, K.p[2] - b.Z) > d1, 'farther off');
-  // a captain told to take no notice holds her course
-  const sim2 = scene((sc) => (sc.objects[2].params.attack = 'none'));
-  const F2 = sim2.world.frigates[0], K2 = sim2.world.krakens[0];
-  F2.ignoreMonsters = true;
-  K2.p[1] = sim2.world.sea.level - 5;
-  K2.roam = 0;
-  K2.rise();
-  for (let k = 0; k < 100; k++) sim2.step(sim2.dt);
-  assert.ok(F2.monster && !F2.monster.fleeing, 'seen, not fled');
-  // it goes down: out of sight, the contact is dropped after a while
+  // gone down: no longer to be sighted
   K.submerge();
-  for (let k = 0; k < 400 && F.monster; k++) sim.step(sim.dt);
-  assert.equal(F.monster, null);
+  for (let k = 0; k < 300 && K.state !== 'lurk'; k++) sim.step(sim.dt);
+  assert.equal(K.contact.gone, true);
 });
 
 test('spawnKraken puts one in any world with a sea, and rise() brings it up with nothing to take', () => {

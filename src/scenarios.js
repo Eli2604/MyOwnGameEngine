@@ -778,11 +778,12 @@ export const SCENARIOS = {
     world: { size: [60, 14, 60], h: 0.5, ground: 'none' },
     weather: w({ ambient: 16, humidity: 0.75, windSpeed: 9, windDir: 0, rain: 0, sunshine: 0.7, clouds: 0.45, time: 17.5, season: 'summer', day: 200 }),
     timeScale: 1,
-    view: { camera: [-70, 26, 60], target: [30, 9, 110] },
+    view: { camera: [-60, 24, 330], target: [50, 9, 372] },
     objects: [
       { type: 'openSea', params: { width: 60, depth: 60, level: 7.5 }, x: 30, z: 30 },
-      { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 90, seed: 1 }, x: 30, z: 30, y: 7 },
-      { type: 'kraken', params: { size: 30, depth: 60, delay: 2, range: 2000, side: 'port', seed: 7 }, x: 60, z: 170, y: 7.5 },
+      // (out past the place's own shallow bottom: there the sea is deep, src/ship/frigateWorld.js floorAt)
+      { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 90, seed: 1 }, x: 30, z: 300, y: 7 },
+      { type: 'kraken', params: { size: 30, depth: 60, delay: 2, range: 2000, side: 'port', seed: 7 }, x: 60, z: 440, y: 7.5 },
     ],
   },
   suvTrack: {
