@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MATERIALS } from '../sim/materials.js';
 import { F_HIDDEN } from '../sim/world.js';
+import { canopyOf, litterAt } from './forestFloor.js';
 
 /**
  * Grass close up as a fur of fine blades (PLAN3 P): hundreds a square metre, each a thin, tapering,
@@ -237,10 +238,18 @@ export class GrassFur {
     // the blades' length: a lawn's 8–18 cm; a tall patch as tall as its blade voxels
     this.patchHas = new Uint8Array(Math.ceil(nx * h / PATCH) * Math.ceil(nz * h / PATCH));
     this.pnx = Math.ceil(nx * h / PATCH);
+    // (under the crowns, render/forestFloor.js: short and sparse in the litter, none where it covers the ground)
+    const canopy = canopyOf(w);
     for (let j = 0; j < nx * nz; j++) {
       if (G[j * 4] < 0) continue;
       G[j * 4 + 1] = Math.min(0.9, 0.16 + G[j * 4 + 2] * 0.9);
       const x = j % nx, z = (j - x) / nx;
+      const lit = litterAt(canopy, x + 0.5, z + 0.5);
+      if (lit > 0.6) {
+        G[j * 4] = -1;
+        continue;
+      }
+      G[j * 4 + 1] *= 1 - 0.8 * lit;
       this.patchHas[Math.floor((x * h) / PATCH) + this.pnx * Math.floor((z * h) / PATCH)] = 1;
     }
     return true;

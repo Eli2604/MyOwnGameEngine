@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z done in part (deer, boar, fox, horse, cattle, sheep open); AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open**; AW–BH **done** (the frigate: her model, sails and hull, rigging, anchors and capstan, guns, crew, sailing master; the railway; hull spray; open boats afloat; the animation editor; custom animations; remainders open: the frigate under way and her crew's look, sounds and orders, open boats beam on in a gale). The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
+Status: phases M–Y **done**; Z done in part (deer, boar, fox, horse, cattle, sheep open); AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open** (the great forest done; the city, the camp island, the carrier and the interiors open); AW–BH **done** (the frigate: her model, sails and hull, rigging, anchors and capstan, guns, crew, sailing master; the railway; hull spray; open boats afloat; the animation editor; custom animations; remainders open: the frigate under way and her crew's look, sounds and orders, open boats beam on in a gale). The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open then; K and L since built). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -742,12 +742,21 @@ test/worldSurface.test.js. Described in
 
 ## Phase AV — the AAA look on the other scenes
 
-**Status: Open.** Phase AU was tuned on the village. Next: go scene by scene (the great forest, the
-city, the camp island, the carrier, the interiors) for the materials each needs, their mapping from
-the sim's materials and their weathering; the village's default camera (it loads the great forest);
-the windows drawn as glass, not white blobs; CC0 scanned textures (grass, bark, soil, rock) where the
-procedural ones fall short; the frame time on integrated GPUs. Listed in
-[docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Open; the great forest done.** Phase AU was tuned on the village; AV goes scene by scene.
+
+- **The great forest** (done): render/forestFloor.js (the floor under the crowns: leaf or needle
+  litter in patches, the grass left out there, mossy rock tops), render/pbr.js and
+  render/pbrBake.js (`leafLitter`, `needleLitter`, `barkPine`; the oak's bark made again: ridges,
+  fissures, lichen), render/trees.js (the bark from the library on the tree at rest, moss up its
+  foot, char and embers from the simulation; the leaf cards drawn finer, their normals bent from the
+  crown's middle, the sun through them; the bark's segments 16 triangles, were 40), render/grassFur.js,
+  render/worldSurface.js (the floor per vertex; the first meshing at 120 ms a frame, the cubes no
+  longer on the screen for minutes). test/worldSurface.test.js. Described in
+  [The world drawn](../engine/performance-and-rendering.md#the-world-drawn-smooth-textured-surfaces-over-the-voxels).
+- Open: the city, the camp island, the carrier, the interiors (their materials, mapping and
+  weathering); the village's default camera (it loads the great forest); the windows drawn as glass,
+  not white blobs; CC0 scanned textures (grass, bark, soil, rock) where the procedural ones fall
+  short; the frame time on integrated GPUs. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 ## Phase AW — the frigate: her layout, model and drawing
 

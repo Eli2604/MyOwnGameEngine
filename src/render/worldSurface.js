@@ -6,6 +6,7 @@ import { F_HIDDEN } from '../sim/world.js';
 import { AB } from '../sim/activity.js';
 import { meshChunk, expandMesh } from './mesher.js';
 import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR } from './pbr.js';
+import { canopyOf, floorLayer } from './forestFloor.js';
 
 const CHUNK = 16; // voxels a side: the unit that is meshed again when its voxels change
 const BATCH = 2; // chunks a side drawn as one mesh (2×2×2: 8 chunks a draw call)
@@ -89,6 +90,9 @@ export class WorldSurface {
     }
     // the ground's top per column (for the darkening near it), and the shading's per-voxel memo
     this.groundTop = new Int16Array(world.nx * world.nz).fill(-1);
+    // the crowns over the ground (render/forestFloor.js: the litter under them), if it has trees
+    const canopy = canopyOf(world);
+    this.floor = canopy.any ? canopy : null;
     this.groundDone = new Uint8Array(world.nx * world.nz);
     this.stamp = new Int32Array(world.N);
     this.vcol = new Float32Array(world.N * 3);
@@ -207,8 +211,10 @@ export class WorldSurface {
     if (!dirty.length) return;
     if (cam) dirty.sort((a, b) => a.dist - b.dist);
     const t0 = performance.now();
-    // (until it is whole the cubes are drawn: a bigger share of the frame for it then)
-    const budget = this.ready ? this.budgetMs : 40;
+    // (until it is whole the cubes are drawn: a bigger share of the frame for it then; the great
+    // forest's frames take a few hundred ms on an integrated GPU at first, so 40 ms of each left its
+    // cubes on the screen for minutes)
+    const budget = this.ready ? this.budgetMs : 120;
     for (const ch of dirty) {
       this.buildChunk(ch);
       ch.dirty = false;
@@ -286,8 +292,21 @@ export class WorldSurface {
       const gt = this.groundTop[gx + nx * gz];
       above[v] = gt < 0 ? 99 : Math.max(0, m.pos[v * 3 + 1] - (gt + 1) * w.h);
     }
+    // each vertex's layer: its material's, the ground under the trees as the forest's floor
+    // (render/forestFloor.js: leaf or needle litter, mossy rock tops), the same for every triangle round it
+    const FC = this.floor;
+    const lay = new Uint8Array(nv);
+    for (let v = 0; v < nv; v++) {
+      const L = PBR_OF_MAT[m.mat[v]];
+      if (!FC) lay[v] = L;
+      else {
+        const gx = m.pos[v * 3] / w.h, gz = m.pos[v * 3 + 2] / w.h;
+        const gt = this.groundTop[Math.max(0, Math.min(nx - 1, Math.floor(gx))) + nx * Math.max(0, Math.min(nz - 1, Math.floor(gz)))];
+        lay[v] = floorLayer(FC, L, gx, gz, m.pos[v * 3 + 1] > (gt + 1) * w.h - 0.6);
+      }
+    }
     const ids = new Float32Array(e.count * 3);
-    for (let k = 0; k < e.count * 3; k++) ids[k] = PBR_OF_MAT[e.mats[k]];
+    for (let t = 0; t < e.count; t += 3) for (let q = 0; q < 3; q++) ids[t * 3 + q] = ids[t * 3 + 3 + q] = ids[t * 3 + 6 + q] = lay[e.vert[t + q]];
     ch.data = { m, e, nv, cells, step: s, above, ids, col: new Float32Array(nv * 3), glow: new Float32Array(nv * 3), misc: new Float32Array(nv * 2) };
   }
 

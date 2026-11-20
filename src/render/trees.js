@@ -4,6 +4,8 @@ import { MATERIALS } from '../sim/materials.js';
 import { F_HIDDEN, F_FALLING } from '../sim/world.js';
 import { lod as detail } from './lod.js';
 import { GrassFur, FUR_RINGS } from './grassFur.js';
+import { material } from './pbr.js';
+import { canopyOf, litterAt } from './forestFloor.js';
 
 // pushed aside by the people going through (sim/undergrowth.js w.bends: up to four springs, each
 // its place, how far it pushes out, its reach): what is round it parts, away from its middle,
@@ -85,29 +87,100 @@ const TREE_HEAD = 'uniform float uTime, uWindStr, uHt, uLeafScale, uRain;\nunifo
 const BATCH_HEAD = 'uniform float uTime, uWindStr, uRain;\nuniform vec2 uWindDir;\nattribute vec4 aTree;\nattribute float aLeafS;\n' + PUSH_HEAD;
 const BATCH_LOCALS = 'vec3 uBase = aTree.xyz;\nfloat uHt = aTree.w;\nfloat uLeafScale = aLeafS;\n';
 
+// each kind's bark in the material library (render/pbr.js): the oak's deep furrows, the willow's
+// greyer and finer, the pine's scaly plates
+const BARK_PBR = { oak: ['bark', { scale: 0.8 }], willow: ['bark', { scale: 0.6, color: [0.92, 0.9, 0.84] }], pine: ['barkPine', { scale: 0.9 }] };
+
+// the simulation on the bark (fragment, in place of the instance colour's multiply): render/trees.js
+// shade writes b = 1 - 0.85 char and r - b = 1.5 glow. Charred: the char's alligatored surface over
+// the bark, its ridges first; hot: embers in its cracks. Moss and damp up the foot of the trunk.
+const BARK_SIM_GLSL = `
+float tCh = clamp((1.0 - vColor.b) / 0.85, 0.0, 1.0);
+float tGlow = clamp((vColor.r - vColor.b) / 1.5, 0.0, 1.0);
+{
+  float mn = pbrVN(vPbrP.xz * 5.0 + vPbrP.y * 1.7) * 0.6 + pbrVN(vPbrP.xz * 17.0 - vPbrP.y * 6.0) * 0.4;
+  float foot = 1.0 - smoothstep(0.1, 1.6, vTreeUp + 0.9 * mn);
+  float moss = foot * smoothstep(0.4, 0.62, mn + (0.5 - pbr.h) * 0.5) * (1.0 - tCh);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.075, 0.02) * (0.75 + 0.6 * pbr.h), moss * 0.85);
+  diffuseColor.rgb *= 1.0 - 0.3 * foot * (1.0 - moss);
+  pbr.r = mix(pbr.r, 0.97, moss);
+}
+if (tCh > 0.02) {
+  PbrS cs = pbrSample(PBR_CHAR, vPbrP, pbrNw, 0.5);
+  float k = smoothstep(0.0, 0.55, tCh + (pbr.h - 0.5) * 0.5);
+  diffuseColor.rgb = mix(diffuseColor.rgb, cs.a, k);
+  pbr.r = mix(pbr.r, cs.r, k);
+  pbr.n = normalize(mix(pbr.n, cs.n, k));
+  pbr.h = mix(pbr.h, cs.h, k);
+}`;
+const BARK_EMBER_GLSL = `#include <emissivemap_fragment>
+if (tGlow > 0.0) {
+  float crack = smoothstep(0.6, 0.15, pbr.h);
+  float fl = 0.75 + 0.25 * sin(uTime * 7.0 + vPbrP.y * 9.0 + vPbrP.x * 5.0);
+  totalEmissiveRadiance += vec3(1.0, 0.32, 0.06) * 4.0 * tGlow * (0.15 + crack) * fl;
+}`;
+
 /** A tree's bark (batched: one material for every tree of its kind drawn together). */
 function barkMaterial(species, U, batched) {
-  const bark = new THREE.MeshStandardMaterial({ map: barkTex(species), roughness: 0.95 });
-  bark.onBeforeCompile = (sh) => {
+  const [name, o] = BARK_PBR[species] ?? BARK_PBR.oak;
+  const bark = material(name, o);
+  const pbrCompile = bark.onBeforeCompile;
+  bark.onBeforeCompile = function (sh) {
+    pbrCompile.call(this, sh); // (the library's surface: render/pbr.js; its position the tree's at rest)
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
     Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD)).replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + TREE_WIND_GLSL(false));
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nvarying float vTreeUp;')
+      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + TREE_WIND_GLSL(false) + '\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vTreeUp;')
+      .replace('#include <color_fragment>', BARK_SIM_GLSL)
+      .replace('#include <emissivemap_fragment>', BARK_EMBER_GLSL);
   };
-  bark.customProgramCacheKey = () => (batched ? 'bark-wind-batch-v1' : 'bark-wind-v2');
-  bark.color.setRGB(1.7, 1.6, 1.5); // the bark texture is dark; lit like the leaves
-  if (bark.map) bark.map.repeat.set(1, 2);
+  bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v1' : 'bark-pbr-v1');
   return bark;
 }
+
+// the crown lit as a whole (vertex, after the wind): each card's normal bent out from the middle of
+// the crown, so its sunny side is bright and its far side in shade instead of every card flat and
+// lit alike; both faces of a card the same
+const LEAF_NORMAL_GLSL = `
+{
+  vec3 lc = uBase + vec3(0.0, 0.62 * uHt, 0.0);
+  vec3 bent = tp - lc;
+  bent.y *= 1.3;
+  bent = normalize(bent + vec3(0.0, 0.08 * uHt, 0.0));
+  vec3 cn = normalize(mat3(instanceMatrix) * objectNormal);
+  cn *= dot(cn, bent) < 0.0 ? -1.0 : 1.0;
+  vLeafN = normalize(normalMatrix * normalize(mix(cn, bent, 0.7)));
+}`;
+// leaves are thin: the sun through them from behind (looking towards it under the crown), and a
+// little light wrapped round to their shaded side; yellower, as light through a leaf is
+// (in the sun's loop, after its shadow: a leaf in another's shade lets nothing through)
+const LEAF_TRANS_GLSL = `
+{
+  float lBack = max(0.0, dot(-geometryViewDir, directLight.direction));
+  float lWrap = max(0.0, -dot(geometryNormal, directLight.direction)) * 0.3;
+  reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 1.12, 0.5) * directLight.color * (lBack * lBack * lBack * lBack * 0.85 + lWrap) * uLeafTrans;
+}`;
+const RE_DIR = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 
 /** A tree's leaf cards: the season's colours, dew and frost, in the wind. */
 function leafMaterial(species, U, batched) {
   const leafMat = new THREE.MeshStandardMaterial({ map: leafTex(species), color: 0xffffff, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
   leafMat.onBeforeCompile = (sh) => {
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-    Object.assign(sh.uniforms, U);
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD)).replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + TREE_WIND_GLSL(true));
+    Object.assign(sh.uniforms, U, { uLeafTrans: { value: species === 'pine' ? 0.45 : 0.8 } });
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nvarying vec3 vLeafN;')
+      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + TREE_WIND_GLSL(true) + LEAF_NORMAL_GLSL);
+    // (the sun's loop: the first RE_Direct after the directional light's own)
+    const d = sh.fragmentShader.indexOf('getDirectionalLightInfo( directionalLight, directLight );');
+    const r = sh.fragmentShader.indexOf(RE_DIR, d);
+    if (d >= 0 && r >= 0) sh.fragmentShader = sh.fragmentShader.slice(0, r + RE_DIR.length) + LEAF_TRANS_GLSL + sh.fragmentShader.slice(r + RE_DIR.length);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uLeafTint;\nuniform float uLeafAmt, uLeafSnow, uDew, uFrost;\nfloat lDrop = 0.0;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uLeafTint;\nuniform float uLeafAmt, uLeafSnow, uDew, uFrost, uLeafTrans;\nvarying vec3 vLeafN;\nfloat lDrop = 0.0;')
+      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vLeafN);')
       // dew beads on the leaves (glossy, glinting), hoar frost whitens them, as on the grass
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.25, max(uDew * 0.6, lDrop));')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(0.3, 0.32, 0.35) * lDrop;')
@@ -128,7 +201,7 @@ function leafMaterial(species, U, batched) {
         }`,
       );
   };
-  leafMat.customProgramCacheKey = () => (batched ? 'leaf-season-dew-wind-batch-v1' : 'leaf-season-dew-wind-v5');
+  leafMat.customProgramCacheKey = () => (batched ? 'leaf-season-dew-wind-batch-v2' : 'leaf-season-dew-wind-v6');
   return leafMat;
 }
 
@@ -183,71 +256,11 @@ function rnd(seed) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
-/** Bark: long vertical fissures (oak), interlacing ridges (willow), plates (pine). */
-function barkTexture(species) {
-  return canvas(256, 512, (ctx, w, h) => {
-    const r = rnd(species.length * 97);
-    const base = { oak: '#4a3f35', willow: '#5a5448', pine: '#6a4632' }[species] ?? '#4a3f35';
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, w, h);
-    if (species === 'pine') {
-      // irregular plates with dark seams
-      for (let y = 0; y < h; y += 30 + r() * 40)
-        for (let x = 0; x < w; x += 25 + r() * 35) {
-          ctx.fillStyle = `rgba(${150 + r() * 60},${80 + r() * 40},${50 + r() * 25},${0.35 + r() * 0.3})`;
-          ctx.beginPath();
-          ctx.ellipse(x, y, 12 + r() * 14, 16 + r() * 18, r() * 0.6, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      ctx.strokeStyle = 'rgba(20,12,8,0.8)';
-      for (let k = 0; k < 120; k++) {
-        ctx.lineWidth = 1 + r() * 2.5;
-        const x = r() * w;
-        const y = r() * h;
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + (r() - 0.5) * 40, y + (r() - 0.5) * 20);
-        ctx.stroke();
-      }
-      return;
-    }
-    // ridges and fissures running up the trunk
-    for (let k = 0; k < (species === 'willow' ? 70 : 55); k++) {
-      const x = r() * w;
-      ctx.strokeStyle = `rgba(${15 + r() * 15},${12 + r() * 10},${8},${0.6 + r() * 0.35})`;
-      ctx.lineWidth = species === 'willow' ? 1.5 + r() * 3 : 2.5 + r() * 5;
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      let xx = x;
-      for (let y = 0; y <= h; y += 24) {
-        xx += (r() - 0.5) * (species === 'willow' ? 26 : 12);
-        ctx.lineTo(xx, y);
-      }
-      ctx.stroke();
-    }
-    // lighter ridge tops, lichen
-    for (let k = 0; k < 600; k++) {
-      ctx.fillStyle = `rgba(${140 + r() * 60},${130 + r() * 50},${110 + r() * 40},${r() * 0.18})`;
-      ctx.fillRect(r() * w, r() * h, 2 + r() * 6, 4 + r() * 16);
-    }
-    for (let k = 0; k < 30; k++) {
-      ctx.fillStyle = `rgba(110,130,70,${0.1 + r() * 0.2})`;
-      ctx.beginPath();
-      ctx.arc(r() * w, r() * h, 3 + r() * 10, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  });
-}
-
 /** Leaf cards: a cluster drawn on a transparent canvas (white-ish: tinted per voxel). */
 function leafTexture(species) {
-  return canvas(species === 'grass' ? 512 : 256, species === 'willow' || species === 'grass' ? 512 : 256, (ctx, w, h) => {
+  return canvas(512, species === 'willow' ? 1024 : 512, (ctx, w, h) => {
     const r = rnd(species.length * 31 + 7);
     ctx.clearRect(0, 0, w, h);
-    const leafFill = () => {
-      const v = 170 + r() * 70;
-      return `rgb(${v * (0.85 + r() * 0.15)},${v},${v * (0.7 + r() * 0.2)})`;
-    };
     if (species === 'grass') {
       // a meadow tuft: many thin tapering blades from the ground up, of every length,
       // some bending over, a few dry and straw-coloured, some seed heads on stalks;
@@ -295,94 +308,143 @@ function leafTexture(species) {
       }
       return;
     }
+    // (the clusters below: each leaf shaded along itself, its midrib and veins paler, the ones
+    // behind darker, as in a real spray; near white, tinted per voxel and season)
+    const tone = (v, warm = 0) => `rgb(${Math.round(v * (0.86 + warm + r() * 0.1))},${Math.round(v)},${Math.round(v * (0.66 + r() * 0.16))})`;
     if (species === 'pine') {
-      // tufts of needles radiating from twigs
-      for (let t = 0; t < 7; t++) {
-        const cx = 40 + r() * (w - 80);
-        const cy = 40 + r() * (h - 80);
-        ctx.strokeStyle = 'rgba(110,90,70,0.9)';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(cx - 30, cy + 20);
-        ctx.lineTo(cx + 30, cy - 20);
-        ctx.stroke();
-        for (let k = 0; k < 70; k++) {
+      // sprays of needles: a twig, needles in pairs along it every way, longer towards its base,
+      // the twig's tip a paler new shoot; sprays behind darker
+      const S = w / 256;
+      for (let t = 0; t < 11; t++) {
+        const depth = t / 10; // (0 behind .. 1 in front)
+        const cx = w * (0.15 + 0.7 * r());
+        const cy = h * (0.15 + 0.7 * r());
+        const a = r() * Math.PI * 2;
+        const L = (55 + r() * 40) * S;
+        const dx = Math.cos(a), dy = Math.sin(a);
+        const x0 = cx - dx * L * 0.5, y0 = cy - dy * L * 0.5;
+        const base = 120 + 90 * depth;
+        for (let k = 0; k < 110; k++) {
           const s = r();
-          const x = cx - 30 + 60 * s;
-          const y = cy + 20 - 40 * s;
-          const a = r() * Math.PI * 2;
-          const l = 18 + r() * 22;
-          ctx.strokeStyle = leafFill();
-          ctx.lineWidth = 1.2;
+          const x = x0 + dx * L * s, y = y0 + dy * L * s;
+          const side = r() < 0.5 ? -1 : 1;
+          const na = a + side * (0.5 + 0.7 * r()) + (r() - 0.5) * 0.3;
+          const l = (14 + r() * 14) * S * (1.15 - 0.4 * s);
+          const tip = s > 0.88;
+          const g = ctx.createLinearGradient(x, y, x + Math.cos(na) * l, y + Math.sin(na) * l);
+          g.addColorStop(0, tone(base * 0.75));
+          g.addColorStop(1, tip ? tone(Math.min(255, base * 1.25), 0.05) : tone(base));
+          ctx.strokeStyle = g;
+          ctx.lineWidth = 1.6 * S;
+          ctx.lineCap = 'round';
           ctx.beginPath();
           ctx.moveTo(x, y);
-          ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+          ctx.quadraticCurveTo(x + Math.cos(na) * l * 0.5 + side * dy * 2 * S, y + Math.sin(na) * l * 0.5 - side * dx * 2 * S, x + Math.cos(na) * l, y + Math.sin(na) * l);
           ctx.stroke();
         }
+        ctx.strokeStyle = `rgba(${90 + 40 * depth},${75 + 30 * depth},${55 + 20 * depth},0.95)`;
+        ctx.lineWidth = 2.6 * S;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x0 + dx * L, y0 + dy * L);
+        ctx.stroke();
       }
       return;
     }
+    // a leaf: its outline (lobed for the oak, a narrow lance for the willow), shaded from its
+    // stalk to its tip, a midrib and veins; back ones darker
+    const leaf = (x, y, len, wid, a, base, lobes) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(a);
+      const outline = () => {
+        ctx.beginPath();
+        ctx.moveTo(0, -len / 2);
+        for (let side = 1; side >= -1; side -= 2)
+          for (let k = 0; k <= 16; k++) {
+            const t = side > 0 ? k / 16 : 1 - k / 16;
+            const yy = -len / 2 + len * t;
+            const lob = lobes ? 1 + 0.45 * Math.max(0, Math.sin(t * Math.PI * lobes)) : 1;
+            ctx.lineTo(side * Math.sin(Math.PI * Math.pow(t, 0.8)) * wid * lob * 0.5, yy);
+          }
+        ctx.closePath();
+      };
+      const g = ctx.createLinearGradient(0, len / 2, 0, -len / 2);
+      g.addColorStop(0, tone(base * 0.78));
+      g.addColorStop(0.6, tone(base));
+      g.addColorStop(1, tone(Math.min(255, base * 1.12), 0.03));
+      ctx.fillStyle = g;
+      outline();
+      ctx.fill();
+      // the edge a touch darker, the midrib and veins paler
+      ctx.strokeStyle = `rgba(40,50,20,0.35)`;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      ctx.strokeStyle = `rgba(255,255,220,0.32)`;
+      ctx.lineWidth = Math.max(0.8, wid * 0.06);
+      ctx.beginPath();
+      ctx.moveTo(0, len / 2 + len * 0.12);
+      ctx.lineTo(0, -len / 2 + len * 0.06);
+      ctx.stroke();
+      ctx.lineWidth = 0.6;
+      ctx.strokeStyle = `rgba(255,255,220,0.18)`;
+      for (let k = 1; k < 6; k++) {
+        const yy = len / 2 - (len * k) / 6;
+        ctx.beginPath();
+        ctx.moveTo(0, yy);
+        ctx.lineTo(wid * 0.38, yy - len * 0.1);
+        ctx.moveTo(0, yy);
+        ctx.lineTo(-wid * 0.38, yy - len * 0.1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    };
     if (species === 'willow') {
-      // hanging strands with narrow leaves along them
-      for (let s = 0; s < 5; s++) {
-        const x0 = 30 + s * 48 + r() * 10;
-        ctx.strokeStyle = 'rgba(150,150,90,0.6)';
-        ctx.lineWidth = 0.8;
+      // hanging strands, narrow leaves along them in pairs, those behind darker
+      const S = w / 256;
+      for (let s = 0; s < 9; s++) {
+        const depth = s % 3 === 2 ? 1 : s % 3 ? 0.6 : 0.2;
+        const x0 = w * (0.06 + 0.88 * r());
+        const sway = (r() - 0.5) * 24 * S;
+        ctx.strokeStyle = `rgba(150,145,90,${0.5 + 0.4 * depth})`;
+        ctx.lineWidth = 1 * S;
         ctx.beginPath();
         ctx.moveTo(x0, 0);
-        ctx.quadraticCurveTo(x0 + (r() - 0.5) * 20, h / 2, x0 + (r() - 0.5) * 16, h);
+        ctx.quadraticCurveTo(x0 + sway, h / 2, x0 + sway * 0.6, h);
         ctx.stroke();
-        for (let y = 6; y < h; y += 9 + r() * 6) {
+        for (let y = 5 * S; y < h; y += (8 + r() * 6) * S) {
+          const t = y / h;
+          const xx = x0 + sway * 2 * t * (1 - t) + sway * 0.6 * t * t;
           for (const side of [-1, 1]) {
-            ctx.fillStyle = leafFill();
-            ctx.save();
-            ctx.translate(x0 + (y / h) * (r() - 0.5) * 8, y);
-            ctx.rotate(side * (0.4 + r() * 0.5));
-            ctx.beginPath();
-            ctx.ellipse(side * 10, 7, 4.5, 17, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.restore();
+            const len = (20 + r() * 12) * S;
+            leaf(xx + side * len * 0.3, y + len * 0.35, len, len * 0.24, side * (0.35 + r() * 0.5), 120 + 100 * depth * (0.8 + 0.2 * r()), 0);
           }
         }
       }
       return;
     }
-    // oak: lobed leaves on twigs
-    const lobed = (x, y, s, a) => {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.rotate(a);
-      ctx.scale(s, s);
-      ctx.fillStyle = leafFill();
+    // oak: lobed leaves in clusters at the twigs' ends, back to front
+    const S = w / 256;
+    for (let c = 0; c < 9; c++) {
+      const cx = w * (0.15 + 0.7 * r()), cy = h * (0.15 + 0.7 * r());
+      const depth = c / 8;
+      ctx.strokeStyle = `rgba(${80 + 40 * depth},${70 + 30 * depth},${50 + 20 * depth},0.9)`;
+      ctx.lineWidth = 2 * S;
+      const ta = r() * Math.PI * 2;
       ctx.beginPath();
-      ctx.moveTo(0, -20);
-      for (let k = 0; k <= 8; k++) {
-        const t = k / 8;
-        const yy = -20 + 40 * t;
-        const wdt = Math.sin(Math.PI * t) * (9 + 4 * Math.sin(t * Math.PI * 5));
-        ctx.lineTo(wdt, yy);
-      }
-      for (let k = 8; k >= 0; k--) {
-        const t = k / 8;
-        const yy = -20 + 40 * t;
-        const wdt = Math.sin(Math.PI * t) * (9 + 4 * Math.sin(t * Math.PI * 5));
-        ctx.lineTo(-wdt, yy);
-      }
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(60,70,30,0.5)';
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.moveTo(0, -18);
-      ctx.lineTo(0, 20);
+      ctx.moveTo(cx - Math.cos(ta) * 40 * S, cy - Math.sin(ta) * 40 * S);
+      ctx.lineTo(cx, cy);
       ctx.stroke();
-      ctx.restore();
-    };
-    for (let k = 0; k < 34; k++) lobed(20 + r() * (w - 40), 20 + r() * (h - 40), 0.8 + r() * 0.6, r() * Math.PI * 2);
+      for (let k = 0; k < 7; k++) {
+        const a = ta + Math.PI / 2 + (r() - 0.5) * 2.6;
+        const len = (30 + r() * 16) * S;
+        leaf(cx + Math.sin(a) * len * 0.45, cy - Math.cos(a) * len * 0.45, len, len * 0.55, a, 115 + 110 * depth * (0.75 + 0.25 * r()), 4.5);
+      }
+    }
   });
 }
 
-const tex = { bark: {}, leaf: {} };
-const barkTex = (s) => (tex.bark[s] ??= barkTexture(s));
+const tex = { leaf: {} };
 const leafTex = (s) => (tex.leaf[s] ??= leafTexture(s));
 
 /**
@@ -469,7 +531,17 @@ export class TreeRenderer {
     for (const t of world.trees ?? []) this.items.push(this.build(world, t));
     this.batches = batchTrees(this, this.items);
     const grass = [];
-    for (let k = 0; k < world.solidCount; k++) if (MATERIALS[world.mat[world.solids[k]]].name === 'grass') grass.push(world.solids[k]);
+    // (under the crowns the floor is litter, render/forestFloor.js: the grass's tufts left out there)
+    const canopy = canopyOf(world);
+    for (let k = 0; k < world.solidCount; k++) {
+      const i = world.solids[k];
+      if (MATERIALS[world.mat[i]].name !== 'grass') continue;
+      if (canopy.any) {
+        const [x, , z] = world.coords(i);
+        if (litterAt(canopy, x + 0.5, z + 0.5) > 0.6) continue;
+      }
+      grass.push(i);
+    }
     // (in chunks of 12 m, each culled when out of the view: one mesh of all of it drew every tuft every frame;
     // a place you are not in, render/scenery.js, in chunks of 48 m: fewer draws, its grass seen as a whole)
     const chunks = new Map();
@@ -530,8 +602,9 @@ export class TreeRenderer {
       segVox[k].push(best);
     });
     // --- bark: one instanced, tapered unit cylinder per segment
-    const geo = new THREE.CylinderGeometry(0.82, 1, 1, 10, 1, false);
-    geo.translate(0, 0.5, 0);
+    // (8 sides, open: its ends are inside the next segment or among the leaves; the caps and 10 sides
+    // were 40 triangles a segment, 1.3 M for the great forest's bark in view and its shadow again)
+    const geo = (this.segGeo ??= new THREE.CylinderGeometry(0.82, 1, 1, 8, 1, true).translate(0, 0.5, 0));
     // the tree in the wind (TREE_WIND_GLSL): its foot and height; its leaf cards' scale (far off)
     let foot = t.segs[0]?.a ?? [0, 0, 0];
     let top = foot[1] + 1;
@@ -909,7 +982,8 @@ export class TreeRenderer {
       it.leafMesh.castShadow = d < 45;
       // (shaded from its voxels twice a second close by, less often far off: 2 s, 5 s)
       it.shadeEvery = d < 30 ? 1 : d < 80 ? 4 : 10;
-      const rmin = d < 25 ? 0 : Math.min(0.12, (d - 25) * 0.002);
+      // (the twigs go first, inside the crown, where the leaf cards hide them)
+      const rmin = d < 15 ? 0 : Math.min(0.15, (d - 15) * 0.004);
       if (Math.abs(rmin - it.rmin) > 0.005 || (rmin === 0) !== (it.rmin === 0)) {
         it.rmin = rmin;
         it.tick = -1;

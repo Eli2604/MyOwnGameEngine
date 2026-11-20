@@ -56,7 +56,8 @@ import { BAKE_VERT, BAKE_FRAG } from './pbrBake.js';
  *
  * The names: stoneAshlar stoneRubble brick plaster timberPlanks timberBeam bark soil grass sand
  * wetSand gravel cobbles moss thatch roofTiles shingles iron steel glass cloth rock concrete
- * waterEdge char ash clay rope net leather burlap straw wroughtIron algae.
+ * waterEdge char ash clay rope net leather burlap straw wroughtIron algae leafLitter needleLitter
+ * barkPine.
  *
  * How it works. Each material is a GLSL function of a point on its tile (render/pbrBake.js),
  * baked on the GPU into two texture arrays, one layer each: albedo + height, normal + roughness +
@@ -92,7 +93,7 @@ const L = (name, tile, base, o = {}) => ({
   // what lies on the ground 0 (it has its own weathering)
   decal: o.decal ?? (GROUNDISH.has(name) ? 0 : 1),
 });
-const GROUNDISH = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'moss', 'waterEdge', 'char', 'ash', 'glass']);
+const GROUNDISH = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'moss', 'waterEdge', 'char', 'ash', 'glass', 'leafLitter', 'needleLitter']);
 
 /** The layers: name, metres per tile, mean albedo (sRGB), and how each behaves. */
 export const PBR_LAYERS = [
@@ -102,7 +103,7 @@ export const PBR_LAYERS = [
   L('plaster', 2, [0.84, 0.81, 0.74], { relief: 0.004, moss: 0.3, dirt: 0.8, sharp: 1, tw: 1, hex: 1 }),
   L('timberPlanks', 2, [0.5, 0.38, 0.26], { relief: 0.008, moss: 0.4, dirt: 0.6, sharp: 1, tw: 0.6 }),
   L('timberBeam', 2, [0.42, 0.31, 0.21], { relief: 0.01, moss: 0.3, dirt: 0.6, sharp: 1, tw: 0.6 }),
-  L('bark', 1, [0.34, 0.28, 0.22], { relief: 0.035, moss: 0.8, dirt: 0.3, sharp: 0.3, tw: 0.4, hex: 1 }),
+  L('bark', 1, [0.34, 0.28, 0.22], { relief: 0.05, moss: 0.8, dirt: 0.3, sharp: 0.3, tw: 0.4, hex: 1 }),
   L('soil', 2, [0.36, 0.27, 0.19], { relief: 0.025, dirt: 0.2, tw: 0.3, hex: 1 }),
   L('grass', 2, [0.36, 0.47, 0.18], { relief: 0.03, dirt: 0.1, tw: 0.35, hex: 1 }),
   L('sand', 2, [0.78, 0.7, 0.53], { relief: 0.008, dirt: 0.1, tw: 0.4, hex: 1 }),
@@ -130,6 +131,10 @@ export const PBR_LAYERS = [
   L('straw', 0.5, [0.74, 0.6, 0.32], { relief: 0.03, moss: 0.2, dirt: 0.3, sharp: 0.2, tw: 0.5, hex: 1, decal: 0.6 }),
   L('wroughtIron', 0.5, [0.16, 0.16, 0.17], { relief: 0.002, dirt: 0.5, sharp: 1, tw: 0.6, metal: 1, hex: 1, decal: 0.6 }),
   L('algae', 0.5, [0.16, 0.2, 0.07], { relief: 0.02, tw: 0.4, decal: 0 }),
+  // the forest's floor and its trees (phase AV, the great forest): render/forestFloor.js, render/trees.js
+  L('leafLitter', 1, [0.3, 0.2, 0.11], { relief: 0.02, dirt: 0.15, tw: 0.25, hex: 1 }),
+  L('needleLitter', 1, [0.3, 0.18, 0.09], { relief: 0.012, dirt: 0.15, tw: 0.25, hex: 1 }),
+  L('barkPine', 1, [0.42, 0.3, 0.22], { relief: 0.04, moss: 0.4, dirt: 0.3, sharp: 0.3, tw: 0.4, hex: 1 }),
 ];
 export const PBR_NAMES = PBR_LAYERS.map((l) => l.name);
 export const PBR = Object.fromEntries(PBR_NAMES.map((n, k) => [n, k]));
@@ -137,8 +142,8 @@ const N = PBR_LAYERS.length;
 
 /** The simulation's materials (sim/materials.js) drawn as which layer; anything not named: plaster. */
 const OF_SIM = {
-  soil: 'soil', wood: 'timberPlanks', bark: 'bark', oak: 'bark', willow: 'bark', pine: 'bark', deadWood: 'timberBeam', twigs: 'bark',
-  leaves: 'moss', needles: 'moss', grass: 'grass', steel: 'steel', basalt: 'rock', aluminium: 'steel', copper: 'steel', glass: 'glass',
+  soil: 'soil', wood: 'timberPlanks', bark: 'bark', oak: 'bark', willow: 'bark', pine: 'barkPine', deadWood: 'timberBeam', twigs: 'bark',
+  leaves: 'leafLitter', needles: 'needleLitter', grass: 'grass', steel: 'steel', basalt: 'rock', aluminium: 'steel', copper: 'steel', glass: 'glass',
   ceramic: 'clay', brick: 'brick', concrete: 'concrete', plaster: 'plaster', ceilingTile: 'plaster', steelProfile: 'steel', cable: 'iron',
   stone: 'stoneAshlar', deckSteel: 'steel', bedrock: 'rock', quarrySand: 'gravel', ossuary: 'stoneRubble', bone: 'plaster', tiles: 'roofTiles',
   shingles: 'shingles', rubber: 'concrete', plastic: 'plaster', foam: 'plaster', fabric: 'cloth', paper: 'plaster', pages: 'plaster', books: 'cloth',

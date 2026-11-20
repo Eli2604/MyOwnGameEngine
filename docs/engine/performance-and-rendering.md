@@ -224,10 +224,11 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   first) and the glow of hot material; the thermal view as it was. Only chunks with an awake block
   (sim/activity.js) are shaded again (the cubes too: render/voxels.js shades only the awake blocks,
   all of them after a rebuild, and uploads only what changed).
-- **Materials** (render/pbr.js, render/pbrBake.js): 26 procedural materials (stone ashlar and
+- **Materials** (render/pbr.js, render/pbrBake.js): 37 procedural materials (stone ashlar and
   rubble, brick, plaster, planks, beams, bark, soil, grass, sand, wet sand, gravel, cobbles, moss,
   thatch, roof tiles, shingles, iron, steel, glass, cloth, rock, concrete, the water's edge, char,
-  ash), each a GLSL function of its tile baked once on the GPU into two texture arrays (albedo +
+  ash, clay, rope, net, leather, burlap, straw, wrought iron, algae; for the forest leaf litter,
+  needle litter and pine bark), each a GLSL function of its tile baked once on the GPU into two texture arrays (albedo +
   height; normal + roughness + metalness), sampled triplanar, hex-tiled where the pattern has no
   courses (no repeat shows), with a large-scale variation, and weathered: dirt in crevices (the
   texture's hollows, the mesh's occlusion) and near the ground, moss on what faces up. A triangle
@@ -235,6 +236,22 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   surfaces to modelled meshes (the API is at the top of render/pbr.js). The bake's programs are
   compiled in parallel and its loops kept as loops (the D3D compiler unrolled them into a 27 s
   compile); three r169 does not make an array render target's mip levels, so pbr.js makes them.
+- **The forest** (phase AV, tuned on the great forest; any world with trees): the floor under
+  the crowns (render/forestFloor.js): each column's crown overhead (its leaf and needle voxels,
+  blurred over ~1.5 m) turns the soil and grass drawn there into leaf litter (fallen leaves over
+  humus, twigs) or needle litter (whichever crown is over it), in patches with a ragged edge, and
+  the rocks' tops there mossy; the grass's tufts and blades are left out where the litter covers
+  the ground and shortened at its edge. The world's surface takes the layer per vertex, so the
+  height blend joins litter to grass and soil. The bark (render/trees.js) is the library's (the
+  oak's furrows, the willow's greyer and finer, the pine's plates: `barkPine`), triplanar on the
+  tree's position at rest (the wind does not make it swim), moss and damp up the foot of the
+  trunk; the simulation's char puts the char's surface over it (its ridges first) and its heat
+  embers in the cracks (in the bloom). The leaf cards: drawn at 512 texels with each leaf shaded
+  from its stalk to its tip, its midrib and veins, the ones behind darker (the pine's needles in
+  pairs along their twigs); their normals bent out from the crown's middle, so a crown has a sunny
+  and a shaded side; the sun through them from behind (after the shadow: only the outer leaves),
+  a little wrapped round. The bark's segments are 8-sided open tubes (16 triangles, were 40) and
+  the twigs go from 15 m (were 25 m), inside the crowns where the cards hide them.
 - **Light and the frame** (render/view.js, render/post.js): the sky dome (and a dark ground) as
   an environment map (PMREM, made again when the sky changes, at most every 2 s, always the same
   size: no compiles), the hemisphere light turned down by as much; the sun's shadow fitted round
