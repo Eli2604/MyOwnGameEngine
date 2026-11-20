@@ -102,6 +102,9 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   In the page the moored launch swamps at wind 20 (5.5 m³ aboard, 65° by 57 s) while node on the same
   drawn ocean keeps it near 19°, and the motor launch rolls to 38° at wind 12 against 23–27° in node: the
   page still differs (hull-spray green water on the view's clock, or the 0.02–0.1 s frame steps).
+- Wet wood burns too well: a dry surface burns on a soaked core and the burn rate has no moisture term,
+  so test/vehicleBody.test.js's wet-boat check (wet < 0.3 × dry) passes at 0.2995 at yaw 0 (0.28–0.47 turned);
+  a boat's 'wet' seal looks for liquid only within a cell or two at a restamp; cars carry no loose contents.
 - The full test suite runs about 35–40 min; the tests that fail now and then are listed under
   *Verification* below.
 
