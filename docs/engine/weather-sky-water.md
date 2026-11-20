@@ -400,15 +400,16 @@ waves itself (sim/hullSpray.js, drawn by the same render/waveSpray.js):
   1.2–2.4 (a hull gives: less than on a quay), and the water rising up a flared or round side
   thrown off it as a jet (Wagner: a wedge entering at V with deadrise β throws its spray root at
   π/2 · V · cot β); torn into spray past ~3.5 m/s. Over the gunwale (its freeboard in this pose:
-  the low side of a heeled boat less) it is *green water*: a third of the sheet (~0.3 (R − F)
-  deep at ~√(g (R − F)) for 2 √(2 (R − F)/g)) comes aboard (sim/buoyancy.js's water aboard: its
-  weight, its free surface), and the people near it are wet (`who.wet` 0..1), pushed
+  the low side of a heeled boat less) it is *green water*: the sheet (~0.3 (R − F) deep at
+  ~√(g (R − F)) for 2 √(2 (R − F)/g), on average half its peak flow) comes aboard
+  (sim/buoyancy.js's water aboard: its weight, its free surface sloshing, run out again over a
+  low gunwale), and the people near it are wet (`who.wet` 0..1), pushed
   (`who.greenWater`: its speed, its force; their weight slides with it up to ~25 cm).
 - *The blow on the boat*: the crest's water over the segment stopped at its speed across the
   side (half reflected, a breaker more) is an impulse on its sway and surge, about its centre of
   mass (roll from the waterline under G, yaw), a breaker's lift on a flare. Only the dynamic
   blow: the wave's heave and roll are buoyancy's own. Bounded: a step's blows change the hull at
-  most by ~4 % of the water's speed at it (±0.1 rad/s in roll, pitch, yaw).
+  most by ~8 % of the water's speed at it (±0.15 rad/s in roll, pitch, yaw).
 - *Its own motion*: under way the bow wave climbs the stem and peels off as a sheet (past
   Fn = V/√(gL) ~0.3; a planing hull's whisker spray), ~0.1 ρ V T² kg/s a side, thrown out and
   up (~35–45°) at V·(0.75–1.1), its root moving aft as it gets up to planing, more when the bow also rises and
@@ -432,8 +433,9 @@ and 2 kg (a slap or two off the bow), 7 m/s (Hs 1.4 m) 5 and 50 kg, 10 m/s (Hs 2
 the bow throws ~0.9 kg/s at 2.9 m/s, ~3.9 at 3.9 m/s, ~22 at 6.2 m/s (a 30 kW launch); into a
 head sea it slams more often than lying to in the same sea. A deep-laden
 open boat with 0.5 m of side in 8 m/s takes green water and its people get wet; a 1 m side does
-not. An open boat lying beam on to a breaking gale can take enough green water to be rolled
-over (its free surface: sim/buoyancy.js).
+not. A 6 m open launch lying beam on in 14 m/s takes ~1 m³ in two minutes and stays upright; in a
+breaking 20 m/s gale beam on the breakers fill it and roll it over, in ~10–50 s; head to the sea
+it rides it out nearly dry (test/boatStability.test.js; its stability: physics-and-sound.md).
 
 Level of detail and costs (node, test/hullSpray.test.js): a boat farther than 220 m from the
 eye is worked out every other step on half its segments, its impacts marked coarse (white
@@ -445,8 +447,9 @@ gale) the boats' step ~0.1–1.5 ms, the whole spray 2–10 ms a frame with 1 00
 
 Try it: `?scenario=seaSpray`: a launch moored off the stack, two aboard, and a motor launch
 running up and down past it; `&wind=1` for a calm (the launch's bow still throws its sheet
-under way), `&wind=12` a fresh gale. In the full 20 m/s gale the two open launches are
-overwhelmed: swept down onto the breakwater and each other, swamped, rolled over.
+under way), `&wind=12` a fresh gale. In the full 20 m/s gale the moored launch lies head to the sea on its
+line and rides it out; the motor launch, beam on to the breakers on its turns, can be filled and
+rolled over.
 
 ## Reflection and refraction
 
