@@ -12,6 +12,7 @@ import { GROUPS } from '../src/editor/editor.js';
 import * as THREE from 'three';
 import { FloatRenderer } from '../src/render/floats.js';
 import { RIG_KINDS, rigTargetFor } from '../src/rig/objects.js';
+import { copiesOf } from '../src/sim/movingBody.js';
 
 const ROW = Object.fromEntries(Object.entries(ROW_BOAT_PARAMS).map(([k, s]) => [k, s.value]));
 const rowBody = (p = {}, rho = RHO_SEA) => bodyFromSpec(rowBoatSpec({ ...ROW, ...p }), rho);
@@ -221,9 +222,10 @@ test('the islet\'s red and blue boats are rowing boats afloat at the pier, and t
   const red = w.floats[0];
   // (its voxels go with it, sim/movingBody.js: where each of its planks is now)
   const mb = red.mb;
-  const low = [...Array(mb.n).keys()].filter((k) => mb.tag[k] === 1 && mb.at[k] >= 0 && mb.local[3 * k + 1] < 0.06 && Math.abs(mb.local[3 * k]) < 1).map((k) => mb.at[k]);
+  const low = [...Array(mb.n).keys()].filter((k) => mb.tag[k] === 1 && mb.at[k] >= 0 && mb.local[3 * k + 1] < 0.06 && Math.abs(mb.local[3 * k]) < 1);
   assert.ok(low.length > 2, 'planking under the waterline');
-  for (const i of low.slice(0, 6)) w.clearVoxel(i);
+  // (every cell a plank is in: heeled a little, one is stamped into two, and lives while either holds it)
+  for (const k of low.slice(0, 6)) for (const i of copiesOf(mb, k)) w.clearVoxel(i);
   for (let k = 0; k < 300; k++) sim.step(1 / 30);
   assert.ok(red.body.holes.length > 0 && red.body.water > 0.002, `${(red.body.water * 1000).toFixed(1)} l aboard through the hole`);
   // the trip there and back: the lake island's blue boat back to the islet lands you on its pier

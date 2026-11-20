@@ -208,32 +208,51 @@ export function sampleHull(hull, { n = 32, m = 12, l = 7, sub = 3, shell = 0.016
     if (y > hull.sheer(x)) return false;
     return Math.abs(z) + shell < hull.half(x, y) && hull.half(x, y - shell) > Math.abs(z) && y - shell >= hull.keel(x);
   };
-  const s3 = sub * sub * sub;
+  // (twice as finely sampled up as along and across: the band of its height each cell's hull fills)
+  const suby = 2 * sub;
+  const s3 = sub * sub * suby;
+  const hs = dy / suby / 2;
+  const Y0 = [], Y1 = [], I0 = [], I1 = [];
   for (let i = 0; i < n; i++)
     for (let j = 0; j < l; j++)
       for (let k = 0; k < m; k++) {
         const cx = hull.x0 + (i + 0.5) * dx;
         const cy = (j + 0.5) * dy;
         const cz = -hull.B / 2 + (k + 0.5) * dz;
-        let o = 0, ii = 0;
+        let o = 0, ii = 0, y0 = Infinity, y1 = -Infinity, i0 = Infinity, i1 = -Infinity;
         for (let a = 0; a < sub; a++)
-          for (let b = 0; b < sub; b++)
+          for (let b = 0; b < suby; b++)
             for (let c = 0; c < sub; c++) {
               const x = cx + ((a + 0.5) / sub - 0.5) * dx;
-              const y = cy + ((b + 0.5) / sub - 0.5) * dy;
+              const y = cy + ((b + 0.5) / suby - 0.5) * dy;
               const z = cz + ((c + 0.5) / sub - 0.5) * dz;
               if (Math.abs(z) < hull.half(x, y)) {
                 o++;
-                if (inner(x, y, z)) ii++;
+                if (y < y0) y0 = y;
+                if (y > y1) y1 = y;
+                if (inner(x, y, z)) {
+                  ii++;
+                  if (y < i0) i0 = y;
+                  if (y > i1) i1 = y;
+                }
               }
             }
         if (!o) continue;
         const cv = dx * dy * dz;
         X.push(cx); Y.push(cy); Z.push(cz); V.push((cv * o) / s3); VI.push((cv * ii) / s3); C.push(i * m + k);
+        // the band of its height the hull fills (y0..y1), and its open inside (i0..i1): a cell at the
+        // bilge holds hull only in its top part, a cell on the floor its open inside only over the
+        // planking. Its share under the water is that band's, not the whole cell's: so the
+        // waterplane (and the metacentre, the water aboard's surface) come out right with a few
+        // layers, even when the boat floats in less than one.
+        Y0.push(y0 - hs); Y1.push(y1 + hs); I0.push(ii ? i0 - hs : cy); I1.push(ii ? i1 + hs : cy);
       }
   const N = X.length;
   // (each cell's column: the waves are asked for once a column, at its middle height)
-  const cells = { n: N, x: Float32Array.from(X), y: Float32Array.from(Y), z: Float32Array.from(Z), v: Float64Array.from(V), vin: Float64Array.from(VI), col: Int32Array.from(C), ncol: n * m, colMid: [n, m, top / 2], dx, dy, dz };
+  const cells = {
+    n: N, x: Float32Array.from(X), y: Float32Array.from(Y), z: Float32Array.from(Z), v: Float64Array.from(V), vin: Float64Array.from(VI), col: Int32Array.from(C), ncol: n * m, colMid: [n, m, top / 2], dx, dy, dz,
+    y0: Float32Array.from(Y0), y1: Float32Array.from(Y1), i0: Float32Array.from(I0), i1: Float32Array.from(I1),
+  };
   let Vout = 0, Vin = 0;
   for (let i = 0; i < N; i++) {
     Vout += cells.v[i];
@@ -335,13 +354,29 @@ export function updateMass(b) {
   b.Iroll = M * (b.gyration[0] * B) ** 2 * 1.2; // (+20 %: the water rolled with it)
   b.Ipitch = M * (b.gyration[1] * L) ** 2 * 1.5;
   b.addedMass = 0.35 * b.rho * (Math.PI / 8) * (0.9 * B) ** 2 * (0.9 * L);
-  // what can flood: the open inside, less its buoyancy tanks (a sealed double bottom: the lowest
-  // of it, foam under the floorboards; they displace, but no water gets in)
+  // what can flood: the open inside, less its buoyancy tanks. They are where a launch's are (and
+  // where ISO 12217's swamped-stability rule wants them): along its sides under the side benches
+  // and in its ends, against the planking, over the floor and under the gunwale; they displace,
+  // but no water gets in. Swamped, it floats on them level, the water inside at the sea's level,
+  // and their waterplane out at its sides rights it. (Under the floorboards they would float it
+  // high with the water in it over them: a wide free surface over a raised weight, it would roll
+  // over.)
   if (b._vflFor !== b.flotation || !b.vfl) {
     const c = b.cells;
+    const hull = b.hull;
     b.vfl = Float64Array.from(c.vin);
     let left = b.flotation;
-    const order = [...Array(c.n).keys()].filter((i) => c.vin[i] > 0).sort((p, q) => c.y[p] - c.y[q]);
+    // (each cell by its way in from the shell: across to the side, or along to the stem or the
+    // transom; the floor's bottom quarter and the last 8 cm under the gunwale last)
+    const key = new Float64Array(c.n);
+    for (let i = 0; i < c.n; i++) {
+      const x = c.x[i], y = c.y[i];
+      const k = hull.keel(x), s = hull.sheer(x);
+      const side = hull.half(x, y) - Math.abs(c.z[i]);
+      const end = Math.min(x - hull.x0, hull.x1 - x) * 0.5;
+      key[i] = Math.min(side, end) + (y < k + 0.25 * (s - k) || y > s - 0.08 ? 10 : 0);
+    }
+    const order = [...Array(c.n).keys()].filter((i) => c.vin[i] > 0).sort((p, q) => key[p] - key[q] || c.y[q] - c.y[p]);
     for (const i of order) {
       if (left <= 0) break;
       const t = Math.min(left, b.vfl[i]);
@@ -439,16 +474,23 @@ export function hydro(b, pose, surf, ampMax = Infinity) {
   const shell = b.shellLoss || 0;
   // the water's height over each column of the hull (its middle in this pose), when it has waves
   const eta = (b._eta && b._eta.length === c.ncol ? b._eta : (b._eta = new Float32Array(c.ncol))).fill(NaN);
+  // (a cell's height in the world as it lies: its band up its own upright, its breadth and length
+  // as it heels and trims)
+  const ex = c.dx * Math.abs(R[3]), ez = c.dz * Math.abs(R[5]), ey = Math.abs(R[4]);
+  const banded = !!c.y0;
   for (let i = 0; i < c.n; i++) {
-    const lx = c.x[i] - gx, ly = c.y[i] - gy, lz = c.z[i] - gz;
+    // (the middle of the band of its height the hull fills: sampleHull)
+    const ly = (banded ? (c.y0[i] + c.y1[i]) / 2 : c.y[i]) - gy;
+    const lx = c.x[i] - gx, lz = c.z[i] - gz;
     const wx = R[0] * lx + R[1] * ly + R[2] * lz;
     const wy = pose.Y + R[3] * lx + R[4] * ly + R[5] * lz;
     const wz = R[6] * lx + R[7] * ly + R[8] * lz;
+    const ext = Math.max(1e-3, (banded ? c.y1[i] - c.y0[i] : dy) * ey + ex + ez);
     if (wy < minY) minY = wy;
     let f;
     // (deep under any wave, or high over it: no need to ask the waves)
-    if (still !== undefined && wy + dy < still - ampMax) f = 1;
-    else if (still !== undefined && wy - dy > still + ampMax) f = 0;
+    if (still !== undefined && wy + ext < still - ampMax) f = 1;
+    else if (still !== undefined && wy - ext > still + ampMax) f = 0;
     else {
       const k = c.col[i];
       let e = eta[k];
@@ -457,7 +499,7 @@ export function hydro(b, pose, surf, ampMax = Infinity) {
         const up = c.colMid[2] - ly - gy;
         e = eta[k] = surf(b.X + wx + R[1] * up, b.Z + wz + R[7] * up);
       }
-      f = (e - (wy - dy / 2)) / dy;
+      f = (e - (wy - ext / 2)) / ext;
       f = f < 0 ? 0 : f > 1 ? 1 : f;
     }
     if (!f) continue;
@@ -473,8 +515,11 @@ export function hydro(b, pose, surf, ampMax = Infinity) {
 }
 
 /**
- * The water aboard in a pose: where it lies (it fills the open inside from its lowest cells up:
- * bisection on its level) → { level (world y), c: [x, y, z] relative to the reference point }.
+ * The water aboard in a pose, at rest there: where it lies (it fills the open inside from its
+ * lowest cells up, each cell over the band of its height that is open inside: bisection on its
+ * level) → { level (world y), c: [x, y, z] its centre relative to the reference point (world
+ * axes), local: the same in the hull's own axes, area (m², its free surface), breadth and length
+ * (m, of that surface across and along the hull), depth (m, its mean: volume / area) }.
  */
 export function waterAboard(b, pose) {
   const V = b.water;
@@ -487,21 +532,25 @@ export function waterAboard(b, pose) {
   const ys = (b._ys ??= new Float32Array(n));
   const xs = (b._xs ??= new Float32Array(n));
   const zs = (b._zs ??= new Float32Array(n));
+  const es = (b._es ??= new Float32Array(n));
+  const ex = c.dx * Math.abs(R[3]), ez = c.dz * Math.abs(R[5]), ey = Math.abs(R[4]);
+  const banded = !!c.i0;
   let lo = Infinity, hi = -Infinity;
   for (let i = 0; i < n; i++) {
     if (!vin[i]) continue;
-    const lx = c.x[i] - gx, ly = c.y[i] - gy, lz = c.z[i] - gz;
+    const lx = c.x[i] - gx, ly = (banded ? (c.i0[i] + c.i1[i]) / 2 : c.y[i]) - gy, lz = c.z[i] - gz;
     xs[i] = R[0] * lx + R[1] * ly + R[2] * lz;
     ys[i] = R[3] * lx + R[4] * ly + R[5] * lz;
     zs[i] = R[6] * lx + R[7] * ly + R[8] * lz;
-    lo = Math.min(lo, ys[i] - c.dy);
-    hi = Math.max(hi, ys[i] + c.dy);
+    es[i] = Math.max(1e-3, (banded ? c.i1[i] - c.i0[i] : c.dy) * ey + ex + ez);
+    lo = Math.min(lo, ys[i] - es[i]);
+    hi = Math.max(hi, ys[i] + es[i]);
   }
   const filled = (lvl) => {
     let s = 0;
     for (let i = 0; i < n; i++) {
       if (!vin[i]) continue;
-      const f = Math.min(1, Math.max(0, (lvl - (ys[i] - c.dy / 2)) / c.dy));
+      const f = Math.min(1, Math.max(0, (lvl - (ys[i] - es[i] / 2)) / es[i]));
       s += vin[i] * f;
     }
     return s;
@@ -512,14 +561,66 @@ export function waterAboard(b, pose) {
     else hi = mid;
   }
   const lvl = (lo + hi) / 2;
-  let s = 0, cx = 0, cy = 0, cz = 0;
+  let s = 0, cx = 0, cy = 0, cz = 0, area = 0, z0 = Infinity, z1 = -Infinity, x0 = Infinity, x1 = -Infinity;
   for (let i = 0; i < n; i++) {
     if (!vin[i]) continue;
-    const f = Math.min(1, Math.max(0, (lvl - (ys[i] - c.dy / 2)) / c.dy));
+    const f = Math.min(1, Math.max(0, (lvl - (ys[i] - es[i] / 2)) / es[i]));
+    if (!f) continue;
     const v = vin[i] * f;
-    s += v; cx += v * xs[i]; cy += v * ys[i]; cz += v * zs[i];
+    // (a cell part full: its water in the lower part of it, and its surface there)
+    const dyw = -(1 - f) * es[i] / 2;
+    s += v; cx += v * xs[i]; cy += v * (ys[i] + dyw); cz += v * zs[i];
+    if (f < 1) {
+      area += vin[i] / es[i];
+      const lz = c.z[i] - gz, lx = c.x[i] - gx;
+      if (lz < z0) z0 = lz;
+      if (lz > z1) z1 = lz;
+      if (lx < x0) x0 = lx;
+      if (lx > x1) x1 = lx;
+    }
   }
-  return { level: pose.Y + lvl, c: s > 0 ? [cx / s, cy / s, cz / s] : [0, 0, 0] };
+  const w = s > 0 ? [cx / s, cy / s, cz / s] : [0, 0, 0];
+  // (in the hull's own axes: the transpose of R)
+  const local = [R[0] * w[0] + R[3] * w[1] + R[6] * w[2], R[1] * w[0] + R[4] * w[1] + R[7] * w[2], R[2] * w[0] + R[5] * w[1] + R[8] * w[2]];
+  const breadth = z1 >= z0 ? z1 - z0 + c.dz : 0, length = x1 >= x0 ? x1 - x0 + c.dx : 0;
+  return { level: pose.Y + lvl, c: w, local, area, breadth, length, depth: area > 0 ? V / area : 0 };
+}
+
+/**
+ * Water sloshing aboard (a free surface): it does not lie where it would at rest at once, but
+ * runs there as a wave across the boat, ω² = (π·g / b)·tanh(π·h / b) for a surface b wide over
+ * water h deep (the first sloshing mode of a tank: ~3–4 s across a 2 m boat with a few cm in it;
+ * 20 s for a film over the floorboards), damped hard by the frames, the floorboards, the thwarts'
+ * legs and the legs of the people in it (ζ ≈ 0.35). Its centre, s (hull axes, about the
+ * reference point), as a damped oscillator after its place at rest s*: s'' = ω²·(s* − s) − 2ζω·s'.
+ * At rest it is where the static free-surface effect has it (the metacentric height less
+ * ρ_w·i_fs / Δ, i_fs the surface's second moment about its own centre line); rolling faster than
+ * it sloshes it lags, and runs against the roll (as a ship's anti-roll tank does): it damps it.
+ */
+export const SLOSH_ZETA = 0.35;
+function sloshTarget(b, wa) {
+  const S = (b.slosh ??= { s: null, v: [0, 0, 0], wt: 1, wl: 1 });
+  const h = Math.max(0.02, wa.depth);
+  const om = (span) => (span > 0.05 ? Math.sqrt(((Math.PI * G) / span) * Math.tanh((Math.PI * h) / span)) : 6);
+  S.wt = om(wa.breadth || b.hull.B);
+  S.wl = om(wa.length || b.hull.L);
+  S.target = wa.local;
+  if (!S.s || !(S.forWater > 1e-9)) {
+    S.s = wa.local.slice();
+    S.v = [0, 0, 0];
+  }
+  S.forWater = b.water;
+  return S;
+}
+function sloshStep(S, h) {
+  const z = SLOSH_ZETA;
+  for (let k = 0; k < 3; k++) {
+    // (x along: the long sloshing mode; y and z with the one across)
+    const w = k === 0 ? S.wl : S.wt;
+    // (semi-implicit: stable at any step)
+    S.v[k] = (S.v[k] + h * w * w * (S.target[k] - S.s[k])) / (1 + 2 * z * w * h);
+    S.s[k] += S.v[k] * h;
+  }
 }
 
 /* ------------------------------------------------------------------ at rest */
@@ -639,7 +740,7 @@ function tune(b, level) {
     const Kh = b.rho * G * b.hull.L * b.hull.B * 0.7;
     const mh = b.M + b.addedMass;
     const Kr = Kh * b.hull.B * b.hull.B * 0.05, Kp = Kh * b.hull.L * b.hull.L * 0.05;
-    b.tuned = { Kh, Kr, Kp, GM: -Infinity, ch: 2 * b.zeta.h * Math.sqrt(Kh * mh), cr: 2 * b.zeta.r * Math.sqrt(Kr * b.Iroll), cp: 2 * b.zeta.p * Math.sqrt(Kp * b.Ipitch), h: 0.05, eqY: eq.Y, M: b.M, periods: [] };
+    b.tuned = { Kh, Kr, Kp, GM: -Infinity, ch: 2 * b.zeta.h * Math.sqrt(Kh * mh), cr: 2 * b.zeta.r * Math.sqrt(Kr * b.Iroll), cp: 2 * b.zeta.p * Math.sqrt(Kp * b.Ipitch), h: 0.05, eqY: eq.Y, M: b.M, periods: [], qr: rollDrag(b) };
     return b.tuned;
   }
   const d = Math.max(0.002, b.hull.D * 0.005);
@@ -658,9 +759,78 @@ function tune(b, level) {
   b.tuned = {
     ch: 2 * z.h * Math.sqrt(Kh * mh), cr: 2 * z.r * Math.sqrt(Kr * b.Iroll), cp: 2 * z.p * Math.sqrt(Kp * b.Ipitch),
     Kh, Kr, Kp, GM: st.GM, periods: [2 * Math.PI / wh, 2 * Math.PI / wr, 2 * Math.PI / wp],
-    h: Math.min(0.25, (2 * Math.PI) / Math.max(wh, wr, wp) / 30), eqY: eq.Y, M: b.M,
+    h: Math.min(0.25, (2 * Math.PI) / Math.max(wh, wr, wp) / 30), eqY: eq.Y, M: b.M, qr: rollDrag(b, eq.draft),
   };
   return b.tuned;
+}
+
+/**
+ * The water's surface under it as the hull feels it: the plane that fits the water's height over
+ * its footprint (a grid over its waterline's length and breadth, level, turned with its heading
+ * only: the water's slope, whatever the hull's own heel; more points along a long hull, so a ship
+ * averages the waves shorter than itself, as it does): its mean height over the still level at its
+ * centre of mass, its slope across (as a heel: roll) and along it (as a trim: pitch).
+ */
+export function waterUnder(b, sf, level = 0) {
+  const { L, B } = b.hull;
+  const nx = Math.max(5, Math.min(16, Math.round(L / 1.5))), nz = B > 10 ? 5 : 3;
+  const c = Math.cos(b.yaw), sn = Math.sin(b.yaw);
+  let k0 = 0, se = 0, sxe = 0, sze = 0, sxx = 0, szz = 0;
+  for (let i = 0; i < nx; i++)
+    for (let j = 0; j < nz; j++) {
+      const x = (i / (nx - 1) - 0.5) * 0.8 * L, z = (j / (nz - 1) - 0.5) * 0.8 * B;
+      // (its frame turned by yaw: x along (cos yaw, −sin yaw), z across (sin yaw, cos yaw))
+      const h = sf(b.X + c * x + sn * z, b.Z - sn * x + c * z) - level;
+      k0++;
+      se += h; sxe += x * h; sze += z * h; sxx += x * x; szz += z * z;
+    }
+  // (the grid is centred on it: the fit's slopes need no means taken off)
+  const px = sxe / sxx, pz = sze / szz;
+  return { mean: se / k0, pitch: Math.atan(px), roll: -Math.atan(pz) };
+}
+
+/**
+ * Put on the waves as they are where it lies (it was placed at rest on still water: placeAt): its
+ * heave by the water's mean height over its waterline (bow, stern, both sides, amidships), its heel
+ * and trim to the water's slope there, rising and falling as the water does (its heel and trim
+ * still: the ripples' slopes come and go faster than a hull follows them). So a boat launched into
+ * a sea rides it from the first step instead of being dropped into it.
+ */
+function seatOnWaves(b, surfaceOf, env) {
+  const t = b.t, h = 0.05, level = env.level ?? 0;
+  const at = (tt) => waterUnder(b, surfaceOf({ ...env, t: tt }), level);
+  const a = at(t), a1 = at(t + h);
+  b.Y += a.mean;
+  b.vy = (a1.mean - a.mean) / h;
+  // (heeled and trimmed to the slope: a boat; a ship many times longer than the waves lies level
+  // over them, their slopes averaging out along her)
+  if (b.hull.L < 40) {
+    b.roll += a.roll;
+    b.pitch += a.pitch;
+  }
+}
+
+/**
+ * The quadratic part of its roll damping (N·m·s²: the moment is this × |ω|·ω), the viscous drag
+ * that rolling makes (Ikeda's eddy-making and lift terms, as a coefficient each):
+ *   bilge  the flow round its bilges separating as it rolls, ½·ρ·C_d·L·(B/2)⁴ with an effective
+ *          C_d of 0.3 (a round bilge: a hard chine, a bilge keel or a rubbing strake make more);
+ *   keel   its keel (and skeg) swept sideways, a plate ~0.06 + 0.005·L m deep along 0.8 of it at
+ *          its depth under the centre of mass r: ½·ρ·2·A·r³ (a flat plate's C_d 2 at these small
+ *          strokes);
+ *   hull   the hull's own side area under the water swept at its arm, ½·ρ·1·L·T·(KG − T/2)³.
+ * With the linear part (waves made, ζ_r 0.08 of critical) a launch's roll dies out in 3–5 swings,
+ * faster rolling hard.
+ */
+export function rollDrag(b, draft = b.eq?.draft) {
+  const { L, B } = b.hull;
+  const T = Math.max(0.05, Math.min(b.hull.D, Number.isFinite(draft) ? draft : 0.15 * b.hull.D));
+  const KG = b.G[1];
+  const bilge = 0.5 * b.rho * 0.3 * L * (B / 2) ** 4;
+  const dk = 0.06 + 0.005 * L;
+  const keel = 0.5 * b.rho * 2 * (0.8 * L * dk) * (KG + dk / 2) ** 3;
+  const hull = 0.5 * b.rho * 1.0 * L * T * Math.max(0, KG - T / 2) ** 3;
+  return bilge + keel + hull;
 }
 
 /**
@@ -678,17 +848,45 @@ export function stepBody(b, dt, env = {}) {
   surf.still = level;
   const amp = env.waves ? env.waves.waves.reduce((s, w) => s + w.amp, 0) : env.surface ? env.ampMax ?? 3 : 0;
   // the water aboard: in through the holes and over the gunwale (out through holes above it)
+  // (the first time it meets waves, put at rest on still water: on the sea as it is there)
+  if (amp > 0 && !b.seated) seatOnWaves(b, surfaceOf, env);
+  b.seated = amp > 0;
+  // the water's own motion under it: how fast its surface rises and falls there, and tilts across
+  // and along it (from the last step's). The damping (the waves a hull makes, the drag of the water
+  // past it) is the hull's motion through the water, not through still space: a boat rising with a
+  // crest and falling into the trough after it is not held back as if the sea stood still (it was:
+  // it was pushed under on every crest and hung over every trough).
+  let we = 0, wre = 0, wpe = 0;
+  if (amp > 0) {
+    const wu = waterUnder(b, surf, level);
+    const q = b._wu;
+    if (q && b.t > q.t && b.t - q.t < 0.5) {
+      const k = 1 / (b.t - q.t);
+      we = (wu.mean - q.mean) * k;
+      wre = (wu.roll - q.roll) * k;
+      wpe = (wu.pitch - q.pitch) * k;
+    }
+    b._wu = { ...wu, t: b.t };
+  } else b._wu = null;
   inflow(b, dt, surf, env);
   const T = b.tuned;
   const n = Math.max(1, Math.ceil(dt / T.h));
   const h = dt / n;
-  const wa = b.water > 1e-9 ? waterMoment(b, b) : { F: 0, tx: 0, tz: 0 };
+  // the water aboard: where it would lie at rest in this pose, and where it is, sloshing after it
+  const still0 = b.water > 1e-9 ? waterAboard(b, b) : null;
+  const S = still0 ? sloshTarget(b, still0) : null;
+  if (!S && b.slosh) b.slosh.forWater = 0;
+  b.waterLevel = still0 ? still0.level : null;
   // the wind on the side above the water: F = ½·ρ_a·C_d·A·U⊥², at the centre of that area
   let wtx = env.external?.tx ?? 0, wtz = env.external?.tz ?? 0;
   if (b.windage && env.wind?.speed) {
     const across = Math.sin(env.wind.dir - b.yaw); // (the wind's part across the boat)
     const U = env.wind.speed * across;
-    const Fw = 0.5 * RHO_AIR * 1.1 * b.windage.area * U * Math.abs(U);
+    // (the side the wind sees, and its lever arm, both shrink as it heels: the heeling arm goes as
+    // cos²φ; and placed at rest, the wind comes up on it over its first ~2 s afloat, as the waves
+    // do: a load put on all at once would throw it over twice as far as it heels)
+    b.windIn = Math.min(1, (b.windIn ?? 0) + dt / 2);
+    const Fw = 0.5 * RHO_AIR * 1.1 * b.windage.area * U * Math.abs(U) * Math.cos(b.roll) ** 2 * b.windIn;
     const arm = b.windage.height - (b.eq?.draft ?? 0) / 2;
     // heels it away from the wind: about its long axis (world, from its heading)
     wtx += Fw * arm * Math.cos(b.yaw);
@@ -698,19 +896,37 @@ export function stepBody(b, dt, env = {}) {
     const hy = hydro(b, b, surf, amp);
     const R = rot(b.yaw, b.roll, b.pitch);
     const W = (b.M + b.rho * b.water) * G;
-    const mh = b.M + b.addedMass + b.rho * b.water;
+    // (the water's added mass in heave, and its heave damping, go with its waterplane: about the
+    // same until it is nearly clear of the water, under ~a third of the volume it floats in at
+    // rest, then as the square of the breadth still wetted, to nothing. Thrown off the top of a
+    // crest, or with one falling away from under it, it flies and falls freely, not held up by
+    // water it is no longer in)
+    const wet = Math.min(1, hy.V / Math.max(1e-6, (0.35 * W) / (b.rho * G))) ** 2;
+    const mh = b.M + b.addedMass * wet + b.rho * b.water;
     // heave: buoyancy less weight, damped (waves made, drag ½·ρ·1.0·A_wp·|v|·v)
     const Awp = T.Kh / (b.rho * G);
-    const Fy = hy.F - W - T.ch * b.vy - 0.5 * b.rho * 1.0 * Awp * Math.abs(b.vy) * b.vy;
-    b.vy += (Fy / mh) * h;
+    const vr = b.vy - we;
+    const Fy = hy.F - W - (T.ch * vr + 0.5 * b.rho * 1.0 * Awp * Math.abs(vr) * vr) * wet;
+    const ay = Fy / mh;
+    b.vy += ay * h;
     b.Y += b.vy * h;
-    // roll and pitch: the moments about the body's own axes
-    const tx = hy.tx + wa.tx + wtx, tz = hy.tz + wa.tz + wtz;
+    // roll and pitch: the moments about the body's own axes (the water aboard's weight where it
+    // has sloshed to: r × (0, −F, 0) = (rz·F, 0, −rx·F))
+    let watx = 0, watz = 0;
+    if (S) {
+      sloshStep(S, h);
+      // (its weight as it bears on the boat: m·(g + a), none as they fall together)
+      const Fw = b.rho * b.water * Math.max(0, G + ay);
+      const s0 = S.s;
+      watx = (R[6] * s0[0] + R[7] * s0[1] + R[8] * s0[2]) * Fw;
+      watz = -(R[0] * s0[0] + R[1] * s0[1] + R[2] * s0[2]) * Fw;
+    }
+    const tx = hy.tx + watx + wtx, tz = hy.tz + watz + wtz;
     const tr = tx * R[0] + tz * R[6];
     const tp = tx * R[2] + tz * R[8];
-    const qr = 0.5 * b.rho * 1.2 * b.hull.L * (b.hull.B / 2) ** 4 * 0.25; // (bilge drag of a rolling hull)
-    b.wr += ((tr - T.cr * b.wr - qr * Math.abs(b.wr) * b.wr) / b.Iroll) * h;
-    b.wp += ((tp - T.cp * b.wp) / b.Ipitch) * h;
+    const wrr = b.wr - wre;
+    b.wr += ((tr - T.cr * wrr - T.qr * Math.abs(wrr) * wrr) / b.Iroll) * h;
+    b.wp += ((tp - T.cp * (b.wp - wpe)) / b.Ipitch) * h;
     b.roll += b.wr * h;
     b.pitch += b.wp * h;
     // on the bottom: it rests there
@@ -729,17 +945,26 @@ export function stepBody(b, dt, env = {}) {
     return w[1] - surf(w[0], w[2]);
   }));
   b.freeboard = top;
-  b.swamped = b.Vcap > 0 && b.water >= b.Vcap * 0.98;
+  // (full to the brim (what is over its lowest gunwale runs out: inflow), or awash: half full or
+  // more with its gunwale at the sea, the water inside level with it)
+  b.swamped = b.Vcap > 0 && (b.water >= b.Vcap * 0.9 || (b.water >= b.Vcap * 0.5 && top < 0.08));
   const deck = toWorld(b, [0, b.hull.sheer(0), 0]);
   b.sunk = deck[1] < surf(deck[0], deck[2]) - 0.05 && (b.swamped || b.Vcap === 0) && b.vy <= 0.05;
   b.pose = pose;
   return b;
 }
 
-/** Water in (or out) through the holes and over the gunwale, for dt. */
+/**
+ * Water in (or out) through the holes and over the gunwale, for dt. Over the gunwale it runs from
+ * the higher side to the lower: in where the sea stands over it, out where the water aboard does
+ * (heeled, its low side under the level inside); a drowned weir when both are over it, the flow
+ * less as the levels come together (Villemonte: Q = Q₁·(1 − (h₂/h₁)^1.5)^0.385). So a swamped boat
+ * fills to the sea's level and no more, and one rolled onto its side pours its water out.
+ */
 function inflow(b, dt, surf, env) {
   if (b.Vcap <= 0) return;
-  const inside = b.water > 1e-9 ? waterAboard(b, b).level : -Infinity;
+  const wa = b.water > 1e-9 ? waterAboard(b, b) : null;
+  const inside = wa ? wa.level : -Infinity;
   let Q = 0;
   for (const hole of b.holes) {
     const w = toWorld(b, hole.p);
@@ -748,12 +973,28 @@ function inflow(b, dt, surf, env) {
     if (out > yin) Q += 0.62 * hole.area * Math.sqrt(2 * G * (out - yin)); // Torricelli, C_d 0.62
     else if (inside > w[1] && inside > out) Q -= 0.62 * hole.area * Math.sqrt(2 * G * (inside - Math.max(out, w[1])));
   }
-  // over the gunwale where it is under: a sharp-crested weir, 0.6·⅔·√(2g) ≈ 1.77
+  // over the gunwale where it is under (outside, or inside): a sharp-crested weir, 0.6·⅔·√(2g) ≈ 1.77
+  let Qg = 0;
   for (const [x, y, z, len] of b.cells.gunwale) {
     const w = toWorld(b, [x, y, z]);
-    const d = surf(w[0], w[2]) - w[1];
-    if (d > 0) Q += 1.77 * len * Math.pow(d, 1.5);
+    const dOut = surf(w[0], w[2]) - w[1], dIn = inside - w[1];
+    const h1 = Math.max(dOut, dIn);
+    if (h1 <= 0) continue;
+    const h2 = Math.max(0, Math.min(dOut, dIn));
+    const q = 1.77 * len * Math.pow(h1, 1.5) * Math.pow(Math.max(0, 1 - Math.pow(h2 / h1, 1.5)), 0.385);
+    Qg += dOut >= dIn ? q : -q;
   }
+  // (no more in a step than brings the level inside to the sea's: what its surface holds between them)
+  if (Qg && wa) {
+    const lim = Math.max(0.02 * b.hull.L * b.hull.B, wa.area) * 0.5;
+    let gap = 0;
+    for (const [x, y, z] of b.cells.gunwale) {
+      const w = toWorld(b, [x, y, z]);
+      gap = Math.max(gap, Math.abs(surf(w[0], w[2]) - inside));
+    }
+    Qg = Math.sign(Qg) * Math.min(Math.abs(Qg), (lim * gap) / dt + 1e-6);
+  }
+  Q += Qg;
   // rain into the open boat (mm/h over its plan)
   if (env.rain) Q += (env.rain / 3.6e6) * b.hull.L * b.hull.B * 0.7;
   b.inflow = Q;
