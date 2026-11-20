@@ -25,7 +25,7 @@ export function toggleDemo(crew, F) {
   if (T) {
     T.done = true;
     crew.say('the routine stopped');
-  } else F.demo = crew.order('demo', null, F.demoOpts ?? {});
+  } else F.crewDemo = crew.order('demo', null, F.demoOpts ?? {});
 }
 
 export class FrigateOrders {

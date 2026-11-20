@@ -2172,6 +2172,17 @@ class DemoTask extends Task {
   }
   update() {
     const crew = this.crew;
+    // (someone else has her: the sailing master, src/ship/frigatePilot.js)
+    if (this.o.paused?.()) {
+      // (what the routine had them at dropped: the master gives his own orders; once he is done, round again)
+      if (!this.paused) {
+        this.paused = true;
+        for (const T of crew.tasks) if (T !== this && !T.done) T.finish ? T.finish(false, 'the master has her') : (T.done = true);
+        this.cur = null;
+      }
+      return;
+    }
+    this.paused = false;
     if (this.cur) {
       const [kind, arg] = this.steps[this.k];
       const T = this.cur;
