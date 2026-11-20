@@ -73,6 +73,12 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   the one material most of the model is (voxelised keeps each part's); a model is one object (its parts
   do not come apart as objects of their own, only as its voxels' pieces); its shape is at most 64
   cells along its longest side; an OBJ's textures (.mtl maps) load after its picture is rendered.
+- The frigate under way (src/ship/frigateWorld.js): places do not follow her as they follow trains;
+  fire, damage and round shot hitting her are off while she moves; a broadside's splashes 300–560 m
+  out are recorded but not drawn; she yaws hard wearing in a beam sea (the boats tow her head round as
+  a stand-in); after rounding up with sails furled she keeps ~1 m/s of headway (0.4 m/s downwind in
+  node); seen from far off her hull rides high with the keel showing, the frozen hull drawing shows dark
+  gaps at ~280 m and her rigging sparkles.
 - The full test suite runs about 35–40 min; the tests that fail now and then are listed under
   *Verification* below.
 
