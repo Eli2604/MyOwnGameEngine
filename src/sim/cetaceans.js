@@ -185,25 +185,45 @@ export function layoutCetaceans(w, M, sp, cells, R) {
     }
     return null;
   };
+  // (where it is put: inside the box it roams, the water there deep enough; else null)
+  const within = (q, b, minDepth) => {
+    if (!q || (q.x >= b[0] && q.x <= b[2] && q.z >= b[1] && q.z <= b[3])) return q;
+    const x = clamp(q.x, b[0], b[2]), z = clamp(q.z, b[1], b[3]);
+    const c = seaAt(w, x, z);
+    return c && c.depth >= minDepth ? { x, z, c } : null;
+  };
+  const podBox = inWorld(w, box, 3);
   for (let k = 0; k < (sp.dolphins ?? 0); k++) {
     let q = deep.length ? deep[Math.floor(R() * deep.length)] : null;
-    if (!q && deepest) q = out(deepest.x, deepest.z, roam * 0.5);
+    if (!q && deepest) q = within(out(deepest.x, deepest.z, roam * 0.5), podBox, 3.2);
     if (!q) break;
     const n = sp.podSize > 0 ? sp.podSize : D.pod[0] + Math.floor(R() * (D.pod[1] - D.pod[0] + 1));
-    M.pods.push(makePod(n, [q.x, q.c.surface - 1.8, q.z], box, R));
+    M.pods.push(makePod(n, [q.x, q.c.surface - 1.8, q.z], podBox, R));
   }
   const Wh = SEA_SPECIES.whale;
   for (let k = 0; k < (sp.whales ?? 0); k++) {
     if (!deepest) break;
-    const q = out(deepest.x, deepest.z, roam * (0.7 + 0.3 * R())) ?? (deepest.c.depth >= Wh.minDepth ? deepest : null);
-    if (!q) break;
+    const q0 = out(deepest.x, deepest.z, roam * (0.7 + 0.3 * R()));
     const L = Wh.length * (0.92 + 0.14 * R());
+    // its roam box: the area's and twice its roam round it, inside the world by ~0.6 of its length
+    // (past the world's edge there is no bottom drawn: in ?scenario=reef it swam off to x ≈ −25)
+    const wb = inWorld(w, [box[0] - roam, box[1] - roam, box[2] + roam, box[3] + roam], 0.6 * L);
+    const q = within(q0, wb, Wh.minDepth) ?? (deepest.c.depth >= Wh.minDepth ? deepest : null);
+    if (!q) break;
     const y = q.c.surface - Math.min(4, q.c.depth * 0.4);
     M.whales.push({
       kind: 'whale', species: 'whale', p: [q.x, y, q.z], home: [q.x, y, q.z], vel: [0, 0, 0], yaw: R() * TAU, pitch: 0, roll: 0, len: L, kg: Wh.kg * (L / Wh.length) ** 3,
-      box: [box[0] - roam, box[1] - roam, box[2] + roam, box[3] + roam], mode: 'cruise', depth: 3, nextUp: 20 + R() * 60, blows: [], breaches: 0, seed: R(), ph: R() * TAU, amp: 1, arch: 0, pec: 0, pecSide: 1, radius: L * 0.12,
+      box: wb, mode: 'cruise', depth: 3, nextUp: 20 + R() * 60, blows: [], breaches: 0, seed: R(), ph: R() * TAU, amp: 1, arch: 0, pec: 0, pecSide: 1, radius: L * 0.12,
     });
   }
+}
+
+/** A roam box [x0, z0, x1, z1] cut to the world less a margin m round its edge (its middle, if the world is narrower). */
+export function inWorld(w, b, m) {
+  const [sx, , sz] = w.size;
+  const ax = Math.min(m, sx / 2), az = Math.min(m, sz / 2);
+  const x0 = Math.max(b[0], ax), x1 = Math.min(b[2], sx - ax), z0 = Math.max(b[1], az), z1 = Math.min(b[3], sz - az);
+  return [x0 <= x1 ? x0 : sx / 2, z0 <= z1 ? z0 : sz / 2, x0 <= x1 ? x1 : sx / 2, z0 <= z1 ? z1 : sz / 2];
 }
 
 /** A pod: one record (its centre, velocity, heading, mood) and its dolphins' slots, sizes and breathing. */
@@ -258,7 +278,17 @@ export function stepCetaceans(sim, dt, M, men, eyes) {
     if (busy || wh.lodN >= lodOf(Math.max(0, d - 60))) {
       const s = Math.min(wh.lodDt, 0.5);
       wh.lodDt = wh.lodN = 0;
+      const x0 = wh.p[0], z0 = wh.p[2];
       whaleStep(sim, wh, s, men, M);
+      // (its acts, a dive, a breach, carry it on a little past its box; no further than a third of
+      // its length: on past that it does not go, nor out of the world)
+      const B = wh.box, m = wh.len / 3;
+      if (B) {
+        const [sx, , sz] = w.size;
+        const lo0 = Math.max(B[0] - m, 1), hi0 = Math.min(B[2] + m, sx - 1), lo2 = Math.max(B[1] - m, 1), hi2 = Math.min(B[3] + m, sz - 1);
+        if ((wh.p[0] < lo0 && wh.p[0] < x0) || (wh.p[0] > hi0 && wh.p[0] > x0)) (wh.p[0] = x0), (wh.vel[0] = 0);
+        if ((wh.p[2] < lo2 && wh.p[2] < z0) || (wh.p[2] > hi2 && wh.p[2] > z0)) (wh.p[2] = z0), (wh.vel[2] = 0);
+      }
     }
   }
   tidyFx(w);
@@ -750,7 +780,9 @@ function whaleStep(sim, wh, dt, men, M) {
     return [g[0] + (dx / d) * k, g[1], g[2] + (dz / d) * k];
   };
   const swimTo = (g, speed, kk = 0.25, minD = Wh.minDepth) => {
-    steer(w, wh, away(g), speed, dt, kk, minD, L * 0.6);
+    // (wherever it goes, away from a boat too, inside its roam box: the world's water)
+    const a = away(g), B = wh.box;
+    steer(w, wh, [clamp(a[0], B[0], B[2]), a[1], clamp(a[2], B[1], B[3])], speed, dt, kk, minD, L * 0.6);
     const vh = Math.hypot(wh.vel[0], wh.vel[2]);
     wh.pitch += (clamp(-Math.atan2(wh.vel[1], Math.max(0.6, vh)), -0.35, 0.35) - wh.pitch) * Math.min(1, dt);
   };

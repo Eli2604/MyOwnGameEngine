@@ -416,3 +416,24 @@ test('the cost: a pod one record far off, its dolphins only near; a step and a f
   const dg = dolphinGeometry(), wg = whaleGeometry();
   assert.ok(dg.attributes.position.count < 4000 && wg.attributes.position.count < 6000, `${dg.attributes.position.count} and ${wg.attributes.position.count} vertices`);
 });
+
+test('the whale and the pod roam the world’s water, not past its edge into the void (?scenario=reef: the whale off at x ≈ −25)', () => {
+  const sim = sea({ dolphins: 1, whales: 1, podSize: 3 });
+  const w = sim.world;
+  const [sx, , sz] = w.size;
+  const wh = w.marine.whales[0];
+  const pod = w.marine.pods[0];
+  assert.ok(wh && pod);
+  const inside = (b, m) => b[0] >= m - 1e-9 && b[1] >= m - 1e-9 && b[2] <= sx - m + 1e-9 && b[3] <= sz - m + 1e-9;
+  assert.ok(inside(wh.box, 0.5 * wh.len), `the whale's box ${wh.box.map((v) => v.toFixed(1))} in the ${sx}×${sz} world`);
+  assert.ok(inside(pod.box, 2), `the pod's box ${pod.box.map((v) => v.toFixed(1))}`);
+  let lo = Infinity, hi = -Infinity, zlo = Infinity, zhi = -Infinity;
+  run(sim, 600, 0.2, () => {
+    lo = Math.min(lo, wh.p[0]);
+    hi = Math.max(hi, wh.p[0]);
+    zlo = Math.min(zlo, wh.p[2]);
+    zhi = Math.max(zhi, wh.p[2]);
+  });
+  // (its middle at least a few metres in: a breach or a breath carries it on a little past its box)
+  assert.ok(lo > 3 && hi < sx - 3 && zlo > 3 && zhi < sz - 3, `the whale over x ${lo.toFixed(1)}…${hi.toFixed(1)}, z ${zlo.toFixed(1)}…${zhi.toFixed(1)}`);
+});
