@@ -79,6 +79,7 @@ const CSS = `
   --display:"Barlow Condensed","Arial Narrow",sans-serif; --body:"Barlow",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
   color-scheme:dark;position:fixed;inset:0;z-index:30;overflow:hidden;background:var(--sky);color:var(--ink);font-family:var(--body);font-size:16px;line-height:normal;text-align:left}
 .rigst[hidden],.rigst [hidden]{display:none!important}
+.rigst .panel.under{visibility:hidden}
 .rigst .stage{position:absolute;inset:0}
 .rigst .stage canvas{display:block;width:100%;height:100%;touch-action:none}
 .rigst .panel{position:absolute;left:max(16px,env(safe-area-inset-left,0px));top:calc(16px + env(safe-area-inset-top,0px));
@@ -1138,13 +1139,16 @@ export function mountRig(root, opts = {}) {
    */
   // eslint-disable-next-line no-var
   var viewShift = 0, skillsOv = null, animsOv = null;
+  // (the side panel goes while one is open: the overlay is over it, and what of it showed round or through the overlay's edge was only clutter)
   const docked = (onClose) => ({
     onOpen: (ov) => {
       viewShift = ov.panel.getBoundingClientRect().right;
+      $('panel').classList.add('under');
       resize();
     },
     onClose: () => {
       viewShift = 0;
+      $('panel').classList.remove('under');
       resize();
       onClose();
     },

@@ -4,7 +4,8 @@
  * a click beside it closes it. openOverlay({ title, subtitle, mount(body, close), onClose, wide, dock })
  * → { close, body, panel }. dock 'left': down the left of the view, nothing over the rest (no
  * dimming, the view keeps the mouse: the Rig's figure stays in sight beside it, live, and can be
- * turned round); only the ✕ or Esc close it then.
+ * turned round); only the ✕ or Esc close it then. Its panel is opaque: nothing under it (the Rig's
+ * side panel, the view) shows through.
  */
 let current = null;
 
@@ -60,7 +61,7 @@ if (typeof document !== 'undefined' && !document.getElementById('ov-style')) {
   st.id = 'ov-style';
   st.textContent = `
 .ov-back { position: fixed; inset: 0; z-index: 60; background: rgba(6, 8, 10, 0.5); display: flex; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
-.ov-panel { width: min(980px, calc(100vw - 32px)); height: min(760px, calc(100vh - 32px)); display: flex; flex-direction: column; background: rgba(22, 24, 28, 0.97); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; color: #e8e8e8; font: 14px/1.45 system-ui, sans-serif; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
+.ov-panel { width: min(980px, calc(100vw - 32px)); height: min(760px, calc(100vh - 32px)); display: flex; flex-direction: column; background: rgb(22, 24, 28); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; color: #e8e8e8; font: 14px/1.45 system-ui, sans-serif; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5); }
 .ov-panel.wide { width: min(1240px, calc(100vw - 32px)); }
 .ov-head { display: flex; align-items: baseline; gap: 12px; padding: 14px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 .ov-head h2 { margin: 0; font-size: 18px; }
@@ -86,11 +87,12 @@ if (typeof document !== 'undefined' && !document.getElementById('ov-style')) {
 .ov-btn { padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.06); color: #eee; font: inherit; cursor: pointer; margin: 4px 6px 4px 0; }
 .ov-btn.main { background: #e8673a; border-color: #e8673a; color: #fff; }
 .ov-back.dock { background: none; backdrop-filter: none; pointer-events: none; justify-content: flex-start; align-items: stretch; padding: 16px; }
-.ov-panel.dock { pointer-events: auto; width: min(760px, 58vw); height: auto; }
+.ov-panel.dock { pointer-events: auto; width: min(760px, 58vw); height: auto; isolation: isolate; }
 .ov-card:disabled { cursor: not-allowed; }
 .ov-card.off:hover { border-color: rgba(255, 255, 255, 0.12); }
 .ov-sum { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 13px; margin: 6px 0 10px; }
 .ov-sum b { color: #e8673a; font-weight: 600; }
+.ov-sum .t { grid-column: 1 / -1; font-weight: 600; margin-bottom: 2px; }
 @media (max-width: 600px) { .ov-panel { height: calc(100vh - 16px); } .ov-panel.dock { width: calc(100vw - 32px); } }
 `;
   document.head.append(st);

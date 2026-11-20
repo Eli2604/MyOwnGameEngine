@@ -227,6 +227,41 @@ test('placed in a discipline that is there, and in a new one; learnt: played; no
   assert.equal(MELEE.c_palmStrike, undefined);
 });
 
+test('the skill tree crowded: six new disciplines, the 22 Ship clips in one of them; nothing on anything, the frame grows', async () => {
+  const { customClipDefs } = await import('../src/ship/crewClips.js');
+  const { assertTreeClear } = await import('./treeCheck.js');
+  const clips = {};
+  customClipDefs().forEach((d, i, D) => (clips[d.id] = { ...d, skill: { discipline: 'd_seamanship', node: d.id, label: d.label, tier: 1 + (i % 4), requires: i % 4 ? [D[i - 1].id] : [] } }));
+  const more = (disc, n) => {
+    for (let i = 0; i < n; i++) {
+      const c = newClip({ name: `${disc} move ${i}`, group: disc });
+      c.skill = { discipline: 'd_' + disc, tier: 1 + (i % 2), requires: [] };
+      clips[c.id] = c;
+    }
+  };
+  more('juggling', 8);
+  more('falconry', 2);
+  more('signals', 5);
+  more('capoeira', 3);
+  const disciplines = Object.fromEntries(['seamanship', 'juggling', 'falconry', 'signals', 'capoeira', 'dance'].map((k) => ['d_' + k, { label: k[0].toUpperCase() + k.slice(1) }]));
+  installCustom({ clips, disciplines });
+  try {
+    assert.equal(Object.keys(DISCIPLINES.d_seamanship.nodes).length, 22);
+    for (const size of [360, 680]) {
+      assertTreeClear(layoutTree(null, size), `closed ${size}`);
+      for (const key of DISCIPLINE_KEYS) {
+        const L = layoutTree(key, size);
+        assert.equal(L.nodes.length, Object.keys(DISCIPLINES[key].nodes).length);
+        assertTreeClear(L, `${key} ${size}`);
+      }
+    }
+    const L = layoutTree('d_seamanship', 680);
+    assert.ok(L.view.w > 680 || L.view.h > 680, 'grown outward to take them in');
+  } finally {
+    installCustom({ clips: {} });
+  }
+});
+
 test('round-trip: the library through export and import, with the agents; kept in the browser', () => {
   const c = newClip({ name: 'Salute', group: 'Signals and radio', length: 1.5 });
   setKey((c.bones.upperArmR = { amp: 1, keys: [] }).keys, 0.5, [-1.2, 0, 0.4]);
