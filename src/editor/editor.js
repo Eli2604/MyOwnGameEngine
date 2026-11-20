@@ -53,6 +53,8 @@ export const GROUPS = [
   ['Characters', ['squad', 'enemy', 'dragon']],
   ['Fire & fuel', ['woodPile', 'candle', 'candelabra', 'torch', 'burner', 'metalBar', 'gasCylinder']],
   ['Vehicles', ['car', 'motorcycle', 'helicopter', 'rowBoat', 'motorBoat', 'sailBoat', 'canoe']],
+  // boats on voyages from harbour to harbour, and what their crews find ashore (models/voyage.js, src/voyage/)
+  ['Voyages', ['voyage', 'tavern', 'campSite']],
   ['Furniture & props', ['couch', 'livingRoom', 'sideTable', 'teaCup', 'clothesline', 'statue', 'scannedProp', 'spiderWeb']],
   ['Nature', ['tree', 'grass', 'hedge', 'volcano', 'terrain', 'beach']],
   // every kind of tree as an object of its own (models/treeObjects.js: oak, willow, pine, birch, ...)

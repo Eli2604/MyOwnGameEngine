@@ -18,6 +18,7 @@ import { stepSand } from './sand.js';
 import { stepOccupants } from './occupants.js';
 import { stepDogs } from './dogs.js';
 import { stepBoatPatrols } from './boatPatrol.js';
+import { stepVoyages } from '../voyage/voyages.js';
 import { stepAnimals } from './animals.js';
 import { stepSea } from './seaLife.js';
 import { wiredAt, wireAcross } from './wire.js';
@@ -367,6 +368,7 @@ export class Simulation {
     stepWater(this, dt);
     stepFlood(this, dt);
     if (w.floats?.some((f) => f.patrol)) stepBoatPatrols(this, dt); // a boat on patrol: its helmsman takes it round its route (sim/boatPatrol.js)
+    if (w.voyages || w.voyageSpecs || w.voyageSpots) stepVoyages(this, dt); // boats on voyages from harbour to harbour, their crews ashore (src/voyage/voyages.js)
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
     if (w.floats?.length) stepHullSpray(this, dt); // the waves on their sides, their bow's spray, slams, wake, oars (sim/hullSpray.js)
     stepFrigates(this, dt); // the frigate: her hull on the waves, her sails, anchors and guns (src/ship/frigateWorld.js)

@@ -8,6 +8,7 @@ import { MODELS, resolveParams } from './index.js';
 import { waterSurfaceAt } from '../sim/stirrers.js';
 import { resolveTree, rotationMatrix } from './composite.js';
 import { placeSmithy } from '../sim/smithy.js';
+import { spotToWorld, voyageToWorld } from '../voyage/spots.js';
 
 /**
  * Primitive shapes, defined in a model's local frame (metres, y up, origin at
@@ -438,6 +439,9 @@ export function placeObject(world, obj, ownerIndex = -1) {
       if (bed) (world.beds ??= []).push((P.bedSpot = bed));
     }
   }
+  // voyages (models/voyage.js, src/voyage/): a voyage's stops, a camp site's, a tavern's spots
+  for (const v of built.voyages ?? []) (world.voyageSpecs ??= []).push({ ...voyageToWorld(v, toWorld, rot), owner: ownerIndex });
+  for (const sp of built.voyageSpots ?? []) (world.voyageSpots ??= []).push({ ...spotToWorld(sp, toWorld, dirToWorld), owner: ownerIndex });
   // seats (a chair's, a couch's: sim/acts.js): where one sits, which way he faces
   for (const st of built.seats ?? []) (world.seats ??= []).push({ p: toWorld(...st.p), facing: dirToWorld(st.facing), owner: ownerIndex, by: null });
   if (built.lamp) (world.lamps ??= []).push({ ...built.lamp, p: toWorld(...built.lamp.p), dir: dirToWorld(built.lamp.dir), owner: ownerIndex, on: false });
