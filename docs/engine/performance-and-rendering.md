@@ -311,8 +311,8 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
     world's ground under it, a map of its columns' tops; gone above the bank's height), broken by
     slow drifting noise; `fogSteps` steps (12 ultra, 8 high, 6 medium, 4 low). **Off for now**
     (`GROUND_FOG.on`): in the last captures on high (the ambient occlusion on, the pass blending
-    over the frame) the great forest drew dark and fogged all over, not yet understood; until it
-    is, the points below are drawn. It fades with depth and height and
+    over the frame) the great forest drew dark and fogged all over (with it off the frame is as it
+    was: the fault is in the pass); until it is mended, the points below are drawn. It fades with depth and height and
     closes round you as you walk in (the scene's fog round the eye is no longer thickened then).
     With it on, the points it was (cut off flat by the ground and the trunks: a white wall, a
     smear) are drawn only without the post-processing (lowest).
@@ -559,6 +559,9 @@ light 7500 strong) and washed the street out white. A blast's flash scales with 
 Close by it is held again: at the fire's own size (its spread, at least 1.5 m) its light is at most
 `FIRE_NEAR` (1.5) × the daylight (by night the dark's floor of it). A point light at a small fire's
 middle put many times the daylight on what was within a metre of it: a charred trunk's few hot
-voxels washed the trunk, the ground round it and, through the bloom, the view out white. The bloom
+voxels lit the trunk and the ground round it many times the daylight (the light now 9 where it was
+150). The white cloud over the view there is not the light, though: it stays with the light held, and
+is the smoke particles' white steam over the hot patch in the humid river air (render/smoke.js;
+open, docs/TODO.md). The bloom
 takes only what is over its threshold (a soft knee), each pixel's share clamped (render/post.js
 `BLOOM_CLAMP`, 4).

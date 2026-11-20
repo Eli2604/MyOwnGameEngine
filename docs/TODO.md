@@ -45,8 +45,10 @@ From [PLAN3](plans/PLAN3.md):
   fogged all over (the pass blends over the frame there; with it off the points are drawn, the
   white smear as before); terraces of 3 or more voxels still show a
   rounded step (the relaxing reaches 1.25 voxels); the trunks' shaded sides are dark under the
-  canopy; a big fire (~19 MW after 30 s) fills the view with its smoke, which is now lit by the
-  fire's held light (dark) where it was washed white; the pine and needle-litter textures read as
+  canopy; a few hot voxels (a charred trunk at ~800 °C) still put a white cloud over the view: not
+  the fire's light (held now: 9 where it was 150) but the smoke particles' white steam over the hot
+  patch in the humid river air (render/smoke.js: a cap on the condensed steam's thickness was not
+  enough); the pine and needle-litter textures read as
   smears past ~10 m; the PBR bake compiles for 60–240 s at load on this integrated GPU (all 39
   layers, two passes each).
   [PLAN3 phase AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)

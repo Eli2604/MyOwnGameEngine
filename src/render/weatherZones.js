@@ -19,9 +19,9 @@ import { zoneWeight } from '../sim/weatherZones.js';
  */
 export const GROUND_FOG_ZONES = 4;
 /**
- * The volume on or off (off: the points, as before). OFF for now: on the high qualities (the ambient
- * occlusion on, the pass blending over the frame) the great forest drew dark and fogged all over in
- * the last captures, not yet understood; the pass and its test stay for the next round (docs/TODO.md).
+ * The volume on or off (off: the points, as before). OFF for now: with it on, on high (the ambient
+ * occlusion on, the pass blending over the frame) the great forest drew dark and fogged all over; with
+ * it off the frame is as it was (checked in the browser), so the fault is in the pass; the pass and its test stay for the next round (docs/TODO.md).
  */
 export const GROUND_FOG = { on: false };
 
