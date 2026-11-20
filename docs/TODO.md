@@ -99,6 +99,9 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   (whitecaps cover ~10% at sea), each dumping 0.5–2 m³ aboard, so a launch lying beam-on goes over in
   13–65 s; the rowBoatHull floor is flat (no deadrise), so water aboard spreads with a wide free surface;
   in the browser the motor launch near the breakwater takes green water within its first seconds.
+  In the page the moored launch swamps at wind 20 (5.5 m³ aboard, 65° by 57 s) while node on the same
+  drawn ocean keeps it near 19°, and the motor launch rolls to 38° at wind 12 against 23–27° in node: the
+  page still differs (hull-spray green water on the view's clock, or the 0.02–0.1 s frame steps).
 - The full test suite runs about 35–40 min; the tests that fail now and then are listed under
   *Verification* below.
 
