@@ -14,6 +14,24 @@ const GROUND = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'cobbles',
 const SHARP_OF_MAT = Float32Array.from(PBR_OF_MAT, (k) => PBR_LAYERS[k].sharp);
 const TINT_W = Float32Array.from(PBR_OF_MAT, (k) => PBR_LAYERS[k].tintWeight);
 const GROUND_MAT = Uint8Array.from(PBR_OF_MAT, (k) => (GROUND.has(PBR_LAYERS[k].name) ? 1 : 0));
+const L_CONCRETE = PBR.concrete, L_ASPHALT = PBR.asphalt, L_PAVING = PBR.paving, L_SOIL = PBR.soil, L_GRASS = PBR.grass;
+
+/**
+ * The layer of a surface by what it is laid as (the streets have no materials of their
+ * own: models/cityStreets.js lays its carriageways and pavements as concrete, by colour): dark
+ * (a road, a car park): asphalt; pale and warm, lying flat at the street's level (a pavement, a
+ * platform, a forecourt): paving slabs; else concrete (walls, slabs, roofs). Soil coloured green
+ * (the city's lawns in its blocks) as grass. layer: the material's own; tint: the voxel's colour
+ * (0..255), up: the surface's normal's y, above: metres over the ground under it.
+ */
+export function streetLayer(layer, r, g, b, up, above) {
+  if (layer === L_SOIL) return g > r * 1.08 && g > b * 1.35 ? L_GRASS : L_SOIL;
+  if (layer !== L_CONCRETE) return layer;
+  const lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
+  if (lum < 0.3) return L_ASPHALT;
+  if (up > 0.7 && above < 1.6 && b < r * 0.95 && lum < 0.75) return L_PAVING;
+  return L_CONCRETE;
+}
 
 /**
  * The voxel world drawn as smooth, textured surfaces (Graphics › World surface: smooth). The
@@ -138,9 +156,9 @@ export class WorldSurface {
     const w = this.world;
     const { nx, ny, nz, mat, flags } = w;
     let hsh = (2166136261 ^ this.cutZ ^ (ch.lod << 20)) >>> 0;
-    const xa = Math.max(0, ch.x * C - 3), xb = Math.min(nx - 1, ch.x * C + C + 3);
-    const ya = Math.max(0, ch.y * C - 3), yb = Math.min(ny - 1, ch.y * C + C + 3);
-    const za = Math.max(0, ch.z * C - 3), zb = Math.min(nz - 1, Math.min(this.cutZ - 1, ch.z * C + C + 3));
+    const xa = Math.max(0, ch.x * C - 5), xb = Math.min(nx - 1, ch.x * C + C + 5);
+    const ya = Math.max(0, ch.y * C - 5), yb = Math.min(ny - 1, ch.y * C + C + 5);
+    const za = Math.max(0, ch.z * C - 5), zb = Math.min(nz - 1, Math.min(this.cutZ - 1, ch.z * C + C + 5));
     for (let z = za; z <= zb; z++)
       for (let y = ya; y <= yb; y++) {
         let i = xa + nx * (y + ny * z);
@@ -304,6 +322,17 @@ export class WorldSurface {
         const gt = this.groundTop[Math.max(0, Math.min(nx - 1, Math.floor(gx))) + nx * Math.max(0, Math.min(nz - 1, Math.floor(gz)))];
         lay[v] = floorLayer(FC, L, gx, gz, m.pos[v * 3 + 1] > (gt + 1) * w.h - 0.6);
       }
+    }
+    // concrete laid as a street: asphalt, paving; a lawn's soil: grass (streetLayer; the voxel under the surface there)
+    const T = w.tint;
+    for (let v = 0; v < nv; v++) {
+      if (lay[v] !== L_CONCRETE && lay[v] !== L_SOIL) continue;
+      const nxv = m.nrm[v * 3], nyv = m.nrm[v * 3 + 1], nzv = m.nrm[v * 3 + 2];
+      const ix = Math.floor(m.pos[v * 3] / w.h - nxv * 0.5), iy = Math.floor(m.pos[v * 3 + 1] / w.h - nyv * 0.5), iz = Math.floor(m.pos[v * 3 + 2] / w.h - nzv * 0.5);
+      if (ix < 0 || iy < 0 || iz < 0 || ix >= nx || iy >= w.ny || iz >= nz) continue;
+      const i = ix + nx * (iy + w.ny * iz);
+      if (!w.mat[i] || PBR_OF_MAT[w.mat[i]] !== lay[v]) continue;
+      lay[v] = streetLayer(lay[v], T[i * 3], T[i * 3 + 1], T[i * 3 + 2], nyv, above[v]);
     }
     const ids = new Float32Array(e.count * 3);
     for (let t = 0; t < e.count; t += 3) for (let q = 0; q < 3; q++) ids[t * 3 + q] = ids[t * 3 + 3 + q] = ids[t * 3 + 6 + q] = lay[e.vert[t + q]];
