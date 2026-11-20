@@ -756,6 +756,9 @@ export class Kraken {
         if (this.approach === 'surface') {
           // at the surface, head and arms first: its mantle awash behind it, seen coming
           goal[1] = surfY - 0.04 * S;
+          // (she lies between it and where it wants to be: down and under her keel)
+          const q = T.toShip(this.p, _a);
+          if (q[2] * this.side < T.beam / 2 + 0.2 * S && Math.abs(q[0] - (T.x0 + T.x1) / 2) < (T.x1 - T.x0) / 2 + 0.6 * S && d < 4 * S) goal[1] = this.level - 0.85 * S;
           if (d > 1) {
             const hx = (goal[0] - this.p[0]) / d, hz = (goal[2] - this.p[2]) / d;
             wantA = [-hx * 0.95, 0.3, -hz * 0.95];

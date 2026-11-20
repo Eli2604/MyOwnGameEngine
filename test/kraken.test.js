@@ -340,3 +340,27 @@ test('at night in a gale, a ship with way on (krakenStorm): overhauled, seized, 
   assert.ok(at.draggedUnder.t - at.seized.t < 90);
   assert.ok(ok);
 });
+
+test("coming at the surface (approach: 'surface'): seen from afar, the ship flees, it overhauls her and takes her on the side asked", () => {
+  const sim = scene((sc) => (sc.objects[2].params.attack = 'none'));
+  const w = sim.world;
+  const K = w.krakens[0], F = w.frigates[0];
+  K.p[0] = 30;
+  K.p[2] = 700;
+  K.home = [30, 700];
+  K.attack(F, { approach: 'surface', side: 'starboard' });
+  let seen = 0, seized = false, fled = false;
+  K.on('seized', () => (seized = true));
+  for (let k = 0; k < 700 && !seized; k++) {
+    sim.step(sim.dt);
+    const b = F.ship.body;
+    if (K.state === 'stalk' && K.visible && Math.hypot(K.p[0] - b.X, K.p[2] - b.Z) > 100) seen++;
+    fled ||= !!F.fleeing;
+  }
+  assert.ok(seen > 20, `seen coming for ${(seen * sim.dt).toFixed(0)} s`);
+  assert.ok(fled, 'she flees it');
+  assert.ok(seized, 'overhauled and seized');
+  assert.equal(K.side, -1);
+  assert.ok(F.ship.toShip(K.p)[2] < -6, 'on her starboard side (her frame: −z)');
+  assert.ok(finite(K));
+});

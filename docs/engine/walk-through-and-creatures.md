@@ -532,7 +532,8 @@ the whale's blows, its fluke-up dive, its breach, its pec and tail slaps, clear 
 
 A gigantic octopus that lurks deep, comes up beside a ship, takes her in its arms, crushes her
 and drags her under (sim/kraken.js, render/kraken.js, models/kraken.js; `?scenario=kraken`: the
-open sea, one frigate, the kraken under her). A mantle 30 m long (`size`), a head with two big
+open sea, one frigate, the kraken under her; `?scenario=krakenStorm`: the same at night in a gale,
+the ship a pirate making 4–5 m/s). A mantle 30 m long (`size`), a head with two big
 eyes, eight arms of 63 m (2.1 mantles: over a frigate's deck and round her hull, or up to her
 tops), 1.8 m thick at the root.
 
@@ -562,11 +563,12 @@ down the far side, under the keel and up again, and on round her as far as the a
 (`hullLoop`); for a mast, over the rail to it and round it in a coil climbing it (`mastCoil`). The
 arm lays itself along the path from its root on: a front runs out at 11 m/s, but only as fast as
 the arm gets there; ahead of the front the arm rears up (out of the sea and over her before it
-comes down across her deck). A point that has come to its place on her **grips** (its suckers):
+comes down across her deck). The muscle works in her frame (a ship with way on carries the arm's
+points along: one making 5 m/s in a gale is taken as one hove to). A point that has come to its place on her **grips** (its suckers):
 held to her frame from then on, pressed in as the arm squeezes. Between the socket and the first
 grip the arm is free: it stretches and shortens with the distance and **pulls**, a spring to the
 length it wants (reeled in at 1.4 m/s to heel her or drag her), up to the muscle's force (2 MN:
-~10 m² of muscle at 0.2 MPa; 0.36 MN on a mast, which heels her ~25° and would break it at more;
+~10 m² of muscle at 0.2 MPa; 0.55 MN on a mast, which heels her ~25° and would break it at more;
 5 MN bearing down with its whole bulk). The pull is on the ship where the arm bears on her (a loop
 on her middle there, a coil on her mast: `Frigate.impulse` on her hull's body; a boat: its body's
 rates) and back on the kraken's body; its head bears on her side where they touch.
@@ -620,6 +622,7 @@ and her captain flees (src/ship/battle.js, src/ship/tactics.js `flee`).
 import { spawnKraken } from './sim/kraken.js';
 const K = spawnKraken(world, { at: [x, z], depth: 60, size: 30, roam: 80, seed: 7 });
 K.attack(ship, { side: 'port' | 'starboard', approach: 'deep' | 'surface' }); // a frigate (of world.frigates) or a boat (of world.floats)
+// (side: hers, as src/ship/battle.js has it: 'port' her frame's +z)
 K.rise();        // up to the surface where it is (or beside its target)
 K.submerge();    // let go of everything, down
 K.flinch(severity, at, why);
