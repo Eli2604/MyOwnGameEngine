@@ -195,6 +195,10 @@ export class CrewDrawing {
     const fig = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
     fig.autoFlash = false;
     fig.setArmour?.(false);
+    // (none of the soldier's kit on a seaman: the knife's sheath on his thigh, the flash-bang on his belt)
+    for (const o of fig.bones.thighR.children) if (!o.isBone) o.visible = false;
+    fig.kitFlags = { ...(fig.kitFlags ?? {}), flash: false };
+    if (fig.flashBelt) fig.flashBelt.visible = false;
     const k = m.look;
     fig.setLooks({ skin: k.skin, hair: k.hat === 'none' ? k.hair : 'none', hairColour: k.hairColour });
     fig.setOutfit({ id: 'sailor', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, kerchief: k.kerchief, hat: k.hat, skin: k.skin, barefoot: k.barefoot });
