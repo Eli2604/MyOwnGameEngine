@@ -376,6 +376,8 @@ export class Frigate {
       // a tow (her boats, a warp): a force at a point of her
       if (this.tow) addAt(body, this.H, this.tow.at, this.tow.F, F, T);
       for (const ld of this.loads) addAt(body, this.H, ld.at, ld.F, F, T);
+      // (ropes and a fouled stem to another ship: src/ship/tactics.js stepLinks)
+      for (const ld of this.extra ?? []) addAt(body, this.H, ld.at, ld.F, F, T);
       const pw = [Wd.x, Wd.y, 0];
       const va = this.apparent(pw);
       const half = 0.5 * RHO_AIR * Wd.cd;

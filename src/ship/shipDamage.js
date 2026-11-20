@@ -39,8 +39,102 @@ export const DAMAGE = {
 const G = 9.81;
 const MASTS = { fore: 15.5, main: 1, mizzen: -14 };
 
+/** Her damage (kept on her ship, `ship.damage`, F.damage the same object): F or the ship. */
 export function damageOf(F) {
-  return (F.damage ??= { hits: 0, hull: 1, rig: 1, water: 0, leaks: [], down: 0, dead: 0, masts: { fore: 0, main: 0, mizzen: 0 }, lines: 0, rigHits: 0, sunk: false });
+  const s = F.ship ?? F;
+  const D = (s.damage ??= { hits: 0, hull: 1, rig: 1, water: 0, leaks: [], down: 0, dead: 0, masts: { fore: 0, main: 0, mizzen: 0 }, lines: 0, rigHits: 0, sunk: false });
+  if (F.ship) F.damage = D;
+  return D;
+}
+
+/**
+ * Her damage part by part (for a shipyard: what to mend): { hull (soundness 0..1), holes (n, and
+ * their places in her frame), water (m³), sails { id: torn 0..1 }, masts { id: { hits, lost } },
+ * lines (parted), sunk }.
+ */
+export function damageState(x) {
+  const s = x.ship ?? x;
+  const D = damageOf(x);
+  return {
+    hull: D.hull,
+    holes: D.leaks.length,
+    holeAt: D.leaks.map((L) => L.q.slice()),
+    water: D.water,
+    sails: Object.fromEntries(Object.values(s.sails).map((q) => [q.id, q.lost ? 1 : q.torn ?? 0])),
+    masts: Object.fromEntries(Object.keys(D.masts).map((id) => [id, { hits: D.masts[id], lost: !!s.mastLost?.[id] }])),
+    lines: D.lines,
+    sunk: D.sunk,
+  };
+}
+
+/**
+ * Mend her (a shipyard's builders, or her own carpenter): part and how much of it.
+ *  - 'hull': amount of soundness back (0..1), and as many holes plugged as amount × 10 (rounded up)
+ *  - 'holes': amount holes plugged (the lowest first)
+ *  - 'water': amount m³ pumped out
+ *  - 'sails': amount taken off every sail's tear (a new suit: 1)
+ *  - 'masts': a mast id stepped again ('fore' | 'main' | 'mizzen'; amount true or the id), its yards
+ *    and sails back (furled), its strikes cleared; amount a number: that many lost masts, fore first
+ *  - 'lines': amount parted lines spliced or rove anew
+ * Returns her damageState after it.
+ */
+export function repair(x, part, amount = 1) {
+  const s = x.ship ?? x;
+  const D = damageOf(x);
+  const n = (v) => Math.max(0, Number(v) || 0);
+  switch (part) {
+    case 'hull':
+      D.hull = Math.min(1, D.hull + n(amount));
+      plug(D, Math.ceil(n(amount) * 10));
+      break;
+    case 'holes':
+      plug(D, Math.round(n(amount)));
+      break;
+    case 'water':
+      D.water = Math.max(0, D.water - n(amount));
+      break;
+    case 'sails':
+      for (const q of Object.values(s.sails)) if (!q.lost) q.torn = Math.max(0, (q.torn ?? 0) - n(amount));
+      break;
+    case 'masts': {
+      const ids = typeof amount === 'string' ? [amount] : Object.keys(D.masts).filter((id) => s.mastLost?.[id]).slice(0, amount === true ? 3 : Math.round(n(amount)));
+      for (const id of ids) {
+        if (s.mastLost) s.mastLost[id] = false;
+        D.masts[id] = 0;
+        for (const q of Object.values(s.sails)) if (q.def.mast === id) (q.lost = false), (q.torn = 0);
+      }
+      break;
+    }
+    case 'lines':
+      D.lines = Math.max(0, D.lines - Math.round(n(amount)));
+      break;
+    default:
+      throw new Error(`repair: no such part: ${part}`);
+  }
+  if (!D.leaks.length) {
+    s.loads = D.water > 0 ? s.loads : [];
+    D.inflow = 0;
+  }
+  if (D.sunk && D.water < DAMAGE.founder * 0.5 && D.hull > 0.3) D.sunk = false;
+  rigHealth(x);
+  return damageState(x);
+}
+function plug(D, k) {
+  D.leaks.sort((a, b) => a.q[1] - b.q[1]);
+  D.leaks.splice(0, Math.min(k, D.leaks.length));
+}
+
+/**
+ * A blow on her hull from another ship (a ram: src/ship/tactics.js): E J at q (her frame); under or
+ * near her waterline a breach (area A m²: a stem stove into her side opens far more than a ball).
+ */
+export function hullRammed(sim, F, q, E, A = 0.25) {
+  const D = damageOf(F);
+  D.hits++;
+  D.hull = Math.max(0, D.hull - E / DAMAGE.sinkE);
+  if (q[1] < DAMAGE.wash + 0.6) D.leaks.push({ q: q.slice(), A });
+  rigHealth(F);
+  return D;
 }
 
 /** A random of the ship's (repeatable in tests: seeded per ship). */
@@ -139,7 +233,7 @@ export function rigStruck(sim, F, a, b) {
 
 function rigHealth(F) {
   const D = damageOf(F);
-  const all = Object.values(F.ship.sails);
+  const all = Object.values((F.ship ?? F).sails);
   const lost = all.reduce((a, q) => a + (q.lost ? 1 : q.torn ?? 0), 0);
   D.rig = Math.max(0, 1 - lost / all.length - 0.004 * D.lines);
   return D.rig;
@@ -148,7 +242,8 @@ function rigHealth(F) {
 /** The sea through her holes, the pumps, the water's weight on her (a load low in her hold, towards them). */
 export function stepDamage(sim, F, dt) {
   const D = F.damage;
-  if (!D || !D.leaks.length || D.sunk) return;
+  if (!D || !D.leaks.length || D.down === 'gone') return;
+  if (D.sunk) return sinking(sim, F, dt);
   const s = F.ship;
   const level = F.level ?? s.level;
   let inflow = 0, cx = 0, cz = 0;
@@ -161,7 +256,7 @@ export function stepDamage(sim, F, dt) {
   }
   // (the pumps: manned while she has men standing)
   const able = F.crew ? F.crew.men.filter((m) => !m.dead && !m.hurt?.lasting).length : 0;
-  const pump = able > 8 ? DAMAGE.pump : 0;
+  const pump = able > 8 && !F.abandoned ? DAMAGE.pump : 0;
   D.water = Math.max(0, D.water + (inflow - (D.water > 0 ? pump : 0)) * dt);
   D.inflow = inflow;
   const n = D.leaks.length;
@@ -169,6 +264,38 @@ export function stepDamage(sim, F, dt) {
   s.loads = W > 0 ? [{ at: [cx / n * 0.5, -3.6, (cz / n) * 0.35], F: [0, -W, 0] }] : [];
   if (D.water > DAMAGE.founder && !D.sunk) {
     D.sunk = true;
+    D.sinkT = 0;
     sim?.world?.events?.push({ type: 'frigate', time: sim.world.time ?? 0, name: 'the frigate founders' });
+  }
+}
+
+/**
+ * Foundered: her ports and hatches go under one after another and the sea pours in through them
+ * (over 520 m³ she is low enough: ~3 m³/s more each second her gun deck's ports are under), until
+ * she holds more than she displaces and goes down, by the head or the stern as the water runs; on the
+ * bottom (or 60 m down, out of sight) she lies still: no more steps (F.wreck).
+ */
+function sinking(sim, F, dt) {
+  const D = F.damage;
+  const s = F.ship;
+  D.sinkT = (D.sinkT ?? 0) + dt;
+  const level = F.level ?? s.level;
+  // (the gun deck's ports: under the sea, the water floods in; the decks awash, faster)
+  let flood = 0;
+  for (const q of [[12, 1.6, 5.6], [-12, 1.6, 5.6], [12, 1.6, -5.6], [-12, 1.6, -5.6], [0, 3.8, 0]]) if (s.toWorld(q)[1] < level) flood += 0.9;
+  const inflow = (D.inflow ?? 0) + flood + 0.4;
+  D.water += inflow * dt;
+  const M = s.H.M / 1025; // m³ she displaces at her waterline
+  const W = D.water * 1025 * G;
+  // (the water runs to her low end: she goes down by the head or the stern)
+  const end = D.leaks.reduce((a, L) => a + L.q[0], 0) / Math.max(1, D.leaks.length);
+  s.loads = [{ at: [Math.max(-14, Math.min(14, end * 0.8)), -3.0, 0], F: [0, -W, 0] }];
+  const keel = s.toWorld([0, -5.4, 0])[1];
+  const floor = F.floor ? F.floor(s.body.X, s.body.Z) : level - 30;
+  if ((keel < floor + 0.2 || keel < level - 60 || D.water > 2.5 * M) && !F.wreck) {
+    F.wreck = { t: sim?.world?.time ?? 0, at: keel };
+    s.body.vx = s.body.vy = s.body.vz = 0;
+    s.body.wr = s.body.wy = s.body.wp = 0;
+    sim?.world?.events?.push({ type: 'frigate', time: sim.world.time ?? 0, name: 'the frigate goes down' });
   }
 }

@@ -1,0 +1,628 @@
+import { KEEL_Y, KEEL_DEPTH, railY, halfBreadth, stemX, DECK_Y, BREAKS } from './frigateLayout.js';
+import { pointVelocity } from './hullDynamics.js';
+import { damageOf, hullRammed, DAMAGE } from './shipDamage.js';
+import { swimAbility } from '../ai/swim.js';
+import { pickMelee, startMelee, resolveMelee, applyMelee, stepKnocked, defendAgainst, MELEE } from '../ai/melee.js';
+import { headToWind } from './frigatePilot.js';
+
+/**
+ * A captain's tactics beyond the gunnery (src/ship/battle.js calls these): what to do when she is
+ * beaten, ramming, grapnels and boarding, abandoning ship. Pure logic, cheap: a few numbers a ship
+ * and the men's places.
+ *
+ *  - beaten (`chooseWhenBeaten`): a weighted choice between running (her rig still drawing, his no
+ *    better, the wind free, the shore near), abandoning her (sinking: the water aboard and coming
+ *    in against her pumps) and striking (her men too few, the enemy close);
+ *  - running (`fleeCourse`): for the shore if it is within 2 km (shoal water: her sea bed, F.floor),
+ *    else before the wind and away from him; all sail set ("cracking on");
+ *  - abandoning (`abandonShip`, `stepAbandon`): her colours struck (nobody fires on her), the men
+ *    leave her: her boats (the frigate's launch, src/ship/frigateLayout.js boats) hoisted out and
+ *    in the water alongside after BOATS.launch s, filled to their room (the hurt first, carried),
+ *    rowed for the shore or to the enemy to be taken up; the rest jump and swim (src/ai/swim.js
+ *    swimAbility: a seaman in his shirt and breeches; his wind runs out treading water, then he
+ *    drowns), for a boat with room, the shore, or the enemy, who takes up those who reach her side
+ *    (her prisoners). With nobody at the pumps she founders (src/ship/shipDamage.js sinking);
+ *  - ramming (`wantsToRam`, `stepCollisions`): stronger, or him disabled (his rig shot away, no way
+ *    on), her bow nearly on him and way on her: she steers for where he will be. Her stem in his hull
+ *    is a collision: an impulse between the two (restitution 0.2) at the point of contact, the
+ *    energy of their closing (½ μ v²) into both hulls (his side stove in under the waterline: a
+ *    breach of 0.3 m²; her bow a little), the men on both decks knocked down, and the two fouled
+ *    (her stem held to his side: a link);
+ *  - grapnels (`lash`): alongside within 30 m, ropes from her side to his, fore and aft (links that
+ *    pull to a metre at most 150 kN each: they warp the two together and hold them);
+ *  - boarding (`board`, `stepBoarding`): lashed or fouled and touching, her boarders (most of her men
+ *    standing, cutlasses and a pistol each) cross onto his deck; his men repel them. Each man goes
+ *    for the nearest of the other side: a pistol shot first (once, 2.5–9 m, a third hit), then hand
+ *    to hand with the melee's moves (src/ai/melee.js pickMelee, resolveMelee, applyMelee: a cutlass
+ *    cut does 3.5 × a blow), a block or slip against what comes at him. A side down to 15 % of its
+ *    men (or outnumbered three to one with fewer than six) gives up: the defenders beaten, she
+ *    strikes, her men prisoners, the boarders her prize crew; the boarders beaten, they go back
+ *    (the survivors), the ropes cut.
+ *
+ * Every link is a spring between a point of each ship (`stepLinks`, forces on ship.extra), on
+ * world.shipLinks: [{ A, B, a, b (each ship's frame), rest, k, c, max, kind }].
+ */
+export const TACTICS = {
+  shore: 2000, // m: running for the shore if it is this near
+  ram: { range: 600, bow: 1.0, speed: 2.0, strength: 1.35, give: 150 }, // (give: s before giving up a ram)
+  restitution: 0.2,
+  grapnel: 30, // m: alongside within this, the grapnels go over
+  touch: 4.0, // m: lashed this close (her side to his), the boarders cross
+  board: { share: 0.75, pistol: [2.5, 9], pistolHit: 0.33, pistolDmg: 65, cutlass: 3.5, speed: 2.2, give: 0.15 },
+};
+export const BOATS = { launch: 40, man: 25, room: 3.4, row: 1.3, pickup: 70 };
+
+const G = 9.81;
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const hyp = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+/** A random of the ship's (seeded: tests repeat). */
+function rnd(F) {
+  let s = (F._ts ??= 987654 + Math.floor((F.pr?.params?.seed ?? 1) * 104729)) >>> 0;
+  s = (s + 0x6d2b79f5) >>> 0;
+  F._ts = s;
+  let t = s;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
+/** The men she has standing (not dead, not down for good, not in the water or her boats, not prisoners). */
+export function ableMen(F) {
+  return (F.crew?.men ?? []).filter((m) => !m.dead && !m.hurt?.lasting && !m.overboard && !m.inBoat && !m.prisoner && !(m.board && m.board.on !== F));
+}
+
+/** A point of her frame in the world inside her hull (q filled in: her frame), with a margin. */
+export function insideHullOf(F, p, q = [0, 0, 0], m = 0.1) {
+  F.ship.toShip(p, q);
+  if (q[1] < KEEL_Y - KEEL_DEPTH || q[1] > railY(q[0]) + m) return false;
+  return Math.abs(q[2]) <= halfBreadth(q[0], Math.max(KEEL_Y, Math.min(q[1], railY(q[0]) - 0.05))) + m;
+}
+
+/** Shoal water within reach: the direction (rad, as her heading) and distance to it, or null. */
+export function shoreNear(F, level, reach = TACTICS.shore) {
+  if (!F.floor) return null;
+  const p = F.ship.toWorld([0, 0, 0]);
+  let best = null;
+  for (let k = 0; k < 12; k++) {
+    const h = (k / 12) * Math.PI * 2;
+    for (let r = 200; r <= reach; r += 200) {
+      const x = p[0] + Math.cos(h) * r, z = p[2] - Math.sin(h) * r;
+      if (F.floor(x, z) > level - 6) {
+        if (!best || r < best.d) best = { heading: h, d: r, at: [x, z] };
+        break;
+      }
+    }
+  }
+  return best;
+}
+
+/**
+ * Beaten: run, abandon her or strike? Weighted by her state (hull, water and its rise, rig, men), his
+ * (his rig: can he chase), the wind and the shore. Returns { choice, w: { flee, abandon, strike } }.
+ */
+export function chooseWhenBeaten(sim, F, G0) {
+  const D = damageOf(F), DG = damageOf(G0);
+  const level = F.level ?? F.ship.level;
+  const able = ableMen(F).length / Math.max(1, F.crew?.men.length ?? 1);
+  // sinking: the water aboard against what founders her, and coming in faster than the pumps
+  const sinking = Math.min(2, D.water / DAMAGE.founder + ((D.inflow ?? 0) > DAMAGE.pump * 1.5 ? 0.4 : 0) + (D.sunk ? 1 : 0) + (1 - D.hull) * 0.3);
+  const shore = shoreNear(F, level);
+  const p = F.ship.toWorld([0, 0, 0]), e = G0.ship.toWorld([0, 0, 0]);
+  const d = hyp(p, e);
+  // (her rig against his: can she outrun him)
+  const rigEdge = D.rig - DG.rig;
+  const w = {
+    abandon: sinking > 0.55 ? 1.6 * sinking : 0,
+    flee: D.sunk ? 0 : Math.max(0, D.rig - 0.25) * (1.2 + rigEdge) * (1 - Math.min(1, sinking)) + (shore ? 0.35 : 0) + (d > 250 ? 0.2 : 0),
+    strike: 0.45 + (able < 0.6 ? 0.35 : 0) + (d < 200 ? 0.3 : 0),
+  };
+  const choice = Object.entries(w).sort((a, b) => b[1] - a[1])[0][0];
+  return { choice, w, shore };
+}
+
+/** Her course running from him: for the shore near, else before the wind and away from him (rad, as heading). */
+export function fleeCourse(sim, F, G0) {
+  const level = F.level ?? F.ship.level;
+  const shore = shoreNear(F, level);
+  if (shore) return shore.heading;
+  const p = F.ship.toWorld([0, 0, 0]), e = G0.ship.toWorld([0, 0, 0]);
+  // (away from him; her heading's convention: atan2(−dz, dx))
+  const awayH = Math.atan2(-(p[2] - e[2]), p[0] - e[0]);
+  const down = wrap(headToWind(sim.weather?.windDir ?? 0) + Math.PI);
+  // (between the two, nearer the wind's way: her best point of sailing, broad off)
+  return wrap(down + 0.5 * wrap(awayH - down));
+}
+
+// ------------------------------------------------------------------ links between ships
+
+/** A link (a rope, her stem held in his side): forces on both each step. */
+export function link(w, A, B, a, b, o = {}) {
+  const L = { A, B, a, b, rest: o.rest ?? 1, k: o.k ?? 2e5, c: o.c ?? 4e5, max: o.max ?? 1.5e5, kind: o.kind ?? 'grapnel' };
+  (w.shipLinks ??= []).push(L);
+  return L;
+}
+export const linksOf = (w, F) => (w.shipLinks ?? []).filter((L) => L.A === F || L.B === F);
+export function cut(w, F, G0) {
+  w.shipLinks = (w.shipLinks ?? []).filter((L) => !((L.A === F && L.B === G0) || (L.A === G0 && L.B === F)));
+  // (cleared away: her stem worked out of his side; a minute before they can foul again)
+  F.clearOf = { G: G0, until: (w.time ?? 0) + 60 };
+  G0.clearOf = { G: F, until: (w.time ?? 0) + 60 };
+}
+
+/** The links' pull this step (ship.extra on each: a force at a point of her frame). Called once a world step. */
+export function stepLinks(w) {
+  for (const F of w.frigates ?? []) F.ship.extra = [];
+  for (const L of w.shipLinks ?? []) {
+    const sA = L.A.ship, sB = L.B.ship;
+    const pa = sA.toWorld(L.a), pb = sB.toWorld(L.b);
+    const d = [pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]];
+    const len = Math.hypot(d[0], d[1], d[2]);
+    L.len = len;
+    if (len < 1e-6) continue;
+    const u = d.map((x) => x / len);
+    const va = pointVelocity(sA.H, sA.body, L.a), vb = pointVelocity(sB.H, sB.body, L.b);
+    const vrel = (vb[0] - va[0]) * u[0] + (vb[1] - va[1]) * u[1] + (vb[2] - va[2]) * u[2];
+    // (a rope only pulls; her stem in his side holds both ways)
+    let f = L.k * (len - L.rest) + L.c * vrel;
+    if (L.kind === 'grapnel') f = Math.max(0, f);
+    f = Math.max(-L.max, Math.min(L.max, f));
+    // (level: the ropes and the stem do not lift or sink the hulls)
+    const Fv = [u[0] * f, 0, u[2] * f];
+    (sA.extra ??= []).push({ at: L.a, F: Fv });
+    (sB.extra ??= []).push({ at: L.b, F: [-Fv[0], 0, -Fv[2]] });
+  }
+}
+
+/** Grapnels over: alongside, two ropes from her side to his, fore and aft (her heading's way and his matched). */
+export function lash(sim, F, G0) {
+  const w = sim.world;
+  const sF = F.ship, sG = G0.ship;
+  const qG = sF.toShip(sG.toWorld([0, 0, 0]));
+  const sideF = qG[2] >= 0 ? 1 : -1;
+  const qF = sG.toShip(sF.toWorld([0, 0, 0]));
+  const sideG = qF[2] >= 0 ? 1 : -1;
+  // (heading the same way: her bow to his bow; opposite: her bow to his stern)
+  const same = Math.cos(sF.body.yaw - sG.body.yaw) >= 0 ? 1 : -1;
+  for (const x of [13, -13]) link(w, F, G0, [x, 4.5, sideF * 5.6], [same * x, 4.5, sideG * 5.6], { rest: 0.8, kind: 'grapnel' });
+  F.lashedTo = G0;
+  G0.lashedTo = F;
+  w.events?.push({ type: 'seaBattle', time: w.time ?? 0, name: 'grapnels over: the ships lashed together' });
+}
+
+// ------------------------------------------------------------------ ramming
+
+/** Should she ram him now: stronger (or him disabled), her bow nearly on him, way on her, in reach. */
+export function wantsToRam(F, G0, d) {
+  const D = damageOf(F), DG = damageOf(G0);
+  if (D.hull < 0.45 || F.lashedTo || d > TACTICS.ram.range) return false;
+  const s = F.ship;
+  const q = s.toShip(G0.ship.toWorld([0, 0, 0]));
+  const off = Math.abs(Math.atan2(q[2], q[0]));
+  if (q[0] < 0 || off > TACTICS.ram.bow) return false;
+  if ((s.state.speed ?? 0) < TACTICS.ram.speed) return false;
+  const mine = D.hull + D.rig + ableMen(F).length / 50;
+  const his = DG.hull + DG.rig + ableMen(G0).length / 50;
+  const disabled = DG.rig < 0.35 || (G0.ship.state.speed ?? 0) < 1.0;
+  return disabled || mine > TACTICS.ram.strength * his;
+}
+
+/** Where to steer to ram him: where he will be when she gets there (rad, as heading). */
+export function ramCourse(F, G0) {
+  const s = F.ship, g = G0.ship.body;
+  const p = s.toWorld([0, 0, 0]), e = G0.ship.toWorld([0, 0, 0]);
+  const v = Math.max(1, s.state.speed ?? 2);
+  const t = Math.min(90, hyp(p, e) / v);
+  const x = e[0] + g.vx * t, z = e[2] + g.vz * t;
+  return Math.atan2(-(z - p[2]), x - p[0]);
+}
+
+/**
+ * Collisions between ships' hulls (her stem, at the waterline and a metre over it, in his hull):
+ * the impulse, the damage, the men knocked down, fouled. Once a world step.
+ */
+export function stepCollisions(sim) {
+  const w = sim.world;
+  const L = w.frigates ?? [];
+  for (const A of L)
+    for (const B of L) {
+      if (A === B || A.wreck || B.wreck) continue;
+      const a = A.ship.body, b = B.ship.body;
+      if (Math.hypot(a.X - b.X, a.Z - b.Z) > 60) continue;
+      if ((w.shipLinks ?? []).some((k) => k.kind === 'fouled' && ((k.A === A && k.B === B) || (k.A === B && k.B === A)))) continue;
+      if ((A.clearOf?.G === B && A.clearOf.until > (w.time ?? 0)) || (B.clearOf?.G === A && B.clearOf.until > (w.time ?? 0))) continue;
+      for (const y of [0.3, 1.5]) {
+        const stem = [stemX(y) - 0.2, y, 0];
+        const p = A.ship.toWorld(stem);
+        const q = [0, 0, 0];
+        if (!insideHullOf(B, p, q, 0)) continue;
+        collide(sim, A, B, stem, p, q);
+        break;
+      }
+    }
+}
+
+function collide(sim, A, B, stemA, p, qB) {
+  const w = sim.world;
+  const sA = A.ship, sB = B.ship;
+  // his side's outward normal there (his frame z), in the world: her bow goes in against it
+  const side = qB[2] >= 0 ? 1 : -1;
+  const nB = sB.toWorld([qB[0], qB[1], qB[2] + side]).map((x, k) => x - p[k]);
+  const nl = Math.hypot(nB[0], nB[2]) || 1;
+  const u = [-nB[0] / nl, 0, -nB[2] / nl]; // into him
+  const va = pointVelocity(sA.H, sA.body, stemA), vb = pointVelocity(sB.H, sB.body, qB);
+  const vrel = (va[0] - vb[0]) * u[0] + (va[2] - vb[2]) * u[2];
+  if (vrel < 0.2) return;
+  const mA = sA.H.mass.surge, mB = sB.H.mass.sway;
+  const mu = (mA * mB) / (mA + mB);
+  const J = (1 + TACTICS.restitution) * mu * vrel;
+  sA.impulse(p, [-u[0] * J, 0, -u[2] * J]);
+  sB.impulse(p, [u[0] * J, 0, u[2] * J]);
+  const E = 0.5 * mu * vrel * vrel;
+  // his side stove in (a breach under the waterline), her bow and stem started
+  hullRammed(sim, B, qB, E * 0.7, qB[1] < 1.2 ? 0.3 : 0.05);
+  hullRammed(sim, A, stemA, E * 0.3, 0.04);
+  // the men thrown off their feet on both decks
+  for (const F of [A, B])
+    for (const m of F.crew?.men ?? []) {
+      if (m.dead || m.aloft || m.hurt || m.overboard || m.inBoat) continue;
+      if (rnd(F) < Math.min(0.9, vrel / 2.5)) m.hurt = { t: 0, by: 'ram' };
+    }
+  // fouled: her stem held in his side
+  link(w, A, B, stemA, qB.slice(), { rest: 0, k: 6e5, c: 8e5, max: 6e5, kind: 'fouled' });
+  A.lashedTo = B;
+  B.lashedTo = A;
+  A.rammed = { t: w.time ?? 0, v: vrel, E };
+  B.rammedBy = { t: w.time ?? 0, v: vrel, E };
+  w.events?.push({ type: 'seaBattle', time: w.time ?? 0, pos: p.slice(), name: `rammed at ${vrel.toFixed(1)} m/s (${(E / 1e6).toFixed(1)} MJ): the ships fouled` });
+}
+
+// ------------------------------------------------------------------ boarding
+
+const deckY = (x) => (x < BREAKS.quarterdeck || x > BREAKS.forecastle ? DECK_Y.quarterdeck : DECK_Y.upper);
+
+/** Her boarders over his side: the fight on his deck (w.boardings). */
+export function board(sim, F, G0) {
+  const w = sim.world;
+  if ((w.boardings ?? []).some((b) => b.def === G0 || b.att === F)) return null;
+  const att = ableMen(F);
+  const n = Math.max(1, Math.round(att.length * TACTICS.board.share));
+  const party = att.slice(0, n);
+  const defs = ableMen(G0);
+  // their places on his deck (his frame): the boarders come over his side nearest her
+  const qF = G0.ship.toShip(F.ship.toWorld([0, 0, 0]));
+  const side = qF[2] >= 0 ? 1 : -1;
+  F.crew.order('cancel');
+  G0.crew.order('cancel');
+  const task = { kind: 'boarding', done: false, men: [] };
+  const fighters = [];
+  party.forEach((m, k) => {
+    const x = -14 + (28 * (k + 0.5)) / party.length;
+    const f = { m, side: 'att', home: F, p: [x, deckY(x), side * 4.6], pistol: true, alive: true };
+    m.board = { on: G0, f };
+    m.task = task;
+    m.plan = [];
+    m.cur = null;
+    fighters.push(f);
+  });
+  for (const m of defs) {
+    m.task = task;
+    m.plan = [];
+    m.cur = null;
+    const f = { m, side: 'def', home: G0, p: [m.p[0], deckY(m.p[0]), Math.max(-4.5, Math.min(4.5, m.p[2]))], pistol: rnd(G0) < 0.5, alive: true };
+    m.board = { on: G0, f };
+    fighters.push(f);
+  }
+  const B = { att: F, def: G0, fighters, t: 0, n0: { att: party.length, def: defs.length }, state: 'fighting', log: [] };
+  (w.boardings ??= []).push(B);
+  w.events?.push({ type: 'seaBattle', time: w.time ?? 0, name: `boarders away: ${party.length} men over the side, ${defs.length} to repel them` });
+  return B;
+}
+
+/** The fight on his deck: each man at the nearest of the other side (a pistol shot, then hand to hand). */
+export function stepBoarding(sim, B, dt) {
+  const w = sim.world;
+  B.t += dt;
+  const now = B.t;
+  const G0 = B.def;
+  const rand = () => rnd(G0);
+  const live = B.fighters.filter((f) => f.alive && !f.m.dead && !f.m.hurt?.lasting);
+  for (const f of B.fighters) if (f.alive && (f.m.dead || f.m.hurt?.lasting || (f.m.health ?? 100) <= 0)) die(f);
+  const att = live.filter((f) => f.side === 'att'), def = live.filter((f) => f.side === 'def');
+  for (const f of live) {
+    const m = f.m;
+    const foes = f.side === 'att' ? def : att;
+    if (!foes.length) continue;
+    // (his place in the fight is in the defender's frame: f.p; m.p for the drawing below)
+    if (stepKnocked(fp(f), now)) continue;
+    let foe = null, bd = Infinity;
+    for (const o of foes) {
+      const d = Math.hypot(o.p[0] - f.p[0], o.p[2] - f.p[2]);
+      if (d < bd) (bd = d), (foe = o);
+    }
+    const P = fp(f);
+    P.yaw = Math.atan2(foe.p[0] - f.p[0], foe.p[2] - f.p[2]);
+    // a move landing now
+    if (P.meleeAt != null && now >= P.meleeAt) {
+      const kind = P.meleeKind;
+      P.meleeAt = null;
+      const res = resolveMelee(P, fp(foe), kind, bd, { now, rand });
+      if (res.hit && res.dmg) res.dmg *= TACTICS.board.cutlass;
+      applyMelee(fp(foe), res, now, P);
+      continue;
+    }
+    if ((P.animUntil ?? 0) > now) continue;
+    // his pistol, once, at a few paces
+    const [p0, p1] = TACTICS.board.pistol;
+    if (f.pistol && bd > p0 && bd < p1) {
+      f.pistol = false;
+      if (rand() < TACTICS.board.pistolHit) {
+        const F2 = fp(foe);
+        F2.health = (F2.health ?? 100) - TACTICS.board.pistolDmg;
+        if (F2.health <= 0) F2.dead = true;
+      }
+      B.shots = (B.shots ?? 0) + 1;
+      P.anim = 'aim';
+      P.animUntil = now + 0.8;
+      continue;
+    }
+    // closing: towards him across the deck
+    if (bd > MELEE.cross.reach[1]) {
+      const sp = TACTICS.board.speed * dt;
+      const k = Math.min(1, sp / bd);
+      f.p[0] += (foe.p[0] - f.p[0]) * k;
+      f.p[2] += (foe.p[2] - f.p[2]) * k;
+      f.p[2] = Math.max(-5, Math.min(5, f.p[2]));
+      f.p[1] = deckY(f.p[0]);
+      P.anim = 'run';
+      continue;
+    }
+    const guard = defendAgainst(P, fp(foe), now, rand);
+    if (guard) {
+      startMelee(P, guard, now);
+      continue;
+    }
+    const kind = pickMelee(P, fp(foe), bd, { now, rand });
+    if (kind) startMelee(P, kind, now);
+  }
+  // given up?
+  const give = TACTICS.board.give;
+  if (B.state === 'fighting') {
+    if (def.length <= Math.max(1, B.n0.def * give) || (att.length >= 3 * def.length && def.length < 6)) return (B.state = 'taken'), B;
+    if (att.length <= Math.max(1, B.n0.att * give) || (def.length >= 3 * att.length && att.length < 6)) return (B.state = 'repelled'), B;
+  }
+  return B;
+}
+
+/** A fighter's melee state (on the man: m.health and the rest, as ai/melee.js keeps them), his place p (the defender's frame). */
+function fp(f) {
+  const m = f.m;
+  // (melee.js reads p; the fight is in the defender's frame: f.p)
+  if (!f._view) {
+    f._view = new Proxy(m, {
+      get: (o, k) => (k === 'p' ? f.p : o[k]),
+      set: (o, k, v) => {
+        if (k === 'p') f.p = v;
+        else o[k] = v;
+        return true;
+      },
+    });
+  }
+  return f._view;
+}
+
+function die(f) {
+  f.alive = false;
+  const m = f.m;
+  if ((m.health ?? 100) <= 0) m.dead = true;
+  m.hurt = { t: 0, by: 'boarding', lasting: true };
+}
+
+/** The boarding's men where they fight (their own crew's frame) and their poses: after the crews' steps. */
+export function placeFighters(B) {
+  for (const f of B.fighters) {
+    const m = f.m;
+    const home = f.home;
+    const w = B.def.ship.toWorld(f.p);
+    m.p = home === B.def ? f.p.slice() : home.ship.toShip(w);
+    const yawW = (m.yaw ?? 0) + B.def.ship.body.yaw - home.ship.body.yaw;
+    if (!f.alive || m.dead || m.hurt?.lasting) {
+      m.pose = { kind: 'down', clip: 'woundedDown', u: 1, yaw: yawW, standIn: { down: true } };
+      continue;
+    }
+    const clip = m.knockedUntil != null ? 'downed' : m.anim && (m.animUntil ?? 0) > B.t ? m.anim : 'idle';
+    m.pose = { kind: 'fight', clip, yaw: yawW, u: 0, props: [{ kind: 'cutlass', hand: 'R' }], standIn: { speed: clip === 'run' ? 2 : 0 } };
+  }
+}
+
+/** Over: the prize taken (her colours struck, her men prisoners, the boarders her prize crew), or the boarders back aboard theirs. */
+export function endBoarding(sim, B) {
+  const w = sim.world;
+  w.boardings = (w.boardings ?? []).filter((b) => b !== B);
+  if (B.state === 'taken') {
+    const G0 = B.def;
+    G0.struck = true;
+    G0.prize = { by: B.att, t: w.time ?? 0, crew: B.fighters.filter((f) => f.side === 'att' && f.alive).map((f) => f.m) };
+    for (const f of B.fighters) {
+      if (f.side === 'def' && f.alive) f.m.prisoner = true;
+      if (f.side === 'att' && f.alive) f.m.prize = G0;
+    }
+    w.events?.push({ type: 'seaBattle', time: w.time ?? 0, name: `the prize is taken: ${G0.prize.crew.length} of her boarders her prize crew` });
+  } else {
+    for (const f of B.fighters) {
+      if (f.side === 'att') f.m.board = null;
+      f.m.task = null;
+    }
+    cut(w, B.att, B.def);
+    B.att.lashedTo = B.def.lashedTo = null;
+    w.events?.push({ type: 'seaBattle', time: w.time ?? 0, name: 'the boarders repelled: back to their ship, the ropes cut' });
+  }
+  for (const f of B.fighters) if (f.side === 'def' || B.state !== 'taken') f.m.board = f.side === 'def' ? null : f.m.board;
+}
+
+// ------------------------------------------------------------------ abandoning ship
+
+/** Abandon her: the colours struck, the boats hoisted out, the men to them or over the side. */
+export function abandonShip(sim, F) {
+  const w = sim.world;
+  if (F.abandoned) return F.abandoned;
+  F.struck = true;
+  F.crew?.order('cancel');
+  const s = F.ship;
+  // (the sheets let fly, the halyards let go: her way off her)
+  for (const id of Object.keys(s.sails)) s.furl(id, 1 / 4);
+  s.steer(null);
+  s.helm(0);
+  // the lee side (away from the wind): the boats and the men go down it
+  const wa = ((sim.weather?.windDir ?? 0) * Math.PI) / 180;
+  const qw = s.toShip([s.body.X + Math.cos(wa) * 10, s.body.Y, s.body.Z + Math.sin(wa) * 10]);
+  const lee = qw[2] >= 0 ? 1 : -1;
+  const boats = s.L.boats.map((Bt) => ({ id: Bt.id, room: Math.round(Bt.length * BOATS.room), men: [], p: null, yaw: s.body.yaw, at: [Bt.at[0], 0, lee * 8.5], afloat: false, length: Bt.length, beam: Bt.beam }));
+  F.abandoned = { t: 0, lee, boats, swimmers: [], drowned: 0, saved: 0, taken: 0, task: { kind: 'abandon', done: false, men: [] } };
+  w.events?.push({ type: 'seaBattle', time: w.time ?? 0, name: 'abandon ship: the boats hoisted out, the men over the side' });
+  return F.abandoned;
+}
+
+/** The men leaving her, in her boats and in the water: after her crew's step. */
+export function stepAbandon(sim, F, dt) {
+  const A = F.abandoned;
+  if (!A) return;
+  const w = sim.world;
+  A.t += dt;
+  const s = F.ship;
+  const level = F.level ?? s.level;
+  const men = F.crew?.men ?? [];
+  // the boats in the water alongside, filled: the hurt carried first, then the nearest
+  for (const Bt of A.boats) {
+    if (!Bt.afloat && A.t > BOATS.launch) {
+      Bt.afloat = true;
+      Bt.p = s.toWorld(Bt.at);
+      Bt.p[1] = level;
+      Bt.yaw = s.body.yaw;
+      const aboard = men.filter((m) => !m.dead && !m.overboard && !m.inBoat && !m.prisoner && !m.board);
+      aboard.sort((a, b) => (b.hurt?.lasting ? 1 : 0) - (a.hurt?.lasting ? 1 : 0));
+      for (const m of aboard.slice(0, Bt.room)) {
+        m.inBoat = Bt;
+        m.task = A.task;
+        m.plan = [];
+        m.cur = null;
+        Bt.men.push(m);
+      }
+    }
+  }
+  // the rest go over the side (after the boats are away, or sooner if she is going: her deck awash)
+  const awash = s.toWorld([0, DECK_Y.upper, 0])[1] < level + 0.5;
+  if (A.t > BOATS.launch + 5 || awash) {
+    for (const m of men) {
+      if (m.dead || m.overboard || m.inBoat || m.prisoner || m.board) continue;
+      if (m.hurt?.lasting) continue; // (the badly hurt left aboard: they go down with her)
+      const side = m.p[2] >= 0 ? 1 : -1;
+      const p = s.toWorld([m.p[0], 0, side * 7]);
+      p[1] = level;
+      const ab = swimAbility(m.loadKg ?? 4, m.fitness ?? 0.6);
+      m.overboard = { p, wind: 1, speed: ab.speed, drain: ab.drain, t: 0 };
+      m.task = A.task;
+      m.plan = [];
+      m.cur = null;
+      A.swimmers.push(m);
+    }
+  }
+  // where they make for: a boat with room, the shore, the enemy (to be taken up), else they tread water
+  const enemy = F.battle?.enemy ?? F.lastBattle?.enemy ?? (sim.world.frigates ?? []).find((q) => q.rescue?.from === F) ?? null;
+  // (the enemy standing by to take them up: her boat sent to them within BOATS.pickup m of her)
+  const reach = enemy?.rescue?.from === F ? BOATS.pickup : 14;
+  const shore = A.shore ??= shoreNear(F, level, 3000);
+  for (const Bt of A.boats) {
+    if (!Bt.afloat) continue;
+    const target = shore ? [shore.at[0], level, shore.at[1]] : enemy && !enemy.wreck ? enemy.ship.toWorld([0, 0, 0]) : null;
+    if (target && A.t > BOATS.launch + BOATS.man) {
+      const d = hyp(Bt.p, target);
+      if (d > (enemy?.rescue?.from === F ? BOATS.pickup : 25)) {
+        Bt.yaw = Math.atan2(-(target[2] - Bt.p[2]), target[0] - Bt.p[0]);
+        Bt.p[0] += Math.cos(Bt.yaw) * BOATS.row * dt;
+        Bt.p[2] -= Math.sin(Bt.yaw) * BOATS.row * dt;
+      } else if (!shore && enemy && !Bt.taken) {
+        // alongside the enemy: taken up
+        Bt.taken = true;
+        for (const m of Bt.men) (m.prisoner = enemy), (A.taken += 1);
+      }
+    }
+    Bt.p[1] = level;
+  }
+  for (const m of A.swimmers) {
+    const o = m.overboard;
+    if (!o || m.dead || m.inBoat || m.prisoner) continue;
+    o.t += dt;
+    let goal = null, gd = Infinity, kind = null;
+    for (const Bt of A.boats)
+      if (Bt.afloat && Bt.men.length < Bt.room + 4) {
+        const d = hyp(o.p, Bt.p);
+        if (d < gd && d < 200) (gd = d), (goal = Bt.p), (kind = Bt);
+      }
+    if (!goal && shore && shore.d < 400) (goal = [shore.at[0], level, shore.at[1]]), (gd = hyp(o.p, goal)), (kind = 'shore');
+    if (!goal && enemy && !enemy.wreck) {
+      const e = enemy.ship.toWorld([0, 0, 0]);
+      const d = hyp(o.p, e);
+      if (d < 300) (goal = e), (gd = d), (kind = 'enemy');
+    }
+    if (goal && gd > (kind === 'enemy' ? 8 : 2)) {
+      const k = Math.min(1, (o.speed * dt) / gd);
+      o.p[0] += (goal[0] - o.p[0]) * k;
+      o.p[2] += (goal[2] - o.p[2]) * k;
+      o.wind -= o.drain * dt;
+      o.swimming = true;
+    } else if (goal) {
+      if (kind === 'enemy') {
+        m.prisoner = enemy;
+        A.taken++;
+      } else if (kind === 'shore') A.saved++;
+      else {
+        m.inBoat = kind;
+        kind.men.push(m);
+      }
+      continue;
+    } else {
+      // treading water (a third of the effort)
+      o.wind -= o.drain * 0.35 * dt;
+      o.swimming = false;
+    }
+    // the enemy passing close takes them up
+    if (enemy && !enemy.wreck && hyp(o.p, enemy.ship.toWorld([0, 0, 0])) < reach) {
+      m.prisoner = enemy;
+      A.taken++;
+      continue;
+    }
+    o.p[1] = level;
+    if (o.wind <= 0) {
+      m.dead = true;
+      o.drowned = true;
+      A.drowned++;
+    }
+  }
+  // their places for the drawing: her frame (the crew is drawn in it), poses
+  let np = 0;
+  for (const m of men) {
+    if (m.prisoner?.ship) {
+      // (taken up: on the enemy's upper deck amidships, sitting under guard)
+      const k = np++;
+      const wp = m.prisoner.ship.toWorld([-3 + (k % 8) * 0.8, DECK_Y.upper, -1.5 + Math.floor(k / 8) * 0.8]);
+      m.p = s.toShip(wp);
+      m.pose = { kind: 'prisoner', clip: 'idle', yaw: 0, u: 0, standIn: { down: false } };
+    } else if (m.inBoat?.afloat) {
+      const Bt = m.inBoat;
+      const k = Bt.men.indexOf(m);
+      const row = Math.floor(k / 2), sd = k % 2 ? 0.45 : -0.45;
+      const fwd = [Math.cos(Bt.yaw), -Math.sin(Bt.yaw)];
+      const x = -Bt.length / 2 + 0.8 + (row * (Bt.length - 1.6)) / Math.max(1, Math.ceil(Bt.room / 2));
+      const wp = [Bt.p[0] + fwd[0] * x + fwd[1] * sd, level + 0.2, Bt.p[2] + fwd[1] * x - fwd[0] * sd];
+      m.p = s.toShip(wp);
+      m.pose = { kind: 'boat', clip: 'idle', yaw: Bt.yaw - s.body.yaw + Math.PI / 2, u: 0, standIn: { down: !!m.hurt?.lasting } };
+    } else if (m.overboard && !m.prisoner) {
+      const o = m.overboard;
+      m.p = s.toShip([o.p[0], level - (o.swimming ? 0.5 : 1.45), o.p[2]]);
+      m.pose = m.dead ? { kind: 'down', clip: 'drown', u: 1, standIn: { down: true } } : { kind: 'swim', clip: o.swimming ? 'swim' : 'treadWater', u: (o.t * 0.8) % 1, yaw: m.yaw ?? 0, standIn: { speed: o.swimming ? o.speed : 0 } };
+    }
+  }
+  void G;
+  void w;
+}

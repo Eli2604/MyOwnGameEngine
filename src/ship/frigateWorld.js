@@ -11,6 +11,7 @@ import { Pilot } from './frigatePilot.js';
 import { shipToWorld } from './hullDynamics.js';
 import { hullStruck } from './shipDamage.js';
 import { stepBattle, shotThroughRigs } from './battle.js';
+import { stepLinks, stepCollisions, stepBoarding, placeFighters, endBoarding, stepAbandon } from './tactics.js';
 
 /**
  * The frigate in the simulation's world (src/ship/frigateSim.js): every 'frigate' prop
@@ -55,8 +56,15 @@ export function stepFrigates(sim, dt) {
   const W = sim.weather ?? {};
   const spec = w.sea ? seaWaves(w, W) : null;
   const t = w.waveTime ? w.waveTime() : w.time ?? 0;
+  // (ropes between ships, a stem fouled in a side: their pull this step, src/ship/tactics.js)
+  if (w.shipLinks?.length) stepLinks(w);
   for (const F of w.frigates) {
     const ship = F.ship;
+    // (gone down: she lies where she sank, nothing more to step; her men in the water still swim)
+    if (F.wreck) {
+      if (F.abandoned) stepAbandon(sim, F, dt);
+      continue;
+    }
     // her crew at their work first (src/ship/crew.js: what they haul, push and fire moves her controls)
     F.crew?.step(dt);
     ship.step(dt, {
@@ -87,6 +95,21 @@ export function stepFrigates(sim, dt) {
     }
     F.seen = ship.fxId;
   }
+  // between ships: her stem in his side (a ram), the fights on their decks (src/ship/tactics.js)
+  if (w.frigates.length > 1) stepCollisions(sim);
+  for (const B of [...(w.boardings ?? [])]) {
+    stepBoarding(sim, B, dt);
+    placeFighters(B);
+    if (B.state !== 'fighting') {
+      endBoarding(sim, B);
+      if (B.state === 'taken') {
+        if (B.def.battle) B.def.battle.state = 'struck';
+        (w.prizes ??= []).push(B);
+      }
+    }
+  }
+  // (a prize's crew and her prisoners: where they stand)
+  for (const B of w.prizes ?? []) placeFighters(B);
 }
 
 /** A ship for a frigate prop: at its place, held to its voxels. */

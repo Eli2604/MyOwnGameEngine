@@ -1,7 +1,8 @@
 import { friends, nationOf, NATIONS } from './nations.js';
-import { damageOf, rigStruck, stepDamage } from './shipDamage.js';
+import { damageOf, rigStruck, stepDamage, DAMAGE } from './shipDamage.js';
 import { flightRange } from './guns.js';
 import { Pilot, headToWind } from './frigatePilot.js';
+import { chooseWhenBeaten, fleeCourse, abandonShip, stepAbandon, wantsToRam, ramCourse, lash, board, linksOf, ableMen, TACTICS } from './tactics.js';
 
 /**
  * Ships of different flags that meet fight (src/ship/frigateWorld.js steps it for every frigate).
@@ -125,6 +126,12 @@ function lookout(sim, F) {
       continue;
     }
     if (!F.battle && !F.struck && !G.struck) engage(sim, F, G);
+    // (an enemy abandoned within sight: her men in the water and her boats taken up)
+    else if (G.abandoned && !F.battle && !F.rescue && !F.struck && !F.rescued?.has(G)) {
+      const P = F.voyage ?? F.demo?.pilot;
+      (F.rescued ??= new Set()).add(G);
+      if (P) F.rescue = { from: G, t: 0, saved: { route: P.route.map((m) => m.slice()), mark: P.mark, anchorAt: P.anchorAt } };
+    }
   }
 }
 
@@ -136,7 +143,53 @@ export function stepBattle(sim, F, dt) {
     if (!F.struck) lookout(sim, F);
   }
   if (F.damage) stepDamage(sim, F, dt);
+  // (sinking under her, in a fight or not: the water gaining on the pumps fast, or foundering: abandon her)
+  const D = F.damage;
+  if (D && !F.abandoned && !F.battle && (D.sunk || (D.water > DAMAGE.founder * 0.6 && (D.inflow ?? 0) > DAMAGE.pump * 2))) {
+    sim.world.events?.push({ type: 'seaBattle', time: sim.world.time ?? 0, name: `${NATIONS[nationOf(F)]?.adjective ?? ''} frigate: sinking, abandon ship` });
+    abandonShip(sim, F);
+    F.voyage = null;
+    F.ship.steer(null);
+  }
   if (F.battle) captain(sim, F, dt);
+  if (F.abandoned) stepAbandon(sim, F, dt);
+  if (F.rescue) rescue(sim, F, dt);
+}
+
+/** After a fight won against a ship abandoned: her men in the water and the boats taken up (for a while, then on her way). */
+function rescue(sim, F, dt) {
+  const R = F.rescue;
+  R.t += dt;
+  const A = R.from.abandoned;
+  const P = F.voyage ?? F.demo?.pilot;
+  const p = F.ship.toWorld([0, 0, 0]);
+  let best = null, bd = Infinity;
+  for (const m of A?.swimmers ?? []) {
+    if (m.dead || m.prisoner || m.inBoat) continue;
+    const d = Math.hypot(m.overboard.p[0] - p[0], m.overboard.p[2] - p[2]);
+    if (d < bd) (bd = d), (best = m.overboard.p);
+  }
+  // (and her boats: alongside them, the men taken up: src/ship/tactics.js stepAbandon)
+  for (const Bt of A?.boats ?? []) {
+    if (!Bt.afloat || Bt.taken || !Bt.men.length) continue;
+    const d = Math.hypot(Bt.p[0] - p[0], Bt.p[2] - p[2]);
+    if (d < bd) (bd = d), (best = Bt.p);
+  }
+  // (her boats not yet in the water: stand by the wreck)
+  if (!best && A && R.t < 90 && !R.from.wreck) {
+    const e = R.from.ship.toWorld([0, 0, 0]);
+    if (P && (R.tick = (R.tick ?? 0) - dt) <= 0) (R.tick = 2), P.goTo([[e[0], e[2]]]);
+    return;
+  }
+  if (!best || R.t > 420 || !P) {
+    F.rescue = null;
+    if (P && R.saved) P.goTo(R.saved.route.slice(R.saved.mark), { anchorAt: R.saved.anchorAt ?? undefined });
+    return;
+  }
+  if ((R.tick = (R.tick ?? 0) - dt) <= 0) {
+    R.tick = 2;
+    P.goTo([[best[0], best[2]]]);
+  }
 }
 
 /** Her shot through other ships' rigs this step (a ball's way since the last step: src/ship/shipDamage.js rigStruck). */
@@ -182,6 +235,15 @@ function strike(sim, F) {
 function endBattle(sim, F, why) {
   const B = F.battle;
   F.crew?.order('secure');
+  // (her enemy abandoned: his men in the water taken up first)
+  if (B.enemy?.abandoned && B.pilot) {
+    F.rescue = { from: B.enemy, t: 0, saved: B.saved };
+    (F.rescued ??= new Set()).add(B.enemy);
+    F.lastBattle = { ...B };
+    F.battle = null;
+    say(sim, F, why);
+    return;
+  }
   if (B.pilot && B.saved) {
     const rest = B.saved.route.slice(B.saved.mark);
     if (rest.length) B.pilot.goTo(rest, { anchorAt: B.saved.anchorAt ?? undefined });
@@ -194,7 +256,7 @@ function endBattle(sim, F, why) {
 function captain(sim, F, dt) {
   const B = F.battle;
   B.t += dt;
-  if (B.state === 'struck') return;
+  if (B.state === 'struck' || B.state === 'abandoned') return;
   const G = B.enemy;
   const s = F.ship;
   const p = s.toWorld([0, 0, 0]);
@@ -213,16 +275,56 @@ function captain(sim, F, dt) {
     B.escT = (B.escT ?? 0) + dt;
     if (B.escT > BATTLE.escape) return endBattle(sim, F, B.state === 'flight' ? 'she gets away' : 'the enemy gets away');
   } else B.escT = 0;
-  // beaten: strike; broken: run
+  // (boarded, or boarding: the fight is on the decks, src/ship/tactics.js)
+  if ((sim.world.boardings ?? []).some((b) => b.att === F || b.def === F)) return;
+  // beaten: run, abandon her or strike (a weighted choice: src/ship/tactics.js chooseWhenBeaten); broken: run
   const D = damageOf(F);
   const able = ableShare(F);
-  if (D.sunk || able < 1 - BATTLE.strikeMen || D.hull < BATTLE.strikeHull || D.water > BATTLE.strikeWater) return strike(sim, F);
+  const beaten = D.sunk || able < 1 - BATTLE.strikeMen || D.hull < BATTLE.strikeHull || D.water > BATTLE.strikeWater;
   // (running, badly hurt, and overhauled: she cannot get away)
-  if (B.state === 'flight' && d < BATTLE.range * 0.9 && D.hull < BATTLE.breakHull * 0.8) return strike(sim, F);
+  const caught = B.state === 'flight' && d < BATTLE.range * 0.9 && D.hull < BATTLE.breakHull * 0.8;
+  if (beaten || caught) {
+    const c = chooseWhenBeaten(sim, F, G);
+    if (caught || !B.pilot || F.lashedTo) c.w.flee = 0;
+    const choice = Object.entries(c.w).sort((a, b) => b[1] - a[1])[0][0];
+    B.choice = { choice, w: c.w };
+    if (choice === 'abandon') {
+      B.state = 'abandoned';
+      say(sim, F, `abandons her (sinking: ${D.water.toFixed(0)} m³ aboard)`);
+      abandonShip(sim, F);
+      if (B.pilot) (B.pilot.route = []), F.ship.steer(null);
+      return;
+    }
+    if (choice === 'strike') return strike(sim, F);
+    if (B.state !== 'flight') {
+      B.state = 'flight';
+      say(sim, F, 'beaten: she runs for it');
+      B.pilot?.hands.set(['foreTopsail', 'mainTopsail', 'mizzenTopsail', 'foreCourse', 'mainCourse', 'foreTopgallant', 'mainTopgallant', 'jib', 'flyingJib', 'foreTopmastStaysail', 'spanker']);
+    }
+  }
   const DG = damageOf(G);
-  if (B.state !== 'flight' && B.pilot && (D.hull < BATTLE.breakHull || D.rig < BATTLE.breakRig) && D.hull + D.rig < DG.hull + DG.rig) {
+  if (B.state !== 'flight' && B.pilot && !F.lashedTo && (D.hull < BATTLE.breakHull || D.rig < BATTLE.breakRig) && D.hull + D.rig < DG.hull + DG.rig) {
     B.state = 'flight';
     say(sim, F, 'badly cut up: she breaks off');
+    // (cracking on: every sail she can carry)
+    B.pilot.hands.set(['foreTopsail', 'mainTopsail', 'mizzenTopsail', 'foreCourse', 'mainCourse', 'foreTopgallant', 'mainTopgallant', 'jib', 'foreTopmastStaysail', 'spanker']);
+  }
+  // fouled or lashed to him: grapnels, then boarders if she has the men (src/ship/tactics.js)
+  if (F.lashedTo === G) {
+    B.state = 'grappled';
+    const gap = Math.min(...linksOf(sim.world, F).map((L) => (L.kind === 'fouled' ? 0 : (L.len ?? 99) - L.rest)));
+    // (the men to do it: more than his, or as many and him the worse hurt)
+    const ratio = ableMen(F).length / Math.max(1, ableMen(G).length);
+    const DGs = damageOf(G), DFs = damageOf(F);
+    if (gap < TACTICS.touch && (ratio > 1.1 || (ratio > 0.85 && DGs.hull + DGs.rig < DFs.hull + DFs.rig))) {
+      say(sim, F, 'boarders away');
+      board(sim, F, G);
+    }
+    return;
+  }
+  if (d < TACTICS.grapnel && !G.lashedTo && B.state === 'board') {
+    lash(sim, F, G);
+    return;
   }
   B.tick -= dt;
   if (B.tick > 0) return;
@@ -243,8 +345,29 @@ function captain(sim, F, dt) {
     const wind = headToWind(sim.weather?.windDir ?? 0); // her heading head to wind
     const up = [Math.cos(wind), -Math.sin(wind)]; // (the way up wind, x and z)
     if (B.state === 'flight') {
-      // away from him, off the wind
-      P.steerFor(Math.atan2(dz, -dx));
+      // away from him: for the shore near, else broad off before the wind (src/ship/tactics.js fleeCourse)
+      P.steerFor(fleeCourse(sim, F, G));
+    } else if (B.state === 'ram' || (B.state !== 'board' && (B.ramCheck = (B.ramCheck ?? 0) - 0.5) <= 0 && wantsToRam(F, G, d))) {
+      // ramming: for where he will be, all sail (given up after a while or out of reach)
+      if (B.state !== 'ram') {
+        B.state = 'ram';
+        B.ramT = 0;
+        say(sim, F, 'she bears down to ram him');
+      }
+      B.ramT += 0.5;
+      if (B.ramT > TACTICS.ram.give || d > TACTICS.ram.range * 1.3) {
+        B.state = 'engaged';
+        B.ramCheck = 60;
+      } else P.steerFor(ramCourse(F, G));
+    } else if (B.state === 'board' || (d < 400 && ableMen(F).length > 1.3 * ableMen(G).length && damageOf(G).hull < 0.7)) {
+      // to board him: alongside (his beam, 12 m off), on his heading
+      if (B.state !== 'board') say(sim, F, 'she closes to board him');
+      B.state = 'board';
+      const gy = G.ship.body.yaw;
+      const q = G.ship.toShip(p);
+      const sd = q[2] >= 0 ? 1 : -1;
+      const at = G.ship.toWorld([6, 0, sd * 13]);
+      P.goTo([[at[0] + Math.cos(gy) * 40, at[2] - Math.sin(gy) * 40]]);
     } else if (G.battle?.state === 'flight' && d > BATTLE.range * 0.8) {
       // the chase: for a point a little ahead of him (to come up on his quarter and range alongside)
       B.state = 'chase';
