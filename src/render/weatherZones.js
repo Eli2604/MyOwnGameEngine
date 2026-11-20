@@ -18,6 +18,12 @@ import { zoneWeight } from '../sim/weatherZones.js';
  * the scene's fog round the eye.
  */
 export const GROUND_FOG_ZONES = 4;
+/**
+ * The volume on or off (off: the points, as before). OFF for now: on the high qualities (the ambient
+ * occlusion on, the pass blending over the frame) the great forest drew dark and fogged all over in
+ * the last captures, not yet understood; the pass and its test stay for the next round (docs/TODO.md).
+ */
+export const GROUND_FOG = { on: false };
 
 const FOG_FRAG = /* glsl */ `
 uniform sampler2D tDiffuse;
@@ -266,7 +272,7 @@ export class FogBankRenderer {
    * group; steps: along each ray (the quality's).
    */
   updatePass(pass, post, camera, root, time, fogColour, steps = 12) {
-    const on = !!(pass && post && this.fogZones?.length && this.groundTex);
+    const on = !!(GROUND_FOG.on && pass && post && this.fogZones?.length && this.groundTex);
     if (pass) pass.enabled = on;
     if (this.points) this.points.visible = !on;
     if (!on) return false;

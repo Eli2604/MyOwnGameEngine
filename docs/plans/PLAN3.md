@@ -758,8 +758,8 @@ scene by scene.
   batch, 8 beyond; low keeps 8) and each segment tapered into the one going on from it (no step);
   the oak's bark paler and lit, its lichen soft crusts (no white specks); the terraces relaxed into
   slopes (render/mesher.js `RELAX`) and the textures on steep faces projected by the face (no
-  streaks); the river's mist a volume over the frame (render/weatherZones.js `GroundFogPass`:
-  fading with depth and height, no white wall); a fire's light held at its own size and the
+  streaks); the river's mist as a volume over the frame written (render/weatherZones.js `GroundFogPass`:
+  fading with depth and height) but off for now (on high it drew the forest dark: open); a fire's light held at its own size and the
   bloom only over its threshold, clamped (no white-out from a few hot voxels).
 - **The city** (done): its carriageways and car parks asphalt, its pavements and platforms paving
   slabs, its lawns grass (render/worldSurface.js `streetLayer`, from the streets' concrete by colour

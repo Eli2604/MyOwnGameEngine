@@ -309,10 +309,13 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
     before the bloom): a volume from the scene's depth: along each pixel's ray, through each zone
     with fog (its soft outline), thick at the ground and thinning with the height over it (the
     world's ground under it, a map of its columns' tops; gone above the bank's height), broken by
-    slow drifting noise; `fogSteps` steps (16 ultra .. 6 low). It fades with depth and height and
+    slow drifting noise; `fogSteps` steps (12 ultra, 8 high, 6 medium, 4 low). **Off for now**
+    (`GROUND_FOG.on`): in the last captures on high (the ambient occlusion on, the pass blending
+    over the frame) the great forest drew dark and fogged all over, not yet understood; until it
+    is, the points below are drawn. It fades with depth and height and
     closes round you as you walk in (the scene's fog round the eye is no longer thickened then).
-    The points it was (cut off flat by the ground and the trunks: a white wall, a smear) are drawn
-    only without the post-processing (lowest).
+    With it on, the points it was (cut off flat by the ground and the trunks: a white wall, a
+    smear) are drawn only without the post-processing (lowest).
   - *A fire's light and the bloom* (render/view.js `updateFireLight`, render/post.js `softBloom`):
     at the fire's own size (its spread, at least 1.5 m) its light is held to `FIRE_NEAR` (1.5) ×
     the daylight: a point light at a small fire's middle had many times the daylight on what was
@@ -337,7 +340,7 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   size: no compiles), the hemisphere light turned down by as much; the sun's shadow fitted round
   what the camera looks at, its centre held to whole texels (no shimmer), PCF with the quality's
   radius; then GTAO, the flames and spray (before the bloom, so fire glows), the weather zones' fog banks
-  as a volume, bloom (only what is over its threshold, clamped), ACES tone
+  as a volume (off for now), bloom (only what is over its threshold, clamped), ACES tone
   mapping, a colour grade (contrast, saturation, warm lights against cool shadows, a vignette) and
   SMAA or FXAA. Passes are switched on and off, never added: a change of quality compiles nothing.
   Outdoors the fog has at least the quality's density (aerial perspective: the far islands paler).

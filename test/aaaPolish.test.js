@@ -6,7 +6,7 @@ import { PBR, PBR_NAMES, PBR_LAYERS } from '../src/render/pbr.js';
 import { BAKE_FRAG } from '../src/render/pbrBake.js';
 import { streetLayer } from '../src/render/worldSurface.js';
 import { segTapers, barkGeometry, BARK_ROUND_M } from '../src/render/trees.js';
-import { GroundFogPass, FogBankRenderer } from '../src/render/weatherZones.js';
+import { GroundFogPass, FogBankRenderer, GROUND_FOG } from '../src/render/weatherZones.js';
 import { BLOOM_CLAMP } from '../src/render/post.js';
 import { voxelDecals } from '../src/render/decals.js';
 import { QUALITY_PRESETS } from '../src/render/quality.js';
@@ -125,6 +125,7 @@ test('the fog bank a volume in the post-processing: thick at the ground, thinner
   const F = new FogBankRenderer(root);
   F.setWorld(w);
   assert.ok(F.points && F.groundTex, 'the points (no post-processing) and the ground map');
+  GROUND_FOG.on = true; // (off by default for now: render/weatherZones.js)
   const pass = new GroundFogPass();
   const cam = new THREE.PerspectiveCamera(60, 1.5, 0.1, 500);
   cam.position.set(20, 3, 0);

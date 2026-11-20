@@ -40,7 +40,10 @@ From [PLAN3](plans/PLAN3.md):
   Intel UHD at high, the city ~70 ms). In the city: its windows are single 1 m voxels (the pane the
   shape the grid gives it, no frame or reveal), its flat roofs plain dark felt, its street
   furniture (bins, lamp posts) the voxel props they were, no lane markings (they need a grid of
-  0.5 m; the city's is 1 m). In the great forest: terraces of 3 or more voxels still show a
+  0.5 m; the city's is 1 m). In the great forest: the river's mist as a volume (render/weatherZones.js `GroundFogPass`) is
+  written but off (`GROUND_FOG.on`): on high, with the ambient occlusion, the frame came out dark and
+  fogged all over (the pass blends over the frame there; with it off the points are drawn, the
+  white smear as before); terraces of 3 or more voxels still show a
   rounded step (the relaxing reaches 1.25 voxels); the trunks' shaded sides are dark under the
   canopy; a big fire (~19 MW after 30 s) fills the view with its smoke, which is now lit by the
   fire's held light (dark) where it was washed white; the pine and needle-litter textures read as
