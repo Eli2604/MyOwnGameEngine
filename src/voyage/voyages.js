@@ -5,6 +5,7 @@ import { initFloat, floatOwns } from '../sim/buoyancy.js';
 import { MATERIALS } from '../sim/materials.js';
 import { clockHours } from '../ai/patrol.js';
 import { LANDS } from '../models/fantasyIsland.js';
+import { seamanOutfit } from './dress.js';
 import { stepShipRoutes } from './ships.js';
 import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf, tavernOf, heardUpTo, CREW_KIT } from './ashore.js';
 
@@ -80,6 +81,7 @@ function makeVoyage(svc, s, k) {
     looks: { skin: ['light', 'tan', 'medium', 'dark'][(j + k) % 4], hair: j === 0 ? 'beard' : ['short', 'long', 'ponytail'][(j + k) % 3], hairColour: ['#3a2a1c', '#7a5a3a', '#1c1c1c', '#a08060'][(j + 2 * k) % 4], ...(c.looks ?? {}) },
     archetype: c.archetype ?? 'sailor',
     st: {},
+    outfit: seamanOutfit(j * 3 + k * 5, { cloth: c.cloth, skin: ['light', 'tan', 'medium', 'dark'][(j + k) % 4] }),
     e: null,
     ew: null,
   }));
@@ -294,7 +296,8 @@ function putMan(sim, svc, V, c) {
   const lp = toLocal(svc, [at.land[0], at.land[2]]);
   c.e = {
     p: [lp[0], w.sea?.level ?? 0, lp[1]], yaw: 0, side: 'neutral', civilian: true, actTask: 'voyage', guardCtl: true, anim: 'idle', moving: false, speed: 0,
-    health: c.health ?? 100, name: c.name, unit: V.name, looks: c.looks, outfit: { id: 'civilian', cloth: c.cloth, mix: 1 }, kitGiven: true, kit: CREW_KIT,
+    // (a seaman: the bare body, render/bareFigure.js, in a seaman's clothes: shirt, breeches, kerchief, a cap or a hat)
+    health: c.health ?? 100, name: c.name, unit: V.name, looks: { ...c.looks, hair: c.outfit.hat === 'none' ? c.looks.hair : 'none' }, outfit: c.outfit, body: 'bare', kitGiven: true, kit: CREW_KIT,
     loadout: 'unarmed', armour: false, helmet: false, mass: 78, kitKg: 0, voyageCrew: V.id, crewRole: c.role, state: 'patrol', careful: true,
   };
   c.ew = w;

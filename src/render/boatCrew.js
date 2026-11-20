@@ -1,12 +1,14 @@
 import * as THREE from 'three';
 import { loadOperatorAssets, OperatorFigure } from '../operator/rig.js';
 import { crewOf, SIT_DROP } from '../sim/boatCrew.js';
+import { bareAssets, stripKit, seamanOutfit } from './bareFigure.js';
 
 /**
  * The people in the boats that nobody else draws (render/floats.js owns this): you, when the
  * camera is not at your eyes (a third-person or someone else's view: walk/boatRow.js V, a
  * cinematic camera), anyone seated by other code (the rig, a test), and the boat's `crew` param
- * people (ballast until now) as boatmen: unarmed, no armour. The squad AI's men aboard are the
+ * people (ballast until now) as boatmen: seamen on the bare body (render/bareFigure.js: none of the
+ * soldier's ear defenders, goggles or kit), in a seaman's clothes. The squad AI's men aboard are the
  * soldiers' renderer's (render/enemies.js: world.enemies), posed the same way (sim/boatCrew.js
  * placeCrew), so they are not drawn here twice.
  *
@@ -26,9 +28,10 @@ const _Y = new THREE.Vector3(0, 1, 0);
 export const SEATED_EYE = 0.78;
 
 export class BoatCrewRenderer {
-  constructor(parent, { assets = null } = {}) {
+  constructor(parent, { assets = null, bare = null } = {}) {
     this.parent = parent;
     this.A = assets;
+    this.bare = bare;
     this.figures = new Map();
     this.ids = new WeakMap();
     this.nid = 0;
@@ -70,15 +73,22 @@ export class BoatCrewRenderer {
       });
     }
     const A = want.length ? this.assets() : this.A;
+    // (the boatmen on the bare body: its assets, given (the tests) or loaded once)
+    // (outside a browser, with nothing to load them: the figure's own)
+    const B = want.some(([, c]) => !c.who) ? this.bare ?? bareAssets() ?? (typeof window === 'undefined' ? A : null) : null;
     for (const it of this.figures.values()) it.seen = false;
     if (!A) return;
     for (const [f, c, key] of want) {
       let it = this.figures.get(key);
       if (!it) {
         const boatman = !c.who;
-        const fig = new OperatorFigure(A, { zones: false, loadout: boatman ? 'unarmed' : 'rifle' });
+        if (boatman && !B) continue;
+        const fig = new OperatorFigure(boatman ? B : A, { zones: false, loadout: boatman ? 'unarmed' : 'rifle' });
         fig.autoFlash = false;
-        if (boatman) fig.setArmour?.(false);
+        if (boatman) {
+          stripKit(fig, B);
+          fig.setOutfit?.(seamanOutfit(this.nid + key.length * 7));
+        }
         this.parent.add(fig.group);
         it = { fig, f, who: c.who, key };
         this.figures.set(key, it);

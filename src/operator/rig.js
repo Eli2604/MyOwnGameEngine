@@ -5469,8 +5469,10 @@ export class OperatorFigure {
     this.outfitCloth = o?.cloth ? [...o.cloth, o.mix ?? 1] : [0.5, 0.5, 0.5, 0];
     if (u) u.value = this.looks?.outfitAmount > 0 ? u.value : this.outfitCloth.slice();
     const P = (this.outfitParts ??= {});
-    if (id !== 'soldier' && !P[id]) P[id] = this.buildOutfit(id, o);
-    for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === id;
+    // (a seaman's or a villager's clothes are each his own: the figure, pooled, may be someone else's next)
+    const key = id === 'sailor' || id === 'period' ? `${id}:${JSON.stringify(o)}` : id;
+    if (id !== 'soldier' && !P[key]) P[key] = this.buildOutfit(id, o);
+    for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === key;
     this.outfit = id;
     if (id !== 'soldier') {
       // (none of the soldier's kit shows under it)
@@ -5591,6 +5593,40 @@ export class OperatorFigure {
         const tar = std([0.06, 0.06, 0.07], { roughness: 0.35 });
         put(C(0.105, 0.112, 0.08, 16), tar, [0, 0.12, -0.005], 'headFrame'); // a tarred round hat
         put(C(0.16, 0.16, 0.012, 18), tar, [0, 0.085, -0.005], 'headFrame'); // its brim
+      }
+    } else if (id === 'period') {
+      // a villager of the same age (the voyages' taverns, src/voyage/ashore.js: its keeper, its locals): the
+      // shirt (the cloth) and knee breeches, stockings and shoes; a waistcoat over the shirt; a long apron
+      // (a keeper's); or a long skirt and a shawl over the shoulders (a woman's); a cap or a felt hat
+      const dark = std([0.12, 0.1, 0.08]);
+      const legs = std(o.breeches ?? [0.4, 0.33, 0.25]);
+      if (o.dress) {
+        const skirt = std(o.dress);
+        put(C(0.17, 0.3, 0.86, 18, true), skirt, [0, 0.55, 0.01], 'hips'); // the long skirt to the ankles
+        put(C(0.168, 0.168, 0.1), skirt, [0, 0.96, 0], 'hips', null, [1.06, 1, 0.84]); // its waist
+        for (const sd of ['L', 'R']) put(B(0.1, 0.07, 0.25), dark, [REST['foot' + sd].x, REST['foot' + sd].y - 0.06, REST['foot' + sd].z + 0.04], 'foot' + sd); // shoes
+      } else {
+        put(C(0.168, 0.165, 0.11), legs, [0, 0.95, 0], 'hips', null, [1.08, 1, 0.82]); // the breeches' seat
+        const stock = std(o.stockings ?? [0.86, 0.84, 0.78]);
+        for (const sd of ['L', 'R']) {
+          const a = REST['thigh' + sd], b = REST['shin' + sd], f = REST['foot' + sd];
+          put(C(0.088, 0.072, a.y - b.y + 0.06), legs, a.clone().lerp(b, 0.5).toArray(), 'thigh' + sd); // a breeches leg
+          put(C(0.058, 0.046, b.y - f.y), stock, b.clone().lerp(f, 0.5).toArray(), 'shin' + sd); // a stocking
+          put(B(0.105, 0.075, 0.27), dark, [f.x, f.y - 0.06, f.z + 0.045], 'foot' + sd); // a buckled shoe
+        }
+      }
+      if (o.waistcoat) put(C(0.176, 0.17, 0.34, 16, true), std(o.waistcoat), [0, 1.23, 0.004], 'chest', null, [1.08, 1, 0.84]); // the waistcoat
+      if (o.apron) put(B(0.34, 0.66, 0.012), std(o.apron), [0, 0.74, 0.16], 'hips'); // the long apron
+      if (o.shawl) {
+        const sh = std(o.shawl);
+        put(C(0.15, 0.25, 0.2, 16, true), sh, [0, 1.38, 0.005], 'chest'); // the shawl over the shoulders
+        put(new THREE.ConeGeometry(0.07, 0.16, 8), sh, [0, 1.2, 0.15], 'chest', [Math.PI, 0, 0]); // its point in front
+      }
+      if (o.hat === 'cap') put(S(0.104), std(o.capColor ?? [0.9, 0.88, 0.82]), [0, 0.11, -0.012], 'headFrame', null, [1, 0.55, 1.05]); // a linen cap
+      else if (o.hat === 'felt') {
+        const felt = std([0.15, 0.12, 0.1]);
+        put(C(0.1, 0.108, 0.09, 16), felt, [0, 0.125, -0.005], 'headFrame'); // a felt hat
+        put(C(0.17, 0.17, 0.012, 18), felt, [0, 0.085, -0.005], 'headFrame'); // its brim
       }
     } else if (id === 'rioter') {
       // a rioter (src/city/riot.js): his hood up, a scarf over his face

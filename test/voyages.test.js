@@ -242,3 +242,20 @@ test('a frigate on a route: its legs given to her pilot (goTo) one after another
   assert.equal(F.shipRoute.legs, 1, 'on to the next leg');
   assert.deepEqual(P.route.at(-1), [0 - 14, -700 - 84], 'the north mark next');
 });
+
+test('dressed for the age: the seamen in shirts, breeches and kerchiefs, the tavern people as villagers, all on the bare body (no soldier kit)', async () => {
+  const { seamanOutfit } = await import('../src/voyage/dress.js');
+  const { PERIOD, CREW_KIT } = await import('../src/voyage/ashore.js');
+  const looks = new Set();
+  for (let k = 0; k < 8; k++) {
+    const o = seamanOutfit(k);
+    assert.equal(o.id, 'sailor');
+    assert.ok(o.cloth && o.breeches && o.kerchief && ['knit', 'tarred', 'none'].includes(o.hat));
+    looks.add(JSON.stringify(o));
+  }
+  assert.ok(looks.size >= 4, 'not all alike');
+  assert.equal(PERIOD.keeper.id, 'period');
+  assert.ok(PERIOD.keeper.apron, 'the keeper in his apron');
+  assert.ok(PERIOD.locals.some((o) => o.dress && o.shawl) && PERIOD.locals.some((o) => o.waistcoat && o.breeches), 'women in skirts and shawls, men in waistcoats');
+  assert.ok(!CREW_KIT.knife && CREW_KIT.armour === 'none' && !CREW_KIT.helmet && CREW_KIT.flash === 0, 'no soldier kit');
+});

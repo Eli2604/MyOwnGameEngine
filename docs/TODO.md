@@ -135,8 +135,12 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   - no sound of the capstan's pawls, a chanty or the fiddle;
   - some feet twist in the capstan's gait; the long staves (sponge, rammer, linstock, handspike, the
     bars) are placed between the hands, not parented to a hand bone;
-  - the rowing boats' crews (render/boatCrew.js) are still the soldier's body (ear defenders,
-    glasses, scarf): the seaman's (operator/rig.js `loadSailorAssets`) is only the frigate's;
+  - (done: the boats' boatmen, render/boatCrew.js, the voyages' seamen and the taverns' people,
+    render/enemies.js `body: 'bare'`, now wear the seaman's bare body too: render/bareFigure.js;
+    the soldiers of a squad in a boat and you are still the soldier's and the firefighter's figure);
+  - until the bare body's assets have loaded, those who wear it are drawn as the far crowd's
+    low-poly figure; its 'period' outfit (the keeper's apron, waistcoats, skirts and shawls) is a
+    few simple pieces over the body, no cloth;
   - the seaman's body is sculpted from the soldier's held-rifle pose: his hands keep the gloves'
     shape (drawn as skin) and his boots stay under the outfit's bare feet or shoes.
 - Open boats (src/sim/buoyancy.js): at 20 m/s the hull spray breaks ~80% of crests at full height

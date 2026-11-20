@@ -29,7 +29,21 @@ import { F_BURNING, F_SMOLDER } from '../sim/world.js';
  * then, run }, 'work' { clip, dur, face, done, then }, 'sitFire' { k }, 'sleep' { k }, 'seat' /
  * 'dine' { seat }, 'bar' { k }, 'waitBoat', 'board', 'boarded'.
  */
-export const CREW_KIT = { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false };
+export const CREW_KIT = { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false };
+/**
+ * The tavern's people dressed as villagers of the age ('period' outfit, operator/rig.js): the
+ * keeper in shirt, waistcoat and a long apron; the locals a man in waistcoat and breeches under a
+ * felt hat, a woman in a long skirt and a shawl with a linen cap, ...
+ */
+export const PERIOD = {
+  keeper: { id: 'period', mix: 1, cloth: [0.86, 0.83, 0.76], waistcoat: [0.3, 0.2, 0.14], apron: [0.88, 0.86, 0.8], breeches: [0.32, 0.26, 0.2] },
+  locals: [
+    { id: 'period', mix: 1, cloth: [0.8, 0.76, 0.68], waistcoat: [0.22, 0.3, 0.24], breeches: [0.42, 0.34, 0.24], hat: 'felt' },
+    { id: 'period', mix: 1, cloth: [0.85, 0.8, 0.72], dress: [0.36, 0.18, 0.16], shawl: [0.55, 0.45, 0.3], hat: 'cap' },
+    { id: 'period', mix: 1, cloth: [0.7, 0.66, 0.6], waistcoat: [0.45, 0.12, 0.1], breeches: [0.2, 0.22, 0.3] },
+    { id: 'period', mix: 1, cloth: [0.88, 0.86, 0.8], dress: [0.2, 0.26, 0.4], shawl: [0.75, 0.7, 0.6], hat: 'cap' },
+  ],
+};
 export const ASHORE = { walk: 1.3, run: 2.8, ring: 1.75, wood: 2, pitch: 7, bed: 2.5, light: 3, cook: 22, eat: 18, douseEvery: 2.2, alarmDb: 95, dragon: 22, heat: 1.0 };
 
 const LINES = {
@@ -792,10 +806,10 @@ export function stepLocals(sim, svc, dt) {
   if (!w.voyageLocals) {
     w.voyageLocals = [];
     taverns.forEach((T, k) => {
-      const mk = (name, p, cloth, keeper = false) => {
+      const mk = (name, p, outfit, keeper = false) => {
         const e = {
           p: p.slice(0, 3), yaw: 0, side: 'neutral', civilian: true, actTask: 'voyage', guardCtl: true, anim: 'idle', moving: false, speed: 0,
-          health: 100, name, looks: { skin: ['light', 'tan', 'medium'][k % 3], hair: keeper ? 'beard' : 'short', hairColour: '#5a3a22' }, outfit: { id: 'civilian', cloth, mix: 1 }, kitGiven: true, kit: CREW_KIT, loadout: 'unarmed', mass: 75, kitKg: 0, local: true, careful: true,
+          health: 100, name, looks: { skin: ['light', 'tan', 'medium'][k % 3], hair: outfit.hat ? 'none' : keeper ? 'beard' : outfit.dress ? 'long' : 'short', hairColour: '#5a3a22' }, outfit, body: 'bare', kitGiven: true, kit: CREW_KIT, loadout: 'unarmed', armour: false, helmet: false, mass: 75, kitKg: 0, local: true, careful: true,
         };
         w.enemies.push(e);
         const L = { e, tavern: T, keeper, k: w.voyageLocals.length };
@@ -803,10 +817,10 @@ export function stepLocals(sim, svc, dt) {
         return L;
       };
       if (T.keeper) {
-        const K = mk(`${T.name ?? 'Tavern'} keeper`, T.keeper, [0.55, 0.5, 0.42], true);
+        const K = mk(`${T.name ?? 'Tavern'} keeper`, T.keeper, PERIOD.keeper, true);
         K.e.yaw = Math.atan2(T.keeper[3], T.keeper[4]);
       }
-      for (let j = 0; j < (T.locals ?? 0); j++) mk(`Local ${j + 1}`, T.p, [[0.42, 0.3, 0.22], [0.3, 0.38, 0.3], [0.5, 0.25, 0.22]][j % 3]);
+      for (let j = 0; j < (T.locals ?? 0); j++) mk(`Local ${j + 1}`, T.p, PERIOD.locals[(j + k) % PERIOD.locals.length]);
     });
   }
   for (const L of w.voyageLocals) {

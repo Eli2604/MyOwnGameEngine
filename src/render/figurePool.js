@@ -59,7 +59,8 @@ export class FigurePool {
     let built = 0, ms = 0;
     for (const e of want) {
       const lo = this.loadoutOf(e);
-      const k = this.free.findIndex((f) => f.loadout === lo);
+      // (a figure's key: its loadout, or what it was made as: the bare body, render/bareFigure.js)
+      const k = this.free.findIndex((f) => (f.poolKey ?? f.loadout) === lo);
       if (k >= 0) {
         const f = this.free.splice(k, 1)[0];
         this.o.reset?.(f, e);

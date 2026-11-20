@@ -15,6 +15,7 @@ import { FlashlightPool } from './flashlights.js';
 import { PhysicsWorld as RigidWorld, VoxelGridCollider } from '../physics/index.js';
 import { FigureRagdoll, RAGDOLLS, applyBones, simBones } from '../operator/ragdoll.js';
 import { FigurePool } from './figurePool.js';
+import { bareAssets, stripKit } from './bareFigure.js';
 import { CrowdFigures, CROWD_FIG, figureLook, seedOf } from './crowdFigures.js';
 import { BOARD, SIT_DUCK } from '../sim/occupants.js';
 
@@ -646,6 +647,8 @@ export class EnemyRenderer {
       // the figures: built a few a frame, the nearest first, and given back for reuse (render/figurePool.js)
       this.pool = new FigurePool({
         build: (e, loadout) => this.buildOperator(loadout),
+        // (the bare body for those who are no soldiers, e.body 'bare': a voyage's seamen, a tavern's people)
+        loadout: (e) => (e.body === 'bare' ? 'bare:unarmed' : e.loadout ?? 'rifle'),
         reset: (f) => resetFigure(f),
         hide: (f) => {
           f.ragdoll?.dispose();
@@ -678,7 +681,11 @@ export class EnemyRenderer {
     const cam = lod.cam;
     const dist = cam ? (e) => Math.hypot(e.p[0] - cam[0], e.p[1] - cam[1], e.p[2] - cam[2]) : null;
     const { full, far } = splitFar(list, dist, (this.fullOnes ??= new WeakSet()));
-    const { waiting } = this.pool.assign(full, dist);
+    // (the bare body's assets not loaded yet: those who wear it wait, drawn as the far crowd is)
+    const bareA = full.some((e) => e.body === 'bare') ? bareAssets() : null;
+    const notYet = bareA ? [] : full.filter((e) => e.body === 'bare');
+    const { waiting } = this.pool.assign(notYet.length ? full.filter((e) => e.body !== 'bare') : full, dist);
+    waiting.push(...notYet);
     list.forEach((e, k) => {
       const f = this.pool.of(e);
       if (!f) return;
@@ -720,8 +727,14 @@ export class EnemyRenderer {
 
   /** A new full figure (the costly part: render/figurePool.js keeps it within a budget). */
   buildOperator(loadout) {
-    const f = new OperatorFigure(this.op, { zones: false, loadout });
+    const bare = loadout === 'bare:unarmed';
+    const A = bare ? bareAssets() : this.op;
+    const f = new OperatorFigure(A, { zones: false, loadout: bare ? 'unarmed' : loadout });
     f.autoFlash = false;
+    if (bare) {
+      stripKit(f, A);
+      f.poolKey = loadout; // (the pool's key: given back, it goes to the next one of the bare body)
+    }
     prepareLod(f);
     this.scene.add(f.group);
     return f;
