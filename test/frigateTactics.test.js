@@ -159,3 +159,58 @@ test('repair: per-part state (hull holes, water, sails, masts, lines) and repair
   assert.ok(damageOf(F).rig > 0.99, `rig ${damageOf(F).rig}`);
   assert.throws(() => repair(s, 'figurehead', 1));
 });
+
+test('pirates: hostile to every flag, their colours black; a pirate captain closes to board', async () => {
+  const { NATIONS, friends, piratical } = await import('../src/ship/nations.js');
+  assert.deepEqual(NATIONS.pirates.ensign(0.05, 0.05), [0.04, 0.04, 0.04]);
+  const { sim, A, B } = battle(({ A, B, place }) => {
+    B.nation = 'pirates';
+    place(A, 0, 0, 0, 2);
+    place(B, 0, 600, 0, 2);
+  });
+  assert.ok(piratical(B) && !friends(A, B) && friends(B, { nation: 'pirates' }));
+  run(sim, 400, () => B.battle?.state === 'board');
+  assert.equal(B.battle?.state, 'board', 'the pirate closes to board');
+});
+
+test('aground: steered onto the rocks (a director: captain.order("wreck", [x, z])), she strikes, stops, heels, is holed, and stays there', () => {
+  const { sim, A, B, w } = battle(({ A, B, place }) => {
+    place(A, 0, 0, 0, 3);
+    place(B, 0, 2600, 0, 3);
+    // a reef: from x = 150 on, rock a metre over the sea
+    const level = A.level;
+    A.floor = (x, z) => (x > 150 && Math.abs(z) < 300 ? level + 1 : level - 30);
+  });
+  B.ship.body.X = 9000; // (out of sight: no fight)
+  A.captain.order('wreck', [400, 0]);
+  const ok = run(sim, 600, () => !!A.aground);
+  assert.ok(ok, 'aground');
+  assert.ok(w.events.some((e) => /aground/.test(e.name)));
+  assert.ok(damageOf(A).hull < 1 && damageOf(A).leaks.length > 0, `holed (${damageOf(A).hull.toFixed(2)})`);
+  const x0 = A.ship.body.X;
+  run(sim, 300);
+  assert.ok(Math.abs(A.ship.body.X - x0) < 3, `she stays on the rocks (${(A.ship.body.X - x0).toFixed(1)} m)`);
+  assert.ok(Math.abs(A.ship.state.heel ?? 0) > 0.01 || damageOf(A).water > 1, 'heeled or flooding');
+});
+
+test('fleeing a monster: a lookout sights it, any fight broken off, she runs from it; a director can order flee, ram or board', () => {
+  const { sim, A, B, w } = battle(({ A, B, place }) => {
+    place(A, 0, 0, 0, 2.5);
+    place(B, 0, 700, 0, 2.5);
+  });
+  run(sim, 20);
+  assert.ok(A.battle, 'fighting');
+  const kraken = { p: [300, 0, 0], kind: 'monster' };
+  w.seaMonsters = [kraken];
+  run(sim, 20);
+  assert.equal(A.fleeing?.from, kraken, 'she flees the monster');
+  const d0 = Math.hypot(A.ship.body.X - 300, A.ship.body.Z);
+  run(sim, 1200);
+  assert.ok(Math.hypot(A.ship.body.X - 300, A.ship.body.Z) > d0 + 150, `away from it (${d0.toFixed(0)} → ${Math.hypot(A.ship.body.X - 300, A.ship.body.Z).toFixed(0)} m)`);
+  w.seaMonsters = [];
+  // the director: B ordered to ram A, whatever the odds
+  const R = B.captain.order('ram', A);
+  assert.equal(R.state, 'ram');
+  assert.equal(R.forced, 'ram');
+  assert.throws(() => B.captain.order('dance'));
+});

@@ -11,7 +11,8 @@ import { Pilot } from './frigatePilot.js';
 import { shipToWorld } from './hullDynamics.js';
 import { hullStruck } from './shipDamage.js';
 import { stepBattle, shotThroughRigs } from './battle.js';
-import { stepLinks, stepCollisions, stepBoarding, placeFighters, endBoarding, stepAbandon } from './tactics.js';
+import { stepLinks, stepCollisions, stepBoarding, placeFighters, endBoarding, stepAbandon, stepGrounding } from './tactics.js';
+import { captainOrder } from './battle.js';
 
 /**
  * The frigate in the simulation's world (src/ship/frigateSim.js): every 'frigate' prop
@@ -57,6 +58,7 @@ export function stepFrigates(sim, dt) {
   const spec = w.sea ? seaWaves(w, W) : null;
   const t = w.waveTime ? w.waveTime() : w.time ?? 0;
   // (ropes between ships, a stem fouled in a side: their pull this step, src/ship/tactics.js)
+  for (const F of w.frigates) F.ship.extra = [];
   if (w.shipLinks?.length) stepLinks(w);
   for (const F of w.frigates) {
     const ship = F.ship;
@@ -80,6 +82,8 @@ export function stepFrigates(sim, dt) {
     if (F.body) moveDecks(w, F);
     if (F.riders) moveRiders(F);
     if (F.mode === 'warping') warp(sim, F);
+    // (her keel on the rocks or the shore: src/ship/tactics.js)
+    if (F.mode !== 'berth') stepGrounding(sim, F);
     if (F.demo) stepDemo(sim, F, dt);
     else if (F.voyage && !F.struck) F.voyage.step(dt);
     // the sea battle: her lookout, her captain, her damage (src/ship/battle.js, src/ship/shipDamage.js)
@@ -150,6 +154,8 @@ export function addFrigate(sim, pr, opts = {}) {
   }
   // (the app's way to start the sailing master's turn round the bay: ui/frigateOrders.js)
   F.startDemo = (o) => sailDemo(sim, F, o);
+  // (a director's orders to her captain: src/ship/battle.js captainOrder)
+  F.captain = { order: (kind, arg) => captainOrder(sim, F, kind, arg) };
   (w.frigates ??= []).push(F);
   return F;
 }

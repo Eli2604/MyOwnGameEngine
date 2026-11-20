@@ -152,7 +152,6 @@ export function cut(w, F, G0) {
 
 /** The links' pull this step (ship.extra on each: a force at a point of her frame). Called once a world step. */
 export function stepLinks(w) {
-  for (const F of w.frigates ?? []) F.ship.extra = [];
   for (const L of w.shipLinks ?? []) {
     const sA = L.A.ship, sB = L.B.ship;
     const pa = sA.toWorld(L.a), pb = sB.toWorld(L.b);
@@ -625,4 +624,95 @@ export function stepAbandon(sim, F, dt) {
   }
   void G;
   void w;
+}
+
+// ------------------------------------------------------------------ aground: rocks and the shore
+
+/**
+ * Aground (`stepGrounding`, once a step for a ship under way): her keel (at four places along it)
+ * meets the sea bed where it is shoaler than she draws (F.floor: the voxels of her place: rock, sand,
+ * a shore; a rock standing out of the sea). The blow: her way taken off her at the point (an impulse
+ * with no bounce), its energy into her hull (½ M v², a breach in her bottom there of 0.4 m² if hard),
+ * a heel from the blow being low; her men thrown down. Then she stays there (F.aground: a spring
+ * holds her on the rock, the sea comes in through her bottom; she lists and, holed enough, settles
+ * on the rocks: she does not sink deeper than the bed under her).
+ */
+export function stepGrounding(sim, F) {
+  const s = F.ship;
+  if (!F.floor || F.mode === 'berth' || F.wreck) return null;
+  const level = F.level ?? s.level;
+  if (F.aground) return F.aground;
+  for (const x of [stemX(-4) - 1, 10, -6, -18]) {
+    const q = [x, KEEL_Y + 0.2, 0];
+    const p = s.toWorld(q);
+    const bed = F.floor(p[0], p[2]);
+    if (bed < p[1] + 0.3 || bed < level - 25) continue;
+    const vp = pointVelocity(s.H, s.body, q);
+    const v = Math.hypot(vp[0], vp[2]);
+    const M = s.H.M;
+    // her way off her (no bounce), the blow low in her: she heels
+    s.impulse(p, [-vp[0] * M * 0.9, 0, -vp[2] * M * 0.9]);
+    const E = 0.5 * M * v * v;
+    hullRammed(sim, F, q, E * 0.6, v > 0.8 ? 0.4 : 0.06);
+    for (const m of F.crew?.men ?? []) if (!m.dead && !m.aloft && !m.hurt && rnd(F) < Math.min(0.9, v / 2)) m.hurt = { t: 0, by: 'aground' };
+    F.aground = { q, X: s.body.X, Z: s.body.Z, t: sim.world.time ?? 0, v, E };
+    // (held where she struck: the rocks under her, a stiff spring on her place and heading)
+    const o = s.toWorld([0, 0, 0]);
+    s.hold = { x: o[0], z: o[2], yaw: s.body.yaw, period: 4 };
+    F.voyage = F.battle ? F.voyage : null;
+    s.steer(null);
+    // (her sails let fly: nothing more to be done with them on the rocks)
+    for (const id of Object.keys(s.sails)) s.furl(id, 1 / 6);
+    sim.world.events?.push({ type: 'seaBattle', time: sim.world.time ?? 0, pos: p.slice(), name: `aground at ${v.toFixed(1)} m/s: she strikes the rocks (${(E / 1e6).toFixed(1)} MJ)` });
+    return F.aground;
+  }
+  return null;
+}
+
+/**
+ * A director's way to wreck her: her sailing master steers for a point (a rock, a shore: world
+ * x, z), every sail set; she strikes when her keel meets it (stepGrounding). Returns her pilot.
+ */
+export function wreckOn(sim, F, at) {
+  const P = F.voyage ?? F.demo?.pilot ?? F.battle?.pilot;
+  if (!P) return null;
+  P.goTo([[at[0], at[1]]]);
+  P.hands.set(['foreTopsail', 'mainTopsail', 'mizzenTopsail', 'foreCourse', 'mainCourse', 'jib', 'foreTopmastStaysail', 'spanker']);
+  F.wreckOn = at;
+  return P;
+}
+
+// ------------------------------------------------------------------ fleeing any threat
+
+/** Where a threat is: a ship (F), a thing with p or position [x, y, z], or the point itself. */
+export function whereIs(x) {
+  if (!x) return null;
+  if (x.ship) return x.ship.toWorld([0, 0, 0]);
+  if (Array.isArray(x)) return x;
+  return x.p ?? x.position ?? x.pos ?? null;
+}
+
+/**
+ * Flee from a threat (an enemy, a monster: src/ship/battle.js lookout, the kraken's contacts; or a
+ * director's order): any fight broken off, her course away from it (broad off before the wind, or the
+ * shore if near), every sail set; over when she is BEYOND m away from it or after `for` s.
+ * F.fleeing { from, t, until }.
+ */
+export function flee(sim, F, from, { beyond = 2500, for: dur = 900 } = {}) {
+  F.fleeing = { from, t: 0, beyond, dur };
+  const P = F.voyage ?? F.demo?.pilot ?? F.battle?.pilot;
+  if (P) P.hands.set(['foreTopsail', 'mainTopsail', 'mizzenTopsail', 'foreCourse', 'mainCourse', 'foreTopgallant', 'mainTopgallant', 'jib', 'foreTopmastStaysail', 'spanker']);
+  sim.world.events?.push({ type: 'seaBattle', time: sim.world.time ?? 0, name: `she flees from ${from?.kind ?? (from?.ship ? 'the enemy' : 'a threat')}` });
+  return F.fleeing;
+}
+
+/** Her course away from a point (rad, as heading): broad off before the wind and away, or for the shore near. */
+export function fleeFrom(sim, F, at) {
+  const level = F.level ?? F.ship.level;
+  const shore = shoreNear(F, level);
+  const p = F.ship.toWorld([0, 0, 0]);
+  const awayH = Math.atan2(-(p[2] - at[2]), p[0] - at[0]);
+  if (shore && Math.abs(wrap(shore.heading - awayH)) < 1.6) return shore.heading;
+  const down = wrap(headToWind(sim.weather?.windDir ?? 0) + Math.PI);
+  return wrap(down + 0.6 * wrap(awayH - down));
 }
