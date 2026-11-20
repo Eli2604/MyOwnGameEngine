@@ -12,6 +12,7 @@ import { tread, stepTrails, hasGrass, findTrail, followTrail } from './trails.js
 import { wade, stepRings, safeToWade } from './wading.js';
 import { stepWaveSpray } from './waveSpray.js';
 import { stepHullSpray } from './hullSpray.js';
+import { stepFrigates } from '../ship/frigateWorld.js';
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepSand } from './sand.js';
 import { stepOccupants } from './occupants.js';
@@ -368,6 +369,7 @@ export class Simulation {
     if (w.floats?.some((f) => f.patrol)) stepBoatPatrols(this, dt); // a boat on patrol: its helmsman takes it round its route (sim/boatPatrol.js)
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
     if (w.floats?.length) stepHullSpray(this, dt); // the waves on their sides, their bow's spray, slams, wake, oars (sim/hullSpray.js)
+    stepFrigates(this, dt); // the frigate: her hull on the waves, her sails, anchors and guns (src/ship/frigateWorld.js)
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/rail/trains.js)
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)

@@ -1,0 +1,239 @@
+import { Frigate } from './frigateSim.js';
+import { KEEL_Y, KEEL_DEPTH, stemX, sternX, railY, halfBreadth } from './frigateLayout.js';
+import { seaWaves } from '../sim/waveSpray.js';
+import { hullSprayBoat, pushSpray } from '../sim/hullSpray.js';
+import { launchVoxel } from '../sim/vessels.js';
+import { MATERIALS, MAT } from '../sim/materials.js';
+import { emitSound } from '../ai/perception.js';
+
+/**
+ * The frigate in the simulation's world (src/ship/frigateSim.js): every 'frigate' prop
+ * (models/frigate.js) gets a ship, stepped with the world's weather (its wind, its sea's waves:
+ * sim/waveSpray.js seaWaves), the sea bed under her (the voxels), the camera's distance (w.eye:
+ * cloth sails near it). On w.frigates: [{ pr, ship }]; the drawing follows it
+ * (src/render/frigateSail.js).
+ *
+ * Where her voxels are: her hull's voxels stay where the place built them (the decks you walk);
+ * so in the world she is held there, as moored fore and aft, by a soft spring on her place and
+ * heading (ship.hold): she heaves, rolls and pitches to the waves and the guns, swings a little,
+ * but does not sail off from under her decks. ship.hold = null frees her: she sails (her drawing
+ * with her; her voxels stay behind: walking her decks under way is the moving-body work still to
+ * come, sim/movingBody.js).
+ *
+ * What she does to the world:
+ *  - her hull in the waves: bow spray, the seas on her sides, slams, her wake (sim/hullSpray.js,
+ *    through an adapter: her hull as a float's body);
+ *  - her round shot: a splash where it falls in (a column of water), skipping off the sea at a
+ *    grazing angle; striking the voxels as solid shot: breaking through what its energy takes it
+ *    through (the voxels thrown on ahead of it), stopping in what it cannot; the boom heard;
+ *  - her anchor striking the sea bed: a puff of sediment (drawn), the thud heard.
+ */
+
+export function stepFrigates(sim, dt) {
+  const w = sim.world;
+  if (!(dt > 0)) return;
+  if (!w._frigateScan) {
+    w._frigateScan = true;
+    for (const pr of w.props ?? []) if (pr.type === 'frigate' && !pr.ship) addFrigate(sim, pr);
+  }
+  if (!w.frigates?.length) return;
+  const W = sim.weather ?? {};
+  const spec = w.sea ? seaWaves(w, W) : null;
+  const t = w.waveTime ? w.waveTime() : w.time ?? 0;
+  for (const F of w.frigates) {
+    const ship = F.ship;
+    ship.step(dt, {
+      wind: { speed: W.windSpeed ?? 0, dir: W.windDir ?? 0 },
+      waves: spec?.Hs > 0 ? spec : null,
+      t,
+      level: F.level,
+      floor: F.floor,
+      eye: w.eye,
+      hooks: F.hooks,
+    });
+    if (spec && w.sea && !F.noSpray) frigateSpray(w, F, dt, spec, t);
+    for (const e of ship.fx) {
+      if (e.id <= F.seen) continue;
+      if (e.kind === 'muzzle') {
+        emitSound(w, { pos: e.p, loudness_dB: 150, kind: 'explosion' });
+        w.events?.push({ type: 'cannon', pos: e.p.slice(), time: w.time ?? 0, name: `the frigate fires (${e.gun})` });
+      } else if (e.kind === 'sediment') emitSound(w, { pos: e.p, loudness_dB: 90, kind: 'impact' });
+      else if (e.kind === 'strike') w.events?.push({ type: 'roundShot', pos: e.p.slice(), time: w.time ?? 0, name: `round shot strikes (${e.broke ?? 0} broken)` });
+    }
+    F.seen = ship.fxId;
+  }
+}
+
+/** A ship for a frigate prop: at its place, held to its voxels. */
+export function addFrigate(sim, pr, opts = {}) {
+  const w = sim.world;
+  const level = w.sea?.level ?? pr.p[1];
+  const ship = new Frigate({ x: pr.p[0], z: pr.p[2], heading: pr.heading ?? 0, level, sails: opts.sails ?? pr.params?.sails ?? 'furled' });
+  ship.hold = opts.free ? null : { x: pr.p[0], z: pr.p[2], yaw: pr.heading ?? 0, period: 25 };
+  const F = { pr, ship, level, seen: 0, owner: pr.owner ?? -99 };
+  F.floor = (x, z) => floorAt(w, x, z, level, F.owner);
+  F.hooks = worldHooks(sim, F);
+  pr.ship = ship;
+  (w.frigates ??= []).push(F);
+  return F;
+}
+
+/** The sea bed's height at (x, z): the first voxel down from the sea's level (not her own); off the grid, deep water. */
+export function floorAt(w, x, z, level, own = -99, deep = 30) {
+  const h = w.h;
+  const ix = Math.floor(x / h), iz = Math.floor(z / h);
+  if (!w.mat || ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) return level - deep;
+  for (let iy = Math.min(w.ny - 1, Math.floor(level / h)); iy >= 0; iy--) {
+    const i = w.idx(ix, iy, iz);
+    if (w.mat[i] && w.owner[i] !== own) return (iy + 1) * h;
+  }
+  // (the grid's floor: the bottom of the world)
+  return 0;
+}
+
+// ------------------------------------------------------------------ her shot in the world
+
+/** Energy (J) a metre of a material takes to break through (oak ~0.4 MJ: an 18-pounder at 400 m/s goes through ~1.5 m of it). */
+export function breakEnergy(M) {
+  const rho = Math.max(50, M?.density ?? 700);
+  return 4e5 * (rho / 700) ** 1.15;
+}
+
+const GROUND = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gravel', 'mud', 'tephra', 'water'].map((n) => MAT[n]).filter((v) => v != null));
+
+/** The world's side of her shot: what is in its way, what it breaks, its splashes. */
+export function worldHooks(sim, F) {
+  const w = sim.world;
+  const own = F.owner;
+  const hit = (p0, p1) => {
+    const h = w.h;
+    const d = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]];
+    const L = Math.hypot(d[0], d[1], d[2]);
+    if (L < 1e-6) return null;
+    const n = Math.ceil(L / (h * 0.5));
+    for (let k = 1; k <= n; k++) {
+      const t = k / n;
+      const x = p0[0] + d[0] * t, y = p0[1] + d[1] * t, z = p0[2] + d[2] * t;
+      if (x < 0 || y < 0 || z < 0 || x >= w.size[0] || y >= w.size[1] || z >= w.size[2]) continue;
+      const i = w.voxelAt(x, y, z);
+      if (i < 0 || !w.mat[i] || w.owner[i] === own) continue;
+      return { p: [x, y, z], n: [-d[0] / L, -d[1] / L, -d[2] / L], i };
+    }
+    return null;
+  };
+  const strike = (ball, H) => {
+    const sp = Math.hypot(ball.v[0], ball.v[1], ball.v[2]);
+    const d = ball.v.map((x) => x / (sp || 1));
+    let E = 0.5 * ball.m * sp * sp;
+    const E0 = E;
+    const h = w.h;
+    const step = h / 3;
+    let broke = 0;
+    let mat = w.mat[H.i];
+    let cur = -1;
+    for (let t = 0; t < 12; t += step) {
+      const q = [H.p[0] + d[0] * t, H.p[1] + d[1] * t, H.p[2] + d[2] * t];
+      if (q[0] < 0 || q[1] < 0 || q[2] < 0 || q[0] >= w.size[0] || q[1] >= w.size[1] || q[2] >= w.size[2]) break;
+      const i = w.voxelAt(q[0], q[1], q[2]);
+      if (i === cur) continue;
+      cur = i;
+      if (i < 0 || !w.mat[i] || w.owner[i] === own) {
+        if (broke > 0) {
+          // through: on with what it has left
+          const keep = Math.sqrt(Math.max(0, E / E0));
+          ball.p = q;
+          ball.v = ball.v.map((x) => x * keep);
+          w.structureDirty = true;
+          w.listDirty = true;
+          impactRec(w, { p: q, n: d, kind: 'exit', mat, id: ball.from });
+          return { through: keep > 0.15, broke, mat };
+        }
+        continue;
+      }
+      const m = w.mat[i];
+      mat = m;
+      // (the ground: it digs in)
+      if (GROUND.has(m)) break;
+      const cost = breakEnergy(MATERIALS[m]) * h * (w.dens?.[i] || 1);
+      if (E < cost) {
+        if (MATERIALS[m]?.brittle && w.crack) w.crack[i] = Math.max(w.crack[i], 0.7);
+        break;
+      }
+      E -= cost;
+      const s = Math.min(40, 0.02 * Math.sqrt(2 * E / ball.m) + 6);
+      const jit = () => (sim.rand ? sim.rand() : Math.random()) - 0.5;
+      if (h <= 0.3) launchVoxel(w, i, [(d[0] + jit() * 0.4) * s, (d[1] + 0.25 + jit() * 0.4) * s, (d[2] + jit() * 0.4) * s]);
+      else w.clearVoxel(i);
+      broke++;
+    }
+    if (broke) {
+      w.structureDirty = true;
+      w.listDirty = true;
+    }
+    impactRec(w, { p: H.p, n: H.n, kind: 'apfsds', mat, id: ball.from, ground: GROUND.has(mat) });
+    emitSound(w, { pos: H.p, loudness_dB: 120, kind: 'impact' });
+    return { through: false, broke, mat };
+  };
+  const splash = (e) => {
+    // a column of water where it falls in; a lower one where it skips
+    const big = e.kind === 'splash';
+    const kg = Math.min(220, Math.max(15, (e.E ?? 5e5) / (big ? 5e3 : 1.2e4)));
+    pushSpray(w, { kind: 'splash', p: e.p.slice(), spray: kg, vUp: big ? 14 : 8, r: big ? 0.9 : 0.6, v: [0, 0, 0], energy: e.E ?? 0 });
+    w.events?.push({ type: 'splash', pos: e.p.slice(), time: w.time ?? 0, name: big ? 'round shot falls in' : 'round shot skips' });
+  };
+  return { hit, strike, splash };
+}
+
+function impactRec(w, o) {
+  const a = (w.tankImpacts ??= []);
+  a.push({ ...o, p: o.p.slice(), n: o.n.slice(), t: w.time ?? 0 });
+  if (a.length > 16) a.shift();
+}
+
+// ------------------------------------------------------------------ her hull in the waves: the spray
+
+/**
+ * Her hull for sim/hullSpray.js: a float's body (sim/buoyancy.js's frame: from the keel up,
+ * the same axes and rotation) made from hers, its kicks (vx, vy, vz, wr, wp, wy) put back on her.
+ */
+export function frigateSpray(w, F, dt, spec, t) {
+  const ship = F.ship;
+  const b = ship.body;
+  const H = ship.H;
+  const k0 = KEEL_Y - KEEL_DEPTH;
+  const A = (F.adapter ??= {
+    body: {
+      hull: { x0: sternX(0), x1: stemX(0), L: stemX(0) - sternX(0), B: H.Bm, D: railY(0) - k0, half: (x, y) => halfBreadth(x, y + k0), sheer: (x) => railY(x) - k0, keel: () => 0 },
+      eq: { draft: -k0 }, rho: 1025, water: 0, Vcap: 0, loads: [], sunk: false, swamped: false, submerged: 1,
+    },
+    water: { level: F.level, sea: true },
+    bottom: F.level - 30,
+    label: 'frigate',
+    seats: [],
+  });
+  const a = A.body;
+  Object.assign(a, { X: b.X, Y: b.Y, Z: b.Z, yaw: b.yaw, roll: b.roll, pitch: b.pitch, G: [H.G[0], H.G[1] - k0, H.G[2]], M: H.M, addedMass: H.M * 0.8, Iroll: H.mass.roll, Ipitch: H.mass.pitch, tuned: { Kh: H.K.h } });
+  a.vx = b.vx;
+  a.vy = b.vy;
+  a.vz = b.vz;
+  a.vel = [b.vx, b.vy, b.vz];
+  a.pos = [b.X, b.Y, b.Z];
+  // (buoyancy's rates are the same as hers: roll about x, pitch about z, yaw about y)
+  a.wr = b.wr;
+  a.wp = b.wp;
+  a.wy = b.wy;
+  A.water.level = F.level;
+  A.bottom = F.floor(b.X, b.Z);
+  const before = [a.vx, a.vy, a.vz, a.wr, a.wp, a.wy];
+  const ctx = { spec, t, whitecap: 0.7 * Math.max(0, Math.min(1, ((spec.U ?? 0) - 9) / 13)), coarse: !ship.near };
+  const r = hullSprayBoat(w, A, dt, ctx);
+  // the seas' blows on her (tiny on 1,500 t, but hers)
+  b.vx += a.vx - before[0];
+  b.vy += a.vy - before[1];
+  b.vz += a.vz - before[2];
+  b.wr += a.wr - before[3];
+  b.wp += a.wp - before[4];
+  b.wy += a.wy - before[5];
+  F.sprayStats = r;
+  return r;
+}
