@@ -114,7 +114,7 @@ function eyeGeometry(seg = 20) {
     const a = sg * EYE.a;
     const p = bodyPoint(EYE.z, a);
     const o = new THREE.Vector3(p[0], p[1], 0).normalize();
-    const c = new THREE.Vector3(p[0], p[1], p[2]).addScaledVector(o, -EYE.r * 0.42);
+    const c = new THREE.Vector3(p[0], p[1], p[2]).addScaledVector(o, -EYE.r * 0.62);
     const ex = new THREE.Vector3(0, 0, 1), ey = new THREE.Vector3().crossVectors(o, ex).multiplyScalar(sg);
     if (ey.y < 0) ey.multiplyScalar(-1);
     const base = pos.length / 3;
@@ -289,7 +289,7 @@ ${NOISE}`,
   float belly = smoothstep(0.1, -0.5, vKUp + 0.12 * (n3 - 0.5));
   vec3 c = mix(back, pale * (0.82 + 0.3 * n3), belly);
   // roused: the back flushed red
-  c = mix(c, c * vec3(1.7, 0.8, 0.72) + vec3(0.035, 0.0, 0.0), uKMood * 0.5 * (1.0 - belly));
+  c = mix(c, c * vec3(1.7, 0.8, 0.72) + vec3(0.035, 0.0, 0.0), uKMood * 0.3 * (1.0 - belly));
   ${
     arm
       ? `// the suckers: two rows down the underside, smaller to the tip
@@ -355,7 +355,8 @@ function eyeMaterial(U) {
   float bar = max(abs(e.y + 0.1 * e.x * e.x) / 0.13, abs(e.x) / 0.52);
   float pupil = smoothstep(1.0, 0.82, bar);
   c = mix(c, vec3(0.005), pupil);
-  c = mix(vec3(0.07, 0.025, 0.03), c, step(0.0, e.z));
+  // (its lids: the skin closing over its rim)
+  c = mix(vec3(0.05, 0.02, 0.025), c, smoothstep(0.25, 0.42, e.z));
   diffuseColor.rgb = c;
   kEyeGlow = (1.0 - pupil) * (1.0 - smoothstep(0.5, 0.85, r)) * step(0.0, e.z);
 }`,

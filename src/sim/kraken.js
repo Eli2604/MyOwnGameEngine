@@ -101,7 +101,7 @@ export const KRAKEN = {
   added: 1.0, // the water moved with it
   reach: 11, // m/s: an arm laid along its path (slower where it has to get round her)
   Tmax: 2.0e6, // N: an arm's pull
-  Tmast: 0.36e6, // on a mast (it would go at more: the pull at 12 m up that heels her ~30°)
+  Tmast: 0.55e6, // on a mast (it would go at more: the pull at 12 m up that heels her ~30°)
   k: 6e5, // N/m: the pull against the stretch
   crushTime: 20, // s of squeezing before it drags her down
   crackEvery: 2.0, // s between her timbers giving way under an arm
@@ -1188,6 +1188,8 @@ export class Kraken {
     a.front = Math.min(a.len, a.front + KRAKEN.reach * dt * (P.kind === 'mast' ? 6 : kf < 2 ? 1 : clamp(1.6 - ef / 2.5, 0.08, 1)));
     const grip0 = P.grip0 ?? 0;
     const flinch = this.flinchT > 0;
+    // (how near its place a point must be to grip: more on a ship with way on, which moves a step at a time)
+    const tol = 1.1 + 0.25 * Math.hypot(T.v[0], T.v[1], T.v[2]);
     for (let k = 1; k < n; k++) {
       if (a.grip[k]) continue;
       const s = k * seg;
@@ -1229,7 +1231,7 @@ export class Kraken {
       // come to its place on her: it grips (held to her frame from now on)
       if (j < grip0 || arc > total || flinch) continue;
       const d = Math.hypot(a.x[k * 3] - _p[0], a.x[k * 3 + 1] - _p[1], a.x[k * 3 + 2] - _p[2]);
-      if (d > 1.1) {
+      if (d > tol) {
         a.gt[k] = 0;
         continue;
       }
@@ -1264,6 +1266,9 @@ export class Kraken {
     const cg = 2 * 0.95 * Math.sqrt(kg);
     const amax = a.task === 'flail' && a.slap > 0 ? 60 : 28;
     const ox = _ox;
+    // (onto a ship with way on: the muscle works in her frame, the point carried along with her)
+    const wrap = a.task === 'wrap' && T?.ready && !(a.recoil > 0);
+    const kL = a.kLeg || 1;
     for (let k = 0; k < n; k++) {
       const i = k * 3;
       ox[i] = x[i];
@@ -1296,9 +1301,11 @@ export class Kraken {
         continue;
       }
       const sub = !a.above[k]; // (armWater's, a step ago)
-      let ax = kg * (g[i] - x[i]) - cg * v[i];
-      let ay = kg * (g[i + 1] - x[i + 1]) - cg * v[i + 1];
-      let az = kg * (g[i + 2] - x[i + 2]) - cg * v[i + 2];
+      const cv = wrap ? Math.min(1, k / kL) : 0;
+      const tvx = cv ? cv * T.v[0] : 0, tvy = cv ? cv * T.v[1] : 0, tvz = cv ? cv * T.v[2] : 0;
+      let ax = kg * (g[i] - x[i]) - cg * (v[i] - tvx);
+      let ay = kg * (g[i + 1] - x[i + 1]) - cg * (v[i + 1] - tvy);
+      let az = kg * (g[i + 2] - x[i + 2]) - cg * (v[i + 2] - tvz);
       const al = Math.hypot(ax, ay, az);
       if (al > amax) (ax *= amax / al), (ay *= amax / al), (az *= amax / al);
       // its weight: in the sea next to none; in the air what the muscle does not carry

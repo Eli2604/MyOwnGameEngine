@@ -317,3 +317,26 @@ test('spawnKraken puts one in any world with a sea, and rise() brings it up with
   assert.equal(K.state, 'lurk');
   assert.ok(finite(K));
 });
+
+test('at night in a gale, a ship with way on (krakenStorm): overhauled, seized, stopped and dragged under', () => {
+  const sc = cloneScene(SCENARIOS.krakenStorm);
+  const sim = createSimulation(sc);
+  sim.world.eye = [-5000, 0, -5000];
+  const w = sim.world;
+  sim.step(sim.dt);
+  const K = w.krakens[0], F = w.frigates[0];
+  assert.equal(F.nation, 'pirates');
+  const at = {};
+  for (const ev of ['seized', 'draggedUnder']) K.on(ev, () => (at[ev] = { t: w.time, sp: Math.hypot(F.ship.body.vx, F.ship.body.vz) }));
+  let sp = 0, ok = true;
+  for (let k = 0; k < 700 && !at.draggedUnder; k++) {
+    sim.step(sim.dt);
+    if (K.state === 'rise') sp = Math.max(sp, Math.hypot(F.ship.body.vx, F.ship.body.vz));
+    ok &&= finite(K);
+  }
+  assert.ok(sp > 3.5, `she was making ${sp.toFixed(1)} m/s`);
+  assert.ok(at.seized, 'seized');
+  assert.ok(at.draggedUnder, 'dragged under');
+  assert.ok(at.draggedUnder.t - at.seized.t < 90);
+  assert.ok(ok);
+});
