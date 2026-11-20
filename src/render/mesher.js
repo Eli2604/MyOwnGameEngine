@@ -7,8 +7,10 @@
  * the topology the voxels' own). Where the vertex goes depends on the material (sharp: 0..1):
  *
  *  - smooth (soil, sand, grass, rock): the surface of a density blurred over 5³ voxels (the
- *    voxels' steps become slopes); its normal the density's gradient, so even what is left of a
- *    terrace shades as a slope;
+ *    voxels' steps become slopes); its normal the density's gradient. The surface-nets vertex (the
+ *    mean of the crossings on its cell's edges, held in its cell) is then moved along that normal
+ *    onto the blurred density's own surface, up to 1.25 voxels (`relax`): a terrace of voxel steps
+ *    under it, which the cell held as ledges, becomes the slope;
  *  - sharp (masonry, timber, roofs): dual contouring. Each edge the surface crosses gives a plane
  *    (its midpoint, the normal of a density blurred over 3³, snapped to the axis when it is within
  *    ~20° of one) and the vertex is the point nearest all of them (a least-squares fit, held in its
@@ -28,7 +30,9 @@
  *   (smooth or split by angle) and the triangle's three materials (for blending between them).
  */
 
-const M = 4; // margin round the box (the 5³ blur, its gradient, the occlusion probe)
+const M = 5; // margin round the box (the 5³ blur, its gradient, the occlusion probe, the relaxing)
+/** How far (voxels) a smooth vertex may move off its cell onto the blurred surface. */
+export const RELAX = 1.25;
 
 export function meshChunk(sample, box, opts = {}) {
   const [x0, y0, z0, x1, y1, z1] = box;
@@ -186,6 +190,22 @@ export function meshChunk(sample, box, opts = {}) {
         }
       }
     let vx = ax / an, vy = ay / an, vz = az / an;
+    // smooth: onto the surface of the 5³ density (where it is 0.5) along its gradient, within
+    // ±RELAX (found by bisection; none there, as on a feature thinner than the blur: as it was)
+    if (s < 1 && grad(B5, vx, vy, vz, g)) {
+      let lo = -RELAX, hi = RELAX;
+      if (tri(B5, vx + g[0] * lo, vy + g[1] * lo, vz + g[2] * lo) > 0.5 && tri(B5, vx + g[0] * hi, vy + g[1] * hi, vz + g[2] * hi) < 0.5) {
+        for (let it = 0; it < 7; it++) {
+          const mid = (lo + hi) / 2;
+          if (tri(B5, vx + g[0] * mid, vy + g[1] * mid, vz + g[2] * mid) > 0.5) lo = mid;
+          else hi = mid;
+        }
+        const tt = (lo + hi) / 2; // (a vertex between smooth and sharp: its share, below)
+        vx += g[0] * tt;
+        vy += g[1] * tt;
+        vz += g[2] * tt;
+      }
+    }
     if (s > 0) {
       mx /= an;
       my /= an;

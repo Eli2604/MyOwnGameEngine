@@ -33,18 +33,24 @@ From [PLAN3](plans/PLAN3.md):
   pathfinding (through what is in the way).
   [PLAN3 phase AJ](plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)
 - **AV — the AAA look on the other scenes** (phase AU built it and tuned it on the Fantasy
-  world's village; the great forest done): the materials, their mapping and weathering scene by
-  scene (the city, the camp island, the carrier, the interiors); CC0 scanned textures for grass,
-  bark, soil and rock if the procedural ones fall short; the windows are drawn as white blobs (until
-  the props agent's work lands); the village's default camera loads the great forest; the frame
-  time on integrated GPUs (being worked on: the great forest is still several hundred ms a frame at
-  load on Intel UHD with the scene's people, snow, ocean and its many draw calls; its trees are
-  cheaper now). In the great forest: the trunks' stacked segments show a step where a wider one
-  ends; the voxel terraces of its ground show as ledges under the litter; the river's mist (its
-  weather zone) is drawn as a flat white wall near the ground; a few hot voxels (a charred trunk
-  at ~800 °C) wash the view out white (the fire's light and bloom; as before AV); the pine and
-  needle-litter textures read as smears past ~10 m; the PBR bake compiles for 60–180 s at load on
-  this integrated GPU (all 37 layers, two passes each).
+  world's village; the great forest and the city done): the materials, their mapping and
+  weathering scene by scene (the camp island, the carrier, the interiors); CC0 scanned textures for
+  grass, bark, soil and rock if the procedural ones fall short; the village's default camera loads
+  the great forest; the frame time on integrated GPUs (the great forest ~100–200 ms a frame on
+  Intel UHD at high, the city ~70 ms). In the city: its windows are single 1 m voxels (the pane the
+  shape the grid gives it, no frame or reveal), its flat roofs plain dark felt, its street
+  furniture (bins, lamp posts) the voxel props they were, no lane markings (they need a grid of
+  0.5 m; the city's is 1 m). In the great forest: the river's mist as a volume (render/weatherZones.js `GroundFogPass`) is
+  written but off (`GROUND_FOG.on`): on high, with the ambient occlusion, the frame came out dark and
+  fogged all over (the pass blends over the frame there; with it off the points are drawn, the
+  white smear as before); terraces of 3 or more voxels still show a
+  rounded step (the relaxing reaches 1.25 voxels); the trunks' shaded sides are dark under the
+  canopy; a few hot voxels (a charred trunk at ~800 °C) still put a white cloud over the view: not
+  the fire's light (held now: 9 where it was 150) but the smoke particles' white steam over the hot
+  patch in the humid river air (render/smoke.js: a cap on the condensed steam's thickness was not
+  enough); the pine and needle-litter textures read as
+  smears past ~10 m; the PBR bake compiles for 60–240 s at load on this integrated GPU (all 39
+  layers, two passes each).
   [PLAN3 phase AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)
 - **AW–BC, BF — the frigate and open boats, what is left**: listed under *Known shortfalls* below
   (the frigate under way, her crew, open boats).

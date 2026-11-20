@@ -5,6 +5,9 @@ import { lod } from './lod.js';
 
 /** Flames thin out beyond `near` m (as it counts on the screen: render/lod.js), to `min` of the particles. */
 export const FLAME_LOD = { near: 12, min: 0.2 };
+/** How bright a deep fire's flames get at most: × their colour (where many overlap). */
+export const FLAME_SAT = 4;
+const FLAME_SAT_GLSL = FLAME_SAT.toFixed(1);
 
 const VERT = /* glsl */ `
   attribute float aSize;
@@ -30,7 +33,10 @@ const FRAG = /* glsl */ `
     float r = length(p) * 2.0;
     if (r > 1.0) discard;
     float a = vColor.a * pow(1.0 - r, 1.6);
-    gl_FragColor = vec4(vColor.rgb, a);
+    // added (premultiplied), each also covering a little of what is behind it: a few flames add up
+    // as before, a deep fire's many converge on FLAME_SAT × their colour (orange to yellow) instead
+    // of summing without end into a white cloud
+    gl_FragColor = vec4(vColor.rgb * a, a / ${FLAME_SAT_GLSL});
   }
 `;
 
@@ -66,7 +72,10 @@ export class FlameRenderer {
       uniforms: { uScale: { value: 800 }, uDepth: { value: null }, uUseDepth: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.CustomBlending,
+      blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
     });
     this.points = new THREE.Points(geo, this.material);
     this.points.frustumCulled = false;
