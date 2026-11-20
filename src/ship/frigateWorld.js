@@ -206,7 +206,9 @@ export function worldHooks(sim, F) {
     // a column of water where it falls in; a lower one where it skips
     const big = e.kind === 'splash';
     const kg = Math.min(220, Math.max(15, (e.E ?? 5e5) / (big ? 5e3 : 1.2e4)));
-    pushSpray(w, { kind: 'splash', p: e.p.slice(), spray: kg, vUp: big ? 14 : 8, r: big ? 0.9 : 0.6, v: [0, 0, 0], energy: e.E ?? 0 });
+    // (shot: drawn as a column of water at any range the spray is drawn, render/waveSpray.js emitColumn:
+    // ~12 m where it falls in, ~5 m where it skips)
+    pushSpray(w, { kind: 'splash', shot: true, p: e.p.slice(), spray: kg, vUp: big ? 20 : 11, r: big ? 0.9 : 0.6, v: [0, 0, 0], energy: e.E ?? 0 });
     w.events?.push({ type: 'splash', pos: e.p.slice(), time: w.time ?? 0, name: big ? 'round shot falls in' : 'round shot skips' });
   };
   return { hit, strike, splash };

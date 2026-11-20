@@ -643,6 +643,38 @@ export class SprayCloud {
   }
 
   /**
+   * A column of water thrown up where a round shot falls in (or a lower one where it skips): its
+   * water in big blobs (the cavity's jet, not drops: they carry up ~vUp²/2g before the air
+   * breaks them), bursting at the top into drops and mist, a ring of mist round its foot. Big
+   * parcels (σ ~1 m) so it reads from a long way off. far: a few of them only (6 + 3 at the foot);
+   * near, up to 20 + 8. Returns how many.
+   */
+  emitColumn(E, { lod = 1, far = false, budget = this.max } = {}) {
+    const free = Math.min(this.max, budget) - this.n;
+    if (free <= 0 || !(E.spray > 0)) return 0;
+    const vUp = E.vUp ?? 12;
+    const nJ = Math.max(2, Math.min(free, Math.round((far ? 6 : 20) * lod)));
+    const nM = Math.max(1, Math.min(free - nJ, Math.round((far ? 3 : 8) * lod)));
+    const m = E.spray / (nJ + nM * 0.5);
+    const [x0, y0, z0] = E.p;
+    const r = E.r ?? 0.6;
+    let added = 0;
+    for (let i = 0; i < nJ; i++) {
+      const a = rnd() * Math.PI * 2;
+      const o = r * Math.sqrt(rnd());
+      const out = 0.06 * vUp * rnd();
+      const v = vUp * (0.55 + 0.5 * rnd());
+      if (this.add(KIND.JET, x0 + Math.cos(a) * o, y0 + 0.1, z0 + Math.sin(a) * o, Math.cos(a) * out, v, Math.sin(a) * out, lognormal(6e-3, 0.3, 3e-3, 1.2e-2), m, (far ? 0.9 : 0.45) + 0.15 * r + 0.2 * rnd(), 7) >= 0) added++;
+    }
+    for (let i = 0; i < nM; i++) {
+      const a = (i / nM) * Math.PI * 2 + rnd();
+      const vo = 1.5 + 0.12 * vUp * rnd();
+      if (this.add(far ? KIND.FAR : KIND.MIST, x0 + Math.cos(a) * r, y0 + 0.3, z0 + Math.sin(a) * r, Math.cos(a) * vo, 0.8 + 0.1 * vUp * rnd(), Math.sin(a) * vo, lognormal(50e-6, 0.5, 15e-6, 150e-6), m * 0.5, (far ? 1.4 : 0.6) + 0.3 * r, 5 + 3 * rnd()) >= 0) added++;
+    }
+    return added;
+  }
+
+  /**
    * Move them dt. env: { wind(x, y, z, out[3]) (m/s), seaY(x, z) (the sea's surface), seaTop (its
    * highest: above it seaY is not asked), solid(x, y, z),
    * T, rh, t (s, for the eddies), turb (m/s: the eddies' strength), drift [x, z] (the mean wind) }.
