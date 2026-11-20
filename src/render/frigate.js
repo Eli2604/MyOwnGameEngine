@@ -128,6 +128,58 @@ function instanced(geo, key, count, name) {
   return m;
 }
 
+/**
+ * The rigging's tubes never thinner than ~0.75 px on the screen (far off a line is a few
+ * hundredths of a pixel: rasterised it flickers in and out, "sparkling"): each tube widened to
+ * that in its vertex shader, by its radius and its depth, and faded by how much it was widened (its
+ * coverage), so far off the rig reads as a faint web, not as glitter. LINE_MIN_PX: the width kept.
+ */
+export const LINE_MIN_PX = 0.75;
+export function linesNoSparkle(mesh) {
+  const m = mesh.material;
+  const base = m.onBeforeCompile;
+  const key = m.customProgramCacheKey();
+  const uPx = { value: 800 };
+  m.onBeforeCompile = function (shader) {
+    base.call(this, shader);
+    shader.uniforms.uPxPerM = uPx;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+uniform float uPxPerM;
+varying float vCover;`)
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+#ifdef USE_INSTANCING
+{
+  float rr = length(instanceMatrix[0].xyz);
+  vec4 axisV = modelViewMatrix * instanceMatrix * vec4(0.0, position.y, 0.0, 1.0);
+  float rPx = rr * uPxPerM / max(0.05, -axisV.z);
+  float k = max(1.0, ${LINE_MIN_PX.toFixed(2)} / max(rPx, 1e-4));
+  transformed.xz *= k;
+  vCover = 1.0 / k;
+}
+#else
+vCover = 1.0;
+#endif`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vCover;')
+      .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.a *= clamp(pow(vCover, 0.6), 0.0, 1.0);');
+  };
+  m.customProgramCacheKey = () => `${key}|lines`;
+  m.transparent = true;
+  m.depthWrite = true;
+  // (the pixels a metre makes at a metre: the canvas's height over the lens's)
+  const SZ = new THREE.Vector2();
+  mesh.onBeforeRender = (renderer, scene, camera) => {
+    renderer.getDrawingBufferSize(SZ);
+    uPx.value = SZ.y / (2 * Math.tan(((camera.fov ?? 50) * Math.PI) / 360));
+  };
+  mesh.userData.uPxPerM = uPx;
+  return mesh;
+}
+
 /** An instanced mesh whose shape carries its own vertex colours (times each instance's). */
 function instancedColoured(geo, key, count, name) {
   const g = geo;
@@ -318,7 +370,11 @@ export class FrigateDrawing {
     this.group.userData.drawing = this;
     const seed = pr.params?.seed ?? 1;
     this.R = rng(seed * 31 + 7);
-    this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, world, { parts: buildFrigateHull(this.L, seed) });
+    // (built while she is under way, or in another place than her own: no voxels of hers there to
+    // follow; drawn as built, tied to them once she is berthed: render/frigateSail.js)
+    const F = world?.frigates?.find((f) => f.pr === pr);
+    const free = !!pr.away || (F && F.mode !== 'berth');
+    this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, free ? null : world, { parts: buildFrigateHull(this.L, seed) });
     this.group.add(this.hull.group);
     this.rig = new THREE.Group();
     this.rig.name = 'frigate:rig';
@@ -552,6 +608,7 @@ export class FrigateDrawing {
     }
     const unit = clean(new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0));
     this.lineMesh = instanced(unit, 'shipRope', n, 'frigate:lines');
+    linesNoSparkle(this.lineMesh);
     const c = new THREE.Color();
     for (const ln of all) {
       const L2 = this.lines[ln.id];
