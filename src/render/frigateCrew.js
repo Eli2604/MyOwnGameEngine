@@ -71,6 +71,18 @@ export class CrewDrawing {
     this.figs = new Map(); // man → { fig, seen }
     this.looks = new Map();
     this.props = new Props(this.group);
+    // (the camera that draws her: a speck that is never seen tells us which, as it is drawn)
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
+    this.probe = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }));
+    this.probe.frustumCulled = false;
+    // (a water mirror's camera is drawn too, under the sea: the highest of this frame's is the eye)
+    this.cams = new Map();
+    this.probe.onBeforeRender = (r, sc, cam) => {
+      if (!cam.isArrayCamera) this.cams.set(cam, this.frame);
+    };
+    this.frame = 0;
+    this.group.add(this.probe);
     this.A = null;
     this.time = 0;
     this.cost = { ms: 0, avg: 0, full: 0, far: 0 };
@@ -104,7 +116,13 @@ export class CrewDrawing {
     const w = d.world;
     this.group.updateMatrixWorld(true);
     // the camera in her frame
-    const eye = w?.eye ? this.group.worldToLocal(_a.set(w.eye[0], w.eye[1], w.eye[2])).clone() : null;
+    this.frame++;
+    this.camera = null;
+    for (const [cam, f] of this.cams) {
+      if (f < this.frame - 3) this.cams.delete(cam);
+      else if (!this.camera || cam.matrixWorld.elements[13] > this.camera.matrixWorld.elements[13]) this.camera = cam;
+    }
+    const eye = this.camera ? this.group.worldToLocal(this.camera.getWorldPosition(_a)).clone() : w?.eye ? this.group.worldToLocal(_a.set(w.eye[0], w.eye[1], w.eye[2])).clone() : null;
     const men = this.crew.men;
     const dist = new Map(men.map((m) => [m, eye ? Math.hypot(m.p[0] - eye.x, m.p[1] - eye.y, m.p[2] - eye.z) : 1e9]));
     const vis = d.group.visible !== false && (d.level ?? 0) < 3;
