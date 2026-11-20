@@ -1,3 +1,4 @@
+import { NATION_IDS } from '../ship/nations.js';
 import { frigateLayout, halfBreadth, innerHalf, railY, sternX, stemX, DECK_Y, BREAKS, DECK_THICK, KEEL_Y, KEEL_DEPTH, HULL } from '../ship/frigateLayout.js';
 
 /**
@@ -28,9 +29,15 @@ export const frigate = {
     boatTo: { value: '', label: 'Place the boat alongside takes you to (down the side at the entry port)' },
     boatLabel: { value: 'Boat', label: 'What the boat is (its hint)' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Seed (its looks)' },
+    nation: { value: 'spain', options: NATION_IDS, label: 'Her flag (ships of different flags fight when they meet: src/ship/battle.js)' },
+    hull: { value: true, label: 'Her hull as voxels (decks to walk at her berth); off: a ship at sea, under way from the start' },
+    cruise: { value: -1, min: -1, max: 359, step: 1, label: 'At sea: the course she cruises on (degrees, as the wind: −1 none)' },
   },
   build(p, { h }) {
     const L = frigateLayout();
+    // (a ship at sea: no voxels, only her simulation and drawing: src/ship/frigateWorld.js frees her)
+    const prop = { type: 'frigate', params: { seed: p.seed, sails: p.sails, nation: p.nation ?? 'spain', hull: p.hull !== false, cruise: p.cruise ?? -1 }, p: [0, 0, 0] };
+    if (p.hull === false) return { prims: [], portals: [], props: [prop] };
     const g = DECK_Y.gun;
     const u = DECK_Y.upper;
     const q = DECK_Y.quarterdeck;
@@ -127,7 +134,7 @@ export const frigate = {
       prims,
       portals,
       ignite: { p: [L.galley.at[0], u + 0.5, 0], radius: 0.4, power: 9000 },
-      props: [{ type: 'frigate', params: { seed: p.seed, sails: p.sails }, p: [0, 0, 0] }],
+      props: [prop],
       spawn: { p: [E.top[0], q + 0.05, E.top[2]], yaw: Math.PI },
     };
   },

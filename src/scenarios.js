@@ -759,6 +759,19 @@ export const SCENARIOS = {
       { type: 'motorBoat', params: { length: 6, beam: 2.1, depth: 1.0, motorPower: 30, crewMen: 1, side: 'blue', moored: false, hullColor: '#b8b2a2', stripeColor: '#7a1f1f', label: 'Motor launch', unit: 'Launch', lap: [[0, 0, 9], [34, 0, 9], [34, -5, 9], [0, -5, 9]], dayFrom: 0, dayTo: 24, patrolPause: 0, turnPause: 0 }, x: 26, z: 75, y: 9 },
     ],
   },
+  seaBattle: {
+    name: 'Sea battle: a Spanish and a British frigate meet in the open sea',
+    description: 'Two frigates of the 1780s, one under the Spanish flag, one under the British, cruising in the open sea on opposite courses a mile apart in a fresh breeze. Their lookouts sight each other: the crews beat to quarters, the guns cast loose and run out, and the captains take them in: closing for the weather gauge and across the bow, then broadside to broadside, the guns laid for the range and fired as they bear, reloaded by their crews. Round shot holes the hulls (the sea comes in through the holes under the waterline, the pumps against it), tears the sails and parts the lines (three strikes bring a mast down), and drives splinters among the men. The one beaten strikes her colours: the flag comes down and her guns fall silent. A small place (only the sea), so it builds in seconds. src/ship/battle.js, src/ship/shipDamage.js, src/ship/nations.js.',
+    world: { size: [60, 14, 60], h: 0.5, ground: 'none' },
+    weather: w({ ambient: 17, humidity: 0.7, windSpeed: 8, windDir: 0, rain: 0, sunshine: 0.85, clouds: 0.3, time: 11, season: 'summer', day: 200 }),
+    timeScale: 1,
+    view: { camera: [-140, 40, -160], target: [30, 8, 300] },
+    objects: [
+      { type: 'openSea', params: { width: 60, depth: 60, level: 7.5 }, x: 30, z: 30 },
+      { type: 'frigate', params: { hull: false, nation: 'spain', sails: 'set', cruise: 90, seed: 1 }, x: 30, z: 30, y: 7 },
+      { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 270, seed: 2 }, x: 330, z: 1500, y: 7, rotation: 90 },
+    ],
+  },
   suvTrack: {
     movie: SUV_FILM.movie,
     name: 'Test track: the luxury SUV (per-wheel dynamics)',

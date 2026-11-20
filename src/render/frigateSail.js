@@ -40,7 +40,17 @@ export function driveFrigate(d, dt) {
     } else if (!free && d._hullBound) {
       d.hull.bound = true;
       d._hullBound = false;
+    } else if (!free && !d.hull.world && w) {
+      // (built away from her voxels: tied to them now she is berthed)
+      d.hull.world = w;
+      d.hull.bind();
     }
+  }
+  // her colours: hauled down when she strikes (src/ship/battle.js)
+  {
+    const want = F.struck ? 0 : 1;
+    const h = d.flagHoist ?? 1;
+    if (h !== want) d.flagHoist = Math.abs(want - h) < 0.12 * dt ? want : h + Math.sign(want - h) * 0.12 * dt;
   }
   const S = (d._drive ??= { lines: 0, sails: 0, yards: {}, seen: 0, t: 0, furled: {} });
   S.t += dt;
@@ -265,6 +275,10 @@ function fx(d, ship, F, dt, S) {
     if (e.kind === 'muzzle') {
       const dir = new THREE.Vector3(...e.dir);
       X.flash(p, 1);
+      // the flash itself: a glare at the port and its tongue of flame out along the bore
+      X.glare(p, 2.6, 0.16);
+      X.glare(p.clone().addScaledVector(dir, 2.2), 3.4, 0.12);
+      X.glare(p.clone().addScaledVector(dir, 4.5), 2.4, 0.08);
       for (let k = 0; k < 6; k++) X.puffs.emit(p.clone().addScaledVector(dir, 0.3 + k * 0.45), 'fire', 1.1 + k * 0.3, dir.clone().multiplyScalar(5 + k * 4), 0.2);
       // the powder smoke: a white bank rolling out of the port and down the wind
       for (let k = 0; k < 14; k++) {
@@ -305,8 +319,10 @@ function makeFx(parent) {
   root.add(balls);
   let lt = 1, power = 0;
   const drift = [];
+  const G = makeGlare(root);
   return {
-    root, puffs, balls,
+    root, puffs, balls, glares: G,
+    glare: (p, size, life) => G.add(p, size, life),
     flash(p, n) {
       light.position.copy(p);
       power = Math.min(120, power * Math.max(0, 1 - lt / 0.2) + 60 * n);
@@ -323,6 +339,7 @@ function makeFx(parent) {
     update(dt, wind) {
       lt += dt;
       light.intensity = lt < 0.2 ? power * (1 - lt / 0.2) : 0;
+      G.update(dt);
       puffs.update(dt);
       // (the smoke goes with the wind once its own push has died: Puffs slows it)
       for (const s of puffs.list) {
@@ -332,6 +349,76 @@ function makeFx(parent) {
         s.position.z += wind[2] * k * dt;
         s.position.y += 0.15 * dt;
       }
+    },
+  };
+}
+
+/**
+ * The guns' flash: a few additive points (a glare, not a light: a 60 cd point light is nothing at
+ * 300 m), sized in metres near and never under a few pixels far, so a broadside's flashes read
+ * from across the bay. add(p, size m, life s); update(dt). One draw call, at most 48 live.
+ */
+export function makeGlare(parent, max = 48) {
+  const pos = new Float32Array(max * 3), size = new Float32Array(max), alpha = new Float32Array(max);
+  const live = []; // { k, t, life, size }
+  const geo = new THREE.BufferGeometry();
+  const aP = new THREE.BufferAttribute(pos, 3), aS = new THREE.BufferAttribute(size, 1), aA = new THREE.BufferAttribute(alpha, 1);
+  for (const a of [aP, aS, aA]) a.setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', aP);
+  geo.setAttribute('aSize', aS);
+  geo.setAttribute('aAlpha', aA);
+  geo.setDrawRange(0, 0);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uScale: { value: 800 } },
+    vertexShader: `attribute float aSize; attribute float aAlpha; uniform float uScale; varying float vA;
+      void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
+        float px = aSize * uScale / max(0.1, -mv.z);
+        vA = aAlpha * min(1.0, px / 4.0);
+        gl_PointSize = aAlpha <= 0.0 ? 0.0 : clamp(px, 5.0, 600.0); }`,
+    fragmentShader: `varying float vA;
+      void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = dot(q, q); if (r > 1.0) discard;
+        float core = exp(-r * 6.0), halo = exp(-r * 2.2);
+        vec3 c = vec3(1.0, 0.93, 0.7) * core * 3.0 + vec3(1.0, 0.55, 0.15) * halo * 1.4;
+        gl_FragColor = vec4(c * vA, 1.0); }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  pts.renderOrder = 6;
+  pts.name = 'frigate:flash';
+  // (the points' pixels per metre at 1 m: the camera's lens and the canvas)
+  const SZ = new THREE.Vector2();
+  pts.onBeforeRender = (renderer, scene, camera) => {
+    renderer.getDrawingBufferSize(SZ);
+    const fov = camera.isPerspectiveCamera ? (camera.fov * Math.PI) / 180 : 1;
+    mat.uniforms.uScale.value = SZ.y / (2 * Math.tan(fov / 2));
+  };
+  parent.add(pts);
+  return {
+    points: pts,
+    live,
+    add(p, s, life) {
+      if (live.length >= max) live.shift();
+      live.push({ p: [p.x, p.y, p.z], t: 0, life, size: s });
+    },
+    update(dt) {
+      let n = 0;
+      for (let i = live.length - 1; i >= 0; i--) if ((live[i].t += dt) > live[i].life) live.splice(i, 1);
+      for (const L of live) {
+        const u = L.t / L.life;
+        pos[n * 3] = L.p[0];
+        pos[n * 3 + 1] = L.p[1];
+        pos[n * 3 + 2] = L.p[2];
+        size[n] = L.size * (0.7 + 0.6 * Math.min(1, u * 4));
+        alpha[n] = (1 - u) * (1 - u);
+        n++;
+      }
+      geo.setDrawRange(0, n);
+      if (n) for (const a of [aP, aS, aA]) a.needsUpdate = true;
+      pts.visible = n > 0;
     },
   };
 }

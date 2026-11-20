@@ -322,7 +322,12 @@ export class WaveSprayRenderer {
         this.foam.push({ x: I.p[0], z: I.p[2], t0: T, r0: 0.5 * I.width + 0.5, grow: 0.6, s: Math.min(0.9, 0.25 + I.vc / 8), dur: 4 });
         break;
       case 'splash':
-        if (d < 90) C.emitSplash(I, { lod, budget });
+        // (a round shot falling in: its column seen as far as impacts are, a few big parcels far
+        // off; it may take a little more than the boats' share of the pool)
+        if (I.shot) {
+          C.emitColumn(I, { lod: d < NEAR ? lod : 1, far: d >= NEAR, budget: Math.max(budget, C.n + 40) });
+          this.foam.push({ x: I.p[0], z: I.p[2], t0: T, r0: 1.2 * (I.r ?? 0.6) + 0.6, grow: 0.8, s: 0.9, dur: 6 });
+        } else if (d < 90) C.emitSplash(I, { lod, budget });
         break;
       case 'wake':
         this.foam.push({ x: I.p[0], z: I.p[2], t0: T, r0: I.r, grow: 0.06, s: Math.min(0.35, I.s), dur: 5 });

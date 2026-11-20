@@ -773,8 +773,10 @@ its setters for the simulation; `FRIGATE_LOD`), src/fantasyWorld.js (the `frigat
 - **A Spanish frigate of the 1780s** after the Fregata Siglo XVIII: 46.2 m on deck, 26 eighteen-pounders.
 - **Walkable**: her decks, ladders and gun deck as voxels; the hull and rig drawn over them.
 - **Cost**: 58 draw calls close by, 43 at the far level; 374 000 triangles.
-- What's left: the rigging, thinner than a pixel from far off, sparkles; seen from far off the hull
-  rides high with the keel showing and the frozen hull drawing shows dark gaps at ~280 m
+- **The rigging far off**: its lines never under 0.75 px, faded by their coverage
+  (render/frigate.js `linesNoSparkle`; not yet seen in the browser).
+- What's left: seen from far off the hull rides high with the keel showing and the frozen hull
+  drawing shows dark gaps at ~280 m
   ([docs/TODO.md](../TODO.md#known-shortfalls)).
 
 ## Phase AX — the frigate's sails and the wind, her hull afloat
@@ -792,9 +794,13 @@ Described in [Vehicles: the frigate under sail](../engine/vehicles.md#the-frigat
 - **The points of sail emerge**: a beam reach at 7.5 kn in 12 m/s; close-hauled no closer than 60–70°.
 - **Under way**: her voxels taken up, her decks a moving walk body you ride; warped back to her berth.
 - **Cost**: ~2.5–3 ms a step near the camera, ~0.2–0.3 ms far; ~10 ms at the world's 0.2 s steps.
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): places do not follow her; fire, damage
-  and shot on her are off while she moves; she yaws hard wearing in a beam sea; she keeps ~1 m/s of
-  headway after rounding up.
+- **Places follow her** aboard (main.js `followShip`, `carryFrigate`); her place's portals ride with
+  her; round shot, rockets and arrows meet her hull under way (her stashed voxels broken or heated:
+  the hole at her berth); not under way with a fire aboard; her way off her at a crawl (a linear drag
+  under 1.5 m/s). test/frigateUnderWay.test.js.
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the place changes with her only when you
+  are aboard; nothing burns on board under way (a hot spot waits for her berth), no debris from a
+  strike under way; she yaws hard wearing in a beam sea.
 
 ## Phase AY — the rigging under load
 
@@ -826,7 +832,10 @@ test/frigateGuns.test.js. Described in
 [Vehicles: the frigate under sail](../engine/vehicles.md#the-frigate-under-sail-srcship-sails-rigging-hull-anchors-guns).
 
 - **A broadside of 13** rocks her ~0.5°; first graze ~330 m fired level, 1 550 m at 5°.
-- What's left: the muzzle flash and the drawn splashes are not visible in the browser.
+- **Drawn at range**: the splashes as columns of water wherever the spray is drawn (900 m), a few
+  big parcels far off (sim/waveSpray.js `emitColumn`); the muzzle flash a glare of additive points
+  never under 5 px (render/frigateSail.js `makeGlare`). test/frigateFx.test.js.
+- What's left: nothing of its own.
 
 ## Phase BB — the frigate's crew
 
@@ -844,8 +853,7 @@ panel, `\`). test/frigateCrew.test.js. Described in
 - What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the sailors wear the soldier base
   mesh's ear defenders, eye protection and camo neck scarf (a sailor variant of the sculpted body);
   no capstan pawl, chanty or fiddle sound; some feet twist in the capstan gait, long staves are not
-  parented to a hand bone; the far stand-ins are crude blocks; the guns' muzzle flash and drawn
-  splashes are not visible.
+  parented to a hand bone; the far stand-ins are crude blocks.
 
 ## Phase BC — the sailing master
 
@@ -857,8 +865,12 @@ test/frigateWorld.test.js. Described in
 
 - **A turn round the bay** in 9 m/s: ~32 minutes of the world's time, anchored ~800 m downwind,
   warped home.
-- What's left: it drives the sails and the anchor directly, without the crew acting it out (its
-  orders should go through `crew.order`); nothing in the app starts it (no key or URL flag).
+- **His orders through the crew** (`crewHands`: let go, weigh, make sail, brace, furl acted out by the
+  men; the sails move only while they haul); `=` in the ship's orders panel starts his turn (again:
+  home); a new course under way (`goTo`, `steerFor`). test/frigatePilot.test.js,
+  test/frigateWorld.test.js.
+- What's left: with the crew the turn is slower to start (the capstan, the sails made by the men:
+  under sail ~5 minutes after the order, against 1 with the controls driven directly).
 
 ## Phase BD — the railway: trains between the Port city and Eastgate
 
@@ -938,7 +950,28 @@ animations*).
 - What's left: the AI has no hook yet to play one as an emote, a signal or a throw; a scene opened
   where the library lacks a clip plays idle for it.
 
-## Phase BI — voyages: boats from harbour to harbour, their crews ashore
+## Phase BI — the sea battle
+
+**Status: Done.** src/ship/nations.js (the flags: Spain, Great Britain, France, the Dutch Republic;
+friends by flag), src/ship/battle.js (the lookout, quarters, the captain: closing for the weather
+gauge and across the bow, broadside to broadside at ~320 m, the guns laid for the range and fired
+as they bear, the crews shifted to the engaged side, the chase, breaking off, striking),
+src/ship/shipDamage.js (round shot on the hull: its soundness, holes and the sea through them, the
+pumps, the water's weight; through the rig: sails torn, lines parted, masts shot away; splinters
+and the ball among the men: sim/injury.js), models/openSea.js and `?scenario=seaBattle` (two
+frigates at sea, a small place), the frigate model's `nation`, `hull` (a ship at sea, no voxels)
+and `cruise`; a British frigate cruising in to the Fantasy bay; render/frigate.js (the flags by
+nation, hauled down when struck). test/frigateBattle.test.js. Described in
+[Vehicles: the sea battle](../engine/vehicles.md#the-sea-battle-srcshipbattlejs-srcshipshipdamagejs-srcshipnationsjs).
+
+- **Sighted to struck in ~10 minutes** of the world's time: closing from a mile, engaged at ~320 m,
+  the British (seed 2) struck at ~616 s with half her hull's soundness gone.
+- **Cost**: two ships in battle 11.5 ms a step in node (4.4 ms the ships), the camera far off.
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): shot holes, torn sails and fallen masts
+  are not drawn at sea; no boarding, no fire from the guns; one enemy at a time; not yet seen in
+  the browser.
+
+## Phase BJ — voyages: boats from harbour to harbour, their crews ashore
 
 **Status: Done (first pass).** src/voyage/route.js (routes: stops, the legs planned by sea, the
 marks to steer for), src/voyage/voyages.js (the service: the boats under way, made fast, the crew
@@ -971,7 +1004,7 @@ on the island's south beach and the colossus's point). test/voyages.test.js. Des
 
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (voyages).
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle), BJ (voyages).
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

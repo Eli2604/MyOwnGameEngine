@@ -4,7 +4,7 @@ import { parseStops } from '../voyage/route.js';
 import { hexToRgb } from './util.js';
 
 /**
- * Voyages (PLAN3 BI; src/voyage/): a boat and its crew going from harbour to harbour, and what
+ * Voyages (PLAN3 BJ; src/voyage/): a boat and its crew going from harbour to harbour, and what
  * they find ashore.
  *
  *  - voyage: the boat (a rowing boat, a motor launch, a sailing dinghy, a canoe: models/rowBoat.js)

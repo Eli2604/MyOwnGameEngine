@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { lod } from './lod.js';
+import { NATIONS } from '../ship/nations.js';
 import { VillageDrawing, villageMaterial, PALETTE } from './villageDrawing.js';
 import { clean, box, beam, rod, lathe, hoop, ring, lump, merge, rng } from './villageKit.js';
 import { buildFrigateHull, gridGeo } from './frigateHull.js';
@@ -126,6 +127,58 @@ function instanced(geo, key, count, name) {
   m.receiveShadow = true;
   m.frustumCulled = false; // (its instances move: the bounds of the rest pose would cull them wrongly)
   return m;
+}
+
+/**
+ * The rigging's tubes never thinner than ~0.75 px on the screen (far off a line is a few
+ * hundredths of a pixel: rasterised it flickers in and out, "sparkling"): each tube widened to
+ * that in its vertex shader, by its radius and its depth, and faded by how much it was widened (its
+ * coverage), so far off the rig reads as a faint web, not as glitter. LINE_MIN_PX: the width kept.
+ */
+export const LINE_MIN_PX = 0.75;
+export function linesNoSparkle(mesh) {
+  const m = mesh.material;
+  const base = m.onBeforeCompile;
+  const key = m.customProgramCacheKey();
+  const uPx = { value: 800 };
+  m.onBeforeCompile = function (shader) {
+    base.call(this, shader);
+    shader.uniforms.uPxPerM = uPx;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', `#include <common>
+uniform float uPxPerM;
+varying float vCover;`)
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+#ifdef USE_INSTANCING
+{
+  float rr = length(instanceMatrix[0].xyz);
+  vec4 axisV = modelViewMatrix * instanceMatrix * vec4(0.0, position.y, 0.0, 1.0);
+  float rPx = rr * uPxPerM / max(0.05, -axisV.z);
+  float k = max(1.0, ${LINE_MIN_PX.toFixed(2)} / max(rPx, 1e-4));
+  transformed.xz *= k;
+  vCover = 1.0 / k;
+}
+#else
+vCover = 1.0;
+#endif`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vCover;')
+      .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\ndiffuseColor.a *= clamp(pow(vCover, 0.6), 0.0, 1.0);');
+  };
+  m.customProgramCacheKey = () => `${key}|lines`;
+  m.transparent = true;
+  m.depthWrite = true;
+  // (the pixels a metre makes at a metre: the canvas's height over the lens's)
+  const SZ = new THREE.Vector2();
+  mesh.onBeforeRender = (renderer, scene, camera) => {
+    renderer.getDrawingBufferSize(SZ);
+    uPx.value = SZ.y / (2 * Math.tan(((camera.fov ?? 50) * Math.PI) / 360));
+  };
+  mesh.userData.uPxPerM = uPx;
+  return mesh;
 }
 
 /** An instanced mesh whose shape carries its own vertex colours (times each instance's). */
@@ -318,7 +371,11 @@ export class FrigateDrawing {
     this.group.userData.drawing = this;
     const seed = pr.params?.seed ?? 1;
     this.R = rng(seed * 31 + 7);
-    this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, world, { parts: buildFrigateHull(this.L, seed) });
+    // (built while she is under way, or in another place than her own: no voxels of hers there to
+    // follow; drawn as built, tied to them once she is berthed: render/frigateSail.js)
+    const F = world?.frigates?.find((f) => f.pr === pr);
+    const free = !!pr.away || (F && F.mode !== 'berth');
+    this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, free ? null : world, { parts: buildFrigateHull(this.L, seed) });
     this.group.add(this.hull.group);
     this.rig = new THREE.Group();
     this.rig.name = 'frigate:rig';
@@ -552,6 +609,7 @@ export class FrigateDrawing {
     }
     const unit = clean(new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0));
     this.lineMesh = instanced(unit, 'shipRope', n, 'frigate:lines');
+    linesNoSparkle(this.lineMesh);
     const c = new THREE.Color();
     for (const ln of all) {
       const L2 = this.lines[ln.id];
@@ -1100,13 +1158,17 @@ export class FrigateDrawing {
     const L = this.L;
     const peak = L.spars.gaff.b;
     const flags = [];
-    const add = (anchor, w, hgt, nu, nv, colour) => {
+    const add = (anchor, w, hgt, nu, nv, colour, kind) => {
       const start = flags.reduce((a, f) => a + f.nu * f.nv, 0);
-      flags.push({ anchor, w, h: hgt, nu, nv, colour, start });
+      flags.push({ anchor, w, h: hgt, nu, nv, colour, start, kind });
     };
-    add([peak[0] - 0.1, peak[1] - 0.15, 0], 3.6, 2.4, 10, 7, (v) => (v < 0.25 || v > 0.75 ? [0.7, 0.1, 0.08] : [0.95, 0.75, 0.15]));
+    // (her flag's: src/ship/nations.js; the colour at (u along it from the hoist, v down it))
+    const N = NATIONS[this.pr.params?.nation ?? 'spain'] ?? NATIONS.spain;
+    const flagAt = (fn) => (v, u) => fn(u, v);
+    add([peak[0] - 0.1, peak[1] - 0.15, 0], 3.6, 2.4, 10, 7, flagAt(N.ensign), 'ensign');
     const mm = L.masts.find((m) => m.id === 'main');
-    add([mm.x - 0.15, mm.parts[2].b[1] - 0.25, 0], 9, 0.4, 16, 3, (v) => (v < 0.5 ? [0.7, 0.1, 0.08] : [0.95, 0.75, 0.15]));
+    add([mm.x - 0.15, mm.parts[2].b[1] - 0.25, 0], 9, 0.4, 16, 3, flagAt(N.pennant), 'pennant');
+    this.flagHoist = 1;
     let n = 0;
     for (const f of flags) n += f.nu * f.nv;
     const P = new Float32Array(n * 3), C = new Float32Array(n * 3), idx = [];
@@ -1114,7 +1176,7 @@ export class FrigateDrawing {
       for (let j = 0; j < f.nv; j++)
         for (let i = 0; i < f.nu; i++) {
           const k = f.start + j * f.nu + i;
-          C.set(f.colour(j / (f.nv - 1)), k * 3);
+          C.set(f.colour(j / (f.nv - 1), i / (f.nu - 1)), k * 3);
         }
       for (let j = 0; j < f.nv - 1; j++)
         for (let i = 0; i < f.nu - 1; i++) {
@@ -1144,6 +1206,8 @@ export class FrigateDrawing {
     const l = Math.hypot(dx, dz) || 1;
     const ux = dx / l, uz = dz / l;
     for (const f of this.flags) {
+      // (struck: hauled down, the ensign to the taffrail, the colours down the mast: flagHoist 1 → 0)
+      const down = (1 - (this.flagHoist ?? 1)) * (f.kind === 'pennant' ? f.anchor[1] - 9 : f.anchor[1] - 8.5);
       for (let j = 0; j < f.nv; j++)
         for (let i = 0; i < f.nu; i++) {
           const u = i / (f.nu - 1);
@@ -1152,7 +1216,7 @@ export class FrigateDrawing {
           const a = u * f.w;
           const wave = Math.sin(u * 7 - t * 6 + v) * 0.09 * f.w * u * 0.35;
           P[k] = f.anchor[0] + ux * a - uz * wave;
-          P[k + 1] = f.anchor[1] - v * f.h - u * u * 0.12 * f.w * 0.3;
+          P[k + 1] = f.anchor[1] - down - v * f.h - u * u * 0.12 * f.w * 0.3;
           P[k + 2] = f.anchor[2] + uz * a + ux * wave;
         }
     }

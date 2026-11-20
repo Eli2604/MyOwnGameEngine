@@ -44,6 +44,7 @@ export const HULL_DYN = {
   Cw: 3.6, // wave-making: Cw0 + Cw·max(0, Fn − 0.11)²
   Yv: 0.55, // the hull and keel's lift across (per rad of leeway, on ½ρLTU²)
   Cdc: 1.0, // cross-flow drag
+  creep: 90, // s: the linear drag's time constant at a crawl (none past 1.5 m/s)
   xLat: 0.12, // × L: where the side force acts ahead of amidships with way on
   Nr: 0.05,
   Ndr: 0.7,
@@ -236,6 +237,10 @@ export function hullForces(H, b, env, F = [0, 0, 0], T = [0, 0, 0]) {
   const fb = [0, 0, 0];
   const mb = [0, 0, 0];
   fb[0] = -half * D.wetted * (D.Cf + Cw) * u * Math.abs(u);
+  // (crawling, under ~1.5 m/s: the eddies off her keel, rudder and stern, the waves her pitching
+  // makes; the quadratic friction alone let her carry a knot or two for many minutes after rounding
+  // up: a linear drag, her mass over `creep` s, fading out by 1.5 m/s so her pace under sail keeps)
+  if (D.creep > 0) fb[0] -= (H.mass.surge / D.creep) * u * Math.max(0, 1 - Math.abs(u) / 1.5);
   const U = Math.hypot(u, v);
   const side = -half * L * Tdr * (D.Yv * U * v + D.Cdc * v * Math.abs(v));
   fb[2] = side;

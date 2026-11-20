@@ -606,6 +606,10 @@ function frigatePlace() {
     objects: [
       landOf(P),
       { type: 'frigate', params: { sails: 'furled', boatTo: 'village', boatLabel: 'Down the side into the boat: ashore to the village' }, x: fx, z: fz, y: seaO },
+      // a British frigate cruising in from the open sea to the west (no voxels: a ship at sea); some
+      // twenty minutes on, her lookout and the Spaniard's sight each other and they fight
+      // (src/ship/battle.js: the Spaniard at anchor, her guns only)
+      { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 5, seed: 2 }, x: local(P, -6800, 300)[0], z: local(P, -6800, 300)[1], y: seaO },
       // her boat alongside at the foot of the entry steps
       { type: 'rowBoat', params: { hullColor: '#2b2b2b', stripeColor: '#d9a040', insideColor: '#b89870', length: 4.6, moored: true, mooring: 1.0, seed: 4 }, x: fx - 1.6, z: fz - 6.95, y: seaO, rotation: 0 },
       // gulls about her; fish in the bay
@@ -616,7 +620,7 @@ function frigatePlace() {
 }
 
 /**
- * Voyages (PLAN3 BI; src/voyage/): boats that go from harbour to harbour round the isle, their
+ * Voyages (PLAN3 BJ; src/voyage/): boats that go from harbour to harbour round the isle, their
  * crews ashore at each. The harbours (world x, z): the village's landing stage (alongside its west
  * side, bow to the sea; the crew steps up onto the stage; the tavern, The Anchor, by its root), the
  * beach on the old island's south shore (run up bow first; a camp site on the grass over it), the
