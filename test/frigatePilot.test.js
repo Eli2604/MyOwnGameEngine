@@ -31,3 +31,61 @@ test('a circuit of the bay: weighed, cast off the wind by her boats, all plain s
   // (the anchorage's line: downwind of it, as near as she can get without working to windward)
   assert.ok(Math.abs(p[2]) < 180 && p[0] < 20, `anchored at (${p[0].toFixed(0)}, ${p[2].toFixed(0)})`);
 });
+
+test('the circuit with her crew: the master’s orders through crew.order (let go, weigh, make sail, brace, furl), the men acting them out; a sail moves only while its gang hauls; anchored again', async () => {
+  const { Crew } = await import('../src/ship/crew.js');
+  const s = new Frigate({ heading: 0 });
+  const crew = new Crew(s, { size: 50, seed: 3 });
+  const env = { wind: { speed: 9, dir: 180 }, floor: () => -12, near: false };
+  const DT = 1 / 15;
+  const seen = [];
+  const P = new Pilot(s, { route: [[0, -150], [-60, 120]], anchorAt: [0, 0], ride: 5, crew, letGo: true, scope: 30, on: { underWay: () => seen.push('underWay'), anchored: () => seen.push('anchored') } });
+  assert.equal(P.phase, 'letGo');
+  const prev = Object.fromEntries(Object.entries(s.sails).map(([id, q]) => [id, q.set]));
+  let unhauled = 0, hauled = 0, fast = 0, braceUnhauled = 0;
+  const yard = s.yards[Object.keys(s.yards)[0]];
+  let b0 = yard.brace;
+  for (let k = 0; k < 2400 / DT && P.phase !== 'anchored'; k++) {
+    crew.step(DT);
+    s.step(DT, env);
+    P.step(DT);
+    fast = Math.max(fast, s.state.knots);
+    for (const [id, q] of Object.entries(s.sails)) {
+      if (Math.abs(q.set - prev[id]) > 1e-3) {
+        if (crew.tasks.some((T) => T.sailId === id && T.hauling)) hauled++;
+        else unhauled++;
+      }
+      prev[id] = q.set;
+    }
+    if (Math.abs(yard.brace - b0) > 1e-4 && Math.abs(b0 - yard.braceTarget) > 0.006 && !crew.tasks.some((T) => T.kind === 'brace' && T.state === 'haul')) braceUnhauled++;
+    b0 = yard.brace;
+  }
+  const phases = P.log.map((q) => q[1]);
+  for (const ph of ['riding', 'weigh', 'cast', 'sail', 'home', 'roundUp', 'anchoring', 'anchored']) assert.ok(phases.includes(ph), `${ph} (${phases.join(' → ')})`);
+  assert.deepEqual(seen, ['underWay', 'anchored']);
+  const said = crew.log.map((l) => l.text).join(' | ');
+  for (const o of ['letGo bower.starboard', 'weigh bower.starboard', 'setAll', 'furlAll', 'brace']) assert.ok(said.includes(o), `the crew told: ${o}`);
+  assert.equal(unhauled, 0, `no sail moved without its gang hauling (${hauled} steps hauled)`);
+  assert.ok(hauled > 200, `${hauled} steps hauled`);
+  assert.equal(braceUnhauled, 0, 'the yards came round only on the braces (the last few mrad taken up as they belay)');
+  assert.ok(fast > 4.5, `up to ${fast.toFixed(1)} kn`);
+  for (let k = 0; k < 60 / DT; k++) (crew.step(DT), s.step(DT, env));
+  assert.equal(s.anchors['bower.starboard'].state, 'bottom', 'anchored again, by the men at the pawls and the stopper');
+});
+
+test('the master’s hands: a sail ordered the other way while it is being worked is countermanded first; an order in hand is not given twice', async () => {
+  const { Crew } = await import('../src/ship/crew.js');
+  const { crewHands } = await import('../src/ship/frigatePilot.js');
+  const s = new Frigate({ heading: 0 });
+  const crew = new Crew(s, { size: 50, seed: 3 });
+  const H = crewHands(crew);
+  const env = { wind: { speed: 6, dir: 180 }, floor: () => -12, near: false };
+  const T = H.set(['spanker', 'mizzenTopsail', 'mainTopsail']);
+  assert.equal(T.kind, 'setAll');
+  assert.equal(H.set(['spanker']), null, 'already being set');
+  for (let k = 0; k < 20 * 15; k++) (crew.step(1 / 15), s.step(1 / 15, env));
+  const F = H.furl(['spanker']);
+  assert.ok(F && F.kind === 'furl' && F.sailId === 'spanker');
+  assert.ok(!crew.tasks.some((q) => q.kind === 'setSail' && q.sailId === 'spanker' && !q.done) && !T.queue.includes('spanker'), 'its setting belayed');
+  assert.ok(H.setting(), 'the others still being set');
+});

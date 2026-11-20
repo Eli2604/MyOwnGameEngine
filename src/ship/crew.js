@@ -1164,6 +1164,12 @@ class SailTask extends Task {
     return deck[0]?.q.at[0] ?? [0, DECK_Y.upper, 0];
   }
 
+  /** Belayed short of home (countermanded, cancelled): the lines let go of, the sail stays where it is. */
+  finish(ok = true, reason = null) {
+    if (!ok && this.s) this.freeze();
+    super.finish(ok, reason);
+  }
+
   /** Nothing hauled: the sail and its yard stay where they are. */
   freeze() {
     const s = this.s;
@@ -1313,6 +1319,11 @@ class BraceTask extends Task {
     this.masts = ['main', 'fore', 'mizzen'];
     this.state = 'start';
     this.o = o;
+  }
+  /** Belayed short (countermanded, cancelled): the yards stay where they are. */
+  finish(ok = true, reason = null) {
+    if (!ok) for (const Y of this.yards ?? []) this.ship.brace(Y.id, Y.brace, 0);
+    super.finish(ok, reason);
   }
   update() {
     const crew = this.crew;

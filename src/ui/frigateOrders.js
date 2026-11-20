@@ -4,6 +4,8 @@
  *   1 set all sail   2 furl all   3 brace to the wind   4 let go the anchor   5 weigh
  *   6 / 7 beat to quarters, port / starboard   8 / 9 fire a broadside, port / starboard
  *   0 secure the guns   - the scene's routine on or off
+ *   = the sailing master's turn round the bay (src/ship/frigateWorld.js sailDemo: his orders
+ *     through the crew, src/ship/frigatePilot.js crewHands); again: home now (warped to her berth)
  * Under them: what the crew is about (their tasks, the guns' drill) and the last orders.
  */
 export const ORDERS = [
@@ -18,7 +20,32 @@ export const ORDERS = [
   ['Digit9', '9', 'Fire a broadside: starboard', (c) => c.order('fire', 'starboard')],
   ['Digit0', '0', 'Secure the guns', (c) => c.order('secure')],
   ['Minus', '-', 'The routine (anchor, salute, sail) on / off', (c, F) => toggleDemo(c, F)],
+  ['Equal', '=', 'Sailing master: a turn round the bay / home', (c, F) => sailingMaster(c, F)],
 ];
+
+/** The sailing master's turn round the bay (under way, his orders through the crew); given again while she is out: home to her berth. */
+export function sailingMaster(crew, F) {
+  if (!F?.startDemo) return null;
+  if (F.demo) {
+    // (cut short: the rest of his turn dropped, warped home: frigateWorld.js stepDemo's warping)
+    if (F.demo.phase !== 'warping') {
+      F.demo.phase = 'resting';
+      const P = F.demo.pilot;
+      if (P) {
+        P.hands.furl(Object.keys(F.ship.sails));
+        P.hands.brace(0);
+      }
+      F.ship.steer(null);
+      F.ship.tow = null;
+      F.demo.t = F.demo.rest ?? 0;
+      crew.say('the master: home to her berth');
+    }
+    return F.demo.pilot;
+  }
+  const P = F.startDemo();
+  crew.say('the master has her: a turn round the bay');
+  return P;
+}
 
 export function toggleDemo(crew, F) {
   const T = crew.tasks.find((t) => t.kind === 'demo');

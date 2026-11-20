@@ -91,22 +91,42 @@ test('under way: her voxels taken up (their state kept), her decks a walk body t
   assert.ok(s.hold, 'held over them');
 });
 
-test('the demonstration: under way, her anchor let go and weighed, cast off the wind by her boats and under sail, her deck body with her', async () => {
-  const { sailDemo } = await import('../src/ship/frigateWorld.js');
+test('the demonstration: under way, her anchor let go and weighed by her crew, cast off the wind by her boats, sail made by the men (the sails move only while they haul), her deck body with her', async () => {
   const sim = createSimulation(zoneScene(cloneScene(SCENARIOS.fantasy), 'frigate'));
   const w = sim.world;
   sim.weather.windSpeed = 9;
   sim.weather.windDir = 180;
   sim.step(sim.dt);
   const F = w.frigates[0];
-  const P = sailDemo(sim, F);
+  const C = F.crew;
+  // (the app's way in: ui/frigateOrders.js '=')
+  const { sailingMaster } = await import('../src/ui/frigateOrders.js');
+  const P = sailingMaster(C, F);
+  assert.ok(P && F.demo?.pilot === P && P.crew === C, 'the master has her, his orders through her crew');
   assert.equal(F.mode, 'underWay');
-  for (let k = 0; k < 1200 && !(P.phase === 'sail' && P.tPhase > 60); k++) sim.step(sim.dt);
-  const phases = P.log.map((q) => q[1]);
-  for (const ph of ['weigh', 'cast', 'sail']) assert.ok(phases.includes(ph), `${ph} (${phases.join(' → ')})`);
   const s = F.ship;
+  // (every sail's set watched: it may move only while a gang of the crew hauls on it)
+  const prev = Object.fromEntries(Object.entries(s.sails).map(([id, q]) => [id, q.set]));
+  let unhauled = 0, hauled = 0;
+  for (let k = 0; k < 2600 && !(P.phase === 'sail' && P.tPhase > 60); k++) {
+    sim.step(sim.dt);
+    for (const [id, q] of Object.entries(s.sails)) {
+      if (Math.abs(q.set - prev[id]) > 0.002) {
+        if (C.tasks.some((T) => T.sailId === id && T.hauling)) hauled++;
+        else unhauled++;
+      }
+      prev[id] = q.set;
+    }
+  }
+  const phases = P.log.map((q) => q[1]);
+  for (const ph of ['riding', 'weigh', 'cast', 'sail']) assert.ok(phases.includes(ph), `${ph} (${phases.join(' → ')})`);
+  const said = C.log.map((l) => l.text).join(' | ');
+  for (const o of ['letGo bower.starboard', 'weigh bower.starboard', 'setAll']) assert.ok(said.includes(o), `the crew told: ${o} (${said})`);
+  assert.equal(unhauled, 0, `no sail moved without men hauling (${hauled} hauled)`);
+  assert.ok(hauled > 20, `${hauled} steps of hauling`);
+  assert.ok(s.capstan.clicks > 10, 'the capstan heaved round by the men');
   assert.ok(s.state.knots > 2, `making way (${s.state.knots.toFixed(1)} kn)`);
-  assert.ok(Object.values(s.sails).filter((q) => q.set > 0.9).length >= 6, 'plain sail set (the spanker and mizzen topsail in while she wears)');
+  assert.ok(Object.values(s.sails).filter((q) => q.set > 0.9).length >= 4, 'sail made (the rest of plain sail still being set)');
   const p = s.toWorld([0, 0, 0]);
   assert.ok(Math.hypot(F.body.origin[0] - p[0], F.body.origin[2] - p[2]) < 1e-6 && F.body.R.every(Number.isFinite), 'her deck body where she is');
 });

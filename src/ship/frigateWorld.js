@@ -88,9 +88,11 @@ export function addFrigate(sim, pr, opts = {}) {
   if (opts.crew !== false && cp.crew !== 0) {
     F.crew = new Crew(ship, { size: opts.crew ?? cp.crew ?? 50, seed: (pr.seed ?? 7) | 0 || 7, pace: cp.gunPace ?? 1 });
     // (the crew's routine waits while the sailing master has her: sailDemo, F.demo)
-    F.demoOpts = { seaward: seaward(F, ship), anchor: 'bower.starboard', paused: () => !!F.demo || F.mode === 'underWay' };
+    F.demoOpts = { seaward: seaward(F, ship), anchor: 'bower.starboard', paused: () => !!F.demo || F.mode !== 'berth' };
     if ((opts.crewDemo ?? cp.crewDemo) !== false) F.crewDemo = F.crew.order('demo', null, F.demoOpts);
   }
+  // (the app's way to start the sailing master's turn round the bay: ui/frigateOrders.js)
+  F.startDemo = (o) => sailDemo(sim, F, o);
   (w.frigates ??= []).push(F);
   return F;
 }
@@ -305,7 +307,11 @@ function warp(sim, F) {
   const s = F.ship;
   const out = Object.values(s.anchors).filter((a) => a.state !== 'stowed');
   if (out.length) {
-    for (const a of out) if (!(a.hauling > 0)) s.weigh(a.id, 0.6);
+    // (her men at the capstan, one anchor after the other; without a crew, at the capstan's rate)
+    const C = F.crew;
+    if (C) {
+      if (!C.tasks.some((T) => T.kind === 'weigh' && !T.done)) C.order('weigh', out[0].id);
+    } else for (const a of out) if (!(a.hauling > 0)) s.weigh(a.id, 0.6);
     return;
   }
   const p = s.state.position;
@@ -407,7 +413,8 @@ function restoreVoxels(w, F) {
  *   sailDemo(sim, F, { reach = 90, ride = 20, rest = 30, warp = 1.2 })   -> the Pilot (warp: m/s home)
  *   F.demo: { pilot, phase: 'sailing' | 'resting' | 'warping', t }
  */
-export function sailDemo(sim, F, { reach = 90, ride = 20, rest = 30, warp = 1.2 } = {}) {
+export function sailDemo(sim, F, opts = {}) {
+  const { reach = 90, ride = 20, rest = 30, warp = 1.2 } = opts;
   if (F.demo) return F.demo.pilot;
   getUnderWay(sim, F);
   const s = F.ship;
@@ -415,9 +422,14 @@ export function sailDemo(sim, F, { reach = 90, ride = 20, rest = 30, warp = 1.2 
   // (the wind's way (u) and across it (n): the marks laid out across the wind, a little down it)
   const u = [Math.cos(a), Math.sin(a)], n = [-Math.sin(a), Math.cos(a)];
   const at = (down, across) => [F.berth.x + u[0] * down + n[0] * across, F.berth.z + u[1] * down + n[1] * across];
-  if (s.anchors['bower.starboard'].state === 'stowed') s.letGo('bower.starboard', { scope: 30 });
-  const pilot = new Pilot(s, { route: [at(0, reach), at(0.45 * reach, -0.9 * reach)], anchorAt: [F.berth.x, F.berth.z], ride, scope: 30 });
-  F.demo = { pilot, phase: 'sailing', t: 0, rest, warp };
+  F.demo = { pilot: null, phase: 'sailing', t: 0, rest, warp };
+  // (the scene's routine stands its men down now, before the master's first order: crew.js DemoTask)
+  if (F.crewDemo && !F.crewDemo.done) F.crewDemo.update();
+  // his orders through her crew (src/ship/frigatePilot.js crewHands): the men act them out
+  const crew = opts.crew === false ? null : F.crew ?? null;
+  if (!crew && s.anchors['bower.starboard'].state === 'stowed') s.letGo('bower.starboard', { scope: 30 });
+  const pilot = new Pilot(s, { route: [at(0, reach), at(0.45 * reach, -0.9 * reach)], anchorAt: [F.berth.x, F.berth.z], ride, scope: 30, crew, letGo: true });
+  F.demo.pilot = pilot;
   w0(sim).events?.push({ type: 'frigate', time: w0(sim).time ?? 0, name: 'the frigate makes a turn round the bay' });
   return pilot;
 }
