@@ -103,6 +103,8 @@ function engage(sim, F, G) {
   const P = pilotOf(F);
   F.battle = { enemy: G, state: 'closing', t: 0, side: null, sideT: 0, broadsides: 0, shots: 0, tick: 0, log: [], pilot: P, saved: P ? { route: P.route.map((m) => m.slice()), mark: P.mark, anchorAt: P.anchorAt } : null };
   say(sim, F, `sails sighted: the ${NATIONS[nationOf(G)]?.adjective ?? 'enemy'} flag, beat to quarters`);
+  // (the scene's routine stands its men down first: crew.js DemoTask)
+  if (F.crewDemo && !F.crewDemo.done) F.crewDemo.update();
   manSide(F, sideOf(F, G));
 }
 
@@ -215,6 +217,8 @@ function captain(sim, F, dt) {
   const D = damageOf(F);
   const able = ableShare(F);
   if (D.sunk || able < 1 - BATTLE.strikeMen || D.hull < BATTLE.strikeHull || D.water > BATTLE.strikeWater) return strike(sim, F);
+  // (running, badly hurt, and overhauled: she cannot get away)
+  if (B.state === 'flight' && d < BATTLE.range * 0.9 && D.hull < BATTLE.breakHull * 0.8) return strike(sim, F);
   const DG = damageOf(G);
   if (B.state !== 'flight' && B.pilot && (D.hull < BATTLE.breakHull || D.rig < BATTLE.breakRig) && D.hull + D.rig < DG.hull + DG.rig) {
     B.state = 'flight';
@@ -241,6 +245,11 @@ function captain(sim, F, dt) {
     if (B.state === 'flight') {
       // away from him, off the wind
       P.steerFor(Math.atan2(dz, -dx));
+    } else if (G.battle?.state === 'flight' && d > BATTLE.range * 0.8) {
+      // the chase: for a point a little ahead of him (to come up on his quarter and range alongside)
+      B.state = 'chase';
+      const gy = G.ship.body.yaw;
+      P.goTo([[e[0] + Math.cos(gy) * 120, e[2] - Math.sin(gy) * 120]]);
     } else if (d > BATTLE.close) {
       B.state = 'closing';
       const gy = G.ship.body.yaw;

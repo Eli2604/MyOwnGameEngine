@@ -7,7 +7,7 @@ test('her place in the Fantasy world: the frigate prop gets her ship, held to he
   const sim = createSimulation(zoneScene(cloneScene(SCENARIOS.fantasy), 'frigate'));
   const w = sim.world;
   for (let k = 0; k < 10; k++) sim.step(sim.dt);
-  assert.equal(w.frigates?.length, 1, 'one ship');
+  assert.equal(w.frigates?.filter((f) => f.nation === 'spain').length, 1, 'one ship of hers (and a British frigate out at sea)');
   const F = w.frigates[0];
   const s = F.ship;
   assert.equal(F.level, w.sea.level);

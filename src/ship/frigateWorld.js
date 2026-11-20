@@ -113,7 +113,7 @@ export function addFrigate(sim, pr, opts = {}) {
   if (opts.crew !== false && cp.crew !== 0) {
     F.crew = new Crew(ship, { size: opts.crew ?? cp.crew ?? 50, seed: (pr.seed ?? 7) | 0 || 7, pace: cp.gunPace ?? 1 });
     // (the crew's routine waits while the sailing master has her: sailDemo, F.demo)
-    F.demoOpts = { seaward: seaward(F, ship), anchor: 'bower.starboard', paused: () => !!F.demo || F.mode !== 'berth' };
+    F.demoOpts = { seaward: seaward(F, ship), anchor: 'bower.starboard', paused: () => !!F.demo || F.mode !== 'berth' || !!F.battle || !!F.struck };
     if ((opts.crewDemo ?? cp.crewDemo) !== false && !atSea) F.crewDemo = F.crew.order('demo', null, F.demoOpts);
   }
   if (atSea) {
