@@ -3102,16 +3102,24 @@ export function loadOperatorAssets({ lod = 'game', onProgress, sync = false, dis
       return A;
     }));
   }
-  const H = LOD[lod];
-  cache[lod] = new Promise((resolve) => {
+  cache[lod] = sculptParts(PARTS, LOD[lod], { onProgress, sync }).then(assemble);
+  return cache[lod];
+}
+
+/**
+ * Sculpt parts (sculpt.js CHUNKS: names) at their spacings (H[name]), in workers (up to four at
+ * once) or, where there are none (Node, sync), on the main thread a part at a time. → { name: data }.
+ */
+function sculptParts(names, H, { onProgress, sync = false } = {}) {
+  return new Promise((resolve) => {
     const results = {};
-    const queue = PARTS.slice();
+    const queue = names.slice();
     let running = 0;
     const done = (d) => {
       results[d.n] = d;
       onProgress?.(d.n, 1);
       running--;
-      if (Object.keys(results).length === PARTS.length) resolve(assemble(results));
+      if (Object.keys(results).length === names.length) resolve(results);
       else next();
     };
     const runSync = (n) => setTimeout(() => done(Object.assign({ n }, SC.polygonize(n, null, H[n]))), 0);
@@ -3149,7 +3157,44 @@ export function loadOperatorAssets({ lod = 'game', onProgress, sync = false, dis
     }
     next();
   });
-  return cache[lod];
+}
+
+/**
+ * The seaman's body (src/ship/crew.js, drawn by render/frigateCrew.js): the operator's assets for
+ * lod with the bare person and face in place of the soldier's (sculpt.js personBare, faceBare: no
+ * shemagh at his neck, no ear defenders, no glasses, no beard: his own ears and eyes, shaven, the
+ * shirt open at the neck) and his hands bare (the gloves drawn as skin). Everything else is the
+ * operator's (shared, not copied). Its 'low' set follows the operator's (A.lo, once sculpted).
+ * The soldier is untouched. Cached per lod. → Promise of assets OperatorFigure is built from.
+ */
+export function loadSailorAssets({ lod = 'game', sync = false } = {}) {
+  const key = 'sailor:' + lod;
+  if (cache[key]) return cache[key];
+  const bare = (H) => sculptParts(['personBare', 'faceBare'], { personBare: H.person, faceBare: H.face }, { sync });
+  cache[key] = loadOperatorAssets({ lod, sync }).then((A) =>
+    bare(LOD[lod]).then((R) => {
+      const S = { ...A, person: bareSet(A, R), sailor: true };
+      if (A.loReady) S.loReady = A.loReady.then(() => bare(LOD.low)).then((r) => (S.lo = { ...A.lo, person: bareSet(A.lo, r) }));
+      return S;
+    }),
+  );
+  return cache[key];
+}
+/** The person's four meshes, bare: his body and face sculpted bare, the legs as they are, the hands ungloved. */
+function bareSet(A, R) {
+  toFigure(P.H, R.faceBare);
+  return [geometryOf(R.personBare, null, 'body'), A.person[1], geometryOf(R.faceBare, null, 'face'), bareHands(A.person[3])];
+}
+/** The gloved hands as bare ones: the same geometry (its buffers shared), the gloves' id (4) as skin's (1). */
+function bareHands(g) {
+  const h = new THREE.BufferGeometry();
+  for (const [k, a] of Object.entries(g.attributes)) h.setAttribute(k, a);
+  h.setIndex(g.index);
+  const id = g.attributes.aId.array.slice();
+  for (let i = 0; i < id.length; i++) if (id[i] === 4) id[i] = 1;
+  h.setAttribute('aId', new THREE.BufferAttribute(id, 1));
+  h.boundingSphere = g.boundingSphere;
+  return h;
 }
 
 function assemble(R) {

@@ -20,6 +20,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
  *
  *   const C = new CrowdFigures(1500); parent.add(C.mesh);
  *   C.begin(); C.add(x, y, z, yaw, look, { speed, run, down, scale, seed }); C.end(time);
+ *
+ * The seaman's (new CrowdFigures(n, { kind: 'sailor' }): render/frigateCrew.js): the same walk and
+ * poses on a figure cut as a 1780s seaman: a loose shirt (its sleeves rolled: the forearms bare),
+ * knee breeches, the calves bare or in stockings and the feet bare or shod (FIG_FLAG.bare), a
+ * kerchief at the neck in its own colour (look.extra), a knitted cap or a tarred round hat with its
+ * brim (FIG_FLAG.brim). About as many triangles as the plain one.
  */
 export const CROWD_FIG = { hip: 0.9, shoulder: 1.44, stride: 1.5, walkAmp: 0.42, runAmp: 0.8, seatHip: 0.47 };
 /** Seated: the legs' and the arms' swing forward (rad, about the hips and the shoulders). */
@@ -32,7 +38,7 @@ const hex = (h) => (_c.set(h), [_c.r, _c.g, _c.b]); // (a '#rrggbb' is sRGB alre
 
 const SKIN = { light: [0.86, 0.69, 0.58], medium: [0.74, 0.55, 0.42], tan: [0.6, 0.42, 0.3], dark: [0.34, 0.23, 0.16] };
 /** Flags of a look: a shield on the left arm; a hood (the head's cover larger, down to the neck). */
-export const FIG_FLAG = { shield: 1, hood: 2, sit: 4, climb: 8 };
+export const FIG_FLAG = { shield: 1, hood: 2, sit: 4, climb: 8, bare: 16, brim: 32 };
 
 /**
  * The look of a person (a city resident, a crowd agent, a world.enemies record): linear colours
@@ -90,16 +96,59 @@ export function crowdFigureGeometry() {
   return g;
 }
 
+/**
+ * The seaman's figure (zones as crowdFigureGeometry's, and 6 the calves: bare skin or stockings,
+ * 7 the kerchief; parts as its, and 7 the hat's brim). Limbs open-ended where the body hides
+ * their ends, so it costs about what the plain one does.
+ */
+export function sailorFigureGeometry() {
+  const parts = [];
+  const P = (geo, part, zone, x, y, z, sx = 1, sy = 1, sz = 1) => {
+    geo.scale(sx, sy, sz).translate(x, y, z);
+    const n = geo.attributes.position.count;
+    geo.setAttribute('aPart', new THREE.Float32BufferAttribute(new Float32Array(n).fill(part), 1));
+    geo.setAttribute('aZone', new THREE.Float32BufferAttribute(new Float32Array(n).fill(zone), 1));
+    parts.push(geo);
+  };
+  const cyl = (rt, rb, h, n = 8, open = false) => new THREE.CylinderGeometry(rt, rb, h, n, 1, open);
+  const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  const ball = (r, w = 8, h = 6) => new THREE.SphereGeometry(r, w, h);
+  P(cyl(0.185, 0.155, 0.5, 10), 0, 0, 0, 1.2, 0, 1, 1, 0.64); // the shirt, loose (broad at the shoulders)
+  P(cyl(0.155, 0.168, 0.2, 10, true), 0, 1, 0, 0.92, 0, 1, 1, 0.74); // the breeches' seat and waistband
+  P(cyl(0.05, 0.056, 0.1, 6, true), 0, 2, 0, 1.53, 0); // the neck
+  P(cyl(0.072, 0.082, 0.05, 8, true), 0, 7, 0, 1.475, 0.008, 1, 1, 0.85); // the kerchief
+  P(ball(0.1), 0, 2, 0, 1.65, 0.005, 1, 1.12, 1); // the head
+  P(new THREE.SphereGeometry(0.11, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), 6, 3, 0, 1.67, -0.008, 1, 0.9, 1.06); // the cap, the hat's crown, or his hair
+  P(cyl(0.155, 0.155, 0.012, 12), 7, 3, 0, 1.69, -0.008); // the tarred hat's brim
+  for (const [s, leg, arm] of [[1, 1, 3], [-1, 2, 4]]) {
+    P(cyl(0.08, 0.06, 0.44, 8, true), leg, 1, s * 0.1, 0.7, 0); // a breeches leg, hip to knee
+    P(cyl(0.058, 0.044, 0.44, 8, true), leg, 6, s * 0.105, 0.29, 0.005); // the calf, knee to ankle
+    P(box(0.09, 0.06, 0.22), leg, 5, s * 0.105, 0.03, 0.045); // the foot
+    P(cyl(0.064, 0.054, 0.33, 8, true), arm, 0, s * 0.235, 1.27, 0); // a sleeve, to the elbow
+    P(cyl(0.046, 0.04, 0.27, 8, true), arm, 2, s * 0.237, 0.97, 0.005); // the forearm, bare
+    P(ball(0.045, 6, 4), arm, 2, s * 0.24, 0.8, 0.01); // the hand
+  }
+  const g = mergeGeometries(parts);
+  for (const p of parts) p.dispose();
+  return g;
+}
+
 export class CrowdFigures {
-  constructor(max = 1500) {
+  /** o: { kind: 'sailor' } the seaman's figure (sailorFigureGeometry) and colours (look.extra: the kerchief). */
+  constructor(max = 1500, o = {}) {
     this.max = max;
-    const geo = crowdFigureGeometry();
+    this.kind = o.kind === 'sailor' ? 'sailor' : 'plain';
+    const geo = this.kind === 'sailor' ? sailorFigureGeometry() : crowdFigureGeometry();
     // per instance: the trousers, the head's cover (rgb); the walk (phase, stride rate, swing, flags)
     this.legs = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     this.head = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     this.skin = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     this.walk = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
     for (const a of [this.legs, this.head, this.skin, this.walk]) a.setUsage(THREE.DynamicDrawUsage);
+    if (this.kind === 'sailor') {
+      this.extra = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute('iExtra', this.extra);
+    }
     geo.setAttribute('iLegs', this.legs);
     geo.setAttribute('iHead', this.head);
     geo.setAttribute('iSkin', this.skin);
@@ -107,11 +156,11 @@ export class CrowdFigures {
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.85 });
     this.uTime = { value: 0 };
     mat.onBeforeCompile = (sh) => this.patch(sh, true);
-    mat.customProgramCacheKey = () => 'crowdFigures';
+    mat.customProgramCacheKey = () => 'crowdFigures:' + this.kind;
     // (the shadow: the same walk, the shields folded away as in the figure)
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
     depth.onBeforeCompile = (sh) => this.patch(sh, false);
-    depth.customProgramCacheKey = () => 'crowdFiguresDepth';
+    depth.customProgramCacheKey = () => 'crowdFiguresDepth:' + this.kind;
     this.mesh = new THREE.InstancedMesh(geo, mat, max);
     this.mesh.customDepthMaterial = depth;
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
@@ -130,10 +179,11 @@ export class CrowdFigures {
   /** The vertex shader's walk (lit: the colours by zone too, the normals turned with the limbs). */
   patch(sh, lit) {
     sh.uniforms.uTime = this.uTime;
-    let v = sh.vertexShader.replace('#include <common>', `#include <common>\n${CROWD_GLSL}`);
+    const sailor = this.kind === 'sailor';
+    let v = sh.vertexShader.replace('#include <common>', `#include <common>\n${CROWD_GLSL}${sailor ? '\nattribute vec3 iExtra;' : ''}`);
     if (lit) v = v.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec2 cSw = crowdSwing();\nobjectNormal = crowdRot(cSw.x) * objectNormal;');
-    v = v.replace('#include <begin_vertex>', `#include <begin_vertex>\n${lit ? '' : 'vec2 cSw = crowdSwing();'}\n${CROWD_POSE}`);
-    if (lit) v = v.replace('#include <color_vertex>', `#include <color_vertex>\n${CROWD_COLOR}`);
+    v = v.replace('#include <begin_vertex>', `#include <begin_vertex>\n${lit ? '' : 'vec2 cSw = crowdSwing();'}\n${sailor ? SAILOR_POSE : CROWD_POSE}`);
+    if (lit) v = v.replace('#include <color_vertex>', `#include <color_vertex>\n${sailor ? SAILOR_COLOR : CROWD_COLOR}`);
     sh.vertexShader = v;
   }
 
@@ -183,6 +233,7 @@ export class CrowdFigures {
       H[k * 3 + i] = look.head[i];
       S[k * 3 + i] = look.skin[i];
     }
+    if (this.extra) for (let i = 0; i < 3; i++) this.extra.array[k * 3 + i] = (look.extra ?? look.cloth)[i];
     const sp = down || sit || o.quat ? 0 : o.speed ?? 0;
     const climb = o.pose === 'climb' && !down && !o.quat;
     W[k * 4] = ((o.seed ?? k) * 2.399963) % (Math.PI * 2); // (the golden angle: neighbours out of step)
@@ -198,6 +249,7 @@ export class CrowdFigures {
     this.mesh.count = this.n;
     this.mesh.instanceMatrix.needsUpdate = true;
     for (const a of [this.mesh.instanceColor, this.legs, this.head, this.skin, this.walk]) a.needsUpdate = true;
+    if (this.extra) this.extra.needsUpdate = true;
   }
 
   /** The swing of instance k's left leg at time t (as the shader has it; the tests read it). */
@@ -249,4 +301,13 @@ if (aPart > 5.5 && mod(floor(cFl / 2.0), 2.0) > 0.5) transformed = vec3(0.0, 1.6
 transformed.y -= cSw.y;
 transformed = crowdRot(cSw.x) * transformed;
 transformed.y += cSw.y;`;
+// the seaman's: no shield; the brim folded away unless his hat has one (FIG_FLAG.brim)
+const SAILOR_POSE = `float cFl = iWalk.w;
+if (aPart > 6.5 && mod(floor(cFl / 32.0), 2.0) < 0.5) transformed *= 0.0;
+transformed.y -= cSw.y;
+transformed = crowdRot(cSw.x) * transformed;
+transformed.y += cSw.y;`;
+// (bare: the calves and the feet his skin; else white stockings and black shoes; the kerchief its own colour)
+const SAILOR_COLOR = `float cBare = mod(floor(iWalk.w / 16.0), 2.0);
+vColor.xyz = aZone < 0.5 ? instanceColor.xyz : aZone < 1.5 ? iLegs : aZone < 2.5 ? iSkin : aZone < 3.5 ? iHead : aZone < 5.5 ? mix(vec3(0.025), iSkin, cBare) : aZone < 6.5 ? mix(vec3(0.62, 0.6, 0.55), iSkin, cBare) : iExtra;`;
 const CROWD_COLOR = `vColor.xyz = aZone < 0.5 ? instanceColor.xyz : aZone < 1.5 ? iLegs : aZone < 2.5 ? iSkin : aZone < 3.5 ? iHead : aZone < 4.5 ? vec3(0.55, 0.64, 0.72) : vec3(0.03);`;

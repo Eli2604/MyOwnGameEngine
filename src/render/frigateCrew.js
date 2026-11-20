@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { loadOperatorAssets, OperatorFigure, LABELS, MOVING } from '../operator/rig.js';
+import { loadSailorAssets, OperatorFigure, LABELS, MOVING } from '../operator/rig.js';
 import { CUSTOM } from '../ai/customReg.js';
 import { normalizeClip } from '../ai/customAnims.js';
 import { customClipDefs, CREW_CLIPS } from '../ship/crewClips.js';
-import { CrowdFigures, FIG_FLAG } from './crowdFigures.js';
+import { CrowdFigures, FIG_FLAG, seedOf } from './crowdFigures.js';
 import { FrigateOrders } from '../ui/frigateOrders.js';
 
 /**
@@ -12,14 +12,19 @@ import { FrigateOrders } from '../ui/frigateOrders.js';
  * goes), each frame from render/frigate.js FrigateDrawing.update:
  *
  *  - near the camera (CREW_LOD.near, the nearest CREW_LOD.full of them): the operator figure
- *    (operator/rig.js) dressed as a seaman (its 'sailor' outfit: the shirt, striped or plain,
+ *    (operator/rig.js) on the seaman's body (loadSailorAssets: the sculpt without the soldier's
+ *    shemagh, ear defenders and glasses: his bare head, ears and eyes, shaven, his neck open, his
+ *    hands bare) dressed as a seaman (its 'sailor' outfit: the shirt, striped or plain,
  *    knee breeches, a kerchief, a knitted cap or a tarred hat, bare feet), playing his clip (a
  *    walk, the ladders, or one of the Ship clips: src/ship/crewClips.js, installed here as custom
  *    clips, held at the phase the crew's logic has them at) with his hands and feet laid on what
  *    he works (the IK pose: the line, the capstan bar, the rungs, the sponge's staff, the vent),
  *    his body leant and lowered as the logic has it. Built a couple a frame;
- *  - farther: the instanced low-poly human (render/crowdFigures.js) in his colours: walking,
- *    climbing, leaning back on a line or into a bar, down when struck;
+ *  - farther: the instanced low-poly seaman (render/crowdFigures.js, kind 'sailor': the loose
+ *    shirt with its sleeves rolled, knee breeches, bare calves or stockings, the kerchief, the cap
+ *    or the tarred hat's brim) in his colours (a striped shirt as the mix of its two at a
+ *    distance; his own skin; his hair under no hat): walking, climbing, leaning back on a line or
+ *    into a bar, down when struck;
  *  - beyond CREW_LOD.far: nobody.
  *  - what they hold: the sponge and rammer on their staves (in the bore), the linstock with its
  *    glowing match, the maul, the handspike, the swab, a capstan bar shipped, the fiddle and bow
@@ -65,7 +70,7 @@ export class CrewDrawing {
     this.group.name = 'frigate:crew';
     this.group.userData.crew = this; // (for the tools: the drawing, F.crew)
     d.group.add(this.group);
-    this.far = new CrowdFigures(80);
+    this.far = new CrowdFigures(80, { kind: 'sailor' });
     this.far.mesh.name = 'frigate:crew far';
     this.group.add(this.far.mesh);
     this.figs = new Map(); // man → { fig, seen }
@@ -93,7 +98,7 @@ export class CrewDrawing {
     if (this.A) return this.A;
     if (!this.loading && typeof window !== 'undefined' && typeof Worker !== 'undefined') {
       this.loading = true;
-      loadOperatorAssets({ lod: 'game' }).then((a) => (this.A = a), () => (this.loading = false));
+      loadSailorAssets({ lod: 'game' }).then((a) => (this.A = a), () => (this.loading = false));
     }
     return null;
   }
@@ -102,8 +107,14 @@ export class CrewDrawing {
     let L = this.looks.get(m);
     if (!L) {
       const k = m.look;
-      const hair = k.hat === 'knit' ? [0.62, 0.12, 0.1] : k.hat === 'tarred' ? [0.06, 0.06, 0.07] : lin(new THREE.Color(k.hairColour).toArray());
-      L = { cloth: lin(k.shirt), legs: lin(k.breeches), skin: lin(SKIN[k.skin] ?? SKIN.medium), head: hair, flags: 0 };
+      // (as the full figure has them: the shirt sRGB (its shader's uCloth); the breeches, the kerchief,
+      // the cap and the hat linear (rig.js setOutfit's materials); his hair a '#rrggbb': Color.set makes it linear)
+      const head = k.hat === 'knit' ? [0.32, 0.04, 0.035] : k.hat === 'tarred' ? [0.06, 0.06, 0.07] : _c.set(k.hairColour ?? '#2a1c12').toArray();
+      // (a striped shirt reads from afar as the mix of its cloth and its stripe)
+      const shirt = k.stripe ? k.shirt.map((v, i) => v * 0.6 + k.stripe[i] * 0.4) : k.shirt;
+      // (each a little his own: the cloth's shade varies as worn and washed)
+      const wash = 0.9 + 0.2 * ((seedOf(m.id) * 0.618) % 1);
+      L = { cloth: lin(shirt.map((v) => Math.min(1, v * wash))), legs: k.breeches.slice(), skin: lin(SKIN[k.skin] ?? SKIN.medium), head, extra: (k.kerchief ?? [0.7, 0.1, 0.1]).slice(), flags: (k.barefoot ? FIG_FLAG.bare : 0) | (k.hat === 'tarred' ? FIG_FLAG.brim : 0) };
       this.looks.set(m, L);
     }
     return L;

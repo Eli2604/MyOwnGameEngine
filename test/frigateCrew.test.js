@@ -325,3 +325,77 @@ test('the clips: every crew clip is a custom clip in the Ship group, the acts th
   for (const a of ['sponge', 'load', 'ram', 'prime', 'fire', 'strike', 'gasketsOff', 'gasketsPassed', 'barShipped', 'elevate']) assert.ok(acts.includes(a), a);
   assert.ok(CREW.pushF > 0);
 });
+
+test('the seaman\'s body: the sculpt bare (no shemagh, ear cups, glasses, beard; his ears and eyes, his hands bare), the soldier as he was', async () => {
+  const { loadOperatorAssets, loadSailorAssets, OperatorFigure } = await import('../src/operator/rig.js');
+  // (the sculpt in node, sync, at its coarsest; its flash's texture drawn on a canvas that does nothing)
+  const doc = globalThis.document;
+  const ctx = new Proxy({}, { get: () => () => ({ addColorStop() {} }) });
+  globalThis.document ??= { createElement: () => ({ getContext: () => ctx }) };
+  let A, S;
+  try {
+    A = await loadOperatorAssets({ lod: 'low', sync: true });
+    S = await loadSailorAssets({ lod: 'low', sync: true });
+  } finally {
+    globalThis.document = doc;
+  }
+  const ids = (g) => new Set(g.attributes.aId.array);
+  // the soldier: the shemagh on his body; the ear cups, the glasses and the beard on his face; gloves
+  assert.ok(ids(A.person[0]).has(9), 'his shemagh');
+  for (const id of [2, 7, 8]) assert.ok(ids(A.person[2]).has(id), `his face's ${id}`);
+  assert.ok(ids(A.person[3]).has(4), 'his gloves');
+  // the seaman: none of it; skin, hair and eyes on his head, bare hands; the legs the same
+  assert.ok(!ids(S.person[0]).has(9), 'no shemagh');
+  const face = ids(S.person[2]);
+  for (const id of [2, 5, 7, 8]) assert.ok(!face.has(id), `no ${id} on his face`);
+  for (const id of [1, 16, 19]) assert.ok(face.has(id), `his ${id}`);
+  assert.ok(!ids(S.person[3]).has(4) && ids(S.person[3]).has(1), 'bare hands');
+  assert.equal(S.person[1], A.person[1]);
+  assert.ok(S.person[3].attributes.position === A.person[3].attributes.position, 'the hands\' geometry shared');
+  // closed and no dearer: every edge of the bare face in two triangles; fewer triangles than the soldier's
+  const edges = new Map(), I = S.person[2].index.array;
+  for (let t = 0; t < I.length; t += 3)
+    for (let e = 0; e < 3; e++) {
+      const a = I[t + e], b = I[t + ((e + 1) % 3)], k = a < b ? `${a},${b}` : `${b},${a}`;
+      edges.set(k, (edges.get(k) ?? 0) + 1);
+    }
+  const open = [...edges.values()].filter((n) => n !== 2).length;
+  assert.ok(open / edges.size < 0.002, `the bare head closed (${open} open edges of ${edges.size})`);
+  const tris = (P) => P.reduce((s, g) => s + g.index.count / 3, 0);
+  assert.ok(tris(S.person) < tris(A.person), `${tris(S.person)} < ${tris(A.person)}`);
+  // the operator's other parts shared; a figure built on it
+  assert.equal(S.rifle, A.rifle);
+  const fig = new OperatorFigure(S, { zones: false, loadout: 'unarmed' });
+  fig.setOutfit({ id: 'sailor', cloth: [0.9, 0.9, 0.88], mix: 1, hat: 'knit', skin: 'tan', barefoot: true });
+  fig.update(1 / 30);
+  assert.equal(fig.group.getObjectByName('person').children[0].geometry, S.person[0]);
+});
+
+test('the far crew: the seaman\'s stand-in (shirt, breeches, bare calves or stockings, kerchief, the hat\'s brim) in his colours, about as cheap as the plain one', async () => {
+  const { CrowdFigures, crowdFigureGeometry, sailorFigureGeometry, FIG_FLAG } = await import('../src/render/crowdFigures.js');
+  const { CrewDrawing } = await import('../src/render/frigateCrew.js');
+  const plain = crowdFigureGeometry(), sail = sailorFigureGeometry();
+  assert.ok(sail.index.count / 3 < (plain.index.count / 3) * 1.5, `${sail.index.count / 3} triangles`);
+  const zones = new Set(sail.attributes.aZone.array), parts = new Set(sail.attributes.aPart.array);
+  for (const z of [0, 1, 2, 3, 5, 6, 7]) assert.ok(zones.has(z), `zone ${z}`);
+  assert.ok(parts.has(7) && !parts.has(5), 'a brim, no shield');
+  // his look: the flags, the kerchief, the cap's red as the figure's (not pink), a striped shirt mixed
+  const look = (k) => CrewDrawing.prototype.lookOf.call({ looks: new Map() }, { id: 3, look: { shirt: [0.9, 0.9, 0.88], breeches: [0.18, 0.22, 0.38], kerchief: [0.7, 0.1, 0.1], skin: 'tan', hairColour: '#3b2a1a', ...k } });
+  const a = look({ hat: 'knit', barefoot: true });
+  assert.equal(a.flags, FIG_FLAG.bare);
+  assert.deepEqual(a.head, [0.32, 0.04, 0.035]);
+  assert.deepEqual(a.extra, [0.7, 0.1, 0.1]);
+  const b = look({ hat: 'tarred', barefoot: false, stripe: [0.12, 0.18, 0.42] });
+  assert.equal(b.flags, FIG_FLAG.brim);
+  assert.ok(b.cloth[2] > b.cloth[0], 'the blue stripe in the shirt from afar');
+  const c = look({ hat: 'none' });
+  assert.ok(c.head[0] < 0.1 && c.head[0] > 0.01, 'his hair (linear, not darkened twice)');
+  const C = new CrowdFigures(4, { kind: 'sailor' });
+  C.begin();
+  C.add(0, 0, 0, 0, a, { speed: 1.3, seed: 1 });
+  C.end(1);
+  assert.equal(C.n, 1);
+  assert.deepEqual([...C.extra.array.slice(0, 3)].map((v) => +v.toFixed(3)), [0.7, 0.1, 0.1]);
+  assert.equal(C.walk.array[3] & FIG_FLAG.bare, FIG_FLAG.bare);
+  assert.equal(new CrowdFigures(2).extra, undefined, 'the plain one as it was');
+});

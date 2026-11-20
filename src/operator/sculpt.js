@@ -8,6 +8,13 @@
  *
  * Coordinates: the figure stands at the origin facing +z, 1.8 m tall. The head and the rifle
  * are sculpted in their own frames (P.H, P.R) and placed by the rig.
+ *
+ * The bare variant (a seaman, src/ship/crew.js; operator/rig.js loadSailorAssets): 'personBare'
+ * is the person without the shemagh (the shirt's neck open, the head's neck going down into it),
+ * 'faceBare' the head without the headset's ear cups, the glasses and the beard: his own ears,
+ * eyes in their sockets (id 16), shaven. Both are sculpted from the same fields, so they are as
+ * closed and as smooth as the soldier's; their occlusion is worked out against the bare body
+ * (no shemagh, no headset, no rifle).
  */
 export const SC = (function(){
 "use strict";
@@ -256,13 +263,20 @@ function gFace(x,y,z){
   
   d=smin(d,sdCap(x,y,z,[-.015,-.052,.087],[.015,-.052,.087],.0072,.0072),.006);
   d=smin(d,sdCap(x,y,z,[0,-.06,-.005],[0,-.2,.0],.05,.056),.03);
+  if(BARE)for(var ex=-1;ex<=1;ex+=2){
+    d=smax(d,-sdSph(x-ex*.031,y-.017,z-.074,.0135),.006); // an eye's socket
+    d=smin(d,sdE(x-ex*.081,y-.004,z+.014,.012,.03,.019),.008); // an ear (under the headset's cup on the soldier)
+    d=smax(d,-sdE(x-ex*.093,y-.004,z+.01,.006,.016,.009),.004); // its hollow
+  }
   U(d,1);
+  if(BARE)for(var ey=-1;ey<=1;ey+=2)U(sdSph(x-ey*.031,y-.017,z-.071,.0122),16); // the eyes
   // short hair under helmet at the back/sides
   var hth=Math.atan2(x,z),hc=Math.cos(hth),hs=Math.abs(Math.sin(hth));
   var hline=.068*Math.max(0,hc)*Math.max(0,hc)+.026*hs*(hc>-0.2?1:0)-.045*Math.max(0,-hc)*Math.max(0,-hc);
   var hr=sdE(x,y-.028,z+.012,.0825,.0965,.1015);hr=smax(hr,hline-y,.006);
   if(!NOFOLD)hr+=.0012*(vn(x*320,y*320,z*320)-.5);
   U(hr,19);
+  if(BARE)return; // (shaven, no glasses)
   var b=sdE(x,y+.056,z-.025,.072,.062,.077);
   b=smin(b,sdSph(x,y+.092,z-.06,.036),.02);
   var cutY=-.022+.036*Math.min(Math.abs(x)/.065,1);
@@ -314,6 +328,9 @@ function gHeadset(x,y,z){
     U(sdCyl(x-sx*.09,y+.012,z+.006,.043,.007,.006),5);
   }
 }
+var BARE=false;
+function gFaceBare(x,y,z){BARE=true;gFace(x,y,z);BARE=false;}
+var HEAD_BARE=[{c:[0,-.03,.02],r:.17,f:gFaceBare}];
 var HEAD_GROUPS=[
   {c:[0,-.03,.02],r:.17,f:gFace},
   {c:[0,.04,-.01],r:.17,f:gHelmet},
@@ -442,11 +459,13 @@ function mapRifle(x,y,z){return runGroups(RIFLE_GROUPS,x,y,z);}
 // combined world-space field (all chunks) for occlusion
 // the shirt under the plate carrier is shaded as if the carrier were not there (it shows when he
 // goes without armour); everything else sees the whole body
-var AO_BARE=false,mapBodyBare=null;
+// the bare variant (SAILOR) sees the bare body and head, and no rifle
+var AO_BARE=false,mapBodyBare=null,SAILOR=false,mapBodySailor=null,mapHeadSailor=null;
 function mapWorld(x,y,z){
-  var d=AO_BARE?mapBodyBare(x,y,z):mapBody(x,y,z);if(y<1.1)d=Math.min(d,mapLegs(x,y,z));
+  var d=SAILOR?mapBodySailor(x,y,z):AO_BARE?mapBodyBare(x,y,z):mapBody(x,y,z);if(y<1.1)d=Math.min(d,mapLegs(x,y,z));
   var H=P.H.o,dx=x-H[0],dy=y-H[1],dz=z-H[2],hb=Math.sqrt(dx*dx+dy*dy+dz*dz)-.24;
-  if(hb<d){loc(P.H,x,y,z);var a=LX,b=LY,c=LZ;d=Math.min(d,mapHead(a,b,c));}
+  if(hb<d){loc(P.H,x,y,z);var a=LX,b=LY,c=LZ;d=Math.min(d,SAILOR?mapHeadSailor(a,b,c):mapHead(a,b,c));}
+  if(SAILOR)return d;
   loc(P.R,x,y,z);var rx=LX,ry=LY,rz=LZ;
   var rb=sdRB(rx-.49,ry+.045,rz+.015,.52,.25,.16,0);
   if(rb<d)d=Math.min(d,mapRifle(rx,ry,rz));
@@ -461,7 +480,9 @@ function uvBody(id,x,y,z){
   if(id===14)return [(x+.075)/.076+.5,(y-1.36)/.046+.5];
   return [0,0];
 }
-function uvHead(id,x,y,z){if(id===14){loc(HF.flag,x,y,z);return [LX/.06+.5,LY/.038+.5];}return [0,0];}
+function uvHead(id,x,y,z){if(id===14){loc(HF.flag,x,y,z);return [LX/.06+.5,LY/.038+.5];}
+  if(id===16)return [(Math.abs(x)-.031)/.0122,(y-.017)/.0122]; // an eye: from its middle, in its radii (the iris, the pupil)
+  return [0,0];}
 function uvNone(){return [0,0];}
 
 function mapOf(G,idx){var sub=idx.map(function(i){return G[i];});return function(x,y,z){return runGroups(sub,x,y,z);};}
@@ -471,6 +492,9 @@ var CHUNKS={
   // the person without the plate carrier (the torso is whole beneath it); the carrier is a closed
   // mesh of its own, so the soldier can go without armour
   person:{map:mapOf(BODY_GROUPS,[0,3,4,5]),uv:uvBody,lg:BODY_GROUPS,li:[0,3,4,5],bare:0,b:[-.42,.8,-.37,.42,1.62,.44],h:.0045},
+  // the seaman's (the bare variant): no shemagh; the head without headset, glasses and beard
+  personBare:{map:mapOf(BODY_GROUPS,[0,3,4]),uv:uvBody,lg:BODY_GROUPS,li:[0,3,4],sailor:1,b:[-.42,.8,-.37,.42,1.62,.44],h:.0045},
+  faceBare:{F:P.H,map:mapOf(HEAD_BARE,[0]),uv:uvHead,sailor:1,b:[-.15,-.2,-.17,.15,.17,.17],h:.0021},
   carrier:{map:mapOf(BODY_GROUPS,[1]),uv:uvBody,lg:BODY_GROUPS,li:[1],b:[-.24,.99,-.21,.24,1.54,.25],h:.0045},
   pack:{map:mapOf(BODY_GROUPS,[2]),uv:uvBody,b:[-.25,.95,-.36,.25,1.58,.2],h:.0045},
   face:{F:P.H,map:mapOf(HEAD_GROUPS,[0,2]),uv:uvHead,b:[-.15,-.2,-.17,.15,.17,.17],h:.0021},
@@ -550,13 +574,14 @@ function polygonize(name,prog,hOverride){
   NOFOLD=true;
   if(LG){LB=new Uint8Array(nv);for(p=0;p<nv;p++){var li=labelG(LG,P32[p*3],P32[p*3+1],P32[p*3+2]);LB[p]=C.li?C.li[li]:li;}}
   if(C.bare!=null&&!mapBodyBare)mapBodyBare=mapOf(BODY_GROUPS,[0,2,3,4,5]);
+  SAILOR=!!C.sailor;if(SAILOR&&!mapBodySailor){mapBodySailor=mapOf(BODY_GROUPS,[0,3,4]);mapHeadSailor=mapOf(HEAD_BARE,[0]);}
   var AO=new Float32Array(nv),F=C.F;
   for(p=0;p<nv;p++){AO_BARE=C.bare!=null&&LB[p]===C.bare;var lx=P32[p*3],ly=P32[p*3+1],lz=P32[p*3+2],qx=Nm[p*3],qy=Nm[p*3+1],qz=Nm[p*3+2];
     if(F){var wx3=F.o[0]+F.x[0]*lx+F.y[0]*ly+F.z[0]*lz,wy3=F.o[1]+F.x[1]*lx+F.y[1]*ly+F.z[1]*lz,wz3=F.o[2]+F.x[2]*lx+F.y[2]*ly+F.z[2]*lz;
       var nx3=F.x[0]*qx+F.y[0]*qy+F.z[0]*qz,ny3=F.x[1]*qx+F.y[1]*qy+F.z[1]*qz,nz3=F.x[2]*qx+F.y[2]*qy+F.z[2]*qz;lx=wx3;ly=wy3;lz=wz3;qx=nx3;qy=ny3;qz=nz3;}
     AO[p]=aoAt(lx+qx*.002,ly+qy*.002,lz+qz*.002,qx,qy,qz);
     if(prog&&(p&8191)===0)prog(.88+.12*p/nv);}
-  AO_BARE=false;NOFOLD=false;
+  AO_BARE=false;NOFOLD=false;SAILOR=false;
   var I32=nv>65535?new Uint32Array(idx):new Uint16Array(idx);
   return {lb:LB,ao:AO,pos:P32,nrm:Nm,id:Id,uv:UV,idx:I32,evals:evals,grid:[nx,ny,nz]};
 }

@@ -6,6 +6,7 @@
  *
  * Ids: 0 camo, 1 skin, 2 beard, 3 helmet, 4 glove, 5 black polymer, 6 metal, 7 lens, 8 ear cup,
  * 9 shemagh, 10 tan polymer, 11 boot, 12 webbing, 13 tan rail, 14 flag, 15 coyote pack,
+ * 16 eye (the bare head's, sculpt.js faceBare: its uv from its middle: the iris, the pupil),
  * 17 carrier camo (MOLLE), 18 trouser camo (seams, dust), 19 hair.
  * uHit (0..1) flashes it red when hit; uClay shows the bare sculpt.
  */
@@ -20,7 +21,7 @@ export function makeOperatorMaterial() {
   const U = { clay: clayUniform, hit: { value: 0 }, cloth: { value: [0.5, 0.5, 0.5, 0] }, mud: { value: [0, 0, 0, 1] }, skin: { value: [0, 0, 0, 0] }, tattoo: { value: 0 } };
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   m.onBeforeCompile = (sh) => operatorShader(sh, U);
-  m.customProgramCacheKey = () => 'operator-v5';
+  m.customProgramCacheKey = () => 'operator-v6';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -88,6 +89,7 @@ void surf(){
  else if(id==12){sc=lin(vec3(.45,.38,.28));sr=.95;sh=.0004*abs(sin(p.y*2400.+p.x*2400.));}
  else if(id==14){vec2 u=clamp(vUV,0.,1.);float st=step(.5,fract(u.y*6.5));sc=mix(lin(vec3(.23,.23,.21)),lin(vec3(.74,.72,.66)),st);
    if(u.x<.42&&u.y>.46){sc=lin(vec3(.2,.2,.19));vec2 q=fract(vec2(u.x*12.,u.y*10.));if(length(q-.5)<.22)sc=lin(vec3(.74,.72,.66));}sr=.9;}
+ else if(id==16){float er=length(vUV);sc=mix(lin(vec3(.86,.83,.78)),lin(vec3(.2,.14,.09)),1.-smoothstep(.36,.44,er));sc=mix(sc,vec3(.004),1.-smoothstep(.13,.19,er));sr=.1;}
  else if(id==19){vec3 hw=p+.003*vec3(vn(p*120.),0.,vn(p*120.+3.));float s=vn(vec3(hw.x*1500.,hw.y*900.,hw.z*1500.));sc=mix(lin(vec3(.5,.31,.17)),lin(vec3(.28,.16,.08)),s);sc*=.85+.25*vn(p*160.);sr=.8;sh=.0004*s;}
  else if(id==15){sc=lin(vec3(.48,.4,.3))*(.9+.12*fbm(p*40.));sr=.95;sh=.0004*wv;
    float row=fract(p.y*38.);sh+=.0012*smoothstep(.0,.06,row)*(1.-smoothstep(.56,.62,row));}
