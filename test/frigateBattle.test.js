@@ -124,6 +124,8 @@ test('beaten, she strikes her colours: the guns fall silent, nobody fires at her
   assert.ok(B.battle);
   // her hull battered past bearing
   damageOf(B).hull = BATTLE.strikeHull - 0.01;
+  // (and her rig shot to pieces: she cannot run, and is not sinking: she strikes, src/ship/tactics.js chooseWhenBeaten)
+  damageOf(B).rig = 0.2;
   for (let k = 0; k < 10; k++) sim.step(sim.dt);
   assert.ok(B.struck, 'struck');
   assert.equal(B.battle.state, 'struck');
