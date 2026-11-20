@@ -122,7 +122,9 @@ same spectrum `render/ocean.js` draws, `waveSpectrum`; in the app the very waves
   rise, fall and tilt under it taken off: a boat rising with a crest is not held back as if the
   sea stood still): making waves (ζ 0.25 heave, 0.08 roll, 0.3 pitch), quadratic drag, and in
   roll the viscous drag of its bilges, its keel and its side (`rollDrag`, Ikeda's terms); the
-  wind heeling it (½·ρ_a·C_d·A·U²).
+  wind heeling it (½·ρ_a·C_d·A·U², its arm as cos²φ: the side it sees shrinks as it heels;
+  coming up over its first ~2 s afloat, as the waves do: it was placed at rest). Placed on a sea,
+  it is seated on the waves where it lies (their height, and for a boat their slope).
 
 **The righting arm** is the hull's real shape, not a metacentric guess: each cell's share under
 the water is that of the band of its height the hull fills (its bilge, its floor), so at the

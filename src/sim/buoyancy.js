@@ -766,31 +766,27 @@ function tune(b, level) {
 
 /**
  * The water's surface under it as the hull feels it: the plane that fits the water's height over
- * its waterplane (every column of its cells at the water, as `hydro` last asked the waves for
- * them: so a ship averages the waves shorter than itself, as it does): its mean height over the
- * still level, its slope across (as a heel: roll) and along it (as a trim: pitch). null: none of
- * it at the water (high over it, or deep under).
+ * its footprint (a grid over its waterline's length and breadth, level, turned with its heading
+ * only: the water's slope, whatever the hull's own heel; more points along a long hull, so a ship
+ * averages the waves shorter than itself, as it does): its mean height over the still level at its
+ * centre of mass, its slope across (as a heel: roll) and along it (as a trim: pitch).
  */
-export function waterUnder(b, level = 0) {
-  const c = b.cells, eta = b._eta;
-  if (!eta) return null;
-  const [n, m] = c.colMid;
-  const [gx, , gz] = b.G;
-  let k0 = 0, sx = 0, sz = 0, se = 0, sxx = 0, szz = 0, sxe = 0, sze = 0;
-  for (let i = 0; i < n; i++)
-    for (let j = 0; j < m; j++) {
-      const e = eta[i * m + j];
-      if (e !== e) continue;
-      const x = b.hull.x0 + (i + 0.5) * c.dx - gx, z = -b.hull.B / 2 + (j + 0.5) * c.dz - gz, h = e - level;
+export function waterUnder(b, sf, level = 0) {
+  const { L, B } = b.hull;
+  const nx = Math.max(5, Math.min(16, Math.round(L / 1.5))), nz = B > 10 ? 5 : 3;
+  const c = Math.cos(b.yaw), sn = Math.sin(b.yaw);
+  let k0 = 0, se = 0, sxe = 0, sze = 0, sxx = 0, szz = 0;
+  for (let i = 0; i < nx; i++)
+    for (let j = 0; j < nz; j++) {
+      const x = (i / (nx - 1) - 0.5) * 0.8 * L, z = (j / (nz - 1) - 0.5) * 0.8 * B;
+      // (its frame turned by yaw: x along (cos yaw, −sin yaw), z across (sin yaw, cos yaw))
+      const h = sf(b.X + c * x + sn * z, b.Z - sn * x + c * z) - level;
       k0++;
-      sx += x; sz += z; se += h; sxx += x * x; szz += z * z; sxe += x * h; sze += z * h;
+      se += h; sxe += x * h; sze += z * h; sxx += x * x; szz += z * z;
     }
-  if (k0 < 3) return null;
-  const mx = sx / k0, mz = sz / k0, me = se / k0;
-  const vx = sxx / k0 - mx * mx, vz = szz / k0 - mz * mz;
-  const px = vx > 1e-6 ? (sxe / k0 - mx * me) / vx : 0, pz = vz > 1e-6 ? (sze / k0 - mz * me) / vz : 0;
-  // (at its centre of mass: the plane's height there)
-  return { mean: me - px * mx - pz * mz, pitch: Math.atan(px), roll: -Math.atan(pz) };
+  // (the grid is centred on it: the fit's slopes need no means taken off)
+  const px = sxe / sxx, pz = sze / szz;
+  return { mean: se / k0, pitch: Math.atan(px), roll: -Math.atan(pz) };
 }
 
 /**
@@ -800,20 +796,18 @@ export function waterUnder(b, level = 0) {
  * still: the ripples' slopes come and go faster than a hull follows them). So a boat launched into
  * a sea rides it from the first step instead of being dropped into it.
  */
-function seatOnWaves(b, surfaceOf, env, ampMax) {
+function seatOnWaves(b, surfaceOf, env) {
   const t = b.t, h = 0.05, level = env.level ?? 0;
-  const at = (tt) => {
-    const sf = surfaceOf({ ...env, t: tt });
-    sf.still = level;
-    hydro(b, b, sf, ampMax);
-    return waterUnder(b, level);
-  };
+  const at = (tt) => waterUnder(b, surfaceOf({ ...env, t: tt }), level);
   const a = at(t), a1 = at(t + h);
-  if (!a) return;
   b.Y += a.mean;
-  if (a1) b.vy = (a1.mean - a.mean) / h;
-  b.roll += a.roll;
-  b.pitch += a.pitch;
+  b.vy = (a1.mean - a.mean) / h;
+  // (heeled and trimmed to the slope: a boat; a ship many times longer than the waves lies level
+  // over them, their slopes averaging out along her)
+  if (b.hull.L < 40) {
+    b.roll += a.roll;
+    b.pitch += a.pitch;
+  }
 }
 
 /**
@@ -855,27 +849,25 @@ export function stepBody(b, dt, env = {}) {
   const amp = env.waves ? env.waves.waves.reduce((s, w) => s + w.amp, 0) : env.surface ? env.ampMax ?? 3 : 0;
   // the water aboard: in through the holes and over the gunwale (out through holes above it)
   // (the first time it meets waves, put at rest on still water: on the sea as it is there)
-  if (amp > 0 && !b.seated) seatOnWaves(b, surfaceOf, env, amp);
+  if (amp > 0 && !b.seated) seatOnWaves(b, surfaceOf, env);
   b.seated = amp > 0;
   // the water's own motion under it: how fast its surface rises and falls there, and tilts across
   // and along it (from the last step's). The damping (the waves a hull makes, the drag of the water
   // past it) is the hull's motion through the water, not through still space: a boat rising with a
   // crest and falling into the trough after it is not held back as if the sea stood still (it was:
   // it was pushed under on every crest and hung over every trough).
-  // (worked out from the first sub-step's buoyancy, which asks the waves over its waterplane)
   let we = 0, wre = 0, wpe = 0;
-  const waterMotion = () => {
-    if (!(amp > 0)) return (b._wu = null);
-    const wu = waterUnder(b, level);
+  if (amp > 0) {
+    const wu = waterUnder(b, surf, level);
     const q = b._wu;
-    if (wu && q && b.t > q.t && b.t - q.t < 0.5) {
+    if (q && b.t > q.t && b.t - q.t < 0.5) {
       const k = 1 / (b.t - q.t);
       we = (wu.mean - q.mean) * k;
       wre = (wu.roll - q.roll) * k;
       wpe = (wu.pitch - q.pitch) * k;
     }
-    b._wu = wu ? { ...wu, t: b.t } : null;
-  };
+    b._wu = { ...wu, t: b.t };
+  } else b._wu = null;
   inflow(b, dt, surf, env);
   const T = b.tuned;
   const n = Math.max(1, Math.ceil(dt / T.h));
@@ -890,7 +882,11 @@ export function stepBody(b, dt, env = {}) {
   if (b.windage && env.wind?.speed) {
     const across = Math.sin(env.wind.dir - b.yaw); // (the wind's part across the boat)
     const U = env.wind.speed * across;
-    const Fw = 0.5 * RHO_AIR * 1.1 * b.windage.area * U * Math.abs(U);
+    // (the side the wind sees, and its lever arm, both shrink as it heels: the heeling arm goes as
+    // cos²φ; and placed at rest, the wind comes up on it over its first ~2 s afloat, as the waves
+    // do: a load put on all at once would throw it over twice as far as it heels)
+    b.windIn = Math.min(1, (b.windIn ?? 0) + dt / 2);
+    const Fw = 0.5 * RHO_AIR * 1.1 * b.windage.area * U * Math.abs(U) * Math.cos(b.roll) ** 2 * b.windIn;
     const arm = b.windage.height - (b.eq?.draft ?? 0) / 2;
     // heels it away from the wind: about its long axis (world, from its heading)
     wtx += Fw * arm * Math.cos(b.yaw);
@@ -898,7 +894,6 @@ export function stepBody(b, dt, env = {}) {
   }
   for (let s = 0; s < n; s++) {
     const hy = hydro(b, b, surf, amp);
-    if (s === 0) waterMotion();
     const R = rot(b.yaw, b.roll, b.pitch);
     const W = (b.M + b.rho * b.water) * G;
     // (the water's added mass in heave, and its heave damping, go with its waterplane: about the
