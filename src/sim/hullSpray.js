@@ -338,8 +338,10 @@ export function hullSprayBoat(w, f, dt, ctx) {
     if (I.overtop > 0.02 && b.Vcap > 0) {
       const o = I.overtop;
       const depthG = Math.min(0.6, 0.3 * o + 0.03), vG = Math.min(8, Math.sqrt(G * o) * 1.2);
-      // (over the gunwale while the sheet is over it: its rise and fall, 2·√(2·o/g))
-      const V = Math.min(b.Vcap - b.water, 0.15 * depthG * vG * HL.len[i] * stride * Math.min(0.35 * FIELD.T, 2 * Math.sqrt((2 * o) / G)));
+      // (over the gunwale while the sheet is over it: its rise and fall, 2·√(2·o/g), its flow on
+      // average half its peak over that time; all of it into the boat: sim/buoyancy.js has its free
+      // surface sloshing and runs it out again over a low gunwale)
+      const V = Math.min(b.Vcap - b.water, 0.5 * depthG * vG * HL.len[i] * stride * Math.min(0.35 * FIELD.T, 2 * Math.sqrt((2 * o) / G)));
       if (V > 0) {
         b.water += V;
         out.green += V;
@@ -354,7 +356,7 @@ export function hullSprayBoat(w, f, dt, ctx) {
     const mh = M + (b.addedMass ?? 0);
     const mSway = M * 1.4;
     let dvx = Jx / mSway, dvz = Jz / mSway, dvy = Jy / mh;
-    const dv = Math.hypot(dvx, dvy, dvz), lim = 0.04 * uMax;
+    const dv = Math.hypot(dvx, dvy, dvz), lim = 0.08 * uMax;
     const k = dv > lim ? lim / dv : 1;
     b.vx = (b.vx ?? 0) + dvx * k;
     b.vz = (b.vz ?? 0) + dvz * k;
@@ -363,7 +365,7 @@ export function hullSprayBoat(w, f, dt, ctx) {
     const tr = Tx * R[0] + Ty * R[3] + Tz * R[6];
     const tp = Tx * R[2] + Ty * R[5] + Tz * R[8];
     const Iz = M * (0.27 * hull.L) ** 2 * 1.3;
-    const cap = (dw, r) => Math.max(-Math.min(0.1, lim / r), Math.min(0.1, lim / r, dw));
+    const cap = (dw, r) => Math.max(-Math.min(0.15, lim / r), Math.min(0.15, lim / r, dw));
     b.wr += cap(tr / (b.Iroll || M), hull.B / 2);
     b.wp += cap(tp / (b.Ipitch || M), hull.L / 2);
     b.wy = (b.wy ?? 0) + cap(Ty / Iz, hull.L / 2);

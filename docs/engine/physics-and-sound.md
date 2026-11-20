@@ -115,16 +115,41 @@ same spectrum `render/ocean.js` draws, `waveSpectrum`; in the app the very waves
 - **buoyancy** ρ_w·g·V_submerged, each cell's share where the cell is (their sum acts at the
   centre of buoyancy); ρ_w 1025 kg/m³ on the sea, 1000 on a pond or a lake;
 - **weight** m·g of the hull, the load and the people at the centre of mass, and of the water
-  aboard where it lies (it runs to the low side);
-- heave, roll and pitch as a rigid body with the water's **added mass** (heave ≈ ½·ρ·π/8·B²·L)
-  and **damping** (making waves: ζ 0.25 heave, 0.08 roll, 0.3 pitch; quadratic drag), the wind
-  heeling it (½·ρ_a·C_d·A·U²).
+  aboard where it has sloshed to (below);
+- heave, roll and pitch as a rigid body with the water's **added mass** (heave ≈ ½·ρ·π/8·B²·L,
+  going with the square of the breadth still wetted as it lifts clear: thrown off a crest it
+  flies and falls freely) and **damping** on its motion *through the water* (the water's own
+  rise, fall and tilt under it taken off: a boat rising with a crest is not held back as if the
+  sea stood still): making waves (ζ 0.25 heave, 0.08 roll, 0.3 pitch), quadratic drag, and in
+  roll the viscous drag of its bilges, its keel and its side (`rollDrag`, Ikeda's terms); the
+  wind heeling it (½·ρ_a·C_d·A·U², its arm as cos²φ: the side it sees shrinks as it heels;
+  coming up over its first ~2 s afloat, as the waves do: it was placed at rest). Placed on a sea,
+  it is seated on the waves where it lies (their height, and for a boat their slope).
+
+**The righting arm** is the hull's real shape, not a metacentric guess: each cell's share under
+the water is that of the band of its height the hull fills (its bilge, its floor), so at the
+7 layers a boat is sampled in (a 6 m launch floats in less than one) its GM comes out as at 40
+(~0.75 m: KB + BM − KG), and at any heel the centre of buoyancy is the submerged volume's.
+**Water aboard** (holes, the gunwale, green water off the waves, rain) lies where it would at rest
+in the pose, the static **free-surface effect** (GM less ρ_w·i_fs/Δ, i_fs the surface's second
+moment about its own centre line: test/boatStability.test.js checks it on a box), but gets there
+**sloshing**: its centre a damped oscillator after that place, ω² = (π g/b)·tanh(π h/b) across a
+surface b wide over water h deep (~4–6 s with a few cm in a 2 m boat), ζ 0.35 (frames, floorboards,
+legs). Rolling faster than it sloshes, it lags and runs against the roll: it damps it, as an
+anti-roll tank does. Its weight bears as m·(g + a) (none as they fall together). Over the gunwale
+it runs both ways, from the higher level to the lower (a drowned weir past it), so a swamped boat
+fills to the sea's level and no more, and one rolled onto its side pours its water out.
+**Buoyancy tanks** (`flotation`) are where a launch's are: along its sides under the benches and
+in its ends, over the floor: swamped, it floats level on them, awash; capsized, it comes back up.
+A 6 m open launch (two aboard) lies out a 14 m/s sea beam on with 300 l in it, or with 0.9 m³
+poured in over 90 s; flooded to ~15 cm under its gunwale it swamps and goes over; in a breaking
+20 m/s gale beam on the breakers roll it over in ~10–50 s, head to the sea it rides it out.
 
 So the **draft** emerges where buoyancy carries the weight: an empty wooden rowing boat sits
-~8 cm deep, ~12 cm with one aboard, ~15 cm with two, ~19 cm with four (2.5 % deeper in fresh
+~9 cm deep, ~12 cm with one aboard, ~15 cm with two, ~19 cm with four (2.5 % deeper in fresh
 water). Pushed down it bobs back (heave period ~1.2 s) and settles. Heeled, the centre of
 buoyancy moves to the low side, outside G while the metacentre is above it (GM = KB + BM − KG,
-BM = I_waterplane/V): GM ~0.4 m, it rights itself in a few rolls. Water comes in through
+BM = I_waterplane/V): GM ~0.3–0.6 m, it rights itself in a few rolls. Water comes in through
 **holes** below the waterline (Torricelli, Q = 0.62·A·√(2gΔh)) and **over the gunwale**
 where it dips under (a weir, 1.77·d^1.5 per metre): it settles, the freeboard shrinks, the
 inflow grows. Overloaded (2.5 t in a 4.3 m boat) it swamps and sinks; holed, an aluminium boat

@@ -79,6 +79,10 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   a stand-in); after rounding up with sails furled she keeps ~1 m/s of headway (0.4 m/s downwind in
   node); seen from far off her hull rides high with the keel showing, the frozen hull drawing shows dark
   gaps at ~280 m and her rigging sparkles.
+- Open boats (src/sim/buoyancy.js): at 20 m/s the hull spray breaks ~80% of crests at full height
+  (whitecaps cover ~10% at sea), each dumping 0.5–2 m³ aboard, so a launch lying beam-on goes over in
+  13–65 s; the rowBoatHull floor is flat (no deadrise), so water aboard spreads with a wide free surface;
+  in the browser the motor launch near the breakwater takes green water within its first seconds.
 - The full test suite runs about 35–40 min; the tests that fail now and then are listed under
   *Verification* below.
 
