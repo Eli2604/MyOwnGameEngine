@@ -115,9 +115,10 @@ if (tCh > 0.02) {
 }`;
 const BARK_EMBER_GLSL = `#include <emissivemap_fragment>
 if (tGlow > 0.0) {
-  float crack = smoothstep(0.6, 0.15, pbr.h);
+  // (in the deepest cracks, between the char's dark blisters; brighter and wider as it heats)
+  float crack = smoothstep(0.42 + 0.12 * tGlow, 0.12, pbr.h);
   float fl = 0.75 + 0.25 * sin(uTime * 7.0 + vPbrP.y * 9.0 + vPbrP.x * 5.0);
-  totalEmissiveRadiance += vec3(1.0, 0.32, 0.06) * 4.0 * tGlow * (0.15 + crack) * fl;
+  totalEmissiveRadiance += vec3(1.0, 0.3, 0.05) * 3.0 * tGlow * tGlow * crack * fl;
 }`;
 
 /** A tree's bark (batched: one material for every tree of its kind drawn together). */
