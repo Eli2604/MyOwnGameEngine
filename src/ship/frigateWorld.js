@@ -1,4 +1,5 @@
 import { Frigate } from './frigateSim.js';
+import { Crew } from './crew.js';
 import { KEEL_Y, KEEL_DEPTH, stemX, sternX, railY, halfBreadth } from './frigateLayout.js';
 import { seaWaves } from '../sim/waveSpray.js';
 import { hullSprayBoat, pushSpray } from '../sim/hullSpray.js';
@@ -42,6 +43,8 @@ export function stepFrigates(sim, dt) {
   const t = w.waveTime ? w.waveTime() : w.time ?? 0;
   for (const F of w.frigates) {
     const ship = F.ship;
+    // her crew at their work first (src/ship/crew.js: what they haul, push and fire moves her controls)
+    F.crew?.step(dt);
     ship.step(dt, {
       wind: { speed: W.windSpeed ?? 0, dir: W.windDir ?? 0 },
       waves: spec?.Hs > 0 ? spec : null,
@@ -74,8 +77,24 @@ export function addFrigate(sim, pr, opts = {}) {
   F.floor = (x, z) => floorAt(w, x, z, level, F.owner);
   F.hooks = worldHooks(sim, F);
   pr.ship = ship;
+  // her crew (src/ship/crew.js), and the scene's routine for them unless the prop says not
+  const cp = pr.params ?? {};
+  if (opts.crew !== false && cp.crew !== 0) {
+    F.crew = new Crew(ship, { size: opts.crew ?? cp.crew ?? 50, seed: (pr.seed ?? 7) | 0 || 7, pace: cp.gunPace ?? 1 });
+    F.demoOpts = { seaward: seaward(F, ship), anchor: 'bower.starboard' };
+    if ((opts.crewDemo ?? cp.crewDemo) !== false) F.demo = F.crew.order('demo', null, F.demoOpts);
+  }
   (w.frigates ??= []).push(F);
   return F;
+}
+
+/** Her side to seaward: the one with the deeper water a cable's length off (her guns fired that way). */
+export function seaward(F, ship) {
+  const at = (z) => {
+    const p = ship.toWorld([0, 0, z]);
+    return F.floor(p[0], p[2]);
+  };
+  return at(120) <= at(-120) ? 'port' : 'starboard';
 }
 
 /** The sea bed's height at (x, z): the first voxel down from the sea's level (not her own); off the grid, deep water. */

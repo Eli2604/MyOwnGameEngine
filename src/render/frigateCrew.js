@@ -1,0 +1,360 @@
+import * as THREE from 'three';
+import { loadOperatorAssets, OperatorFigure, LABELS, MOVING } from '../operator/rig.js';
+import { CUSTOM } from '../ai/customReg.js';
+import { normalizeClip } from '../ai/customAnims.js';
+import { customClipDefs, CREW_CLIPS } from '../ship/crewClips.js';
+import { CrowdFigures, FIG_FLAG } from './crowdFigures.js';
+import { FrigateOrders } from '../ui/frigateOrders.js';
+
+/**
+ * The frigate's crew drawn (src/ship/crew.js: F.crew, stepped with her in src/ship/frigateWorld.js),
+ * in her own frame (a group under her drawing's: they ride her heave and roll, and go where she
+ * goes), each frame from render/frigate.js FrigateDrawing.update:
+ *
+ *  - near the camera (CREW_LOD.near, the nearest CREW_LOD.full of them): the operator figure
+ *    (operator/rig.js) dressed as a seaman (its 'sailor' outfit: the shirt, striped or plain,
+ *    knee breeches, a kerchief, a knitted cap or a tarred hat, bare feet), playing his clip (a
+ *    walk, the ladders, or one of the Ship clips: src/ship/crewClips.js, installed here as custom
+ *    clips, held at the phase the crew's logic has them at) with his hands and feet laid on what
+ *    he works (the IK pose: the line, the capstan bar, the rungs, the sponge's staff, the vent),
+ *    his body leant and lowered as the logic has it. Built a couple a frame;
+ *  - farther: the instanced low-poly human (render/crowdFigures.js) in his colours: walking,
+ *    climbing, leaning back on a line or into a bar, down when struck;
+ *  - beyond CREW_LOD.far: nobody.
+ *  - what they hold: the sponge and rammer on their staves (in the bore), the linstock with its
+ *    glowing match, the maul, the handspike, the swab, a capstan bar shipped, the fiddle and bow
+ *    (placed where the logic has them, between his hands); in a hand (on the figure's hand bone):
+ *    a cartridge, a ball; the line hauled, from its lead to his hands.
+ *
+ *   driveCrew(d, dt)   (render/frigate.js: after driveFrigate)
+ */
+export const CREW_LOD = { near: 38, full: 18, far: 520, build: 2 };
+
+let INSTALLED = false;
+/** The crew's clips as custom clips (the figure plays them; the Rig's editor lists them, group 'Ship'). */
+export function installCrewClips() {
+  if (INSTALLED) return;
+  INSTALLED = true;
+  for (const d of customClipDefs()) {
+    const c = normalizeClip(d);
+    CUSTOM[c.id] = c;
+    LABELS[c.id] = c.label;
+  }
+}
+
+const SKIN = { light: [0.86, 0.69, 0.58], medium: [0.74, 0.55, 0.42], tan: [0.6, 0.42, 0.3], dark: [0.34, 0.23, 0.16] };
+const _c = new THREE.Color();
+const lin = (rgb) => (_c.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace), [_c.r, _c.g, _c.b]);
+const V = () => new THREE.Vector3();
+const _a = V(), _b = V(), _d = V(), _Y = new THREE.Vector3(0, 1, 0);
+
+export function driveCrew(d, dt) {
+  const F = d._sim;
+  if (!F?.crew) return;
+  if (!d._crew) d._crew = new CrewDrawing(d, F);
+  d._crew.update(dt);
+}
+
+export class CrewDrawing {
+  constructor(d, F) {
+    installCrewClips();
+    this.d = d;
+    this.F = F;
+    this.crew = F.crew;
+    this.group = new THREE.Group();
+    this.group.name = 'frigate:crew';
+    d.group.add(this.group);
+    this.far = new CrowdFigures(80);
+    this.far.mesh.name = 'frigate:crew far';
+    this.group.add(this.far.mesh);
+    this.figs = new Map(); // man → { fig, seen }
+    this.looks = new Map();
+    this.props = new Props(this.group);
+    this.A = null;
+    this.time = 0;
+    this.cost = { ms: 0, avg: 0, full: 0, far: 0 };
+    this.orders = typeof document !== 'undefined' ? new FrigateOrders(F) : null;
+  }
+
+  assets() {
+    if (this.A) return this.A;
+    if (!this.loading && typeof window !== 'undefined' && typeof Worker !== 'undefined') {
+      this.loading = true;
+      loadOperatorAssets({ lod: 'game' }).then((a) => (this.A = a), () => (this.loading = false));
+    }
+    return null;
+  }
+
+  lookOf(m) {
+    let L = this.looks.get(m);
+    if (!L) {
+      const k = m.look;
+      const hair = k.hat === 'knit' ? [0.62, 0.12, 0.1] : k.hat === 'tarred' ? [0.06, 0.06, 0.07] : lin(new THREE.Color(k.hairColour).toArray());
+      L = { cloth: lin(k.shirt), legs: lin(k.breeches), skin: lin(SKIN[k.skin] ?? SKIN.medium), head: hair, flags: 0 };
+      this.looks.set(m, L);
+    }
+    return L;
+  }
+
+  update(dt) {
+    const t0 = performance.now();
+    this.time += dt;
+    const d = this.d;
+    const w = d.world;
+    this.group.updateMatrixWorld(true);
+    // the camera in her frame
+    const eye = w?.eye ? this.group.worldToLocal(_a.set(w.eye[0], w.eye[1], w.eye[2])).clone() : null;
+    const men = this.crew.men;
+    const dist = new Map(men.map((m) => [m, eye ? Math.hypot(m.p[0] - eye.x, m.p[1] - eye.y, m.p[2] - eye.z) : 1e9]));
+    const vis = d.group.visible !== false && (d.level ?? 0) < 3;
+    const near = vis ? men.filter((m) => dist.get(m) < CREW_LOD.near * (this.figs.get(m)?.fig.group.visible ? 1.1 : 1)).sort((a, b) => dist.get(a) - dist.get(b)).slice(0, CREW_LOD.full) : [];
+    const A = near.length ? this.assets() : this.A;
+    const full = new Set();
+    let built = 0;
+    for (const m of near) {
+      let it = this.figs.get(m);
+      if (!it && A && built < CREW_LOD.build) {
+        it = { fig: this.build(A, m) };
+        this.figs.set(m, it);
+        built++;
+      }
+      if (!it) continue;
+      full.add(m);
+      it.fig.group.visible = true;
+      this.pose(it.fig, m, dt);
+    }
+    for (const [m, it] of this.figs) {
+      if (full.has(m)) continue;
+      it.fig.group.visible = false;
+      it.idle = (it.idle ?? 0) + dt;
+      if (it.idle > 60 && this.figs.size > 30) {
+        this.group.remove(it.fig.group);
+        it.fig.dispose?.();
+        this.figs.delete(m);
+      }
+    }
+    // the stand-ins
+    const F = this.far;
+    F.begin();
+    if (vis)
+      for (const m of men) {
+        if (full.has(m) || dist.get(m) > CREW_LOD.far) continue;
+        const P = m.pose ?? {};
+        const S = P.standIn ?? {};
+        F.add(m.p[0], m.p[1], m.p[2], m.yaw, this.lookOf(m), { speed: S.speed ?? (P.kind === 'walk' ? P.speed ?? 1.3 : 0), pose: P.kind === 'climb' || S.climb ? 'climb' : null, lean: S.lean ?? 0, down: !!S.down, scale: m.look.height, seed: m.id });
+      }
+    F.end(this.time);
+    // what they hold (near: placed; far: the long tools only)
+    this.props.begin();
+    if (vis)
+      for (const m of men) {
+        if (dist.get(m) > 140) continue;
+        const it = full.has(m) ? this.figs.get(m) : null;
+        for (const p of m.pose?.props ?? []) this.props.add(p, it?.fig, this.group, this.time);
+        const ln = m.pose?.line;
+        if (ln) this.props.add({ kind: 'line', a: ln.from, b: ln.through }, null, this.group, this.time);
+      }
+    this.props.end();
+    this.orders?.update(eye ? Math.hypot(eye.x, eye.z) : 1e9);
+    const ms = performance.now() - t0;
+    this.cost = { ms, avg: this.cost.avg + (ms - this.cost.avg) * 0.05, full: full.size, far: F.n, props: this.props.n };
+  }
+
+  build(A, m) {
+    const fig = new OperatorFigure(A, { zones: false, loadout: 'unarmed' });
+    fig.autoFlash = false;
+    fig.setArmour?.(false);
+    const k = m.look;
+    fig.setLooks({ skin: k.skin, hair: k.hat === 'none' ? k.hair : 'none', hairColour: k.hairColour });
+    fig.setOutfit({ id: 'sailor', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, kerchief: k.kerchief, hat: k.hat, skin: k.skin, barefoot: k.barefoot });
+    fig.group.scale.setScalar(k.height);
+    fig.group.name = `frigate:crew ${m.name}`;
+    this.group.add(fig.group);
+    return fig;
+  }
+
+  /** His figure where the crew's logic has him: his clip at its phase, his hands and feet on what he works. */
+  pose(fig, m, dt) {
+    const P = m.pose ?? {};
+    const g = fig.group;
+    g.position.set(m.p[0], m.p[1], m.p[2]);
+    g.rotation.set(0, P.yaw ?? m.yaw, 0);
+    const clip = P.clip ?? 'idle';
+    const custom = !!CREW_CLIPS[clip];
+    if (fig.shown !== clip) fig.play(clip, { fade: 0.25 });
+    if (custom) fig.setPhase(P.u ?? 0);
+    else {
+      fig.setPhase(null);
+      if (MOVING[clip] && P.speed) fig.setSpeed(P.speed / MOVING[clip]);
+    }
+    g.updateMatrixWorld(true);
+    fig.setIKPose(this.ik(P));
+    fig.update(dt);
+  }
+
+  /** The logic's pose (her frame) as the figure's IK pose (the world). */
+  ik(P) {
+    if (!P.hands && !P.feet && !P.hips && !P.torso && !P.lean) return null;
+    const M = this.group.matrixWorld;
+    const pt = (p) => (p ? new THREE.Vector3(p[0], p[1], p[2]).applyMatrix4(M) : null);
+    const dir = (p) => (p ? new THREE.Vector3(p[0], p[1], p[2]).transformDirection(M) : null);
+    const o = { hands: { L: pt(P.hands?.L), R: pt(P.hands?.R) }, feet: { L: pt(P.feet?.L), R: pt(P.feet?.R) } };
+    if (P.torso) {
+      o.torso = dir(P.torso);
+      o.hips = pt(P.hips);
+      o.twist = P.twist ?? 0;
+    } else if (P.lean) o.lean = P.lean;
+    if (P.out) {
+      // (climbing: the elbows and knees out from the shrouds)
+      const out = dir(P.out);
+      const up = dir(P.torso ?? [0, 1, 0]);
+      const left = new THREE.Vector3().crossVectors(up, out).normalize();
+      o.elbow = { L: left.clone().multiplyScalar(0.6).addScaledVector(out, 1).addScaledVector(up, -0.4), R: left.clone().multiplyScalar(-0.6).addScaledVector(out, 1).addScaledVector(up, -0.4) };
+      o.knee = { L: left.clone().multiplyScalar(0.5).addScaledVector(out, 0.8), R: left.clone().multiplyScalar(-0.5).addScaledVector(out, 0.8) };
+    }
+    return o;
+  }
+
+  dispose() {
+    for (const it of this.figs.values()) it.fig.dispose?.();
+    this.figs.clear();
+    this.group.parent?.remove(this.group);
+    this.orders?.dispose();
+  }
+}
+
+// ------------------------------------------------------------------ what they hold
+
+const MAT = {
+  wood: new THREE.MeshStandardMaterial({ color: 0x7a5a38, roughness: 0.8 }),
+  dark: new THREE.MeshStandardMaterial({ color: 0x2a2420, roughness: 0.9 }),
+  iron: new THREE.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.5, metalness: 0.7 }),
+  wool: new THREE.MeshStandardMaterial({ color: 0x4a4038, roughness: 1 }),
+  flannel: new THREE.MeshStandardMaterial({ color: 0xd8cfb0, roughness: 0.95 }),
+  rope: new THREE.MeshStandardMaterial({ color: 0x9a7f55, roughness: 0.95 }),
+  horn: new THREE.MeshStandardMaterial({ color: 0xc8b890, roughness: 0.5 }),
+  match: new THREE.MeshBasicMaterial({ color: 0xffa040 }),
+  glow: new THREE.SpriteMaterial({ color: 0xff8a30, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
+  swab: new THREE.MeshStandardMaterial({ color: 0xb8ab88, roughness: 1 }),
+};
+const unitRod = (r) => new THREE.CylinderGeometry(r, r, 1, 8).translate(0, 0.5, 0);
+/** Each kind of tool: its staff (radius), its head (geometry, material, how far along) and what it is made of. */
+const KIND = {
+  sponge: { r: 0.022, mat: 'wood', head: [new THREE.CylinderGeometry(0.068, 0.068, 0.32, 10).translate(0, 0.16, 0), 'wool'] },
+  rammer: { r: 0.022, mat: 'wood', head: [new THREE.CylinderGeometry(0.066, 0.066, 0.12, 10).translate(0, 0.06, 0), 'wood'] },
+  linstock: { r: 0.016, mat: 'wood', tip: true },
+  maul: { r: 0.02, mat: 'wood', end: [new THREE.BoxGeometry(0.1, 0.12, 0.22), 'iron'] },
+  handspike: { r: 0.028, mat: 'wood' },
+  swab: { r: 0.018, mat: 'wood', end: [new THREE.SphereGeometry(0.16, 8, 6).scale(1.4, 0.4, 1.4), 'swab'] },
+  bar: { r: 0.05, mat: 'wood' },
+  pricker: { r: 0.006, mat: 'iron' },
+  bow: { r: 0.006, mat: 'wood' },
+  fiddle: { r: 0.08, mat: 'wood' },
+  line: { r: 0.014, mat: 'rope' },
+};
+const POINT = {
+  ball: [new THREE.SphereGeometry(1, 12, 8), 'iron'],
+  cartridge: [new THREE.CylinderGeometry(0.068, 0.068, 0.32, 10).rotateX(Math.PI / 2), 'flannel'],
+  wad: [new THREE.CylinderGeometry(0.068, 0.068, 0.06, 10).rotateX(Math.PI / 2), 'rope'],
+  horn: [new THREE.ConeGeometry(0.04, 0.25, 8).rotateZ(Math.PI / 2), 'horn'],
+  coil: [new THREE.TorusGeometry(0.3, 0.05, 6, 16).rotateX(Math.PI / 2), 'rope'],
+};
+
+/** The tools in use this frame, from pools by kind (meshes kept, shown or hidden). */
+class Props {
+  constructor(parent) {
+    this.parent = parent;
+    this.pool = {};
+    this.used = {};
+    this.n = 0;
+    this.geo = {};
+  }
+  begin() {
+    this.used = {};
+    this.n = 0;
+  }
+  take(key, make) {
+    const P = (this.pool[key] ??= []);
+    const i = (this.used[key] = (this.used[key] ?? 0) + 1) - 1;
+    if (!P[i]) {
+      P[i] = make();
+      this.parent.add(P[i]);
+    }
+    P[i].visible = true;
+    this.n++;
+    return P[i];
+  }
+  end() {
+    for (const [k, P] of Object.entries(this.pool)) for (let i = this.used[k] ?? 0; i < P.length; i++) P[i].visible = false;
+  }
+  /** One tool: a staff from a to b (its head at a), a thing at a point, or a thing in his hand (on the figure: its hand bone). */
+  add(p, fig, frame, time) {
+    const K = KIND[p.kind];
+    if (K && p.a && p.b) {
+      const rod = this.take(p.kind, () => {
+        const m = new THREE.Mesh((this.geo[p.kind] ??= unitRod(K.r)), MAT[K.mat]);
+        m.castShadow = true;
+        return m;
+      });
+      _a.set(p.a[0], p.a[1], p.a[2]);
+      _b.set(p.b[0], p.b[1], p.b[2]);
+      _d.subVectors(_b, _a);
+      const L = _d.length();
+      rod.position.copy(_a);
+      rod.quaternion.setFromUnitVectors(_Y, _d.normalize());
+      rod.scale.set(1, Math.max(0.01, L), 1);
+      if (K.head) {
+        const h = this.take(p.kind + ':head', () => new THREE.Mesh(K.head[0], MAT[K.head[1]]));
+        h.position.copy(_a);
+        h.quaternion.copy(rod.quaternion);
+      }
+      if (K.end) {
+        const h = this.take(p.kind + ':end', () => new THREE.Mesh(K.end[0], MAT[K.end[1]]));
+        h.position.copy(_b);
+        h.quaternion.copy(rod.quaternion);
+      }
+      if (K.tip) {
+        // the linstock's match, smouldering: a glowing coal and its glow
+        const c = this.take('match', () => new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), MAT.match));
+        c.position.copy(_b);
+        const s = this.take('glow', () => new THREE.Sprite(MAT.glow));
+        s.position.copy(_b);
+        s.scale.setScalar(0.12 + 0.04 * Math.sin(time * 23) + 0.03 * Math.sin(time * 7.3));
+      }
+      return;
+    }
+    const Pt = POINT[p.kind];
+    if (Pt) {
+      const m = this.take(p.kind, () => {
+        const q = new THREE.Mesh(Pt[0], MAT[Pt[1]]);
+        q.castShadow = true;
+        return q;
+      });
+      if (p.at) m.position.set(p.at[0], p.at[1], p.at[2]);
+      else if (fig && p.hand) {
+        // in his hand (both hands: between them)
+        const B = fig.bones;
+        B.handR.getWorldPosition(_a);
+        if (p.hand === 'both') _a.lerp(B.handL.getWorldPosition(_b), 0.5);
+        frame.worldToLocal(_a);
+        m.position.copy(_a);
+      } else {
+        m.visible = false;
+        this.n--;
+        return;
+      }
+      m.scale.setScalar(p.kind === 'ball' ? p.r ?? 0.066 : 1);
+      if (p.kind === 'linstock') m.visible = false;
+      return;
+    }
+    if (p.kind === 'linstock' && fig && p.hand) {
+      // carried upright in his hand
+      const B = fig.bones;
+      B.handR.getWorldPosition(_a);
+      frame.worldToLocal(_a);
+      this.add({ kind: 'linstock', a: [_a.x, _a.y - 0.25, _a.z], b: [_a.x, _a.y + 0.75, _a.z] }, null, frame, time);
+    }
+  }
+}
+
+export { FIG_FLAG };

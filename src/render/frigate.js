@@ -6,6 +6,7 @@ import { buildFrigateHull, gridGeo } from './frigateHull.js';
 import { frigateLayout, DECK_Y, halfBreadth } from '../ship/frigateLayout.js';
 import { pickObject } from './pickThings.js';
 import { driveFrigate } from './frigateSail.js';
+import { driveCrew } from './frigateCrew.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 
@@ -1201,6 +1202,8 @@ export class FrigateDrawing {
     if (this.level < 2 && dt > 0) this.waveFlags(this.time);
     // (her simulation, when the world has one: her pose, sails, rigging, guns, anchors: render/frigateSail.js)
     if (this.world?.frigates) driveFrigate(this, dt);
+    // (her crew, in her frame: render/frigateCrew.js)
+    if (this.world?.frigates) driveCrew(this, dt);
   }
 
   /** A click on it: the ship. */

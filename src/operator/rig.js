@@ -5421,6 +5421,33 @@ export class OperatorFigure {
       }
       const fa = REST.foreArmL.clone().lerp(REST.handL, 0.5);
       put(B(0.55, 0.95, 0.03), std([0.75, 0.82, 0.88], { transparent: true, opacity: 0.5, roughness: 0.15 }), [fa.x + 0.06, fa.y, fa.z + 0.16], 'foreArmL'); // the shield
+    } else if (id === 'sailor') {
+      // a seaman of the 1780s (src/ship/crew.js): the shirt (the cloth), striped or not, knee breeches,
+      // a kerchief at his neck, a knitted cap or a tarred round hat, bare calves and feet (or stockings and shoes)
+      const breeches = std(o.breeches ?? [0.85, 0.82, 0.74]);
+      const skinC = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] }[o.skin] ?? [0.8, 0.58, 0.45];
+      const legM = std(o.barefoot ? skinC : [0.9, 0.88, 0.82]);
+      if (o.stripe) {
+        const stripe = std(o.stripe);
+        for (let k = 0; k < 6; k++) put(C(0.172, 0.168, 0.028, 16, true), stripe, [0, 1.13 + k * 0.058, 0.004], 'chest', null, [1.08, 1, 0.82]);
+        for (const sd of ['L', 'R']) for (let k = 0; k < 3; k++) put(C(0.056, 0.056, 0.022, 10, true), stripe, REST['upperArm' + sd].clone().lerp(REST['foreArm' + sd], 0.35 + k * 0.22).toArray(), 'upperArm' + sd);
+      }
+      put(C(0.168, 0.165, 0.11), breeches, [0, 0.95, 0], 'hips', null, [1.08, 1, 0.82]); // the breeches' seat and waistband
+      for (const sd of ['L', 'R']) {
+        const a = REST['thigh' + sd], b = REST['shin' + sd], f = REST['foot' + sd];
+        put(C(0.088, 0.072, a.y - b.y + 0.06), breeches, a.clone().lerp(b, 0.5).toArray(), 'thigh' + sd); // a breeches leg, to the knee
+        put(C(0.058, 0.046, b.y - f.y), legM, b.clone().lerp(f, 0.5).toArray(), 'shin' + sd); // the calf: bare, or a stocking
+        put(B(0.105, 0.075, 0.27), o.barefoot ? legM : dark, [f.x, f.y - 0.06, f.z + 0.045], 'foot' + sd); // a bare foot, or a shoe
+      }
+      const kerchief = std(o.kerchief ?? [0.7, 0.1, 0.1]);
+      put(new THREE.TorusGeometry(0.075, 0.022, 6, 16), kerchief, [0, 1.455, 0.012], 'chest', [Math.PI / 2 - 0.25, 0, 0]); // the kerchief round his neck
+      put(new THREE.ConeGeometry(0.045, 0.1, 6), kerchief, [0, 1.39, 0.1], 'chest', [Math.PI, 0, 0]); // its knot's ends
+      if (o.hat === 'knit') put(S(0.112), std(o.cap ?? [0.62, 0.12, 0.1]), [0, 0.075, -0.01], 'headFrame', null, [1, 0.75, 1.05]); // a knitted cap
+      else if (o.hat === 'tarred') {
+        const tar = std([0.06, 0.06, 0.07], { roughness: 0.35 });
+        put(C(0.105, 0.112, 0.08, 16), tar, [0, 0.12, -0.005], 'headFrame'); // a tarred round hat
+        put(C(0.16, 0.16, 0.012, 18), tar, [0, 0.085, -0.005], 'headFrame'); // its brim
+      }
     } else if (id === 'rioter') {
       // a rioter (src/city/riot.js): his hood up, a scarf over his face
       put(new THREE.ConeGeometry(0.15, 0.3, 16, 1, true), cloth, [0, 0.1, -0.03], 'headFrame', [-0.3, 0, 0]); // the hood
