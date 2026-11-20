@@ -11,6 +11,7 @@ import { VillageDrawing } from './villageDrawing.js';
 import { FrigateDrawing } from './frigate.js';
 import { villageDecals } from './decals.js';
 import { railDrawing } from './rail.js';
+import { ShipyardDrawing } from './shipyardDrawing.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
 export const PROP_LOD = [24, 1];
@@ -293,6 +294,12 @@ export class PropsRenderer {
       case 'village': {
         // the harbour village's houses and props, modelled over their voxels (render/villageDrawing.js)
         const d = new VillageDrawing(pr, this.world);
+        this.drawings.push(d);
+        return d.group;
+      }
+      case 'shipyard': {
+        // the shipyard's people, the brow and what a repair rigs on a ship (render/shipyardDrawing.js; the docks themselves: a 'village' prop)
+        const d = new ShipyardDrawing(pr, this.world);
         this.drawings.push(d);
         return d.group;
       }

@@ -1,6 +1,6 @@
 # The world: places, zones, models and terrain
 
-How a world is laid out (places and zones), the scenes in it, the parameterised models and the terrain, objects made of objects, the temple, the sea colossus (a stone giant on a rock in the sea, the causeway out to it), the scene file format, the drone operations camp, the Port city world (a container terminal, a highway, a city) and the city itself: its layout, its buildings and their insides. The city's people and traffic are in [people-and-ai.md](people-and-ai.md#the-citys-life-residents-and-traffic).
+How a world is laid out (places and zones), the scenes in it, the parameterised models and the terrain, objects made of objects, the temple, the sea colossus (a stone giant on a rock in the sea, the causeway out to it), the docks and the shipyard where the frigate lies (a quay, a slip with a hull on the stocks), the scene file format, the drone operations camp, the Port city world (a container terminal, a highway, a city) and the city itself: its layout, its buildings and their insides. The city's people and traffic are in [people-and-ai.md](people-and-ai.md#the-citys-life-residents-and-traffic).
 
 ## A world of places: boxes from afar, the scenery close up
 
@@ -365,6 +365,82 @@ causeway's top and the landing are whole voxels; its objects' frame starts a vox
 place's floor, as every place's does (their `sea` is 8.75 m). Its camera (`view.target`: what a
 scene's camera looks at, else its box's middle) frames the giant from the north-east, low over the
 sea.
+
+## The docks and the shipyard (the Fantasy world)
+
+The frigate lies **alongside a stone quay** (models/docks.js, render/docks.js; `?scenario=frigate`),
+and behind the quay is a **shipyard** whose shipwrights mend a ship that comes in damaged
+([Vehicles: the shipyard](vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs)).
+
+**The ground** is the land's (models/fantasyIsland.js `DOCKS`, in the height function
+`docksGround`): a level flat 51 × 15 m at 1.25 m over the sea (a whole voxel of the place's 0.25 m),
+built out over the shoal north of her berth with upright sides: its south face (world z 86) is the
+berth's wall, in over 6 m of water, her starboard side 2.4 m off it (her own boat lies in the gap).
+A **causeway** (level on top, a bank down to the shoal either side) joins its east end to the village's shore, and
+the **road** (`DOCKS.road`, one of the land's `ROADS`: gravel) runs from the west end of the village
+square down it, in at the yard's gate and west along the quay. A signpost at either end (E) takes
+you between the village and the docks; the frigate's place was moved and widened to hold them
+(`FRIGATE`: origin z 84 → 70, 53 × 15 × 31 m; **positions in that place's frame shifted by +14 m in
+z**: the showcase's camera links were moved with it). The land's `paved` (a land may have one) says
+what the ground is made of there: the quay's fill (grey sand-and-gravel voxels: not rock to a ship's
+keel, so a ship that touches the quay is not wrecked on it; the flagstones are drawn over them) on
+the apron, trodden earth in the yard; the **sawpit** is a metre of the yard's ground left out.
+
+**What stands on it** (one layout, `docksLayout()`, read by the voxels, the drawing and the yard's
+people; its frame: x along the quay from its west end, z across it from the berth's face, y up
+from the sea):
+
+| | |
+|---|---|
+| the quay | ashlar walls with a coping, a flagged apron, eight stone bollards with their rings, rope fenders down the face, boat steps at the west end (the yard's launch at their foot), lanterns on posts, sheers leaning out over the water with their tackle and windlass, a post crane with its jib and winch |
+| the slip | ground ways running down into the water at the west end, keel blocks, and on them a **hull in frame**: keel and keelson, the curved stem, the sternpost and transom, seventeen frames of futtocks, ribbands, cross spalls, the first strakes of plank aft, shores under her bilges, scaffolding with a stage either side and a ladder, chips under her |
+| the yard | the sawpit (lined with boards, a log on its sills, the kerf sawn part way, sawdust), stacks of plank on stickers, squared baulks and spars, the steam box on trestles with its brick furnace and boiler, two pitch pots on their fires, a rope walk (an open shed 23 m long: the strands on their bearers, the wheel, the top's sledge, a coil of new rope), a workshop (a bench along the back wall, tools on a rail, a grindstone) |
+| beside them (objects of their own) | the harbour office (a village house) on the quay's east end, the yard's forge (the village's forge prop), casks, cases and sacks landed on the apron |
+
+It is **drawn** as the village's props are (render/villageDrawing.js: PBR materials of the library,
+merged per material, the repeated pieces instanced: coping stones, flagstones, bollards, fenders,
+keel blocks, planks, wall boards): **28 draw calls, ~28 000 triangles** for all of it (built in
+~0.1 s). Its **voxels** (hidden under the drawing) are what you walk on and into and what burns: the
+brow, the hull's keel and frames, the timber stacks, the workshop's walls and posts, the steam box,
+the bollards. The **brow** is a slab of voxels from the quay up onto her rail at the entry port
+(7 m over the sea, 32°) and three steps down inboard to her gangway: a walker goes up it a voxel
+at a time. What comes and goes with a ship is drawn by render/shipyardDrawing.js (the brow and her
+four hawsers to the bollards while one lies alongside; a repair's stages, sheers and new mast; the
+hand cart; the launch): each a small merged piece, ≤ 30 draw calls and < 6 000 triangles with all of them out.
+
+**Where things are** (the place's frame, metres; `sim.world.shipyard.spots` gives them, and the
+world's are these plus the place's origin [14, −2.85, 70]):
+
+| spot | place frame (x, y, z) | what |
+|---|---|---|
+| `captain` | 30.2, 7.0, 13.4 | her captain, standing on the quay at the foot of the brow with his papers, facing east (the way the road comes in) |
+| `browFoot` / `browTop` | 29.0, 7.0, 12.2 / 23.5, 12.75, 19.3 | the brow: its foot on the quay, its head on her rail |
+| `gate` | 51.7, 7.0, 9.9 | where the road from the village comes onto the quay |
+| `master` / `guest` | 41.7, 7.0, 5.9 / 41.6, 7.0, 7.2 | the master shipwright before his workshop; where the captain stands to talk to him |
+| `slip` | 15.1, 7.0, 5.7 | the hull on the stocks (its middle) |
+| `berth` | 25.1, 5.75, 24.1 | the frigate's midships at the sea's level (her bow east) |
+| `camera` → `cameraTarget` | 43.1, 8.7, 13.8 → 23.1, 14.75, 24.1 | a camera on the quay at eye height, east of the brow, looking west at her |
+
+The quay's top is y 7.0 in the place's frame (the sea 5.75); west is −x, north −z. From `camera`
+you look west along the quay: the brow and the captain in the foreground, her hull and rig to the
+left, the yard to the right, a sun setting in the west ahead.
+
+**Cost**: the place is now 1.58 M cells (0.86 M before) with ~211 000 solid voxels (168 000 before:
+the quay's ground is a half-metre shell): a step of the place in node 51 ms (33 ms before the
+docks), ~80 MB more memory. The yard's people cost 0.05–0.15 ms a step
+([Vehicles](vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs)).
+
+**Getting under way from the quay** (src/ship/frigateWorld.js): a ship alongside has an
+`F.anchorage` (the yard gives it: 70 m off the berth, room to swing). The sailing master's turn
+round the bay first warps her off the quay sideways to it, her heading kept (`F.demo.phase`
+'warpOff'), lets go and makes sail from there, and comes to anchor there again; warped home she is
+towed to the anchorage, her head brought to her berth's heading, and hauled in sideways
+(`F.warpIn`), or straight in sideways when she is within 14 m and nearly on her heading. (Riding to
+her anchor at the berth itself she swung her bow over the quay.)
+
+What is not done: from the village the docks show only as the frigate's place's stand-in (a place
+draws its own scenery); the brow's voxels stay when she sails (its drawing goes); the hull on the
+stocks is not built further over time. test/shipyard.test.js.
 
 ## Scene file format
 
