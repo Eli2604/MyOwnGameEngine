@@ -90,7 +90,10 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   shot's broken voxels are not thrown as debris (only gone from her stash: the hole is there at her
   berth); only another frigate's round shot and arrows and rockets (sim.hitEnemy) find her hull, not
   the other weapons; she yaws hard wearing in a beam sea (the boats tow her head round as a
-  stand-in).
+  stand-in); seen from far off her hull rides high with the keel showing and the frozen hull drawing
+  shows dark gaps at ~280 m (not looked into: the browser could not build her place within a capture's
+  few minutes on the shared machine); her rigging's lines are now kept 0.75 px wide and faded by their
+  coverage (render/frigate.js `linesNoSparkle`), not yet seen in the browser.
 - The frigate's crew (src/ship/crew.js, render/frigateCrew.js,
   [vehicles.md](engine/vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)):
   - no sound of the capstan's pawls, a chanty or the fiddle;

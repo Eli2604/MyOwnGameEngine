@@ -773,8 +773,10 @@ its setters for the simulation; `FRIGATE_LOD`), src/fantasyWorld.js (the `frigat
 - **A Spanish frigate of the 1780s** after the Fregata Siglo XVIII: 46.2 m on deck, 26 eighteen-pounders.
 - **Walkable**: her decks, ladders and gun deck as voxels; the hull and rig drawn over them.
 - **Cost**: 58 draw calls close by, 43 at the far level; 374 000 triangles.
-- What's left: the rigging, thinner than a pixel from far off, sparkles; seen from far off the hull
-  rides high with the keel showing and the frozen hull drawing shows dark gaps at ~280 m
+- **The rigging far off**: its lines never under 0.75 px, faded by their coverage
+  (render/frigate.js `linesNoSparkle`; not yet seen in the browser).
+- What's left: seen from far off the hull rides high with the keel showing and the frozen hull
+  drawing shows dark gaps at ~280 m
   ([docs/TODO.md](../TODO.md#known-shortfalls)).
 
 ## Phase AX — the frigate's sails and the wind, her hull afloat
