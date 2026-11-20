@@ -20,6 +20,7 @@ import { CLIP, CREW_CLIPS, actsBetween } from './crewClips.js';
  *   crew.order('letGo', 'bower.starboard', { scope })   'weigh', 'bower.starboard'
  *   crew.order('beatToQuarters', 'starboard')   'fire', 'starboard' ({ mode: 'broadside' | 'ripple' | 'atWill', force })
  *   crew.order('secure')  (stand down from quarters)   crew.order('demo') (the scene's routine)
+ *   crew.order('cancel')  (belay that: every task dropped, the men back to their duties)
  *   crew.step(dt)            before ship.step(dt): the men move, their work drives the ship
  *   crew.men[k].pose         what the drawing shows (ship frame): { clip, u, speed, kind, hips,
  *                            torso, lean, hands: { L, R }, feet: { L, R }, props, yaw, p }
@@ -460,6 +461,7 @@ export class Crew {
         case 'beatToQuarters': return new QuartersTask(this, arg ?? 'starboard', o);
         case 'fire': return this.fireOrder(arg, o);
         case 'secure': return this.secure();
+        case 'cancel': return this.cancel();
         case 'demo': return new DemoTask(this, o);
         default: return refused(this, kind, `no such order: ${kind}`);
       }
@@ -496,6 +498,22 @@ export class Crew {
   secure() {
     if (this.quarters) this.quarters.secure();
     return { id: 'secure', kind: 'secure', done: true, ok: true };
+  }
+
+  /** Belay that: every task dropped (the guns secured as they are), the men back to their duties (those aloft down first). */
+  cancel() {
+    for (const T of this.tasks) if (!T.done) T.finish ? T.finish(false, 'belayed') : (T.done = true);
+    for (const id of Object.keys(this.guns)) delete this.guns[id];
+    this.quarters = null;
+    for (const m of this.men) {
+      m.task = null;
+      m.plan = m.aloft ? [{ k: 'down' }] : [];
+      m.cur = null;
+      m.carry = [];
+      m.dutyT = 0;
+    }
+    this.tasks = [];
+    return { id: 'cancel', kind: 'cancel', done: true, ok: true };
   }
 
   /** Men free for work: not hurt, in no task; the nearest to `near` first. */

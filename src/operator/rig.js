@@ -5442,7 +5442,7 @@ export class OperatorFigure {
       const kerchief = std(o.kerchief ?? [0.7, 0.1, 0.1]);
       put(new THREE.TorusGeometry(0.075, 0.022, 6, 16), kerchief, [0, 1.455, 0.012], 'chest', [Math.PI / 2 - 0.25, 0, 0]); // the kerchief round his neck
       put(new THREE.ConeGeometry(0.045, 0.1, 6), kerchief, [0, 1.39, 0.1], 'chest', [Math.PI, 0, 0]); // its knot's ends
-      if (o.hat === 'knit') put(S(0.112), std(o.cap ?? [0.62, 0.12, 0.1]), [0, 0.075, -0.01], 'headFrame', null, [1, 0.75, 1.05]); // a knitted cap
+      if (o.hat === 'knit') put(S(0.104), std(o.cap ?? [0.32, 0.04, 0.035]), [0, 0.118, -0.012], 'headFrame', null, [1, 0.5, 1.05]); // a knitted cap
       else if (o.hat === 'tarred') {
         const tar = std([0.06, 0.06, 0.07], { roughness: 0.35 });
         put(C(0.105, 0.112, 0.08, 16), tar, [0, 0.12, -0.005], 'headFrame'); // a tarred round hat
