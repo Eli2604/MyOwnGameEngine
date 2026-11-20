@@ -950,9 +950,30 @@ animations*).
 - What's left: the AI has no hook yet to play one as an emote, a signal or a throw; a scene opened
   where the library lacks a clip plays idle for it.
 
+## Phase BI — the sea battle
+
+**Status: Done.** src/ship/nations.js (the flags: Spain, Great Britain, France, the Dutch Republic;
+friends by flag), src/ship/battle.js (the lookout, quarters, the captain: closing for the weather
+gauge and across the bow, broadside to broadside at ~320 m, the guns laid for the range and fired
+as they bear, the crews shifted to the engaged side, the chase, breaking off, striking),
+src/ship/shipDamage.js (round shot on the hull: its soundness, holes and the sea through them, the
+pumps, the water's weight; through the rig: sails torn, lines parted, masts shot away; splinters
+and the ball among the men: sim/injury.js), models/openSea.js and `?scenario=seaBattle` (two
+frigates at sea, a small place), the frigate model's `nation`, `hull` (a ship at sea, no voxels)
+and `cruise`; a British frigate cruising in to the Fantasy bay; render/frigate.js (the flags by
+nation, hauled down when struck). test/frigateBattle.test.js. Described in
+[Vehicles: the sea battle](../engine/vehicles.md#the-sea-battle-srcshipbattlejs-srcshipshipdamagejs-srcshipnationsjs).
+
+- **Sighted to struck in ~10 minutes** of the world's time: closing from a mile, engaged at ~320 m,
+  the British (seed 2) struck at ~616 s with half her hull's soundness gone.
+- **Cost**: two ships in battle 11.5 ms a step in node (4.4 ms the ships), the camera far off.
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): shot holes, torn sails and fallen masts
+  are not drawn at sea; no boarding, no fire from the guns; one enemy at a time; not yet seen in
+  the browser.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations).
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle).
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

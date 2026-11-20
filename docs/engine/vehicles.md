@@ -7,7 +7,8 @@ parts torn off, its glass; the people's injuries, thrown out through the windscr
 the railway's trains (their timetable, dynamics, signals, the level crossing, people boarding
 and riding, you aboard and in the cab, from one place into the next), the frigate (an
 18th-century Spanish frigate: her layout, model and drawing; under sail: her sails, rigging, hull,
-anchors and guns, the sailing master; her crew and their orders), and how the vehicles run on the
+anchors and guns, the sailing master; her crew and their orders; the sea battle between ships of
+different flags), and how the vehicles run on the
 rigid-body engine. The railway's line, stations and train as built (the scenery, the walk bodies)
 are in [The world](world-and-places.md#the-railway-the-port-city-to-eastgate). Boats and ships
 afloat (their stability, the water aboard) are in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#floating-archimedes-boats-the-carrier).
@@ -1179,6 +1180,93 @@ slower under tension, to the cathead; the drill in order with its tools in hand,
 run out and the match at the vent, the recoil clear; a man in the path makes them wait, forced he
 is struck; a broadside of the side's 14 guns within 3 min, fired within 3 s, reloaded in 60–120 s;
 the cost; the clips).
+
+## The sea battle (src/ship/battle.js, src/ship/shipDamage.js, src/ship/nations.js)
+
+Ships under different flags fight when they meet: `?scenario=seaBattle` (a Spanish and a British
+frigate cruising on opposite courses a mile apart in the open sea: a small place, only the sea,
+models/openSea.js, built in well under a second), and in the Fantasy world a British frigate
+cruising in from the west to the Spaniard at anchor in the bay (they sight each other some twenty
+minutes on).
+
+**Flags** (src/ship/nations.js `NATIONS`: Spain, Great Britain, France, the Dutch Republic; the
+frigate model's `nation`). Each its ensign at the gaff's peak and its colours (a long pennant) at
+the main topgallant's truck, as colour functions over the cloth (render/frigate.js `buildFlags`,
+streaming downwind and flapping as before). Ships of the same flag are friends (`friends`).
+**A ship at sea**: the frigate model's `hull: false` builds no voxels (only her prop: her
+simulation and drawing); she starts under way (`getUnderWay`, her stash empty) with her crew (not
+the anchorage's routine) and, given `cruise` (degrees, as the wind's: where she goes to), a
+sailing master steering that course (`F.voyage`, a Pilot in its `sail` phase, its route a mark
+20 km along it).
+
+**The lookout** (every 2 s, `stepBattle` from `stepFrigates`): another frigate within sight
+(`visibility`: 3 km in clear weather, (1 − fog)² of it, less 60 % in rain; at least 150 m), not
+sunk. Of her own flag: noted once (`F.friendsSeen`, an event), nothing more. Of another, neither
+struck: `F.battle` = { enemy, state, side, ... }: the crew beats to quarters on the side he is on
+(`BATTLE.guns`, 9 guns, four men each and the boys: ~16 men left for the sails; the anchorage's
+routine stood down first), and her sailing master leaves his voyage: his route and mark kept
+(`F.battle.saved`), given courses by the captain (`goTo`, `steerFor`), resumed when the fight is
+over. A ship at her berth or at anchor fights where she is, with her guns only.
+
+**The captain** (every half second):
+- closing (farther than `BATTLE.close`, 700 m): for a point 180 m up wind of the enemy and 140 m
+  across his bow (the weather gauge; to cross his bow and rake him);
+- engaged: the heading that puts him square on the manned side's beam (port: `atan2(dx, dz)`, her
+  +z towards him), turned 20° towards him past 1.3 × `BATTLE.range` (320 m), away within half of
+  it; the pilot keeps her 70° off the wind and wears her round to a course on the other tack;
+- the chase: an enemy running, farther than 0.8 × range: for a point 120 m ahead of him;
+- the guns: laid for the range (`crew.laying`: the elevation whose first graze is 30 m past him,
+  `layFor`: a table from guns.js `flightRange`, "between wind and water"; the quoin set again on a
+  ready gun), fired when they bear: each ready gun whose bore points within `BATTLE.bear` (8°, or
+  his half length's angle) of him, within `BATTLE.open` (900 m), ordered one by one
+  (`crew.order('fire', gunId)`: all that bear at once a broadside, by divisions as they come to
+  bear), reloaded by their crews' drill (~90 s);
+- the enemy on her other side for `BATTLE.shift` (90 s): the guns' crews shifted over;
+- broken (hull under 0.45 or rig under 0.35, and worse off than him): she runs before the wind,
+  away from him; out of his range for two minutes, she gets away (both fights end);
+- beaten (her men down past 45 %, her hull under 0.22, over 330 m³ of water aboard, foundering;
+  or running, her hull under 0.36, and overhauled within 0.9 × range): she strikes (`F.struck`):
+  her crew stands down (`cancel`: the guns left as they are), her sails furled, the helm let go,
+  her colours hauled down (drawn: the ensign down to the taffrail, the pennant down the mast,
+  render/frigateSail.js `flagHoist`). Nobody fires at a ship that has struck; the other's fight
+  is won (`F.lastBattle.state` 'won'), her guns secured, her cruise resumed.
+
+**Damage** (src/ship/shipDamage.js `damageOf(F)`: { hits, hull, rig, water, leaks, down, dead,
+masts, lines, sunk }). Round shot meets a ship under way at her hull's shape (`hullHit`), at her
+berth at her voxels (the strike finds whose voxel it was):
+- the hull: each strike takes the energy the shot spent in her from her soundness (5 MJ batters
+  her to nothing: an 18-pounder at 300 m spends ~0.2–0.4 MJ); a ship with no voxels has sides of
+  ~0.45 m of oak (`breakEnergy`), the shot through one, maybe both; a strike within 0.6 m of her
+  waterline (or under it) a hole (0.014 m²): the sea comes in through each at 0.6·A·√(2gh) (h its
+  depth now: heeled, the low side's deeper), her chain pumps take out 0.03 m³/s while she has over
+  eight men standing, the water's weight a load low in her hold towards the holes
+  (`ship.loads`): she settles and lists; over 520 m³ she founders;
+- the rig: each ball's way through a ship's rig (its segment since the last step in her frame,
+  `shotThroughRigs` → `rigStruck`: over her rail, within her masts' span) tears the set sail
+  nearest it (`s.torn`, 0.1–0.25 a strike, to 0.9: it draws that much less, src/ship/frigateSim.js)
+  and parts lines; within 0.5 m of a mast, a strike on it: three and it goes over the side with
+  its yards and sails (`s.lost`: they cannot be set; she loses their drive);
+- her men: the splinters a strike drives inboard (within 3.5 m, on its deck, the nearer the likelier)
+  and the ball itself through those in its way: a blow each (sim/injury.js `blow`: the chest or the
+  head at 4–14 m/s, the ball at 25), his state (`outcome`): minor, knocked down for a while; serious
+  or worse, down for good (`m.hurt.lasting`: a gun whose crew has lost a man falls silent); dead
+  (`m.dead`).
+
+**Cost** (node, 0.2 s steps, the camera far off, the seaBattle place: its world and both ships):
+at her berth (the Fantasy frigate place: the Spaniard at anchor with her routine, the British cruising
+far off) 38 ms a step, ~13 ms of it the two ships (25 ms without them); two ships cruising 8.6 ms
+(2.6 ms the ships); two ships in battle 11.5 ms (4.4 ms the ships: their crews at the guns, the
+lookouts, the captains, the shot through the rigs, ~0.7–0.8 ms each ship's own step); in battle
+with both near the camera (their cloth sails) 25 ms (19 ms the ships: the cloth ~9–10 ms each). A
+whole battle (sighted to struck, ~10 minutes of the world's time) runs in ~25 s in node. The
+battle's own work (lookout, captain, rig checks, damage) is under 0.1 ms a step.
+
+What is not done: the shot holes are not drawn on a ship at sea (her voxels' holes show at her
+berth; a ship with no voxels has none to show), torn sails and fallen masts are not drawn (a lost
+sail is furled), no fire from the guns' wads, no boarding; a fight is between two ships (each
+fights the first enemy her lookout saw); the men down are not drawn as ragdolls (they lie as the
+crew's wounded pose).
+
 
 ## Vehicles on the rigid-body engine
 

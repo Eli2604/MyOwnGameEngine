@@ -94,6 +94,13 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   shows dark gaps at ~280 m (not looked into: the browser could not build her place within a capture's
   few minutes on the shared machine); her rigging's lines are now kept 0.75 px wide and faded by their
   coverage (render/frigate.js `linesNoSparkle`), not yet seen in the browser.
+- The sea battle (src/ship/battle.js, [vehicles.md](engine/vehicles.md#the-sea-battle-srcshipbattlejs-srcshipshipdamagejs-srcshipnationsjs)):
+  shot holes, torn sails and fallen masts are not drawn on a ship at sea (her voxels' holes show at
+  her berth); the men down lie in the crew's wounded pose, not as ragdolls; no boarding (grapnels,
+  men crossing, the melee), no fire from the guns' wads; a ship fights one enemy (the first her
+  lookout saw), no squadrons; the captain does not wait for the roll or aim at the rig (dismasting
+  shot); a ship at her berth fights only with her guns (no spring on her cable to turn her); not
+  yet seen in the browser (no capture: the machine's memory and the shared browser).
 - The frigate's crew (src/ship/crew.js, render/frigateCrew.js,
   [vehicles.md](engine/vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)):
   - no sound of the capstan's pawls, a chanty or the fiddle;
