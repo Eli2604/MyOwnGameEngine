@@ -792,9 +792,13 @@ Described in [Vehicles: the frigate under sail](../engine/vehicles.md#the-frigat
 - **The points of sail emerge**: a beam reach at 7.5 kn in 12 m/s; close-hauled no closer than 60–70°.
 - **Under way**: her voxels taken up, her decks a moving walk body you ride; warped back to her berth.
 - **Cost**: ~2.5–3 ms a step near the camera, ~0.2–0.3 ms far; ~10 ms at the world's 0.2 s steps.
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): places do not follow her; fire, damage
-  and shot on her are off while she moves; she yaws hard wearing in a beam sea; she keeps ~1 m/s of
-  headway after rounding up.
+- **Places follow her** aboard (main.js `followShip`, `carryFrigate`); her place's portals ride with
+  her; round shot, rockets and arrows meet her hull under way (her stashed voxels broken or heated:
+  the hole at her berth); not under way with a fire aboard; her way off her at a crawl (a linear drag
+  under 1.5 m/s). test/frigateUnderWay.test.js.
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the place changes with her only when you
+  are aboard; nothing burns on board under way (a hot spot waits for her berth), no debris from a
+  strike under way; she yaws hard wearing in a beam sea.
 
 ## Phase AY — the rigging under load
 
@@ -826,7 +830,10 @@ test/frigateGuns.test.js. Described in
 [Vehicles: the frigate under sail](../engine/vehicles.md#the-frigate-under-sail-srcship-sails-rigging-hull-anchors-guns).
 
 - **A broadside of 13** rocks her ~0.5°; first graze ~330 m fired level, 1 550 m at 5°.
-- What's left: the muzzle flash and the drawn splashes are not visible in the browser.
+- **Drawn at range**: the splashes as columns of water wherever the spray is drawn (900 m), a few
+  big parcels far off (sim/waveSpray.js `emitColumn`); the muzzle flash a glare of additive points
+  never under 5 px (render/frigateSail.js `makeGlare`). test/frigateFx.test.js.
+- What's left: nothing of its own.
 
 ## Phase BB — the frigate's crew
 
@@ -844,8 +851,7 @@ panel, `\`). test/frigateCrew.test.js. Described in
 - What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the sailors wear the soldier base
   mesh's ear defenders, eye protection and camo neck scarf (a sailor variant of the sculpted body);
   no capstan pawl, chanty or fiddle sound; some feet twist in the capstan gait, long staves are not
-  parented to a hand bone; the far stand-ins are crude blocks; the guns' muzzle flash and drawn
-  splashes are not visible.
+  parented to a hand bone; the far stand-ins are crude blocks.
 
 ## Phase BC — the sailing master
 
@@ -857,8 +863,12 @@ test/frigateWorld.test.js. Described in
 
 - **A turn round the bay** in 9 m/s: ~32 minutes of the world's time, anchored ~800 m downwind,
   warped home.
-- What's left: it drives the sails and the anchor directly, without the crew acting it out (its
-  orders should go through `crew.order`); nothing in the app starts it (no key or URL flag).
+- **His orders through the crew** (`crewHands`: let go, weigh, make sail, brace, furl acted out by the
+  men; the sails move only while they haul); `=` in the ship's orders panel starts his turn (again:
+  home); a new course under way (`goTo`, `steerFor`). test/frigatePilot.test.js,
+  test/frigateWorld.test.js.
+- What's left: with the crew the turn is slower to start (the capstan, the sails made by the men:
+  under sail ~5 minutes after the order, against 1 with the controls driven directly).
 
 ## Phase BD — the railway: trains between the Port city and Eastgate
 

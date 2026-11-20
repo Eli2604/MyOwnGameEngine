@@ -83,26 +83,23 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   the one material most of the model is (voxelised keeps each part's); a model is one object (its parts
   do not come apart as objects of their own, only as its voxels' pieces); its shape is at most 64
   cells along its longest side; an OBJ's textures (.mtl maps) load after its picture is rendered.
-- The frigate under way (src/ship/frigateWorld.js): places do not follow her as they follow trains;
-  fire, damage and round shot hitting her are off while she moves; she yaws hard wearing in a beam
-  sea (the boats tow her head round as a stand-in); after rounding up with sails furled she keeps
-  ~1 m/s of headway (0.4 m/s downwind in node); seen from far off her hull rides high with the keel
-  showing, the frozen hull drawing shows dark gaps at ~280 m and her rigging sparkles; nothing in the
-  app starts the sailing master's turn round the bay (`sailDemo`: no key or URL flag, only code and
-  the tests).
+- The frigate under way (src/ship/frigateWorld.js): the world changes place with her only when you
+  are aboard (main.js `followShip`; watched from the shore she sails on in her own place, the open
+  sea everywhere outside its box, and does not ground on another place's land); under way nothing
+  burns or cools on board (a hot spot from a fire arrow or a rocket waits for her berth), and a
+  shot's broken voxels are not thrown as debris (only gone from her stash: the hole is there at her
+  berth); only another frigate's round shot and arrows and rockets (sim.hitEnemy) find her hull, not
+  the other weapons; she yaws hard wearing in a beam sea (the boats tow her head round as a
+  stand-in).
 - The frigate's crew (src/ship/crew.js, render/frigateCrew.js,
   [vehicles.md](engine/vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)):
-  - the sailing master's demo (src/ship/frigatePilot.js) drives the sails and the anchor directly,
-    without the crew acting it out: its orders should go through `crew.order`;
   - no sound of the capstan's pawls, a chanty or the fiddle;
   - some feet twist in the capstan's gait; the long staves (sponge, rammer, linstock, handspike, the
     bars) are placed between the hands, not parented to a hand bone;
   - the rowing boats' crews (render/boatCrew.js) are still the soldier's body (ear defenders,
     glasses, scarf): the seaman's (operator/rig.js `loadSailorAssets`) is only the frigate's;
   - the seaman's body is sculpted from the soldier's held-rifle pose: his hands keep the gloves'
-    shape (drawn as skin) and his boots stay under the outfit's bare feet or shoes;
-  - the guns' muzzle flash and the drawn splashes of their shot (a broadside's falls 300–560 m out
-    are recorded) are not visible.
+    shape (drawn as skin) and his boots stay under the outfit's bare feet or shoes.
 - Open boats (src/sim/buoyancy.js): at 20 m/s the hull spray breaks ~80% of crests at full height
   (whitecaps cover ~10% at sea), each dumping 0.5–2 m³ aboard, so a launch lying beam-on goes over in
   13–65 s; the rowBoatHull floor is flat (no deadrise), so water aboard spreads with a wide free surface;

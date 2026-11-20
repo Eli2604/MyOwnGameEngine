@@ -883,9 +883,35 @@ whole rotation (`R`, row-major: heading, heel and pitch; sim/walkBodies.js uses 
 slopes 0.7 m). The walk-through stands on it, is stopped by it and rides it as in a railway car
 (walk/trainRide.js `noteBody` takes any `moving` body; `rideBody` keeps where you are in her
 frame and turns you with her heading). Her hull's drawing stops following the voxels and keeps its
-look (render/frigateSail.js: `hull.bound` off while `F.mode` is not 'berth'). Not while under
-way: fire and damage aboard (no voxels to burn or break: round shot passes through her), her
-place following her as a train's does (main.js `followTrain`): she can sail out of her place's box.
+look (render/frigateSail.js: `hull.bound` off while `F.mode` is not 'berth'; a drawing built
+while she is away from her voxels is built unbound and tied to them once she is berthed).
+
+**Places follow her** (as they follow a train: main.js `followShip`, like `followTrain`). Aboard her
+under way (you stand on her deck body), when she sails 2 m into another open-air place's box
+(src/ship/frigateWorld.js `shipPlaceAt`; her own place first; between places, the open sea, she
+stays in the one she is in) and that place is built (the places within 150 m of where she will be
+in 20 s are built ahead in the background) and has a sea, the world changes place with her:
+`carryFrigate(F, from, to, d)` moves everything of hers in the place's frame by the places' offset
+(her body, anchors, shot in flight, berth, the sailing master's marks, the prop) and her entries in
+the world's lists (`frigates`, `props`, `walkBodies`) to the new place; there she owns no voxels
+(`F.owner` −99, `pr.away`: the drawing is built unbound), her stash stays her own place's
+(`F.home`, `F.off`); berthed, she is carried home first. What of her own place belongs to her rides
+with her while she is under way (as a train's seats do): its portals on her decks (the entry
+port's boat, where you arrive by it: `F.riders`, in her frame, put back at her berth).
+
+**Shot, fire and damage under way** (her voxels are in the stash, not the grid). Her hull is still
+a target: `hullHit(F, p0, p1)` (a segment against her hull's shape in her frame: the half-breadths
+from keel to rail) is checked by another ship's round shot (`worldHooks` hit) and, through
+`sim.hitEnemy` (chained), by arrows and rockets in flight (sim/explosions.js). Round shot
+(`strikeUnderWay`) goes on through her stashed voxels where they were at her berth along its way
+through her frame (`stashCell`: her frame → her berth's frame `F.berthBody` → the cell), breaking
+each it has the energy for (`breakEnergy`, as in the grid: an 18-pounder at 420 m/s through both
+sides of her gun deck), out through her other side with what is left; the blow (`ship.impulse`)
+of the momentum it lost; heard; listed. A rocket breaks those within 0.5 m and heats those round
+it, a burning arrow heats those it strikes (320 °C: nothing burns or cools in the stash; the fire
+starts at her berth with her voxels). The broken ones are left out when her voxels are put back:
+the holes are there at her berth. With a fire aboard (any of her voxels releasing over 1 kW) she
+does not get under way (`getUnderWay` false, `F.refused`; the sailing master's order is refused).
 
 **Back to her berth** (`warpToBerth(sim, F, speed = 0.6)`, `F.mode` 'warping'): as a ship was
 warped in, by her boats and kedges and the capstan. Her anchors weighed first (the capstan at 0.6
@@ -898,11 +924,18 @@ the state they left with, the deck body taken off `world.walkBodies`, and she is
 again. From ~120 m out at 2 m/s: ~5 minutes.
 
 **The sailing master** (src/ship/frigatePilot.js `new Pilot(ship, { route, anchorAt, anchor,
-ride, scope, on })`, `P.step(dt)` after each `ship.step`): orders given through her own controls
-at their hauling rates, not through her crew: nobody is seen to man the capstan or loose a sail
-while he sails her (the crew's routine is paused meanwhile; routing his orders through
-`crew.order` is open: [docs/TODO.md](../TODO.md#known-shortfalls)). `P.phase`:
-riding (`ride` s at anchor) → weigh (the capstan at 0.6 rad/s; aweigh: `on.underWay`) → makeSail
+ride, scope, on, crew, letGo })`, `P.step(dt)` after each `ship.step`): given her crew, his
+orders go through it (`crewHands(crew)`: `crew.order` letGo, weigh, setAll / setSail, furlAll /
+furl, brace, trim): the men act them out and the sails, yards and capstan move only while they
+haul and heave; a sail ordered the other way while it is being worked is countermanded first (its
+task belayed where it is, or taken out of a program's queue), a trim ordered only when the yards
+are 0.15 rad off the wind's brace and nobody is bracing, an order in hand not given twice. Without
+a crew (`shipHands`) his orders go through her controls at fixed hauling rates. The helm and the
+boats' tow are his own either way. With the crew casting takes longer: the boats hold her head 80–100°
+off the wind while the sails are loosed and sheeted home, and let her go once her fore and main
+topsails are set (0.7). A new course under way: `P.goTo(marks, { anchorAt })` (the marks from the
+first: a route's next waypoint, a point to close on), `P.steerFor(heading)`. `P.phase`:
+letGo (`letGo: true` and the anchor stowed: let go to `scope`, riding once it is off the cathead) → riding (`ride` s at anchor) → weigh (the capstan at 0.6 rad/s; aweigh: `on.underWay`) → makeSail
 (the side to cast her to, towards the first mark) → cast (head to
 wind a square-rigger cannot sail off it: her boats tow her bow round, `ship.tow` 30 kN across it
 22 m forward, to the side the first mark is on, until she lies 80° off the wind) → sail (topsails,
@@ -915,13 +948,15 @@ caught aback with sternway she is cast again; a mark is rounded within 60 m or o
 beam reach to her anchorage's line downwind of it: against her leeway she cannot work back up to
 windward) → roundUp (on the line: everything clewed up, the yards squared, her head put to the
 wind: she rounds up and carries her way; her headway gone (lying across a sea she still drifts
-down the wind), a minute after the helm went down, or within 8 m of the spot, let go) → anchored
-(`on.anchored`). `headToWind(dir)`, `headingOf(dx, dz)`: the headings.
+down the wind), a minute after the helm went down, or within 8 m of the spot, let go) → anchoring
+(the crew at the pawls and the stopper) → anchored (`on.anchored`, once the anchor is off the cathead). `headToWind(dir)`, `headingOf(dx, dz)`: the headings.
 
 **The demonstration** (`sailDemo(sim, F, { reach = 90, ride = 20, rest = 30, warp = 1.2 })`, stepped in
-`stepFrigates`; `F.demo` { pilot, phase: sailing | resting | warping }; nothing in the app starts it
-yet, no key or URL flag: it is called from code, as test/frigateWorld.test.js does): she gets under way, lets
-go her starboard bower and rides to it; the sailing master weighs, casts, sails two marks laid
+`stepFrigates`; `F.demo` { pilot, phase: sailing | resting | warping }; in the app: the ship's
+orders panel, `\` then `=` (ui/frigateOrders.js `sailingMaster`, `F.startDemo`); `=` again while she
+is out: her sails furled and the yards squared by the men, she is warped home; the crew's own
+routine stands down while he has her and while she is away from her berth): she gets under way,
+her crew lets go her starboard bower and she rides to it; the sailing master weighs, casts, sails two marks laid
 across the wind from her berth (`reach` m to one side, then 0.45·reach down the wind and 0.9·reach
 to the other), comes home and anchors downwind of her berth; after `rest` s at anchor she is warped
 in at `warp` m/s and her voxels put back. In 9 m/s (its sea: Hs 2.1 m) the whole turn takes ~32
@@ -935,7 +970,11 @@ world's vertical (damped along her own vertical axis, pitching in a sea its fore
 her along, under bare poles at up to 5 kn), and her rudder's lift reverses when the water comes at
 it from behind (going astern, or the cross-flow as she rolls with little way on: the lift had kept
 its side and sculled her along). Under bare poles in 9 m/s and its sea she now drifts down the wind
-at ~0.4 m/s whatever her helm (test/frigateSails.test.js).
+at ~0.4 m/s whatever her helm (test/frigateSails.test.js). At a crawl (under 1.5 m/s) a linear
+drag besides (`HULL_DYN.creep`: her surge mass over 90 s, fading out by 1.5 m/s, so her pace under
+sail is as it was): the eddies off her keel, rudder and stern; the quadratic friction alone left
+her carrying ~1 m/s for many minutes after rounding up. From 1.2 m/s on a calm sea she is down to
+0.13 m/s in 5 minutes (it was ~1.0; test/frigatePilot.test.js).
 
 **The anchors** (src/ship/anchors.js). `letGo(anchorId, { scope })`: the bower falls from the
 cathead through the air and the sea (its weight less the water's buoyancy against its drag:
@@ -970,8 +1009,15 @@ it breaks through what its energy takes it through (~0.4 MJ a metre of oak, ~1.1
 18-pounder through half a metre of brick wall), the voxels thrown on ahead of it, its dust
 (render/tankFx.js), the strike heard; it stops in what it cannot. The flash, the smoke and the
 splashes come from `ship.fx` (render/frigateSail.js draws the vent's and the muzzle's, src/ship/frigateWorld.js
-pushes the splashes into the spray); in the browser the muzzle flash and the splashes are not
-visible yet ([docs/TODO.md](../TODO.md#known-shortfalls)).
+pushes the splashes into the spray, `shot: true`). The splash is a column of water
+(sim/waveSpray.js `emitColumn`: big blobs thrown up at 0.55–1.05 × `vUp`, 20 m/s where it falls in,
+11 where it skips: ~10–15 m and ~5 m high, bursting at the top into drops and mist, a ring of mist at
+its foot, white water round it): drawn wherever the spray is worked out (render/waveSpray.js: within
+`SPRAY.far`, 900 m of the eye; 20 + 8 parcels near, 6 + 3 big ones past 160 m, taking a little more
+than the boats' share of the pool if it must), where a plain splash (an oar's) is drawn only within
+90 m. The flash is a glare (render/frigateSail.js `makeGlare`: additive points, one draw call, at
+most 48, sized in metres near and never under 5 px far: a 60 cd point light, all there was, is
+nothing at 300 m): three at each shot, at the port and out along the bore, 0.08–0.16 s.
 
 **For the crew** (the controls move at the rate they haul; angles in radians):
 
@@ -1062,6 +1108,7 @@ orders; `cancel`, with no key, drops every task and sends the men back to their 
 | `fire` side (`{ mode: 'broadside' \| 'ripple' \| 'atWill', force }`) | 8 / 9 | each ready gun's captain touches off; reloaded, they wait for the next order (at will: fire as they come ready) |
 | `secure` | 0 | the crews finish what is in hand and stand down |
 | `demo` | - (on or off) | the scene's routine (on in the Fantasy world unless the prop's `crewDemo` is false): topsails and courses set, furled, the anchor let go, a salute broadside to seaward, secured, weighed; and round again |
+| (the sailing master) | = | his turn round the bay (`sailDemo`), his orders through the crew as above; again: home to her berth |
 
 **The gun drill** (each gun's `GunCrew`, its steps as clips with their tools in hand, the guns.js
 call at the clip's act): the port lid hauled up (`openPort`); run in on the train tackle
