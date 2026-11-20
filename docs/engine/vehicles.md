@@ -1133,6 +1133,67 @@ run out and the match at the vent, the recoil clear; a man in the path makes the
 is struck; a broadside of the side's 14 guns within 3 min, fired within 3 s, reloaded in 60–120 s;
 the cost; the clips).
 
+## Boats on voyages
+
+Boats go from harbour to harbour with a crew (src/voyage/; PLAN3 BI): the crew goes ashore at each
+stop and makes camp or goes to the tavern ([People and AI](people-and-ai.md#voyages-crews-ashore)),
+then they come back, board and sail on.
+
+**A route** (src/voyage/route.js) is a round of stops, each: its place (in a world of places), its
+kind (`stage`, `pier`, `beach`, `anchor`), where the boat lies and its heading, where its painter
+is made fast, where the crew steps ashore, how long they stay, camp or tavern (and which camp site,
+which tavern). Each leg is planned once: A* on a 2 m grid over the water (a cell is water where the
+depth under the still sea is at least the boat's draft and a margin there and 1.6 m round it: the
+land function of a world of places, `scene.voyageLand`, or the voxels of a scene of its own), the
+ends joined to the nearest water (a beach, alongside a stage), the path pulled tight (each point
+straight on to the furthest it sees over deep water), kept clear of `keepOff` circles (the frigate
+at anchor). `nextWaypoint` gives the mark to steer for (marks reached or passed are dropped; the
+last is the stop, come up to slowly); `pointAlong` / `sAlong` a point on a leg and back.
+
+**Under way** (src/voyage/voyages.js) the boat is a float of the world (models/rowBoat.js: rowing
+boat, motor launch, sailing dinghy, canoe; Archimedes on the waves, sim/buoyancy.js) with no voxels
+of its own, put on the water while it is in the place that runs: its skipper in the drive seat
+rows, motors or sails it for each mark (sim/boats.js `f.row.goal`: rowToward, sailToward), the rest
+seated (sim/boatCrew.js). Off a beach it first backs off astern, bow free of the sand; stuck under
+way it backs a few strokes; held up within a few metres of its berth it is there. At the stop it is
+made fast (its painter drawn) and held in its berth by its lines (a soft spring to where it came to
+lie and its heading; the waves still rock it).
+
+**A world of places** has one service (`scene.voyages`: `sceneVoyages`), attached to each place as
+it runs (createSimulation, main.js activateZone): a boat inside the place's box (6.5 m in) is put on
+its water under way, at the leg's point and heading; one that comes within 3.4 m of the edge is taken
+off it and goes on as arithmetic (`s` m along its leg at its cruising speed: rowing 1.25 m/s, motor
+3.2, sail 2.2) and is drawn there from wherever you are (render/voyages.js: its hull at its draft,
+rocking on the waves); at a stop of another place its crew's stay is a clock. Indoors (the catacombs)
+it all goes on as arithmetic.
+
+**Models** (models/voyage.js; the editor's *Voyages* group): `voyage` (name; stops as text, its own
+frame: `name x,z[,heading°] kind stay ashore [land=dx,dz]; …`; boat kind and colour; crew 1–4; the
+stop it starts at; how long it lies there first), `campSite` (its id, bedrolls, wood moisture),
+`tavern` (name, size, tables, locals). A voyage model needs a sea (an island, a fantasyLand, a
+world's `sea`).
+
+**The Fantasy world** (src/fantasyWorld.js VOYAGES, HARBOURS): the *Gull* (a rowing boat) between the
+village's landing stage and the old island's south beach (the tavern there, a camp here); the *Heron*
+(a motor launch) between the colossus's point (camp) and the village beach (tavern); the *Otter* (a
+motor launch) round the island, the point and the village. Each its own berth at each harbour.
+
+**The frigate** (src/ship/, its own branch) can sail a route: `pilotLeg(route, k)` is a leg as her
+sailing master's orders (`new Pilot(ship, { route: marks, anchorAt })`, src/ship/frigatePilot.js),
+`nextWaypoint` the mark for a helmsman; her `on.anchored()` would be the voyage's arrival, her boat
+taking the crew ashore at a stop of kind `anchor`.
+
+**Cost** (node, headless, 20 steps a second; the service's own time, stepVoyages, all in): the
+Fantasy village with its three voyages (two boats on its water, the third as arithmetic, a crew of
+three ashore in the tavern, its keeper and two locals) 0.39 ms a step, ~0.13 ms a boat and crew; the
+colossus's point with one boat and its crew 0.16 ms; the sound of the tests (one boat, three men, a
+camp with its fire) 0.17–0.31 ms. Off stage a voyage is a few arithmetic operations (µs). The
+crew's walks are the guards' A* (~0.1 ms a node in a fine place): each search is kept to what the
+walk needs (300–1400 nodes) and planned again at most every 3 s, a search that finds nothing
+followed by a straight walk; the leg plans are made once, when the service is first attached
+(~70 ms for the Fantasy world's seven legs). Per frame: a matrix for each boat drawn off stage, a
+few visibility flags for each camp's gear.
+
 ## Vehicles on the rigid-body engine
 
 The engine itself is described in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#rigid-body-physics-srcphysics).

@@ -889,3 +889,49 @@ dynamics near the player (sim/cars.js, not the city's) ~10-12 ms more on that ma
 step of the city scene (`?scenario=city`: the heat, the air, the people of the world, the cars, and
 the city's step above) is far more: 67–78 ms a step measured in node, almost all of it the world's
 own, not the riot's (listed in [docs/TODO.md](../TODO.md#performance)).
+
+## Voyages: crews ashore
+
+A voyage's crew (src/voyage/ashore.js; the boat and its route in [Vehicles](vehicles.md#boats-on-voyages))
+are people of the place they are in: `world.enemies` records, civilians (side `neutral`, nobody's
+enemy), each with his own looks and clothes, drawn as full figures close up. The guard AI leaves
+them (`actTask: 'voyage'`); they walk the voxels by the guards' paths (ai/enemies.js `path`, `move`:
+the floors, the steps, round what is hot; a search kept to what the walk needs, straight on for a
+step where the grid shows no way), sit on the world's chairs (sim/acts.js `sit`, `stand`), and
+walk round furniture rather than shoving it (`careful`: sim/furniture.js).
+
+At each stop (`ashore`: `camp`, `tavern` or `auto`: what is there, the time of day, a crew of
+soldiers camps, each second visit the other):
+
+- **Landing**: one by one out of the boat, a step up onto the stage (over the bow into the shallows
+  on a beach), then up to where they gather.
+- **Camp** (a `campSite`: a pit of logs on kindling in a ring of stones, where the tent goes, the
+  bedrolls, where wood lies about): one pitches the tent, one gathers wood (two armfuls, picked up
+  and carried to the pit) and lights the fire (`sim.ignite` in the kindling: real fire, it burns as
+  the logs do), one lays the bedrolls and, once it burns, cooks (crouched at it, the pot on its
+  tripod); they sit round it on its windward side (the smoke drifts the other way; a man in its
+  smoke moves round), eat, talk, and at night (21:00–06:00 by the sky's clock) sleep in their
+  bedrolls. Leaving, one douses it — a bucket every couple of seconds poured on what burns,
+  smoulders or is hot in the pit (`pour`: sim.douse on each, its surface cooled) until nothing does —
+  another strikes the tent and rolls the bedrolls; then to the boat.
+- **Tavern** (a `tavern`: The Anchor in the Fantasy world's village): the skipper stands at the bar
+  with a mug (`drinkBar`) and talks with the keeper, who answers (`talk`; between times he wipes his
+  counter, `wipeBar`); the others sit at a free chair (`eatSit`, `drinkSit`, `talkSit`); two locals
+  sit at the tables. What is said goes to the event log (`say`: who, the line).
+- **Back**: they gather side by side at the landing, step down into the boat one by one
+  (`stairsDown`, then their seats: sim/boatCrew.js poses them) and the boat leaves.
+
+Threats: heat and flames where a man is hurt him and can set him alight; the hazard the guards'
+paths avoid (heat, smoke, flames, gas) over his threshold sends him off to a cooler spot and the
+crew back to the boat (`V.alarm`); so do a blast, a shot or a fight within earshot, and the dragon
+awake within 22 m (or hunting within 45). They leave at once (the fire left as it is). The dragons
+hunt them as they hunt guards.
+
+Clips (operator/rig.js, unarmed): `eatSit`, `drinkSit`, `talkSit` (at a table), `drinkBar`, `talk`,
+`wipeBar` (standing), `sitGround`, `eatGround` (on the ground at the fire), `warmHands` (crouched at
+it, stirring the pot), `kneelWork` (pegging the tent, laying a bedroll, the fire lit or doused).
+
+Off stage (the stop's place not the one running) the stay is a clock (`abstractAshore`): the tent
+up and the fire lit a minute in, the meal, out when they muster. Made the place that runs mid-stay,
+each man is put where his task has him (round the fire, in his bedroll, at the bar, at a table) and
+the pit's fire set burning or out as the camp has it (`placeAshore`).

@@ -43,6 +43,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.equal(world.cups.length, 1, 'a cup of tea is a cup, not voxels');
       continue;
     }
+    if (type === 'voyage') {
+      // a boat and its crew on a route (src/voyage/): put on the water when it runs, no voxels of its own
+      assert.equal(world.voyageSpecs?.length, 1, 'a voyage is a route, not voxels');
+      continue;
+    }
     if (type === 'dragon') {
       assert.ok(world.dragons.length > 0, 'a dragon is a creature, not voxels');
       continue;

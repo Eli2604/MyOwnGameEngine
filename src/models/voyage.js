@@ -107,6 +107,8 @@ export const tavern = {
       // corner posts, the beam over the door
       ...[[-W, -D], [W, -D], [-W, D], [W, D]].map(([x, z]) => B(x - 0.12, f0, z - 0.12, x + 0.12, H + 0.1, z + 0.12, dark)),
       B(-0.9, f0 + 2.1, D - t - 0.04, 0.9, f0 + 2.3, D + 0.04, dark),
+      // steps up to the door (on falling ground its floor stands over it), each under a stride
+      ...[0, 1, 2, 3].map((k) => B(-0.85, -1.4, D + 0.1 + 0.32 * k, 0.85, f0 - 0.04 - 0.24 * (k + 1), D + 0.1 + 0.32 * (k + 1), { material: 'stone', color: [0.55, 0.53, 0.48], variation: 0.08 })),
     ];
     // the roof: two pitches of shingles over the ridge along x
     const ridge = H + 1.4;
@@ -151,7 +153,7 @@ export const tavern = {
       furniture,
       voyageSpots: [{
         kind: 'tavern', id: p.name, name: p.name, p: [0, f0, 0], r: Math.max(W, D) + 0.5,
-        door: [0, 0, D + 0.9], bar, keeper: [(bx0 + bx1) / 2, f0, bz0 - 0.4, 0, 1], locals: p.locals,
+        door: [0, f0, D - 0.6], bar, keeper: [(bx0 + bx1) / 2, f0, bz0 - 0.4, 0, 1], locals: p.locals,
       }],
     };
   },

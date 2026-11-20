@@ -341,7 +341,7 @@ function doTask(sim, svc, V, c, dt, land) {
       const seat = freeSeat(w, T, e);
       if (!seat) return (c.st = { task: 'walk', to: barSpot(T, 1 + V.crew.indexOf(c)), then: { task: 'bar', k: 1 + V.crew.indexOf(c) } });
       seat.by = 'reserved';
-      const front = [seat.p[0] + seat.facing[0] * 0.6, e.p[1], seat.p[2] + seat.facing[2] * 0.6];
+      const front = [seat.p[0] + seat.facing[0] * 0.6, seat.p[1] - 0.47, seat.p[2] + seat.facing[2] * 0.6];
       c.st = { task: 'walk', to: front, then: { task: 'seat', seat } };
       return;
     }
@@ -594,7 +594,12 @@ function goTo(sim, e, p, dt, run = false) {
   }
   const ai = sim.ai;
   e.repath = (e.repath ?? 0) - dt;
-  if (!e.route || !e.goTo || Math.hypot(e.goTo[0] - p[0], e.goTo[2] - p[2]) > 0.3 || e.repath <= 0) {
+  // (planned again when the goal moves, the plan runs out or goes stale; at most every 1.5 s however
+  // often the guards' mover asks for it: blocked, it asks every step)
+  e.pathWait = (e.pathWait ?? 0) - dt;
+  const moved = !e.goTo || Math.hypot(e.goTo[0] - p[0], e.goTo[2] - p[2]) > 0.3;
+  if (moved || ((!e.route || e.repath <= 0) && e.pathWait <= 0)) {
+    e.pathWait = 3;
     e.goTo = p.slice();
     // (the guards' A*, its search kept to what a walk this long needs: a search that finds no way
     // costs as much as its whole budget, so after one he goes straight on a while)
@@ -620,7 +625,7 @@ function goTo(sim, e, p, dt, run = false) {
       if (e.stuckT > 8) {
         e.stuckT = 0;
         e.repath = 6;
-        e.route = ai.path(e.p, [p[0], p[1] ?? e.p[1], p[2]], 2500) ?? null;
+        e.route = ai.path(e.p, [p[0], p[1] ?? e.p[1], p[2]], 2500) ?? [p.slice()];
       }
     } else {
       e.p = [nx, y, nz];

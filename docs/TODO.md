@@ -21,6 +21,15 @@ From [PLAN3](plans/PLAN3.md):
   above); the residents do not ride the buses (src/city/traffic.js runs them round their stops
   empty).
   [PLAN3 phase AH](plans/PLAN3.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
+- **BI — voyages, what is left**: the boats have no voxels of their own (they do not burn; shots
+  hole them by their hull's shape); one tavern (the village's) and two camp sites in the Fantasy
+  world, no restaurant or second village; the crew step in and out of the boat by a short scripted
+  hop, not a climb; no props in their hands (the mugs and plates stand on the tables); the dialogue
+  with the locals is lines to the event log, not the story's conversations (story/dialogue.js);
+  sailing dinghies run their legs on the arithmetic's fixed speed off stage (no wind there); a boat
+  that finds its berth taken does not wait off (each voyage has its own berth); the frigate does not
+  sail a route yet (`pilotLeg` is ready for her pilot).
+  [PLAN3 phase BI](plans/PLAN3.md#phase-bi--voyages-boats-from-harbour-to-harbour-their-crews-ashore)
 - **AI — crashes and the seated driver, what is left**: getting out of a car (there is no clip for
   an AI driver getting out: sim/occupants.js has only the way in); a tank commander standing in his
   open hatch; in the plain car (models/car.js) a seated man's feet go into its dashboard; on the test

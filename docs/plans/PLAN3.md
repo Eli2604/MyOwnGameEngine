@@ -938,9 +938,40 @@ animations*).
 - What's left: the AI has no hook yet to play one as an emote, a signal or a throw; a scene opened
   where the library lacks a clip plays idle for it.
 
+## Phase BI — voyages: boats from harbour to harbour, their crews ashore
+
+**Status: Done (first pass).** src/voyage/route.js (routes: stops, the legs planned by sea, the
+marks to steer for), src/voyage/voyages.js (the service: the boats under way, made fast, the crew
+landing and boarding; on stage in the place that runs, arithmetic elsewhere), src/voyage/ashore.js
+(the crew ashore: camp or tavern, threats), src/voyage/spots.js, models/voyage.js (the `voyage`,
+`campSite` and `tavern` models), render/voyages.js (boats out of the place, camp gear), the clips in
+operator/rig.js (eatSit, drinkSit, talkSit, drinkBar, talk, wipeBar, sitGround, eatGround,
+warmHands, kneelWork), src/fantasyWorld.js (VOYAGES, HARBOURS; The Anchor in the village, camp sites
+on the island's south beach and the colossus's point). test/voyages.test.js. Described in
+[People and AI](../engine/people-and-ai.md#voyages-crews-ashore) and
+[Vehicles](../engine/vehicles.md#boats-on-voyages).
+
+- **Voyages**: a route of stops (a landing stage, a beach, a pier; where the boat lies, where it is
+  made fast, where its crew steps ashore, how long they stay, camp or tavern); each leg planned
+  round the land by A* over the water's depth (the land function of a world of places, or the
+  voxels of a scene of its own), pulled tight, kept off what is in the way (the frigate at anchor).
+  The boat (rowing, motor, sailing, canoe) is a real float on stage: its helmsman steers for each
+  mark, backs off a beach, is made fast and held by its lines at the next stop.
+- **Crews ashore**: landing (a step up onto the stage, over the bow into the shallows); camp (the
+  tent, wood gathered, the fire lit in the pit as real fire, the bedrolls, the meal, sleep at night;
+  doused until nothing in the pit burns before they leave) or the tavern (the bar and its keeper,
+  the tables, eating, drinking, talking with the locals); back, aboard, away. Threats (heat, flames,
+  a blast or a fight within earshot, the dragon awake and close) cut the stay short.
+- **Level of detail**: one service for a world of places, attached to the place that runs; out of
+  it the boat goes on as arithmetic along its leg and is drawn there, the stay ashore a clock; into
+  the place's box it is put on the water and its crew in it.
+- **The frigate** (src/ship/, worked on in its own branch) can take a route: `pilotLeg(route, k)`
+  gives its sailing master the marks and where to anchor, `nextWaypoint` the mark to steer for.
+- What's left: see [TODO](../TODO.md) (*Voyages*).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations).
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (voyages).
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
