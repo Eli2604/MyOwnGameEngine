@@ -1320,6 +1320,33 @@ men prisoners, the boarders still standing her prize crew (`F.prize` { by, crew 
 beaten, the survivors go back and the ropes are cut (fouled again no sooner than a minute). 38
 boarders against 32 took a prize in ~10 s of the world's time.
 
+**Pirates** (src/ship/nations.js `pirates`, `piratical`): black colours with a white skull over
+crossed bones, a black pennant; hostile to every flag (friends only of pirates). A pirate captain
+closes to board (within 900 m, with 0.9 × his men or more) and boards at odds a navy captain would
+not (her ratio counted 1.4 ×). (The crew's outfit is the navy's: no rougher pirate dress yet.)
+
+**Aground** (`stepGrounding`, each step for a ship not at her berth): her keel at four places along
+it (the forefoot, 10 m forward, 6 and 18 m aft) against the sea bed under it (F.floor: her place's
+voxels, a rock standing out of the sea, a shore); shoaler than she draws: she strikes. Her way taken
+off her at the point (an impulse, no bounce: low in her, it heels her), its energy (60 % of ½ M v²)
+into her hull, a breach of 0.4 m² in her bottom if she struck at over 0.8 m/s, the men thrown down,
+her sails let fly; then she is held there (her hold: a stiff spring on her place and heading) and
+fills through her bottom, settling on the rocks (a wreck there, not deeper than the bed).
+`F.aground` { q, t, v, E }. A director aims her at a rock: `F.captain.order('wreck', [x, z])`
+(`wreckOn`: her sailing master steers for it with all plain sail). Only her own place's voxels are
+her bed: another place's terrain is not under her (she sails on through it).
+
+**Fleeing any threat** (`flee(sim, F, from)`: a ship, a monster, a point): any fight broken off
+(her guns still fire as they bear), her course away from it (`fleeFrom`: broad off before the wind
+and away, or for the shore near if it is away from it), all sail set; over beyond 2.5 km or after 15
+minutes. The lookout makes out a monster in the sea within 1.5 km (`world.seaMonsters`: { p or
+position, kind: 'monster' }, a kraken's contacts) and she flees it.
+
+**A director's orders** (`F.captain.order(kind, arg)`, src/ship/battle.js `captainOrder`): 'flee'
+(from arg, else her enemy), 'engage' (arg: a ship), 'board' and 'ram' (arg: the ship; forced: done
+whatever the odds, a ram not given up), 'abandon', 'strike', 'wreck' ([x, z]). A movie stages the
+fight with them.
+
 **Repairs** (for a shipyard's builders: src/ship/shipDamage.js). `damageState(ship)` → { hull,
 holes, holeAt, water, sails { id: torn }, masts { id: { hits, lost } }, lines, sunk };
 `repair(ship, part, amount)` (ship or F): 'hull' (soundness back, and amount × 10 holes plugged),

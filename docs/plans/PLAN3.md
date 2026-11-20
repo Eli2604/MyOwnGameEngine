@@ -973,10 +973,14 @@ nation, hauled down when struck). test/frigateBattle.test.js. Described in
   collision between the hulls: an impulse at the point, both stove in, men thrown down, fouled);
   grapnels and boarding (a melee on his deck with ai/melee.js, cutlasses and pistols; the prize
   taken, a prize crew aboard); per-part damage and `repair(ship, part, amount)` for a shipyard.
+  Pirates (black colours, hostile to all, boarding); running aground on rocks and shores (struck,
+  holed, held there; `captain.order('wreck', [x, z])`); `flee(from)` any threat, a monster sighted;
+  a director's `captain.order(flee | board | ram | abandon | strike | wreck | engage)`.
   test/frigateTactics.test.js.
 - What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): shot holes, torn sails, fallen masts and
   a ram's stove-in planking are not drawn at sea; the launch stays drawn on her booms when it is in
-  the water; the boarders cross by being placed (no ladder or rope clip); no fire from the guns;
+  the water; the boarders cross by being placed (no ladder or rope clip); no fire from the guns; no
+  pirate outfit; aground only on her own place's voxels;
   one enemy at a time; not yet seen in the browser.
 
 ## Order

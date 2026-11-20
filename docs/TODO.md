@@ -100,7 +100,8 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   ragdolls; the launch stays drawn on her booms while it is in the water (abandoning ship: its
   stand-in bowl is drawn there too); boarders cross by being placed on his deck (no climbing clip),
   fight with the melee's boxing and judo clips holding a cutlass; prisoners stand on the victor's
-  deck; no fire from the guns' wads; a ship fights one enemy (the first her
+  deck; no fire from the guns' wads; pirates wear the navy's outfit; a ship runs aground only on her
+  own place's voxels (another place's terrain is not under her); a ship fights one enemy (the first her
   lookout saw), no squadrons; the captain does not wait for the roll or aim at the rig (dismasting
   shot); a ship at her berth fights only with her guns (no spring on her cable to turn her); not
   yet seen in the browser (no capture: the machine's memory and the shared browser).
