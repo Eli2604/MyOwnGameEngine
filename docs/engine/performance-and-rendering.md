@@ -250,8 +250,16 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   from its stalk to its tip, its midrib and veins, the ones behind darker (the pine's needles in
   pairs along their twigs); their normals bent out from the crown's middle, so a crown has a sunny
   and a shaded side; the sun through them from behind (after the shadow: only the outer leaves),
-  a little wrapped round. The bark's segments are 8-sided open tubes (16 triangles, were 40) and
-  the twigs go from 15 m (were 25 m), inside the crowns where the cards hide them.
+  a little wrapped round (both per kind: `leafLook` on render/trees.js's renderer; a pine's dense
+  crown, seen from under it, bends less). The bark's segments are 8-sided open tubes (16
+  triangles, were 40) and the twigs go from 15 m (were 25 m), inside the crowns where the cards
+  hide them. An instance's normal is taken by the inverse transpose for the library's surface (a
+  long, thin segment's normal leaned up its length and its side was textured from above). The
+  great forest's wide view (Intel UHD, the frame's every pass): 5.4 M triangles a frame on high,
+  ultra and medium before, 3.7–4.7 M now; 3.8 M on low, 2.7 M now; the draw calls as they were
+  (~560 on high, ~455 on low); the frame time within the noise of a loaded machine (100–200 ms). Its
+  first meshing gets 120 ms a frame (was 40): the smooth surface replaced the cubes after ~100 s
+  instead of ~180 s at load there.
 - **Light and the frame** (render/view.js, render/post.js): the sky dome (and a dark ground) as
   an environment map (PMREM, made again when the sky changes, at most every 2 s, always the same
   size: no compiles), the hemisphere light turned down by as much; the sun's shadow fitted round
