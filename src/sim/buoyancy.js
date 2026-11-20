@@ -1077,8 +1077,9 @@ export function stepFloats(sim, dt) {
     // its planking: burnt or blown away below the sheer it lets the water in (every half second)
     f.check = (f.check ?? 0) - dt;
     if (f.check <= 0 && f.mb) {
+      checkPlanking(w, f, f.lastCheck === undefined ? 0.5 : Math.max(0, w.time - f.lastCheck));
       f.check = 0.5;
-      checkPlanking(w, f);
+      f.lastCheck = w.time;
     }
     const env = {
       level: f.water.level,
@@ -1336,6 +1337,9 @@ export function stampFloat(w, f, force = false) {
     bounds: [[hull.x0, -0.02, -hull.B / 2], [hull.x1, hull.D + 0.02, hull.B / 2]],
     liquid: MAT.water,
     refill: pond ? { mat: MAT.water, below: f.water.level } : null,
+    // (its planking tight against the water all over on a pond, the water closing in behind it as it
+    // goes; on the sea only where there is a liquid by it: petrol spilt in it, the sea's own cells)
+    tight: pond ? 'always' : 'wet',
     // (what falls off it drifts with it; the air in its hull goes with it: sim/bodyAir.js)
     vel: { v: [b.vx ?? 0, b.vy ?? 0, b.vz ?? 0], w: [0, b.wy ?? 0, 0] },
     air: { inside: inHullEnvelope(hull) },
@@ -1354,10 +1358,10 @@ export function stampFloat(w, f, force = false) {
 
 /**
  * What is left of its planking: its mass, its shell's volume, and the holes where it is gone (below
- * the sheer); what is under the water is wet through (it does not burn: a burning boat burns down
- * to its waterline).
+ * the sheer); what is under the water is quenched and soaks (it does not burn: a burning boat burns
+ * down to its waterline). dt: the time since it was last looked at (s).
  */
-function checkPlanking(w, f) {
+function checkPlanking(w, f, dt = 0.5) {
   const mb = f.mb;
   syncBody(w, mb);
   let left = 0, ch = 0, n = 0;
@@ -1393,15 +1397,19 @@ function checkPlanking(w, f) {
     f.body.hullMass = m;
     updateMass(f.body);
   }
-  if (f.water) quenchBelow(w, f, f.water.level);
+  if (f.water) quenchBelow(w, f, f.water.level, dt);
 }
 
 /**
- * Its voxels under the water's surface: wet through, no hotter than boiling, not burning. The
- * surface where each is (on the sea its waves: it heaves with them, so what is under the still
- * level in a trough is not under the water there).
+ * Its voxels under the water's surface: no hotter than boiling, not burning, their surface wet, and
+ * soaking up water for as long as they are under it (dt s since the last look): towards 90 % of
+ * what their material holds (maxMoisture) with a tenth of its moisture time lag (liquid water
+ * soaks in faster than damp air's: wood, 36000 s, an hour: a plank that dips under a wave for a
+ * moment is wet on its face, not wet through; a hull left in the water for a day is). The surface
+ * where each is (on the sea its waves: it heaves with them, so what is under the still level in a
+ * trough is not under the water there).
  */
-function quenchBelow(w, f, level) {
+function quenchBelow(w, f, level, dt = 0.5) {
   const mb = f.mb;
   const { nx, ny, h } = w;
   const surf = f.surf;
@@ -1421,8 +1429,9 @@ function quenchBelow(w, f, level) {
     w.hrr[c] = 0;
     if (w.temp[c] > 100) w.temp[c] = 100;
     if (w.skin[c] > 100) w.skin[c] = 100;
-    const wet = (MATERIALS[m]?.maxMoisture ?? 0) * 0.9;
-    if (w.moist[c] < wet) w.moist[c] = wet;
+    const M = MATERIALS[m];
+    const wet = (M?.maxMoisture ?? 0) * 0.9;
+    if (w.moist[c] < wet) w.moist[c] += (wet - w.moist[c]) * (1 - Math.exp(-dt / (0.1 * (M?.timeLag ?? 3600))));
     w.wetSkin[c] = 1;
   }
 }
