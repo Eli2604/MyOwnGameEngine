@@ -188,6 +188,8 @@ export class CrewDrawing {
     fig.setLooks({ skin: k.skin, hair: k.hat === 'none' ? k.hair : 'none', hairColour: k.hairColour });
     fig.setOutfit({ id: 'sailor', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, kerchief: k.kerchief, hat: k.hat, skin: k.skin, barefoot: k.barefoot });
     fig.group.scale.setScalar(k.height);
+    // (no headset's microphone on a seaman)
+    for (const o of fig.headFrame?.children ?? []) if (o.geometry === A.mic || o.geometry === A.foam) o.visible = false;
     fig.group.name = `frigate:crew ${m.name}`;
     this.group.add(fig.group);
     return fig;
@@ -257,6 +259,24 @@ const MAT = {
   glow: new THREE.SpriteMaterial({ color: 0xff8a30, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
   swab: new THREE.MeshStandardMaterial({ color: 0xb8ab88, roughness: 1 }),
 };
+/** The match's glow: a soft round spot (its texture drawn once, where there is a canvas). */
+function glowMat() {
+  if (!MAT.glow.map && typeof document !== 'undefined') {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const x = c.getContext('2d');
+    const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,230,180,1)');
+    g.addColorStop(0.25, 'rgba(255,150,60,0.7)');
+    g.addColorStop(1, 'rgba(255,90,20,0)');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 64, 64);
+    MAT.glow.map = new THREE.CanvasTexture(c);
+    MAT.glow.color.set(0xffffff);
+    MAT.glow.needsUpdate = true;
+  }
+  return MAT.glow;
+}
 const unitRod = (r) => new THREE.CylinderGeometry(r, r, 1, 8).translate(0, 0.5, 0);
 /** Each kind of tool: its staff (radius), its head (geometry, material, how far along) and what it is made of. */
 const KIND = {
@@ -337,7 +357,7 @@ class Props {
         // the linstock's match, smouldering: a glowing coal and its glow
         const c = this.take('match', () => new THREE.Mesh(new THREE.SphereGeometry(0.018, 6, 4), MAT.match));
         c.position.copy(_b);
-        const s = this.take('glow', () => new THREE.Sprite(MAT.glow));
+        const s = this.take('glow', () => new THREE.Sprite(glowMat()));
         s.position.copy(_b);
         s.scale.setScalar(0.12 + 0.04 * Math.sin(time * 23) + 0.03 * Math.sin(time * 7.3));
       }
