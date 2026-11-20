@@ -1123,7 +1123,9 @@ class SailTask extends Task {
       } else this.freeze();
       const there = this.mode === 'set' ? s.set >= 0.999 && (!s.hoists || s.hoist >= 0.999) : s.set <= 0.001 && (!s.hoists || s.hoist <= 0.001);
       if (there) {
-        this.freeze();
+        // (home: the last of it taken up)
+        ship.setFraction(this.sailId, want, CREW.setRate);
+        if (s.hoists) ship.hoist(this.sailId, want, CREW.hoistRate);
         this.hauling = false;
         for (const m of this.gang) m.hauled = true;
         this.go(this.mode === 'furl' && this.square ? 'furlAloft' : 'belay');
@@ -1821,7 +1823,12 @@ class GunCrew {
       const inPath = this.Q.inPath(this.G);
       if (inPath.length && !this.force) {
         this.say(`stand clear: ${inPath.length} in the way`);
-        for (const m of inPath) if (!m.task || m.task === this.Q) m.plan = [{ k: 'go', to: this.at(m.gunRole === 'loader' ? 1.2 : -1.2, 2.2) }];
+        for (const m of inPath)
+          if ((!m.task || m.task === this.Q) && !m.clearing) {
+            m.clearing = true;
+            m.plan = [{ k: 'go', to: this.at(m.gunRole === 'loader' ? 1.2 : -1.2, 2.2) }, { k: 'do', fn: (mm) => (mm.clearing = false) }];
+            m.cur = null;
+          }
         return;
       }
       this.go('fire');
