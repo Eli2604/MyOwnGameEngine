@@ -96,7 +96,7 @@ void main() {
       float hab = p.y - g;
       float h = exp(-max(hab, 0.0) / H) * (1.0 - smoothstep(top0 * 0.5, top0, hab));
       vec3 q = p * vec3(0.08, 0.2, 0.08) + vec3(uTime * 0.03, uTime * 0.004, uTime * 0.017);
-      float n = gfN(q) * 0.65 + gfN(q * 2.7 + 5.0) * 0.35;
+      float n = gfN(q);
       tau += sig * w * h * (0.3 + 1.4 * n * n) * dt;
     }
   }
