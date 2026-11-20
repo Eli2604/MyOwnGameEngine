@@ -1094,16 +1094,36 @@ half minute to two minutes.
 **Drawing and cost**: full figures (operator/rig.js, the `sailor` outfit: a shirt plain or striped,
 knee breeches, a kerchief, a knitted cap or a tarred hat, bare calves and feet or stockings and
 shoes) for the 18 nearest within 38 m of the camera, two built a frame; the instanced low-poly
-human (render/crowdFigures.js) in their colours farther (walking, climbing, leaning back on a line
-or into a bar, down), nobody beyond 520 m. The logic: ~0.02–0.05 ms a step for 50–60 men at work
+seaman (render/crowdFigures.js, `new CrowdFigures(n, { kind: 'sailor' })`) in their colours
+farther (walking, climbing, leaning back on a line or into a bar, down), nobody beyond 520 m.
+
+The full figures are built on **the seaman's body** (operator/rig.js `loadSailorAssets`), not the
+soldier's: the same sculpt (operator/sculpt.js) polygonised without the shemagh at the neck
+(`personBare`: the shirt open, the head's neck going down into it under the kerchief) and the
+head without the headset's ear cups, the glasses and the beard (`faceBare`: his own ears, eyes in
+their sockets, id 16 in operator/shader.js with an iris and a pupil from its uv, shaven); both
+closed meshes, their occlusion worked out against the bare body. His hands are the gloved ones
+with the gloves' id drawn as skin (the geometry shared). The soldier's knife sheath on his thigh and the flash-bang on his belt
+are hidden on him (render/frigateCrew.js). Everything else (legs, kit, clips, the
+`low` set: its bare parts sculpted after the operator's) is the operator's, shared; the soldier is
+unchanged. The two bare parts cost two more sculpt jobs in the workers (~2 s in all, once, when
+the first seaman is near) and have fewer triangles than the soldier's (body and head ~137k against ~164k at
+`game`; ~12k at `low`).
+
+The stand-in seaman (`sailorFigureGeometry`, ~480 triangles against the plain figure's ~350, one
+instanced draw for all): a loose shirt with its sleeves rolled (bare forearms), knee breeches, the
+calves and the feet bare or in white stockings and black shoes (`FIG_FLAG.bare`), the kerchief in
+its own colour (the instance's `extra`), the knitted cap, his hair, or the tarred hat with its
+brim (`FIG_FLAG.brim`). Its colours are the full figure's (the shirt sRGB as its shader takes it;
+the breeches, the kerchief, the cap linear as setOutfit's materials have them), a striped shirt
+the mix of its cloth and stripe as it reads from afar, each shirt a shade washed or not. The logic: ~0.02–0.05 ms a step for 50–60 men at work
 in node (test bound 0.5 ms), the worst step under 1 ms.
 
-**Not yet** ([docs/TODO.md](../TODO.md#known-shortfalls)): the sailors wear the soldier base mesh's
-sculpted ear defenders, eye protection and camo neck scarf under their outfit (a sailor variant of
-the sculpted body is needed); the sailing master's demonstration does not go through the crew; no
-sound of the capstan's pawls, a chanty or the fiddle; some feet twist in the capstan's gait and the
-long staves are placed between the hands, not parented to a hand bone; the far stand-ins are crude
-blocks; the guns' muzzle flash and the drawn splashes of their shot are not visible.
+**Not yet** ([docs/TODO.md](../TODO.md#known-shortfalls)): the sailing master's demonstration
+does not go through the crew; no sound of the capstan's pawls, a chanty or the fiddle; some feet
+twist in the capstan's gait and the long staves are placed between the hands, not parented to a
+hand bone; the guns' muzzle flash and the drawn splashes of their shot are not visible; the boats'
+crews are still the soldier's body.
 
 Tests: test/frigateCrew.test.js (the ways reach every deck; the aloft routes; a sail set by
 topmen on the yard and a gang whose haul alone moves it, furled back; a gang that stops stops the

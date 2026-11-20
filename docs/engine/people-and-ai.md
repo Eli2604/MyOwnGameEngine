@@ -51,8 +51,14 @@ kendo, swim, jump, parkour, magic, cloak, equipment), each of nodes.
 - **Seeing and editing it** (`editor/skillTree.js`): the tree as it grows from the man in its middle
   (his archetype, how experienced it makes him, its points). Round him are the disciplines, each
   with an arc for how far into it he is.
-  - Click a discipline: it opens, the others close up, and its nodes fan out by tier, each joined
-    to what it needs.
+  - Click a discipline: it opens beside the middle, the others close up round the side its nodes
+    leave free, and its nodes fan out in rows by tier (a tier with more than its row holds takes the
+    next row out), each joined to what it needs.
+  - However many disciplines and nodes are added in the Rig (ai/customAnims.js: a new discipline,
+    the Ship clips placed in one), nothing sits on anything else: the ring is spaced for however
+    many there are and grows outward, a last pass pushes apart what still touches (labels counted),
+    and the drawing's frame (`layoutTree(...).view`) grows past its square to take it all in. Node
+    labels wrap to two lines; the discs are solid, so no line shows through one.
   - Click a node to learn it or forget it (and what needs it). Hovering one plays its first act on
     the figure.
   - It is in the rig's **Skills** tab (`?tab=skills`), with **Deployed as** (the archetype: its

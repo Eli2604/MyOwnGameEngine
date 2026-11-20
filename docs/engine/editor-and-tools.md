@@ -438,7 +438,8 @@ Rex the dog, a Jeep: `AGENT_PRESETS`) are a start.
 **The skill tree and the animations** open full size in overlays docked down the left of the view
 (rig/overlays.js `openSkillsOverlay`, `openAnimsOverlay`; ui/overlay.js `openOverlay({ dock: 'left' })`:
 no dimming, the view keeps the mouse, ✕ or Esc closes it), the view moved over so the figure stays
-live beside them (rig/stage.js: the camera's view offset). In the tree a click on a skill learns or
+live beside them (rig/stage.js: the camera's view offset). The overlay's panel is opaque and the
+Rig's side panel is hidden while one is open (nothing of it shows through or round the overlay). In the tree a click on a skill learns or
 forgets it and the figure plays its first act; a summary heads it. The animations are cards in
 groups (`animationGroups`: moving, weapons, close combat, blades and bows, ropes, water,
 vehicles…); a click plays one on the figure. A clip his kind, skills or gear rule out is greyed,

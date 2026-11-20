@@ -85,14 +85,15 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   the tests).
 - The frigate's crew (src/ship/crew.js, render/frigateCrew.js,
   [vehicles.md](engine/vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)):
-  - the sailors still wear the soldier base mesh's sculpted ear defenders, eye protection and camo
-    neck scarf (this needs a sailor variant of the sculpted body; see *Archetypes* under PLAN1 above);
   - the sailing master's demo (src/ship/frigatePilot.js) drives the sails and the anchor directly,
     without the crew acting it out: its orders should go through `crew.order`;
   - no sound of the capstan's pawls, a chanty or the fiddle;
   - some feet twist in the capstan's gait; the long staves (sponge, rammer, linstock, handspike, the
     bars) are placed between the hands, not parented to a hand bone;
-  - the far crew's stand-ins are crude blocks;
+  - the rowing boats' crews (render/boatCrew.js) are still the soldier's body (ear defenders,
+    glasses, scarf): the seaman's (operator/rig.js `loadSailorAssets`) is only the frigate's;
+  - the seaman's body is sculpted from the soldier's held-rifle pose: his hands keep the gloves'
+    shape (drawn as skin) and his boots stay under the outfit's bare feet or shoes;
   - the guns' muzzle flash and the drawn splashes of their shot (a broadside's falls 300–560 m out
     are recorded) are not visible.
 - Open boats (src/sim/buoyancy.js): at 20 m/s the hull spray breaks ~80% of crests at full height
