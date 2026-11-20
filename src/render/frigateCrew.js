@@ -313,6 +313,8 @@ const POINT = {
   wad: [new THREE.CylinderGeometry(0.068, 0.068, 0.06, 10).rotateX(Math.PI / 2), 'rope'],
   horn: [new THREE.ConeGeometry(0.04, 0.25, 8).rotateZ(Math.PI / 2), 'horn'],
   coil: [new THREE.TorusGeometry(0.3, 0.05, 6, 16).rotateX(Math.PI / 2), 'rope'],
+  // (boarders' cutlasses: src/ship/tactics.js; a curved blade's straight stand-in, up from the hand)
+  cutlass: [new THREE.BoxGeometry(0.035, 0.72, 0.008).translate(0, 0.38, 0), 'iron'],
 };
 
 /** The tools in use this frame, from pools by kind (meshes kept, shown or hidden). */

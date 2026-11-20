@@ -86,6 +86,40 @@ const TREE_HEAD = 'uniform float uTime, uWindStr, uHt, uLeafScale, uRain;\nunifo
 // height, and its leaf cards' scale, in place of the one tree's uniforms)
 const BATCH_HEAD = 'uniform float uTime, uWindStr, uRain;\nuniform vec2 uWindDir;\nattribute vec4 aTree;\nattribute float aLeafS;\n' + PUSH_HEAD;
 const BATCH_LOCALS = 'vec3 uBase = aTree.xyz;\nfloat uHt = aTree.w;\nfloat uLeafScale = aLeafS;\n';
+// a bark segment's taper (the unit cylinder's radius at its top against its foot's). Batched, per
+// instance (aLeafS carries it on the bark): down to the radius of the segment that carries on from
+// its top, so a wider segment no longer ends in a step round a narrower one. The unit segment is
+// 0.82 at its top (the shadow, drawn without this, and a tree drawn on its own, falling, as before):
+// batched, it is scaled from that to the instance's taper
+const BARK_TAPER = (batched) => (batched ? 'transformed.xz *= mix(1.0, aLeafS / 0.82, clamp(position.y, 0.0, 1.0));\n' : '');
+
+/** The bark's unit segment: an open tube of `sides`, its foot at 0 (radius 1), its top at 1 (0.82; batched: the shader's taper). */
+export function barkGeometry(sides) {
+  return new THREE.CylinderGeometry(0.82, 1, 1, sides, 1, true).translate(0, 0.5, 0);
+}
+
+/**
+ * Each segment's taper: the radius of the segment carrying on from its top (the widest of those
+ * starting there and going on roughly its way) against its own; a tip 0.55. Within [0.3, 1].
+ */
+export function segTapers(segs, h) {
+  const out = new Float32Array(segs.length);
+  segs.forEach((s, k) => {
+    const dx = s.b[0] - s.a[0], dy = s.b[1] - s.a[1], dz = s.b[2] - s.a[2];
+    const len = Math.hypot(dx, dy, dz) || 1;
+    const r = Math.max(s.r, 0.008);
+    const near = Math.max(r, h);
+    let best = 0;
+    for (const c of segs) {
+      if (c === s || Math.hypot(c.a[0] - s.b[0], c.a[1] - s.b[1], c.a[2] - s.b[2]) > near) continue;
+      const ex = c.b[0] - c.a[0], ey = c.b[1] - c.a[1], ez = c.b[2] - c.a[2];
+      if ((ex * dx + ey * dy + ez * dz) / ((Math.hypot(ex, ey, ez) || 1) * len) < 0.6) continue;
+      best = Math.max(best, c.r);
+    }
+    out[k] = best > 0 ? Math.min(1, Math.max(0.3, best / r)) : 0.55;
+  });
+  return out;
+}
 
 // each kind's bark in the material library (render/pbr.js): the oak's deep furrows, the willow's
 // greyer and finer, the pine's scaly plates
@@ -132,13 +166,13 @@ function barkMaterial(species, U, batched) {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nvarying float vTreeUp;')
-      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + TREE_WIND_GLSL(false) + '\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;');
+      .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + BARK_TAPER(batched) + TREE_WIND_GLSL(false) +'\nvTreeUp = (instanceMatrix * vec4(transformed, 1.0)).y - uBase.y;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vTreeUp;')
       .replace('#include <color_fragment>', BARK_SIM_GLSL)
       .replace('#include <emissivemap_fragment>', BARK_EMBER_GLSL);
   };
-  bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v1' : 'bark-pbr-v1');
+  bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v2' : 'bark-pbr-v2');
   return bark;
 }
 
@@ -616,8 +650,10 @@ export class TreeRenderer {
     });
     // --- bark: one instanced, tapered unit cylinder per segment
     // (8 sides, open: its ends are inside the next segment or among the leaves; the caps and 10 sides
-    // were 40 triangles a segment, 1.3 M for the great forest's bark in view and its shadow again)
-    const geo = (this.segGeo ??= new THREE.CylinderGeometry(0.82, 1, 1, 8, 1, true).translate(0, 0.5, 0));
+    // were 40 triangles a segment, 1.3 M for the great forest's bark in view and its shadow again.
+    // Close by, the batch draws 16: TreeBatch.lodSides. The taper is the shader's: BARK_TAPER)
+    const geo = (this.segGeo ??= barkGeometry(8));
+    const taper = segTapers(t.segs, h);
     // the tree in the wind (TREE_WIND_GLSL): its foot and height; its leaf cards' scale (far off)
     let foot = t.segs[0]?.a ?? [0, 0, 0];
     let top = foot[1] + 1;
@@ -667,7 +703,7 @@ export class TreeRenderer {
     for (const i of wood) w.flags[i] |= F_HIDDEN;
     for (const i of leaves) w.flags[i] |= F_HIDDEN;
     // (phase: the trees shaded each on its own beat, not all in the same frame)
-    const it = { t, segMesh, leafMesh, segVox, leaves, cards, meshes: [segMesh, leafMesh], tick: -1, n, TU, foot, rmin: 0, geo, bark, phase: hash(t.owner ?? this.items.length, 3, 5), leafS: 1, dirty: true };
+    const it = { t, segMesh, leafMesh, segVox, leaves, cards, meshes: [segMesh, leafMesh], tick: -1, n, TU, foot, rmin: 0, geo, bark, taper, phase: hash(t.owner ?? this.items.length, 3, 5), leafS: 1, dirty: true };
     this.shade(it);
     return it;
   }
@@ -1116,7 +1152,10 @@ export class TreeRenderer {
       if (it.grass) this.shadeLeaves(it);
       else this.shade(it);
     }
-    for (const b of this.batches ?? []) b.sync(this.castShadows !== false);
+    for (const b of this.batches ?? []) {
+      b.sync(this.castShadows !== false);
+      b.lodSides(cam, this.roundBark !== false);
+    }
   }
 }
 
@@ -1132,6 +1171,8 @@ export function leafShare(d) {
 
 /** The size of the cells (m) the trees standing in one are drawn together in. */
 export const TREE_BATCH_CELL = 64;
+/** Within this (m) of a batch's bounds its bark is drawn round (16 sides). */
+export const BARK_ROUND_M = 8;
 
 /** The trees of a renderer in batches: by their kind and the cell (TREE_BATCH_CELL) their foot is in. */
 function batchTrees(R, items) {
@@ -1192,6 +1233,27 @@ export class TreeBatch {
     this.stale = true;
   }
 
+  /**
+   * Close by (the camera within BARK_ROUND_M of the batch's bounds) its bark is drawn with 16 sides,
+   * round, instead of 8 (a trunk's silhouette was an octagon close up); the same instances, the
+   * same draw. Off on the low qualities (render/view.js setQuality: `trees.roundBark`).
+   */
+  lodSides(cam, on) {
+    const S = this.bark.boundingSphere;
+    const hi = on && !!cam && Math.hypot(cam[0] - S.center.x, cam[1] - S.center.y, cam[2] - S.center.z) - S.radius < BARK_ROUND_M;
+    if (hi === !!this.barkHiOn) return;
+    this.barkHiOn = hi;
+    if (hi && !this.barkHiGeo) {
+      const lo = this.bark.geometry;
+      const g = barkGeometry(16);
+      g.setAttribute('aTree', lo.attributes.aTree);
+      g.setAttribute('aLeafS', lo.attributes.aLeafS);
+      this.barkLoGeo = lo;
+      this.barkHiGeo = g;
+    }
+    if (this.barkHiGeo) this.bark.geometry = hi ? this.barkHiGeo : this.barkLoGeo;
+  }
+
   /** A tree no longer drawn with these (fallen). */
   remove(it) {
     this.members = this.members.filter((m) => m !== it);
@@ -1229,7 +1291,7 @@ export class TreeBatch {
         const cnt = j ? src.count : src.instanceMatrix.count;
         const sm = src.instanceMatrix.array;
         const sc = src.instanceColor.array;
-        const fx = it.foot[0], fy = it.foot[1], fz = it.foot[2], ht = it.TU.uHt.value, ls = it.leafS ?? 1;
+        const fx = it.foot[0], fy = it.foot[1], fz = it.foot[2], ht = it.TU.uHt.value, ls0 = it.leafS ?? 1, tap = it.taper;
         // (written only where it differs: a tree shaded again as it was uploads nothing)
         for (let k = 0; k < cnt; k++, n++) {
           const a = n * 16, b = k * 16;
@@ -1244,6 +1306,8 @@ export class TreeBatch {
               ch = true;
             }
           const t = n * 4;
+          // (the leaves: their cards' scale; the bark: each segment's taper)
+          const ls = j ? ls0 : Math.fround(tap?.[k] ?? 0.82);
           if (T[t] !== fx || T[t + 1] !== fy || T[t + 2] !== fz || T[t + 3] !== ht || S[n] !== ls) {
             T[t] = fx;
             T[t + 1] = fy;
@@ -1268,6 +1332,10 @@ export class TreeBatch {
   }
 
   dispose(group) {
+    if (this.barkHiGeo) {
+      this.bark.geometry = this.barkLoGeo;
+      this.barkHiGeo.dispose();
+    }
     for (const m of [this.bark, this.leaf]) {
       group.remove(m);
       m.geometry.dispose();

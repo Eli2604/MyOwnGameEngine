@@ -245,21 +245,25 @@ Surf surf(vec2 uv) {
   float ridge = smoothstep(0.02, 0.3, v.x);
   // broken across: shallower cracks between the blocks of a ridge
   vec3 c = vor(p * vec2(9.0, 7.0) + 0.5, vec2(9.0, 7.0), 0.8);
-  float crk = (1.0 - smoothstep(0.0, 0.06, c.x)) * 0.6;
+  float crk = (1.0 - smoothstep(0.0, 0.1, c.x)) * 0.5;
   float cork = fbm(uv, vec2(60.0, 30.0), 4);
   float fine = vn(uv * vec2(260.0, 130.0), vec2(260.0, 130.0));
   Surf s;
-  s.h = 0.08 + 0.72 * ridge * (0.85 + 0.15 * v.y) - 0.3 * crk * ridge + 0.14 * cork + 0.06 * fine;
-  vec3 a = uBase * (0.55 + 0.6 * v.y * 0.5 + 0.5 * cork) * (0.9 + 0.2 * fine);
-  // (the ridges' tops weathered greyer, the fissures dark and warm)
-  a = mix(a, vec3(dot(a, vec3(0.33))) * vec3(1.05, 1.02, 0.96) * 1.25, smoothstep(0.55, 0.9, s.h) * 0.45);
-  a = mix(a, vec3(0.045, 0.03, 0.02), fis * 0.85);
+  s.h = 0.08 + 0.72 * ridge * (0.85 + 0.15 * v.y) - 0.12 * crk * ridge + 0.14 * cork + 0.06 * fine;
+  vec3 a = uBase * (0.62 + 0.25 * v.y + 0.45 * cork) * (0.9 + 0.2 * fine);
+  // (the ridges' tops weathered greyer and paler, the fissures dark and warm: narrow, as an oak's
+  // are, so the bark reads as its ridges lit and not as a dark mass)
+  a = mix(a, vec3(dot(a, vec3(0.33))) * vec3(1.05, 1.02, 0.96) * 1.3, smoothstep(0.5, 0.9, s.h) * 0.5);
+  float fis2 = 1.0 - smoothstep(0.0, 0.09, v.x);
+  a = mix(a, uBase * vec3(0.22, 0.2, 0.18), fis2 * 0.85);
+  a *= 1.0 - 0.1 * crk * ridge;
   float alg = smoothstep(0.6, 0.8, fbm(uv + 9.0, vec2(5.0), 4));
-  a = mix(a, vec3(0.07, 0.09, 0.035), alg * 0.45 * ridge);
-  vec3 l = vor(uv * 40.0, vec2(40.0), 1.0);
-  float lichen = step(0.9, l.y) * (1.0 - smoothstep(0.2, 0.45, l.z)) * ridge;
-  s.a = mix(a, vec3(0.42, 0.45, 0.36), lichen * 0.6);
-  s.r = mix(0.9, 0.98, fis);
+  a = mix(a, vec3(0.07, 0.09, 0.035), alg * 0.35 * ridge);
+  // lichen: soft grey-green crusts over the ridges in patches (were bright dots, read as noise)
+  float lp = fbm(uv + 17.0, vec2(6.0, 3.0), 4) + 0.12 * (fine - 0.5);
+  float lichen = smoothstep(0.6, 0.7, lp) * ridge;
+  s.a = mix(a, a * vec3(1.3, 1.42, 1.18) + vec3(0.02, 0.025, 0.015), lichen * 0.55);
+  s.r = mix(0.88, 0.97, fis2);
   s.m = 0.0;
   return s;
 }
@@ -460,14 +464,15 @@ Surf surf(vec2 uv) {
   return s;
 }
 #elif LAYER == 19
-// glass: smooth, smudged
+// glass: smooth, smudged; seen from outside dark, and a mirror of the sky (part metallic: its
+// reflection as strong as a pane's at a glance, tinted; it was a white diffuse surface, a blob)
 Surf surf(vec2 uv) {
   Surf s;
   float sm = smoothstep(0.55, 0.85, fbm(uv, vec2(4.0), 5));
   s.a = uBase * (1.0 - 0.1 * sm);
   s.h = 0.5;
-  s.r = 0.03 + 0.3 * sm;
-  s.m = 0.0;
+  s.r = 0.03 + 0.25 * sm;
+  s.m = 0.6 - 0.2 * sm;
   return s;
 }
 #elif LAYER == 20
@@ -806,6 +811,68 @@ Surf surf(vec2 uv) {
   s.a = mix(s.a, vec3(0.25, 0.14, 0.07), scale * 0.9);
   s.h = 0.1 + 0.25 * big + 0.55 * nd + 0.3 * scale;
   s.r = 0.9 - 0.15 * nd;
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 37
+// asphalt: dark binder round the grey and pale stones of its aggregate, hairline cracks in a
+// sparse network, patched repairs (fresher, darker rectangles), oil stains. (The wear where the
+// wheels run and the large-scale tone: the shader's variation, render/pbr.js pbrMacroVary)
+Surf surf(vec2 uv) {
+  vec3 st = vor(uv * 140.0, vec2(140.0), 1.0);
+  float stone = smoothstep(0.05, 0.16, st.x);
+  float tone = st.y;
+  float f1 = fbm(uv, vec2(6.0), 5), f2 = fbm(uv, vec2(60.0), 3);
+  vec2 w = vec2(fbm(uv + 3.0, vec2(5.0), 3), fbm(uv + 7.0, vec2(5.0), 3)) - 0.5;
+  vec3 cr = vor((uv + w * 0.08) * 5.0, vec2(5.0), 0.9);
+  float crack = (1.0 - smoothstep(0.0, 0.01, cr.x)) * smoothstep(0.5, 0.7, fbm(uv + 11.0, vec2(3.0), 3));
+  vec2 pq = uv * 2.0, pid = mod(floor(pq), vec2(2.0)), pf = fract(pq);
+  vec2 pr = 0.1 + 0.25 * h22(pid + uSeed);
+  float hasP = step(0.7, h12(pid * 1.7 + uSeed * 3.0));
+  float rep = hasP * step(pr.x, pf.x) * step(pf.x, 1.0 - pr.y) * step(pr.y, pf.y) * step(pf.y, 0.95 - pr.x);
+  float oil = smoothstep(0.64, 0.8, fbm(uv + 21.0, vec2(4.0), 4)) * (1.0 - rep);
+  Surf s;
+  s.h = 0.35 + 0.4 * stone * (0.6 + 0.4 * tone) + 0.1 * f2 - 0.3 * crack;
+  vec3 binder = uBase * 0.5 * (0.85 + 0.3 * f1);
+  vec3 agg = uBase * (0.8 + 0.9 * tone) * mix(vec3(1.0), vec3(1.08, 1.04, 0.98), step(0.75, tone));
+  vec3 a = mix(binder, agg, stone * 0.7);
+  a *= 0.88 + 0.24 * f1;
+  a = mix(a, a * 0.6, rep);
+  a = mix(a, a * vec3(0.55, 0.52, 0.5), oil * 0.7);
+  a = mix(a, uBase * 0.08, crack * 0.9);
+  s.a = a;
+  s.r = clamp(0.9 - 0.1 * stone - 0.3 * oil + 0.04 * rep, 0.4, 1.0);
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 38
+// paving: square concrete slabs (0.5 m) in a grid, narrow joints with grit in them, each slab its
+// own tone, chipped at its edges, one now and then cracked across; spots of old gum, stains
+Surf surf(vec2 uv) {
+  vec2 q = uv * 4.0, id = mod(floor(q), vec2(4.0)), f = fract(q);
+  float rnd = h12(id + uSeed);
+  float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y)) * 0.5;
+  float chip = fbm(uv, vec2(40.0), 3);
+  float slab = smoothstep(0.004, 0.009, e - (chip - 0.5) * 0.006);
+  float bev = smoothstep(0.0, 0.02, e);
+  float grain = fbm(uv + rnd * 5.0, vec2(90.0), 3);
+  vec3 pv = vor(uv * 160.0, vec2(160.0), 1.0);
+  float pore = step(0.85, pv.y) * (1.0 - smoothstep(0.1, 0.25, pv.z));
+  vec2 cd = normalize(vec2(1.0, rnd * 3.0 - 1.5));
+  float crk = step(0.88, rnd) * (1.0 - smoothstep(0.0, 0.004, abs(dot(f - 0.5, vec2(-cd.y, cd.x)) * 0.5 + (chip - 0.5) * 0.012)));
+  vec2 gq = uv * 60.0;
+  float gum = step(0.94, h12(mod(floor(gq), vec2(60.0)) + 3.1)) * (1.0 - smoothstep(0.15, 0.4, length(fract(gq) - 0.5)));
+  float stain = smoothstep(0.62, 0.8, fbm(uv + 13.0, vec2(5.0), 4));
+  Surf s;
+  s.h = slab * (0.6 + 0.15 * bev + 0.1 * grain) + (1.0 - slab) * 0.1 - 0.3 * pore * slab - 0.3 * crk;
+  vec3 a = uBase * (0.86 + 0.24 * rnd) * (0.92 + 0.16 * grain) * (1.0 - 0.35 * pore);
+  a = mix(a, a * vec3(0.7, 0.68, 0.64), stain * 0.6);
+  a = mix(a, uBase * 0.4, gum * 0.8);
+  vec3 joint = uBase * 0.22 * (0.8 + 0.4 * chip);
+  a = mix(joint, a, slab);
+  a *= 1.0 - 0.7 * crk;
+  s.a = a;
+  s.r = mix(0.95, 0.8 + 0.1 * grain, slab) - 0.2 * gum;
   s.m = 0.0;
   return s;
 }

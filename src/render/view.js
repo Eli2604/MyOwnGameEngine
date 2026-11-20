@@ -27,6 +27,7 @@ import { LitterRenderer } from './litter.js';
 import { RainPuddleRenderer } from './rainPuddles.js';
 import { updateClouds } from './clouds.js';
 import { FogBankRenderer, fogAt } from './weatherZones.js';
+import { voxelDecals } from './decals.js';
 import { LampRenderer } from './lamps.js';
 import { LaserRenderer } from './laser.js';
 import { CatapultRenderer } from './catapult.js';
@@ -55,6 +56,7 @@ import { DragonRenderer } from './dragon.js';
 import { DogRenderer } from './dogs.js';
 import { SeaLifeRenderer } from './seaLife.js';
 import { CetaceanRenderer } from './cetaceans.js';
+import { KrakenRenderer } from './kraken.js';
 import { AnimalRenderer } from './animals.js';
 import { WireRenderer } from './wire.js';
 import { LooseRenderer } from './loose.js';
@@ -86,6 +88,8 @@ const SKY_GREY = new THREE.Color(0x8d939a);
 const SKY_FOG = new THREE.Color(0xb9bec2);
 const SKY_STORM = new THREE.Color(0x3b434c);
 const MOON_LIGHT = new THREE.Color(0xa9bde8);
+// a fire's light at its own size (its spread) at most this × the daylight (render/view.js updateFireLight)
+export const FIRE_NEAR = 1.5;
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -291,6 +295,7 @@ export class View {
     this.animals = new AnimalRenderer(this.root); // cats, squirrels, rabbits, mice in fur, snakes in scales, birds in feathers: their gaits and acts (render/animals.js)
     this.seaLife = new SeaLifeRenderer(this.root); // sharks, fish schools, octopuses, jellyfish, crabs, rays; kelp, seagrass, coral (render/seaLife.js)
     this.cetaceans = new CetaceanRenderer(this.root); // dolphins and whales, their splashes, blows and rings (render/cetaceans.js)
+    this.kraken = new KrakenRenderer(this.root); // the kraken: its body, its arms, its suckers (render/kraken.js)
     this.wire = new WireRenderer(this.root); // wire on the walls' tops (render/wire.js)
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
     this.furnitureR = new FurnitureRenderer(this.root); // the furniture as bodies (sim/furniture.js)
@@ -463,6 +468,11 @@ export class View {
     this.props.sunLight = this.sun; // stained glass: where its light falls, and how bright
     this.props.sunDir = new THREE.Vector3(...this.lightDir(this.weatherNow)).normalize();
     this.props.setWorld(world);
+    // a world of voxel buildings without the village's drawn ones (the city): its decals read from
+    // its voxels, the windows' sills, the walls' tops (render/decals.js voxelDecals)
+    this.voxelDecals?.dispose();
+    this.voxelDecals = null;
+    if (!this.props.decals && world.city) this.voxelDecals = voxelDecals(world, this.props.sunDir ? [this.props.sunDir.x, this.props.sunDir.z] : null);
     this.webs.setWorld(world);
     this.climbWorld = world;
     this.litter.setWorld(world);
@@ -923,6 +933,15 @@ export class View {
     // underground / indoors: a big fire lights the space up strongly, but not white (a blast's
     // fireball and the flames it starts would otherwise wash the whole place out)
     else this.fireLight.intensity = Math.min(this.fireLight.intensity, 14 * flick);
+    // close by: the light is a point at the flames' middle, and the surfaces round a small fire
+    // are within a metre of it, where its 1/d^1.6 is many times the daylight: a few hot voxels (a
+    // charred trunk glowing) washed the trunk and the ground round it, and the view, out white.
+    // At the fire's own size (its spread, a cell) the light it gives is held to FIRE_NEAR × the
+    // daylight's (by night the dark's floor of it): a burning patch is lit orange by itself, a big
+    // fire still lights its surroundings as before
+    const near = Math.max(1.5, spread + ah);
+    const day = Math.max(0.6, this.sun.intensity, 2.4 * (1 - (this.dayF ?? 1)));
+    this.fireLight.intensity = Math.min(this.fireLight.intensity, FIRE_NEAR * day * near ** 1.6 * flick);
   }
 
   /**
@@ -982,6 +1001,8 @@ export class View {
     this.preset = P;
     // the grass's fine blades (render/grassFur.js): thinner a level down, none at the lowest two
     this.trees?.setGrassDetail?.((this.grassUser ?? 1) * P.grass);
+    // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
+    if (this.trees) this.trees.roundBark = P.roundBark !== false;
     // the textures (render/pbr.js: baked again only for another size), the world's surface
     setPBRQuality(P);
     if (this.pbrMs !== undefined) bakePBR(this.renderer, P.tex).catch((e) => console.warn('pbr bake failed', e));
@@ -1085,7 +1106,7 @@ export class View {
       if (!lit(o)) L.push(o);
       else for (const c of o.children) add(c);
     };
-    for (const r of [this.animals, this.doors, this.litter, this.blood, this.markers, this.groundMarks, this.flowersR, this.debris, this.furnitureR, this.windowsR, this.seaLife, this.cetaceans, this.sandR, this.shards, this.webs])
+    for (const r of [this.animals, this.doors, this.litter, this.blood, this.markers, this.groundMarks, this.flowersR, this.debris, this.furnitureR, this.windowsR, this.seaLife, this.cetaceans, this.kraken, this.sandR, this.shards, this.webs])
       for (const k of ['group', 'mesh', 'points', 'root']) if (r?.[k]?.isObject3D) add(r[k]);
     return L;
   }
@@ -1152,7 +1173,8 @@ export class View {
       this.fogBanks.update(this.time ?? 0, this.renderer?.domElement?.height ?? 800, this.scene.fog?.color);
       const eye = this.root.worldToLocal((this._eyeV ??= new THREE.Vector3()).copy(this.camera.position));
       const f = fogAt(this.world, sim.weather, [eye.x, eye.y, eye.z]);
-      if (this.scene.fog && !(this.spaceT > 0.02)) this.scene.fog.density = f == null ? this.fogBase : f > 0 ? (f * 3.5) / this.diag : 0.02 / this.diag;
+      // (drawn as a volume, the bank closes round the eye by itself: render/weatherZones.js GroundFogPass)
+      if (this.scene.fog && !(this.spaceT > 0.02)) this.scene.fog.density = f == null || this.groundFogOn ? this.fogBase : f > 0 ? (f * 3.5) / this.diag : 0.02 / this.diag;
     }
     this.lightning(dt);
     // underground the torches and the lamp cast the shadows; the whole voxel world going into
@@ -1190,6 +1212,11 @@ export class View {
       const wv = seaWind(sim.weather, 3);
       this.cetaceans.update(this.world, this.time, dt, this.camera.position, { scale: this.pointScale(), sun: { color: this.sun.color, intensity: this.sun.intensity }, amb: (this._cetAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), wind: [wv[0], wv[2]] });
     }
+    if (this.world?.krakens?.length || this.kraken.items.size) {
+      // (the kraken; the swell over it on the sea; at night its points of light)
+      this.kraken.update(this.world, this.time, dt, this.camera.position, { night: Math.max(0, Math.min(1, 1 - this.sun.intensity / 0.8)) });
+      if (this.sea) this.ocean.setSwells(this.kraken.swells(this.world));
+    }
     // (the sea's spray, and the boats' own on a lake or a river: sim/hullSpray.js)
     if (this.sea || this.world?.floats?.length) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), scale: this.pointScale(), lens: !this.controls.enabled && !this.cinema?.active });
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
@@ -1213,6 +1240,7 @@ export class View {
     this.helis.update(this.time, dt);
     this.tankFx.update(dt);
     this.props.update(dt);
+    this.voxelDecals?.update(dt);
     this.webs.update(dt, this.light ?? 1);
     this.climbRocks.update(this.climbWorld);
     this.litter.update();
@@ -1255,6 +1283,13 @@ export class View {
     this.fitShadows();
     // the water's mirror drawn, the copy of the scene behind it armed (render/waterMirror.js)
     this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
+    // the weather zones' fog banks: a volume in the post-processing, else the points
+    if (this.world?.weatherZones?.length) {
+      const viaPost = !useVolume && !!this.preset.post;
+      if (viaPost) this.ensureComposer();
+      this.camera.updateMatrixWorld();
+      this.groundFogOn = this.fogBanks.updatePass(this.post?.groundFog, viaPost, this.camera, this.root, this.time ?? 0, this.scene.fog?.color, this.preset.fogSteps ?? 12);
+    } else if (this.post) this.post.groundFog.enabled = this.groundFogOn = false;
     if (useVolume) {
       this.volume.showSteam = this.smoke.showSteam;
       this.volume.density = this.smoke.density;

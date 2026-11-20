@@ -11,6 +11,8 @@ import { Pilot } from './frigatePilot.js';
 import { shipToWorld } from './hullDynamics.js';
 import { hullStruck } from './shipDamage.js';
 import { stepBattle, shotThroughRigs } from './battle.js';
+import { stepLinks, stepCollisions, stepBoarding, placeFighters, endBoarding, stepAbandon, stepGrounding } from './tactics.js';
+import { captainOrder } from './battle.js';
 
 /**
  * The frigate in the simulation's world (src/ship/frigateSim.js): every 'frigate' prop
@@ -55,8 +57,16 @@ export function stepFrigates(sim, dt) {
   const W = sim.weather ?? {};
   const spec = w.sea ? seaWaves(w, W) : null;
   const t = w.waveTime ? w.waveTime() : w.time ?? 0;
+  // (ropes between ships, a stem fouled in a side: their pull this step, src/ship/tactics.js)
+  for (const F of w.frigates) F.ship.extra = [];
+  if (w.shipLinks?.length) stepLinks(w);
   for (const F of w.frigates) {
     const ship = F.ship;
+    // (gone down: she lies where she sank, nothing more to step; her men in the water still swim)
+    if (F.wreck) {
+      if (F.abandoned) stepAbandon(sim, F, dt);
+      continue;
+    }
     // her crew at their work first (src/ship/crew.js: what they haul, push and fire moves her controls)
     F.crew?.step(dt);
     ship.step(dt, {
@@ -72,6 +82,8 @@ export function stepFrigates(sim, dt) {
     if (F.body) moveDecks(w, F);
     if (F.riders) moveRiders(F);
     if (F.mode === 'warping') warp(sim, F);
+    // (her keel on the rocks or the shore: src/ship/tactics.js)
+    if (F.mode !== 'berth') stepGrounding(sim, F);
     if (F.demo) stepDemo(sim, F, dt);
     else if (F.voyage && !F.struck) F.voyage.step(dt);
     // the sea battle: her lookout, her captain, her damage (src/ship/battle.js, src/ship/shipDamage.js)
@@ -87,6 +99,21 @@ export function stepFrigates(sim, dt) {
     }
     F.seen = ship.fxId;
   }
+  // between ships: her stem in his side (a ram), the fights on their decks (src/ship/tactics.js)
+  if (w.frigates.length > 1) stepCollisions(sim);
+  for (const B of [...(w.boardings ?? [])]) {
+    stepBoarding(sim, B, dt);
+    placeFighters(B);
+    if (B.state !== 'fighting') {
+      endBoarding(sim, B);
+      if (B.state === 'taken') {
+        if (B.def.battle) B.def.battle.state = 'struck';
+        (w.prizes ??= []).push(B);
+      }
+    }
+  }
+  // (a prize's crew and her prisoners: where they stand)
+  for (const B of w.prizes ?? []) placeFighters(B);
 }
 
 /** A ship for a frigate prop: at its place, held to its voxels. */
@@ -102,6 +129,8 @@ export function addFrigate(sim, pr, opts = {}) {
   F.ownerHome = F.owner;
   F.off = [0, 0, 0];
   F.floor = (x, z) => floorAt(w, x, z, F.level, F.owner);
+  // (the bed she can strike: real voxels only, src/ship/tactics.js stepGrounding)
+  F.bedAt = (x, z) => floorAt(w, x, z, F.level, F.owner, 30, true);
   F.hooks = worldHooks(sim, F);
   pr.ship = ship;
   // her flag (src/ship/nations.js: ships of different flags fight when they meet, src/ship/battle.js)
@@ -127,6 +156,8 @@ export function addFrigate(sim, pr, opts = {}) {
   }
   // (the app's way to start the sailing master's turn round the bay: ui/frigateOrders.js)
   F.startDemo = (o) => sailDemo(sim, F, o);
+  // (a director's orders to her captain: src/ship/battle.js captainOrder)
+  F.captain = { order: (kind, arg) => captainOrder(sim, F, kind, arg) };
   (w.frigates ??= []).push(F);
   return F;
 }
@@ -141,7 +172,7 @@ export function seaward(F, ship) {
 }
 
 /** The sea bed's height at (x, z): the first voxel down from the sea's level (not her own); off the grid, deep water. */
-export function floorAt(w, x, z, level, own = -99, deep = 30) {
+export function floorAt(w, x, z, level, own = -99, deep = 30, bedOnly = false) {
   const h = w.h;
   const ix = Math.floor(x / h), iz = Math.floor(z / h);
   if (!w.mat || ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) return level - deep;
@@ -149,8 +180,8 @@ export function floorAt(w, x, z, level, own = -99, deep = 30) {
     const i = w.idx(ix, iy, iz);
     if (w.mat[i] && w.owner[i] !== own) return (iy + 1) * h;
   }
-  // (the grid's floor: the bottom of the world)
-  return 0;
+  // (the grid's floor: the bottom of the world; not a sea bed she can strike: bedOnly)
+  return bedOnly ? -Infinity : 0;
 }
 
 // ------------------------------------------------------------------ her shot in the world
@@ -713,6 +744,7 @@ export function carryFrigate(F, from, to, d) {
   F.level = wt.sea?.level ?? F.level - d[1];
   s.level = F.level;
   F.floor = (x, z) => floorAt(wt, x, z, F.level, F.owner);
+  F.bedAt = (x, z) => floorAt(wt, x, z, F.level, F.owner, 30, true);
   F.hooks = worldHooks(to, F);
   F.sim = to;
   F.adapter = null;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PBR_UNIFORMS, pbrVN } from './pbr.js';
+import { PBR_UNIFORMS, PBR_OF_MAT, PBR, pbrVN } from './pbr.js';
 import { TMAX_STEP } from '../sim/world.js';
 
 /**
@@ -15,6 +15,7 @@ import { TMAX_STEP } from '../sim/world.js';
  *   d.apply();                             // the shader's uniforms point at it
  *   d.update(dt)                           // the soot follows the simulation (a slice at a time)
  *   villageDecals(world, drawings)         // all of that for the harbour village's drawings
+ *   voxelDecals(world)                     // ... and for a world built of voxels alone (the city)
  *   decalAt(map, p, n, above)              // the masks at a point, on the CPU (the shader's, without its noise)
  *
  * The map: two textures over the world's x, z, looked up just in front of a face (a step out
@@ -264,6 +265,56 @@ export function decalAt(map, p, n, above = 10) {
   let soot = Math.max(plume(e2[0], y, 1.6), plume(e2[1], y, 1.6)) * e2[3];
   soot = Math.max(soot, plume(e2[2], y, 1.2) * Math.max(0.7, e2[3]), e2[3] * 0.35) * vs;
   return { grime, damp, soot };
+}
+
+// the layers a window's pane is, and a building's walls (render/pbr.js)
+const GLASS_L = PBR.glass;
+const WALL_L = new Set(['brick', 'plaster', 'concrete', 'stoneAshlar', 'stoneRubble', 'timberPlanks'].map((n) => PBR[n]));
+
+/**
+ * The decals of a world whose buildings are only voxels (the city: models/cityBuilding.js), read
+ * from the voxels: under every window (the lowest pane of a run, its face to the air) a sill the
+ * grime streaks run down from, over it an opening's head (soot once fire has been there), and
+ * along the top of every outer wall standing over minEaves metres (a parapet, the eaves) the
+ * longer, fainter run. One pass over the voxels (the city's 2.9 M: ~100 ms). Null if none.
+ */
+export function voxelDecals(world, sun = null, minEaves = 3) {
+  if (!world) return null;
+  const { nx, ny, nz, h, mat, colTop } = world;
+  const L = (i) => (mat[i] ? PBR_OF_MAT[mat[i]] : -1);
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  const map = new DecalMap(world);
+  let n = 0;
+  for (let z = 0; z < nz; z++)
+    for (let x = 0; x < nx; x++) {
+      const top = colTop ? colTop[x + nx * z] : ny - 1;
+      for (let y = 1; y <= top; y++) {
+        const i = x + nx * (y + ny * z);
+        if (!mat[i]) continue;
+        const li = PBR_OF_MAT[mat[i]];
+        const glass = li === GLASS_L;
+        if (!glass && !WALL_L.has(li)) continue;
+        const above = y + 1 < ny ? mat[i + nx] : 0;
+        if (!glass && above) continue;
+        const below = mat[i - nx];
+        for (const [dx, dz] of DIRS) {
+          const X = x + dx, Z = z + dz;
+          if (X < 0 || Z < 0 || X >= nx || Z >= nz || mat[X + nx * (y + ny * Z)]) continue;
+          // (the face towards the air: its edge along x or z)
+          const fx = dx > 0 ? (x + 1) * h : dx < 0 ? x * h : null, fz = dz > 0 ? (z + 1) * h : dz < 0 ? z * h : null;
+          const a = fx != null ? [fx, z * h] : [x * h, fz];
+          const b = fx != null ? [fx, (z + 1) * h] : [(x + 1) * h, fz];
+          if (glass) {
+            if (L(i - nx) !== GLASS_L) map.sill(a, b, [dx, dz], y * h);
+            if (L(i + nx) !== GLASS_L) map.opening(a, b, [dx, dz], (y + 1) * h);
+          } else if ((y + 1) * h - (world.groundY?.(x, z) ?? 0) > minEaves) map.eaves(a, b, [dx, dz], (y + 1) * h);
+          n++;
+        }
+      }
+    }
+  if (!n) return null;
+  map.update(0, true);
+  return map.apply(sun);
 }
 
 /**

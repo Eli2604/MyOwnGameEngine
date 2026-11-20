@@ -1325,11 +1325,115 @@ with both near the camera (their cloth sails) 25 ms (19 ms the ships: the cloth 
 whole battle (sighted to struck, ~10 minutes of the world's time) runs in ~25 s in node. The
 battle's own work (lookout, captain, rig checks, damage) is under 0.1 ms a step.
 
+### Tactics: running, abandoning ship, ramming, boarding (src/ship/tactics.js)
+
+**Beaten** (her men down past 45 %, her hull under 0.22, over 330 m³ of water aboard, foundering,
+or running and overhauled): a weighted choice (`chooseWhenBeaten`, `F.battle.choice.w`):
+- run: her rig still drawing (rig − 0.25), more so if his is worse (the chase), the shore near
+  (within 2 km: shoal water, her sea bed under 6 m), the range open; nothing if she is sinking,
+  fouled or overhauled;
+- abandon her: sinking (the water aboard against what founders her, coming in faster than 1.5 ×
+  her pumps, her hull gone): 1.6 × that;
+- strike: 0.45, more with few men left or him close.
+Running (`fleeCourse`): for the shore if it is near, else broad off before the wind and away from
+him, every sail she can carry set by her men ("cracking on").
+
+**Abandoning ship** (`abandonShip`, `stepAbandon`; also out of a fight when the sea gains on her
+pumps fast, or she founders): her colours struck (nobody fires on her), the sheets let fly, the
+helm left. Her boats (the launch on the booms: 7.4 m, room for 25) hoisted out and in the water on
+her lee side after 40 s, filled (the badly hurt carried in first), rowed after 25 s more at 1.3
+m/s for the shore, or for the enemy to be taken up. The rest go over the side (the badly hurt left
+aboard): each a swimmer (src/ai/swim.js `swimAbility`: a seaman in his shirt and breeches, ~0.8
+m/s, his wind draining; treading water a third of that), making for a boat with room (four over
+it clinging to her), the shore within 400 m, or the enemy within 300 m; his wind gone, he drowns.
+The enemy who sees her abandoned stands by (`F.rescue`, up to 7 minutes): her boat sent to those
+within 70 m of her takes them up (her prisoners, sitting on her upper deck). With nobody at the
+pumps she founders: her gun deck's ports go under and the sea pours in (~0.9 m³/s each, her deck
+awash more), by the head or the stern as the water runs (a load low in her hold), until she rests
+on the bottom (or 60 m down): a wreck (`F.wreck`: no more steps), drawn going down. The men in the
+water and the boats are her crew's men, drawn where they are (their clips: swim, treadWater, the
+boats' bowls, render/frigateSail.js).
+
+**Ramming** (`wantsToRam`, `ramCourse`): her hull over 0.45, him within 600 m and within 57° of her
+bow, way on her (2 m/s), and him disabled (his rig under 0.35, or no way on him) or her 1.35 × as
+strong (hull + rig + men): she bears down for where he will be (`F.battle.state` 'ram'), given up
+after 150 s or out of reach. `stepCollisions` (once a world step): her stem (at the waterline and a
+metre over it) in his hull is a collision: the closing speed at the point (each hull's point
+velocity) along his side's normal, an impulse (1 + 0.2)·μ·v between them there (μ the two masses'
+reduced mass; she is checked, he is pushed and heeled), the energy ½·μ·v² into both hulls (70 % his,
+a breach of 0.3 m² if under 1.2 m: `hullRammed`; 30 % her bow, a leak of 0.04 m²), the men on both
+decks thrown down (each with a chance of v / 2.5 m/s), and the two fouled: her stem held in his
+side (a stiff link). At 2.6 m/s, 3.5 MJ: his hull to ~0.5, hers to ~0.8, and his breach floods him.
+
+**Grapnels** (`lash`): a captain with the men (1.3 × his standing, his hull under 0.7) closes to
+board: alongside on his heading, 13 m off his beam; within 30 m the grapnels go over: two ropes from
+her side to his, fore and aft (her bow to his bow, or to his stern on opposite headings), links that
+pull them to a metre at most 150 kN each (`stepLinks`: forces at points of each ship, `ship.extra`;
+a rope pulls, it does not push).
+
+**Boarding** (`board`, `stepBoarding`): lashed within 4 m, or fouled, and she has the men (1.1 × his,
+or 0.85 × and him the worse hurt): three quarters of her men standing go over his side with a
+cutlass and a pistol each; all his men standing repel them (half with a pistol). The fight is on
+his deck, in his frame (a boarder's own drawing frame is hers: he is placed through the world each
+step): each man goes for the nearest of the other side, his pistol first (once, 2.5–9 m, a third of
+them hit, 65 health), then closes at 2.2 m/s and fights hand to hand with the melee's moves
+(src/ai/melee.js: `pickMelee`, `startMelee`, `resolveMelee`, `applyMelee`, `defendAgainst`,
+`stepKnocked`), a cutlass's cut 3.5 × the blow's damage. A side down to 15 % of its men (or
+outnumbered three to one with fewer than six) gives up: his men beaten, she strikes, his standing
+men prisoners, the boarders still standing her prize crew (`F.prize` { by, crew }); the boarders
+beaten, the survivors go back and the ropes are cut (fouled again no sooner than a minute). 38
+boarders against 32 took a prize in ~10 s of the world's time.
+
+**Pirates** (src/ship/nations.js `pirates`, `piratical`): black colours with a white skull over
+crossed bones, a black pennant; hostile to every flag (friends only of pirates). A pirate captain
+closes to board (within 900 m, with 0.9 × his men or more) and boards at odds a navy captain would
+not (her ratio counted 1.4 ×). (The crew's outfit is the navy's: no rougher pirate dress yet.)
+
+**Aground** (`stepGrounding`, each step for a ship not at her berth): her keel at four places along
+it (the forefoot, 10 m forward, 6 and 18 m aft) against the sea bed under it (`F.bedAt`: her
+place's voxels only, not the grid's floor; a rock standing out of the sea, a shore); shoaler than she
+draws. On a soft bottom (sand, mud, soil) she only touches: it drags at her keel (2 % of her way
+there a step) and she can be got off. On rock (basalt, stone, bedrock, hill rock, sandstone, ashlar,
+concrete, brick; `F.rockAt` overrides) she strikes. Her way taken
+off her at the point (an impulse, no bounce: low in her, it heels her), its energy (60 % of ½ M v²)
+into her hull, a breach of 0.4 m² in her bottom if she struck at over 0.8 m/s, the men thrown down,
+her sails let fly; then she is held there (her hold: a stiff spring on her place and heading) and
+fills through her bottom, settling on the rocks (a wreck there, not deeper than the bed).
+`F.aground` { q, t, v, E }. A director aims her at a rock: `F.captain.order('wreck', [x, z])`
+(`wreckOn`: her sailing master steers for it with all plain sail). Only her own place's voxels are
+her bed: another place's terrain is not under her (she sails on through it).
+
+**Fleeing any threat** (`flee(sim, F, from)`: a ship, a monster, a point): any fight broken off
+(her guns still fire as they bear), her course away from it (`fleeFrom`: broad off before the wind
+and away, or for the shore near if it is away from it), all sail set; over beyond 2.5 km or after 15
+minutes. The lookout makes out a monster in the sea within 1.5 km (`world.seaMonsters`: { p or
+position, kind: 'monster' }, a kraken's contacts) and she flees it.
+
+**A director's orders** (`F.captain.order(kind, arg)`, src/ship/battle.js `captainOrder`): 'flee'
+(from arg, else her enemy), 'engage' (arg: a ship), 'board' and 'ram' (arg: the ship; forced: done
+whatever the odds, a ram not given up), 'abandon', 'strike', 'wreck' ([x, z]). A movie stages the
+fight with them.
+
+**Repairs** (for a shipyard's builders: src/ship/shipDamage.js). `damageState(ship)` → { hull,
+holes, holeAt, water, sails { id: torn }, masts { id: { hits, lost } }, lines, sunk };
+`repair(ship, part, amount)` (ship or F): 'hull' (soundness back, and amount × 10 holes plugged),
+'holes' (the lowest first), 'water' (m³ pumped out), 'sails' (off every sail's tear), 'masts' (a mast
+id stepped again with its yards and sails, or a number of them), 'lines' (spliced); returns the new
+state. The damage is kept on the ship (`ship.damage`; `F.damage` the same).
+
+**Cost** (node, 0.2 s steps, the seaBattle place, the camera far off): a boarding of 88 men (all of
+both crews' standing men) 10.8 ms a step, the melee itself 0.65 ms of it (each man's nearest foe
+among ~45: a few thousand distances); a ship abandoned and foundering, her boats and ~20 swimmers,
+9.6 ms a step (the two ships ~11.5 ms in battle); a wreck is no longer stepped. A ram is a few
+point tests a step between ships within 60 m of each other.
+
+
 What is not done: the shot holes are not drawn on a ship at sea (her voxels' holes show at her
 berth; a ship with no voxels has none to show), torn sails and fallen masts are not drawn (a lost
-sail is furled), no fire from the guns' wads, no boarding; a fight is between two ships (each
+sail is furled), no fire from the guns' wads; a fight is between two ships (each
 fights the first enemy her lookout saw); the men down are not drawn as ragdolls (they lie as the
-crew's wounded pose).
+crew's wounded pose); the launch stays drawn on her booms while it is in the water; boarders cross
+by being placed on his deck.
 
 
 ## Vehicles on the rigid-body engine

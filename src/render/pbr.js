@@ -57,7 +57,7 @@ import { BAKE_VERT, BAKE_FRAG } from './pbrBake.js';
  * The names: stoneAshlar stoneRubble brick plaster timberPlanks timberBeam bark soil grass sand
  * wetSand gravel cobbles moss thatch roofTiles shingles iron steel glass cloth rock concrete
  * waterEdge char ash clay rope net leather burlap straw wroughtIron algae leafLitter needleLitter
- * barkPine.
+ * barkPine asphalt paving.
  *
  * How it works. Each material is a GLSL function of a point on its tile (render/pbrBake.js),
  * baked on the GPU into two texture arrays, one layer each: albedo + height, normal + roughness +
@@ -93,7 +93,7 @@ const L = (name, tile, base, o = {}) => ({
   // what lies on the ground 0 (it has its own weathering)
   decal: o.decal ?? (GROUNDISH.has(name) ? 0 : 1),
 });
-const GROUNDISH = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'moss', 'waterEdge', 'char', 'ash', 'glass', 'leafLitter', 'needleLitter']);
+const GROUNDISH = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'moss', 'waterEdge', 'char', 'ash', 'glass', 'leafLitter', 'needleLitter', 'asphalt', 'paving']);
 
 /** The layers: name, metres per tile, mean albedo (sRGB), and how each behaves. */
 export const PBR_LAYERS = [
@@ -103,7 +103,7 @@ export const PBR_LAYERS = [
   L('plaster', 2, [0.84, 0.81, 0.74], { relief: 0.004, moss: 0.3, dirt: 0.8, sharp: 1, tw: 1, hex: 1 }),
   L('timberPlanks', 2, [0.5, 0.38, 0.26], { relief: 0.008, moss: 0.4, dirt: 0.6, sharp: 1, tw: 0.6 }),
   L('timberBeam', 2, [0.42, 0.31, 0.21], { relief: 0.01, moss: 0.3, dirt: 0.6, sharp: 1, tw: 0.6 }),
-  L('bark', 1, [0.34, 0.28, 0.22], { relief: 0.05, moss: 0.8, dirt: 0.3, sharp: 0.3, tw: 0.4, hex: 1 }),
+  L('bark', 1, [0.43, 0.37, 0.3], { relief: 0.05, moss: 0.8, dirt: 0.3, sharp: 0.3, tw: 0.4, hex: 1 }),
   L('soil', 2, [0.36, 0.27, 0.19], { relief: 0.025, dirt: 0.2, tw: 0.3, hex: 1 }),
   L('grass', 2, [0.36, 0.47, 0.18], { relief: 0.03, dirt: 0.1, tw: 0.35, hex: 1 }),
   L('sand', 2, [0.78, 0.7, 0.53], { relief: 0.008, dirt: 0.1, tw: 0.4, hex: 1 }),
@@ -116,7 +116,7 @@ export const PBR_LAYERS = [
   L('shingles', 2, [0.46, 0.39, 0.33], { relief: 0.025, moss: 0.9, dirt: 0.5, sharp: 0.6, tw: 0.45 }),
   L('iron', 1, [0.3, 0.3, 0.31], { relief: 0.003, dirt: 0.5, sharp: 1, tw: 0.6, metal: 1, hex: 1 }),
   L('steel', 1, [0.62, 0.63, 0.65], { relief: 0.001, dirt: 0.3, sharp: 1, tw: 1, metal: 1, hex: 1 }),
-  L('glass', 1, [0.9, 0.92, 0.92], { relief: 0.0005, dirt: 0.3, sharp: 1, tw: 1, hex: 1 }),
+  L('glass', 1, [0.42, 0.48, 0.52], { relief: 0.0005, dirt: 0.3, sharp: 1, tw: 1, hex: 1 }),
   L('cloth', 0.25, [0.6, 0.55, 0.48], { relief: 0.002, dirt: 0.3, sharp: 0.5, tw: 1 }),
   L('rock', 4, [0.48, 0.46, 0.42], { relief: 0.15, moss: 0.6, dirt: 0.5, sharp: 0.2, tw: 0.35, hex: 1 }),
   L('concrete', 2, [0.6, 0.59, 0.56], { relief: 0.005, moss: 0.4, dirt: 0.7, sharp: 1, tw: 0.6, hex: 1 }),
@@ -134,7 +134,11 @@ export const PBR_LAYERS = [
   // the forest's floor and its trees (phase AV, the great forest): render/forestFloor.js, render/trees.js
   L('leafLitter', 1, [0.3, 0.2, 0.11], { relief: 0.02, dirt: 0.15, tw: 0.25, hex: 1 }),
   L('needleLitter', 1, [0.3, 0.18, 0.09], { relief: 0.012, dirt: 0.15, tw: 0.25, hex: 1 }),
-  L('barkPine', 1, [0.42, 0.3, 0.22], { relief: 0.04, moss: 0.4, dirt: 0.3, sharp: 0.3, tw: 0.4, hex: 1 }),
+  L('barkPine', 1, [0.47, 0.35, 0.26], { relief: 0.04, moss: 0.4, dirt: 0.3, sharp: 0.3, tw: 0.4, hex: 1 }),
+  // the city's streets (phase AV): its carriageways and its pavements, drawn over its concrete
+  // voxels by their colour and lie (render/worldSurface.js cityLayer)
+  L('asphalt', 2, [0.4, 0.4, 0.41], { relief: 0.006, dirt: 0.5, sharp: 1, tw: 0.3, hex: 1 }),
+  L('paving', 2, [0.6, 0.58, 0.55], { relief: 0.008, moss: 0.4, dirt: 0.7, sharp: 1, tw: 0.3 }),
 ];
 export const PBR_NAMES = PBR_LAYERS.map((l) => l.name);
 export const PBR = Object.fromEntries(PBR_NAMES.map((n, k) => [n, k]));
@@ -354,6 +358,7 @@ async function bakeNow(renderer, size, job) {
 export const PBR_GLSL = /* glsl */ `
 #define PBR_N ${N}
 #define PBR_CHAR ${PBR.char}.0
+#define PBR_GLASS ${PBR.glass}.0
 uniform highp sampler2DArray uPbrA;
 uniform highp sampler2DArray uPbrB;
 uniform float uPbrReady, uPbrHex, uPbrTri, uPbrMacro, uPbrMoss;
@@ -368,6 +373,10 @@ uniform vec4 uDecMap;
 uniform float uDecOn;
 uniform vec2 uDecSun;
 struct PbrS { vec3 a; float h; vec3 n; float r; float m; };
+// the normal the projections are weighted by, when not the shading normal (the voxel surface: the
+// face's own where the smoothed normal leans far from it, as on what is left of a terrace's riser,
+// which the top projection stretched into streaks); zero: the shading normal
+vec3 pbrWN = vec3(0.0);
 
 vec2 pbrH22(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
 float pbrVN(vec2 p) {
@@ -448,7 +457,8 @@ PbrS pbrSample(float L, vec3 p, vec3 n, float scale) {
   }
   vec3 q = p / (uPbrTile[li] * scale);
   vec3 dqx = dFdx(q), dqy = dFdy(q);
-  vec3 w = abs(n); w = w * w; w = w * w;
+  vec3 wn = dot(pbrWN, pbrWN) > 0.5 ? pbrWN : n;
+  vec3 w = abs(wn); w = w * w; w = w * w;
   if (uPbrTri < 0.5) w = step(max(w.yzx, w.zxy), w);
   w /= (w.x + w.y + w.z);
   vec3 sgn = vec3(n.x < 0.0 ? -1.0 : 1.0, n.y < 0.0 ? -1.0 : 1.0, n.z < 0.0 ? -1.0 : 1.0);
@@ -480,7 +490,7 @@ PbrS pbrSample(float L, vec3 p, vec3 n, float scale) {
   A /= tw; B /= tw;
   s.a = A.rgb; s.h = A.a; s.r = B.z; s.m = B.w;
   s.n = normalize(nn + n * 1e-4);
-  if (uPbrMacro > 0.5) pbrMacroVary(s, li, p, n, q, dqx, dqy, scale);
+  if (uPbrMacro > 0.5) pbrMacroVary(s, li, p, wn, q, dqx, dqy, scale);
   return s;
 }
 
@@ -534,7 +544,7 @@ void pbrDecal(inout PbrS s, float L, vec3 pw, vec3 nw, float above, float k) {
   vec4 e1 = vec4(0.0), e2 = vec4(0.0);
   if (m.x > 0.0 && m.y > 0.0 && m.x < 1.0 && m.y < 1.0) { e1 = texture(uDecE1, m); e2 = texture(uDecE2, m); }
   float shade = smoothstep(0.1, -0.6, dot(hn, uDecSun));
-  float sn = pbrVN(vec2(along * 11.0, pw.y * 0.7)) * 0.7 + pbrVN(vec2(along * 31.0, pw.y * 2.1)) * 0.3;
+  float sn = pbrVN(vec2(along * 5.0, pw.y * 0.6)) * 0.7 + pbrVN(vec2(along * 17.0, pw.y * 1.8)) * 0.3;
   float grime = max(max(pbrRun(e1.r, pw.y, 1.1), pbrRun(e1.g, pw.y, 1.1)), 0.75 * pbrRun(e1.b, pw.y, 2.6));
   grime *= smoothstep(0.35, 0.75, sn + 0.12) * vert;
   float tide = 0.3 + 0.35 * pbrVN(vec2(along * 1.7, 0.5)) + 0.25 * shade + 0.7 * e1.a;
@@ -603,6 +613,16 @@ ${voxel ? 'attribute vec3 aPbrIds;\nattribute float aPbrCorner;\nattribute vec4 
     ? `
 PbrS pbrMain(vec3 nw) {
   vec3 ids = vPbrIds, bw = vPbrBary;
+  {
+    // (the projections by the face where the smooth normal leans far off it)
+    vec3 gN = cross(dFdx(vPbrP), dFdy(vPbrP));
+    float gl = length(gN);
+    if (gl > 1e-12) {
+      gN /= gl;
+      gN *= dot(gN, nw) < 0.0 ? -1.0 : 1.0;
+      pbrWN = normalize(mix(nw, gN, smoothstep(0.92, 0.7, dot(gN, nw))));
+    }
+  }
   PbrS s;
   if (uPbrOn < 0.5) { s.a = vec3(1.0); s.h = 0.5; s.n = nw; s.r = 0.85; s.m = 0.0; return s; }
   if (ids.x == ids.y && ids.y == ids.z) s = pbrSample(ids.x, vPbrP, nw, 1.0);
@@ -618,7 +638,10 @@ PbrS pbrMain(vec3 nw) {
     PbrS s2 = s, s3 = s;
     if (wy > 0.0) { s2 = pbrSample(ids.y, vPbrP, nw, 1.0); k.y = wy * (s2.h + 0.25); }
     if (wz > 0.0) { s3 = pbrSample(ids.z, vPbrP, nw, 1.0); k.z = wz * (s3.h + 0.25); }
-    k = k * k; k = k * k; k /= (k.x + k.y + k.z);
+    k = k * k; k = k * k;
+    // (a pane against its wall: a crisp edge, not a blur across the triangle)
+    if (ids.x == PBR_GLASS || ids.y == PBR_GLASS || ids.z == PBR_GLASS) { k /= max(k.x, max(k.y, k.z)); k = k * k; k = k * k; k = k * k; }
+    k /= (k.x + k.y + k.z);
     s.a = s.a * k.x + s2.a * k.y + s3.a * k.z;
     s.h = s.h * k.x + s2.h * k.y + s3.h * k.z;
     s.r = s.r * k.x + s2.r * k.y + s3.r * k.z;

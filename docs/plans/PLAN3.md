@@ -742,7 +742,8 @@ test/worldSurface.test.js. Described in
 
 ## Phase AV — the AAA look on the other scenes
 
-**Status: Open; the great forest done.** Phase AU was tuned on the village; AV goes scene by scene.
+**Status: Open; the great forest and the city done.** Phase AU was tuned on the village; AV goes
+scene by scene.
 
 - **The great forest** (done): render/forestFloor.js (the floor under the crowns: leaf or needle
   litter in patches, the grass left out there, mossy rock tops), render/pbr.js and
@@ -753,10 +754,26 @@ test/worldSurface.test.js. Described in
   render/worldSurface.js (the floor per vertex; the first meshing at 120 ms a frame, the cubes no
   longer on the screen for minutes). test/worldSurface.test.js. Described in
   [The world drawn](../engine/performance-and-rendering.md#the-world-drawn-smooth-textured-surfaces-over-the-voxels).
-- Open: the city, the camp island, the carrier, the interiors (their materials, mapping and
-  weathering); the village's default camera (it loads the great forest); the windows drawn as glass,
-  not white blobs; CC0 scanned textures (grass, bark, soil, rock) where the procedural ones fall
-  short; the frame time on integrated GPUs. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+- **The great forest, polished** (done): the trunks round close by (16 sides within 8 m of a
+  batch, 8 beyond; low keeps 8) and each segment tapered into the one going on from it (no step);
+  the oak's bark paler and lit, its lichen soft crusts (no white specks); the terraces relaxed into
+  slopes (render/mesher.js `RELAX`) and the textures on steep faces projected by the face (no
+  streaks); the river's mist as a volume over the frame written (render/weatherZones.js `GroundFogPass`:
+  fading with depth and height) but off for now (on high it drew the forest dark: open); a fire's light held at its own size and the
+  bloom only over its threshold, clamped (the white cloud over a few hot voxels remains: it is the
+  steam particles, open).
+- **The city** (done): its carriageways and car parks asphalt, its pavements and platforms paving
+  slabs, its lawns grass (render/worldSurface.js `streetLayer`, from the streets' concrete by colour
+  and lie; render/pbrBake.js `asphalt`, `paving`); its windows dark glass that mirrors the sky; its
+  decals from its voxels (render/decals.js `voxelDecals`: grime from every window's sill, the
+  eaves' run under the walls' tops, soot over the openings once burnt). No draw call added.
+  test/aaaPolish.test.js. Described in
+  [The world drawn](../engine/performance-and-rendering.md#the-world-drawn-smooth-textured-surfaces-over-the-voxels)
+  (*The polish after the great forest*).
+- Open: the camp island, the carrier, the interiors (their materials, mapping and weathering);
+  the city's windows are 1 m voxels (their panes the shape of the grid, no frames) and its flat
+  roofs plain felt; the village's default camera (it loads the great forest); CC0 scanned textures
+  (grass, bark, soil, rock) where the procedural ones fall short; the frame time on integrated GPUs. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 ## Phase AW — the frigate: her layout, model and drawing
 
@@ -967,9 +984,51 @@ nation, hauled down when struck). test/frigateBattle.test.js. Described in
 - **Sighted to struck in ~10 minutes** of the world's time: closing from a mile, engaged at ~320 m,
   the British (seed 2) struck at ~616 s with half her hull's soundness gone.
 - **Cost**: two ships in battle 11.5 ms a step in node (4.4 ms the ships), the camera far off.
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): shot holes, torn sails and fallen masts
-  are not drawn at sea; no boarding, no fire from the guns; one enemy at a time; not yet seen in
-  the browser.
+- **Part 2, tactics** (src/ship/tactics.js): beaten, a weighted choice to run (for the shore or
+  broad off before the wind, all sail set), abandon her (her launch filled and rowed off, the rest
+  swimming, taken up by the enemy; she founders and goes down: a wreck) or strike; ramming (a
+  collision between the hulls: an impulse at the point, both stove in, men thrown down, fouled);
+  grapnels and boarding (a melee on his deck with ai/melee.js, cutlasses and pistols; the prize
+  taken, a prize crew aboard); per-part damage and `repair(ship, part, amount)` for a shipyard.
+  Pirates (black colours, hostile to all, boarding); running aground on rocks and shores (struck,
+  holed, held there; `captain.order('wreck', [x, z])`); `flee(from)` any threat, a monster sighted;
+  a director's `captain.order(flee | board | ram | abandon | strike | wreck | engage)`.
+  test/frigateTactics.test.js.
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): shot holes, torn sails, fallen masts and
+  a ram's stove-in planking are not drawn at sea; the launch stays drawn on her booms when it is in
+  the water; the boarders cross by being placed (no ladder or rope clip); no fire from the guns; no
+  pirate outfit; aground only on her own place's voxels;
+  one enemy at a time; not yet seen in the browser.
+
+## Phase BJ — the kraken
+
+**Status: Done.** sim/kraken.js (the
+animal: a body that swims to where its state wants it, eight arms as position-based chains with
+weight, drag and muscle to a goal curve; the wraps' paths on a ship in her frame, the grips, the
+pull through the free span onto her hull's body and back on its own; the splashes, the swell and
+the boil; the states lurk → stalk → rise → seize → crush → drag → submerge; flinching from shot,
+blasts and fire; a small boat), render/kraken.js (the body, the eyes, the arms' mesh from the
+simulation's points, the suckers painted and as cups, the wet skin's shader, three levels of
+detail), models/kraken.js and `?scenario=kraken`, render/ocean.js `setSwells`.
+test/kraken.test.js. Described in
+[Creatures: the kraken](../engine/walk-through-and-creatures.md#the-kraken).
+
+- **A frigate taken in about a minute**: surfaced beside her ~18 s after it sets out, seized ~10 s
+  later (seven arms on her within ~4 s), her masts gone by 15 s after that, her rail 6 m under ~33 s
+  after it seized her, on the bottom 8 s later, the kraken gone 10 s after that.
+- **With battle tactics** (phase BI part 2): sighted through `world.seaMonsters` (its contact live
+  while anything of it shows), fled from by `flee`; her flooding, foundering, going down and wreck
+  are shipDamage's own (the kraken holes her with `hullStruck`, breaks her masts with `rigStruck`
+  and pulls on her hull's body); foundering in its arms her crew `abandonShip`.
+- **Cost**: its step 0.2–0.4 ms with all eight arms at work (1.3–1.6 ms for a step of 0.2 s, cut
+  into six); drawn near ~88,000 triangles in 4 calls, mid ~9,800 in 3, far ~4,000 in 3.
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): men are not snatched from the deck or
+  the boats; the masts it breaks and the holes it makes are not drawn (as the sea battle's); the
+  arms pass through her masts, yards and rigging (only her hull is in their way); a ship at her
+  berth is taken off her voxels rather than crushed in them; the sea's bottom does not stop it; no
+  ink, no sound of its own; under the surface it is hidden by the sea's own colour until it is
+  nearly through (the swell and the boil are what show it coming). Seen in the browser by day and
+  at night in the gale (`?scenario=kraken`, `?scenario=krakenStorm`).
 
 ## Phase BJ — voyages: boats from harbour to harbour, their crews ashore
 

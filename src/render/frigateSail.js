@@ -304,6 +304,15 @@ function fx(d, ship, F, dt, S) {
     X.balls.setMatrixAt(X.balls.count++, new THREE.Matrix4().makeTranslation(b.p[0], b.p[1], b.p[2]));
   }
   X.balls.instanceMatrix.needsUpdate = true;
+  // her boats in the water, abandoning her (src/ship/tactics.js): a bowl of a hull each
+  const AB = F.abandoned;
+  let nb = 0;
+  for (const Bt of AB?.boats ?? []) {
+    if (!Bt.afloat || nb >= 4) continue;
+    X.boats.setMatrixAt(nb++, new THREE.Matrix4().compose(new THREE.Vector3(Bt.p[0], Bt.p[1] + 0.35, Bt.p[2]), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Bt.yaw), new THREE.Vector3(Bt.length / 2, 0.75, Bt.beam / 2)));
+  }
+  X.boats.count = nb;
+  X.boats.instanceMatrix.needsUpdate = true;
 }
 
 function makeFx(parent) {
@@ -317,11 +326,18 @@ function makeFx(parent) {
   balls.frustumCulled = false;
   balls.count = 0;
   root.add(balls);
+  // (the boats she puts in the water when she is abandoned: a hull's bowl, open, its inside lighter)
+  const boatGeo = new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2);
+  const boats = new THREE.InstancedMesh(boatGeo, new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 0.8, side: THREE.DoubleSide }), 4);
+  boats.frustumCulled = false;
+  boats.count = 0;
+  boats.name = 'frigate:boats';
+  root.add(boats);
   let lt = 1, power = 0;
   const drift = [];
   const G = makeGlare(root);
   return {
-    root, puffs, balls, glares: G,
+    root, puffs, balls, boats, glares: G,
     glare: (p, size, life) => G.add(p, size, life),
     flash(p, n) {
       light.position.copy(p);

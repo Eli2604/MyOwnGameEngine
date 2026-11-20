@@ -448,6 +448,14 @@ the clinch are paired clips, the thrower's and the thrown man's, in step), lies 
 you. The rig's Animate tab has a *Hand-to-hand* group: each strike against a sparring partner
 who takes it, the throws and the clinch with the partner in the other half of the pair.
 
+**Boarding at sea** (src/ship/tactics.js `stepBoarding`): the frigates' crews fight hand to hand
+with the same moves when one boards the other: each man goes for the nearest of the other side
+(`pickMelee`, `startMelee`, `resolveMelee` and `applyMelee` on his own melee state, his place
+on the defender's deck; `defendAgainst` for the block or the slip, `stepKnocked` for the man down),
+a cutlass's cut 3.5 × a blow's damage, a pistol fired once at a few paces before it. Seamen
+abandoning a ship swim with `swimAbility` (src/ai/swim.js): see
+[Vehicles: tactics](vehicles.md#tactics-running-abandoning-ship-ramming-boarding-srcshiptacticsjs).
+
 ### Throws as bodies (ragdolls)
 
 In a world, a man thrown goes as a body, not only a clip that ends where it ends (`ai/thrown.js`,

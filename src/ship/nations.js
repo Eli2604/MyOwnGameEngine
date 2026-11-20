@@ -9,6 +9,7 @@
  *   nationOf(F)  the ship's (F.nation, its prop's `nation`, else 'spain')
  *   friends(a, b) same flag
  */
+const BLACK = [0.04, 0.04, 0.04];
 const RED = [0.72, 0.09, 0.08], GOLD = [0.95, 0.76, 0.15], WHITE = [0.93, 0.92, 0.88], BLUE = [0.1, 0.16, 0.42], ORANGE = [0.92, 0.45, 0.1];
 
 /** The Union flag of 1707 (St George's cross over St Andrew's saltire) at (u, v) of its own field. */
@@ -40,6 +41,18 @@ export const NATIONS = {
     ensign: () => WHITE,
     pennant: (u) => (u < 0.2 ? BLUE : WHITE),
   },
+  pirates: {
+    name: 'pirates', adjective: 'pirate',
+    // black, a white skull over crossed bones (hostile to every flag; their captains board rather than fight with the guns)
+    ensign: (u, v) => {
+      const x = (u - 0.5) * 1.5, y = v - 0.42;
+      if (Math.hypot(x, y) < 0.16) return Math.hypot(x + 0.06, y + 0.02) < 0.04 || Math.hypot(x - 0.06, y + 0.02) < 0.04 ? BLACK : WHITE;
+      if (v > 0.6 && v < 0.78 && (Math.abs(x - (v - 0.69) * 2.2) < 0.05 || Math.abs(x + (v - 0.69) * 2.2) < 0.05)) return WHITE;
+      return BLACK;
+    },
+    pennant: () => BLACK,
+    hostile: true,
+  },
   netherlands: {
     name: 'the Dutch Republic', adjective: 'Dutch',
     // the States' flag: red (orange once), white, blue
@@ -50,4 +63,7 @@ export const NATIONS = {
 export const NATION_IDS = Object.keys(NATIONS);
 
 export const nationOf = (F) => F?.nation ?? F?.pr?.params?.nation ?? 'spain';
+/** Same flag (pirates are friends only of pirates: every other flag is theirs to take). */
 export const friends = (a, b) => nationOf(a) === nationOf(b);
+/** A pirate (a captain who boards rather than fights with his guns). */
+export const piratical = (F) => !!NATIONS[nationOf(F)]?.hostile;
