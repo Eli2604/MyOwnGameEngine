@@ -154,7 +154,7 @@ const LEAF_NORMAL_GLSL = `
   bent = normalize(vec3(bent.x, max(bent.y, -0.15), bent.z));
   vec3 cn = normalize(mat3(instanceMatrix) * objectNormal);
   cn *= dot(cn, bent) < 0.0 ? -1.0 : 1.0;
-  vLeafN = normalize(normalMatrix * normalize(mix(cn, bent, 0.6)));
+  vLeafN = normalize(normalMatrix * normalize(mix(cn, bent, uLeafBend)));
 }`;
 // leaves are thin: the sun through them from behind (looking towards it under the crown), and a
 // little light wrapped round to their shaded side; yellower, as light through a leaf is
@@ -165,6 +165,14 @@ const LEAF_TRANS_GLSL = `
   float lWrap = max(0.0, -dot(geometryNormal, directLight.direction)) * 0.3;
   reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.0, 1.12, 0.5) * directLight.color * (lBack * lBack * lBack * lBack * 0.85 + lWrap) * uLeafTrans;
 }`;
+// per kind (shared by its leaf materials; tuned live: fire.view.trees.leafLook): the sun through the
+// leaves, and how far their normals bend out from the crown (a pine's dense crown seen from under it
+// turned to the ground's dark light: less)
+const LEAF_LOOK = {
+  oak: { uLeafTrans: { value: 0.7 }, uLeafBend: { value: 0.6 } },
+  willow: { uLeafTrans: { value: 0.75 }, uLeafBend: { value: 0.55 } },
+  pine: { uLeafTrans: { value: 0.4 }, uLeafBend: { value: 0.2 } },
+};
 const RE_DIR = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 
 /** A tree's leaf cards: the season's colours, dew and frost, in the wind. */
@@ -172,9 +180,9 @@ function leafMaterial(species, U, batched) {
   const leafMat = new THREE.MeshStandardMaterial({ map: leafTex(species), color: 0xffffff, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.8 });
   leafMat.onBeforeCompile = (sh) => {
     addCloudShadow(sh); // (the clouds' shadows: render/clouds.js)
-    Object.assign(sh.uniforms, U, { uLeafTrans: { value: species === 'pine' ? 0.45 : 0.8 } });
+    Object.assign(sh.uniforms, U, LEAF_LOOK[species] ?? LEAF_LOOK.oak);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nvarying vec3 vLeafN;')
+      .replace('#include <common>', '#include <common>\n' + (batched ? BATCH_HEAD : TREE_HEAD) + '\nuniform float uLeafBend;\nvarying vec3 vLeafN;')
       .replace('#include <project_vertex>', () => (batched ? BATCH_LOCALS : '') + TREE_WIND_GLSL(true) + LEAF_NORMAL_GLSL);
     // (the sun's loop: the first RE_Direct after the directional light's own)
     const d = sh.fragmentShader.indexOf('getDirectionalLightInfo( directionalLight, directLight );');
@@ -512,6 +520,8 @@ export class TreeRenderer {
     this.windU = { uFurR: { value: 0 }, uPush: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) }, uPushR: { value: [1, 1, 1, 1] }, uRain: { value: 0 }, uTime: { value: 0 }, uWindStr: { value: 0.2 }, uWindDir: { value: new THREE.Vector2(1, 0) }, uCardH: { value: 0.4 }, uDew: { value: 0 }, uFrost: { value: 0 } };
     // the season's colours of the leaves, per species (see setSeason)
     this.leafU = {};
+    // the leaf cards' translucency and how far their normals bend out from the crown (shared)
+    this.leafLook = LEAF_LOOK;
     this.season = { name: 'summer', snow: 0 };
     this.group = new THREE.Group();
     // the grass close by as a fur of fine blades (render/grassFur.js)

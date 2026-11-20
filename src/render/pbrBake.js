@@ -796,7 +796,7 @@ Surf surf(vec2 uv) {
   vec3 duff = vec3(0.11, 0.07, 0.042) * (0.75 + 0.5 * fbm(uv, vec2(50.0), 3));
   // (fresh-fallen rust in drifts, older grey-brown between: a pattern that still reads from afar)
   float drift = smoothstep(0.38, 0.62, fbm(uv + 4.0, vec2(3.0), 4));
-  vec3 needle = sh < 0.08 ? vec3(0.16, 0.2, 0.07) : mix(vec3(0.3, 0.24, 0.17), vec3(0.46, 0.2, 0.07), drift) * (0.7 + 0.5 * sh) * (0.8 + 0.4 * big);
+  vec3 needle = sh < 0.08 ? vec3(0.16, 0.2, 0.07) : mix(vec3(0.3, 0.24, 0.17), vec3(0.4, 0.22, 0.1), drift) * (0.7 + 0.5 * sh) * (0.8 + 0.4 * big);
   // cone scales: small rounded flakes here and there
   vec3 cs = vor(uv * 45.0, vec2(45.0), 1.0);
   float scale = step(0.95, cs.y) * (1.0 - smoothstep(0.18, 0.32, cs.z));
