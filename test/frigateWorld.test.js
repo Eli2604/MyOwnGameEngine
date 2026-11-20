@@ -14,7 +14,7 @@ test('her place in the Fantasy world: the frigate prop gets her ship, held to he
   assert.ok(s.hold, 'held where her voxels are');
   assert.equal(s.sails.mainCourse.set, 0, 'at anchor, her sails furled (the model’s sails parameter)');
   const p0 = F.pr.p;
-  for (let k = 0; k < 150; k++) sim.step(sim.dt);
+  for (let k = 0; k < 250; k++) sim.step(sim.dt);
   const p = s.state.position;
   assert.ok(Math.hypot(p[0] - p0[0], p[2] - p0[2]) < 0.5, `still over her voxels (${Math.hypot(p[0] - p0[0], p[2] - p0[2]).toFixed(2)} m off)`);
   assert.ok(Math.abs(p[1] - w.sea.level) < 1, 'afloat at the sea’s level');
@@ -34,4 +34,58 @@ test('her place in the Fantasy world: the frigate prop gets her ship, held to he
   for (let k = 0; k < 20; k++) sim.step(sim.dt);
   assert.ok(w.events.some((e) => e.type === 'cannon'), 'the gun heard');
   assert.ok(s.fx.some((e) => e.kind === 'splash' || e.kind === 'ricochet' || e.kind === 'strike'), 'the ball landed');
+});
+
+test('under way: her voxels taken up (their state kept), her decks a walk body that sails with her and carries a walker; warped back to her berth, her voxels put back as they were', async () => {
+  const { getUnderWay, warpToBerth } = await import('../src/ship/frigateWorld.js');
+  const { bodyAt, bodyFloorAt, toBody, fromBody } = await import('../src/sim/walkBodies.js');
+  const sim = createSimulation(zoneScene(cloneScene(SCENARIOS.fantasy), 'frigate'));
+  const w = sim.world;
+  sim.weather.windSpeed = 0;
+  sim.step(sim.dt);
+  const F = w.frigates[0];
+  const s = F.ship;
+  const own = () => {
+    let n = 0, sum = 0;
+    for (let i = 0; i < w.N; i++) if (w.mat[i] && w.owner[i] === F.owner) (n++, (sum += w.mat[i] * (i % 997)));
+    return [n, sum];
+  };
+  const before = own();
+  assert.ok(before[0] > 10000, `${before[0]} voxels of her`);
+  // a cask's worth of heat in her: kept through the voyage
+  let hot = -1;
+  for (let i = 0; i < w.N && hot < 0; i++) if (w.mat[i] && w.owner[i] === F.owner) hot = i;
+  w.temp[hot] = 140;
+  assert.ok(getUnderWay(sim, F));
+  assert.equal(own()[0], 0, 'her voxels taken up');
+  assert.equal(F.mode, 'underWay');
+  assert.equal(s.hold, null);
+  const B = F.body;
+  assert.ok(w.walkBodies.includes(B) && B.boxes.length > 400, `her decks a walk body (${B.boxes.length} boxes)`);
+  // a walker on her upper deck amidships
+  const deckAt = s.toWorld([0, 3.75, 2]);
+  const floor = bodyFloorAt(w, deckAt[0], deckAt[2], deckAt[1] + 0.5);
+  assert.ok(Math.abs(floor - deckAt[1]) < 0.15, `the deck under him (${floor.toFixed(2)} for ${deckAt[1].toFixed(2)})`);
+  assert.equal(bodyAt(w, deckAt[0], floor, deckAt[2]), B);
+  const local = toBody(B, deckAt[0], floor, deckAt[2]);
+  // her boats tow her 30 m ahead and round
+  s.tow = { at: [22, 0, 0], F: [6e4, 0, -2e4] };
+  for (let k = 0; k < 250; k++) sim.step(sim.dt);
+  s.tow = null;
+  const moved = Math.hypot(B.origin[0] - F.berth.x, B.origin[2] - F.berth.z);
+  assert.ok(moved > 10, `the body sailed with her (${moved.toFixed(1)} m)`);
+  // (he rides along: where he was in her, now in the world)
+  const now = fromBody(B, local[0], local[1], local[2]);
+  const f2 = bodyFloorAt(w, now[0], now[2], now[1] + 0.5);
+  assert.ok(Math.abs(f2 - now[1]) < 0.3, 'still on her deck');
+  assert.equal(own()[0], 0, 'no voxels left behind at her berth');
+  // back to her berth
+  assert.ok(warpToBerth(sim, F, 1.0));
+  for (let k = 0; k < 900 && F.mode !== 'berth'; k++) sim.step(sim.dt);
+  assert.equal(F.mode, 'berth', 'warped in and berthed');
+  const after = own();
+  assert.deepEqual(after, before, 'every voxel of her back where it was');
+  assert.ok(w.temp[hot] > 100, 'with its heat');
+  assert.ok(!w.walkBodies.includes(B), 'her deck body gone: the voxels are her decks again');
+  assert.ok(s.hold, 'held over them');
 });

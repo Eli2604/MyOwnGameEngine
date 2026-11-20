@@ -72,6 +72,7 @@ export class Frigate {
     this.t = 0;
     this.level = level;
     this.hold = hold;
+    this.tow = null; // { at: ship-frame point, F: world force (N) }: her boats towing, a warp
     this.near = true;
     this.cost = { sails: 0, hull: 0, rest: 0, total: 0 };
     this.state = {};
@@ -366,6 +367,8 @@ export class Frigate {
         T[k] += Tw[k];
       }
       // the wind on her hull and rig (furled sails, spars, rigging)
+      // a tow (her boats, a warp): a force at a point of her
+      if (this.tow) addAt(body, this.H, this.tow.at, this.tow.F, F, T);
       const pw = [Wd.x, Wd.y, 0];
       const va = this.apparent(pw);
       const half = 0.5 * RHO_AIR * Wd.cd;

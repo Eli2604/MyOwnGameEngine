@@ -31,6 +31,17 @@ export function driveFrigate(d, dt) {
   const F = (d._sim ??= w?.frigates?.find((f) => f.pr === d.pr)) ?? null;
   if (!F) return;
   const ship = F.ship;
+  // (under way her voxels are taken up: the hull's drawing stops following them, keeping its look)
+  if (d.hull) {
+    const free = F.mode && F.mode !== 'berth';
+    if (free && d.hull.bound) {
+      d._hullBound = true;
+      d.hull.bound = false;
+    } else if (!free && d._hullBound) {
+      d.hull.bound = true;
+      d._hullBound = false;
+    }
+  }
   const S = (d._drive ??= { lines: 0, sails: 0, yards: {}, seen: 0, t: 0, furled: {} });
   S.t += dt;
   // her pose
