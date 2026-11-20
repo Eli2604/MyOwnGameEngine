@@ -93,6 +93,14 @@ test('every model builds voxels with its default parameters', () => {
       assert.ok(world.furniture?.length >= 1, 'a furniture piece is a body, not voxels');
       continue;
     }
+    if (['railTrack', 'railStation', 'railBridge', 'levelCrossing', 'railTrain'].includes(type)) {
+      // the railway's models are drawn from rail props (models/rail.js), their walking by walk bodies:
+      // built in their place they give the renderer a 'rail' prop, not voxels of their own
+      const { world: rw } = buildScene({ world: { size: [10, 6, 10], h: 0.5 }, objects: [{ type, params: type === 'railTrack' ? { place: 'railway' } : {} }] });
+      const n = countOwned(rw, 0), drawn = (rw.props ?? []).some((pr) => pr.type === 'rail');
+      assert.ok(n > 0 || drawn, `${type} gives voxels or its rail prop`);
+      continue;
+    }
     if (type === 'jetFlight') {
       assert.equal(world.flights.length, 1, 'a flight of jets flies (ai/flight.js), not voxels');
       continue;

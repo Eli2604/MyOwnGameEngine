@@ -2,6 +2,7 @@ import GUI from 'lil-gui';
 import { MOUSE, Raycaster, Vector2, Vector3 } from 'three';
 import { AGENTS } from './sim/simulation.js';
 import { Walkthrough } from './walk/walk.js';
+import { attachRail } from './rail/trains.js';
 import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
 import { View } from './render/view.js';
@@ -212,6 +213,29 @@ function activateZone(name, keepView = false) {
   buildObjectsFolder();
   updateProxies(true);
   return sim;
+}
+
+/**
+ * Riding a train (walk/trainRide.js: you stand or sit in one of its cars): when the car you are
+ * in runs out of the place you are in into the next one along the line (src/rail/route.js
+ * places), the world changes place with it, the train carried across (its cars' bodies the same,
+ * in the new place's frame: you are where you were in it); the place ahead built in the
+ * background before the train gets there.
+ */
+function followTrain() {
+  const b = walk.onBody.b;
+  const svc = sim.world.rail?.svc;
+  if (!svc) return;
+  const u = svc.units[b.rail.unit];
+  const c = u.cars[b.rail.car];
+  const R = svc.routes[u.route];
+  const P = R.places.find((q) => c.x >= q.x0 && c.x < q.x1) ?? (c.x < 0 ? R.places[0] : R.places.at(-1));
+  if (P && P.place !== scene.zone && scene.zones[P.place]) {
+    activateZone(P.place);
+    attachRail(sim, P.place, scene.zones[P.place].origin);
+  }
+  const ahead = R.places.find((q) => q.x0 > c.x && q.x0 - c.x < 450);
+  if (ahead && scene.zones[ahead.place] && !zoneSims[ahead.place] && ahead.place !== scene.zone) prebuild.want(ahead.place, zoneDesc(ahead.place), 5000);
 }
 
 /** Zones in the open (ship decks, islands) are placed in one sea: `origin` [x, y, z]. */
@@ -1185,6 +1209,7 @@ function frame(now) {
     sim.patches?.update(view.cameraLocal(), 8);
   } else speed *= 0.9;
   if (scene.zones) updateProxies();
+  if (walk.active && walk.onBody?.b?.rail && scene.zones) followTrain();
   prebuild.pump();
   updatePlaces(dt);
   view.render(dt, sim);
@@ -1235,6 +1260,8 @@ const walk = new Walkthrough(view, {
   // E by an agent the story has a conversation with: the dialogue box (story/dialogueBox.js)
   talk: (p) => talkTo(p),
   zones: zonesApi,
+  // no firefighter's kit where the place (or the scene) says so (its walkKit 'civilian': the Port city's places)
+  civilian: () => (placeNow()?.walkKit ?? scene.walkKit) === 'civilian',
   // a thermal imaging camera sees heat, and sees through smoke
   onThermal: (on) => {
     view.voxels.mode = on ? 'thermal' : state.mode;

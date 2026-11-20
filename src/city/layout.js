@@ -1,4 +1,5 @@
 import { floorPlan, planKind, CORE_W, coreDepth, WT, CORRIDOR } from './plan.js';
+import { STATION, stationPlan } from '../rail/plan.js';
 
 /**
  * The city's layout (no three.js, no DOM: the city place, its people and its traffic share it):
@@ -15,7 +16,15 @@ import { floorPlan, planKind, CORE_W, coreDepth, WT, CORRIDOR } from './plan.js'
  *     parking: [{ id, block, poly, spaces: [{ p, yaw }] }],
  *     parks: [{ id, block, poly }],
  *     entry: { p: [x, z], road },
+ *     stations: [{ id, name, kind: 'station', rect, hall, trough, platforms: [{ id, track, rect,
+ *                  edge }], entrances: [{ p, floor, road, kind }], spots: { hall, platform1, … },
+ *                  plan }]   (with `rail`: the railway station, below)
  *   }
+ *
+ *   cityLayout({ …, rail: { from: 'e' | 'w', name }, centre: [x, z] }): a city on the railway
+ *   (src/rail/plan.js): the strip along its north edge kept clear of roads for the station and
+ *   its tracks, its north street along the station's front (its entrance on that street's
+ *   pavement); `centre` moves the centre district (Eastgate's by its station).
  *
  * All in the city place's own frame: metres from its corner, x east, z south. The road grid:
  * avenues (4 lanes, 50 km/h) and streets (2 lanes, 30 km/h) between blocks of varied sizes; the
@@ -72,12 +81,14 @@ function lines(R, lo, hi, through) {
   return out.map(r2);
 }
 
-export function cityLayout({ seed = 1, size = [400, 400] } = {}) {
+export function cityLayout({ seed = 1, size = [400, 400], rail = null, centre: centreAt = null } = {}) {
   const [w, d] = size;
   const R = rng(seed * 9973 + 7);
   // ---- the road grid
   const xs = lines(R, EDGE, w - EDGE);
-  const zs = lines(R, EDGE, d - EDGE, d / 2);
+  let zs = lines(R, EDGE, d - EDGE, d / 2);
+  // (a railway station along the north edge: its strip clear of roads, the north street along its front)
+  if (rail) zs = [STATION.street, ...zs.filter((z) => z > STATION.street + 40)];
   const midX = xs.reduce((a, x) => (Math.abs(x - w / 2) < Math.abs(a - w / 2) ? x : a), xs[0]);
   const xKind = xs.map((x, i) => (x === midX || i === 0 || i === xs.length - 1 ? 'avenue' : 'street'));
   const zKind = zs.map((z) => (Math.abs(z - d / 2) < 1e-6 ? 'avenue' : 'street'));
@@ -113,7 +124,8 @@ export function cityLayout({ seed = 1, size = [400, 400] } = {}) {
   const half = (kind) => ROADS[kind].width / 2 + ROADS[kind].pavement;
 
   // ---- the blocks, their districts and uses
-  const cx = w / 2, cz = d / 2;
+  // (the centre: the middle, or where the city wants it: Eastgate's by its station)
+  const cx = centreAt?.[0] ?? w / 2, cz = centreAt?.[1] ?? d / 2;
   const blocks = [];
   for (let i = 0; i + 1 < xs.length; i++)
     for (let j = 0; j + 1 < zs.length; j++) {
@@ -287,6 +299,7 @@ export function cityLayout({ seed = 1, size = [400, 400] } = {}) {
     parks,
     entry: { p: [0, r2(d / 2)], road: entryEdge },
     centreBlocks: centreBlocks.map((b) => b.id),
+    stations: rail ? [railStation(rail, w, zEdges[0])] : [],
   };
 }
 
@@ -321,4 +334,42 @@ function carPark(k, blk, rect, roadOn, side = 'n') {
     }
   }
   return { id: `park-lot${k}`, block: blk.id, poly: [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], rect, spaces, road: roadOn(side, blk, (x0 + x1) / 2) };
+}
+
+/**
+ * The railway station of a city with a line (cityLayout's `rail`: { from: 'e' | 'w', name }): in
+ * the strip along the north edge (src/rail/plan.js), its building fronting the north street.
+ * For the city's life: its entrance on the street's pavement (as a building's, with its road),
+ * the spots inside (the ticket hall, the platforms, where one waits), and the rects of its parts.
+ */
+function railStation(rail, w, northEdges) {
+  const P = stationPlan(w, rail.from);
+  const S = STATION;
+  const mid = P.mid;
+  const road = northEdges.find((e) => mid >= e.x0 - 1e-6 && mid <= e.x1 + 1e-6)?.id ?? northEdges[0].id;
+  const [x0, x1] = [Math.min(P.trough[0], P.plat[0]), Math.max(P.trough[1], P.plat[1])];
+  return {
+    id: 'station',
+    name: rail.name ?? 'Station',
+    kind: 'station',
+    from: rail.from,
+    plan: P,
+    rect: [r2(x0), 0, r2(x1), S.forecourt[1]],
+    trough: [r2(P.trough[0]), S.trough[0], r2(P.trough[1]), S.trough[1]],
+    hall: [r2(P.hall[0]), S.hall[0], r2(P.hall[1]), S.hall[1]],
+    platforms: [
+      { id: 1, track: 'B', rect: [P.plat[0], S.platS[0], P.plat[1], S.platS[1]], edge: S.platS[0] },
+      { id: 2, track: 'A', rect: [P.plat[0], S.platN[0], P.plat[1], S.platN[1]], edge: S.platN[1] },
+    ],
+    // its way in from the street (the forecourt's edge on the pavement), as a building's entrance
+    entrances: [{ p: [r2(mid), r2(S.forecourt[1] + 0.5)], floor: 0, road, kind: 'main' }],
+    // where people go in it: the ticket hall, the platforms (waiting), the footbridge's ends
+    spots: {
+      hall: [r2(mid), r2((S.hall[0] + S.hall[1]) / 2)],
+      platform1: [r2(mid), r2((S.platS[0] + S.platS[1]) / 2)],
+      platform2: [r2(mid), r2((S.platN[0] + S.platN[1]) / 2)],
+      bridge1: [r2(P.footbridge - P.stairDir * 13.5), S.platS[1] - 2],
+      bridge2: [r2(P.footbridge - P.stairDir * 13.5), S.platN[0] + 2],
+    },
+  };
 }

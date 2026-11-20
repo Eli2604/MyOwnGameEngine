@@ -460,7 +460,9 @@ function greatForestPlace() {
     group: ISLE_GROUP,
     origin: P.origin.slice(),
     world: { size: P.size.slice(), h: P.h, ground: 'none' },
-    view: { camera: [46, 16, 64], walk: true },
+    // (low over the river at its mouth, looking up it to the camp: no crown in the way; the old
+    // [46, 16, 64] stood inside an oak's leaves)
+    view: { camera: [10, 9, 56], target: [62, 5, 50], walk: true },
     proxy: { color: '#2f5a28', height: 14, fill: 0.95, sea: SEA_Y - P.origin[1] },
     objects: [
       landOf(P),

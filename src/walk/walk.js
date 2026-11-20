@@ -49,6 +49,8 @@ import { useSmithy } from '../sim/smithy.js';
 import { flameHold, blowOutFlame, relight } from '../sim/flameWind.js';
 import { tearWebs } from '../sim/webs.js';
 import { gasAt } from '../sim/gas.js';
+import { bodySolidAt, bodyFloorAt } from '../sim/walkBodies.js';
+import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, leaveControls, cabStep, trainHint, riderReadout } from './trainRide.js';
 
 const EYE_STAND = 1.65;
 const EYE_CRAWL = 0.7;
@@ -348,8 +350,12 @@ export class Walkthrough {
     // (the game menu, when there is one, is the start: ui/gameMenu.js)
     if (this.menu) this.menu.open('start');
     else this.el.start.hidden = false;
-    this.maskOn = true;
-    this.maskK = 1;
+    // (in a place where you are no firefighter, a city's: no breathing set, no mask, a passenger's
+    // readout for the HUD: hooks.civilian, main.js from the place's walkKit)
+    this.civilian = !!this.hooks.civilian?.();
+    this.maskOn = !this.civilian;
+    this.maskK = this.civilian ? 0 : 1;
+    if (this.civilian) this.lampOn = false; // (no helmet lamp either: L still lights a torch)
     this.aimK = 0;
     this.aiming = false;
   }
@@ -362,6 +368,7 @@ export class Walkthrough {
    */
   toggleMask() {
     if (this.downed || this.flight || (this.maskK > 0.05 && this.maskK < 0.95)) return;
+    if (this.civilian) return this.say('You have no breathing set here', 2);
     this.maskOn = !this.maskOn;
     this.sound.maskSwap?.(this.maskOn);
     this.arm = { mode: 'mask', t: 0, on: this.maskOn };
@@ -395,6 +402,21 @@ export class Walkthrough {
     const p = [this.pos.x, this.pos.y + 1.1, this.pos.z];
     // an agent the story has a conversation with: talk to him (story/runner.js, story/dialogueBox.js)
     if (!this.seated && this.hooks.talk?.([this.pos.x, this.pos.y, this.pos.z])) return;
+    // a train (walk/trainRide.js): at its controls, E hands them back; at the leading cab's seat, take
+    // them; at an open door, through it (in, or out onto the platform)
+    if (this.trainCab) {
+      leaveControls(this);
+      if (this.seated) this.seated.by = null;
+      this.seated = null;
+      return this.say('You hand the train back to its driver', 2);
+    }
+    if (!this.seated && w.rail) {
+      const here = [this.pos.x, this.pos.y, this.pos.z];
+      const C = cabNear(w, here);
+      if (C) return this.say(takeControls(this, C), 5);
+      const D = doorNear(w, here);
+      if (D) return this.say(throughDoor(this, w, D), 2);
+    }
     // a chair, a couch: sit down (your pack off first, if you wear one); up again (sim/acts.js seats)
     if (this.seated) {
       this.seated.by = null;
@@ -1510,6 +1532,10 @@ export class Walkthrough {
 
   solidAt(x, y, z) {
     const w = this.hooks.getSim().world;
+    return this.voxelSolidAt(x, y, z) || (!!w.walkBodies?.length && bodySolidAt(w, x, y, z));
+  }
+  voxelSolidAt(x, y, z) {
+    const w = this.hooks.getSim().world;
     const i = w.voxelAt(x, y, z);
     // water (and other free liquids) is no floor: you wade through it, or swim; frozen over,
     // its ice is (where there is enough of it to stand on: it may still give, see update)
@@ -1666,8 +1692,10 @@ export class Walkthrough {
   floorAt(x, z, from) {
     const w = this.hooks.getSim().world;
     const h = w.h;
-    for (let y = from; y > 0; y -= h * 0.5) if (this.solidAt(x, y - h * 0.25, z)) return Math.floor((y - h * 0.25) / h) * h + h;
-    return h;
+    // (the voxels' floor, or a walk body's (a railway car's, a station's stairs: sim/walkBodies.js) where it is higher)
+    const fb = w.walkBodies?.length ? bodyFloorAt(w, x, z, from) : -Infinity;
+    for (let y = from; y > 0; y -= h * 0.5) if (this.voxelSolidAt(x, y - h * 0.25, z)) return Math.max(fb, Math.floor((y - h * 0.25) / h) * h + h);
+    return Math.max(fb, h);
   }
 
   /** Is a body standing at (x, z) on floor y (eye height `eye`) intersecting anything? */
@@ -1749,11 +1777,14 @@ export class Walkthrough {
       this.thrownStep(sim, dt);
       return;
     }
+    // in a train's car: carried with it (walk/trainRide.js); at its controls, the lever and the display
+    rideBody(this, w);
+    if (this.trainCab) cabStep(this, dt, locked ? this.keys : new Set());
     // hints when you stand at a hatch or next to the jet
     {
       const pt = w.portals.find((q) => Math.hypot(q.p[0] - this.pos.x, q.p[2] - this.pos.z) < q.r + 0.8 && Math.abs(q.p[1] - this.pos.y) < 1.5);
       const veh = w.vehicles.find((q) => Math.hypot(q.seat[0] - this.pos.x, q.seat[2] - this.pos.z) < 4.5 && Math.abs(q.base[1] - this.pos.y) < 2);
-      const near = pt ? `E: ${pt.label}` : veh ? 'E: climb into the jet' : this.heliNear(w) ? 'E: fly the helicopter' : (w.cars?.length && CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z])) ? `E: drive the ${CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z]).label}` : null;
+      const near = pt ? `E: ${pt.label}` : veh ? 'E: climb into the jet' : this.heliNear(w) ? 'E: fly the helicopter' : (w.cars?.length && CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z])) ? `E: drive the ${CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z]).label}` : this.trainCab ? null : trainHint(w, [this.pos.x, this.pos.y, this.pos.z]);
       if (near && near !== this.near) this.say(near, 3);
       this.near = near;
     }
@@ -2000,6 +2031,7 @@ export class Walkthrough {
       this.floatVy = 0;
       this.pos.y += (target - this.pos.y) * Math.min(1, dt * (this.dive > 0 ? 6 : this.water.depth > 0.3 ? 2.5 : 10 * Math.sqrt(gN / 9.81))); // settle / fall / float
     }
+    noteBody(this, w); // (where you are in the car you stand in: walk/trainRide.js)
     const bob = moving ? Math.sin(w.time * 9) * 0.02 : 0;
     const cam = v.camera;
     // a big impact near you (a dragon landing, a crash): the ground shakes, and you with it (sim/impact.js shakeAt)
@@ -2446,10 +2478,20 @@ export class Walkthrough {
     if (gasT > 100) warn.push('HIGH HEAT');
     if (visibility < 1.5 && !this.thermal) warn.push('ZERO VISIBILITY – use T (thermal camera) or crawl (C)');
     const toolLabel = { hose: '1 HOSE', torch: '2 FIRE TORCH', grenade: '3 GRENADE', ext: `4 EXTINGUISHER ${this.ext ? this.ext.tank.remaining.toFixed(1) : ''}`, reel: '5 HOSE REEL', bow: `6 BOW${this.draw !== undefined ? ' – drawing ' + Math.round((this.draw / 1.2) * 100) + '%' : ' (fire arrows)'}`, fists: '8 BARE HANDS (G punch · V kick · B throw)', rifle: `7 RIFLE ${this.reloading ? 'reloading' : (this.ammo ?? 30) + '/30'} · ${this.mags ?? 4} mags${this.aimK > 0.5 ? ' · AIMING' : ''}` }[this.tool];
-    // the mask off: no display in the visor, only what you know (how you are, what you hold)
+    // the mask off: no display in the visor, only what you know (how you are, what you hold);
+    // no firefighter's kit at all (a city's places): a passenger's readout (the train you are on:
+    // walk/trainRide.js), your health only when you are hurt, what is wrong round you
     const bare = this.maskK < 0.6;
     this.el.hud.classList.toggle('bare', bare);
-    if (bare) {
+    if (this.civilian) {
+      const ride = riderReadout(this, w);
+      const wc = warn.filter((s) => !/MASK|AIR\b|CYLINDER/.test(s));
+      this.el.hud.innerHTML = `
+      ${this.health < 99 ? `<div class="bars"><span>HEALTH</span><div class="air"><div class="fill" style="width:${this.health.toFixed(0)}%;background:${this.health < 30 ? '#ff4a3a' : this.health < 60 ? '#ffb13a' : '#5fb8ff'}"></div></div></div>` : ''}
+      ${ride ? `<div class="row"><span>${ride}</span></div>` : ''}
+      ${wc.length ? `<div class="warn">${wc.join(' · ')}</div>` : ''}
+      ${w.time < this.messageUntil ? `<div class="msg">${this.message}</div>` : ''}`;
+    } else if (bare) {
       this.el.hud.innerHTML = `
       <div class="bars"><span>HEALTH</span><div class="air"><div class="fill" style="width:${this.health.toFixed(0)}%;background:${this.health < 30 ? '#ff4a3a' : this.health < 60 ? '#ffb13a' : '#5fb8ff'}"></div></div></div>
       <div class="row"><span>MASK OFF · M to put it on</span><span>[${toolLabel}]</span></div>

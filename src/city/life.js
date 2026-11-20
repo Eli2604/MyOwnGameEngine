@@ -9,6 +9,8 @@ import { furnitureSpot } from '../sim/furniture.js';
 import { initPolice, stepPolice, policeCall } from './police.js';
 import { stepRiots } from './riot.js';
 import { agentsLod, agentRecs } from './crowd.js';
+import { railService } from '../rail/trains.js';
+import { railTrip } from '../rail/riders.js';
 
 /**
  * The city's life (PLAN3: "people really live in it, have day and night chores and traffic"):
@@ -50,6 +52,13 @@ import { agentsLod, agentRecs } from './crowd.js';
  * the calls and the officers' work. A resident the police have hold of (`r.ctl`: chased down,
  * arrested, in the cells) is off his plan: his place (`r.cur.place`) is theirs to set, until they
  * let him go (releaseResident).
+ *
+ * Commuters (a city on the railway: opts.railCity, its key in the line, src/rail/line.js): some of
+ * the day workers have their job in the other city (r.job.away). Their working day: to the
+ * station (its entrance on the north street), by train (src/rail/trains.js railTrip: through the
+ * hall to the platform, waiting there for the train, in through a door to a seat, or standing
+ * when the seats are taken, out at the other end and away into that city), work there (away: not
+ * in this city), and back the same way in the evening, from the train home.
  *
  * Level of detail: every resident's place is a function of the clock (where it is in its plan:
  * at a spot, or s along a way at its walking speed: no pathfinding, no physics); the nearest to
@@ -202,6 +211,12 @@ export const hourOf = (t) => (((t % DAY) + DAY) % DAY) / 3600;
 
 /** Where the city's work, shops and parks are. */
 function places(city) {
+  // (the railway station: its entrance on the north street, for the commuters)
+  const st = city.layout.stations?.[0];
+  if (st?.entrances?.[0]) {
+    const e = st.entrances[0].p;
+    city.station = { p: [e[0] + city.S.O[0], city.S.y, e[1] + city.S.O[2]], name: st.name };
+  }
   const L = city.layout;
   city.jobs = [];
   city.homes = [];
@@ -266,6 +281,13 @@ function populate(city) {
       }
       if (age === 'child' && city.schools.length) r.school = { ...city.schools[schoolK % city.schools.length], k: Math.floor(schoolK++ / city.schools.length) };
       city.residents.push(r);
+    }
+  }
+  // the commuters (a city on the railway): about one in twelve of the office workers works in the other city
+  if (o.railCity && city.station) {
+    for (const r of city.residents) {
+      if (r.job?.kind !== 'office' || r.job.shift !== 'day') continue;
+      if (((r.seed >>> 7) % 1000) / 1000 < (o.commuters ?? 0.085)) r.job = { ...r.job, away: o.railCity === 'city' ? 'city2' : 'city' };
     }
   }
   // cars: about 60% of them the residents' (those with a job first), parked near home; the rest drive about
@@ -521,6 +543,18 @@ export function dayPlan(city, r, dayIdx) {
   }
   // the day workers (an office, a shop, a school): the shops six days a week
   const works = J && (J.kind === 'shop' ? dow !== 0 : !weekend);
+  if (works && J.away && city.station) {
+    // (a job in the other city: by train there and back; the trip's time from the timetable's run and the walks)
+    const wp = { kind: 'away', p: city.station.p.slice(), yaw: 0, anim: 'idle', city: J.away };
+    const start = 8.5 + j(0.5), end = start + 8.5 + j(0.4);
+    const go = start - travel(wp) - 0.55;
+    add('sleep', home('sleep'), 0, go - 1.1 + j(0.15));
+    add('cook', home('cook'), go - 1.0, go - 0.75);
+    add('breakfast', home('meal'), go - 0.75, go);
+    add('work', wp, go, end);
+    evening(Math.max(end + 0.8, 18.2) + j(0.2), 22.6 + j(0.5));
+    return finish(out);
+  }
   if (works) {
     const wp = jobPlace(city, J, J.k);
     const start = J.kind === 'teacher' ? 8 : J.kind === 'shop' ? 8.75 : 8.5 + j(0.5);
@@ -610,7 +644,7 @@ function planAhead(city, t, n = 6) {
 
 /* ------------------------------------------------------------------ ways */
 
-const samePlace = (a, b) => a.kind === 'in' && b.kind === 'in' && a.bi === b.bi && a.room === b.room && hyp(a.p[0] - b.p[0], a.p[2] - b.p[2]) < 0.05;
+const samePlace = (a, b) => (a.kind === 'away' && b.kind === 'away') || (a.kind === 'in' && b.kind === 'in' && a.bi === b.bi && a.room === b.room && hyp(a.p[0] - b.p[0], a.p[2] - b.p[2]) < 0.05);
 
 /** A walk along points [[x, y, z]…] with its marks ({ i: point index, kind, … }) and outdoor stretches. */
 function walkLeg(pts, marks, outs, speed, kind = 'walk') {
@@ -703,6 +737,13 @@ function wayIn(city, pl) {
 /** The trip from one place to another: its legs (a walk; or a walk to the car, the drive, a walk from it). */
 function tripLegs(city, r, from, to, t) {
   const S = city.S;
+  // by train: to the station and away to the other city; back from it and home from the station
+  if (to.kind === 'away' || from.kind === 'away') {
+    const st = { kind: 'out', p: city.station.p.slice(), yaw: 0, anim: 'idle' };
+    const home = city.opts.railCity;
+    if (to.kind === 'away') return [walkBetween(city, r, from, st), { kind: 'train', from: home, to: to.city }];
+    return [{ kind: 'train', from: from.city, to: home }, walkBetween(city, r, st, to)];
+  }
   if (from.kind === 'in' && to.kind === 'in' && from.bi === to.bi) {
     const B = buildingIn(city, from.bi);
     return [walkLeg(indoorWay(B, { room: from.room, p: from.p }, { room: to.room, p: to.p }), [], [], r.speed)];
@@ -755,7 +796,7 @@ function resync(city, r, t) {
   r.p = a.place.p.slice();
   r.yaw = a.place.yaw;
   r.anim = a.place.anim;
-  r.inside = a.place.kind === 'in';
+  r.inside = a.place.kind === 'in' || a.place.kind === 'away';
 }
 
 /** A trip given up (a flight from danger, the clock set): the bay kept for its car let go. */
@@ -774,6 +815,7 @@ function startTrip(city, r, to, t, o = {}) {
 }
 function beginLeg(city, r, t) {
   const L = r.trip.legs[r.trip.li];
+  if (L.kind === 'train') return beginTrain(city, r, L, t);
   if (L.kind !== 'drive') {
     L.t0 = t;
     L.s = 0;
@@ -793,6 +835,39 @@ function beginLeg(city, r, t) {
       if (r.trip.li < r.trip.legs.length) beginLeg(city, r, tt);
     },
   });
+}
+
+/**
+ * The train leg (src/rail/trains.js railTrip): the railway has him from his station's entrance to
+ * the other's (the platform, the train, the other station); then on (his trip's next leg, or there).
+ * No railway running (a city alone): the ride as a quarter of an hour.
+ */
+function beginTrain(city, r, L, t) {
+  L.t0 = t;
+  L.s = 0;
+  L.len = 0;
+  L.marks = [];
+  L.outs = [];
+  L.started = true;
+  const svc = railService();
+  const next = (tt) => {
+    if (r.trip?.legs[r.trip.li] !== L) return;
+    L.done = tt;
+    r.log.push(`${clockText(tt)} off the train at ${L.to}`);
+    r.trip.li++;
+    if (r.trip.li < r.trip.legs.length) beginLeg(city, r, r.near ? city.t : tt);
+    else {
+      r.cur = r.trip.to;
+      r.trip = null;
+    }
+  };
+  r.log.push(`${clockText(t)} by train ${L.from} → ${L.to}`);
+  if (svc.t == null) {
+    L.until = t + 900;
+    L.next = next;
+    return;
+  }
+  L.rider = railTrip(svc, L.from, L.to, { who: r, resident: r, onArrive: (tt) => next(Math.max(tt, city.t)) });
 }
 
 /** How far along its walk a resident is at t (the far ones: by the clock; the near ones: as they went). */
@@ -829,6 +904,13 @@ function stepResident(city, r, t, dtc) {
   }
   const T = r.trip;
   const L = T.legs[T.li];
+  if (L.kind === 'train') {
+    // (the railway has him: out of this city's sight; on when he is off at the other end)
+    r.inside = true;
+    if (L.until != null && t >= L.until) L.next(t);
+    else if (L.rider?.state === 'gone' && !L.done) L.rider.onArrive?.(L.rider.done ?? t);
+    return;
+  }
   if (L.kind === 'drive') {
     // (in the car: where it is; the car's arrival moves him on: beginLeg's onArrive)
     r.p[0] = L.car.x;
@@ -1178,10 +1260,19 @@ export function posNow(city, r, t = city.t) {
     r.p[2] = pl.p[2];
     r.yaw = pl.yaw;
     r.anim = pl.anim;
-    r.inside = pl.kind === 'in';
+    r.inside = pl.kind === 'in' || pl.kind === 'away';
     return r.p;
   }
   const L = r.trip.legs[r.trip.li];
+  if (L.kind === 'train') {
+    // (by train: at the station, as far as this city knows; out of its sight)
+    r.p[0] = city.station.p[0];
+    r.p[1] = city.station.p[1];
+    r.p[2] = city.station.p[2];
+    r.anim = 'idle';
+    r.inside = true;
+    return r.p;
+  }
   if (L.kind === 'drive') {
     r.p[0] = L.car.x;
     r.p[1] = city.S.y + 0.1;
@@ -1338,7 +1429,9 @@ export function stepCity(sim, dt) {
   const W = sim.weather;
   const rate = W?.clock === 'running' ? Math.max(0, W.timeSpeed ?? 60) : city.opts.timeSpeed ?? 1;
   let dtc = dt * rate;
-  const wt = W?.clock === 'running' ? clockOf(sim, city) : null;
+  // (the world's clock when it runs; else, in a world with a railway, the railway's: one clock for the
+  // places, a city one comes back to after a while where its people's plans have them by then)
+  const wt = W?.clock === 'running' ? clockOf(sim, city) : sim.world?.rail?.svc?.t ?? null;
   let t = city.t + dtc;
   if (wt != null) {
     // (following the world's clock: a jump of it (a new time set) puts everyone where they should be)

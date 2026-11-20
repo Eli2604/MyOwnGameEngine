@@ -10,6 +10,7 @@ import { pickObject } from './pickThings.js';
 import { VillageDrawing } from './villageDrawing.js';
 import { FrigateDrawing } from './frigate.js';
 import { villageDecals } from './decals.js';
+import { railDrawing } from './rail.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
 export const PROP_LOD = [24, 1];
@@ -280,6 +281,12 @@ export class PropsRenderer {
       case 'church': {
         // the gothic church: everything that is more than its voxels (render/church.js)
         const d = new ChurchDrawing(pr.spec, this.world, pr, this.sunDir, this.sunLight);
+        this.drawings.push(d);
+        return d.group;
+      }
+      case 'rail': {
+        // the railway (models/rail.js): its line, stations, bridge, level crossing, a standing train (render/rail.js)
+        const d = railDrawing(pr, this.world);
         this.drawings.push(d);
         return d.group;
       }
