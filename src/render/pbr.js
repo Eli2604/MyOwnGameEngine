@@ -358,6 +358,7 @@ async function bakeNow(renderer, size, job) {
 export const PBR_GLSL = /* glsl */ `
 #define PBR_N ${N}
 #define PBR_CHAR ${PBR.char}.0
+#define PBR_GLASS ${PBR.glass}.0
 uniform highp sampler2DArray uPbrA;
 uniform highp sampler2DArray uPbrB;
 uniform float uPbrReady, uPbrHex, uPbrTri, uPbrMacro, uPbrMoss;
@@ -543,7 +544,7 @@ void pbrDecal(inout PbrS s, float L, vec3 pw, vec3 nw, float above, float k) {
   vec4 e1 = vec4(0.0), e2 = vec4(0.0);
   if (m.x > 0.0 && m.y > 0.0 && m.x < 1.0 && m.y < 1.0) { e1 = texture(uDecE1, m); e2 = texture(uDecE2, m); }
   float shade = smoothstep(0.1, -0.6, dot(hn, uDecSun));
-  float sn = pbrVN(vec2(along * 11.0, pw.y * 0.7)) * 0.7 + pbrVN(vec2(along * 31.0, pw.y * 2.1)) * 0.3;
+  float sn = pbrVN(vec2(along * 5.0, pw.y * 0.6)) * 0.7 + pbrVN(vec2(along * 17.0, pw.y * 1.8)) * 0.3;
   float grime = max(max(pbrRun(e1.r, pw.y, 1.1), pbrRun(e1.g, pw.y, 1.1)), 0.75 * pbrRun(e1.b, pw.y, 2.6));
   grime *= smoothstep(0.35, 0.75, sn + 0.12) * vert;
   float tide = 0.3 + 0.35 * pbrVN(vec2(along * 1.7, 0.5)) + 0.25 * shade + 0.7 * e1.a;
@@ -637,7 +638,10 @@ PbrS pbrMain(vec3 nw) {
     PbrS s2 = s, s3 = s;
     if (wy > 0.0) { s2 = pbrSample(ids.y, vPbrP, nw, 1.0); k.y = wy * (s2.h + 0.25); }
     if (wz > 0.0) { s3 = pbrSample(ids.z, vPbrP, nw, 1.0); k.z = wz * (s3.h + 0.25); }
-    k = k * k; k = k * k; k /= (k.x + k.y + k.z);
+    k = k * k; k = k * k;
+    // (a pane against its wall: a crisp edge, not a blur across the triangle)
+    if (ids.x == PBR_GLASS || ids.y == PBR_GLASS || ids.z == PBR_GLASS) { k /= max(k.x, max(k.y, k.z)); k = k * k; k = k * k; k = k * k; }
+    k /= (k.x + k.y + k.z);
     s.a = s.a * k.x + s2.a * k.y + s3.a * k.z;
     s.h = s.h * k.x + s2.h * k.y + s3.h * k.z;
     s.r = s.r * k.x + s2.r * k.y + s3.r * k.z;
