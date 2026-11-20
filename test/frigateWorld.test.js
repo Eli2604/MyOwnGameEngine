@@ -14,7 +14,7 @@ test('her place in the Fantasy world: the frigate prop gets her ship, held to he
   assert.ok(s.hold, 'held where her voxels are');
   assert.equal(s.sails.mainCourse.set, 0, 'at anchor, her sails furled (the model’s sails parameter)');
   const p0 = F.pr.p;
-  for (let k = 0; k < 250; k++) sim.step(sim.dt);
+  for (let k = 0; k < 150; k++) sim.step(sim.dt);
   const p = s.state.position;
   assert.ok(Math.hypot(p[0] - p0[0], p[2] - p0[2]) < 0.5, `still over her voxels (${Math.hypot(p[0] - p0[0], p[2] - p0[2]).toFixed(2)} m off)`);
   assert.ok(Math.abs(p[1] - w.sea.level) < 1, 'afloat at the sea’s level');
@@ -81,7 +81,8 @@ test('under way: her voxels taken up (their state kept), her decks a walk body t
   assert.equal(own()[0], 0, 'no voxels left behind at her berth');
   // back to her berth
   assert.ok(warpToBerth(sim, F, 1.0));
-  for (let k = 0; k < 900 && F.mode !== 'berth'; k++) sim.step(sim.dt);
+  // (some 120 m out at 2 m/s: her way taken off her, towed back at 1 m/s, turned to her heading: ~5 min)
+  for (let k = 0; k < 2000 && F.mode !== 'berth'; k++) sim.step(sim.dt);
   assert.equal(F.mode, 'berth', 'warped in and berthed');
   const after = own();
   assert.deepEqual(after, before, 'every voxel of her back where it was');

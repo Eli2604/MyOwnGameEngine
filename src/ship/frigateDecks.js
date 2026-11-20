@@ -4,10 +4,10 @@ import { innerHalf, railY, DECK_Y, BREAKS } from './frigateLayout.js';
  * The frigate's decks as a walk body (sim/walkBodies.js), for when she is under way: her voxels
  * (the decks you walk at anchor, models/frigate.js) cannot sail with her, so while she sails her
  * decks, ladders, sides and what stands on deck are boxes in her own frame (from the layout's
- * walk colliders), moved with her every step (origin: her frame's origin, yaw: her heading). The
+ * walk colliders), moved with her every step (origin: her frame's origin; R: her whole rotation,
+ * heading, heel and pitch, so a deck slopes as she heels; yaw: her heading, to turn who rides). The
  * walk-through stands on them and is stopped by them, and is carried with her as in a railway car
- * (walk/trainRide.js rideBody). (Boxes turn with her heading only: her heel and pitch, a few
- * degrees, are not in them.)
+ * (walk/trainRide.js rideBody).
  *
  *   deckBoxes(L) -> [{ min, max, kind }]   once: ~700 boxes
  */

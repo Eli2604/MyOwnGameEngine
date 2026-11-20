@@ -72,6 +72,24 @@ export function driveFrigate(d, dt) {
     m.emissive?.setRGB(0.3, 0.28, 0.24);
     d.sailMesh.material = m;
   }
+  // (as bright as the light falling on her: the scene's sun and sky (render/view.js) looked at
+  // twice a second, so at night the canvas is as dark as the night, not lit from within)
+  S.glow = (S.glow ?? 1) + dt;
+  if (S.glow > 0.5 && d.sailMesh?.material.emissive) {
+    S.glow = 0;
+    let root = d.group;
+    while (root.parent) root = root.parent;
+    if (S.lights?.root !== root) {
+      S.lights = { root, sun: null, hemi: null };
+      for (const o of root.children) {
+        if (o.isDirectionalLight) S.lights.sun ??= o;
+        if (o.isHemisphereLight) S.lights.hemi ??= o;
+      }
+    }
+    const { sun, hemi } = S.lights;
+    const k = sun || hemi ? Math.min(1, 0.7 * ((sun?.intensity ?? 0) / 2.4) + 0.3 * ((hemi?.intensity ?? 0) / 1.2)) : 1;
+    d.sailMesh.material.emissive.setRGB(0.3 * k, 0.28 * k, 0.24 * k);
+  }
   // the sails (far off: twice a second)
   S.sails += dt;
   if (near || S.sails > 0.5) {
