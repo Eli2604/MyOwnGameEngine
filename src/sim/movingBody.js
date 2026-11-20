@@ -19,19 +19,26 @@ import { carryAir } from './bodyAir.js';
  * lattice and the grid cross: its state is kept, it comes back at the next pose).
  *
  * Each restamp (restamp):
- *   1. gather   the state of every voxel is read back from its copies in the grid (temperature their
- *               mean, burning if any burns, the most char, the least fuel; a vessel's contents: what
- *               all of its copies hold between them, so a tank holds what it held); a voxel none of
+ *   1. gather   the state of every voxel is read back from its copies in the grid: its heat and its
+ *               water (temperature, surface temperature, moisture, wet skin) as what it was given
+ *               when placed plus the most any copy was heated (dried) and the most any was cooled
+ *               (soaked) since, not their mean (a plank's copy in the flames is its surface);
+ *               burning if any burns, the most char, the least fuel; a vessel's contents: what all
+ *               of its copies hold between them, so a tank holds what it held; a voxel none of
  *               whose copies is still there (burnt to nothing, blown away, molten and run off) is
  *               gone for good; a door's voxels taken out by opening it are held, not lost;
- *   2. lift     its cells are emptied;
+ *   2. lift     its cells are emptied; with opts.inside what lies loose in its envelope (a liquid
+ *               that is not opts.liquid: petrol spilt in a boat; ash, sand) is taken up with it;
  *   3. place    each cell of its box at the new pose takes its voxel (above): a cell that is empty,
  *               or holds what may be pushed aside (opts.displace: water), takes it with all of its
- *               state; one taken by something else (the ground, a pier, a man) is left alone;
+ *               state; one taken by something else (the ground, a pier, a man) is left alone; a
+ *               shell (seal) is made tight where the turned lattice leaves joints (opts.tight: all
+ *               over, or 'wet': only by a liquid, elsewhere only its holes filled);
  *   4. envelope with opts.inside (the body's envelope: a hull and the open inside it encloses),
  *               liquid inside the envelope at the new pose is pushed out (no pond water inside a
- *               boat), and with opts.refill the cells it left (inside the envelope at the old pose,
- *               not at the new one, under opts.refill.below) get that liquid back;
+ *               boat), what it carried loose is put back where it lay in it (step 2), and with
+ *               opts.refill the cells it left (inside the envelope at the old pose, not at the new
+ *               one, under opts.refill.below) get that liquid back;
  *   5. seals    each vessel whose shell is part of it (a car's fuel tank) is checked again: a shell
  *               voxel really gone is a hole (it leaks), the shell's count as it lies now is what the
  *               vessel model (sim/vessels.js) compares with (no false leak from turning it);
@@ -60,11 +67,13 @@ import { carryAir } from './bodyAir.js';
  *   B.tag, B.s (its voxels' state: B.s.mat[k] 0 = gone), B.cells (Set: the cells it is in now),
  *   B.pose (where it was last stamped), B.stamps
  *   needsRestamp(B, pose, h, frac = 0.5)  → whether some corner of it has moved over frac·h since
- *   restamp(world, B, pose, opts)          → { placed, blocked, off, gone, displaced, refilled, detached }
+ *   restamp(world, B, pose, opts)          → { placed, blocked, off, gone, displaced, refilled, detached, carried, spilt }
  *       opts.displace(mat) → true: that material is pushed aside (default: none)
  *       opts.inside(x, y, z) → body-frame point inside its envelope; opts.bounds [[x0,y0,z0],[x1,y1,z1]] its box
  *       opts.liquid  the material id inside the envelope that is pushed out (with opts.inside)
  *       opts.refill  { mat, below (world y), temp }: the cells it left under that get mat back
+ *       opts.carry   false: what lies loose in its envelope is not taken along (default: it is, with opts.inside)
+ *       opts.tight   'wet': its shell put wider only where a liquid is by it (default: all over)
  *       opts.hidden  true: hidden in the grid (a mesh draws it); false: as built; undefined: as they are
  *       opts.vel     { v: [3], w: [3] } its velocity and spin (what falls off flies with it)
  *       opts.air     { inside(x, y, z) } its air (a cabin) goes with it (sim/bodyAir.js)
@@ -182,6 +191,8 @@ export function makeMovingBody(w, cells0, localOf, { pose, tags, owner = -1, anc
     B.anchorOwn[k] = w.flags[i] & F_ANCHOR ? 1 : 0;
     for (const [f, , e] of FIELDS) for (let j = 0; j < e; j++) B.s[f][k * e + j] = w[f][i * e + j];
   }
+  B.ref = new Float32Array(ND * n);
+  for (let k = 0; k < n; k++) setRef(B, k);
   syncBody(w, B);
   // the parts it is made of as built (what is in one piece now and comes apart later falls off)
   B.part = components(B, null);
@@ -271,20 +282,46 @@ function holds(w, B, c, k) {
   return m === B.s.mat[k];
 }
 
+// what its copies have done to a voxel since they were placed (B.ref: what each was given): its
+// heat (core and surface) and its water (moisture, the wet skin). [field, the fire's way: +1 hotter, -1 drier]
+const DELTA = [['temp', 1], ['skin', 1], ['moist', -1], ['wetSkin', -1]];
+const ND = DELTA.length;
+// (the most of any copy: char, melting, cracking, the hottest it has been, a blanket of foam)
+const MOST = ['char', 'melt', 'skinMelt', 'crack', 'tmax', 'coat'];
+
+/** What voxel k is given when it is put into the grid: what its copies' changes are read against. */
+function setRef(B, k) {
+  const ref = B.ref, S = B.s;
+  for (let d = 0; d < ND; d++) ref[ND * k + d] = S[DELTA[d][0]][k];
+}
+
 /**
  * Read the state of its voxels back from the grid (see the top: gather); one none of whose copies
  * is still there is gone. Returns how many went (their indices in B.goneNow).
+ *
+ * A voxel in two cells (its lattice turned against the grid, or a shell put a little wider) is
+ * one voxel: what happened to either copy happened to it. Each copy was given the voxel's state
+ * when it was placed (B.ref); what the copies did since is added up as the most any one of them
+ * was heated (or dried) and the most any one was cooled (or soaked): not their mean, not the
+ * first one's. A plank's copy facing the flames is the plank's surface: its heat is not halved
+ * by the copy behind it, nor thrown away at the next restamp. A copy put wider only to keep a shell tight (where the voxel
+ * is not: under the waterline perhaps) only heats or dries it, it does not cool or soak it.
+ * Burning or smouldering if any copy is; the least fuel, the most char of any.
  */
 export function syncBody(w, B) {
   const S = B.s;
   const n = B.n;
   const seen = (B._seen ??= new Uint16Array(n));
-  const tsum = (B._tsum ??= new Float32Array(n));
   seen.fill(0);
+  const up = (B._up ??= new Float32Array(ND * n)), dn = (B._dn ??= new Float32Array(ND * n));
+  const ref = B.ref;
   B.vesselSum.clear();
   const src = SCALARS.map((f) => w[f]), dst = SCALARS.map((f) => S[f]);
   const nf = src.length;
-  const { temp, flags, fuel, char, dens, vesselTag } = w;
+  const dsrc = DELTA.map((d) => w[d[0]]), ddst = DELTA.map((d) => S[d[0]]), dsign = DELTA.map((d) => d[1]);
+  const msrc = MOST.map((f) => w[f]), mdst = MOST.map((f) => S[f]);
+  const nm = MOST.length;
+  const { flags, fuel, dens, vesselTag } = w;
   const wt = w.tint, st = S.tint;
   const goneNow = (B.goneNow ??= []);
   goneNow.length = 0;
@@ -292,19 +329,27 @@ export function syncBody(w, B) {
   const heldCell = (B.heldCell ??= new Map());
   const sec = (B._sec ??= []);
   sec.length = 0;
-  // a copy of voxel k in cell c: the first its state; the others: burning if either burns, the most char, the least fuel
-  const take = (c, k) => {
+  // a copy of voxel k in cell c: the first its state; each: its change since it was placed,
+  // burning if any burns, the least fuel, the most char
+  const take = (c, k, prim) => {
     if (!seen[k]) {
       for (let f = 0; f < nf; f++) dst[f][k] = src[f][c];
       st[3 * k] = wt[3 * c];
       st[3 * k + 1] = wt[3 * c + 1];
       st[3 * k + 2] = wt[3 * c + 2];
-      tsum[k] = temp[c];
+      for (let d = 0; d < ND; d++) up[ND * k + d] = dn[ND * k + d] = 0;
     } else {
       S.flags[k] |= flags[c] & (F_BURNING | F_SMOLDER);
       if (fuel[c] < S.fuel[k]) S.fuel[k] = fuel[c];
-      if (char[c] > S.char[k]) S.char[k] = char[c];
-      tsum[k] += temp[c];
+      for (let f = 0; f < nm; f++) if (msrc[f][c] > mdst[f][k]) mdst[f][k] = msrc[f][c];
+    }
+    for (let d = 0; d < ND; d++) {
+      const q = ND * k + d;
+      const x = dsrc[d][c] - ref[q];
+      // (a copy put wider: only the fire's way)
+      if (!prim && x * dsign[d] < 0) continue;
+      if (x > up[q]) up[q] = x;
+      else if (x < dn[q]) dn[q] = x;
     }
     seen[k]++;
   };
@@ -316,9 +361,9 @@ export function syncBody(w, B) {
       if (S.mat[k] && dt && w.doors?.[dt - 1]?.open && !w.mat[c]) heldCell.set(c, k);
       continue;
     }
-    // (its main copies first: a copy put a little wider to keep a shell tight sits where the voxel
-    // is not, under the waterline perhaps; it does not set its moisture or its temperature)
-    if (B.prim[j]) take(c, k);
+    // (its main copies first: they set what is not added up; a copy put a little wider to keep a
+    // shell tight sits where the voxel is not)
+    if (B.prim[j]) take(c, k, 1);
     else sec.push(c, k);
     // a vessel's contents: what its copies hold between them
     const vt = vesselTag[c];
@@ -327,15 +372,7 @@ export function syncBody(w, B) {
     B.cellList[keep] = c;
     B.cellK[keep++] = k;
   }
-  for (let q = 0; q < sec.length; q += 2) {
-    const c = sec[q], k = sec[q + 1];
-    if (!seen[k]) take(c, k);
-    else {
-      S.flags[k] |= flags[c] & (F_BURNING | F_SMOLDER);
-      if (fuel[c] < S.fuel[k]) S.fuel[k] = fuel[c];
-      if (char[c] > S.char[k]) S.char[k] = char[c];
-    }
-  }
+  for (let q = 0; q < sec.length; q += 2) take(sec[q], sec[q + 1], 0);
   // (copies no longer its own: dropped from its cells)
   if (keep !== B.nCells) {
     B.cells.clear();
@@ -346,7 +383,10 @@ export function syncBody(w, B) {
   for (let k = 0; k < n; k++) {
     if (!S.mat[k]) continue;
     if (seen[k]) {
-      if (seen[k] > 1) S.temp[k] = tsum[k] / seen[k];
+      for (let d = 0; d < ND; d++) {
+        const q = ND * k + d;
+        ddst[d][k] = ref[q] + up[q] + dn[q];
+      }
       continue;
     }
     // held off the grid by an open door: back in its cell once it is shut
@@ -360,6 +400,7 @@ export function syncBody(w, B) {
       B.held[k] = -1;
       if (w.mat[c] && w.doorTag[c] === dt && holds(w, B, c, k)) {
         for (let f = 0; f < nf; f++) dst[f][k] = src[f][c];
+        setRef(B, k);
         B.cellList[B.nCells] = c;
         B.prim[B.nCells] = 1;
         B.cellK[B.nCells++] = k;
@@ -506,6 +547,8 @@ export function restamp(w, B, pose, opts = {}) {
   const listOk = !w.listDirty; // (else the world rebuilds its lists anyway)
   const gone = syncBody(w, B);
   const S = B.s;
+  // (what each voxel is given now: what its copies' changes are read against at the next gather)
+  for (let k = 0; k < B.n; k++) setRef(B, k);
   const h = w.h;
   const { nx, ny, nz, mat } = w;
   let visible = false;
@@ -529,6 +572,9 @@ export function restamp(w, B, pose, opts = {}) {
   B.at.fill(-1);
   const added = (B._added ??= []);
   added.length = 0;
+  // what lies loose inside its envelope (petrol spilt in a boat's bottom, ash, sand): taken up, to
+  // go with it (cargo, below)
+  const cargo = opts.inside && opts.carry !== false ? takeCargo(w, B, opts, lifted) : null;
   // liquid inside its envelope at the new pose: pushed out
   let displaced = 0;
   const inNew = opts.inside ? new Set() : null;
@@ -584,6 +630,66 @@ export function restamp(w, B, pose, opts = {}) {
     B.cellK = new Int32Array(B.n * 2 + 64);
     B.prim = new Uint8Array(B.n * 2 + 64);
   }
+  // voxel k into cell c (direct: where its lattice cell is; else a copy put wider to keep a shell tight)
+  const put = (c, k, direct) => {
+    if (B.nCells >= B.cellList.length) {
+      const c2 = new Int32Array(B.cellList.length * 2), k2 = new Int32Array(B.cellList.length * 2), p2 = new Uint8Array(B.cellList.length * 2);
+      c2.set(B.cellList);
+      k2.set(B.cellK);
+      p2.set(B.prim);
+      B.cellList = c2;
+      B.cellK = k2;
+      B.prim = p2;
+    }
+    if (B.held[k] >= 0) {
+      // (its door is open: the cell it goes back to when it shuts)
+      B.held[k] = c;
+      return false;
+    }
+    const m = mat[c];
+    if (m && B.owner >= 0 && w.owner[c] === B.owner && w.vesselTag[c] < 0) {
+      // (its own vessel's contents that ran within it since: taken in again)
+      const vt = w.vesselTag[c];
+      B.vesselSum.set(vt, (B.vesselSum.get(vt) ?? 0) + w.fuel[c] * w.dens[c]);
+      lift(w, c);
+      lifted.add(c);
+    } else if (m) {
+      if (!(opts.displace && opts.displace(m))) {
+        blocked++;
+        return false;
+      }
+      lift(w, c);
+      lifted.add(c);
+      displaced++;
+    } else if (!lifted.has(c)) added.push(c);
+    for (let f = 0; f < nf; f++) fdst[f][c] = fsrc[f][k];
+    w.tint[3 * c] = S.tint[3 * k];
+    w.tint[3 * c + 1] = S.tint[3 * k + 1];
+    w.tint[3 * c + 2] = S.tint[3 * k + 2];
+    let fl = S.flags[k];
+    if (hide === true) fl |= F_HIDDEN;
+    else if (hide === false) fl = B.hiddenOwn[k] ? fl | F_HIDDEN : fl & ~F_HIDDEN;
+    if (anchor) fl |= F_ANCHOR;
+    w.flags[c] = fl;
+    w.dE[c] = 0;
+    w.waterIn[c] = 0;
+    if (!(fl & F_HIDDEN)) visible = true;
+    if (S.vesselTag[k] < 0) contents.push(B.nCells);
+    if (B.at[k] < 0) B.at[k] = c;
+    B.copies[k]++;
+    B.cellList[B.nCells] = c;
+    B.prim[B.nCells] = direct;
+    B.cellK[B.nCells++] = k;
+    B.cells.add(c);
+    placed++;
+    return true;
+  };
+  // the cells its shell is in (where its lattice cells are), and the cells next to it a copy put
+  // wider goes in (sealAt), once all of it is placed (below)
+  const shellCells = (B._shellCells ??= new Set());
+  shellCells.clear();
+  const cand = (B._cand ??= []);
+  cand.length = 0;
   for (let z = z0; z <= z1; z++) {
     const cz = (z + 0.5) * h;
     for (let y = y0; y <= y1; y++) {
@@ -596,69 +702,47 @@ export function restamp(w, B, pose, opts = {}) {
       for (let x = x0; x <= x1; x++, bx += sx, by += sy, bz += sz) {
         const ix = Math.floor(bx * ih) - LX, iy = Math.floor(by * ih) - LY, iz = Math.floor(bz * ih) - LZ;
         const inLat = !(ix < 0 || iy < 0 || iz < 0 || ix >= DX || iy >= DY || iz >= DZ);
-        let k = inLat ? L[ix + DX * (iy + DY * iz)] : -1;
-        // (a shell that must hold water or petrol: taken a little wider, so turned it has no
-        // joints a liquid gets through: a cell its voxel's lattice cell overlaps by 0.3 h at a corner)
-        let direct = 1;
-        if (seal && (k < 0 || !S.mat[k])) {
-          // (only next to its shell: inside its lattice's box next to a shell voxel, or just outside the box)
-          const near = inLat ? B.nearSeal[ix + DX * (iy + DY * iz)] : ix >= -1 && iy >= -1 && iz >= -1 && ix <= DX && iy <= DY && iz <= DZ;
-          k = near ? sealAt(bx, by, bz) : -1;
-          direct = 0;
-        }
-        if (k < 0 || !S.mat[k]) continue;
-        if (B.nCells >= B.cellList.length) {
-          const c2 = new Int32Array(B.cellList.length * 2), k2 = new Int32Array(B.cellList.length * 2), p2 = new Uint8Array(B.cellList.length * 2);
-          c2.set(B.cellList);
-          k2.set(B.cellK);
-          p2.set(B.prim);
-          B.cellList = c2;
-          B.cellK = k2;
-          B.prim = p2;
-        }
-        if (B.held[k] >= 0) {
-          // (its door is open: the cell it goes back to when it shuts)
-          B.held[k] = x + nx * (y + ny * z);
+        const k = inLat ? L[ix + DX * (iy + DY * iz)] : -1;
+        const c = x + nx * (y + ny * z);
+        if (k >= 0 && S.mat[k]) {
+          if (put(c, k, 1) && seal && seal[k] && opts.tight === 'wet') shellCells.add(c);
           continue;
         }
-        const c = x + nx * (y + ny * z);
-        const m = mat[c];
-        if (m && B.owner >= 0 && w.owner[c] === B.owner && w.vesselTag[c] < 0) {
-          // (its own vessel's contents that ran within it since: taken in again)
-          const vt = w.vesselTag[c];
-          B.vesselSum.set(vt, (B.vesselSum.get(vt) ?? 0) + w.fuel[c] * w.dens[c]);
-          lift(w, c);
-          lifted.add(c);
-        } else if (m) {
-          if (!(opts.displace && opts.displace(m))) {
-            blocked++;
-            continue;
-          }
-          lift(w, c);
-          lifted.add(c);
-          displaced++;
-        } else if (!lifted.has(c)) added.push(c);
-        for (let f = 0; f < nf; f++) fdst[f][c] = fsrc[f][k];
-        w.tint[3 * c] = S.tint[3 * k];
-        w.tint[3 * c + 1] = S.tint[3 * k + 1];
-        w.tint[3 * c + 2] = S.tint[3 * k + 2];
-        let fl = S.flags[k];
-        if (hide === true) fl |= F_HIDDEN;
-        else if (hide === false) fl = B.hiddenOwn[k] ? fl | F_HIDDEN : fl & ~F_HIDDEN;
-        if (anchor) fl |= F_ANCHOR;
-        w.flags[c] = fl;
-        w.dE[c] = 0;
-        w.waterIn[c] = 0;
-        if (!(fl & F_HIDDEN)) visible = true;
-        if (S.vesselTag[k] < 0) contents.push(B.nCells);
-        if (B.at[k] < 0) B.at[k] = c;
-        B.copies[k]++;
-        B.cellList[B.nCells] = c;
-        B.prim[B.nCells] = direct;
-        B.cellK[B.nCells++] = k;
-        B.cells.add(c);
-        placed++;
+        // (a shell that must hold water or petrol: taken a little wider, so turned it has no
+        // joints a liquid gets through: a cell its voxel's lattice cell overlaps by 0.3 h at a corner)
+        if (!seal) continue;
+        // (only next to its shell: inside its lattice's box next to a shell voxel, or just outside the box)
+        const near = inLat ? B.nearSeal[ix + DX * (iy + DY * iz)] : ix >= -1 && iy >= -1 && iz >= -1 && ix <= DX && iy <= DY && iz <= DZ;
+        if (!near) continue;
+        const j = sealAt(bx, by, bz);
+        if (j >= 0) cand.push(c, j);
       }
+    }
+  }
+  // its shell's joints: turned against the grid its lattice cells step (a plank in cells that meet
+  // only at an edge or a corner here and there), and a liquid finds a way through between them;
+  // the cells next to it its voxels overlap by 0.3 h close them. With opts.tight 'wet' only where
+  // there is a liquid to keep in or out (in or next to the cell, or two cells off along an axis):
+  // elsewhere its shell is as it was built, one cell thick, with only the holes in it filled (a
+  // cell with its shell on both sides along an axis: a voxel the turned lattice skipped). A shell
+  // thickened all over was a plank two cells thick, the one behind the flames soaking up their
+  // heat (a turned or heaving boat did not catch from a fire in it).
+  if (cand.length) {
+    const sxy = nx * ny, N = w.N;
+    const has = (c) => shellCells.has(c);
+    const wetOnly = opts.tight === 'wet';
+    const { flags } = w;
+    const liquid = (c) => c >= 0 && c < N && mat[c] !== 0 && (flags[c] & F_LIQUID) !== 0;
+    const nearLiquid = (c) => {
+      for (let dz = -1; dz <= 1; dz++)
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dx = -1; dx <= 1; dx++) if (liquid(c + dx + nx * dy + sxy * dz)) return true;
+      return liquid(c - 2) || liquid(c + 2) || liquid(c - 2 * nx) || liquid(c + 2 * nx) || liquid(c - 2 * sxy) || liquid(c + 2 * sxy);
+    };
+    for (let q = 0; q < cand.length; q += 2) {
+      const c = cand[q];
+      if (wetOnly && !nearLiquid(c) && !((has(c - 1) && has(c + 1)) || (has(c - nx) && has(c + nx)) || (has(c - sxy) && has(c + sxy)))) continue;
+      put(c, cand[q + 1], 0);
     }
   }
   // a vessel's contents: what it held, shared out over the cells its contents are in now
@@ -684,6 +768,9 @@ export function restamp(w, B, pose, opts = {}) {
       if (sum !== undefined) w.fuel[c] = sum / D.get(vt);
     }
   }
+  // what lay loose in it: where it is in it now
+  let carried = 0, spilt = 0;
+  if (cargo) [carried, spilt] = putCargo(w, B, cargo, pose, lifted, added);
   let off = 0;
   for (let k = 0; k < B.n; k++) if (S.mat[k] && !B.copies[k]) off++;
   // the liquid back where it left
@@ -736,8 +823,88 @@ export function restamp(w, B, pose, opts = {}) {
     carryAir(w, B, B.airPose, B.pose, opts.air);
     B.airPose = B.pose;
   }
-  if (visible || displaced || refilled || gone || detached) w.geomVersion++;
-  return { placed, blocked, off, gone, displaced, refilled, detached };
+  if (visible || displaced || refilled || gone || detached || carried) w.geomVersion++;
+  return { placed, blocked, off, gone, displaced, refilled, detached, carried, spilt };
+}
+
+/**
+ * What lies loose inside its envelope at the pose it was at (a liquid that is not the one it
+ * floats in: petrol spilt in a boat's bottom, oil; what is granular: ash, sand, coal): taken out
+ * of the grid with all of its state and where it lay in the body's frame, to be put back where
+ * that is at the new pose (putCargo). Without it the body moved out from under what it carried:
+ * a boat drifting off its berth left the burning petrol in its bottom where it had been, and its
+ * fire with it. Not what is anchored, nor a vessel's, a door's, a pick-up's voxels (they are kept
+ * by index elsewhere). → [cell, lx, ly, lz, state...] per voxel taken.
+ */
+function takeCargo(w, B, opts, lifted) {
+  const out = (B._cargo ??= []);
+  out.length = 0;
+  const { mat, flags } = w;
+  const R = B.pose.R, p = B.pose.p, h = w.h;
+  const at = (B.cargoAt ??= new Map());
+  envelope(w, B.pose, opts, (c) => {
+    const m = mat[c];
+    if (!m || m === opts.liquid || B.cells.has(c)) return;
+    const f = flags[c];
+    if (f & F_ANCHOR || !(f & F_LIQUID || GRANULAR[m])) return;
+    if (w.vesselTag[c] || w.pickupTag[c] || w.doorTag[c]) return;
+    // (where in it it was put last, if it has not run since: not its cell's centre, or what moves
+    // half a voxel at a time would be put a whole one on now and then, and run ahead of it)
+    const was = at.get(c);
+    let rec;
+    if (was) rec = [c, was[0], was[1], was[2]];
+    else {
+      const [x, y, z] = w.coords(c);
+      const dx = (x + 0.5) * h - p[0], dy = (y + 0.5) * h - p[1], dz = (z + 0.5) * h - p[2];
+      rec = [c, R[0] * dx + R[3] * dy + R[6] * dz, R[1] * dx + R[4] * dy + R[7] * dz, R[2] * dx + R[5] * dy + R[8] * dz];
+    }
+    for (const [fl, , e] of FIELDS) for (let j = 0; j < e; j++) rec.push(w[fl][c * e + j]);
+    rec.push(w.sfac[c]);
+    out.push(rec);
+    lift(w, c);
+    lifted.add(c);
+  });
+  at.clear();
+  return out;
+}
+
+/**
+ * The loose voxels taken up (takeCargo) put back where they lay in it, at its new pose: in the
+ * cell that is now, or the first free one above it (two lying in one cell as the lattice turns),
+ * or back where it was, as a last resort. → [carried, spilt (nowhere to go: lost)].
+ */
+function putCargo(w, B, cargo, pose, lifted, added) {
+  const { nx, ny, nz, h, mat } = w;
+  const R = pose.R, p = pose.p;
+  let carried = 0, spilt = 0;
+  const free = (c) => c >= 0 && !mat[c] && !B.cells.has(c);
+  for (const rec of cargo) {
+    const lx = rec[1], ly = rec[2], lz = rec[3];
+    const x = Math.floor((p[0] + R[0] * lx + R[1] * ly + R[2] * lz) / h);
+    let y = Math.floor((p[1] + R[3] * lx + R[4] * ly + R[5] * lz) / h);
+    const z = Math.floor((p[2] + R[6] * lx + R[7] * ly + R[8] * lz) / h);
+    let to = -1;
+    if (x >= 0 && z >= 0 && x < nx && z < nz)
+      for (let up = 0; up < 4 && to < 0; up++, y++) {
+        if (y < 1 || y >= ny) continue;
+        const c = x + nx * (y + ny * z);
+        if (free(c)) to = c;
+      }
+    if (to < 0 && free(rec[0])) to = rec[0];
+    if (to < 0) {
+      spilt++;
+      continue;
+    }
+    let q = 4;
+    for (const [fl, , e] of FIELDS) for (let j = 0; j < e; j++) w[fl][to * e + j] = rec[q++];
+    w.sfac[to] = rec[q];
+    w.dE[to] = 0;
+    w.waterIn[to] = 0;
+    if (!lifted.has(to)) added.push(to);
+    if (to !== rec[0]) carried++;
+    B.cargoAt.set(to, [lx, ly, lz]);
+  }
+  return [carried, spilt];
 }
 
 /** Voxel k off the body as debris (each of its copies), flying with the body. → how many cells. */

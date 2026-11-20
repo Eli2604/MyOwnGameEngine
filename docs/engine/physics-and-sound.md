@@ -193,11 +193,22 @@ and, with people aboard, sinks; above it they do nothing until it settles that d
 with their material state (temperature, fuel, char, moisture, burning, colour) and stamped into
 the grid at its pose whenever it has moved half a voxel (at most ten times a second): the state
 is read back from the grid, the old cells emptied, the voxels placed again (a voxel with no
-room, rotated onto a neighbour, is held off the grid until the next pose). So a boat set alight
-at its berth and rowed away keeps burning where it is, one adrift catches from a fire where it
-drifts, and it burns down to its waterline (what is under the water is kept wet through); its
-burnt planking lets the water in and leaves less shell to float on. A pond's water is pushed out
-of its hull and closes in where it was. Limitations: the hot gas and flames over it stay where
+room, rotated onto a neighbour, is held off the grid until the next pose). Turned against the
+grid a voxel may land in two cells: it is still one voxel, so the gather takes what its copies
+did since they were placed (the most any one was heated or dried, the most any one was cooled
+or soaked: the copy in the flames is its surface), not their mean, and not just the first
+copy's. Its planking is placed a little wider where it would leave joints for a liquid to get
+through: on a pond all over; on the sea only where a liquid lies by it (petrol spilt in it, the
+sea's own cells), so elsewhere a plank stays one cell thick and catches as it would at rest
+(thickened all over, its copy behind the flames soaked up their heat, and a heaving or turned
+boat did not catch from a fire in it). What lies loose inside its hull (a liquid other than
+the water it floats in, ash, sand) goes with it, put back where it lay in it. So a boat set
+alight at its berth and rowed away keeps burning where it is, one drifting off its berth takes
+the burning petrol in its bottom along, one adrift catches from a fire where it drifts, and it
+burns down to its waterline (what is under the water is quenched, its surface wet, and soaks
+up water over about an hour: a plank that dips under a wave is not wet through); its burnt
+planking lets the water in and leaves less shell to float on. A pond's water is pushed out of
+its hull and closes in where it was. Limitations: the hot gas and flames over it stay where
 they were as it moves (the fire makes new ones where it is); each restamp makes the world
 rebuild its list of solids.
 

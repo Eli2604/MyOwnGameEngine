@@ -440,9 +440,10 @@ test('restamping patches the lists rather than rebuilding them: cheaper than the
 /**
  * A rowing boat moored on a swell (the sea: its level, its waves), a couple of litres of petrol spilt
  * in its stern sheets and lit; its planking dry (as built: 12 %) or wet (60 %, rained on, splashed).
+ * Turned yaw degrees on its berth (its voxels on the grid's lattice at 0°, not at 1.4° or 5.7°).
  * → after T s: its voxels burning, the heat its wood gives off (W), the share of it gone or charred.
  */
-function boatOnFire(wet, T) {
+function boatOnFire(wet, T, yaw = 0) {
   const sim = createSimulation({ world: { size: [7, 2.5, 4], h: 0.1, ground: 'soil' }, objects: [{ type: 'rowBoat', params: { crew: 0, moored: true }, x: 3.5, z: 2, y: 0.9 }], weather: { windSpeed: 1.5 } });
   const w = sim.world;
   w.sea = { level: 0.9, box: [0, 0, 0, 0] };
@@ -450,6 +451,7 @@ function boatOnFire(wet, T) {
   if (wet) for (const i of new Set(f.own)) if (w.mat[i] === MAT.wood) w.moist[i] = 0.6;
   sim.step(0.1);
   assert.ok(f.water?.sea, 'afloat on the sea');
+  if (yaw) f.body.yaw = (yaw * Math.PI) / 180;
   for (let dx = -0.2; dx <= 0.21; dx += 0.1)
     for (let dz = -0.2; dz <= 0.21; dz += 0.1) {
       const i = w.voxelAt(...toWorld(f.body, [-0.9 + dx, 0.2, dz]));
@@ -478,4 +480,85 @@ test('a dry wooden boat set alight burns up, flames all over it within two minut
   assert.ok(dry.burning > 0.2 * dry.n && dry.hrr > 80e3, `dry: ${dry.burning} of its ${dry.n} voxels burning, its wood ${(dry.hrr / 1e3).toFixed(0)} kW`);
   assert.ok(dry.charred > 0.18, `dry: ${(dry.charred * 100).toFixed(0)} % of it alight or charred`);
   assert.ok(wet.burning < 0.3 * dry.burning && wet.hrr < 0.3 * dry.hrr, `wet: ${wet.burning} burning, ${(wet.hrr / 1e3).toFixed(0)} kW`);
+});
+
+test("a dry wooden boat burns up alike turned 0°, 1.4° or 5.7° on its berth, heaving on the swell (its voxels off the grid's lattice)", () => {
+  const runs = [0, 1.4, 5.7].map((yaw) => ({ yaw, ...boatOnFire(false, 100, yaw) }));
+  for (const r of runs) {
+    assert.ok(r.burning > 0.2 * r.n && r.hrr > 80e3, `${r.yaw}°: ${r.burning} of its ${r.n} voxels burning, its wood ${(r.hrr / 1e3).toFixed(0)} kW`);
+    assert.ok(r.charred > 0.18, `${r.yaw}°: ${(r.charred * 100).toFixed(0)} % of it alight or charred`);
+  }
+  const b = runs.map((r) => r.burning);
+  assert.ok(Math.min(...b) > 0.5 * Math.max(...b), `alike: ${runs.map((r) => `${r.yaw}° ${r.burning}`).join(', ')}`);
+});
+
+test('moving body: a voxel in two cells is one voxel: the heat one copy took is not averaged away, nor lost at the next restamp', () => {
+  const w = new World({ size: [3, 2, 3], h: 0.1 });
+  const { B, p } = block(w, [8, 5, 8], [10, 1, 6]);
+  // turned 30°: some of its voxels are in two cells
+  restamp(w, B, { p, R: rot(Math.PI / 6, 0, 0) });
+  let k = -1;
+  for (let q = 0; q < B.n && k < 0; q++) if (copiesOf(B, q).length === 2) k = q;
+  assert.ok(k >= 0, 'a voxel in two cells');
+  const [a] = copiesOf(B, k);
+  const T0 = B.s.temp[k];
+  // the flames on one of its copies (the other behind it)
+  w.temp[a] = T0 + 100;
+  w.skin[a] = 500;
+  w.moist[a] = 0.02;
+  syncBody(w, B);
+  assert.ok(Math.abs(B.s.temp[k] - (T0 + 100)) < 1e-3, `its temperature ${B.s.temp[k].toFixed(1)} (${T0 + 100} in the copy in the flames)`);
+  assert.equal(B.s.skin[k], 500);
+  assert.ok(Math.abs(B.s.moist[k] - 0.02) < 1e-6);
+  // gathered again (no move): the same; moved on: both copies have it
+  syncBody(w, B);
+  assert.ok(Math.abs(B.s.temp[k] - (T0 + 100)) < 1e-3, 'gathered twice: the same');
+  restamp(w, B, { p: [p[0] + 0.03, p[1], p[2]], R: rot(Math.PI / 6 + 0.02, 0, 0) });
+  for (const c of copiesOf(B, k)) assert.equal(w.skin[c], 500);
+  // and a copy cooled while the other heated: both
+  const cs = copiesOf(B, k);
+  if (cs.length === 2) {
+    const t = B.s.temp[k];
+    w.temp[cs[0]] = t + 20;
+    w.temp[cs[1]] = t - 5;
+    syncBody(w, B);
+    assert.ok(Math.abs(B.s.temp[k] - (t + 15)) < 1e-3, `heated by one, cooled by the other: ${B.s.temp[k].toFixed(1)}`);
+  }
+});
+
+test('a boat carries what lies loose in it: petrol spilt in its bottom goes where it goes, none of it left behind', () => {
+  const sim = createSimulation({ world: { size: [7, 2.5, 4], h: 0.1, ground: 'soil' }, objects: [{ type: 'rowBoat', params: { crew: 0, moored: true }, x: 3.5, z: 2, y: 0.9 }], weather: { windSpeed: 0 }, noFire: true });
+  const w = sim.world;
+  w.sea = { level: 0.9, box: [0, 0, 0, 0] };
+  const f = w.floats[0];
+  sim.step(0.1);
+  const B = f.mb, hull = f.body.hull;
+  const at = () => {
+    let n = 0, x = 0, s = 0;
+    for (let i = 0; i < w.N; i++)
+      if (w.mat[i] === MAT.gasoline) {
+        n++;
+        x += w.center(...w.coords(i))[0];
+        s += w.fuel[i];
+      }
+    return { n, x: x / n, s };
+  };
+  for (let dx = -0.2; dx <= 0.21; dx += 0.1)
+    for (let dz = -0.2; dz <= 0.21; dz += 0.1) {
+      const i = w.voxelAt(...toWorld(f.body, [-0.9 + dx, 0.2, dz]));
+      if (i >= 0 && !w.mat[i]) w.setVoxel(i, MAT.gasoline, { density: 0.2, temp: 40 });
+    }
+  w.rebuildLists();
+  const a = at();
+  assert.ok(a.n >= 15, `petrol in it (${a.n} cells)`);
+  const opts = { inside: (x, y, z) => x > hull.x0 && x < hull.x1 && Math.abs(z) < hull.half(x, y), bounds: [[hull.x0, -0.02, -hull.B / 2], [hull.x1, hull.D + 0.02, hull.B / 2]], liquid: MAT.water };
+  // drifted 0.6 m along, turned a little, in steps of under a voxel
+  const p0 = B.pose.p.slice(), R0 = B.pose.R.slice();
+  let r;
+  for (let s = 1; s <= 12; s++) r = restamp(w, B, { p: [p0[0] + 0.05 * s, p0[1], p0[2]], R: s < 12 ? R0 : rot(0.03, 0, 0) }, opts);
+  const b = at();
+  assert.equal(b.n, a.n, 'none of it lost or left behind');
+  assert.ok(Math.abs(b.s - a.s) < 1e-6, 'all of its fuel');
+  assert.ok(Math.abs(b.x - a.x - 0.6) < 0.12, `it went with the boat: ${(b.x - a.x).toFixed(2)} m (the boat 0.6 m)`);
+  assert.ok(r.carried > 0 && !r.spilt);
 });
