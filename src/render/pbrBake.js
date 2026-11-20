@@ -233,16 +233,33 @@ Surf surf(vec2 uv) {
   return s;
 }
 #elif LAYER == 6
-// bark: deep furrows running along v between corky plates, a green tinge of algae
+// bark (an oak's): long corky ridges up the trunk, broken across into blocks, split by deep dark
+// fissures that branch and meet; the ridges' faces rough and cracked, paler and greyer on top, a
+// green film of algae and grey-green lichen in patches
 Surf surf(vec2 uv) {
-  vec2 w = vec2(fbm(uv, vec2(4.0, 2.0), 3), fbm(uv + 3.0, vec2(4.0, 2.0), 3));
-  float ridge = ridged(uv + (w - 0.5) * vec2(0.12, 0.05), vec2(10.0, 2.0), 5);
-  float plates = vor(uv * vec2(10.0, 4.0), vec2(10.0, 4.0), 0.9).x;
+  vec2 w = vec2(fbm(uv, vec2(4.0, 2.0), 3), fbm(uv + 3.0, vec2(4.0, 2.0), 3)) - 0.5;
+  vec2 p = uv + w * vec2(0.06, 0.12);
+  // the ridges: cells long up the trunk (along v), their borders the fissures
+  vec3 v = vor(p * vec2(9.0, 2.0), vec2(9.0, 2.0), 0.95);
+  float fis = 1.0 - smoothstep(0.0, 0.16, v.x);
+  float ridge = smoothstep(0.02, 0.3, v.x);
+  // broken across: shallower cracks between the blocks of a ridge
+  vec3 c = vor(p * vec2(9.0, 7.0) + 0.5, vec2(9.0, 7.0), 0.8);
+  float crk = (1.0 - smoothstep(0.0, 0.06, c.x)) * 0.6;
+  float cork = fbm(uv, vec2(60.0, 30.0), 4);
+  float fine = vn(uv * vec2(260.0, 130.0), vec2(260.0, 130.0));
   Surf s;
-  s.h = pow(ridge, 1.5) * 0.7 + 0.3 * smoothstep(0.0, 0.15, plates);
-  vec3 a = uBase * (0.4 + 0.85 * s.h) * (0.85 + 0.3 * fbm(uv, vec2(30.0), 3));
-  s.a = mix(a, vec3(0.06, 0.08, 0.035), smoothstep(0.62, 0.8, fbm(uv + 9.0, vec2(5.0), 4)) * 0.5);
-  s.r = 0.92;
+  s.h = 0.08 + 0.72 * ridge * (0.85 + 0.15 * v.y) - 0.3 * crk * ridge + 0.14 * cork + 0.06 * fine;
+  vec3 a = uBase * (0.55 + 0.6 * v.y * 0.5 + 0.5 * cork) * (0.9 + 0.2 * fine);
+  // (the ridges' tops weathered greyer, the fissures dark and warm)
+  a = mix(a, vec3(dot(a, vec3(0.33))) * vec3(1.05, 1.02, 0.96) * 1.25, smoothstep(0.55, 0.9, s.h) * 0.45);
+  a = mix(a, vec3(0.045, 0.03, 0.02), fis * 0.85);
+  float alg = smoothstep(0.6, 0.8, fbm(uv + 9.0, vec2(5.0), 4));
+  a = mix(a, vec3(0.07, 0.09, 0.035), alg * 0.45 * ridge);
+  vec3 l = vor(uv * 40.0, vec2(40.0), 1.0);
+  float lichen = step(0.9, l.y) * (1.0 - smoothstep(0.2, 0.45, l.z)) * ridge;
+  s.a = mix(a, vec3(0.42, 0.45, 0.36), lichen * 0.6);
+  s.r = mix(0.9, 0.98, fis);
   s.m = 0.0;
   return s;
 }
@@ -702,6 +719,114 @@ Surf surf(vec2 uv) {
   s.a = mix(s.a, vec3(0.4, 0.45, 0.35), bub * 0.4);
   s.h = 0.3 + 0.5 * frond + 0.15 * film + 0.15 * bub;
   s.r = mix(0.35, 0.12, frond) - 0.05 * bub;
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 34
+// leaf litter (the floor of a broadleaf wood): fallen leaves lying over each other every way, each
+// with its midrib and a lobed edge, curled up a little; tan, russet and ochre, a few still green,
+// the older ones dark and rotting into the humus; twigs among them
+// (one leaf per cell, the top one where they overlap: its height the cell's random order)
+float litterLeaf(vec2 p, vec2 per, out vec3 col, out float vein) {
+  vec2 n = floor(p), f = fract(p);
+  float best = 0.0;
+  col = vec3(0.0);
+  vein = 0.0;
+  for (int j = -uOne; j <= uOne; j++)
+    for (int i = -uOne; i <= uOne; i++) {
+      vec2 g = vec2(float(i), float(j));
+      vec3 r = h32(mod(n + g, per) + uSeed);
+      vec3 r2 = h32(mod(n + g, per) + uSeed + 17.0);
+      vec2 q = f - g - (0.25 + 0.5 * r.xy);
+      float ang = r.z * 6.2832;
+      q = vec2(cos(ang) * q.x + sin(ang) * q.y, -sin(ang) * q.x + cos(ang) * q.y);
+      float L = 0.55 + 0.35 * r2.x, W = L * (0.38 + 0.2 * r2.y);
+      float u = q.x / L;
+      if (abs(u) > 1.0) continue;
+      float hw = W * (1.0 - u * u) * (1.0 + 0.22 * sin(u * 11.0 + r2.z * 6.0) * step(0.45, r2.z));
+      float m = 1.0 - smoothstep(hw * 0.82, hw, abs(q.y));
+      if (m < 0.01) continue;
+      // (its height: the order it fell in, the curl, its midrib)
+      float hh = (0.35 + 0.6 * r2.z) * m + 0.06 * (1.0 - abs(q.y) / max(hw, 1e-3));
+      if (hh > best) {
+        best = hh;
+        float age = r.x;
+        vec3 c = age < 0.1 ? vec3(0.2, 0.21, 0.07) : age < 0.45 ? vec3(0.34, 0.2, 0.09) : age < 0.75 ? vec3(0.38, 0.27, 0.13) : vec3(0.2, 0.13, 0.075);
+        col = c * (0.85 + 0.3 * r2.y);
+        vein = (1.0 - smoothstep(0.0, 0.035 * L, abs(q.y))) * step(abs(u), 0.95) + 0.5 * (1.0 - smoothstep(0.0, 0.02, abs(fract(u * 4.0 + abs(q.y) * 6.0) - 0.5) * L)) * smoothstep(hw * 0.7, 0.0, abs(q.y));
+      }
+    }
+  return best;
+}
+Surf surf(vec2 uv) {
+  vec3 c1, c2;
+  float v1, v2;
+  float l1 = litterLeaf(uv * 12.0, vec2(12.0), c1, v1);
+  float l2 = litterLeaf(uv * 17.0 + 0.37, vec2(17.0), c2, v2);
+  bool top = l1 >= l2;
+  float lf = max(l1, l2);
+  vec3 c = top ? c1 : c2;
+  float vein = top ? v1 : v2;
+  float humusN = fbm(uv, vec2(40.0), 4);
+  vec3 humus = vec3(0.1, 0.07, 0.045) * (0.75 + 0.5 * humusN);
+  // twigs: thin dark ridges lying every way
+  float tw = ridged(uv + vec2(fbm(uv, vec2(5.0), 3) * 0.2), vec2(9.0, 7.0), 3);
+  float twig = smoothstep(0.93, 0.985, tw);
+  Surf s;
+  float cover = smoothstep(0.02, 0.12, lf);
+  s.a = mix(humus, c * (1.0 - 0.25 * vein) * (0.9 + 0.2 * fbm(uv, vec2(80.0), 3)), cover);
+  s.a = mix(s.a, vec3(0.11, 0.075, 0.045), twig * 0.85);
+  s.h = 0.08 + 0.18 * humusN + 0.7 * lf + 0.25 * twig - 0.08 * vein * cover;
+  s.r = mix(0.95, 0.72 + 0.2 * h12(floor(uv * 12.0)), cover);
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 35
+// needle litter (the floor of a pine wood): shed needles in a mat, rust-red to grey-brown, a few
+// fresh green ones, scales of cones, bare duff showing through
+Surf surf(vec2 uv) {
+  float sh1, sh2, sh3, sh4;
+  float n1 = blades(uv * 24.0, vec2(24.0), 0.95, 0.06, sh1);
+  float n2 = blades(uv * 31.0 + 0.5, vec2(31.0), 0.95, 0.06, sh2);
+  float n3 = blades(uv * 38.0 + 0.25, vec2(38.0), 0.95, 0.055, sh3);
+  float n4 = blades(uv * 19.0 + 0.75, vec2(19.0), 0.95, 0.05, sh4);
+  float nd = max(max(n1, n2 * 0.9), max(n3 * 0.8, n4));
+  float sh = n1 >= n2 * 0.9 && n1 >= n3 * 0.8 && n1 >= n4 ? sh1 : n4 >= n2 * 0.9 && n4 >= n3 * 0.8 ? sh4 : n2 >= n3 * 0.8 ? sh2 : sh3;
+  float big = fbm(uv, vec2(6.0), 4);
+  vec3 duff = vec3(0.11, 0.07, 0.042) * (0.75 + 0.5 * fbm(uv, vec2(50.0), 3));
+  // (fresh-fallen rust in drifts, older grey-brown between: a pattern that still reads from afar)
+  float drift = smoothstep(0.38, 0.62, fbm(uv + 4.0, vec2(3.0), 4));
+  vec3 needle = sh < 0.08 ? vec3(0.16, 0.2, 0.07) : mix(vec3(0.3, 0.24, 0.17), vec3(0.4, 0.22, 0.1), drift) * (0.7 + 0.5 * sh) * (0.8 + 0.4 * big);
+  // cone scales: small rounded flakes here and there
+  vec3 cs = vor(uv * 45.0, vec2(45.0), 1.0);
+  float scale = step(0.95, cs.y) * (1.0 - smoothstep(0.18, 0.32, cs.z));
+  Surf s;
+  float cover = clamp(nd * 2.2 + big * 0.6 - 0.1, 0.0, 1.0);
+  s.a = mix(duff, needle * (0.65 + 0.5 * nd), cover);
+  s.a = mix(s.a, vec3(0.25, 0.14, 0.07), scale * 0.9);
+  s.h = 0.1 + 0.25 * big + 0.55 * nd + 0.3 * scale;
+  s.r = 0.9 - 0.15 * nd;
+  s.m = 0.0;
+  return s;
+}
+#elif LAYER == 36
+// pine bark: thick scaly plates, orange to grey-brown, flaking in layers, the seams between them
+// deep and black; the plates long up the trunk
+Surf surf(vec2 uv) {
+  vec2 wp = uv + (vec2(fbm(uv, vec2(3.0, 2.0), 3), fbm(uv + 5.0, vec2(3.0, 2.0), 3)) - 0.5) * vec2(0.08, 0.04);
+  vec3 v = vor(wp * vec2(7.0, 3.0), vec2(7.0, 3.0), 0.85);
+  float seam = 1.0 - smoothstep(0.015, 0.07, v.x);
+  float plate = smoothstep(0.02, 0.18, v.x);
+  // flaking: the plate's skin in layers, paler and more orange where the outer one came off
+  float flake = smoothstep(0.45, 0.6, fbm(uv + v.y * 3.0, vec2(24.0, 12.0), 4));
+  float fine = fbm(uv, vec2(90.0, 40.0), 3);
+  Surf s;
+  s.h = 0.15 + 0.6 * plate * (0.8 + 0.2 * v.y) + 0.12 * flake + 0.1 * fine - 0.15 * seam;
+  vec3 outer = uBase * (0.7 + 0.5 * v.y) * (0.8 + 0.4 * fine);
+  vec3 inner = vec3(0.5, 0.24, 0.11) * (0.8 + 0.4 * fine);
+  vec3 a = mix(outer, inner, flake * 0.8);
+  s.a = mix(a, vec3(0.03, 0.022, 0.016), seam);
+  s.r = mix(0.88, 0.97, seam);
   s.m = 0.0;
   return s;
 }

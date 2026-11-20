@@ -6,6 +6,7 @@ import { MAT, MATERIALS } from '../src/sim/materials.js';
 import { meshChunk, expandMesh } from '../src/render/mesher.js';
 import { WorldSurface } from '../src/render/worldSurface.js';
 import { PBR_NAMES, PBR_OF_MAT, PBR_LAYERS, pbrOfMaterial, material, PBR } from '../src/render/pbr.js';
+import { canopyOf, floorLayer, litterAt } from '../src/render/forestFloor.js';
 import { QUALITY_LEVELS, QUALITY_PRESETS, presetOf, levelOf, AUTO_BEST } from '../src/render/quality.js';
 
 /** Every edge shared by exactly two triangles (by vertex index). */
@@ -238,4 +239,51 @@ test('a chunk meshed again: only its batch shaded with it, not the whole surface
   assert.ok(rebuilt >= 1 && rebuilt < s.batches.length, `${rebuilt} of ${s.batches.length} batches rebuilt`);
   assert.equal(reshaded, 0, 'the others not shaded again with it');
   assert.ok(s.batches.every((b) => !b.mesh || b.shaded), 'every batch shaded');
+});
+
+test('the forest floor: litter under the crowns, leaf or needle by the crown, the grass left out there', () => {
+  // a meadow of 8 x 8 m (grass on soil), an oak's crown over its west half, a pine's over its east,
+  // a rock in the shade of the oak
+  const w = new World({ size: [8, 5, 8], h: 0.25 });
+  const N = 32;
+  for (let x = 0; x < N; x++) for (let z = 0; z < N; z++) for (let y = 0; y < 3; y++) w.setVoxel(w.idx(x, y, z), y === 2 ? MAT.grass : MAT.soil);
+  for (let x = 0; x < N; x++) for (let z = 8; z < 24; z++) for (let y = 6; y < 18; y++) w.setVoxel(w.idx(x, y, z), x < 14 ? MAT.leaves : x > 18 ? MAT.needles : MAT.air);
+  for (let x = 4; x < 7; x++) for (let z = 14; z < 17; z++) for (let y = 3; y < 5; y++) w.setVoxel(w.idx(x, y, z), MAT.hillRock);
+  w.trees = [{ owner: 1 }, { owner: 2 }];
+  w.rebuildLists();
+  const c = canopyOf(w);
+  assert.ok(c.any);
+  const j = (x, z) => x + w.nx * z;
+  assert.ok(c.leaf[j(5, 16)] > 0.8 && c.needle[j(26, 16)] > 0.8, 'full cover under the crowns');
+  assert.ok(c.leaf[j(5, 0)] < 0.25 && c.leaf[j(26, 16)] < 0.05, 'open past their edge');
+  assert.equal(canopyOf(w), c, 'kept on the world');
+  // under the oak: leaf litter, under the pine needles, both in patches (over a wide wood: about
+  // three quarters of the ground under a full crown, the rest left to the grass); the open: grass
+  const share = (C, x0, x1, z0, z1, from, L) => {
+    let n = 0, k = 0;
+    for (let x = x0; x < x1; x++) for (let z = z0; z < z1; z++, n++) if (floorLayer(C, from, x + 0.5, z + 0.5) === L) k++;
+    return k / n;
+  };
+  const wood = (leaf, needle) => ({ any: true, nx: 160, nz: 160, h: 0.5, leaf: new Float32Array(160 * 160).fill(leaf), needle: new Float32Array(160 * 160).fill(needle) });
+  const oaks = share(wood(1, 0), 0, 160, 0, 160, PBR.grass, PBR.leafLitter);
+  assert.ok(oaks > 0.6 && oaks < 0.9, `leaf litter under the oaks ${oaks}`);
+  assert.ok(share(wood(0.2, 1), 0, 160, 0, 160, PBR.grass, PBR.needleLitter) > 0.6, 'needles under the pines');
+  assert.ok(share(wood(0.6, 0), 0, 160, 0, 160, PBR.grass, PBR.leafLitter) < oaks, 'less under a thinner crown');
+  assert.ok(share(wood(1, 0), 0, 160, 0, 160, PBR.soil, PBR.leafLitter) >= oaks, 'bare soil takes it sooner than grass');
+  assert.equal(share(c, 0, 32, 31, 32, PBR.grass, PBR.grass), 1, 'grass in the open');
+  assert.ok(share(c, 0, 12, 10, 22, PBR.grass, PBR.leafLitter) > 0.2 && share(c, 21, 32, 10, 22, PBR.grass, PBR.needleLitter) > 0.2, 'litter in the little wood');
+  assert.equal(floorLayer(c, PBR.brick, 5, 16), PBR.brick);
+  // the rock: mossy on top under the crown, its sides not
+  assert.equal(floorLayer(c, PBR.rock, 5.5, 15.5, true), PBR.moss);
+  assert.equal(floorLayer(c, PBR.rock, 5.5, 15.5, false), PBR.rock);
+  // the surface draws it: litter in the meshed ground's layers; the grass's tufts not under the crowns
+  const s = surfaceOf(w);
+  const ids = new Set();
+  for (const b of s.batches) if (b.mesh) for (const v of b.mesh.geometry.attributes.aPbrIds.array) ids.add(v);
+  assert.ok(ids.has(PBR.leafLitter) && ids.has(PBR.needleLitter) && ids.has(PBR.grass), [...ids].join(','));
+  assert.ok(Math.max(...Array.from({ length: 144 }, (_, k) => litterAt(c, (k % 12) + 0.5, 10 + Math.floor(k / 12) + 0.5))) > 0.6 && litterAt(c, 16.5, 31.5) === 0);
+  // a world without trees: no canopy, the layers its own
+  const bare = village();
+  assert.equal(canopyOf(bare).any, false);
+  assert.equal(floorLayer(canopyOf(bare), PBR.grass, 5, 5), PBR.grass);
 });
