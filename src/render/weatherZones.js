@@ -170,7 +170,7 @@ export class GroundFogPass extends Pass {
 }
 
 /** The fog's extinction (per metre) at a zone's fog 1, at the ground. */
-export const GROUND_FOG_DENSITY = 0.16;
+export const GROUND_FOG_DENSITY = 0.12;
 
 const VERT = /* glsl */ `
 attribute float aSize;
@@ -282,7 +282,12 @@ export class FogBankRenderer {
     U.uSteps.value = steps;
     U.uFar.value = Math.max(100, Math.min(600, camera.far * 0.5));
     U.uN.value = this.fogZones.length;
-    if (fogColour) U.uCol.value.copy(fogColour);
+    // (mist is grey-white: the scene's fog colour, the sky's blue in it halved)
+    if (fogColour) {
+      const c = U.uCol.value.copy(fogColour);
+      const l = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
+      c.setRGB(l + (c.r - l) * 0.5, l + (c.g - l) * 0.5, l + (c.b - l) * 0.5);
+    }
     this.fogZones.forEach((q, k) => {
       const p = q.params;
       const rx = p.width / 2, rz = p.depth / 2;

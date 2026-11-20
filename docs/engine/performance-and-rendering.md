@@ -239,7 +239,9 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   blurred over 5³ voxels, its gradient the normal (terraces become slopes). Masonry, timber,
   roofs: dual contouring with the normals of a 3³ blur, snapped to the axis on a face or a box's
   edge, so walls keep their corners and ridges while a roof's voxel staircase becomes its plane;
-  normals split at creases over 35°. A chunk is meshed again only when the occupancy hash of its
+  normals split at creases over 35°. A smooth vertex is then moved off its cell onto the blurred
+  density's own surface (up to 1.25 voxels: what is left of a terrace is the slope; see *The
+  polish*, below). A chunk is meshed again only when the occupancy hash of its
   voxels changes (burnt away, broken, built), nearest the camera first, within the quality's ms
   a frame; the cubes are drawn until the whole surface has been meshed once. Eight chunks are one
   draw call (a 32³ batch). Far chunks (beyond the quality's `lodNear`) are meshed at 2-voxel
@@ -250,11 +252,11 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   first) and the glow of hot material; the thermal view as it was. Only chunks with an awake block
   (sim/activity.js) are shaded again (the cubes too: render/voxels.js shades only the awake blocks,
   all of them after a rebuild, and uploads only what changed).
-- **Materials** (render/pbr.js, render/pbrBake.js): 37 procedural materials (stone ashlar and
+- **Materials** (render/pbr.js, render/pbrBake.js): 39 procedural materials (stone ashlar and
   rubble, brick, plaster, planks, beams, bark, soil, grass, sand, wet sand, gravel, cobbles, moss,
   thatch, roof tiles, shingles, iron, steel, glass, cloth, rock, concrete, the water's edge, char,
   ash, clay, rope, net, leather, burlap, straw, wrought iron, algae; for the forest leaf litter,
-  needle litter and pine bark), each a GLSL function of its tile baked once on the GPU into two texture arrays (albedo +
+  needle litter and pine bark; for the city asphalt and paving), each a GLSL function of its tile baked once on the GPU into two texture arrays (albedo +
   height; normal + roughness + metalness), sampled triplanar, hex-tiled where the pattern has no
   courses (no repeat shows), with a large-scale variation, and weathered: dirt in crevices (the
   texture's hollows, the mesh's occlusion) and near the ground, moss on what faces up. A triangle
@@ -286,11 +288,56 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   (~560 on high, ~455 on low); the frame time within the noise of a loaded machine (100–200 ms). Its
   first meshing gets 120 ms a frame (was 40): the smooth surface replaced the cubes after ~100 s
   instead of ~180 s at load there.
+- **The polish after the great forest** (phase AV):
+  - *Trunks* (render/trees.js): close by (within `BARK_ROUND_M`, 8 m, of a batch's bounds) a
+    batch's bark is drawn with 16 sides instead of 8, the same instances in the same draw (its
+    geometry swapped, `TreeBatch.lodSides`; off on low and lowest: `roundBark`). Each segment tapers
+    to the radius of the segment carrying on from its top (`segTapers`, carried per instance in
+    `aLeafS`, `BARK_TAPER` in the shader), so a wider segment no longer ends in a step round a
+    narrower one. The oak's bark is paler (its ridges lit and greyer on top, the fissures narrow),
+    its lichen soft grey-green crusts over the ridges (they were bright dots: noise), its cross
+    cracks shallow.
+  - *Terraces* (render/mesher.js): a smooth vertex (soil, sand, grass, rock; not masonry, timber,
+    roofs) is moved off its cell along the blurred density's gradient onto that density's own
+    surface, up to `RELAX` (1.25 voxels): what the cell held as ledges (a staircase of 2-voxel steps
+    was 0.43 voxels off its slope, now 0.08) becomes the slope. The margin round a chunk is 5 (was
+    4) and its occupancy hash reads 5 round it (was 3), so chunks meshed apart still meet.
+  - *Textures on steep faces* (render/pbr.js): on the voxel surface the projections are weighted
+    by the face's own normal where the smoothed normal leans far from it (`pbrWN`): what was left
+    of a riser, textured from above, stretched into streaks.
+  - *The fog banks* (render/weatherZones.js `GroundFogPass`, in render/post.js after the flames and
+    before the bloom): a volume from the scene's depth: along each pixel's ray, through each zone
+    with fog (its soft outline), thick at the ground and thinning with the height over it (the
+    world's ground under it, a map of its columns' tops; gone above the bank's height), broken by
+    slow drifting noise; `fogSteps` steps (16 ultra .. 6 low). It fades with depth and height and
+    closes round you as you walk in (the scene's fog round the eye is no longer thickened then).
+    The points it was (cut off flat by the ground and the trunks: a white wall, a smear) are drawn
+    only without the post-processing (lowest).
+  - *A fire's light and the bloom* (render/view.js `updateFireLight`, render/post.js `softBloom`):
+    at the fire's own size (its spread, at least 1.5 m) its light is held to `FIRE_NEAR` (1.5) ×
+    the daylight: a point light at a small fire's middle had many times the daylight on what was
+    within a metre of it, and a charred trunk's few hot voxels washed it, the ground round it and
+    the view out white. The bloom takes only what is over its threshold (a soft knee), each
+    pixel's share clamped (`BLOOM_CLAMP`, 4): three's pass let a pixel's whole colour through once
+    it was over the threshold, so a wall lit just over white bloomed as much as the fire.
+  - *The city* (`?scenario=city`; the streets are concrete voxels by colour, models/cityStreets.js):
+    two new layers, `asphalt` (the binder round its aggregate's stones, hairline cracks, patched
+    repairs, oil stains) and `paving` (0.5 m slabs, gritty joints, chipped edges, a cracked one,
+    old gum, stains); render/worldSurface.js `streetLayer` draws concrete laid dark as asphalt (the
+    carriageways, the car parks), pale and warm lying flat at the street's level as paving (the
+    pavements, the platforms, the forecourt), soil coloured green as grass (the lawns in the
+    blocks); walls, slabs and roofs stay concrete. Glass is dark and part metallic (`m` 0.6): a
+    window mirrors the sky instead of being a white blob. Its decals come from its voxels
+    (render/decals.js `voxelDecals`: under every window a sill the grime streaks from, over it an
+    opening's head for the soot, the eaves' longer run under every wall's top over 3 m), since its
+    buildings have no drawn marks as the village's do. None of it is a draw call or a program of
+    its own: 39 layers, one shader.
 - **Light and the frame** (render/view.js, render/post.js): the sky dome (and a dark ground) as
   an environment map (PMREM, made again when the sky changes, at most every 2 s, always the same
   size: no compiles), the hemisphere light turned down by as much; the sun's shadow fitted round
   what the camera looks at, its centre held to whole texels (no shimmer), PCF with the quality's
-  radius; then GTAO, the flames and spray (before the bloom, so fire glows), bloom, ACES tone
+  radius; then GTAO, the flames and spray (before the bloom, so fire glows), the weather zones' fog banks
+  as a volume, bloom (only what is over its threshold, clamped), ACES tone
   mapping, a colour grade (contrast, saturation, warm lights against cool shadows, a vignette) and
   SMAA or FXAA. Passes are switched on and off, never added: a change of quality compiles nothing.
   Outdoors the fog has at least the quality's density (aerial perspective: the far islands paler).
@@ -505,3 +552,10 @@ no more than the fire's own spread calls for (6 × its spread + 3 air cells, at 
 the city (426 m across) two cars burning in a riot were lit as a fire over the whole of it (a
 light 7500 strong) and washed the street out white. A blast's flash scales with the scene up to
 60 m the same way.
+
+Close by it is held again: at the fire's own size (its spread, at least 1.5 m) its light is at most
+`FIRE_NEAR` (1.5) × the daylight (by night the dark's floor of it). A point light at a small fire's
+middle put many times the daylight on what was within a metre of it: a charred trunk's few hot
+voxels washed the trunk, the ground round it and, through the bloom, the view out white. The bloom
+takes only what is over its threshold (a soft knee), each pixel's share clamped (render/post.js
+`BLOOM_CLAMP`, 4).
