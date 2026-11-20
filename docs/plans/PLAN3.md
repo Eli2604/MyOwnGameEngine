@@ -742,7 +742,8 @@ test/worldSurface.test.js. Described in
 
 ## Phase AV — the AAA look on the other scenes
 
-**Status: Open; the great forest done.** Phase AU was tuned on the village; AV goes scene by scene.
+**Status: Open; the great forest and the city done.** Phase AU was tuned on the village; AV goes
+scene by scene.
 
 - **The great forest** (done): render/forestFloor.js (the floor under the crowns: leaf or needle
   litter in patches, the grass left out there, mossy rock tops), render/pbr.js and
@@ -753,10 +754,25 @@ test/worldSurface.test.js. Described in
   render/worldSurface.js (the floor per vertex; the first meshing at 120 ms a frame, the cubes no
   longer on the screen for minutes). test/worldSurface.test.js. Described in
   [The world drawn](../engine/performance-and-rendering.md#the-world-drawn-smooth-textured-surfaces-over-the-voxels).
-- Open: the city, the camp island, the carrier, the interiors (their materials, mapping and
-  weathering); the village's default camera (it loads the great forest); the windows drawn as glass,
-  not white blobs; CC0 scanned textures (grass, bark, soil, rock) where the procedural ones fall
-  short; the frame time on integrated GPUs. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+- **The great forest, polished** (done): the trunks round close by (16 sides within 8 m of a
+  batch, 8 beyond; low keeps 8) and each segment tapered into the one going on from it (no step);
+  the oak's bark paler and lit, its lichen soft crusts (no white specks); the terraces relaxed into
+  slopes (render/mesher.js `RELAX`) and the textures on steep faces projected by the face (no
+  streaks); the river's mist a volume over the frame (render/weatherZones.js `GroundFogPass`:
+  fading with depth and height, no white wall); a fire's light held at its own size and the
+  bloom only over its threshold, clamped (no white-out from a few hot voxels).
+- **The city** (done): its carriageways and car parks asphalt, its pavements and platforms paving
+  slabs, its lawns grass (render/worldSurface.js `streetLayer`, from the streets' concrete by colour
+  and lie; render/pbrBake.js `asphalt`, `paving`); its windows dark glass that mirrors the sky; its
+  decals from its voxels (render/decals.js `voxelDecals`: grime from every window's sill, the
+  eaves' run under the walls' tops, soot over the openings once burnt). No draw call added.
+  test/aaaPolish.test.js. Described in
+  [The world drawn](../engine/performance-and-rendering.md#the-world-drawn-smooth-textured-surfaces-over-the-voxels)
+  (*The polish after the great forest*).
+- Open: the camp island, the carrier, the interiors (their materials, mapping and weathering);
+  the city's windows are 1 m voxels (their panes the shape of the grid, no frames) and its flat
+  roofs plain felt; the village's default camera (it loads the great forest); CC0 scanned textures
+  (grass, bark, soil, rock) where the procedural ones fall short; the frame time on integrated GPUs. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 ## Phase AW — the frigate: her layout, model and drawing
 
