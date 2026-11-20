@@ -30,7 +30,7 @@ uniform vec4 uZ2[${GROUND_FOG_ZONES}]; // half width, half depth, edge (a share 
 uniform vec4 uZ3[${GROUND_FOG_ZONES}]; // the bank's height (m), its falloff (m), the zone's highest ground
 uniform vec2 uGround; // 1 / the world's size in x, z (m)
 uniform int uN;
-uniform float uTime, uSteps, uFar, uDensity;
+uniform float uTime, uSteps, uFar, uDensity, uBlend;
 varying vec2 vUv;
 
 float gfH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -101,7 +101,8 @@ void main() {
     }
   }
   float T = exp(-tau);
-  gl_FragColor = vec4(mix(uCol, c.rgb, T), c.a);
+  // (blended over the frame where it is drawn into, or the frame read and written anew)
+  gl_FragColor = uBlend > 0.5 ? vec4(uCol, 1.0 - T) : vec4(mix(uCol, c.rgb, T), c.a);
 }`;
 
 /**
@@ -129,6 +130,7 @@ export class GroundFogPass extends Pass {
       uSteps: { value: 12 },
       uFar: { value: 400 },
       uDensity: { value: GROUND_FOG_DENSITY },
+      uBlend: { value: 0 },
     };
     this.quad = new FullScreenQuad(
       new THREE.ShaderMaterial({
@@ -137,6 +139,7 @@ export class GroundFogPass extends Pass {
         fragmentShader: FOG_FRAG,
         depthTest: false,
         depthWrite: false,
+        transparent: true,
       }),
     );
     this.enabled = false;
@@ -144,9 +147,19 @@ export class GroundFogPass extends Pass {
   }
 
   render(renderer, writeBuffer, readBuffer) {
-    this.uniforms.tDiffuse.value = readBuffer.texture;
-    this.uniforms.tDepth.value = this.depthOf?.() ?? readBuffer.depthTexture;
-    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+    // the scene's depth: the read buffer's own (no ambient occlusion: the frame read, the fog over
+    // it written to the other buffer), or the other buffer's (after the ambient occlusion, which
+    // swapped them): then blended over the read buffer, as the other is the one its depth is in
+    // (drawing into a buffer while reading its own depth is a feedback loop: nothing drawn, black)
+    const depth = this.depthOf?.() ?? readBuffer.depthTexture;
+    const over = depth !== readBuffer.depthTexture && !this.renderToScreen;
+    const m = this.quad.material;
+    this.uniforms.tDiffuse.value = over ? null : readBuffer.texture;
+    this.uniforms.tDepth.value = depth;
+    this.uniforms.uBlend.value = over ? 1 : 0;
+    m.blending = over ? THREE.NormalBlending : THREE.NoBlending;
+    this.needsSwap = !over;
+    renderer.setRenderTarget(over ? readBuffer : this.renderToScreen ? null : writeBuffer);
     this.quad.render(renderer);
   }
 
