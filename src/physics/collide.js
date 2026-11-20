@@ -180,6 +180,8 @@ export function closestOnPoly(S, x) {
     return { q: qq, inside: true, n, dist: -best };
   }
   const [s, fi] = S.maxFace(x);
+  // (no face: a point that is not one, NaN; nothing is near it)
+  if (fi < 0) return { q: x.slice(), inside: false, dist: Infinity };
   if (s <= 0) {
     const f = S.faces[fi];
     return { q: vsub(T(), x, vscale(T(), f.n, s)), inside: true, n: f.n, dist: s };

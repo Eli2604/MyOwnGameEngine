@@ -40,6 +40,37 @@ import { MATERIALS } from '../sim/materials.js';
 
 const T = () => [0, 0, 0];
 
+/** Its pose and velocities all numbers (none NaN or infinite). */
+function finiteBody(b) {
+  const p = b.pos, q = b.quat, v = b.vel, w = b.angVel;
+  return Number.isFinite(p[0] + p[1] + p[2] + q[0] + q[1] + q[2] + q[3] + v[0] + v[1] + v[2] + w[0] + w[1] + w[2]);
+}
+
+let nanWarned = false;
+/**
+ * A body whose pose or velocity went NaN: stopped, where it was if that is known (`restored`:
+ * the caller has put it back; else its last substep's place), level if its turn is lost; frozen
+ * if nothing is left of where it is. Skipped by this substep's ccd. Said once.
+ */
+function unNaN(b, restored) {
+  if (!nanWarned) {
+    nanWarned = true;
+    console.warn('physics: a body with a non-finite pose or velocity was stopped (reset to its last pose)', b.userData?.kind ?? b.id);
+  }
+  b.nanResets = (b.nanResets ?? 0) + 1;
+  b.vel[0] = b.vel[1] = b.vel[2] = 0;
+  b.angVel[0] = b.angVel[1] = b.angVel[2] = 0;
+  if (!restored) {
+    const c = b.ccdFrom;
+    if (!Number.isFinite(b.pos[0] + b.pos[1] + b.pos[2]) && c && Number.isFinite(c[0] + c[1] + c[2])) (b.pos[0] = c[0]), (b.pos[1] = c[1]), (b.pos[2] = c[2]);
+    const q = b.quat;
+    if (!Number.isFinite(q[0] + q[1] + q[2] + q[3])) (q[0] = q[1] = q[2] = 0), (q[3] = 1);
+    if (!Number.isFinite(b.pos[0] + b.pos[1] + b.pos[2])) b.frozen = true;
+    b.updateDerived();
+  }
+  b.im = 0;
+}
+
 export class PhysicsWorld {
   constructor(o = {}) {
     this.gravity = (o.gravity ?? [0, -9.81, 0]).slice();
@@ -237,12 +268,30 @@ export class PhysicsWorld {
     // 5. integrate positions
     for (const b of this.bodies) {
       if (b.type === 'static' || b.frozen || (b.type === 'dynamic' && b.sleeping)) continue;
+      // (a pose or a velocity that is not a number, put on it from outside or come out of the
+      // solve: never on into the collisions, ccd's sphere cast and closestOnPoly)
+      if (!finiteBody(b)) {
+        unNaN(b, false);
+        continue;
+      }
       b.ccdFrom = b.ccdFrom ?? [0, 0, 0];
       b.ccdFrom[0] = b.pos[0];
       b.ccdFrom[1] = b.pos[1];
       b.ccdFrom[2] = b.pos[2];
+      const q0 = b.quat[0], q1 = b.quat[1], q2 = b.quat[2], q3 = b.quat[3];
       for (let a = 0; a < 3; a++) b.pos[a] += h * b.vel[a];
       qintegrate(b.quat, b.angVel, h);
+      if (!finiteBody(b)) {
+        // (back where it was this substep)
+        b.pos[0] = b.ccdFrom[0];
+        b.pos[1] = b.ccdFrom[1];
+        b.pos[2] = b.ccdFrom[2];
+        b.quat[0] = q0;
+        b.quat[1] = q1;
+        b.quat[2] = q2;
+        b.quat[3] = q3;
+        unNaN(b, true);
+      }
       b.updateDerived();
     }
     // 6. relax, restitution: a contact that closed faster than the threshold and is pressed (its

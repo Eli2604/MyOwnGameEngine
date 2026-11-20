@@ -906,8 +906,10 @@ export function stepBody(b, dt, env = {}) {
     // heave: buoyancy less weight, damped (waves made, drag ½·ρ·1.0·A_wp·|v|·v)
     const Awp = T.Kh / (b.rho * G);
     const vr = b.vy - we;
-    const Fy = hy.F - W - (T.ch * vr + 0.5 * b.rho * 1.0 * Awp * Math.abs(vr) * vr) * wet;
-    const ay = Fy / mh;
+    // (the damping in a sub-step at most takes the motion relative to the water out of it, never
+    // turns it round: explicit, a large relative speed, the quadratic drag made it larger, and
+    // the next sub-step larger still, to Infinity and NaN. Below that, the same as it was)
+    const ay = (hy.F - W) / mh - (vr * Math.min(1 / h, ((T.ch + 0.5 * b.rho * 1.0 * Awp * Math.abs(vr)) * wet) / mh));
     b.vy += ay * h;
     b.Y += b.vy * h;
     // roll and pitch: the moments about the body's own axes (the water aboard's weight where it
@@ -925,8 +927,9 @@ export function stepBody(b, dt, env = {}) {
     const tr = tx * R[0] + tz * R[6];
     const tp = tx * R[2] + tz * R[8];
     const wrr = b.wr - wre;
-    b.wr += ((tr - T.cr * wrr - T.qr * Math.abs(wrr) * wrr) / b.Iroll) * h;
-    b.wp += ((tp - T.cp * (b.wp - wpe)) / b.Ipitch) * h;
+    // (damped as heave is: at most the relative rate taken out in a sub-step)
+    b.wr += (tr / b.Iroll) * h - wrr * Math.min(1, ((T.cr + T.qr * Math.abs(wrr)) / b.Iroll) * h);
+    b.wp += (tp / b.Ipitch) * h - (b.wp - wpe) * Math.min(1, (T.cp / b.Ipitch) * h);
     b.roll += b.wr * h;
     b.pitch += b.wp * h;
     // on the bottom: it rests there
@@ -1105,7 +1108,10 @@ export function stepFloats(sim, dt) {
         env.waves = f.waves;
       }
     }
-    stepBody(f.body, dt, env);
+    const b = f.body, ok = [b.X, b.Y, b.Z, b.roll, b.pitch, b.yaw];
+    stepBody(b, dt, env);
+    // (a pose that is not a number: back where it was, at rest, never on to the physics world)
+    if (!Number.isFinite(b.X + b.Y + b.Z + b.roll + b.pitch + b.yaw + b.vy + b.wr + b.wp)) unNaNFloat(f, ok);
     f.surf = surfaceOf(env); // (the water's surface round it now, its waves too: quenchBelow)
     if (f.row) moveBoat(sim, f, dt, env);
     // its keel on a soft bottom: a furrow, held back; its wake (sim/groundContact.js). Its own
@@ -1121,6 +1127,36 @@ export function stepFloats(sim, dt) {
       afterFloats(sim, afloat, dt);
     });
   } else afterFloats(sim, afloat, dt);
+}
+
+let floatNaNWarned = false;
+/**
+ * A floating body whose step came out NaN (its pose, its heave, roll or pitch rate): put back to
+ * the pose it had before the step (ok: [X, Y, Z, roll, pitch, yaw]; level if that was not a
+ * number either), at rest. Said once; counted on the float (f.nanResets).
+ */
+export function unNaNFloat(f, ok) {
+  const b = f.body;
+  if (!floatNaNWarned) {
+    floatNaNWarned = true;
+    console.warn(`buoyancy: ${f.label ?? 'a float'} had a non-finite pose at t=${b.t}; put back to its last pose, at rest`);
+  }
+  f.nanResets = (f.nanResets ?? 0) + 1;
+  const fin = (v, d) => (Number.isFinite(v) ? v : d);
+  b.X = fin(ok[0], fin(b.X, 0));
+  b.Y = fin(ok[1], f.water?.level ?? 0);
+  b.Z = fin(ok[2], fin(b.Z, 0));
+  b.roll = fin(ok[3], 0);
+  b.pitch = fin(ok[4], 0);
+  b.yaw = fin(ok[5], 0);
+  b.vx = fin(b.vx, 0);
+  b.vz = fin(b.vz, 0);
+  b.vy = b.wr = b.wp = 0;
+  b.wy = fin(b.wy, 0);
+  b._wu = null;
+  if (!Number.isFinite(b.water)) b.water = 0;
+  if (b.slosh) b.slosh.forWater = 0;
+  b.pose = framePose(b);
 }
 
 /** After the world's step: each boat's voxels where it is now, the air it drags, its crew, sunk or not. */

@@ -326,7 +326,7 @@ function gridCornersIn(C, S, p, R, emit, sub) {
             n = m3mulv(T(), R, nl);
           } else {
             [s, fi] = S.maxFace(l);
-            if (s >= -1e-6) continue;
+            if (s >= -1e-6 || fi < 0) continue; // (fi −1: a NaN point, no face)
             n = m3mulv(T(), R, vscale(T(), S.faces[fi].n, -1));
           }
           depth = -s;
