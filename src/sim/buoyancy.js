@@ -15,7 +15,7 @@ import { beginBoat, trackBoat, endBoat } from '../physics/boatCore.js';
  *
  * A hull is a shape: its keel line, its sheer line (the top of its sides) and its half-breadth at
  * every height of every station (hull frame: origin on the keel amidships, x forward to the bow,
- * y up, z to starboard). It is sampled once into cells (~1500 for a boat, ~13 000 for a carrier),
+ * y up, z to starboard). It is sampled once into cells (~1800 for a boat, ~11 000 for a carrier),
  * each with
  *   v    the volume of the hull's envelope in it (planking and the air it encloses: what it
  *        displaces when it is under water), and
@@ -35,11 +35,11 @@ import { beginBoat, trackBoat, endBoat } from '../physics/boatCore.js';
  * water's added mass (heave: ½·ρ·π/8·B²·L, about a strip of half a cylinder) and inertia, and
  * damping from making waves and from drag: a linear part at a damping ratio ζ (heave 0.25, roll
  * 0.08, pitch 0.3: ships roll long, heave and pitch die out in a few swings) plus a quadratic
- * drag ½·ρ·C_d·A·|v|·v. So the equilibrium draft emerges (where B = m·g; a 4.3 m wooden rowing
- * boat: ~6 cm empty, ~15 cm with two aboard), as does its stability: tilted, the centre of
+ * drag ½·ρ·C_d·A·|v|·v. So the equilibrium draft emerges (where B = m·g; the default open
+ * boat: ~8.5 cm empty, ~14.5 cm with two aboard), as does its stability: tilted, the centre of
  * buoyancy moves out to the low side, ahead of G as long as the metacentre M is above G
  * (GM = KB + BM − KG, BM = I_waterplane / V > 0): the righting moment Δ·g·GM·sin φ brings it
- * back (a rowing boat GM ~ 1–3 m, rolling in ~1 s; the carrier GM ~ 2 m, ~20 s).
+ * back (an open boat GM ~ 0.4–0.7 m; the carrier GM ~ 2 m, ~20 s).
  *
  * Water comes aboard through holes below the waterline (Torricelli: Q = C_d·A·√(2·g·Δh), Δh
  * the outside level over the inside one) and over the gunwale where it dips under (a sharp
