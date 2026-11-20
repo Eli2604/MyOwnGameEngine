@@ -786,6 +786,19 @@ export const SCENARIOS = {
       { type: 'kraken', params: { size: 30, depth: 60, delay: 2, range: 2000, side: 'port', seed: 7 }, x: 60, z: 440, y: 7.5 },
     ],
   },
+  krakenStorm: {
+    name: 'The kraken at night in a storm',
+    description: 'The kraken scene (?scenario=kraken) at night in a gale with rain and a high sea: the frigate under her sails in the dark, the kraken coming up beside her, its wet skin and its arms lit by her lanterns and the lightning, a few faint points of cold light along it. src/sim/kraken.js, src/render/kraken.js.',
+    world: { size: [60, 14, 60], h: 0.5, ground: 'none' },
+    weather: w({ ambient: 11, humidity: 0.95, windSpeed: 21, windDir: 0, rain: 18, sunshine: 0, clouds: 0.9, cloudKind: 'storm', time: 23.5, season: 'autumn', day: 290 }),
+    timeScale: 1,
+    view: { camera: [-60, 24, 330], target: [50, 9, 372] },
+    objects: [
+      { type: 'openSea', params: { width: 60, depth: 60, level: 7.5 }, x: 30, z: 30 },
+      { type: 'frigate', params: { hull: false, nation: 'pirates', sails: 'set', cruise: 90, seed: 1 }, x: 30, z: 300, y: 7 },
+      { type: 'kraken', params: { size: 30, depth: 60, delay: 2, range: 2000, side: 'port', seed: 7 }, x: 60, z: 440, y: 7.5 },
+    ],
+  },
   suvTrack: {
     movie: SUV_FILM.movie,
     name: 'Test track: the luxury SUV (per-wheel dynamics)',

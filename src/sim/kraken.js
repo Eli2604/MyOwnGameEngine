@@ -726,7 +726,7 @@ export class Kraken {
     const T = this.target;
     const goal = this.goal;
     let vmax = KRAKEN.cruise, follow = null, wantA = null;
-    const surfY = env.surf(this.p[0], this.p[2]) - 0.12 * S;
+    const surfY = env.surf(this.p[0], this.p[2]) - 0.07 * S; // (its head awash, its eyes over the water)
     // (a target that is gone: a ship already on the bottom, a boat not there)
     if (T && ['stalk', 'rise', 'seize'].includes(this.state) && T.frigate && T.ref.damage?.sunk && T.railUnder() > KRAKEN.under) this.submerge();
     switch (this.state) {

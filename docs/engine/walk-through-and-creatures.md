@@ -527,3 +527,133 @@ blowhole up through the surface, a roll; a leap's ballistic arc, its pitch along
 head first; a breach on its side, a spin; splashes, rings, foam and sound at the exit and the
 re-entry, scaled by the speed and the size; bow-riding; fleeing a gunshot; curious about a swimmer;
 the whale's blows, its fluke-up dive, its breach, its pec and tail slaps, clear of a boat; the cost).
+
+### The kraken
+
+A gigantic octopus that lurks deep, comes up beside a ship, takes her in its arms, crushes her
+and drags her under (sim/kraken.js, render/kraken.js, models/kraken.js; `?scenario=kraken`: the
+open sea, one frigate, the kraken under her). A mantle 30 m long (`size`), a head with two big
+eyes, eight arms of 63 m (2.1 mantles: over a frigate's deck and round her hull, or up to her
+tops), 1.8 m thick at the root.
+
+**Its body** is a point mass (~4,600 t and as much water moved with it) that swims to where its
+state wants it, thrust-limited (2.6 m/s²; 12 m/s at its best: it overhauls a frigate), with its
+attitude: the axis from the head to the mantle's end, its back, its side. It swims mantle first,
+as an octopus jets, the arms trailing; coming up it lays its mantle back so that only its end
+breaks the surface, then lies with its head awash and its eyes on the ship.
+
+**Each arm is a chain** of 32 points, position-based: explicit velocities, then the segments'
+lengths and the ship's hull projected (no point of an arm inside her: pushed out the way it came
+in), the velocities taken from what moved. What moves a point: its weight (next to none in the
+sea; in the air what the muscle does not carry), the water's drag or the air's, and the muscle: a
+spring, its acceleration limited, to where the arm's task wants that point (inverse kinematics by
+a goal curve). The tasks:
+
+| task | what the arm does |
+|---|---|
+| `trail` | behind the body as it swims, a slow wave down it |
+| `loll` | spread on the surface round the body, awash |
+| `flail` | out of the sea and up 15–25 m, swaying; every 5–12 s slapped down flat on the water |
+| `wrap` | along a path on the ship, in her frame (it follows her as she moves, heels and sinks) |
+| recoil | let go and drawn back (flinching) |
+
+A wrap's path: for a hull, from the waterline up her near side, over the rail, across the deck,
+down the far side, under the keel and up again, and on round her as far as the arm is long
+(`hullLoop`); for a mast, over the rail to it and round it in a coil climbing it (`mastCoil`). The
+arm lays itself along the path from its root on: a front runs out at 11 m/s, but only as fast as
+the arm gets there; ahead of the front the arm rears up (out of the sea and over her before it
+comes down across her deck). A point that has come to its place on her **grips** (its suckers):
+held to her frame from then on, pressed in as the arm squeezes. Between the socket and the first
+grip the arm is free: it stretches and shortens with the distance and **pulls**, a spring to the
+length it wants (reeled in at 1.4 m/s to heel her or drag her), up to the muscle's force (2 MN:
+~10 m² of muscle at 0.2 MPa; 0.36 MN on a mast, which heels her ~25° and would break it at more;
+5 MN bearing down with its whole bulk). The pull is on the ship where the arm bears on her (a loop
+on her middle there, a coil on her mast: `Frigate.impulse` on her hull's body; a boat: its body's
+rates) and back on the kraken's body; its head bears on her side where they touch.
+
+**On a frigate**: four arms of its belly round her hull (fore to aft, so they do not cross), three
+of its back round her masts, one in the air. **On a small boat** (sim/buoyancy.js): two arms round
+it, the rest about it; its planking is stove in (the sea in it, a third of what it holds each
+time) and it is pulled under.
+
+**The water**: a point of an arm coming up through the surface throws a column of spray, one
+slapped down a bigger one with rings and foam (sim/hullSpray.js `pushSpray`, drawn by
+render/waveSpray.js `emitColumn`; sim/cetaceans.js `splashAt`); an arm standing through the
+surface leaves white water round it. Over the body coming up the sea is lifted (`K.swell`:
+render/ocean.js `setSwells`, up to 2.2 m over ~19 m) and boils white; where it breaks through, a
+ring of columns, the rings and the roar; the same going down.
+
+**What it does** (`K.state`):
+
+| state | |
+|---|---|
+| `lurk` | deep (`depth` under the sea: 60 m), roaming slowly within `roam` of where it lives |
+| `stalk` | to its target: deep under her (`approach: 'deep'`), or at the surface, head and arms first, seen coming (`'surface'`) |
+| `rise` | up beside her: the swell, the boil, the mantle breaking through (`surfaced`) |
+| `surfaced` | at the surface with no ship to take: arms lolling and flailing |
+| `seize` | the arms out of the sea and onto her (`seized` when most hold: ~4 s) |
+| `crush` | 20 s: the mast arms reeled in (she heels towards it; her masts go one after another: `mastSnapped`), the hull arms tightening (every ~2 s her timbers give way: a hole of half a square metre) |
+| `drag` | straight down, the arms shortening: she is pulled under (`draggedUnder` with her rail 6 m down, ~15 s) and on to the bottom, then let go |
+| `submerge` | back down to where it lurks (`submerged`) |
+
+In the scene: surfaced beside her ~18 s after it sets out, seized ~10 s later, her three masts
+gone within 15 s, under ~33 s after it seized her, on the bottom 8 s later.
+
+**The ship's part is her own.** The kraken only calls src/ship/shipDamage.js (`hullStruck` for the
+stove-in planks, the holes enlarged; `rigStruck` for the masts) and pushes her hull's body: the
+flooding, the foundering, the going down and the wreck on the bottom are stepDamage's; foundering
+in its arms her crew abandon her (src/ship/tactics.js `abandonShip`: the boats, the swimmers). A
+ship at her berth (her voxels her decks) is taken off them as she is seized (`getUnderWay`).
+
+**It flinches** (`K.flinch`): a round shot through its mantle (the ball stops in it; 6 MJ of shot
+would kill it), an explosion near it, fire at an arm (the world's voxels over 300 °C): the arms
+near let go and draw back, its skin blanches; with its health under 0.35 it lets go of everything
+and goes down (`fled`).
+
+**Sighted.** While anything of it shows over the sea its contact is live in `world.seaMonsters`
+(`K.contact { kind: 'monster', p, kraken, gone }`): a frigate's lookout sights it within 1.5 km
+and her captain flees (src/ship/battle.js, src/ship/tactics.js `flee`).
+
+**The API:**
+
+```js
+import { spawnKraken } from './sim/kraken.js';
+const K = spawnKraken(world, { at: [x, z], depth: 60, size: 30, roam: 80, seed: 7 });
+K.attack(ship, { side: 'port' | 'starboard', approach: 'deep' | 'surface' }); // a frigate (of world.frigates) or a boat (of world.floats)
+K.rise();        // up to the surface where it is (or beside its target)
+K.submerge();    // let go of everything, down
+K.flinch(severity, at, why);
+K.on('surfaced' | 'seized' | 'mastSnapped' | 'draggedUnder' | 'submerged' | 'flinched' | 'fled' | 'state', (e, K) => {});
+K.state; K.visible; K.surfaced; K.health; K.mood; K.target; K.contact; K.swell;
+K.arms[i]; // { task, x (Float32Array 3·32: its points), grips, T (its pull, N), path }
+K.noAbandon = true; // her crew stay aboard as she founders
+```
+
+The same events go to `world.events` (`type: 'kraken'`, `kind` the event). Placed in the editor
+(the `kraken` model: `size`, `depth`, `roam`, `attack` nearest | always | none, `delay`, `range`,
+`side`, `state` lurk | surfaced) it takes the nearest ship after `delay` s. Its constants:
+`KRAKEN` (crushTime, reach, Tmax, under, …).
+
+**Drawn** (render/kraken.js): the body one lofted surface (the ring of the arms' roots, the head
+with its brow ridges, the neck, the sack of the mantle with its folds; it breathes), two eyes (a
+gold iris, the octopus's level bar of a pupil, a faint shine in the dark), the eight arms one mesh
+built every frame from the simulation's points (a Catmull-Rom curve, oval rings, the sucker side
+turned to what the arm holds and carried along it between), the suckers painted on the pale
+underside and, near, real cups (one InstancedMesh). The skin is a MeshPhysicalMaterial with a
+clear coat (wet), coloured in the shader from a noise fixed to the skin: a dark red-brown back,
+darker blotches that swell and shrink (faster and redder roused), pale spots, a cream underside,
+blanched when it flinches, warts as a bump; under the surface the water's colour over it by its
+depth; at night a few faint points of cold light.
+
+| level | within | arms (rings × round) | body | cups | triangles | draw calls |
+|---|---|---|---|---|---|---|
+| near | 160 m | 80 × 14 | 72 × 48 | 768 | ~88,000 | 4 |
+| mid | 500 m | 40 × 10 | 36 × 24 | – | ~9,800 | 3 |
+| far | beyond | 20 × 6 | 18 × 12 | – | ~4,000 | 3 |
+
+**Cost**: its step 0.2–0.4 ms with all eight arms at work (a step of the simulation over 1/30 s
+is cut up: 1.3–1.6 ms for one of 0.2 s). Tests: test/kraken.test.js (lurking; rising and
+surfacing beside her; the arms round her hull and masts, their points on her; heeled, crushed and
+dragged under in a bounded time; letting go and going down, the wreck on the bottom; no NaN; the
+cost; the paths; flinching from shot and blasts; a small boat; sighted and fled from; `rise()`
+with nothing to take).

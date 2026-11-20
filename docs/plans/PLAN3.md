@@ -983,6 +983,34 @@ nation, hauled down when struck). test/frigateBattle.test.js. Described in
   pirate outfit; aground only on her own place's voxels;
   one enemy at a time; not yet seen in the browser.
 
+## Phase BJ — the kraken
+
+**Status: Done (the look to be gone over in the browser: see what's left).** sim/kraken.js (the
+animal: a body that swims to where its state wants it, eight arms as position-based chains with
+weight, drag and muscle to a goal curve; the wraps' paths on a ship in her frame, the grips, the
+pull through the free span onto her hull's body and back on its own; the splashes, the swell and
+the boil; the states lurk → stalk → rise → seize → crush → drag → submerge; flinching from shot,
+blasts and fire; a small boat), render/kraken.js (the body, the eyes, the arms' mesh from the
+simulation's points, the suckers painted and as cups, the wet skin's shader, three levels of
+detail), models/kraken.js and `?scenario=kraken`, render/ocean.js `setSwells`.
+test/kraken.test.js. Described in
+[Creatures: the kraken](../engine/walk-through-and-creatures.md#the-kraken).
+
+- **A frigate taken in about a minute**: surfaced beside her ~18 s after it sets out, seized ~10 s
+  later (seven arms on her within ~4 s), her masts gone by 15 s after that, her rail 6 m under ~33 s
+  after it seized her, on the bottom 8 s later, the kraken gone 10 s after that.
+- **With battle tactics** (phase BI part 2): sighted through `world.seaMonsters` (its contact live
+  while anything of it shows), fled from by `flee`; her flooding, foundering, going down and wreck
+  are shipDamage's own (the kraken holes her with `hullStruck`, breaks her masts with `rigStruck`
+  and pulls on her hull's body); foundering in its arms her crew `abandonShip`.
+- **Cost**: its step 0.2–0.4 ms with all eight arms at work (1.3–1.6 ms for a step of 0.2 s, cut
+  into six); drawn near ~88,000 triangles in 4 calls, mid ~9,800 in 3, far ~4,000 in 3.
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): men are not snatched from the deck or
+  the boats; the masts it breaks and the holes it makes are not drawn (as the sea battle's); the
+  arms pass through her masts, yards and rigging (only her hull is in their way); a ship at her
+  berth is taken off her voxels rather than crushed in them; the sea's bottom does not stop it; no
+  ink, no sound of its own.
+
 ## Order
 
 M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle).

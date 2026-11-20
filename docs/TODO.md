@@ -94,6 +94,16 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   shows dark gaps at ~280 m (not looked into: the browser could not build her place within a capture's
   few minutes on the shared machine); her rigging's lines are now kept 0.75 px wide and faded by their
   coverage (render/frigate.js `linesNoSparkle`), not yet seen in the browser.
+- The kraken (sim/kraken.js, render/kraken.js,
+  [walk-through-and-creatures.md](engine/walk-through-and-creatures.md#the-kraken)): it does not
+  snatch men from a deck or a boat (the splinters of her stove-in sides are what hurts them); the
+  masts it breaks and the holes it makes are not drawn (as the sea battle's); its arms pass
+  through her masts, yards and rigging, and through each other (only her hull is in their way); a
+  ship at her berth is taken off her voxels (getUnderWay) rather than crushed in them; the sea's
+  bottom does not stop it (in the open sea's 30 m it lurks "under" the bottom, and drags her to
+  30 m); a boat keeps its own drift under the arms' pull (its body has no way of its own); the
+  swell lifts the sea's drawing only (boats and ships do not ride it); no ink, no sound of its
+  own beyond the splashes and the cracking timbers; one kraken's swell and two on the sea at most.
 - The sea battle (src/ship/battle.js, [vehicles.md](engine/vehicles.md#the-sea-battle-srcshipbattlejs-srcshipshipdamagejs-srcshipnationsjs)):
   shot holes, torn sails and fallen masts are not drawn on a ship at sea (her voxels' holes show at
   her berth), nor a ram's stove-in planking; the men down lie in the crew's wounded pose, not as
