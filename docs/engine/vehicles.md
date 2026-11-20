@@ -1,4 +1,4 @@
-﻿# Vehicles
+# Vehicles
 
 The helicopter, cars, the jet and the spaceship, the luxury SUV, the armour range (the tank's turret
 and gun, its rounds' ballistics and impacts, the rocket truck), the motorcycle and the bicycle, the
@@ -23,7 +23,7 @@ comes from an offset (in the air, or on the ground with the rotor still: it spin
 its **mission**: *insert* (approach and flare to a hover over the zone, cables out of both doors, the
 troops fast-rope down, cut, climb away and circle), *land* (touch down, the troops jump out, off
 again), *overwatch* (circle the zone, doors open, guns), *hover*. Parameters: soldiers in the back
-(0â€“8), door guns (both / left / right / none), **side** (*enemy*: red, it brings their soldiers;
+(0–8), door guns (both / left / right / none), **side** (*enemy*: red, it brings their soldiers;
 *friendly*: blue, yours), altitude, cruise speed, hover height, rope length, orbit radius, call sign,
 paint.
 
@@ -44,7 +44,7 @@ paint.
   (`h.known`). The contacts are you on foot, the soldiers, the dragons and the other helicopters, each on
   a **side** (`ai/sides.js`: you and friendly helicopters *blue*, the simulation's soldiers *red* unless
   they say otherwise, a dragon everybody's enemy). Of the hostile ones identified and in sight out of
-  his door the gunner picks the most dangerous (`threatScore`: shooting at them Ã—4, a dragon or a
+  his door the gunner picks the most dangerous (`threatScore`: shooting at them ×4, a dragon or a
   helicopter over a man, nearer and more exposed first); a friendly in the line of fire holds it; an
   unidentified or friendly contact is never fired at. With a door open the **gunner** fires the pintle
   machine gun (bursts, spread by the helicopter's speed and vibration) and the **troop by the door**
@@ -61,7 +61,7 @@ paint.
   through the spinning disc meets a blade 30 % of the time), cabin (the men in the back are hit),
   skids. Bullets (`shoot`), arrows and rockets (`sim.hitEnemy`) and blasts (`explode`) find them.
 - **Coming down** depends on what went: *tail rotor / boom*: no yaw control, the fuselage spins round
-  the mast faster and faster while it sinks at ~5â€“6 m/s, a spinning hard landing the crew survive;
+  the mast faster and faster while it sinks at ~5–6 m/s, a spinning hard landing the crew survive;
   a boom shot through breaks off at its root and falls as one piece (boom, fin and tail rotor, tumbling,
   lying where it lands, hurting whoever it lands on), the nose dropping without its weight aft;
   *main rotor / mast*: no lift, it drops and tumbles, the blades fly off (and hurt whoever they land
@@ -131,7 +131,7 @@ below).
   mounting up to back up a team that called, is driven by the man at its wheel
   (`ai/vehicles.js` car adapter: seats with their weight).
 - **Sound** (`audio/carSound.js`, `audio/carVoices.js`): the engine at its firing frequency (rpm /
-  60 Ã— cylinders / 2), louder and brighter under load, the intake, a diesel's rattle, the starter,
+  60 × cylinders / 2), louder and brighter under load, the intake, a diesel's rattle, the starter,
   the gear shifts; the tyres' roll and squeal from their slip, scrub off the road; the wind; the
   brakes; the horn; crashes; for every car, with distance and the Doppler shift.
 
@@ -212,19 +212,19 @@ both airlock doors, and every space connected to the hole empties:
 
 - Each compartment (the air cells joined through open faces; closed doors and bulkheads
   part them) has one pressure. Through the hole the air leaves as a choked jet,
-  á¹ = CdÂ·AÂ·pÂ·âˆš(Î³/RT)Â·(2/(Î³+1))^((Î³+1)/(2(Î³âˆ’1))) (the pressure ratio to vacuum is always
-  under the critical 0.528), so it empties as exp(âˆ’t/Ï„), Ï„ = V / (CdÂ·AÂ·0.685Â·âˆš(RT)): a
-  1 mÂ² hole empties 100 mÂ³ in about a second, a fist-sized one takes minutes.
+  ṁ = Cd·A·p·√(γ/RT)·(2/(γ+1))^((γ+1)/(2(γ−1))) (the pressure ratio to vacuum is always
+  under the critical 0.528), so it empties as exp(−t/τ), τ = V / (Cd·A·0.685·√(RT)): a
+  1 m² hole empties 100 m³ in about a second, a fist-sized one takes minutes.
 - The air converges on the hole: the flow potential of a compartment expanding uniformly
-  (âˆ‡Â²Ï† = âˆ’1/Ï„, Ï† = 0 outside the hole) is solved, so the air is slow in the far corners,
+  (∇²φ = −1/τ, φ = 0 outside the hole) is solved, so the air is slow in the far corners,
   faster where the way narrows (a doorway) and fastest in the hole (the jet, up to the speed
-  of sound). It carries the smoke out, and drags what is loose with it: Â½Â·ÏÂ·CdÂ·AÂ·|uâˆ’v|Â·(uâˆ’v)
+  of sound). It carries the smoke out, and drags what is loose with it: ½·ρ·Cd·A·|u−v|·(u−v)
   against the thing's weight and its friction on the floor. Crates, a gas cylinder, debris,
   bodies and soldiers (who hold on harder) slide and tumble to the hole, go through it and
   drift on in space (no air, no gravity out there). Something bigger than the hole is
-  pressed into it and plugs it: the leak almost stops until the pressure behind it (pÂ·A,
+  pressed into it and plugs it: the leak almost stops until the pressure behind it (p·A,
   tonnes) crushes it through. What is strapped down or bolted stays.
-- The oxygen goes too, so fires die. The gas cools as it expands (T âˆ p^((Î³âˆ’1)/Î³)) and
+- The oxygen goes too, so fires die. The gas cools as it expands (T ∝ p^((γ−1)/γ)) and
   its vapour condenses: a fog flash in the compartment, a white plume out of the hole.
 - Interior doors close themselves once their compartment loses pressure (unless something
   is in the doorway; *Doors close themselves* in the spaceship's parameters). A closed door
@@ -234,7 +234,7 @@ both airlock doors, and every space connected to the hole empties:
   bursts when the difference is more than it can take.
 
 The sea's breach works the same way round: the jet of sea water coming in through the hole
-(âˆš(2 g Î”h)) shoves loose things away from it, deeper into the ship, the flood floats what
+(√(2 g Δh)) shoves loose things away from it, deeper into the ship, the flood floats what
 floats, and soldiers in its way are knocked over.
 
 For you: the suction pulls you towards the hole, and below a third of cabin pressure you get
@@ -257,7 +257,7 @@ the other cars. It runs on its own dynamics, per wheel (the other cars keep thei
   rear slips, open differentials (a light wheel spins).
 - **Aids**: ABS (each wheel held at the tyre's peak slip), traction control (the engine trimmed),
   ESP (the outer front braked when it oversteers, the inner rear when it pushes wide).
-- **Figures**: 0â€“100 km/h in ~5.4 s, 100â€“0 km/h in ~38 m (ABS; locked wheels: further), ~0.95 g
+- **Figures**: 0–100 km/h in ~5.4 s, 100–0 km/h in ~38 m (ABS; locked wheels: further), ~0.95 g
   on a 40 m skid pad, understeering.
 - **Wheels cast against the ground**: each wheel's circle against the ground ahead of and behind
   it: it rolls up a kerb (with a jolt), and a step higher than its axle is a wall.
@@ -270,39 +270,39 @@ the other cars. It runs on its own dynamics, per wheel (the other cars keep thei
 
 ## The armour range: the tank's gun, the rocket truck, the naval launcher
 
-Scenario **Armour range** (`armourRange`; `&walk=1` to walk it): a 300 Ã— 120 m range of soil at
+Scenario **Armour range** (`armourRange`; `&walk=1` to walk it): a 300 × 120 m range of soil at
 11:00 in summer. A tank at its near end shoots at a **bunker** 70 m down the range (a concrete
 `wall` 8 m long, 3 m high, 2 m thick) every 12 s, its rounds in turn `HE HE APFSDS` (the tank's
-`ammo`); a second tank with one man aboard drives a lap round it (filmed: ðŸŽ¬ Movie â€º â–¶ Play movie);
+`ammo`); a second tank with one man aboard drives a lap round it (filmed: 🎬 Movie › ▶ Play movie);
 a brick wall to drive through; a rocket truck firing a ripple of six at three concrete walls
 ~230 m off every 60 s; a naval launcher; an **earth berm** 9 m high across the far end, where a
 round that misses ends.
 
 - **The turret and the gun** (sim/tankDynamics.js; the tank 62 t, 1.1 MW, reload 6 s): the turret
-  traverses at its drive's **40Â°/s** and the gun elevates at **4Â°/s** (âˆ’9Â° to +20Â°, stabilised),
+  traverses at its drive's **40°/s** and the gun elevates at **4°/s** (−9° to +20°, stabilised),
   laid by the fire control (`c.td.lay`) or by hand. Firing, the barrel recoils (back 0.55 m over
   ~0.46 s, drawn) and the hull rocks on its springs. A parked tank (handbrake on, no throttle) stays
   where it is. The mesh (rig/tankMesh.js) eases to the stepped angles each frame, so the turret
   turns smoothly between the sim's steps; the recoil and the muzzle flash run on the screen's clock.
 - **The fire control** (sim/launchers.js `tankFireControl`): between shots it watches its sector
-  (Â±50Â° at 15Â°/s, a pause at each end); 4.5 s before a shot it lays on the target (`laySolution`:
+  (±50° at 15°/s, a pause at each end); 4.5 s before a shot it lays on the target (`laySolution`:
   the elevation for the range's drop, without drag), and fires once laid, loaded, due and the line
   of fire clear. It aims 0.8 m up the target, and once that is gone at the nearest part still
   standing within 4 m, low first. A crewed tank sweeps and now and then lays on the nearest
   concrete wall, but does not fire. Your tank's fire control is off: you lay it.
 - **The rounds fly** (sim/tankGun.js `ROUNDS`): **HE** at 1050 m/s (10 MJ) and **APFSDS** at
   1700 m/s (a penetrator of 0.65 m steel equivalent), each under gravity and drag
-  (dv/dt = âˆ’k|v|v), stepped in straight pieces of at most 30 m tested against the voxels
+  (dv/dt = −k|v|v), stepped in straight pieces of at most 30 m tested against the voxels
   (`ordnance.firstHit`, the tank's own voxels skipped). One that leaves the world is a `roundLost`
   event. The shot is a 140 dB report, a `cannon` event and a 2 MJ blast on the ground before the
   muzzle (dust).
 - **The impacts**: **HE** breaks out up to five voxels of concrete, brick or stone round where it
   struck (voxels of 0.3 m or less fly whole, bigger ones as chips), then bursts (`explode`, its
   fragments, a dust shockwave). **APFSDS** goes through on a budget: each material counts as
-  (7850/Ï)^1.3 less than steel (0.65 m of steel is ~3.2 m of concrete), it throws the voxels ahead
-  of it out and spalls the back face; through, it flies on with âˆš(what is left) of its speed; stopped
+  (7850/ρ)^1.3 less than steel (0.65 m of steel is ~3.2 m of concrete), it throws the voxels ahead
+  of it out and spalls the back face; through, it flies on with √(what is left) of its speed; stopped
   inside, the voxel it stopped in is cracked. Into the ground it leaves a crater's blast and a
-  scorch. A vehicle hit takes a shell's damage (Ã—3 for APFSDS, Ã—1.5 for HE); a man 150.
+  scorch. A vehicle hit takes a shell's damage (×3 for APFSDS, ×1.5 for HE); a man 150.
 - **The bunker coming down** (`undermine`): what of the struck structure is more than 1.6 m from
   an intact voxel of its lowest row falls (the world's own ground support does the rest); several
   hits at its foot bring it down over the breach.
@@ -314,7 +314,7 @@ round that misses ends.
 - **You** (walk/carDrive.js): E by the tank or the truck; W/S, A/D drive (the tank turns on the
   spot), J/L the turret (the truck's pod), I/K the gun, Space fires ("Loading (n s)" until it is
   loaded). Your shots take the next round of the tank's `ammo`.
-- Tests: test/armourRange.test.js (the traverse at 40Â°/s, the gun at a few Â°/s; the sector watch,
+- Tests: test/armourRange.test.js (the traverse at 40°/s, the gun at a few °/s; the sector watch,
   laid on the bunker before each shot, the recoil; the drop over the range in the elevation, the
   rounds' speeds; the firing tank's rounds hit the bunker; no round leaves the world without an
   impact; an HE round on concrete; an APFSDS round through the bunker, spalling its back; the
@@ -328,10 +328,10 @@ round that misses ends.
 `world.cars` (`sim/cars.js`, kind 'motorcycle' / 'bicycle') on its own dynamics,
 `sim/bikeDynamics.js`, drawn by `rig/motorcycleMesh.js` (render/cars.js).
 
-- **The lean**: the bike is an inverted pendulum on its contact line, hÂ·Ï†'' = gÂ·sin Ï† + vÂ²Â·ÎºÂ·cos Ï†.
+- **The lean**: the bike is an inverted pendulum on its contact line, h·φ'' = g·sin φ + v²·κ·cos φ.
   Its rider balances it by steering: he wants the lean of the turn asked for (the bars'
   curvature; no more than he dares lean, no more than the tyres grip) and steers the curvature
-  that brings the roll there. Steady in a bend that gives tan Ï† = vÂ²/(gÂ·R); to lean into a turn
+  that brings the roll there. Steady in a bend that gives tan φ = v²/(g·R); to lean into a turn
   the curvature is first the other way: the counter-steer falls out of it.
 - **Slow**: below ~1.2 m/s it cannot be balanced by steering (the bars' lock caps the curvature):
   the rider's foot goes down; parked it stands on its side stand; nobody holding it, it tips over.
@@ -379,7 +379,7 @@ round that misses ends.
   (`RECLINE` 0.3 rad, the head brought forward again to look level). The driver (`carDrive`)
   holds the steering wheel where it is drawn (`CAR_WHEEL`: its centre, rim and column tilt in the
   figure's space, render/cars.js draws it at the same place), both hands on the rim at the
-  wheel's angle, hand over hand past Â±`WHEEL_HOLD`; a passenger (`carSit`) has his hands on his
+  wheel's angle, hand over hand past ±`WHEEL_HOLD`; a passenger (`carSit`) has his hands on his
   thighs and looks about. The cushion's top (sim/cars.js `carSeats`) is 0.48 m in a car (its
   1.45 m roof), 0.6 m in the SUV (its floor along the sills at 0.36 m); the figure's feet go
   `SEAT_DROP` = 0.45 m below it.
@@ -396,17 +396,17 @@ round that misses ends.
 
 - **Seen** (`crashWatch`, every step for every car): the vehicle's speed along itself over the
   last 0.4 s; a drop of more than `CRASH_DV` = 4 m/s in that time starts a crash (a hard stop
-  loses at most ~3.2). Its **Î”v is the whole pulse's**: from the fastest speed of the 0.15 s
+  loses at most ~3.2). Its **Δv is the whole pulse's**: from the fastest speed of the 0.15 s
   before it to where the drop ends (the slowest, or bounced back), not the first frame of it (at
   60 steps a second a wall's pulse is two or three frames, and the first alone is past
   `CRASH_DV`: taken there, a 10 m/s ram counted as 4 and threw no one out). An event `crash`
-  (its Î”v) goes into `world.events`.
+  (its Δv) goes into `world.events`.
 - **What the car takes** (sim/suvParts.js `crashDamage`, any car, the SUV, a truck, a tank; a
-  lighter knock on one of the SUV's parts is its `suvImpact`, above), by the Î”v (a tank's over its
-  armour, 8Ã—); a new crash cannot start within 1 s of the last:
+  lighter knock on one of the SUV's parts is its `suvImpact`, above), by the Δv (a tank's over its
+  armour, 8×); a new crash cannot start within 1 s of the last:
   - **the crush** (sim/crashDeform.js `recordCrush`): the crumple zone pushed in ~4 cm per m/s
     (`CRUSH_PER_DV`), front (`c.wreck.crush`) or rear (`crushRear`) as it was hit, a second crash
-    adding to the first as energies do (âˆšÎ£dÂ², at most a quarter of the car's length), each blow
+    adding to the first as energies do (√Σd², at most a quarter of the car's length), each blow
     kept in `c.wreck.hits` (where, how hard);
   - **what comes off** (`tearOff`; not a bike's or a tank's): the headlight on the side hit from
     6 m/s, both from 9.5, the bumper from 8, the SUV's mirror from 10 and its bonnet from 16. Each
@@ -417,9 +417,9 @@ round that misses ends.
     dies and will not start: `c.dead`, smoke from the bay; the AI at the wheel gives up its route);
     coolant (7 l) and oil (3 l) spread in puddles under it (`stepLeak`, at most six);
   - **the wheel** at the corner it hit (the more off-centre the worse) **bent** from 4.5 (it pulls
-    to that side, â‰¤ 16 m/s) or **broken** from 9.5 (the rim on the ground: it drags and pulls hard,
-    â‰¤ 5 m/s; the SUV's tyre flat). A lighter hit leaves it drivable but hurt: a top speed
-    (36 âˆ’ 2Â·Î”v m/s, at least 6), a pull, a drag (`wreckInput`, on whoever drives: an AI's controls
+    to that side, ≤ 16 m/s) or **broken** from 9.5 (the rim on the ground: it drags and pulls hard,
+    ≤ 5 m/s; the SUV's tyre flat). A lighter hit leaves it drivable but hurt: a top speed
+    (36 − 2·Δv m/s, at least 6), a pull, a drag (`wreckInput`, on whoever drives: an AI's controls
     or yours). An event `carDamage` says what went;
   - **the glass** (sim/crashGlass.js): the windscreen is laminated. A head that hits it in a
     frontal crash from 5 m/s (someone unbelted in a front seat) **crazes** it (`burst`: a star
@@ -441,7 +441,7 @@ round that misses ends.
 
 ### The people in a crash
 
-- **Everyone** in it feels the jolt (its g from the Î”v). Injuries are scored per body region on
+- **Everyone** in it feels the jolt (its g from the Δv). Injuries are scored per body region on
   the AIS scale and summed as an ISS (sim/injury.js): dead with any AIS 6 or an ISS of 50 or more,
   critical with an AIS 5 or an ISS of 25 or more, serious with an AIS of 3 or more or an ISS of 9 or more; his
   health follows the ISS. An event `injured` or `killed`; the inspector
@@ -449,21 +449,21 @@ round that misses ends.
 - **Belted** (the vehicle's `belts`, on by default, or the man's own `belted`): held by the belt
   (`beltInjuries`): an airbag's grazes from 6 m/s, whiplash from 7, a belt bruise from 9, the
   sternum from 11 and ribs from 14 (14 and 17 with the airbags), a concussion from 13 without them.
-- **Unbelted**: into the wheel, the dash, the seat in front (`dashInjuries`: the thighs at the Î”v,
+- **Unbelted**: into the wheel, the dash, the seat in front (`dashInjuries`: the thighs at the Δv,
   the chest and the head at most of it, softened by an airbag), and in a frontal one from
   `EJECT_DV` = 7 m/s (25 km/h) **out through the windscreen** (not a tank's crew: a hull, no
   windscreen). His body is then an **articulated ragdoll** in the sim (sim/bodyRagdoll.js
   `throwBody`: the rig's own bones, 80 kg, in a physics world of the sim's, the car's cabin a
   kinematic hull shaped by its crush). It starts doubled over at the cowl in line with where his
-  head breaks the glass (the hole torn, `windscreenThrough`), each part keeping most of the Î”v
+  head breaks the glass (the hole torn, `windscreenThrough`), each part keeping most of the Δv
   relative to the car (0.7 of it for a shin, 0.97 for a forearm), thrown up a little
-  (1.5 + 0.12Â·Î”v m/s) and tumbling forward. Every blow on the way (the glass, the bonnet, the wall,
+  (1.5 + 0.12·Δv m/s) and tumbling forward. Every blow on the way (the glass, the bonnet, the wall,
   the ground) is scored on the part it lands on by its speed or force (injury.js `blow`: the head
   from 3 m/s, the neck, the chest, the pelvis, the femurs, the shins, the arms; softened by what it
   hits: glass, steel, an airbag), and sliding faster than 3 m/s grazes. At rest he lies dead, or
   critical (stirring now and then), or gets up after 6 s. An event `ejected`.
 - **Drawn where the sim has him** (render/enemies.js): the sculpted figure posed from his body's
-  bones (`m.body.bones`: operator/ragdoll.js `simBones` â†’ `applyBones`, blended in over 0.1 s);
+  bones (`m.body.bones`: operator/ragdoll.js `simBones` → `applyBones`, blended in over 0.1 s);
   a stand-in (before the figures have loaded) from the same bones (`posePlain`), and the far
   crowd's figure turned with his torso (render/crowdFigures.js). The same stand-ins sit in a car's
   seats in its clip's pose (`carRest`) and on a chair, sofa or bed body (`restPose`, the hips
@@ -472,12 +472,12 @@ round that misses ends.
   into the wall he goes through the windscreen and the engine dies.
 - Tests: test/carCrash.test.js (the SUV track's ram as the browser steps it: the driver out
   through the windscreen, the engine dead; a light bump: dented, still drivable, slower and
-  pulling; a hard one belted: he stays in, hurt little, the AI gives up; the harm by Î”v: a tank
+  pulling; a hard one belted: he stays in, hurt little, the AI gives up; the harm by Δv: a tank
   hardly notices, a corner hit bends the wheel there), test/crashDamage.test.js (a 40 km/h wall
   crushes the front by the crush depth, the rear untouched, a second crash deepens it; an offset
   blow its own side most; what comes off flies with the blow; the windscreen crazed, shattered or
   holed, the side windows into cubes; drawn once per crash), test/bodyRagdoll.test.js (the sim's
-  ragdoll is the rig's; thrown at the car's Î”v, tumbling and sliding to rest within its joints'
+  ragdoll is the rig's; thrown at the car's Δv, tumbling and sliding to rest within its joints'
   limits; the injury thresholds; unbelted into a wall at ~40 km/h: thrown out, dead or critical; a
   slow bump: unhurt; out through the hole his head tears; drawn where the sim has him),
   test/carSeat.test.js and test/seatPose.test.js (the stand-ins seated in every seat, on a sofa,
@@ -502,18 +502,18 @@ moving platform, at the controls in the cab, and the world changing place with t
   in at either platform (straight on along its own track, or over X) and leaves from the one it
   came in at, the other way (its driver walks to the other cab: the last car is the first): from
   the platform of the track out straight along it, from the other back along its platform road
-  (its starter facing that way: a signal's `dir` âˆ’1) and over Y. The two diagonals cross each
+  (its starter facing that way: a signal's `dir` −1) and over Y. The two diagonals cross each
   other in the middle: one piece of track for the blocks.
 - Each unit has its platform at both ends (timetable.js `PLATFORM`: unit 1 platform 2, unit 2
   platform 1), so a station's departures alternate between its two platforms. Four routes,
   `east2`, `east1`, `west2`, `west1`, each one distance x from its departure platform's buffer
-  stop, e.g. `east2`: A@city â†’ A@railway â†’ A@city2 straight on to Eastgate's platform 2;
-  `east1`: B@city back from its buffers â†’ Y@city â†’ A@city â†’ A@railway â†’ A@city2 â†’ X@city2 â†’
-  B@city2 back to its buffers. 930â€“931 m each: the city 0â€“165, the railway 165â€“765, the other
-  city 765â€“930. `routeAt(route, x)` gives the track and s, the point, the way of travel and its
-  grade. A train in at a platform (its head at `arr` â‰ˆ 923 on one route) stands at `dep` = 68.5
+  stop, e.g. `east2`: A@city → A@railway → A@city2 straight on to Eastgate's platform 2;
+  `east1`: B@city back from its buffers → Y@city → A@city → A@railway → A@city2 → X@city2 →
+  B@city2 back to its buffers. 930–931 m each: the city 0–165, the railway 165–765, the other
+  city 765–930. `routeAt(route, x)` gives the track and s, the point, the way of travel and its
+  grade. A train in at a platform (its head at `arr` ≈ 923 on one route) stands at `dep` = 68.5
   on the next one out of it: its far end, 2 m short of the platform's buffer end, 61.5 m
-  (3 Ã— 20.5) back.
+  (3 × 20.5) back.
 - Along it, by x: the speed limits (the least of each track's ranges: 30 km/h along the
   platforms and over the crossovers, 40 in the cities, 60 near the railway's ends, 100 on the
   line), the signals facing its way (a starter, the crossing's signal, the block signal half way,
@@ -523,15 +523,15 @@ moving platform, at the controls in the cab, and the world changing place with t
 ### Dynamics and the driver (src/rail/dynamics.js)
 
 - The unit: a 3-car EMU, 132 t empty (+75 kg a passenger), a rotating-mass factor of 1.06.
-  Traction: 150 kN to the base speed of 20 m/s (â‰ˆ 1 m/sÂ² on the level), constant power beyond
-  it (3 MW: the force falling as 1/v; 0.6 m/sÂ² at 27 m/s). Davis resistance
-  R = 2200 + 32 v + 6.5 vÂ² N (8 kN at 100 km/h). The grade: m g Â· grade. The brake: a
-  deceleration asked of it, the service brake up to 1.0 m/sÂ², the emergency 1.5.
-- The automatic driver plans to a braking curve below the service brake (0.75 m/sÂ²): for each
+  Traction: 150 kN to the base speed of 20 m/s (≈ 1 m/s² on the level), constant power beyond
+  it (3 MW: the force falling as 1/v; 0.6 m/s² at 27 m/s). Davis resistance
+  R = 2200 + 32 v + 6.5 v² N (8 kN at 100 km/h). The grade: m g · grade. The brake: a
+  deceleration asked of it, the service brake up to 1.0 m/s², the emergency 1.5.
+- The automatic driver plans to a braking curve below the service brake (0.75 m/s²): for each
   thing ahead (a lower limit starting, a red signal, the stop at the platform) the speed from
-  which it can still come down to it, âˆš(v_tÂ² + 2 b d); it drives to the least of them and the
+  which it can still come down to it, √(v_t² + 2 b d); it drives to the least of them and the
   limit it is in (held until its tail is out of a lower one), its effort changing at a jerk of
-  0.8 m/sÂ³, and on the last approach brakes just as hard as it takes (vÂ²/2d) to stop at the mark.
+  0.8 m/s³, and on the last approach brakes just as hard as it takes (v²/2d) to stop at the mark.
 - The run, alone on the line (timetable.js `runProfile`: the same driver, the same dynamics, in
   0.05 s steps): 79.5 s from the Port city's platform to Eastgate's (79 s back), 84 km/h at
   most (the 100 km/h stretch is short), stopped 1 cm short of the mark.
@@ -551,14 +551,14 @@ moving platform, at the controls in the cab, and the world changing place with t
   distance and 16 s more at its speed, at least 260 m; a unit about to leave a platform within
   400 m of it: 15 s before), stay down while one is on it or coming, and lift (6 s) 4 s after the
   last one is past. world.rail.crossings: `down` 0..1, `warning`.
-- The lane's cars (the railway place's: a few, every 12â€“40 s, at 43 km/h): short of their stop
+- The lane's cars (the railway place's: a few, every 12–40 s, at 43 km/h): short of their stop
   line they stop there while the barriers are not up (and queue behind each other); one already
   past it when the lights start drives on and clears the crossing.
 
 ### The timetable and the boards (src/rail/timetable.js)
 
-- Departures from both termini at the same minutes: every 15 minutes 06:00â€“22:00, every 30
-  05:00â€“06:00 and 22:00â€“00:30, none 01:00â€“05:00 (the units stabled at the platforms), by the
+- Departures from both termini at the same minutes: every 15 minutes 06:00–22:00, every 30
+  05:00–06:00 and 22:00–00:30, none 01:00–05:00 (the units stabled at the platforms), by the
   world's clock (seconds since the year's first midnight, as the cities' life counts them). Two
   units: at each departure the one at the Port city leaves east and the one at Eastgate west;
   they pass on the line and each turns round at the far end, waiting there, doors open, for its
@@ -587,7 +587,7 @@ moving platform, at the controls in the cab, and the world changing place with t
   In the place (or coming into it) its dynamics run, its automatic driver (or you) at its
   controls. Leaving the place it goes back to the timetable, its delay how far behind its profile
   it then is.
-- Each car's pose: its middle between its bogies (Â±7 m) on the route, turned to the track there
+- Each car's pose: its middle between its bogies (±7 m) on the route, turned to the track there
   (the crossovers' S curves), tipped to its grade; turned round (u.flip) after each trip, the
   physical cars keeping their frames (you stay in yours).
 - In the world (src/rail/aboard.js): each car near the place is a walk body (trainData.js
@@ -602,8 +602,8 @@ moving platform, at the controls in the cab, and the world changing place with t
 - At the platform: the doors open on the platform's side (worked out from the platform's side of
   its track and the car's yaw) 2 s after the stop, the chime 18 s before the departure, shut over
   2.5 s from 12 s before it; locked shut while the unit moves (no traction with a door open).
-- Travellers for each departure (2â€“4 by day, 6â€“10 in the rush hours, 1â€“2 late), at the
-  station's entrance 2â€“7 minutes before it: through the hall (to the platform their train leaves from: to platform 2 up the footbridge,
+- Travellers for each departure (2–4 by day, 6–10 in the rush hours, 1–2 late), at the
+  station's entrance 2–7 minutes before it: through the hall (to the platform their train leaves from: to platform 2 up the footbridge,
   over the tracks and down to platform 2), to a spot on the platform by where a door of the train
   will be (the trains stop at their mark: their doors are known), waiting there; when a unit
   stands at the platform with its doors open, to the nearest door, in, along the car to a free
@@ -632,7 +632,7 @@ moving platform, at the controls in the cab, and the world changing place with t
 - Boarding: walk in through an open door (level: the platform is the car's floor), or E at one
   (in to the vestibule; E inside by it: out onto the platform).
 - The cab: E at the driver's seat of the leading cab of a unit in the place you are in, and you
-  drive it: W/S (â†‘/â†“) the one lever (power up, brake down, coasting round the middle), Space the
+  drive it: W/S (↑/↓) the one lever (power up, brake down, coasting round the middle), Space the
   emergency brake; the desk's display: the speed, the limit, the lever, the next signal and its
   aspect, the doors, the time to departure. The train protection is not yours: coming up to a red
   too fast to stop within its overlap, or past one, the emergency brake (TPWS); over the limit by
@@ -647,12 +647,12 @@ moving platform, at the controls in the cab, and the world changing place with t
 ### Cost
 
 - The service's step (node, 1/30 s steps over six minutes round a departure, including the
-  world's lists, the signals' aspects, the boards and the near riders): 35 Âµs on average in the
-  Port city (one unit under its dynamics, the other by the timetable), 22 Âµs in the railway place
-  (both under their dynamics); by the timetable alone ~25 Âµs. 0.5 ms is the test's bound.
+  world's lists, the signals' aspects, the boards and the near riders): 35 µs on average in the
+  Port city (one unit under its dynamics, the other by the timetable), 22 µs in the railway place
+  (both under their dynamics); by the timetable alone ~25 µs. 0.5 ms is the test's bound.
 - Tests: test/railTrains.test.js (the EMU's traction and resistance; the timetable; a run from
-  the Port city to Eastgate on time, accelerating at ~1 m/sÂ², cruising, braking at the service
-  rate, stopped within Â±0.5 m (1 cm); the doors on the platform side only, only when stopped; a
+  the Port city to Eastgate on time, accelerating at ~1 m/s², cruising, braking at the service
+  rate, stopped within ±0.5 m (1 cm); the doors on the platform side only, only when stopped; a
   red signal stops a following train short of it until the block clears; the barriers down
   whenever a train is on the crossing, up after; the lane's cars stop at them; units not
   simulated where the timetable has them; the board's live delay; the cost),
@@ -684,23 +684,23 @@ ship's frame, metres: x forward, y up (0 the waterline at rest), z to port.
   to the stem, full in the bow, the run to the sternpost, the stern wide to its transom),
   `stemX(y)`, `sternX(y)`, `railY(x)`, `innerHalf(x, y)` (less the side's 0.3 m), the wales and
   the paint's bands; `deckOutline(y, x0, x1, inset)`, `inOutline`, `outlineArea`.
-- `decks`: `gun` (y 1.5), `upper` (3.75, full length; the waist open from x âˆ’11 to 11),
-  `quarterdeck` and `forecastle` (6.0, aft of âˆ’11 and forward of 11), the two `gangway`s along the
+- `decks`: `gun` (y 1.5), `upper` (3.75, full length; the waist open from x −11 to 11),
+  `quarterdeck` and `forecastle` (6.0, aft of −11 and forward of 11), the two `gangway`s along the
   waist at 6.0; each with its outline, its open hatches (holes), the masts through it, its clear
   height under the beams (1.8 m under every covered deck: the deck 0.25 and its beams 0.2 under it).
-- `ladders`: companion ladders at 45Â° (a step a quarter metre up and along, so the voxels' stairs
+- `ladders`: companion ladders at 45° (a step a quarter metre up and along, so the voxels' stairs
   are walked up as any): gun deck to upper deck through the main, fore and after hatches; upper deck
   to the quarterdeck and to the forecastle at the breaks, both sides.
-- `masts` (fore x 15.5, main 1.0, mizzen âˆ’14.0): `step`, `height`, `parts` (lower, topmast,
+- `masts` (fore x 15.5, main 1.0, mizzen −14.0): `step`, `height`, `parts` (lower, topmast,
   topgallant: ends and radii), `tops` (the top: centre, size, the lubber's hole; the crosstrees),
   `hounds`, `cap`, `yards` (`{ id, x, y, lowered, length, radius, sail }`: y hoisted, `lowered` where
-  a topsail or topgallant yard comes down to). `yards` by id; `spars`: the bowsprit (steeved 30Â°),
+  a topsail or topgallant yard comes down to). `yards` by id; `spars`: the bowsprit (steeved 30°),
   the jib boom, the spanker's gaff and boom; `stays`.
 - `sails` (14): `{ id, kind 'square'|'fore-and-aft', shape, corners, area, mast, yard, below,
   stay, halyard, sheets, tacks, braces, clewlines, buntlines, downhaul, outhaul, peakHalyard,
   brails }`: corners in the rest pose (set, the yards square): a square sail's `headL headR footL
   footR` (L port), a jib's or staysail's `head tack clew` (its luff on its stay), the spanker's
-  `throat peak clew tack`. 1 386 mÂ² in all (the main course 206 mÂ²).
+  `throat peak clew tack`. 1 386 m² in all (the main course 206 m²).
 - `rigging` (262 lines): `{ id, kind, from, via, to, pin, sail, yard, mast, side, radius, length }`.
   Standing (no pin): shrouds (lower: 8, 9 and 6 a side, set up with deadeyes on the channels;
   topmast; topgallant), futtocks, stays, backstays, bobstays, the bowsprit's shrouds, lifts. Running
@@ -713,11 +713,11 @@ ship's frame, metres: x forward, y up (0 the waterline at rest), z to port.
 - `ratlines` (12 sets): `{ mast, side, level 'lower'|'topmast', shrouds, spacing 0.38, rungs, corners }`.
 - `guns` (36): `{ id, deck 'gun'|'upper', level, side, index, at (the carriage on the deck), port
   { centre, width, height, sill, head, lid { hinge } }, axis (out of the port), muzzle, breech,
-  trunnion, carriage { front, rear, â€¦ }, recoil, weight, calibre, shot, length, crewSpots, rack,
+  trunnion, carriage { front, rear, … }, recoil, weight, calibre, shot, length, crewSpots, rack,
   cartridges, rammer, sponge, tub }`. An 18-pounder: 2 130 kg, a 137 mm bore, 8.2 kg shot, 2.75 m
   long, 1.4 m of recoil, a crew of nine (the captain behind the breech, the loader and sponger at the
   muzzle run in, four on the tackles, a handspike, the powder boy); an 8-pounder 1 100 kg, six.
-- `capstan`: at x âˆ’6.0 on the upper deck, 10 bars of 2.4 m (their ends sweep 2.75 m), the `drum`
+- `capstan`: at x −6.0 on the upper deck, 10 bars of 2.4 m (their ends sweep 2.75 m), the `drum`
   (radius 0.42, from 3.87 to 4.75 m: the cables come in at 4.4, the hawse holes' height), the
   `head` with its bar holes, four `pawls`, `haulPerTurn`. `bitts`: the riding bitts at x 13.4.
 - `anchors` (the two bowers): `cathead` (inboard, end), `hawse { out, in, r }` (through the bow
@@ -725,7 +725,7 @@ ship's frame, metres: x forward, y up (0 the waterline at rest), z to port.
   drum's side), length 219 m, diameter }`, `anchor { weight 2 400 kg, shank, stock, arms, ring,
   crown }` (stowed at the cathead), `stopper`, `fish`.
 - `wheel` (a double wheel on the quarterdeck, its axis along x), `rudder` (its axis up the
-  sternpost, its chord, Â±35Â°), `tiller`; `boats`, `booms`, `entry`, `lanterns`, `magazine` (the
+  sternpost, its chord, ±35°), `tiller`; `boats`, `booms`, `entry`, `lanterns`, `magazine` (the
   scuttle on the gun deck), `galley`, `pumps`, `hatches`.
 - `crewStations`: `sails` (per line: the men tailing on along the deck from its pin, the task
   hoist, trim, brace or furl; per square sail the men out on its yard's footropes), `capstan` (two
@@ -741,7 +741,7 @@ keel; under the gun deck the hold filled (ballast and stores: the sea never show
 the decks a voxel thick, the companionways open, the stairs a voxel column a step; the masts'
 feet; the capstan, the bitts, the galley stove, the wheel, the guns on their carriages (oak and
 iron), the launch on its booms; the gunports cut through. All hidden (210 000 voxels at 0.25 m):
-she is drawn over them. Her place: 53 Ã— 15 Ã— 17 m at 0.25 m, her waterline 5.75 m over its floor.
+she is drawn over them. Her place: 53 × 15 × 17 m at 0.25 m, her waterline 5.75 m over its floor.
 
 **Drawn** (render/frigateHull.js, render/frigate.js), in her frame, the textures in her own frame
 too (`space: 'object'`: she may move):
@@ -769,7 +769,7 @@ too (`space: 'object'`: she may move):
   Every line (standing and running rigging, ratlines, footropes and stirrups, the deadeyes'
   lanyards, the anchor cables, each gun's breeching and side tackles): segments of one instanced
   tube (3 880), sagging by their length; blocks at every lead, deadeyes (instanced).
-- the sails: one mesh, each sail a grid (15 Ã— 13 square, 11 Ã— 12 fore-and-aft) with uv in metres,
+- the sails: one mesh, each sail a grid (15 × 13 square, 11 × 12 fore-and-aft) with uv in metres,
   its rest shape full (a square sail bellied forward, a course's foot cut up in a curve); the
   ensign (red, yellow, red) at the gaff's peak and a pennant at the main truck, streaming and
   flapping.
@@ -792,7 +792,7 @@ the ratlines, lanyards, footropes and the hull's fine detail off, no shadow from
 sails. The lines are drawn by tiers out of the one instanced mesh (its `count`): the standing
 rigging first, then the running, then the fine.
 
-**Cost**: 58 draw calls close by, 50 at level 1, 43 at level 2 (a merged mesh a material, an instanced mesh a repeated shape; the lines 3 880 / 2 234 / 754 segments), 374 000 triangles (the hull 235 000 of them); building the hull and rig ~0.5 s in node, binding the hull to its 210 000 voxels a few hundred ms (a 1 m grid of them: searching them all for each of its 4 420 parts was 3 s); following them ~6.5 ms a quarter second, spread over the frames (a slice of parts a frame, â‰¤ 4 ms). In the browser (Intel UHD, the Fantasy world, the frigate place) it draws as the scene's other places do; the rigging's lines are kept at least 0.75 px wide on the screen (render/frigate.js `linesNoSparkle`: each tube widened in its vertex shader by its radius and depth, its alpha the coverage it had, so far off the rig is a faint web, not glitter; the line mesh is transparent for it).
+**Cost**: 58 draw calls close by, 50 at level 1, 43 at level 2 (a merged mesh a material, an instanced mesh a repeated shape; the lines 3 880 / 2 234 / 754 segments), 374 000 triangles (the hull 235 000 of them); building the hull and rig ~0.5 s in node, binding the hull to its 210 000 voxels a few hundred ms (a 1 m grid of them: searching them all for each of its 4 420 parts was 3 s); following them ~6.5 ms a quarter second, spread over the frames (a slice of parts a frame, ≤ 4 ms). In the browser (Intel UHD, the Fantasy world, the frigate place) it draws as the scene's other places do; the rigging's lines are kept at least 0.75 px wide on the screen (render/frigate.js `linesNoSparkle`: each tube widened in its vertex shader by its radius and depth, its alpha the coverage it had, so far off the rig is a faint web, not glitter; the line mesh is transparent for it).
 
 Tests: test/frigate.test.js: her size; every sail's lines on their own pins; the guns behind their
 ports, inboard, their crews on their decks; headroom under every covered deck, the ladders joining
@@ -820,19 +820,19 @@ at the yardarms below (a course's out to the side), hauled up to the yard by the
 buntlines as it is clewed up; a jib's or staysail's luff along its stay (hoisted up it), its clew
 on its sheet; the spanker's head on the gaff, its luff to the mizzen, its clew at the boom's end
 (gaff and boom swing to leeward with it). Near the camera (`LOD.near`, 320 m) a sail is cloth: an
-8 Ã— 8 grid of nodes (position-based dynamics: stretch-stiff, soft in shear; long-range tethers to
+8 × 8 grid of nodes (position-based dynamics: stretch-stiff, soft in shear; long-range tethers to
 the edges it hangs from so it never stretches out of its cut; each clew on its rope, no farther
 from its sheet's lead than the sheet is eased), stepped at most 30 times a second. The wind on each
 panel: the apparent wind V (the true wind at its height, the log profile over the sea, less the
-ship's motion there, her rolling included) at angle of attack Î± presses with
-Â½Â·ÏÂ·|V|Â²Â·AÂ·Cn(Î±) along the panel's normal (Cn = Cn_maxÂ·(1 âˆ’ e^(âˆ’Î±/0.2)), Cn_max 1.3 square, 1.45
-fore-and-aft) plus a little skin friction; a panel under ~7.5Â° shakes (a flutter across it). So a
-sail bellies out to leeward (a course or topsail 15â€“25 % of its width), shakes head to wind (a jib:
+ship's motion there, her rolling included) at angle of attack α presses with
+½·ρ·|V|²·A·Cn(α) along the panel's normal (Cn = Cn_max·(1 − e^(−α/0.2)), Cn_max 1.3 square, 1.45
+fore-and-aft) plus a little skin friction; a panel under ~7.5° shakes (a flutter across it). So a
+sail bellies out to leeward (a course or topsail 15–25 % of its width), shakes head to wind (a jib:
 more than a quarter of it not drawing, its middle flapping), and a square sail with the wind on its
 fore side is taken aback: pressed back against the mast (its drive astern). The force on the ship
 is the sum over the panels (the cloth's shape is worked out under 40 % of it, `SAIL.press`: a
 stiffer cloth for its few passes); far off, the same law on one flat panel between the sail's
-corners (a jib weathercocking within its sheet's swing). The yards brace to Â±35Â° (the shrouds and
+corners (a jib weathercocking within its sheet's swing). The yards brace to ±35° (the shrouds and
 stays stop them: `SAIL.braceMax`).
 
 **Rigging under load** (src/ship/rigging.js). Every line's tension from the sails' forces: a square
@@ -840,28 +840,28 @@ sail's sheets ~30 % of its force each, a course's weather tack, its braces holdi
 and the yard against its turning moment, its halyard the yard's weight; a jib's lee sheet, halyard
 and stay; the spanker's sheet, outhaul, halyards, lee vang; clewlines and buntlines only while
 hauling. The masts' loads into the standing rigging at their hounds: the weather shrouds (lower and
-topmast) take the sideways pull (FÂ·h/(HÂ·sin Î¸)), the lee shrouds ease off their setting-up tension,
+topmast) take the sideways pull (F·h/(H·sin θ)), the lee shrouds ease off their setting-up tension,
 the backstays take the drive, the stays a sail aback. Each line is drawn along its leads as they are
 now (on the braced yards, at the clews of the cloth) sagging as a shallow catenary, sag =
-wÂ·LÂ²/(8Â·T) across the span (gravity in her heeled frame): the weather shrouds taut, the lee ones in a
+w·L²/(8·T) across the span (gravity in her heeled frame): the weather shrouds taut, the lee ones in a
 curve, an eased sheet in a bight.
 
 **Her hull** (src/ship/hullDynamics.js): six degrees of freedom on Archimedes, her hull's shape
 (`halfBreadth`) cut into ~4,300 cells a metre long, half a metre high, a quarter of the half-breadth
-wide, each pushing up ÏÂ·gÂ·(its submerged volume) under the weather's waves (sim/buoyancy.js
+wide, each pushing up ρ·g·(its submerged volume) under the weather's waves (sim/buoyancy.js
 `waveSpectrum`: the sea render/ocean.js draws). Her mass is what she displaces to her waterline:
 1,530 t. The ballast sets her centre of gravity: KG 4.4 m over the keel, GM 1.6 m (KB 3.3, BM 2.7):
-she rolls in ~8 s, heaves in ~5 s. The water on her: resistance Â½Â·ÏÂ·SÂ·(Cf + Cw(Fn))Â·u|u| (660 mÂ²
+she rolls in ~8 s, heaves in ~5 s. The water on her: resistance ½·ρ·S·(Cf + Cw(Fn))·u|u| (660 m²
 wetted, the wave-making rising steeply past Fn 0.11); across, her hull and keel as a wing of low
 aspect ratio (lift with leeway, acting ahead of amidships with way on: weather helm) and the
 cross-flow drag; yaw, roll (and the bilges' quadratic drag), pitch and heave damped; the rudder a
-foil at the stern (stalling past ~25Â°). Added masses 5 % ahead, 80 % across, 90 % heaving. Plus the
+foil at the stern (stalling past ~25°). Added masses 5 % ahead, 80 % across, 90 % heaving. Plus the
 wind on her hull and rig (furled sails, spars), the anchors' cables at the hawse, the guns' recoil.
 Under all plain sail in 12 m/s (the weather's wind at 2 m; ~15 m/s at her yards): a beam reach at
-7.5 kn, heeled 10Â°, 7.5Â° leeway, 10Â° of weather helm; close-hauled at 70Â° 7 kn but 0.9 kn to
-windward (her leeway), at 60Â° 5.5 kn and little better, at 40Â° nothing; running 7.3 kn; head to
-the wind she gathers sternway. In 20 m/s with her topgallants and flying jib in she heels to ~22Â°
-and rights herself when it drops; in a gale's sea (Hs 3.4 m) she pitches and rolls (under 25Â°). Her
+7.5 kn, heeled 10°, 7.5° leeway, 10° of weather helm; close-hauled at 70° 7 kn but 0.9 kn to
+windward (her leeway), at 60° 5.5 kn and little better, at 40° nothing; running 7.3 kn; head to
+the wind she gathers sternway. In 20 m/s with her topgallants and flying jib in she heels to ~22°
+and rights herself when it drops; in a gale's sea (Hs 3.4 m) she pitches and rolls (under 25°). Her
 hull meets the waves through sim/hullSpray.js (an adapter: her hull as a float's body): spray off
 her bow and sides, slams, her wake, the seas' blows back on her.
 
@@ -874,13 +874,13 @@ let go by getting under way (below).
 **Under way** (src/ship/frigateWorld.js `getUnderWay(sim, F)`). Her voxels cannot sail with her, so
 they are taken up: every voxel of hers (`owner`) cleared from the grid, each with its whole state
 kept (every per-voxel array of the world: material, heat, char, moisture, damage...), and the
-spring let go (`F.mode`: 'berth' â†’ 'underWay'). Her decks become a walk body
+spring let go (`F.mode`: 'berth' → 'underWay'). Her decks become a walk body
 (src/ship/frigateDecks.js `deckBoxes(L)`, ~620 boxes in her frame: the decks in half-metre slices
 cut round the open hatches, the gangways, the bulwarks and sides up to the rail, the ladders as
 quarter-metre steps, the masts, capstan, wheel, guns and boat from the layout's walk colliders) on
 `world.walkBodies` with `ship` and `moving`, moved every step to her frame's origin with her
 whole rotation (`R`, row-major: heading, heel and pitch; sim/walkBodies.js uses it in place of
-`yaw`, its floor where the world's vertical meets a box's top: heeled 10Â°, 4 m across her deck
+`yaw`, its floor where the world's vertical meets a box's top: heeled 10°, 4 m across her deck
 slopes 0.7 m). The walk-through stands on it, is stopped by it and rides it as in a railway car
 (walk/trainRide.js `noteBody` takes any `moving` body; `rideBody` keeps where you are in her
 frame and turns you with her heading). Her hull's drawing stops following the voxels and keeps its
@@ -895,7 +895,7 @@ in 20 s are built ahead in the background) and has a sea, the world changes plac
 `carryFrigate(F, from, to, d)` moves everything of hers in the place's frame by the places' offset
 (her body, anchors, shot in flight, berth, the sailing master's marks, the prop) and her entries in
 the world's lists (`frigates`, `props`, `walkBodies`) to the new place; there she owns no voxels
-(`F.owner` âˆ’99, `pr.away`: the drawing is built unbound), her stash stays her own place's
+(`F.owner` −99, `pr.away`: the drawing is built unbound), her stash stays her own place's
 (`F.home`, `F.off`); berthed, she is carried home first. What of her own place belongs to her rides
 with her while she is under way (as a train's seats do): its portals on her decks (the entry
 port's boat, where you arrive by it: `F.riders`, in her frame, put back at her berth).
@@ -905,11 +905,11 @@ a target: `hullHit(F, p0, p1)` (a segment against her hull's shape in her frame:
 from keel to rail) is checked by another ship's round shot (`worldHooks` hit) and, through
 `sim.hitEnemy` (chained), by arrows and rockets in flight (sim/explosions.js). Round shot
 (`strikeUnderWay`) goes on through her stashed voxels where they were at her berth along its way
-through her frame (`stashCell`: her frame â†’ her berth's frame `F.berthBody` â†’ the cell), breaking
+through her frame (`stashCell`: her frame → her berth's frame `F.berthBody` → the cell), breaking
 each it has the energy for (`breakEnergy`, as in the grid: an 18-pounder at 420 m/s through both
 sides of her gun deck), out through her other side with what is left; the blow (`ship.impulse`)
 of the momentum it lost; heard; listed. A rocket breaks those within 0.5 m and heats those round
-it, a burning arrow heats those it strikes (320 Â°C: nothing burns or cools in the stash; the fire
+it, a burning arrow heats those it strikes (320 °C: nothing burns or cools in the stash; the fire
 starts at her berth with her voxels). The broken ones are left out when her voxels are put back:
 the holes are there at her berth. With a fire aboard (any of her voxels releasing over 1 kW) she
 does not get under way (`getUnderWay` false, `F.refused`; the sailing master's order is refused).
@@ -918,7 +918,7 @@ does not get under way (`getUnderWay` false, `F.refused`; the sailing master's o
 warped in, by her boats and kedges and the capstan. Her anchors weighed first (the capstan at 0.6
 rad/s); then hauled (`ship.tow`: a force at a point of her frame, here the warp at her bow, at most
 150 kN along the line and 80 kN across it: enough against a fresh breeze and its sea on her bare
-poles, her head coming round to it) towards her berth at `speed` (slowing within 0.15Â·d of it), her
+poles, her head coming round to it) towards her berth at `speed` (slowing within 0.15·d of it), her
 way across the line taken off; within 6 m the spring takes her the rest of the way and turns her to her berth's
 heading; there (0.35 m, 0.03 rad, under 0.15 m/s) her voxels are put back into the same cells with
 the state they left with, the deck body taken off `world.walkBodies`, and she is held over them
@@ -932,25 +932,25 @@ haul and heave; a sail ordered the other way while it is being worked is counter
 task belayed where it is, or taken out of a program's queue), a trim ordered only when the yards
 are 0.15 rad off the wind's brace and nobody is bracing, an order in hand not given twice. Without
 a crew (`shipHands`) his orders go through her controls at fixed hauling rates. The helm and the
-boats' tow are his own either way. With the crew casting takes longer: the boats hold her head 80â€“100Â°
+boats' tow are his own either way. With the crew casting takes longer: the boats hold her head 80–100°
 off the wind while the sails are loosed and sheeted home, and let her go once her fore and main
 topsails are set (0.7). A new course under way: `P.goTo(marks, { anchorAt })` (the marks from the
 first: a route's next waypoint, a point to close on), `P.steerFor(heading)`. `P.phase`:
-letGo (`letGo: true` and the anchor stowed: let go to `scope`, riding once it is off the cathead) â†’ riding (`ride` s at anchor) â†’ weigh (the capstan at 0.6 rad/s; aweigh: `on.underWay`) â†’ makeSail
-(the side to cast her to, towards the first mark) â†’ cast (head to
+letGo (`letGo: true` and the anchor stowed: let go to `scope`, riding once it is off the cathead) → riding (`ride` s at anchor) → weigh (the capstan at 0.6 rad/s; aweigh: `on.underWay`) → makeSail
+(the side to cast her to, towards the first mark) → cast (head to
 wind a square-rigger cannot sail off it: her boats tow her bow round, `ship.tow` 30 kN across it
-22 m forward, to the side the first mark is on, until she lies 80Â° off the wind) â†’ sail (topsails,
+22 m forward, to the side the first mark is on, until she lies 80° off the wind) → sail (topsails,
 courses, jib, fore topmast staysail and spanker loosed and sheeted home, the yards trimmed; steering
-for each mark, never closer than 70Â° to the wind: to windward of her she holds close-hauled; she
+for each mark, never closer than 70° to the wind: to windward of her she holds close-hauled; she
 goes about by wearing, round before the wind, not by tacking through it, the spanker and mizzen
 topsail taken in while she bears away and set again once she is round; hanging in the wind 30 s
 without paying off (rolling in a beam sea), her boats tow her head round as when she was cast;
-caught aback with sternway she is cast again; a mark is rounded within 60 m or once abreast of it across the wind) â†’ home (a
+caught aback with sternway she is cast again; a mark is rounded within 60 m or once abreast of it across the wind) → home (a
 beam reach to her anchorage's line downwind of it: against her leeway she cannot work back up to
-windward) â†’ roundUp (on the line: everything clewed up, the yards squared, her head put to the
+windward) → roundUp (on the line: everything clewed up, the yards squared, her head put to the
 wind: she rounds up and carries her way; her headway gone (lying across a sea she still drifts
-down the wind), a minute after the helm went down, or within 8 m of the spot, let go) â†’ anchoring
-(the crew at the pawls and the stopper) â†’ anchored (`on.anchored`, once the anchor is off the cathead). `headToWind(dir)`, `headingOf(dx, dz)`: the headings.
+down the wind), a minute after the helm went down, or within 8 m of the spot, let go) → anchoring
+(the crew at the pawls and the stopper) → anchored (`on.anchored`, once the anchor is off the cathead). `headToWind(dir)`, `headingOf(dx, dz)`: the headings.
 
 **The demonstration** (`sailDemo(sim, F, { reach = 90, ride = 20, rest = 30, warp = 1.2 })`, stepped in
 `stepFrigates`; `F.demo` { pilot, phase: sailing | resting | warping }; in the app: the ship's
@@ -958,11 +958,11 @@ orders panel, `\` then `=` (ui/frigateOrders.js `sailingMaster`, `F.startDemo`);
 is out: her sails furled and the yards squared by the men, she is warped home; the crew's own
 routine stands down while he has her and while she is away from her berth): she gets under way,
 her crew lets go her starboard bower and she rides to it; the sailing master weighs, casts, sails two marks laid
-across the wind from her berth (`reach` m to one side, then 0.45Â·reach down the wind and 0.9Â·reach
+across the wind from her berth (`reach` m to one side, then 0.45·reach down the wind and 0.9·reach
 to the other), comes home and anchors downwind of her berth; after `rest` s at anchor she is warped
 in at `warp` m/s and her voxels put back. In 9 m/s (its sea: Hs 2.1 m) the whole turn takes ~32
-minutes of the world's time (~9,600 steps of 0.2 s, ~13â€“17 ms each in node): weighed by 1.5 min,
-under sail by 2, her circuit 300â€“800 m out at up to 7 kn heeling to 19Â° as she rolls, anchored at
+minutes of the world's time (~9,600 steps of 0.2 s, ~13–17 ms each in node): weighed by 1.5 min,
+under sail by 2, her circuit 300–800 m out at up to 7 kn heeling to 19° as she rolls, anchored at
 ~13.5 min some 800 m downwind of her berth, warped home by ~32. (In a seaway she sails her marks
 wide: her leeway and the seas make her ground downwind.)
 
@@ -984,7 +984,7 @@ pawls off. It strikes the sea bed (the voxels under it; a puff of sediment), dig
 is veered to the scope asked (or three times the depth and the hawse's height). The cable hangs as a
 catenary (its weight in the water 60 N/m; part of it lying on the bottom; past its length it
 stretches, damped): its pull at the hawse swings her head to the wind and holds her downwind of her
-anchor; the wind veers, she swings to it. An anchor holds 2Ã— its weight on the bottom, up to 8Ã—
+anchor; the wind veers, she swings to it. An anchor holds 2× its weight on the bottom, up to 8×
 bedded in; pulled harder it drags, and beds itself in as it drags. `weigh(anchorId, rate,
 maxTorque)`: the capstan turned at `rate` (rad/s, the men at its bars) hauls in its drum's girth a
 turn (2.95 m), its pawls clicking eight times a turn, heaving her up to her anchor; the torque it
@@ -999,26 +999,26 @@ with its reason when out of order (no loading a foul gun, nothing through a shut
 unprimed, run in, or without a lit match held by a crewman within 0.6 m of the vent). Fired: the
 priming flashes at the vent, 0.12 s later the charge: the flash and powder smoke at the muzzle, the
 ball away at 480 m/s (an 8-pounder 450) with her own way on it, and the recoil (the shot's and the
-gases' momentum, 6.9 kNÂ·s: 2.5 m/s for the 2.7 t of gun and carriage) rolling it back on its trucks
+gases' momentum, 6.9 kN·s: 2.5 m/s for the 2.7 t of gun and carriage) rolling it back on its trucks
 until the breeching takes it up as a stiff damped spring (no more than ~8 cm past its 1.4 m); it is
-left run in, foul. The reaction kicks the ship: one gun heels her 0.04Â°, a broadside of 13 rocks her
-~0.5Â°. The ball flies with gravity and drag (Cd of a sphere by its Mach number, ~0.9 at Mach 1.4):
-first graze at ~330 m fired level from the gun deck, 1,550 m at 5Â° (4,100 m in vacuo), arriving at
+left run in, foul. The reaction kicks the ship: one gun heels her 0.04°, a broadside of 13 rocks her
+~0.5°. The ball flies with gravity and drag (Cd of a sphere by its Mach number, ~0.9 at Mach 1.4):
+first graze at ~330 m fired level from the gun deck, 1,550 m at 5° (4,100 m in vacuo), arriving at
 ~170 m/s. On the sea: a column of water where it falls in (sim/hullSpray.js `pushSpray`), a skip
-when it strikes at under 7Â° (it ricochets on, slower, as round shot did). On the voxels: solid shot,
+when it strikes at under 7° (it ricochets on, slower, as round shot did). On the voxels: solid shot,
 it breaks through what its energy takes it through (~0.4 MJ a metre of oak, ~1.1 MJ of brick: an
 18-pounder through half a metre of brick wall), the voxels thrown on ahead of it, its dust
 (render/tankFx.js), the strike heard; it stops in what it cannot. The flash, the smoke and the
 splashes come from `ship.fx` (render/frigateSail.js draws the vent's and the muzzle's, src/ship/frigateWorld.js
 pushes the splashes into the spray, `shot: true`). The splash is a column of water
-(sim/waveSpray.js `emitColumn`: big blobs thrown up at 0.55â€“1.05 Ã— `vUp`, 20 m/s where it falls in,
-11 where it skips: ~10â€“15 m and ~5 m high, bursting at the top into drops and mist, a ring of mist at
+(sim/waveSpray.js `emitColumn`: big blobs thrown up at 0.55–1.05 × `vUp`, 20 m/s where it falls in,
+11 where it skips: ~10–15 m and ~5 m high, bursting at the top into drops and mist, a ring of mist at
 its foot, white water round it): drawn wherever the spray is worked out (render/waveSpray.js: within
 `SPRAY.far`, 900 m of the eye; 20 + 8 parcels near, 6 + 3 big ones past 160 m, taking a little more
 than the boats' share of the pool if it must), where a plain splash (an oar's) is drawn only within
 90 m. The flash is a glare (render/frigateSail.js `makeGlare`: additive points, one draw call, at
 most 48, sized in metres near and never under 5 px far: a 60 cd point light, all there was, is
-nothing at 300 m): three at each shot, at the port and out along the bore, 0.08â€“0.16 s.
+nothing at 300 m): three at each shot, at the port and out along the bore, 0.08–0.16 s.
 
 **For the crew** (the controls move at the rate they haul; angles in radians):
 
@@ -1027,7 +1027,7 @@ nothing at 300 m): three at each shot, at the port and out along the bore, 0.08�
 | `brace(yardId, angle, rate)`, `braceMast(mast, angle, rate)`, `braceAll(angle, rate)` | a yard braced round its mast (+ the port yardarm forward: braced up for the wind from port) |
 | `sheet(sailId, ease, rate)` | a sheet eased (m; 0 home) |
 | `hoist(sailId, fraction, rate)` | a topsail's or topgallant's yard hoisted, a jib up its stay |
-| `loose(sailId, rate)`, `furl(sailId, rate)`, `setFraction(sailId, f, rate)` | set (clewlines, buntlines, brails, downhaul): 0 furled â€¦ 1 set |
+| `loose(sailId, rate)`, `furl(sailId, rate)`, `setFraction(sailId, f, rate)` | set (clewlines, buntlines, brails, downhaul): 0 furled … 1 set |
 | `trim(rate)` | every yard braced for the apparent wind (a sailor's rule) |
 | `helm(angle, rate)`, `steer(heading)` | the rudder (+ to port: the bow turns to port; the wheel follows, `ship.wheel`), or the helmsman holding a heading |
 | `letGo(anchorId, { scope })`, `veer(anchorId, length)`, `weigh(anchorId, rate, maxTorque)` | the anchors and the capstan |
@@ -1042,8 +1042,8 @@ from run out), elevation, loaded, foul, fired, maxRecoil }; `ship.balls`; `ship.
 for the drawing and the crew: vent, muzzle, splash, ricochet, strike, letGo, sediment, pawl,
 breakOut, catted). Frames: `ship.toWorld(p)`, `ship.toShip(p)`, `ship.pose()`.
 
-**Cost** (test/frigateSails.test.js, steps of 1/30 s): ~2.5â€“3 ms a step near the camera (14 cloth
-sails, the hull's 4,300 cells, the rigging's loads), ~0.2â€“0.3 ms far (flat sails); in the world at
+**Cost** (test/frigateSails.test.js, steps of 1/30 s): ~2.5–3 ms a step near the camera (14 cloth
+sails, the hull's 4,300 cells, the rigging's loads), ~0.2–0.3 ms far (flat sails); in the world at
 its 0.2 s steps ~10 ms (the cloth's three sub-steps). The drawing: the sails resampled onto their
 grids every frame near (twice a second far), the lines ten times a second at full detail. The canvas lets
 the light through: its shaded side glows (an emissive of canvas colour, scaled twice a second by the
@@ -1053,7 +1053,7 @@ matrices were NaN).
 
 Tests: test/frigateSails.test.js (a sail bellying to leeward, the jib's clew out on its sheet; head
 to wind the jib luffing and flapping, the square sails aback; the drive falling off as she points
-higher; a beam reach at 5â€“9 kn, close-hauled making ground to windward, running, no way into the
+higher; a beam reach at 5–9 kn, close-hauled making ground to windward, running, no way into the
 wind; her heel bounded in 20 m/s and righting; a gale's sea with the spray off her; the rigging's
 tensions and sags; the controls' rates; the helm; the cost), test/frigateAnchor.test.js (the
 catenary; the fall to the bottom, the sediment, the capstan run back, veered, swinging head to wind
@@ -1063,7 +1063,7 @@ breeching, 480 m/s, the drag's range; a broadside's roll; splashes and ricochets
 by round shot, the splash in the world's sea), test/frigateWorld.test.js (her place in the Fantasy
 world: held to her voxels, the anchor to the voxel bed, a gun heard; under way: her voxels taken up,
 a walker on her deck body carried 10+ m, warped back and every voxel put back with its heat),
-test/frigateDecks.test.js (her deck body heeled 10Â°: the floor under a walker on both sides of her,
+test/frigateDecks.test.js (her deck body heeled 10°: the floor under a walker on both sides of her,
 the slope across her, room to stand, the frames round trip, R of a heading alone as yaw),
 test/frigatePilot.test.js (the circuit: weigh, cast, sail, home, round up, anchored; 200+ m out,
 over 4.5 kn, head to wind at anchor downwind of the anchorage), test/frigateWorld.test.js's
@@ -1081,7 +1081,7 @@ only as fast as they work: nothing sets, turns or fires unless the men are at it
 **Their ways** (`crewNav`, built once): lanes along each deck (the gun deck inboard of the guns'
 crews, the waist either side of the hatches and the capstan, the gangways, the quarterdeck and
 forecastle), joined across where clear and by the companion ladders and the ladders at the breaks;
-next hops between all ~130 nodes by Floydâ€“Warshall. A route: the nearest node, the hops, the
+next hops between all ~130 nodes by Floyd–Warshall. A route: the nearest node, the hops, the
 point; segments `walk` or `ladder` (the stairs clips). **Aloft** (`aloftRoute`): from the deck
 beside the shrouds onto the rail, up the lower ratlines, out over the futtock shrouds to the top's
 rim, up the topmast ratlines, onto the crosstrees and up the topgallant shrouds, as high as the
@@ -1093,18 +1093,18 @@ with its brace. Coming down is the way up reversed.
 the world): their places, paths and poses, so they ride with her as she heaves and rolls (and
 sails, once her decks move with her). The drawing is a group under hers.
 
-**Orders** (`crew.order(kind, arg, opts)` â†’ its task `{ state, done, ok, reason, history }`; the
+**Orders** (`crew.order(kind, arg, opts)` → its task `{ state, done, ok, reason, history }`; the
 panel, ui/frigateOrders.js `FrigateOrders`, at the bottom left while the camera is within 180 m of
 her: `\` opens it, then a key or a click; under the orders what the crew is about and the last
 orders; `cancel`, with no key, drops every task and sends the men back to their duties):
 
 | Order | Key | What the men do |
 |---|---|---|
-| `setSail` id / `furl` id; `setAll`, `furlAll` (`{ only }`) | 1 / 2 (`setAll`, `furlAll`) | square: topmen up to the yard to cast off the gaskets, then in off it; the gang at the halyard and sheets hauls hand over hand (the set and the yard's hoist rising at `CREW.setRate`, `hoistRate` Ã— the share of the gang hauling; nobody hauling, nothing moves), then belays at the pin. Furling: the clewlines and buntlines hauled (the yard lowered), the topmen waiting in the top, then out on the yard gathering it up and passing the gaskets. Fore-and-aft sails: the halyard, or the downhaul and brails. All sail: one sail after another, three at once |
+| `setSail` id / `furl` id; `setAll`, `furlAll` (`{ only }`) | 1 / 2 (`setAll`, `furlAll`) | square: topmen up to the yard to cast off the gaskets, then in off it; the gang at the halyard and sheets hauls hand over hand (the set and the yard's hoist rising at `CREW.setRate`, `hoistRate` × the share of the gang hauling; nobody hauling, nothing moves), then belays at the pin. Furling: the clewlines and buntlines hauled (the yard lowered), the topmen waiting in the top, then out on the yard gathering it up and passing the gaskets. Fore-and-aft sails: the halyard, or the downhaul and brails. All sail: one sail after another, three at once |
 | `brace` angle, `trim` | 3 (`trim`: braced for the apparent wind) | men on each mast's braces in turn, the yards swung at `CREW.braceRate` while they haul |
 | `tack`, `wear` | | the helm put over (`steer`), the yards braced round as the wind comes over the other side |
 | `letGo` anchor (`{ scope }`) | 4 (the first bower still stowed) | a man knocks the capstan's pawls out with a maul, another the stopper off at the cathead: the anchor falls, the cable runs out, the capstan spins backwards (its bars out, everyone clear); stoppered at its scope |
-| `weigh` anchor | 5 | 8â€“12 men ship the bars and heave the capstan round, walking a circle leaning into them, feet planted as they drive; each pushes `CREW.pushF` (650 N) standing, nothing at `CREW.pushV` (1.35 m/s): the rate is where their torque meets the cable's (its tension at the drum): ~0.55 rad/s on a slack cable, ~0.2 heaving her up, near stalling as it breaks out. The pawls click (`capstan.clicks`; not heard yet); a fiddler plays by the capstan when there are hands to spare (seen, not heard). At the cathead: the bars unshipped, two men cat and fish her |
+| `weigh` anchor | 5 | 8–12 men ship the bars and heave the capstan round, walking a circle leaning into them, feet planted as they drive; each pushes `CREW.pushF` (650 N) standing, nothing at `CREW.pushV` (1.35 m/s): the rate is where their torque meets the cable's (its tension at the drum): ~0.55 rad/s on a slack cable, ~0.2 heaving her up, near stalling as it breaks out. The pawls click (`capstan.clicks`; not heard yet); a fiddler plays by the capstan when there are hands to spare (seen, not heard). At the cathead: the bars unshipped, two men cat and fish her |
 | `beatToQuarters` side (`{ guns }`) | 6 / 7 | four to a gun (captain, sponger who also rams, loader, a tackle man who trains it), the gun deck's guns first from amidships, a powder boy to every four guns: 60 men man the side's 13 eighteen-pounders and one more |
 | `fire` side (`{ mode: 'broadside' \| 'ripple' \| 'atWill', force }`) | 8 / 9 | each ready gun's captain touches off; reloaded, they wait for the next order (at will: fire as they come ready) |
 | `secure` | 0 | the crews finish what is in hand and stand down |
@@ -1130,7 +1130,7 @@ animation editor lists them): haul, belay, climb, lay out, gaskets (loose), furl
 ship a bar, maul, sponge, load, ram, prime, handspike, sight, touch off, pick up, coil, swab, the
 rail, the fiddle, stand by. Each has root keys (lowered, leant), some IK keys for the editor's
 preview, and its acts as events (`actsBetween`). Aboard, the logic holds each man's clip at its
-phase and lays his IK pose over it (render/frigateCrew.js â†’ operator/rig.js `setIKPose`): hands on
+phase and lays his IK pose over it (render/frigateCrew.js → operator/rig.js `setIKPose`): hands on
 the rope, the bar, the rungs, the staff, the vent; feet on the rungs, the footrope, the deck as he
 drives the capstan; hips and torso placed (climbing, leaning over a yard, crouched at the gun).
 The long tools (sponge, rammer, linstock, maul, handspike, swab, a bar) are placed between his
@@ -1164,7 +1164,7 @@ calves and the feet bare or in white stockings and black shoes (`FIG_FLAG.bare`)
 its own colour (the instance's `extra`), the knitted cap, his hair, or the tarred hat with its
 brim (`FIG_FLAG.brim`). Its colours are the full figure's (the shirt sRGB as its shader takes it;
 the breeches, the kerchief, the cap linear as setOutfit's materials have them), a striped shirt
-the mix of its cloth and stripe as it reads from afar, each shirt a shade washed or not. The logic: ~0.02â€“0.05 ms a step for 50â€“60 men at work
+the mix of its cloth and stripe as it reads from afar, each shirt a shade washed or not. The logic: ~0.02–0.05 ms a step for 50–60 men at work
 in node (test bound 0.5 ms), the worst step under 1 ms.
 
 **Not yet** ([docs/TODO.md](../TODO.md#known-shortfalls)): the sailing master's demonstration
@@ -1178,7 +1178,7 @@ topmen on the yard and a gang whose haul alone moves it, furled back; a gang tha
 sail; let go with the pawls out first and the capstan spinning back; weighed only while they push,
 slower under tension, to the cathead; the drill in order with its tools in hand, fired only primed,
 run out and the match at the vent, the recoil clear; a man in the path makes them wait, forced he
-is struck; a broadside of the side's 14 guns within 3 min, fired within 3 s, reloaded in 60â€“120 s;
+is struck; a broadside of the side's 14 guns within 3 min, fired within 3 s, reloaded in 60–120 s;
 the cost; the clips).
 
 ## Boats on voyages
@@ -1216,7 +1216,7 @@ rocking on the waves); at a stop of another place its crew's stay is a clock. In
 it all goes on as arithmetic.
 
 **Models** (models/voyage.js; the editor's *Voyages* group): `voyage` (name; stops as text, its own
-frame: `name x,z[,headingÂ°] kind stay ashore [land=dx,dz]; â€¦`; boat kind and colour; crew 1â€“4; the
+frame: `name x,z[,heading°] kind stay ashore [land=dx,dz]; …`; boat kind and colour; crew 1–4; the
 stop it starts at; how long it lies there first), `campSite` (its id, bedrolls, wood moisture),
 `tavern` (name, size, tables, locals). A voyage model needs a sea (an island, a fantasyLand, a
 world's `sea`).
@@ -1227,21 +1227,21 @@ village's landing stage and the old island's south beach (the tavern there, a ca
 motor launch) round the island, the point and the village. Each its own berth at each harbour.
 
 **The frigates** sail routes too (src/voyage/ships.js, `scene.shipRoutes`): each leg, planned for
-her draft (â‰¥ 9 m of water, a 20 m grid, wide of the far islands), is given to her sailing master
-through `P.goTo(marks)` in the frame of the place she is in, the next when she has run it out. A
-fight (src/ship/battle.js) takes her course and gives back what was left of the leg. In the Fantasy
-world the cruising British frigate goes round the isle by four marks (SHIP_ROUTES); the Spanish one
-at anchor keeps her own routine (a route for her: the same, by her nation). `pilotLeg(route, k)` is
-a leg as a Pilot's `{ route, anchorAt }`; a stop of kind `anchor` with her boat taking a crew
-ashore is not built yet.
+her draft (at least 9 m of water, a 20 m grid, wide of the far islands), is given to her sailing
+master through `P.goTo(marks)` in the frame of the place she is in, the next when she has run it
+out. A fight (src/ship/battle.js) takes her course and gives back what was left of the leg. In the
+Fantasy world the cruising British frigate goes round the isle by four marks (SHIP_ROUTES); the
+Spanish one at anchor keeps her own routine (a route for her: the same, by her nation).
+`pilotLeg(route, k)` is a leg as a Pilot's `{ route, anchorAt }`; a stop of kind `anchor` with her
+boat taking a crew ashore is not built yet.
 
 **Cost** (node, headless, 20 steps a second; the service's own time, stepVoyages, all in): the
 Fantasy village with its three voyages (two boats on its water, the third as arithmetic, a crew of
 three ashore in the tavern, its keeper and two locals) 0.39 ms a step, ~0.13 ms a boat and crew; the
 colossus's point with one boat and its crew 0.16 ms; the sound of the tests (one boat, three men, a
-camp with its fire) 0.17â€“0.31 ms. Off stage a voyage is a few arithmetic operations (Âµs). The
+camp with its fire) 0.17–0.31 ms. Off stage a voyage is a few arithmetic operations (µs). The
 crew's walks are the guards' A* (~0.1 ms a node in a fine place): each search is kept to what the
-walk needs (300â€“1400 nodes) and planned again at most every 3 s, a search that finds nothing
+walk needs (300–1400 nodes) and planned again at most every 3 s, a search that finds nothing
 followed by a straight walk; the leg plans are made once, when the service is first attached
 (~70 ms for the Fantasy world's seven legs). Per frame: a matrix for each boat drawn off stage, a
 few visibility flags for each camp's gear.
@@ -1264,7 +1264,7 @@ sailing master steering that course (`F.voyage`, a Pilot in its `sail` phase, it
 20 km along it).
 
 **The lookout** (every 2 s, `stepBattle` from `stepFrigates`): another frigate within sight
-(`visibility`: 3 km in clear weather, (1 âˆ’ fog)Â² of it, less 60 % in rain; at least 150 m), not
+(`visibility`: 3 km in clear weather, (1 − fog)² of it, less 60 % in rain; at least 150 m), not
 sunk. Of her own flag: noted once (`F.friendsSeen`, an event), nothing more. Of another, neither
 struck: `F.battle` = { enemy, state, side, ... }: the crew beats to quarters on the side he is on
 (`BATTLE.guns`, 9 guns, four men each and the boys: ~16 men left for the sails; the anchorage's
@@ -1276,20 +1276,20 @@ over. A ship at her berth or at anchor fights where she is, with her guns only.
 - closing (farther than `BATTLE.close`, 700 m): for a point 180 m up wind of the enemy and 140 m
   across his bow (the weather gauge; to cross his bow and rake him);
 - engaged: the heading that puts him square on the manned side's beam (port: `atan2(dx, dz)`, her
-  +z towards him), turned 20Â° towards him past 1.3 Ã— `BATTLE.range` (320 m), away within half of
-  it; the pilot keeps her 70Â° off the wind and wears her round to a course on the other tack;
-- the chase: an enemy running, farther than 0.8 Ã— range: for a point 120 m ahead of him;
+  +z towards him), turned 20° towards him past 1.3 × `BATTLE.range` (320 m), away within half of
+  it; the pilot keeps her 70° off the wind and wears her round to a course on the other tack;
+- the chase: an enemy running, farther than 0.8 × range: for a point 120 m ahead of him;
 - the guns: laid for the range (`crew.laying`: the elevation whose first graze is 30 m past him,
   `layFor`: a table from guns.js `flightRange`, "between wind and water"; the quoin set again on a
-  ready gun), fired when they bear: each ready gun whose bore points within `BATTLE.bear` (8Â°, or
+  ready gun), fired when they bear: each ready gun whose bore points within `BATTLE.bear` (8°, or
   his half length's angle) of him, within `BATTLE.open` (900 m), ordered one by one
   (`crew.order('fire', gunId)`: all that bear at once a broadside, by divisions as they come to
   bear), reloaded by their crews' drill (~90 s);
 - the enemy on her other side for `BATTLE.shift` (90 s): the guns' crews shifted over;
 - broken (hull under 0.45 or rig under 0.35, and worse off than him): she runs before the wind,
   away from him; out of his range for two minutes, she gets away (both fights end);
-- beaten (her men down past 45 %, her hull under 0.22, over 330 mÂ³ of water aboard, foundering;
-  or running, her hull under 0.36, and overhauled within 0.9 Ã— range): she strikes (`F.struck`):
+- beaten (her men down past 45 %, her hull under 0.22, over 330 m³ of water aboard, foundering;
+  or running, her hull under 0.36, and overhauled within 0.9 × range): she strikes (`F.struck`):
   her crew stands down (`cancel`: the guns left as they are), her sails furled, the helm let go,
   her colours hauled down (drawn: the ensign down to the taffrail, the pennant down the mast,
   render/frigateSail.js `flagHoist`). Nobody fires at a ship that has struck; the other's fight
@@ -1299,20 +1299,20 @@ over. A ship at her berth or at anchor fights where she is, with her guns only.
 masts, lines, sunk }). Round shot meets a ship under way at her hull's shape (`hullHit`), at her
 berth at her voxels (the strike finds whose voxel it was):
 - the hull: each strike takes the energy the shot spent in her from her soundness (5 MJ batters
-  her to nothing: an 18-pounder at 300 m spends ~0.2â€“0.4 MJ); a ship with no voxels has sides of
+  her to nothing: an 18-pounder at 300 m spends ~0.2–0.4 MJ); a ship with no voxels has sides of
   ~0.45 m of oak (`breakEnergy`), the shot through one, maybe both; a strike within 0.6 m of her
-  waterline (or under it) a hole (0.014 mÂ²): the sea comes in through each at 0.6Â·AÂ·âˆš(2gh) (h its
-  depth now: heeled, the low side's deeper), her chain pumps take out 0.03 mÂ³/s while she has over
+  waterline (or under it) a hole (0.014 m²): the sea comes in through each at 0.6·A·√(2gh) (h its
+  depth now: heeled, the low side's deeper), her chain pumps take out 0.03 m³/s while she has over
   eight men standing, the water's weight a load low in her hold towards the holes
-  (`ship.loads`): she settles and lists; over 520 mÂ³ she founders;
+  (`ship.loads`): she settles and lists; over 520 m³ she founders;
 - the rig: each ball's way through a ship's rig (its segment since the last step in her frame,
-  `shotThroughRigs` â†’ `rigStruck`: over her rail, within her masts' span) tears the set sail
-  nearest it (`s.torn`, 0.1â€“0.25 a strike, to 0.9: it draws that much less, src/ship/frigateSim.js)
+  `shotThroughRigs` → `rigStruck`: over her rail, within her masts' span) tears the set sail
+  nearest it (`s.torn`, 0.1–0.25 a strike, to 0.9: it draws that much less, src/ship/frigateSim.js)
   and parts lines; within 0.5 m of a mast, a strike on it: three and it goes over the side with
   its yards and sails (`s.lost`: they cannot be set; she loses their drive);
 - her men: the splinters a strike drives inboard (within 3.5 m, on its deck, the nearer the likelier)
   and the ball itself through those in its way: a blow each (sim/injury.js `blow`: the chest or the
-  head at 4â€“14 m/s, the ball at 25), his state (`outcome`): minor, knocked down for a while; serious
+  head at 4–14 m/s, the ball at 25), his state (`outcome`): minor, knocked down for a while; serious
   or worse, down for good (`m.hurt.lasting`: a gun whose crew has lost a man falls silent); dead
   (`m.dead`).
 
@@ -1320,8 +1320,8 @@ berth at her voxels (the strike finds whose voxel it was):
 at her berth (the Fantasy frigate place: the Spaniard at anchor with her routine, the British cruising
 far off) 38 ms a step, ~13 ms of it the two ships (25 ms without them); two ships cruising 8.6 ms
 (2.6 ms the ships); two ships in battle 11.5 ms (4.4 ms the ships: their crews at the guns, the
-lookouts, the captains, the shot through the rigs, ~0.7â€“0.8 ms each ship's own step); in battle
-with both near the camera (their cloth sails) 25 ms (19 ms the ships: the cloth ~9â€“10 ms each). A
+lookouts, the captains, the shot through the rigs, ~0.7–0.8 ms each ship's own step); in battle
+with both near the camera (their cloth sails) 25 ms (19 ms the ships: the cloth ~9–10 ms each). A
 whole battle (sighted to struck, ~10 minutes of the world's time) runs in ~25 s in node. The
 battle's own work (lookout, captain, rig checks, damage) is under 0.1 ms a step.
 
@@ -1342,8 +1342,8 @@ Each vehicle becomes one chassis body plus a force generator, so it meets debris
 ragdolls and the voxel world through ordinary contacts:
 
 - `RaycastVehicle(world, chassis, { wheels })`: per wheel a ray down the chassis from its mount;
-  a springâ€“damper strut; tyre grip in the ground plane (lateral slip curve, drive, brake, rolling
-  resistance) inside the friction circle Î¼N; the forces at the contact (and back on a body it
+  a spring–damper strut; tyre grip in the ground plane (lateral slip curve, drive, brake, rolling
+  resistance) inside the friction circle μN; the forces at the contact (and back on a body it
   stands on). `controls = { throttle, brake, steer }`. Tested: it settles on its springs, drives,
   steers and brakes.
 - `RotorForce(body, { hub, axis, maxThrust })`: collective thrust along the cyclic-tilted rotor
@@ -1362,7 +1362,7 @@ vehicles' `vehicleCollider`, not liquid, not grass / leaves / snow, not a vehicl
 voxels, the world's edge a wall; the boats' only the hull's points; the debris' the grid without
 the vehicles' stamped voxels, so a chunk hits a car's body, not its voxels) and a collision group
 (`GROUP`, `MASK`: people meet cars only; the carrier's hull meets boats, helicopters and
-debris). In a simulation's frame (`motionStep`: `beginVehicleFrame` â€¦ `endVehicleFrame`) each kind
+debris). In a simulation's frame (`motionStep`: `beginVehicleFrame` … `endVehicleFrame`) each kind
 does its part before the step as it comes (the boats' models, the drivers, the pilots, the debris
 captured), the world steps **once** for all of them at the end, then each takes what it did
 (`stepVehicles(w, PW, bodies, dt, post)`); outside a frame (a test stepping cars, boats or a
@@ -1372,7 +1372,7 @@ its own on its `env.ground` as a heightfield, or open water. Their models drive 
 
 - **Cars, by forces** (`carCore.js`): the chassis is a convex box (bevelled underneath) from the
   old ground clearance to the roof, the mass `massOf(c)` (load and fuel: kept up to date), the
-  centre of mass at carSpec's `cgX`, `cgH`. Four springâ€“dampers (~1.6 Hz, Î¶ 0.55, preloaded with
+  centre of mass at carSpec's `cgX`, `cgH`. Four spring–dampers (~1.6 Hz, ζ 0.55, preloaded with
   the static weight: at rest the model origin is on the ground, as before) push along the ground's
   normal at the wheels; the ground under each is `env.ground` as before (voxels, ruts, sinkage,
   per-wheel grip from `sim/groundContact.js`). Every substep the body's force generator runs
@@ -1382,10 +1382,10 @@ its own on its `env.ground` as a heightfield, or open water. Their models drive 
   velocity and yaw-rate change it makes, less the slope's pull (gravity's job now), is applied as a
   force at the ground under the centre of mass and a torque about the vertical. So it dives under
   braking, leans in a turn and, with enough side force for its track and centre of mass, rolls
-  over (a jeep turned hard across a 20Â° slope; not a low car, not on the flat). What it hits is a
+  over (a jeep turned hard across a 20° slope; not a low car, not on the flat). What it hits is a
   contact (voxels, the other cars' bodies): each impact (closing speed, point, normal, material)
   goes to `sim/cars.js` for the damage, the crash sound, crushed cells and `sim/impact.js`; two
-  cars exchange momentum through the contact. A parked car's body sleeps; c.x â€¦ c.roll, c.vx â€¦
+  cars exchange momentum through the contact. A parked car's body sleeps; c.x … c.roll, c.vx …
   are the body's (written from outside, they are taken over: placed, set moving).
 - **Boats and the helicopter, by tracking** (`boatCore.js`, `heliCore.js`): the model moves its
   vehicle as before (Archimedes over the displacement cells on the waves, water aboard, added mass,
@@ -1414,9 +1414,9 @@ What meets what in the one world:
 - **Debris** (sim.rigid's chunks, fragments, loose things) hitting a car pushes it through the
   contact and dents it (`c.dents`, `c.struck`, damage by the impact's energy, a knock heard);
   a boat or a helicopter takes the push in its model's velocities (`trackedChange`).
-- **Explosions** push every vehicle body in range (`blastVehicles`: as debris, v0Â·kÂ·âˆš(2m), at the
+- **Explosions** push every vehicle body in range (`blastVehicles`: as debris, v0·k·√(2m), at the
   point of its box nearest the blast and square to that face, so a charge under one side rolls a
-  car over); a car is damaged by it ((Î”v / 5)Â²), a boat or a flying helicopter takes it in its
+  car over); a car is damaged by it ((Δv / 5)²), a boat or a flying helicopter takes it in its
   model's velocities.
 - **People** near a moving car are upright capsules of 85 kg (`physics/peopleCore.js`) held where
   they stand: the car gives up his share of its momentum through the contact; above 2 m/s he is
@@ -1431,11 +1431,11 @@ The solver applies restitution as a velocity target per contact from its closing
 solve, all of a manifold's points together (simultaneous passes, then sweeps alternating in
 direction): two cars hit square bounce back square.
 
-Performance (ms of CPU per simulated second, old model â†’ core): a car alone about equal (it was
-~2.8Ã—: the tyres at 1/360 s inside the force generator, CCD and contact searches on the
-heightfield every substep); a car in a voxel street ~0.75â€“1.0Ã— (it was 1.45Ã—: the voxel-corner
-test scanned the car's whole box each substep); a boat ~1.0â€“1.2Ã—; a helicopter ~1.4â€“2Ã— of a
-tiny 0.1â€“0.3 ms (it was 4â€“11Ã—: a world per helicopter, its four-part airframe against the grid
+Performance (ms of CPU per simulated second, old model → core): a car alone about equal (it was
+~2.8×: the tyres at 1/360 s inside the force generator, CCD and contact searches on the
+heightfield every substep); a car in a voxel street ~0.75–1.0× (it was 1.45×: the voxel-corner
+test scanned the car's whole box each substep); a boat ~1.0–1.2×; a helicopter ~1.4–2× of a
+tiny 0.1–0.3 ms (it was 4–11×: a world per helicopter, its four-part airframe against the grid
 every 1/120 s); parked cars asleep cost ~0.07 ms each. What did it: a vehicle keeps a free box
 round it (the grid is scanned again only when it leaves it, at most every 0.1 s: `worldFreeOf`),
 the grid's exposed corners are found from a one-pass occupancy of the box (`gridCornersIn`), a
@@ -1444,9 +1444,9 @@ carried body with nothing in its way to its target is put there without the worl
 is ready to sleep, the tyres at 1/120 s on the move, fewer allocations (inertia, AABBs, the car's
 scratch). test/vehicleWorld.test.js checks the budgets.
 
-**Limitations**: contacts are matched by position (no persistent features); polyhedronâ€“world
+**Limitations**: contacts are matched by position (no persistent features); polyhedron–world
 contacts sample corners (an edge crossing a voxel edge is caught a substep late);
-capsuleâ€“polyhedron uses a line search (fine for these shapes, not exact); restamping snaps a
+capsule–polyhedron uses a line search (fine for these shapes, not exact); restamping snaps a
 turned chunk to the grid (a voxel with no free cell is lost, counted in `sim.rigid.stats.lost`);
 a chunk's fire and the air round it pause while it flies; chunk impacts do not yet crack what
 they hit; ragdolls are drawn only (the sim's casualty stays where he fell; a man thrown alive,
