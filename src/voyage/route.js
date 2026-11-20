@@ -37,7 +37,7 @@
  *   pilotLeg(route, k)                 a leg as a sailing master's orders: { route: marks, anchorAt }
  */
 
-export const NAV = { cell: 2, margin: 30, clear: 1.2, depth: 0.5, maxNodes: 120000 };
+export const NAV = { cell: 2, margin: 30, clear: 1.6, depth: 0.5, maxNodes: 120000 };
 
 /** The stops in a model's text ("name x,z kind stay ashore; ..."), in the model's frame. */
 export function parseStops(text) {

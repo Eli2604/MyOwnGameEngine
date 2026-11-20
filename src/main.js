@@ -3,6 +3,7 @@ import { MOUSE, Raycaster, Vector2, Vector3 } from 'three';
 import { AGENTS } from './sim/simulation.js';
 import { Walkthrough } from './walk/walk.js';
 import { attachRail } from './rail/trains.js';
+import { attachVoyages, sceneVoyages, resetSceneVoyages } from './voyage/voyages.js';
 import { defaultStartPower, walkMarker } from './sim/createSimulation.js';
 import { toggleDoor, nearestDoor, doorOfVoxel } from './sim/doors.js';
 import { View } from './render/view.js';
@@ -177,6 +178,8 @@ function activateZone(name, keepView = false) {
   useZone(name);
   const zd = scene.zones[name];
   sim = next;
+  // (the voyages round the world: their boats and crews put in this place, or taken out of it)
+  if (scene.voyages?.length) attachVoyages(sim, sceneVoyages(scene), name, zd.origin ?? null);
   useSolver(sim);
   syncWeather(false);
   view.dark = !!zd.view?.dark;
@@ -422,6 +425,7 @@ function load(desc, fresh = true) {
   if (scene.zones) {
     // a restart rebuilds the zone you are in; the others are built again when you go there
     zoneSims = {};
+    resetSceneVoyages(scene);
     useZone(fresh ? scene.startZone ?? Object.keys(scene.zones)[0] : scene.zone);
   }
   const wanted = { ...(scene.weather ?? {}) }; // copy first: on restart this is `weather` itself

@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { makeRoute, planRoute, nextWaypoint, pointAlong, sAlong, parseStops, formatStops, pilotLeg, legOf } from '../src/voyage/route.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { fireAt } from '../src/voyage/ashore.js';
-import { voyageLog } from '../src/voyage/voyages.js';
+import { voyageLog, makeVoyageService, attachVoyages } from '../src/voyage/voyages.js';
 import { dragonIsleHeight } from '../src/models/fantasyIsland.js';
 
 /**
- * Voyages (PLAN3 AH; src/voyage/): a boat from harbour to harbour, its crew ashore at each (camp
+ * Voyages (PLAN3 BI; src/voyage/): a boat from harbour to harbour, its crew ashore at each (camp
  * or tavern), back aboard and on. A sound of its own (a strip of sea between two shores: a tavern
  * on the west one, a camp site on the east), its boat and crew real (the float on the sea, the men
  * walking the voxels, the camp's fire real fire); and the Fantasy world's routes planned round its
@@ -15,28 +15,28 @@ import { dragonIsleHeight } from '../src/models/fantasyIsland.js';
  */
 
 /** The sound: sea 0.75 m deep between two banks 0.75 m over it; the tavern west, the camp east. */
-function sound({ plan = ['tavern', 'camp'], stay = [45, 100], kind = 'row', crew = 3 } = {}) {
+function sound({ plan = ['tavern', 'camp'], stay = [45, 100], kind = 'row', crew = 3, depth = 16, voyage = true } = {}) {
   const sim = createSimulation({
-    world: { size: [40, 5, 16], h: 0.25, ground: 'soil' },
+    world: { size: [40, 5, depth], h: 0.25, ground: 'soil' },
     weather: { windSpeed: 1, ambient: 18, time: 14 },
     objects: [
       {
-        type: 'terrain', x: 20, z: 8,
+        type: 'terrain', x: 20, z: depth / 2,
         params: {
-          width: 40, depth: 16, base: 0.2, surface: 'sand', edge: 0, shell: 0.6,
+          width: 40, depth, base: 0.2, surface: 'sand', edge: 0, shell: 0.6,
           areas: [
-            { name: 'West', shape: 'rectangle', x: -15.5, z: 0, width: 9, depth: 16, height: 1.5, slope: 0.6, noise: 0, surface: 'grass', mode: 'add' },
-            { name: 'East', shape: 'rectangle', x: 15.5, z: 0, width: 9, depth: 16, height: 1.5, slope: 0.6, noise: 0, surface: 'grass', mode: 'add' },
+            { name: 'West', shape: 'rectangle', x: -15.5, z: 0, width: 9, depth, height: 1.5, slope: 0.6, noise: 0, surface: 'grass', mode: 'add' },
+            { name: 'East', shape: 'rectangle', x: 15.5, z: 0, width: 9, depth, height: 1.5, slope: 0.6, noise: 0, surface: 'grass', mode: 'add' },
           ],
         },
       },
       { type: 'tavern', params: { name: 'The Gull', width: 6, depth: 5, tables: 2, locals: 1 }, x: 4.5, z: 5, y: 'auto' },
       { type: 'campSite', params: { id: 'east', beds: 3 }, x: 35, z: 8, y: 'auto' },
-      {
+      voyage && {
         type: 'voyage', x: 20, z: 8, y: 1.2,
         params: { name: 'Gull', kind, crew, wait: 4, start: 1, stops: `West -9.4,0,180 beach ${stay[0]}s ${plan[0]} land=3,0; East 9.4,0,0 beach ${stay[1]}s ${plan[1]} land=3,0` },
       },
-    ],
+    ].filter(Boolean),
   });
   // the sea (as a fantasyLand or an island gives one): its still level over the sand
   sim.world.sea = { level: 1.2, box: [0, 0, 0, 0] };
@@ -168,4 +168,47 @@ test('a voyage: across the sound and back, the crew to the tavern (seated, at th
   assert.ok(!V.camp.pitched, 'the tent struck');
   assert.ok(V.crew.every((c) => c.e?.boat === V.f && !c.dead), 'all aboard, alive');
   void ZERO;
+});
+
+test('a world of places: out of the place that runs the boat goes on as arithmetic (its float and its crew taken out), ashore there as a clock; back into it, on the water again, and its crew ashore for real', { timeout: 600000 }, () => {
+  // the sound as one place of a larger sea: a stop on its west beach, another 90 m off to the north
+  // (a place not running); its depths: the sound's banks, open sea round it
+  const sim = sound({ depth: 30, voyage: false });
+  const w = sim.world;
+  const depthAt = (x, z) => (x > 0 && x < 40 && z > 0 && z < 30 ? (x < 9.6 || x > 30.4 ? -1 : 0.75) : 3);
+  const svc = makeVoyageService([{
+    name: 'Tern', boat: { kind: 'motor' }, wait: 3, start: 0,
+    crew: [{ name: 'Ada', role: 'skipper' }, { name: 'Bo', role: 'hand' }],
+    route: { name: 'Tern', stops: [
+      { name: 'West', place: 'sound', kind: 'beach', p: [10.7, 20], yaw: Math.PI, land: [7.7, null, 20], moor: [8.5, null, 20], stay: 30, ashore: 'tavern' },
+      { name: 'Away', place: 'away', kind: 'beach', p: [20, -90], yaw: Math.PI / 2, land: [20, null, -94], stay: 120, ashore: 'camp' },
+    ] },
+  }], { depthAt });
+  attachVoyages(sim, svc, 'sound', [0, 0, 0]);
+  const V = svc.voyages[0];
+  run(sim, 0.1);
+  assert.ok(V.physical && w.floats.includes(V.f), 'on the water at its first stop');
+  assert.equal(w.enemies.filter((e) => e.voyageCrew === V.id).length, 2, 'its crew here');
+  // out of the sound: taken off its water, on as arithmetic
+  assert.ok(run(sim, 60, () => V.phase === 'underway' && !V.physical), `off stage: ${V.phase}`);
+  assert.ok(!w.floats.some((f) => f.voyage === V.id), 'its float gone from this world');
+  assert.equal(w.enemies.filter((e) => e.voyageCrew === V.id).length, 0, 'its crew gone with it');
+  assert.ok(V.pos[1] < 4, `left by the north: ${V.pos[1].toFixed(1)}`);
+  // there and ashore (a camp, as a clock: the fire lit, then out when they leave)
+  let lit = false;
+  assert.ok(run(sim, 400, () => {
+    lit ||= !!V.camp?.lit;
+    return said(V, 'depart').length >= 2;
+  }), `away again: ${V.phase}`);
+  assert.equal(said(V, 'ashore')[0].plan, 'camp');
+  assert.ok(lit && V.camp.out, 'the camp fire lit, then out (the clock of a place not running)');
+  // back: on the water again as it comes into the sound, made fast, its crew ashore here, at the tavern
+  assert.ok(run(sim, 200, () => V.physical && V.phase === 'underway'), 'back on this water');
+  assert.ok(w.floats.some((f) => f.voyage === V.id), 'its float here again');
+  assert.equal(w.enemies.filter((e) => e.voyageCrew === V.id).length, 2, 'its crew aboard here');
+  assert.ok(run(sim, 120, () => V.phase === 'ashore' && V.stop === 0), `ashore: ${V.phase}`);
+  assert.ok(V.crew.every((c) => c.e && !c.e.boat && c.ew === w), 'they walk this world');
+  assert.ok(said(V, 'arrive').every((q) => q.took > 0), 'its legs');
+  // the cost: the service's step, all in
+  assert.ok(svc.stats.ms / svc.stats.steps < 1, `${(svc.stats.ms / svc.stats.steps).toFixed(3)} ms a step`);
 });

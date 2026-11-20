@@ -2081,6 +2081,105 @@ const ACT_CLIPS = {
     p.sling = 1; p.lG = 0; p.lH = 0; p.rG = 0; p.rH = 0;
     return p;
   }],
+  // ashore from a voyage (src/voyage/ashore.js): at a tavern's table, at its bar, round a camp's fire.
+  // Seated at the table eating: the left hand on the table, the right from the plate to the mouth
+  eatSit: [4.0, (t, u) => {
+    const p = seated(pose0()), f = TAU * u;
+    p.spine = [0.16, 0, 0];
+    p.head = [0.12 - 0.1 * env(t, 0.9, 1.3, 1.7, 2.1), 0.08 * sin(f), 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    const up = env(t, 0.8, 1.35, 1.7, 2.3) + env(t, 2.9, 3.3, 3.45, 3.9) * 0.9;
+    return HANDS_FRONT(p, [0.2, 0.8, 0.42], lerpA([-0.16, 0.8, 0.45], [-0.04, 1.2, 0.17], up));
+  }],
+  // seated with a mug: it comes up to the mouth now and then, the other hand on the table
+  drinkSit: [5.0, (t, u) => {
+    const p = seated(pose0());
+    p.spine = [0.06, 0, 0];
+    const up = env(t, 1.0, 1.6, 2.6, 3.2);
+    p.head = [0.04 - 0.3 * up, 0.15 * sin(TAU * u), 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.2, 0.8, 0.42], lerpA([-0.14, 0.86, 0.4], [-0.04, 1.22, 0.18], up));
+  }],
+  // seated, talking: the right hand making its point, the head to the one he talks to
+  talkSit: [3.2, (t, u) => {
+    const p = seated(pose0()), f = TAU * u;
+    p.spine = [0.04, 0.12 * sin(f), 0];
+    p.head = [-0.04, 0.35 * sin(f) + 0.1 * sin(f * 3), 0.05 * sin(f * 2)];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.2, 0.8, 0.42], [-0.22 + 0.08 * sin(f * 2), 1.0 + 0.1 * sin(f * 3), 0.4 + 0.05 * cos(f * 2)]);
+  }],
+  // standing at the bar: the left forearm on the counter, the mug in the right, to the mouth now and then
+  drinkBar: [5.0, (t, u) => {
+    const p = handsFree(stance(pose0()));
+    p.spine = [0.1, 0.1, 0];
+    const up = env(t, 1.2, 1.8, 2.7, 3.3);
+    p.head = [0.04 - 0.3 * up, 0.1 * sin(TAU * u), 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.16, 1.1, 0.42], lerpA([-0.16, 1.12, 0.4], [-0.04, 1.56, 0.17], up));
+  }],
+  // standing, talking: both hands making his point, the weight shifting
+  talk: [3.0, (t, u) => {
+    const p = handsFree(stance(pose0())), f = TAU * u;
+    p.spine = [0.03, 0.1 * sin(f), 0];
+    p.head = [-0.03, 0.25 * sin(f) + 0.08 * sin(f * 3), 0.05 * sin(f * 2)];
+    p.hipsPos = [0.02 * sin(f), -0.02, 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.22 + 0.04 * sin(f * 2 + 1), 1.12 + 0.06 * sin(f * 3), 0.32], [-0.24 + 0.07 * sin(f * 2), 1.2 + 0.1 * sin(f * 3 + 0.5), 0.36 + 0.05 * cos(f * 2)]);
+  }],
+  // the keeper wiping his counter: a cloth going round under the right hand, the left on the counter
+  wipeBar: [2.4, (t, u) => {
+    const p = handsFree(stance(pose0())), f = TAU * u;
+    p.spine = [0.16, 0.06 * sin(f), 0];
+    p.head = [0.2, 0.05 * sin(f), 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.2, 1.06, 0.42], [-0.1 + 0.14 * cos(f), 1.06, 0.48 + 0.08 * sin(f)]);
+  }],
+  // sitting on the ground by the fire, knees up, hands on them, looking into it and round
+  sitGround: [6.0, (t, u) => {
+    const p = pose0(), f = TAU * u;
+    p.hipsPos = [0, -0.83, -0.05]; p.thighR = [-1.25, 0, -0.22]; p.thighL = [-1.25, 0, 0.22]; p.shinR = [2.15, 0, 0]; p.shinL = [2.15, 0, 0]; p.footR = [-0.55, 0, 0]; p.footL = [-0.55, 0, 0];
+    p.spine = [0.22, 0, 0];
+    p.head = [0.05 + 0.04 * sin(f * 2), 0.3 * sin(f), 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.17, 0.42, 0.43], [-0.17, 0.42, 0.43]);
+  }],
+  // sitting on the ground eating from a bowl in the left hand, the spoon in the right
+  eatGround: [3.6, (t, u) => {
+    const p = pose0();
+    p.hipsPos = [0, -0.83, -0.05]; p.thighR = [-1.25, 0, -0.25]; p.thighL = [-1.25, 0, 0.25]; p.shinR = [2.15, 0, 0]; p.shinL = [2.15, 0, 0]; p.footR = [-0.55, 0, 0]; p.footL = [-0.55, 0, 0];
+    p.spine = [0.3, 0, 0];
+    const up = env(t, 0.7, 1.2, 1.5, 2.0) + 0.9 * env(t, 2.4, 2.8, 2.95, 3.4);
+    p.head = [0.25 - 0.12 * up, 0, 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.06, 0.62, 0.36], lerpA([-0.04, 0.66, 0.38], [-0.03, 0.88, 0.2], up));
+  }],
+  // crouched at the fire, hands out to its warmth (and stirring the pot now and then)
+  warmHands: [4.0, (t, u) => {
+    const p = handsFree(crouchLegs(pose0())), f = TAU * u;
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    p.head = [0.1, 0.12 * sin(f), 0];
+    const st = env(t, 2.0, 2.3, 3.4, 3.7);
+    return HANDS_FRONT(p, [0.13 + 0.02 * sin(f * 2), 0.78, 0.55], lerpA([-0.13 - 0.02 * sin(f * 2), 0.78, 0.55], [-0.05 + 0.08 * cos(f * 4), 0.82, 0.62 + 0.06 * sin(f * 4)], st));
+  }],
+  // on one knee at work on the ground before him: a tent's pegs, a bedroll laid out, kindling, the fire doused
+  kneelWork: [1.6, (t, u) => {
+    const p = handsFree(kneelLegs(pose0())), f = TAU * u;
+    p.spine = [0.45, 0, 0];
+    p.head = [0.15, 0, 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    const hit = Math.pow(Math.abs(sin(f)), 3);
+    return HANDS_FRONT(p, [0.18, 0.3 + 0.04 * sin(f * 2), 0.55], [-0.12, 0.3 + 0.22 * hit, 0.58]);
+  }],
   // hands bound in front (zip ties, cord): standing, his head down
   boundIdle: [3.0, (t, u) => {
     const p = handsFree(stance(pose0()));

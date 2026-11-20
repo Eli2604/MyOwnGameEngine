@@ -45,6 +45,7 @@ import { ArchipelagoRenderer } from './archipelago.js';
 import { VolcanoRenderer } from './volcano.js';
 import { WaterworksRenderer } from './waterworks.js';
 import { FloatRenderer } from './floats.js';
+import { VoyageRenderer } from './voyages.js';
 import { CarRenderer } from './cars.js';
 import { CityLifeRenderer } from './cityLife.js';
 import { TrainsRenderer } from './trains.js';
@@ -208,6 +209,7 @@ export class View {
     this.volcanoes = new VolcanoRenderer(this.root); // volcanoes: basalt cones, glowing craters
     this.waterworks = new WaterworksRenderer(this.root); // waterfalls, rivers, water wheels (sim/river.js)
     this.floats = new FloatRenderer(this.root); // rowing boats afloat (sim/buoyancy.js)
+    this.voyages = new VoyageRenderer(this.root); // voyages' boats out of this place, their camps' gear (src/voyage/voyages.js)
     this.cars = new CarRenderer(this.root); // cars on the move (sim/cars.js): wheels turning and steering
     this.cityLife = new CityLifeRenderer(this.root); // a city's residents far off, its traffic, its lights (src/city/life.js)
     this.trains = new TrainsRenderer(this.root); // the railway's trains running (src/rail/trains.js), the level crossing's lane cars
@@ -478,6 +480,7 @@ export class View {
     this.volcanoes.setWorld(world);
     this.waterworks.setWorld(world);
     this.floats.setWorld(world);
+    this.voyages.setWorld(world);
     this.cars.setWorld(world);
     this.cityLife.setWorld(world);
     this.trains.setWorld(world);
@@ -1229,6 +1232,7 @@ export class View {
     this.volcanoes.update(this.time);
     this.waterworks.update(dt, this.world.time ?? this.time);
     this.floats.update(dt, this.camera);
+    this.voyages.update(dt, this.time);
     this.cars.update(dt, this.camera);
     if (this.cityLife.world?.city) this.cityLife.update(dt, this.cameraLocal());
     this.trains.update(dt);

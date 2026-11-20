@@ -118,6 +118,8 @@ function islandPlace() {
       { type: 'grass', params: { width: 3.4, depth: 3, height: 0.3, density: 0.8, moisture: 0.1, clearRadius: 0.9 }, x: 52, z: 38.1, y: 'auto' },
       { type: 'woodPile', params: { arrangement: 'teepee', logs: 6, logLength: 1.8, logRadius: 0.12, moisture: 0.1, stones: false }, x: 52, z: 38.1, y: 'auto', ignite: true },
       { type: 'tree', params: { species: 'oak', height: 6, crownRadius: 2.4 }, x: 40, z: 14, y: 'auto' },
+      // over the beach on its south shore, a camp site (the voyages' crews camp here: models/voyage.js)
+      { type: 'campSite', params: { id: 'gullBeach' }, x: ISLE_CAMP[0], z: ISLE_CAMP[1], y: 'auto' },
       // a volcano on the main hill: asleep until the dragon crawls over it
       { type: 'volcano', params: { radius: 4.5, height: 5.5 }, x: 48.5, z: 19.4, y: 'auto' },
       { type: 'tree', params: { species: 'pine', height: 6.5, crownRadius: 1.8, seed: 3 }, x: 56.1, z: 14, y: 'auto' },
@@ -177,6 +179,9 @@ function villagePlace() {
       house(91, 51, { width: 6, depth: 4.5, storeys: 1, ground: 'stone', roof: 'thatch', plasterColor: 'white', seed: 8 }),
       house(77, 62.5, { width: 5.5, depth: 4.25, storeys: 2, ground: 'plaster', roof: 'shingles', plasterColor: 'ochre', seed: 5 }, 90),
       house(93, 64, { width: 5.5, depth: 4.25, storeys: 2, ground: 'timber', roof: 'tiles', plasterColor: 'white', jetty: 0.35, seed: 11 }, 180),
+      // the harbour tavern by the landing stage, its door to the sea (models/voyage.js: the bar, its
+      // keeper, tables and chairs, two locals): the voyages' crews come ashore and eat and drink here
+      at(P, TAVERN_AT[0], TAVERN_AT[1], { type: 'tavern', params: { name: 'The Anchor', width: 5.2, depth: 4.4, tables: 2, locals: 2 } }),
       // the smith's open forge on the square (his workshop itself: the smithy place, up the lane)
       prop(85.2, 50.2, 'forge', { seed: 2 }),
       // the square's furniture: the well, a market stall, a cart, firewood, barrels, crates, sacks, fences, lanterns
@@ -186,9 +191,9 @@ function villagePlace() {
       prop(88.0, 61.6, 'cart', { load: 'sacks', seed: 3 }, -20),
       prop(79.1, 51.3, 'woodpile', { length: 1.8, seed: 5 }, 90),
       prop(86.7, 52.9, 'barrel', { count: 2, seed: 9 }),
-      prop(84.2, 65.0, 'barrel', { count: 3, seed: 12 }, 20),
+      prop(88.6, 66.3, 'barrel', { count: 3, seed: 12 }, 20),
       prop(87.9, 64.7, 'crate', { count: 4, seed: 13 }, -10),
-      prop(83.0, 63.6, 'sacks', { count: 4, seed: 14 }),
+      prop(88.4, 62.9, 'sacks', { count: 4, seed: 14 }),
       prop(75.0, 48.7, 'fence', { length: 5, seed: 15 }),
       prop(72.6, 61.2, 'fence', { length: 4, seed: 16 }, 90),
       prop(81.2, 55.2, 'lantern', { seed: 17 }, 180),
@@ -565,6 +570,8 @@ function colossusPlace() {
       { type: 'causeway', params: { length: S.shore - S.landing, sea: seaO }, x: lx, z: sz, y: 0 },
       // the waystone at its head on the beach (where you come ashore here), the path back up the point
       at(P, S.shore + 3, S.axis - 2.4, { type: 'waystone', params: { label: 'Waystone: the causeway out to the colossus', facing: 180 } }),
+      // a camp site on the point's dry sand (the voyages' crews camp here: models/voyage.js)
+      at(P, POINT_CAMP[0], POINT_CAMP[1], { type: 'campSite', params: { id: 'point' } }),
       sign(P, [82.6, S.axis + 2], 'greatForest', 'Path: back up the point into the great forest', [-1.6, 0], 180),
       // gulls on the giant's shoulders and the rock, on the beach; the sea's life round the rock and along the spur
       at(P, S.statue[0], S.statue[1], { type: 'animal', params: { species: 'gull', count: 6, range: 14, seed: 4 } }),
@@ -608,6 +615,46 @@ function frigatePlace() {
   };
 }
 
+/**
+ * Voyages (PLAN3 BI; src/voyage/): boats that go from harbour to harbour round the isle, their
+ * crews ashore at each. The harbours (world x, z): the village's landing stage (alongside its west
+ * side, bow to the sea; the crew steps up onto the stage; the tavern, The Anchor, by its root), the
+ * beach on the old island's south shore (run up bow first; a camp site on the grass over it), the
+ * beach of the colossus's point (a camp site on its dry sand). The way between them is planned by
+ * sea round the coasts (src/voyage/route.js, over this land's depths), clear of the frigate at anchor.
+ *  - the Gull, a rowing boat: the village and the island's beach, to and fro;
+ *  - the Heron, a motor launch: the colossus's point and the village;
+ *  - the Otter, a motor launch: the round, the island, the point, the village.
+ */
+export const TAVERN_AT = [82.1, 64.6];
+export const ISLE_CAMP = [36.5, 49.5];
+export const POINT_CAMP = [76.5, 136.5];
+const N = Math.PI / 2;
+/** Each harbour's berths (a boat to each: alongside the stage, run up on the beaches side by side). */
+export const HARBOURS = {
+  village: { name: 'Harbour village', place: 'village', kind: 'stage', p: [84.0, 72.0], yaw: -N, moor: [85.3, null, 74.2], land: [85.7, null, 71.6], tavern: 'The Anchor' },
+  villageBeach: { name: 'Harbour village beach', place: 'village', kind: 'beach', p: [79.0, 72.2], yaw: N, moor: [79.0, null, 68.6], land: [78.6, null, 67.6], tavern: 'The Anchor' },
+  villageBeach2: { name: 'Harbour village beach', place: 'village', kind: 'beach', p: [75.5, 71.8], yaw: N, moor: [75.5, null, 68.3], land: [75.5, null, 67.2], tavern: 'The Anchor' },
+  island: { name: 'Island beach', place: 'island', kind: 'beach', p: [34.0, 56.6], yaw: N, moor: [34.0, null, 53.0], land: [34.6, null, 51.6], camp: 'gullBeach' },
+  islandWest: { name: 'Island beach', place: 'island', kind: 'beach', p: [29.5, 56.8], yaw: N, moor: [29.5, null, 53.2], land: [29.6, null, 51.8], camp: 'gullBeach' },
+  islandEast: { name: 'Island beach', place: 'island', kind: 'beach', p: [38.5, 56.6], yaw: N, moor: [38.5, null, 53.0], land: [38.4, null, 51.6], camp: 'gullBeach' },
+  point: { name: 'Colossus point', place: 'colossus', kind: 'beach', p: [63.2, 134.6], yaw: 0, moor: [67.5, null, 134.6], land: [71.2, null, 134.6], camp: 'point' },
+  pointNorth: { name: 'Colossus point', place: 'colossus', kind: 'beach', p: [63.2, 138.6], yaw: 0, moor: [67.5, null, 138.6], land: [70.8, null, 138.2], camp: 'point' },
+};
+const voyageOf = (name, kind, stops, crew, o = {}) => ({
+  name,
+  route: { name, stops, keepOff: [{ c: FRIGATE_AT.slice(), r: 26 }] },
+  boat: { kind, label: name, ...(o.boat ?? {}) },
+  crew: crew.map(([n, role, cloth]) => ({ name: n, role, cloth })),
+  start: o.start ?? 0,
+  wait: o.wait ?? 20,
+});
+export const VOYAGES = [
+  voyageOf('Gull', 'row', [{ ...HARBOURS.village, stay: 150, ashore: 'tavern' }, { ...HARBOURS.island, stay: 240, ashore: 'camp' }], [['Bram', 'skipper', [0.16, 0.22, 0.36]], ['Lotte', 'hand', [0.55, 0.42, 0.26]]], { boat: { hullColor: '#2f6b8f', stripeColor: '#f0e6c8' } }),
+  voyageOf('Heron', 'motor', [{ ...HARBOURS.point, stay: 300, ashore: 'camp' }, { ...HARBOURS.villageBeach, stay: 180, ashore: 'tavern' }], [['Joris', 'skipper', [0.3, 0.32, 0.36]], ['Mira', 'hand', [0.62, 0.3, 0.22]], ['Tobias', 'cook', [0.42, 0.5, 0.36]]], { boat: { hullColor: '#e8e2d0', stripeColor: '#8c2a22' }, wait: 8 }),
+  voyageOf('Otter', 'motor', [{ ...HARBOURS.islandEast, stay: 200, ashore: 'auto' }, { ...HARBOURS.pointNorth, stay: 200, ashore: 'auto' }, { ...HARBOURS.villageBeach2, stay: 200, ashore: 'auto' }], [['Wout', 'skipper', [0.2, 0.3, 0.24]], ['Fenna', 'hand', [0.5, 0.48, 0.44]], ['Kees', 'cook', [0.36, 0.24, 0.2]]], { boat: { hullColor: '#4a5a3a', stripeColor: '#d8c27a', length: 4.4 }, start: 2, wait: 40 }),
+];
+
 /** The catacombs under the church (schematic box: under the church on the dragon island). */
 function catacombsPlace() {
   return {
@@ -636,6 +683,10 @@ export function fantasyWorld() {
     timeScale: 1,
     startZone: 'village',
     places: true,
+    // boats on voyages round the isle, their crews ashore (src/voyage/voyages.js: one service for
+    // the world, attached to the place that runs; planned over this land's depths)
+    voyages: VOYAGES,
+    voyageLand: 'dragonIsle',
     // the sea round the isle (drawn: models/archipelago.js): the isle's own ground (lands), a few
     // far islands on the horizon, the shelf round the old island's voxels
     archipelago: {

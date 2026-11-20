@@ -435,7 +435,8 @@ function pushByPeople(sim, dt) {
     if (sp < 0.2 || sp > 12) continue;
     for (const P of w.furniture) {
       // (not the chair he is going to sit on: he goes round it to its front)
-      if (P.state !== 'ok' || (e.act?.kind === 'sit' && P.seats.some((s) => s.by === e))) continue;
+      // (nor one who walks round things with care: a voyage's crew in a tavern, its locals: src/voyage/ashore.js)
+      if (P.state !== 'ok' || e.careful || (e.act?.kind === 'sit' && P.seats.some((s) => s.by === e))) continue;
       const a = P.body.aabb;
       if (p[1] + 1.7 < a[1] || p[1] + 0.05 > a[4]) continue;
       // the nearest point of its box to him (across the floor)

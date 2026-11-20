@@ -27,18 +27,46 @@ export class FloatRenderer {
   setWorld(world) {
     this.clear();
     this.world = world;
-    for (const f of world.floats ?? []) {
-      const m = buildRowBoatMesh(f.params ?? {});
-      m.group.rotation.order = 'YXZ'; // (R = Ry(yaw) · Rx(roll) · Rz(pitch): sim/buoyancy.js rot)
-      this.group.add(m.group);
-      // its painter, when it is moored (sim/boats.js f.mooring): from its stem to the ring ashore
-      const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * LINE_N), 3)), new THREE.LineBasicMaterial({ color: 0xd8cfb4 }));
-      line.frustumCulled = false;
-      line.visible = false;
-      this.group.add(line);
-      this.items.push({ f, m, line, char: 0, gone: false });
-      this.place(this.items[this.items.length - 1]);
+    this.version = world.floatsVersion ?? 0;
+    for (const f of world.floats ?? []) this.add(f);
+  }
+
+  /** A float drawn (its hull, its painter). */
+  add(f) {
+    const m = buildRowBoatMesh(f.params ?? {});
+    m.group.rotation.order = 'YXZ'; // (R = Ry(yaw) · Rx(roll) · Rz(pitch): sim/buoyancy.js rot)
+    this.group.add(m.group);
+    // its painter, when it is moored (sim/boats.js f.mooring): from its stem to the ring ashore
+    const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(3 * LINE_N), 3)), new THREE.LineBasicMaterial({ color: 0xd8cfb4 }));
+    line.frustumCulled = false;
+    line.visible = false;
+    this.group.add(line);
+    const it = { f, m, line, char: 0, gone: false };
+    this.items.push(it);
+    this.place(it);
+    return it;
+  }
+
+  /**
+   * The floats as the world has them now: a boat put on its water while it runs (a voyage's, coming
+   * into the place: src/voyage/voyages.js) drawn, one taken off it no longer (world.floatsVersion).
+   */
+  sync() {
+    const w = this.world;
+    this.version = w.floatsVersion ?? 0;
+    const now = new Set(w.floats ?? []);
+    for (const it of [...this.items]) {
+      if (now.has(it.f)) continue;
+      this.crew?.drop(it.f);
+      this.group.remove(it.m.group);
+      this.group.remove(it.line);
+      it.line.geometry.dispose();
+      it.line.material.dispose();
+      it.m.dispose();
+      this.items.splice(this.items.indexOf(it), 1);
     }
+    const had = new Set(this.items.map((it) => it.f));
+    for (const f of w.floats ?? []) if (!had.has(f)) this.add(f);
   }
 
   clear() {
@@ -94,6 +122,7 @@ export class FloatRenderer {
   }
 
   update(dt, camera = null) {
+    if (this.world && (this.world.floatsVersion ?? 0) !== this.version) this.sync();
     for (const it of this.items) {
       it.dt = dt;
       if (!it.gone) this.place(it);

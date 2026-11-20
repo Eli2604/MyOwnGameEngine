@@ -1,13 +1,14 @@
 import { makeRoute, planRoute, nextWaypoint, pointAlong, sAlong, legOf, legCount, voxelDepth } from './route.js';
 import { placeRowBoat, BOAT_PRESETS } from '../models/rowBoat.js';
-import { boardSeat, leaveSeat, makeFast, castOff, row, stopMotor } from '../sim/boats.js';
+import { boardSeat, leaveSeat, makeFast, castOff, row, stopMotor, startMotor, underPower } from '../sim/boats.js';
 import { initFloat, floatOwns } from '../sim/buoyancy.js';
 import { MATERIALS } from '../sim/materials.js';
 import { clockHours } from '../ai/patrol.js';
+import { LANDS } from '../models/fantasyIsland.js';
 import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf, tavernOf, heardUpTo, CREW_KIT } from './ashore.js';
 
 /**
- * Boats on voyages (PLAN3 AH): a boat and its crew go round a route (src/voyage/route.js) from
+ * Boats on voyages (PLAN3 BI): a boat and its crew go round a route (src/voyage/route.js) from
  * harbour to harbour (a village's landing stage, an island's pier, a beach); at each the crew goes
  * ashore and either makes camp or goes to the tavern (src/voyage/ashore.js), then they come back,
  * board and sail on to the next.
@@ -45,8 +46,8 @@ export const VOYAGE = {
   /** Cruising speeds through the water (m/s) by kind: the arithmetic's, and what a leg takes. */
   cruise: { row: 1.25, motor: 3.2, sail: 2.2, canoe: 1.3 },
   /** Put on the water this far inside the place's box (m); taken off this close to its edge. */
-  inside: 5,
-  edge: 2.2,
+  inside: 6.5,
+  edge: 3.4,
   /** Lying at a stop with the crew in before leaving (s); making fast (s); the crew stepping ashore and back (off stage, s). */
   wait: 12,
   moor: 2.5,
@@ -111,6 +112,26 @@ function makeVoyage(svc, s, k) {
   return V;
 }
 
+/**
+ * The service of a world of places with voyages (scene.voyages, its land scene.voyageLand: the
+ * depths its routes are planned over, models/fantasyIsland.js LANDS): one for the scene, kept
+ * while it is loaded (resetSceneVoyages: a restart).
+ */
+const SCENE_SVC = new WeakMap();
+export function sceneVoyages(scene) {
+  const key = scene.voyages;
+  let svc = SCENE_SVC.get(key);
+  if (!svc) {
+    const L = LANDS[scene.voyageLand];
+    svc = makeVoyageService(key, { depthAt: L ? (x, z) => -L.drawn(x, z) : null });
+    SCENE_SVC.set(key, svc);
+  }
+  return svc;
+}
+export function resetSceneVoyages(scene) {
+  if (scene?.voyages) SCENE_SVC.delete(scene.voyages);
+}
+
 /** What a voyage did (the tests, the readout): [{ t, what, stop, place }]. */
 export function voyageLog(V) {
   return V.log;
@@ -146,12 +167,14 @@ function plan(svc, V, sim) {
  */
 export function attachVoyages(sim, svc, place = null, origin = [0, 0, 0]) {
   const w = sim.world;
-  w.voyages = { svc, place, origin: origin.slice() };
+  w.voyages = { svc, place, origin: origin ? origin.slice() : null };
   svc.place = place;
-  svc.origin = origin.slice();
-  svc.box = [origin[0], origin[2], origin[0] + w.size[0], origin[2] + w.size[2]];
+  // (a place with no origin of its own, under another: the catacombs, below deck: nothing of the
+  // voyages is there, they go on as arithmetic while you are in it)
+  svc.origin = origin ? origin.slice() : [0, 0, 0];
+  svc.box = origin ? [origin[0], origin[2], origin[0] + w.size[0], origin[2] + w.size[2]] : null;
   svc.sim = sim;
-  if (svc.level == null || svc.place == null) svc.level = (w.sea?.level ?? 0) + origin[1];
+  if (origin && (svc.level == null || svc.place == null)) svc.level = (w.sea?.level ?? 0) + origin[1];
   if (svc.clock == null) svc.clock = clockHours(sim.weather);
   for (const V of svc.voyages) {
     plan(svc, V, sim);
@@ -240,7 +263,27 @@ function dropFloat(V) {
 function moorAt(svc, f, stop) {
   const m = toLocal(svc, [stop.moor[0], stop.moor[2]]);
   const y = (f.water?.level ?? 0) + 0.6;
-  makeFast(f, [m[0], y, m[1]], Math.max(0.8, Math.hypot(m[0] - f.body.X, m[1] - f.body.Z) * 0.6));
+  // (its painter to the bollard, the stake on the beach: drawn; slack, it is the lines fore and aft
+  // that hold it in its berth: holdBerth)
+  makeFast(f, [m[0], y, m[1]], Math.hypot(m[0] - f.body.X, m[1] - f.body.Z) + 0.6);
+  // (held where it came to lie: alongside the stage; on the beach where its keel took the ground)
+  const lp = toLocal(svc, stop.p);
+  const here = [f.body.X, f.body.Z];
+  f.berth = { p: stop.kind === 'beach' || Math.hypot(here[0] - lp[0], here[1] - lp[1]) > 2.5 ? here : lp, yaw: stop.kind === 'beach' ? f.body.yaw : stop.yaw };
+}
+/**
+ * Lying at its berth: its lines fore and aft hold it there (alongside the stage, run up on the
+ * beach): a soft spring back to its berth and its heading, the waves and the wind left to rock it.
+ */
+function holdBerth(f, dt) {
+  const B = f.berth, b = f.body;
+  if (!B || !b) return;
+  const k = 1 - Math.exp(-1.2 * dt);
+  const dx = B.p[0] - b.X, dz = B.p[1] - b.Z;
+  b.vx = (b.vx ?? 0) * (1 - k) + dx * 0.8 * k;
+  b.vz = (b.vz ?? 0) * (1 - k) + dz * 0.8 * k;
+  const d = Math.atan2(Math.sin(B.yaw - b.yaw), Math.cos(B.yaw - b.yaw));
+  b.wy = (b.wy ?? 0) * (1 - k) + Math.max(-0.4, Math.min(0.4, d * 0.9)) * k;
 }
 
 /** A crewman as a person of this world (a civilian: nobody's enemy; his own AI, src/voyage/ashore.js). */
@@ -251,7 +294,7 @@ function putMan(sim, svc, V, c) {
   c.e = {
     p: [lp[0], w.sea?.level ?? 0, lp[1]], yaw: 0, side: 'neutral', civilian: true, actTask: 'voyage', guardCtl: true, anim: 'idle', moving: false, speed: 0,
     health: c.health ?? 100, name: c.name, unit: V.name, looks: c.looks, outfit: { id: 'civilian', cloth: c.cloth, mix: 1 }, kitGiven: true, kit: CREW_KIT,
-    loadout: 'unarmed', mass: 78, kitKg: 0, voyageCrew: V.id, crewRole: c.role, state: 'patrol',
+    loadout: 'unarmed', mass: 78, kitKg: 0, voyageCrew: V.id, crewRole: c.role, state: 'patrol', careful: true,
   };
   c.ew = w;
   w.enemies.push(c.e);
@@ -294,6 +337,7 @@ export function stepVoyages(sim, dt) {
   const svc = R.svc;
   const t0 = now();
   if (svc.sim !== sim || svc.place !== R.place) attachVoyages(sim, svc, R.place, R.origin);
+  if (!svc.box && !svc.voyages.length) return;
   svc.t += dt;
   svc.clock = clockHours(sim.weather);
   svc.tod = timeOfDay(sim.weather);
@@ -317,6 +361,8 @@ function timeOfDay(W) {
 
 function stepVoyage(sim, svc, V, dt) {
   const t = svc.t;
+  sim.world.voyageDt = dt;
+  atBerth(V, sim);
   // the crew's dead are left where they fell; with nobody left the voyage is over
   for (const c of V.crew) if (c.e?.dead && !c.dead) {
     c.dead = true;
@@ -359,6 +405,17 @@ function stepVoyage(sim, svc, V, dt) {
   }
 }
 
+/** At a stop on this water: held in its berth by its lines. */
+function atBerth(V, sim) {
+  const f = V.f;
+  if (!f || V.fw !== sim.world || V.phase === 'underway') return;
+  if (f.row) {
+    f.row.goal = null;
+    row(f, 0, 0);
+  }
+  holdBerth(f, sim.world.voyageDt ?? 0.05);
+}
+
 /** Off from the stop: the painter cast off, the next leg. */
 function depart(sim, svc, V) {
   V.phase = 'underway';
@@ -370,7 +427,16 @@ function depart(sim, svc, V) {
   V.heading = pointAlong(leg, 0.5).heading;
   V.alarm = null;
   V.legT = svc.t;
-  if (V.f) castOff(V.f);
+  // (run up on a beach, bow to the land: backed off it first, then round and away)
+  const from = V.route.stops[V.stop];
+  V.backOff = from.kind === 'beach' ? { until: svc.t + 7, p: from.p.slice() } : null;
+  if (V.f) {
+    castOff(V.f);
+    V.f.berth = null;
+    // (its bow on the sand, its side against the stage: free to move off them till it is clear,
+    // sim/buoyancy.js moveBoat f.jammed)
+    V.f.jammed = true;
+  }
   note(svc, V, 'depart', { to: V.route.stops[(V.stop + 1) % V.route.stops.length].name });
 }
 
@@ -390,6 +456,19 @@ function underway(sim, svc, V, dt) {
       dropFloat(V);
       return;
     }
+    // backing off the beach (astern, straight out)
+    if (V.backOff) {
+      if (svc.t < V.backOff.until && Math.hypot(V.pos[0] - V.backOff.p[0], V.pos[1] - V.backOff.p[1]) < 3.2) {
+        f.row.goal = null;
+        if (f.motor && !underPower(f) && !f.body.swamped) startMotor(f);
+        row(f, -0.85, 0);
+        // (sliding off the sand: what its bow touches does not hold it, sim/buoyancy.js moveBoat)
+        f.jammed = true;
+        return;
+      }
+      V.backOff = null;
+      V.stuck = null;
+    }
     const lp = toLocal(svc, wp.p);
     const dist = Math.hypot(wp.p[0] - V.pos[0], wp.p[1] - V.pos[1]);
     if (wp.last && dist < wp.radius + 0.4) return arrive(sim, svc, V);
@@ -401,7 +480,11 @@ function underway(sim, svc, V, dt) {
       return;
     }
     if (svc.t - S.t > VOYAGE.stuck) {
-      if (Math.hypot(b.X - S.x, b.Z - S.z) < 0.5) S.back = svc.t + 3;
+      if (Math.hypot(b.X - S.x, b.Z - S.z) < 0.5) {
+        // (stuck within a few metres of its berth: aground on the beach, against the stage: there)
+        if (wp.last && dist < 4.5) return arrive(sim, svc, V);
+        S.back = svc.t + 3;
+      }
       Object.assign(S, { t: svc.t, x: b.X, z: b.Z });
     }
     f.row.goal = { p: lp, radius: wp.radius };

@@ -191,7 +191,7 @@ function leave(sim, svc, V, c, j, land) {
   e.act = null;
   e.actTask = 'voyage';
   const run = !!V.alarm;
-  const back = { task: 'walk', to: land, run, then: { task: 'waitBoat' } };
+  const back = { task: 'walk', to: waitSpot(V, c, land), run, then: { task: 'waitBoat' } };
   if (run) return back;
   if (V.plan === 'camp' && V.camp?.site) {
     const C = V.camp;
@@ -203,6 +203,18 @@ function leave(sim, svc, V, c, j, land) {
     if (jobs.length) return { task: 'queue', q: jobs, k: 0, after: back };
   }
   return back;
+}
+
+/**
+ * Where each man waits for the boat: side by side at the landing, along it (across the way from
+ * the boat), a pace apart (they do not crowd one spot).
+ */
+function waitSpot(V, c, land) {
+  const k = V.crew.indexOf(c), n = V.crew.length;
+  const at = V.route.stops[V.stop];
+  const fx = Math.cos(at.yaw), fz = -Math.sin(at.yaw);
+  const u = (k - (n - 1) / 2) * 0.75;
+  return [land[0] + fx * u, land[1], land[2] + fz * u];
 }
 
 /**
@@ -264,7 +276,12 @@ function doTask(sim, svc, V, c, dt, land) {
       return;
     }
     case 'walk': {
-      if (goTo(sim, e, S.to, dt, S.run)) c.st = S.then ?? { task: 'idle' };
+      // (near: anywhere within that of it will do: at the fire, from whichever side he comes)
+      if ((S.near && Math.hypot(S.to[0] - e.p[0], S.to[2] - e.p[2]) < S.near) || goTo(sim, e, S.to, dt, S.run)) {
+        e.moving = false;
+        e.route = null;
+        c.st = S.then ?? { task: 'idle' };
+      }
       return;
     }
     case 'work': {
@@ -369,7 +386,7 @@ function doTask(sim, svc, V, c, dt, land) {
       return;
     }
     case 'waitBoat': {
-      if (!goTo(sim, e, land, dt, !!V.alarm)) return;
+      if (!goTo(sim, e, waitSpot(V, c, land), dt, !!V.alarm)) return;
       e.moving = false;
       e.anim = 'idle';
       if (V.f) e.yaw = faceYaw(e.p, [V.f.body.X, e.p[1], V.f.body.Z]);
@@ -428,7 +445,7 @@ function jobOf(sim, svc, V, c, job, next) {
   }
   if (job === 'light') {
     if (C.lit) return null;
-    return { task: 'walk', to: ringSpot(s, 0, 4), then: kneel(ASHORE.light, s.fire, () => lightFire(sim, C), next, () => C.wood >= Math.min(ASHORE.wood, 1)) };
+    return { task: 'walk', to: ringSpot(s, 0, 4), near: 2.1, then: kneel(ASHORE.light, s.fire, () => lightFire(sim, C), next, () => C.wood >= Math.min(ASHORE.wood, 1)) };
   }
   if (job.startsWith('bed')) {
     const k = +job.slice(3);
@@ -438,11 +455,11 @@ function jobOf(sim, svc, V, c, job, next) {
   if (job === 'cook') {
     if (C.cooked) return null;
     // (once the fire burns: the pot on it, stirred)
-    return { task: 'walk', to: ringSpot(s, 1, 4), then: { task: 'work', clip: 'warmHands', dur: ASHORE.cook, face: s.fire, wait: () => C.lit, done: () => (C.cooked = true, (C.potOn = true)), then: next } };
+    return { task: 'walk', to: ringSpot(s, 1, 4), near: 2.1, then: { task: 'work', clip: 'warmHands', dur: ASHORE.cook, face: s.fire, wait: () => C.lit, done: () => (C.cooked = true, (C.potOn = true)), then: next } };
   }
   if (job === 'douse') {
     if (!C.lit || C.out) return null;
-    return { task: 'walk', to: ringSpot(s, 0, 4), then: { task: 'work', clip: 'kneelWork', dur: 600, face: s.fire, wait: null, douse: true, done: null, then: next, dousing: true } };
+    return { task: 'walk', to: ringSpot(s, 0, 4), near: 2.1, then: { task: 'work', clip: 'kneelWork', dur: 600, face: s.fire, wait: null, douse: true, done: null, then: next, dousing: true } };
   }
   if (job === 'strike') {
     return { task: 'walk', to: (s.tent ?? s.fire).slice(0, 3), then: kneel(4, s.fire, () => {
@@ -525,7 +542,7 @@ function keepFire(sim, svc, V, dt) {
   C.check = 0.5;
   const F = fireAt(w, s.fire);
   C.burning = F.burning;
-  const douser = V.crew.find((c) => c.st.dousing && c.e && !c.e.dead && Math.hypot(c.e.p[0] - s.fire[0], c.e.p[2] - s.fire[2]) < 2.5);
+  const douser = V.crew.find((c) => c.st.dousing && c.e && !c.e.dead && Math.hypot(c.e.p[0] - s.fire[0], c.e.p[2] - s.fire[2]) < 4.5);
   if (douser && C.lit && !C.out) {
     C.dousedAt ??= -Infinity;
     if (svc.t - C.dousedAt >= ASHORE.douseEvery) {
@@ -567,7 +584,9 @@ function freeSeat(w, T, e) {
 /** Walk (or run) to p by the world's paths; → true there. */
 function goTo(sim, e, p, dt, run = false) {
   const d = Math.hypot(p[0] - e.p[0], p[2] - e.p[2]);
-  if (d < 0.45) {
+  // (there; or near enough and held up a while: someone else stands on the spot)
+  if (d < 0.45 || (d < 1.6 && (e.stuckT ?? 0) > 2.5)) {
+    e.stuckT = 0;
     e.moving = false;
     e.route = null;
     e.goTo = null;
@@ -577,11 +596,13 @@ function goTo(sim, e, p, dt, run = false) {
   e.repath = (e.repath ?? 0) - dt;
   if (!e.route || !e.goTo || Math.hypot(e.goTo[0] - p[0], e.goTo[2] - p[2]) > 0.3 || e.repath <= 0) {
     e.goTo = p.slice();
-    const r = ai.path(e.p, [p[0], p[1] ?? e.p[1], p[2]]);
+    // (the guards' A*, its search kept to what a walk this long needs: a search that finds no way
+    // costs as much as its whole budget, so after one he goes straight on a while)
+    const r = ai.path(e.p, [p[0], p[1] ?? e.p[1], p[2]], Math.max(300, Math.min(1400, Math.round(d * 70))));
     e.route = r && r.length ? r : [p.slice()];
     // (the last leg to the very spot)
     if (Math.hypot(e.route.at(-1)[0] - p[0], e.route.at(-1)[2] - p[2]) > 0.2) e.route.push([p[0], p[1] ?? e.route.at(-1)[1], p[2]]);
-    e.repath = 4;
+    e.repath = r ? 5 : 9;
   }
   const v = run ? ASHORE.run : ASHORE.walk;
   const before = e.p.slice();
@@ -589,13 +610,23 @@ function goTo(sim, e, p, dt, run = false) {
   // (blocked, nowhere to go: straight on, as a man steps over what the grid does not show; and so
   // after a few seconds stuck anywhere)
   e.stuckT = e.moving ? 0 : (e.stuckT ?? 0) + dt;
-  if (!e.moving && d > 1e-3 && (d < 1.2 || e.stuckT > 5)) {
+  if (!e.moving && d > 1e-3 && (d < 1.2 || e.stuckT > 3.5)) {
     const s = Math.min(d, v * dt);
     const nx = e.p[0] + ((p[0] - e.p[0]) / d) * s, nz = e.p[2] + ((p[2] - e.p[2]) / d) * s;
     const fy = ai.floorAt(nx, nz, e.p[1] + 0.6);
-    e.p = [nx, fy != null && Math.abs(fy - e.p[1]) < 0.8 ? fy : e.p[1] + ((p[1] ?? e.p[1]) - e.p[1]) * Math.min(1, s / d), nz];
-    e.yaw = Math.atan2(p[0] - before[0], p[2] - before[2]);
-    e.moving = true;
+    const y = fy != null && Math.abs(fy - e.p[1]) < 0.8 ? fy : e.p[1] + ((p[1] ?? e.p[1]) - e.p[1]) * Math.min(1, s / d);
+    // (never through a wall: stuck there, a wider search for a way round)
+    if (d >= 1.2 && ai.blocked(nx, nz, y)) {
+      if (e.stuckT > 8) {
+        e.stuckT = 0;
+        e.repath = 6;
+        e.route = ai.path(e.p, [p[0], p[1] ?? e.p[1], p[2]], 2500) ?? null;
+      }
+    } else {
+      e.p = [nx, y, nz];
+      e.yaw = Math.atan2(p[0] - before[0], p[2] - before[2]);
+      e.moving = true;
+    }
   }
   e.speed = e.moving ? v : 0;
   e.anim = e.moving ? (run ? 'run' : 'walk') : 'idle';
@@ -674,7 +705,7 @@ function react(sim, svc, V, c, dt, land) {
     e.act = null;
     const to = sim.ai.coolerSpot(e.p) ?? land;
     c.leftFor = `${V.legs}:alarm`;
-    c.st = { task: 'walk', to, run: true, then: { task: 'walk', to: land, run: true, then: { task: 'waitBoat' } } };
+    c.st = { task: 'walk', to, run: true, then: { task: 'walk', to: waitSpot(V, c, land), run: true, then: { task: 'waitBoat' } } };
   }
 }
 
@@ -759,7 +790,7 @@ export function stepLocals(sim, svc, dt) {
       const mk = (name, p, cloth, keeper = false) => {
         const e = {
           p: p.slice(0, 3), yaw: 0, side: 'neutral', civilian: true, actTask: 'voyage', guardCtl: true, anim: 'idle', moving: false, speed: 0,
-          health: 100, name, looks: { skin: ['light', 'tan', 'medium'][k % 3], hair: keeper ? 'beard' : 'short', hairColour: '#5a3a22' }, outfit: { id: 'civilian', cloth, mix: 1 }, kitGiven: true, kit: CREW_KIT, loadout: 'unarmed', mass: 75, kitKg: 0, local: true,
+          health: 100, name, looks: { skin: ['light', 'tan', 'medium'][k % 3], hair: keeper ? 'beard' : 'short', hairColour: '#5a3a22' }, outfit: { id: 'civilian', cloth, mix: 1 }, kitGiven: true, kit: CREW_KIT, loadout: 'unarmed', mass: 75, kitKg: 0, local: true, careful: true,
         };
         w.enemies.push(e);
         const L = { e, tavern: T, keeper, k: w.voyageLocals.length };
