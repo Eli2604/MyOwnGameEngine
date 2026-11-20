@@ -8,6 +8,7 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
+import { GroundFogPass } from './weatherZones.js';
 
 /**
  * The frame's post-processing (render/view.js; Graphics › Quality, render/quality.js):
@@ -19,7 +20,13 @@ import { Pass } from 'three/addons/postprocessing/Pass.js';
  *   ao        GTAO: the light that reaches a crevice, a corner, under the eaves is less. From the
  *             scene's own depth (the target's depth texture; the normals from it): the scene is
  *             not drawn a second time for its normals, which doubled the frame's draw calls
- *   bloom     what is brighter than white bleeds light round it (UnrealBloom, from the HDR)
+ *   fog       the weather zones' fog banks as a volume (render/weatherZones.js GroundFogPass):
+ *             from the scene's depth; on only while a zone has fog
+ *   bloom     what is brighter than white bleeds light round it (UnrealBloom, from the HDR): only
+ *             the part over its threshold (a soft knee), each pixel's share clamped (BLOOM_CLAMP),
+ *             so a patch of fire glows and a few very hot pixels, or a wall lit just over white,
+ *             do not flood the frame (three's own pass let a pixel's whole colour through once it
+ *             was over the threshold)
  *   output    tone mapping (the renderer's: ACES filmic) and sRGB
  *   grade     a gentle grade: contrast, saturation, warm lights against cool shadows, a vignette
  *   aa        SMAA or FXAA (the canvas's own multisampling does not reach into the targets)
@@ -63,7 +70,12 @@ export class PostFX {
     composer.addPass(ao);
     this.overlayLate = new OverlayPass(this, true);
     composer.addPass(this.overlayLate);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.32, 0.55, 1.05);
+    this.groundFog = new GroundFogPass();
+    // (its depth: the scene's; after the ambient occlusion the target holds none: the one that pass read this frame)
+    this.groundFog.depthOf = () => (this.ao.enabled ? this.ao.depthTexture : null);
+    composer.addPass(this.groundFog);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.45, 0.5, 1.0);
+    softBloom(this.bloom);
     composer.addPass(this.bloom);
     composer.addPass(new OutputPass());
     this.grade = new ShaderPass(GRADE);
@@ -101,6 +113,32 @@ export class PostFX {
   render() {
     this.composer.render();
   }
+}
+
+/** The most a pixel gives the bloom (its luminance over the threshold, linear HDR). */
+export const BLOOM_CLAMP = 4;
+
+/** The bloom's bright pass: what is over the threshold (soft knee), clamped. */
+function softBloom(bloom) {
+  const U = bloom.highPassUniforms;
+  U.uClamp = { value: BLOOM_CLAMP };
+  U.uKnee = { value: 0.5 };
+  const m = bloom.materialHighPassFilter;
+  m.fragmentShader = /* glsl */ `
+uniform sampler2D tDiffuse;
+uniform float luminosityThreshold, uClamp, uKnee;
+varying vec2 vUv;
+void main() {
+  vec3 c = texture2D(tDiffuse, vUv).rgb;
+  float v = luminance(c);
+  float t = luminosityThreshold, k = max(uKnee * t, 1e-4);
+  float soft = clamp(v - t + k, 0.0, 2.0 * k);
+  soft = soft * soft / (4.0 * k);
+  float over = max(soft, v - t);
+  c *= min(over, uClamp) / max(v, 1e-4);
+  gl_FragColor = vec4(c, 1.0);
+}`;
+  m.needsUpdate = true;
 }
 
 /** The view's overlay scene (flames, sparks, spray) drawn into the frame being built. */

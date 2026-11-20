@@ -20,15 +20,17 @@
  *   lodNear    metres within which the world's surface is meshed at full resolution
  *   meshMs     ms a frame for meshing what changed (render/worldSurface.js)
  *   fog        aerial perspective: the least fog density outdoors (per metre, exp²)
+ *   fogSteps   the weather zones' fog banks as a volume: steps along each ray (render/weatherZones.js)
+ *   roundBark  the trunks close by drawn round (16 sides, else 8: render/trees.js)
  */
 export const QUALITY_LEVELS = ['ultra', 'high', 'medium', 'low', 'lowest'];
 
 export const QUALITY_PRESETS = {
-  ultra: { scale: 1, shadows: true, shadowMap: 4096, softness: 2.5, ao: true, aoSamples: 16, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1.2, tex: 512, hex: true, tri: true, macro: true, lodNear: 90, meshMs: 8, fog: 0.0011 },
-  high: { scale: 1, shadows: true, shadowMap: 2048, softness: 2, ao: true, aoSamples: 8, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1, tex: 512, hex: true, tri: true, macro: true, lodNear: 60, meshMs: 6, fog: 0.0011 },
-  medium: { scale: 0.75, shadows: true, shadowMap: 2048, softness: 1.5, ao: false, aoSamples: 8, bloom: true, aa: 'fxaa', grade: true, post: true, ibl: true, grass: 0.55, tex: 512, hex: false, tri: true, macro: true, lodNear: 40, meshMs: 5, fog: 0.0009 },
-  low: { scale: 0.5, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'fxaa', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 25, meshMs: 4, fog: 0 },
-  lowest: { scale: 0.35, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'none', grade: false, post: false, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 15, meshMs: 3, fog: 0 },
+  ultra: { scale: 1, shadows: true, shadowMap: 4096, softness: 2.5, ao: true, aoSamples: 16, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1.2, tex: 512, hex: true, tri: true, macro: true, lodNear: 90, meshMs: 8, fog: 0.0011, fogSteps: 16, roundBark: true },
+  high: { scale: 1, shadows: true, shadowMap: 2048, softness: 2, ao: true, aoSamples: 8, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1, tex: 512, hex: true, tri: true, macro: true, lodNear: 60, meshMs: 6, fog: 0.0011, fogSteps: 12, roundBark: true },
+  medium: { scale: 0.75, shadows: true, shadowMap: 2048, softness: 1.5, ao: false, aoSamples: 8, bloom: true, aa: 'fxaa', grade: true, post: true, ibl: true, grass: 0.55, tex: 512, hex: false, tri: true, macro: true, lodNear: 40, meshMs: 5, fog: 0.0009, fogSteps: 10, roundBark: true },
+  low: { scale: 0.5, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'fxaa', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 25, meshMs: 4, fog: 0, fogSteps: 6, roundBark: false },
+  lowest: { scale: 0.35, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'none', grade: false, post: false, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 15, meshMs: 3, fog: 0, fogSteps: 4, roundBark: false },
 };
 
 /** The preset of a level (0 ultra .. 4 lowest), clamped. */
