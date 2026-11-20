@@ -73,6 +73,7 @@ export class Frigate {
     this.level = level;
     this.hold = hold;
     this.tow = null; // { at: ship-frame point, F: world force (N) }: her boats towing, a warp
+    this.loads = []; // [{ at: ship-frame point, F: world force (N) }]: the water she has taken in (src/ship/shipDamage.js)
     this.near = true;
     this.cost = { sails: 0, hull: 0, rest: 0, total: 0 };
     this.state = {};
@@ -338,6 +339,11 @@ export class Frigate {
     const sF = this._sF.fill(0), sM = this._sM.fill(0);
     for (const s of Object.values(this.sails)) {
       stepSail(s, this.rig, dt, wind, g, this.t, this.near);
+      // (shot through: a torn sail draws less, src/ship/shipDamage.js)
+      if (s.torn > 0) {
+        const keep = Math.max(0, 1 - s.torn);
+        for (let k = 0; k < 3; k++) (s.F[k] *= keep), (s.M[k] *= keep);
+      }
       for (let k = 0; k < 3; k++) {
         sF[k] += s.F[k];
         sM[k] += s.M[k];
@@ -369,6 +375,7 @@ export class Frigate {
       // the wind on her hull and rig (furled sails, spars, rigging)
       // a tow (her boats, a warp): a force at a point of her
       if (this.tow) addAt(body, this.H, this.tow.at, this.tow.F, F, T);
+      for (const ld of this.loads) addAt(body, this.H, ld.at, ld.F, F, T);
       const pw = [Wd.x, Wd.y, 0];
       const va = this.apparent(pw);
       const half = 0.5 * RHO_AIR * Wd.cd;
@@ -497,6 +504,8 @@ export class Frigate {
     const toward = (v, t, r) => (Math.abs(t - v) <= r * dt ? t : v + Math.sign(t - v) * r * dt);
     for (const Y of Object.values(this.yards)) Y.brace = toward(Y.brace, Y.braceTarget, Y.braceRate);
     for (const s of Object.values(this.sails)) {
+      // (its mast or yard shot away: gone over the side, it cannot be set)
+      if (s.lost) s.setTarget = 0;
       s.set = toward(s.set, s.setTarget, s.setRate);
       s.hoist = toward(s.hoist, s.hoistTarget, s.hoistRate);
       s.ease = toward(s.ease, s.easeTarget, s.easeRate);

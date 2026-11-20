@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { lod } from './lod.js';
+import { NATIONS } from '../ship/nations.js';
 import { VillageDrawing, villageMaterial, PALETTE } from './villageDrawing.js';
 import { clean, box, beam, rod, lathe, hoop, ring, lump, merge, rng } from './villageKit.js';
 import { buildFrigateHull, gridGeo } from './frigateHull.js';
@@ -1157,13 +1158,17 @@ export class FrigateDrawing {
     const L = this.L;
     const peak = L.spars.gaff.b;
     const flags = [];
-    const add = (anchor, w, hgt, nu, nv, colour) => {
+    const add = (anchor, w, hgt, nu, nv, colour, kind) => {
       const start = flags.reduce((a, f) => a + f.nu * f.nv, 0);
-      flags.push({ anchor, w, h: hgt, nu, nv, colour, start });
+      flags.push({ anchor, w, h: hgt, nu, nv, colour, start, kind });
     };
-    add([peak[0] - 0.1, peak[1] - 0.15, 0], 3.6, 2.4, 10, 7, (v) => (v < 0.25 || v > 0.75 ? [0.7, 0.1, 0.08] : [0.95, 0.75, 0.15]));
+    // (her flag's: src/ship/nations.js; the colour at (u along it from the hoist, v down it))
+    const N = NATIONS[this.pr.params?.nation ?? 'spain'] ?? NATIONS.spain;
+    const flagAt = (fn) => (v, u) => fn(u, v);
+    add([peak[0] - 0.1, peak[1] - 0.15, 0], 3.6, 2.4, 10, 7, flagAt(N.ensign), 'ensign');
     const mm = L.masts.find((m) => m.id === 'main');
-    add([mm.x - 0.15, mm.parts[2].b[1] - 0.25, 0], 9, 0.4, 16, 3, (v) => (v < 0.5 ? [0.7, 0.1, 0.08] : [0.95, 0.75, 0.15]));
+    add([mm.x - 0.15, mm.parts[2].b[1] - 0.25, 0], 9, 0.4, 16, 3, flagAt(N.pennant), 'pennant');
+    this.flagHoist = 1;
     let n = 0;
     for (const f of flags) n += f.nu * f.nv;
     const P = new Float32Array(n * 3), C = new Float32Array(n * 3), idx = [];
@@ -1171,7 +1176,7 @@ export class FrigateDrawing {
       for (let j = 0; j < f.nv; j++)
         for (let i = 0; i < f.nu; i++) {
           const k = f.start + j * f.nu + i;
-          C.set(f.colour(j / (f.nv - 1)), k * 3);
+          C.set(f.colour(j / (f.nv - 1), i / (f.nu - 1)), k * 3);
         }
       for (let j = 0; j < f.nv - 1; j++)
         for (let i = 0; i < f.nu - 1; i++) {
@@ -1201,6 +1206,8 @@ export class FrigateDrawing {
     const l = Math.hypot(dx, dz) || 1;
     const ux = dx / l, uz = dz / l;
     for (const f of this.flags) {
+      // (struck: hauled down, the ensign to the taffrail, the colours down the mast: flagHoist 1 → 0)
+      const down = (1 - (this.flagHoist ?? 1)) * (f.kind === 'pennant' ? f.anchor[1] - 9 : f.anchor[1] - 8.5);
       for (let j = 0; j < f.nv; j++)
         for (let i = 0; i < f.nu; i++) {
           const u = i / (f.nu - 1);
@@ -1209,7 +1216,7 @@ export class FrigateDrawing {
           const a = u * f.w;
           const wave = Math.sin(u * 7 - t * 6 + v) * 0.09 * f.w * u * 0.35;
           P[k] = f.anchor[0] + ux * a - uz * wave;
-          P[k + 1] = f.anchor[1] - v * f.h - u * u * 0.12 * f.w * 0.3;
+          P[k + 1] = f.anchor[1] - down - v * f.h - u * u * 0.12 * f.w * 0.3;
           P[k + 2] = f.anchor[2] + uz * a + ux * wave;
         }
     }

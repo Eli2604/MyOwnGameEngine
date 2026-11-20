@@ -722,6 +722,8 @@ function runMan(crew, m, dt) {
   if (m.hurt) {
     m.hurt.t += dt;
     m.pose = { kind: 'down', clip: 'woundedDown', u: Math.min(1, m.hurt.t / 2), standIn: { down: true } };
+    // (badly hurt or killed, src/ship/shipDamage.js: he stays down)
+    if (m.hurt.lasting) return;
     if (m.hurt.t < CREW.hurtFor) return;
     m.hurt = null;
   }
@@ -2000,7 +2002,8 @@ class GunCrew {
   /** The quoin: level with the sea (her heel taken out), a touch up. */
   elevation() {
     const heel = this.ship.state.heel ?? 0;
-    return 0.015 + heel * this.s;
+    // (laid for the range the captain gives, src/ship/battle.js; else level with the sea)
+    return (this.crew.laying ?? 0.015) + heel * this.s;
   }
   act(name, ...args) {
     const r = this.ship[name](this.gun, ...args);

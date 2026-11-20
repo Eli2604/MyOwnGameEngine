@@ -127,7 +127,7 @@ export function crewHands(crew) {
 }
 
 export class Pilot {
-  constructor(ship, { route, anchorAt, anchor = 'bower.starboard', ride = 0, scope = 30, on = {}, crew = null, letGo = false }) {
+  constructor(ship, { route, anchorAt, anchor = 'bower.starboard', ride = 0, scope = 30, on = {}, crew = null, letGo = false, phase = null }) {
     this.ship = ship;
     this.hands = crew ? crewHands(crew) : shipHands(ship);
     this.crew = crew;
@@ -141,7 +141,8 @@ export class Pilot {
     this.t = 0;
     this.tPhase = 0;
     const a = ship.anchors[anchor];
-    this.phase = a.state === 'stowed' ? (letGo ? 'letGo' : 'makeSail') : 'riding';
+    // (phase: 'sail' for a ship already under sail at sea: src/ship/battle.js, a cruise)
+    this.phase = phase ?? (a.state === 'stowed' ? (letGo ? 'letGo' : 'makeSail') : 'riding');
     this.log = [];
   }
 
@@ -255,6 +256,9 @@ export class Pilot {
         break;
       }
       case 'sail': {
+        // (no course: the helm left as it is; past the last mark with nowhere to anchor: on for it)
+        if (!this.route.length) break;
+        if (this.mark >= this.route.length) this.mark = this.route.length - 1;
         const m = this.route[this.mark];
         const p = s.state.position;
         // (caught aback, making sternway: cast her again)
@@ -272,8 +276,12 @@ export class Pilot {
           this.lastAc = null;
           this.mark++;
           if (this.mark >= this.route.length) {
-            this.go('home');
-            break;
+            if (!this.anchorAt) {
+              this.mark = this.route.length - 1;
+            } else {
+              this.go('home');
+              break;
+            }
           }
         }
         // the course for the mark; to windward of her, close-hauled on the tack she is on (no closer

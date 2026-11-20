@@ -9,6 +9,8 @@ import { emitSound } from '../ai/perception.js';
 import { deckBoxes } from './frigateDecks.js';
 import { Pilot } from './frigatePilot.js';
 import { shipToWorld } from './hullDynamics.js';
+import { hullStruck } from './shipDamage.js';
+import { stepBattle, shotThroughRigs } from './battle.js';
 
 /**
  * The frigate in the simulation's world (src/ship/frigateSim.js): every 'frigate' prop
@@ -71,6 +73,10 @@ export function stepFrigates(sim, dt) {
     if (F.riders) moveRiders(F);
     if (F.mode === 'warping') warp(sim, F);
     if (F.demo) stepDemo(sim, F, dt);
+    else if (F.voyage && !F.struck) F.voyage.step(dt);
+    // the sea battle: her lookout, her captain, her damage (src/ship/battle.js, src/ship/shipDamage.js)
+    shotThroughRigs(sim, F);
+    stepBattle(sim, F, dt);
     for (const e of ship.fx) {
       if (e.id <= F.seen) continue;
       if (e.kind === 'muzzle') {
@@ -98,13 +104,26 @@ export function addFrigate(sim, pr, opts = {}) {
   F.floor = (x, z) => floorAt(w, x, z, F.level, F.owner);
   F.hooks = worldHooks(sim, F);
   pr.ship = ship;
-  // her crew (src/ship/crew.js), and the scene's routine for them unless the prop says not
+  // her flag (src/ship/nations.js: ships of different flags fight when they meet, src/ship/battle.js)
   const cp = pr.params ?? {};
+  F.nation = opts.nation ?? cp.nation ?? 'spain';
+  // (a ship at sea, no voxels of hers: under way from the start; the scene's routine not hers)
+  const atSea = cp.hull === false || opts.atSea;
+  // her crew (src/ship/crew.js), and the scene's routine for them unless the prop says not
   if (opts.crew !== false && cp.crew !== 0) {
     F.crew = new Crew(ship, { size: opts.crew ?? cp.crew ?? 50, seed: (pr.seed ?? 7) | 0 || 7, pace: cp.gunPace ?? 1 });
     // (the crew's routine waits while the sailing master has her: sailDemo, F.demo)
     F.demoOpts = { seaward: seaward(F, ship), anchor: 'bower.starboard', paused: () => !!F.demo || F.mode !== 'berth' };
-    if ((opts.crewDemo ?? cp.crewDemo) !== false) F.crewDemo = F.crew.order('demo', null, F.demoOpts);
+    if ((opts.crewDemo ?? cp.crewDemo) !== false && !atSea) F.crewDemo = F.crew.order('demo', null, F.demoOpts);
+  }
+  if (atSea) {
+    getUnderWay(sim, F);
+    // cruising: on a course (degrees, as the wind's: where she goes to) until she meets someone
+    const c = opts.cruise ?? cp.cruise ?? -1;
+    if (c >= 0) {
+      const a = (c * Math.PI) / 180;
+      F.voyage = new Pilot(ship, { route: [[pr.p[0] + Math.cos(a) * 20000, pr.p[2] + Math.sin(a) * 20000]], anchorAt: null, crew: F.crew, phase: 'sail' });
+    }
   }
   // (the app's way to start the sailing master's turn round the bay: ui/frigateOrders.js)
   F.startDemo = (o) => sailDemo(sim, F, o);
@@ -176,6 +195,7 @@ export function worldHooks(sim, F) {
     const d = ball.v.map((x) => x / (sp || 1));
     let E = 0.5 * ball.m * sp * sp;
     const E0 = E;
+    const ownerHit = w.owner[H.i];
     const h = w.h;
     const step = h / 3;
     let broke = 0;
@@ -221,6 +241,13 @@ export function worldHooks(sim, F) {
       w.listDirty = true;
     }
     impactRec(w, { p: H.p, n: H.n, kind: 'apfsds', mat, id: ball.from, ground: GROUND.has(mat) });
+    // (a ship at her berth struck in her voxels: her hull, holes, splinters: src/ship/shipDamage.js)
+    const G = (w.frigates ?? []).find((q) => q !== F && q.mode === 'berth' && q.owner === ownerHit);
+    if (G) {
+      const q = G.ship.toShip(H.p);
+      const a = G.ship.toShip([H.p[0] + d[0], H.p[1] + d[1], H.p[2] + d[2]]);
+      hullStruck(sim, G, q, [a[0] - q[0], a[1] - q[1], a[2] - q[2]], E0 - E);
+    }
     emitSound(w, { pos: H.p, loudness_dB: 120, kind: 'impact' });
     return { through: false, broke, mat };
   };
@@ -568,7 +595,20 @@ export function strikeUnderWay(sim, F, ball, H) {
     S.gone[j] = 1;
     broke++;
   }
+  // (a ship with no voxels of her own, at sea from the start: her sides as ~0.45 m of oak each,
+  // the way in and, if it gets across her, the way out)
+  if (!S?.idx?.length) {
+    const shell = breakEnergy(MATERIALS[MAT.oak]) * 0.45;
+    E = Math.max(0, E - shell);
+    if (out) E = Math.max(0, E - shell);
+    if (E <= 0) out = false;
+  }
   const keep = out ? Math.sqrt(Math.max(0, E / E0)) : 0;
+  // what it did to her: her hull, the sea through it, the splinters among her men (src/ship/shipDamage.js)
+  {
+    const L = Math.hypot(dq[0], dq[1], dq[2]) || 1;
+    hullStruck(sim, F, H.q, dq.map((v) => v / L), E0 - E * (out ? 1 : 0));
+  }
   // the blow: the momentum it lost, on her at the strike
   const J = (1 - keep) * ball.m * sp;
   s.impulse(H.p, [dW[0] * J, dW[1] * J, dW[2] * J]);

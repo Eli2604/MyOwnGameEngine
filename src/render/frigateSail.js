@@ -46,6 +46,12 @@ export function driveFrigate(d, dt) {
       d.hull.bind();
     }
   }
+  // her colours: hauled down when she strikes (src/ship/battle.js)
+  {
+    const want = F.struck ? 0 : 1;
+    const h = d.flagHoist ?? 1;
+    if (h !== want) d.flagHoist = Math.abs(want - h) < 0.12 * dt ? want : h + Math.sign(want - h) * 0.12 * dt;
+  }
   const S = (d._drive ??= { lines: 0, sails: 0, yards: {}, seen: 0, t: 0, furled: {} });
   S.t += dt;
   // her pose
