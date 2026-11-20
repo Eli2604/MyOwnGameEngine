@@ -5,6 +5,7 @@ import { F_FALLING, F_HIDDEN, TMAX_STEP } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { buildHouse } from './villageHouse.js';
 import { buildProp } from './villageProps.js';
+import { buildDocks } from './docks.js';
 
 /**
  * The harbour village's buildings and props drawn as modelled meshes over their voxels
@@ -33,7 +34,7 @@ import { buildProp } from './villageProps.js';
 export const VILLAGE_LOD = [[95, 70], [10, 7]];
 
 /** The models by kind. */
-export const VILLAGE_KINDS = { house: (p) => buildHouse(p, p.seed), ...Object.fromEntries(['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'landing', 'cobbles'].map((k) => [k, (p, ctx) => buildProp(k, p, ctx)])) };
+export const VILLAGE_KINDS = { house: (p) => buildHouse(p, p.seed), ...Object.fromEntries(['barrel', 'crate', 'cart', 'well', 'fence', 'woodpile', 'sacks', 'lantern', 'stall', 'forge', 'landing', 'cobbles'].map((k) => [k, (p, ctx) => buildProp(k, p, ctx)])), docks: (p, ctx) => buildDocks(p, ctx) };
 
 /** The palette: a key of the parts -> the library's material and options. */
 export const PALETTE = {

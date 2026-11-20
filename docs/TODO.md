@@ -105,6 +105,21 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   lookout saw), no squadrons; the captain does not wait for the roll or aim at the rig (dismasting
   shot); a ship at her berth fights only with her guns (no spring on her cable to turn her); not
   yet seen in the browser (no capture: the machine's memory and the shared browser).
+- The docks and the shipyard (models/docks.js, src/ship/shipyard.js,
+  [world-and-places.md](engine/world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world),
+  [vehicles.md](engine/vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs),
+  [PLAN3 phase BJ](plans/PLAN3.md#phase-bj--the-docks-and-the-shipyard)): not yet seen in the
+  browser; the shipwrights and the captain are the yard's own figures on its ways (straight
+  lines between a few points, through one another and through you; not the voxel walkers, not hurt
+  by fire or shot); a repair mends her damage state, not her voxels (holes shot in her at her berth
+  stay; torn sails and lost masts were never drawn); the captain's talk with the master is events
+  and data only (no speech on the screen, the player cannot join it); the brow's and its steps'
+  voxels stay in the air when she sails (their drawing goes); her own boat lies in the 2.4 m
+  between her side and the quay; one ship in hand at a time; only frigates (open boats have no
+  such damage); no order yet that brings a ship in to the quay by herself (a director anchors her
+  within 220 m, or warps the Spaniard home); the far stand-in figure shows the apron and the
+  coats as colours only; the hull on the stocks never gets further; from the village the docks
+  are the frigate's place's stand-in; the place costs 51 ms a step in node (33 ms before the quay).
 - The frigate's crew (src/ship/crew.js, render/frigateCrew.js,
   [vehicles.md](engine/vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)):
   - no sound of the capstan's pawls, a chanty or the fiddle;

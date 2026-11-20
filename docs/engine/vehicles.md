@@ -8,7 +8,7 @@ the railway's trains (their timetable, dynamics, signals, the level crossing, pe
 and riding, you aboard and in the cab, from one place into the next), the frigate (an
 18th-century Spanish frigate: her layout, model and drawing; under sail: her sails, rigging, hull,
 anchors and guns, the sailing master; her crew and their orders; the sea battle between ships of
-different flags), and how the vehicles run on the
+different flags; the shipyard whose shipwrights mend a damaged ship), and how the vehicles run on the
 rigid-body engine. The railway's line, stations and train as built (the scenery, the walk bodies)
 are in [The world](world-and-places.md#the-railway-the-port-city-to-eastgate). Boats and ships
 afloat (their stability, the water aboard) are in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#floating-archimedes-boats-the-carrier).
@@ -663,14 +663,17 @@ moving platform, at the controls in the cab, and the world changing place with t
 
 ## The frigate (src/ship/frigateLayout.js, models/frigate.js, render/frigate.js)
 
-A Spanish frigate of the 1780s, after the Fregata Siglo XVIII replica, at anchor in the Fantasy
-world (`?scenario=frigate`; place `frigate`, its label *Frigate (at anchor)*): 46.2 m on deck,
+A Spanish frigate of the 1780s, after the Fregata Siglo XVIII replica, at the docks of the Fantasy
+world (`?scenario=frigate`; place `frigate`, its label *Frigate (at the docks)*): 46.2 m on deck,
 11.5 m in the beam, 5.35 m draft; 26 eighteen-pounders on the gun deck under the upper deck, ten
 eight-pounders on the quarterdeck and forecastle; three masts with tops, topmasts, topgallants
 and their yards; square sails on the fore and the main (course, topsail, topgallant) and a
 mizzen topsail, a spanker on the mizzen, three jibs and three staysails. She rides head to the
 east in the deep bay south-west of the village (8.7 m of water under her at the shallowest, to
-17 m), sheltered by the village's coast to the north and the great forest's to the south-east.
+17 m), sheltered by the village's coast to the north and the great forest's to the south-east,
+her starboard side to the stone quay of the docks, a brow from the quay up to her entry port (the
+road from the village square comes down to it; [the docks](world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world),
+[the shipyard](#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs)).
 A boat at the village's landing stage (*Boat: out to the frigate at anchor*, E) rows you out: you
 come up her starboard side at the entry port onto the gangway; E there takes you down into her
 boat and ashore. Her own boat lies alongside at the foot of the entry steps, her launch on the
@@ -1370,6 +1373,82 @@ sail is furled), no fire from the guns' wads; a fight is between two ships (each
 fights the first enemy her lookout saw); the men down are not drawn as ragdolls (they lie as the
 crew's wounded pose); the launch stays drawn on her booms while it is in the water; boarders cross
 by being placed on his deck.
+
+## The shipyard: a damaged ship mended (src/ship/shipyard.js)
+
+At the docks where the frigate lies ([the docks](world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world):
+models/docks.js, its 'shipyard' prop) a **master shipwright and eight shipwrights** work on the
+hull on the stocks: one dresses a timber with the adze, two caulk and drive treenails at her
+planking (mallet and iron), a pair saw a log over the sawpit (the top sawyer on the log, the pitman
+under it, the blade going up and down between their hands), one planes at the workshop's bench,
+one stirs the pitch, one tends the steam box; now and then a man walks to the timber stack and
+back. They wear a working outfit (the seaman's shirt and breeches under a **leather apron**, a
+knitted cap or a tarred hat; the master a plain coat). A ship's **captain** (a blue coat with gold
+facings, a cocked hat) stands on the quay at the foot of her brow with his papers in his hand
+while she is sound; in a fight, or away from the quay, he is aboard.
+
+**When a damaged ship lies at the quay** (`damageState`: anything of it; not in a fight, struck or
+abandoned) the yard takes her in hand by itself after 4 s, or a director orders it:
+
+```js
+const yard = sim.world.shipyard;          // (the first of sim.world.shipyards)
+const job = yard.repair(ship, { pace });  // ship: F, its Frigate or its prop → { state, tasks, talk, log, eta } or { ok: false, reason }
+yard.jobOf(ship); yard.docked(ship); yard.damaged(ship); yard.needs(ship); yard.summary();
+yard.spots;                               // the place's frame: captain, master, guest, browFoot, browTop, gate, berth, stairs, slip, camera
+```
+
+1. **`report`**: her captain leaves her (along her gangway to the entry port, over the rail and
+   down the brow) and walks up the yard to the master shipwright.
+2. **`talk`**: five lines between them, 3.4 s each, said as world events (`type: 'shipyard'`,
+   *The captain: …*) and kept on the job (`job.talk.lines`, and `job.talk.conversation`: the same
+   as a conversation of the dialogue system, story/dialogue.js). What he says is what she needs
+   (*"3 shot holes at the waterline, 63 tons of water in the well, the mizzen mast gone by the
+   board…"*); the master names his time (`job.eta`).
+3. **`muster`**: the gang takes its tools from the workshop, every other man a plank (or a roll
+   of canvas) from the stack on his shoulder, one brings the hand cart down to the quay with
+   planks, oakum, a pitch kettle and canvas; the master and the captain go to the brow's foot.
+4. **`work`**: aboard, each task as fast as the men at it, calling `repair(ship, part, amount)`
+   (src/ship/shipDamage.js) as they get on, so `damageState` comes back bit by bit:
+
+   | damage | what they do | rate (pace 1) |
+   |---|---|---|
+   | shot holes | a stage slung over the side they are on (both sides: two), two men on it with mallet and iron | a hole plugged and planked every 26 s (`repair(ship, 'holes', 1)`) |
+   | water | four men at the pumps' brakes in the waist | 0.5 m³/s, more when she is deep (dry within ~200 s) |
+   | a mast gone | four at the falls: the sheers raised over its step (16 s), the new spar swayed up from the quay and stepped (70 s) | `repair(ship, 'masts', id)` when it is in |
+   | sails | three hauling new canvas aloft | a whole new suit in 110 s (`'sails'`, a little each step) |
+   | lines | two splicing at the pin rails | a line every 4.5 s a man |
+   | hull | caulking and paying with tar from the stages, once the holes are stopped | 0.45 % of her soundness a man a second |
+   | a mast struck | two fishing it (last: it also rights the sails on it) | 22 s |
+
+   The gang of eight is shared out by need (holes first, then the pumps, a mast, the lines, the
+   hull, the sails); a task with nobody at it does not move.
+5. **`return`**, **`done`**: sound again (hull 1, no holes, dry, sails whole, masts standing, no
+   line parted), the gang goes back down the brow to the workshop and their stations, the cart
+   home; her captain goes aboard to his quarterdeck: `F.repaired` (the world's time), an event
+   *"… is repaired: her captain is aboard, she may sail"*.
+
+A battered frigate (three holes, 60 m³ of water, a mast gone and one struck, torn sails, five
+lines, her hull at 55 %) takes ~5 minutes at pace 4 (the walking is not paced).
+**Any frigate**: one alongside the quay is boarded by the brow; one lying still (anchored or held)
+within 220 m is served by the **yard's launch** from the boat steps (the captain comes ashore in
+it, the gang rows out eight at a time and climbs her side). One job at a time. A ship that gets
+under way or is attacked breaks the work off (the men go back; put ashore if she left with them).
+
+How it is made: a dozen men, each a plan of steps (walk along a few points of the yard's ways or of
+her decks, src/ship/crew.js `crewNav`; act with a pose until the task is done), kept in the yard's
+frame, a man aboard in the ship's and put into the yard's each step (she moves at her moorings).
+Drawn by render/shipyardDrawing.js with the crew's drawing (render/frigateCrew.js: the full figure
+near the camera, the instanced stand-in farther off) and their tools (adze, mallet, iron, pit saw,
+plane, tar brush, the pump's brake, plank, canvas, papers).
+
+**Cost** (node): the yard at rest 0.05 ms a step, in a repair 0.1–0.15 ms (max ~1 ms when a
+task is planned).
+
+What is not done: the men walk the yard's ways in straight lines and through one another (they
+are not the voxel walkers); what the repair mends is her damage state: shot holes in her voxels at
+her berth are not filled again, and torn sails and lost masts were never drawn; the talk is not
+shown on the screen (events only); only frigates (the open boats have no damage of this kind);
+nothing is paid; not yet seen in the browser. test/shipyard.test.js.
 
 
 ## Vehicles on the rigid-body engine

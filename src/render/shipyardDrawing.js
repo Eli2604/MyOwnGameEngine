@@ -1,0 +1,154 @@
+import * as THREE from 'three';
+import { VillageDrawing } from './villageDrawing.js';
+import { CrewDrawing } from './frigateCrew.js';
+import { buildDockPiece } from './docks.js';
+
+/**
+ * The shipyard's people and what comes and goes with a ship (src/ship/shipyard.js: the 'shipyard'
+ * prop's yard, made by the simulation's first step), in the yard's frame (the group is placed at
+ * the prop, as the docks' own drawing beside it: render/docks.js through render/villageDrawing.js):
+ *
+ *  - the master, the shipwrights and the captains: drawn as the frigate's crew is
+ *    (render/frigateCrew.js CrewDrawing: the full figure near the camera in his outfit — a leather
+ *    apron, the master's and the captain's coats, the captain's cocked hat — the instanced stand-in
+ *    farther off), with what they hold (adze, mallet and iron, saw, plane, tar brush, the pump's
+ *    brake, a plank or canvas on the shoulder, the captain's papers);
+ *  - with a ship alongside: the brow up to her entry port, her hawsers to the bollards;
+ *  - a repair's: the stages slung over her side, the sheers on her deck and the new mast swayed
+ *    up from the quay, the hand cart with its load;
+ *  - the yard's launch (out to a ship lying off).
+ *
+ * Each piece is a small merged model (render/docks.js buildDockPiece), placed each frame from the
+ * yard's state; a ship's pieces from her frame through the yard's (she moves at her moorings).
+ */
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _Y = new THREE.Vector3(0, 1, 0);
+const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+const MOORINGS = [
+  { ship: [19.6, 5.7, -3.5], bollard: 7 },
+  { ship: [12, 5.9, -4.95], bollard: 4 },
+  { ship: [-12, 5.9, -4.95], bollard: 3 },
+  { ship: [-20.6, 6.2, -3.3], bollard: 0 },
+];
+
+export class ShipyardDrawing {
+  constructor(pr, world) {
+    this.pr = pr;
+    this.world = world;
+    this.group = new THREE.Group();
+    this.group.name = 'shipyard';
+    this.pieces = {};
+    this.time = 0;
+    this.stats = { drawCalls: 0, tris: 0 };
+    this.checkT = 0;
+    this.alongside = null;
+  }
+
+  /** A piece's drawing (made when first wanted; kept, shown and hidden). */
+  piece(key, kind, params = {}) {
+    let P = this.pieces[key];
+    if (!P) {
+      const d = new VillageDrawing({ kind: `docks:${kind}`, params, p: [0, 0, 0] }, null, buildDockPiece(kind, params));
+      for (const m of d.meshes) {
+        m.castShadow = !m.userData.detail;
+        m.receiveShadow = true;
+        m.frustumCulled = kind !== 'line';
+      }
+      P = this.pieces[key] = { d, g: d.group };
+      this.group.add(d.group);
+      this.stats.drawCalls += d.stats.drawCalls;
+      this.stats.tris += d.stats.tris;
+    }
+    P.g.visible = true;
+    P.used = true;
+    return P.g;
+  }
+
+  update(dt = 0) {
+    const Y = this.pr.yard;
+    if (!Y) return;
+    this.time += dt;
+    if (!this.crew) this.crew = new CrewDrawing({ group: this.group, world: this.world, level: 0 }, { crew: Y }, { orders: false, name: 'shipyard:men' });
+    this.crew.update(dt);
+    for (const P of Object.values(this.pieces)) P.used = false;
+    const Lo = Y.Lo;
+    // the ship alongside (looked for twice a second)
+    this.checkT -= dt;
+    if (this.checkT <= 0) {
+      this.checkT = 0.5;
+      this.alongside = (this.world?.frigates ?? []).find((F) => Y.access(F) === 'brow') ?? null;
+    }
+    const A = this.alongside;
+    if (A) {
+      this.piece('brow', 'brow', { a: Lo.brow.foot, b: Lo.brow.top, width: Lo.brow.width, steps: Lo.brow.steps, deck: Lo.brow.deck, trestle: this.browAtEdge(Lo), ground: Lo.level });
+      MOORINGS.forEach((M, k) => {
+        const b = Lo.bollards[M.bollard];
+        this.rope(`moor${k}`, [b[0], Lo.level + 0.45, b[1]], Y.fromShip(A, M.ship), 0.03);
+      });
+    }
+    // a repair's pieces
+    for (const J of Y.jobs) {
+      const F = J.F;
+      const yaw = F.ship.body.yaw - Y.heading;
+      J.stages.forEach((st, k) => {
+        if (!st.rigged) return;
+        const g = this.piece(`stage${k}`, 'stage', { len: st.len, drop: st.rail[1] + 0.9 - st.y, inboard: Math.abs(st.z) - Math.abs(st.rail[2]) - 0.35 });
+        const p = Y.fromShip(F, [st.x, st.y, st.z]);
+        g.position.set(p[0], p[1], p[2]);
+        g.rotation.set(0, yaw + (st.side > 0 ? Math.PI : 0), 0);
+      });
+      const S = J.sheers;
+      if (S) {
+        const g = this.piece('sheers', 'sheers', { h: 13 });
+        const p = Y.fromShip(F, [S.x, S.y, 0]);
+        g.position.set(p[0], p[1], p[2]);
+        // (raised from lying forward along the deck to upright, a little raked)
+        g.rotation.set(0, yaw, -(1 - smooth(S.rig)) * 1.45 - 0.06, 'YXZ');
+        const sp = this.piece('newMast', 'spar', { len: 14 });
+        const from = [Lo.cart.quay[0] + 2.5, Lo.level + 0.5, Lo.cart.quay[1] + 1.2];
+        const over = Y.fromShip(F, [S.x, S.y + 7.5, -3]);
+        const step = Y.fromShip(F, [S.x, S.y, 0]);
+        const s = smooth(S.sway);
+        const q = [0, 1, 2].map((i) => (1 - s) * (1 - s) * from[i] + 2 * s * (1 - s) * over[i] + s * s * step[i]);
+        sp.position.set(q[0], q[1], q[2]);
+        sp.rotation.set(0, yaw, smooth(Math.min(1, S.sway * 1.7)) * (Math.PI / 2), 'YXZ');
+      }
+    }
+    // the cart, the launch
+    const C = Y.cart;
+    for (const [key, load, on] of [['cartLoaded', { planks: true, canvas: true }, !!C.load], ['cart', {}, !C.load]]) {
+      if (!on) continue;
+      const g = this.piece(key, 'cart', { load });
+      g.position.set(C.p[0], C.p[1], C.p[2]);
+      g.rotation.set(0, C.yaw - Math.PI / 2, 0);
+    }
+    const B = Y.launch;
+    const lg = this.piece('launch', 'launch');
+    lg.position.set(B.p[0], -0.16 + 0.03 * Math.sin(this.time * 1.3), B.p[2]);
+    lg.rotation.set(0.02 * Math.sin(this.time * 0.9), B.yaw, 0.03 * Math.sin(this.time * 1.1));
+    for (const P of Object.values(this.pieces)) if (!P.used) P.g.visible = false;
+  }
+
+  /** Where the brow crosses the quay's edge (z 0): a trestle under it there. */
+  browAtEdge(Lo) {
+    const a = Lo.brow.foot, b = Lo.brow.top;
+    const t = (-0.35 - a[2]) / (b[2] - a[2]);
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, -0.35];
+  }
+
+  /** A rope between two points (a unit piece stretched between them). */
+  rope(key, a, b, r) {
+    const g = this.piece(key, 'line');
+    _a.set(a[0], a[1], a[2]);
+    _b.set(b[0], b[1], b[2]);
+    _d.subVectors(_b, _a);
+    const L = _d.length();
+    g.position.copy(_a);
+    g.quaternion.setFromUnitVectors(_Y, _d.normalize());
+    g.scale.set(r, Math.max(0.01, L), r);
+  }
+
+  dispose() {
+    this.crew?.dispose();
+    this.group.parent?.remove(this.group);
+  }
+}
