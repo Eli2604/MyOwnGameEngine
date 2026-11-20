@@ -39,6 +39,9 @@ From [PLAN3](plans/PLAN3.md):
   agent's work lands); the village's default camera loads the great forest; the frame time on
   integrated GPUs (being worked on).
   [PLAN3 phase AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)
+- **AW–BC, BF — the frigate and open boats, what is left**: listed under *Known shortfalls* below
+  (the frigate under way, her crew, open boats).
+  [PLAN3 phase BB](plans/PLAN3.md#phase-bb--the-frigates-crew)
 - The player's own fall from a rock still ends the climb without a ragdoll (the scene's climbers fall
   as ragdolls: ai/climbAI.js).
 - Wire cutters: a squad cutting a way through barbed wire when there is no way round (PLAN3 Y).
@@ -74,11 +77,24 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   do not come apart as objects of their own, only as its voxels' pieces); its shape is at most 64
   cells along its longest side; an OBJ's textures (.mtl maps) load after its picture is rendered.
 - The frigate under way (src/ship/frigateWorld.js): places do not follow her as they follow trains;
-  fire, damage and round shot hitting her are off while she moves; a broadside's splashes 300–560 m
-  out are recorded but not drawn; she yaws hard wearing in a beam sea (the boats tow her head round as
-  a stand-in); after rounding up with sails furled she keeps ~1 m/s of headway (0.4 m/s downwind in
-  node); seen from far off her hull rides high with the keel showing, the frozen hull drawing shows dark
-  gaps at ~280 m and her rigging sparkles.
+  fire, damage and round shot hitting her are off while she moves; she yaws hard wearing in a beam
+  sea (the boats tow her head round as a stand-in); after rounding up with sails furled she keeps
+  ~1 m/s of headway (0.4 m/s downwind in node); seen from far off her hull rides high with the keel
+  showing, the frozen hull drawing shows dark gaps at ~280 m and her rigging sparkles; nothing in the
+  app starts the sailing master's turn round the bay (`sailDemo`: no key or URL flag, only code and
+  the tests).
+- The frigate's crew (src/ship/crew.js, render/frigateCrew.js,
+  [vehicles.md](engine/vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)):
+  - the sailors still wear the soldier base mesh's sculpted ear defenders, eye protection and camo
+    neck scarf (this needs a sailor variant of the sculpted body; see *Archetypes* under PLAN1 above);
+  - the sailing master's demo (src/ship/frigatePilot.js) drives the sails and the anchor directly,
+    without the crew acting it out: its orders should go through `crew.order`;
+  - no sound of the capstan's pawls, a chanty or the fiddle;
+  - some feet twist in the capstan's gait; the long staves (sponge, rammer, linstock, handspike, the
+    bars) are placed between the hands, not parented to a hand bone;
+  - the far crew's stand-ins are crude blocks;
+  - the guns' muzzle flash and the drawn splashes of their shot (a broadside's falls 300–560 m out
+    are recorded) are not visible.
 - Open boats (src/sim/buoyancy.js): at 20 m/s the hull spray breaks ~80% of crests at full height
   (whitecaps cover ~10% at sea), each dumping 0.5–2 m³ aboard, so a launch lying beam-on goes over in
   13–65 s; the rowBoatHull floor is flat (no deadrise), so water aboard spreads with a wide free surface;
@@ -155,7 +171,8 @@ scenes still too slow to play smoothly:
 
 - Motion-captured clips and smooth blending between motions.
 - Full-body inverse kinematics: feet on uneven ground, hands on grips and oars (a driver's hands
-  on the steering wheel are done: operator/rig.js `wheelHands`).
+  on the steering wheel are done: operator/rig.js `wheelHands`; the frigate's crew's hands and feet
+  on ropes, bars, rungs and footropes too: `setIKPose`).
 - Facial animation. (Ragdolls are done: the dead, the thrown, a climber's fall; physics/ragdoll.js.)
 
 ## Audio

@@ -104,7 +104,7 @@ muzzle, where the round ended, weapon, its speed and energy (`BALLISTICS`: rifle
 
 `sim/buoyancy.js` floats a rigid hull. The hull is a shape (keel line, sheer line, the
 half-breadth at every height of every station: a box, a rowing boat with a transom and a fine
-stem, a big ship), sampled once into ~1500 cells (the carrier ~11 000), each holding the volume
+stem, a big ship), sampled once into ~1800 cells (the carrier ~11 000), each holding the volume
 of the envelope there and how much of it is the open inside of the boat. The planking's volume
 comes out at its surface × thickness × density (× a factor for frames, thwarts, gunwale): a
 4.3 m clinker boat of larch weighs ~125 kg, an aluminium one ~95 kg, GRP ~135 kg.
@@ -143,7 +143,22 @@ fills to the sea's level and no more, and one rolled onto its side pours its wat
 in its ends, over the floor: swamped, it floats level on them, awash; capsized, it comes back up.
 A 6 m open launch (two aboard) lies out a 14 m/s sea beam on with 300 l in it, or with 0.9 m³
 poured in over 90 s; flooded to ~15 cm under its gunwale it swamps and goes over; in a breaking
-20 m/s gale beam on the breakers roll it over in ~10–50 s, head to the sea it rides it out.
+20 m/s gale beam on the breakers roll it over, never in the first seconds (~10–65 s: the hull
+spray breaks most crests on it at full height, 0.5–2 m³ aboard each), head to the sea it rides it
+out (test/boatStability.test.js). The waves' blows and the green water that comes aboard are
+sim/hullSpray.js's: [On what floats](weather-sky-water.md#on-what-floats-boats-a-man-in-the-surf-the-debris).
+
+| `makeBody` option | What it is |
+|---|---|
+| `hull` | the shape (`boxHull`, `rowBoatHull`, `shipHull`, or a spec through `hullFrom`), sampled by `sampleHull` (7 layers) |
+| `material`, `loads` | the planking (`HULL_MATERIALS`) and the masses aboard `{ m, p }` |
+| `flotation` | m³ of sealed buoyancy tanks (water cannot come in there) |
+| `holes`, `windage` | holes in the planking; the area the wind heels |
+| `rho` | the water's density (`RHO_SEA`, `RHO_FRESH`) |
+
+`equilibrium(b)` → `{ Y, draft, roll, pitch, V, sinks }`; `stability(b)` → `{ GM, GZ, eq }`;
+`placeAt`, `stepBody(b, dt, { level, t, waves })`; `waterAboard(b, pose)` (where the water lies, its
+free surface), `rollDrag`, `SLOSH_ZETA`; in the world `stepFloats`, `initFloat`, `stampFloat`.
 
 So the **draft** emerges where buoyancy carries the weight: an empty wooden rowing boat sits
 ~9 cm deep, ~12 cm with one aboard, ~15 cm with two, ~19 cm with four (2.5 % deeper in fresh

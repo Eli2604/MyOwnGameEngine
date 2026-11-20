@@ -500,7 +500,9 @@ as the mixer left them before the next mixer update (the mixer writes a bone onl
 moves it), so nothing accumulates; while a clip fades into another, both adjustments go on by their
 weights. Length and speed set the action's time scale (the clip's own seconds kept, so its events,
 a grenade's release, a knife's grip, stay where they are in it); the ease changes it through the
-clip. **A figure without adjustments is not touched**: one null check a frame.
+clip. **A figure without adjustments is not touched**: one null check a frame. With them: the
+test's bound is under 1 ms a frame for a figure, the heap steady over a few thousand frames (no
+finer figure was recorded).
 
 **Where it is played**: in the Rig, the selected man's figure (his own over his archetype's); in
 the world, an agent's `anim` (ai/agents.js `normalizeAgent`, `animOf`) goes into his squad's men
@@ -556,6 +558,12 @@ its keys compiled into the same tables as the adjustments (operator/animAdjust.j
 bones, root6, keyed IK, events), with no allocation a frame; its events go to `onClipEvent(ev,
 figure)`, a release to `onRelease` (as a grenade's), and while a hit window is open `hitWindow` is it.
 
+The same format carries clips made in code: the frigate's crew's (src/ship/crewClips.js
+`customClipDefs`: haul, belay, climb, lay out, the capstan, the gun drill… with their root and IK
+keys and their acts as sound events) are installed by render/frigateCrew.js in the group **Ship**,
+so the animation editor and this editor show and adjust them beside the rest
+([Vehicles: the frigate's crew](vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)).
+
 **What the AI does with it, on its own**:
 
 | Use | Automatic? |
@@ -566,7 +574,7 @@ figure)`, a release to `onRelease` (as a grenade's), and while a hit window is o
 
 **Stored and missing**: the library is kept under `fireSim.customAnims`; a scene keeps only clip ids,
 so a world opened where the library lacks one plays **idle** for it, with one warning in the console
-("no clip c_…: idle instead"). Stand-ins and crowd figures (render/enemies.js `standIns`) show the
+("operator: no clip c_… (a custom animation not in this library): idle instead"). Stand-ins and crowd figures (render/enemies.js `standIns`) show the
 built-in pose of its group (`fallbackClip`: Moving walks, Close combat a jab, …; else idle).
 
 Tests: test/customAnims.test.js (from blank and from a duplicate; recorded; keys interpolate; the

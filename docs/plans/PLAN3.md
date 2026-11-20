@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z done in part (deer, boar, fox, horse, cattle, sheep open); AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open**. The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
+Status: phases M–Y **done**; Z done in part (deer, boar, fox, horse, cattle, sheep open); AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open**; AW–BH **done** (the frigate: her model, sails and hull, rigging, anchors and capstan, guns, crew, sailing master; the railway; hull spray; open boats afloat; the animation editor; custom animations; remainders open: the frigate under way and her crew's look, sounds and orders, open boats beam on in a gale). The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open then; K and L since built). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -708,7 +708,9 @@ drops), models/seaLife.js (`dolphins`, `podSize`, `whales`, `roam`), render/wate
 (`wSplashRings`), audio/physics.js (`cetaceanSplashSound`, `blowSound`); pods in the reef, round the
 colossus, in the village bay and the camp island's waters. test/dolphins.test.js. Described in
 [Dolphins and whales](../engine/walk-through-and-creatures.md#dolphins-and-whales). Open: a dolphin
-can stray ~55 m from its pod (the pod test fails now and then).
+can stray ~55 m from its pod (the pod test fails now and then); the dolphins and the whale, and the
+reef's GPU frame time, still to be looked at in a real browser
+([docs/TODO.md](../TODO.md#verification)).
 
 - **Dolphins**: a pod of 3–8 swimming by fluke beats, up to breathe, leaping and in head first.
 - **The humpback**: tall blows, the fluke up as it sounds, a breach that crashes down.
@@ -747,9 +749,189 @@ the windows drawn as glass, not white blobs; CC0 scanned textures (grass, bark, 
 procedural ones fall short; the frame time on integrated GPUs. Listed in
 [docs/TODO.md](../TODO.md#open-plan-items).
 
+## Phase AW — the frigate: her layout, model and drawing
+
+**Status: Done.** src/ship/frigateLayout.js (`frigateLayout()`: the contract every other part reads,
+plain numbers: the hull's half-breadths, the decks, ladders, masts and yards, 14 sails, 262 lines on
+302 pins, 36 guns with their ports and crews' spots, the capstan, the anchors and cables, the crew's
+stations, the walk colliders), models/frigate.js (her voxels: 210 000 at 0.25 m, hidden),
+render/frigate.js and render/frigateHull.js (the hull planked strake by strake, the stern and the
+bow, the decks, the rig, the lines as one instanced tube, the sails' grids; `FrigateDrawing` with
+its setters for the simulation; `FRIGATE_LOD`), src/fantasyWorld.js (the `frigate` place in the bay,
+`?scenario=frigate`; the boat out from the landing stage). test/frigate.test.js. Described in
+[Vehicles: the frigate](../engine/vehicles.md#the-frigate-srcshipfrigatelayoutjs-modelsfrigatejs-renderfrigatejs).
+
+- **A Spanish frigate of the 1780s** after the Fregata Siglo XVIII: 46.2 m on deck, 26 eighteen-pounders.
+- **Walkable**: her decks, ladders and gun deck as voxels; the hull and rig drawn over them.
+- **Cost**: 58 draw calls close by, 43 at the far level; 374 000 triangles.
+- What's left: the rigging, thinner than a pixel from far off, sparkles; seen from far off the hull
+  rides high with the keel showing and the frozen hull drawing shows dark gaps at ~280 m
+  ([docs/TODO.md](../TODO.md#known-shortfalls)).
+
+## Phase AX — the frigate's sails and the wind, her hull afloat
+
+**Status: Done.** src/ship/sails.js (each sail cloth near the camera: position-based dynamics on an
+8 × 8 grid, the apparent wind's pressure on each panel by its angle of attack, shaking and aback; one
+flat panel far off; the yards braced), src/ship/hullDynamics.js (six degrees of freedom on ~4 300
+cells of her hull on the weather's waves, her resistance, leeway, the rudder as a foil),
+src/ship/frigateSim.js (`Frigate`: her controls at their hauling rates, `ship.state`),
+src/ship/frigateWorld.js (`stepFrigates`; held to her voxels, or under way with her decks a walk
+body, sim/walkBodies.js `R`; warped back into her berth), src/ship/frigateDecks.js,
+render/frigateSail.js. test/frigateSails.test.js, test/frigateWorld.test.js, test/frigateDecks.test.js.
+Described in [Vehicles: the frigate under sail](../engine/vehicles.md#the-frigate-under-sail-srcship-sails-rigging-hull-anchors-guns).
+
+- **The points of sail emerge**: a beam reach at 7.5 kn in 12 m/s; close-hauled no closer than 60–70°.
+- **Under way**: her voxels taken up, her decks a moving walk body you ride; warped back to her berth.
+- **Cost**: ~2.5–3 ms a step near the camera, ~0.2–0.3 ms far; ~10 ms at the world's 0.2 s steps.
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): places do not follow her; fire, damage
+  and shot on her are off while she moves; she yaws hard wearing in a beam sea; she keeps ~1 m/s of
+  headway after rounding up.
+
+## Phase AY — the rigging under load
+
+**Status: Done.** src/ship/rigging.js (`rigTensions`: every line's tension from the sails' forces and
+the masts' loads into the standing rigging; `sagLine`: each line a shallow catenary along its leads
+as they are now). test/frigateSails.test.js. Described in
+[Vehicles: the frigate under sail](../engine/vehicles.md#the-frigate-under-sail-srcship-sails-rigging-hull-anchors-guns).
+
+- **The weather shrouds taut, the lee ones in a curve, an eased sheet in a bight.**
+- What's left: nothing of its own (the rigging's sparkle far off is phase AW's).
+
+## Phase AZ — the anchors and the capstan
+
+**Status: Done.** src/ship/anchors.js (the bower falling through the air and the sea, the cable
+running out, a catenary on the bottom, holding by its weight and bedding in, dragging; the capstan's
+drum, its torque and pawls, weighing at the men's rate). test/frigateAnchor.test.js. Described in
+[Vehicles: the frigate under sail](../engine/vehicles.md#the-frigate-under-sail-srcship-sails-rigging-hull-anchors-guns).
+
+- **Swinging to her anchor** head to the wind, and to a new wind; weighed turn by turn, stalled by
+  too weak a crew.
+- What's left: the pawls' clicks are counted (`capstan.clicks`) but not heard.
+
+## Phase BA — the guns
+
+**Status: Done.** src/ship/guns.js (the drill in order, each step refused with its reason out of
+order; the shot at 480 m/s with drag by its Mach number, splashes and ricochets on the sea, solid
+shot through the voxels; the recoil against the breeching; the reaction on the ship).
+test/frigateGuns.test.js. Described in
+[Vehicles: the frigate under sail](../engine/vehicles.md#the-frigate-under-sail-srcship-sails-rigging-hull-anchors-guns).
+
+- **A broadside of 13** rocks her ~0.5°; first graze ~330 m fired level, 1 550 m at 5°.
+- What's left: the muzzle flash and the drawn splashes are not visible in the browser.
+
+## Phase BB — the frigate's crew
+
+**Status: Done.** src/ship/crew.js (`Crew`: fifty men walking their ways and aloft, set to work by
+`crew.order`: sails set and furled by topmen and gangs, braced, the anchor let go and weighed at the
+capstan, the gun crews' drill, the routine, idle duties), src/ship/crewClips.js (their clips as
+custom clips in the group Ship), render/frigateCrew.js (full figures in the `sailor` outfit near, the
+instanced crowd figure farther; their IK poses on what they work), ui/frigateOrders.js (the orders
+panel, `\`). test/frigateCrew.test.js. Described in
+[Vehicles: the frigate's crew](../engine/vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs).
+
+- **Nothing moves unless the men are at it**: a sail sets as fast as they haul, the capstan turns as
+  fast as they push.
+- **Cost**: ~0.02–0.05 ms a step for 50–60 men in node.
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the sailors wear the soldier base
+  mesh's ear defenders, eye protection and camo neck scarf (a sailor variant of the sculpted body);
+  no capstan pawl, chanty or fiddle sound; some feet twist in the capstan gait, long staves are not
+  parented to a hand bone; the far stand-ins are crude blocks; the guns' muzzle flash and drawn
+  splashes are not visible.
+
+## Phase BC — the sailing master
+
+**Status: Done.** src/ship/frigatePilot.js (`Pilot`: riding, weigh, makeSail, cast, sail by marks
+wearing round, home, round up, anchored), src/ship/frigateWorld.js (`sailDemo`: under way, a turn
+round two marks across the wind, anchored downwind, warped home). test/frigatePilot.test.js,
+test/frigateWorld.test.js. Described in
+[Vehicles: the frigate under sail](../engine/vehicles.md#the-frigate-under-sail-srcship-sails-rigging-hull-anchors-guns).
+
+- **A turn round the bay** in 9 m/s: ~32 minutes of the world's time, anchored ~800 m downwind,
+  warped home.
+- What's left: it drives the sails and the anchor directly, without the crew acting it out (its
+  orders should go through `crew.order`); nothing in the app starts it (no key or URL flag).
+
+## Phase BD — the railway: trains between the Port city and Eastgate
+
+**Status: Done.** src/rail/plan.js and line.js (the line as tracks per place, stations, signals, the
+level crossing, crossovers), models/rail.js, render/rail.js, render/railTrain.js,
+src/rail/trainData.js (the EMU and its colliders), sim/walkBodies.js (walk bodies), src/portCity.js
+(the places `railway` and `city2`, Eastgate; `?scenario=railway`, `?scenario=eastgate`);
+src/rail/route.js, dynamics.js, timetable.js, trains.js (routes, the EMU's traction and the automatic
+driver, fixed-block signals, the crossing's barriers and the lane's cars, the clock-face timetable,
+the boards), riders.js (doors, travellers and the cities' commuters boarding and riding), aboard.js,
+render/trains.js, walk/trainRide.js (you aboard, at the controls, into the next place with the
+train). test/railway.test.js, test/railTrains.test.js, test/railRiders.test.js. Described in
+[The world: the railway](../engine/world-and-places.md#the-railway-the-port-city-to-eastgate) and
+[Vehicles: the railway](../engine/vehicles.md#the-railway-trains-between-the-port-city-and-eastgate).
+
+- **Every 15 minutes both ways**: 79.5 s from platform to platform, stopped 1 cm short of the mark.
+- **Cost**: the service ~22–35 µs a step; the railway place ~28 ms a step, Eastgate ~100 ms (its life).
+- What's left: nothing listed in docs/TODO.md; the residents still do not ride the buses (phase AH).
+
+## Phase BE — the waves on the boats: hull spray
+
+**Status: Done.** sim/hullSpray.js (each boat's own waterline, the crests against its sides, the
+impact and run-up, spray, green water over the gunwale onto the people aboard, the blows on the
+hull; its bow's sheet under way, slamming, the wake, the oars' splashes; a man in the surf, the
+debris afloat; the frigate's hull through it too), drawn by render/waveSpray.js; the `seaSpray`
+scene's boats. test/hullSpray.test.js. Described in
+[On what floats](../engine/weather-sky-water.md#on-what-floats-boats-a-man-in-the-surf-the-debris).
+
+- **Calm, nothing**; lying to in a rising wind, more and harder blows; under way the bow's sheet.
+- **Cost**: eight boats in a 16 m/s storm ~0.2–1 ms a step, their spray ~0.4–4.7 ms a frame.
+- What's left: at 20 m/s ~80 % of the crests break on a boat at full height, each 0.5–2 m³ aboard
+  (phase BF's open boats).
+
+## Phase BF — open boats afloat: stability, the water aboard, buoyancy tanks
+
+**Status: Done.** sim/buoyancy.js (the righting arm from the hull's real shape at its few layers of
+cells; the water aboard lying where it would with its free surface, sloshing after it; over the
+gunwale both ways; buoyancy tanks along the sides and in the ends, `flotation`; damping on the hull's
+motion through the water, `rollDrag`; the wind's heeling arm). test/boatStability.test.js. Described
+in [Floating: Archimedes](../engine/physics-and-sound.md#floating-archimedes-boats-the-carrier).
+
+- **A 6 m launch** lies out a 14 m/s sea beam on with 300 l in it; swamped it floats on its tanks; in
+  a breaking 20 m/s gale head to the sea it rides it out.
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): beam on in the 20 m/s gale a launch
+  goes over in 13–65 s; the rowBoatHull's floor is flat (no deadrise), so the water aboard spreads
+  with a wide free surface; in the browser the motor launch near the breakwater takes green water
+  within its first seconds.
+
+## Phase BG — the Rig's animation editor
+
+**Status: Done.** operator/animAdjust.js (adjustment sets: timing, ease, blends, bone amplitude and
+keyed rotations, the root, IK ends, the foot lock; compiled once, laid over the mixer each frame by
+`AdjustLayer`), editor/animEditor.js (`mountAnimEditor`), rig/overlays.js (`openAnimEditor`),
+rig/animGhost.js, ai/agents.js (an agent's `anim`, the archetypes' sets), render/enemies.js
+(`adjustFigure`). test/animAdjust.test.js, test/animEditor.test.js. Described in
+[The editor: agents and squads](../engine/editor-and-tools.md#agents-and-squads-the-rig) (*The
+animation editor*).
+
+- **✏️ Edit on a clip**, the figure live beside it; saved for him or for his archetype; played so in
+  the world. Under 1 ms a frame for a figure (the test's bound).
+- What's left: motion-captured clips; full-body IK on uneven ground
+  ([docs/TODO.md](../TODO.md#animation)).
+
+## Phase BH — custom animations in the skill tree
+
+**Status: Done.** ai/customAnims.js and ai/customReg.js (clips of one's own: from blank, a duplicate
+or a recording; keys, root motion, keyed IK, events, needs; the library in the browser, export and
+import; `installCustom` into the animations, the skill tree and the weapons' rules),
+editor/clipEditor.js (`mountNewClip`, `mountClipEditor`), operator/animAdjust.js (`compileCustom`),
+ai/melee.js (a clip with a hit window a melee move). test/customAnims.test.js,
+test/clipEditor.test.js. Described in
+[The editor: agents and squads](../engine/editor-and-tools.md#agents-and-squads-the-rig) (*New
+animations*).
+
+- **A node in the skill tree**, in a discipline that is there or a new one; learnt, it is played; a
+  hit window makes it a move the fighters pick.
+- What's left: the AI has no hook yet to play one as an emote, a signal or a throw; a scene opened
+  where the library lacks a clip plays idle for it.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV.
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations).
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

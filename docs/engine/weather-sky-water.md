@@ -393,7 +393,7 @@ waves itself (sim/hullSpray.js, drawn by the same render/waveSpray.js):
   since the trough is the wave it meets. The water runs into it at the waves' orbital velocity
   less the side's own (its displacement over the step: the body's velocity and its turning,
   heaving, rolling), and rises up it at d's rate. Besides, a gale breaks a share of its crests
-  (whitecaps: none under ~6 m/s, ~60 % past 18): a breaking crest reaching the windward side
+  (whitecaps: none under ~6 m/s, 80 % past 18: `pBreak`; on the open sea they cover ~10 % of it): a breaking crest reaching the windward side
   brings its own height and its speed c however the boat rides.
 - *The impact* (`hullImpact`): the face's (`waveImpact`: the slam ρu²A, breaking, the energy),
   and up the side the faster of the blow across it turned up as a sheet, (κ u)²/2g with κ =
@@ -434,7 +434,8 @@ the bow throws ~0.9 kg/s at 2.9 m/s, ~3.9 at 3.9 m/s, ~22 at 6.2 m/s (a 30 kW la
 head sea it slams more often than lying to in the same sea. A deep-laden
 open boat with 0.5 m of side in 8 m/s takes green water and its people get wet; a 1 m side does
 not. A 6 m open launch lying beam on in 14 m/s takes ~1 m³ in two minutes and stays upright; in a
-breaking 20 m/s gale beam on the breakers fill it and roll it over, in ~10–50 s; head to the sea
+breaking 20 m/s gale (~80 % of the crests break on it at full height, each dumping 0.5–2 m³
+aboard) beam on the breakers fill it and roll it over, in ~10–65 s; head to the sea
 it rides it out nearly dry (test/boatStability.test.js; its stability: physics-and-sound.md).
 
 Level of detail and costs (node, test/hullSpray.test.js): a boat farther than 220 m from the

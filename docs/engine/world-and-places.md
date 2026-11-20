@@ -630,8 +630,10 @@ eastbound, track B westbound, 5 m apart.
   partition with its door), open gangways with bellows, seats in bays of four (moquette, shells,
   headrests, armrests, tables by the windows), vestibules with grab poles and glass screens,
   luggage racks with handrails, light strips, information screens; the pantograph raised on the
-  middle car, bogies with their wheelsets, discs and springs. One stands at the Port city's
-  platform 2 (`railTrain`), its left doors open.
+  middle car, bogies with their wheelsets, discs and springs. The `railTrain` model (models/rail.js,
+  in Edit world's Railway group) is a unit standing at a platform; in the Port city world the
+  units are the running service's (render/trains.js; their timetable, signals, doors, riders and
+  the cab are in [Vehicles: the railway](vehicles.md#the-railway-trains-between-the-port-city-and-eastgate)).
 - **Fully accessible: walk bodies.** A metre's voxels cannot give a 0.17 m step or a floor 0.8 m
   over the rails, so the train and the footbridge are modelled meshes with a collision body of
   boxes (sim/walkBodies.js, `world.walkBodies`: a model's `walkBodies`, placed by the
@@ -639,7 +641,9 @@ eastbound, track B westbound, 5 m apart.
   plates), walls with doorways, door leaves (left out while `open[door]`), seats, the cab's desk.
   The walk-through (walk/walk.js) stands on the voxels' floor or a body's, whichever is higher,
   and is stopped by either; the seats are `world.seats` (E to sit). A moving car is the same body
-  with its `origin` and `yaw` set each step.
+  with its `origin` and `yaw` set each step (src/rail/aboard.js). A body that heels and pitches (the
+  frigate's decks under way: src/ship/frigateDecks.js) gives its whole rotation `R` instead of `yaw`
+  (sim/walkBodies.js: `toBody`, `fromBody`, `bodySolidAt`, `bodyFloorAt`, `bodyAt`).
 
 **The contract** (src/rail/line.js, for the trains that run): `railLine()` → `{ tracks, stations,
 signals, crossings, crossovers, order, floor }`; tracks per place in their direction of travel

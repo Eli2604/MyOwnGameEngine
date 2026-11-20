@@ -5,13 +5,12 @@ and gun, its rounds' ballistics and impacts, the rocket truck), the motorcycle a
 people in a vehicle (getting in round the car, seated at the wheel, a crash: the car crushed, its
 parts torn off, its glass; the people's injuries, thrown out through the windscreen as a ragdoll),
 the railway's trains (their timetable, dynamics, signals, the level crossing, people boarding
-and riding, you aboard and in the cab, from one place into the next), and how the vehicles run
-on the rigid-body engine. Boats
-
-the frigate (an 18th-century Spanish frigate: her layout, model and drawing), and how the vehicles run on the rigid-body engine. Boats
-
-the frigate (an 18th-century Spanish frigate: her layout, model and drawing; under sail: her sails, rigging, hull, anchors and guns), and how the vehicles run on the rigid-body engine. Boats
-and ships afloat are in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#floating-archimedes-boats-the-carrier).
+and riding, you aboard and in the cab, from one place into the next), the frigate (an
+18th-century Spanish frigate: her layout, model and drawing; under sail: her sails, rigging, hull,
+anchors and guns, the sailing master; her crew and their orders), and how the vehicles run on the
+rigid-body engine. The railway's line, stations and train as built (the scenery, the walk bodies)
+are in [The world](world-and-places.md#the-railway-the-port-city-to-eastgate). Boats and ships
+afloat (their stability, the water aboard) are in [Impacts, rigid bodies, floating and sound](physics-and-sound.md#floating-archimedes-boats-the-carrier).
 
 ## The helicopter: crew, door guns, fast-rope, and how it comes down
 
@@ -487,7 +486,9 @@ round that misses ends.
 
 The Port city world's double-track electric line (src/rail/line.js: tracks per place, chained;
 stations, signals, the level crossing, the crossovers; its models and drawing in models/rail.js,
-render/rail.js, render/railTrain.js) with its trains running: a clock-face service both ways,
+render/rail.js, render/railTrain.js; the line, stations and cars as built, and their walk bodies:
+[The world](world-and-places.md#the-railway-the-port-city-to-eastgate)) with its trains running
+(src/rail/trains.js `attachRail`, `stepRail`; the service `railService()` on `world.rail`): a clock-face service both ways,
 units with their dynamics, fixed-block signals, the level crossing's barriers and the lane's cars,
 doors, people boarding and riding (travellers and the cities' commuters), you on board as on a
 moving platform, at the controls in the cab, and the world changing place with the train you ride.
@@ -805,7 +806,7 @@ and back.
 ## The frigate under sail (src/ship/: sails, rigging, hull, anchors, guns)
 
 Her simulation, on her layout (the contract above): `new Frigate({ x, z, heading, level, sails:
-'set' | 'furled' })` (src/ship/frigateSim.js), stepped `ship.step(dt, { wind: { speed, dir },
+'set' | 'furled', hold })` (src/ship/frigateSim.js), stepped `ship.step(dt, { wind: { speed, dir },
 waves, t, level, floor(x, z), eye, hooks })`. In the world every `frigate` prop gets one
 (src/ship/frigateWorld.js `stepFrigates`, in sim/simulation.js after the boats' spray: the
 weather's wind, its sea's waves, the voxel sea bed, the camera's distance), on `world.frigates`
@@ -898,8 +899,11 @@ again. From ~120 m out at 2 m/s: ~5 minutes.
 
 **The sailing master** (src/ship/frigatePilot.js `new Pilot(ship, { route, anchorAt, anchor,
 ride, scope, on })`, `P.step(dt)` after each `ship.step`): orders given through her own controls
-at their hauling rates (the crew AI can follow the same phases with its men). `P.phase`:
-riding (`ride` s at anchor) → weigh (the capstan manned; aweigh: `on.underWay`) → cast (head to
+at their hauling rates, not through her crew: nobody is seen to man the capstan or loose a sail
+while he sails her (the crew's routine is paused meanwhile; routing his orders through
+`crew.order` is open: [docs/TODO.md](../TODO.md#known-shortfalls)). `P.phase`:
+riding (`ride` s at anchor) → weigh (the capstan at 0.6 rad/s; aweigh: `on.underWay`) → makeSail
+(the side to cast her to, towards the first mark) → cast (head to
 wind a square-rigger cannot sail off it: her boats tow her bow round, `ship.tow` 30 kN across it
 22 m forward, to the side the first mark is on, until she lies 80° off the wind) → sail (topsails,
 courses, jib, fore topmast staysail and spanker loosed and sheeted home, the yards trimmed; steering
@@ -915,7 +919,8 @@ down the wind), a minute after the helm went down, or within 8 m of the spot, le
 (`on.anchored`). `headToWind(dir)`, `headingOf(dx, dz)`: the headings.
 
 **The demonstration** (`sailDemo(sim, F, { reach = 90, ride = 20, rest = 30, warp = 1.2 })`, stepped in
-`stepFrigates`; `F.demo` { pilot, phase: sailing | resting | warping }): she gets under way, lets
+`stepFrigates`; `F.demo` { pilot, phase: sailing | resting | warping }; nothing in the app starts it
+yet, no key or URL flag: it is called from code, as test/frigateWorld.test.js does): she gets under way, lets
 go her starboard bower and rides to it; the sailing master weighs, casts, sails two marks laid
 across the wind from her berth (`reach` m to one side, then 0.45·reach down the wind and 0.9·reach
 to the other), comes home and anchors downwind of her berth; after `rest` s at anchor she is warped
@@ -963,7 +968,10 @@ first graze at ~330 m fired level from the gun deck, 1,550 m at 5° (4,100 m in 
 when it strikes at under 7° (it ricochets on, slower, as round shot did). On the voxels: solid shot,
 it breaks through what its energy takes it through (~0.4 MJ a metre of oak, ~1.1 MJ of brick: an
 18-pounder through half a metre of brick wall), the voxels thrown on ahead of it, its dust
-(render/tankFx.js), the strike heard; it stops in what it cannot.
+(render/tankFx.js), the strike heard; it stops in what it cannot. The flash, the smoke and the
+splashes come from `ship.fx` (render/frigateSail.js draws the vent's and the muzzle's, src/ship/frigateWorld.js
+pushes the splashes into the spray); in the browser the muzzle flash and the splashes are not
+visible yet ([docs/TODO.md](../TODO.md#known-shortfalls)).
 
 **For the crew** (the controls move at the rate they haul; angles in radians):
 
@@ -1017,7 +1025,9 @@ test/frigateSails.test.js's bare poles in a seaway (drifting downwind, helm amid
 
 ## The frigate's crew (src/ship/crew.js, src/ship/crewClips.js, render/frigateCrew.js)
 
-Fifty seamen aboard her (the prop's `crew` param: 40–60; 0 none), each a small state machine
+Fifty seamen aboard her (`new Crew(ship, { size, seed, pace })`, made by
+src/ship/frigateWorld.js `addFrigate` for every frigate prop: its `crew` param, 50 if not given, 0
+none; `crewDemo: false` no routine; `gunPace` the crews' pace), each a small state machine
 walking a plan of steps, set to work by orders. They drive the ship only through her controls and
 only as fast as they work: nothing sets, turns or fires unless the men are at it.
 
@@ -1037,19 +1047,21 @@ the world): their places, paths and poses, so they ride with her as she heaves a
 sails, once her decks move with her). The drawing is a group under hers.
 
 **Orders** (`crew.order(kind, arg, opts)` → its task `{ state, done, ok, reason, history }`; the
-panel aboard, shown within 180 m of her: `\` opens it, then a key):
+panel, ui/frigateOrders.js `FrigateOrders`, at the bottom left while the camera is within 180 m of
+her: `\` opens it, then a key or a click; under the orders what the crew is about and the last
+orders; `cancel`, with no key, drops every task and sends the men back to their duties):
 
 | Order | Key | What the men do |
 |---|---|---|
-| `setSail` id / `furl` id; `setAll`, `furlAll` (`{ only }`) | 1 / 2 | square: topmen up to the yard to cast off the gaskets, then in off it; the gang at the halyard and sheets hauls hand over hand (the set and the yard's hoist rising at `CREW.setRate`, `hoistRate` × the share of the gang hauling; nobody hauling, nothing moves), then belays at the pin. Furling: the clewlines and buntlines hauled (the yard lowered), the topmen waiting in the top, then out on the yard gathering it up and passing the gaskets. Fore-and-aft sails: the halyard, or the downhaul and brails. All sail: one sail after another, three at once |
-| `brace` angle, `trim` | 3 | men on each mast's braces in turn, the yards swung at `CREW.braceRate` while they haul |
+| `setSail` id / `furl` id; `setAll`, `furlAll` (`{ only }`) | 1 / 2 (`setAll`, `furlAll`) | square: topmen up to the yard to cast off the gaskets, then in off it; the gang at the halyard and sheets hauls hand over hand (the set and the yard's hoist rising at `CREW.setRate`, `hoistRate` × the share of the gang hauling; nobody hauling, nothing moves), then belays at the pin. Furling: the clewlines and buntlines hauled (the yard lowered), the topmen waiting in the top, then out on the yard gathering it up and passing the gaskets. Fore-and-aft sails: the halyard, or the downhaul and brails. All sail: one sail after another, three at once |
+| `brace` angle, `trim` | 3 (`trim`: braced for the apparent wind) | men on each mast's braces in turn, the yards swung at `CREW.braceRate` while they haul |
 | `tack`, `wear` | | the helm put over (`steer`), the yards braced round as the wind comes over the other side |
-| `letGo` anchor (`{ scope }`) | 4 | a man knocks the capstan's pawls out with a maul, another the stopper off at the cathead: the anchor falls, the cable runs out, the capstan spins backwards (its bars out, everyone clear); stoppered at its scope |
-| `weigh` anchor | 5 | 8–12 men ship the bars and heave the capstan round, walking a circle leaning into them, feet planted as they drive; each pushes `CREW.pushF` (650 N) standing, nothing at `CREW.pushV` (1.35 m/s): the rate is where their torque meets the cable's (its tension at the drum): ~0.55 rad/s on a slack cable, ~0.2 heaving her up, near stalling as it breaks out. The pawls click; a fiddler plays by the capstan when there are hands to spare. At the cathead: the bars unshipped, two men cat and fish her |
+| `letGo` anchor (`{ scope }`) | 4 (the first bower still stowed) | a man knocks the capstan's pawls out with a maul, another the stopper off at the cathead: the anchor falls, the cable runs out, the capstan spins backwards (its bars out, everyone clear); stoppered at its scope |
+| `weigh` anchor | 5 | 8–12 men ship the bars and heave the capstan round, walking a circle leaning into them, feet planted as they drive; each pushes `CREW.pushF` (650 N) standing, nothing at `CREW.pushV` (1.35 m/s): the rate is where their torque meets the cable's (its tension at the drum): ~0.55 rad/s on a slack cable, ~0.2 heaving her up, near stalling as it breaks out. The pawls click (`capstan.clicks`; not heard yet); a fiddler plays by the capstan when there are hands to spare (seen, not heard). At the cathead: the bars unshipped, two men cat and fish her |
 | `beatToQuarters` side (`{ guns }`) | 6 / 7 | four to a gun (captain, sponger who also rams, loader, a tackle man who trains it), the gun deck's guns first from amidships, a powder boy to every four guns: 60 men man the side's 13 eighteen-pounders and one more |
 | `fire` side (`{ mode: 'broadside' \| 'ripple' \| 'atWill', force }`) | 8 / 9 | each ready gun's captain touches off; reloaded, they wait for the next order (at will: fire as they come ready) |
 | `secure` | 0 | the crews finish what is in hand and stand down |
-| `demo` | - | the scene's routine (on in the Fantasy world unless the prop's `crewDemo` is false): topsails and courses set, furled, the anchor let go, a salute broadside to seaward, secured, weighed; and round again |
+| `demo` | - (on or off) | the scene's routine (on in the Fantasy world unless the prop's `crewDemo` is false): topsails and courses set, furled, the anchor let go, a salute broadside to seaward, secured, weighed; and round again |
 
 **The gun drill** (each gun's `GunCrew`, its steps as clips with their tools in hand, the guns.js
 call at the clip's act): the port lid hauled up (`openPort`); run in on the train tackle
@@ -1085,6 +1097,13 @@ shoes) for the 18 nearest within 38 m of the camera, two built a frame; the inst
 human (render/crowdFigures.js) in their colours farther (walking, climbing, leaning back on a line
 or into a bar, down), nobody beyond 520 m. The logic: ~0.02–0.05 ms a step for 50–60 men at work
 in node (test bound 0.5 ms), the worst step under 1 ms.
+
+**Not yet** ([docs/TODO.md](../TODO.md#known-shortfalls)): the sailors wear the soldier base mesh's
+sculpted ear defenders, eye protection and camo neck scarf under their outfit (a sailor variant of
+the sculpted body is needed); the sailing master's demonstration does not go through the crew; no
+sound of the capstan's pawls, a chanty or the fiddle; some feet twist in the capstan's gait and the
+long staves are placed between the hands, not parented to a hand bone; the far stand-ins are crude
+blocks; the guns' muzzle flash and the drawn splashes of their shot are not visible.
 
 Tests: test/frigateCrew.test.js (the ways reach every deck; the aloft routes; a sail set by
 topmen on the yard and a gang whose haul alone moves it, furled back; a gang that stops stops the

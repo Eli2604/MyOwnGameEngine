@@ -483,7 +483,7 @@ speed (f ≈ 1.25·U/L + 0.3 Hz: a Strouhal number ~0.25), the body bending into
 - **Bow-riding**: a boat under way (world.floats faster than 1.5 m/s) within 50 m, they swim just
   ahead of its stem in the wave it pushes, matching its speed, leaping more.
 - **Curious** about a swimmer within 35 m: they come round him 6 m off, slowly.
-- **A shot, a blast** (over 95 dB where they are: sim/fear.js loudestAt) or a round into the water:
+- **A shot, a blast, the frigate's guns** (over 95 dB where they are: sim/fear.js loudestAt) or a round into the water:
   off fast (6 m/s) and deep (3 m) for 25 s, no leaping.
 
 **A humpback whale** (~14 m, 30 t; one record, the fine mesh only within 120 m): slow to speed up
