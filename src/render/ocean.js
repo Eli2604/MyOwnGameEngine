@@ -40,6 +40,17 @@ import { waveSpectrum } from '../sim/buoyancy.js';
 const MAX_WAVES = 8;
 const DEEP = 12; // depth (m) the depth map saturates at
 
+/** The cells the floating things (world.floats: the boats) have stamped into the grid, or null. */
+function floatCells(w) {
+  let s = null;
+  for (const f of w.floats ?? []) {
+    const B = f.mb;
+    if (B) for (let j = 0; j < B.nCells; j++) (s ??= new Set()).add(B.cellList[j]);
+    else for (const i of f.own ?? f.voxels ?? []) (s ??= new Set()).add(i);
+  }
+  return s;
+}
+
 export class Ocean {
   constructor() {
     this.uniforms = {
@@ -212,11 +223,16 @@ export class Ocean {
       this.depthTex.needsUpdate = true;
       return;
     }
+    // (what floats on it is not its bottom: a boat's own voxels read as the sea floor at the
+    // surface flattened the waves under it to 12 % (shoaling), a calm patch of its own size that
+    // it then drifted off the edge of every 3 s: full waves under one side, none under the other,
+    // and the launches in seaSpray rolled over in a moderate sea; heightAt is what they float on)
+    const afloat = floatCells(w);
     for (let z = 0; z < nz; z++)
       for (let x = 0; x < nx; x++) {
         let d = DEEP;
         for (let y = yTop; y >= 0; y--)
-          if (mat[x + nx * (y + ny * z)]) {
+          if (mat[x + nx * (y + ny * z)] && !afloat?.has(x + nx * (y + ny * z))) {
             d = Math.max(0, level - (y + 1) * h);
             break;
           }
