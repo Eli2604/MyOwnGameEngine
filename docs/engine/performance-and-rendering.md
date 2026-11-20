@@ -51,6 +51,28 @@ Big scenes are split twice over:
   are shaded only for the awake blocks and uploaded only when a value changed (render/voxels.js).
   In the great forest the quiet step went from ~360 to ~85–135 ms (0.2 s steps; the air from
   ~200–280 to 30–60 ms, the solid passes from ~120–180 to 12–19), only the camp fire's plume awake.
+- **What is left of the heat step in a big quiet world is whole-grid scans**, not the physics of
+  the awake parts: with 96 % of the great forest asleep its heat step (`thermoStep`) was a dozen
+  passes over all 320 000 air cells or 190 000 solids, each 1–10 ms — looking for what woke
+  (sim/activity.js: every cell and solid each step at 0.2 s steps), labelling the connected air
+  spaces (sim/oxygen.js: every other step, a moving body changes faces), the heat exchange's
+  sweep for heat arriving in sleeping cells, rain down every column. They were made cheaper
+  without changing a result (the world's fields come out the same to the bit: hashed after 30
+  steps of each scene, before and after):
+  - the scans are module functions, not closures made each step inside one long function: V8 ran
+    those as on-stack-replaced loops and did not inline their calls (the air's `lap`, called 9
+    times a cell, is now written out per field);
+  - a cell with no smoke, steam, burning gas, suppressant, flame or radiation has all those
+    fields' bits 0: one OR of their Int32 views skips it, instead of a comparison each (the same
+    for a solid's water and blanket, and for heat arriving in a sleeping air cell);
+  - a voxel's block from lookup tables and a multiply by the reciprocal (`(i + 0.5) / nx` is never
+    within rounding of a whole number, so the floor is exact), not three integer divisions;
+  - the connected air spaces by one union-find pass (each cell joined to the ones before it, a
+    space's root its first cell) and one numbering pass: the same labels as the flood fill from
+    each first cell, at about half its cost;
+  - rain per column with the fields at hand (Simulation `rainColumn`, `rainVoxel`), and the rain's
+    cooling of the gas looked at only where the gas is over 100 °C.
+  The numbers per scene are in [docs/TODO.md](../TODO.md#performance).
 - **Soldiers far off are coarser** (OperatorFigure.setDetail): a soldier is ~570k triangles
   sculpted; beyond 6 m from the camera it swaps to the 'low' sculpt (its shadow too),
   ~54k, sculpted in under a second after the first. The rig page's shadow map is 2048².
@@ -77,7 +99,11 @@ headless (`openScenario`, `createSimulation`), steps it `warm` times, then times
 prints the build and warm-up times, the median, mean and slowest step, and the average ms a step
 of each part (the thermo and motion steps, the solid passes, `structure`, the heaters, the water,
 the air), the grids' sizes and the solid count (`BENCH_JSON=1`: a JSON line too). The times swing
-with the machine's load: compare runs made one after the other on one machine. The latest figures
+with the machine's load: compare runs made one after the other on one machine. On a hybrid CPU
+(the test machine's i5-1335U: 2 performance cores, 8 efficient ones) Windows moves node between
+the two kinds and one run can take twice as long as the one before: pin it to the performance
+cores (PowerShell: `$p = Start-Process node -ArgumentList ... -PassThru; $p.ProcessorAffinity = 15`)
+and alternate the versions being compared. The latest figures
 are in [docs/TODO.md](../TODO.md#performance).
 
 Drawing: the voxel renderer draws only exposed

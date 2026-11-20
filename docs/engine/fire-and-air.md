@@ -137,7 +137,10 @@ The world is a regular voxel grid (`World`, `src/sim/world.js`). A coarser air g
     15 % by volume, while embers can still smoulder. Air cells are grouped into connected spaces
     through their open faces. A closed space keeps an exact oxygen budget, so a fire in a sealed
     room starves; opening a door or breaking a window feeds it again. CO2 works by displacing
-    the oxygen, and *Remove oxygen* floods a room with inert gas.
+    the oxygen, and *Remove oxygen* floods a room with inert gas. (The spaces are labelled
+    again whenever a face opens or closes past a quarter, every step a fire burns: by one
+    union-find pass over the grid, numbered as a flood fill from each space's first cell would
+    number them, sim/oxygen.js `labelSpaces`.)
 14. **Water.**
     - Water that surfaces cannot absorb runs off into shallow puddles. These spread over flat
       floors, soak what stands in them and turn into water voxels once deep enough. Water

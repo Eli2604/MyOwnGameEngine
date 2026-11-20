@@ -117,9 +117,38 @@ in the last testing pass, on a shared machine under load (other agents' test run
 time): the times swing by up to 2× from run to run, so compare runs made one after the other. The
 scenes still too slow to play smoothly:
 
+- **The heat step's whole-grid scans** (`perfThermo`: what woke, the connected air spaces, the
+  heat arriving in sleeping air, the rain per column; [engine/performance-and-rendering.md](engine/performance-and-rendering.md#performance-only-what-is-doing-something-is-computed))
+  were made cheaper with every field the same to the bit. Pinned to the performance cores, the
+  old and new code alternated, the best of 2–4 runs each (ms a step at dt 0.2, the heat step in
+  brackets; the machine was loaded and runs swung by up to 2×, so take differences under ~15 % as
+  noise: the frigate is mostly its motion step):
+
+  | Scene | Before | After |
+  |---|---|---|
+  | greatForest | 63.4 (54.6) | 58.6 (45.2) |
+  | city | 35.4 (32.1) | 28.6 (25.0) |
+  | city2 | 60.5 (61.4) | 38.9 (39.9) |
+  | seaSpray | 51.1 (33.5) | 36.7 (23.0) |
+  | furnishedHouse | 21.0 (19.3) | 20.4 (18.1) |
+  | fantasy | 20.2 (11.6) | 16.8 (10.4) |
+  | colossus | 26.4 (26.0) | 19.1 (18.9) |
+  | frigate | 18.7 (13.1) | 23.5 (14.2) |
+
+  The physics is unchanged: every field (temperatures, skin, moisture, flags, fuel, the air's
+  fields, the oxygen spaces) hashed the same before and after 30–150 steps of the great forest, the
+  orchard set alight (76 voxels lit; 4262 burning, 7177 charred, 14 burnt out, peak 1117 °C, the same
+  in both), the furnished house, city2, seaSpray, the colossus and the frigate.
+
+  What is left in the great forest's heat step (~45 ms): the air step over the awake cells and its
+  sweep of every cell for heat arriving (~14 ms), the check of every air cell and solid for what
+  woke (~10 ms: every one each step at 0.2 s steps, the guarantee that a change made from outside
+  the step is seen within 0.2 s), labelling the air spaces again every other step (~6 ms: a moving
+  body changes faces; an incremental labelling is not done), the rain (~5 ms), the solid passes
+  (~7 ms), the snow (~2 ms). The air on the GPU is the next step ([In progress](#in-progress)).
 - **The great forest** (`?scenario=greatForest`, `riverPatrol`): 224 ms a step at dt 0.2 (the
-  `perf` work measured ~85–135 ms on a quieter machine; ~360 before it). Its trees no longer come
-  loose at the start.
+  `perf` work measured ~85–135 ms on a quieter machine; ~360 before it), ~59 ms pinned to the
+  performance cores after `perfThermo` (above). Its trees no longer come loose at the start.
 - **The city** (`?scenario=city`): 89 and 63 ms a step in two runs at dt 0.05, almost all of it the
   world's own step, not the city's life, police or riot (under 1 ms:
   [people-and-ai.md](engine/people-and-ai.md#the-citys-police-and-riots)).
