@@ -115,8 +115,10 @@ export function planRoute(route, depthAt, opts = {}) {
   const n = legCount(route);
   for (let k = 0; k < n; k++) {
     const a = route.stops[k], b = route.stops[(k + 1) % route.stops.length];
-    const pts = planLeg(a.p, b.p, deep, o) ?? [a.p.slice(), b.p.slice()];
-    route.legs.push(legFrom(k, pts, !!planLeg.lastFailed));
+    // (no way within the box round the two stops: a wider one, the way round a headland, a quay)
+    let pts = planLeg(a.p, b.p, deep, o);
+    for (const m of [3, 8]) if (!pts) pts = planLeg(a.p, b.p, deep, { ...o, margin: o.margin * m });
+    route.legs.push(legFrom(k, pts ?? [a.p.slice(), b.p.slice()], !pts));
   }
   return route;
 }
