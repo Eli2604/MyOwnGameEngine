@@ -81,7 +81,7 @@ export function stepFrigates(sim, dt) {
     if (spec && w.sea && !F.noSpray) frigateSpray(w, F, dt, spec, t);
     if (F.body) moveDecks(w, F);
     if (F.riders) moveRiders(F);
-    if (F.mode === 'warping') warp(sim, F);
+    if (F.mode === 'warping') warp(sim, F, dt);
     // (her keel on the rocks or the shore: src/ship/tactics.js)
     if (F.mode !== 'berth') stepGrounding(sim, F);
     if (F.demo) stepDemo(sim, F, dt);
@@ -398,9 +398,16 @@ export function warpToBerth(sim, F, speed = 0.6) {
   return true;
 }
 
-/** Warping: her anchors weighed first, then towed at a walking pace to her berth, held there, turned to her heading; in: berthed. */
-function warp(sim, F) {
+/**
+ * Warping: her anchors weighed first, then towed at a walking pace to her berth, held there, turned to her heading; in: berthed.
+ * A berth alongside a quay (F.anchorage: a point off it, src/ship/shipyard.js gives it): she is not
+ * towed in bow first and turned at the wall. Far from her berth or across it, she is towed to the
+ * anchorage and her head brought to her berth's there; then (or at once, when she is near and
+ * nearly on her heading) she is hauled in sideways on her warps, her heading kept (F.warpIn).
+ */
+function warp(sim, F, dt = 0) {
   const s = F.ship;
+  if (F.anchorage && !Object.values(s.anchors).some((a) => a.state !== 'stowed') && !quayWarp(F, dt)) return;
   const out = Object.values(s.anchors).filter((a) => a.state !== 'stowed');
   if (out.length) {
     // (her men at the capstan, one anchor after the other; without a crew, at the capstan's rate)
@@ -433,7 +440,49 @@ function warp(sim, F) {
   if (d < 0.35 && Math.abs(dy) < 0.03 && s.state.speed < 0.15) berthed(sim, F);
 }
 
+/** The warp in to a quay's berth (see warp): false while it goes on, true for the last of it (held at her berth). */
+function quayWarp(F, dt) {
+  const s = F.ship, A = F.anchorage, B = F.berth;
+  const p = s.state.position;
+  const yawOff = () => {
+    const d = s.body.yaw - B.yaw;
+    return Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+  };
+  let W = F.warpIn;
+  if (!W) {
+    const near = Math.hypot(B.x - p[0], B.z - p[2]) < 14 && yawOff() < 0.4;
+    const d = Math.hypot(A.x - p[0], A.z - p[2]);
+    if (!near && d > 6) {
+      // (towed to the anchorage, as to a berth in open water)
+      const ux = (A.x - p[0]) / d, uz = (A.z - p[2]) / d;
+      const b = s.body;
+      const along = b.vx * ux + b.vz * uz, side = -b.vx * uz + b.vz * ux;
+      const want = Math.min(F.warpSpeed ?? 0.6, 0.15 * d);
+      const fa = Math.max(-1.5e5, Math.min(1.5e5, 2e5 * (want - along)));
+      const fs = Math.max(-8e4, Math.min(8e4, -2e5 * side));
+      s.hold = null;
+      s.tow = { at: [20, 0.5, 0], F: [ux * fa - uz * fs, 0, uz * fa + ux * fs] };
+      return false;
+    }
+    s.tow = null;
+    if (!near) {
+      // (there: her head brought round to her berth's heading before she is hauled in)
+      s.hold = { x: A.x, z: A.z, yaw: B.yaw, period: 25 };
+      if (!(d < 3 && yawOff() < 0.08 && s.state.speed < 0.3)) return false;
+    }
+    W = F.warpIn = { from: [p[0], p[2]], u: 0, L: Math.max(1, Math.hypot(B.x - p[0], B.z - p[2])) };
+  }
+  W.u = Math.min(1, W.u + ((F.warpSpeed ?? 0.6) * dt) / W.L);
+  if (W.u < 1) {
+    s.tow = null;
+    s.hold = { x: W.from[0] + (B.x - W.from[0]) * W.u, z: W.from[1] + (B.z - W.from[1]) * W.u, yaw: B.yaw, period: 25 };
+    return false;
+  }
+  return true;
+}
+
 function berthed(sim, F) {
+  F.warpIn = null;
   // (in another place: carried home first, main.js followShip does it when you are aboard)
   if (F.home && F.home !== sim) carryFrigate(F, sim, F.home, F.off.map((v) => -v));
   const w = F.home?.world ?? sim.world;
@@ -775,14 +824,18 @@ export function sailDemo(sim, F, opts = {}) {
   const a = ((sim.weather?.windDir ?? 0) * Math.PI) / 180;
   // (the wind's way (u) and across it (n): the marks laid out across the wind, a little down it)
   const u = [Math.cos(a), Math.sin(a)], n = [-Math.sin(a), Math.cos(a)];
-  const at = (down, across) => [F.berth.x + u[0] * down + n[0] * across, F.berth.z + u[1] * down + n[1] * across];
-  F.demo = { pilot: null, phase: 'sailing', t: 0, rest, warp };
+  // (alongside a quay: warped off it to her anchorage first, sideways on her warps, before she lets go;
+  // his marks and where he comes to anchor again are laid from there: src/ship/shipyard.js gives F.anchorage)
+  const A = F.anchorage ?? null;
+  const O = A ?? F.berth;
+  const at = (down, across) => [O.x + u[0] * down + n[0] * across, O.z + u[1] * down + n[1] * across];
+  F.demo = { pilot: null, phase: A ? 'warpOff' : 'sailing', t: 0, rest, warp, off: A ? { from: [s.state.position[0], s.state.position[2]], u: 0, L: Math.max(1, Math.hypot(A.x - s.state.position[0], A.z - s.state.position[2])) } : null };
   // (the scene's routine stands its men down now, before the master's first order: crew.js DemoTask)
   if (F.crewDemo && !F.crewDemo.done) F.crewDemo.update();
   // his orders through her crew (src/ship/frigatePilot.js crewHands): the men act them out
   const crew = opts.crew === false ? null : F.crew ?? null;
-  if (!crew && s.anchors['bower.starboard'].state === 'stowed') s.letGo('bower.starboard', { scope: 30 });
-  const pilot = new Pilot(s, { route: [at(0, reach), at(0.45 * reach, -0.9 * reach)], anchorAt: [F.berth.x, F.berth.z], ride, scope: 30, crew, letGo: true });
+  if (!crew && !A && s.anchors['bower.starboard'].state === 'stowed') s.letGo('bower.starboard', { scope: 30 });
+  const pilot = new Pilot(s, { route: [at(0, reach), at(0.45 * reach, -0.9 * reach)], anchorAt: [O.x, O.z], ride, scope: 30, crew, letGo: true });
   F.demo.pilot = pilot;
   w0(sim).events?.push({ type: 'frigate', time: w0(sim).time ?? 0, name: 'the frigate makes a turn round the bay' });
   return pilot;
@@ -792,7 +845,18 @@ const w0 = (sim) => sim.world;
 function stepDemo(sim, F, dt) {
   const D = F.demo;
   D.t += dt;
-  if (D.phase === 'sailing') {
+  if (D.phase === 'warpOff') {
+    // off the quay sideways, her heading kept (a soft spring on a point that moves out to her anchorage)
+    const W = D.off, A = F.anchorage, s = F.ship;
+    W.u = Math.min(1, W.u + ((D.warp ?? 1.2) * dt) / W.L);
+    s.hold = { x: W.from[0] + (A.x - W.from[0]) * W.u, z: W.from[1] + (A.z - W.from[1]) * W.u, yaw: F.berth.yaw, period: 25 };
+    const p = s.state.position;
+    if (W.u >= 1 && Math.hypot(A.x - p[0], A.z - p[2]) < 6) {
+      s.hold = null;
+      D.phase = 'sailing';
+      D.t = 0;
+    }
+  } else if (D.phase === 'sailing') {
     D.pilot.step(dt);
     if (D.pilot.phase === 'anchored') {
       D.phase = 'resting';

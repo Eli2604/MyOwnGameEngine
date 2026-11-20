@@ -5591,6 +5591,33 @@ export class OperatorFigure {
         const tar = std([0.06, 0.06, 0.07], { roughness: 0.35 });
         put(C(0.105, 0.112, 0.08, 16), tar, [0, 0.12, -0.005], 'headFrame'); // a tarred round hat
         put(C(0.16, 0.16, 0.012, 18), tar, [0, 0.085, -0.005], 'headFrame'); // its brim
+      } else if (o.hat === 'cocked') {
+        // an officer's cocked hat: the crown, the brim turned up on three sides, a cockade
+        put(C(0.1, 0.108, 0.075, 16), dark, [0, 0.125, -0.005], 'headFrame');
+        put(new THREE.CylinderGeometry(0.215, 0.2, 0.05, 3), dark, [0, 0.105, -0.02], 'headFrame', [0, Math.PI, 0]);
+        put(S(0.022), std(o.facings ?? [0.78, 0.62, 0.2], { metalness: 0.5, roughness: 0.4 }), [0.09, 0.13, 0.07], 'headFrame');
+      }
+      // a shipwright's leather apron (src/ship/shipyard.js): the bib on his chest, the skirt to his knees
+      if (o.apron) {
+        const ap = std(o.apron, { roughness: 0.9 });
+        put(B(0.3, 0.3, 0.02), ap, [0, 1.24, 0.15], 'chest');
+        put(B(0.36, 0.5, 0.02), ap, [0, 0.84, 0.15], 'hips');
+        put(C(0.172, 0.172, 0.03, 16, true), ap, [0, 1.07, 0.004], 'chest', null, [1.09, 1, 0.84]); // its string round his waist
+      }
+      // a coat (a captain's, with its facings and cuffs; the master shipwright's plain one): body, skirts, sleeves
+      if (o.coat) {
+        const ct = std(o.coat);
+        const fc = std(o.facings ?? o.coat, o.facings ? { metalness: 0.4, roughness: 0.5 } : {});
+        put(C(0.178, 0.176, 0.44, 16, true), ct, [0, 1.26, 0.004], 'chest', null, [1.1, 1, 0.86]);
+        put(C(0.178, 0.215, 0.4, 16, true), ct, [0, 0.86, -0.012], 'hips', null, [1.1, 1, 0.86]);
+        put(B(0.05, 0.42, 0.012), fc, [0.07, 1.26, 0.152], 'chest');
+        put(B(0.05, 0.42, 0.012), fc, [-0.07, 1.26, 0.152], 'chest');
+        for (const sd of ['L', 'R']) {
+          const a = REST['upperArm' + sd], b = REST['foreArm' + sd], h = REST['hand' + sd];
+          put(C(0.064, 0.058, a.distanceTo(b) + 0.04), ct, a.clone().lerp(b, 0.5).toArray(), 'upperArm' + sd, [0, 0, Math.atan2(b.x - a.x, a.y - b.y)]);
+          put(C(0.056, 0.05, b.distanceTo(h) * 0.8), ct, b.clone().lerp(h, 0.42).toArray(), 'foreArm' + sd, [0, 0, Math.atan2(h.x - b.x, b.y - h.y)]);
+          put(C(0.058, 0.056, 0.07), fc, b.clone().lerp(h, 0.8).toArray(), 'foreArm' + sd, [0, 0, Math.atan2(h.x - b.x, b.y - h.y)]);
+        }
       }
     } else if (id === 'rioter') {
       // a rioter (src/city/riot.js): his hood up, a scarf over his face
