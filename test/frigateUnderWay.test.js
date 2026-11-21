@@ -62,6 +62,9 @@ test('under way: round shot through her side breaks her (stashed) voxels, she fe
   assert.equal(gone, 3);
   const after = own(w, F);
   assert.ok(before - after >= r.broke + goneR - 5 && before - after <= r.broke + goneR, `${before - after} voxels fewer at her berth (${r.broke} + ${goneR} broken)`);
+  // (the rocket's and the arrow's heat now burns on her stashed timbers under way, stepStashFire:
+  // she may come home alight, so no assertion that nothing burns aboard here)
+  for (let i = 0; i < w.N; i++) if (w.owner[i] === F.owner) w.hrr[i] = 0;
   assert.ok(burningAboard(w, F) === 0);
   // on fire she does not get under way
   let i0 = -1;
