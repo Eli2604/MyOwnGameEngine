@@ -7,9 +7,10 @@ import { MATERIALS } from '../sim/materials.js';
  * where its rounds strike. (The blast itself, its fireball's flash and sparks, the debris and the
  * chips are the simulation's and drawn as theirs: render/view.js, render/debris.js.)
  *
- *  - the tracer (w.tankShots): the round's glowing base, a bright streak along its path from the
- *    muzzle to where it struck (its head runs along at its real speed: 70 m in 40 ms, a streak to
- *    the eye), fading over half a second;
+ *  - the tracer (w.tankShots): the round's glowing base flying with it (its head where the round is
+ *    now, along its path as the sim flies it: the arc and all), a streak behind it as long as the
+ *    eye holds it (STREAK s of its flight: tracerStreak), then, once it has struck, the streak
+ *    running into the point of impact and fading;
  *  - the muzzle blast (w.muzzleBlasts): the flash (a light, the fireball out of the muzzle), the
  *    ring of smoke round the muzzle, the gun smoke drifting off, the dust kicked up off the ground
  *    in front of the tank;
@@ -17,7 +18,28 @@ import { MATERIALS } from '../sim/materials.js';
  *    what it struck (grey concrete, brown earth); a rod's sparks where it strikes, its spall's dust
  *    out of the back of what it went through, the earth thrown up where it digs in.
  */
-const TRACER = 0.5; // s the streak lasts
+const TRACER = 0.35; // s the streak fades over after it struck
+const STREAK = 0.05; // s of the flight behind the head the eye sees as a streak
+
+/**
+ * The tracer's streak along a shot's path (sim/tankGun.js shot.path: the points it has flown
+ * through, its head the last): { head, tail } the streak's ends — the tail `len` m back along the
+ * path from the head (never behind the muzzle). Pure (test/armourRange.test.js).
+ */
+export function tracerStreak(path, len) {
+  const head = path[path.length - 1];
+  let left = len;
+  for (let i = path.length - 1; i > 0; i--) {
+    const a = path[i - 1], b = path[i];
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    if (d >= left) {
+      const f = left / (d || 1);
+      return { head, tail: [b[0] + (a[0] - b[0]) * f, b[1] + (a[1] - b[1]) * f, b[2] + (a[2] - b[2]) * f] };
+    }
+    left -= d;
+  }
+  return { head, tail: path[0] };
+}
 export class TankFx {
   constructor(parent) {
     this.root = new THREE.Group();
@@ -59,13 +81,13 @@ export class TankFx {
     const now = performance.now() / 1000;
     this.seen ??= { shots: new Set(), blasts: new Set(), hits: new Set() };
     for (const s of w.tankShots ?? []) {
-      // (a shot is drawn once it has struck: its whole path known)
-      if (this.seen.shots.has(s) || !s.hitAt) continue;
+      // (a shot is drawn from the muzzle on, as it flies: its path grows step by step)
+      if (this.seen.shots.has(s)) continue;
       this.seen.shots.add(s);
       const t = this.tracers.find((q) => !q.shot) ?? this.tracers.reduce((a, b) => (a.t0 < b.t0 ? a : b));
       t.shot = s;
       t.t0 = now;
-      t.flight = Math.max(0.03, (s.tHit ?? 0) - (s.t0 ?? 0));
+      t.struck = null;
     }
     for (const b of w.muzzleBlasts ?? []) {
       if (this.seen.blasts.has(b)) continue;
@@ -84,24 +106,24 @@ export class TankFx {
     this.fx.update(dt);
   }
 
-  /** A tracer: the streak from the muzzle to where its head is now, fading after it struck. */
+  /** A tracer: its head where the round is now, the streak behind it; once struck, run in and faded. */
   drawTracer(t, now) {
     const s = t.shot;
     if (!s) return;
-    const age = now - t.t0;
-    if (age > t.flight + TRACER) {
+    if (s.hitAt && t.struck == null) t.struck = now;
+    const after = t.struck == null ? 0 : now - t.struck;
+    if (after > TRACER || s.path.length < 1) {
       t.shot = null;
       t.g.visible = false;
       return;
     }
-    const a = s.path[0], b = s.hitAt;
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    const u = Math.min(1, age / t.flight);
-    // (its head at u of the way; the streak behind it, as long as the eye holds it)
-    const head = [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
-    const fade = age <= t.flight ? 1 : 1 - (age - t.flight) / TRACER;
-    const l = Math.max(0.5, L * u);
-    this._v.set(...a);
+    // (the streak: STREAK s of flight at its muzzle velocity, shrinking into the point of impact once it struck)
+    const v = s.kind === 'apfsds' ? 1700 : 1050;
+    const { head, tail } = tracerStreak(s.path, Math.max(0.5, v * STREAK * (1 - after / TRACER)));
+    const fade = t.struck == null ? 1 : 1 - after / TRACER;
+    const u = t.struck == null ? 0 : 1;
+    const l = Math.max(0.3, Math.hypot(head[0] - tail[0], head[1] - tail[1], head[2] - tail[2]));
+    this._v.set(...tail);
     this._w.set(...head);
     const mid = this._v.clone().add(this._w).multiplyScalar(0.5);
     t.g.position.copy(mid);

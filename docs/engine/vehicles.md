@@ -288,16 +288,48 @@ round that misses ends.
   turns smoothly between the sim's steps; the recoil and the muzzle flash run on the screen's clock.
 - **The fire control** (sim/launchers.js `tankFireControl`): between shots it watches its sector
   (±50° at 15°/s, a pause at each end); 4.5 s before a shot it lays on the target (`laySolution`:
-  the elevation for the range's drop, without drag), and fires once laid, loaded, due and the line
-  of fire clear. It aims 0.8 m up the target, and once that is gone at the nearest part still
-  standing within 4 m, low first. A crewed tank sweeps and now and then lays on the nearest
-  concrete wall, but does not fire. Your tank's fire control is off: you lay it.
+  the elevation with the round's drag counted, sim/tankGun.js `ballisticSolution`: at 2 km the HE
+  round needs ~1.5 mrad more than the drag-free arc, which falls ~3 m short), and fires once laid,
+  loaded, due and the line of fire clear. It aims 0.8 m up the target, and once that is gone at the
+  nearest part still standing within 4 m, low first. Your tank's fire control is off: you lay it.
+- **A crew at war** (ai/tankCrew.js): a tank with a crew of a side looks for what is hostile every
+  0.5 s (hostile vehicles, a tank first; men on foot; you), within 1.5 km and in the commander's
+  sight over the turret (the ground, walls; its own and the target's voxels passed over); lays on
+  where it will be when the round gets there (its velocity × the time of flight), APFSDS for armour
+  and HE for the rest; fires when laid within 0.35 m at the target, loaded and the line clear of
+  anyone else. On the move beyond 250 m the driver stops for the shot (the short halt, `c.halt`:
+  sim/cars.js holds it braked) and drives on; a tank with no route of its own drives to where it
+  last saw the enemy. Nothing hostile: the old sector watch and the look at the range's walls. A
+  round on a vehicle's own voxels now hits the vehicle (sim/ordnance.js carHit, by the part
+  struck); a tank's armour by the side struck (`ARMOUR`: the rod 0.2 of its damage on the front,
+  1 on the side, 1.4 at the back; HE much less), and its fighting compartment or its engine gone,
+  it is knocked out. A fire mission called on a mark (ai/fireSupport.js) lays it on the mark and
+  fires HE when it is due.
+- **The commander in his hatch**: the second man of a crew stands in his open hatch on the turret
+  (`tankHatch` clip: his hands on the rim, looking round, now and then the binoculars), turned
+  with the turret, his feet inside it with the rim at his waist; hit, or hostile men on foot within
+  40 m, he goes down inside and shuts it for 8 s.
+- **The voxel turret and gun turn** (sim/tankTurret.js): the hull's body is taken without them and
+  they are two moving bodies of the same owner, put in the grid where the drawn turret and gun are
+  (turned on the ring, the gun at its elevation), restamped when they have turned half a voxel at
+  the muzzle. A round or a blast meets the turret where it is drawn.
 - **The rounds fly** (sim/tankGun.js `ROUNDS`): **HE** at 1050 m/s (10 MJ) and **APFSDS** at
   1700 m/s (a penetrator of 0.65 m steel equivalent), each under gravity and drag
   (dv/dt = −k|v|v), stepped in straight pieces of at most 30 m tested against the voxels
   (`ordnance.firstHit`, the tank's own voxels skipped). One that leaves the world is a `roundLost`
   event. The shot is a 140 dB report, a `cannon` event and a 2 MJ blast on the ground before the
   muzzle (dust).
+- **The tracer** (render/tankFx.js): drawn from the muzzle on, its head where the round is, along
+  the path as the sim flies it (the arc and all), a streak of 0.05 s of flight behind it; once it
+  has struck, the streak runs into the point of impact and fades.
+- **The bunker comes down by its load paths** (sim/tankGun.js `undermine`): with less than half
+  of its foot left (cracked voxels counting for what is left of them), or its centre of mass no
+  longer over what is left of it, it comes down whole, toppled into rubble (up to 400 voxels thrown
+  over outwards, the higher the further); else each voxel further than 1.6 m from the foot along
+  the structure (up a column free, sideways or down a voxel each) or cut off from it falls.
+- **The first shot**: its step was 365–514 ms because the crewed tank's crew ran to look at the
+  blast (their walking grid built over the whole range); a crew at its posts no longer does
+  (ai/squad.js investigate): ~70 ms now, its impact a few ms.
 - **The impacts**: **HE** breaks out up to five voxels of concrete, brick or stone round where it
   struck (voxels of 0.3 m or less fly whole, bigger ones as chips), then bursts (`explode`, its
   fragments, a dust shockwave). **APFSDS** goes through on a budget: each material counts as
@@ -367,6 +399,12 @@ round that misses ends.
 
 ### Getting in and sitting
 
+- **Getting out** (sim/occupants.js `exitSequence`; the clip operator/rig.js `carExit`): seated,
+  his left hand to the inside handle and the door pushed open (`ALIGHT.open` 0.6 s, his weight off
+  the seat at its end), the legs swung out, a duck under the frame and up onto his feet beside the
+  door, turned out of the car (`out` 1.1 s), then turned back to it and the door pushed shut
+  (`close` 0.7 s); an `alighted` event. A squad arriving by car (ai/squadVehicle.js arrive) gets
+  out so when the car is stopped in a world.
 - **Getting in** (sim/occupants.js `boardSequence`): a crew set to walk in (a vehicle's
   `crewBoard`: 'walk in') walk up to the doors of their seats, **round the car, not through it**
   (`aroundCar`: from the far side or past an end, by its corners, 0.6 m clear of them, to the
@@ -382,7 +420,9 @@ round that misses ends.
   holds the steering wheel where it is drawn (`CAR_WHEEL`: its centre, rim and column tilt in the
   figure's space, render/cars.js draws it at the same place), both hands on the rim at the
   wheel's angle, hand over hand past ±`WHEEL_HOLD`; a passenger (`carSit`) has his hands on his
-  thighs and looks about. The cushion's top (sim/cars.js `carSeats`) is 0.48 m in a car (its
+  thighs and looks about. In the plain car (models/car.js `DASH`) the dashboard is a shelf under
+  the windscreen with the footwell open under it and the front seats 0.85 m back from the firewall:
+  his knees under the dash, his toes short of the firewall. The cushion's top (sim/cars.js `carSeats`) is 0.48 m in a car (its
   1.45 m roof), 0.6 m in the SUV (its floor along the sills at 0.36 m); the figure's feet go
   `SEAT_DROP` = 0.45 m below it.
 - **Drawn seated whatever AI he is under** (render/enemies.js `carSeated`): a man in a car's
@@ -471,7 +511,7 @@ round that misses ends.
   seats in its clip's pose (`carRest`) and on a chair, sofa or bed body (`restPose`, the hips
   0.47 m over the floor), as the full figures do.
 - **On the test track** (`suvTrack`) the SUV's driver walks up and gets in unbelted: at the ram
-  into the wall he goes through the windscreen and the engine dies.
+  into the wall (at ~15 of the 16 m/s its waypoint asks: a driver going straight at it, ai/carDriver.js `direct`, does not ease off for the line he takes in) he goes through the windscreen and the engine dies.
 - Tests: test/carCrash.test.js (the SUV track's ram as the browser steps it: the driver out
   through the windscreen, the engine dead; a light bump: dented, still drivable, slower and
   pulling; a hard one belted: he stays in, hurt little, the AI gives up; the harm by Δv: a tank

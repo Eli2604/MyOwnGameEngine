@@ -580,6 +580,21 @@ export const SCENARIOS = {
       { type: 'animal', params: { species: 'rabbit', count: 3, range: 6, seed: 2 }, x: 21, z: 18 },
     ],
   },
+  tankDuel: {
+    name: 'Tanks at war, magicians, fire support (ai/tankCrew.js, ai/magicAI.js, ai/fireSupport.js)',
+    description: 'Open ground. A blue tank and a red one, each with a crew of two, the commander up in his hatch: they find each other, lay on with the rod and fire (a short halt for a long shot); hit, the commander goes down inside. Between them a blue fire team and a team of red magicians: the magicians cast at them (fire bolts, gusts, lifting a man and flinging him, fog and a blink when hurt, rain on a fire, night for the dark), and the blue team, closing in, reports it and calls the tank in on them.',
+    world: { size: [360, 12, 80], h: 1, ground: 'soil' },
+    weather: w({ ambient: 18, windSpeed: 3, windDir: 0, time: 15, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [10, 6, 26] },
+    walkStart: { p: [12, null, 30], yaw: Math.PI / 2 },
+    objects: [
+      { type: 'tank', params: { side: 'blue', crewMen: 2 }, x: 20, z: 40, y: 'auto' },
+      { type: 'tank', params: { side: 'red', crewMen: 2 }, x: 320, z: 44, y: 'auto', rotation: 180 },
+      { type: 'squad', params: { unit: 'Alpha', side: 'blue', size: 4, threatX: 0, threatZ: 60 }, x: 120, z: 20 },
+      { type: 'squad', params: { unit: 'Magi', side: 'red', size: 3, archetype: 'magician', skill: 'elite', threatX: 0, threatZ: -40 }, x: 150, z: 62 },
+    ],
+  },
   actsYard: {
     name: 'Men at work: a C4 breach, a chair, bound hands, a laser cutter, a spear, a bow (PLAN2 G)',
     description: 'A training yard. A sapper walks to the brick wall, sets his pack down, presses a charge on the wall, puts his pack back on, runs back to a safe distance and fires it: the wall blown in. A man takes his pack off and sits down on a chair. A captive stands with his hands zip-tied in front of him (cut free after a while). A man with a laser cutter cuts a slot through a concrete wall (sparks). A spearman thrusts at a target; an archer looses at another. You: 9 the laser cutter, 0 a spear, E at a chair to sit. sim/acts.js, sim/laserCutter.js.',

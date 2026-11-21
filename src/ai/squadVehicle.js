@@ -468,7 +468,8 @@ function coverFromInside(sq, B, dt) {
 function arrive(sq, B) {
   const V = B.V;
   for (const m of B.order) {
-    if (m.inVehicle === V || V.holds(m)) V.leave(m);
+    // (stopped there: out by their doors, the getting-out clip and all: sim/occupants.js exitSequence)
+    if (m.inVehicle === V || V.holds(m)) V.leave(m, { walk: !m.down });
     clear(m);
     if (!m.down) m.arrived = true;
   }

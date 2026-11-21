@@ -9,7 +9,10 @@ import { mayDrive, canVault, startVault, stepVault } from '../ai/riding.js';
 import { MATERIALS, MAT } from './materials.js';
 import { carSpec, makeCar, subStep, carRot, carToWorld, setMode, startEngine, stopEngine, sfx, massOf, hasEnergy, wheelPhase, CAR_SUBSTEP } from './carPhysics.js';
 import { FRESH, crushCells } from './batteries.js';
-import { captureBody, stampBody, bodyLeft, regionState, bodyBurning, bodyPose } from './carBody.js';
+import { captureBody, stampBody, bodyLeft, regionState, bodyBurning, bodyPose, ownerCells } from './carBody.js';
+import { splitTurret, stampTurret, turretMoved } from './tankTurret.js';
+import { DASH } from '../models/car.js';
+import { hatchOpen, hatchPoint, commanderSeat } from '../ai/tankCrew.js';
 import { dragAir } from './bodyAir.js';
 import { impact } from './impact.js';
 import { stepDriver } from '../ai/carDriver.js';
@@ -89,9 +92,12 @@ export function carSeats(S) {
   const cx1 = 0.2 * S.L, cx0 = -0.3 * S.L, z = Math.max(0.3, S.W * 0.24);
   // (the cushion's top: models/car.js's, low enough for a seated man's head under its roof; the SUV's higher, its roof too)
   const y = S.dyn === 'multibody' ? 0.6 : 0.48;
+  // (the front seats far enough back for a seated man's feet in the footwell, under the dashboard and
+  // short of the firewall: models/car.js; the SUV's cabin is its own)
+  const fx = S.dyn === 'multibody' ? cx1 - 0.75 : cx1 - DASH.seatBack;
   return [
-    { role: 'driver', label: 'Driver', at: [cx1 - 0.75, y, -z], drive: true, who: null },
-    { role: 'passenger', label: 'Front passenger', at: [cx1 - 0.75, y, z], drive: false, who: null },
+    { role: 'driver', label: 'Driver', at: [fx, y, -z], drive: true, who: null },
+    { role: 'passenger', label: 'Front passenger', at: [fx, y, z], drive: false, who: null },
     { role: 'passenger', label: 'Rear left', at: [cx0 + 0.45, y, -z], drive: false, who: null },
     { role: 'passenger', label: 'Rear right', at: [cx0 + 0.45, y, z], drive: false, who: null },
   ];
@@ -153,7 +159,10 @@ export function initCars(w) {
 export function ensureBody(w, c) {
   if (c.body || !w || c.owner < 0 || !w.mat) return c.body;
   const S = c.spec, h = w.h;
+  // (a tank: its turret and gun their own bodies that turn, the hull the rest: sim/tankTurret.js)
+  const cells = S.tracked && c.td ? splitTurret(w, c, ownerCells(w, c.owner)) : null;
   c.body = captureBody(w, c.owner, [c.x, c.y, c.z], c.yaw, {
+    cells,
     region: (l, k, B) => (B.state.vesselTag[k] < 0 ? 'fuel' : B.state.mat[k] === MAT.liion ? 'battery' : l[0] > 0.2 * S.L + h * 0.5 && l[1] < 0.95 && Math.abs(l[2]) < S.W / 2 - h * 0.6 ? 'engine' : 'body'),
   });
   c.fuel0 = regionState(c.body, 'fuel').n;
@@ -616,6 +625,12 @@ function controls(c, dt, ctx) {
     const q = L.points[L.i++ % L.points.length];
     driveTo(c, [q.x, c.y, q.z], { speed: q.speed, radius: q.radius, through: true, direct: q.direct, latMax: q.drift ? 9 : 4 });
   }
+  // a short halt (a tank's crew stopping for a shot: ai/tankCrew.js): braked to a stop, held, then on
+  if (d && !d.dead && c.halt && (c.t ?? 0) < c.halt) {
+    const slow = Math.abs(c.u ?? 0) < 0.6;
+    c.input = { throttle: 0, brake: slow ? 0 : 1, steer: 0, handbrake: slow };
+    return;
+  }
   if (d && !d.dead && c.drive && !c.drive.done) {
     if (!c.running && c.crank <= 0 && carUsable(c)) startEngine(c);
     stepDriver(c, dt, ctx);
@@ -862,14 +877,19 @@ function restamp(w, c) {
   const vel = { v: [c.vx, c.vy ?? 0, c.vz], w: [0, c.wz, 0] };
   if (moving) dragAir(w, B, bodyPose(c), vel.v, vel.w);
   const d = Math.abs(c.x - P.x) + Math.abs(c.y - P.y) + Math.abs(c.z - P.z) + angle(c.yaw - P.yaw) * S.L * 0.5 + Math.abs(c.pitch - P.pitch) * S.L * 0.5 + Math.abs(c.roll - P.roll) * S.W * 0.5;
-  if (d < w.h * 0.4 && hide === !!B.hidden) return;
+  // (a tank's turret and gun: turned far enough to land in other cells, they are put there too)
+  const tm = c.turretBody ? turretMoved(c) : 0;
+  if (d < w.h * 0.4 && hide === !!B.hidden && tm < w.h * 0.4) return;
   // (on the move its voxels are hidden (drawn as its mesh): re-stamped at most 4 times a second unless
   // it burns; each re-stamp rebuilds the air's regions, the activity, the voxel meshes round it)
   if (hide && B.hidden && !c.burning && c.t - (c._stampT ?? -9) < STAMP_EVERY) return;
   c._stampT = c.t;
   // (its voxels, its tank sealed as it turns, its loose parts falling off, its cabin's air: sim/movingBody.js)
-  const r = stampBody(w, B, { x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, roll: c.roll }, { hidden: hide, vel, air: CABIN });
-  c.stampBlocked = r.blocked;
+  if (d >= w.h * 0.4 || hide !== !!B.hidden) {
+    const r = stampBody(w, B, { x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, roll: c.roll }, { hidden: hide, vel, air: CABIN });
+    c.stampBlocked = r.blocked;
+  }
+  if (c.turretBody) stampTurret(w, c, { hidden: hide, vel });
 }
 /** s: a moving car's hidden voxels re-stamped at most this often (unless it burns). */
 export const STAMP_EVERY = 0.25;
@@ -907,6 +927,19 @@ export function placeAboard(c) {
       }
       continue;
     }
+    // (a tank's commander up in his open hatch: standing in it, turned with the turret, ai/tankCrew.js)
+    if (c.td && s === commanderSeat(c) && hatchOpen(c)) {
+      const H = hatchPoint(c);
+      m.p = H.p;
+      m.yaw = H.yaw + Math.PI / 2;
+      m.moving = false;
+      m.speed = 0;
+      m.anim = 'tankHatch';
+      m.animPhase = null;
+      m.hatch = true;
+      continue;
+    }
+    m.hatch = false;
     m.p = carToWorld(c, [s.at[0], s.at[1] - SEAT_DROP, s.at[2]]);
     m.yaw = c.yaw + Math.PI / 2;
     m.moving = false;

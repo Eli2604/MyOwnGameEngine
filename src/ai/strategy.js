@@ -12,6 +12,10 @@
  *      suppressFlank  one fire team fixes the enemy with suppressive fire (base of fire), the other
  *                     goes round by a covered route to the enemy's side, then assaults
  *      envelop        a weak enemy, men enough: both teams go round, one each side, then close in
+ *      highGround     a climbing rock near the fight whose top sees the enemy (a.height): the
+ *                     climbers of team A go up it by its lanes (ai/climbAI.js: the climb links on
+ *                     the squad's grid), team B fixing the enemy meanwhile; from the top they fire
+ *                     down on it (overwatch), and team B goes in under their fire
  *      bound          bounding overwatch straight at it (no covered way round)
  *      defend         too weak to attack (men down, wounded to look after): hold in cover and fire
  *      withdraw       outmatched (or out of ammunition): break contact, one team covering the
@@ -33,9 +37,12 @@ import { badlyHit, roundsLeft, ARMS } from './soldier.js';
 import { retreatWanted, startRetreat, stepRetreat } from './retreat.js';
 import { friendliesOf } from './retreatRadio.js';
 import { experienceOf, aggressionOf, moraleK } from './experience.js';
+import { canClimb } from './climbAI.js';
+import { rockFrame } from './climb.js';
 
 export const STRATEGIES = {
   suppressFlank: 'Suppress and flank',
+  highGround: 'Take the high ground (up the rock)',
   envelop: 'Envelopment (both flanks)',
   bound: 'Bounding assault (frontal)',
   defend: 'Hold and defend',
@@ -145,7 +152,48 @@ export function assess(sq) {
     const ok = pts.length && d2(pts[pts.length - 1], to) < 1.5 && L < 60 && d2(to, T) > 4;
     a.flanks[side] = { to, pts, L, expo: ok ? exposure(sq, T, from, pts) : 1, ok };
   }
+  a.height = highGround(sq, T, c, A);
   return a;
+}
+
+/** How near (m) a rock must be to the squad, and its top to the enemy, to be worth the climb. */
+export const HEIGHT = { near: 45, sees: 70, above: 2.5 };
+/**
+ * The high ground (a.height): of the climbing rocks near (host.climbRocks), the one whose top
+ * looks down on the enemy (its top over it by HEIGHT.above m or more, the enemy in sight from it)
+ * that team A's climbers can get up by a way the enemy sees least: { rec, to (a place on its top,
+ * near its edge towards the enemy), pts (the way: up a lane), L, expo, climbers, ok }, or null.
+ */
+export function highGround(sq, T, c, A) {
+  const rocks = sq.host.climbRocks?.() ?? [];
+  const climbers = A.filter((m) => canClimb(m));
+  if (!rocks.length || climbers.length < 1) return null;
+  const from = cen(climbers);
+  let best = null;
+  for (const rec of rocks) {
+    const S = rec.spec;
+    const W = rockFrame(rec);
+    const top = W.toWorld([0, S.h, 0]);
+    if (d2(top, c) > HEIGHT.near || top[1] - (T[1] ?? 0) < HEIGHT.above) continue;
+    // (a place on its top that sees the enemy, the nearest to it: over the top, a metre in from its edges)
+    const t = Math.tan(S.lean);
+    let to = null, bd = Infinity;
+    for (let u = -S.w / 2 + 0.6; u <= S.w / 2 - 0.6; u += 0.5)
+      for (let v = S.h * t - 0.8; v >= S.h * t - S.depth + 0.8; v -= 0.5) {
+        const q = W.toWorld([u, S.h, v]);
+        const d = d2(q, T);
+        // (from up there he must see it: and so it him, standing)
+        if (d < bd && exposedTo(sq, T, q)) (bd = d), (to = q);
+      }
+    if (!to || bd > HEIGHT.sees) continue;
+    const pts = sq.route(from, to, climbers[0], { avoid: T, links: true });
+    if (!pts.length || d2(pts[pts.length - 1], to) > 1.5 || Math.abs((pts[pts.length - 1][1] ?? to[1]) - to[1]) > 1) continue;
+    const L = pts.reduce((s, p, i) => s + d2(p, i ? pts[i - 1] : from), 0);
+    if (L > 80) continue;
+    const expo = exposure(sq, T, from, pts);
+    if (!best || expo + L / 200 < best.expo + best.L / 200) best = { rec, to, pts, L, expo, climbers, ok: true, climb: pts.some((q) => q.climb) };
+  }
+  return best;
 }
 
 /** The strategy for what the leader sees: { kind, side?, why }. */
@@ -171,6 +219,10 @@ export function choose(sq, a, not = null) {
   good.sort((x, y) => a.flanks[x].expo - a.flanks[y].expo || a.flanks[x].L - a.flanks[y].L);
   if (good.length === 2 && Math.abs(a.flanks[1].expo - a.flanks[-1].expo) < 0.05 && Math.abs(a.flanks[1].L - a.flanks[-1].L) < 3 && srand(sq) < 0.5) good.reverse();
   if (a.enemies <= 1 && a.fit >= 4 && good.length === 2 && can('envelop')) return { kind: 'envelop', why: 'a weak enemy, both flanks covered' };
+  // a rock whose top looks down on them, a covered enough way up it: the climbers take it
+  const H = a.height;
+  // (the enemy need not be in sight now: from up there they will see it)
+  if (H?.ok && H.expo < coverK && a.fit >= 3 && can('highGround')) return { kind: 'highGround', why: H.climb ? 'a way up the rock: the high ground' : 'the high ground, on foot' };
   if (good.length && a.fit >= 3 && can('suppressFlank')) return { kind: 'suppressFlank', side: good[0], why: 'a covered way round' };
   if (can('bound')) return { kind: 'bound', why: 'no covered way round' };
   return { kind: 'defend', why: 'nothing better' };
@@ -178,6 +230,7 @@ export function choose(sq, a, not = null) {
 
 const CALL = {
   suppressFlank: (U, s) => `${U}, team B base of fire, suppress; team A, flank ${SIDE[s.side]} with me, move`,
+  highGround: (U) => `${U}, team B base of fire; climbers, up the rock, take the high ground, move`,
   envelop: (U) => `${U}, envelop, team A left, team B right, move`,
   bound: (U) => `${U}, bounding overwatch, team A move`,
   defend: (U) => `${U}, hold here, take cover and defend`,
@@ -219,6 +272,13 @@ export function apply(sq, s, a, quiet = false) {
     sq.moving = 'A';
     for (const m of B) m.path = null; // (the base of fire stays put, and fires)
     go(A, a.flanks[s.side].to, 'run', (m) => (m.arrived = true));
+  } else if (s.kind === 'highGround') {
+    // the climbers up the rock (their way: the climb links), the rest of the squad the base of fire
+    const H = a.height;
+    sq.moving = 'A';
+    sq.strategy.climbers = H.climbers.slice();
+    for (const m of al) if (!H.climbers.includes(m)) m.path = null;
+    go(H.climbers, H.to, 'run', (m) => (m.arrived = true));
   } else if (s.kind === 'envelop') {
     sq.moving = 'AB';
     go(A, a.flanks[1].to, 'run', (m) => (m.arrived = true));
@@ -331,6 +391,28 @@ export function stepStrategy(sq, dt) {
         sq.follow(m, sq.route(m.p, to, m, { links: true }), 'run', (q) => (q.arrived = true));
       }
     } else if (P.phase === 'assault' && (al.some((m) => d2(m.p, T) < 4.5) || sq.time - P.at > 25)) {
+      P.phase = 'done';
+      sq.phase = 'hold';
+      sq.say(sq.radioMan() ?? al[0], `${sq.unit}, objective taken, consolidate`, 'order');
+    }
+    return P.phase !== 'done';
+  }
+  if (P.kind === 'highGround') {
+    const up = (P.climbers ?? []).filter((m) => !m.dead);
+    const onTop = (m) => !m.onRock && m.arrived && !m.path && (m.p[1] ?? 0) > (P.a.height?.to[1] ?? 0) - 0.6;
+    if (P.phase === 'move' && ((up.length && up.every((m) => onTop(m) || badlyHit(m))) || sq.time - P.t > 70)) {
+      // up there: they fire down from the top (overwatch), the others go in under it
+      P.phase = 'overwatch';
+      P.at = sq.time;
+      sq.moving = 'B';
+      sq.say(up.find((m) => onTop(m)) ?? al[0], `${sq.unit}, climbers on top, we have the high ground, overwatch; team B move up`, 'order');
+      for (const m of al) {
+        if (up.includes(m) || badlyHit(m)) continue;
+        m.planRoute = null;
+        const to = [T[0] + (m.p[0] - T[0]) * 0.3, T[1], T[2] + (m.p[2] - T[2]) * 0.3];
+        sq.follow(m, sq.route(m.p, to, m, { links: true }), 'run', (q) => (q.arrived = true));
+      }
+    } else if (P.phase === 'overwatch' && (al.some((m) => !up.includes(m) && d2(m.p, T) < 5) || sq.time - P.at > 30)) {
       P.phase = 'done';
       sq.phase = 'hold';
       sq.say(sq.radioMan() ?? al[0], `${sq.unit}, objective taken, consolidate`, 'order');

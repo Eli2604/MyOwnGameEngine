@@ -92,6 +92,8 @@ export function stepIntel(w, squads) {
       if (streams(w, m)) B.feeds.set(m, { unit: sq.unit, squad: m.squad, t: now, contact: !!sq.threat });
       else B.feeds.delete(m);
     }
+    // what their drone sees from overhead (its operator's set the link: the drone's video down it)
+    droneSightings(w, sq, B, now);
     // what they see, from a man whose camera is on it (sq.spotBy: who of them sees each)
     for (const h of sq.seen ?? []) {
       if (h.dead) continue;
@@ -118,6 +120,8 @@ export function stepIntel(w, squads) {
     }
     for (const m of B.feeds.keys()) if (m.dead) B.feeds.delete(m);
   }
+  // the command's orders: an idle linked team sent to engage what another has found (commandOrders)
+  commandOrders(w, squads);
   // the command's word: to each linked team, the contacts it has not seen itself (once each)
   for (const sq of squads ?? []) {
     const side = sq.host?.side;
@@ -137,6 +141,65 @@ export function stepIntel(w, squads) {
     const to = sq.radioMan?.() ?? al[0];
     sq.host.radio?.(to, text, 'intel');
     sq.lastIntelText = text;
+  }
+}
+
+/**
+ * A team's drone overhead (its operator, m.squad 'UAV', flying it: deployed and up, over its
+ * goal on a search or over the threat) reports what it sees onto the board: hostiles within
+ * DRONE.view m of the point under it, in the open (host.indoors: not under a roof), through its
+ * operator's link (linkOf). They reach the board after the latency, by 'drone'.
+ */
+export const DRONE = { view: 40, alt: 30 };
+function droneSightings(w, sq, B, now) {
+  const u = sq.members().find((m) => m.squad === 'UAV' && !m.dead && m.deployed && m.droneAt == null);
+  if (!u || linkOf(w, u) !== 'ok') return;
+  const over = u.droneGoal ?? sq.threat;
+  if (!over) return;
+  for (const h of sq.host?.hostiles?.() ?? []) {
+    if (h.dead || !h.p || h.aboard != null) continue;
+    if (Math.hypot(h.p[0] - over[0], h.p[2] - over[2]) > DRONE.view) continue;
+    if (sq.host.indoors?.(h.p)) continue;
+    B.queue.push({ h, p: h.p.slice(), t: now, due: now + LATENCY, by: 'drone', unit: sq.unit });
+    (B.droneSeen ??= new Set()).add(h);
+  }
+}
+
+/**
+ * The command directs its linked teams (the board's contacts): a team of its side that is linked,
+ * not in a fight of its own, not under orders already, within ORDER_R m of a contact another team
+ * (or a drone) put on the board, is sent to engage it ("Charlie, Command: move to engage, two
+ * hostiles 200 metres east of you, Alpha in contact"; it answers and goes: ai/squad.js applyOrder
+ * 'engage'). Each contact draws one team (the nearest idle one), once.
+ */
+export const ORDER_R = 400;
+function commandOrders(w, squads) {
+  const now = w.time;
+  for (const side of Object.keys(w.intel ?? {})) {
+    const B = w.intel[side];
+    const sent = (B.sent ??= new Set());
+    for (const [h, c] of B.contacts) {
+      if (sent.has(h) || h.dead || now - c.t > 10) continue;
+      let best = null, bd = ORDER_R;
+      for (const sq of squads ?? []) {
+        if (sq.host?.side !== side || sq.unit === c.unit || sq.threat || sq.goal || sq.ordered || !squadLinked(w, sq)) continue;
+        const al = sq.members().filter((m) => !m.dead);
+        if (!al.length) continue;
+        const c0 = [al.reduce((s, m) => s + m.p[0], 0) / al.length, 0, al.reduce((s, m) => s + m.p[2], 0) / al.length];
+        const d = Math.hypot(c.p[0] - c0[0], c.p[2] - c0[2]);
+        if (d < bd) (bd = d), (best = { sq, c0 });
+      }
+      if (!best) continue;
+      sent.add(h);
+      const { sq, c0 } = best;
+      const near = [...B.contacts.values()].filter((q) => Math.hypot(q.p[0] - c.p[0], q.p[2] - c.p[2]) < 25).length;
+      const text = `${sq.unit}, Command: move to engage, ${NUM[near] ?? near} hostile${near > 1 ? 's' : ''} ${bearing(c0, c.p)} of you, ${c.unit === sq.unit ? 'seen' : `${c.unit} ${c.by === 'drone' ? 'drone has eyes on' : 'in contact'}`}`;
+      const al = sq.members().filter((m) => !m.dead);
+      sq.host.radio?.(sq.radioMan?.() ?? al[0], text, 'order');
+      sq.ordered = { kind: 'engage', to: c.p.slice(), t: now, text };
+      (sq.radioQueue ??= []).push({ at: (sq.time ?? 0) + 2.6, text: `Command, ${sq.unit}, moving to engage`, kind: 'reply', order: { kind: 'engage', to: c.p.slice() } });
+      sq.lastOrderText = text;
+    }
   }
 }
 

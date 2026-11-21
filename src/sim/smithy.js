@@ -1148,6 +1148,8 @@ export function stepSmithies(sim, dt) {
     S.water.steam += q.kg;
     const k = Math.min(1, dt / 0.5);
     S.water.steamRate += (q.kg / dt - S.water.steamRate) * k;
+    // a fire on him or round him (not the forge's own: its bed): burnt, and out of it (smithDanger)
+    if (S.smith && smithDanger(sim, S, dt)) continue;
     if (S.smith)
       stepSmith(S, dt, {
         Ta,
@@ -1156,6 +1158,81 @@ export function stepSmithies(sim, dt) {
         restock: () => (S.pot ? restock(w, S) : 0),
       });
   }
+}
+
+/**
+ * The smith in a fire (the known limit: he followed his routine through anything): the air at his
+ * head and his knees (sim/air.js: its temperature, the flames in it). Over SMITH_HEAT.air °C or in
+ * flames he is burnt (health, at SMITH_HEAT.rate a second per degree over, more in the flames) and
+ * leaves what he is doing: away from the heat, out (SMITH_HEAT.run m/s), SMITH_HEAT.away m from
+ * where it caught him; there, the air cool again for SMITH_HEAT.calm s, he goes back to work. Burnt
+ * to death: he falls (S.smith.dead, the routine stops). Events: smithBurnt, smithFlees, smithBack,
+ * smithDied. Returns true while it has him (no routine).
+ */
+export const SMITH_HEAT = { air: 70, rate: 0.12, flame: 60, run: 3.2, away: 9, calm: 8 };
+function smithDanger(sim, S, dt) {
+  const w = sim.world, sm = S.smith;
+  if (sm.dead) return true;
+  sm.health ??= 100;
+  let T = -Infinity, fl = 0, hot = null;
+  for (const dy of [0.5, 1.6]) {
+    const a = sim.airCellAt(sm.p[0], sm.p[1] + dy, sm.p[2]);
+    if (a < 0) continue;
+    if (w.airT[a] > T) T = w.airT[a];
+    fl = Math.max(fl, w.flame?.[a] ?? 0);
+  }
+  const danger = T > SMITH_HEAT.air || fl > 0.05;
+  if (danger) {
+    sm.health -= dt * (Math.max(0, T - SMITH_HEAT.air + 10) * SMITH_HEAT.rate + fl * SMITH_HEAT.flame);
+    if (w.time - (sm.burntAt ?? -9) > 2) {
+      sm.burntAt = w.time;
+      w.events.push({ type: 'smithBurnt', pos: sm.p.slice(), time: w.time, name: 'the smith', health: Math.max(0, sm.health) });
+    }
+    if (sm.health <= 0) {
+      sm.dead = true;
+      sm.pose = 'stand';
+      w.events.push({ type: 'smithDied', pos: sm.p.slice(), time: w.time, name: 'the smith' });
+      return true;
+    }
+    if (!sm.flee) {
+      // away from the heat: from the hottest air round him, out
+      let best = null, bt = Infinity;
+      for (let k = 0; k < 12; k++) {
+        const ang = (k / 12) * Math.PI * 2;
+        const q = [sm.p[0] + Math.cos(ang) * 2, sm.p[1] + 1.2, sm.p[2] + Math.sin(ang) * 2];
+        const a = sim.airCellAt(q[0], q[1], q[2]);
+        const t = a >= 0 ? w.airT[a] + (w.flame?.[a] ?? 0) * 500 : Infinity;
+        if (t < bt) (bt = t), (best = ang);
+      }
+      const ang = best ?? 0;
+      const cl = (v, n) => Math.max(0.5, Math.min(w.size[n] - 0.5, v));
+      sm.flee = { to: [cl(sm.p[0] + Math.cos(ang) * SMITH_HEAT.away, 0), sm.p[1], cl(sm.p[2] + Math.sin(ang) * SMITH_HEAT.away, 2)], calm: 0 };
+      sm.path = null;
+      if (S.blade?.place === 'tongs') S.blade.place = 'anvil'; // (dropped where he stood: on the anvil)
+      w.events.push({ type: 'smithFlees', pos: sm.p.slice(), time: w.time, name: 'the smith' });
+    }
+  }
+  const F = sm.flee;
+  if (!F) return false;
+  const dx = F.to[0] - sm.p[0], dz = F.to[2] - sm.p[2], d = Math.hypot(dx, dz);
+  if (d > 0.1) {
+    const s = Math.min(d, SMITH_HEAT.run * dt);
+    sm.p[0] += (dx / d) * s;
+    sm.p[2] += (dz / d) * s;
+    sm.yaw = Math.atan2(dx, dz);
+    sm.pose = 'walk';
+    sm.phase = (sm.phase ?? 0) + dt * 2.2;
+    return true;
+  }
+  sm.pose = 'stand';
+  F.calm = danger ? 0 : F.calm + dt;
+  if (F.calm < SMITH_HEAT.calm) return true;
+  // the air cool again: back to work
+  sm.flee = null;
+  sm.state = 'start';
+  sm.t = 0;
+  w.events.push({ type: 'smithBack', pos: sm.p.slice(), time: w.time, name: 'the smith' });
+  return false;
 }
 
 /** A smithy advanced on its own (no world: the smith's cycle with the blade's state as given). */

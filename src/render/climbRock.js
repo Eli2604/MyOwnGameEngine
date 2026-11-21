@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { prefetchHolds } from '../models/climbHolds.js';
 import { rockSDF, sdfNormal } from '../models/climbRock.js';
 
 /**
@@ -148,6 +149,8 @@ export class ClimbRockRenderer {
   groupOf(rec) {
     let g = this.made.get(rec);
     if (g) return g;
+    // (its holds found off the main thread meanwhile: models/climbHolds.js)
+    prefetchHolds(rec);
     g = new THREE.Group();
     const M = new THREE.Matrix4();
     const R = rec.R ?? [1, 0, 0, 0, 1, 0, 0, 0, 1];
@@ -175,12 +178,48 @@ export class ClimbRockRenderer {
   update(world) {
     const rocks = world?.climbRocks ?? [];
     for (const rec of rocks) this.groupOf(rec);
+    this.ropes(world, rocks);
     for (const [rec, g] of this.made)
       if (!rocks.includes(rec)) {
         this.root.remove(g);
         g.traverse((o) => o.geometry?.dispose?.());
         this.made.delete(rec);
       }
+  }
+  /**
+   * The top ropes (ai/topRope.js): from each tied-in climber's harness (his hips: an AI climber's
+   * m.onRock.pose, yours rec.playerRope) up to the anchor over his lane and back down the face to
+   * his belayer at its foot; an anchor bolt on the top over each lane of a roped rock.
+   */
+  ropes(world, rocks) {
+    if (!this.ropeLine) {
+      this.ropeGeo = new THREE.BufferGeometry();
+      this.ropeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6 * 3 * 16), 3));
+      this.ropeLine = new THREE.LineSegments(this.ropeGeo, new THREE.LineBasicMaterial({ color: '#d8462a' }));
+      this.ropeLine.frustumCulled = false;
+      this.root.add(this.ropeLine);
+    }
+    const P = this.ropeGeo.attributes.position.array;
+    let n = 0;
+    const seg = (a, b) => {
+      if (n + 6 > P.length) return;
+      P.set(a, n);
+      P.set(b, n + 3);
+      n += 6;
+    };
+    const roped = [];
+    for (const m of world?.enemies ?? []) if (m.onRock?.rope && m.onRock.pose?.hips) roped.push({ rec: m.onRock.rec, x: m.onRock.lane.x, hips: m.onRock.pose.hips, anchor: m.onRock.rope.anchor });
+    for (const rec of rocks) if (rec.playerRope) roped.push({ rec, ...rec.playerRope });
+    for (const r of roped) {
+      const R = r.rec.R ?? [1, 0, 0, 0, 1, 0, 0, 0, 1], o = r.rec.origin;
+      const W = (q) => [o[0] + R[0] * q[0] + R[1] * q[1] + R[2] * q[2], o[1] + R[3] * q[0] + R[4] * q[1] + R[5] * q[2], o[2] + R[6] * q[0] + R[7] * q[1] + R[8] * q[2]];
+      const A = W(r.anchor), foot = W([r.anchor[0] + 0.5, 0.9, 1.6]);
+      seg([r.hips[0], r.hips[1] - 0.05, r.hips[2]], A);
+      seg(A, foot);
+    }
+    this.ropeGeo.setDrawRange(0, n / 3);
+    this.ropeGeo.attributes.position.needsUpdate = true;
+    this.ropeLine.visible = n > 0;
   }
   /** Chalk on these holds (local points) of a rock. */
   chalk(rec, holds) {

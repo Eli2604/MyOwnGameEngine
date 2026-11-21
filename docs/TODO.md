@@ -19,12 +19,6 @@ From [PLAN3](plans/PLAN3.md):
   full figures have not loaded (not seen with the full figures yet); none of it seen in the browser
   (node tests only: test/voyages.test.js).
   [PLAN3 phase BK](plans/PLAN3.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)
-- **AI — crashes and the seated driver, what is left**: getting out of a car (there is no clip for
-  an AI driver getting out: sim/occupants.js has only the way in); a tank commander standing in his
-  open hatch; in the plain car (models/car.js) a seated man's feet go into its dashboard; on the test
-  track the SUV reaches the wall at ~10 m/s, not the 16 m/s its ram waypoint asks for (the crash and
-  the ejection are tuned to what it does reach).
-  [PLAN3 phase AI](plans/PLAN3.md#phase-ai--crashes-and-the-seated-driver)
 - **AJ — police and riots, what is left**: the crowd's agents (src/city/crowd.js) go round the
   buildings but not round each other or the parked cars; a stolen car is not chased on the road.
   [PLAN3 phase AJ](plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)
@@ -50,22 +44,12 @@ From [PLAN3](plans/PLAN3.md):
 - **AW–BC, BF — the frigate and open boats, what is left**: listed under *Known shortfalls* below
   (the frigate under way, her crew, open boats).
   [PLAN3 phase BB](plans/PLAN3.md#phase-bb--the-frigates-crew)
-- The player's own fall from a rock still ends the climb without a ragdoll (the scene's climbers fall
-  as ragdolls: ai/climbAI.js).
-- Wire cutters: a squad cutting a way through barbed wire when there is no way round (PLAN3 Y).
 
 Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 
-- Gas: kicking or throwing a canister back, and the AI's "throw it back" for elite humans.
-  [PLAN1 §2](plans/PLAN1.md#2-gas-grenades-spreading-gradually-pushed-by-wind-and-ventilation-ml)
 - Archetypes: sculpted variants instead of the accessory layer on the soldier figure.
   [PLAN1 §3](plans/PLAN1.md#3-soldier-becomes-human-archetypes-and-a-skill-tree-xl-split-into-3a3d)
-- The ambush's tells beyond the glint and the moving bush (birds).
-  [PLAN1 §4](plans/PLAN1.md#4-squad-skill-tree-and-the-ambush-l)
-- Climbing: the top-rope catch on a fall; climb edges in the AI's route planning, so a squad
-  with climbers can take a cliff (see also *Climbing* under *Known limits* below).
-  [PLAN1 §5](plans/PLAN1.md#5-third-person-realistic-rock-climbing-xl)
-- Command intel: the command's orders to linked squads (see also *Intel board* below).
+- Command intel: the command post's monitor wall (render-to-texture of each headcam; the feeds are on the board, w.intel[side].feeds), and the command's own fire support beyond the air strike (artillery).
   [PLAN1 §7](plans/PLAN1.md#7-a-headset-with-a-camera-under-the-helmet-constantly-linked-to-command-intel-ml)
 - The SUV: real jointed suspension arms (computed suspension for now).
   [PLAN1 §11](plans/PLAN1.md#11-an-suv-built-from-sub-objects-physically-driven-coming-apart-when-hit-xl)
@@ -114,9 +98,6 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   crown counts as out in the open; not yet seen or heard in a browser (the machine was overloaded).
 - Weather zones change rain, hail, fog, wind and temperature; the air grid itself keeps the world's
   wind (a zone's wind acts on trees and litter only).
-
-- Tank AI driving (an AI crew driving the tank) is not done; tanks fire by themselves only at a
-  fixed target (`fireEvery`).
 - Models from real 3D files (PLAN2 L): no online source yet (Poly Haven, Sketchfab need an account or
   an API key; the library's Online sources area waits for one); a box or a hull collision is all of
   the one material most of the model is (voxelised keeps each part's); a model is one object (its parts
@@ -241,8 +222,6 @@ scenes still too slow to play smoothly:
 - **The rainy yard** (`rainyYard`): 33 ms a step (rain on solids at rest no longer wakes their
   blocks).
 - **The sea battle’s and the kraken’s additions** (seaVisuals; measured with the machine at full load, so to be measured again): a boarding near the eye with its fallen falling as ragdolls was ~65 ms a step before the far-off ones were laid down at once (src/ship/deckRagdoll.js: physics only within 150 m of the eye, at most 4 falling a ship, 1/30 s steps); five bodies falling near the eye ~10–25 ms a 0.2 s step for the 1–2 s they fall; the kraken’s step ~0.95 ms at 1/60 s while crushing (was ~0.2–0.4); two ships in battle 7.1 ms a step (unchanged). The drawing: a torn sail’s holes ~3 ms once when its tear changes, the holes ~4 ms once when a mark is added, two draw calls for all holes, one for the ink; not timed in a browser.
-- **The armour range** (`armourRange`): the first shot costs a step of 365–514 ms (the later shots'
-  impacts stay under 60 ms: test/armourRange.test.js).
 - The frame time on integrated GPUs with the AAA look (render/worldSurface.js, render/post.js): being
   worked on (see *AV* above).
 - Scenes to fix while there:
@@ -368,8 +347,6 @@ scenes still too slow to play smoothly:
   arms hang at the sides even when the figure holds its rifle up. Drive it from the figure's
   animated bones instead.
 
-- Blue and red soldiers look the same; you can shoot blue soldiers.
-- The smith follows a fixed routine and cannot be hurt by fire.
 - Cars: no gearbox creep at idle; collisions treat the body as a box; hitting the player gives a
   fixed hit; enemies lose sight of you while you drive or row.
 - Ruts are flat marks (except in snow) and are not saved with the scene; ice never breaks under a car.
@@ -377,8 +354,7 @@ scenes still too slow to play smoothly:
 - Film cameras: one track only; a dissolve needs touching clips; framing ignores roll.
 - The gate: sentries walk straight to the barrier; no driver gets out to open an unmanned gate;
   ordinary doors are not managed gates.
-- Intel board (ai/intel.js): drones (squad.intel) report a point, not a hostile, and are not on the board yet; the command post's monitor wall (render-to-texture from each headcam) and its orders to linked teams are not built.
-- Climbing (ai/climbAI.js): the squad's strategies do not yet seek the top of a rock (high ground, a flank up a cliff); a man takes a climb only when a route he is given ends up there. Hold extraction (models/climbRock.js) takes ~2.7 s per 4×6 m face on the main thread: move it to a worker.
+- Intel board (ai/intel.js): the command post's monitor wall (render-to-texture from each headcam) is not built; a drone sees what is under it in the open (40 m round its point; no line-of-sight test from its height).
 - Furniture as bodies (sim/furniture.js, PLAN2 K): water from a hose, an extinguisher or a
   sprinkler does not wet a part (a burning piece goes out only for want of oxygen); a plastic part
   does not melt; the AI walks through furniture (a man walking calmly only brushes what stands on the
@@ -390,9 +366,16 @@ scenes still too slow to play smoothly:
   hot layer forms (~65 °C under the ceiling with the sofa at ~1.4 MW: the air model mixes the room
   top to bottom), so the spread there is by the flames' radiation alone and there is no flashover;
   in a closed room the layer does form (~600 °C).
-- The armour range (sim/tankGun.js, PLAN3 AP): the bunker comes down only in part (what is within
-  1.6 m of an intact foot voxel stands; HE breaks at most five voxels a round); the first shot
-  costs a step of 365–514 ms; the lay ignores drag (fine at 70 m, not at long range); the tracer is
-  a straight line drawn once the round has struck; a crewed tank lays on targets but does not fire;
-  the voxel turret and barrel do not turn (only the drawn mesh does).
-- Magic (ai/magic.js): the squad AI does not cast yet (a magician fights with his staff); no cast clips or spell effects drawn (a fire bolt is seen only by the fire it lights); telekinesis on people (its skill node) is not built.
+- The armour range (sim/tankGun.js, PLAN3 AP): HE breaks at most five voxels a round; a structure's
+  load paths are its voxels' (no reinforcing steel: a slab does not hang off its rebar); a tank crew
+  has no infantry tactics of its own (it does not reverse into cover or keep a hull-down position);
+  the commander in his hatch is drawn as the sculpted figure only (the stand-ins stand in full).
+- Fire support (ai/fireSupport.js): the air strikes are rockets put on the mark (the helicopter's from
+  where it is; the jet's from an off-map run, a flight of the side ordered to engage as well); a
+  helicopter is not flown on the run itself; no artillery; "cornered" is from walls round the enemy
+  or a team on its other side, not from the ground's escape routes.
+- Wire cutters (ai/wireCut.js): the cut is drawn by the work clip only (no cutters in his hand).
+- Gas thrown back: you pick it up and throw it at once (no held canister, no burn of your hand
+  beyond a little health).
+- Magic (ai/magic.js, ai/weatherMagic.js, ai/magicAI.js): a man held by telekinesis is drawn standing (no struggling clip); the
+  magician does not teach his spells to you (yours are your skill tree's).

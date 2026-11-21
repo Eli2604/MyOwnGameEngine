@@ -78,3 +78,76 @@ test('a man who cannot climb (not learnt it, or an arm hit) is not routed up it'
   assert.equal(canClimb(b), false);
   assert.ok(!send(b).some((q) => q.climb));
 });
+
+test('the top rope: a fall caught (the slack and the stretch, a force a harness takes), hung on it, back on the rock', async () => {
+  const { ropeCatch, anchorOf, ROPE } = await import('../src/ai/topRope.js');
+  // (the catch itself: 6 m cliff, off at 3 m)
+  const S = { h: 6, lean: 0 };
+  const R = ropeCatch(anchorOf(S, 0), [0.3, 3, 0.3], { height: 6 });
+  assert.ok(R.drop > ROPE.slack && R.drop < 2, `down ${R.drop.toFixed(2)} m`);
+  assert.ok(R.force > 785 * 1.5 && R.force < 4000, `${(R.force / 1000).toFixed(1)} kN: well under what a rope or a harness takes`);
+  assert.ok(Math.abs(R.hang[0]) < 1e-9 && R.hang[2] > 0.2, 'plumb under the anchor, off the face');
+  // a climber in a scene on a roped rock: pushed off at 3 m, caught, hangs, gets back on and tops out
+  const sim = createSimulation({ world: { size: [16, 9, 22], h: 0.2, ground: 'grass' }, objects: [
+    { type: 'climbRock', params: { kind: 'cliff', width: 8, height: 6, depth: 4, grade: 'easy', seed: 4, topRope: 'top rope' }, x: 8, z: 10 },
+    { type: 'climber', params: { level: 'regular', lane: 2 }, x: 8, z: 11.5 }], noFire: true });
+  const w = sim.world;
+  let off = null, low = Infinity, seen = new Set();
+  for (let k = 0; k < 700; k++) {
+    sim.step(sim.dt);
+    const m = w.enemies[0], C = m.onRock;
+    if (C && !off && C.cl.com[1] > 3) {
+      C.cl.falling = true;
+      off = m.p[1];
+    }
+    if (off != null) {
+      low = Math.min(low, m.p[1]);
+      seen.add(C?.fall?.caught ? 'hanging' : C?.fall ? 'falling' : C ? 'climbing' : m.climber.state);
+      assert.ok(!m.limp, 'never limp: the rope has him');
+    }
+    if (off != null && m.climber.state === 'top') break;
+  }
+  const m = w.enemies[0];
+  assert.ok(off != null, 'he came off');
+  assert.ok(seen.has('hanging') && m.ropeCatch, 'caught on the rope');
+  assert.ok(off - low > 0.3 && off - low < 2.5 && low > 0.3, `a short fall (${(off - low).toFixed(2)} m), not to the ground`);
+  assert.equal(m.climber.state, 'top', 'back on and up it');
+  assert.equal(m.health ?? 100, 100, 'unhurt');
+});
+
+test('the high ground: a squad with climbers takes the top of a rock that looks down on the enemy (its climbers up a lane, the rest the base of fire)', async () => {
+  const { assess, choose, apply, stepStrategy, STRATEGIES } = await import('../src/ai/strategy.js');
+  const sim = createSimulation({ world: { size: [24, 8, 30], h: 0.2, ground: 'grass' }, noFire: true, objects: [
+    { type: 'climbRock', params: { kind: 'cliff', width: 10, height: 3.5, depth: 5, grade: 'easy', seed: 4 }, x: 12, z: 14 },
+    { type: 'squad', params: { unit: 'Alpha', side: 'blue', threatX: 0, threatZ: -12 }, x: 12, z: 22 }] });
+  sim.step(sim.dt);
+  const w = sim.world, sq = sim.squads[0];
+  // the enemy behind the rock, out of their sight down here, in sight from its top
+  const T = [12, 0.2, 3];
+  sq.threat = T.slice();
+  sq.contacted = true;
+  const a = assess(sq);
+  assert.ok(a.height?.ok && a.height.climb, 'a way up the rock (by a climb)');
+  assert.ok(a.height.to[1] > 3, 'onto its top');
+  const s = choose(sq, a);
+  assert.equal(s.kind, 'highGround', `${s.kind}: ${s.why}`);
+  assert.ok(STRATEGIES.highGround);
+  apply(sq, s, a, true);
+  const climbers = sq.strategy.climbers;
+  assert.ok(climbers.length >= 1 && climbers.every((m) => m.squad === 'CMD' || m.squad === 'R1'), 'team A climbs');
+  sq.step = function (dt) {
+    this.time += dt;
+    stepStrategy(this, dt);
+    for (const m of this.members()) if (!m.dead) this.move(m, dt);
+  };
+  let climbed = false;
+  for (let t = 0; t < 60 && sq.strategy.phase === 'move'; t++) {
+    const end = w.time + 1;
+    while (w.time < end) sim.step(sim.dt);
+    climbed ||= climbers.some((m) => m.onRock);
+  }
+  assert.ok(climbed, 'up the face');
+  assert.equal(sq.strategy.phase, 'overwatch', 'on top: overwatch');
+  for (const m of climbers) assert.ok(m.p[1] > 3, `${m.squad} on the top (${m.p[1].toFixed(2)})`);
+  assert.ok(sq.members().filter((m) => !climbers.includes(m)).every((m) => m.p[1] < 1), 'the others below');
+});

@@ -1,7 +1,8 @@
 import { fireGun } from './tankDynamics.js';
 import { driverOf } from './cars.js';
-import { ballisticEl, stepTankRounds, ROUNDS, lineClear } from './tankGun.js';
+import { ballisticSolution, stepTankRounds, ROUNDS, lineClear } from './tankGun.js';
 import { MAT } from './materials.js';
+import { stepTankCrew } from '../ai/tankCrew.js';
 
 /**
  * Launchers (PLAN2 I): the rocket truck's pod (c.rl: it turns and elevates to its aim, then fires
@@ -160,14 +161,17 @@ function ringOf(c) {
   return { x: c.x + Math.cos(c.yaw) * (S.turretX ?? -0.35), z: c.z - Math.sin(c.yaw) * (S.turretX ?? -0.35), y: c.y + (S.turretH ?? 2.18) };
 }
 
-/** The turret's angle (relative to the hull) and the gun's elevation that put a round of `kind` on point p. */
+/**
+ * The turret's angle (relative to the hull) and the gun's elevation that put a round of `kind` on
+ * point p (its drag counted: sim/tankGun.js ballisticSolution), and its time of flight there.
+ */
 export function laySolution(c, p, kind = 'he') {
   const r = ringOf(c);
   const dx = p[0] - r.x, dz = p[2] - r.z;
   const yaw = wrap(Math.atan2(-dz, dx) - c.yaw);
   const R = Math.max(0, Math.hypot(dx, dz) - 1.2);
-  const el = ballisticEl(R, p[1] - r.y, (ROUNDS[kind] ?? ROUNDS.he).v0);
-  return { yaw, el, R };
+  const { el, tof } = ballisticSolution(R, p[1] - r.y, kind);
+  return { yaw, el, R, tof };
 }
 
 const GROUNDS = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gravel', 'mud', 'tephra'].map((n) => MAT[n]).filter((v) => v != null));
@@ -190,7 +194,7 @@ export function aimPoint(w, p) {
         if (x < 0 || y < 1 || z < 0 || x >= w.nx || y >= w.ny || z >= w.nz) continue;
         const i = w.idx(x, y, z);
         // (standing: not the ground, not what is falling)
-        if (!w.mat[i] || GROUNDS.has(w.mat[i]) || w.flags[i] & 1) continue;
+        if (!w.mat[i] || GROUNDS.has(w.mat[i]) || w.flags[i] & 2) continue; // (2: F_FALLING)
         const d = dx * dx + (dy > 0 ? 3 : 1) * dy * dy + dz * dz;
         if (d < bd) (bd = d), (best = w.center(x, y, z));
       }
@@ -215,8 +219,10 @@ function rangeTargets(w) {
  *    bearing (the turret swept across it, a pause at each end); WATCH.lay s before the next shot
  *    he lays on the target (the ballistic solution for the round loaded: c.td.ammo in turn) and
  *    fires once laid (within 0.15 mrad), loaded, and the time has come;
- *  - a crewed tank (driven, not by you): its sector watch ahead of the hull, and every
- *    WATCH.lookEvery s it lays on the nearest of the range's targets in front of it for a while.
+ *  - a crewed tank (driven, not by you): its crew fight it (ai/tankCrew.js: what is hostile in
+ *    sight laid on and fired at, a short halt for a long shot); nothing hostile, its sector watch
+ *    ahead of the hull, and every WATCH.lookEvery s it lays on the nearest of the range's targets
+ *    in front of it for a while.
  */
 export function tankFireControl(sim, c, dt, t) {
   const w = sim.world;
@@ -276,7 +282,9 @@ export function tankFireControl(sim, c, dt, t) {
     T.lay = sweep(laySolution(c, P0).yaw);
     return;
   }
-  // crewed: the sector ahead; now and then laid on the nearest target in front of it (within 250 m)
+  // crewed: at war, the crew's own (ai/tankCrew.js: what is hostile looked for, laid on, fired at)
+  if (stepTankCrew(sim, c, dt, t, laySolution)) return;
+  // nothing hostile: the sector ahead; now and then laid on the nearest target in front of it (within 250 m)
   W.look = (W.look ?? 0) + dt;
   if (W.look > WATCH.lookEvery) {
     W.look = 0;

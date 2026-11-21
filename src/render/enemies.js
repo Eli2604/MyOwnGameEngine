@@ -18,7 +18,8 @@ import { FigureRagdoll, RAGDOLLS, applyBones, simBones } from '../operator/ragdo
 import { FigurePool } from './figurePool.js';
 import { bareAssets, stripKit } from './bareFigure.js';
 import { CrowdFigures, CROWD_FIG, figureLook, seedOf } from './crowdFigures.js';
-import { BOARD, SIT_DUCK } from '../sim/occupants.js';
+import { teamLooks } from '../ai/friendlyFire.js';
+import { BOARD, SIT_DUCK, ALIGHT } from '../sim/occupants.js';
 
 /**
  * The soldiers' level of detail (render/lod.js), by their size on the screen (radius ~0.9 m):
@@ -136,6 +137,17 @@ export function carRest(e) {
     const k = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
     return { k, lean: CAR_LEAN * k };
   }
+  const A = e.alighting;
+  if (A) {
+    // getting out (sim/occupants.js exitSequence): seated while the door opens, then up onto his
+    // feet over the middle of the way out
+    if (A.phase === 'open') return { k: 1, lean: CAR_LEAN };
+    if (A.phase !== 'out') return null;
+    const u = 1 - ((A.t - (A.t0 ?? 0)) / ALIGHT.out - 0.3) / 0.5;
+    const k = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+    return { k, lean: CAR_LEAN * k };
+  }
+  if (e.anim === 'tankHatch') return null; // (a tank commander standing in his hatch)
   if (e.inCar?.seats && !e.inCar.bk) return { k: 1, lean: CAR_LEAN };
   return null;
 }
@@ -847,10 +859,13 @@ export class EnemyRenderer {
 
   driveOperator(f, e, world, time, dt, k) {
     const g = f.group;
-    // his looks as designed (ai/agents.js): clothing, skin, hair, tattoos, chains, ropes
-    if (f.looksOf !== e.looks) {
-      f.looksOf = e.looks;
-      f.setLooks?.(e.looks ?? null);
+    // his looks as designed (ai/agents.js): clothing, skin, hair, tattoos, chains, ropes; none of
+    // his own, his side's colour over the camouflage (ai/friendlyFire.js teamLooks: blue, red, green)
+    // (a soldier only: a knight's tabard, a magician's robe, a resident's clothes keep their own)
+    const looks = (e.squad || e.side) && !e.outfit && (e.archetype ?? 'soldier') === 'soldier' ? teamLooks(e) : e.looks;
+    if (f.looksOf !== looks) {
+      f.looksOf = looks;
+      f.setLooks?.(looks ?? null);
     }
     adjustFigure(f, e);
     g.visible = !e.devoured;
@@ -909,7 +924,8 @@ export class EnemyRenderer {
       }
       f.setPhase(null);
       f.setAim(null);
-    } else if (e.boarding && !e.dead) {
+    } else if ((e.boarding || e.alighting) && !e.dead) {
+      // (getting out: sim/occupants.js exitSequence, the carExit clip held at its phase)
       // getting into a car (sim/occupants.js): walking to its door, then its clips held at their phase
       name = e.anim ?? 'walk';
       if (f.shown !== name) f.play(name, { fade: 0.15 });
@@ -926,7 +942,9 @@ export class EnemyRenderer {
       f.setAim(null);
       // (turned with the car, its pitch and roll too: as render/cars.js poses the seated)
       const c = e.inCar;
-      g.quaternion.setFromEuler(_carE.set(c.roll ?? 0, c.yaw ?? 0, c.pitch ?? 0, 'YZX')).multiply(_tiltQ.setFromAxisAngle(_Y, Math.PI / 2));
+      // (a tank commander in his hatch: turned with the turret, ai/tankCrew.js)
+      const turn = e.anim === 'tankHatch' ? c.td?.turret ?? 0 : 0;
+      g.quaternion.setFromEuler(_carE.set(c.roll ?? 0, c.yaw ?? 0, c.pitch ?? 0, 'YZX')).multiply(_tiltQ.setFromAxisAngle(_Y, Math.PI / 2 + turn));
     } else if (e.mount && !e.dead) {
       // on a horse, in a howdah (sim/mounts.js puts him there): his clip (riding, a lance couched, a cut; standing, aiming)
       name = e.anim ?? 'horseRide';

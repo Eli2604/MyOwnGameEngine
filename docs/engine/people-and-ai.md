@@ -254,8 +254,45 @@ spell and **I** casts it where you look.
   part torn off a car) and holds it in front of you on a spring (it swings and catches on things);
   I again throws it. The most you can lift goes with your skill (~20 kg to ~300 kg); holding it
   drains your focus by its mass, and at none it drops.
+- **Telekinesis on people** (its own node, tier 4): a man nearer your aim than any loose body is
+  lifted off his feet to the hold point, helpless while he is held; let go he drops, thrown he
+  flies as a thrown man does (ai/thrown.js: into what is there, down, rolling, hurt by it).
+
+**The weather and the day** (ai/weatherMagic.js; their own nodes under Gust, Ward and Clear sky:
+storm wind 40 focus / 25 s, fog 35 / 25 s, clear sky 40 / 30 s, rain 45 / 30 s, snow 50 / 40 s,
+hail 55 / 40 s, turn the day 60 / 60 s). Each drives the real weather settings (sim/weather.js),
+eased in over 6 s (the clouds gather, the wind rises): **storm wind** (16 m/s the way he points),
+**rain** (a 90 mm/h downpour: it puts a fire out), **fog**, **hail** (the weather's real hail,
+[sim/hail.js](weather-sky-water.md#hail-simhailjs-plan3-bq): 30 mm/h of 30 mm stones, with a storm
+sky, cold rain and gusts), **snow** (below freezing, falling), **clear sky**, and **turn the day** (the
+clock on to dawn, noon, dusk or night, round the night if it has to). Global by default; `local`:
+a weather zone 60 m across round the caster (its rain, fog, temperature, and the hail spell's hail). In the browser the
+spells change the settings the panels show (src/main.js sim.weatherSettings), and the sim's
+weather is made again from them.
+
+**Casting** (operator/rig.js castSpell, castSky): the staff thrust out along the cast; for the
+weather and the day both arms raised to the sky, head back, while the clouds gather. What is seen
+of it (render/spellFx.js): the glow at the staff's head in the spell's colour (and its light), a
+fire bolt in flight with its trail, a blink's flash, a gust's streaks, a ring of cloud swirling up
+and widening over him while the sky turns.
+
+**The magician in a fight** (ai/magicAI.js): a man deployed as a magician casts what fits, every
+0.6 s, if he has learnt it and has the focus: rain on a fire burning by him; hurt and pressed, fog
+round him and a blink away; by day with the enemy about and not onto him, night (once a fight); a
+fire by him with the enemy beyond it, a storm wind driving it at them; an enemy at arm's length
+lifted and flung, or blown back by a gust; an enemy in sight within 26 m, a fire bolt at his feet.
 
 ### Rock climbing (models/climbRock.js, ai/climb.js, walk/rockClimb.js)
+
+(What is new: your own fall ends as a ragdoll, pushed off the face, limp on the rock's and the
+ground's voxels, the camera following you down, up where you come to rest and hurt by the height;
+a rock's `topRope`, ai/topRope.js: a climber is tied in, a fall is caught by the slack and the
+rope's stretch, k = EA / the rope out, ~2 kN on the harness, he hangs under the anchor and gets back
+on or is lowered; the ropes drawn from harness to anchor to belayer. A rock's holds are found in a
+worker as soon as it is drawn, models/climbHolds.js; until then the AI does not plan up it and its
+climbers wait. The squad's strategy **take the high ground**, ai/strategy.js highGround: a rock
+near the fight whose top sees the enemy, its climbers up a lane by the climb links while the rest
+are the base of fire; overwatch from the top, then the others go in.)
 
 Scenario **Crag**: a cliff, a slab and an overhang side by side. Walk up to a face and press E.
 On foot anywhere, **H** switches to third person (you drawn as the operator figure, the camera
@@ -307,6 +344,22 @@ cabled to his radio.
 - **Cut**: a round through the camera (a head hit at his left ear) stops his view reaching the
   board, his radio still working; a shot radio, jamming or range cut the link. Without it a team
   works off what it sees and hears itself.
+
+### Closing in, the cordon, and fire support (ai/fireSupport.js)
+
+A team (either side) with its enemy in sight within 45 m, the enemy hemmed in (5 of 8 ways out
+blocked within 6 m, or a friendly team on its other side) or outnumbered two to one, reports it to
+all stations once: "All stations, Alpha: enemy cornered, grid 0055 0020, two men, static, closing
+in". The other teams of its side on the net, not in a fight, answer and move to cut off its ways
+out (to points on its far side, spread round it). The leader calls fire support: a sniper of his
+side near (an aimed shot, sim/wounds.js shoot), or a tank crewed by his side (its gun laid on the
+mark, HE: ai/tankCrew.js fireMission), else through the command an air strike, a helicopter's gun
+run (rockets from where it is) or a jet's (out of the sky; a flight of the side, if there is one, is
+ordered to engage). The mark: red smoke thrown on it within 30 m, else a laser on it (drawn:
+render/spellFx.js), else a grid reference. The unit acknowledges with its ETA (heli 18 s, jet 25 s,
+sniper 4 s, tank 8 s) and strikes when it is up. Danger close: every man of the caller's side within
+its danger radius of the mark (heli 30 m, jet 70 m, tank 18 m) is pulled back out of it first; it
+strikes only once they are clear (else, after 30 s, "check fire").
 
 ### Squads: senses, the commander's calls, cover
 
@@ -716,6 +769,11 @@ the wire.
 inside it), to host anywhere.
 
 ## Wire on walls
+
+(Wire cutters: a squad with no way round wire, its route finding none, sends the man with the
+cutters, the leader's or the engineer's kit, to the wire where the way meets it; six seconds of
+snipping and a 1.4 m gap is cut (sim/wire.js cutWire), the grid built again, the men sent on
+through it: ai/wireCut.js. The AI does not vault a wired wall on the fly either.)
 
 A wall can carry barbed or razor wire along its top (its `topping`; the military camp's blast walls
 have barbed wire: sim/wire.js, drawn by render/wire.js). The agents do not vault it or climb over it:

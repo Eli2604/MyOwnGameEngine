@@ -70,10 +70,48 @@ export function grab(m, body) {
   return { ok: true };
 }
 
+/**
+ * A man taken hold of (Magic › Telekinesis on people): lifted off his feet to the hold point in
+ * front of the caster (eased there, BODY_KG of him against what the caster can lift), helpless
+ * while he is held (m.tkHeld: his own AI does not move him); let go, he drops; thrown, he flies
+ * as a man thrown does (ai/thrown.js: through the air, into what is there, down, rolling; hurt by
+ * it: sim/thrown.js), along the caster's aim.
+ */
+export const BODY_KG = 85;
+export function grabPerson(m, target, { now = 0 } = {}) {
+  const lv = tkLevel(m);
+  if (!lv || !knows(m, 'telekinesisPerson')) return { ok: false, why: 'not learnt' };
+  if (!target?.p || target.dead || target === m || target.aboard != null || target.inCar || target.tkHeld) return { ok: false, why: 'not him' };
+  const e = eyeOf(m);
+  if (Math.hypot(target.p[0] - e[0], target.p[1] + 1 - e[1], target.p[2] - e[2]) > RANGE) return { ok: false, why: 'too far' };
+  if ((target.mass ?? BODY_KG) > MAX_KG[lv]) return { ok: false, why: `too heavy (he can lift ${MAX_KG[lv]} kg)` };
+  if ((m.focus ?? FOCUS_MAX) < 10) return { ok: false, why: 'not enough focus' };
+  release(m);
+  m.tk = { person: target, level: lv, floor: target.p[1], t0: now, body: { mass: target.mass ?? BODY_KG } };
+  target.tkHeld = m;
+  target.path = null;
+  target.anim = 'idle';
+  m.focus ??= FOCUS_MAX;
+  return { ok: true };
+}
+
 /** Let go: dropped, or thrown along his aim at `throw` m/s. */
 export function release(m, o = {}) {
   const tk = m.tk;
   if (!tk) return null;
+  if (tk.person) {
+    const P = tk.person;
+    m.tk = null;
+    P.tkHeld = null;
+    // into the air as a thrown man: down from where he is held (dropped), or flung along the aim
+    const d = aimOf(m);
+    const v = o.throw ? Math.min(o.throw, (MAX_KG[tk.level] * 12) / (P.mass ?? BODY_KG)) : 0;
+    const c = [P.p[0], P.p[1] + 0.97, P.p[2]];
+    const L = Math.hypot(d[0], d[2]) || 1;
+    P.thrown = { kind: 'telekinesis', phase: 'air', at: 0, start: 0, dir: [d[0] / L, d[2] / L], c, v: [d[0] * v, d[1] * v + (v ? 1.5 : 0), d[2] * v], power: 1, from: tk.floor, downUntil: (P.stunnedUntil ?? 0) + 2, rolled: 0, walls: 0, landings: 0 };
+    P.limp = { v: P.thrown.v.slice() };
+    return P;
+  }
   const b = tk.body;
   const i = b.forceGenerators.indexOf(tk.gen);
   if (i >= 0) b.forceGenerators.splice(i, 1);
@@ -91,6 +129,15 @@ export function release(m, o = {}) {
 export function stepTelekinesis(m, dt) {
   const tk = m.tk;
   if (!tk) return;
+  if (tk.person) {
+    // held: lifted and carried to the hold point (his feet ~1 m under it), eased
+    const P = tk.person, h = holdPoint(m);
+    const k = Math.min(1, dt * 4);
+    P.p = [P.p[0] + (h[0] - P.p[0]) * k, P.p[1] + (h[1] - 1.2 - P.p[1]) * k, P.p[2] + (h[2] - P.p[2]) * k];
+    m.focus = Math.max(0, (m.focus ?? FOCUS_MAX) - tk.body.mass * FOCUS_PER_KG_S * dt);
+    if (m.focus <= 0 || m.dead || m.down || P.dead) release(m);
+    return;
+  }
   m.focus = Math.max(0, (m.focus ?? FOCUS_MAX) - tk.body.mass * FOCUS_PER_KG_S * dt);
   if (m.focus <= 0 || m.dead || m.down) release(m);
 }

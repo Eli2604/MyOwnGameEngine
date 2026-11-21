@@ -357,3 +357,29 @@ test('the smithy is drawn: the blade as its voxels (glowing by each voxel), the 
   assert.match(describeThing(sim, hit.thing).title, /forge/);
   assert.equal(it.shop.children.length, S.weapons.length, 'the weapons on display are drawn');
 });
+
+test('the smith in a fire: burnt, he leaves his work and gets out of the heat; once it is cool again he goes back to it', async () => {
+  const { SMITH_HEAT } = await import('../src/sim/smithy.js');
+  const sc = cloneScene(SMITHY_SCENE);
+  const sim = createSimulation(sc);
+  const w = sim.world, S = w.smithies[0];
+  run(sim, 2);
+  const sm = S.smith;
+  assert.ok(sm, 'the smith at work');
+  const p0 = sm.p.slice();
+  // the air round him set alight for a few seconds (a fire on him)
+  const heat = () => {
+    for (let dx = -1; dx <= 1; dx += 0.25) for (let dz = -1; dz <= 1; dz += 0.25) for (let dy = 0; dy <= 2; dy += 0.25) {
+      const a = sim.airCellAt(p0[0] + dx, p0[1] + dy, p0[2] + dz);
+      if (a >= 0) w.airT[a] = 220;
+    }
+  };
+  run(sim, 1.5, DT, heat);
+  assert.ok(w.events.some((e) => e.type === 'smithBurnt'), 'burnt');
+  assert.ok(sm.health < 100 && sm.health > 0, `hurt (${sm.health.toFixed(0)})`);
+  assert.ok(sm.flee, 'out of it');
+  run(sim, 4);
+  assert.ok(Math.hypot(sm.p[0] - p0[0], sm.p[2] - p0[2]) > 1.2, 'away from where it caught him (the far side of this small shop)');
+  run(sim, SMITH_HEAT.calm + 8);
+  assert.ok(!sm.flee && w.events.some((e) => e.type === 'smithBack'), 'back to work once it is cool');
+});

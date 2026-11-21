@@ -1,5 +1,6 @@
 import { knows } from './skills.js';
 import { throwCanister } from '../sim/gas.js';
+import { WEATHER_SPELLS, castWeather, stepWeatherSpells } from './weatherMagic.js';
 
 /**
  * Magic (docs/plans/PLAN1.md 3b; decided: spells drive the world's physics, not hit points). Each spell is an
@@ -13,7 +14,12 @@ import { throwCanister } from '../sim/gas.js';
  *  - Ward: a wall of mist across where he points (smoke canisters spent at once along it): what
  *    is behind it cannot be seen (the sight test's smoke).
  *  - Blink: he is at a free spot in sight up to BLINK_R m away, at once.
- *  - Telekinesis: ai/telekinesis.js.
+ *  - Telekinesis: ai/telekinesis.js (a body; a man too: its own node, telekinesisPerson).
+ *  - The weather and the time of day: windStorm, rainCall, fogCall, hailCall, snowCall, clearSky,
+ *    timeShift (ai/weatherMagic.js: the real weather eased to the spell's).
+ * Casting: his clip (m.casting: { spell, t0, dur }: the castSpell clip, both arms up to the sky
+ * for the weather, castSky) for CAST_T s; what is seen of it in w.spellFx (render/spellFx.js:
+ * the glow on his staff, the bolt in flight, the swirling clouds over him, the flash of a blink).
  * A spell he has not learnt, without the focus for it or before its cooldown: not cast
  * (`whyNotSpell`). Both arms hurt: no spell (a magician falls back to his staff).
  */
@@ -25,7 +31,10 @@ export const SPELLS = {
   gust: { cost: 18, cooldown: 2.5, duration: 1.4, speed: 16, range: 9 },
   ward: { cost: 30, cooldown: 8, width: 5 },
   blink: { cost: 25, cooldown: 5 },
+  ...Object.fromEntries(Object.entries(WEATHER_SPELLS).map(([k, v]) => [k, { cost: v.cost, cooldown: v.cooldown, weather: true }])),
 };
+/** s his cast clip is held (the weather's: longer, the arms up while the clouds gather). */
+export const CAST_T = { spell: 0.7, weather: 2.2 };
 
 const focusOf = (m) => (m.focus ??= FOCUS_MAX);
 
@@ -41,10 +50,12 @@ export function whyNotSpell(m, spell, now = 0) {
 }
 
 /**
- * Cast a spell: m (p, his eyes about 1.6 m up), aim (a unit direction) or a target point.
+ * Cast a spell: m (p, his eyes about 1.6 m up), aim (a unit direction) or a target point; a
+ * weather spell o.local (a zone round him, not the scene's weather), the time spell o.to (dawn,
+ * noon, dusk, night).
  * host: { world, ignite(p, r), solid(x, y, z), time }. Returns { ok, why }.
  */
-export function castSpell(host, m, spell, { dir, at } = {}) {
+export function castSpell(host, m, spell, { dir, at, local = false, to = null } = {}) {
   const w = host.world;
   const now = w.time ?? 0;
   const why = whyNotSpell(m, spell, now);
@@ -58,7 +69,10 @@ export function castSpell(host, m, spell, { dir, at } = {}) {
     d = v.map((x) => x / l);
   }
   d ??= [Math.sin(m.yaw ?? 0), 0, Math.cos(m.yaw ?? 0)];
-  if (spell === 'fireBolt') {
+  if (S.weather) {
+    const r = castWeather(host, m, spell, { dir: d, local, to });
+    if (!r.ok) return r;
+  } else if (spell === 'fireBolt') {
     (w.bolts ??= []).push({ p: eye.slice(), v: d.map((x) => x * S.speed), left: S.range, by: m });
   } else if (spell === 'gust') {
     (w.stirrers ??= []).push({ kind: 'jet', p: [eye[0] + d[0] * 0.5, eye[1] - 0.3 + d[1] * 0.5, eye[2] + d[2] * 0.5], dir: d.slice(), speed: S.speed, nozzle: 0.35, spread: 14, range: S.range, until: now + S.duration, spell: true });
@@ -79,6 +93,10 @@ export function castSpell(host, m, spell, { dir, at } = {}) {
   }
   m.focus = focusOf(m) - S.cost;
   (m.spellReady ??= {})[spell] = now + S.cooldown;
+  // his cast (the clip) and what is seen of it (render/spellFx.js)
+  m.casting = { spell, t0: now, dur: S.weather ? CAST_T.weather : CAST_T.spell, dir: d.slice() };
+  m.anim = S.weather ? 'castSky' : 'castSpell';
+  if (!S.weather) (w.spellFx ??= []).push({ kind: spell, p: eye.slice(), dir: d.slice(), by: m, t0: now, dur: spell === 'blink' ? 0.5 : 0.8, to: spell === 'blink' ? m.p.slice() : null });
   (w.events ??= []).push({ type: 'spell', name: spell, pos: eye, time: now });
   return { ok: true };
 }
@@ -104,6 +122,12 @@ export function blinkSpot(host, m, at) {
 export function stepMagic(host, dt) {
   const w = host.world;
   const now = w.time ?? 0;
+  stepWeatherSpells(host, dt);
+  if (w.spellFx?.length) w.spellFx = w.spellFx.filter((f) => now - f.t0 < f.dur);
+  for (const m of host.casters?.() ?? []) if (m.casting && now - m.casting.t0 > m.casting.dur) {
+    m.casting = null;
+    if (m.anim === 'castSpell' || m.anim === 'castSky') m.anim = 'idle';
+  }
   if (w.stirrers?.some((s) => s.spell && s.until <= now)) w.stirrers = w.stirrers.filter((s) => !(s.spell && s.until <= now));
   for (const m of host.casters?.() ?? []) if (m.focus != null && m.focus < FOCUS_MAX) m.focus = Math.min(FOCUS_MAX, m.focus + FOCUS_REGEN * dt);
   if (!w.bolts?.length) return;

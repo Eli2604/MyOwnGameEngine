@@ -179,6 +179,12 @@ const settingsNow = () => settingsOf(scene.zones ? scene.zones[scene.zone] : nul
 /** The simulation's weather from the settings of where you are (in place: the sim keeps it). */
 function syncWeather(applyView = true) {
   if (!sim) return;
+  // (a magician's weather and time spells change these settings: ai/weatherMagic.js)
+  sim.weatherSettings = settingsNow;
+  sim.onWeatherChange = () => {
+    liveWeather(sim.weather, settingsNow(), exposureOf(placeNow()), drift);
+    view.applyWeather(sim.weather);
+  };
   liveWeather(sim.weather, settingsNow(), exposureOf(placeNow()), drift);
   if (applyView) view.applyWeather(sim.weather);
 }

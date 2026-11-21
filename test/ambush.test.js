@@ -169,3 +169,38 @@ test('in the simulation: the team takes its spots round the zone, hidden; one wa
   assert.equal(ev.why, 'in the kill zone');
   assert.ok(red.every((m) => m.exposure === undefined), 'out of hiding: fighting');
 });
+
+test('a tell beyond the glint and the moving bush: birds put up by a man give him away; the other side looks into it', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { SquadAI } = await import('../src/ai/squad.js');
+  const sim = createSimulation({ world: { size: [80, 12, 40], h: 0.25, ground: 'grass' }, weather: { windSpeed: 0 }, noFire: true, objects: [
+    { type: 'animal', params: { species: 'pigeon', count: 8, range: 6, seed: 3 }, x: 30, z: 20 },
+  ] });
+  const w = sim.world;
+  for (let t = 0; t < 2; t += sim.dt) sim.step(sim.dt);
+  const B = w.animals;
+  const c = B.reduce((s, b) => [s[0] + b.p[0] / B.length, s[1] + b.p[1] / B.length, s[2] + b.p[2] / B.length], [0, 0, 0]);
+  // you, creeping up on the flock (you are blue): it goes up
+  sim.ai.player = { p: [c[0] - 2, c[1], c[2]], isPlayer: true, side: 'blue' };
+  let flushed = null;
+  for (let t = 0; t < 3 && !flushed; t += sim.dt) {
+    sim.step(sim.dt);
+    flushed = w.events.find((e) => e.type === 'birdsFlushed');
+  }
+  assert.ok(flushed, 'the flock went up');
+  const n = w.noises.find((q) => q.kind === 'birds');
+  assert.ok(n && n.source === sim.ai.player, 'and it is heard, put up by you');
+  // a red team 30 m off hears it: they send men to look where the birds went up; a blue one does not
+  const team = (side) => {
+    const ms = [['CMD', 60, 20], ['R1', 61, 21]].map(([r, x, z]) => ({ p: [x, 0, z], yaw: 0, squad: r, unit: side, side, health: 100, mag: 30, mags: 5, skill: 'regular' }));
+    const sq = new SquadAI({ unit: side, members: () => ms, solid: (x, y) => y < 0, lineOfSight: () => true, seed: 3, floor: () => 0, bounds: [0, 0, 80, 40], noises: () => [{ p: n.p, loud: n.loud, dB: n.dB, time: n.time, kind: 'birds', source: n.source }], radio: () => {}, shout: () => {}, fire: () => {}, hostiles: () => [] });
+    sq.on = true;
+    sq.heardT = -1;
+    sq.senses(0.1);
+    return sq;
+  };
+  const red = team('red');
+  assert.ok(red.inv && red.inv.why === 'birds put up', `the red team looks into it (${red.inv?.why})`);
+  assert.ok(Math.hypot(red.inv.p[0] - c[0], red.inv.p[2] - c[2]) < 12, 'where the birds went up');
+  assert.ok(!team('blue').inv, 'birds put up by one of their own: nothing to look into');
+});

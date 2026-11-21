@@ -53,7 +53,7 @@ test('a linked team knows of a hostile seen only by another team 300 m off, afte
   const word = f.said.find((s) => s.unit === 'Bravo' && s.kind === 'intel');
   assert.ok(word, 'the command on the radio to Bravo');
   assert.match(word.text, /^Bravo, Command: one hostile 380 metres north of your position, seen by Alpha$/);
-  assert.equal(f.said.filter((s) => s.unit === 'Bravo').length, 1, 'once');
+  assert.equal(f.said.filter((s) => s.unit === 'Bravo' && s.kind === 'intel').length, 1, 'once');
   assert.ok(boardOf(f.w, 'blue').feeds.size === 8, 'a feed per headcam');
 });
 
@@ -106,4 +106,39 @@ test('out of range of the command post: a handheld reaches 1.5 km, a manpack fur
   assert.equal(linkOf(f.w, f.men[0]), 'range', 'Alpha 2.5 km off, handhelds');
   f.men[0].kit.radio = 'manpack';
   assert.equal(linkOf(f.w, f.men[0]), 'ok');
+});
+
+test('the command orders an idle linked team to engage what another team found; it answers and takes it as its threat', () => {
+  const f = field();
+  tick(f, LATENCY + 0.3);
+  const order = f.said.find((s) => s.unit === 'Bravo' && s.kind === 'order');
+  assert.ok(order, 'an order to Bravo');
+  assert.match(order.text, /^Bravo, Command: move to engage, one hostile 380 metres north of you, Alpha in contact$/);
+  assert.ok(!f.said.some((s) => s.unit === 'Alpha' && s.kind === 'order'), 'not to the team in contact');
+  // its answer on the radio queue carries the order: carried out
+  const r = f.B.radioQueue.find((q) => q.order?.kind === 'engage');
+  assert.ok(r, 'it answers');
+  f.B.applyOrder(r.order);
+  assert.deepEqual(f.B.threat, f.hostile.p, 'its threat now: where the hostile was seen');
+  tick(f, 5);
+  assert.equal(f.said.filter((s) => s.kind === 'order').length, 1, 'once');
+});
+
+test('a drone overhead reports the hostiles under it onto the board, through its operator\'s link', () => {
+  const f = field({ cams: false });
+  const uav = { p: [0, 0, 2], yaw: 0, squad: 'UAV', unit: 'Alpha', side: 'blue', health: 100, kit: { radio: 'handheld' }, deployed: true, droneAt: null, droneGoal: [10, 0, -75] };
+  f.men.push(uav);
+  f.A.seen = [];
+  f.A.host.hostiles = () => [f.hostile];
+  tick(f, LATENCY + 0.3);
+  const c = boardOf(f.w, 'blue').contacts.get(f.hostile);
+  assert.ok(c && c.by === 'drone', 'on the board, by the drone');
+  assert.ok(f.B.knownHostiles().includes(f.hostile), 'pushed to Bravo');
+  // out of its view: nothing
+  const g = field({ cams: false });
+  g.men.push({ ...uav, droneGoal: [200, 0, 200] });
+  g.A.seen = [];
+  g.A.host.hostiles = () => [g.hostile];
+  tick(g, LATENCY + 0.3);
+  assert.equal(boardOf(g.w, 'blue').contacts.size, 0);
 });

@@ -494,7 +494,10 @@ export function stepDriver(car, dt, ctx = {}) {
   const steer = clamp(delta / S.maxSteer, -1, 1);
   // the speed it wants: its cruise, the bend, the end, what is ahead
   const kappa = Math.abs(Math.tan(clamp(delta, -S.maxSteer, S.maxSteer))) / wb;
-  const vBend = Math.sqrt((D.latMax ?? 3.5) / Math.max(kappa, 1e-3));
+  // (straight at it, a ram: no easing off for the line it takes in; it lines up as it goes, at its
+  // speed: the SUV track's ram reached the wall at ~10 m/s of the 16 it asks for, slowed for the bend
+  // its last few metres of lining up made)
+  const vBend = D.direct ? Infinity : Math.sqrt((D.latMax ?? 3.5) / Math.max(kappa, 1e-3));
   const vEnd = D.through ? Infinity : Math.sqrt(2 * 3 * Math.max(0, toEnd - D.radius * 0.5));
   const vWant = Math.min(D.speed, vBend, vEnd + 0.8, vObs, gs?.vCap ?? Infinity, cornerSpeed(D, p, -car.yaw));
   const e = vWant - car.u;

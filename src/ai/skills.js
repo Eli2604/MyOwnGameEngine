@@ -30,6 +30,7 @@ export const DISCIPLINES = {
       peek: { label: 'Peeking from cover', tier: 2, acts: ['peekWall', 'leanLeft', 'leanRight', 'sliceLeft', 'sliceRight'], requires: ['firearms'] },
       flashbang: { label: 'Flash-bangs', tier: 2, acts: ['flashbang', 'throwFlash'], requires: ['grenades'] },
       gasGrenade: { label: 'Tear gas', tier: 2, acts: ['gasGrenade'], requires: ['grenades'] },
+      throwBack: { label: 'A gas canister thrown back (picked up, lobbed at its thrower)', tier: 4, acts: ['throwBack', 'kickCanister'], requires: ['gasGrenade'] },
       medic: { label: 'First aid, carrying the wounded', tier: 2, acts: ['firstAid', 'liftCasualty', 'dragCasualty', 'fireCarry'] },
       stoneThrow: { label: 'Diversion: a thrown stone', tier: 2, acts: ['stoneThrow'] },
       rope: { label: 'Ropes: rappel, fast rope, zipline', tier: 3, acts: ['rappel', 'rappelQuick', 'fastRope', 'zipline'] },
@@ -120,6 +121,14 @@ export const DISCIPLINES = {
       telekinesis: { label: 'Telekinesis', tier: 2, acts: ['telekinesis'] },
       blink: { label: 'Blink', tier: 3, acts: ['blink'], requires: ['ward'] },
       telekinesisPerson: { label: 'Telekinesis on people', tier: 4, acts: ['telekinesisPerson'], requires: ['telekinesis'] },
+      // the weather and the day (ai/weatherMagic.js: the real weather turned)
+      windStorm: { label: 'Storm wind (cost 40, 25 s)', tier: 2, acts: ['windStorm'], requires: ['gust'] },
+      fogCall: { label: 'Call the fog (cost 35, 25 s)', tier: 2, acts: ['fogCall'], requires: ['ward'] },
+      clearSky: { label: 'Clear the sky (cost 40, 30 s)', tier: 2, acts: ['clearSky'], requires: ['gust'] },
+      rainCall: { label: 'Call the rain (cost 45, 30 s)', tier: 3, acts: ['rainCall'], requires: ['windStorm'] },
+      snowCall: { label: 'Call the snow (cost 50, 40 s)', tier: 3, acts: ['snowCall'], requires: ['rainCall'] },
+      hailCall: { label: 'Call the hail (cost 55, 40 s)', tier: 4, acts: ['hailCall'], requires: ['rainCall'] },
+      timeShift: { label: 'Turn the day: dawn, noon, dusk, night (cost 60, 60 s)', tier: 4, acts: ['timeShift'], requires: ['clearSky'] },
     },
   },
   cloak: {

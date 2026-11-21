@@ -110,3 +110,38 @@ test('gas: a squad man\'s throw of tear gas or smoke goes out as a canister', ()
   assert.deepEqual(sent.map((s) => s.kind), ['gas', 'smoke', 'frag']);
   assert.ok(sent[0].vel[0] > 0 && sent[0].vel[1] > 0, 'thrown towards the target, up');
 });
+
+test('gas: an elite man runs to a canister that lands by him, picks it up and throws it back at its thrower; a regular does not', async () => {
+  const { stepThrowBack, returnCanister, THROW_BACK, nearCanister } = await import('../src/sim/gas.js');
+  const thrower = { p: [20, 0, 2], side: 'red', name: 'red' };
+  const elite = { p: [2, 0, 2], side: 'blue', skill: 'elite', name: 'elite', health: 100 };
+  const regular = { p: [3.5, 0, 1], side: 'blue', skill: 'regular', name: 'regular', health: 100 };
+  const w = { time: 0, events: [], noises: [], enemies: [thrower, elite, regular], projectiles: [] };
+  const sim = { world: w, ai: null };
+  throwCanister(w, 'gas', [20, 1.5, 2], [-8, 2, 0], thrower);
+  const g = w.projectiles[0];
+  // (where it came down: by them)
+  Object.assign(g, { p: [3, 0.2, 2.5], v: [0, 0, 0], resting: true, fuse: 0, burning: true, burnLeft: 25 });
+  let back = null;
+  for (let t = 0; t < 4 && !back; t += 0.05) {
+    w.time += 0.05;
+    stepThrowBack(sim, 0.05);
+    back = w.events.find((e) => e.type === 'canisterReturned');
+  }
+  assert.ok(w.events.some((e) => e.type === 'throwBack' && e.name === 'elite'), 'the elite man goes for it');
+  assert.ok(back && back.name === 'elite', 'and throws it back');
+  assert.ok(!regular.throwBack, 'the regular does not');
+  assert.ok(!g.resting && g.v[0] > 5 && g.v[1] > 3, 'lobbed back towards the thrower');
+  // where the lob comes down (no drag): at the thrower, 17 m off
+  const t = (g.v[1] + Math.sqrt(g.v[1] ** 2 + 2 * 9.81 * (g.p[1] - 0.2))) / 9.81;
+  const land = g.p[0] + g.v[0] * t;
+  assert.ok(Math.abs(land - thrower.p[0]) < 1.5, `it comes down by him (x ${land.toFixed(1)})`);
+  assert.ok(elite.health < 100, 'a burning one burns his hand a little');
+  assert.equal(g.by, elite, 'his now');
+  assert.ok(g.burnLeft > 0, 'still burning: its gas goes out where it lands next');
+  // you: E by one throws it the way you look (Shift: kicked, low and short)
+  Object.assign(g, { p: [5, 0.2, 5], v: [0, 0, 0], resting: true });
+  assert.equal(nearCanister(w, [5.5, 0, 5]), g);
+  returnCanister(w, g, null, [5, 0, 9], 'kick', [5, 0, 4.5]);
+  assert.ok(g.v[2] === THROW_BACK.kick && g.v[1] < 3 && g.p[1] < 0.5, 'kicked: low along the ground');
+});

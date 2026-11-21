@@ -176,10 +176,92 @@ function stepBoarding(sim, m, dt) {
   return false;
 }
 
-/** Every step: people getting in; the vehicles' crashes on the people in them and on what makes them go; those thrown out. */
+/**
+ * Getting out (the way in backwards): in his seat he reaches for the inside handle and pushes the
+ * door open (open), swings his legs out, ducks under the frame and stands up beside the door,
+ * turned out of the car (out: sim/cars.js leaveCar as he goes), then turns back and pushes it shut
+ * (close). The clip is operator/rig.js carExit; its u runs 0..1 over all three phases.
+ */
+export const ALIGHT = { open: 0.6, out: 1.1, close: 0.7 };
+/** Start man m getting out of car c (he must be in it). o.done(m) is called when he is out. Returns the sequence, or null. */
+export function exitSequence(c, m, o = {}) {
+  const k = c.seats?.findIndex((s) => s.who === m) ?? -1;
+  if (k < 0 || c.bk) return null;
+  m.alighting = { car: c, seat: k, phase: 'open', t: 0, done: o.done ?? null };
+  m.boarding = null;
+  return m.alighting;
+}
+/** One step of a man getting out. Returns true while it goes on. */
+function stepAlighting(sim, m, dt) {
+  const A = m.alighting, c = A.car, s = c.seats[A.seat];
+  if (!s || m.dead) {
+    m.alighting = null;
+    return false;
+  }
+  const D = doorOf(c, s);
+  const at = carToWorld(c, D.stand);
+  const seat = carToWorld(c, [s.at[0], s.at[1] - SEAT_DROP, s.at[2]]);
+  const q = carToWorld(c, [D.stand[0], 0, 0]);
+  const into = Math.atan2(q[0] - at[0], q[2] - at[2]);
+  const outYaw = into + Math.PI;
+  const along = Math.atan2(Math.cos(c.yaw), -Math.sin(c.yaw));
+  const T = ALIGHT.open + ALIGHT.out + ALIGHT.close;
+  A.t += dt;
+  m.anim = 'carExit';
+  m.animPhase = Math.min(1, A.t / T);
+  if (A.phase === 'open') {
+    m.p = seat;
+    m.yaw = along;
+    setDoor(c, D.id, 1.15 * smooth((A.t - 0.2) / (ALIGHT.open - 0.2)));
+    if (A.t >= ALIGHT.open) {
+      // out of the seat (his weight off it): the rest is on his own feet
+      if (s.who === m) leaveCar(c, m);
+      m.inCar = null;
+      m.aboard = null;
+      m.frame = null;
+      A.phase = 'out';
+      A.t0 = A.t;
+    }
+    return true;
+  }
+  if (A.phase === 'out') {
+    const v = (A.t - A.t0) / ALIGHT.out;
+    // the legs out and the turn first, then up and out under the frame
+    const turn = smooth(v / 0.45);
+    const dy = Math.atan2(Math.sin(outYaw - along), Math.cos(outYaw - along));
+    m.yaw = along + dy * turn;
+    const u = smooth((v - 0.3) / 0.7);
+    m.p = [seat[0] + (at[0] - seat[0]) * u, seat[1] + (at[1] - seat[1]) * u, seat[2] + (at[2] - seat[2]) * u];
+    setDoor(c, D.id, 1.15);
+    if (v >= 1) {
+      A.phase = 'close';
+      A.t0 = A.t;
+    }
+    return true;
+  }
+  // close: turned back to it, a hand on the door and a push
+  const v = (A.t - A.t0) / ALIGHT.close;
+  m.p = at.slice();
+  m.yaw = outYaw + Math.atan2(Math.sin(into - outYaw), Math.cos(into - outYaw)) * smooth(v / 0.4);
+  setDoor(c, D.id, 1.15 * (1 - smooth((v - 0.35) / 0.55)));
+  if (v >= 1) {
+    setDoor(c, D.id, 0);
+    if (c.kind !== 'suv' && c.parts?.[D.id]) c.parts[D.id].latched = true;
+    m.alighting = null;
+    m.anim = 'idle';
+    m.animPhase = null;
+    (sim.world.events ??= []).push({ type: 'alighted', pos: m.p.slice(), time: sim.world.time, name: m.name ?? 'a man' });
+    A.done?.(m);
+    return false;
+  }
+  return true;
+}
+
+/** Every step: people getting in and out; the vehicles' crashes on the people in them and on what makes them go; those thrown out. */
 export function stepOccupants(sim, dt) {
   const w = sim.world;
   for (const m of w.enemies ?? []) if (m.boarding) stepBoarding(sim, m, dt);
+  for (const m of w.enemies ?? []) if (m.alighting) stepAlighting(sim, m, dt);
   for (const c of w.cars ?? []) {
     crashWatch(sim, c, dt);
     if (c.wreck) stepWreck(sim, c, dt);
@@ -221,7 +303,7 @@ export function crashWatch(sim, c, dt) {
     c.crashPulse = null;
     const hit = c.lastHit && (c.t ?? 0) - c.lastHit.t < 1 ? c.lastHit : null;
     const C = { dv: P.u0 * P.dir - P.sMin, u0: P.u0, dir: P.dir, hit };
-    (w.events ??= []).push({ type: 'crash', pos: [c.x, c.y, c.z], time: now, dv: C.dv, name: c.label ?? 'a car' });
+    (w.events ??= []).push({ type: 'crash', pos: [c.x, c.y, c.z], time: now, dv: C.dv, u0: Math.abs(C.u0), name: c.label ?? 'a car' });
     C.wreck = crashDamage(c, C);
     // its glass: the windscreen crazed or shattered, the side windows burst (sim/crashGlass.js)
     crashGlass(sim, c, C);

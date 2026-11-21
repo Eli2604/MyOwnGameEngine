@@ -128,6 +128,7 @@ import { stepLight } from './flashlight.js';
 import { peekOptions, choosePeek, startPeek, peeking } from './peek.js';
 import { stepRopeTeam } from './ropeTeam.js';
 import { stepVehicles, mountForBackup } from './squadVehicle.js';
+import { requestCut, stepCut } from './wireCut.js';
 import { sideOf as manSide } from './sides.js';
 
 const SPEED = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35 };
@@ -167,7 +168,7 @@ export class SquadAI {
     // lowering a rope) is not this AI's to move either
     const own = host.ownMove;
     // (nor a man the vehicle drill has: going to his post or the door, climbing in, aboard: ai/squadVehicle.js)
-    host.ownMove = (m) => !!m.ropeTask || !!m.vehTask || !!m.gateTask || !!m.actTask || !!m.boarding || !!m.ejected || !!m.thrown || !!own?.call(host, m);
+    host.ownMove = (m) => !!m.ropeTask || !!m.vehTask || !!m.gateTask || !!m.actTask || !!m.boarding || !!m.alighting || !!m.inCar || !!m.throwBack || !!m.tkHeld || m.cutting?.phase === 'cut' || !!m.ejected || !!m.thrown || !!own?.call(host, m);
     this.threat = host.threat ? host.threat.slice() : null;
     this.on = true;
     this.phase = 'bound';
@@ -258,6 +259,12 @@ export class SquadAI {
     else if (o.kind === 'hold') this.holdOff = true;
     else if (o.kind === 'continue') this.holdOff = false;
     else if (o.kind === 'pursue') this.startPursuit();
+    // (the command's: go and fight what another team or a drone found, ai/intel.js commandOrders)
+    else if (o.kind === 'engage') {
+      this.threat = o.to.slice();
+      this.holdOff = false;
+      this.goal = null;
+    }
     this.assigned = false;
     if (this.phase === 'hold' && o.kind !== 'hold') this.phase = 'bound';
   }
@@ -805,7 +812,14 @@ export class SquadAI {
         }
       }
     }
-    if (from[g] < 0 && g !== s) return [p1.slice()];
+    if (from[g] < 0 && g !== s) {
+      // no way there: wire in the way (and cutters in the squad): a way cut through it (ai/wireCut.js)
+      if (useLinks && this.host.wireCrossing) {
+        if (m) m.wantTo = p1.slice(); // (where he could not get: on there once it is cut)
+        requestCut(this, p0, p1, m);
+      }
+      return [p1.slice()];
+    }
     const cells = [];
     for (let k = g; k >= 0; k = from[k]) {
       cells.push(k);
@@ -1266,6 +1280,8 @@ export class SquadAI {
     }
     const kind = moveFor(geo, ability(m), mode);
     if (!kind) return moveFor(geo, FIT, mode) ? 'cannot' : null;
+    // (not over wire: sim/wire.js; a way is cut through it first, ai/wireCut.js)
+    if (H.wireAcross?.(m.p, [m.p[0] + dir[0] * (geo.face + 0.8), m.p[1], m.p[2] + dir[1] * (geo.face + 0.8)])) return 'cannot';
     const pre = PK_MOVES[kind].geo.pre;
     if (geo.face > pre + 0.06) return { near: geo.face - pre };
     this.startMove(m, kind, geo, dir);
@@ -1556,6 +1572,9 @@ export class SquadAI {
    */
   investigate(p, why = 'location', { urgent = false } = {}) {
     const al = this.members().filter((m) => !m.dead && m.squad !== 'UAV');
+    // (a vehicle's crew at their posts, all of them aboard (a tank's: ai/tankCrew.js), do not get out
+    // to look at a noise: and the walking grid is not built for it, ~0.3 s over a wide range)
+    if (al.length && al.every((m) => m.inCar || m.aboard != null || m.inVehicle)) return;
     // on another floor of a building: the whole team, clearing floor by floor (ai/tactics.js)
     const c0 = al.length ? centroid(al) : null;
     if (c0 && Math.abs((p[1] ?? c0[1]) - c0[1]) > 2 && this.host.path3d && !this.clearing && (this.host.indoors?.(p) ?? true)) {
@@ -1703,7 +1722,8 @@ export class SquadAI {
       this.heardT = Math.max(this.heardT, n.time);
       if (n.squad === this.unit || (n.source && n.source.unit === this.unit)) continue;
       // (the footsteps of men on their own side: nothing to look into; the other side's give them away)
-      if (['footstep', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark'].includes(n.kind) && n.source && typeof n.source === 'object' && manSide(n.source) === manSide(al[0])) continue;
+      // (birds put up by one of their own: no tell either; by the other side's: where to look, ai/ambush.js)
+      if (['footstep', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark', 'birds'].includes(n.kind) && n.source && typeof n.source === 'object' && manSide(n.source) === manSide(al[0])) continue;
       // heard (ai/perception.js): as far as it carries to the commander's ears, less through walls;
       // where it came from only roughly; too far off to go and look: they note it and stay
       const c = centroid(al);
@@ -1715,7 +1735,7 @@ export class SquadAI {
       if (this.amb && this.amb.phase !== 'sprung') continue; // (laying an ambush: they stay where they are)
       if (heard.d > prof.investigate) continue;
       if (n.kind === 'explosion' && !this.inv?.urgent) this.investigate(heard.p, 'explosion', { urgent: true });
-      else if (!this.inv) this.investigate(heard.p, 'noise');
+      else if (!this.inv) this.investigate(heard.p, n.kind === 'birds' ? 'birds put up' : 'noise');
     }
     // the investigators: look round where they got to; nothing there, come back
     if (this.inv?.urgent && this.time < this.inv.searchUntil) {
@@ -1839,6 +1859,8 @@ export class SquadAI {
     stepRopeTeam(this, dt);
     // into a vehicle and off in it (ai/squadVehicle.js: falling back to it, mounting up to help a team)
     stepVehicles(this, dt);
+    // a way cut through wire (ai/wireCut.js)
+    if (this.cut) stepCut(this, dt);
     stepGroups(this, dt);
     stepClearing(this);
     if (this.breach && !this.breach.g?.route) breachStep(this, this.breach.g, dt);

@@ -270,7 +270,7 @@ test/focus.test.js.
 models/wall.js and models/militaryBase.js blastWall (their `topping`: the camp's blast walls have
 barbed wire), render/wire.js (posts, strands, barbs; a razor coil), ai/squad.js (no top to stand on
 where it runs, no vault or climb across it: they go round), walk/walk.js (you get over, slowly,
-snagged and cut); test/wire.test.js. (Cutting it with wire cutters: left for later.)
+snagged and cut); test/wire.test.js. Cutting it with wire cutters: ai/wireCut.js (the man with the cutters, a gap cut, the squad through it).
 
 - A wall with barbed wire along its top (the military camp's) is not vaulted or climbed by the
   agents (ai/parkour.js: the vault and climb options see the wire); they go round, by a gate or a gap,
@@ -451,7 +451,7 @@ have day and night chores and traffic").
 
 ## Phase AI — crashes and the seated driver
 
-**Status: Done.** sim/occupants.js (crashWatch: the Δv of the whole pulse, from the fastest speed of
+**Status: Done** (getting out too: exitSequence, carExit; the commander in his hatch; the plain car's footwell; the ram at speed). sim/occupants.js (crashWatch: the Δv of the whole pulse, from the fastest speed of
 the 0.15 s before it to where the drop ends, not its first frame; the man thrown out starts clear of
 the car over the bonnet and flies as a thrown man's body, ai/thrown.js and sim/thrown.js; boarding
 round the car by its corners, aroundCar, ducking at the door, SIT_DUCK), sim/suvParts.js (crashDamage:
@@ -628,7 +628,7 @@ test/occupants.test.js. Supersedes AI's thrown man (ai/thrown.js) and its dents.
 
 ## Phase AP — the armour range
 
-**Status: Done.** sim/tankDynamics.js (the turret at its drive's 40°/s, the gun at 4°/s within −9°
+**Status: Done** (and its crew at war: ai/tankCrew.js; the voxel turret turning: sim/tankTurret.js; the lay with drag, the flying tracer, the bunker by its load paths). sim/tankDynamics.js (the turret at its drive's 40°/s, the gun at 4°/s within −9°
 to +20°, laid by `c.td.lay` or by hand; the recoil and the hull's rock; a parked tank held),
 sim/tankGun.js (the rounds flown: HE at 1050 m/s, APFSDS at 1700 under gravity and drag, in pieces
 of at most 30 m against the voxels; HE breaking out the face and bursting, APFSDS through on a

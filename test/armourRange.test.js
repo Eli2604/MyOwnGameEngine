@@ -4,7 +4,8 @@ import { createSimulation } from '../src/sim/createSimulation.js';
 import { SCENARIOS, cloneScene } from '../src/scenarios.js';
 import { fireGun, TANK } from '../src/sim/tankDynamics.js';
 import { laySolution, aimPoint } from '../src/sim/launchers.js';
-import { ROUNDS, ballisticEl } from '../src/sim/tankGun.js';
+import { ROUNDS, ballisticEl, ballisticSolution, dropAt } from '../src/sim/tankGun.js';
+import { tracerStreak } from '../src/render/tankFx.js';
 import { MAT } from '../src/sim/materials.js';
 
 // The armour range (PLAN2 I; src/scenarios.js armourRange): the tank's turret and gun on their
@@ -238,4 +239,49 @@ test('the scene’s cost per step, a shot and its impact in it', () => {
   const imp = Object.values(shot.at(-1).impact).reduce((s, v) => s + v, 0);
   assert.ok(imp < 60, `the impact ${imp.toFixed(1)} ms`);
   assert.ok(w.debris.filter((d) => d.chip).length <= 240, 'chips capped');
+  // (the first shot's spike, 365–514 ms, was the crewed tank's crew running to look at the blast:
+  // their walking grid built over the whole range. A crew at its posts does not.)
+  assert.ok((sim.squads ?? []).every((s) => !s.inv), 'the crew stayed at their posts');
+});
+
+test('shot away at its foot, the bunker comes down whole (its load has no way down), toppled into rubble', () => {
+  const sim = range({ fireEvery: 6, ammo: 'HE' });
+  const w = sim.world;
+  // (over its footprint, from its second row up: what stands of it, or of its rubble)
+  const upper = () => {
+    let n = 0;
+    for (let x = 89; x <= 91; x++) for (let y = 2; y < 6; y++) for (let z = 26; z <= 34; z++) if (w.mat[w.voxelAt(x + 0.5, y + 0.5, z + 0.5)] === MAT.concrete) n++;
+    return n;
+  };
+  const u0 = upper();
+  let whole = null;
+  run(sim, 50, () => (whole ??= w.events.find((e) => e.type === 'collapse' && e.whole)));
+  assert.ok(whole, 'it came down whole');
+  assert.ok(/foot|tips/.test(whole.name), whole.name);
+  const u1 = upper();
+  assert.ok(u1 < u0 * 0.5, `toppled: over its footprint ${u0} → ${u1} voxels`);
+});
+
+test('the lay counts the drag: at 2 km the HE round lands on its point (the drag-free arc falls metres short)', () => {
+  const R = 2000;
+  const flat = ballisticEl(R, 0, ROUNDS.he.v0);
+  const S = ballisticSolution(R, 0, 'he');
+  assert.ok(Math.abs(dropAt(R, S.el, 'he').y) < 0.05, `on it (${dropAt(R, S.el, 'he').y.toFixed(3)} m)`);
+  assert.ok(dropAt(R, flat, 'he').y < -2, `the drag-free arc short by ${(-dropAt(R, flat, 'he').y).toFixed(1)} m`);
+  assert.ok(S.el - flat > 0.001 && S.tof > R / ROUNDS.he.v0, 'a little higher, and longer in the air');
+  // at 70 m the two agree (the range's bunker)
+  assert.ok(Math.abs(ballisticSolution(70, 0, 'he').el - ballisticEl(70, 0, ROUNDS.he.v0)) < 5e-5);
+});
+
+test('the tracer flies with the round (its head where the round is, a streak behind it), not drawn once it has struck', () => {
+  const sim = range();
+  const w = sim.world, c = w.cars[0];
+  c.td.gunEl = 0.002;
+  const r = fireGun(sim, c, 'he');
+  sim.step(1 / 60);
+  const s = r.round.shot;
+  assert.equal(s.hitAt, null, 'in flight still');
+  const { head, tail } = tracerStreak(s.path, 1050 * 0.05);
+  assert.ok(head[0] > c.x + 15 && head[0] < 90, `its head out along the range (${head[0].toFixed(1)})`);
+  assert.ok(Math.hypot(head[0] - tail[0], head[2] - tail[2]) <= 1050 * 0.05 + 1e-6, 'a streak behind it');
 });

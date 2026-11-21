@@ -37,6 +37,7 @@ import { pressureAt, suctionAt } from '../sim/vacuum.js';
 import { waterStirAt } from '../sim/stirrers.js';
 import { shoot, WEAPONS } from '../sim/wounds.js';
 import { riotKitNear, riotGearHit } from '../city/riot.js';
+import { friendlyInLine, friendlyFireOn } from '../ai/friendlyFire.js';
 import { probe, moveFor, ability, geoFor, durFor, rootAt, eyeDip } from '../ai/parkour.js';
 import { ROLLS, rollAt, rollEyeDip } from '../ai/evade.js';
 import { startRope, rappelFrom, nearRope } from '../ai/rope.js';
@@ -52,7 +53,7 @@ import { hasSet, stepGas, breathHoldCap, breathRate, diveAbility, waterLoad, pac
 import { useSmithy } from '../sim/smithy.js';
 import { flameHold, blowOutFlame, relight } from '../sim/flameWind.js';
 import { tearWebs } from '../sim/webs.js';
-import { gasAt } from '../sim/gas.js';
+import { gasAt, nearCanister, returnCanister } from '../sim/gas.js';
 import { bodySolidAt, bodyFloorAt } from '../sim/walkBodies.js';
 import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, leaveControls, cabStep, trainHint, riderReadout } from './trainRide.js';
 import { SubHelm } from './subHelm.js';
@@ -426,6 +427,17 @@ export class Walkthrough {
     if (!this.seated && w.subs?.length) {
       const r = SubHelm.interact(this, sim);
       if (r) return r === true ? undefined : this.say(r, 3);
+    }
+    // a gas or smoke canister at your feet: E throws it back the way you look (Shift: a kick, low
+    // along the ground); burning, it is hot in your hand (sim/gas.js returnCanister)
+    const can = !this.seated ? nearCanister(w, [this.pos.x, this.pos.y, this.pos.z], 1.3) : null;
+    if (can) {
+      const kick = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+      const f = [-Math.sin(this.yaw), -Math.cos(this.yaw)];
+      const to = [this.pos.x + f[0] * (kick ? 4 : 16), this.pos.y, this.pos.z + f[1] * (kick ? 4 : 16)];
+      returnCanister(w, can, null, to, kick ? 'kick' : 'throw', [this.pos.x, this.pos.y, this.pos.z]);
+      if (can.burning && !kick) this.hurt?.(2);
+      return this.say(kick ? 'You kick the canister away' : 'You throw the canister back', 2);
     }
     // a chair, a couch: sit down (your pack off first, if you wear one); up again (sim/acts.js seats)
     if (this.seated) {
@@ -2516,6 +2528,10 @@ export class Walkthrough {
       if (this.ammo <= 0) {
         this.trigger = false;
         this.say(this.mags > 0 ? 'Magazine empty – R to reload' : 'Out of ammunition', 2);
+      } else if (!friendlyFireOn(sim) && friendlyInLine(sim.world, [head[0] + aimFwd.x * 0.6, head[1] - 0.12 + aimFwd.y * 0.6, head[2] + aimFwd.z * 0.6], [aimFwd.x, aimFwd.y, aimFwd.z])) {
+        // one of yours in the line: the rifle does not go off (friendly fire off: ai/friendlyFire.js)
+        this.shotCd = 0.3;
+        this.say('Check fire: a friendly in your line', 1.2);
       } else {
         this.ammo--;
         this.shotCd = 0.11;

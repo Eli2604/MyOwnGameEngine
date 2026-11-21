@@ -46,6 +46,7 @@ import { framePose, toWorld as hullToWorld } from '../sim/buoyancy.js';
 import { initBoat, boardSeat, leaveSeat, rower } from '../sim/boats.js';
 import { placeCrew } from '../sim/boatCrew.js';
 import { boardCar, leaveCar, carUsable, placeAboard } from '../sim/cars.js';
+import { exitSequence } from '../sim/occupants.js';
 import { carToWorld, startEngine } from '../sim/carPhysics.js';
 import { driveTo } from './carDriver.js';
 
@@ -275,7 +276,15 @@ function carAdapter(c) {
       V.place();
       return true;
     },
-    leave(m) {
+    leave(m, o = {}) {
+      // (o.walk, the car stopped, in a world that steps its people: he gets out by the door, the clip
+      // and all: sim/occupants.js exitSequence)
+      if (o.walk && c.world?.enemies?.includes(m) && !c.bk && Math.hypot(c.vx ?? 0, c.vz ?? 0) < 0.5 && exitSequence(c, m)) {
+        m.aboard = null;
+        m.seat = null;
+        m.squadInit = undefined;
+        return;
+      }
       leaveCar(c, m);
       // out of his door, on the ground beside it
       const s = seats[m.seat] ?? seats[0];
