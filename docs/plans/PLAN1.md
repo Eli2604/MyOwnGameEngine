@@ -122,7 +122,7 @@ Before starting, seed the flaky tests listed in [TODO.md](../TODO.md). Every fea
 
 ## 2. Gas grenades: spreading gradually, pushed by wind and ventilation (M–L)
 
-**Status: Done.** Open: kicking or throwing a canister back (and the AI's "throw it back"), listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done**, the canister thrown back too (sim/gas.js returnCanister: you with E, Shift a kick; the elite men's drill, stepThrowBack).
 
 **Today.**
 - Smoke is a grid field ([sim/world.js:89-112](../../src/sim/world.js#L89)), advected and diffused in `stepAir`.
@@ -175,7 +175,7 @@ Before starting, seed the flaky tests listed in [TODO.md](../TODO.md). Every fea
 
 ## 3. "Soldier" becomes **human**: archetypes and a skill tree (XL; split into 3a–3d)
 
-**Status: Done** (3a–3e; magic and telekinesis in 3b). Open: sculpted archetype variants, telekinesis on people, the squad AI casting spells, listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done** (3a–3e; magic and telekinesis in 3b; telekinesis on people, the weather and time spells, the cast clips and effects, the AI magician casting: ai/telekinesis.js, ai/weatherMagic.js, ai/magicAI.js, render/spellFx.js). Open: sculpted archetype variants, listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 **Today.**
 - A man is a plain object in `w.enemies` ([models/squad.js:86-191](../../src/models/squad.js#L86)).
@@ -309,7 +309,7 @@ Decided: a full rename. The internal kind becomes `'human'` everywhere, not only
 
 ## 4. Squad skill tree and the **ambush** (L)
 
-**Status: Done.** Open: an ambush's tells beyond the glint and the moving bush (birds), listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done**, birds put up by a man a tell too (sim/animals.js: a 'birds' noise the other side looks into).
 
 **Today.**
 - Strategies are suppress, flank, envelop, bound, defend, withdraw and retreat ([ai/strategy.js](../../src/ai/strategy.js)).
@@ -347,7 +347,7 @@ Decided: a full rename. The internal kind becomes `'human'` everywhere, not only
 
 ## 5. Third-person realistic rock climbing (XL)
 
-**Status: Done.** Open: the top-rope catch on a fall, climb edges in the AI's route planning, listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done**, with the top rope (ai/topRope.js), your fall as a ragdoll, the holds found in a worker (models/climbHolds.js) and the squad's strategy to take the high ground (ai/strategy.js highGround); climb edges were already in the route planning (ai/climbAI.js addClimbLinks).
 
 **Today.**
 - Parkour is fixed clips over voxel column probes ([ai/parkour.js](../../src/ai/parkour.js)), with no idea of holds.
@@ -441,7 +441,7 @@ Decided: a full rename. The internal kind becomes `'human'` everywhere, not only
 
 ## 7. A headset with a camera under the helmet, constantly linked to command intel (M–L)
 
-**Status: Done.** Open: the command's orders to linked squads, drones on the board, the monitor wall, listed in [docs/TODO.md](../TODO.md#open-plan-items).
+**Status: Done**, the command's orders to linked teams and drones on the board too (ai/intel.js commandOrders, droneSightings), and fire support called through it (ai/fireSupport.js). Open: the monitor wall, listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 **Today.**
 - No command-centre entity exists for squads.
