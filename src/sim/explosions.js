@@ -222,6 +222,7 @@ export function explode(sim, center, E, opts = {}) {
   sim.phoenixAI?.blast(center, blastR);
   sim.heliAI?.blast(center, blastR);
   if (w.floats?.length) boatBlast(sim, center, blastR * 1.5); // (fragments hole the boats: sim/boats.js)
+  if (w.frigates?.length) sim.shipBlast?.(center, blastR, E, opts.name); // (a frigate under way: src/ship/frigateWorld.js shipBlast)
   sim.rigid?.explosion(center, E, blastR * 1.5); // rigid bodies (physics/simPhysics.js): debris chunks, loose things, ragdolls
   blastVehicles(w, center, E, blastR * 1.5); // the cars, boats and helicopters' bodies pushed (physics/vehicleCore.js)
 }

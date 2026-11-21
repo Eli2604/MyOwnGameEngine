@@ -8,11 +8,12 @@ import { MATERIALS, MAT } from '../sim/materials.js';
 import { emitSound } from '../ai/perception.js';
 import { deckBoxes } from './frigateDecks.js';
 import { Pilot } from './frigatePilot.js';
-import { shipToWorld } from './hullDynamics.js';
+import { shipToWorld, worldToShip, pointVelocity } from './hullDynamics.js';
 import { hullStruck } from './shipDamage.js';
 import { stepBattle, shotThroughRigs } from './battle.js';
 import { stepLinks, stepCollisions, stepBoarding, placeFighters, endBoarding, stepAbandon, stepGrounding } from './tactics.js';
 import { captainOrder } from './battle.js';
+import { LANDS } from '../models/fantasyIsland.js';
 
 /**
  * The frigate in the simulation's world (src/ship/frigateSim.js): every 'frigate' prop
@@ -54,6 +55,14 @@ export function stepFrigates(sim, dt) {
     f._frigates = true;
     sim.hitEnemy = f;
   }
+  // (the other weapons find her hull under way too: a rifle's round, sim/wounds.js shoot; a tank's
+  // round, sim/ordnance.js firstHit and sim/tankGun.js; a grenade's or a shell's burst, sim/explosions.js)
+  if (!sim.shipShot) {
+    sim.shipShot = (from, d, tMax, weapon) => shipShot(sim, from, d, tMax, weapon);
+    sim.shipBlast = (c, r, E, name) => shipBlast(sim, c, r, E, name);
+    sim.shipRound = (g, hit, d, m) => shipRound(sim, g, hit, d, m);
+  }
+  w.shipRay ??= (from, d, L) => shipRay(w, from, d, L);
   const W = sim.weather ?? {};
   const spec = w.sea ? seaWaves(w, W) : null;
   const t = w.waveTime ? w.waveTime() : w.time ?? 0;
@@ -88,6 +97,8 @@ export function stepFrigates(sim, dt) {
     }
     if (F.body) moveDecks(w, F);
     if (F.riders) moveRiders(F);
+    // (a fire aboard under way: her stashed voxels burn and cool, stepStashFire)
+    if (F.stash?.hot?.size) stepStashFire(sim, F, dt);
     if (F.mode === 'warping') warp(sim, F, dt);
     // (her keel on the rocks or the shore: src/ship/tactics.js)
     if (F.mode !== 'berth') stepGrounding(sim, F);
@@ -135,9 +146,13 @@ export function addFrigate(sim, pr, opts = {}) {
   F.sim = sim;
   F.ownerHome = F.owner;
   F.off = [0, 0, 0];
-  F.floor = (x, z) => floorAt(w, x, z, F.level, F.owner);
-  // (the bed she can strike: real voxels only, src/ship/tactics.js stepGrounding)
-  F.bedAt = (x, z) => floorAt(w, x, z, F.level, F.owner, 30, true);
+  // (outside her place's grid: the land of the world of places round it, its height over the sea, landBed)
+  F.land = landOf(pr);
+  F.landAt = F.land ? (x, z) => landBed(F, x, z) : null;
+  F.landRock = F.land ? (x, z) => landRock(F, x, z) : null;
+  F.floor = (x, z) => floorAt(w, x, z, F.level, F.owner, 30, false, F.landAt);
+  // (the bed she can strike: real voxels only, src/ship/tactics.js stepGrounding; off the grid the land's)
+  F.bedAt = (x, z) => floorAt(w, x, z, F.level, F.owner, 30, true, F.landAt);
   F.hooks = worldHooks(sim, F);
   pr.ship = ship;
   // her flag (src/ship/nations.js: ships of different flags fight when they meet, src/ship/battle.js)
@@ -178,17 +193,52 @@ export function seaward(F, ship) {
   return at(120) <= at(-120) ? 'port' : 'starboard';
 }
 
-/** The sea bed's height at (x, z): the first voxel down from the sea's level (not her own); off the grid, deep water. */
-export function floorAt(w, x, z, level, own = -99, deep = 30, bedOnly = false) {
+/**
+ * The sea bed's height at (x, z): the first voxel down from the sea's level (not her own); off the
+ * grid, the land's (land(x, z): the world of places' ground round her place, landBed) or deep water.
+ */
+export function floorAt(w, x, z, level, own = -99, deep = 30, bedOnly = false, land = null) {
   const h = w.h;
   const ix = Math.floor(x / h), iz = Math.floor(z / h);
-  if (!w.mat || ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) return level - deep;
+  if (!w.mat || ix < 0 || iz < 0 || ix >= w.nx || iz >= w.nz) return land ? land(x, z) : level - deep;
   for (let iy = Math.min(w.ny - 1, Math.floor(level / h)); iy >= 0; iy--) {
     const i = w.idx(ix, iy, iz);
     if (w.mat[i] && w.owner[i] !== own) return (iy + 1) * h;
   }
   // (the grid's floor: the bottom of the world; not a sea bed she can strike: bedOnly)
   return bedOnly ? -Infinity : 0;
+}
+
+/**
+ * The land round her place (the frigate prop's params: land, a name in models/fantasyIsland.js
+ * LANDS; landX, landZ: her place's origin in the land's world): { height(x, z) over the sea (world
+ * metres), origin } or null (a scene of its own: the open sea outside its grid).
+ */
+export function landOf(pr) {
+  const c = pr?.params ?? {};
+  const L = c.land ? LANDS[c.land] : null;
+  if (!L) return null;
+  return { height: L.drawn, origin: [c.landX ?? 0, 0, c.landZ ?? 0] };
+}
+
+/**
+ * The land's height under (x, z) of the place she is in now (its frame), from the sea's level
+ * there (F.level): her own place's origin and where she has been carried since (F.off).
+ */
+export function landBed(F, x, z) {
+  const o = F.land.origin, d = F.off;
+  return F.level + F.land.height(x + o[0] + d[0], z + o[2] + d[2]);
+}
+
+/** Rock at (x, z) of the land (off her place's grid): as models/fantasyIsland.js fantasyLand lays it (steep or high ground; the shore and the sea bed sand). */
+export function landRock(F, x, z) {
+  const o = F.land.origin, d = F.off;
+  const X = x + o[0] + d[0], Z = z + o[2] + d[2];
+  const H = F.land.height;
+  const y = H(X, Z);
+  if (y < 0.45) return false;
+  const slope = Math.max(Math.abs(H(X + 1, Z) - H(X - 1, Z)), Math.abs(H(X, Z + 1) - H(X, Z - 1))) / 2;
+  return slope > 1.1 || y > 10.5;
 }
 
 // ------------------------------------------------------------------ her shot in the world
@@ -534,7 +584,9 @@ function stashVoxels(w, F) {
     for (let j = 0; j < idx.length; j++) for (let q = 0; q < n; q++) d[j * n + q] = a[idx[j] * n + q];
     data[k] = d;
   }
-  F.stash = { idx: Int32Array.from(idx), data, arrays };
+  F.stash = { idx: Int32Array.from(idx), data, arrays, hot: new Set() };
+  // (what is warmer than the air goes on cooling, or burning, while she is away: stepStashFire)
+  if (data.temp) for (let j = 0; j < idx.length; j++) if (Math.abs(data.temp[j] - w.ambient) > 3 || data.hrr?.[j] > 0) F.stash.hot.add(j);
   for (const i of idx) w.clearVoxel(i);
   w.listDirty = true;
   w.structureDirty = true;
@@ -555,6 +607,8 @@ function restoreVoxels(w, F) {
     }
   }
   F.stash = null;
+  if (F.fireHeater) F.fireHeater.until = -1;
+  F.fireHeater = null;
   w.listDirty = true;
   w.structureDirty = true;
   w.geomVersion++;
@@ -679,6 +733,8 @@ export function strikeUnderWay(sim, F, ball, H) {
     const cost = breakEnergy(MATERIALS[S.data.mat[j]]) * h * (S.data.dens?.[j] || 1);
     if (E < cost) break;
     E -= cost;
+    // (thrown on ahead of it, splinters and planking: the world's debris, sim/vessels.js stepDebris)
+    if (broke < 14) throwStashed(sim, F, j, dW, Math.min(40, 0.02 * Math.sqrt((2 * E) / ball.m) + 6));
     S.gone[j] = 1;
     broke++;
   }
@@ -737,11 +793,13 @@ export function missileHitsHer(sim, p, type, g) {
           const j = stashCell(F, [q[0] + x, q[1] + y, q[2] + z]);
           if (j < 0) continue;
           if (type === 'rocket' && d < 0.5) {
+            throwStashed(sim, F, j, null, 9);
             S.gone[j] = 1;
             broke++;
           } else if (hot && S.data.temp) {
-            S.data.temp[j] = Math.max(S.data.temp[j], 320);
-            if (S.data.skin) S.data.skin[j] = Math.max(S.data.skin[j], 320);
+            // (what it lodges in, or the rocket's burst, catches: alight at once; round it, heated)
+            const lit = d < (type === 'rocket' ? 0.8 : h * 0.75);
+            heatStashed(F, j, lit ? (MATERIALS[S.data.mat[j]]?.ignitionTemp ?? 300) + 40 : 320);
           }
         }
     if (g) g.hitPos = p.slice();
@@ -799,14 +857,266 @@ export function carryFrigate(F, from, to, d) {
   F.pr.away = !home;
   F.level = wt.sea?.level ?? F.level - d[1];
   s.level = F.level;
-  F.floor = (x, z) => floorAt(wt, x, z, F.level, F.owner);
-  F.bedAt = (x, z) => floorAt(wt, x, z, F.level, F.owner, 30, true);
+  F.floor = (x, z) => floorAt(wt, x, z, F.level, F.owner, 30, false, F.landAt);
+  F.bedAt = (x, z) => floorAt(wt, x, z, F.level, F.owner, 30, true, F.landAt);
   F.hooks = worldHooks(to, F);
   F.sim = to;
   F.adapter = null;
   if (F.body) moveDecks(wt, F);
   wt.events?.push({ type: 'frigate', time: wt.time ?? 0, name: home ? 'the frigate back in her own place' : 'the frigate sails into the place' });
   return F;
+}
+
+// ------------------------------------------------------------------ under way: a fire aboard, what a shot throws
+
+/** Her stashed voxel j in her own frame (where it is in her: its cell at her berth). */
+function stashedQ(F, j) {
+  const W = F.home.world;
+  const [x, y, z] = W.coords(F.stash.idx[j]);
+  return worldToShip(F.ship.H, F.berthBody, W.center(x, y, z));
+}
+
+/** Her stashed voxel j where it is now (world: the place she is in). */
+export function stashedAt(F, j, out = [0, 0, 0]) {
+  return F.ship.toWorld(stashedQ(F, j), out);
+}
+
+/** A stashed voxel heated to T (°C): it, and so its neighbours, stepped by stepStashFire from now on. */
+export function heatStashed(F, j, T) {
+  const S = F.stash, D = S.data;
+  if (!D.temp) return;
+  D.temp[j] = Math.max(D.temp[j], T);
+  if (D.skin) D.skin[j] = Math.max(D.skin[j], T);
+  (S.hot ??= new Set()).add(j);
+}
+
+/**
+ * A broken stashed voxel thrown out of her into the world she is in (sim/vessels.js's debris, as
+ * a voxel launched from the grid): from where it is in her now, with her motion there, along the
+ * shot's way d (world; none: out every way) at ~s m/s; still hot or burning as it was.
+ */
+export function throwStashed(sim, F, j, d, s) {
+  const w = sim.world;
+  if (!w.debris) return null;
+  const D = F.stash.data;
+  const q = stashedQ(F, j);
+  const p = F.ship.toWorld(q);
+  if (p[0] < 0 || p[2] < 0 || p[0] >= w.size[0] || p[2] >= w.size[2] || p[1] < 0) return null;
+  const v0 = pointVelocity(F.ship.H, F.ship.body, q);
+  const r = () => (sim.rand ? sim.rand() : Math.random()) - 0.5;
+  const u = d ?? [r(), 0.5 + r() * 0.5, r()];
+  const L = Math.hypot(u[0], u[1], u[2]) || 1;
+  const v = [v0[0] + (u[0] / L + r() * 0.4) * s, v0[1] + (u[1] / L + 0.25 + r() * 0.4) * s, v0[2] + (u[2] / L + r() * 0.4) * s];
+  const g = (k) => (D[k] ? D[k][j] : 0);
+  const piece = {
+    p, v, mat: g('mat'), temp: g('temp'), skin: g('skin'), fuel: g('fuel'), moist: g('moist'), melt: g('melt'), char: g('char'), tmax: g('tmax'),
+    flags: g('flags') & ~(1 | 2 | 64), dens: g('dens') || 1, owner: -1,
+    tint: D.tint ? [D.tint[j * 3], D.tint[j * 3 + 1], D.tint[j * 3 + 2]] : [128, 128, 128], age: 0, origin: -1, meshPiece: false,
+  };
+  w.debris.push(piece);
+  return piece;
+}
+
+/** What a fire aboard under way is like (stepStashFire). */
+export const STASH_FIRE = {
+  flame: 850, // °C a burning voxel comes up to (its flames on it)
+  rise: 15, // s: how fast it gets there
+  face: 12e3, // W from each face of it open to the air
+  spread: 60, // s: a neighbour's warming towards it (alight in ~20–40 s: some 0.4 m a minute along her timbers)
+  cool: 300, // s: a hot voxel's cooling time with one face to the air (shorter with more, and with her way through the air)
+  heater: 6, // the burning voxels whose middle the world's heater stands over
+};
+
+/**
+ * A fire aboard her under way, on her stashed voxels (where they lie in her; neighbours as at her
+ * berth): a voxel at its ignition temperature with fuel, dry enough and a face to the air burns
+ * (its heat release, ~12 kW a face; up to the flames' heat; its fuel and char), warming its
+ * neighbours till they catch; what does not burn cools to the air (faster with her way on), and
+ * anything under her waterline is quenched. Her burning is listed (F.fireAboard: voxels, F.fireHRR
+ * W) and put into the world she is in as a heater over it, moved with her (its hot air, its smoke).
+ * Her berth gets the state as it is: a fire still burning goes on in her voxels there.
+ */
+export function stepStashFire(sim, F, dt) {
+  const S = F.stash, D = S.data, W = F.home.world;
+  if (!D.temp || !S.hot?.size) return;
+  if (!S.at) stashCell(F, [0, 0, 0]);
+  const amb = W.ambient ?? 15;
+  const nx = W.nx, nxy = W.nx * W.ny;
+  const N6 = [1, -1, nx, -nx, nxy, -nxy];
+  const C = STASH_FIRE;
+  const h = W.h;
+  const air = 1 + Math.min(3, (F.ship.state?.speed ?? 0) / 3);
+  let burning = 0, hrr = 0;
+  const mid = [0, 0, 0];
+  const add = [];
+  for (const j of S.hot) {
+    if (S.gone?.[j]) {
+      S.hot.delete(j);
+      continue;
+    }
+    const i = S.idx[j];
+    let expo = 0;
+    const nb = [];
+    for (const o of N6) {
+      const k = S.at.get(i + o);
+      if (k == null || S.gone[k]) expo++;
+      else nb.push(k);
+    }
+    const M = MATERIALS[D.mat[j]] ?? {};
+    let T = D.temp[j];
+    const q = stashedQ(F, j);
+    // (under her waterline: the sea)
+    if (q[1] < 0.2) {
+      D.temp[j] = amb;
+      if (D.skin) D.skin[j] = amb;
+      if (D.hrr) D.hrr[j] = 0;
+      S.hot.delete(j);
+      continue;
+    }
+    const dry = !D.moist || D.moist[j] < (M.extinctionMoisture ?? 0.35);
+    const fuel = D.fuel ? D.fuel[j] : 0;
+    if (M.combustible && T >= (M.ignitionTemp ?? 300) && fuel > 0.02 && dry && expo > 0) {
+      const q0 = expo * C.face;
+      T += (C.flame - T) * Math.min(1, dt / C.rise);
+      const mass = (M.density ?? 700) * (D.dens?.[j] || 1) * h ** 3;
+      D.fuel[j] = Math.max(0, fuel - (q0 * dt) / ((M.heatOfCombustion ?? 17e6) * mass));
+      if (D.char) D.char[j] = Math.min(1, D.char[j] + dt / 400);
+      if (D.hrr) D.hrr[j] = q0;
+      for (const k of nb) {
+        if (D.temp[k] < T) D.temp[k] += (T - D.temp[k]) * Math.min(1, dt / C.spread);
+        if (!S.hot.has(k)) add.push(k);
+      }
+      burning++;
+      hrr += q0;
+      if (burning <= C.heater) for (let c = 0; c < 3; c++) mid[c] += q[c];
+    } else {
+      if (D.hrr) D.hrr[j] = 0;
+      T += (amb - T) * Math.min(1, (dt * (1 + expo) * air) / (2 * C.cool));
+      if (Math.abs(T - amb) < 1) {
+        T = amb;
+        S.hot.delete(j);
+      }
+    }
+    D.temp[j] = T;
+    if (D.skin) D.skin[j] = T;
+  }
+  for (const k of add) S.hot.add(k);
+  const was = F.fireAboard ?? 0;
+  F.fireAboard = burning;
+  F.fireHRR = hrr;
+  const w = sim.world;
+  if (burning && !was) w.events?.push({ type: 'frigateFire', time: w.time ?? 0, name: `fire aboard the frigate under way (${burning} burning)` });
+  if (!burning && was) w.events?.push({ type: 'frigateFire', time: w.time ?? 0, name: 'the fire aboard the frigate is out' });
+  // (its heat and smoke in the world she is in: a heater over the middle of it, moved with her)
+  const n = Math.min(burning, C.heater);
+  if (n && w.heaters) {
+    const p = F.ship.toWorld(mid.map((v) => v / n));
+    const inside = p[0] > 0 && p[2] > 0 && p[0] < w.size[0] && p[2] < w.size[2] && p[1] < w.size[1];
+    let H = F.fireHeater;
+    if (!inside) {
+      if (H) H.until = -1;
+      F.fireHeater = null;
+    } else {
+      if (!H || !w.heaters.includes(H)) {
+        H = F.fireHeater = { pos: p, power: hrr, radius: 0.4, height: 1.2, on: true, until: (w.time ?? 0) + 1, temporary: true, frigateFire: true };
+        w.heaters.push(H);
+      }
+      H.pos = [p[0], p[1] - 0.4, p[2]];
+      H.power = hrr;
+      H.until = (w.time ?? 0) + 1;
+    }
+  } else if (F.fireHeater) {
+    F.fireHeater.until = -1;
+    F.fireHeater = null;
+  }
+}
+
+// ------------------------------------------------------------------ the other weapons on her hull under way
+
+/** The nearest of the ships under way a ray meets (world: from, unit d, up to L m): { F, t, p, H } or null. */
+export function shipRay(w, from, d, L) {
+  let best = null;
+  for (const F of w.frigates ?? []) {
+    if (F.mode === 'berth' || F.wreck) continue;
+    const H = hullHit(F, from, [from[0] + d[0] * L, from[1] + d[1] * L, from[2] + d[2] * L]);
+    if (!H) continue;
+    const t = Math.hypot(H.p[0] - from[0], H.p[1] - from[1], H.p[2] - from[2]);
+    if (!best || t < best.t) best = { F, t, p: H.p, H };
+  }
+  return best;
+}
+
+/**
+ * A rifle's (or a pistol's, a machine gun's) round at her hull under way (sim/wounds.js shoot):
+ * it lodges in her planking (nothing broken: a ball in oak), the strike heard and listed.
+ */
+export function shipShot(sim, from, d, tMax, weapon = 'rifle') {
+  const w = sim.world;
+  const r = shipRay(w, from, d, tMax);
+  if (!r) return null;
+  r.F.hits = (r.F.hits ?? 0) + 1;
+  r.F.roundsIn = (r.F.roundsIn ?? 0) + 1;
+  w.events?.push({ type: 'bulletImpact', pos: r.p.slice(), n: r.H.n.slice(), material: 'oak', surface: 'wood', kind: 'hole', weapon, time: w.time ?? 0, ship: true });
+  emitSound(w, { pos: r.p, loudness_dB: 85, kind: 'impact' });
+  return r;
+}
+
+/**
+ * A tank's round at her hull under way (sim/tankGun.js strike, hit.kind 'ship'): the long rod
+ * through her as round shot (strikeUnderWay, its ~4.6 kg at its speed); the HE shell bursting at
+ * her side (shipBlast). Returns { through } (the rod flies on with what it has left).
+ */
+export function shipRound(sim, g, hit, d, mass = 4.6) {
+  if (g.kind === 'he') {
+    shipBlast(sim, hit.p, 1.1, 1e7, 'a shell');
+    return { through: false };
+  }
+  const ball = { p: hit.p.slice(), v: g.v.slice(), m: mass, from: g.id ?? 'tank' };
+  const r = strikeUnderWay(sim, hit.ship, ball, hit.H);
+  if (r.through) {
+    g.p = ball.p;
+    g.v = ball.v;
+  }
+  return r;
+}
+
+/**
+ * A burst (a grenade, a shell; sim/explosions.js explode) at c of energy E (J): at a ship under
+ * way within reach, her stashed voxels within ~0.25·∛(E/100 kJ) m of it broken and thrown, those
+ * round them heated (alight within half again). A rocket's own strike is missileHitsHer's.
+ */
+export function shipBlast(sim, c, r, E, name = '') {
+  const w = sim.world;
+  if (name === 'rocket') return 0;
+  const rb = Math.min(1.4, 0.25 * Math.cbrt(Math.max(0, E) / 1e5));
+  let broke = 0;
+  for (const F of w.frigates ?? []) {
+    if (F.mode === 'berth' || F.wreck || !F.stash) continue;
+    const q = [0, 0, 0];
+    if (!insideHull(F, c, q, rb + 0.3)) continue;
+    const S = F.stash;
+    const h = F.home.world.h;
+    const rh = rb * 2;
+    let n = 0;
+    for (let x = -rh; x <= rh + 1e-6; x += h)
+      for (let y = -rh; y <= rh + 1e-6; y += h)
+        for (let z = -rh; z <= rh + 1e-6; z += h) {
+          const dd = Math.hypot(x, y, z);
+          if (dd > rh) continue;
+          const j = stashCell(F, [q[0] + x, q[1] + y, q[2] + z]);
+          if (j < 0) continue;
+          if (dd < rb) {
+            if (n < 14) throwStashed(sim, F, j, [x, y, z], 12);
+            S.gone[j] = 1;
+            n++;
+          } else heatStashed(F, j, dd < rb * 1.5 ? (MATERIALS[S.data.mat[j]]?.ignitionTemp ?? 300) + 40 : 200);
+        }
+    F.ship.impulse(c, [0, -Math.sqrt(Math.max(0, E)) * 2, 0]);
+    F.hits = (F.hits ?? 0) + 1;
+    broke += n;
+    w.events?.push({ type: 'frigateHit', pos: c.slice(), time: w.time ?? 0, name: `${name || 'a burst'} at the frigate under way (${n} broken)` });
+  }
+  return broke;
 }
 
 // ------------------------------------------------------------------ the demonstration

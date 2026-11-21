@@ -360,20 +360,13 @@ export class Pilot {
       const W = this.wear;
       W.t += dt;
       if (offWind > W.best + 0.05) (W.best = offWind), (W.at = W.t);
+      // (the longest she has hung without paying off: under ~20 s in a beam sea now that her hull's
+      // pitching is damped on the level, src/ship/hullDynamics.js; her boats no longer tow her round)
+      W.hang = Math.max(W.hang ?? 0, W.t - W.at);
       if (Math.abs(wrap(s.body.yaw - down)) < 0.4) {
         this.wearing = 0;
-        s.tow = null;
         this.hands.set(AFTER, 1 / 10, false);
-      } else {
-        want = wrap(s.body.yaw + this.wearing * 0.6);
-        // (rolling in a beam sea she may hang there, the rudder hard over and her head not paying
-        // off: her boats tow her bow round, as when she was cast. A stand-in: a seaway's yawing of
-        // her hull, src/ship/hullDynamics.js, holds her up harder than a ship was held)
-        if (W.t - W.at > 30 || s.tow) {
-          const y = s.body.yaw + this.wearing * (Math.PI / 2);
-          s.tow = { at: [22, 0.5, 0], F: [Math.cos(y) * TOW, 0, -Math.sin(y) * TOW] };
-        }
-      }
+      } else want = wrap(s.body.yaw + this.wearing * 0.6);
     }
     s.steer(want);
     if (Math.floor(this.t) !== Math.floor(this.t - dt)) this.hands.trim(0.2);

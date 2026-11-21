@@ -687,6 +687,8 @@ function rockAt(F, x, y, z) {
   const w = F.sim?.world;
   if (!w?.mat) return true;
   const i = w.voxelAt(x, y, z);
+  // (off her place's grid: the land round it, src/ship/frigateWorld.js landRock)
+  if (i < 0 && F.landRock && (x < 0 || z < 0 || x >= w.size[0] || z >= w.size[2])) return F.landRock(x, z);
   return i >= 0 && ROCK.has(MATERIALS[w.mat[i]]?.name);
 }
 

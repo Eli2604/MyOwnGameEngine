@@ -281,6 +281,11 @@ export function firstHit(ctx, from, d, L, g = {}) {
     const r = boatRayHit(f, from, d, best ? best.t : L);
     if (r) take({ kind: 'boat', boat: f, t: r.t, p: r.p });
   }
+  // a frigate's hull under way (no voxels of hers in the grid: src/ship/frigateWorld.js shipRay)
+  if (w.shipRay && w.frigates?.length) {
+    const r = w.shipRay(from, d, best ? best.t : L);
+    if (r) take({ kind: 'ship', ship: r.F, t: r.t, p: r.p, H: r.H });
+  }
   for (const e of w.enemies ?? []) {
     // (a man well under water: the round stops in the water first, the 'water' hit below; ai/dive.js)
     if (e.dead || e.aboard != null || e.inVehicle || e.inCar || e.boat || e === g.shooter || !e.p || e.submerged > 0.9) continue;

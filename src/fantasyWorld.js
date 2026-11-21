@@ -623,11 +623,11 @@ function frigatePlace() {
       at(P, DOCKS.x0 + 38.5, DOCKS.z1 - 1.4, { type: 'villageProp', params: { kind: 'crate', count: 5, seed: 23 }, rotation: -15 }),
       at(P, DOCKS.x0 + 8.6, DOCKS.z1 - 3.2, { type: 'villageProp', params: { kind: 'crate', count: 4, seed: 24 }, rotation: 20 }),
       at(P, DOCKS.x0 + 41.6, DOCKS.z1 - 3.6, { type: 'villageProp', params: { kind: 'sacks', count: 5, seed: 25 } }),
-      { type: 'frigate', params: { sails: 'furled', boatTo: 'village', boatLabel: 'Down the side into the boat: ashore to the village' }, x: fx, z: fz, y: seaO },
+      { type: 'frigate', params: { sails: 'furled', boatTo: 'village', boatLabel: 'Down the side into the boat: ashore to the village', land: 'dragonIsle', landX: P.origin[0], landZ: P.origin[2] }, x: fx, z: fz, y: seaO },
       // a British frigate cruising in from the open sea to the west (no voxels: a ship at sea); some
       // twenty minutes on, her lookout and the Spaniard's sight each other and they fight
       // (src/ship/battle.js: the Spaniard at anchor, her guns only)
-      { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 5, seed: 2 }, x: local(P, -6800, 300)[0], z: local(P, -6800, 300)[1], y: seaO },
+      { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 5, seed: 2, land: 'dragonIsle', landX: P.origin[0], landZ: P.origin[2] }, x: local(P, -6800, 300)[0], z: local(P, -6800, 300)[1], y: seaO },
       // her boat alongside at the foot of the entry steps
       { type: 'rowBoat', params: { hullColor: '#2b2b2b', stripeColor: '#d9a040', insideColor: '#b89870', length: 4.6, moored: true, mooring: 1.0, seed: 4 }, x: fx - 1.6, z: fz - 6.95, y: seaO, rotation: 0 },
       // the road's end at the yard's gate: back up the causeway to the village (after her: the first way

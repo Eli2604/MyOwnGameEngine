@@ -34,11 +34,14 @@ export const frigate = {
     nation: { value: 'spain', options: NATION_IDS, label: 'Her flag (ships of different flags fight when they meet: src/ship/battle.js)' },
     hull: { value: true, label: 'Her hull as voxels (decks to walk at her berth); off: a ship at sea, under way from the start' },
     cruise: { value: -1, min: -1, max: 359, step: 1, label: 'At sea: the course she cruises on (degrees, as the wind: −1 none)' },
+    land: { value: '', label: 'The land round her place (models/fantasyIsland.js LANDS: her bed off its grid)' },
+    landX: { value: 0, min: -5000, max: 5000, step: 0.1, label: 'Her place’s origin in the land’s world: x (m)' },
+    landZ: { value: 0, min: -5000, max: 5000, step: 0.1, label: 'Her place’s origin in the land’s world: z (m)' },
   },
   build(p, { h }) {
     const L = frigateLayout();
     // (a ship at sea: no voxels, only her simulation and drawing: src/ship/frigateWorld.js frees her)
-    const prop = { type: 'frigate', params: { seed: p.seed, sails: p.sails, nation: p.nation ?? 'spain', hull: p.hull !== false, cruise: p.cruise ?? -1 }, p: [0, 0, 0] };
+    const prop = { type: 'frigate', params: { seed: p.seed, sails: p.sails, nation: p.nation ?? 'spain', hull: p.hull !== false, cruise: p.cruise ?? -1, land: p.land || '', landX: p.landX ?? 0, landZ: p.landZ ?? 0 }, p: [0, 0, 0] };
     if (p.hull === false) return { prims: [], portals: [], props: [prop] };
     const g = DECK_Y.gun;
     const u = DECK_Y.upper;

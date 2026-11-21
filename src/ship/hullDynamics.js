@@ -251,7 +251,20 @@ export function hullForces(H, b, env, F = [0, 0, 0], T = [0, 0, 0]) {
   // axis, pitching in a seaway, its fore-and-aft share would push her along, a ship rowing herself)
   fb[1] = 0;
   mb[0] = -H.C.r * b.wr - D.rollDrag * half * L * Tdr * (H.Bm / 2) ** 3 * b.wr * Math.abs(b.wr);
-  mb[2] = -H.C.p * b.wp;
+  // (her pitching damped about the world's level athwartships axis, as her heave on the vertical:
+  // damped about her own z, heeled, the share of her pitching about her tilted mast axis went
+  // undamped, and a beam sea yawed her ±: hanging up to ~80 s in the wind when she wore, her boats
+  // had to tow her head round. Her yaw, roll and pitch angles from her body's rates by the Euler
+  // angles' own kinematics, stepHull)
+  {
+    const sy = Math.sin(b.yaw), cy = Math.cos(b.yaw);
+    const ow = mulv(R, [b.wr, b.wy, b.wp]);
+    const pr = ow[0] * sy + ow[2] * cy;
+    const tp = mulvT(R, [-H.C.p * pr * sy, 0, -H.C.p * pr * cy]);
+    mb[0] += tp[0];
+    mb[1] += tp[1];
+    mb[2] = tp[2];
+  }
   mb[1] += -D.Nr * half * Tdr * L ** 3 * Math.abs(u) * b.wy - D.Ndr * half * Tdr * (L ** 4 / 32) * b.wy * Math.abs(b.wy);
   // the rudder: the water at the stern (her way, her sway and her turning there), on its blade
   const rd = env.rudder ?? 0;
@@ -330,9 +343,13 @@ export function stepHull(H, b, dt, env, ext) {
     b.X += b.vx * h;
     b.Y += b.vy * h;
     b.Z += b.vz * h;
-    b.roll += b.wr * h;
-    b.pitch += b.wp * h;
-    b.yaw += b.wy * h;
+    // (her angles from her body's rates: R = Ry(yaw)·Rx(roll)·Rz(pitch), so wr = ψ'·sinθ·cosφ + φ'·cosθ,
+    // wy = ψ'·cosθ·cosφ − φ'·sinθ, wp = θ' − ψ'·sinφ; heeled, her rate about her own y is not her heading's)
+    const sz = Math.sin(b.pitch), cz = Math.cos(b.pitch), sx = Math.sin(b.roll), cx = Math.max(0.2, Math.cos(b.roll));
+    const dyaw = (b.wr * sz + b.wy * cz) / cx;
+    b.roll += (b.wr * cz - b.wy * sz) * h;
+    b.pitch += (b.wp + dyaw * sx) * h;
+    b.yaw += dyaw * h;
     b.V = r.V;
   }
   b.R = rot(b.yaw, b.roll, b.pitch);
