@@ -44,6 +44,7 @@ import { sharedGpu, initGpu } from './sim/gpu/gpuContext.js';
 import { interiorsNear } from './city/cityPlace.js';
 import { startRiot } from './city/riot.js';
 import { installCustom } from './ai/customAnims.js';
+import { IntroPlayer } from './intro/introPlayer.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
@@ -356,7 +357,8 @@ function updatePlaces(dt) {
   // or out of a ship, an island or orbit
   nearTimer -= dt;
   const group = scene.zones[scene.zone].group;
-  if (!group || editor.mode !== 'play' || walk.active || nearTimer > 0) return;
+  // (nor while the intro movie plays: it takes its ship from place to place itself, src/intro/)
+  if (!group || editor.mode !== 'play' || walk.active || nearTimer > 0 || view.cinema?.kind === 'script') return;
   nearTimer = 0.4;
   const near = placeNear(
     list.filter((q) => q.active || (q.group === group && !q.schematic)).map((q) => ({ name: q.name, active: q.active, min: q.offset, max: q.offset.map((v, k) => v + q.size[k]) })),
@@ -1563,7 +1565,39 @@ document.body.dataset.mode ||= editor.mode; // (already in Play: setMode had not
   const m = qs.get('mode') ?? pageMode(qs.get('scenario'));
   if (['edit', 'rig', 'camp', 'terrain', 'story'].includes(m)) editor.setMode(m);
 }
+/**
+ * The intro movie (?scenario=intro; the Movie panel's ▶ Play intro): the game's opening, played by
+ * the engine (src/intro/introPlayer.js); at its end, or skipped (Esc), you walk from where you woke.
+ */
+let intro = null;
+function playIntro() {
+  if (!scene.intro) return null;
+  if (walk.active) walk.exit();
+  intro = new IntroPlayer({
+    scene,
+    view,
+    zones: zonesApi,
+    activateZone: (name) => activateZone(name),
+    weatherHere: () => settingsNow(),
+    syncWeather: () => syncWeather(),
+    prebuild: (name) => scene.zones?.[name] && !zoneSims[name] && name !== scene.zone && prebuild.want(name, zoneDesc(name), 4000),
+    dialogueBox,
+    startWalk: (h) => {
+      if (h?.p) sim.spawn = { p: h.p.slice(), yaw: h.yaw ?? 0 };
+      startWalk();
+      walk.say('Wreck Point', 4);
+    },
+    onEnd: () => (intro = null),
+  }).start();
+  return intro;
+}
+if (scene.intro && !['edit', 'rig', 'camp', 'terrain', 'story'].includes(qs.get('mode'))) {
+  playIntro();
+  // ...&beat=kraken: from a beat (its own setup: our ship carried there, the weather, the cast)
+  // (&beatAt=20: that far into it)
+  if (qs.get('beat')) intro?.jump(qs.get('beat'), Number(qs.get('beatAt')) || 0);
+}
 requestAnimationFrame(frame);
 
 // handy for debugging from the console
-window.fire = { get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild } };
+window.fire = { get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro };

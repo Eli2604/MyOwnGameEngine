@@ -1,7 +1,7 @@
 # The editor, the panels and the tools
 
 How to run it (*Quick start*); the editor's modes: Play, Edit world and the Rig (*The editor*, with
-its film cameras and the in-game movie), **Story** (*Story*: the storylines, and *Conversations
+its film cameras, the in-game movie and the intro movie), **Story** (*Story*: the storylines, and *Conversations
 with agents*) and **Terrain** (*Terrain*: the ground edited from above); the drawn tracks of
 patrols (with a hold till a time and a halt), routes and boats; the panels and tools of Play (*Using it*); the game menu; agents and squads (the Rig's Agent tab, every kind of agent, the skill tree and the animations in overlays beside the figure, swords in both hands); models from real 3D files (the model library and the object editor).
 
@@ -216,6 +216,74 @@ handle of a keyframed or following camera is its look target (its own keys aim i
 camera in another object turns in the world when you let go of its handle (the world rebuilt); a
 path attached to a moving thing follows its position and heading (not its pitch or roll), and
 its points are edited where that thing stands in Edit world.
+
+### The intro movie (src/intro/)
+
+`?scenario=intro` (or **🎬 Movie › ▶ Play intro**, or the showcase card) plays the game's opening
+as a film. The engine's own systems play it, not a video. Its world is the Fantasy world with one
+place more, **Wreck Point** (src/intro/introScene.js): a small rocky islet out at sea south-west of
+the isle (models/wreckCoast.js). Its south shore has a beach and a rock headland, and a reef of
+rock stacks crosses its bay, with a ledge 1.5 m under the sea between them. The British cruiser is
+left out of the frigate's place. The film has seven beats:
+
+| beat | place | what happens |
+|---|---|---|
+| `dock` | the frigate at the quay | 18:40, the low sun. You (a townsman of 1781: a long coat, a waistcoat, breeches, stockings, a tricorne: operator/rig.js outfit `gentleman`) walk down from the road's gate. The captain stands at the brow's foot with his papers in hand (the shipyard's own figure, src/ship/shipyard.js). Seven lines in the dialogue box. You and four other passengers go up the brow (the yard's spots) and aft to the quarterdeck. The crew loose the sails (`crew.order('setAll')`) and the captain follows you aboard |
+| `departure` | the same | A cut. She is off the quay at her anchorage with her topsails drawing, and a Pilot takes her out of the bay. The shots are a crane up from the quay, a chase astern, an orbit, and her quarterdeck with you at the rail |
+| `night` | Wreck Point, 2.3 km out | A time-lapse. The sky's clock runs from 21:12 to 23:30, the wind comes round into the south and rises from 10 to 21 m/s, and the rain and the lightning set in. Lightning bolts are put over the sea near the ship (world events `lightning`: render/view.js draws them) |
+| `pirates` | the same | A sail to windward at 1.9 km (a telephoto shot from our quarterdeck). After a cut she is on our weather beam at 240 m and both captains `engage`. Four broadsides follow, ours and hers (`broadside`: each gun of the side readied, laid for the range and fired down her side). After another cut she lies alongside and `captain.order('board')`, and the grapnels go over |
+| `kraken` | the same | `spawnKraken` 150 m beyond the pirate and `K.attack(pirate, { approach: 'surface' })`. At `surfaced` the grapnels are cut, every fight stands down, our captain says "Cut the lines!" (the dialogue box) and `captain.order('flee', K.contact)`. It seizes her, snaps her masts and drags her under. The film's kraken does not flinch from shot |
+| `wreck` | Wreck Point, the reef | Before dawn, battered (`batter`: hull 0.42, the mizzen gone, sails torn, 140 m³ of water), she is put 105 m off the reef and `captain.order('wreck', strike)`. Her keel strikes the ledge (src/ship/tactics.js stepGrounding: the blow, the breach, the men thrown down), and black falls |
+| `morning` | the beach | 07:24 the next day, clear. Fade in on you lying on the sand. You sit up, stand and look out at the wreck on the rocks. "Wreck Point. The game begins." You are handed the walk-through where you stand (in your own clothes: the place's `walkKit: 'civilian'`) |
+
+**How it is built.** `IntroDirector` (src/intro/introMovie.js) plays the script
+(src/intro/introScript.js) over a *stage*: the places' simulations, the one that runs, their
+origins, the weather, the captions, the lines and the hand-over. In node, src/intro/introStage.js
+`runIntro()` builds each place with createSimulation and steps it at 1×. In the browser,
+src/intro/introPlayer.js uses main.js's places (`activateZone`, the zones built as the movie gets
+to them, the next built ahead in the background). The cinema director (src/cinema/director.js
+`playScript`) takes the camera each frame. Our ship goes with the movie from place to place:
+src/ship/frigateWorld.js `carryFrigate` takes her from the docks to Wreck Point at the night's cut.
+The passengers are world agents the AI leaves alone (`actTask: 'intro'`), walked along spots in
+the place's frame or her frame (aboard, her deck carries them). The orders come at set times, so
+the film is the same each time (headless, Math.random is seeded for the run).
+
+**Editing a beat** (src/intro/introScript.js; each field is documented at the top of the file):
+
+- `dur`, `fadeIn`, `fadeOut` and `black` set its length and its blacks. `until(I)` ends it early on
+  an event (`I.since('grapnels') > 6`).
+- `weather` is its weather as it starts; `step(I, dt, u)` changes it as it goes (the night's
+  time-lapse).
+- `enter(I)` is its setup. It must stand on its own, because `&beat=kraken` jumps there and Esc
+  jumps to the end: `placeShip` (a ship put somewhere, heading and speed), `sailOn` (a Pilot for
+  marks, all plain sail), `atSea`, `allAboard`, `standDown`, `batter`, `raiseKraken`.
+- `cues` are `{ at: s or (I) => when, do(I) }`: `I.line({ who, name, text })`, `I.caption(text)`,
+  `F.captain.order(...)`, `crew.order(...)`, `broadside(I, F, G)`, `I.walk(id, spots)`,
+  `I.put(id, spot)`.
+- `shots` are `{ at, cam, … , lens }`. The `cam` kinds:
+  - `'static'` takes `pos` and `look`; `fix: true` stands it where `pos` is when the shot starts.
+  - `'ship'` takes `pos` and `look` in a ship's frame: on our ship, or `on: 'pirates'`.
+  - `'move'` goes `from` → `to` over `dur`; `lookTo` turns the look on as well.
+  - The cinema rig's `'follow'`, `'track'` and `'orbit'` round a `subject` (`'ours'`, `'pirates'`,
+    `'kraken'`, `'player'`…) with `radius`, `height`, `side`, `speed` and `lag`.
+  - `lens` takes the film camera's params (models/camera.js): `focal`, `fstop`, `shake`,
+    `grade`… The script's `look` gives a 2.39:1 frame, grain, a vignette and bloom.
+- `holdPlace: true` holds the place's heat and air while the film plays there (at sea far off its grid, and on the reef: nothing burns there)
+  (`sim.thermoHold`, src/sim/simulation.js; the ships, the sea and the kraken still step). The
+  hand-over lets them go.
+- Spots are `W([x, y, z])` in the place and `S([x, y, z])` aboard (x forward, y up from her
+  waterline, z to port). The docks' spots are the shipyard's (`Y.spots`), so the opening follows
+  the quay as it is built. The passengers and their clothes are in `CAST`.
+
+**Cost** (node, 0.2 s steps, the camera far off, so no cloth; ms a step, all in: the place, the ships, the kraken, the director): the docks 30–34 (the frigate's place with the yard, as without the film), the departure 24, the night 5–8, the pirates 8–9, the kraken 7–11, the wreck 5–10, the morning 5–11 (two runs). Wreck Point's own step is 29 ms with its heat and air running (100 × 20 × 84 m at 0.5 m, its ground a 1.5 m shell); held, ~4 ms. The whole film (about 5½ minutes) runs in ~25 s in node. In the browser, near the camera, a ship's cloth sails add ~10 ms: the pirate's sails are always flat panels (`F.clothOff`, src/ship/frigateWorld.js), so only our ship's are cloth.
+
+**Limits**: there is no sound of its own (the world's: the guns, the sea). The dialogue box shows
+the lines and no one speaks them. The passengers walk straight lines between their spots, through
+what is in the way. The cuts hide the warping off the quay and the closing of the range (the ships
+are put there). The broadsides are the film's (readied and fired on their cues), and the captains'
+own fire comes on top. A lightning bolt is drawn but strikes nothing. Wreck Point is a separate
+islet, so from the beach the isle is only its distant stand-in. Your figure in the walk-through is
+the walk's own, not the film's.
 
 ## Drawn tracks: patrols, rounds, routes, a film of a route
 

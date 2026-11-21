@@ -5655,6 +5655,36 @@ export class OperatorFigure {
         put(C(0.1, 0.108, 0.09, 16), felt, [0, 0.125, -0.005], 'headFrame'); // a felt hat
         put(C(0.17, 0.17, 0.012, 18), felt, [0, 0.085, -0.005], 'headFrame'); // its brim
       }
+    } else if (id === 'gentleman') {
+      // a townsman of the 1780s (the intro movie's passengers, src/intro/): a long coat (the cloth: its
+      // skirts to the knee, the sleeves the uniform recoloured), a waistcoat, a white stock at the neck,
+      // knee breeches, white stockings, buckled shoes; a tricorne or a round hat (or none)
+      const coat = cloth;
+      const waist = std(o.waistcoat ?? [0.7, 0.6, 0.4]);
+      const breeches = std(o.breeches ?? [0.2, 0.18, 0.15]);
+      const linen = std([0.9, 0.88, 0.82]);
+      const felt = std([0.07, 0.065, 0.06], { roughness: 0.9 });
+      put(C(0.18, 0.178, 0.44, 16), coat, [0, 1.26, 0.004], 'chest', null, [1.1, 1, 0.86]); // the coat's body
+      put(B(0.2, 0.32, 0.02), waist, [0, 1.2, 0.152], 'chest'); // the waistcoat showing in front
+      for (let k = 0; k < 5; k++) put(S(0.009), trim, [0, 1.08 + k * 0.055, 0.165], 'chest'); // its buttons
+      put(B(0.09, 0.09, 0.03), linen, [0, 1.41, 0.13], 'chest'); // the stock at his throat
+      put(C(0.18, 0.24, 0.56, 16, true), coat, [0, 0.74, -0.012], 'hips', null, [1.1, 1, 0.86]); // its skirts, to the knee
+      put(C(0.168, 0.165, 0.11), breeches, [0, 0.95, 0], 'hips', null, [1.08, 1, 0.82]);
+      for (const sd of ['L', 'R']) {
+        const a = REST['thigh' + sd], b = REST['shin' + sd], f = REST['foot' + sd];
+        put(C(0.088, 0.072, a.y - b.y + 0.06), breeches, a.clone().lerp(b, 0.5).toArray(), 'thigh' + sd); // a breeches leg, to the knee
+        put(C(0.056, 0.046, b.y - f.y), linen, b.clone().lerp(f, 0.5).toArray(), 'shin' + sd); // a white stocking
+        put(B(0.1, 0.07, 0.27), felt, [f.x, f.y - 0.06, f.z + 0.045], 'foot' + sd); // a shoe
+        put(B(0.05, 0.02, 0.01), trim, [f.x, f.y - 0.03, f.z + 0.18], 'foot' + sd); // its buckle
+        put(C(0.062, 0.064, 0.06), coat, REST['foreArm' + sd].clone().lerp(REST['hand' + sd], 0.8).toArray(), 'foreArm' + sd); // a turned-back cuff
+      }
+      if (o.hat === 'tricorne') {
+        put(C(0.098, 0.108, 0.085, 14), felt, [0, 0.125, -0.008], 'headFrame'); // the crown
+        put(new THREE.CylinderGeometry(0.215, 0.2, 0.045, 3), felt, [0, 0.105, -0.02], 'headFrame', [0, Math.PI, 0]); // the brim cocked up in three
+      } else if (o.hat === 'round') {
+        put(C(0.1, 0.108, 0.1, 16), felt, [0, 0.13, -0.006], 'headFrame');
+        put(C(0.175, 0.175, 0.012, 20), felt, [0, 0.085, -0.006], 'headFrame');
+      }
     } else if (id === 'rioter') {
       // a rioter (src/city/riot.js): his hood up, a scarf over his face
       put(new THREE.ConeGeometry(0.15, 0.3, 16, 1, true), cloth, [0, 0.1, -0.03], 'headFrame', [-0.3, 0, 0]); // the hood

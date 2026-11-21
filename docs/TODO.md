@@ -86,6 +86,14 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 
 ## Known shortfalls
 
+- The intro movie (?scenario=intro, PLAN3 BM): not yet watched in the browser. Its shots are
+  framed from numbers, not seen, so expect the framing to need work. It has no sound or voices
+  of its own, and the dialogue box shows the lines. The passengers walk straight lines between
+  their spots. The cuts hide the warping off the quay and the closing of the range (the ships are
+  put there). The broadsides are scripted and the captains' own fire comes on top. The lightning
+  bolts are drawn but strike nothing. Wreck Point is a separate islet: from its beach the isle
+  is only its distant stand-in, and nothing takes you off it yet. Your walk-through figure is the
+  walk's own, not the film's townsman.
 - Weather zones change rain, fog, wind and temperature; the air grid itself keeps the world's
   wind (a zone's wind acts on trees and litter only).
 - A guard team answers an alarm by its commander's careful investigation (slow); there is no

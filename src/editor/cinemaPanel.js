@@ -1295,6 +1295,8 @@ export class CinemaEditing {
         el('button', { onclick: () => this.addShot(this.selected()?.name) }, '+ Clip'),
         el('button', { class: 'play', disabled: !S.clips.length, title: 'Play this sequence: in Play, the UI hidden, the world running, the cameras cut per the clips (Esc stops)', onclick: () => this.play(false) }, '▶ Play movie'),
         el('button', { class: 'rec', disabled: !S.clips.length, title: 'Play it and record the picture to a video file (WebM), saved when it ends or on Esc', onclick: () => this.play(true) }, '⏺ Record'),
+        // the game's opening film (src/intro/): in its own world, the Fantasy world with Wreck Point
+        el('button', { title: 'The intro movie: the docks at sunset, the voyage, the storm, the pirates, the kraken, the wreck; the game begins on the beach (src/intro/introScript.js; Esc skips)', onclick: () => (location.search = '?scenario=intro') }, '▶ Play intro'),
       ),
     );
     this.showPlayhead(this.playhead, false);

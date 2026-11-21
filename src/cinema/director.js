@@ -5,11 +5,13 @@
  * the UI hidden, the simulation running, the cameras cut and dissolved per the clips (at movie
  * or simulation time), Esc stops it; optionally recorded to a video file (MediaRecorder).
  *
- * Four ways to be active:
+ * Five ways to be active:
  *   look      Edit world: through one camera at a time in its move (the panel's scrub)
  *   preview   Edit world: one camera's move played (the world stands still)
  *   sequence  Edit world: a sequence at the timeline's playhead, or played from it (world still)
  *   movie     a sequence, in Play
+ *   script    a scripted film (src/intro/introPlayer.js: the intro movie): each frame its camera,
+ *             lens, look and fade from the script (frame(dt) → { pos, target, params, black, cut })
  * The view calls update(dt) before it draws and afterRender() after (render/view.js); when not
  * active neither does anything.
  */
@@ -138,7 +140,7 @@ export class Director {
         if (!this.active) return;
         // (in a movie no other key does anything: the mode keys, the tools)
         if (e.code !== 'Escape') {
-          if (this.kind === 'movie' && !/^F\d/.test(e.code)) e.stopImmediatePropagation();
+          if ((this.kind === 'movie' || this.kind === 'script') && !/^F\d/.test(e.code)) e.stopImmediatePropagation();
           return;
         }
         e.preventDefault();
@@ -231,6 +233,19 @@ export class Director {
     this.say(`🎬 ${C.scene.name ?? 'Movie'} · ${seq.name} · ${Math.round(sequenceDuration(seq))} s · Esc stops`);
   }
 
+  /**
+   * Play a scripted film (src/intro/introPlayer.js): its frame(dt) gives the camera each frame
+   * ({ pos, target, params (models/camera.js), black 0..1, cut }; null: it is over). The world runs
+   * as it is (Play); Esc stops it (onStop('script')).
+   */
+  playScript(script) {
+    if (this.active) this.stop();
+    this.script = script;
+    this.begin('script');
+    this.t = 0;
+    document.body.classList.add('cinema');
+  }
+
   say(text, keep = false) {
     this.bar.textContent = text;
     this.bar.hidden = false;
@@ -258,6 +273,10 @@ export class Director {
     }
     this.saved = null;
     this.restoreThermal();
+    if (kind === 'script') {
+      document.body.classList.remove('cinema');
+      this.script = null;
+    }
     if (kind === 'movie') {
       document.body.classList.remove('cinema');
       C.state.timeScale = this.prevTimeScale ?? C.state.timeScale;
@@ -312,6 +331,21 @@ export class Director {
       o.visible = false;
     }
     let cam = null, t = this.t, blend = { dissolve: 0, black: 0 };
+    if (this.kind === 'script') {
+      const S = this.script?.frame(dt);
+      if (!S?.pos) {
+        this.frameSettings = { black: 1 };
+        return;
+      }
+      if (S.cut) {
+        this.smoothPos = this.smoothLook = null;
+        this.post.cut();
+      }
+      // (the script's camera: where it stands and what it looks at, its lens and look)
+      const sc = { node: {}, index: 0, name: S.shot ?? 'script', params: S.params, keys: [], base: { origin: S.pos, yaw: 0, pitch: 0, roll: 0 }, follow: '', lookAt: '', lookOffset: null, aimPoint: S.target, aimDist: 10, path: null };
+      this.apply(sc, 0, dt, { dissolve: 0, black: S.black ?? 0 });
+      return;
+    }
     if (this.kind === 'movie' || this.kind === 'sequence') {
       const seq = this.seq;
       if (this.kind === 'movie') {
