@@ -198,10 +198,11 @@ export class ImpactFx {
       this.add(this.cp, 2, p, v, 0.9 + r() * 1.1, 0.03 + r() * 0.04, PUFF, pale, { drag: 3.5, grav: -0.03, grow: 0.35 + r() * 0.3 });
     }
     // chips and fragments of masonry, thrown off the face
-    const dark = [mc[0] * 0.75, mc[1] * 0.75, mc[2] * 0.75];
+    const dark = [mc[0] * 0.45, mc[1] * 0.45, mc[2] * 0.45];
+    const mid = [mc[0] * 0.7, mc[1] * 0.7, mc[2] * 0.7];
     for (let s = 0; s < (fx.chips ?? 0); s++) {
       const v = this.vel([n[0] + refl[0] * 0.4, n[1] + refl[1] * 0.4 + 0.2, n[2] + refl[2] * 0.4], 0.7, (2 + r() * 7) * Math.min(1.4, k));
-      this.add(this.cp, 3, p, v, 0.7 + r() * 0.8, 0.006 + r() * 0.012, CHIP, r() < 0.5 ? dark : pale, { drag: 0.3, grav: 1 });
+      this.add(this.cp, 3, p, v, 0.7 + r() * 0.8, 0.004 + r() * 0.008, CHIP, r() < 0.5 ? dark : mid, { drag: 0.3, grav: 1 });
     }
     // splinters of wood: long pale slivers
     const wood = [Math.min(1, mc[0] * 1.35 + 0.15), Math.min(1, mc[1] * 1.3 + 0.1), Math.min(1, mc[2] * 1.2 + 0.05)];
