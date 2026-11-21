@@ -63,6 +63,11 @@ export function driveFrigate(d, dt) {
   // (her level of detail where she is now)
   d._sph = { x: pose.p[0], y: pose.p[1] + 16, z: pose.p[2], r: 40 };
   const near = d.level < 2;
+  // a mast gone over the side (or stepped again): its spars, yards, sails and rigging (render/frigate.js setMastLost)
+  for (const m of d.L.masts) {
+    const gone = !!ship.mastLost?.[m.id];
+    if (gone !== !!d.lost?.has(m.id)) d.setMastLost(m.id, gone);
+  }
   // the yards and spars
   for (const Y of Object.values(ship.yards)) {
     const k = `${Y.y.toFixed(3)}|${Y.brace.toFixed(4)}`;

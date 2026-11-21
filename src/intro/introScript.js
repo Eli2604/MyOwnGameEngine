@@ -17,7 +17,7 @@
  * Y.spots: captain, browFoot, browTop, gate, camera…), so the opening follows the quay as it is built.
  */
 import { DOCK_PLACE, SEA_PLACE, WRECK, DOCK_WEATHER } from './introScene.js';
-import { sailOn, standDown, batter, raiseKraken, broadside, placeShip, getUnderWay, SHIP_SPOTS, groundY, headingOfCourse } from './introMovie.js';
+import { sailOn, standDown, batter, dismast, raiseKraken, broadside, placeShip, getUnderWay, SHIP_SPOTS, groundY, headingOfCourse } from './introMovie.js';
 
 const W = (q) => ({ f: 'w', q });
 const S = (q) => ({ f: 's', q });
@@ -70,6 +70,14 @@ function offStage(I) {
   P.ship.hold = { x: 9000, z: 9000, yaw: 0, period: 25 };
   P.voyage = null;
   P.battle = null;
+}
+
+/** A point d m beyond the pirate on the side away from our ship, h m over the sea, a little round to one side. */
+function farSide(I, d, h) {
+  const P = I.pirates(), F = I.ours();
+  const p = P.ship.toWorld([0, 0, 0]), q = F.ship.toWorld([0, 0, 0]);
+  const a = Math.atan2(p[2] - q[2], p[0] - q[0]) + 0.5;
+  return [p[0] + Math.cos(a) * d, (I.w.sea?.level ?? p[1]) + h, p[2] + Math.sin(a) * d];
 }
 
 /** A flash of lightning over the sea near a point (a bolt drawn from the clouds down to it: render/view.js). */
@@ -342,7 +350,9 @@ export const INTRO_SCRIPT = {
         { at: 0, name: 'something in the sea', cam: 'ship', on: 'ours', pos: [-6, 8.4, -2.5], look: (I) => I.point('kraken') ?? I.point('pirates'), lookLag: 0.5, lens: { focal: 45 } },
         { at: 12, name: 'it rises', cam: 'static', fix: true, pos: (I) => I.pirates().ship.toWorld([-70, 6, 110]), look: (I) => I.point('kraken') ?? I.point('pirates'), lookLag: 0.6, lens: { focal: 28 } },
         { at: 26, name: 'run!', cam: 'follow', subject: 'ours', radius: 70, height: 18, lag: 1.0, look: 'pirates', lens: { focal: 28 } },
-        { at: 38, name: 'its arms round her', cam: 'static', fix: true, pos: (I) => I.pirates().ship.toWorld([30, 28, -80]), look: 'pirates', lookLag: 0.5, lens: { focal: 32 } },
+        // (from beyond her, away from our ship: the camera stands 95 m off her on the far side from us, 16 m up, looking back
+        // down at her low over the sea: the arms over her rail against the dark, our ship running in the distance)
+        { at: 38, name: 'its arms round her', cam: 'static', fix: true, pos: (I) => farSide(I, 95, 16), look: (I) => add(I.point('pirates') ?? [0, 0, 0], [0, -5, 0]), lookLag: 0.5, lens: { focal: 40 } },
         { at: 54, name: 'dragged under', cam: 'ship', on: 'ours', pos: [-22, 9.2, 0.5], look: 'pirates', lookLag: 0.4, lens: { focal: 60 } },
       ],
     },
@@ -377,6 +387,10 @@ export const INTRO_SCRIPT = {
         ...[8, 16, 23].map((at, k) => ({ at, do: (I) => lightning(I, 'ours', [[-90, -120], [120, -160], [-60, -200]][k]) })),
         { at: (I) => !!I.ours().aground, do: (I) => {
           I.mark('wrecked');
+          // (her fore and main masts by the board as she strikes; she lies over on the rock)
+          const sim = I.stage.sim(SEA_PLACE), F = I.ours();
+          dismast(sim, F, ['fore', 'main']);
+          F.lean = { side: 1, N: 1.5e6 };
           for (const id of PASSENGERS) I.cast.get(id).anim = id === 'player' ? 'downed' : 'woundedDown';
           // the blow, then black
           I.beat.black.push([I.bt + 1.6, I.beat.dur + 5]);
@@ -387,7 +401,8 @@ export const INTRO_SCRIPT = {
       shots: [
         { at: 0, name: 'the reef', cam: 'static', pos: [WRECK.strike[0] - 16, WRECK.sea + 4.5, WRECK.strike[1] - 9], look: 'ours', lookLag: 0.4, lens: { focal: 28 } },
         { at: 11, name: 'over her bow', cam: 'ship', on: 'ours', pos: [-6, 9.4, 1.5], look: [40, 5, -1], lens: { focal: 24, shake: 0.3 } },
-        { at: 18, name: 'she strikes', cam: 'static', pos: [WRECK.strike[0] + 48, WRECK.sea + 11, WRECK.strike[1] + 30], look: 'ours', lookLag: 0.3, lens: { focal: 35, shake: 0.08 } },
+        // (wide: from off the reef's east end, the stacks, the ledge's white water and her coming onto it)
+        { at: 18, name: 'she strikes', cam: 'static', pos: [WRECK.strike[0] + 95, WRECK.sea + 16, WRECK.strike[1] + 55], look: [WRECK.strike[0], WRECK.sea + 4, WRECK.strike[1] + 8], lookLag: 0.3, lens: { focal: 28, shake: 0.06 } },
       ],
     },
     // ---------------------------------------------------------------- 7. the morning
@@ -406,8 +421,10 @@ export const INTRO_SCRIPT = {
         offStage(I);
         I.kraken?.submerge?.();
         // (jumped to: on the reef, her bow on the ledge; she strikes as the world steps)
+        // (on the rocks: dismasted, holed and half full of water, lying over to port on the reef)
+        batter(sim, F, { masts: ['mizzen', 'fore', 'main'], water: 300 });
+        F.lean = { side: 1, N: 1.5e6 };
         if (!F.aground) {
-          batter(sim, F);
           F.voyage = null;
           placeShip(F, WRECK.strike[0], WRECK.strike[1] + 6, headingOfCourse(270), 1.2);
         }

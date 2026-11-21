@@ -56,7 +56,8 @@ export function wreckCoastAt(p, x, z) {
   if (s < 0) {
     // the land: the beach up from the waterline, then grass rising to the hill behind it
     const up = -s;
-    bed = sea + Math.min(1.6, up * 0.12) + Math.max(0, up - 12) * 0.32 + 1.2 * vnoise(x / 9, z / 9, p.seed) * sstep((up - 10) / 8);
+    // (the strand up from the waterline, a berm of dry sand above the wash, then the grass rising inland)
+    bed = sea + Math.min(2.4, up * 0.24) + Math.max(0, up - 12) * 0.32 + 1.2 * vnoise(x / 9, z / 9, p.seed) * sstep((up - 10) / 8);
     kind = up < 11 ? 'sand' : 'soil';
   } else {
     // the sea bed: the lagoon's sand inside the reef, falling away outside it
@@ -69,9 +70,10 @@ export function wreckCoastAt(p, x, z) {
   // the headland: bare rock on the west end, its face a cliff to the sea
   const hx = x - p.headX, hz = z - p.headZ;
   const hr = Math.hypot(hx / p.headR, hz / (p.headR * 0.8));
-  if (hr < 1.15) {
-    const rough = 1.4 * (vnoise(x / 2.5, z / 2.5, p.seed + 9) - 0.5);
-    const t = sea + p.headHeight * Math.min(1, (1.15 - hr) / 0.35) * (1 - 0.25 * hr) + rough;
+  if (hr < 1.3) {
+    // (crags and gullies, broken ledges, boulders at its foot in the wash)
+    const rough = 2.2 * (vnoise(x / 2.5, z / 2.5, p.seed + 9) - 0.5) + 1.2 * (vnoise(x / 1.1, z / 1.1, p.seed + 19) - 0.5) + 2.4 * (vnoise(x / 6, z / 6, p.seed + 29) - 0.5);
+    const t = hr < 1.12 ? sea + p.headHeight * sstep((1.12 - hr) / 0.4) * (1 - 0.25 * hr) + rough : sea - 0.4 - 5 * (hr - 1.12) + 1.6 * vnoise(x / 1.6, z / 1.6, p.seed + 39);
     if (t > top) {
       top = t;
       kind = 'rock';
@@ -81,10 +83,17 @@ export function wreckCoastAt(p, x, z) {
   for (const [sx, sz, R0, H] of reefStacks(p)) {
     const dx = x - sx, dz = z - sz;
     const a = Math.atan2(dz, dx);
-    const R = R0 * (1 + 0.16 * (vnoise(a * 2.4 + sx, 0.5, p.seed + 5) - 0.5) * 2);
-    const r = Math.hypot(dx, dz);
-    if (r < R) {
-      const t = sea + H * (1 - 0.3 * (r / R) ** 2) + 0.8 * vnoise(x / 1.4, z / 1.4, p.seed + 7);
+    // (an irregular footprint, its sides falling steeply but not sheer, a crown of crags off its middle, broken
+    // rock and boulders round its foot in the wash: a sea stack, not a column)
+    const R = R0 * (1 + 0.55 * (vnoise(Math.cos(a) * 1.7 + sx, Math.sin(a) * 1.7 + sz, p.seed + 5) - 0.5) + 0.25 * (vnoise(Math.cos(a) * 4 + sz, Math.sin(a) * 4 + sx, p.seed + 15) - 0.5));
+    const lean = 0.35 * R0;
+    const r = Math.hypot(dx - lean * Math.cos(sx), dz - lean * Math.sin(sx));
+    const u = r / R;
+    if (u < 1.45) {
+      const crag = 1.6 * (vnoise(x / 1.6, z / 1.6, p.seed + 7) - 0.5) + 0.9 * (vnoise(x / 0.8, z / 0.8, p.seed + 17) - 0.5);
+      let t;
+      if (u < 1) t = sea + H * (1 - sstep((u - 0.25) / 0.75) ** 1.4) * (0.82 + 0.36 * vnoise(x / 4, z / 4, p.seed + 27)) + crag * (0.6 + u);
+      else t = sea - 0.3 - 4 * (u - 1) + 1.4 * vnoise(x / 1.3, z / 1.3, p.seed + 37);
       if (t > top) (top = t), (kind = 'rock');
     }
   }
@@ -160,7 +169,9 @@ export const wreckCoast = {
           if (shell) L.sand.lo[c] = Math.max(0, bed - shell);
         }
         if (top > bed) {
-          L.rock.lo[c] = shell ? Math.max(0, bed - shell) : Math.min(bed - h, top - h);
+          // (rock solid to the base: a crag's sides show no gaps between its columns)
+          L.rock.lo[c] = Math.min(bed - h, top - h, shell ? Math.max(0, bed - shell) : bed - h);
+          if (shell) L.rock.lo[c] = 0;
           L.rock.hi[c] = top;
           if (L.sand.hi[c] > 0) L.sand.hi[c] = Math.min(L.sand.hi[c], bed - h);
           if (L.wet.hi[c] > 0) L.wet.hi[c] = Math.min(L.wet.hi[c], bed - h);

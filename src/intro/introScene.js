@@ -49,7 +49,7 @@ WRECK.strike = coastToPlace(coast.reefX, coast.reefZ + coast.ledgeWidth / 2 - 1)
 WRECK.beach = (() => {
   const x = coast.reefX - 4;
   let z = -coast.depth / 2;
-  while (z < 0 && shoreOffset(coast, x, z) < -5) z += 0.25;
+  while (z < 0 && shoreOffset(coast, x, z) < -10) z += 0.25;
   const g = wreckCoastAt(coast, x, z);
   const [px, pz] = coastToPlace(x, z);
   return [px, g.bed + WRECK.h + 0.25, pz];
@@ -100,5 +100,7 @@ export function introScene(fantasy) {
   // (the British cruiser coming in from the west: not in the movie)
   fp.objects = fp.objects.filter((o) => !(o.type === 'frigate' && o.params?.nation === 'britain'));
   sc.zones[SEA_PLACE] = wreckPlace();
+  // (the colossus's place, unbuilt, stands in as a tall grey slab beside her stern from the quay: not in the film)
+  if (sc.zones.colossus) sc.zones.colossus.proxy = { ...(sc.zones.colossus.proxy ?? {}), shape: 'none' };
   return sc;
 }

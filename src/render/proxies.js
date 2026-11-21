@@ -139,6 +139,8 @@ export class ProxyRenderer {
       g.add(tower);
       return g;
     }
+    // (shape 'none': nothing until it is built, its real stand-in then: a film's world hides a place's rough box)
+    if (hint.shape === 'none') return new THREE.Group();
     const geo = hint.shape === 'hill' ? new THREE.ConeGeometry(0.5, 1, 24).translate(0.5, 0.5, 0.5) : this.box.clone();
     const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: new THREE.Color(hint.color ?? '#777777'), roughness: 1 }));
     mesh.scale.set(sx * (hint.fill ?? 0.9), hint.height ?? 4, sz * (hint.fill ?? 0.9));

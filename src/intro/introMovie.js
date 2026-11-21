@@ -562,14 +562,20 @@ export function standDown(sim, F) {
   F.crew?.order('secure');
 }
 /** Her damage as a long fight and a night's gale leave it (if it is not already worse): her hull, the mizzen gone, sails torn, water in her. */
-export function batter(sim, F, { hull = 0.42, water = 140, mast = 'mizzen' } = {}) {
+export function batter(sim, F, { hull = 0.42, water = 140, mast = 'mizzen', masts = [mast] } = {}) {
   const D = damageOf(F);
   D.hull = Math.min(D.hull, hull);
   D.water = Math.max(D.water, water);
-  const x = { fore: 15.5, main: 1, mizzen: -14 }[mast];
-  for (let k = 0; k < 3 && !F.ship.mastLost?.[mast]; k++) rigStruck(sim, F, [x, 20, -6], [x, 20, 6]);
+  dismast(sim, F, masts);
   for (const q of Object.values(F.ship.sails)) if (!q.lost) q.torn = Math.max(q.torn ?? 0, 0.35);
   return D;
+}
+/** Her masts over the side (src/ship/shipDamage.js rigStruck: three strikes each; drawn as stumps, render/frigate.js setMastLost). */
+export function dismast(sim, F, masts) {
+  for (const id of masts) {
+    const x = { fore: 15.5, main: 1, mizzen: -14 }[id];
+    for (let k = 0; k < 3 && !F.ship.mastLost?.[id]; k++) rigStruck(sim, F, [x, 20, -6], [x, 20, 6]);
+  }
 }
 /** The kraken of the film, risen near a ship (its far side from `from`), after it. */
 export function raiseKraken(I, prey, from, { dist = 150, depth = 22, size = 30, seed = 7 } = {}) {

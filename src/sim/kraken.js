@@ -112,6 +112,7 @@ export const KRAKEN = {
   under: 6, // m: her rail this far under the sea: 'draggedUnder'
   letGo: 45, // m: her rail this far under: let go (sooner when she lies on the bottom: F.wreck)
   Tdrag: 5e6, // N: an arm's pull dragging her down (its own weight on them as it sinks)
+  lean: 1.2e6, // N: its bulk and its arms bearing down on her near rail while it crushes and drags her (she lies over towards it)
   sight: 1200, // m: a lookout sees it on the surface this far in clear weather (src/ship/battle.js)
   flee: 0.35, // its health under this: it lets go and goes down
   shotE: 6e6, // J of round shot through it that would kill it (a 18-pounder at 400 m/s: 0.65 MJ)
@@ -914,6 +915,15 @@ export class Kraken {
         this.go('drag');
         return;
       }
+    }
+    // its bulk and the arms over her near side bearing down on her rail: she lies over towards it, and stays
+    // over after her masts go (their arms' pull gone), down by that side as it drags her under
+    if (T.frigate && T.ref.ship?.impulse) {
+      const k = this.state === 'drag' ? 1.25 : Math.min(1, this.tState / 5);
+      const x = T.ref.ship.toShip(this.p)[0];
+      const xr = Math.max(-14, Math.min(14, x));
+      const at = T.toWorld([xr, T.rail(xr), this.side * T.half(xr, T.rail(xr) - 0.3)]);
+      T.ref.ship.impulse(at, [0, -KRAKEN.lean * k * dt, 0]);
     }
     // foundering in its arms: her people leave her (the boats, the swimmers: src/ship/tactics.js)
     if (T.frigate && T.ref.damage?.sunk && T.ref.crew && !T.ref.abandoned && !this.noAbandon) abandonShip(sim, T.ref);

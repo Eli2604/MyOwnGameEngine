@@ -82,15 +82,19 @@ class Collect {
   add(key, geo, tintC = [1, 1, 1]) {
     if (!geo) return;
     const g = clean(geo);
+    // (what it belongs to: a mast's spars aloft, for a mast gone over the side: FrigateDrawing.setMastLost)
+    if (this.tag) g.userData.tag = this.tag;
     const n = g.attributes.position.count;
     const C = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) C.set(tintC, i * 3);
     g.setAttribute('color', new THREE.BufferAttribute(C, 3));
     (this.by.get(key) ?? this.by.set(key, []).get(key)).push(g);
   }
-  meshes(name) {
+  meshes(name, skip = null, extra = null) {
     const out = [];
-    for (const [key, list] of this.by) {
+    for (const [key, all] of this.by) {
+      const list = all.filter((g) => !(skip && g.userData.tag && skip(g.userData.tag))).concat(extra?.[key] ?? []);
+      if (!list.length) continue;
       let n = 0;
       for (const g of list) n += g.attributes.position.count;
       const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3);
@@ -413,9 +417,17 @@ export class FrigateDrawing {
     const C = this.still;
     const R = this.R;
     const t = (b = 0.05) => [1 + R.jit(b), 1 + R.jit(b), 1 + R.jit(b)];
+    this.stumps = {};
     for (const m of L.masts) {
+      C.tag = m.id;
       for (const pt of m.parts) {
         const len = pt.b[1] - pt.a[1];
+        // (the lower mast broken off a few metres over the deck: what stands when the mast has gone)
+        if (pt.kind === 'lower') {
+          const h = DECK_Y[m.deck] + 3.4 - pt.a[1];
+          const rs = pt.r0 + (pt.r1 - pt.r0) * (h / len);
+          this.stumps[m.id] = { geo: clean(lathe([[pt.r0 * 0.9, 0], [pt.r0, 0.02 * h], [rs, h - 0.5], [rs * 0.8, h - 0.15], [rs * 0.45, h], [rs * 0.15, h + 0.35]], 9).translate(pt.a[0], pt.a[1], pt.a[2])), top: pt.a[1] + h };
+        }
         // tapered, the hounds swelling under the head, iron hoops down it (the lower mast: fished, its hoops close)
         const prof = [[pt.r0 * 0.9, 0], [pt.r0, 0.02 * len], [pt.r0 * 0.98, 0.3 * len], [pt.r1 * 1.08, 0.82 * len], [pt.r1 * 1.15, 0.86 * len], [pt.r1 * 0.95, 0.9 * len], [pt.r1 * 0.9, len - 0.02], [pt.r1 * 0.6, len]];
         C.add('shipMast', lathe(prof, 12).translate(pt.a[0], pt.a[1], pt.a[2]), t());
@@ -454,6 +466,7 @@ export class FrigateDrawing {
       for (const s of [1, -1]) C.add('shipOak', box(1.6, 0.14, 0.1, m.x, X.y - 0.06, s * 0.22));
       for (const dx of [-0.45, 0.25]) C.add('shipOak', box(0.1, 0.12, X.width, m.x + dx, X.y + 0.06, 0));
     }
+    C.tag = null;
     // the bowsprit and the jib boom, the bowsprit's cap, the spritsail yard across under it, the martingale (dolphin striker)
     const S = L.spars;
     C.add('shipMast', rod(S.bowsprit.a, S.bowsprit.b, S.bowsprit.r0, S.bowsprit.r1, 12), t());
@@ -499,7 +512,7 @@ export class FrigateDrawing {
     const dx = Y.x - m.x;
     const c = Math.cos(st.brace), s = Math.sin(st.brace);
     Q.setFromAxisAngle(UP, st.brace);
-    M4.compose(P3.set(m.x + dx * c, st.y, -dx * s), Q, S3.set(Y.radius, Y.radius, Y.length));
+    M4.compose(P3.set(m.x + dx * c, st.y, -dx * s), Q, this.lost?.has(Y.mast) ? S3.set(0, 0, 0) : S3.set(Y.radius, Y.radius, Y.length));
     this.yards.setMatrixAt(this.yardIdx[id], M4);
     this.yards.instanceMatrix.needsUpdate = true;
   }
@@ -518,7 +531,7 @@ export class FrigateDrawing {
     const z = d;
     const x = V(0, 1, 0).cross(z).normalize();
     const y = z.clone().cross(x);
-    M4.makeBasis(x, y, z).scale(S3.set(S.r0, S.r0, len)).setPosition(mid);
+    M4.makeBasis(x, y, z).scale(this.lost?.has('mizzen') ? S3.set(0, 0, 0) : S3.set(S.r0, S.r0, len)).setPosition(mid);
     this.yards.setMatrixAt(this.yardIdx[id], M4);
     this.yards.instanceMatrix.needsUpdate = true;
   }
@@ -640,6 +653,11 @@ export class FrigateDrawing {
   setLine(id, pts) {
     const ln = this.lines[id];
     if (!ln) return false;
+    if (ln.gone) {
+      for (let k = ln.start; k < ln.start + ln.count; k++) this.lineMesh.setMatrixAt(k, M4.makeScale(0, 0, 0));
+      this.lineMesh.instanceMatrix.needsUpdate = true;
+      return true;
+    }
     let k = ln.start;
     const spans = pts.length - 1;
     // (the same number of segments whatever the new polyline: spread over its spans as evenly as they go)
@@ -744,6 +762,74 @@ export class FrigateDrawing {
     this.rig.add(this.sailMesh);
   }
 
+  /** Whether a sail went over the side with its mast. */
+  sailGone(id) {
+    if (!this.lost?.size) return false;
+    const S = this.sails[id]?.sail;
+    const mast = S?.mast ?? this.L.yards[S?.yard]?.mast ?? null;
+    return !!mast && this.lost.has(mast);
+  }
+  hideSail(id) {
+    const s = this.sails[id];
+    s.hidden = true;
+    const P = this.sailMesh.geometry.attributes.position.array;
+    const a = s.rest;
+    for (let k = 0; k < s.nu * s.nv; k++) P.set([a[0], a[1], a[2]], (s.start + k) * 3);
+    this.sailMesh.geometry.attributes.position.needsUpdate = true;
+    return true;
+  }
+
+  /**
+   * A mast gone over the side (src/ship/shipDamage.js rigStruck: ship.mastLost): its spars aloft, its yards,
+   * its sails and the rigging that went up to it gone; a stump of the lower mast left standing, broken off a
+   * few metres over the deck. (Only when one goes: the still parts are merged again without it.)
+   */
+  setMastLost(id, lost = true) {
+    if (!this.L.masts.some((q) => q.id === id) || !!this.lost?.has(id) === lost) return false;
+    this.lost ??= new Set();
+    if (lost) this.lost.add(id);
+    else this.lost.delete(id); // (stepped again: a shipyard's new mast, src/ship/shipyard.js)
+    // the still parts merged again: without the lost masts' spars, with their stumps
+    for (const o of [...this.rig.children])
+      if (o.name?.startsWith('frigate:rig:')) {
+        this.rig.remove(o);
+        o.geometry.dispose();
+      }
+    const stumps = [...this.lost].map((q) => this.stumps[q]?.geo).filter(Boolean);
+    for (const g of stumps) if (!g.attributes.color) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(0.85), 3));
+    for (const mesh of this.still.meshes('frigate:rig', (tag) => this.lost.has(tag), { shipMast: stumps })) this.rig.add(mesh);
+    // the yards (and the mizzen's gaff and boom)
+    for (const yid of Object.keys(this.L.yards)) this.setYard(yid, {});
+    this.setSpar('gaff', {});
+    this.setSpar('boom', {});
+    // the sails: gone with their mast, or furled on the new one
+    for (const [sid, s] of Object.entries(this.sails)) {
+      if (this.sailGone(sid)) this.hideSail(sid);
+      else if (s.hidden) this.setSailSet(sid, 0);
+      s.hidden = this.sailGone(sid);
+    }
+    // the rigging that went up to a lost mast (its own lines, its yards', any whose highest point is at it over the stump)
+    const R = new Map(this.L.rigging.map((r) => [r.id, r]));
+    const masts = this.L.masts.filter((m) => this.lost.has(m.id));
+    const aloft = (p, m) => p[1] > (this.stumps[m.id]?.top ?? 9) + 1 && Math.abs(p[0] - m.x) < 3.5;
+    for (const [lid, ln] of Object.entries(this.lines)) {
+      let hi = ln.pts[0];
+      for (const p of ln.pts) if (p[1] > hi[1]) hi = p;
+      const gone = masts.some((m) => R.get(lid)?.mast === m.id || lid.startsWith(m.id + '.') || Object.values(this.L.yards).some((Y) => Y.mast === m.id && lid.startsWith(Y.id + '.')) || aloft(hi, m));
+      if (gone !== !!ln.gone || gone) {
+        ln.gone = gone;
+        this.setLine(lid, ln.pts);
+      }
+    }
+    // the blocks aloft on them
+    if (this.blocks) {
+      const leads = this.L.rigging.filter((r) => r.pin).flatMap((r) => r.via ?? []);
+      leads.forEach((p, k) => this.blocks.setMatrixAt(k, masts.some((m) => aloft(p, m)) ? M4.makeScale(0, 0, 0) : M4.compose(P3.set(...p), Q.identity(), S3.set(0.09, 0.13, 0.09))));
+      this.blocks.instanceMatrix.needsUpdate = true;
+    }
+    return true;
+  }
+
   sailGrid(id) {
     const s = this.sails[id];
     return s ? { nu: s.nu, nv: s.nv, start: s.start, rest: s.rest } : null;
@@ -753,6 +839,7 @@ export class FrigateDrawing {
   setSail(id, positions) {
     const s = this.sails[id];
     if (!s) return false;
+    if (this.sailGone(id)) return this.hideSail(id);
     this.sailMesh.geometry.attributes.position.array.set(positions, s.start * 3);
     this.sailNormals(id);
     this.sailMesh.geometry.attributes.position.needsUpdate = true;
@@ -791,6 +878,7 @@ export class FrigateDrawing {
   setSailSet(id, amount) {
     const s = this.sails[id];
     if (!s) return false;
+    if (this.sailGone(id)) return this.hideSail(id);
     const S = s.sail;
     const t = Math.max(0, Math.min(1, amount));
     s.set = t;

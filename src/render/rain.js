@@ -192,13 +192,25 @@ export class RainRenderer {
     this.updateSplashes(dt, world, weather, eye);
     if (nf > 0) this.updateFlakes(nf, world, weather);
     if (!n) return;
-    const [sx, sy, sz] = world.size;
+    let [sx, sy, sz] = world.size;
+    // (the camera out at sea, off the place's grid: the rain falls round it, a box 90 m across, not over the far-off place)
+    let ox = 0, oy = 0, oz = 0;
+    if (eye && (eye[0] < -20 || eye[2] < -20 || eye[0] > sx + 20 || eye[2] > sz + 20)) {
+      ox = eye[0] - 45;
+      oz = eye[2] - 45;
+      oy = Math.max(0, eye[1] - 12);
+      sx = sz = 90;
+      sy = 30;
+    }
     const H = sy * 1.2;
     const speed = 7;
     const rad = (weather.windDir * Math.PI) / 180;
     const wx = Math.cos(rad) * weather.windSpeed;
     const wz = Math.sin(rad) * weather.windSpeed;
-    const len = Math.min(0.5, sy * 0.04);
+    // (a streak as long as a drop goes in a 1/50 s exposure, along its way: a gale slants it, it does not stretch it to metres)
+    const vAll = Math.hypot(wx, speed, wz);
+    const len = Math.min(0.5, sy * 0.04, (vAll / 50) * 1.1);
+    const ux = (wx / vAll) * len, uy = (speed / vAll) * len, uz = (wz / vAll) * len;
     const swirl = world.stirrers?.some((s) => s.kind === 'hose');
     const { nx, nz, h, colTop } = world;
     for (let k = 0; k < n; k++) {
@@ -208,27 +220,28 @@ export class RainRenderer {
       const fall = ((this.t * speed) / H + s2) % 1;
       const y = H * (1 - fall);
       const drift = (H - y) / speed;
-      let x = (((s0 * sx + wx * drift) % sx) + sx) % sx;
-      let z = (((s1 * sz + wz * drift) % sz) + sz) % sz;
+      let x = ((((s0 * sx + wx * drift) % sx) + sx) % sx) + ox;
+      let z = ((((s1 * sz + wz * drift) % sz) + sz) % sz) + oz;
       // (a wind hose whirls it round: sim/stirrers.js)
       if (swirl) [x, z] = swirlPoint(world, x, y, z, drift, SW);
       const o = k * 6;
       // under a roof: this drop has already landed on it
       const cx = Math.min(nx - 1, Math.floor(x / h));
       const cz = Math.min(nz - 1, Math.floor(z / h));
-      const top = colTop ? (colTop[cx + nx * cz] + 1) * h : 0;
-      if (y < top || (RF && ((k * 0.618034) % 1) * rMax > RF[cx + nx * cz]) || (this.zoneSnow && this.zoneSnow(x, z) > 0.5)) {
+      const off = cx < 0 || cz < 0 || x >= nx * h || z >= nz * h;
+      const top = colTop && !off ? (colTop[cx + nx * cz] + 1) * h : -Infinity;
+      if (y + oy < top || (RF && ((k * 0.618034) % 1) * rMax > RF[cx + nx * cz]) || (this.zoneSnow && this.zoneSnow(x, z) > 0.5)) {
         this.pos[o] = this.pos[o + 3] = x;
         this.pos[o + 1] = this.pos[o + 4] = -1000;
         this.pos[o + 2] = this.pos[o + 5] = z;
         continue;
       }
       this.pos[o] = x;
-      this.pos[o + 1] = y;
+      this.pos[o + 1] = y + oy;
       this.pos[o + 2] = z;
-      this.pos[o + 3] = x - (wx / speed) * len;
-      this.pos[o + 4] = y + len;
-      this.pos[o + 5] = z - (wz / speed) * len;
+      this.pos[o + 3] = x - ux;
+      this.pos[o + 4] = y + oy + uy;
+      this.pos[o + 5] = z - uz;
     }
     this.lines.geometry.setDrawRange(0, n * 2);
     this.attr.needsUpdate = true;

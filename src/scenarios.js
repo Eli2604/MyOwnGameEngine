@@ -779,7 +779,7 @@ export const SCENARIOS = {
     world: { size: [60, 14, 60], h: 0.5, ground: 'none' },
     weather: w({ ambient: 16, humidity: 0.75, windSpeed: 9, windDir: 0, rain: 0, sunshine: 0.7, clouds: 0.45, time: 17.5, season: 'summer', day: 200 }),
     timeScale: 1,
-    view: { camera: [-60, 24, 330], target: [50, 9, 372] },
+    view: { camera: [-55, 34, 440], target: [55, 7, 312] }, // (her course and where it takes her in the frame)
     objects: [
       { type: 'openSea', params: { width: 60, depth: 60, level: 7.5 }, x: 30, z: 30 },
       // (out past the place's own shallow bottom: there the sea is deep, src/ship/frigateWorld.js floorAt)
@@ -793,7 +793,7 @@ export const SCENARIOS = {
     world: { size: [60, 14, 60], h: 0.5, ground: 'none' },
     weather: w({ ambient: 11, humidity: 0.95, windSpeed: 21, windDir: 0, rain: 18, sunshine: 0, clouds: 0.9, cloudKind: 'storm', time: 23.5, season: 'autumn', day: 290 }),
     timeScale: 1,
-    view: { camera: [-60, 24, 330], target: [50, 9, 372] },
+    view: { camera: [-55, 34, 440], target: [55, 7, 312] },
     objects: [
       { type: 'openSea', params: { width: 60, depth: 60, level: 7.5 }, x: 30, z: 30 },
       { type: 'frigate', params: { hull: false, nation: 'pirates', sails: 'set', cruise: 90, seed: 1 }, x: 30, z: 300, y: 7 },

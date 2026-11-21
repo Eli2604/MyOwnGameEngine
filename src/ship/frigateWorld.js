@@ -81,6 +81,11 @@ export function stepFrigates(sim, dt) {
       hooks: F.hooks,
     });
     if (spec && w.sea && !F.noSpray) frigateSpray(w, F, dt, spec, t);
+    // (F.lean { side: 1 port | -1 starboard, N }: a steady weight on her rail, a wreck lying over on the rocks: src/intro/)
+    if (F.lean) {
+      const z = F.lean.side * 5.4;
+      ship.impulse(ship.toWorld([0, 6.2, z]), [0, -F.lean.N * dt, 0]);
+    }
     if (F.body) moveDecks(w, F);
     if (F.riders) moveRiders(F);
     if (F.mode === 'warping') warp(sim, F, dt);
