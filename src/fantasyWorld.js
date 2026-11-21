@@ -510,7 +510,7 @@ function greatForestPlace() {
 }
 
 /**
- * The castle's layout (PLAN3 AH): turned so that its gate faces north (models/castle.js has it to
+ * The castle's layout (PLAN3 BN): turned so that its gate faces north (models/castle.js has it to
  * -x: rotation -90), up the spur of its hill; at (x, z) of its own frame (the courtyard's middle,
  * on the ground; x out through the gate, z across) the world's point (snapped as the voxeliser
  * snaps the castle's origin to a voxel's middle).

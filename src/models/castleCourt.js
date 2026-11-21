@@ -1,5 +1,5 @@
 /**
- * The castle's court and its approach (PLAN3 AH), in the castle's own frame (models/castle.js:
+ * The castle's court and its approach (PLAN3 BN), in the castle's own frame (models/castle.js:
  * its origin the middle of the courtyard on the ground, its gate to -x; put it where the castle
  * is, turned as it is):
  *

@@ -87,6 +87,13 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 
 ## Known shortfalls
 
+- The castle's court and approach ([PLAN3 phase BN](plans/PLAN3.md#phase-bn--the-castles-court-and-its-approach)):
+  the castle's walls, towers and keep are still drawn as the smooth voxel surface, not modelled
+  masonry like the court's pond, fountain wall and ditch. On an alarm the guard who raises the
+  drawbridge is not seen walking to the windlass (a fit guard within 45 m is enough). The pond's level
+  is kept by moving its top layer's mass (the surface drawn at the voxels' tops): a bucket or a fire
+  does not show as a lower level. The bridge and the portcullis are worked apart; cars only drive on the
+  bridge when it is fully down (it is voxels then; moving it is a walk body only).
 - The intro movie (?scenario=intro, [PLAN3 phase BM](plans/PLAN3.md#phase-bm--the-intro-movie),
   [editor-and-tools.md](engine/editor-and-tools.md#the-intro-movie-srcintro)): seen in stills headless
   (the dock, the kraken, the wreck, the morning), not yet played through at speed on a GPU (the full

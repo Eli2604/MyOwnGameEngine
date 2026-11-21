@@ -1173,9 +1173,41 @@ day with better weather. And then the game starts."*
   beats has been) and adjust the shots; no sound or voices of its own; the passengers walk straight lines; the cuts hide the
   warping off the quay and the closing of the range; Wreck Point stands apart from the isle.
 
+## Phase BN — the castle's court and its approach
+
+**Status: Done (node); seen in the browser in stills (castleCourt-shots).** The request: *"The castle
+needs to have a pond at it's center courtyard, with an old oak (like the tomasz niedzwiedz) near it,
+and water spraying into the pond from a sculpted wall."* and *"The castle has a wooden bridge that
+can be lowered or raised, and towards the bridge a pathway exists which has at both sides japanese
+cherry trees."*
+
+- **The castle turned** to face north up a spur of its hill (models/fantasyIsland.js
+  `CASTLE_APPROACH`, `castleApproach`; src/fantasyWorld.js `CASTLE_TURN`, `CASTLE_AT`, `castleXZ`);
+  its place widened north (origin z 23 → 8, 47 m deep), the road rerouted round the hill and up the
+  spur; a ditch cut across the spur before the gate.
+- **The court** (models/castleCourt.js): the pond (stone-lined, voxel water), the carved fountain
+  wall with three lion-head spouts, the ditch's revetments, the drawbridge (two locked doors: its
+  deck down, its leaf up) and its windlass.
+- **Its simulation** (sim/castleCourt.js): the jets on ballistic arcs, the pond's level kept by
+  moving the top layer's mass (pump, spring, weir; `pondBudget`), rings where they land; the
+  drawbridge raised and lowered (a walk body turning on its hinge between), by E at the windlass,
+  a story's action, the director, the guards on an alarm; burnt, it is gone.
+- **The trees**: `ancientOak` (a hero form: hollow bole with punk in it, roots, huge low limbs, a
+  stag's head) and `sakura` (its own drawn family: blossom cards, darker bark; held in bloom by the
+  tree's `bloom`, petals drifting and lying: sim/foliage.js `heldBloom`).
+- **Drawn** (render/castleCourt.js): masonry over its voxels as the village's, the jets, spray and
+  splash, lilies, the bridge and its chains, the windlass's wheel, the oak's hollow. **Heard**: the
+  fountain, the windlass and chains, the hinge's creak (audio/sound.js).
+- test/castleCourt.test.js (eight tests); test/fantasy.test.js's castle test (the gate north, the
+  bridge's doors).
+- Described in [The castle: its court and its approach](../engine/world-and-places.md#the-castle-its-court-and-its-approach-the-fantasy-world).
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the castle's own walls are still the
+  smooth voxel surface (not modelled masonry as the court is); the guards do not walk to the windlass
+  (one near enough is taken to); no portcullis link (the bridge and the portcullis are worked apart).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them); BN (the castle's court and approach). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

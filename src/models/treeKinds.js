@@ -159,7 +159,7 @@ export const TREE_KINDS = {
     wood: 'willow', leaves: 'leaves', leafColor: [0.25, 0.45, 0.15], render: 'oak',
     defaults: { height: 1.6, crownRadius: 1.0, trunkRadius: 0.04, branches: 5, deadBranches: 0, foliageDensity: 0.7, seed: 1 },
   },
-  // ---- the castle (PLAN3 AH): its ancient oak in the courtyard, the cherry avenue up to the gate
+  // ---- the castle (PLAN3 BN): its ancient oak in the courtyard, the cherry avenue up to the gate
   ancientOak: {
     label: 'Ancient oak (a hero tree, centuries old)',
     about: 'A great oak many centuries old: a massive short bole, hollow, on a flare of exposed roots; huge twisting limbs reaching out low and wide, a broad crown; moss and lichen on its bark. Dense hardwood: it burns where it stands, for a long time.',

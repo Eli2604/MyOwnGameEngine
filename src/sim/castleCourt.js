@@ -3,7 +3,7 @@ import { toggleDoor } from './doors.js';
 import { ring } from './wading.js';
 
 /**
- * The castle's court (models/castleCourt.js, PLAN3 AH): its fountain and its drawbridge. Pure
+ * The castle's court (models/castleCourt.js, PLAN3 BN): its fountain and its drawbridge. Pure
  * logic, no three.js (render/castleCourt.js draws them).
  *
  * The fountain (w.fountains): lion heads on a carved wall jetting arcs of water into a pond of

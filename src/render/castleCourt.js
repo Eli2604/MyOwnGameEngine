@@ -7,7 +7,7 @@ import { F_HIDDEN } from '../sim/world.js';
 import { jetPath, bridgeTip } from '../sim/castleCourt.js';
 
 /**
- * The castle's court and approach drawn (models/castleCourt.js, sim/castleCourt.js; PLAN3 AH),
+ * The castle's court and approach drawn (models/castleCourt.js, sim/castleCourt.js; PLAN3 BN),
  * in the castle's frame (the prop's place and heading are the castle's):
  *
  *  - the masonry, modelled over its voxels and tied to them as the village's is
