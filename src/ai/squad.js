@@ -128,6 +128,7 @@ import { stepLight } from './flashlight.js';
 import { peekOptions, choosePeek, startPeek, peeking } from './peek.js';
 import { stepRopeTeam } from './ropeTeam.js';
 import { stepVehicles, mountForBackup } from './squadVehicle.js';
+import { requestCut, stepCut } from './wireCut.js';
 import { sideOf as manSide } from './sides.js';
 
 const SPEED = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35 };
@@ -150,7 +151,7 @@ export class SquadAI {
     // lowering a rope) is not this AI's to move either
     const own = host.ownMove;
     // (nor a man the vehicle drill has: going to his post or the door, climbing in, aboard: ai/squadVehicle.js)
-    host.ownMove = (m) => !!m.ropeTask || !!m.vehTask || !!m.gateTask || !!m.actTask || !!m.boarding || !!m.alighting || !!m.inCar || !!m.throwBack || !!m.ejected || !!m.thrown || !!own?.call(host, m);
+    host.ownMove = (m) => !!m.ropeTask || !!m.vehTask || !!m.gateTask || !!m.actTask || !!m.boarding || !!m.alighting || !!m.inCar || !!m.throwBack || m.cutting?.phase === 'cut' || !!m.ejected || !!m.thrown || !!own?.call(host, m);
     this.threat = host.threat ? host.threat.slice() : null;
     this.on = true;
     this.phase = 'bound';
@@ -788,7 +789,14 @@ export class SquadAI {
         }
       }
     }
-    if (from[g] < 0 && g !== s) return [p1.slice()];
+    if (from[g] < 0 && g !== s) {
+      // no way there: wire in the way (and cutters in the squad): a way cut through it (ai/wireCut.js)
+      if (useLinks && this.host.wireCrossing) {
+        if (m) m.wantTo = p1.slice(); // (where he could not get: on there once it is cut)
+        requestCut(this, p0, p1, m);
+      }
+      return [p1.slice()];
+    }
     const cells = [];
     for (let k = g; k >= 0; k = from[k]) {
       cells.push(k);
@@ -1241,6 +1249,8 @@ export class SquadAI {
     }
     const kind = moveFor(geo, ability(m), mode);
     if (!kind) return moveFor(geo, FIT, mode) ? 'cannot' : null;
+    // (not over wire: sim/wire.js; a way is cut through it first, ai/wireCut.js)
+    if (H.wireAcross?.(m.p, [m.p[0] + dir[0] * (geo.face + 0.8), m.p[1], m.p[2] + dir[1] * (geo.face + 0.8)])) return 'cannot';
     const pre = PK_MOVES[kind].geo.pre;
     if (geo.face > pre + 0.06) return { near: geo.face - pre };
     this.startMove(m, kind, geo, dir);
@@ -1821,6 +1831,8 @@ export class SquadAI {
     stepRopeTeam(this, dt);
     // into a vehicle and off in it (ai/squadVehicle.js: falling back to it, mounting up to help a team)
     stepVehicles(this, dt);
+    // a way cut through wire (ai/wireCut.js)
+    if (this.cut) stepCut(this, dt);
     stepGroups(this, dt);
     stepClearing(this);
     if (this.breach && !this.breach.g?.route) breachStep(this, this.breach.g, dt);

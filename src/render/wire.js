@@ -21,8 +21,10 @@ export class WireRenderer {
   }
   update() {
     const w = this.world;
-    if (!w?.wires?.length || this.seen === w.wires.length) return;
-    this.seen = w.wires.length;
+    // (built again when it changes: a run added, a gap cut in one, sim/wire.js cutWire's wiresVersion)
+    const key = `${w?.wires?.length ?? 0}:${w?.wiresVersion ?? 0}`;
+    if (!w?.wires?.length || this.seen === key) return;
+    this.seen = key;
     for (const c of this.group.children) c.geometry.dispose();
     this.group.clear();
     const strands = [], posts = [];

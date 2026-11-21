@@ -89,6 +89,7 @@ export const FLAT = {
   rope: { label: 'Rope coil (30 m, harness)', kg: 3.5 },
   drone: { label: 'Drone kit (in the pack)', kg: 4 },
   breach: { label: 'Breaching kit (charges, halligan)', kg: 7 },
+  cutters: { label: 'Wire cutters', kg: 0.8 },
 };
 export const WATER_KG = 1.05; // a litre with its bottle
 
@@ -133,6 +134,7 @@ export const KIT_FIELDS = {
   medkit: { options: Object.keys(MEDKIT), label: 'Medical' },
   drone: { bool: true, label: 'Drone kit' },
   breach: { bool: true, label: 'Breaching kit' },
+  cutters: { bool: true, label: 'Wire cutters' },
   knife: { bool: true, label: 'Knife' },
   torch: { bool: true, label: 'Hand torch' },
   water: { min: 0, max: 4, step: 0.5, label: 'Water (litres)' },
@@ -146,7 +148,7 @@ export const KIT_FIELDS = {
 /** A rifleman's kit: the reference load (mobility() 1.0 on the AI's speeds). */
 export const BASE_KIT = Object.freeze({
   primary: 'rifle', mags: 5, sidearm: 'carbine', sideMags: 2, frag: 2, smoke: 1, flash: 2, gas: 0, mask: false, pack: 'assault', armour: 'plates', helmet: true, nvg: false, headcam: false,
-  radio: 'handheld', rope: false, medkit: 'ifak', drone: false, breach: false, knife: true, torch: true, water: 1,
+  radio: 'handheld', rope: false, medkit: 'ifak', drone: false, breach: false, cutters: false, knife: true, torch: true, water: 1,
   fins: false, breather: 'none', drybag: false, weights: 0, diveWorn: false,
 });
 
@@ -156,7 +158,7 @@ export const BASE_KIT = Object.freeze({
  * role carries over a rifleman's kit.
  */
 export const ROLES = {
-  leader: { label: 'Team leader', code: 'CMD', kit: { nvg: true } },
+  leader: { label: 'Team leader', code: 'CMD', kit: { nvg: true, cutters: true } },
   rifleman: { label: 'Rifleman', kit: {} },
   gunner: { label: 'Gunner (MG)', code: 'MG', kit: { primary: 'mg', mags: 2, frag: 1, flash: 1 } },
   marksman: { label: 'Marksman', kit: { primary: 'marksman', mags: 5, flash: 1 } },
@@ -165,7 +167,7 @@ export const ROLES = {
   radio: { label: 'Radio operator', kit: { radio: 'manpack', pack: 'rucksack' } },
   drone: { label: 'Drone operator', code: 'UAV', kit: { drone: true } },
   flame: { label: 'Flame trooper', kit: { primary: 'flamer', mags: 0, pack: 'none', frag: 0, flash: 1 } },
-  engineer: { label: 'Engineer / breacher', kit: { primary: 'shotgun', mags: 4, breach: true, flash: 3 } },
+  engineer: { label: 'Engineer / breacher', kit: { primary: 'shotgun', mags: 4, breach: true, cutters: true, flash: 3 } },
   rope: { label: 'Rope man', kit: { rope: true, pack: 'rucksack' } },
 };
 export const ROLE_KEYS = Object.keys(ROLES);

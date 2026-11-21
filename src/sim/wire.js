@@ -31,6 +31,47 @@ export function wireAcross(w, p, q, r = 0.45) {
   return null;
 }
 
+/**
+ * Where the way from p to q first crosses wire: { W (the run), at (the point on it), t (0..1 along
+ * the way) }, or null.
+ */
+export function wireCrossing(w, p, q) {
+  let best = null;
+  for (const W of w?.wires ?? []) {
+    // (the two segments in plan: p→q against a→b)
+    const rx = q[0] - p[0], rz = q[2] - p[2], sx = W.b[0] - W.a[0], sz = W.b[2] - W.a[2];
+    const den = rx * sz - rz * sx;
+    if (Math.abs(den) < 1e-9) continue;
+    const ax = W.a[0] - p[0], az = W.a[2] - p[2];
+    const t = (ax * sz - az * sx) / den, u = (ax * rz - az * rx) / den;
+    if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+    if (!best || t < best.t) best = { W, t, u, at: [W.a[0] + sx * u, W.a[1] + (W.b[1] - W.a[1]) * u, W.a[2] + sz * u] };
+  }
+  return best;
+}
+
+/**
+ * A gap `gap` m wide cut in the wire at `at` (wire cutters: ai/wireCut.js): the run it is on
+ * split in two either side of it (a stub shorter than 0.2 m dropped). Returns the gap's ends, or
+ * null (no wire there).
+ */
+export function cutWire(w, at, gap = 1.4) {
+  const W = wiredAt(w, at[0], at[2], 0.6);
+  if (!W) return null;
+  const dx = W.b[0] - W.a[0], dz = W.b[2] - W.a[2];
+  const L = Math.hypot(dx, dz) || 1;
+  const u = Math.max(0, Math.min(1, ((at[0] - W.a[0]) * dx + (at[2] - W.a[2]) * dz) / (L * L)));
+  const lerp = (s) => [W.a[0] + dx * s, W.a[1] + (W.b[1] - W.a[1]) * s, W.a[2] + dz * s];
+  const u0 = u - gap / 2 / L, u1 = u + gap / 2 / L;
+  const i = w.wires.indexOf(W);
+  const parts = [];
+  if (u0 * L > 0.2) parts.push({ ...W, b: lerp(u0) });
+  if ((1 - u1) * L > 0.2) parts.push({ ...W, a: lerp(u1) });
+  w.wires.splice(i, 1, ...parts);
+  w.wiresVersion = (w.wiresVersion ?? 0) + 1;
+  return { a: lerp(Math.max(0, u0)), b: lerp(Math.min(1, u1)) };
+}
+
 /** The wire tops a wall's model builds: one run along its length at its top (its local frame). */
 export function wireTopping(kind, length, top) {
   if (!kind || kind === 'none') return [];

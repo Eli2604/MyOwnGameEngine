@@ -23,7 +23,7 @@ import { stepBoatPatrols } from './boatPatrol.js';
 import { stepVoyages } from '../voyage/voyages.js';
 import { stepAnimals } from './animals.js';
 import { stepSea } from './seaLife.js';
-import { wiredAt, wireAcross } from './wire.js';
+import { wiredAt, wireAcross, wireCrossing, cutWire } from './wire.js';
 import { stepClimbers } from './climbers.js';
 import { castSpell, stepMagic } from '../ai/magic.js';
 import { grab, release, stepTelekinesis } from '../ai/telekinesis.js';
@@ -1978,6 +1978,9 @@ export class Simulation {
       // wire on a wall's top: not climbed over (sim/wire.js)
       wired: (x, z) => !!wiredAt(w, x, z),
       wireAcross: (p, q) => !!wireAcross(w, p, q),
+      // (wire cutters: where a way crosses it, a gap cut in it: ai/wireCut.js)
+      wireCrossing: (p, q) => wireCrossing(w, p, q),
+      cutWire: (at, gap) => cutWire(w, at, gap),
       // trails in the grass (sim/trails.js)
       findTrail: (p, r, o) => findTrail(w, p, r, o),
       followTrail: (p, o) => followTrail(w, p, o),
