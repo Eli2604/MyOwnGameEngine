@@ -37,6 +37,8 @@ test('the SUV track: the ram into the wall throws the unbelted driver out throug
     }
   }
   assert.ok(crash, `a hard crash (${events.filter((e) => e.type === 'crash').map((e) => e.dv.toFixed(1)).join(', ') || 'none'})`);
+  // (at the speed its ram waypoint asks for, 16 m/s: it no longer eases off for its line in)
+  assert.ok(crash.u0 > 14, `into the wall at ${crash.u0.toFixed(1)} m/s`);
   const c = w.cars[0];
   const m = w.enemies.find((e) => e.ejected || e.thrown) ?? w.enemies[0];
   assert.ok(w.events.concat(events).some((e) => e.type === 'ejected') || m.ejected, 'the driver thrown out');

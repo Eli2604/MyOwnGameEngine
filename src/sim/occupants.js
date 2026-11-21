@@ -303,7 +303,7 @@ export function crashWatch(sim, c, dt) {
     c.crashPulse = null;
     const hit = c.lastHit && (c.t ?? 0) - c.lastHit.t < 1 ? c.lastHit : null;
     const C = { dv: P.u0 * P.dir - P.sMin, u0: P.u0, dir: P.dir, hit };
-    (w.events ??= []).push({ type: 'crash', pos: [c.x, c.y, c.z], time: now, dv: C.dv, name: c.label ?? 'a car' });
+    (w.events ??= []).push({ type: 'crash', pos: [c.x, c.y, c.z], time: now, dv: C.dv, u0: Math.abs(C.u0), name: c.label ?? 'a car' });
     C.wreck = crashDamage(c, C);
     // its glass: the windscreen crazed or shattered, the side windows burst (sim/crashGlass.js)
     crashGlass(sim, c, C);
