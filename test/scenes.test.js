@@ -83,6 +83,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.equal(world.dogs.length, 1, 'a dog is a creature, not voxels');
       continue;
     }
+    if (type === 'groundCover') {
+      // mushrooms, grass tufts, wildflowers and webs are drawn, not voxels (sim/groundCover.js); its candidates come from the vegetation
+      assert.ok(Array.isArray(world.mushrooms ?? []) && Array.isArray(world.grassTufts ?? []));
+      continue;
+    }
     if (type === 'flowerBed') {
       // flowers are drawn, not voxels (render/flowers.js); a bed's points come from the vegetation
       assert.ok(Array.isArray(world.flowers ?? []));
