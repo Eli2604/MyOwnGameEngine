@@ -109,12 +109,26 @@ function carried(m) {
   }
   if (m.carry === 'plank') out.push({ kind: 'plank', a: local(p, f, -0.2, 1.5, -1.2), b: local(p, f, -0.2, 1.56, 1.3) });
   if (m.carry === 'canvas') out.push({ kind: 'canvas', a: local(p, f, -0.2, 1.52, -0.7), b: local(p, f, -0.2, 1.56, 0.8) });
-  if (m.role === 'captain') out.push(...papers(m).props);
+  if (m.role === 'captain') out.push(...papers(m, false).props);
   return out;
 }
-const papers = (m) => {
-  const at = local(m.q, m.f, 0.16, 1.12, 0.3);
-  return { hand: at, props: [{ kind: 'papers', at }] };
+/**
+ * The captain's papers (the ship's list, her passengers' names): held up before him in both hands
+ * at their sides, tilted to his eyes, his head bowed to read them (pitch: render/frigateCrew.js
+ * setLook); or in his left hand by its edge (the right free to point, or as he walks). The prop is
+ * on his hands' bones when his full figure is drawn (hand: 'both' | 'L'); at `at` when it is not.
+ */
+const papers = (m, both = true) => {
+  const at = local(m.q, m.f, both ? 0 : 0.07, 1.14, 0.31);
+  const L = local(m.q, m.f, both ? 0.105 : 0.16, 1.13, 0.3);
+  const R = both ? local(m.q, m.f, -0.105, 1.13, 0.3) : null;
+  return { hand: L, hands: { L, R }, pitch: both ? -0.32 : 0, props: [{ kind: 'papers', at, hand: both ? 'both' : 'L', tilt: both ? 0.95 : 0.55 }] };
+};
+/** The captain's stance at the brow or by a repair: reading his papers (speaking, m.speaking: as talking has him). */
+const reading = (q, u) => {
+  if (q.speaking) return talking(() => true)(q, u);
+  const P = papers(q);
+  return { kind: 'stand', clip: CLIP.stand, u, hands: P.hands, pitch: P.pitch, props: P.props };
 };
 /** A two-handed swing down onto a point (an adze between the feet, a maul): up over the shoulder, down. */
 const swing = (on, tool, len = 1.6) => (m, u) => {
@@ -184,11 +198,13 @@ const splicing = () => (m, u) => {
   };
 };
 /** Seated in the launch. */
-const seated = () => (m) => ({ kind: 'boat', clip: CLIP.coil, u: 0, hips: [m.q[0], m.q[1] + 0.5, m.q[2]], torso: [0, 1, 0], standIn: { sit: 1 }, props: carried(m).filter((q) => q.kind === 'papers') });
+const seated = () => (m) => ({ kind: 'boat', clip: CLIP.coil, u: 0, hips: [m.q[0], m.q[1] + 0.5, m.q[2]], torso: [0, 1, 0], standIn: { sit: 1 }, props: m.role === 'captain' ? [{ kind: 'papers', at: local(m.q, m.f, 0.02, 0.66, 0.26), tilt: 0.25 }] : [] });
 const talking = (lead) => (m, u) => {
-  const P = m.role === 'captain' ? papers(m) : null;
-  const g = lead() ? 0.08 * Math.sin(u * Math.PI * 4) : 0;
-  return { kind: 'stand', clip: CLIP.stand, u, hands: { L: P?.hand ?? null, R: lead() ? local(m.q, m.f, -0.22, 1.18 + g, 0.34) : null }, props: P?.props ?? [] };
+  // (the captain: his papers in his left hand as he speaks, the right out; in both as he listens)
+  const speaks = lead();
+  const P = m.role === 'captain' ? papers(m, !speaks) : null;
+  const g = speaks ? 0.08 * Math.sin(u * Math.PI * 4) : 0;
+  return { kind: 'stand', clip: CLIP.stand, u, hands: { L: P?.hands.L ?? null, R: speaks ? local(m.q, m.f, -0.22, 1.18 + g, 0.34) : P?.hands.R ?? null }, pitch: P?.pitch, props: P?.props ?? [] };
 };
 
 const WORK = {
@@ -627,7 +643,7 @@ export class Shipyard {
       return;
     }
     if (m.role === 'captain') {
-      m.plan = [{ k: 'act', until: () => !!m.job || m.plan.length > 0, pose: (q, u) => ({ kind: 'stand', clip: CLIP.stand, u, hands: { L: papers(q).hand, R: null }, props: papers(q).props }), len: 4 }];
+      m.plan = [{ k: 'act', until: () => !!m.job || m.plan.length > 0, pose: reading, len: 4 }];
       return;
     }
     const S = m.station;
@@ -868,7 +884,7 @@ export class Shipyard {
     const cap = this.captains.get(F);
     if (cap) {
       const at = brow ? Lo.captain.at : add(this.node('Q0').p, [2.6, 0, -0.4]);
-      cap.plan = [...this.walk(cap, at), { k: 'act', face: [0, 0, 1], until: () => J.state === 'return' || J.state === 'done', pose: (q, u) => ({ kind: 'stand', clip: CLIP.stand, u, hands: { L: papers(q).hand, R: null }, props: papers(q).props }), len: 4 }];
+      cap.plan = [...this.walk(cap, at), { k: 'act', face: [0, 0, 1], until: () => J.state === 'return' || J.state === 'done', pose: reading, len: 4 }];
       cap.cur = null;
     }
   }

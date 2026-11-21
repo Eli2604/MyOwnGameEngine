@@ -137,10 +137,17 @@ export const INTRO_SCRIPT = {
           ['captain', 'The captain', 'Your name goes on the list. Twelve pieces of eight, paid aboard.'],
           ['you', 'You', 'Done, and gladly.'],
           ['captain', 'The captain', 'Then up the brow with you, and these others with you. We cast off within the hour.'],
-        ].map(([who, name, text], k) => ({ at: (I) => I.talkT != null && I.bt >= I.talkT + 0.6 + k * 3.7, do: (I) => I.line({ who, name, text }) })),
+        ].map(([who, name, text], k) => ({ at: (I) => I.talkT != null && I.bt >= I.talkT + 0.6 + k * 3.7, do: (I) => {
+          I.line({ who, name, text });
+          // (the yard's captain: his papers lowered to one hand as he speaks, the other out; read again as you do)
+          const cap = I.stage.sim(DOCK_PLACE).world.shipyard?.captains.get(I.ours());
+          if (cap) cap.speaking = who === 'captain';
+        } })),
         { at: (I) => I.talkT != null && I.bt >= I.talkT + 0.6 + 7 * 3.7, do: (I) => {
           I.line(null);
           I.mark('agreed');
+          const cap = I.stage.sim(DOCK_PLACE).world.shipyard?.captains.get(I.ours());
+          if (cap) cap.speaking = false;
           // up the brow, one after the other; aboard, aft to the quarterdeck
           const Sp = I.dock.Sp;
           const top = S(SHIP_SPOTS.entryTop);

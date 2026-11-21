@@ -397,5 +397,9 @@ test('the far crew: the seaman\'s stand-in (shirt, breeches, bare calves or stoc
   assert.equal(C.n, 1);
   assert.deepEqual([...C.extra.array.slice(0, 3)].map((v) => +v.toFixed(3)), [0.7, 0.1, 0.1]);
   assert.equal(C.walk.array[3] & FIG_FLAG.bare, FIG_FLAG.bare);
-  assert.equal(new CrowdFigures(2).extra, undefined, 'the plain one as it was');
+  // the plain one carries a third colour too (the waistcoat showing in front of an open coat)
+  assert.ok(new CrowdFigures(2).extra, 'the plain one: its waistcoat');
+  // a captain from afar: his cocked hat, his coat's skirts
+  const cap = look({ hat: 'cocked', coat: [0.1, 0.13, 0.3] });
+  assert.equal(cap.flags & (FIG_FLAG.tri | FIG_FLAG.coat | FIG_FLAG.brim), FIG_FLAG.tri | FIG_FLAG.coat);
 });
