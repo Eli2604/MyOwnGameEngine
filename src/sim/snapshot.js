@@ -260,12 +260,15 @@ export function snapshotGraph(root, { opaque = null, meta = {} } = {}) {
   }
 
   // the buffers' places after the JSON
+  // each buffer as it is, or (mostly one value: the air at its ambient, a field of zeros) sparse
+  const packed = buffers.map(sparse);
   const B = [];
   let off = 0;
-  for (const b of buffers) {
-    B.push([off, b.byteLength]);
-    off += (b.byteLength + 7) & ~7;
-  }
+  packed.forEach((p, k) => {
+    const len = p ? p.idx.byteLength + p.val.byteLength : buffers[k].byteLength;
+    B.push(p ? [off, buffers[k].byteLength, p.base, p.idx.length, p.w] : [off, buffers[k].byteLength]);
+    off += (len + 7) & ~7;
+  });
   const json = new TextEncoder().encode(JSON.stringify({ v: 1, meta, nodes, buffers: B }));
   const head = 12 + json.length;
   const start = (head + 7) & ~7;
@@ -275,8 +278,53 @@ export function snapshotGraph(root, { opaque = null, meta = {} } = {}) {
   dv.setUint32(4, 1, true);
   dv.setUint32(8, json.length, true);
   out.set(json, 12);
-  buffers.forEach((b, k) => out.set(new Uint8Array(b), start + B[k][0]));
+  buffers.forEach((b, k) => {
+    const p = packed[k];
+    if (!p) return out.set(new Uint8Array(b), start + B[k][0]);
+    out.set(new Uint8Array(p.idx.buffer, p.idx.byteOffset, p.idx.byteLength), start + B[k][0]);
+    out.set(new Uint8Array(p.val.buffer, p.val.byteOffset, p.val.byteLength), start + B[k][0] + p.idx.byteLength);
+  });
   return out;
+}
+
+/**
+ * A buffer most of whose words are one value (bit for bit), as that value and where the others
+ * are: { base, w (bytes a word), idx: Uint32Array, val }; or null (written as it is). A voxel
+ * world's fields are mostly air at the ambient, zeros, ones: this keeps a save small and quick to
+ * gzip.
+ */
+function sparse(b) {
+  const n = b.byteLength;
+  if (n < 4096) return null;
+  const w = n % 4 === 0 ? 4 : n % 2 === 0 ? 2 : 1;
+  const W = w === 4 ? new Uint32Array(b) : w === 2 ? new Uint16Array(b) : new Uint8Array(b);
+  const base = W[0];
+  const limit = W.length >> 2; // (a quarter of them different at most: an index and a value each)
+  let d = 0;
+  for (let i = 0; i < W.length; i++) if (W[i] !== base && ++d > limit) return null;
+  const idx = new Uint32Array(d);
+  const val = new W.constructor(d);
+  for (let i = 0, k = 0; i < W.length; i++)
+    if (W[i] !== base) {
+      idx[k] = i;
+      val[k++] = W[i];
+    }
+  return { base, w, idx, val };
+}
+
+/** A buffer's bytes as they were (a sparse one filled out). */
+function unpack(all, start, B) {
+  const [off, len, base, n, w] = B;
+  if (base === undefined) return all.subarray(start + off, start + off + len);
+  const out = new ArrayBuffer(len);
+  const T = w === 4 ? Uint32Array : w === 2 ? Uint16Array : Uint8Array;
+  const W = new T(out).fill(base);
+  // (the indices and values: copied out first, the stored bytes need not be aligned for them)
+  const raw = all.slice(start + off, start + off + n * 4 + n * w).buffer;
+  const idx = new Uint32Array(raw, 0, n);
+  const val = new T(raw, n * 4, n);
+  for (let k = 0; k < n; k++) W[idx[k]] = val[k];
+  return new Uint8Array(out);
 }
 
 /** The JSON part and where the buffers start. */
@@ -341,7 +389,12 @@ export function restoreGraph(bytes, freshRoot, { opaque = null, classes = null }
   const used = new Set();
   const unknown = new Set();
   const bufCopies = new Map(); // buffer id → a new ArrayBuffer (for typed arrays made new)
-  const savedBuf = (b) => all.subarray(start + buffers[b][0], start + buffers[b][0] + buffers[b][1]);
+  const unpacked = new Map();
+  const savedBuf = (b) => {
+    let x = unpacked.get(b);
+    if (!x) unpacked.set(b, (x = unpack(all, start, buffers[b])));
+    return x;
+  };
   const newBuf = (b) => {
     let x = bufCopies.get(b);
     if (!x) bufCopies.set(b, (x = savedBuf(b).slice().buffer));
@@ -490,7 +543,7 @@ export function restoreGraph(bytes, freshRoot, { opaque = null, classes = null }
           const B = buffers[n[2]];
           const bytesPer = n[1] === 'DataView' ? 1 : TYPED[n[1]].BYTES_PER_ELEMENT;
           const len = n[1] === 'DataView' ? n[4] : n[4] * bytesPer;
-          const src = all.subarray(start + B[0] + n[3], start + B[0] + n[3] + len);
+          const src = savedBuf(n[2]).subarray(n[3], n[3] + len);
           new Uint8Array(t.buffer, t.byteOffset, len).set(src);
         }
         break;

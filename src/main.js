@@ -1509,8 +1509,12 @@ const saves = {
       time: sim.world.time,
       savedAt: Date.now(),
     };
+    const T = [performance.now()];
     const bytes = await saveSnapshot(gameRoot(), { ...meta, scene: sceneJSON() }, { opaque: opaqueSet() });
+    T.push(performance.now());
     await (await saveStore).put(id, { ...meta, size: bytes.length }, bytes);
+    T.push(performance.now());
+    saves.lastSave = { snapshotMs: Math.round(T[1] - T[0]), storeMs: Math.round(T[2] - T[1]), bytes: bytes.length }; // (what it took)
     return meta;
   },
   async load(id) {
@@ -1600,7 +1604,7 @@ window.addEventListener('keydown', (e) => {
     profiler.toggle();
   }
 });
-window.fireSaves = { saves, quickSave, quickLoad, profiler, loading, subtitles };
+window.fireSaves = { saves, quickSave, quickLoad, profiler, loading, subtitles, gameRoot, opaqueSet };
 
 function startWalk() {
   inspected = -1;

@@ -12,7 +12,11 @@ const nextFrame = () =>
   new Promise((ok) => {
     if (typeof requestAnimationFrame === 'undefined') return setTimeout(ok, 0);
     // (two frames: the first draws what was set before it)
-    requestAnimationFrame(() => requestAnimationFrame(ok));
+    // (and a timer too: a hidden tab gets no frames)
+    let done = false;
+    const go = () => !done && ((done = true), ok());
+    requestAnimationFrame(() => requestAnimationFrame(go));
+    setTimeout(go, 100);
   });
 
 export class LoadingScreen {
@@ -53,10 +57,13 @@ export class LoadingScreen {
     const total = steps.reduce((s, x) => s + (x[2] ?? 1), 0) || 1;
     let done = 0, out;
     try {
+      this.times = []; // (each step's ms: what a load took)
       for (const [label, fn, w = 1] of steps) {
         this.progress(done / total, label);
         await nextFrame();
+        const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
         out = await fn();
+        if (t0) this.times.push([label, Math.round(performance.now() - t0)]);
         done += w;
       }
       this.progress(1, t('load.done'));
