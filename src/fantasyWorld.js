@@ -59,7 +59,7 @@ export function foggyForestObjects() {
       [3, 3], [6, 4.5], [9, 3.2], [12, 4], [4.5, 7.5], [8, 8], [11.5, 8.5], [13.5, 6.5],
     ].map(([x, z], k) => ({ type: 'tree', params: { species: 'pine', height: 5 + (k % 3), crownRadius: 1.2, foliageMoisture: 0.7, seed: k + 1 }, x, z })),
     { type: 'woodPile', params: { arrangement: 'teepee', logs: 6, logLength: 1, logRadius: 0.07, stones: false }, x: 5, z: 6, ignite: true },
-    // its floor (PLAN3 Y): a fallen pine and stumps, mushrooms in the needles and on the dead wood,
+    // its floor (PLAN3 BN): a fallen pine and stumps, mushrooms in the needles and on the dead wood,
     // tufts of grass where it opens up, webs in the pines' dead lower branches, beaded in the fog
     { type: 'deadWood', params: { kind: 'log', length: 3.2, radius: 0.16, decay: 0.8, seed: 3 }, x: 10.5, z: 6.2, y: 'auto', rotation: 25 },
     { type: 'deadWood', params: { kind: 'stump', length: 0.45, radius: 0.2, decay: 0.7, seed: 4 }, x: 3.2, z: 9.2, y: 'auto' },
@@ -356,7 +356,7 @@ function siegePlace() {
  * humid, often rainy river (kapok giants over figs, palms and tree ferns), broadleaf woods above it,
  * conifers higher up, larch, dwarf pine and juniper at the tree line, alpine meadow (flowers,
  * stones) over it, bare rock and snow on the peaks in their own cold (models/vegetation.js). On
- * the floor of the woods (PLAN3 Y, sim/groundCover.js): dead wood with mushrooms on it and by it,
+ * the floor of the woods (PLAN3 BN, sim/groundCover.js): dead wood with mushrooms on it and by it,
  * fly agarics and porcini under the conifers, chanterelles under the broadleaves, wildflowers in
  * the clearings, grass tufts in the open and up on the meadow; webs in the lower branches.
  */

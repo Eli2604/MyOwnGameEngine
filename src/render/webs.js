@@ -3,7 +3,7 @@ import { webBasis, stepWebSway } from '../sim/webs.js';
 import { spiderGeometry } from './groundCoverMeshes.js';
 
 /**
- * Spider webs (sim/webs.js) drawn close up (PLAN3 Y): silk threads, brighter where the light
+ * Spider webs (sim/webs.js) drawn close up (PLAN3 BN): silk threads, brighter where the light
  * catches them, and when the air is damp, drops of dew strung along the capture spiral like
  * beads, glinting in a low sun; a garden spider sits at the hub of some.
  *
