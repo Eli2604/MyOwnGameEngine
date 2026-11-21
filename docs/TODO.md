@@ -98,7 +98,13 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   bolts are drawn but strike nothing. Wreck Point is a separate islet: from its beach the isle
   is only its distant stand-in, and nothing takes you off it yet. Your walk-through figure is the
   walk's own, not the film's townsman.
-- Weather zones change rain, fog, wind and temperature; the air grid itself keeps the world's
+- Hail ([PLAN3 phase BO](plans/PLAN3.md#phase-bo--hail),
+  [weather-sky-water.md](engine/weather-sky-water.md#hail-simhailjs-plan3-bo)): it falls straight down
+  onto the tops of things (the wind does not drive it onto walls and windows); the cars' dents are
+  data (`c.dents`), not drawn into the body; broken tiles fall as voxels (no tile shards); the AI's
+  roof search is a straight scan (it may pick a roof behind a wall it cannot reach); a man under a
+  crown counts as out in the open; not yet seen or heard in a browser (the machine was overloaded).
+- Weather zones change rain, hail, fog, wind and temperature; the air grid itself keeps the world's
   wind (a zone's wind acts on trees and litter only).
 - A guard team answers an alarm by its commander's careful investigation (slow); there is no
   "all men run to the alarm" mode.

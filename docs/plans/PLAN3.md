@@ -1215,9 +1215,39 @@ the kraken's).
   models (sim/tankGun.js); soldiers do not yet aim a ricochet round cover on purpose; the sounds
   not heard in a browser; recorded samples.
 
+## Phase BO — hail
+
+**Status: Done (node); the browser not tried at length (the machine overloaded).** The request:
+*"To the weather: hail which is similar to rain, and when large balls is more like bullets that
+demolish stuff."*
+
+- **The weather**: `hail` (mm/h) and `hailSize` (mm) next to the rain, in both weather panels,
+  the presets, the weather zones and the address (`&hail=`, `&hailsize=`); a storm's sky.
+- **The stones** by the ballistics of ice (sim/ballistics.js `hailstone`, `hailStrike`): terminal
+  velocity and energy by size, a threshold per stuff: glass, tiles, a car's skin, thin wood,
+  leaves and crops suffer; masonry does not.
+- **Statistical** (sim/hail.js): the stones of each 0.25 s drawn from the flux and thrown at random
+  columns (at most 400, weighted above that); cars (dents, windscreens), people (struck; run for
+  a roof over 20 mm: ai/enemies.js), animals (a crow knocked down), you.
+- **It lies and melts**: in the snow field as dense pellets, by its heat balance.
+- **Drawn** (render/hail.js): stones round the eye bouncing and rolling; what they broke through
+  render/impactFx.js. **Heard**: a drumming by surface (metal, tiles, glass, wood, turf, leaves),
+  the breaking panes and tiles.
+- **`?scenario=hailstorm`** (models/greenhouse.js, models/tiledShed.js) and its showcase card.
+- **Cost** (node, shared machine): 2–6 ms a 0.25 s tick on the yard; ~0.1 ms with pellets; the
+  stones drawn 0.3 ms a frame.
+- test/hail.test.js (six tests: the stones and the stuffs; small hail lies and melts; large hail
+  breaks the glass and dents the car, not the concrete; people take cover and come out again; no
+  NaN; the cost).
+- Described in [weather-sky-water.md](../engine/weather-sky-water.md#hail-simhailjs-plan3-bo).
+- What's left ([docs/TODO.md](../TODO.md)): hail falls straight down onto the tops of things (the
+  wind does not drive it onto walls and windows); the cars' dents are data (not drawn into the
+  body's mesh); broken tiles fall as voxels (no tile shards); the AI's roof search is a straight
+  scan (a roof behind a wall it cannot reach may be chosen); not seen or heard in a browser.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds) → BO (hail, on BN's ballistics). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

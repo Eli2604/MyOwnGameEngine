@@ -84,6 +84,60 @@ snap frozen over, 10 cm: it bears you), a veranda on the shore (models/veranda.j
 table with a book and a candle (models/sideTable.js); in the carrier scene it has a cold snap
 of its own (the zone's weather).
 
+## Hail (sim/hail.js; PLAN3 BO)
+
+The weather's **`hail`** (mm/h of water falling as ice, next to `rain`) and **`hailSize`** (the
+stones' diameter in mm: 5 a pea, 25 a grape, 45–50 a golf ball, 65 a tennis ball, 100 a
+grapefruit); a weather zone can have its own of both (models/weatherZone.js). Hail turns the
+sky's clouds to a storm's (sim/clouds.js 'auto') and darkens the sun. Weather › Presets: *Hail
+shower* (8 mm), *Hailstorm* (golf balls), *Stop the hail*; `&hail=20&hailsize=50` in the address.
+
+- **The stones** (sim/ballistics.js `hailstone`): ice (900 kg/m³) falling at its terminal velocity
+  v = √(4 g D ρ_ice / (3 C_d ρ_air)): 9 m/s for 5 mm (0.002 J), 20 m/s for 25 mm (1.5 J), 27–29
+  m/s for a golf ball (16–24 J), 33 m/s for a tennis ball (69 J), 40 m/s for 10 cm (385 J).
+- **What a stone does** (`hailStrike`, by the ballistic classes): a blunt projectile, so below a
+  stuff's threshold it only bounces (its share of speed by the class's `keep`; turf and soil take
+  it with a thud), above it: glass breaks (~5 J: a golf ball breaks a pane, a grape-sized stone
+  does not), roof tiles and slates crack (~10 J), plaster and ceiling board, a car's skin dents
+  (~8 J), thin wood splits by what is over ~12 J (its voxel's crack builds: ~600 J a plank),
+  leaves, needles, twigs and the blades of grass and crops are shredded (from ~0.3 J); brick,
+  concrete and stone are not hurt by any hail (it bursts into ice on them).
+- **Statistical, not a body per stone**: every 0.25 s the stones falling on the place in that
+  time are drawn (Poisson: rate / the stone's mass × the area); those that can hurt something
+  (over 0.3 J) are thrown at random columns, at most 400 a tick (above that each stands for that
+  many: its chance raised to the power, its crack multiplied). Each falls down its column to the
+  first thing in its way: a crown (a leaf voxel stripped; half go on through), a pane, a tile, a
+  plank, a car, the ground. Pellets too small to hurt are only counted for what lies.
+- **It lies and melts**: its mass goes into the snow field (sim/snow.js) as a layer of ice pellets
+  at 650 kg/m³, white on the ground and the roofs, and melts by the snow's own heat balance (the
+  air, the sun on its greyer white, the ground under it): a few millimetres at 18 °C under a
+  watery sun are gone within the hour; at 3 °C they stay.
+- **Cars** (parked: their voxels; on the move: their footprint): dents (`c.hailDents`, `c.dents`
+  in the car's frame), the windscreen crazed by a stone over ~20 J and shattered over ~120 J
+  (sim/crashGlass.js `hailOnWindscreen`: the crash's own 'burst' and 'shattered' panes).
+- **People** under the open sky (no solid roof within 12 m over their heads; a crown is no roof)
+  are struck on the head and shoulders (~0.15 m²; a quarter of the stone's energy as harm, less
+  with a helmet); with stones of 20 mm and over they run for the nearest place under a roof
+  (well under it, not at the eaves: e.hailShelter, the AI's flee, ai/enemies.js) and stay there
+  while it falls; you are struck too ('Hailstones – head!': WEAPONS.hail × the stone's energy).
+- **Animals**: struck by their back's area (a crow ~0.03 m², a tiger ~0.7): a golf ball kills a
+  crow or a rabbit in a few strikes (a bird in the air falls), a tiger hardly notices.
+- **Drawn** (render/hail.js): white stones round the eye (14 m), as many as fall there (up to
+  1,500, one draw call), drawn out a little by their speed, bouncing off what is at the top of
+  their column (a third of their speed off a hard face, little off turf, none off leaves),
+  skittering, rolling to a stop and into the white layer. What a stone broke or burst: the impact
+  effects (render/impactFx.js: ice shards, the tile's chips and dust, glass, splinters).
+- **Heard** (audio/sound.js `updateHail`, audio/physics.js `hailKnock`): the stones within ~7 m,
+  each a knock of what it strikes there: sheet metal pings and drums, tiles click, glass tinks,
+  wood knocks, turf thuds, leaves rustle (louder and lower the bigger the stone); under a roof
+  it is the roof drumming. A pane or a tile breaking is the strike's own sound.
+- **Cost** (node, on a machine shared by a dozen agents): 2–6 ms a tick (0.25 s) on the hailstorm
+  yard (most of it the people's search for a roof every 4 s), ~10–25 ms a simulated second;
+  pellets (no stones thrown) ~0.1 ms a tick; ~1,000 stones drawn round the eye 0.3 ms a frame.
+  The snow field it lies in is laid out again at most every 2 s while the hail strips the crowns.
+- `?scenario=hailstorm` (cars, a greenhouse, a tiled shed, trees, three men, crows and rabbits,
+  a concrete wall that does not care); test/hail.test.js.
+
 ## Trees, lightning, lava, breath and light
 
 **Trees and grass in the wind; detail by distance** (render/trees.js): the trees sway with
