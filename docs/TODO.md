@@ -6,21 +6,15 @@ shortfalls of what was built, and the open topics. What the engine does support 
 
 ## Open plan items
 
-From [PLAN2](plans/PLAN2.md) (phases A–I, K and L are built):
-
-- **J — the harbour, alive**: the container terminal stands in the Port city (src/portCity.js,
-  models/port.js); its cranes lifting containers and its straddle carriers driving are still to do.
-  [PLAN2 phase J](plans/PLAN2.md#phase-j--the-harbour)
+From [PLAN2](plans/PLAN2.md) all phases are built (J's harbour at work: its moving equipment is
+not voxels, the hull does not sail, the gate and the rail spur are not served:
+[PLAN2 phase J](plans/PLAN2.md#phase-j--the-harbour)).
 
 From [PLAN3](plans/PLAN3.md):
 
 - **Z — the other animals**: deer, boar, fox, horse, cattle, sheep (cats, squirrels, rabbits, mice,
   snakes and birds are done). [PLAN3 phase Z](plans/PLAN3.md#phase-z--birds-and-other-animals)
 
-- **AH — the Port city, what is left**: the gantry cranes and straddle carriers stand still (see J
-  above); the residents do not ride the buses (src/city/traffic.js runs them round their stops
-  empty).
-  [PLAN3 phase AH](plans/PLAN3.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
 - **BK — voyages, what is left**: the boats have no voxels of their own (they do not burn; shots
   hole them by their hull's shape); one tavern (the village's) and two camp sites in the Fantasy
   world, no restaurant or second village; the crew step in and out of the boat by a short scripted
@@ -37,10 +31,8 @@ From [PLAN3](plans/PLAN3.md):
   track the SUV reaches the wall at ~10 m/s, not the 16 m/s its ram waypoint asks for (the crash and
   the ejection are tuned to what it does reach).
   [PLAN3 phase AI](plans/PLAN3.md#phase-ai--crashes-and-the-seated-driver)
-- **AJ — police and riots, what is left**: the shops' shutters are marked (`unit.shut`) but not
-  drawn; no riot gear for the player (a shield, a helmet); a car thief is hidden while he drives the
-  stolen car off; the crowd's agents (src/city/crowd.js) walk straight to their goals without
-  pathfinding (through what is in the way).
+- **AJ — police and riots, what is left**: the crowd's agents (src/city/crowd.js) go round the
+  buildings but not round each other or the parked cars; a stolen car is not chased on the road.
   [PLAN3 phase AJ](plans/PLAN3.md#phase-aj--the-citys-police-crime-and-riots)
 - **AV — the AAA look on the other scenes** (phase AU built it and tuned it on the Fantasy
   world's village; the great forest and the city done): the materials, their mapping and
@@ -100,9 +92,7 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   walk's own, not the film's townsman.
 - Weather zones change rain, fog, wind and temperature; the air grid itself keeps the world's
   wind (a zone's wind acts on trees and litter only).
-- A guard team answers an alarm by its commander's careful investigation (slow); there is no
-  "all men run to the alarm" mode.
-- The flood light pool lights only the 6 lamps nearest the eye with real spot lights.
+
 - Tank AI driving (an AI crew driving the tank) is not done; tanks fire by themselves only at a
   fixed target (`fireEvery`).
 - Models from real 3D files (PLAN2 L): no online source yet (Poly Haven, Sketchfab need an account or

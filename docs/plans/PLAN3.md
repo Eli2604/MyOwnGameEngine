@@ -413,10 +413,13 @@ its buildings as shells in the city's place, each one's inside a place of its ow
 furnished floor by floor); src/city/life.js, streets.js, indoor.js, traffic.js, render/cityLife.js (the
 residents' days and nights by the world's clock, fleeing danger and calling the services, the traffic
 by lanes, lights and give-ways, the near ones people and cars of the world). test/portCity.test.js,
-test/cityBuildings.test.js, test/cityLife.test.js. Open: the cranes and the straddle carriers do not
-move (PLAN2 J's "cranes lifting, carriers driving"); nobody rides the buses; the residents do not yet
-use the seats and beds src/city/furnish.js lays out (their spots come from the rooms' rectangles).
-Listed in [docs/TODO.md](../TODO.md#open-plan-items). Built by three domain agents (the user's request
+test/cityBuildings.test.js, test/cityLife.test.js. Then (branch cityLive): the harbour at work
+(src/harbour/terminal.js, render/terminal.js: the gantry cranes discharging and loading the ship at
+her berth by a scheduler of calls, the straddle carriers between the apron and the yard;
+test/portTerminal.test.js: PLAN2 J) and the residents riding the buses (src/city/life.js `byBus`:
+waiting at the stop, aboard, off by where they go; test/cityLife.test.js). (The seats and beds:
+the residents sit and sleep on the furniture's bodies where they are, life.js `onFurniture`.)
+Built by three domain agents (the user's request
 of 2026-11-18: "a whole city next to the dockyards, with a highway linking both… every building,
 apartment with levels, furniture, stairs, doors, windows, bookshelves… and people really live in it,
 have day and night chores and traffic").
@@ -478,9 +481,13 @@ straight to their goals; the nearest 24 within 70 m people of the world), src/ci
 operator/rig.js (the police, riot police and rioter outfits), render/cityLife.js (the livery, light
 bars, the vans), src/story/examples.js riotStory, src/story/runner.js (the `riot` action), story.js
 (the city's events), main.js (`?mode=story`, `?riot=`). test/cityPolice.test.js, test/riots.test.js.
-Open: the shops' shutters are not drawn; no riot gear for the player; car thieves hidden while they
-drive off; the crowd's agents walk straight, without pathfinding. Listed in
-[docs/TODO.md](../TODO.md#open-plan-items).
+Then (branch cityLive): the shops' roller shutters drawn, coming down, forced, up again (riot.js
+`shutShop`, render/cityLife.js); riot gear for the player (a shield and a helmet from a riot van or
+the station: riot.js `riotKitNear`, `riotGearHit`, walk/walk.js); a car thief seen at the wheel of
+the stolen car (police.js `thiefAtWheel`, traffic.js `setDriver`); the crowd's agents round the
+buildings in their way (crowd.js `pathFor`). test/riots.test.js, test/cityPolice.test.js,
+test/crowdPaths.test.js. Not done: the agents do not avoid each other or the parked cars; a stolen
+car is not chased by the police on the road.
 
 - **Police**: patrols, crime, calls, dispatch, the officers' work on the scene, the chase, the
   arrest, the report; the player's shots, a car taken, a door broken, a blow reported.

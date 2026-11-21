@@ -91,8 +91,8 @@ zones, new human acts, the catapult, the military vehicles) are described by the
   ([PLAN2](docs/plans/PLAN2.md) J–L); the valley forest, vegetation in the terrain editor and
   people among the plants ([PLAN3](docs/plans/PLAN3.md) M–O); and the steps
   [PLAN1](docs/plans/PLAN1.md) left for later;
-- the known shortfalls of what is built (weather zones and the air grid's wind, alarms, flood
-  lights, the tank's AI driving);
+- the known shortfalls of what is built (weather zones and the air grid's wind,
+  the tank's AI driving);
 - the open topics (scale and rendering, animation, audio, AI and tools, the game layer) and the
   tests that fail now and then.
 

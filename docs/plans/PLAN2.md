@@ -79,7 +79,10 @@ each phase end.
 
 ## Phase F — editor objects: lights, alarms, gravity
 
-**Status: Done.** Shortfalls: a guard team answers an alarm only by its commander's careful investigation; only the 6 flood lights nearest the eye are real spot lights ([docs/TODO.md](../TODO.md#known-shortfalls)).
+**Status: Done.** An alarm's `response`: `careful` (its guard team's commander sends two men to
+look) or `rush` (all the team's men run to it and search round it; sim/alarms.js, ai/squad.js;
+test/alarms.test.js). The 6 flood lights nearest the eye are real spot lights; the other lit ones a
+cheap stand-in, a soft pool of light where each beam falls (render/lamps.js; test/lampPool.test.js).
 
 - **Directional lights** (spot / flood lights on poles and walls: angle, range, colour, on/off,
   a switch): they light the scene and the agents' sight (the dark-sight rule).
@@ -128,12 +131,16 @@ each phase end.
 
 ## Phase J — the harbour
 
-**Status: Built in part.** The container terminal stands in the Port city world (PLAN3 phase AH:
+**Status: Done.** The container terminal in the Port city world (PLAN3 phase AH:
 `?scenario=portCity&deploy=harbour`): src/portCity.js (the place), models/port.js (the quay, the
 ship-to-shore gantry cranes, the moored container ship, the stacks in blocks, the straddle carriers,
-the reefer rack, the rail spur, the gate), models/portCoast.js (the coast it stands on); test/portCity.test.js.
-Open: the equipment moving (the cranes lifting containers, the carriers driving); it stands still.
-Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+the reefer rack, the rail spur, the gate), models/portCoast.js (the coast it stands on);
+src/harbour/terminal.js (at work: the ship's calls scheduled, the cranes discharging and loading
+her, the straddle carriers between the apron and the yard's stacks, with their machines' speeds and
+accelerations, the spreaders swinging, the lanes' locks; [world-and-places.md](../engine/world-and-places.md#the-container-terminal-at-work-srcharbourterminaljs-renderterminaljs)),
+render/terminal.js (all of it in seven instanced draws); test/portCity.test.js, test/portTerminal.test.js.
+Not done: the moving equipment is not voxels (walked through); the hull does not sail; the gate's
+lorries and the rail spur's train are not served; nobody on the quay.
 
 - An island with a **container terminal** after Antwerp's (Deurganckdok type): a long straight
   quay with ship-to-shore gantry cranes, a container yard of stacks in blocks with straddle
