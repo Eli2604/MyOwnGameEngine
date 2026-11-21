@@ -50,6 +50,7 @@ import { VoyageRenderer } from './voyages.js';
 import { CarRenderer } from './cars.js';
 import { CityLifeRenderer } from './cityLife.js';
 import { TrainsRenderer } from './trains.js';
+import { TerminalRenderer } from './terminal.js';
 import { GateRenderer } from './gates.js';
 import { EnemyRenderer } from './enemies.js';
 import { DragonRenderer } from './dragon.js';
@@ -217,6 +218,7 @@ export class View {
     this.cars = new CarRenderer(this.root); // cars on the move (sim/cars.js): wheels turning and steering
     this.cityLife = new CityLifeRenderer(this.root); // a city's residents far off, its traffic, its lights (src/city/life.js)
     this.trains = new TrainsRenderer(this.root); // the railway's trains running (src/rail/trains.js), the level crossing's lane cars
+    this.terminal = new TerminalRenderer(this.root); // a container terminal at work: cranes, straddle carriers, boxes (src/harbour/terminal.js)
     this.gates = new GateRenderer(this.root); // gate arms swinging (sim/gates.js)
     this.blood = new BloodRenderer(this.root); // blood, bullet holes, shots
     this._camLocal = new THREE.Vector3();
@@ -494,6 +496,7 @@ export class View {
     this.cars.setWorld(world);
     this.cityLife.setWorld(world);
     this.trains.setWorld(world);
+    this.terminal.setWorld(world);
     this.gates.setWorld(world);
     this.blood.setWorld(world);
     this.flames.setWorld(world);
@@ -1266,6 +1269,7 @@ export class View {
     this.cars.update(dt, this.camera);
     if (this.cityLife.world?.city) this.cityLife.update(dt, this.cameraLocal());
     this.trains.update(dt);
+    this.terminal.update();
     this.gates.update(dt);
     this.blood.update(this.time);
     this.ossuary.update(this.time, this.root.worldToLocal(this._camLocal.copy(this.camera.position)));

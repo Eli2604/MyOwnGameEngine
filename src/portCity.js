@@ -30,6 +30,8 @@ import { STATION, CROSSING } from './rail/plan.js';
  * that runs. A metre's voxel: big places, few cells (their cost: test/portCity.test.js).
  */
 const w = (o = {}) => ({ ...defaultWeather(), ...o });
+/** The yard's blocks the terminal works (BLOCKS indices: the front row's two stack blocks by the cranes). */
+export const WORKING_BLOCKS = [5, 6];
 export const PORT_GROUP = 'port';
 /** The ground's top in a place's frame, and the y a model stands on it with (numeric: h + y up). */
 const landTop = (P) => SEA_Y + LAND - P.origin[1];
@@ -50,10 +52,14 @@ function harbourPlace() {
     return { ...o, x: lx, z: lz, y: o.y ?? y };
   };
   const shipKeel = SEA_Y - 9 - P.origin[1]; // (draft 9 m)
-  const blocks = BLOCKS.map((B, k) => {
+  const SHIP = { length: 160, beam: 24, depth: 14, draft: 9 };
+  // (the blocks the terminal works: their boxes drawn by it, src/harbour/terminal.js; the rest voxels)
+  const working = new Set(WORKING_BLOCKS);
+  const blocks = BLOCKS.flatMap((B, k) => {
     const c = [(B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2];
-    if (B.kind === 'warehouse') return at(c[0], c[1], { type: 'terminalBuilding', params: { style: 'shed', width: B.x1 - B.x0, depth: B.z1 - B.z0, height: 9, color: '#9aa4ac' } });
-    return at(c[0], c[1], { type: 'containerBlock', params: { bays: 3, rows: 5, rowGap: 1.3, tiers: 3, fill: [0.75, 0.6, 0.85, 0.55, 0.7, 0.8, 0.65][k % 7], reefer: B.kind === 'reefer', seed: 11 + k } });
+    if (working.has(k)) return [];
+    if (B.kind === 'warehouse') return [at(c[0], c[1], { type: 'terminalBuilding', params: { style: 'shed', width: B.x1 - B.x0, depth: B.z1 - B.z0, height: 9, color: '#9aa4ac' } })];
+    return [at(c[0], c[1], { type: 'containerBlock', params: { bays: 3, rows: 5, rowGap: 1.3, tiers: 3, fill: [0.75, 0.6, 0.85, 0.55, 0.7, 0.8, 0.65][k % 7], reefer: B.kind === 'reefer', seed: 11 + k } })];
   });
   return {
     name: 'Harbour: the container terminal',
@@ -66,17 +72,25 @@ function harbourPlace() {
     // where you are put down: on the quay under the cranes, facing the ship
     deploy: { label: 'Deploy here: on the quay under the cranes' },
     walkStart: { p: [100, landTop(P) + 0.05, 91], yaw: -Math.PI / 2 },
+    // the terminal at work (src/harbour/terminal.js, drawn by render/terminal.js): the gantry cranes
+    // on their rails, the straddle carriers, the boxes on the ship's deck and in the working blocks
+    terminal: {
+      ground: landTop(P),
+      craneZ: 84.5,
+      cranes: [64, 104, 144].map((x) => ({ x })),
+      ship: { ...SHIP, x: 110, z: QUAY_Z + 2 + 12, keel: shipKeel },
+      blocks: WORKING_BLOCKS.map((k) => ({ ...BLOCKS[k], bays: 3, rows: 5, rowGap: 1.3, tiers: 3, fill: 0.45 })),
+      carriers: 6,
+      seed: 5,
+    },
     objects: [
       landOf(P),
-      // the ship alongside, the cranes over it (their spreaders at work at different heights)
-      at(110, QUAY_Z + 2 + 12, { type: 'containerShip', params: { length: 160, beam: 24, depth: 14, draft: 9, quayHeight: landTop(P) - shipKeel, seed: 5 }, y: shipKeel - P.h }),
-      ...[[64, 0.25, 18], [104, 0.7, 26], [144, 0.95, 12]].map(([x, lift, trolley], k) => at(x, 84.5, { type: 'stsCrane', params: { lift, trolley, liftFloor: 6, load: k !== 2, seed: 3 + k } })),
+      // the ship alongside (her boxes on deck: the terminal's), the cranes over it (the terminal's)
+      at(110, QUAY_Z + 2 + 12, { type: 'containerShip', params: { ...SHIP, tiers: 0, quayHeight: landTop(P) - shipKeel, seed: 5 }, y: shipKeel - P.h }),
       // the yard: its blocks, the reefers, the freight station's shed
       ...blocks,
-      // straddle carriers: in the yard's middle lane and on the apron, between the cranes' legs
-      ...[[30, 39, true], [120, 39, false], [168, 39, true], [84, 80, true], [124, 88, false], [40, 78, true]].map(([x, z, load], k) => at(x, z, { type: 'straddleCarrier', params: { load, lift: load ? 0.35 : 0.8, seed: 21 + k } })),
-      // light masts between the blocks
-      ...[49, 93, 137].flatMap((x) => [at(x, 25.5, { type: 'lightMast', params: { height: 28 } }), at(x, 52.5, { type: 'lightMast', params: { height: 28 } })]),
+      // light masts between the blocks (the front row's at the gaps' west sides: the carriers go up the gaps)
+      ...[49, 93, 137].flatMap((x) => [at(x, 25.5, { type: 'lightMast', params: { height: 28 } }), at(x - 3.6, 52.5, { type: 'lightMast', params: { height: 28 } })]),
       // the rail spur: a train on the front track, wagons waiting on the other
       at(18, TRACKS[0], { type: 'railWagons', params: { wagons: 9, fill: 0.85, seed: 31 } }),
       at(60, TRACKS[1], { type: 'railWagons', params: { wagons: 6, loco: false, fill: 0.5, seed: 32 } }),

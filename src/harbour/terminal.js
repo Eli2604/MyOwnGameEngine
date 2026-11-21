@@ -1,0 +1,998 @@
+import { FT40, CH, CW, LINE_COLOURS, shipStowage } from '../models/port.js';
+
+/**
+ * The container terminal at work (PLAN2 J, PLAN3 AH: the Port city's harbour, src/portCity.js;
+ * no three.js). After a straddle-carrier terminal like Antwerp's: the ship-to-shore gantry cranes
+ * on the quay take the boxes out of the ship at its berth and set them down on the apron under
+ * their portals; the straddle carriers pick them up there and drive them into the yard's rows,
+ * where they set them down on a stack; for the export, the other way round.
+ *
+ *   attachTerminal(sim, def)   world.terminal from the place's `terminal` (src/portCity.js)
+ *   stepTerminal(sim, dt)      each step (sim/simulation.js), at real time (sub-steps of 0.1 s)
+ *
+ * The scheduler: a ship at the berth is a *call* (a vessel of a line: her name, her moves); each
+ * crane works the bays in its reach, its share of the call's discharge first (the highest stack of
+ * its bays first), then its share of the load (the lowest stack first); the call done, she sails
+ * and, after a pause, the next vessel is alongside (the hull stays: the place's voxels; only the
+ * boxes on her deck are the terminal's, drawn by render/terminal.js). A dispatcher hands the jobs
+ * to the carriers: a box set down under a crane to the nearest free carrier, with a stack in the
+ * yard reserved for it; a crane waiting for an export box, a carrier sent to a stack to fetch one.
+ * The idle carriers queue in two lanes at the east end of the apron, the first in the first out.
+ *
+ * Their motion, as the machines move (no teleporting, no instant speeds):
+ *  - a crane: its gantry along its rails (0.75 m/s), the trolley along the boom (3 m/s), the hoist
+ *    (1.2 m/s with a box, 2.2 empty), each with its acceleration (trapezoidal profiles); the
+ *    spreader swings on its ropes as a damped pendulum driven by the trolley's acceleration, and
+ *    the driver waits for it to settle before he sets a box down; cranes keep 22 m apart (their
+ *    gantries interlocked); the spreader locks (4 s) and unlocks (3 s); it lowers a box onto the
+ *    apron only when no carrier is under it.
+ *  - a carrier: along its route at up to 6 m/s with a box (7.5 empty), accelerating at 0.5 m/s²,
+ *    braking at 1.1, slowing for its turns (a lateral 1.2 m/s² on arcs of up to 5 m), stopping for
+ *    the carrier in front, for a crane's spreader low over the lane, at the end; its hoist at
+ *    0.45 m/s while it drives (a box carried over the stacks of the rows, 3 high, it lifts before
+ *    it goes into a row). One-way lanes: east along the apron under the cranes (z 82), west along
+ *    the yard's front (z 66.5), the rows westwards; the gaps between the blocks two-way, taken by
+ *    one direction at a time (a lock on each).
+ */
+export const TERMINAL = {
+  crane: { gauge: 26, span: 16, height: 30, outreach: 36, backreach: 12, clear: 22, travel: 19, gantry: { v: 0.75, a: 0.15 }, trolley: { v: 3, a: 0.5 }, hoist: { vLoad: 1.2, vEmpty: 2.2, a: 0.6 }, lock: 4, unlock: 3, maxTiers: 4 },
+  carrier: { n: 6, vLoad: 6, vEmpty: 7.5, a: 0.5, b: 1.1, bMax: 2.5, aLat: 1.2, rMax: 5, hoist: 0.45, lock: 3, unlock: 2.5, half: 5.2, halfW: 2.55, gap: 1.4, height: 14, bTop: 10 },
+  lanes: { T: 82, B: 66.5, Q: 90, xW: 36, xE: 184, xFar: 230, xFar2: 236, park: [224, 212, 200], entry: 186 },
+  call: { pause: 90, perBay: 3 },
+};
+const C = TERMINAL.crane, K = TERMINAL.carrier, LN = TERMINAL.lanes;
+const hyp = Math.hypot;
+const VESSELS = [['Maersk Antwerp', 'Maersk'], ['MSC Scheldt', 'MSC'], ['CMA CGM Brabo', 'CMA CGM'], ['Hapag Doel', 'Hapag-Lloyd'], ['ONE Kallo', 'ONE'], ['Evergreen Lillo', 'Evergreen']];
+
+function rng(seed) {
+  let s = (seed >>> 0) || 1;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ------------------------------------------------------------------ the layout */
+
+/** The terminal's layout from its place's def: the ship's stowage, the cranes, the yard's working blocks, the lanes. */
+export function terminalLayout(def) {
+  const G = def.ground;
+  const sp = def.ship;
+  const S = shipStowage(sp);
+  const ship = {
+    x: sp.x, z: sp.z, keel: sp.keel, floor: sp.keel + S.floor,
+    bays: S.bays.map((b) => sp.x + b + FT40 / 2), rows: S.rows.map((r) => sp.z + r + CW / 2),
+  };
+  const blocks = def.blocks.map((B, k) => {
+    const bays = B.bays ?? 3, rows = B.rows ?? 5, tiers = B.tiers ?? 3;
+    const pitchX = FT40 + (B.bayGap ?? 0.4), pitchZ = CW + (B.rowGap ?? 1.3);
+    const cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2;
+    const X0 = -(bays * pitchX - (B.bayGap ?? 0.4)) / 2, Z0 = -(rows * pitchZ - (B.rowGap ?? 1.3)) / 2;
+    return {
+      k, x0: B.x0, x1: B.x1, z0: B.z0, z1: B.z1, tiers, fill: B.fill ?? 0.45,
+      bayX: Array.from({ length: bays }, (_, i) => cx + X0 + i * pitchX + FT40 / 2),
+      rowZ: Array.from({ length: rows }, (_, r) => cz + Z0 + r * pitchZ + CW / 2),
+      gapE: B.x1 + 3.5, gapW: B.x0 - 3.5,
+    };
+  });
+  // the gaps between the blocks: two-way, locked by direction
+  const gx = [...new Set(blocks.flatMap((b) => [b.gapE, b.gapW]))];
+  const zTop = Math.min(...blocks.map((b) => b.z0)) - 2;
+  // (each gap with its mouth on the yard's front lane: up it, down it, or along the lane past it)
+  const zones = gx.map((x) => ({ id: `gap${x}`, x0: x - 3.5, x1: x + 3.5, z0: zTop, z1: LN.B + K.halfW + 0.5, dir: 0, in: new Set(), waitT: new Map() }));
+  // the merges: the apron's lane's way down onto the yard's lane; the queues' ways out onto it (one at a time)
+  zones.push({ id: 'mergeE', x0: LN.xE - 4, x1: LN.xE + 4, z0: LN.B - 5, z1: LN.B + 8, excl: true, dir: 0, in: new Set(), waitT: new Map() });
+  zones.push({ id: 'mergeQ', x0: LN.xFar - 5, x1: LN.xFar2 + 5, z0: LN.B - 5, z1: LN.T + 4, excl: true, dir: 0, in: new Set(), waitT: new Map() });
+  // the cranes: their bays (each crane the bays nearest its start), their homes (a bay of theirs, clear of the others)
+  const cranes = def.cranes.map((cr) => ({ x0: cr.x }));
+  const nb = ship.bays.length, nc = cranes.length;
+  cranes.forEach((cr, i) => {
+    const a = Math.round((i * nb) / nc), b = Math.round(((i + 1) * nb) / nc);
+    cr.bays = Array.from({ length: b - a }, (_, j) => a + j);
+    cr.home = ship.bays[i === 0 ? cr.bays[0] : i === nc - 1 ? cr.bays.at(-1) : cr.bays[Math.floor(cr.bays.length / 2)]];
+  });
+  return { G, ship, blocks, zones, cranes, craneZ: def.craneZ, waterRail: def.craneZ + C.gauge / 2, landRail: def.craneZ - C.gauge / 2 };
+}
+
+/* ------------------------------------------------------------------ attach */
+
+export function attachTerminal(sim, def) {
+  const L = terminalLayout(def);
+  const R = rng(def.seed ?? 5);
+  const T = {
+    def, L, R, t: 0, boxes: [], cranes: [], carriers: [], slots: [], ship: [], yard: [], call: null, calls: 0, nextCall: 0,
+    stats: { discharged: 0, loaded: 0, yardIn: 0, yardOut: 0, carrierM: 0, waits: 0 }, log: [], events: [],
+  };
+  const box = () => {
+    const b = { id: T.boxes.length, color: LINE_COLOURS[Math.floor(R() * LINE_COLOURS.length) % LINE_COLOURS.length], x: 0, y: 0, z: 0, yaw: 0, at: null };
+    T.boxes.push(b);
+    return b;
+  };
+  // the ship's deck: her bays, rows and tiers (as loaded as the voxel ship drew them)
+  for (let i = 0; i < L.ship.bays.length; i++) {
+    T.ship.push([]);
+    for (let r = 0; r < L.ship.rows.length; r++) {
+      const h = Math.max(0, Math.min(C.maxTiers, Math.round(C.maxTiers * (def.shipFill ?? 0.7) + (R() - 0.5) * 2.5)));
+      const st = { bay: i, row: r, boxes: [], res: null };
+      for (let k = 0; k < h; k++) {
+        const b = box();
+        b.at = { k: 'ship', st };
+        st.boxes.push(b);
+      }
+      T.ship[i].push(st);
+    }
+  }
+  // the yard's working blocks
+  for (const B of L.blocks) {
+    const bl = [];
+    for (let i = 0; i < B.bayX.length; i++) {
+      bl.push([]);
+      for (let r = 0; r < B.rowZ.length; r++) {
+        const h = Math.max(0, Math.min(B.tiers, Math.round(B.tiers * B.fill + (R() - 0.5) * 2.2)));
+        const st = { block: B.k, bay: i, row: r, boxes: [], res: null };
+        for (let k = 0; k < h; k++) {
+          const b = box();
+          b.at = { k: 'yard', st };
+          st.boxes.push(b);
+        }
+        bl[i].push(st);
+      }
+    }
+    T.yard.push(bl);
+  }
+  for (const b of T.boxes) placeBox(T, b);
+  // the cranes: spreader up at travel height over the apron
+  L.cranes.forEach((cr, i) => {
+    T.cranes.push({ i, x: cr.x0, tz: LN.T, ys: L.G + C.travel, v: { x: 0, tz: 0, ys: 0 }, xGoal: cr.x0, bays: cr.bays, home: cr.home, box: null, ops: [], oi: 0, opT: 0, th: 0, om: 0, aT: 0, dis: 0, load: 0, want: null, st: null, log: [] });
+  });
+  // the carriers: in the queue lanes, their spreaders up
+  for (let i = 0; i < (def.carriers ?? K.n); i++) {
+    const lane = i % 2 ? 'Q' : 'T';
+    const idx = Math.floor(i / 2);
+    const c = { i, x: LN.park[idx], z: LN[lane], yaw: 0, ux: 1, uz: 0, v: 0, b: K.bTop - CH, bGoal: K.bTop - CH, box: null, route: null, ops: [], oi: 0, opT: 0, job: null, where: { k: 'park', lane, idx }, queued: lane, waitT: 0, odo: 0, log: [] };
+    T.carriers.push(c);
+  }
+  T.queue = { T: T.carriers.filter((c) => c.where.lane === 'T'), Q: T.carriers.filter((c) => c.where.lane === 'Q') };
+  T.pend = { T: 0, Q: 0 };
+  sim.world.terminal = T;
+  T.sim = sim;
+  startCall(T);
+  return T;
+}
+
+/* ------------------------------------------------------------------ where a box is drawn */
+
+function placeBox(T, b) {
+  const L = T.L, a = b.at;
+  b.yaw = 0;
+  if (a.k === 'ship') {
+    b.x = L.ship.bays[a.st.bay];
+    b.z = L.ship.rows[a.st.row];
+    b.y = L.ship.floor + a.st.boxes.indexOf(b) * CH;
+  } else if (a.k === 'yard') {
+    const B = L.blocks[a.st.block];
+    b.x = B.bayX[a.st.bay];
+    b.z = B.rowZ[a.st.row];
+    b.y = L.G + a.st.boxes.indexOf(b) * CH;
+  } else if (a.k === 'ground') {
+    b.x = a.slot.x;
+    b.z = a.slot.z;
+    b.y = L.G;
+  } else if (a.k === 'crane') {
+    const cr = a.cr;
+    b.x = cr.x;
+    b.z = cr.tz + swayOf(T, cr);
+    b.y = cr.ys - CH;
+  } else if (a.k === 'carrier') {
+    const c = a.c;
+    b.x = c.x;
+    b.z = c.z;
+    b.y = L.G + c.b;
+    b.yaw = c.yaw;
+  }
+}
+/** A crane's spreader's swing (m along the boom) from its pendulum. */
+export function swayOf(T, cr) {
+  return ropeLen(T, cr) * Math.sin(cr.th);
+}
+const ropeLen = (T, cr) => Math.max(1, T.L.G + C.height - 1 - (cr.ys + 0.6));
+
+/* ------------------------------------------------------------------ the calls */
+
+function startCall(T) {
+  const [name, line] = VESSELS[T.calls % VESSELS.length];
+  T.calls++;
+  T.call = { n: T.calls, name, line, t0: T.t, moves: 0 };
+  for (const cr of T.cranes) {
+    cr.dis = TERMINAL.call.perBay * cr.bays.length;
+    cr.load = TERMINAL.call.perBay * cr.bays.length;
+  }
+  ev(T, { type: 'vesselBerthed', name, line, call: T.calls });
+  log(T, `${name} (${line}) alongside: ${T.cranes.reduce((s, c) => s + c.dis, 0)} off, ${T.cranes.reduce((s, c) => s + c.load, 0)} on`);
+}
+function endCall(T) {
+  const C0 = T.call;
+  ev(T, { type: 'vesselSailed', name: C0.name, line: C0.line, call: C0.n, moves: C0.moves, minutes: (T.t - C0.t0) / 60 });
+  log(T, `${C0.name} sails: ${C0.moves} moves in ${((T.t - C0.t0) / 60).toFixed(1)} min`);
+  T.call = null;
+  T.nextCall = T.t + TERMINAL.call.pause;
+}
+function ev(T, e) {
+  const w = T.sim?.world;
+  const o = { time: w?.time ?? T.t, ...e, terminal: true };
+  T.events.push(o);
+  if (T.events.length > 200) T.events.splice(0, 50);
+  w?.events?.push(o);
+}
+function log(T, s) {
+  T.log.push(`${T.t.toFixed(0)} s ${s}`);
+  if (T.log.length > 150) T.log.splice(0, 50);
+}
+
+/* ------------------------------------------------------------------ motion: one axis */
+
+/** An axis of a machine towards `to` (trapezoidal: vmax, a); true when it is there and stopped. */
+function axis(o, k, to, vmax, a, dt) {
+  const d = to - o[k];
+  let v = o.v[k];
+  if (Math.abs(d) < 0.004 && Math.abs(v) < 0.04) {
+    o[k] = to;
+    o.v[k] = 0;
+    return true;
+  }
+  const want = Math.sign(d) * Math.min(vmax, Math.sqrt(2 * a * Math.abs(d)));
+  const dv = want - v;
+  v += Math.sign(dv) * Math.min(Math.abs(dv), a * 1.6 * dt);
+  let s = v * dt;
+  if (Math.sign(s) === Math.sign(d) && Math.abs(s) >= Math.abs(d)) {
+    s = d;
+    v = 0;
+  }
+  o[k] += s;
+  o.v[k] = v;
+  return false;
+}
+
+/* ------------------------------------------------------------------ the step */
+
+export function stepTerminal(sim, dt) {
+  const T = sim?.world?.terminal;
+  if (!T || !(dt > 0)) return;
+  const n = Math.max(1, Math.ceil(dt / 0.1 - 1e-9));
+  const h = dt / n;
+  const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+  for (let k = 0; k < n; k++) tick(T, h);
+  T.ms = (typeof performance !== 'undefined' ? performance.now() : 0) - t0;
+}
+
+function tick(T, dt) {
+  T.t += dt;
+  if (!T.call && T.t >= T.nextCall) startCall(T);
+  for (const cr of T.cranes) stepCrane(T, cr, dt);
+  dispatch(T);
+  compactQueues(T);
+  // (who is in whose way: worked out once for all the carriers)
+  const sees = T.carriers.map((c) => T.carriers.map((o) => o !== c && aheadOf(c, o)));
+  T.carriers.forEach((c, i) => stepCarrier(T, c, dt, sees, i));
+  for (const b of T.boxes) if (b.at.k === 'crane' || b.at.k === 'carrier') placeBox(T, b);
+  // the call done: every crane through its moves, nothing between the ship and the yard
+  if (T.call && T.cranes.every((cr) => !cr.dis && !cr.load && !cr.ops.length) && !T.slots.length && T.carriers.every((c) => !c.job)) endCall(T);
+}
+
+/* ------------------------------------------------------------------ the cranes */
+
+const run = (m, ops) => {
+  m.ops = ops;
+  m.oi = 0;
+  m.opT = 0;
+};
+const deckY = (T, st, h = st.boxes.length) => T.L.ship.floor + h * CH;
+
+function gantryOk(T, cr, x) {
+  return T.cranes.every((o) => o === cr || (Math.abs(o.x - x) >= C.clear && Math.abs(o.xGoal - x) >= C.clear));
+}
+/** No carrier under a crane's drop (within 8 m along the lane, in it). */
+function laneClear(T, x, but = null) {
+  return T.carriers.every((c) => c === but || Math.abs(c.z - LN.T) > 4 || Math.abs(c.x - x) > K.half + 3);
+}
+
+function stepCrane(T, cr, dt) {
+  // the spreader's swing: a pendulum on its ropes, driven by the trolley's acceleration, damped
+  const Lr = ropeLen(T, cr);
+  const g = 9.81;
+  const al = -(g / Lr) * Math.sin(cr.th) - (cr.aT / Lr) * Math.cos(cr.th) - 0.35 * cr.om;
+  cr.om += al * dt;
+  cr.th += cr.om * dt;
+  cr.aT = 0;
+  if (cr.oi >= cr.ops.length) {
+    cr.ops = [];
+    plan(T, cr);
+    if (!cr.ops.length) return;
+  }
+  const op = cr.ops[cr.oi];
+  cr.opT += dt;
+  if (doOp(T, cr, op, dt)) {
+    cr.oi++;
+    cr.opT = 0;
+  }
+}
+
+function doOp(T, cr, op, dt) {
+  switch (op.k) {
+    case 'ys':
+      return axis(cr, 'ys', op.to, cr.box ? C.hoist.vLoad : C.hoist.vEmpty, C.hoist.a, dt);
+    case 'tz': {
+      const v0 = cr.v.tz;
+      const done = axis(cr, 'tz', op.to, C.trolley.v, C.trolley.a, dt);
+      cr.aT = (cr.v.tz - v0) / dt;
+      return done;
+    }
+    case 'x':
+      if (!gantryOk(T, cr, op.to) && Math.abs(cr.x - op.to) > 0.01 && cr.xGoal !== op.to) return false;
+      cr.xGoal = op.to;
+      return axis(cr, 'x', op.to, C.gantry.v, C.gantry.a, dt);
+    case 'settle':
+      return (Math.abs(cr.th) < 0.006 && Math.abs(cr.om) < 0.01) || cr.opT > 8;
+    case 'until':
+      return op.f();
+    case 'pause':
+      return cr.opT >= op.s;
+    case 'do':
+      op.f();
+      return true;
+  }
+  return true;
+}
+
+/** The crane's next move (or none): discharge, then load, then home. */
+function plan(T, cr) {
+  const L = T.L, G = L.G, top = G + C.travel;
+  if (T.call && cr.dis > 0) {
+    // the highest stack of its bays (ties: the nearest), reachable without meeting another crane
+    let best = null, bs = -Infinity;
+    for (const i of cr.bays) {
+      if (!gantryOk(T, cr, L.ship.bays[i])) continue;
+      for (const st of T.ship[i]) {
+        if (!st.boxes.length || st.res) continue;
+        const sc = st.boxes.length * 100 - Math.abs(L.ship.bays[i] - cr.x) - (st.row % 2) * 0.1;
+        if (sc > bs) {
+          bs = sc;
+          best = st;
+        }
+      }
+    }
+    if (!best) {
+      if (!cr.bays.some((i) => T.ship[i].some((st) => st.boxes.length))) cr.dis = 0;
+      return;
+    }
+    best.res = cr;
+    const x = L.ship.bays[best.bay], z = L.ship.rows[best.row];
+    cr.st = best;
+    let slot = null;
+    run(cr, [
+      { k: 'ys', to: top },
+      { k: 'x', to: x },
+      { k: 'tz', to: z },
+      { k: 'settle' },
+      { k: 'ys', to: deckY(T, best) },
+      { k: 'pause', s: C.lock },
+      { k: 'do', f: () => {
+        const b = best.boxes.pop();
+        best.res = null;
+        b.at = { k: 'crane', cr };
+        cr.box = b;
+        T.stats.discharged++;
+      } },
+      { k: 'ys', to: top },
+      { k: 'tz', to: LN.T },
+      // (the apron under it free: no box of its own still waiting there, no carrier under it)
+      { k: 'until', f: () => !T.slots.some((s) => Math.abs(s.x - cr.x) < FT40 + 1) && laneClear(T, cr.x) },
+      { k: 'settle' },
+      { k: 'ys', to: G + CH },
+      { k: 'pause', s: C.unlock },
+      { k: 'do', f: () => {
+        const b = cr.box;
+        cr.box = null;
+        slot = { x: cr.x, z: LN.T, box: b, kind: 'import', crane: cr, carrier: null, t: T.t };
+        b.at = { k: 'ground', slot };
+        placeBox(T, b);
+        T.slots.push(slot);
+        cr.dis--;
+        T.call.moves++;
+      } },
+      { k: 'ys', to: top },
+    ]);
+    return;
+  }
+  if (T.call && cr.load > 0) {
+    // the lowest stack of its bays with room (ties: the nearest)
+    let best = null, bs = -Infinity;
+    for (const i of cr.bays) {
+      if (!gantryOk(T, cr, L.ship.bays[i])) continue;
+      for (const st of T.ship[i]) {
+        if (st.boxes.length >= C.maxTiers || st.res) continue;
+        const sc = -st.boxes.length * 100 - Math.abs(L.ship.bays[i] - cr.x);
+        if (sc > bs) {
+          bs = sc;
+          best = st;
+        }
+      }
+    }
+    if (!best) return;
+    best.res = cr;
+    const x = L.ship.bays[best.bay], z = L.ship.rows[best.row];
+    let slot = null;
+    // (an export box asked for at once: a carrier brings it to where the crane will be: dispatch)
+    cr.want = { x, t: T.t };
+    run(cr, [
+      { k: 'ys', to: top },
+      { k: 'x', to: x },
+      { k: 'tz', to: LN.T },
+      { k: 'until', f: () => (slot = T.slots.find((s) => s.kind === 'export' && s.crane === cr && !s.carrier)) && laneClear(T, cr.x) },
+      { k: 'settle' },
+      { k: 'ys', to: G + CH },
+      { k: 'pause', s: C.lock },
+      { k: 'do', f: () => {
+        T.slots.splice(T.slots.indexOf(slot), 1);
+        const b = slot.box;
+        b.at = { k: 'crane', cr };
+        cr.box = b;
+      } },
+      { k: 'ys', to: top },
+      { k: 'tz', to: z },
+      { k: 'settle' },
+      { k: 'ys', to: deckY(T, best, best.boxes.length + 1) },
+      { k: 'pause', s: C.unlock },
+      { k: 'do', f: () => {
+        const b = cr.box;
+        cr.box = null;
+        best.boxes.push(b);
+        best.res = null;
+        b.at = { k: 'ship', st: best };
+        placeBox(T, b);
+        cr.load--;
+        T.stats.loaded++;
+        T.call.moves++;
+      } },
+      { k: 'ys', to: top },
+    ]);
+    return;
+  }
+  // nothing to do: home (out of the others' way), the trolley back over the apron
+  if (Math.abs(cr.x - cr.home) > 0.01 && gantryOk(T, cr, cr.home)) run(cr, [{ k: 'ys', to: top }, { k: 'tz', to: LN.T - 6 }, { k: 'x', to: cr.home }]);
+}
+
+/* ------------------------------------------------------------------ the dispatcher */
+
+/** The carriers free for a job: stopped, without one; of those in the queue only the first in its lane. */
+function freeCarriers(T) {
+  const out = [];
+  for (const c of T.carriers) {
+    if (c.job || c.oi < c.ops.length) continue;
+    if (c.queued && T.queue[c.queued][0] !== c) continue;
+    out.push(c);
+  }
+  return out;
+}
+const nearest = (list, x, z) => list.reduce((a, c) => (!a || hyp(c.x - x, c.z - z) < hyp(a.x - x, a.z - z) ? c : a), null);
+
+function dispatch(T) {
+  let free = freeCarriers(T);
+  // the boxes set down under the cranes: to the yard
+  for (const s of T.slots) {
+    if (s.kind !== 'import' || s.carrier || !free.length) continue;
+    const dest = yardStack(T, 'in');
+    if (!dest) break;
+    const c = nearest(free, s.x, s.z);
+    free = free.filter((q) => q !== c);
+    dest.res = c;
+    s.carrier = c;
+    importJob(T, c, s, dest);
+  }
+  // the cranes waiting for an export box: one fetched from a stack
+  for (const cr of T.cranes) {
+    if (!cr.want || !free.length) continue;
+    const src = yardStack(T, 'out');
+    if (!src) continue;
+    const c = nearest(free, T.L.blocks[src.block].bayX[src.bay], T.L.blocks[src.block].rowZ[src.row]);
+    free = free.filter((q) => q !== c);
+    src.res = c;
+    const want = cr.want;
+    cr.want = null;
+    exportJob(T, c, src, cr, want.x);
+  }
+  // the rest: to the queue
+  for (const c of free) if (!c.queued) goPark(T, c);
+}
+
+/** A stack of the yard to put a box on ('in': the lowest with room) or take one from ('out': the highest). */
+function yardStack(T, way) {
+  let best = null, bs = -Infinity;
+  for (const bl of T.yard)
+    for (const bay of bl)
+      for (const st of bay) {
+        if (st.res) continue;
+        const B = T.L.blocks[st.block];
+        if (way === 'in' ? st.boxes.length >= B.tiers : !st.boxes.length) continue;
+        const sc = (way === 'in' ? -st.boxes.length : st.boxes.length) * 10 + T.R();
+        if (sc > bs) {
+          bs = sc;
+          best = st;
+        }
+      }
+  return best;
+}
+
+/* ------------------------------------------------------------------ the carriers' jobs */
+
+const rowClear = (T, st, loaded) => {
+  const B = T.L.blocks[st.block];
+  return loaded ? B.tiers * CH + 0.5 : B.tiers * CH + 0.4 - CH;
+};
+
+function leaveQueue(T, c) {
+  if (!c.queued) return;
+  const q = T.queue[c.queued];
+  const k = q.indexOf(c);
+  if (k >= 0) q.splice(k, 1);
+  c.queued = null;
+}
+/** The queues move up: each stopped carrier in a lane to its place in the line (forward: east). */
+function compactQueues(T) {
+  for (const lane of ['T', 'Q']) {
+    T.queue[lane].forEach((o, k) => {
+      if (o.job || o.oi < o.ops.length || o.where.k !== 'park' || o.where.idx === k) return;
+      run(o, [{ k: 'drive', to: { k: 'park', lane, idx: k, move: true } }]);
+    });
+  }
+}
+
+function importJob(T, c, s, dest) {
+  leaveQueue(T, c);
+  c.job = { kind: 'import', slot: s, dest };
+  const B = T.L.blocks[dest.block];
+  run(c, [
+    { k: 'drive', to: { k: 'T', x: s.x } },
+    { k: 'hoist', to: 0 },
+    { k: 'pause', s: K.lock },
+    { k: 'do', f: () => {
+      T.slots.splice(T.slots.indexOf(s), 1);
+      s.box.at = { k: 'carrier', c };
+      c.box = s.box;
+    } },
+    { k: 'lift', to: rowClear(T, dest, true) },
+    { k: 'drive', to: { k: 'row', block: dest.block, row: dest.row, x: B.bayX[dest.bay] } },
+    { k: 'hoist', to: dest.boxes.length * CH, live: () => dest.boxes.length * CH },
+    { k: 'pause', s: K.unlock },
+    { k: 'do', f: () => {
+      const b = c.box;
+      c.box = null;
+      dest.boxes.push(b);
+      dest.res = null;
+      b.at = { k: 'yard', st: dest };
+      placeBox(T, b);
+      T.stats.yardIn++;
+    } },
+    { k: 'hoist', to: rowClear(T, dest, false) },
+    { k: 'do', f: () => (c.job = null) },
+  ]);
+}
+
+function exportJob(T, c, src, cr, x) {
+  leaveQueue(T, c);
+  c.job = { kind: 'export', src, crane: cr };
+  const B = T.L.blocks[src.block];
+  let slot = null;
+  run(c, [
+    { k: 'lift', to: rowClear(T, src, false) },
+    { k: 'drive', to: { k: 'row', block: src.block, row: src.row, x: B.bayX[src.bay] } },
+    { k: 'hoist', to: (src.boxes.length - 1) * CH },
+    { k: 'pause', s: K.lock },
+    { k: 'do', f: () => {
+      const b = src.boxes.pop();
+      src.res = null;
+      b.at = { k: 'carrier', c };
+      c.box = b;
+      T.stats.yardOut++;
+    } },
+    { k: 'hoist', to: rowClear(T, src, true) },
+    { k: 'drive', to: { k: 'T', x } },
+    // (not under a crane lowering or hoisting a box: the crane waits for it to go, and it for the crane)
+    { k: 'hoist', to: 0 },
+    { k: 'pause', s: K.unlock },
+    { k: 'do', f: () => {
+      const b = c.box;
+      c.box = null;
+      slot = { x, z: LN.T, box: b, kind: 'export', crane: cr, carrier: c, t: T.t };
+      b.at = { k: 'ground', slot };
+      placeBox(T, b);
+      T.slots.push(slot);
+    } },
+    { k: 'lift', to: 1.2 },
+    { k: 'drive', to: { k: 'T', x: Math.min(x + 22, LN.xE - 8) } },
+    { k: 'do', f: () => {
+      slot.carrier = null;
+      c.job = null;
+    } },
+  ]);
+}
+
+/**
+ * To the queue: the lane with fewer in it (or on their way to it); its place in the line given
+ * when it comes into the lane (so none has to pass another standing in it), then up to it.
+ */
+function goPark(T, c) {
+  const lane = T.queue.T.length + T.pend.T <= T.queue.Q.length + T.pend.Q ? 'T' : 'Q';
+  T.pend[lane]++;
+  c.queued = lane;
+  const q = T.queue[lane];
+  let idx = 0;
+  run(c, [
+    { k: 'lift', to: K.bTop - CH },
+    { k: 'drive', to: { k: 'park', lane, idx: 'entry' } },
+    { k: 'do', f: () => {
+      T.pend[lane]--;
+      q.push(c);
+      idx = q.length - 1;
+    } },
+    { k: 'drive', to: { k: 'park', lane, get idx() { return idx; }, move: true } },
+  ]);
+}
+
+/* ------------------------------------------------------------------ routes */
+
+/**
+ * The points of its way from where it is to `to` (a carrier's routes follow the lanes): from the
+ * apron's lane (east), the yard's front lane (west), a row (west), its queue (east); to a point on
+ * the apron's lane, a bay in a row, a spot in a queue.
+ */
+function waypoints(T, c, to) {
+  const L = T.L;
+  const pts = [[c.x, c.z]];
+  let st = c.where; // where it is now: { k: 'T' | 'B' | 'row' | 'park', ... }
+  const toB = () => {
+    // onto the yard's front lane, heading west
+    if (st.k === 'T') {
+      pts.push([LN.xE, LN.T], [LN.xE, LN.B]);
+    } else if (st.k === 'row') {
+      const B = L.blocks[st.block];
+      pts.push([B.gapW, L.blocks[st.block].rowZ[st.row]], [B.gapW, LN.B]);
+    } else if (st.k === 'park') {
+      const z = LN[st.lane];
+      const xf = st.lane === 'T' ? LN.xFar : LN.xFar2;
+      pts.push([xf, z], [xf, LN.B]);
+    }
+    st = { k: 'B', x: pts.at(-1)[0] };
+  };
+  const toT = () => {
+    // onto the apron's lane heading east (from the yard's front lane: round its west end)
+    if (st.k !== 'T') {
+      if (st.k !== 'B') toB();
+      pts.push([LN.xW, LN.B], [LN.xW, LN.T]);
+      st = { k: 'T', x: LN.xW };
+    }
+  };
+  if (to.k === 'T') {
+    if (st.k === 'T' && to.x >= c.x - 0.5) pts.push([to.x, LN.T]);
+    else {
+      if (st.k === 'T') toB();
+      toT();
+      pts.push([to.x, LN.T]);
+    }
+  } else if (to.k === 'row') {
+    const B = L.blocks[to.block];
+    const zr = B.rowZ[to.row];
+    const Bo = st.k === 'row' ? L.blocks[st.block] : null;
+    if (st.k === 'row' && st.block === to.block && st.row === to.row && to.x <= c.x + 0.5) pts.push([to.x, zr]);
+    else if (Bo && Math.abs(Bo.gapW - B.gapE) < 0.5) {
+      // (out of a row of the block east of it: across the gap into the row, west, no way round)
+      pts.push([Bo.gapW, Bo.rowZ[st.row]], [B.gapE, zr], [to.x, zr]);
+    } else {
+      toB();
+      // (its way in, the gap east of the block, is behind it: round again)
+      if (st.x < B.gapE + 0.5) {
+        toT();
+        pts.push([LN.xE, LN.T], [LN.xE, LN.B]);
+      }
+      pts.push([B.gapE, LN.B], [B.gapE, zr], [to.x, zr]);
+    }
+  } else if (to.k === 'park') {
+    const z = LN[to.lane];
+    if (to.move) pts.push([LN.park[to.idx], z]);
+    else {
+      // (to the lane's entry: into it from the apron's lane, east of the cranes)
+      toT();
+      if (to.lane === 'Q') pts.push([LN.xE - 2, LN.T], [LN.entry + 6, LN.Q], [LN.entry + 8, LN.Q]);
+      else pts.push([LN.entry, LN.T]);
+    }
+  }
+  // (no zero-length legs)
+  return pts.filter((p, i) => i === 0 || hyp(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1]) > 0.05);
+}
+
+/** A route along points: the corners rounded (arcs of up to rMax), sampled every ~0.5 m; its corners' speeds; its gates. */
+export function makeRoute(pts, rMax = K.rMax) {
+  const xs = [], zs = [];
+  const corners = [];
+  const push = (x, z) => {
+    xs.push(x);
+    zs.push(z);
+  };
+  push(pts[0][0], pts[0][1]);
+  let from = pts[0];
+  for (let i = 1; i < pts.length; i++) {
+    const P = pts[i];
+    let to = P;
+    let arc = null;
+    if (i < pts.length - 1) {
+      const N = pts[i + 1];
+      const l1 = hyp(P[0] - pts[i - 1][0], P[1] - pts[i - 1][1]), l2 = hyp(N[0] - P[0], N[1] - P[1]);
+      const u1 = [(P[0] - pts[i - 1][0]) / l1, (P[1] - pts[i - 1][1]) / l1], u2 = [(N[0] - P[0]) / l2, (N[1] - P[1]) / l2];
+      const th = Math.acos(Math.max(-1, Math.min(1, u1[0] * u2[0] + u1[1] * u2[1])));
+      if (th > 0.01) {
+        const tn = Math.tan(th / 2);
+        const R = Math.max(0.5, Math.min(rMax, (0.48 * Math.min(l1, l2)) / tn));
+        const d = R * tn;
+        const A = [P[0] - u1[0] * d, P[1] - u1[1] * d], Bp = [P[0] + u2[0] * d, P[1] + u2[1] * d];
+        const side = Math.sign(u1[0] * u2[1] - u1[1] * u2[0]);
+        const n = [-u1[1] * side, u1[0] * side];
+        const Cc = [A[0] + n[0] * R, A[1] + n[1] * R];
+        arc = { A, B: Bp, C: Cc, R, th, side };
+        to = A;
+      }
+    }
+    // the straight to `to`
+    const l = hyp(to[0] - from[0], to[1] - from[1]);
+    const m = Math.max(1, Math.ceil(l / 0.5));
+    for (let k = 1; k <= m; k++) push(from[0] + ((to[0] - from[0]) * k) / m, from[1] + ((to[1] - from[1]) * k) / m);
+    if (arc) {
+      const a0 = Math.atan2(arc.A[1] - arc.C[1], arc.A[0] - arc.C[0]);
+      const m2 = Math.max(2, Math.ceil((arc.R * arc.th) / 0.4));
+      const i0 = xs.length - 1;
+      for (let k = 1; k <= m2; k++) {
+        const a = a0 + arc.side * arc.th * (k / m2);
+        push(arc.C[0] + Math.cos(a) * arc.R, arc.C[1] + Math.sin(a) * arc.R);
+      }
+      corners.push({ i0, i1: xs.length - 1, v: Math.sqrt(K.aLat * arc.R) });
+      from = arc.B;
+    } else from = to;
+  }
+  const n = xs.length;
+  const cum = new Float64Array(n);
+  for (let i = 1; i < n; i++) cum[i] = cum[i - 1] + hyp(xs[i] - xs[i - 1], zs[i] - zs[i - 1]);
+  for (const k of corners) {
+    k.s0 = cum[k.i0];
+    k.s1 = cum[k.i1];
+  }
+  return { xs, zs, cum, len: cum[n - 1], corners, gates: [], s: 0 };
+}
+
+/** The point and heading s along a route (into c.x, c.z, c.ux, c.uz, c.yaw). */
+function poseAt(R, s, c) {
+  const { xs, zs, cum } = R;
+  const n = cum.length - 1;
+  if (n <= 0) return;
+  s = Math.max(0, Math.min(R.len, s));
+  let i = R.hint ?? 0;
+  while (i < n - 1 && cum[i + 1] < s) i++;
+  while (i > 0 && cum[i] > s) i--;
+  R.hint = i;
+  const d = cum[i + 1] - cum[i] || 1e-9;
+  const f = (s - cum[i]) / d;
+  c.x = xs[i] + (xs[i + 1] - xs[i]) * f;
+  c.z = zs[i] + (zs[i + 1] - zs[i]) * f;
+  const ux = (xs[i + 1] - xs[i]) / d, uz = (zs[i + 1] - zs[i]) / d;
+  if (hyp(ux, uz) > 0.5) {
+    c.ux = ux;
+    c.uz = uz;
+    c.yaw = Math.atan2(-uz, ux);
+  }
+}
+
+/** Its gates: where it waits for a gap (two-way: one direction at a time), and before a row until its box is over the stacks. */
+function gatesOf(T, c, R, to) {
+  const n = R.xs.length;
+  const inZ = (Z, i) => R.xs[i] >= Z.x0 && R.xs[i] <= Z.x1 && R.zs[i] >= Z.z0 && R.zs[i] <= Z.z1;
+  const dist = (Z, i) => Math.max(Z.x0 - R.xs[i], R.xs[i] - Z.x1, Z.z0 - R.zs[i], R.zs[i] - Z.z1, 0);
+  for (const Z of T.L.zones) {
+    for (let i = 0; i < n; i++) {
+      if (!inZ(Z, i)) continue;
+      let j = i;
+      while (j < n - 1 && inZ(Z, j + 1)) j++;
+      // (the way it goes through: north or south)
+      const dz = R.zs[j] - R.zs[i];
+      const dir = Z.excl || Math.abs(dz) < 1 ? 0 : Math.sign(dz);
+      // (where it waits: far enough back that one coming out the other way passes it)
+      let g = i;
+      while (g > 0 && dist(Z, g) < K.half + K.halfW + 1) g--;
+      R.gates.push({ s: R.cum[g], zone: Z, dir, enter: R.cum[i], exit: R.cum[j] + K.half + 1 });
+      i = j;
+    }
+  }
+  // (into a row: the box carried over its stacks)
+  if (to.k === 'row') {
+    const B = T.L.blocks[to.block];
+    for (let i = 0; i < n; i++)
+      if (R.xs[i] <= B.x1 + 0.5 && Math.abs(R.zs[i] - B.rowZ[to.row]) < 0.3 && R.zs[i] >= B.z0 && R.zs[i] <= B.z1) {
+        R.gates.push({ s: Math.max(0, R.cum[i] - K.half - 0.5), lift: true });
+        break;
+      }
+  }
+}
+
+/** Is o in c's way: ahead of it within reach, across its path (its own frame). */
+function aheadOf(c, o) {
+  const dx = o.x - c.x, dz = o.z - c.z;
+  const f = dx * c.ux + dz * c.uz;
+  const l = Math.abs(dx * c.uz - dz * c.ux);
+  return f > 0 && f < 2 * K.half + K.gap + 6 && l < 2 * K.halfW + 0.6 ? f : 0;
+}
+
+/* ------------------------------------------------------------------ a carrier's step */
+
+function stepCarrier(T, c, dt, sees, i) {
+  // the hoist: towards its goal while it drives (and while it waits)
+  axisB(c, dt);
+  if (c.oi >= c.ops.length) {
+    c.v = 0;
+    return;
+  }
+  const op = c.ops[c.oi];
+  c.opT += dt;
+  let done = false;
+  switch (op.k) {
+    case 'drive':
+      done = drive(T, c, op, dt, sees, i);
+      break;
+    case 'hoist': {
+      const to = op.live ? op.live() : op.to;
+      c.bGoal = to;
+      done = Math.abs(c.b - to) < 0.005;
+      break;
+    }
+    case 'lift':
+      // (set going: it goes on while it drives)
+      c.bGoal = op.to;
+      done = true;
+      break;
+    case 'pause':
+      done = c.opT >= op.s;
+      break;
+    case 'do':
+      op.f();
+      done = true;
+      break;
+  }
+  if (done && c.ops[c.oi] === op) {
+    c.oi++;
+    c.opT = 0;
+  }
+}
+function axisB(c, dt) {
+  const d = c.bGoal - c.b;
+  const s = Math.sign(d) * Math.min(Math.abs(d), K.hoist * dt);
+  c.b += s;
+}
+
+function drive(T, c, op, dt, sees, i) {
+  if (!op.R) {
+    const pts = waypoints(T, c, op.to);
+    op.R = makeRoute(pts);
+    gatesOf(T, c, op.R, op.to);
+    c.route = op.R;
+  }
+  const R = op.R;
+  const loaded = !!c.box;
+  const vmax = loaded ? K.vLoad : K.vEmpty;
+  const s = R.s;
+  // the speed it may have here: the end, its corners, its gates, what is in its way
+  // (to a stop at its end: the last centimetres at a creep, so that it stops as it brakes)
+  const dEnd = R.len - s;
+  let vt = Math.min(vmax, Math.max(Math.sqrt(2 * K.b * Math.max(0, dEnd - 0.04)), dEnd > 0.02 ? 0.1 : 0));
+  for (const k of R.corners) {
+    if (k.s1 < s) continue;
+    vt = Math.min(vt, Math.sqrt(k.v * k.v + 2 * K.b * Math.max(0, k.s0 - s)));
+  }
+  let held = false;
+  for (const g of R.gates) {
+    if (g.s < s - 0.2 && !(g.zone && !g.held && s < g.enter)) continue;
+    // (a gap asked for only when it is near: within its stopping distance and a little)
+    if (g.zone && !g.held && g.s - s > 32) continue;
+    let open = true;
+    if (g.zone) open = g.held || takeZone(T, c, g);
+    else if (g.lift) open = c.b >= c.bGoal - 0.01 || c.b >= rowNeed(T, c);
+    if (!open) {
+      vt = Math.min(vt, Math.sqrt(2 * K.b * Math.max(0, g.s - s - 0.1)));
+      held = true;
+    }
+  }
+  // (other carriers ahead; a crane's spreader low over the apron's lane)
+  for (let j = 0; j < T.carriers.length; j++) {
+    const f = sees[i][j];
+    if (!f) continue;
+    // (two that see each other, at a merge: the lower number goes first)
+    if (sees[j][i] && j > i) continue;
+    vt = Math.min(vt, Math.sqrt(2 * K.b * Math.max(0, f - (2 * K.half + K.gap))));
+    held = true;
+  }
+  for (const cr of T.cranes) {
+    if (cr.ys > T.L.G + 16 || Math.abs(cr.tz - LN.T) > 7) continue;
+    const dx = cr.x - c.x, dz = LN.T - c.z;
+    const f = dx * c.ux + dz * c.uz;
+    if (Math.abs(dx * c.uz - dz * c.ux) > K.halfW + 1.5 || f <= 0 || f > 30) continue;
+    // (the one whose box it is goes under it once the crane is up: it is not lowering on it)
+    vt = Math.min(vt, Math.sqrt(2 * K.b * Math.max(0, f - (K.half + FT40 / 2 + 1))));
+    held = true;
+  }
+  // its speed towards that (harder braking when something comes into its way at once)
+  const v0 = c.v;
+  if (vt > c.v) c.v = Math.min(vt, c.v + K.a * dt);
+  else {
+    // (the deceleration a stop at its end needs from here, as it brakes: no lag behind the profile)
+    const need = c.v > 0.1 ? (c.v * c.v - 0.01) / (2 * Math.max(0.005, dEnd - 0.04)) : 0;
+    const dec = Math.min(K.bMax, Math.max(vt < c.v - K.b * dt * 2 ? K.bMax : K.b, need));
+    c.v = Math.max(vt, c.v - dec * dt);
+  }
+  if (c.v < 0.02 && vt < 0.05) c.v = 0;
+  const ds = ((v0 + c.v) / 2) * dt;
+  R.s = Math.min(R.len, s + ds);
+  c.odo += ds;
+  T.stats.carrierM += ds;
+  poseAt(R, R.s, c);
+  // the zones it has left
+  for (const g of R.gates) if (g.zone && g.held && R.s > g.exit) releaseZone(c, g);
+  if (held && c.v === 0) {
+    c.waitT += dt;
+    T.stats.waits += dt;
+  } else c.waitT = 0;
+  if (R.s >= R.len - 0.02 && c.v <= 0.12) {
+    c.v = 0;
+    for (const g of R.gates) if (g.zone && g.held) releaseZone(c, g);
+    // where it is now
+    const to = op.to;
+    c.where = to.k === 'park' ? (to.idx === 'entry' ? { k: 'T', x: c.x } : { k: 'park', lane: to.lane, idx: to.idx }) : to.k === 'row' ? { k: 'row', block: to.block, row: to.row, x: c.x } : { k: 'T', x: c.x };
+    c.route = null;
+    return true;
+  }
+  return false;
+}
+function rowNeed(T, c) {
+  const j = c.job;
+  const st = j?.kind === 'import' ? j.dest : j?.src;
+  return st ? rowClear(T, st, !!c.box) : 0;
+}
+function takeZone(T, c, g) {
+  const Z = g.zone;
+  // (one waiting a long time the other way: the others hold back for it)
+  for (const [o, t0] of Z.waitT) if (o !== c && o.zoneDir !== g.dir && T.t - t0 > 20) return wait(T, c, g);
+  if (!Z.in.size || (Z.dir === g.dir && g.dir !== 0)) {
+    Z.in.add(c);
+    Z.dir = g.dir;
+    g.held = true;
+    Z.waitT.delete(c);
+    return true;
+  }
+  return wait(T, c, g);
+}
+function wait(T, c, g) {
+  if (!g.zone.waitT.has(c)) g.zone.waitT.set(c, T.t);
+  c.zoneDir = g.dir;
+  return false;
+}
+function releaseZone(c, g) {
+  g.held = false;
+  g.zone.in.delete(c);
+  if (!g.zone.in.size) g.zone.dir = 0;
+}
+
+/* ------------------------------------------------------------------ for the tests and the HUD */
+
+/** Every box where it is: on the ship, in the yard, on the apron, on a crane or a carrier (counts). */
+export function terminalCounts(T) {
+  const n = { ship: 0, yard: 0, ground: 0, crane: 0, carrier: 0 };
+  for (const b of T.boxes) n[b.at.k]++;
+  return n;
+}

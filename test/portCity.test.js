@@ -78,11 +78,14 @@ test('one ground: the land drawn round the places is the land their voxels are m
 });
 
 test('the harbour: a quay along deep water, gantry cranes over a moored container ship, stacks in blocks, straddle carriers, reefers, a rail spur, the gate', () => {
-  assert.equal(of('harbour', 'stsCrane').length, 3);
+  // (the cranes, the straddle carriers and the boxes they move: the terminal's, drawn moving: test/portTerminal.test.js)
+  const term = pc.zones.harbour.terminal;
+  assert.equal(term.cranes.length, 3);
+  assert.ok(term.carriers >= 4);
+  assert.equal(of('harbour', 'stsCrane').length, 0);
   assert.equal(of('harbour', 'containerShip').length, 1);
   const blocks = of('harbour', 'containerBlock');
-  assert.ok(blocks.length >= 6 && blocks.some((b) => b.params.reefer), 'blocks of stacks, a reefer block');
-  assert.ok(of('harbour', 'straddleCarrier').length >= 4);
+  assert.ok(blocks.length + term.blocks.length >= 6 && blocks.some((b) => b.params.reefer), 'blocks of stacks, a reefer block');
   assert.ok(of('harbour', 'railWagons').length >= 1 && of('harbour', 'terminalGate').length === 1);
   const { sim, buildMs } = place('harbour');
   const w = sim.world;
@@ -101,19 +104,12 @@ test('the harbour: a quay along deep water, gantry cranes over a moored containe
   for (const x of [5, 230]) assert.equal(top(x, QUAY_Z + 3), null, `open water at x ${x}`);
   // the ship alongside: its hull above the water, boxes on its deck, under the cranes' booms
   assert.ok(top(110, QUAY_Z + 14).y > SEA_Y - HARBOUR.origin[1] + 4, 'the ship stands out of the water');
-  // the cranes: steel high over the quay
-  let craneTop = 0;
-  for (const c of of('harbour', 'stsCrane'))
-    for (let y = w.ny - 1; y > 0; y--)
-      if (w.mat[w.idx(Math.floor((c.x - 3.2) / H), y, Math.floor(c.z / H))] === MAT.steel) {
-        craneTop = Math.max(craneTop, (y + 1) * H - land);
-        break;
-      }
-  assert.ok(craneTop > 28, `the cranes' booms ${craneTop} m over the quay`);
-  // steel: the cranes, the boxes, the ship
+  // the terminal at work in it
+  assert.ok(w.terminal && w.terminal.cranes.length === 3 && w.terminal.boxes.length > 150, 'the terminal');
+  // steel: the yard's other blocks, the ship
   let steel = 0;
   for (let k = 0; k < w.solidCount; k++) if (w.mat[w.solids[k]] === MAT.steel) steel++;
-  assert.ok(steel > 20000, `${steel} steel voxels`);
+  assert.ok(steel > 10000, `${steel} steel voxels`);
   assert.ok(w.sea && Math.abs(w.sea.level - (SEA_Y - HARBOUR.origin[1])) < 1e-9, 'the sea at its level');
   assert.ok(w.portals.some((p) => p.to === 'highway'), 'the road out');
   console.log(`harbour: ${w.nx}×${w.ny}×${w.nz} cells, ${w.solidCount} solids, built in ${buildMs.toFixed(0)} ms`);
