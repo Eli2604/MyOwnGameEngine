@@ -117,8 +117,9 @@ export default {
       G(x0, mz - 1.5, x1, mz + 1.5, { material: 'quarrySand', color: [0.75, 0.68, 0.55] });
       G(mx - 1.5, z0, mx + 1.5, z1, { material: 'quarrySand', color: [0.75, 0.68, 0.55] });
     }
-    // street lights along the pavements (one side, every ~30 m)
-    if (p.lights)
+    // street lights along the pavements (one side, every ~30 m); on a coarse grid (a metre) they
+    // would be a stack of voxel blobs: render/cityProps.js draws them modelled there instead
+    if (p.lights && fine)
       for (const e of L.roads.edges) {
         const [ax, az] = N[e.a].p, [bx, bz] = N[e.b].p;
         const alongX = Math.abs(bz - az) < 1e-6;

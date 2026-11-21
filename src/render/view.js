@@ -8,7 +8,7 @@ import { SprayRenderer } from './spray.js';
 import { DebrisRenderer } from './debris.js';
 import { WorldSurface } from './worldSurface.js';
 import { PostFX } from './post.js';
-import { bakePBR, setPBRQuality } from './pbr.js';
+import { bakePBR, pbrTick, setPBRQuality } from './pbr.js';
 import { presetOf, AUTO_BEST, QUALITY_LEVELS } from './quality.js';
 import { VolumeRenderer } from './volume.js';
 import { MarkerRenderer } from './markers.js';
@@ -52,6 +52,8 @@ import { FloatRenderer } from './floats.js';
 import { VoyageRenderer } from './voyages.js';
 import { CarRenderer } from './cars.js';
 import { CityLifeRenderer } from './cityLife.js';
+import { CityMarks } from './cityMarks.js';
+import { CityProps } from './cityProps.js';
 import { TrainsRenderer } from './trains.js';
 import { TerminalRenderer } from './terminal.js';
 import { GateRenderer } from './gates.js';
@@ -225,6 +227,8 @@ export class View {
     this.voyages = new VoyageRenderer(this.root); // voyages' boats out of this place, their camps' gear (src/voyage/voyages.js)
     this.cars = new CarRenderer(this.root); // cars on the move (sim/cars.js): wheels turning and steering
     this.cityLife = new CityLifeRenderer(this.root); // a city's residents far off, its traffic, its lights (src/city/life.js)
+    this.cityMarks = new CityMarks(this.root); // its road markings, as decals (render/cityMarks.js)
+    this.cityProps = new CityProps(this.root); // its street furniture, modelled (render/cityProps.js)
     this.trains = new TrainsRenderer(this.root); // the railway's trains running (src/rail/trains.js), the level crossing's lane cars
     this.terminal = new TerminalRenderer(this.root); // a container terminal at work: cranes, straddle carriers, boxes (src/harbour/terminal.js)
     this.gates = new GateRenderer(this.root); // gate arms swinging (sim/gates.js)
@@ -508,6 +512,8 @@ export class View {
     this.voyages.setWorld(world);
     this.cars.setWorld(world);
     this.cityLife.setWorld(world);
+    this.cityMarks.dispose();
+    this.cityProps.dispose();
     this.trains.setWorld(world);
     this.terminal.setWorld(world);
     this.gates.setWorld(world);
@@ -1165,6 +1171,8 @@ export class View {
 
   render(dt, sim) {
     const stats = sim.stats;
+    // the material layers asked for since the last frame (render/pbr.js: lazily, cached)
+    if (this.pbrMs !== undefined) pbrTick(this.renderer);
     this.governQuality();
     this.time += dt;
     // a world camera looked through, a movie playing (cinema/director.js): the camera put there
@@ -1307,6 +1315,8 @@ export class View {
     this.voyages.update(dt, this.time);
     this.cars.update(dt, this.camera);
     if (this.cityLife.world?.city) this.cityLife.update(dt, this.cameraLocal());
+    this.cityMarks.update(this.world);
+    this.cityProps.update(this.world);
     this.trains.update(dt);
     this.terminal.update();
     this.gates.update(dt);

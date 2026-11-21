@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import { steamDepth } from './smoke.js';
 
 // Mass extinction coefficients (m²/kg), as in the particle smoke renderer.
 const K_SOOT = 8700;
-const K_STEAM = 250;
+
 const SIGMA_MAX = 80; // 1/m, encoding range of the extinction texture
 
 const VERT = /* glsl */ `
@@ -191,11 +192,9 @@ export class VolumeRenderer {
     for (let a = 0; a < NA; a++) {
       const s = smoke[a];
       const T = airT[a];
-      let cond = (95 - T) / 60;
-      cond = cond < 0 ? 0 : cond > 1 ? 1 : cond;
-      cond *= 0.55 + 0.45 * rh;
       const sigS = (K_SOOT * s) / vol;
-      const sigW = steamOn ? (K_STEAM * steam[a] * cond) / vol : 0;
+      // (the visible part of the vapour, per metre: render/smoke.js steamDepth)
+      const sigW = steamOn ? steamDepth(steam[a], T, vol, rh, 1) : 0;
       const sig = sigS + sigW;
       const o = a * 4;
       if (sig < 1e-3) {

@@ -777,14 +777,23 @@ scene by scene.
   test/aaaPolish.test.js. Described in
   [The world drawn](../engine/performance-and-rendering.md#the-world-drawn-smooth-textured-surfaces-over-the-voxels)
   (*The polish after the great forest*).
-- Open: the camp island, the carrier, the interiors (their materials, mapping and weathering);
-  the city's windows are 1 m voxels (their panes the shape of the grid, no frames) and its flat
-  roofs plain felt; the village's default camera (it loads the great forest); CC0 scanned textures
-  (grass, bark, soil, rock) where the procedural ones fall short; the frame time on integrated GPUs;
-  in the great forest the fog volume (off), the white cloud of the smoke particles' steam over a
-  few hot voxels (not fixed by holding the fire's light), the rounded step of a high terrace, the
-  trunks' dark shaded sides, the litter textures smeared past ~10 m, the PBR bake's 60–240 s of
-  compiles at load. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+- **Scanned materials, the bake, the fog, the steam, the city's furniture** (written; not yet
+  seen in the browser: the machine was saturated): 24 scanned CC0 sets (Poly Haven, ambientCG) in
+  assets/textures/ (18 MB; scripts/fetch-textures.mjs, manifest, README, LICENSE) copied into the
+  arrays by one shared program (render/pbrScans.js), the procedural layer the fallback
+  (`?scans=0`); the bake lazy (only the layers a scene asks for, `pbrWant`/`pbrTick`) and the
+  procedural layers cached in IndexedDB (a second visit: 26 layers from the cache, no compile);
+  the fog volume on (the renderer cleared the frame before its blend; its ground was the crowns'
+  tops); steam as wisps (`steamDepth`); the bark filled under the canopy; riverPatrol facing the
+  camp; the city's road markings as decals (render/cityMarks.js), its lamp posts, bins, benches,
+  bollards, roof plant (AC units, vents, skylights) and window frames and sills
+  (render/cityProps.js), its flat roofs ballast gravel. test/aaaPolish.test.js. Described in
+  [The world drawn](../engine/performance-and-rendering.md#the-world-drawn-smooth-textured-surfaces-over-the-voxels).
+- Open: seeing all of the above in the browser; the camp island, the carrier, the interiors (their
+  materials, mapping and weathering); the window reveals (the pane is not recessed); the village's
+  default camera (it loads the great forest); the frame time on integrated GPUs and cheaper medium
+  and low tiers; in the great forest the rounded step of a high terrace, the litter textures past
+  ~10 m (to check with the scans). Listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 ## Phase AW — the frigate: her layout, model and drawing
 

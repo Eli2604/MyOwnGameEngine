@@ -101,13 +101,14 @@ export default {
     if (!roofed) {
       // (the band above is a place of its own)
     } else if (flat) {
-      // a parapet round a flat roof, its roofing felt
+      // a parapet round a flat roof, its roofing felt under grey ballast gravel (render/worldSurface.js
+      // draws it as the gravel layer)
       const pt = Math.max(h, 0.25);
       B(-hx, top, -hz, hx, top + 0.9, -hz + pt, wall);
       B(-hx, top, hz - pt, hx, top + 0.9, hz, wall);
       B(-hx, top, -hz, -hx + pt, top + 0.9, hz, wall);
       B(hx - pt, top, -hz, hx, top + 0.9, hz, wall);
-      B(-hx + pt, top, -hz + pt, hx - pt, top + Math.max(h * 0.5, 0.02), hz - pt, { material: 'plastic', color: [0.18, 0.18, 0.19], density: thin(0.005), mode: 'fill' });
+      B(-hx + pt, top, -hz + pt, hx - pt, top + Math.max(h * 0.5, 0.02), hz - pt, { material: 'plastic', color: [0.42, 0.41, 0.39], density: thin(0.005), mode: 'fill' });
       if (!box && (p.kind === 'offices' || p.kind === 'hospital')) B(hx - 4, top, -hz + 1, hx - 1.5, top + 1.2, -hz + 2.6, { material: 'steel', color: [0.7, 0.72, 0.7], density: 0.15 });
     } else {
       // a terraced house's gable roof, its ridge along the street (its gable ends on its neighbours')

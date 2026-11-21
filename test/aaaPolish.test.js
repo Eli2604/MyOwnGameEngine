@@ -171,7 +171,8 @@ test("the city: concrete laid as roads drawn as asphalt, as pavements as paving;
   assert.equal(streetLayer(PBR.concrete, ...c([0.2, 0.2, 0.22]), 0, 0.5), PBR.asphalt, "a road's edge too");
   assert.equal(streetLayer(PBR.concrete, ...c([0.6, 0.58, 0.55]), 1, 0.5), PBR.paving);
   assert.equal(streetLayer(PBR.concrete, ...c([0.6, 0.58, 0.55]), 0, 0.5), PBR.concrete, 'not its kerb face');
-  assert.equal(streetLayer(PBR.concrete, ...c([0.6, 0.58, 0.55]), 1, 12), PBR.concrete, 'not a roof');
+  assert.equal(streetLayer(PBR.concrete, ...c([0.6, 0.58, 0.55]), 1, 12), PBR.gravel, 'a flat roof: ballast gravel, not paving');
+  assert.equal(streetLayer(PBR.concrete, ...c([0.2, 0.2, 0.22]), 1, 12), PBR.gravel, 'a dark flat roof: gravel, not asphalt');
   assert.equal(streetLayer(PBR.concrete, ...c([0.62, 0.62, 0.6]), 1, 0.5), PBR.concrete, "a building's slab (grey, not warm)");
   assert.equal(streetLayer(PBR.concrete, ...c([0.79, 0.77, 0.73]), 0, 3), PBR.concrete, 'an office wall');
   // a lawn (soil coloured green: models/cityStreets.js) as grass; brown soil as it is

@@ -1,0 +1,290 @@
+{
+  "rock": {
+    "src": "ph:rock_face_03",
+    "url": "https://polyhaven.com/a/rock_face_03",
+    "author": "Dario Barresi, Rico Cilliers",
+    "license": "CC0 1.0",
+    "tile": 2.7,
+    "mean": [
+      0.2315,
+      0.1441,
+      0.0831
+    ]
+  },
+  "rope": {
+    "src": "acg:Rope001",
+    "url": "https://ambientcg.com/view?id=Rope001",
+    "author": "ambientCG (Lennart Demes)",
+    "license": "CC0 1.0",
+    "tile": 0.25,
+    "mean": [
+      0.2031,
+      0.1507,
+      0.0797
+    ]
+  },
+  "stoneRubble": {
+    "src": "ph:stone_wall",
+    "url": "https://polyhaven.com/a/stone_wall",
+    "author": "Dario Barresi, Charlotte Baglioni",
+    "license": "CC0 1.0",
+    "tile": 2,
+    "mean": [
+      0.3721,
+      0.2945,
+      0.2025
+    ]
+  },
+  "stoneAshlar": {
+    "src": "ph:castle_brick_01",
+    "url": "https://polyhaven.com/a/castle_brick_01",
+    "author": "Rob Tuytel",
+    "license": "CC0 1.0",
+    "tile": 1.5,
+    "mean": [
+      0.2585,
+      0.1992,
+      0.1266
+    ]
+  },
+  "bark": {
+    "src": "ph:bark_brown_02",
+    "url": "https://polyhaven.com/a/bark_brown_02",
+    "author": "Rob Tuytel",
+    "license": "CC0 1.0",
+    "tile": 1,
+    "mean": [
+      0.1273,
+      0.1038,
+      0.0628
+    ]
+  },
+  "barkPine": {
+    "src": "ph:pine_bark",
+    "url": "https://polyhaven.com/a/pine_bark",
+    "author": "Dimitrios Savva",
+    "license": "CC0 1.0",
+    "tile": 2,
+    "mean": [
+      0.138,
+      0.0879,
+      0.0534
+    ]
+  },
+  "leafLitter": {
+    "src": "ph:forest_leaves_04",
+    "url": "https://polyhaven.com/a/forest_leaves_04",
+    "author": "Rob Tuytel",
+    "license": "CC0 1.0",
+    "tile": 1.5,
+    "mean": [
+      0.2386,
+      0.1273,
+      0.0554
+    ]
+  },
+  "needleLitter": {
+    "src": "ph:forest_ground_04",
+    "url": "https://polyhaven.com/a/forest_ground_04",
+    "author": "Rob Tuytel, Rico Cilliers",
+    "license": "CC0 1.0",
+    "tile": 3.15,
+    "mean": [
+      0.1518,
+      0.1074,
+      0.0634
+    ]
+  },
+  "soil": {
+    "src": "ph:brown_mud_02",
+    "url": "https://polyhaven.com/a/brown_mud_02",
+    "author": "Rob Tuytel",
+    "license": "CC0 1.0",
+    "tile": 1.3,
+    "mean": [
+      0.0787,
+      0.0614,
+      0.0409
+    ]
+  },
+  "grass": {
+    "src": "ph:leafy_grass",
+    "url": "https://polyhaven.com/a/leafy_grass",
+    "author": "Charlotte Baglioni",
+    "license": "CC0 1.0",
+    "tile": 2,
+    "mean": [
+      0.3194,
+      0.234,
+      0.1058
+    ]
+  },
+  "sand": {
+    "src": "ph:coast_sand_01",
+    "url": "https://polyhaven.com/a/coast_sand_01",
+    "author": "Rob Tuytel",
+    "license": "CC0 1.0",
+    "tile": 3,
+    "mean": [
+      0.2263,
+      0.1725,
+      0.109
+    ]
+  },
+  "wetSand": {
+    "src": "ph:damp_beach_sand",
+    "url": "https://polyhaven.com/a/damp_beach_sand",
+    "author": "Dimitrios Savva",
+    "license": "CC0 1.0",
+    "tile": 2,
+    "mean": [
+      0.1511,
+      0.1176,
+      0.073
+    ]
+  },
+  "timberPlanks": {
+    "src": "ph:old_planks_02",
+    "url": "https://polyhaven.com/a/old_planks_02",
+    "author": "Rob Tuytel",
+    "license": "CC0 1.0",
+    "tile": 2,
+    "mean": [
+      0.1222,
+      0.0908,
+      0.0634
+    ]
+  },
+  "plaster": {
+    "src": "ph:painted_plaster_wall",
+    "url": "https://polyhaven.com/a/painted_plaster_wall",
+    "author": "Amal Kumar",
+    "license": "CC0 1.0",
+    "tile": 2,
+    "mean": [
+      0.4038,
+      0.3648,
+      0.348
+    ]
+  },
+  "brick": {
+    "src": "ph:red_brick",
+    "url": "https://polyhaven.com/a/red_brick",
+    "author": "Rob Tuytel",
+    "license": "CC0 1.0",
+    "tile": 1.4,
+    "mean": [
+      0.2758,
+      0.1367,
+      0.0851
+    ]
+  },
+  "concrete": {
+    "src": "ph:concrete_floor_02",
+    "url": "https://polyhaven.com/a/concrete_floor_02",
+    "author": "Rob Tuytel",
+    "license": "CC0 1.0",
+    "tile": 2,
+    "mean": [
+      0.2001,
+      0.1677,
+      0.1138
+    ]
+  },
+  "asphalt": {
+    "src": "ph:asphalt_02",
+    "url": "https://polyhaven.com/a/asphalt_02",
+    "author": "Rob Tuytel",
+    "license": "CC0 1.0",
+    "tile": 3,
+    "mean": [
+      0.1119,
+      0.109,
+      0.0975
+    ]
+  },
+  "cobbles": {
+    "src": "ph:cobblestone_floor_01",
+    "url": "https://polyhaven.com/a/cobblestone_floor_01",
+    "author": "Rob Tuytel",
+    "license": "CC0 1.0",
+    "tile": 1,
+    "mean": [
+      0.2806,
+      0.2284,
+      0.1596
+    ]
+  },
+  "paving": {
+    "src": "ph:rectangular_paving",
+    "url": "https://polyhaven.com/a/rectangular_paving",
+    "author": "Dimitrios Savva",
+    "license": "CC0 1.0",
+    "tile": 2,
+    "mean": [
+      0.2134,
+      0.1493,
+      0.0923
+    ]
+  },
+  "iron": {
+    "src": "ph:rusty_metal_04",
+    "url": "https://polyhaven.com/a/rusty_metal_04",
+    "author": "Amal Kumar",
+    "license": "CC0 1.0",
+    "tile": 2,
+    "mean": [
+      0.1056,
+      0.0731,
+      0.0562
+    ]
+  },
+  "cloth": {
+    "src": "ph:rough_linen",
+    "url": "https://polyhaven.com/a/rough_linen",
+    "author": "colormass, Rico Cilliers",
+    "license": "CC0 1.0",
+    "tile": 0.27,
+    "mean": [
+      0.2839,
+      0.4073,
+      0.6131
+    ]
+  },
+  "burlap": {
+    "src": "ph:hessian_230",
+    "url": "https://polyhaven.com/a/hessian_230",
+    "author": "colormass, Rico Cilliers",
+    "license": "CC0 1.0",
+    "tile": 0.27,
+    "mean": [
+      0.2787,
+      0.1964,
+      0.1059
+    ]
+  },
+  "roofTiles": {
+    "src": "ph:clay_roof_tiles",
+    "url": "https://polyhaven.com/a/clay_roof_tiles",
+    "author": "Amal Kumar",
+    "license": "CC0 1.0",
+    "tile": 4,
+    "mean": [
+      0.1141,
+      0.0368,
+      0.0132
+    ]
+  },
+  "gravel": {
+    "src": "ph:gravel",
+    "url": "https://polyhaven.com/a/gravel",
+    "author": "Dimitrios Savva",
+    "license": "CC0 1.0",
+    "tile": 2,
+    "mean": [
+      0.0843,
+      0.0511,
+      0.0266
+    ]
+  }
+}
