@@ -130,6 +130,10 @@ uniform float luminosityThreshold, uClamp, uKnee;
 varying vec2 vUv;
 void main() {
   vec3 c = texture2D(tDiffuse, vUv).rgb;
+  // (a pixel that is not a number gives nothing; one past the half float's range (a flash, the sun's
+  // glint: +Inf) as the largest: else Inf * 0 below is NaN, and the blur spreads it over the frame, black)
+  if (!(c.r == c.r && c.g == c.g && c.b == c.b)) c = vec3(0.0);
+  c = clamp(c, vec3(0.0), vec3(6.0e4));
   float v = luminance(c);
   float t = luminosityThreshold, k = max(uKnee * t, 1e-4);
   float soft = clamp(v - t + k, 0.0, 2.0 * k);
