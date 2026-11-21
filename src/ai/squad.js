@@ -1538,6 +1538,9 @@ export class SquadAI {
    */
   investigate(p, why = 'location', { urgent = false } = {}) {
     const al = this.members().filter((m) => !m.dead && m.squad !== 'UAV');
+    // (a vehicle's crew at their posts, all of them aboard (a tank's: ai/tankCrew.js), do not get out
+    // to look at a noise: and the walking grid is not built for it, ~0.3 s over a wide range)
+    if (al.length && al.every((m) => m.inCar || m.aboard != null || m.inVehicle)) return;
     // on another floor of a building: the whole team, clearing floor by floor (ai/tactics.js)
     const c0 = al.length ? centroid(al) : null;
     if (c0 && Math.abs((p[1] ?? c0[1]) - c0[1]) > 2 && this.host.path3d && !this.clearing && (this.host.indoors?.(p) ?? true)) {

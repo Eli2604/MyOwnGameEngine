@@ -27,11 +27,12 @@ import { F_FALLING, F_ANCHOR } from './world.js';
  *    of concrete), the voxels on its way thrown on ahead, the back face spalled off behind it,
  *    and flies on (slower) to whatever stops it next: the ground, the berm behind the range.
  *
- * A structure it breaks (a wall, a bunker: what the round struck, its owner's voxels) stands on
- * what is left of its foot: a voxel more than SPAN from the nearest intact one of its lowest row
- * cannot hang there (plain concrete does not carry a span) and comes down (sim/simulation.js:
- * falling voxels, rigid bodies where the rigid-body physics is on). The world's own support
- * check (connected to the ground) does the rest.
+ * A structure it breaks (a wall, a bunker: what the round struck, its owner's voxels) stands by
+ * how its load gets down to the ground (undermine): with half its foot shot away, or its weight
+ * no longer over what is left of it, it comes down whole; else each voxel more than SPAN from the
+ * foot along the structure (plain concrete does not carry a span) or cut off from it comes down
+ * (sim/simulation.js: falling voxels, rigid bodies where the rigid-body physics is on). The
+ * world's own support check (connected to the ground) does the rest.
  *
  * What the renderer draws (render/tankFx.js): w.tankShots (each round: its path, the tracer),
  * w.tankImpacts (where it struck and how), w.muzzleBlasts (the shot: flash, smoke, dust).
@@ -40,6 +41,8 @@ import { F_FALLING, F_ANCHOR } from './world.js';
  *   stepTankRounds(sim, dt)                 fly them (sim/launchers.js, each step)
  *   ballisticEl(R, dy, v)                   the elevation that puts a round of speed v on a point
  *                                           R m off and dy m up (the flatter of the two arcs)
+ *   ballisticSolution(R, dy, kind)          the same with the round's drag counted (what the fire
+ *                                           control lays by): { el, tof }
  */
 export const ROUNDS = {
   he: { label: '120 mm HE', v0: 1050, k: 1.1e-4, E: 1e7, life: 8 },
@@ -63,6 +66,62 @@ export function ballisticEl(R, dy, v) {
   const disc = v2 * v2 - G * (G * R * R + 2 * dy * v2);
   if (disc < 0 || R < 1e-3) return Math.atan2(dy, Math.max(R, 1e-3)) + 0.5 * Math.asin(Math.min(1, (G * R) / v2));
   return Math.atan2(v2 - Math.sqrt(disc), G * R);
+}
+
+/**
+ * The height (m, relative to the muzzle) a round of kind fired at elevation el passes R m out, its
+ * flight as flyRound has it (gravity, the drag -k|v|v, short steps), and its time of flight there
+ * (s); null when it never gets there (it comes down short, or its life is over).
+ */
+export function dropAt(R, el, kind = 'he') {
+  const S = ROUNDS[kind] ?? ROUNDS.he;
+  let x = 0, y = 0, vx = S.v0 * Math.cos(el), vy = S.v0 * Math.sin(el), t = 0;
+  const h = 1 / 240;
+  while (t < S.life) {
+    const sp = Math.hypot(vx, vy);
+    const k = Math.exp(-S.k * sp * h);
+    vy -= G * h;
+    vx *= k;
+    vy *= k;
+    const x1 = x + vx * h, y1 = y + vy * h;
+    t += h;
+    if (x1 >= R) {
+      const f = (R - x) / (x1 - x || 1);
+      return { y: y + (y1 - y) * f, t: t - h + h * f, v: Math.hypot(vx, vy) };
+    }
+    x = x1;
+    y = y1;
+    if (vx < 1) return null;
+  }
+  return null;
+}
+
+/**
+ * The elevation (rad) that puts a round of kind on a point R m off and dy m above the muzzle, its
+ * drag counted (the flight as flown): from the drag-free arc (ballisticEl), corrected by the
+ * secant on what the flight drops there; within a centimetre. At 70 m the two agree to a few
+ * µrad; at 2 km the HE round's drag (it slows ~1,050 → ~850 m/s) wants ~1.5 mrad more.
+ * { el, tof } (tof: its time of flight there).
+ */
+export function ballisticSolution(R, dy, kind = 'he') {
+  const S = ROUNDS[kind] ?? ROUNDS.he;
+  let e0 = ballisticEl(R, dy, S.v0);
+  if (R < 5) return { el: e0, tof: R / S.v0 };
+  const miss = (e) => {
+    const q = dropAt(R, e, kind);
+    return q ? { m: q.y - dy, t: q.t } : null;
+  };
+  let a = miss(e0);
+  if (!a) return { el: e0, tof: R / S.v0 };
+  let e1 = e0 - a.m / R, b = miss(e1);
+  for (let i = 0; i < 8 && b && Math.abs(b.m) > 0.01; i++) {
+    const e2 = e1 - (b.m * (e1 - e0)) / (b.m - a.m || 1e-9);
+    e0 = e1;
+    a = b;
+    e1 = e2;
+    b = miss(e1);
+  }
+  return b ? { el: e1, tof: b.t } : { el: e0, tof: a.t };
 }
 
 // (inside the grid the voxels are the ground, met by the voxel test; a column's top is no ground
@@ -446,37 +505,122 @@ export function structureLeft(w, T) {
 }
 
 /**
- * What a broken structure can still carry: its voxels more than SPAN from the nearest intact one
- * of its lowest row (its foot on the ground) come down (they fall: sim/simulation.js).
+ * What a broken structure can still carry (its owner's voxels in its box), by how the load gets
+ * down to the ground:
+ *  - its foot: the share of its lowest row still standing, a cracked voxel (w.crack, the shells'
+ *    shock) counting for what is left of it; under FOOT_MIN of what it was, what is left cannot
+ *    carry the rest and the whole of it comes down (shot away at its foot, a bunker goes);
+ *  - its balance: what stands, its centre of mass over what is left of its foot (within half a
+ *    voxel of the foot's extent): else it tips and comes down whole;
+ *  - each voxel's way down to the foot: through the structure, up a column free, sideways or
+ *    hanging down costing the distance (a 0–1 search over its voxels): one that is more than
+ *    SPAN from it (plain concrete carries no span: a lintel over a breach, a roof's edge) or cut
+ *    off from it altogether comes down.
+ * What comes down falls (F_FALLING: sim/simulation.js, rigid bodies where they are on).
  */
+export const FOOT_MIN = 0.5;
+const TOPPLE = 400; // voxels of a structure coming down whole thrown over as rubble, at most
 function undermine(sim, T) {
   const w = sim.world;
   if (!T || !(T.n0 > 0)) return;
   const h = w.h;
   const [x0, y0, z0, x1, y1, z1] = T.box;
-  const foot = [];
+  const X = x1 - x0 + 1, Y = y1 - y0 + 1, Z = z1 - z0 + 1;
+  const N = X * Y * Z;
+  const at = (x, y, z) => x - x0 + X * (y - y0 + Y * (z - z0));
+  const cell = new Int32Array(N).fill(-1);
+  const standing = (i) => w.mat[i] && w.owner[i] === T.owner && !(w.flags[i] & F_FALLING);
+  let n = 0, mx = 0, mz = 0;
   for (let z = z0; z <= z1; z++)
-    for (let x = x0; x <= x1; x++) {
-      const i = w.idx(x, y0, z);
-      if (w.mat[i] && w.owner[i] === T.owner && !(w.flags[i] & F_FALLING)) foot.push([x, z]);
-    }
-  const reach = SPAN / h;
-  let fell = 0;
-  for (let y = y0 + 1; y <= y1; y++)
-    for (let z = z0; z <= z1; z++)
+    for (let y = y0; y <= y1; y++)
       for (let x = x0; x <= x1; x++) {
         const i = w.idx(x, y, z);
-        if (!w.mat[i] || w.owner[i] !== T.owner || w.flags[i] & (F_FALLING | F_ANCHOR)) continue;
-        let near = Infinity;
-        for (const [fx, fz] of foot) near = Math.min(near, Math.hypot(fx - x, fz - z));
-        if (near > reach) {
-          w.flags[i] |= F_FALLING;
-          fell++;
-        }
+        if (!standing(i)) continue;
+        cell[at(x, y, z)] = i;
+        n++;
+        mx += x;
+        mz += z;
       }
+  if (!n) return;
+  // its foot: what is left of it (sound), and its extent
+  let foot = 0, fx0 = Infinity, fx1 = -Infinity, fz0 = Infinity, fz1 = -Infinity;
+  for (let z = z0; z <= z1; z++)
+    for (let x = x0; x <= x1; x++) {
+      const i = cell[at(x, y0, z)];
+      if (i < 0) continue;
+      foot += 1 - Math.min(1, w.crack[i] ?? 0);
+      fx0 = Math.min(fx0, x);
+      fx1 = Math.max(fx1, x);
+      fz0 = Math.min(fz0, z);
+      fz1 = Math.max(fz1, z);
+    }
+  T.foot0 ??= foot;
+  mx /= n;
+  mz /= n;
+  const tips = foot > 0 && (mx < fx0 - 0.5 || mx > fx1 + 0.5 || mz < fz0 - 0.5 || mz > fz1 + 0.5);
+  const fall = new Uint8Array(N);
+  let why = null;
+  if (foot < FOOT_MIN * T.foot0 || tips) {
+    // it cannot stand: the whole of it comes down
+    why = tips ? 'it tips over' : 'its foot shot away';
+    for (let k = 0; k < N; k++) if (cell[k] >= 0) fall[k] = 1;
+  } else {
+    // each voxel's way down to the foot (0–1 search: up free, sideways and down a voxel each)
+    const INF = 0xffff;
+    const cost = new Uint16Array(N).fill(INF);
+    const dq = new Int32Array(2 * N + 2);
+    let head = N, tail = N; // (a deque in one array: front pushes go below N)
+    for (let z = z0; z <= z1; z++)
+      for (let x = x0; x <= x1; x++) {
+        const k = at(x, y0, z);
+        if (cell[k] < 0) continue;
+        cost[k] = 0;
+        dq[tail++] = k;
+      }
+    while (head < tail) {
+      const k = dq[head++];
+      const c = cost[k];
+      const x = k % X, y = Math.floor(k / X) % Y, z = Math.floor(k / (X * Y));
+      const nb = [[x, y + 1, z, 0], [x, y - 1, z, 1], [x + 1, y, z, 1], [x - 1, y, z, 1], [x, y, z + 1, 1], [x, y, z - 1, 1]];
+      for (const [a, b, d, s] of nb) {
+        if (a < 0 || b < 0 || d < 0 || a >= X || b >= Y || d >= Z) continue;
+        const j = a + X * (b + Y * d);
+        if (cell[j] < 0 || cost[j] <= c + s) continue;
+        cost[j] = c + s;
+        if (s) dq[tail++] = j;
+        else dq[--head] = j;
+      }
+    }
+    const reach = SPAN / h;
+    for (let k = 0; k < N; k++) if (cell[k] >= 0 && cost[k] > reach) fall[k] = 1;
+  }
+  let fell = 0, thrown = 0;
+  // (coming down whole it topples: the voxels over its foot go over, outwards from its middle and
+  // towards where the foot was lost, the higher the further, rubble where they land; at most
+  // TOPPLE of them, the rest drop where they are)
+  const lx = (fx0 + fx1) / 2, lz = (fz0 + fz1) / 2;
+  const bx = (x0 + x1) / 2, bz = (z0 + z1) / 2;
+  const lean = [bx - lx, bz - lz];
+  for (let k = 0; k < N; k++) {
+    if (!fall[k]) continue;
+    const i = cell[k];
+    if (w.flags[i] & F_ANCHOR) continue;
+    fell++;
+    const x = x0 + (k % X), y = y0 + (Math.floor(k / X) % Y), z = z0 + Math.floor(k / (X * Y));
+    if (why && y > y0 && thrown < TOPPLE) {
+      const ox = x - bx + lean[0] * 2, oz = z - bz + lean[1] * 2;
+      const l = Math.hypot(ox, oz) || 1;
+      const s = (0.8 + 1.1 * (y - y0) * h) * (0.7 + 0.6 * sim.rand());
+      if (w.crack) w.crack[i] = Math.max(w.crack[i], 0.6);
+      launchVoxel(w, i, [(ox / l) * s + (sim.rand() - 0.5) * 0.6, 0.3 + sim.rand() * 0.5, (oz / l) * s + (sim.rand() - 0.5) * 0.6]);
+      thrown++;
+      continue;
+    }
+    w.flags[i] |= F_FALLING;
+  }
   if (fell) {
     w.structureDirty = true;
-    w.events?.push({ type: 'collapse', pos: w.center(Math.round((x0 + x1) / 2), y0, Math.round((z0 + z1) / 2)), time: w.time ?? 0, name: `${fell} voxels of it come down` });
+    w.events?.push({ type: 'collapse', pos: w.center(Math.round((x0 + x1) / 2), y0, Math.round((z0 + z1) / 2)), time: w.time ?? 0, name: `${fell} voxels of it come down${why ? ` (${why})` : ''}`, whole: !!why });
   }
 }
 

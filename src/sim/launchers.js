@@ -1,6 +1,6 @@
 import { fireGun } from './tankDynamics.js';
 import { driverOf } from './cars.js';
-import { ballisticEl, stepTankRounds, ROUNDS, lineClear } from './tankGun.js';
+import { ballisticSolution, stepTankRounds, ROUNDS, lineClear } from './tankGun.js';
 import { MAT } from './materials.js';
 
 /**
@@ -160,14 +160,17 @@ function ringOf(c) {
   return { x: c.x + Math.cos(c.yaw) * (S.turretX ?? -0.35), z: c.z - Math.sin(c.yaw) * (S.turretX ?? -0.35), y: c.y + (S.turretH ?? 2.18) };
 }
 
-/** The turret's angle (relative to the hull) and the gun's elevation that put a round of `kind` on point p. */
+/**
+ * The turret's angle (relative to the hull) and the gun's elevation that put a round of `kind` on
+ * point p (its drag counted: sim/tankGun.js ballisticSolution), and its time of flight there.
+ */
 export function laySolution(c, p, kind = 'he') {
   const r = ringOf(c);
   const dx = p[0] - r.x, dz = p[2] - r.z;
   const yaw = wrap(Math.atan2(-dz, dx) - c.yaw);
   const R = Math.max(0, Math.hypot(dx, dz) - 1.2);
-  const el = ballisticEl(R, p[1] - r.y, (ROUNDS[kind] ?? ROUNDS.he).v0);
-  return { yaw, el, R };
+  const { el, tof } = ballisticSolution(R, p[1] - r.y, kind);
+  return { yaw, el, R, tof };
 }
 
 const GROUNDS = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gravel', 'mud', 'tephra'].map((n) => MAT[n]).filter((v) => v != null));
@@ -190,7 +193,7 @@ export function aimPoint(w, p) {
         if (x < 0 || y < 1 || z < 0 || x >= w.nx || y >= w.ny || z >= w.nz) continue;
         const i = w.idx(x, y, z);
         // (standing: not the ground, not what is falling)
-        if (!w.mat[i] || GROUNDS.has(w.mat[i]) || w.flags[i] & 1) continue;
+        if (!w.mat[i] || GROUNDS.has(w.mat[i]) || w.flags[i] & 2) continue; // (2: F_FALLING)
         const d = dx * dx + (dy > 0 ? 3 : 1) * dy * dy + dz * dz;
         if (d < bd) (bd = d), (best = w.center(x, y, z));
       }
