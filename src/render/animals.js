@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf, slither, wingbeat } from '../sim/animals.js';
 import { lod as detail } from './lod.js';
+import { buildBeast, poseBeast } from './beasts.js';
 
 /**
  * Animals drawn (models/animal.js; sim/animals.js w.animals), in fur as the working dog is
@@ -369,15 +370,17 @@ function buildSmall(sp, coatName, size) {
   return { kind: sp, root, body, neck, head, jaw, tongue: null, tail, ears, legs, s, phase: 0, rest };
 }
 
-export function buildAnimal(species = 'cat', coat, size = 1) {
+export function buildAnimal(species = 'cat', coat, size = 1, a = {}) {
   const S = SPECIES[species] ?? SPECIES.cat;
+  // (the hoofed and the fox: skinned bodies, render/beasts.js)
+  if (S.kind === 'ungulate' || S.kind === 'fox') return buildBeast(species, coat, size, a);
   if (S.kind === 'mouse') return buildMouse(coat, size);
   if (S.kind === 'snake') return buildSnake(species, coat, size);
   if (S.kind === 'bird') return buildBird(species, coat, size);
   return S.kind === 'feline' ? buildFeline(SPECIES[species] ? species : 'cat', coat, size) : buildSmall(species, coat, size);
 }
 /** Beyond how far (m) from the camera each kind is not drawn at all (× the square root of its size). */
-const HIDE_AT = { feline: 110, squirrel: 60, rabbit: 70, mouse: 30, snake: 40, bird: 140 };
+const HIDE_AT = { feline: 110, squirrel: 60, rabbit: 70, mouse: 30, snake: 40, bird: 140, ungulate: 240, fox: 110 };
 
 // the legs' phase offsets per gait (of the stride: 0..1)
 const OFFSETS = {
@@ -419,6 +422,7 @@ function swingLegs(F, gait, amp, sm = 1) {
 
 /** Pose figure F for animal a (its anim, speed, pitch) at time t (dt since the last). */
 export function poseAnimal(F, a, t, dt) {
+  if (F.beast) return poseBeast(F, a, t, dt);
   if (F.kind === 'snake') return poseSnake(F, a, t, dt);
   if (F.kind === 'bird') return poseBird(F, a, t, dt);
   const v = a.speed ?? 0;
@@ -1258,6 +1262,7 @@ const BUILDS = {
   crow: { arm: 0.42, hand: 0.4, tipK: 0.55, tail: 0.36, tailW: 0.16, beak: 0.11, beakR: 0.026, hook: 0, legs: 0.17, head: 0.064, stand: -0.3, fold: [-0.6, 1.2, 0.4] },
   gull: { arm: 0.34, hand: 0.3, tipK: 0.9, tail: 0.26, tailW: 0.18, beak: 0.1, beakR: 0.02, hook: 0.25, legs: 0.14, head: 0.056, stand: -0.15, fold: [-0.8, 1.25, 0.3] },
   pigeon: { arm: 0.4, hand: 0.36, tipK: 0.8, tail: 0.36, tailW: 0.17, beak: 0.045, beakR: 0.014, hook: 0, legs: 0.11, head: 0.062, stand: -0.3, fold: [-0.4, 1.3, 0.3] },
+  eagle: { arm: 0.5, hand: 0.5, tipK: 0.38, tail: 0.36, tailW: 0.22, beak: 0.075, beakR: 0.028, hook: 0.8, legs: 0.17, head: 0.072, stand: -0.45, fold: [-0.1, 1.35, 0.3] },
   buzzard: { arm: 0.46, hand: 0.44, tipK: 0.45, tail: 0.38, tailW: 0.2, beak: 0.06, beakR: 0.022, hook: 0.7, legs: 0.15, head: 0.068, stand: -0.5, fold: [-0.1, 1.35, 0.3] },
 };
 
@@ -1533,10 +1538,12 @@ export class AnimalRenderer {
         continue;
       }
       if (!F) {
-        F = buildAnimal(a.species, a.coat, a.size ?? 1);
+        F = buildAnimal(a.species, a.coat, a.size ?? 1, a);
         // (its parts drawn together: a few draws where there were twenty or thirty; a snake is
         // one mesh already, rebuilt along where it lies)
-        if (!F.world && this.merge !== false) mergeCreature(F);
+        if (F.beast) {
+          // (skinned already: its two draws)
+        } else if (!F.world && this.merge !== false) mergeCreature(F);
         else {
           F.shells = [];
           F.root.traverse((o) => o.isInstancedMesh && F.shells.push(o));
@@ -1545,7 +1552,7 @@ export class AnimalRenderer {
         }
         this.parent.add(F.root);
         this.figs.set(a, F);
-        F.cullR = F.merged?.[0]?.boundingSphere?.radius ?? 1;
+        F.cullR = F.beast ? F.cullR : F.merged?.[0]?.boundingSphere?.radius ?? 1;
       }
       // out of the view: not posed, not drawn, its matrices not updated (view.js lazyMatrices; render/lod.js: the
       // view's frustum, as the figures are culled; none in a test without one)
@@ -1554,6 +1561,7 @@ export class AnimalRenderer {
       if (out) continue;
       // (fewer shells of fur, and no shadow, the farther off)
       const lod = animalLod(d);
+      if (F.lod !== lod && F.setLod) (F.lod = lod), F.setLod(lod);
       if (F.lod !== lod) {
         F.lod = lod;
         for (const m of F.shells) setShells(m, SHELL_LOD[lod]);
@@ -1567,12 +1575,14 @@ export class AnimalRenderer {
       }
       F.root.position.set(a.p[0], a.p[1], a.p[2]);
       F.root.rotation.set(a.dead ? 0 : (a.pitch ?? 0), a.yaw ?? 0, a.dead ? Math.PI / 2 : a.air ? (a.roll ?? 0) : 0, 'YXZ');
-      poseAnimal(F, a.dead ? { species: a.species, anim: 'lie', speed: 0 } : a, time, dt);
+      if (F.beast && a.dead) F.root.position.y += F.T.width * (a.size ?? 1); // (on its side: its flank on the ground)
+      poseAnimal(F, a.dead ? { species: a.species, anim: F.beast ? 'dead' : 'lie', speed: 0 } : a, time, dt);
     }
     for (const [a, F] of this.figs)
       if (!seen.has(a)) {
         this.parent.remove(F.root);
         F.root.traverse((o) => {
+          if (o.userData.shared) return void o.skeleton?.dispose(); // (a beast's geometry and materials: its species', shared)
           o.geometry?.dispose();
           if (o.material && o.material !== DARK && o.material !== PINK) o.material.dispose?.();
           o.skeleton?.dispose();

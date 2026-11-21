@@ -823,6 +823,11 @@ export class EnemyRenderer {
         continue;
       }
       // in a car's seat or getting into it: sitting, leaning back against the seat back
+      // (on a horse, in a howdah: seated, far off)
+      if (e.mount && !e.dead) {
+        C.add(e.p[0], e.p[1] + 0.05, e.p[2], yw, look, { sit: 1, lean: 0.05, seed });
+        continue;
+      }
       const car = carRest(e);
       if (car) {
         C.add(e.p[0], e.p[1], e.p[2], yw, look, { sit: car.k, lean: car.lean + 0.05 * car.k, seed });
@@ -922,6 +927,13 @@ export class EnemyRenderer {
       // (turned with the car, its pitch and roll too: as render/cars.js poses the seated)
       const c = e.inCar;
       g.quaternion.setFromEuler(_carE.set(c.roll ?? 0, c.yaw ?? 0, c.pitch ?? 0, 'YZX')).multiply(_tiltQ.setFromAxisAngle(_Y, Math.PI / 2));
+    } else if (e.mount && !e.dead) {
+      // on a horse, in a howdah (sim/mounts.js puts him there): his clip (riding, a lance couched, a cut; standing, aiming)
+      name = e.anim ?? 'horseRide';
+      if (!f.A?.clips?.[name]) name = 'idle';
+      if (f.shown !== name) f.play(name, { fade: 0.2 });
+      f.setPhase(null);
+      f.setAim(null);
     } else if ((e.bikeVault || (e.onBike && (!sq || e.onBike.seats?.some((s) => s.who === e)))) && !e.dead && !e.ejected) {
       // on a motorcycle or a bicycle (sim/cars.js placeAboard: tilted with it by e.frame), or vaulting onto
       // one (ai/riding.js): its clip at its phase

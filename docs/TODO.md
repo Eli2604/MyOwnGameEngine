@@ -12,9 +12,6 @@ not voxels, the hull does not sail, the gate and the rail spur are not served:
 
 From [PLAN3](plans/PLAN3.md):
 
-- **Z — the other animals**: deer, boar, fox, horse, cattle, sheep (cats, squirrels, rabbits, mice,
-  snakes and birds are done). [PLAN3 phase Z](plans/PLAN3.md#phase-z--birds-and-other-animals)
-
 - **BK — voyages, what is left**: you cannot answer the crews' talk (you hear it in the dialogue
   box); a boat's voxels within 3 m of a place's edge are left out (a float holed by its hull's shape
   there); the crews walk round a boat run up on the beach (its voxels are solid), so a camp's stay

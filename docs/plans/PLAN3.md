@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z done in part (deer, boar, fox, horse, cattle, sheep open); AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open** (the great forest and the city done; the camp island, the carrier and the interiors open); AW–BH **done** (the frigate: her model, sails and hull, rigging, anchors and capstan, guns, crew, sailing master, under way; the railway; hull spray; open boats afloat; the animation editor; custom animations; remainders open: what is not done under way, her crew's sounds and staves, open boats beam on in a gale); BI–BM **done in node, mostly not yet seen in the browser** (BI the sea battle and its tactics, BJ the kraken (seen), BK voyages, BL the docks and the shipyard (the quay seen), BM the intro movie). The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
+Status: phases M–Y **done**; Z **done**; AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open** (the great forest and the city done; the camp island, the carrier and the interiors open); AW–BH **done** (the frigate: her model, sails and hull, rigging, anchors and capstan, guns, crew, sailing master, under way; the railway; hull spray; open boats afloat; the animation editor; custom animations; remainders open: what is not done under way, her crew's sounds and staves, open boats beam on in a gale); BI–BM **done in node, mostly not yet seen in the browser** (BI the sea battle and its tactics, BJ the kraken (seen), BK voyages, BL the docks and the shipyard (the quay seen), BM the intro movie). The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open then; K and L since built). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -279,13 +279,27 @@ snagged and cut); test/wire.test.js. (Cutting it with wire cutters: left for lat
 
 ## Phase Z — birds and other animals
 
-**Status: In progress.** Done: cats (house cat, tiger, leopard, lion), squirrels and rabbits; mice
+**Status: Done.** Cats (house cat, tiger, leopard, lion), squirrels and rabbits; mice
 (darting along walls, freezing, fleeing to their nest), snakes (adder and grass snake: slithering by a
 travelling wave, basking, coiling; the adder strikes a man too close), birds (crow, gull, pigeon,
 buzzard: walking, pecking, perching on roofs and walls, flying, gliding, soaring; flocks lifting off at a
 shot and settling elsewhere), with a level of detail by distance in thinking and drawing
 (src/models/animal.js, src/sim/animals.js, src/render/animals.js); the Fantasy world's places full of
-them, the `wildlife` scene. Open: deer, boar, fox, horse, cattle, sheep. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+them, the `wildlife` scene. Deer, wild boar, the fox, horses, cattle and sheep (models/animal.js
+kinds `ungulate` and `fox`): skinned bodies lofted through cross-sections with their coats, fur,
+hooves, antlers, horns, tusks and a horse's tack (render/beasts.js, two draws each, the geometry
+shared by species); their gaits (walk, trot, canter, gallop) and acts (grazing, rooting, alert,
+lying, chewing the cud, dozing, a stag's bellow); herds that graze and flee together, the alarm
+spreading, used to a noise repeated from one place (sim/herds.js); a boar's charge when cornered,
+surprised or wounded; the fox's hunt of mice (its mousing jump) and rabbits, and its shyness;
+riding a saddled horse (ai/riding.js, walk/horseRide.js; the 'Riding a horse' skill). After them
+(the user's): war elephants (trunk by IK, ears, creased hide, amble, trumpeting, amok at fire), the
+golden eagle (soaring, stooping on rabbits and fish, its eyrie), knights on barded horses (lance,
+shield, formation, the charge, the sword from the saddle, thrown riders fighting on foot) and the
+king with archers in a war elephant's howdah (models/cavalry.js, sim/mounts.js). The
+`pasture` scene; in the Fantasy world horses at the village, cattle and sheep on its field, deer,
+boar and foxes in the great forest. test/animalsHerds.test.js. Not done: agents riding; you drawn
+in the saddle.
 
 - **Rigged animals** as the dog is (a body of parts, its fur or feathers, its gaits and acts):
   **birds** (a crow, a gull, a pigeon; a raptor): perched, walking, taking off, flapping, gliding,

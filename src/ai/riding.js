@@ -1,4 +1,5 @@
 import { knows } from './skills.js';
+import { SPECIES } from '../models/animal.js';
 import { rideAct, bikeToWorld, MOUNT_T, VAULT_SETTLE, rightBike } from '../sim/bikeDynamics.js';
 
 /**
@@ -80,4 +81,104 @@ export function stepVault(m, dt, board) {
   c.bk.vaulted = true;
   c.bk.stand = false;
   return true;
+}
+
+/* ─────────────────────────────── a horse (PLAN3 Z) ─────────────────────────────── */
+
+/**
+ * Riding a horse (models/animal.js, a horse with its tack; sim/herds.js its own days, sim/animals.js
+ * think() leaves it to its rider). Pure logic: walk/horseRide.js gives it your orders.
+ *
+ *  - mayRideHorse(m): a man rides only if he has learnt to (ai/skills.js 'rideHorse'); you (the
+ *    player) always may, but unskilled you are thrown more easily.
+ *  - canMount(a, m): a live saddled horse, nobody on it, within reach of him.
+ *  - mountHorse(a, m) / dismountHorse(a): on it (its own fears and days left off), and down on its
+ *    near (left) side.
+ *  - rideHorse(sim, a, { gear, turn }, dt): its gait asked for (0 halt, 1 walk, 2 trot, 3 canter,
+ *    4 gallop: its species' speeds), how hard the reins turn it (turning tighter the slower; on the
+ *    spot at a halt); it eases into each gait (2.5 m/s² up, 4 down), follows the ground, steps up
+ *    what it can and refuses what it cannot (stops). A shot, a blast or a fire close by spooks it:
+ *    it rears and bolts a moment away from it; an unskilled rider may be thrown ({ thrown }).
+ */
+export const HORSE_GEARS = ['halt', 'walk', 'trot', 'canter', 'gallop'];
+const GEAR_KEY = [null, 'walk', 'trot', 'canter', 'run'];
+export const mayRideHorse = (m) => !m || !!m.player || knows(m, 'rideHorse');
+
+export function canMount(a, m, reach = 2.6) {
+  if (!a || a.dead || !a.tack || a.rider) return false;
+  if (!mayRideHorse(m)) return false;
+  return Math.hypot(a.p[0] - m.p[0], a.p[2] - m.p[2]) <= reach;
+}
+
+export function mountHorse(a, m) {
+  if (!a || a.dead || !a.tack || a.rider) return false;
+  a.rider = m;
+  m.onHorse = a;
+  a.ride = { gear: 0, v: 0, spook: null, rearT: -9 };
+  a.fear = a.alert = a.act = a.charge = null;
+  a.speed = 0;
+  a.anim = 'stand';
+  return true;
+}
+
+/** Down off it, on its near side: where he stands. */
+export function dismountHorse(a) {
+  const m = a.rider;
+  if (m) m.onHorse = null;
+  a.rider = null;
+  a.ride = null;
+  a.speed = 0;
+  a.anim = 'stand';
+  const yaw = a.yaw ?? 0;
+  const off = 1.1 * (a.size ?? 1);
+  return [a.p[0] + Math.cos(yaw) * off, a.p[1], a.p[2] - Math.sin(yaw) * off];
+}
+
+/** The horse under its rider, a step: its gait, its turn, the ground; spooked by a shot or fire. */
+export function rideHorse(sim, a, orders, dt, spooks = null) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  const R = a.ride;
+  if (!R) return {};
+  const gaits = SPECIES[a.species]?.gaits ?? SPECIES.horse.gaits;
+  let out = {};
+  // spooked: something loud or a fire near (spooks: { from } from the caller, sim/fear.js)
+  if (spooks && (!R.spook || now > R.spook.until)) {
+    const dx = a.p[0] - spooks.from[0], dz = a.p[2] - spooks.from[2], L = Math.hypot(dx, dz) || 1;
+    R.spook = { until: now + 2.5, dir: Math.atan2(dx / L, dz / L) };
+    R.rearT = now;
+    // (one who has learnt to ride is seldom thrown; one who has not, half the time)
+    if (a.rider && Math.random() < (knows(a.rider, 'rideHorse') ? 0.12 : 0.5)) out = { thrown: 'The horse shied and threw you' };
+  }
+  let gear = Math.max(0, Math.min(4, orders.gear ?? 0)), turn = orders.turn ?? 0;
+  if (R.spook && now < R.spook.until) {
+    // bolting: a gallop away from it, the reins little use
+    gear = now - R.rearT < 0.8 ? 0 : 4;
+    let d = R.spook.dir - (a.yaw ?? 0);
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    turn = Math.max(-1, Math.min(1, d * 2)) * 0.8 + turn * 0.2;
+  }
+  const want = gear ? gaits[GEAR_KEY[gear]] ?? gaits.run : 0; // (an elephant: no canter, its amble)
+  const bolting = R.spook && now < R.spook.until;
+  R.v += Math.max(-4 * dt, Math.min((bolting ? 6 : 2.5) * dt, want - R.v));
+  const v = Math.max(0, R.v);
+  a.yaw = (a.yaw ?? 0) + turn * (v < 0.3 ? 1.3 : 2.4 / (1 + v / 5)) * dt;
+  const s = v * dt;
+  const nx = a.p[0] + Math.sin(a.yaw) * s, nz = a.p[2] + Math.cos(a.yaw) * s;
+  const ai = sim.ai;
+  const step = 0.6;
+  const fy = ai?.floorAt ? ai.floorAt(nx, nz, a.p[1] + step + 0.05) : a.p[1];
+  const blocked = fy == null || fy - a.p[1] > step || (ai?.solidAt && ai.solidAt(nx, fy + 0.9, nz)) || nx < 0.5 || nz < 0.5 || nx > w.size[0] - 0.5 || nz > w.size[2] - 0.5;
+  if (blocked) {
+    // it refuses: stands
+    R.v = 0;
+    a.speed = 0;
+  } else {
+    a.p = [nx, fy ?? a.p[1], nz];
+    a.speed = v;
+  }
+  a.anim = now - R.rearT < 0.8 ? 'rear' : a.speed > 0.08 ? 'move' : 'stand';
+  a.gear = gear;
+  return out;
 }

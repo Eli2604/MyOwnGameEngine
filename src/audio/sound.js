@@ -541,6 +541,8 @@ export class SoundScape {
         this.whoomp(e.pos, e.energy ?? 5e5);
       } else if (e.type === 'roar') {
         this.roar(e.pos);
+      } else if (e.type === 'trumpet') {
+        this.trumpet(e.pos); // an elephant (sim/herds.js, sim/mounts.js)
       } else if (e.type === 'gulp' || e.type === 'dragonSnap') {
         // the jaws snapping shut: teeth on teeth (bone, a ~0.1 m tooth row)
         this.impact({ pos: e.pos, materials: ['bone', 'bone'], energy: 300, mass: 40, speed: 4, size: 0.3, sizeA: 0.3, radius: 0.02 });
@@ -1277,6 +1279,44 @@ export class SoundScape {
    * The phoenix's cry: the clear, ringing scream of a big raptor (an eagle's
    * "kee-ee-arr"): two falling, slightly rough notes with a quick vibrato.
    */
+  /** An elephant's trumpet: a brassy blare rising and breaking, rough with its vibrato. */
+  trumpet(p) {
+    if (!this.running) return;
+    const ctx = this.ctx;
+    const t = ctx.currentTime;
+    const out = this.at(p, 6);
+    const dur = 1.3;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.exponentialRampToValueAtTime(0.7, t + 0.08);
+    env.gain.setValueAtTime(0.6, t + dur * 0.7);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1100;
+    bp.Q.value = 0.9;
+    const vib = ctx.createOscillator();
+    vib.frequency.value = 17;
+    const vg = ctx.createGain();
+    vg.gain.value = 22;
+    for (const [mul, type, g0] of [[1, 'sawtooth', 0.45], [2, 'square', 0.12], [0.5, 'sawtooth', 0.2]]) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.frequency.setValueAtTime(420 * mul, t);
+      o.frequency.exponentialRampToValueAtTime(720 * mul, t + 0.35);
+      o.frequency.exponentialRampToValueAtTime(560 * mul, t + dur);
+      vib.connect(vg).connect(o.frequency);
+      const g = ctx.createGain();
+      g.gain.value = g0;
+      o.connect(g).connect(bp);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    }
+    bp.connect(env).connect(out);
+    vib.start(t);
+    vib.stop(t + dur + 0.02);
+  }
+
   cry(p, level = 1) {
     if (!this.running) return;
     const ctx = this.ctx;

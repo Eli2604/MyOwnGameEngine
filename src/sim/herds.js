@@ -1,0 +1,605 @@
+import { SPECIES } from '../models/animal.js';
+import { emitSound } from '../ai/perception.js';
+import { envNow, defendAgainst, playerNow, senseNow, loudNoise, scare, move, turnTo, flee, inside, leapStep } from './animals.js';
+
+/**
+ * The hoofed animals and the fox (PLAN3 Z; models/animal.js kind 'ungulate' and 'fox'; drawn by
+ * render/beasts.js): their days, their herds, their fears. Called from sim/animals.js think() on
+ * each one's turn (its level of detail by distance as the others').
+ *
+ *  - A herd is the animals of one object, of its species (w.herds): red deer, a sounder of wild
+ *    boar, horses, cattle, a flock of sheep. Its centre each step; a point in its range it drifts
+ *    towards, renewed now and then (its leader's way): each grazes a step at a time, head down,
+ *    mostly that way and back towards the others when it strays (herdR, its spread); walks on;
+ *    looks up; lies down to rest (cattle chewing the cud, a horse dozing on its feet, a hind leg
+ *    rested); a stag bellows; a boar roots, its snout in the ground. They keep a body's length
+ *    apart.
+ *  - Their fear: of people (sight, smell with the wind, hearing: sim/animals.js sense), of a shot or
+ *    a blast, of fire and smoke (sim/fear.js), of a wound. One frightened alarms the herd: the
+ *    others take flight after it (a beat later the farther they are). They flee together: away from
+ *    what frightened them, along the herd's own heading, back towards the others if strayed, a
+ *    body's length apart; at a gallop while it is close, then a canter, a trot; at fleeTo they stop
+ *    and turn to look back, heads up. Round what is in their way they step aside, and veer when
+ *    stuck (no paths searched: their cost stays bounded with a herd in flight).
+ *  - A boar charges (chargeAt, gore): cornered (its ways off blocked, or stuck in its flight with
+ *    the man close), or come on suddenly at close quarters, or wounded with the man near. Head low,
+ *    at a gallop at him; its tusks (you: hit; a man: hurt, knocked off his feet a moment); then it
+ *    runs on past and off. Soldiers who see it coming shoot (sim/animals.js defendAgainst).
+ *  - The fox: shy (it slips off to cover from people at fleeAt, as a cat hides); it hunts mice and
+ *    rabbits: patrols its range at a trot, stops and listens, nose down; on a mouse it stalks in low
+ *    and slow to ~2.5 m and makes its mousing jump, up and down onto it from above (it may have
+ *    heard it come: it darts off, into its nest); a rabbit it stalks to ~8 m and rushes (it bolts,
+ *    zigzagging, for cover). Caught, it is killed and eaten (gone); fed, the fox rests a while.
+ *    A mouse or rabbit keeps away from a fox that is about (foxNear: one stalking it is seen only
+ *    close, by chance).
+ */
+const TAU = Math.PI * 2;
+const hd = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+
+/** The herd of an animal: the animals of its object, of its species (w.herds). */
+export function herdOf(w, a) {
+  const key = a.herdKey ?? (a.herdKey = `${a.owner ?? 'x'}:${a.species}`);
+  const H = (w.herds ??= {});
+  if (!H[key]) H[key] = { key, members: w.animals.filter((b) => `${b.owner ?? 'x'}:${b.species}` === key), t: null, centre: a.p.slice(), alarm: null, alert: null, goal: null, goalT: -1, fleeDir: null, n: 1 };
+  return H[key];
+}
+
+/** Its centre, and the heading of those in flight (once a step for the whole herd). */
+function herdNow(w, H, now) {
+  if (H.t === now) return H;
+  H.t = now;
+  let x = 0, z = 0, n = 0, fx = 0, fz = 0, nf = 0;
+  for (const b of H.members) {
+    if (b.dead || b.rider) continue;
+    x += b.p[0];
+    z += b.p[2];
+    n++;
+    if (b.fear && (b.speed ?? 0) > 1) {
+      fx += Math.sin(b.yaw ?? 0);
+      fz += Math.cos(b.yaw ?? 0);
+      nf++;
+    }
+  }
+  if (n) H.centre = [x / n, H.centre[1], z / n];
+  H.n = n;
+  const L = Math.hypot(fx, fz);
+  H.fleeDir = nf >= 1 && L > 0.3 * nf ? [fx / L, fz / L] : null;
+  return H;
+}
+
+/** The herd alarmed by one of them: what frightened it, where it was, for how long. */
+function alarm(H, from, a, now, calm) {
+  if (H.alarm && now < H.alarm.until && now - H.alarm.t < 2) return;
+  H.alarm = { from: from.slice(), at: a.p.slice(), t: now, until: now + calm };
+}
+
+/**
+ * Has the herd grown used to this noise: the same loud noise again and again from the same place
+ * (a catapult loosing, a quarry, a range), heard more than twice in five minutes, and not close
+ * (8 m)? Then it only looks up.
+ */
+function usedTo(H, boom, now) {
+  const L = (H.booms ??= []);
+  let e = L.find((b) => Math.hypot(b.p[0] - boom.p[0], b.p[2] - boom.p[2]) < 6);
+  if (!e) L.push((e = { p: boom.p.slice(), n: 0, last: -99, first: now }));
+  if (now - e.last > 1) {
+    if (now - e.last > 300) e.n = 0;
+    e.n++;
+  }
+  e.last = now;
+  if (L.length > 8) L.shift();
+  return e.n > 2 && boom.d > 8;
+}
+
+/** Towards goal, stepping aside round what is in the way (no path searched: bounded, a herd in flight). */
+function beastMove(sim, a, goal, speed, dt, S) {
+  const f = a.fear;
+  a.fear = null;
+  move(sim, a, goal, speed, dt, S);
+  a.fear = f;
+}
+
+/** The body a round meets (sim/fear.js rayAnimal): its middle, at its height. */
+function bodyOf(a, S) {
+  const h = S.shoulder * 0.72 * (a.size ?? 1);
+  a.bodyH = h;
+  a.bodyC = [a.p[0], a.p[1] + h, a.p[2]];
+}
+
+/* ─────────────────────────────── the herds ─────────────────────────────── */
+
+export function herdThink(sim, a, S, dt) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  const H = herdNow(w, herdOf(w, a), now);
+  bodyOf(a, S);
+  if (a.leap) return leapStep(sim, a, S, dt), (a.anim = 'jump');
+  if (a.charge) return chargeStep(sim, a, S, dt);
+  const fresh = !a.seen || now - a.seen.t > 4; // (a man not noticed till now)
+  const t = senseNow(sim, a);
+  const boom = loudNoise(sim, a);
+  if (boom && !usedTo(H, boom, now)) {
+    scare(a, boom.p, now, S.calm * 1.5);
+    alarm(H, boom.p, a, now, S.calm * 1.5);
+  } else if (boom) H.alert = { p: boom.p.slice(), until: now + 3 };
+  const env = envNow(sim, a, S);
+  if (env) {
+    scare(a, env.p, now, env.calm);
+    alarm(H, env.p, a, now, env.calm);
+  }
+  // a wound: off (a boar at the man who did it, if he is near)
+  if ((a.hurtT ?? -9) > (a.hurtSeen ?? -9)) {
+    a.hurtSeen = a.hurtT;
+    if (S.chargeAt && t && t.d < 30 && now - (a.charged ?? -99) > 6) return startCharge(sim, a, S, t.man, 'wounded');
+    const from = a.hurtFrom ?? t?.man.p ?? [a.p[0] + 1, a.p[1], a.p[2]];
+    scare(a, from, now, S.calm * 2);
+    alarm(H, from, a, now, S.calm * 2);
+  }
+  if (t) {
+    a.seen = { p: t.man.p.slice(), t: now };
+    if (t.d < S.fleeAt || (a.fear && t.d < S.alertAt)) {
+      // a boar come on suddenly at close quarters, or with no way off: it charges
+      if (S.chargeAt && t.d < S.chargeAt && now - (a.charged ?? -99) > 20 && ((fresh && !a.fear) || cornered(sim, a, t.man))) return startCharge(sim, a, S, t.man, 'cornered');
+      scare(a, t.man.p, now, S.calm);
+      alarm(H, t.man.p, a, now, S.calm);
+    } else if (t.d < S.alertAt && !a.fear) {
+      if (!a.alert) a.alert = { start: now };
+      a.alert.until = now + 5;
+      a.alert.man = t.man;
+      H.alert = { p: t.man.p.slice(), until: now + 4 };
+    }
+  }
+  // the others' flight: a beat later the farther off they are
+  const A = H.alarm;
+  if (A && now < A.until && !a.fear && hd(a.p, A.at) < 90 && now >= A.t + 0.15 + hd(a.p, A.at) / 30) scare(a, A.from, now, A.until - now);
+  if (a.fear && now < a.fear.until) return herdFlee(sim, a, S, H, dt, t);
+  a.fear = null;
+  if (a.alert && now < a.alert.until) return herdAlert(sim, a, S, H, dt, a.alert.man.p);
+  a.alert = null;
+  // (one of them has seen something: the others look up, that way)
+  if (H.alert && now < H.alert.until) return herdAlert(sim, a, S, H, dt, H.alert.p);
+  herdLife(sim, a, S, H, dt);
+}
+
+/** Can it not get away from him: the ground away from him blocked straight on and to either side? */
+function cornered(sim, a, man) {
+  const ai = sim.ai;
+  if (!ai?.floorAt) return false;
+  const S = SPECIES[a.species];
+  const dx = a.p[0] - man.p[0], dz = a.p[2] - man.p[2], L = Math.hypot(dx, dz) || 1;
+  const head = Math.atan2(dx / L, dz / L);
+  const clear = Math.min(0.45, S.shoulder * 0.7);
+  const step = S.step ?? 0.3;
+  for (const turn of [0, 0.7, -0.7]) {
+    const x = a.p[0] + Math.sin(head + turn) * 1.6, z = a.p[2] + Math.cos(head + turn) * 1.6;
+    const fy = ai.floorAt(x, z, a.p[1] + step + 0.05);
+    if (fy != null && fy - a.p[1] <= step && !(ai.solidAt && ai.solidAt(x, fy + clear, z))) return false;
+  }
+  return true;
+}
+
+/** Fleeing as a herd. */
+function herdFlee(sim, a, S, H, dt, t) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  const F = a.fear;
+  const sz = a.size ?? 1;
+  const from = F.from;
+  const dx = a.p[0] - from[0], dz = a.p[2] - from[2];
+  const dist = Math.hypot(dx, dz) || 1e-3;
+  let ax = dx / dist, az = dz / dist;
+  if (F.turn) {
+    const c = Math.cos(F.turn), s = Math.sin(F.turn);
+    [ax, az] = [ax * c + az * s, -ax * s + az * c];
+  }
+  // with the herd: along its heading in flight, back towards the others if strayed, a length apart
+  if (H.fleeDir) (ax += H.fleeDir[0] * 0.9), (az += H.fleeDir[1] * 0.9);
+  const R = S.herdR * sz;
+  const cx = H.centre[0] - a.p[0], cz = H.centre[2] - a.p[2], cd = Math.hypot(cx, cz);
+  if (cd > R) {
+    const k = Math.min(1, (cd - R) / R) * 0.8;
+    ax += (cx / cd) * k;
+    az += (cz / cd) * k;
+  }
+  const [sx, sz2] = apart(a, S, H);
+  ax += sx;
+  az += sz2;
+  const L = Math.hypot(ax, az) || 1;
+  ax /= L;
+  az /= L;
+  if (dist > S.fleeTo) {
+    // far enough: it stops, turns and looks back, head up
+    a.yaw = turnTo(a.yaw ?? 0, Math.atan2(-dx, -dz), dt * 2);
+    a.anim = 'alert';
+    return;
+  }
+  const G = S.gaits;
+  const sp = dist < S.fleeAt * 1.4 ? G.run : dist < S.fleeTo * 0.7 ? G.canter : G.trot;
+  const g = inside(w, a.p[0] + ax * 4, a.p[2] + az * 4, 3);
+  beastMove(sim, a, [g[0], a.p[1], g[1]], sp, dt, S);
+  if (a.leap) return;
+  a.anim = 'move';
+  if ((a.speed ?? 0) < sp * 0.2) F.stuck = (F.stuck ?? 0) + dt;
+  else F.stuck = Math.max(0, (F.stuck ?? 0) - dt);
+  if (F.stuck > 0.8) {
+    // stuck: a boar turns on the man close behind it; the others veer off
+    if (S.chargeAt && t && t.d < S.chargeAt * 2 && now - (a.charged ?? -99) > 20) return startCharge(sim, a, S, t.man, 'cornered');
+    F.turn = (F.turn ?? 0) + ((a.seed ?? 0.5) > 0.5 ? 1 : -1) * 0.9;
+    F.stuck = 0;
+  }
+}
+
+/** Away from the others closer than a body's length: [x, z]. */
+function apart(a, S, H) {
+  const r = S.shoulder * 1.5 * (a.size ?? 1);
+  let x = 0, z = 0;
+  for (const b of H.members) {
+    if (b === a || b.dead) continue;
+    const dx = a.p[0] - b.p[0], dz = a.p[2] - b.p[2];
+    const d = Math.hypot(dx, dz);
+    if (d < r && d > 1e-4) {
+      x += (dx / d) * (1 - d / r) * 1.5;
+      z += (dz / d) * (1 - d / r) * 1.5;
+    }
+  }
+  return [x, z];
+}
+
+/** Something seen, not yet close: head up, ears to it, facing it; a sheep closes in on the others. */
+function herdAlert(sim, a, S, H, dt, p) {
+  a.yaw = turnTo(a.yaw ?? 0, Math.atan2(p[0] - a.p[0], p[2] - a.p[2]), dt * 2.5);
+  a.anim = 'alert';
+  if (a.species === 'sheep' && hd(a.p, H.centre) > S.herdR * 0.5) {
+    beastMove(sim, a, H.centre, S.gaits.walk, dt, S);
+    a.anim = 'move';
+  }
+  if (!a.alert?.snorted && a.alert && (a.species === 'horse' || a.species === 'deer' || S.trumpets) && (sim.world.time ?? 0) - a.alert.start > 1) {
+    a.alert.snorted = true;
+    emitSound(sim.world, { pos: [a.p[0], a.p[1] + S.shoulder, a.p[2]], loudness_dB: S.trumpets ? 100 : 72, kind: a.species === 'deer' ? 'bark' : S.trumpets ? 'trumpet' : 'snort', source: a });
+    if (S.trumpets) (sim.world.events ??= []).push({ type: 'trumpet', pos: a.p.slice(), time: sim.world.time ?? 0, name: a.species });
+  }
+  // (an elephant: ears spread, trunk up, trumpeting a moment)
+  if (S.trumpets && a.alert && (sim.world.time ?? 0) - a.alert.start < 3) a.anim = 'trumpet';
+}
+
+/** Its day in the herd. */
+function herdLife(sim, a, S, H, dt) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  // the herd's drift: a point in its range, renewed now and then
+  if (!H.goal || now > H.goalT) {
+    const home = H.members[0]?.home ?? a.p;
+    const ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * (a.range ?? 12) * 0.8;
+    H.goal = [home[0] + Math.cos(ang) * r, home[1], home[2] + Math.sin(ang) * r];
+    H.goalT = now + 40 + Math.random() * 60;
+  }
+  if (!a.act || now >= a.act.until) a.act = nextAct(sim, a, S, H, now);
+  const A = a.act;
+  if (A.goal) {
+    if (hd(A.goal, a.p) > 0.3) {
+      beastMove(sim, a, A.goal, A.speed, dt, S);
+      if (a.leap) return;
+      a.anim = A.moving ?? 'move';
+      if ((a.speed ?? 0) < 0.02) A.stuck = (A.stuck ?? 0) + dt;
+      if ((A.stuck ?? 0) > 2) A.goal = null;
+      return;
+    }
+    A.goal = null;
+    A.until = Math.min(A.until, now + (A.stay ?? 4));
+  }
+  a.anim = A.then ?? 'stand';
+  if (A.then === 'trumpet' && !A.called) {
+    A.called = true;
+    emitSound(w, { pos: [a.p[0], a.p[1] + S.shoulder, a.p[2]], loudness_dB: 100, kind: 'trumpet', source: a });
+    (w.events ??= []).push({ type: 'trumpet', pos: a.p.slice(), time: now, name: a.species });
+  }
+  if (A.then === 'call' && !A.called) {
+    // a stag's bellow (its roar in the rut): heard far off
+    A.called = true;
+    emitSound(w, { pos: [a.p[0], a.p[1] + S.shoulder * 1.2, a.p[2]], loudness_dB: 96, kind: 'bellow', source: a });
+  }
+}
+
+function nextAct(sim, a, S, H, now) {
+  const R = Math.random();
+  const G = S.gaits;
+  const sz = a.size ?? 1;
+  const R0 = S.herdR * sz;
+  const toC = hd(a.p, H.centre);
+  if (H.n > 1 && toC > R0 * 1.5) {
+    // strayed: back to the others
+    const ang = Math.random() * TAU, r = Math.random() * R0 * 0.4;
+    return { kind: 'rejoin', goal: [H.centre[0] + Math.cos(ang) * r, a.p[1], H.centre[2] + Math.sin(ang) * r], speed: toC > R0 * 4 ? G.trot : G.walk, then: 'graze', stay: 5, until: now + 30 };
+  }
+  // a step mostly the herd's way (its drift), the separation from the others in it
+  const gx = H.goal[0] - a.p[0], gz = H.goal[2] - a.p[2], gL = Math.hypot(gx, gz);
+  const [sx, szz] = apart(a, S, H);
+  const stepTo = (k) => {
+    const ang = Math.random() * TAU;
+    let x = Math.cos(ang) + (gL > 2 ? (gx / gL) * 0.9 : 0) + sx, z = Math.sin(ang) + (gL > 2 ? (gz / gL) * 0.9 : 0) + szz;
+    const L = Math.hypot(x, z) || 1;
+    const p = inside(sim.world, a.p[0] + (x / L) * k, a.p[2] + (z / L) * k, 2);
+    return [p[0], a.p[1], p[1]];
+  };
+  const sp = a.species;
+  if (sp === 'boar') {
+    if (R < 0.55) return { kind: 'root', goal: stepTo(0.6 + Math.random() * 1.6), speed: G.walk * 0.35, moving: 'root', then: 'root', stay: 6 + Math.random() * 10, until: now + 25 };
+    if (R < 0.72) return { kind: 'walk', goal: stepTo(3 + Math.random() * 5), speed: G.walk, then: 'stand', stay: 2, until: now + 20 };
+    if (R < 0.82) return { kind: 'look', then: 'look', until: now + 2 + Math.random() * 3 };
+    return { kind: 'rest', then: 'lie', until: now + 20 + Math.random() * 30 };
+  }
+  if (R < 0.55) return { kind: 'graze', goal: stepTo(0.5 + Math.random() * 1.5), speed: G.walk * 0.35, moving: 'graze', then: 'graze', stay: 6 + Math.random() * 10, until: now + 25 };
+  if (R < 0.7) return { kind: 'walk', goal: stepTo(2.5 + Math.random() * 4), speed: G.walk, then: 'stand', stay: 2, until: now + 20 };
+  if (R < 0.8) return { kind: 'look', then: 'look', until: now + 2 + Math.random() * 3 };
+  if (R < 0.92) {
+    if (sp === 'horse' || sp === 'elephant') return { kind: 'doze', then: 'doze', until: now + 15 + Math.random() * 25 };
+    return { kind: 'rest', then: sp === 'cattle' ? 'ruminate' : 'lie', until: now + (sp === 'deer' ? 15 : 25) + Math.random() * 30 };
+  }
+  if (sp === 'deer' && a.male) return { kind: 'call', then: 'call', until: now + 3.5 };
+  if (S.trumpets && Math.random() < 0.5) return { kind: 'trumpet', then: 'trumpet', until: now + 2.5 };
+  return { kind: 'graze', then: 'graze', until: now + 4 + Math.random() * 6 };
+}
+
+/* ─────────────────────────────── a boar's charge ─────────────────────────────── */
+
+function startCharge(sim, a, S, man, why) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  a.charge = { man, t0: now, why, stuck: 0 };
+  a.fear = null;
+  a.alert = null;
+  a.act = null;
+  emitSound(w, { pos: [a.p[0], a.p[1] + S.shoulder, a.p[2]], loudness_dB: 90, kind: 'squeal', source: a });
+  (w.events ??= []).push({ type: 'animalCharge', pos: a.p.slice(), time: now, name: a.species, why });
+  return chargeStep(sim, a, S, 0);
+}
+
+function chargeStep(sim, a, S, dt) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  const C = a.charge;
+  const m = C.man.isPlayer ? playerNow(sim) ?? C.man : C.man;
+  const end = () => {
+    a.charge = null;
+    a.charged = now;
+    scare(a, m.p, now, S.calm);
+  };
+  if (m.dead || now - C.t0 > 5) return end();
+  const d = hd(a.p, m.p);
+  defendAgainst(sim, a, m);
+  if (d < 0.9 * (a.size ?? 1) + 0.4) {
+    // its tusks: you hit; a man hurt and knocked off his feet a moment
+    if (m.isPlayer) (w.playerHits ??= []).push({ zone: 'legs', time: now, from: a.p.slice(), weapon: 'gore' });
+    else {
+      if (sim.ai?.damage) sim.ai.damage(m, S.gore ?? 20);
+      else m.health = (m.health ?? 100) - (S.gore ?? 20);
+      m.stunnedUntil = Math.max(m.stunnedUntil ?? 0, now + 1.2);
+    }
+    (w.events ??= []).push({ type: 'animalGore', pos: a.p.slice(), time: now, name: a.species });
+    a.anim = 'gore';
+    return end();
+  }
+  beastMove(sim, a, m.p, S.gaits.run * 0.95, dt, S);
+  if (a.leap) return;
+  a.anim = 'charge';
+  if (dt > 0 && (a.speed ?? 0) < 0.3) C.stuck += dt;
+  if (C.stuck > 1) end();
+}
+
+/* ─────────────────────────────── the fox ─────────────────────────────── */
+
+const PREY = new Set(['mouse', 'rabbit']);
+
+export function foxThink(sim, a, S, dt) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  bodyOf(a, S);
+  if (a.leap) {
+    leapStep(sim, a, S, dt);
+    if (!a.leap && a.pounce) pounceLand(sim, a);
+    return;
+  }
+  const t = senseNow(sim, a);
+  const boom = loudNoise(sim, a);
+  if (boom) scare(a, boom.p, now, S.calm * 1.5);
+  const env = envNow(sim, a, S);
+  if (env) scare(a, env.p, now, env.calm);
+  if ((a.hurtT ?? -9) > (a.hurtSeen ?? -9)) {
+    a.hurtSeen = a.hurtT;
+    scare(a, a.hurtFrom ?? t?.man.p ?? [a.p[0] + 1, a.p[1], a.p[2]], now, S.calm * 2);
+  }
+  if (t) {
+    a.seen = { p: t.man.p.slice(), t: now };
+    if (t.d < S.fleeAt || (a.fear && t.d < S.alertAt)) scare(a, t.man.p, now, S.calm);
+    else if (t.d < S.alertAt && !a.fear) {
+      if (!a.alert) a.alert = { start: now };
+      a.alert.until = now + 4;
+      a.alert.man = t.man;
+    }
+  }
+  if (a.fear && now < a.fear.until) {
+    // shy: off to cover, there crouched, watching (sim/animals.js flee)
+    a.hunt = null;
+    a.meal = null;
+    return flee(sim, a, S, dt, t);
+  }
+  a.fear = null;
+  if (a.alert && now < a.alert.until) {
+    a.yaw = turnTo(a.yaw ?? 0, Math.atan2(a.alert.man.p[0] - a.p[0], a.alert.man.p[2] - a.p[2]), dt * 3);
+    a.anim = 'alert';
+    return;
+  }
+  a.alert = null;
+  if (a.meal) return eatStep(sim, a, S, dt);
+  if (foxHunt(sim, a, S, dt)) return;
+  foxIdle(sim, a, S, dt);
+}
+
+/** The foxes of the world (once a step). */
+function foxesOf(w, now) {
+  if (w.foxesT !== now) {
+    w.foxesT = now;
+    w.foxes = w.animals.filter((b) => !b.dead && SPECIES[b.species]?.kind === 'fox');
+  }
+  return w.foxes;
+}
+
+/**
+ * A fox a mouse or a rabbit is aware of: one about within its fleeing distance; one hunting it
+ * rushing at it; one stalking it only close, and only by chance; a mousing jump heard (by chance,
+ * decided as it leaps). Or null.
+ */
+export function foxNear(sim, a, S) {
+  const w = sim.world;
+  const foxes = foxesOf(w, w.time ?? 0);
+  for (const f of foxes) {
+    const d = hd(a.p, f.p);
+    if (d > S.alertAt) continue;
+    const H = f.hunt;
+    if (H?.prey === a) {
+      if (H.mode === 'pounce') {
+        if (H.heard) return f;
+        continue;
+      }
+      if (H.mode === 'stalk') {
+        if (d < S.fleeAt * 0.4 && (H.seenRoll ??= Math.random()) < 0.3) return f;
+        continue;
+      }
+      return f;
+    }
+    if (d < S.fleeAt && !f.fear) return f;
+  }
+  return null;
+}
+
+/** Its hunt: true while it is on one. */
+function foxHunt(sim, a, S, dt) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  if (now < (a.fedUntil ?? -1)) return false; // (fed: a rest)
+  let H = a.hunt;
+  if (H && (H.prey.dead || H.prey.hidden || H.prey.tree || now > H.until)) H = a.hunt = null; // (lost: into its nest, up a tree)
+  if (!H) {
+    if (a.preyT != null && now - a.preyT < 0.5 && now >= a.preyT) return false;
+    a.preyT = now;
+    let best = null;
+    for (const b of w.animals) {
+      if (b.dead || b.hidden || b.tree || !PREY.has(SPECIES[b.species]?.kind)) continue;
+      const d = hd(a.p, b.p);
+      if (d < 22 && Math.abs(b.p[1] - a.p[1]) < 1.5 && (!best || d < best.d)) best = { b, d };
+    }
+    if (!best) return false;
+    H = a.hunt = { prey: best.b, start: now, until: now + 45, mode: 'stalk' };
+  }
+  const P = H.prey;
+  const d = hd(a.p, P.p);
+  const mouse = SPECIES[P.species].kind === 'mouse';
+  if (mouse) {
+    if (d > 2.6) {
+      beastMove(sim, a, P.p, S.gaits.walk * 0.6, dt, S);
+      a.anim = 'stalk';
+      return true;
+    }
+    // the mousing jump: up and down onto it from above, where it was
+    H.mode = 'pounce';
+    H.heard = Math.random() < 0.45;
+    a.pounce = P;
+    a.leap = { from: a.p.slice(), to: [P.p[0], P.p[1], P.p[2]], t: 0, T: 0.6, h: 0.9, kind: 'pounce' };
+    leapStep(sim, a, S, dt);
+    return true;
+  }
+  // a rabbit: in close, then a rush
+  if (H.mode === 'stalk' && d > 8) {
+    beastMove(sim, a, P.p, S.gaits.walk * 0.7, dt, S);
+    a.anim = 'stalk';
+    return true;
+  }
+  if (H.mode !== 'rush') (H.mode = 'rush'), (H.rushT = now);
+  if (d < 0.5) return kill(sim, a, P), true;
+  if (now - H.rushT > 6) {
+    // got away: given up, a while
+    a.hunt = null;
+    a.fedUntil = now + 20;
+    return false;
+  }
+  beastMove(sim, a, P.p, S.gaits.run, dt, S);
+  a.anim = 'move';
+  return true;
+}
+
+/** Down from its mousing jump: on it (caught), or it has gone. */
+function pounceLand(sim, a) {
+  const now = sim.world.time ?? 0;
+  const P = a.pounce;
+  a.pounce = null;
+  if (a.hunt) a.hunt.mode = 'stalk';
+  if (P && !P.dead && !P.hidden && hd(a.p, P.p) < 0.45) return kill(sim, a, P);
+  a.hunt = null;
+  a.misses = (a.misses ?? 0) + 1;
+  a.act = { kind: 'miss', then: 'sniff', until: now + 1.5 + Math.random() * 2 };
+}
+
+function kill(sim, a, P) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  P.dead = true;
+  P.health = 0;
+  P.anim = 'lie';
+  P.speed = 0;
+  a.meal = { prey: P, until: now + 15 + Math.random() * 10 };
+  a.hunt = null;
+  a.catches = (a.catches ?? 0) + 1;
+  (w.events ??= []).push({ type: 'animalCaught', pos: P.p.slice(), time: now, name: a.species, prey: P.species });
+}
+
+/** At its kill, eating; then it is gone, and the fox rests a while. */
+function eatStep(sim, a, S, dt) {
+  const now = sim.world.time ?? 0;
+  const M = a.meal;
+  const P = M.prey;
+  if (hd(a.p, P.p) > 0.35) {
+    beastMove(sim, a, P.p, S.gaits.walk, dt, S);
+    a.anim = 'move';
+    return;
+  }
+  a.yaw = turnTo(a.yaw ?? 0, Math.atan2(P.p[0] - a.p[0], P.p[2] - a.p[2]), dt * 3);
+  a.anim = 'eat';
+  if (now >= M.until) {
+    P.hidden = true;
+    P.eaten = true;
+    a.meal = null;
+    a.fedUntil = now + 60 + Math.random() * 60;
+  }
+}
+
+/** Unhunting: about its range at a trot, nose down, listening; sitting; curled up asleep. */
+function foxIdle(sim, a, S, dt) {
+  const w = sim.world;
+  const now = w.time ?? 0;
+  if (!a.act || now >= a.act.until) {
+    const R = Math.random();
+    const home = a.home ?? a.p;
+    const range = a.range ?? 12;
+    const ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * range;
+    const g = inside(w, home[0] + Math.cos(ang) * r, home[2] + Math.sin(ang) * r, 2);
+    a.act =
+      R < 0.45 ? { kind: 'patrol', goal: [g[0], a.p[1], g[1]], speed: S.gaits.trot * 0.8, then: 'sniff', stay: 2 + Math.random() * 3, until: now + 30 }
+      : R < 0.62 ? { kind: 'listen', then: 'sniff', until: now + 3 + Math.random() * 4 }
+      : R < 0.78 ? { kind: 'sit', then: 'sit', until: now + 4 + Math.random() * 8 }
+      : { kind: 'rest', then: 'lie', until: now + 15 + Math.random() * 25 };
+  }
+  const A = a.act;
+  if (A.goal) {
+    if (hd(A.goal, a.p) > 0.3) {
+      beastMove(sim, a, A.goal, A.speed, dt, S);
+      if (a.leap) return;
+      a.anim = 'move';
+      if ((a.speed ?? 0) < 0.02) A.stuck = (A.stuck ?? 0) + dt;
+      if ((A.stuck ?? 0) > 2) A.goal = null;
+      return;
+    }
+    A.goal = null;
+    A.until = Math.min(A.until, now + (A.stay ?? 3));
+  }
+  a.anim = A.then ?? 'stand';
+}

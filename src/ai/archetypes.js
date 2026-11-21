@@ -23,7 +23,16 @@ export const ARCHETYPES = {
     kit: { primary: 'longsword', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
     outfit: { id: 'knight', cloth: [0.18, 0.2, 0.42], mix: 1, metal: [0.62, 0.63, 0.66] },
     skills: ['kendo', 'grappling', 'equipment', 'jump'],
-    extra: ['knife'],
+    extra: ['knife', 'horse'],
+    style: { range: 'melee' },
+  },
+  // a king (sim/mounts.js: in his war elephant's howdah): a crown, a crimson robe over gilt armour; a knight's sword
+  king: {
+    label: 'King',
+    kit: { primary: 'longsword', sidearm: 'none', armour: 'soft', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: true, torch: false },
+    outfit: { id: 'king', cloth: [0.45, 0.06, 0.1], mix: 1, metal: [0.82, 0.66, 0.26], trim: [0.95, 0.93, 0.88] },
+    skills: ['kendo', 'equipment'],
+    extra: ['knife', 'horse'],
     style: { range: 'melee' },
   },
   magician: {
