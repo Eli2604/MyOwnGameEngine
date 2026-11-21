@@ -159,6 +159,21 @@ export const TREE_KINDS = {
     wood: 'willow', leaves: 'leaves', leafColor: [0.25, 0.45, 0.15], render: 'oak',
     defaults: { height: 1.6, crownRadius: 1.0, trunkRadius: 0.04, branches: 5, deadBranches: 0, foliageDensity: 0.7, seed: 1 },
   },
+  // ---- the castle (PLAN3 AH): its ancient oak in the courtyard, the cherry avenue up to the gate
+  ancientOak: {
+    label: 'Ancient oak (a hero tree, centuries old)',
+    about: 'A great oak many centuries old: a massive short bole, hollow, on a flare of exposed roots; huge twisting limbs reaching out low and wide, a broad crown; moss and lichen on its bark. Dense hardwood: it burns where it stands, for a long time.',
+    form: 'ancientOak', wood: 'oak', leaves: 'leaves', leafColor: [0.2, 0.37, 0.12], render: 'oak',
+    defaults: { height: 13, crownRadius: 7, trunkRadius: 0.95, branches: 7, deadBranches: 2, foliageDensity: 0.6, seed: 1 },
+  },
+  sakura: {
+    label: 'Japanese cherry (sakura)',
+    about: 'A flowering cherry: a short dark trunk with banded bark, limbs spreading wide into a flat-topped vase; in spring a cloud of pale pink blossom before the leaves, its petals drifting down in the wind and lying on the ground. Hardwood.',
+    form: 'branching', excurrent: false, crownBase: 0.26, taper: 0.75, divergence: 137.5, branchAngle: 58,
+    kids: 2, orders: 3, lengthRatio: 0.66, radiusRatio: 0.6, gravitropism: -0.05, shape: 'umbrella', leafSize: 0.45,
+    wood: 'oak', leaves: 'leaves', leafColor: [0.3, 0.46, 0.17], render: 'sakura',
+    defaults: { height: 5.5, crownRadius: 3.2, trunkRadius: 0.16, branches: 5, deadBranches: 0, foliageDensity: 0.8, seed: 1 },
+  },
 };
 
 /**
@@ -170,7 +185,7 @@ export const GROWTH = {
   maple: { max: 20, tau: 35 }, plane: { max: 30, tau: 50 }, poplar: { max: 25, tau: 15 }, spruce: { max: 35, tau: 50 },
   fir: { max: 30, tau: 50 }, apple: { max: 7, tau: 15 }, palm: { max: 15, tau: 20 }, kapok: { max: 45, tau: 60 },
   fig: { max: 25, tau: 40 }, treeFern: { max: 8, tau: 30 }, larch: { max: 30, tau: 50 }, dwarfPine: { max: 3.5, tau: 40 },
-  juniper: { max: 4, tau: 30 }, shrub: { max: 3, tau: 8 },
+  juniper: { max: 4, tau: 30 }, shrub: { max: 3, tau: 8 }, ancientOak: { max: 16, tau: 160 }, sakura: { max: 8, tau: 18 },
 };
 
 /** A tree of kind k at age (years): { height, crownRadius, trunkRadius } (its kind's defaults scaled). */

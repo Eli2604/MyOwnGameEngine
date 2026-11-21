@@ -123,7 +123,8 @@ export function segTapers(segs, h) {
 
 // each kind's bark in the material library (render/pbr.js): the oak's deep furrows, the willow's
 // greyer and finer, the pine's scaly plates
-const BARK_PBR = { oak: ['bark', { scale: 0.8 }], willow: ['bark', { scale: 0.6, color: [0.92, 0.9, 0.84] }], pine: ['barkPine', { scale: 0.9 }] };
+// (the cherry's: darker, redder, finer: render/castleCourt.js's avenue)
+const BARK_PBR = { oak: ['bark', { scale: 0.8 }], willow: ['bark', { scale: 0.6, color: [0.92, 0.9, 0.84] }], pine: ['barkPine', { scale: 0.9 }], sakura: ['bark', { scale: 0.42, color: [0.6, 0.44, 0.42] }] };
 
 // the simulation on the bark (fragment, in place of the instance colour's multiply): render/trees.js
 // shade writes b = 1 - 0.85 char and r - b = 1.5 glow. Charred: the char's alligatored surface over
@@ -207,6 +208,7 @@ const LEAF_LOOK = {
   oak: { uLeafTrans: { value: 0.7 }, uLeafBend: { value: 0.6 } },
   willow: { uLeafTrans: { value: 0.75 }, uLeafBend: { value: 0.55 } },
   pine: { uLeafTrans: { value: 0.4 }, uLeafBend: { value: 0.2 } },
+  sakura: { uLeafTrans: { value: 0.9 }, uLeafBend: { value: 0.5 } },
 };
 const RE_DIR = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );';
 
@@ -465,6 +467,64 @@ function leafTexture(species) {
             leaf(xx + side * len * 0.3, y + len * 0.35, len, len * 0.24, side * (0.35 + r() * 0.5), 120 + 100 * depth * (0.8 + 0.2 * r()), 0);
           }
         }
+      }
+      return;
+    }
+    if (species === 'sakura') {
+      // cherry blossom: clusters of five-petalled flowers on short stalks along dark twigs, each
+      // petal notched at its tip, paler at its edge, the eye and its stamens darker; a few young
+      // leaves breaking among them; near white, tinted per card (the blossom's pink)
+      const S = w / 256;
+      for (let t = 0; t < 5; t++) {
+        const x0 = w * (0.05 + 0.3 * r()), y0 = h * (0.25 + 0.6 * r());
+        const a = -0.3 - r() * 0.6;
+        ctx.strokeStyle = 'rgba(70,52,48,0.95)';
+        ctx.lineWidth = (2.2 + r() * 1.4) * S;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.quadraticCurveTo(x0 + Math.cos(a) * 70 * S, y0 + Math.sin(a) * 40 * S, x0 + Math.cos(a) * 150 * S, y0 + Math.sin(a) * 110 * S);
+        ctx.stroke();
+      }
+      const flower = (cx, cy, R0, base, turn) => {
+        for (let k = 0; k < 5; k++) {
+          const a = turn + (k / 5) * Math.PI * 2;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(a);
+          const g = ctx.createRadialGradient(0, 0, R0 * 0.1, 0, -R0 * 0.55, R0);
+          g.addColorStop(0, `rgb(${base * 0.72},${base * 0.62},${base * 0.66})`);
+          g.addColorStop(0.45, `rgb(${base},${base * 0.97},${base * 0.98})`);
+          g.addColorStop(1, `rgb(${Math.min(255, base * 1.06)},${Math.min(255, base * 1.05)},${Math.min(255, base * 1.05)})`);
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.bezierCurveTo(-R0 * 0.55, -R0 * 0.25, -R0 * 0.5, -R0 * 0.95, -R0 * 0.12, -R0);
+          ctx.lineTo(0, -R0 * 0.86);
+          ctx.lineTo(R0 * 0.12, -R0);
+          ctx.bezierCurveTo(R0 * 0.5, -R0 * 0.95, R0 * 0.55, -R0 * 0.25, 0, 0);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = `rgb(${base * 0.55},${base * 0.42},${base * 0.45})`;
+        ctx.beginPath();
+        ctx.arc(cx, cy, R0 * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = `rgba(${base * 0.6},${base * 0.45},${base * 0.4},0.9)`;
+        ctx.lineWidth = 0.9 * S;
+        for (let k = 0; k < 9; k++) {
+          const a = r() * Math.PI * 2, l = R0 * (0.3 + 0.15 * r());
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + Math.cos(a) * l, cy + Math.sin(a) * l);
+          ctx.stroke();
+        }
+      };
+      // young leaves, a few, darker (behind the flowers)
+      for (let k = 0; k < 6; k++) leaf(w * (0.15 + 0.7 * r()), h * (0.15 + 0.7 * r()), (26 + r() * 10) * S, (11 + r() * 4) * S, r() * Math.PI * 2, 120 + 30 * r(), 0);
+      for (let c = 0; c < 16; c++) {
+        const cx = w * (0.1 + 0.8 * r()), cy = h * (0.1 + 0.8 * r());
+        const depth = c / 15;
+        for (let k = 0; k < 4; k++) flower(cx + (r() - 0.5) * 46 * S, cy + (r() - 0.5) * 46 * S, (12 + r() * 6) * S, 175 + 75 * depth * (0.8 + 0.2 * r()), r() * 6.28);
       }
       return;
     }
@@ -888,7 +948,7 @@ export class TreeRenderer {
     for (const i of leaves) {
       const gone = !w.mat[i] || (owner != null && w.owner[i] !== owner) || (it.grass && MATERIALS[w.mat[i]].name !== 'grass');
       for (let k = 0; k < cards; k++, n++) {
-        const off = F && hash(i, k, 13) >= F.leaf + (F.flower ?? 0) * 0.35;
+        const off = F && hash(i, k, 13) >= F.leaf + (F.flower ?? 0) * (F.flowerCover ?? 0.35);
         if (gone || off) {
           if (im[n * 16] !== 0 || im[n * 16 + 5] !== 0 || im[n * 16 + 10] !== 0) {
             leafMesh.setMatrixAt(n, zero);
@@ -905,7 +965,7 @@ export class TreeRenderer {
         if (F) {
           // its colour: the season's for its kind (fresh, summer, autumn), or a blossom's
           const v = 0.85 + 0.3 * hash(i, k, 9);
-          const bloom = F.flower > 0 && F.flowerColour && hash(i, k, 17) < F.flower * 0.45;
+          const bloom = F.flower > 0 && F.flowerColour && hash(i, k, 17) < F.flower * (F.flowerShare ?? 0.45);
           // (each leaf turns at its own pace: an autumn crown green, gold and red at once)
           let col = bloom ? F.flowerColour : F.colour;
           if (!bloom && F.autumn > 0 && F.autumn < 1 && F.green && F.turned) {

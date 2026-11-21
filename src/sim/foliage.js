@@ -53,6 +53,8 @@ export const PHENOLOGY = {
   dwarfPine: { evergreen: true, needleDrop: 0.003 }, juniper: { evergreen: true, needleDrop: 0.002 },
   larch: { bud: 120, full: 150, colour: 268, fall: [282, 310], autumn: [0.85, 0.66, 0.16] },
   shrub: { bud: 100, full: 125, colour: 275, fall: [290, 320], autumn: [0.7, 0.35, 0.12] },
+  // (a cherry flowers before its leaves: most of its crown pink; share: of its cards in flower, cover: shown)
+  sakura: { bud: 100, full: 128, colour: 262, fall: [278, 312], autumn: [0.8, 0.3, 0.12], flower: { at: [84, 112], colour: [1.0, 0.8, 0.87], petal: true, share: 0.85, cover: 0.78 } },
 };
 /** A day of each season, when the weather gives no date. */
 export const SEASON_DAY = { spring: 122, summer: 196, autumn: 296, winter: 20 };
@@ -95,7 +97,17 @@ export function foliageAt(kindKey, day) {
     flower = d >= a && d <= b ? Math.sin((Math.PI * (d - a)) / (b - a)) : 0;
   }
   // (green: before it turns; turned: its autumn colour: the renderer turns each leaf at its own pace)
-  return { leaf, autumn, flower, colour, green: mix(green, green, 0), turned: P.autumn ?? green, flowerColour: P.flower?.colour ?? null, petal: !!P.flower?.petal };
+  return { leaf, autumn, flower, colour, green: mix(green, green, 0), turned: P.autumn ?? green, flowerColour: P.flower?.colour ?? null, petal: !!P.flower?.petal, ...(P.flower?.share ? { flowerShare: P.flower.share, flowerCover: P.flower.cover } : {}) };
+}
+
+/**
+ * A tree held in bloom (t.bloom 0..1, models/tree.js: the castle's cherry avenue in flower whatever
+ * the date): its kind's foliage that day, its blossom out at t.bloom, the leaves only breaking
+ * (a cherry flowers before it leafs). Its petals keep drifting down (stepFoliage).
+ */
+export function heldBloom(target, bloom) {
+  if (!(bloom >= 0) || !target.flowerColour) return target;
+  return { ...target, flower: bloom, leaf: Math.min(target.leaf, 0.15 + 0.85 * (1 - bloom)), autumn: 0, held: true };
 }
 
 /** A tree's crown: its middle and radius, from its skeleton (world.trees[i].segs). */
@@ -154,6 +166,19 @@ function shed(w, t, n, kind, colour) {
   }
 }
 
+/** n petals (or leaves) lying round tree t already, under its crown and a little past it. */
+function lay(w, t, n, colour) {
+  const L = litterOf(w);
+  const C = crownOf(t);
+  for (let i = 0; i < n && L.ground.length < MAX_GROUND; i++) {
+    const a = rnd(L) * Math.PI * 2, r = Math.sqrt(rnd(L)) * C.r * 1.35;
+    const p = [C.c[0] + Math.cos(a) * r, 0, C.c[2] + Math.sin(a) * r];
+    if (p[0] < 0 || p[2] < 0 || p[0] > w.size[0] || p[2] > w.size[2]) continue;
+    p[1] = restY(w, [p[0], C.c[1] + C.r, p[2]]) + 0.03;
+    L.ground.push({ p, v: [0, 0, 0], kind: 'petal', colour: colour.map((c) => Math.min(1, c * (0.82 + 0.3 * rnd(L)))), size: 0.035, spin: [0, 0, 0], ph: rnd(L) * 6.28, age: 0, wet: 0 });
+  }
+}
+
 /** Every step: each tree's foliage (once a second), what it sheds, the litter flying and lying. */
 export function stepFoliage(sim, dt) {
   const w = sim.world;
@@ -171,8 +196,15 @@ export function stepFoliage(sim, dt) {
     for (const t of w.trees ?? []) {
       if (t.fall) continue;
       const kind = t.kind ?? t.species ?? 'oak';
-      const target = foliageAt(kind, day);
+      const target = heldBloom(foliageAt(kind, day), t.bloom);
       const F = (t.foliage ??= { ...target, leaf: target.leaf, flower: target.flower });
+      F.flowerShare = target.flowerShare;
+      F.flowerCover = target.flowerCover;
+      // (a tree held in bloom: its petals already lying round it, on the grass and the path)
+      if (target.held && !t.petalsLaid) {
+        t.petalsLaid = true;
+        lay(w, t, Math.round(260 * target.flower), target.flowerColour);
+      }
       F.autumn = target.autumn;
       F.colour = target.colour;
       F.green = target.green;
@@ -202,10 +234,12 @@ export function stepFoliage(sim, dt) {
       // blossom: out with the calendar, its petals off as it goes over, and in wind and rain
       if (target.flowerColour) {
         const was = F.flower;
-        let lose = Math.max(0, was - target.flower) + was * (0.01 * Math.max(0, U - HOLD.petal) ** 2 + 0.004 * (Wt.rain ?? rain)) * dts;
+        let lose = target.held ? 0 : Math.max(0, was - target.flower) + was * (0.01 * Math.max(0, U - HOLD.petal) ** 2 + 0.004 * (Wt.rain ?? rain)) * dts;
         if (target.flower > was) F.flower = Math.min(target.flower, was + 0.05 * dts);
         else F.flower = Math.max(0, was - lose);
         if (target.petal && lose > 0) shed(w, t, Math.round(lose * N * 0.3), 'petal', target.flowerColour);
+        // held in bloom: the petals keep coming down, a few a second (more in a gust)
+        if (target.held) shed(w, t, Math.round(F.flower * dts * (3 + 0.6 * Math.max(0, U - 1.5) ** 2) * (0.7 + 0.6 * rnd(L))), 'petal', target.flowerColour);
       }
     }
   }
