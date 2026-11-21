@@ -542,7 +542,7 @@ soft tick on silk, a pat on the ground), its chitter (a burst of fast dry clicks
 bite, its landing; the songs (a robin's warbling phrase, a great tit's "tea-cher", a chaffinch's
 descending trill and flourish; "tik" alarm calls); the monkeys' coos and alarm barks.
 
-**Cost** (node, w.forestCost): COST_LINE
+**Cost** (node, w.forestCost): the spider's step (its mind and its legs at 30 Hz) ~0.17 ms a 1/60 s frame on average (rare spikes to ~25–30 ms while it drags, garbage collection), a troop of six ~0.06 ms (its thinking a quarter or a sixteenth of the steps far off); the spider forest's whole forest-life step ~0.5 ms on average for a 0.2 s step. Drawn: the spider ~88,000 triangles near in ~13 draws (seven shells, the legs' baked shells and spines; four shells mid, the skin only far, hidden past 150 m; the web past 90 m, its dew only within 26 m), the troop one draw (~10,000 triangles a monkey with its shells, ~3,500 without, shells cut past 18 m).
 
 Tests: test/forestCreatures.test.js (its web between two trunks, its cocoons; it walks on its
 legs and climbs a tree; something walks into its web: rush, bite, venom, wrap, hung in the web;
