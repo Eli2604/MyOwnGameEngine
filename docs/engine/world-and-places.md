@@ -425,11 +425,18 @@ The quay's top is y 7.0 in the place's frame (the sea 5.75); west is −x, north
 you look west along the quay: the brow and the captain in the foreground, her hull and rig to the
 left, the yard to the right, a sun setting in the west ahead.
 
-**Cost**: the place is now 1.58 M cells (0.86 M before) with ~211 000 solid voxels (168 000 before:
-the quay's ground is a half-metre shell): a step of the place (`?scenario=frigate`, node, 0.2 s
-steps) ~44–51 ms (before the docks ~24–33 ms, by the run: 24 pinned to the performance cores in
-the heat step's measurements, 33 on the loaded machine), most of it the heat step (~27 ms) and the
-motion step (~19 ms: the ships, their crews, the yard), ~80 MB more memory. The yard's people cost 0.05–0.15 ms a step
+**Cost**: the place is 1.58 M cells (0.86 M before the docks) with ~136 000 solid voxels (the
+quay's ground a half-metre shell; her hold's fill a 0.75 m shell, hollow within: solid, it was
+122 000 of the place's then 211 000). A step of the place (`node scripts/bench.js frigate 50 40
+0.2`, the best of three on a loaded machine): 24 ms (21 ms before the docks; 31 ms with the docks
+and the hold filled solid), ~80 MB more memory than before the docks. Nearly all of the place
+sleeps (98 % of its blocks), and what a step costs is the passes that look at every solid and every
+air cell to find what is awake (sim/activity.js: ~12 ms of it), the air's, the structure's and the
+water's own passes over them: memory traffic, by the count of solids and cells. So the solids were
+cut (the hold), the pass that lists the awake solids reads each voxel's block from a table, and the
+gas pass keeps its fields in locals. The bench now puts a camera in the place, as the app has:
+without one the British frigate cruising 6.8 km off had her sails stepped as cloth, 5 ms a step
+of the motion step that no frame pays. The yard's people cost 0.05–0.15 ms a step
 ([Vehicles](vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs)).
 
 **Getting under way from the quay** (src/ship/frigateWorld.js): a ship alongside has an

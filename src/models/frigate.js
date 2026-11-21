@@ -20,6 +20,8 @@ const hid = { hidden: true, anchored: true };
 const WOOD = { material: 'oak', color: [0.36, 0.26, 0.17], ...hid };
 const PLANK = { material: 'wood', color: [0.62, 0.5, 0.34], ...hid };
 const IRON = { material: 'steel', color: [0.12, 0.12, 0.12], ...hid };
+/** m: how thick the hold's fill (ballast and stores) is under the gun deck and inside her planking; hollow within. */
+const HOLD_SHELL = 0.75;
 
 export const frigate = {
   label: 'Frigate (18th-century Spanish: 36 guns, three masts)',
@@ -62,10 +64,16 @@ export const frigate = {
       ...WOOD,
       density: 0.85,
     });
+    // (the fill is a shell HOLD_SHELL thick under the gun deck and inside her planking, bottom and ends, hollow
+    // within: nothing reaches its middle (a round shot is spent in half that of stone, the sea has no way
+    // in), and it was 120 000 of her place's 210 000 voxels, every one looked at by every pass over the
+    // solids each step)
+    const inFill = (x, y, z) => y < g - DECK_THICK && inHull(x, y, z) && Math.abs(z) < halfBreadth(x, y) - T + 0.01;
+    const S = HOLD_SHELL;
     prims.push({
       shape: 'custom',
       bounds: [[x0, KEEL_Y, -6.2], [x1, g - DECK_THICK, 6.2]],
-      test: (x, y, z) => y < g - DECK_THICK && inHull(x, y, z) && Math.abs(z) < halfBreadth(x, y) - T + 0.01,
+      test: (x, y, z) => inFill(x, y, z) && !(inFill(x, y + S, z) && inFill(x, y - S, z) && inFill(x - S, y, z) && inFill(x + S, y, z) && inFill(x, y, z - S) && inFill(x, y, z + S)),
       material: 'stone',
       color: [0.4, 0.38, 0.34],
       ...hid,

@@ -740,7 +740,9 @@ ship's frame, metres: x forward, y up (0 the waterline at rest), z to port.
   `box`es (each gun run out, the wheel, the launch, the bitts).
 
 **Her voxels** (models/frigate.js): the hull's side 0.3 m thick up to the rail, the transom, the
-keel; under the gun deck the hold filled (ballast and stores: the sea never shows inside her);
+keel; under the gun deck the hold filled (ballast and stores: the sea never shows inside her; a
+shell 0.75 m thick under the deck and inside her planking, hollow within: a round shot is spent in
+half of it);
 the decks a voxel thick, the companionways open, the stairs a voxel column a step; the masts'
 feet; the capstan, the bitts, the galley stove, the wheel, the guns on their carriages (oak and
 iron), the launch on its booms; the gunports cut through. All hidden (210 000 voxels at 0.25 m):

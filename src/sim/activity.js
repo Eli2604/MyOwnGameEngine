@@ -169,7 +169,7 @@ export function updateActivity(sim, D) {
   const list = w.activeBuf;
   w.activeSolids = list;
   let c = 0;
-  if (sleeping < NB) c = activeOf(list, solids, n, act, blockOf);
+  if (sleeping < NB) c = activeOf(list, solids, n, act, blockOf, blockOf.tab ?? null);
   w.activeCount = c;
 }
 
@@ -207,8 +207,17 @@ function stirred(G, a) {
   return G.smoke[a] > SMOKE || G.steam[a] > SMOKE || G.fgas[a] > FGAS || G.supp[a] > 1e-6 || G.flame[a] > 0.01 || G.radField[a] > RAD || (G.gas !== null && G.gas[a] > 1e-9);
 }
 
-/** Rows az0..az1 of air cells: a block at a time (once one of its cells is stirred, the others not looked at). */
+/**
+ * Rows az0..az1 of air cells: a block at a time (once one of its cells is stirred, the others not
+ * looked at). The quick part of `stirred` is written out here over the fields held in locals (a
+ * cell at ambient with every field's bits 0, as nearly all of a big world's are, is three loads of
+ * its temperature and oxygen and one OR of the rest: the call and its ten field loads a cell cost
+ * four times that over a place's 200 000 cells); a cell that is not plainly at rest goes to `stirred`.
+ */
 function gasRows(G, raw, az0, az1, anx, any, bx, by) {
+  const { airT, o2, smokeB, steamB, fgasB, suppB, flameB, radB, gasB, Tamb, o2Lo, o2Hi } = G;
+  const tLo = Tamb - T_AIR, tHi = Tamb + T_AIR;
+  const o2On = G.o2Rest > 0;
   for (let az = az0; az < az1; az++) {
     const bzo = ((az / AB) | 0) * bx * by;
     for (let ay = 0; ay < any; ay++) {
@@ -216,11 +225,19 @@ function gasRows(G, raw, az0, az1, anx, any, bx, by) {
       const row = anx * (ay + any * az);
       for (let ax = 0, b = byo; ax < anx; ax += AB, b++) {
         if (raw[b]) continue; // (its block already awake: not again)
-        for (let a = row + ax, e = row + Math.min(anx, ax + AB); a < e; a++)
+        for (let a = row + ax, e = row + Math.min(anx, ax + AB); a < e; a++) {
+          const T = airT[a];
+          // (plainly at rest: its temperature within the band, its oxygen the air's, nothing in it)
+          if (T <= tHi && T >= tLo && (smokeB[a] | steamB[a] | fgasB[a] | suppB[a] | flameB[a] | radB[a] | (gasB !== null ? gasB[a] : 0)) === 0) {
+            if (!o2On) continue;
+            const o = o2[a];
+            if (o >= o2Lo && o <= o2Hi) continue;
+          }
           if (stirred(G, a)) {
             raw[b] = 1;
             break;
           }
+        }
       }
     }
   }
@@ -263,13 +280,19 @@ function airAwake(awake, act, anx, any, anz, bx, by) {
   }
 }
 
-/** Into list: the solids in awake blocks; how many. */
-function activeOf(list, solids, n, act, blockOf) {
+/** Into list: the solids in awake blocks; how many. tab: every voxel's block (voxelBlocks), when the world has the table. */
+function activeOf(list, solids, n, act, blockOf, tab = null) {
   let c = 0;
-  for (let k = 0; k < n; k++) {
-    const i = solids[k];
-    if (act[blockOf(i)]) list[c++] = i;
-  }
+  if (tab)
+    for (let k = 0; k < n; k++) {
+      const i = solids[k];
+      if (act[tab[i]]) list[c++] = i;
+    }
+  else
+    for (let k = 0; k < n; k++) {
+      const i = solids[k];
+      if (act[blockOf(i)]) list[c++] = i;
+    }
   return c;
 }
 
@@ -295,6 +318,15 @@ function voxelBlocks(w, V, bx, by) {
       const z = Math.floor((r + 0.5) * iny);
       return X[i - r * nx] + Y[r - z * ny] + Z[z];
     };
+    // (the block of every voxel as a table, for the pass over every solid each step (activeOf): one
+    // load instead of two floors and three lookups, a third of that pass's time. Worlds up to 6 M
+    // cells: 2 bytes a cell while the blocks number under 65 536, else 4.)
+    if (nx * ny * nz <= 6e6) {
+      const NB = bx * by * Math.ceil(nz / V);
+      const tab = NB < 65536 ? new Uint16Array(nx * ny * nz) : new Int32Array(nx * ny * nz);
+      for (let z = 0, i = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++, i++) tab[i] = X[x] + Y[y] + Z[z];
+      f.tab = tab;
+    }
     t = w.voxelBlockTabs = { nx, ny, nz, V, bx, by, f };
   }
   return t.f;
