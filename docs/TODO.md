@@ -330,7 +330,9 @@ scenes still too slow to play smoothly:
 
 ## Known limits of features already built
 
-- The submarine (src/sub/): a frigate's guns do not fire at her surfaced, and the frigates' lookouts
+- The submarine (src/sub/): not yet seen in the browser (the GPU headless captures timed out on the
+  loaded machine; her drawing runs in node: ~132 000 triangles inside and out, no errors): the
+  shots surfaced, diving, under the sea, a torpedo run and hit and her decks are still to take. A frigate's guns do not fire at her surfaced, and the frigates' lookouts
   see her only once she has torpedoed one of them (then they run: `world.seaMonsters`); no depth
   charges, no deck gun firing, no snorkel, no decoys. Her crew are the instanced low-poly figures
   (no full figures, no hauling pose at a reload); men are not left on deck when she crash dives

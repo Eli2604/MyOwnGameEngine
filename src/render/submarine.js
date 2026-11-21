@@ -1032,16 +1032,10 @@ export class SubmarineFx {
     this.spray = new Particles(3000, 0xf4f8fa, 0);
     this.spray.points.name = 'submarine:spray';
     this.group.add(this.spray.points);
-    this.flash = new THREE.PointLight(0xffd8a0, 0, 260, 1.6);
-    this.group.add(this.flash);
+    // (the lights: only once a scene has a submarine; a light more in a scene recompiles every material)
+    this.flash = null;
     this.domes = [];
     this.lights = [];
-    for (let k = 0; k < 3; k++) {
-      const L = new THREE.PointLight(0xfff0d0, 0, 9, 1.8);
-      L.name = 'submarine:lamp';
-      this.lights.push(L);
-      this.group.add(L);
-    }
     this.seenFx = 0;
     this.trailSeen = 0;
     this.active = false;
@@ -1052,6 +1046,16 @@ export class SubmarineFx {
     const w = world;
     const subs = w?.subs ?? [];
     this.active = subs.length > 0 || (w?.torpedoes?.length ?? 0) > 0;
+    if (this.active && !this.flash) {
+      this.flash = new THREE.PointLight(0xffd8a0, 0, 260, 1.6);
+      this.group.add(this.flash);
+      for (let k = 0; k < 3; k++) {
+        const L = new THREE.PointLight(0xfff0d0, 0, 9, 1.8);
+        L.name = 'submarine:lamp';
+        this.lights.push(L);
+        this.group.add(L);
+      }
+    }
     if (!this.torps.material) this.torps.material = mats().grey;
     // one drawing a submarine
     for (const S of subs)
@@ -1085,7 +1089,7 @@ export class SubmarineFx {
       if (k >= 1) D.mesh.removeFromParent();
     }
     this.domes = this.domes.filter((D) => D.t < D.life);
-    this.flash.intensity = Math.max(0, this.flash.intensity - dt * 4e5);
+    if (this.flash) this.flash.intensity = Math.max(0, this.flash.intensity - dt * 4e5);
     if (camera) this.cameraWater(w, camera, o, level, time);
   }
 
@@ -1191,8 +1195,8 @@ export class SubmarineFx {
   blast(e, level) {
     const p = e.p;
     const big = e.kind === 'explosion';
-    this.flash.position.set(p[0], Math.min(level + 2, p[1]), p[2]);
-    this.flash.intensity = big ? 2.5e5 : 6e4;
+    this.flash?.position.set(p[0], Math.min(level + 2, p[1]), p[2]);
+    if (this.flash) this.flash.intensity = big ? 2.5e5 : 6e4;
     const n = big ? 500 : 160;
     for (let k = 0; k < n; k++) {
       const a = Math.random() * Math.PI * 2, r = Math.random() * (big ? 6 : 3);
