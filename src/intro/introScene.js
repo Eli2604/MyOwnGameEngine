@@ -85,7 +85,7 @@ export function wreckPlace() {
 }
 
 /** The intro's weather as it starts: a fine evening at the docks, the sun low over the bay. */
-export const DOCK_WEATHER = { time: 18.65, day: 245, clock: 'fixed', sunshine: 1, clouds: 0.25, cloudKind: 'auto', windSpeed: 5, windDir: 180, rain: 0, fog: 0, lightning: 0, ambient: 19, humidity: 0.6 };
+export const DOCK_WEATHER = { time: 18.4, day: 245, clock: 'fixed', sunshine: 1, clouds: 0.25, cloudKind: 'auto', windSpeed: 5, windDir: 180, rain: 0, fog: 0, lightning: 0, ambient: 19, humidity: 0.6 };
 
 /** The Fantasy world made the intro's: Wreck Point added, the frigate place without its cruiser. */
 export function introScene(fantasy) {

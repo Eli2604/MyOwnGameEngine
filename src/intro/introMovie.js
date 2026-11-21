@@ -490,7 +490,7 @@ export class IntroDirector {
     if (this.shotState.key !== key) this.shotState = { key, pos: null, look: null, cut: true };
     else this.shotState.cut = false;
     let pos = null, target = null;
-    const P = { ...cameraDefaults(), letterbox: '2.39:1', grain: 0.12, vignette: 0.35, bloom: 0.5, chromatic: 0.06, ...(this.script.look ?? {}), ...(shot.lens ?? {}) };
+    const P = { ...cameraDefaults(), letterbox: '2.39:1', grain: 0.12, vignette: 0.35, bloom: 0.5, chromatic: 0.06, ...(this.script.look ?? {}), ...(this.beat?.look ?? {}), ...(shot.lens ?? {}) };
     if (shot.cam === 'static') {
       // (fix: where the point is when the shot starts, then it stands there)
       pos = shot.fix ? (this.shotState.fixed ??= this.point(shot.pos)) : this.point(shot.pos);

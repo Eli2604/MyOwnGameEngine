@@ -103,6 +103,9 @@ export const INTRO_SCRIPT = {
       fadeIn: 2.5,
       fadeOut: 0.8,
       weather: DOCK_WEATHER,
+      // (the sun low in the west behind her, the quay's side of her hull in her own shade: the picture opened up
+      // a stop and warmed, so the evening reads as golden, not as dusk)
+      look: { exposure: 0.9, whiteBalance: 7400 },
       enter(I) {
         const sim = I.stage.sim(DOCK_PLACE);
         const F = I.ours();
@@ -181,7 +184,8 @@ export const INTRO_SCRIPT = {
       dur: 34,
       fadeIn: 0.6,
       fadeOut: 2.2,
-      weather: { ...DOCK_WEATHER, time: 19.1 },
+      weather: { ...DOCK_WEATHER, time: 19.0 },
+      look: { exposure: 0.6, whiteBalance: 7200 },
       enter(I) {
         const sim = I.stage.sim(DOCK_PLACE);
         const F = I.ours();
@@ -414,6 +418,7 @@ export const INTRO_SCRIPT = {
       dur: 24,
       blackIn: 2,
       fadeIn: 3.5,
+      look: { exposure: 0.3 },
       weather: { time: 7.4, day: 246, windSpeed: 3, windDir: 270, rain: 0, clouds: 0.18, cloudKind: 'auto', sunshine: 1, fog: 0.06, lightning: 0, ambient: 17, humidity: 0.75 },
       enter(I) {
         const sim = I.stage.sim(SEA_PLACE), F = I.ours(), P = I.pirates();
