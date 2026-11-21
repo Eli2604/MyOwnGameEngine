@@ -676,8 +676,8 @@ road from the village square comes down to it; [the docks](world-and-places.md#t
 [the shipyard](#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs)).
 A boat at the village's landing stage (*Boat: out to the frigate at anchor*, E) rows you out: you
 come up her starboard side at the entry port onto the gangway; E there takes you down into her
-boat and ashore. Her own boat lies alongside at the foot of the entry steps, her launch on the
-booms over the waist.
+boat and ashore. Alongside the quay her boats are aboard (her launch on the booms over the waist;
+the 2.4 m between her side and the quay is no place for a boat, and the brow serves her entry port).
 
 **The layout is the contract** (`frigateLayout()`, plain numbers, no three.js; the model, the
 drawing, the simulation of the sails, rigging, anchors and guns and the crew all read it). In the
