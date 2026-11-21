@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { operatorClips, OperatorFigure, solve, pose0, weaponKit } from '../src/operator/rig.js';
 import { newCar, SEAT_DROP, placeAboard } from '../src/sim/cars.js';
+import { DASH } from '../src/models/car.js';
 import { stepOccupants, boardSequence } from '../src/sim/occupants.js';
 import { wheelPhase } from '../src/sim/carPhysics.js';
 import { BODY } from '../src/rig/suvMesh.js';
@@ -70,6 +71,8 @@ const CABINS = {
     half: () => 1.8 / 2 - 0.06 - 0.05,
     x: [-0.3 * 4.2 + 0.05, 0.2 * 4.2 - 0.05],
     floor: 0.28,
+    // (its dashboard a shelf from the firewall back DASH.depth, its underside DASH.under up: models/car.js)
+    dash: { x0: 0.2 * 4.2 - DASH.depth, under: DASH.under, firewall: 0.2 * 4.2 },
   },
 };
 const CLEAR = 0.03; // m: his crown, shoulders, knees this far inside at least
@@ -92,6 +95,14 @@ test('seated, in every seat of the car and the SUV (carSit; the driver carDrive,
         for (const b of ['footL', 'footR']) {
           const q = at(b);
           assert.ok(q[1] > C.floor - 0.03 && q[1] < C.floor + 0.25 && q[0] > s.at[0] + 0.2, `${kind} ${s.label} ${b} in the footwell: ${q.map((x) => x.toFixed(2))}`);
+        }
+        // in the plain car: his knees under the dashboard and his feet (the toes too) short of the firewall
+        if (C.dash) {
+          for (const [n, q] of [['kneeL', at('shinL')], ['kneeR', at('shinR')], ['ankleL', at('footL')], ['toeL', at('footL', [0, 0, 0.15])], ['toeR', at('footR', [0, 0, 0.15])]]) {
+            const where = `${kind} ${s.label} ${anim}@${ph} ${n} at ${q.map((x) => x.toFixed(2))}`;
+            assert.ok(!(q[0] > C.dash.x0 - 0.06 && q[1] > C.dash.under - 0.06), `${where}: not in the dashboard`);
+            assert.ok(q[0] < C.dash.firewall - 0.03, `${where}: short of the firewall`);
+          }
         }
       }
     }

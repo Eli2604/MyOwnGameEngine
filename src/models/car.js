@@ -1,6 +1,15 @@
 import { hexToRgb } from './util.js';
 import { powertrainOf, packKWh, tankLiters } from '../sim/carPhysics.js';
 
+/**
+ * The plain car's dashboard and front seats (sim/cars.js carSeats puts the front seats by it): the dashboard a
+ * shelf under the windscreen `depth` m deep from the firewall, its underside `under` m up (the
+ * footwell below it, a seated man's knees clear of it); the front seats' cushion `seatBack` m behind
+ * the firewall (his toes short of it).
+ */
+export const DASH = { depth: 0.3, under: 0.62, seatBack: 0.85 };
+
+
 export default {
   label: 'Car',
   params: {
@@ -73,12 +82,16 @@ export default {
     const up = { material: 'foam', color: seat, variation: 0.05 };
     // (the cushions low enough for a seated man's head under the roof: sim/cars.js carSeats)
     const cushion = 0.48;
+    // (the dashboard a shelf under the windscreen, the footwell open under it; the front seats back from
+    // it so a seated man's feet are on the footwell's floor, not in the dash or the firewall: sim/cars.js DASH)
+    const sb = DASH.seatBack - 0.75; // (how far the front seats are back from where they were)
     prims.push(
-      { shape: 'box', min: [cx1 - 0.35, floor + t, -zi], max: [cx1 - t, 0.75, zi], material: 'plastic', density: 0.06 }, // dashboard
-      { shape: 'box', min: [cx1 - 1.0, floor + t, -zi + 0.05], max: [cx1 - 0.5, cushion, -0.08], ...up },
-      { shape: 'box', min: [cx1 - 1.0, floor + t, 0.08], max: [cx1 - 0.5, cushion, zi - 0.05], ...up },
-      { shape: 'box', min: [cx1 - 1.12, floor + t, -zi + 0.05], max: [cx1 - 0.98, 1.2, -0.08], ...up },
-      { shape: 'box', min: [cx1 - 1.12, floor + t, 0.08], max: [cx1 - 0.98, 1.2, zi - 0.05], ...up },
+      { shape: 'box', min: [cx1 - DASH.depth, DASH.under, -zi], max: [cx1 - t, 0.75, zi], material: 'plastic', density: 0.06 }, // dashboard
+      { shape: 'box', min: [cx1 - DASH.depth, floor + t, -0.12], max: [cx1 - t, DASH.under, 0.12], material: 'plastic', density: 0.06 }, // its centre console
+      { shape: 'box', min: [cx1 - 1.0 - sb, floor + t, -zi + 0.05], max: [cx1 - 0.5 - sb, cushion, -0.08], ...up },
+      { shape: 'box', min: [cx1 - 1.0 - sb, floor + t, 0.08], max: [cx1 - 0.5 - sb, cushion, zi - 0.05], ...up },
+      { shape: 'box', min: [cx1 - 1.12 - sb, floor + t, -zi + 0.05], max: [cx1 - 0.98 - sb, 1.2, -0.08], ...up },
+      { shape: 'box', min: [cx1 - 1.12 - sb, floor + t, 0.08], max: [cx1 - 0.98 - sb, 1.2, zi - 0.05], ...up },
       { shape: 'box', min: [cx0 + t, floor + t, -zi], max: [cx0 + 0.6, cushion, zi], ...up }, // rear bench
       { shape: 'box', min: [cx0 + t, floor + t, -zi], max: [cx0 + 0.18, 1.15, zi], ...up },
       { shape: 'box', min: [cx0 + t, floor, -zi], max: [cx1 - t, floor + t * 1.01, zi], material: 'fabric', color: [0.2, 0.2, 0.22], density: thin(0.01) }, // carpet

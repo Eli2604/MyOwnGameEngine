@@ -11,6 +11,7 @@ import { carSpec, makeCar, subStep, carRot, carToWorld, setMode, startEngine, st
 import { FRESH, crushCells } from './batteries.js';
 import { captureBody, stampBody, bodyLeft, regionState, bodyBurning, bodyPose, ownerCells } from './carBody.js';
 import { splitTurret, stampTurret, turretMoved } from './tankTurret.js';
+import { DASH } from '../models/car.js';
 import { hatchOpen, hatchPoint, commanderSeat } from '../ai/tankCrew.js';
 import { dragAir } from './bodyAir.js';
 import { impact } from './impact.js';
@@ -91,9 +92,12 @@ export function carSeats(S) {
   const cx1 = 0.2 * S.L, cx0 = -0.3 * S.L, z = Math.max(0.3, S.W * 0.24);
   // (the cushion's top: models/car.js's, low enough for a seated man's head under its roof; the SUV's higher, its roof too)
   const y = S.dyn === 'multibody' ? 0.6 : 0.48;
+  // (the front seats far enough back for a seated man's feet in the footwell, under the dashboard and
+  // short of the firewall: models/car.js; the SUV's cabin is its own)
+  const fx = S.dyn === 'multibody' ? cx1 - 0.75 : cx1 - DASH.seatBack;
   return [
-    { role: 'driver', label: 'Driver', at: [cx1 - 0.75, y, -z], drive: true, who: null },
-    { role: 'passenger', label: 'Front passenger', at: [cx1 - 0.75, y, z], drive: false, who: null },
+    { role: 'driver', label: 'Driver', at: [fx, y, -z], drive: true, who: null },
+    { role: 'passenger', label: 'Front passenger', at: [fx, y, z], drive: false, who: null },
     { role: 'passenger', label: 'Rear left', at: [cx0 + 0.45, y, -z], drive: false, who: null },
     { role: 'passenger', label: 'Rear right', at: [cx0 + 0.45, y, z], drive: false, who: null },
   ];
