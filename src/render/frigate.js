@@ -766,7 +766,8 @@ export class FrigateDrawing {
   sailGone(id) {
     if (!this.lost?.size) return false;
     const S = this.sails[id]?.sail;
-    const mast = S?.mast ?? this.L.yards[S?.yard]?.mast ?? null;
+    // (the headsails, set on the stays to the foremast, go with it)
+    const mast = S?.mast ?? this.L.yards[S?.yard]?.mast ?? (S ? (/^main/.test(S.id) ? 'main' : /^mizzen/.test(S.id) ? 'mizzen' : 'fore') : null);
     return !!mast && this.lost.has(mast);
   }
   hideSail(id) {

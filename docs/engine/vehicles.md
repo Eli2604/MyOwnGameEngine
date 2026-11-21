@@ -1318,7 +1318,13 @@ berth at her voxels (the strike finds whose voxel it was):
   `shotThroughRigs` → `rigStruck`: over her rail, within her masts' span) tears the set sail
   nearest it (`s.torn`, 0.1–0.25 a strike, to 0.9: it draws that much less, src/ship/frigateSim.js)
   and parts lines; within 0.5 m of a mast, a strike on it: three and it goes over the side with
-  its yards and sails (`s.lost`: they cannot be set; she loses their drive);
+  its yards and sails (`s.lost`: they cannot be set; she loses their drive). It is drawn gone
+  (render/frigate.js `setMastLost`, from `ship.mastLost`): a stump of the lower mast broken off
+  3.4 m over the deck, and its spars, yards, sails, the rigging that went up to it and the blocks
+  aloft on it gone (her colours too when the main and the mizzen are both gone). The rig's still
+  parts are merged again without it, so there are no more draw calls. A mast stepped again (the
+  shipyard) is drawn again. `F.lean` ({ side: 1 port | −1 starboard, N }) puts a steady weight on
+  her rail: a wreck lies over on the rocks;
 - her men: the splinters a strike drives inboard (within 3.5 m, on its deck, the nearer the likelier)
   and the ball itself through those in its way: a blow each (sim/injury.js `blow`: the chest or the
   head at 4–14 m/s, the ball at 25), his state (`outcome`): minor, knocked down for a while; serious
@@ -1441,8 +1447,8 @@ point tests a step between ships within 60 m of each other.
 What is not done ([docs/TODO.md](../TODO.md#known-shortfalls)): **not yet seen in the browser**
 (the battle, its tactics and a director's orders are covered by node tests only:
 test/frigateBattle.test.js, test/frigateTactics.test.js); the shot holes are not drawn on a ship at
-sea (her voxels' holes show at her berth; a ship with no voxels has none to show), torn sails,
-fallen masts and a ram's stove-in planking are not drawn (a lost sail is furled), no fire from the
+sea (her voxels' holes show at her berth; a ship with no voxels has none to show), torn sails and
+a ram's stove-in planking are not drawn, no fire from the
 guns' wads; a fight is between two ships (each fights the first enemy her lookout saw); the men
 down are not drawn as ragdolls (they lie as the crew's wounded pose); the launch stays drawn on her
 booms while it is in the water; boarders cross by being placed on his deck (no climbing clip) and

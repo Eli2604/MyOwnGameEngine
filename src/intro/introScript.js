@@ -418,8 +418,8 @@ export const INTRO_SCRIPT = {
       dur: 24,
       blackIn: 2,
       fadeIn: 3.5,
-      look: { exposure: 0.3 },
-      weather: { time: 7.4, day: 246, windSpeed: 3, windDir: 270, rain: 0, clouds: 0.18, cloudKind: 'auto', sunshine: 1, fog: 0.06, lightning: 0, ambient: 17, humidity: 0.75 },
+      look: { exposure: -0.2 },
+      weather: { time: 7.4, day: 246, windSpeed: 3, windDir: 270, rain: 0, clouds: 0.18, cloudKind: 'auto', sunshine: 1, fog: 0.02, lightning: 0, ambient: 17, humidity: 0.75 },
       enter(I) {
         const sim = I.stage.sim(SEA_PLACE), F = I.ours(), P = I.pirates();
         standDown(sim, F);

@@ -594,7 +594,7 @@ ring of columns, the rings and the roar; the same going down.
 | `rise` | up beside her: the swell, the boil, the mantle breaking through (`surfaced`) |
 | `surfaced` | at the surface with no ship to take: arms lolling and flailing |
 | `seize` | the arms out of the sea and onto her (`seized` when most hold: ~4 s) |
-| `crush` | 20 s: the mast arms reeled in (she heels towards it; her masts go one after another: `mastSnapped`), the hull arms tightening (every ~2 s her timbers give way: a hole of half a square metre) |
+| `crush` | 20 s: the mast arms reeled in (she heels towards it; her masts go one after another: `mastSnapped`), its bulk and the arms over her near side bearing down on her rail (`KRAKEN.lean`, 1.2 MN: she lies over 20–40° towards it, and stays over once her masts are gone and through the drag), the hull arms tightening (every ~2 s her timbers give way: a hole of half a square metre) |
 | `drag` | straight down, the arms shortening: she is pulled under (`draggedUnder` with her rail 6 m down, ~33 s after it seized her) and on to the bottom, then let go |
 | `submerge` | back down to where it lurks (`submerged`) |
 

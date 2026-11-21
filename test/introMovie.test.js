@@ -126,3 +126,25 @@ test('the skip lands at the start of the game: the morning on the beach, control
   for (let k = 0; k < 30; k++) sim.step(0.2);
   assert.ok(I.ours().aground, 'the wreck on the rocks');
 });
+
+test('a mast over the side is drawn gone: a stump, its spars, yards, sails and rigging hidden, no more draw calls; stepped again, back', async () => {
+  const { FrigateDrawing } = await import('../src/render/frigate.js');
+  const d = new FrigateDrawing({ p: [0, 0, 0], params: {} }, null);
+  const calls = d.drawCalls();
+  const shown = () => Object.values(d.lines).filter((l) => !l.gone).length;
+  const all = shown();
+  d.setMastLost('fore');
+  d.setMastLost('main');
+  assert.equal(d.drawCalls(), calls, 'merged again: the same draw calls');
+  assert.ok(shown() < all * 0.75, `${all - shown()} of ${all} lines gone with the masts`);
+  assert.ok(['foreTopsail', 'mainCourse', 'jib'].every((id) => d.sails[id]?.hidden), 'their sails (and the headsails) gone');
+  let bad = 0;
+  d.group.traverse((o) => {
+    if (o.isMesh) for (const v of o.geometry.attributes.position.array) if (!Number.isFinite(v)) return void bad++;
+  });
+  assert.equal(bad, 0, 'finite');
+  d.setMastLost('main', false);
+  d.setMastLost('fore', false);
+  assert.equal(shown(), all, 'stepped again: all its rigging back');
+  assert.equal(d.drawCalls(), calls);
+});

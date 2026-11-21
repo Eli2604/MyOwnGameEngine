@@ -88,9 +88,10 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 ## Known shortfalls
 
 - The intro movie (?scenario=intro, [PLAN3 phase BM](plans/PLAN3.md#phase-bm--the-intro-movie),
-  [editor-and-tools.md](engine/editor-and-tools.md#the-intro-movie-srcintro)): not yet watched in
-  the browser, none of its seven beats (node tests only). Its shots are framed from numbers, not
-  seen, so expect the framing to need work. It has no sound or voices
+  [editor-and-tools.md](engine/editor-and-tools.md#the-intro-movie-srcintro)): seen in stills headless
+  (the dock, the kraken, the wreck, the morning), not yet played through at speed on a GPU (the full
+  figures; whether the smooth surfaces are meshed in time for a cut: a still taken too soon after a
+  jump shows Wreck Point's rocks as voxels). It has no sound or voices
   of its own, and the dialogue box shows the lines. The passengers walk straight lines between
   their spots. The cuts hide the warping off the quay and the closing of the range (the ships are
   put there). The broadsides are scripted and the captains' own fire comes on top. The lightning
@@ -131,7 +132,7 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   swell lifts the sea's drawing only (boats and ships do not ride it); no ink, no sound of its
   own beyond the splashes and the cracking timbers; one kraken's swell and two on the sea at most.
 - The sea battle (src/ship/battle.js, [vehicles.md](engine/vehicles.md#the-sea-battle-srcshipbattlejs-srcshipshipdamagejs-srcshipnationsjs)):
-  shot holes, torn sails and fallen masts are not drawn on a ship at sea (her voxels' holes show at
+  shot holes and torn sails are not drawn on a ship at sea (a lost mast is: a stump) (her voxels' holes show at
   her berth), nor a ram's stove-in planking; the men down lie in the crew's wounded pose, not as
   ragdolls; the launch stays drawn on her booms while it is in the water (abandoning ship: its
   stand-in bowl is drawn there too); boarders cross by being placed on his deck (no climbing clip),
