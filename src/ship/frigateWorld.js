@@ -11,6 +11,9 @@ import { Pilot } from './frigatePilot.js';
 import { shipToWorld } from './hullDynamics.js';
 import { hullStruck } from './shipDamage.js';
 import { stepBattle, shotThroughRigs } from './battle.js';
+import { stepDeckBodies } from './deckRagdoll.js';
+import { swellFn } from '../sim/swells.js';
+import { wadFire, stepShipFire } from './shipFire.js';
 import { stepLinks, stepCollisions, stepBoarding, placeFighters, endBoarding, stepAbandon, stepGrounding } from './tactics.js';
 import { captainOrder } from './battle.js';
 
@@ -75,6 +78,8 @@ export function stepFrigates(sim, dt) {
       t,
       level: F.level,
       floor: F.floor,
+      // (the kraken's swell under her: she rides it, sim/swells.js)
+      swell: w.krakens?.length ? swellFn(w) : null,
       eye: w.eye,
       // (F.clothOff: her sails flat panels however near the camera: a film keeps one ship's cloth at a time, src/intro/)
       near: F.clothOff ? false : undefined,
@@ -96,11 +101,16 @@ export function stepFrigates(sim, dt) {
     // the sea battle: her lookout, her captain, her damage (src/ship/battle.js, src/ship/shipDamage.js)
     shotThroughRigs(sim, F);
     stepBattle(sim, F, dt);
+    // her fires at sea (src/ship/shipFire.js), her men who went down (src/ship/deckRagdoll.js)
+    if (F.fires?.length) stepShipFire(sim, F, dt);
+    stepDeckBodies(sim, F, dt);
     for (const e of ship.fx) {
       if (e.id <= F.seen) continue;
       if (e.kind === 'muzzle') {
         emitSound(w, { pos: e.p, loudness_dB: 150, kind: 'explosion' });
         w.events?.push({ type: 'cannon', pos: e.p.slice(), time: w.time ?? 0, name: `the frigate fires (${e.gun})` });
+        // (its wad: now and then a fire, aboard her or in his side close aboard)
+        wadFire(sim, F, e);
       } else if (e.kind === 'sediment') emitSound(w, { pos: e.p, loudness_dB: 90, kind: 'impact' });
       else if (e.kind === 'strike') w.events?.push({ type: 'roundShot', pos: e.p.slice(), time: w.time ?? 0, name: `round shot strikes (${e.broke ?? 0} broken)` });
     }
@@ -147,7 +157,7 @@ export function addFrigate(sim, pr, opts = {}) {
   const atSea = cp.hull === false || opts.atSea;
   // her crew (src/ship/crew.js), and the scene's routine for them unless the prop says not
   if (opts.crew !== false && cp.crew !== 0) {
-    F.crew = new Crew(ship, { size: opts.crew ?? cp.crew ?? 50, seed: (pr.seed ?? 7) | 0 || 7, pace: cp.gunPace ?? 1 });
+    F.crew = new Crew(ship, { size: opts.crew ?? cp.crew ?? 50, seed: (pr.seed ?? 7) | 0 || 7, pace: cp.gunPace ?? 1, pirate: F.nation === 'pirates' });
     // (the crew's routine waits while the sailing master has her: sailDemo, F.demo)
     F.demoOpts = { seaward: seaward(F, ship), anchor: 'bower.starboard', paused: () => !!F.demo || F.mode !== 'berth' || !!F.battle || !!F.struck };
     if ((opts.crewDemo ?? cp.crewDemo) !== false && !atSea) F.crewDemo = F.crew.order('demo', null, F.demoOpts);

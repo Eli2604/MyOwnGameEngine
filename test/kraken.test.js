@@ -70,7 +70,9 @@ test('the kraken is a model and a scene: placed, it lurks deep under the sea', (
   for (let k = 0; k < 150; k++) sim.step(sim.dt);
   assert.equal(K.state, 'lurk');
   assert.ok(!K.visible, 'nothing of it shows');
-  assert.ok(K.p[1] < w.sea.level - 40, `deep (${(w.sea.level - K.p[1]).toFixed(0)} m)`);
+  // (deep: as deep as it may, on the open sea's bottom of 30 m, src/ship/frigateWorld.js floorAt; not under it)
+  assert.ok(K.p[1] < w.sea.level - 20, `deep (${(w.sea.level - K.p[1]).toFixed(0)} m)`);
+  assert.ok(K.p[1] >= w.sea.level - 30 + KRAKEN.belly * K.size - 0.05, 'over the bottom');
   assert.ok(Math.hypot(K.v[0], K.v[2]) > 0.2, 'roaming');
   assert.ok(finite(K));
   assert.ok(!w.frigates[0].fleeing, 'not sighted');
@@ -140,7 +142,7 @@ test('then it lets go and goes back down', () => {
   const R = attack();
   assert.ok(R.at.submerged, 'submerged');
   assert.equal(R.K.state, 'lurk');
-  assert.ok(R.K.p[1] < R.level - 40);
+  assert.ok(R.K.p[1] < R.level - 20 && R.K.p[1] >= R.level - 30 + KRAKEN.belly * R.K.size - 0.05, 'down on the bottom');
   assert.ok(!R.K.visible);
   assert.equal(R.K.arms.reduce((s, a) => s + a.grips, 0), 0);
   assert.equal(R.K.target, null);

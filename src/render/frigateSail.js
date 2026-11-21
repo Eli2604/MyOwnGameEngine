@@ -5,6 +5,7 @@ import { linePointsNow, sagLine } from '../ship/rigging.js';
 import { runOf } from '../ship/guns.js';
 import { cablePoints } from '../ship/anchors.js';
 import { worldToShip } from '../ship/hullDynamics.js';
+import { setHoles, setTorn, setLaunchAway, launchModel } from './frigateDamage.js';
 
 /**
  * The frigate's drawing (render/frigate.js FrigateDrawing) following her simulation
@@ -68,6 +69,20 @@ export function driveFrigate(d, dt) {
     const gone = !!ship.mastLost?.[m.id];
     if (gone !== !!d.lost?.has(m.id)) d.setMastLost(m.id, gone);
   }
+  // her damage at sea (render/frigateDamage.js): the shot holes and stove-in planking, the torn sails, the launch off her booms
+  if (F.damage?.marks?.length || d.holes?.n > 0) setHoles(d, F.damage?.marks ?? []);
+  for (const s of Object.values(ship.sails)) {
+    const g = d.sails?.[s.id];
+    if (g && ((s.torn ?? 0) > 0.02 || s.shotAway || g.tornKey)) setTorn(d, s.id, s.torn ?? 0, !!s.shotAway);
+  }
+  {
+    // (the wind across her, in her frame: the tatters stream with it)
+    const tw = ship.trueWind(12), b = ship.body, R = b.R;
+    const ax = tw[0] - b.vx, az = tw[2] - b.vz;
+    d.wind = [R[0] * ax + R[6] * az, R[1] * ax + R[7] * az, R[2] * ax + R[8] * az];
+  }
+  const launchOut = F.abandoned?.boats?.some((B) => B.afloat && B.id === 'launch');
+  if (!!launchOut !== !!d.launchAway) setLaunchAway(d, launchOut);
   // the yards and spars
   for (const Y of Object.values(ship.yards)) {
     const k = `${Y.y.toFixed(3)}|${Y.brace.toFixed(4)}`;
@@ -126,6 +141,7 @@ export function driveFrigate(d, dt) {
       d.setSail(s.id, out);
     }
   }
+  if (near) d.stirTorn();
   // the rigging (near: ten times a second)
   S.lines += dt;
   if (d.level === 0 && S.lines > 0.1) {
@@ -301,6 +317,17 @@ function fx(d, ship, F, dt, S) {
       }
     }
   }
+  // a fire aboard her at sea (src/ship/shipFire.js): flames over it and its smoke going off with the wind
+  for (const f of F.fires ?? []) {
+    f._fx = (f._fx ?? 0) - dt;
+    if (f._fx > 0) continue;
+    f._fx = 0.08;
+    const p = new THREE.Vector3(...ship.toWorld(f.q));
+    const s = Math.max(0.3, f.size);
+    for (let k = 0; k < 2; k++) X.puffs.emit(p.clone().add(new THREE.Vector3((Math.random() - 0.5) * s, 0.2 + Math.random() * 0.4 * s, (Math.random() - 0.5) * s)), 'fire', 0.5 + 0.5 * s, new THREE.Vector3(0, 1.5 + s, 0), 0.5);
+    X.smoke(p.clone().add(new THREE.Vector3(0, 0.6 * s + 0.5, 0)), 0.8 + 0.6 * s, new THREE.Vector3(wind[0] * 0.3, 2 + s, wind[2] * 0.3), 6 + 3 * s, '#3a3530');
+    if (s > 0.6) X.glare(p.clone().add(new THREE.Vector3(0, 0.4 * s, 0)), 1.2 * s, 0.1);
+  }
   X.update(dt, wind);
   // the balls in flight
   X.balls.count = 0;
@@ -312,10 +339,24 @@ function fx(d, ship, F, dt, S) {
   // her boats in the water, abandoning her (src/ship/tactics.js): a bowl of a hull each
   const AB = F.abandoned;
   let nb = 0;
+  let launchShown = false;
   for (const Bt of AB?.boats ?? []) {
     if (!Bt.afloat || nb >= 4) continue;
+    // (her launch: the boat as built, off her booms (render/frigateDamage.js); another boat: a bowl)
+    const LM = Bt.id === 'launch' ? launchModel(d) : null;
+    if (LM) {
+      if (LM.parent !== X.root) X.root.add(LM);
+      // (riding the sea: its level and a slow roll and pitch of its own)
+      const t = d.time ?? 0;
+      LM.position.set(Bt.p[0], Bt.p[1], Bt.p[2]);
+      LM.rotation.set(0.04 * Math.sin(t * 1.3), Bt.yaw, 0.025 * Math.sin(t * 0.9 + 1), 'YXZ');
+      LM.visible = true;
+      launchShown = true;
+      continue;
+    }
     X.boats.setMatrixAt(nb++, new THREE.Matrix4().compose(new THREE.Vector3(Bt.p[0], Bt.p[1] + 0.35, Bt.p[2]), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Bt.yaw), new THREE.Vector3(Bt.length / 2, 0.75, Bt.beam / 2)));
   }
+  if (!launchShown && d._launchModel) d._launchModel.visible = false;
   X.boats.count = nb;
   X.boats.instanceMatrix.needsUpdate = true;
 }

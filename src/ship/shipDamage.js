@@ -42,7 +42,8 @@ const MASTS = { fore: 15.5, main: 1, mizzen: -14 };
 /** Her damage (kept on her ship, `ship.damage`, F.damage the same object): F or the ship. */
 export function damageOf(F) {
   const s = F.ship ?? F;
-  const D = (s.damage ??= { hits: 0, hull: 1, rig: 1, water: 0, leaks: [], down: 0, dead: 0, masts: { fore: 0, main: 0, mizzen: 0 }, lines: 0, rigHits: 0, sunk: false });
+  const D = (s.damage ??= { hits: 0, hull: 1, rig: 1, water: 0, leaks: [], marks: [], down: 0, dead: 0, masts: { fore: 0, main: 0, mizzen: 0 }, lines: 0, rigHits: 0, sunk: false });
+  D.marks ??= [];
   if (F.ship) F.damage = D;
   return D;
 }
@@ -59,6 +60,7 @@ export function damageState(x) {
     hull: D.hull,
     holes: D.leaks.length,
     holeAt: D.leaks.map((L) => L.q.slice()),
+    marks: D.marks.length,
     water: D.water,
     sails: Object.fromEntries(Object.values(s.sails).map((q) => [q.id, q.lost ? 1 : q.torn ?? 0])),
     masts: Object.fromEntries(Object.keys(D.masts).map((id) => [id, { hits: D.masts[id], lost: !!s.mastLost?.[id] }])),
@@ -86,22 +88,30 @@ export function repair(x, part, amount = 1) {
     case 'hull':
       D.hull = Math.min(1, D.hull + n(amount));
       plug(D, Math.ceil(n(amount) * 10));
+      // (her side made good: the holes and the stove-in planking drawn on her, as many as mended)
+      D.marks.splice(0, Math.min(D.marks.length, D.hull >= 0.999 ? D.marks.length : Math.ceil(n(amount) * 20)));
       break;
     case 'holes':
       plug(D, Math.round(n(amount)));
+      D.marks.sort((a, b) => a.q[1] - b.q[1]);
+      D.marks.splice(0, Math.min(D.marks.length, Math.round(n(amount))));
       break;
     case 'water':
       D.water = Math.max(0, D.water - n(amount));
       break;
     case 'sails':
-      for (const q of Object.values(s.sails)) if (!q.lost) q.torn = Math.max(0, (q.torn ?? 0) - n(amount));
+      for (const q of Object.values(s.sails)) {
+        // (a sail shot away: a new one bent to its yard, its mast standing)
+        if (q.shotAway && n(amount) >= 1 && !s.mastLost?.[q.def.mast]) (q.shotAway = false), (q.lost = false), (q.torn = 1);
+        if (!q.lost) q.torn = Math.max(0, (q.torn ?? 0) - n(amount));
+      }
       break;
     case 'masts': {
       const ids = typeof amount === 'string' ? [amount] : Object.keys(D.masts).filter((id) => s.mastLost?.[id]).slice(0, amount === true ? 3 : Math.round(n(amount)));
       for (const id of ids) {
         if (s.mastLost) s.mastLost[id] = false;
         D.masts[id] = 0;
-        for (const q of Object.values(s.sails)) if (q.def.mast === id) (q.lost = false), (q.torn = 0);
+        for (const q of Object.values(s.sails)) if (q.def.mast === id) (q.lost = false), (q.torn = 0), (q.shotAway = false);
       }
       break;
     }
@@ -133,6 +143,8 @@ export function hullRammed(sim, F, q, E, A = 0.25) {
   D.hits++;
   D.hull = Math.max(0, D.hull - E / DAMAGE.sinkE);
   if (q[1] < DAMAGE.wash + 0.6) D.leaks.push({ q: q.slice(), A });
+  // (drawn on her: her planking stove in there, as big as the breach: render/frigateDamage.js)
+  mark(D, q, null, 'ram', Math.max(0.6, Math.min(1.6, Math.sqrt(A) * 2.4)));
   rigHealth(F);
   return D;
 }
@@ -148,14 +160,28 @@ function rnd(F) {
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 }
 
-/** A strike on her hull at q (her frame), the shot going dirShip (her frame, unit), E J broken out of her. */
-export function hullStruck(sim, F, q, dirShip, E) {
+/**
+ * A strike on her hull at q (her frame), the shot going dirShip (her frame, unit), E J broken out of
+ * her. o.hole: the hole's area (m², else a ball's); o.kind: what made it ('shot', 'crush': the
+ * kraken's arm stoving her planks in), for the drawing (D.marks).
+ */
+export function hullStruck(sim, F, q, dirShip, E, o = {}) {
   const D = damageOf(F);
   D.hits++;
   D.hull = Math.max(0, D.hull - E / DAMAGE.sinkE);
-  if (q[1] < DAMAGE.wash) D.leaks.push({ q: q.slice(), A: DAMAGE.hole });
+  const A = o.hole ?? DAMAGE.hole;
+  if (q[1] < DAMAGE.wash) D.leaks.push({ q: q.slice(), A });
+  const kind = o.kind ?? (A > 0.1 ? 'crush' : 'shot');
+  mark(D, q, dirShip, kind, kind === 'shot' ? 0.15 + 0.05 * rnd(F) : Math.max(0.6, Math.min(1.6, Math.sqrt(A) * 2.4)));
   splinters(sim, F, q, dirShip);
   return D;
+}
+
+/** A hole drawn on her (render/frigateDamage.js): where, the way the shot went, its kind and size; the oldest go past MARKS. */
+export const MARKS = 180;
+function mark(D, q, dir, kind, r) {
+  D.marks.push({ q: q.slice(), n: dir ? dir.slice() : null, kind, r: +r.toFixed(3) });
+  if (D.marks.length > MARKS) D.marks.splice(0, D.marks.length - MARKS);
 }
 
 /** The splinters off her side at q and the ball's way inboard (dirShip): the men they strike. */
@@ -185,7 +211,9 @@ function splinters(sim, F, q, d) {
     const o = outcome(m);
     if (o.state === 'unhurt') continue;
     const was = !!m.hurt?.lasting || m.dead;
-    m.hurt = { t: 0, by: 'splinters', lasting: o.state !== 'minor' };
+    // (his body thrown the way it came: src/ship/deckRagdoll.js, her frame, m/s)
+    const k = Math.min(4.5, 0.18 * v);
+    m.hurt = { t: 0, by: v > 20 ? 'round shot' : 'splinters', lasting: o.state !== 'minor', push: [d[0] * k, 0.5 + 0.1 * k, d[2] * k] };
     if (o.state === 'dead') m.dead = true;
     if (!was && m.hurt.lasting) {
       D.down++;
@@ -226,7 +254,15 @@ export function rigStruck(sim, F, a, b) {
     const d = Math.hypot((x - mx) * 0.6, y - yy);
     if (d < bd) (bd = d), (best = q);
   }
-  if (best) best.torn = Math.min(0.9, (best.torn ?? 0) + 0.1 + 0.15 * rnd(F));
+  if (best) {
+    // (a sail already in rags struck again: shot away, hanging from its yard in tatters, it draws nothing and cannot be set)
+    if ((best.torn ?? 0) >= 0.75 && rnd(F) < 0.6) {
+      best.shotAway = true;
+      best.lost = true;
+      best.torn = 1;
+      sim?.world?.events?.push({ type: 'frigate', time: sim.world.time ?? 0, name: `the ${best.id} is shot away` });
+    } else best.torn = Math.min(0.9, (best.torn ?? 0) + 0.1 + 0.15 * rnd(F));
+  }
   rigHealth(F);
   return { x, y, z, sail: best?.id ?? null, mast: hit };
 }

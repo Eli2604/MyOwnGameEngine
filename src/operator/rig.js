@@ -5470,7 +5470,7 @@ export class OperatorFigure {
     if (u) u.value = this.looks?.outfitAmount > 0 ? u.value : this.outfitCloth.slice();
     const P = (this.outfitParts ??= {});
     // (a seaman's or a villager's clothes are each his own: the figure, pooled, may be someone else's next)
-    const key = id === 'sailor' || id === 'period' ? `${id}:${JSON.stringify(o)}` : id;
+    const key = id === 'sailor' || id === 'period' || id === 'pirate' ? `${id}:${JSON.stringify(o)}` : id;
     if (id !== 'soldier' && !P[key]) P[key] = this.buildOutfit(id, o);
     for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === key;
     this.outfit = id;
@@ -5621,6 +5621,64 @@ export class OperatorFigure {
           put(C(0.058, 0.056, 0.07), fc, b.clone().lerp(h, 0.8).toArray(), 'foreArm' + sd, [0, 0, Math.atan2(h.x - b.x, b.y - h.y)]);
         }
       }
+    } else if (id === 'pirate') {
+      // a pirate of the 1780s (src/ship/crew.js pirateLook): no navy's coat; what he took or bought, worn
+      // to rags: the shirt (the cloth), striped or not; loose trousers to the calf, their hems ragged;
+      // a sash round his waist, its ends hanging; perhaps an open waistcoat, a baldric across his chest,
+      // an earring; a bandana knotted at the back of his head (or a battered cocked hat, a knitted cap,
+      // bare-headed); bare feet or sea boots
+      const skinC = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] }[o.skin] ?? [0.8, 0.58, 0.45];
+      const legs = std(o.breeches ?? [0.36, 0.3, 0.22], { roughness: 0.95 });
+      const skin = std(skinC);
+      const leather = std([0.2, 0.13, 0.08], { roughness: 0.6 });
+      if (o.stripe) {
+        const stripe = std(o.stripe);
+        for (let k = 0; k < 6; k++) put(C(0.172, 0.168, 0.028, 16, true), stripe, [0, 1.13 + k * 0.058, 0.004], 'chest', null, [1.08, 1, 0.82]);
+      }
+      // the trousers: the seat, loose legs to below the knee, the hems torn into rags
+      put(C(0.17, 0.168, 0.12), legs, [0, 0.95, 0], 'hips', null, [1.1, 1, 0.84]);
+      for (const sd of ['L', 'R']) {
+        const a = REST['thigh' + sd], b = REST['shin' + sd], f = REST['foot' + sd];
+        put(C(0.095, 0.08, a.y - b.y + 0.08), legs, a.clone().lerp(b, 0.5).toArray(), 'thigh' + sd);
+        const hem = b.clone().lerp(f, 0.38);
+        put(C(0.072, 0.07, b.y - hem.y + 0.04), legs, b.clone().lerp(hem, 0.5).toArray(), 'shin' + sd); // (loose over the calf)
+        for (let k = 0; k < 5; k++) {
+          const ang = (k / 5) * Math.PI * 2 + (sd === 'L' ? 0.3 : 0);
+          put(new THREE.ConeGeometry(0.022, 0.06 + 0.03 * (k % 2), 4), legs, [hem.x + Math.sin(ang) * 0.062, hem.y - 0.03, hem.z + Math.cos(ang) * 0.062], 'shin' + sd, [Math.PI, 0, 0]); // a rag of its hem
+        }
+        if (o.boots) {
+          put(C(0.062, 0.058, (hem.y - f.y) * 0.9), leather, hem.clone().lerp(f, 0.5).toArray(), 'shin' + sd); // a sea boot's leg
+          put(B(0.11, 0.08, 0.28), leather, [f.x, f.y - 0.06, f.z + 0.045], 'foot' + sd);
+        } else {
+          put(C(0.05, 0.045, hem.y - f.y), skin, hem.clone().lerp(f, 0.5).toArray(), 'shin' + sd); // the bare calf
+          put(B(0.105, 0.075, 0.27), skin, [f.x, f.y - 0.06, f.z + 0.045], 'foot' + sd); // a bare foot
+        }
+      }
+      // the sash round his waist, its knot and ends at his left hip
+      const sash = std(o.sash ?? [0.66, 0.1, 0.08], { roughness: 0.85 });
+      put(C(0.178, 0.176, 0.1, 16), sash, [0, 1.03, 0.002], 'hips', null, [1.1, 1, 0.85]);
+      put(B(0.07, 0.26, 0.02), sash, [0.12, 0.88, 0.13], 'hips', [0.05, 0, 0.12]);
+      put(B(0.06, 0.2, 0.02), sash, [0.15, 0.9, 0.11], 'hips', [0.1, 0, -0.18]);
+      // an open waistcoat (its front not closed)
+      if (o.waistcoat) put(new THREE.CylinderGeometry(0.18, 0.174, 0.36, 16, 1, true, 0.55, Math.PI * 2 - 1.1), std(o.waistcoat, { roughness: 0.8 }), [0, 1.24, 0.004], 'chest', null, [1.1, 1, 0.86]);
+      // a baldric: the broad belt over his right shoulder to his left hip, for the cutlass
+      if (o.baldric) put(B(0.06, 0.62, 0.012), leather, [0.0, 1.22, 0.152], 'chest', [0, 0, 0.62]);
+      if (o.baldric) put(B(0.06, 0.5, 0.012), leather, [0.0, 1.22, -0.15], 'chest', [0, 0, -0.62]);
+      // an earring
+      if (o.earring) put(new THREE.TorusGeometry(0.012, 0.003, 4, 10), std([0.85, 0.66, 0.2], { metalness: 0.9, roughness: 0.3 }), [0.082, -0.035, 0.005], 'headFrame', [0, Math.PI / 2, 0]);
+      if (o.hat === 'bandana') {
+        // the bandana: tight over the crown, knotted at the back, its two ends hanging
+        const bd = std(o.bandana ?? [0.62, 0.08, 0.06], { roughness: 0.85 });
+        put(S(0.107), bd, [0, 0.095, -0.012], 'headFrame', null, [1.02, 0.6, 1.08]);
+        put(S(0.03), bd, [0, 0.06, -0.12], 'headFrame');
+        put(B(0.035, 0.12, 0.012), bd, [0.02, -0.01, -0.125], 'headFrame', [0.25, 0, 0.2]);
+        put(B(0.03, 0.1, 0.012), bd, [-0.025, 0.0, -0.122], 'headFrame', [0.2, 0, -0.25]);
+      } else if (o.hat === 'tricorne') {
+        // a cocked hat gone shapeless with weather
+        const felt = std([0.1, 0.085, 0.07], { roughness: 0.95 });
+        put(C(0.1, 0.11, 0.08, 14), felt, [0, 0.125, -0.008], 'headFrame', [0.06, 0, 0.04]);
+        put(new THREE.CylinderGeometry(0.22, 0.205, 0.04, 3), felt, [0, 0.1, -0.02], 'headFrame', [0.05, Math.PI + 0.15, -0.04]);
+      } else if (o.hat === 'knit') put(S(0.104), std(o.cap ?? [0.3, 0.26, 0.2]), [0, 0.118, -0.012], 'headFrame', null, [1, 0.5, 1.05]);
     } else if (id === 'period') {
       // a villager of the same age (the voyages' taverns, src/voyage/ashore.js: its keeper, its locals): the
       // shirt (the cloth) and knee breeches, stockings and shoes; a waistcoat over the shirt; a long apron

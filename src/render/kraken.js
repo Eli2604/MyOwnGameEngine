@@ -24,6 +24,9 @@ import { addUnderwater } from './waterSurface.js';
  *    (K.pale); warts as a bump (the normal turned by the noise's slope); under the sea's surface
  *    the water's colour over it by its depth (render/waterSurface.js addUnderwater); at night a
  *    few faint points of cold light along it.
+ *  - Its ink (sim/kraken.js ink: w.inkClouds): a black slick spreading on the sea where it went
+ *    down and a cloud under it, swelling and thinning as it goes (one instanced mesh of soft
+ *    blobs, their edges faded by how square they face the eye; at most 6 clouds, 7 blobs each).
  *  - Level of detail by the eye's distance: near (< 160 m: 80 rings of 14 on an arm, the body 72
  *    by 48, the cups), mid (< 500 m: 40 by 10, 36 by 24), far (20 by 6, 18 by 12). stats: { lod,
  *    calls, triangles, ms }.
@@ -589,6 +592,44 @@ class KrakenMesh {
 const _c = [0, 0, 0], _T = [0, 0, 0], _D = [0, 0, 0], _B = [0, 0, 0];
 const _cs = {};
 
+// ------------------------------------------------------------------ its ink
+
+const INK_BLOBS = 7;
+const _im = new THREE.Matrix4(), _ip = new THREE.Vector3(), _iq = new THREE.Quaternion(), _is = new THREE.Vector3(), _ic = new THREE.Color();
+/** The ink's blobs: soft (faded at the edges as they turn from the eye), black with a little sepia; instanceColor.r its thickness. */
+export function inkMesh(max = 6 * INK_BLOBS) {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(0.025, 0.018, 0.022) }, uOpacity: { value: 0.92 } },
+    vertexShader: /* glsl */ `
+      varying float vF; varying vec3 vN; varying vec3 vV;
+      void main() {
+        mat4 m = modelMatrix * instanceMatrix;
+        vec4 wp = m * vec4(position, 1.0);
+        vN = normalize(mat3(m) * normal);
+        vV = normalize(cameraPosition - wp.xyz);
+        vF = instanceColor.r;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor; uniform float uOpacity;
+      varying float vF; varying vec3 vN; varying vec3 vV;
+      void main() {
+        float f = abs(dot(normalize(vN), normalize(vV)));
+        gl_FragColor = vec4(uColor, pow(f, 1.6) * vF * uOpacity);
+      }`,
+    transparent: true,
+    depthWrite: false,
+  });
+  const m = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 16, 10), mat, max);
+  m.name = 'kraken:ink';
+  m.frustumCulled = false;
+  m.renderOrder = 3;
+  m.setColorAt(0, new THREE.Color(0, 0, 0));
+  m.count = 0;
+  m.visible = false;
+  return m;
+}
+
 export class KrakenRenderer {
   constructor(parent) {
     this.parent = parent;
@@ -598,6 +639,46 @@ export class KrakenRenderer {
     this.items = new Map();
     this.world = null;
     this.stats = { krakens: 0, lod: '', calls: 0, triangles: 0, ms: 0 };
+    this.ink = inkMesh();
+    this.group.add(this.ink);
+  }
+
+  /** Its ink clouds (w.inkClouds): a slick on the sea and blobs under it each, spreading and thinning. */
+  drawInk(world) {
+    const M = this.ink;
+    const list = world?.inkClouds ?? [];
+    let n = 0;
+    const now = world?.time ?? 0;
+    for (const c of list) {
+      const t = now - c.t0;
+      if (t < 0 || t > c.life) continue;
+      const k = t / c.life;
+      // (spreading fast at first, then slower; thick, then thinning out)
+      const r = c.r0 * (1 + 2.2 * Math.sqrt(t / 6));
+      const fade = Math.min(1, t / 0.8) * (1 - k) ** 1.4;
+      let s = ((c.seed | 0) % 2147483646) + 1;
+      const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+      for (let j = 0; j < INK_BLOBS && n < M.instanceMatrix.count; j++) {
+        if (j === 0) {
+          // the slick on the sea
+          _im.compose(_ip.set(c.at[0], c.level + 0.06, c.at[2]), _iq.identity(), _is.set(r * 1.25, 0.04, r * 1.1));
+        } else {
+          const a = R() * TAU, rr = r * 0.6 * R();
+          const y = Math.max(c.at[1] - 2 - 7 * R(), c.at[1] - 12);
+          _im.compose(_ip.set(c.at[0] + Math.cos(a) * rr, Math.min(c.level - 0.8, y + 0.8 * k * 6), c.at[2] + Math.sin(a) * rr), _iq.identity(), _is.set(r * (0.4 + 0.4 * R()), r * (0.25 + 0.2 * R()), r * (0.4 + 0.4 * R())));
+        }
+        M.setMatrixAt(n, _im);
+        M.setColorAt(n, _ic.setRGB(fade * (j === 0 ? 0.9 : 0.75), 0, 0));
+        n++;
+      }
+    }
+    M.count = n;
+    M.visible = n > 0;
+    if (n) {
+      M.instanceMatrix.needsUpdate = true;
+      M.instanceColor.needsUpdate = true;
+    }
+    return n;
   }
 
   clear() {
@@ -612,6 +693,7 @@ export class KrakenRenderer {
       this.world = world;
     }
     const list = world?.krakens ?? [];
+    this.drawInk(world);
     if (!list.length && !this.items.size) return;
     for (const [K, it] of this.items)
       if (!list.includes(K)) {

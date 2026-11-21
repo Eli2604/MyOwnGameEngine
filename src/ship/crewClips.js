@@ -13,6 +13,11 @@
  * the bar, the rungs, the staff, the vent: render/frigateCrew.js lays it over the clip as the IK
  * pose), so they hold what they work whatever the ship's roll and the yard's brace.
  *
+ * The boarding's (src/ship/tactics.js): over the rails (a foot on her rail, the jump across the gap,
+ * landed crouching on his deck) or along a grapnel's line hand over hand; the cutlass (a cut, a
+ * thrust, a parry, on guard) and the pistol's one shot; the prisoners kneeling or sitting on the
+ * victor's deck, hands behind them, a guard over them with his cutlass.
+ *
  * `acts`: the moments (phase u of the clip) the logic does what the clip shows: the gun's drill
  * step (src/ship/guns.js: sponge, loadCartridge, loadWad, loadShot, ram, prime, fire), the pawls
  * knocked out, the stopper knocked off (the anchor let go), a gasket cast off. They are the clip's
@@ -41,6 +46,17 @@ export const CLIP = {
   rail: 'c_shipRail',
   fiddle: 'c_shipFiddle',
   stand: 'c_shipStand',
+  // boarding (src/ship/tactics.js)
+  boardVault: 'c_shipBoardVault',
+  boardRope: 'c_shipBoardRope',
+  cut: 'c_shipCut',
+  thrust: 'c_shipThrust',
+  parry: 'c_shipParry',
+  onGuard: 'c_shipOnGuard',
+  pistol: 'c_shipPistol',
+  kneel: 'c_shipKneel',
+  sitBound: 'c_shipSitBound',
+  guard: 'c_shipGuard',
 };
 
 /** Root keys: [phase, x, y (hips up), z (forward), rx (pitch forward), ry, rz]. */
@@ -78,6 +94,93 @@ export const CREW_CLIPS = {
   [CLIP.rail]: { label: 'Lean on the rail', length: 4, loop: true, root: lean([[0, -0.03, 0.3], [0.5, -0.03, 0.33], [1, -0.03, 0.3]]), acts: [] },
   [CLIP.fiddle]: { label: 'The fiddler plays the capstan chanty', length: 0.8, loop: true, root: lean([[0, 0, 0.05], [0.5, 0.02, 0.0], [1, 0, 0.05]]), acts: [] },
   [CLIP.stand]: { label: 'Stand by (at his station, ready)', length: 3, loop: true, root: lean([[0, 0, 0.05], [1, 0, 0.05]]), acts: [] },
+  // ---- boarding: over the rails, along a line; the cutlass and the pistol; the prisoners
+  [CLIP.boardVault]: {
+    label: 'Boarders away: a foot on the rail, the jump across, landed crouching',
+    length: 1.6, loop: false, base: 'jump',
+    // (crouched to spring, the body thrown forward and up over the gap, the knees tucked, down crouching)
+    root: [[0, 0, -0.18, 0, 0.35, 0, 0], [0.3, 0, 0.05, 0.1, 0.25, 0, 0], [0.55, 0, 0.1, 0.25, 0.15, 0, 0], [0.85, 0, -0.3, 0.1, 0.45, 0, 0], [1, 0, -0.1, 0, 0.15, 0, 0]],
+    ik: {
+      // (the left hand on the rail and the shroud, the cutlass held up and out in the right)
+      handL: [[0, 0.25, 1.25, 0.45, 1], [0.35, 0.3, 1.55, 0.5, 0.8], [0.7, 0.35, 1.3, 0.4, 0.3], [1, 0.3, 1.0, 0.35, 0]],
+      handR: [[0, -0.3, 1.35, 0.25, 0.6], [0.4, -0.35, 1.7, 0.3, 0.8], [1, -0.3, 1.2, 0.35, 0.4]],
+      footL: [[0, 0.12, 0.1, 0.1, 1], [0.25, 0.12, 0.55, 0.3, 1], [0.5, 0.12, 0.55, 0.15, 0.6], [0.9, 0.14, 0.1, 0.2, 1]],
+      footR: [[0, -0.12, 0.1, -0.15, 1], [0.3, -0.12, 0.45, 0.1, 0.8], [0.6, -0.12, 0.5, 0.05, 0.6], [0.9, -0.16, 0.1, -0.1, 1]],
+    },
+    acts: [{ u: 0.3, act: 'leap' }, { u: 0.85, act: 'land' }],
+  },
+  [CLIP.boardRope]: {
+    label: 'Along the grapnel’s line: hand over hand, the legs over it',
+    length: 1.4, loop: true, base: 'zipHand',
+    root: lean([[0, 0, 0.2], [0.5, -0.03, 0.25], [1, 0, 0.2]]),
+    acts: [],
+  },
+  [CLIP.cut]: {
+    label: 'Cutlass: a cut (from the shoulder, down and across)',
+    length: 0.75, loop: false, base: 'swordCut',
+    root: lean([[0, 0, 0.05], [0.45, -0.06, 0.25, 0.12], [1, 0, 0.08]]),
+    ik: { handR: [[0, -0.25, 1.75, 0.15, 0.7], [0.4, -0.05, 1.45, 0.65, 0.9], [0.6, 0.15, 1.05, 0.5, 0.8], [1, -0.2, 1.3, 0.35, 0.5]] },
+    acts: [{ u: 0.48, act: 'cut' }],
+  },
+  [CLIP.thrust]: {
+    label: 'Cutlass: a thrust (a lunge, the point at his chest)',
+    length: 0.65, loop: false, base: 'swordThrust',
+    root: lean([[0, 0, 0.05], [0.5, -0.12, 0.3, 0.3], [1, 0, 0.08]]),
+    ik: { handR: [[0, -0.2, 1.25, 0.25, 0.6], [0.5, -0.12, 1.32, 0.85, 1], [1, -0.2, 1.25, 0.3, 0.5]] },
+    acts: [{ u: 0.5, act: 'thrust' }],
+  },
+  [CLIP.parry]: {
+    label: 'Cutlass: a parry (the blade up across his head, a step back)',
+    length: 0.55, loop: false, base: 'swordGuard',
+    root: lean([[0, 0, 0.05], [0.35, -0.05, -0.08, -0.15], [1, 0, 0.03]]),
+    ik: { handR: [[0, -0.2, 1.3, 0.3, 0.6], [0.35, 0.05, 1.72, 0.32, 1], [0.7, 0.0, 1.65, 0.3, 0.9], [1, -0.2, 1.35, 0.3, 0.5]] },
+    acts: [{ u: 0.35, act: 'parry' }],
+  },
+  [CLIP.onGuard]: {
+    label: 'Cutlass: on guard (the blade forward, light on his feet)',
+    length: 1.6, loop: true, base: 'swordGuard',
+    root: lean([[0, -0.08, 0.12], [0.5, -0.1, 0.15], [1, -0.08, 0.12]]),
+    ik: { handR: [[0, -0.18, 1.3, 0.42, 0.6], [0.5, -0.15, 1.34, 0.45, 0.6], [1, -0.18, 1.3, 0.42, 0.6]] },
+    acts: [],
+  },
+  [CLIP.pistol]: {
+    label: 'A pistol shot: drawn, levelled at arm’s length, fired',
+    length: 0.9, loop: false,
+    root: lean([[0, 0, 0.03], [0.4, -0.02, -0.03], [0.55, -0.02, -0.1, -0.04], [1, 0, 0.02]]),
+    ik: {
+      handR: [[0, -0.2, 1.0, 0.15, 0.5], [0.35, -0.12, 1.42, 0.68, 1], [0.5, -0.12, 1.45, 0.66, 1], [0.6, -0.12, 1.55, 0.6, 1], [1, -0.2, 1.1, 0.2, 0.5]],
+      handL: [[0, 0.18, 0.98, 0.05, 0.5], [1, 0.18, 0.98, 0.05, 0.5]],
+    },
+    acts: [{ u: 0.5, act: 'pistolShot' }],
+  },
+  [CLIP.kneel]: {
+    label: 'A prisoner: on his knees, his hands behind him',
+    length: 4, loop: true,
+    root: lean([[0, -0.5, 0.1, -0.05], [0.5, -0.51, 0.14, -0.05], [1, -0.5, 0.1, -0.05]]),
+    ik: {
+      handL: [[0, 0.07, 0.62, -0.22, 1], [1, 0.07, 0.62, -0.22, 1]],
+      handR: [[0, -0.07, 0.62, -0.22, 1], [1, -0.07, 0.62, -0.22, 1]],
+      footL: [[0, 0.13, 0.04, -0.5, 1], [1, 0.13, 0.04, -0.5, 1]],
+      footR: [[0, -0.13, 0.04, -0.5, 1], [1, -0.13, 0.04, -0.5, 1]],
+    },
+    acts: [],
+  },
+  [CLIP.sitBound]: {
+    label: 'A prisoner: sitting on the deck, knees up, hands behind him',
+    length: 6, loop: true, base: 'sitGround',
+    ik: {
+      handL: [[0, 0.14, 0.32, -0.32, 0.9], [1, 0.14, 0.32, -0.32, 0.9]],
+      handR: [[0, -0.14, 0.32, -0.32, 0.9], [1, -0.14, 0.32, -0.32, 0.9]],
+    },
+    acts: [],
+  },
+  [CLIP.guard]: {
+    label: 'Guarding the prisoners: the cutlass drawn, watching them',
+    length: 4, loop: true, base: 'swordGuard',
+    root: lean([[0, 0, 0.02], [0.5, 0, 0.04], [1, 0, 0.02]]),
+    ik: { handR: [[0, -0.22, 1.05, 0.25, 0.5], [1, -0.22, 1.05, 0.25, 0.5]] },
+    acts: [],
+  },
 };
 
 /** A clip's acts that its phase passed going from u0 to u1 (u1 >= u0, both of this play). */

@@ -363,7 +363,7 @@ export class Frigate {
     // the hull under it all
     const G = this.H.G;
     const sMG = [sM[0] - (G[1] * sF[2] - G[2] * sF[1]), sM[1] - (G[2] * sF[0] - G[0] * sF[2]), sM[2] - (G[0] * sF[1] - G[1] * sF[0])];
-    const hullEnv = { level: this.level, waves: env.waves ?? null, t: env.t ?? this.t, rudder: this.rudder.angle };
+    const hullEnv = { level: this.level, waves: env.waves ?? null, t: env.t ?? this.t, rudder: this.rudder.angle, swell: env.swell ?? null };
     const Wd = this.H.D.windage;
     const ext = (body, h) => {
       const F = this._F.fill(0), T = this._T.fill(0);

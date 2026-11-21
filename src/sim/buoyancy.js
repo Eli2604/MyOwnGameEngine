@@ -8,6 +8,7 @@ import { placeCrew } from './boatCrew.js';
 import { boatGround, rutAt } from './groundContact.js';
 import { isCore, vehicleWorld, stepVehicles } from '../physics/vehicleCore.js';
 import { shipsOf } from '../physics/shipCore.js';
+import { swellFn, swellMax } from './swells.js';
 import { beginBoat, trackBoat, endBoat } from '../physics/boatCore.js';
 
 /**
@@ -1107,6 +1108,15 @@ export function stepFloats(sim, dt) {
           f.waves = { ...sp, Hs: sp.Hs * shoal, waves: sp.waves.map((wv) => ({ ...wv, amp: wv.amp * shoal })) };
         }
         env.waves = f.waves;
+      }
+    }
+    // (a swell over something coming up under the sea, the kraken's: the boat rides it, sim/swells.js)
+    if (f.water.sea && w.krakens?.length) {
+      const sw = swellFn(w);
+      if (sw) {
+        const base = surfaceOf(env);
+        env.surface = (x, z) => base(x, z) + sw(x, z);
+        env.ampMax = (env.ampMax ?? 3) + swellMax(w);
       }
     }
     const b = f.body, ok = [b.X, b.Y, b.Z, b.roll, b.pitch, b.yaw];

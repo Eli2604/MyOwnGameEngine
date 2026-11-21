@@ -1,9 +1,10 @@
-import { KEEL_Y, KEEL_DEPTH, railY, halfBreadth, stemX, DECK_Y, BREAKS } from './frigateLayout.js';
+import { KEEL_Y, KEEL_DEPTH, railY, halfBreadth, innerHalf, stemX, DECK_Y, BREAKS } from './frigateLayout.js';
 import { pointVelocity } from './hullDynamics.js';
 import { damageOf, hullRammed, DAMAGE } from './shipDamage.js';
 import { swimAbility } from '../ai/swim.js';
 import { MATERIALS } from '../sim/materials.js';
-import { pickMelee, startMelee, resolveMelee, applyMelee, stepKnocked, defendAgainst, MELEE } from '../ai/melee.js';
+import { applyMelee, stepKnocked } from '../ai/melee.js';
+import { CLIP, CREW_CLIPS } from './crewClips.js';
 import { headToWind } from './frigatePilot.js';
 
 /**
@@ -32,13 +33,18 @@ import { headToWind } from './frigatePilot.js';
  *  - grapnels (`lash`): alongside within 30 m, ropes from her side to his, fore and aft (links that
  *    pull to a metre at most 150 kN each: they warp the two together and hold them);
  *  - boarding (`board`, `stepBoarding`): lashed or fouled and touching, her boarders (most of her men
- *    standing, cutlasses and a pistol each) cross onto his deck; his men repel them. Each man goes
- *    for the nearest of the other side: a pistol shot first (once, 2.5–9 m, a third hit), then hand
- *    to hand with the melee's moves (src/ai/melee.js pickMelee, resolveMelee, applyMelee: a cutlass
- *    cut does 3.5 × a blow), a block or slip against what comes at him. A side down to 15 % of its
- *    men (or outnumbered three to one with fewer than six) gives up: the defenders beaten, she
- *    strikes, her men prisoners, the boarders her prize crew; the boarders beaten, they go back
- *    (the survivors), the ropes cut.
+ *    standing, cutlasses and a pistol each) cross onto his deck, a few at a time: each runs to her
+ *    rail, and goes over it and across the gap (a jump, src/ship/crewClips.js CLIP.boardVault) or,
+ *    the gap wider than a jump (TACTICS.board.jump), along a grapnel's line hand over hand
+ *    (CLIP.boardRope), and drops onto his deck; his men repel them. Each man goes for the nearest of
+ *    the other side: a pistol shot first (once, 2.5–9 m, a third hit: CLIP.pistol), then the
+ *    cutlass (SWORD: a cut or a thrust that lands at its moment if he is within its reach, a parry
+ *    against what comes at him; CLIP.cut, CLIP.thrust, CLIP.parry, on guard between: CLIP.onGuard),
+ *    the blows' reactions and knock-downs src/ai/melee.js's (applyMelee, stepKnocked). A side down
+ *    to 15 % of its men (or outnumbered three to one with fewer than six) gives up: the defenders
+ *    beaten, she strikes, her men prisoners (kneeling or sitting in rows in her waist, hands behind
+ *    them: CLIP.kneel, CLIP.sitBound, two or three of the prize crew over them: CLIP.guard), the
+ *    boarders her prize crew; the boarders beaten, they go back (the survivors), the ropes cut.
  *
  * Every link is a spring between a point of each ship (`stepLinks`, forces on ship.extra), on
  * world.shipLinks: [{ A, B, a, b (each ship's frame), rest, k, c, max, kind }].
@@ -49,7 +55,7 @@ export const TACTICS = {
   restitution: 0.2,
   grapnel: 30, // m: alongside within this, the grapnels go over
   touch: 4.0, // m: lashed this close (her side to his), the boarders cross
-  board: { share: 0.75, pistol: [2.5, 9], pistolHit: 0.33, pistolDmg: 65, cutlass: 3.5, speed: 2.2, give: 0.15 },
+  board: { share: 0.75, pistol: [2.5, 9], pistolHit: 0.33, pistolDmg: 65, speed: 2.2, give: 0.15, jump: 3.2, wave: 0.12, rope: 1.6 },
 };
 export const BOATS = { launch: 40, man: 25, room: 3.4, row: 1.3, pickup: 70 };
 
@@ -266,7 +272,11 @@ function collide(sim, A, B, stemA, p, qB) {
   for (const F of [A, B])
     for (const m of F.crew?.men ?? []) {
       if (m.dead || m.aloft || m.hurt || m.overboard || m.inBoat) continue;
-      if (rnd(F) < Math.min(0.9, vrel / 2.5)) m.hurt = { t: 0, by: 'ram' };
+      if (rnd(F) < Math.min(0.9, vrel / 2.5)) {
+        // (thrown along her deck the way she was going: forward in hers, his way across in his)
+        const v = Math.min(3, vrel * 0.8);
+        m.hurt = { t: 0, by: 'ram', push: F === A ? [v, 0.3, 0] : [0, 0.3, (qB[2] >= 0 ? -1 : 1) * v] };
+      }
     }
   // fouled: her stem held in his side
   link(w, A, B, stemA, qB.slice(), { rest: 0, k: 6e5, c: 8e5, max: 6e5, kind: 'fouled' });
@@ -281,6 +291,18 @@ function collide(sim, A, B, stemA, p, qB) {
 
 const deckY = (x) => (x < BREAKS.quarterdeck || x > BREAKS.forecastle ? DECK_Y.quarterdeck : DECK_Y.upper);
 
+/**
+ * The cutlass (the boarders' and the defenders'): a cut (from the shoulder, down and across) and a
+ * thrust (a lunge: further, quicker, harder to see coming), each landing at `hit` s into its clip if
+ * the other is within its reach then (m), unless he parries; a parry (the blade up across his head)
+ * for `dur` s. The damage in health (a man has 100), the daze (stun, s), the chance it puts him down.
+ */
+export const SWORD = {
+  cut: { clip: CLIP.cut, dur: 0.75, hit: 0.36, reach: [0.6, 1.7], dmg: 32, stun: 0.5, down: 0.18 },
+  thrust: { clip: CLIP.thrust, dur: 0.65, hit: 0.33, reach: [0.8, 1.9], dmg: 38, stun: 0.4, down: 0.1 },
+  parry: { clip: CLIP.parry, dur: 0.55 },
+};
+
 /** Her boarders over his side: the fight on his deck (w.boardings). */
 export function board(sim, F, G0) {
   const w = sim.world;
@@ -292,13 +314,17 @@ export function board(sim, F, G0) {
   // their places on his deck (his frame): the boarders come over his side nearest her
   const qF = G0.ship.toShip(F.ship.toWorld([0, 0, 0]));
   const side = qF[2] >= 0 ? 1 : -1;
+  // (her side towards him)
+  const sideF = F.ship.toShip(G0.ship.toWorld([0, 0, 0]))[2] >= 0 ? 1 : -1;
   F.crew.order('cancel');
   G0.crew.order('cancel');
   const task = { kind: 'boarding', done: false, men: [] };
   const fighters = [];
   party.forEach((m, k) => {
-    const x = -14 + (28 * (k + 0.5)) / party.length;
-    const f = { m, side: 'att', home: F, p: [x, deckY(x), side * 4.6], pistol: true, alive: true };
+    // (over her rail abreast of where he stands, onto his deck across from it, in from his rail)
+    const f = { m, side: 'att', home: F, p: [0, 0, 0], pistol: true, alive: true };
+    f.cross = crossing(F, G0, m, side, sideF, k);
+    f.p = f.cross.from.slice();
     m.board = { on: G0, f };
     m.task = task;
     m.plan = [];
@@ -319,16 +345,126 @@ export function board(sim, F, G0) {
   return B;
 }
 
-/** The fight on his deck: each man at the nearest of the other side (a pistol shot, then hand to hand). */
+/**
+ * A boarder's way over (in the defender's frame, as the fight is): from where he stands on her deck
+ * to her rail nearest the other ship (a run), then over it and across the gap to his rail (a jump,
+ * or along the grapnel's line when the gap is wider than a jump) and down onto his deck at `land`.
+ * They go a few at a time (TACTICS.board.wave s apart).
+ */
+function crossing(F, G0, m, side, sideF, k) {
+  const W = (q) => G0.ship.toShip(F.ship.toWorld(q));
+  // (his place on her deck; her rail abreast of it on her side towards him)
+  const xs = Math.max(-14, Math.min(14, m.p[0]));
+  const from = W([m.p[0], m.p[1], m.p[2]]);
+  const ry = railY(xs);
+  const railF = W([xs, ry, sideF * (innerHalf(xs, ry - 0.2) + 0.1)]);
+  // (his rail across from it, where he lands: in from it on his deck)
+  const xl = Math.max(-14, Math.min(14, railF[0] + ((k * 0.618) % 1 - 0.5) * 1.5));
+  const land = [xl, deckY(xl), side * Math.min(4.6, innerHalf(xl, deckY(xl)) - 0.6)];
+  const ryG = railY(xl);
+  const railG = [xl, ryG, side * (innerHalf(xl, ryG - 0.2) + 0.1)];
+  const gap = Math.hypot(railG[0] - railF[0], railG[1] - railF[1], railG[2] - railF[2]);
+  const how = gap > TACTICS.board.jump ? 'rope' : 'vault';
+  const run = Math.hypot(railF[0] - from[0], railF[2] - from[2]);
+  return { from, railF, railG, land, how, gap, t: -k * TACTICS.board.wave * (0.6 + 0.8 * ((k * 0.618) % 1)), tRun: run / TACTICS.board.speed, tOver: how === 'rope' ? gap / TACTICS.board.rope + 0.6 : 1.6, u: 0, phase: 'wait' };
+}
+
+/** A boarder on his way over: his place along it (f.p, the defender's frame) and its phase. True while he is still crossing. */
+function stepCrossing(f, dt) {
+  const C = f.cross;
+  if (!C) return false;
+  C.t += dt;
+  const lerp = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+  if (C.t < 0) {
+    C.phase = 'wait';
+    f.p = C.from.slice();
+    return true;
+  }
+  if (C.t < C.tRun) {
+    C.phase = 'run';
+    C.u = C.t / Math.max(0.01, C.tRun);
+    f.p = lerp(C.from, [C.railF[0], C.from[1], C.railF[2]], C.u);
+    return true;
+  }
+  const t = C.t - C.tRun;
+  if (t < C.tOver) {
+    C.phase = C.how;
+    const u = (C.u = t / C.tOver);
+    if (C.how === 'vault') {
+      // up onto her rail, the arc across, down onto his deck
+      const lift = 0.5;
+      if (u < 0.25) f.p = lerp([C.railF[0], C.from[1], C.railF[2]], C.railF, u / 0.25);
+      else if (u < 0.75) {
+        const v = (u - 0.25) / 0.5;
+        f.p = lerp(C.railF, C.railG, v);
+        f.p[1] += lift * Math.sin(Math.PI * v);
+      } else f.p = lerp(C.railG, C.land, (u - 0.75) / 0.25);
+    } else {
+      // along the line (it sags between the rails: he hangs from it, his hands on it), then down
+      const end = (C.tOver - 0.6) / C.tOver;
+      if (u < end) {
+        const v = u / end;
+        f.p = lerp(C.railF, C.railG, v);
+        f.p[1] -= 1.6 + 0.4 * Math.sin(Math.PI * v);
+      } else f.p = lerp([C.railG[0], C.railG[1] - 1.3, C.railG[2]], C.land, (u - end) / (1 - end));
+    }
+    return true;
+  }
+  f.p = C.land.slice();
+  f.cross = null;
+  return false;
+}
+
+/** A cutlass stroke or a parry started (his clip and when it lands): as src/ai/melee.js startMelee does for its moves. */
+function startSword(m, kind, now) {
+  const S = SWORD[kind];
+  m.anim = S.clip;
+  m.animT = now;
+  m.animDur = S.dur;
+  m.animUntil = now + S.dur;
+  if (kind === 'parry') {
+    m.guardKind = 'parry';
+    m.guardUntil = now + S.dur;
+    m.meleeAt = null;
+  } else {
+    m.meleeKind = kind;
+    m.meleeAt = now + S.hit;
+  }
+}
+
+/** A cutlass stroke landing on def (d m off): parried, out of reach, or a wound (health, the daze, perhaps down). */
+function resolveSword(def, kind, d, now, rand) {
+  const S = SWORD[kind];
+  const out = { hit: false, kind, dmg: 0, stun: 0, zone: 'torso', down: false, react: null, why: '' };
+  if (d < S.reach[0] - 0.2 || d > S.reach[1]) return (out.why = 'out of reach'), out;
+  if ((def.knockedUntil ?? -Infinity) > now || def.dead) return (out.why = 'he is down'), out;
+  if ((def.guardUntil ?? -Infinity) > now && def.guardKind === 'parry') {
+    // (parried: the blades ring, he is driven back a little)
+    out.parried = true;
+    return out;
+  }
+  out.hit = true;
+  out.dmg = S.dmg * (0.75 + 0.5 * rand());
+  out.stun = S.stun;
+  out.down = rand() < S.down;
+  out.react = out.down ? 'knockDown' : 'hitBody';
+  if (out.down) out.stun = Math.max(out.stun, 2);
+  return out;
+}
+
+/** The fight on his deck: each man at the nearest of the other side (a pistol shot, then the cutlass). */
 export function stepBoarding(sim, B, dt) {
   const w = sim.world;
   B.t += dt;
   const now = B.t;
   const G0 = B.def;
   const rand = () => rnd(G0);
-  const live = B.fighters.filter((f) => f.alive && !f.m.dead && !f.m.hurt?.lasting);
+  // (the boarders on their way over: not in the fight till they are on his deck)
+  for (const f of B.fighters) if (f.cross && f.alive) stepCrossing(f, dt);
+  const live = B.fighters.filter((f) => f.alive && !f.cross && !f.m.dead && !f.m.hurt?.lasting);
   for (const f of B.fighters) if (f.alive && (f.m.dead || f.m.hurt?.lasting || (f.m.health ?? 100) <= 0)) die(f);
   const att = live.filter((f) => f.side === 'att'), def = live.filter((f) => f.side === 'def');
+  B.crossing = B.fighters.filter((f) => f.cross && f.alive).length;
   for (const f of live) {
     const m = f.m;
     const foes = f.side === 'att' ? def : att;
@@ -342,12 +478,18 @@ export function stepBoarding(sim, B, dt) {
     }
     const P = fp(f);
     P.yaw = Math.atan2(foe.p[0] - f.p[0], foe.p[2] - f.p[2]);
-    // a move landing now
+    // a stroke landing now
     if (P.meleeAt != null && now >= P.meleeAt) {
       const kind = P.meleeKind;
       P.meleeAt = null;
-      const res = resolveMelee(P, fp(foe), kind, bd, { now, rand });
-      if (res.hit && res.dmg) res.dmg *= TACTICS.board.cutlass;
+      const res = resolveSword(fp(foe), kind, bd, now, rand);
+      if (res.parried) {
+        B.parries = (B.parries ?? 0) + 1;
+        foe.p[0] += (foe.p[0] - f.p[0]) * 0.15;
+        foe.p[2] = Math.max(-5, Math.min(5, foe.p[2] + (foe.p[2] - f.p[2]) * 0.15));
+        continue;
+      }
+      if (res.hit) B.cuts = (B.cuts ?? 0) + 1;
       applyMelee(fp(foe), res, now, P);
       continue;
     }
@@ -362,12 +504,16 @@ export function stepBoarding(sim, B, dt) {
         if (F2.health <= 0) F2.dead = true;
       }
       B.shots = (B.shots ?? 0) + 1;
-      P.anim = 'aim';
-      P.animUntil = now + 0.8;
+      P.anim = CLIP.pistol;
+      P.animT = now;
+      P.animDur = CREW_CLIPS[CLIP.pistol].length;
+      P.animUntil = now + P.animDur;
       continue;
     }
     // closing: towards him across the deck
-    if (bd > MELEE.cross.reach[1]) {
+    if (bd > SWORD.thrust.reach[1] - 0.15) {
+      // (his men hold their ground, cutlasses ready, while most of the boarders are still coming over)
+      if (f.side === 'def' && B.crossing > att.length) continue;
       const sp = TACTICS.board.speed * dt;
       const k = Math.min(1, sp / bd);
       f.p[0] += (foe.p[0] - f.p[0]) * k;
@@ -377,19 +523,34 @@ export function stepBoarding(sim, B, dt) {
       P.anim = 'run';
       continue;
     }
-    const guard = defendAgainst(P, fp(foe), now, rand);
-    if (guard) {
-      startMelee(P, guard, now);
+    // a parry against his stroke coming (now and then: he sees it in time)
+    const F2 = fp(foe);
+    if (F2.meleeAt != null && F2.meleeAt - now < 0.3 && !((P.guardUntil ?? -Infinity) > now) && rand() < 0.4) {
+      startSword(P, 'parry', now);
       continue;
     }
-    const kind = pickMelee(P, fp(foe), bd, { now, rand });
-    if (kind) startMelee(P, kind, now);
+    // (him down: a stroke at him where he lies, now and then)
+    if ((F2.knockedUntil ?? -Infinity) > now) {
+      if (rand() < 0.3 && bd <= SWORD.cut.reach[1]) startSword(P, 'cut', now);
+      continue;
+    }
+    // a cut or a thrust, whichever reaches (the thrust further: now and then from a pace off)
+    const canThrust = bd >= SWORD.thrust.reach[0] && bd <= SWORD.thrust.reach[1];
+    const canCut = bd >= SWORD.cut.reach[0] && bd <= SWORD.cut.reach[1];
+    if (canThrust && (!canCut || rand() < 0.35)) startSword(P, 'thrust', now);
+    else if (canCut) startSword(P, 'cut', now);
+    else if (bd < SWORD.cut.reach[0]) {
+      // (too close: a step back)
+      const k = (0.6 * dt) / Math.max(0.1, bd);
+      f.p[0] -= (foe.p[0] - f.p[0]) * k;
+      f.p[2] = Math.max(-5, Math.min(5, f.p[2] - (foe.p[2] - f.p[2]) * k));
+    }
   }
   // given up?
   const give = TACTICS.board.give;
   if (B.state === 'fighting') {
     if (def.length <= Math.max(1, B.n0.def * give) || (att.length >= 3 * def.length && def.length < 6)) return (B.state = 'taken'), B;
-    if (att.length <= Math.max(1, B.n0.att * give) || (def.length >= 3 * att.length && att.length < 6)) return (B.state = 'repelled'), B;
+    if (!B.crossing && (att.length <= Math.max(1, B.n0.att * give) || (def.length >= 3 * att.length && att.length < 6))) return (B.state = 'repelled'), B;
   }
   return B;
 }
@@ -418,21 +579,77 @@ function die(f) {
   m.hurt = { t: 0, by: 'boarding', lasting: true };
 }
 
-/** The boarding's men where they fight (their own crew's frame) and their poses: after the crews' steps. */
+/**
+ * The boarding's men where they fight (their own crew's frame) and their poses: after the crews'
+ * steps. A man down lies as his body fell (src/ship/deckRagdoll.js: m.body); the prisoners of a
+ * prize taken kneel or sit in rows in her waist, two or three of the prize crew standing over them.
+ */
 export function placeFighters(B) {
+  const taken = B.state === 'taken';
+  if (taken && !B.pen) {
+    const guards = B.fighters.filter((f) => f.side === 'att' && f.alive && !f.m.dead && !f.m.hurt?.lasting).slice(0, 3);
+    const prisoners = B.fighters.filter((f) => f.side === 'def' && f.alive && !f.m.dead && !f.m.hurt?.lasting);
+    penPrisoners(B, prisoners, guards);
+  }
   for (const f of B.fighters) {
     const m = f.m;
     const home = f.home;
+    const turn = home === B.def ? 0 : B.def.ship.body.yaw - home.ship.body.yaw;
+    if (f.pen && f.alive && !m.dead && !m.hurt?.lasting) f.p = f.pen.at.slice();
     const w = B.def.ship.toWorld(f.p);
     m.p = home === B.def ? f.p.slice() : home.ship.toShip(w);
-    const yawW = (m.yaw ?? 0) + B.def.ship.body.yaw - home.ship.body.yaw;
+    const yawW = (m.yaw ?? 0) + turn;
     if (!f.alive || m.dead || m.hurt?.lasting) {
-      m.pose = { kind: 'down', clip: 'woundedDown', u: 1, yaw: yawW, standIn: { down: true } };
+      // (fallen: as his body lies, src/ship/deckRagdoll.js; till it is made, the wounded pose)
+      m.pose = m.body ? { kind: 'body', clip: 'idle', yaw: yawW, standIn: { down: true } } : { kind: 'down', clip: 'woundedDown', u: 1, yaw: yawW, standIn: { down: true } };
       continue;
     }
-    const clip = m.knockedUntil != null ? 'downed' : m.anim && (m.animUntil ?? 0) > B.t ? m.anim : 'idle';
-    m.pose = { kind: 'fight', clip, yaw: yawW, u: 0, props: [{ kind: 'cutlass', hand: 'R' }], standIn: { speed: clip === 'run' ? 2 : 0 } };
+    if (f.pen) {
+      // a prisoner or his guard: in his place in the waist
+      const C = CREW_CLIPS[f.pen.clip];
+      const u = ((B.t + f.pen.ph) / (C?.length ?? 4)) % 1;
+      const guard = f.pen.clip === CLIP.guard;
+      m.yaw = f.pen.yaw;
+      m.pose = { kind: guard ? 'fight' : 'prisoner', clip: f.pen.clip, yaw: f.pen.yaw + turn, u, props: guard ? [{ kind: 'cutlass', hand: 'R' }] : [], standIn: guard ? { speed: 0 } : { sit: f.pen.clip === CLIP.sitBound ? 1 : 0.55, kneel: f.pen.clip === CLIP.kneel } };
+      continue;
+    }
+    // crossing: running to her rail, over it, along the line
+    const C = f.cross;
+    if (C) {
+      const clip = C.phase === 'vault' ? CLIP.boardVault : C.phase === 'rope' ? CLIP.boardRope : C.phase === 'run' ? 'run' : CLIP.onGuard;
+      const yC = Math.atan2(C.railG[0] - C.railF[0], C.railG[2] - C.railF[2]) + turn;
+      const u = C.phase === 'rope' ? (C.t * 0.9) % 1 : C.phase === 'vault' ? C.u : C.phase === 'wait' ? ((B.t + (m.id ?? 0) * 0.37) / 1.6) % 1 : 0;
+      m.pose = { kind: 'fight', clip, yaw: C.phase === 'wait' ? yawW : yC, u, props: [{ kind: 'cutlass', hand: 'R' }], standIn: C.phase === 'rope' ? { climb: true } : { speed: C.phase === 'run' ? 3 : 0, lean: C.phase === 'vault' ? 0.4 : 0 } };
+      continue;
+    }
+    const busy = m.anim && (m.animUntil ?? 0) > B.t;
+    const clip = m.knockedUntil != null ? 'downed' : busy ? m.anim : CLIP.onGuard;
+    const C2 = CREW_CLIPS[clip];
+    // (a clip of the crew's: held at its phase, its start the logic's)
+    const u = C2 ? (busy ? Math.max(0, Math.min(1, (B.t - (m.animT ?? B.t)) / Math.max(0.05, m.animDur ?? C2.length))) : ((B.t + (m.id ?? 0) * 0.37) / C2.length) % 1) : 0;
+    const props = clip === CLIP.pistol ? [{ kind: 'pistol', hand: 'R' }] : [{ kind: 'cutlass', hand: 'R' }];
+    m.pose = { kind: 'fight', clip, yaw: yawW, u, props, standIn: { speed: clip === 'run' ? 2 : 0, lean: clip === CLIP.cut || clip === CLIP.thrust ? 0.3 : 0.1 } };
   }
+}
+
+/** A prize's prisoners in rows in her waist (kneeling, sitting: by turns), facing aft; her guards before and beside them. */
+function penPrisoners(B, prisoners, guards) {
+  B.pen = true;
+  const per = 6;
+  prisoners.forEach((f, k) => {
+    const row = Math.floor(k / per), col = k % per;
+    const x = 4.5 - row * 1.3;
+    const z = (col - (per - 1) / 2) * 0.95;
+    // (facing aft: -x; his yaw as the crew's, atan2(dx, dz))
+    f.pen = { at: [x, deckY(x), z], yaw: -Math.PI / 2, clip: k % 3 === 2 ? CLIP.sitBound : CLIP.kneel, ph: k * 0.7 };
+  });
+  const rows = Math.max(1, Math.ceil(prisoners.length / per));
+  const mid = 4.5 - (rows - 1) * 0.65;
+  const spots = [[4.5 - rows * 1.3 - 1.2, 0], [6.2, 3.6], [6.2, -3.6]];
+  guards.forEach((f, k) => {
+    const [x, z] = spots[k % spots.length];
+    f.pen = { at: [x, deckY(x), z], yaw: Math.atan2(mid - x, -z), clip: CLIP.guard, ph: k };
+  });
 }
 
 /** Over: the prize taken (her colours struck, her men prisoners, the boarders her prize crew), or the boarders back aboard theirs. */
