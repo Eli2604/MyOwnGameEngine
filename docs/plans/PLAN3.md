@@ -1173,9 +1173,51 @@ day with better weather. And then the game starts."*
   beats has been) and adjust the shots; no sound or voices of its own; the passengers walk straight lines; the cuts hide the
   warping off the quay and the closing of the range; Wreck Point stands apart from the isle.
 
+## Phase BN — ballistics: ricochets, penetration, impacts; the sea's sounds
+
+**Status: Done (node); the range seen in the browser (headless GPU stills: sparks off steel, dust
+off concrete, splinters off wood); sound not heard (headless).** The request: *"implement gun
+bullets can also bounce back (eg. gun shooting on concrete vs metal, not only deforming or breaking
+but also sparkles)"*, with the sounds left open in docs/TODO.md (the intro's, the frigate crew's,
+the kraken's).
+
+- **The model** (src/sim/ballistics.js): a round meeting a stuff glances off, goes through or stops
+  in it, by a critical grazing angle per stuff (scaled with speed), the energy it spends per metre,
+  and what a ricochet keeps (speed, angle, a scatter cone, tumbling); glass breaks and lets it on;
+  water skips a flat round. Steel, metal, concrete, stone, brick, wood, glass, earth, sand, water,
+  flesh, soft.
+- **Live rounds on** (src/sim/wounds.js): a ricochet and a round out of the back of a wall fly on
+  (`shoot` from the face, up to three surfaces) and hit whoever is there, the shooter's own side
+  included, by what they have left; `raySolid` is now a voxel DDA (the true face), and the face's
+  normal a plane fitted to the struck object's voxels (a turned plate is not a staircase to a round).
+  The energy given up chips the voxels (`w.crack`): ~15 rifle rounds break a concrete block out.
+- **What flies out** (src/render/impactFx.js): sparks, a bright spot, dust, chips, splinters,
+  dirt, a water column, glass; one pool, two draw calls.
+- **Sound**: a ricochet's Doppler whine; strikes by stuff (steel pings and clangs, concrete cracks,
+  wood thuds, water plops). The sea's voices (src/audio/seaVoices.js): the intro movie's ambience
+  per beat, its guns, the kraken and a voice's babble under each line (src/audio/introSound.js);
+  the capstan's pawls, the chanty and the fiddle aboard; the kraken's roar, groan, shriek and the
+  timbers it cracks in the walk-through.
+- **The AI**: a ricochet past a man is a round at him (he takes cover); a soldier holds his fire
+  when his round would glance off towards his own men (`ricochetRisk`).
+- **`?scenario=ricochet`** (models/rangeTarget.js, models/gunRest.js, sim/gunRest.js) and its
+  showcase card.
+- **Cost** (node): 0.14–0.5 ms a shot with its continuations; ~5,000 particles stepped and written in
+  0.65–2.6 ms a frame (the machine shared).
+- test/ballistics.test.js (ten tests: ricochet / embed / penetrate by stuff and angle, the smooth
+  edge of θc, a ricochet hitting a man and you, sparks off steel and none off wood, the board and the
+  sandbags, the glass, a block chewed out, the range firing, no NaN, the cost, the whine's Doppler and
+  the strikes' sounds, the soldiers' fire discipline); test/seaSound.test.js (the intro's ambience,
+  events and voices; the chanty, the pawls, the kraken).
+- Described in [physics-and-sound.md](../engine/physics-and-sound.md#bullets-ricochet-penetration-embedding-simballisticsjs-plan3-bn).
+- What's left ([docs/TODO.md](../TODO.md)): rounds through people (over-penetration) are not
+  continued; the shotgun's pellets are one round; the arrows and the tank's shells keep their own
+  models (sim/tankGun.js); soldiers do not yet aim a ricochet round cover on purpose; the sounds
+  not heard in a browser; recorded samples.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

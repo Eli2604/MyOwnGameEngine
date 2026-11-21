@@ -48,6 +48,74 @@ from a blast than solid construction; steel deck plate takes a rocket. The flash
 blast lasts 0.8 s on the clock and, indoors, lights the place up without washing it out.
 `&blast=x,y,z,energy` sets one off (for testing; a grenade is ~6e5 J).
 
+## Bullets: ricochet, penetration, embedding (sim/ballistics.js; PLAN3 BN)
+
+Every rifle, pistol, machine-gun and carbine round (yours, the soldiers', the helicopter gunners',
+the range's firing points: `sim/wounds.js shoot`, hitscan) that meets a voxel is decided by the
+stuff it meets, the angle and its speed, with a simple physical model rather than a dice roll:
+
+- **The stuff** (`ballisticClass`): steel, metal (aluminium, copper, brass), concrete, stone,
+  brick (and plaster), wood, glass, earth, sand, water, flesh, soft. Each has a critical grazing
+  angle θc at 900 m/s (steel 22°, stone 14°, metal 14°, concrete 12°, brick 9°, water 7°, earth
+  6°, sand 5°, wood 3°, glass none), scaled by (900/v)^0.3 (a pistol round glances off steel at
+  ~30°); a resistance R (J per metre of path for a rifle-calibre round: steel 2.4·10⁵, metal 8·10⁴,
+  stone 5·10⁴, concrete 3.5·10⁴, brick 2.2·10⁴, sand 7·10³, wood and flesh 5·10³, earth and water
+  3.5·10³, glass 600); what a ricochet keeps of its speed, how flat it leaves, its scatter cone.
+- **Ricochet**: below θc it glances (the chance falls smoothly from 1 to 0 over ~±10% of θc: well
+  under always, well over never). It keeps `keep·(1 − 0.4 θ/θc)` of its speed, leaves at `out`
+  times its angle (off steel flatter, off earth steeper), in a cone, tumbling. It **flies on as a
+  live round** (`shoot` again from the face, `seg` +1, at most 3 surfaces): it can hit anyone, the
+  shooter and his own side included (it does not know whose it is), with its damage scaled by
+  what it has left (× 1.3 tumbling; a plate or a helmet stops a round with less than half its
+  energy as a pistol round); a ricochet that hits you is `w.playerHits` with `ricochet`, `dmgK`.
+  The tumbling round goes at most ~150 m on.
+- **Penetration**: above θc it spends its energy along its way in (`layerAlong`: the voxels from
+  the face, a part-full voxel by its fill, up to 1.2 m): out the back with E − ΣR·len, at
+  v·√(E_out/E), a little off its line, then on as a live round (a 20 cm pine board lets a rifle
+  round through at ~600 m/s into whatever is behind). A ragged exit: its own `bulletImpact`
+  (`outcome: 'exit'`) and a hole on the back face. Not enough: **embedded** at E/R.
+- **Glass** breaks (the pane falls, as before) and the round goes on through.
+- **Water** (the sea, or water voxels anywhere): a flat round skips off it, a steeper one goes in
+  and loses its energy within ~0.5 m (what it reaches under the water it reaches with what is
+  left, and strikes no spark there).
+- **The face as it lies**: a turned plate is a staircase of voxel faces, so the normal used is a
+  plane fitted to the struck object's voxels round the point (`surfaceNormal`: the direction they
+  vary least in, 3 cells round, the same owner only), and `raySolid` steps voxel by voxel (a 3-D
+  DDA: the face it truly went in by).
+- **Damage by energy**: what the round gave up chips the voxels it went into (`w.crack` += E / (toll ·
+  voxel volume): concrete 2.6·10⁷ J/m³, ~15 rifle rounds on one 10 cm block, brick fewer, stone
+  and wood more; steel dents and never breaks to a rifle; the anchored ground never); at 1 the
+  block breaks out and falls (as a broken pane does).
+- **The marks** (`world.decals`, drawn by render/blood.js): a ricochet's bright scar, a dent in
+  steel (dark middle, bright ring), a pit in masonry with its chipped ring, a hole in wood with
+  splinters round it.
+- **What flies out** (`impactFx`: counts on the `bulletImpact` event, scaled with √(E/1750 J);
+  `render/impactFx.js` draws them): sparks off steel (16–24 short-lived hot streaks under gravity,
+  yellow-white cooling to orange) and a bright spot; off concrete and stone a dust puff, chips and
+  a few sparks off the hard aggregate; splinters off wood (more out of the back); a spurt of dirt
+  off earth and sand; a column of drops and mist off water; glittering shards off glass. None off
+  wood, earth, glass or water. One particle pool, two draw calls (the hot ones added, the rest
+  blended), each particle a quad its vertex shader stretches along its motion or turns to the eye;
+  the CPU steps them and writes their ends.
+- **The sound** (`audio/physics.js bulletStrike`, `ricochetWhine`; `audio/sound.js bulletImpact`,
+  `whine`): steel pings and clangs (a ricochet rings higher and longer), concrete and stone crack
+  and patter, brick cracks duller, wood thuds with its fibres' crack, earth and sand thump, water
+  plops, glass shatters. A ricochet's whine: the tumbling round's tone (1.5–3.8 kHz, by its speed)
+  through the Doppler curve of its way past you (f/(1 − v_r/c), clamped at 0.6 c: up as it comes,
+  sliding down as it passes), wobbling at the tumble's rate.
+- **The soldiers know**: a ricochet's crack past a man is a round at him whoever fired it (his
+  `shotAt`, with `ricochet`: ai/evade.js takes cover); before he fires, `ricochetRisk` (the face
+  his round would meet, the chance it glances, its likely way off it) holds his fire when it would
+  go past one of his own men (`e.holdFire = { why: 'ricochet' }`).
+- **The range** (`?scenario=ricochet`; models/rangeTarget.js, models/gunRest.js, sim/gunRest.js):
+  steel plates edge-on and square, a concrete slab and a long concrete wall at a graze, a pine
+  board before sandbags, a pane on a post, a water trough, a concrete backstop; a rifle on a rest
+  fires at each in turn every 0.7 s.
+- **Cost** (node): 0.14–0.5 ms a shot on the range with its continuations (the face's fit is ~340
+  voxel lookups, the way in up to 60); 200 strikes' particles at once (~5,000) step and write in
+  0.65–2.6 ms a frame on the CPU (the machine shared with other agents), two draw calls.
+- test/ballistics.test.js.
+
 ## Sound from physics
 
 The sounds are synthesised, not recorded, and take their parameters from the state of their
@@ -89,16 +157,31 @@ muzzle, where the round ended, weapon, its speed and energy (`BALLISTICS`: rifle
   - **Supersonic**: its crack, the Mach cone sweeping over you (at (t + d/tan θ)/v, sin θ = c/v),
     which comes before the report from the muzzle, louder the nearer it passes (an N-wave, ~d^−¾).
   - **Subsonic**: a whizz falling in pitch, heard only within a few metres.
-- **What it hits** (`bulletImpact`): struck in its own material (modal synthesis, as any impact),
-  with dust or splinters. The hole matches what it is in (`surfaceClass`): a bright ring round a
-  dent in steel, splintered wood, chipped stone.
-- **Ricochets**: at a graze (under ~15°) off steel or stone a round glances off (most of the time).
-  It leaves a bright scar, flies on tumbling with its energy cut (a tracer, a falling whine past
-  you), and may strike again.
+- **What it hits and ricochets**: by the stuff, the angle and the speed: see [Bullets](#bullets-ricochet-penetration-embedding-simballisticsjs-plan3-bn)
+  (steel pings and clangs, concrete cracks, wood thuds; a ricochet's Doppler whine past you).
 - **Rounds into people**: a smack, or the knock and ring of a plate that stops it. The knife and
   the fists have impact sounds too.
 - **Glass**: a breaking pane throws glinting shards (`render/shards.js`) that tinkle as they land.
 - **Blasts** scorch the ground and the walls next to them (`scorch` decals).
+- **The sea's and the ship's voices** (`audio/seaVoices.js`; PLAN3 BN): gulls (falling nasal
+  calls), timbers creaking (stick-slip pulses), beds of wind, gale, sea, harbour, surf, rain and
+  storm (looped noise through a band, swelling), thunder (a crack near, a long low roll), a
+  broadside (booms rippling down her side), the capstan's pawls (`capstanPawl` events from
+  src/ship/frigateWorld.js: a clack per tooth), the **chanty** ("Drunken Sailor", traditional:
+  the men in unison through an "ah"'s formants) and the **fiddle** (a bowed saw with vibrato)
+  while the fiddler stands on the capstan's head and the men heave (its tempo follows the
+  capstan's rate), the **kraken** (`krakenEvent`: a sub-bass voice of 25–90 Hz through broad
+  formants, growling, its breath and the sea churning; a roar surfacing, a groan gripping and
+  dragging, a shriek hurt; the timbers it cracks; a groan every 6–14 s while it holds a ship).
+- **The intro movie** (`audio/introSound.js`, played by src/intro/introPlayer.js in its own
+  context): each beat's ambience (`INTRO_AMBIENCE`: the harbour with gulls, creaking and ropes at
+  the dock; sea and wind and the pawls sailing out; storm, gale, rain and thunder at night; the
+  sea, the distant guns and the gale with the pirates; the storm and the kraken's groans; the
+  surf at Wreck Point and in the morning, gulls again), crossfaded at the cuts; what happens in
+  the place it films (its guns, the kraken's events, lightning, round shot striking); a voice's
+  babble under each line of the dialogue (syllables at the speaker's pitch through vowel
+  formants: no recorded speech). Started by the click that plays it; a browser that starts it
+  suspended is resumed by the first key or click.
 
 ## Floating: Archimedes (boats, the carrier)
 

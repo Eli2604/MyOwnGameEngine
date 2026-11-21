@@ -91,8 +91,8 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   [editor-and-tools.md](engine/editor-and-tools.md#the-intro-movie-srcintro)): seen in stills headless
   (the dock, the kraken, the wreck, the morning), not yet played through at speed on a GPU (the full
   figures; whether the smooth surfaces are meshed in time for a cut: a still taken too soon after a
-  jump shows Wreck Point's rocks as voxels). It has no sound or voices
-  of its own, and the dialogue box shows the lines. The passengers walk straight lines between
+  jump shows Wreck Point's rocks as voxels). Its sound (audio/introSound.js: each beat's
+  ambience, the guns, the kraken) is synthesised and not yet heard; under each line a voice's babble, no recorded speech, and the dialogue box shows the lines. The passengers walk straight lines between
   their spots. The cuts hide the warping off the quay and the closing of the range (the ships are
   put there). The broadsides are scripted and the captains' own fire comes on top. The lightning
   bolts are drawn but strike nothing. Wreck Point is a separate islet: from its beach the isle
@@ -129,8 +129,9 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   ship at her berth is taken off her voxels (getUnderWay) rather than crushed in them; the sea's
   bottom does not stop it (in the open sea's 30 m it lurks "under" the bottom, and drags her to
   30 m); a boat keeps its own drift under the arms' pull (its body has no way of its own); the
-  swell lifts the sea's drawing only (boats and ships do not ride it); no ink, no sound of its
-  own beyond the splashes and the cracking timbers; one kraken's swell and two on the sea at most.
+  swell lifts the sea's drawing only (boats and ships do not ride it); no ink; its sound (audio/seaVoices.js) is synthesised and not yet heard in a browser;
+  one kraken's swell and two on the sea at most.
+- Ballistics ([PLAN3 phase BN](plans/PLAN3.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds),  [physics-and-sound.md](engine/physics-and-sound.md#bullets-ricochet-penetration-embedding-simballisticsjs-plan3-bn)):  a round through a man is not continued (no over-penetration); the shotgun's pellets fly as one  round; arrows and the tank's shells keep their own models; the soldiers hold fire for a ricochet  towards their own men but do not yet bounce rounds round cover on purpose; a chewed-out block  falls as a broken pane does (no flying debris); the ricochet whine, the strikes and the sea's  voices (the chanty, the fiddle, the pawls, the kraken, the intro's ambience) not yet heard in a  browser (headless captures have no sound).
 - The sea battle (src/ship/battle.js, [vehicles.md](engine/vehicles.md#the-sea-battle-srcshipbattlejs-srcshipshipdamagejs-srcshipnationsjs)):
   shot holes and torn sails are not drawn on a ship at sea (a lost mast is: a stump) (her voxels' holes show at
   her berth), nor a ram's stove-in planking; the men down lie in the crew's wounded pose, not as
@@ -164,7 +165,6 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   difference).
 - The frigate's crew (src/ship/crew.js, render/frigateCrew.js,
   [vehicles.md](engine/vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)):
-  - no sound of the capstan's pawls, a chanty or the fiddle;
   - some feet twist in the capstan's gait; the long staves (sponge, rammer, linstock, handspike, the
     bars) are placed between the hands, not parented to a hand bone;
   - the clothes on the bare body (the boatmen, the voyages' seamen, the taverns' keeper and locals
@@ -296,7 +296,8 @@ scenes still too slow to play smoothly:
 
 ## Audio
 
-- Recorded samples next to the synthesised sounds.
+- Recorded samples next to the synthesised sounds (there is no sample loader yet; the sea's voices,
+  the chanty, the fiddle and the intro's ambience are synthesised: audio/seaVoices.js).
 - Sound muffled through walls and doors (occlusion), mixing groups, a better 3D positioning model.
 
 ## AI and tools
