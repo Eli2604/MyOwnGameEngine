@@ -155,6 +155,17 @@ if (tGlow > 0.0) {
   totalEmissiveRadiance += vec3(1.0, 0.3, 0.05) * 3.0 * tGlow * tGlow * crack * fl;
 }`;
 
+// under the canopy a trunk's shaded side had only the sky's light (the sun's held off by the
+// crowns): near black. Light bounced off the ground and through the leaves fills it, as much as
+// the hemisphere's (day and night with it)
+const BARK_FILL_GLSL = `#include <lights_fragment_end>
+#if NUM_HEMI_LIGHTS > 0
+{
+  vec3 bounce = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, 0.45) * vec3(0.95, 1.05, 0.85);
+  reflectedLight.indirectDiffuse += BRDF_Lambert(diffuseColor.rgb) * bounce * 0.9;
+}
+#endif`;
+
 /** A tree's bark (batched: one material for every tree of its kind drawn together). */
 function barkMaterial(species, U, batched) {
   const [name, o] = BARK_PBR[species] ?? BARK_PBR.oak;
@@ -170,9 +181,10 @@ function barkMaterial(species, U, batched) {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;\nvarying float vTreeUp;')
       .replace('#include <color_fragment>', BARK_SIM_GLSL)
-      .replace('#include <emissivemap_fragment>', BARK_EMBER_GLSL);
+      .replace('#include <emissivemap_fragment>', BARK_EMBER_GLSL)
+      .replace('#include <lights_fragment_end>', BARK_FILL_GLSL);
   };
-  bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v2' : 'bark-pbr-v2');
+  bark.customProgramCacheKey = () => (batched ? 'bark-pbr-batch-v3' : 'bark-pbr-v3');
   return bark;
 }
 
