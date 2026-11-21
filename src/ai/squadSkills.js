@@ -20,6 +20,7 @@ export const SQUAD_TREE = {
       suppressFlank: { label: 'Suppress and flank', tier: 2 },
       retreat: { label: 'Retreat under fire (peel back)', tier: 2, requires: ['withdraw'] },
       envelop: { label: 'Envelopment (both flanks)', tier: 3, requires: ['suppressFlank'] },
+      highGround: { label: 'Take the high ground (climbers up a rock, overwatch from its top)', tier: 3, requires: ['suppressFlank'] },
       ambush: { label: 'Ambush (occupy, conceal, lure, spring)', tier: 3, requires: ['defend'] },
     },
   },
