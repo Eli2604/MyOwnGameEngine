@@ -55,8 +55,8 @@ export const COATS = {
   // fox's stockings, a Holstein's patches, a sheep's face), belly the pale underside, mane the
   // accent (a deer's rump patch, a horse's mane and tail, a fox's white tail tip, a Hereford's
   // white face); pattern 20 plain, 21 patches (a Holstein's), 22 dapples (a dapple grey)
-  redDeer: { base: [0.44, 0.24, 0.12], stripe: [0.26, 0.18, 0.12], belly: [0.72, 0.6, 0.44], mane: [0.9, 0.84, 0.68], pattern: 20 },
-  boar: { base: [0.2, 0.165, 0.13], stripe: [0.07, 0.06, 0.05], belly: [0.3, 0.26, 0.21], mane: [0.1, 0.085, 0.07], pattern: 20 },
+  redDeer: { base: [0.44, 0.24, 0.12], stripe: [0.26, 0.18, 0.12], belly: [0.72, 0.6, 0.44], mane: [0.8, 0.68, 0.5], pattern: 20 },
+  boar: { base: [0.34, 0.24, 0.15], stripe: [0.12, 0.085, 0.06], belly: [0.42, 0.33, 0.23], mane: [0.14, 0.1, 0.07], pattern: 20 },
   fox: { base: [0.74, 0.34, 0.1], stripe: [0.07, 0.055, 0.045], belly: [0.94, 0.91, 0.86], mane: [0.96, 0.95, 0.92], pattern: 20 },
   bay: { base: [0.36, 0.16, 0.07], stripe: [0.035, 0.03, 0.028], belly: [0.42, 0.21, 0.1], mane: [0.03, 0.026, 0.024], pattern: 20 },
   chestnut: { base: [0.56, 0.25, 0.09], stripe: [0.44, 0.19, 0.07], belly: [0.62, 0.32, 0.13], mane: [0.6, 0.3, 0.12], pattern: 20 },
