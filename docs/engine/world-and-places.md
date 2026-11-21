@@ -507,6 +507,52 @@ the gate), by a story, the director and the guards on an alarm, burnt; the oak's
 held in bloom (petals lying and drifting), both burn; the castle in the Fantasy world (north gate,
 the bridge across the ditch, the pond at the middle, the oak by it, the avenue); no NaN.
 
+## The great hall and the king's feast (the Fantasy world's castle)
+
+The castle is a little deeper now (26 m across its frame, its foundations 6 m: its corners stand off
+the hilltop) and its timber hall is gone: along the inside of its back wall, from the gatehouse to
+the keep, stands the **great hall** (models/greatHall.js, in the castle's frame; on its own in
+`?scenario=feast`, a quick scene of just the hall).
+
+| | |
+|---|---|
+| the hall | 11.4 × 7.6 m inside, stone walls 6 m to the wall plate, a steep shingled roof; tall lancets in its front wall and through the curtain wall behind (leaded glass, the night beyond), a door to the courtyard by the dais end; a **great fireplace** in its west end (a chimney breast, the hearth, its flue up through the roof: the woodpile in it is lit, its smoke goes up the flue); a raised **dais** at the east end with the **high table** (a white cloth) and the **throne** under a cloth of estate and its canopy; two **long tables** down the hall with a bench each (the guests on the wall's side, facing the open floor where the jester plays); **tapestries** (fabric voxels: they burn) and **banners** from the purlins |
+| its light | two iron **chandeliers** of eight candles, candles in candlesticks on every table, four **torches** in sconces: the fire simulation's candles and torches (heaters with their light: drawn by render/torches.js, the nearest lighting the hall), the fire in the hearth |
+| drawn (render/greatHall.js) | ashlar wall faces round the openings, a string course and a plinth, a flagged floor; the **hammer-beam roof** (principals, hammer beams on stone corbels with curved braces, hammer posts, arch braces to the collars, purlins, the ridge, rafters and boards); the fireplace's hooded chimney piece, fire-back and firedogs; the tables on trestles, benches, the dais's boards, the throne (a tall carved back with a gable, gilded finials, a crimson cushion); woven tapestries (a millefleur field with a stag and hounds, a lion on a shield, a border of leaves); the feast on the tables (roasts, fowl, pies, bread, goblets). The furniture and the tapestries are tied to their voxels: they char as those char, glow burning, and are gone once burnt |
+
+**The feast** (sim/feast.js): it starts **at dusk** (the sky's clock from 18:30 to 01:30), by a
+story's edge (`action: { feast: 'start' | 'stop' }`; its events `feast`, `jesterAct`, `fireBreath`
+to wait for) or `setFeast(w, 'start')`. The hall fills with people of the world (civilians, their
+AI held off: `actTask 'feast'`): **the king** on his throne (`royal`: a long robe, an ermine mantle, a
+gold chain, a crown over a velvet cap), four **nobles** at the high table, lords, ladies and
+**knights** down the benches (`gentleman`, `period`, `knight` outfits; all of it plain data,
+`FEAST_DRESS`, so a later branch's king and knights can take it), two **servants** carrying dishes
+and jugs from the door down the aisle to each guest in turn and pouring, two **minstrels** by the
+fireplace (a lute, a tabor). The guests eat, drink and talk (the voyages' tavern clips), clap and
+laugh after each of the jester's acts, and flinch from a great flame near them (`applaudSit`,
+`laughSit`, `flinchSit`, the king's `kingSit`; `carryDish`, `pourWine`, `playLute`, `playDrum`:
+operator/rig.js).
+
+**The jester's fire show** (`JESTER_ACTS`, looped, 34 s): a bow; **juggling** three lit torches (a
+cascade: each torch a small real flame, a heater of the fire simulation that moves with it on its
+arc); **fire breathing** twice (a jet of real flame, 120 kW, 2.4 m up and out from his mouth: it heats
+the air, and what burns within it catches: a tapestry too near is set alight); spinning **fire poi**
+(two flaming heads on their chains, each a heater); a bow. His clips: `juggle`, `fireBreath`, `poi`,
+`jesterBow`; his `jester` outfit: motley halved in two colours, a three-pointed cap with bells, a
+dagged collar, pointed belled shoes. Drawn: the torches (handles, flames), the poi's chains and
+heads, the breath's billowing flame, a warm light on him. Heard (audio/sound.js): the hall's chatter,
+the minstrels' tune, the applause, the breath's roar.
+
+Camera spots for the browser (`?scenario=feast&cam=…&look=…`, its frame; `FEAST_SHOTS` in
+src/scenarios.js): the hall from the fireplace end (4.5, 3.2, 6.6 → 13, 1.6, 6.6), the jester
+(9.6, 1.9, 8.9 → 6.9, 1.6, 6.6), the king (9.4, 2.0, 6.6 → 13.4, 1.8, 6.6), the fireplace
+(7.5, 2.2, 8.4 → 2.4, 1.2, 6.6), the roof (8.5, 1.8, 5.2 → 8, 7.5, 6.6).
+
+test/feast.test.js: the hall in the castle (its seats, tapestries, furniture, candles, the fire in
+the hearth); the feast at dusk (not by day; everyone seated; servants moving); a story starts and
+stops it; the torches carry real fire (heaters, moving, the air heated); the breath heats the air and
+lights a tapestry within reach (none from the open floor); flinches; no NaN.
+
 ## Scene file format
 
 ```jsonc

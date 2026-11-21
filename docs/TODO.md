@@ -87,6 +87,13 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 
 ## Known shortfalls
 
+- The king's feast ([PLAN3 phase FEAST](plans/PLAN3.md#phase-feast--the-kings-feast-and-the-jesters-fire-show)):
+  not yet tuned in the browser (the clips, the shots, the hall's light). The servants walk straight
+  lines through the hall (not the voxels' paths); a servant's dish and jug, the minstrels' lute and
+  tabor and the jester's torches are drawn at the figure, not held in its hands (no hand props on the
+  figures yet). The guests stay seated through a fire in the hall (they flinch, they do not flee).
+  The king's and the knights' dress is plain data (`FEAST_DRESS`), to be unified with the animals
+  branch's king on his war elephant and its knights.
 - The castle's court and approach ([PLAN3 phase BN](plans/PLAN3.md#phase-bn--the-castles-court-and-its-approach)):
   not yet seen in the browser (every drawn piece, render/castleCourt.js, is built and stepped only in node). The castle's walls, towers and keep are still drawn as the smooth voxel surface, not modelled
   masonry like the court's pond, fountain wall and ditch. On an alarm the guard who raises the

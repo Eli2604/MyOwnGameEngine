@@ -1205,9 +1205,34 @@ cherry trees."*
   smooth voxel surface (not modelled masonry as the court is); the guards do not walk to the windlass
   (one near enough is taken to); no portcullis link (the bridge and the portcullis are worked apart).
 
+## Phase FEAST — the king's feast and the jester's fire show
+
+**Status: Done (node); see below for the browser.** The request: *"Nar die vuurshow geeft tijdens
+avond feestmaal koning in grote majistiuze feestzaal in kasteel"* (a jester giving a fire show during
+the king's evening feast in a great, majestic banquet hall in the castle). (Lettered FEAST: the
+integrator renumbers it.)
+
+- **The great hall** (models/greatHall.js, render/greatHall.js): in the castle along its back wall
+  (the castle deepened to 26 m, its old timber hall off); hammer-beam roof, fireplace lit, dais,
+  high table and throne under a cloth of estate, long tables and benches, tapestries and banners,
+  chandeliers and candles and torches of the fire simulation. `?scenario=feast`: the hall alone.
+- **The feast** (sim/feast.js): at dusk, by a story's `{ feast: 'start' }`; the king, nobles,
+  guests, servants, minstrels; reactions; outfits as plain data (`FEAST_DRESS`: `royal`, `jester`,
+  `gentleman`, `period`, `knight`).
+- **The fire show**: juggled torches, fire breath, poi, each with real fire-simulation flames; the
+  breath sets alight what it reaches.
+- operator/rig.js: the `royal` and `jester` outfits; the clips applaudSit, laughSit, flinchSit,
+  kingSit, carryDish, pourWine, playLute, playDrum, juggle, fireBreath, poi, jesterBow.
+- Heard: chatter, the minstrels, applause, the breath (audio/sound.js).
+- test/feast.test.js (six tests).
+- Described in [The great hall and the king's feast](../engine/world-and-places.md#the-great-hall-and-the-kings-feast-the-fantasy-worlds-castle).
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): see it in the browser and tune the
+  shots and clips; the servants walk straight lines through the hall; the carried dish and the
+  instruments are placed before the figure, not in its hands; the guests do not get up to flee a fire.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them); BN (the castle's court and approach). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them); BN (the castle's court and approach) → FEAST (the king's feast in its great hall). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
