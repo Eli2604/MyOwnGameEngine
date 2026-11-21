@@ -1175,7 +1175,7 @@ day with better weather. And then the game starts."*
 
 ## Phase BN — the forest floor: mushrooms, grass, wildflowers, and webs in the trees
 
-**Status: Done (node); seen in the browser in stills (see below).** The request: *"The ground can
+**Status: Done (node); not yet seen in the browser (the GPU tabs timed out on the loaded machine).** The request: *"The ground can
 have mushrooms and/or grass and/or flowers as vegetation. Within trees, the forest, spiderwebs can be
 seen from close up."*
 

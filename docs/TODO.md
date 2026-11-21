@@ -93,7 +93,8 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   voxels'); no dew on the mushrooms and flowers themselves; the shade is the crowns' at the start (a
   crown burnt away does not move the mushrooms); webs are not rebuilt by their spiders after tearing;
   the scenery seen from afar (render/scenery.js) leaves the ground cover out; the great forest's
-  webs and wildflowers have only been seen in node, the showcase scene in stills.
+  webs and wildflowers and the showcase scene have only been checked in node: none of it has been seen
+  in the browser yet (the close-ups of the mushrooms, the meadow and the dewy webs are still to take).
 
 - The intro movie (?scenario=intro, [PLAN3 phase BM](plans/PLAN3.md#phase-bm--the-intro-movie),
   [editor-and-tools.md](engine/editor-and-tools.md#the-intro-movie-srcintro)): seen in stills headless
