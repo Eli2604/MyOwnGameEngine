@@ -1294,6 +1294,23 @@ function birdThink(sim, a, S, dt) {
     } else a.mode = 'ground';
   }
   if (a.mode === 'air') return birdFly(sim, a, S, dt, F);
+  // an eagle on its kill: tearing at it (a man near, a shot: it leaves it)
+  if (a.meal) {
+    const M = a.meal;
+    const t0 = senseNow(sim, a);
+    if (loudNoise(sim, a) || (t0 && t0.d < S.fleeAt)) a.meal = null;
+    else if (now < M.until) {
+      a.yaw = turnTo(a.yaw ?? 0, Math.atan2(M.prey.p[0] - a.p[0], M.prey.p[2] - a.p[2]), dt * 3);
+      a.anim = 'peck';
+      return;
+    } else {
+      M.prey.hidden = true;
+      M.prey.eaten = true;
+      a.meal = null;
+      a.landed = -1e9; // (fed: up to soar again, and not hungry a while)
+      a.fedUntil = now + 90 + Math.random() * 90;
+    }
+  }
   // on the ground, on its perch: a fright lifts the flock; a man near enough is watched, walked away from
   a.air = false;
   const boom = loudNoise(sim, a);
@@ -1375,6 +1392,29 @@ function birdIdle(sim, a, S, dt) {
   a.anim = A.then ?? 'stand';
 }
 
+/**
+ * What an eagle soaring sees to stoop on: a rabbit in the open (not in cover, not up a tree) within
+ * 60 m of it across the ground; or, over water (the sea, a river's), now and then a fish at the top.
+ */
+function eaglePrey(sim, a, Fl) {
+  const w = sim.world;
+  let best = null;
+  for (const b of w.animals) {
+    if (b.dead || b.hidden || b.tree || b.species !== 'rabbit') continue;
+    const d = Math.hypot(b.p[0] - a.p[0], b.p[2] - a.p[2]);
+    if (d < 60 && (!best || d < best.d)) best = { b, d };
+  }
+  if (best) return best.b;
+  const sea = w.sea?.level;
+  if (sea != null && Math.random() < 0.12) {
+    const ang = Math.random() * TAU, r = Math.random() * (Fl.R ?? 15);
+    const [x, z] = inside(w, (Fl.c?.[0] ?? a.p[0]) + Math.cos(ang) * r, (Fl.c?.[2] ?? a.p[2]) + Math.sin(ang) * r, 2);
+    const g = groundAt(w, x, z);
+    if (g != null && g < sea - 0.5) return { fish: true, p: [x, sea, z] };
+  }
+  return null;
+}
+
 /** A buzzard's thermal: a circle round c (a wide one, high up), turning one way. */
 function soarPlan(w, a, S, c) {
   const [x, z] = inside(w, c[0], c[2], 6);
@@ -1434,8 +1474,47 @@ function birdFly(sim, a, S, dt, F) {
       speed = cruise * (0.95 + 0.1 * (a.seed ?? 0.5));
       break;
     }
+    case 'stoop': {
+      // an eagle's dive: wings half folded, down at its prey, fast; on it (a rabbit killed, a fish
+      // snatched off the water) or it has gone (into cover): back up to soar
+      const P = Fl.prey;
+      if ((!P.fish && (P.dead || P.hidden)) || Fl.t > 12) {
+        a.flight = soarPlan(w, a, S, a.p);
+        break;
+      }
+      goal = [P.p[0], P.p[1] + 0.3, P.p[2]];
+      speed = cruise * 2.4;
+      if (Math.hypot(goal[0] - a.p[0], goal[2] - a.p[2]) < 1.1 && Math.abs(goal[1] - a.p[1]) < 1.5) {
+        a.catches = (a.catches ?? 0) + 1;
+        (w.events ??= []).push({ type: 'animalCaught', pos: P.p.slice(), time: now, name: a.species, prey: P.fish ? 'fish' : P.species });
+        if (P.fish) {
+          // (up again with it, to eat it on a perch)
+          a.flight = { kind: 'takeoff', t: 0, then: 'soar' };
+          a.fedUntil = now + 90 + Math.random() * 90;
+          break;
+        }
+        P.dead = true;
+        P.health = 0;
+        P.anim = 'lie';
+        P.speed = 0;
+        a.meal = { prey: P, until: now + 20 + Math.random() * 10 };
+        a.flight = { kind: 'land', goal: [P.p[0] + 0.25, P.p[1], P.p[2]], perch: null };
+      }
+      break;
+    }
     case 'soar': {
       // round and round on the thermal, wings held out; now and then on to another, or down to a perch
+      // (an eagle looks down for prey: a rabbit in the open, a fish at the water's top; and stoops)
+      if (S.hunter && now >= (a.huntT ?? 0) && now >= (a.fedUntil ?? 0)) {
+        a.huntT = now + 1;
+        const prey = eaglePrey(sim, a, Fl);
+        if (prey) {
+          a.flight = { kind: 'stoop', prey, t: 0 };
+          // (the rabbit may see it coming: it bolts for cover)
+          if (!prey.fish && Math.random() < 0.4) scare(prey, a.p, now, 12);
+          return birdFly(sim, a, S, dt, F);
+        }
+      }
       const ang = Math.atan2(a.p[2] - Fl.c[2], a.p[0] - Fl.c[0]) + Fl.dir * 0.35;
       goal = [Fl.c[0] + Math.cos(ang) * Fl.R, Fl.c[1] + 1.5 * Math.sin(now * 0.2 + (a.seed ?? 0) * 9), Fl.c[2] + Math.sin(ang) * Fl.R];
       speed = cruise * 0.8;
@@ -1501,13 +1580,14 @@ function birdFly(sim, a, S, dt, F) {
   }
   steer(a, goal, speed, dt, Fl.kind === 'takeoff' ? 6 : Fl.kind === 'land' ? 3.5 : 1.6);
   // never into the ground (but where it lands)
-  if (a.flight?.kind !== 'land' && a.p[1] < g + 1) (a.p[1] = g + 1), (a.vel[1] = Math.max(0, a.vel[1]));
+  if (a.flight?.kind !== 'land' && a.flight?.kind !== 'stoop' && a.p[1] < g + 1) (a.p[1] = g + 1), (a.vel[1] = Math.max(0, a.vel[1]));
   if (a.p[1] < g + 0.05) a.p[1] = g + 0.05;
   // its wings: beating hard to take off, flapping to climb or keep up its speed, gliding down, soaring
   const k = a.flight?.kind ?? 'go';
   if (k === 'takeoff') a.anim = 'takeoff';
   else if (k === 'land' && Math.hypot(a.flight.goal[0] - a.p[0], a.flight.goal[2] - a.p[2]) < 3) a.anim = 'land';
   else if (k === 'soar') a.anim = 'soar';
+  else if (k === 'stoop') a.anim = 'glide';
   else if (a.vel[1] > 0.6 || a.speed < cruise * 0.7) a.anim = 'flap';
   else if (a.vel[1] < -0.8) a.anim = 'glide';
   else a.anim = ((a.t ?? 0) * 0.22 + (a.seed ?? 0)) % 1 < (S.glides ?? 0.3) ? 'glide' : 'flap';

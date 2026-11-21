@@ -49,6 +49,7 @@ export const COATS = {
   crow: { base: [0.035, 0.035, 0.045], stripe: [0.02, 0.02, 0.025], belly: [0.04, 0.04, 0.05], pattern: 10, mane: [0.1, 0.12, 0.22], beak: [0.03, 0.03, 0.03], legs: [0.04, 0.04, 0.04], eye: [0.05, 0.04, 0.03] },
   gull: { base: [0.6, 0.64, 0.68], stripe: [0.04, 0.04, 0.045], belly: [0.95, 0.95, 0.94], pattern: 11, mane: [0.95, 0.95, 0.94], beak: [0.92, 0.78, 0.2], legs: [0.85, 0.6, 0.55], eye: [0.85, 0.8, 0.4] },
   pigeon: { base: [0.5, 0.53, 0.6], stripe: [0.07, 0.07, 0.09], belly: [0.55, 0.57, 0.64], pattern: 12, mane: [0.25, 0.5, 0.35], beak: [0.15, 0.13, 0.13], legs: [0.75, 0.3, 0.3], eye: [0.9, 0.45, 0.1] },
+  goldenEagle: { base: [0.27, 0.18, 0.1], stripe: [0.1, 0.07, 0.045], belly: [0.25, 0.17, 0.1], pattern: 13, mane: [0.72, 0.54, 0.26], beak: [0.2, 0.18, 0.17], legs: [0.9, 0.74, 0.25], eye: [0.5, 0.32, 0.1] },
   buzzard: { base: [0.33, 0.23, 0.15], stripe: [0.12, 0.08, 0.05], belly: [0.85, 0.78, 0.66], pattern: 13, mane: [0.9, 0.85, 0.74], beak: [0.12, 0.11, 0.1], legs: [0.88, 0.75, 0.25], eye: [0.45, 0.25, 0.1] },
   // the hoofed animals and the fox (render/beasts.js: their colours laid on by where on the body;
   // base the coat, stripe its dark (a deer's neck, a horse's points: mane, tail and lower legs, a
@@ -113,6 +114,10 @@ export const SPECIES = {
   // a war elephant (Hannibal's: a forest elephant's build): it walks and ambles, its trunk to the
   // grass and up to its mouth, its ears fanning; it trumpets; fire panics it (with riders: amok, sim/mounts.js)
   elephant: { label: 'Elephant (a war elephant)', kind: 'ungulate', body: 'elephant', shoulder: 2.8, kg: 4500, fur: 0.0015, coats: ['elephant'], gaits: { walk: 1.5, trot: 2.5, run: 5.5 }, sight: 30, hear: 2.5, nose: 1.3, alertAt: 30, fleeAt: 12, flee: 'herd', fleeTo: 60, herdR: 9, jump: 0, step: 0.6, calm: 40, trumpets: true },
+  // a golden eagle: soars on the thermals over the mountains and the cliffs, perches on high rocks and
+  // dead trees, keeps to its nest (nest: an eyrie of sticks where it is set); stoops on a rabbit in the
+  // open (or a fish at the water's top: sim/animals.js eaglePrey) and eats it where it took it
+  eagle: { label: 'Golden eagle', kind: 'bird', shoulder: 0.35, kg: 4.5, length: 0.85, span: 2.1, coats: ['goldenEagle'], gaits: { walk: 0.6, trot: 1.2, run: 2 }, fly: 13, flap: 2.0, glides: 0.85, soars: true, hunter: true, sight: 120, hear: 1.3, nose: 0.1, alertAt: 50, fleeAt: 30, flee: 'fly', jump: 0, calm: 40, perches: 0.95 },
   buzzard: { label: 'Buzzard', kind: 'bird', shoulder: 0.25, kg: 0.9, length: 0.54, span: 1.22, coats: ['buzzard'], gaits: { walk: 0.5, trot: 1.1, run: 2 }, fly: 11, flap: 2.8, glides: 0.8, soars: true, sight: 90, hear: 1.3, nose: 0.1, alertAt: 40, fleeAt: 25, flee: 'fly', jump: 0, calm: 30, perches: 0.9 },
 };
 const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey', 'houseMouse', 'woodMouse', 'adder', 'adderBrown', 'bay', 'chestnut', 'dappleGrey', 'blackHorse', 'holstein', 'hereford', 'brownCow', 'sheepWhite', 'sheepBlackFace'];
@@ -135,6 +140,7 @@ export default {
     aloft: { value: 'auto', options: ['auto', 'yes', 'no'], label: 'Aloft (birds: in the air from the start; auto: a buzzard soars)' },
     males: { value: 'auto', options: ['auto', 'none', 'all'], label: 'Males (a herd’s: auto its first a stag with antlers, a ram with horns, a tusker)' },
     tack: { value: false, label: 'Saddled (a horse: saddle and bridle; E by it to ride)' },
+    nest: { value: false, label: 'Nest (an eagle: its eyrie of sticks where it is set)' },
     seed: { value: 1, min: 1, max: 99, step: 1, label: 'Seed (where they start)' },
   },
   build(p) {
@@ -155,6 +161,17 @@ export default {
       if (S.rideable && p.tack) an.tack = true;
       animals.push(an);
     }
-    return { prims: [], animals };
+    // an eagle's eyrie: a ring of sticks, a bed of them
+    const prims = [];
+    if (p.nest && S.hunter) {
+      const wood = { material: 'wood', moisture: 0.15, color: [0.36, 0.27, 0.17] };
+      for (let k = 0; k < 10; k++) {
+        const a0 = (k / 10) * Math.PI * 2, a1 = a0 + 1.1;
+        prims.push({ shape: 'cylinder', a: [Math.cos(a0) * 0.75, 0.15 + (k % 3) * 0.08, Math.sin(a0) * 0.75], b: [Math.cos(a1) * 0.75, 0.2 + (k % 2) * 0.1, Math.sin(a1) * 0.75], r: 0.06, ...wood });
+      }
+      prims.push({ shape: 'cylinder', a: [0, 0, 0], b: [0, 0.14, 0], r: 0.7, ...wood });
+      for (const an of animals) (an.p[1] = 0.35), (an.home = [0, 0.35, 0]);
+    }
+    return { prims, animals };
   },
 };

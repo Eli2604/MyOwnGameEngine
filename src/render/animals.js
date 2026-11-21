@@ -1262,6 +1262,7 @@ const BUILDS = {
   crow: { arm: 0.42, hand: 0.4, tipK: 0.55, tail: 0.36, tailW: 0.16, beak: 0.11, beakR: 0.026, hook: 0, legs: 0.17, head: 0.064, stand: -0.3, fold: [-0.6, 1.2, 0.4] },
   gull: { arm: 0.34, hand: 0.3, tipK: 0.9, tail: 0.26, tailW: 0.18, beak: 0.1, beakR: 0.02, hook: 0.25, legs: 0.14, head: 0.056, stand: -0.15, fold: [-0.8, 1.25, 0.3] },
   pigeon: { arm: 0.4, hand: 0.36, tipK: 0.8, tail: 0.36, tailW: 0.17, beak: 0.045, beakR: 0.014, hook: 0, legs: 0.11, head: 0.062, stand: -0.3, fold: [-0.4, 1.3, 0.3] },
+  eagle: { arm: 0.5, hand: 0.5, tipK: 0.38, tail: 0.36, tailW: 0.22, beak: 0.075, beakR: 0.028, hook: 0.8, legs: 0.17, head: 0.072, stand: -0.45, fold: [-0.1, 1.35, 0.3] },
   buzzard: { arm: 0.46, hand: 0.44, tipK: 0.45, tail: 0.38, tailW: 0.2, beak: 0.06, beakR: 0.022, hook: 0.7, legs: 0.15, head: 0.068, stand: -0.5, fold: [-0.1, 1.35, 0.3] },
 };
 
