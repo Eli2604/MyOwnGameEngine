@@ -475,20 +475,87 @@ takes you to any of them and lists its objects.
 In Play the editor's panel is not shown: the game has its own menu (ui/gameMenu.js), opened with
 Esc, a gamepad's Start, or the ☰ button. It pauses the walk and offers:
 
-- **Play**: start / resume, walk in, the scene, leave the walk, and the editor's panel for those
-  who want all the scene's settings.
+- **Play**: start / resume, walk in, save, load, the scene, leave the walk, quit to the scene list,
+  and the editor's panel for those who want all the scene's settings.
+- **Saves**: ten slots (Quick save, Autosave, Slot 1–8), each with its scene, place, time played,
+  size and when; save here, load, delete. See *Saved games* below.
 - **Graphics**: quality (auto steps it down when frames are slow), render scale, shadows, detail
   (the LOD bias), the grass's fine blades (0: off), field of view, view distance.
 - **Sound**: master, effects (impacts, shots, steps), ambience (wind, rain, fire, leaves).
-- **Controls**: look sensitivity, invert, the gamepad's look speed, and every action's two keys
-  (or mouse buttons) and its gamepad button. Click one and press the new key; a key another action
-  had is swapped onto it. Back to the defaults at the bottom.
+- **Controls**: look sensitivity, invert, the gamepad's look speed, analogue driving (on / off)
+  and the sticks' dead zone, and every action's two keys (or mouse buttons) and its gamepad
+  button (quick save **F5**, quick load **F9** and the profiler **F3** among them). Click one and
+  press the new key; a key another action had is swapped onto it. Back to the defaults at the bottom.
+- **Access**: the language (English, Nederlands; the browser's, at first), subtitles and their
+  size, the colours (normal, or safe for red–green or blue–yellow colour blindness: the Okabe–Ito
+  colours, swatches shown), the interface's size (75–175 %), less shake and flashing.
+- **Scenes**: every scene, to open one (Quit to the scene list).
 
 Settings are kept in the browser (localStorage) and applied at once. Rebound keys are translated
 into the codes the game listens for before anything else sees them (ui/input.js), so every part
 of the game takes them. The gamepad (standard mapping): the left stick walks, the right looks,
 its buttons press the actions bound to them, and in the menu the d-pad and stick move, A presses,
-B goes back.
+B goes back. The sticks are analogue (ui/analog.js: the walk's held keys carry how far each is
+held): the left stick part way walks slower; in a car, a bike, a boat, a helicopter or a jet the
+right trigger is the throttle and the left the brake / reverse, each as far as it is pulled, and
+the stick steers as far as it is pushed (walk/carDrive.js, boatRow.js, heliFlight.js, flight.js read
+`keyLevel`). The game is held while its menu is open in the walk.
+
+The words of the menu, the saves, the loading screen, the subtitles and the profiler come from a
+string table (ui/i18n.js: `t(key, vars)`, English and Dutch, every action named in both; a test
+keeps the tables complete).
+
+### Saved games
+
+**F5** saves to the quick slot, **F9** loads it; the menu's *Saves* tab has the slots; an autosave
+is made as you arrive in another place (at most every two minutes). What is saved (sim/snapshot.js)
+is the whole game as it is: the place's simulation (every voxel's fields: temperature, fuel,
+moisture, char, flags...; the air; the fire; the agents, the squads and their AI; the cars, boats
+and ships; the rigid bodies; the weather), you (the walk: where, your health, your kit, the tool in
+hand), the story's run, the clock and Math.random's state (sim/rng.js: the game's random numbers
+are seeded, so a game loaded plays on as it would have). It is written as a graph (each object
+once, shared references and cycles kept) of JSON nodes with every typed array's buffer as raw
+bytes after them, gzipped (CompressionStream), and kept in IndexedDB (ui/saveStore.js, database
+`fireSim`). Loading builds the same scene afresh (its description is in the save, edits and all),
+goes to the place, walks in if you were walking, and writes the saved graph over the fresh one in
+place (objects at the same place in both kept, their meshes and callbacks with them; new ones made
+of their class); a car, boat or helicopter you were in is boarded again. In node a save, load and
+run on is the same to the bit as a run never saved (test/saveGame.test.js). What it cannot keep:
+[docs/TODO.md](../TODO.md#game-layer).
+
+The loading screen (ui/loading.js) is over the page from the start till the first scene is built
+and the materials are baked, and again while a scene is opened from the menu or a game loaded:
+what is being done, and a bar.
+
+### Subtitles, the profiler
+
+**Subtitles** (ui/subtitles.js): the radio, the shouts and your replies in a talk, at the bottom of
+the screen with who says it, a few seconds each (longer lines longer), three at most; their size is
+the Access tab's, which the dialogue box's lines follow too.
+
+**The profiler** (**F3**; ui/profiler.js, sim/profile.js): the time each part of the simulation's
+step takes a frame (the derived fields, heaters and water, snow and ice, the solids' two passes, the
+air solver, the structure, debris and rigid bodies, the boats and ships, the cars, the guards' and
+the squads' AI, the animals, the dragons and helicopters, the vehicle physics...), and the rest of
+the frame (input, the walk, the places, the render, the HUD), as bars, most first, averaged over
+about a second, with the steps a frame. Off, each mark costs one test of a flag.
+
+### Scene version history
+
+**Scene ▾ › 🕘 Version history…** (editor/versions.js): the scene's versions, newest first, kept in
+this browser (IndexedDB `fireSimVersions`, by the scene's name): kept by hand (*Keep this version*,
+with a note), on *Save in this browser*, and by themselves every five minutes of editing while
+something changed (the last 20 automatic ones). *Open* puts one back as the scene (undo goes back
+to before it). Undo itself (↶ / ↷, Ctrl+Z) keeps the last 60 whole-scene states of Edit world and
+the Terrain mode.
+
+### Files to keep on a shared page
+
+The film recorder's video (cinema/director.js) and the JSON exports (the scene, a story, an
+animation, the library) are handed over by ui/saveFile.js: on a page published on claude.ai (the
+editor built as one file, `scripts/build-rig-artifact.mjs`) through the page's `downloads`
+capability, which asks the viewer (publish it with `capabilities: { downloads: true }`); anywhere
+else by a download link as before.
 
 ## Agents and squads (the Rig)
 

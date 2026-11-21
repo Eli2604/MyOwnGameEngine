@@ -1173,9 +1173,41 @@ day with better weather. And then the game starts."*
   beats has been) and adjust the shots; no sound or voices of its own; the passengers walk straight lines; the cuts hide the
   warping off the quay and the closing of the range; Wreck Point stands apart from the isle.
 
+## Phase GL — the game layer
+
+**Status: Done (node; the menus, a save and a load seen in the browser).** The request: the *Game
+layer*, part of *AI and tools* and part of *Verification* in docs/TODO.md: save and load a game in
+progress (a compact binary snapshot in IndexedDB, slots, quick keys, a node round trip); pause,
+settings and loading menus; gamepad (walk, drive, fly, sail, menus, remappable); localisation (English
+and Dutch) and accessibility (subtitles, a colour-blind palette, UI scale); the film recorder's
+download on the shared page; full undo and scene version history; a profiler; the flaky tests.
+
+- **Saved games**: sim/snapshot.js (the object graph: JSON nodes + raw typed-array buffers, gzipped;
+  read back into a scene built afresh, in place; functions that capture nothing written as their
+  source), sim/rng.js (Math.random seeded, its state in the save), ui/saveStore.js (IndexedDB slots),
+  main.js (what is saved, the load's steps, the vehicle boarded again, F5 / F9, the autosave). The
+  squad's "then"s that captured the squad are named data now (ai/squad.js THEN, `thenDo`).
+- **Menus**: ui/gameMenu.js's Saves, Access and Scenes tabs; ui/loading.js; the game held while the
+  menu is open in the walk.
+- **Gamepad**: ui/analog.js (held keys with how far), ui/input.js (sticks part way, the triggers as
+  throttle and brake in a vehicle, the dead zone); the vehicles and the walk read `keyLevel`.
+- **Localisation and access**: ui/i18n.js (English, Dutch), ui/subtitles.js, the palettes and the
+  interface's size (style.css), settings `access`.
+- **Downloads**: ui/saveFile.js (claude.ai's `downloads` capability on a shared page, else a link).
+- **Versions**: editor/versions.js and Scene › Version history (undo was there: 60 whole-scene steps).
+- **Profiler**: sim/profile.js laps in the simulation's step and main.js's frame; ui/profiler.js (F3).
+- **Flaky tests**: test/seed.js (`seed(n)`, TEST_SEED to sweep) in squadSides, fixes (the catacomb
+  doors, and a minute more for a door to close), patrolDraw, melee (and the squad test run till two
+  moves), dolphins; vehiclePerf on this thread's CPU time, alternating runs till each side has 0.6 s.
+- Tests: test/saveGame.test.js (the round trip, bit for bit: a fire, a squad, a car, the wind; the
+  graph's cases; the meta), test/gameLayer.test.js (settings, i18n complete, analogue keys, the
+  gamepad through the input layer, the save store, subtitles, the profiler, the downloads, versions).
+- Described in [The game menu](../engine/editor-and-tools.md#the-game-menu-play).
+- What's left: [docs/TODO.md](../TODO.md#game-layer).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them); GL (the game layer: saves, menus, gamepad, languages, access, the profiler). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
