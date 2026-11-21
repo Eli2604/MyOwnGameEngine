@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { material } from './pbr.js';
+import { MAT } from '../sim/materials.js';
 
 /**
  * A city's street furniture as modelled props (phase AV): on the city's metre grid a lamp post
@@ -14,7 +15,11 @@ import { material } from './pbr.js';
  *  - bollards at the corners, where the pavements meet the crossings;
  *  - on the flat roofs (not the houses' gables): air-conditioning units, vent stacks with their
  *    cowls, a skylight or two on the bigger ones (the roof itself drawn as ballast gravel:
- *    render/worldSurface.js streetLayer).
+ *    render/worldSurface.js streetLayer);
+ *  - the windows: the city's panes are its glass voxels, a metre each; round every pane that
+ *    looks out a frame (its jambs, head and a mullion, standing a few cm proud of the wall) and a
+ *    sill under it, so a facade reads as windows set in a wall, not a grid of dark blobs (the pane
+ *    itself the library's glass: dark, mirroring the sky).
  *
  * Painted dark green-grey metal (the library's steel and iron), timber slats, a little dirt.
  *
@@ -45,6 +50,8 @@ export class CityProps {
       vent: { geo: ventStack(), mat: pale },
       skyFrame: { geo: skylightFrame(), mat: pale },
       skyGlass: { geo: skylightGlass(), mat: pane },
+      winFrame: { geo: null, mat: material('steel', { color: '#e4e2dc', roughness: 2.2, metalness: 0.05, space: 'object' }) },
+      winSill: { geo: null, mat: material('stoneAshlar', { color: '#d8d4cc', scale: 0.5, space: 'object' }) },
     };
   }
 
@@ -64,7 +71,7 @@ export class CityProps {
       if (i < 0 || k < 0 || i >= nx || k >= nz) return S.y + h;
       return (colTop[i + nx * k] + 1) * h;
     };
-    const at = { post: [], lens: [], bin: [], benchWood: [], benchIron: [], bollard: [], ac: [], acFan: [], vent: [], skyFrame: [], skyGlass: [] };
+    const at = { post: [], lens: [], bin: [], benchWood: [], benchIron: [], bollard: [], ac: [], acFan: [], vent: [], skyFrame: [], skyGlass: [], winFrame: [], winSill: [] };
     // (yaw: the prop's +x towards the road)
     const put = (kind, x, z, yaw) => at[kind].push([x, yAt(x, z), z, yaw]);
     for (const e of S.edges) {
@@ -131,11 +138,44 @@ export class CityProps {
           put('skyGlass', x, z, yaw);
         }
     }
+    // the windows: every glass voxel of a building's outer walls with air outside it
+    this.parts.winFrame.geo ??= windowFrame(h);
+    this.parts.winSill.geo ??= new THREE.BoxGeometry(0.1, 0.06, h + 0.12).translate(0.05, 0.03, 0);
+    const G = MAT.glass, { ny, mat } = world;
+    const id = (x, y, z) => (x < 0 || z < 0 || x >= nx || z >= nz || y < 0 || y >= ny ? -1 : x + nx * (y + ny * z));
+    const seen = new Set();
+    for (const b of city.layout?.buildings ?? []) {
+      if (!b.rect) continue;
+      const x0 = Math.floor((b.rect[0] + ox) / h) - 1, z0 = Math.floor((b.rect[1] + oz) / h) - 1;
+      const x1 = Math.ceil((b.rect[2] + ox) / h) + 1, z1 = Math.ceil((b.rect[3] + oz) / h) + 1;
+      const yTop = Math.min(ny - 1, Math.ceil((S.y + (b.height ?? 30) + 2) / h));
+      for (let z = Math.max(0, z0); z <= Math.min(nz - 1, z1); z++)
+        for (let x = Math.max(0, x0); x <= Math.min(nx - 1, x1); x++) {
+          // (the perimeter band only: the walls)
+          if (x > x0 + 2 && x < x1 - 2 && z > z0 + 2 && z < z1 - 2) continue;
+          for (let y = 0; y <= yTop; y++) {
+            const i = id(x, y, z);
+            if (i < 0 || mat[i] !== G || seen.has(i)) continue;
+            seen.add(i);
+            for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+              const o = id(x + dx, y, z + dz);
+              if (o < 0 || mat[o] !== 0) continue;
+              // (the face's middle; +x of the frame outwards)
+              const fx = (x + 0.5 + dx * 0.5) * h, fz = (z + 0.5 + dz * 0.5) * h, fy = y * h;
+              const yaw = Math.atan2(-dz, dx);
+              at.winFrame.push([fx, fy, fz, yaw]);
+              // (a sill under the lowest pane of a window)
+              if (mat[id(x, y - 1, z)] !== G) at.winSill.push([fx, fy - 0.03, fz, yaw]);
+            }
+          }
+        }
+    }
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
     for (const [kind, list] of Object.entries(at)) {
       if (!list.length) continue;
       const { geo, mat } = this.parts[kind];
       const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+      // (y given: as it is (the windows); else on the ground there, yAt)
       list.forEach(([x, y, z, yaw], i) => mesh.setMatrixAt(i, m4.compose(p.set(x, y, z), q.setFromAxisAngle(up, yaw), one)));
       mesh.castShadow = kind !== 'lens';
       mesh.receiveShadow = true;
@@ -219,6 +259,19 @@ function bollard() {
   g.push(new THREE.CylinderGeometry(0.08, 0.1, 0.85, 10).translate(0, 0.425, 0));
   g.push(new THREE.SphereGeometry(0.085, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.85, 0));
   g.push(new THREE.TorusGeometry(0.09, 0.012, 4, 12).rotateX(Math.PI / 2).translate(0, 0.72, 0));
+  return merge(g);
+}
+
+function windowFrame(h) {
+  // a pane's surround, h a side, in the plane x = 0 (the wall's face), standing out to +x: the
+  // jambs, the head and the bottom rail, a mullion down the middle, a transom at two thirds
+  const g = [], t = 0.07, d = 0.06;
+  g.push(new THREE.BoxGeometry(d, h, t).translate(d / 2, h / 2, -h / 2 + t / 2));
+  g.push(new THREE.BoxGeometry(d, h, t).translate(d / 2, h / 2, h / 2 - t / 2));
+  g.push(new THREE.BoxGeometry(d, t, h).translate(d / 2, h - t / 2, 0));
+  g.push(new THREE.BoxGeometry(d, t, h).translate(d / 2, t / 2, 0));
+  g.push(new THREE.BoxGeometry(d * 0.7, h, 0.04).translate(d * 0.35, h / 2, 0));
+  g.push(new THREE.BoxGeometry(d * 0.7, 0.04, h).translate(d * 0.35, h * 0.68, 0));
   return merge(g);
 }
 
