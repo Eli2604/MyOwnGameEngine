@@ -284,7 +284,11 @@ function stepFeastOn(sim, F, dt) {
         w.events.push({ type: 'fireBreath', pos: B.p.slice(), dir: B.dir.slice(), time: w.time });
         w.noises?.push({ p: B.p.slice(), loud: 10, time: w.time, kind: 'fire' });
         // those near flinch from it
-        for (const P of F.people) if (P.e.seated && Math.hypot(P.e.p[0] - B.p[0], P.e.p[2] - B.p[2]) < BREATH.flinch) P.react = { anim: 'flinchSit', until: F.t + 1.2 };
+        for (const P of F.people)
+          if (P.e.seated && Math.hypot(P.e.p[0] - B.p[0], P.e.p[2] - B.p[2]) < BREATH.flinch) {
+            P.react = { anim: 'flinchSit', until: F.t + 1.2 };
+            F.flinches = (F.flinches ?? 0) + 1;
+          }
       }
       F.lit = (F.lit ?? 0) + breathContact(sim, B, dt);
     }
