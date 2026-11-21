@@ -271,3 +271,12 @@ test('the sound: a ricochet whines higher coming than going (Doppler); steel pin
   assert.ok(wd.thud && !wd.ping && wd.thud.f < 500);
   assert.ok(bulletStrike('glass', 1750, 'shatter').shatter);
 });
+
+test('a soldier knows a ricochet hurts: a graze off the plate towards his own man is a risk, a square shot or no one near is none', async () => {
+  const { ricochetRisk } = await import('../src/sim/wounds.js');
+  const sim = plateRange();
+  const mate = { p: [3.86, 0.1, 6.2], side: 'red' };
+  assert.ok(ricochetRisk(sim, [3.6, 1.2, 1.2], [0.14, 0, 1], [mate]) > 0.5, 'the graze goes his way');
+  assert.equal(ricochetRisk(sim, [3.6, 1.2, 1.2], [0.14, 0, 1], [{ p: [1, 0.1, 9], side: 'red' }]), 0, 'nobody near its way');
+  assert.equal(ricochetRisk(sim, [2, 1.2, 3], [1, 0, 0], [mate]), 0, 'square on: it does not glance');
+});

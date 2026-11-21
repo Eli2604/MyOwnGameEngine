@@ -65,7 +65,7 @@ import { HeliAI } from '../ai/helicopter.js';
 import { sideOf, squadHostiles, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { applyMelee } from '../ai/melee.js';
 import { stepThrownMen, stepThrowPairs } from './thrown.js';
-import { shoot, wound, anatomyRecord } from './wounds.js';
+import { shoot, wound, anatomyRecord, ricochetRisk } from './wounds.js';
 import { posed, toWorld, SEGMENT } from './anatomy.js';
 import { stepVacuum } from './vacuum.js';
 import { stepBreach } from './breach.js';
@@ -2027,8 +2027,16 @@ export class Simulation {
       radio: (e, text, kind) => w.events.push({ type: 'radio', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: text, kind }),
       fire: (e, target, weapon = 'rifle') => {
         const muzzle = [e.p[0] + Math.sin(e.yaw) * 0.6, e.p[1] + 1.1, e.p[2] + Math.cos(e.yaw) * 0.6];
+        const dir = [target[0] - muzzle[0], target[1] - muzzle[1], target[2] - muzzle[2]];
+        // (he knows a round off a steel plate or a wall at a graze goes on and hurts whoever it finds:
+        // with his own men near its way off the face, he holds his fire: sim/wounds.js ricochetRisk)
+        const friends = w.enemies.filter((o) => o !== e && !o.dead && !hostile(side, sideOf(o)) && Math.abs(o.p[0] - e.p[0]) + Math.abs(o.p[2] - e.p[2]) < 60);
+        if (friends.length && ricochetRisk(this, muzzle, dir, friends, { weapon }) > 0.3) {
+          e.holdFire = { time: w.time, why: 'ricochet' };
+          return;
+        }
         e.flashUntil = w.time + 0.06;
-        const hit = shoot(this, muzzle, [target[0] - muzzle[0], target[1] - muzzle[1], target[2] - muzzle[2]], { shooter: e, ignore: (o) => !hostile(side, sideOf(o)), player: hostile(side, PLAYER_SIDE) ? pl() : null, weapon });
+        const hit = shoot(this, muzzle, dir, { shooter: e, ignore: (o) => !hostile(side, sideOf(o)), player: hostile(side, PLAYER_SIDE) ? pl() : null, weapon });
         if (hit?.player) w.playerHits.push({ zone: hit.zone, time: w.time, from: muzzle, weapon });
       },
       grenade: (e, from, vel) => this.throwGrenade(from, vel, 8e5, 2.5),

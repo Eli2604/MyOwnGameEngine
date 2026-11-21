@@ -5,7 +5,7 @@ import { radioStrike } from '../ai/comms.js';
 import { MATERIALS } from './materials.js';
 import { emitSound, LOUDNESS } from '../ai/perception.js';
 import { F_FALLING, F_ANCHOR } from './world.js';
-import { BALLISTIC, ballisticClass, resolveImpact, impactFx } from './ballistics.js';
+import { BALLISTIC, ballisticClass, resolveImpact, impactFx, ricochetChance } from './ballistics.js';
 import { boatShot } from './boats.js';
 import { cellsShot } from './batteries.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
@@ -677,4 +677,42 @@ function smallestEigen([a, b, c, d, e, f]) {
   }
   if (!best || bl < 1e-20) return null;
   return [best[0] / bl, best[1] / bl, best[2] / bl];
+}
+
+/**
+ * Would a round fired from `from` along `dir` glance off what it meets and go past one of
+ * `friends` (PLAN3 BN: a soldier knows a ricochet hurts whoever it finds)? The round's way to
+ * the first solid (no one standing in it), the chance it glances off there (sim/ballistics.js,
+ * the face as it lies), its likely way off the face (the mirror at a flatter angle) and whether
+ * that passes within `near` m of a friend's body. Returns the risk 0..1 (the chance it glances ×
+ * near enough), 0 where it would not glance or no friend is near its way.
+ */
+export function ricochetRisk(sim, from, dir, friends, { range = 80, near = 1.2, weapon = 'rifle' } = {}) {
+  if (!friends?.length) return 0;
+  const w = sim.world;
+  const l = Math.hypot(...dir) || 1;
+  const d = dir.map((v) => v / l);
+  const hit = raySolid(w, from, d, range);
+  if (!hit) return 0;
+  const cls = ballisticClass(MATERIALS[w.mat[hit.i]]);
+  const n = surfaceNormal(w, hit, d);
+  const B = BALLISTICS[weapon] ?? BALLISTICS.rifle;
+  const cosI = Math.max(0, -(d[0] * n[0] + d[1] * n[1] + d[2] * n[2]));
+  const p = ricochetChance(cls, Math.asin(cosI), B.v);
+  if (p < 0.05) return 0;
+  // the way off it (the mirror, flatter: the model's mean way, without its scatter)
+  const r = [d[0] + 2 * cosI * n[0], d[1] + 2 * cosI * n[1], d[2] + 2 * cosI * n[2]];
+  const rl = Math.hypot(...r) || 1;
+  const L = Math.min(60, range - hit.t);
+  let worst = 0;
+  for (const f of friends) {
+    const q = [f.p[0] - hit.p[0], f.p[1] + 1.1 - hit.p[1], f.p[2] - hit.p[2]];
+    const t = (q[0] * r[0] + q[1] * r[1] + q[2] * r[2]) / rl;
+    if (t < 0 || t > L) continue;
+    const off = Math.hypot(q[0] - (r[0] / rl) * t, q[1] - (r[1] / rl) * t, q[2] - (r[2] / rl) * t);
+    // (the cone widens with the distance: ~8° of scatter)
+    const reach = near + 0.14 * t;
+    if (off < reach) worst = Math.max(worst, p * (1 - off / reach) * 0.5 + p * 0.5);
+  }
+  return worst;
 }
