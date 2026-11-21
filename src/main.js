@@ -1,3 +1,4 @@
+import { saveFile } from './ui/saveFile.js';
 import GUI from 'lil-gui';
 import { MOUSE, Raycaster, Vector2, Vector3 } from 'three';
 import { AGENTS } from './sim/simulation.js';
@@ -877,11 +878,7 @@ function buildObjectsFolder() {
 const io = {
   exportJson: () => {
     const blob = new Blob([JSON.stringify({ ...scene, weather }, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${(scene.name ?? 'scene').replace(/\W+/g, '-').toLowerCase()}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    saveFile(blob, `${(scene.name ?? 'scene').replace(/\W+/g, '-').toLowerCase()}.json`).catch((e) => toast(e.message)); // (ui/saveFile.js: a shared page's downloads too)
   },
   importJson: () => {
     const input = document.createElement('input');

@@ -1,3 +1,4 @@
+import { saveFile } from '../ui/saveFile.js';
 import { NODE_KINDS, EVENTS, newStory, addNode, addEdge, removeNode, removeEdge, nodeOf, storylines, loadStories, saveStories } from './story.js';
 import { newConversation, endingsOf, replyOf } from './dialogue.js';
 import { exampleStories } from './examples.js';
@@ -131,10 +132,7 @@ export function mountStory(root, o = {}) {
     });
     b('▶ Play story', () => o.play?.(S), 'From its start, in Play: the world’s events taken through it');
     b('⤓ Export', () => {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
-      a.download = `${S.name.replace(/[^\w-]+/g, '_')}.story.json`;
-      a.click();
+      saveFile(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), `${S.name.replace(/[^\w-]+/g, '_')}.story.json`).catch(() => {}); // (ui/saveFile.js)
     });
     b('⤒ Import', () => {
       const i = document.createElement('input');

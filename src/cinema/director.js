@@ -15,6 +15,7 @@
  * The view calls update(dt) before it draws and afterRender() after (render/view.js); when not
  * active neither does anything.
  */
+import { saveFile } from '../ui/saveFile.js';
 import * as THREE from 'three';
 import { flattenObjects } from '../models/composite.js';
 import { MODELS } from '../models/index.js';
@@ -303,13 +304,10 @@ export class Director {
     rec.onstop = () => {
       const type = rec.mimeType || 'video/webm';
       const blob = new Blob(chunks, { type });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${name}.${type.includes('mp4') ? 'mp4' : 'webm'}`;
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(a.href), 20000);
+      // (on a shared page through its downloads capability, the viewer asked; else a download link: ui/saveFile.js)
+      saveFile(blob, `${name}.${type.includes('mp4') ? 'mp4' : 'webm'}`)
+        .then((r) => this.onSaved?.(r))
+        .catch((e) => alert(`The film could not be saved: ${e.message}`));
     };
     rec.start(500);
     this.recorder = rec;

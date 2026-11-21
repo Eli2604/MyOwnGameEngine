@@ -8,6 +8,10 @@
  *   node scripts/build-rig-artifact.mjs [out.html]
  *
  * (rig.html and camp.html only send you on to the editor: its Rig mode, the camp.)
+ *
+ * Published as a claude.ai artifact, give it the downloads capability (capabilities: { downloads: true }):
+ * a page there cannot download through a link, so the film recorder and the JSON exports hand their
+ * file to the viewer through it (src/ui/saveFile.js; the viewer confirms each).
  */
 import { rollup } from 'rollup';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';

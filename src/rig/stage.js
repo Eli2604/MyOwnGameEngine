@@ -28,6 +28,7 @@
  * and the dragon's (?dragon=1 ?dact= ?dzones=1 ?dhits= ?dsteps= ?dspeed= ?dfollow=1: rig/dragon.js).
  * The phoenix (rig/phoenix.js): ?phoenix=1 ?pact= ?pzones=1 ?pspan= ?pheat= ?psize= ?pfly= ?phits= ?psteps= ?pspeed= ?pfollow=1 ?pdark=0.
  */
+import { saveFile } from '../ui/saveFile.js';
 import { mountAgentPanel } from './agentPanel.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -1351,11 +1352,7 @@ export function mountRig(root, opts = {}) {
       exportJSON: () => {
         const json = JSON.stringify({ agent: e.name, archetype: arch, anim: animOfMan(e) ?? {} }, null, 2);
         try {
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-          a.download = `anim-${e.name.replace(/\W+/g, '_')}.json`;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          saveFile(new Blob([json], { type: 'application/json' }), `anim-${e.name.replace(/\W+/g, '_')}.json`).catch(() => {}); // (ui/saveFile.js)
         } catch {
           /* (no download here) */
         }
@@ -1470,11 +1467,7 @@ export function mountRig(root, opts = {}) {
       exportJSON: () => {
         const json = exportAll({ agents: loadLibrary(), animSets, custom: customLibrary() });
         try {
-          const a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
-          a.download = 'fireSim-library.json';
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          saveFile(new Blob([json], { type: 'application/json' }), 'fireSim-library.json').catch(() => {}); // (ui/saveFile.js)
         } catch {
           /* (no download here) */
         }

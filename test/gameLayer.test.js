@@ -182,3 +182,29 @@ test('the profiler: each part of a step timed (the air, the solids, the squads..
   assert.equal(PROF.cur, null, 'off: a lap does nothing');
   assert.equal(report().rows.length, 0);
 });
+
+test('a file handed over: on a shared page through its downloads capability (the viewer asked), else a download link', async () => {
+  const { saveFile, resetSaveFile } = await import('../src/ui/saveFile.js');
+  const prev = { window: globalThis.window, document: globalThis.document };
+  const saved = [];
+  try {
+    globalThis.window = { claude: { use: async (n) => (n === 'downloads' ? { save: async (r) => (saved.push(r), { status: 'saved' }) } : null) } };
+    resetSaveFile();
+    assert.equal(await saveFile(new Blob(['x']), 'movie.webm'), 'saved');
+    assert.equal(saved[0].filename, 'movie.webm');
+    // declined: said so, no link
+    globalThis.window = { claude: { use: async () => ({ save: async () => Promise.reject({ code: 'declined' }) }) } };
+    resetSaveFile();
+    assert.equal(await saveFile('{}', 'scene.json'), 'declined');
+    // no runtime: a link clicked
+    const clicked = [];
+    globalThis.window = {};
+    globalThis.document = { body: { append() {} }, createElement: () => ({ click() { clicked.push(this.download); }, remove() {} }) };
+    resetSaveFile();
+    assert.equal(await saveFile('{}', 'story.json'), 'link');
+    assert.deepEqual(clicked, ['story.json']);
+  } finally {
+    Object.assign(globalThis, prev);
+    resetSaveFile();
+  }
+});
