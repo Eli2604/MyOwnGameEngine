@@ -242,6 +242,12 @@ export class SquadAI {
     else if (o.kind === 'hold') this.holdOff = true;
     else if (o.kind === 'continue') this.holdOff = false;
     else if (o.kind === 'pursue') this.startPursuit();
+    // (the command's: go and fight what another team or a drone found, ai/intel.js commandOrders)
+    else if (o.kind === 'engage') {
+      this.threat = o.to.slice();
+      this.holdOff = false;
+      this.goal = null;
+    }
     this.assigned = false;
     if (this.phase === 'hold' && o.kind !== 'hold') this.phase = 'bound';
   }
