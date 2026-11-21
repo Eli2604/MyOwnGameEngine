@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { seed } from './seed.js';
 import { SquadAI } from '../src/ai/squad.js';
 import { assess } from '../src/ai/strategy.js';
 import { sideOf } from '../src/ai/sides.js';
@@ -43,6 +44,7 @@ test('the squad model has a side param (the editor shows it), on its men', () =>
 });
 
 test('two squads of different sides engage each other: each sees, aims at and hits the other side', () => {
+  seed(1); // (its random draws the same each run: src/sim/rng.js)
   const { sim, w, sq, shots } = clash([['Alpha', 'blue', 20, 40, 0, -10], ['Charlie', 'red', 20, 16, 0, 10]]);
   const A = sq('Alpha'), C = sq('Charlie');
   const blue = w.enemies.filter((e) => e.side === 'blue'), red = w.enemies.filter((e) => e.side === 'red');

@@ -1,3 +1,4 @@
+import { keyLevel } from '../ui/analog.js';
 import * as THREE from 'three';
 import { heliToWorld, HELI } from '../ai/helicopter.js';
 
@@ -59,7 +60,7 @@ export class HeliFlight {
 
   /** The controls from the keys and the mouse (pure: the tests drive the helicopter the same way). */
   static controlsFrom(keys, cyc, collective, dt) {
-    const k = (c) => (keys.has(c) ? 1 : 0);
+    const k = (c) => keyLevel(keys, c); // (a gamepad's stick or trigger part way: ui/analog.js)
     const col = collective + ((k('KeyW') - k('KeyS')) - collective) * Math.min(1, dt * 4);
     return {
       collective: col,

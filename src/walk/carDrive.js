@@ -1,3 +1,4 @@
+import { keyLevel } from '../ui/analog.js';
 import * as THREE from 'three';
 import { carNear, boardCar, leaveCar, driverOf } from '../sim/cars.js';
 import { rippleAt } from '../sim/launchers.js';
@@ -69,7 +70,7 @@ export class CarDrive {
 
   /** The controls from the keys (pure: the tests drive the car the same way): ahead, back 0..1, steer (+ left), handbrake, horn. */
   static controlsFrom(keys) {
-    const k = (c) => (keys.has(c) ? 1 : 0);
+    const k = (c) => keyLevel(keys, c); // (a gamepad's stick or trigger part way: ui/analog.js)
     return {
       ahead: Math.max(k('KeyW'), k('ArrowUp')),
       back: Math.max(k('KeyS'), k('ArrowDown')),

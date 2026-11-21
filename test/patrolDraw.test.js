@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { seed } from './seed.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { buildScene } from '../src/models/voxelizer.js';
 import { MODELS, defaultParams } from '../src/models/index.js';
@@ -120,6 +121,7 @@ test('the order of a path: loop, back and forth, one way; a stop holds him, then
 /** The guard team's leader now (the file turns round at times: another man leads). */
 const leaderOf = (sim, E) => sim.ai.teamOf(E[0]).find((e) => !e.dead);
 function walkPath(order, steps) {
+  seed(1); // (its random draws the same each run: src/sim/rng.js)
   const sim = createSimulation({ world: { size: [36, 4, 36], h: 0.5 }, weather: { windSpeed: 0 }, noFire: true, objects: [{ type: 'squad', params: { patrolPath: '-8,-8; 8,-8 2s look; 8,8 run; -8,8', patrolOrder: order }, x: 18, z: 18 }] });
   const E = sim.world.enemies;
   const C = E[0].area.corners;
@@ -158,6 +160,7 @@ test('a squad walks its drawn path back and forth', () => {
 });
 
 test('a squad with an area stays in it on patrol, and comes back after a pursuit beyond the leash', () => {
+  seed(1); // (its random draws the same each run: src/sim/rng.js)
   const sim = createSimulation({ world: { size: [40, 4, 40], h: 0.5 }, weather: { windSpeed: 0 }, noFire: true, objects: [{ type: 'squad', params: { patrolArea: AREA, leash: 5 }, x: 14, z: 20 }] });
   const E = sim.world.enemies;
   let out = 0;

@@ -45,6 +45,9 @@ const A = [
   ['focus', 'Hyper-focus (time slows; with the skill)', ['KeyP'], 11, 'Act'],
   ['menu', 'Game menu', ['Escape'], 9, 'Game'],
   ['info', 'Scene information', ['F1'], 8, 'Game'],
+  ['quickSave', 'Quick save', ['F5'], null, 'Game'],
+  ['quickLoad', 'Quick load', ['F9'], null, 'Game'],
+  ['profiler', 'Profiler on / off', ['F3'], null, 'Game'],
 ];
 export const ACTIONS = A.map(([id, label, keys, pad, group]) => ({ id, label, keys, pad, group }));
 const BY_ID = new Map(ACTIONS.map((a) => [a.id, a]));
@@ -57,15 +60,27 @@ export const WORLD_SURFACES = ['smooth', 'cubes'];
 /** Water reflections (render/waterMirror.js): the sky's colour only and nothing seen through, the bed seen bent through it, and the scene mirrored too. */
 export const WATER_REFLECTIONS = ['off', 'sky', 'planar'];
 
+/** Colour palettes (style.css body.palette-*; render/colors.js): normal, safe for red–green and for blue–yellow colour blindness. */
+export const PALETTES = ['normal', 'deutan', 'tritan'];
+export const LANGUAGES = ['en', 'nl'];
+/** The language to start in: the browser's, if the game has it. */
+const browserLang = () => {
+  const l = (typeof navigator !== 'undefined' && navigator.language) || 'en';
+  return LANGUAGES.includes(l.slice(0, 2)) ? l.slice(0, 2) : 'en';
+};
+
 export function defaults() {
   return {
     v: 1,
     graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar' },
     sound: { master: 0.8, effects: 1, ambience: 1 },
+    access: { lang: browserLang(), subtitles: true, subSize: 1, palette: 'normal', uiScale: 1, reduceMotion: false },
     controls: {
       sensitivity: 1,
       invertY: false,
       padLook: 1,
+      padDrive: true,
+      deadzone: 0.15,
       keys: Object.fromEntries(ACTIONS.map((a) => [a.id, a.keys.slice(0, 2)])),
       pad: Object.fromEntries(ACTIONS.map((a) => [a.id, a.pad])),
     },
@@ -85,7 +100,7 @@ export function load(storage = globalThis.localStorage) {
     s = null;
   }
   if (!s || typeof s !== 'object') return D;
-  const g = s.graphics ?? {}, so = s.sound ?? {}, c = s.controls ?? {};
+  const g = s.graphics ?? {}, so = s.sound ?? {}, c = s.controls ?? {}, ac = s.access ?? {};
   return {
     v: 1,
     graphics: {
@@ -100,10 +115,20 @@ export function load(storage = globalThis.localStorage) {
       waterReflections: WATER_REFLECTIONS.includes(g.waterReflections) ? g.waterReflections : D.graphics.waterReflections,
     },
     sound: { master: clamp(so.master, 0, 1, 0.8), effects: clamp(so.effects, 0, 1.5, 1), ambience: clamp(so.ambience, 0, 1.5, 1) },
+    access: {
+      lang: LANGUAGES.includes(ac.lang) ? ac.lang : D.access.lang,
+      subtitles: ac.subtitles !== false,
+      subSize: clamp(ac.subSize, 0.75, 2, 1),
+      palette: PALETTES.includes(ac.palette) ? ac.palette : 'normal',
+      uiScale: clamp(ac.uiScale, 0.75, 1.75, 1),
+      reduceMotion: !!ac.reduceMotion,
+    },
     controls: {
       sensitivity: clamp(c.sensitivity, 0.2, 4, 1),
       invertY: !!c.invertY,
       padLook: clamp(c.padLook, 0.2, 4, 1),
+      padDrive: c.padDrive !== false,
+      deadzone: clamp(c.deadzone, 0.05, 0.4, 0.15),
       keys: Object.fromEntries(ACTIONS.map((a) => [a.id, Array.isArray(c.keys?.[a.id]) ? c.keys[a.id].filter((k) => typeof k === 'string').slice(0, 2) : D.controls.keys[a.id]])),
       pad: Object.fromEntries(ACTIONS.map((a) => [a.id, c.pad && a.id in c.pad ? c.pad[a.id] : a.pad])),
     },

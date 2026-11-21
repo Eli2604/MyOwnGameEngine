@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { seed } from './seed.js';
 import * as THREE from 'three';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepSea } from '../src/sim/seaLife.js';
@@ -47,6 +48,7 @@ test('the model: dolphin pods and whales by its parameters (none unless asked)',
 });
 
 test('the pod swims on and keeps together, 1–3 m under, each dolphin weaving in its slot', () => {
+  seed(1); // (its random draws the same each run: src/sim/rng.js)
   const sim = sea({ podSize: 6 });
   const w = sim.world;
   const pod = w.marine.pods[0];

@@ -272,12 +272,11 @@ scenes still too slow to play smoothly:
 
 ## Verification
 
-- Tests that fail now and then (random draws or timing under a loaded machine; each passes on its
-  own): squad against squad (squadSides "two squads engage"), catacomb guards closing doors
-  (fixes), a squad's drawn patrol (patrolDraw), hand-to-hand moves (melee), and the vehicle cost
-  budget (vehiclePerf, a wall-clock ratio); the dolphins' pod keeping together (test/dolphins.test.js:
-  a dolphin can stray ~55 m from its pod). Seed their random draws and make the timing ones
-  measure work, not wall-clock time.
+- The tests that failed now and then are seeded (test/seed.js; TEST_SEED=n to try one over other
+  seeds) and vehiclePerf measures this thread's CPU time. Over other seeds two still fail at times,
+  for reasons of their own: the catacomb guards leave a door open one time in five (seed 2: no door
+  closed in two minutes), and the dolphins' pod has one dolphin 16 m off one seed in eight (seed 7).
+  Other tests that draw from Math.random unseeded may still flake.
 - Look at the recent features in a real browser: poses, sounds, film cameras, sailing, driving,
   the gate, the smithy, the seated drivers and the crash, the riot, the river patrols, the reef
   (its GPU frame time was not measured), the dolphins and the whale, the colossus and the spray,
@@ -315,16 +314,28 @@ scenes still too slow to play smoothly:
 
 - A general navigation mesh for walkers and vehicles.
 - A behaviour-tree editor and a debug view of AI decisions.
-- Asset browser, visual scripting, scene version history, full undo.
+- Asset browser, visual scripting. (Undo: the editor's and the Terrain mode's, whole-scene, 60
+  steps; the Story and the Rig's panels have none of their own.)
 
 ## Game layer
 
-- Save and load a game in progress.
-- Gamepad support.
-- Pause, settings and loading menus.
+- Saved games, what is left (PLAN3 phase BU): only the place you are in is saved (the other places
+  of a world you went through are built again as they started); a function an agent holds that
+  captures something (a "then" when he gets there, other than the squad's named ones) is lost (he
+  arrives and does nothing more); a jet you fly is not boarded again (you stand by it); a save is the
+  whole world's fields, gzipped (~1 MB for a small scene, more for a large one; written on the main
+  thread). The walk's on-screen state (the mask's cracks, messages) is not saved. In the browser
+  (headless, the machine at 100 % CPU) the snapshot took 0.3 s and its gzip 0.8 s (squadRange, 13 MB
+  raw, 0.5 MB saved), but IndexedDB was slow: a first read 33 s, a write 3 s (the slots' list is now
+  copied to localStorage); a load was not timed to its end and the Saves / Access tabs, the loading
+  screen and the profiler were not seen. Look at them in a browser on an idle machine.
+- Gamepad: no vibration; the frigate's helm and the train's cab read keys only (not analogue).
+- Localisation: English and Dutch for the game menu, saves, loading, subtitles and the profiler;
+  the editor's panels, the HUD's messages and the agents' lines are English only.
+- Subtitles show the radio, shouts and your replies; a talk's own lines are in the dialogue box.
+  The colour-blind palettes recolour the interface, not the world (the soldiers' sides, the heat
+  view).
 - Multiplayer.
-- Localisation and accessibility options.
-- The film recorder's download on the shared page (the page needs the downloads capability).
 
 ## Platforms
 

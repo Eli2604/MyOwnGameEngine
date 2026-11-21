@@ -143,6 +143,23 @@ const NAME = { UAV: 'the drone operator', CMD: 'the commander', MG: 'the gunner'
 const ROLE_NAME = { marksman: 'the marksman', grenadier: 'the grenadier', medic: 'the medic', radio: 'the radio operator', engineer: 'the engineer', rope: 'the rope man' };
 export const teamOf = (m) => (m.squad === 'UAV' ? 'U' : m.squad === 'CMD' || m.squad === 'R1' ? 'A' : 'B');
 
+/** The named things a man does when he gets where he was sent (SquadAI.thenDo). */
+const THEN = {
+  lookoutUp(sq, q) {
+    q.arrived = true;
+    sq.say(q, `${sq.unit}, ${NAME[q.squad]}, up top, watching the area`, 'intel');
+  },
+  gunnerUp(sq, m) {
+    m.arrived = true;
+    m.fireT = 0.6;
+    sq.say(m, m.lookout ? `${sq.unit}, gunner, up top, I have eyes on the whole area and your backs` : `${sq.unit}, gunner, on high ground, I have eyes on the area and your backs`, 'intel');
+  },
+  pickUpRifle(sq, q) {
+    if (q.goingFor) sq.face(q, q.goingFor, 1, 10);
+    sq.setAnim(q, 'pickup', 1.3 * skillOf(q).reload); // (an old hand is quicker about it)
+  },
+};
+
 export class SquadAI {
   constructor(host) {
     this.host = host;
@@ -863,6 +880,14 @@ export class SquadAI {
   busy(m) {
     return m.animUntil > this.time;
   }
+  /**
+   * What he does when he gets there (m.then): a function, or the name of one of THEN's (data, so a
+   * saved game keeps it: sim/snapshot.js writes no function that captures anything).
+   */
+  thenDo(then, m) {
+    if (typeof then === 'string') THEN[then]?.(this, m);
+    else then?.(m);
+  }
   follow(m, pts, mode, then) {
     while (pts.length > 1 && Math.hypot(pts[0][0] - m.p[0], pts[0][2] - m.p[2]) < 0.5) pts.shift();
     m.path = pts;
@@ -1078,7 +1103,7 @@ export class SquadAI {
         m.path = null;
         const then = m.then;
         m.then = null;
-        then?.(m);
+        this.thenDo(then, m);
       }
       return;
     }
@@ -1321,7 +1346,7 @@ export class SquadAI {
       m.path = null;
       const then = m.then;
       m.then = null;
-      then?.(m);
+      this.thenDo(then, m);
     }
   }
   /**
@@ -1402,10 +1427,7 @@ export class SquadAI {
     m.lookout = true;
     m.cover = best.slice();
     this.say(m, `${this.unit}, ${NAME[m.squad]}, going up top for a look`, 'none');
-    this.follow(m, this.route(m.p, best, m), 'run', (q) => {
-      q.arrived = true;
-      this.say(q, `${this.unit}, ${NAME[q.squad]}, up top, watching the area`, 'intel');
-    });
+    this.follow(m, this.route(m.p, best, m), 'run', 'lookoutUp');
   }
 
   assignBound() {
@@ -1450,11 +1472,7 @@ export class SquadAI {
           u.cover = hb.p.slice();
           u.highGround = true;
           u.lookout = hb.k < 0;
-          this.follow(u, this.route(u.p, hb.p, u), 'run', (m) => {
-            m.arrived = true;
-            m.fireT = 0.6;
-            this.say(m, m.lookout ? `${this.unit}, gunner, up top, I have eyes on the whole area and your backs` : `${this.unit}, gunner, on high ground, I have eyes on the area and your backs`, 'intel');
-          });
+          this.follow(u, this.route(u.p, hb.p, u), 'run', 'gunnerUp');
           continue;
         }
       }
@@ -2044,10 +2062,7 @@ export class SquadAI {
         if (r) {
           m.goingFor = r;
           const d = [r[0] - m.p[0], r[2] - m.p[2]], l = Math.hypot(...d) || 1;
-          this.follow(m, this.route(m.p, [r[0] - (d[0] / l) * 0.45, r[1], r[2] - (d[1] / l) * 0.45], m), 'run', (q) => {
-            this.face(q, r, 1, 10);
-            this.setAnim(q, 'pickup', 1.3 * skillOf(q).reload); // (an old hand is quicker about it)
-          });
+          this.follow(m, this.route(m.p, [r[0] - (d[0] / l) * 0.45, r[1], r[2] - (d[1] / l) * 0.45], m), 'run', 'pickUpRifle');
         }
       }
       if (m.path) continue;

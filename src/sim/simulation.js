@@ -1,3 +1,4 @@
+import { lap, PROF } from './profile.js';
 import { rainField } from './weatherZones.js';
 import { stepLaunchers } from './launchers.js';
 import { stepGunRests } from './gunRest.js';
@@ -275,6 +276,7 @@ export class Simulation {
     this.motionStep(dt, D);
     w.time += dt;
     this.stats.steps++;
+    if (PROF.on) PROF.steps++;
     return !stalled;
   }
 
@@ -283,6 +285,7 @@ export class Simulation {
     const w = this.world;
     this.thermoSteps = (this.thermoSteps ?? 0) + 1;
     this.thermoDt = dt; // (sim/activity.js: how often it looks at what sleeps)
+    lap('derived fields, air spaces'); // (the profiler: sim/profile.js)
     this.inThermo = true;
     // (the sources the air takes in are cleared once it has: what moving things added since
     // the last air step is in them)
@@ -306,8 +309,10 @@ export class Simulation {
       w.regionUrgent = false;
     }
 
+    lap('heaters, water');
     this.applyHeaters(dt);
     this.applyWater(dt, D);
+    lap('snow, ice, cups, power');
     // snow: falls when it is freezing, lies, settles, melts in a fire's heat, packs under feet
     // (snow falls in the world's cold, or in a zone's: sim/weatherZones.js)
     const zoneSnow = w.zoneDT && w.rainField && (this.weather.rain ?? 0) + (w.rainMax ?? 0) > 0 && w.zoneDT.some((d) => snowShare(this.weather.ambient + d) > 0);
@@ -325,12 +330,17 @@ export class Simulation {
     stepLightning(this, dt);
     stepVessels(this, dt);
     stepBatteries(this, dt); // lithium-ion packs: thermal runaway, cell to cell, venting (sim/batteries.js)
+    lap('activity (sleeping parts)');
     updateActivity(this, D); // which parts are doing anything at all (the rest sleeps)
+    lap('solids: heat, fire (pass A)');
     this.solidPassA(dt, D);
     this.fireAudio?.step(w, dt); // (only while something listens: sim/fireAudio.js)
+    lap('solids: pass B, vacuum');
     this.solidPassB(dt, D);
     stepVacuum(this, dt);
+    lap('air solver');
     this.airSolver.step(w, W, D, dt, this); // sim/air.js stepAir + blurRadiation, on the CPU or the GPU
+    lap('flames in the wind, webs, far radiation');
     stepFlameWind(this, dt); // candles and torches in the moving air: lean, flicker, blown out (sim/flameWind.js)
     stepWebs(this, dt, D); // spider webs: the air at them, dew, heat (sim/webs.js)
     stepGroundCover(this, dt); // mushrooms, grass tufts, flowers: wilt and burn in the heat (sim/groundCover.js)
@@ -341,6 +351,7 @@ export class Simulation {
     w.radSrc.fill(0);
     w.flameAcc.fill(0);
     this.inThermo = false;
+    lap(null);
     // jet flames from vents and fireballs count as heat release too, and the burning furniture
     // (sim/furniture.js: bodies, not voxels; what it put into the air since the last air step)
     let extra = this.stats.ventHrr + (w.furnitureStats?.hrr ?? 0);
@@ -355,12 +366,15 @@ export class Simulation {
     // before its step as it comes (the boats' models, the drivers, the pilots), the world steps once
     // for all of them at the end (endVehicleFrame), then each takes what it did
     beginVehicleFrame(w, dt);
+    lap('structure (collapse)');
     this.structure(dt);
+    lap('debris, rigid bodies, furniture');
     stepDebris(this, dt);
     this.rigid?.step(dt); // rigid bodies: debris chunks, knocked loose things, fragments (physics/simPhysics.js)
     if (w.furniture?.length) stepFurniture(this, dt); // the furniture as bodies: shoved, broken, burning, its seats (sim/furniture.js)
     stepStirrers(this, dt); // whirlpools and wind hoses: what floats and what is light goes with them
     if (w.rivers?.length || w.mills?.length) stepRivers(this, dt); // rivers, the waterfall, water mills (sim/river.js)
+    lap('projectiles, wounds, magic, climbers');
     stepProjectiles(this, dt);
     stepWounds(this, dt); // bleeding, drops of blood
     stepPhysiology(this, dt); // what the wounds do: blood, shock, pain, his limbs, self-aid (sim/physiology.js)
@@ -369,6 +383,7 @@ export class Simulation {
     if (this.world.climbRocks?.length) stepClimbers(this, dt); // the climbers of a scene (models/climber.js)
     // (gravity zones: the rigid bodies feel them too: sim/gravity.js)
     if (w.gravityZones && this.rigid?.physics) installGravity(this.rigid.physics, w);
+    lap('launchers, actors, alarms, windows, foliage');
     stepLaunchers(this, dt); // the rocket trucks' pods, naval launchers, tanks firing (sim/launchers.js)
     if (this.world.gunRests) stepGunRests(this, dt); // a range's firing points (sim/gunRest.js, PLAN3 BN)
     stepCatapults(this, dt); // catapults and their crews, the arm's swing, the bolts loosed (sim/catapult.js)
@@ -383,9 +398,11 @@ export class Simulation {
     if (w.sea) stepWaveSpray(this, dt); // the waves breaking on what stands in the sea: impacts, run-up, surges (sim/waveSpray.js)
     for (const m of this.world.enemies) if (m.tk) stepTelekinesis(m, dt);
     if (this.playerMage?.tk) stepTelekinesis(this.playerMage, dt);
+    lap('volcanoes, water, flood');
     if (w.volcanoes.length) stepVolcanoes(this, dt);
     stepWater(this, dt);
     stepFlood(this, dt);
+    lap('boats, ships, kraken');
     if (w.floats?.some((f) => f.patrol)) stepBoatPatrols(this, dt); // a boat on patrol: its helmsman takes it round its route (sim/boatPatrol.js)
     if (w.voyages || w.voyageSpecs || w.voyageSpots) stepVoyages(this, dt); // boats on voyages from harbour to harbour, their crews ashore (src/voyage/voyages.js)
     stepFloats(this, dt); // rowing boats afloat (Archimedes: sim/buoyancy.js), on the waves, taking water
@@ -394,16 +411,19 @@ export class Simulation {
     if (w.krakens?.length || !w._krakenScan) stepKrakens(this, dt); // the kraken: its body, its arms on a ship, the ships it sinks (sim/kraken.js)
     if (w.subs?.length || w.torpedoes?.length || !w._subScan) stepSubs(this, dt); // submarines: dived and surfaced, their torpedoes (src/sub/subWorld.js)
     stepShipyards(this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/ship/shipyard.js)
+    lap('gates, rail, city');
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.fountains || w.drawbridges) stepCastleCourt(this, dt); // the castle's fountain and drawbridge (sim/castleCourt.js)
     if (w.feasts) stepFeasts(this, dt); // the king's feast in the great hall, the jester's fire show (sim/feast.js)
     if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/rail/trains.js)
     if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/harbour/terminal.js)
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)
+    lap('cars, occupants');
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
     if (w.cars?.length) stepOccupants(this, dt); // getting in; a crash on the people in it (sim/occupants.js)
     if (w.enemies.some((e) => e.throwPair)) stepThrowPairs(this, dt); // sparring pairs (models/throwPair.js)
     if (w.enemies.some((e) => e.thrown)) stepThrownMen(this, dt); // men thrown hand-to-hand: through the air, off walls, down (sim/thrown.js)
+    lap('leaks, breach, smithies, inert gas');
     stepLeaks(this, dt);
     stepBreach(this, dt); // a hull breach: the sea pushes loose things in, the escaping air pulls them out
     stepSmithies(this, dt); // a smith at his forge (sim/smithy.js): the fire, the blade, the quench, the shop
@@ -435,6 +455,7 @@ export class Simulation {
       // (where each was: what he went through this step, after: sim/undergrowth.js)
       // (always: the water they wade through, sim/wading.js, needs it too)
       const plants = w.enemies.map((e) => e.p?.slice());
+    lap('guards AI (enemies)');
       this.ai.step(dt);
       if (w.enemies.some((e) => e.squad)) {
         // one squad AI per unit: the soldiers' fire teams and every guard team (ai/enemies.js enlist)
@@ -444,6 +465,7 @@ export class Simulation {
           if (e.squad && !this.squadMap.has(u)) this.squadMap.set(u, this.makeSquadAI(u));
         }
         this.squads = [...this.squadMap.values()];
+        lap('squads AI');
         for (const s of this.squads) s.step(dt);
         // the headcams to the command's board, its contacts back to the linked teams (ai/intel.js)
         stepIntel(w, this.squads);
@@ -451,19 +473,23 @@ export class Simulation {
       if (plants) this.menInPlants(plants, dt);
       this.ai.debrisHits();
     }
+    lap('dogs, animals, sea life, ropes');
     if (w.dogs?.length) stepDogs(this, dt); // working dogs: their senses, orders, tracking and hunting (sim/dogs.js)
     if (w.animals?.length) stepAnimals(this, dt); // cats, squirrels, rabbits: their days, their fears, a tiger's hunt (sim/animals.js)
     if (!w._forestScan || w.giantSpiders?.length || w.monkeys?.length || w.songbirds) stepForestLife(this, dt); // the forest's giant spider, its monkeys, its birdsong (sim/forestLife.js)
     if (w.seaSpawns?.length) stepSea(this, dt); // sharks, fish schools, octopuses, crabs, rays; kelp and seagrass laid out (sim/seaLife.js)
     // men on ropes and cables (ai/rope.js): rappelling, fast-roping (a helicopter's rope), on a zipline; the player's stand-in too
     if (w.ropes?.length || w.ropeRiders?.length) stepRopes(this, dt);
+    lap('dragons, phoenix, flights, helicopters');
     if (w.dragons.length) this.dragonAI.step(dt);
     if (w.phoenixes.length) this.phoenixAI.step(dt);
     if (w.flights?.length) stepWorldFlights(this, dt);
     // (and the battle's step: crews put in cars and boats, mounted guns, ordnance: even with no helicopter)
     if (w.helis?.length || w.cars?.some((c) => !c.manned && (c.params?.crewMen ?? 0) > 0) || w.ordnance?.length) this.heliAI.step(dt);
+    lap('vehicle physics');
     endVehicleFrame(w);
     if (w.gasPipes.length && this.stats.steps % 5 === 0) stepGasPipes(this);
+    lap(null);
     void D;
   }
 

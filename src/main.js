@@ -1,3 +1,4 @@
+import { saveFile } from './ui/saveFile.js';
 import GUI from 'lil-gui';
 import { MOUSE, Raycaster, Vector2, Vector3 } from 'three';
 import { AGENTS } from './sim/simulation.js';
@@ -30,7 +31,16 @@ import { PlacesOverlay, placeNear } from './render/places.js';
 import { PlaceScenery } from './render/scenery.js';
 import { Prebuild } from './sim/prebuild.js';
 import { Editor } from './editor/editor.js';
-import { load as loadSettings } from './ui/settings.js';
+import { load as loadSettings, canonical, PALETTES } from './ui/settings.js';
+import { seedRandom, setRandomState } from './sim/rng.js';
+import { saveSnapshot, restoreGraph, readMeta, gunzip } from './sim/snapshot.js';
+import { openSaveStore, slotLabel } from './ui/saveStore.js';
+import { t, setLang, getLang } from './ui/i18n.js';
+import { LoadingScreen } from './ui/loading.js';
+import { Subtitles } from './ui/subtitles.js';
+import { ProfilerView } from './ui/profiler.js';
+import { lap, frame as profFrame } from './sim/profile.js';
+import { bakePBR } from './render/pbr.js';
 import { InputLayer } from './ui/input.js';
 import { GameMenu } from './ui/gameMenu.js';
 import { StoryRunner } from './story/runner.js';
@@ -52,6 +62,10 @@ import { IntroPlayer } from './intro/introPlayer.js';
 installCustom();
 // (and the frigate crew's: src/ship/crewClips.js, the Rig's group 'Ship', whether or not a ship is drawn yet)
 installCrewClips();
+// Math.random seeded (sim/rng.js): a saved game keeps where it is, and plays on as it would have
+seedRandom((Math.random() * 2 ** 32) >>> 0);
+// the loading screen (ui/loading.js): over the page from the start (index.html) till the first scene is built and its materials baked
+const loading = new LoadingScreen();
 /** A riot to start once the city is loaded (src/city/riot.js): a story's action, or ?riot=size. */
 let pendingRiot = null;
 
@@ -444,6 +458,7 @@ function switchZone(pt) {
   const sp = back?.arrive ?? sim.spawn ?? { p: back?.p ?? [sim.world.size[0] / 2, 0, sim.world.size[2] / 2], yaw: 0 };
   walk.arrive(sp.p, sp.yaw ?? 0);
   walk.say(scene.zones[pt.to].name, 3);
+  autosave();
 }
 
 /**
@@ -872,11 +887,7 @@ function buildObjectsFolder() {
 const io = {
   exportJson: () => {
     const blob = new Blob([JSON.stringify({ ...scene, weather }, null, 2)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `${(scene.name ?? 'scene').replace(/\W+/g, '-').toLowerCase()}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    saveFile(blob, `${(scene.name ?? 'scene').replace(/\W+/g, '-').toLowerCase()}.json`).catch((e) => toast(e.message)); // (ui/saveFile.js: a shared page's downloads too)
   },
   importJson: () => {
     const input = document.createElement('input');
@@ -1209,7 +1220,10 @@ function frame(now) {
     requestAnimationFrame(frame);
     return;
   }
+  lap('input, story'); // (the profiler: sim/profile.js)
   input.poll(dt); // (the gamepad: ui/input.js)
+  // (the game held: its menu open while you walk, or a scene loading)
+  const held = (gameMenu.isOpen && walk.active) || loading.busy;
   // a story being played (story/runner.js): the world's events through its graph, its choices' actions
   if (editor.mode === 'play') story.frame(dt);
   // a riot waiting for its city (a story's action, ?riot=60): it breaks out once the city is there
@@ -1220,11 +1234,12 @@ function frame(now) {
   // (hyper-focus: the world at a quarter of its speed while you hold it: sim/focus.js)
   sim.focusScale = walk.active ? walk.focusWorld ?? 1 : 1;
   if (story.talk) sim.focusScale = 0.1; // (talking with an agent: the world all but held: story/dialogueBox.js)
-  if (walk.active) walk.update(dt);
+  lap('the walk (you)');
+  if (walk.active && !held) walk.update(dt);
   if (walk.active && (sim?.world?.shipyards?.length || sim?.world?.voyageChats?.length)) yardTalk.frame(sim, sim.ai?.player?.p, dt);
   view.markers.visible = state.markers && !walk.active && !view.cinema?.active; // no labels (nor in a movie) and patrol outlines in the walk-through
   if (torching && torchPoint) sim.holdTorch(torchPoint, state.torchPower, Math.max(sim.world.h, state.toolRadius * 0.5));
-  if (state.running && sim) {
+  if (state.running && sim && !held) {
     // the walk-through runs in real time
     const simDt = dt * (walk.active ? 1 : state.timeScale) * (sim.focusScale ?? 1);
     // the weather changing by itself (outdoors, when set to): gusts, the wind veering, showers
@@ -1260,13 +1275,20 @@ function frame(now) {
     if (sim.patches) sim.patches.reach = lod.bias;
     sim.patches?.update(view.cameraLocal(), 8);
   } else speed *= 0.9;
+  lap('places, proxies, trains, ships');
   if (scene.zones) updateProxies();
   if (walk.active && walk.onBody?.b?.rail && scene.zones) followTrain();
   if (walk.active && walk.onBody?.b?.ship && scene.zones) followShip();
   prebuild.pump();
   updatePlaces(dt);
+  lap('render (the view)');
   view.render(dt, sim);
+  lap('HUD, subtitles');
   updateHud(dt);
+  subtitles.update(dt, sim?.world);
+  lap(null);
+  profFrame(Math.min(1, dt));
+  profiler.update(dt);
   requestAnimationFrame(frame);
 }
 
@@ -1354,7 +1376,22 @@ const story = new StoryRunner({
   alarm: (a) => sim?.world.alarms?.length && raiseAlarm(sim.world, a),
   riot: (o) => (pendingRiot = { ...o }),
 });
+const subtitles = new Subtitles(); // (ui/subtitles.js: what is said, at the bottom of the screen)
+const profiler = new ProfilerView(); // (ui/profiler.js: F3, where a step's time goes)
 function applySettings(s) {
+  // language and accessibility (ui/i18n.js; style.css: the palette's colours, the interface's size)
+  const A = s.access;
+  if (A.lang !== getLang()) {
+    setLang(A.lang);
+    if (typeof gameMenu !== 'undefined') gameMenu.relabel();
+  }
+  subtitles.on = A.subtitles;
+  const R = document.documentElement.style;
+  R.setProperty('--ui-scale', String(A.uiScale));
+  R.setProperty('--sub-scale', String(A.subSize));
+  for (const p of PALETTES) document.body.classList.toggle('palette-' + p, A.palette === p);
+  document.body.classList.toggle('reduce-motion', !!A.reduceMotion);
+  walk.reduceMotion = !!A.reduceMotion;
   const G = s.graphics;
   const level = levelOf(G.quality); // (render/quality.js: 0 ultra .. 4 lowest; auto: null)
   view.quality.base = Math.min(window.devicePixelRatio || 1, 2) * G.renderScale;
@@ -1386,13 +1423,25 @@ const gameMenu = new GameMenu({
   chooseScene: (k) => {
     gameMenu.close();
     walk.exit();
-    pageMode(k) ? editor.setMode(pageMode(k)) : editor.open(cloneScene(SCENARIOS[k]), k);
+    if (pageMode(k)) {
+      editor.setMode(pageMode(k));
+      state.scenario = k;
+      return;
+    }
+    // (the loading screen while it is built: ui/loading.js)
+    loading
+      .run(t('load.scene', { name: SCENARIOS[k].name }), [
+        [t('load.world'), () => editor.open(cloneScene(SCENARIOS[k]), k), 4],
+        [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex), 1],
+      ])
+      .catch((e) => toast(String(e?.message ?? e)));
     state.scenario = k;
   },
   startWalk: () => startWalk(),
   leave: () => walk.exit(),
   devPanel: (on) => document.body.classList.toggle('devpanel', on),
   devPanelOn: () => document.body.classList.contains('devpanel'),
+  saves: null, // (below: the saved games)
 });
 const input = new InputLayer({ getSettings: () => settings, walk, menu: gameMenu });
 gameMenu.host.input = input;
@@ -1410,6 +1459,164 @@ function talkTo(p) {
   return true;
 }
 applySettings(settings);
+
+// ---------------------------------------------------------------------------
+// Saved games (PLAN3 phase BU): the world, you, the story as a snapshot (sim/snapshot.js) in the
+// browser's IndexedDB (ui/saveStore.js); F5 quick save, F9 quick load, the menu's slots. A save is
+// read back into the same scene built afresh (the same place, walking if you were), everything
+// written over in place; a car, a boat or a helicopter you were in boarded again.
+const saveStore = openSaveStore();
+/** What the snapshot leaves out: the view, the sound, the menus, the editor (none of it the game's state). */
+const opaqueSet = () => new Set([view, walk.view, walk.sound, walk.hooks, walk.menu, walk.flight, walk.el, gameMenu, input, dialogueBox, editor, prebuild, story.h, story.talk, subtitles, profiler, loading].filter(Boolean));
+/** The classes a loaded game may need that a scene just built may not have yet. */
+const SAVE_CLASSES = {};
+/** The game's state: the world (sim), you (the walk), the story's run, the clock and the weather's drift. */
+const gameRoot = () => ({ sim, walk: walk.active ? walk : null, story: { story: story.story, run: story.run, seen: story.seen }, state: { timeScale: state.timeScale, running: state.running }, drift });
+/** The vehicle you are in: its list and place in it (boarded again on loading). */
+function rideOf() {
+  const F = walk.active ? walk.flight : null;
+  const W = sim?.world;
+  if (!F || !W) return null;
+  if (F.c) return { kind: 'car', i: W.cars?.indexOf(F.c) ?? -1 };
+  if (F.f) return { kind: 'boat', i: W.floats?.indexOf(F.f) ?? -1 };
+  if (F.spec) return { kind: 'heli', i: W.helis?.indexOf(F.spec) ?? -1 };
+  return { kind: 'jet', i: -1 };
+}
+function reboard(ride) {
+  if (!ride || !walk.active || ride.i < 0) return;
+  const W = sim.world;
+  const v = ride.kind === 'car' ? W.cars?.[ride.i] : ride.kind === 'boat' ? W.floats?.[ride.i] : ride.kind === 'heli' ? W.helis?.[ride.i] : null;
+  if (!v) return;
+  // (your seat in it as it was saved: free, for you to take again)
+  for (const st of v.seats ?? [])
+    if (st.who?.player) {
+      st.who = null;
+      if (v.load) v.load = Math.max(0, v.load - 85);
+    }
+  if (ride.kind === 'car') walk.boardCar(v);
+  else if (ride.kind === 'boat') walk.boardBoat(v);
+  else if (ride.kind === 'heli') walk.boardHeli(v);
+}
+const sceneJSON = () => {
+  try {
+    return JSON.parse(JSON.stringify(scene));
+  } catch {
+    return null;
+  }
+};
+const saves = {
+  canSave: () => editor.mode === 'play' && !!sim && !intro && !loading.busy,
+  list: async () => (await saveStore).list(),
+  remove: async (id) => (await saveStore).remove(id),
+  async save(id) {
+    if (!saves.canSave()) throw new Error(t('save.cannot'));
+    const meta = {
+      v: 1,
+      scenario: state.scenario,
+      sceneName: scene.name ?? state.scenario,
+      zone: scene.zone ?? null,
+      placeName: scene.zones?.[scene.zone]?.name ?? null,
+      walking: walk.active,
+      ride: rideOf(),
+      time: sim.world.time,
+      savedAt: Date.now(),
+    };
+    const T = [performance.now()];
+    const bytes = await saveSnapshot(gameRoot(), { ...meta, scene: sceneJSON() }, { opaque: opaqueSet() });
+    T.push(performance.now());
+    await (await saveStore).put(id, { ...meta, size: bytes.length }, bytes);
+    T.push(performance.now());
+    saves.lastSave = { snapshotMs: Math.round(T[1] - T[0]), storeMs: Math.round(T[2] - T[1]), bytes: bytes.length }; // (what it took)
+    return meta;
+  },
+  async load(id) {
+    const rec = await (await saveStore).get(id);
+    if (!rec) throw new Error(t('save.none'));
+    let raw = null, meta = null;
+    await loading.run(t('load.title'), [
+      [t('load.snapshot'), async () => {
+        const b = rec.bytes instanceof Uint8Array ? rec.bytes : new Uint8Array(rec.bytes);
+        raw = b[0] === 0x1f && b[1] === 0x8b ? await gunzip(b) : b;
+        meta = readMeta(raw);
+      }],
+      [t('load.world'), () => {
+        gameMenu.close();
+        dialogueBox.isOpen && dialogueBox.back?.();
+        if (walk.active) walk.exit();
+        if (editor.mode !== 'play') editor.setMode('play');
+        const desc = meta.scene ?? cloneScene(SCENARIOS[meta.scenario]);
+        editor.open(desc, SCENARIOS[meta.scenario] ? meta.scenario : null);
+        if (meta.zone && scene.zones?.[meta.zone] && scene.zone !== meta.zone) activateZone(meta.zone);
+      }, 4],
+      [t('load.restore'), () => {
+        if (meta.walking) startWalk();
+        const root = gameRoot();
+        const r = restoreGraph(raw, root, { opaque: opaqueSet(), classes: SAVE_CLASSES });
+        if (r.unknownClasses.length) console.warn('saved game: classes not found, made plain:', r.unknownClasses);
+        if (meta.rng) setRandomState(meta.rng);
+        story.story = root.story.story;
+        story.run = root.story.run;
+        story.seen = root.story.seen;
+        story.world = sim.world;
+        Object.assign(state, root.state);
+        sim.world.geomVersion++;
+        sim.world.structureDirty = sim.world.listDirty = true;
+        syncWeather(false);
+        view.setWorld(sim.world, null, true, sim.markers);
+        view.applyWeather(sim.weather);
+        updateProxies(true);
+        reboard(meta.ride);
+        subtitles.world = null;
+      }, 2],
+      [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex)],
+    ]);
+    if (walk.active) {
+      walk.padEngaged = !!input.pad();
+      walk.say(t('save.loaded', { slot: slotLabel(id, t) }), 3);
+    } else toast(t('save.loaded', { slot: slotLabel(id, t) }));
+  },
+};
+gameMenu.host.saves = saves;
+const tell = (text) => (walk.active ? walk.say(text, 3) : toast(text));
+async function quickSave() {
+  try {
+    await saves.save('quick');
+    tell(t('save.saved', { slot: slotLabel('quick', t) }));
+  } catch (e) {
+    tell(t('save.failed', { why: e?.message ?? e }));
+  }
+}
+async function quickLoad() {
+  try {
+    await saves.load('quick');
+  } catch (e) {
+    tell(t('save.loadFailed', { why: e?.message ?? e }));
+  }
+}
+// an autosave as you arrive in another place (at most every two minutes)
+let lastAutosave = -Infinity;
+function autosave() {
+  if (!saves.canSave() || !walk.active || performance.now() - lastAutosave < 120000) return;
+  lastAutosave = performance.now();
+  setTimeout(() => saves.save('auto').catch((e) => console.warn('autosave failed', e)), 1500);
+}
+// F5 / F9 / F3 (ui/settings.js quickSave, quickLoad, profiler: their keys, or the canonical one the input layer sends)
+window.addEventListener('keydown', (e) => {
+  if (e.repeat || dialogueBox.isOpen || input.capture || loading.busy) return;
+  if (e.target?.closest?.('input, textarea, select, [contenteditable]')) return;
+  const is = (id) => settings.controls.keys[id]?.includes(e.code) || e.code === canonical(id);
+  if (is('quickSave')) {
+    e.preventDefault();
+    quickSave();
+  } else if (is('quickLoad')) {
+    e.preventDefault();
+    quickLoad();
+  } else if (is('profiler')) {
+    e.preventDefault();
+    profiler.toggle();
+  }
+});
+window.fireSaves = { saves, quickSave, quickLoad, profiler, loading, subtitles, gameRoot, opaqueSet };
 
 function startWalk() {
   inspected = -1;
@@ -1610,6 +1817,9 @@ if (scene.intro && !['edit', 'rig', 'camp', 'terrain', 'story'].includes(qs.get(
   if (qs.get('beat')) intro?.jump(qs.get('beat'), Number(qs.get('beatAt')) || 0);
 }
 requestAnimationFrame(frame);
+bakePBR(view.renderer, presetOf(view.quality.level).tex)
+  .catch(() => {})
+  .finally(() => loading.hide());
 
 /**
  * Whether the full figures are drawn yet (for a still or a check: until they are, the people are the

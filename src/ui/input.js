@@ -1,4 +1,5 @@
 import { ACTIONS, canonical, keyTable } from './settings.js';
+import { pastDeadZone } from './analog.js';
 
 /**
  * The input layer (PLAN3 Q) between the player's keys, mouse and gamepad and the game:
@@ -9,7 +10,11 @@ import { ACTIONS, canonical, keyTable } from './settings.js';
  *  - the gamepad (the Gamepad API, standard mapping), polled every frame: its buttons and the
  *    left stick press and release the canonical keys of the actions bound to them; the right
  *    stick looks round (as the mouse does); Start opens the game menu. While the menu is open the
- *    d-pad and the stick move between its controls, A presses one, B goes back.
+ *    d-pad and the stick move between its controls, A presses one, B goes back;
+ *  - analogue (settings controls.padDrive): a stick part way holds its actions' keys part way
+ *    (walk.keys, ui/analog.js: a slower walk, a little steering); in a vehicle (walk.flight: a
+ *    car, a boat, a helicopter, a jet, a bike) the right trigger is the throttle (W) and the left
+ *    the brake / reverse (S), each as far as it is pulled.
  */
 export class InputLayer {
   constructor({ getSettings, walk, menu }) {
@@ -110,10 +115,13 @@ export class InputLayer {
     const s = this.getSettings();
     const pressed = p.buttons.map((b) => !!b?.pressed || (b?.value ?? 0) > 0.5);
     const edge = (i) => pressed[i] && !this.padPrev[i];
+    const dz = s.controls.deadzone ?? 0.15;
     const ax = (i) => {
       const v = p.axes[i] ?? 0;
-      return Math.abs(v) < 0.15 ? 0 : v;
+      return Math.abs(v) < dz ? 0 : v;
     };
+    const analog = this.walk?.keys?.analog;
+    analog?.clear();
     // the menu: Start toggles it; open, the pad moves through it
     const menuB = s.controls.pad.menu ?? 9;
     if (edge(menuB)) {
@@ -138,16 +146,30 @@ export class InputLayer {
     } else if (this.walk?.active) {
       // in the game: the bound buttons and stick directions press their actions' keys
       let any = false;
+      const drive = s.controls.padDrive !== false;
+      const vehicle = drive && !!this.walk.flight;
+      const trig = (i) => pastDeadZone(p.buttons[i]?.value ?? (pressed[i] ? 1 : 0), 0.05);
+      if (vehicle && analog) {
+        // (the triggers: throttle and brake, as far as they are pulled)
+        const rt = trig(7), lt = trig(6);
+        if (rt > 0) analog.set('KeyW', Math.max(analog.get('KeyW') ?? 0, rt));
+        if (lt > 0) analog.set('KeyS', Math.max(analog.get('KeyS') ?? 0, lt));
+        any ||= rt > 0 || lt > 0;
+      }
       for (const a of ACTIONS) {
         const b = s.controls.pad[a.id];
         if (b == null || a.id === 'menu') continue;
         let on;
-        if (typeof b === 'number') on = pressed[b];
+        if (typeof b === 'number') on = pressed[b] && !(vehicle && (b === 6 || b === 7));
         else {
           const m = /^([LR])([XY])([+-])$/.exec(b);
           if (!m) continue;
           const v = ax((m[1] === 'L' ? 0 : 2) + (m[2] === 'X' ? 0 : 1));
           on = m[3] === '-' ? v < -0.45 : v > 0.45;
+          // (how far, for what drives, flies, sails and walks: ui/analog.js)
+          const lvl = (m[3] === '-' ? v < 0 : v > 0) ? pastDeadZone(v, dz) : 0;
+          const c = canonical(a.id);
+          if (drive && analog && c && lvl > 0) analog.set(c, Math.max(analog.get(c) ?? 0, lvl));
         }
         const was = !!this.padHeld.get(a.id);
         if (on !== was) {
@@ -194,5 +216,6 @@ export class InputLayer {
   releaseAll() {
     for (const [id, on] of this.padHeld) if (on) this.emit(canonical(id), false);
     this.padHeld.clear();
+    this.walk?.keys?.analog?.clear();
   }
 }

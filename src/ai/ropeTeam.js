@@ -578,7 +578,7 @@ function takeStairs(sq, m, W, goalReached, mode) {
   sq.follow(m, W.path.map((q) => q.slice()), mode, (q) => {
     q.arrived = true;
     sq.navAge = Infinity; // (a new level: the grid on it)
-    then?.(q);
+    sq.thenDo(then, q);
   });
 }
 
