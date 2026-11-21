@@ -263,6 +263,68 @@ lowest neighbour's top so no gap shows at a step. Objects on it stand on its sur
 **mud** (wet soil: heavy, ~2.2 kJ/(kg·K), it holds water) and **tephra** (volcanic ash and
 cinders: porous basalt, ~1.1 t/m³, insulating, it melts as basalt does).
 
+### The forest floor: ground cover and webs in the trees
+
+Any vegetation setting (an area's of a terrain, a `vegetation` patch, the Terrain mode's 🌲 Plant
+brush; models/vegetation.js) can also put down **ground cover** and **webs**, each by its own
+density, in any mix:
+
+| Field | What |
+|---|---|
+| `mushrooms` | clusters a m² (where they suit, below); `mushroomKind` `mixed` (each where it grows) or one of fly agaric, porcini, chanterelle, honey fungus, fairy-ring champignon, bracket |
+| `grassTufts` | tufts a m²: tussocks (some blades dead and straw), seed heads (nodding panicles on culms), sedge (broad arching blades, a brown spike), blue fescue |
+| `flowers` with `flowerColor: 'wildflowers'` | daisies, poppies, cornflowers, buttercups, bluebells, clover, foxgloves (the other colours are the old flower bed) |
+| `deadWood` | fallen logs and stumps a 100 m² (model `deadWood`, editor group *Nature*: dry, rotting wood, mossy by its `decay`; it burns) |
+| `webs` | spider webs a 100 m², hung in the setting's trees and shrubs |
+| `ecology` | 0..1: how strictly each keeps to where it grows (0: wherever its candidate fell) |
+
+The scatter makes one hidden `groundCover` object of candidates (x, z, kind of plant, seed) and
+fairy rings; once the scene is built (models/voxelizer.js buildScene → `placeGroundCover`,
+sim/groundCover.js) each is kept by its **ecology**:
+
+- **Shade**: per ground column, how much crown is over it (its leaf and needle voxels, blurred over
+  ~1.5 m: 1 − e^(−metres of crown / 1.2)), and how much of it is a conifer's.
+- **Mushrooms** keep to the damp shade (kept with 0.12 + 1.15 × shade), to the dead wood and its
+  edge: on a log or stump honey fungus in clusters or brackets on its side (the side where the
+  ground falls away), beside it honey fungus or chanterelles; under conifers fly agaric and porcini,
+  under broadleaves chanterelles and porcini; out in the open the champignon, and the fairy rings
+  (one in ~150 m², 0.8–2.4 m across, a mushroom every ~22 cm with gaps) only where it is open. Each
+  kept candidate is a cluster (fly agaric 1–3, porcini 1–2, chanterelle 2–5, honey 4–9), a quarter
+  of them young buttons.
+- **Flowers** keep to the sun ((1 − shade)^2.2), bluebells and foxgloves to the half-shade at a
+  wood's edge; they grow in drifts of one to three.
+- **Grass** thins in the shade (1.05 − 1.1 × shade), sedge where it is shadier, tussocks and seed
+  heads in the open.
+- Not on rock, sand, water or a tree; all stand on the ground column's top.
+
+`world.mushrooms`, `world.grassTufts` ([{ p, k, s, yaw, wilt, gone }]) and `world.flowers` (with a
+kind `k`). Each heat step (a quarter of them in turn) what stands in air over 55 °C wilts (`wilt`
+0..1: it droops and browns), over 200 °C it burns (`gone`); the flowers of a colour too.
+
+**Drawn** (render/groundCover.js, the meshes in render/groundCoverMeshes.js): each kind one
+instanced mesh of a small detailed model at its real size, its colours in its vertices (the fly
+agaric's red cap flecked with white warts, white gills, its ring and bulb; the porcini's brown bun
+and netted stem; the chanterelle's wavy apricot funnel; the bracket's bands), so a forest floor is
+at most 17 draw calls (only the kinds near). Culled by distance: 8 m cells, refilled when the
+camera has moved 1.5 m (mushrooms to 30 m, grass 40 m, flowers 45 m, the last 15 % shrinking
+away); grass and flowers move in the trees' wind.
+
+**Webs in the trees** (`placeForestWebs`): an orb web (a cobweb tangle sometimes near the ground)
+by a branch, a trunk or a shrub's stems of a tree in the setting's box, its hub 0.15–2.9 m over the
+tree's foot (where you walk into it), its plane upright through the branch it hangs from. It is
+anchored on the branches as they are drawn (the trees' skeletons, not their voxels), the ground,
+a log or a stone: rays in its plane, as sim/webs.js does on voxels, three anchors or more round
+it; its hub clear of every branch, none on top of another. A garden spider sits at the hub of four
+in ten. Otherwise these are the webs of [Spider webs](fire-and-air.md): they sway in the air, bead
+with dew, burn in hot gas and tear when someone walks through them (sim/undergrowth.js
+brushThrough, for the player and every walker). `bigWeb({ p, n, radius })` (sim/groundCover.js)
+makes a web of any size (a giant spider's) for `world.webs`.
+
+In the Fantasy world: the forest in the fog valley has a fallen pine and a stump, mushrooms in the
+needles and on the dead wood, grass tufts and webs in the pines' dead lower branches, beaded in the
+fog; the great forest's bands have dead wood, mushrooms, grass tufts and webs (wildflowers in the
+broadleaf woods' clearings, grass up on the alpine meadow).
+
 ### Objects of objects
 
 Any object can hold objects (`models/composite.js`): its `children`, each placed in its frame

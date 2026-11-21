@@ -1,5 +1,5 @@
 /**
- * Dead wood on a forest floor (PLAN3 Y): a fallen log, half sunk in the litter, or a broken-off
+ * Dead wood on a forest floor (PLAN3 BN): a fallen log, half sunk in the litter, or a broken-off
  * stump, of dry, rotting wood (it catches easily and burns), mossy the more it has decayed.
  * Scattered under the trees by the vegetation (models/vegetation.js `deadWood`) or put by hand;
  * the ground cover (sim/groundCover.js) grows mushrooms on it and by it: honey fungus in clusters

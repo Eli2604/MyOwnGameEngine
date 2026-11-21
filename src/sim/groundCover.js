@@ -3,7 +3,7 @@ import { F_LIQUID } from './world.js';
 import { webBasis } from './webs.js';
 
 /**
- * The ground cover (PLAN3 Y): mushrooms, grass tufts and wildflowers placed by their ecology, and
+ * The ground cover (PLAN3 BN): mushrooms, grass tufts and wildflowers placed by their ecology, and
  * the spider webs hung in a wood's trees, once a scene is built (models/voxelizer.js buildScene,
  * from the groundCover objects of models/vegetation.js). Nothing of it is voxels: they are drawn
  * (render/groundCover.js, render/flowers.js, render/webs.js); here they only wilt and burn.
@@ -367,7 +367,7 @@ export function placeForestWebs(w, rec, trees = treeOwners(w)) {
   };
   for (let tries = 0; made < want && tries < want * 40; tries++) {
     const t = T[Math.floor(r() * T.length)];
-    const base = t.segs[0].a[1];
+    const base = (t._foot ??= Math.min(...t.segs.map((q) => Math.min(q.a[1], q.b[1]))));
     // a segment of it low enough
     const low = t.segs.filter((s) => Math.min(s.a[1], s.b[1]) - base < 2.6);
     if (!low.length) continue;

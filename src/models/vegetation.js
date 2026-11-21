@@ -30,7 +30,7 @@ export const VEG_PARAMS = {
   shrubKind: { value: 'shrub', options: ['shrub', 'juniper', 'dwarfPine', 'treeFern'], label: 'Shrub kind' },
   flowers: { value: 0, min: 0, max: 40, step: 0.5, label: 'Flowers per m²' },
   flowerColor: { value: 'mixed', options: ['mixed', 'red', 'yellow', 'white', 'blue', 'purple', 'alpine', 'wildflowers'], label: 'Flowers (a colour, or wildflowers: daisies, poppies, cornflowers… in the sun)' },
-  // the ground cover (PLAN3 Y): mushrooms, grass of several kinds, wildflowers, placed by their
+  // the ground cover (PLAN3 BN): mushrooms, grass of several kinds, wildflowers, placed by their
   // ecology once the scene is built (sim/groundCover.js): mushrooms in damp shade under the crowns,
   // on and by dead wood, in the leaf litter (and in fairy rings out in the open); flowers in the
   // sun of clearings and meadows; grass on open ground, thinning in the shade

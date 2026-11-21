@@ -230,8 +230,16 @@ of the forest, a gravel path winding up to it from the forest's east edge; its o
   third of its radius.
 - Dew beads on it in damp air (fog, rain, near the dew point, a dewy morning) and dries in warm
   dry air. It weighs the web down and makes it swing slower.
-- It is gone in hot gas (over 120 °C) and tears when you walk through it.
-- It is drawn only close up: the threads above ~35 px on the screen, the drops above ~110 px.
+- It is gone in hot gas (over 120 °C) and tears when you or anyone walks through it (sim/undergrowth.js).
+- It is drawn only close up: it fades in between 15 and 10 m (further for a bigger one, × radius /
+  0.35), the nearest 48. The threads are ribbons ~1.5 px wide on the screen, their edges smoothed in
+  the shader, translucent and silky (a fibre's highlight where a thread lies across the half-way
+  vector to the sun, a glow looking into the light through it); the dew beads are glassy spheres
+  with a twinkling glint each (brightest backlit: a dewy morning's sparkle); a spider at the hub of
+  some. All the webs in reach are one batch: 4 draw calls at most, rebuilt only when the set in
+  reach (or the dew on one) changes, each web's sway a uniform.
+- Woods hang their own in their trees (models/vegetation.js `webs`: see
+  [The forest floor](world-and-places.md#the-forest-floor-ground-cover-and-webs-in-the-trees)).
 
 ### Tear gas and smoke grenades (sim/gas.js)
 

@@ -1,5 +1,5 @@
 /**
- * The ground cover of a vegetation setting (PLAN3 Y): mushrooms, grass tufts and wildflowers, and
+ * The ground cover of a vegetation setting (PLAN3 BN): mushrooms, grass tufts and wildflowers, and
  * the spider webs in its trees. Made by the vegetation (models/vegetation.js): params.points
  * [x, z, type (0 mushroom, 1 grass, 2 wildflower), seed] are where each might grow, params.rings
  * [x, z, radius, seed] fairy rings, params.webCount how many webs to hang in the trees of

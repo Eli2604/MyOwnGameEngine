@@ -3,7 +3,7 @@ import { MUSHROOM_KINDS, GRASS_KINDS, FLOWER_KINDS } from '../sim/groundCover.js
 import { MUSHROOM_MESHES, GRASS_MESHES, FLOWER_MESHES, FLOWER_REF_H } from './groundCoverMeshes.js';
 
 /**
- * The ground cover drawn (PLAN3 Y; sim/groundCover.js places it): mushrooms, grass tufts and
+ * The ground cover drawn (PLAN3 BN; sim/groundCover.js places it): mushrooms, grass tufts and
  * wildflowers, each kind one instanced mesh (render/groundCoverMeshes.js), so a forest's floor is
  * at most 17 draw calls however much grows on it (only the kinds that are near).
  *

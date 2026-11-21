@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 /**
- * The ground cover's meshes (PLAN3 Y; render/groundCover.js draws them, instanced): each a small
+ * The ground cover's meshes (PLAN3 BN; render/groundCover.js draws them, instanced): each a small
  * detailed model at its real size (m), its colours in its vertices, its origin at its foot.
  *
  *  Mushrooms: fly agaric (a red cap flecked with white warts, white gills, a ring on its stem, a
