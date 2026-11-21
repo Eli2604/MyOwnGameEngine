@@ -150,7 +150,7 @@ export function startRiot(sim, o = {}) {
   // the people out of doors near it go in; the shops near it close
   alarm(city, 'riot', riot.centre, { r: 70, noCall: true, why: 'riot' });
   riot.shops = shopsNear(city, X, sP, 90);
-  for (const sh of riot.shops) if (hyp(sh.door[0] - c[0], sh.door[1] - c[1]) < 50 && sh.unit) sh.unit.shut = t;
+  for (const sh of riot.shops) if (hyp(sh.door[0] - c[0], sh.door[1] - c[1]) < 50 && sh.unit) shutShop(city, sh, t);
   // a shopkeeper at the door of the nearest shop to the crowd (who would rather it stood)
   const keep = riot.shops.slice().sort((a2, b2) => hyp(a2.door[0] - c[0], a2.door[1] - c[1]) - hyp(b2.door[0] - c[0], b2.door[1] - c[1]))[0];
   if (keep) {
@@ -165,6 +165,35 @@ export function startRiot(sim, o = {}) {
 }
 
 /** The shops along the axis near s: { bi, unit, door: [x, z], n (out of its door), smashed, looted }. */
+/**
+ * The shops' roller shutters (`unit.shut`): a shop that closes for a riot lets its shutter down over
+ * its front (SHUTTER.width across its door, SHUTTER.height high, coming down in SHUTTER.down s of
+ * the clock); forced up by the rioters who smash it (bent, half open); up again SHUTTER.reopen s
+ * after the riot is over. city.shutters (drawn by render/cityLife.js): { shop, door, n, t, up, forced }.
+ */
+export const SHUTTER = { width: 7, height: 3.2, down: 8, reopen: 1800 };
+export function shutShop(city, sh, t, riot = sh.riot ?? null) {
+  if (sh.unit) sh.unit.shut = t;
+  const list = (city.shutters ??= []);
+  if (list.some((q) => q.shop === sh && q.up == null)) return;
+  list.push({ shop: sh, riot: riot ?? city.riots?.at(-1) ?? null, door: sh.door.slice(), n: sh.n.slice(), t, up: null, forced: null });
+}
+/** How far down a shutter is at clock t (0 up … 1 down; forced: half). */
+export function shutterDown(q, t) {
+  const d = Math.max(0, Math.min(1, (t - q.t) / SHUTTER.down));
+  const u = q.up == null ? 0 : Math.max(0, Math.min(1, (t - q.up) / SHUTTER.down));
+  return Math.min(d, 1 - u) * (q.forced != null ? 0.5 : 1);
+}
+/** The shutters all the way up again: off the list, the shops open. */
+function shuttersUp(city, t) {
+  if (!city.shutters?.length) return;
+  city.shutters = city.shutters.filter((q) => {
+    if (q.up == null || t < q.up + SHUTTER.down) return true;
+    if (q.shop.unit) q.shop.unit.shut = null;
+    return false;
+  });
+}
+
 function shopsNear(city, X, s, r) {
   const out = [];
   const seen = new Set();
@@ -196,6 +225,7 @@ function logR(city, riot, s) {
 /* ------------------------------------------------------------------ the step */
 
 export function stepRiots(city, sim, dtc, dt) {
+  if (city.shutters?.length) shuttersUp(city, city.t);
   if (!city.riots?.length || !(dtc > 0)) return;
   // (in chunks of at most half a second of the clock)
   const n = Math.max(1, Math.ceil(dtc / 0.5));
@@ -211,6 +241,7 @@ function stepRiot(city, sim, riot, dt) {
   const t = city.t, X = riot.X, R = riot.R, S = city.S;
   riot.t = t;
   listen(city, sim, riot);
+  landHits(city, sim, riot);
   const act0 = active(riot);
   // the crowd's front (towards the police, or the way it goes)
   const side = riot.line ? riot.line.side : riot.dir;
@@ -268,6 +299,8 @@ function stepRiot(city, sim, riot, dt) {
     riot.endT = t;
     for (const a of riot.crowd) if (a.state !== 'arrested' && a.state !== 'gone' && a.state !== 'fleeing') goAway(riot, a, 'walk');
     pushEvent(city, { type: 'riotDispersed', pos: riot.centre.slice(), riot: riot.id, arrests: riot.arrests, looted: riot.looted.length, name: `the riot over: ${riot.arrests} arrested` });
+    // the shutters up again half an hour on (the shops open again)
+    for (const S2 of city.shutters ?? []) if (S2.riot === riot && S2.up == null) S2.up = t + SHUTTER.reopen;
     logR(city, riot, `dispersed (${riot.arrests} arrests)`);
   }
   if (riot.phase === 'dispersed' && !riot.crowd.length && !riot.police.some((a) => !a.inCar) && t - riot.endT > 30) {
@@ -445,6 +478,9 @@ function stepRioter(city, sim, riot, a, dt) {
 
 function throwAt(city, sim, riot, a) {
   const R = riot.R, t = city.t;
+  // you, with the police (their side: the story's flag, or in their riot gear) and in his reach: a stone at you now and then
+  const me = playerIn(city, sim);
+  if (me && (riot.player.police || me.riotGear) && !riot.player.joined && hyp(me.p[0] - a.p[0], me.p[2] - a.p[2]) < 28 && R() < 0.3) return stoneAtPlayer(city, sim, riot, a, me);
   const targets = riot.police.filter((o) => !o.inCar && !o.dead && o.task === 'line');
   if (!targets.length) return;
   const o = targets[Math.floor(R() * targets.length)];
@@ -474,6 +510,71 @@ function throwAt(city, sim, riot, a) {
     }
   }
   if (fire) burn(city, sim, [o.p[0] + (R() - 0.5) * 3, o.p[1] + 0.2, o.p[2] - riot.line.side * 2], 2.5e5, 25, 0.8, 'a petrol bomb', false);
+}
+
+/** You in the city's street (its frame), or null. */
+function playerIn(city, sim) {
+  const pl = sim?.ai?.player;
+  if (!pl?.p || city.view) return null;
+  return pl;
+}
+/**
+ * A stone (or a bottle) thrown at you: it flies (a stone of the world's, sim.throwStone) and, half
+ * the time, finds you when it lands (world.playerHits, weapon 'stone' or 'bottle': walk/walk.js
+ * takeHits, where your riot shield and helmet take it).
+ */
+function stoneAtPlayer(city, sim, riot, a, me) {
+  const R = riot.R, t = city.t;
+  face(a, me.p[0], me.p[2]);
+  act(a, 'throwGrenade', t, 1.0);
+  riot.thrown = (riot.thrown ?? 0) + 1;
+  const from = agentPos(city, [a.p[0], a.p[1] + 1.8, a.p[2]]);
+  const dx = me.p[0] - from[0], dz = me.p[2] - from[2];
+  const tf = Math.max(0.4, hyp(dx, dz) / 14);
+  if (sim?.throwStone && sim.world?.projectiles) sim.throwStone(from, [dx / tf, (me.p[1] + 1.4 - from[1]) / tf + 4.9 * tf, dz / tf], 'rioter');
+  if (R() < 0.5) (riot.pendingHits ??= []).push({ t: t + tf, hit: { zone: R() < 0.35 ? 'head' : R() < 0.75 ? 'torso' : 'legs', from, weapon: R() < 0.3 ? 'bottle' : 'stone' } });
+  riot.atPlayer = (riot.atPlayer ?? 0) + 1;
+}
+/** The stones thrown at you that land now: on you. */
+function landHits(city, sim, riot) {
+  const P = riot.pendingHits;
+  if (!P?.length) return;
+  const w = sim?.world;
+  riot.pendingHits = P.filter((q) => {
+    if (city.t < q.t) return true;
+    if (w) (w.playerHits ??= []).push({ ...q.hit, time: w.time ?? 0 });
+    return false;
+  });
+}
+
+/**
+ * Riot gear for you (a shield and a helmet, the riot police's: operator/rig.js riotPolice): from
+ * the back of a riot police van standing in the street, or at the police station's door; within
+ * 5 m of it (walk/walk.js: E). The van (or the station), or null.
+ */
+export function riotKitNear(sim, p) {
+  const city = sim?.world?.city;
+  if (!city || city.view) return null;
+  for (const riot of city.riots ?? [])
+    for (const u of riot.vans ?? []) {
+      const c = u.car;
+      if (c && c.state !== 'drive' && hyp(c.x - p[0], c.z - p[2]) < 5) return { kind: 'van', car: c };
+    }
+  const st = city.police?.station;
+  if (st && hyp(st.door[0] - p[0], st.door[1] - p[2]) < 5) return { kind: 'station' };
+  return null;
+}
+/** What riot gear does to a blow on you (walk/walk.js): the shield takes what comes at it from the front, the helmet a blow to the head. */
+export function riotGearHit(gear, hit, me) {
+  if (!gear) return { mult: 1, on: null };
+  const blunt = hit.weapon === 'stone' || hit.weapon === 'bottle' || hit.weapon === 'fist' || hit.weapon === 'fragment';
+  if (gear.shield && hit.from && hit.zone !== 'legs' && me?.dir) {
+    const dx = hit.from[0] - me.p[0], dz = hit.from[2] - me.p[2], d = hyp(dx, dz) || 1;
+    // (held before you: what comes from within 60° of where you face)
+    if ((dx * me.dir[0] + dz * me.dir[2]) / d > 0.5 && (blunt || hit.weapon === 'knife')) return { mult: 0, on: 'shield' };
+  }
+  if (gear.helmet && hit.zone === 'head' && blunt) return { mult: 0.25, on: 'helmet' };
+  return { mult: 1, on: null };
 }
 
 /* ------------------------------------------------------------------ vandalism */
@@ -508,6 +609,9 @@ function vandalise(city, sim, riot) {
   if (whole.length && roll < 0.7) {
     const sh = whole[Math.floor(R() * whole.length)];
     sh.smashed = true;
+    // (a shutter down over it forced up first: bent, half open)
+    const shu = city.shutters?.find((q) => q.shop === sh && q.up == null);
+    if (shu) shu.forced = t;
     if (sh.unit) sh.unit.smashed = t;
     riot.smashed.push(sh);
     const n = smashGlass(city, sim, sh);

@@ -84,6 +84,7 @@ import { stepWebs } from './webs.js';
 import { throwCanister, stepGasExposure } from './gas.js';
 import { stepPhysiology } from './physiology.js';
 import { farRadiation } from './farRadiation.js';
+import { stepTerminal } from '../harbour/terminal.js';
 
 const SIGMA = 5.670374e-8; // Stefan–Boltzmann
 const LV = 2.26e6; // latent heat of vaporisation of water, J/kg
@@ -383,6 +384,7 @@ export class Simulation {
     stepShipyards(this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/ship/shipyard.js)
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/rail/trains.js)
+    if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/harbour/terminal.js)
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)
     if (w.cars?.length) stepOccupants(this, dt); // getting in; a crash on the people in it (sim/occupants.js)

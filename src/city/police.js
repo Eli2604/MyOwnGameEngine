@@ -788,20 +788,23 @@ function doCarTheft(city, C) {
   C.t = t;
   c.stolen = C;
   C.at = [c.x, city.S.y, c.z];
-  // off with it to a bay across the city (he in it, out of sight), then on his way
+  // off with it to a bay across the city, he at its wheel (seen there: thiefAtWheel), then on his way from it on foot
   const far = [c.x + (P.rand() - 0.5) * 500, c.z + (P.rand() - 0.5) * 500];
   const q = freeSlot(city.S, far[0], far[1], 80);
-  const pl = holdResident(city, r, 'driving', 'carDrive');
-  pl.kind = 'in';
-  pl.bi = -1;
+  holdResident(city, r, 'driving', 'carDrive');
   if (q) {
     c.owner = null;
+    c.thief = r;
+    r.drivingCar = c;
     driveCar(city, c, q, {
       onArrive: () => {
-        if (r.ctl === 'driving') releaseResident(city, r);
+        if (c.thief === r) c.thief = null;
+        r.drivingCar = null;
+        if (r.ctl === 'driving') leaveAt(city, r, [c.x, city.S.y, c.z]);
       },
     });
     C.drivingCar = c;
+    thiefAtWheel(city, r);
   } else releaseResident(city, r);
   pushEvent(city, { type: 'carTheft', pos: C.at.slice(), car: c.id, suspect: r.name });
   logP(city, `${r.name} steals car ${c.id}`);
@@ -884,10 +887,37 @@ export function reportPlayer(city, kind, p, delay = 20) {
 
 /* ------------------------------------------------------------------ the step */
 
+/**
+ * A car thief at the wheel of the car he took: where it is, its heading, in its driver's seat;
+ * a person of the world near you while it is under the world's dynamics (the car's own drawing,
+ * he seated in it: src/city/traffic.js makes him its driver), out of sight in it further off (its
+ * instanced box).
+ */
+function thiefAtWheel(city, r) {
+  const c = r.drivingCar;
+  if (!c || r.ctl !== 'driving') return;
+  const pl = r.cur.place;
+  pl.p[0] = c.x;
+  pl.p[1] = city.S.y;
+  pl.p[2] = c.z;
+  pl.yaw = c.yaw + Math.PI / 2;
+  pl.anim = 'carDrive';
+  pl.kind = c.phys ? 'out' : 'in';
+  pl.bi = -1;
+}
+/** Out of the stolen car where he left it, and on his way (to what his day has him doing now). */
+function leaveAt(city, r, p) {
+  releaseResident(city, r);
+  r.trip = null;
+  r.cur = { kind: 'loiter', place: { kind: 'out', p: p.slice(), yaw: r.yaw, anim: 'idle' }, from: city.t, to: city.t };
+  r.log.push(`${clockText(city.t)} out of the stolen car`);
+}
+
 export function stepPolice(city, sim, dtc, dt) {
   const P = city.police;
   if (!P) return;
   const t = city.t;
+  for (const c of city.cars) if (c.thief) thiefAtWheel(city, c.thief);
   city.sirenN = 0;
   for (const c of city.cars) if (c.siren) city.sirenN++;
   if (!(dtc > 0)) return;

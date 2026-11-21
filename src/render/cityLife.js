@@ -3,6 +3,7 @@ import { buildCarMesh } from '../rig/vehicleMeshes.js';
 import { lightOf } from '../city/streets.js';
 import { posNow } from '../city/life.js';
 import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
+import { SHUTTER, shutterDown } from '../city/riot.js';
 
 /**
  * A city's life drawn (src/city/life.js, world.city): cheaply, as instances.
@@ -45,8 +46,15 @@ export class CityLifeRenderer {
     // the police cars' band (along each side)
     this.bands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1d4fb8, roughness: 0.5 }), 128);
     this.lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.35, 0.9, 0.35), new THREE.MeshBasicMaterial(), 512);
+    // the buses' stops (a post with its sign) and their passengers (heads at the windows)
+    this.stopPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6).translate(0, 1.3, 0), new THREE.MeshStandardMaterial({ color: 0x8a8d90, metalness: 0.6, roughness: 0.4 }), 64);
+    this.stopSigns = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.5, 0.04), new THREE.MeshStandardMaterial({ color: 0xd8a21a, roughness: 0.5 }), 64);
+    this.heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshStandardMaterial({ color: 0x8a6a55, roughness: 0.8 }), 512);
+    // the shops' roller shutters (src/city/riot.js city.shutters): the slatted curtain, its box over the front
+    this.shutters = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, 0), new THREE.MeshStandardMaterial({ map: slatTexture(), color: 0xb8bcc0, metalness: 0.6, roughness: 0.45 }), 128);
+    this.shutterBoxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x8a8e92, metalness: 0.6, roughness: 0.4 }), 128);
     this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 3, 6).translate(0, 1.5, 0), new THREE.MeshStandardMaterial({ color: 0x2a2c2e }), 512);
-    for (const m of [this.carLow, this.carTop, this.beacons, this.bands, this.lamps, this.poles]) {
+    for (const m of [this.carLow, this.carTop, this.beacons, this.bands, this.lamps, this.poles, this.stopPosts, this.stopSigns, this.heads, this.shutters, this.shutterBoxes]) {
       m.count = 0;
       m.castShadow = m !== this.lamps && m !== this.beacons;
       m.frustumCulled = false;
@@ -154,7 +162,52 @@ export class CityLifeRenderer {
     this.carLow.count = this.carTop.count = c0;
     this.beacons.count = b;
     this.bands.count = bn;
-    for (const m of [this.carLow, this.carTop, this.beacons, this.bands]) {
+    // the passengers in the buses: their heads at the windows, in seats along each side
+    let hn = 0;
+    for (const c of city.cars) {
+      const n = c.riders?.size ?? 0;
+      if (!n || c.phys) continue;
+      const [L, W, H] = KIND.bus;
+      const fx = Math.cos(c.yaw), fz = -Math.sin(c.yaw), sx = Math.sin(c.yaw), sz = Math.cos(c.yaw);
+      for (let k = 0; k < Math.min(n, 36) && hn < 512; k++) {
+        const along = -L / 2 + 2 + Math.floor(k / 2) * 0.55, side = (k % 2 ? 1 : -1) * W * 0.28;
+        this.put(this.heads, hn++, c.x + fx * along + sx * side, y0 + 0.25 + H - 1.05, c.z + fz * along + sz * side, 0, 1, 1, 1);
+      }
+    }
+    this.heads.count = hn;
+    // the shutters: let down over the shop fronts (forced: half up, bent out at the foot)
+    let sn2 = 0;
+    for (const q of city.shutters ?? []) {
+      if (sn2 >= 128) break;
+      const dn = shutterDown(q, t);
+      const yaw = Math.atan2(q.n[0], q.n[1]);
+      const x = q.door[0] + q.n[0] * 0.18, z = q.door[1] + q.n[1] * 0.18, top = y0 + SHUTTER.height;
+      this.put(this.shutterBoxes, sn2, x + q.n[0] * 0.1, top + 0.2, z + q.n[1] * 0.1, yaw, SHUTTER.width + 0.3, 0.42, 0.42);
+      if (dn > 0.01) {
+        this._q.setFromEuler(this._e.set(q.forced != null ? -0.35 : 0, yaw, 0, 'YXZ'));
+        this._m.compose(this._p.set(x, top, z), this._q, this._s.set(SHUTTER.width, SHUTTER.height * dn, 0.05));
+        this.shutters.setMatrixAt(sn2, this._m);
+      } else this.put(this.shutters, sn2, x, top, z, yaw, 0, 0, 0);
+      sn2++;
+    }
+    this.shutters.count = this.shutterBoxes.count = sn2;
+    this.shutters.instanceMatrix.needsUpdate = this.shutterBoxes.instanceMatrix.needsUpdate = true;
+    // the stops (once: where they are does not change)
+    if (this.stopsOf !== city.busStops) {
+      this.stopsOf = city.busStops;
+      let sn = 0;
+      for (const st of city.busStops ?? []) {
+        if (sn >= 64) break;
+        const yaw = Math.atan2(st.x - st.foot.x, st.z - st.foot.z);
+        const px = st.foot.x + (st.x - st.foot.x) * 0.35, pz = st.foot.z + (st.z - st.foot.z) * 0.35;
+        this.put(this.stopPosts, sn, px, y0, pz, 0, 1, 1, 1);
+        this.put(this.stopSigns, sn, px, y0 + 2.45, pz, yaw + Math.PI / 2, 1, 1, 1);
+        sn++;
+      }
+      this.stopPosts.count = this.stopSigns.count = sn;
+      this.stopPosts.instanceMatrix.needsUpdate = this.stopSigns.instanceMatrix.needsUpdate = true;
+    }
+    for (const m of [this.carLow, this.carTop, this.beacons, this.bands, this.heads]) {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }
@@ -219,6 +272,26 @@ export class CityLifeRenderer {
     this.lamps.instanceMatrix.needsUpdate = true;
     if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
   }
+}
+
+/** A roller shutter's slats: light and dark bands across (its colour multiplied in). */
+function slatTexture() {
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas');
+  cv.width = 16;
+  cv.height = 128;
+  const g = cv.getContext('2d');
+  for (let y = 0; y < 128; y += 4) {
+    g.fillStyle = '#e8e8e8';
+    g.fillRect(0, y, 16, 3);
+    g.fillStyle = '#7a7a7a';
+    g.fillRect(0, y + 3, 16, 1);
+  }
+  const tx = new THREE.CanvasTexture(cv);
+  tx.colorSpace = THREE.SRGBColorSpace;
+  tx.wrapT = THREE.RepeatWrapping;
+  tx.repeat.set(1, 6);
+  return tx;
 }
 
 /** A police car's livery on the car's own mesh (rig/vehicleMeshes.js): a blue band along each side, a light bar on the roof. */

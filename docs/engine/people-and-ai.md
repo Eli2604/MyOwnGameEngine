@@ -757,8 +757,20 @@ in sim/simulation.js while `world.city` is there):
   streets a give-way (the stem waits for the through road and for a clear junction); a car does
   not drive into a junction it cannot leave. The inner lane to turn left, the outer to turn
   right. Kerb bays along the streets and the car parks' bays: out when the lane is clear behind,
-  in at the end of the way. Buses round a loop with stops (20 s); nobody rides them yet. Ambient
-  cars drive from bay to bay.
+  in at the end of the way. Buses round a loop with stops (20 s at each, every ~180 m; two lines
+  in the Port city's city, 822 and 548 m round). Ambient cars drive from bay to bay.
+- **By bus** (src/city/life.js `byBus`, `BUS`; traffic.js `busEta`, `busAtStop`): a resident
+  without a car to take who goes 140 m or more takes a bus when it gets him there sooner than his
+  feet would, his liking for it counted (the old more, the children too, everyone in the rain):
+  from the stop within 170 m of where he is to the one within 170 m of where he goes, on the same
+  line, the bus's real time to his stop counted as his wait. His trip's legs: the walk to the stop,
+  the bus, the walk from the stop. At the stop he stands about by its post (a little apart from
+  the others, facing the road; near you a person of the world); when his bus stands at the stop
+  with a seat free (60 aboard at most) he gets on and is aboard (where the bus is, out of sight:
+  its passengers' heads at its windows, render/cityLife.js), off when it stands at his stop, and
+  on with his trip. No bus in 25 min: he walks. Riders do not flee (on, away) and a trip given up
+  takes them off the bus. The stops drawn as a post with its sign. In the Port city's city ~40–50
+  rides in a weekday morning's two hours (test/cityLife.test.js).
 - **Crossings**: people step onto a lit crossing only in their walk phase (the cars across held;
   not in its last 5 s), onto a zebra when no car is within 3 s of it or in the junction; the cars
   turning across a crossing in use wait for them.
@@ -802,8 +814,12 @@ in sim/simulation.js while `world.city` is there):
 The city's police and its crime (src/city/police.js) and its riots (src/city/riot.js) go on in
 the city's step (src/city/life.js advanceCity), on its streets and in its traffic. Their people
 on foot who are not residents (the officers out of their cars, a riot's crowd, the riot police,
-a shopkeeper) are agents of src/city/crowd.js: they walk straight to their goals on the street
-level by the city's clock; the nearest to the player (within 70 m, at most 24) are people of the
+a shopkeeper) are agents of src/city/crowd.js: they walk to their goals on the street level by
+the city's clock, straight when nothing is in the way, else round it (`pathFor`: a building
+between him and the goal, its footprint on a grid of a metre a cell, a little wider, checked along
+the line, sends him along the pavements from the nearest point of one he can walk to straight,
+over the crossings, to the one by the goal, the corners cut where the line is clear; planned
+again when the goal moves 2 m; test/crowdPaths.test.js); the nearest to the player (within 70 m, at most 24) are people of the
 world (`world.enemies` records in their outfits: operator/rig.js `police`, `riotPolice` with its
 helmet, visor and shield, `rioter` with his hood and scarf), the rest are drawn as instances.
 
@@ -819,7 +835,10 @@ helmet, visor and shield, `rioter` with his hood and scarf), the rest are drawn 
   whose people are all out, by day, or all asleep, at night: he walks there, forces its door,
   the world's door opened and `forced` when it is there, takes a few things, the unit marked
   `burgled`: `burglary`), a **car stolen** (at night: a parked car driven off to a bay across the
-  city), a **robbery** or an **assault** (out to a busy pavement by a shop, someone passing
+  city, he at its wheel: near you the car is under the world's dynamics and he is its driver,
+  seated in it, a person of the world (traffic.js `setDriver`, a stolen car first among those the
+  dynamics take); further off he is in its instanced box; at the bay he gets out and goes on to
+  what his day has him doing, from there), a **robbery** or an **assault** (out to a busy pavement by a shop, someone passing
   within 6 m: the victim stands there shaken, the robber runs off along the pavements).
 - **Calls** (`policeCall`): a witness out of doors near it (at once), the victim (a minute on),
   the household coming home to the burgled flat, the owner finding the bay empty. In
@@ -854,8 +873,11 @@ helmet, visor and shield, `rioter` with his hood and scarf), the rest are drawn 
   that he walks to; its will (`morale`) against each one's boldness. Cheap at any size.
 - **Gathering** (a minute): they come in along the avenue from both ways (`riotStarted` at
   once). The residents out of doors within 70 m go in (home if it is within 150 m, else the
-  nearest shop; those within 25 m run), the shops within 50 m close (`unit.shut`: marked, not
-  drawn), a shopkeeper stands at the nearest one's door. After 45 s someone at a window calls it
+  nearest shop; those within 25 m run), the shops within 50 m close (`unit.shut`; riot.js
+  `shutShop`, `city.shutters`: a roller shutter 7 m across its front, 3.2 m high, comes down in 8 s
+  of the clock, its slats and its box over the front drawn by render/cityLife.js; a shop smashed
+  has its shutter forced: half up, bent out at the foot; up again half an hour after the riot is
+  over, the shop open), a shopkeeper stands at the nearest one's door. After 45 s someone at a window calls it
   in (`callPolice`, crime `riot`): the riot police are sent (two to four vans of four, by its size).
 - **Marching**: along the avenue at 0.7 m/s, chanting (a noise every 4 s), turning back at the
   end of its run, stopping short of the police; every ~15 s something: a shop window smashed
@@ -878,6 +900,16 @@ helmet, visor and shield, `rioter` with his hood and scarf), the rest are drawn 
   (close to the line, he is snatched too: `arrest`, suspect `player`), `helpedPolice` (a rioter
   he knocks down is arrested), `guardShop` (the shopkeeper's shop is not smashed or looted
   while he is by its door).
+- **Riot gear for you** (riot.js `riotKitNear`, `riotGearHit`; walk/walk.js): <kbd>E</kbd> within
+  5 m of a riot police van stopped in the street (or at the police station's door) takes a shield
+  and a helmet (E there again: back). In view: the shield's clear polycarbonate low on your left
+  with its POLICE band (knocked back when hit), the helmet's rim over your brow and its visor's
+  faint tint; from behind your shoulder (H) you wear the riot police's outfit. With the police
+  (the story's `helpedPolice`, or in their gear) and within 28 m of a bold rioter at the line, a
+  stone or a bottle comes at you now and then (a stone of the world's that flies; half of them land
+  on you: `world.playerHits`, weapon `stone` or `bottle`, a bruise or a cut: 0.3 and 0.4 of a round's
+  harm). The shield takes what comes from within 60° of where you face (stones, bottles, a fist,
+  a knife: no harm, its knock heard), the helmet a blunt blow to the head (a quarter of it).
 
 **The story** “Riots in the streets” (src/story/examples.js `riotStory`, in the Story mode's
 default library beside “The castle gate”): its first choice loads the city (`portCity`, place

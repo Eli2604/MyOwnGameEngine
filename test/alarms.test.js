@@ -147,3 +147,28 @@ test('gravity zones: weightless inside, the pull blended at the edge; loose piec
   assert.ok(inZ && inZ.p[1] > 2.6, `still rising (${inZ?.p[1]?.toFixed(2)} m)`);
   assert.ok(!out || out.p[1] < 1, 'the other came down');
 });
+
+test('an alarm whose guard teams rush: all the team’s men run to it (the careful one sends two)', () => {
+  const team = { type: 'enemy', params: { count: 4, patrol: 'wander' }, x: 6, z: 24 };
+  const runOf = (response) => {
+    const sim = yard([{ type: 'alarm', params: { trigger: 'button', side: 'red', duration: 30, response }, x: 20, z: 20, y: 'auto' }, team], 13);
+    sim.step(sim.dt);
+    const w = sim.world;
+    const men = w.enemies.filter((e) => !e.dead && e.unit);
+    if (!men.length) return null;
+    assert.ok(pressAlarm(sim, 0, 'you'));
+    sim.step(sim.dt);
+    const sq = sim.squadFor(men[0].unit);
+    return { sq, men, sim };
+  };
+  const careful = runOf('careful');
+  const rush = runOf('rush');
+  assert.ok(careful && rush, 'a guard team');
+  assert.ok(careful.sq.inv && !careful.sq.inv.urgent, 'careful: an investigation');
+  assert.ok(careful.sq.inv.men.length <= 2, `careful: ${careful.sq.inv.men.length} men sent`);
+  assert.ok(rush.sq.inv?.urgent, 'rush: urgent');
+  assert.equal(rush.sq.inv.men.length, rush.men.filter((m) => m.squad !== 'UAV').length, 'rush: every man');
+  // they run
+  for (let k = 0; k < 30; k++) rush.sim.step(rush.sim.dt);
+  assert.ok(rush.men.some((m) => m.anim === 'run' || (m.speed ?? 0) > 2.5), `running: ${rush.men.map((m) => m.anim + '/' + (m.speed ?? 0).toFixed(1) + '/' + m.squad).join(' ')}; careful ${careful.men.map((m) => m.anim).join(' ')}`);
+});

@@ -18,7 +18,8 @@ import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
  *  - a door near it opened,
  *  - a camera (a gate camera): what comes down the road in its field, reported before it is there;
  * it sounds (a siren or a bell: loud, heard far: emitSound) for its time; the guards of its side
- * are sent to where it was set off (a guard team: its commander sends men; a guard on his own goes),
+ * are sent to where it was set off (a guard team: its commander sends two men to look, or, the
+ * alarm's response 'rush', all his men run there and search round it; a guard on his own goes),
  * the lamps of its group come on. w.events: { type: 'alarm', what, by, pos }.
  */
 const SIREN_DB = 118, BELL_DB = 104;
@@ -69,7 +70,9 @@ function sendGuards(sim, A) {
     if (sq) {
       if (asked.has(sq)) continue;
       asked.add(sq);
-      if (!sq.threat && !sq.inv) sq.investigate?.(A.cause.slice(), A.trigger === 'camera' ? 'the gate camera' : 'the alarm');
+      // (careful: the commander sends two men to look; rush: the whole team runs there and searches round it)
+      const rush = A.response === 'rush';
+      if (!sq.threat && (!sq.inv || (rush && !sq.inv.urgent))) sq.investigate?.(A.cause.slice(), A.trigger === 'camera' ? 'the gate camera' : 'the alarm', { urgent: rush });
       continue;
     }
     if (['retreat', 'flee', 'engage'].includes(e.state)) continue;

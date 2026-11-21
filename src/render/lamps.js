@@ -4,11 +4,44 @@ import * as THREE from 'three';
  * Flood lights and alarms as seen (sim/alarms.js). The lamps: a head aimed along its beam,
  * glowing when on, a faint cone of light in the air (more in fog), and a small pool of real
  * spot lights given to the lit lamps nearest the eye (a fixed number, made once: a light added
- * or removed would recompile every lit shader; render/flashlights.js does the same). The alarms:
+ * or removed would recompile every lit shader; render/flashlights.js does the same). The lit
+ * lamps beyond that pool get a cheap stand-in for their light: a pool of light on what their beam
+ * falls on (where its axis meets the first solid voxel, found again every few seconds), a soft
+ * disc drawn additively in the lamp's colour, its size the cone's at that distance, fainter the
+ * further it falls; all of them one instanced draw (LAMPS.fakeMax). The alarms:
  * a red siren box with a beacon that turns and flashes while it sounds, a bell, or a gate camera
  * looking down its road.
  */
-export const LAMPS = { pool: 6, shadows: 2, intensity: 40, decay: 1.3 };
+export const LAMPS = { pool: 6, shadows: 2, intensity: 40, decay: 1.3, fakeMax: 256, fakeEvery: 3 };
+
+/** Where a lamp's beam falls: its axis marched through the world's voxels to the first solid (or its range). */
+export function beamFall(world, L) {
+  const h = world?.h ?? 0.25;
+  const step = Math.max(0.1, h * 0.5);
+  const R = L.range ?? 30;
+  const d = L.dir;
+  for (let s = step; s <= R; s += step) {
+    const x = L.p[0] + d[0] * s, y = L.p[1] + d[1] * s, z = L.p[2] + d[2] * s;
+    if (y < 0) return { p: [x, 0, z], s, hit: true };
+    const i = world?.voxelAt ? world.voxelAt(x, y, z) : -1;
+    if (i >= 0 && world.mat[i]) return { p: [x, Math.floor(y / h) * h + h, z], s, hit: true };
+  }
+  return { p: [L.p[0] + d[0] * R, L.p[1] + d[1] * R, L.p[2] + d[2] * R], s: R, hit: false };
+}
+/** A soft round pool of light (white in the middle, nothing at its rim). */
+function poolTexture() {
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  const g = cv.getContext('2d');
+  const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)');
+  gr.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+  gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(cv);
+}
 
 export class LampRenderer {
   constructor(parent) {
@@ -18,6 +51,21 @@ export class LampRenderer {
     this.lights = [];
     this.items = [];
     this.alarmItems = [];
+    // the stand-in light of the lamps beyond the pool: discs where their beams fall
+    this.fakes = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+      LAMPS.fakeMax,
+    );
+    this.fakes.count = 0;
+    this.fakes.frustumCulled = false;
+    this.fakes.renderOrder = 2;
+    this.group.add(this.fakes);
+    this._m = new THREE.Matrix4();
+    this._q = new THREE.Quaternion();
+    this._v = new THREE.Vector3();
+    this._s = new THREE.Vector3();
+    this._c = new THREE.Color();
   }
 
   /** The pool of spot lights: made the first time a world has lamps; hidden in one without. */
@@ -108,6 +156,7 @@ export class LampRenderer {
       if (on) lit.push({ it, d: eye.distanceToSquared(it.g.position) });
     }
     lit.sort((a, b) => a.d - b.d);
+    this.fakeLights(lit, time);
     this.lights.forEach((l, i) => {
       const r = lit[i];
       if (!r) {
@@ -124,6 +173,35 @@ export class LampRenderer {
       l.target.position.set(L.p[0] + L.dir[0] * 10, L.p[1] + L.dir[1] * 10, L.p[2] + L.dir[2] * 10);
       l.target.updateMatrixWorld();
     });
+    this.updateAlarms(time);
+  }
+
+  /** The lit lamps after the pool's: their stand-in pools of light, where their beams fall. */
+  fakeLights(lit, time) {
+    let n = 0;
+    for (let i = LAMPS.pool; i < lit.length && n < LAMPS.fakeMax; i++) {
+      const it = lit[i].it, L = it.L;
+      if (!it.fall || time - (it.fallT ?? -1e9) > LAMPS.fakeEvery || time < it.fallT) {
+        it.fall = beamFall(this.world, L);
+        it.fallT = time;
+      }
+      const F = it.fall;
+      if (!F.hit) continue;
+      // (its cone's radius there; fainter the further it falls, and as the light itself is)
+      const r = Math.max(0.5, Math.tan(Math.min(1.3, L.cone)) * F.s * 1.15);
+      const k = Math.min(1, (L.intensity ?? 1) * 0.55 * Math.max(0, 1 - F.s / ((L.range ?? 30) * 1.4)));
+      this._m.compose(this._v.set(F.p[0], F.p[1] + 0.04, F.p[2]), this._q.identity(), this._s.set(r * 2, 1, r * 2));
+      this.fakes.setMatrixAt(n, this._m);
+      this.fakes.setColorAt(n, this._c.set(L.colour ?? '#fff1d6').multiplyScalar(k));
+      n++;
+    }
+    this.fakes.count = n;
+    this.fakes.visible = n > 0;
+    this.fakes.instanceMatrix.needsUpdate = true;
+    if (this.fakes.instanceColor) this.fakes.instanceColor.needsUpdate = true;
+  }
+
+  updateAlarms(time) {
     // the alarms: the beacon turning, flashing
     for (const it of this.alarmItems) {
       if (!it.beacon) continue;

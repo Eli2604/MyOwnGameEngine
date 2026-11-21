@@ -339,3 +339,42 @@ test('the cost of a step: 400 residents and 120 cars, the player in the middle o
   assert.ok(real.mean < 15, `mean ${real.mean.toFixed(1)} ms`);
 });
 
+
+test('the buses: residents wait at the stops, board the bus, ride it and get off at the stop near where they go', { timeout: 300000 }, () => {
+  const layout = cityLayout({ seed: 7, size: [300, 300] });
+  const sim = fakeSim(7);
+  const city = cityLife(sim, layout, { residents: 300, cars: 90, seed: 7 });
+  let d = Math.floor(city.t / 86400);
+  while (weekday(city, d) !== 2) d++;
+  setCityTime(city, 7.5, d);
+  city.opts.timeSpeed = 60;
+  assert.ok(city.busStops.length >= 4, `${city.busStops.length} stops`);
+  let waitSeen = 0, rideSeen = 0, maxRiders = 0;
+  for (let k = 0; k < 30 * 60 * 2; k++) {
+    stepCity(sim, 1 / 30);
+    sim.world.time += 1 / 30;
+    for (const r of city.residents) {
+      const L = r.trip?.legs[r.trip.li];
+      if (L?.kind !== 'bus') continue;
+      posNow(city, r);
+      if (L.state === 'wait') {
+        // (at his stop, on the pavement by it)
+        assert.ok(Math.hypot(r.p[0] - L.from.foot.x, r.p[2] - L.from.foot.z) < 2.5, `waiting at the stop: ${r.p.map((v) => v.toFixed(1))} vs ${L.from.foot.x.toFixed(1)},${L.from.foot.z.toFixed(1)} near ${r.near} ctl ${r.ctl}`);
+        waitSeen++;
+      } else {
+        // (aboard: where his bus is, and counted in it)
+        assert.ok(Math.hypot(r.p[0] - L.bus.x, r.p[2] - L.bus.z) < 1e-6 && L.bus.riders.has(r) && r.inside, 'in the bus');
+        rideSeen++;
+      }
+    }
+    for (const c of city.cars) if (c.riders) maxRiders = Math.max(maxRiders, c.riders.size);
+  }
+  assert.ok(waitSeen > 0 && rideSeen > 0, `${waitSeen} waiting, ${rideSeen} riding`);
+  assert.ok(city.stats.busTrips >= 5, `${city.stats.busTrips} rides done`);
+  assert.ok(maxRiders <= 60);
+  // one who rode: on at his stop, off at the one by where he went, the rest on foot
+  const r = city.residents.find((q) => q.log.some((l) => l.includes('off the bus')));
+  const i = r.log.findIndex((l) => l.includes('on the bus'));
+  assert.ok(i > 0 && r.log[i - 1].includes('at the bus stop') && r.log[i + 1].includes('off the bus'), r.log.join(' | '));
+  console.log(`  buses: ${city.stats.busTrips} rides in two hours of the morning, ${maxRiders} aboard at most`);
+});

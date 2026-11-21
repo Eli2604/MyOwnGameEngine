@@ -1,7 +1,7 @@
 import { rng } from './layout.js';
 import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from './streets.js';
 import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from './indoor.js';
-import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch } from './traffic.js';
+import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop, setDriver } from './traffic.js';
 import { dayOf } from '../sim/sky.js';
 import { toggleDoor } from '../sim/doors.js';
 import { F_BURNING } from '../sim/world.js';
@@ -69,6 +69,14 @@ import { railTrip } from '../rail/riders.js';
  */
 
 export const LIFE = { nearR: 80, maxNear: 32, lodEvery: 0.25, walk: [1.15, 1.5], run: 3.3, physR: 70, maxPhys: 4 };
+/**
+ * The buses (src/city/traffic.js addBus): a resident takes one when it gets him there sooner than
+ * his feet would, his liking for it counted (the old and the children like it more; in the rain
+ * everyone): from the stop nearest his door (within `reach` m) to the one nearest where he goes,
+ * the bus's real time to his stop counted as his wait. At most `seats` aboard; given up after
+ * `giveUp` s at the stop (he walks).
+ */
+export const BUS = { minDist: 140, reach: 170, seats: 60, giveUp: 1500, ride: 6, like: { retired: 1.2, child: 0.8, adult: 0.35 } };
 const DAY = 86400;
 const hyp = Math.hypot;
 const NAMES = ['Anna', 'Ben', 'Clara', 'David', 'Emma', 'Felix', 'Grace', 'Hugo', 'Iris', 'Jack', 'Kate', 'Leo', 'Mia', 'Noah', 'Olivia', 'Paul', 'Rosa', 'Sam', 'Tara', 'Victor', 'Wendy', 'Yusuf', 'Zoe', 'Omar', 'Lena', 'Marco', 'Nina', 'Eli', 'Sofia', 'Tom', 'Lucy', 'Jonas', 'Amira', 'Pieter', 'Hana', 'Ivan', 'Julia', 'Kofi', 'Lars', 'Maya'];
@@ -313,6 +321,8 @@ function populate(city) {
     const b1 = addBus(city, 0);
     if (b1 && S.nodes.length > 12) addBus(city, Math.floor(S.nodes.length / 2));
   }
+  // their stops (the residents ride them: byBus)
+  city.busStops = city.cars.filter((c) => c.kind === 'bus' && c.stops).flatMap((c) => c.stops);
   for (const r of city.residents) resync(city, r, city.t);
 }
 
@@ -763,7 +773,42 @@ function tripLegs(city, r, from, to, t) {
       return [a, { kind: 'drive', car: c, slot: q, t0: t }, b];
     }
   }
+  const bus = byBus(city, r, from, to, dist);
+  if (bus) return bus;
   return [walkBetween(city, r, from, to)];
+}
+
+/**
+ * By bus, if one gets him there sooner (his liking counted): the walk to the stop, the bus (its
+ * wait, the ride), the walk from the stop it lets him off at. Null: he walks.
+ */
+function byBus(city, r, from, to, dist) {
+  if (!city.busStops?.length || dist < BUS.minDist || r.ctl) return null;
+  const S = city.S, y = S.y;
+  const like = (BUS.like[r.age === 'child' ? 'child' : r.age === 'senior' ? 'retired' : 'adult'] ?? 0.35) + (city.sim?.weather?.rain > 0.2 ? 0.8 : 0) + ((r.seed >>> 3) % 10) / 20;
+  const walkT = (dist * 1.25) / r.speed;
+  let best = null, bt = walkT * (1 + like) - 30;
+  for (const A of city.busStops) {
+    const da = hyp(A.foot.x - from.p[0], A.foot.z - from.p[2]);
+    if (da > BUS.reach) continue;
+    const c = A.bus;
+    for (const B of c.stops) {
+      if (B === A) continue;
+      const db = hyp(B.foot.x - to.p[0], B.foot.z - to.p[2]);
+      if (db > BUS.reach || db + da > dist) continue;
+      const ride = (((B.at - A.at) % c.loopLen) + c.loopLen) % c.loopLen;
+      if (ride > dist * 2.5 + 150) continue;
+      const tt = ((da + db) * 1.25) / r.speed + Math.max(0, busEta(c, A) - (da * 1.25) / r.speed) + ride / BUS.ride + 20 * c.stops.filter((q) => q !== A && (((q.at - A.at) % c.loopLen) + c.loopLen) % c.loopLen < ride).length;
+      if (tt < bt) {
+        bt = tt;
+        best = { A, B };
+      }
+    }
+  }
+  if (!best) return null;
+  const { A, B } = best;
+  const at = (st) => ({ kind: 'out', p: [st.foot.x, y, st.foot.z], yaw: 0, anim: 'idle' });
+  return [walkBetween(city, r, from, at(A)), { kind: 'bus', bus: A.bus, from: A, to: B, state: 'wait', t0: 0 }, walkBetween(city, r, at(B), to)];
 }
 function walkBetween(city, r, from, to) {
   const pts = [], marks = [];
@@ -801,7 +846,11 @@ function resync(city, r, t) {
 
 /** A trip given up (a flight from danger, the clock set): the bay kept for its car let go. */
 function dropTrip(r) {
-  for (const L of r.trip?.legs ?? []) if (L.kind === 'drive' && !L.started && L.slot.car === L.car) L.slot.car = null;
+  for (const L of r.trip?.legs ?? []) {
+    if (L.kind === 'drive' && !L.started && L.slot.car === L.car) L.slot.car = null;
+    if (L.kind === 'bus') L.bus.riders?.delete(r);
+  }
+  r.inBus = null;
   r.trip = null;
 }
 
@@ -816,6 +865,13 @@ function startTrip(city, r, to, t, o = {}) {
 function beginLeg(city, r, t) {
   const L = r.trip.legs[r.trip.li];
   if (L.kind === 'train') return beginTrain(city, r, L, t);
+  if (L.kind === 'bus') {
+    // (at the stop: waiting for the bus; the bus's own stop and dwell let him on: stepBus)
+    L.t0 = t;
+    L.state = 'wait';
+    r.log.push(`${clockText(t)} at the bus stop (line ${L.bus.line})`);
+    return;
+  }
   if (L.kind !== 'drive') {
     L.t0 = t;
     L.s = 0;
@@ -911,6 +967,7 @@ function stepResident(city, r, t, dtc) {
     else if (L.rider?.state === 'gone' && !L.done) L.rider.onArrive?.(L.rider.done ?? t);
     return;
   }
+  if (L.kind === 'bus') return stepBus(city, r, T, L, t);
   if (L.kind === 'drive') {
     // (in the car: where it is; the car's arrival moves him on: beginLeg's onArrive)
     r.p[0] = L.car.x;
@@ -946,6 +1003,64 @@ function stepResident(city, r, t, dtc) {
     r.cur = T.to;
     r.log.push(`${clockText(t)} at ${T.to.kind}`);
   }
+}
+
+/**
+ * The bus leg: waiting at the stop (standing about, a little apart from the others) until his bus
+ * stands at it with a seat free, then aboard (where the bus is, out of sight in it) until it
+ * stands at his stop: off, and on with his trip. Given up after BUS.giveUp s: he walks.
+ */
+function stepBus(city, r, T, L, t) {
+  const c = L.bus;
+  if (L.state === 'wait') {
+    stopSpot(L.from, r, r.p, city.S.y);
+    r.inside = false;
+    r.waiting = true;
+    if (busAtStop(c, L.from) && c.riders.size < BUS.seats) {
+      L.state = 'ride';
+      L.boarded = t;
+      c.riders.add(r);
+      r.inBus = c;
+      r.waiting = false;
+      r.log.push(`${clockText(t)} on the bus (line ${c.line})`);
+      (city.stats.busRides = (city.stats.busRides ?? 0) + 1);
+    } else if (t - L.t0 > BUS.giveUp) {
+      // (no bus: on foot from the stop)
+      r.log.push(`${clockText(t)} no bus: walks`);
+      r.waiting = false;
+      const here = { kind: 'out', p: [L.from.foot.x, city.S.y, L.from.foot.z], yaw: 0, anim: 'idle' };
+      T.legs.splice(T.li, 2, walkBetween(city, r, here, T.to.place));
+      beginLeg(city, r, t);
+    }
+    return;
+  }
+  // aboard
+  r.p[0] = c.x;
+  r.p[1] = city.S.y + 0.6;
+  r.p[2] = c.z;
+  r.inside = true;
+  if (busAtStop(c, L.to)) {
+    c.riders.delete(r);
+    r.inBus = null;
+    L.done = t;
+    r.log.push(`${clockText(t)} off the bus`);
+    (city.stats.busTrips = (city.stats.busTrips ?? 0) + 1);
+    T.li++;
+    if (T.li < T.legs.length) beginLeg(city, r, t);
+    else {
+      r.trip = null;
+      r.cur = T.to;
+    }
+  }
+}
+/** Where one waits at a stop: by its post on the pavement, the waiting a little apart. */
+function stopSpot(st, r, out, y) {
+  const k = (r.seed ?? 0) % 7;
+  const a = k * 0.9;
+  out[0] = st.foot.x + Math.cos(a) * (0.6 + (k % 3) * 0.5);
+  out[1] = y;
+  out[2] = st.foot.z + Math.sin(a) * (0.6 + (k % 3) * 0.5);
+  return out;
 }
 
 /** A near resident's walk: on at his pace, but waiting at a crossing until it is his to cross. */
@@ -1037,7 +1152,7 @@ export function alarm(city, kind, p, o = {}) {
   if (o.noCall) for (const s of ['fire', 'police']) I.called.add(s);
   for (const r of city.residents) {
     if (r.dead || r.ctl || (r.trip?.flee && t - r.trip.fleeT < 120)) continue;
-    if (r.trip?.legs[r.trip.li]?.kind === 'drive') continue; // (driving: on, away)
+    if (r.trip?.legs[r.trip.li]?.kind === 'drive' || r.inBus) continue; // (driving, or on a bus: on, away)
     const q = posNow(city, r, t);
     const d = hyp(q[0] - p[0], q[2] - p[2]);
     if (d > I.r) continue;
@@ -1282,6 +1397,24 @@ export function posNow(city, r, t = city.t) {
     r.inside = true;
     return r.p;
   }
+  if (L.kind === 'bus') {
+    if (L.state === 'ride') {
+      // (aboard: in it, out of sight)
+      r.p[0] = L.bus.x;
+      r.p[1] = city.S.y + 0.6;
+      r.p[2] = L.bus.z;
+      r.anim = 'sitChair';
+      r.inside = true;
+    } else {
+      // (at the stop, facing the road)
+      stopSpot(L.from, r, r.p, city.S.y);
+      r.yaw = Math.atan2(L.from.x - L.from.foot.x, L.from.z - L.from.foot.z);
+      r.anim = 'idle';
+      r.waiting = true;
+      r.inside = false;
+    }
+    return r.p;
+  }
   const s = legS(r, L, t);
   walkAt(L, s, _w);
   r.p[0] = _w[0];
@@ -1360,6 +1493,14 @@ function updateRecs(city, sim, t) {
     posNow(city, r, t);
     const L = r.trip?.legs[r.trip.li];
     if (L?.kind === 'drive' && L.car.phys && L.car.driver === e) continue; // (in its seat: sim/cars.js placeAboard)
+    // a car thief at the wheel of the stolen car (src/city/police.js): he drives it, seated in it
+    const sc = r.ctl === 'driving' ? r.drivingCar : null;
+    if (sc?.phys) {
+      setDriver(sc, e);
+      e.anim = 'carDrive';
+      continue;
+    }
+    if (e.inCar && !sc) e.inCar = null;
     const q = toView(city, r.p);
     let y = q[1];
     if (snap && r.anim !== 'sleep' && r.anim !== 'carDrive') {

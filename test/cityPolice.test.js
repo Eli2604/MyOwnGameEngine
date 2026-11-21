@@ -176,3 +176,39 @@ test('the player shooting in the street is reported: a patrol car comes, the off
   assert.ok(C.unit.crew.some((a) => a.rec), 'an officer near him a person of the world');
   console.log(`  shots fired: ${P.log.filter((l) => /shots|unit \d+|arrests/.test(l)).slice(-5).join(' | ')}`);
 });
+
+test('a car thief stays seen: at the wheel of the stolen car while he drives it off (seated in it near you), out of it where he leaves it', { timeout: 300000 }, () => {
+  const { sim, city } = town({ hour: 23, player: [150, 0, 150] });
+  const P = city.police;
+  P.felons.forEach((q) => (q.nextCrime = Infinity));
+  const r = P.felons[0];
+  const C = commitCrime(city, r, 'carTheft');
+  assert.ok(C, 'a car to steal');
+  const pl = sim.ai.player;
+  // (he walks to it: quickly, you far off)
+  pl.p = [-500, 0, -500];
+  city.opts.timeSpeed = 10;
+  for (let k = 0; k < 20000 && C.state === 'planned'; k++) stepCity(sim, 0.1);
+  city.opts.timeSpeed = 1;
+  // (you follow the car: near it the whole time)
+  let seated = 0, wheel = 0, hidden = 0, steps = 0;
+  for (let k = 0; k < 6000 && !(C.drivingCar && !C.car.thief && r.ctl !== 'driving'); k++) {
+    const c = C.car;
+    pl.p = [c.x + 6, 0, c.z + 6];
+    run(sim, 1, 0.1);
+    if (!c.thief) continue;
+    steps++;
+    const e = r.rec;
+    if (c.phys && e && sim.world.enemies.includes(e)) {
+      if (e.inCar === c.phys && e.anim === 'carDrive') seated++;
+      if (c.phys.seats.find((s) => s.drive)?.who === e) wheel++;
+    }
+    if (!c.phys && r.inside) hidden++;
+  }
+  assert.equal(C.state, 'committed');
+  assert.ok(steps > 50, `${steps} steps at the wheel`);
+  assert.ok(seated > steps * 0.5, `seated in it near you (${seated}/${steps})`);
+  assert.equal(wheel, seated, 'its driver');
+  assert.ok(r.log.some((l) => l.includes('out of the stolen car')), r.log.slice(-5).join(' | '));
+  assert.ok(!r.rec?.inCar, 'out of it');
+});

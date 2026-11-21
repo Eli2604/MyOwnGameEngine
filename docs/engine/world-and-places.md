@@ -566,15 +566,17 @@ y 6, the polder 4 m above it, the sea to the south), all neighbours (group `port
   registered in `LANDS`), so the ground runs on past a place's edge.
 - **The harbour** (PLAN2 J, after Antwerp's Deurganckdok; models/port.js): a straight quay along
   deep water (z 100), three ship-to-shore gantry cranes (`stsCrane`: legs on the apron's two rails,
-  the boom out over the water, the A-frame and its stays, the trolley with its spreader at work)
-  over a 160 m container ship moored alongside (`containerShip`: a hollow hull, its bays of boxes,
-  the accommodation aft, its lines to the bollards); behind the apron the yard: blocks of stacks
-  (`containerBlock`: each box a steel box of 20 or 40 ft in a line's colour, up to three high, the
-  straddle lanes between the rows), a block of reefers in their rack, the freight station's shed,
-  straddle carriers (`straddleCarrier`) in its lanes and on the apron, light masts; along its back
-  a rail spur with a container train (`railWagons`); in the east the offices and the gate
-  (`terminalGate`: four lanes, their booths, the canopy, the OCR portal) where the access road
-  leaves for the highway. Its deploy point and walk-in start: on the quay under the cranes.
+  the boom out over the water, the A-frame and its stays, the trolley with its spreader) over a
+  160 m container ship moored alongside (`containerShip`: a hollow hull, the hatch covers of its
+  eight bays, the accommodation aft, its lines to the bollards); behind the apron the yard: blocks
+  of stacks (`containerBlock`: each box a steel box of 20 or 40 ft in a line's colour, up to three
+  high, the straddle lanes between the rows), a block of reefers in their rack, the freight
+  station's shed, light masts; along its back a rail spur with a container train (`railWagons`);
+  in the east the offices and the gate (`terminalGate`: four lanes, their booths, the canopy, the
+  OCR portal) where the access road leaves for the highway. The cranes, six straddle carriers
+  (`straddleCarrier`), the boxes on the ship's deck and in the yard's two front blocks by the
+  cranes are not voxels but the terminal's, at work (below). Its deploy point and walk-in start:
+  on the quay under the cranes.
 - **The highway**: a dual carriageway (two 3.75 m lanes and a hard shoulder each way, the edge
   lines and dashes in the ground, a concrete barrier on the median with lighting masts on it,
   guard rails along the edges) level with the polder all the way, from the harbour's gate road
@@ -599,9 +601,62 @@ y 6, the polder 4 m above it, the sea to the south), all neighbours (group `port
   the line (city ↔ railway ↔ Eastgate: `?scenario=railway`, `?scenario=eastgate`). The railway and
   Eastgate: [The railway](#the-railway-the-port-city-to-eastgate) below.
 - **Cost** (node, one core, measured by test/portCity.test.js on a loaded machine): the harbour
-  builds in ~2.3 s and steps in ~40 ms at dt 0.2 (1.5 M cells, ~107 000 solids: the cranes, the
-  ship and ~480 boxes), the highway ~0.25 s and ~15 ms; the city with its buildings: the table at
-  the end of the next section. The metre's voxel is what keeps them cheap: a box is ~70 voxels.
+  builds in ~2.2 s and steps in ~30 ms at dt 0.2 (`node scripts/bench.js portCity 50 20 0.2`:
+  30.4 ms median, 31.9 before the terminal worked; 1.5 M cells, ~82 000 solids: the ship and the
+  other blocks' boxes, the cranes and the worked boxes now drawn), the highway ~0.25 s and ~15 ms;
+  the city with its buildings: the table at the end of the next section. The metre's voxel is
+  what keeps them cheap: a box is ~70 voxels.
+
+### The container terminal at work (src/harbour/terminal.js, render/terminal.js)
+
+The harbour place's `terminal` (src/portCity.js: the ground, the cranes' starts, the ship, the two
+working blocks, six carriers) starts it (sim/createSimulation.js `attachTerminal`); it steps at real
+time in sub-steps of 0.1 s (sim/simulation.js `stepTerminal`), cheap (a few dozen multiplications
+a machine a step), whatever the world's clock does.
+
+- **The ship's calls**: the vessel alongside is a call (her name and line: *Maersk Antwerp*, *MSC
+  Scheldt*, …); each crane has the bays in its reach (the ship's eight: 3, 2, 3) and a share of the
+  call, three moves a bay each way: its discharge first (the highest stack of its bays first, the
+  nearest when they tie), then its load (the lowest stack first). The moves done and nothing
+  between ship and yard, she sails (`vesselSailed`, her moves and minutes in `world.events`) and
+  after 90 s the next is alongside (`vesselBerthed`). The hull stays (it is the place's voxels):
+  only her deck's boxes are the terminal's. A call of 48 moves takes ~54–57 min with six carriers.
+- **The cranes**: each its gantry along the rails (0.75 m/s), its trolley along the boom (3 m/s),
+  its hoist (1.2 m/s with a box, 2.2 empty), each with its acceleration (trapezoidal profiles: no
+  instant speeds), travelling with the box 19 m over the quay (clear of the deck's four tiers and
+  the carriers). The spreader hangs on its ropes as a damped pendulum driven by the trolley's
+  acceleration; the driver waits for it to settle (or 8 s) before he lowers onto a stack or the
+  apron. The spreader locks (4 s) and unlocks (3 s). The gantries are interlocked: 22 m between
+  any two (where each is and is going); a crane out of work goes home to a bay of its own, clear
+  of the others. A box is set down on the apron's lane under the crane (z 82) only when no carrier
+  is under it and its last box there has been taken; an export box is asked for as soon as the
+  crane chooses its stack (a carrier fetches it while the crane moves over).
+- **The straddle carriers**: along routes of the lanes (one-way: east along the apron under the
+  cranes, west along the yard's front at z 66.5, the rows westwards from the gap east of a block;
+  their corners arcs of up to 5 m) at up to 6 m/s with a box and 7.5 empty, accelerating at
+  0.5 m/s², braking at 1.1 (2.5 at most when something comes into their way), slowing for each arc
+  (1.2 m/s² across), stopping for the carrier ahead (two that see each other at a merge: the lower
+  number first), for a crane's spreader low over the lane, and at the end of the route (the last
+  centimetres at a creep). The gaps between the blocks and the two merges onto the yard's lane are
+  locked (one direction at a time in a gap, one carrier in a merge; one who waits 20 s the other
+  way is let in first). The hoist (0.45 m/s) works while it drives; a box is lifted over the rows'
+  three tiers before it goes into a row. The yard: a stack reserved for each box it brings (the
+  lowest with room) or takes (the highest). The free ones queue in two lanes at the apron's east
+  end, the first in the first out, their place in the line given as they come into it.
+- **The dispatcher**: a box set down under a crane to the nearest free carrier (with a stack for
+  it); a crane waiting for an export box, a carrier sent to a stack for one; the rest to the queue.
+- **Drawn** (render/terminal.js, seven draw calls for all of it): the cranes' portal, boom and
+  A-frame one geometry made from the model's own prims (`stsCrane` `bare`, its colours per vertex)
+  as instances where their gantries are; the trolleys with their cabs; the spreaders on their ropes
+  (swinging with the pendulum); the carriers' frames (`straddleCarrier` `bare`) at their poses, their
+  spreaders at their hoists' heights; every box one instance of a ribbed steel box in its line's
+  colour, on the deck, in the blocks, on the apron, on a spreader.
+- Tests: test/portTerminal.test.js (two ships worked in two hours, every box accounted for, the
+  carriers' speeds and accelerations within their limits, kept apart, the cranes 22 m apart, no box
+  jumping, the swing settling, the routes' arcs).
+- Not done: the cranes, the carriers and the worked boxes are not voxels (you walk through them;
+  they do not burn or block a shot); the hull does not sail off and in; no lorries or trains
+  served (the gate and the rail spur stand still); no people on the quay (lashers, drivers).
 
 ## The city: its layout, its buildings, their insides
 

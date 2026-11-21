@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cityLife, stepCity, setCityTime, weekday, posNow } from '../src/city/life.js';
 import { cityLayout } from '../src/city/layout.js';
-import { startRiot, riotReport, RIOT } from '../src/city/riot.js';
+import { startRiot, riotReport, RIOT, SHUTTER, shutterDown } from '../src/city/riot.js';
 import { riotStory } from '../src/story/examples.js';
 import { StoryRunner } from '../src/story/runner.js';
 import { nodeOf } from '../src/story/story.js';
@@ -186,4 +186,62 @@ test('the cost of a step: the city (400 residents, 120 cars) with its police and
   const last = rows.at(-1);
   assert.ok(last.median < 20, `under 20 ms a step with the riot (median ${last.median.toFixed(2)})`);
   assert.ok(last.mean < 20, `mean ${last.mean.toFixed(2)} ms`);
+});
+
+test('the shops near a riot let their shutters down; one forced up when it is smashed; up again half an hour after it is over', { timeout: 300000 }, () => {
+  const { sim, city } = town({ player: [150, 0, 150] });
+  const riot = startRiot(sim, { at: [150, 0, 150], size: 60 });
+  const S = city.shutters ?? [];
+  assert.ok(S.length > 0, 'shutters let down');
+  assert.ok(S.every((q) => q.shop.unit?.shut != null), 'each its shop marked shut');
+  assert.ok(S.every((q) => shutterDown(q, city.t) < 0.05), 'up at first');
+  for (let k = 0; k < (SHUTTER.down + 1) * 10; k++) step(sim);
+  assert.ok(S.filter((q) => q.forced == null).every((q) => shutterDown(q, city.t) > 0.99), 'down in seconds');
+  for (let k = 0; k < 20000 && riot.phase !== 'dispersed'; k++) step(sim);
+  assert.equal(riot.phase, 'dispersed');
+  const forced = S.filter((q) => q.forced != null);
+  for (const q of forced) assert.ok(Math.abs(shutterDown(q, city.t) - 0.5) < 1e-9, 'a forced one half up');
+  assert.ok(forced.length === 0 || riot.smashed.length > 0);
+  assert.ok(S.every((q) => q.up != null), 'to go up again');
+  city.opts.timeSpeed = 60;
+  for (let k = 0; k < (SHUTTER.reopen / 60 + 2) * 10; k++) step(sim);
+  assert.equal(city.shutters.length, 0, 'all up');
+  assert.ok(S.every((q) => q.shop.unit?.shut == null), 'the shops open');
+});
+
+test('riot gear for you: a shield and a helmet from a riot van; the rioters throw at you; the shield takes what comes from the front, the helmet a stone to the head', { timeout: 300000 }, async () => {
+  const { riotKitNear, riotGearHit } = await import('../src/city/riot.js');
+  const { sim, city } = town({ player: [150, 0, 150] });
+  const riot = startRiot(sim, { at: [150, 0, 150], size: 60 });
+  // the vans there: the kit at the back of one
+  for (let k = 0; k < 6000 && !riot.line?.formed; k++) step(sim);
+  const van = riot.vans.map((u) => u.car).find((c) => c.state !== 'drive');
+  assert.ok(van, 'a van stopped in the street');
+  assert.equal(riotKitNear(sim, [van.x + 2, 0, van.z]).kind, 'van');
+  assert.equal(riotKitNear(sim, [van.x + 40, 0, van.z + 40]), null);
+  // you in the line with it on, facing the crowd: stones come at you
+  const L = riot.line;
+  const me = sim.ai.player;
+  me.riotGear = { shield: true, helmet: true };
+  const front = riot.crowd.find((a) => a.state !== 'arrested');
+  sim.world.playerHits = [];
+  let got = 0;
+  for (let k = 0; k < 3000 && got < 3; k++) {
+    const f = riot.crowd.filter((a) => !a.gone && a.bold > 0.45).sort((a, b) => Math.hypot(a.p[0] - me.p[0], a.p[2] - me.p[2]) - Math.hypot(b.p[0] - me.p[0], b.p[2] - me.p[2]))[0] ?? front;
+    // (you stand 12 m before the nearest of them, facing him)
+    const dx = me.p[0] - f.p[0], dz = me.p[2] - f.p[2], d = Math.hypot(dx, dz) || 1;
+    me.p = [f.p[0] + (dx / d) * 12, 0, f.p[2] + (dz / d) * 12];
+    me.dir = [-dx / d, 0, -dz / d];
+    step(sim);
+    got = sim.world.playerHits.length;
+  }
+  assert.ok(L && riot.atPlayer > 0 && got > 0, `stones at you (${riot.atPlayer} thrown, ${got} landed)`);
+  for (const h of sim.world.playerHits) {
+    const G = riotGearHit(me.riotGear, h, me);
+    if (h.zone !== 'legs') assert.equal(G.on, 'shield', 'from the front: on the shield');
+  }
+  // from behind: the helmet takes a stone to the head, the shield nothing
+  const behind = { zone: 'head', weapon: 'stone', from: [me.p[0] - me.dir[0] * 10, 1.8, me.p[2] - me.dir[2] * 10] };
+  assert.deepEqual(riotGearHit(me.riotGear, behind, me), { mult: 0.25, on: 'helmet' });
+  assert.deepEqual(riotGearHit(null, behind, me), { mult: 1, on: null });
 });

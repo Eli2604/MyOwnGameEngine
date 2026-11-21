@@ -19,6 +19,7 @@ export default {
     field: { value: 100, min: 10, max: 360, step: 5, label: 'Sensor field (° across)' },
     width: { value: 4, min: 0.5, max: 20, step: 0.1, label: 'Tripwire length (m)' },
     duration: { value: 45, min: 5, max: 600, step: 5, label: 'Sounds for (s)' },
+    response: { value: 'careful', options: ['careful', 'rush'], label: 'Its guard teams: look carefully (two men), or all run to it' },
     mount: { value: 'pole', options: ['pole', 'wall'], label: 'Mount' },
     height: { value: 2.4, min: 0.5, max: 8, step: 0.1, label: 'Height (m)' },
   },
