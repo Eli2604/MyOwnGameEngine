@@ -66,6 +66,7 @@ export const COATS = {
   hereford: { base: [0.46, 0.17, 0.07], stripe: [0.36, 0.13, 0.05], belly: [0.9, 0.88, 0.84], mane: [0.92, 0.9, 0.86], pattern: 20 },
   brownCow: { base: [0.56, 0.4, 0.24], stripe: [0.32, 0.22, 0.13], belly: [0.76, 0.64, 0.48], mane: [0.56, 0.4, 0.24], pattern: 20 },
   sheepWhite: { base: [0.84, 0.8, 0.71], stripe: [0.88, 0.85, 0.79], belly: [0.78, 0.74, 0.65], mane: [0.84, 0.8, 0.71], pattern: 20 },
+  elephant: { base: [0.36, 0.34, 0.32], stripe: [0.4, 0.32, 0.24], belly: [0.3, 0.29, 0.28], mane: [0.3, 0.28, 0.26], pattern: 23 },
   sheepBlackFace: { base: [0.83, 0.79, 0.69], stripe: [0.055, 0.05, 0.048], belly: [0.76, 0.72, 0.62], mane: [0.83, 0.79, 0.69], pattern: 20 },
 };
 /**
@@ -109,6 +110,9 @@ export const SPECIES = {
   horse: { label: 'Horse', kind: 'ungulate', body: 'horse', shoulder: 1.6, kg: 500, fur: 0.005, coats: ['bay', 'chestnut', 'dappleGrey', 'blackHorse'], gaits: { walk: 1.6, trot: 3.6, canter: 6.5, run: 14 }, sight: 60, hear: 2, nose: 0.8, alertAt: 28, fleeAt: 14, flee: 'herd', fleeTo: 50, herdR: 8, jump: 0.7, step: 0.6, calm: 30, rideable: true },
   cattle: { label: 'Cattle (cows)', kind: 'ungulate', body: 'cattle', shoulder: 1.4, kg: 650, fur: 0.007, coats: ['holstein', 'hereford', 'brownCow'], gaits: { walk: 1.1, trot: 2.6, canter: 5, run: 8 }, sight: 40, hear: 1.6, nose: 0.8, alertAt: 14, fleeAt: 6, flee: 'herd', fleeTo: 28, herdR: 9, jump: 0.3, step: 0.55, calm: 25 },
   sheep: { label: 'Sheep (a flock)', kind: 'ungulate', body: 'sheep', shoulder: 0.75, kg: 70, fur: 0.03, coats: ['sheepWhite', 'sheepBlackFace'], gaits: { walk: 1.0, trot: 2.4, canter: 4.5, run: 8 }, sight: 40, hear: 1.8, nose: 0.6, alertAt: 20, fleeAt: 10, flee: 'herd', fleeTo: 32, herdR: 4, jump: 0.5, step: 0.5, calm: 25, male: 'ram' },
+  // a war elephant (Hannibal's: a forest elephant's build): it walks and ambles, its trunk to the
+  // grass and up to its mouth, its ears fanning; it trumpets; fire panics it (with riders: amok, sim/mounts.js)
+  elephant: { label: 'Elephant (a war elephant)', kind: 'ungulate', body: 'elephant', shoulder: 2.8, kg: 4500, fur: 0.0015, coats: ['elephant'], gaits: { walk: 1.5, trot: 2.5, run: 5.5 }, sight: 30, hear: 2.5, nose: 1.3, alertAt: 30, fleeAt: 12, flee: 'herd', fleeTo: 60, herdR: 9, jump: 0, step: 0.6, calm: 40, trumpets: true },
   buzzard: { label: 'Buzzard', kind: 'bird', shoulder: 0.25, kg: 0.9, length: 0.54, span: 1.22, coats: ['buzzard'], gaits: { walk: 0.5, trot: 1.1, run: 2 }, fly: 11, flap: 2.8, glides: 0.8, soars: true, sight: 90, hear: 1.3, nose: 0.1, alertAt: 40, fleeAt: 25, flee: 'fly', jump: 0, calm: 30, perches: 0.9 },
 };
 const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey', 'houseMouse', 'woodMouse', 'adder', 'adderBrown', 'bay', 'chestnut', 'dappleGrey', 'blackHorse', 'holstein', 'hereford', 'brownCow', 'sheepWhite', 'sheepBlackFace'];

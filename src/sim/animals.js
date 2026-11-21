@@ -59,6 +59,8 @@ export function gaitOf(species, v) {
   if (S.kind === 'mouse') return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.run) / 2 ? 'scurry' : 'run';
   if (S.kind === 'rabbit') return v < (G.trot + G.run) / 2 ? 'hop' : 'run';
   if (S.kind === 'squirrel') return v < (G.walk + G.trot) / 2 ? 'walk' : 'bound';
+  // an elephant walks and ambles (never trots, never gallops)
+  if (S.body === 'elephant') return v < (G.walk + G.run) / 2 ? 'walk' : 'amble';
   // the hoofed and the fox: walk, trot, canter, gallop
   if (G.canter) return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.canter) / 2 ? 'trot' : v < (G.canter + G.run) / 2 ? 'canter' : 'gallop';
   return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.run) / 2 ? 'trot' : 'run';

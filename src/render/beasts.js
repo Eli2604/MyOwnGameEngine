@@ -243,6 +243,45 @@ const BODIES = {
     hoof: { cloven: true, r: 0.03, h: 0.04 },
     shells: 8, density: 330, rough: 0.9, fur: 0.03,
   },
+  // a war elephant (an African forest elephant's build, as Hannibal's): the back sloping to the
+  // rump, a deep barrel, pillar legs, a short neck, the great domed head, the trunk (its own bones:
+  // trunk), the ears that flap, tusks; skin in wrinkles (the shader's pattern 3), nearly bare
+  elephant: {
+    torso: [
+      [-0.55, 0.7, 0.08, 0.08, 0.08, 2.2],
+      [-0.52, 0.7, 0.2, 0.2, 0.24, 2.3],
+      [-0.42, 0.72, 0.27, 0.24, 0.3, 2.4],
+      [-0.25, 0.74, 0.3, 0.25, 0.33, 2.4],
+      [-0.05, 0.75, 0.31, 0.25, 0.34, 2.4],
+      [0.15, 0.77, 0.3, 0.24, 0.33, 2.4],
+      [0.3, 0.8, 0.26, 0.22, 0.3, 2.3],
+      [0.4, 0.84, 0.21, 0.19, 0.27, 2.2],
+      [0.46, 0.88, 0.18, 0.16, 0.23, 2.2],
+    ],
+    anchors: { hips: 2, body: 3.8, chest: 5.5, neck: 6.6, neck2: 7.6 },
+    poll: [0.5, 0.96],
+    pitch: 1.2,
+    head: [
+      [-0.05, 0.0, 0.16, 0.16, 0.17, 2.2],
+      [0.04, 0.0, 0.2, 0.2, 0.2, 2.3],
+      [0.12, -0.02, 0.17, 0.16, 0.17, 2.3],
+      [0.2, -0.04, 0.12, 0.11, 0.13, 2.2],
+      [0.25, -0.05, 0.095, 0.085, 0.1, 2.2],
+    ],
+    jaw: 0.14,
+    eye: [0.1, 1.25, 0.012],
+    ear: { at: [0.0, 0.02, 0.15], len: 0.42, wid: 0.46, cup: 0.04, rot: [0.25, 0.45, 2.55] },
+    nose: 'none',
+    trunk: { pts: [[0.24, -0.04], [0.3, -0.2], [0.34, -0.42], [0.36, -0.6], [0.4, -0.7]], r: [0.1, 0.075, 0.055, 0.04, 0.03] },
+    tusks: true,
+    nails: true,
+    fore: { x: [0.17, 0.16], st: [[0.32, 0.62, 0.1, 0.12, 0.1], [0.32, 0.46, 0.1, 0.1, 0.095], [0.32, 0.3, 0.085, 0.085, 0.085], [0.32, 0.15, 0.08, 0.08, 0.08], [0.33, 0.05, 0.09, 0.09, 0.09], [0.33, 0.02, 0.095, 0.095, 0.095]], j: [[0.32, 0.6], [0.32, 0.42], [0.32, 0.27], [0.33, 0.06]] },
+    hind: { x: [0.17, 0.16], st: [[-0.38, 0.66, 0.13, 0.14, 0.11], [-0.36, 0.5, 0.11, 0.12, 0.1], [-0.36, 0.33, 0.09, 0.09, 0.085], [-0.36, 0.17, 0.08, 0.08, 0.08], [-0.35, 0.05, 0.09, 0.09, 0.09], [-0.35, 0.02, 0.095, 0.095, 0.095]], j: [[-0.38, 0.62], [-0.36, 0.4], [-0.36, 0.25], [-0.35, 0.06]] },
+    tail: { pts: [[-0.54, 0.86], [-0.57, 0.75], [-0.58, 0.6], [-0.58, 0.48]], r: [0.03, 0.02, 0.015, 0.03], hair: 0.01, switch: true },
+    hoof: null,
+    fold: 0.45,
+    shells: 2, density: 300, rough: 0.92, fur: 0.0015,
+  },
   fox: {
     torso: [
       [-0.7, 0.78, 0.06, 0.06, 0.06, 2.2],
@@ -284,7 +323,8 @@ const BODIES = {
 const BONES = ['body', 'hips', 'chest', 'neck', 'neck2', 'head', 'jaw', 'earL', 'earR', 'tail0', 'tail1', 'tail2', 'tail3'];
 const LEGS = ['LF', 'RF', 'LH', 'RH'];
 for (const L of LEGS) for (let k = 0; k < 4; k++) BONES.push(L + k);
-const PARENT = { body: null, hips: 'body', chest: 'body', neck: 'chest', neck2: 'neck', head: 'neck2', jaw: 'head', earL: 'head', earR: 'head', tail0: 'hips', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2' };
+BONES.push('trunk0', 'trunk1', 'trunk2', 'trunk3', 'lance', 'shield');
+const PARENT = { trunk0: 'head', trunk1: 'trunk0', trunk2: 'trunk1', trunk3: 'trunk2', lance: 'body', shield: 'body', body: null, hips: 'body', chest: 'body', neck: 'chest', neck2: 'neck', head: 'neck2', jaw: 'head', earL: 'head', earR: 'head', tail0: 'hips', tail1: 'tail0', tail2: 'tail1', tail3: 'tail2' };
 for (const L of LEGS) for (let k = 0; k < 4; k++) PARENT[L + k] = k ? L + (k - 1) : L[1] === 'F' ? 'chest' : 'hips';
 const BI = Object.fromEntries(BONES.map((b, k) => [b, k]));
 
@@ -640,6 +680,16 @@ function coatAt(B, sp, coat, q, R) {
       if (q.part === 'ear') c = hereford ? base : c;
       break;
     }
+    case 'elephant': {
+      // grey hide, dusty low down, the ears' backs veined paler inside
+      c = mix3(base, belly, ven * 0.5);
+      if (q.part === 'leg') c = mix3(base, dark, sstep(0.4, 0.05, q.y) * 0.7);
+      if (q.part === 'trunk') c = mix3(base, dark, sstep(0.4, 1, q.u) * 0.5);
+      if (q.part === 'ear') c = q.inside > 0.5 ? mix3(base, [0.5, 0.4, 0.38], 0.35) : base;
+      c = mul3(c, 0.92 + 0.16 * vnoise(q.v[0] * 3, q.v[1] * 3, q.v[2] * 3));
+      hair = B.fur;
+      break;
+    }
     case 'sheep': {
       const woolly = q.part === 'torso' || q.part === 'neck' || q.part === 'tail' || (q.part === 'leg' && q.y > 0.44) || (q.part === 'head' && q.u < 0.14);
       if (woolly) {
@@ -667,7 +717,7 @@ const TEMPLATES = new Map();
 
 /** The shared geometry and materials of a species with a coat, male or not, saddled or not. */
 function template(sp, coatName, male, tack) {
-  const key = `${sp}|${coatName}|${male ? 1 : 0}|${tack ? 1 : 0}`;
+  const key = `${sp}|${coatName}|${male ? 1 : 0}|${tack || 0}`;
   let T = TEMPLATES.get(key);
   if (T) return T;
   const S = SPECIES[sp];
@@ -683,6 +733,7 @@ function template(sp, coatName, male, tack) {
   }
   const hide = new Acc();
   const plain = new Acc(true);
+  let seats = null, saddle = null, T_trunkTip = null;
   const at = (z, y, x = 0) => [x * s, y * s, z * s];
   const bonePos = {};
   // the torso and the neck
@@ -813,6 +864,11 @@ function template(sp, coatName, male, tack) {
     });
     const foot = L.st[L.st.length - 1];
     const fx = legX(L, 0) * side * s, fz = foot[0] * s;
+    if (B.nails)
+      for (const k of [-1, 0, 1]) {
+        const a = k * 0.6, r = foot[2] * s;
+        addGeo(plain, new THREE.SphereGeometry(1, 8, 6).scale(0.022 * s, 0.016 * s, 0.012 * s), new THREE.Matrix4().makeTranslation(fx + Math.sin(a) * r * 1.02, 0.016 * s, fz + Math.cos(a) * r * 1.02), () => ({ col: [0.62, 0.58, 0.5], rough: 0.6, w: [[BI[id + 3], 1]] }));
+      }
     if (B.hoof) {
       // the hoof: whole (a horse's) or cloven, its toe sloping forward
       const H = B.hoof;
@@ -887,6 +943,128 @@ function template(sp, coatName, male, tack) {
         return d;
       },
     });
+  }
+  // the trunk: its own bones, hanging from the face
+  if (B.trunk) {
+    const TR = B.trunk;
+    const tp = TR.pts.map(([z, y]) => inHead(z, y));
+    // (from where it leaves the face it hangs straight down, curving out a little at its tip)
+    const t0 = tp[0];
+    const pts = tp.map((p, k) => (k === 0 ? p : [0, t0[1] - (TR.pts[0][1] - TR.pts[k][1]) * s * 1.0, t0[2] + (TR.pts[k][0] - TR.pts[0][0]) * s * 0.5]));
+    for (let k = 0; k < 4; k++) bonePos['trunk' + k] = pts[k];
+    T_trunkTip = [pts[4][0] - pts[3][0], pts[4][1] - pts[3][1], pts[4][2] - pts[3][2]];
+    const tkeys = pts.map((p, k) => ({ p, rx: TR.r[k] * s, up: TR.r[k] * s * 0.95, dn: TR.r[k] * s, e: 2 }));
+    const nT = tkeys.length;
+    loft(hide, tkeys, {
+      step: 0.02 * s,
+      sides: 14,
+      lateral: [1, 0, 0],
+      cap0: 0.6,
+      cap1: 0.9,
+      vert: (q) => {
+        const d = coatAt(B, sp, coat, { part: 'trunk', ki: q.ki, th: q.th, u: q.u, v: q.local, y: q.local[1] / s }, R);
+        // (its rings: the folds across it)
+        d.bump = -Math.max(0, Math.sin(q.u * 140)) * 0.004 * s;
+        const f = (q.ki / (nT - 1)) * 3;
+        const k0 = Math.min(2, Math.floor(f)), t = f - k0;
+        const wh = 1 - sstep(0, 0.35, f);
+        d.w = [[BI.head, wh], [BI['trunk' + k0], (1 - t) * (1 - wh)], [BI['trunk' + (k0 + 1)], t * (1 - wh)]];
+        return d;
+      },
+    });
+  }
+  if (B.tusks)
+    for (const side of [1, -1]) {
+      const pts = [[0.2, -0.12, 0.085], [0.28, -0.26, 0.1], [0.36, -0.36, 0.1], [0.46, -0.38, 0.085]].map(([z, y, x]) => [x * s * side, 0, 0]).map((_, k) => {
+        const [z, y, x] = [[0.2, -0.12, 0.085], [0.28, -0.26, 0.1], [0.36, -0.36, 0.1], [0.46, -0.38, 0.085]][k];
+        return inHead(z, y, x * side);
+      });
+      // (they curve forward and up from the lip: the last point raised)
+      pts[2][2] += 0.08 * s;
+      pts[3][2] += 0.16 * s;
+      pts[3][1] += 0.1 * s;
+      tube(plain, pts, (u) => (0.035 - 0.025 * u) * s, (q) => ({ col: mix3([0.78, 0.72, 0.58], [0.94, 0.91, 0.84], q.u), rough: 0.35, w: [[BI.head, 1]] }), 10);
+    }
+  // a caparison: cloth over the back and down both flanks to a hem (a knight's horse's barding, a war elephant's)
+  const drape = (k0, k1, down, col, hem, edge = 1.9) => {
+    const sel = torsoRings.filter((r) => r.ki >= k0 && r.ki <= k1);
+    const NV = 18;
+    const P = [], D = [], C = [], I = [];
+    sel.forEach((r) => {
+      const pts = [];
+      const surf = (th) => {
+        const [sx, sy] = shapeAt(r, th);
+        const rl = Math.hypot(sx, sy) || 1;
+        const k = 1 + (0.012 * s) / rl;
+        return [r.p[0] + (r.X.x * sx + r.U.x * sy) * k, r.p[1] + (r.X.y * sx + r.U.y * sy) * k, r.p[2] + (r.X.z * sx + r.U.z * sy) * k];
+      };
+      const lo = surf(-edge), hi = surf(edge);
+      pts.push([lo[0] * 1.04, down, lo[2]]);
+      for (let j = 0; j <= NV; j++) pts.push(surf(-edge + (2 * edge * j) / NV));
+      pts.push([hi[0] * 1.04, down, hi[2]]);
+      for (const p of pts) {
+        P.push(...p);
+        D.push({ col: p[1] < down + 0.05 * s ? hem : col, rough: 0.85, w: torsoW(r.ki) });
+        C.push(r.p);
+      }
+    });
+    const W = NV + 3;
+    for (let i = 0; i < sel.length - 1; i++)
+      for (let j = 0; j < W - 1; j++) {
+        const a = i * W + j, b = (i + 1) * W + j;
+        I.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    finish(plain, P, D, I, C);
+    // (the hem's inside too: the cloth seen from under)
+    const I2 = [];
+    for (let k = 0; k < I.length; k += 3) I2.push(I[k], I[k + 2], I[k + 1]);
+    const cs = C.map((c, k) => [2 * P[k * 3] - c[0], 2 * P[k * 3 + 1] - c[1], 2 * P[k * 3 + 2] - c[2]]);
+    finish(plain, P.slice(), D.map((d) => ({ ...d, col: mul3(d.col, 0.6) })), I2, cs);
+  };
+  if (tack === 'barding') {
+    // a knight's horse: the caparison in his colours to the knees, its gold hem; a chanfron on its face
+    drape(A.hips - 0.6, A.neck - 0.3, 0.36 * s, [0.1, 0.14, 0.42], [0.78, 0.62, 0.22]);
+    patch(plain, headRings, 0.6, 5.2, -0.85, 0.85, () => 0.012 * s, { across: 8, vert: () => ({ col: [0.6, 0.61, 0.64], rough: 0.32, metal: 0.85, w: [[BI.head, 1]] }) });
+  }
+  if (tack === 'howdah') {
+    // a war elephant's red caparison, and on its back the howdah: a tower of timber, its rail
+    // crenellated, a canopy pole at each corner (the king and his men ride in it: sim/mounts.js)
+    drape(A.hips - 0.3, A.chest + 0.4, 0.42 * s, [0.5, 0.08, 0.06], [0.82, 0.66, 0.24], 2.0);
+    const rb = torsoRings.find((r) => r.ki >= A.body + 0.3);
+    const floor = rb.p[1] + rb.up + 0.05 * s;
+    const cz = rb.p[2];
+    const hw = 0.19 * s, hl = 0.24 * s, wall = 0.32 * s;
+    const wood = [0.42, 0.27, 0.15], paint = [0.62, 0.12, 0.08], gold = [0.82, 0.66, 0.24];
+    const box = (w, h, d, x, y, z, col, rough = 0.7, metal = 0) => addGeo(plain, new THREE.BoxGeometry(w, h, d), new THREE.Matrix4().makeTranslation(x, y, z), () => ({ col, rough, metal, w: [[BI.body, 1]] }));
+    box(2 * hw + 0.04 * s, 0.04 * s, 2 * hl + 0.04 * s, 0, floor - 0.02 * s, cz, wood);
+    for (const sx of [-1, 1]) box(0.025 * s, wall, 2 * hl, sx * hw, floor + wall / 2, cz, paint);
+    for (const sz of [-1, 1]) box(2 * hw, wall, 0.025 * s, 0, floor + wall / 2, cz + sz * hl, paint);
+    for (const sx of [-1, 1]) for (let k = -3; k <= 3; k += 2) box(0.035 * s, 0.05 * s, 0.05 * s, sx * hw, floor + wall + 0.025 * s, cz + (k / 4) * hl, gold, 0.4, 0.6);
+    for (const sz of [-1, 1]) for (let k = -2; k <= 2; k += 2) box(0.05 * s, 0.05 * s, 0.035 * s, (k / 3) * hw, floor + wall + 0.025 * s, cz + sz * hl, gold, 0.4, 0.6);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.025 * s, 0.75 * s, 0.025 * s, sx * hw, floor + 0.375 * s, cz + sz * hl, wood);
+    box(2 * hw + 0.06 * s, 0.02 * s, 2 * hl + 0.06 * s, 0, floor + 0.75 * s, cz, paint, 0.8);
+    // (the girths that hold it on)
+    patch(plain, torsoRings, A.body + 0.1, A.body + 0.25, -Math.PI, Math.PI, () => 0.016 * s, { across: 24, vert: (u, v, r) => ({ col: [0.2, 0.12, 0.07], rough: 0.7, w: torsoW(r.ki) }) });
+    seats = [[hw * 0.5, floor, cz + hl * 0.5], [-hw * 0.5, floor, cz + hl * 0.5], [hw * 0.5, floor, cz - hl * 0.5], [-hw * 0.5, floor, cz - hl * 0.5]];
+  }
+  // (a saddle's seat: where a rider sits, his root 0.45 m under it as on a bike's pegs)
+  if (sp === 'horse') {
+    const r = torsoRings.find((q) => q.ki >= 5.55);
+    saddle = [0, r.p[1] + r.up + 0.03 * s, r.p[2]];
+    if (tack === 'barding') {
+      // the knight's lance (carried upright, couched for a charge: its bone) and his shield, on his side of the horse
+      bonePos.lance = [-0.2 * s, saddle[1] + 0.12 * s, saddle[2] + 0.06 * s];
+      bonePos.shield = [0.2 * s, saddle[1] + 0.18 * s, saddle[2] + 0.05 * s];
+      const lb = bonePos.lance;
+      tube(plain, [[lb[0], lb[1], lb[2] - 0.5], [lb[0], lb[1], lb[2] + 0.6], [lb[0], lb[1], lb[2] + 1.8], [lb[0], lb[1], lb[2] + 2.9]], (u) => (u < 0.12 ? 0.025 : u < 0.25 ? 0.05 * (1 - (u - 0.12) * 4) + 0.025 : 0.03 * (1 - u) + 0.008), () => ({ col: [0.55, 0.38, 0.2], rough: 0.6, w: [[BI.lance, 1]] }), 8);
+      addGeo(plain, new THREE.ConeGeometry(0.03, 0.18, 8).rotateX(Math.PI / 2), new THREE.Matrix4().makeTranslation(lb[0], lb[1], lb[2] + 2.98), () => ({ col: [0.7, 0.7, 0.72], rough: 0.3, metal: 0.9, w: [[BI.lance, 1]] }));
+      addGeo(plain, new THREE.ConeGeometry(0.085, 0.16, 12, 1, true).rotateX(-Math.PI / 2), new THREE.Matrix4().makeTranslation(lb[0], lb[1], lb[2] + 0.08), () => ({ col: [0.6, 0.6, 0.62], rough: 0.3, metal: 0.9, w: [[BI.lance, 1]] }));
+      const sb = bonePos.shield;
+      const sg = new THREE.CylinderGeometry(0.3, 0.02, 0.62, 3, 1).scale(1, 1, 0.12).rotateY(Math.PI / 2);
+      const sp2 = sg.attributes.position;
+      for (let k = 0; k < sp2.count; k++) sp2.setY(k, sp2.getY(k) * (sp2.getY(k) > 0 ? 0.5 : 1));
+      addGeo(plain, sg, new THREE.Matrix4().makeTranslation(sb[0] + 0.03, sb[1], sb[2]), (v) => ({ col: Math.abs(v.z - sb[2]) < 0.04 || Math.abs(v.y - sb[1] - 0.06) < 0.04 ? [0.82, 0.66, 0.24] : [0.1, 0.14, 0.42], rough: 0.5, metal: 0.2, w: [[BI.shield, 1]] }));
+    }
   }
   // a cow's udder
   if (sp === 'cattle') {
@@ -984,7 +1162,7 @@ function template(sp, coatName, male, tack) {
   }
   // a horse's tack: the saddle cloth, the saddle (pommel, cantle), the girth, the stirrups; the
   // bridle (headpiece, browband, noseband, cheek pieces), the bit and the reins
-  if (tack) {
+  if (tack === 'saddle' || tack === 'barding') {
     const cloth = [0.32, 0.06, 0.05], leather = [0.28, 0.15, 0.07], dark = [0.08, 0.05, 0.03];
     const W = (r) => ({ w: torsoW(r.ki) });
     patch(plain, torsoRings, 4.4, 6.5, -1.2, 1.2, () => 0.007 * s, { across: 12, vert: (u, v, r) => ({ col: mix3(cloth, mul3(cloth, 0.7), Math.abs(v - 0.5) > 0.46 ? 1 : 0), rough: 0.9, ...W(r) }) });
@@ -1048,6 +1226,9 @@ function template(sp, coatName, male, tack) {
     hideMat: hideMaterial(B, coat),
     plainMat: plainMaterial(),
     radius: sphere.radius,
+    seats,
+    saddle,
+    trunkTip: T_trunkTip,
     belly,
     width: Math.max(...B.torso.map((r) => r[2])) * s,
   };
@@ -1121,7 +1302,12 @@ float worley(vec3 p) {
   if (uCurl > 0.0) len *= 0.3 + 0.95 * vn(vFP * uCurl);
   if (vShell > 0.01 && len < vShell * 0.9 + 0.08) discard;
   vec3 c = diffuseColor.rgb;
-  if (uPattern > 0.5 && uPattern < 1.5) {
+  if (uPattern > 2.5) {
+    // an elephant's hide: a net of creases, deeper and across the legs and the trunk
+    float n1 = abs(vn(vFP * 16.0) - 0.5), n2 = abs(vn(vFP * vec3(9.0, 60.0, 9.0)) - 0.5);
+    float crease = 1.0 - smoothstep(0.0, 0.05, n1) * 0.5 - (1.0 - smoothstep(0.0, 0.03, n2)) * 0.35;
+    c *= 0.72 + 0.28 * crease + 0.08 * vn(vFP * 90.0);
+  } else if (uPattern > 0.5 && uPattern < 1.5) {
     // a Holstein's patches: big, ragged at their edges
     float n = vn(vFP * 2.4 + 3.1) * 0.72 + vn(vFP * 7.5 + 1.7) * 0.28;
     c = mix(c, uPatch, smoothstep(0.5, 0.53, n) * vHair.y);
@@ -1163,7 +1349,7 @@ const IDENTITY = new THREE.Matrix4();
 export function buildBeast(species, coatName, size = 1, a = {}) {
   const S = SPECIES[species];
   const coat = COATS[coatName] ? coatName : S.coats[0];
-  const T = template(species, coat, !!a.male, !!a.tack);
+  const T = template(species, coat, !!a.male, a.tack === true ? 'saddle' : a.tack || (a.howdah ? 'howdah' : 0));
   const root = new THREE.Group();
   root.scale.setScalar(size);
   const bones = T.bones.map((b) => {
@@ -1222,9 +1408,11 @@ const GAITS = {
   trot: { off: { LF: 0, RH: 0, RF: 0.5, LH: 0.5 }, duty: 0.44, A: 0.36, fold: 1 },
   canter: { off: { LH: 0, RH: 0.3, LF: 0.3, RF: 0.6 }, duty: 0.4, A: 0.48, fold: 1.1 },
   gallop: { off: { LH: 0, RH: 0.1, LF: 0.48, RF: 0.58 }, duty: 0.32, A: 0.6, fold: 1.2 },
+  // an elephant's fast walk: still a foot or two down, its legs swinging further
+  amble: { off: { LH: 0, LF: 0.22, RH: 0.5, RF: 0.72 }, duty: 0.5, A: 0.34, fold: 1 },
 };
 // strides (in shoulder heights)
-const STRIDE = { walk: 1.0, trot: 1.55, canter: 2.0, gallop: 3.1 };
+const STRIDE = { walk: 1.0, trot: 1.55, canter: 2.0, gallop: 3.1, amble: 1.35 };
 // how far down each lowers its neck to graze
 // (neck, its upper half, the head, the chest pitched down: the nose to the ground; render-checked)
 const GRAZE = { horse: [1.5, 0.4, -1.6, 0], deer: [1.9, 0.4, -1.6, 0], cattle: [1.3, 0.4, -1.6, 0.2], sheep: [1.85, 0, -1.6, 0.2], boar: [0.6, 0.1, 0.1, 0], fox: [1.95, 0.5, -1.6, 0.2] };
@@ -1240,7 +1428,7 @@ function legCycle(F, id, p, G, k = 1) {
     th = G.A * (-1 + 2 * e);
     f = Math.sin(Math.PI * u);
   }
-  const fk = G.fold * f * k;
+  const fk = G.fold * f * k * (F.T.B.fold ?? 1);
   if (front) {
     b[id + 0].rotation.x = -th;
     b[id + 1].rotation.x = -0.3 * fk;
@@ -1273,6 +1461,49 @@ function foldLegs(F, k = 1, cocked = false) {
       b[id + 3].rotation.x = 0.7 * k;
     }
   }
+}
+
+const _iv = new THREE.Matrix4();
+const _P = new THREE.Vector3();
+const _Tp = new THREE.Vector3();
+const _G = new THREE.Vector3();
+/**
+ * An elephant's trunk: down to the grass, curled up to its mouth with what it has pulled, raised
+ * and out when it trumpets or charges (a few rounds of cyclic coordinate descent, each joint bent
+ * in the trunk's own plane towards the target); otherwise hanging, swinging.
+ */
+function poseTrunk(F, a, anim, t) {
+  const b = F.b, s = F.s;
+  const chain = [b.trunk0, b.trunk1, b.trunk2, b.trunk3];
+  const seed = a.seed ?? 0;
+  const sw = Math.sin(t * 0.9 + seed * 7);
+  let G = null;
+  const P0 = F.T.bones.find((x) => x.name === 'trunk0').pos;
+  if (anim === 'graze' || anim === 'eat' || anim === 'root') G = Math.sin(t * 0.6 + seed * 5) > 0.45 ? [0, P0[1] - 0.06 * s, P0[2] + 0.04 * s] : [0.08 * s * sw, 0.03 * s, 0.75 * s];
+  else if (anim === 'alert' || anim === 'trumpet' || anim === 'call' || anim === 'charge' || anim === 'rear') G = [0, 1.3 * s, 0.95 * s];
+  if (!G) {
+    chain.forEach((o, k) => {
+      o.rotation.x += 0.06 * (k + 1) * Math.sin(t * 0.7 + seed * 3 - k * 0.6) + (k === 3 ? 0.25 : 0);
+      o.rotation.z = 0.07 * sw * (k + 1);
+    });
+    return;
+  }
+  F.root.updateMatrixWorld(true);
+  _iv.copy(F.root.matrixWorld).invert();
+  _G.set(G[0], G[1], G[2]);
+  const tip = F.T.trunkTip;
+  for (let it = 0; it < 4; it++)
+    for (let j = 3; j >= 0; j--) {
+      const o = chain[j];
+      o.updateMatrixWorld(true);
+      _P.setFromMatrixPosition(o.matrixWorld).applyMatrix4(_iv);
+      _Tp.set(tip[0], tip[1], tip[2]).applyMatrix4(chain[3].matrixWorld).applyMatrix4(_iv);
+      let d = Math.atan2(_G.y - _P.y, _G.z - _P.z) - Math.atan2(_Tp.y - _P.y, _Tp.z - _P.z);
+      while (d > Math.PI) d -= TAU;
+      while (d < -Math.PI) d += TAU;
+      o.rotation.x = Math.max(-1.7, Math.min(1.7, o.rotation.x + d * 0.7));
+    }
+  for (let k = 0; k < 4; k++) chain[k].rotation.z = 0.04 * sw * (k + 1);
 }
 
 /** Pose figure F for animal a at time t (dt since the last). */
@@ -1492,9 +1723,29 @@ export function poseBeast(F, a, t, dt) {
       b.jaw.rotation.x = 0.1;
       break;
     }
+    case 'trumpet': {
+      // an elephant trumpeting: head up, ears spread, the trunk raised
+      b.neck.rotation.x -= 0.25;
+      b.head.rotation.x -= 0.2;
+      b.jaw.rotation.x = 0.3;
+      break;
+    }
     default:
-      if (!moving) b.head.rotation.y = 0.15 * Math.sin(t * 0.3 + seed * 5);
+      if (!moving && sp !== 'elephant') b.head.rotation.y = 0.15 * Math.sin(t * 0.3 + seed * 5);
   }
+  if (sp === 'elephant') {
+    // its ears: fanned slowly (cooling), spread wide when alert, trumpeting or charging, back in flight
+    const wide = anim === 'alert' || anim === 'trumpet' || anim === 'charge' || anim === 'look';
+    const flap = wide ? 0.75 + 0.08 * Math.sin(t * 3) : a.fear && moving ? -0.15 : 0.18 + 0.22 * Math.max(0, Math.sin(t * 1.2 + seed * 4)) ** 2;
+    b.earL.rotation.set(0, flap, 0);
+    b.earR.rotation.set(0, -flap, 0);
+    poseTrunk(F, a, anim, t);
+  }
+  // a knight's lance and shield: on his horse's frame while he rides it; the lance upright, couched (level) in a charge
+  const armed = !!a.rider && a.tack === 'barding';
+  b.lance.scale.setScalar(armed && a.lance !== false ? 1 : 1e-4);
+  b.shield.scale.setScalar(armed ? 1 : 1e-4);
+  if (armed) b.lance.rotation.x = a.lance === 'couched' ? 0.04 : -1.32;
 }
 
 /** The ears, tail, a ridden horse's: how far down its lying body drops, for a test (and the lift of one dead on its side). */

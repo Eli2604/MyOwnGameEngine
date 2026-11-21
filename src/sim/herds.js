@@ -253,10 +253,13 @@ function herdAlert(sim, a, S, H, dt, p) {
     beastMove(sim, a, H.centre, S.gaits.walk, dt, S);
     a.anim = 'move';
   }
-  if (!a.alert?.snorted && a.alert && (a.species === 'horse' || a.species === 'deer') && (sim.world.time ?? 0) - a.alert.start > 1) {
+  if (!a.alert?.snorted && a.alert && (a.species === 'horse' || a.species === 'deer' || S.trumpets) && (sim.world.time ?? 0) - a.alert.start > 1) {
     a.alert.snorted = true;
-    emitSound(sim.world, { pos: [a.p[0], a.p[1] + S.shoulder, a.p[2]], loudness_dB: 72, kind: a.species === 'deer' ? 'bark' : 'snort', source: a });
+    emitSound(sim.world, { pos: [a.p[0], a.p[1] + S.shoulder, a.p[2]], loudness_dB: S.trumpets ? 100 : 72, kind: a.species === 'deer' ? 'bark' : S.trumpets ? 'trumpet' : 'snort', source: a });
+    if (S.trumpets) (sim.world.events ??= []).push({ type: 'trumpet', pos: a.p.slice(), time: sim.world.time ?? 0, name: a.species });
   }
+  // (an elephant: ears spread, trunk up, trumpeting a moment)
+  if (S.trumpets && a.alert && (sim.world.time ?? 0) - a.alert.start < 3) a.anim = 'trumpet';
 }
 
 /** Its day in the herd. */
@@ -285,6 +288,11 @@ function herdLife(sim, a, S, H, dt) {
     A.until = Math.min(A.until, now + (A.stay ?? 4));
   }
   a.anim = A.then ?? 'stand';
+  if (A.then === 'trumpet' && !A.called) {
+    A.called = true;
+    emitSound(w, { pos: [a.p[0], a.p[1] + S.shoulder, a.p[2]], loudness_dB: 100, kind: 'trumpet', source: a });
+    (w.events ??= []).push({ type: 'trumpet', pos: a.p.slice(), time: now, name: a.species });
+  }
   if (A.then === 'call' && !A.called) {
     // a stag's bellow (its roar in the rut): heard far off
     A.called = true;
@@ -324,10 +332,11 @@ function nextAct(sim, a, S, H, now) {
   if (R < 0.7) return { kind: 'walk', goal: stepTo(2.5 + Math.random() * 4), speed: G.walk, then: 'stand', stay: 2, until: now + 20 };
   if (R < 0.8) return { kind: 'look', then: 'look', until: now + 2 + Math.random() * 3 };
   if (R < 0.92) {
-    if (sp === 'horse') return { kind: 'doze', then: 'doze', until: now + 15 + Math.random() * 25 };
+    if (sp === 'horse' || sp === 'elephant') return { kind: 'doze', then: 'doze', until: now + 15 + Math.random() * 25 };
     return { kind: 'rest', then: sp === 'cattle' ? 'ruminate' : 'lie', until: now + (sp === 'deer' ? 15 : 25) + Math.random() * 30 };
   }
   if (sp === 'deer' && a.male) return { kind: 'call', then: 'call', until: now + 3.5 };
+  if (S.trumpets && Math.random() < 0.5) return { kind: 'trumpet', then: 'trumpet', until: now + 2.5 };
   return { kind: 'graze', then: 'graze', until: now + 4 + Math.random() * 6 };
 }
 
