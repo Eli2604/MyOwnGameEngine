@@ -1294,6 +1294,12 @@ function birdThink(sim, a, S, dt) {
       F.alarm = now;
       F.from = (boom ? boom.p : near ? t.man.p : env.p).slice();
       F.plan = null;
+      // a man put them up (not a shot or a fire): the flock clattering up, its alarm calls, is a tell
+      // of where he is (an ambush's: ai/squad.js hears it, 'birds', and the other side looks into it)
+      if (!boom && near && !env) {
+        emitSound(w, { pos: [a.p[0], a.p[1] + 1, a.p[2]], loudness_dB: 74, kind: 'birds', source: t.man });
+        (w.events ??= []).push({ type: 'birdsFlushed', pos: a.p.slice(), time: now, name: `${F.members.length} ${a.species}`, by: t.man.name ?? (t.man.isPlayer ? 'you' : 'a man') });
+      }
     }
   }
   if (now - F.alarm < 3 && (a.landed ?? -1e9) < F.alarm) {

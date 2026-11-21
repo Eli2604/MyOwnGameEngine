@@ -1698,7 +1698,8 @@ export class SquadAI {
       this.heardT = Math.max(this.heardT, n.time);
       if (n.squad === this.unit || (n.source && n.source.unit === this.unit)) continue;
       // (the footsteps of men on their own side: nothing to look into; the other side's give them away)
-      if (['footstep', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark'].includes(n.kind) && n.source && typeof n.source === 'object' && manSide(n.source) === manSide(al[0])) continue;
+      // (birds put up by one of their own: no tell either; by the other side's: where to look, ai/ambush.js)
+      if (['footstep', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark', 'birds'].includes(n.kind) && n.source && typeof n.source === 'object' && manSide(n.source) === manSide(al[0])) continue;
       // heard (ai/perception.js): as far as it carries to the commander's ears, less through walls;
       // where it came from only roughly; too far off to go and look: they note it and stay
       const c = centroid(al);
@@ -1710,7 +1711,7 @@ export class SquadAI {
       if (this.amb && this.amb.phase !== 'sprung') continue; // (laying an ambush: they stay where they are)
       if (heard.d > prof.investigate) continue;
       if (n.kind === 'explosion' && !this.inv?.urgent) this.investigate(heard.p, 'explosion', { urgent: true });
-      else if (!this.inv) this.investigate(heard.p, 'noise');
+      else if (!this.inv) this.investigate(heard.p, n.kind === 'birds' ? 'birds put up' : 'noise');
     }
     // the investigators: look round where they got to; nothing there, come back
     if (this.inv?.urgent && this.time < this.inv.searchUntil) {
