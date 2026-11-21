@@ -733,7 +733,7 @@ export const SCENARIOS = {
   },
   pasture: {
     name: 'Pasture: deer, wild boar, a fox, horses, cattle and sheep',
-    description: 'A summer pasture under a wooded ridge. A herd of red deer grazes at the wood’s edge (the stag with his antlers bellows now and then); a sounder of wild boar roots in the ground under the oaks; a fox hunts mice along the old wall and rabbits on the grass (stalking low, then its mousing jump, up and down onto one from above); horses graze in the open, one saddled by the gate (E by it to ride: W/S through the walk, trot, canter and gallop, A/D to turn, E to get down); cattle (a Holstein, a Hereford, a brown cow) graze and lie chewing the cud; a flock of sheep keeps close together. Each herd grazes together, a step at a time, drifting over its ground, and keeps together; walk out to them: one sees you, looks up, and the herd takes flight with it (deer from far off, sheep bunching, cattle only when you are close), at a gallop, then a canter, and stops at a distance to look back. A shot or a fire scatters them all. Come on a boar suddenly at close quarters, corner it or wound it, and it charges. sim/herds.js, render/beasts.js, ai/riding.js, walk/horseRide.js.',
+    description: 'A summer pasture under a wooded ridge. Two knights on barded horses ride along its foot, and the king's war elephant walks up and down by the cattle with the king and his archers in its howdah; a golden eagle soars over the ridge and stoops on the rabbits. A herd of red deer grazes at the wood’s edge (the stag with his antlers bellows now and then); a sounder of wild boar roots in the ground under the oaks; a fox hunts mice along the old wall and rabbits on the grass (stalking low, then its mousing jump, up and down onto one from above); horses graze in the open, one saddled by the gate (E by it to ride: W/S through the walk, trot, canter and gallop, A/D to turn, E to get down); cattle (a Holstein, a Hereford, a brown cow) graze and lie chewing the cud; a flock of sheep keeps close together. Each herd grazes together, a step at a time, drifting over its ground, and keeps together; walk out to them: one sees you, looks up, and the herd takes flight with it (deer from far off, sheep bunching, cattle only when you are close), at a gallop, then a canter, and stops at a distance to look back. A shot or a fire scatters them all. Come on a boar suddenly at close quarters, corner it or wound it, and it charges. sim/herds.js, render/beasts.js, ai/riding.js, walk/horseRide.js.',
     world: { size: [110, 12, 80], h: 0.25, ground: 'grass' },
     weather: w({ ambient: 21, humidity: 0.5, windSpeed: 2.5, windDir: 0, time: 9.5, season: 'summer' }),
     view: { camera: [52, 9, 76] },
@@ -753,6 +753,11 @@ export const SCENARIOS = {
       { type: 'animal', params: { species: 'horse', coat: 'bay', tack: true, range: 2, seed: 7 }, x: 58, z: 66 },
       { type: 'animal', params: { species: 'cattle', count: 5, range: 14, seed: 8 }, x: 18, z: 44 },
       { type: 'animal', params: { species: 'sheep', count: 12, range: 14, seed: 9 }, x: 82, z: 66 },
+      // a golden eagle over the ridge (it stoops on the rabbits); two knights riding along the pasture's foot;
+      // the king's war elephant, its howdah with the king and two archers, walking up and down by the cattle
+      { type: 'animal', params: { species: 'eagle', range: 40, seed: 4 }, x: 55, z: 30 },
+      { type: 'cavalry', params: { kind: 'knights', count: 2, route: '0,0; 34,0', side: 'blue', seed: 3 }, x: 38, z: 75 },
+      { type: 'cavalry', params: { kind: 'elephants', count: 1, route: '0,0; 0,-14', side: 'blue', archers: 2, seed: 4 }, x: 8, z: 66 },
     ],
   },
   reef: {
