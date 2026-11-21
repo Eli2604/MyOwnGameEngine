@@ -1278,7 +1278,9 @@ struck: `F.battle` = { enemy, state, side, ... }: the crew beats to quarters on 
 (`BATTLE.guns`, 9 guns, four men each and the boys: ~16 men left for the sails; the anchorage's
 routine stood down first), and her sailing master leaves his voyage: his route and mark kept
 (`F.battle.saved`), given courses by the captain (`goTo`, `steerFor`), resumed when the fight is
-over. A ship at her berth or at anchor fights where she is, with her guns only.
+over. A ship at anchor fights where she lies: no sailing master to steer her, a spring on her cable
+turns her (below); a ship at her berth (on her voxels) with nothing bearing for 12 s lets go a bower
+and is taken off her voxels onto it (`getUnderWay`), then rides to the spring.
 
 **The captain** (every half second):
 - closing (farther than `BATTLE.close`, 700 m): for a point 180 m up wind of the enemy and 140 m
@@ -1293,6 +1295,19 @@ over. A ship at her berth or at anchor fights where she is, with her guns only.
   his half length's angle) of him, within `BATTLE.open` (900 m), ordered one by one
   (`crew.order('fire', gunId)`: all that bear at once a broadside, by divisions as they come to
   bear), reloaded by their crews' drill (~90 s);
+- what she aims at (`aimFor`): his hull, or his rig (a dismasting shot: the guns laid
+  `BATTLE.rigAim`, 16 m, higher at the range): the rig when he runs (to stop him), when she is a
+  pirate (a prize is worth more whole) or French (their way: to disable, then choose), or ordered
+  (`F.captain.order('dismast')`); her shot through his rig tears his sails and brings his masts
+  down (`shotThroughRigs`);
+- waiting for the roll (`rollRight`, a sea running: her roll more than 0.015 rad): the guns that bear
+  are fired as her engaged side comes down through level (at his hull: the shot low) or rises (at
+  his rig: the shot high), not at the top of a roll; not longer than `BATTLE.rollWait` (4 s)
+  (`B.waits`, `B.onRoll` count them);
+- at anchor, a spring on her cable (`springTo`: a hawser from her quarter to the cable, hove in at
+  the capstan): a turning moment (a couple at her bow and quarter, up to 2.5 MN·m, damped by her
+  yaw rate) brings her head to where he is square on her manned side; she comes round ~70° in a
+  minute and a half where she lies;
 - the enemy on her other side for `BATTLE.shift` (90 s): the guns' crews shifted over;
 - broken (hull under 0.45 or rig under 0.35, and worse off than him): she runs before the wind,
   away from him; out of his range for two minutes, she gets away (both fights end);
@@ -1304,8 +1319,8 @@ over. A ship at her berth or at anchor fights where she is, with her guns only.
   render/frigateSail.js `flagHoist`). Nobody fires at a ship that has struck; the other's fight
   is won (`F.lastBattle.state` 'won'), her guns secured, her cruise resumed.
 
-**Damage** (src/ship/shipDamage.js `damageOf(F)`: { hits, hull, rig, water, leaks, down, dead,
-masts, lines, sunk }). Round shot meets a ship under way at her hull's shape (`hullHit`), at her
+**Damage** (src/ship/shipDamage.js `damageOf(F)`: { hits, hull, rig, water, leaks, marks, down,
+dead, masts, lines, sunk }). Round shot meets a ship under way at her hull's shape (`hullHit`), at her
 berth at her voxels (the strike finds whose voxel it was):
 - the hull: each strike takes the energy the shot spent in her from her soundness (5 MJ batters
   her to nothing: an 18-pounder at 300 m spends ~0.2–0.4 MJ); a ship with no voxels has sides of
@@ -1313,23 +1328,49 @@ berth at her voxels (the strike finds whose voxel it was):
   waterline (or under it) a hole (0.014 m²): the sea comes in through each at 0.6·A·√(2gh) (h its
   depth now: heeled, the low side's deeper), her chain pumps take out 0.03 m³/s while she has over
   eight men standing, the water's weight a load low in her hold towards the holes
-  (`ship.loads`): she settles and lists; over 520 m³ she founders;
+  (`ship.loads`): she settles and lists; over 520 m³ she founders. Each strike is kept for the
+  drawing (`D.marks`: its place in her frame, the shot's way, its kind and size, the last 180): a
+  ball's hole ('shot', ~0.15 m), a ram's breach ('ram', `hullRammed`) and the kraken's stove-in
+  planks ('crush', `hullStruck(..., { hole, kind })`) a metre and more; mending her side takes them
+  off (`repair` 'hull', 'holes');
 - the rig: each ball's way through a ship's rig (its segment since the last step in her frame,
   `shotThroughRigs` → `rigStruck`: over her rail, within her masts' span) tears the set sail
   nearest it (`s.torn`, 0.1–0.25 a strike, to 0.9: it draws that much less, src/ship/frigateSim.js)
-  and parts lines; within 0.5 m of a mast, a strike on it: three and it goes over the side with
+  and parts lines; a sail already in rags (torn 0.75 or more) struck again is, six times in ten,
+  shot away (`s.shotAway`: lost, torn 1: it draws nothing and cannot be set; a new suit,
+  `repair('sails', 1)`, bends a new one); within 0.5 m of a mast, a strike on it: three and it goes over the side with
   its yards and sails (`s.lost`: they cannot be set; she loses their drive). It is drawn gone
   (render/frigate.js `setMastLost`, from `ship.mastLost`): a stump of the lower mast broken off
   3.4 m over the deck, and its spars, yards, sails, the rigging that went up to it and the blocks
   aloft on it gone (her colours too when the main and the mizzen are both gone). The rig's still
   parts are merged again without it, so there are no more draw calls. A mast stepped again (the
-  shipyard) is drawn again. `F.lean` ({ side: 1 port | −1 starboard, N }) puts a steady weight on
+  shipyard) is drawn again. Her damage at sea is drawn too (render/frigateDamage.js, from
+  `driveFrigate`): the marks as shot holes in her side (a ragged black hole, the splinters of her
+  planking standing out round it in fresh wood, on her planking's surface and facing out of it:
+  `onHull`; one instanced mesh, at most 160) and as stove-in planking (a dark breach along her
+  strakes, the broken planks bent in, their ends splintered; a second instanced mesh, at most 24):
+  two draw calls for all of it; a torn sail has holes cut out of its cloth (cells of its grid
+  dropped from the shared sail mesh's index: still one draw call; the more torn, the more and the
+  bigger, the same holes growing), the cloth round them darker and greyer (frayed), the shreds below
+  each hole flapping (`flapShreds`); a sail shot away hangs from its yard (or its furl) in tatters:
+  the head row kept, ribbons hanging down from it streaming with the wind across her deck and
+  swinging (`tatters`). `F.lean` ({ side: 1 port | −1 starboard, N }) puts a steady weight on
   her rail: a wreck lies over on the rocks;
 - her men: the splinters a strike drives inboard (within 3.5 m, on its deck, the nearer the likelier)
   and the ball itself through those in its way: a blow each (sim/injury.js `blow`: the chest or the
   head at 4–14 m/s, the ball at 25), his state (`outcome`): minor, knocked down for a while; serious
   or worse, down for good (`m.hurt.lasting`: a gun whose crew has lost a man falls silent); dead
-  (`m.dead`).
+  (`m.dead`). He goes down as a ragdoll (src/ship/deckRagdoll.js, [below](#the-fallen-ragdolls-on-her-deck-srcshipdeckragdolljs));
+- a fire (src/ship/shipFire.js `wadFire`): each gun's wad, now and then (0.4 % of shots), starts a
+  fire on her deck by the gun (a wad blown back, sparks in spilt powder); fired close aboard
+  another ship (within 45 m, the way the gun points) a burning wad may lodge in his side (5 %). At
+  her berth the fire is the fire simulation's (`sim.ignite` on her voxels); at sea it is hers
+  (`F.fires`: its place and size): it grows (faster in the wind over her deck), a party of four
+  of her free men runs to it with buckets and wet swabs (the swab clip; each puts out 0.07 m a
+  second after the first 4 s), it burns her a little (her hull's soundness); left to grow past 2.6 m
+  it is in her rigging (the sail over it burnt: torn), past 4.5 m with nobody at it she blows up
+  (`F.exploded`, an 'explosion' event: she founders). Drawn by render/frigateSail.js: flames and
+  dark smoke where it is.
 
 **Cost** (node, 0.2 s steps, the camera far off, the seaBattle place: its world and both ships):
 at her berth (the Fantasy frigate place before the quay was built: the Spaniard at anchor with her
@@ -1367,8 +1408,11 @@ within 70 m of her takes them up (her prisoners, sitting on her upper deck). Wit
 pumps she founders: her gun deck's ports go under and the sea pours in (~0.9 m³/s each, her deck
 awash more), by the head or the stern as the water runs (a load low in her hold), until she rests
 on the bottom (or 60 m down): a wreck (`F.wreck`: no more steps), drawn going down. The men in the
-water and the boats are her crew's men, drawn where they are (their clips: swim, treadWater, the
-boats' bowls, render/frigateSail.js).
+water and the boats are her crew's men, drawn where they are (their clips: swim, treadWater).
+Her launch, once it is in the water, leaves her booms (its parts hidden in her hull's meshes:
+render/frigateDamage.js `setLaunchAway`) and is drawn where it floats as built (its own parts
+merged by material: `launchModel`, three meshes; riding with a little roll and pitch of its own);
+another boat is a bowl.
 
 **Ramming** (`wantsToRam`, `ramCourse`): her hull over 0.45, him within 600 m and within 57° of her
 bow, way on her (2 m/s), and him disabled (his rig under 0.35, or no way on him) or her 1.35 × as
@@ -1391,19 +1435,61 @@ a rope pulls, it does not push).
 or 0.85 × and him the worse hurt): three quarters of her men standing go over his side with a
 cutlass and a pistol each; all his men standing repel them (half with a pistol). The fight is on
 his deck, in his frame (a boarder's own drawing frame is hers: he is placed through the world each
-step): each man goes for the nearest of the other side, his pistol first (once, 2.5–9 m, a third of
-them hit, 65 health), then closes at 2.2 m/s and fights hand to hand with the melee's moves
-(src/ai/melee.js: `pickMelee`, `startMelee`, `resolveMelee`, `applyMelee`, `defendAgainst`,
-`stepKnocked`), a cutlass's cut 3.5 × the blow's damage. A side down to 15 % of its men (or
-outnumbered three to one with fewer than six) gives up: his men beaten, she strikes, his standing
-men prisoners, the boarders still standing her prize crew (`F.prize` { by, crew }); the boarders
-beaten, the survivors go back and the ropes are cut (fouled again no sooner than a minute). 38
-boarders against 32 took a prize in ~10 s of the world's time.
+step).
+- **Over the side** (`crossing`, `stepCrossing`): each boarder runs from where he stands to her rail
+  abreast of him (2.2 m/s), a few at a time (`TACTICS.board.wave`, 0.12 s apart), and goes over:
+  the gap from her rail to his within a jump (`TACTICS.board.jump`, 3.2 m), up onto her rail, the
+  arc across (half a metre over the higher rail) and down onto his deck (CLIP.boardVault, 1.6 s);
+  wider, hand over hand along a grapnel's line (CLIP.boardRope, hanging under it as it sags, 1.6 m/s)
+  and dropped onto his deck. He lands across from where he went over, in from his rail. Nobody
+  fights him on the way (he is not yet among them), and his men hold their ground, cutlasses
+  ready, while more boarders are still coming over than have landed;
+- **The fight**: each man goes for the nearest of the other side: his pistol first (once, 2.5–9 m,
+  a third of them hit, 65 health: CLIP.pistol, levelled at arm's length), then closes and fights
+  with the cutlass (`SWORD`): a cut (CLIP.cut, 0.75 s, landing at 0.36 s, reach 0.6–1.7 m, ~32
+  health, 18 % puts him down) or a thrust (CLIP.thrust, 0.65 s, reach 0.8–1.9 m, ~38, 10 %), a
+  parry (CLIP.parry: the blade up across his head) four times in ten against a stroke he sees
+  coming (it does nothing, and drives him back a little), on guard between (CLIP.onGuard); too
+  close, a step back; a man down cut at where he lies now and then. The reactions (hit, knocked
+  down, getting up) are the melee's (src/ai/melee.js `applyMelee`, `stepKnocked`); no boxing or judo;
+- **Over**: a side down to 15 % of its men (or outnumbered three to one with fewer than six, none
+  of them still crossing) gives up: his men beaten, she strikes, his standing men prisoners, the
+  boarders still standing her prize crew (`F.prize` { by, crew }); the boarders beaten, the
+  survivors go back and the ropes are cut (fouled again no sooner than a minute). The prisoners
+  are put in rows of six in her waist facing aft (`penPrisoners`), kneeling, hands behind them
+  (CLIP.kneel) or every third sitting on the deck, knees up (CLIP.sitBound); three of the prize crew
+  stand over them with their cutlasses (CLIP.guard: one before them, one at each side). 38 boarders
+  against 32 took a prize in ~30 s of the world's time (the boarders coming over along the lines).
+
+All these clips are the crew's (src/ship/crewClips.js, installed as custom clips in the Rig's group
+'Ship': the editor shows and edits them), each held at the phase the logic has it at.
+
+#### The fallen: ragdolls on her deck (src/ship/deckRagdoll.js)
+
+A man who goes down aboard (struck by splinters or the ball, cut down or shot in a boarding, thrown
+down by a ram) falls as a ragdoll (physics/ragdoll.js, the operator rig's body: sim/bodyRagdoll.js
+`BODY_SPEC`, as a crash victim's), not into the wounded pose: in a physics world of the ship he
+falls on, in her frame: her decks (the gun deck, the upper deck, the quarterdeck and forecastle, the
+gangways along the waist) and her bulwarks as static boxes, gravity turned into her frame as she
+rolls and heels (a body slides to her low side, stopped by her bulwark). He falls from where he
+stood, pushed the way what struck him went (`m.hurt.push`: a splinter's or the ball's way, a ram's
+along her deck or across his), limp; at rest (or after 7 s) he leaves the physics and lies as he
+came to rest (`m.body` { bones, on, still }); at most 8 falling on a ship at once (the oldest laid
+to rest as it is). A man only knocked down gets up when his hurt is over (his body gone). A
+boarder's body lies on the deck he fought on (`m.body.on`: that ship; his bones in her frame).
+Drawn (render/frigateCrew.js): the full figure's bones set from the body's (operator/ragdoll.js
+`applyBones`, blended in over 0.15 s), the stand-in lying along his torso.
 
 **Pirates** (src/ship/nations.js `pirates`, `piratical`): black colours with a white skull over
 crossed bones, a black pennant; hostile to every flag (friends only of pirates). A pirate captain
 closes to board (within 900 m, with 0.9 × his men or more) and boards at odds a navy captain would
-not (her ratio counted 1.4 ×). (The crew's outfit is the navy's: no rougher pirate dress yet.)
+not (her ratio counted 1.4 ×). Her crew wear their own clothes (src/ship/crew.js `pirateLook`; the
+outfit 'pirate' on the bare body, operator/rig.js): no navy's coat; shirts gone grey and yellow,
+faded red, a check, now and then striped; loose trousers to the calf, their hems torn into rags;
+a sash round the waist with its knot and ends at the left hip; perhaps an open waistcoat, a
+baldric across the chest, an earring; a bandana knotted at the back of the head (most of them), a
+weather-beaten cocked hat, a knitted cap or bare-headed; bare feet or sea boots. Their stand-ins
+show the bandana's colour on the head and the sash's as the extra colour.
 
 **Aground** (`stepGrounding`, each step for a ship not at her berth): her keel at four places along
 it (the forefoot, 10 m forward, 6 and 18 m aft) against the sea bed under it (`F.bedAt`: her
@@ -1444,16 +1530,23 @@ among ~45: a few thousand distances); a ship abandoned and foundering, her boats
 point tests a step between ships within 60 m of each other.
 
 
-What is not done ([docs/TODO.md](../TODO.md#known-shortfalls)): **not yet seen in the browser**
-(the battle, its tactics and a director's orders are covered by node tests only:
-test/frigateBattle.test.js, test/frigateTactics.test.js); the shot holes are not drawn on a ship at
-sea (her voxels' holes show at her berth; a ship with no voxels has none to show), torn sails and
-a ram's stove-in planking are not drawn, no fire from the
-guns' wads; a fight is between two ships (each fights the first enemy her lookout saw); the men
-down are not drawn as ragdolls (they lie as the crew's wounded pose); the launch stays drawn on her
-booms while it is in the water; boarders cross by being placed on his deck (no climbing clip) and
-fight with the melee's boxing and judo clips holding a cutlass; pirates wear the navy's outfit; a
-ship runs aground only on her own place's voxels.
+**Cost** of what draws her damage and brings her men down (node; seaVisuals): see the numbers under
+[the kraken](walk-through-and-creatures.md#the-kraken) and in docs/TODO.md *Performance*.
+Tests: test/frigateSeaDamage.test.js (the marks, a sail shot away, the holes, torn sails and tatters
+drawn, the launch off her booms), test/frigateBoarding.test.js (the clips, the crossing, the cutlass
+and the pistol, the fallen as ragdolls, the prisoners, pirates' clothes),
+test/frigateGunnery.test.js (wad fires, the aim, waiting for the roll, the spring).
+
+What is not done ([docs/TODO.md](../TODO.md#known-shortfalls)): **not yet seen in the browser (node tests only: the captures timed out on the loaded machine; none of the drawing, the clips, the pirates’ clothes or the ragdolls has been looked at)**; a fight is between
+two ships (each fights the first enemy her lookout saw); a ship runs aground only on her own place's
+voxels; the holes are drawn over her side (decals standing a few centimetres out of it), not cut
+through it (no light through them, nothing seen inside); a body comes to rest and stays where it
+lay (her rolling afterwards does not move it again); the boarders' jump is keyed by hand (its hands
+and feet near the rail, not on it), along the line the hands are the zipline clip's (not on the
+line itself); the prisoners are put in their places (no walk there, no binding); a man knocked
+down gets straight up out of his body (no getting-up clip from where it lies); a fire at sea is
+a ship's own (not the fire simulation's: no voxels under way), its party four men from those with
+no task.
 
 ## The shipyard: a damaged ship mended (src/ship/shipyard.js)
 

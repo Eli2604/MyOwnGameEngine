@@ -17,6 +17,9 @@ import { DECK_Y, BREAKS, innerHalf, railY, stemX, sternX } from './frigateLayout
  *    DECK_RAG.maxAge s) he leaves the physics and lies as he came to rest. A man knocked down who
  *    gets up again (crew.js: his hurt over) leaves his body. A boarder who falls on the other ship's
  *    deck lies on hers (m.body.on: the ship whose frame his bones are in).
+ *    Only near the eye (w.eye within DECK_RAG.near m of the ship; none: near): farther off he is
+ *    laid down at once on his back where he fell, along the way he was pushed (`lyingBones`: no
+ *    physics, the same data), a body's fall costing a few ms a step while it lasts.
  *  - snatched by the kraken (sim/kraken.js): a body in the world's frame, his chest held to the
  *    arm's tip (a ball joint to a kinematic point moved with it), his limbs swinging; let go, he
  *    falls into the sea (overboard, src/ship/tactics.js's swimmers, or drowned).
@@ -31,7 +34,7 @@ import { DECK_Y, BREAKS, innerHalf, railY, stemX, sternX } from './frigateLayout
  *   releaseMan(sim, m, v)                    let go (v: his velocity, world)
  *   stepSnatched(sim, dt)                    the bodies in the world's frame (sim/kraken.js)
  */
-export const DECK_RAG = { max: 8, fixedDt: 1 / 60, restSpeed: 0.12, restTime: 0.8, maxAge: 7, push: 2.5 };
+export const DECK_RAG = { max: 4, fixedDt: 1 / 30, restSpeed: 0.15, restTime: 0.5, maxAge: 5, push: 2.5, near: 150 };
 
 const SHIPS = new WeakMap(); // F → { pw, list, acc }
 const WORLDS = new WeakMap(); // world → { pw, list, acc } (the snatched)
@@ -43,7 +46,7 @@ const rotY = (y, v) => [Math.cos(y) * v[0] + Math.sin(y) * v[2], v[1], -Math.sin
 function shipWorld(F) {
   let S = SHIPS.get(F);
   if (S) return S;
-  const pw = new PhysicsWorld({ substeps: 2, iterations: 8, fixedDt: DECK_RAG.fixedDt, minImpactSpeed: 1, seed: 5, timing: false, sleep: { linear: 0.1, angular: 0.18, time: 0.5 } });
+  const pw = new PhysicsWorld({ substeps: 1, iterations: 6, fixedDt: DECK_RAG.fixedDt, minImpactSpeed: 1, seed: 5, timing: false, sleep: { linear: 0.1, angular: 0.18, time: 0.5 } });
   const box = (x0, x1, y, z0, z1, h = 0.1) => pw.createBody({ type: 'static', shape: new Box((x1 - x0) / 2, h / 2, (z1 - z0) / 2), position: [(x0 + x1) / 2, y - h / 2, (z0 + z1) / 2], material: 'oak' });
   const xs = sternX(DECK_Y.upper) + 0.6, xf = stemX(DECK_Y.upper) - 0.6;
   // the gun deck and the upper deck, the whole length of her (narrowed to her sides by the bulwarks)
@@ -55,10 +58,10 @@ function shipWorld(F) {
   box(BREAKS.quarterdeck, BREAKS.forecastle, DECK_Y.gangway, 3.55, 5.4);
   box(BREAKS.quarterdeck, BREAKS.forecastle, DECK_Y.gangway, -5.4, -3.55);
   // her bulwarks: a wall each side in pieces along her, inside her planking up to her rail
-  for (let x = xs; x < xf; x += 3) {
-    const xm = x + 1.5, y0 = DECK_Y.gun, y1 = railY(xm) + 0.1;
+  for (let x = xs; x < xf; x += 6) {
+    const xm = x + 3, y0 = DECK_Y.gun, y1 = railY(xm) + 0.1;
     const zi = innerHalf(xm, DECK_Y.upper);
-    for (const sg of [1, -1]) pw.createBody({ type: 'static', shape: new Box(1.55, (y1 - y0) / 2, 0.15), position: [xm, (y0 + y1) / 2, sg * (zi + 0.15)], material: 'oak' });
+    for (const sg of [1, -1]) pw.createBody({ type: 'static', shape: new Box(3.05, (y1 - y0) / 2, 0.15), position: [xm, (y0 + y1) / 2, sg * (zi + 0.15)], material: 'oak' });
   }
   S = { pw, list: [], acc: 0 };
   SHIPS.set(F, S);
@@ -103,7 +106,6 @@ function standing(pw, at, yaw, v, spin = 0) {
  */
 export function fallOnDeck(sim, F, m, o = {}) {
   const on = o.on ?? F;
-  const S = shipWorld(on);
   const at = o.at ?? m.p;
   const yaw = m.pose?.yaw ?? m.yaw ?? 0;
   let v = o.push ?? m.hurt?.push ?? null;
@@ -112,6 +114,16 @@ export function fallOnDeck(sim, F, m, o = {}) {
     const k = DECK_RAG.push * (0.5 + 0.5 * ((m.id ?? 1) * 0.618 % 1));
     v = [-Math.sin(yaw) * k, 0.4, -Math.cos(yaw) * k];
   }
+  // (far from the eye: laid down at once, no physics)
+  const eye = sim?.world?.eye;
+  if (eye && on.ship) {
+    const c = on.ship.toWorld([0, 0, 0]);
+    if (Math.hypot(eye[0] - c[0], eye[1] - c[1], eye[2] - c[2]) > DECK_RAG.near) {
+      m.body = { bones: lyingBones(at, v), on, still: true, t: 0, frame: 'ship', at: at.slice(), laid: true };
+      return m.body;
+    }
+  }
+  const S = shipWorld(on);
   // (too many already falling on her: the oldest laid to rest as they are)
   while (S.list.length >= DECK_RAG.max) settle(S, S.list[0], true);
   const rd = standing(S.pw, at, yaw, v, ((m.id ?? 0) % 3) - 1);
@@ -120,6 +132,44 @@ export function fallOnDeck(sim, F, m, o = {}) {
   m.body = { bones: bonesOf(rd), on: on, still: false, t: 0, frame: 'ship', at: at.slice() };
   return m.body;
 }
+
+/**
+ * A man laid on his back where he fell (no physics): the rest pose turned to lie along the way he
+ * was pushed (his head the way it went), his hips a hand over the deck, a little way along it.
+ */
+export function lyingBones(at, v) {
+  const h = Math.hypot(v[0], v[2]);
+  // (his feet towards where it came from: facing it as he went over backwards)
+  const yaw = h > 1e-3 ? Math.atan2(-v[0], -v[2]) : 0;
+  const s = Math.SQRT1_2;
+  const qx = [-s, 0, 0, s]; // (−90° about his left-right axis: on his back, head along −z of his own)
+  const qy = qYaw(yaw);
+  const q = qmul(qy, qx);
+  const hips = REST.hips;
+  const slide = Math.min(1.2, 0.35 * h);
+  const o = [at[0] + (h ? (v[0] / h) * slide : 0), at[1] + 0.13, at[2] + (h ? (v[2] / h) * slide : 0)];
+  const out = {};
+  for (const [bone, r] of Object.entries(REST)) {
+    // (about his hips: x, y, z → x, z, −y lying back, then turned)
+    const d = [r[0] - hips[0], r[2] - hips[2], -(r[1] - hips[1])];
+    const w = rotY(yaw, d);
+    out[bone] = { p: [o[0] + w[0], o[1] + w[1], o[2] + w[2]], q: q.slice() };
+  }
+  // (inside her bulwarks: moved in from her side as far as any of him is over it)
+  let over = 0;
+  for (const b of Object.values(out)) over = Math.max(over, Math.abs(b.p[2]) - (innerHalf(b.p[0], Math.min(at[1], DECK_Y.upper)) - 0.2));
+  if (over > 0) {
+    const sg = o[2] >= 0 ? -1 : 1;
+    for (const b of Object.values(out)) b.p[2] += sg * over;
+  }
+  return out;
+}
+const qmul = (a, b) => [
+  a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
+  a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
+  a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
+  a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2],
+];
 
 /** A body at rest (or too old, or made room for): out of the physics, his bones kept. */
 function settle(S, E, force = false) {
@@ -165,7 +215,12 @@ function stepShip(sim, F, dt) {
   S.pw.gravity[0] = -9.81 * R[3];
   S.pw.gravity[1] = -9.81 * R[4];
   S.pw.gravity[2] = -9.81 * R[5];
-  for (const E of S.list) for (const b of Object.values(E.rd.bodies)) b.wake?.();
+  // (she rolled more than a little since they settled: they wake and slide)
+  const gs = S.g0 ? Math.hypot(S.pw.gravity[0] - S.g0[0], S.pw.gravity[2] - S.g0[2]) : 9;
+  if (gs > 0.6) {
+    S.g0 = S.pw.gravity.slice();
+    for (const E of S.list) for (const b of Object.values(E.rd.bodies)) b.wake?.();
+  }
   S.acc += dt;
   let n = 0;
   while (S.acc >= DECK_RAG.fixedDt - 1e-9 && n++ < 6) {

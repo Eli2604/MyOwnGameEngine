@@ -1003,12 +1003,22 @@ nation, hauled down when struck). test/frigateBattle.test.js. Described in
   holed, held there; `captain.order('wreck', [x, z])`); `flee(from)` any threat, a monster sighted;
   a director's `captain.order(flee | board | ram | abandon | strike | wreck | engage)`.
   test/frigateTactics.test.js.
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): shot holes, torn sails, fallen masts and
-  a ram's stove-in planking are not drawn at sea; the launch stays drawn on her booms when it is in
-  the water; the boarders cross by being placed (no ladder or rope clip); no fire from the guns; no
-  pirate outfit; aground only on her own place's voxels;
-  one enemy at a time; **not yet seen in the browser** (neither the battle nor its tactics: node
-  tests only).
+- **Part 3, drawn and fought closer** (seaVisuals): her damage at sea drawn (render/frigateDamage.js:
+  shot holes and a ram's or the kraken's stove-in planking from `damage.marks`, two instanced
+  meshes; torn sails with holes cut from the shared sail mesh's index, frayed and flapping; a sail
+  shot away hanging in tatters; the launch off her booms, drawn where it floats); the boarders over
+  the rails by a jump or along a grapnel's line, fighting with the cutlass (cut, thrust, parry, on
+  guard) and the pistol (src/ship/crewClips.js, the Rig's group 'Ship'); the prisoners kneeling and
+  sitting in her waist under guard; the fallen as ragdolls on the deck they fell on
+  (src/ship/deckRagdoll.js; laid down at once far from the eye); pirates in their own clothes (the
+  'pirate' outfit, src/ship/crew.js `pirateLook`); fires from the guns' wads (src/ship/shipFire.js);
+  the captain aiming at the hull or the rig and waiting for the roll; a spring on her cable at
+  anchor (and off her berth onto a bower to use it). test/frigateSeaDamage.test.js,
+  test/frigateBoarding.test.js, test/frigateGunnery.test.js.
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the holes are decals over her side, not
+  cut through it; a body stays where it came to rest; the boarders' hands are the clips' (not on the
+  real rail or line); the prisoners are put in their places; a fire at sea is her own (no voxels);
+  aground only on her own place's voxels; one enemy at a time; **part 3 not yet seen in the browser (node tests only: the captures timed out on the loaded machine; none of the drawing, the clips, the pirates’ clothes or the ragdolls has been looked at)**.
 
 ## Phase BJ — the kraken
 
@@ -1035,12 +1045,17 @@ test/kraken.test.js. Described in
 - **Cost**: its step ~0.2–0.4 ms at 1/60 s with all eight arms at work (~0.9–1.6 ms for a step of
   0.2 s, cut into six); the kraken scenes' whole step ~6–8 ms in node; drawn near ~88,000 triangles
   in 4 calls, mid ~9,800 in 3, far ~4,000 in 3.
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): men are not snatched from the deck or
-  the boats; the masts it breaks and the holes it makes are not drawn (as the sea battle's); the
-  arms pass through her masts, yards and rigging (only her hull is in their way); a ship at her
-  berth is taken off her voxels rather than crushed in them; the sea's bottom does not stop it; no
-  ink, no sound of its own; under the surface it is hidden by the sea's own colour until it is
-  nearly through (the swell and the boil are what show it coming). Seen in the browser by day and
+- **Part 2** (seaVisuals): its arms kept out of her masts, yards and shrouds (capsules) and out of
+  each other; the bottom under it (it lurks on the open sea's 30 m bottom, not under it); a rowing
+  boat pulled for real (its own way and turn); ships and boats riding its swell (sim/swells.js); a man
+  snatched from her deck or her boats (a ragdoll held at its arm's tip, lifted, dragged under); its
+  ink when it flees (a slick and a cloud, render/kraken.js); its roar (the sound's 'roar' event); the
+  holes it stoves in and the masts it breaks drawn (render/frigateDamage.js, setMastLost).
+  test/krakenPrey.test.js.
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): a ship at her berth is taken off her
+  voxels rather than crushed in them; a man is held at the arm's tip (not in its coils); a few
+  capsules for her rig (not every line); its voice is the dragon's roar (its own left to the ship
+  sounds); under the surface it is hidden by the sea's own colour until it is nearly through. Seen in the browser by day and
   at night in the gale (`?scenario=kraken`, `?scenario=krakenStorm`).
 
 ## Phase BK — voyages: boats from harbour to harbour, their crews ashore

@@ -48,6 +48,8 @@ function boarding() {
     for (const m of B.crew.men.slice(0, 18)) m.hurt = { t: 0, lasting: true };
   });
   const { sim, w, A, B } = R;
+  // (the eye near them: their falls in the physics; far off they are laid down at once)
+  w.eye = [A.ship.body.X + 20, 25, A.ship.body.Z + 15];
   R.clips = new Set();
   R.crossing = { vault: 0, rope: 0, fightingWhileCrossing: 0, landed: 0 };
   R.bodies = 0;
@@ -112,7 +114,7 @@ test('the men who go down fall as ragdolls and lie on the deck they fell on; the
     const h = b.bones.hips.p;
     assert.ok(h.every(Number.isFinite));
     assert.ok(h[1] > DECK_Y.gun - 0.2 && h[1] < DECK_Y.quarterdeck + 1.2, `on a deck (${h[1].toFixed(2)})`);
-    assert.ok(Math.abs(h[2]) < 5.6, 'inside her');
+    assert.ok(Math.abs(h[2]) < 5.6, `inside her (${h.map((v) => v.toFixed(2))}, ${b.laid ? 'laid' : 'fell'}, ${f.side})`);
   }
   // the 18 hurt before: bodies on their own deck too
   assert.ok(B.crew.men.slice(0, 18).filter((m) => m.body?.on === B).length >= 16);
@@ -166,7 +168,14 @@ test('a body on her deck slides to her low side as she heels; it comes to rest i
   m2.hurt = null;
   stepDeckBodies(sim, F, 1 / 30);
   assert.equal(m2.body, null, 'up again: no body');
-  void fallOnDeck;
+  // far from the eye: laid on his back at once where he fell, no physics
+  const m3 = crew.men[2];
+  m3.p = [-4, DECK_Y.upper, -1];
+  sim.world.eye = [5000, 0, 5000];
+  const b3 = fallOnDeck(sim, F, m3, { push: [2, 0.3, 0] });
+  assert.ok(b3.laid && b3.still, 'laid down');
+  assert.ok(Math.abs(b3.bones.hips.p[1] - DECK_Y.upper - 0.13) < 0.01);
+  assert.ok(b3.bones.head.p[0] > b3.bones.footL.p[0] + 1, 'his head the way he was pushed');
 });
 
 test('pirates wear their own clothes: rough and mixed, bandanas and sashes, no navy’s coat', () => {

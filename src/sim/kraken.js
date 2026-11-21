@@ -326,21 +326,21 @@ class Target {
     const lost = s.mastLost ?? {};
     for (const m of L.masts) {
       if (lost[m.id]) {
-        out.push([m.x, railY(m.x) - 1, 0, m.x, railY(m.x) + 3.5, 0, m.radius ?? 0.38]);
+        out.push([m.x, railY(m.x) - 1, 0, m.x, railY(m.x) + 3.5, 0, m.radius ?? 0.38, m.id, 'mast']);
         continue;
       }
-      for (const pt of m.parts) if (pt.b[1] > railY(m.x) - 1) out.push([pt.a[0], Math.max(pt.a[1], railY(m.x) - 1), pt.a[2], pt.b[0], pt.b[1], pt.b[2], pt.r0]);
+      for (const pt of m.parts) if (pt.b[1] > railY(m.x) - 1) out.push([pt.a[0], Math.max(pt.a[1], railY(m.x) - 1), pt.a[2], pt.b[0], pt.b[1], pt.b[2], pt.r0, m.id, 'mast']);
     }
     for (const Y of Object.values(L.yards)) {
       if (lost[Y.mast]) continue;
       const st = s.yards[Y.id];
       const br = st?.brace ?? 0, y = st?.y ?? Y.y, h = Y.length / 2;
       const dx = Math.sin(br) * h, dz = Math.cos(br) * h;
-      out.push([Y.x - dx, y, -dz, Y.x + dx, y, dz, Y.radius + 0.1]);
+      out.push([Y.x - dx, y, -dz, Y.x + dx, y, dz, Y.radius + 0.1, Y.mast, 'yard']);
     }
     for (const R of L.rigging) {
       if (R.kind !== 'shroud' || R.level !== 'lower' || !/\.1$/.test(R.id) || lost[R.mast]) continue;
-      out.push([R.from[0], R.from[1], R.from[2], R.chainplate[0], R.chainplate[1] + 1.8, R.chainplate[2], 0.25]);
+      out.push([R.from[0], R.from[1], R.from[2], R.chainplate[0], R.chainplate[1] + 1.8, R.chainplate[2], 0.25, R.mast, 'shroud']);
     }
     return out;
   }
@@ -795,7 +795,9 @@ export class Kraken {
       if (!vis) for (let k = 4; k < a.n; k += 4) if (a.above[k]) vis = true;
     }
     this.contacts = contacts;
-    this.armsApart();
+    // (every other step: what one push leaves the next corrects)
+    // (only where they are seen and at work: not trailing deep under the sea)
+    if (this.state !== 'lurk' && this.state !== 'submerge' && this.state !== 'stalk' && (this._ak = (this._ak ?? 0) + 1) % 2 === 0) this.armsApart();
     // what shows of it over the sea
     const ap = this.apex(_a);
     const top = Math.max(this.p[1] + this.size * 0.2, ap[1] + this.size * 0.12);
@@ -1001,7 +1003,7 @@ export class Kraken {
         vmax = 5;
         // (sinking back and down, nearly level: its arms trail after it under the sea, not up out of it)
         wantA = [-this.toward[0] * 0.94, -0.34, -this.toward[2] * 0.94];
-        if (this.p[1] < this.lurkY() + 5) {
+        if (this.p[1] < this.lurkY() + 5 && !this.visible) {
           this.target = null;
           this.emit('submerged', { name: 'the kraken is gone' });
           this.go('lurk');
@@ -1582,7 +1584,12 @@ export class Kraken {
         if (q[1] < 5 || q[0] < -26 || q[0] > 34 || Math.abs(q[2]) > 11) continue;
         const r = a.rad[k] * 0.85;
         let moved = false;
+        // (an arm going for a mast goes in between its shrouds and round it: not kept off its own;
+        // one round her hull comes over her rail through the shrouds' feet)
+        const own = a.path?.kind === 'mast' ? a.path.mast : null;
         for (const c of caps) {
+          if (own && c[7] === own) continue;
+          if (a.path?.kind === 'hull' && c[8] === 'shroud') continue;
           const ex = c[3] - c[0], ey = c[4] - c[1], ez = c[5] - c[2];
           const ll = ex * ex + ey * ey + ez * ez || 1;
           const u = clamp(((q[0] - c[0]) * ex + (q[1] - c[1]) * ey + (q[2] - c[2]) * ez) / ll, 0, 1);
@@ -1648,7 +1655,7 @@ export class Kraken {
     let n = 0;
     for (const a of this.arms)
       for (let k = 3; k < a.n; k++) {
-        if (a.grip[k]) continue;
+        const fa = !a.grip[k] && !a.eng[k];
         const i = k * 3;
         const x = a.x[i], y = a.x[i + 1], z = a.x[i + 2];
         const cx = Math.floor(x / cell), cy = Math.floor(y / cell), cz = Math.floor(z / cell);
@@ -1661,6 +1668,9 @@ export class Kraken {
                 const b = this.arms[L[j]];
                 if (b.i <= a.i) continue;
                 const kk = L[j + 1], ii = kk * 3;
+                // (what grips her or lies laid on its path stays; a free point gives way)
+                const fb = !b.grip[kk] && !b.eng[kk];
+                if (!fa && !fb) continue;
                 let dx = b.x[ii] - a.x[i], dy = b.x[ii + 1] - a.x[i + 1], dz = b.x[ii + 2] - a.x[i + 2];
                 const R = (a.rad[k] + b.rad[kk]) * 0.9;
                 const d2 = dx * dx + dy * dy + dz * dz;
@@ -1668,7 +1678,7 @@ export class Kraken {
                 const d = Math.sqrt(d2) || 1e-4;
                 if (d2 < 1e-8) (dx = 0), (dy = 1e-4), (dz = 0);
                 const e = (R - d) / d;
-                const wa = b.grip[kk] ? 1 : 0.5, wb = 1 - wa;
+                const wa = !fb ? 1 : !fa ? 0 : 0.5, wb = 1 - wa;
                 a.x[i] -= dx * e * wa;
                 a.x[i + 1] -= dy * e * wa;
                 a.x[i + 2] -= dz * e * wa;
@@ -1679,6 +1689,11 @@ export class Kraken {
               }
             }
       }
+    // (and none of them pushed under the bottom)
+    if (n) {
+      const fy = this.bottom();
+      for (const a of this.arms) for (let k = 1; k < a.n; k++) if (a.x[k * 3 + 1] < fy + a.rad[k]) a.x[k * 3 + 1] = fy + a.rad[k];
+    }
     this.apart = n;
     return n;
   }

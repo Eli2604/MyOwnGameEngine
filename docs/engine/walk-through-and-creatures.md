@@ -545,7 +545,12 @@ breaks the surface, then lies with its head awash and its eyes on the ship.
 
 **Each arm is a chain** of 32 points, position-based: explicit velocities, then the segments'
 lengths and the ship's hull projected (no point of an arm inside her: pushed out the way it came
-in), the velocities taken from what moved. What moves a point: its weight (next to none in the
+in), then her rig (a free point kept out of her masts, yards and shrouds: capsules in her frame,
+`Target.rigCapsules`: each mast's pieces over her rail, a lost mast's stump, the yards as they are
+hoisted and braced now, a shroud each side of each mast for its fan) and the bottom (no point under
+it), the velocities taken from what moved. After all eight have moved they are kept out of **each
+other** (`armsApart`: the points of different arms, 90 % of their two thicknesses apart, a grid of 3 m
+cells; each pair pushed apart half each, a gripping point not moved). What moves a point: its weight (next to none in the
 sea; in the air what the muscle does not carry), the water's drag or the air's, and the muscle: a
 spring, its acceleration limited, to where the arm's task wants that point (inverse kinematics by
 a goal curve). The tasks:
@@ -556,6 +561,7 @@ a goal curve). The tasks:
 | `loll` | spread on the surface round the body, awash |
 | `flail` | out of the sea and up 15–25 m, swaying; every 5–12 s slapped down flat on the water |
 | `wrap` | along a path on the ship, in her frame (it follows her as she moves, heels and sinks) |
+| `snatch` | out of the sea and over to a man, its tip on him; up with him; down into the sea |
 | recoil | let go and drawn back (flinching) |
 
 A wrap's path: for a hull, from the waterline up her near side, over the rail, across the deck,
@@ -576,7 +582,44 @@ rates) and back on the kraken's body; its head bears on her side where they touc
 **On a frigate**: four arms of its belly round her hull (fore to aft, so they do not cross), three
 of its back round her masts, one in the air. **On a small boat** (sim/buoyancy.js): two arms round
 it, the rest about it; its planking is stove in (the sea in it, a third of what it holds each
-time) and it is pulled under.
+time) and it is pulled under. A rowing boat is **pulled for real**: the arms' pull goes into its own
+way and turn (`b.vx`, `b.vz`, `b.wy`: sim/boats.js `stepDrift` moves it, the water's drag on its
+hull against it; at most 9 m/s and 1.2 rad/s), not a drift of the kraken's own; a float with no way
+of its own still drifts as before.
+
+**Its prey** (`snatching`, while it crushes and drags her): every ~9 s (6–12) one of its free arms
+(flailing, lolling) reaches for a man on her open deck (the upper deck, the quarterdeck and
+forecastle, the gangways: not below, not aloft, not one already hurt) or in her boats in the water
+by her, within 0.8 of an arm's length of its socket: the arm's goal a curve up out of the sea and
+over to him, raised as much as the arm is longer than the way to him, its tip on him. Within 2.2 m
+it has him (`snatched`): he is a body in the world's physics (src/ship/deckRagdoll.js
+`snatchMan`: a ragdoll, his chest held to the arm's tip by a ball joint to a point moved with
+it), lifted high over the sea for 4 s, swinging, then the arm goes down into the sea with him and
+lets him go there (`m.dead`, `m.taken` 'kraken'). Three at most an attack (`KRAKEN.snatchMax`);
+letting go of her (fleeing, going down) it takes those it holds with it. Drawn as the crew's
+bodies are (render/frigateCrew.js: the figure's bones from the ragdoll's).
+
+**The bottom** stops it: the sea bed under it (src/ship/frigateWorld.js `floorAt`: her place's
+voxels, else the open sea's 30 m) is under its belly (its body's centre no lower than
+`KRAKEN.belly`, 0.24 of its size, over it) and its arms (no point under it). It lurks at `depth`
+or on the bottom, whichever is higher (`lurkY`: in the open sea's 30 m, 23 m down); a trailing arm
+there is kept under the surface (it does not show) and over the bottom. Dragging her down it lies
+on the bottom with her.
+
+**Its swell carries them**: what floats rides the sea lifted over it (sim/swells.js `swellAt`: the
+swell as render/ocean.js draws it, h·exp(−d²/r²)): a frigate's hull's columns read it
+(src/ship/hullDynamics.js `hullForces` `env.swell`: she rises on it, heels and pitches off it),
+a boat's surface has it added (sim/buoyancy.js `stepFloats`).
+
+**Its ink**: hurt past bearing (`fled`), or going down blanched, it lets go a cloud of its ink
+(`K.ink`: `w.inkClouds` { at, level, r0, t0, life 28 s }): drawn (render/kraken.js `drawInk`) as a
+black slick spreading on the sea where it went down (growing as √t, to ~3 × 10 m) and blobs of it
+under the surface, thinning out as it goes; one instanced mesh of soft blobs (their edges faded as
+they turn from the eye), at most 6 clouds.
+
+**Its voice**: a `roar` event (`kind: 'kraken'`) as it breaks the surface, takes her, takes a man
+and flees: src/audio/sound.js plays the roar it has (the dragon's); a kraken's own voice (deeper,
+wetter, through the water) is left to the ship sounds' work (a TODO in sim/kraken.js `emit`).
 
 **The water**: a point of an arm coming up through the surface throws a column of spray, one
 slapped down a bigger one with rings and foam (sim/hullSpray.js `pushSpray`, drawn by
@@ -589,7 +632,7 @@ ring of columns, the rings and the roar; the same going down.
 
 | state | |
 |---|---|
-| `lurk` | deep (`depth` under the sea: 60 m), roaming slowly within `roam` of where it lives |
+| `lurk` | deep (`depth` under the sea: 60 m, or on the bottom if that is shallower), roaming slowly within `roam` of where it lives |
 | `stalk` | to its target: deep under her (`approach: 'deep'`), or at the surface, head and arms first, seen coming (`'surface'`) |
 | `rise` | up beside her: the swell, the boil, the mantle breaking through (`surfaced`) |
 | `surfaced` | at the surface with no ship to take: arms lolling and flailing |
@@ -605,7 +648,8 @@ the kraken gone down ~3 s after that. At night in the gale (`krakenStorm`, the s
 the same within a second.
 
 **The ship's part is her own.** The kraken only calls src/ship/shipDamage.js (`hullStruck` for the
-stove-in planks, the holes enlarged; `rigStruck` for the masts) and pushes her hull's body: the
+stove-in planks, the holes half a square metre and drawn as her planking stove in: kind 'crush',
+render/frigateDamage.js; `rigStruck` for the masts, drawn gone: render/frigate.js `setMastLost`) and pushes her hull's body: the
 flooding, the foundering, the going down and the wreck on the bottom are stepDamage's; foundering
 in its arms her crew abandon her (src/ship/tactics.js `abandonShip`: the boats, the swimmers). A
 ship at her berth (her voxels her decks) is taken off them as she is seized (`getUnderWay`).
@@ -657,10 +701,11 @@ depth; at night a few faint points of cold light.
 | mid | 500 m | 40 × 10 | 36 × 24 | – | ~9,800 | 3 |
 | far | beyond | 20 × 6 | 18 × 12 | – | ~4,000 | 3 |
 
-**Cost**: its step ~0.2–0.4 ms at a frame's 1/60 s with all eight arms at work (a step of the
+**Cost** (seaVisuals, measured on a machine at full load, so high): its step ~0.95 ms at 1/60 s while it crushes her (the arms apart ~0.28 ms of it, now every other step and only while it is at work; the rig capsules the rest), its scene ~15 ms a step; earlier, its step ~0.2–0.4 ms at a frame's 1/60 s with all eight arms at work (before its rig, its arms apart and the bottom) (a step of the
 simulation over 1/30 s is cut up: ~0.9–1.6 ms for one of 0.2 s, by the machine's load); the kraken
 scenes' whole step (the sea place, the ship, the kraken) ~6–8 ms in node with the camera far off. Tests: test/kraken.test.js (lurking; rising and
 surfacing beside her; the arms round her hull and masts, their points on her; heeled, crushed and
 dragged under in a bounded time; letting go and going down, the wreck on the bottom; no NaN; the
 cost; the paths; flinching from shot and blasts; a small boat; sighted and fled from; `rise()`
-with nothing to take).
+with nothing to take), test/krakenPrey.test.js (its arms out of her rig and each other, a man
+taken, the bottom, the swell ridden, a boat pulled for real, the ink).

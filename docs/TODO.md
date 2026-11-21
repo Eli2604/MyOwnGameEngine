@@ -122,28 +122,26 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   few minutes on the shared machine); her rigging's lines are now kept 0.75 px wide and faded by their
   coverage (render/frigate.js `linesNoSparkle`), not yet seen in the browser.
 - The kraken (sim/kraken.js, render/kraken.js,
-  [walk-through-and-creatures.md](engine/walk-through-and-creatures.md#the-kraken)): it does not
-  snatch men from a deck or a boat (the splinters of her stove-in sides are what hurts them); the
-  masts it breaks and the holes it makes are not drawn (as the sea battle's); its arms pass
-  through her masts, yards and rigging, and through each other (only her hull is in their way); a
-  ship at her berth is taken off her voxels (getUnderWay) rather than crushed in them; the sea's
-  bottom does not stop it (in the open sea's 30 m it lurks "under" the bottom, and drags her to
-  30 m); a boat keeps its own drift under the arms' pull (its body has no way of its own); the
-  swell lifts the sea's drawing only (boats and ships do not ride it); no ink, no sound of its
-  own beyond the splashes and the cracking timbers; one kraken's swell and two on the sea at most.
+  [walk-through-and-creatures.md](engine/walk-through-and-creatures.md#the-kraken)): a ship at her
+  berth is taken off her voxels (getUnderWay) rather than crushed in them; a man it takes is held
+  round the chest at its arm's tip (a ball joint to the tip, not the arm's coils round him) and only
+  from her open decks or her boats in the water (not a w.floats boat's own crew, not a man aloft);
+  its arms are kept out of her rig by a few capsules (each mast's pieces, the yards, one shroud a
+  side for the fan: not every line, not the stays, the tops or the bowsprit) and out of each other
+  point by point (a point between two of another arm's may slip through); its voice is the roar the
+  sound has (the dragon's): a kraken's own is left to the ship sounds' work; one kraken's swell and
+  two on the sea at most (a swell over a wide ship lifts her columns, not her drawn wake).
 - The sea battle (src/ship/battle.js, [vehicles.md](engine/vehicles.md#the-sea-battle-srcshipbattlejs-srcshipshipdamagejs-srcshipnationsjs)):
-  shot holes and torn sails are not drawn on a ship at sea (a lost mast is: a stump) (her voxels' holes show at
-  her berth), nor a ram's stove-in planking; the men down lie in the crew's wounded pose, not as
-  ragdolls; the launch stays drawn on her booms while it is in the water (abandoning ship: its
-  stand-in bowl is drawn there too); boarders cross by being placed on his deck (no climbing clip),
-  fight with the melee's boxing and judo clips holding a cutlass; prisoners stand on the victor's
-  deck; no fire from the guns' wads; pirates wear the navy's outfit; a ship runs aground only on her
-  own place's voxels (another place's terrain is not under her); a ship fights one enemy (the first her
-  lookout saw), no squadrons; the captain does not wait for the roll or aim at the rig (dismasting
-  shot); a ship at her berth fights only with her guns (no spring on her cable to turn her); not
-  yet seen in the browser, neither the battle nor its tactics (running, abandoning, ramming,
-  boarding, pirates, aground, a director's orders: node tests only; no capture, the machine's
-  memory and the shared browser).
+  the shot holes are drawn over her side (decals standing out of it), not cut through it; a body on
+  her deck stays where it came to rest (her rolling afterwards does not move it again), and a man
+  knocked down gets straight up out of his body (no getting-up clip from where it lay); the
+  boarders' jump and the line are keyed clips (their hands near the rail and on the zipline clip's
+  line, not on the real rail or rope), the prisoners are put in their places (no walk there, no
+  bonds); a fire at sea is her own (no voxels under way: not the fire simulation's), its party four
+  men with no task; a ship runs aground only on her own place's voxels (another place's terrain is
+  not under her); a ship fights one enemy (the first her lookout saw), no squadrons; the captain
+  waits for the roll only when the guns are ready and bearing (the half-second tick: a roll seen at
+  2 Hz); the drawn damage, the boarding clips, the prisoners, the pirates’ clothes, the ragdolls and the wad fires are not yet seen in the browser (node tests only: the captures timed out on the loaded machine; none of the drawing, the clips, the pirates’ clothes or the ragdolls has been looked at).
 - The docks and the shipyard (models/docks.js, src/ship/shipyard.js,
   [world-and-places.md](engine/world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world),
   [vehicles.md](engine/vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs),
@@ -237,6 +235,7 @@ scenes still too slow to play smoothly:
   whole-world refresh every 50th step, are gone: the refresh is spread over the steps).
 - **The rainy yard** (`rainyYard`): 33 ms a step (rain on solids at rest no longer wakes their
   blocks).
+- **The sea battle’s and the kraken’s additions** (seaVisuals; measured with the machine at full load, so to be measured again): a boarding near the eye with its fallen falling as ragdolls was ~65 ms a step before the far-off ones were laid down at once (src/ship/deckRagdoll.js: physics only within 150 m of the eye, at most 4 falling a ship, 1/30 s steps); five bodies falling near the eye ~10–25 ms a 0.2 s step for the 1–2 s they fall; the kraken’s step ~0.95 ms at 1/60 s while crushing (was ~0.2–0.4); two ships in battle 7.1 ms a step (unchanged). The drawing: a torn sail’s holes ~3 ms once when its tear changes, the holes ~4 ms once when a mark is added, two draw calls for all holes, one for the ink; not timed in a browser.
 - **The armour range** (`armourRange`): the first shot costs a step of 365–514 ms (the later shots'
   impacts stay under 60 ms: test/armourRange.test.js).
 - The frame time on integrated GPUs with the AAA look (render/worldSurface.js, render/post.js): being

@@ -44,10 +44,13 @@ import { sharedGpu, initGpu } from './sim/gpu/gpuContext.js';
 import { interiorsNear } from './city/cityPlace.js';
 import { startRiot } from './city/riot.js';
 import { installCustom } from './ai/customAnims.js';
+import { installCrewClips } from './render/frigateCrew.js';
 import { IntroPlayer } from './intro/introPlayer.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
+// (and the frigate crew's: src/ship/crewClips.js, the Rig's group 'Ship', whether or not a ship is drawn yet)
+installCrewClips();
 /** A riot to start once the city is loaded (src/city/riot.js): a story's action, or ?riot=size. */
 let pendingRiot = null;
 

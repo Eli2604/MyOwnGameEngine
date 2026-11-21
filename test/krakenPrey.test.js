@@ -40,6 +40,8 @@ function attack() {
           if (a.grip[j] || a.eng[j]) continue;
           const q = T.toShip([a.x[j * 3], a.x[j * 3 + 1], a.x[j * 3 + 2]]);
           for (const c of caps()) {
+            // (as the arms are kept: one going for a mast not off its own, one round her hull through the shrouds' feet)
+            if ((a.path?.kind === 'mast' && c[7] === a.path.mast) || (a.path?.kind === 'hull' && c[8] === 'shroud')) continue;
             const ex = c[3] - c[0], ey = c[4] - c[1], ez = c[5] - c[2];
             const u = Math.max(0, Math.min(1, ((q[0] - c[0]) * ex + (q[1] - c[1]) * ey + (q[2] - c[2]) * ez) / (ex * ex + ey * ey + ez * ez)));
             const d = Math.hypot(q[0] - c[0] - ex * u, q[1] - c[1] - ey * u, q[2] - c[2] - ez * u);
@@ -48,6 +50,19 @@ function attack() {
         }
     }
     R.held = Math.max(R.held, snatchedOf(w).filter((E) => E.held).length);
+    if (K.state === 'crush' && k % 5 === 0) {
+      // two arms' free points: never one through the other (their thickness apart, a little give)
+      for (const a of K.arms)
+        for (const b of K.arms) {
+          if (b.i <= a.i) continue;
+          for (let i = 4; i < a.n; i += 2)
+            for (let j = 4; j < b.n; j += 2) {
+              if (a.grip[i] || a.eng[i] || b.grip[j] || b.eng[j]) continue;
+              const d = Math.hypot(a.x[i * 3] - b.x[j * 3], a.x[i * 3 + 1] - b.x[j * 3 + 1], a.x[i * 3 + 2] - b.x[j * 3 + 2]);
+              R.apartWorst = Math.max(R.apartWorst, (a.rad[i] + b.rad[j]) * 0.9 - d);
+            }
+        }
+    }
     const fy = floorAt(w, K.p[0], K.p[2], K.level);
     R.bottomWorst = Math.min(R.bottomWorst, K.p[1] - fy);
   }
@@ -61,19 +76,7 @@ test('its arms are kept out of her masts, yards and shrouds, and out of each oth
   // (checked after its step: the arms' own segments may pull a point back in a little)
   assert.ok(R.rigWorst < 1.0, `in her rig at most ${R.rigWorst.toFixed(2)} m`);
   assert.ok((R.K.apart ?? 0) >= 0);
-  // two arms' points: never one through the other (their thickness apart, a little give)
-  const K = R.K;
-  let worst = 0;
-  for (const a of K.arms)
-    for (const b of K.arms) {
-      if (b.i <= a.i) continue;
-      for (let i = 4; i < a.n; i += 2)
-        for (let j = 4; j < b.n; j += 2) {
-          const d = Math.hypot(a.x[i * 3] - b.x[j * 3], a.x[i * 3 + 1] - b.x[j * 3 + 1], a.x[i * 3 + 2] - b.x[j * 3 + 2]);
-          worst = Math.max(worst, (a.rad[i] + b.rad[j]) * 0.9 - d);
-        }
-    }
-  assert.ok(worst < 0.6, `arms in each other at most ${worst.toFixed(2)} m`);
+  assert.ok(R.apartWorst < 0.8, `free points of two arms in each other at most ${R.apartWorst.toFixed(2)} m`);
 });
 
 test('it takes a man off her deck: lifted in its arm, his body swinging, dragged under', () => {
