@@ -104,6 +104,8 @@ export function stepFrigates(sim, dt) {
     if (F.mode !== 'berth') stepGrounding(sim, F);
     if (F.demo) stepDemo(sim, F, dt);
     else if (F.voyage && !F.struck) F.voyage.step(dt);
+    // (ordered in to the quay: toQuay)
+    if (F.toQuay) stepToQuay(sim, F, dt);
     // the sea battle: her lookout, her captain, her damage (src/ship/battle.js, src/ship/shipDamage.js)
     shotThroughRigs(sim, F);
     stepBattle(sim, F, dt);
@@ -179,8 +181,10 @@ export function addFrigate(sim, pr, opts = {}) {
   // (the app's way to start the sailing master's turn round the bay: ui/frigateOrders.js)
   F.startDemo = (o) => sailDemo(sim, F, o);
   // (a director's orders to her captain: src/ship/battle.js captainOrder)
-  F.captain = { order: (kind, arg) => captainOrder(sim, F, kind, arg) };
+  F.captain = { order: (kind, arg) => (kind === 'quay' ? toQuay(sim, F, arg) : captainOrder(sim, F, kind, arg)) };
   (w.frigates ??= []).push(F);
+  // (her voxels as built: what the shipwrights put back, refillHoles)
+  if (!atSea) takePattern(w, F);
   return F;
 }
 
@@ -1117,6 +1121,187 @@ export function shipBlast(sim, c, r, E, name = '') {
     w.events?.push({ type: 'frigateHit', pos: c.slice(), time: w.time ?? 0, name: `${name || 'a burst'} at the frigate under way (${n} broken)` });
   }
   return broke;
+}
+
+// ------------------------------------------------------------------ her voxels as built: what a repair puts back
+
+const PATTERN_KEYS = ['mat', 'dens', 'flags', 'moist', 'fuel', 'paint', 'group'];
+
+/**
+ * Her voxels as the place built them (F.pattern: each one's cell and what it was: material, tint,
+ * density, flags, moisture, fuel, paint), taken once at her berth: what the shipwrights put back
+ * where shot broke her (refillHoles). ~3 MB for her ~260,000 voxels; the scan ~10 ms once.
+ */
+export function takePattern(w, F) {
+  if (F.pattern || F.mode !== 'berth' || F.sim !== F.home) return F.pattern ?? null;
+  const idx = [];
+  for (let i = 0; i < w.N; i++) if (w.mat[i] && w.owner[i] === F.owner) idx.push(i);
+  if (!idx.length) return (F.pattern = null);
+  const P = { idx: Int32Array.from(idx), tint: new Uint8Array(idx.length * 3) };
+  for (const k of PATTERN_KEYS) {
+    const a = w[k];
+    if (!a) continue;
+    const d = (P[k] = new a.constructor(idx.length));
+    for (let j = 0; j < idx.length; j++) d[j] = a[idx[j]];
+  }
+  for (let j = 0; j < idx.length; j++) for (let c = 0; c < 3; c++) P.tint[j * 3 + c] = w.tint[idx[j] * 3 + c];
+  return (F.pattern = P);
+}
+
+/** How many of her voxels are missing (shot away; burnt through counts once it has gone): at her berth from the grid, under way from her stash. */
+export function missingVoxels(F) {
+  return holesOf(F).length;
+}
+
+/** Where her missing voxels are (her frame; at most `max` of them, spread over them): the shipwrights' stages go over the side there. */
+export function holeSpots(F, max = 200) {
+  const list = holesOf(F);
+  const W = F.home.world;
+  const B = F.mode === 'berth' ? F.ship.body : F.berthBody;
+  const out = [];
+  const step = Math.max(1, Math.floor(list.length / max));
+  for (let k = 0; k < list.length; k += step) {
+    const [x, y, z] = W.coords(F.pattern.idx[list[k]]);
+    out.push(worldToShip(F.ship.H, B, W.center(x, y, z)));
+  }
+  return out;
+}
+
+function holesOf(F) {
+  const P = F.pattern;
+  if (!P) return [];
+  const out = [];
+  if (F.mode === 'berth') {
+    const w = F.home.world;
+    for (let j = 0; j < P.idx.length; j++) if (!w.mat[P.idx[j]]) out.push(j);
+  } else if (F.stash?.gone) {
+    const S = F.stash;
+    if (!S.at) stashCell(F, [0, 0, 0]);
+    for (let j = 0; j < P.idx.length; j++) {
+      const k = S.at.get(P.idx[j]);
+      if (k != null && S.gone[k]) out.push(j);
+    }
+  }
+  return out;
+}
+
+/**
+ * The shipwrights' work on her shot holes (src/ship/shipyard.js): up to `max` of her missing
+ * voxels put back as they were built (new timber: the air's heat, unburnt, uncharred), the
+ * nearest to `near` (a point of her frame) first. At her berth into the grid; under way (at
+ * anchor, the yard's launch out to her) into her stash. Returns how many.
+ */
+export function refillHoles(sim, F, max = Infinity, near = null) {
+  const P = F.pattern;
+  if (!P || !(max > 0)) return 0;
+  let list = holesOf(F);
+  if (!list.length) return 0;
+  const W = F.home.world;
+  if (near && list.length > max) {
+    const B = F.mode === 'berth' ? F.ship.body : F.berthBody;
+    const d = (j) => {
+      const [x, y, z] = W.coords(P.idx[j]);
+      const q = worldToShip(F.ship.H, B, W.center(x, y, z));
+      return (q[0] - near[0]) ** 2 + (q[1] - near[1]) ** 2 + (q[2] - near[2]) ** 2;
+    };
+    list = list.map((j) => [d(j), j]).sort((a, b) => a[0] - b[0]).map((e) => e[1]);
+  }
+  const n = Math.min(max, list.length);
+  const amb = W.ambient ?? 15;
+  if (F.mode === 'berth') {
+    for (let k = 0; k < n; k++) {
+      const j = list[k], i = P.idx[j];
+      for (const key of PATTERN_KEYS) if (P[key] && W[key]) W[key][i] = P[key][j];
+      W.flags[i] &= ~(8 | 16 | 2);
+      for (let c = 0; c < 3; c++) W.tint[i * 3 + c] = P.tint[j * 3 + c];
+      W.owner[i] = F.owner;
+      W.temp[i] = amb;
+      W.skin[i] = amb;
+      W.char[i] = 0;
+      W.hrr[i] = 0;
+      W.melt[i] = 0;
+      W.crack[i] = 0;
+      W.coat[i] = 0;
+      if (W.tmax) W.tmax[i] = 0;
+    }
+    W.listDirty = true;
+    W.structureDirty = true;
+    W.geomVersion++;
+  } else {
+    const S = F.stash, D = S.data;
+    for (let k = 0; k < n; k++) {
+      const j = list[k];
+      const s = S.at.get(P.idx[j]);
+      S.gone[s] = 0;
+      for (const key of PATTERN_KEYS) if (P[key] && D[key]) D[key][s] = P[key][j];
+      if (D.tint) for (let c = 0; c < 3; c++) D.tint[s * 3 + c] = P.tint[j * 3 + c];
+      if (D.temp) D.temp[s] = amb;
+      if (D.skin) D.skin[s] = amb;
+      if (D.char) D.char[s] = 0;
+      if (D.hrr) D.hrr[s] = 0;
+      if (D.flags) D.flags[s] &= ~(8 | 16 | 2);
+    }
+  }
+  F.refilled = (F.refilled ?? 0) + n;
+  return n;
+}
+
+// ------------------------------------------------------------------ an order: in to the quay by herself
+
+/**
+ * Bring her in to a yard's quay by herself (a director's order: F.captain.order('quay', yard), or
+ * the yard's Y.bringIn(ship)): her sailing master takes her to the anchorage off the quay's berth
+ * (src/ship/frigatePilot.js: made sail if she lies under bare poles, home to its line, rounded up
+ * and anchored there), then she is warped in alongside sideways on her warps (warpToBerth:
+ * weighed, quayWarp). Alongside, the yard takes her in hand by itself if she is hurt. Not a ship
+ * whose own voxels lie at another berth (they would be put back there): refused. Returns
+ * { ok, phase } or { ok: false, reason }.
+ */
+export function toQuay(sim, F, yard = null) {
+  const w = sim.world;
+  const Y = yard ?? w.shipyard ?? w.shipyards?.[0] ?? null;
+  if (!Y?.quayBerth) return { ok: false, reason: 'no quay here' };
+  if (F.wreck) return { ok: false, reason: 'she is a wreck' };
+  if (F.aground) return { ok: false, reason: 'she is aground' };
+  const Q = Y.quayBerth();
+  if (F.stash?.idx?.length && Math.hypot(F.berth.x - Q.x, F.berth.z - Q.z) > 3) return { ok: false, reason: 'her own berth is elsewhere' };
+  if (F.mode === 'berth') return { ok: Math.hypot(F.berth.x - Q.x, F.berth.z - Q.z) < 3, phase: 'alongside', reason: 'she lies at her own berth' };
+  F.berth = { x: Q.x, z: Q.z, yaw: Q.yaw };
+  F.anchorage = { x: Q.anchorage[0], z: Q.anchorage[1] };
+  F.demo = null;
+  F.toQuay = { yard: Y, phase: F.mode === 'warping' ? 'warping' : 'sailing', t: 0 };
+  if (F.mode === 'underWay') {
+    const a = Q.anchorage;
+    const anchored = Object.values(F.ship.anchors).some((q) => q.state === 'bottom');
+    if (anchored && Math.hypot(F.ship.body.X - a[0], F.ship.body.Z - a[1]) < 250) {
+      // (at anchor already, near enough: warped in from where she lies)
+      F.voyage = null;
+      warpToBerth(sim, F, 1.0);
+      F.toQuay.phase = 'warping';
+    } else {
+      F.voyage ??= F.battle?.pilot ?? new Pilot(F.ship, { route: [a.slice()], anchorAt: a.slice(), crew: F.crew });
+      F.voyage.goTo([a.slice()], { anchorAt: a.slice() });
+    }
+  }
+  w.events?.push({ type: 'frigate', time: w.time ?? 0, name: 'the frigate is ordered in to the quay' });
+  return { ok: true, phase: F.toQuay.phase };
+}
+
+function stepToQuay(sim, F, dt) {
+  const T = F.toQuay;
+  T.t += dt;
+  if (T.phase === 'sailing') {
+    // (struck, her own sailing master is not stepped by stepFrigates: here)
+    if (F.struck && F.voyage) F.voyage.step(dt);
+    if (F.voyage?.phase === 'anchored') {
+      F.voyage = null;
+      warpToBerth(sim, F, 1.0);
+      T.phase = 'warping';
+    }
+  } else if (F.mode === 'berth') {
+    F.toQuay = null;
+    sim.world.events?.push({ type: 'frigate', time: sim.world.time ?? 0, name: 'the frigate alongside the quay' });
+  }
 }
 
 // ------------------------------------------------------------------ the demonstration

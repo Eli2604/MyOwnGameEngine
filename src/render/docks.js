@@ -143,48 +143,8 @@ export function buildDocks(p, ctx = {}) {
     const ky = (x) => lv + S.keel0 + ((S.keel1 - S.keel0) * (x - S.x0)) / (S.x1 - S.x0);
     const block = () => box(0.55, 1, 0.5);
     for (let x = kx0 + 0.4; x < kx1; x += 1.45) B.inst('keelBlock', block, 'oak', mat4(x, lv + (ky(x) - lv) / 2, S.z, 0, 0, 0, [1, ky(x) - lv, 1]), { tint: wood([0.62, 0.55, 0.47]), name: 'keelBlock' });
-    const keel = B.piece('oak', [beam([kx0, ky(kx0) + 0.18, S.z], [kx1, ky(kx1) + 0.18, S.z], 0.3, 0.36, 0.02), beam([kx0 + 0.5, ky(kx0) + 0.5, S.z], [kx1 - 0.4, ky(kx1) + 0.5, S.z], 0.24, 0.26, 0.02)], { tint: wood(), name: 'keel' });
-    // the stem (curved up and forward) and the sternpost (raked aft)
-    const st = [];
-    for (let k = 0; k < 6; k++) {
-      const a0 = (k / 6) * 1.25, a1 = ((k + 1) / 6) * 1.25;
-      const pt = (a) => [kx1 - 0.3 + Math.sin(a) * 2.3, ky(kx1) + 0.2 + (1 - Math.cos(a)) * 3.0 + a * 0.9, S.z];
-      st.push(beam(pt(a0), pt(a1), 0.26, 0.32, 0.02, { side: [0, 0, 1] }));
-    }
-    B.part('oak', { tint: wood(), name: 'stem', follow: keel.id }).add(...st);
-    B.part('oak', { tint: wood(), name: 'sternpost', follow: keel.id }).add(beam([kx0 + 0.2, ky(kx0) + 0.2, S.z], [kx0 - 0.55, ky(kx0) + S.depth + 0.9, S.z], 0.26, 0.34, 0.02, { side: [0, 0, 1] }), beam([kx0 - 0.5, ky(kx0) + S.depth * 0.72, S.z - 1.5], [kx0 - 0.5, ky(kx0) + S.depth * 0.72, S.z + 1.5], 0.2, 0.26, 0.02));
-    // the frames: each a rib of futtocks either side of the keel, their heads free
-    const NV = 6;
-    const sect = (f, v) => [f.y + v * f.h, f.b * Math.min(1, 0.25 + 0.75 * Math.sqrt(Math.max(0, 1 - Math.abs(1 - v) ** 2.2)))];
-    const at = (f, v, s) => {
-      const [y, b] = sect(f, v);
-      return [f.x, y, S.z + s * b];
-    };
-    F.forEach((f, k) => {
-      const rib = B.part('oak', { tint: wood(), name: `frame${k}` });
-      // (floor timber across the keel, then the futtocks up each side)
-      rib.add(beam(at(f, 0, -1), at(f, 0, 1), 0.2, 0.22, 0.015));
-      for (const s of [-1, 1]) for (let i = 0; i < NV; i++) rib.add(beam(at(f, i / NV, s), at(f, (i + 1) / NV + (i === NV - 1 ? 0.04 * R() : 0), s), 0.17, 0.2, 0.015, { side: [1, 0, 0] }));
-    });
-    // ribbands holding the frames fair, the first strakes of plank low down aft
-    const rb = B.part('wood', { tint: wood(PINE), name: 'ribbands' });
-    const pl = B.part('board', { tint: wood([0.95, 0.84, 0.68]), name: 'planking' });
-    for (let k = 1; k < F.length; k++) {
-      const a = F[k - 1], b = F[k];
-      for (const s of [-1, 1]) {
-        for (const v of [0.42, 0.74, 1.0]) rb.add(beam(madd3(at(a, v, s), [0, 0, s * 0.12]), madd3(at(b, v, s), [0, 0, s * 0.12]), 0.09, 0.07, 0));
-        if (k < F.length * 0.62) for (let i = 0; i < 3 - (k > F.length * 0.4 ? 1 : 0) - (s > 0 && k > 5 ? 1 : 0); i++) {
-          const v0 = 0.02 + i * 0.085, v1 = v0 + 0.08;
-          const m0 = mid(at(a, v0, s), at(a, v1, s)), m1 = mid(at(b, v0, s), at(b, v1, s));
-          pl.add(beam(madd3(m0, [0, 0, s * 0.11]), madd3(m1, [0, 0, s * 0.11]), 0.05, Math.hypot(at(a, v1, s)[1] - at(a, v0, s)[1], at(a, v1, s)[2] - at(a, v0, s)[2]) * 0.96, 0, { side: sideOf(at(a, v0, s), at(a, v1, s)) }));
-        }
-      }
-    }
-    // shores under her bilges, cross spalls holding the frames' heads
-    const sh = B.part('bark', { tint: wood([0.8, 0.72, 0.62]), name: 'shores' });
-    for (let k = 1; k < F.length - 1; k += 3) for (const s of [-1, 1]) sh.add(rod([F[k].x, lv, S.z + s * (F[k].b + 1.5)], at(F[k], 0.55, s), 0.07, 0.055, 6));
-    const sp = B.part('wood', { tint: wood(PINE), name: 'crossSpalls' });
-    for (let k = 2; k < F.length - 1; k += 3) sp.add(beam(at(F[k], 0.97, -1), at(F[k], 0.97, 1), 0.1, 0.06, 0));
+    // the hull in frame (models/docks.js `slipHull` false: the yard's drawing has it, as far as it has got: render/shipyardDrawing.js)
+    if (p.slipHull !== false) slipHull(B, Lo, R, wood);
     // the scaffolding: standards, ledgers, a stage of planks each side, a ladder
     const sc = B.part('bark', { tint: wood([0.85, 0.76, 0.62]), name: 'scaffold' });
     const stage = B.part('board', { tint: wood([0.9, 0.8, 0.66]), name: 'scaffoldStage' });
@@ -368,6 +328,70 @@ const sideOf = (a, b) => {
   return [0, -d[2] / l, d[1] / l];
 };
 
+/** Strakes of plank from the keel to the frames' heads, all planked (the hull on the stocks). */
+const STRAKES = 11;
+
+/**
+ * The hull on the stocks (the slip of models/docks.js): its keel, stem and sternpost, its frames, the
+ * ribbands holding them fair, its planking, the shores under her bilges and the cross spalls over.
+ * o.frames: how many of its frames are up (from the stern; all by default); o.planks: the share of
+ * its strakes planked (0..1, the whole length; none given: the first strakes low down aft, as the
+ * docks are drawn at rest). In the docks' frame.
+ */
+export function slipHull(B, Lo, R, wood, o = {}) {
+  const lv = Lo.level;
+  const S = Lo.slip;
+  const F = Lo.frames;
+  const nf = Math.max(0, Math.min(F.length, o.frames ?? F.length));
+  const kx0 = S.x0 + 0.6, kx1 = S.x1 - 1.3;
+  const ky = (x) => lv + S.keel0 + ((S.keel1 - S.keel0) * (x - S.x0)) / (S.x1 - S.x0);
+  const keel = B.piece('oak', [beam([kx0, ky(kx0) + 0.18, S.z], [kx1, ky(kx1) + 0.18, S.z], 0.3, 0.36, 0.02), beam([kx0 + 0.5, ky(kx0) + 0.5, S.z], [kx1 - 0.4, ky(kx1) + 0.5, S.z], 0.24, 0.26, 0.02)], { tint: wood(), name: 'keel' });
+  // the stem (curved up and forward) and the sternpost (raked aft)
+  const st = [];
+  for (let k = 0; k < 6; k++) {
+    const a0 = (k / 6) * 1.25, a1 = ((k + 1) / 6) * 1.25;
+    const pt = (a) => [kx1 - 0.3 + Math.sin(a) * 2.3, ky(kx1) + 0.2 + (1 - Math.cos(a)) * 3.0 + a * 0.9, S.z];
+    st.push(beam(pt(a0), pt(a1), 0.26, 0.32, 0.02, { side: [0, 0, 1] }));
+  }
+  B.part('oak', { tint: wood(), name: 'stem', follow: keel.id }).add(...st);
+  B.part('oak', { tint: wood(), name: 'sternpost', follow: keel.id }).add(beam([kx0 + 0.2, ky(kx0) + 0.2, S.z], [kx0 - 0.55, ky(kx0) + S.depth + 0.9, S.z], 0.26, 0.34, 0.02, { side: [0, 0, 1] }), beam([kx0 - 0.5, ky(kx0) + S.depth * 0.72, S.z - 1.5], [kx0 - 0.5, ky(kx0) + S.depth * 0.72, S.z + 1.5], 0.2, 0.26, 0.02));
+  // the frames: each a rib of futtocks either side of the keel, their heads free
+  const NV = 6;
+  const sect = (f, v) => [f.y + v * f.h, f.b * Math.min(1, 0.25 + 0.75 * Math.sqrt(Math.max(0, 1 - Math.abs(1 - v) ** 2.2)))];
+  const at = (f, v, s) => {
+    const [y, b] = sect(f, v);
+    return [f.x, y, S.z + s * b];
+  };
+  F.forEach((f, k) => {
+    if (k >= nf) return;
+    const rib = B.part('oak', { tint: wood(), name: `frame${k}` });
+    // (floor timber across the keel, then the futtocks up each side)
+    rib.add(beam(at(f, 0, -1), at(f, 0, 1), 0.2, 0.22, 0.015));
+    for (const s of [-1, 1]) for (let i = 0; i < NV; i++) rib.add(beam(at(f, i / NV, s), at(f, (i + 1) / NV + (i === NV - 1 ? 0.04 * R() : 0), s), 0.17, 0.2, 0.015, { side: [1, 0, 0] }));
+  });
+  // ribbands holding the frames fair, the first strakes of plank low down aft
+  const rb = B.part('wood', { tint: wood(PINE), name: 'ribbands' });
+  const pl = B.part('board', { tint: wood([0.95, 0.84, 0.68]), name: 'planking' });
+  for (let k = 1; k < F.length; k++) {
+    const a = F[k - 1], b = F[k];
+    for (const s of [-1, 1]) {
+      if (k < nf) for (const v of [0.42, 0.74, 1.0]) rb.add(beam(madd3(at(a, v, s), [0, 0, s * 0.12]), madd3(at(b, v, s), [0, 0, s * 0.12]), 0.09, 0.07, 0));
+      const ns = o.planks == null ? (k < F.length * 0.62 ? 3 - (k > F.length * 0.4 ? 1 : 0) - (s > 0 && k > 5 ? 1 : 0) : 0) : k < nf ? Math.round(o.planks * STRAKES) : 0;
+      for (let i = 0; i < ns; i++) {
+        const v0 = 0.02 + i * 0.085, v1 = v0 + 0.08;
+        const m0 = mid(at(a, v0, s), at(a, v1, s)), m1 = mid(at(b, v0, s), at(b, v1, s));
+        pl.add(beam(madd3(m0, [0, 0, s * 0.11]), madd3(m1, [0, 0, s * 0.11]), 0.05, Math.hypot(at(a, v1, s)[1] - at(a, v0, s)[1], at(a, v1, s)[2] - at(a, v0, s)[2]) * 0.96, 0, { side: sideOf(at(a, v0, s), at(a, v1, s)) }));
+      }
+    }
+  }
+  // shores under her bilges, cross spalls holding the frames' heads
+  const sh = B.part('bark', { tint: wood([0.8, 0.72, 0.62]), name: 'shores' });
+  for (let k = 1; k < Math.min(nf, F.length - 1); k += 3) for (const s of [-1, 1]) sh.add(rod([F[k].x, lv, S.z + s * (F[k].b + 1.5)], at(F[k], 0.55, s), 0.07, 0.055, 6));
+  const sp = B.part('wood', { tint: wood(PINE), name: 'crossSpalls' });
+  for (let k = 2; k < Math.min(nf, F.length - 1); k += 3) sp.add(beam(at(F[k], 0.97, -1), at(F[k], 0.97, 1), 0.1, 0.06, 0));
+  return B;
+}
+
 // ------------------------------------------------------------------ the pieces that come and go with a ship
 
 /**
@@ -385,6 +409,10 @@ export function buildDockPiece(kind, p = {}) {
   const R = B.R;
   const wood = (base = OAK) => tint(R, 0.07, 0.03, base);
   switch (kind) {
+    case 'slipHull':
+      // (the hull on the stocks as far as it has got: { layout, frames, planks })
+      slipHull(B, p.layout ?? docksLayout(p), R, wood, { frames: p.frames, planks: p.planks ?? 0 });
+      break;
     case 'brow': {
       const a = p.a, b = p.b, w = p.width ?? 0.9;
       const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];

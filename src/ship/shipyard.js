@@ -4,6 +4,7 @@ import { CLIP } from './crewClips.js';
 import { halfBreadth, innerHalf, DECK_Y, frigateLayout } from './frigateLayout.js';
 import { docksLayout } from '../models/docks.js';
 import { newConversation, addLine } from '../story/dialogue.js';
+import { missingVoxels, refillHoles, holeSpots, toQuay } from './frigateWorld.js';
 
 /**
  * The shipyard at the docks (models/docks.js: its layout; drawn by render/docks.js and
@@ -54,10 +55,14 @@ export const YARD = {
   rig: 16, sway: 70, fish: 22, // s: the sheers raised; a new mast swayed up and stepped; a struck mast fished
   sails: 110, // s for a new suit of sails, three men
   splice: 4.5, // s a parted line, a man
+  plank: 12, // voxels of her planking put back at least, a shot hole's work (the rest shared out over the holes)
   caulk: 0.0045, // of her hull's soundness a man a second
   boat: 1.7, // m/s: the yard's launch
   boatWait: 5, boatSeats: 8,
 };
+
+/** The hull on the stocks, how fast it gets on (s at the yard's pace 1): a frame up; all its planking; down the ways; afloat before she is towed off and a new keel laid. */
+export const SLIP = { frame: 45, planking: 1200, launch: 25, afloat: 90 };
 
 const TOOLS = ['adze', 'mallet', 'saw', 'plane', 'tarBrush', 'mallet', 'adze', 'mallet'];
 const SHIRTS = [[0.82, 0.78, 0.68], [0.6, 0.58, 0.5], [0.72, 0.66, 0.52], [0.5, 0.56, 0.6], [0.78, 0.74, 0.66]];
@@ -231,6 +236,8 @@ export class Shipyard {
     const Lo = this.Lo;
     this.cart = { p: [Lo.cart.home[0], Lo.level, Lo.cart.home[1]], yaw: Lo.cart.home[2], load: null, by: null };
     this.launch = { p: this.launchAt('quay'), yaw: 0, state: 'quay', F: null, riders: [], t: 0 };
+    // the hull on the stocks: framed and her first strakes on (as the docks are drawn at rest); planked up, launched, a new one begun (stepBuild)
+    this.build = { stage: 'planking', frames: Lo.frames.length, planks: 0.2, slide: 0, t: 0, n: 1 };
     // the master and his men
     const n = Math.max(2, Math.min(14, Math.round(P.builders ?? 8)));
     this.master = this.makeMan('master', 0);
@@ -423,6 +430,18 @@ export class Shipyard {
     const held = !!s.hold || Object.values(s.anchors ?? {}).some((a) => a.state === 'bottom');
     return held && d < YARD.reach && sp < 0.35 ? 'boat' : null;
   }
+  /** The quay's berth in the world: { x, z, yaw } (a ship's midships alongside), and its anchorage off it [x, z] (where she is warped in from). */
+  quayBerth() {
+    const B = this.Lo.berth;
+    const b = this.toWorld([B.x, 0, B.z]);
+    const a = this.toWorld([B.x, 0, B.z + YARD.anchorage]);
+    return { x: b[0], z: b[2], yaw: this.heading + (B.yaw ?? 0), anchorage: [a[0], a[2]] };
+  }
+  /** An order: bring a ship in to the quay by herself (src/ship/frigateWorld.js toQuay: sailed to the anchorage, anchored, warped in). */
+  bringIn(x) {
+    const F = this.shipOf(x);
+    return F ? toQuay(this.sim, F, this) : { ok: false, reason: 'no such ship' };
+  }
   docked(x) {
     return !!this.access(this.shipOf(x));
   }
@@ -434,8 +453,9 @@ export class Shipyard {
     const lost = Object.keys(S.masts).filter((id) => S.masts[id].lost);
     const fish = Object.keys(S.masts).filter((id) => !S.masts[id].lost && S.masts[id].hits > 0);
     const torn = Object.entries(S.sails).reduce((a, [id, v]) => (F.ship.sails[id]?.lost ? a : Math.max(a, v)), 0);
-    const N = { holes: S.holes, water: S.water > 0.5 ? S.water : 0, masts: lost, fish, sails: torn > 0.004 ? torn : 0, lines: S.lines, hull: S.hull < 0.999 ? 1 - S.hull : 0, sunk: S.sunk };
-    return N.holes || N.water || lost.length || fish.length || N.sails || N.lines || N.hull ? N : null;
+    // (voxels: her timbers shot away, the holes in her planking as built: src/ship/frigateWorld.js refillHoles)
+    const N = { holes: S.holes, water: S.water > 0.5 ? S.water : 0, masts: lost, fish, sails: torn > 0.004 ? torn : 0, lines: S.lines, hull: S.hull < 0.999 ? 1 - S.hull : 0, sunk: S.sunk, voxels: F.pattern ? missingVoxels(F) : 0 };
+    return N.holes || N.voxels || N.water || lost.length || fish.length || N.sails || N.lines || N.hull ? N : null;
   }
   damaged(x) {
     return !!this.needs(x);
@@ -498,6 +518,7 @@ export class Shipyard {
     const N = this.needs(J.F) ?? J.needs;
     const what = [];
     if (N.holes) what.push(`${N.holes} shot hole${N.holes > 1 ? 's' : ''} at the waterline`);
+    if (N.voxels && !N.holes) what.push('her planking shot through');
     if (N.water > 5) what.push(`${Math.round(N.water)} tons of water in the well`);
     for (const id of N.masts) what.push(`the ${id} mast gone by the board`);
     if (N.fish.length) what.push(`the ${N.fish.join(' and ')} mast wounded`);
@@ -579,6 +600,7 @@ export class Shipyard {
     }
     for (const J of [...this.jobs]) this.stepJob(J, dt);
     this.stepLaunch(dt);
+    this.stepBuild(dt);
     for (const m of this.men) {
       if (!m.job && !m.plan.length && !m.cur) this.idle(m);
       this.run(m, dt);
@@ -594,6 +616,12 @@ export class Shipyard {
   /** Once a second: the ships about. A damaged one lying still at the quay is taken in hand; captains made, sent aboard for a fight. */
   scan() {
     const w = this.sim.world;
+    // (the brow: taken up when the ship alongside leaves the quay, rigged again when one lies there)
+    {
+      const along = (w.frigates ?? []).some((F) => this.access(F) === 'brow');
+      if (along) this.browShip = true;
+      if (this.browShip && along !== (this.browUp !== false)) this.rigBrow(along);
+    }
     for (const F of w.frigates ?? []) {
       const access = this.access(F);
       // (a ship first seen at the quay: her captain at the foot of the brow, his papers in his hand; hurt, he is still aboard)
@@ -718,6 +746,8 @@ export class Shipyard {
       m.q = [m.q[0] + (tg[0] - m.q[0]) * u, m.q[1] + (tg[1] - m.q[1]) * u, m.q[2] + (tg[2] - m.q[2]) * u];
       break;
     }
+    // (about the yard: round the others and round you, not through them: giveWay)
+    if (!m.on && st.kind === 'walk') this.giveWay(m, dt);
     if (st.cart) {
       const C = this.cart;
       C.p = madd(m.q, m.f, -1.5);
@@ -728,6 +758,211 @@ export class Shipyard {
       ? { kind: 'climb', clip: CLIP.climb, u: (this.t * 0.8) % 1, standIn: { climb: true } }
       : { kind: 'walk', clip: st.kind === 'ladder' ? (dy >= 0 ? 'stairsUp' : 'stairsDown') : 'walk', speed: st.speed, props: carried(m) };
     return st.i >= st.pts.length;
+  }
+
+  /**
+   * A man walking about the yard keeps out of the others' way and yours (the walk-through: sim.ai.player):
+   * someone in his way within ~1.8 m ahead (closer to his line than 0.7 m; you: 0.9) he steps aside
+   * round, to the side of the line he is already on (dead ahead: to his right, as the other does
+   * too); anyone too close at his side, they part. On the quay's apron he keeps off its edge.
+   */
+  giveWay(m, dt) {
+    const R0 = 0.7, RP = 0.9, LOOK = 1.8;
+    const obs = [];
+    for (const o of this.men) if (o !== m && !o.on && o.cur?.k !== 'ferry' && Math.abs(o.q[1] - m.q[1]) < 1.2) obs.push([o.q, R0]);
+    const pl = this.sim.ai?.player;
+    if (pl?.p && !pl.dead) {
+      const q = this.fromWorld(pl.p);
+      if (Math.abs(q[1] - m.q[1]) < 1.5) obs.push([q, RP]);
+    }
+    if (!obs.length) return;
+    const f = m.f;
+    // (his right: f × up)
+    const rx = -f[2], rz = f[0];
+    let px = 0, pz = 0;
+    for (const [q, R] of obs) {
+      const dx = q[0] - m.q[0], dz = q[2] - m.q[2];
+      const ahead = dx * f[0] + dz * f[2];
+      const lat = dx * rx + dz * rz; // (+: on his right)
+      const d = Math.hypot(dx, dz);
+      if (ahead > 0 && ahead < LOOK && Math.abs(lat) < R) {
+        // (in his way: round it, away from the side it is on; dead ahead, to his right)
+        const side = Math.abs(lat) < 0.08 ? 1 : -Math.sign(lat);
+        const k = ((R - Math.abs(lat)) / R) * (1 - ahead / (LOOK + 0.2));
+        px += rx * side * k * 2;
+        pz += rz * side * k * 2;
+      }
+      if (d < R && d > 1e-6) {
+        const k = (R - d) / R;
+        px -= (dx / d) * k;
+        pz -= (dz / d) * k;
+      }
+    }
+    const L = Math.hypot(px, pz);
+    if (!L) return;
+    const s = Math.min(L, 1) * YARD.walk * 0.9 * dt;
+    m.q = [m.q[0] + (px / L) * s, m.q[1], m.q[2] + (pz / L) * s];
+    if (m.q[1] >= this.Lo.level - 0.05 && m.q[1] < this.Lo.level + 0.3) m.q[2] = Math.min(m.q[2], -0.35);
+    m.gaveWay = (m.gaveWay ?? 0) + 1;
+  }
+
+  // ---------------------------------------------------------------- the hull on the stocks
+
+  /**
+   * The hull on the stocks gets on (at the yard's pace; not while its men are away mending a ship):
+   * frames  her frames go up one after another from the stern (SLIP.frame s each), on her keel;
+   * planking her strakes from the keel up (SLIP.planking s for all);
+   * launch  the shores knocked away, down the ways into the water (SLIP.launch s);
+   * afloat  lying off the slip (SLIP.afloat s), then towed away, and a new keel laid: frames again.
+   * Its voxels (models/docks.js: the keel and the frames) follow: a frame's are there once it is up,
+   * none once she is launched, the keel's again with the next.
+   */
+  stepBuild(dt) {
+    const b = this.build;
+    const away = this.jobs.some((J) => J.state === 'muster' || J.state === 'work');
+    const r = away ? 0 : dt * this.pace;
+    const w = this.sim.world;
+    const say = (name) => w.events?.push({ type: 'shipyard', time: w.time ?? 0, name: `shipyard: ${name}` });
+    const N = this.Lo.frames.length;
+    b.t += dt;
+    if (b.stage === 'frames') {
+      b.frames = Math.min(N, b.frames + r / SLIP.frame);
+      if (b.frames >= N) (b.stage = 'planking'), (b.planks = 0), say(`hull no. ${b.n} framed: planking begins`);
+    } else if (b.stage === 'planking') {
+      b.planks = Math.min(1, b.planks + r / SLIP.planking);
+      if (b.planks >= 1) (b.stage = 'launch'), (b.slide = 0), say(`hull no. ${b.n} planked: she is launched`);
+    } else if (b.stage === 'launch') {
+      b.slide = Math.min(1, b.slide + r / SLIP.launch);
+      if (b.slide >= 1) (b.stage = 'afloat'), (b.t = 0), say(`hull no. ${b.n} afloat`);
+    } else if (b.stage === 'afloat' && b.t > SLIP.afloat / Math.max(0.05, this.pace)) {
+      b.n++;
+      Object.assign(b, { stage: 'frames', frames: 0, planks: 0, slide: 0, t: 0 });
+      say(`a new keel laid on the slip (hull no. ${b.n})`);
+    }
+    // (its voxels: the keel while she is on the slip, the frames that are up)
+    const keel = b.stage !== 'launch' && b.stage !== 'afloat';
+    const nf = keel ? Math.floor(b.frames) : 0;
+    const key = `${keel}|${nf}`;
+    if (b.vox !== key) {
+      b.vox = key;
+      this.slipVoxels(keel, nf);
+    }
+  }
+
+  /** The slip's voxels (the keel on its blocks, the frames; the docks' own) as the hull on the stocks stands: the keel (on), the first nf frames. */
+  slipVoxels(keel, nf) {
+    const w = this.sim.world, own = this.pr.owner;
+    if (!w?.mat || own == null) return;
+    const Lo = this.Lo, S = Lo.slip, F = Lo.frames;
+    if (!this._slip) {
+      const cells = [], kind = [];
+      const ps = [[S.x0 - 1.2, 0, S.z - S.half - 0.6], [S.x1 + 2.2, 0, S.z + S.half + 0.6], [S.x0 - 1.2, 0, S.z + S.half + 0.6], [S.x1 + 2.2, 0, S.z - S.half - 0.6]].map((p) => this.toWorld(p));
+      const h = w.h;
+      const lo = [0, 2].map((k) => Math.max(0, Math.floor(Math.min(...ps.map((p) => p[k])) / h)));
+      const hi = [0, 2].map((k, j) => Math.min((j ? w.nz : w.nx) - 1, Math.ceil(Math.max(...ps.map((p) => p[k])) / h)));
+      const y0 = Math.max(0, Math.floor((this.origin[1] + Lo.level) / h)), y1 = Math.min(w.ny - 1, Math.ceil((this.origin[1] + Lo.level + S.keel1 + S.depth + 1.2) / h));
+      for (let x = lo[0]; x <= hi[0]; x++)
+        for (let z = lo[1]; z <= hi[1]; z++)
+          for (let y = y0; y <= y1; y++) {
+            const i = w.idx(x, y, z);
+            if (!w.mat[i] || w.owner[i] !== own) continue;
+            const l = this.fromWorld(w.center(x, y, z));
+            if (l[0] < S.x0 - 1 || l[0] > S.x1 + 2 || Math.abs(l[2] - S.z) > S.half + 0.5) continue;
+            // (the keel: along the middle, low; a frame: the nearest)
+            let k = -1;
+            if (!(Math.abs(l[2] - S.z) < 0.3 && l[1] < Lo.level + S.keel1 + 0.35)) {
+              let bd = Infinity;
+              F.forEach((f, j) => {
+                const d = Math.abs(f.x - l[0]);
+                if (d < bd) (bd = d), (k = j);
+              });
+            }
+            cells.push(i);
+            kind.push(k);
+          }
+      const keys = ['mat', 'dens', 'flags', 'fuel', 'moist', 'paint'];
+      this._slip = { cells, kind, data: Object.fromEntries(keys.filter((k) => w[k]).map((k) => [k, Float64Array.from(cells, (i) => w[k][i])])), tint: Uint8Array.from(cells.flatMap((i) => [w.tint[i * 3], w.tint[i * 3 + 1], w.tint[i * 3 + 2]])) };
+    }
+    const T = this._slip;
+    const amb = w.ambient ?? 15;
+    let changed = 0;
+    T.cells.forEach((i, j) => {
+      const want = keel && (T.kind[j] < 0 || T.kind[j] < nf);
+      if (want && !w.mat[i]) {
+        for (const [k, d] of Object.entries(T.data)) w[k][i] = d[j];
+        for (let c = 0; c < 3; c++) w.tint[i * 3 + c] = T.tint[j * 3 + c];
+        w.owner[i] = own;
+        w.temp[i] = amb;
+        w.skin[i] = amb;
+        w.char[i] = 0;
+        changed++;
+      } else if (!want && w.mat[i] && w.owner[i] === own) {
+        w.clearVoxel(i);
+        changed++;
+      }
+    });
+    if (changed) {
+      w.listDirty = true;
+      w.structureDirty = true;
+      w.geomVersion++;
+    }
+    return changed;
+  }
+
+  // ---------------------------------------------------------------- the brow's voxels
+
+  /** The brow's voxels (its slab and the steps down inboard from her rail: the docks' own, models/docks.js), found once in the grid. */
+  browCells() {
+    if (this._brow) return this._brow;
+    const w = this.sim.world, Lo = this.Lo, B = Lo.brow, own = this.pr.owner;
+    const out = (this._brow = []);
+    if (!w?.mat || own == null) return out;
+    const A = B.foot, T = B.top;
+    const hl = Math.hypot(T[0] - A[0], T[2] - A[2]);
+    const ux = (T[0] - A[0]) / hl, uz = (T[2] - A[2]) / hl;
+    const ps = [A, T, [T[0] + uz * 1.6, T[1], T[2] - ux * 1.6], [T[0] + ux * 1.6, T[1], T[2] + uz * 1.6]].map((p) => this.toWorld(p));
+    const h = w.h;
+    const lo = [0, 2].map((k) => Math.max(0, Math.floor((Math.min(...ps.map((p) => p[k])) - 1.5) / h)));
+    const hi = [0, 2].map((k, j) => Math.min((j ? w.nz : w.nx) - 1, Math.ceil((Math.max(...ps.map((p) => p[k])) + 1.5) / h)));
+    const y0 = Math.max(0, Math.floor((this.origin[1] + Lo.level - 0.1) / h)), y1 = Math.min(w.ny - 1, Math.ceil((this.origin[1] + T[1] + 0.4) / h));
+    for (let x = lo[0]; x <= hi[0]; x++)
+      for (let z = lo[1]; z <= hi[1]; z++)
+        for (let y = y0; y <= y1; y++) {
+          const i = w.idx(x, y, z);
+          if (!w.mat[i] || w.owner[i] !== own) continue;
+          const l = this.fromWorld(w.center(x, y, z));
+          const s = (l[0] - A[0]) * ux + (l[2] - A[2]) * uz;
+          const off = Math.abs(-(l[0] - A[0]) * uz + (l[2] - A[2]) * ux);
+          if (s > -0.4 && s < hl + 0.4 && off < B.width / 2 + 0.4) out.push(i);
+          else if (l[1] > B.deck - 0.1 && Math.abs(l[0] - T[0]) < B.width / 2 + 0.2 && l[2] > T[2] - 0.1 && l[2] < T[2] + 0.5 + B.steps * 0.25) out.push(i);
+        }
+    return out;
+  }
+
+  /** The brow rigged (on: its voxels put back as they were) or taken up (off: the ship alongside has left the quay). */
+  rigBrow(on) {
+    const w = this.sim.world;
+    if (on === (this.browUp !== false)) return false;
+    if (!on) {
+      const cells = this.browCells();
+      const keep = ['mat', 'dens', 'flags', 'fuel', 'moist', 'char', 'temp', 'skin', 'owner', 'paint'];
+      this.browStash = { cells: Int32Array.from(cells), data: Object.fromEntries(keep.filter((k) => w[k]).map((k) => [k, Float64Array.from(cells, (i) => w[k][i])])), tint: Uint8Array.from(cells.flatMap((i) => [w.tint[i * 3], w.tint[i * 3 + 1], w.tint[i * 3 + 2]])) };
+      for (const i of cells) w.clearVoxel(i);
+    } else if (this.browStash) {
+      const S = this.browStash;
+      S.cells.forEach((i, j) => {
+        if (w.mat[i]) return;
+        for (const [k, d] of Object.entries(S.data)) w[k][i] = d[j];
+        for (let c = 0; c < 3; c++) w.tint[i * 3 + c] = S.tint[j * 3 + c];
+      });
+      this.browStash = null;
+      w.listDirty = true;
+      w.structureDirty = true;
+      w.geomVersion++;
+    }
+    this.browUp = on;
+    w.events?.push({ type: 'shipyard', time: w.time ?? 0, name: on ? 'shipyard: the brow rigged to the ship alongside' : 'shipyard: the brow taken up (the ship has left the quay)' });
+    return true;
   }
 
   // ---------------------------------------------------------------- the launch
@@ -933,9 +1168,11 @@ export class Shipyard {
     const S = damageState(F);
     const D = damageOf(F);
     // the shot holes: a stage over the side they are on (both sides: two stages), two men on each
-    if (N.holes && !has('holes')) {
+    const voxHoles = N.voxels ? holeSpots(F) : [];
+    if ((N.holes || N.voxels) && !has('holes')) {
+      const sim = this.sim;
       for (const sd of [-1, 1]) {
-        const xs = S.holeAt.filter((q) => (q[2] < 0 ? -1 : 1) === sd).map((q) => q[0]);
+        const xs = [...S.holeAt, ...voxHoles].filter((q) => (q[2] < 0 ? -1 : 1) === sd).map((q) => q[0]);
         if (!xs.length) continue;
         const x = clamp(xs.reduce((a, b) => a + b, 0) / xs.length, -15, 15);
         const stage = this.stage(J, sd, x);
@@ -944,12 +1181,15 @@ export class Shipyard {
           work: (spot) => ({ pose: caulk(madd(add(spot.q, [0, 0.75, 0]), spot.f, 0.42)), len: 1.4 }),
           end: `the shot holes ${sd < 0 ? 'to starboard' : 'to port'} plugged and planked over`,
           step(dt, n) {
-            if (!D.leaks.length) return (this.done = true);
+            const gone = F.pattern ? missingVoxels(F) : 0;
+            if (!D.leaks.length && !gone) return (this.done = true);
             if (!n) return null;
             this.t += dt * (n / 2);
             if (this.t >= YARD.hole) {
               this.t = 0;
-              repair(F, 'holes', 1);
+              if (D.leaks.length) repair(F, 'holes', 1);
+              // (and her timbers shot away put back, new oak plank, the nearest this stage first)
+              if (gone) refillHoles(sim, F, Math.max(YARD.plank, Math.ceil(gone / (D.leaks.length + 1))), [x, 1.5, sd * 5]);
             }
             return null;
           },

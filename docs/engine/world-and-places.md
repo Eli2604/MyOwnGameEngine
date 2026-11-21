@@ -375,7 +375,8 @@ and behind the quay is a **shipyard** whose shipwrights mend a ship that comes i
 **The ground** is the land's (models/fantasyIsland.js `DOCKS`, in the height function
 `docksGround`): a level flat 51 × 15 m at 1.25 m over the sea (a whole voxel of the place's 0.25 m),
 built out over the shoal north of her berth with upright sides: its south face (world z 86) is the
-berth's wall, in over 6 m of water, her starboard side 2.4 m off it (her own boat lies in the gap).
+berth's wall, in over 6 m of water, her starboard side 2.4 m off it (her own boat is on her booms
+while she lies alongside: the gap is no place for it, and the brow serves her entry port).
 A **causeway** (level on top, a bank down to the shoal either side) joins its east end to the village's shore, and
 the **road** (`DOCKS.road`, one of the land's `ROADS`: gravel) runs from the west end of the village
 square down it, in at the yard's gate and west along the quay. A signpost at either end (E) takes
@@ -447,9 +448,13 @@ towed to the anchorage, her head brought to her berth's heading, and hauled in s
 (`F.warpIn`), or straight in sideways when she is within 14 m and nearly on her heading. (Riding to
 her anchor at the berth itself she swung her bow over the quay.)
 
+**What comes and goes**: the brow's voxels are taken up when she leaves the quay and put back when
+she lies there again; the hull on the stocks gets on over time (planked, launched down the ways,
+afloat, towed off; a new keel laid and framed: its voxels and its drawing with it); an order brings a
+ship in to the quay by herself (`yard.bringIn`); see [the shipyard](vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs).
+
 What is not done: from the village the docks show only as the frigate's place's stand-in (a place
-draws its own scenery); the brow's voxels stay when she sails (its drawing goes); the hull on the
-stocks is not built further over time. Seen in the browser once (the quay at sunset: her hull
+draws its own scenery). Seen in the browser once (the quay at sunset: her hull
 alongside, the brow, the captain at its foot, the crane, casks and cases); the yard at work and a
 repair not yet. test/shipyard.test.js.
 

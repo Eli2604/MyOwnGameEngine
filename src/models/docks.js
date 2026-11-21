@@ -182,7 +182,8 @@ export default {
     return {
       prims,
       props: [
-        { type: 'village', kind: 'docks', params: { ...p, layout: Lo }, p: [0, 0, 0] },
+        // (the hull on the stocks drawn by the yard's drawing as far as it has got: render/shipyardDrawing.js)
+        { type: 'village', kind: 'docks', params: { ...p, layout: Lo, slipHull: false }, p: [0, 0, 0] },
         { type: 'shipyard', params: { ...p, layout: Lo }, p: [0, 0, 0] },
       ],
     };

@@ -893,6 +893,18 @@ frame and turns you with her heading). Her hull's drawing stops following the vo
 look (render/frigateSail.js: `hull.bound` off while `F.mode` is not 'berth'; a drawing built
 while she is away from her voxels is built unbound and tied to them once she is berthed).
 
+**Her bed off her place's grid.** Out of her own place's box (watched from the shore: she sails on
+in her own place; or out of the box of the place she has been carried into) the sea bed under her
+is the land of the world of places round it (models/fantasyIsland.js LANDS, the height function
+every place's `fantasyLand` voxelises its window of): the frigate prop's `land`, `landX`,
+`landZ` (her place's origin in that land's world; src/fantasyWorld.js gives them) make
+`F.landAt(x, z)` (`landBed`: the sea's level plus the land's height there, the frame of the
+place she is in with `F.off`), used by `floorAt` (her anchors' depth, the spray's bottom) and by
+`F.bedAt` (`stepGrounding`, src/ship/tactics.js): she touches a sandy shore off the grid and
+strikes its rock (`landRock`: as fantasyLand lays the ground, rock where it is steep or high, sand
+on the shore and the sea bed), on another place's coast without its voxels. Without a land (a scene
+of its own) the open sea outside the grid is 30 m deep, as before.
+
 **Places follow her** (as they follow a train: main.js `followShip`, like `followTrain`). Aboard her
 under way (you stand on her deck body), when she sails 2 m into another open-air place's box
 (src/ship/frigateWorld.js `shipPlaceAt`; her own place first; between places, the open sea, she
@@ -908,17 +920,40 @@ port's boat, where you arrive by it: `F.riders`, in her frame, put back at her b
 
 **Shot, fire and damage under way** (her voxels are in the stash, not the grid). Her hull is still
 a target: `hullHit(F, p0, p1)` (a segment against her hull's shape in her frame: the half-breadths
-from keel to rail) is checked by another ship's round shot (`worldHooks` hit) and, through
-`sim.hitEnemy` (chained), by arrows and rockets in flight (sim/explosions.js). Round shot
-(`strikeUnderWay`) goes on through her stashed voxels where they were at her berth along its way
-through her frame (`stashCell`: her frame → her berth's frame `F.berthBody` → the cell), breaking
-each it has the energy for (`breakEnergy`, as in the grid: an 18-pounder at 420 m/s through both
-sides of her gun deck), out through her other side with what is left; the blow (`ship.impulse`)
-of the momentum it lost; heard; listed. A rocket breaks those within 0.5 m and heats those round
-it, a burning arrow heats those it strikes (320 °C: nothing burns or cools in the stash; the fire
-starts at her berth with her voxels). The broken ones are left out when her voxels are put back:
-the holes are there at her berth. With a fire aboard (any of her voxels releasing over 1 kW) she
-does not get under way (`getUnderWay` false, `F.refused`; the sailing master's order is refused).
+from keel to rail) is checked by another ship's round shot (`worldHooks` hit), through
+`sim.hitEnemy` (chained) by arrows and rockets in flight (sim/explosions.js), and by **the other
+weapons**: a rifle's (pistol's, machine gun's) round (sim/wounds.js `shoot` asks `sim.shipShot`:
+it lodges in her planking, nothing broken, a `bulletImpact` on oak, `F.roundsIn`), a tank's round
+(sim/ordnance.js `firstHit` asks `w.shipRay`: hit kind `ship`; sim/tankGun.js hands it to
+`sim.shipRound`: the long rod goes through her as round shot of 4.6 kg, the HE shell bursts at her
+side) and a burst (sim/explosions.js `explode` calls `sim.shipBlast`: a grenade or a shell within
+reach breaks her stashed voxels within ~0.25·∛(E/100 kJ) m, 0.4 m for a grenade, ~1.1 m for a
+shell, and heats those round them, alight within half again). Round shot (`strikeUnderWay`) goes
+on through her stashed voxels where they were at her berth along its way through her frame
+(`stashCell`: her frame → her berth's frame `F.berthBody` → the cell), breaking each it has the
+energy for (`breakEnergy`, as in the grid: an 18-pounder at 420 m/s through both sides of her gun
+deck), out through her other side with what is left; the blow (`ship.impulse`) of the momentum it
+lost; heard; listed. **What it breaks is thrown** (`throwStashed`: up to 14 a strike, a rocket's and
+a burst's too): each broken voxel becomes a piece of the world's debris (sim/vessels.js
+`stepDebris`, as `launchVoxel` makes them) from where it is in her now, with her motion there
+and the shot's way, still hot or burning as it was. A rocket breaks those within 0.5 m; a rocket,
+or a burning arrow, sets alight what it strikes (its ignition temperature and 40 °C) and heats
+those round it (320 °C). The broken ones are left out when her voxels are put back: the holes are
+there at her berth.
+
+**A fire aboard under way** (`stepStashFire`, each step while any stashed voxel is warmer than the
+air): on her stashed voxels where they lie in her (each one's neighbours as at her berth), a voxel
+at its ignition temperature with fuel left, dry enough (under its extinction moisture) and a face
+to the air burns: ~12 kW from each open face (`STASH_FIRE.face`), its heat coming up to the
+flames' 850 °C (in ~15 s), its fuel and char going as the heat release burns them; its neighbours
+warm towards it (alight in some 20–40 s: the fire creeps ~0.4 m a minute along her timbers). What
+does not burn cools to the air (a hot voxel with one face open in ~5 min; faster with more faces
+and with her way through the air), and anything under her waterline is quenched. Her burning is
+`F.fireAboard` (voxels) and `F.fireHRR` (W), an event when it starts and when it is out, and
+its heat and smoke go into the world she is in as a heater over the middle of it, moved with her
+(`F.fireHeater`). Berthed, her voxels are put back as they are: a fire still burning goes on in the
+grid (and she will not get under way again until it is out: `getUnderWay` false, `F.refused`).
+The fire is not drawn on her hull under way (its smoke and hot air are, from the heater).
 
 **Back to her berth** (`warpToBerth(sim, F, speed = 0.6)`, `F.mode` 'warping'): as a ship was
 warped in, by her boats and kedges and the capstan. Her anchors weighed first (the capstan at 0.6
@@ -949,9 +984,9 @@ wind a square-rigger cannot sail off it: her boats tow her bow round, `ship.tow`
 courses, jib, fore topmast staysail and spanker loosed and sheeted home, the yards trimmed; steering
 for each mark, never closer than 70° to the wind: to windward of her she holds close-hauled; she
 goes about by wearing, round before the wind, not by tacking through it, the spanker and mizzen
-topsail taken in while she bears away and set again once she is round; hanging in the wind 30 s
-without paying off (rolling in a beam sea), her boats tow her head round as when she was cast;
-caught aback with sternway she is cast again; a mark is rounded within 60 m or once abreast of it across the wind) → home (a
+topsail taken in while she bears away and set again once she is round (her rudder and
+headsails alone pay her off: in a beam sea she hangs at most ~20 s, `P.wear.hang`; her boats no
+longer tow her round, see the seaway's corrections below); caught aback with sternway she is cast again; a mark is rounded within 60 m or once abreast of it across the wind) → home (a
 beam reach to her anchorage's line downwind of it: against her leeway she cannot work back up to
 windward) → roundUp (on the line: everything clewed up, the yards squared, her head put to the
 wind: she rounds up and carries her way; her headway gone (lying across a sea she still drifts
@@ -972,7 +1007,14 @@ under sail by 2, her circuit 300–800 m out at up to 7 kn heeling to 19° as sh
 ~13.5 min some 800 m downwind of her berth, warped home by ~32. (In a seaway she sails her marks
 wide: her leeway and the seas make her ground downwind.)
 
-**In a seaway, two corrections to her hull** (src/ship/hullDynamics.js): her heave is damped on the
+**In a seaway, three corrections to her hull** (src/ship/hullDynamics.js). Her pitching is damped
+about the world's level athwartships axis (as her heave on the vertical) and her yaw, roll and pitch
+angles are stepped from her body's rates by the Euler angles' own kinematics (R = Ry(yaw)·Rx(roll)·
+Rz(pitch): yaw' = (wr·sinθ + wy·cosθ)/cosφ, roll' = wr·cosθ − wy·sinθ, pitch' = wp + yaw'·sinφ):
+damped about her own z alone, heeled, the share of her pitching about her tilted mast axis went
+undamped and her rates were taken as her angles' rates, so a beam sea yawed her to and fro and she
+hung in the wind for up to ~80 s when she wore (her boats had to tow her round). Now she wears in
+9 m/s and its sea in 50–55 s, never hanging over ~20 s (test/frigatePilot.test.js). Her heave is damped on the
 world's vertical (damped along her own vertical axis, pitching in a sea its fore-and-aft share drove
 her along, under bare poles at up to 5 kn), and her rudder's lift reverses when the water comes at
 it from behind (going astern, or the cross-flow as she rolls with little way on: the lift had kept
@@ -1207,8 +1249,13 @@ at anchor). `nextWaypoint` gives the mark to steer for (marks reached or passed 
 last is the stop, come up to slowly); `pointAlong` / `sAlong` a point on a leg and back.
 
 **Under way** (src/voyage/voyages.js) the boat is a float of the world (models/rowBoat.js: rowing
-boat, motor launch, sailing dinghy, canoe; Archimedes on the waves, sim/buoyancy.js) with no voxels
-of its own, put on the water while it is in the place that runs: its skipper in the drive seat
+boat, motor launch, sailing dinghy, canoe; Archimedes on the waves, sim/buoyancy.js) **with voxels
+of its own** (voxelised by models/voxelizer.js `placeObject` as a scene's boat is, under an owner
+number of the voyage's own, `VOYAGE.owner` (32000) down, one a voyage: a moving body, stamped where
+it is; they burn, round shot and blasts break them and the sea comes in through the holes as in any
+boat), put on the water while it is in the place that runs (taken out of the grid when it leaves,
+what of it was lost kept, `V.lost`, and lost again where it is put on the water next; within 3 m of
+the place's edge, or `VOYAGE.voxels` off, a float without voxels, holed by its hull's shape): its skipper in the drive seat
 rows, motors or sails it for each mark (sim/boats.js `f.row.goal`: rowToward, sailToward), the rest
 seated (sim/boatCrew.js). Off a beach it first backs off astern, bow free of the sand; stuck under
 way it backs a few strokes; held up within a few metres of its berth it is there. At the stop it is
@@ -1219,7 +1266,10 @@ lie and its heading; the waves still rock it).
 it runs (createSimulation, main.js activateZone): a boat inside the place's box (6.5 m in) is put on
 its water under way, at the leg's point and heading; one that comes within 3.4 m of the edge is taken
 off it and goes on as arithmetic (`s` m along its leg at its cruising speed: rowing 1.25 m/s, motor
-3.2, sail 2.2) and is drawn there from wherever you are (render/voyages.js: its hull at its draft,
+3.2; a sailing dinghy by the wind, `offStageSpeed`: its heading's angle to the weather's wind on a
+polar, nothing within 40° of it, close-hauled at 45° ~0.55 of its best 2.2 m/s, a reach the best,
+running ~0.8, times the wind's strength (its best at ~6 m/s, ~0.3 in a light air); to windward it
+beats, its way along the leg what it makes good close-hauled; becalmed, rowed at a third) and is drawn there from wherever you are (render/voyages.js: its hull at its draft,
 rocking on the waves); at a stop of another place its crew's stay is a clock. Indoors (the catacombs)
 it all goes on as arithmetic.
 
@@ -1234,14 +1284,28 @@ village's landing stage and the old island's south beach (the tavern there, a ca
 (a motor launch) between the colossus's point (camp) and the village beach (tavern); the *Otter* (a
 motor launch) round the island, the point and the village. Each its own berth at each harbour.
 
+**A berth taken** (`berthTaken`: another voyage lying within 6 m of it, alongside or with its crew
+ashore from it): a boat coming in lies off, `VOYAGE.waitOff` (22 m) short of it along its leg (on
+stage its helmsman holds it there; off stage its arithmetic stops there), an event, `V.waiting`;
+the berth free, it comes in.
+
 **The frigates** sail routes too (src/voyage/ships.js, `scene.shipRoutes`): each leg, planned for
 her draft (at least 9 m of water, a 20 m grid, wide of the far islands), is given to her sailing
 master through `P.goTo(marks)` in the frame of the place she is in, the next when she has run it
 out. A fight (src/ship/battle.js) takes her course and gives back what was left of the leg. In the
 Fantasy world the cruising British frigate goes round the isle by four marks (SHIP_ROUTES); the
 Spanish one at anchor keeps her own routine (a route for her: the same, by her nation).
-`pilotLeg(route, k)` is a leg as a Pilot's `{ route, anchorAt }`; a stop of kind `anchor` with her
-boat taking a crew ashore is not built yet.
+`pilotLeg(route, k)` is a leg as a Pilot's `{ route, anchorAt }`. **A stop where she anchors and sends
+her boat ashore** (an `anchor` stop with `landing`: a harbour's stop for a boat, its `stay` and
+`ashore`; `party`: how many go, 2–6): her sailing master comes to anchor there (`goTo` with
+`anchorAt`: home to its line, rounded up, let go); anchored, her boat is lowered at her entry port
+and a party of her men pulls ashore in it (a voyage of its own, `svc.addVoyage`: from her side to
+the landing and back; on stage a real boat with its voxels and real men, ashore at the tavern or a
+camp as any crew; off stage arithmetic); back at her side the boat is hoisted in and the voyage is
+over (`V.party.done`), and she weighs (`P.go('riding')`, ride 0: the capstan, cast, sail) and
+sails on for her next stop. In the Fantasy world the British cruise anchors off Colossus point
+(12 m of water, 94 m off its beach) and sends four men to camp on the point (its berth is the
+Heron's: taken, her boat lies off). Tests: test/voyages.test.js.
 
 **Cost** (node, headless, 20 steps a second; the service's own time, stepVoyages, all in): the
 Fantasy village with its three voyages (two boats on its water, the third as arithmetic, a crew of
@@ -1416,8 +1480,9 @@ into her hull, a breach of 0.4 m² in her bottom if she struck at over 0.8 m/s, 
 her sails let fly; then she is held there (her hold: a stiff spring on her place and heading) and
 fills through her bottom, settling on the rocks (a wreck there, not deeper than the bed).
 `F.aground` { q, t, v, E }. A director aims her at a rock: `F.captain.order('wreck', [x, z])`
-(`wreckOn`: her sailing master steers for it with all plain sail). Only her own place's voxels are
-her bed: another place's terrain is not under her (she sails on through it).
+(`wreckOn`: her sailing master steers for it with all plain sail). Her bed: her place's voxels, and outside its grid the land of the world of places
+(`landBed`, `landRock`: see *Her bed off her place's grid* above); another place's piers and other
+voxels are not under her.
 
 **Fleeing any threat** (`flee(sim, F, from)`: a ship, a monster, a point): any fight broken off
 (her guns still fire as they bear), her course away from it (`fleeFrom`: broad off before the wind
@@ -1452,8 +1517,8 @@ a ram's stove-in planking are not drawn, no fire from the
 guns' wads; a fight is between two ships (each fights the first enemy her lookout saw); the men
 down are not drawn as ragdolls (they lie as the crew's wounded pose); the launch stays drawn on her
 booms while it is in the water; boarders cross by being placed on his deck (no climbing clip) and
-fight with the melee's boxing and judo clips holding a cutlass; pirates wear the navy's outfit; a
-ship runs aground only on her own place's voxels.
+fight with the melee's boxing and judo clips holding a cutlass; pirates wear the navy's outfit; off
+her place's grid she grounds on the land's height, not on another place's voxels.
 
 ## The shipyard: a damaged ship mended (src/ship/shipyard.js)
 
@@ -1508,6 +1573,51 @@ yard.spots;                               // the place's frame: captain, master,
    home; her captain goes aboard to his quarterdeck: `F.repaired` (the world's time), an event
    *"… is repaired: her captain is aboard, she may sail"*.
 
+**Her timbers put back.** Her voxels as the place built them are kept once at her berth
+(`F.pattern`, src/ship/frigateWorld.js `takePattern`: each one's cell, material, tint, density,
+flags, moisture, fuel, paint; ~90,000 for the Spanish frigate, ~1 MB, a 10 ms scan); what is missing
+of them (shot away, burnt through: `missingVoxels`) is a need of its own (`needs().voxels`, *"her
+planking shot through"*): the shot-holes' stages go over the side where they are (`holeSpots`) and
+with each hole's work (26 s) its share of them is put back, at least `YARD.plank` (12), the nearest
+the stage first (`refillHoles`: new oak as built, at the air's heat, unburnt; at her berth into the
+grid, at anchor into her stash). A drawing's part that went with its voxels is not drawn again.
+
+**An order to bring her in** (`yard.bringIn(ship)`, or her captain's `F.captain.order('quay', yard)`;
+src/ship/frigateWorld.js `toQuay`): the quay's berth becomes hers (`yard.quayBerth()`: the berth,
+its heading, the anchorage 70 m off it); under way her sailing master takes her there (made sail if
+she lies under bare poles, home to the anchorage's line, rounded up, let go: `F.toQuay` phase
+'sailing'), then she is warped in (her anchor weighed, towed to the anchorage, her head to the
+berth's heading, hauled in sideways: 'warping'); alongside, an event, and a hurt ship is taken in
+hand by the yard by itself. At anchor within 250 m she is warped in at once. Not a ship whose own
+voxels lie at another berth (refused). From 300 m off in 8 m/s: alongside in ~15–25 minutes.
+
+**The brow's voxels** (`yard.browCells()`: the docks' own over the brow's line and its steps inboard)
+are taken up when the ship alongside leaves the quay (`rigBrow(false)`, their state kept) and put
+back when one lies there again (`rigBrow(true)`), once a second with the yard's look round
+(`scan`); its drawing comes and goes with them (render/shipyardDrawing.js).
+
+**About the yard** a man walking keeps out of the others' way and yours (`giveWay`: someone in his way
+within 1.8 m ahead and closer to his line than 0.7 m (you: 0.9, `sim.ai.player`) he steps round, to
+the side of the line he is on, to his right when it is dead ahead (the other does too); too close at
+his side, they part; on the apron he keeps 0.35 m off the quay's edge). Not the voxel walkers' A*:
+the yard's ways are its own few points.
+
+**The talk on the screen** (src/ship/yardTalk.js): standing by the captain and the master (within 7 m
+of either, 1.2 s still) while they talk, each line goes into the dialogue box
+(story/dialogue.js's box, story/dialogueBox.js) as it is said, the speaker named; *Stand by and hear
+them out* (`job.talk.listener`), or *Walk on* (1, Esc): the box closes and that talk is left to them.
+The world is not held. main.js `yardTalk.frame` each frame in the walk-through; the voyages' crews
+talking ashore show the same way (`chatNear`).
+
+**The hull on the stocks** gets on (`yard.build`, `stepBuild`; `SLIP`): planked from the keel up
+(SLIP.planking 1,200 s at pace 1, from the first strakes the docks are drawn with), launched down the
+ways into the water (25 s), afloat off the slip (90 s), towed off; a new keel laid, its frames going
+up one after another from the stern (45 s each), then its planking. Not while the yard's men are
+away mending a ship. Its voxels follow (`slipVoxels`: the keel while she is on the slip, the frames
+that are up; none once she is launched) and its drawing (render/shipyardDrawing.js `slipHull`:
+render/docks.js `slipHull`, rebuilt a frame or a strake at a time, slid down the ways; the docks'
+own drawing leaves it out, `slipHull: false`), events at each stage.
+
 A battered frigate (three holes, 60 m³ of water, a mast gone and one struck, torn sails, five
 lines, her hull at 55 %) takes ~5 minutes at pace 4 (the walking is not paced).
 **Any frigate**: one alongside the quay is boarded by the brow; one lying still (anchored or held)
@@ -1525,12 +1635,13 @@ plane, tar brush, the pump's brake, plank, canvas, papers).
 **Cost** (node): the yard at rest 0.05 ms a step, in a repair 0.1–0.15 ms (max ~1 ms when a
 task is planned).
 
-What is not done: the men walk the yard's ways in straight lines and through one another (they
-are not the voxel walkers); what the repair mends is her damage state: shot holes in her voxels at
-her berth are not filled again, and torn sails and lost masts were never drawn; the talk is not
-shown on the screen (events only); only frigates (the open boats have no damage of this kind);
-nothing is paid. The quay and the captain at the brow were seen in the browser once; **the yard at
-work and a repair have not been seen in the browser** (node tests only: test/shipyard.test.js).
+What is not done: the men keep out of each other's way but are not the voxel walkers (no A* over
+the voxels, not hurt by fire or shot); torn sails and lost masts are not drawn (the sea battle's
+drawing); a part of her hull's drawing gone with its voxels is not drawn again when they are put
+back; you cannot join the talk with lines of your own; only frigates (the open boats have no damage
+of this kind); one ship in hand at a time; nothing is paid. The quay and the captain at the brow
+were seen in the browser once; **the yard at work, a repair and the hull on the stocks getting on
+have not been seen in the browser** (node tests only: test/shipyard.test.js).
 
 
 ## Vehicles on the rigid-body engine

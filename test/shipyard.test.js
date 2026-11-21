@@ -314,3 +314,173 @@ test('in the Fantasy world: the Spanish frigate lies at the quay, the brow\'s vo
   assert.ok(Y.cost.avg < 2, `${Y.cost.avg.toFixed(3)} ms a step`);
   assert.ok(w.events.some((e) => e.type === 'shipyard' && /is repaired/.test(e.name)));
 });
+
+test('about the yard the men keep out of each other’s way and yours: two walking at each other pass, a man walking at you goes round you', () => {
+  const { Y, run, sim } = yardWorld({ auto: false });
+  const [a, b, c] = Y.men.filter((m) => m.role === 'shipwright');
+  const lv = Y.Lo.level;
+  const A = [10, lv, -2.5], B = [20, lv, -2.5];
+  for (const m of [a, b, c]) (m.job = { state: 'test' }), (m.cur = null);
+  a.q = A.slice();
+  b.q = B.slice();
+  a.plan = [{ k: 'go', frame: null, pts: [B.slice()], speed: YARD.walk, kind: 'walk' }];
+  b.plan = [{ k: 'go', frame: null, pts: [A.slice()], speed: YARD.walk, kind: 'walk' }];
+  // you, standing on the apron in c's way
+  c.q = [10, lv, -3.4];
+  c.plan = [{ k: 'go', frame: null, pts: [[20, lv, -3.4]], speed: YARD.walk, kind: 'walk' }];
+  sim.ai = { player: { p: Y.toWorld([15, lv, -3.4]) } };
+  let ab = Infinity, cy = Infinity;
+  run(14, null, () => {
+    ab = Math.min(ab, Math.hypot(a.q[0] - b.q[0], a.q[2] - b.q[2]));
+    const y = Y.fromWorld(sim.ai.player.p);
+    cy = Math.min(cy, Math.hypot(c.q[0] - y[0], c.q[2] - y[2]));
+  });
+  assert.ok(ab > 0.4, `the two passed ${ab.toFixed(2)} m apart`);
+  assert.ok(cy > 0.5, `he went round you, ${cy.toFixed(2)} m off`);
+  assert.ok(Math.hypot(a.q[0] - B[0], a.q[2] - B[2]) < 0.5 && Math.hypot(b.q[0] - A[0], b.q[2] - A[2]) < 0.5, 'both got where they were going');
+  assert.ok(c.q[0] > 19, 'and he got by you');
+  assert.ok(a.gaveWay > 0 && c.gaveWay > 0);
+  assert.ok([a, b, c].every((m) => m.q[2] <= -0.35), 'off the quay’s edge');
+});
+
+test('the captain’s talk with the master on the screen: while you stand by them each line in the dialogue box as it is said; walk on and it is left to them', async () => {
+  const { yardTalkNear, YardTalkUI } = await import('../src/ship/yardTalk.js');
+  const { Y, F, run, sim } = yardWorld({ pace: 4 });
+  batter(F);
+  run(120, () => Y.jobs[0]?.state === 'talk');
+  const J = Y.jobs[0];
+  assert.equal(J?.state, 'talk');
+  const far = Y.toWorld([0, Y.Lo.level, -14]);
+  const near = Y.toWorld(Y.Lo.master.guest.map((v, k) => v + (k === 0 ? 1.2 : 0)));
+  assert.equal(yardTalkNear(sim, far), null, 'out of reach');
+  // a stand-in for the dialogue box (story/dialogueBox.js: open, render, close)
+  const box = {
+    isOpen: false, talk: null, shown: [],
+    open(t) { this.isOpen = true; this.talk = t; this.render(); },
+    render() { if (this.talk.state.done) return this.close(); this.shown.push(this.talk.line().text); },
+    close() { this.isOpen = false; const t = this.talk; this.talk = null; if (t && !t.state.done) t.leave(); },
+  };
+  const ui = new YardTalkUI({ box });
+  run(30, () => J.state !== 'talk', () => ui.frame(sim, near));
+  const said = J.talk.lines.map((l) => l.text);
+  assert.ok(box.shown.length >= 4, `${box.shown.length} lines shown`);
+  for (const s of box.shown) assert.ok(said.includes(s), s);
+  ui.frame(sim, near);
+  assert.ok(!box.isOpen, 'closed when the talk is over');
+  // another talk: you walk on at its first line, and it is not shown again
+  const G = new YardTalkUI({ box });
+  J.state = 'talk';
+  J.talk.i = 0;
+  G.frame(sim, near);
+  const t = G.frame(sim, near);
+  assert.ok(t && box.isOpen, 'open once you have stood by them a moment');
+  t.choose('leave');
+  box.render();
+  assert.ok(!box.isOpen);
+  J.talk.i = 1;
+  assert.equal(G.frame(sim, near), null, 'left to them');
+  assert.ok(!box.isOpen);
+  J.state = 'muster';
+});
+
+test('a damaged ship ordered in to the quay by herself: her sailing master takes her to the anchorage off the berth, anchors, and she is warped in alongside', async () => {
+  const { getUnderWay } = await import('../src/ship/frigateWorld.js');
+  const { Y, F, world, sim } = yardWorld({ auto: false });
+  sim.weather.windSpeed = 8;
+  sim.weather.windDir = 0;
+  sim.dt = 0.2;
+  getUnderWay(sim, F);
+  // out in the bay, 300 m off her berth, lying still
+  const Q = Y.quayBerth();
+  F.ship.body.X += 150;
+  F.ship.body.Z += 260;
+  const r = Y.bringIn(F);
+  assert.ok(r.ok, r.reason);
+  const seen = new Set();
+  let n = 0;
+  for (; n < 12000 && F.mode !== 'berth'; n++) {
+    world.time += sim.dt;
+    stepFrigates(sim, sim.dt);
+    stepShipyards(sim, sim.dt);
+    seen.add(F.voyage?.phase ?? F.mode);
+  }
+  assert.equal(F.mode, 'berth', `alongside after ${((n * 0.2) / 60).toFixed(1)} min (${[...seen].join(', ')})`);
+  assert.ok(seen.has('anchored') || seen.has('warping'), [...seen].join(', '));
+  const p = F.ship.toWorld([0, 0, 0]);
+  assert.ok(Math.hypot(p[0] - Q.x, p[2] - Q.z) < 1, 'at the quay’s berth');
+  assert.equal(Y.access(F), 'brow');
+  assert.ok(world.events.some((e) => /ordered in to the quay/.test(e.name)) && world.events.some((e) => /alongside the quay/.test(e.name)));
+});
+
+test('in the Fantasy world: the brow’s voxels taken up when she leaves the quay and put back when she lies there again; the yard puts her shot-away timbers back as built; the hull on the stocks is planked, launched, and a new one framed', async () => {
+  const { getUnderWay, warpToBerth, worldHooks, missingVoxels } = await import('../src/ship/frigateWorld.js');
+  const { SLIP } = await import('../src/ship/shipyard.js');
+  const sim = createSimulation(zoneScene(cloneScene(SCENARIOS.fantasy), 'frigate'));
+  const w = sim.world;
+  sim.weather.windSpeed = 0;
+  sim.step(sim.dt);
+  const Y = w.shipyard;
+  const F = w.frigates.find((q) => q.nation === 'spain');
+  assert.ok(F.pattern?.idx.length > 5e4, 'her voxels as built kept');
+  const brow = Y.browCells();
+  assert.ok(brow.length > 30, `${brow.length} brow voxels`);
+  const up = () => brow.filter((i) => w.mat[i]).length;
+  const n0 = up();
+  // off the quay: 12 m out, and the brow is taken up
+  assert.ok(getUnderWay(sim, F));
+  F.ship.hold = { x: F.berth.x, z: F.berth.z + 12, yaw: F.berth.yaw, period: 25 };
+  for (let k = 0; k < 60; k++) sim.step(sim.dt);
+  assert.equal(up(), 0, 'the brow’s voxels gone');
+  assert.ok(w.events.some((e) => /brow taken up/.test(e.name)));
+  warpToBerth(sim, F, 1.0);
+  for (let k = 0; k < 600 && F.mode !== 'berth'; k++) sim.step(sim.dt);
+  assert.equal(F.mode, 'berth');
+  for (let k = 0; k < 8; k++) sim.step(sim.dt);
+  assert.equal(up(), n0, 'the brow rigged again');
+  // round shot through her side at her berth: her voxels broken; the yard takes her in hand by itself and puts them back
+  assert.equal(missingVoxels(F), 0);
+  const H = worldHooks(sim, { owner: -5 });
+  const s = F.ship;
+  const from = s.toWorld([3, 3.2, 30]), at = s.toWorld([3, 3.2, 0]);
+  const d = at.map((v, k) => v - from[k]);
+  const L = Math.hypot(...d);
+  const ball = { p: from.slice(), v: d.map((x) => (x / L) * 420), m: 8.2, from: 'test' };
+  const hit = H.hit(from, s.toWorld([3, 3.2, -30]));
+  assert.ok(hit, 'the shot meets her side');
+  H.strike(ball, hit);
+  const holes = missingVoxels(F);
+  assert.ok(holes >= 1, `${holes} of her voxels shot away`);
+  Y.pace = 12;
+  let state = '';
+  for (let k = 0; k < 3000 && state !== 'done'; k++) {
+    sim.step(sim.dt);
+    state = (Y.jobs[0] ?? Y.done.at(-1))?.state ?? '';
+  }
+  assert.equal(state, 'done');
+  assert.equal(missingVoxels(F), 0, 'her planking put back');
+  assert.ok(F.refilled >= holes);
+  // the hull on the stocks: planked, launched (its voxels gone), a new keel and its frames
+  const b = Y.build;
+  const slipN = () => Y._slip.cells.filter((i) => w.mat[i]).length;
+  Y.pace = 1;
+  Object.assign(b, { stage: 'planking', frames: Y.Lo.frames.length, planks: 0.995 });
+  Y.stepBuild(0.001);
+  const all = slipN();
+  Y.stepBuild(SLIP.planking * 0.01);
+  assert.equal(b.stage, 'launch');
+  assert.equal(slipN(), 0, 'launched: none of her voxels on the slip');
+  Y.stepBuild(SLIP.launch + 1);
+  assert.equal(b.stage, 'afloat');
+  Y.stepBuild(SLIP.afloat + 1);
+  assert.equal(b.stage, 'frames');
+  Y.stepBuild(0.01);
+  const keel = slipN();
+  assert.ok(keel > 0 && keel < all, `a new keel: ${keel} of ${all}`);
+  Y.stepBuild(SLIP.frame * 4.5);
+  assert.equal(Math.floor(b.frames), 4);
+  assert.ok(slipN() > keel, 'her first frames up');
+  Y.stepBuild(SLIP.frame * 20);
+  assert.equal(b.stage, 'planking');
+  assert.equal(slipN(), all, 'all her frames up');
+  assert.ok(w.events.some((e) => /a new keel laid/.test(e.name)));
+});

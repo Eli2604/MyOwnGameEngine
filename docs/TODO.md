@@ -21,15 +21,12 @@ From [PLAN3](plans/PLAN3.md):
   above); the residents do not ride the buses (src/city/traffic.js runs them round their stops
   empty).
   [PLAN3 phase AH](plans/PLAN3.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
-- **BK — voyages, what is left**: the boats have no voxels of their own (they do not burn; shots
-  hole them by their hull's shape); one tavern (the village's) and two camp sites in the Fantasy
-  world, no restaurant or second village; the crew step in and out of the boat by a short scripted
-  hop, not a climb; no props in their hands (the mugs and plates stand on the tables); the dialogue
-  with the locals is lines to the event log, not the story's conversations (story/dialogue.js);
-  sailing dinghies run their legs on the arithmetic's fixed speed off stage (no wind there); a boat
-  that finds its berth taken does not wait off (each voyage has its own berth); the frigate does not
-  stop at an `anchor` stop to send her boat ashore with a crew (she sails her route's legs:
-  src/voyage/ships.js).
+- **BK — voyages, what is left**: you cannot answer the crews' talk (you hear it in the dialogue
+  box); a boat's voxels within 3 m of a place's edge are left out (a float holed by its hull's shape
+  there); the crews walk round a boat run up on the beach (its voxels are solid), so a camp's stay
+  runs a little longer; the mugs and plates are drawn at the stand-in's hands for the clip when the
+  full figures have not loaded (not seen with the full figures yet); none of it seen in the browser
+  (node tests only: test/voyages.test.js).
   [PLAN3 phase BK](plans/PLAN3.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)
 - **AI — crashes and the seated driver, what is left**: getting out of a car (there is no clip for
   an AI driver getting out: sim/occupants.js has only the way in); a tank commander standing in his
@@ -111,16 +108,14 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   do not come apart as objects of their own, only as its voxels' pieces); its shape is at most 64
   cells along its longest side; an OBJ's textures (.mtl maps) load after its picture is rendered.
 - The frigate under way (src/ship/frigateWorld.js): the world changes place with her only when you
-  are aboard (main.js `followShip`; watched from the shore she sails on in her own place, the open
-  sea everywhere outside its box, and does not ground on another place's land); under way nothing
-  burns or cools on board (a hot spot from a fire arrow or a rocket waits for her berth), and a
-  shot's broken voxels are not thrown as debris (only gone from her stash: the hole is there at her
-  berth); only another frigate's round shot and arrows and rockets (sim.hitEnemy) find her hull, not
-  the other weapons; she yaws hard wearing in a beam sea (the boats tow her head round as a
-  stand-in); seen from far off her hull rides high with the keel showing and the frozen hull drawing
-  shows dark gaps at ~280 m (not looked into: the browser could not build her place within a capture's
-  few minutes on the shared machine); her rigging's lines are now kept 0.75 px wide and faded by their
-  coverage (render/frigate.js `linesNoSparkle`), not yet seen in the browser.
+  are aboard (main.js `followShip`; watched from the shore she sails on in her own place, her bed
+  outside its box the world of places' land: she touches and strikes another place's coast, but not
+  its piers or other voxels); a fire aboard under way burns on her stashed voxels but is not drawn on
+  her hull (its heat and smoke are: a heater over it); seen from far off her hull rides high with the
+  keel showing and the frozen hull drawing shows dark gaps at ~280 m (still not looked into in the
+  browser: the GPU browser shared with the other agents did not answer within a capture's minutes);
+  her rigging's lines are kept 0.75 px wide and faded by their coverage (render/frigate.js
+  `linesNoSparkle`), not yet seen in the browser.
 - The kraken (sim/kraken.js, render/kraken.js,
   [walk-through-and-creatures.md](engine/walk-through-and-creatures.md#the-kraken)): it does not
   snatch men from a deck or a boat (the splinters of her stove-in sides are what hurts them); the
@@ -137,8 +132,8 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   ragdolls; the launch stays drawn on her booms while it is in the water (abandoning ship: its
   stand-in bowl is drawn there too); boarders cross by being placed on his deck (no climbing clip),
   fight with the melee's boxing and judo clips holding a cutlass; prisoners stand on the victor's
-  deck; no fire from the guns' wads; pirates wear the navy's outfit; a ship runs aground only on her
-  own place's voxels (another place's terrain is not under her); a ship fights one enemy (the first her
+  deck; no fire from the guns' wads; pirates wear the navy's outfit; off her place's grid a ship grounds on
+  the world of places' land, not on another place's voxels (its piers); a ship fights one enemy (the first her
   lookout saw), no squadrons; the captain does not wait for the roll or aim at the rig (dismasting
   shot); a ship at her berth fights only with her guns (no spring on her cable to turn her); not
   yet seen in the browser, neither the battle nor its tactics (running, abandoning, ramming,
@@ -148,20 +143,15 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   [world-and-places.md](engine/world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world),
   [vehicles.md](engine/vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs),
   [PLAN3 phase BL](plans/PLAN3.md#phase-bl--the-docks-and-the-shipyard)): the quay seen in the
-  browser once, but the yard at work and a repair never (node tests only); the shipwrights and
-  the captain are the yard's own figures on its ways (straight
-  lines between a few points, through one another and through you; not the voxel walkers, not hurt
-  by fire or shot); a repair mends her damage state, not her voxels (holes shot in her at her berth
-  stay; torn sails and lost masts were never drawn); the captain's talk with the master is events
-  and data only (no speech on the screen, the player cannot join it); the brow's and its steps'
-  voxels stay in the air when she sails (their drawing goes); her own boat lies in the 2.4 m
-  between her side and the quay; one ship in hand at a time; only frigates (open boats have no
-  such damage); no order yet that brings a ship in to the quay by herself (a director anchors her
-  within 220 m, or warps the Spaniard home); the far stand-in figure shows the apron and the
-  coats as colours only; the hull on the stocks never gets further; from the village the docks
-  are the frigate's place's stand-in; the place costs ~24 ms a step in node (21 ms before the quay;
-  its grid is 1.58 M cells for 0.86 M: the passes over every air cell are what is left of the
-  difference).
+  browser once, but the yard at work, a repair and the hull on the stocks getting on never (node
+  tests only); the shipwrights and the captain give way to each other and to you but are the yard's
+  own figures on its ways (not the voxel walkers, not hurt by fire or shot); a repair puts her voxels
+  back, but a part of her hull's drawing gone with them is not drawn again; you hear the captain's
+  talk with the master in the dialogue box but cannot answer; one ship in hand at a time; only
+  frigates (open boats have no such damage); the far stand-in figure shows the apron and the coats as
+  colours only; from the village the docks are the frigate's place's stand-in; the place costs
+  ~24 ms a step in node (21 ms before the quay; its grid is 1.58 M cells for 0.86 M: the passes over
+  every air cell are what is left of the difference).
 - The frigate's crew (src/ship/crew.js, render/frigateCrew.js,
   [vehicles.md](engine/vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)):
   - no sound of the capstan's pawls, a chanty or the fiddle;

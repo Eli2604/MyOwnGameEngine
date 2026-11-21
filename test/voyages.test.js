@@ -160,7 +160,8 @@ test('a voyage: across the sound and back, the crew to the tavern (seated, at th
   assert.ok(V.camp.wood >= 1 && V.camp.pitched && V.camp.beds >= 1, `the camp made: wood ${V.camp.wood}, tent ${V.camp.pitched}, beds ${V.camp.beds}`);
   assert.ok(burning > 0, 'burning in the pit');
   // --- leaving: the fire doused till it is out, the tent struck, aboard, away
-  assert.ok(run(sim, 200, () => said(V, 'depart').length >= 3), `away from the camp: ${V.phase} ${V.crew.map((c) => c.st.task)}`);
+  // (the boat run up on the beach has voxels now: they walk round its bow; a little longer)
+  assert.ok(run(sim, 320, () => said(V, 'depart').length >= 3), `away from the camp: ${V.phase} ${V.crew.map((c) => c.st.task)}`);
   assert.ok(V.camp.out && !V.camp.lit, 'the fire put out');
   const F = fireAt(w, camp.fire);
   assert.equal(F.burning, 0, 'nothing burns in the pit');
@@ -226,7 +227,7 @@ test('a frigate on a route: its legs given to her pilot (goTo) one after another
   stepShipRoutes(sim, svc);
   assert.equal(P.calls, 1, 'a leg given');
   const R = svc.ships[0].route;
-  assert.ok(R.legs.length === 4 && R.legs.every((L) => !L.failed), 'her cruise planned round the isle');
+  assert.ok(R.legs.length === 5 && R.legs.every((L) => !L.failed), 'her cruise planned round the isle (and in to Colossus point)');
   // on for the west mark (the nearest), in the place's frame
   assert.deepEqual(P.route.at(-1), [-1200 - 14, 300 - 84]);
   for (const L of R.legs) for (const q of L.pts) assert.ok(depthAt(q[0], q[1]) >= 9 || L.pts.indexOf(q) === 0, 'deep water for her');
@@ -258,4 +259,151 @@ test('dressed for the age: the seamen in shirts, breeches and kerchiefs, the tav
   assert.ok(PERIOD.keeper.apron, 'the keeper in his apron');
   assert.ok(PERIOD.locals.some((o) => o.dress && o.shawl) && PERIOD.locals.some((o) => o.waistcoat && o.breeches), 'women in skirts and shawls, men in waistcoats');
   assert.ok(!CREW_KIT.knife && CREW_KIT.armour === 'none' && !CREW_KIT.helmet && CREW_KIT.flash === 0, 'no soldier kit');
+});
+
+test('on stage its boat has voxels of its own (they burn, a blast breaks them); the crew climb out onto the shore and in again with a clip, not a hop; at the tavern a mug and a plate in their hands; their talk a conversation of the dialogue system', { timeout: 600000 }, async () => {
+  const { VOYAGE } = await import('../src/voyage/voyages.js');
+  const { chatNear } = await import('../src/ship/yardTalk.js');
+  const { F_BURNING } = await import('../src/sim/world.js');
+  const sim = sound();
+  const w = sim.world;
+  run(sim, 0.1);
+  const V = V0(sim);
+  const f = V.f;
+  assert.ok(f?.mb, 'its boat a moving body of voxels');
+  let own = 0;
+  for (let i = 0; i < w.N; i++) if (w.mat[i] && w.owner[i] === V.owner) own++;
+  assert.ok(own > 40 && V.owner <= VOYAGE.owner, `${own} voxels of its own (owner ${V.owner})`);
+  // the crew out onto the shore: by a clip (a mantle up, a step over the gunwale), not the old hop
+  const clips = new Set();
+  assert.ok(run(sim, 80, () => {
+    for (const c of V.crew) if (c.st.task === 'land' && c.st.started) clips.add(c.e.anim);
+    return V.phase === 'ashore';
+  }), `ashore: ${V.phase}`);
+  assert.ok([...clips].some((a) => ['mantle', 'vaultStep', 'dropDown'].includes(a)), `climbed out: ${[...clips]}`);
+  assert.ok(!clips.has('stairsUp'));
+  // at the tavern: a mug, a plate in their hands; the skipper and the keeper talk (a conversation)
+  let held = new Set();
+  run(sim, 60, () => {
+    for (const c of V.crew) if (c.e.handProp) held.add(c.e.handProp);
+    for (const L of w.voyageLocals ?? []) if (L.e.handProp) held.add(L.e.handProp);
+    return held.has('mug') && (held.has('both') || held.has('plate')) && (w.voyageChats ?? []).some((C) => C.lines.length >= 2);
+  });
+  assert.ok(held.has('mug'), `a mug in hand: ${[...held]}`);
+  assert.ok(held.has('both') || held.has('plate'), `a plate in hand: ${[...held]}`);
+  const C = w.voyageChats.find((q) => q.lines.length >= 2);
+  assert.ok(C, 'a talk at the bar or the table');
+  const nodes = C.conv.nodes;
+  assert.ok(nodes.length >= 2 && nodes[0].next === nodes[1].id && nodes.every((n) => n.speaker), 'its lines a chain of the dialogue system, each its speaker');
+  assert.ok(chatNear(sim, C.p) || w.time - C.t > 12, 'heard by someone standing by');
+  // its boat on fire: lit in its planking, it burns
+  const b = f.body;
+  sim.ignite([b.X, b.Y + 0.1, b.Z], 0.5);
+  let lit = 0;
+  run(sim, 6, () => {
+    lit = 0;
+    for (let i = 0; i < w.N; i++) if (w.owner[i] === V.owner && w.flags[i] & F_BURNING) lit++;
+    return lit >= 2;
+  });
+  assert.ok(lit >= 1, `${lit} of its voxels burning`);
+});
+
+test('a sailing boat off stage goes by the wind: best on a reach, slower running, beating to windward it makes good little; becalmed it is rowed slowly; a row boat its cruise', async () => {
+  const { offStageSpeed } = await import('../src/voyage/voyages.js');
+  const svc = { sim: { weather: { windSpeed: 7, windDir: 0 } } };
+  // (the wind blows to +x: from −x)
+  const V = { kind: 'sail', cruise: 2.2 };
+  const at = (deg) => offStageSpeed(svc, { ...V, heading: (deg * Math.PI) / 180 });
+  const run_ = at(0), reach = at(90), beat = at(180);
+  assert.ok(reach > run_ && run_ > beat, `reach ${reach.toFixed(2)}, run ${run_.toFixed(2)}, beat ${beat.toFixed(2)}`);
+  assert.ok(beat < 0.6 * reach, 'to windward it makes good little');
+  svc.sim.weather.windSpeed = 2;
+  assert.ok(at(90) < reach, 'less in a light air');
+  svc.sim.weather.windSpeed = 0.2;
+  assert.ok(Math.abs(at(90) - 2.2 * 0.33) < 1e-9, 'becalmed: rowed');
+  assert.equal(offStageSpeed(svc, { kind: 'row', cruise: 1.25, heading: 1 }), 1.25);
+});
+
+test('a boat whose berth is taken lies off it till the other has gone; then it comes in', async () => {
+  const { stepVoyages } = await import('../src/voyage/voyages.js');
+  const sim = createSimulation({ world: { size: [8, 3, 8], h: 0.5, ground: 'soil' }, weather: { windSpeed: 0 } });
+  const stopA = { name: 'Out', p: [0, 0], yaw: 0 }, stopB = { name: 'Quay', p: [120, 0], yaw: 0 }, stopC = { name: 'Far', p: [0, 140], yaw: 0 };
+  const svc = makeVoyageService([
+    { name: 'Hold', route: { name: 'Hold', stops: [stopC, stopB] }, boat: { kind: 'row' }, start: 1, wait: 400 },
+    { name: 'Late', route: { name: 'Late', stops: [stopA, stopB] }, boat: { kind: 'row' }, start: 0, wait: 0 },
+  ], { depthAt: () => 30 });
+  attachVoyages(sim, svc, 'elsewhere', [5000, 0, 5000]);
+  const [H, L] = svc.voyages;
+  let lay = false;
+  for (let k = 0; k < 400; k++) {
+    stepVoyages(sim, 0.5);
+    if (L.waiting) lay = true;
+  }
+  assert.ok(lay && L.phase === 'underway', `the late one lies off: ${L.phase}`);
+  const end = L.route.legs[0].length;
+  assert.ok(L.s <= end - 20, `short of the berth (${L.s.toFixed(0)} of ${end.toFixed(0)} m)`);
+  assert.ok(voyageLog(L).some((q) => q.what === 'waitOff'));
+  // the other goes: it comes in
+  H.until = 0;
+  for (let k = 0; k < 200 && L.phase === 'underway'; k++) stepVoyages(sim, 0.5);
+  assert.notEqual(L.phase, 'underway');
+  assert.equal(L.route.stops[L.stop].name, 'Quay');
+  assert.ok(voyageLog(L).some((q) => q.what === 'berthFree'));
+});
+
+test('a frigate on a route anchors at an `anchor` stop with a landing and sends her boat ashore with a party; back aboard, she weighs and sails on', async () => {
+  const { stepShipRoutes } = await import('../src/voyage/ships.js');
+  const { stepVoyages } = await import('../src/voyage/voyages.js');
+  const sim = createSimulation({ world: { size: [8, 3, 8], h: 0.5, ground: 'soil' }, weather: { windSpeed: 0 } });
+  const landing = { name: 'Beach', kind: 'beach', p: [160, 0], yaw: 0, land: [163, null, 0], stay: 30, ashore: 'camp' };
+  const svc = makeVoyageService([], { depthAt: () => 30, ships: [{ nation: 'britain', route: { name: 'r', stops: [{ name: 'A', p: [0, 0] }, { name: 'off the beach', p: [100, 0], landing, party: 3 }], keepOff: [] } }] });
+  const O = [5000, 0, 5000];
+  attachVoyages(sim, svc, 'elsewhere', O);
+  const calls = [];
+  const P = { phase: 'sail', route: [], mark: 0, ride: 30, goTo(m, o = {}) { this.route = m.map((q) => q.slice()); this.mark = 0; calls.push(['goTo', m.at(-1), !!o.anchorAt]); return this; }, go(ph) { this.phase = ph; calls.push(['go', ph]); } };
+  const pos = [0 - O[0], 0, 0 - O[2]];
+  const F = { nation: 'britain', voyage: P, crew: null, ship: { state: { position: pos }, body: { yaw: 0 }, toWorld: (q) => [pos[0] + q[0], q[1], pos[2] + q[2]] } };
+  sim.world.frigates = [F];
+  stepShipRoutes(sim, svc);
+  // at A: on for the stop off the beach
+  P.mark = P.route.length - 1;
+  pos[0] = P.route.at(-1)[0];
+  pos[2] = P.route.at(-1)[1];
+  stepShipRoutes(sim, svc);
+  pos[0] = 100 - O[0];
+  pos[2] = 0 - O[2];
+  P.mark = P.route.length - 1;
+  P.route = [[pos[0], pos[2]]];
+  stepShipRoutes(sim, svc);
+  assert.equal(F.shipRoute.anchor?.state, 'anchoring', 'she comes to anchor there');
+  assert.ok(calls.some((c) => c[0] === 'goTo' && c[2]), 'her sailing master told to anchor');
+  P.phase = 'anchored';
+  stepShipRoutes(sim, svc);
+  assert.equal(F.shipRoute.anchor.state, 'ashore');
+  const B = svc.voyages.find((q) => q.party);
+  assert.ok(B && B.crew.length === 3, 'her boat away with a party of three');
+  assert.equal(B.route.stops[1].name, 'Beach');
+  const phases = new Set();
+  for (let k = 0; k < 2000 && !B.party.done; k++) {
+    stepVoyages(sim, 0.5);
+    stepShipRoutes(sim, svc);
+    phases.add(B.phase);
+  }
+  assert.ok(B.party.done, `back aboard (${[...phases]})`);
+  assert.ok(['ashore', 'landing'].some((p) => phases.has(p)), 'they were ashore');
+  assert.ok(!svc.voyages.includes(B), 'its voyage over');
+  stepShipRoutes(sim, svc);
+  assert.ok(calls.some((c) => c[0] === 'go' && c[1] === 'riding'), 'she weighs');
+  assert.equal(F.shipRoute.anchor, null);
+  assert.ok(sim.world.events.some((e) => /sends her boat ashore/.test(e.name)) && sim.world.events.some((e) => /weighs and sails on/.test(e.name)));
+});
+
+test('a second house for the crews: the island’s restaurant over its beach, a tavern the island stops know', async () => {
+  const { HARBOURS, ISLE_INN } = await import('../src/fantasyWorld.js');
+  assert.ok(ISLE_INN && HARBOURS.island.tavern === ISLE_INN && HARBOURS.islandEast.tavern === ISLE_INN);
+  const { SCENARIOS, cloneScene, zoneScene } = await import('../src/scenarios.js');
+  const sim = createSimulation(zoneScene(cloneScene(SCENARIOS.fantasy), 'island'));
+  sim.step(sim.dt);
+  const spots = (sim.world.voyageSpots ?? []).filter((s) => s.kind === 'tavern');
+  assert.ok(spots.some((s) => s.id === ISLE_INN || s.name === ISLE_INN), `its tavern spot (${spots.map((s) => s.id ?? s.name)})`);
 });

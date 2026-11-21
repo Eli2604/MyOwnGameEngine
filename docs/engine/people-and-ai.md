@@ -911,8 +911,10 @@ walk round furniture rather than shoving it (`careful`: sim/furniture.js).
 At each stop (`ashore`: `camp`, `tavern` or `auto`: what is there, the time of day, a crew of
 soldiers camps, each second visit the other):
 
-- **Landing**: one by one out of the boat, a step up onto the stage (over the bow into the shallows
-  on a beach), then up to where they gather.
+- **Landing**: one by one out of the boat (0.6 s apart), climbing out with a clip (operator/rig.js's
+  parkour clips at the pace of the move: `climbClip`): up onto a stage or a pier over 0.6 m a
+  `mantle` (pulled up on his hands, most of the height first, then over the edge), a step over the
+  gunwale (`vaultStep`) onto a beach; then up to where they gather.
 - **Camp** (a `campSite`: a pit of logs on kindling in a ring of stones, where the tent goes, the
   bedrolls, where wood lies about): one pitches the tent, one gathers wood (two armfuls, picked up
   and carried to the pit) and lights the fire (`sim.ignite` in the kindling: real fire, it burns as
@@ -925,9 +927,21 @@ soldiers camps, each second visit the other):
 - **Tavern** (a `tavern`: The Anchor in the Fantasy world's village): the skipper stands at the bar
   with a mug (`drinkBar`) and talks with the keeper, who answers (`talk`; between times he wipes his
   counter, `wipeBar`); the others sit at a free chair (`eatSit`, `drinkSit`, `talkSit`); two locals
-  sit at the tables. What is said goes to the event log (`say`: who, the line).
-- **Back**: they gather side by side at the landing, step down into the boat one by one
-  (`stairsDown`, then their seats: sim/boatCrew.js poses them) and the boat leaves.
+  sit at the tables. **In their hands** (`handPropOf`, drawn by render/enemies.js `drawHandProps`:
+  at the figure's hand bones, or where the stand-in's hands are for the clip) a pewter mug drinking
+  and at the bar, a wooden plate (and the mug) eating; at the fire a plate. What is said goes to the
+  event log (`say`: who, the line) and into **a conversation of the story's dialogue system**
+  (`openChat`: story/dialogue.js `newConversation`/`addLine`, a chain of lines, each on to the next,
+  its speaker on each; the bar's, the table's, the fire's; the last few on `world.voyageChats`):
+  standing by them (within 6 m, 1.2 s still) you hear it in the dialogue box, line by line
+  (src/ship/yardTalk.js `chatNear`), and may walk on. You cannot answer them.
+- **A second house**: the old island has a restaurant over its beach (The Gull's Rest: a `tavern`
+  with three tables and two locals); the island's stops know it (`tavern`), so a crew there on
+  `auto` eats there by day and camps at night.
+- **Back**: they gather side by side at the landing (within reach of their spot: the boat run up on
+  a beach has voxels now and may be in the way of one), climb down into the boat one by one (a
+  `dropDown` off a stage, a `vaultStep` over the gunwale from a beach; then their seats:
+  sim/boatCrew.js poses them) and the boat leaves.
 
 Threats: heat and flames where a man is hurt him and can set him alight; the hazard the guards'
 paths avoid (heat, smoke, flames, gas) over his threshold sends him off to a cooler spot and the

@@ -41,6 +41,43 @@ export class ShipyardDrawing {
     this.stats = { drawCalls: 0, tris: 0 };
     this.checkT = 0;
     this.alongside = null;
+    // (the hull on the stocks: drawn here as far as the yard has got with it; at once, for a place seen from afar too)
+    this.slip = null;
+    this.slipHull(pr.yard ?? null);
+  }
+
+  /**
+   * The hull on the stocks as far as the yard has got with it (src/ship/shipyard.js Y.build: its
+   * frames going up, its planking, down the ways at her launch, afloat): rebuilt as it gets on (a
+   * frame, a strake at a time), slid down the ways and off into the water at her launch.
+   */
+  slipHull(Y) {
+    const Lo = Y?.Lo ?? this.pr.params?.layout;
+    if (!Lo) return;
+    const b = Y?.build ?? null;
+    const nf = b ? Math.floor(b.frames) : Lo.frames.length;
+    const planks = b ? (b.stage === 'frames' ? 0 : Math.round(b.planks * 11) / 11) : null;
+    const key = `${nf}|${planks}`;
+    if (this.slip?.key !== key) {
+      if (this.slip) {
+        this.group.remove(this.slip.d.group);
+        for (const m of this.slip.d.meshes) m.geometry?.dispose();
+      }
+      const d = new VillageDrawing({ kind: 'docks:slipHull', params: {}, p: [0, 0, 0] }, null, buildDockPiece('slipHull', { layout: Lo, frames: nf, planks }));
+      for (const m of d.meshes) {
+        m.castShadow = !m.userData.detail;
+        m.receiveShadow = true;
+      }
+      this.group.add(d.group);
+      this.slip = { key, d };
+    }
+    // (her launch: down the ways and out into the water; afloat a while, then towed off: a new keel laid)
+    const g = this.slip.d.group;
+    const st = b?.stage;
+    const run = st === 'launch' ? smooth(b.slide) * 14 : st === 'afloat' ? 14 + Math.min(1, b.t / 20) * 10 : 0;
+    const drop = st === 'launch' || st === 'afloat' ? Math.min(Lo.level + 2.4, Math.max(0, run - 4) * 0.45) : 0;
+    g.position.set(-run, -drop + (st === 'afloat' ? 0.04 * Math.sin(this.time * 1.2) : 0), 0);
+    g.visible = !(st === 'afloat' && b.t > (b.away ?? 60));
   }
 
   /** A piece's drawing (made when first wanted; kept, shown and hidden). */
@@ -67,6 +104,7 @@ export class ShipyardDrawing {
     const Y = this.pr.yard;
     if (!Y) return;
     this.time += dt;
+    this.slipHull(Y);
     if (!this.crew) this.crew = new CrewDrawing({ group: this.group, world: this.world, level: 0 }, { crew: Y }, { orders: false, name: 'shipyard:men' });
     this.crew.update(dt);
     for (const P of Object.values(this.pieces)) P.used = false;

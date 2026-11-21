@@ -3,6 +3,7 @@ import { fallbackClip } from '../ai/customAnims.js';
 import { archetypeOf } from '../ai/archetypes.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+const _Yax = new THREE.Vector3(0, 1, 0);
 import { loadOperatorAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE, CAR_WORK } from '../operator/rig.js';
 import { SquadViz } from '../operator/squadviz.js';
 import { radioSay, shoutSay, flashBang } from '../audio/radio.js';
@@ -698,6 +699,8 @@ export class EnemyRenderer {
       }
     });
     this.standIns(far.length ? waiting.concat(far) : waiting, time);
+    // a mug, a plate in their hands (src/voyage/ashore.js e.handProp: at the bar, at table, at the fire)
+    this.drawHandProps(list);
     // weapon lights and hand torches: the pool's few spot lights to the ones that matter most
     this.flashPool.update(list.map((e) => {
       const f = this.pool.of(e);
@@ -744,6 +747,58 @@ export class EnemyRenderer {
    * Those whose figure is not built yet: the instanced low-poly human (render/crowdFigures.js),
    * in their outfit's colours, walking or standing, until it is.
    */
+  /**
+   * What people hold in their hands (e.handProp: 'mug' | 'plate' | 'both', src/voyage/ashore.js):
+   * a pewter mug in the right hand, a wooden plate in the left; at the figure's hand bones when it
+   * has a figure, else where the stand-in's hands are for the clip (seated at table, at the bar, on
+   * the ground by the fire). Two instanced meshes.
+   */
+  drawHandProps(list) {
+    if (!this.handProps) {
+      const mug = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.042, 0.038, 0.11, 10).translate(0, 0.035, 0), new THREE.MeshStandardMaterial({ color: 0x8d8a84, roughness: 0.45, metalness: 0.55 }), 64);
+      const plate = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.11, 0.08, 0.018, 14), new THREE.MeshStandardMaterial({ color: 0x8a6a46, roughness: 0.8 }), 64);
+      for (const m of [mug, plate]) {
+        m.count = 0;
+        m.castShadow = true;
+        m.frustumCulled = false;
+        m.name = 'handProps';
+        this.scene.add(m);
+      }
+      this.handProps = { mug, plate, M: new THREE.Matrix4(), v: new THREE.Vector3(), q: new THREE.Quaternion(), one: new THREE.Vector3(1, 1, 1) };
+    }
+    const H = this.handProps;
+    let nm = 0, np = 0;
+    // (the stand-in's hands for a clip: [right, up, forward] from his feet)
+    const HAND = { drinkSit: [0.17, 1.12, 0.3], eatSit: [0.16, 0.84, 0.36], talkSit: [0.2, 0.82, 0.32], drinkBar: [0.2, 1.38, 0.28], talk: [0.2, 1.05, 0.25], eatGround: [0.14, 0.62, 0.34], sitGround: [0.16, 0.5, 0.3], warmHands: [0.15, 0.6, 0.42] };
+    const at = (e, side, bone) => {
+      const f = this.pool?.of(e);
+      const B = f?.group.visible ? f.bones?.[bone] : null;
+      if (B) return B.getWorldPosition(H.v);
+      const o = HAND[e.anim] ?? [0.2, 0.95, 0.25];
+      const yw = e.yaw ?? 0, c = Math.cos(yw), s = Math.sin(yw);
+      const rx = side * o[0];
+      return H.v.set(e.p[0] + s * o[2] - c * rx, e.p[1] + o[1], e.p[2] + c * o[2] + s * rx);
+    };
+    for (const e of list) {
+      const k = e.handProp;
+      if (!k || e.dead || e.devoured) continue;
+      if ((k === 'mug' || k === 'both') && nm < 64) {
+        at(e, 1, 'handR');
+        H.q.setFromAxisAngle(_Yax, e.yaw ?? 0);
+        H.mug.setMatrixAt(nm++, H.M.compose(H.v, H.q, H.one));
+      }
+      if ((k === 'plate' || k === 'both') && np < 64) {
+        at(e, -1, 'handL');
+        H.q.setFromAxisAngle(_Yax, e.yaw ?? 0);
+        H.plate.setMatrixAt(np++, H.M.compose(H.v, H.q, H.one));
+      }
+    }
+    H.mug.count = nm;
+    H.plate.count = np;
+    H.mug.instanceMatrix.needsUpdate = true;
+    H.plate.instanceMatrix.needsUpdate = true;
+  }
+
   standIns(list, time) {
     if (!list.length && !this.crowd) return;
     if (!this.crowd) {
