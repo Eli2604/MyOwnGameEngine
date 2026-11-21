@@ -29,7 +29,17 @@ export const VEG_PARAMS = {
   shrubs: { value: 0, min: 0, max: 80, step: 0.5, label: 'Shrubs per 100 m²' },
   shrubKind: { value: 'shrub', options: ['shrub', 'juniper', 'dwarfPine', 'treeFern'], label: 'Shrub kind' },
   flowers: { value: 0, min: 0, max: 40, step: 0.5, label: 'Flowers per m²' },
-  flowerColor: { value: 'mixed', options: ['mixed', 'red', 'yellow', 'white', 'blue', 'purple', 'alpine'], label: 'Flowers' },
+  flowerColor: { value: 'mixed', options: ['mixed', 'red', 'yellow', 'white', 'blue', 'purple', 'alpine', 'wildflowers'], label: 'Flowers (a colour, or wildflowers: daisies, poppies, cornflowers… in the sun)' },
+  // the ground cover (PLAN3 Y): mushrooms, grass of several kinds, wildflowers, placed by their
+  // ecology once the scene is built (sim/groundCover.js): mushrooms in damp shade under the crowns,
+  // on and by dead wood, in the leaf litter (and in fairy rings out in the open); flowers in the
+  // sun of clearings and meadows; grass on open ground, thinning in the shade
+  mushrooms: { value: 0, min: 0, max: 10, step: 0.05, label: 'Mushrooms (clusters per m², where it is shady and damp)' },
+  mushroomKind: { value: 'mixed', options: ['mixed', 'flyAgaric', 'porcini', 'chanterelle', 'honey', 'champignon', 'bracket'], label: 'Mushrooms (a kind, or each where it grows)' },
+  grassTufts: { value: 0, min: 0, max: 30, step: 0.25, label: 'Grass tufts per m² (tussocks, seed heads, sedge, fescue: in the open)' },
+  deadWood: { value: 0, min: 0, max: 20, step: 0.25, label: 'Dead wood per 100 m² (fallen logs, stumps)' },
+  webs: { value: 0, min: 0, max: 20, step: 0.25, label: 'Spider webs per 100 m² (in the trees and shrubs, seen close up)' },
+  ecology: { value: 1, min: 0, max: 1, step: 0.05, label: 'Placed by ecology (0 anywhere .. 1 only where each grows)' },
   stones: { value: 0, min: 0, max: 30, step: 0.25, label: 'Stones per 100 m²' },
   stoneSize: { value: 0.5, min: 0.1, max: 3, step: 0.05, label: 'Stone size (m)' },
   vegSeed: { value: 1, min: 1, max: 9999, step: 1, label: 'Seed (another scatter)' },
@@ -37,7 +47,9 @@ export const VEG_PARAMS = {
 export const VEG_KEYS = Object.keys(VEG_PARAMS);
 const D = Object.fromEntries(VEG_KEYS.map((k) => [k, VEG_PARAMS[k].value]));
 /** Does this setting put anything down? */
-export const hasVegetation = (v) => !!v && ((v.trees && v.trees !== 'none' && v.treeDensity > 0) || v.shrubs > 0 || v.flowers > 0 || v.stones > 0);
+export const hasVegetation = (v) => !!v && ((v.trees && v.trees !== 'none' && v.treeDensity > 0) || v.shrubs > 0 || v.flowers > 0 || v.stones > 0 || v.mushrooms > 0 || v.grassTufts > 0 || v.deadWood > 0 || v.webs > 0);
+/** Does this setting put down ground cover or webs (its groundCover object, sim/groundCover.js)? */
+const hasCover = (v) => v.mushrooms > 0 || v.grassTufts > 0 || v.webs > 0 || (v.flowers > 0 && v.flowerColor === 'wildflowers');
 
 export const FLOWER_COLOURS = {
   red: [[0.82, 0.12, 0.1]], yellow: [[0.95, 0.82, 0.15]], white: [[0.95, 0.95, 0.92]], blue: [[0.25, 0.4, 0.9]], purple: [[0.55, 0.25, 0.75]],
@@ -103,7 +115,58 @@ export function scatter(v0, inside, box, at, opts = {}) {
     out.push({ type: 'boulder', params: { size: +(v.stoneSize * (0.5 + r())).toFixed(2), seed: Math.floor(r() * 9999) + 1 }, x: p.x, z: p.z, y: 'auto', rotation: Math.floor(r() * 360), generated: true });
   }, 3);
   // the flowers: one bed object over the whole outline, its flowers its own (render/flowers.js)
-  if (v.flowers > 0) {
+  // dead wood: fallen logs and stumps (mossy, rotting: the mushrooms grow on and by them)
+  grid(v.deadWood / 100, (x, z, r) => {
+    const p = at(x, z);
+    const stump = r() < 0.35;
+    const len = stump ? 0.25 + r() * 0.35 : 1.4 + r() * 2.4;
+    out.push({ type: 'deadWood', params: { kind: stump ? 'stump' : 'log', length: +len.toFixed(2), radius: +(0.12 + r() * 0.14).toFixed(2), decay: +(0.3 + r() * 0.7).toFixed(2), seed: Math.floor(r() * 9999) + 1 }, x: p.x, z: p.z, y: 'auto', rotation: Math.floor(r() * 360), generated: true });
+  }, 5);
+  // the ground cover and the webs: one object over the whole outline, its candidates (x, z, type
+  // 0 mushroom / 1 grass / 2 wildflower, seed); sim/groundCover.js keeps those whose place suits
+  // them once the trees, the dead wood and the ground are there, and hangs the webs in the trees
+  if (hasCover(v)) {
+    const cap = opts.maxCover ?? 30000;
+    // (how much of the box is inside the outline: the counts are per m² of it)
+    const rf = rng(v.vegSeed * 31 + 9);
+    let hits = 0;
+    for (let k = 0; k < 400; k++) if (inside(x0 + rf() * (x1 - x0), z0 + rf() * (z1 - z0))) hits++;
+    const inArea = (area * Math.max(1, hits)) / 400;
+    const cand = (perM2, type, seed) => {
+      const pts = [];
+      if (!(perM2 > 0)) return pts;
+      const r = rng(v.vegSeed * 31 + seed);
+      const n = Math.min(cap, Math.round(perM2 * inArea));
+      for (let k = 0, tries = 0; k < n && tries < (n * 3 * area) / inArea; tries++) {
+        const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0);
+        if (!inside(x, z)) continue;
+        const p = at(x, z);
+        pts.push([+p.x.toFixed(2), +p.z.toFixed(2), type, Math.floor(r() * 9999)]);
+        k++;
+      }
+      return pts;
+    };
+    const points = [...cand(v.mushrooms, 0, 6), ...cand(v.grassTufts, 1, 7), ...(v.flowerColor === 'wildflowers' ? cand(v.flowers, 2, 4) : [])];
+    // fairy rings: a few where there are mushrooms (about one in 150 m²; they keep to the open)
+    const rings = [];
+    if (v.mushrooms > 0) {
+      const r = rng(v.vegSeed * 31 + 8);
+      const n = Math.min(40, Math.round((inArea / 150) * Math.min(1, v.mushrooms * 2)));
+      for (let k = 0, tries = 0; k < n && tries < (n * 4 * area) / inArea; tries++) {
+        const x = x0 + r() * (x1 - x0), z = z0 + r() * (z1 - z0);
+        if (!inside(x, z)) continue;
+        const p = at(x, z);
+        rings.push([+p.x.toFixed(2), +p.z.toFixed(2), +(0.8 + r() * 1.6).toFixed(2), Math.floor(r() * 9999)]);
+        k++;
+      }
+    }
+    // the box (in the scene's frame) its webs are hung in, and how many
+    const cs = [at(x0, z0), at(x1, z1), at(x0, z1), at(x1, z0)];
+    const region = [Math.min(...cs.map((c) => c.x)), Math.min(...cs.map((c) => c.z)), Math.max(...cs.map((c) => c.x)), Math.max(...cs.map((c) => c.z))];
+    out.push({ type: 'groundCover', params: { points, rings, mushroomKind: v.mushroomKind, ecology: v.ecology, webCount: Math.round((v.webs * inArea) / 100), region, seed: v.vegSeed }, x: 0, z: 0, y: 0, absolute: true, generated: true });
+  }
+  // the flowers of a colour: one bed object over the whole outline, its flowers its own (render/flowers.js)
+  if (v.flowers > 0 && v.flowerColor !== 'wildflowers') {
     const r = rng(v.vegSeed * 31 + 4);
     const cols = FLOWER_COLOURS[v.flowerColor] ?? FLOWER_COLOURS.mixed;
     const n = Math.min(opts.maxFlowers ?? 20000, Math.round(v.flowers * area));
@@ -122,7 +185,7 @@ export function scatter(v0, inside, box, at, opts = {}) {
 
 /** A patch of vegetation of its own: an ellipse or a rectangle (this model's params: its shape and the fields). */
 export default {
-  label: 'Vegetation patch (trees, shrubs, flowers, stones)',
+  label: 'Vegetation patch (trees, shrubs, flowers, mushrooms, grass, webs, stones)',
   params: {
     shape: { value: 'ellipse', options: ['ellipse', 'rectangle'], label: 'Shape' },
     width: { value: 20, min: 1, max: 500, step: 0.5, label: 'Width (m)' },

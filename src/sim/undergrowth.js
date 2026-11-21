@@ -2,6 +2,7 @@ import { MAT, MATERIALS } from './materials.js';
 import { emitSound } from '../ai/perception.js';
 import { litterOf, MAX_FLYING } from './foliage.js';
 import { leafRustle, twigSnap, branchSwish, macheteChop } from '../audio/physics.js';
+import { tearWebs } from './webs.js';
 
 /**
  * People among the plants (PLAN3 O). A tree's or a shrub's foliage and its thin twigs do not
@@ -113,6 +114,8 @@ export function brushThrough(w, b, dt) {
   const out = { slow: slowOf(a), leaves: a.leaves, twigs: a.twigs, sounds: [], state: st };
   const n = a.leaves + a.twigs;
   const speed = Math.max(0, b.speed ?? 0);
+  // the spider webs he walks into tear (sim/webs.js; out.websTorn: how many)
+  if (speed > 0.05 && w.webs?.length) out.websTorn = tearWebs(w, [b.p[0], b.p[1] + ht / 2, b.p[2]], b.r ?? 0.32, ht / 2);
   // what he pushes aside: a spring where he is (a new one every ~0.6 m; the one behind let go)
   if (n > 0 && speed > 0.05) {
     if (!st.bend || !w.bends?.includes(st.bend) || Math.hypot(st.bend.p[0] - b.p[0], st.bend.p[2] - b.p[2]) > 0.6) {

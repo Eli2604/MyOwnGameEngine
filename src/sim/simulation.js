@@ -80,6 +80,7 @@ import { radiationGain, FLAME_TEMP } from './air.js';
 import { AirSolver } from './solverBackend.js';
 import { stepFlameWind } from './flameWind.js';
 import { stepWebs } from './webs.js';
+import { stepGroundCover } from './groundCover.js';
 import { throwCanister, stepGasExposure } from './gas.js';
 import { stepPhysiology } from './physiology.js';
 import { farRadiation } from './farRadiation.js';
@@ -321,6 +322,7 @@ export class Simulation {
     this.airSolver.step(w, W, D, dt, this); // sim/air.js stepAir + blurRadiation, on the CPU or the GPU
     stepFlameWind(this, dt); // candles and torches in the moving air: lean, flicker, blown out (sim/flameWind.js)
     stepWebs(this, dt, D); // spider webs: the air at them, dew, heat (sim/webs.js)
+    stepGroundCover(this, dt); // mushrooms, grass tufts, flowers: wilt and burn in the heat (sim/groundCover.js)
     farRadiation(w); // further out: what a burning car radiates onto the house next to it
     w.airG.fill(0);
     w.airGT.fill(0);

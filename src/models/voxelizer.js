@@ -8,6 +8,7 @@ import { MODELS, resolveParams } from './index.js';
 import { waterSurfaceAt } from '../sim/stirrers.js';
 import { resolveTree, rotationMatrix } from './composite.js';
 import { placeSmithy } from '../sim/smithy.js';
+import { placeGroundCover } from '../sim/groundCover.js';
 import { spotToWorld, voyageToWorld } from '../voyage/spots.js';
 
 /**
@@ -262,6 +263,7 @@ export function buildScene(scene) {
     },
   });
   anchorCutTrees(world);
+  placeGroundCover(world); // mushrooms, grass, wildflowers by their ecology; the webs in the trees (sim/groundCover.js)
   world.objectTree = tree.map(({ path, depth, parent, end, rec, pose }) => ({ path, depth, parent, end, rec, pose }));
   if (scene.within) for (const pt of world.portals) if (pt.to === '..') pt.to = scene.within;
   world.rebuildLists();
@@ -422,6 +424,14 @@ export function placeObject(world, obj, ownerIndex = -1) {
       }
       F.push({ p: [q[0], y, q[2]], c: built.flowers.colors[ci] ?? built.flowers.colors[0], s });
     }
+  }
+  // ground cover and forest webs (models/groundCover.js): kept, in the world's frame, till the whole
+  // scene is built (sim/groundCover.js places them by what is round them)
+  if (built.groundCover) {
+    const G = built.groundCover;
+    const pt = (x, z) => toWorld(x, 0, z);
+    const r0 = pt(G.region[0], G.region[1]), r1 = pt(G.region[2], G.region[3]);
+    (world.groundCoverRecs ??= []).push({ ...G, points: G.points.map(([x, z, t, s]) => { const q = pt(x, z); return [q[0], q[2], t, s]; }), rings: G.rings.map(([x, z, r, s]) => { const q = pt(x, z); return [q[0], q[2], r, s]; }), region: [Math.min(r0[0], r1[0]), Math.min(r0[2], r1[2]), Math.max(r0[0], r1[0]), Math.max(r0[2], r1[2])] });
   }
   // a naval launcher (models/navalLauncher.js): its rack's place and way (sim/launchers.js)
   if (built.navalLauncher) (world.navalLaunchers ??= []).push({ ...built.navalLauncher, p: toWorld(...built.navalLauncher.p), fwd: dirToWorld([0, 0, 1]), across: dirToWorld([1, 0, 0]), left: 4, owner: ownerIndex });
