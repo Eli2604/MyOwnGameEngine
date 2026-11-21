@@ -15,6 +15,7 @@ import { stepWaveSpray } from './waveSpray.js';
 import { stepHullSpray } from './hullSpray.js';
 import { stepFrigates } from '../ship/frigateWorld.js';
 import { stepKrakens } from './kraken.js';
+import { stepSubs } from '../sub/subWorld.js';
 import { stepShipyards } from '../ship/shipyard.js';
 import { stepMud, mudAt, mudSlow, stepIn } from './mud.js';
 import { stepSand } from './sand.js';
@@ -390,6 +391,7 @@ export class Simulation {
     if (w.floats?.length) stepHullSpray(this, dt); // the waves on their sides, their bow's spray, slams, wake, oars (sim/hullSpray.js)
     stepFrigates(this, dt); // the frigate: her hull on the waves, her sails, anchors and guns (src/ship/frigateWorld.js)
     if (w.krakens?.length || !w._krakenScan) stepKrakens(this, dt); // the kraken: its body, its arms on a ship, the ships it sinks (sim/kraken.js)
+    if (w.subs?.length || w.torpedoes?.length || !w._subScan) stepSubs(this, dt); // submarines: dived and surfaced, their torpedoes (src/sub/subWorld.js)
     stepShipyards(this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/ship/shipyard.js)
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.fountains || w.drawbridges) stepCastleCourt(this, dt); // the castle's fountain and drawbridge (sim/castleCourt.js)

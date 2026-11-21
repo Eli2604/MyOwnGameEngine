@@ -888,6 +888,22 @@ export const SCENARIOS = {
       { type: 'kraken', params: { size: 30, depth: 60, delay: 2, range: 2000, side: 'port', seed: 7 }, x: 60, z: 440, y: 7.5 },
     ],
   },
+  submarine: {
+    name: 'Submarines: a dive, a torpedo attack, a duel under the sea',
+    description: 'A small, fast open sea (45 m deep in the place, deep water off it) in a fresh breeze. Our submarine (a WW2-style diesel-electric boat, 68 m: British) lies surfaced in the middle of it, her watch on the bridge and on the casing; a Spanish frigate cruises past a few hundred metres off, and a Spanish submarine is hunting dived a kilometre away. Her captain sights the frigate and fires a spread of two from the bow tubes, their gyros set for the intercept: the bubble trails run out, a column of water goes up against her side and she settles, the sea pouring in. The enemy submarine hears her and fires: her sound room hears the torpedo coming, the watch tumbles down the hatches and she crash dives, hard over, deep. Walk her decks (you start in the control room): the ladders to the conning tower and the bridge, the torpedo rooms with their reloads on the racks, the messes, the engine room, the pump room under the control room; red light when she is dived. E at the helm takes her: W/S the telegraph, A/D the rudder, R/F the planes (rise / dive), G flood and B blow the main ballast, C crash dive, X emergency blow, 1 surface, 2 periscope depth, 3 to 60 m, Space fire a bow tube at the nearest enemy (T the stern tube), V the periscope. A boat lies alongside: from it, E steps you aboard her casing. src/sub/, render/submarine.js, models/submarine.js.',
+    world: { size: [100, 50, 100], h: 1, ground: 'none' },
+    weather: w({ ambient: 17, humidity: 0.7, windSpeed: 6, windDir: 30, rain: 0, sunshine: 0.85, clouds: 0.35, time: 10.5, season: 'summer', day: 200 }),
+    timeScale: 1,
+    view: { camera: [10, 58, 12], target: [52, 44, 52] },
+    walkStart: { p: [50.5, null, 50.2], yaw: Math.PI / 2 },
+    objects: [
+      { type: 'openSea', params: { width: 100, depth: 100, level: 45 }, x: 50, z: 50 },
+      { type: 'submarine', params: { nation: 'britain', name: 'HMS Sealion', ai: 'hold', depth: 0, crew: 40 }, x: 50, z: 50, y: 45 },
+      { type: 'rowBoat', params: { length: 5.0, beam: 1.8, depth: 0.85, crew: 1, moored: false, hullColor: '#3b4a52', label: 'Boat alongside the submarine' }, x: 44, z: 54.5, y: 45 },
+      { type: 'frigate', params: { hull: false, nation: 'spain', sails: 'set', cruise: 0, seed: 3 }, x: -520, z: 560, y: 44.5 },
+      { type: 'submarine', params: { nation: 'spain', name: 'Tiburón', ai: 'hunt', depth: 30, course: 200, speed: 2.5, crew: 40 }, x: 980, z: 420, y: 45 },
+    ],
+  },
   suvTrack: {
     movie: SUV_FILM.movie,
     name: 'Test track: the luxury SUV (per-wheel dynamics)',

@@ -63,6 +63,7 @@ import { CetaceanRenderer } from './cetaceans.js';
 import { KrakenRenderer } from './kraken.js';
 import { GiantSpiderRenderer } from './giantSpider.js';
 import { MonkeyRenderer } from './monkeys.js';
+import { SubmarineFx } from './submarine.js';
 import { AnimalRenderer } from './animals.js';
 import { WireRenderer } from './wire.js';
 import { LooseRenderer } from './loose.js';
@@ -308,6 +309,7 @@ export class View {
     this.kraken = new KrakenRenderer(this.root); // the kraken: its body, its arms, its suckers (render/kraken.js)
     this.giantSpiders = new GiantSpiderRenderer(this.root); // the forest's giant spider, its web, its cocoons (render/giantSpider.js)
     this.monkeys = new MonkeyRenderer(this.root); // monkeys in the trees: one skinned mesh for a troop (render/monkeys.js)
+    this.subs = new SubmarineFx(this.root); // submarines, their torpedoes, bubbles and blasts; the sea from inside one and under it (render/submarine.js)
     this.wire = new WireRenderer(this.root); // wire on the walls' tops (render/wire.js)
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
     this.furnitureR = new FurnitureRenderer(this.root); // the furniture as bodies (sim/furniture.js)
@@ -1250,6 +1252,7 @@ export class View {
       });
       this.monkeys.update(this.world, this.time, dt, eye);
     }
+    if (this.world?.subs?.length || this.world?.torpedoes?.length || this.subs.active) this.subs.update(this.world, this.time, dt, this.camera, { sea: this.sea, scene: this.scene, scale: this.pointScale() });
     // (the sea's spray, and the boats' own on a lake or a river: sim/hullSpray.js)
     if (this.sea || this.world?.floats?.length) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), scale: this.pointScale(), lens: !this.controls.enabled && !this.cinema?.active });
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
