@@ -16,6 +16,11 @@
  *             unless something scares it off (fire, a torch, a shot, a shout, a wound: sim/fear.js)
  *  hunger     (a hunter) the hungrier, the bolder
  *  aloft      (the birds) in the air from the start (auto: a buzzard soars)
+ *  males      (a herd) auto: its first a stag (antlers), a ram (curled horns), a tusker (tusks)
+ *  tack       (a horse) saddled and bridled: you ride it (E by it: walk/horseRide.js, ai/riding.js)
+ * The hoofed (red deer, wild boar, horses, cattle, sheep) and the red fox: render/beasts.js draws
+ * them, sim/herds.js gives them their days (grazing in a herd, fleeing in one, a boar's charge, a
+ * fox's hunt).
  */
 // the coats: base, stripe (or spot), belly; pattern 0 plain, 1 tabby (mackerel), 2 tiger stripes, 3 rosettes
 export const COATS = {
@@ -45,6 +50,23 @@ export const COATS = {
   gull: { base: [0.6, 0.64, 0.68], stripe: [0.04, 0.04, 0.045], belly: [0.95, 0.95, 0.94], pattern: 11, mane: [0.95, 0.95, 0.94], beak: [0.92, 0.78, 0.2], legs: [0.85, 0.6, 0.55], eye: [0.85, 0.8, 0.4] },
   pigeon: { base: [0.5, 0.53, 0.6], stripe: [0.07, 0.07, 0.09], belly: [0.55, 0.57, 0.64], pattern: 12, mane: [0.25, 0.5, 0.35], beak: [0.15, 0.13, 0.13], legs: [0.75, 0.3, 0.3], eye: [0.9, 0.45, 0.1] },
   buzzard: { base: [0.33, 0.23, 0.15], stripe: [0.12, 0.08, 0.05], belly: [0.85, 0.78, 0.66], pattern: 13, mane: [0.9, 0.85, 0.74], beak: [0.12, 0.11, 0.1], legs: [0.88, 0.75, 0.25], eye: [0.45, 0.25, 0.1] },
+  // the hoofed animals and the fox (render/beasts.js: their colours laid on by where on the body;
+  // base the coat, stripe its dark (a deer's neck, a horse's points: mane, tail and lower legs, a
+  // fox's stockings, a Holstein's patches, a sheep's face), belly the pale underside, mane the
+  // accent (a deer's rump patch, a horse's mane and tail, a fox's white tail tip, a Hereford's
+  // white face); pattern 20 plain, 21 patches (a Holstein's), 22 dapples (a dapple grey)
+  redDeer: { base: [0.44, 0.24, 0.12], stripe: [0.26, 0.18, 0.12], belly: [0.72, 0.6, 0.44], mane: [0.9, 0.84, 0.68], pattern: 20 },
+  boar: { base: [0.2, 0.165, 0.13], stripe: [0.07, 0.06, 0.05], belly: [0.3, 0.26, 0.21], mane: [0.1, 0.085, 0.07], pattern: 20 },
+  fox: { base: [0.74, 0.34, 0.1], stripe: [0.07, 0.055, 0.045], belly: [0.94, 0.91, 0.86], mane: [0.96, 0.95, 0.92], pattern: 20 },
+  bay: { base: [0.36, 0.16, 0.07], stripe: [0.035, 0.03, 0.028], belly: [0.42, 0.21, 0.1], mane: [0.03, 0.026, 0.024], pattern: 20 },
+  chestnut: { base: [0.56, 0.25, 0.09], stripe: [0.44, 0.19, 0.07], belly: [0.62, 0.32, 0.13], mane: [0.6, 0.3, 0.12], pattern: 20 },
+  dappleGrey: { base: [0.72, 0.72, 0.7], stripe: [0.3, 0.3, 0.31], belly: [0.82, 0.82, 0.8], mane: [0.86, 0.86, 0.84], pattern: 22 },
+  blackHorse: { base: [0.05, 0.045, 0.045], stripe: [0.03, 0.028, 0.028], belly: [0.07, 0.06, 0.06], mane: [0.025, 0.024, 0.024], pattern: 20 },
+  holstein: { base: [0.9, 0.89, 0.86], stripe: [0.035, 0.033, 0.033], belly: [0.92, 0.91, 0.88], mane: [0.9, 0.89, 0.86], pattern: 21 },
+  hereford: { base: [0.46, 0.17, 0.07], stripe: [0.36, 0.13, 0.05], belly: [0.9, 0.88, 0.84], mane: [0.92, 0.9, 0.86], pattern: 20 },
+  brownCow: { base: [0.56, 0.4, 0.24], stripe: [0.32, 0.22, 0.13], belly: [0.76, 0.64, 0.48], mane: [0.56, 0.4, 0.24], pattern: 20 },
+  sheepWhite: { base: [0.84, 0.8, 0.71], stripe: [0.88, 0.85, 0.79], belly: [0.78, 0.74, 0.65], mane: [0.84, 0.8, 0.71], pattern: 20 },
+  sheepBlackFace: { base: [0.83, 0.79, 0.69], stripe: [0.055, 0.05, 0.048], belly: [0.76, 0.72, 0.62], mane: [0.83, 0.79, 0.69], pattern: 20 },
 };
 /**
  * The species: kind (feline, squirrel, rabbit, mouse, snake, bird: its body and its gaits),
@@ -75,9 +97,21 @@ export const SPECIES = {
   crow: { label: 'Crow', kind: 'bird', shoulder: 0.2, kg: 0.5, length: 0.47, span: 0.95, coats: ['crow'], gaits: { walk: 0.6, trot: 1.3, run: 2.2 }, fly: 11, flap: 3.6, glides: 0.25, sight: 60, hear: 1.6, nose: 0.1, alertAt: 24, fleeAt: 13, flee: 'fly', jump: 0, calm: 20, perches: 0.45, hops: true },
   gull: { label: 'Gull', kind: 'bird', shoulder: 0.25, kg: 1.0, length: 0.6, span: 1.4, coats: ['gull'], gaits: { walk: 0.7, trot: 1.2, run: 2.4 }, fly: 10, flap: 2.6, glides: 0.6, sight: 60, hear: 1.4, nose: 0.1, alertAt: 18, fleeAt: 9, flee: 'fly', jump: 0, calm: 18, perches: 0.55 },
   pigeon: { label: 'Pigeon', kind: 'bird', shoulder: 0.15, kg: 0.33, length: 0.32, span: 0.65, coats: ['pigeon'], gaits: { walk: 0.5, trot: 0.9, run: 1.6 }, fly: 12, flap: 5.5, glides: 0.15, sight: 40, hear: 1.5, nose: 0.1, alertAt: 10, fleeAt: 5, flee: 'fly', jump: 0, calm: 12, perches: 0.4 },
+  // the hoofed (kind ungulate: render/beasts.js their bodies, sim/herds.js their days) and the fox:
+  // their gaits walk, trot, canter, gallop (run); a herd (the animals of one object) grazes together
+  // and flees together (flee 'herd': fleeTo m from the fright, herdR the herd's spread); a boar
+  // charges a man who corners it, or when wounded (chargeAt m, gore its tusks' harm); a fox hunts
+  // mice and rabbits and slips off from people into cover. step: how high a step it takes (m);
+  // male: the first of a herd a stag (antlers), a ram (horns), a tusker; rideable: a horse with its tack
+  deer: { label: 'Red deer (a herd: a stag and hinds)', kind: 'ungulate', body: 'deer', shoulder: 1.15, kg: 120, fur: 0.007, coats: ['redDeer'], gaits: { walk: 1.3, trot: 3.2, canter: 7, run: 14 }, sight: 70, hear: 2.2, nose: 1.0, alertAt: 55, fleeAt: 35, flee: 'herd', fleeTo: 90, herdR: 7, jump: 0.6, step: 0.6, calm: 45, male: 'stag' },
+  boar: { label: 'Wild boar (a sounder)', kind: 'ungulate', body: 'boar', shoulder: 0.85, kg: 90, fur: 0.03, coats: ['boar'], gaits: { walk: 1.0, trot: 2.6, canter: 5, run: 10 }, sight: 25, hear: 2, nose: 1.2, alertAt: 30, fleeAt: 16, flee: 'herd', fleeTo: 50, herdR: 6, chargeAt: 5, gore: 28, jump: 0.5, step: 0.55, calm: 35, male: 'tusker' },
+  fox: { label: 'Red fox', kind: 'fox', body: 'fox', shoulder: 0.38, kg: 7, fur: 0.022, coats: ['fox'], gaits: { walk: 0.9, trot: 2.6, canter: 5, run: 12 }, sight: 40, hear: 2.5, nose: 1.0, alertAt: 45, fleeAt: 28, flee: 'cover', jump: 1.0, step: 0.55, calm: 40 },
+  horse: { label: 'Horse', kind: 'ungulate', body: 'horse', shoulder: 1.6, kg: 500, fur: 0.005, coats: ['bay', 'chestnut', 'dappleGrey', 'blackHorse'], gaits: { walk: 1.6, trot: 3.6, canter: 6.5, run: 14 }, sight: 60, hear: 2, nose: 0.8, alertAt: 28, fleeAt: 14, flee: 'herd', fleeTo: 50, herdR: 8, jump: 0.7, step: 0.6, calm: 30, rideable: true },
+  cattle: { label: 'Cattle (cows)', kind: 'ungulate', body: 'cattle', shoulder: 1.4, kg: 650, fur: 0.007, coats: ['holstein', 'hereford', 'brownCow'], gaits: { walk: 1.1, trot: 2.6, canter: 5, run: 8 }, sight: 40, hear: 1.6, nose: 0.8, alertAt: 14, fleeAt: 6, flee: 'herd', fleeTo: 28, herdR: 9, jump: 0.3, step: 0.55, calm: 25 },
+  sheep: { label: 'Sheep (a flock)', kind: 'ungulate', body: 'sheep', shoulder: 0.75, kg: 70, fur: 0.03, coats: ['sheepWhite', 'sheepBlackFace'], gaits: { walk: 1.0, trot: 2.4, canter: 4.5, run: 8 }, sight: 40, hear: 1.8, nose: 0.6, alertAt: 20, fleeAt: 10, flee: 'herd', fleeTo: 32, herdR: 4, jump: 0.5, step: 0.5, calm: 25, male: 'ram' },
   buzzard: { label: 'Buzzard', kind: 'bird', shoulder: 0.25, kg: 0.9, length: 0.54, span: 1.22, coats: ['buzzard'], gaits: { walk: 0.5, trot: 1.1, run: 2 }, fly: 11, flap: 2.8, glides: 0.8, soars: true, sight: 90, hear: 1.3, nose: 0.1, alertAt: 40, fleeAt: 25, flee: 'fly', jump: 0, calm: 30, perches: 0.9 },
 };
-const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey', 'houseMouse', 'woodMouse', 'adder', 'adderBrown'];
+const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey', 'houseMouse', 'woodMouse', 'adder', 'adderBrown', 'bay', 'chestnut', 'dappleGrey', 'blackHorse', 'holstein', 'hereford', 'brownCow', 'sheepWhite', 'sheepBlackFace'];
 
 function rng(seed) {
   let s = Math.floor(seed * 9973) % 2147483647 || 1;
@@ -85,7 +119,7 @@ function rng(seed) {
 }
 
 export default {
-  label: 'Animal (cats, squirrels, rabbits, mice, snakes, birds)',
+  label: 'Animal (cats, squirrels, rabbits, mice, snakes, birds; deer, boar, fox, horses, cattle, sheep)',
   params: {
     species: { value: 'cat', options: Object.keys(SPECIES), label: 'Species' },
     coat: { value: 'auto', options: COAT_OPTIONS, label: 'Coat (a cat’s: tabby, black, ginger, white; a squirrel’s: red, grey; a mouse’s; an adder’s)' },
@@ -95,6 +129,8 @@ export default {
     hunts: { value: false, label: 'Hunts (tiger, leopard, lion: stalks a man from downwind and takes him)' },
     hunger: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Hunger (a hunter: the hungrier, the bolder; fire, a shot, a shout drive it off the less)' },
     aloft: { value: 'auto', options: ['auto', 'yes', 'no'], label: 'Aloft (birds: in the air from the start; auto: a buzzard soars)' },
+    males: { value: 'auto', options: ['auto', 'none', 'all'], label: 'Males (a herd’s: auto its first a stag with antlers, a ram with horns, a tusker)' },
+    tack: { value: false, label: 'Saddled (a horse: saddle and bridle; E by it to ride)' },
     seed: { value: 1, min: 1, max: 99, step: 1, label: 'Seed (where they start)' },
   },
   build(p) {
@@ -106,11 +142,13 @@ export default {
     const animals = [];
     for (let k = 0; k < n; k++) {
       // the first where the object stands; the rest scattered within a third of the range (a flock close together)
-      const a = R() * Math.PI * 2, r = k === 0 ? 0 : (0.3 + 0.7 * R()) * Math.min(range * 0.35, S.kind === 'bird' ? 1 + n * 0.25 : Infinity);
+      const a = R() * Math.PI * 2, r = k === 0 ? 0 : (0.3 + 0.7 * R()) * Math.min(range * 0.35, S.kind === 'bird' ? 1 + n * 0.25 : S.herdR ? S.herdR * (0.6 + 0.08 * n) : Infinity);
       const coat = p.coat && p.coat !== 'auto' && S.coats.includes(p.coat) ? p.coat : S.coats[k === 0 ? 0 : Math.floor(R() * S.coats.length)];
       const size = (p.size ?? 1) * (0.92 + 0.16 * R());
       const an = { p: [Math.cos(a) * r, 0, Math.sin(a) * r], home: [0, 0, 0], yaw: R() * Math.PI * 2, species: sp, coat, size, range, hunts: !!p.hunts && S.kind === 'feline' && sp !== 'cat', hunger: (p.hunger ?? 0.5) * (0.9 + 0.2 * R()), health: Math.round(10 + S.kg * 1.5), kg: S.kg * size ** 3, seed: R() };
       if (S.kind === 'bird' && (p.aloft === 'yes' || ((p.aloft ?? 'auto') === 'auto' && S.soars))) an.aloft = true;
+      if (S.male && (p.males === 'all' || ((p.males ?? 'auto') === 'auto' && k === 0))) an.male = true;
+      if (S.rideable && p.tack) an.tack = true;
       animals.push(an);
     }
     return { prims: [], animals };

@@ -4,6 +4,7 @@ import { MAT } from './materials.js';
 import { anyFire, fireNear, smokeAt, SMOKE_FLEE, predatorThreat, courageOf, hurtOf } from './fear.js';
 import { shoot } from './wounds.js';
 import { canShoot, spend, aimPoint, kit } from '../ai/soldier.js';
+import { herdThink, foxThink, foxNear } from './herds.js';
 
 /**
  * Animals (models/animal.js): cats and their kin (a house cat, a tiger, a leopard, a lion),
@@ -58,6 +59,8 @@ export function gaitOf(species, v) {
   if (S.kind === 'mouse') return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.run) / 2 ? 'scurry' : 'run';
   if (S.kind === 'rabbit') return v < (G.trot + G.run) / 2 ? 'hop' : 'run';
   if (S.kind === 'squirrel') return v < (G.walk + G.trot) / 2 ? 'walk' : 'bound';
+  // the hoofed and the fox: walk, trot, canter, gallop
+  if (G.canter) return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.canter) / 2 ? 'trot' : v < (G.canter + G.run) / 2 ? 'canter' : 'gallop';
   return v < (G.walk + G.trot) / 2 ? 'walk' : v < (G.trot + G.run) / 2 ? 'trot' : 'run';
 }
 
@@ -223,12 +226,15 @@ function think(sim, a, dt) {
     if (fy != null) a.p[1] = fy;
     a.grounded = true;
   }
+  if (a.rider) return; // (a horse ridden: its rider has the reins, ai/riding.js rideHorse)
   a.speed = 0;
   a.pitch = 0;
   a.anim = 'stand';
   a.hidden = false;
   if (S.kind === 'bird') return birdThink(sim, a, S, dt);
   if (S.kind === 'snake') return snakeThink(sim, a, S, dt);
+  if (S.kind === 'ungulate') return herdThink(sim, a, S, dt); // (deer, boar, horses, cattle, sheep: sim/herds.js)
+  if (S.kind === 'fox') return foxThink(sim, a, S, dt);
   if (a.leap) return leapStep(sim, a, S, dt);
   if (a.tree) return treeStep(sim, a, S, dt);
   if (a.hunts && huntThink(sim, a, S, dt)) return;
@@ -238,6 +244,9 @@ function think(sim, a, dt) {
   // fire and smoke (sim/fear.js): fled as a man is, and kept from till it is out
   const env = envNow(sim, a, S);
   if (env) scare(a, env.p, now, env.calm);
+  // a fox near a mouse or a rabbit (one stalking it is seen only close: sim/herds.js foxNear)
+  const fox = S.kind === 'mouse' || S.kind === 'rabbit' ? foxNear(sim, a, S) : null;
+  if (fox) scare(a, fox.p, now, S.calm * 0.6);
   if (t) {
     a.seen = { p: t.man.p.slice(), t: now };
     if (t.d < S.fleeAt || (a.fear && t.d < S.alertAt)) scare(a, t.man.p, now, S.calm);
@@ -869,7 +878,7 @@ function move(sim, a, goal, speed, dt, S) {
   const s = Math.min(L, speed * dt);
   const nx = a.p[0] + (dx / L) * s, nz = a.p[2] + (dz / L) * s;
   const ai = sim.ai;
-  const step = S.kind === 'feline' ? 0.45 : S.kind === 'snake' ? 0.6 : S.kind === 'mouse' ? 0.2 : 0.3; // (a snake slides up over a stone)
+  const step = S.step ?? (S.kind === 'feline' ? 0.45 : S.kind === 'snake' ? 0.6 : S.kind === 'mouse' ? 0.2 : 0.3); // (a snake slides up over a stone; a deer or a horse steps up its own: S.step)
   const clear = Math.min(0.45, S.shoulder * 0.7);
   const fy = ai?.floorAt ? ai.floorAt(nx, nz, a.p[1] + step + 0.05) : a.p[1];
   const blocked = fy == null || fy - a.p[1] > step || (ai?.solidAt && ai.solidAt(nx, (fy ?? a.p[1]) + clear, nz));
@@ -1527,3 +1536,6 @@ function steer(a, goal, speed, dt, turn) {
   }
   a.pitch = -Math.atan2(a.vel[1], Math.max(vh, 0.5)) * 0.6;
 }
+
+// (for sim/herds.js: the hoofed and the fox share the others' senses, fears and steps)
+export { senseNow, loudNoise, scare, move, turnTo, people, flee, inside, leapStep, windOf };
