@@ -103,6 +103,10 @@ stuff it meets, the angle and its speed, with a simple physical model rather tha
   plops, glass shatters. A ricochet's whine: the tumbling round's tone (1.5–3.8 kHz, by its speed)
   through the Doppler curve of its way past you (f/(1 − v_r/c), clamped at 0.6 c: up as it comes,
   sliding down as it passes), wobbling at the tumble's rate.
+- **Hail** (`sim/ballistics.js hailstone`, `hailStrike`; PLAN3 BQ): ice as the projectile, at its
+  terminal velocity by its size (9 m/s for a pea, ~28 for a golf ball, 40 for 10 cm), blunt: under
+  a stuff's threshold it bounces, over it glass breaks, tiles crack, metal dents, thin wood splits,
+  leaves are shredded; masonry never. See [Hail](weather-sky-water.md#hail-simhailjs-plan3-bq).
 - **The soldiers know**: a ricochet's crack past a man is a round at him whoever fired it (his
   `shotAt`, with `ricochet`: ai/evade.js takes cover); before he fires, `ricochetRisk` (the face
   his round would meet, the chance it glances, its likely way off it) holds his fire when it would

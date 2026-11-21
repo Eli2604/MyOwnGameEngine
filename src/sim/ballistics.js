@@ -207,3 +207,76 @@ export function impactFx(cls, outcome, E = E_REF, graze = Math.PI / 2) {
   if ((cls === 'concrete' || cls === 'stone') && graze > 1.2 && E < 2500) fx.sparks = Math.min(fx.sparks, 2);
   return fx;
 }
+
+/* ───────────────────────── hail: ice as the projectile (PLAN3 phase BQ) ───────────────────────── */
+
+/** Ice and air: the hailstone's density, the air's, its drag coefficient (a rough sphere). */
+export const ICE = { rho: 900, rhoAir: 1.2, cd: 0.6 };
+
+/**
+ * A hailstone of diameter D (m): its mass (kg), its terminal velocity (m/s: v = √(4 g D ρ_ice /
+ * (3 C_d ρ_air)): 9 m/s for a 5 mm pellet, 29 for a 45 mm golf ball, 40 for a 10 cm one) and the
+ * energy it strikes with (J: 0.003 J, 16 J, 385 J).
+ */
+export function hailstone(D) {
+  const d = Math.max(0.001, D);
+  const m = (ICE.rho * Math.PI * d * d * d) / 6;
+  const v = Math.sqrt((4 * 9.81 * d * ICE.rho) / (3 * ICE.cd * ICE.rhoAir));
+  return { D: d, m, v, E: 0.5 * m * v * v };
+}
+
+/**
+ * What a hailstone of energy E does to what it strikes. A blunt projectile: below a stuff's
+ * threshold it only bounces (its share of speed back: the ballistic class's `keep`, less for
+ * soft stuff), above it it does what the stuff suffers (J; the energy per strike that does it):
+ *  - glass breaks (4 mm float glass ~5 J: a golf ball breaks a window, a grape-sized stone does not);
+ *  - roof tiles and slates crack (~10 J), plaster and ceiling board (~6 J);
+ *  - steel and metal dent (~8 J: a car's skin; never broken through);
+ *  - thin wood is split by what is over ~12 J (its voxel's crack builds up: a plank's toll ~600 J);
+ *  - leaves, needles, twigs and the blades of grass and crops are shredded (~0.3 J: even a pellet
+ *    strips leaves, the chance growing with E);
+ *  - brick, concrete and stone are not hurt by any hail (it bursts on them, a scuff at most);
+ *  - earth and sand: it thuds in (no bounce to speak of).
+ * Returns { outcome: 'bounce' | 'break' | 'crack' | 'dent' | 'shred' | 'thud', p (chance this
+ * strike does it), crack (crack added to the voxel when 'crack'), keep (speed share it bounces
+ * with), burst (the stone bursts into ice), fx (what flies: impactFx counts) }.
+ */
+export const HAIL_HURT = {
+  glass: { E: 5, does: 'break' },
+  tiles: { E: 10, does: 'break' },
+  shingles: { E: 14, does: 'crack', toll: 200 },
+  ceramic: { E: 10, does: 'break' },
+  plaster: { E: 6, does: 'crack', toll: 60 },
+  ceilingTile: { E: 3, does: 'break' },
+  leaves: { E: 0.3, does: 'shred' },
+  needles: { E: 0.5, does: 'shred' },
+  twigs: { E: 3, does: 'shred' },
+  grass: { E: 0.4, does: 'shred' },
+  steel: { E: 8, does: 'dent' },
+  metal: { E: 6, does: 'dent' },
+  wood: { E: 12, does: 'crack', toll: 600 },
+  plastic: { E: 10, does: 'crack', toll: 120 },
+  fabric: { E: 30, does: 'crack', toll: 400 },
+};
+
+export function hailStrike(cls, name, E, rand = Math.random) {
+  const H = HAIL_HURT[name] ?? HAIL_HURT[cls] ?? null;
+  const B = BALLISTIC[cls] ?? BALLISTIC.soft;
+  const soft = cls === 'earth' || cls === 'sand' || cls === 'soft' || cls === 'water';
+  const keep = soft ? 0.08 : Math.min(0.6, B.keep * 0.6);
+  // (a big stone bursts on a hard face: ice flying)
+  const burst = !soft && E > 4;
+  const k = Math.sqrt(Math.max(0, E) / 16);
+  const fx = { sparks: 0, flash: 0, dust: 0, chips: 0, splinters: 0, dirt: 0, splash: 0, shards: burst ? Math.min(14, Math.round(4 + 6 * k)) : 0 };
+  if (cls === 'water') fx.splash = Math.min(20, Math.round(6 * k + 2));
+  if (soft && cls !== 'water') fx.dirt = Math.min(10, Math.round(3 * k));
+  const base = { keep, burst, fx, crack: 0 };
+  if (!H || E < H.E) return { ...base, outcome: soft ? 'thud' : 'bounce', p: 1 };
+  // above the threshold: likelier the further over (a stone at 1.5× it breaks a pane most times)
+  const over = E / H.E;
+  const p = H.does === 'shred' ? Math.min(1, 0.35 * over) : Math.min(1, 1 - Math.exp(-1.6 * (over - 1)) + 0.15);
+  if (H.does === 'crack') return { ...base, outcome: 'crack', p: 1, crack: (E - H.E) / H.toll, fx: { ...fx, splinters: cls === 'wood' ? Math.round(3 + 3 * k) : 0, dust: cls !== 'wood' ? Math.round(2 + 2 * k) : 0 } };
+  if (H.does === 'break') return { ...base, outcome: rand() < p ? 'break' : 'bounce', p, fx: { ...fx, shards: fx.shards + (name === 'glass' ? 14 : 0), chips: name !== 'glass' ? Math.round(5 + 4 * k) : 0, dust: name !== 'glass' ? 3 : 0 } };
+  if (H.does === 'dent') return { ...base, outcome: 'dent', p: 1 };
+  return { ...base, outcome: rand() < p ? 'shred' : 'bounce', p, burst: false, fx: { ...fx, shards: 0, splinters: Math.round(2 + 2 * k) } };
+}

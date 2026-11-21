@@ -53,7 +53,9 @@ import { RoomAcoustics } from './roomReverb.js';
 import { footstepVoice } from './footsteps.js';
 import { FOREST_SOUNDS, forestSound } from './forestSounds.js';
 import { waveImpactSound, cetaceanSplashSound, blowSound } from './physics.js';
-import { ricochetWhine, bulletStrike } from './physics.js';
+import { ricochetWhine, bulletStrike, hailKnock, hailSurface } from './physics.js';
+import { MATERIALS } from '../sim/materials.js';
+import { hailstone } from '../sim/ballistics.js';
 import { chantyAt, chantyNote, pawl, krakenRoar, timberCrack, broadside } from './seaVoices.js';
 import { bulletPass, impactSound, propagate, fireRoar, crackle, steamHiss, metalTick, aggregate, lodFor, windNoise, rainSound, wingBeat, gunshot, decompression, gainOf, dbOf, P_ATM } from './physics.js';
 
@@ -453,6 +455,8 @@ export class SoundScape {
     if (state.smithies?.length) this.updateSmithies(state.smithies, t, setPos);
     // the frigates' crews (the chanty and the fiddle at the capstan) and the kraken's groans (audio/seaVoices.js)
     if (state.world?.frigates?.length || state.world?.krakens?.length) this.updateSea(state.world, t);
+    // hail drumming on the roofs, the cars and the ground round you (sim/hail.js w.hailNow)
+    if (state.world?.hailNow) this.updateHail(state.world, t);
     // breathing (not at the controls of a helicopter: no breathing set on)
     if (state.flying) this.nextBreath = t + 1;
     else if (t >= this.nextBreath - 0.05) {
@@ -579,6 +583,8 @@ export class SoundScape {
         if (pl) broadside(this.ctx, pl.out, pl.t0, 1, pl.gain, pl.dist);
       } else if (e.type === 'kraken' && e.pos) {
         this.krakenEvent(e);
+      } else if (e.type === 'hailImpact' && e.pos) {
+        this.hailImpact(e);
       } else if (e.type === 'bulletImpact') {
         this.bulletImpact(e);
       } else if (e.type === 'enemyHit' && e.pos) {
@@ -1654,6 +1660,60 @@ export class SoundScape {
     if (!pl) return;
     if (voice) krakenRoar(this.ctx, pl.out, pl.t0, voice, pl.gain);
     if (crack || e.kind === 'draggedUnder') timberCrack(this.ctx, pl.out, pl.t0 + (crack ? 0 : 0.8), 0.8 * pl.gain, true);
+  }
+
+  /**
+   * Hail (PLAN3 BQ): the stones striking round you, as many a second as fall within ~7 m (at most
+   * ~90 heard), each a knock of what it strikes there (audio/physics.js hailKnock: sheet metal
+   * pings, tiles click, glass tinks, turf thuds): a drumming that is the roof over you when you
+   * are under one.
+   */
+  updateHail(w, t) {
+    const H = w.hailNow;
+    const lp = this.state?.listener?.pos;
+    if (!H || !(H.rate > 0) || !lp) return;
+    const st = H.stone ?? hailstone(H.size);
+    const flux = H.rate / 3600 / st.m;
+    const per = Math.min(90, flux * Math.PI * 49);
+    const dt = Math.min(0.1, Math.max(0, t - (this.hailT ?? t)));
+    this.hailT = t;
+    this.hailAcc = (this.hailAcc ?? 0) + per * dt;
+    const h = w.h;
+    while (this.hailAcc >= 1) {
+      this.hailAcc -= 1;
+      const a = Math.random() * Math.PI * 2, d = 0.5 + 6.5 * Math.sqrt(Math.random());
+      const x = lp[0] + Math.cos(a) * d, z = lp[2] + Math.sin(a) * d;
+      const cx = Math.floor(x / h), cz = Math.floor(z / h);
+      let y = 0, name = null, dens = 1000;
+      if (cx >= 0 && cz >= 0 && cx < w.nx && cz < w.nz) {
+        const top = w.colTop?.[cx + w.nx * cz] ?? -1;
+        if (top >= 0) {
+          const M = MATERIALS[w.mat[w.idx(cx, top, cz)]];
+          name = M?.name;
+          dens = M?.density ?? 1000;
+          y = (top + 1) * h;
+        }
+      }
+      const K = hailKnock(hailSurface(name, dens), st.E * (0.4 + 1.2 * Math.random()), st.D);
+      const pl = this.place([x, y, z], K.level, K.ring ? K.ring.decay + 0.05 : K.dur + 0.05, { ref: 2, noDelay: true });
+      if (!pl) continue;
+      const t0 = pl.t0 + Math.random() * 0.03;
+      this.noiseTo(pl.out, t0, K.dur, 'bandpass', K.f, 1.5, pl.gain);
+      if (K.ring) this.ring(pl.out, t0, K.ring.f * (0.9 + 0.2 * Math.random()), K.ring.decay, pl.gain * 0.5);
+    }
+  }
+
+  /** A hailstone that did something (sim/hail.js 'hailImpact'): a pane breaking, a tile cracking, a dent, ice bursting. */
+  hailImpact(e) {
+    if (e.outcome === 'break' || e.outcome === 'burst' || e.outcome === 'shattered') {
+      // as a strike that breaks it (the glass's shatter, the tile's crack)
+      return this.bulletImpact({ ...e, energy: Math.max(300, e.energy * 40), outcome: e.cls === 'glass' ? 'shatter' : 'embed' });
+    }
+    const K = hailKnock(hailSurface(e.material, e.cls === 'steel' || e.cls === 'metal' ? 7800 : 1000), e.energy, e.size ?? 0.05);
+    const pl = this.place(e.pos, K.level * 1.5, K.ring ? K.ring.decay + 0.05 : 0.1, { ref: 2 });
+    if (!pl) return;
+    this.noiseTo(pl.out, pl.t0, K.dur * 1.5, 'bandpass', K.f, 1.2, pl.gain);
+    if (K.ring) this.ring(pl.out, pl.t0, K.ring.f, K.ring.decay * 1.4, pl.gain * 0.7);
   }
 
   thump(t, level) {

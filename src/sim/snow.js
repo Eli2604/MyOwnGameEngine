@@ -286,12 +286,17 @@ export function stepSnow(sim, dt, D) {
   const T0 = S.acc;
   const T = T0 * Math.max(1, sim.weather?.snowSpeed ?? 1);
   S.acc = 0;
-  if (w.geomVersion !== S.seenGeom) {
+  // (laid out again when what it lies on changed; at most every 2 s while the hail strips the crowns and breaks panes)
+  if (w.geomVersion !== S.seenGeom && !((w.time ?? 0) - (S.layoutT ?? -1e9) < 2 && w.hailNow)) {
+    S.layoutT = w.time ?? 0;
     if (w.listDirty) w.rebuildLists();
     S.layout(w);
     S.seenGeom = w.geomVersion;
   }
   const fall = D.snowRate ?? 0; // kg/(m²·s) of water falling as snow
+  // hail lies too: a layer of ice pellets, dense (sim/hail.js: HAIL.lying), melting by the same balance
+  const hailF = D.hailRate ?? 0;
+  const HF = w.hailField ?? null; // (mm/h a column, where the weather zones have their own: sim/hail.js)
   const solar = w.dark || w.indoor ? 0 : D.solar ?? 0;
   // longwave to the sky: ~40 W/m² under a clear one (by day and by night: frost), little under
   // cloud (or while it snows)
@@ -321,6 +326,15 @@ export function stepSnow(sim, dt, D) {
       const c = Math.floor((j % S.sx) / S.k) + w.nx * Math.floor(Math.floor(j / S.sx) / S.k);
       Ta += ZT[c];
       fallJ = (RF[c] / 3600) * snowShare(Tamb + ZT[c]);
+    }
+    let hailJ = hailF;
+    if (HF) hailJ = HF[Math.floor((j % S.sx) / S.k) + w.nx * Math.floor(Math.floor(j / S.sx) / S.k)] / 3600;
+    if (hailJ > 0) {
+      const add = hailJ * cv * T;
+      const m = d * rho[j] + add;
+      d += add / 650;
+      rho[j] = m / d;
+      changed = true;
     }
     if (fallJ > 0) {
       // new snow on top: the layer's mass and depth grow, its density drops towards fresh
@@ -379,7 +393,7 @@ export function stepSnow(sim, dt, D) {
     rho[j] = r;
     depth[j] = m > 1e-4 ? m / r : 0;
   }
-  if (changed || fall > 0) S.version++;
+  if (changed || fall > 0 || hailF > 0) S.version++;
   // where it drips (for drawing): the eaves dripping now
   S.drips.length = 0;
   if (dripping)

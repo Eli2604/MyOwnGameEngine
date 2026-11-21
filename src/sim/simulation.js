@@ -71,6 +71,7 @@ import { posed, toWorld, SEGMENT } from './anatomy.js';
 import { stepVacuum } from './vacuum.js';
 import { stepBreach } from './breach.js';
 import { stepSnow, initSnow, snowShare } from './snow.js';
+import { stepHail } from './hail.js';
 import { stepIce, initIce } from './ice.js';
 import { stepCups } from './tea.js';
 import { stepFurniture, igniteFurniture } from './furniture.js';
@@ -307,7 +308,11 @@ export class Simulation {
     // snow: falls when it is freezing, lies, settles, melts in a fire's heat, packs under feet
     // (snow falls in the world's cold, or in a zone's: sim/weatherZones.js)
     const zoneSnow = w.zoneDT && w.rainField && (this.weather.rain ?? 0) + (w.rainMax ?? 0) > 0 && w.zoneDT.some((d) => snowShare(this.weather.ambient + d) > 0);
-    if (!w.snow && !w.noSnow && (D.snowRate > 0 || zoneSnow) && !initSnow(w)) w.noSnow = true;
+    // (hail lies as the snow does: a layer of ice pellets in its field, melting by its heat balance: sim/hail.js)
+    const zoneHail = (w.weatherZones ?? []).some((Z) => Z.params.hail > 0);
+    if (!w.snow && !w.noSnow && (D.snowRate > 0 || zoneSnow || D.hailRate > 0 || zoneHail) && !initSnow(w)) w.noSnow = true;
+    // hail: the stones of this step thrown statistically, what they break, dent, shred, hurt (sim/hail.js)
+    if (D.hailRate > 0 || zoneHail || w.hailNow) stepHail(this, dt, D);
     if (w.snow) stepSnow(this, dt, D);
     // ice on the ponds, the canal and the rivers: forms in a frost, thickens, bears, melts
     if (!w.ice && !w.noIce && (this.weather.ambient <= 0 || (this.weather.iceCover ?? 0) > 0) && !initIce(w, this.weather.iceCover ?? 0)) w.noIce = true;

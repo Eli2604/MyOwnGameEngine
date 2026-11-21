@@ -638,3 +638,46 @@ export function blowSound({ L = 2.5, h = 1 } = {}) {
     in: { gain: gainOf(db - 9, 80, 1), delay: big ? 1.8 : 0.45, dur: big ? 1.1 : 0.3, band: big ? 1300 : 2300 },
   };
 }
+
+/**
+ * A hailstone striking (PLAN3 phase BQ; sim/hail.js): what is heard by what it strikes and its
+ * energy E (J): { f (Hz, the band of the knock), dur (s), level, ring (a struck mode: { f, decay }
+ * or null) }. Sheet metal (a car's roof, a tin roof) pings and drums; tiles and slates click;
+ * glass tinks; wood knocks; turf, soil and leaves thud and rustle; water plops. A bigger stone
+ * louder and lower (∝ E^0.3, the knock's band down by the stone's size).
+ */
+export function hailKnock(surface, E = 0.01, D = 0.01) {
+  const L = clamp(0.12 * Math.pow(Math.max(1e-4, E), 0.3), 0.01, 1.2);
+  const low = clamp(Math.pow(0.01 / Math.max(0.002, D), 0.35), 0.4, 1.6);
+  switch (surface) {
+    case 'metal':
+      return { f: 3400 * low, dur: 0.03, level: L * 1.2, ring: { f: 1900 * low, decay: 0.12 + 0.1 * (1 - low * 0.5) } };
+    case 'tiles':
+      return { f: 2200 * low, dur: 0.025, level: L, ring: { f: 1400 * low, decay: 0.04 } };
+    case 'glass':
+      return { f: 5200 * low, dur: 0.02, level: L * 0.9, ring: { f: 3800 * low, decay: 0.09 } };
+    case 'wood':
+      return { f: 900 * low, dur: 0.035, level: L, ring: { f: 420 * low, decay: 0.05 } };
+    case 'stone':
+      return { f: 2600 * low, dur: 0.02, level: L * 0.8, ring: null };
+    case 'water':
+      return { f: 700 * low, dur: 0.06, level: L * 0.6, ring: { f: 900, decay: 0.05 } };
+    case 'leaves':
+      return { f: 4000, dur: 0.06, level: L * 0.5, ring: null };
+    default:
+      return { f: 450 * low, dur: 0.05, level: L * 0.7, ring: null };
+  }
+}
+
+/** What surface a voxel material sounds as under hail (hailKnock's). */
+export function hailSurface(name, density = 1000) {
+  if (!name) return 'ground';
+  if (name === 'glass') return 'glass';
+  if (name === 'tiles' || name === 'shingles' || name === 'ceramic') return 'tiles';
+  if (name === 'water') return 'water';
+  if (name === 'leaves' || name === 'needles' || name === 'twigs') return 'leaves';
+  if (density > 2600 && /steel|alumin|copper|brass|metal|cable/.test(name)) return 'metal';
+  if (/pine|oak|wood|willow|bark|plank|deadWood/.test(name)) return 'wood';
+  if (/concrete|stone|brick|basalt|rock|ashlar|plaster/.test(name)) return 'stone';
+  return 'ground';
+}
