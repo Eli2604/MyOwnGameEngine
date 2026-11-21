@@ -702,6 +702,28 @@ export function tankHatchPose(u) {
   const k = sm01(bin * 1.5);
   return freeHands(p, lerp3(rimL, [eyes[0] + 0.06, eyes[1], eyes[2]], k), lerp3(rimR, [eyes[0] - 0.06, eyes[1], eyes[2]], k), [1, -0.3, -0.6], [-1, -0.3, -0.6]);
 }
+/**
+ * A spell cast (ai/magic.js m.casting, its clock t s): castSpell, the staff hand thrust out and up
+ * along the cast, the other hand open towards it, the body leaning in (a bolt, a gust, a ward, a
+ * blink); castSky, the weather's and the day's, both arms raised high and wide to the sky, the
+ * head back, held while the clouds gather (ai/weatherMagic.js).
+ */
+export function castPose(kind, t) {
+  const p = pose0();
+  const lerp3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  if (kind === 'castSky') {
+    const k = sm01(t / 0.6), sway = 0.05 * sin(t * 3);
+    p.spine = [-0.18 * k, sway, 0];
+    p.chest = [-0.08 * k, 0, 0];
+    p.head = [-0.45 * k, 0, 0];
+    return freeHands(p, lerp3([0.25, 0.85, 0.05], [0.42 + sway, 2.0, 0.12], k), lerp3([-0.25, 0.85, 0.1], [-0.42 + sway, 2.02, 0.12], k), [1, 0.2, -0.6], [-1, 0.2, -0.6]);
+  }
+  const k = sm01(t / 0.25), back = t > 0.5 ? sm01((t - 0.5) / 0.3) : 0;
+  const thrust = k * (1 - back);
+  p.spine = [0.15 * thrust, 0.15 * thrust, 0];
+  p.head = [-0.05 * thrust, 0, 0];
+  return freeHands(p, lerp3([0.25, 0.85, 0.05], [0.18, 1.4, 0.55], thrust), lerp3([-0.25, 0.85, 0.1], [-0.2, 1.5, 0.5], thrust), [1, -0.6, -0.3], [-1, -0.6, -0.3]);
+}
 /** The car clips (they hold no weapon: slung). */
 export const CAR_WORK = { carDrive: 1, carSit: 1, carEnter: 1, carDoorClose: 1, carExit: 1, tankHatch: 1 };
 
@@ -2580,6 +2602,9 @@ const CLIPS = {
   carExit: [2.4, (t, u) => carExitPose(u)],
   // a tank commander up in his hatch, looking round (ai/tankCrew.js)
   tankHatch: [8.0, (t, u) => tankHatchPose(u)],
+  // a spell cast (ai/magic.js): the staff thrust out; the arms up to the sky (the weather, the day)
+  castSpell: [0.8, (t) => castPose('castSpell', t)],
+  castSky: [2.2, (t) => castPose('castSky', t)],
   // on a motorcycle or a bicycle (bikeClipPose): the ride's phase the bars' turn, the pedalling's the
   // crank's, getting on's and the vault's how far through (sim/bikeDynamics.js riderAnim)
   bikeRide: [2.0, (t, u) => bikeClipPose('bikeRide', u)],
@@ -3101,7 +3126,7 @@ Object.assign(NO_UNARMED, BOAT_WORK);
 Object.assign(NO_STYLE, BOAT_WORK);
 Object.assign(NO_UNARMED, CAR_WORK);
 Object.assign(NO_STYLE, CAR_WORK);
-Object.assign(LABELS, { carDrive: 'Driving (car)', carSit: 'Passenger (car)', carEnter: 'Get in (open the door, sit)', carDoorClose: 'Pull the door shut', carExit: 'Get out (open the door, out, shut it)', tankHatch: 'Tank commander in his hatch' });
+Object.assign(LABELS, { carDrive: 'Driving (car)', carSit: 'Passenger (car)', carEnter: 'Get in (open the door, sit)', carDoorClose: 'Pull the door shut', carExit: 'Get out (open the door, out, shut it)', tankHatch: 'Tank commander in his hatch', castSpell: 'Cast a spell (the staff thrust out)', castSky: 'Cast to the sky (weather, the day)' });
 // on two wheels (bikeClipPose): riding, a foot down, pedalling, a wheelie, on the pegs, getting on,
 // the vault onto a moving bike, falling off; one-handed fire from the saddle
 Object.assign(NO_UNARMED, BIKE_WORK);

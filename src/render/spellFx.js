@@ -1,0 +1,160 @@
+import * as THREE from 'three';
+
+/**
+ * What a spell looks like (ai/magic.js, ai/weatherMagic.js: the sim's w.spellFx, w.bolts and the
+ * casters' m.casting). The spells act through the world's physics (a bolt lights a fire, the rain
+ * is the weather's rain); this draws the casting itself:
+ *  - the staff's glow: a light and a halo at the head of the staff (over his right hand) while he
+ *    casts, its colour the spell's (fire orange, air pale blue, mist white, the weather's violet,
+ *    the day's gold);
+ *  - a fire bolt in flight: a bright core and its glow, a short trail behind it;
+ *  - a blink: a flash where he was and where he is;
+ *  - a gust: pale streaks out along the cast for a moment;
+ *  - the weather's and the day's: a ring of cloud swirling up over him and widening while the sky
+ *    turns (WEATHER_RAMP s), lit from inside.
+ */
+const COLOR = { fireBolt: 0xff8a2a, gust: 0xbfe0ff, ward: 0xf2f2ff, blink: 0xc9a8ff, weather: 0x9a7cff, time: 0xffd36a };
+const colorOf = (spell) => COLOR[spell] ?? (spell === 'timeShift' ? COLOR.time : COLOR.weather);
+
+export class SpellFx {
+  constructor(parent) {
+    this.root = new THREE.Group();
+    this.root.name = 'spellFx';
+    parent.add(this.root);
+    const glowMat = (c, o = 0.8) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+    const ball = new THREE.SphereGeometry(1, 12, 8);
+    // the staffs' glows (a pool) and their light (one, the nearest cast's)
+    this.glows = Array.from({ length: 4 }, () => {
+      const g = new THREE.Group();
+      const core = new THREE.Mesh(ball, glowMat(0xffffff, 0.9));
+      const halo = new THREE.Mesh(ball, glowMat(0xffffff, 0.3));
+      core.scale.setScalar(0.07);
+      halo.scale.setScalar(0.25);
+      g.add(core, halo);
+      g.visible = false;
+      this.root.add(g);
+      return { g, core, halo };
+    });
+    this.light = new THREE.PointLight(0xffffff, 0, 12, 2);
+    this.root.add(this.light);
+    // the bolts in flight (a pool)
+    this.bolts = Array.from({ length: 6 }, () => {
+      const g = new THREE.Group();
+      const core = new THREE.Mesh(ball, glowMat(0xffe0a0, 1));
+      const glow = new THREE.Mesh(ball, glowMat(COLOR.fireBolt, 0.45));
+      const trail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.12, 1, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, -0.5), glowMat(COLOR.fireBolt, 0.35));
+      core.scale.setScalar(0.09);
+      glow.scale.setScalar(0.28);
+      g.add(core, glow, trail);
+      g.visible = false;
+      this.root.add(g);
+      return { g, trail };
+    });
+    // the swirls (the weather's, the day's): a ring of puffs each
+    const puff = new THREE.SphereGeometry(1, 8, 6);
+    this.swirls = Array.from({ length: 2 }, () => {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color: 0xdedcf0, transparent: true, opacity: 0.5, depthWrite: false });
+      const inner = glowMat(COLOR.weather, 0.5);
+      const puffs = Array.from({ length: 18 }, (_, k) => {
+        const m = new THREE.Mesh(puff, k % 3 ? mat : inner);
+        g.add(m);
+        return m;
+      });
+      g.visible = false;
+      this.root.add(g);
+      return { g, puffs, mat, inner };
+    });
+    // flashes and streaks (blink, gust, ward): a pool of spheres
+    this.flashes = Array.from({ length: 8 }, () => {
+      const m = new THREE.Mesh(ball, glowMat(0xffffff, 0.6));
+      m.visible = false;
+      this.root.add(m);
+      return m;
+    });
+    this.world = null;
+  }
+
+  setWorld(w) {
+    this.world = w;
+  }
+
+  update() {
+    const w = this.world;
+    for (const G of this.glows) G.g.visible = false;
+    for (const B of this.bolts) B.g.visible = false;
+    for (const S of this.swirls) S.g.visible = false;
+    for (const F of this.flashes) F.visible = false;
+    this.light.intensity = 0;
+    if (!w) return;
+    const now = w.time ?? 0;
+    // the staffs glowing while they cast
+    let gi = 0;
+    for (const m of w.enemies ?? []) {
+      const C = m.casting;
+      if (!C || gi >= this.glows.length) continue;
+      const G = this.glows[gi++];
+      const u = Math.min(1, (now - C.t0) / Math.max(0.1, C.dur));
+      const pulse = Math.sin(Math.PI * u);
+      // (the staff's head: over his right hand, up)
+      const sx = Math.cos(m.yaw ?? 0), sz = -Math.sin(m.yaw ?? 0);
+      const up = C.spell && ['windStorm', 'rainCall', 'fogCall', 'hailCall', 'snowCall', 'clearSky', 'timeShift'].includes(C.spell) ? 2.25 : 1.75;
+      G.g.position.set(m.p[0] - sx * 0.25, m.p[1] + up, m.p[2] - sz * 0.25);
+      const c = colorOf(C.spell);
+      G.core.material.color.setHex(c);
+      G.halo.material.color.setHex(c);
+      G.halo.scale.setScalar(0.2 + 0.25 * pulse);
+      G.halo.material.opacity = 0.2 + 0.35 * pulse;
+      G.g.visible = true;
+      if (gi === 1) {
+        this.light.color.setHex(c);
+        this.light.position.copy(G.g.position);
+        this.light.intensity = 3 * pulse;
+      }
+    }
+    // the bolts in flight
+    (w.bolts ?? []).slice(0, this.bolts.length).forEach((b, k) => {
+      const B = this.bolts[k];
+      B.g.position.set(b.p[0], b.p[1], b.p[2]);
+      B.g.lookAt(b.p[0] + b.v[0], b.p[1] + b.v[1], b.p[2] + b.v[2]);
+      B.trail.scale.set(1, 1, Math.min(3, Math.hypot(...b.v) * 0.06));
+      B.g.visible = true;
+    });
+    // the swirls, the flashes
+    let si = 0, fi = 0;
+    for (const f of w.spellFx ?? []) {
+      const u = Math.min(1, (now - f.t0) / f.dur);
+      if (f.kind === 'weather' || f.kind === 'time') {
+        const S = this.swirls[si++];
+        if (!S) continue;
+        S.g.visible = true;
+        S.g.position.set(f.p[0], f.p[1] + 3 + 7 * u, f.p[2]);
+        S.inner.color.setHex(f.kind === 'time' ? COLOR.time : COLOR.weather);
+        S.mat.opacity = 0.55 * Math.sin(Math.PI * u);
+        S.inner.opacity = 0.4 * Math.sin(Math.PI * u);
+        const r = 1.5 + 9 * u;
+        S.puffs.forEach((m, k) => {
+          const a = (k / S.puffs.length) * Math.PI * 2 + now * (1.6 - u);
+          m.position.set(Math.cos(a) * r, Math.sin(a * 3 + now) * 0.4, Math.sin(a) * r);
+          m.scale.setScalar(0.6 + 1.4 * u + 0.2 * Math.sin(k));
+        });
+        continue;
+      }
+      const F = this.flashes[fi++];
+      if (!F) continue;
+      F.material.color.setHex(colorOf(f.kind));
+      if (f.kind === 'gust' || f.kind === 'ward') {
+        // out along the cast
+        const d = f.dir ?? [0, 0, 1];
+        const s = 1 + 6 * u;
+        F.position.set(f.p[0] + d[0] * s, f.p[1] + d[1] * s - 0.2, f.p[2] + d[2] * s);
+        F.scale.set(0.3 + u, 0.3 + u, 0.3 + u);
+      } else {
+        F.position.set(...(f.to ?? f.p));
+        F.scale.setScalar(0.3 + 1.2 * u);
+      }
+      F.material.opacity = 0.6 * (1 - u);
+      F.visible = true;
+    }
+  }
+}

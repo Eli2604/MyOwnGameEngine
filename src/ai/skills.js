@@ -121,6 +121,14 @@ export const DISCIPLINES = {
       telekinesis: { label: 'Telekinesis', tier: 2, acts: ['telekinesis'] },
       blink: { label: 'Blink', tier: 3, acts: ['blink'], requires: ['ward'] },
       telekinesisPerson: { label: 'Telekinesis on people', tier: 4, acts: ['telekinesisPerson'], requires: ['telekinesis'] },
+      // the weather and the day (ai/weatherMagic.js: the real weather turned)
+      windStorm: { label: 'Storm wind (cost 40, 25 s)', tier: 2, acts: ['windStorm'], requires: ['gust'] },
+      fogCall: { label: 'Call the fog (cost 35, 25 s)', tier: 2, acts: ['fogCall'], requires: ['ward'] },
+      clearSky: { label: 'Clear the sky (cost 40, 30 s)', tier: 2, acts: ['clearSky'], requires: ['gust'] },
+      rainCall: { label: 'Call the rain (cost 45, 30 s)', tier: 3, acts: ['rainCall'], requires: ['windStorm'] },
+      snowCall: { label: 'Call the snow (cost 50, 40 s)', tier: 3, acts: ['snowCall'], requires: ['rainCall'] },
+      hailCall: { label: 'Call the hail (cost 55, 40 s)', tier: 4, acts: ['hailCall'], requires: ['rainCall'] },
+      timeShift: { label: 'Turn the day: dawn, noon, dusk, night (cost 60, 60 s)', tier: 4, acts: ['timeShift'], requires: ['clearSky'] },
     },
   },
   cloak: {

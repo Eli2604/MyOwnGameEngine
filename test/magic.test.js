@@ -113,3 +113,139 @@ test('in the simulation: a fire bolt at a wooden wall sets it alight', async () 
   assert.ok(strike.lit > 3, `it set ${strike.lit} of its voxels alight`);
   assert.ok(Math.abs(strike.pos[0] - 7.9) < 0.4, `at the wall: ${strike.pos[0].toFixed(2)}`);
 });
+
+test('the weather spells: each turns the real weather to its own over a few seconds (wind his way, rain, fog, hail, snow, clear), the day spell the clock', async () => {
+  const { WEATHER_SPELLS, WEATHER_RAMP, TIMES } = await import('../src/ai/weatherMagic.js');
+  const W = { ambient: 15, humidity: 0.5, windSpeed: 1, windDir: 0, rain: 0, fog: 0, sunshine: 1, clouds: 0.2, time: 10 };
+  const H = { ...host(), weather: () => W };
+  const m = { p: [0, 0, 0], yaw: 0, focus: 1e9 };
+  const run = (s) => {
+    for (let t = 0; t < s; t += 0.1) {
+      H.world.time += 0.1;
+      stepMagic(H, 0.1);
+    }
+  };
+  const go = (spell, o = {}) => {
+    m.spellReady = {};
+    m.focus = 1e9;
+    const r = castSpell(H, m, spell, o);
+    assert.ok(r.ok, `${spell}: ${r.why}`);
+  };
+  // the wind the way he points (+z: 90°), rising over the ramp, not at once
+  go('windStorm', { dir: [0, 0, 1] });
+  run(1);
+  assert.ok(W.windSpeed > 1 && W.windSpeed < 10, `rising (${W.windSpeed.toFixed(1)} m/s)`);
+  run(WEATHER_RAMP);
+  assert.ok(W.windSpeed > 15 && Math.abs(W.windDir - 90) < 1, `a storm wind his way (${W.windSpeed.toFixed(1)} m/s at ${W.windDir.toFixed(0)}°)`);
+  go('rainCall');
+  run(WEATHER_RAMP + 1);
+  assert.ok(W.rain > 80 && W.sunshine < 0.2, 'a downpour');
+  go('fogCall');
+  run(WEATHER_RAMP + 1);
+  assert.ok(W.fog > 0.8, 'thick fog');
+  go('hailCall');
+  run(WEATHER_RAMP + 1);
+  assert.ok(W.hail > 0.99 && W.cloudKind === 'storm' && W.ambient <= 6, 'hail (the weather\'s hail field: the hail branch), a storm sky, cold');
+  go('snowCall');
+  run(WEATHER_RAMP + 1);
+  assert.ok(W.ambient < 0 && W.rain > 0, 'snow: freezing, and falling');
+  go('clearSky');
+  run(WEATHER_RAMP + 1);
+  assert.ok(W.rain === 0 && W.fog === 0 && W.sunshine === 1 && W.hail === 0, 'clear');
+  // the day: on to dusk, then round the night to dawn
+  go('timeShift', { to: 'dusk' });
+  run(WEATHER_RAMP + 1);
+  assert.ok(Math.abs(W.time - TIMES.dusk) < 1e-6, `dusk (${W.time.toFixed(2)})`);
+  go('timeShift', { to: 'dawn' });
+  run(2);
+  assert.ok(W.time > TIMES.dusk || W.time < TIMES.dawn, `on through the evening (${W.time.toFixed(2)}), not back`);
+  run(WEATHER_RAMP);
+  assert.ok(Math.abs(W.time - TIMES.dawn) < 1e-6, `dawn (${W.time.toFixed(2)})`);
+  for (const k of Object.keys(WEATHER_SPELLS)) assert.ok(SPELLS[k]?.cost > 0 && SPELLS[k].cooldown > 0, `${k}: its cost and cooldown`);
+  // the cast: his clip, and the swirl over him
+  go('timeShift', { to: 'noon' });
+  assert.equal(m.anim, 'castSky');
+  assert.ok(m.casting && H.world.spellFx.some((f) => f.kind === 'time'));
+});
+
+test('the weather and day spells are in the magician\'s skill tree; a local spell is a weather zone round him', async () => {
+  const { NODES, knows } = await import('../src/ai/skills.js');
+  for (const k of ['windStorm', 'rainCall', 'fogCall', 'hailCall', 'snowCall', 'clearSky', 'timeShift']) assert.equal(NODES[k]?.d, 'magic', `${k} in Magic`);
+  assert.equal(knows({ skills: ['gust'] }, 'rainCall'), false, 'learnt, not given');
+  const W = { rain: 0, fog: 0, windSpeed: 0, ambient: 12 };
+  const H = { ...host(), weather: () => W };
+  const m = { p: [5, 0, 5], yaw: 0, focus: 100 };
+  assert.ok(castSpell(H, m, 'rainCall', { local: true }).ok);
+  for (let t = 0; t < 8; t += 0.1) {
+    H.world.time += 0.1;
+    stepMagic(H, 0.1);
+  }
+  assert.equal(W.rain, 0, "the scene's weather as it was");
+  const Z = H.world.weatherZones[0];
+  assert.ok(Z.params.rain > 80 && Z.c[0] === 5, 'a downpour in a zone round him');
+});
+
+test('in the simulation: called rain puts out a fire (a grass fire: the rain on it, as it falls)', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const make = () => createSimulation({
+    world: { size: [10, 3, 10], h: 0.2, ground: 'grass' },
+    weather: { windSpeed: 1, rain: 0, ambient: 22, humidity: 0.3, season: 'summer' },
+    objects: [],
+    fireStarts: [{ p: [5, 0.3, 5], radius: 0.4 }],
+  });
+  const burning = (sim) => {
+    const w = sim.world;
+    let n = 0;
+    for (let i = 0; i < w.flags.length; i++) if (w.flags[i] & 8) n++;
+    return n;
+  };
+  const a = make(), b = make();
+  for (let t = 0; t < 15; t += a.dt) a.step(a.dt), b.step(b.dt);
+  assert.ok(burning(a) > 50, `it burns (${burning(a)})`);
+  const me = { p: [1, 0.2, 1], focus: 100, skills: null };
+  assert.ok(b.castSpell(me, 'rainCall').ok);
+  for (let t = 0; t < 25; t += a.dt) a.step(a.dt), b.step(b.dt);
+  assert.ok(b.weather.rain > 80, 'raining');
+  assert.ok(burning(b) < burning(a) * 0.1, `put out by the rain (${burning(b)} burning, ${burning(a)} without it)`);
+});
+
+test('the magician in a fight: fire bolts at a man in sight; a man at arm\'s length lifted by telekinesis and flung; hurt and pressed: fog and a blink', async () => {
+  const { stepMagicAI, isMagician } = await import('../src/ai/magicAI.js');
+  const { castPose } = await import('../src/operator/rig.js');
+  const casts = [];
+  const mageM = { p: [0, 0, 0], yaw: 0, side: 'blue', archetype: 'magician', focus: 100, health: 100, name: 'mage' };
+  const foe = { p: [0, 0, 15], side: 'red', health: 100, name: 'foe' };
+  const w = { time: 0, events: [], projectiles: [], enemies: [mageM, foe] };
+  const W = { time: 22, rain: 0, fog: 0, windSpeed: 0, ambient: 15 };
+  const H = { world: w, solid: () => false, ignite: () => 0, casters: () => [mageM], weather: () => W };
+  const sim = { world: w, ai: null, magicHost: () => H, castSpell: (m, s, o) => (casts.push(s), castSpell(H, m, s, o)) };
+  assert.ok(isMagician(mageM));
+  const run = (s) => {
+    for (let t = 0; t < s; t += 0.1) {
+      w.time += 0.1;
+      stepMagic(H, 0.1);
+      stepMagicAI(sim, 0.1);
+    }
+  };
+  run(2);
+  assert.ok(casts.includes('fireBolt'), `a fire bolt at him (${casts})`);
+  assert.ok(Math.abs(mageM.yaw) < 0.05, 'facing him');
+  // at arm's length: lifted and flung away
+  foe.p = [0, 0, 3];
+  run(2.5);
+  assert.ok(w.events.some((e) => e.type === 'magicAI') || mageM.tk || foe.thrown, 'he acts');
+  assert.ok(foe.thrown?.phase === 'air' && foe.thrown.v[2] > 3, 'lifted and flung away from him');
+  // hurt, the enemy close: fog round him and away
+  foe.thrown = null;
+  foe.limp = null;
+  foe.p = [0, 0, 8];
+  mageM.health = 30;
+  mageM.focus = 100;
+  mageM.spellReady = {};
+  run(5);
+  assert.ok(casts.includes('fogCall') && w.weatherZones?.length, 'fog round him');
+  assert.ok(casts.includes('blink') && mageM.p[2] < -1, `and away (${mageM.p[2].toFixed(1)})`);
+  // the clips
+  assert.ok(castPose('castSky', 1.5).lTW[1] > 1.8, 'the arms to the sky');
+  assert.ok(castPose('castSpell', 0.3).rTW[2] > 0.4, 'the staff thrust out');
+});

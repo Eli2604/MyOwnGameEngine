@@ -26,7 +26,8 @@ import { stepSea } from './seaLife.js';
 import { wiredAt, wireAcross, wireCrossing, cutWire } from './wire.js';
 import { stepClimbers } from './climbers.js';
 import { castSpell, stepMagic } from '../ai/magic.js';
-import { grab, release, stepTelekinesis } from '../ai/telekinesis.js';
+import { stepMagicAI } from '../ai/magicAI.js';
+import { grab, grabPerson, release, stepTelekinesis } from '../ai/telekinesis.js';
 import { stepIntel } from '../ai/intel.js';
 import { PRIMARY as PRIMARY_KIT } from '../ai/loadout.js';
 import { knows } from '../ai/skills.js';
@@ -354,6 +355,7 @@ export class Simulation {
     stepGasExposure(this, dt); // tear gas breathed in: coughing, streaming eyes, out of the fight (sim/gas.js)
     stepThrowBack(this, dt); // an elite man throwing a canister back (sim/gas.js)
     stepMagic(this.magicHost(), dt); // spells: focus back, gusts spent, fire bolts flying (ai/magic.js)
+    stepMagicAI(this, dt); // the magicians cast in a fight: bolts, gusts, fog, rain on fire, wind, night (ai/magicAI.js)
     if (this.world.climbRocks?.length) stepClimbers(this, dt); // the climbers of a scene (models/climber.js)
     // (gravity zones: the rigid bodies feel them too: sim/gravity.js)
     if (w.gravityZones && this.rigid?.physics) installGravity(this.rigid.physics, w);
@@ -2203,6 +2205,11 @@ export class Simulation {
         return i >= 0 && w.mat[i] !== 0;
       },
       ignite: (p, r) => this.ignite(p, r),
+      // (the live weather settings: the weather spells change them, ai/weatherMagic.js)
+      // (in the browser the settings the panels show, sim.weatherSettings: the sim's weather is made
+      // from them, and made again when a spell changes them, sim.onWeatherChange: src/main.js)
+      weather: () => this.weatherSettings?.() ?? this.weather,
+      weatherChanged: () => this.onWeatherChange?.(),
       casters: () => [...this.world.enemies.filter((e) => e.focus != null), ...(this.playerMage ? [this.playerMage] : [])],
     });
   }
@@ -2225,6 +2232,17 @@ export class Simulation {
       const off = Math.hypot(v[0] - d[0] * t, v[1] - d[1] * t, v[2] - d[2] * t);
       if (off < 1 + 0.1 * t && off < bs) (best = b), (bs = off);
     }
+    // (a man in the way, nearer his aim, for one who has learnt it: him: ai/telekinesis.js grabPerson)
+    let man = null, ms = Infinity;
+    for (const q of this.world.enemies) {
+      if (q === m || q.dead || !q.p) continue;
+      const v = [q.p[0] - e[0], q.p[1] + 1 - e[1], q.p[2] - e[2]];
+      const t = v[0] * d[0] + v[1] * d[1] + v[2] * d[2];
+      if (t < 0.5 || t > 12) continue;
+      const off = Math.hypot(v[0] - d[0] * t, v[1] - d[1] * t, v[2] - d[2] * t);
+      if (off < 0.8 + 0.08 * t && off < ms) (man = q), (ms = off);
+    }
+    if (man && ms < bs && grabPerson(m, man, { now: this.world.time }).ok) return { ok: true, person: man };
     if (!best) return { ok: false, why: 'nothing loose there to take hold of' };
     return grab(m, best);
   }
