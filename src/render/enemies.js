@@ -975,12 +975,15 @@ export class EnemyRenderer {
   }
 
   update(world, time) {
-    const list = world?.enemies ?? [];
+    let list = world?.enemies ?? [];
     if (world && this.useOperator(world)) return this.updateOperators(world, time);
-    if (this.opLoading && world?.city && list.length) {
-      // (a city's figures on their way: its people stand in as the far crowd does meanwhile)
-      for (const f of this.figures) f.g.visible = false;
-      return this.standIns(list, time);
+    if (this.opLoading) {
+      // (the figures on their way: a city's people, and anyone who is no soldier (a voyage's seamen, the
+      // intro's passengers in their coats), stand in as the far crowd does meanwhile, not as the old
+      // soldier with his helmet and pack; only soldiers keep that)
+      const civ = world?.city ? list : list.filter((e) => e.civilian || e.body === 'bare');
+      this.standIns(civ, time);
+      if (civ.length) list = civ.length === list.length ? [] : list.filter((e) => !civ.includes(e));
     }
     while (this.figures.length < list.length) this.figures.push(this.figure());
     this.figures.forEach((f, k) => {
