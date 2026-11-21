@@ -111,11 +111,11 @@ test('the forest in the fog valley burns in the fog: the woodpile lights the gra
   assert.ok(burning > 10, `${burning} voxels burning`);
 });
 
-test('the castle builds: stone walls and towers, a gatehouse with a portcullis and gates (doors), the keep, timber that burns; a way in on foot', () => {
+test('the castle builds: stone walls and towers, a gatehouse with a portcullis and gates (doors) and a drawbridge, the keep, timber that burns; a way in on foot', () => {
   assert.ok(MODELS.castle && GROUPS.some(([, types]) => types.includes('castle')), 'a model, in the editor');
   const sim = createSimulation({ ...cloneScene(fw), zone: 'castle' });
   const w = sim.world;
-  assert.deepEqual(w.doors.map((d) => d.name).sort(), ['castle gate', 'keep door', 'portcullis']);
+  assert.deepEqual(w.doors.map((d) => d.name).sort(), ['castle gate', 'drawbridge deck', 'drawbridge raised', 'keep door', 'portcullis']);
   const count = {};
   for (let k = 0; k < w.solidCount; k++) {
     const m = w.mat[w.solids[k]];
@@ -124,15 +124,17 @@ test('the castle builds: stone walls and towers, a gatehouse with a portcullis a
   assert.ok(count[MAT.stone] > 3000, `${count[MAT.stone]} stone voxels`);
   assert.ok((count[MAT.wood] ?? 0) + (count[MAT.shingles] ?? 0) > 300, 'timber and shingles');
   assert.ok(w.enemies.length >= 3, 'its garrison');
-  // the way in: through the gate passage (west, -x) along the castle's axis, at walking height, nothing in the way
+  // the way in: over the drawbridge and through the gate passage (north, -z: the castle turned, its gate
+  // to its own -x) along the castle's axis, at walking height, nothing in the way
   const c = fw.zones.castle.objects.find((o) => o.type === 'castle');
+  assert.equal(c.rotation, -90);
   const oi = fw.zones.castle.objects.indexOf(c);
   const [ox, oy, oz] = w.origins[oi];
   const half = c.params.width / 2;
-  for (let x = ox - half - 2; x < ox - half + 4; x += w.h)
+  for (let z = oz - half - 2; z < oz - half + 4; z += w.h)
     for (const y of [oy + 0.4, oy + 1.5]) {
-      const i = w.idx(Math.floor(x / w.h), Math.floor(y / w.h), Math.floor(oz / w.h));
-      assert.equal(w.mat[i], 0, `the passage is open at x ${x.toFixed(1)}, y ${y.toFixed(1)}`);
+      const i = w.idx(Math.floor(ox / w.h), Math.floor(y / w.h), Math.floor(z / w.h));
+      assert.equal(w.mat[i], 0, `the passage is open at z ${z.toFixed(1)}, y ${y.toFixed(1)}`);
     }
   // the portcullis down: it shuts the way
   const shut = cloneScene(fw);

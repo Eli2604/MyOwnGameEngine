@@ -464,7 +464,11 @@ export function placeObject(world, obj, ownerIndex = -1) {
   for (const sp of built.sprinklers ?? []) world.sprinklers.push({ actT: 68, rti: 50, rate: 1.0, radius: 2.0, ...sp, p: toWorld(...sp.p), bulb: world.ambient, active: false });
   if (built.vacuum) world.vacuum = true; // in space: no air outside the hull
   if (built.vacuum?.autoSeal === false) world.autoSeal = false; // (its doors do not close themselves on a pressure drop)
-  if (built.tree) world.trees.push({ owner: ownerIndex, species: built.tree.species, kind: built.tree.kind ?? built.tree.species, segs: built.tree.skeleton.map((s) => ({ ...s, a: toWorld(...s.a), b: toWorld(...s.b) })) });
+  // (a tree held in bloom: sim/foliage.js; an old tree's hollow: drawn by render/castleCourt.js)
+  if (built.tree) world.trees.push({ owner: ownerIndex, species: built.tree.species, kind: built.tree.kind ?? built.tree.species, segs: built.tree.skeleton.map((s) => ({ ...s, a: toWorld(...s.a), b: toWorld(...s.b) })), ...(built.tree.bloom != null ? { bloom: built.tree.bloom } : {}), ...(built.tree.hollow ? { hollow: { ...built.tree.hollow, p: toWorld(...built.tree.hollow.p), n: dirToWorld(built.tree.hollow.n) } } : {}) });
+  // the castle's court (models/castleCourt.js): its fountains and drawbridge (sim/castleCourt.js)
+  for (const f of built.fountains ?? []) (world.fountains ??= []).push({ ...f, owner: ownerIndex, spouts: f.spouts.map((q) => ({ ...q, p: toWorld(...q.p), v: dirToWorld(q.v) })), pond: { ...f.pond, c: toWorld(...f.pond.c) } });
+  for (const b of built.drawbridges ?? []) (world.drawbridges ??= []).push({ ...b, owner: ownerIndex, hinge: toWorld(...b.hinge), out: dirToWorld(b.out), across: dirToWorld(b.across), lever: toWorld(...b.lever), chainTop: b.chainTop.map((q) => toWorld(...q)) });
   if (built.volcano) {
     const V = built.volcano;
     const sh = V.shape && { ...V.shape, base: toWorld(...V.shape.base), bowl: toWorld(...V.shape.bowl), ridges: V.shape.ridges.map((r) => ({ ...r, a: toWorld(...r.a), b: toWorld(...r.b) })) };

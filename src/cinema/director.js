@@ -1,3 +1,4 @@
+import { setDrawbridge } from '../sim/castleCourt.js';
 /**
  * The director: puts the view's camera where a world camera (models/camera.js) is, with its lens
  * and its look (render/cinePost.js), following and looking at what it is set to (cinema/aim.js),
@@ -244,6 +245,12 @@ export class Director {
     this.begin('script');
     this.t = 0;
     document.body.classList.add('cinema');
+  }
+
+  /** The castle's drawbridge raised (up) or let down, from a script or the console (sim/castleCourt.js). */
+  drawbridge(up = true) {
+    const w = this.ctx.sim?.world;
+    return w ? setDrawbridge(w, up, 'director') : null;
   }
 
   say(text, keep = false) {

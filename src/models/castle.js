@@ -29,6 +29,7 @@ export default {
     hall: { value: true, label: 'Great hall (timber)' },
     stables: { value: true, label: 'Stables with hay' },
     roofs: { value: true, label: 'Wooden roofs on the corner towers' },
+    well: { value: true, label: 'A well in the courtyard (off where a pond is: models/castleCourt.js)' },
     foundation: { value: 3, min: 0, max: 8, step: 0.1, label: 'Foundations into the ground (m)' },
   },
   build(p, { h }) {
@@ -201,9 +202,11 @@ export default {
       for (let x = x0 + 1.5; x < x1 - 1; x += 3) box(x - 0.9, 0, z1 - 1.4, x + 0.9, 0.9, z1 - 0.2, { material: 'grass', moisture: 0.08, color: [0.72, 0.64, 0.36], variation: 0.15 });
     }
     // ---- a well in the courtyard
-    prims.push({ shape: 'cylinder', a: [-1.5, 0, 1.5], b: [-1.5, 0.9, 1.5], r: 0.9, ...dark });
-    prims.push({ shape: 'cylinder', a: [-1.5, -1.5, 1.5], b: [-1.5, 0.9, 1.5], r: 0.55, ...stone, mode: 'carve' });
-    prims.push({ shape: 'cylinder', a: [-1.5, -1.5, 1.5], b: [-1.5, -0.4, 1.5], r: 0.55, material: 'water' });
+    if (p.well) {
+      prims.push({ shape: 'cylinder', a: [-1.5, 0, 1.5], b: [-1.5, 0.9, 1.5], r: 0.9, ...dark });
+      prims.push({ shape: 'cylinder', a: [-1.5, -1.5, 1.5], b: [-1.5, 0.9, 1.5], r: 0.55, ...stone, mode: 'carve' });
+      prims.push({ shape: 'cylinder', a: [-1.5, -1.5, 1.5], b: [-1.5, -0.4, 1.5], r: 0.55, material: 'water' });
+    }
     // torches either side of the gate, outside
     const tz = gw + 0.7;
     for (const s of [-1, 1]) prims.push({ shape: 'capsule', a: [gx0 - 0.1, 2.3, s * tz], b: [gx0 - 0.35, 2.7, s * tz], r: 0.04, material: 'wood' });

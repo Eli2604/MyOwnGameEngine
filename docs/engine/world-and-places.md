@@ -520,6 +520,60 @@ draws its own scenery). Seen in the browser once (the quay at sunset: her hull
 alongside, the brow, the captain at its foot, the crane, casks and cases); the yard at work and a
 repair not yet. test/shipyard.test.js.
 
+## The castle: its court and its approach (the Fantasy world)
+
+The castle (models/castle.js, `?scenario=fantasy&zone=castle`) stands **turned to face north**
+(`CASTLE_TURN` −90 in src/fantasyWorld.js: the model has its gate to its own −x), its gate up a
+**spur** of its hill that runs north to the coast (models/fantasyIsland.js `CASTLE_APPROACH`, in the
+height function `castleApproach`: level at the hilltop's height near the castle, falling gently to
+its north end, its sides steep). Its place was widened north to hold it (`CASTLE`: origin z 23 → 8,
+32 × 23 × 47 m; the hill's top a little wider, r 16.5; the castle 24 × 22 m, its well off). The road
+from the village goes round the hill's west flank, onto the spur's north end and up it.
+
+**The approach**: the road runs up the spur between **eight Japanese cherries in bloom**
+(`CHERRY_AVENUE`; the tree kind `sakura`, held in bloom: below) to a **ditch** cut across the spur in
+front of the gate (the ground's own, 3.4 m deep, `CASTLE_APPROACH.ditch`; its faces lined with
+coursed masonry), and over it the **drawbridge** (5 m of oak deck hinged at the gatehouse's sill),
+raised and let down on two chains by a **windlass** in the gate passage.
+
+**The court** (models/castleCourt.js, in the castle's frame, placed with it): at the courtyard's
+middle a **pond** (a basin lined with stone, so nothing seeps into the hill; a kerb of curved coping
+with a rounded nosing; flagstones round it), full of the simulation's water; beside it a carved
+**fountain wall** (a moulded plinth, coursed ashlar, pilasters, a cornice and a gabled coping, a
+scallop-shell niche and two rosettes) with three **lion heads** jetting arcs of water into it; and
+by it the **ancient oak** (a hero tree, the kind `ancientOak`: below), its hollow towards the water.
+
+| | |
+|---|---|
+| the pond's water (sim/castleCourt.js) | voxel water: it ripples (sim/wading.js rings where the jets come down), puts fires out, the hose fills it. The jets: each spout pours its rate on a ballistic arc (`jetPath`), its pump drawing the same from the pond, the water in the air for its flight. The level is kept without a voxel appearing or going (the surface stays flat: the inland water renderer draws whole voxels): what comes in or goes out moves the mass of the top layer, levelled across it at once. A **spring** behind the wall tops up what the pond loses (a fire boiling it); its **weir** takes what rain and the hose add (and run-off voxels standing on it). `pondBudget` accounts for every kg: the pond, in flight, soaked into its lining, in from the spring, out over the weir |
+| the drawbridge (sim/castleCourt.js) | down, its deck is **voxels in the grid** (a door, `drawbridge deck`, locked to all but its windlass: you walk and drive on it, it chars and burns); up, it stands **across the gate's mouth** (the door `drawbridge raised`: it shuts the way as a door shut does); moving (`RAISE_T` 9 s), it is a **walk body turning on its hinge** (sim/walkBodies.js, its rotation `R`, as the frigate's decks are): you stand on it, it lifts you, it stops you. Raised and lowered by **E at the windlass** (walk/walk.js), a story's edge (`action: { drawbridge: 'up' / 'down' / 'toggle' }`, story/runner.js; its event `drawbridge` to wait for), the director (`fire.view.cinema.drawbridge(up)`), and the **guards on an alarm** (an alarm sounding or a guard's shout within 60 m, a fit guard within 45 m of the windlass: after 3 s, up it goes). Burnt through (its deck's voxels mostly gone), it is gone. Its log and `w.events` ('raising:hand', 'up', 'alarm:guards', 'burnt'); the windlass's pawl, the chains and the hinge's creak, the thud at the top or down (audio/sound.js `drawbridge`) |
+| the drawing (render/castleCourt.js) | the masonry and carving modelled over their voxels and tied to them (render/villageDrawing.js: they char, soot and go as they do): the coping, the pond's lining and floor seen through the water, the flags, the fountain wall, its lion heads (a rayed mane, brow, eyes, muzzle, the open mouth and a verdigris bronze pipe), the ditch's revetments, the windlass's frames. Over them: the jets (a stream along each arc, its water streaming along it; spray shed from it; the splash and a churned patch where it lands), lily pads and two water lilies; the drawbridge turned on its hinge (planks on stringers, edge timbers, iron straps and nails, the end beam's eye plates, the hinge knuckles; charred as its voxels char), its chains from the eye plates up into the gatehouse (wound in as it rises, slack resting), the windlass's wheel turning; the oak's hollow (a dark opening in its bole). The fountain is heard near it (a patter over a burble, audio/sound.js) |
+
+**The trees** (models/tree.js, models/treeKinds.js, render/trees.js, sim/foliage.js):
+
+- `ancientOak` (a form of its own): a massive short bole (radius ~1 m, leaning and twisting), flared
+  into seven roots running out over the ground and into it, **hollow** (a cavity up its heart, open on
+  one side, its floor punk: the dry rotten heartwood where a fire in an old oak starts, and where it
+  is lit), huge limbs reaching out low and wide from the top of the bole (kinked and twisting, the
+  lowest sagging), two leaders, a dead stag's-head limb over the crown, every limb branching twice
+  into heavy leaf clusters. Oak wood: it burns where it stands. Drawn as an oak (the bark material
+  `bark` by name: the scanned barks, when they come, are picked up; moss up its foot); its hollow by
+  render/castleCourt.js (`t.hollow`).
+- `sakura` (Japanese cherry): a short dark trunk, limbs spreading into a flat-topped vase; drawn as
+  its own family (`render: 'sakura'`): darker, redder bark, its cards **cherry blossom** (five-petalled
+  flowers notched at the tip, darker eyes and stamens, young leaves among them). Its calendar
+  (sim/foliage.js `PHENOLOGY.sakura`): in flower before it leafs (most of its cards pink:
+  `flower.share`, `cover`). The tree's `bloom` (0..1; −1 by the calendar) **holds it in bloom**
+  whatever the date (`heldBloom`): its petals already lying round it when the world starts, and
+  drifting down from it all the time (more in a gust), lying on the grass and the road, whirled up
+  again by the wind (the litter). The avenue's are held in bloom.
+
+test/castleCourt.test.js: the pond holds its water and the spouts feed it (its level, its budget, none
+spilt, the weir, the spring); the bridge by hand (a floor down, moving a turning body, up it shuts
+the gate), by a story, the director and the guards on an alarm, burnt; the oak's form, the cherry
+held in bloom (petals lying and drifting), both burn; the castle in the Fantasy world (north gate,
+the bridge across the ditch, the pond at the middle, the oak by it, the avenue); no NaN.
+
 ## Scene file format
 
 ```jsonc

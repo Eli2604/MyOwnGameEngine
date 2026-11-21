@@ -20,8 +20,9 @@
  *      { all: [ … ] } / { any: [ … ] } / { not: { … } }
  *      {} (or none): at once
  *    `set`: { flags: { spared: true }, add: { kills: 1 } } when taken; `action`: { load: scene key,
- *    place?, message?, riot? } what the game does (main.js: the next scene loaded, a message shown;
- *    riot: { size, at? } a riot breaks out in the city, src/city/riot.js).
+ *    place?, message?, riot?, drawbridge? } what the game does (main.js: the next scene loaded, a message shown;
+ *    riot: { size, at? } a riot breaks out in the city, src/city/riot.js; drawbridge: 'up' | 'down' |
+ *    'toggle', the castle's, sim/castleCourt.js).
  * A run: where the player is (one node), the flags and counters, the events counted since he came
  * to the node, the path (each edge taken, when). feed(run, events, ctx) takes the edges whose
  * conditions hold (the first that does, in order), as many in a row as hold.
@@ -34,7 +35,7 @@ export const NODE_KINDS = { start: 'Start', scene: 'Scene', moment: 'Moment', ta
 export const EVENTS = {
   enemyDown: 'an agent killed', dogFound: 'found by a dog', trailFound: 'a trail found', boarded: 'got into a vehicle', crash: 'a crash', ejected: 'thrown from a vehicle',
   swept: 'swept away by water', doorOpen: 'a door opened', explosion: 'an explosion', lightSeen: 'seen by his light', shout: 'spotted by the enemy',
-  dragonDown: 'the dragon killed', phoenixFree: 'the phoenix freed', gateBroken: 'a gate smashed', weaponDone: 'a weapon forged', placeReached: 'a place reached', sceneDone: 'the scene finished',
+  drawbridge: 'the drawbridge raised or let down', dragonDown: 'the dragon killed', phoenixFree: 'the phoenix freed', gateBroken: 'a gate smashed', weaponDone: 'a weapon forged', placeReached: 'a place reached', sceneDone: 'the scene finished',
   said: 'a reply chosen in a conversation', talkEnded: 'a conversation ended', injured: 'someone hurt (his injuries by body part)', killed: 'someone killed (by his injuries)',
   // the city's police and riots (src/city/police.js, src/city/riot.js)
   riotStarted: 'a riot broke out', riotDispersed: 'the riot dispersed', policeLine: 'the riot police formed a line', arrest: 'someone arrested (suspect: player, you)',

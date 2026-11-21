@@ -16,6 +16,7 @@ function kindModel(kind) {
   for (const k of KNOBS) params[k] = { ...tree.params[k], value: K.defaults[k] ?? tree.params[k].value };
   params.deadBranches = { value: K.defaults.deadBranches ?? 0, min: 0, max: 12, step: 1, label: 'Dead lower branches (age)' };
   params.seed = { ...tree.params.seed, value: K.defaults.seed ?? 1 };
+  params.bloom = { ...tree.params.bloom };
   return {
     label: K.label,
     about: K.about,

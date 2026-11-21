@@ -21,6 +21,7 @@ import { F_FALLING } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { toggleDoor, nearestDoor, doorGlassBroken } from '../sim/doors.js';
 import { initGates, operateGate } from '../sim/gates.js';
+import { drawbridgeNear, useDrawbridge, fountainNear } from '../sim/castleCourt.js';
 import { F_BROKEN } from '../sim/world.js';
 import { AGENTS } from '../sim/simulation.js';
 import { Flight } from './flight.js';
@@ -492,8 +493,15 @@ export class Walkthrough {
         best = { pk };
       }
     });
+    // the drawbridge's windlass (sim/castleCourt.js): raise it or let it down
+    const db = drawbridgeNear(w, p, 1.6);
+    if (db) {
+      this.sound.door?.();
+      return this.say(useDrawbridge(w, db), 3);
+    }
     const dk = nearestDoor(w, p, bd);
-    if (dk >= 0) best = { door: dk };
+    // (the drawbridge's own doors are worked by its windlass)
+    if (dk >= 0 && !w.doors[dk].name?.startsWith('drawbridge')) best = { door: dk };
     if (!best) {
       // a candle within reach: blow it out (light it again with the fire torch, 2)
       const cd = w.heaters.find((ht) => ht.kind === 'candle' && Math.hypot(ht.pos[0] - p[0], ht.pos[1] - p[1], ht.pos[2] - p[2]) < 1.2);
@@ -2639,6 +2647,11 @@ export class Walkthrough {
       cars: w.cars ?? [],
       smithies: w.smithies ?? [], // the quench's sizzle, the bellows' whoosh (audio/smithSound.js)
       sprinkler: nearestSprinkler(w, head),
+      // the castle's fountain: its jets splashing into the pond (sim/castleCourt.js)
+      fountain: (() => {
+        const F = fountainNear(w, head, 30);
+        return F?.on && F.spouts?.[1]?.land ? { pos: F.spouts[1].land, rate: F.spouts.reduce((a, q) => a + q.rate, 0) } : null;
+      })(),
       inflow: sim.stats.flooding ? { pos: this.breachPos(w), rate: sim.stats.flooding } : null,
     });
   }

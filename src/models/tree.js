@@ -35,6 +35,8 @@ export default {
     trunkMoisture: { value: 0.5, min: 0.1, max: 1, step: 0.05, label: 'Wood moisture (kg/kg)' },
     branches: { value: 6, min: 2, max: 14, step: 1, label: 'Main branches' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Random seed' },
+    // (a flowering tree held in bloom whatever the date: the castle's cherry avenue; sim/foliage.js)
+    bloom: { value: -1, min: -1, max: 1, step: 0.05, label: 'Blossom (-1: by the calendar; 0..1: held in bloom)' },
   },
   build(p, { h, rng }) {
     // (older scenes used 'deciduous' / 'conifer')
@@ -85,10 +87,11 @@ export default {
     };
     let ignite;
 
-    const tree = () => ({ species, kind, skeleton });
+    const tree = (o = {}) => ({ species, kind, skeleton, ...(p.bloom >= 0 ? { bloom: p.bloom } : {}), ...o });
     const G = { p, S, h, rng, H, CR, prims, seg, leafBall, trunk, deadBranches, add, norm, tree };
     if (S.form === 'branching') return branching(G);
     if (S.form === 'palm') return palm(G);
+    if (S.form === 'ancientOak') return ancientOak(G);
 
     if (S.form === 'pine') {
       trunk(H * 0.97, p.trunkRadius, p.trunkRadius * 0.35);
@@ -326,4 +329,128 @@ function palm({ p, S: K, h, rng, H, CR, seg, add, norm, tree, prims }) {
   for (let k = 0; k < (p.deadBranches ?? 0); k++) frond(rng() * Math.PI * 2, -1.6, 0.3, true);
   const ignite = { p: [top[0], top[1] - 0.5, top[2]], radius: Math.max(0.3, h * 2), power: 20000 };
   return { prims, ignite, tree: tree() };
+}
+
+/**
+ * An ancient oak (a hero tree, centuries old): a massive short bole leaning a little and twisting,
+ * flared at its foot into exposed roots running out over the ground and into it; hollow (a cavity
+ * up its heart, open on one side: t.hollow, drawn by render/castleCourt.js); from the top of the
+ * bole huge limbs reaching out low and wide, kinked and twisting as they go, the lowest sagging
+ * towards their ends, two leaders climbing to the crown's top, every limb branching twice more
+ * into twigs with heavy leaf clusters: a broad, low dome; a dead stag's-head limb over it. The
+ * limbs' heights and reach (p.branches of them round the bole, from the seed) are its own:
+ *  limb k: azimuth round the bole (even, jittered), elevation from a pattern (low 10-20°, higher
+ *  30-45°), length to the crown's edge. Wood: oak (dense: it burns where it stands).
+ */
+function ancientOak({ p, S, h, rng, H, prims, seg, leafBall, add, norm, tree }) {
+  const R0 = p.trunkRadius;
+  const CR = p.crownRadius;
+  const skeleton = tree().skeleton;
+  const bark = (a, b, r, r1) => {
+    prims.push({ shape: 'cylinder', a, b, r, material: 'bark', moisture: p.trunkMoisture });
+    skeleton.push({ a, b, r: r * 1.04, r1, trunk: true });
+  };
+  // the bole: four lengths leaning and twisting, flared at the foot
+  const Tt = Math.max(1.8, H * 0.21);
+  const lean = rng() * Math.PI * 2;
+  const pts = [];
+  for (let k = 0; k <= 4; k++) {
+    const f = k / 4;
+    const off = 0.16 * f * f * R0;
+    pts.push([Math.cos(lean + f * 1.4) * off, Tt * f, Math.sin(lean + f * 1.4) * off]);
+  }
+  for (let k = 0; k < 4; k++) {
+    const r = R0 * (1.18 - 0.36 * ((k + 0.5) / 4));
+    bark(pts[k], [pts[k + 1][0], pts[k + 1][1] + h * 0.5, pts[k + 1][2]], r, R0 * (1.18 - 0.36 * ((k + 1) / 4)));
+  }
+  const top = pts[4];
+  // the roots: a flare of buttresses running out over the ground and down into it
+  const nr = 7;
+  for (let k = 0; k < nr; k++) {
+    const a = (k / nr) * Math.PI * 2 + (rng() - 0.5) * 0.5;
+    const out = R0 + 1.0 + rng() * 0.9;
+    const c = Math.cos(a), sn = Math.sin(a);
+    const r1 = R0 * (0.36 + rng() * 0.1);
+    const p0 = [c * R0 * 0.55, 0.55 + rng() * 0.25, sn * R0 * 0.55];
+    const p1 = [c * (R0 + 0.35), 0.22, sn * (R0 + 0.35)];
+    const p2 = [c * out + (rng() - 0.5) * 0.4, 0.02, sn * out + (rng() - 0.5) * 0.4];
+    const p3 = [c * (out + 0.9), -0.35, sn * (out + 0.9)];
+    seg(p0, p1, r1);
+    seg(p1, p2, r1 * 0.55);
+    seg(p2, p3, r1 * 0.3);
+  }
+  // the hollow: a cavity up its heart, open on one side (+x of its frame) at the foot
+  prims.push({ shape: 'capsule', a: [0, 0.7, 0], b: [top[0] * 0.5, Tt * 0.8, top[2] * 0.5], r: R0 * 0.52, mode: 'carve' });
+  prims.push({ shape: 'capsule', a: [R0 * 0.35, 0.75, 0], b: [R0 * 1.3, 1.15, 0], r: R0 * 0.3, mode: 'carve' });
+  const hollow = { p: [R0 * 1.0, 0.95, 0], n: [1, 0, 0], w: R0 * 0.62, h: R0 * 1.15 };
+  // (its floor: punk, the dry rotten heartwood fallen in: tinder, where a fire in an old oak starts)
+  prims.push({ shape: 'sphere', c: [R0 * 0.15, 0.72, 0], r: R0 * 0.42, material: 'deadWood', mode: 'fill', fill: 0.75 });
+  // a limb: kinked lengths that twist as they go, sagging (droop) towards the end; branching
+  // twice more, heavy leaf clusters at the twigs
+  const turn = (d, da, de) => {
+    const az = Math.atan2(d[2], d[0]) + da;
+    const el = Math.max(-0.6, Math.min(1.45, Math.asin(Math.max(-1, Math.min(1, d[1]))) + de));
+    return [Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)];
+  };
+  const limb = (start, dir, len, r, order, droop) => {
+    const n = order === 1 ? 4 : order === 2 ? 3 : 2;
+    let q = start;
+    let d = dir;
+    for (let k = 0; k < n; k++) {
+      const L = (len / n) * (0.85 + rng() * 0.3);
+      const e = add(q, d, L);
+      const rr = r * (1 - (0.55 * (k + 1)) / n);
+      seg(q, e, Math.max(0.012, (r * (1 - (0.55 * k) / n) + rr) / 2));
+      // its children: off the outer lengths
+      if (order < 3 && k >= (order === 1 ? 1 : 0)) {
+        const kids = order === 1 ? 1 + (rng() < 0.6 ? 1 : 0) : 1 + (rng() < 0.4 ? 1 : 0);
+        for (let c = 0; c < kids; c++) {
+          const side = rng() < 0.5 ? -1 : 1;
+          const cd = turn(d, side * (0.5 + rng() * 0.6), 0.15 + rng() * 0.35);
+          limb(e, cd, len * (order === 1 ? 0.5 : 0.55) * (0.75 + rng() * 0.4) * (1 - k / (n + 1)), rr * 0.62, order + 1, droop * 0.6);
+        }
+      }
+      q = e;
+      d = turn(d, (rng() - 0.5) * 0.55, (rng() - 0.5) * 0.3 - droop * (0.5 + k / n));
+    }
+    leafBall(q, order === 3 ? 0.75 + rng() * 0.35 : 1.0 + rng() * 0.3);
+  };
+  const ELEV = [0.2, 0.62, 0.3, 0.78, 0.24, 0.66, 0.42];
+  const nb = Math.max(3, p.branches);
+  const a0 = rng() * Math.PI * 2;
+  for (let k = 0; k < nb; k++) {
+    const a = a0 + (k / nb) * Math.PI * 2 + (rng() - 0.5) * 0.45;
+    const el = ELEV[k % ELEV.length];
+    const low = el < 0.35;
+    const y0 = Tt * (0.78 + rng() * 0.2);
+    const d = [Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)];
+    const start = [top[0] * 0.8 + Math.cos(a) * R0 * 0.45, y0, top[2] * 0.8 + Math.sin(a) * R0 * 0.45];
+    // (the low limbs reach furthest, sagging; the higher ones climb into the crown)
+    const len = CR * (low ? 0.95 : 0.85) * (0.9 + rng() * 0.2) / Math.cos(el * 0.6);
+    limb(start, d, len, R0 * (low ? 0.46 : 0.4), 1, low ? 0.16 : 0.05);
+  }
+  // two leaders climbing to the crown's top
+  for (let k = 0; k < 2; k++) {
+    const a = a0 + Math.PI * (0.25 + k) + (rng() - 0.5) * 0.4;
+    const d = norm([Math.cos(a) * 0.32, 1, Math.sin(a) * 0.32]);
+    limb([top[0], Tt * 0.95, top[2]], d, (H - Tt) * 0.85, R0 * 0.42, 1, -0.04);
+  }
+  // a stag's head: a dead limb over the crown, bare and silver
+  {
+    const a = a0 + 1.9;
+    const b0 = [top[0] + Math.cos(a) * 0.3, Tt * 0.98, top[2] + Math.sin(a) * 0.3];
+    const b1 = add(b0, norm([Math.cos(a) * 0.25, 1, Math.sin(a) * 0.25]), (H - Tt) * 0.75);
+    seg(b0, b1, R0 * 0.16, 'deadWood');
+    seg(b1, add(b1, norm([Math.cos(a + 0.8), 0.6, Math.sin(a + 0.8)]), 1.4), 0.05, 'deadWood');
+    seg(b1, add(b1, norm([Math.cos(a - 0.9), 0.8, Math.sin(a - 0.9)]), 1.1), 0.04, 'deadWood');
+  }
+  if (p.deadBranches > 0) {
+    for (let k = 0; k < p.deadBranches; k++) {
+      const a = rng() * Math.PI * 2;
+      const y = Tt * (0.45 + rng() * 0.4);
+      seg([Math.cos(a) * R0 * 0.8, y, Math.sin(a) * R0 * 0.8], [Math.cos(a) * (R0 + 0.9), y + 0.25, Math.sin(a) * (R0 + 0.9)], 0.07, 'deadWood');
+    }
+  }
+  const ignite = { p: [R0 * 0.15, 0.8, 0], radius: Math.max(0.45, h * 2), power: 30000 };
+  return { prims, ignite, tree: { ...tree(), skeleton, hollow } };
 }
