@@ -410,11 +410,11 @@ test('a war elephant panics at fire and runs amok, its riders still in the howda
   assert.ok(w.events.some((e) => e.type === 'elephantAmok') && w.events.some((e) => e.type === 'trumpet'), 'trumpeting');
   // a man in its way
   el.amok.until = w.time + 10;
-  const man = { p: [el.p[0] + Math.sin(el.yaw) * 4, el.p[1], el.p[2] + Math.cos(el.yaw) * 4], side: 'red', health: 300, name: 'in its way' };
+  const man = { p: [el.p[0] + Math.sin(el.yaw) * 2.2, el.p[1], el.p[2] + Math.cos(el.yaw) * 2.2], side: 'red', health: 300, name: 'in its way' };
   w.enemies.push(man);
   el.amok.dir = el.yaw;
   el.amok.swerveT = w.time + 10;
-  run(sim, 2);
+  run(sim, 1.2);
   assert.ok(w.events.some((e) => e.type === 'trampled'), 'trampled');
 });
 

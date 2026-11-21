@@ -522,9 +522,9 @@ function greatForestPlace() {
       beasts(P, 140, 104, { species: 'eagle', range: 30, seed: 20 }),
       // red deer in the broadleaf woods and up on the alpine meadow (a stag with each), a sounder of
       // wild boar rooting under the trees by the river, foxes hunting the clearings' mice and rabbits
-      beasts(P, 128, 118, { species: 'deer', count: 7, range: 22, seed: 14 }),
-      beasts(P, 152, 106, { species: 'deer', count: 4, range: 14, seed: 15 }),
-      beasts(P, 110, 132, { species: 'boar', count: 5, range: 14, seed: 16 }),
+      beasts(P, 128, 118, { species: 'deer', count: 6, range: 22, seed: 14 }),
+      beasts(P, 152, 106, { species: 'deer', count: 3, range: 14, seed: 15 }),
+      beasts(P, 110, 132, { species: 'boar', count: 4, range: 14, seed: 16 }),
       beasts(P, 108, 122, { species: 'fox', range: 14, seed: 17 }),
       beasts(P, 122, 134, { species: 'fox', range: 12, seed: 18 }),
       // in the river and its mouth (models/seaLife.js): fish, crabs, a ray; a blacktip shark come up

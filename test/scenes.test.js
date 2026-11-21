@@ -70,6 +70,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.equal(countOwned(world, 0), 0, 'a film camera is no voxels');
       continue;
     }
+    if (type === 'cavalry') {
+      // (knights on horses, war elephants and their riders: creatures and men, not voxels: sim/mounts.js)
+      assert.ok(world.animals.length >= 1 && world.enemies.length >= 1, 'mounted men are creatures, not voxels');
+      continue;
+    }
     if (type === 'animal') {
       assert.ok(world.animals.length >= 1, 'an animal is a creature, not voxels');
       continue;
