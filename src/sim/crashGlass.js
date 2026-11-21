@@ -205,3 +205,27 @@ export function windscreenThrough(sim, c, at, v) {
   }, { kind: 'piece', size: [0.006, 0.03] });
   sound(sim, q, v, 4, 'a windscreen bursting');
 }
+
+/**
+ * A hailstone of energy E (J) on the windscreen (sim/hail.js), across at z (car frame): the
+ * laminated pane crazes (≥ 20 J: a golf ball, sometimes) and shatters (≥ 120 J: a stone the
+ * size of a big apple), struck where it fell. Returns what it did ('burst' | 'shattered') or null.
+ */
+export function hailOnWindscreen(sim, c, E, z = 0, rand = Math.random) {
+  if (c.bk || c.spec?.tracked || c.windscreen === 'shattered') return null;
+  const now = sim.world.time ?? 0;
+  const G = windscreenOf(c);
+  const P = windscreenPoint(c, G.foot[1] + (G.top[1] - G.foot[1]) * (0.2 + 0.6 * rand()), z);
+  if (E >= 120) {
+    setScreen(c, 'shattered', P, now, { t0: now, through: false, hole: 0 });
+    sound(sim, carToWorld(c, P.at), [0, -20, 0], 2, 'a windscreen shattered by hail');
+    return 'shattered';
+  }
+  if (E >= 20 && !c.windscreen && rand() < Math.min(1, (E - 20) / 40 + 0.25)) {
+    setScreen(c, 'burst', P, now, { t0: now });
+    c.windscreenOpening.open = false;
+    sound(sim, carToWorld(c, P.at), [0, -10, 0], 1, 'a windscreen cracked by hail');
+    return 'burst';
+  }
+  return null;
+}

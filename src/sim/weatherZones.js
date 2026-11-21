@@ -4,7 +4,7 @@
  * puddles use (sim/simulation.js applyWater, sim/rainPuddles.js), kept while nothing changes.
  * w.weatherZones: [{ params, c (its middle), across (its width's direction) }].
  */
-const KEYS = ['rain', 'fog', 'windSpeed', 'ambient'];
+const KEYS = ['rain', 'hail', 'hailSize', 'fog', 'windSpeed', 'ambient'];
 /** A zone's setting by the weather's name (its temperature is the weather's ambient); unset: null. */
 const zoneValue = (Z, k) => (k === 'ambient' ? (Z.params.temperature > -90 ? Z.params.temperature : null) : Z.params[k] >= 0 ? Z.params[k] : null);
 

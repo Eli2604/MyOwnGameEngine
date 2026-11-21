@@ -21,6 +21,7 @@ import { FlightRenderer } from './flights.js';
 import { HeliRenderer } from './helis.js';
 import { TankFx } from './tankFx.js';
 import { ImpactFx } from './impactFx.js';
+import { HailRenderer } from './hail.js';
 import { PropsRenderer } from './props.js';
 import { WebRenderer } from './webs.js';
 import { ClimbRockRenderer } from './climbRock.js';
@@ -227,6 +228,7 @@ export class View {
     this.flames = new FlameRenderer(this.overlay);
     this.smoke = new SmokeRenderer(this.root);
     this.rain = new RainRenderer(this.root);
+    this.hail = new HailRenderer(this.root); // hail falling, bouncing, rolling round the eye (sim/hail.js, PLAN3 BO)
     this.spray = new SprayRenderer(this.overlay);
     this.debris = new DebrisRenderer(this.root);
     // the voxel world as smooth, textured surfaces (render/worldSurface.js; the cubes are this.voxels)
@@ -1196,6 +1198,7 @@ export class View {
     this.flames.update(dt, scale);
     if (!volumetric) this.smoke.update(scale, this.rh ?? 0.5);
     this.rain.update(dt, this.world, sim.weather, [this.camera.position.x, this.camera.position.y, this.camera.position.z]);
+    this.hail.update(dt, this.world, sim.weather, [this.camera.position.x, this.camera.position.y, this.camera.position.z]);
     // the extinguisher / hose and every sprinkler that has gone off
     const sprays = [sim.spray];
     for (const s of this.world.sprinklers) if (s.active) sprays.push({ agent: 'sprinkler', nozzle: s.p, target: [s.p[0], s.p[1] - 2.4, s.p[2]], tank: { remaining: 1 } });
@@ -1393,7 +1396,7 @@ export class View {
         continue;
       }
       // a bullet's strike: what flies out of the face (render/impactFx.js)
-      if (e.type === 'bulletImpact') {
+      if (e.type === 'bulletImpact' || e.type === 'hailImpact') {
         this.impactFx.event(e);
         continue;
       }

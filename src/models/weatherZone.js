@@ -12,6 +12,8 @@ export default {
     depth: { value: 30, min: 4, max: 1000, step: 1, label: 'Depth (m)' },
     edge: { value: 8, min: 0.5, max: 200, step: 0.5, label: 'Blend at the edge (m)' },
     rain: { value: -1, min: -1, max: 60, step: 0.5, label: 'Rain (mm/h, -1: the world’s)' },
+    hail: { value: -1, min: -1, max: 60, step: 0.5, label: 'Hail (mm/h of water, -1: the world’s)' },
+    hailSize: { value: -1, min: -1, max: 120, step: 1, label: 'Hailstones (mm across, -1: the world’s)' },
     fog: { value: -1, min: -1, max: 1, step: 0.05, label: 'Fog (0..1, -1: the world’s)' },
     fogHeight: { value: 8, min: 1, max: 100, step: 0.5, label: 'Fog bank height (m)' },
     windSpeed: { value: -1, min: -1, max: 40, step: 0.5, label: 'Wind (m/s, -1: the world’s)' },

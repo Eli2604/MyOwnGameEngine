@@ -515,6 +515,16 @@ export class EnemyAI {
           e.repath = 1.5;
           e.route = this.path(e.p, e.goal, 1200);
         }
+      } else if (e.hailShelter) {
+        // big hail (sim/hail.js): run for the roof it found, and stay under it while it falls
+        if (e.state !== 'flee') w.events.push({ type: 'shout', pos: head, time: w.time, name: 'hail' });
+        e.state = 'flee';
+        if (Math.hypot(e.hailShelter[0] - e.p[0], e.hailShelter[2] - e.p[2]) < 0.4) e.goal = e.route = null;
+        else if (e.repath <= 0 || !e.goal) {
+          e.goal = e.hailShelter.slice();
+          e.repath = 1.5;
+          e.route = this.path(e.p, e.goal, 1200);
+        }
       } else if (e.state === 'flee' && !(e.onFire > 0)) e.state = 'patrol';
       // a guard's team in action (a threat, or something to look into): the squad AI has him
       if (e.guard) {

@@ -12,6 +12,8 @@ export function defaultWeather() {
     windSpeed: 0, // m/s at 2 m height
     windDir: 0, // degrees, direction the wind blows TOWARDS (0 = +X, 90 = +Z)
     rain: 0, // mm/h of precipitation (water): rain, or snow when the air is at freezing
+    hail: 0, // mm/h (of water) of hail falling (sim/hail.js): small pellets lie white and melt; big stones break things
+    hailSize: 15, // mm: the stones' diameter (5 pea, 25 grape, 45 golf ball, 65 tennis ball, 100 grapefruit)
     fog: 0, // 0..1
     sunshine: 1, // 0 overcast .. 1 a clear sky (the sun on the ground: it melts snow, dries things)
     clouds: -1, // 0..1 the sky's cloud cover (-1: from the sunshine): sim/clouds.js
@@ -84,7 +86,7 @@ export function deriveWeather(w) {
   // Rain and fog push humidity up.
   let rh = Math.min(1, Math.max(w.humidity, w.fog * 0.98, w.rain > 0 ? 0.8 + 0.15 * Math.min(1, w.rain / 30) : 0));
   const rad = (w.windDir * Math.PI) / 180;
-  const clear = Math.max(0, Math.min(1, w.sunshine ?? 1)) * Math.max(0.1, 1 - Math.min(1, w.rain / 4) * 0.85) * (1 - 0.8 * (w.fog ?? 0));
+  const clear = Math.max(0, Math.min(1, w.sunshine ?? 1)) * Math.max(0.1, 1 - Math.min(1, (w.rain + (w.hail ?? 0) * 2) / 4) * 0.85) * (1 - 0.8 * (w.fog ?? 0));
   const hasSky = w.sky !== false && Number.isFinite(w.time);
   const sunEl = hasSky ? sunPosition(w).elevation : 45;
   const sunPeak = hasSky ? irradiance(sunEl) : SUN_PEAK[w.season] ?? 650;
@@ -96,6 +98,8 @@ export function deriveWeather(w) {
     rainFrac,
     rainRate: (w.rain * (1 - snow)) / 3600, // kg/(m²·s)
     snowRate: (w.rain * snow) / 3600, // kg/(m²·s) of water falling as snow
+    hailRate: Math.max(0, w.hail ?? 0) / 3600, // kg/(m²·s) of hail (sim/hail.js)
+    hailSize: Math.max(0.002, (w.hailSize ?? 15) / 1000), // m
     // sunlight on open ground (W/m²): the sun where it stands (sim/sky.js: its height, through
     // the air) through the clouds (what is falling, the fog, the sunshine setting); without a
     // clock the season's midday sun
@@ -125,7 +129,7 @@ export const INSIDE_AIR = {
   underground: { ambient: 12, humidity: 0.85 },
   sealed: { ambient: 21, humidity: 0.35 },
 };
-const NO_WEATHER = { windSpeed: 0, rain: 0, fog: 0, lightning: 0, sunshine: 0, snowCover: 0, iceCover: 0, sky: false, clock: 'fixed' };
+const NO_WEATHER = { windSpeed: 0, rain: 0, hail: 0, fog: 0, lightning: 0, sunshine: 0, snowCover: 0, iceCover: 0, sky: false, clock: 'fixed' };
 
 /**
  * The air's day: warmest mid-afternoon (15:00), coolest before dawn; °C off the day's mean for a

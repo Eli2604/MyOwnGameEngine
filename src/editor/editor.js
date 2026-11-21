@@ -700,6 +700,8 @@ export class Editor {
     fw.add(W, 'windSpeed', 0, 35, 0.1).name('Wind (m/s)').onFinishChange(change);
     fw.add(W, 'windDir', 0, 360, 5).name('Wind towards (°)').onFinishChange(change);
     fw.add(W, 'rain', 0, 50, 0.5).name('Rain / snow (mm/h)').onFinishChange(change);
+    fw.add(W, 'hail', 0, 60, 0.5).name('Hail (mm/h)').onFinishChange(change);
+    fw.add((W.hailSize ??= 15, W), 'hailSize', 3, 120, 1).name('Hailstones (mm)').onFinishChange(change);
     fw.add(W, 'lightning', 0, 20, 0.5).name('Lightning (a minute)').onFinishChange(change);
     fw.add(W, 'fog', 0, 1, 0.01).name('Fog').onFinishChange(change);
     fw.add(W, 'sunshine', 0, 1, 0.05).name('Sunshine').onFinishChange(change);

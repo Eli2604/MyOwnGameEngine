@@ -17,12 +17,12 @@ export const CLOUD_KINDS = {
 
 /** The layer as it is now: cover, base, kind, its drift (m) and the wind aloft. */
 export function cloudLayer(weather = {}, t = 0) {
-  // (its kind as set, or 'auto': by the rain and the lightning)
-  const kind = CLOUD_KINDS[weather.cloudKind] ? weather.cloudKind : weather.lightning > 0 || (weather.rain ?? 0) > 8 ? 'storm' : (weather.rain ?? 0) > 0.5 ? 'stratus' : 'cumulus';
+  // (its kind as set, or 'auto': by the rain, the hail and the lightning: hail falls from a thunderstorm's cells)
+  const kind = CLOUD_KINDS[weather.cloudKind] ? weather.cloudKind : weather.lightning > 0 || (weather.rain ?? 0) > 8 || (weather.hail ?? 0) > 0 ? 'storm' : (weather.rain ?? 0) > 0.5 ? 'stratus' : 'cumulus';
   const K = CLOUD_KINDS[kind];
   const sun = Math.max(0, Math.min(1, weather.sunshine ?? 1));
   let cover = Number.isFinite(weather.clouds) && weather.clouds >= 0 ? weather.clouds : 0.12 + 0.85 * (1 - sun);
-  if ((weather.rain ?? 0) > 0) cover = Math.max(cover, 0.75);
+  if ((weather.rain ?? 0) > 0 || (weather.hail ?? 0) > 0) cover = Math.max(cover, (weather.hail ?? 0) > 0 ? 0.9 : 0.75);
   cover = Math.max(0, Math.min(1, cover));
   const rad = ((weather.windDir ?? 0) * Math.PI) / 180;
   const U = (weather.windSpeed ?? 0) * K.aloft + 2; // (a breeze aloft even on a still day)

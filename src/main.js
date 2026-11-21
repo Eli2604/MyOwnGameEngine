@@ -658,6 +658,8 @@ function buildWeatherFolder() {
   live(fW.add(W, 'windSpeed', 0, 35, 0.1).name('Wind speed (m/s)'));
   live(fW.add(W, 'windDir', 0, 360, 5).name('Wind towards (°)'));
   live(fW.add(W, 'rain', 0, 50, 0.5).name('Rain / snow (mm/h of water)'));
+  live(fW.add(W, 'hail', 0, 60, 0.5).name('Hail (mm/h of water)'));
+  live(fW.add((W.hailSize ??= 15, W), 'hailSize', 3, 120, 1).name('Hailstones (mm: 5 pea, 45 golf ball, 65 tennis ball)'));
   live(fW.add(W, 'lightning', 0, 20, 0.5).name('Lightning (strikes a minute)'));
   live(fW.add(W, 'fog', 0, 1, 0.01).name('Fog'));
   live(fW.add(W, 'sunshine', 0, 1, 0.05).name('Sunshine (0 overcast, 1 clear)'));
@@ -690,6 +692,9 @@ function buildWeatherFolder() {
   // lightning: strikes per minute (it hits what stands highest: trees, towers, masts; sets fire, splits, fells)
   if (menu.has('preset.lightning')) fP.add({ bolt: () => import('./sim/lightning.js').then(({ strike }) => strike(sim)) }, 'bolt').name('Lightning strike now');
   fP.add({ rain: () => setWeather({ ambient: 10, rain: 15, humidity: 0.9, windSpeed: 1, fog: 0, sunshine: 0.2 }) }, 'rain').name('Rain (10 °C, steady: soaks what is outside, steam off hot surfaces)');
+  fP.add({ hailSmall: () => setWeather({ ambient: 14, rain: 6, hail: 20, hailSize: 8, windSpeed: 6, humidity: 0.95, sunshine: 0.1 }) }, 'hailSmall').name('Hail shower (8 mm pellets: they bounce, lie white and melt)');
+  fP.add({ hailBig: () => setWeather({ ambient: 22, rain: 10, hail: 25, hailSize: 50, windSpeed: 9, humidity: 0.95, sunshine: 0.05, lightning: 2 }) }, 'hailBig').name('Hailstorm (golf balls: windows, roof tiles, leaves, cars; people run for cover)');
+  fP.add({ calmHail: () => setWeather({ hail: 0 }) }, 'calmHail').name('Stop the hail');
   fP.add({ calm: () => setWeather({ windSpeed: 1.5, rain: 0, humidity: 0.5, fog: 0 }) }, 'calm').name('Calm');
   fP.add({ dryGale: () => setWeather(DRY_GALE) }, 'dryGale').name('Dry gale (12 m/s, sunny: dry sand blows, drifts in the lee)');
   fP.add({ snowfall: () => setWeather({ ambient: -4, rain: 4, windSpeed: 5, humidity: 0.92, fog: 0.12, sunshine: 0.2, snowSpeed: 30 }) }, 'snowfall').name('Snowfall (−4 °C, snowing: it builds up 30× faster)');
@@ -1478,7 +1483,7 @@ if (qs.get('snow') !== null && Number.isFinite(Number(qs.get('snow')))) setSnow(
 // ...&storm=1: a gale with rain; ...&wind=12&rain=8: the weather to start with (wind m/s, rain mm/h)
 if (qs.get('storm')) Object.assign(settingsNow(), { windSpeed: 24, rain: 25, humidity: 0.97, fog: 0.15, lightning: 3 });
 if (qs.get('vary') in VARY) settingsNow().vary = qs.get('vary');
-for (const [k, key] of [['wind', 'windSpeed'], ['winddir', 'windDir'], ['rain', 'rain'], ['fog', 'fog'], ['lightning', 'lightning']]) {
+for (const [k, key] of [['wind', 'windSpeed'], ['winddir', 'windDir'], ['rain', 'rain'], ['hail', 'hail'], ['hailsize', 'hailSize'], ['fog', 'fog'], ['lightning', 'lightning']]) {
   const v = Number(qs.get(k));
   if (qs.get(k) !== null && Number.isFinite(v)) settingsNow()[key] = v;
 }

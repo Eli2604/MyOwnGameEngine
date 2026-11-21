@@ -1,0 +1,179 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createSimulation } from '../src/sim/createSimulation.js';
+import { MATERIALS, MAT } from '../src/sim/materials.js';
+import { hailstone, hailStrike } from '../src/sim/ballistics.js';
+import { HAIL, shelterAt } from '../src/sim/hail.js';
+import { HailRenderer } from '../src/render/hail.js';
+import { hailKnock, hailSurface } from '../src/audio/physics.js';
+import { deriveWeather } from '../src/sim/weather.js';
+import { cloudLayer } from '../src/sim/clouds.js';
+
+const run = (sim, s) => {
+  const end = sim.world.time + s;
+  while (sim.world.time < end) sim.step(sim.dt);
+};
+const count = (w, name) => {
+  let n = 0;
+  for (let k = 0; k < w.solidCount; k++) {
+    const i = w.solids[k];
+    if (w.mat[i] === MAT[name] && !(w.flags[i] & 2)) n++;
+  }
+  return n;
+};
+
+test('a hailstone: its terminal velocity and energy by its size; what it does to each stuff', () => {
+  const pea = hailstone(0.005), grape = hailstone(0.025), golf = hailstone(0.045), tennis = hailstone(0.065), big = hailstone(0.1);
+  assert.ok(pea.v > 7 && pea.v < 11 && pea.E < 0.01);
+  assert.ok(golf.v > 24 && golf.v < 32 && golf.E > 10 && golf.E < 30, `golf ${golf.v.toFixed(1)} m/s ${golf.E.toFixed(1)} J`);
+  assert.ok(big.v > 36 && big.v < 46 && big.E > 250, `10 cm: ${big.v.toFixed(1)} m/s ${big.E.toFixed(0)} J`);
+  assert.ok(pea.v < grape.v && grape.v < golf.v && golf.v < tennis.v && tennis.v < big.v);
+  const always = () => 0;
+  // glass: a golf ball breaks it, a grape-sized stone bounces
+  assert.equal(hailStrike('glass', 'glass', golf.E, always).outcome, 'break');
+  assert.equal(hailStrike('glass', 'glass', grape.E, always).outcome, 'bounce');
+  // roof tiles: golf ball; a car's skin dents; concrete and brick only bounce it, whatever its size
+  assert.equal(hailStrike('concrete', 'tiles', golf.E, always).outcome, 'break');
+  assert.equal(hailStrike('steel', 'steel', golf.E, always).outcome, 'dent');
+  assert.equal(hailStrike('steel', 'steel', grape.E, always).outcome, 'bounce');
+  for (const s of [pea, golf, big]) {
+    assert.equal(hailStrike('concrete', 'concrete', s.E, always).outcome, 'bounce');
+    assert.equal(hailStrike('brick', 'brick', s.E, always).outcome, 'bounce');
+  }
+  // leaves shred even under small hail; thin wood cracks under big
+  assert.equal(hailStrike('wood', 'leaves', grape.E, always).outcome, 'shred');
+  const wd = hailStrike('wood', 'pine', big.E, always);
+  assert.equal(wd.outcome, 'crack');
+  assert.ok(wd.crack > 0.3);
+  assert.equal(hailStrike('wood', 'pine', pea.E, always).outcome, 'bounce');
+  // a bigger stone bursts into ice on a hard face; soft ground takes it (a thud)
+  assert.ok(hailStrike('concrete', 'concrete', golf.E, always).burst);
+  assert.equal(hailStrike('earth', 'soil', golf.E, always).outcome, 'thud');
+  // the weather: hail falls from a storm cloud; its rate and size derived
+  const W = { ...deriveWeather({ ambient: 20, humidity: 0.9, rain: 0, hail: 18, hailSize: 40, windSpeed: 0, windDir: 0, fog: 0, sunshine: 0.5, season: 'summer' }) };
+  assert.ok(Math.abs(W.hailRate - 18 / 3600) < 1e-9 && Math.abs(W.hailSize - 0.04) < 1e-9);
+  assert.equal(cloudLayer({ hail: 5, sunshine: 1 }).kind, 'storm');
+});
+
+test('small hail bounces, lies white and melts with time and warmth', () => {
+  const sim = createSimulation({ world: { size: [6, 3, 6], h: 0.2, ground: 'grass' }, weather: { ambient: 3, humidity: 0.9, rain: 0, hail: 30, hailSize: 7, windSpeed: 0, sunshine: 0.1, snowSpeed: 20 }, objects: [], noFire: true });
+  const w = sim.world;
+  run(sim, 20);
+  assert.ok(w.snow, 'a layer');
+  const mean = () => w.snow.depth.reduce((a, b) => a + b, 0) / w.snow.depth.length;
+  const d1 = mean();
+  // 30 mm/h × 20 s × 20 (snowSpeed) = 3.3 mm of water: ~5 mm of pellets at 650 kg/m³, less what melted at 3 °C
+  assert.ok(d1 > 0.002, `${(d1 * 1000).toFixed(1)} mm lying`);
+  assert.ok(w.snow.rho.some((r) => r > 400), 'dense: pellets, not fresh snow');
+  // the pellets did nothing else (too small to hurt)
+  assert.equal(w.hailState.broke, 0);
+  // it stops; the afternoon warms: it melts
+  sim.weather.hail = 0;
+  sim.weather.ambient = 18;
+  sim.weather.sunshine = 0.8;
+  run(sim, 180);
+  const d2 = mean();
+  assert.ok(d2 < d1 * 0.3, `${(d1 * 1000).toFixed(1)} → ${(d2 * 1000).toFixed(2)} mm`);
+});
+
+test('large hail breaks the glass and dents the car, not the concrete', () => {
+  const sim = createSimulation({
+    world: { size: [16, 5, 10], h: 0.2, ground: 'grass' },
+    weather: { ambient: 20, humidity: 0.9, rain: 0, hail: 50, hailSize: 60, windSpeed: 0, sunshine: 0.1 },
+    objects: [
+      { type: 'greenhouse', params: { length: 4, width: 2.5, height: 2 }, x: 4, z: 5 },
+      { type: 'wall', params: { length: 3, height: 1, thickness: 1, material: 'concrete' }, x: 9, z: 5 },
+      { type: 'car', params: {}, x: 13, z: 5, rotation: 90 },
+    ],
+    noFire: true,
+  });
+  const w = sim.world;
+  const g0 = count(w, 'glass'), c0 = count(w, 'concrete');
+  run(sim, 30);
+  const H = w.hailState;
+  assert.ok(H.thrown > 0 && H.struck > 10);
+  assert.ok(count(w, 'glass') < g0 - 3, `glass ${g0} → ${count(w, 'glass')}`);
+  assert.equal(count(w, 'concrete'), c0, 'the concrete stands');
+  let crack = 0;
+  for (let k = 0; k < w.solidCount; k++) if (w.mat[w.solids[k]] === MAT.concrete) crack = Math.max(crack, w.crack[w.solids[k]]);
+  assert.equal(crack, 0, 'not even cracked');
+  const car = w.cars?.[0];
+  assert.ok(car && car.hailDents > 0 && car.dents.length > 0, `dents ${car?.hailDents}`);
+  // what it did is seen and heard: the strikes' events
+  assert.ok(w.events.some((e) => e.type === 'hailImpact' && e.outcome === 'break' && e.cls === 'glass'));
+  assert.ok(w.events.some((e) => e.type === 'hailImpact' && e.outcome === 'dent'));
+});
+
+test('people under big hail run for a roof and stay under it; struck while out', () => {
+  const sim = createSimulation({
+    world: { size: [16, 5, 12], h: 0.2, ground: 'grass' },
+    weather: { ambient: 20, humidity: 0.9, rain: 0, hail: 40, hailSize: 50, windSpeed: 0, sunshine: 0.1 },
+    objects: [
+      { type: 'tiledShed', params: { length: 4, depth: 3, height: 2.3 }, x: 4, z: 6, rotation: 90 },
+      { type: 'enemy', params: { count: 2, spread: 1 }, x: 11, z: 6 },
+    ],
+    noFire: true,
+  });
+  const w = sim.world;
+  const men = w.enemies;
+  assert.equal(men.length, 2);
+  assert.ok(men.every((e) => !shelterAt(w, e.p)), 'out in the open at first');
+  run(sim, 25);
+  assert.ok(men.every((e) => e.hailShelter), 'each has a roof to go to');
+  const under = men.filter((e) => shelterAt(w, e.p));
+  assert.ok(under.length >= 1, `${under.length} of 2 under the roof: ${men.map((e) => e.p.map((v) => v.toFixed(1)).join(',')).join(' | ')}`);
+  assert.ok(men.some((e) => e.state === 'flee'));
+  // it stops: they come out again (no shelter wanted)
+  sim.weather.hail = 0;
+  run(sim, 2);
+  assert.ok(men.every((e) => !e.hailShelter));
+});
+
+test('no NaN: every size and stuff, the renderer, the sound recipes', () => {
+  for (const D of [0, 0.001, 0.005, 0.02, 0.05, 0.1, 0.2]) {
+    const s = hailstone(D);
+    for (const k of ['m', 'v', 'E']) assert.ok(Number.isFinite(s[k]) && s[k] >= 0);
+    for (const M of MATERIALS.slice(1)) {
+      const R = hailStrike('concrete', M.name, s.E, Math.random);
+      assert.ok(Number.isFinite(R.p) && Number.isFinite(R.crack) && Number.isFinite(R.keep));
+      for (const x of Object.values(R.fx)) assert.ok(Number.isFinite(x) && x >= 0);
+      const K = hailKnock(hailSurface(M.name, M.density), s.E, D);
+      assert.ok(Number.isFinite(K.f) && Number.isFinite(K.level) && K.level >= 0);
+    }
+  }
+  const sim = createSimulation({ world: { size: [8, 4, 8], h: 0.2, ground: 'soil' }, weather: { ambient: 15, hail: 20, hailSize: 30, rain: 0 }, objects: [], noFire: true });
+  run(sim, 3);
+  const R = new HailRenderer({ add() {} }, 800);
+  for (let k = 0; k < 120; k++) R.update(1 / 60, sim.world, sim.weather, [4, 1.7, 4]);
+  assert.ok(R.s.length > 10, `${R.s.length} stones drawn`);
+  for (const s of R.s) assert.ok(s.p.every(Number.isFinite) && s.v.every(Number.isFinite));
+  assert.ok(R.s.some((s) => s.bounces > 0 || s.rest > 0), 'some have struck and bounced');
+});
+
+test('cost: the statistical hail on the hailstorm yard, and the stones drawn round the eye', async () => {
+  const { SCENARIOS, cloneScene } = await import('../src/scenarios.js');
+  const sc = cloneScene(SCENARIOS.hailstorm);
+  const sim = createSimulation(sc);
+  const w = sim.world;
+  let ms = 0, ticks = 0, last = -1;
+  for (let t = 0; t < 12; t += sim.dt) {
+    sim.step(sim.dt);
+    if (w.hailState && w.hailState.ms !== last) {
+      ms += w.hailState.ms;
+      ticks++;
+      last = w.hailState.ms;
+    }
+  }
+  const perTick = ms / Math.max(1, ticks);
+  const R = new HailRenderer({ add() {} }, 1500);
+  sim.weather.hailSize = 8; // (pellets: the most stones)
+  sim.weather.hail = 40;
+  sim.step(sim.dt);
+  for (let k = 0; k < 60; k++) R.update(1 / 60, w, sim.weather, [16, 1.7, 12]);
+  const t0 = performance.now();
+  for (let k = 0; k < 60; k++) R.update(1 / 60, w, sim.weather, [16, 1.7, 12]);
+  const perFrame = (performance.now() - t0) / 60;
+  console.log(`  hail: ${perTick.toFixed(2)} ms a tick (every ${HAIL.tick} s: ${(perTick / HAIL.tick).toFixed(1)} ms a simulated second), ${w.hailState.thrown} stones a tick thrown; ${R.s.length} drawn, ${perFrame.toFixed(2)} ms a frame`);
+  assert.ok(perTick < 40, `${perTick} ms a tick`);
+  assert.ok(perFrame < 8, `${perFrame} ms a frame`);
+});

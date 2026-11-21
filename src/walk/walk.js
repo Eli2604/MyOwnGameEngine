@@ -1107,7 +1107,7 @@ export class Walkthrough {
       const dmg = ({ head: 45, torso: 25, legs: 15 }[hit.zone] ?? 20) * (WEAPONS[hit.weapon ?? 'rifle']?.dmg ?? 1) * (hit.dmgK ?? 1);
       this.hurt(dmg);
       if (hit.zone === 'head' && hit.weapon !== 'fist' && !flying) this.damageMask(0.35, 0.5, 0.4);
-      this.say(hit.weapon === 'knife' ? `Stabbed – ${hit.zone}!` : hit.weapon === 'fist' ? (hit.down ? 'Thrown – you hit the ground' : `Struck – ${hit.zone}!`) : `${hit.ricochet ? 'A ricochet' : 'You are hit'} – ${hit.zone}!${flying ? ' (through the cockpit)' : ''}`, 2);
+      this.say(hit.weapon === 'knife' ? `Stabbed – ${hit.zone}!` : hit.weapon === 'fist' ? (hit.down ? 'Thrown – you hit the ground' : `Struck – ${hit.zone}!`) : `${hit.weapon === 'hail' ? 'Hailstones' : hit.ricochet ? 'A ricochet' : 'You are hit'} – ${hit.zone}!${flying ? ' (through the cockpit)' : ''}`, 2);
       // thrown (ai/melee.js): you go as a body, as the men do (ai/thrown.js): over him or swept back
       if (!flying && hit.down && THROW_FLIGHT[hit.melee] && hit.from && !this.thrownMe && !this.downed) {
         const me = { p: [this.pos.x, this.pos.y, this.pos.z], health: this.health };
