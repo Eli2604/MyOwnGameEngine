@@ -48,7 +48,7 @@ import { hasSet, stepGas, breathHoldCap, breathRate, diveAbility, waterLoad, pac
 import { useSmithy } from '../sim/smithy.js';
 import { flameHold, blowOutFlame, relight } from '../sim/flameWind.js';
 import { tearWebs } from '../sim/webs.js';
-import { gasAt } from '../sim/gas.js';
+import { gasAt, nearCanister, returnCanister } from '../sim/gas.js';
 import { bodySolidAt, bodyFloorAt } from '../sim/walkBodies.js';
 import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, leaveControls, cabStep, trainHint, riderReadout } from './trainRide.js';
 
@@ -416,6 +416,17 @@ export class Walkthrough {
       if (C) return this.say(takeControls(this, C), 5);
       const D = doorNear(w, here);
       if (D) return this.say(throughDoor(this, w, D), 2);
+    }
+    // a gas or smoke canister at your feet: E throws it back the way you look (Shift: a kick, low
+    // along the ground); burning, it is hot in your hand (sim/gas.js returnCanister)
+    const can = !this.seated ? nearCanister(w, [this.pos.x, this.pos.y, this.pos.z], 1.3) : null;
+    if (can) {
+      const kick = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+      const f = [-Math.sin(this.yaw), -Math.cos(this.yaw)];
+      const to = [this.pos.x + f[0] * (kick ? 4 : 16), this.pos.y, this.pos.z + f[1] * (kick ? 4 : 16)];
+      returnCanister(w, can, null, to, kick ? 'kick' : 'throw', [this.pos.x, this.pos.y, this.pos.z]);
+      if (can.burning && !kick) this.hurt?.(2);
+      return this.say(kick ? 'You kick the canister away' : 'You throw the canister back', 2);
     }
     // a chair, a couch: sit down (your pack off first, if you wear one); up again (sim/acts.js seats)
     if (this.seated) {

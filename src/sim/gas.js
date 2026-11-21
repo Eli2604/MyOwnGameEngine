@@ -1,4 +1,5 @@
 import { emitSound } from '../ai/perception.js';
+import { knows as knowsAct } from '../ai/skills.js';
 
 /**
  * Gas in the air: a tear-gas (CS) cloud from a canister, spreading gradually through the air
@@ -46,7 +47,7 @@ export function ensureGas(w) {
 /** A canister thrown (by `by`: a man, or null: you) from `from` with velocity `vel`. */
 export function throwCanister(w, kind, from, vel, by = null, opts = {}) {
   const C = CANISTERS[kind] ?? CANISTERS.gas;
-  w.projectiles.push({ type: kind === 'smoke' ? 'smoke' : 'gas', p: from.slice(), v: vel.slice(), fuse: opts.fuse ?? C.fuse, resting: false, by, color: opts.color ?? [0.85, 0.85, 0.85] });
+  w.projectiles.push({ type: kind === 'smoke' ? 'smoke' : 'gas', p: from.slice(), v: vel.slice(), fuse: opts.fuse ?? C.fuse, resting: false, by, from: from.slice(), color: opts.color ?? [0.85, 0.85, 0.85] });
 }
 
 /**
@@ -215,5 +216,137 @@ export function stepGasExposure(sim, dt) {
       m.stunnedUntil = Math.max(m.stunnedUntil ?? 0, w.time + 1.5);
       m.gassed = true;
     } else if (D < IRRITANT * 0.5) m.gassed = false;
+  }
+}
+
+/* ------------------------------------------------------------------ throwing it back */
+
+/**
+ * A canister thrown back (PLAN1 §2): picked up and lobbed back at whoever threw it (a throw: from
+ * his hand, at ~35°, as far as THROW_BACK.speed carries it), or kicked away along the ground (a
+ * kick: a low hop, a few metres). Its fuse and its burn go on as they were: it puts its gas out
+ * where it lands next. Burning, it is hot: a bare hand is burnt a little (THROW_BACK.burn), and
+ * whoever picks it up is in its cloud while he does.
+ *
+ *   returnCanister(w, g, m, to, how, from)   g (a w.projectiles canister) thrown ('throw') or
+ *                                            kicked ('kick') by m (a man, or null: you, at from)
+ *                                            towards to
+ *   nearCanister(w, p, r)                    the nearest canister on the ground within r of p
+ *   stepThrowBack(sim, dt)                   the elite men's drill: a gas canister landing by an
+ *                                            elite man who knows it (ai/skills.js throwBack) and
+ *                                            is fit to: he runs to it, picks it up and throws it
+ *                                            back at its thrower (m.throwBack)
+ */
+export const THROW_BACK = { reach: 4, pick: 0.45, wind: 0.35, speed: 14, angle: (35 * Math.PI) / 180, kick: 7, burn: 3, maxTimes: 2, run: 4.2 };
+
+export function nearCanister(w, p, r = 1.6) {
+  let best = null, bd = r;
+  for (const g of w.projectiles ?? []) {
+    if (g.type !== 'gas' && g.type !== 'smoke') continue;
+    if (g.burnLeft != null && g.burnLeft <= 0) continue;
+    const d = Math.hypot(g.p[0] - p[0], g.p[2] - p[2]);
+    if (d < bd && Math.abs(g.p[1] - p[1]) < 1.6) (bd = d), (best = g);
+  }
+  return best;
+}
+
+export function returnCanister(w, g, m, to, how = 'throw', from = null) {
+  const T = THROW_BACK;
+  const at = from ?? m?.p ?? g.p;
+  const start = how === 'kick' ? [g.p[0], g.p[1] + 0.2, g.p[2]] : [at[0], at[1] + 1.5, at[2]];
+  const dx = to[0] - start[0], dz = to[2] - start[2];
+  const R = Math.hypot(dx, dz) || 1;
+  let v;
+  if (how === 'kick') v = [(dx / R) * T.kick, 2.2, (dz / R) * T.kick];
+  else {
+    // (the lob that carries it there, from his hand down to its ground: v² = g R² / (2 cos²θ (R tanθ − dy));
+    // no more than an arm throws: short of it, if it is far)
+    const dy = (to[1] ?? start[1] - 1.5) + 0.2 - start[1], c = Math.cos(T.angle);
+    const den = 2 * c * c * (R * Math.tan(T.angle) - dy);
+    const s = Math.min(T.speed, den > 0 ? Math.sqrt((9.81 * R * R) / den) : T.speed);
+    v = [(dx / R) * s * Math.cos(T.angle), s * Math.sin(T.angle), (dz / R) * s * Math.cos(T.angle)];
+  }
+  g.p = start;
+  g.v = v;
+  g.resting = false;
+  g.returned = (g.returned ?? 0) + 1;
+  g.returnedBy = m ?? 'player';
+  g.by = m ?? null;
+  w.events.push({ type: 'canisterReturned', pos: start.slice(), time: w.time, how, name: m?.name ?? 'you', to: to.slice() });
+  emitSound(w, { pos: start, loudness_dB: 60, kind: 'canister', source: m ?? null });
+  return g;
+}
+
+const fitFor = (m, now) => !m.dead && !m.down && !m.crawling && !m.gassed && !(m.stunnedUntil > now) && m.aboard == null && !m.inCar && !m.onRock && !m.rope && !m.boarding && !m.alighting && !m.ejected && !m.limp && !m.thrown;
+
+/** Does he do the drill: an elite man (or one taught it) who knows it (ai/skills.js throwBack)? */
+export function throwsBack(m) {
+  const taught = Array.isArray(m.skills) ? m.skills.includes('throwBack') : m.skills instanceof Set ? m.skills.has('throwBack') : false;
+  return (taught || m.skill === 'elite') && knowsAct(m, 'throwBack');
+}
+
+export function stepThrowBack(sim, dt) {
+  const w = sim.world;
+  const now = w.time;
+  const T = THROW_BACK;
+  // the drill under way
+  for (const m of w.enemies ?? []) {
+    const K = m.throwBack;
+    if (!K) continue;
+    const g = K.g;
+    if (!fitFor(m, now) || !w.projectiles.includes(g) || (g.burnLeft != null && g.burnLeft <= 0)) {
+      if (g) g.claimed = null;
+      m.throwBack = null;
+      continue;
+    }
+    K.t += dt;
+    if (K.phase === 'run') {
+      const dx = g.p[0] - m.p[0], dz = g.p[2] - m.p[2], d = Math.hypot(dx, dz);
+      if (d < 0.55 && g.resting) {
+        K.phase = 'pick';
+        K.t = 0;
+        m.anim = 'throwGrenade';
+        m.yaw = Math.atan2(K.to[0] - m.p[0], K.to[2] - m.p[2]);
+      } else {
+        const s = Math.min(d, T.run * dt);
+        m.p[0] += (dx / (d || 1)) * s;
+        m.p[2] += (dz / (d || 1)) * s;
+        m.yaw = Math.atan2(dx, dz);
+        m.anim = 'run';
+        if (K.t > 4) {
+          g.claimed = null;
+          m.throwBack = null;
+        }
+      }
+    } else if (K.phase === 'pick' && K.t >= T.pick + T.wind) {
+      // a burning one in his bare hand: a little burnt (gloves: not)
+      if (g.burning && !m.kit?.gloves) m.health = Math.max(1, (m.health ?? 100) - T.burn);
+      returnCanister(w, g, m, K.to);
+      g.claimed = null;
+      m.throwBack = null;
+      m.anim = 'idle';
+    }
+  }
+  // a canister down by an elite man who knows the drill: he goes for it
+  for (const g of w.projectiles ?? []) {
+    if (g.type !== 'gas' || g.claimed || (g.returned ?? 0) >= T.maxTimes) continue;
+    if (!(g.resting || Math.hypot(g.v[0], g.v[1], g.v[2]) < 1)) continue;
+    if (g.burnLeft != null && g.burnLeft < 3) continue;
+    const thrower = g.by ?? null;
+    let best = null, bd = T.reach;
+    for (const m of w.enemies ?? []) {
+      if (m.throwBack || m === thrower || !fitFor(m, now) || !throwsBack(m)) continue;
+      // (not one his own side threw: that one is meant for the enemy)
+      if (thrower && thrower.side != null && thrower.side === m.side) continue;
+      const d = Math.hypot(g.p[0] - m.p[0], g.p[2] - m.p[2]);
+      if (d < bd) (bd = d), (best = m);
+    }
+    if (!best) continue;
+    // back where it came from: its thrower, else where it was thrown from, else away from him
+    const pl = sim.ai?.player?.p;
+    const to = thrower?.p ? thrower.p.slice() : !thrower && pl ? [pl[0], pl[1], pl[2]] : g.from ? g.from.slice() : [g.p[0] + (g.p[0] - best.p[0]) * 4, g.p[1], g.p[2] + (g.p[2] - best.p[2]) * 4];
+    g.claimed = best;
+    best.throwBack = { g, to, phase: 'run', t: 0 };
+    w.events.push({ type: 'throwBack', pos: g.p.slice(), time: now, name: best.name ?? 'a man' });
   }
 }

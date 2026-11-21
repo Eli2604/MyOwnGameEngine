@@ -30,6 +30,7 @@ export const DISCIPLINES = {
       peek: { label: 'Peeking from cover', tier: 2, acts: ['peekWall', 'leanLeft', 'leanRight', 'sliceLeft', 'sliceRight'], requires: ['firearms'] },
       flashbang: { label: 'Flash-bangs', tier: 2, acts: ['flashbang', 'throwFlash'], requires: ['grenades'] },
       gasGrenade: { label: 'Tear gas', tier: 2, acts: ['gasGrenade'], requires: ['grenades'] },
+      throwBack: { label: 'A gas canister thrown back (picked up, lobbed at its thrower)', tier: 4, acts: ['throwBack', 'kickCanister'], requires: ['gasGrenade'] },
       medic: { label: 'First aid, carrying the wounded', tier: 2, acts: ['firstAid', 'liftCasualty', 'dragCasualty', 'fireCarry'] },
       stoneThrow: { label: 'Diversion: a thrown stone', tier: 2, acts: ['stoneThrow'] },
       rope: { label: 'Ropes: rappel, fast rope, zipline', tier: 3, acts: ['rappel', 'rappelQuick', 'fastRope', 'zipline'] },

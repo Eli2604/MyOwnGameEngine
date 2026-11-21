@@ -80,7 +80,7 @@ import { radiationGain, FLAME_TEMP } from './air.js';
 import { AirSolver } from './solverBackend.js';
 import { stepFlameWind } from './flameWind.js';
 import { stepWebs } from './webs.js';
-import { throwCanister, stepGasExposure } from './gas.js';
+import { throwCanister, stepGasExposure, stepThrowBack } from './gas.js';
 import { stepPhysiology } from './physiology.js';
 import { farRadiation } from './farRadiation.js';
 
@@ -352,6 +352,7 @@ export class Simulation {
     stepWounds(this, dt); // bleeding, drops of blood
     stepPhysiology(this, dt); // what the wounds do: blood, shock, pain, his limbs, self-aid (sim/physiology.js)
     stepGasExposure(this, dt); // tear gas breathed in: coughing, streaming eyes, out of the fight (sim/gas.js)
+    stepThrowBack(this, dt); // an elite man throwing a canister back (sim/gas.js)
     stepMagic(this.magicHost(), dt); // spells: focus back, gusts spent, fire bolts flying (ai/magic.js)
     if (this.world.climbRocks?.length) stepClimbers(this, dt); // the climbers of a scene (models/climber.js)
     // (gravity zones: the rigid bodies feel them too: sim/gravity.js)
