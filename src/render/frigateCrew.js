@@ -116,7 +116,7 @@ export class CrewDrawing {
       const shirt = k.coat ?? (k.apron ? k.shirt.map((v, i) => v * 0.5 + k.apron[i] * 0.5) : k.stripe ? k.shirt.map((v, i) => v * 0.6 + k.stripe[i] * 0.4) : k.shirt);
       // (each a little his own: the cloth's shade varies as worn and washed)
       const wash = 0.9 + 0.2 * ((seedOf(m.id) * 0.618) % 1);
-      L = { cloth: lin(shirt.map((v) => Math.min(1, v * wash))), legs: k.breeches.slice(), skin: lin(SKIN[k.skin] ?? SKIN.medium), head, extra: (k.kerchief ?? [0.7, 0.1, 0.1]).slice(), flags: (k.barefoot ? FIG_FLAG.bare : 0) | (k.hat === 'tarred' || k.hat === 'cocked' ? FIG_FLAG.brim : 0) };
+      L = { cloth: lin(shirt.map((v) => Math.min(1, v * wash))), legs: k.breeches.slice(), skin: lin(SKIN[k.skin] ?? SKIN.medium), head, extra: (k.kerchief ?? [0.7, 0.1, 0.1]).slice(), flags: (k.barefoot ? FIG_FLAG.bare : 0) | (k.hat === 'tarred' ? FIG_FLAG.brim : k.hat === 'cocked' ? FIG_FLAG.tri : 0) | (k.coat ? FIG_FLAG.coat : 0) };
       this.looks.set(m, L);
     }
     return L;
@@ -182,7 +182,7 @@ export class CrewDrawing {
       for (const m of men) {
         if (dist.get(m) > 140) continue;
         const it = full.has(m) ? this.figs.get(m) : null;
-        for (const p of m.pose?.props ?? []) this.props.add(p, it?.fig, this.group, this.time);
+        for (const p of m.pose?.props ?? []) this.props.add(p, it?.fig, this.group, this.time, m.pose?.yaw ?? m.yaw);
         const ln = m.pose?.line;
         if (ln) this.props.add({ kind: 'line', a: ln.from, b: ln.through }, null, this.group, this.time);
       }
@@ -226,6 +226,8 @@ export class CrewDrawing {
       fig.setPhase(null);
       if (MOVING[clip] && P.speed) fig.setSpeed(P.speed / MOVING[clip]);
     }
+    // (his head bowed or raised: reading the papers in his hands)
+    fig.setLook?.(P.pitch ?? 0);
     g.updateMatrixWorld(true);
     fig.setIKPose(this.ik(P));
     fig.update(dt);
@@ -280,6 +282,71 @@ const MAT = {
   tar: new THREE.MeshStandardMaterial({ color: 0x0c0b0a, roughness: 0.35 }),
   paper: new THREE.MeshStandardMaterial({ color: 0xe9e0c8, roughness: 0.9 }),
 };
+/**
+ * The captain's papers: a few sheets, the top one written over (its lines of ink drawn once, where
+ * there is a canvas: on its upper face), the one under it a little askew.
+ */
+function papersGeometry() {
+  const a = new THREE.BoxGeometry(0.21, 0.004, 0.29);
+  const b = new THREE.BoxGeometry(0.21, 0.004, 0.29).rotateY(0.07).translate(0.006, -0.005, -0.004);
+  const c = new THREE.BoxGeometry(0.2, 0.004, 0.285).rotateY(-0.05).translate(-0.004, -0.009, 0.003);
+  const g = new THREE.BufferGeometry();
+  const parts = [a, b, c];
+  const n = parts.reduce((s, p) => s + p.attributes.position.count, 0);
+  for (const k of ['position', 'normal', 'uv']) {
+    const size = a.attributes[k].itemSize, arr = new Float32Array(n * size);
+    let o = 0;
+    for (const p of parts) (arr.set(p.attributes[k].array, o), (o += p.attributes[k].array.length));
+    g.setAttribute(k, new THREE.BufferAttribute(arr, size));
+  }
+  const idx = [];
+  let base = 0;
+  for (const p of parts) {
+    for (const i of p.index.array) idx.push(i + base);
+    base += p.attributes.position.count;
+  }
+  g.setIndex(idx);
+  // (the top sheet's upper face (box group 2, +y) carries the writing; the rest the plain paper)
+  g.addGroup(0, 12, 0);
+  g.addGroup(12, 6, 1);
+  g.addGroup(18, idx.length - 18, 0);
+  return g;
+}
+/** The writing on the top sheet: a heading, lines of a hand, a list of names with sums against them. */
+function writtenMat() {
+  if (MAT.written) return MAT.written;
+  if (typeof document === 'undefined') return (MAT.written = MAT.paper);
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 176;
+  const x = c.getContext('2d');
+  x.fillStyle = '#e9e0c8';
+  x.fillRect(0, 0, 128, 176);
+  // (turned half round: the box's top face has its v toward him and its u to his left)
+  x.translate(128, 176);
+  x.rotate(Math.PI);
+  x.strokeStyle = 'rgba(40, 28, 18, 0.85)';
+  x.lineCap = 'round';
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const line = (x0, y, len, w) => {
+    x.lineWidth = w;
+    x.beginPath();
+    x.moveTo(x0, y);
+    for (let t = x0; t < x0 + len; t += 3) x.lineTo(t, y + (rnd() - 0.5) * 2.2);
+    x.stroke();
+  };
+  line(34, 16, 60, 2.2); // the heading
+  for (let k = 0; k < 13; k++) {
+    const y = 34 + k * 10;
+    line(12, y, 52 + rnd() * 30, 1.1);
+    if (k > 2) line(102, y, 14, 1.1); // a sum against a name
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return (MAT.written = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }));
+}
 /** The match's glow: a soft round spot (its texture drawn once, where there is a canvas). */
 function glowMat() {
   if (!MAT.glow.map && typeof document !== 'undefined') {
@@ -331,7 +398,7 @@ const POINT = {
   // (boarders' cutlasses: src/ship/tactics.js; a curved blade's straight stand-in, up from the hand)
   cutlass: [new THREE.BoxGeometry(0.035, 0.72, 0.008).translate(0, 0.38, 0), 'iron'],
   // (the shipyard: a captain's papers, a jack plane)
-  papers: [new THREE.BoxGeometry(0.21, 0.012, 0.29), 'paper'],
+  papers: [papersGeometry(), 'paper'],
   plane: [new THREE.BoxGeometry(0.075, 0.08, 0.36).translate(0, 0.04, 0), 'wood'],
 };
 
@@ -363,7 +430,7 @@ class Props {
     for (const [k, P] of Object.entries(this.pool)) for (let i = this.used[k] ?? 0; i < P.length; i++) P[i].visible = false;
   }
   /** One tool: a staff from a to b (its head at a), a thing at a point, or a thing in his hand (on the figure: its hand bone). */
-  add(p, fig, frame, time) {
+  add(p, fig, frame, time, yaw = 0) {
     const K = KIND[p.kind];
     if (K && p.a && p.b) {
       const rod = this.take(p.kind, () => {
@@ -401,11 +468,23 @@ class Props {
     const Pt = POINT[p.kind];
     if (Pt) {
       const m = this.take(p.kind, () => {
-        const q = new THREE.Mesh(Pt[0], MAT[Pt[1]]);
+        const q = new THREE.Mesh(Pt[0], p.kind === 'papers' ? [MAT.paper, writtenMat()] : MAT[Pt[1]]);
         q.castShadow = true;
         return q;
       });
-      if (p.at) m.position.set(p.at[0], p.at[1], p.at[2]);
+      // (tilted to his eyes about his facing: a captain's papers)
+      if (p.tilt != null) m.rotation.set(-p.tilt, yaw, 0, 'YXZ');
+      if (fig && p.hand && p.at && p.kind === 'papers') {
+        // in his hands (on the bones: where the IK put them): between them, or by its edge in his left
+        const B = fig.bones;
+        B.handL.getWorldPosition(_a);
+        if (p.hand === 'both') _a.lerp(B.handR.getWorldPosition(_b), 0.5);
+        frame.worldToLocal(_a);
+        const c = Math.cos(yaw), s = Math.sin(yaw);
+        // (forward a little, past the wrist to the fingers; by one hand, the sheet to his right of it)
+        const side = p.hand === 'both' ? 0 : -0.09;
+        m.position.set(_a.x + s * 0.06 + c * side, _a.y + 0.01, _a.z + c * 0.06 - s * side);
+      } else if (p.at) m.position.set(p.at[0], p.at[1], p.at[2]);
       else if (fig && p.hand) {
         // in his hand (both hands: between them)
         const B = fig.bones;

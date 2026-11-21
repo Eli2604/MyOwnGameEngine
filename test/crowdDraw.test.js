@@ -69,6 +69,32 @@ test('the far people: one instanced human each, in their outfit\'s colours, walk
   assert.ok(Math.abs(Math.atan2(fwd.x, fwd.z) - 1) < 1e-5, 'the officer facing his yaw');
 });
 
+test('the stand-in is shaped as a person, not a block: rounded, a face, hands, the period clothes and hats; one draw', async () => {
+  const { crowdFigureGeometry } = await import('../src/render/crowdFigures.js');
+  const g = crowdFigureGeometry();
+  const tris = g.index.count / 3;
+  assert.ok(tris > 700 && tris < 1300, `${tris} triangles`);
+  const zones = new Set(g.attributes.aZone.array), parts = new Set(g.attributes.aPart.array);
+  for (const z of [0, 1, 2, 3, 5, 6, 7, 8]) assert.ok(zones.has(z), `zone ${z}`);
+  for (const p of [6, 7, 8, 9]) assert.ok(parts.has(p), `part ${p}`);
+  // a townsman of the 1780s (the intro's passengers: operator/rig.js 'gentleman'): his coat, waistcoat,
+  // breeches, white stockings, his tricorne
+  const L = figureLook({ outfit: { id: 'gentleman', cloth: [0.33, 0.23, 0.15], waistcoat: [0.72, 0.62, 0.42], breeches: [0.24, 0.2, 0.16], hat: 'tricorne' }, looks: { skin: 'light', hairColour: '#6e6052' } });
+  assert.equal(L.flags & (FIG_FLAG.tri | FIG_FLAG.coat | FIG_FLAG.stock), FIG_FLAG.tri | FIG_FLAG.coat | FIG_FLAG.stock);
+  assert.ok(L.extra[0] > L.cloth[0] * 2, 'the waistcoat lighter than the coat');
+  assert.ok(L.head[0] < 0.01, 'the felt hat dark');
+  const R = figureLook({ outfit: { id: 'gentleman', cloth: [0.1, 0.1, 0.1], hat: 'round' } });
+  assert.equal(R.flags & (FIG_FLAG.tri | FIG_FLAG.brim), FIG_FLAG.brim);
+  const V = figureLook({ outfit: { id: 'period', cloth: [0.8, 0.8, 0.7], dress: [0.4, 0.2, 0.2], shawl: [0.5, 0.5, 0.3] } });
+  assert.ok(V.flags & FIG_FLAG.coat, 'a long skirt');
+  const C = new CrowdFigures(4);
+  C.begin();
+  C.add(0, 0, 0, 0, L, { speed: 1.2 });
+  C.end(0);
+  assert.equal(C.walk.array[3] & FIG_FLAG.tri, FIG_FLAG.tri);
+  assert.ok(Math.abs(C.extra.array[0] - L.extra[0]) < 1e-6);
+});
+
 test('the far figure matches the full one: the same colours (as sRGB) and height', () => {
   const L = figureLook({ outfit: { id: 'civilian', cloth: [0.5, 0.5, 0.5] } });
   assert.ok(Math.abs(L.cloth[0] - 0.214) < 0.01, 'the cloth taken as sRGB (as the operator shader does)');

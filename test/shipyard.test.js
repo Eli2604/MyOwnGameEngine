@@ -197,6 +197,19 @@ test('an undamaged ship at the quay triggers nothing: the yard at its own work, 
   assert.ok(cap && !cap.on, 'her captain ashore');
   assert.ok(Math.hypot(cap.p[0] - Y.Lo.captain.at[0], cap.p[2] - Y.Lo.captain.at[2]) < 0.1, 'at the foot of the brow');
   assert.ok(cap.pose.props.some((q) => q.kind === 'papers'), 'his papers in his hand');
+  // in both hands, before him at his chest, tilted to his eyes, his head bowed over them
+  const pp = cap.pose.props.find((q) => q.kind === 'papers');
+  assert.equal(pp.hand, 'both');
+  assert.ok(pp.tilt > 0.5 && cap.pose.pitch < 0, 'reading them');
+  const { L, R } = cap.pose.hands;
+  assert.ok(L && R && Math.hypot(L[0] - R[0], L[2] - R[2]) > 0.18 && Math.hypot(L[0] - R[0], L[2] - R[2]) < 0.26, 'a hand at each side of the sheet');
+  assert.ok(Math.abs(L[1] - pp.at[1]) < 0.05 && Math.abs(pp.at[1] - cap.p[1] - 1.14) < 0.05, 'at his chest');
+  // speaking (the intro's dialogue: m.speaking): the papers in his left hand, the right out
+  cap.speaking = true;
+  run(5);
+  assert.equal(cap.pose.props.find((q) => q.kind === 'papers')?.hand, 'L');
+  assert.ok(cap.pose.hands.R, 'his right hand out as he speaks');
+  cap.speaking = false;
   // the yard's own work: adze, caulking, the pit saw (two men, one over the other), the plane, the pitch
   const work = Y.men.filter((m) => m.role === 'shipwright').map((m) => m.pose.props?.[0]?.kind ?? m.pose.kind);
   for (const k of ['adze', 'iron', 'saw', 'plane', 'tarBrush']) assert.ok(work.includes(k) || Y.men.some((m) => m.pose.kind === 'walk'), `${k}: ${work}`);

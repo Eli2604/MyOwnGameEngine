@@ -1599,5 +1599,23 @@ if (scene.intro && !['edit', 'rig', 'camp', 'terrain', 'story'].includes(qs.get(
 }
 requestAnimationFrame(frame);
 
+/**
+ * Whether the full figures are drawn yet (for a still or a check: until they are, the people are the
+ * low-poly stand-ins, render/crowdFigures.js): the soldiers' and townsfolk's (render/enemies.js:
+ * loading, op) and each crew's or yard's (render/frigateCrew.js CrewDrawing: loading, A). ready:
+ * nothing still loading. A slow machine takes long (their sculpt is in workers, but their results
+ * wait for the page's main thread): wait on this rather than on a fixed time.
+ */
+function figuresStatus() {
+  const E = view.enemies;
+  const crews = [];
+  view.scene.traverse((o) => {
+    const c = o.userData?.crew;
+    if (c && 'A' in c) crews.push({ name: o.name, loading: !!c.loading && !c.A, ready: !!c.A, lo: !!c.A?.lo });
+  });
+  const people = { loading: !!E.opLoading && !E.op, ready: !!E.op, lo: !!E.op?.lo };
+  return { ready: !people.loading && crews.every((c) => !c.loading), people, crews };
+}
+
 // handy for debugging from the console
-window.fire = { get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro };
+window.fire = { figures: figuresStatus, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro };

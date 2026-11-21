@@ -249,9 +249,12 @@ scenes still too slow to play smoothly:
 - While the figures load (render/enemies.js: the low-poly stand-ins, render/crowdFigures.js), a man
   thrown by a throw flies upright (one thrown out of a car is posed from his ragdoll's bones,
   `posePlain`; a seated or climbing man sits or climbs: only the hip-thrown are left).
-- `opLoading` (render/enemies.js `useOperator`) is never reset: if the figures' assets fail to
-  load they are never tried again, and a city's people stay the low-poly stand-ins
-  ([PLAN3 phase AN](plans/PLAN3.md#phase-an--crowd-figures-and-shader-compiles)).
+- The full figures take minutes to come in headless on the loaded workstation (their sculpt's
+  results wait for the page's main thread; [people-and-ai.md](engine/people-and-ai.md#while-the-figures-load-the-stand-ins-rendercrowdfiguresjs)):
+  a still taken on a fixed time shows the stand-ins. Wait on `window.fire.figures().ready` (the
+  capture helper's `FIGS=<s>`). (`opLoading` is reset 5 s after a failed load, and tried again.)
+- The stand-ins (render/crowdFigures.js) have no arms that hold anything: a captain's papers float
+  at the pose's point beside his stand-in until his full figure is drawn.
 
 ## In progress
 

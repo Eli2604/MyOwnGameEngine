@@ -974,3 +974,39 @@ node test, test/voyages.test.js *dressed for the age*, checks the outfits and th
 is given); the clothes are a few rigid pieces over the body, not cloth; the seaman's body is
 sculpted from the soldier's held-rifle pose (his hands keep the gloves' shape, drawn as skin; his
 boots stay under the bare feet or shoes); no pirate dress (pirates wear the navy's outfit).
+
+### While the figures load: the stand-ins (render/crowdFigures.js)
+
+The full figures are sculpted in workers when the first people come near (render/enemies.js
+`useOperator`: `opLoading`, then `loadOperatorAssets`, the figures' shaders compiled ahead in
+`warmUp`, then `op`; a crew's or the yard's people: render/frigateCrew.js `CrewDrawing.assets`,
+`loadSailorAssets`). A failed load is said in the console and tried again 5 s later. Until they
+are in, and beyond their distance, people are the **instanced stand-in**, one draw for all of them
+(~1000 triangles each): a turned torso with rounded shoulders, hips, a head with its jaw, nose, ears
+and dark eyes, mitten hands with a thumb, shoes; in the outfit's colours (`figureLook`): the
+coat or shirt, the breeches or trousers, the calves (trousers, white stockings, or bare), the
+waistcoat showing in front of an open coat (or the seaman's kerchief), his hair or his hat. Pieces
+folded away in its vertex shader unless the look has them (`FIG_FLAG`): a round hat's crown and
+brim (`brim`), a cocked hat or tricorne (`tri`), a coat's skirts to the knee (`coat`; a woman's
+long skirt too), the riot shield, the hood. The 1780s' outfits (`gentleman`, `period`, `sailor`)
+map onto them: the intro's passengers in coat, waistcoat, breeches, stockings and tricorne or
+round hat; the yard's captain (`CrewDrawing.lookOf`) in his blue coat with its skirts and his
+cocked hat.
+
+`window.fire.figures()` says whether they are in: `{ ready, people: { loading, ready, lo }, crews:
+[{ name, loading, ready, lo }] }`. A still or a check waits on it (the capture helper's `FIGS=<s>`)
+rather than on a fixed time.
+
+**Why they took minutes headless.** Not the tab's visibility (`document.visibilityState` is
+'visible' in a tab opened through the DevTools protocol; bringing it to the front and emulating
+focus changed nothing), nor the workers (the nine parts sculpt in ~10 s in a bare page) nor a
+fetch: their results wait in the page's main thread's queue, and on a starved machine (the
+workstation at ~95 % CPU with <1 GB of memory free, the GPU Chrome's processes paged down to tens
+of MB) that thread did not run them for 100+ s. On a free machine they are in within seconds.
+
+**The captain's papers** (src/ship/shipyard.js `papers`, `reading`): at the brow's foot or by a
+repair he holds them up before his chest in both hands at their sides, tilted to his eyes, his
+head bowed over them (the pose's `pitch`: `setLook`); speaking (`m.speaking`, set by the intro's
+dialogue) in his left hand by its edge, the right out; walking, in his left hand; seated in the
+launch, on his lap. Drawn (render/frigateCrew.js Props) on his hands' bones when his full figure
+is, a few sheets, the top one written over; at the pose's point beside the stand-in otherwise.
