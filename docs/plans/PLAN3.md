@@ -1175,7 +1175,7 @@ day with better weather. And then the game starts."*
 
 ## Phase BN — the castle's court and its approach
 
-**Status: Done (node); seen in the browser in stills (castleCourt-shots).** The request: *"The castle
+**Status: Done (node); not yet seen in the browser (the machine at 100% CPU: the captures never got the browser; an early run loaded another worktree's server on a shared port).** The request: *"The castle
 needs to have a pond at it's center courtyard, with an old oak (like the tomasz niedzwiedz) near it,
 and water spraying into the pond from a sculpted wall."* and *"The castle has a wooden bridge that
 can be lowered or raised, and towards the bridge a pathway exists which has at both sides japanese
@@ -1201,7 +1201,7 @@ cherry trees."*
 - test/castleCourt.test.js (eight tests); test/fantasy.test.js's castle test (the gate north, the
   bridge's doors).
 - Described in [The castle: its court and its approach](../engine/world-and-places.md#the-castle-its-court-and-its-approach-the-fantasy-world).
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the castle's own walls are still the
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): look at it in the browser (the court, the jets, the bridge up and down, the avenue) and tune; the castle's own walls are still the
   smooth voxel surface (not modelled masonry as the court is); the guards do not walk to the windlass
   (one near enough is taken to); no portcullis link (the bridge and the portcullis are worked apart).
 

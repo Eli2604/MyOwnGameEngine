@@ -1,4 +1,4 @@
-// The castle's court and approach (PLAN3 AH): the pond and its fountain wall (models/castleCourt.js,
+// The castle's court and approach (PLAN3 BN): the pond and its fountain wall (models/castleCourt.js,
 // sim/castleCourt.js), the drawbridge over the ditch, the ancient oak and the cherry avenue
 // (models/tree.js ancientOak, models/treeKinds.js sakura, sim/foliage.js held bloom).
 import { test } from 'node:test';

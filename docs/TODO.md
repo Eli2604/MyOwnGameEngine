@@ -88,7 +88,7 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 ## Known shortfalls
 
 - The castle's court and approach ([PLAN3 phase BN](plans/PLAN3.md#phase-bn--the-castles-court-and-its-approach)):
-  the castle's walls, towers and keep are still drawn as the smooth voxel surface, not modelled
+  not yet seen in the browser (every drawn piece, render/castleCourt.js, is built and stepped only in node). The castle's walls, towers and keep are still drawn as the smooth voxel surface, not modelled
   masonry like the court's pond, fountain wall and ditch. On an alarm the guard who raises the
   drawbridge is not seen walking to the windlass (a fit guard within 45 m is enough). The pond's level
   is kept by moving its top layer's mass (the surface drawn at the voxels' tops): a bucket or a fire
