@@ -127,3 +127,34 @@ test('her way off her at a crawl: from 1.2 m/s on a calm sea, sails furled, unde
     HULL_DYN.creep = c;
   }
 });
+
+test('wearing in a beam sea (9 m/s, its sea): she pays off by her rudder and headsails alone, no boats towing her round; never hanging 40 s in the wind (her pitching damped on the level, src/ship/hullDynamics.js)', async () => {
+  const { waveSpectrum } = await import('../src/sim/buoyancy.js');
+  const spec = waveSpectrum({ windSpeed: 9, windDir: 180 });
+  let wears = 0, hang = 0, towed = 0, worst = 0;
+  for (const seed of [1, 2]) {
+    const s = new Frigate({ heading: 0, sails: 'furled' });
+    const env = { wind: { speed: 9, dir: 180 }, waves: spec, floor: () => -40, near: false, t: 0 };
+    const P = new Pilot(s, { route: [[0, -90], [-40.5, 81], [-80, -90], [-120, 81]], anchorAt: null, phase: 'makeSail' });
+    const DT = 1 / 15;
+    let t0 = null;
+    for (let k = 0; k < 15 * 900; k++) {
+      env.t = k * DT + seed * 37;
+      s.step(DT, env);
+      P.step(DT);
+      if (P.wearing) {
+        if (s.tow) towed++;
+        hang = Math.max(hang, P.wear.t - P.wear.at);
+        t0 ??= k * DT;
+      } else if (t0 != null) {
+        wears++;
+        worst = Math.max(worst, k * DT - t0);
+        t0 = null;
+      }
+    }
+  }
+  assert.ok(wears >= 5, `${wears} wears`);
+  assert.equal(towed, 0, 'no boats towing her round');
+  assert.ok(hang < 40, `hung ${hang.toFixed(0)} s at most without paying off`);
+  assert.ok(worst < 110, `the longest wear ${worst.toFixed(0)} s`);
+});

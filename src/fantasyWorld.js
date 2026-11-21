@@ -120,6 +120,8 @@ function islandPlace() {
       { type: 'tree', params: { species: 'oak', height: 6, crownRadius: 2.4 }, x: 40, z: 14, y: 'auto' },
       // over the beach on its south shore, a camp site (the voyages' crews camp here: models/voyage.js)
       { type: 'campSite', params: { id: 'gullBeach' }, x: ISLE_CAMP[0], z: ISLE_CAMP[1], y: 'auto' },
+      // and a restaurant up from the beach, its door to the sea (the voyages' crews eat here by day: src/voyage/ashore.js)
+      { type: 'tavern', params: { name: ISLE_INN, width: 5.5, depth: 4.4, tables: 3, locals: 2, wallColor: '#9a7a52' }, x: ISLE_INN_AT[0], z: ISLE_INN_AT[1], y: 'auto' },
       // a volcano on the main hill: asleep until the dragon crawls over it
       { type: 'volcano', params: { radius: 4.5, height: 5.5 }, x: 48.5, z: 19.4, y: 'auto' },
       { type: 'tree', params: { species: 'pine', height: 6.5, crownRadius: 1.8, seed: 3 }, x: 56.1, z: 14, y: 'auto' },
@@ -623,13 +625,13 @@ function frigatePlace() {
       at(P, DOCKS.x0 + 38.5, DOCKS.z1 - 1.4, { type: 'villageProp', params: { kind: 'crate', count: 5, seed: 23 }, rotation: -15 }),
       at(P, DOCKS.x0 + 8.6, DOCKS.z1 - 3.2, { type: 'villageProp', params: { kind: 'crate', count: 4, seed: 24 }, rotation: 20 }),
       at(P, DOCKS.x0 + 41.6, DOCKS.z1 - 3.6, { type: 'villageProp', params: { kind: 'sacks', count: 5, seed: 25 } }),
-      { type: 'frigate', params: { sails: 'furled', boatTo: 'village', boatLabel: 'Down the side into the boat: ashore to the village' }, x: fx, z: fz, y: seaO },
+      { type: 'frigate', params: { sails: 'furled', boatTo: 'village', boatLabel: 'Down the side into the boat: ashore to the village', land: 'dragonIsle', landX: P.origin[0], landZ: P.origin[2] }, x: fx, z: fz, y: seaO },
       // a British frigate cruising in from the open sea to the west (no voxels: a ship at sea); some
       // twenty minutes on, her lookout and the Spaniard's sight each other and they fight
       // (src/ship/battle.js: the Spaniard at anchor, her guns only)
-      { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 5, seed: 2 }, x: local(P, -6800, 300)[0], z: local(P, -6800, 300)[1], y: seaO },
-      // her boat alongside at the foot of the entry steps
-      { type: 'rowBoat', params: { hullColor: '#2b2b2b', stripeColor: '#d9a040', insideColor: '#b89870', length: 4.6, moored: true, mooring: 1.0, seed: 4 }, x: fx - 1.6, z: fz - 6.95, y: seaO, rotation: 0 },
+      { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 5, seed: 2, land: 'dragonIsle', landX: P.origin[0], landZ: P.origin[2] }, x: local(P, -6800, 300)[0], z: local(P, -6800, 300)[1], y: seaO },
+      // (her boat: on her booms while she lies alongside the quay, render/frigateHull.js; the 2.4 m
+      // between her side and the quay's face is no place for it, and the brow serves her entry port)
       // the road's end at the yard's gate: back up the causeway to the village (after her: the first way
       // to the village in the place's list is her entry port's boat)
       sign(P, [DOCKS.x0 + 50.2, DOCKS.z1 - 4.4], 'village', 'Road: up the causeway to the harbour village', [-1.6, -1.2], 180),
@@ -653,6 +655,9 @@ function frigatePlace() {
  */
 export const TAVERN_AT = [82.1, 64.6];
 export const ISLE_CAMP = [36.5, 49.5];
+/** The island's restaurant over its beach (a second house for the voyages' crews: the village's tavern the first). */
+export const ISLE_INN = 'The Gull’s Rest';
+export const ISLE_INN_AT = [41.5, 43.5];
 export const POINT_CAMP = [76.5, 136.5];
 const N = Math.PI / 2;
 /** Each harbour's berths (a boat to each: alongside the stage, run up on the beaches side by side). */
@@ -660,9 +665,9 @@ export const HARBOURS = {
   village: { name: 'Harbour village', place: 'village', kind: 'stage', p: [84.0, 72.0], yaw: -N, moor: [85.3, null, 74.2], land: [85.7, null, 71.6], tavern: 'The Anchor' },
   villageBeach: { name: 'Harbour village beach', place: 'village', kind: 'beach', p: [79.0, 72.2], yaw: N, moor: [79.0, null, 68.6], land: [78.6, null, 67.6], tavern: 'The Anchor' },
   villageBeach2: { name: 'Harbour village beach', place: 'village', kind: 'beach', p: [75.5, 71.8], yaw: N, moor: [75.5, null, 68.3], land: [75.5, null, 67.2], tavern: 'The Anchor' },
-  island: { name: 'Island beach', place: 'island', kind: 'beach', p: [34.0, 56.6], yaw: N, moor: [34.0, null, 53.0], land: [34.6, null, 51.6], camp: 'gullBeach' },
-  islandWest: { name: 'Island beach', place: 'island', kind: 'beach', p: [29.5, 56.8], yaw: N, moor: [29.5, null, 53.2], land: [29.6, null, 51.8], camp: 'gullBeach' },
-  islandEast: { name: 'Island beach', place: 'island', kind: 'beach', p: [38.5, 56.6], yaw: N, moor: [38.5, null, 53.0], land: [38.4, null, 51.6], camp: 'gullBeach' },
+  island: { name: 'Island beach', place: 'island', kind: 'beach', p: [34.0, 56.6], yaw: N, moor: [34.0, null, 53.0], land: [34.6, null, 51.6], camp: 'gullBeach', tavern: ISLE_INN },
+  islandWest: { name: 'Island beach', place: 'island', kind: 'beach', p: [29.5, 56.8], yaw: N, moor: [29.5, null, 53.2], land: [29.6, null, 51.8], camp: 'gullBeach', tavern: ISLE_INN },
+  islandEast: { name: 'Island beach', place: 'island', kind: 'beach', p: [38.5, 56.6], yaw: N, moor: [38.5, null, 53.0], land: [38.4, null, 51.6], camp: 'gullBeach', tavern: ISLE_INN },
   point: { name: 'Colossus point', place: 'colossus', kind: 'beach', p: [63.2, 134.6], yaw: 0, moor: [67.5, null, 134.6], land: [71.2, null, 134.6], camp: 'point' },
   pointNorth: { name: 'Colossus point', place: 'colossus', kind: 'beach', p: [63.2, 138.6], yaw: 0, moor: [67.5, null, 138.6], land: [70.8, null, 138.2], camp: 'point' },
 };
@@ -690,7 +695,8 @@ export const SHIP_ROUTES = [
     nation: 'britain',
     route: {
       name: 'The British cruise',
-      stops: [{ name: 'West mark', p: [-1200, 300] }, { name: 'North mark', p: [0, -700] }, { name: 'East mark', p: [1500, 0] }, { name: 'South mark', p: [0, 900] }],
+      // (off Colossus point she anchors and sends her boat ashore, its party camping on the point's beach: src/voyage/ships.js)
+      stops: [{ name: 'West mark', p: [-1200, 300] }, { name: 'North mark', p: [0, -700] }, { name: 'East mark', p: [1500, 0] }, { name: 'South mark', p: [0, 900] }, { name: 'off Colossus point', p: [-30, 150], landing: { ...HARBOURS.point, stay: 240, ashore: 'camp' }, party: 4 }],
       keepOff: [{ c: [-700, -500], r: 330 }, { c: [900, 700], r: 260 }, { c: [-400, 900], r: 160 }, { c: [1300, -400], r: 300 }, { c: FRIGATE_AT.slice(), r: 60 }],
     },
   },

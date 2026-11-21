@@ -902,8 +902,18 @@ test/frigateWorld.test.js. Described in
   men; the sails move only while they haul); `=` in the ship's orders panel starts his turn (again:
   home); a new course under way (`goTo`, `steerFor`). test/frigatePilot.test.js,
   test/frigateWorld.test.js.
+- **Wearing in a beam sea** without her boats towing her round (src/ship/hullDynamics.js: her
+  pitching damped about the world's level athwartships axis and her angles stepped by the Euler
+  kinematics; she had hung in the wind up to ~80 s, now under ~20 s). test/frigatePilot.test.js.
 - What's left: with the crew the turn is slower to start (the capstan, the sails made by the men:
   under sail ~5 minutes after the order, against 1 with the controls driven directly).
+- **The frigate under way, done since**: her bed off her place's grid is the world of places' land
+  (`landBed`, `landRock`: she touches and strikes another place's coast); a fire aboard burns and
+  cools on her stashed voxels (`stepStashFire`, a heater over it in the world she is in); a shot's
+  broken voxels are thrown as debris; rifles, tank rounds and bursts find her hull
+  (`shipShot`, `shipRay`/`shipRound`, `shipBlast`). test/frigateUnderWay.test.js. Left: the
+  fire aboard is not drawn on her hull under way (its smoke and heat are); the far hull drawing (see
+  [docs/TODO.md](../TODO.md#known-shortfalls)).
 
 ## Phase BD — the railway: trains between the Port city and Eastgate
 
@@ -1084,6 +1094,14 @@ on the island's south beach and the colossus's point). test/voyages.test.js. Des
   voxels of a scene of its own), pulled tight, kept off what is in the way (the frigate at anchor).
   The boat (rowing, motor, sailing, canoe) is a real float on stage: its helmsman steers for each
   mark, backs off a beach, is made fast and held by its lines at the next stop.
+- **Done since** (test/voyages.test.js): the boats have voxels of their own on stage (they burn,
+  round shot and blasts break them; what was lost kept off stage); a second house, the island's
+  restaurant (The Gull's Rest); the crew climb out and in with clips (`mantle`, `vaultStep`,
+  `dropDown`); mugs and plates in their hands (render/enemies.js `drawHandProps`); their talk ashore
+  a conversation of the dialogue system, heard in the dialogue box standing by; sailing dinghies off
+  stage go by the wind (`offStageSpeed`); a boat whose berth is taken lies off; the British frigate
+  anchors off Colossus point and sends her boat ashore with a party (src/voyage/ships.js
+  `anchorStop`).
 - **Crews ashore**: landing (a step up onto the stage, over the bow into the shallows); camp (the
   tent, wood gathered, the fire lit in the pit as real fire, the bedrolls, the meal, sleep at night;
   doused until nothing in the pit burns before they leave) or the tavern (the bar and its keeper,
@@ -1136,11 +1154,19 @@ with his papers.
   repair in a bare sea; an undamaged ship; the launch and a director's order; in the Fantasy world).
   Described in [The world: the docks](../engine/world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world)
   and [Vehicles: the shipyard](../engine/vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs).
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the yard at work and a repair not seen
-  in the browser (the quay was, once); the yard's men
-  walk straight lines through one another; her voxels' shot holes are not filled; the talk is not
-  on the screen; the brow's voxels stay when she sails; only frigates; the docks are not drawn from
-  the village (another place).
+- **Done since** (test/shipyard.test.js): the men give way to each other and to you (`giveWay`); a
+  repair puts her shot-away voxels back as built (`F.pattern`, `refillHoles`); the captain's talk
+  with the master in the dialogue box when you stand by (src/ship/yardTalk.js); the brow's voxels
+  taken up when she sails and put back at the berth (`rigBrow`); her own boat out of the gap (on her
+  booms alongside); an order brings a ship in to the quay by herself (`yard.bringIn`, `toQuay`:
+  sailed to the anchorage, anchored, warped in); the hull on the stocks gets on (planked, launched,
+  a new keel framed: `stepBuild`, its voxels and drawing with it).
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the yard at work, a repair and the hull
+  on the stocks getting on not seen in the browser (the quay was, once); the men are not the voxel
+  walkers (they give way, no A* over the voxels; not hurt by fire or shot); a part of her hull's
+  drawing gone with its voxels is not drawn again when they are put back; you cannot answer in the
+  talk; one ship in hand at a time; only frigates; the docks are not drawn from the village
+  (another place).
 
 ## Phase BM — the intro movie
 

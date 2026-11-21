@@ -205,6 +205,13 @@ function strike(sim, ctx, g, hit, d) {
   if (hit.kind === 'car') carHit(ctx, hit.car, hit.k, VEHICLE_WEAPONS.shell * (g.kind === 'apfsds' ? 3 : 1.5), p, d, { he: g.kind === 'he', big: true, ap: g.kind === 'apfsds', by });
   else if (hit.kind === 'man') hurtMan(ctx, hit.man, hit.zone, g.kind === 'he' ? 'fragment' : 'mg', p, d, 150);
   else if (hit.kind === 'player') (w.playerHits ??= []).push({ zone: hit.zone, time: w.time ?? 0, from: g.shot.from.slice(), weapon: 'fragment' });
+  // a frigate's hull under way (src/ship/frigateWorld.js shipRound): the rod through her, the shell bursting at her side
+  if (hit.kind === 'ship') {
+    const r = sim.shipRound ? sim.shipRound(g, hit, d) : { through: false };
+    impactRec(w, { p, n: [-d[0], -d[1], -d[2]], kind: g.kind === 'he' ? 'he' : 'apfsds', mat: MAT.oak ?? 0, id: g.id });
+    if (r.through && len(g.v) > 150) return true;
+    return land(sim, g, p, d, hit);
+  }
   const n = hit.wall?.n ?? [-d[0], -d[1], -d[2]];
   if (g.kind === 'he') {
     detonate(sim, ctx, g, p, d, n, i, ground);

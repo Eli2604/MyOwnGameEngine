@@ -3,6 +3,8 @@ import { placeRowBoat, BOAT_PRESETS } from '../models/rowBoat.js';
 import { boardSeat, leaveSeat, makeFast, castOff, row, stopMotor, startMotor, underPower } from '../sim/boats.js';
 import { initFloat, floatOwns } from '../sim/buoyancy.js';
 import { MATERIALS } from '../sim/materials.js';
+import { placeObject } from '../models/voxelizer.js';
+import { alive, copiesOf } from '../sim/movingBody.js';
 import { clockHours } from '../ai/patrol.js';
 import { LANDS } from '../models/fantasyIsland.js';
 import { seamanOutfit } from './dress.js';
@@ -57,6 +59,11 @@ export const VOYAGE = {
   board: 8,
   /** Hardly moving this long under way (s): it backs off a few strokes. */
   stuck: 8,
+  /** Lying off a stop whose berth another boat has (m short of it). */
+  waitOff: 22,
+  /** Its boat's voxels on stage (off: a float with none, holed by its hull's shape); their owner numbers, down from here, one a voyage. */
+  voxels: true,
+  owner: 32000,
 };
 
 let WATER = null;
@@ -67,6 +74,8 @@ const waterMats = () => (WATER ??= new Set(MATERIALS.map((m, i) => (m.fluidity >
 export function makeVoyageService(specs = [], { depthAt = null, level = 0, ships = [] } = {}) {
   const svc = { voyages: [], ships: ships.map((r) => ({ ...r })), t: 0, place: null, origin: [0, 0, 0], box: null, depthAt, level, stats: { steps: 0, ms: 0, max: 0, last: 0 }, seq: 0 };
   specs.forEach((s, k) => svc.voyages.push(makeVoyage(svc, s, k)));
+  // (a voyage made while it runs: a frigate's boat ashore from her anchorage, src/voyage/ships.js)
+  svc.addVoyage = (spec) => addVoyage(svc, spec);
   return svc;
 }
 
@@ -112,6 +121,25 @@ function makeVoyage(svc, s, k) {
     legs: 0,
     planned: false,
   };
+  return V;
+}
+
+/**
+ * A voyage added while the service runs (a frigate's boat sent ashore: src/voyage/ships.js):
+ * planned, and put in the place that runs if it is there. Its `party` (spec.party): { done } set
+ * when it is back at its first stop (her side) and taken off the water: the voyage is over.
+ */
+export function addVoyage(svc, spec) {
+  const V = makeVoyage(svc, spec, svc.voyages.length + (svc.seq = (svc.seq ?? 0) + 1) * 7);
+  V.id = spec.id ?? `party${svc.seq}`;
+  V.party = spec.party ?? null;
+  V.route.loop = true;
+  svc.voyages.push(V);
+  if (svc.sim) {
+    plan(svc, V, svc.sim);
+    sync(svc.sim, svc, V);
+  }
+  note(svc, V, 'sent', { to: V.route.stops[1]?.name });
   return V;
 }
 
@@ -222,7 +250,12 @@ function sync(sim, svc, V) {
   if (ashore && stopHere(svc, at)) placeAshore(sim, svc, V);
 }
 
-/** The boat on this world's water (a float of models/rowBoat.js, its voxels none: it is the voyage's). */
+/**
+ * The boat on this world's water: a float of models/rowBoat.js with its voxels (its planking:
+ * they burn, round shot and blasts break them and the sea comes in through the holes,
+ * sim/buoyancy.js), voxelised there under an owner number of the voyage's own (VOYAGE.owner − k);
+ * what it lost before (V.lost: its voxels burnt or shot away, in its own frame) lost again.
+ */
 function putFloat(sim, svc, V) {
   const w = sim.world;
   const at = V.route.stops[V.stop];
@@ -231,15 +264,36 @@ function putFloat(sim, svc, V) {
   const yaw = underway ? V.heading : at.yaw;
   const lp = toLocal(svc, p);
   const level = w.sea?.level ?? svc.level - svc.origin[1];
-  const built = placeRowBoat({ ...V.boat, label: V.boat.label ?? V.name, moored: false }, [0, 0, 0], w.h, 0).floats[0];
-  const f = { ...built, at: [lp[0], level, lp[1]], yaw, owner: -1, voxels: [], own: [], physics: 'legacy', voyage: V.id, label: V.boat.label ?? V.name };
+  const params = { ...V.boat, label: V.boat.label ?? V.name, moored: false };
+  let f = null;
+  V.owner ??= VOYAGE.owner - svc.voyages.indexOf(V);
+  const inGrid = lp[0] > 3 && lp[1] > 3 && lp[0] < w.size[0] - 3 && lp[1] < w.size[2] - 3 && w.mat;
+  if (inGrid && VOYAGE.voxels) {
+    const n0 = (w.floats ??= []).length;
+    placeObject(w, { type: 'rowBoat', params, x: lp[0], y: level - w.h, z: lp[1], rotation: (yaw * 180) / Math.PI }, V.owner);
+    f = w.floats[n0] ?? null;
+    if (f) w.floats.splice(n0);
+    if (f) Object.assign(f, { physics: 'legacy', voyage: V.id, label: params.label });
+  }
+  if (!f) {
+    const built = placeRowBoat(params, [0, 0, 0], w.h, 0).floats[0];
+    f = { ...built, at: [lp[0], level, lp[1]], yaw, owner: -1, voxels: [], own: [], physics: 'legacy', voyage: V.id, label: params.label };
+  }
   (w.floats ??= []).push(f);
   w.floatsVersion = (w.floatsVersion ?? 0) + 1;
   initFloat(sim, f);
   if (!f.water) {
     // (no water under it in this world: it is not put there)
+    clearBoatVoxels(w, f);
     w.floats.splice(w.floats.indexOf(f), 1);
     return;
+  }
+  // (what it lost before, lost again)
+  if (f.mb && V.lost?.length) {
+    for (const k of V.lost) {
+      for (const i of copiesOf(f.mb, k)) if (w.owner[i] === f.mb.owner) w.clearVoxel(i);
+      f.mb.s.mat[k] = 0;
+    }
   }
   const b = f.body;
   if (underway) {
@@ -251,9 +305,35 @@ function putFloat(sim, svc, V) {
   V.fw = w;
   V.stuck = null;
 }
+/** A boat's voxels out of the grid (it leaves the place): those its owner number has round it. */
+function clearBoatVoxels(w, f) {
+  const own = f.mb?.owner ?? (f.owner >= 0 ? f.owner : null);
+  if (own == null || !w.mat || !f.body) return 0;
+  const h = w.h, r = (f.spec?.hull?.length ?? 5) / 2 + 1.5;
+  const b = f.body;
+  let n = 0;
+  const x0 = Math.max(0, Math.floor((b.X - r) / h)), x1 = Math.min(w.nx - 1, Math.ceil((b.X + r) / h));
+  const z0 = Math.max(0, Math.floor((b.Z - r) / h)), z1 = Math.min(w.nz - 1, Math.ceil((b.Z + r) / h));
+  const y0 = Math.max(0, Math.floor((b.Y - 3) / h)), y1 = Math.min(w.ny - 1, Math.ceil((b.Y + 3) / h));
+  for (let x = x0; x <= x1; x++)
+    for (let z = z0; z <= z1; z++)
+      for (let y = y0; y <= y1; y++) {
+        const i = w.idx(x, y, z);
+        if (w.mat[i] && w.owner[i] === own) (w.clearVoxel(i), n++);
+      }
+  return n;
+}
+
 function dropFloat(V) {
   const f = V.f, w = V.fw;
   if (f && w?.floats) {
+    // (what of it was lost here: kept, lost again wherever it is put on the water next)
+    if (f.mb) {
+      const lost = [];
+      for (let k = 0; k < f.mb.n; k++) if (!alive(f.mb, k)) lost.push(k);
+      V.lost = lost;
+    }
+    clearBoatVoxels(w, f);
     for (const c of V.crew) if (c.e && f.seats?.some((s) => s.who === c.e)) leaveSeat(f, c.e);
     const i = w.floats.indexOf(f);
     if (i >= 0) w.floats.splice(i, 1);
@@ -477,18 +557,28 @@ function underway(sim, svc, V, dt) {
     }
     const lp = toLocal(svc, wp.p);
     const dist = Math.hypot(wp.p[0] - V.pos[0], wp.p[1] - V.pos[1]);
+    // (its berth taken: it lies off, VOYAGE.waitOff m short of it, its helmsman holding it there)
+    const endP = leg.pts[leg.pts.length - 1];
+    if (Math.hypot(endP[0] - V.pos[0], endP[1] - V.pos[1]) < VOYAGE.waitOff + 4 && waitOff(svc, V)) {
+      const hold = toLocal(svc, pointAlong(leg, Math.max(0, leg.length - VOYAGE.waitOff)).p);
+      f.row.goal = { p: hold, radius: 3 };
+      V.stuck = null;
+      return;
+    }
     if (wp.last && dist < wp.radius + 0.4) return arrive(sim, svc, V);
     // stuck (against a bank, a pile): back off a few strokes, then on
     const S = (V.stuck ??= { t: svc.t, x: b.X, z: b.Z, back: 0 });
     if (S.back > svc.t) {
       f.row.goal = null;
       row(f, -0.7, 0.4);
+      // (its bow or its side against the bank: free to move off it till it is clear, as leaving a beach)
+      f.jammed = true;
       return;
     }
     if (svc.t - S.t > VOYAGE.stuck) {
       if (Math.hypot(b.X - S.x, b.Z - S.z) < 0.5) {
         // (stuck within a few metres of its berth: aground on the beach, against the stage: there)
-        if (wp.last && dist < 4.5) return arrive(sim, svc, V);
+        if (wp.last && dist < 5.5) return arrive(sim, svc, V);
         S.back = svc.t + 3;
       }
       Object.assign(S, { t: svc.t, x: b.X, z: b.Z });
@@ -497,8 +587,10 @@ function underway(sim, svc, V, dt) {
     V.s = sAlong(leg, V.pos);
     return;
   }
-  // not here: s along the leg at its cruising speed
-  V.s += V.cruise * dt;
+  // not here: s along the leg at its cruising speed (a sailing boat's by the wind: offStageSpeed)
+  V.s += offStageSpeed(svc, V) * dt;
+  // (its berth taken by another boat: it lies off, VOYAGE.waitOff m short of it, till the berth is free)
+  if (V.s > leg.length - VOYAGE.waitOff && waitOff(svc, V)) V.s = Math.min(V.s, Math.max(0, leg.length - VOYAGE.waitOff));
   const q = pointAlong(leg, V.s);
   V.pos = q.p;
   V.heading = q.heading;
@@ -510,8 +602,74 @@ function underway(sim, svc, V, dt) {
   }
 }
 
+/** Whether it must lie off (its next stop's berth taken): noted once each time. */
+function waitOff(svc, V) {
+  const next = V.route.stops[(V.stop + 1) % V.route.stops.length];
+  const W = berthTaken(svc, V, next);
+  if (W && !V.waiting) {
+    V.waiting = W.id;
+    note(svc, V, 'waitOff', { for: W.name });
+    svc.sim?.world?.events?.push({ type: 'voyage', time: svc.sim.world.time ?? 0, name: `the ${V.name} lies off ${next.name}: the ${W.name} has its berth` });
+  } else if (!W && V.waiting) {
+    V.waiting = null;
+    note(svc, V, 'berthFree');
+  }
+  return !!W;
+}
+
+/** A frigate's boat back at her side: its crew aboard her, the boat hoisted in; the voyage over. */
+function partyHome(svc, V) {
+  for (const c of V.crew) if (c.e) dropMan(c);
+  if (V.f) dropFloat(V);
+  V.phase = 'done';
+  svc.voyages = svc.voyages.filter((q) => q !== V);
+  if (V.party) V.party.done = true;
+  note(svc, V, 'home');
+  svc.sim?.world?.events?.push({ type: 'voyage', time: svc.sim.world.time ?? 0, name: `the ${V.name} back aboard` });
+}
+
+/**
+ * A boat's speed along its leg off stage (m/s): rowed or motored at its cruising speed; a sailing
+ * boat by the wind (the weather's: its speed and where it blows to, sim/weather.js): its speed
+ * through the water on its heading's angle to the wind (a polar: nothing within 40° of it, close-
+ * hauled at 45° ~0.55 of its best, a reach the best, running ~0.8), times the wind's strength
+ * (its best at ~6 m/s and over, ~0.3 of it in a light air); to windward of its course it beats,
+ * its way along the leg what it makes good close-hauled (× cos 45°); in a calm it is rowed at
+ * a third of its cruise.
+ */
+export function offStageSpeed(svc, V) {
+  if (V.kind !== 'sail') return V.cruise;
+  const W = svc.sim?.weather ?? {};
+  const U = W.windSpeed ?? 0;
+  if (U < 0.8) return V.cruise * 0.33;
+  const a = ((W.windDir ?? 0) * Math.PI) / 180;
+  // (its heading: x cos, z −sin; the wind from: −(cos a, sin a))
+  const hx = Math.cos(V.heading ?? 0), hz = -Math.sin(V.heading ?? 0);
+  const twa = Math.acos(clampN(-(hx * Math.cos(a) + hz * Math.sin(a)), -1, 1));
+  const strength = clampN(0.3 + (0.7 * (U - 0.8)) / 5.2, 0.3, 1.15);
+  const CLOSE = (45 * Math.PI) / 180;
+  let f;
+  if (twa < CLOSE) f = 0.55 * Math.cos(CLOSE) * Math.cos(twa); // (beating: made good along the leg)
+  else if (twa < Math.PI / 2) f = 0.55 + 0.45 * ((twa - CLOSE) / (Math.PI / 2 - CLOSE));
+  else f = 1 - 0.2 * ((twa - Math.PI / 2) / (Math.PI / 2));
+  return Math.max(0.15, V.cruise * f * strength);
+}
+const clampN = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+
+/** Its berth at a stop held by another voyage (alongside it, or its crew ashore from it): within 6 m of its berth. */
+export function berthTaken(svc, V, stop) {
+  for (const W of svc.voyages) {
+    if (W === V || !['moored', 'landing', 'ashore', 'muster', 'boarding', 'aboard'].includes(W.phase)) continue;
+    const at = W.route.stops[W.stop];
+    if (at && Math.hypot(at.p[0] - stop.p[0], at.p[1] - stop.p[1]) < 6) return W;
+  }
+  return null;
+}
+
 /** At the next stop: made fast there. */
 function arrive(sim, svc, V) {
+  // (a frigate's boat back at her side: aboard, its voyage over)
+  if (V.party && (V.stop + 1) % V.route.stops.length === 0) return partyHome(svc, V);
   V.stop = (V.stop + 1) % V.route.stops.length;
   V.phase = 'moored';
   V.until = svc.t + VOYAGE.moor;

@@ -313,6 +313,10 @@ export function shoot(sim, from, dir, opts = {}) {
   const tB = best ? Math.hypot(best.p[0] - from[0], best.p[1] - from[1], best.p[2] - from[2]) : wall ? wall.t + w.h : range;
   const bo = w.floats?.length ? boatShot(sim, from, d, tB, weapon) : null;
   if (bo) best = { boat: bo.boat, zone: 'hull', p: bo.p, holes: bo.holes };
+  // a frigate's hull under way nearer still (src/ship/frigateWorld.js shipShot: her voxels are stashed, not the wall)
+  const tF = best ? Math.hypot(best.p[0] - from[0], best.p[1] - from[1], best.p[2] - from[2]) : wall ? wall.t : range;
+  const fr = sim.shipShot && w.frigates?.length ? sim.shipShot(from, d, tF, weapon) : null;
+  if (fr) best = { ship: fr.F, zone: 'hull', p: fr.p };
   // into the water: a crack and a spout (what a shark and a school shy from: sim/fear.js); a round
   // goes no more than ~1.5 m on in the water (or, flat enough, it skips off it: a ricochet)
   const tW = best ? Math.hypot(best.p[0] - from[0], best.p[1] - from[1], best.p[2] - from[2]) : wall ? wall.t : range;
@@ -372,7 +376,7 @@ export function shoot(sim, from, dir, opts = {}) {
     if (seg) best.enemy.ricochetHit = w.time;
     return best;
   }
-  if (best?.dragon || best?.heli || best?.boat || best?.animal) return best;
+  if (best?.dragon || best?.heli || best?.boat || best?.animal || best?.ship) return best;
   if (best?.player) {
     best.weapon = weapon;
     // (a round that came off a wall at you: the one who fired it does not see it hit; it hurts all the same)

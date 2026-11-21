@@ -1,6 +1,7 @@
 import { boardSeat, leaveSeat, seatWorld } from '../sim/boats.js';
 import { sit, stand } from '../sim/acts.js';
 import { F_BURNING, F_SMOLDER } from '../sim/world.js';
+import { newConversation, addLine } from '../story/dialogue.js';
 
 /**
  * A voyage's crew ashore (src/voyage/voyages.js): what each man does at a stop, step by step, as a
@@ -103,6 +104,10 @@ export function planAshore(svc, V) {
 
 /** Each man of a voyage at a stop of the place that runs, one step. */
 export function stepAshore(sim, svc, V, dt) {
+  stepAshoreInner(sim, svc, V, dt);
+  for (const c of V.crew) if (c.e) (c.e.atBar = c.st?.task === 'bar'), (c.e.handProp = handPropOf(c.e));
+}
+function stepAshoreInner(sim, svc, V, dt) {
   const w = sim.world;
   const at = V.route.stops[V.stop];
   const land = landLocal(sim, svc, at);
@@ -205,7 +210,8 @@ function leave(sim, svc, V, c, j, land) {
   e.act = null;
   e.actTask = 'voyage';
   const run = !!V.alarm;
-  const back = { task: 'walk', to: waitSpot(V, c, land), run, then: { task: 'waitBoat' } };
+  // (near: the boat run up on the beach is in the way of a spot by its bow, its voxels solid: within reach of it will do)
+  const back = { task: 'walk', to: waitSpot(V, c, land), run, near: 1.6, then: { task: 'waitBoat' } };
   if (run) return back;
   if (V.plan === 'camp' && V.camp?.site) {
     const C = V.camp;
@@ -245,6 +251,25 @@ function barSpot(T, k) {
   return [b[0], b[1], b[2]];
 }
 
+/** What he holds for what he is at (render/enemies.js drawHandProps): his mug drinking, his plate eating; at the bar his mug. */
+export function handPropOf(e) {
+  if (!e || e.dead || e.moving) return null;
+  switch (e.anim) {
+    case 'drinkSit':
+    case 'talkSit':
+    case 'drinkBar':
+      return 'mug';
+    case 'eatSit':
+      return 'both';
+    case 'eatGround':
+      return 'plate';
+    case 'talk':
+      return e.local || e.voyageCrew ? (e.atBar ? 'mug' : null) : null;
+    default:
+      return null;
+  }
+}
+
 /** One step of what a man is at. */
 function doTask(sim, svc, V, c, dt, land) {
   const e = c.e;
@@ -262,13 +287,21 @@ function doTask(sim, svc, V, c, dt, land) {
         e.frame = null;
         S.from = e.p.slice();
         S.t = 0;
-        S.dur = 0.9 + 0.25 * V.crew.indexOf(c);
+        // (up out of the boat: a climb onto the stage or the pier, his hands on its edge (the mantle);
+        // a step over the gunwale onto the beach; one after the other, the nearest first)
+        S.clip = climbClip(S.from, land);
+        S.dur = CLIMB[S.clip];
+        S.wait = 0.6 * V.crew.indexOf(c);
       }
       S.t += dt;
-      const u = clamp(S.t / S.dur, 0, 1);
-      e.p = [S.from[0] + (land[0] - S.from[0]) * u, S.from[1] + (land[1] - S.from[1]) * u + 0.35 * Math.sin(Math.PI * u), S.from[2] + (land[2] - S.from[2]) * u];
+      if (S.t < S.wait) return void (e.anim = 'idle');
+      if (!S.started) {
+        S.started = true;
+        clipNow(sim, e, S.clip, S.dur);
+      }
+      const u = clamp((S.t - S.wait) / S.dur, 0, 1);
+      e.p = climbPath(S.from, land, u, S.clip);
       e.yaw = faceYaw(S.from, land);
-      e.anim = 'stairsUp';
       e.moving = true;
       if (u >= 1) {
         e.moving = false;
@@ -336,7 +369,8 @@ function doTask(sim, svc, V, c, dt, land) {
       // now and then a word to the others round the fire
       if (S.t > (S.say ?? 6 + 4 * V.crew.indexOf(c))) {
         S.say = S.t + 14 + 5 * V.crew.indexOf(c);
-        say(w, e, pick(LINES.fire, Math.floor(t / 7) + V.crew.indexOf(c)));
+        V.fireChat ??= openChat(w, `${V.name}'s crew at their fire`, V.name, e.p);
+        say(w, e, pick(LINES.fire, Math.floor(t / 7) + V.crew.indexOf(c)), V.fireChat);
       }
       return;
     }
@@ -377,7 +411,8 @@ function doTask(sim, svc, V, c, dt, land) {
       e.anim = S.t < 24 ? 'eatSit' : Math.floor(S.t / 11) % 3 === 2 ? 'talkSit' : 'drinkSit';
       if (S.t > (S.say ?? 9 + 3 * V.crew.indexOf(c))) {
         S.say = S.t + 16;
-        say(w, e, pick(LINES.fire, Math.floor(t / 5) + V.crew.indexOf(c)));
+        V.tableChat ??= openChat(w, `${V.name}'s crew at their table`, V.name, e.p);
+        say(w, e, pick(LINES.fire, Math.floor(t / 5) + V.crew.indexOf(c)), V.tableChat);
       }
       return;
     }
@@ -393,9 +428,10 @@ function doTask(sim, svc, V, c, dt, land) {
       if (talk && !S.said?.[Math.floor(S.t / 12)]) {
         (S.said ??= {})[Math.floor(S.t / 12)] = true;
         const n = Math.floor(S.t / 12) + V.legs;
-        say(w, e, pick(LINES.bar, n));
+        S.chat ??= openChat(w, `At ${T.name ?? 'the tavern'}`, T.name ?? 'the keeper', e.p);
+        say(w, e, pick(LINES.bar, n), S.chat);
         const K = (w.voyageLocals ?? []).find((q) => q.keeper && q.tavern === T && !q.e.dead);
-        if (K) K.answer = { at: svc.t + 2.5, text: pick(LINES.keeper, n), to: e };
+        if (K) K.answer = { at: svc.t + 2.5, text: pick(LINES.keeper, n), to: e, chat: S.chat };
       }
       return;
     }
@@ -420,12 +456,20 @@ function doTask(sim, svc, V, c, dt, land) {
         S.to = k >= 0 ? seatWorld(f, k).p : [f.body.X, f.body.Y, f.body.Z];
         S.from = e.p.slice();
         S.t = 0;
-        S.dur = 0.8 + 0.3 * V.crew.indexOf(c);
+        // (down into the boat: off the stage's edge (dropping down, his hands on it), or over the gunwale off the beach)
+        S.clip = climbClip(S.from, S.to);
+        S.dur = CLIMB[S.clip];
+        S.wait = 0.5 * V.crew.indexOf(c);
       }
       S.t += dt;
-      const u = clamp(S.t / S.dur, 0, 1);
-      e.p = [S.from[0] + (S.to[0] - S.from[0]) * u, S.from[1] + (S.to[1] - S.from[1]) * u + 0.3 * Math.sin(Math.PI * u), S.from[2] + (S.to[2] - S.from[2]) * u];
-      e.anim = 'stairsDown';
+      if (S.t < S.wait) return;
+      if (!S.started) {
+        S.started = true;
+        clipNow(sim, e, S.clip, S.dur);
+      }
+      const u = clamp((S.t - S.wait) / S.dur, 0, 1);
+      e.p = climbPath(S.from, S.to, u, S.clip);
+      e.yaw = faceYaw(S.from, S.to);
       e.moving = true;
       if (u >= 1) {
         e.moving = false;
@@ -438,6 +482,39 @@ function doTask(sim, svc, V, c, dt, land) {
     case 'boarded':
       return;
   }
+}
+
+/** The clips of getting in and out of a boat (operator/rig.js PARKOUR) and how long each takes here (s). */
+export const CLIMB = { mantle: 1.5, dropDown: 1.1, vaultStep: 1.0 };
+/** Which: up onto something over ~0.6 m a mantle, down off it a drop, else a step over the gunwale. */
+export function climbClip(from, to) {
+  const dy = to[1] - from[1];
+  return dy > 0.6 ? 'mantle' : dy < -0.6 ? 'dropDown' : 'vaultStep';
+}
+/**
+ * Where he is along the climb (u 0..1): a mantle rises first (pulled up on his hands, most of the
+ * height in its first half) then over the edge; a drop goes across to the edge first, then down;
+ * a step an arc over the gunwale.
+ */
+export function climbPath(a, b, u, clip) {
+  const lerp = (x, y, t) => x + (y - x) * t;
+  const s = (t) => t * t * (3 - 2 * t);
+  if (clip === 'mantle') {
+    const up = s(clamp(u / 0.6, 0, 1)), over = s(clamp((u - 0.35) / 0.65, 0, 1));
+    return [lerp(a[0], b[0], over), lerp(a[1], b[1], up), lerp(a[2], b[2], over)];
+  }
+  if (clip === 'dropDown') {
+    const over = s(clamp(u / 0.55, 0, 1)), down = s(clamp((u - 0.3) / 0.7, 0, 1));
+    return [lerp(a[0], b[0], over), lerp(a[1], b[1], down), lerp(a[2], b[2], over)];
+  }
+  return [lerp(a[0], b[0], s(u)), lerp(a[1], b[1], u) + 0.3 * Math.sin(Math.PI * u), lerp(a[2], b[2], s(u))];
+}
+/** His clip played at its pace (render: operator/drive.js plays a parkour clip over e.animDur). */
+function clipNow(sim, e, clip, dur) {
+  e.anim = clip;
+  e.animT = sim.world.time ?? 0;
+  e.animDur = dur;
+  e.animUntil = e.animT + dur;
 }
 
 /** A job of a camp's queue as a task (null: nothing to do for it, on to the next). */
@@ -653,9 +730,38 @@ function goTo(sim, e, p, dt, run = false) {
 }
 
 /** A word said (the event log; the people round him hear it). */
-function say(w, e, text) {
+function say(w, e, text, chat = null) {
   w.events.push({ type: 'say', pos: [e.p[0], e.p[1] + 1.7, e.p[2]], time: w.time, name: `${e.name}: “${text}”`, who: e.name, text });
   e.said = { text, until: (w.time ?? 0) + 4 };
+  if (chat) chatLine(w, chat, e, text);
+}
+
+/**
+ * A talk ashore (the skipper and the keeper at the bar, the crew round the fire or at their table)
+ * as a conversation of the story's dialogue system (story/dialogue.js: a chain of lines, each
+ * going on to the next, its speaker on each), its lines as they are said; on w.voyageChats (the
+ * last few) for the dialogue box when you stand by (src/ship/yardTalk.js chatNear).
+ */
+export function openChat(w, title, withWhom, p) {
+  const id = `chat-${(w.chatSeq = (w.chatSeq ?? 0) + 1)}`;
+  const conv = newConversation(title, withWhom, { id, text: '…' });
+  conv.nodes = [];
+  conv.start = null;
+  const C = { id, conv, lines: [], i: -1, p: p.slice(), t: w.time ?? 0, title };
+  const L = (w.voyageChats ??= []);
+  L.push(C);
+  if (L.length > 8) L.shift();
+  return C;
+}
+function chatLine(w, C, e, text) {
+  const n = addLine(C.conv, { id: `${C.id}-${C.conv.nodes.length}`, who: e.keeper || e.local ? 'agent' : 'narrator', text });
+  n.speaker = e.name;
+  const prev = C.conv.nodes[C.conv.nodes.length - 2];
+  if (prev) prev.next = n.id;
+  C.lines.push({ who: e.name, name: e.name, text });
+  C.i = C.lines.length - 1;
+  C.p = e.p.slice();
+  C.t = w.time ?? 0;
 }
 
 /* ------------------------------------------------------------------ threats */
@@ -830,7 +936,7 @@ export function stepLocals(sim, svc, dt) {
     if (L.keeper) {
       e.moving = false;
       if (L.answer && svc.t >= L.answer.at) {
-        say(w, e, L.answer.text);
+        say(w, e, L.answer.text, L.answer.chat);
         L.talkUntil = svc.t + 3;
         L.answer = null;
       }
@@ -850,5 +956,6 @@ export function stepLocals(sim, svc, dt) {
       L.t = (L.t ?? 3 * L.k) + dt;
       e.anim = Math.floor(L.t / 13) % 3 === 0 ? 'eatSit' : Math.floor(L.t / 7) % 2 ? 'talkSit' : 'drinkSit';
     }
+    e.handProp = handPropOf(e);
   }
 }

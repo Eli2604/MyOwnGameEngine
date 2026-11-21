@@ -35,6 +35,7 @@ import { InputLayer } from './ui/input.js';
 import { GameMenu } from './ui/gameMenu.js';
 import { StoryRunner } from './story/runner.js';
 import { DialogueBox } from './story/dialogueBox.js';
+import { YardTalkUI } from './ship/yardTalk.js';
 import { raiseAlarm } from './sim/alarms.js';
 import { FORMATIONS } from './ai/flight.js';
 import { playSnatch, playFight, AIR_EVENT_TEXT } from './ai/dragonAir.js';
@@ -1215,6 +1216,7 @@ function frame(now) {
   sim.focusScale = walk.active ? walk.focusWorld ?? 1 : 1;
   if (story.talk) sim.focusScale = 0.1; // (talking with an agent: the world all but held: story/dialogueBox.js)
   if (walk.active) walk.update(dt);
+  if (walk.active && (sim?.world?.shipyards?.length || sim?.world?.voyageChats?.length)) yardTalk.frame(sim, sim.ai?.player?.p, dt);
   view.markers.visible = state.markers && !walk.active && !view.cinema?.active; // no labels (nor in a movie) and patrol outlines in the walk-through
   if (torching && torchPoint) sim.holdTorch(torchPoint, state.torchPower, Math.max(sim.world.h, state.toolRadius * 0.5));
   if (state.running && sim) {
@@ -1393,6 +1395,8 @@ input.install();
 walk.menu = gameMenu;
 // conversations with agents (story/dialogue.js): E by one the story playing has a conversation with
 const dialogueBox = new DialogueBox({ walk, input });
+// the shipyard's captain and master talking (src/ship/yardTalk.js): their lines in it while you stand by
+const yardTalk = new YardTalkUI({ box: dialogueBox });
 function talkTo(p) {
   if (editor.mode !== 'play' || dialogueBox.isOpen) return false;
   const near = story.talkNear(p);
