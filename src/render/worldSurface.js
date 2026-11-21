@@ -5,7 +5,7 @@ import { shadeVoxel, SHADE_OUT } from './voxels.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { AB } from '../sim/activity.js';
 import { meshChunk, expandMesh } from './mesher.js';
-import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR } from './pbr.js';
+import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR, pbrWant } from './pbr.js';
 import { canopyOf, floorLayer } from './forestFloor.js';
 
 const CHUNK = 16; // voxels a side: the unit that is meshed again when its voxels change
@@ -60,6 +60,7 @@ export class WorldSurface {
     this.group.name = 'worldSurface';
     parent.add(this.group);
     this.uniforms = { uPbrOn: { value: 1 } };
+    pbrWant('char');
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
     this.material.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, this.uniforms);
@@ -335,6 +336,8 @@ export class WorldSurface {
       lay[v] = streetLayer(lay[v], T[i * 3], T[i * 3 + 1], T[i * 3 + 2], nyv, above[v]);
     }
     const ids = new Float32Array(e.count * 3);
+    // (the layers this chunk shows: baked when first seen, render/pbr.js pbrWant)
+    for (let v = 0; v < lay.length; v++) pbrWant(lay[v]);
     for (let t = 0; t < e.count; t += 3) for (let q = 0; q < 3; q++) ids[t * 3 + q] = ids[t * 3 + 3 + q] = ids[t * 3 + 6 + q] = lay[e.vert[t + q]];
     ch.data = { m, e, nv, cells, step: s, above, ids, col: new Float32Array(nv * 3), glow: new Float32Array(nv * 3), misc: new Float32Array(nv * 2) };
   }

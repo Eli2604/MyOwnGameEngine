@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { MATERIALS } from '../sim/materials.js';
 import { BAKE_VERT, BAKE_FRAG } from './pbrBake.js';
+import { loadScans, disposeScans, SCAN_FRAG } from './pbrScans.js';
 
 /**
  * The procedural PBR material library: textured, lit surfaces with no image files.
@@ -203,6 +204,7 @@ export const PBR_UNIFORMS = {
   uPbrA: { value: null },
   uPbrB: { value: null },
   uPbrReady: { value: 0 },
+  uPbrLRdy: { value: PBR_LAYERS.map(() => 0) }, // per layer: baked yet (else its mean colour)
   uPbrTile: { value: PBR_LAYERS.map((l) => l.tile) },
   // x: ambient occlusion from the height, y: moss, z: dirt, w: metalness of its metal parts
   uPbrInfo: { value: PBR_LAYERS.map((l) => new THREE.Vector4(l.ao, l.moss, l.dirt, l.metal)) },
@@ -234,24 +236,29 @@ export function setPBRQuality({ hex = true, tri = true, macro = true } = {}) {
   PBR_UNIFORMS.uPbrMacro.value = macro ? 1 : 0;
 }
 
-let baked = null;
-let baking = null;
-/**
- * Bake every layer (once; again only for another size): two array render targets, two small
- * programs per layer (albedo + height; then roughness, metalness and the normal from that
- * height), compiled in parallel first. size: texels per tile. Resolves to the time it took (ms).
- */
-export function bakePBR(renderer, size = 512) {
-  if (baked?.size === size) return Promise.resolve(0);
-  if (baking?.size === size) return baking.promise;
-  const job = { size };
-  job.promise = bakeNow(renderer, size, job);
-  baking = job;
-  return job.promise;
+// ---- the bake: only the layers a scene uses, as it asks for them; scans copied in; the procedural
+// ones cached (IndexedDB) so a second visit compiles nothing ----
+const WANT = new Uint8Array(N); // asked for: material(), the voxel surface (pbrWant)
+const DONE = new Uint8Array(N); // in the current arrays
+let arrays = null; // { size, A, B }
+let job = null; // the bake under way (a Promise)
+let wantNew = false;
+/** What the bakes took: ms in all, layers baked, from the cache, from scans; the last bake's. */
+export const PBR_BAKE = { ms: 0, layers: 0, cached: 0, scanned: 0, procedural: 0, last: 0, busy: false };
+
+/** Ask for a layer (index or name): baked at the next pbrTick if it is not yet. */
+export function pbrWant(k) {
+  if (typeof k === 'string') k = PBR[k];
+  if (k === undefined || WANT[k]) return;
+  WANT[k] = 1;
+  wantNew = true;
+}
+/** Ask for every layer (a tool, a test page). */
+export function pbrWantAll() {
+  for (let k = 0; k < N; k++) pbrWant(k);
 }
 
-async function bakeNow(renderer, size, job) {
-  const t0 = performance.now();
+function allocate(renderer, size) {
   const opts = { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat };
   const mk = () => {
     const rt = new THREE.WebGLArrayRenderTarget(size, size, N, opts);
@@ -266,20 +273,182 @@ async function bakeNow(renderer, size, job) {
   };
   const A = mk();
   const B = mk();
-  // (allocated with their mip levels, then the levels made once at the end, not after every layer)
+  // (allocated with their mip levels; the levels made once a bake, not after every layer)
   renderer.initRenderTarget(A);
   renderer.initRenderTarget(B);
   A.texture.generateMipmaps = B.texture.generateMipmaps = false;
-  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
-  quad.frustumCulled = false;
-  const scene = new THREE.Scene();
-  scene.add(quad);
-  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const mats = [];
-  for (let k = 0; k < N; k++) {
+  if (arrays) {
+    arrays.A.dispose();
+    arrays.B.dispose();
+  }
+  arrays = { size, A, B };
+  DONE.fill(0);
+  PBR_UNIFORMS.uPbrLRdy.value.fill(0);
+  PBR_UNIFORMS.uPbrA.value = A.texture;
+  PBR_UNIFORMS.uPbrB.value = B.texture;
+  PBR_UNIFORMS.uPbrReady.value = 1;
+  wantNew = true;
+}
+
+/**
+ * Make the arrays (size: texels a tile; again only for another size) and bake the layers asked
+ * for so far. Resolves to the time it took (ms). Layers asked for later bake at pbrTick.
+ */
+export function bakePBR(renderer, size = 512) {
+  if (arrays?.size !== size) allocate(renderer, size);
+  prewarm(renderer);
+  return pbrTick(renderer) ?? job ?? Promise.resolve(0);
+}
+
+/**
+ * Bake what has been asked for and is not baked yet (render/view.js, every frame: cheap when
+ * there is nothing new). Returns the bake's Promise when one starts, else null.
+ */
+export function pbrTick(renderer) {
+  if (!arrays || job || !wantNew) return null;
+  wantNew = false;
+  const todo = [];
+  for (let k = 0; k < N; k++) if (WANT[k] && !DONE[k]) todo.push(k);
+  if (!todo.length) return null;
+  const mine = arrays;
+  PBR_BAKE.busy = true;
+  job = bakeLayers(renderer, mine, todo)
+    .catch((e) => {
+      console.warn('pbr bake failed', e);
+      return 0;
+    })
+    .finally(() => {
+      job = null;
+      PBR_BAKE.busy = wantNew;
+    });
+  return job;
+}
+
+// the cache of baked procedural layers: IndexedDB, keyed by the bake's source and the layer's own
+// numbers (an edit to either bakes it afresh)
+const CACHE_V = (() => {
+  let h = 2166136261;
+  const s = BAKE_FRAG + BAKE_VERT;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+})();
+const cacheKey = (k, size) => `${CACHE_V}|${size}|${k}|${JSON.stringify(PBR_LAYERS[k])}`;
+let db = null;
+function idb() {
+  if (!db)
+    db = new Promise((res) => {
+      try {
+        if (typeof indexedDB === 'undefined' || /[?&]pbrCache=0/.test(globalThis.location?.search ?? '')) return res(null);
+        const r = indexedDB.open('fire-pbr', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('layers');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => res(null);
+      } catch {
+        res(null);
+      }
+    });
+  return db;
+}
+async function cacheGet(keys) {
+  const d = await idb();
+  if (!d) return keys.map(() => null);
+  return new Promise((res) => {
+    try {
+      const st = d.transaction('layers', 'readonly').objectStore('layers');
+      const out = keys.map(() => null);
+      let n = keys.length;
+      if (!n) return res(out);
+      keys.forEach((key, i) => {
+        const q = st.get(key);
+        q.onsuccess = () => {
+          out[i] = q.result ?? null;
+          if (--n === 0) res(out);
+        };
+        q.onerror = () => {
+          if (--n === 0) res(out);
+        };
+      });
+    } catch {
+      res(keys.map(() => null));
+    }
+  });
+}
+async function cachePut(entries) {
+  const d = await idb();
+  if (!d || !entries.length) return;
+  try {
+    const st = d.transaction('layers', 'readwrite').objectStore('layers');
+    for (const [key, v] of entries) st.put(v, key);
+  } catch {
+    /* (a full disk, a private window: baked again next time) */
+  }
+}
+
+function upload(renderer, rt, k, size, data) {
+  const gl = renderer.getContext();
+  renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(rt.texture).__webglTexture);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, size, size, 1, gl.RGBA, gl.UNSIGNED_BYTE, data);
+  renderer.state.unbindTexture();
+}
+
+// the copy programs and the scans' images, made and fetched once at the start (while the scene
+// loads), so a layer asked for later bakes at once instead of waiting behind the scene's compiles
+let scanMat = null;
+let warm = null;
+function scanMats() {
+  scanMat ??= [0, 1].map(
+    (pass) =>
+      new THREE.ShaderMaterial({
+        vertexShader: BAKE_VERT,
+        fragmentShader: SCAN_FRAG,
+        defines: { PASS: pass },
+        uniforms: { uAlb: { value: null }, uNH: { value: null }, uARM: { value: null }, uBase: { value: new THREE.Vector3() }, uMean: { value: new THREE.Vector3() }, uKeep: { value: 0.3 }, uAO: { value: 0.5 } },
+        depthTest: false,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+  );
+  return scanMat;
+}
+function prewarm(renderer) {
+  if (warm) return warm;
+  const quad = new THREE.PlaneGeometry(2, 2);
+  const comp = new THREE.Scene();
+  for (const m of scanMats()) {
+    const q = new THREE.Mesh(quad, m);
+    q.frustumCulled = false;
+    comp.add(q);
+  }
+  const was = renderer.getRenderTarget();
+  renderer.setRenderTarget(arrays.A, 0);
+  const compiled = renderer.compileAsync(comp, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)).catch(() => {});
+  renderer.setRenderTarget(was);
+  warm = Promise.all([compiled, loadScans().catch(() => null)]).finally(() => quad.dispose());
+  return warm;
+}
+
+async function bakeLayers(renderer, mine, todo) {
+  await prewarm(renderer);
+  const t0 = performance.now();
+  const { size, A, B } = mine;
+  // scanned sets (render/pbrScans.js) first, then the cache, then the procedural programs
+  const scans = await loadScans(todo.map((k) => PBR_LAYERS[k].name)).catch(() => new Map());
+  const scanOf = PBR_LAYERS.map((l, k) => (todo.includes(k) ? scans.get(l.name) ?? null : null));
+  const rest = todo.filter((k) => !scanOf[k]);
+  const hits = await cacheGet(rest.map((k) => cacheKey(k, size)));
+  const cached = new Map();
+  rest.forEach((k, i) => hits[i]?.a?.length === size * size * 4 && cached.set(k, hits[i]));
+  const proc = rest.filter((k) => !cached.has(k));
+  const scanMat = scanMats();
+  const mats = new Map();
+  for (const k of proc) {
     const l = PBR_LAYERS[k];
     for (const pass of [0, 1])
-      mats.push(
+      mats.set(
+        k * 2 + pass,
         new THREE.ShaderMaterial({
           vertexShader: BAKE_VERT,
           fragmentShader: BAKE_FRAG,
@@ -301,35 +470,65 @@ async function bakeNow(renderer, size, job) {
         }),
       );
   }
-  // every program compiled first, in parallel (KHR_parallel_shader_compile), for a render target
-  // (their output as it will be: linear, no tone mapping)
-  const comp = new THREE.Scene();
-  for (const m of mats) {
-    const q = new THREE.Mesh(quad.geometry, m);
-    q.frustumCulled = false;
-    comp.add(q);
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  quad.frustumCulled = false;
+  const scene = new THREE.Scene();
+  scene.add(quad);
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const all = [...mats.values()];
+  if (all.length) {
+    // every program compiled first, in parallel (KHR_parallel_shader_compile), for a render target
+    const comp = new THREE.Scene();
+    for (const m of all) {
+      const q = new THREE.Mesh(quad.geometry, m);
+      q.frustumCulled = false;
+      comp.add(q);
+    }
+    const was0 = renderer.getRenderTarget();
+    renderer.setRenderTarget(A, 0);
+    const pending = renderer.compileAsync(comp, cam);
+    renderer.setRenderTarget(was0);
+    await pending;
   }
-  const was0 = renderer.getRenderTarget();
-  renderer.setRenderTarget(A, 0);
-  const pending = renderer.compileAsync(comp, cam);
-  renderer.setRenderTarget(was0);
-  await pending;
-  if (baking !== job) {
-    // (another size asked for meanwhile)
-    for (const m of mats) m.dispose();
-    A.dispose();
-    B.dispose();
+  const dispose = () => {
+    for (const m of all) m.dispose();
+    quad.geometry.dispose();
+    disposeScans(scans);
+  };
+  if (arrays !== mine) {
+    // (another size asked for meanwhile: it bakes these itself)
+    dispose();
     return 0;
   }
   const was = renderer.getRenderTarget();
   const auto = renderer.autoClear;
   renderer.autoClear = false;
-  for (const [pass, rt] of [[0, A], [1, B]])
-    for (let k = 0; k < N; k++) {
-      quad.material = mats[k * 2 + pass];
+  const fresh = [];
+  for (const k of todo) {
+    const sc = scanOf[k];
+    const hit = cached.get(k);
+    if (hit) {
+      upload(renderer, A, k, size, hit.a);
+      upload(renderer, B, k, size, hit.b);
+      continue;
+    }
+    const rec = sc ? null : { a: new Uint8Array(size * size * 4), b: new Uint8Array(size * size * 4) };
+    for (const [pass, rt] of [[0, A], [1, B]]) {
+      quad.material = sc ? scanMat[pass] : mats.get(k * 2 + pass);
+      if (sc) {
+        const u = quad.material.uniforms;
+        u.uAlb.value = sc.albedo;
+        u.uNH.value = sc.nh;
+        u.uARM.value = sc.arm;
+        u.uBase.value.set(...PBR_BASE_LINEAR[k]);
+        u.uMean.value.set(...sc.mean);
+      }
       renderer.setRenderTarget(rt, k);
       renderer.render(scene, cam);
+      if (rec) renderer.readRenderTargetPixels(rt, 0, 0, size, size, pass ? rec.b : rec.a);
     }
+    if (rec) fresh.push([cacheKey(k, size), rec]);
+  }
   renderer.setRenderTarget(was);
   renderer.autoClear = auto;
   // the mip levels, once (three r169 binds an array target as TEXTURE_2D for this: it never makes them)
@@ -339,19 +538,26 @@ async function bakeNow(renderer, size, job) {
     gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
     renderer.state.unbindTexture();
   }
-  for (const m of mats) m.dispose();
-  quad.geometry.dispose();
-  if (baked) {
-    baked.A.dispose();
-    baked.B.dispose();
+  dispose();
+  for (const k of todo) {
+    DONE[k] = 1;
+    PBR_UNIFORMS.uPbrLRdy.value[k] = 1;
+    // a scanned layer tiles at the scan's real size
+    PBR_UNIFORMS.uPbrTile.value[k] = scanOf[k]?.tile ?? PBR_LAYERS[k].tile;
   }
-  baked = { size, A, B };
-  baking = null;
-  PBR_UNIFORMS.uPbrA.value = A.texture;
-  PBR_UNIFORMS.uPbrB.value = B.texture;
-  PBR_UNIFORMS.uPbrReady.value = 1;
-  PBR_UNIFORMS.bakeMs = performance.now() - t0;
-  return PBR_UNIFORMS.bakeMs;
+  cachePut(fresh);
+  const ms = performance.now() - t0;
+  Object.assign(PBR_BAKE, {
+    ms: PBR_BAKE.ms + ms,
+    last: ms,
+    layers: PBR_BAKE.layers + todo.length,
+    cached: PBR_BAKE.cached + cached.size,
+    scanned: PBR_BAKE.scanned + todo.filter((k) => scanOf[k]).length,
+    procedural: PBR_BAKE.procedural + proc.length,
+  });
+  PBR_UNIFORMS.bakeMs = PBR_BAKE.ms;
+  PBR_UNIFORMS.scanned = PBR_BAKE.scanned;
+  return ms;
 }
 
 /** The runtime sampling: triplanar, hex-tiled, from the baked arrays. */
@@ -362,6 +568,7 @@ export const PBR_GLSL = /* glsl */ `
 uniform highp sampler2DArray uPbrA;
 uniform highp sampler2DArray uPbrB;
 uniform float uPbrReady, uPbrHex, uPbrTri, uPbrMacro, uPbrMoss;
+uniform float uPbrLRdy[PBR_N];
 uniform float uPbrTile[PBR_N];
 uniform vec4 uPbrInfo[PBR_N];
 uniform vec3 uPbrBase[PBR_N];
@@ -451,7 +658,7 @@ void pbrMacroVary(inout PbrS s, int li, vec3 p, vec3 n, vec3 q, vec3 dqx, vec3 d
 PbrS pbrSample(float L, vec3 p, vec3 n, float scale) {
   PbrS s;
   int li = int(L + 0.5);
-  if (uPbrReady < 0.5) {
+  if (uPbrReady < 0.5 || uPbrLRdy[li] < 0.5) {
     s.a = uPbrBase[li]; s.h = 0.5; s.n = n; s.r = 0.85; s.m = 0.0;
     return s;
   }
@@ -678,7 +885,7 @@ PbrS pbrMain(vec3 nw) {
     // the mesh's uv, in metres: one projection
     int li = int(uPbrLayer + 0.5);
     vec2 uv = vPbrUv / (uPbrTile[li] * uPbrScale);
-    if (uPbrReady < 0.5) { s.a = uPbrBase[li]; s.h = 0.5; s.n = nw; s.r = 0.85; s.m = 0.0; }
+    if (uPbrReady < 0.5 || uPbrLRdy[li] < 0.5) { s.a = uPbrBase[li]; s.h = 0.5; s.n = nw; s.r = 0.85; s.m = 0.0; }
     else {
       vec4 A, B;
       pbrTap(uv, dFdx(uv), dFdy(uv), uPbrLayer, A, B);
@@ -751,6 +958,7 @@ function compileFn(space, useUv) {
 export function material(name, opts = {}) {
   const k = PBR[name];
   if (k === undefined) throw new Error(`pbr.material: no material '${name}' (one of: ${PBR_NAMES.join(', ')})`);
+  pbrWant(k);
   const l = PBR_LAYERS[k];
   const glass = name === 'glass';
   const m = new THREE.MeshStandardMaterial({
