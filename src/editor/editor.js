@@ -41,6 +41,8 @@ import { CinemaEditing } from './cinemaPanel.js';
 import { squadFolders, guardFolders, remember } from './settingsPanel.js';
 import { getEntry, onRegistered } from '../models/modelLibrary.js';
 import { modelStore } from './modelStore.js';
+import { SceneVersions } from './versions.js';
+import { openOverlay } from '../ui/overlay.js';
 
 const STORE = 'fireEditor.scenes';
 /** Objects that are characters (no voxels of their own): rigged figures, shown in the rig. */
@@ -149,6 +151,7 @@ export class Editor {
     this.sel = -1;
     this.undo = [];
     this.redo = [];
+    this.versions = new SceneVersions(); // the scene's version history (editor/versions.js)
     this.stages = {};
     this.buildUi();
     // the gizmo: moves (on the ground plane, and up) and turns (about the vertical) a stand-in
@@ -402,6 +405,7 @@ export class Editor {
     m.append(el('h4', {}, 'This scene'));
     m.append(
       item('Save in this browser…', () => this.save()),
+      item('🕘 Version history…', () => this.showVersions()),
       item('Export JSON', () => C.io.exportJson()),
       item('Import JSON…', () => C.io.importJson()),
       item('New empty scene', () => this.newScene()),
@@ -462,6 +466,68 @@ export class Editor {
     desc.name = name;
     C.scene.name = name;
     if (!store.put(name, desc)) alert('This browser would not keep it (storage off or full): use Export JSON.');
+    // (a version in its history too: editor/versions.js)
+    this.versions.keep(name, JSON.stringify(desc), { note: 'saved in this browser' }).catch(() => {});
+  }
+
+  /** The scene's name for its version history. */
+  versionKey() {
+    return this.ctx.scene?.name ?? this.ctx.state?.scenario ?? 'scene';
+  }
+
+  /**
+   * Version history (editor/versions.js): the scene's versions, newest first, kept by hand or by
+   * themselves (on save; every few minutes of editing); keep one now with a note, open one (undo
+   * goes back to before), delete one.
+   */
+  showVersions() {
+    const key = this.versionKey();
+    const ov = openOverlay({ title: 'Version history', subtitle: key });
+    const draw = async () => {
+      const body = ov.body;
+      body.replaceChildren();
+      body.append(
+        el('button', {
+          class: 'ov-btn main',
+          onclick: async () => {
+            const note = prompt('A note for this version:', '') ?? null;
+            if (note === null) return;
+            await this.versions.keep(key, this.state(), { note });
+            draw();
+          },
+        }, 'Keep this version'),
+      );
+      const list = await this.versions.list(key).catch(() => []);
+      if (!list.length) body.append(el('p', {}, 'No versions of this scene yet: keep one, save the scene, or edit for a few minutes.'));
+      for (const v of list) {
+        const row = el('div', { class: 'ov-field' });
+        row.append(
+          el('span', {}, `${new Date(v.savedAt).toLocaleString()} · ${v.note || (v.auto ? 'while editing' : 'kept')} · ${Math.max(1, Math.round(v.size / 1024))} kB`),
+          el('span', {},
+            el('button', {
+              class: 'ov-btn',
+              onclick: async () => {
+                const json = await this.versions.get(v.id);
+                if (!json) return;
+                this.snapshot(); // (undo: back to the scene as it was before)
+                this.restore(json);
+                this.refresh();
+                ov.close();
+              },
+            }, 'Open'),
+            el('button', {
+              class: 'ov-btn',
+              onclick: async () => {
+                await this.versions.remove(v.id);
+                draw();
+              },
+            }, 'Delete'),
+          ),
+        );
+        body.append(row);
+      }
+    };
+    draw();
   }
 
   /* ---------------- the outliner and the properties ---------------- */
@@ -955,6 +1021,8 @@ export class Editor {
     this.undo.push(JSON.stringify(sceneJson(C.scene, C.weather())));
     if (this.undo.length > 60) this.undo.shift();
     this.redo.length = 0;
+    // (a version of its own every few minutes of editing: editor/versions.js)
+    this.versions?.maybeAuto(this.versionKey(), this.undo[this.undo.length - 1]).catch(() => {});
   }
   restore(json) {
     const C = this.ctx;

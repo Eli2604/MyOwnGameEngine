@@ -38,25 +38,27 @@ const req = (r) =>
   });
 
 export class IdbStore {
-  constructor(db) {
+  constructor(db, data = 'saves', meta = 'saveMeta') {
     this.db = db;
+    this.D = data;
+    this.M = meta;
   }
   tx(stores, mode = 'readonly') {
     return this.db.transaction(stores, mode);
   }
   async list() {
-    const all = await req(this.tx(['saveMeta']).objectStore('saveMeta').getAll());
+    const all = await req(this.tx([this.M]).objectStore(this.M).getAll());
     return all.sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0));
   }
   async get(id) {
-    const t = this.tx(['saves', 'saveMeta']);
-    const [meta, bytes] = await Promise.all([req(t.objectStore('saveMeta').get(id)), req(t.objectStore('saves').get(id))]);
+    const t = this.tx([this.D, this.M]);
+    const [meta, bytes] = await Promise.all([req(t.objectStore(this.M).get(id)), req(t.objectStore(this.D).get(id))]);
     return meta ? { meta, bytes } : null;
   }
   async put(id, meta, bytes) {
-    const t = this.tx(['saves', 'saveMeta'], 'readwrite');
-    t.objectStore('saveMeta').put({ ...meta, id }, id);
-    t.objectStore('saves').put(bytes, id);
+    const t = this.tx([this.D, this.M], 'readwrite');
+    t.objectStore(this.M).put({ ...meta, id }, id);
+    t.objectStore(this.D).put(bytes, id);
     await new Promise((ok, no) => {
       t.oncomplete = ok;
       t.onerror = () => no(t.error);
@@ -64,36 +66,44 @@ export class IdbStore {
     });
   }
   async remove(id) {
-    const t = this.tx(['saves', 'saveMeta'], 'readwrite');
-    t.objectStore('saveMeta').delete(id);
-    t.objectStore('saves').delete(id);
+    const t = this.tx([this.D, this.M], 'readwrite');
+    t.objectStore(this.M).delete(id);
+    t.objectStore(this.D).delete(id);
     await new Promise((ok) => (t.oncomplete = ok));
   }
 }
 
-let opened = null;
-/** The store: IndexedDB if there is one, else in memory. */
-export function openSaveStore(idb = globalThis.indexedDB) {
-  if (opened) return opened;
-  if (!idb) return (opened = Promise.resolve(new MemoryStore()));
-  opened = new Promise((ok) => {
-    let r;
-    try {
-      r = idb.open('fireSim', 1);
-    } catch {
-      return ok(new MemoryStore());
-    }
-    r.onupgradeneeded = () => {
-      const db = r.result;
-      if (!db.objectStoreNames.contains('saves')) db.createObjectStore('saves');
-      if (!db.objectStoreNames.contains('saveMeta')) db.createObjectStore('saveMeta');
-    };
-    r.onsuccess = () => ok(new IdbStore(r.result));
-    r.onerror = () => ok(new MemoryStore());
-    r.onblocked = () => ok(new MemoryStore());
-  });
-  return opened;
+const opened = new Map();
+/**
+ * A store of records with a description each, in an IndexedDB database of its own (its data and
+ * its descriptions apart), or in memory without one. The saved games' (database 'fireSim'), the
+ * scene versions' (editor/versions.js: 'fireSimVersions').
+ */
+export function openKvStore(dbName, data, meta, idb = globalThis.indexedDB) {
+  if (opened.has(dbName)) return opened.get(dbName);
+  const p = !idb
+    ? Promise.resolve(new MemoryStore())
+    : new Promise((ok) => {
+        let r;
+        try {
+          r = idb.open(dbName, 1);
+        } catch {
+          return ok(new MemoryStore());
+        }
+        r.onupgradeneeded = () => {
+          const db = r.result;
+          if (!db.objectStoreNames.contains(data)) db.createObjectStore(data);
+          if (!db.objectStoreNames.contains(meta)) db.createObjectStore(meta);
+        };
+        r.onsuccess = () => ok(new IdbStore(r.result, data, meta));
+        r.onerror = () => ok(new MemoryStore());
+        r.onblocked = () => ok(new MemoryStore());
+      });
+  opened.set(dbName, p);
+  return p;
 }
+/** The saved games' store: IndexedDB if there is one, else in memory. */
+export const openSaveStore = (idb = globalThis.indexedDB) => openKvStore('fireSim', 'saves', 'saveMeta', idb);
 
 /** A slot's name in the menu. */
 export function slotLabel(id, t = (k) => k) {

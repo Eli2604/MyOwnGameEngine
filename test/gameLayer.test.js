@@ -208,3 +208,25 @@ test('a file handed over: on a shared page through its downloads capability (the
     resetSaveFile();
   }
 });
+
+test('scene version history: kept by hand and by themselves (every few minutes of changes, the oldest automatic ones dropped), per scene, newest first', async () => {
+  const { SceneVersions, KEEP_AUTO, AUTO_EVERY } = await import('../src/editor/versions.js');
+  const V = new SceneVersions(new MemoryStore());
+  await V.keep('Temple', '{"a":1}', { note: 'first', now: 1000 });
+  await V.keep('Carrier', '{"c":1}', { now: 1500 });
+  assert.equal(await V.maybeAuto('Temple', '{"a":2}', 2000), null, 'the first change: the clock starts');
+  assert.equal(await V.maybeAuto('Temple', '{"a":3}', 3000), null, 'too soon');
+  const id = await V.maybeAuto('Temple', '{"a":4}', 2000 + AUTO_EVERY);
+  assert.ok(id);
+  assert.equal(await V.maybeAuto('Temple', '{"a":4}', 2000 + 3 * AUTO_EVERY), null, 'nothing changed');
+  const L = await V.list('Temple');
+  assert.deepEqual(L.map((v) => v.note), ['while editing', 'first']);
+  assert.equal(await V.get(id), '{"a":4}');
+  for (let k = 0; k < KEEP_AUTO + 5; k++) await V.keep('Temple', `{"k":${k}}`, { auto: true, now: 1e7 + k });
+  const L2 = await V.list('Temple');
+  assert.equal(L2.filter((v) => v.auto).length, KEEP_AUTO);
+  assert.ok(L2.some((v) => v.note === 'first'), 'one kept by hand stays');
+  await V.remove(L2[0].id);
+  assert.equal((await V.list('Temple')).length, KEEP_AUTO);
+  assert.equal((await V.list('Carrier')).length, 1);
+});
