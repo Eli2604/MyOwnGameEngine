@@ -87,6 +87,14 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 
 ## Known shortfalls
 
+- The forest floor and its webs ([PLAN3 phase BN](plans/PLAN3.md#phase-bn--the-forest-floor-mushrooms-grass-wildflowers-and-webs-in-the-trees),
+  ?scenario=forestFloor): the ground cover is not trampled (only the webs tear when walked through);
+  the mushrooms and flowers do not burn as fuel (they wilt and vanish in the heat, the fire is the
+  voxels'); no dew on the mushrooms and flowers themselves; the shade is the crowns' at the start (a
+  crown burnt away does not move the mushrooms); webs are not rebuilt by their spiders after tearing;
+  the scenery seen from afar (render/scenery.js) leaves the ground cover out; the great forest's
+  webs and wildflowers have only been seen in node, the showcase scene in stills.
+
 - The intro movie (?scenario=intro, [PLAN3 phase BM](plans/PLAN3.md#phase-bm--the-intro-movie),
   [editor-and-tools.md](engine/editor-and-tools.md#the-intro-movie-srcintro)): seen in stills headless
   (the dock, the kraken, the wreck, the morning), not yet played through at speed on a GPU (the full
