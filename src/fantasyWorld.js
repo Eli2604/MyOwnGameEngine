@@ -221,6 +221,10 @@ function villagePlace() {
       beasts(P, 75, 51.5, { species: 'mouse', count: 2, range: 1.8, seed: 2 }, true),
       beasts(P, 93, 64, { species: 'mouse', coat: 'houseMouse', count: 2, range: 1.8, seed: 3 }, true),
       beasts(P, 85, 53.2, { species: 'mouse', coat: 'woodMouse', count: 2, range: 2.5, seed: 4 }),
+      // the king's procession up and down the square on the castle road: two war elephants, the king in
+      // the first's howdah with archers, two knights on barded horses riding escort beside them (sim/mounts.js)
+      at(P, 98, 57.7, { type: 'cavalry', params: { kind: 'elephants', count: 2, route: '0,0; -21,0', side: 'blue', archers: 2, seed: 7 } }),
+      at(P, 96, 59.9, { type: 'cavalry', params: { kind: 'knights', count: 2, route: '0,0; -17,0', side: 'blue', seed: 8 } }),
       // horses at the west end of the square by the fence, saddled (E by one to ride it: walk/horseRide.js)
       beasts(P, 74.2, 57.6, { species: 'horse', coat: 'bay', tack: true, range: 1.5, seed: 3 }),
       beasts(P, 73.6, 60.6, { species: 'horse', coat: 'dappleGrey', tack: true, range: 1.5, seed: 5 }),
@@ -310,6 +314,8 @@ function templePlace() {
       sign(P, [156, 64.2], 'forest', 'Path: down the mountain to the forest', [0, 1.6], 270),
       // a buzzard soaring over the mountain, pigeons on the temple, crows on the summit, an adder on a warm stone
       beasts(P, 156, 58, { species: 'buzzard', range: 20, seed: 4 }),
+      // a golden eagle over the mountain, its eyrie on the crags above the temple
+      beasts(P, 160, 52, { species: 'eagle', nest: true, range: 30, seed: 6 }),
       beasts(P, 157, 59, { species: 'pigeon', count: 5, range: 8, seed: 2 }),
       beasts(P, 149, 66, { species: 'crow', count: 3, range: 8, seed: 5 }),
       ...sunStone(P, 151.5, 63.5, 'adder', 0.8, 3),
@@ -346,6 +352,8 @@ function siegePlace() {
       // to its loosing: past 8 m they only look up, sim/herds.js)
       beasts(P, 88, 14, { species: 'cattle', count: 4, range: 6, seed: 3 }),
       beasts(P, 106, 25, { species: 'sheep', count: 9, range: 6, seed: 4 }),
+      // a patrol of knights riding round the field's west end
+      at(P, 86, 24, { type: 'cavalry', params: { kind: 'knights', count: 4, route: '0,0; 7,0; 7,8; 0,8', side: 'blue', seed: 9 } }),
       ...sunStone(P, 106.5, 38.5, 'adder', 0.9, 1),
       ...sunStone(P, 87.5, 15, 'adder', 0.8, 2),
     ],
@@ -509,6 +517,9 @@ function greatForestPlace() {
       beasts(P, 122, 147, { species: 'gull', count: 4, range: 14, seed: 11 }),
       beasts(P, 164, 104, { species: 'buzzard', range: 30, seed: 12 }),
       beasts(P, 138, 101, { species: 'buzzard', range: 30, seed: 13 }),
+      // golden eagles over the peaks (an eyrie on the higher), stooping on the alpine meadow's rabbits
+      beasts(P, 166, 102, { species: 'eagle', nest: true, range: 34, seed: 19 }),
+      beasts(P, 140, 104, { species: 'eagle', range: 30, seed: 20 }),
       // red deer in the broadleaf woods and up on the alpine meadow (a stag with each), a sounder of
       // wild boar rooting under the trees by the river, foxes hunting the clearings' mice and rabbits
       beasts(P, 128, 118, { species: 'deer', count: 7, range: 22, seed: 14 }),

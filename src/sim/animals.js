@@ -5,6 +5,7 @@ import { anyFire, fireNear, smokeAt, SMOKE_FLEE, predatorThreat, courageOf, hurt
 import { shoot } from './wounds.js';
 import { canShoot, spend, aimPoint, kit } from '../ai/soldier.js';
 import { herdThink, foxThink, foxNear } from './herds.js';
+import { stepMounts } from './mounts.js';
 
 /**
  * Animals (models/animal.js): cats and their kin (a house cat, a tiger, a leopard, a lion),
@@ -99,6 +100,8 @@ export function stepAnimals(sim, dt) {
     a.t = (a.t ?? 0) + step;
     think(sim, a, step);
   }
+  // the mounted: knights on their horses, a king in his elephant's howdah (sim/mounts.js), every step
+  stepMounts(sim, dt);
 }
 
 /** The eyes on the world: you (walking) and the camera (w.eye, from the view). */

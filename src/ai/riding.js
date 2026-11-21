@@ -147,7 +147,8 @@ export function rideHorse(sim, a, orders, dt, spooks = null) {
     const dx = a.p[0] - spooks.from[0], dz = a.p[2] - spooks.from[2], L = Math.hypot(dx, dz) || 1;
     R.spook = { until: now + 2.5, dir: Math.atan2(dx / L, dz / L) };
     R.rearT = now;
-    if (a.rider && !knows(a.rider, 'rideHorse') && Math.random() < 0.5) out = { thrown: 'The horse shied and threw you' };
+    // (one who has learnt to ride is seldom thrown; one who has not, half the time)
+    if (a.rider && Math.random() < (knows(a.rider, 'rideHorse') ? 0.12 : 0.5)) out = { thrown: 'The horse shied and threw you' };
   }
   let gear = Math.max(0, Math.min(4, orders.gear ?? 0)), turn = orders.turn ?? 0;
   if (R.spook && now < R.spook.until) {
@@ -158,7 +159,7 @@ export function rideHorse(sim, a, orders, dt, spooks = null) {
     while (d < -Math.PI) d += Math.PI * 2;
     turn = Math.max(-1, Math.min(1, d * 2)) * 0.8 + turn * 0.2;
   }
-  const want = gear ? gaits[GEAR_KEY[gear]] : 0;
+  const want = gear ? gaits[GEAR_KEY[gear]] ?? gaits.run : 0; // (an elephant: no canter, its amble)
   const bolting = R.spook && now < R.spook.until;
   R.v += Math.max(-4 * dt, Math.min((bolting ? 6 : 2.5) * dt, want - R.v));
   const v = Math.max(0, R.v);

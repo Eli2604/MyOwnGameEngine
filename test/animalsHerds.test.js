@@ -286,3 +286,167 @@ test('a horse spooks at a shot under its rider: it bolts; one who cannot ride ma
   }
   assert.ok(thrown > 0 && thrown < 8, `thrown ${thrown} of 8 times`);
 });
+
+/* ── the user's additions: elephants, eagles, knights on horses, the king's war elephants ── */
+
+test('an elephant walks and ambles, trumpets, flees fire; its herd keeps together', () => {
+  const G = gaitsOf('elephant');
+  assert.deepEqual([0, G.walk, G.run].map((v) => gaitOf('elephant', v)), ['stand', 'walk', 'amble']);
+  const sim = meadow([{ type: 'animal', params: { species: 'elephant', count: 3, range: 14, seed: 2 }, x: 60, z: 40 }]);
+  const w = sim.world;
+  run(sim, 30);
+  for (const a of w.animals) assert.ok(finite(a));
+  const at = w.animals[0].p.slice();
+  sim.addTorch([at[0] + 4, at[1] + 0.5, at[2]], 30000, 10, 0.4);
+  let top = 0;
+  run(sim, 8, () => (top = Math.max(top, ...w.animals.map((a) => a.speed ?? 0))));
+  assert.ok(top > G.trot, `it ran (${top.toFixed(1)} m/s)`);
+  for (const a of w.animals) assert.ok(Math.hypot(a.p[0] - at[0] - 4, a.p[2] - at[2]) > 10 && finite(a), 'away from the fire');
+});
+
+test('an eagle soars in circles, stoops on a rabbit in the open and takes it', () => {
+  const sim = meadow([
+    { type: 'animal', params: { species: 'eagle', range: 30, seed: 2 }, x: 60, z: 40 },
+    { type: 'animal', params: { species: 'rabbit', count: 3, range: 8, seed: 3 }, x: 50, z: 40 },
+  ]);
+  const w = sim.world;
+  const e = w.animals[0];
+  const seen = new Set();
+  let high = 0;
+  run(sim, 150, () => {
+    seen.add(e.flight?.kind ?? e.mode);
+    high = Math.max(high, e.p[1]);
+    assert.ok(finite(e));
+  });
+  assert.ok(high > 20, `it soared high (${high.toFixed(0)} m)`);
+  assert.ok(seen.has('soar') && seen.has('stoop'), `soared and stooped (${[...seen]})`);
+  assert.ok((e.catches ?? 0) >= 1 && w.events.some((v) => v.type === 'animalCaught' && v.name === 'eagle'), 'took one');
+});
+
+const cavalry = (extra = []) =>
+  meadow([
+    { type: 'cavalry', params: { kind: 'knights', count: 4, route: '0,0; 40,0; 40,30; 0,30', side: 'blue', seed: 1 }, x: 20, z: 20 },
+    { type: 'cavalry', params: { kind: 'elephants', count: 2, route: '0,0; 50,0', side: 'blue', seed: 2 }, x: 30, z: 65 },
+    ...extra,
+  ]);
+
+test('knights ride their route in a column, in the saddle; the king and his archers stand in the howdah as the elephant walks', () => {
+  const sim = cavalry();
+  const w = sim.world;
+  const knights = w.enemies.filter((e) => e.archetype === 'knight');
+  const king = w.enemies.find((e) => e.archetype === 'king');
+  assert.equal(knights.length, 4);
+  assert.ok(king && w.enemies.filter((e) => e.archer).length === 4, 'the king, two archers to each howdah');
+  const h0 = w.animals.filter((a) => a.species === 'horse').map((a) => a.p.slice());
+  const e0 = king.p.slice();
+  let maxOff = 0;
+  run(sim, 20, () => {
+    for (const k of knights) maxOff = Math.max(maxOff, Math.hypot(k.p[0] - k.mount.p[0], k.p[2] - k.mount.p[2]));
+  });
+  assert.ok(knights.every((k) => k.mount && k.anim === 'horseRide'), 'riding');
+  assert.ok(maxOff < 0.6, `in the saddle (${maxOff.toFixed(2)} m off)`);
+  const horses = w.animals.filter((a) => a.species === 'horse');
+  assert.ok(horses.every((a, k) => Math.hypot(a.p[0] - h0[k][0], a.p[2] - h0[k][2]) > 15), 'they rode on');
+  // (the column: each behind the one ahead, not all in a heap)
+  const gaps = horses.slice(1).map((a) => Math.hypot(a.p[0] - horses[0].p[0], a.p[2] - horses[0].p[2]));
+  assert.ok(gaps.every((d) => d > 2 && d < 14), `in formation (${gaps.map((d) => d.toFixed(1))})`);
+  assert.ok(Math.hypot(king.p[0] - e0[0], king.p[2] - e0[2]) > 15, 'the king carried along');
+  assert.ok(king.p[1] - king.mount.p[1] > 2.5 && Math.hypot(king.p[0] - king.mount.p[0], king.p[2] - king.mount.p[2]) < 1, 'up in the howdah');
+  for (const x of [...w.animals, ...w.enemies]) assert.ok(x.p.every(Number.isFinite));
+});
+
+test('knights charge a foe with their lances couched, ride him down, then fight with the sword', () => {
+  const sim = cavalry();
+  const w = sim.world;
+  run(sim, 2);
+  const lead = w.animals.find((a) => a.species === 'horse');
+  const foe = { p: [lead.p[0] + 35, lead.p[1], lead.p[2] + 2], side: 'red', health: 400, name: 'foe' };
+  w.enemies.push(foe);
+  let couched = false, sword = false;
+  run(sim, 30, () => {
+    couched ||= w.animals.some((a) => a.lance === 'couched');
+    sword ||= w.enemies.some((e) => e.anim === 'horseSword');
+  });
+  assert.ok(w.events.some((e) => e.type === 'cavalryCharge'), 'the charge');
+  assert.ok(couched, 'lances couched');
+  assert.ok(w.events.some((e) => e.type === 'mountedHit' && e.name === 'lance'), 'a lance struck him');
+  assert.ok(sword || foe.health <= 0, 'and the sword');
+});
+
+test('a shot close by: a horse shies, and a rider may be thrown; on foot he is a knight again', () => {
+  let thrown = 0;
+  for (let k = 0; k < 6 && !thrown; k++) {
+    const sim = cavalry();
+    const w = sim.world;
+    run(sim, 3);
+    for (let n = 0; n < 4; n++) {
+      const a = w.animals[n];
+      emitSound(w, { pos: [a.p[0] + 3, a.p[1] + 1, a.p[2]], loudness_dB: 150, kind: 'gunshot' });
+      run(sim, 1.5);
+    }
+    const off = w.enemies.filter((e) => e.archetype === 'knight' && e.unmounted);
+    thrown += off.length;
+    for (const e of off) assert.ok(!e.mount && (e.stunnedUntil ?? 0) > 0, 'down off it, stunned');
+  }
+  assert.ok(thrown >= 1, 'one was thrown');
+});
+
+test('a war elephant panics at fire and runs amok, its riders still in the howdah, trampling a man in its way', () => {
+  const sim = cavalry();
+  const w = sim.world;
+  run(sim, 3);
+  const el = w.animals.find((a) => a.species === 'elephant');
+  const king = w.enemies.find((e) => e.archetype === 'king');
+  sim.addTorch([el.p[0] + 4, el.p[1] + 0.5, el.p[2]], 30000, 10, 0.4);
+  run(sim, 0.5);
+  assert.ok(el.amok, 'amok');
+  let top = 0, off = 0;
+  run(sim, 6, () => {
+    top = Math.max(top, el.speed ?? 0);
+    off = Math.max(off, Math.hypot(king.p[0] - el.p[0], king.p[2] - el.p[2]));
+  });
+  assert.ok(top > 4, `running (${top.toFixed(1)} m/s)`);
+  assert.ok(off < 1.2 && king.mount === el, 'the king still aboard');
+  assert.ok(w.events.some((e) => e.type === 'elephantAmok') && w.events.some((e) => e.type === 'trumpet'), 'trumpeting');
+  // a man in its way
+  el.amok.until = w.time + 10;
+  const man = { p: [el.p[0] + Math.sin(el.yaw) * 4, el.p[1], el.p[2] + Math.cos(el.yaw) * 4], side: 'red', health: 300, name: 'in its way' };
+  w.enemies.push(man);
+  el.amok.dir = el.yaw;
+  el.amok.swerveT = w.time + 10;
+  run(sim, 2);
+  assert.ok(w.events.some((e) => e.type === 'trampled'), 'trampled');
+});
+
+test('the cost of the mounted: eight knights and four elephants in a charge, a step in a few milliseconds', () => {
+  const sim = meadow([
+    { type: 'cavalry', params: { kind: 'knights', count: 8, route: '0,0; 40,0', side: 'blue', hostile: true, seed: 1 }, x: 20, z: 20 },
+    { type: 'cavalry', params: { kind: 'elephants', count: 4, route: '0,0; 50,0', side: 'blue', hostile: true, seed: 2 }, x: 30, z: 65 },
+  ]);
+  sim.ai.player = { p: [80, 0.25, 40], isPlayer: true };
+  run(sim, 2);
+  const T0 = performance.now();
+  let n = 0;
+  run(sim, 5, () => n++);
+  const per = (performance.now() - T0) / n;
+  assert.ok(per < 6, `${per.toFixed(2)} ms a step`);
+  for (const x of [...sim.world.animals, ...sim.world.enemies]) assert.ok(x.p.every(Number.isFinite));
+});
+
+test('the bodies build (every kind; a barded horse, a war elephant with its howdah), finite, a grazer’s head down', async () => {
+  const { buildAnimal, poseAnimal } = await import('../src/render/animals.js');
+  for (const [sp, a] of [['deer', { male: true }], ['boar', {}], ['fox', {}], ['horse', { tack: 'barding', rider: {}, lance: 'couched' }], ['cattle', {}], ['sheep', { male: true }], ['elephant', { howdah: true }]]) {
+    const F = buildAnimal(sp, undefined, 1, a);
+    for (const m of F.merged) for (const x of m.geometry.attributes.position.array) assert.ok(Number.isFinite(x), sp);
+    for (const anim of ['stand', 'graze', 'lie', 'alert', 'move', 'trumpet', 'dead']) poseAnimal(F, { species: sp, anim, speed: anim === 'move' ? 5 : 0, ...a }, 1, 0.02);
+    const up = (() => {
+      poseAnimal(F, { species: sp, anim: 'stand', speed: 0 }, 1, 0.02);
+      F.root.updateMatrixWorld(true);
+      return F.b.head.matrixWorld.elements[13];
+    })();
+    poseAnimal(F, { species: sp, anim: 'graze', speed: 0 }, 1, 0.02);
+    F.root.updateMatrixWorld(true);
+    const down = F.b.head.matrixWorld.elements[13];
+    assert.ok(Number.isFinite(down) && down < up, `${sp} head down to graze`);
+  }
+});

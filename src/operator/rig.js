@@ -756,6 +756,41 @@ export function bikeClipPose(name, u = 0.5, t = 0, kind = 'motorcycle') {
   }
   return p;
 }
+/* ---------- on a horse (sim/mounts.js; his root 0.45 m under the saddle, as on a bike's pegs) ---------- */
+/** Astride a horse: the thighs round its barrel, forward and apart; the lower legs down its sides, heels down in the stirrups. */
+function horseLegs(p) {
+  p.hipsPos = [0, -0.5, -0.04];
+  p.thighR = [-0.75, 0, 0.42]; p.thighL = [-0.75, 0, -0.42];
+  p.shinR = [0.95, 0, 0]; p.shinL = [0.95, 0, 0];
+  p.footR = [-0.15, 0, 0]; p.footL = [-0.15, 0, 0];
+  return p;
+}
+/**
+ * A horse clip's pose at u (0..1, its loop):
+ *   horseRide    upright in the saddle, the reins in both hands low over the withers, moving with the horse
+ *   horseLance   the charge: leaning forward, the lance couched under his right arm (his hand at his hip,
+ *                the lance itself his horse's: render/beasts.js), the reins in his left
+ *   horseSword   a cut from the saddle: the sword up and back over his right shoulder, down past the horse's neck
+ */
+export function horseClipPose(name, u = 0, t = 0) {
+  const p = horseLegs(pose0());
+  const f = TAU * u;
+  p.hipsPos[1] += 0.012 * Math.sin(2 * f);
+  if (name === 'horseRide') {
+    p.spine = [0.08, 0, 0]; p.chest = [0.04, 0, 0]; p.head = [-0.1, 0.12 * Math.sin(f * 0.5), 0];
+    return freeHands(p, [0.1, 0.56, 0.36], [-0.1, 0.56, 0.36], [1, -0.5, -0.5], [-1, -0.5, -0.5]);
+  }
+  if (name === 'horseLance') {
+    p.spine = [0.28, 0, 0]; p.chest = [0.06, -0.15, 0]; p.head = [-0.32, 0, 0];
+    return freeHands(p, [0.08, 0.62, 0.42], [-0.2, 0.6, 0.12], [1, -0.5, -0.5], [-1, -0.8, 0.2]);
+  }
+  // horseSword: the right hand from up behind his shoulder, forward and down to the left of the neck
+  const k = 0.5 - 0.5 * Math.cos(f);
+  p.spine = [0.12 + 0.2 * k, 0, 0]; p.chest = [0.05, -0.35 + 0.6 * k, 0]; p.head = [-0.15, -0.2 + 0.3 * k, 0];
+  const r = [-0.32 + 0.1 * k, 1.25 - 0.65 * k, -0.08 + 0.6 * k];
+  return freeHands(p, [0.1, 0.56, 0.36], r, [1, -0.5, -0.5], [-1, 0.2, -0.6]);
+}
+
 /** The bike clips that hold no weapon (it is slung: both hands on the bars). */
 export const BIKE_WORK = { bikeRide: 1, bikeFootDown: 1, bikePedal: 1, bikeWheelie: 1, bikeStand: 1, bikeMount: 1, bikeVault: 1, bikeFall: 1 };
 /**
@@ -2523,6 +2558,10 @@ const CLIPS = {
   bikeFall: [1.2, (t, u) => bikeClipPose('bikeFall', u)],
   bikeAim: [2.6, (t, u) => bikeClipPose('bikeAim', u)],
   bikeShoot: [1.2, (t, u) => bikeClipPose('bikeShoot', u, t)],
+  // on a horse (horseClipPose): riding (its loop the horse's stride's rocking), a lance couched, a cut with the sword
+  horseRide: [1.2, (t, u) => horseClipPose('horseRide', u, t)],
+  horseLance: [0.8, (t, u) => horseClipPose('horseLance', u, t)],
+  horseSword: [1.3, (t, u) => horseClipPose('horseSword', u, t)],
   // flying the drone on a search: bigger stick inputs, the head turning with it
   droneScout: [4.0, (t, u) => {
     const p = droneKneel(pose0(), 1);
@@ -5521,6 +5560,20 @@ export class OperatorFigure {
       put(B(0.06, 0.4, 0.022), trim, [0, 0.95, 0.161], 'hips'); // a cross on it
       put(B(0.24, 0.06, 0.022), trim, [0, 1.02, 0.161], 'hips');
       put(C(0.17, 0.17, 0.05), dark, [0, 0.97, 0], 'hips'); // sword belt
+    } else if (id === 'king') {
+      // a crown (a gilt band, its points), a crimson robe to the ground with an ermine collar, gilt armour under it
+      put(C(0.105, 0.1, 0.07, 18, true), metal, [0, 0.12, 0], 'headFrame');
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        put(new THREE.ConeGeometry(0.018, 0.06, 6), metal, [Math.sin(a) * 0.1, 0.18, Math.cos(a) * 0.1], 'headFrame');
+      }
+      put(S(0.016), std([0.7, 0.05, 0.08], { roughness: 0.2 }), [0, 0.13, 0.105], 'headFrame'); // a ruby on its band
+      put(B(0.37, 0.36, 0.27), metal, [0, 1.3, 0.005], 'chest'); // the gilt breastplate
+      put(B(0.56, 1.2, 0.03), cloth, [0, 0.88, -0.17], 'chest', [0.06, 0, 0]); // the robe down his back
+      for (const x of [-1, 1]) put(B(0.04, 1.15, 0.2), cloth, [x * 0.27, 0.9, -0.07], 'chest'); // its sides
+      put(C(0.2, 0.24, 0.1, 18), trim, [0, 1.49, -0.01], 'chest'); // the ermine collar
+      for (const [sd, x] of [['L', 1], ['R', -1]]) put(S(0.09), metal, [x * 0.2, 1.42, 0], 'upperArm' + sd, null, [1.1, 0.8, 1.1]);
+      put(C(0.17, 0.17, 0.05), metal, [0, 0.97, 0], 'hips'); // a gilt belt
     } else if (id === 'samurai') {
       put(S(0.135), lacq, [0, 0.05, 0], 'headFrame', null, [1, 0.8, 1.05]); // kabuto bowl
       put(C(0.15, 0.22, 0.09, 16, true), lacq, [0, -0.03, -0.02], 'headFrame'); // its neck guard (shikoro)
