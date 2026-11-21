@@ -28,11 +28,8 @@ export const bodyPose = (q) => ({ p: [q.x, q.y, q.z], R: carRot(q.yaw, q.pitch ?
  */
 export function captureBody(w, owner, origin, yaw, o = {}) {
   if (w.listDirty) w.rebuildLists();
-  const cells = [];
-  for (let k = 0; k < w.solidCount; k++) {
-    const i = w.solids[k];
-    if (w.owner[i] === owner) cells.push(i);
-  }
+  // (o.cells: of them only these, the rest taken as bodies of their own: a tank's turret, sim/tankTurret.js)
+  const cells = o.cells ? o.cells.slice() : ownerCells(w, owner);
   const B = makeMovingBody(w, cells, null, { pose: { p: origin.slice(), R: carRot(yaw, 0, 0) }, owner, anchor: true, seal: (k, i) => w.vesselTag[i] > 0 });
   B.region = null;
   if (o.region) {
@@ -41,6 +38,17 @@ export function captureBody(w, owner, origin, yaw, o = {}) {
   }
   B.carPose = { x: origin[0], y: origin[1], z: origin[2], yaw, pitch: 0, roll: 0 };
   return B;
+}
+
+/** The cells of an owner's voxels now. */
+export function ownerCells(w, owner) {
+  if (w.listDirty) w.rebuildLists();
+  const cells = [];
+  for (let k = 0; k < w.solidCount; k++) {
+    const i = w.solids[k];
+    if (w.owner[i] === owner) cells.push(i);
+  }
+  return cells;
 }
 
 /** Read the body's voxels back from the grid (their state now); the ones gone from it are gone. */

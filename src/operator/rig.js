@@ -681,8 +681,29 @@ export function carExitPose(u) {
   const r = s < 0.35 ? lerp3(rest, door, sm01(s / 0.35)) : s < 0.8 ? lerp3(door, shut, sm01((s - 0.35) / 0.45)) : lerp3(shut, rest, sm01((s - 0.8) / 0.2));
   return freeHands(p, [0.25, 0.85, 0.05], r, [1, -0.6, -0.3], [-1, -0.6, -0.3]);
 }
+/**
+ * A tank commander up in his open hatch (ai/tankCrew.js; sim/cars.js placeAboard puts his feet
+ * inside the turret, the rim at his waist, turned with it): standing, his hands on the rim, a
+ * little forward over it, looking round his sector (u: the clip's clock, 0..1 over 8 s), now and
+ * then up and the hands to his eyes (binoculars) for a moment.
+ */
+export function tankHatchPose(u) {
+  const p = pose0();
+  const f = TAU * u;
+  const look = 0.7 * sin(f) + 0.2 * sin(3 * f + 1);
+  // (binoculars: a moment at each end of his look round)
+  const bin = Math.max(0, Math.abs(sin(f)) - 0.85) / 0.15;
+  p.spine = [0.12, 0.25 * look, 0];
+  p.chest = [0.04, 0.15 * look, 0];
+  p.head = [-0.05 - 0.1 * bin, 0.45 * look, 0];
+  const rimL = [0.32, 0.98, 0.18], rimR = [-0.32, 0.98, 0.18];
+  const eyes = [0.05, 1.55, 0.25];
+  const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const k = sm01(bin * 1.5);
+  return freeHands(p, lerp3(rimL, [eyes[0] + 0.06, eyes[1], eyes[2]], k), lerp3(rimR, [eyes[0] - 0.06, eyes[1], eyes[2]], k), [1, -0.3, -0.6], [-1, -0.3, -0.6]);
+}
 /** The car clips (they hold no weapon: slung). */
-export const CAR_WORK = { carDrive: 1, carSit: 1, carEnter: 1, carDoorClose: 1, carExit: 1 };
+export const CAR_WORK = { carDrive: 1, carSit: 1, carEnter: 1, carDoorClose: 1, carExit: 1, tankHatch: 1 };
 
 /* ---------- on a motorcycle or a bicycle (sim/bikeDynamics.js; sim/cars.js placeAboard) ---------- */
 /**
@@ -2557,6 +2578,8 @@ const CLIPS = {
   carEnter: [2.15, (t, u) => carEnterPose(u)],
   carDoorClose: [0.8, (t, u) => carDoorClosePose(u)],
   carExit: [2.4, (t, u) => carExitPose(u)],
+  // a tank commander up in his hatch, looking round (ai/tankCrew.js)
+  tankHatch: [8.0, (t, u) => tankHatchPose(u)],
   // on a motorcycle or a bicycle (bikeClipPose): the ride's phase the bars' turn, the pedalling's the
   // crank's, getting on's and the vault's how far through (sim/bikeDynamics.js riderAnim)
   bikeRide: [2.0, (t, u) => bikeClipPose('bikeRide', u)],
@@ -3078,7 +3101,7 @@ Object.assign(NO_UNARMED, BOAT_WORK);
 Object.assign(NO_STYLE, BOAT_WORK);
 Object.assign(NO_UNARMED, CAR_WORK);
 Object.assign(NO_STYLE, CAR_WORK);
-Object.assign(LABELS, { carDrive: 'Driving (car)', carSit: 'Passenger (car)', carEnter: 'Get in (open the door, sit)', carDoorClose: 'Pull the door shut', carExit: 'Get out (open the door, out, shut it)' });
+Object.assign(LABELS, { carDrive: 'Driving (car)', carSit: 'Passenger (car)', carEnter: 'Get in (open the door, sit)', carDoorClose: 'Pull the door shut', carExit: 'Get out (open the door, out, shut it)', tankHatch: 'Tank commander in his hatch' });
 // on two wheels (bikeClipPose): riding, a foot down, pedalling, a wheelie, on the pegs, getting on,
 // the vault onto a moving bike, falling off; one-handed fire from the saddle
 Object.assign(NO_UNARMED, BIKE_WORK);

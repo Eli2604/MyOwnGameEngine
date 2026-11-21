@@ -145,6 +145,7 @@ export function carRest(e) {
     const k = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
     return { k, lean: CAR_LEAN * k };
   }
+  if (e.anim === 'tankHatch') return null; // (a tank commander standing in his hatch)
   if (e.inCar?.seats && !e.inCar.bk) return { k: 1, lean: CAR_LEAN };
   return null;
 }
@@ -877,7 +878,9 @@ export class EnemyRenderer {
       f.setAim(null);
       // (turned with the car, its pitch and roll too: as render/cars.js poses the seated)
       const c = e.inCar;
-      g.quaternion.setFromEuler(_carE.set(c.roll ?? 0, c.yaw ?? 0, c.pitch ?? 0, 'YZX')).multiply(_tiltQ.setFromAxisAngle(_Y, Math.PI / 2));
+      // (a tank commander in his hatch: turned with the turret, ai/tankCrew.js)
+      const turn = e.anim === 'tankHatch' ? c.td?.turret ?? 0 : 0;
+      g.quaternion.setFromEuler(_carE.set(c.roll ?? 0, c.yaw ?? 0, c.pitch ?? 0, 'YZX')).multiply(_tiltQ.setFromAxisAngle(_Y, Math.PI / 2 + turn));
     } else if ((e.bikeVault || (e.onBike && (!sq || e.onBike.seats?.some((s) => s.who === e)))) && !e.dead && !e.ejected) {
       // on a motorcycle or a bicycle (sim/cars.js placeAboard: tilted with it by e.frame), or vaulting onto
       // one (ai/riding.js): its clip at its phase

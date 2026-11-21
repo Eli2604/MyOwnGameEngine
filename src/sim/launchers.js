@@ -2,6 +2,7 @@ import { fireGun } from './tankDynamics.js';
 import { driverOf } from './cars.js';
 import { ballisticSolution, stepTankRounds, ROUNDS, lineClear } from './tankGun.js';
 import { MAT } from './materials.js';
+import { stepTankCrew } from '../ai/tankCrew.js';
 
 /**
  * Launchers (PLAN2 I): the rocket truck's pod (c.rl: it turns and elevates to its aim, then fires
@@ -218,8 +219,10 @@ function rangeTargets(w) {
  *    bearing (the turret swept across it, a pause at each end); WATCH.lay s before the next shot
  *    he lays on the target (the ballistic solution for the round loaded: c.td.ammo in turn) and
  *    fires once laid (within 0.15 mrad), loaded, and the time has come;
- *  - a crewed tank (driven, not by you): its sector watch ahead of the hull, and every
- *    WATCH.lookEvery s it lays on the nearest of the range's targets in front of it for a while.
+ *  - a crewed tank (driven, not by you): its crew fight it (ai/tankCrew.js: what is hostile in
+ *    sight laid on and fired at, a short halt for a long shot); nothing hostile, its sector watch
+ *    ahead of the hull, and every WATCH.lookEvery s it lays on the nearest of the range's targets
+ *    in front of it for a while.
  */
 export function tankFireControl(sim, c, dt, t) {
   const w = sim.world;
@@ -279,7 +282,9 @@ export function tankFireControl(sim, c, dt, t) {
     T.lay = sweep(laySolution(c, P0).yaw);
     return;
   }
-  // crewed: the sector ahead; now and then laid on the nearest target in front of it (within 250 m)
+  // crewed: at war, the crew's own (ai/tankCrew.js: what is hostile looked for, laid on, fired at)
+  if (stepTankCrew(sim, c, dt, t, laySolution)) return;
+  // nothing hostile: the sector ahead; now and then laid on the nearest target in front of it (within 250 m)
   W.look = (W.look ?? 0) + dt;
   if (W.look > WATCH.lookEvery) {
     W.look = 0;

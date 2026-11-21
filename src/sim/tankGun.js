@@ -7,6 +7,7 @@ import { battleCtx, firstHit, carHit, hurtMan, fragBlast, carRayHit } from './or
 import { VEHICLE_WEAPONS } from '../models/vehicleZones.js';
 import { emitSound, LOUDNESS } from '../ai/perception.js';
 import { F_FALLING, F_ANCHOR } from './world.js';
+import { stopEngine } from './carPhysics.js';
 
 /**
  * A tank gun's rounds (PLAN2 I; the 120 mm smoothbore of the Leopard 2 class, sim/tankDynamics.js),
@@ -261,9 +262,11 @@ function strike(sim, ctx, g, hit, d) {
   const ground = hit.kind === 'ground' || hit.kind === 'water' || GROUND_M.has(m);
   const by = g.owner;
   // a vehicle, a man, you: hit by the round itself first
-  if (hit.kind === 'car') carHit(ctx, hit.car, hit.k, VEHICLE_WEAPONS.shell * (g.kind === 'apfsds' ? 3 : 1.5), p, d, { he: g.kind === 'he', big: true, ap: g.kind === 'apfsds', by });
+  if (hit.kind === 'car' && hit.car.spec?.tracked) armourHit(ctx, g, hit.car, p, d, hit.k);
+  else if (hit.kind === 'car') carHit(ctx, hit.car, hit.k, VEHICLE_WEAPONS.shell * (g.kind === 'apfsds' ? 3 : 1.5), p, d, { he: g.kind === 'he', big: true, ap: g.kind === 'apfsds', by });
   else if (hit.kind === 'man') hurtMan(ctx, hit.man, hit.zone, g.kind === 'he' ? 'fragment' : 'mg', p, d, 150);
   else if (hit.kind === 'player') (w.playerHits ??= []).push({ zone: hit.zone, time: w.time ?? 0, from: g.shot.from.slice(), weapon: 'fragment' });
+  else if (i >= 0 && carOwner(w, w.owner[i])) armourHit(ctx, g, w.cars.find((c) => c.owner === w.owner[i]), p, d);
   const n = hit.wall?.n ?? [-d[0], -d[1], -d[2]];
   if (g.kind === 'he') {
     detonate(sim, ctx, g, p, d, n, i, ground);
@@ -288,6 +291,36 @@ function strike(sim, ctx, g, hit, d) {
   if (w.mat) addDecal(w, p, n, 0.5, 'scorch');
   emitSound(w, { pos: p, loudness_dB: LOUDNESS.explosion - 20, kind: 'explosion' });
   return land(sim, g, p, d, hit);
+}
+
+/**
+ * A round on a vehicle's own voxels (a tank's hull or turret, a truck's): the vehicle hit in the
+ * part it struck (sim/ordnance.js carHit: its zones), by what the round does to it. A tank's
+ * armour by the side it is struck on (ARMOUR: its front stops most of what the rod and the HE
+ * do, its sides less, its back least); anything else takes it whole.
+ */
+export const ARMOUR = { apfsds: { front: 0.2, side: 1, rear: 1.4 }, he: { front: 0.08, side: 0.2, rear: 0.35 } };
+function armourHit(ctx, g, car, p, d, zone = null) {
+  if (!car) return;
+  const k = zone ?? carRayHit(car, along(p, d, -3), d, 8)?.k ?? 'cabin';
+  let f = 1;
+  if (car.spec?.tracked) {
+    // (the side struck: the round's way against the hull's forward)
+    const c = -(d[0] * Math.cos(car.yaw) - d[2] * Math.sin(car.yaw));
+    const A = ARMOUR[g.kind] ?? ARMOUR.he;
+    f = c > 0.7 ? A.front : c < -0.7 ? A.rear : A.side;
+  }
+  const amount = VEHICLE_WEAPONS.shell * (g.kind === 'apfsds' ? 3 : 1.5) * f;
+  carHit(ctx, car, k, amount, p, d, { he: g.kind === 'he', big: f >= 0.5, ap: g.kind === 'apfsds', by: g.owner });
+  // a tank's fighting compartment or its engine gone: knocked out (its crew, its ammunition)
+  const Z = car.zdmg ?? {};
+  if (car.spec?.tracked && !car.armsWreck && ((Z.cabin ?? 0) >= 1 || (Z.engine ?? 0) >= 1)) {
+    if (car.running) stopEngine(car, 'knocked out');
+    car.dead = true;
+    car.armsWreck = true;
+    car.why = 'knocked out';
+    ctx.world.events?.push({ type: 'tankKnockedOut', pos: p.slice(), time: ctx.world.time ?? 0, name: `${car.label ?? 'a tank'} knocked out` });
+  }
 }
 
 function impactRec(w, o) {

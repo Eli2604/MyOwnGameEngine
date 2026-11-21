@@ -277,8 +277,9 @@ function carAdapter(c) {
       return true;
     },
     leave(m, o = {}) {
-      // (o.walk, the car stopped: he gets out by the door, the clip and all: sim/occupants.js exitSequence)
-      if (o.walk && !c.bk && Math.hypot(c.vx ?? 0, c.vz ?? 0) < 0.5 && exitSequence(c, m)) {
+      // (o.walk, the car stopped, in a world that steps its people: he gets out by the door, the clip
+      // and all: sim/occupants.js exitSequence)
+      if (o.walk && c.world?.enemies?.includes(m) && !c.bk && Math.hypot(c.vx ?? 0, c.vz ?? 0) < 0.5 && exitSequence(c, m)) {
         m.aboard = null;
         m.seat = null;
         m.squadInit = undefined;
