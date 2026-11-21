@@ -17,6 +17,7 @@ import { FigureRagdoll, RAGDOLLS, applyBones, simBones } from '../operator/ragdo
 import { FigurePool } from './figurePool.js';
 import { bareAssets, stripKit } from './bareFigure.js';
 import { CrowdFigures, CROWD_FIG, figureLook, seedOf } from './crowdFigures.js';
+import { teamLooks } from '../ai/friendlyFire.js';
 import { BOARD, SIT_DUCK, ALIGHT } from '../sim/occupants.js';
 
 /**
@@ -798,10 +799,13 @@ export class EnemyRenderer {
 
   driveOperator(f, e, world, time, dt, k) {
     const g = f.group;
-    // his looks as designed (ai/agents.js): clothing, skin, hair, tattoos, chains, ropes
-    if (f.looksOf !== e.looks) {
-      f.looksOf = e.looks;
-      f.setLooks?.(e.looks ?? null);
+    // his looks as designed (ai/agents.js): clothing, skin, hair, tattoos, chains, ropes; none of
+    // his own, his side's colour over the camouflage (ai/friendlyFire.js teamLooks: blue, red, green)
+    // (a soldier only: a knight's tabard, a magician's robe, a resident's clothes keep their own)
+    const looks = (e.squad || e.side) && !e.outfit && (e.archetype ?? 'soldier') === 'soldier' ? teamLooks(e) : e.looks;
+    if (f.looksOf !== looks) {
+      f.looksOf = looks;
+      f.setLooks?.(looks ?? null);
     }
     adjustFigure(f, e);
     g.visible = !e.devoured;

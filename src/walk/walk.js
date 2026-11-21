@@ -33,6 +33,7 @@ import { knows } from '../ai/skills.js';
 import { pressureAt, suctionAt } from '../sim/vacuum.js';
 import { waterStirAt } from '../sim/stirrers.js';
 import { shoot, WEAPONS } from '../sim/wounds.js';
+import { friendlyInLine, friendlyFireOn } from '../ai/friendlyFire.js';
 import { probe, moveFor, ability, geoFor, durFor, rootAt, eyeDip } from '../ai/parkour.js';
 import { ROLLS, rollAt, rollEyeDip } from '../ai/evade.js';
 import { startRope, rappelFrom, nearRope } from '../ai/rope.js';
@@ -2401,6 +2402,10 @@ export class Walkthrough {
       if (this.ammo <= 0) {
         this.trigger = false;
         this.say(this.mags > 0 ? 'Magazine empty – R to reload' : 'Out of ammunition', 2);
+      } else if (!friendlyFireOn(sim) && friendlyInLine(sim.world, [head[0] + aimFwd.x * 0.6, head[1] - 0.12 + aimFwd.y * 0.6, head[2] + aimFwd.z * 0.6], [aimFwd.x, aimFwd.y, aimFwd.z])) {
+        // one of yours in the line: the rifle does not go off (friendly fire off: ai/friendlyFire.js)
+        this.shotCd = 0.3;
+        this.say('Check fire: a friendly in your line', 1.2);
       } else {
         this.ammo--;
         this.shotCd = 0.11;

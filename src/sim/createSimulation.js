@@ -39,6 +39,7 @@ export function createSimulation(scene, prebuilt = null) {
   const { world, ignitions, spawn } = prebuilt ?? buildScene({ ...scene, weather });
   // the wind made to keep its mass round buildings and through doorways (sim/airPressure.js): opt-in per scene
   if (scene.world?.airPressure) world.airPressure = true;
+  world.friendlyFire = !!scene.friendlyFire; // (off: your rifle does not fire with one of yours in its line, ai/friendlyFire.js)
   world.dark = !!scene.view?.dark; // underground: a light where there should be none is noticed
   world.indoor = !!(scene.indoor ?? zone?.indoor) || exposure !== 'outdoor'; // no sky over it: no snow
   if (weather.snowCover > 0 || world.snowDepth0) initSnow(world, weather.snowCover); // snow lying when it starts (outdoors; a terrain's snowfields too)
