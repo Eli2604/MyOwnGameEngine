@@ -1097,9 +1097,62 @@ with his papers.
   on the screen; the brow's voxels stay when she sails; only frigates; the docks are not drawn from
   the village (another place).
 
+## Phase BM — the intro movie
+
+**Status: Done (node); not yet seen in the browser (the machine's memory: ~0.45 GB free while the
+other agents ran).** The request: *"Wire everything together in a showcase movie which places a
+camera at the docks facing the fregat at a beautiful sunny day around sunset. The player, a normal
+middle-aged man of that time, is coming from the city to the docks asking the captain who stands at
+the boat with his papers in hand if he can board the ship. He is allowed to go onto it together with
+several others. The camera is following the boat. They take off, during the night the sea is getting
+wilder because storm is coming. And another ship, pirates, are on the horizon they come closer and
+want to board the ship so the battle starts. Before the other ship can enter, ours is leaving the
+area because the captain saw a big monster (the kraken) coming at the surface. While fleeing they see
+the kraken putting its tentacles around the other ship and dragging it into the ocean. As the ship
+moves on, heavily damaged, it crashes into a rock formation at an island. And you wake up the other
+day with better weather. And then the game starts."*
+
+- **`?scenario=intro`** (src/intro/introScene.js): the Fantasy world, with **Wreck Point** added (a
+  small rocky islet out at sea south-west of the isle: models/wreckCoast.js, a beach, a headland, a
+  reef of rock stacks with a ledge 1.5 m under the sea) and the British cruiser taken out of the
+  frigate's place. Also the Movie panel's **▶ Play intro**, the showcase card, and `&beat=` to
+  start at a beat.
+- **The film** (src/intro/introScript.js; played by src/intro/introMovie.js `IntroDirector`), seven
+  beats:
+  - the docks at sunset (the shipyard's quay, its captain at the brow with his papers; seven lines
+    in the dialogue box; five passengers up the brow);
+  - she sails (the crew's `setAll`, a Pilot out of the bay; crane, chase, orbit);
+  - night and the storm (a time-lapse of the sky's clock, the wind, rain and lightning);
+  - the pirates (sighted, then on the beam: four broadsides, then alongside: `captain.order('board')`,
+    the grapnels);
+  - the kraken (risen beyond the pirate, `approach: 'surface'`; the lines cut, `captain.order('flee')`;
+    it seizes her and drags her under);
+  - the wreck (battered, `captain.order('wreck', reef)`, the keel on the ledge, the men thrown, black);
+  - the morning (you wake on the beach; control handed over: the walk-through in civilian dress).
+  Scripted orders at set times, the passengers world agents walked along spots in the place's frame
+  or the ship's; seeded headless: the same film each time. Esc or ▸▸ Skip: straight to the beach.
+- **Engine additions**: the cinema director's `playScript` (a film whose script gives the camera,
+  lens, look and fade each frame); `sim.thermoHold` (src/sim/simulation.js: the place's heat and air
+  held while the film plays far off its grid or where nothing burns); `F.clothOff`
+  (src/ship/frigateWorld.js: a ship's sails flat panels near the camera); the `gentleman` outfit
+  (operator/rig.js: a coat to the knee, a waistcoat, a stock, breeches, stockings, buckled shoes, a
+  tricorne or a round hat); models/wreckCoast.js (with a ground `shell`: a cheap place); main.js
+  keeps the camera's nearness from switching places while a film plays.
+- **Cost** (node, ms a step, all in): docks 30–34, departure 24, night 5–8, pirates 8–9, kraken 7–11,
+  wreck 5–10, morning 5–11; the film (~5½ min) runs in ~25 s.
+- test/introMovie.test.js (five tests): the scenario and the reef; the film runs to its end without an
+  exception or a NaN (the ships, the cast, every camera); each beat's key event in order (the dialogue,
+  aboard, under way, the storm at its height, the pirates engaged, a broadside, the grapnels, the
+  kraken surfaced, our flight, the pirate seized and dragged under, aground on the reef, the morning,
+  control); the costs; the skip lands at the start of the game.
+- Described in [The editor: the intro movie](../engine/editor-and-tools.md#the-intro-movie-srcintro).
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): see it in the browser and adjust the
+  shots; no sound or voices of its own; the passengers walk straight lines; the cuts hide the
+  warping off the quay and the closing of the range; Wreck Point stands apart from the isle.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics), BJ (the kraken), BK (voyages), BL (the docks and the shipyard).
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics), BJ (the kraken), BK (voyages), BL (the docks and the shipyard) → BM (the intro movie).
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

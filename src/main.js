@@ -1591,7 +1591,11 @@ function playIntro() {
   }).start();
   return intro;
 }
-if (scene.intro && !['edit', 'rig', 'camp', 'terrain', 'story'].includes(qs.get('mode'))) playIntro();
+if (scene.intro && !['edit', 'rig', 'camp', 'terrain', 'story'].includes(qs.get('mode'))) {
+  playIntro();
+  // ...&beat=kraken: from a beat (its own setup: our ship carried there, the weather, the cast)
+  if (qs.get('beat')) intro?.jump(qs.get('beat'));
+}
 requestAnimationFrame(frame);
 
 // handy for debugging from the console

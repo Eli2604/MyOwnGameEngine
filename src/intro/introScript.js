@@ -17,7 +17,7 @@
  * Y.spots: captain, browFoot, browTop, gate, camera…), so the opening follows the quay as it is built.
  */
 import { DOCK_PLACE, SEA_PLACE, WRECK, DOCK_WEATHER } from './introScene.js';
-import { sailOn, standDown, batter, raiseKraken, placeShip, getUnderWay, SHIP_SPOTS, groundY, headingOfCourse } from './introMovie.js';
+import { sailOn, standDown, batter, raiseKraken, broadside, placeShip, getUnderWay, SHIP_SPOTS, groundY, headingOfCourse } from './introMovie.js';
 
 const W = (q) => ({ f: 'w', q });
 const S = (q) => ({ f: 's', q });
@@ -59,6 +59,17 @@ function atSea(I, { at = WRECK.night.at, course = WRECK.night.course, speed = 4.
     sailOn(F, [[at[0] + Math.cos(h) * 20000, at[1] - Math.sin(h) * 20000]]);
   }
   return F;
+}
+
+/** The pirate out of the way (far off, her sails furled, held there) until her beat brings her in. */
+function offStage(I) {
+  const P = I.pirates();
+  if (!P || P.wreck) return;
+  placeShip(P, 9000, 9000, 0, 0);
+  P.ship.setAll(0);
+  P.ship.hold = { x: 9000, z: 9000, yaw: 0, period: 25 };
+  P.voyage = null;
+  P.battle = null;
 }
 
 /** A flash of lightning over the sea near a point (a bolt drawn from the clouds down to it: render/view.js). */
@@ -137,7 +148,7 @@ export const INTRO_SCRIPT = {
           if (cap && cap.on !== F) cap.plan = [...Y.board(cap, F, 'brow'), ...Y.aboard(cap, F, SHIP_SPOTS.quarterdeck, SHIP_SPOTS.entryTop)];
         } },
       ],
-      until: (I) => I.saw('passengersAboard') && I.bt > (I.saw('passengersAboard').t - I.start[I.bi]) + 5,
+      until: (I) => I.since('passengersAboard') > 5,
       shots: [
         // the quay, the frigate alongside in the low sun: a slow push in
         { at: 0, name: 'the quay', cam: 'move', from: (I) => add(I.dock.Sp.camera, [7, 1.8, -2.5]), to: (I) => I.dock.Sp.camera, look: (I) => I.dock.Sp.cameraTarget, dur: 10, lens: { focal: 32 } },
@@ -185,7 +196,7 @@ export const INTRO_SCRIPT = {
     // ---------------------------------------------------------------- 3. night falls, the storm builds
     {
       id: 'night',
-      offGrid: true,
+      holdPlace: true,
       title: 'Night, and a storm',
       place: SEA_PLACE,
       dur: 34,
@@ -195,6 +206,7 @@ export const INTRO_SCRIPT = {
         atSea(I);
         allAboard(I);
         I.ours().crew?.order('secure');
+        offStage(I);
       },
       step(I, dt, u) {
         // the time-lapse: the clock on two hours, the wind and the sea up, the rain, then the lightning
@@ -232,7 +244,7 @@ export const INTRO_SCRIPT = {
     // ---------------------------------------------------------------- 4. the pirates
     {
       id: 'pirates',
-      offGrid: true,
+      holdPlace: true,
       title: 'A sail in the dark: pirates',
       place: SEA_PLACE,
       dur: 64,
@@ -243,6 +255,8 @@ export const INTRO_SCRIPT = {
         I.mark('stormPeak');
         // the pirate: up wind of her (to the south), bearing down, under all the sail she can carry
         const P = I.pirates();
+        // (her sails flat panels: one ship's cloth near the camera at a time, ours)
+        P.clothOff = true;
         const o = F.ship.toWorld([0, 0, 0]);
         const at = [o[0] - 900, o[2] + 1700];
         const h = Math.atan2(-(o[2] - at[1]), o[0] - at[0]);
@@ -253,26 +267,31 @@ export const INTRO_SCRIPT = {
         { at: 0.6, do: (I) => I.caption('Out of the rain to windward, a sail; and no colours a Christian would fly') },
         { at: 2.5, do: (I) => lightning(I, 'pirates', [140, 120]) },
         { at: 7, do: (I) => I.caption(null) },
-        // (closer, behind a cut: on her quarter, the guns' range; both captains take her in)
+        // (closer, behind a cut: on her weather beam within the guns' range, a parallel course; both captains take her in)
         { at: 12, do: (I) => {
           const F = I.ours(), P = I.pirates();
-          const q = F.ship.toWorld([-380, 0, -420]);
-          placeShip(P, q[0], q[2], F.ship.body.yaw + 0.35, 5);
+          const q = F.ship.toWorld([-20, 0, 240]);
+          placeShip(P, q[0], q[2], F.ship.body.yaw, 4.5);
           I.mark('pirateSighted');
           P.captain.order('engage', F);
           F.captain.order('engage', P);
         } },
+        // the broadsides: hers first, then the pirate's, and again
+        { at: 15, do: (I) => broadside(I, I.ours(), I.pirates()) },
         { at: 17, do: (I) => lightning(I, 'pirates', [-200, 300]) },
-        // (alongside, behind a cut: she bears down to board, the grapnels go over)
+        { at: 20, do: (I) => broadside(I, I.pirates(), I.ours()) },
+        { at: 29, do: (I) => broadside(I, I.ours(), I.pirates()) },
+        { at: 33, do: (I) => broadside(I, I.pirates(), I.ours()) },
+        // (alongside, behind a cut: she has run down on her to board, the grapnels go over)
         { at: 38, do: (I) => {
           const F = I.ours(), P = I.pirates();
-          const q = F.ship.toWorld([4, 0, -34]);
+          const q = F.ship.toWorld([4, 0, 24]);
           placeShip(P, q[0], q[2], F.ship.body.yaw, Math.hypot(F.ship.body.vx, F.ship.body.vz));
           P.captain.order('board', F);
         } },
         { at: 44, do: (I) => lightning(I, 'ours', [-250, -260]) },
       ],
-      until: (I) => I.saw('grapnels') && I.t > I.saw('grapnels').t + 6,
+      until: (I) => I.since('grapnels') > 6,
       shots: [
         { at: 0, name: 'a sail to windward', cam: 'ship', on: 'ours', pos: [-21, 9.0, -1.5], look: 'pirates', lookLag: 0.4, lens: { focal: 85 } },
         { at: 12, name: 'the black flag', cam: 'ship', on: 'pirates', pos: [-30, 13, 14], look: [-22, 22, 0], lens: { focal: 40 } },
@@ -285,7 +304,7 @@ export const INTRO_SCRIPT = {
     // ---------------------------------------------------------------- 5. the kraken
     {
       id: 'kraken',
-      offGrid: true,
+      holdPlace: true,
       title: 'The kraken',
       place: SEA_PLACE,
       dur: 75,
@@ -294,10 +313,11 @@ export const INTRO_SCRIPT = {
         const F = atSea(I);
         allAboard(I);
         const P = I.pirates();
+        P.clothOff = true;
         // (jumped to: the pirate alongside, lashed to her)
         const d = Math.hypot(P.ship.body.X - F.ship.body.X, P.ship.body.Z - F.ship.body.Z);
         if (d > 90) {
-          const q = F.ship.toWorld([4, 0, -30]);
+          const q = F.ship.toWorld([4, 0, 22]);
           placeShip(P, q[0], q[2], F.ship.body.yaw, Math.hypot(F.ship.body.vx, F.ship.body.vz));
           P.captain.order('board', F);
         }
@@ -314,10 +334,10 @@ export const INTRO_SCRIPT = {
           I.mark('fled');
           I.line({ who: 'captain', name: 'The captain', text: 'Cut the lines! Cut them! All hands, make sail, and run before it, for your lives!' });
         } },
-        { at: (I) => I.saw('fled') && I.bt > (I.saw('fled').t - I.start[I.bi]) + 4.5, do: (I) => I.line(null) },
+        { at: (I) => I.since('fled') > 4.5, do: (I) => I.line(null) },
         ...[9, 20, 33, 47, 60].map((at, k) => ({ at, do: (I) => lightning(I, 'pirates', [[-180, -160], [220, 140], [-150, 260], [260, -200], [120, 300]][k]) })),
       ],
-      until: (I) => I.saw('kraken:draggedUnder') && I.t > I.saw('kraken:draggedUnder').t + 7,
+      until: (I) => I.since('kraken:draggedUnder') > 7,
       shots: [
         { at: 0, name: 'something in the sea', cam: 'ship', on: 'ours', pos: [-6, 8.4, -2.5], look: (I) => I.point('kraken') ?? I.point('pirates'), lookLag: 0.5, lens: { focal: 45 } },
         { at: 12, name: 'it rises', cam: 'static', fix: true, pos: (I) => I.pirates().ship.toWorld([-70, 6, 110]), look: (I) => I.point('kraken') ?? I.point('pirates'), lookLag: 0.6, lens: { focal: 28 } },
@@ -329,6 +349,7 @@ export const INTRO_SCRIPT = {
     // ---------------------------------------------------------------- 6. the wreck
     {
       id: 'wreck',
+      holdPlace: true,
       title: 'On the rocks',
       place: SEA_PLACE,
       dur: 45,
@@ -338,12 +359,12 @@ export const INTRO_SCRIPT = {
       enter(I) {
         const sim = I.stage.sim(SEA_PLACE), F = I.ours(), P = I.pirates();
         standDown(sim, F);
-        if (P && !P.wreck) placeShip(P, 9000, 9000, 0, 0);
+        offStage(I);
         I.kraken?.submerge?.();
         // broken, leaking, the mizzen gone: before the gale onto the reef of an islet
         batter(sim, F);
         const [x, z] = WRECK.strike;
-        placeShip(F, x + 3, z + 150, headingOfCourse(270), 4.5);
+        placeShip(F, x + 1, z + 105, headingOfCourse(270), 4.5);
         sailOn(F, [[x, z]], { set: false });
         F.captain.order('wreck', [x, z]);
         allAboard(I);
@@ -365,13 +386,14 @@ export const INTRO_SCRIPT = {
       until: (I) => I.wreckT != null && I.bt > I.wreckT + 4,
       shots: [
         { at: 0, name: 'the reef', cam: 'static', pos: [WRECK.strike[0] - 16, WRECK.sea + 4.5, WRECK.strike[1] - 9], look: 'ours', lookLag: 0.4, lens: { focal: 28 } },
-        { at: 14, name: 'over her bow', cam: 'ship', on: 'ours', pos: [-6, 9.4, 1.5], look: [40, 5, -1], lens: { focal: 24, shake: 0.3 } },
-        { at: 24, name: 'she strikes', cam: 'static', pos: [WRECK.strike[0] + 48, WRECK.sea + 11, WRECK.strike[1] + 30], look: 'ours', lookLag: 0.3, lens: { focal: 35, shake: 0.08 } },
+        { at: 11, name: 'over her bow', cam: 'ship', on: 'ours', pos: [-6, 9.4, 1.5], look: [40, 5, -1], lens: { focal: 24, shake: 0.3 } },
+        { at: 18, name: 'she strikes', cam: 'static', pos: [WRECK.strike[0] + 48, WRECK.sea + 11, WRECK.strike[1] + 30], look: 'ours', lookLag: 0.3, lens: { focal: 35, shake: 0.08 } },
       ],
     },
     // ---------------------------------------------------------------- 7. the morning
     {
       id: 'morning',
+      holdPlace: true,
       title: 'Morning',
       place: SEA_PLACE,
       dur: 24,
@@ -381,7 +403,7 @@ export const INTRO_SCRIPT = {
       enter(I) {
         const sim = I.stage.sim(SEA_PLACE), F = I.ours(), P = I.pirates();
         standDown(sim, F);
-        if (P && !P.wreck) placeShip(P, 9000, 9000, 0, 0);
+        offStage(I);
         I.kraken?.submerge?.();
         // (jumped to: on the reef, her bow on the ledge; she strikes as the world steps)
         if (!F.aground) {
@@ -425,7 +447,6 @@ export const INTRO_SCRIPT = {
       else if (/aground/.test(n)) I.mark('aground', { pos: e.pos });
       else if (/flees/.test(n)) I.mark('flees');
     } else if (e.type === 'kraken' && e.kind) I.mark(`kraken:${e.kind}`);
-    else if (e.type === 'frigate' && /gets under way/.test(n)) I.mark('underWay');
   },
 
   /** The game begins: you, where you woke, walking (src/intro/introPlayer.js: the walk-through). */

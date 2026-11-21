@@ -37,6 +37,8 @@ import { SHIP_SPOTS } from '../ship/shipyard.js';
 import { cut, endBoarding } from '../ship/tactics.js';
 import { damageOf, rigStruck } from '../ship/shipDamage.js';
 import { spawnKraken } from '../sim/kraken.js';
+import { elevate } from '../ship/guns.js';
+import { layFor, sideOf } from '../ship/battle.js';
 import { DOCK_PLACE, SEA_PLACE } from './introScene.js';
 
 const DEG = Math.PI / 180;
@@ -120,6 +122,7 @@ export class IntroDirector {
     this.captionNow = null;
     this.seenEvents = new Map();
     this.weatherT = 0;
+    this.timers = [];
     this.beats = script.beats;
     this.start = [];
     let t = 0;
@@ -140,12 +143,22 @@ export class IntroDirector {
     return k;
   }
 
+  /** Do something dt s of the movie from now (a gun after the one before it). */
+  later(dt, fn) {
+    this.timers.push({ at: this.t + dt, fn });
+  }
+
   mark(kind, more = {}) {
     if (this.log.some((e) => e.kind === kind && !more.again)) return;
     this.log.push({ t: +this.t.toFixed(2), beat: this.beat?.id ?? null, kind, ...more });
   }
   saw(kind) {
     return this.log.find((e) => e.kind === kind) ?? null;
+  }
+  /** Seconds of the movie since a key event (-Infinity: not yet). */
+  since(kind) {
+    const e = this.saw(kind);
+    return e ? this.t - e.t : -Infinity;
   }
 
   // ---------------------------------------------------------------- the world through the stage
@@ -160,17 +173,17 @@ export class IntroDirector {
   ours() {
     if (this._ours && this.whereShip(this._ours)) return this._ours;
     for (const pl of [this.stage.current(), DOCK_PLACE, SEA_PLACE]) {
-      const F = this.stage.sim(pl)?.world.frigates?.find((f) => f.nation === 'spain');
+      const F = this.stage.sim(pl, pl === this.stage.current())?.world.frigates?.find((f) => f.nation === 'spain');
       if (F) return (this._ours = F);
     }
     return null;
   }
   pirates() {
-    return this.stage.sim(SEA_PLACE)?.world.frigates?.find((f) => f.nation === 'pirates') ?? null;
+    return this.stage.sim(SEA_PLACE, false)?.world.frigates?.find((f) => f.nation === 'pirates') ?? null;
   }
   /** The place whose world a ship is in. */
   whereShip(F) {
-    for (const pl of [DOCK_PLACE, SEA_PLACE]) if (this.stage.sim(pl)?.world.frigates?.includes(F)) return pl;
+    for (const pl of [DOCK_PLACE, SEA_PLACE]) if (this.stage.sim(pl, false)?.world.frigates?.includes(F)) return pl;
     return null;
   }
   /** Our ship into the place that plays the beat (carried across the world, src/ship/frigateWorld.js), and it made the running one. */
@@ -300,12 +313,13 @@ export class IntroDirector {
     this.bi = k;
     this.bt = 0;
     this.cueDone = new Set();
+    this.timers = [];
     this.shotState = { key: null, pos: null, look: null };
     const B = this.beats[k];
     if (B.place) {
       this.goTo(B.place);
-      // (out at sea, far off the place's grid: its voxels' heat and air held, src/sim/simulation.js thermoHold)
-      this.stage.sim(B.place).thermoHold = !!B.offGrid;
+      // (holdPlace: the place's voxels' heat and air held while the film plays there, src/sim/simulation.js thermoHold)
+      this.stage.sim(B.place).thermoHold = !!B.holdPlace;
     }
     // (the next beat's place built ahead, in the background)
     const N = this.beats[k + 1];
@@ -343,13 +357,17 @@ export class IntroDirector {
       c.do(this);
     }
     B.step?.(this, dt, this.bt / B.dur);
+    if (this.timers.length) {
+      const due = this.timers.filter((T) => T.at <= this.t);
+      this.timers = this.timers.filter((T) => T.at > this.t);
+      for (const T of due) T.fn(this);
+    }
     for (const c of this.cast.values()) this.placeOne(c, dt);
     this.watch();
     // the beat over: the next (or, its end wanted, as soon as it says)
     const over = this.bt >= B.dur || (B.until && B.until(this));
     if (over) {
       if (this.bi + 1 < this.beats.length) {
-        this.t = Math.max(this.t, this.start[this.bi + 1]);
         this.enter(this.bi + 1);
       } else this.finish();
     }
@@ -559,10 +577,30 @@ export function raiseKraken(I, prey, from, { dist = 150, depth = 22, size = 30, 
   const at = [p[0] + (d[0] / L) * dist, p[2] + (d[1] / L) * dist];
   const K = spawnKraken(w, { at, depth, size, seed, roam: 40 });
   K.noAbandon = true;
+  // (the film's kraken shrugs off the shot and the blasts: it does not let go before she is under)
+  K.flinch = () => K;
   // (the side of her away from our ship: it takes her from the far side)
   const side = prey.ship.toShip([at[0], 0, at[1]])[2] >= 0 ? 'port' : 'starboard';
   K.attack(prey, { side, approach: 'surface' });
   I.kraken = K;
   return K;
+}
+/**
+ * A broadside (the film's: on its cue, not when the drill has the guns ready): every gun of F's side that
+ * faces G cleared away, laid for the range and fired, one after another down her side (gap s apart).
+ */
+export function broadside(I, F, G, { gap = 0.14 } = {}) {
+  const s = F.ship;
+  const side = sideOf(F, G);
+  const p = s.toWorld([0, 0, 0]), q = G.ship.toWorld([0, 0, 0]);
+  const lay = layFor(Math.hypot(q[0] - p[0], q[2] - p[2]));
+  const ids = Object.keys(s.guns).filter((id) => id.includes(side)).sort((a, b) => s.guns[b].def.muzzle[0] - s.guns[a].def.muzzle[0]);
+  ids.forEach((id, k) => {
+    s.readyGun(id);
+    elevate(s.guns[id], lay);
+    I.later(k * gap, () => s.fire(id, { lit: true, by: 'gunner', at: s.vent(id) }));
+  });
+  I.mark('broadside', { again: true, by: F.nation, guns: ids.length });
+  return ids;
 }
 export { SHIP_SPOTS, getUnderWay, cut };

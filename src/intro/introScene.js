@@ -73,7 +73,7 @@ export function wreckPlace() {
     objects: [
       { type: 'wreckCoast', params: { ...coast }, x: WRECK.centre[0], z: WRECK.centre[1] },
       // the pirate (no voxels: a ship at sea), far off and out of sight until the movie brings her in
-      { type: 'frigate', params: { hull: false, nation: 'pirates', sails: 'set', cruise: -1, seed: 5 }, x: 9000, z: 9000, y: sea - 0.5 },
+      { type: 'frigate', params: { hull: false, nation: 'pirates', sails: 'furled', cruise: -1, seed: 5 }, x: 9000, z: 9000, y: sea - 0.5 },
       // wreckage washed up on the beach (the morning): casks and cases, a spar
       { type: 'crate', params: { size: 1.0 }, x: bx + 5.5, z: bz + 2.2, y: 'auto', rotation: 25 },
       { type: 'crate', params: { size: 0.8 }, x: bx - 7.0, z: bz + 3.0, y: 'auto', rotation: -40 },

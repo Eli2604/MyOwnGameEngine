@@ -76,6 +76,8 @@ export function stepFrigates(sim, dt) {
       level: F.level,
       floor: F.floor,
       eye: w.eye,
+      // (F.clothOff: her sails flat panels however near the camera: a film keeps one ship's cloth at a time, src/intro/)
+      near: F.clothOff ? false : undefined,
       hooks: F.hooks,
     });
     if (spec && w.sea && !F.noSpray) frigateSpray(w, F, dt, spec, t);
