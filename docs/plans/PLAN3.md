@@ -1173,6 +1173,32 @@ day with better weather. And then the game starts."*
   beats has been) and adjust the shots; no sound or voices of its own; the passengers walk straight lines; the cuts hide the
   warping off the quay and the closing of the range; Wreck Point stands apart from the isle.
 
+## Phase BN — the submarine
+
+**Status: Done (first pass).** src/sub/ (subLayout.js her shape, decks, ladders, hatches, tubes and
+fittings; subDynamics.js her hull in six degrees of freedom, Archimedes cell by cell and one force
+deep, the cross-flow, the foils; subSim.js her tanks, screws, helmsman, orders, tubes and damage;
+torpedo.js the torpedoes and their warheads; subCrew.js her crew topside and below; subCaptain.js
+her sound room and her captain; subWorld.js in the world: the walk body, the dry inside, the spray),
+models/submarine.js, render/submarine.js (her outside and inside, her crew, the torpedoes, the
+bubbles, the blasts, the sea from inside her and under it), walk/subHelm.js (aboard, the helm, the
+periscope) and `?scenario=submarine`; hooks in sim/simulation.js, render/view.js, walk/walk.js
+(`w.dryAt` in `inSea`, E, the hint), walk/boatRow.js (up her side from a boat). test/submarine.test.js.
+Described in [Vehicles: the submarine](../engine/vehicles.md#the-submarine-srcsub-modelssubmarinejs-rendersubmarinejs).
+
+- **Diving and surfacing as forces**: her main ballast's water a weight at each tank, the sea in at
+  the vents as fast as its head drives it, out by the air bank's air (less as she goes deeper) and
+  the blower; neutral by the regulating tank, level by the trim tanks; the planes' lift in their
+  local flow. Measured in node: 40 m held within ±2.5 m, hovering at a crawl within ±4 m, a crash
+  dive to 20 m in ~35 s, surfacing from 40 m in ~120 s, an emergency blow from 45 m in ~30 s; past
+  test depth the hull creaks, at crush depth it gives way.
+- **Torpedoes**: a frigate torpedoed founders in ~35 s (shipDamage's `hullRammed`, her lookouts
+  running from the submarine through `world.seaMonsters`); a boat swamps; a submarine holed by a
+  homing torpedo goes down. The scenario: her captain sinks the frigate, the enemy submarine fires on
+  her, she hears it and crash dives.
+- **Cost**: her step ~0.1–0.4 ms surfaced, nearly nothing deep; the scenario's step ~20 ms in node.
+- What's left: [docs/TODO.md](../TODO.md#known-limits-of-features-already-built).
+
 ## Order
 
 M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)

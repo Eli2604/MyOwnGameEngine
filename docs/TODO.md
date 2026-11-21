@@ -330,6 +330,19 @@ scenes still too slow to play smoothly:
 
 ## Known limits of features already built
 
+- The submarine (src/sub/): a frigate's guns do not fire at her surfaced, and the frigates' lookouts
+  see her only once she has torpedoed one of them (then they run: `world.seaMonsters`); no depth
+  charges, no deck gun firing, no snorkel, no decoys. Her crew are the instanced low-poly figures
+  (no full figures, no hauling pose at a reload); men are not left on deck when she crash dives
+  (you are, if you stand there: swim). Her hull's damage is not drawn (no holes, no dents) and a
+  flooded compartment is not drawn as water inside her. The torpedoes' trails and her bubbles are
+  the drawing's own particles (not the spray's); the explosion's column is drawn twice over (the
+  spray's and the blast's own). The ocean is hidden whole while the camera is inside her dry spaces
+  (up an open hatch you see the sky, no sea). Under the sea the murk is the scene's fog (no god
+  rays, no caustics on her hull from below). Not placed in the Fantasy world's bay (an 18th-century
+  world: a WW2 boat would not fit there); only `?scenario=submarine`. The walk-through is stopped
+  at the place's edge: aboard her you walk only while she is within the place's 100 m.
+
 - X-ray / echo vision draws the anatomy's simple pose per stance (standing, crouched, lying): the
   arms hang at the sides even when the figure holds its rifle up. Drive it from the figure's
   animated bones instead.
