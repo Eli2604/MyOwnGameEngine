@@ -1,6 +1,10 @@
 import * as THREE from 'three';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { zoneWeight } from '../sim/weatherZones.js';
+import { MATERIALS } from '../sim/materials.js';
+
+// what stands on the ground, not the ground: the fog bank lies under the trees, not on their crowns
+const TREE_MAT = Uint8Array.from(MATERIALS, (m) => (['bark', 'oak', 'willow', 'pine', 'leaves', 'needles', 'twigs', 'deadWood'].includes(m.name) ? 1 : 0));
 
 /**
  * Weather zones as seen (models/weatherZone.js): a fog zone's bank lying over its ground and,
@@ -19,11 +23,13 @@ import { zoneWeight } from '../sim/weatherZones.js';
  */
 export const GROUND_FOG_ZONES = 4;
 /**
- * The volume on or off (off: the points, as before). OFF for now: with it on, on high (the ambient
- * occlusion on, the pass blending over the frame) the great forest drew dark and fogged all over; with
- * it off the frame is as it was (checked in the browser), so the fault is in the pass; the pass and its test stay for the next round (docs/TODO.md).
+ * The volume on or off (off: the points, as before). It was off a while: on high (the ambient
+ * occlusion on, the pass blending over the frame) the great forest drew dark and fogged all over.
+ * Two faults: the renderer cleared the frame before the fog was blended over it (autoClear), and
+ * the bank lay on the tops of the columns, the trees' crowns, so the whole forest under the canopy
+ * stood inside it. Both mended (render(): no clear when blending; the ground under the trees).
  */
-export const GROUND_FOG = { on: false };
+export const GROUND_FOG = { on: true };
 
 const FOG_FRAG = /* glsl */ `
 uniform sampler2D tDiffuse;
@@ -166,7 +172,13 @@ export class GroundFogPass extends Pass {
     m.blending = over ? THREE.NormalBlending : THREE.NoBlending;
     this.needsSwap = !over;
     renderer.setRenderTarget(over ? readBuffer : this.renderToScreen ? null : writeBuffer);
+    // (blended over the frame: the renderer must not clear it first. It did (autoClear): the frame
+    // after the ambient occlusion wiped to black and the fog laid over that, the whole picture
+    // dark and fogged)
+    const auto = renderer.autoClear;
+    renderer.autoClear = !over;
     this.quad.render(renderer);
+    renderer.autoClear = auto;
   }
 
   dispose() {
@@ -217,10 +229,22 @@ export class FogBankRenderer {
     this.groundTex?.dispose();
     this.groundTex = null;
     if (this.fogZones.length) {
-      // the ground's height (m) per column: what the bank lies on (the tops of the columns)
-      const { nx, nz, h, colTop } = world;
+      // the ground's height (m) per column: what the bank lies on (the tops of the columns, under
+      // the trees: their crowns' tops made the bank stand as high as the canopy, the whole forest
+      // under it drawn fogged and dark)
+      const { nx, ny, nz, h, colTop, mat } = world;
       const a = new Float32Array(nx * nz);
-      for (let i = 0; i < a.length; i++) a[i] = (colTop[i] + 1) * h;
+      for (let i = 0; i < a.length; i++) {
+        let y = colTop[i];
+        const x = i % nx, z = (i - x) / nx;
+        while (y > 0) {
+          const m = mat[x + nx * (y + ny * z)];
+          if (m && !TREE_MAT[m]) break;
+          y--;
+        }
+        a[i] = (y + 1) * h;
+      }
+      this.groundH = a;
       const t = new THREE.DataTexture(a, nx, nz, THREE.RedFormat, THREE.FloatType);
       t.magFilter = t.minFilter = THREE.NearestFilter; // (a float texture: linear filtering is an extension)
       t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
@@ -314,7 +338,7 @@ export class FogBankRenderer {
     const x0 = Math.max(0, Math.floor((q.c[0] - R) / h)), x1 = Math.min(nx - 1, Math.ceil((q.c[0] + R) / h));
     const z0 = Math.max(0, Math.floor((q.c[2] - R) / h)), z1 = Math.min(nz - 1, Math.ceil((q.c[2] + R) / h));
     for (let z = z0; z <= z1; z += 2)
-      for (let x = x0; x <= x1; x += 2) if (zoneWeight(q, (x + 0.5) * h, (z + 0.5) * h) > 0.25) top = Math.max(top, (colTop[x + nx * z] + 1) * h);
+      for (let x = x0; x <= x1; x += 2) if (zoneWeight(q, (x + 0.5) * h, (z + 0.5) * h) > 0.25) top = Math.max(top, this.groundH ? this.groundH[x + nx * z] : (colTop[x + nx * z] + 1) * h);
     q._gfTop = top > -1e9 ? top : q.c[1];
     return q._gfTop;
   }
