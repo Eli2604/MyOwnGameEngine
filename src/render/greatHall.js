@@ -328,14 +328,15 @@ export class GreatHallDrawing {
     beams.push(beam([x0, ridge - 0.2, zm], [x1, ridge - 0.2, zm], 0.2, 0.26, 0.015));
     for (let x = x0 + 0.2; x < x1; x += 0.45)
       for (const s of [-1, 1]) boards.push(beam([x, H + 0.15, zm + s * (half + 0.2)], [x, ridge - 0.02, zm], 0.08, 0.1, 0.005));
+    // the boards over the rafters: each pitch a quad from the wall plate up to the ridge (seen from below)
     for (const s of [-1, 1]) {
-      const g = new THREE.PlaneGeometry(x1 - x0, Math.hypot(half + 0.6, rise)).rotateX(-Math.PI / 2);
-      const a = Math.atan2(rise, half + 0.6);
-      g.rotateX(s > 0 ? -a : a);
-      g.translate((x0 + x1) / 2, H + rise / 2 + 0.12, zm + (s * (half + 0.6)) / 2);
-      if (s < 0) g.scale(1, 1, 1);
+      const ze = zm + s * (half + 0.6), y0 = H + 0.2, y1 = ridge + 0.02;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([x0, y0, ze, x1, y0, ze, x1, y1, zm, x0, y0, ze, x1, y1, zm, x0, y1, zm], 3));
+      g.computeVertexNormals();
       const m = new THREE.Mesh(g, this.M.boards);
       m.material.side = THREE.DoubleSide;
+      m.receiveShadow = true;
       this.group.add(m);
     }
     this.add(beams, this.M.beam);
