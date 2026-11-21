@@ -264,6 +264,29 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   surfaces to modelled meshes (the API is at the top of render/pbr.js). The bake's programs are
   compiled in parallel and its loops kept as loops (the D3D compiler unrolled them into a 27 s
   compile); three r169 does not make an array render target's mip levels, so pbr.js makes them.
+- **Scanned materials** (render/pbrScans.js, assets/textures/, phase AV): the main layers are
+  photo-scanned CC0 sets instead of their procedural functions: rock, stone rubble and ashlar, oak
+  and pine bark, leaf and needle litter, soil, grass, sand, wet sand, planks, plaster, brick,
+  concrete, asphalt, cobbles, paving, rusty iron, canvas (cloth), burlap, roof tiles, gravel, rope
+  (Poly Haven; the rope ambientCG). `scripts/fetch-textures.mjs` fetches them and packs each into
+  `albedo.jpg` (1024²), `nh.jpg` (the normal's xy + the height, 1024²) and `arm.jpg` (occlusion,
+  roughness, metalness, 512²); `manifest.json` gives each its source, its real size (the tile, in
+  metres) and its mean albedo; README.md and LICENSE list the sources (all CC0). 24 sets, 18 MB.
+  At the bake one shared program copies a scan into its layer of the arrays instead of compiling
+  its procedural one: the albedo matched to the layer's mean colour (a voxel's paint is measured
+  against it; 30 % of the scan's own hue kept), the scan's occlusion half in the albedo; the
+  runtime's hex tiling and large-scale variation break up the repeat as before. A set missing (no
+  file, no server) falls back to the procedural layer; `?scans=0` draws the procedural library
+  only, to compare.
+- **The bake, lazily and cached** (render/pbr.js `pbrWant`, `pbrTick`, `PBR_BAKE`): only the layers
+  a scene shows are baked, as they are asked for (`material()` asks for its layer, the voxel
+  surface for each chunk's), a few seconds' batch at a time from render/view.js's frame; a layer
+  not baked yet shows its mean colour. The copy programs and the scans' images are made and
+  fetched at the start, while the scene loads. A procedural layer, once baked, is read back and
+  kept in IndexedDB (`fire-pbr`, keyed by the bake's source, the size and the layer's numbers):
+  the next load uploads it and compiles nothing. Before: all 39 layers, 78 programs, 60–240 s at
+  load on Intel UHD (160 s measured on the dock); now the scanned ones copy in at once and the
+  rest come from the cache after the first visit.
 - **The forest** (phase AV, tuned on the great forest; any world with trees): the floor under
   the crowns (render/forestFloor.js): each column's crown overhead (its leaf and needle voxels,
   blurred over ~1.5 m) turns the soil and grass drawn there into leaf litter (fallen leaves over
@@ -308,11 +331,14 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   - *The fog banks* (render/weatherZones.js `GroundFogPass`, in render/post.js after the flames and
     before the bloom): a volume from the scene's depth: along each pixel's ray, through each zone
     with fog (its soft outline), thick at the ground and thinning with the height over it (the
-    world's ground under it, a map of its columns' tops; gone above the bank's height), broken by
-    slow drifting noise; `fogSteps` steps (12 ultra, 8 high, 6 medium, 4 low). **Off for now**
-    (`GROUND_FOG.on`): in the last captures on high (the ambient occlusion on, the pass blending
-    over the frame) the great forest drew dark and fogged all over (with it off the frame is as it
-    was: the fault is in the pass); until it is mended, the points below are drawn. It fades with depth and height and
+    world's ground under it: its columns' tops under the trees, not their crowns; gone above the
+    bank's height), broken by slow drifting noise; `fogSteps` steps (12 ultra, 8 high, 6 medium,
+    4 low). On (`GROUND_FOG.on`). It was off a while: on high the great forest drew dark and fogged
+    all over. Two faults: after the ambient occlusion the pass blends over the frame, and the
+    renderer cleared that frame to black first (`autoClear`: the fog was laid over black); and the
+    ground map took the columns' tops, the trees' crowns, so the whole forest under the canopy
+    stood inside the bank. Now no clear when blending, and the ground is the top under the trees
+    (bark, leaves, needles, twigs skipped). It fades with depth and height and
     closes round you as you walk in (the scene's fog round the eye is no longer thickened then).
     With it on, the points it was (cut off flat by the ground and the trunks: a white wall, a
     smear) are drawn only without the post-processing (lowest).
@@ -321,9 +347,18 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
     the daylight; the bloom takes only what is over its threshold, each pixel's share clamped
     (`BLOOM_CLAMP`, 4): three's pass let a pixel's whole colour through once it was over the
     threshold, so a wall lit just over white bloomed as much as the fire. (Both are described in
-    [A fire's light in a big place](#a-fires-light-in-a-big-place).) This did **not** clear the
-    white cloud over a charred trunk's few hot voxels in the great forest: that is the smoke
-    particles' condensed steam in the humid river air (render/smoke.js), still open.
+    [A fire's light in a big place](#a-fires-light-in-a-big-place).)
+  - *Steam* (render/smoke.js `steamDepth`, the particles and render/volume.js alike): a charred
+    trunk's few hot voxels, or the river camp's fire, put a white sheet over the whole view in the
+    humid river air: at a relative humidity near 1 every trace of vapour the sim spread round
+    counted as condensed. Now the visible part is the vapour beyond what the air can still take up,
+    the ambient counted as never above 88 %, less a little depth in every cell (a thin trace has
+    evaporated into the air): a plume shows near its source and thins out as it spreads. Its
+    particles are drawn as wisps: thinned by a drifting noise over the world, each squashed along
+    its own angle, a cell of steam never more than about half opaque.
+  - *Bark under the canopy* (render/trees.js `BARK_FILL_GLSL`): a trunk's shaded side had only the
+    sky's light; light bounced off the ground and through the leaves (the hemisphere's colours,
+    so it follows day and night) fills it.
   - *The city* (`?scenario=city`; the streets are concrete voxels by colour, models/cityStreets.js):
     two new layers, `asphalt` (the binder round its aggregate's stones, hairline cracks, patched
     repairs, oil stains) and `paving` (0.5 m slabs, gritty joints, chipped edges, a cracked one,
@@ -335,13 +370,19 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
     (render/decals.js `voxelDecals`: under every window a sill the grime streaks from, over it an
     opening's head for the soot, the eaves' longer run under every wall's top over 3 m), since its
     buildings have no drawn marks as the village's do. None of it is a draw call or a program of
-    its own: 39 layers, one shader.
+    its own: 39 layers, one shader. Its road markings (render/cityMarks.js) are decals, not voxels
+    (the grid is a metre; a line is 12 cm): from the streets the traffic drives by
+    (src/city/streets.js, `world.city.S`), the centre line (dashed on a street, double on an
+    avenue), the lines between lanes going the same way, the edge lines, a stop line across the
+    lanes coming into each junction and a zebra at each crossing; thin quads just over the road (its
+    height from the world's columns), one mesh, one draw call, worn white paint (a noise in the
+    alpha).
 - **Light and the frame** (render/view.js, render/post.js): the sky dome (and a dark ground) as
   an environment map (PMREM, made again when the sky changes, at most every 2 s, always the same
   size: no compiles), the hemisphere light turned down by as much; the sun's shadow fitted round
   what the camera looks at, its centre held to whole texels (no shimmer), PCF with the quality's
   radius; then GTAO, the flames and spray (before the bloom, so fire glows), the weather zones' fog banks
-  as a volume (off for now), bloom (only what is over its threshold, clamped), ACES tone
+  as a volume, bloom (only what is over its threshold, clamped), ACES tone
   mapping, a colour grade (contrast, saturation, warm lights against cool shadows, a vignette) and
   SMAA or FXAA. Passes are switched on and off, never added: a change of quality compiles nothing.
   Outdoors the fog has at least the quality's density (aerial perspective: the far islands paler).

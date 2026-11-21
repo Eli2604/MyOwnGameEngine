@@ -438,10 +438,12 @@ async function bakeLayers(renderer, mine, todo) {
   const scans = await loadScans(todo.map((k) => PBR_LAYERS[k].name)).catch(() => new Map());
   const scanOf = PBR_LAYERS.map((l, k) => (todo.includes(k) ? scans.get(l.name) ?? null : null));
   const rest = todo.filter((k) => !scanOf[k]);
+  const tScan = performance.now();
   const hits = await cacheGet(rest.map((k) => cacheKey(k, size)));
   const cached = new Map();
   rest.forEach((k, i) => hits[i]?.a?.length === size * size * 4 && cached.set(k, hits[i]));
   const proc = rest.filter((k) => !cached.has(k));
+  const tCache = performance.now();
   const scanMat = scanMats();
   const mats = new Map();
   for (const k of proc) {
@@ -490,6 +492,7 @@ async function bakeLayers(renderer, mine, todo) {
     renderer.setRenderTarget(was0);
     await pending;
   }
+  const tCompile = performance.now();
   const dispose = () => {
     for (const m of all) m.dispose();
     quad.geometry.dispose();
@@ -547,6 +550,8 @@ async function bakeLayers(renderer, mine, todo) {
   }
   cachePut(fresh);
   const ms = performance.now() - t0;
+  // (where the last bake's time went: the scans' images, the cache, the compiles, the drawing)
+  PBR_BAKE.split = [tScan - t0, tCache - tScan, tCompile - tCache, performance.now() - tCompile].map(Math.round);
   Object.assign(PBR_BAKE, {
     ms: PBR_BAKE.ms + ms,
     last: ms,
