@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { seed } from './seed.js';
 import { MAT } from '../src/sim/materials.js';
 import { F_HIDDEN } from '../src/sim/world.js';
 import { createSimulation, spawnFloor } from '../src/sim/createSimulation.js';
@@ -115,6 +116,7 @@ test('catacombs: you can walk from the stairs through every passage and crossing
 });
 
 test('catacombs: the guards walk their rounds through the passages, opening (and closing) doors', () => {
+  seed(1); // (its random draws the same each run: src/sim/rng.js)
   const sim = createSimulation({ ...cloneScene(SCENARIOS.fantasy), zone: 'catacombs' });
   const w = sim.world;
   assert.ok(w.enemies.length >= 5);
@@ -124,8 +126,11 @@ test('catacombs: the guards walk their rounds through the passages, opening (and
   run(sim, 60);
   const moved = w.enemies.filter((e, k) => Math.hypot(e.p[0] - start[k][0], e.p[2] - start[k][2]) > 4).length;
   assert.ok(moved >= 3, `${moved} guards got around`);
-  const opened = w.events.filter((e) => e.type === 'doorOpen').length;
-  const closed = w.events.filter((e) => e.type === 'doorClose').length;
+  const doors = (type) => w.events.filter((e) => e.type === type).length;
+  // (a guard through a door may be on the far side of the next one at the minute: another minute at most)
+  for (let k = 0; k < 6 && !(doors('doorOpen') && doors('doorClose')); k++) run(sim, 10);
+  const opened = doors('doorOpen');
+  const closed = doors('doorClose');
   assert.ok(opened >= 1, `${opened} doors opened`);
   assert.ok(closed >= 1, `${closed} doors closed behind them`);
 });

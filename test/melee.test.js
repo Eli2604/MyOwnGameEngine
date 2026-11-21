@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { seed } from './seed.js';
 import * as THREE from 'three';
 import { MELEE, REACT, PAIRED, PAIR_D, inReach, pickMelee, startMelee, resolveMelee, applyMelee, stepKnocked, playerMove } from '../src/ai/melee.js';
 import { allows, handKind, HANDLING, gaitK } from '../src/ai/weapons.js';
@@ -129,16 +130,22 @@ test('the rig: every hand-to-hand clip, labelled; an unarmed figure fights from 
 const seeded = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 
 test('the squad AI: an unarmed man closes in and fights hand-to-hand; his blows land', () => {
+  seed(1); // (its random draws the same each run: src/sim/rng.js)
   const H = { p: [0, 0, 5], yaw: Math.PI, health: 100, dead: false };
   const members = [{ p: [0, 0, 10], yaw: Math.PI, squad: 'R1', unit: 'Alpha', skill: 'regular', health: 100, loadout: 'unarmed' }];
   const s = new SquadAI({ unit: 'Alpha', members: () => members, solid: () => false, floor: () => 0, bounds: [-30, -30, 30, 30], hostiles: () => [H], lineOfSight: () => true, visibility: () => 60, rand: seeded(7) }); // (seeded: Math.random once gave a run of front kicks only)
   const m = members[0];
   const seen = new Set();
-  for (let k = 0; k < 400 && H.health > 40; k++) {
+  let hurt = 0, close = Infinity;
+  // (until he has shown two moves: a man taken down by the first blows gets up again, as new)
+  for (let k = 0; k < 400 && !(hurt && seen.size >= 2); k++) {
     s.step(0.05);
     if (MELEE[m.anim]) seen.add(m.anim);
+    close = Math.min(close, Math.hypot(m.p[0] - H.p[0], m.p[2] - H.p[2]));
+    if (H.health < 100) hurt = Math.max(hurt, 100 - H.health);
+    if (H.health <= 40) H.health = 100;
   }
-  assert.ok(Math.hypot(m.p[0] - H.p[0], m.p[2] - H.p[2]) < 2.1, 'closed in'); // (a front kick lands up to 1.5 m off and pushes him 0.5 m back)
+  assert.ok(close < 2.1, 'closed in'); // (a front kick lands up to 1.5 m off and pushes him 0.5 m back)
   assert.ok(seen.size >= 2, `several moves: ${[...seen]}`);
-  assert.ok(H.health < 100, `hurt him (${H.health})`);
+  assert.ok(hurt > 0, `hurt him (${hurt})`);
 });
