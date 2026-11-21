@@ -75,6 +75,9 @@ export class IntroPlayer {
       return null;
     }
     if (I.done) return null;
+    // (at Wreck Point the isle far off is its green hill; the other places' stand-ins, a box or a slab each, not in the film)
+    const PX = this.ctx.view.proxies;
+    if (PX?.items && I.beat?.place === 'wreck') for (const [name, it] of PX.items) if (it.zone?.hint?.shape !== 'hill') PX.setVisible(name, false);
     return I.frame(dt);
   }
 

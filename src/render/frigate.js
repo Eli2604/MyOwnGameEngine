@@ -812,15 +812,21 @@ export class FrigateDrawing {
     const R = new Map(this.L.rigging.map((r) => [r.id, r]));
     const masts = this.L.masts.filter((m) => this.lost.has(m.id));
     const aloft = (p, m) => p[1] > (this.stumps[m.id]?.top ?? 9) + 1 && Math.abs(p[0] - m.x) < 3.5;
+    // (nothing hangs higher than what still stands: the tallest standing mast's head, or the stumps)
+    const standing = this.L.masts.filter((m) => !this.lost.has(m.id));
+    const ceiling = standing.length ? Math.max(...standing.flatMap((m) => m.parts.map((pt) => pt.b[1]))) + 1 : Math.max(...masts.map((m) => this.stumps[m.id]?.top ?? 9)) + 1;
     for (const [lid, ln] of Object.entries(this.lines)) {
       let hi = ln.pts[0];
       for (const p of ln.pts) if (p[1] > hi[1]) hi = p;
-      const gone = masts.some((m) => R.get(lid)?.mast === m.id || lid.startsWith(m.id + '.') || Object.values(this.L.yards).some((Y) => Y.mast === m.id && lid.startsWith(Y.id + '.')) || aloft(hi, m));
+      const gone = masts.some((m) => R.get(lid)?.mast === m.id || lid.startsWith(m.id + '.') || Object.values(this.L.yards).some((Y) => Y.mast === m.id && lid.startsWith(Y.id + '.')) || aloft(hi, m)) || (masts.length > 0 && hi[1] > ceiling);
       if (gone !== !!ln.gone || gone) {
         ln.gone = gone;
         this.setLine(lid, ln.pts);
       }
     }
+    // the colours: the ensign at the gaff's peak (the mizzen), the pennant at the main's truck
+    this.flagsGone = this.lost.has('mizzen') && this.lost.has('main');
+    if (this.flagMesh) this.flagMesh.visible = !this.flagsGone;
     // the blocks aloft on them
     if (this.blocks) {
       const leads = this.L.rigging.filter((r) => r.pin).flatMap((r) => r.via ?? []);
@@ -1340,7 +1346,7 @@ export class FrigateDrawing {
     this.deadeyeMesh.visible = lv < 2;
     for (const m of [this.gunBarrels, this.gunCarriages]) m.visible = lv < 2;
     this.capstan.visible = lv < 2;
-    this.flagMesh.visible = true;
+    this.flagMesh.visible = !this.flagsGone;
     this.sailMesh.castShadow = lv < 2;
   }
 

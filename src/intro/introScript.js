@@ -162,7 +162,7 @@ export const INTRO_SCRIPT = {
       until: (I) => I.since('passengersAboard') > 5,
       shots: [
         // the quay, the frigate alongside in the low sun: a slow push in
-        { at: 0, name: 'the quay', cam: 'move', from: (I) => add(I.dock.Sp.camera, [7, 1.8, -2.5]), to: (I) => I.dock.Sp.camera, look: (I) => I.dock.Sp.cameraTarget, dur: 10, lens: { focal: 32 } },
+        { at: 0, name: 'the quay', cam: 'move', from: (I) => add(I.dock.Sp.camera, [7.9, 4.3, -10.3]), to: (I) => add(I.dock.Sp.camera, [1.9, 1.8, -8.8]), look: (I) => I.dock.Sp.cameraTarget, dur: 10, lens: { focal: 24 } },
         // you, down the quay: tracked from the land's side
         { at: 10, name: 'you on the quay', cam: 'track', subject: 'player', radius: 4.2, height: 0.25, side: 1.2, lag: 0.6, lens: { focal: 40, fstop: 2.8 } },
         // the talk: over your shoulder at the captain, then back at you
@@ -173,7 +173,7 @@ export const INTRO_SCRIPT = {
         { at: 37.3, name: 'you: done', cam: 'static', pos: (I) => add(I.dock.Sp.captain, [-1.5, 1.6, 0.9]), look: (I) => add(I.dock.stand, [0, 1.6, 0]), lens: { focal: 55, fstop: 2.2 } },
         { at: 41, name: 'the captain: up the brow', cam: 'static', pos: (I) => add(I.dock.stand, [2.4, 1.7, -3.2]), look: (I) => add(I.dock.Sp.captain, [0.7, 1.4, 0]), lens: { focal: 35, fstop: 2.8 } },
         { at: 46, name: 'the brow', cam: 'static', pos: (I) => add(I.dock.Sp.browFoot, [3.2, 0.5, -2.2]), look: (I) => add(I.dock.Sp.browTop, [0, 1.2, 0]), lens: { focal: 24 } },
-        { at: 60, name: 'aboard', cam: 'move', from: (I) => add(I.dock.Sp.camera, [2, 0, -1]), to: (I) => add(I.dock.Sp.camera, [2, 7, -4]), look: (I) => I.dock.Sp.cameraTarget, dur: 14, lens: { focal: 30 } },
+        { at: 60, name: 'aboard', cam: 'move', from: (I) => add(I.dock.Sp.camera, [0, 0.3, -2]), to: (I) => add(I.dock.Sp.camera, [0, 7, -5]), look: (I) => I.dock.Sp.cameraTarget, dur: 14, lens: { focal: 30 } },
       ],
     },
     // ---------------------------------------------------------------- 2. she sails
@@ -199,7 +199,7 @@ export const INTRO_SCRIPT = {
       },
       cues: [{ at: 1, do: (I) => I.ours().crew?.order('trim') }],
       shots: [
-        { at: 0, name: 'from the quay', cam: 'move', from: (I) => add(spots(I).camera, [6, 0.5, -3]), to: (I) => add(spots(I).camera, [6, 9, -6]), look: 'ours', dur: 10, lens: { focal: 35 } },
+        { at: 0, name: 'from the quay', cam: 'move', from: (I) => add(spots(I).camera, [-2, 0.5, -4]), to: (I) => add(spots(I).camera, [-2, 9, -7]), look: 'ours', dur: 10, lens: { focal: 35 } },
         { at: 10, name: 'astern of her', cam: 'follow', subject: 'ours', radius: 75, height: 16, lag: 1.4, lens: { focal: 35 } },
         { at: 19, name: 'round her', cam: 'orbit', subject: 'ours', radius: 90, height: 24, speed: 6, startYaw: 0.6, lens: { focal: 32 } },
         { at: 27, name: 'on her quarterdeck', cam: 'ship', on: 'ours', pos: [-18.2, 8.0, -1.2], look: [-12.8, 7.3, -3.9], lens: { focal: 35, fstop: 2.8 } },
