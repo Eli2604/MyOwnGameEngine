@@ -78,9 +78,19 @@ export class IntroPlayer {
     return I.frame(dt);
   }
 
-  /** Jump to a beat (stills, the console: fire.intro.jump('kraken')). */
-  jump(id) {
-    this.I.jump(id);
+  /**
+   * Jump to a beat (stills, the console: fire.intro.jump('kraken', 20)): its setup, then `at` s into it
+   * played at once (the movie and the world stepped together, 0.2 s at a time).
+   */
+  jump(id, at = 0) {
+    const I = this.I;
+    I.jump(id);
+    const st = I.stage;
+    for (let t = 0; t < at && !I.done; t += 0.2) {
+      I.update(0.2);
+      const sim = st.sim(st.current());
+      sim.step(Math.min(0.2, sim.dt));
+    }
   }
 
   skip() {
