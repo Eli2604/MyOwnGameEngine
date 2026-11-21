@@ -45,8 +45,12 @@ export class CityLifeRenderer {
     // the police cars' band (along each side)
     this.bands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1d4fb8, roughness: 0.5 }), 128);
     this.lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(0.35, 0.9, 0.35), new THREE.MeshBasicMaterial(), 512);
+    // the buses' stops (a post with its sign) and their passengers (heads at the windows)
+    this.stopPosts = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.04, 0.04, 2.6, 6).translate(0, 1.3, 0), new THREE.MeshStandardMaterial({ color: 0x8a8d90, metalness: 0.6, roughness: 0.4 }), 64);
+    this.stopSigns = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.5, 0.04), new THREE.MeshStandardMaterial({ color: 0xd8a21a, roughness: 0.5 }), 64);
+    this.heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), new THREE.MeshStandardMaterial({ color: 0x8a6a55, roughness: 0.8 }), 512);
     this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 3, 6).translate(0, 1.5, 0), new THREE.MeshStandardMaterial({ color: 0x2a2c2e }), 512);
-    for (const m of [this.carLow, this.carTop, this.beacons, this.bands, this.lamps, this.poles]) {
+    for (const m of [this.carLow, this.carTop, this.beacons, this.bands, this.lamps, this.poles, this.stopPosts, this.stopSigns, this.heads]) {
       m.count = 0;
       m.castShadow = m !== this.lamps && m !== this.beacons;
       m.frustumCulled = false;
@@ -154,7 +158,35 @@ export class CityLifeRenderer {
     this.carLow.count = this.carTop.count = c0;
     this.beacons.count = b;
     this.bands.count = bn;
-    for (const m of [this.carLow, this.carTop, this.beacons, this.bands]) {
+    // the passengers in the buses: their heads at the windows, in seats along each side
+    let hn = 0;
+    for (const c of city.cars) {
+      const n = c.riders?.size ?? 0;
+      if (!n || c.phys) continue;
+      const [L, W, H] = KIND.bus;
+      const fx = Math.cos(c.yaw), fz = -Math.sin(c.yaw), sx = Math.sin(c.yaw), sz = Math.cos(c.yaw);
+      for (let k = 0; k < Math.min(n, 36) && hn < 512; k++) {
+        const along = -L / 2 + 2 + Math.floor(k / 2) * 0.55, side = (k % 2 ? 1 : -1) * W * 0.28;
+        this.put(this.heads, hn++, c.x + fx * along + sx * side, y0 + 0.25 + H - 1.05, c.z + fz * along + sz * side, 0, 1, 1, 1);
+      }
+    }
+    this.heads.count = hn;
+    // the stops (once: where they are does not change)
+    if (this.stopsOf !== city.busStops) {
+      this.stopsOf = city.busStops;
+      let sn = 0;
+      for (const st of city.busStops ?? []) {
+        if (sn >= 64) break;
+        const yaw = Math.atan2(st.x - st.foot.x, st.z - st.foot.z);
+        const px = st.foot.x + (st.x - st.foot.x) * 0.35, pz = st.foot.z + (st.z - st.foot.z) * 0.35;
+        this.put(this.stopPosts, sn, px, y0, pz, 0, 1, 1, 1);
+        this.put(this.stopSigns, sn, px, y0 + 2.45, pz, yaw + Math.PI / 2, 1, 1, 1);
+        sn++;
+      }
+      this.stopPosts.count = this.stopSigns.count = sn;
+      this.stopPosts.instanceMatrix.needsUpdate = this.stopSigns.instanceMatrix.needsUpdate = true;
+    }
+    for (const m of [this.carLow, this.carTop, this.beacons, this.bands, this.heads]) {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }

@@ -511,9 +511,43 @@ export function addBus(city, n0 = 0) {
     acc += L;
   });
   c.dwellDone = new Set();
+  c.riders = new Set();
+  c.line = (city.lines = (city.lines ?? 0) + 1);
+  // (its loop measured: each item's start along it, its stops' places at the kerb)
+  c.loopCum = [];
+  let cum = 0;
+  for (const [e] of loop) {
+    c.loopCum.push(cum);
+    cum += S.edges[e].laneLen;
+  }
+  c.loopLen = cum;
+  const p = [0, 0, 0, 0];
+  c.stops.forEach((st, k) => {
+    const [e, d] = loop[st.ri];
+    lanePos(S, e, d, S.edges[e].perDir - 1, st.s, p);
+    st.k = k;
+    st.at = c.loopCum[st.ri] + st.s;
+    st.x = p[0];
+    st.z = p[1];
+    st.bus = c;
+    st.foot = footOf(S, p[0] - p[3] * 3, p[1] + p[2] * 3); // (its kerb: on its right)
+  });
   moveLane(city, c, e0, d0, c.lanes[0]);
   return c;
 }
+
+/** How far a bus is round its loop now (m from its start). */
+export function busAt(c) {
+  return (c.loopCum?.[c.loopI] ?? 0) + Math.max(0, c.s);
+}
+/** Seconds until bus c is at its stop st (round its loop at ~6 m/s, 20 s at each stop between). */
+export function busEta(c, st) {
+  const d = (((st.at - busAt(c)) % c.loopLen) + c.loopLen) % c.loopLen;
+  const between = c.stops.filter((q) => q !== st && (((q.at - busAt(c)) % c.loopLen) + c.loopLen) % c.loopLen < d).length;
+  return d / 6 + between * 20;
+}
+/** Is bus c standing at its stop st now (its doors open)? */
+export const busAtStop = (c, st) => c.state === 'stop' && c.stopAt === st;
 function extendLoop(c) {
   // (its route the loop over again: the items it has done dropped, the turns' cache with them)
   const done = c.ri;
