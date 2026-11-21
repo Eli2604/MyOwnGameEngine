@@ -261,6 +261,8 @@ function axis(o, k, to, vmax, a, dt) {
 export function stepTerminal(sim, dt) {
   const T = sim?.world?.terminal;
   if (!T || !(dt > 0)) return;
+  // (a long step, a frame after a stall: at most 2 s of the terminal, in sub-steps of 0.1 s)
+  dt = Math.min(dt, 2);
   const n = Math.max(1, Math.ceil(dt / 0.1 - 1e-9));
   const h = dt / n;
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
