@@ -7,7 +7,7 @@ import { voyageLog, makeVoyageService, attachVoyages } from '../src/voyage/voyag
 import { dragonIsleHeight } from '../src/models/fantasyIsland.js';
 
 /**
- * Voyages (PLAN3 BJ; src/voyage/): a boat from harbour to harbour, its crew ashore at each (camp
+ * Voyages (PLAN3 BK; src/voyage/): a boat from harbour to harbour, its crew ashore at each (camp
  * or tavern), back aboard and on. A sound of its own (a strip of sea between two shores: a tavern
  * on the west one, a camp site on the east), its boat and crew real (the float on the sea, the men
  * walking the voxels, the camp's fire real fire); and the Fantasy world's routes planned round its

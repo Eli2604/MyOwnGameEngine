@@ -10,7 +10,7 @@ import { stepShipRoutes } from './ships.js';
 import { planAshore, stepAshore, stepLocals, placeAshore, abstractAshore, campOf, tavernOf, heardUpTo, CREW_KIT } from './ashore.js';
 
 /**
- * Boats on voyages (PLAN3 BJ): a boat and its crew go round a route (src/voyage/route.js) from
+ * Boats on voyages (PLAN3 BK): a boat and its crew go round a route (src/voyage/route.js) from
  * harbour to harbour (a village's landing stage, an island's pier, a beach); at each the crew goes
  * ashore and either makes camp or goes to the tavern (src/voyage/ashore.js), then they come back,
  * board and sail on to the next.

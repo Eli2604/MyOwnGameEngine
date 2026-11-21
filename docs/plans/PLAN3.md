@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z done in part (deer, boar, fox, horse, cattle, sheep open); AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open** (the great forest done; the city, the camp island, the carrier and the interiors open); AW–BH **done** (the frigate: her model, sails and hull, rigging, anchors and capstan, guns, crew, sailing master; the railway; hull spray; open boats afloat; the animation editor; custom animations; remainders open: the frigate under way and her crew's look, sounds and orders, open boats beam on in a gale). The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
+Status: phases M–Y **done**; Z done in part (deer, boar, fox, horse, cattle, sheep open); AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open** (the great forest and the city done; the camp island, the carrier and the interiors open); AW–BH **done** (the frigate: her model, sails and hull, rigging, anchors and capstan, guns, crew, sailing master, under way; the railway; hull spray; open boats afloat; the animation editor; custom animations; remainders open: what is not done under way, her crew's sounds and staves, open boats beam on in a gale); BI–BM **done in node, mostly not yet seen in the browser** (BI the sea battle and its tactics, BJ the kraken (seen), BK voyages, BL the docks and the shipyard (the quay seen), BM the intro movie). The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open then; K and L since built). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -773,7 +773,11 @@ scene by scene.
 - Open: the camp island, the carrier, the interiors (their materials, mapping and weathering);
   the city's windows are 1 m voxels (their panes the shape of the grid, no frames) and its flat
   roofs plain felt; the village's default camera (it loads the great forest); CC0 scanned textures
-  (grass, bark, soil, rock) where the procedural ones fall short; the frame time on integrated GPUs. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
+  (grass, bark, soil, rock) where the procedural ones fall short; the frame time on integrated GPUs;
+  in the great forest the fog volume (off), the white cloud of the smoke particles' steam over a
+  few hot voxels (not fixed by holding the fire's light), the rounded step of a high terrace, the
+  trunks' dark shaded sides, the litter textures smeared past ~10 m, the PBR bake's 60–240 s of
+  compiles at load. Listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 ## Phase AW — the frigate: her layout, model and drawing
 
@@ -867,10 +871,15 @@ panel, `\`). test/frigateCrew.test.js. Described in
 - **Nothing moves unless the men are at it**: a sail sets as fast as they haul, the capstan turns as
   fast as they push.
 - **Cost**: ~0.02–0.05 ms a step for 50–60 men in node.
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the sailors wear the soldier base
-  mesh's ear defenders, eye protection and camo neck scarf (a sailor variant of the sculpted body);
-  no capstan pawl, chanty or fiddle sound; some feet twist in the capstan gait, long staves are not
-  parented to a hand bone; the far stand-ins are crude blocks.
+- **The seaman's body** (operator/rig.js `loadSailorAssets`: the sculpt without the soldier's
+  shemagh, ear defenders and glasses; render/crowdFigures.js `sailorFigureGeometry` the far
+  stand-in in shirt, breeches and cap): done. The same body for the boats' boatmen, the voyages'
+  crews and the taverns' people (render/bareFigure.js; [People and AI: their
+  clothes](../engine/people-and-ai.md#their-clothes-seamen-and-villagers-of-the-age)), not yet
+  seen in the browser.
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): no capstan pawl, chanty or fiddle
+  sound; some feet twist in the capstan gait, long staves are not parented to a hand bone; the
+  seaman's hands keep the gloves' shape.
 
 ## Phase BC — the sailing master
 
@@ -969,7 +978,7 @@ animations*).
 
 ## Phase BI — the sea battle
 
-**Status: Done.** src/ship/nations.js (the flags: Spain, Great Britain, France, the Dutch Republic;
+**Status: Done (node; not yet seen in the browser, nor its part 2).** src/ship/nations.js (the flags: Spain, Great Britain, France, the Dutch Republic;
 friends by flag), src/ship/battle.js (the lookout, quarters, the captain: closing for the weather
 gauge and across the bow, broadside to broadside at ~320 m, the guns laid for the range and fired
 as they bear, the crews shifted to the engaged side, the chase, breaking off, striking),
@@ -998,7 +1007,8 @@ nation, hauled down when struck). test/frigateBattle.test.js. Described in
   a ram's stove-in planking are not drawn at sea; the launch stays drawn on her booms when it is in
   the water; the boarders cross by being placed (no ladder or rope clip); no fire from the guns; no
   pirate outfit; aground only on her own place's voxels;
-  one enemy at a time; not yet seen in the browser.
+  one enemy at a time; **not yet seen in the browser** (neither the battle nor its tactics: node
+  tests only).
 
 ## Phase BJ — the kraken
 
@@ -1013,15 +1023,18 @@ detail), models/kraken.js and `?scenario=kraken`, render/ocean.js `setSwells`.
 test/kraken.test.js. Described in
 [Creatures: the kraken](../engine/walk-through-and-creatures.md#the-kraken).
 
-- **A frigate taken in about a minute**: surfaced beside her ~18 s after it sets out, seized ~10 s
-  later (seven arms on her within ~4 s), her masts gone by 15 s after that, her rail 6 m under ~33 s
-  after it seized her, on the bottom 8 s later, the kraken gone 10 s after that.
+- **A frigate taken in about a minute** (measured after the last tuning: the arms keeping a ship's
+  pace, 0.55 MN on a mast): surfaced beside her ~20 s after it sets out, seized ~8 s later (seven
+  arms holding within ~2 s), her masts going 6, 11 and 16 s after it seized her, her rail 6 m under
+  ~33 s after it seized her, on the bottom ~10 s later, the kraken gone down ~3 s after that; at
+  night in the gale (`krakenStorm`, the ship making 4–5 m/s) the same within a second.
 - **With battle tactics** (phase BI part 2): sighted through `world.seaMonsters` (its contact live
   while anything of it shows), fled from by `flee`; her flooding, foundering, going down and wreck
   are shipDamage's own (the kraken holes her with `hullStruck`, breaks her masts with `rigStruck`
   and pulls on her hull's body); foundering in its arms her crew `abandonShip`.
-- **Cost**: its step 0.2–0.4 ms with all eight arms at work (1.3–1.6 ms for a step of 0.2 s, cut
-  into six); drawn near ~88,000 triangles in 4 calls, mid ~9,800 in 3, far ~4,000 in 3.
+- **Cost**: its step ~0.2–0.4 ms at 1/60 s with all eight arms at work (~0.9–1.6 ms for a step of
+  0.2 s, cut into six); the kraken scenes' whole step ~6–8 ms in node; drawn near ~88,000 triangles
+  in 4 calls, mid ~9,800 in 3, far ~4,000 in 3.
 - What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): men are not snatched from the deck or
   the boats; the masts it breaks and the holes it makes are not drawn (as the sea battle's); the
   arms pass through her masts, yards and rigging (only her hull is in their way); a ship at her
@@ -1057,9 +1070,15 @@ on the island's south beach and the colossus's point). test/voyages.test.js. Des
 - **Level of detail**: one service for a world of places, attached to the place that runs; out of
   it the boat goes on as arithmetic along its leg and is drawn there, the stay ashore a clock; into
   the place's box it is put on the water and its crew in it.
-- **The frigate** (src/ship/, worked on in its own branch) can take a route: `pilotLeg(route, k)`
-  gives its sailing master the marks and where to anchor, `nextWaypoint` the mark to steer for.
-- What's left: see [TODO](../TODO.md) (*Voyages*).
+- **The frigates on routes** (src/voyage/ships.js, `scene.shipRoutes`): each leg planned for her
+  draft and given to her sailing master (`goTo`); the British cruiser goes round the isle by four
+  marks; `pilotLeg(route, k)` a leg as a Pilot's `{ route, anchorAt }`, `nextWaypoint` the mark to
+  steer for.
+- **Dressed for the age** (src/voyage/dress.js `seamanOutfit`, src/voyage/ashore.js `PERIOD`,
+  render/bareFigure.js): the crews and the boatmen in a seaman's clothes, the tavern's keeper and
+  locals in the `period` outfit, all on the seaman's bare body with none of the soldier's kit
+  (test/voyages.test.js *dressed for the age*); not yet seen in the browser.
+- What's left: [docs/TODO.md](../TODO.md#open-plan-items) (*BK — voyages, what is left*).
 
 ## Phase BL — the docks and the shipyard
 
@@ -1087,12 +1106,14 @@ with his papers.
   lines spliced, seams caulked and payed: each calling `repair(ship, part, amount)` as the men get
   on, until `damageState` is sound; then they go back and the captain goes aboard.
 - **Cost**: the yard 0.05 ms a step at rest, 0.1–0.15 ms in a repair; the place's step in node
-  51 ms (33 ms before: 1.58 M cells for 0.86 M, the quay's ground a half-metre shell).
+  ~44–51 ms (~24–33 ms before, by the run: 1.58 M cells for 0.86 M, the quay's ground a
+  half-metre shell).
 - test/shipyard.test.js (six tests: the ground and the road; the model's batching; the whole
   repair in a bare sea; an undamaged ship; the launch and a director's order; in the Fantasy world).
   Described in [The world: the docks](../engine/world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world)
   and [Vehicles: the shipyard](../engine/vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs).
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): not seen in the browser; the yard's men
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the yard at work and a repair not seen
+  in the browser (the quay was, once); the yard's men
   walk straight lines through one another; her voxels' shot holes are not filled; the talk is not
   on the screen; the brow's voxels stay when she sails; only frigates; the docks are not drawn from
   the village (another place).
@@ -1115,8 +1136,8 @@ day with better weather. And then the game starts."*
 - **`?scenario=intro`** (src/intro/introScene.js): the Fantasy world, with **Wreck Point** added (a
   small rocky islet out at sea south-west of the isle: models/wreckCoast.js, a beach, a headland, a
   reef of rock stacks with a ledge 1.5 m under the sea) and the British cruiser taken out of the
-  frigate's place. Also the Movie panel's **▶ Play intro**, the showcase card, and `&beat=` to
-  start at a beat.
+  frigate's place. Also the Movie panel's **▶ Play intro**, the showcase card, `&beat=` to
+  start at a beat and `&beatAt=` that far into it (stills).
 - **The film** (src/intro/introScript.js; played by src/intro/introMovie.js `IntroDirector`), seven
   beats:
   - the docks at sunset (the shipyard's quay, its captain at the brow with his papers; seven lines
@@ -1146,13 +1167,13 @@ day with better weather. And then the game starts."*
   kraken surfaced, our flight, the pirate seized and dragged under, aground on the reef, the morning,
   control); the costs; the skip lands at the start of the game.
 - Described in [The editor: the intro movie](../engine/editor-and-tools.md#the-intro-movie-srcintro).
-- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): see it in the browser and adjust the
-  shots; no sound or voices of its own; the passengers walk straight lines; the cuts hide the
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): see it in the browser (none of its
+  beats has been) and adjust the shots; no sound or voices of its own; the passengers walk straight lines; the cuts hide the
   warping off the quay and the closing of the range; Wreck Point stands apart from the isle.
 
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics), BJ (the kraken), BK (voyages), BL (the docks and the shipyard) → BM (the intro movie).
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

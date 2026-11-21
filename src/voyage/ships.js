@@ -1,7 +1,7 @@
 import { makeRoute, planRoute, legOf, legCount } from './route.js';
 
 /**
- * Ships on a route (PLAN3 BJ): a frigate (src/ship/: her sailing master, frigatePilot.js Pilot)
+ * Ships on a route (PLAN3 BK): a frigate (src/ship/: her sailing master, frigatePilot.js Pilot)
  * given the legs of a voyage's route (src/voyage/route.js) one after another through her pilot's
  * `goTo(marks)`, the world's frame turned into the frame of the place she is in. No crew goes
  * ashore: the stops are the marks of her cruise (kind 'anchor'). A fight (src/ship/battle.js) takes

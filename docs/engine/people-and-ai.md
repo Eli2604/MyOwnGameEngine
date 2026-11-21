@@ -943,3 +943,34 @@ Off stage (the stop's place not the one running) the stay is a clock (`abstractA
 up and the fire lit a minute in, the meal, out when they muster. Made the place that runs mid-stay,
 each man is put where his task has him (round the fire, in his bedroll, at the bar, at a table) and
 the pit's fire set burning or out as the camp has it (`placeAshore`).
+
+### Their clothes: seamen and villagers of the age
+
+Nobody of the 1780s' sea wears the soldier's kit. The people who are no soldiers are drawn on
+**the bare body** (render/bareFigure.js: operator/rig.js `loadSailorAssets`, the sculpt without
+the soldier's ear defenders, glasses and neck scarf, his own ears and eyes; the frigate's crew's
+body, [Vehicles: the frigate's crew](vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)),
+`stripKit` hiding the rest of the soldier's kit (armour, the knife's sheath on his thigh, the
+flash-bang on his belt, the headset's microphone). A voyage's people are `world.enemies` records
+with `body: 'bare'` (render/enemies.js draws them on it; until its assets have loaded they wait as
+the far crowd's low-poly figure) and carry no kit (src/voyage/ashore.js `CREW_KIT`: no weapon,
+armour, helmet, pack, radio or knife). The outfits (operator/rig.js `setOutfit`, a few simple
+pieces over the body, no cloth):
+
+| who | outfit | what he wears |
+|---|---|---|
+| the voyages' crews (src/voyage/voyages.js), the boats' boatmen (render/boatCrew.js) | `sailor` (src/voyage/dress.js `seamanOutfit(seed)`: the seed picks among the usual ones) | a shirt plain or striped, knee breeches, a kerchief, a knitted cap, a tarred hat or nothing |
+| a tavern's keeper and locals (src/voyage/ashore.js `PERIOD`) | `period` | the keeper a shirt, a waistcoat and a long apron over breeches; the men a waistcoat and breeches, stockings and buckled shoes, a felt hat; the women a long skirt and a shawl over the shoulders, a linen cap |
+| the shipwrights (src/ship/shipyard.js) | `sailor` with an `apron` or a `coat` | the seaman's shirt and breeches under a leather apron, a knitted cap or a tarred hat; the master a plain coat; the ship's captain a blue coat with gold facings and a cocked hat |
+| the intro movie's passengers (src/intro/introScript.js `CAST`) | `gentleman` | a coat with skirts to the knee and turned-back cuffs, a waistcoat, a white stock, knee breeches, white stockings, buckled shoes; a tricorne, a round hat or none |
+
+A seaman's or a villager's clothes are his own (a pooled figure, given to the next one, builds the
+next one's: `setOutfit` keys them by what they are). The soldiers of a squad in a boat are still
+the soldier's figure, and you the firefighter's (after the intro movie's hand-over too: the
+townsman is the film's figure, not the walk-through's).
+
+Not done ([docs/TODO.md](../TODO.md#known-shortfalls)): **not yet seen in the browser** (the
+node test, test/voyages.test.js *dressed for the age*, checks the outfits and that no soldier's kit
+is given); the clothes are a few rigid pieces over the body, not cloth; the seaman's body is
+sculpted from the soldier's held-rifle pose (his hands keep the gloves' shape, drawn as skin; his
+boots stay under the bare feet or shoes); no pirate dress (pirates wear the navy's outfit).

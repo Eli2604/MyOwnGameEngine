@@ -595,11 +595,14 @@ ring of columns, the rings and the roar; the same going down.
 | `surfaced` | at the surface with no ship to take: arms lolling and flailing |
 | `seize` | the arms out of the sea and onto her (`seized` when most hold: ~4 s) |
 | `crush` | 20 s: the mast arms reeled in (she heels towards it; her masts go one after another: `mastSnapped`), the hull arms tightening (every ~2 s her timbers give way: a hole of half a square metre) |
-| `drag` | straight down, the arms shortening: she is pulled under (`draggedUnder` with her rail 6 m down, ~15 s) and on to the bottom, then let go |
+| `drag` | straight down, the arms shortening: she is pulled under (`draggedUnder` with her rail 6 m down, ~33 s after it seized her) and on to the bottom, then let go |
 | `submerge` | back down to where it lurks (`submerged`) |
 
-In the scene: surfaced beside her ~18 s after it sets out, seized ~10 s later, her three masts
-gone within 15 s, under ~33 s after it seized her, on the bottom 8 s later.
+In the scene (`?scenario=kraken`, node, 0.2 s steps, as tuned last): surfaced beside her ~20 s
+after it sets out, seized ~8 s later (seven arms holding within ~2 s), her masts going 6, 11 and
+16 s after it seized her, her rail 6 m under ~33 s after it seized her, on the bottom ~10 s later,
+the kraken gone down ~3 s after that. At night in the gale (`krakenStorm`, the ship making 4–5 m/s)
+the same within a second.
 
 **The ship's part is her own.** The kraken only calls src/ship/shipDamage.js (`hullStruck` for the
 stove-in planks, the holes enlarged; `rigStruck` for the masts) and pushes her hull's body: the
@@ -654,8 +657,9 @@ depth; at night a few faint points of cold light.
 | mid | 500 m | 40 × 10 | 36 × 24 | – | ~9,800 | 3 |
 | far | beyond | 20 × 6 | 18 × 12 | – | ~4,000 | 3 |
 
-**Cost**: its step 0.2–0.4 ms with all eight arms at work (a step of the simulation over 1/30 s
-is cut up: 1.3–1.6 ms for one of 0.2 s). Tests: test/kraken.test.js (lurking; rising and
+**Cost**: its step ~0.2–0.4 ms at a frame's 1/60 s with all eight arms at work (a step of the
+simulation over 1/30 s is cut up: ~0.9–1.6 ms for one of 0.2 s, by the machine's load); the kraken
+scenes' whole step (the sea place, the ship, the kraken) ~6–8 ms in node with the camera far off. Tests: test/kraken.test.js (lurking; rising and
 surfacing beside her; the arms round her hull and masts, their points on her; heeled, crushed and
 dragged under in a bounded time; letting go and going down, the wreck on the bottom; no NaN; the
 cost; the paths; flinching from shot and blasts; a small boat; sighted and fled from; `rise()`

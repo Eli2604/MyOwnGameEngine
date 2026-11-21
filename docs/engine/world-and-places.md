@@ -426,8 +426,10 @@ you look west along the quay: the brow and the captain in the foreground, her hu
 left, the yard to the right, a sun setting in the west ahead.
 
 **Cost**: the place is now 1.58 M cells (0.86 M before) with ~211 000 solid voxels (168 000 before:
-the quay's ground is a half-metre shell): a step of the place in node 51 ms (33 ms before the
-docks), ~80 MB more memory. The yard's people cost 0.05–0.15 ms a step
+the quay's ground is a half-metre shell): a step of the place (`?scenario=frigate`, node, 0.2 s
+steps) ~44–51 ms (before the docks ~24–33 ms, by the run: 24 pinned to the performance cores in
+the heat step's measurements, 33 on the loaded machine), most of it the heat step (~27 ms) and the
+motion step (~19 ms: the ships, their crews, the yard), ~80 MB more memory. The yard's people cost 0.05–0.15 ms a step
 ([Vehicles](vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs)).
 
 **Getting under way from the quay** (src/ship/frigateWorld.js): a ship alongside has an
@@ -440,7 +442,9 @@ her anchor at the berth itself she swung her bow over the quay.)
 
 What is not done: from the village the docks show only as the frigate's place's stand-in (a place
 draws its own scenery); the brow's voxels stay when she sails (its drawing goes); the hull on the
-stocks is not built further over time. test/shipyard.test.js.
+stocks is not built further over time. Seen in the browser once (the quay at sunset: her hull
+alongside, the brow, the captain at its foot, the crane, casks and cases); the yard at work and a
+repair not yet. test/shipyard.test.js.
 
 ## Scene file format
 

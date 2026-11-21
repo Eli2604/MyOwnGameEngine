@@ -744,7 +744,8 @@ keel; under the gun deck the hold filled (ballast and stores: the sea never show
 the decks a voxel thick, the companionways open, the stairs a voxel column a step; the masts'
 feet; the capstan, the bitts, the galley stove, the wheel, the guns on their carriages (oak and
 iron), the launch on its booms; the gunports cut through. All hidden (210 000 voxels at 0.25 m):
-she is drawn over them. Her place: 53 × 15 × 17 m at 0.25 m, her waterline 5.75 m over its floor.
+she is drawn over them. Her place: 53 × 15 × 31 m at 0.25 m since the docks were built beside her (it
+was 53 × 15 × 17 m; [the docks](world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world)), her waterline 5.75 m over its floor.
 
 **Drawn** (render/frigateHull.js, render/frigate.js), in her frame, the textures in her own frame
 too (`space: 'object'`: she may move):
@@ -1170,11 +1171,13 @@ the breeches, the kerchief, the cap linear as setOutfit's materials have them), 
 the mix of its cloth and stripe as it reads from afar, each shirt a shade washed or not. The logic: ~0.02–0.05 ms a step for 50–60 men at work
 in node (test bound 0.5 ms), the worst step under 1 ms.
 
-**Not yet** ([docs/TODO.md](../TODO.md#known-shortfalls)): the sailing master's demonstration
-does not go through the crew; no sound of the capstan's pawls, a chanty or the fiddle; some feet
-twist in the capstan's gait and the long staves are placed between the hands, not parented to a
-hand bone; the guns' muzzle flash and the drawn splashes of their shot are not visible; the boats'
-crews are still the soldier's body.
+The same bare body clothes the other seamen and the villagers of the age (the boats' boatmen, the
+voyages' crews, the taverns' keepers and locals, the shipwrights): [People and AI: their
+clothes](people-and-ai.md#their-clothes-seamen-and-villagers-of-the-age).
+
+**Not yet** ([docs/TODO.md](../TODO.md#known-shortfalls)): no sound of the capstan's pawls, a
+chanty or the fiddle; some feet twist in the capstan's gait and the long staves are placed between
+the hands, not parented to a hand bone; the seaman's hands keep the gloves' shape (drawn as skin).
 
 Tests: test/frigateCrew.test.js (the ways reach every deck; the aloft routes; a sail set by
 topmen on the yard and a gang whose haul alone moves it, furled back; a gang that stops stops the
@@ -1186,7 +1189,7 @@ the cost; the clips).
 
 ## Boats on voyages
 
-Boats go from harbour to harbour with a crew (src/voyage/; PLAN3 BJ): the crew goes ashore at each
+Boats go from harbour to harbour with a crew (src/voyage/; PLAN3 BK): the crew goes ashore at each
 stop and makes camp or goes to the tavern ([People and AI](people-and-ai.md#voyages-crews-ashore)),
 then they come back, board and sail on.
 
@@ -1253,7 +1256,7 @@ few visibility flags for each camp's gear.
 Ships under different flags fight when they meet: `?scenario=seaBattle` (a Spanish and a British
 frigate cruising on opposite courses a mile apart in the open sea: a small place, only the sea,
 models/openSea.js, built in well under a second), and in the Fantasy world a British frigate
-cruising in from the west to the Spaniard at anchor in the bay (they sight each other some twenty
+cruising in from the west to the Spaniard at her berth in the bay (alongside the quay since the docks; they sight each other some twenty
 minutes on).
 
 **Flags** (src/ship/nations.js `NATIONS`: Spain, Great Britain, France, the Dutch Republic; the
@@ -1292,8 +1295,9 @@ over. A ship at her berth or at anchor fights where she is, with her guns only.
 - broken (hull under 0.45 or rig under 0.35, and worse off than him): she runs before the wind,
   away from him; out of his range for two minutes, she gets away (both fights end);
 - beaten (her men down past 45 %, her hull under 0.22, over 330 m³ of water aboard, foundering;
-  or running, her hull under 0.36, and overhauled within 0.9 × range): she strikes (`F.struck`):
-  her crew stands down (`cancel`: the guns left as they are), her sails furled, the helm let go,
+  or running, her hull under 0.36, and overhauled within 0.9 × range): she runs, is abandoned or
+  strikes, a weighted choice (`chooseWhenBeaten`: [Tactics](#tactics-running-abandoning-ship-ramming-boarding-srcshiptacticsjs),
+  below). Struck (`F.struck`): her crew stands down (`cancel`: the guns left as they are), her sails furled, the helm let go,
   her colours hauled down (drawn: the ensign down to the taffrail, the pennant down the mast,
   render/frigateSail.js `flagHoist`). Nobody fires at a ship that has struck; the other's fight
   is won (`F.lastBattle.state` 'won'), her guns secured, her cruise resumed.
@@ -1320,8 +1324,9 @@ berth at her voxels (the strike finds whose voxel it was):
   (`m.dead`).
 
 **Cost** (node, 0.2 s steps, the camera far off, the seaBattle place: its world and both ships):
-at her berth (the Fantasy frigate place: the Spaniard at anchor with her routine, the British cruising
-far off) 38 ms a step, ~13 ms of it the two ships (25 ms without them); two ships cruising 8.6 ms
+at her berth (the Fantasy frigate place before the quay was built: the Spaniard at anchor with her
+routine, the British cruising far off) 38 ms a step, ~13 ms of it the two ships (25 ms without them;
+the place with the quay: [the docks](world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world)); two ships cruising 8.6 ms
 (2.6 ms the ships); two ships in battle 11.5 ms (4.4 ms the ships: their crews at the guns, the
 lookouts, the captains, the shot through the rigs, ~0.7–0.8 ms each ship's own step); in battle
 with both near the camera (their cloth sails) 25 ms (19 ms the ships: the cloth ~9–10 ms each). A
@@ -1431,12 +1436,16 @@ among ~45: a few thousand distances); a ship abandoned and foundering, her boats
 point tests a step between ships within 60 m of each other.
 
 
-What is not done: the shot holes are not drawn on a ship at sea (her voxels' holes show at her
-berth; a ship with no voxels has none to show), torn sails and fallen masts are not drawn (a lost
-sail is furled), no fire from the guns' wads; a fight is between two ships (each
-fights the first enemy her lookout saw); the men down are not drawn as ragdolls (they lie as the
-crew's wounded pose); the launch stays drawn on her booms while it is in the water; boarders cross
-by being placed on his deck.
+What is not done ([docs/TODO.md](../TODO.md#known-shortfalls)): **not yet seen in the browser**
+(the battle, its tactics and a director's orders are covered by node tests only:
+test/frigateBattle.test.js, test/frigateTactics.test.js); the shot holes are not drawn on a ship at
+sea (her voxels' holes show at her berth; a ship with no voxels has none to show), torn sails,
+fallen masts and a ram's stove-in planking are not drawn (a lost sail is furled), no fire from the
+guns' wads; a fight is between two ships (each fights the first enemy her lookout saw); the men
+down are not drawn as ragdolls (they lie as the crew's wounded pose); the launch stays drawn on her
+booms while it is in the water; boarders cross by being placed on his deck (no climbing clip) and
+fight with the melee's boxing and judo clips holding a cutlass; pirates wear the navy's outfit; a
+ship runs aground only on her own place's voxels.
 
 ## The shipyard: a damaged ship mended (src/ship/shipyard.js)
 
@@ -1512,7 +1521,8 @@ What is not done: the men walk the yard's ways in straight lines and through one
 are not the voxel walkers); what the repair mends is her damage state: shot holes in her voxels at
 her berth are not filled again, and torn sails and lost masts were never drawn; the talk is not
 shown on the screen (events only); only frigates (the open boats have no damage of this kind);
-nothing is paid; not yet seen in the browser. test/shipyard.test.js.
+nothing is paid. The quay and the captain at the brow were seen in the browser once; **the yard at
+work and a repair have not been seen in the browser** (node tests only: test/shipyard.test.js).
 
 
 ## Vehicles on the rigid-body engine

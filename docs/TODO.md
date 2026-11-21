@@ -21,14 +21,15 @@ From [PLAN3](plans/PLAN3.md):
   above); the residents do not ride the buses (src/city/traffic.js runs them round their stops
   empty).
   [PLAN3 phase AH](plans/PLAN3.md#phase-ah--the-port-city-the-harbour-the-highway-and-a-living-city)
-- **BJ — voyages, what is left**: the boats have no voxels of their own (they do not burn; shots
+- **BK — voyages, what is left**: the boats have no voxels of their own (they do not burn; shots
   hole them by their hull's shape); one tavern (the village's) and two camp sites in the Fantasy
   world, no restaurant or second village; the crew step in and out of the boat by a short scripted
   hop, not a climb; no props in their hands (the mugs and plates stand on the tables); the dialogue
   with the locals is lines to the event log, not the story's conversations (story/dialogue.js);
   sailing dinghies run their legs on the arithmetic's fixed speed off stage (no wind there); a boat
   that finds its berth taken does not wait off (each voyage has its own berth); the frigate does not
-  sail a route yet (`pilotLeg` is ready for her pilot).
+  stop at an `anchor` stop to send her boat ashore with a crew (she sails her route's legs:
+  src/voyage/ships.js).
   [PLAN3 phase BK](plans/PLAN3.md#phase-bk--voyages-boats-from-harbour-to-harbour-their-crews-ashore)
 - **AI — crashes and the seated driver, what is left**: getting out of a car (there is no clip for
   an AI driver getting out: sim/occupants.js has only the way in); a tank commander standing in his
@@ -86,8 +87,10 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 
 ## Known shortfalls
 
-- The intro movie (?scenario=intro, PLAN3 BM): not yet watched in the browser. Its shots are
-  framed from numbers, not seen, so expect the framing to need work. It has no sound or voices
+- The intro movie (?scenario=intro, [PLAN3 phase BM](plans/PLAN3.md#phase-bm--the-intro-movie),
+  [editor-and-tools.md](engine/editor-and-tools.md#the-intro-movie-srcintro)): not yet watched in
+  the browser, none of its seven beats (node tests only). Its shots are framed from numbers, not
+  seen, so expect the framing to need work. It has no sound or voices
   of its own, and the dialogue box shows the lines. The passengers walk straight lines between
   their spots. The cuts hide the warping off the quay and the closing of the range (the ships are
   put there). The broadsides are scripted and the captains' own fire comes on top. The lightning
@@ -137,12 +140,15 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   own place's voxels (another place's terrain is not under her); a ship fights one enemy (the first her
   lookout saw), no squadrons; the captain does not wait for the roll or aim at the rig (dismasting
   shot); a ship at her berth fights only with her guns (no spring on her cable to turn her); not
-  yet seen in the browser (no capture: the machine's memory and the shared browser).
+  yet seen in the browser, neither the battle nor its tactics (running, abandoning, ramming,
+  boarding, pirates, aground, a director's orders: node tests only; no capture, the machine's
+  memory and the shared browser).
 - The docks and the shipyard (models/docks.js, src/ship/shipyard.js,
   [world-and-places.md](engine/world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world),
   [vehicles.md](engine/vehicles.md#the-shipyard-a-damaged-ship-mended-srcshipshipyardjs),
-  [PLAN3 phase BL](plans/PLAN3.md#phase-bl--the-docks-and-the-shipyard)): not yet seen in the
-  browser; the shipwrights and the captain are the yard's own figures on its ways (straight
+  [PLAN3 phase BL](plans/PLAN3.md#phase-bl--the-docks-and-the-shipyard)): the quay seen in the
+  browser once, but the yard at work and a repair never (node tests only); the shipwrights and
+  the captain are the yard's own figures on its ways (straight
   lines between a few points, through one another and through you; not the voxel walkers, not hurt
   by fire or shot); a repair mends her damage state, not her voxels (holes shot in her at her berth
   stay; torn sails and lost masts were never drawn); the captain's talk with the master is events
@@ -152,15 +158,18 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   such damage); no order yet that brings a ship in to the quay by herself (a director anchors her
   within 220 m, or warps the Spaniard home); the far stand-in figure shows the apron and the
   coats as colours only; the hull on the stocks never gets further; from the village the docks
-  are the frigate's place's stand-in; the place costs 51 ms a step in node (33 ms before the quay).
+  are the frigate's place's stand-in; the place costs ~44–51 ms a step in node (~24–33 ms before
+  the quay).
 - The frigate's crew (src/ship/crew.js, render/frigateCrew.js,
   [vehicles.md](engine/vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)):
   - no sound of the capstan's pawls, a chanty or the fiddle;
   - some feet twist in the capstan's gait; the long staves (sponge, rammer, linstock, handspike, the
     bars) are placed between the hands, not parented to a hand bone;
-  - (done: the boats' boatmen, render/boatCrew.js, the voyages' seamen and the taverns' people,
-    render/enemies.js `body: 'bare'`, now wear the seaman's bare body too: render/bareFigure.js;
-    the soldiers of a squad in a boat and you are still the soldier's and the firefighter's figure);
+  - the clothes on the bare body (the boatmen, the voyages' seamen, the taverns' keeper and locals
+    in the `period` outfit, the shipwrights' aprons, the intro's `gentleman`:
+    [people-and-ai.md](engine/people-and-ai.md#their-clothes-seamen-and-villagers-of-the-age)) have
+    not been seen in the browser (node tests only); the soldiers of a squad in a boat and you are
+    still the soldier's and the firefighter's figure;
   - until the bare body's assets have loaded, those who wear it are drawn as the far crowd's
     low-poly figure; its 'period' outfit (the keeper's apron, waistcoats, skirts and shawls) is a
     few simple pieces over the body, no cloth;
@@ -259,7 +268,9 @@ scenes still too slow to play smoothly:
 - Look at the recent features in a real browser: poses, sounds, film cameras, sailing, driving,
   the gate, the smithy, the seated drivers and the crash, the riot, the river patrols, the reef
   (its GPU frame time was not measured), the dolphins and the whale, the colossus and the spray,
-  the armour range, the crash's ragdoll, the furniture fire. Most are covered by node tests only.
+  the armour range, the crash's ragdoll, the furniture fire, the sea battle and its tactics, a
+  shipyard repair, the seamen's and villagers' clothes, the intro movie's beats. Most are covered
+  by node tests only.
 - Automated screenshot comparisons and frame-time budgets per scene.
 - A profiler view in the app (time per solver per step).
 

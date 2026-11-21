@@ -318,11 +318,12 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
     smear) are drawn only without the post-processing (lowest).
   - *A fire's light and the bloom* (render/view.js `updateFireLight`, render/post.js `softBloom`):
     at the fire's own size (its spread, at least 1.5 m) its light is held to `FIRE_NEAR` (1.5) ×
-    the daylight: a point light at a small fire's middle had many times the daylight on what was
-    within a metre of it, and a charred trunk's few hot voxels washed it, the ground round it and
-    the view out white. The bloom takes only what is over its threshold (a soft knee), each
-    pixel's share clamped (`BLOOM_CLAMP`, 4): three's pass let a pixel's whole colour through once
-    it was over the threshold, so a wall lit just over white bloomed as much as the fire.
+    the daylight; the bloom takes only what is over its threshold, each pixel's share clamped
+    (`BLOOM_CLAMP`, 4): three's pass let a pixel's whole colour through once it was over the
+    threshold, so a wall lit just over white bloomed as much as the fire. (Both are described in
+    [A fire's light in a big place](#a-fires-light-in-a-big-place).) This did **not** clear the
+    white cloud over a charred trunk's few hot voxels in the great forest: that is the smoke
+    particles' condensed steam in the humid river air (render/smoke.js), still open.
   - *The city* (`?scenario=city`; the streets are concrete voxels by colour, models/cityStreets.js):
     two new layers, `asphalt` (the binder round its aggregate's stones, hairline cracks, patched
     repairs, oil stains) and `paving` (0.5 m slabs, gritty joints, chipped edges, a cracked one,

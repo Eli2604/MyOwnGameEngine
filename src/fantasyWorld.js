@@ -641,7 +641,7 @@ function frigatePlace() {
 }
 
 /**
- * Voyages (PLAN3 BJ; src/voyage/): boats that go from harbour to harbour round the isle, their
+ * Voyages (PLAN3 BK; src/voyage/): boats that go from harbour to harbour round the isle, their
  * crews ashore at each. The harbours (world x, z): the village's landing stage (alongside its west
  * side, bow to the sea; the crew steps up onto the stage; the tavern, The Anchor, by its root), the
  * beach on the old island's south shore (run up bow first; a camp site on the grass over it), the

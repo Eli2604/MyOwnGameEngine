@@ -220,7 +220,12 @@ its points are edited where that thing stands in Edit world.
 ### The intro movie (src/intro/)
 
 `?scenario=intro` (or **🎬 Movie › ▶ Play intro**, or the showcase card) plays the game's opening
-as a film. The engine's own systems play it, not a video. Its world is the Fantasy world with one
+as a film. **Esc** or the **Skip intro ▸▸** button skips it: straight to the beach and the start of
+the game. `&beat=` starts at a beat (`dock`, `departure`, `night`, `pirates`, `kraken`, `wreck`,
+`morning`; its own setup), `&beatAt=20` that many seconds into it (for stills:
+src/intro/introPlayer.js `jump(beat, at)`; in the console `fire.intro.jump('kraken', 20)`).
+**Not yet watched in the browser**: its shots are framed from numbers. The engine's own systems
+play it, not a video. Its world is the Fantasy world with one
 place more, **Wreck Point** (src/intro/introScene.js): a small rocky islet out at sea south-west of
 the isle (models/wreckCoast.js). Its south shore has a beach and a rock headland, and a reef of
 rock stacks crosses its bay, with a ledge 1.5 m under the sea between them. The British cruiser is
@@ -275,9 +280,11 @@ the film is the same each time (headless, Math.random is seeded for the run).
   waterline, z to port). The docks' spots are the shipyard's (`Y.spots`), so the opening follows
   the quay as it is built. The passengers and their clothes are in `CAST`.
 
-**Cost** (node, 0.2 s steps, the camera far off, so no cloth; ms a step, all in: the place, the ships, the kraken, the director): the docks 30–34 (the frigate's place with the yard, as without the film), the departure 24, the night 5–8, the pirates 8–9, the kraken 7–11, the wreck 5–10, the morning 5–11 (two runs). Wreck Point's own step is 29 ms with its heat and air running (100 × 20 × 84 m at 0.5 m, its ground a 1.5 m shell); held, ~4 ms. The whole film (about 5½ minutes) runs in ~25 s in node. In the browser, near the camera, a ship's cloth sails add ~10 ms: the pirate's sails are always flat panels (`F.clothOff`, src/ship/frigateWorld.js), so only our ship's are cloth.
+**Cost** (node, 0.2 s steps, the camera far off, so no cloth; ms a step, all in: the place, the ships, the kraken, the director): the docks 30–34 (the frigate's place with the yard, the British cruiser left out; with it, the place alone is ~44–51: [the docks](world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world)), the departure 24, the night 5–8, the pirates 8–9, the kraken 7–11, the wreck 5–10, the morning 5–11 (two runs). Wreck Point's own step is 29 ms with its heat and air running (100 × 20 × 84 m at 0.5 m, its ground a 1.5 m shell); held, ~4 ms. The whole film (about 5½ minutes) runs in ~25 s in node. In the browser, near the camera, a ship's cloth sails add ~10 ms: the pirate's sails are always flat panels (`F.clothOff`, src/ship/frigateWorld.js), so only our ship's are cloth.
 
-**Limits**: there is no sound of its own (the world's: the guns, the sea). The dialogue box shows
+**Limits** ([docs/TODO.md](../TODO.md#known-shortfalls)): not yet watched in the browser (the
+beats are checked by node tests only: test/introMovie.test.js), so expect the framing to need work.
+There is no sound of its own (the world's: the guns, the sea). The dialogue box shows
 the lines and no one speaks them. The passengers walk straight lines between their spots, through
 what is in the way. The cuts hide the warping off the quay and the closing of the range (the ships
 are put there). The broadsides are the film's (readied and fired on their cues), and the captains'
