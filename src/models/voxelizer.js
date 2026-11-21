@@ -5,6 +5,7 @@ import { layerVegetation } from './terrainLayer.js';
 import { MAT, materialId } from '../sim/materials.js';
 import { World, hash3, F_ANCHOR } from '../sim/world.js';
 import { MODELS, resolveParams } from './index.js';
+import { feastToWorld } from '../sim/feast.js';
 import { waterSurfaceAt } from '../sim/stirrers.js';
 import { resolveTree, rotationMatrix } from './composite.js';
 import { placeSmithy } from '../sim/smithy.js';
@@ -456,6 +457,8 @@ export function placeObject(world, obj, ownerIndex = -1) {
   if (built.tree) world.trees.push({ owner: ownerIndex, species: built.tree.species, kind: built.tree.kind ?? built.tree.species, segs: built.tree.skeleton.map((s) => ({ ...s, a: toWorld(...s.a), b: toWorld(...s.b) })), ...(built.tree.bloom != null ? { bloom: built.tree.bloom } : {}), ...(built.tree.hollow ? { hollow: { ...built.tree.hollow, p: toWorld(...built.tree.hollow.p), n: dirToWorld(built.tree.hollow.n) } } : {}) });
   // the castle's court (models/castleCourt.js): its fountains and drawbridge (sim/castleCourt.js)
   for (const f of built.fountains ?? []) (world.fountains ??= []).push({ ...f, owner: ownerIndex, spouts: f.spouts.map((q) => ({ ...q, p: toWorld(...q.p), v: dirToWorld(q.v) })), pond: { ...f.pond, c: toWorld(...f.pond.c) } });
+  // a great hall's feast (models/greatHall.js, sim/feast.js): its seats, the jester's floor, the servants' ways
+  for (const f of built.feasts ?? []) (world.feasts ??= []).push(feastToWorld(f, toWorld, dirToWorld, ownerIndex));
   for (const b of built.drawbridges ?? []) (world.drawbridges ??= []).push({ ...b, owner: ownerIndex, hinge: toWorld(...b.hinge), out: dirToWorld(b.out), across: dirToWorld(b.across), lever: toWorld(...b.lever), chainTop: b.chainTop.map((q) => toWorld(...q)) });
   if (built.volcano) {
     const V = built.volcano;

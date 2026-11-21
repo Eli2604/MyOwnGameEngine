@@ -930,6 +930,29 @@ for (const sc of Object.values(SCENARIOS)) liftPlaces(sc);
 SCENARIOS.heliBattle = heliBattleScene(cloneScene(SCENARIOS.carrier));
 // the intro movie: the Fantasy world with Wreck Point, the opening played as a film (src/intro/)
 SCENARIOS.intro = introScene(cloneScene(SCENARIOS.fantasy));
+// the king's feast and the jester's fire show: the castle's great hall on its own, a quick scene (PLAN3 FEAST)
+SCENARIOS.feast = {
+  name: "The king's feast: the jester's fire show in the great hall",
+  description: "The castle's great hall on its own (as it stands in the Fantasy world's castle: models/greatHall.js), on an autumn evening: a hammer-beam roof, tapestries and banners, a fire in the great fireplace, chandeliers of candles, the king on his throne on the dais, his nobles at the high table, lords, ladies and knights down the long tables, servants bringing dishes and wine, minstrels by the fire. On the open floor the jester in motley juggles lit torches, breathes fire (a real jet of flame and heat: what it reaches catches) and spins fire poi; the hall claps, laughs and flinches. sim/feast.js, render/greatHall.js.",
+  world: { size: [16, 12, 13], h: 0.25, ground: 'concrete' },
+  weather: w({ ambient: 12, windSpeed: 0.5, time: 20.5, season: 'autumn', day: 290, sunshine: 0 }),
+  exposure: 'indoor',
+  timeScale: 1,
+  view: { camera: [4.5, 3.2, 6.6], target: [13, 1.6, 6.6] },
+  walkStart: { p: [6, null, 6.6], yaw: -Math.PI / 2 },
+  objects: [
+    { type: 'greatHall', params: { standalone: true }, x: 11, z: 14.6, y: 1.0 },
+    { type: 'woodPile', params: { arrangement: 'teepee', logs: 6, logLength: 0.9, logRadius: 0.09, moisture: 0.08, stones: false }, x: 2.42, z: 6.6, y: 'auto', ignite: true },
+  ],
+};
+/** Camera spots for the feast (?scenario=feast&cam=…&look=…, its frame). */
+export const FEAST_SHOTS = {
+  hall: { cam: [4.5, 3.2, 6.6], look: [13, 1.6, 6.6] },
+  jester: { cam: [9.6, 1.9, 8.9], look: [6.9, 1.6, 6.6] },
+  king: { cam: [9.4, 2.0, 6.6], look: [13.4, 1.8, 6.6] },
+  fireplace: { cam: [7.5, 2.2, 8.4], look: [2.4, 1.2, 6.6] },
+  roof: { cam: [8.5, 1.8, 5.2], look: [8, 7.5, 6.6] },
+};
 
 /** A copy of a scene to edit (its places in objects zones again: models/composite.js). */
 export function cloneScene(s) {

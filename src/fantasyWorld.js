@@ -521,7 +521,8 @@ export const CASTLE_AT = [snapIn(CASTLE, CASTLE_HILL.c[0], 0), snapIn(CASTLE, CA
 /** A point of the castle's frame (lx out to the gate's side, lz across) in the world (x, z). */
 export const castleXZ = (lx, lz) => [CASTLE_AT[0] - lz, CASTLE_AT[1] + lx];
 /** The castle's size (its params): width along its frame's x (the gate's way), depth across. */
-const CASTLE_DIMS = { width: 24, depth: 22 };
+// (deep enough for the great hall along its back wall: PLAN3 FEAST; its foundations deeper, its corners off the hilltop)
+const CASTLE_DIMS = { width: 24, depth: 26 };
 /** The cherry avenue along the spur (world x, z of each tree; its seed). */
 export const CHERRY_AVENUE = [10.4, 13.2, 16.0, 18.8].flatMap((z, k) => [-1, 1].map((s) => ({ x: CASTLE_APPROACH.x + s * (3.05 + 0.12 * ((k + (s > 0)) % 2)), z: z + 0.25 * s, seed: 11 + k * 2 + (s > 0) })));
 
@@ -552,11 +553,15 @@ function castlePlace() {
     proxy: { color: '#8c8a80', height: 16, fill: 0.6, sea: SEA_Y - P.origin[1] },
     objects: [
       landOf(P),
-      at(P, cx, cz, { type: 'castle', rotation: CASTLE_TURN, params: { ...CASTLE_DIMS, keepHeight: 11, well: false } }),
+      at(P, cx, cz, { type: 'castle', rotation: CASTLE_TURN, params: { ...CASTLE_DIMS, keepHeight: 11, well: false, hall: false, foundation: 6 } }),
+      // the great hall along its back wall (models/greatHall.js): the king's evening feast, the jester's fire show (sim/feast.js)
+      at(P, cx, cz, { type: 'greatHall', rotation: CASTLE_TURN, params: { ...CASTLE_DIMS } }),
+      // the fire in its hearth (lit)
+      at(P, ...castleXZ(-8.58, -8.0), { type: 'woodPile', params: { arrangement: 'teepee', logs: 6, logLength: 0.9, logRadius: 0.09, moisture: 0.08, stones: false }, ignite: true }),
       // the pond, the fountain wall, the ditch's masonry, the drawbridge and its windlass
       at(P, cx, cz, { type: 'castleCourt', rotation: CASTLE_TURN, params: { ...CASTLE_DIMS, ditchNear: A.ditch.z1 - cz, ditchFar: A.ditch.z0 - cz, ditchDepth: A.ditch.depth } }),
       // the ancient oak by the pond, its hollow towards the water
-      placed(-5.6, 2.9, { type: 'tree', params: { species: 'ancientOak', height: 13, crownRadius: 6.6, trunkRadius: 0.95, branches: 7, foliageDensity: 0.6, seed: 4 } }),
+      placed(-5.4, 4.2, { type: 'tree', params: { species: 'ancientOak', height: 13, crownRadius: 6.6, trunkRadius: 0.95, branches: 7, foliageDensity: 0.6, seed: 4 } }),
       // the cherry avenue up the spur to the bridge, in bloom
       ...CHERRY_AVENUE.map((t) => at(P, t.x, t.z, { type: 'tree', rotation: (t.seed * 47) % 360, params: { species: 'sakura', height: 5.2 + (t.seed % 3) * 0.35, crownRadius: 3.0 + (t.seed % 2) * 0.3, trunkRadius: 0.17, branches: 5, foliageDensity: 0.85, seed: t.seed, bloom: 1 } })),
       // the garrison: two on their round in the courtyard, one at the gate (by the windlass)
