@@ -224,7 +224,8 @@ test('a burning campfire gets a patch started from its coarse voxels; an unlit p
   sc2.zone = 'island';
   const s2 = createSimulation(sc2);
   const piles = s2.patches.list.filter((p) => p.type === 'campfire');
-  assert.equal(piles.length, 2);
+  // (three: the lit teepee, the woodpile and the voyages' camp site on the south shore, src/fantasyWorld.js)
+  assert.equal(piles.length, 3);
   s2.advance(2, 1e9);
   const unlit = piles.find((p) => p.ht.detail.params.arrangement === 'stack');
   unlit.checked = -Infinity;
