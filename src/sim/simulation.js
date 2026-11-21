@@ -256,7 +256,10 @@ export class Simulation {
     // (with the air on the GPU: while its last step is still on the way back, the thermal step
     // waits for it, up to MAX_GPU_WAIT s: sim/solverBackend.js)
     let stalled = false;
-    if ((this.thermoAcc + 1e-9 >= 1 / THERMO_HZ || this.noSleep) && !(stalled = this.airSolver.wait(this.thermoAcc))) {
+    // (thermoHold: a director holds the place's heat, air and weather on its voxels while what it films is
+    // far off its grid, out at sea: src/intro/; what moves still moves. The time held is not made up.)
+    if (this.thermoHold) this.thermoAcc = 0;
+    else if ((this.thermoAcc + 1e-9 >= 1 / THERMO_HZ || this.noSleep) && !(stalled = this.airSolver.wait(this.thermoAcc))) {
       const tdt = this.thermoAcc;
       this.thermoAcc = 0;
       this.thermoStep(tdt, W, D);

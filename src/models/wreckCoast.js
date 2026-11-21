@@ -30,10 +30,10 @@ const sstep = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 export function reefStacks(p) {
   const s = p.reefSpan / 2;
   return [
-    [p.reefX - s, p.reefZ + 3, 5.5, 11],
-    [p.reefX - s * 0.42, p.reefZ - 2, 3.2, 6.5],
-    [p.reefX + s * 0.38, p.reefZ + 1, 4.2, 9],
-    [p.reefX + s, p.reefZ - 3, 6, 13],
+    [p.reefX - s, p.reefZ + 3, 5.5, p.stackHeight * 0.85],
+    [p.reefX - s * 0.42, p.reefZ - 2, 3.2, p.stackHeight * 0.5],
+    [p.reefX + s * 0.38, p.reefZ + 1, 4.2, p.stackHeight * 0.7],
+    [p.reefX + s, p.reefZ - 3, 6, p.stackHeight],
   ];
 }
 
@@ -120,6 +120,8 @@ export const WRECK_COAST = {
   headZ: { value: -24, min: -150, max: 150, step: 0.5, label: 'Headland: z' },
   headR: { value: 16, min: 2, max: 60, step: 0.5, label: 'Headland: radius (m)' },
   headHeight: { value: 14, min: 1, max: 40, step: 0.5, label: 'Headland: height over the sea (m)' },
+  shell: { value: 0, min: 0, max: 10, step: 0.5, label: 'Ground only this deep under its surface (m; 0: solid to the base)' },
+  stackHeight: { value: 13, min: 1, max: 40, step: 0.5, label: 'Reef: its tallest stack over the sea (m)' },
   seed: { value: 6, min: 1, max: 999, step: 1, label: 'Random seed' },
 };
 
@@ -129,6 +131,9 @@ export const wreckCoast = {
   params: WRECK_COAST,
   build(p, { h }) {
     const cell = h;
+    // (shell: only that much of the ground under its surface is voxels, the rest of each column empty: a cheap
+    // place, its heat and air sleep; the sea bed is still where a keel or an anchor meets it)
+    const shell = p.shell > 0 ? Math.max(h * 2, p.shell) : 0;
     const nx = Math.round(p.width / cell), nz = Math.round(p.depth / cell);
     const x0 = -p.width / 2, z0 = -p.depth / 2;
     const N = nx * nz;
@@ -143,14 +148,19 @@ export const wreckCoast = {
         const top = Math.max(bed, Math.round(g.top / h) * h);
         if (g.kind === 'soil') {
           L.soil.hi[c] = bed - h;
+          if (shell) L.soil.lo[c] = Math.max(0, bed - h - shell);
           L.grass.lo[c] = bed - h;
           L.grass.hi[c] = bed;
         } else if (shoreOffset(p, x, z) > -3.5 && bed < p.seaLevel + 0.9) {
           // (the wet strand and the sea bed: darker sand)
           L.wet.hi[c] = bed;
-        } else L.sand.hi[c] = bed;
+          if (shell) L.wet.lo[c] = Math.max(0, bed - shell);
+        } else {
+          L.sand.hi[c] = bed;
+          if (shell) L.sand.lo[c] = Math.max(0, bed - shell);
+        }
         if (top > bed) {
-          L.rock.lo[c] = Math.min(bed - h, top - h);
+          L.rock.lo[c] = shell ? Math.max(0, bed - shell) : Math.min(bed - h, top - h);
           L.rock.hi[c] = top;
           if (L.sand.hi[c] > 0) L.sand.hi[c] = Math.min(L.sand.hi[c], bed - h);
           if (L.wet.hi[c] > 0) L.wet.hi[c] = Math.min(L.wet.hi[c], bed - h);

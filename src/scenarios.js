@@ -6,6 +6,7 @@ import { fantasyWorld } from './fantasyWorld.js';
 import { heliBattleScene } from './heliBattle.js';
 import { routeFilm } from './cinema/routeFilm.js';
 import { portCityWorld } from './portCity.js';
+import { introScene } from './intro/introScene.js';
 
 /**
  * Scene description format (also used for JSON import/export):
@@ -927,6 +928,8 @@ export const SCENARIOS = {
 for (const sc of Object.values(SCENARIOS)) liftPlaces(sc);
 // the helicopter battle: the carrier's world with a fight in it (src/heliBattle.js)
 SCENARIOS.heliBattle = heliBattleScene(cloneScene(SCENARIOS.carrier));
+// the intro movie: the Fantasy world with Wreck Point, the opening played as a film (src/intro/)
+SCENARIOS.intro = introScene(cloneScene(SCENARIOS.fantasy));
 
 /** A copy of a scene to edit (its places in objects zones again: models/composite.js). */
 export function cloneScene(s) {
