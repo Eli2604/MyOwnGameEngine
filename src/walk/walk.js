@@ -33,6 +33,7 @@ import { knows } from '../ai/skills.js';
 import { pressureAt, suctionAt } from '../sim/vacuum.js';
 import { waterStirAt } from '../sim/stirrers.js';
 import { shoot, WEAPONS } from '../sim/wounds.js';
+import { riotKitNear, riotGearHit } from '../city/riot.js';
 import { probe, moveFor, ability, geoFor, durFor, rootAt, eyeDip } from '../ai/parkour.js';
 import { ROLLS, rollAt, rollEyeDip } from '../ai/evade.js';
 import { startRope, rappelFrom, nearRope } from '../ai/rope.js';
@@ -431,6 +432,12 @@ export class Walkthrough {
       this.pos.z = seat.p[2];
       this.yaw = Math.atan2(-seat.facing[0], -seat.facing[2]);
       return this.say('You take your pack off and sit down (E: get up)', 3);
+    }
+    // riot gear (a shield, a helmet) from a riot police van, or the police station's door (src/city/riot.js); E again there: back
+    const kit = riotKitNear(sim, [this.pos.x, this.pos.y, this.pos.z]);
+    if (kit) {
+      this.riotGear = this.riotGear ? null : { shield: true, helmet: true };
+      return this.say(this.riotGear ? `You take a riot shield and a helmet from the ${kit.kind === 'van' ? 'van' : 'station'} (E here: back)` : 'You hand the shield and the helmet back', 3);
     }
     // an alarm's button, a flood light's switch (sim/alarms.js)
     const ak = alarmNear(w, [this.pos.x, this.pos.y, this.pos.z]);
@@ -911,6 +918,64 @@ export class Walkthrough {
     this.gunLight.intensity = this.flashT > 0 ? 6 : 0;
   }
 
+  /**
+   * Your riot gear in view (src/city/riot.js riotKitNear): the shield's clear polycarbonate on your
+   * left arm, low before you (its POLICE band), knocked back when something hits it; the helmet's
+   * rim at the top of your view and its visor's faint tint. From behind your shoulder (H): the
+   * figure in the riot police's outfit (operator/rig.js riotPolice: helmet, visor, armour, shield).
+   */
+  updateRiotGear(dt) {
+    const on = !!this.riotGear && !this.downed && !this.flight;
+    if (on && !this.riotMesh) {
+      const g = new THREE.Group();
+      const band = (() => {
+        if (typeof document === 'undefined') return null;
+        const cv = document.createElement('canvas');
+        cv.width = 256;
+        cv.height = 64;
+        const x = cv.getContext('2d');
+        x.fillStyle = '#101418';
+        x.fillRect(0, 0, 256, 64);
+        x.fillStyle = '#f2f2f2';
+        x.font = 'bold 44px sans-serif';
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        x.fillText('POLICE', 128, 34);
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      })();
+      const pane = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.86, 0.008), new THREE.MeshStandardMaterial({ color: 0xc8dcea, transparent: true, opacity: 0.28, roughness: 0.08, metalness: 0.1, depthWrite: false }));
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.1), new THREE.MeshBasicMaterial({ map: band, color: band ? 0xffffff : 0x101418 }));
+      strip.position.set(0, 0.22, 0.006);
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.88, 0.006), new THREE.MeshStandardMaterial({ color: 0x1a1d20, wireframe: true }));
+      g.add(pane, strip, rim);
+      this.view.camera.add(g);
+      // the helmet: its rim over your brow, the visor's tint
+      const h = new THREE.Group();
+      const brim = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.03, 6, 24, Math.PI), new THREE.MeshStandardMaterial({ color: 0x0d1018, roughness: 0.5 }));
+      brim.position.set(0, 0.14, -0.2);
+      const tint = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshBasicMaterial({ color: 0x8fb4d0, transparent: true, opacity: 0.07, depthWrite: false }));
+      tint.position.set(0, 0, -0.16);
+      h.add(brim, tint);
+      this.view.camera.add(h);
+      this.riotMesh = g;
+      this.helmetMesh = h;
+    }
+    if (this.riotMesh) {
+      const first = on && !this.third;
+      this.riotMesh.visible = first && this.riotGear.shield;
+      this.helmetMesh.visible = first && this.riotGear.helmet;
+      this.shieldHitT = Math.max(0, (this.shieldHitT ?? 0) - dt);
+      const k = this.shieldHitT / 0.25;
+      this.riotMesh.position.set(-0.3, -0.36 + 0.02 * k, -0.52 + 0.06 * k);
+      this.riotMesh.rotation.set(0.05, 0.35, 0.04);
+    }
+    // (from behind your shoulder: your figure in the riot police's kit, or back in its own)
+    const f = this.meFig;
+    if (f && f.outfit !== (on ? 'riotPolice' : 'soldier')) f.setOutfit(on ? { id: 'riotPolice', cloth: [0.06, 0.07, 0.09], mix: 1 } : null);
+  }
+
   /** A gloved forearm in view (only while it does something). */
   updateArm() {
     if (!this.armMesh) {
@@ -1102,9 +1167,26 @@ export class Walkthrough {
   takeHits(w, flying = false) {
     for (const hit of w.playerHits?.splice(0) ?? []) {
       if (this.downed) continue;
-      // what hit you matters as much as where (sim/wounds.js WEAPONS)
-      const dmg = ({ head: 45, torso: 25, legs: 15 }[hit.zone] ?? 20) * (WEAPONS[hit.weapon ?? 'rifle']?.dmg ?? 1);
+      // riot gear (src/city/riot.js riotGearHit): the shield before you takes what comes from the front, the helmet a blow to the head
+      const G = riotGearHit(this.riotGear, hit, { p: [this.pos.x, this.pos.y, this.pos.z], dir: [-Math.sin(this.yaw), 0, -Math.cos(this.yaw)] });
+      if (G.on === 'shield') {
+        this.shieldHitT = 0.25;
+        w.events.push({ type: 'impact', pos: [this.pos.x - Math.sin(this.yaw) * 0.5, this.pos.y + 1.3, this.pos.z - Math.cos(this.yaw) * 0.5], materials: [hit.weapon === 'bottle' ? 'glass' : 'stone', 'plastic'], energy: 40, mass: 0.5, speed: 12, radius: 0.04, size: 0.3, time: w.time, kind: 'blow' });
+        this.say(hit.weapon === 'bottle' ? 'A bottle smashes on your shield' : 'A stone on your shield', 1.2);
+        continue;
+      }
+      // what hit you matters as much as where (sim/wounds.js WEAPONS; a stone or a bottle thrown: a bruise, a cut)
+      const blunt = { stone: 0.3, bottle: 0.4 }[hit.weapon];
+      const dmg = ({ head: 45, torso: 25, legs: 15 }[hit.zone] ?? 20) * (blunt ?? WEAPONS[hit.weapon ?? 'rifle']?.dmg ?? 1) * G.mult;
       this.hurt(dmg);
+      if (G.on === 'helmet') {
+        this.say(`Your helmet takes a ${hit.weapon ?? 'blow'}`, 1.2);
+        continue;
+      }
+      if (blunt) {
+        this.say(`Hit by a ${hit.weapon} – ${hit.zone}!`, 1.5);
+        continue;
+      }
       if (hit.zone === 'head' && hit.weapon !== 'fist' && !flying) this.damageMask(0.35, 0.5, 0.4);
       this.say(hit.weapon === 'knife' ? `Stabbed – ${hit.zone}!` : hit.weapon === 'fist' ? (hit.down ? 'Thrown – you hit the ground' : `Struck – ${hit.zone}!`) : `You are hit – ${hit.zone}!${flying ? ' (through the cockpit)' : ''}`, 2);
       // thrown (ai/melee.js): you go as a body, as the men do (ai/thrown.js): over him or swept back
@@ -2192,6 +2274,7 @@ export class Walkthrough {
     }
     if (this.el.cross) this.el.cross.style.opacity = String(1 - (this.tool === 'rifle' ? this.aimK : 0));
     this.updateGun(dt);
+    this.updateRiotGear(dt);
 
     // --- what the fire does to you
     const exposure = this.downed ? null : this.body(dt, sim, cam, eye);
@@ -2373,7 +2456,9 @@ export class Walkthrough {
       // (under water: hidden from above beyond what the water lets one see, bubbles from a scuba set: ai/perception.js)
       submerged: this.headDepth ?? 0, waterVis: WATER_VIS, bubbles: !!this.bubbles,
       // (what the animals heed: you swimming (a shark circles), the fire torch going in your hand (a tiger keeps off): sim/fear.js)
-      swimming: !!this.swimming, torch: this.tool === 'torch' && !!this.spraying };
+      swimming: !!this.swimming, torch: this.tool === 'torch' && !!this.spraying,
+      // (your riot gear, where you face: the rioters see whose side you are on: src/city/riot.js)
+      riotGear: this.riotGear ?? null, dir: [-Math.sin(this.yaw), 0, -Math.cos(this.yaw)] };
     // the rifle: held trigger fires ~9 rounds a second, 30 to a magazine and 4 spare
     // magazines (ammunition is limited, as for the soldiers), R reloads
     this.ammo ??= 30;

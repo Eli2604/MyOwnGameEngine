@@ -1,7 +1,7 @@
 import { rng } from './layout.js';
 import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from './streets.js';
 import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from './indoor.js';
-import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop } from './traffic.js';
+import { initTraffic, addCar, addBus, driveCar, stepTraffic, carPose, syncPhysics, dispatch, busEta, busAtStop, setDriver } from './traffic.js';
 import { dayOf } from '../sim/sky.js';
 import { toggleDoor } from '../sim/doors.js';
 import { F_BURNING } from '../sim/world.js';
@@ -1493,6 +1493,14 @@ function updateRecs(city, sim, t) {
     posNow(city, r, t);
     const L = r.trip?.legs[r.trip.li];
     if (L?.kind === 'drive' && L.car.phys && L.car.driver === e) continue; // (in its seat: sim/cars.js placeAboard)
+    // a car thief at the wheel of the stolen car (src/city/police.js): he drives it, seated in it
+    const sc = r.ctl === 'driving' ? r.drivingCar : null;
+    if (sc?.phys) {
+      setDriver(sc, e);
+      e.anim = 'carDrive';
+      continue;
+    }
+    if (e.inCar && !sc) e.inCar = null;
     const q = toView(city, r.p);
     let y = q[1];
     if (snap && r.anim !== 'sleep' && r.anim !== 'carDrive') {

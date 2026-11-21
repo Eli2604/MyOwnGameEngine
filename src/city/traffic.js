@@ -249,6 +249,19 @@ function wantAcc(city, c, t) {
   return a;
 }
 
+/** Who is at the wheel of a car under the world's dynamics (a thief who has come near: he, seated in it). */
+export function setDriver(c, m) {
+  const P = c.phys;
+  if (!P || c.driver === m) return;
+  if (c.driver) {
+    leaveCar(P, c.driver);
+    if (c.driver.inCar === P) c.driver.inCar = null;
+  }
+  boardCar(P, m, 0);
+  m.inCar = P;
+  c.driver = m;
+}
+
 /** Its point and heading now (into c.x, c.z, c.yaw). */
 const _p = [0, 0, 0, 0];
 export function carPose(city, c) {
@@ -727,7 +740,8 @@ export function syncPhysics(city, sim, focus, { r = 90, max = 8, real = true } =
     for (const c of city.cars) {
       if (c.state !== 'drive' || c.man) continue;
       const d = hyp(c.x - focus[0], c.z - focus[2]);
-      if (d < (c.phys ? r + 10 : r)) near.push([d, c]);
+      // (a stolen car first: its thief is seen at its wheel only under the world's dynamics)
+      if (d < (c.phys ? r + 10 : r)) near.push([c.thief ? d - 1000 : d, c]);
     }
     near.sort((a, b) => a[0] - b[0]);
     for (let k = 0; k < Math.min(max, near.length); k++) want.add(near[k][1]);
@@ -751,9 +765,10 @@ function makePhysics(city, sim, c) {
   P.mode = 'D';
   P.world = w;
   P.city = c;
-  const driver = c.owner?.rec ?? { mass: 75, p: [c.x, y, c.z], health: 100, cityDriver: true, side: 'neutral' };
+  const driver = c.thief?.rec ?? c.owner?.rec ?? { mass: 75, p: [c.x, y, c.z], health: 100, cityDriver: true, side: 'neutral' };
   boardCar(P, driver, 0);
   c.driver = driver;
+  if (c.thief?.rec === driver) driver.inCar = P;
   driveTo(P, [c.x, y, c.z], { speed: c.v, radius: 0.5, through: true });
   w.cars.push(P);
   c.phys = P;
@@ -769,6 +784,7 @@ function dropPhysics(city, c) {
     if (k >= 0) w.cars.splice(k, 1);
   }
   if (c.driver) leaveCar(P, c.driver);
+  if (c.driver?.inCar === P) c.driver.inCar = null;
   c.v = Math.max(0, P.u);
   c.phys = null;
   c.log.push('dynamics off');
