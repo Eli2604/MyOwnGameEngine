@@ -526,6 +526,10 @@ export class IntroDirector {
       }
     }
     if (!pos || !target) return { ...out, black: 1 };
+    // (never under the sea: a point in a ship's frame swings with her roll, by metres when it is far off
+    // her side: the kraken's 'it rises', 110 m off the pirate rolling in the gale, was 5 m under)
+    const sea = this.w?.sea?.level;
+    if (Number.isFinite(sea) && pos[1] < sea + 2) pos = [pos[0], sea + 2, pos[2]];
     if (shot.lookLag) target = this.shotState.look = smoothTowards(this.shotState.look, target, dt, shot.lookLag);
     if (Number.isFinite(shot.focus)) P.focus = shot.focus;
     else P.focus = Math.max(0.5, Math.hypot(...sub(target, pos)));

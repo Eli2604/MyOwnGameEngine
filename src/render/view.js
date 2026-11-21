@@ -526,7 +526,9 @@ export class View {
     if (world.sea) {
       // waves from the weather, colour from the depth to the bottom, surf on the shore and the hull (render/ocean.js)
       // (it reaches beyond the island group round it, to the horizon)
-      this.ocean.extent = this.archSpec && this.zoneOrigin ? this.archSpec.extent ?? 2600 : 0;
+      // (and where frigates sail, out to where they go: a sea battle's ships start a mile apart and fight
+      // a kilometre and more from a small place's middle, beyond the edge of a sea of diag * 12)
+      this.ocean.extent = Math.max(this.archSpec && this.zoneOrigin ? this.archSpec.extent ?? 2600 : 0, world.frigates?.length || world.props?.some((p) => p.type === 'frigate') ? 2000 : 0);
       this.sea = this.ocean.build(world, diag);
       this.sea.rotation.x = -Math.PI / 2;
       this.sea.position.y = world.sea.level;
