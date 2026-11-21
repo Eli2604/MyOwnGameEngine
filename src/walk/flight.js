@@ -1,3 +1,4 @@
+import { keysLevel } from '../ui/analog.js';
 import * as THREE from 'three';
 import { explode } from '../sim/explosions.js';
 import { buildJetMesh } from '../render/jetMesh.js';
@@ -387,9 +388,10 @@ export class Flight {
     if (this.pilot) this.fireRequested = false;
     const D = this.dmg;
     // controls
-    if (keys.has('KeyW') || keys.has('ArrowUp')) this.throttle = Math.min(1, this.throttle + dt * 0.6);
-    if (keys.has('KeyS') || keys.has('ArrowDown')) this.throttle = Math.max(0, this.throttle - dt * 0.8);
-    const yawIn = (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) - (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0);
+    // (how far: a gamepad's trigger or stick part way, ui/analog.js)
+    this.throttle = Math.min(1, this.throttle + dt * 0.6 * keysLevel(keys, 'KeyW', 'ArrowUp'));
+    this.throttle = Math.max(0, this.throttle - dt * 0.8 * keysLevel(keys, 'KeyS', 'ArrowDown'));
+    const yawIn = keysLevel(keys, 'KeyA', 'ArrowLeft') - keysLevel(keys, 'KeyD', 'ArrowRight');
     // a damaged tail makes the controls sluggish and the jet wobble
     const ctl = 1 - 0.7 * D.tail;
     const rho = this.rho();

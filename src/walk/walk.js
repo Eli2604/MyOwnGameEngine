@@ -1,3 +1,4 @@
+import { AnalogKeys, keysLevel } from '../ui/analog.js';
 import { focusState, startFocus, stopFocus, stepFocus } from '../sim/focus.js';
 import { wireAcross } from '../sim/wire.js';
 import { passable, brushThrough, cutPlants } from '../sim/undergrowth.js';
@@ -89,7 +90,7 @@ export class Walkthrough {
     this.view = view;
     this.hooks = hooks; // { getSim, onThermal(bool), sprayAgent }
     this.active = false;
-    this.keys = new Set();
+    this.keys = new AnalogKeys(); // (held keys, and how far a gamepad holds them: ui/analog.js)
     this.yaw = 0;
     this.pitch = 0;
     this.crawl = false;
@@ -1795,10 +1796,9 @@ export class Walkthrough {
     let fx = 0;
     let fz = 0;
     if (locked && !this.seated) {
-      if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) fz += 1;
-      if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) fz -= 1;
-      if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) fx -= 1;
-      if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) fx += 1;
+      // (how far: the gamepad's left stick part way walks slower, ui/analog.js)
+      fz += keysLevel(this.keys, 'KeyW', 'ArrowUp') - keysLevel(this.keys, 'KeyS', 'ArrowDown');
+      fx += keysLevel(this.keys, 'KeyD', 'ArrowRight') - keysLevel(this.keys, 'KeyA', 'ArrowLeft');
     }
     const hurry = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
     // wading: water round the legs holds you back; deeper, you swim (slowly, in full gear)
@@ -1875,8 +1875,8 @@ export class Walkthrough {
       const sy = Math.sin(this.yaw);
       const cy = Math.cos(this.yaw);
       // forward is -z in camera space; yaw rotates about y
-      const dx = (-sy * fz + cy * fx) / len;
-      const dz = (-cy * fz - sy * fx) / len;
+      const dx = (-sy * fz + cy * fx) / Math.max(1, len); // (a stick part way: slower)
+      const dz = (-cy * fz - sy * fx) / Math.max(1, len);
       const step = speed * dt;
       for (const [ax, az] of [[dx * step, 0], [0, dz * step]]) {
         const nx = this.pos.x + ax;

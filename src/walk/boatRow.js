@@ -1,3 +1,4 @@
+import { keyLevel } from '../ui/analog.js';
 import { boardSeat, leaveSeat, seatWorld, rower, row, castOff, makeFast, boatAt, startMotor, stopMotor, underPower } from '../sim/boats.js';
 import { toWorld, floatOwns } from '../sim/buoyancy.js';
 import { MAT } from '../sim/materials.js';
@@ -58,7 +59,7 @@ export class BoatRow {
 
   /** The rower's orders from the keys (pure: the tests could drive it the same way). */
   static ordersFrom(keys) {
-    const k = (c) => (keys.has(c) ? 1 : 0);
+    const k = (c) => keyLevel(keys, c); // (a gamepad's stick or trigger part way: ui/analog.js)
     return { pull: k('KeyW') - k('KeyS'), turn: k('KeyD') - k('KeyA') };
   }
 

@@ -1,4 +1,6 @@
-import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
+import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, PALETTES, LANGUAGES, keyName, padName, rebind, rebindPad, resetControls, save, defaults } from './settings.js';
+import { t, LANGS, actionLabel, groupLabel } from './i18n.js';
+import { SLOTS, slotLabel, gameTime } from './saveStore.js';
 
 /**
  * The game menu (PLAN3 Q): in Play the editor's panel is not shown; this overlay is the game's
@@ -11,8 +13,14 @@ import { ACTIONS, QUALITY, WORLD_SURFACES, WATER_REFLECTIONS, keyName, padName, 
  *  - Controls: look sensitivity, invert, the gamepad's look speed; every action's two keys (or
  *    mouse buttons) and its gamepad button, each rebindable (click it, press the new one; a key
  *    another action had is swapped), back to the defaults.
- * Settings apply at once and are kept (ui/settings.js). host: { walk, input, getSettings,
- * apply(settings), scenes: [[key, name]], scene(), chooseScene(key), leave(), devPanel(on) }.
+ *  - Saves (PLAN3 phase GL): the save slots (quick, auto, eight of the menu's), each with its scene,
+ *    place, time played and size: save here, load, delete (ui/saveStore.js; main.js saves);
+ *  - Access: the language (ui/i18n.js), subtitles and their size, a colour-blind safe palette,
+ *    the interface's size, less shake and flashing;
+ *  - Scenes: the scene list (Quit to the scene list).
+ * Every word through ui/i18n.js t(). Settings apply at once and are kept (ui/settings.js). host:
+ * { walk, input, getSettings, apply(settings), scenes: [[key, name]], scene(), chooseScene(key),
+ * leave(), devPanel(on), saves: { list(), save(slot), load(slot), remove(slot), canSave() } }.
  */
 export class GameMenu {
   constructor(host) {
@@ -22,13 +30,13 @@ export class GameMenu {
     this.el = document.createElement('div');
     this.el.id = 'gameMenu';
     this.el.hidden = true;
-    this.el.innerHTML = `<div class="gm-panel" role="dialog" aria-label="Game menu">
+    this.el.innerHTML = `<div class="gm-panel" role="dialog" aria-label="${t('menu.title')}">
       <nav class="gm-tabs"></nav><section class="gm-body"></section></div>`;
     document.body.appendChild(this.el);
     // the ☰ in the corner (in Play, walking)
     this.menuBtn = document.createElement('button');
     this.menuBtn.id = 'gameMenuButton';
-    this.menuBtn.title = 'Game menu (Esc)';
+    this.menuBtn.title = `${t('menu.title')} (Esc)`;
     this.menuBtn.textContent = '☰';
     this.menuBtn.addEventListener('click', () => this.open('pause'));
     document.body.appendChild(this.menuBtn);
@@ -98,9 +106,9 @@ export class GameMenu {
   renderTabs() {
     const nav = this.el.querySelector('.gm-tabs');
     nav.innerHTML = '';
-    for (const [k, label] of [['play', 'Play'], ['graphics', 'Graphics'], ['sound', 'Sound'], ['controls', 'Controls']]) {
+    for (const k of ['play', 'saves', 'graphics', 'sound', 'controls', 'access', 'scenes']) {
       const b = document.createElement('button');
-      b.textContent = label;
+      b.textContent = t('tab.' + k);
       b.dataset.tab = k;
       b.addEventListener('click', () => {
         this.tab = k;
@@ -108,6 +116,20 @@ export class GameMenu {
       });
       nav.appendChild(b);
     }
+  }
+
+  /** The language changed: every word again. */
+  relabel() {
+    this.el.querySelector('.gm-panel').setAttribute('aria-label', t('menu.title'));
+    this.menuBtn.title = `${t('menu.title')} (Esc)`;
+    this.renderTabs();
+    if (this.isOpen) this.render();
+  }
+
+  /** Open at a tab (the saves, the scene list). */
+  openAt(tab, kind = 'pause') {
+    this.open(kind);
+    this.go(tab);
   }
 
   render() {
@@ -178,81 +200,205 @@ export class GameMenu {
   // ---------------- the tabs ----------------
   render_play(body) {
     const H = this.host;
-    this.h(body, this.kind === 'start' ? 'Ready' : 'Paused');
-    if (H.walk?.active) this.button(body, this.kind === 'start' ? '▶ Start' : '▶ Resume', () => this.resume(), 'gm-main');
+    this.h(body, this.kind === 'start' ? t('menu.ready') : t('menu.paused'));
+    if (H.walk?.active) this.button(body, this.kind === 'start' ? t('menu.start') : t('menu.resume'), () => this.resume(), 'gm-main');
     else {
-      this.button(body, '▶ Walk in', () => {
+      this.button(body, t('menu.walkIn'), () => {
         this.close();
         H.startWalk?.();
       }, 'gm-main');
-      this.button(body, 'Back to the view', () => this.close());
+      this.button(body, t('menu.backToView'), () => this.close());
+    }
+    if (H.saves) {
+      this.button(body, t('menu.save'), () => this.go('saves'));
+      this.button(body, t('menu.load'), () => this.go('saves'));
     }
     if (H.scenes?.length) {
       const sel = document.createElement('select');
       for (const [k, name] of H.scenes) sel.add(new Option(name, k, false, k === H.scene?.()));
       sel.addEventListener('change', () => H.chooseScene(sel.value));
-      this.row(body, 'Scene', sel);
+      this.row(body, t('menu.scene'), sel);
     }
-    for (const [k, label] of [['graphics', 'Graphics…'], ['sound', 'Sound…'], ['controls', 'Controls…']])
-      this.button(body, label, () => {
-        this.tab = k;
-        this.render();
-        this.focusStep(0);
-      });
+    for (const k of ['graphics', 'sound', 'controls', 'access']) this.button(body, t('menu.' + k), () => this.go(k));
     if (H.devPanel) {
       const i = document.createElement('input');
       i.type = 'checkbox';
       i.checked = !!H.devPanelOn?.();
       i.addEventListener('change', () => H.devPanel(i.checked));
-      this.row(body, "The editor's panel (all the scene's settings)", i);
+      this.row(body, t('menu.devPanel'), i);
     }
-    if (H.leave && H.walk?.active) this.button(body, 'Leave the walk (back to the overview)', () => {
+    if (H.leave && H.walk?.active) this.button(body, t('menu.leave'), () => {
       this.close();
       H.leave();
     });
+    if (H.scenes?.length) this.button(body, t('menu.quit'), () => this.go('scenes'));
     const tip = document.createElement('p');
     tip.className = 'gm-tip';
-    tip.textContent = 'Esc or the gamepad’s Start opens this menu. Your settings are kept in this browser.';
+    tip.textContent = t('menu.tip');
     body.appendChild(tip);
+  }
+
+  go(tab) {
+    this.tab = tab;
+    this.render();
+    this.focusStep(0);
+  }
+
+  // the saved games
+  render_saves(body) {
+    const S = this.host.saves;
+    this.h(body, t('save.title'));
+    if (!S) return;
+    const list = document.createElement('div');
+    list.className = 'gm-saves';
+    body.appendChild(list);
+    const kb = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} kB` : `${(n / 1048576).toFixed(1)} MB`);
+    const draw = (metas) => {
+      if (this.tab !== 'saves') return;
+      list.innerHTML = '';
+      const by = new Map(metas.map((m) => [m.id, m]));
+      for (const id of SLOTS) {
+        const m = by.get(id);
+        const row = document.createElement('div');
+        row.className = 'gm-save' + (m ? '' : ' empty');
+        const info = document.createElement('div');
+        info.className = 'gm-save-info';
+        const name = document.createElement('b');
+        name.textContent = slotLabel(id, t);
+        const d = document.createElement('small');
+        d.textContent = m ? `${new Date(m.savedAt).toLocaleString()} · ${t('save.info', { scene: m.sceneName ?? m.scenario ?? '?', place: m.placeName ?? '—', time: gameTime(m.time), size: kb(m.size ?? 0) })}` : t('save.empty');
+        info.append(name, d);
+        row.appendChild(info);
+        const act = document.createElement('span');
+        act.className = 'gm-save-act';
+        const btn = (label, fn, cls = '') => {
+          const b = document.createElement('button');
+          b.className = 'gm-btn gm-small ' + cls;
+          b.textContent = label;
+          b.addEventListener('click', fn);
+          act.appendChild(b);
+          return b;
+        };
+        if (id !== 'auto' && S.canSave()) btn(t('save.saveHere'), () => this.saveTo(id));
+        if (m) {
+          btn(t('save.load'), () => this.loadFrom(id), 'gm-main');
+          btn(t('save.delete'), async () => {
+            await S.remove(id);
+            draw(await S.list());
+          });
+        }
+        row.appendChild(act);
+        list.appendChild(row);
+      }
+      if (!S.canSave()) {
+        const p = document.createElement('p');
+        p.className = 'gm-tip';
+        p.textContent = t('save.cannot');
+        list.appendChild(p);
+      }
+    };
+    draw([]);
+    S.list().then(draw, () => draw([]));
+  }
+
+  async saveTo(id) {
+    this.toast(t('save.saving'));
+    try {
+      await this.host.saves.save(id);
+      this.toast(t('save.saved', { slot: slotLabel(id, t) }));
+    } catch (e) {
+      this.toast(t('save.failed', { why: e?.message ?? e }));
+    }
+    if (this.isOpen && this.tab === 'saves') this.render();
+  }
+
+  async loadFrom(id) {
+    try {
+      this.close();
+      await this.host.saves.load(id);
+    } catch (e) {
+      this.openAt('saves');
+      this.toast(t('save.loadFailed', { why: e?.message ?? e }));
+    }
+  }
+
+  // the scene list (Quit to the scene list)
+  render_scenes(body) {
+    const H = this.host;
+    this.h(body, t('scenes.title'));
+    const grid = document.createElement('div');
+    grid.className = 'gm-scenes';
+    for (const [k, name] of H.scenes ?? []) {
+      const b = document.createElement('button');
+      b.className = 'gm-btn gm-scene' + (k === H.scene?.() ? ' on' : '');
+      b.textContent = name;
+      b.addEventListener('click', () => H.chooseScene(k));
+      grid.appendChild(b);
+    }
+    body.appendChild(grid);
+  }
+
+  // language and accessibility
+  render_access(body) {
+    const A = this.s.access;
+    this.h(body, t('tab.access'));
+    this.select(body, t('a.lang'), A, 'lang', LANGUAGES.map((l) => [l, LANGS[l]]));
+    this.check(body, t('a.subtitles'), A, 'subtitles');
+    this.slider(body, t('a.subSize'), A, 'subSize', 0.75, 2, 0.05, (v) => `${Math.round(v * 100)} %`);
+    this.select(body, t('a.palette'), A, 'palette', PALETTES.map((p) => [p, t('a.palette.' + p)]));
+    this.slider(body, t('a.uiScale'), A, 'uiScale', 0.75, 1.75, 0.05, (v) => `${Math.round(v * 100)} %`);
+    this.check(body, t('a.reduceMotion'), A, 'reduceMotion');
+    // (the palette's colours: what the game uses for good, warning, bad, its accent, the two sides)
+    const sw = document.createElement('div');
+    sw.className = 'gm-swatches';
+    for (const c of ['good', 'warn', 'bad', 'accent', 'blue', 'red']) {
+      const i = document.createElement('i');
+      i.className = 'sw-' + c;
+      i.title = c;
+      sw.appendChild(i);
+    }
+    body.appendChild(sw);
   }
 
   render_graphics(body) {
     const G = this.s.graphics;
-    this.h(body, 'Graphics');
-    this.select(body, 'Quality', G, 'quality', QUALITY.map((q) => [q, { auto: 'Auto (steps down when slow)', ultra: 'Ultra (4K shadows, all effects)', high: 'High (AO, bloom, SMAA)', medium: 'Medium (¾ resolution, no AO)', low: 'Low (½ resolution, no shadows)', lowest: 'Lowest (no post-processing)' }[q]]));
-    this.select(body, 'World surface', G, 'worldSurface', WORLD_SURFACES.map((q) => [q, { smooth: 'Smooth (meshed, textured)', cubes: 'Cubes (the voxels as they are)' }[q]]));
-    this.slider(body, 'Render scale', G, 'renderScale', 0.35, 2, 0.05, (v) => `${Math.round(v * 100)} %`);
-    this.check(body, 'Shadows', G, 'shadows');
-    this.slider(body, 'Detail (how far things keep their detail)', G, 'detail', 0.25, 3, 0.05, (v) => `×${(+v).toFixed(2)}`);
-    this.slider(body, 'Grass (fine blades close by; 0 off)', G, 'grass', 0, 1.5, 0.05, (v) => (v > 0 ? `×${(+v).toFixed(2)}` : 'off'));
-    this.slider(body, 'Field of view', G, 'fov', 50, 110, 1, (v) => `${v}°`);
-    this.slider(body, 'View distance', G, 'viewDistance', 150, 3000, 50, (v) => `${v} m`);
-    this.select(body, 'Water reflections', G, 'waterReflections', WATER_REFLECTIONS.map((q) => [q, { off: 'Off (the sky’s colour, nothing seen through)', sky: 'Sky only (the bed seen bent through the water)', planar: 'Planar (the scene mirrored, ½ resolution)' }[q]]));
+    this.h(body, t('tab.graphics'));
+    this.select(body, t('g.quality'), G, 'quality', QUALITY.map((q) => [q, { auto: 'Auto (steps down when slow)', ultra: 'Ultra (4K shadows, all effects)', high: 'High (AO, bloom, SMAA)', medium: 'Medium (¾ resolution, no AO)', low: 'Low (½ resolution, no shadows)', lowest: 'Lowest (no post-processing)' }[q]]));
+    this.select(body, t('g.surface'), G, 'worldSurface', WORLD_SURFACES.map((q) => [q, { smooth: 'Smooth (meshed, textured)', cubes: 'Cubes (the voxels as they are)' }[q]]));
+    this.slider(body, t('g.renderScale'), G, 'renderScale', 0.35, 2, 0.05, (v) => `${Math.round(v * 100)} %`);
+    this.check(body, t('g.shadows'), G, 'shadows');
+    this.slider(body, t('g.detail'), G, 'detail', 0.25, 3, 0.05, (v) => `×${(+v).toFixed(2)}`);
+    this.slider(body, t('g.grass'), G, 'grass', 0, 1.5, 0.05, (v) => (v > 0 ? `×${(+v).toFixed(2)}` : 'off'));
+    this.slider(body, t('g.fov'), G, 'fov', 50, 110, 1, (v) => `${v}°`);
+    this.slider(body, t('g.viewDistance'), G, 'viewDistance', 150, 3000, 50, (v) => `${v} m`);
+    this.select(body, t('g.water'), G, 'waterReflections', WATER_REFLECTIONS.map((q) => [q, { off: 'Off (the sky’s colour, nothing seen through)', sky: 'Sky only (the bed seen bent through the water)', planar: 'Planar (the scene mirrored, ½ resolution)' }[q]]));
   }
 
   render_sound(body) {
     const S = this.s.sound;
-    this.h(body, 'Sound');
+    this.h(body, t('tab.sound'));
     const pct = (v) => `${Math.round(v * 100)} %`;
-    this.slider(body, 'Master volume', S, 'master', 0, 1, 0.01, pct);
-    this.slider(body, 'Effects (impacts, shots, steps, voices)', S, 'effects', 0, 1.5, 0.01, pct);
-    this.slider(body, 'Ambience (wind, rain, fire, leaves)', S, 'ambience', 0, 1.5, 0.01, pct);
+    this.slider(body, t('s.master'), S, 'master', 0, 1, 0.01, pct);
+    this.slider(body, t('s.effects'), S, 'effects', 0, 1.5, 0.01, pct);
+    this.slider(body, t('s.ambience'), S, 'ambience', 0, 1.5, 0.01, pct);
   }
 
   render_controls(body) {
     const C = this.s.controls;
-    this.h(body, 'Controls');
-    this.slider(body, 'Look sensitivity', C, 'sensitivity', 0.2, 4, 0.05, (v) => `×${(+v).toFixed(2)}`);
-    this.check(body, 'Invert looking up and down', C, 'invertY');
-    this.slider(body, 'Gamepad look speed', C, 'padLook', 0.2, 4, 0.05, (v) => `×${(+v).toFixed(2)}`);
+    this.h(body, t('tab.controls'));
+    this.slider(body, t('c.sensitivity'), C, 'sensitivity', 0.2, 4, 0.05, (v) => `×${(+v).toFixed(2)}`);
+    this.check(body, t('c.invertY'), C, 'invertY');
+    this.slider(body, t('c.padLook'), C, 'padLook', 0.2, 4, 0.05, (v) => `×${(+v).toFixed(2)}`);
+    this.check(body, t('c.padDrive'), C, 'padDrive');
+    this.slider(body, t('c.deadzone'), C, 'deadzone', 0.05, 0.4, 0.01, (v) => `${Math.round(v * 100)} %`);
     const pad = this.host.input?.pad?.();
     const note = document.createElement('p');
     note.className = 'gm-tip';
-    note.textContent = pad ? `Gamepad: ${pad.id}` : 'No gamepad (connect one and press a button).';
+    note.textContent = pad ? t('c.pad', { id: pad.id }) : t('c.noPad');
     body.appendChild(note);
     const tbl = document.createElement('table');
     tbl.className = 'gm-binds';
-    tbl.innerHTML = '<thead><tr><th>Action</th><th>Key</th><th>Key 2</th><th>Gamepad</th></tr></thead>';
+    tbl.innerHTML = `<thead><tr><th>${t('c.action')}</th><th>${t('c.key')}</th><th>${t('c.key2')}</th><th>${t('c.gamepad')}</th></tr></thead>`;
     const tb = document.createElement('tbody');
     let group = '';
     for (const a of ACTIONS) {
@@ -261,10 +407,10 @@ export class GameMenu {
         const g = tb.insertRow();
         g.className = 'gm-group';
         g.insertCell().colSpan = 4;
-        g.cells[0].textContent = group;
+        g.cells[0].textContent = groupLabel(group);
       }
       const r = tb.insertRow();
-      r.insertCell().textContent = a.label;
+      r.insertCell().textContent = actionLabel(a);
       for (const slot of [0, 1]) {
         const b = document.createElement('button');
         b.className = 'gm-key gm-capture';
@@ -280,7 +426,7 @@ export class GameMenu {
     }
     tbl.appendChild(tb);
     body.appendChild(tbl);
-    this.button(body, 'Back to the default keys and buttons', () => {
+    this.button(body, t('c.reset'), () => {
       resetControls(this.s);
       this.changed();
       this.render();
@@ -291,7 +437,7 @@ export class GameMenu {
   capture(b, id, slot) {
     const I = this.host.input;
     if (!I) return;
-    b.textContent = 'press a key…';
+    b.textContent = t('c.pressKey');
     b.classList.add('wait');
     // (the click that started it is not the answer)
     setTimeout(() => {
@@ -299,7 +445,7 @@ export class GameMenu {
         if (code !== 'Escape' || id === 'menu') {
           const sw = rebind(this.s, id, code, slot);
           this.changed();
-          this.flash = sw ? `${keyName(code)} was on “${ACTIONS.find((a) => a.id === sw).label}”: swapped` : '';
+          this.flash = sw ? t('c.swapped', { key: keyName(code), action: actionLabel(ACTIONS.find((a) => a.id === sw)) }) : '';
         }
         this.render();
         if (this.flash) this.toast(this.flash);
@@ -310,7 +456,7 @@ export class GameMenu {
   capturePad(b, id) {
     const I = this.host.input;
     if (!I) return;
-    b.textContent = 'press a button…';
+    b.textContent = t('c.pressButton');
     b.classList.add('wait');
     I.capturePad = (btn) => {
       rebindPad(this.s, id, btn);

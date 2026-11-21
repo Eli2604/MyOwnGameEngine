@@ -1250,3 +1250,88 @@ body[data-mode='play']:not(.gm-open) #gameMenuButton { display: block; }
 body[data-mode='terrain'] #toolhint {
   display: none;
 }
+
+/* ---- the game layer (PLAN3 phase GL) ---- */
+/* the palette (ui/settings.js access.palette): what means good, warning and bad, the accent, the two sides; safe ones for colour blindness (Okabe–Ito) */
+:root {
+  --ui-scale: 1;
+  --sub-scale: 1;
+  --c-good: #4cc36b;
+  --c-warn: #f0c04a;
+  --c-bad: #e5484d;
+  --c-accent: #e8673a;
+  --c-blue: #3b82f6;
+  --c-red: #dc3545;
+}
+body.palette-deutan {
+  --accent: #e69f00;
+  --c-good: #0072b2;
+  --c-warn: #f0e442;
+  --c-bad: #d55e00;
+  --c-accent: #e69f00;
+  --c-blue: #56b4e9;
+  --c-red: #d55e00;
+}
+body.palette-tritan {
+  --accent: #d55e00;
+  --c-good: #009e73;
+  --c-warn: #cc79a7;
+  --c-bad: #d55e00;
+  --c-accent: #d55e00;
+  --c-blue: #009e73;
+  --c-red: #e5484d;
+}
+#gameMenu .gm-tabs button.on, #gameMenu .gm-btn.gm-main, #gameMenu .gm-key.wait { background: var(--c-accent); border-color: var(--c-accent); }
+#gameMenu .gm-group td, .dlg-who { color: var(--c-accent); }
+#gameMenu input[type='range'] { accent-color: var(--c-accent); }
+.dlg-replies button:hover, .dlg-replies button:focus-visible { border-color: var(--c-accent); }
+/* the interface's size (access.uiScale) */
+#gameMenu .gm-panel, .dlg, #hud, #profiler, #loading .ld-box, #gameMenuButton { zoom: var(--ui-scale); }
+.dlg-line { font-size: calc(16px * var(--sub-scale)); }
+body.reduce-motion * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+
+/* the saved games */
+#gameMenu .gm-saves { display: flex; flex-direction: column; gap: 6px; }
+#gameMenu .gm-save { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
+#gameMenu .gm-save.empty { opacity: 0.75; }
+#gameMenu .gm-save-info { flex: 1; min-width: 0; }
+#gameMenu .gm-save-info b { display: block; }
+#gameMenu .gm-save-info small { color: #9aa0a6; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#gameMenu .gm-save-act { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+#gameMenu .gm-btn.gm-small { display: inline-block; width: auto; margin: 0; padding: 6px 10px; font-size: 13px; }
+/* the scene list */
+#gameMenu .gm-scenes { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+#gameMenu .gm-scene { margin: 0; max-width: none; }
+#gameMenu .gm-scene.on { border-color: var(--c-accent); }
+/* the palette shown */
+#gameMenu .gm-swatches { display: flex; gap: 8px; margin: 14px 0 4px; }
+#gameMenu .gm-swatches i { width: 28px; height: 28px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.25); }
+.sw-good { background: var(--c-good); } .sw-warn { background: var(--c-warn); } .sw-bad { background: var(--c-bad); }
+.sw-accent { background: var(--c-accent); } .sw-blue { background: var(--c-blue); } .sw-red { background: var(--c-red); }
+
+/* the loading screen (ui/loading.js) */
+#loading { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 40%, #1d2026, #0b0c0e 70%); font: 14px/1.45 system-ui, sans-serif; color: #e8e8e8; }
+#loading[hidden] { display: none; }
+#loading .ld-box { width: min(420px, calc(100vw - 32px)); }
+#loading .ld-title { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+#loading .ld-step { color: #9aa0a6; min-height: 1.45em; margin-bottom: 10px; }
+#loading .ld-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.1); overflow: hidden; }
+#loading .ld-bar i { display: block; height: 100%; width: 0; background: var(--c-accent); transition: width 0.25s ease; }
+
+/* subtitles (ui/subtitles.js) */
+#subtitles { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 45; width: min(900px, calc(100vw - 32px)); display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; font: calc(17px * var(--sub-scale))/1.35 system-ui, sans-serif; }
+#subtitles .sub-line { background: rgba(0,0,0,0.72); color: #fff; padding: 3px 10px; border-radius: 4px; text-align: center; text-shadow: 0 1px 2px #000; }
+#subtitles .sub-line b { color: var(--c-warn); font-weight: 600; }
+body.gm-open #subtitles { display: none; }
+
+/* the profiler (ui/profiler.js, F3) */
+#profiler { position: fixed; right: 12px; top: 56px; z-index: 46; width: 340px; padding: 8px 10px; border-radius: 8px; background: rgba(12,14,18,0.86); border: 1px solid rgba(255,255,255,0.12); color: #ddd; font: 12px/1.4 ui-monospace, monospace; pointer-events: none; }
+#profiler[hidden] { display: none; }
+#profiler .pf-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+#profiler .pf-head b { color: var(--c-accent); }
+#profiler .pf-row { display: grid; grid-template-columns: 150px 1fr 44px; gap: 6px; align-items: center; }
+#profiler .pf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#profiler .pf-bar { height: 7px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+#profiler .pf-bar i { display: block; height: 100%; background: var(--c-accent); }
+#profiler .pf-ms { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { #profiler { width: calc(100vw - 24px); } }
