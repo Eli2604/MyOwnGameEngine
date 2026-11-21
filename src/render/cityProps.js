@@ -1,0 +1,192 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { material } from './pbr.js';
+
+/**
+ * A city's street furniture as modelled props (phase AV): on the city's metre grid a lamp post
+ * was a stack of 1 m voxels. From the streets (src/city/streets.js, world.city.S), instanced:
+ *
+ *  - lamp posts along one side of every road every ~30 m (where models/cityStreets.js put its
+ *    voxel ones on a fine grid; on the coarse one it leaves them to this): a cast base, a tapered
+ *    pole, a swept arm and a lantern head with its glass under it;
+ *  - a litter bin by every second post, a bench (timber slats on cast-iron ends) by every third,
+ *    facing the road;
+ *  - bollards at the corners, where the pavements meet the crossings.
+ *
+ * Painted dark green-grey metal (the library's steel and iron), timber slats, a little dirt.
+ *
+ *   const P = new CityProps(parent); P.update(world)   (each frame: builds once a city is there)
+ */
+export class CityProps {
+  constructor(parent) {
+    this.parent = parent;
+    this.group = new THREE.Group();
+    this.group.name = 'cityProps';
+    parent.add(this.group);
+    this.built = null;
+    const paint = material('steel', { color: '#3a4a42', roughness: 1.6, metalness: 0.35, space: 'object' });
+    const iron = material('wroughtIron', { color: '#2a2e2c', space: 'object' });
+    const wood = material('timberPlanks', { color: '#a77a52', scale: 0.4, space: 'object' });
+    const glass = new THREE.MeshStandardMaterial({ color: 0xfff2d0, emissive: 0xffd9a0, emissiveIntensity: 0.25, roughness: 0.2 });
+    this.parts = {
+      post: { geo: lampPost(), mat: paint },
+      lens: { geo: new THREE.CylinderGeometry(0.2, 0.2, 0.02, 12).translate(-1.05, 5.86, 0), mat: glass },
+      bin: { geo: litterBin(), mat: paint },
+      benchWood: { geo: benchSlats(), mat: wood },
+      benchIron: { geo: benchEnds(), mat: iron },
+      bollard: { geo: bollard(), mat: iron },
+    };
+  }
+
+  update(world) {
+    const city = world?.city;
+    if (!city?.S || this.built === city) return;
+    this.build(world, city);
+  }
+
+  build(world, city) {
+    this.dispose();
+    this.built = city;
+    const S = city.S;
+    const { nx, nz, h, colTop } = world;
+    const yAt = (x, z) => {
+      const i = Math.floor(x / h), k = Math.floor(z / h);
+      if (i < 0 || k < 0 || i >= nx || k >= nz) return S.y + h;
+      return (colTop[i + nx * k] + 1) * h;
+    };
+    const at = { post: [], lens: [], bin: [], benchWood: [], benchIron: [], bollard: [] };
+    // (yaw: the prop's +x towards the road)
+    const put = (kind, x, z, yaw) => at[kind].push([x, yAt(x, z), z, yaw]);
+    for (const e of S.edges) {
+      const A = S.nodes[e.a];
+      const alongX = Math.abs(e.uz) < 1e-6;
+      const off = e.halfW + 0.6;
+      const n = Math.floor(e.len / 30);
+      // the side the lamps stand on (as models/cityStreets.js: +z of a road along x, +x of one along z)
+      const sx = alongX ? 0 : 1, sz = alongX ? 1 : 0;
+      const yawRoad = Math.atan2(sz, -sx); // (+x of the prop towards the road: -side)
+      for (let k = 1; k < n; k++) {
+        const s = (e.len * k) / n;
+        const x = A.x + e.ux * s + sx * off, z = A.z + e.uz * s + sz * off;
+        put('post', x, z, yawRoad);
+        put('lens', x, z, yawRoad);
+        const tx = e.ux, tz = e.uz;
+        if (k % 2 === 0) put('bin', x + tx * 1.4 + sx * 0.25, z + tz * 1.4 + sz * 0.25, yawRoad);
+        if (k % 3 === 1) {
+          const bx = x - tx * 3.5 + sx * 0.9, bz = z - tz * 3.5 + sz * 0.9;
+          put('benchWood', bx, bz, yawRoad);
+          put('benchIron', bx, bz, yawRoad);
+        }
+      }
+      // bollards at the corners: across the pavement's end by each crossing
+      for (const [N, sg, base] of [[A, 1, 0], [S.nodes[e.b], -1, e.len]]) {
+        if (N.deg < 3) continue;
+        const cw = N.cw?.get(e.i);
+        if (!(cw > 0)) continue;
+        const s = base + sg * (cw + 2.2);
+        for (const side of [-1, 1]) {
+          const px = -e.uz * side, pz = e.ux * side;
+          for (const d of [0, 1.2]) {
+            const o = e.halfW + 0.35;
+            put('bollard', A.x + e.ux * (s + sg * d) + px * o, A.z + e.uz * (s + sg * d) + pz * o, 0);
+          }
+        }
+      }
+    }
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3();
+    for (const [kind, list] of Object.entries(at)) {
+      if (!list.length) continue;
+      const { geo, mat } = this.parts[kind];
+      const mesh = new THREE.InstancedMesh(geo, mat, list.length);
+      list.forEach(([x, y, z, yaw], i) => mesh.setMatrixAt(i, m4.compose(p.set(x, y, z), q.setFromAxisAngle(up, yaw), one)));
+      mesh.castShadow = kind !== 'lens';
+      mesh.receiveShadow = true;
+      mesh.name = `cityProps.${kind}`;
+      mesh.computeBoundingSphere();
+      this.group.add(mesh);
+    }
+  }
+
+  dispose() {
+    for (const m of [...this.group.children]) {
+      this.group.remove(m);
+      m.dispose?.();
+    }
+    this.built = null;
+  }
+}
+
+// ---- the props' shapes (metres; y up from the pavement; +x towards the road)
+
+function lampPost() {
+  const g = [];
+  // the cast base: a fluted drum, a collar
+  g.push(new THREE.CylinderGeometry(0.16, 0.2, 0.7, 12).translate(0, 0.35, 0));
+  g.push(new THREE.CylinderGeometry(0.13, 0.15, 0.08, 12).translate(0, 0.74, 0));
+  // the pole, tapering
+  g.push(new THREE.CylinderGeometry(0.055, 0.09, 5.2, 10).translate(0, 3.3, 0));
+  // the arm: out and a little up towards the road, in three bends
+  const pts = [new THREE.Vector3(0, 5.6, 0), new THREE.Vector3(-0.35, 5.95, 0), new THREE.Vector3(-0.8, 6.05, 0), new THREE.Vector3(-1.05, 6.0, 0)];
+  g.push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, 0.04, 6));
+  g.push(new THREE.CylinderGeometry(0.06, 0.055, 0.2, 10).translate(0, 5.8, 0));
+  // the lantern head: a shallow hood over the glass
+  g.push(new THREE.CylinderGeometry(0.08, 0.24, 0.14, 12).translate(-1.05, 5.95, 0));
+  g.push(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 12).translate(-1.05, 5.88, 0));
+  return merge(g);
+}
+
+function litterBin() {
+  const g = [];
+  g.push(new THREE.CylinderGeometry(0.25, 0.22, 0.82, 14, 1, true).translate(0, 0.45, 0));
+  g.push(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 14).translate(0, 0.05, 0));
+  // the lid, domed, with its slot's lip
+  g.push(new THREE.CylinderGeometry(0.2, 0.27, 0.08, 14).translate(0, 0.9, 0));
+  g.push(new THREE.SphereGeometry(0.2, 14, 5, 0, Math.PI * 2, 0, Math.PI / 3).scale(1, 0.5, 1).translate(0, 0.92, 0));
+  // its post, to the side
+  g.push(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6).translate(0, 0.45, -0.3));
+  return merge(g);
+}
+
+function benchSlats() {
+  const g = [];
+  // the seat: four slats; the back: three, leaning
+  for (let k = 0; k < 4; k++) g.push(new THREE.BoxGeometry(0.085, 0.035, 1.8).translate(-0.18 + k * 0.1, 0.45, 0));
+  for (let k = 0; k < 3; k++) {
+    const b = new THREE.BoxGeometry(0.03, 0.085, 1.8);
+    b.rotateZ(-0.25);
+    b.translate(0.2 + k * 0.025, 0.6 + k * 0.11, 0);
+    g.push(b);
+  }
+  return merge(g);
+}
+
+function benchEnds() {
+  const g = [];
+  for (const z of [-0.75, 0.75]) {
+    g.push(new THREE.BoxGeometry(0.06, 0.45, 0.05).translate(-0.2, 0.22, z));
+    g.push(new THREE.BoxGeometry(0.06, 0.45, 0.05).translate(0.17, 0.22, z));
+    g.push(new THREE.BoxGeometry(0.46, 0.05, 0.05).translate(0, 0.43, z));
+    const back = new THREE.BoxGeometry(0.05, 0.42, 0.05);
+    back.rotateZ(-0.25);
+    back.translate(0.23, 0.66, z);
+    g.push(back);
+    // the armrest
+    g.push(new THREE.BoxGeometry(0.4, 0.04, 0.06).translate(0, 0.66, z));
+  }
+  return merge(g);
+}
+
+function bollard() {
+  const g = [];
+  g.push(new THREE.CylinderGeometry(0.08, 0.1, 0.85, 10).translate(0, 0.425, 0));
+  g.push(new THREE.SphereGeometry(0.085, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).translate(0, 0.85, 0));
+  g.push(new THREE.TorusGeometry(0.09, 0.012, 4, 12).rotateX(Math.PI / 2).translate(0, 0.72, 0));
+  return merge(g);
+}
+
+function merge(list) {
+  // (one layout of attributes for all: position, normal, uv)
+  const g = mergeGeometries(list.map((x) => (x.index ? x.toNonIndexed() : x)), false);
+  for (const x of list) x.dispose();
+  return g;
+}
