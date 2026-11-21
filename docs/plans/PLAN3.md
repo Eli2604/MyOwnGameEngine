@@ -1288,9 +1288,43 @@ test/forestCreatures.test.js. Described in
   does not leap from tree to tree; the web's threads do not catch arrows or burn; a cocoon is not
   cut open; the bird and monkey sounds are synthesised, simple.
 
+## Phase BP — the forest floor: mushrooms, grass, wildflowers, and webs in the trees
+
+**Status: Done (node); not yet seen in the browser (the GPU tabs timed out on the loaded machine).** The request: *"The ground can
+have mushrooms and/or grass and/or flowers as vegetation. Within trees, the forest, spiderwebs can be
+seen from close up."*
+
+- **Ground cover as vegetation** (models/vegetation.js; any area, patch or the Terrain mode's 🌲
+  Plant brush): `mushrooms` (clusters a m², a kind or `mixed`), `grassTufts`, `flowers` with
+  `flowerColor: 'wildflowers'`, `deadWood` (model `deadWood`: fallen logs and stumps), `webs`,
+  `ecology`. Placed once the scene is built by sim/groundCover.js: mushrooms in the damp shade under
+  the crowns, on and by the dead wood (honey fungus, brackets), fly agaric and porcini under conifers,
+  chanterelles under broadleaves, fairy rings in the open; flowers in the sun (bluebells and foxgloves
+  at a wood's edge); grass in the open. They wilt (> 55 °C) and burn (> 200 °C); the flowers of a
+  colour too.
+- **Drawn** (render/groundCover.js, render/groundCoverMeshes.js): six mushrooms, four grasses, seven
+  wildflowers, each a small detailed mesh at its real size, instanced, one draw call a kind (17 at
+  most), culled by distance (30–45 m, shrinking away at the edge), grass and flowers in the wind.
+- **Webs in the forest** (sim/groundCover.js placeForestWebs): orb webs (tangles low down) by a
+  branch, a trunk or a shrub's stems, 0.15–2.9 m up, anchored on the drawn branches (the skeletons),
+  the ground and dead wood; a spider in four in ten. They sway, bead with dew, burn and now tear when
+  anyone walks through (sim/undergrowth.js brushThrough → tearWebs).
+- **The webs drawn anew** (render/webs.js): all the webs in reach one batch (threads, drops, glints,
+  spiders: 4 draw calls at most), fading in between 15 and 10 m (further for a bigger one), threads
+  as anti-aliased screen-space ribbons ~1.5 px wide with a fibre's highlight and forward glow, dew
+  glints twinkling, brightest backlit. `bigWeb()` (sim/groundCover.js) makes a web of any size for
+  a giant spider's; it is drawn the same way.
+- **In the Fantasy world**: the forest in the fog valley (a fallen pine, a stump, mushrooms, grass
+  tufts, ten webs in the pines' dead lower branches) and the great forest's bands.
+- test/groundCover.test.js (four tests): the params per mix; the ecology (mushrooms in the shade and
+  on the dead wood, flowers and grass in the open); the forest webs' anchors; webs torn by a walker and
+  burnt in hot gas, mushrooms and flowers wilting and burning; no NaN.
+- Described in [The forest floor](../engine/world-and-places.md#the-forest-floor-ground-cover-and-webs-in-the-trees)
+  and [Spider webs](../engine/fire-and-air.md).
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a

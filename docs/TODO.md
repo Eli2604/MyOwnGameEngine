@@ -77,6 +77,14 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 ## Known shortfalls
 
 - The forests' creatures ([PLAN3 phase BO](plans/PLAN3.md#phase-bo--the-forests-creatures-a-giant-spider-monkeys-songbirds)): the monkeys steal nothing (you carry no small items); the giant spider walks straight over the ground (no path round rocks or walls), its feet find only the ground, the trunk it is on and its web (not branches), it does not leap from tree to tree; its web does not catch arrows or burn, a cocoon cannot be cut open; a person caught and hung in the web is devoured with no way out but someone shooting or burning it off you before; the bird and monkey sounds are simple syntheses. Not yet seen in a browser (the GPU headless Chrome was saturated: every capture timed out, an unchanged scene too): the spider's look, its legs' poses, the web's silk shading, the monkeys' skinned body and poses and the songbirds' coats are checked only in node (finite buffers, draw counts), so tune them on first sight (?scenario=spiderForest, the fog valley ?scenario=foggyForest); (test/scenes.test.js passes with the scenario.)
+- The forest floor and its webs ([PLAN3 phase BP](plans/PLAN3.md#phase-bp--the-forest-floor-mushrooms-grass-wildflowers-and-webs-in-the-trees),
+  ?scenario=forestFloor): the ground cover is not trampled (only the webs tear when walked through);
+  the mushrooms and flowers do not burn as fuel (they wilt and vanish in the heat, the fire is the
+  voxels'); no dew on the mushrooms and flowers themselves; the shade is the crowns' at the start (a
+  crown burnt away does not move the mushrooms); webs are not rebuilt by their spiders after tearing;
+  the scenery seen from afar (render/scenery.js) leaves the ground cover out; the great forest's
+  webs and wildflowers and the showcase scene have only been checked in node: none of it has been seen
+  in the browser yet (the close-ups of the mushrooms, the meadow and the dewy webs are still to take).
 - The intro movie (?scenario=intro, [PLAN3 phase BM](plans/PLAN3.md#phase-bm--the-intro-movie),
   [editor-and-tools.md](engine/editor-and-tools.md#the-intro-movie-srcintro)): seen in stills headless
   (the dock, the kraken, the wreck, the morning), not yet played through at speed on a GPU (the full

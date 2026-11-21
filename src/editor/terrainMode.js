@@ -56,7 +56,7 @@ export const TOOLS = [
   ['flatten', '▬ Flatten', 'Level the ground at the height where the stroke begins (strength 1: fully)'],
   ['noise', '∿ Noise', 'Roughen the ground (± the strength, m)'],
   ['paint', '🖌 Paint', 'Paint a surface: grass, sand, mud, gravel, rock, snow, water…'],
-  ['vegetation', '🌲 Plant', 'Paint vegetation: trees (a kind or a mix), shrubs, flowers, stones (nothing: clears it)'],
+  ['vegetation', '🌲 Plant', 'Paint vegetation: trees (a kind or a mix), shrubs, flowers, mushrooms, grass tufts, dead wood, spider webs, stones (nothing: clears it)'],
   ['erase', '⌫ Erase', 'Undo the brushes where you paint (heights back, paint and planting away)'],
   ['road', '⛙ Road', 'Click the points of a road or path, Enter lays it (Esc: drop it)'],
 ];

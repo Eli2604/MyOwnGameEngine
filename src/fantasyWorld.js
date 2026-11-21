@@ -59,6 +59,11 @@ export function foggyForestObjects() {
       [3, 3], [6, 4.5], [9, 3.2], [12, 4], [4.5, 7.5], [8, 8], [11.5, 8.5], [13.5, 6.5],
     ].map(([x, z], k) => ({ type: 'tree', params: { species: 'pine', height: 5 + (k % 3), crownRadius: 1.2, foliageMoisture: 0.7, seed: k + 1 }, x, z })),
     { type: 'woodPile', params: { arrangement: 'teepee', logs: 6, logLength: 1, logRadius: 0.07, stones: false }, x: 5, z: 6, ignite: true },
+    // its floor (PLAN3 BP): a fallen pine and stumps, mushrooms in the needles and on the dead wood,
+    // tufts of grass where it opens up, webs in the pines' dead lower branches, beaded in the fog
+    { type: 'deadWood', params: { kind: 'log', length: 3.2, radius: 0.16, decay: 0.8, seed: 3 }, x: 10.5, z: 6.2, y: 'auto', rotation: 25 },
+    { type: 'deadWood', params: { kind: 'stump', length: 0.45, radius: 0.2, decay: 0.7, seed: 4 }, x: 3.2, z: 9.2, y: 'auto' },
+    { type: 'vegetation', params: { shape: 'rectangle', width: 15, depth: 11, trees: 'none', mushrooms: 1.2, grassTufts: 2, webs: 10, vegSeed: 7 }, x: 8, z: 6 },
   ];
 }
 
@@ -358,14 +363,17 @@ function siegePlace() {
  * follows the height (above the sea) and the climate its zones give it: rainforest along the warm,
  * humid, often rainy river (kapok giants over figs, palms and tree ferns), broadleaf woods above it,
  * conifers higher up, larch, dwarf pine and juniper at the tree line, alpine meadow (flowers,
- * stones) over it, bare rock and snow on the peaks in their own cold (models/vegetation.js).
+ * stones) over it, bare rock and snow on the peaks in their own cold (models/vegetation.js). On
+ * the floor of the woods (PLAN3 BP, sim/groundCover.js): dead wood with mushrooms on it and by it,
+ * fly agarics and porcini under the conifers, chanterelles under the broadleaves, wildflowers in
+ * the clearings, grass tufts in the open and up on the meadow; webs in the lower branches.
  */
 const FOREST_BANDS = [
-  { lo: 0.6, hi: 5, v: { trees: 'mix: rainforest', treeDensity: 4.5, treeAge: 70, ageSpread: 0.7, shrubs: 5, shrubKind: 'treeFern', flowers: 0.2, flowerColor: 'red' } },
-  { lo: 5, hi: 11, v: { trees: 'mix: temperate', treeDensity: 3.2, treeAge: 55, ageSpread: 0.6, shrubs: 2.5, shrubKind: 'shrub', flowers: 0.4, flowerColor: 'mixed' } },
-  { lo: 11, hi: 17, v: { trees: 'mix: conifers', treeDensity: 4, treeAge: 50, ageSpread: 0.6, shrubs: 1, shrubKind: 'juniper' } },
-  { lo: 17, hi: 22, v: { trees: 'mix: alpine', treeDensity: 2.5, treeAge: 60, ageSpread: 0.5, shrubs: 3, shrubKind: 'dwarfPine', flowers: 0.8, flowerColor: 'alpine' } },
-  { lo: 22, hi: 25, v: { flowers: 3, flowerColor: 'alpine', stones: 3, stoneSize: 0.6 } },
+  { lo: 0.6, hi: 5, v: { trees: 'mix: rainforest', treeDensity: 4.5, treeAge: 70, ageSpread: 0.7, shrubs: 5, shrubKind: 'treeFern', flowers: 0.2, flowerColor: 'red', mushrooms: 0.12, deadWood: 1.5, webs: 2, grassTufts: 0.3 } },
+  { lo: 5, hi: 11, v: { trees: 'mix: temperate', treeDensity: 3.2, treeAge: 55, ageSpread: 0.6, shrubs: 2.5, shrubKind: 'shrub', flowers: 0.6, flowerColor: 'wildflowers', mushrooms: 0.25, deadWood: 2, webs: 3, grassTufts: 1.2 } },
+  { lo: 11, hi: 17, v: { trees: 'mix: conifers', treeDensity: 4, treeAge: 50, ageSpread: 0.6, shrubs: 1, shrubKind: 'juniper', mushrooms: 0.25, deadWood: 2, webs: 2.5, grassTufts: 0.4 } },
+  { lo: 17, hi: 22, v: { trees: 'mix: alpine', treeDensity: 2.5, treeAge: 60, ageSpread: 0.5, shrubs: 3, shrubKind: 'dwarfPine', flowers: 0.8, flowerColor: 'alpine', grassTufts: 1.2, webs: 1 } },
+  { lo: 22, hi: 25, v: { flowers: 3, flowerColor: 'alpine', stones: 3, stoneSize: 0.6, grassTufts: 2 } },
   { lo: 25, hi: 99, v: { stones: 2, stoneSize: 0.9 } },
 ];
 /**

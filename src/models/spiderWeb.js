@@ -17,7 +17,7 @@ export default {
   label: 'Spider web (with dew)',
   params: {
     kind: { value: 'orb', options: ['orb', 'tangle'], label: 'Kind (orb web, cobweb tangle)' },
-    radius: { value: 0.25, min: 0.05, max: 1, step: 0.01, label: 'Radius (m)' },
+    radius: { value: 0.25, min: 0.05, max: 8, step: 0.01, label: 'Radius (m; a giant spider’s: metres)' },
     radials: { value: 18, min: 6, max: 40, step: 1, label: 'Radial threads' },
     turns: { value: 22, min: 4, max: 50, step: 1, label: 'Turns of the capture spiral' },
     dew: { value: 'weather', options: ['weather', 'none', 'light', 'heavy'], label: 'Dew' },

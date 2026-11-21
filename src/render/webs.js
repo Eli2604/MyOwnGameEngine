@@ -1,20 +1,31 @@
 import * as THREE from 'three';
-import { lod } from './lod.js';
 import { webBasis, stepWebSway } from '../sim/webs.js';
+import { spiderGeometry } from './groundCoverMeshes.js';
 
 /**
- * Spider webs (sim/webs.js) drawn close up: silk threads (one-pixel lines, pale and faint, a
- * little brighter where the light catches them) and, when the air is damp, drops of dew strung
- * along the capture spiral like beads (an instanced sphere each, glassy).
+ * Spider webs (sim/webs.js) drawn close up (PLAN3 BP): silk threads, brighter where the light
+ * catches them, and when the air is damp, drops of dew strung along the capture spiral like
+ * beads, glinting in a low sun; a garden spider sits at the hub of some.
  *
- * The geometry is built once per web in world space, at rest, each vertex carrying how far it
- * is from what anchors it (`sway`: 1 at the hub, 0 at the frame); the vertex shader moves it by
- * the hub's sway (sim/webs.js stepWebSway, run here every frame) times that.
+ *  - Threads: thin ribbons about a pixel and a half wide on the screen at any distance, their
+ *    edges smoothed in the shader (anti-aliased), translucent; silky: a thread lights up where it
+ *    lies across the half-way vector between the eye and the sun (a fibre's highlight, as hair's),
+ *    and glows looking towards the sun through it (light scattered forward), a faint sheen of
+ *    colour in its highlight.
+ *  - Dew: glassy beads (instanced spheres), and on each a glint (a point sprite) that twinkles as
+ *    the web sways, brightest backlit: a dewy morning's sparkle.
+ *  - Seen only near: a web fades in between 15 and 10 m (further for a bigger one: × radius/0.35,
+ *    so a giant spider's web is seen from across a clearing); the nearest 48 are drawn.
+ *  - Batched: the webs in reach are one geometry, their threads one draw call, their drops one,
+ *    the glints one, the spiders one (4 at most); rebuilt only when the set in reach changes (or
+ *    the dew on one of them does). The sway of each is a uniform: the vertex shader moves each
+ *    vertex by its web's sway (sim/webs.js stepWebSway) times how far it is from its anchors.
  *
- * Level of detail (render/lod.js, by size on the screen): the dew only above ~110 px, the
- * threads above ~35 px, nothing smaller (a web is only seen close to).
+ * Any web in world.webs is drawn so, of any size: a giant spider's (sim/groundCover.js bigWeb) too.
  */
-export const WEB_LOD = [110, 35];
+export const WEB_FADE = [10, 15];
+/** The nearest this many webs are drawn. */
+export const MAX_WEBS = 48;
 const MAX_DROPS = 500;
 
 function rng(seed) {
@@ -23,18 +34,6 @@ function rng(seed) {
     s = (s * 1664525 + 1013904223) >>> 0;
     return s / 4294967296;
   };
-}
-
-/** Lets a material move its vertices by `uOff` × their `sway`. */
-function swayable(mat, uniform) {
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uOff = uniform;
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float sway;\nuniform vec3 uOff;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed += uOff * sway;');
-  };
-  mat.customProgramCacheKey = () => 'web-sway';
-  return mat;
 }
 
 /** The threads and the dew of one web: segments [x,y,z,...] with a sway per vertex; drop positions. */
@@ -148,104 +147,352 @@ export function webGeometry(web) {
   return { pos: new Float32Array(pos), sway: new Float32Array(sway), drops: drops.slice(0, MAX_DROPS) };
 }
 
+
+const THREAD_VERT = `
+uniform vec3 uOff[${MAX_WEBS}];
+uniform float uFade[${MAX_WEBS}];
+uniform vec2 uRes;
+uniform float uWidth;
+attribute vec3 aB;
+attribute float aSide, aEdge, aSway, aSwayB, aWeb;
+varying float vSide, vFade;
+varying vec3 vT, vW;
+void main() {
+  int wi = int(aWeb + 0.5);
+  vec3 off = uOff[wi];
+  vec4 wA = modelMatrix * vec4(position + off * aSway, 1.0);
+  vec4 wB = modelMatrix * vec4(aB + off * aSwayB, 1.0);
+  vec4 cA = projectionMatrix * viewMatrix * wA;
+  vec4 cB = projectionMatrix * viewMatrix * wB;
+  vec2 sA = cA.xy / max(cA.w, 1e-4) * uRes * 0.5;
+  vec2 sB = cB.xy / max(cB.w, 1e-4) * uRes * 0.5;
+  vec2 d = sB - sA;
+  d = length(d) > 1e-5 ? normalize(d) : vec2(1.0, 0.0);
+  vec2 n = vec2(-d.y, d.x);
+  cA.xy += n * aSide * uWidth / (uRes * 0.5) * cA.w;
+  gl_Position = cA;
+  vSide = aEdge;
+  vFade = uFade[wi];
+  vT = normalize(wB.xyz - wA.xyz + 1e-6);
+  vW = wA.xyz;
+}`;
+const THREAD_FRAG = `
+uniform vec3 uSun, uSunCol;
+uniform float uLight, uOpacity;
+varying float vSide, vFade;
+varying vec3 vT, vW;
+void main() {
+  // (its edges smoothed: the coverage falls off across the ribbon's outer part)
+  float cov = 1.0 - smoothstep(0.25, 1.0, abs(vSide));
+  vec3 V = normalize(cameraPosition - vW);
+  vec3 H = normalize(V + uSun);
+  float th = dot(vT, H);
+  float spec = pow(max(0.0, 1.0 - th * th), 90.0);
+  float back = pow(max(0.0, dot(-V, uSun)), 4.0);
+  vec3 silk = vec3(0.8, 0.83, 0.86) * (0.22 + 0.55 * uLight);
+  silk += uSunCol * (spec * 2.2 + back * 0.9) * uLight;
+  silk += spec * uLight * vec3(0.25 + 0.25 * sin(vW.x * 37.0 + vW.y * 23.0), 0.2, 0.25 + 0.25 * cos(vW.z * 31.0 + vW.y * 19.0));
+  float a = vFade * cov * uOpacity * (0.22 + 0.6 * spec + 0.35 * back);
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(silk, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+const GLINT_VERT = `
+uniform vec3 uOff[${MAX_WEBS}];
+uniform float uFade[${MAX_WEBS}];
+uniform float uTime, uPx;
+uniform vec3 uSun;
+attribute float aSway, aWeb, aSeed;
+varying float vI;
+void main() {
+  int wi = int(aWeb + 0.5);
+  vec3 off = uOff[wi];
+  vec4 wp = modelMatrix * vec4(position + off * aSway, 1.0);
+  vec4 mv = viewMatrix * wp;
+  gl_Position = projectionMatrix * mv;
+  float dist = -mv.z;
+  vec3 V = normalize(cameraPosition - wp.xyz);
+  // (a drop throws the sun back at the eye from somewhere on it; brighter looking into the light
+  // through the web, twinkling as it sways: the glint runs over its curve)
+  float back = 0.35 + 1.6 * pow(max(0.0, dot(-V, uSun)), 3.0) + 0.4 * pow(max(0.0, dot(V, uSun)), 2.0);
+  float tw = 0.5 + 0.5 * sin(uTime * (2.0 + 3.0 * fract(aSeed * 7.13)) + aSeed * 40.0 + dot(off, vec3(310.0, 270.0, 290.0)));
+  tw = tw * tw * tw * tw * tw * tw;
+  vI = uFade[wi] * back * (0.25 + 0.75 * tw);
+  gl_PointSize = uPx * (0.6 + 1.6 * tw) * clamp(4.0 / max(dist, 0.1), 0.35, 2.2) * uFade[wi];
+}`;
+const GLINT_FRAG = `
+uniform vec3 uSunCol;
+uniform float uLight;
+varying float vI;
+void main() {
+  vec2 q = gl_PointCoord * 2.0 - 1.0;
+  float r2 = dot(q, q);
+  // a bright core and a faint four-pointed star
+  float core = exp(-r2 * 9.0);
+  float star = exp(-abs(q.x) * 14.0) * exp(-abs(q.y) * 2.5) + exp(-abs(q.y) * 14.0) * exp(-abs(q.x) * 2.5);
+  float a = (core + 0.35 * star) * vI * uLight;
+  if (a < 0.01) discard;
+  gl_FragColor = vec4(mix(vec3(1.0), uSunCol, 0.5) * a * 1.6, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
 export class WebRenderer {
   constructor(root) {
     this.group = new THREE.Group();
     this.group.name = 'webs';
     root.add(this.group);
-    this.items = new Map();
+    this.cache = new Map(); // web -> its geometry (built once)
     this.world = null;
     this.time = 0;
+    this.sun = new THREE.Vector3(0.3, 0.8, 0.5).normalize();
+    this.U = {
+      uOff: { value: Array.from({ length: MAX_WEBS }, () => new THREE.Vector3()) },
+      uFade: { value: new Array(MAX_WEBS).fill(0) },
+      uRes: { value: new THREE.Vector2(1600, 900) },
+      uWidth: { value: 0.8 },
+      uSun: { value: this.sun },
+      uSunCol: { value: new THREE.Color(1, 0.95, 0.85) },
+      uLight: { value: 1 },
+      uOpacity: { value: 1 },
+      uTime: { value: 0 },
+      uPx: { value: 6 },
+    };
+    this.threadMat = new THREE.ShaderMaterial({ uniforms: this.U, vertexShader: THREAD_VERT, fragmentShader: THREAD_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    this.glintMat = new THREE.ShaderMaterial({ uniforms: this.U, vertexShader: GLINT_VERT, fragmentShader: GLINT_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    this.dropMat = this.offsetMat(new THREE.MeshStandardMaterial({ color: 0xe8f2fa, roughness: 0.03, metalness: 0.1, transparent: true, opacity: 0.7, emissive: 0x1a2632, emissiveIntensity: 0.5 }), 'web-drop2');
+    this.spiderMat = this.offsetMat(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }), 'web-spider2');
     this.dropGeo = new THREE.SphereGeometry(1, 8, 6);
+    this.spiderGeo = null;
+    this.threads = null;
+    this.drops = null;
+    this.glints = null;
+    this.spiders = null;
+    this.key = '';
+    this.stats = { drawCalls: 0, webs: 0, segments: 0, drops: 0, rebuilds: 0 };
+  }
+
+  /** A standard material moved per instance by its web's sway (attributes aWeb, aSway), shrunk away as it fades. */
+  offsetMat(mat, key) {
+    mat.onBeforeCompile = (sh) => {
+      sh.uniforms.uOff = this.U.uOff;
+      sh.uniforms.uFade = this.U.uFade;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', `#include <common>\nattribute float aSway, aWeb;\nuniform vec3 uOff[${MAX_WEBS}];\nuniform float uFade[${MAX_WEBS}];`)
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed *= smoothstep(0.25, 0.7, uFade[int(aWeb + 0.5)]);')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition = modelViewMatrix * (instanceMatrix * vec4(transformed, 1.0) + vec4(uOff[int(aWeb + 0.5)] * aSway, 0.0));\ngl_Position = projectionMatrix * mvPosition;');
+    };
+    mat.customProgramCacheKey = () => key;
+    return mat;
   }
 
   setWorld(world) {
-    for (const it of this.items.values()) this.dispose(it);
-    this.items.clear();
+    this.cache.clear();
+    this.clear();
+    this.slots = null;
     this.world = world;
+    this.key = '';
   }
 
-  dispose(it) {
-    this.group.remove(it.obj);
-    it.lines.geometry.dispose();
-    it.lines.material.dispose();
-    if (it.drops) {
-      it.drops.geometry.dispose();
-      it.drops.material.dispose();
+  clear() {
+    for (const k of ['threads', 'drops', 'glints', 'spiders']) {
+      const o = this[k];
+      if (!o) continue;
+      this.group.remove(o);
+      o.geometry.dispose();
+      this[k] = null;
     }
   }
 
-  build(web) {
-    const g = webGeometry(web);
-    const off = { value: new THREE.Vector3() };
-    const obj = new THREE.Group();
-    const lg = new THREE.BufferGeometry();
-    lg.setAttribute('position', new THREE.BufferAttribute(g.pos, 3));
-    lg.setAttribute('sway', new THREE.BufferAttribute(g.sway, 1));
-    const lm = swayable(new THREE.LineBasicMaterial({ color: 0xe8edf2, transparent: true, opacity: 0.4, depthWrite: false }), off);
-    const lines = new THREE.LineSegments(lg, lm);
-    lines.frustumCulled = false;
-    obj.add(lines);
-    let drops = null;
-    if (g.drops.length) {
-      const geo = this.dropGeo.clone();
-      const sw = new Float32Array(g.drops.length);
-      const dm = swayable(new THREE.MeshStandardMaterial({ color: 0xdfeefa, roughness: 0.04, metalness: 0.2, transparent: true, opacity: 0.8, emissive: 0x223040, emissiveIntensity: 0.4 }), off);
-      drops = new THREE.InstancedMesh(geo, dm, g.drops.length);
-      const m = new THREE.Matrix4();
-      const rand = rng((web.seed ?? 1) + 7);
-      g.drops.forEach((d, k) => {
-        const r = 0.0012 + 0.0018 * rand();
-        m.makeScale(r, r * 1.15, r).setPosition(d.p[0], d.p[1] - r * 0.3, d.p[2]);
-        drops.setMatrixAt(k, m);
-        sw[k] = d.s;
+  geo(web) {
+    let g = this.cache.get(web);
+    if (!g) this.cache.set(web, (g = webGeometry(web)));
+    return g;
+  }
+
+  /** The batch of the webs in reach (`list`: [{ web, slot }]), as much dew on each as it holds. */
+  rebuild(list) {
+    this.clear();
+    this.stats.rebuilds++;
+    let nSeg = 0, nDrop = 0, nSpider = 0;
+    const parts = list.map(({ web }) => {
+      const g = this.geo(web);
+      let drops = Math.round(g.drops.length * Math.min(1, web.dew ?? 0));
+      if (drops <= 3) drops = 0;
+      nSeg += g.pos.length / 6;
+      nDrop += drops;
+      if (web.spider) nSpider++;
+      return { g, drops };
+    });
+    if (nSeg) {
+      const pos = new Float32Array(nSeg * 12), b = new Float32Array(nSeg * 12);
+      const side = new Float32Array(nSeg * 4), edge = new Float32Array(nSeg * 4), sw = new Float32Array(nSeg * 4), swb = new Float32Array(nSeg * 4), wi = new Float32Array(nSeg * 4);
+      const idx = new Uint32Array(nSeg * 6);
+      let s = 0;
+      list.forEach(({ slot }, li) => {
+        const P = parts[li].g.pos, S = parts[li].g.sway;
+        for (let k = 0; k < P.length / 6; k++, s++) {
+          // 4 vertices: at A (−, +), at B (+, −); each knows the other end (B's own "side" is
+          // measured from B to A, so its signs are swapped to stay on the same edge)
+          for (let v = 0; v < 4; v++) {
+            const atB = v >= 2;
+            const o = s * 4 + v;
+            const me = atB ? 3 : 0, other = atB ? 0 : 3;
+            pos[o * 3] = P[k * 6 + me]; pos[o * 3 + 1] = P[k * 6 + me + 1]; pos[o * 3 + 2] = P[k * 6 + me + 2];
+            b[o * 3] = P[k * 6 + other]; b[o * 3 + 1] = P[k * 6 + other + 1]; b[o * 3 + 2] = P[k * 6 + other + 2];
+            side[o] = v === 0 || v === 2 ? -1 : 1;
+            edge[o] = atB ? -side[o] : side[o];
+            sw[o] = S[k * 2 + (atB ? 1 : 0)];
+            swb[o] = S[k * 2 + (atB ? 0 : 1)];
+            wi[o] = slot;
+          }
+          // (A−, A+ and, B's side flipped, B at its "−" lies on A+'s edge: A− A+ B− / A− B− B+)
+          idx.set([s * 4, s * 4 + 1, s * 4 + 2, s * 4, s * 4 + 2, s * 4 + 3], s * 6);
+        }
       });
-      // (an instance's scale would scale its offset: the sway goes on after it, see below)
-      geo.setAttribute('sway', new THREE.InstancedBufferAttribute(sw, 1));
-      dm.onBeforeCompile = (sh) => {
-        sh.uniforms.uOff = off;
-        sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\nattribute float sway;\nuniform vec3 uOff;')
-          .replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition = modelViewMatrix * (instanceMatrix * vec4(transformed, 1.0) + vec4(uOff * sway, 0.0));\ngl_Position = projectionMatrix * mvPosition;');
-      };
-      dm.customProgramCacheKey = () => 'web-drop';
-      drops.frustumCulled = false;
-      obj.add(drops);
+      const tg = new THREE.BufferGeometry();
+      tg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      tg.setAttribute('aB', new THREE.BufferAttribute(b, 3));
+      tg.setAttribute('aSide', new THREE.BufferAttribute(side, 1));
+      tg.setAttribute('aEdge', new THREE.BufferAttribute(edge, 1));
+      tg.setAttribute('aSway', new THREE.BufferAttribute(sw, 1));
+      tg.setAttribute('aSwayB', new THREE.BufferAttribute(swb, 1));
+      tg.setAttribute('aWeb', new THREE.BufferAttribute(wi, 1));
+      tg.setIndex(new THREE.BufferAttribute(idx, 1));
+      this.threads = new THREE.Mesh(tg, this.threadMat);
+      this.threads.frustumCulled = false;
+      this.threads.renderOrder = 5;
+      this.group.add(this.threads);
     }
-    this.group.add(obj);
-    return { obj, lines, drops, off, nDrops: g.drops.length, lod: {} };
+    if (nDrop) {
+      const geo = this.dropGeo.clone();
+      const sw = new Float32Array(nDrop), wi = new Float32Array(nDrop), seed = new Float32Array(nDrop), gp = new Float32Array(nDrop * 3);
+      const drops = new THREE.InstancedMesh(geo, this.dropMat, nDrop);
+      const m = new THREE.Matrix4();
+      let k = 0;
+      list.forEach(({ web, slot }, li) => {
+        const { g, drops: n } = parts[li];
+        const rand = rng((web.seed ?? 1) + 7);
+        // (a big web's beads are bigger: a giant's silk)
+        const big = Math.max(1, Math.sqrt(web.radius / 0.35));
+        for (let j = 0; j < n; j++, k++) {
+          const d = g.drops[j];
+          const r = (0.0012 + 0.0018 * rand()) * big;
+          m.makeScale(r, r * 1.15, r).setPosition(d.p[0], d.p[1] - r * 0.3, d.p[2]);
+          drops.setMatrixAt(k, m);
+          sw[k] = d.s;
+          wi[k] = slot;
+          seed[k] = rand();
+          gp[k * 3] = d.p[0];
+          gp[k * 3 + 1] = d.p[1] - r * 0.3;
+          gp[k * 3 + 2] = d.p[2];
+        }
+      });
+      geo.setAttribute('aSway', new THREE.InstancedBufferAttribute(sw, 1));
+      geo.setAttribute('aWeb', new THREE.InstancedBufferAttribute(wi, 1));
+      drops.frustumCulled = false;
+      this.drops = drops;
+      this.group.add(drops);
+      const pg = new THREE.BufferGeometry();
+      pg.setAttribute('position', new THREE.BufferAttribute(gp, 3));
+      pg.setAttribute('aSway', new THREE.BufferAttribute(sw.slice(), 1));
+      pg.setAttribute('aWeb', new THREE.BufferAttribute(wi.slice(), 1));
+      pg.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+      this.glints = new THREE.Points(pg, this.glintMat);
+      this.glints.frustumCulled = false;
+      this.glints.renderOrder = 6;
+      this.group.add(this.glints);
+    }
+    if (nSpider) {
+      this.spiderGeo ??= spiderGeometry();
+      const geo = this.spiderGeo.clone();
+      const sp = new THREE.InstancedMesh(geo, this.spiderMat, nSpider);
+      const wi = new Float32Array(nSpider), sw = new Float32Array(nSpider).fill(1);
+      const m = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), S = new THREE.Vector3();
+      let k = 0;
+      for (const { web, slot } of list) {
+        if (!web.spider) continue;
+        Z.set(web.n[0], web.n[1], web.n[2]).normalize();
+        Y.set(0, 1, 0).addScaledVector(Z, -Z.y);
+        if (Y.lengthSq() < 1e-4) Y.set(1, 0, 0);
+        Y.normalize();
+        X.crossVectors(Y, Z);
+        const big = web.big ? Math.max(1, web.radius / 0.35) : 1;
+        m.makeBasis(X, Y, Z).scale(S.set(big, big, big)).setPosition(web.p[0], web.p[1], web.p[2]);
+        sp.setMatrixAt(k, m);
+        wi[k++] = slot;
+      }
+      geo.setAttribute('aWeb', new THREE.InstancedBufferAttribute(wi, 1));
+      geo.setAttribute('aSway', new THREE.InstancedBufferAttribute(sw, 1));
+      sp.frustumCulled = false;
+      this.spiders = sp;
+      this.group.add(sp);
+    }
+    this.stats.segments = nSeg;
+    this.stats.drops = nDrop;
+    this.stats.webs = list.length;
+    this.stats.drawCalls = (nSeg ? 1 : 0) + (nDrop ? 2 : 0) + (nSpider ? 1 : 0);
   }
 
-  /** Every frame: which webs are drawn, how much dew shows, the sway. `light` 0..1: the scene's light. */
-  update(dt, light = 1) {
+  /**
+   * Every frame: which webs are in reach, their fade and sway. `light` 0..1: the scene's light;
+   * `cam` the camera (world-local [x, y, z]); `sun` { dir (towards it, world), color }; `res` the
+   * view's size (px).
+   */
+  update(dt, light = 1, cam = null, sun = null, res = null) {
     const w = this.world;
     this.time += dt;
-    if (!w?.webs?.length) return;
-    const step = Math.min(dt, 0.1);
-    for (const web of w.webs) {
-      let it = this.items.get(web);
-      if (!web.ok || web.burnt || web.torn) {
-        if (it) it.obj.visible = false;
-        continue;
+    this.U.uTime.value = this.time;
+    this.U.uLight.value = Math.min(1, light);
+    if (sun?.dir) this.sun.copy(sun.dir).normalize();
+    if (sun?.color) this.U.uSunCol.value.copy(sun.color);
+    if (res) this.U.uRes.value.set(res[0], res[1]);
+    if (!w?.webs?.length || !cam) {
+      if (this.key) {
+        this.clear();
+        this.key = '';
       }
-      const lv = lod.level(it?.lod ?? (web._lod ??= {}), web.p[0], web.p[1], web.p[2], web.radius * 1.2, WEB_LOD);
-      if (lv >= 2) {
-        if (it) it.obj.visible = false;
-        continue;
-      }
-      if (!it) {
-        it = this.build(web);
-        it.lod = web._lod;
-        this.items.set(web, it);
-      }
-      it.obj.visible = true;
-      const s = stepWebSway(web, step, this.time);
-      it.off.value.set(s[0], s[1], s[2]);
-      it.lines.material.opacity = 0.18 + 0.3 * Math.min(1, light);
-      if (it.drops) {
-        it.drops.visible = lv === 0 && (web.dew ?? 0) > 0.03;
-        it.drops.count = Math.round(it.nDrops * Math.min(1, web.dew ?? 0));
-      }
+      return;
     }
+    const step = Math.min(dt, 0.1);
+    // the webs in reach, nearest first
+    const near = [];
+    for (const web of w.webs) {
+      if (!web.ok || web.burnt || web.torn) continue;
+      const k = Math.max(1, web.radius / 0.35);
+      const far = WEB_FADE[1] * k;
+      const d = Math.max(0, Math.hypot(web.p[0] - cam[0], web.p[1] - cam[1], web.p[2] - cam[2]) - web.radius);
+      if (d < far) near.push({ web, d, fade: Math.min(1, Math.max(0, (far - d) / ((WEB_FADE[1] - WEB_FADE[0]) * k))) });
+    }
+    near.sort((a, b) => a.d - b.d);
+    if (near.length > MAX_WEBS) near.length = MAX_WEBS;
+    // (each keeps its slot while it stays in reach)
+    const slots = (this.slots ??= new Map());
+    const inReach = new Set(near.map((n) => n.web));
+    for (const web of [...slots.keys()]) if (!inReach.has(web)) slots.delete(web);
+    const used = new Set(slots.values());
+    for (const n of near) {
+      if (slots.has(n.web)) continue;
+      let s = 0;
+      while (used.has(s)) s++;
+      slots.set(n.web, s);
+      used.add(s);
+    }
+    let key = '';
+    for (const n of near) key += slots.get(n.web) + ':' + (n.web.seed ?? 0) + ':' + Math.round(Math.min(1, n.web.dew ?? 0) * 8) + ',';
+    if (key !== this.key) {
+      this.key = key;
+      this.rebuild(near.map((n) => ({ web: n.web, slot: slots.get(n.web) })));
+    }
+    const off = this.U.uOff.value, fade = this.U.uFade.value;
+    fade.fill(0);
+    for (const n of near) {
+      const s = slots.get(n.web);
+      const o = stepWebSway(n.web, step, this.time);
+      off[s].set(o[0], o[1], o[2]);
+      fade[s] = n.fade;
+    }
+    if (this.glints) this.glints.visible = light > 0.15;
   }
 }

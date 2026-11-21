@@ -718,6 +718,23 @@ export const SCENARIOS = {
       { type: 'tree', params: { species: 'pine', height: 7, crownRadius: 1.6, seed: 10 }, x: 6, z: 30, y: 'auto' },
     ],
   },
+  forestFloor: {
+    name: 'The forest floor on a dewy morning: mushrooms, wildflowers, webs (PLAN3 BP)',
+    description: 'A wood’s edge at sunrise, the air at its dew point. Under the oaks, pines and birches the floor is litter, and in it mushrooms grow where it is shady and damp: fly agarics and porcini under the pines, chanterelles under the broadleaves, honey fungus in clusters on a fallen log and brackets on its side, a fairy ring out in the grass. The meadow in front is in the sun: daisies, poppies, cornflowers, buttercups, clover, foxgloves at the edge of the shade, tussocks and seed heads. Spider webs hang in the lower branches and the shrubs, beaded with dew that glints in the low sun; a spider sits in some. Walk through one and it tears; a fire wilts and burns the plants. models/vegetation.js (mushrooms, grassTufts, wildflowers, deadWood, webs), sim/groundCover.js, render/groundCover.js, render/webs.js.',
+    world: { size: [34, 10, 26], h: 0.25, ground: 'grass' },
+    weather: w({ ambient: 9, humidity: 0.97, windSpeed: 1, windDir: 200, fog: 0.08, time: 7, season: 'summer', day: 200 }),
+    timeScale: 1,
+    view: { camera: [17, 1.6, 24], target: [12, 0.8, 12] },
+    walkStart: { p: [18, null, 22], yaw: -Math.PI / 2 },
+    objects: [
+      ...[[5, 5, 'oak'], [10, 4, 'pine'], [15.5, 5.5, 'birch'], [21, 4.5, 'oak'], [26, 6, 'pine'], [7.5, 10, 'birch'], [24, 10.5, 'birch'], [30, 4, 'oak']].map(([x, z, species], k) => ({ type: 'tree', params: { species, height: species === 'birch' ? 7.5 : 7, crownRadius: species === 'pine' ? 1.7 : 2.6, seed: k + 3 }, x, z, y: 'auto' })),
+      ...[[12.5, 9.5], [19, 10], [3, 11], [28, 11]].map(([x, z], k) => ({ type: 'tree', params: { species: 'shrub', height: 1.7, crownRadius: 1, seed: 30 + k }, x, z, y: 'auto' })),
+      { type: 'deadWood', params: { kind: 'log', length: 3.4, radius: 0.22, decay: 0.8, seed: 2 }, x: 13, z: 7.5, y: 'auto', rotation: 15 },
+      { type: 'deadWood', params: { kind: 'stump', length: 0.5, radius: 0.25, decay: 0.7, seed: 3 }, x: 18.5, z: 7, y: 'auto' },
+      { type: 'deadWood', params: { kind: 'log', length: 2.2, radius: 0.16, decay: 0.6, seed: 4 }, x: 27, z: 8, y: 'auto', rotation: 70 },
+      { type: 'vegetation', params: { shape: 'rectangle', width: 33, depth: 25, trees: 'none', mushrooms: 0.8, grassTufts: 2.5, flowers: 3, flowerColor: 'wildflowers', webs: 6, vegSeed: 3 }, x: 17, z: 13 },
+    ],
+  },
   k9: {
     name: 'K9: a patrol with its dog (PLAN3 U)',
     description: 'A meadow with a copse and a wall. A patrol of two (red) walks its round with their German shepherd at heel. Let them see you and slip away out of sight: the dog is put on your track and follows your scent over grass and stone to where you hide, sits and barks; set on you, it runs you down and holds you. Downwind of it, it smells you from far off; upwind, only close. sim/dogs.js, render/dogs.js.',

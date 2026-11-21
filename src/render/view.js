@@ -33,6 +33,7 @@ import { LampRenderer } from './lamps.js';
 import { LaserRenderer } from './laser.js';
 import { CatapultRenderer } from './catapult.js';
 import { FlowerRenderer } from './flowers.js';
+import { GroundCoverRenderer } from './groundCover.js';
 import { WindowRenderer } from './windows.js';
 import { updateGlassRain } from './glassRain.js';
 import { ShardRenderer } from './shards.js';
@@ -207,6 +208,7 @@ export class View {
     this.rainPuddles = new RainPuddleRenderer(this.root); // rain water standing on the ground (sim/rainPuddles.js)
     this.windowsR = new WindowRenderer(this.root); // windows: frames, panes, shards (sim/windows.js)
     this.flowersR = new FlowerRenderer(this.root); // flowers on the ground (models/vegetation.js)
+    this.coverR = null; // mushrooms, grass tufts, wildflowers (sim/groundCover.js; made with the trees' wind, below)
     this.catapultR = new CatapultRenderer(this.root); // catapults: the arm, the bolt, the rope (sim/catapult.js)
     this.laserR = new LaserRenderer(this.root); // the laser cutter's beam and sparks, charges on walls (sim/laserCutter.js, sim/acts.js)
     this.lampsR = new LampRenderer(this.root); // flood lights and alarms (sim/alarms.js)
@@ -491,6 +493,7 @@ export class View {
     this.laserR.setWorld(world);
     this.catapultR.setWorld(world);
     this.flowersR.setWorld(world);
+    (this.coverR ??= new GroundCoverRenderer(this.root, this.trees.windU)).setWorld(world);
     this.shards.setWorld(world);
     this.vision.setWorld(world);
     this.doors.setWorld(world);
@@ -1269,7 +1272,14 @@ export class View {
     this.impactFx.update(dt, this.light ?? 1);
     this.props.update(dt);
     this.voxelDecals?.update(dt);
-    this.webs.update(dt, this.light ?? 1);
+    {
+      // the webs: in reach of the camera, lit by the sun (render/webs.js)
+      const sd = (this._webSun ??= new THREE.Vector3()).copy(this.sun.position).sub(this.sun.target.position).normalize();
+      const rs = this.renderer.getDrawingBufferSize((this._webRes ??= new THREE.Vector2()));
+      this.webs.update(dt, this.light ?? 1, this.cameraLocal(), { dir: sd, color: this.sun.color }, [rs.x, rs.y]);
+    }
+    this.flowersR.update();
+    this.coverR?.update(this.cameraLocal());
     this.climbRocks.update(this.climbWorld);
     this.litter.update();
     this.rainPuddles.update(dt);

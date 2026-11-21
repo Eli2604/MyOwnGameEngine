@@ -27,7 +27,7 @@ export const LAYER_TOOLS = ['raise', 'lower', 'smooth', 'flatten', 'noise', 'pai
 /** A painted cell counts from this much of the brush's weight (the paint has a crisp edge). */
 const PAINT_AT = 0.4;
 /** The vegetation of a cleared cell (a road): nothing, replacing the areas'. */
-export const BARE = { trees: 'none', shrubs: 0, flowers: 0, stones: 0 };
+export const BARE = { trees: 'none', shrubs: 0, flowers: 0, stones: 0, mushrooms: 0, grassTufts: 0, deadWood: 0, webs: 0 };
 
 /* ---------------- run-length text ---------------- */
 /** An array of whole numbers as run-length text: "v*n" runs (n 1: just "v"), comma separated. */
