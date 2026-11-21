@@ -72,6 +72,14 @@ export class SpellFx {
       this.root.add(m);
       return m;
     });
+    // a target marked by laser for fire support (ai/fireSupport.js w.lasers): a faint red beam and its spot
+    this.laserGeo = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
+    this.laser = new THREE.LineSegments(this.laserGeo, new THREE.LineBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.55 }));
+    this.laser.frustumCulled = false;
+    this.root.add(this.laser);
+    this.spot = new THREE.Mesh(ball, glowMat(0xff2a1a, 0.9));
+    this.spot.scale.setScalar(0.06);
+    this.root.add(this.spot);
     this.world = null;
   }
 
@@ -86,8 +94,19 @@ export class SpellFx {
     for (const S of this.swirls) S.g.visible = false;
     for (const F of this.flashes) F.visible = false;
     this.light.intensity = 0;
+    this.laser.visible = this.spot.visible = false;
     if (!w) return;
     const now = w.time ?? 0;
+    const lz = (w.lasers ?? []).filter((L) => now < L.until).slice(0, 2);
+    if (lz.length) {
+      const P = this.laserGeo.attributes.position.array;
+      lz.forEach((L, k) => (P.set(L.from, k * 6), P.set(L.to, k * 6 + 3)));
+      this.laserGeo.setDrawRange(0, lz.length * 2);
+      this.laserGeo.attributes.position.needsUpdate = true;
+      this.laser.visible = true;
+      this.spot.position.set(...lz[0].to);
+      this.spot.visible = true;
+    }
     // the staffs glowing while they cast
     let gi = 0;
     for (const m of w.enemies ?? []) {

@@ -130,6 +130,26 @@ export function stepTankCrew(sim, c, dt, t, laySolution) {
     } else if (K.target && t - K.seenT > 2) K.target = null;
   }
   advance(sim, c, K, t);
+  // a fire mission called on a mark (ai/fireSupport.js): laid on it with HE, fired when it is due
+  const FM = T.fireMission;
+  if (FM) {
+    const L = laySolution(c, [FM.p[0], FM.p[1] + 0.8, FM.p[2]], 'he'); // (on what stands there, not the ground short of it)
+    T.lay = { yaw: L.yaw, el: L.el };
+    T.laying = true;
+    const laid = Math.max(Math.abs(wrap(L.yaw - T.turret)), Math.abs(L.el - T.gunEl)) < Math.max(1.5e-4, CREW.tol / Math.max(1, L.R));
+    if (laid && t >= FM.due && T.reload <= 0 && Math.abs(c.u ?? 0) < 1) {
+      const block = lineClear(sim, c, FM.p);
+      if (!block || block.kind === 'wall') {
+        if (fireGun(sim, c, 'he')) {
+          FM.rounds--;
+          w.events?.push({ type: 'tankEngage', pos: FM.p.slice(), time: t, name: `${c.label ?? 'the tank'} fire mission, HE at ${Math.round(L.R)} m` });
+        }
+      }
+    }
+    if (Math.abs(c.u ?? 0) > 1) c.halt = (c.t ?? 0) + CREW.halt;
+    if (FM.rounds <= 0) T.fireMission = null;
+    return true;
+  }
   const tg = K.target;
   if (!tg) return false;
   // where it is now (it moves), and where it will be when the round gets there

@@ -27,6 +27,7 @@ import { wiredAt, wireAcross, wireCrossing, cutWire } from './wire.js';
 import { stepClimbers } from './climbers.js';
 import { castSpell, stepMagic } from '../ai/magic.js';
 import { stepMagicAI } from '../ai/magicAI.js';
+import { stepCornered, stepSupport } from '../ai/fireSupport.js';
 import { grab, grabPerson, release, stepTelekinesis } from '../ai/telekinesis.js';
 import { stepIntel } from '../ai/intel.js';
 import { PRIMARY as PRIMARY_KIT } from '../ai/loadout.js';
@@ -355,7 +356,8 @@ export class Simulation {
     stepGasExposure(this, dt); // tear gas breathed in: coughing, streaming eyes, out of the fight (sim/gas.js)
     stepThrowBack(this, dt); // an elite man throwing a canister back (sim/gas.js)
     stepMagic(this.magicHost(), dt); // spells: focus back, gusts spent, fire bolts flying (ai/magic.js)
-    stepMagicAI(this, dt); // the magicians cast in a fight: bolts, gusts, fog, rain on fire, wind, night (ai/magicAI.js)
+    stepMagicAI(this, dt);
+    stepSupport(this, dt); // fire missions: ETA, danger close, the strike (ai/fireSupport.js) // the magicians cast in a fight: bolts, gusts, fog, rain on fire, wind, night (ai/magicAI.js)
     if (this.world.climbRocks?.length) stepClimbers(this, dt); // the climbers of a scene (models/climber.js)
     // (gravity zones: the rigid bodies feel them too: sim/gravity.js)
     if (w.gravityZones && this.rigid?.physics) installGravity(this.rigid.physics, w);
@@ -432,6 +434,8 @@ export class Simulation {
         for (const s of this.squads) s.step(dt);
         // the headcams to the command's board, its contacts back to the linked teams (ai/intel.js)
         stepIntel(w, this.squads);
+        // a team closing in on a cornered enemy: the report, the cordon, the call for fire (ai/fireSupport.js)
+        stepCornered(this, this.squads);
       }
       if (plants) this.menInPlants(plants, dt);
       this.ai.debrisHits();
