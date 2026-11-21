@@ -123,7 +123,9 @@ test('boarding: alongside, grapnels over, her boarders cross; the melee on his d
   assert.ok(B.crew.men.some((m) => m.prisoner), 'her men prisoners');
   const fallen = boarding.fighters.filter((f) => !f.alive).length;
   assert.ok(fallen > 3, `${fallen} men down in the melee`);
-  assert.ok(boarding.fighters.some((f) => f.m.anim && /jab|cross|hook|uppercut|Kick|Throw|Sweep|clinch|block|slip/.test(f.m.anim)), 'hand to hand');
+  // (the cutlass, not the fists: src/ship/crewClips.js; the boarders came over by a jump or along a line)
+  assert.ok(boarding.fighters.some((f) => f.m.anim && /c_ship(Cut|Thrust|Parry)/.test(f.m.anim)), 'the cutlass');
+  assert.ok(!boarding.fighters.some((f) => f.m.anim && /^(jab|cross|hook|uppercut|frontKick|roundKick|lowKick|hipThrow|shoulderThrow|footSweep|clinch|block|slip)$/.test(f.m.anim)), 'no boxing or judo');
   assert.ok(ableMen(A).length < before);
   run(sim, 5);
   assert.ok(A.lastBattle?.state === 'won' && !A.battle, 'her fight won');

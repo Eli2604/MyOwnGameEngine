@@ -395,9 +395,31 @@ const SHIRTS = [[0.92, 0.9, 0.84], [0.85, 0.82, 0.72], [0.62, 0.12, 0.1], [0.16,
 const STRIPES = [[0.12, 0.18, 0.42], [0.62, 0.1, 0.1], null, [0.12, 0.18, 0.42], null];
 const BREECHES = [[0.86, 0.83, 0.74], [0.18, 0.22, 0.38], [0.42, 0.36, 0.28], [0.8, 0.78, 0.7], [0.25, 0.25, 0.27]];
 const KERCHIEFS = [[0.7, 0.1, 0.1], [0.1, 0.12, 0.3], [0.9, 0.85, 0.7], [0.05, 0.05, 0.06], [0.75, 0.55, 0.15]];
+// a pirate's (operator/rig.js outfit 'pirate'): what he took or bought, worn till it rots: shirts gone grey and yellow,
+// faded red, a check; loose trousers to the calf, ragged; a bandana, a sash, perhaps a waistcoat, a baldric, an earring
+const P_SHIRTS = [[0.78, 0.74, 0.62], [0.66, 0.6, 0.46], [0.55, 0.2, 0.14], [0.42, 0.36, 0.28], [0.36, 0.42, 0.5], [0.7, 0.66, 0.56], [0.3, 0.3, 0.27]];
+const P_TROUSERS = [[0.36, 0.3, 0.22], [0.55, 0.5, 0.4], [0.22, 0.24, 0.3], [0.62, 0.58, 0.48], [0.3, 0.25, 0.2], [0.18, 0.18, 0.18]];
+const P_BANDANAS = [[0.62, 0.08, 0.06], [0.08, 0.1, 0.1], [0.12, 0.2, 0.45], [0.78, 0.6, 0.18], [0.2, 0.38, 0.2], [0.85, 0.82, 0.72], [0.45, 0.12, 0.32]];
+const P_SASHES = [[0.66, 0.1, 0.08], [0.72, 0.55, 0.12], [0.16, 0.32, 0.18], [0.12, 0.16, 0.4], [0.4, 0.1, 0.3], [0.1, 0.1, 0.1]];
+const P_WAISTCOATS = [[0.28, 0.2, 0.12], [0.18, 0.14, 0.1], [0.4, 0.08, 0.06], [0.16, 0.22, 0.16], [0.5, 0.42, 0.3]];
+
+/** A pirate's clothes (no two crews alike; never the navy's coat). */
+export function pirateLook(R) {
+  const pick = (a) => a[Math.floor(R() * a.length)];
+  const hat = pick(['bandana', 'bandana', 'bandana', 'tricorne', 'knit', 'none', 'bandana']);
+  return {
+    outfit: 'pirate',
+    shirt: pick(P_SHIRTS), stripe: R() < 0.15 ? pick([[0.2, 0.2, 0.25], [0.5, 0.12, 0.1]]) : null,
+    breeches: pick(P_TROUSERS), trousers: true,
+    bandana: hat === 'bandana' ? pick(P_BANDANAS) : null, hat,
+    sash: pick(P_SASHES), waistcoat: R() < 0.45 ? pick(P_WAISTCOATS) : null, baldric: R() < 0.4, earring: R() < 0.5,
+    kerchief: null, boots: R() < 0.35,
+  };
+}
 
 export class Crew {
-  constructor(ship, { size = CREW.size, seed = 7, pace = 1 } = {}) {
+  constructor(ship, { size = CREW.size, seed = 7, pace = 1, pirate = false } = {}) {
+    this.pirate = !!pirate;
     this.ship = ship;
     this.L = ship.L ?? frigateLayout();
     this.nav = crewNav(this.L);
@@ -436,6 +458,12 @@ export class Crew {
       pose: standPose(),
     };
     m.firstSpot = spot;
+    // (a pirate crew: their own rough clothes, src/ship/crew.js pirateLook)
+    if (this.pirate) {
+      Object.assign(m.look, pirateLook(R));
+      if (m.look.boots) m.look.barefoot = false;
+      m.name = `pirate ${k + 1}`;
+    }
     m.dutyT = 20 + R() * 60;
     return m;
   }

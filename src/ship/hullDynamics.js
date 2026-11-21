@@ -194,14 +194,23 @@ export function hullForces(H, b, env, F = [0, 0, 0], T = [0, 0, 0]) {
   const eta = H.eta;
   let amp = 0;
   if (spec) for (const w of spec.waves) amp += Math.abs(w.amp);
+  // (a swell over something coming up under her: the kraken's, sim/swells.js; she rides it)
+  const sw = env.swell ?? null;
+  let swMax = 0;
   for (let k = 0; k < c.ncol; k++) {
-    if (!spec) {
+    if (!spec && !sw) {
       eta[k] = lvl;
       continue;
     }
     shipToWorld(H, b, [c.colX[k], 0, c.colZ[k]], tmp);
-    eta[k] = lvl + waveHeight(spec, tmp[0], tmp[2], t);
+    eta[k] = lvl + (spec ? waveHeight(spec, tmp[0], tmp[2], t) : 0);
+    if (sw) {
+      const s = sw(tmp[0], tmp[2]);
+      eta[k] += s;
+      if (s > swMax) swMax = s;
+    }
   }
+  amp += swMax;
   const [gx, gy, gz] = H.G;
   const dy = D.dy;
   let Fb = 0, tx = 0, tz = 0, V = 0;

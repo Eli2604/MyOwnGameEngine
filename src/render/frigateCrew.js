@@ -3,7 +3,8 @@ import { loadSailorAssets, OperatorFigure, LABELS, MOVING } from '../operator/ri
 import { CUSTOM } from '../ai/customReg.js';
 import { normalizeClip } from '../ai/customAnims.js';
 import { customClipDefs, CREW_CLIPS } from '../ship/crewClips.js';
-import { CrowdFigures, FIG_FLAG, seedOf } from './crowdFigures.js';
+import { CrowdFigures, FIG_FLAG, seedOf, CROWD_FIG } from './crowdFigures.js';
+import { applyBones } from '../operator/ragdoll.js';
 import { FrigateOrders } from '../ui/frigateOrders.js';
 
 /**
@@ -25,6 +26,11 @@ import { FrigateOrders } from '../ui/frigateOrders.js';
  *    or the tarred hat's brim) in his colours (a striped shirt as the mix of its two at a
  *    distance; his own skin; his hair under no hat): walking, climbing, leaning back on a line or
  *    into a bar, down when struck;
+ *  - a man down (src/ship/deckRagdoll.js m.body): as his body lies (the ragdoll's bones, in the
+ *    frame of the ship he lies on, or the world's held in the kraken's arm), the full figure's bones
+ *    set from them (operator/ragdoll.js applyBones), the stand-in lying along his torso;
+ *  - a pirate crew (src/ship/crew.js pirateLook) in the 'pirate' outfit: rough mixed clothes,
+ *    bandanas, sashes, no coats; their stand-ins in its colours (the bandana, the sash);
  *  - beyond CREW_LOD.far: nobody.
  *  - what they hold: the sponge and rammer on their staves (in the bore), the linstock with its
  *    glowing match, the maul, the handspike, the swab, a capstan bar shipped, the fiddle and bow
@@ -110,13 +116,13 @@ export class CrewDrawing {
       const k = m.look;
       // (as the full figure has them: the shirt sRGB (its shader's uCloth); the breeches, the kerchief,
       // the cap and the hat linear (rig.js setOutfit's materials); his hair a '#rrggbb': Color.set makes it linear)
-      const head = k.hat === 'knit' ? (k.cap ?? [0.32, 0.04, 0.035]) : k.hat === 'tarred' || k.hat === 'cocked' ? [0.06, 0.06, 0.07] : _c.set(k.hairColour ?? '#2a1c12').toArray();
+      const head = k.hat === 'bandana' && k.bandana ? lin(k.bandana) : k.hat === 'knit' ? (k.cap ?? [0.32, 0.04, 0.035]) : k.hat === 'tarred' || k.hat === 'cocked' || k.hat === 'tricorne' ? [0.06, 0.06, 0.07] : _c.set(k.hairColour ?? '#2a1c12').toArray();
       // (a striped shirt reads from afar as the mix of its cloth and its stripe)
       // (a coat or a leather apron over it: what shows from afar)
-      const shirt = k.coat ?? (k.apron ? k.shirt.map((v, i) => v * 0.5 + k.apron[i] * 0.5) : k.stripe ? k.shirt.map((v, i) => v * 0.6 + k.stripe[i] * 0.4) : k.shirt);
+      const shirt = k.coat ?? (k.apron ? k.shirt.map((v, i) => v * 0.5 + k.apron[i] * 0.5) : k.waistcoat ? k.shirt.map((v, i) => v * 0.45 + k.waistcoat[i] * 0.55) : k.stripe ? k.shirt.map((v, i) => v * 0.6 + k.stripe[i] * 0.4) : k.shirt);
       // (each a little his own: the cloth's shade varies as worn and washed)
       const wash = 0.9 + 0.2 * ((seedOf(m.id) * 0.618) % 1);
-      L = { cloth: lin(shirt.map((v) => Math.min(1, v * wash))), legs: k.breeches.slice(), skin: lin(SKIN[k.skin] ?? SKIN.medium), head, extra: (k.kerchief ?? [0.7, 0.1, 0.1]).slice(), flags: (k.barefoot ? FIG_FLAG.bare : 0) | (k.hat === 'tarred' ? FIG_FLAG.brim : k.hat === 'cocked' ? FIG_FLAG.tri : 0) | (k.coat ? FIG_FLAG.coat : 0) };
+      L = { cloth: lin(shirt.map((v) => Math.min(1, v * wash))), legs: k.breeches.slice(), skin: lin(SKIN[k.skin] ?? SKIN.medium), head, extra: (k.sash ? lin(k.sash) : k.kerchief ?? [0.7, 0.1, 0.1]).slice(), flags: (k.barefoot ? FIG_FLAG.bare : 0) | (k.hat === 'tarred' ? FIG_FLAG.brim : k.hat === 'cocked' || k.hat === 'tricorne' ? FIG_FLAG.tri : 0) | (k.coat ? FIG_FLAG.coat : 0) };
       this.looks.set(m, L);
     }
     return L;
@@ -173,7 +179,16 @@ export class CrewDrawing {
         if (full.has(m) || dist.get(m) > CREW_LOD.far) continue;
         const P = m.pose ?? {};
         const S = P.standIn ?? {};
-        F.add(m.p[0], m.p[1], m.p[2], m.yaw, this.lookOf(m), { speed: S.speed ?? (P.kind === 'walk' ? P.speed ?? 1.3 : 0), pose: P.kind === 'climb' || S.climb ? 'climb' : null, lean: S.lean ?? 0, down: !!S.down, scale: m.look.height, seed: m.id });
+        // (a body: lying along his torso where it lies)
+        const bb = m.body?.bones ? this.bodyLocal(m) : null;
+        if (bb) {
+          F.add(bb.hips.x, bb.hips.y, bb.hips.z, m.yaw, this.lookOf(m), { quat: [bb.spine.x, bb.spine.y, bb.spine.z, bb.spine.w], pivot: CROWD_FIG.hip, scale: m.look.height, seed: m.id });
+          continue;
+        }
+        // (sitting or kneeling on the deck: his hips down on it, or on his heels)
+        const sit = S.sit ?? 0;
+        const y = sit ? m.p[1] + (S.kneel ? 0.42 : 0.1) - CROWD_FIG.seatHip * m.look.height : m.p[1];
+        F.add(m.p[0], y, m.p[2], P.yaw ?? m.yaw, this.lookOf(m), { speed: S.speed ?? (P.kind === 'walk' ? P.speed ?? 1.3 : 0), pose: P.kind === 'climb' || S.climb ? 'climb' : null, sit: sit ? 1 : 0, lean: S.lean ?? 0, down: !!S.down, scale: m.look.height, seed: m.id });
       }
     F.end(this.time);
     // what they hold (near: placed; far: the long tools only)
@@ -203,7 +218,8 @@ export class CrewDrawing {
     if (fig.flashBelt) fig.flashBelt.visible = false;
     const k = m.look;
     fig.setLooks({ skin: k.skin, hair: k.hat === 'none' ? k.hair : 'none', hairColour: k.hairColour });
-    fig.setOutfit({ id: 'sailor', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, kerchief: k.kerchief, hat: k.hat, skin: k.skin, barefoot: k.barefoot, ...(k.cap ? { cap: k.cap } : {}), ...(k.apron ? { apron: k.apron } : {}), ...(k.coat ? { coat: k.coat } : {}), ...(k.facings ? { facings: k.facings } : {}) });
+    if (k.outfit === 'pirate') fig.setOutfit({ id: 'pirate', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, hat: k.hat, bandana: k.bandana, sash: k.sash, waistcoat: k.waistcoat, baldric: k.baldric, earring: k.earring, boots: k.boots, skin: k.skin, ...(k.cap ? { cap: k.cap } : {}) });
+    else fig.setOutfit({ id: 'sailor', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, kerchief: k.kerchief, hat: k.hat, skin: k.skin, barefoot: k.barefoot, ...(k.cap ? { cap: k.cap } : {}), ...(k.apron ? { apron: k.apron } : {}), ...(k.coat ? { coat: k.coat } : {}), ...(k.facings ? { facings: k.facings } : {}) });
     fig.group.scale.setScalar(k.height);
     // (no headset's microphone on a seaman)
     for (const o of fig.headFrame?.children ?? []) if (o.geometry === A.mic || o.geometry === A.foam) o.visible = false;
@@ -212,10 +228,73 @@ export class CrewDrawing {
     return fig;
   }
 
+  /**
+   * A body's bones (src/ship/deckRagdoll.js m.body: in the frame of the ship it lies on, body.on; the
+   * world's when on is null) in the world: Map bone → { position, quaternion } (operator/ragdoll.js applyBones).
+   */
+  bodyWorld(m) {
+    const b = m.body;
+    const M = new Map();
+    const own = !b.on || b.on === this.F ? (b.on ? this.group.matrixWorld : null) : null;
+    let R = null, qOn = null;
+    if (b.on && b.on !== this.F) {
+      // (the other ship: her pose now)
+      const pose = b.on.ship.pose();
+      const r = pose.R;
+      R = new THREE.Matrix4().set(r[0], r[1], r[2], 0, r[3], r[4], r[5], 0, r[6], r[7], r[8], 0, 0, 0, 0, 1);
+      qOn = new THREE.Quaternion().setFromRotationMatrix(R);
+    }
+    const qG = own ? this.group.getWorldQuaternion(new THREE.Quaternion()) : null;
+    for (const [bone, v] of Object.entries(b.bones)) {
+      const p = new THREE.Vector3(v.p[0], v.p[1], v.p[2]);
+      const q = new THREE.Quaternion(v.q[0], v.q[1], v.q[2], v.q[3]);
+      if (own) {
+        p.applyMatrix4(own);
+        q.premultiply(qG);
+      } else if (qOn) {
+        const w = b.on.ship.toWorld(v.p);
+        p.set(w[0], w[1], w[2]);
+        q.premultiply(qOn);
+      }
+      M.set(bone, { position: [p.x, p.y, p.z], quaternion: [q.x, q.y, q.z, q.w] });
+    }
+    return M;
+  }
+
+  /** A body's hips and spine in her frame (the crew's group): for the stand-in lying along it. */
+  bodyLocal(m) {
+    const W = this.bodyWorld(m);
+    const h = W.get('hips'), s = W.get('spine') ?? h;
+    if (!h) return null;
+    this.group.updateMatrixWorld();
+    const hips = this.group.worldToLocal(new THREE.Vector3(...h.position));
+    const qG = this.group.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const spine = new THREE.Quaternion(...s.quaternion).premultiply(qG);
+    return { hips, spine };
+  }
+
   /** His figure where the crew's logic has him: his clip at its phase, his hands and feet on what he works. */
   pose(fig, m, dt) {
     const P = m.pose ?? {};
     const g = fig.group;
+    if (m.body?.bones) {
+      // a body (fallen, thrown, held by the kraken): every part where its ragdoll has it, blended in over a moment
+      const W = this.bodyWorld(m);
+      const h = W.get('hips')?.position;
+      if (h) {
+        const lp = this.group.worldToLocal(new THREE.Vector3(h[0], h[1], h[2]));
+        g.position.set(lp.x, lp.y - 0.97, lp.z);
+      }
+      if (fig.shown !== 'idle') fig.play('idle', { fade: 0 });
+      fig.setPhase(null);
+      g.updateMatrixWorld(true);
+      fig.setIKPose(null);
+      fig.update(dt);
+      fig.bodyT = fig.bodyOf === m.body ? (fig.bodyT ?? 0) + dt : 0;
+      fig.bodyOf = m.body;
+      applyBones(fig, W, Math.min(1, fig.bodyT / 0.15));
+      return;
+    }
     g.position.set(m.p[0], m.p[1], m.p[2]);
     g.rotation.set(0, P.yaw ?? m.yaw, 0);
     const clip = P.clip ?? 'idle';
@@ -397,6 +476,8 @@ const POINT = {
   coil: [new THREE.TorusGeometry(0.3, 0.05, 6, 16).rotateX(Math.PI / 2), 'rope'],
   // (boarders' cutlasses: src/ship/tactics.js; a curved blade's straight stand-in, up from the hand)
   cutlass: [new THREE.BoxGeometry(0.035, 0.72, 0.008).translate(0, 0.38, 0), 'iron'],
+  // (a boarding pistol: its long barrel forward from the hand, the butt under it)
+  pistol: [new THREE.BoxGeometry(0.03, 0.035, 0.34).translate(0, 0.02, 0.13), 'iron'],
   // (the shipyard: a captain's papers, a jack plane)
   papers: [papersGeometry(), 'paper'],
   plane: [new THREE.BoxGeometry(0.075, 0.08, 0.36).translate(0, 0.04, 0), 'wood'],

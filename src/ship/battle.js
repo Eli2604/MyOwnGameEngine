@@ -4,6 +4,7 @@ import { flightRange } from './guns.js';
 import { Pilot, headToWind } from './frigatePilot.js';
 import { chooseWhenBeaten, fleeCourse, abandonShip, stepAbandon, wantsToRam, ramCourse, lash, board, linksOf, ableMen, TACTICS, flee, fleeFrom, whereIs, wreckOn } from './tactics.js';
 import { piratical } from './nations.js';
+import { getUnderWay } from './frigateWorld.js';
 
 /**
  * Ships of different flags that meet fight (src/ship/frigateWorld.js steps it for every frigate).
@@ -25,6 +26,17 @@ import { piratical } from './nations.js';
  *    guns.js flightRange), fired when they bear (each ready gun whose bore points within BATTLE.bear
  *    of the enemy, within BATTLE.open: all of them together a broadside, by divisions as they bear);
  *    the drill reloads them (src/ship/crew.js);
+ *  - what he aims at (`aimFor`): his hull, "between wind and water", or his rig (a dismasting shot:
+ *    the guns laid BATTLE.rigAim m higher at the range): the rig when he runs (to stop him), when
+ *    she is a pirate's (a prize is worth more whole) or French (their way: to disable, then
+ *    choose), or ordered ('dismast');
+ *  - waiting for the roll (`rollRight`, a sea running: her roll over BATTLE.rollMin): the guns fired as
+ *    her engaged side comes down through level (at his hull: the shot low) or rising (at his rig:
+ *    the shot high), not at the top of a roll; not longer than BATTLE.rollWait s;
+ *  - at anchor (or at her berth: let go a bower and taken off her voxels first, getUnderWay): no
+ *    pilot to steer her, so a spring on her cable (a hawser from her quarter to it, hove in at the
+ *    capstan: `springTo`) turns her where she lies to bring him onto her broadside: a turning moment
+ *    up to BATTLE.spring N·m, eased as she comes to the heading;
  *  - the enemy on the other side for BATTLE.shift s: the guns' crews shifted over (beat to quarters
  *    on that side);
  *  - broken (her hull under BATTLE.breakHull or her rig under BATTLE.breakRig, worse than his):
@@ -50,7 +62,54 @@ export const BATTLE = {
   breakHull: 0.45, breakRig: 0.35,
   strikeMen: 0.45, strikeHull: 0.22, strikeWater: 330,
   escape: 120, // s with a running enemy out of range before the chase is given up
+  rigAim: 16, // m: aiming at his rig, the shot this much higher at the range
+  rollMin: 0.015, // rad: her roll more than this, the guns wait for it
+  rollWait: 4, // s at most
+  spring: 2.5e6, // N·m: her spring's turning moment at most (a hawser hove in at the capstan, from her quarter to the cable)
+  springAfter: 12, // s with nothing bearing before a ship at her berth lets go and rides to a spring
 };
+
+/** What she aims at: 'hull' or 'rig' (a dismasting shot). */
+export function aimFor(F, G, B = F.battle) {
+  if (B?.forced === 'dismast') return 'rig';
+  if (G.battle?.state === 'flight' || G.fleeing) return 'rig';
+  if (piratical(F) || nationOf(F) === 'france') return 'rig';
+  return 'hull';
+}
+
+/**
+ * Her roll as it bears on the side engaged (sg: +1 port, -1 starboard): { up (rad: that side's rise
+ * now), rate (rad/s) }; and whether to fire now for what she aims at (the hull: that side coming
+ * down through level; the rig: rising), or the sea too smooth to wait for.
+ */
+export function rollRight(F, sg, aim, B = F.battle) {
+  const R = F.ship.body.R;
+  const up = Math.asin(Math.max(-1, Math.min(1, R[5] * sg)));
+  const t = F.ship.t ?? 0;
+  const last = B?._roll;
+  const rate = last && t > last.t ? (up - last.up) / (t - last.t) : 0;
+  if (B) B._roll = { up, t };
+  const amp = Math.max(Math.abs(up), Math.abs(rate) * 1.5);
+  if (amp < BATTLE.rollMin) return { up, rate, ok: true };
+  const ok = aim === 'rig' ? rate > 0 && up > -0.01 : rate <= 0 && up < 0.02 && up > -0.03;
+  return { up, rate, ok };
+}
+
+/** A spring on her cable (at anchor): her head brought to `want` (rad) where she lies, for dt s. */
+export function springTo(F, want, dt) {
+  const s = F.ship, b = s.body;
+  const e = wrap(want - b.yaw);
+  const M = Math.max(-BATTLE.spring, Math.min(BATTLE.spring, 6e6 * e - 4e7 * (b.wy ?? 0)));
+  if (Math.abs(M) < 1e3) return e;
+  // (a couple: her bow and quarter pushed across opposite ways)
+  const L = 18;
+  const f = (M * dt) / (2 * L);
+  const bow = s.toWorld([L, 0, 0]), stern = s.toWorld([-L, 0, 0]);
+  const zW = [b.R[2], 0, b.R[8]];
+  s.impulse(bow, [-zW[0] * f, 0, -zW[2] * f]);
+  s.impulse(stern, [zW[0] * f, 0, zW[2] * f]);
+  return e;
+}
 
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -216,6 +275,12 @@ export function captainOrder(sim, F, kind, arg = null) {
     case 'ram': {
       const B = fight(enemy);
       if (B) (B.state = 'ram'), (B.ramT = 0), (B.forced = 'ram');
+      return B;
+    }
+    case 'dismast': {
+      // (at his rig: chain and bar on the up-roll, to bring his masts down)
+      const B = fight(enemy);
+      if (B) B.forced = 'dismast';
       return B;
     }
     case 'abandon':
@@ -401,6 +466,26 @@ function captain(sim, F, dt) {
     lash(sim, F, G);
     return;
   }
+  // at anchor, or at her berth: a spring on her cable turns her to bring him onto her broadside
+  if (!B.pilot && B.state !== 'flight') {
+    const ms = B.side ?? sideOf(F, G);
+    const want = ms === 'port' ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz);
+    if (F.mode === 'berth') {
+      // (nothing bearing for a while: a bower let go, and off her voxels onto it)
+      B.berthT = (B.berthT ?? 0) + dt;
+      if (B.berthT > BATTLE.springAfter && d < BATTLE.open * 1.3 && Math.abs(wrap(want - s.body.yaw)) > 0.25) {
+        const down = Object.values(s.anchors).some((a) => a.state === 'bottom');
+        if (!down && !B.letGo) {
+          B.letGo = true;
+          F.crew?.order('letGo', 'bower.starboard');
+          say(sim, F, 'a bower let go: she will ride to a spring on her cable');
+        }
+        if (down && getUnderWay(sim, F)) say(sim, F, 'off her berth: a spring on her cable');
+      }
+    } else if (Object.values(s.anchors).some((a) => a.state === 'bottom')) {
+      B.spring = { want, e: springTo(F, want, dt) };
+    }
+  }
   B.tick -= dt;
   if (B.tick > 0) return;
   B.tick = 0.5;
@@ -467,8 +552,9 @@ function captain(sim, F, dt) {
   } else if (B.state === 'closing' && d < BATTLE.close) B.state = 'engaged';
   // the guns: laid for the range, fired as they bear
   if (!C || d > BATTLE.open) return;
-  // ("between wind and water": the first graze just past him, the ball still low as it reaches him)
-  C.laying = layFor(d + 30);
+  // ("between wind and water": the first graze just past him, the ball still low as it reaches him; or at his rig)
+  B.aim = aimFor(F, G, B);
+  C.laying = layFor(d + 30) + (B.aim === 'rig' ? Math.atan2(BATTLE.rigAim, d) : 0);
   const R = s.body.R;
   const crews = Object.values(C.guns ?? {});
   const bearing = [];
@@ -487,6 +573,14 @@ function captain(sim, F, dt) {
     if (ang < tol) bearing.push(gc);
   }
   if (!bearing.length) return;
+  // (a sea running: waiting for the roll, her side coming down for his hull, rising for his rig)
+  const roll = rollRight(F, (B.side ?? side) === 'port' ? 1 : -1, B.aim, B);
+  if (!roll.ok && (B.rollT = (B.rollT ?? 0) + 0.5) < BATTLE.rollWait) {
+    B.waits = (B.waits ?? 0) + (B.rollT === 0.5 ? 1 : 0);
+    return;
+  }
+  B.rollT = 0;
+  B.onRoll = (B.onRoll ?? 0) + (roll.ok ? 1 : 0);
   const heel = s.state.heel ?? 0;
   for (const gc of bearing) {
     s.elevate(gc.gun, C.laying + heel * gc.s);

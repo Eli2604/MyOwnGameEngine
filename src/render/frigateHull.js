@@ -817,7 +817,7 @@ function launch(B, L) {
     B.piece('shipBlack', outG, { name: 'launch' });
     B.piece('shipWood', inG, { tint: [0.95, 0.85, 0.7], name: 'launch inside' });
     const strake = xs.map((x) => [cx + x, keelY + H.sheer(x) - 0.05, cz + s * (H.half(x, H.sheer(x) - 0.06) + 0.006)]);
-    for (let k = 0; k < strake.length - 1; k++) B.piece('shipOchre', beam(strake[k], strake[k + 1], 0.02, 0.08, 0.005), { detail: true });
+    for (let k = 0; k < strake.length - 1; k++) B.piece('shipOchre', beam(strake[k], strake[k + 1], 0.02, 0.08, 0.005), { detail: true, name: 'launch strake' });
   }
   // its transom, thwarts, oars laid along them; the chocks under it on the booms
   const tx = H.x0;

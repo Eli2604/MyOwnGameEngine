@@ -7,6 +7,7 @@ import { buildFrigateHull, gridGeo } from './frigateHull.js';
 import { frigateLayout, DECK_Y, halfBreadth } from '../ship/frigateLayout.js';
 import { pickObject } from './pickThings.js';
 import { driveFrigate } from './frigateSail.js';
+import { tatters, flapShreds } from './frigateDamage.js';
 import { driveCrew } from './frigateCrew.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
@@ -733,7 +734,7 @@ export class FrigateDrawing {
         }
       pos.push(...rest);
       uvs.push(...uvA);
-      this.sails[S.id] = { start: base, nu, nv, rest, sail: S, set: 1 };
+      this.sails[S.id] = { start: base, nu, nv, rest, sail: S, set: 1, width, height };
       base += nu * nv;
     }
     const geo = new THREE.BufferGeometry();
@@ -847,10 +848,29 @@ export class FrigateDrawing {
     const s = this.sails[id];
     if (!s) return false;
     if (this.sailGone(id)) return this.hideSail(id);
+    // (torn: its shreds flap; shot away: its tatters hang from its head row: render/frigateDamage.js)
+    s.stamp = this.time;
+    if (s.away || s.flaps?.length) {
+      if (positions !== s.last) (s.last ??= new Float32Array(positions.length)).set(positions);
+      if (s.away) {
+        (s.work ??= new Float32Array(positions.length)).set(s.last);
+        positions = tatters(s.work, s, this.time, this.wind ?? [0, 0, 0]);
+      }
+    }
     this.sailMesh.geometry.attributes.position.array.set(positions, s.start * 3);
     this.sailNormals(id);
+    if (s.flaps?.length && !s.away) {
+      const o = s.start * 3, n = s.nu * s.nv * 3;
+      const G = this.sailMesh.geometry.attributes;
+      flapShreds(G.position.array.subarray(o, o + n), G.normal.array.subarray(o, o + n), s, this.time);
+    }
     this.sailMesh.geometry.attributes.position.needsUpdate = true;
     return true;
+  }
+
+  /** Torn sails' shreds and shot-away sails' tatters moving (each frame, near): their last shape again, now. */
+  stirTorn() {
+    for (const [id, s] of Object.entries(this.sails)) if ((s.away || s.flaps?.length) && s.last && s.stamp !== this.time && !this.sailGone(id)) this.setSail(id, s.last);
   }
 
   sailNormals(id) {
