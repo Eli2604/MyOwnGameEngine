@@ -97,7 +97,7 @@ test('the commander stands in his open hatch, turned with the turret; shot at, h
   run(sim, 0.4);
   assert.equal(m.anim, 'tankHatch');
   assert.ok(CAR_WORK.tankHatch, 'a seated clip (drawn turned with the car)');
-  assert.ok(m.p[1] > c.y + 1.2 && m.p[1] < c.y + 1.8, `his feet inside the turret, the rim at his waist (${(m.p[1] - c.y).toFixed(2)} m)`);
+  assert.ok(m.p[1] > c.y + 1.5 && m.p[1] < c.y + 2.0, `his feet inside the turret, the rim at his waist (${(m.p[1] - c.y).toFixed(2)} m)`);
   const p0 = m.p.slice();
   run(sim, 3); // (its gunner sweeping his sector: the turret round 45°)
   const H = hatchPoint(c);

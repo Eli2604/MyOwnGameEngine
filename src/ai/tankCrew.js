@@ -215,7 +215,7 @@ function advance(sim, c, K, t) {
 /* ------------------------------------------------------------------ the commander's hatch */
 
 /** The commander's hatch on the turret (turret frame, from the ring: back of it, on the left) and its rim's height over the hull's origin. */
-export const HATCH = { at: [-0.7, -0.6], rim: 2.58, waist: 1.1 };
+export const HATCH = { at: [-0.7, -0.6], rim: 2.58, waist: 0.8 };
 
 /** The commander's seat: the first seat after the driver's with a man in it (ai/battle.js seats the second man behind). */
 export function commanderSeat(c) {
