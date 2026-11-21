@@ -1,6 +1,7 @@
 import { extractHolds } from '../models/climbRock.js';
 import { newClimber, settle, stepPump, LIMBS, startHolds, nextMove, handAllows, climbLevel, rockFrame, CLEAR, BODY } from './climb.js';
 import { knows } from './skills.js';
+import { ROPE, ropeCatch, anchorOf } from './topRope.js';
 
 /**
  * Soldiers who climb (docs/plans/PLAN1.md 5: AI climb edges). A rock face (models/climbRock.js) is a way up
@@ -13,7 +14,10 @@ import { knows } from './skills.js';
  * facing; the line of his torso, his pelvis turned, each foot's technique: ai/climb.js overhang
  * technique) is what render/enemies.js draws him in: his hips over before each reach, swinging
  * under his hands when his feet are off. Off the rock he falls limp (m.limp: a ragdoll) through
- * the air, lands, lies a moment and gets up (`stepFall`).
+ * the air, lands, lies a moment and gets up (`stepFall`); on a rock with a top rope
+ * (models/climbRock.js topRope; ai/topRope.js) he is tied in, and the rope catches him: he falls
+ * its slack and its stretch, hangs on it under the anchor, and after a moment gets back on the
+ * rock where he hangs, or, too pumped, is lowered to the ground.
  */
 export const MOVE_T = { regular: 1.4, veteran: 1.1, elite: 0.85 };
 export const LANES = 5;
@@ -68,7 +72,9 @@ export function startAIClimb(m, rec, lane, now = 0) {
   if (!st.handL || !st.handR || !st.footL || !st.footR) return false;
   const cl = newClimber(H, st, { level });
   if (!cl.body.ok) return false;
-  m.onRock = { rec, frame: rockFrame(rec), cl, allow, level, t0: now, moveT: 0.6, checkT: 0, lane };
+  // (a top rope over his lane: tied in, ai/topRope.js)
+  const rope = rec.spec.topRope && m.roped !== false ? { anchor: anchorOf(rec.spec, lane.x) } : null;
+  m.onRock = { rec, frame: rockFrame(rec), cl, allow, level, t0: now, moveT: 0.6, checkT: 0, lane, rope };
   m.path = null;
   m.anim = 'climbRock';
   poseOf(m);
@@ -85,6 +91,7 @@ export function startAIClimb(m, rec, lane, now = 0) {
 export function stepAIClimb(m, dt) {
   const C = m.onRock;
   if (!C) return null;
+  if (C.fall?.rope) return stepRope(m, dt);
   if (C.fall) return stepFall(m, dt);
   const cl = C.cl;
   const S = C.rec.spec;
@@ -143,9 +150,106 @@ function fallOff(m, stuck = false) {
   const vl = add(mul(cl.F.N, stuck ? 0.7 : 1.1), [0, 0.4, 0]);
   const v = W.dirToWorld(add(vl, C.swing?.vel ?? [0, 0, 0]));
   C.fall = { v, t: 0, landed: false, floor, from: Math.max(0, m.p[1] - floor), stuck, lie: FALL.lie };
-  m.limp = { v: v.slice() };
+  // tied in: where the rope will hold him (above the ground: else it is a fall to the ground still)
+  if (C.rope) {
+    const S = C.rec.spec;
+    const R = ropeCatch(C.rope.anchor, C.drawn?.com ?? cl.com, { height: S.h, faceAt: (y) => y * Math.tan(S.lean) });
+    if (R.hang[1] - 0.97 > 0.05) C.fall.rope = R;
+  }
+  m.limp = C.fall.rope ? null : { v: v.slice() };
   m.anim = 'idle';
   return 'falling';
+}
+
+/** Hanging on the top rope at hips h (local): his hands on the rope over him, his feet on the face. */
+function hangPose(m, h) {
+  const C = m.onRock;
+  const S = C.rec.spec;
+  const t = Math.tan(S.lean);
+  const fz = (y) => y * t;
+  const pts = {
+    handL: [h[0] + 0.06, h[1] + 0.55, h[2] - 0.05], handR: [h[0] - 0.06, h[1] + 0.45, h[2] - 0.05],
+    footL: [h[0] + 0.18, h[1] - 0.8, fz(h[1] - 0.8)], footR: [h[0] - 0.18, h[1] - 0.75, fz(h[1] - 0.75)],
+  };
+  C.pose = climbPose(C.cl, C.frame, h, [0, 1, 0], pts);
+  m.p = [C.pose.hips[0], C.pose.hips[1] - 0.97, C.pose.hips[2]];
+  m.yaw = C.pose.yaw;
+}
+
+/**
+ * On the top rope after a fall: down the slack and the stretch to where it holds him (the catch:
+ * its force on the event), hanging there a moment, his forearms easing; then back on the rock
+ * where he hangs if he can (not too pumped, holds in reach), else lowered by his belayer to the
+ * foot of the face. 'falling', 'caught', 'hanging', 'climbing' (back on), 'lowering', 'up'.
+ */
+function stepRope(m, dt) {
+  const C = m.onRock;
+  const F = C.fall;
+  const R = F.rope;
+  const W = C.frame;
+  const cl = C.cl;
+  if (!F.caught) {
+    F.v[1] -= 9.81 * dt;
+    const d = mul(F.v, dt);
+    m.p = add(m.p, d);
+    if (C.pose) {
+      const mv = (q) => q && add(q, d);
+      C.pose.hips = mv(C.pose.hips);
+      C.pose.hands = { L: mv(C.pose.hands.L), R: mv(C.pose.hands.R) };
+      C.pose.feet = { L: mv(C.pose.feet.L), R: mv(C.pose.feet.R) };
+    }
+    if (m.p[1] + 0.97 > W.toWorld(R.hang)[1]) return 'falling';
+    F.caught = { t: 0 };
+    // (from where the rope came tight, swung in under the anchor: eased, below)
+    const here = W.toLocal([m.p[0], m.p[1] + 0.97, m.p[2]]);
+    F.at = [here[0], R.hang[1], Math.max(here[2], R.hang[2])];
+    m.ropeCatch = { drop: R.drop, force: R.force };
+    hangPose(m, F.at);
+    return 'caught';
+  }
+  F.caught.t += dt;
+  // (his arms rest while he hangs)
+  for (const h of ['handL', 'handR']) cl.pump[h] = Math.max(0, cl.pump[h] - 0.12 * dt);
+  if (F.lowering) {
+    F.at[1] -= ROPE.lower * dt;
+    F.at[2] = Math.max(F.at[2], F.at[1] * Math.tan(C.rec.spec.lean) + ROPE.off);
+    if (F.at[1] - 0.97 <= 0) {
+      m.onRock = null;
+      m.anim = 'idle';
+      m.p = W.toWorld([F.at[0], 0, Math.max(0.6, F.at[2] + 0.3)]);
+      return 'up';
+    }
+    hangPose(m, F.at);
+    return 'lowering';
+  }
+  if (F.caught.t < ROPE.hang) {
+    // (the swing in under the anchor, damped out)
+    const k = Math.min(1, dt * 2.5);
+    for (let i = 0; i < 3; i += 2) F.at[i] += (R.hang[i] - F.at[i]) * k;
+    hangPose(m, F.at);
+    return 'hanging';
+  }
+  // back on where he hangs, or lowered
+  const fresh = Math.max(cl.pump.handL, cl.pump.handR) < ROPE.backOn;
+  if (fresh) {
+    const st = startHolds(cl.H, [F.at[0], F.at[1] - 0.97, 0], C.allow);
+    if (st.handL && st.handR && st.footL && st.footR) {
+      const c2 = newClimber(cl.H, st, { level: C.level });
+      if (c2.body.ok) {
+        c2.pump = { ...cl.pump };
+        C.cl = c2;
+        C.fall = null;
+        C.from = null;
+        C.swing = null;
+        C.moveT = 1.2;
+        m.climbFall = null;
+        poseOf(m, 0);
+        return 'climbing';
+      }
+    }
+  }
+  F.lowering = true;
+  return 'lowering';
 }
 
 /** Falling (ballistic: m.p and his drawn pose with it), landing, lying limp; then up. */

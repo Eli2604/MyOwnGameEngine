@@ -78,3 +78,39 @@ test('a man who cannot climb (not learnt it, or an arm hit) is not routed up it'
   assert.equal(canClimb(b), false);
   assert.ok(!send(b).some((q) => q.climb));
 });
+
+test('the top rope: a fall caught (the slack and the stretch, a force a harness takes), hung on it, back on the rock', async () => {
+  const { ropeCatch, anchorOf, ROPE } = await import('../src/ai/topRope.js');
+  // (the catch itself: 6 m cliff, off at 3 m)
+  const S = { h: 6, lean: 0 };
+  const R = ropeCatch(anchorOf(S, 0), [0.3, 3, 0.3], { height: 6 });
+  assert.ok(R.drop > ROPE.slack && R.drop < 2, `down ${R.drop.toFixed(2)} m`);
+  assert.ok(R.force > 785 * 1.5 && R.force < 4000, `${(R.force / 1000).toFixed(1)} kN: well under what a rope or a harness takes`);
+  assert.ok(Math.abs(R.hang[0]) < 1e-9 && R.hang[2] > 0.2, 'plumb under the anchor, off the face');
+  // a climber in a scene on a roped rock: pushed off at 3 m, caught, hangs, gets back on and tops out
+  const sim = createSimulation({ world: { size: [16, 9, 22], h: 0.2, ground: 'grass' }, objects: [
+    { type: 'climbRock', params: { kind: 'cliff', width: 8, height: 6, depth: 4, grade: 'easy', seed: 4, topRope: 'top rope' }, x: 8, z: 10 },
+    { type: 'climber', params: { level: 'regular', lane: 2 }, x: 8, z: 11.5 }], noFire: true });
+  const w = sim.world;
+  let off = null, low = Infinity, seen = new Set();
+  for (let k = 0; k < 700; k++) {
+    sim.step(sim.dt);
+    const m = w.enemies[0], C = m.onRock;
+    if (C && !off && C.cl.com[1] > 3) {
+      C.cl.falling = true;
+      off = m.p[1];
+    }
+    if (off != null) {
+      low = Math.min(low, m.p[1]);
+      seen.add(C?.fall?.caught ? 'hanging' : C?.fall ? 'falling' : C ? 'climbing' : m.climber.state);
+      assert.ok(!m.limp, 'never limp: the rope has him');
+    }
+    if (off != null && m.climber.state === 'top') break;
+  }
+  const m = w.enemies[0];
+  assert.ok(off != null, 'he came off');
+  assert.ok(seen.has('hanging') && m.ropeCatch, 'caught on the rope');
+  assert.ok(off - low > 0.3 && off - low < 2.5 && low > 0.3, `a short fall (${(off - low).toFixed(2)} m), not to the ground`);
+  assert.equal(m.climber.state, 'top', 'back on and up it');
+  assert.equal(m.health ?? 100, 100, 'unhurt');
+});

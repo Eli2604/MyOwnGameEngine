@@ -6,6 +6,7 @@ import { climbPose } from '../ai/climbAI.js';
 import { climbIK } from '../render/enemies.js';
 import { PhysicsWorld as RigidWorld, VoxelGridCollider } from '../physics/index.js';
 import { FigureRagdoll } from '../operator/ragdoll.js';
+import { ROPE, ropeCatch, anchorOf } from '../ai/topRope.js';
 
 /**
  * Climbing a rock face yourself (docs/plans/PLAN1.md 5), seen from behind over your shoulder (you drawn: the
@@ -139,6 +140,7 @@ export class RockClimb {
   update(dt, keys) {
     if (this.done) return;
     if (this.falling) return this.stepFall(dt);
+    if (this.roped) return this.stepRope(dt);
     const cl = this.cl;
     // the move under way
     if (this.anim) {
@@ -257,6 +259,8 @@ export class RockClimb {
     D.limbs = pts;
     const W = this.frame;
     const comW = W.toWorld(D.com);
+    // (tied in to a top rope: drawn from your harness to the anchor over you, render/climbRock.js)
+    if (this.rec.spec.topRope) this.rec.playerRope = { hips: comW, anchor: anchorOf(this.rec.spec, this.ropeX ??= cl.com[0]) };
     // the camera: behind you over your shoulder, further out under an overhang
     const out = W.dirToWorld(cl.F.N);
     const up = [0, 1, 0];
@@ -315,6 +319,18 @@ export class RockClimb {
    */
   fall() {
     const W = this.frame;
+    // tied in to a top rope: it catches you (ai/topRope.js)
+    const S = this.rec.spec;
+    if (S.topRope) {
+      const cl = this.cl;
+      const R = ropeCatch(anchorOf(S, this.ropeX ?? cl.com[0]), cl.com, { height: S.h, faceAt: (y) => y * Math.tan(S.lean) });
+      if (R.hang[1] - 0.97 > 0.05) {
+        this.roped = { t: 0, R, at: cl.com.slice(), v: 0, caught: false };
+        this.anim = null;
+        this.shake = null;
+        return;
+      }
+    }
     const F = fallStart(this.cl, W, this.drawn?.swing);
     const w = this.sim?.world;
     if (!this.fig || F.h < 1 || !w?.mat) {
@@ -335,6 +351,66 @@ export class RockClimb {
     }
     this.falling = { t: 0, F, top: F.from[1] };
     this.walk.say(`Off! (${F.h.toFixed(1)} m up)`, 2);
+  }
+
+  /**
+   * On the top rope: down its slack and stretch, caught (its force said), swung in under the
+   * anchor; after a moment back on the rock where you hang, or, too pumped, lowered to the ground.
+   */
+  stepRope(dt) {
+    const T = this.roped, R = T.R, cl = this.cl;
+    if (!T.caught) {
+      T.v += 9.81 * dt;
+      T.at[1] -= T.v * dt;
+      if (T.at[1] <= R.hang[1]) {
+        T.at[1] = R.hang[1];
+        T.caught = true;
+        this.walk.say(`The rope caught you: ${R.drop.toFixed(1)} m down, ${(R.force / 1000).toFixed(1)} kN on your harness`, 3);
+      }
+    } else if (T.lowering) {
+      T.at[1] -= ROPE.lower * dt;
+      if (T.at[1] - 0.97 <= 0) return this.end('Lowered to the ground', this.frame.toWorld([T.at[0], 0, 0.6]));
+    } else {
+      T.t += dt;
+      const k = Math.min(1, dt * 2.5);
+      for (let i = 0; i < 3; i += 2) T.at[i] += (R.hang[i] - T.at[i]) * k;
+      for (const h of ['handL', 'handR']) cl.pump[h] = Math.max(0, cl.pump[h] - 0.12 * dt);
+      if (T.t > ROPE.hang) {
+        const st = Math.max(cl.pump.handL, cl.pump.handR) < ROPE.backOn ? startHolds(this.rec.holds, [T.at[0], T.at[1] - 0.97, 0], this.allow) : {};
+        const c2 = st.handL && st.handR && st.footL && st.footR ? newClimber(this.rec.holds, st, { level: cl.level }) : null;
+        if (c2?.body.ok) {
+          c2.pump = { ...cl.pump };
+          this.cl = c2;
+          this.roped = null;
+          this.drawn = { com: T.at.slice(), up: [0, 1, 0], limbs: this.limbPoints() };
+          this.walk.say('Back on the rock', 1.5);
+          return;
+        }
+        T.lowering = true;
+        this.walk.say('Too pumped: your belayer lowers you', 2);
+      }
+    }
+    // drawn hanging: your hands on the rope over you, your feet on the face
+    const h = T.at, t = Math.tan(this.rec.spec.lean);
+    const pts = {
+      handL: [h[0] + 0.06, h[1] + 0.55, h[2] - 0.05], handR: [h[0] - 0.06, h[1] + 0.45, h[2] - 0.05],
+      footL: [h[0] + 0.18, h[1] - 0.8, (h[1] - 0.8) * t], footR: [h[0] - 0.18, h[1] - 0.75, (h[1] - 0.75) * t],
+    };
+    const W = this.frame;
+    const comW = W.toWorld(h);
+    this.rec.playerRope = { hips: comW, anchor: anchorOf(this.rec.spec, R.hang[0]) };
+    const out = W.dirToWorld(cl.F.N);
+    const cam = this.view.camera;
+    cam.position.set(comW[0] + out[0] * (this.dist + 1), comW[1] + 0.8, comW[2] + out[2] * (this.dist + 1));
+    cam.lookAt(comW[0], comW[1] + 0.3, comW[2]);
+    cam.updateMatrixWorld();
+    if (this.fig) {
+      const P = climbPose(cl, W, h, [0, 1, 0], pts);
+      this.fig.group.rotation.set(0, P.yaw, 0);
+      this.fig.group.position.set(comW[0], comW[1] - 0.97, comW[2]);
+      this.fig.setIKPose(climbIK(P));
+      this.fig.update(dt);
+    }
   }
 
   /** Falling and tumbling limp; then up where you lie. */
@@ -370,6 +446,7 @@ export class RockClimb {
     if (this.done) return;
     this.done = true;
     this.fig?.ragdoll?.dispose?.();
+    this.rec.playerRope = null;
     if (this.fig) this.fig.ragdoll = null;
     this.hud?.remove();
     if (this.fig) this.view.scene.remove(this.fig.group);

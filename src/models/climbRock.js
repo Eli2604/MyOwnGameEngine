@@ -37,6 +37,7 @@ export default {
     depth: { value: null, min: 0.8, max: 20, step: 0.5, label: 'Depth (m: how far back its top goes; empty: from its height)' },
     spacing: { value: 0.38, min: 0.2, max: 0.8, step: 0.02, label: 'Spacing of the holds (m)' },
     seed: { value: 1, min: 1, max: 999, step: 1, label: 'Variation' },
+    topRope: { value: 'none', options: ['none', 'top rope'], label: 'A top rope over each lane (a climber is tied in: a fall is caught, ai/topRope.js)' },
   },
   build(p) {
     const spec = rockSpec(p);
@@ -97,7 +98,7 @@ export function rockSpec(p = {}) {
         features.push({ type, u: +u.toFixed(3), v: +(v + (R() - 0.5) * sp * 0.4).toFixed(3), size: 0.8 + 0.4 * R() });
       }
     }
-  return { kind, lean: (leanDeg * Math.PI) / 180, w, h, depth: p.depth ?? Math.max(0.8, h * 0.25 + Math.abs(Math.tan((leanDeg * Math.PI) / 180)) * h * 0.5), grade, seed: p.seed ?? 1, rough: p.rough ?? 0.003, features };
+  return { kind, lean: (leanDeg * Math.PI) / 180, w, h, depth: p.depth ?? Math.max(0.8, h * 0.25 + Math.abs(Math.tan((leanDeg * Math.PI) / 180)) * h * 0.5), grade, seed: p.seed ?? 1, rough: p.rough ?? 0.003, features, topRope: p.topRope === 'top rope' || p.topRope === true };
 }
 
 /** The bounds of the rock (local), for the voxelizer. */
