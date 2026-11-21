@@ -221,6 +221,9 @@ function villagePlace() {
       beasts(P, 75, 51.5, { species: 'mouse', count: 2, range: 1.8, seed: 2 }, true),
       beasts(P, 93, 64, { species: 'mouse', coat: 'houseMouse', count: 2, range: 1.8, seed: 3 }, true),
       beasts(P, 85, 53.2, { species: 'mouse', coat: 'woodMouse', count: 2, range: 2.5, seed: 4 }),
+      // horses at the west end of the square by the fence, saddled (E by one to ride it: walk/horseRide.js)
+      beasts(P, 74.2, 57.6, { species: 'horse', coat: 'bay', tack: true, range: 1.5, seed: 3 }),
+      beasts(P, 73.6, 60.6, { species: 'horse', coat: 'dappleGrey', tack: true, range: 1.5, seed: 5 }),
       // in the bay by the landing stage (sparser, as in a harbour): a school or two, crabs, jellyfish
       // (and a pod of dolphins coming into the bay, out past it: sim/cetaceans.js)
       at(P, 86, 63, { type: 'seaLife', params: { width: 32, depth: 30, kind: 'harbour', dolphins: 1, podSize: 5, roam: 40, seed: 6 }, y: 0 }),
@@ -339,6 +342,10 @@ function siegePlace() {
       // crows on the trampled field (the catapult's shots scatter them), rabbits on the slope, adders on warm stones
       beasts(P, 104, 26, { species: 'crow', count: 8, range: 12, seed: 6 }),
       beasts(P, 90, 27, { species: 'rabbit', count: 4, range: 7, seed: 2 }),
+      // the village's stock on the field: cattle west of the catapult, a flock of sheep east of it (used
+      // to its loosing: past 8 m they only look up, sim/herds.js)
+      beasts(P, 88, 14, { species: 'cattle', count: 4, range: 6, seed: 3 }),
+      beasts(P, 106, 25, { species: 'sheep', count: 9, range: 6, seed: 4 }),
       ...sunStone(P, 106.5, 38.5, 'adder', 0.9, 1),
       ...sunStone(P, 87.5, 15, 'adder', 0.8, 2),
     ],
@@ -502,6 +509,13 @@ function greatForestPlace() {
       beasts(P, 122, 147, { species: 'gull', count: 4, range: 14, seed: 11 }),
       beasts(P, 164, 104, { species: 'buzzard', range: 30, seed: 12 }),
       beasts(P, 138, 101, { species: 'buzzard', range: 30, seed: 13 }),
+      // red deer in the broadleaf woods and up on the alpine meadow (a stag with each), a sounder of
+      // wild boar rooting under the trees by the river, foxes hunting the clearings' mice and rabbits
+      beasts(P, 128, 118, { species: 'deer', count: 7, range: 22, seed: 14 }),
+      beasts(P, 152, 106, { species: 'deer', count: 4, range: 14, seed: 15 }),
+      beasts(P, 110, 132, { species: 'boar', count: 5, range: 14, seed: 16 }),
+      beasts(P, 108, 122, { species: 'fox', range: 14, seed: 17 }),
+      beasts(P, 122, 134, { species: 'fox', range: 12, seed: 18 }),
       // in the river and its mouth (models/seaLife.js): fish, crabs, a ray; a blacktip shark come up
       // into the mouth where it is deep enough for it
       at(P, 132, 149, { type: 'seaLife', params: { width: 96, depth: 18, kind: 'river', sharks: 1, seed: 8 }, y: 0 }),

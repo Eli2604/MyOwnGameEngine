@@ -73,6 +73,24 @@ function alarm(H, from, a, now, calm) {
   H.alarm = { from: from.slice(), at: a.p.slice(), t: now, until: now + calm };
 }
 
+/**
+ * Has the herd grown used to this noise: the same loud noise again and again from the same place
+ * (a catapult loosing, a quarry, a range), heard more than twice in five minutes, and not close
+ * (8 m)? Then it only looks up.
+ */
+function usedTo(H, boom, now) {
+  const L = (H.booms ??= []);
+  let e = L.find((b) => Math.hypot(b.p[0] - boom.p[0], b.p[2] - boom.p[2]) < 6);
+  if (!e) L.push((e = { p: boom.p.slice(), n: 0, last: -99, first: now }));
+  if (now - e.last > 1) {
+    if (now - e.last > 300) e.n = 0;
+    e.n++;
+  }
+  e.last = now;
+  if (L.length > 8) L.shift();
+  return e.n > 2 && boom.d > 8;
+}
+
 /** Towards goal, stepping aside round what is in the way (no path searched: bounded, a herd in flight). */
 function beastMove(sim, a, goal, speed, dt, S) {
   const f = a.fear;
@@ -100,10 +118,10 @@ export function herdThink(sim, a, S, dt) {
   const fresh = !a.seen || now - a.seen.t > 4; // (a man not noticed till now)
   const t = senseNow(sim, a);
   const boom = loudNoise(sim, a);
-  if (boom) {
+  if (boom && !usedTo(H, boom, now)) {
     scare(a, boom.p, now, S.calm * 1.5);
     alarm(H, boom.p, a, now, S.calm * 1.5);
-  }
+  } else if (boom) H.alert = { p: boom.p.slice(), until: now + 3 };
   const env = envNow(sim, a, S);
   if (env) {
     scare(a, env.p, now, env.calm);

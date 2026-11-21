@@ -2,7 +2,8 @@
 
 Walking through a scene as a firefighter (through undergrowth, grass, water and mud, and up an
 overhanging rock face), the guards that hunt you and hyper-focus against them, the dragon and the
-phoenix, and the animals: working dogs; cats, squirrels and rabbits; mice, snakes and birds;
+phoenix, and the animals: working dogs; cats, squirrels and rabbits; mice, snakes and birds; deer,
+boar, foxes, horses (ridden), cattle and sheep;
 predators and what scares them off; animals fleeing fire, smoke and noise; dolphins and whales.
 The rest of the life in the sea (fish, sharks, octopuses, plants) is in [Weather, sky and water](weather-sky-water.md#sea-life).
 
@@ -418,6 +419,72 @@ flock of pigeons, crows, a buzzard), and the *Fantasy world* (`?scenario=fantasy
 them: cats, pigeons, crows and gulls in the village, mice in its houses and the smithy, crows and
 pigeons at the castle, squirrels and rabbits in the forests, a tiger and grass snakes in the great
 forest's rainforest by the river, adders on warm stones, buzzards soaring over the mountains.
+
+### Deer, wild boar, a fox, horses, cattle and sheep
+
+The hoofed animals and the fox (models/animal.js kinds `ungulate` and `fox`; PLAN3 Z): red deer
+(the first of a herd a stag with antlers, *Males*), wild boar (a tusker), the red fox, horses (bay,
+chestnut, dapple grey, black; *Saddled*), cattle (Holstein, Hereford, a brown cow), sheep (white or
+black-faced; a ram with curled horns).
+
+- **Their bodies** (render/beasts.js) are skin over a skeleton, not parts: the torso and neck one
+  surface lofted through cross-sections (each its width, its depth over and under its line, its
+  squareness) from the buttock along the back to the withers and up the crest; the head another at
+  its angle (poll, jowls, face, muzzle); each leg a tube down through its stations (forearm and
+  gaskin muscle, the knee, the hock's point, the slim cannon, the fetlock, the pastern) into a
+  hoof (whole or cloven) or a fox's paw; cupped ears; the tail. Each vertex is weighted to its
+  bones, to two near a joint and the top of a leg to the body, so it bends like skin. The coat's
+  colours are laid on by where on the body (a deer's pale rump patch and belly and darker neck, a
+  horse's black points, mane and tail, a blaze and socks, a Hereford's white face, a fox's white
+  bib, black stockings and white brush tip, a sheep's face), with a Holstein's patches and a dapple
+  grey's dapples in the shader; fur in shells (sleek on a horse, bristly with a dorsal crest on a
+  boar, curly clumps of lumpy wool on a sheep, long streaks in a mane and a tail). The plain parts
+  are one more draw: hooves, eyes, noses (a horse's nostrils, a cow's wet nose, a boar's disc), a
+  stag's antlers (beam and tines), horns, a ram's spiral, tusks, a horse's saddle cloth, saddle,
+  girth, stirrups, bridle, bit and reins. Each species' geometry is built once per coat and sex and
+  shared (each animal its own skeleton): two draws a creature, fewer shells and no shadow far off,
+  none past 240 m (a fox 110 m).
+- **Their gaits** (gaitOf): walk (four beats), trot (diagonal pairs), canter (three beats,
+  rocking), gallop (rotary; the spine flexing on a deer, a fox, a boar; a moment of suspension),
+  the fore knee and the hind hock folding as each leg swings. **Their acts**: grazing (head down,
+  chewing, a step at a time), rooting (a boar), looking up, alert (head high, ears forward; a hind
+  stamps, a deer's tail goes up, a horse snorts), lying with the legs folded under (cattle chewing
+  the cud), a horse dozing on three legs, a stag's bellow, a boar's charge (head low) and its
+  tusks, a horse rearing; a fox stalking low, its mousing jump, sitting, curled up asleep, eating.
+- **Herds** (sim/herds.js): the animals of one object, of its species, graze together, each a step
+  at a time, mostly towards a point in their range that the herd drifts to, back to the others when
+  it strays (herdR), a body's length apart. One frightened alarms the rest, who take flight a beat
+  later the farther off they are; they flee together (away from the fright, along the herd's
+  heading, kept together), at a gallop while it is close, then a canter, a trot, and at fleeTo stop
+  and look back. Deer flee far and early; sheep bunch; cattle and horses only move off when you are
+  close. They step round what is in the way and veer when stuck (no paths searched: the cost of a
+  herd in flight stays bounded, ~14 µs an animal a step). Their fear: people (sight, smell with the
+  wind, hearing), a shot or a blast, fire and smoke, a wound. A herd grows used to a noise that
+  comes again and again from one place (the siege field's catapult): after the third, past 8 m, it
+  only looks up.
+- **A boar charges** when cornered (its ways off blocked, or stuck in its flight with you close),
+  when come on suddenly at close quarters, or when wounded with a man near: at a gallop, head low;
+  its tusks hit you (w.playerHits, 'gore') or hurt a man and knock him off his feet a moment; then
+  it runs on. Soldiers who see it coming shoot (sim/animals.js defendAgainst).
+- **The fox** is shy: it slips off to cover from people. It hunts mice and rabbits: patrols its
+  range at a trot, stops, listens with its head cocked; on a mouse it stalks low to ~2.5 m and
+  makes its mousing jump, up and down onto it from above (the mouse may hear it and dart into its
+  nest); a rabbit it stalks to ~8 m and rushes (the rabbit bolts zigzagging for cover). Caught, the
+  prey is killed and eaten (`animalCaught`); fed, the fox rests. Mice and rabbits keep away from a
+  fox about (one stalking them they notice only close, by chance).
+- **Riding a horse** (ai/riding.js, walk/horseRide.js): E by a saddled horse and you are up: W/S a
+  gait up or down (halt, walk, trot, canter, gallop), A/D the reins (tighter the slower, on the
+  spot at a halt), V your eyes or from behind, E get down on its near side. It follows the ground,
+  refuses what it cannot step up; a shot, a blast or a fire close spooks it: it rears and bolts a
+  moment, and one who has not learnt to ride (Skills › Vehicles › Riding a horse) may be thrown.
+  A man rides only if he has learnt to (mayRideHorse). Limitations: you are not drawn in the
+  saddle (the view from behind shows the horse alone), and agents do not yet ride.
+
+The *Pasture* scene (`?scenario=pasture&walk=1`) has them all, and a saddled horse by the gate;
+the *Wildlife* scene a fox. In the Fantasy world: two saddled horses at the village square's west
+end, cattle and a flock of sheep on the siege field (the village's field), red deer in the great
+forest's broadleaf woods and on its alpine meadow, a sounder of boar by the river, foxes in its
+clearings.
 
 ### Predators, and what scares them off
 

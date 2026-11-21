@@ -237,3 +237,52 @@ test('the cost of a step is bounded: 56 animals, a herd in flight, in a few mill
   assert.ok(per < 6, `${per.toFixed(2)} ms a step`);
   for (const a of w.animals) assert.ok(finite(a));
 });
+
+test('a saddled horse is ridden: mounted, through its gaits, turned, got down from; it leaves its herd life', async () => {
+  const { canMount, mountHorse, dismountHorse, rideHorse } = await import('../src/ai/riding.js');
+  const sim = meadow([{ type: 'animal', params: { species: 'horse', tack: true, range: 2, seed: 1 }, x: 40, z: 40 }]);
+  const w = sim.world;
+  const h = w.animals[0];
+  run(sim, 0.5);
+  const me = { player: true, p: [h.p[0] + 1.5, h.p[1], h.p[2]] };
+  assert.ok(canMount(h, me), 'within reach, saddled');
+  assert.ok(!canMount({ ...h, tack: false }, me), 'not without its saddle');
+  assert.ok(mountHorse(h, me) && h.rider === me);
+  h.yaw = Math.PI / 2; // (east)
+  const x0 = h.p[0];
+  let top = 0;
+  for (let t = 0; t < 6; t += DT) {
+    w.time += DT;
+    stepAnimals(sim, DT); // (its own day left off: the rider has it)
+    rideHorse(sim, h, { gear: 4, turn: 0 }, DT);
+    top = Math.max(top, h.speed);
+  }
+  assert.ok(top > gaitsOf('horse').canter, `a gallop (${top.toFixed(1)} m/s)`);
+  assert.equal(gaitOf('horse', h.speed), 'gallop');
+  assert.ok(h.p[0] - x0 > 30, `carried you east (${(h.p[0] - x0).toFixed(1)} m)`);
+  const yaw0 = h.yaw;
+  for (let t = 0; t < 2; t += DT) rideHorse(sim, h, { gear: 1, turn: 1 }, DT);
+  assert.ok(Math.abs(h.yaw - yaw0) > 0.5, 'the reins turn it');
+  for (let t = 0; t < 4; t += DT) rideHorse(sim, h, { gear: 0, turn: 0 }, DT);
+  assert.ok(h.speed < 0.1, 'halted');
+  const at = dismountHorse(h);
+  assert.ok(!h.rider && at.every(Number.isFinite));
+  assert.ok(finite(h));
+});
+
+test('a horse spooks at a shot under its rider: it bolts; one who cannot ride may be thrown', async () => {
+  const { mountHorse, rideHorse } = await import('../src/ai/riding.js');
+  let thrown = 0;
+  for (let k = 0; k < 8; k++) {
+    const sim = meadow([{ type: 'animal', params: { species: 'horse', tack: true, range: 2, seed: 1 }, x: 40, z: 40 }]);
+    const h = sim.world.animals[0];
+    run(sim, 0.2);
+    // (a man with a tree of skills, riding not among them)
+    mountHorse(h, { p: h.p.slice(), skills: ['bicycle'] });
+    const r = rideHorse(sim, h, { gear: 1 }, DT, { from: [h.p[0] - 5, h.p[1], h.p[2]] });
+    if (r.thrown) thrown++;
+    for (let t = 0; t < 2; t += DT) (sim.world.time += DT), rideHorse(sim, h, { gear: 1 }, DT);
+    assert.ok(h.speed > gaitsOf('horse').trot, 'bolting');
+  }
+  assert.ok(thrown > 0 && thrown < 8, `thrown ${thrown} of 8 times`);
+});

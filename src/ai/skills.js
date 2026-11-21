@@ -150,6 +150,7 @@ export const DISCIPLINES = {
     nodes: {
       bicycle: { label: 'Cycling', tier: 1, acts: ['rideBicycle', 'bikePedal'] },
       car: { label: 'Driving a car', tier: 1, acts: ['driveCar', 'carDrive'] },
+      horse: { label: 'Riding a horse', tier: 1, acts: ['rideHorse'] },
       motorcycle: { label: 'Riding a motorcycle', tier: 2, acts: ['rideMotorcycle', 'bikeRide', 'bikeMount', 'bikeFootDown'], requires: ['bicycle'] },
       offroad: { label: 'Off road: standing on the pegs', tier: 2, acts: ['offroad', 'bikeStand'], requires: ['motorcycle'] },
       stunt: { label: 'Stunts: the vault onto a moving bike, wheelies, jumps', tier: 3, acts: ['bikeVault', 'wheelie', 'bikeWheelie', 'bikeJump'], requires: ['motorcycle'] },

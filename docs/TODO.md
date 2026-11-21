@@ -14,9 +14,6 @@ From [PLAN2](plans/PLAN2.md) (phases A–I, K and L are built):
 
 From [PLAN3](plans/PLAN3.md):
 
-- **Z — the other animals**: deer, boar, fox, horse, cattle, sheep (cats, squirrels, rabbits, mice,
-  snakes and birds are done). [PLAN3 phase Z](plans/PLAN3.md#phase-z--birds-and-other-animals)
-
 - **AH — the Port city, what is left**: the gantry cranes and straddle carriers stand still (see J
   above); the residents do not ride the buses (src/city/traffic.js runs them round their stops
   empty).

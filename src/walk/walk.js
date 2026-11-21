@@ -28,6 +28,7 @@ import { HeliFlight } from './heliFlight.js';
 import { BoatRow } from './boatRow.js';
 import { CarDrive } from './carDrive.js';
 import { BikeRide } from './bikeRide.js';
+import { HorseRide } from './horseRide.js';
 import { RockClimb } from './rockClimb.js';
 import { knows } from '../ai/skills.js';
 import { pressureAt, suctionAt } from '../sim/vacuum.js';
@@ -472,6 +473,9 @@ export class Walkthrough {
     // a helicopter on the ground: into the pilot's seat (walk/heliFlight.js)
     const heli = this.heliNear(w);
     if (heli) return this.boardHeli(heli);
+    // a saddled horse: up into the saddle (walk/horseRide.js)
+    const horse = HorseRide.near(w, [this.pos.x, this.pos.y, this.pos.z]);
+    if (horse) return this.mountHorse(horse);
     // a car: by its front door, into the driver's seat (walk/carDrive.js)
     const car = CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z]);
     if (car) return this.boardCar(car);
@@ -658,6 +662,24 @@ export class Walkthrough {
     this.spraying = false;
     this.arm = null;
     this.flight = c;
+    if (this.gun) this.gun.visible = false;
+    this.aiming = false;
+    this.aimK = 0;
+    this.el.mask.hidden = true;
+    this.lamp.intensity = 0;
+  }
+
+  /** Up into a horse's saddle (see horseRide.js). */
+  mountHorse(a) {
+    const sim = this.hooks.getSim();
+    this.spraying = false;
+    this.arm = null;
+    this.flight = new HorseRide(this, sim, a);
+    if (this.flight.seat < 0) {
+      this.flight.dispose();
+      this.flight = null;
+      return this.say('You cannot get up on it', 2);
+    }
     if (this.gun) this.gun.visible = false;
     this.aiming = false;
     this.aimK = 0;
