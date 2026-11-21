@@ -1173,6 +1173,31 @@ day with better weather. And then the game starts."*
   beats has been) and adjust the shots; no sound or voices of its own; the passengers walk straight lines; the cuts hide the
   warping off the quay and the closing of the range; Wreck Point stands apart from the isle.
 
+## Phase BO — the forests' creatures: a giant spider, monkeys, songbirds
+
+**Status: Done.** "In the fantasy scene a giant spider lives in the forest, and live in the
+forests monkeys and birds as well." sim/giantSpider.js (the spider: a body framed on what it
+stands on — the ground, a trunk, its web, its dragline, the air — eight legs stepping by inverse
+kinematics in an alternating gait; its lair web between two trunks with its prey wrapped in it;
+lurk → rush / stalk / ambush → drop or pounce → bite (venom) → wrap → drag to its web; flees fire,
+torches and shots past its nerve; shot dead it falls and curls up; it takes you, soldiers, animals
+and monkeys), render/giantSpider.js (a hairy shelled body, rigid instanced leg segments with
+spines and bands, glossy eyes, chelicerae and fangs, the web as silk ribbons lit as fibres with
+dew and a stabilimentum, cocoons, its dragline; LOD), sim/monkeys.js (troops through a canopy
+graph of the trees: climb, walk, leap, swing; sit, eat, groom, call; down to the ground; alarm up
+the trees; a curious young one), render/monkeys.js (a troop as one skinned mesh with fur shells),
+songbirds (models/animal.js `songbird`: robin, great tit, chaffinch; their song in
+sim/forestLife.js), audio/forestSounds.js. Placed in the fog valley's forest (the spider, macaques,
+songbirds) and the great forest (capuchins, langurs, songbirds); `?scenario=spiderForest`.
+test/forestCreatures.test.js. Described in
+[Creatures: the forests' creatures](../engine/walk-through-and-creatures.md#the-forests-creatures-the-giant-spider-monkeys-songbirds).
+
+- What's left ([docs/TODO.md](../TODO.md#known-shortfalls)): the monkeys steal nothing (you carry
+  no small items to take); the spider walks straight over the ground (no path round rocks or
+  walls), its legs do not feel branches (only the ground, the trunk it is on and its web), and it
+  does not leap from tree to tree; the web's threads do not catch arrows or burn; a cocoon is not
+  cut open; the bird and monkey sounds are synthesised, simple.
+
 ## Order
 
 M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro.)

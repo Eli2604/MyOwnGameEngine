@@ -996,7 +996,9 @@ export class Walkthrough {
     }
     if (this.el.jaws) this.el.jaws.style.opacity = String(Math.min(1, 0.35 + (h.t / 2.8) * 0.65));
     if (Math.random() < dt * 3) this.sound.crack?.();
-    if (this.el.hud) this.el.hud.innerHTML = h.carry ? `<div class="warn">THE DRAGON HAS YOU</div><div class="msg">It carries you off through the air…</div>` : `<div class="warn">THE DRAGON HAS YOU</div><div class="msg">Its teeth close round you, row behind row…</div>`;
+    // (what holds you says so: the giant spider's silk, sim/giantSpider.js; else the dragon's jaws)
+    if (this.el.hud && h.title) this.el.hud.innerHTML = `<div class="warn">${h.title}</div><div class="msg">${h.msg ?? ''}</div>`;
+    else if (this.el.hud) this.el.hud.innerHTML = h.carry ? `<div class="warn">THE DRAGON HAS YOU</div><div class="msg">It carries you off through the air…</div>` : `<div class="warn">THE DRAGON HAS YOU</div><div class="msg">Its teeth close round you, row behind row…</div>`;
   }
 
   /** Swallowed. */

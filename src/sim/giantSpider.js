@@ -163,7 +163,8 @@ export function makeLair(w, x, z, seed = 1, groundY = null) {
     }
   if (!best) return null;
   let { A, B } = best;
-  const g = groundY ?? Math.min(A.base, B.base);
+  const g = Math.min(A.base, B.base); // (the trunks' feet: where it stands may be read off a crown)
+  void groundY;
   const top = Math.min(A.top, B.top);
   const y1 = Math.min(g + 4.3, top - 0.4);
   const y0 = g + 0.3;
@@ -246,7 +247,7 @@ export function spawnSpider(world, o = {}) {
     lair: null,
     vibration: null,
     calmAt: -1e9,
-    fedAt: -1e9,
+    fedAt: 12 - SPIDER.digest, // (it has eaten: a few quiet seconds in its web at the start)
     stepT: 0,
     tapT: 0,
     chitterT: 0,
@@ -563,6 +564,8 @@ function senseNow(sim, S) {
   let best = null;
   const eye = add(S.p, S.f, 0.2 * S.k);
   for (const T of preyList(sim)) {
+    // (a monkey up in the crowns is out of its reach: only one low down, or on the ground)
+    if (T.kind === 'monkey' && T.ref.p[1] - S.groundY > 1.8) continue;
     const p = preyP(T);
     const d = Math.hypot(p[0] - S.p[0], p[1] - S.p[1], p[2] - S.p[2]);
     let how = null;
@@ -1017,7 +1020,7 @@ function hunt(sim, S, dt) {
     return setState(sim, S, 'home');
   }
   // from above: on a trunk or its web, prey coming under it: drop onto it
-  if ((S.mode === 'trunk' || S.mode === 'web') && d < 1.6 && S.p[1] - P[1] > 1.2) return startDrop(sim, S);
+  if ((S.mode === 'trunk' || S.mode === 'web') && d < 1.6 && S.p[1] - P[1] > 1.6) return startDrop(sim, S);
   // up the trunk nearest its way, if it is near enough to get there first; else low over the ground
   if (S.state === 'stalk' && S.mode === 'web' && d > 2.5) {
     const amb = ambushTree(w, S, P);
@@ -1079,7 +1082,7 @@ function ambush(sim, S, dt) {
     placeBody(null, S);
   }
   const d = hd(P, S.p);
-  if ((S.mode === 'trunk' || S.mode === 'web') && d < 1.9 && S.p[1] - P[1] > 1) return startDrop(sim, S);
+  if ((S.mode === 'trunk' || S.mode === 'web') && d < 1.9 && S.p[1] - P[1] > 1.6) return startDrop(sim, S);
   if (d > 14 || now - S.stateT > 40) {
     S.target = null;
     return setState(sim, S, 'home');
@@ -1361,10 +1364,10 @@ export function stepGiantSpiders(sim, dt) {
       if (pr.type !== 'giantSpider' || pr.spider) continue;
       const c = pr.params ?? {};
       const S = spawnSpider(w, { at: pr.p, span: c.span, lair: c.lair === false ? null : [pr.p[0] + (c.lairX ?? 0), pr.p[2] + (c.lairZ ?? 0)], cocoons: c.cocoons, seed: c.seed });
-      S.groundY = pr.p[1];
+      S.groundY = S.lair ? S.lair.ground : (sim.ai?.floorAt?.(pr.p[0], pr.p[2], pr.p[1] + 0.5) ?? pr.p[1]);
       if (c.state === 'ground' || !S.lair) {
         S.mode = 'ground';
-        S.p = [pr.p[0], pr.p[1] + SPIDER.stance * S.k, pr.p[2]];
+        S.p = [pr.p[0], S.groundY + SPIDER.stance * S.k, pr.p[2]];
         S.f = [0, 0, 1];
         S.u = [0, 1, 0];
         S.s = cross(S.u, S.f);

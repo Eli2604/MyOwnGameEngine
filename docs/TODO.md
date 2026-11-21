@@ -87,6 +87,7 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 
 ## Known shortfalls
 
+- The forests' creatures ([PLAN3 phase BO](plans/PLAN3.md#phase-bo--the-forests-creatures-a-giant-spider-monkeys-songbirds)): the monkeys steal nothing (you carry no small items); the giant spider walks straight over the ground (no path round rocks or walls), its feet find only the ground, the trunk it is on and its web (not branches), it does not leap from tree to tree; its web does not catch arrows or burn, a cocoon cannot be cut open; a person caught and hung in the web is devoured with no way out but someone shooting or burning it off you before; the bird and monkey sounds are simple syntheses.
 - The intro movie (?scenario=intro, [PLAN3 phase BM](plans/PLAN3.md#phase-bm--the-intro-movie),
   [editor-and-tools.md](engine/editor-and-tools.md#the-intro-movie-srcintro)): seen in stills headless
   (the dock, the kraken, the wreck, the morning), not yet played through at speed on a GPU (the full

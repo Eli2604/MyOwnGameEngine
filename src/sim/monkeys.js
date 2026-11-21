@@ -248,7 +248,8 @@ function troopLook(sim, T) {
     if ((n.dB ?? 0) >= 105 && hd(n.p, c) < 80) fright = { p: n.p.slice(), kind: 'noise' };
   }
   // the giant spider near
-  for (const S of w.giantSpiders ?? []) if (!S.dead && hd(S.p, c) < MONKEY.spiderAt + 6 && T.members.some((k) => !k.dead && d3(k.p, S.p) < MONKEY.spiderAt)) fright = { p: S.p.slice(), kind: 'spider' };
+  // (the giant spider: hunting, or close; sitting still in its web it is only watched)
+  for (const S of w.giantSpiders ?? []) if (!S.dead && hd(S.p, c) < MONKEY.spiderAt + 6 && T.members.some((k) => !k.dead && d3(k.p, S.p) < (S.state === 'lurk' ? 3.5 : MONKEY.spiderAt))) fright = { p: S.p.slice(), kind: 'spider' };
   // a big cat on the prowl
   for (const a of w.animals ?? []) if (!a.dead && ['tiger', 'leopard', 'lion'].includes(a.species) && hd(a.p, c) < 14) fright = { p: a.p.slice(), kind: 'cat' };
   // fire

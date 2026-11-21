@@ -775,7 +775,7 @@ export const SCENARIOS = {
   },
   spiderForest: {
     name: 'Spider forest: the giant spider in its web, monkeys in the trees, songbirds',
-    description: 'A small stand of pines and oaks on a misty morning (the creatures of the Fantasy world’s forests, close up and quick to build). Between two pines a giant spider’s web (4 m high, its prey wrapped in it): the spider (legs spanning 3.4 m) waits at its hub, head down. Walk into the web and you stick; it feels the web shake and rushes to you. Come near it on the ground and it climbs a trunk over your way and drops onto you on its thread; it bites (its venom slows you), wraps you in silk and drags you to its web. A torch (2) or fire drives it off; shoot it (7) and it falls, its legs curling up. A guard walks his round past the trees (he shoots at it when it comes for him). A troop of macaques moves through the crowns (climbing, leaping from tree to tree, grooming, eating, calling), comes down to the ground now and then and flees up the trees from you, a shot or the spider; a young one comes to look at you if you stand still. Songbirds flit from crown to crown and sing. src/sim/giantSpider.js, src/sim/monkeys.js, src/render/giantSpider.js, src/render/monkeys.js.',
+    description: 'A small stand of pines and oaks on a misty morning (the creatures of the Fantasy world’s forests, close up and quick to build). Between two pines a giant spider’s web (4 m high, its prey wrapped in it): the spider (legs spanning 3.4 m) waits at its hub, head down. Walk into the web and you stick; it feels the web shake and rushes to you. Come near it on the ground and it climbs a trunk over your way and drops onto you on its thread; it bites (its venom slows you), wraps you in silk and drags you to its web. A torch (2) or fire drives it off; shoot it (7) and it falls, its legs curling up. A troop of macaques moves through the crowns (climbing, leaping from tree to tree, grooming, eating, calling), comes down to the ground now and then and flees up the trees from you, a shot or the spider; a young one comes to look at you if you stand still. Songbirds flit from crown to crown and sing. src/sim/giantSpider.js, src/sim/monkeys.js, src/render/giantSpider.js, src/render/monkeys.js.',
     world: { size: [30, 14, 26], h: 0.25, ground: 'grass' },
     weather: w({ ambient: 12, humidity: 0.88, windSpeed: 1, windDir: 60, fog: 0.25, time: 8.5, season: 'autumn', day: 270 }),
     view: { camera: [10.5, 2.6, 5.5], target: [14.7, 2.4, 12.6] },
@@ -787,7 +787,6 @@ export const SCENARIOS = {
       { type: 'monkeys', params: { species: 'macaque', count: 6, range: 12, seed: 2 }, x: 14, z: 17, y: 'auto' },
       { type: 'animal', params: { species: 'songbird', count: 7, range: 9, seed: 4 }, x: 12, z: 18 },
       { type: 'animal', params: { species: 'rabbit', count: 2, range: 5, seed: 6 }, x: 22, z: 20 },
-      { type: 'enemy', params: { count: 1, spread: 0.3, seed: 4, patrol: 'area', patrolWidth: 8, patrolDepth: 6 }, x: 22, z: 8, y: 'auto' },
     ],
   },
   kraken: {
