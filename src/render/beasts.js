@@ -67,46 +67,46 @@ const BODIES = {
     torso: [
       [-0.6, 0.81, 0.07, 0.07, 0.07, 2.2],
       [-0.56, 0.79, 0.16, 0.17, 0.18, 2.3],
-      [-0.45, 0.77, 0.205, 0.21, 0.22, 2.4],
-      [-0.29, 0.75, 0.225, 0.235, 0.24, 2.5],
+      [-0.45, 0.77, 0.225, 0.22, 0.23, 2.4],
+      [-0.29, 0.75, 0.235, 0.24, 0.245, 2.5],
       [-0.11, 0.725, 0.232, 0.225, 0.235, 2.5],
       [0.07, 0.735, 0.232, 0.225, 0.235, 2.5],
-      [0.24, 0.775, 0.212, 0.235, 0.225, 2.4],
-      [0.39, 0.8, 0.175, 0.205, 0.21, 2.3],
-      [0.52, 0.88, 0.14, 0.15, 0.22, 2.2],
-      [0.63, 0.99, 0.115, 0.12, 0.17, 2.2],
-      [0.73, 1.1, 0.095, 0.1, 0.13, 2.2],
-      [0.81, 1.2, 0.08, 0.08, 0.1, 2.2],
-      [0.86, 1.27, 0.07, 0.065, 0.08, 2.2],
+      [0.24, 0.765, 0.215, 0.245, 0.25, 2.4],
+      [0.39, 0.79, 0.185, 0.215, 0.24, 2.3],
+      [0.52, 0.87, 0.16, 0.17, 0.25, 2.2],
+      [0.63, 0.99, 0.135, 0.14, 0.2, 2.2],
+      [0.73, 1.1, 0.11, 0.115, 0.155, 2.2],
+      [0.81, 1.2, 0.09, 0.09, 0.12, 2.2],
+      [0.86, 1.27, 0.077, 0.07, 0.095, 2.2],
     ],
     anchors: { hips: 2.2, body: 4.5, chest: 6.4, neck: 8, neck2: 10 },
     poll: [0.9, 1.32],
     pitch: 1.0,
     head: [
       [-0.03, -0.02, 0.05, 0.04, 0.05, 2.2],
-      [0.02, -0.03, 0.078, 0.055, 0.085, 2.4],
-      [0.09, -0.05, 0.092, 0.058, 0.115, 2.6],
-      [0.16, -0.035, 0.078, 0.055, 0.082, 2.6],
-      [0.25, -0.02, 0.06, 0.048, 0.06, 2.6],
-      [0.33, -0.02, 0.052, 0.045, 0.052, 2.5],
-      [0.39, -0.025, 0.058, 0.046, 0.058, 2.3],
-      [0.43, -0.03, 0.047, 0.036, 0.046, 2.2],
+      [0.02, -0.03, 0.085, 0.06, 0.095, 2.4],
+      [0.09, -0.05, 0.1, 0.062, 0.13, 2.6],
+      [0.16, -0.035, 0.085, 0.058, 0.09, 2.6],
+      [0.25, -0.02, 0.066, 0.05, 0.066, 2.6],
+      [0.33, -0.02, 0.058, 0.047, 0.058, 2.5],
+      [0.39, -0.025, 0.064, 0.048, 0.064, 2.3],
+      [0.43, -0.03, 0.052, 0.038, 0.05, 2.2],
     ],
     jaw: 0.2,
     eye: [0.13, 1.1, 0.016],
     ear: { at: [0.0, 0.05, 0.042], len: 0.11, wid: 0.045, cup: 0.02, rot: [-0.85, 0, 0.25] },
     nose: 'nostrils',
-    fore: { x: [0.1, 0.095], st: [[0.45, 0.8, 0.09, 0.11, 0.065], [0.46, 0.68, 0.1, 0.09, 0.075], [0.43, 0.55, 0.075, 0.075, 0.07], [0.43, 0.46, 0.062, 0.05, 0.053], [0.43, 0.36, 0.044, 0.035, 0.04], [0.43, 0.3, 0.04, 0.035, 0.042], [0.43, 0.24, 0.03, 0.034, 0.03], [0.43, 0.14, 0.029, 0.035, 0.028], [0.43, 0.09, 0.04, 0.05, 0.036], [0.44, 0.06, 0.035, 0.035, 0.033], [0.455, 0.035, 0.038, 0.032, 0.036]], j: [[0.46, 0.72], [0.42, 0.52], [0.43, 0.29], [0.43, 0.085]] },
-    hind: { x: [0.12, 0.1], st: [[-0.4, 0.86, 0.12, 0.14, 0.08], [-0.38, 0.72, 0.16, 0.16, 0.09], [-0.37, 0.6, 0.15, 0.14, 0.085], [-0.42, 0.5, 0.08, 0.11, 0.075], [-0.46, 0.4, 0.05, 0.075, 0.05], [-0.475, 0.33, 0.045, 0.06, 0.048], [-0.47, 0.26, 0.032, 0.04, 0.03], [-0.465, 0.15, 0.03, 0.036, 0.028], [-0.46, 0.09, 0.04, 0.05, 0.036], [-0.45, 0.06, 0.035, 0.035, 0.033], [-0.44, 0.035, 0.038, 0.032, 0.036]], j: [[-0.4, 0.82], [-0.32, 0.58], [-0.48, 0.32], [-0.46, 0.085]] },
-    tail: { pts: [[-0.57, 0.9], [-0.64, 0.8], [-0.67, 0.65], [-0.68, 0.5], [-0.68, 0.36]], r: [0.04, 0.055, 0.065, 0.055, 0.02], hair: 0.04 },
+    fore: { x: [0.1, 0.095], st: [[0.45, 0.8, 0.1, 0.11, 0.07], [0.46, 0.68, 0.115, 0.1, 0.08], [0.43, 0.55, 0.085, 0.085, 0.075], [0.43, 0.46, 0.07, 0.058, 0.06], [0.43, 0.36, 0.05, 0.04, 0.045], [0.43, 0.3, 0.046, 0.04, 0.048], [0.43, 0.24, 0.033, 0.038, 0.032], [0.43, 0.14, 0.032, 0.039, 0.03], [0.43, 0.09, 0.04, 0.05, 0.036], [0.44, 0.06, 0.035, 0.035, 0.033], [0.455, 0.035, 0.038, 0.032, 0.036]], j: [[0.46, 0.72], [0.42, 0.52], [0.43, 0.29], [0.43, 0.085]] },
+    hind: { x: [0.12, 0.1], st: [[-0.4, 0.86, 0.13, 0.15, 0.085], [-0.38, 0.72, 0.17, 0.17, 0.095], [-0.37, 0.6, 0.16, 0.15, 0.09], [-0.42, 0.5, 0.09, 0.125, 0.08], [-0.46, 0.4, 0.056, 0.085, 0.055], [-0.475, 0.33, 0.05, 0.068, 0.052], [-0.47, 0.26, 0.035, 0.043, 0.032], [-0.465, 0.15, 0.033, 0.039, 0.03], [-0.46, 0.09, 0.04, 0.05, 0.036], [-0.45, 0.06, 0.035, 0.035, 0.033], [-0.44, 0.035, 0.038, 0.032, 0.036]], j: [[-0.4, 0.82], [-0.32, 0.58], [-0.48, 0.32], [-0.46, 0.085]] },
+    tail: { pts: [[-0.57, 0.9], [-0.64, 0.8], [-0.67, 0.65], [-0.68, 0.5], [-0.68, 0.33]], r: [0.045, 0.06, 0.07, 0.06, 0.025], hair: 0.055 },
     hoof: { cloven: false, r: 0.044, h: 0.06 },
-    shells: 4, density: 1600, rough: 0.5, fur: 0.003,
+    shells: 4, density: 1600, rough: 0.48, fur: 0.003, sheen: 0.8, bump: 1.2,
   },
   deer: {
     torso: [
       [-0.5, 0.8, 0.055, 0.055, 0.055, 2.2],
-      [-0.46, 0.8, 0.12, 0.14, 0.15, 2.3],
-      [-0.36, 0.8, 0.15, 0.16, 0.2, 2.4],
+      [-0.46, 0.8, 0.13, 0.15, 0.17, 2.3],
+      [-0.36, 0.8, 0.158, 0.165, 0.205, 2.4],
       [-0.2, 0.785, 0.16, 0.165, 0.225, 2.4],
       [-0.02, 0.78, 0.165, 0.17, 0.23, 2.4],
       [0.15, 0.8, 0.155, 0.19, 0.22, 2.3],
@@ -132,8 +132,8 @@ const BODIES = {
     eye: [0.1, 1.2, 0.016],
     ear: { at: [0.02, 0.04, 0.045], len: 0.16, wid: 0.07, cup: 0.025, rot: [-0.55, 0, 0.75] },
     nose: 'pad',
-    fore: { x: [0.075, 0.07], st: [[0.3, 0.78, 0.07, 0.08, 0.05], [0.31, 0.66, 0.075, 0.07, 0.055], [0.28, 0.55, 0.055, 0.055, 0.05], [0.28, 0.46, 0.045, 0.035, 0.04], [0.28, 0.36, 0.03, 0.025, 0.028], [0.28, 0.3, 0.028, 0.026, 0.028], [0.28, 0.22, 0.02, 0.024, 0.02], [0.28, 0.12, 0.02, 0.024, 0.019], [0.28, 0.08, 0.026, 0.03, 0.024], [0.29, 0.05, 0.022, 0.022, 0.021], [0.3, 0.03, 0.024, 0.02, 0.024]], j: [[0.3, 0.72], [0.27, 0.53], [0.28, 0.29], [0.28, 0.08]] },
-    hind: { x: [0.085, 0.072], st: [[-0.33, 0.86, 0.09, 0.1, 0.06], [-0.31, 0.72, 0.12, 0.12, 0.065], [-0.3, 0.61, 0.1, 0.1, 0.06], [-0.34, 0.51, 0.055, 0.08, 0.05], [-0.38, 0.41, 0.035, 0.05, 0.034], [-0.4, 0.34, 0.03, 0.04, 0.03], [-0.395, 0.26, 0.022, 0.026, 0.02], [-0.39, 0.13, 0.02, 0.024, 0.019], [-0.385, 0.08, 0.026, 0.03, 0.024], [-0.375, 0.05, 0.022, 0.022, 0.021], [-0.365, 0.03, 0.024, 0.02, 0.024]], j: [[-0.33, 0.82], [-0.26, 0.6], [-0.4, 0.33], [-0.385, 0.08]] },
+    fore: { x: [0.075, 0.07], st: [[0.3, 0.78, 0.07, 0.08, 0.05], [0.31, 0.66, 0.075, 0.07, 0.055], [0.28, 0.55, 0.055, 0.055, 0.05], [0.28, 0.46, 0.045, 0.035, 0.04], [0.28, 0.36, 0.03, 0.025, 0.028], [0.28, 0.3, 0.031, 0.028, 0.031], [0.28, 0.22, 0.019, 0.023, 0.019], [0.28, 0.12, 0.019, 0.023, 0.018], [0.28, 0.08, 0.027, 0.031, 0.025], [0.29, 0.05, 0.022, 0.022, 0.021], [0.3, 0.03, 0.024, 0.02, 0.024]], j: [[0.3, 0.72], [0.27, 0.53], [0.28, 0.29], [0.28, 0.08]] },
+    hind: { x: [0.085, 0.072], st: [[-0.33, 0.86, 0.09, 0.1, 0.06], [-0.31, 0.72, 0.12, 0.12, 0.065], [-0.3, 0.61, 0.1, 0.1, 0.06], [-0.34, 0.51, 0.055, 0.08, 0.05], [-0.38, 0.41, 0.035, 0.05, 0.034], [-0.4, 0.34, 0.032, 0.046, 0.032], [-0.395, 0.26, 0.02, 0.025, 0.019], [-0.39, 0.13, 0.02, 0.024, 0.019], [-0.385, 0.08, 0.026, 0.03, 0.024], [-0.375, 0.05, 0.022, 0.022, 0.021], [-0.365, 0.03, 0.024, 0.02, 0.024]], j: [[-0.33, 0.82], [-0.26, 0.6], [-0.4, 0.33], [-0.385, 0.08]] },
     tail: { pts: [[-0.49, 0.89], [-0.53, 0.84], [-0.56, 0.78], [-0.575, 0.73]], r: [0.035, 0.035, 0.03, 0.012], hair: 0.012 },
     hoof: { cloven: true, r: 0.028, h: 0.04 },
     shells: 5, density: 1300, rough: 0.75, fur: 0.0045,
@@ -251,9 +251,9 @@ const BODIES = {
       [-0.55, 0.7, 0.08, 0.08, 0.08, 2.2],
       [-0.52, 0.7, 0.2, 0.2, 0.24, 2.3],
       [-0.42, 0.72, 0.27, 0.24, 0.3, 2.4],
-      [-0.25, 0.74, 0.3, 0.25, 0.33, 2.4],
-      [-0.05, 0.75, 0.31, 0.25, 0.34, 2.4],
-      [0.15, 0.77, 0.3, 0.24, 0.33, 2.4],
+      [-0.25, 0.74, 0.31, 0.25, 0.35, 2.4],
+      [-0.05, 0.75, 0.32, 0.25, 0.37, 2.4],
+      [0.15, 0.77, 0.31, 0.24, 0.35, 2.4],
       [0.3, 0.8, 0.26, 0.22, 0.3, 2.3],
       [0.4, 0.84, 0.21, 0.19, 0.27, 2.2],
       [0.46, 0.88, 0.18, 0.16, 0.23, 2.2],
@@ -280,7 +280,7 @@ const BODIES = {
     tail: { pts: [[-0.54, 0.86], [-0.57, 0.75], [-0.58, 0.6], [-0.58, 0.48]], r: [0.03, 0.02, 0.015, 0.03], hair: 0.01, switch: true },
     hoof: null,
     fold: 0.45,
-    shells: 2, density: 300, rough: 0.92, fur: 0.0015,
+    shells: 2, density: 300, rough: 0.92, fur: 0.0015, sheen: 0.15, bump: 2.5,
   },
   fox: {
     torso: [
@@ -574,7 +574,7 @@ function coatAt(B, sp, coat, q, R) {
       if (q.part === 'neck') c = mix3(c, dark, 0.45 * (1 - ven * 0.5));
       if (q.part === 'neck' && R.male) hair = 0.03 * (1 - ven * 0.4); // (a stag's neck mane)
       // the rump patch round the tail
-      if (q.part === 'torso' && q.ki < 1.4) c = mix3(c, acc, sstep(1.4, 0.7, q.ki) * sstep(2.6, 1.8, Math.abs(q.th)));
+      if (q.part === 'torso' && q.ki < 1.2) c = mix3(c, acc, 0.7 * sstep(1.2, 0.5, q.ki) * sstep(2.5, 1.9, Math.abs(q.th)) * sstep(0.3, 0.9, Math.abs(q.th)));
       if (q.part === 'leg') c = mix3(mix3(base, dark, 0.35), mul3(dark, 1.25), lowLeg * 0.6);
       if (q.part === 'leg' && q.y > 0.5) c = mix3(c, belly, (1 - sstep(0.4, 0.9, Math.abs(q.side))) * 0.6);
       if (q.part === 'head') {
@@ -929,7 +929,7 @@ function template(sp, coatName, male, tack) {
       across: 10,
       vert: (u, v, r) => {
         const d = coatAt(B, sp, coat, { part: 'mane', th: 0, u, v: r.p, y: 1 }, R);
-        d.hair[0] = 0.028 * (0.4 + 0.6 * Math.sin(Math.PI * v));
+        d.hair[0] = 0.05 * (0.4 + 0.6 * Math.sin(Math.PI * v));
         d.w = torsoW(r.ki);
         return d;
       },
@@ -1240,17 +1240,21 @@ function template(sp, coatName, male, tack) {
 
 /** The coat: its colours by vertex, its fur in shells (strands, wool's clumps, a mane's streaks), patches or dapples. */
 function hideMaterial(B, coat) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: B.rough });
+  const sheen = B.sheen ?? 0.5;
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: B.rough, sheen, sheenRoughness: 0.45, sheenColor: new THREE.Color(...coat.base).lerp(new THREE.Color(1, 0.95, 0.85), 0.55) });
+  m.userData.U = null;
   const U = {
     uPatch: { value: new THREE.Color(...coat.stripe) },
     uPattern: { value: (coat.pattern ?? 20) - 20 },
     uDensity: { value: B.density },
     uCurl: { value: B.curl ?? 0 },
+    uBump: { value: B.bump ?? 1 },
+    uTime: { value: 0 },
   };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;')
+      .replace('#include <common>', '#include <common>\nattribute float aShell;\nattribute vec3 aHair;\nuniform float uTime;\nvarying float vShell;\nvarying vec3 vFP;\nvarying vec3 vHair;')
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -1259,14 +1263,23 @@ vFP = position;
 vHair = aHair;
 // (the shells out along the normal, at rest; long hair falling)
 transformed += normal * aShell * aHair.x;
-transformed.y -= aShell * aShell * aHair.x * (0.25 + 0.9 * aHair.z);`,
+transformed.y -= aShell * aShell * aHair.x * (0.25 + 0.9 * aHair.z);
+// (long hair, a mane's, a tail's, stirring as it moves and in the air)
+transformed.x += aShell * aHair.z * aHair.x * 0.6 * sin(uTime * 2.3 + position.z * 9.0 + position.y * 5.0);`,
       );
     sh.fragmentShader = sh.fragmentShader
       .replace(
         '#include <common>',
         `#include <common>
 uniform vec3 uPatch;
-uniform float uPattern, uDensity, uCurl;
+uniform float uPattern, uDensity, uCurl, uBump;
+vec3 bumpN(vec3 sp, vec3 sn, vec2 dH, float fd) {
+  vec3 sx = dFdx(sp), sy = dFdy(sp);
+  vec3 r1 = cross(sy, sn), r2 = cross(sn, sx);
+  float det = dot(sx, r1) * fd;
+  vec3 g = sign(det) * (dH.x * r1 + dH.y * r2);
+  return normalize(abs(det) * sn - g);
+}
 varying float vShell;
 varying vec3 vFP;
 varying vec3 vHair;
@@ -1286,6 +1299,24 @@ float worley(vec3 p) {
     d = min(d, dot(r, r));
   }
   return sqrt(d);
+}`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+{
+  // a height over the surface: the muscle's swell (broad), the coat's lie (fine, along the body), veins
+  // (a sleek coat: ridged lines); an elephant's (pattern 3) net of creases, deep, and across its legs and trunk
+  float h;
+  if (uPattern > 2.5) {
+    float n1 = abs(vn(vFP * 16.0) - 0.5), n2 = abs(vn(vFP * vec3(9.0, 60.0, 9.0)) - 0.5);
+    h = -0.004 * (1.0 - smoothstep(0.0, 0.05, n1)) - 0.003 * (1.0 - smoothstep(0.0, 0.03, n2)) + 0.0015 * vn(vFP * 50.0);
+  } else {
+    h = 0.006 * vn(vFP * 5.0) + 0.0012 * vn(vFP * vec3(40.0, 140.0, 40.0));
+    h += 0.0009 * (1.0 - smoothstep(0.0, 0.04, abs(vn(vFP * vec3(7.0, 2.5, 7.0)) - 0.5))) * step(vHair.x, 0.0065);
+  }
+  h *= uBump * (1.0 - vShell);
+  normal = bumpN(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * 60.0, faceDirection);
 }`,
       )
       .replace(
@@ -1323,7 +1354,8 @@ float worley(vec3 p) {
 }`,
       );
   };
-  m.customProgramCacheKey = () => 'beast-hide-v1';
+  m.customProgramCacheKey = () => 'beast-hide-v2';
+  m.userData.U = U;
   return m;
 }
 
@@ -1511,6 +1543,7 @@ export function poseBeast(F, a, t, dt) {
   const b = F.b;
   const s = F.s;
   const sp = F.species;
+  if (F.T.hideMat.userData.U) F.T.hideMat.userData.U.uTime.value = t;
   for (const o of Object.values(b)) {
     o.rotation.set(0, 0, 0);
     o.position.copy(o.userData.rest);
@@ -1732,6 +1765,12 @@ export function poseBeast(F, a, t, dt) {
     }
     default:
       if (!moving && sp !== 'elephant') b.head.rotation.y = 0.15 * Math.sin(t * 0.3 + seed * 5);
+      if (!moving) {
+        // (never quite still: the weight shifting, the head and neck moving)
+        b.neck.rotation.x += 0.05 * Math.sin(t * 0.37 + seed * 3);
+        b.body.rotation.z = 0.012 * Math.sin(t * 0.23 + seed * 11);
+        b.head.rotation.x += 0.04 * Math.sin(t * 0.51 + seed * 2);
+      }
   }
   if (sp === 'elephant') {
     // its ears: fanned slowly (cooling), spread wide when alert, trumpeting or charging, back in flight
