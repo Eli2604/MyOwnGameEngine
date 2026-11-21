@@ -61,3 +61,36 @@ test('a whole face: holds of every kind, a spatial hash, nearest first; voxelise
   for (let i = 0; i < world.mat.length; i++) if (world.mat[i]) stone++;
   assert.ok(stone > 500, `voxels: ${stone}`);
 });
+
+test('the holds found off the main thread (models/climbHolds.js): the worker gets the spec and sends back the holds; until then the rock waits', async () => {
+  const { prefetchHolds, holdsReady, HOLDS_WORKER } = await import('../src/models/climbHolds.js');
+  const { addClimbLinks } = await import('../src/ai/climbAI.js');
+  const spec = rockSpec({ kind: 'cliff', width: 2, height: 2.5, grade: 'easy', seed: 3 });
+  // the worker as the browser runs it (models/climbHolds.worker.js), its messages passed through a structured clone
+  const posted = [];
+  globalThis.self = { postMessage: (d) => posted.push(structuredClone(d)) };
+  await import('../src/models/climbHolds.worker.js');
+  const onmsg = globalThis.self.onmessage;
+  const fake = { onmessage: null, postMessage(d) { setTimeout(() => { onmsg({ data: structuredClone(d) }); fake.onmessage({ data: posted.shift() }); }, 0); } };
+  const was = { on: HOLDS_WORKER.on, make: HOLDS_WORKER.make };
+  Object.assign(HOLDS_WORKER, { on: true, make: () => fake });
+  try {
+    const rec = { spec };
+    assert.ok(prefetchHolds(rec), 'sent off');
+    assert.ok(rec.holdsPending && !holdsReady(rec), 'being found');
+    assert.equal(prefetchHolds(rec), false, 'once');
+    // meanwhile the AI does not plan up it (nor find them on the main thread)
+    const nav = { nx: 1, nz: 1, cellPos: () => [0, 0, 0], walk: [0], raised: [0], fy: [0] };
+    addClimbLinks(nav, { ...rec, origin: [0, 0, 0] });
+    assert.ok(!rec.holds, 'not found on the main thread');
+    await new Promise((r) => setTimeout(r, 50));
+    assert.ok(holdsReady(rec) && !rec.holdsPending, 'arrived');
+    const sync = extractHolds(spec);
+    assert.equal(rec.holds.holds.length, sync.holds.length, 'the same holds');
+    const p = sync.holds[0].p;
+    assert.equal(holdsNear(rec.holds, p, 0.3).length, holdsNear(sync, p, 0.3).length, 'their spatial hash built again');
+  } finally {
+    Object.assign(HOLDS_WORKER, was);
+    delete globalThis.self;
+  }
+});

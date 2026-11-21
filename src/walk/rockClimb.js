@@ -87,7 +87,11 @@ export class RockClimb {
       this.failed = 'Too steep for you: it leans out (skill tree: Rock climbing › Overhangs)';
       return;
     }
-    // its holds: found the first time anyone climbs it
+    // its holds: found off the main thread when it was first drawn (models/climbHolds.js); not yet: a moment
+    if (!this.rec.holds && this.rec.holdsPending) {
+      this.failed = 'Looking the rock over for holds: a moment';
+      return;
+    }
     this.rec.holds ??= extractHolds(this.rec.spec);
     this.allow = handAllows(knows);
     const start = startHolds(this.rec.holds, [near.local[0], Math.max(0, near.local[1]), 0], this.allow);

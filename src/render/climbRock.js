@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { prefetchHolds } from '../models/climbHolds.js';
 import { rockSDF, sdfNormal } from '../models/climbRock.js';
 
 /**
@@ -148,6 +149,8 @@ export class ClimbRockRenderer {
   groupOf(rec) {
     let g = this.made.get(rec);
     if (g) return g;
+    // (its holds found off the main thread meanwhile: models/climbHolds.js)
+    prefetchHolds(rec);
     g = new THREE.Group();
     const M = new THREE.Matrix4();
     const R = rec.R ?? [1, 0, 0, 0, 1, 0, 0, 0, 1];
