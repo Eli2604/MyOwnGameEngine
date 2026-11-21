@@ -51,6 +51,7 @@ import { tearWebs } from '../sim/webs.js';
 import { gasAt } from '../sim/gas.js';
 import { bodySolidAt, bodyFloorAt } from '../sim/walkBodies.js';
 import { rideBody, noteBody, doorNear, throughDoor, cabNear, takeControls, leaveControls, cabStep, trainHint, riderReadout } from './trainRide.js';
+import { SubHelm } from './subHelm.js';
 
 const EYE_STAND = 1.65;
 const EYE_CRAWL = 0.7;
@@ -416,6 +417,11 @@ export class Walkthrough {
       if (C) return this.say(takeControls(this, C), 5);
       const D = doorNear(w, here);
       if (D) return this.say(throughDoor(this, w, D), 2);
+    }
+    // a submarine (walk/subHelm.js): at her helm, take her; by her side (the quay, the water), aboard
+    if (!this.seated && w.subs?.length) {
+      const r = SubHelm.interact(this, sim);
+      if (r) return r === true ? undefined : this.say(r, 3);
     }
     // a chair, a couch: sit down (your pack off first, if you wear one); up again (sim/acts.js seats)
     if (this.seated) {
@@ -1593,6 +1599,7 @@ export class Walkthrough {
     if (!s || w.vacuum) return false;
     const [x0, z0, x1, z1] = s.box;
     if (x > x0 && x < x1 && z > z0 && z < z1) return false; // inside the hull
+    if (w.dryAt?.(x, y, z)) return false; // inside a submarine's pressure hull, however deep she is (src/sub/subWorld.js)
     if (y >= this.seaSurface(x, z)) return false;
     const i = w.voxelAt(x, y, z);
     if (w.ice?.seaBears(w, x, y, z, 40)) return false; // (in the ice, not the sea)
@@ -1784,7 +1791,8 @@ export class Walkthrough {
     {
       const pt = w.portals.find((q) => Math.hypot(q.p[0] - this.pos.x, q.p[2] - this.pos.z) < q.r + 0.8 && Math.abs(q.p[1] - this.pos.y) < 1.5);
       const veh = w.vehicles.find((q) => Math.hypot(q.seat[0] - this.pos.x, q.seat[2] - this.pos.z) < 4.5 && Math.abs(q.base[1] - this.pos.y) < 2);
-      const near = pt ? `E: ${pt.label}` : veh ? 'E: climb into the jet' : this.heliNear(w) ? 'E: fly the helicopter' : (w.cars?.length && CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z])) ? `E: drive the ${CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z]).label}` : this.trainCab ? null : trainHint(w, [this.pos.x, this.pos.y, this.pos.z]);
+      let near = pt ? `E: ${pt.label}` : veh ? 'E: climb into the jet' : this.heliNear(w) ? 'E: fly the helicopter' : (w.cars?.length && CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z])) ? `E: drive the ${CarDrive.near(w, [this.pos.x, this.pos.y, this.pos.z]).label}` : this.trainCab ? null : trainHint(w, [this.pos.x, this.pos.y, this.pos.z]);
+      if (!near && w.subs?.length) near = SubHelm.hint(this, w); // (a submarine's helm, her side; her hatches open for you)
       if (near && near !== this.near) this.say(near, 3);
       this.near = near;
     }

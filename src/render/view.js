@@ -57,6 +57,7 @@ import { DogRenderer } from './dogs.js';
 import { SeaLifeRenderer } from './seaLife.js';
 import { CetaceanRenderer } from './cetaceans.js';
 import { KrakenRenderer } from './kraken.js';
+import { SubmarineFx } from './submarine.js';
 import { AnimalRenderer } from './animals.js';
 import { WireRenderer } from './wire.js';
 import { LooseRenderer } from './loose.js';
@@ -296,6 +297,7 @@ export class View {
     this.seaLife = new SeaLifeRenderer(this.root); // sharks, fish schools, octopuses, jellyfish, crabs, rays; kelp, seagrass, coral (render/seaLife.js)
     this.cetaceans = new CetaceanRenderer(this.root); // dolphins and whales, their splashes, blows and rings (render/cetaceans.js)
     this.kraken = new KrakenRenderer(this.root); // the kraken: its body, its arms, its suckers (render/kraken.js)
+    this.subs = new SubmarineFx(this.root); // submarines, their torpedoes, bubbles and blasts; the sea from inside one and under it (render/submarine.js)
     this.wire = new WireRenderer(this.root); // wire on the walls' tops (render/wire.js)
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
     this.furnitureR = new FurnitureRenderer(this.root); // the furniture as bodies (sim/furniture.js)
@@ -1219,6 +1221,7 @@ export class View {
       this.kraken.update(this.world, this.time, dt, this.camera.position, { night: Math.max(0, Math.min(1, 1 - this.sun.intensity / 0.8)) });
       if (this.sea) this.ocean.setSwells(this.kraken.swells(this.world));
     }
+    if (this.world?.subs?.length || this.world?.torpedoes?.length || this.subs.active) this.subs.update(this.world, this.time, dt, this.camera, { sea: this.sea, scene: this.scene, scale: this.pointScale() });
     // (the sea's spray, and the boats' own on a lake or a river: sim/hullSpray.js)
     if (this.sea || this.world?.floats?.length) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), scale: this.pointScale(), lens: !this.controls.enabled && !this.cinema?.active });
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);

@@ -146,7 +146,9 @@ export function subBoardingNear(w, p, r = 6) {
     const side = Math.abs(q[2]);
     if (side > 2 + r || q[1] < -3 || q[1] > SUB.deck + 3) continue;
     // (the casing's edge abreast of you: aboard there, a step in from it)
-    const x = Math.max(-24, Math.min(24, q[0]));
+    let x = Math.max(-24, Math.min(24, q[0]));
+    // (not inside the sail: abaft it or forward of it)
+    if (x > SUB.sail.x0 - 2.5 && x < SUB.sail.x1 + 1.5) x = x < -1 ? SUB.sail.x0 - 4 : SUB.sail.x1 + 1.6;
     const at = sub.toWorld([x, SUB.deck + 0.05, Math.sign(q[2] || 1) * 0.6]);
     return { S, at, yaw: sub.body.yaw };
   }

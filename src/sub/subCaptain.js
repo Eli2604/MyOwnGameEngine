@@ -41,7 +41,7 @@ export function sonar(sim, S) {
   const own = Math.abs(sub.u);
   const diesels = sub.state === 'surfaced';
   // her own noise (her array's gain off it), the sound room deaf on her diesels
-  const NL = diesels ? 95 : 52 + 20 * Math.log10(1 + own);
+  const NL = diesels ? 95 : 48 + 20 * Math.log10(1 + own);
   const eyes = sub.state === 'surfaced' || sub.depth() < SUB_SIM.periscopeDepth + 2;
   const vis = eyes ? visibility(sim.weather) : 0;
   const out = [];
@@ -77,7 +77,7 @@ export function sonar(sim, S) {
   for (const X of w.subs ?? []) {
     if (X === S || X.sub.damage.sunk) continue;
     const o = X.sub;
-    add(o, 'submarine', o.state === 'surfaced' ? 140 : 112 + 20 * Math.log10(1 + Math.abs(o.u)), o.nation);
+    add(o, 'submarine', o.state === 'surfaced' ? 140 : 118 + 20 * Math.log10(1 + Math.abs(o.u)), o.nation);
   }
   for (const T of w.torpedoes ?? []) {
     if (T.state !== 'run' || T.from === sub) continue;
@@ -89,6 +89,18 @@ export function sonar(sim, S) {
     // (closing: its way towards her)
     const closing = (-(T.v[0] * dx + T.v[2] * dz)) / Math.max(1, r);
     out.push({ o, key: o.id, kind: 'torpedo', bearing: deg(Math.atan2(dz, dx)), brg: Math.atan2(dz, dx), range: r, p: st.p, v: st.v, torpedo: true, closing, heard: true, hostile: true });
+  }
+  // (a contact lost a moment: kept on the plot, where it should be by now, for half a minute)
+  const now = w.time ?? 0;
+  for (const c of out) c.last = now;
+  for (const c of S.contacts ?? []) {
+    if (c.torpedo || out.some((d) => d.key === c.key) || now - (c.last ?? now) > 30 || c.o?.damage?.sunk || c.o?.wreck) continue;
+    const dt = now - (c.at ?? c.last ?? now);
+    c.at = now;
+    c.p = [c.p[0] + c.v[0] * dt, c.p[1], c.p[2] + c.v[2] * dt];
+    c.heard = c.seen = false;
+    c.lost = true;
+    out.push(c);
   }
   S.contacts = out;
   return out;

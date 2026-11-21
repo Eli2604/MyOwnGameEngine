@@ -208,13 +208,15 @@ export function subLayout() {
   holeOver(L.tower, 'tower', 0.35);
   holeOver(L.bridge, 'bridge', 0.35);
   holeOver(L.fore, 'casing');
+  // (the conning tower comes up through the casing inside the sail: no casing deck there)
+  holes.casing.push({ x0: S.ct.x - S.ct.r - 0.15, x1: S.ct.x + S.ct.r + 0.15, z0: -1.5, z1: 1.5 });
   holeOver(L.aft, 'casing');
   // (the tower ladder's foot: the conning tower's floor has its own hole for the bridge ladder; the
   // main deck none for the tower's (it rises from it); the pressure hull's top is not a walk box)
   decks.push({ id: 'main', y: S.main, x0: -27.4, x1: 27.4, half: mainHalf, holes: holes.main });
   decks.push({ id: 'lower', y: S.lower, x0: -8, x1: 9, half: (x) => innerHalf(x, S.lower + 0.1) - 0.08, holes: holes.lower });
   const C = S.ct;
-  decks.push({ id: 'tower', y: S.tower, x0: C.x - C.r + 0.08, x1: C.x + C.r - 0.08, half: (x) => Math.sqrt(Math.max(0, (C.r - 0.06) ** 2 - (x - C.x) ** 2)), holes: holes.tower });
+  decks.push({ id: 'tower', y: S.tower, x0: C.x - C.r + 0.08, x1: C.x + C.r - 0.08, half: (x) => Math.sqrt(Math.max(0, (C.r - 0.06) ** 2 - (x - C.x) ** 2)), holes: holes.tower, slice: 0.2 });
   decks.push({ id: 'bridge', y: S.bridge, x0: -5.2, x1: 3.2, half: (x) => Math.max(0, sailHalf(x) - 0.12), holes: holes.bridge });
   decks.push({ id: 'casing', y: S.deck, x0: -29.5, x1: 30.5, half: casingHalf, sheer: casingY, holes: holes.casing, outside: true });
   const hatches = [
@@ -329,8 +331,9 @@ export function subDeckBoxes(L) {
   const out = [];
   const box = (min, max, kind) => out.push({ min, max, kind });
   for (const d of L.decks) {
-    for (let x = d.x0; x < d.x1 - 1e-6; x += SLICE) {
-      const xb = Math.min(d.x1, x + SLICE);
+    const sl = d.slice ?? SLICE;
+    for (let x = d.x0; x < d.x1 - 1e-6; x += sl) {
+      const xb = Math.min(d.x1, x + sl);
       const xm = (x + xb) / 2;
       const half = Math.min(d.half(x + 0.02), d.half(xb - 0.02), d.half(xm));
       if (!(half > 0.15)) continue;
@@ -359,6 +362,13 @@ export function subDeckBoxes(L) {
   }
   // the lower deck's ends
   for (const [x, s] of [[-8, -1], [9, 1]]) box([s > 0 ? x : x - 0.3, SUB.lower, -2.2], [s > 0 ? x + 0.3 : x, SUB.main - T, 2.2], 'end');
+  // the sail's sides from the casing up to under the bridge (you do not walk into it), its after end
+  for (let x = SUB.sail.x0; x < SUB.sail.x1 - 1e-6; x += SLICE) {
+    const h = Math.max(sailHalf(x), sailHalf(Math.min(SUB.sail.x1, x + SLICE)));
+    if (h < 0.05) continue;
+    for (const s of [1, -1]) box([x, SUB.deck, s > 0 ? h - 0.15 : -h], [x + SLICE, SUB.bridge - 0.3, s > 0 ? h : -h + 0.15], 'sail');
+  }
+  box([SUB.sail.x0, SUB.deck, -sailHalf(SUB.sail.x0)], [SUB.sail.x0 + 0.15, SUB.bridge - 0.3, sailHalf(SUB.sail.x0)], 'sail');
   // the bridge's ends (fore: the sail's front; aft: open to the ladder down to the casing)
   box([3.2, SUB.bridge, -1.4], [3.5, SUB.bridge + 1.2, 1.4], 'end');
   // the conning tower's wall: a ring of boxes round it
