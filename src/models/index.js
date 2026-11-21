@@ -56,6 +56,7 @@ import smithy from './smithy.js';
 import camera from './camera.js';
 import castle from './castle.js';
 import castleCourt from './castleCourt.js';
+import greatHall from './greatHall.js';
 import temple from './temple.js';
 import spiderWeb from './spiderWeb.js';
 import climbRock from './climbRock.js';
@@ -121,7 +122,7 @@ import cityStreets from './cityStreets.js';
  *   }
  * See voxelizer.js for the primitive shapes; models/composite.js for objects in objects.
  */
-export const MODELS = { tree, grass, car, house, candle, metalBar, woodPile, burner, fence, gasCylinder, hallway, shipSection, enemy, catacombs, carrierDeck, jet, carrierBelow, island, spaceship, dragon, church, volcano, cryptChapel, statue, candelabra, clothesline, scannedProp, imported, torch, wall, crate, squad, couch, sideTable, veranda, teaCup, deck, jetFlight, waterVortex, windHose, windJet, carrier, group, place, campIsland, droneCamp, solarPark, windTurbine, campPatrol, hedge, livingRoom, mill, rope, helicopter, terrain, rowBoat, motorBoat, sailBoat, canoe, hqBuilding, barracks, helipad, guardPost, blastWall, road, smithy, camera, castle, temple, spiderWeb, climbRock, suv, climber, throwPair, brazier, window: windowModel, weatherZone, floodLight, alarm, gravityZone, chair, furniturePiece, furnishedHouse, actor, catapult, tank, motorcycle, rocketTruck, navalLauncher, rangeTarget, gunRest, vegetation, boulder, flowerBed, dog, animal, seaLife, reefCoast, seaRocks, wreckCoast, fantasyLand, signpost, landingStage, villageHouse, villageProp, seaColossus, causeway, waystone, frigate, openSea, kraken, riverCamp, beach, voyage, campSite, tavern, cityBuilding, cityStreets, ...TREE_OBJECTS, portLand, ...PORT_MODELS, ...RAIL_MODELS, docks, groundCover, deadWood, greenhouse, tiledShed, castleCourt, submarine };
+export const MODELS = { tree, grass, car, house, candle, metalBar, woodPile, burner, fence, gasCylinder, hallway, shipSection, enemy, catacombs, carrierDeck, jet, carrierBelow, island, spaceship, dragon, church, volcano, cryptChapel, statue, candelabra, clothesline, scannedProp, imported, torch, wall, crate, squad, couch, sideTable, veranda, teaCup, deck, jetFlight, waterVortex, windHose, windJet, carrier, group, place, campIsland, droneCamp, solarPark, windTurbine, campPatrol, hedge, livingRoom, mill, rope, helicopter, terrain, rowBoat, motorBoat, sailBoat, canoe, hqBuilding, barracks, helipad, guardPost, blastWall, road, smithy, camera, castle, temple, spiderWeb, climbRock, suv, climber, throwPair, brazier, window: windowModel, weatherZone, floodLight, alarm, gravityZone, chair, furniturePiece, furnishedHouse, actor, catapult, tank, motorcycle, rocketTruck, navalLauncher, rangeTarget, gunRest, vegetation, boulder, flowerBed, dog, animal, seaLife, reefCoast, seaRocks, wreckCoast, fantasyLand, signpost, landingStage, villageHouse, villageProp, seaColossus, causeway, waystone, frigate, openSea, kraken, riverCamp, beach, voyage, campSite, tavern, cityBuilding, cityStreets, ...TREE_OBJECTS, portLand, ...PORT_MODELS, ...RAIL_MODELS, docks, groundCover, deadWood, greenhouse, tiledShed, castleCourt, submarine, greatHall };
 // the forest's creatures (sim/giantSpider.js, sim/monkeys.js): props the simulation makes the animals of
 Object.assign(MODELS, { giantSpider, monkeys });
 

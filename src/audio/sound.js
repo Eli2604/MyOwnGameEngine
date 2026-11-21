@@ -180,6 +180,8 @@ export class SoundScape {
     this.sprinkler = this.loop([{ type: 'bandpass', frequency: 4500, Q: 0.4 }], true);
     this.rush = this.loop([{ type: 'lowpass', frequency: 500, Q: 0.5 }, { type: 'peaking', frequency: 150, Q: 1, gain: 10 }], true);
     // a fountain: its jets splashing into a pond, a bright patter over a low burble (sim/castleCourt.js)
+    // a feast's hall: the murmur of many voices, the clink of cups (sim/feast.js)
+    this.chatter = this.loop([{ type: 'bandpass', frequency: 650, Q: 0.6 }, { type: 'peaking', frequency: 1800, Q: 1.2, gain: 5 }], true);
     this.fountain = this.loop([{ type: 'bandpass', frequency: 1900, Q: 0.35 }, { type: 'peaking', frequency: 420, Q: 0.8, gain: 7 }], true);
     this.whistle = ctx.createOscillator();
     this.whistle.frequency.value = 3150;
@@ -403,6 +405,11 @@ export class SoundScape {
     this.burning.gain.gain.setTargetAtTime(state.onFire ? 0.5 : 0, t, 0.1);
     if (state.sprinkler) setPos(this.sprinkler.panner, state.sprinkler);
     this.sprinkler.gain.gain.setTargetAtTime(state.sprinkler ? 0.4 : 0, t, 0.2);
+    // the feast: its chatter swelling and falling, and the minstrels' lute and tabor
+    const fe = state.feast;
+    if (fe?.pos) setPos(this.chatter.panner, fe.pos);
+    this.chatter.gain.gain.setTargetAtTime(fe?.pos ? 0.22 * (0.75 + 0.25 * Math.sin(t * 0.6) * Math.sin(t * 1.7)) : 0, t, 0.4);
+    if (fe?.music) this.feastMusic(t, fe.music);
     if (state.fountain?.pos) setPos(this.fountain.panner, state.fountain.pos);
     this.fountain.gain.gain.setTargetAtTime(state.fountain?.pos ? Math.min(0.5, 0.12 + state.fountain.rate * 0.12) * (0.92 + 0.08 * Math.sin(t * 3.1)) : 0, t, 0.3);
     if (state.inflow?.pos) setPos(this.rush.panner, state.inflow.pos);
@@ -500,6 +507,11 @@ export class SoundScape {
         this.burst(td + 0.2, 4.5 + 3 * far, 'lowpass', 110 - 50 * far, 0.7, 1.5 * g);
       } else if (e.type === 'explosion') {
         this.blast(e, state.listener?.pos);
+      } else if (e.type === 'applause') {
+        this.applause(e, state.listener?.pos);
+      } else if (e.type === 'fireBreath') {
+        this.whoosh(e.pos, 2.5);
+        this.burst(t, 1.0, 'lowpass', 300, 0.7, 0.6);
       } else if (e.type === 'drawbridge') {
         this.drawbridge(e, state.listener?.pos);
       } else if (e.type === 'pipeBurst' || e.type === 'waterBurst') {
@@ -786,6 +798,45 @@ export class SoundScape {
       this.burst(t + 0.02, 0.15, 'bandpass', 900, 1, 0.4 * g, pan);
       for (let k = 0; k < 8; k++) this.burst(t + 0.1 + k * 0.05, 0.05, 'highpass', 3000 + Math.random() * 2000, 1.5, 0.2 * g, pan);
     }
+  }
+
+  /** A hall clapping (sim/feast.js): many hands, each its own pace, fading; a cheer under it. */
+  applause(e, lp) {
+    if (!this.running || !e.pos) return;
+    const t = this.ctx.currentTime;
+    const d = lp ? Math.hypot(e.pos[0] - lp[0], e.pos[1] - lp[1], e.pos[2] - lp[2]) : 5;
+    const g = Math.min(1, 8 / (4 + d));
+    if (g < 0.03) return;
+    const pan = this.at(e.pos, 4);
+    for (let k = 0; k < 70; k++) this.burst(t + Math.random() * 2.6, 0.03, 'bandpass', 1400 + Math.random() * 1800, 1.2, 0.25 * g * (1 - k / 90), pan);
+    this.burst(t + 0.1, 1.6, 'bandpass', 700, 0.8, 0.25 * g, pan);
+  }
+
+  /** The feast's minstrels (m: { pos }): a lute's plucked notes on a tune of the age, a tabor's beat. */
+  feastMusic(t, m) {
+    if ((this.musicT ?? 0) > t) return;
+    const lp = this.state?.listener?.pos ?? [0, 0, 0];
+    const d = Math.hypot(m.pos[0] - lp[0], m.pos[1] - lp[1], m.pos[2] - lp[2]);
+    const g = Math.min(0.5, 3 / (2 + d));
+    this.musicT = t + 0.34;
+    this.musicK = (this.musicK ?? 0) + 1;
+    if (g < 0.02) return;
+    // (a dorian tune, in eighths, the tabor on the beat)
+    const TUNE = [0, 2, 3, 5, 7, 5, 3, 2, 0, 3, 7, 10, 9, 7, 5, 3];
+    const n = TUNE[this.musicK % TUNE.length];
+    const f = 196 * 2 ** (n / 12);
+    const o = this.ctx.createOscillator();
+    o.type = 'triangle';
+    o.frequency.setValueAtTime(f, t);
+    const gg = this.ctx.createGain();
+    gg.gain.setValueAtTime(0.0001, t);
+    gg.gain.exponentialRampToValueAtTime(0.18 * g, t + 0.01);
+    gg.gain.exponentialRampToValueAtTime(0.0001, t + 0.6);
+    const pan = this.at(m.pos, 3);
+    o.connect(gg).connect(pan);
+    o.start(t);
+    o.stop(t + 0.65);
+    if (this.musicK % 2 === 0) this.burst(t, 0.08, 'lowpass', 180, 0.8, 0.5 * g, pan);
   }
 
   /** The bow string releasing. */

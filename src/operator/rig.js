@@ -2111,6 +2111,123 @@ const ACT_CLIPS = {
     p.lG = p.rG = p.lH = p.rH = 0;
     return HANDS_FRONT(p, [0.2, 0.8, 0.42], [-0.22 + 0.08 * sin(f * 2), 1.0 + 0.1 * sin(f * 3), 0.4 + 0.05 * cos(f * 2)]);
   }],
+  // ---- the castle's feast (src/sim/feast.js): its guests, its servants and musicians, the jester's fire show
+  // seated, clapping: both hands meeting in front of the chest, the head up to the show
+  applaudSit: [1.2, (t, u) => {
+    const p = seated(pose0()), f = TAU * u;
+    p.spine = [-0.02, 0, 0];
+    p.head = [-0.12, 0.08 * sin(f), 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    const c = 0.5 + 0.5 * cos(f * 4);
+    return HANDS_FRONT(p, [0.02 + 0.13 * c, 1.12, 0.34], [-0.02 - 0.13 * c, 1.12, 0.34]);
+  }],
+  // seated, laughing: rocking back, the head thrown back, a hand slapping the table
+  laughSit: [1.8, (t, u) => {
+    const p = seated(pose0()), f = TAU * u;
+    p.spine = [-0.18 + 0.06 * sin(f * 3), 0, 0];
+    p.head = [-0.35 + 0.08 * sin(f * 6), 0.1 * sin(f), 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.2, 0.86 + 0.06 * Math.max(0, sin(f * 3)), 0.42], [-0.18, 0.95, 0.25]);
+  }],
+  // seated, flinching from a great flame: thrown back, the arms up before the face, the head turned away
+  flinchSit: [1.2, (t) => {
+    const p = seated(pose0());
+    const e = env(t, 0, 0.12, 0.7, 1.2);
+    p.spine = [-0.4 * e, 0.2 * e, 0];
+    p.head = [-0.2 * e, 0.6 * e, 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, lerpA([0.2, 0.8, 0.42], [0.12, 1.42, 0.25], e), lerpA([-0.16, 0.8, 0.45], [-0.1, 1.38, 0.28], e));
+  }],
+  // the king on his throne: upright, his hands on its arms, looking out over his hall, a nod now and then
+  kingSit: [7.0, (t, u) => {
+    const p = seated(pose0()), f = TAU * u;
+    p.spine = [-0.08, 0, 0];
+    p.head = [-0.05 + 0.08 * env(t, 3, 3.4, 3.8, 4.3), 0.25 * sin(f), 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.3, 0.72, 0.22], [-0.3, 0.72, 0.22]);
+  }],
+  // a servant carrying a dish in both hands at his chest, walking
+  carryDish: [1.1, (t, u) => {
+    const p = walkLegs(pose0(), TAU * u, 0.36), f = TAU * u;
+    p.spine = [0.0, -0.06 * sin(f), 0];
+    p.head = [0.06, 0, 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.2, 1.1 + 0.01 * sin(f * 2), 0.36], [-0.2, 1.1 + 0.01 * sin(f * 2), 0.36]);
+  }],
+  // a servant pouring wine: leaning over the table, the jug tipped from the right hand into a cup
+  pourWine: [2.6, (t) => {
+    const p = handsFree(stance(pose0()));
+    const e = env(t, 0.3, 0.8, 1.9, 2.4);
+    p.spine = [0.25 * e, 0, 0];
+    p.head = [0.3 * e, 0, 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.18, 1.0, 0.3], lerpA([-0.18, 1.05, 0.3], [-0.06, 1.0, 0.55], e));
+  }],
+  // a minstrel playing the lute: its body against his belly, the left hand on its neck, the right strumming
+  playLute: [1.6, (t, u) => {
+    const p = handsFree(stance(pose0())), f = TAU * u;
+    p.spine = [0.06, 0.15, 0];
+    p.head = [0.18, 0.2 + 0.08 * sin(f), 0];
+    p.hipsPos = [0.02 * sin(f), -0.02, 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.36, 1.22, 0.3], [-0.06, 1.0 + 0.04 * sin(f * 6), 0.24]);
+  }],
+  // a drummer: a tabor at his waist, the stick in the right hand beating, the left steadying it
+  playDrum: [0.75, (t, u) => {
+    const p = handsFree(stance(pose0())), f = TAU * u;
+    p.spine = [0.08, 0, 0];
+    p.head = [0.1, 0.1 * sin(f), 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.18, 1.0, 0.28], [-0.12, 1.05 + 0.14 * Math.max(0, sin(f * 2)), 0.32]);
+  }],
+  // the jester juggling: the hands taking turns, each catching low and throwing up past the face (a cascade)
+  juggle: [1.2, (t, u) => {
+    const p = handsFree(stance(pose0())), f = TAU * u;
+    p.spine = [-0.04, 0, 0];
+    p.head = [-0.3 + 0.05 * sin(f * 2), 0, 0];
+    p.hipsPos = [0, -0.03 + 0.015 * sin(f * 2), 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.2 + 0.06 * cos(f), 1.08 + 0.12 * Math.max(0, sin(f)), 0.32], [-0.2 - 0.06 * cos(f + Math.PI), 1.08 + 0.12 * Math.max(0, sin(f + Math.PI)), 0.32]);
+  }],
+  // the jester breathing fire: the torch up before the mouth, a lean back, a mouthful, then the blow:
+  // forward, the head up, the torch held out under the spray
+  fireBreath: [3.0, (t) => {
+    const p = handsFree(stance(pose0()));
+    const back = env(t, 0.2, 0.7, 1.0, 1.25), blow = env(t, 1.2, 1.35, 2.2, 2.7);
+    p.spine = [-0.25 * back + 0.2 * blow, 0, 0];
+    p.head = [-0.4 * back - 0.2 * blow, 0, 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.25, 1.0, 0.2], lerpA([-0.18, 1.45, 0.3], [-0.1, 1.5, 0.55], blow));
+  }],
+  // spinning fire poi: both arms sweeping the chains round in circles beside him (a weave)
+  poi: [1.0, (t, u) => {
+    const p = handsFree(stance(pose0())), f = TAU * u;
+    p.spine = [0, 0.15 * sin(f), 0];
+    p.head = [-0.1, 0.2 * sin(f), 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.32 + 0.12 * cos(f), 1.15 + 0.22 * sin(f), 0.25], [-0.32 - 0.12 * cos(f + 0.6), 1.15 + 0.22 * sin(f + 0.6), 0.25]);
+  }],
+  // the jester's bow: a sweep of the right arm, the cap's bells down to the floor and up again
+  jesterBow: [2.4, (t) => {
+    const p = handsFree(stance(pose0()));
+    const e = env(t, 0.2, 0.8, 1.5, 2.2);
+    p.spine = [0.8 * e, 0, 0];
+    p.head = [0.2 * e, 0, 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.35, 1.0 - 0.2 * e, -0.05], [-0.3, 1.3 - 0.4 * e, 0.45 * e + 0.1]);
+  }],
   // standing at the bar: the left forearm on the counter, the mug in the right, to the mouth now and then
   drinkBar: [5.0, (t, u) => {
     const p = handsFree(stance(pose0()));
@@ -5470,7 +5587,7 @@ export class OperatorFigure {
     if (u) u.value = this.looks?.outfitAmount > 0 ? u.value : this.outfitCloth.slice();
     const P = (this.outfitParts ??= {});
     // (a seaman's or a villager's clothes are each his own: the figure, pooled, may be someone else's next)
-    const key = id === 'sailor' || id === 'period' || id === 'pirate' ? `${id}:${JSON.stringify(o)}` : id;
+    const key = id === 'sailor' || id === 'period' || id === 'pirate' || id === 'royal' || id === 'jester' ? `${id}:${JSON.stringify(o)}` : id;
     if (id !== 'soldier' && !P[key]) P[key] = this.buildOutfit(id, o);
     for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === key;
     this.outfit = id;
@@ -5743,6 +5860,61 @@ export class OperatorFigure {
         put(C(0.1, 0.108, 0.1, 16), felt, [0, 0.13, -0.006], 'headFrame');
         put(C(0.175, 0.175, 0.012, 20), felt, [0, 0.085, -0.006], 'headFrame');
       }
+    } else if (id === 'royal') {
+      // a king (the castle's feast, src/sim/feast.js; plain data: FEAST_DRESS there): a long robe (the cloth)
+      // to the floor, a mantle of ermine over the shoulders (white, black-flecked), a gold chain, a crown
+      // of gold with points and jewels over a velvet cap, a belt; a queen (o.queen): a circlet
+      const robe = cloth;
+      const gold = std(o.gold ?? [0.95, 0.72, 0.25], { metalness: 0.9, roughness: 0.28 });
+      const ermine = std([0.95, 0.94, 0.9], { roughness: 0.95 });
+      const fleck = std([0.04, 0.04, 0.04]);
+      const gem = std(o.gem ?? [0.7, 0.05, 0.08], { roughness: 0.15, metalness: 0.2 });
+      put(C(0.18, 0.18, 0.44, 16), robe, [0, 1.25, 0.004], 'chest', null, [1.12, 1, 0.9]); // the robe's body
+      put(C(0.2, 0.34, 0.95, 20, true), robe, [0, 0.52, -0.01], 'hips', null, [1.1, 1, 0.92]); // its skirts to the floor
+      put(C(0.15, 0.27, 0.22, 18, true), ermine, [0, 1.36, 0.0], 'chest', null, [1.12, 1, 0.95]); // the ermine mantle
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        put(B(0.012, 0.03, 0.012), fleck, [Math.cos(a) * 0.24, 1.3, Math.sin(a) * 0.22], 'chest'); // its tails, black
+      }
+      put(new THREE.TorusGeometry(0.12, 0.012, 6, 20), gold, [0, 1.3, 0.06], 'chest', [Math.PI / 2 - 0.5, 0, 0]); // the chain
+      put(C(0.172, 0.172, 0.05), gold, [0, 0.98, 0], 'hips', null, [1.08, 1, 0.86]); // the belt
+      for (const sd of ['L', 'R']) put(C(0.07, 0.075, 0.12), ermine, REST['foreArm' + sd].clone().lerp(REST['hand' + sd], 0.75).toArray(), 'foreArm' + sd); // ermine cuffs
+      if (o.queen) put(C(0.105, 0.105, 0.035, 18, true), gold, [0, 0.12, -0.01], 'headFrame');
+      else {
+        put(C(0.108, 0.104, 0.06, 18, true), gold, [0, 0.13, -0.008], 'headFrame'); // the crown's band
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          put(new THREE.ConeGeometry(0.018, 0.06, 4), gold, [Math.sin(a) * 0.104, 0.185, Math.cos(a) * 0.104 - 0.008], 'headFrame'); // its points
+          put(S(0.011), k % 2 ? gem : std([0.1, 0.25, 0.7], { roughness: 0.15 }), [Math.sin(a) * 0.11, 0.13, Math.cos(a) * 0.11 - 0.008], 'headFrame'); // jewels
+        }
+        put(S(0.095), std(o.cap ?? [0.55, 0.06, 0.1]), [0, 0.15, -0.008], 'headFrame', null, [1, 0.5, 1]); // its velvet cap
+      }
+    } else if (id === 'jester') {
+      // a jester in motley (the feast's fire show, src/sim/feast.js): doublet and hose halved in two colours
+      // (left one, right the other), a three-pointed cap with a bell on each point, a dagged collar,
+      // pointed shoes with bells
+      const A = std(o.a ?? [0.75, 0.08, 0.08]), Bc = std(o.b ?? [0.95, 0.75, 0.1]);
+      const bell = std([0.95, 0.8, 0.3], { metalness: 0.9, roughness: 0.3 });
+      for (const [sd, x, m] of [['L', 1, A], ['R', -1, Bc]]) {
+        put(C(0.09, 0.088, 0.44, 12), m, [x * 0.085, 1.25, 0.004], 'chest', null, [1, 1, 0.9]); // half the doublet
+        const a = REST['thigh' + sd], b = REST['shin' + sd], f = REST['foot' + sd];
+        const o2 = sd === 'L' ? Bc : A;
+        put(C(0.09, 0.07, a.y - b.y + 0.06), o2, a.clone().lerp(b, 0.5).toArray(), 'thigh' + sd); // hose, the other colour
+        put(C(0.06, 0.047, b.y - f.y), o2, b.clone().lerp(f, 0.5).toArray(), 'shin' + sd);
+        put(new THREE.ConeGeometry(0.05, 0.34, 8), m, [f.x, f.y - 0.06, f.z + 0.12], 'foot' + sd, [Math.PI / 2, 0, 0]); // a pointed shoe
+        put(S(0.018), bell, [f.x, f.y - 0.04, f.z + 0.29], 'foot' + sd); // its bell
+        put(C(0.07, 0.06, 0.26), m, REST['upperArm' + sd].clone().lerp(REST['foreArm' + sd], 0.5).toArray(), 'upperArm' + sd); // a sleeve
+      }
+      put(C(0.17, 0.2, 0.18, 14, true), A, [0, 0.9, 0], 'hips', null, [1.06, 1, 0.86]); // the doublet's skirt
+      for (let k = 0; k < 10; k++) {
+        const a = (k / 10) * Math.PI * 2;
+        put(new THREE.ConeGeometry(0.035, 0.08, 4), k % 2 ? A : Bc, [Math.sin(a) * 0.13, 1.42, Math.cos(a) * 0.11], 'chest', [Math.PI, 0, 0]); // the dagged collar
+      }
+      put(S(0.106), A, [0, 0.1, -0.01], 'headFrame', null, [1, 0.62, 1.05]); // the cap's crown
+      [[0.85, 0.35, 0], [-0.85, 0.35, 0], [0, 0.55, -0.85]].forEach(([ax, ay, az], k) => {
+        put(new THREE.ConeGeometry(0.045, 0.3, 8), k % 2 ? Bc : A, [ax * 0.16, 0.16 + ay * 0.12, az * 0.16 - 0.01], 'headFrame', [az * 0.9, 0, -ax * 1.1]); // a point, drooping
+        put(S(0.022), bell, [ax * 0.3, 0.12 + ay * 0.1, az * 0.3 - 0.01], 'headFrame'); // its bell
+      });
     } else if (id === 'rioter') {
       // a rioter (src/city/riot.js): his hood up, a scarf over his face
       put(new THREE.ConeGeometry(0.15, 0.3, 16, 1, true), cloth, [0, 0.1, -0.03], 'headFrame', [-0.3, 0, 0]); // the hood

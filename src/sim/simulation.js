@@ -54,6 +54,7 @@ import { stepRail } from '../rail/trains.js';
 import { beginVehicleFrame, endVehicleFrame } from '../physics/vehicleCore.js';
 import { stepGates } from './gates.js';
 import { stepCastleCourt } from './castleCourt.js';
+import { stepFeasts } from './feast.js';
 import { updateRegions, takeO2, resyncO2 } from './oxygen.js';
 import { EnemyAI } from '../ai/enemies.js';
 import { DragonAI } from '../ai/dragon.js';
@@ -395,6 +396,7 @@ export class Simulation {
     stepShipyards(this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/ship/shipyard.js)
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
     if (w.fountains || w.drawbridges) stepCastleCourt(this, dt); // the castle's fountain and drawbridge (sim/castleCourt.js)
+    if (w.feasts) stepFeasts(this, dt); // the king's feast in the great hall, the jester's fire show (sim/feast.js)
     if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/rail/trains.js)
     if (w.terminal) stepTerminal(this, dt); // a container terminal at work: its cranes and straddle carriers (src/harbour/terminal.js)
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)

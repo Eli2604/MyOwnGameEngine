@@ -1,4 +1,5 @@
 import { setDrawbridge } from '../sim/castleCourt.js';
+import { setFeast } from '../sim/feast.js';
 import { newRun, feed, nodeOf } from './story.js';
 import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitude } from './dialogue.js';
 
@@ -125,6 +126,8 @@ export class StoryRunner {
       if (a.riot) this.h.riot?.(a.riot);
       // (the castle's drawbridge raised or let down: sim/castleCourt.js)
       if (a.drawbridge && w) setDrawbridge(w, a.drawbridge === 'toggle' ? 'toggle' : a.drawbridge === 'up', 'story');
+      // (the king's feast begun or ended: sim/feast.js)
+      if (a.feast && w) setFeast(w, a.feast === 'stop' ? 'stop' : 'start');
       const n = nodeOf(S, e.to);
       if (n?.text) this.h.say?.(n.text);
       if (n?.kind === 'scene' && !a.load && n.scene) this.h.load?.(n.scene, n.place ?? null);

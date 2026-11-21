@@ -2655,6 +2655,12 @@ export class Walkthrough {
       cars: w.cars ?? [],
       smithies: w.smithies ?? [], // the quench's sizzle, the bellows' whoosh (audio/smithSound.js)
       sprinkler: nearestSprinkler(w, head),
+      // the king's feast: the hall's chatter, the minstrels (sim/feast.js)
+      feast: (() => {
+        const F = (w.feasts ?? []).find((q) => q.state === 'on' && Math.hypot(q.jester.p[0] - head[0], q.jester.p[2] - head[2]) < 40);
+        const mn = F?.people?.find((P) => P.role === 'minstrel')?.e;
+        return F ? { pos: F.jester.p, music: mn ? { pos: mn.p } : null } : null;
+      })(),
       // the castle's fountain: its jets splashing into the pond (sim/castleCourt.js)
       fountain: (() => {
         const F = fountainNear(w, head, 30);
