@@ -158,8 +158,9 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   such damage); no order yet that brings a ship in to the quay by herself (a director anchors her
   within 220 m, or warps the Spaniard home); the far stand-in figure shows the apron and the
   coats as colours only; the hull on the stocks never gets further; from the village the docks
-  are the frigate's place's stand-in; the place costs ~44–51 ms a step in node (~24–33 ms before
-  the quay).
+  are the frigate's place's stand-in; the place costs ~24 ms a step in node (21 ms before the quay;
+  its grid is 1.58 M cells for 0.86 M: the passes over every air cell are what is left of the
+  difference).
 - The frigate's crew (src/ship/crew.js, render/frigateCrew.js,
   [vehicles.md](engine/vehicles.md#the-frigates-crew-srcshipcrewjs-srcshipcrewclipsjs-renderfrigatecrewjs)):
   - no sound of the capstan's pawls, a chanty or the fiddle;

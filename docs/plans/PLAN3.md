@@ -1106,8 +1106,10 @@ with his papers.
   lines spliced, seams caulked and payed: each calling `repair(ship, part, amount)` as the men get
   on, until `damageState` is sound; then they go back and the captain goes aboard.
 - **Cost**: the yard 0.05 ms a step at rest, 0.1–0.15 ms in a repair; the place's step in node
-  ~44–51 ms (~24–33 ms before, by the run: 1.58 M cells for 0.86 M, the quay's ground a
-  half-metre shell).
+  ~24 ms (21 ms before; 31 ms as first built: 1.58 M cells for 0.86 M. Brought back by hollowing
+  her hold's fill to a 0.75 m shell (211 000 → 136 000 solids), a table for each voxel's block in
+  the pass that lists the awake solids, the gas pass's fields in locals; scripts/bench.js with a
+  camera in the place).
 - test/shipyard.test.js (six tests: the ground and the road; the model's batching; the whole
   repair in a bare sea; an undamaged ship; the launch and a director's order; in the Fantasy world).
   Described in [The world: the docks](../engine/world-and-places.md#the-docks-and-the-shipyard-the-fantasy-world)

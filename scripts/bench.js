@@ -7,6 +7,9 @@ const warm = +warmA, steps = +stepsA, dt = +dtA;
 const t0 = performance.now();
 const sim = createSimulation(openScenario(name));
 const tBuild = performance.now() - t0;
+// (a camera in the place, as the app has: without one every ship counts as near it, and a frigate cruising
+// kilometres off (the Fantasy bay's British one) had her sails stepped as cloth: 5 ms a step that no frame pays)
+sim.world.eye ??= [sim.world.size[0] / 2, sim.world.size[1], sim.world.size[2] / 2];
 const parts = {};
 const wrap = (obj, key, label = key) => {
   const f = obj[key];

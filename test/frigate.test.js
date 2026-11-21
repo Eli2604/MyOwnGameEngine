@@ -275,15 +275,16 @@ test('frigate: her voxels give walkable decks where the walk colliders say, ladd
   assert.ok(spawn);
   const sp = [spawn.p[0] - O[0], spawn.p[1] - O[1], spawn.p[2] - O[2]];
   assert.ok(solid(sp[0], sp[1] - 0.15, sp[2]) && !solid(sp[0], sp[1] + 0.3, sp[2]) && !solid(sp[0], sp[1] + 1.5, sp[2]), 'spawn on the gangway');
-  // the hold under the gun deck is filled (no sea shows in it), the ports open through the side
-  assert.ok(solid(0, -2, 0) && solid(0, 0.5, 4));
+  // the hold under the gun deck is filled (no sea shows in it): a shell under the deck, inside her planking and
+  // on her bottom, hollow within (its solid middle was most of her voxels); the ports open through the side
+  assert.ok(solid(0, 1.0, 0) && solid(0, 0.5, 4) && solid(0, -4.6, 0) && !solid(0, -2, 0));
   for (const g of L.guns.slice(0, 4)) assert.ok(!solid(g.port.centre[0], g.port.centre[1], g.port.centre[2]), `${g.id}: its port open`);
   // her voxels all hidden under the drawing
   const d = new FrigateDrawing(pr, w);
   let own = 0;
   let hidden = 0;
   for (let i = 0; i < w.N; i++) if (w.mat[i] && w.owner[i] === pr.owner) (own++, w.flags[i] & F_HIDDEN && hidden++);
-  assert.ok(own > 100000 && hidden === own, `${hidden}/${own} hidden`);
+  assert.ok(own > 80000 && hidden === own, `${hidden}/${own} hidden`);
   assert.ok(d.hull.parts.list.every((p) => p.cells && p.cells.length > 0), 'every part tied to its voxels');
 });
 
