@@ -111,6 +111,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.ok((world.props ?? []).some((pr) => pr.type === 'kraken'), 'a kraken is its prop, not voxels');
       continue;
     }
+    if (type === 'giantSpider' || type === 'monkeys') {
+      // creatures, not voxels: a prop the simulation makes the animal of (sim/giantSpider.js, sim/monkeys.js)
+      assert.ok((world.props ?? []).some((pr) => pr.type === type), `a ${type} is its prop, not voxels`);
+      continue;
+    }
     if (type === 'jetFlight') {
       assert.equal(world.flights.length, 1, 'a flight of jets flies (ai/flight.js), not voxels');
       continue;

@@ -1,0 +1,151 @@
+/**
+ * The forests' creatures heard (audio/sound.js: their events, synthesised, no samples), each
+ * placed where it is (SoundScape.place: the distance, the walls, the air's absorption):
+ *  - the giant spider (sim/giantSpider.js): a foot's tap (a tick on bark, a soft tick on silk, a
+ *    dull pat on the ground: 'spiderTap'), its chitter (a burst of fast dry clicks, its fangs and
+ *    palps: 'spiderChitter'), its hiss when it is frightened ('spiderHiss'), the bite (a wet crunch:
+ *    'spiderBite'), the thump of its landing ('spiderLand'), its scream of a hiss hurt ('spiderHurt');
+ *  - the songbirds (sim/forestLife.js 'birdSong'): a robin's warbling phrase, a great tit's
+ *    "tea-cher, tea-cher", a chaffinch's descending trill with its flourish; flushed, sharp "tik"
+ *    alarm calls;
+ *  - the monkeys (sim/monkeys.js 'monkeyCall'): a contact coo (a soft rising hoo), the alarm (harsh
+ *    barks, three or four).
+ */
+export const FOREST_SOUNDS = new Set(['spiderTap', 'spiderChitter', 'spiderHiss', 'spiderBite', 'spiderLand', 'spiderHurt', 'birdSong', 'monkeyCall']);
+
+/** A tone into out at t: from f0 to f1 Hz over dur, its envelope quick in, out; a vibrato. */
+function tone(ss, out, t, dur, f0, f1, level, type = 'sine', vib = 0, vibHz = 30) {
+  const ctx = ss.ctx;
+  const o = ctx.createOscillator();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, level), t + Math.min(0.012, dur * 0.25));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  if (vib > 0) {
+    const v = ctx.createOscillator();
+    v.frequency.value = vibHz;
+    const vg = ctx.createGain();
+    vg.gain.value = vib;
+    v.connect(vg).connect(o.frequency);
+    v.start(t);
+    v.stop(t + dur + 0.02);
+  }
+  o.connect(g).connect(out);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+const rnd = (seed) => {
+  let s = Math.floor((seed ?? Math.random()) * 1e6) || 1;
+  return () => ((s = (s * 16807) % 2147483647) / 2147483647);
+};
+
+/** One forest event heard (ss: the SoundScape). */
+export function forestSound(ss, e) {
+  if (!ss.running || !e.pos) return;
+  const size = e.size ?? 1;
+  switch (e.type) {
+    case 'spiderTap': {
+      const pl = ss.place(e.pos, 0.18 * size, 0.08, { ref: 2 });
+      if (!pl) return;
+      const f = e.on === 'bark' ? 2600 : e.on === 'silk' ? 4200 : 700;
+      ss.noiseTo(pl.out, pl.t0, e.on === 'soil' ? 0.06 : 0.025, 'bandpass', f * (0.85 + Math.random() * 0.3), e.on === 'soil' ? 1.5 : 6, (e.on === 'silk' ? 0.25 : 0.6) * pl.gain);
+      return;
+    }
+    case 'spiderChitter': {
+      const n = 9 + Math.floor(Math.random() * 8);
+      const pl = ss.place(e.pos, 0.35 * (e.level ?? 1), 0.6, { ref: 3 });
+      if (!pl) return;
+      for (let i = 0; i < n; i++) {
+        const t = pl.t0 + i * (0.028 + Math.random() * 0.02);
+        ss.noiseTo(pl.out, t, 0.012, 'bandpass', 3000 + Math.random() * 2500, 8, 0.7 * pl.gain);
+      }
+      // (under it a dry rasp)
+      ss.noiseTo(pl.out, pl.t0, n * 0.035, 'bandpass', 1400, 3, 0.12 * pl.gain);
+      return;
+    }
+    case 'spiderHiss':
+    case 'spiderHurt': {
+      const pl = ss.place(e.pos, e.type === 'spiderHurt' ? 0.6 : 0.45, 0.8, { ref: 3 });
+      if (!pl) return;
+      ss.noiseTo(pl.out, pl.t0, 0.7, 'bandpass', 2200, 1.2, 0.6 * pl.gain);
+      ss.noiseTo(pl.out, pl.t0 + 0.05, 0.5, 'highpass', 5000, 0.7, 0.25 * pl.gain);
+      return;
+    }
+    case 'spiderBite': {
+      const pl = ss.place(e.pos, 0.6, 0.4, { ref: 3 });
+      if (!pl) return;
+      ss.noiseTo(pl.out, pl.t0, 0.05, 'bandpass', 3500, 4, 0.8 * pl.gain);
+      ss.noiseTo(pl.out, pl.t0 + 0.02, 0.25, 'lowpass', 600, 1, 0.5 * pl.gain);
+      return;
+    }
+    case 'spiderLand': {
+      const pl = ss.place(e.pos, 0.4 * size, 0.3, { ref: 3 });
+      if (!pl) return;
+      ss.noiseTo(pl.out, pl.t0, 0.2, 'lowpass', 220, 0.8, 0.8 * pl.gain);
+      return;
+    }
+    case 'birdSong': {
+      const R = rnd(e.seed);
+      if (e.call === 'alarm') {
+        const pl = ss.place(e.pos, 0.25, 0.5, { ref: 2 });
+        if (!pl) return;
+        for (let i = 0; i < 3; i++) tone(ss, pl.out, pl.t0 + i * 0.11, 0.035, 5200, 4400, 0.5 * pl.gain);
+        return;
+      }
+      const pl = ss.place(e.pos, 0.3, 2.2, { ref: 2 });
+      if (!pl) return;
+      const g = 0.32 * pl.gain;
+      let t = pl.t0;
+      if (e.coat === 'greatTit') {
+        // "tea-cher, tea-cher, tea-cher"
+        const hi = 5200 + R() * 600, lo = 3300 + R() * 400;
+        for (let i = 0; i < 3 + Math.floor(R() * 2); i++) {
+          tone(ss, pl.out, t, 0.11, hi, hi * 0.97, g);
+          tone(ss, pl.out, t + 0.14, 0.12, lo, lo * 0.95, g * 0.9);
+          t += 0.36;
+        }
+      } else if (e.coat === 'chaffinch') {
+        // a descending trill, then the flourish
+        const n = 10 + Math.floor(R() * 5);
+        for (let i = 0; i < n; i++) {
+          const f = 6200 - i * 180 + R() * 200;
+          tone(ss, pl.out, t, 0.045, f, f * 0.8, g * (0.7 + 0.3 * (i / n)));
+          t += 0.065 - i * 0.002;
+        }
+        tone(ss, pl.out, t + 0.02, 0.18, 3200, 5600, g, 'sine', 300, 40);
+      } else {
+        // a robin: a warbling phrase, notes high and low, quick
+        const n = 6 + Math.floor(R() * 6);
+        for (let i = 0; i < n; i++) {
+          const f0 = 2600 + R() * 4200, f1 = f0 * (0.7 + R() * 0.7);
+          const d = 0.05 + R() * 0.12;
+          tone(ss, pl.out, t, d, f0, f1, g * (0.6 + 0.4 * R()), 'sine', R() < 0.4 ? 200 + R() * 400 : 0, 35 + R() * 30);
+          t += d + 0.02 + R() * 0.05;
+        }
+      }
+      return;
+    }
+    case 'monkeyCall': {
+      const alarm = e.call === 'alarm';
+      const pl = ss.place(e.pos, alarm ? 0.7 : 0.3, alarm ? 1.4 : 0.8, { ref: 4 });
+      if (!pl) return;
+      const pitch = e.species === 'capuchin' ? 1.5 : e.species === 'langur' ? 0.8 : 1;
+      if (alarm) {
+        // harsh barks: a buzz through a formant, three or four
+        for (let i = 0; i < 3 + Math.floor(Math.random() * 2); i++) {
+          const t = pl.t0 + i * 0.22;
+          tone(ss, pl.out, t, 0.12, 650 * pitch, 480 * pitch, 0.35 * pl.gain, 'sawtooth');
+          ss.noiseTo(pl.out, t, 0.1, 'bandpass', 1500 * pitch, 2, 0.25 * pl.gain);
+        }
+      } else {
+        // a coo: a soft hoo rising and falling
+        tone(ss, pl.out, pl.t0, 0.45, 420 * pitch, 640 * pitch, 0.3 * pl.gain, 'triangle', 12, 6);
+      }
+      return;
+    }
+  }
+}

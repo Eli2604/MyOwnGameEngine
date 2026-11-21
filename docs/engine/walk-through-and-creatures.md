@@ -456,6 +456,100 @@ Tests: test/predators.test.js (a tiger attacks a standing man; turns from a torc
 from another side once it is out; from a gunshot; from a burning area; a soldier shoots at it;
 small animals flee a fire and come out again).
 
+### The forests' creatures: the giant spider, monkeys, songbirds
+
+The Fantasy world's forests have their own life (sim/forestLife.js runs it after the animals;
+`?scenario=spiderForest`: a small stand of pines and oaks with all of it, quick to build).
+
+**The giant spider** (models/giantSpider.js places it; sim/giantSpider.js; render/giantSpider.js)
+lives in the fog valley's forest: a hunting orb-weaver with legs spanning 3.4 m (`span`), its
+lair a huge orb web strung between the two pines at the stand's east end (2.5 × 4 m, from a
+hand's breadth over the ground to ~4 m up), its prey hanging wrapped in it (`cocoons`).
+
+- **Its body** is a point with a frame (forward, its back, its side) on what it stands on: the
+  ground, a trunk (w.trees: its axis and radius at the height; its back out from the bark, head up
+  climbing, head down resting), its web (a plane between two trunks), its dragline (hanging, head
+  down, paying the line out), or the air (a leap, a drop, a fall). It goes from one to the other
+  by routes (over the ground to a trunk's foot, up the trunk, onto the web at its side, over the web).
+- **Its legs**: eight, each coxa, femur, patella-tibia and metatarsus-tarsus. Each foot has its
+  place (its rest spot in the body frame, led by the body's speed, put onto what it stands on: the
+  ground under it, the bark round the trunk, the web's plane); a foot too far from its place steps,
+  lifted along its back, when its neighbours stand (an alternating tetrapod gait falls out of it);
+  the joints by inverse kinematics (the ankle over the foot, the knee up, a two-bone chain between).
+  A foot put down taps (on bark, silk or soil). Hanging or in the air its legs are drawn in, the
+  front pair reaching; dead they curl in under it.
+- **What it does**: it waits at its web's hub, head down. Anything that walks into the web sticks
+  (you, a soldier, a deer, a monkey climbing through; a man tears free after a few seconds): it
+  feels the web shake and **rushes** over it. Off the web it **feels** things moving on the ground
+  (9 m) and **sees** what is close (10 m): it **stalks** (low and slow, then a rush and a pounce)
+  or, from its web, goes up the trunk nearest its prey's way and waits there (**ambush**); as the
+  prey comes under it, it **drops** on its thread onto it. It **bites** (its venom: you are slowed
+  for 12 s and hurt; a soldier paralysed and hurt; an animal killed), **wraps** its victim in silk
+  (2.6 s) and **drags** the cocoon back up to its web and hangs it there (you: carried in the silk,
+  "THE SPIDER HAS YOU", then devoured). After a catch it rests ~50 s before it hunts again.
+- **Its fears**: fire (a flame, a burning area within 7.5 m, a torch within 5.5 m), and shots,
+  blasts and wounds when they outweigh its nerve (sim/fear.js predatorThreat against its courage,
+  its hunger and its wounds): it lets go of what it holds, hisses, gets down and runs from it, and
+  keeps away ~14 s after it is gone. Air hotter than 140 °C at its body burns it.
+- **It can be killed**: rounds hit it (w.bigBeasts: sim/wounds.js), 240 hp (~8 rifle rounds); it
+  falls from its web or its tree, lands on its back, its legs curling up. The soldiers it comes for
+  (or who see it close) shoot at it, wave their torches or shout (sim/animals.js defendAgainst).
+- **Drawn**: the carapace (a low dome, the head raised, the fovea and the striations) and the
+  swollen abdomen (the folium: a dark leaf with pale chevrons, its scalloped edge; the spinnerets),
+  hairy (seven shells, strands by a hash, a velvet sheen); the legs as rigid segments (exoskeleton:
+  instanced, placed from the joints the simulation solves) bristling with spines, banded pale at
+  the joints; eight glossy eyes that catch the light (a faint eyeshine at night); the chelicerae
+  and fangs (opened to bite); the web as silk ribbons lit as fibres (bright where a thread meets
+  the light at a right angle to the eye): the frame, the radials, the capture spiral, the hub's
+  mesh, a zigzag stabilimentum, guy lines to the trunks, the crowns and the ground, a tangle of
+  barrier threads; it shakes where something is caught; dew on it in damp air; holes where
+  something tore through. The cocoons: lumpy spindles of wound silk, hung on threads; its dragline.
+
+**Monkeys** (models/monkeys.js: a troop; sim/monkeys.js, render/monkeys.js): macaques in the fog
+forest's pines, capuchins in the great forest's rainforest, langurs in its broadleaf woods.
+
+- **The canopy**: for each troop, once, a graph of the trees round its home: each tree's foot, the
+  points up its trunk where its boughs leave it, a sitting place out along each bough; boughs of
+  two trees within a leap (4.6 m, ±2.2 m up or down) or touching; the trees' feet on the ground.
+  A monkey goes node to node (Dijkstra by time): **climbing** a trunk hand over hand, **walking**
+  or running along a bough or the ground on all fours, **leaping** a gap on a ballistic arc, or
+  (capuchins, langurs) **swinging**: hanging under the bough, a swing, let go and across.
+- **Its day**: it sits, eats fruit (a hand to its mouth), grooms the one beside it (a pair: one
+  picking through the other's fur), calls (a contact coo), moves on through the crowns; now and
+  then the troop comes down to forage on the ground round a tree's foot.
+- **Its fears** (the troop looks round four times a second): a man close on the ground (9 m; up
+  high, a third of that), a shot or a blast, the giant spider hunting near (sitting in its web it
+  is only watched), a big cat, fire: an alarm call (harsh barks) and they all go up to the highest
+  boughs (or a tree away from it) and sit there watching till it is calm (16 s).
+- **Curious**: you standing still 4–14 m off and the boldest young one comes down to the bough
+  nearest you (or the ground) and sits looking at you.
+- **Drawn as one skinned mesh** for the troop: each monkey a copy of a procedural body (torso,
+  head with its muzzle, brow, ears and eyes, arms and long hands, legs and grasping feet, a tail of
+  four bones: a macaque's stub, a capuchin's and a langur's long) bound to its own 22 bones of one
+  skeleton, its coat per vertex (a macaque's grey-brown and pink face, a capuchin's dark coat with
+  a cream face and shoulders, a langur's grey with a black face), the fur as two shells in the same
+  draw (cut to the skin past 18 m). Its poses from the simulation's anim and phase: walk, run
+  (a bound), climb, leap, hang, sit, eat, groom, groomed, call, alert, dead.
+
+**Songbirds** (the animal's `songbird`: a robin, a great tit, a chaffinch): small flocks in both
+forests' crowns, landing nearly always up in a tree, flitting to another crown every 15–40 s,
+flushing at a shot or a man close; they **sing** while at ease (sim/forestLife.js: a 'birdSong'
+event every 4–11 s from each one perched or on the ground within 70 m of the eye), quiet while
+they watch you, a burst of alarm calls as they flush.
+
+**Their sound** (audio/forestSounds.js, from their events): the spider's taps (a tick on bark, a
+soft tick on silk, a pat on the ground), its chitter (a burst of fast dry clicks), its hiss, the
+bite, its landing; the songs (a robin's warbling phrase, a great tit's "tea-cher", a chaffinch's
+descending trill and flourish; "tik" alarm calls); the monkeys' coos and alarm barks.
+
+**Cost** (node, w.forestCost): the spider's step (its mind and its legs at 30 Hz) ~0.17 ms a 1/60 s frame on average (rare spikes to ~25–30 ms while it drags, garbage collection), a troop of six ~0.06 ms (its thinking a quarter or a sixteenth of the steps far off); the spider forest's whole forest-life step ~0.5 ms on average for a 0.2 s step. Drawn: the spider ~88,000 triangles near in ~13 draws (seven shells, the legs' baked shells and spines; four shells mid, the skin only far, hidden past 150 m; the web past 90 m, its dew only within 26 m), the troop one draw (~10,000 triangles a monkey with its shells, ~3,500 without, shells cut past 18 m).
+
+Tests: test/forestCreatures.test.js (its web between two trunks, its cocoons; it walks on its
+legs and climbs a tree; something walks into its web: rush, bite, venom, wrap, hung in the web;
+an ambush from above on a soldier; it flees a torch and calms again; shot dead, it falls, its
+legs curled; a troop moves between the trees and flees up them; the Fantasy forests have them;
+no NaN, drawn, the cost bounded).
+
 ### Dolphins and whales
 
 Part of the sea life ([Sea life](weather-sky-water.md#sea-life): models/seaLife.js `dolphins`,

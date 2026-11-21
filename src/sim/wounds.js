@@ -334,8 +334,13 @@ export function shoot(sim, from, dir, opts = {}) {
     const tA = Math.min(tW, wet ? wet.t + (skip ? 0 : 1.5) : Infinity);
     const an = w.animals?.length ? rayAnimal(w.animals, from, d, tA, beastR) : null;
     const sea = w.marine?.big?.length ? rayAnimal(w.marine.big, from, d, an ? an.t : tA, (a) => a.radius ?? 0) : null;
-    const hit = sea ?? an;
-    if (hit) {
+    // (a monster of the forest nearer still: a giant spider, sim/giantSpider.js; its own onHit)
+    const big = w.bigBeasts?.length ? rayAnimal(w.bigBeasts, from, d, (sea ?? an)?.t ?? tA, (a) => a.hitR ?? 0) : null;
+    const hit = big ?? sea ?? an;
+    if (hit?.a.onHit) {
+      hit.a.onHit(w, (BEAST_DMG[weapon] ?? 25) * Math.min(1.2, E / B0.E), from);
+      best = { animal: hit.a, p: hit.p, zone: 'body' };
+    } else if (hit) {
       hurtAnimal(w, hit.a, (BEAST_DMG[weapon] ?? 25) * Math.min(1.2, E / B0.E), from);
       best = { animal: hit.a, p: hit.p, zone: 'body' };
       skip = null;

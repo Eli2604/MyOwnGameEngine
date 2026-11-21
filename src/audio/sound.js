@@ -51,6 +51,7 @@ import { hammerBlow, quenchSizzle, bellowsWhoosh } from './smithSound.js';
 import { heliCrashSound, heliHitSound } from './heliSound.js';
 import { RoomAcoustics } from './roomReverb.js';
 import { footstepVoice } from './footsteps.js';
+import { FOREST_SOUNDS, forestSound } from './forestSounds.js';
 import { waveImpactSound, cetaceanSplashSound, blowSound } from './physics.js';
 import { ricochetWhine, bulletStrike } from './physics.js';
 import { chantyAt, chantyNote, pawl, krakenRoar, timberCrack, broadside } from './seaVoices.js';
@@ -609,7 +610,7 @@ export class SoundScape {
         // steel on the turning grindstone
         const pl = this.place(e.pos, 0.35, 0.5);
         if (pl) this.noiseTo(pl.out, pl.t0, 0.4, 'bandpass', 4200, 2, 0.5 * pl.gain);
-      }
+      } else if (FOREST_SOUNDS.has(e.type)) forestSound(this, e); // the giant spider, the songbirds, the monkeys (audio/forestSounds.js)
     }
   }
 
