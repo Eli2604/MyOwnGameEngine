@@ -1207,7 +1207,7 @@ cherry trees."*
 
 ## Phase FEAST — the king's feast and the jester's fire show
 
-**Status: Done (node); see below for the browser.** The request: *"Nar die vuurshow geeft tijdens
+**Status: Done (node); one capture in the browser (`?scenario=feast`, the figures not yet fully loaded): the guests seated at the tables with their roasts, the tapestries, the fire in the hearth, the flagged floor; a roof plane hung across the hall there (fixed since, not seen again).** The request: *"Nar die vuurshow geeft tijdens
 avond feestmaal koning in grote majistiuze feestzaal in kasteel"* (a jester giving a fire show during
 the king's evening feast in a great, majestic banquet hall in the castle). (Lettered FEAST: the
 integrator renumbers it.)
