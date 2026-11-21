@@ -312,7 +312,11 @@ scenes still too slow to play smoothly:
   captures something (a "then" when he gets there, other than the squad's named ones) is lost (he
   arrives and does nothing more); a jet you fly is not boarded again (you stand by it); a save is the
   whole world's fields, gzipped (~1 MB for a small scene, more for a large one; written on the main
-  thread). The walk's on-screen state (the mask's cracks, messages) is not saved.
+  thread). The walk's on-screen state (the mask's cracks, messages) is not saved. In the browser
+  (headless, the machine at 100 % CPU) the snapshot took 0.3 s and its gzip 0.8 s (squadRange, 13 MB
+  raw, 0.5 MB saved), but IndexedDB was slow: a first read 33 s, a write 3 s (the slots' list is now
+  copied to localStorage); a load was not timed to its end and the Saves / Access tabs, the loading
+  screen and the profiler were not seen. Look at them in a browser on an idle machine.
 - Gamepad: no vibration; the frigate's helm and the train's cab read keys only (not analogue).
 - Localisation: English and Dutch for the game menu, saves, loading, subtitles and the profiler;
   the editor's panels, the HUD's messages and the agents' lines are English only.

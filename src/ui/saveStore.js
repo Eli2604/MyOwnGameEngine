@@ -46,9 +46,25 @@ export class IdbStore {
   tx(stores, mode = 'readonly') {
     return this.db.transaction(stores, mode);
   }
+  /**
+   * The descriptions: from their copy in localStorage when there is one (the menu opens at once;
+   * a first IndexedDB read on a loaded machine has taken half a minute), else from IndexedDB.
+   */
   async list() {
-    const all = await req(this.tx([this.M]).objectStore(this.M).getAll());
+    const ix = this.index();
+    const all = ix ? Object.values(ix) : await req(this.tx([this.M]).objectStore(this.M).getAll());
+    if (!ix) this.index(Object.fromEntries(all.map((m) => [m.id, m])));
     return all.sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0));
+  }
+  /** The descriptions' copy in localStorage: read (no argument), or written. */
+  index(v) {
+    const K = `fireSim.index.${this.M}`;
+    try {
+      if (v === undefined) return JSON.parse(localStorage.getItem(K) ?? 'null');
+      localStorage.setItem(K, JSON.stringify(v));
+    } catch {
+      return null;
+    }
   }
   async get(id) {
     const t = this.tx([this.D, this.M]);
@@ -64,11 +80,19 @@ export class IdbStore {
       t.onerror = () => no(t.error);
       t.onabort = () => no(t.error ?? new Error('aborted'));
     });
+    // (the menu's copy once it is kept)
+    const ix = this.index();
+    if (ix) this.index({ ...ix, [id]: { ...meta, id } });
   }
   async remove(id) {
     const t = this.tx([this.D, this.M], 'readwrite');
     t.objectStore(this.M).delete(id);
     t.objectStore(this.D).delete(id);
+    const ix = this.index();
+    if (ix) {
+      delete ix[id];
+      this.index(ix);
+    }
     await new Promise((ok) => (t.oncomplete = ok));
   }
 }
