@@ -1,4 +1,5 @@
 import { CIVIL_KIT } from './life.js';
+import { footOf, pedRoute } from './streets.js';
 
 /**
  * The city's people who are not its residents (no home, no day's plan): the police officers out
@@ -8,16 +9,91 @@ import { CIVIL_KIT } from './life.js';
  *   { id, role, name, unit, p: [x, y, z], yaw, anim, goal: [x, z] | null, speed, cloth, outfit,
  *     kit, health, dead, gone, near, rec, ... }
  *
- * They go straight to their goals on the streets' level (the streets are open ground: no
- * pathfinding), at their speed, by the city's clock. The nearest to the player (within
+ * They go to their goals on the streets' level at their speed, by the city's clock: straight when
+ * nothing is in the way, else round it: a building (its footprint, a little wider) between them
+ * and the goal sends them along the pavements (src/city/streets.js pedRoute, over the crossings),
+ * the corners cut where the way is clear (`pathFor`: a grid of the city's footprints, a metre a
+ * cell, checked along the line; planned again when the goal moves more than 2 m). The nearest to the player (within
  * CROWD.nearR, at most CROWD.maxNear) are also people of the world (world.enemies records, as
  * the near residents are: src/city/life.js lod), drawn by render/enemies.js in their outfits,
  * hurt and knocked down like anyone, and talked to (story/dialogue.js: their name and unit);
  * the rest are drawn as instances (render/cityLife.js). Cheap: a few multiplications each a step.
  */
-export const CROWD = { nearR: 70, maxNear: 24 };
+export const CROWD = { nearR: 70, maxNear: 24, replan: 2 };
 const hyp = Math.hypot;
 let N = 0;
+const CITY_OF = new WeakMap(); // agent → his city (for his way round what is in the way)
+
+/**
+ * The city's footprints as a grid (a metre a cell, the buildings a little wider:
+ * what an agent on foot cannot walk through), made once.
+ */
+export function blockGrid(city) {
+  if (city.occ) return city.occ;
+  const O = city.S.O ?? [0, 0, 0];
+  const rects = [];
+  for (const b of city.layout.buildings ?? []) {
+    const f = b.footprint;
+    if (!f?.length) continue;
+    rects.push([Math.min(...f.map((q) => q[0])), Math.min(...f.map((q) => q[1])), Math.max(...f.map((q) => q[0])), Math.max(...f.map((q) => q[1]))]);
+  }
+  let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+  for (const [a, b, c, d] of rects) {
+    x0 = Math.min(x0, a);
+    z0 = Math.min(z0, b);
+    x1 = Math.max(x1, c);
+    z1 = Math.max(z1, d);
+  }
+  if (!rects.length) return (city.occ = { none: true });
+  const pad = 0.35;
+  const G = { x0: x0 + O[0] - 2, z0: z0 + O[2] - 2, nx: Math.ceil(x1 - x0) + 4, nz: Math.ceil(z1 - z0) + 4 };
+  G.g = new Uint8Array(G.nx * G.nz);
+  for (const [a, b, c, d] of rects) {
+    const i0 = Math.max(0, Math.floor(a + O[0] - pad - G.x0)), i1 = Math.min(G.nx - 1, Math.floor(c + O[0] + pad - G.x0));
+    const k0 = Math.max(0, Math.floor(b + O[2] - pad - G.z0)), k1 = Math.min(G.nz - 1, Math.floor(d + O[2] + pad - G.z0));
+    for (let k = k0; k <= k1; k++) G.g.fill(1, k * G.nx + i0, k * G.nx + i1 + 1);
+  }
+  return (city.occ = G);
+}
+const blockedAt = (G, x, z) => {
+  const i = Math.floor(x - G.x0), k = Math.floor(z - G.z0);
+  return i >= 0 && k >= 0 && i < G.nx && k < G.nz && G.g[k * G.nx + i] === 1;
+};
+/** Is the line from a to b ([x, z]) clear of the footprints (its ends' first and last 0.8 m not counted: a door is in a wall)? */
+export function clearLine(city, a, b) {
+  const G = blockGrid(city);
+  if (G.none) return true;
+  const d = hyp(b[0] - a[0], b[1] - a[1]);
+  for (let s = 0.8; s < d - 0.8; s += 0.5) if (blockedAt(G, a[0] + ((b[0] - a[0]) * s) / d, a[1] + ((b[1] - a[1]) * s) / d)) return false;
+  return true;
+}
+/** The nearest point of a pavement he can walk to straight from (x, z) (the nearest road's may be behind a building). */
+function footSeen(city, x, z) {
+  const S = city.S;
+  const fs = S.edges.map((E) => footOf(S, x, z, E.id)).sort((a, b) => hyp(a.x - x, a.z - z) - hyp(b.x - x, b.z - z));
+  return fs.find((f) => clearLine(city, [x, z], [f.x, f.z])) ?? fs[0];
+}
+/**
+ * His way from p to the goal g ([x, z]): [g] when the line is clear; else along the pavements
+ * (onto the nearest at his end, off it at the goal's), the points he can see past left out.
+ */
+export function pathFor(city, p, g) {
+  if (clearLine(city, [p[0], p[2]], g)) return [g.slice()];
+  const S = city.S;
+  const fa = footSeen(city, p[0], p[2]), fb = footSeen(city, g[0], g[1]);
+  const pts = [[fa.x, fa.z], ...pedRoute(S, fa, fb).pts.map((q) => q.slice()), [fb.x, fb.z], g.slice()];
+  // (the corners cut: from each point on to the farthest one in sight)
+  const out = [];
+  let from = [p[0], p[2]], i = 0;
+  while (i < pts.length) {
+    let j = pts.length - 1;
+    while (j > i && !clearLine(city, from, pts[j])) j--;
+    out.push(pts[j]);
+    from = pts[j];
+    i = j + 1;
+  }
+  return out;
+}
 
 /** Outfits (operator/rig.js setOutfit): a patrol officer's, the riot police's, a rioter's. */
 export const OUTFITS = {
@@ -36,6 +112,7 @@ export function addAgent(city, o = {}) {
   };
   a.p[1] = city.S.y;
   (city.agents ??= []).push(a);
+  CITY_OF.set(a, city);
   return a;
 }
 
@@ -58,20 +135,45 @@ export function moveAgent(a, dt, still = 'idle') {
     if (!a.act) a.anim = still;
     return true;
   }
-  const dx = g[0] - a.p[0], dz = g[1] - a.p[2];
-  const d = hyp(dx, dz);
   const reach = a.reach ?? 0.25;
-  if (d <= reach) {
+  if (hyp(g[0] - a.p[0], g[1] - a.p[2]) <= reach) {
     a.goal = null;
+    a.way = null;
     if (!a.act) a.anim = still;
     return true;
   }
-  const step = Math.min(d, a.speed * dt);
-  a.p[0] += (dx / d) * step;
-  a.p[2] += (dz / d) * step;
-  a.yaw = Math.atan2(dx, dz);
-  if (!a.act) a.anim = a.speed > 2.4 ? 'run' : 'walk';
-  return d - step <= reach;
+  // his way there: round what is in the way (planned again when the goal has moved)
+  const city = CITY_OF.get(a);
+  if (city?.layout && (!a.way || hyp(a.way.g[0] - g[0], a.way.g[1] - g[1]) > CROWD.replan)) {
+    a.way = { g: g.slice(), pts: pathFor(city, a.p, g), i: 0 };
+    if (a.way.pts.length > 1) city.stats.detours = (city.stats.detours ?? 0) + 1;
+  }
+  let left = a.speed * dt;
+  let moved = false;
+  for (let guard = 0; left > 1e-6 && guard < 4; guard++) {
+    const W = a.way;
+    const last = !W || W.i >= W.pts.length - 1;
+    const t = last ? g : W.pts[W.i];
+    const dx = t[0] - a.p[0], dz = t[1] - a.p[2];
+    const d = hyp(dx, dz);
+    if (d < 1e-6) {
+      if (last) break;
+      W.i++;
+      continue;
+    }
+    const step = Math.min(d, left);
+    a.p[0] += (dx / d) * step;
+    a.p[2] += (dz / d) * step;
+    a.yaw = Math.atan2(dx, dz);
+    moved = true;
+    left -= step;
+    if (step >= d && !last) W.i++;
+    else break;
+  }
+  if (!a.act && moved) a.anim = a.speed > 2.4 ? 'run' : 'walk';
+  const there = hyp(g[0] - a.p[0], g[1] - a.p[2]) <= reach;
+  if (there) a.way = null;
+  return there;
 }
 
 /** Face a point (city frame). */
