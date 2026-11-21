@@ -52,6 +52,7 @@ import { heliCrashSound, heliHitSound } from './heliSound.js';
 import { RoomAcoustics } from './roomReverb.js';
 import { footstepVoice } from './footsteps.js';
 import { waveImpactSound, cetaceanSplashSound, blowSound } from './physics.js';
+import { ricochetWhine, bulletStrike } from './physics.js';
 import { bulletPass, impactSound, propagate, fireRoar, crackle, steamHiss, metalTick, aggregate, lodFor, windNoise, rainSound, wingBeat, gunshot, decompression, gainOf, dbOf, P_ATM } from './physics.js';
 
 const MAX_VOICES = 28;
@@ -1487,32 +1488,12 @@ export class SoundScape {
   bulletBy(e) {
     const lp = this.state?.listener?.pos;
     if (!lp || e.by === 'player') return;
+    if (e.by === 'ricochet') return this.whine(e, lp);
     const B = bulletPass({ from: e.pos, end: e.end, speed: e.speed ?? 900, listener: lp });
     if (!B) return;
     const pl = this.place(B.at, B.gain, 0.6, { ref: 60, noDelay: true });
     if (!pl) return;
     const t0 = this.ctx.currentTime;
-    if (e.by === 'ricochet') {
-      // a tumbling round: a whine falling in pitch as it goes by
-      const ctx = this.ctx;
-      const o = ctx.createOscillator();
-      o.type = 'sawtooth';
-      const at = t0 + (B.tWhizz ?? B.tCrack ?? 0);
-      o.frequency.setValueAtTime(3200, at);
-      o.frequency.exponentialRampToValueAtTime(900, at + 0.45);
-      const bp = ctx.createBiquadFilter();
-      bp.type = 'bandpass';
-      bp.frequency.value = 2200;
-      bp.Q.value = 2;
-      const g = ctx.createGain();
-      g.gain.setValueAtTime(0.0001, at);
-      g.gain.exponentialRampToValueAtTime(Math.max(0.002, 0.3 * pl.gain), at + 0.03);
-      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.5);
-      o.connect(bp).connect(g).connect(pl.out);
-      o.start(at);
-      o.stop(at + 0.55);
-      return;
-    }
     if (B.supersonic) {
       // the shock wave: a snap, sharper the nearer, and the air rushing after it
       this.noiseTo(pl.out, t0 + B.tCrack, 0.01, 'highpass', 3500, 0.7, 1.2 * pl.gain);
@@ -1525,13 +1506,87 @@ export class SoundScape {
     }
   }
 
-  /** A round striking something (sim/wounds.js bulletHole): by what it strikes; a ricochet rings. */
+  /**
+   * A ricochet going off (audio/physics.js ricochetWhine): the tumbling round's tone, its pitch
+   * through the Doppler curve of its way past you (up as it comes, sliding down as it passes),
+   * a sawtooth through a resonant band-pass that follows it, with a breathy noise under it.
+   */
+  whine(e, lp) {
+    const W = ricochetWhine({ from: e.pos, end: e.end, speed: e.speed ?? 500, listener: lp });
+    if (!W) return;
+    const pl = this.place(W.at, W.gain, W.dur + 0.1, { ref: 30, noDelay: true });
+    if (!pl) return;
+    const ctx = this.ctx;
+    const at = ctx.currentTime + W.t0;
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = 6;
+    const [, f0] = W.curve[0];
+    o.frequency.setValueAtTime(f0, at);
+    bp.frequency.setValueAtTime(f0, at);
+    for (const [t, f] of W.curve.slice(1)) {
+      o.frequency.exponentialRampToValueAtTime(Math.max(60, f), at + Math.max(0.005, t));
+      bp.frequency.exponentialRampToValueAtTime(Math.max(60, f), at + Math.max(0.005, t));
+    }
+    // (a wobble at the tumble's rate)
+    const lfo = ctx.createOscillator();
+    lfo.frequency.value = 35 + Math.random() * 30;
+    const lg = ctx.createGain();
+    lg.gain.value = f0 * 0.02;
+    lfo.connect(lg).connect(o.frequency);
+    const g = ctx.createGain();
+    const end = at + W.dur + 0.15;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.002, 0.35 * pl.gain), at + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, end);
+    o.connect(bp).connect(g).connect(pl.out);
+    o.start(at);
+    o.stop(end + 0.05);
+    lfo.start(at);
+    lfo.stop(end + 0.05);
+    this.noiseTo(pl.out, at, W.dur + 0.1, 'bandpass', f0, 3, 0.12 * pl.gain);
+  }
+
+  /**
+   * A round striking something (sim/wounds.js bulletHole; audio/physics.js bulletStrike): steel
+   * pings and clangs (a ricochet rings higher), concrete cracks and patters, wood thuds, earth
+   * thumps, water plops, glass shatters.
+   */
   bulletImpact(e) {
-    const S = this.impact({ pos: e.pos, materials: ['steel', e.material ?? 'concrete'], energy: (e.energy ?? 1700) * (e.ricochet ? 0.01 : 0.03), mass: 0.01, speed: (e.speed ?? 900) * 0.3, radius: 0.004, size: 0.4, sizeA: 0.01 });
-    // dust or splinters thrown off it
-    const pl = this.place(e.pos, 0.4, 0.4, { ref: 2 });
-    if (pl) this.noiseTo(pl.out, pl.t0 + 0.005, 0.12, 'bandpass', e.surface === 'wood' ? 1500 : e.surface === 'metal' ? 5000 : 3000, 1.5, 0.35 * pl.gain);
+    const cls = e.cls ?? (e.surface === 'metal' ? 'steel' : e.surface === 'stone' ? 'concrete' : e.surface === 'wood' ? 'wood' : e.surface === 'glass' ? 'glass' : 'earth');
+    const S = bulletStrike(cls, e.energy ?? 1700, e.outcome ?? (e.ricochet ? 'ricochet' : 'embed'));
+    const pl = this.place(e.pos, 0.8, S.ping ? S.ping.decay + 0.2 : 0.4, { ref: 2 });
+    if (!pl) return S;
+    const k = pl.gain;
+    const t = pl.t0;
+    for (const m of [S.ping, S.clang]) if (m) this.ring(pl.out, t, m.f, m.decay, m.level * k);
+    if (S.crack) this.noiseTo(pl.out, t, S.crack.dur, 'bandpass', S.crack.f, 1.2, S.crack.level * k);
+    if (S.thud) this.ring(pl.out, t, S.thud.f, S.thud.dur, S.thud.level * k, 'sine');
+    if (S.plop) {
+      this.ring(pl.out, t, S.plop.f, S.plop.dur, S.plop.level * k, 'sine', S.plop.f * 1.8);
+      this.noiseTo(pl.out, t + 0.01, 0.25, 'highpass', 2500, 0.7, 0.2 * k);
+    }
+    for (let n = 0; n < S.patter; n++) this.noiseTo(pl.out, t + 0.05 + Math.random() * 0.4, 0.015, 'bandpass', 2500 + Math.random() * 3000, 4, (0.08 + Math.random() * 0.08) * k);
+    if (S.shatter) this.shardsLanding(e.pos);
     return S;
+  }
+
+  /** A struck mode: a tone at f Hz dying away over `decay` s (glide: where its pitch goes, a drop's rising plop). */
+  ring(out, t, f, decay, level, type = 'triangle', glide = null) {
+    const ctx = this.ctx;
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (glide) o.frequency.exponentialRampToValueAtTime(glide, t + decay);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, level), t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    o.connect(g).connect(out);
+    o.start(t);
+    o.stop(t + decay + 0.05);
   }
 
   /** Shards of glass landing after a pane breaks: a tinkle over a second or so. */

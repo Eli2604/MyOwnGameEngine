@@ -251,3 +251,23 @@ test('cost: a shot on the range, and a frame of sparks with many shots in the ai
   assert.ok(perShot < 5, `${perShot} ms a shot`);
   assert.ok(perFrame < 8, `${perFrame} ms a frame`);
 });
+
+test('the sound: a ricochet whines higher coming than going (Doppler); steel pings and clangs, concrete cracks, wood thuds', async () => {
+  const { ricochetWhine, bulletStrike } = await import('../src/audio/physics.js');
+  // past you: up as it comes, down as it goes
+  const W = ricochetWhine({ from: [0, 1, 0], end: [40, 1, 0], speed: 500, listener: [20, 1, 2] });
+  assert.ok(W && W.curve[0][1] > W.curve.at(-1)[1] * 1.5, `${W.curve[0][1].toFixed(0)} → ${W.curve.at(-1)[1].toFixed(0)} Hz`);
+  assert.ok(W.curve.every(([t, f]) => Number.isFinite(t) && Number.isFinite(f) && f > 0));
+  // going away from you: only falling, lower than its own tone
+  const A = ricochetWhine({ from: [0, 1, 0], end: [40, 1, 0], speed: 500, listener: [-5, 1, 0] });
+  assert.ok(A.curve.every(([, f]) => f < 3200));
+  assert.equal(ricochetWhine({ from: [0, 1, 0], end: [40, 1, 0], speed: 500, listener: [20, 1, 200] }), null, 'too far off');
+  // nearer, louder
+  assert.ok(ricochetWhine({ from: [0, 1, 0], end: [40, 1, 0], speed: 500, listener: [20, 1, 1] }).gain > W.gain);
+  const st = bulletStrike('steel'), rc = bulletStrike('steel', 1750, 'ricochet'), co = bulletStrike('concrete'), wd = bulletStrike('wood');
+  assert.ok(st.ping && st.clang && !st.thud);
+  assert.ok(rc.ping.f > st.ping.f && rc.ping.decay > st.ping.decay, 'a ricochet rings higher and longer');
+  assert.ok(co.crack && !co.clang && co.patter > 0);
+  assert.ok(wd.thud && !wd.ping && wd.thud.f < 500);
+  assert.ok(bulletStrike('glass', 1750, 'shatter').shatter);
+});

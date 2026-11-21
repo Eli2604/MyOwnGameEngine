@@ -358,6 +358,115 @@ export function bulletPass({ from, end, speed = 900, listener, maxD = 30 }) {
   return { at, dmin, supersonic, tWhizz: t / speed, tReport, gain: Math.min(0.8, 0.6 / Math.max(0.5, dmin)) };
 }
 
+
+/**
+ * A ricochet's whine as it goes past (PLAN3 BN): a tumbling, deformed round sings at a tone set
+ * by its spin (fs ≈ 1.5–3.5 kHz, higher the faster it goes), shifted by the Doppler effect: f =
+ * fs / (1 − v_r/c) as it comes (v_r: its speed towards the listener; clamped at 0.6 c, where a
+ * supersonic round's tone is lost in its crack), falling through fs as it passes to fs / (1 +
+ * v/c) going away. Returns null where it is too far off to hear (maxD), or { at (the point
+ * nearest the listener), dmin, t0 (s after it left the face: the start of what is heard, the
+ * sound's own delay included), dur, curve: [[t, f], ...] (s from t0, Hz), gain }.
+ */
+export function ricochetWhine({ from, end, speed = 500, listener, maxD = 40, fs = null }) {
+  const d = [end[0] - from[0], end[1] - from[1], end[2] - from[2]];
+  const len = Math.hypot(d[0], d[1], d[2]);
+  if (!(len > 0.3) || !listener || !(speed > 1)) return null;
+  for (let i = 0; i < 3; i++) d[i] /= len;
+  const r = [listener[0] - from[0], listener[1] - from[1], listener[2] - from[2]];
+  const along = r[0] * d[0] + r[1] * d[1] + r[2] * d[2];
+  const t = clamp(along, 0, len);
+  const at = [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t];
+  const dmin = Math.hypot(listener[0] - at[0], listener[1] - at[1], listener[2] - at[2]);
+  if (dmin > maxD) return null;
+  const f0 = fs ?? clamp(1200 + 3.2 * speed, 1500, 3800);
+  // along its way (s = 0 .. len): the time it is there, and the tone heard from there (arriving later by the distance / c)
+  const curve = [];
+  const n = 10;
+  let tFirst = Infinity, tLast = 0;
+  for (let k = 0; k <= n; k++) {
+    const s = (len * k) / n;
+    const p = [from[0] + d[0] * s, from[1] + d[1] * s, from[2] + d[2] * s];
+    const q = [listener[0] - p[0], listener[1] - p[1], listener[2] - p[2]];
+    const dist = Math.hypot(q[0], q[1], q[2]) || 1e-3;
+    const vr = (speed * (q[0] * d[0] + q[1] * d[1] + q[2] * d[2])) / dist; // towards the listener
+    const f = f0 / (1 - clamp(vr / C_AIR, -0.6, 0.6));
+    const ta = s / speed + dist / C_AIR;
+    curve.push([ta, f, dist]);
+    tFirst = Math.min(tFirst, ta);
+    tLast = Math.max(tLast, ta);
+  }
+  curve.sort((a, b) => a[0] - b[0]);
+  return {
+    at,
+    dmin,
+    t0: tFirst,
+    dur: Math.max(0.08, Math.min(1.2, tLast - tFirst)),
+    curve: curve.map(([ta, f]) => [ta - tFirst, f]),
+    gain: Math.min(0.9, 0.7 * Math.pow(Math.max(0.6, dmin), -0.8)),
+  };
+}
+
+/**
+ * What a round striking a stuff sounds like (PLAN3 BN; sim/ballistics.js classes), by its energy
+ * and what it did: { ping (a ringing mode: f Hz, decay s, level), clang (a lower, inharmonic
+ * mode), crack (a broadband snap: f, dur, level), thud (a dull low knock: f, dur, level),
+ * patter (debris landing: count, level) }. Steel pings and clangs (a ricochet pings higher and
+ * longer: the round only touched it), concrete and stone crack and patter, brick cracks duller,
+ * wood thuds with the crack of its fibres, earth and sand thump, water plops, glass shatters.
+ */
+export function bulletStrike(cls, E = 1750, outcome = 'embed') {
+  const k = Math.sqrt(Math.max(0, E) / 1750);
+  const L = clamp(0.35 + 0.65 * k, 0.1, 1.4);
+  const rc = outcome === 'ricochet';
+  const S = { ping: null, clang: null, crack: null, thud: null, patter: 0, plop: null, shatter: false };
+  switch (cls) {
+    case 'steel':
+      S.ping = { f: rc ? 3600 : 2700, decay: rc ? 0.55 : 0.35, level: 0.7 * L };
+      S.clang = { f: rc ? 1150 : 780, decay: rc ? 0.25 : 0.4, level: (rc ? 0.3 : 0.6) * L };
+      S.crack = { f: 6000, dur: 0.012, level: 0.5 * L };
+      break;
+    case 'metal':
+      S.ping = { f: rc ? 2900 : 2100, decay: 0.2, level: 0.5 * L };
+      S.clang = { f: 620, decay: 0.18, level: 0.45 * L };
+      S.crack = { f: 5000, dur: 0.012, level: 0.4 * L };
+      break;
+    case 'concrete':
+    case 'stone':
+      S.crack = { f: rc ? 4200 : 3000, dur: 0.035, level: 0.8 * L };
+      S.thud = { f: 220, dur: 0.06, level: 0.25 * L };
+      S.patter = rc ? 2 : 6;
+      if (rc) S.ping = { f: 3200, decay: 0.08, level: 0.2 * L };
+      break;
+    case 'brick':
+      S.crack = { f: 2200, dur: 0.04, level: 0.7 * L };
+      S.thud = { f: 180, dur: 0.07, level: 0.3 * L };
+      S.patter = 5;
+      break;
+    case 'wood':
+      S.thud = { f: 320, dur: 0.09, level: 0.75 * L };
+      S.crack = { f: 1600, dur: 0.03, level: 0.45 * L };
+      S.patter = outcome === 'penetrate' ? 3 : 1;
+      break;
+    case 'earth':
+    case 'sand':
+      S.thud = { f: 120, dur: 0.12, level: 0.55 * L };
+      S.crack = { f: 900, dur: 0.05, level: 0.2 * L };
+      S.patter = 4;
+      break;
+    case 'water':
+      S.plop = { f: rc ? 900 : 600, dur: 0.12, level: 0.6 * L };
+      S.patter = 6;
+      break;
+    case 'glass':
+      S.crack = { f: 5200, dur: 0.02, level: 0.8 * L };
+      S.shatter = true;
+      break;
+    default:
+      S.thud = { f: 200, dur: 0.06, level: 0.4 * L };
+  }
+  return S;
+}
 /** An explosion of E J: its level and how low it is (a bigger charge, a longer pulse, a lower boom). */
 export function explosion(E) {
   const db = dbOf(0.01 * Math.max(0, E));
