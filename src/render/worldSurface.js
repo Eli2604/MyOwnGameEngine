@@ -14,7 +14,7 @@ const GROUND = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'cobbles',
 const SHARP_OF_MAT = Float32Array.from(PBR_OF_MAT, (k) => PBR_LAYERS[k].sharp);
 const TINT_W = Float32Array.from(PBR_OF_MAT, (k) => PBR_LAYERS[k].tintWeight);
 const GROUND_MAT = Uint8Array.from(PBR_OF_MAT, (k) => (GROUND.has(PBR_LAYERS[k].name) ? 1 : 0));
-const L_CONCRETE = PBR.concrete, L_ASPHALT = PBR.asphalt, L_PAVING = PBR.paving, L_SOIL = PBR.soil, L_GRASS = PBR.grass;
+const L_CONCRETE = PBR.concrete, L_ASPHALT = PBR.asphalt, L_PAVING = PBR.paving, L_SOIL = PBR.soil, L_GRASS = PBR.grass, L_GRAVEL = PBR.gravel, L_PLASTER = PBR.plaster;
 
 /**
  * The layer of a surface by what it is laid as (the streets have no materials of their
@@ -22,11 +22,15 @@ const L_CONCRETE = PBR.concrete, L_ASPHALT = PBR.asphalt, L_PAVING = PBR.paving,
  * (a road, a car park): asphalt; pale and warm, lying flat at the street's level (a pavement, a
  * platform, a forecourt): paving slabs; else concrete (walls, slabs, roofs). Soil coloured green
  * (the city's lawns in its blocks) as grass. layer: the material's own; tint: the voxel's colour
- * (0..255), up: the surface's normal's y, above: metres over the ground under it.
+ * (0..255), up: the surface's normal's y, above: metres over the ground under it. A flat roof
+ * (lying flat 2.5 m or more over the ground) is ballast gravel, not asphalt or concrete.
  */
 export function streetLayer(layer, r, g, b, up, above) {
   if (layer === L_SOIL) return g > r * 1.08 && g > b * 1.35 ? L_GRASS : L_SOIL;
+  // (a flat roof's felt, plastic drawn as plaster: dark, lying flat, high up)
+  if (layer === L_PLASTER) return up > 0.7 && above > 2.5 && r + g + b < 0.5 * 765 ? L_GRAVEL : L_PLASTER;
   if (layer !== L_CONCRETE) return layer;
+  if (up > 0.7 && above > 2.5) return L_GRAVEL;
   const lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
   if (lum < 0.3) return L_ASPHALT;
   if (up > 0.7 && above < 1.6 && b < r * 0.95 && lum < 0.75) return L_PAVING;
@@ -327,7 +331,7 @@ export class WorldSurface {
     // concrete laid as a street: asphalt, paving; a lawn's soil: grass (streetLayer; the voxel under the surface there)
     const T = w.tint;
     for (let v = 0; v < nv; v++) {
-      if (lay[v] !== L_CONCRETE && lay[v] !== L_SOIL) continue;
+      if (lay[v] !== L_CONCRETE && lay[v] !== L_SOIL && lay[v] !== L_PLASTER) continue;
       const nxv = m.nrm[v * 3], nyv = m.nrm[v * 3 + 1], nzv = m.nrm[v * 3 + 2];
       const ix = Math.floor(m.pos[v * 3] / w.h - nxv * 0.5), iy = Math.floor(m.pos[v * 3 + 1] / w.h - nyv * 0.5), iz = Math.floor(m.pos[v * 3 + 2] / w.h - nzv * 0.5);
       if (ix < 0 || iy < 0 || iz < 0 || ix >= nx || iy >= w.ny || iz >= nz) continue;
