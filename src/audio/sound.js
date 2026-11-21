@@ -174,6 +174,8 @@ export class SoundScape {
     this.burning = this.loop([{ type: 'bandpass', frequency: 600, Q: 0.5 }], false); // your gear on fire
     this.sprinkler = this.loop([{ type: 'bandpass', frequency: 4500, Q: 0.4 }], true);
     this.rush = this.loop([{ type: 'lowpass', frequency: 500, Q: 0.5 }, { type: 'peaking', frequency: 150, Q: 1, gain: 10 }], true);
+    // a fountain: its jets splashing into a pond, a bright patter over a low burble (sim/castleCourt.js)
+    this.fountain = this.loop([{ type: 'bandpass', frequency: 1900, Q: 0.35 }, { type: 'peaking', frequency: 420, Q: 0.8, gain: 7 }], true);
     this.whistle = ctx.createOscillator();
     this.whistle.frequency.value = 3150;
     this.whistleGain = ctx.createGain();
@@ -396,6 +398,8 @@ export class SoundScape {
     this.burning.gain.gain.setTargetAtTime(state.onFire ? 0.5 : 0, t, 0.1);
     if (state.sprinkler) setPos(this.sprinkler.panner, state.sprinkler);
     this.sprinkler.gain.gain.setTargetAtTime(state.sprinkler ? 0.4 : 0, t, 0.2);
+    if (state.fountain?.pos) setPos(this.fountain.panner, state.fountain.pos);
+    this.fountain.gain.gain.setTargetAtTime(state.fountain?.pos ? Math.min(0.5, 0.12 + state.fountain.rate * 0.12) * (0.92 + 0.08 * Math.sin(t * 3.1)) : 0, t, 0.3);
     if (state.inflow?.pos) setPos(this.rush.panner, state.inflow.pos);
     this.rush.gain.gain.setTargetAtTime(state.inflow?.pos ? Math.min(1.2, 0.3 + state.inflow.rate / 20) : 0, t, 0.3);
     if (state.onFire && Math.random() < 0.3) this.burst(t, 0.02, 'bandpass', 2000 + Math.random() * 3000, 2, 0.4);
@@ -487,6 +491,8 @@ export class SoundScape {
         this.burst(td + 0.2, 4.5 + 3 * far, 'lowpass', 110 - 50 * far, 0.7, 1.5 * g);
       } else if (e.type === 'explosion') {
         this.blast(e, state.listener?.pos);
+      } else if (e.type === 'drawbridge') {
+        this.drawbridge(e, state.listener?.pos);
       } else if (e.type === 'pipeBurst' || e.type === 'waterBurst') {
         this.burst(t, 0.4, 'bandpass', 900, 0.8, 0.8);
       } else if (e.type === 'decompression') {
@@ -715,6 +721,50 @@ export class SoundScape {
     const t = this.ctx.currentTime;
     this.burst(t, 0.25, 'lowpass', 400, 0.7, 0.5);
     this.thump(t + 0.05, 0.4);
+  }
+
+  /**
+   * The drawbridge (sim/castleCourt.js): moving, the windlass's pawl clacking and the hinge's
+   * creaks over the chains' rattle for the time it takes; at the top or down, the thud of oak on
+   * stone and the chains going slack.
+   */
+  drawbridge(e, lp) {
+    if (!this.running || !e.pos) return;
+    const t = this.ctx.currentTime;
+    const d = lp ? Math.hypot(e.pos[0] - lp[0], e.pos[1] - lp[1], e.pos[2] - lp[2]) : 5;
+    const g = Math.min(1, 6 / (3 + d));
+    if (g < 0.02) return;
+    const pan = this.at(e.pos, 3);
+    if (e.what === 'raising' || e.what === 'lowering') {
+      const dur = 9;
+      for (let k = 0; k < dur * 2.6; k++) this.burst(t + k / 2.6 + Math.random() * 0.05, 0.04, 'bandpass', 2600 + Math.random() * 700, 3, 0.35 * g, pan); // the pawl on its ratchet
+      for (let k = 0; k < dur * 6; k++) this.burst(t + k / 6 + Math.random() * 0.1, 0.06, 'highpass', 3500 + Math.random() * 2500, 1.5, 0.12 * g, pan); // the chain's links over the sheave
+      // the hinge's creak: a slow wavering groan, now and then
+      for (let k = 0; k < 4; k++) {
+        const t0 = t + 0.6 + k * 2.1 + Math.random() * 0.6;
+        const o = this.ctx.createOscillator();
+        o.type = 'sawtooth';
+        const f0 = 70 + Math.random() * 50;
+        o.frequency.setValueAtTime(f0, t0);
+        o.frequency.linearRampToValueAtTime(f0 * (1.4 + Math.random() * 0.5), t0 + 0.5);
+        o.frequency.linearRampToValueAtTime(f0 * 0.9, t0 + 1.0);
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = 520;
+        bp.Q.value = 2.5;
+        const gg = this.ctx.createGain();
+        gg.gain.setValueAtTime(0, t0);
+        gg.gain.linearRampToValueAtTime(0.18 * g, t0 + 0.15);
+        gg.gain.linearRampToValueAtTime(0.0001, t0 + 1.05);
+        o.connect(bp).connect(gg).connect(pan);
+        o.start(t0);
+        o.stop(t0 + 1.1);
+      }
+    } else if (e.what === 'up' || e.what === 'down') {
+      this.burst(t, 0.5, 'lowpass', 180, 0.7, 1.0 * g, pan);
+      this.burst(t + 0.02, 0.15, 'bandpass', 900, 1, 0.4 * g, pan);
+      for (let k = 0; k < 8; k++) this.burst(t + 0.1 + k * 0.05, 0.05, 'highpass', 3000 + Math.random() * 2000, 1.5, 0.2 * g, pan);
+    }
   }
 
   /** The bow string releasing. */

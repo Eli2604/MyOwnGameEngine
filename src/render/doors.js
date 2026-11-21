@@ -93,6 +93,7 @@ export class DoorRenderer {
     this.items = [];
     this.world = world;
     world.doors.forEach((d, k) => {
+      if (d.name?.startsWith('drawbridge')) return; // (drawn turning on its hinge: render/castleCourt.js)
       const it = this.build(world, d, k);
       if (it) this.items.push(it);
     });

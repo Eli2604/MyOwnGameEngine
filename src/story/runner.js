@@ -1,3 +1,4 @@
+import { setDrawbridge } from '../sim/castleCourt.js';
 import { newRun, feed, nodeOf } from './story.js';
 import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitude } from './dialogue.js';
 

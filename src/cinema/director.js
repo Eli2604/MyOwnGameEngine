@@ -1,3 +1,4 @@
+import { setDrawbridge } from '../sim/castleCourt.js';
 /**
  * The director: puts the view's camera where a world camera (models/camera.js) is, with its lens
  * and its look (render/cinePost.js), following and looking at what it is set to (cinema/aim.js),
