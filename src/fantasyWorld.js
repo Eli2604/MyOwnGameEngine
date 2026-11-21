@@ -281,6 +281,12 @@ function forestPlace() {
       beasts(P, 126.5, 64, { species: 'squirrel', coat: 'red', count: 2, range: 5, seed: 3 }),
       beasts(P, 131, 69, { species: 'rabbit', count: 3, range: 4, seed: 6 }),
       beasts(P, 133, 63.5, { species: 'crow', count: 4, range: 6, seed: 8 }),
+      // a giant spider (sim/giantSpider.js): its web strung between the two pines at the stand's
+      // east end, its prey hanging wrapped in it; it hunts what comes into the stand, fears the fire
+      at(P, 132.8, 65.3, { type: 'giantSpider', params: { span: 3.4, cocoons: 3, seed: 5 } }),
+      // a troop of macaques in the pines (sim/monkeys.js), songbirds flitting from crown to crown
+      at(P, 127, 66, { type: 'monkeys', params: { species: 'macaque', count: 5, range: 10, seed: 2 } }),
+      beasts(P, 125, 66.5, { species: 'songbird', count: 6, range: 7, seed: 4 }),
     ],
   };
 }
@@ -502,6 +508,12 @@ function greatForestPlace() {
       beasts(P, 122, 147, { species: 'gull', count: 4, range: 14, seed: 11 }),
       beasts(P, 164, 104, { species: 'buzzard', range: 30, seed: 12 }),
       beasts(P, 138, 101, { species: 'buzzard', range: 30, seed: 13 }),
+      // monkeys in the trees (sim/monkeys.js): capuchins in the rainforest by the river, langurs in
+      // the broadleaf woods above it; songbirds in both
+      at(P, 114, 123, { type: 'monkeys', params: { species: 'capuchin', count: 7, range: 14, seed: 3 } }),
+      at(P, 126, 115, { type: 'monkeys', params: { species: 'langur', count: 5, range: 14, seed: 5 } }),
+      beasts(P, 116, 125, { species: 'songbird', count: 7, range: 10, seed: 6 }),
+      beasts(P, 130, 117, { species: 'songbird', count: 5, range: 10, seed: 7 }),
       // in the river and its mouth (models/seaLife.js): fish, crabs, a ray; a blacktip shark come up
       // into the mouth where it is deep enough for it
       at(P, 132, 149, { type: 'seaLife', params: { width: 96, depth: 18, kind: 'river', sharks: 1, seed: 8 }, y: 0 }),

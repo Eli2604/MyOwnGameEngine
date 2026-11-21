@@ -1309,7 +1309,7 @@ function birdThink(sim, a, S, dt) {
   if (S.soars && now - (a.landed ?? -1e9) > 30 + (a.seed ?? 0.5) * 40 && F.members.length === 1) return takeOff(a, S, [Math.sin(a.yaw ?? 0), Math.cos(a.yaw ?? 0)], 'soar');
   // the flock moves on now and then, all together (a short wheel, somewhere else)
   if (now >= F.nextMove && a === F.members[0] && F.members.every((b) => b.mode !== 'air')) {
-    F.nextMove = now + 40 + Math.random() * 80;
+    F.nextMove = now + (S.moves?.[0] ?? 40) + Math.random() * (S.moves?.[1] ?? 80); // (a songbird flits more often)
     F.alarm = now;
     F.from = null;
     F.plan = null;

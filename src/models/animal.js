@@ -77,6 +77,15 @@ export const SPECIES = {
   pigeon: { label: 'Pigeon', kind: 'bird', shoulder: 0.15, kg: 0.33, length: 0.32, span: 0.65, coats: ['pigeon'], gaits: { walk: 0.5, trot: 0.9, run: 1.6 }, fly: 12, flap: 5.5, glides: 0.15, sight: 40, hear: 1.5, nose: 0.1, alertAt: 10, fleeAt: 5, flee: 'fly', jump: 0, calm: 12, perches: 0.4 },
   buzzard: { label: 'Buzzard', kind: 'bird', shoulder: 0.25, kg: 0.9, length: 0.54, span: 1.22, coats: ['buzzard'], gaits: { walk: 0.5, trot: 1.1, run: 2 }, fly: 11, flap: 2.8, glides: 0.8, soars: true, sight: 90, hear: 1.3, nose: 0.1, alertAt: 40, fleeAt: 25, flee: 'fly', jump: 0, calm: 30, perches: 0.9 },
 };
+// the forests' songbirds (a robin, a great tit, a chaffinch): small, quick, high in the trees; a
+// flock flits from crown to crown every half minute or so (moves: s between, at least and more);
+// their song: sim/forestLife.js
+Object.assign(COATS, {
+  robin: { base: [0.42, 0.34, 0.24], stripe: [0.3, 0.24, 0.17], belly: [0.86, 0.42, 0.15], pattern: 11, mane: [0.86, 0.42, 0.15], beak: [0.1, 0.08, 0.07], legs: [0.45, 0.33, 0.28], eye: [0.03, 0.02, 0.02] },
+  greatTit: { base: [0.36, 0.43, 0.2], stripe: [0.25, 0.3, 0.38], belly: [0.88, 0.78, 0.2], pattern: 10, mane: [0.03, 0.03, 0.04], beak: [0.06, 0.06, 0.06], legs: [0.35, 0.38, 0.45], eye: [0.03, 0.02, 0.02] },
+  chaffinch: { base: [0.5, 0.37, 0.28], stripe: [0.1, 0.1, 0.1], belly: [0.8, 0.52, 0.45], pattern: 10, mane: [0.4, 0.48, 0.62], beak: [0.55, 0.55, 0.6], legs: [0.5, 0.4, 0.35], eye: [0.03, 0.02, 0.02] },
+});
+SPECIES.songbird = { label: 'Songbird (robin, great tit, chaffinch)', kind: 'bird', shoulder: 0.06, kg: 0.02, length: 0.14, span: 0.24, coats: ['robin', 'greatTit', 'chaffinch'], gaits: { walk: 0.3, trot: 0.6, run: 1.0 }, fly: 8, flap: 14, glides: 0.05, sight: 25, hear: 1.6, nose: 0.05, alertAt: 9, fleeAt: 5, flee: 'fly', jump: 0, calm: 10, perches: 0.95, hops: true, moves: [14, 26] };
 const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey', 'houseMouse', 'woodMouse', 'adder', 'adderBrown'];
 
 function rng(seed) {

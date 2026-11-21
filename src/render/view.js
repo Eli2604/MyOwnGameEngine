@@ -57,6 +57,8 @@ import { DogRenderer } from './dogs.js';
 import { SeaLifeRenderer } from './seaLife.js';
 import { CetaceanRenderer } from './cetaceans.js';
 import { KrakenRenderer } from './kraken.js';
+import { GiantSpiderRenderer } from './giantSpider.js';
+import { MonkeyRenderer } from './monkeys.js';
 import { AnimalRenderer } from './animals.js';
 import { WireRenderer } from './wire.js';
 import { LooseRenderer } from './loose.js';
@@ -296,6 +298,8 @@ export class View {
     this.seaLife = new SeaLifeRenderer(this.root); // sharks, fish schools, octopuses, jellyfish, crabs, rays; kelp, seagrass, coral (render/seaLife.js)
     this.cetaceans = new CetaceanRenderer(this.root); // dolphins and whales, their splashes, blows and rings (render/cetaceans.js)
     this.kraken = new KrakenRenderer(this.root); // the kraken: its body, its arms, its suckers (render/kraken.js)
+    this.giantSpiders = new GiantSpiderRenderer(this.root); // the forest's giant spider, its web, its cocoons (render/giantSpider.js)
+    this.monkeys = new MonkeyRenderer(this.root); // monkeys in the trees: one skinned mesh for a troop (render/monkeys.js)
     this.wire = new WireRenderer(this.root); // wire on the walls' tops (render/wire.js)
     this.loose = new LooseRenderer(this.root); // what a dragon can snatch and throw (ai/dragonAir.js)
     this.furnitureR = new FurnitureRenderer(this.root); // the furniture as bodies (sim/furniture.js)
@@ -1108,7 +1112,7 @@ export class View {
       if (!lit(o)) L.push(o);
       else for (const c of o.children) add(c);
     };
-    for (const r of [this.animals, this.doors, this.litter, this.blood, this.markers, this.groundMarks, this.flowersR, this.debris, this.furnitureR, this.windowsR, this.seaLife, this.cetaceans, this.kraken, this.sandR, this.shards, this.webs])
+    for (const r of [this.animals, this.doors, this.litter, this.blood, this.markers, this.groundMarks, this.flowersR, this.debris, this.furnitureR, this.windowsR, this.seaLife, this.cetaceans, this.kraken, this.giantSpiders, this.monkeys, this.sandR, this.shards, this.webs])
       for (const k of ['group', 'mesh', 'points', 'root']) if (r?.[k]?.isObject3D) add(r[k]);
     return L;
   }
@@ -1218,6 +1222,22 @@ export class View {
       // (the kraken; the swell over it on the sea; at night its points of light)
       this.kraken.update(this.world, this.time, dt, this.camera.position, { night: Math.max(0, Math.min(1, 1 - this.sun.intensity / 0.8)) });
       if (this.sea) this.ocean.setSwells(this.kraken.swells(this.world));
+    }
+    if (this.world?.giantSpiders?.length || this.world?.monkeys?.length || this.giantSpiders.items.size) {
+      // (the forest's creatures: the giant spider, its web and its cocoons; the monkeys)
+      const eye = (this._forestEye ??= new THREE.Vector3()).set(...this.cameraLocal());
+      const night = Math.max(0, Math.min(1, 1 - this.sun.intensity / 0.8));
+      const sd = this.skyR.sunDir;
+      this.giantSpiders.update(this.world, this.time, dt, eye, {
+        night,
+        sun: sd ? (this._forestSun ??= new THREE.Vector3()).set(sd.x ?? sd[0], sd.y ?? sd[1], sd.z ?? sd[2]) : null,
+        sunColor: (this._forestSunC ??= new THREE.Color()).copy(this.sun.color).multiplyScalar(Math.min(1.5, this.sun.intensity / 2)),
+        amb: (this._forestAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.5 * this.hemi.intensity),
+        humidity: sim.weather?.humidity ?? 0.5,
+        wind: Math.min(1, (sim.weather?.windSpeed ?? 2) / 8),
+        px: 1 / this.pointScale(),
+      });
+      this.monkeys.update(this.world, this.time, dt, eye);
     }
     // (the sea's spray, and the boats' own on a lake or a river: sim/hullSpray.js)
     if (this.sea || this.world?.floats?.length) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), scale: this.pointScale(), lens: !this.controls.enabled && !this.cinema?.active });

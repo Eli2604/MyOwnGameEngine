@@ -773,6 +773,23 @@ export const SCENARIOS = {
       { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 270, seed: 2 }, x: 330, z: 1500, y: 7, rotation: 90 },
     ],
   },
+  spiderForest: {
+    name: 'Spider forest: the giant spider in its web, monkeys in the trees, songbirds',
+    description: 'A small stand of pines and oaks on a misty morning (the creatures of the Fantasy world’s forests, close up and quick to build). Between two pines a giant spider’s web (4 m high, its prey wrapped in it): the spider (legs spanning 3.4 m) waits at its hub, head down. Walk into the web and you stick; it feels the web shake and rushes to you. Come near it on the ground and it climbs a trunk over your way and drops onto you on its thread; it bites (its venom slows you), wraps you in silk and drags you to its web. A torch (2) or fire drives it off; shoot it (7) and it falls, its legs curling up. A guard walks his round past the trees (he shoots at it when it comes for him). A troop of macaques moves through the crowns (climbing, leaping from tree to tree, grooming, eating, calling), comes down to the ground now and then and flees up the trees from you, a shot or the spider; a young one comes to look at you if you stand still. Songbirds flit from crown to crown and sing. src/sim/giantSpider.js, src/sim/monkeys.js, src/render/giantSpider.js, src/render/monkeys.js.',
+    world: { size: [30, 14, 26], h: 0.25, ground: 'grass' },
+    weather: w({ ambient: 12, humidity: 0.88, windSpeed: 1, windDir: 60, fog: 0.25, time: 8.5, season: 'autumn', day: 270 }),
+    view: { camera: [10.5, 2.6, 5.5], target: [14.7, 2.4, 12.6] },
+    walkStart: { p: [12, null, 4], yaw: 0 },
+    objects: [
+      ...[[12, 12], [16.5, 13], [8, 16], [20, 17], [13, 20], [6, 10], [24, 11], [17, 23], [9, 22], [22, 6]].map(([x, z], k) => ({ type: 'tree', params: { species: k % 4 === 3 ? 'oak' : 'pine', height: k % 4 === 3 ? 7 : 8 + (k % 3), crownRadius: k % 4 === 3 ? 2.6 : 1.6, seed: k + 2 }, x, z, y: 'auto' })),
+      { type: 'grass', params: { width: 28, depth: 24, height: 0.25, density: 0.5, moisture: 0.5, clearRadius: 0 }, x: 15, z: 13, y: 'auto' },
+      { type: 'giantSpider', params: { span: 3.4, cocoons: 4, seed: 5 }, x: 14.3, z: 12.5, y: 'auto' },
+      { type: 'monkeys', params: { species: 'macaque', count: 6, range: 12, seed: 2 }, x: 14, z: 17, y: 'auto' },
+      { type: 'animal', params: { species: 'songbird', count: 7, range: 9, seed: 4 }, x: 12, z: 18 },
+      { type: 'animal', params: { species: 'rabbit', count: 2, range: 5, seed: 6 }, x: 22, z: 20 },
+      { type: 'enemy', params: { count: 1, spread: 0.3, seed: 4, patrol: 'area', patrolWidth: 8, patrolDepth: 6 }, x: 22, z: 8, y: 'auto' },
+    ],
+  },
   kraken: {
     name: 'The kraken: a gigantic octopus takes a frigate, crushes her and drags her under',
     description: 'The open sea in a fresh breeze, a frigate cruising. Deep under her a kraken (a mantle of 30 m, eight arms of 63 m): it comes up beside her (a swell over it, the water boiling white, then the mantle breaking the surface, its eyes on her), throws its arms out of the sea and over her: four round her hull (up her side, over the rail, across the deck, down the far side and under her keel), three round her masts in coils, one in the air. It squeezes: she heels towards it, her masts go one after another, her sides are stove in and the sea comes in; then it goes down and takes her with it. Every arm is a chain with its own weight, drag and muscle; where it breaks the surface or slaps down there is spray, rings and white water. A lookout who sights it reports a monster and the captain bears away (src/ship/battle.js). A small place (only the sea), so it builds in seconds. src/sim/kraken.js, src/render/kraken.js, src/models/kraken.js.',
