@@ -13,6 +13,7 @@
  */
 import { IntroDirector } from './introMovie.js';
 import { INTRO_SCRIPT } from './introScript.js';
+import { IntroSound } from '../audio/introSound.js';
 
 export class IntroPlayer {
   constructor(ctx) {
@@ -53,6 +54,9 @@ export class IntroPlayer {
   start() {
     const C = this.ctx;
     this.I = new IntroDirector(this.stage(), { script: INTRO_SCRIPT });
+    // its sound: each beat's ambience, the world's guns and the kraken, a voice under each line (audio/introSound.js)
+    this.sound = new IntroSound().start();
+    this.seenEv = new WeakMap();
     this.ui();
     const D = C.view.cinema;
     this.D = D;
@@ -75,6 +79,7 @@ export class IntroPlayer {
       return null;
     }
     if (I.done) return null;
+    this.hear(dt);
     // (at Wreck Point the isle far off is its green hill; the other places' stand-ins, a box or a slab each, not in the film)
     const PX = this.ctx.view.proxies;
     if (PX?.items && I.beat?.place === 'wreck') for (const [name, it] of PX.items) if (it.zone?.hint?.shape !== 'hill') PX.setVisible(name, false);
@@ -101,11 +106,26 @@ export class IntroPlayer {
     this.I.skip();
   }
 
+  /** What the film hears this frame: its beat's ambience and the new events of the place it is filming (audio/introSound.js). */
+  hear(dt) {
+    if (!this.sound?.ctx) return;
+    const st = this.I.stage;
+    const w = st.sim?.(st.current(), false)?.world;
+    let ev = [];
+    if (w?.events) {
+      const seen = this.seenEv.get(w) ?? w.events.length;
+      ev = w.events.slice(Math.min(seen, w.events.length));
+      this.seenEv.set(w, w.events.length);
+    }
+    this.sound.update(dt, this.I.beat?.id ?? null, ev);
+  }
+
   /** The game begins: the movie's picture off, you walking where you woke. */
   handOver(h) {
     if (this.done) return;
     this.done = true;
     this.line(null);
+    this.sound?.stop();
     this.captionEl?.remove();
     this.skipEl?.remove();
     const D = this.D;
@@ -154,6 +174,7 @@ body.cinema .dlg { bottom: 9%; }`;
       if (box.isOpen && box.talk?.intro) box.close();
       return;
     }
+    this.sound?.line(L); // (a voice under it: audio/introSound.js)
     const talk = {
       intro: true,
       state: { done: false },

@@ -103,6 +103,8 @@ export function stepFrigates(sim, dt) {
         w.events?.push({ type: 'cannon', pos: e.p.slice(), time: w.time ?? 0, name: `the frigate fires (${e.gun})` });
       } else if (e.kind === 'sediment') emitSound(w, { pos: e.p, loudness_dB: 90, kind: 'impact' });
       else if (e.kind === 'strike') w.events?.push({ type: 'roundShot', pos: e.p.slice(), time: w.time ?? 0, name: `round shot strikes (${e.broke ?? 0} broken)` });
+      // (the capstan's pawls clicking: for the sound, audio/sound.js)
+      else if (e.kind === 'pawl' && e.p) w.events?.push({ type: 'capstanPawl', pos: e.p.slice(), n: e.n ?? 1, time: w.time ?? 0 });
     }
     F.seen = ship.fxId;
   }

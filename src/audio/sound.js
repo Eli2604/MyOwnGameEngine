@@ -53,6 +53,7 @@ import { RoomAcoustics } from './roomReverb.js';
 import { footstepVoice } from './footsteps.js';
 import { waveImpactSound, cetaceanSplashSound, blowSound } from './physics.js';
 import { ricochetWhine, bulletStrike } from './physics.js';
+import { chantyAt, chantyNote, pawl, krakenRoar, timberCrack, broadside } from './seaVoices.js';
 import { bulletPass, impactSound, propagate, fireRoar, crackle, steamHiss, metalTick, aggregate, lodFor, windNoise, rainSound, wingBeat, gunshot, decompression, gainOf, dbOf, P_ATM } from './physics.js';
 
 const MAX_VOICES = 28;
@@ -449,6 +450,8 @@ export class SoundScape {
     if (state.cars) this.updateCars(state.cars);
     // the smithies: the quench's sizzle and the bellows' whoosh from their physics (audio/smithSound.js)
     if (state.smithies?.length) this.updateSmithies(state.smithies, t, setPos);
+    // the frigates' crews (the chanty and the fiddle at the capstan) and the kraken's groans (audio/seaVoices.js)
+    if (state.world?.frigates?.length || state.world?.krakens?.length) this.updateSea(state.world, t);
     // breathing (not at the controls of a helicopter: no breathing set on)
     if (state.flying) this.nextBreath = t + 1;
     else if (t >= this.nextBreath - 0.05) {
@@ -565,6 +568,16 @@ export class SoundScape {
           this.noiseTo(pl.out, pl.t0, 0.12, 'bandpass', 600, 1.5, 0.7 * pl.gain);
           this.noiseTo(pl.out, pl.t0 + 0.22, 0.1, 'bandpass', 700, 1.5, 0.5 * pl.gain);
         }
+      } else if (e.type === 'capstanPawl' && e.pos) {
+        // the capstan's pawls clicking over its rim as the men heave
+        const pl = this.place(e.pos, 0.6, 0.3, { ref: 2 });
+        if (pl) pawl(this.ctx, pl.out, pl.t0, 0.5 * pl.gain, e.n ?? 1);
+      } else if (e.type === 'cannon' && e.pos) {
+        // a great gun: its boom and the smoke's rumble
+        const pl = this.place(e.pos, 1.4, 3, { ref: 10 });
+        if (pl) broadside(this.ctx, pl.out, pl.t0, 1, pl.gain, pl.dist);
+      } else if (e.type === 'kraken' && e.pos) {
+        this.krakenEvent(e);
       } else if (e.type === 'bulletImpact') {
         this.bulletImpact(e);
       } else if (e.type === 'enemyHit' && e.pos) {
@@ -1594,6 +1607,52 @@ export class SoundScape {
     const pl = this.place(p, 0.5, 1.6, { ref: 2 });
     if (!pl) return;
     for (let n = 0; n < 14; n++) this.noiseTo(pl.out, pl.t0 + 0.25 + Math.random() * 1.2, 0.02 + Math.random() * 0.03, 'bandpass', 3500 + Math.random() * 4500, 8, (0.15 + Math.random() * 0.25) * pl.gain);
+  }
+
+  /**
+   * Aboard and by a frigate (PLAN3 BN): while her men heave at the capstan with the fiddler on its
+   * head (src/ship/crew.js), the chanty sung to his fiddle, a note at a time at the capstan, at the
+   * heave's tempo (faster as the capstan turns faster); a kraken gripping a ship groans now and then.
+   */
+  updateSea(w, t) {
+    for (const F of w.frigates ?? []) {
+      const cap = F.ship?.capstan;
+      const fid = F.crew?.tasks?.some?.((T) => T.fiddler && !T.done);
+      if (!cap || !fid || Math.abs(cap.rate ?? 0) < 0.02) {
+        if (F._chanty) F._chanty = null;
+        continue;
+      }
+      const S = (F._chanty ??= { beat: 0, last: t, i: -1 });
+      // (a beat ~0.5 s: two heaves a bar; the tune keeps to the men)
+      const bps = Math.min(2.6, 1.6 + Math.abs(cap.rate) * 1.5);
+      S.beat += Math.max(0, Math.min(0.2, t - S.last)) * bps;
+      S.last = t;
+      const N = chantyAt(S.beat);
+      if (N.i === S.i && N.start === S.start) continue;
+      S.i = N.i;
+      S.start = N.start;
+      const at = cap.def?.at && F.ship.toWorld ? F.ship.toWorld(cap.def.at) : null;
+      const pl = at ? this.place([at[0], at[1] + 1.5, at[2]], 0.9, N.len / bps + 0.2, { ref: 6 }) : null;
+      if (pl) chantyNote(this.ctx, pl.out, pl.t0, N.midi, N.len / bps, { level: 0.35 * pl.gain });
+    }
+    for (const K of w.krakens ?? []) {
+      if (!(K.state === 'seize' || K.state === 'crush' || K.state === 'drag' || K.state === 'surfaced')) continue;
+      K._groanT = (K._groanT ?? t + 4);
+      if (t < K._groanT) continue;
+      K._groanT = t + 6 + Math.random() * 8;
+      this.krakenEvent({ pos: K.p, kind: K.state === 'surfaced' ? 'surfaced' : 'seized' });
+    }
+  }
+
+  /** The kraken (sim/kraken.js events): its roar breaking the surface, its groan as it grips and drags, its shriek hurt, the timbers it cracks. */
+  krakenEvent(e) {
+    const voice = { surfaced: 'roar', submerged: 'roar', seized: 'groan', draggedUnder: 'groan', flinched: 'shriek', fled: 'shriek' }[e.kind];
+    const crack = e.kind === 'mastSnapped' || e.kind === 'crack';
+    if (!voice && !crack) return;
+    const pl = this.place(e.pos, voice ? 2.2 : 1.4, voice ? 5 : 2, { ref: 25 });
+    if (!pl) return;
+    if (voice) krakenRoar(this.ctx, pl.out, pl.t0, voice, pl.gain);
+    if (crack || e.kind === 'draggedUnder') timberCrack(this.ctx, pl.out, pl.t0 + (crack ? 0 : 0.8), 0.8 * pl.gain, true);
   }
 
   thump(t, level) {
