@@ -167,10 +167,11 @@ function toTopLayer(w, F, m) {
     held += w.fuel[i] * V;
   }
   if (!cells.length) return 0;
-  const cap = cells.length * V;
+  // (the weir: water over its level goes over it)
+  const cap = cells.length * V * FILL;
   const want = held + m;
   const now = Math.max(0.06 * cap, Math.min(cap, want));
-  const f = now / cap;
+  const f = (now / cap) * FILL;
   for (const i of cells) w.fuel[i] = f;
   if (want > cap) F.overflow += want - cap;
   return now - held;
@@ -214,7 +215,7 @@ function stepFountain(sim, F, dt) {
   const lack = F.start - F.inFlight - pondWater(w, F) - land;
   let topUp = 0;
   if (lack > 0.5) {
-    topUp = Math.min(lack, Math.max(rate, 0.5) * dt);
+    topUp = Math.min(lack, Math.max(5 * rate, 2) * dt);
     F.spring += topUp;
   }
   toTopLayer(w, F, land + topUp);

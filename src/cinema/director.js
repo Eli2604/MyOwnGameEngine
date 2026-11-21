@@ -247,6 +247,12 @@ export class Director {
     document.body.classList.add('cinema');
   }
 
+  /** The castle's drawbridge raised (up) or let down, from a script or the console (sim/castleCourt.js). */
+  drawbridge(up = true) {
+    const w = this.ctx.sim?.world;
+    return w ? setDrawbridge(w, up, 'director') : null;
+  }
+
   say(text, keep = false) {
     this.bar.textContent = text;
     this.bar.hidden = false;

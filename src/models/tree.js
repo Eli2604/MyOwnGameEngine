@@ -383,6 +383,8 @@ function ancientOak({ p, S, h, rng, H, prims, seg, leafBall, add, norm, tree }) 
   prims.push({ shape: 'capsule', a: [0, 0.7, 0], b: [top[0] * 0.5, Tt * 0.8, top[2] * 0.5], r: R0 * 0.52, mode: 'carve' });
   prims.push({ shape: 'capsule', a: [R0 * 0.35, 0.75, 0], b: [R0 * 1.3, 1.15, 0], r: R0 * 0.3, mode: 'carve' });
   const hollow = { p: [R0 * 1.0, 0.95, 0], n: [1, 0, 0], w: R0 * 0.62, h: R0 * 1.15 };
+  // (its floor: punk, the dry rotten heartwood fallen in: tinder, where a fire in an old oak starts)
+  prims.push({ shape: 'sphere', c: [R0 * 0.15, 0.72, 0], r: R0 * 0.42, material: 'deadWood', mode: 'fill', fill: 0.75 });
   // a limb: kinked lengths that twist as they go, sagging (droop) towards the end; branching
   // twice more, heavy leaf clusters at the twigs
   const turn = (d, da, de) => {
@@ -449,6 +451,6 @@ function ancientOak({ p, S, h, rng, H, prims, seg, leafBall, add, norm, tree }) 
       seg([Math.cos(a) * R0 * 0.8, y, Math.sin(a) * R0 * 0.8], [Math.cos(a) * (R0 + 0.9), y + 0.25, Math.sin(a) * (R0 + 0.9)], 0.07, 'deadWood');
     }
   }
-  const ignite = { p: [0, 1.2, 0], radius: Math.max(0.4, h * 2), power: 30000 };
+  const ignite = { p: [R0 * 0.15, 0.8, 0], radius: Math.max(0.45, h * 2), power: 30000 };
   return { prims, ignite, tree: { ...tree(), skeleton, hollow } };
 }

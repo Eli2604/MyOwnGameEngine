@@ -123,6 +123,8 @@ export class StoryRunner {
       if (a.load || a.place) this.h.load?.(a.load ?? null, a.place ?? null);
       // (a riot breaks out in the city: src/city/riot.js startRiot, once the city is there: main.js)
       if (a.riot) this.h.riot?.(a.riot);
+      // (the castle's drawbridge raised or let down: sim/castleCourt.js)
+      if (a.drawbridge && w) setDrawbridge(w, a.drawbridge === 'toggle' ? 'toggle' : a.drawbridge === 'up', 'story');
       const n = nodeOf(S, e.to);
       if (n?.text) this.h.say?.(n.text);
       if (n?.kind === 'scene' && !a.load && n.scene) this.h.load?.(n.scene, n.place ?? null);
