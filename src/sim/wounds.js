@@ -4,7 +4,8 @@ import { projectileCandles } from './candleHits.js';
 import { radioStrike } from '../ai/comms.js';
 import { MATERIALS } from './materials.js';
 import { emitSound, LOUDNESS } from '../ai/perception.js';
-import { F_FALLING } from './world.js';
+import { F_FALLING, F_ANCHOR } from './world.js';
+import { BALLISTIC, ballisticClass, resolveImpact, impactFx } from './ballistics.js';
 import { boatShot } from './boats.js';
 import { cellsShot } from './batteries.js';
 import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
@@ -22,7 +23,8 @@ const beastR = (a) => {
 /** Where a round going d from `from` meets water (the sea, or water in the voxels) before maxT: { t, p } or null. */
 function waterEntry(w, from, d, maxT) {
   const sea = w.sea && !w.vacuum && !w.sea.ship ? w.sea.level : -Infinity;
-  for (let t = 0.3; t < maxT; t += 0.4) {
+  const st = Math.min(0.4, Math.max(0.1, w.h * 2));
+  for (let t = 0.3; t < maxT; t += st) {
     const p = [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t];
     if (p[1] < sea) return { t, p: [p[0], sea, p[2]] };
     const i = w.voxelAt(...p);
@@ -122,7 +124,9 @@ export function wound(sim, e, zone, kind, p, dir, opts = {}) {
   // through the camera on his headset (ai/intel.js): his view no longer reaches the command
   if (zone === 'head' && kind !== 'knife' && kind !== 'fist' && headcamStrike(e, p)) w.events.push({ type: 'radioHit', pos: p.slice(), time: w.time, name: 'headcam' });
   // (a blade put in where the armour is not: opts.underArmour)
-  if (!opts.underArmour && armourStops(e, zone, kind, () => sim.rand())) {
+  // (a round with little left, off a wall or through one: a plate or a helmet stops it as a pistol round)
+  const dmgK = opts.dmgK ?? 1;
+  if (!opts.underArmour && armourStops(e, zone, dmgK < 0.5 && kind !== 'knife' ? 'pistol' : kind, () => sim.rand())) {
     sim.ai?.damage(e, kind === 'knife' ? 2 : 6 * W.dmg);
     e.lastHitT = w.time;
     w.events.push({ type: 'armourHit', pos: p.slice(), time: w.time, name: zone === 'head' ? 'helmet' : 'plate' });
@@ -143,7 +147,7 @@ export function wound(sim, e, zone, kind, p, dir, opts = {}) {
   e.speedFactor = legs >= 2 || (e.wounds.legL && e.wounds.legR) ? 0.18 : legs ? 0.45 : 1;
   e.crawling = !!(e.wounds.legL && e.wounds.legR);
   // (what got through his armour there still does less: ai/loadout.js armourDamageK)
-  sim.ai?.damage(e, (kind === 'arrow' ? Z.arrow : Z.bullet * W.dmg) * armourDamageK(e.armourLevel, zone) * (radio ? 0.6 : 1));
+  sim.ai?.damage(e, (kind === 'arrow' ? Z.arrow : Z.bullet * W.dmg) * armourDamageK(e.armourLevel, zone) * (radio ? 0.6 : 1) * dmgK);
   // the spray behind the wound, onto whatever is there
   splatter(sim, p, dir, (zone === 'head' ? 2.2 : zone === 'torso' ? 1.6 : 1) * (kind === 'knife' ? 0.6 : 1));
   w.events.push({ type: 'enemyHit', pos: p.slice(), time: w.time, name: zone });
@@ -201,30 +205,42 @@ export function surfaceClass(M) {
 const HOLE_TONE = { metal: [0.1, 0.1, 0.11], stone: [0.03, 0.03, 0.03], wood: [0.08, 0.05, 0.03], soft: [0.04, 0.035, 0.03] };
 const CHIP_TONE = { metal: [0.78, 0.78, 0.8], stone: [0.65, 0.65, 0.65], wood: [0.72, 0.56, 0.36] };
 
-/** The first solid along a ray (≤ max m): the point on its surface and the face normal. */
+/**
+ * The first solid along a ray (≤ max m): the point on its surface and the face normal (the face
+ * it went in by: the voxels stepped through one by one, a 3-D DDA, so a ray past a corner does
+ * not slip through it or take the wrong face).
+ */
 export function raySolid(w, from, dir, max) {
   const l = Math.hypot(...dir) || 1;
   const d = dir.map((v) => v / l);
-  const step = w.h * 0.35;
-  let prev = from.slice();
-  for (let t = step; t < max; t += step) {
-    const p = [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t];
-    if (p[0] < 0 || p[1] < 0 || p[2] < 0 || p[0] >= w.size[0] || p[1] >= w.size[1] || p[2] >= w.size[2]) return null;
-    const i = w.voxelAt(...p);
-    if (i >= 0 && w.mat[i] && !(MATERIALS[w.mat[i]].fluidity >= 0.95)) {
-      // which face was crossed: the axis on which the voxel changed
-      const a = w.coords(i);
-      const b = [Math.floor(prev[0] / w.h), Math.floor(prev[1] / w.h), Math.floor(prev[2] / w.h)];
+  const h = w.h;
+  const N = [w.nx, w.ny, w.nz];
+  if (from[0] < 0 || from[1] < 0 || from[2] < 0 || from[0] >= w.size[0] || from[1] >= w.size[1] || from[2] >= w.size[2]) return null;
+  const c = [Math.floor(from[0] / h), Math.floor(from[1] / h), Math.floor(from[2] / h)];
+  const step = [0, 0, 0], tMax = [Infinity, Infinity, Infinity], tDel = [Infinity, Infinity, Infinity];
+  for (let k = 0; k < 3; k++) {
+    if (d[k] > 1e-12) (step[k] = 1), (tMax[k] = ((c[k] + 1) * h - from[k]) / d[k]), (tDel[k] = h / d[k]);
+    else if (d[k] < -1e-12) (step[k] = -1), (tMax[k] = (c[k] * h - from[k]) / d[k]), (tDel[k] = -h / d[k]);
+  }
+  let t = 0;
+  let ax = Math.abs(d[0]) >= Math.abs(d[1]) && Math.abs(d[0]) >= Math.abs(d[2]) ? 0 : Math.abs(d[1]) >= Math.abs(d[2]) ? 1 : 2;
+  for (let guard = 0; guard < 100000; guard++) {
+    const i = c[0] + N[0] * (c[1] + N[1] * c[2]);
+    const m = w.mat[i];
+    if (m && !(MATERIALS[m].fluidity >= 0.95)) {
       const n = [0, 0, 0];
-      let ax = 0;
-      for (let k = 0; k < 3; k++) if (a[k] !== b[k]) ax = k;
-      n[ax] = Math.sign(b[ax] - a[ax]) || -Math.sign(d[ax]) || 1;
-      // the surface point: on that face
-      const q = prev.slice();
-      q[ax] = (a[ax] + (n[ax] > 0 ? 1 : 0)) * w.h + n[ax] * 0.004;
+      n[ax] = -step[ax] || 1;
+      const q = [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t];
+      if (t > 0) q[ax] = (c[ax] + (n[ax] > 0 ? 1 : 0)) * h + n[ax] * 0.004;
       return { p: q, n, i, t };
     }
-    prev = p;
+    // the next voxel: across the nearest of the three faces
+    ax = tMax[0] < tMax[1] ? (tMax[0] < tMax[2] ? 0 : 2) : tMax[1] < tMax[2] ? 1 : 2;
+    t = tMax[ax];
+    if (t > max) return null;
+    c[ax] += step[ax];
+    if (c[ax] < 0 || c[ax] >= N[ax]) return null;
+    tMax[ax] += tDel[ax];
   }
   return null;
 }
@@ -232,16 +248,32 @@ export function raySolid(w, from, dir, max) {
 /**
  * A shot (hitscan, a rifle bullet) from `from` along `dir`: hits the first person
  * (by hit zone) or wall in its way. `shooter` is not hit. Returns what it hit.
+ *
+ * What it does to a wall is the round's (sim/ballistics.js, bulletHole): it glances off, goes
+ * through or stops in it; glancing off or through, it flies on from there as a live round
+ * (a ricochet: slower, tumbling; out of the back of a wall: with what it has left) and can hit
+ * someone, the shooter and his own side among them (no `ignore` for it: a ricochet does not
+ * know whose it is). The continuation's result is the first one's `next`. `seg` (internal): how
+ * many surfaces it has met already (at most MAX_SEG), `E`, `v` what it has left, `tumble`.
  */
-export function shoot(sim, from, dir, { shooter = null, player = null, range = 80, ignore = null, weapon = 'rifle' } = {}) {
+const MAX_SEG = 3;
+export function shoot(sim, from, dir, opts = {}) {
+  const { player = null, range = 80, weapon = 'rifle', seg = 0, tumble = false } = opts;
+  // (a ricochet or a round through a wall: anyone in its way, the shooter too)
+  const shooter = seg ? null : opts.shooter ?? null;
+  const ignore = seg ? null : opts.ignore ?? null;
+  const firer = opts.firer ?? opts.shooter ?? null;
   const w = sim.world;
   const l = Math.hypot(...dir) || 1;
   const d = dir.map((v) => v / l);
+  const B0 = BALLISTICS[weapon] ?? BALLISTICS.rifle;
+  const E = opts.E ?? B0.E;
+  const v = opts.v ?? B0.v;
   const wall = raySolid(w, from, d, range);
   const maxT = wall ? wall.t : range;
   // people along the ray before the wall
   let best = null;
-  for (let t = 0.2; t < maxT; t += 0.05) {
+  for (let t = seg ? 0.03 : 0.2; t < maxT; t += 0.05) {
     const p = [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t];
     for (const e of w.enemies) {
       if (e === shooter || e.dead || ignore?.(e)) continue;
@@ -282,111 +314,247 @@ export function shoot(sim, from, dir, { shooter = null, player = null, range = 8
   const bo = w.floats?.length ? boatShot(sim, from, d, tB, weapon) : null;
   if (bo) best = { boat: bo.boat, zone: 'hull', p: bo.p, holes: bo.holes };
   // into the water: a crack and a spout (what a shark and a school shy from: sim/fear.js); a round
-  // goes no more than ~1.5 m on in the water
+  // goes no more than ~1.5 m on in the water (or, flat enough, it skips off it: a ricochet)
   const tW = best ? Math.hypot(best.p[0] - from[0], best.p[1] - from[1], best.p[2] - from[2]) : wall ? wall.t : range;
-  const wet = (w.sea || w.marine) ? waterEntry(w, from, d, tW) : null;
+  const wet = waterEntry(w, from, d, tW);
+  let skip = null;
   if (wet) {
-    emitSound(w, { pos: wet.p, loudness_dB: 120, kind: 'shotWater', source: shooter ?? player ?? null });
+    emitSound(w, { pos: wet.p, loudness_dB: 120, kind: 'shotWater', source: firer ?? (player && !seg ? player : null) });
     w.events.push({ type: 'splash', pos: wet.p.slice(), time: w.time, name: 'a round into the water', size: 0.12 });
+    const R = resolveImpact({ cls: 'water', d, n: [0, 1, 0], v, E, rand: () => sim.rand(), tumble });
+    w.events.push({ type: 'bulletImpact', pos: wet.p.slice(), n: [0, 1, 0], dir: d.slice(), out: R.dir, material: 'water', surface: 'water', cls: 'water', outcome: R.outcome, graze: R.graze, ricochet: R.outcome === 'ricochet', energy: E, speed: v, fx: R.fx, kind: 'hole', time: w.time });
+    if (R.outcome === 'ricochet') skip = R;
   }
   // an animal nearer (a big cat, a shark, a big fish): hurt (it flees, a predator loses its nerve)
   {
-    const tA = Math.min(tW, wet ? wet.t + 1.5 : Infinity);
+    const tA = Math.min(tW, wet ? wet.t + (skip ? 0 : 1.5) : Infinity);
     const an = w.animals?.length ? rayAnimal(w.animals, from, d, tA, beastR) : null;
     const sea = w.marine?.big?.length ? rayAnimal(w.marine.big, from, d, an ? an.t : tA, (a) => a.radius ?? 0) : null;
     const hit = sea ?? an;
     if (hit) {
-      hurtAnimal(w, hit.a, BEAST_DMG[weapon] ?? 25, from);
+      hurtAnimal(w, hit.a, (BEAST_DMG[weapon] ?? 25) * Math.min(1.2, E / B0.E), from);
       best = { animal: hit.a, p: hit.p, zone: 'body' };
+      skip = null;
     }
   }
+  // the water took it (struck nothing it could reach), or it skipped
+  // (water takes a rifle round's energy within half a metre: BALLISTIC.water.R; what it reaches under the water it reaches with what is left)
+  const wetLeft = wet && wall && !skip ? E - BALLISTIC.water.R * (wall.t - wet.t) : E;
+  const stopWet = wet && !best && (skip || !wall || wetLeft <= 20);
   // the report (ai/perception.js): a rifle's crack carries kilometres (who hears it goes to look only nearer)
-  emitSound(w, { pos: from, loudness_dB: LOUDNESS[weapon] ?? LOUDNESS.rifle, kind: shooter ? 'enemy' : 'gunshot', source: shooter ?? player ?? null });
+  if (!seg) emitSound(w, { pos: from, loudness_dB: LOUDNESS[weapon] ?? LOUDNESS.rifle, kind: shooter ? 'enemy' : 'gunshot', source: shooter ?? player ?? null });
   // the ones it cracks past (within ~1.5 m of the round's way, not hit): they know they are shot at
   // (ai/evade.js; ai/retreatRadio.js: pinned down) — the shooter's enemies (ai/sides.js: yours,
-  // or a soldier's: the teams fight each other), not his own side
-  const by = shooter ? sideOf(shooter) : PLAYER_SIDE;
+  // or a soldier's: the teams fight each other), not his own side; a ricochet's whine past a man
+  // is a round at him whoever fired it (he knows they hurt: ai/evade.js takes cover from it)
+  const by = firer ? sideOf(firer) : PLAYER_SIDE;
+  const end = best ? best.p : stopWet ? wet.p : wall ? wall.p : [from[0] + d[0] * range, from[1] + d[1] * range, from[2] + d[2] * range];
   {
-    const end = best ? best.p : wall ? wall.p : [from[0] + d[0] * range, from[1] + d[1] * range, from[2] + d[2] * range];
     const L = Math.hypot(end[0] - from[0], end[1] - from[1], end[2] - from[2]);
     for (const e of w.enemies) {
-      if (e.dead || e === best?.enemy || e === shooter || !hostile(by, sideOf(e))) continue;
+      if (e.dead || e === best?.enemy || e === shooter || (!seg && !hostile(by, sideOf(e)))) continue;
       const r = [e.p[0] - from[0], e.p[1] + 1.1 - from[1], e.p[2] - from[2]];
       const t = Math.max(0, Math.min(L, r[0] * d[0] + r[1] * d[1] + r[2] * d[2]));
-      if (Math.hypot(r[0] - d[0] * t, r[1] - d[1] * t, r[2] - d[2] * t) < 1.5) e.shotAt = { time: w.time, from: from.slice(), dir: d.slice() };
+      if (Math.hypot(r[0] - d[0] * t, r[1] - d[1] * t, r[2] - d[2] * t) < 1.5) e.shotAt = { time: w.time, from: from.slice(), dir: d.slice(), ...(seg ? { ricochet: true } : {}) };
     }
   }
-  const end = best ? best.p : wall ? wall.p : [from[0] + d[0] * range, from[1] + d[1] * range, from[2] + d[2] * range];
-  w.tracers.push({ a: from.slice(), b: end.slice(), t: w.time });
+  w.tracers.push({ a: from.slice(), b: end.slice(), t: w.time, ...(seg ? { seg } : {}) });
   if (w.tracers.length > 40) w.tracers.shift();
-  // the shot, for the sound: the report from the muzzle, the crack of the round past whoever it
-  // goes by (audio/sound.js; your own shots you hear from the walk-through)
-  const B = BALLISTICS[weapon] ?? BALLISTICS.rifle;
   // a candle or a wall torch on its way is knocked off (sim/candleHits.js); the round goes on
   projectileCandles(sim, from, end);
-  w.events.push({ type: 'shot', pos: from.slice(), end: end.slice(), weapon, speed: B.v, energy: B.E, by: shooter ? 'ai' : 'player', time: w.time });
+  // the shot, for the sound: the report from the muzzle, the crack of the round past whoever it
+  // goes by (audio/sound.js; your own shots you hear from the walk-through); a ricochet whines
+  w.events.push({ type: 'shot', pos: from.slice(), end: end.slice(), weapon, speed: v, energy: E, by: seg ? (tumble ? 'ricochet' : 'through') : shooter ? 'ai' : 'player', time: w.time });
+  // (a round with what it has left: its wound is that much less, a tumbling one tears more)
+  const dmgK = seg ? Math.min(1.25, (E / B0.E) * (tumble ? 1.3 : 1)) : 1;
   if (best?.enemy) {
-    best.wound = wound(sim, best.enemy, best.zone, weapon, best.p, d);
+    best.wound = wound(sim, best.enemy, best.zone, weapon, best.p, d, seg ? { dmgK } : {});
+    if (seg) best.enemy.ricochetHit = w.time;
     return best;
   }
   if (best?.dragon || best?.heli || best?.boat || best?.animal) return best;
   if (best?.player) {
     best.weapon = weapon;
+    // (a round that came off a wall at you: the one who fired it does not see it hit; it hurts all the same)
+    if (seg) {
+      best.dmgK = dmgK;
+      w.playerHits?.push({ zone: best.zone, time: w.time, from: from.slice(), weapon, dmgK, ricochet: true });
+    }
     return best;
   }
   if (best?.phoenix) {
-    sim.phoenixAI.wound(best.phoenix, 22 * (best.mult ?? 1)); // (by its hit zone: ai/phoenix.js PHOENIX_ZONES)
+    sim.phoenixAI.wound(best.phoenix, 22 * (best.mult ?? 1) * dmgK); // (by its hit zone: ai/phoenix.js PHOENIX_ZONES)
     return best;
   }
+  const more = { shooter: null, firer, player, weapon, seg: seg + 1 };
+  if (stopWet) {
+    if (!skip || seg + 1 > MAX_SEG) return { water: wet.p };
+    const left = Math.min(range - wet.t, 150 * (skip.v / v));
+    const p = [wet.p[0], wet.p[1] + 0.02, wet.p[2]];
+    return { water: wet.p, ricochet: true, next: left > 1 ? shoot(sim, p, skip.dir, { ...more, range: left, E: skip.E, v: skip.v, tumble: true }) : null };
+  }
   if (wall) {
-    bulletHole(sim, wall, 'hole', { dir: d, weapon, range: range - wall.t });
+    const Ew = wet && !best ? wetLeft : E;
+    const R = bulletHole(sim, wall, 'hole', { dir: d, weapon, range: range - wall.t, E: Ew, v: v * Math.sqrt(Ew / E), tumble, wet: !!(wet && !best) });
     // through a car's thin skin into its battery pack (sim/batteries.js: the cells it holes short and go into runaway)
     const cells = cellsShot(sim, wall.p, d);
-    return cells ? { wall, cells } : { wall };
+    const out = cells ? { wall, cells } : { wall };
+    if (R?.go && seg + 1 <= MAX_SEG) {
+      const G = R.go;
+      // (a tumbling round loses its speed fast: it goes no more than ~150 m at what it has left)
+      const left = Math.min(range - wall.t - G.depth, (G.tumble ? 150 : 400) * (G.v / v));
+      out.outcome = R.outcome;
+      out.ricochet = R.outcome === 'ricochet';
+      if (left > 0.5 && G.E > 15) out.next = shoot(sim, G.from, G.dir, { ...more, range: left, E: G.E, v: G.v, tumble: G.tumble });
+    } else if (R) out.outcome = R.outcome;
+    return out;
   }
   return null;
 }
 
-/** A bullet (or an arrow) in a wall: a hole, chips of a brittle wall, glass breaks. */
+/**
+ * What a round's way into a solid from its surface point p along d meets: [[class, length], ...]
+ * with `open` (it comes out within `max` m: `exit` the point it comes out at) and the voxels it
+ * goes through (`cells`, in order, with the length in each).
+ */
+export function layerAlong(w, p, d, max = 1.2) {
+  const step = w.h * 0.2;
+  const segs = [];
+  const cells = [];
+  let cur = -1;
+  let cls = null;
+  for (let t = step * 0.5; t < max; t += step) {
+    const q = [p[0] + d[0] * t, p[1] + d[1] * t, p[2] + d[2] * t];
+    if (q[0] < 0 || q[1] < 0 || q[2] < 0 || q[0] >= w.size[0] || q[1] >= w.size[1] || q[2] >= w.size[2]) {
+      segs.open = true;
+      segs.exit = q;
+      break;
+    }
+    const i = w.voxelAt(q[0], q[1], q[2]);
+    const m = i >= 0 ? w.mat[i] : 0;
+    if (!m || MATERIALS[m].fluidity >= 0.95) {
+      if (segs.length) {
+        segs.open = true;
+        segs.exit = q;
+        break;
+      }
+      continue;
+    }
+    // (a voxel only part full, a car's thin skin: that much of it in the way)
+    const c = ballisticClass(MATERIALS[m]);
+    const len = step * Math.min(1, w.dens?.[i] || 1);
+    if (c === cls && segs.length) segs[segs.length - 1][1] += len;
+    else segs.push([c, len]);
+    cls = c;
+    if (i !== cur) cells.push([i, 0]);
+    cells[cells.length - 1][1] += len;
+    cur = i;
+  }
+  segs.cells = cells;
+  return segs;
+}
+
+/**
+ * A bullet (or an arrow) in a wall: what the round does there (sim/ballistics.js: glances off,
+ * goes through, stops in it; glass breaks), the mark it leaves (a hole, a pit, a dent, the
+ * bright scar of a ricochet), the energy it gave up chipping the voxel (enough of it, rounds on
+ * the same block, and the block breaks out), the event the renderer and the sound read.
+ * Returns null (it stopped there, or no model: an arrow, no direction) or { outcome, go: { from,
+ * dir, v, E, tumble, depth } } for the shot to fly on (shoot does).
+ */
 export function bulletHole(sim, hit, kind = 'hole', o = {}) {
   const w = sim.world;
   const M = MATERIALS[w.mat[hit.i]];
   const cls = surfaceClass(M);
-  if (cls === 'glass') {
-    w.flags[hit.i] |= F_FALLING; // glass: the pane breaks
-    w.structureDirty = true;
-    sim.glassNoise?.(hit.i);
+  const bc = ballisticClass(M);
+  const B = BALLISTICS[o.weapon ?? (kind === 'arrow' ? 'arrow' : 'rifle')] ?? BALLISTICS.rifle;
+  const d = o.dir;
+  if (kind !== 'hole' || !d) {
+    // (an arrow, a fragment, a round with no direction: the old way, a mark; glass breaks)
+    if (cls === 'glass') return breakGlass(sim, hit.i), null;
+    w.events.push({ type: 'bulletImpact', pos: hit.p.slice(), n: hit.n.slice(), material: M.name, surface: cls, cls: bc, outcome: 'embed', energy: B.E, speed: B.v, ricochet: false, kind, fx: impactFx(bc, 'embed', kind === 'arrow' ? 200 : B.E), time: w.time });
+    addDecal(w, hit.p, hit.n, kind === 'arrow' ? 0.02 : 0.013, kind, kind === 'hole' ? HOLE_TONE[cls] : null);
     return null;
   }
-  const B = BALLISTICS[o.weapon ?? (kind === 'arrow' ? 'arrow' : 'rifle')] ?? BALLISTICS.rifle;
-  // a round that meets steel or stone at a grazing angle glances off (a ricochet): no hole, a
-  // bright scar, and it goes on with what it has left
-  const d = o.dir;
-  const cosI = d ? -(d[0] * hit.n[0] + d[1] * hit.n[1] + d[2] * hit.n[2]) : 1;
-  const ricochet = kind === 'hole' && d && (cls === 'metal' || cls === 'stone') && cosI < 0.26 && sim.rand() < (cls === 'metal' ? 0.85 : 0.6);
-  w.events.push({ type: 'bulletImpact', pos: hit.p.slice(), n: hit.n.slice(), material: M.name, surface: cls, energy: B.E, speed: B.v, ricochet, kind, time: w.time });
-  if (ricochet) {
-    addDecal(w, hit.p, hit.n, 0.02, 'chip', CHIP_TONE[cls]);
-    const r = [d[0] + 2 * cosI * hit.n[0], d[1] + 2 * cosI * hit.n[1], d[2] + 2 * cosI * hit.n[2]];
-    // (a little off the mirror direction, and lower: it tumbles)
-    for (let k = 0; k < 3; k++) r[k] += (sim.rand() - 0.5) * 0.25;
-    const left = Math.max(0, (o.range ?? 40) * 0.5);
-    const from = [hit.p[0] + hit.n[0] * 0.01, hit.p[1] + hit.n[1] * 0.01, hit.p[2] + hit.n[2] * 0.01];
-    const next = left > 1 ? raySolid(w, from, r, left) : null;
-    const end = next ? next.p : [from[0] + r[0] * left, from[1] + r[1] * left, from[2] + r[2] * left];
-    w.tracers.push({ a: from, b: end.slice(), t: w.time });
-    if (w.tracers.length > 40) w.tracers.shift();
-    // (its whine as it goes: audio/sound.js; slower now, tumbling)
-    w.events.push({ type: 'shot', pos: from, end: end.slice(), weapon: o.weapon ?? 'rifle', speed: B.v * 0.6, energy: B.E * 0.3, by: 'ricochet', time: w.time });
-    if (next && (o.bounces ?? 0) < 1) bulletHole(sim, next, 'hole', { ...o, dir: r.map((v) => v / Math.hypot(...r)), range: left - next.t, bounces: (o.bounces ?? 0) + 1 });
-    return { ricochet: true };
+  const E = o.E ?? B.E;
+  const v = o.v ?? B.v;
+  const layer = bc === 'steel' || bc === 'metal' || bc === 'glass' || bc === 'wood' || bc === 'brick' || bc === 'concrete' || bc === 'stone' || bc === 'soft' ? layerAlong(w, hit.p, d) : null;
+  // (the face as it lies, not the voxel's step: a plate turned 15° is a staircase of voxel faces)
+  const sn = surfaceNormal(w, hit, d);
+  const R = resolveImpact({ cls: bc, d, n: sn, v, E, layer, rand: () => sim.rand(), tumble: !!o.tumble });
+  // (under water: no spark, no flash)
+  if (o.wet) (R.fx.sparks = 0), (R.fx.flash = 0);
+  const ricochet = R.outcome === 'ricochet';
+  w.events.push({ type: 'bulletImpact', pos: hit.p.slice(), n: sn, dir: d.slice(), out: R.dir, material: M.name, surface: cls, cls: bc, outcome: R.outcome, graze: R.graze, energy: E, speed: v, ricochet, kind, fx: R.fx, time: w.time });
+  if (cls === 'glass') breakGlass(sim, hit.i);
+  // the mark: a ricochet's bright scar; a dent in steel (bright round a dark middle); a pit in
+  // masonry, its chipped ring; a hole in wood, splintered round it
+  if (ricochet) addDecal(w, hit.p, hit.n, 0.02, 'chip', CHIP_TONE[cls]);
+  else if (cls !== 'glass') {
+    addDecal(w, hit.p, hit.n, bc === 'steel' || bc === 'metal' ? 0.01 : 0.013, kind, HOLE_TONE[cls]);
+    const chip = cls === 'stone' ? (M.brittle ? 0.6 : 0.4) : cls === 'wood' ? 0.6 : cls === 'metal' ? 1 : 0;
+    if (sim.rand() < chip) addDecal(w, hit.p, hit.n, cls === 'metal' ? 0.022 : 0.035, 'chip', CHIP_TONE[cls]);
   }
-  addDecal(w, hit.p, hit.n, kind === 'arrow' ? 0.02 : 0.013, kind, kind === 'hole' ? HOLE_TONE[cls] : null);
-  // spalled round the hole (stone), splinters (wood), the bright bare steel round a dent (metal)
-  const chip = cls === 'stone' ? (M.brittle ? 0.5 : 0.3) : cls === 'wood' ? 0.6 : cls === 'metal' ? 0.9 : 0;
-  if (kind === 'hole' && sim.rand() < chip) addDecal(w, hit.p, hit.n, cls === 'metal' ? 0.02 : 0.035, 'chip', CHIP_TONE[cls]);
-  return null;
+  // the energy it gave up, into the voxels it went into (their toll: enough and the block breaks out)
+  voxelToll(sim, hit, R, layer);
+  if (R.outcome === 'embed') return { outcome: 'embed' };
+  // on: off the face (a ricochet) or out of the back (through), or on through the broken pane
+  let from;
+  if (ricochet) from = [hit.p[0] + hit.n[0] * 0.012 + sn[0] * 0.01, hit.p[1] + hit.n[1] * 0.012 + sn[1] * 0.01, hit.p[2] + hit.n[2] * 0.012 + sn[2] * 0.01];
+  else if (layer?.exit) from = layer.exit;
+  else from = [hit.p[0] + d[0] * (w.h * 1.05), hit.p[1] + d[1] * (w.h * 1.05), hit.p[2] + d[2] * (w.h * 1.05)];
+  if (!ricochet && R.outcome === 'penetrate' && layer?.exit) {
+    // out of the back: a ragged exit (spall off masonry, splinters off wood: its own event, the fx of the back face)
+    const nb = d.map((x) => -x);
+    w.events.push({ type: 'bulletImpact', pos: from.slice(), n: d.slice(), dir: d.slice(), material: M.name, surface: cls, cls: bc, outcome: 'exit', graze: Math.PI / 2, energy: R.E, speed: R.v, ricochet: false, kind, fx: impactFx(bc, 'penetrate', (E - R.E) * 0.6), time: w.time });
+    const back = raySolid(w, from, nb, w.h * 3);
+    if (back && bc !== 'steel' && bc !== 'metal') addDecal(w, back.p, back.n, 0.02, kind, HOLE_TONE[cls]);
+  }
+  return { outcome: R.outcome, go: { from, dir: R.dir, v: R.v, E: R.E, tumble: R.tumble, depth: R.depth } };
 }
+
+/** The pane breaks (it falls: render/glassRain.js, shards). */
+function breakGlass(sim, i) {
+  const w = sim.world;
+  w.flags[i] |= F_FALLING;
+  w.structureDirty = true;
+  sim.glassNoise?.(i);
+}
+
+/**
+ * The energy a round gave up, chipping the voxels it went into (BALLISTIC toll, J/m³ of the
+ * voxel: w.crack, 1 breaks it out; the anchored ground never). A block shot at enough comes
+ * apart (it falls as broken glass does: its own weight, the world's support check).
+ */
+function voxelToll(sim, hit, R, layer) {
+  const w = sim.world;
+  if (!(R.absorbed > 0)) return;
+  const vol = w.h * w.h * w.h;
+  // (what it went into: as deep as it got, the cells along its way; a ricochet, only the face it struck)
+  let cells = [[hit.i, 1]];
+  if (R.outcome !== 'ricochet' && layer?.cells?.length) {
+    cells = [];
+    let left = R.outcome === 'embed' ? Math.max(R.depth, 1e-3) : Infinity;
+    for (const [i, len] of layer.cells) {
+      if (left <= 0) break;
+      cells.push([i, Math.min(len, left)]);
+      left -= len;
+    }
+  }
+  const total = cells.reduce((s, c) => s + c[1], 0) || 1;
+  for (const [i, len] of cells.slice(0, 4)) {
+    const m = w.mat[i];
+    if (!m || w.flags[i] & F_ANCHOR) continue;
+    const toll = BALLISTIC[ballisticClass(MATERIALS[m])]?.toll;
+    if (!toll) continue;
+    w.crack[i] += (R.absorbed * (len / total)) / (toll * vol);
+    if (w.crack[i] >= 1) {
+      w.flags[i] |= F_FALLING;
+      w.structureDirty = true;
+    }
+  }
+}
+
 
 /**
  * A wound's anatomy (sim/anatomy.js): { seg, zone, kind, type (penetrating, stab, cut, blunt),
@@ -430,4 +598,83 @@ export function stepWounds(sim, dt) {
     }
   }
   w.drops = keep;
+}
+
+/**
+ * The normal of the surface a round struck (unit, out of it), as the surface lies, not the
+ * voxel's step (a plate turned 15° is a staircase of voxel faces): a plane fitted to the solid
+ * voxels round the point (a sphere of 3 cells; the same object's only, so the floor under a
+ * plate does not tilt it): the direction they vary least in, turned out of their mass. The voxel
+ * face's own where that is unclear (a lone voxel, a corner) or would face away from the round.
+ */
+export function surfaceNormal(w, hit, d) {
+  const h = w.h;
+  const q = [hit.p[0] + hit.n[0] * h * 0.5, hit.p[1] + hit.n[1] * h * 0.5, hit.p[2] + hit.n[2] * h * 0.5];
+  const cx = Math.floor(q[0] / h), cy = Math.floor(q[1] / h), cz = Math.floor(q[2] / h);
+  const own = w.owner ? w.owner[hit.i] : -1;
+  let n = 0, mx = 0, my = 0, mz = 0;
+  let xx = 0, xy = 0, xz = 0, yy = 0, yz = 0, zz = 0;
+  const R = 3;
+  for (let dz = -R; dz <= R; dz++)
+    for (let dy = -R; dy <= R; dy++)
+      for (let dx = -R; dx <= R; dx++) {
+        if (dx * dx + dy * dy + dz * dz > R * R + 1) continue;
+        const x = cx + dx, y = cy + dy, z = cz + dz;
+        if (x < 0 || y < 0 || z < 0 || x >= w.nx || y >= w.ny || z >= w.nz) continue;
+        const i = w.idx(x, y, z);
+        const m = w.mat[i];
+        if (!m || MATERIALS[m].fluidity >= 0.95 || (own >= 0 && w.owner[i] !== own)) continue;
+        const ox = (x + 0.5) * h - q[0], oy = (y + 0.5) * h - q[1], oz = (z + 0.5) * h - q[2];
+        n++;
+        mx += ox;
+        my += oy;
+        mz += oz;
+        xx += ox * ox;
+        xy += ox * oy;
+        xz += ox * oz;
+        yy += oy * oy;
+        yz += oy * oz;
+        zz += oz * oz;
+      }
+  if (n < 4) return hit.n.slice();
+  mx /= n;
+  my /= n;
+  mz /= n;
+  const C = [xx / n - mx * mx, xy / n - mx * my, xz / n - mx * mz, yy / n - my * my, yz / n - my * mz, zz / n - mz * mz];
+  let s = smallestEigen(C);
+  if (!s) return hit.n.slice();
+  // (out of the mass: away from the voxels' middle, as seen from the point)
+  if (s[0] * mx + s[1] * my + s[2] * mz > 0) s = [-s[0], -s[1], -s[2]];
+  // (it must face the way the round came from, and not stray too far from the face it crossed)
+  if (d && s[0] * d[0] + s[1] * d[1] + s[2] * d[2] >= -0.02) return hit.n.slice();
+  if (s[0] * hit.n[0] + s[1] * hit.n[1] + s[2] * hit.n[2] < 0.25) return hit.n.slice();
+  return s;
+}
+
+/** The unit eigenvector of a symmetric 3×3 matrix [a, b, c, d, e, f] (rows a b c / b d e / c e f) of its smallest eigenvalue. */
+function smallestEigen([a, b, c, d, e, f]) {
+  const p1 = b * b + c * c + e * e;
+  let lam;
+  if (p1 < 1e-18) lam = Math.min(a, d, f);
+  else {
+    const q = (a + d + f) / 3;
+    const p2 = (a - q) ** 2 + (d - q) ** 2 + (f - q) ** 2 + 2 * p1;
+    const p = Math.sqrt(p2 / 6);
+    if (p < 1e-15) return null;
+    const B = [(a - q) / p, b / p, c / p, (d - q) / p, e / p, (f - q) / p];
+    const detB = B[0] * (B[3] * B[5] - B[4] * B[4]) - B[1] * (B[1] * B[5] - B[4] * B[2]) + B[2] * (B[1] * B[4] - B[3] * B[2]);
+    const r = Math.max(-1, Math.min(1, detB / 2));
+    const phi = Math.acos(r) / 3;
+    lam = q + 2 * p * Math.cos(phi + (2 * Math.PI) / 3);
+  }
+  // the null space of (M − λI): the largest cross product of two of its rows
+  const r0 = [a - lam, b, c], r1 = [b, d - lam, e], r2 = [c, e, f - lam];
+  const cr = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+  let best = null, bl = 0;
+  for (const v of [cr(r0, r1), cr(r0, r2), cr(r1, r2)]) {
+    const l = Math.hypot(v[0], v[1], v[2]);
+    if (l > bl) (bl = l), (best = v);
+  }
+  if (!best || bl < 1e-20) return null;
+  return [best[0] / bl, best[1] / bl, best[2] / bl];
 }

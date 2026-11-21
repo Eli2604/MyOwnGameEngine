@@ -424,6 +424,8 @@ export function placeObject(world, obj, ownerIndex = -1) {
     }
   }
   // a naval launcher (models/navalLauncher.js): its rack's place and way (sim/launchers.js)
+  // a firing point on a range (models/gunRest.js): its muzzle and aim points (sim/gunRest.js)
+  if (built.gunRest) (world.gunRests ??= []).push({ ...built.gunRest, p: toWorld(...built.gunRest.p), owner: ownerIndex });
   if (built.navalLauncher) (world.navalLaunchers ??= []).push({ ...built.navalLauncher, p: toWorld(...built.navalLauncher.p), fwd: dirToWorld([0, 0, 1]), across: dirToWorld([1, 0, 0]), left: 4, owner: ownerIndex });
   // the furniture as bodies (models/furniturePieces.js, sim/furniture.js): each piece where it stands, turned with the object
   if (built.furniture?.length) {

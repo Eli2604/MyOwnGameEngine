@@ -260,6 +260,12 @@ const SUV_LAP = [[30, 0, 13], [50, 0, 14], [72, -3, 10, 'drift'], [78, -12, 9, '
 const SUV_FILM = lapFilm(SUV_LAP, 20, 30, 'car:luxury suv:1', 'SUV', 0.4);
 const TANK_LAP = [[30, 0, 8], [70, 10, 9], [95, 35, 7], [80, 62, 8], [40, 66, 9], [10, 45, 7]];
 const TANK_FILM = lapFilm(TANK_LAP, 30, 20, 'car:tank:2', 'Tank', 0);
+// the ricochet range (PLAN3 BN): its targets turned to the firing point at (1.5, 7) (square on), the
+// one steel plate turned to 15° off the line of fire (a graze), the rifle's aim points
+const RICOCHET_FROM = [1.5, 7];
+const RICOCHET_SQUARE = (z, x = 15) => Math.round((Math.atan2(x - RICOCHET_FROM[0], z - RICOCHET_FROM[1]) * 180) / Math.PI);
+const RICOCHET_GRAZE = RICOCHET_SQUARE(2.4) - 80;
+const RICOCHET_AIMS = '15,0.9,2.4; 15,0.9,4.3; 14,0.6,6; 14,0.95,7.7; 15,0.8,8.6; 20.5,0.7,10.25; 7.4,0.5,5.4';
 // the motocross circuit (from the motorcycle at 15, 30 heading +x): the front straight over a kicker,
 // round, the back straight over a kicker and the whoops, round again; the bicycle's infield loop
 const MOTO_LAP = [[20, 0, 12], [50, 0, 14], [70, 4, 9], [74, 12, 7], [66, 18, 9], [40, 18, 13], [10, 18, 10], [-6, 12, 7], [-6, 3, 7], [4, 0, 9]];
@@ -523,6 +529,33 @@ export const SCENARIOS = {
       { type: 'rocketTruck', params: { fireEvery: 60, fireAtX: 0, fireAtZ: 230 }, x: 20, z: 80, y: 'auto' },
       ...[[245, 74], [252, 80], [248, 88]].map(([x, z]) => ({ type: 'wall', params: { length: 5, height: 2.5, thickness: 1, material: 'concrete' }, x, z, y: 'auto', rotation: 90 })),
       { type: 'navalLauncher', params: { every: 25 }, x: 14, z: 108, y: 'auto', rotation: 90 },
+    ],
+  },
+  ricochet: {
+    name: 'Ricochet range: what a round does to steel, concrete, wood, sandbags, glass and water (PLAN3 BN)',
+    description: 'A short range. A rifle on a rest fires a round every 0.7 s at each target in turn, and what the round does is the stuff it meets, the angle and its speed (sim/ballistics.js): off a steel plate turned nearly edge-on it glances (a ricochet: bright sparks, a whine, and the round flies on, slower and tumbling, into the backstop); square on, the plate is dented and throws a spray of sparks; a concrete slab is pitted (dust, chips and a few sparks off its aggregate) and chewed away round after round; along the long concrete wall at a graze the round skips off; the pine board lets it through (splinters out of the back) into the sandbags, which stop it in a spurt of sand; the pane breaks; the water trough throws up a column. Walk in and shoot yourself: rounds come off the walls at you too.',
+    world: { size: [24, 4, 14], h: 0.1, ground: 'soil' },
+    weather: w({ ambient: 18, windSpeed: 1, time: 15.5, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [8.5, 2.6, 13.2], target: [15, 0.8, 6] },
+    walkStart: { p: [1.5, null, 8], yaw: Math.PI / 2 },
+    objects: [
+      { type: 'gunRest', params: { every: 0.7, weapon: 'rifle', spread: 0.002, aims: RICOCHET_AIMS }, x: 1.5, z: 7 },
+      // steel: one nearly edge-on (a graze: it glances), one square on (dented, sparks)
+      { type: 'rangeTarget', params: { material: 'steel', width: 2, height: 0.9, thickness: 0.1, raise: 0.35 }, x: 15, z: 2.4, rotation: RICOCHET_GRAZE },
+      { type: 'rangeTarget', params: { material: 'steel', width: 0.8, height: 0.8, thickness: 0.1, raise: 0.4 }, x: 15, z: 4.3, rotation: RICOCHET_SQUARE(4.3) },
+      // a pine board with sandbags behind it
+      { type: 'rangeTarget', params: { material: 'pine', width: 1, height: 1, thickness: 0.2 }, x: 14, z: 6, rotation: RICOCHET_SQUARE(6) },
+      { type: 'rangeTarget', params: { material: 'quarrySand', width: 1.4, height: 0.9, thickness: 0.3 }, x: 15.4, z: 6.1, rotation: RICOCHET_SQUARE(6.1) },
+      // a pane on a post
+      { type: 'rangeTarget', params: { material: 'glass', width: 0.7, height: 0.7, thickness: 0.1, raise: 0.5 }, x: 14, z: 7.7, rotation: RICOCHET_SQUARE(7.7) },
+      // a concrete slab square on, and a long concrete wall along the line of fire (a graze)
+      { type: 'rangeTarget', params: { material: 'concrete', width: 1, height: 1.4, thickness: 0.3 }, x: 15, z: 8.6, rotation: RICOCHET_SQUARE(8.6) },
+      { type: 'wall', params: { length: 10, height: 1.2, thickness: 0.3, material: 'concrete' }, x: 16, z: 10.4, rotation: 0 },
+      // a water trough in front
+      { type: 'rangeTarget', params: { material: 'water', width: 1.6, height: 0.4, thickness: 0.15 }, x: 7, z: 5.4 },
+      // the backstop
+      { type: 'wall', params: { length: 13, height: 2.6, thickness: 0.4, material: 'concrete' }, x: 22.5, z: 7, rotation: 90 },
     ],
   },
   actsYard: {

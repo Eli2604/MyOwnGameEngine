@@ -1,5 +1,6 @@
 import { rainField } from './weatherZones.js';
 import { stepLaunchers } from './launchers.js';
+import { stepGunRests } from './gunRest.js';
 import { stepCatapults } from './catapult.js';
 import { stepActs, stepActors } from './acts.js';
 import { installGravity, gravityAt } from './gravity.js';
@@ -357,6 +358,7 @@ export class Simulation {
     // (gravity zones: the rigid bodies feel them too: sim/gravity.js)
     if (w.gravityZones && this.rigid?.physics) installGravity(this.rigid.physics, w);
     stepLaunchers(this, dt); // the rocket trucks' pods, naval launchers, tanks firing (sim/launchers.js)
+    if (this.world.gunRests) stepGunRests(this, dt); // a range's firing points (sim/gunRest.js, PLAN3 BN)
     stepCatapults(this, dt); // catapults and their crews, the arm's swing, the bolts loosed (sim/catapult.js)
     stepActors(this, dt); // the scene's actors start their acts (models/actor.js)
     stepActs(this, dt); // men's acts: a C4 breach, sitting, bound hands, a spear, a bow, the cutter (sim/acts.js)

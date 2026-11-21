@@ -20,6 +20,7 @@ import { VehicleRenderer } from './vehicles.js';
 import { FlightRenderer } from './flights.js';
 import { HeliRenderer } from './helis.js';
 import { TankFx } from './tankFx.js';
+import { ImpactFx } from './impactFx.js';
 import { PropsRenderer } from './props.js';
 import { WebRenderer } from './webs.js';
 import { ClimbRockRenderer } from './climbRock.js';
@@ -195,6 +196,7 @@ export class View {
     this.flights = new FlightRenderer(this.root); // flights of jets in formation (ai/flight.js)
     this.helis = new HeliRenderer(this.root); // helicopters (ai/helicopter.js)
     this.tankFx = new TankFx(this.root); // a tank gun's tracers, muzzle blasts and impacts (sim/tankGun.js)
+    this.impactFx = new ImpactFx(this.root); // what a bullet throws out of what it strikes: sparks, dust, chips, splinters, dirt, water (sim/ballistics.js)
     this.props = new PropsRenderer(this.root); // masts, radars, deck detail
     this.webs = new WebRenderer(this.root); // spider webs, close up (sim/webs.js)
     this.climbRocks = new ClimbRockRenderer(this.root); // climbing rocks, their faces fine (models/climbRock.js)
@@ -1241,6 +1243,7 @@ export class View {
     this.flights.update(this.time, dt);
     this.helis.update(this.time, dt);
     this.tankFx.update(dt);
+    this.impactFx.update(dt, this.light ?? 1);
     this.props.update(dt);
     this.voxelDecals?.update(dt);
     this.webs.update(dt, this.light ?? 1);
@@ -1387,6 +1390,11 @@ export class View {
       const e = w.events[this.seenEvents];
       if (e.type === 'lightning') {
         this.addBolt(e.pos);
+        continue;
+      }
+      // a bullet's strike: what flies out of the face (render/impactFx.js)
+      if (e.type === 'bulletImpact') {
+        this.impactFx.event(e);
         continue;
       }
       if (e.type !== 'explosion' || e.name === 'lightning') continue;
