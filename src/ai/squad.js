@@ -1703,12 +1703,15 @@ export class SquadAI {
     if (this.inv?.urgent && this.time < this.inv.searchUntil) {
       // searching round the place of the blast: each man on to another spot near it
       const I = this.inv;
+      // (those still far from it run there; the search counted from when they are all there)
+      const far = (m) => !m.dead && Math.hypot(m.p[0] - I.p[0], m.p[2] - I.p[2]) > 8;
+      if (I.men.some(far) && this.time - I.t < 60) I.searchUntil = Math.max(I.searchUntil, this.time + 20);
       for (const m of I.men) {
         if (m.dead || m.path || this.busy(m) || H.ownMove?.(m)) continue;
         const a = Math.random() * Math.PI * 2, r = 1 + Math.random() * 3.5;
         const to = [I.p[0] + Math.cos(a) * r, I.p[1], I.p[2] + Math.sin(a) * r];
         m.cover = to;
-        this.follow(m, this.route(m.p, to, m), 'aimWalk', (q) => (q.arrived = true));
+        this.follow(m, this.route(m.p, to, m), far(m) ? 'run' : 'aimWalk', (q) => (q.arrived = true));
       }
     } else if (this.inv?.clearing) {
       // clearing a building: tactics.js moves them (stepClearing)
