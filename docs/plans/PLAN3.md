@@ -292,7 +292,11 @@ shared by species); their gaits (walk, trot, canter, gallop) and acts (grazing, 
 lying, chewing the cud, dozing, a stag's bellow); herds that graze and flee together, the alarm
 spreading, used to a noise repeated from one place (sim/herds.js); a boar's charge when cornered,
 surprised or wounded; the fox's hunt of mice (its mousing jump) and rabbits, and its shyness;
-riding a saddled horse (ai/riding.js, walk/horseRide.js; the 'Riding a horse' skill). The
+riding a saddled horse (ai/riding.js, walk/horseRide.js; the 'Riding a horse' skill). After them
+(the user's): war elephants (trunk by IK, ears, creased hide, amble, trumpeting, amok at fire), the
+golden eagle (soaring, stooping on rabbits and fish, its eyrie), knights on barded horses (lance,
+shield, formation, the charge, the sword from the saddle, thrown riders fighting on foot) and the
+king with archers in a war elephant's howdah (models/cavalry.js, sim/mounts.js). The
 `pasture` scene; in the Fantasy world horses at the village, cattle and sheep on its field, deer,
 boar and foxes in the great forest. test/animalsHerds.test.js. Not done: agents riding; you drawn
 in the saddle.

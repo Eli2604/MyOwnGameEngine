@@ -480,11 +480,71 @@ black-faced; a ram with curled horns).
   A man rides only if he has learnt to (mayRideHorse). Limitations: you are not drawn in the
   saddle (the view from behind shows the horse alone), and agents do not yet ride.
 
+- **The look, an anatomical pass**: the coat a physical material with a sheen (short hair catching
+  the light along it), a bump from the muscle's swell, the coat's lie and, on a sleek coat, veins
+  (render/beasts.js: a height field in the shader, its normal from its screen derivatives); a mane's
+  and a tail's long hair stirring as it moves; never quite still standing (the weight shifting, the
+  head and neck moving).
+
+### Elephants and eagles
+
+- **The war elephant** (species `elephant`, a forest elephant's build, as Hannibal's): 2.8 m at the
+  shoulder, its back sloping to the rump, a deep sagging barrel, pillar legs with toenails, a short
+  neck, the great domed head, tusks; its skin in a net of creases (colour and bump, deeper and across
+  the legs and the trunk), nearly bare. Its **trunk** is a chain of four bones posed by inverse
+  kinematics (cyclic coordinate descent in the trunk's plane): down to the grass and up to its mouth
+  as it feeds, raised and out when it trumpets or charges, otherwise hanging and swinging. Its
+  **ears** fan slowly, spread wide when it is alert, trumpeting or charging, lie back in flight. It
+  walks and **ambles** (gaitOf: never a trot or a gallop); its herd grazes, dozes standing; alarmed it
+  trumpets (w.events `trumpet`: audio/sound.js trumpet, a brassy blare rising and breaking). Fire
+  panics it.
+- **The golden eagle** (species `eagle`, a bird: the birds' feathers, wings and flight): soars on
+  the thermals in wide circles high up, perches on high rocks and dead trees, keeps to its eyrie
+  (*Nest*: a ring and bed of sticks where it is set). Soaring it looks down for prey (eaglePrey): a
+  rabbit in the open within 60 m, or over water now and then a fish at the top; it **stoops** (wings
+  half folded, at 2.4 × its cruising speed) and takes it (the rabbit may see it coming and bolt for
+  cover; then it pulls up), eats a rabbit where it took it (leaving it if a man comes near), rises
+  with a fish; fed, it does not hunt for a few minutes.
+
+### Knights on horses, the king on his elephant
+
+A *Cavalry* object (models/cavalry.js; sim/mounts.js rides them, every step):
+
+- **Knights** (archetype `knight`: great helm, plate, surcoat; the riding skill) on **barded
+  horses** (a caparison in their colours to the knees with a gold hem, a steel chanfron on the face;
+  render/beasts.js), each with his **lance** and **shield** on his horse's frame (bones of their own:
+  the lance carried upright, couched level in a charge). A knight is drawn in the saddle in his
+  riding clips (operator/rig.js horseClipPose: *horseRide*, the reins low over the withers;
+  *horseLance*, leaning in, the lance under his right arm; *horseSword*, a cut from the saddle); far
+  off, seated. His own AI (ai/enemies.js) leaves him be while he rides.
+- **The king and his archers in a war elephant's howdah**: a red caparison with a gold hem, the
+  howdah a timber tower on its back, its rail crenellated in gold, a canopy on four poles, held on
+  by girths; the king (archetype `king`: a gilt crown with its points and a ruby, a crimson robe
+  to the ground with an ermine collar, gilt armour) and his archers stand at its four places, turned
+  and carried with it.
+- **A group** (one object's) rides its **route**: knights in a column of twos, elephants in single
+  file, each keeping its place behind the one ahead (hurrying when behind, waiting when ahead). A
+  foe near (men of another *Side*; you, if *Hostile*) and it **charges**: knights at a gallop, lances
+  couched from 45 m; the lance strikes (a man badly hurt and knocked down, you hit; the lance
+  broken), on past him, about, and at him with the sword from the saddle, alongside him. Elephants
+  at their amble, **trampling** who is under their front, the archers in the howdahs loosing at him.
+- **Fear**: a shot within 25 m or a fire near makes a horse shy (it rears and bolts a moment) and
+  it may **throw its rider** (one who has learnt to ride, 12 %; one who has not, half the time): he
+  is down beside it, hurt and stunned, then fights on foot (his own AI: a knight with his sword);
+  the horse runs loose, an animal of its herd again. A noise repeated from one place (a catapult)
+  they grow used to. A fire near a war elephant panics it: it runs **amok** at its amble, swerving,
+  trumpeting, trampling friend and foe, its riders clinging on in the howdah, for 20–30 s.
+- A rider killed falls off. The cost: twelve mounts in a charge take ~1–2 ms a step.
+
 The *Pasture* scene (`?scenario=pasture&walk=1`) has them all, and a saddled horse by the gate;
 the *Wildlife* scene a fox. In the Fantasy world: two saddled horses at the village square's west
 end, cattle and a flock of sheep on the siege field (the village's field), red deer in the great
 forest's broadleaf woods and on its alpine meadow, a sounder of boar by the river, foxes in its
-clearings.
+clearings; the king's procession up and down the village square on the castle road (two war
+elephants, the king and archers in the first's howdah, two knights riding escort), a patrol of
+knights on the siege field, golden eagles over the great forest's peaks and the temple's mountain.
+Limitations: you are not drawn in the saddle; agents do not mount by themselves (they start
+mounted); a cavalry group's route is not turned with its object.
 
 ### Predators, and what scares them off
 
