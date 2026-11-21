@@ -48,11 +48,20 @@ export const CORE_ISLAND = {
 export const VILLAGE = { origin: [70, 0.5, 48], size: [32, 11, 30], h: 0.25 };
 export const SMITHY = { origin: [79.4, null, 42.8], size: [2.96, 2.56, 2.72], h: 0.04 }; // (its doorway where the old workshop's was)
 export const FOREST = { origin: [120, null, 60], size: [16, 10, 12], h: 0.2 };
-export const CASTLE = { origin: [112, 1.0, 23], size: [32, 23, 32], h: 0.3 };
+// (the castle's place reaches north over its approach: the cherry avenue on the spur, the ditch, the drawbridge)
+export const CASTLE = { origin: [112, 1.0, 8], size: [32, 23, 47], h: 0.3 };
 /** Level ground: the village square (and the smithy on it), the forest's valley floor, the castle's hilltop. */
 export const PLAZA = { x0: 72, x1: 101, z0: 37, z1: 65, level: 1.2 };
 export const VALLEY = { level: 2.0 };
-export const CASTLE_HILL = { c: [128, 39], r: 15, level: 9 };
+export const CASTLE_HILL = { c: [128, 39], r: 16.5, level: 9 };
+/**
+ * The castle's approach (its gate faces north, src/fantasyWorld.js castlePlace): a spur of the hill
+ * running north from the gate towards the coast, its top level near the castle (from flatFrom) and
+ * falling gently to its north end (grade), its sides steep; the cherry avenue along it; across it,
+ * in front of the gate, a ditch cut through the spur (z0..z1, half its length across, depth under
+ * the hilltop) that the drawbridge spans. x: the spur's line (world x); half: its top's half width.
+ */
+export const CASTLE_APPROACH = { x: 128, z0: 8.5, z1: 26, half: 4.6, level: 9, flatFrom: 14.5, grade: 0.4, ditch: { z0: 21.0, z1: 24.4, half: 6.5, depth: 3.4 } };
 /** The temple's mountain east of the forest valley: a level oval summit (the temple on it), steep flanks. */
 export const TEMPLE_MOUNT = { c: [156, 58], rx: 11.5, rz: 8, level: 12, slope: 1.05 };
 /** The temple's place on the summit (models/temple.js templeObject). */
@@ -120,8 +129,9 @@ export const ROADS = [
   { half: 1.0, pts: [[60, 54], [57, 46], [56, 36], [54, 27]] },
   // the smithy's yard off the square
   { half: 1.1, pts: [[82, 57], [82, 47]] },
-  // east from the square up the castle hill to its gate (west side)
-  { half: 1.3, pts: [[96, 60], [104, 55], [109, 48], [112, 42], [115.5, 39]] },
+  // east from the square, round the castle hill's west flank, up onto its spur from the north and
+  // along the cherry avenue to the drawbridge over the ditch (the gate faces north)
+  { half: 1.3, pts: [[96, 60], [104, 55], [108, 47], [107.5, 38], [108, 30], [110.5, 22], [115, 17], [120, 13], [124, 11], [128, 11.5], [128, 20.8]] },
   // from the square along the valley to the forest
   { half: 1.0, pts: [[96, 60], [106, 64], [114, 66], [121, 66]] },
   // from the square's west end down to the docks and along the quay (DOCKS.road)
@@ -179,9 +189,27 @@ function colossusGround(x, z, y) {
   return Math.max(y, Math.min(2.4, s > 0 ? point : Math.max(point, spur)));
 }
 
+/**
+ * The castle's approach over the land as it was (y): the spur's top (level, then falling north),
+ * its sides falling away as the hill's do; the ditch cut across it (and the hill's edge) in front
+ * of the gate, its floor level, its sides upright (lined: models/castleCourt.js).
+ */
+export function castleApproach(x, z, y) {
+  const A = CASTLE_APPROACH;
+  if (z < A.z0 - 12 || z > A.z1 + 2 || Math.abs(x - A.x) > A.half + 16) return y;
+  const top = A.level - Math.max(0, A.flatFrom - z) * A.grade;
+  const dz = Math.max(0, A.z0 - z, z - A.z1);
+  const d = Math.max(0, Math.abs(x - A.x) - A.half);
+  y = Math.max(y, top - (d ** 1.35 + dz ** 1.35) * 0.95);
+  const D = A.ditch;
+  if (z > D.z0 && z < D.z1 && Math.abs(x - A.x) < D.half) y = Math.min(y, A.level - D.depth);
+  return y;
+}
+
 /** The land beyond the old island: height above the sea (world x, z). */
 function extension(x, z) {
-  return docksGround(x, z, colossusGround(x, z, landBeyond(x, z)));
+  // (the castle's approach over all of it: its spur stands out to the coast, a headland)
+  return docksGround(x, z, colossusGround(x, z, castleApproach(x, z, landBeyond(x, z))));
 }
 /**
  * The docks (DOCKS) over the land as it was (y): the quay and the yard level ground with upright

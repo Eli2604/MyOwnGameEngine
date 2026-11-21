@@ -50,6 +50,7 @@ import { stepCity } from '../city/life.js';
 import { stepRail } from '../rail/trains.js';
 import { beginVehicleFrame, endVehicleFrame } from '../physics/vehicleCore.js';
 import { stepGates } from './gates.js';
+import { stepCastleCourt } from './castleCourt.js';
 import { updateRegions, takeO2, resyncO2 } from './oxygen.js';
 import { EnemyAI } from '../ai/enemies.js';
 import { DragonAI } from '../ai/dragon.js';
@@ -380,6 +381,7 @@ export class Simulation {
     if (w.krakens?.length || !w._krakenScan) stepKrakens(this, dt); // the kraken: its body, its arms on a ship, the ships it sinks (sim/kraken.js)
     stepShipyards(this, dt); // the shipyard at the docks: its shipwrights, a damaged ship taken in hand (src/ship/shipyard.js)
     stepGates(this, dt); // gates that are run (sim/gates.js): the arm swinging, the radio calls answered, a sentry at the control
+    if (w.fountains || w.drawbridges) stepCastleCourt(this, dt); // the castle's fountain and drawbridge (sim/castleCourt.js)
     if (w.rail) stepRail(this, dt); // the railway's trains: the timetable, the dynamics in this place, signals, doors (src/rail/trains.js)
     if (w.city) stepCity(this, dt); // a city's life: its residents' days, its traffic (src/city/life.js)
     stepCars(this, dt); // cars driven (you, an AI): their dynamics, their voxels moved with them (sim/cars.js)

@@ -1,5 +1,5 @@
 import { defaultWeather } from './sim/weather.js';
-import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, TEMPLE, TEMPLE_MOUNT, SIEGE, GREAT_FOREST, GREAT_LAND, COLOSSUS, COLOSSUS_SITE, FRIGATE, FRIGATE_AT, DOCKS, riverZ, dragonIsleHeight } from './models/fantasyIsland.js';
+import { CORE, CORE_ISLAND, SEA_Y, VILLAGE, SMITHY, FOREST, CASTLE, CASTLE_HILL, CASTLE_APPROACH, TEMPLE, TEMPLE_MOUNT, SIEGE, GREAT_FOREST, GREAT_LAND, COLOSSUS, COLOSSUS_SITE, FRIGATE, FRIGATE_AT, DOCKS, riverZ, dragonIsleHeight } from './models/fantasyIsland.js';
 import { scatter } from './models/vegetation.js';
 import { templeObject } from './models/temple.js';
 import { smithyScene } from './smithyPlace.js';
@@ -509,24 +509,60 @@ function greatForestPlace() {
   };
 }
 
-/** The castle on its hill (models/castle.js), its garrison, the roads down. */
+/**
+ * The castle's layout (PLAN3 AH): turned so that its gate faces north (models/castle.js has it to
+ * -x: rotation -90), up the spur of its hill; at (x, z) of its own frame (the courtyard's middle,
+ * on the ground; x out through the gate, z across) the world's point (snapped as the voxeliser
+ * snaps the castle's origin to a voxel's middle).
+ */
+export const CASTLE_TURN = -90;
+const snapIn = (P, v, k) => P.origin[k] + (Math.floor((v - P.origin[k]) / P.h) + 0.5) * P.h;
+export const CASTLE_AT = [snapIn(CASTLE, CASTLE_HILL.c[0], 0), snapIn(CASTLE, CASTLE_HILL.c[1], 2)];
+/** A point of the castle's frame (lx out to the gate's side, lz across) in the world (x, z). */
+export const castleXZ = (lx, lz) => [CASTLE_AT[0] - lz, CASTLE_AT[1] + lx];
+/** The castle's size (its params): width along its frame's x (the gate's way), depth across. */
+const CASTLE_DIMS = { width: 24, depth: 22 };
+/** The cherry avenue along the spur (world x, z of each tree; its seed). */
+export const CHERRY_AVENUE = [10.4, 13.2, 16.0, 18.8].flatMap((z, k) => [-1, 1].map((s) => ({ x: CASTLE_APPROACH.x + s * (3.05 + 0.12 * ((k + (s > 0)) % 2)), z: z + 0.25 * s, seed: 11 + k * 2 + (s > 0) })));
+
+/**
+ * The castle on its hill (models/castle.js), its gate to the north: in its courtyard the pond, fed
+ * by lion heads on a carved fountain wall, and the ancient oak by it (models/castleCourt.js; the
+ * oak a hero tree, models/tree.js ancientOak); before its gate the ditch cut across the spur, the
+ * drawbridge over it (raised and lowered by the windlass in the gate passage, a story, the
+ * director, the guards on an alarm: sim/castleCourt.js); the road up the spur between Japanese
+ * cherries in bloom, their petals drifting down onto it. Its garrison; the roads down.
+ */
 function castlePlace() {
   const P = CASTLE;
+  const A = CASTLE_APPROACH;
+  const [cx, cz] = CASTLE_AT;
+  const placed = (lx, lz, o) => {
+    const [x, z] = castleXZ(lx, lz);
+    return at(P, x, z, { rotation: CASTLE_TURN, ...o });
+  };
   return {
     name: 'Castle on the hill',
     label: 'Castle',
     group: ISLE_GROUP,
     origin: P.origin.slice(),
     world: { size: P.size.slice(), h: P.h, ground: 'none' },
-    view: { camera: [-14, 22, 40], walk: true },
+    // (from the north-west, over the cherry avenue to the gate and the drawbridge)
+    view: { camera: [4, 20, -4], walk: true },
     proxy: { color: '#8c8a80', height: 16, fill: 0.6, sea: SEA_Y - P.origin[1] },
     objects: [
       landOf(P),
-      at(P, CASTLE_HILL.c[0], CASTLE_HILL.c[1], { type: 'castle', params: { width: 22, depth: 18, keepHeight: 11 } }),
-      // the garrison: two on their round in the courtyard, one at the gate
-      at(P, CASTLE_HILL.c[0] - 1, CASTLE_HILL.c[1] - 1, { type: 'enemy', params: { count: 2, spread: 1, seed: 7, patrol: 'area', patrolWidth: 8, patrolDepth: 6 } }),
-      at(P, CASTLE_HILL.c[0] - 14.5, CASTLE_HILL.c[1] + 3.2, { type: 'enemy', params: { count: 1, spread: 0.3, seed: 8 } }),
-      sign(P, [114.6, 41.2], 'village', 'Road: down to the village', [1.6, 0]),
+      at(P, cx, cz, { type: 'castle', rotation: CASTLE_TURN, params: { ...CASTLE_DIMS, keepHeight: 11, well: false } }),
+      // the pond, the fountain wall, the ditch's masonry, the drawbridge and its windlass
+      at(P, cx, cz, { type: 'castleCourt', rotation: CASTLE_TURN, params: { ...CASTLE_DIMS, ditchNear: A.ditch.z1 - cz, ditchFar: A.ditch.z0 - cz, ditchDepth: A.ditch.depth } }),
+      // the ancient oak by the pond, its hollow towards the water
+      placed(-5.6, 2.9, { type: 'tree', params: { species: 'ancientOak', height: 13, crownRadius: 6.6, trunkRadius: 0.95, branches: 7, foliageDensity: 0.6, seed: 4 } }),
+      // the cherry avenue up the spur to the bridge, in bloom
+      ...CHERRY_AVENUE.map((t) => at(P, t.x, t.z, { type: 'tree', rotation: (t.seed * 47) % 360, params: { species: 'sakura', height: 5.2 + (t.seed % 3) * 0.35, crownRadius: 3.0 + (t.seed % 2) * 0.3, trunkRadius: 0.17, branches: 5, foliageDensity: 0.85, seed: t.seed, bloom: 1 } })),
+      // the garrison: two on their round in the courtyard, one at the gate (by the windlass)
+      at(P, ...castleXZ(-6.5, -0.5), { type: 'enemy', params: { count: 2, spread: 1, seed: 7, patrol: 'area', patrolWidth: 6, patrolDepth: 3 } }),
+      at(P, ...castleXZ(-8.8, -1.6), { type: 'enemy', params: { count: 1, spread: 0.3, seed: 8 } }),
+      sign(P, [126.6, 9.9], 'village', 'Road: down to the village', [1.4, 1.4]),
       sign(P, [134, 52.4], 'forest', 'Path: down into the valley (the forest)', [0, -1.6], 90),
       // crows on its walls and in the courtyard, pigeons about the keep, the stable cat, mice, rabbits on the hill outside
       beasts(P, 126, 38, { species: 'crow', count: 6, range: 14, seed: 3 }),
@@ -711,7 +747,7 @@ function catacombsPlace() {
 }
 
 export const FANTASY_DESCRIPTION =
-  "A world of its own: the dragon isle in an open sea, on a bright late-summer morning. You come ashore at the landing stage of the harbour village on its south coast. West along the road lies the old dragon island: hills, a pond, a gothic church being built on a plateau (its tower and south arm in scaffolding, the sun falling through the stained glass) with the catacombs under it (guards, a dungeon cell, an underground chapel), a house with a campfire, a volcano on the main hill and on the far side a waterfall off a rocky height (a walkway behind the falling water, a river to the sea, a water mill on it). A dragon lives there: it rests on the hillside, crawls up the hill (over the volcano: it wakes and erupts), climbs over the church roof and sniffs at the crypt, then flies back; a younger koi-scaled dragon now and then flies out to fight it. They hunt what they see, guards and you: fire breath, and they devour their prey. Off the village square the smithy, where the smith forges a blade (a sword of steel voxels heated in a charcoal fire he blows up with the bellows, hammered on the anvil, quenched in the slack tub: steam). East a road climbs to the castle on its hill: curtain walls, corner towers, a gatehouse with a portcullis and oak gates (E), battlements, the keep, a timber great hall and stables with hay, its garrison. Below the castle, in the valley between its hill and the ridge along the south coast, a stand of conifers burns in the fog that pools there: the inversion caps the plume and the smoke spreads sideways (6× time). Animals live in every place: cats, pigeons, crows and gulls in the village, mice in its houses and the smithy, crows on the castle's walls, rabbits and squirrels in the forests, a tiger and grass snakes in the rainforest by the great forest's river, adders basking on warm stones, buzzards soaring over the mountains; a shot or you coming close and a flock lifts off together, wheels round and settles elsewhere. Signposts at the ends of the roads take you along them (E), a boat round the coast between the village and the dragon island's pier. In the bay south-west of the village a Spanish frigate of the 1780s lies at the stone quay of the docks (26 eighteen-pounders on her gun deck, three masts, her sails furled; a brow from the quay to her entry port, her captain at its foot), a shipyard behind the quay (a hull on the stocks, a sawpit, a rope walk; its shipwrights mend a ship that comes in damaged): the road from the square's west end goes down the causeway to it, and a boat at the landing stage rows you out to her. Zoomed out every place shows as a labelled box: click one to go there; the village, the smithy, the castle and the forest take over as the camera comes close.";
+  "A world of its own: the dragon isle in an open sea, on a bright late-summer morning. You come ashore at the landing stage of the harbour village on its south coast. West along the road lies the old dragon island: hills, a pond, a gothic church being built on a plateau (its tower and south arm in scaffolding, the sun falling through the stained glass) with the catacombs under it (guards, a dungeon cell, an underground chapel), a house with a campfire, a volcano on the main hill and on the far side a waterfall off a rocky height (a walkway behind the falling water, a river to the sea, a water mill on it). A dragon lives there: it rests on the hillside, crawls up the hill (over the volcano: it wakes and erupts), climbs over the church roof and sniffs at the crypt, then flies back; a younger koi-scaled dragon now and then flies out to fight it. They hunt what they see, guards and you: fire breath, and they devour their prey. Off the village square the smithy, where the smith forges a blade (a sword of steel voxels heated in a charcoal fire he blows up with the bellows, hammered on the anvil, quenched in the slack tub: steam). East a road climbs round the castle hill and up its spur between Japanese cherries in bloom (their petals drifting down onto it) to the castle's gate: a ditch cut across the spur, a drawbridge over it on chains (its windlass in the gate passage, E; the guards raise it on an alarm), curtain walls, corner towers, a gatehouse with a portcullis and oak gates (E), battlements, the keep, a timber great hall and stables with hay, its garrison; in the courtyard a stone-edged pond fed by lion heads jetting water from a carved wall, and an ancient hollow oak beside it, centuries old. Below the castle, in the valley between its hill and the ridge along the south coast, a stand of conifers burns in the fog that pools there: the inversion caps the plume and the smoke spreads sideways (6× time). Animals live in every place: cats, pigeons, crows and gulls in the village, mice in its houses and the smithy, crows on the castle's walls, rabbits and squirrels in the forests, a tiger and grass snakes in the rainforest by the great forest's river, adders basking on warm stones, buzzards soaring over the mountains; a shot or you coming close and a flock lifts off together, wheels round and settles elsewhere. Signposts at the ends of the roads take you along them (E), a boat round the coast between the village and the dragon island's pier. In the bay south-west of the village a Spanish frigate of the 1780s lies at the stone quay of the docks (26 eighteen-pounders on her gun deck, three masts, her sails furled; a brow from the quay to her entry port, her captain at its foot), a shipyard behind the quay (a hull on the stocks, a sawpit, a rope walk; its shipwrights mend a ship that comes in damaged): the road from the square's west end goes down the causeway to it, and a boat at the landing stage rows you out to her. Zoomed out every place shows as a labelled box: click one to go there; the village, the smithy, the castle and the forest take over as the camera comes close.";
 
 /** The Fantasy world scene. */
 export function fantasyWorld() {
