@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
-import { crashWatch, crashOccupants, stepOccupants, CRASH_DV, EJECT_DV } from '../src/sim/occupants.js';
+import { crashWatch, crashOccupants, stepOccupants, exitSequence, CRASH_DV, EJECT_DV } from '../src/sim/occupants.js';
+import { carExitPose, EXIT_U, CAR_WORK } from '../src/operator/rig.js';
 import { newCar } from '../src/sim/cars.js';
 
 test('getting in: he walks to the door, opens it, sits, pulls it shut; then he drives', () => {
@@ -77,4 +78,41 @@ test('the people in a crash: belted, held (hurt only by a hard one); unbelted, h
   assert.ok(landed && back.body.still, 'down and still');
   assert.ok(back.p[0] > 5, `metres on (${back.p[0].toFixed(1)} m)`);
   assert.ok(back.health < 60 && back.injuries.length > 2, `hurt (${back.health.toFixed(0)}: ${back.injuries.map((q) => q.what).join(', ')})`);
+});
+
+test('getting out: the door opened from inside, out and up, turned back and pushed shut', () => {
+  const sim = createSimulation({ world: { size: [40, 4, 24], h: 0.25, ground: 'soil' }, weather: { windSpeed: 0 }, noFire: true, objects: [{ type: 'suv', params: { side: 'blue', crewMen: 1 }, x: 10, z: 12 }] });
+  const w = sim.world;
+  for (let t = 0; t < 1; t += sim.dt) sim.step(sim.dt);
+  const c = w.cars[0], m = c.seats.find((s) => s.drive).who;
+  assert.ok(m, 'a man at the wheel');
+  let done = null;
+  assert.ok(exitSequence(c, m, { done: (x) => (done = x) }));
+  const phases = [];
+  let maxOpen = 0, minY = 9, maxY = -9;
+  while (m.alighting && w.time < 10) {
+    sim.step(sim.dt);
+    if (m.alighting && phases.at(-1) !== m.alighting.phase) phases.push(m.alighting.phase);
+    maxOpen = Math.max(maxOpen, c.parts.doorFL.open);
+    assert.equal(m.anim === 'carExit' || !m.alighting, true);
+  }
+  assert.deepEqual(phases, ['open', 'out', 'close']);
+  assert.ok(maxOpen > 1, `the door opened (${maxOpen.toFixed(2)})`);
+  assert.ok(c.parts.doorFL.open < 0.01, 'and shut again');
+  assert.equal(c.seats.find((s) => s.drive).who, null, 'the seat free');
+  assert.equal(done, m, 'its end called');
+  assert.ok(w.events.some((e) => e.type === 'alighted'));
+  // he stands outside the driver's door (the car's left), not in the seat
+  const lz = (m.p[0] - c.x) * Math.sin(c.yaw) + (m.p[2] - c.z) * Math.cos(c.yaw);
+  assert.ok(lz < -(c.spec.W / 2), `beside the car (${lz.toFixed(2)} m off its middle)`);
+});
+
+test('the getting-out clip: seated, then standing, a hand out to the door each end', () => {
+  assert.ok(CAR_WORK.carExit);
+  const a = carExitPose(0.1), b = carExitPose(0.5), z = carExitPose(0.95);
+  assert.ok(a.hipsPos[1] < -0.4, 'seated while the door opens');
+  assert.ok(!z.hipsPos || z.hipsPos[1] > -0.1, 'on his feet at the end');
+  assert.ok(a.lTW[0] > 0.4, 'his left hand out to the inside handle');
+  assert.ok(z.rTW[2] > 0.3, 'his right hand on the door, pushing it');
+  assert.ok(b && EXIT_U.open < EXIT_U.out);
 });

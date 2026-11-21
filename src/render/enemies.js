@@ -17,7 +17,7 @@ import { FigureRagdoll, RAGDOLLS, applyBones, simBones } from '../operator/ragdo
 import { FigurePool } from './figurePool.js';
 import { bareAssets, stripKit } from './bareFigure.js';
 import { CrowdFigures, CROWD_FIG, figureLook, seedOf } from './crowdFigures.js';
-import { BOARD, SIT_DUCK } from '../sim/occupants.js';
+import { BOARD, SIT_DUCK, ALIGHT } from '../sim/occupants.js';
 
 /**
  * The soldiers' level of detail (render/lod.js), by their size on the screen (radius ~0.9 m):
@@ -132,6 +132,16 @@ export function carRest(e) {
   if (B && !e.inCar) {
     if (B.phase !== 'sit') return null;
     const u = (B.t - BOARD.reach - BOARD.open) / (BOARD.sit * SIT_DUCK);
+    const k = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+    return { k, lean: CAR_LEAN * k };
+  }
+  const A = e.alighting;
+  if (A) {
+    // getting out (sim/occupants.js exitSequence): seated while the door opens, then up onto his
+    // feet over the middle of the way out
+    if (A.phase === 'open') return { k: 1, lean: CAR_LEAN };
+    if (A.phase !== 'out') return null;
+    const u = 1 - ((A.t - (A.t0 ?? 0)) / ALIGHT.out - 0.3) / 0.5;
     const k = u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
     return { k, lean: CAR_LEAN * k };
   }
@@ -849,7 +859,8 @@ export class EnemyRenderer {
       }
       f.setPhase(null);
       f.setAim(null);
-    } else if (e.boarding && !e.dead) {
+    } else if ((e.boarding || e.alighting) && !e.dead) {
+      // (getting out: sim/occupants.js exitSequence, the carExit clip held at its phase)
       // getting into a car (sim/occupants.js): walking to its door, then its clips held at their phase
       name = e.anim ?? 'walk';
       if (f.shown !== name) f.play(name, { fade: 0.15 });

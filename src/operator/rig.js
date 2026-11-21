@@ -636,8 +636,53 @@ export function carDoorClosePose(u) {
   const l = u < 0.35 ? lerp3(thigh, out, sm01(u / 0.35)) : u < 0.75 ? lerp3(out, shut, sm01((u - 0.35) / 0.4)) : lerp3(shut, thigh, sm01((u - 0.75) / 0.25));
   return freeHands(p, l, [-0.15, 0.58, 0.3]);
 }
+/**
+ * Getting out of a car (sim/occupants.js exitSequence, u 0..1 over all of it, the sim holding the
+ * phase): seated, his left hand to the inside handle and the door pushed open (to EXIT_U.open),
+ * the legs swung out, ducking under the frame and up onto his feet (to EXIT_U.out), then, turned
+ * back to it, his hand on the door and a push to shut it (to 1).
+ */
+export const EXIT_U = { open: 0.25, out: 0.71 };
+export function carExitPose(u) {
+  const stand = pose0();
+  const sit = carSeatLegs(pose0());
+  const lerp3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const thighR = [-0.15, 0.58, 0.3], thighL = [0.15, 0.58, 0.3];
+  if (u < EXIT_U.open) {
+    const s = u / EXIT_U.open;
+    sit.spine = [-RECLINE + 0.15 * sm01(s), 0.2 * Math.sin(Math.PI * s), 0];
+    sit.head = [RECLINE - 0.06, 0.35 * sm01(s / 0.5), 0];
+    const handle = [0.55, 0.85, 0.3], pushed = [0.78, 0.86, 0.42];
+    const l = s < 0.45 ? lerp3(thighL, handle, sm01(s / 0.45)) : lerp3(handle, pushed, sm01((s - 0.45) / 0.55));
+    return freeHands(sit, l, thighR);
+  }
+  if (u < EXIT_U.out) {
+    // (the sit backwards: the legs out, the duck under the frame, up)
+    const s = (u - EXIT_U.open) / (EXIT_U.out - EXIT_U.open);
+    const k = sm01((s - 0.3) / 0.7);
+    const duck = Math.sin(Math.PI * Math.min(1, Math.max(0, (s - 0.2) / 0.8)));
+    const p = lerpPose(sit, stand, k);
+    p.spine = [-RECLINE * (1 - k) + 0.45 * duck, 0, 0];
+    p.chest = [0.15 * duck, 0, 0];
+    p.head = [(RECLINE - 0.06) * (1 - k) + 0.25 * duck, 0, 0];
+    // a hand on the door frame to pull himself up, the other off his thigh
+    const frame = [0.35, 1.15, 0.25];
+    const l = lerp3([0.78, 0.86, 0.42], frame, sm01(s / 0.4));
+    const l2 = s < 0.4 ? l : lerp3(frame, [0.25, 0.85, 0.05], sm01((s - 0.6) / 0.4));
+    const r = lerp3(thighR, [-0.25, 0.85, 0.1], k);
+    return freeHands(p, l2, r, [1, -0.6, -0.3], [-1, -0.6, -0.3]);
+  }
+  // standing, turned back to the door: his right hand on it and a push
+  const s = (u - EXIT_U.out) / (1 - EXIT_U.out);
+  const p = pose0();
+  const push = Math.sin(Math.PI * Math.min(1, Math.max(0, (s - 0.3) / 0.6)));
+  p.spine = [0.1 * push, 0, 0];
+  const rest = [-0.25, 0.85, 0.1], door = [-0.15, 1.05, 0.42], shut = [-0.12, 1.05, 0.6];
+  const r = s < 0.35 ? lerp3(rest, door, sm01(s / 0.35)) : s < 0.8 ? lerp3(door, shut, sm01((s - 0.35) / 0.45)) : lerp3(shut, rest, sm01((s - 0.8) / 0.2));
+  return freeHands(p, [0.25, 0.85, 0.05], r, [1, -0.6, -0.3], [-1, -0.6, -0.3]);
+}
 /** The car clips (they hold no weapon: slung). */
-export const CAR_WORK = { carDrive: 1, carSit: 1, carEnter: 1, carDoorClose: 1 };
+export const CAR_WORK = { carDrive: 1, carSit: 1, carEnter: 1, carDoorClose: 1, carExit: 1 };
 
 /* ---------- on a motorcycle or a bicycle (sim/bikeDynamics.js; sim/cars.js placeAboard) ---------- */
 /**
@@ -2511,6 +2556,7 @@ const CLIPS = {
   // getting in: to the door, open it, in, shut it (sim/occupants.js holds the phase)
   carEnter: [2.15, (t, u) => carEnterPose(u)],
   carDoorClose: [0.8, (t, u) => carDoorClosePose(u)],
+  carExit: [2.4, (t, u) => carExitPose(u)],
   // on a motorcycle or a bicycle (bikeClipPose): the ride's phase the bars' turn, the pedalling's the
   // crank's, getting on's and the vault's how far through (sim/bikeDynamics.js riderAnim)
   bikeRide: [2.0, (t, u) => bikeClipPose('bikeRide', u)],
@@ -3032,7 +3078,7 @@ Object.assign(NO_UNARMED, BOAT_WORK);
 Object.assign(NO_STYLE, BOAT_WORK);
 Object.assign(NO_UNARMED, CAR_WORK);
 Object.assign(NO_STYLE, CAR_WORK);
-Object.assign(LABELS, { carDrive: 'Driving (car)', carSit: 'Passenger (car)', carEnter: 'Get in (open the door, sit)', carDoorClose: 'Pull the door shut' });
+Object.assign(LABELS, { carDrive: 'Driving (car)', carSit: 'Passenger (car)', carEnter: 'Get in (open the door, sit)', carDoorClose: 'Pull the door shut', carExit: 'Get out (open the door, out, shut it)' });
 // on two wheels (bikeClipPose): riding, a foot down, pedalling, a wheelie, on the pegs, getting on,
 // the vault onto a moving bike, falling off; one-handed fire from the saddle
 Object.assign(NO_UNARMED, BIKE_WORK);
