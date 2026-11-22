@@ -26,7 +26,8 @@ const WHITE = new THREE.Color(1, 1, 1);
 export function installAsyncCompile(renderer) {
   const gl = renderer.getContext();
   const on = !!renderer.extensions?.has?.('KHR_parallel_shader_compile') || !!gl?.getExtension?.('KHR_parallel_shader_compile');
-  const stats = { on, skipped: 0, compiled: 0, pending: 0 };
+  // (slowest: the longest waits, ms, by material: where a scene's compile time goes)
+  const stats = { on, skipped: 0, compiled: 0, pending: 0, slowest: [] };
   if (!on) return { stats, flush() {}, uninstall() {} };
   const seen = new WeakMap(); // material -> Set of kinds drawn (ready)
   const waiting = new WeakMap(); // material -> Set of kinds queued or compiling
@@ -92,6 +93,12 @@ export function installAsyncCompile(renderer) {
         waiting.get(f.material)?.delete(f.kind);
         inflight.splice(i, 1);
         stats.compiled++;
+        const ms = Math.round(now - f.at);
+        if (ms > 500) {
+          stats.slowest.push([f.material.name || f.material.type, f.kind, ms]);
+          stats.slowest.sort((x, y) => y[2] - x[2]);
+          stats.slowest.length = Math.min(stats.slowest.length, 8);
+        }
       }
     }
     if (queue.size) {
