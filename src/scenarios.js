@@ -66,7 +66,7 @@ export const SCENARIO_ALIASES = {
   castleCourt: { scenario: 'fantasy', zone: 'castle', view: { camera: [19.5, 13.4, 25], target: [14.5, 11.2, 33.5], walk: false } },
   castleFountain: { scenario: 'fantasy', zone: 'castle', view: { camera: [17.2, 11.9, 29.2], target: [15.4, 11.3, 34.2], walk: false } },
   tavern: { scenario: 'fantasy', zone: 'village', view: { camera: [16, 4.4, 23.5], target: [12.3, 4.4, 17.2], walk: false } },
-  tavernInside: { scenario: 'fantasy', zone: 'village', view: { camera: [13.0, 4.8, 18.2], target: [11.3, 3.9, 15.0], walk: false } },
+  tavernInside: { scenario: 'fantasy', zone: 'village', view: { camera: [12.3, 5.5, 18.5], target: [11.4, 4.5, 15.2], walk: false } },
   campIsland: { scenario: 'carrier', zone: 'camp' },
   // the base at night: its flood lights on, the gate camera watching the road (sim/alarms.js)
   campNight: { scenario: 'carrier', zone: 'camp', weather: 'CAMP_NIGHT' },
