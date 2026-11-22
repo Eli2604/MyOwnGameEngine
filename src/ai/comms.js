@@ -16,10 +16,36 @@ import { friendliesOf } from './retreatRadio.js';
  */
 export const VOICE_R = 25;
 
-/** His set: 'none' | 'handheld' | 'manpack', or 'broken'. */
+/**
+ * The people of an age before radios (operator/rig.js outfits): a seaman, a villager, a gentleman
+ * of the 1780s, a pirate, a king and his court, a knight, a samurai. They carry no set whatever their
+ * kit says, and what their team calls is shouted in their own words (periodWords), never the modern
+ * net's "Alpha, noise 13 metres north".
+ */
+export const PERIOD_OUTFITS = new Set(['sailor', 'period', 'gentleman', 'pirate', 'royal', 'jester', 'king', 'knight', 'samurai', 'magician', 'kungfu']);
+/** Is he a man of a time before radio (his outfit; a voyage's crewman; a place of that age: era < 1900)? */
+export const periodMan = (m, era = null) => !!m && (PERIOD_OUTFITS.has(m.outfit?.id) || m.voyageCrew != null || (era != null && era < 1900));
+/**
+ * A squad's call in the words of a man of the 1780s (or older): shouted, no unit names, no grid, no
+ * metres. null: nothing he would shout (a "copy", a radio check, intel off the net).
+ */
+export function periodWords(text, kind = '') {
+  const t = String(text ?? '').toLowerCase();
+  if (kind === 'reply' || kind === 'intel' || kind === 'none' || /\bcopy\b|no response|comms|\bout$/.test(t)) return null;
+  if (kind === 'manDown' || /man down/.test(t)) return 'Man down! Fetch the surgeon!';
+  if (kind === 'contact' || /contact/.test(t)) return 'There! To arms, lads!';
+  if (kind === 'threat' || /threat/.test(t)) return 'They are moving! There, look!';
+  if (/investigate|noise|tracks|birds|explosion|last known/.test(t)) return 'What was that? You two, go and look.';
+  if (/fall(ing)? back|retreat|rally/.test(t)) return 'Fall back! Back to me!';
+  if (/flank|pursu|engage|advance|move/.test(t)) return 'After them! Go on!';
+  return null;
+}
+
+/** His set: 'none' | 'handheld' | 'manpack', or 'broken' (a man of a time before radio: none). */
 export function radioOf(m) {
   if (!m) return 'none';
   if (m.radioBroken) return 'broken';
+  if (periodMan(m)) return 'none';
   return m.kit?.radio ?? 'handheld';
 }
 /** Can he talk on the radio? */
