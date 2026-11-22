@@ -4282,7 +4282,7 @@ export class OperatorFigure {
     // the knife (in its sheath on the right thigh until drawn) and the flash-bang on the belt
     const knife = A.knife.clone();
     knife.name = 'knife';
-    bones.thighR.add(A.sheath.clone());
+    bones.thighR.add((this.sheath = A.sheath.clone()));
     const flashBelt = A.flashbang.clone();
     flashBelt.position.copy(A.flashBelt.p);
     bones.hips.add(flashBelt);
@@ -5729,7 +5729,18 @@ export class OperatorFigure {
       this.setArmour(false);
       if (this.parts.helmet) this.parts.helmet.visible = false;
       if (this.parts.pack) this.parts.pack.visible = false;
-    }
+      // nor his belt's: the kit setLoadout hung on him (the IFAK and its red cross, the canteen, the
+      // grenades, the flash-bang, the torch, the knife's sheath, the carbine on his back), which showed
+      // on a gentleman's coat; police keep the pistol at the hip
+      const police = id === 'police' || id === 'riotPolice';
+      for (const [k, p] of Object.entries(this.loParts ?? {})) if (!(police && k === 'holster')) for (const m of [p].flat()) m.visible = false;
+      for (const m of [this.flashBelt, this.torchBelt, this.sheath]) if (m) m.visible = false;
+      if (this.parts.knife?.parent === this.bones.thighR) this.parts.knife.visible = false;
+      const sec = this.parts.secondary;
+      if (sec?.parent === this.bones.chest && !sec.userData.pivot) sec.visible = false;
+      const sp = this.parts.sidePistol;
+      if (!police && sp?.parent === this.bones.hips && !sp.userData.pivot) sp.visible = false;
+    } else if (this.sheath) this.sheath.visible = true; // (the rest of his kit: setLoadout's)
     return id;
   }
 

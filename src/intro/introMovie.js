@@ -74,7 +74,10 @@ export function castMember(id, look) {
     anim: 'idle', moving: false, speed: 0, health: 100, mass: 75, kitKg: 0, careful: true,
     looks: { skin: look.skin ?? 'light', hair: look.hair ?? 'short', hairColour: look.hairColour ?? '#4a3020' },
     outfit: { id: look.outfit ?? 'gentleman', cloth: look.coat, mix: 1, waistcoat: look.waistcoat, breeches: look.breeches, hat: look.hat, trim: look.trim },
-    kitGiven: true, kit: { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false }, loadout: 'unarmed',
+    // (the bare body: his own face and ears, no ear defenders, goggles or beard; bare hands, not gloves:
+    // render/bareFigure.js, as a voyage's seamen and the feast's guests wear it)
+    body: 'bare',
+    kitGiven: true, kit: { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', nvg: false, frag: 0, smoke: 0, flash: 0, knife: false, torch: false, medkit: 'none', water: 0 }, loadout: 'unarmed',
   };
 }
 
