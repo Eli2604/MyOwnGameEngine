@@ -4,6 +4,7 @@ import { lightOf } from '../city/streets.js';
 import { posNow } from '../city/life.js';
 import { CrowdFigures, figureLook, seedOf } from './crowdFigures.js';
 import { SHUTTER, shutterDown } from '../city/riot.js';
+import { carFamily, FAMILY_OF, FAMILY_SIZE } from './carBodies.js';
 
 /**
  * A city's life drawn (src/city/life.js, world.city): cheaply, as instances.
@@ -12,8 +13,9 @@ import { SHUTTER, shutterDown } from '../city/riot.js';
  *    are world.enemies records, drawn by render/enemies.js as civilians): the instanced low-poly
  *    human (render/crowdFigures.js) in their clothes and hair, walking along their ways (the
  *    legs and arms swinging in its vertex shader), a child smaller.
- *  - Its cars (and buses, fire engines, police cars): a body and a cabin, instanced, in their
- *    colours; those under the world's dynamics near the player (src/city/traffic.js syncPhysics)
+ *  - Its cars (and buses, fire engines, police cars): shaped bodies (render/carBodies.js: a sedan,
+ *    a van, a bus; lofted, wheel arches, the glasshouse, wheels, lamps, plates), instanced per
+ *    family (paint in their colours with a clear coat, glass, the rest: three draws a family); those under the world's dynamics near the player (src/city/traffic.js syncPhysics)
  *    as the car's own mesh (rig/vehicleMeshes.js), its wheels turning and steering.
  *  - The traffic lights: a lamp at each road's stop line into a junction with lights, red, amber
  *    or green as they are; the emergency services' lights flashing.
@@ -39,9 +41,18 @@ export class CityLifeRenderer {
     this.people = new CrowdFigures(MAX_P);
     this.group.add(this.people.mesh);
     this.looks = new WeakMap(); // person → { key, look } (figureLook, again when his outfit changes)
-    const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
-    this.carLow = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.3 }), MAX_C);
-    this.carTop = new THREE.InstancedMesh(box, new THREE.MeshStandardMaterial({ color: 0x223038, roughness: 0.1, metalness: 0.6 }), MAX_C);
+    // the cars' bodies: per family its paint (the instance's colour), glass and detail (render/carBodies.js)
+    const paint = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.4, clearcoat: 1, clearcoatRoughness: 0.08 });
+    const glass = new THREE.MeshStandardMaterial({ color: 0x0e1418, roughness: 0.05, metalness: 0.85 });
+    const detail = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
+    this.bodies = {};
+    for (const fam of Object.keys(FAMILY_SIZE)) {
+      const G = carFamily(fam);
+      const cap = fam === 'sedan' ? MAX_C : fam === 'van' ? 160 : 96;
+      this.bodies[fam] = { n: 0, cap, meshes: [new THREE.InstancedMesh(G.paint, paint, cap), new THREE.InstancedMesh(G.glass, glass, cap), new THREE.InstancedMesh(G.detail, detail, cap)] };
+      this.bodies[fam].meshes[0].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
+    }
+    this.bodyMeshes = Object.values(this.bodies).flatMap((b) => b.meshes);
     this.beacons = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.15, 0.3), new THREE.MeshBasicMaterial(), 64);
     // the police cars' band (along each side)
     this.bands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1d4fb8, roughness: 0.5 }), 128);
@@ -54,7 +65,7 @@ export class CityLifeRenderer {
     this.shutters = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1).translate(0, -0.5, 0), new THREE.MeshStandardMaterial({ map: slatTexture(), color: 0xb8bcc0, metalness: 0.6, roughness: 0.45 }), 128);
     this.shutterBoxes = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x8a8e92, metalness: 0.6, roughness: 0.4 }), 128);
     this.poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.07, 3, 6).translate(0, 1.5, 0), new THREE.MeshStandardMaterial({ color: 0x2a2c2e }), 512);
-    for (const m of [this.carLow, this.carTop, this.beacons, this.bands, this.lamps, this.poles, this.stopPosts, this.stopSigns, this.heads, this.shutters, this.shutterBoxes]) {
+    for (const m of [...this.bodyMeshes, this.beacons, this.bands, this.lamps, this.poles, this.stopPosts, this.stopSigns, this.heads, this.shutters, this.shutterBoxes]) {
       m.count = 0;
       m.castShadow = m !== this.lamps && m !== this.beacons;
       m.frustumCulled = false;
@@ -126,6 +137,7 @@ export class CityLifeRenderer {
     // the cars
     const y0 = city.S.y;
     let c0 = 0, b = 0, bn = 0;
+    for (const B of Object.values(this.bodies)) B.n = 0;
     const flash = Math.floor((this.world.time ?? 0) * 3) % 2;
     const live = new Set();
     for (const c of city.cars) {
@@ -138,28 +150,32 @@ export class CityLifeRenderer {
       const [L, W, H] = KIND[c.kind] ?? KIND.car;
       const yaw = c.yaw;
       const big = c.kind === 'bus' || c.kind === 'fire';
-      this.put(this.carLow, c0, c.x, y0 + 0.25, c.z, yaw, L, big ? H - 0.3 : H * 0.5, W);
-      // the cabin: over the middle (a bus's, a fire engine's: its windows along the top)
-      const fx = Math.cos(yaw), fz = -Math.sin(yaw);
-      const off = big ? 0 : -0.15 * L;
-      this.put(this.carTop, c0, c.x + fx * off, y0 + 0.25 + (big ? H - 0.9 : H * 0.5), c.z + fz * off, yaw, big ? L * 0.96 : L * 0.5, big ? 0.5 : H * 0.42, W * 0.92);
-      this.carLow.setColorAt(c0, this._c.set(c.burning ? '#1a1612' : c.color));
+      // the body, on its wheels on the road
+      const fam = FAMILY_OF[c.kind] ?? 'sedan';
+      const B = this.bodies[fam];
+      if (B.n >= B.cap) continue;
+      const [L0, W0, H0] = FAMILY_SIZE[fam];
+      for (const m of B.meshes) this.put(m, B.n, c.x, y0, c.z, yaw, L / L0, H / H0, W / W0);
+      B.meshes[0].setColorAt(B.n, this._c.set(c.burning ? '#1a1612' : c.color));
+      B.n++;
       c0++;
+      const fx = Math.cos(yaw), fz = -Math.sin(yaw);
+      const off = big ? 0 : -0.1 * L;
       // a police car's band along each side
       if (c.kind === 'police' && bn < 126) {
-        const sx = Math.sin(yaw) * (W / 2 + 0.01), sz = Math.cos(yaw) * (W / 2 + 0.01);
-        for (const sd of [1, -1]) this.put(this.bands, bn++, c.x + sx * sd, y0 + 0.25 + H * 0.28, c.z + sz * sd, yaw, L * 0.96, 0.16, 0.02);
+        const sx = Math.sin(yaw) * (W / 2 + 0.012), sz = Math.cos(yaw) * (W / 2 + 0.012);
+        for (const sd of [1, -1]) this.put(this.bands, bn++, c.x + sx * sd, y0 + H * 0.5, c.z + sz * sd, yaw, L * 0.9, 0.16, 0.02);
       }
       // the light bar: on a call flashing (blue; red and blue with the siren on), dark on patrol
       if ((c.emergency && (c.state === 'drive' || c.state === 'scene') || c.kind === 'police' || c.kind === 'van') && b < 64) {
-        this.put(this.beacons, b, c.x + fx * off * 0.3, y0 + 0.25 + (big ? H : H * 0.92), c.z + fz * off * 0.3, yaw, 1, 1, 1);
+        this.put(this.beacons, b, c.x + fx * off, y0 + H + 0.07, c.z + fz * off, yaw, 1, 1, 1);
         const on = c.emergency && (c.state === 'drive' || c.state === 'scene');
         const col = !on ? 0x182040 : c.kind === 'fire' ? (flash ? 0xff2020 : 0xffffff) : c.siren ? (flash ? 0xff2020 : 0x2050ff) : flash ? 0x2050ff : 0x0a1030;
         this.beacons.setColorAt(b, this._c.set(col));
         b++;
       }
     }
-    this.carLow.count = this.carTop.count = c0;
+    for (const B of Object.values(this.bodies)) for (const m of B.meshes) m.count = B.n;
     this.beacons.count = b;
     this.bands.count = bn;
     // the passengers in the buses: their heads at the windows, in seats along each side
@@ -207,7 +223,7 @@ export class CityLifeRenderer {
       this.stopPosts.count = this.stopSigns.count = sn;
       this.stopPosts.instanceMatrix.needsUpdate = this.stopSigns.instanceMatrix.needsUpdate = true;
     }
-    for (const m of [this.carLow, this.carTop, this.beacons, this.bands, this.heads]) {
+    for (const m of [...this.bodyMeshes, this.beacons, this.bands, this.heads]) {
       m.instanceMatrix.needsUpdate = true;
       if (m.instanceColor) m.instanceColor.needsUpdate = true;
     }

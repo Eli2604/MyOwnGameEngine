@@ -24,7 +24,8 @@
  * meshChunk(sample, box, opts) -> { pos, nrm, sharp, ao, mat, cell, idx } or null (nothing there)
  *   sample(x, y, z) -> material id at a sample (0 empty); called with a margin of 4 round the box
  *   box [x0, y0, z0, x1, y1, z1]: the samples whose +x/+y/+z edges this chunk owns
- *   opts.sharpOf(mat) -> 0..1, opts.h: metres per sample, opts.step: samples are step voxels apart
+ *   opts.sharpOf(mat) -> 0..1, opts.groundOf(mat) -> the ground (its terraces of voxel steps laid onto
+ *   a height field blurred over 17×17 columns where it faces up), opts.h: metres per sample, opts.step: samples are step voxels apart
  *   (a coarser mesh far off: positions in metres = sample coords × step × h)
  * expandMesh(m) -> flat triangles (three corners each, no sharing): per corner its vertex, normal
  *   (smooth or split by angle) and the triangle's three materials (for blending between them).
@@ -33,6 +34,18 @@
 const M = 5; // margin round the box (the 5³ blur, its gradient, the occlusion probe, the relaxing)
 /** How far (voxels) a smooth vertex may move off its cell onto the blurred surface. */
 export const RELAX = 1.25;
+/** The ground's height field (smooth stuff facing up): its reach (columns each way), its gaussian's σ, how far (voxels) a vertex may move onto it. */
+export const GROUND_R = 8;
+const GROUND_SIGMA = 3.5;
+const GROUND_MOVE = 3;
+// (the weights of a full window: a field with less than 55 % of it found is not used)
+const GROUND_W = (() => {
+  let s = 0;
+  for (let z = -GROUND_R; z <= GROUND_R; z++) for (let x = -GROUND_R; x <= GROUND_R; x++) s += Math.exp(-(x * x + z * z) / (2 * GROUND_SIGMA * GROUND_SIGMA));
+  return s;
+})();
+const WX = new Float64Array(2 * GROUND_R + 1), WZ = new Float64Array(2 * GROUND_R + 1);
+const smooth01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 export function meshChunk(sample, box, opts = {}) {
   const [x0, y0, z0, x1, y1, z1] = box;
@@ -106,6 +119,83 @@ export function meshChunk(sample, box, opts = {}) {
       }
     }
     return true;
+  };
+  // the ground's height field (opts.groundOf(mat): soil, sand, grass, gravel; not rock, a wall or a
+  // floor standing on it): per column (gx, gz) near the height y, the top of its ground, in sample coordinates (the
+  // surface half a sample over the top sample); a column solid or empty through the whole range
+  // reaches past it (null: the field is not a ground there)
+  const groundOf = opts.groundOf ?? null;
+  const smoothSolid = new Uint8Array(groundOf ? NN : 0);
+  if (groundOf) {
+    const sm = new Map();
+    for (let i = 0; i < NN; i++) {
+      const m = mat[i];
+      if (!m) continue;
+      let v = sm.get(m);
+      if (v === undefined) sm.set(m, (v = groundOf(m) ? 1 : 0));
+      smoothSolid[i] = v;
+    }
+  }
+  const GR = GROUND_R;
+  // (the columns beyond the margin read through sample(): the field the same in every chunk; each
+  // column's top near a height found once)
+  const TW = nx + 2 * GR + 4, TD = nz + 2 * GR + 4;
+  const topsY = groundOf ? new Int32Array(TW * TD).fill(-1 << 30) : null;
+  const topsV = groundOf ? new Float32Array(TW * TD) : null;
+  const isGround = (gx, gy, gz) => {
+    if (gx >= gx0 && gy >= gy0 && gz >= gz0 && gx < gx0 + nx && gy < gy0 + ny && gz < gz0 + nz) return smoothSolid[L(gx, gy, gz)] === 1;
+    const m = sample(gx, gy, gz);
+    return !!m && !!groundOf(m);
+  };
+  const colTop = (gx, gz, yc) => {
+    const key = gx - gx0 + GR + 2 + TW * (gz - gz0 + GR + 2);
+    if (topsY[key] === yc) return topsV[key];
+    let t = NaN;
+    let above = isGround(gx, yc + GR + 1, gz);
+    for (let y = yc + GR; y >= yc - GR; y--) {
+      const g = isGround(gx, y, gz);
+      if (g && !above) {
+        t = y + 0.5;
+        break;
+      }
+      above = g;
+    }
+    topsY[key] = yc;
+    topsV[key] = t;
+    return t;
+  };
+  // [height, dh/dx, dh/dz] at (vx, vz) near vy: a gaussian over (2·GR+1)² columns (vx, vy, vz the
+  // surface-nets vertex, in its cell: the window inside the margin, the same in a neighbouring chunk)
+  const groundHeight = (vx, vy, vz) => {
+    const yc = Math.round(vy), cxr = Math.round(vx), czr = Math.round(vz);
+    let sw = 0, swh = 0, swx = 0, swz = 0, swhx = 0, swhz = 0;
+    const i2s = 1 / (2 * GROUND_SIGMA * GROUND_SIGMA);
+    // (the gaussian separable: its factors along x and z once per vertex)
+    for (let d = -GR; d <= GR; d++) {
+      const ex = cxr + d - vx, ez = czr + d - vz;
+      WX[d + GR] = Math.exp(-ex * ex * i2s);
+      WZ[d + GR] = Math.exp(-ez * ez * i2s);
+    }
+    for (let dz = -GR; dz <= GR; dz++) {
+      for (let dx = -GR; dx <= GR; dx++) {
+        const gx = cxr + dx, gz = czr + dz;
+        const t = colTop(gx, gz, yc);
+        if (!(t === t)) continue;
+        const ex = gx - vx, ez = gz - vz;
+        const w = WX[dx + GR] * WZ[dz + GR];
+        sw += w;
+        swh += w * t;
+        // (the weights' derivative along x, z: w · (gx - vx) / σ²)
+        const wx = w * ex * 2 * i2s, wz = w * ez * 2 * i2s;
+        swx += wx;
+        swz += wz;
+        swhx += wx * t;
+        swhz += wz * t;
+      }
+    }
+    if (sw < 0.55 * GROUND_W) return null; // (too few columns with a top near here: a cliff, an overhang)
+    const hgt = swh / sw;
+    return [hgt, (swhx * sw - swh * swx) / (sw * sw), (swhz * sw - swh * swz) / (sw * sw)];
   };
   // cells: [x0-1, x1-1] × ...; their vertex ids cached
   const cx0 = x0 - 1, cy0 = y0 - 1, cz0 = z0 - 1;
@@ -190,6 +280,7 @@ export function meshChunk(sample, box, opts = {}) {
         }
       }
     let vx = ax / an, vy = ay / an, vz = az / an;
+    const ux = vx, uy = vy, uz = vz; // (the surface-nets vertex: in its cell, the same in both chunks at a seam)
     // smooth: onto the surface of the 5³ density (where it is 0.5) along its gradient, within
     // ±RELAX (found by bisection; none there, as on a feature thinner than the blur: as it was)
     if (s < 1 && grad(B5, vx, vy, vz, g)) {
@@ -224,10 +315,33 @@ export function meshChunk(sample, box, opts = {}) {
       vy += (qy - vy) * s;
       vz += (qz - vz) * s;
     }
+    // the ground (smooth, facing up): onto a height field blurred over 17×17 columns (terraces of
+    // voxel steps, which the 5³ blur and its relaxing leave as rounded steps, become the slope);
+    // its normal the field's
+    let hn = null;
+    if (groundOf && groundOf(best) && grad(B5, vx, vy, vz, g) && g[1] > 0.5) {
+      const H = groundHeight(ux, uy, uz);
+      if (H) {
+        const k = smooth01((g[1] - 0.5) / 0.35);
+        vy += Math.max(-GROUND_MOVE, Math.min(GROUND_MOVE, H[0] - vy)) * k;
+        hn = [-H[1], 1, -H[2]];
+        const l = Math.hypot(hn[0], 1, hn[2]);
+        hn = [hn[0] / l, 1 / l, hn[2] / l, k];
+      }
+    }
     const id = pos.length / 3;
     // (positions: sample i sits at the centre of voxel i, (i + 0.5) voxels from the origin)
     pos.push((vx + 0.5) * h, (vy + 0.5) * h, (vz + 0.5) * h);
     if (!grad(B5, vx, vy, vz, g)) grad(B3, vx, vy, vz, g);
+    if (hn) {
+      g[0] += (hn[0] - g[0]) * hn[3];
+      g[1] += (hn[1] - g[1]) * hn[3];
+      g[2] += (hn[2] - g[2]) * hn[3];
+      const l = Math.hypot(g[0], g[1], g[2]) || 1;
+      g[0] /= l;
+      g[1] /= l;
+      g[2] /= l;
+    }
     nrm.push(g[0], g[1], g[2]);
     shp.push(s);
     // occlusion: the density a voxel and a half out along the normal (0.25 or so on an open

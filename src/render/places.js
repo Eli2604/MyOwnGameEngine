@@ -15,6 +15,14 @@ export function farDistance(size) {
 }
 
 /** Distance (m) from point p to the box [min, max] (0 inside). */
+/**
+ * How far off (m) a place's outline and name show in Play: zoomed out over the world (an overview
+ * to pick a place from), not from a view in or by it (Edit world shows them always).
+ */
+export function overviewDistance(size) {
+  return Math.max(60, 3 * Math.hypot(...size));
+}
+
 export function boxDistance(p, min, max) {
   let d2 = 0;
   for (let k = 0; k < 3; k++) {
@@ -106,11 +114,14 @@ export class PlacesOverlay {
       far.set(q.name, isFar);
       // (a place drawn as it looks far off, render/scenery.js: its outline and name, not the box)
       it.fill.visible = isFar && !q.active && !q.real;
-      it.edges.visible = isFar || this.editing;
+      // (in Play its outline and name only zoomed well out, over the world: a box and its name close by
+      // in the view were an editor's overlay over the scenery; in Edit world always)
+      const framed = this.editing || boxDistance(cam, min, max) > overviewDistance(q.size);
+      it.edges.visible = framed;
       it.edges.material.color.set(q.active ? 0xffc64d : q.schematic ? 0x8cc8ff : 0xffffff);
       it.edges.material.opacity = q.active ? 1 : 0.85;
       if (it.label) {
-        it.label.visible = isFar || this.editing;
+        it.label.visible = framed;
         it.label.position.set(q.size[0] / 2, q.size[1] + 0.5, q.size[2] / 2);
         it.label.center.y = 0;
       }

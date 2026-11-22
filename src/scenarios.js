@@ -556,6 +556,17 @@ export const SCENARIOS = {
       { type: 'rangeTarget', params: { material: 'water', width: 1.6, height: 0.4, thickness: 0.15 }, x: 7, z: 5.4 },
       // the backstop
       { type: 'wall', params: { length: 13, height: 2.6, thickness: 0.4, material: 'concrete' }, x: 22.5, z: 7, rotation: 90 },
+      // the range dressed (clear of every line of fire: behind the rest, beyond the long wall, along
+      // the near edge): sandbags round the firing point, ammunition boxes by the rest, a rail fence
+      // along the far side, rough grass, wild flowers and stones along both edges
+      { type: 'rangeTarget', params: { material: 'quarrySand', width: 1.6, height: 0.55, thickness: 0.35 }, x: 0.45, z: 7, rotation: 90 },
+      { type: 'rangeTarget', params: { material: 'quarrySand', width: 1.0, height: 0.45, thickness: 0.35 }, x: 1.2, z: 8.5 },
+      { type: 'crate', params: { size: 0.42 }, x: 0.7, z: 5.3 },
+      { type: 'crate', params: { size: 0.36 }, x: 0.65, z: 4.75, rotation: 12 },
+      { type: 'fence', params: { length: 22, height: 1.1, style: 'rails' }, x: 12, z: 13.55 },
+      { type: 'vegetation', params: { shape: 'rectangle', width: 24, depth: 2.4, trees: 'none', grassTufts: 7, flowers: 2, flowerColor: 'wildflowers', stones: 5, stoneSize: 0.18, ecology: 0.3, vegSeed: 5 }, x: 12, z: 12.6 },
+      { type: 'vegetation', params: { shape: 'rectangle', width: 24, depth: 1.3, trees: 'none', grassTufts: 6, flowers: 1.5, flowerColor: 'wildflowers', stones: 4, stoneSize: 0.15, ecology: 0.3, vegSeed: 6 }, x: 12, z: 0.65 },
+      { type: 'vegetation', params: { shape: 'rectangle', width: 1.2, depth: 9, trees: 'none', grassTufts: 5, stones: 3, stoneSize: 0.2, ecology: 0.3, vegSeed: 7 }, x: 23.4, z: 7 },
     ],
   },
   hailstorm: {
@@ -586,9 +597,32 @@ export const SCENARIOS = {
     world: { size: [360, 12, 80], h: 1, ground: 'soil' },
     weather: w({ ambient: 18, windSpeed: 3, windDir: 0, time: 15, season: 'summer' }),
     timeScale: 1,
-    view: { camera: [10, 6, 26] },
+    view: { camera: [10, 7, 22], target: [60, 2, 42] },
     walkStart: { p: [12, null, 30], yaw: Math.PI / 2 },
     objects: [
+      // the ground: grassland over the soil, low rises along both edges, a churned dirt track down
+      // the middle the tanks have used, a mud wallow, old shell craters (the field between the two
+      // tanks kept open: their duel is down its length); a farmhouse by the track, its woodpile,
+      // boulders (no tree lines: at its metre voxels a tree is a bare few leaf voxels)
+      ...[90, 270].map((x, k) => ({
+        type: 'terrain',
+        params: {
+          width: 180, depth: 80, base: 1, surface: 'grass', moisture: 0.32, seed: 3 + k, edge: 0,
+          areas: [
+            { name: 'Rise (north edge)', shape: 'ellipse', x: k ? 20 : -25, z: -33, width: 90, depth: 18, height: 3, slope: 12, profile: 'smooth', noise: 0.5, surface: 'grass' },
+            { name: 'Rise (south edge)', shape: 'ellipse', x: k ? -30 : 35, z: 34, width: 80, depth: 16, height: 4, slope: 12, profile: 'smooth', noise: 0.5, surface: 'grass' },
+            { name: 'Track', shape: 'rectangle', x: 0, z: 2 - k * 3, width: 182, depth: 5, height: 0, slope: 0, surface: 'soil' },
+            { name: 'Mud', shape: 'ellipse', x: k ? -40 : 30, z: -9, width: 12, depth: 7, height: 0, slope: 0, surface: 'mud' },
+            { name: 'Crater', shape: 'ellipse', x: k ? 10 : -15, z: 14, width: 7, depth: 7, height: -1, slope: 2.5, profile: 'dome', surface: 'soil' },
+            { name: 'Crater 2', shape: 'ellipse', x: k ? -60 : 55, z: -18, width: 6, depth: 6, height: -1, slope: 2, profile: 'dome', surface: 'soil' },
+          ],
+        },
+        x,
+        z: 40,
+      })),
+      { type: 'villageHouse', params: { width: 7, depth: 5, storeys: 1, ground: 'stone', roof: 'tiles', plasterColor: 'white', seed: 21 }, x: 205, z: 12, y: 'auto', rotation: 15 },
+      { type: 'woodPile', params: { arrangement: 'stack', logs: 12, logLength: 2, logRadius: 0.18, moisture: 0.2, stones: false }, x: 196, z: 16, y: 'auto' },
+      ...[[64, 22, 1.4], [140, 50, 1.1], [232, 30, 1.6], [300, 60, 1.2]].map(([x, z, size], k) => ({ type: 'boulder', params: { size, seed: 31 + k }, x, z, y: 'auto' })),
       { type: 'tank', params: { side: 'blue', crewMen: 2 }, x: 20, z: 40, y: 'auto' },
       { type: 'tank', params: { side: 'red', crewMen: 2 }, x: 320, z: 44, y: 'auto', rotation: 180 },
       { type: 'squad', params: { unit: 'Alpha', side: 'blue', size: 4, threatX: 0, threatZ: 60 }, x: 120, z: 20 },

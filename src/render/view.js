@@ -12,6 +12,7 @@ import { bakePBR, pbrTick, setPBRQuality } from './pbr.js';
 import { presetOf, AUTO_BEST, QUALITY_LEVELS } from './quality.js';
 import { VolumeRenderer } from './volume.js';
 import { MarkerRenderer } from './markers.js';
+import { edgeGround, edgeMaterial, setEdgeFade } from './edgeGround.js';
 import { PuddleRenderer } from './puddles.js';
 import { IceRenderer } from './ice.js';
 import { TorchRenderer } from './torches.js';
@@ -194,6 +195,7 @@ export class View {
     // pushed back in depth so it never fights with the ground surface of the grid (flicker)
     const groundMat = new THREE.MeshStandardMaterial({ color: 0x5b5236, roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 });
     this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), groundMat);
+    this.groundPlain = groundMat;
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.receiveShadow = true;
     this.root.add(this.ground);
@@ -571,8 +573,18 @@ export class View {
     this.ground.scale.set(diag * 12, diag * 12, 1);
     // (a zone's view may say what lies round it: open water at its level, by a place of a world)
     this.ground.position.set(sx / 2, this.groundAround?.y ?? world.h * 0.9, sz / 2);
+    this.ground.material = this.groundPlain;
     this.ground.material.color.set(this.groundAround?.color ?? 0x5b5236);
     this.ground.material.roughness = this.groundAround?.color ? 0.35 : 1;
+    // else the scene's own ground carried on past its edge, at its level and in its stuff, fading
+    // into the haze (render/edgeGround.js)
+    const edge = !this.groundAround && !world.sea && !world.vacuum ? edgeGround(world) : null;
+    if (edge) {
+      this.ground.material = edgeMaterial(edge.layer);
+      setEdgeFade(this.ground.material, diag);
+      this.ground.position.y = edge.y - Math.min(0.02, world.h * 0.2);
+      this.ground.scale.set(diag * 24, diag * 24, 1);
+    }
 
     this.camera.near = Math.max(0.002, world.h * 0.3);
     // far enough for the island group and the sea beyond it

@@ -14,6 +14,10 @@ const GROUND = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'cobbles',
 const SHARP_OF_MAT = Float32Array.from(PBR_OF_MAT, (k) => PBR_LAYERS[k].sharp);
 const TINT_W = Float32Array.from(PBR_OF_MAT, (k) => PBR_LAYERS[k].tintWeight);
 const GROUND_MAT = Uint8Array.from(PBR_OF_MAT, (k) => (GROUND.has(PBR_LAYERS[k].name) ? 1 : 0));
+// the ground whose terraces of voxel steps are laid onto a smooth height field (render/mesher.js groundOf):
+// earth, grass, sand, shingle; not rock (an outcrop keeps its shape) nor cobbles (a laid paving)
+const FIELD = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'waterEdge', 'moss']);
+const FIELD_MAT = Uint8Array.from(PBR_OF_MAT, (k) => (FIELD.has(PBR_LAYERS[k].name) ? 1 : 0));
 const L_CONCRETE = PBR.concrete, L_ASPHALT = PBR.asphalt, L_PAVING = PBR.paving, L_SOIL = PBR.soil, L_GRASS = PBR.grass, L_GRAVEL = PBR.gravel, L_PLASTER = PBR.plaster;
 
 /**
@@ -35,6 +39,24 @@ export function streetLayer(layer, r, g, b, up, above) {
   if (lum < 0.3) return L_ASPHALT;
   if (up > 0.7 && above < 1.6 && b < r * 0.95 && lum < 0.75) return L_PAVING;
   return L_CONCRETE;
+}
+
+const L_SAND = PBR.sand, L_WETSAND = PBR.wetSand;
+/** The swash's reach over the still sea (m), and the dry sand's above it (render/worldSurface.js shoreLayers). */
+export const SHORE = { wet: 0.3, dry: 0.65 };
+/**
+ * The ground at the sea's edge: wet sand from under the water up to SHORE.wet over it, dry sand above
+ * that to SHORE.dry where it was grass or earth (a beach, not turf to the water). lay: per vertex its
+ * layer (changed in place); pos: the vertices' positions (y in the sea's frame); level: the still sea.
+ */
+export function shoreLayers(lay, pos, nv, level) {
+  for (let v = 0; v < nv; v++) {
+    const L = lay[v];
+    if (L !== L_SAND && L !== L_GRASS && L !== L_SOIL && L !== L_GRAVEL) continue;
+    const d = pos[v * 3 + 1] - level;
+    if (d < SHORE.wet) lay[v] = L === L_GRAVEL ? L_GRAVEL : L_WETSAND;
+    else if (d < SHORE.dry && L !== L_GRAVEL) lay[v] = L_SAND;
+  }
 }
 
 /**
@@ -296,7 +318,7 @@ export class WorldSurface {
       box = [Math.floor(x0 / 2) - 1, Math.floor(y0 / 2) - 1, Math.floor(z0 / 2) - 1, Math.ceil(x1 / 2) + 1, Math.ceil(y1 / 2) + 1, Math.ceil(z1 / 2) + 1];
     }
     const t0 = performance.now();
-    const m = meshChunk(sample, box, { sharpOf: (mt) => SHARP_OF_MAT[mt], h: w.h, step: s });
+    const m = meshChunk(sample, box, { sharpOf: (mt) => SHARP_OF_MAT[mt], groundOf: (mt) => FIELD_MAT[mt] === 1, h: w.h, step: s });
     this.stats.meshed++;
     this.stats.lastChunkMs = performance.now() - t0;
     if (!m) {
@@ -339,6 +361,9 @@ export class WorldSurface {
       if (!w.mat[i] || PBR_OF_MAT[w.mat[i]] !== lay[v]) continue;
       lay[v] = streetLayer(lay[v], T[i * 3], T[i * 3 + 1], T[i * 3 + 2], nyv, above[v]);
     }
+    // the shore: at the sea's edge the ground wet sand (the swash, a hand's breadth under the still
+    // sea to a little over it), above it a strip of dry sand where it was grass or earth
+    if (w.sea && !w.vacuum) shoreLayers(lay, m.pos, nv, w.sea.level);
     const ids = new Float32Array(e.count * 3);
     // (the layers this chunk shows: baked when first seen, render/pbr.js pbrWant)
     for (let v = 0; v < lay.length; v++) pbrWant(lay[v]);

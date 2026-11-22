@@ -459,43 +459,75 @@ function leafTexture(species) {
       ctx.restore();
     };
     if (species === 'willow') {
-      // hanging strands, narrow leaves along them in pairs, those behind darker
+      // hanging strands (whips): many fine ones, each from somewhere near the card's top down a
+      // length of its own (no line along the card's foot where they all end), its narrow leaves in
+      // pairs hanging down and out, smaller and sparser towards its tip, a few at the tip itself;
+      // those behind darker; gaps between them (the light comes through the curtain)
       const S = w / 256;
-      for (let s = 0; s < 9; s++) {
-        const depth = s % 3 === 2 ? 1 : s % 3 ? 0.6 : 0.2;
-        const x0 = w * (0.06 + 0.88 * r());
-        const sway = (r() - 0.5) * 24 * S;
-        ctx.strokeStyle = `rgba(150,145,90,${0.5 + 0.4 * depth})`;
-        ctx.lineWidth = 1 * S;
+      for (let s = 0; s < 30; s++) {
+        const depth = 0.15 + 0.85 * r();
+        const x0 = w * (0.05 + 0.9 * r());
+        const y0 = h * 0.14 * r();
+        const len = (h - y0) * (0.5 + 0.48 * r());
+        const sway = (r() - 0.5) * 30 * S;
+        const at = (t) => [x0 + sway * 2 * t * (1 - t) + sway * 0.7 * t * t, y0 + len * t];
+        ctx.strokeStyle = `rgba(${Math.round(110 + 50 * depth)},${Math.round(105 + 45 * depth)},70,${0.55 + 0.35 * depth})`;
+        ctx.lineWidth = 0.7 * S;
         ctx.beginPath();
-        ctx.moveTo(x0, 0);
-        ctx.quadraticCurveTo(x0 + sway, h / 2, x0 + sway * 0.6, h);
+        ctx.moveTo(x0, y0);
+        for (let k = 1; k <= 12; k++) ctx.lineTo(...at(k / 12));
         ctx.stroke();
-        for (let y = 5 * S; y < h; y += (8 + r() * 6) * S) {
-          const t = y / h;
-          const xx = x0 + sway * 2 * t * (1 - t) + sway * 0.6 * t * t;
+        for (let y = 4 * S; y < len; y += (6 + r() * 5) * S) {
+          const t = y / len;
+          if (r() < t * 0.45) continue; // (sparser to the tip)
+          const [xx, yy] = at(t);
           for (const side of [-1, 1]) {
-            const len = (20 + r() * 12) * S;
-            leaf(xx + side * len * 0.3, y + len * 0.35, len, len * 0.24, side * (0.35 + r() * 0.5), 120 + 100 * depth * (0.8 + 0.2 * r()), 0);
+            const l = (13 + r() * 8) * S * (1 - 0.45 * t);
+            const a = Math.PI + side * (0.25 + r() * 0.45); // (its tip down and out: the leaf's tip is its -y)
+            leaf(xx + (Math.sin(a) * l) / 2, yy - (Math.cos(a) * l) / 2, l, l * 0.2, a, 105 + 115 * depth * (0.8 + 0.2 * r()), 0);
           }
         }
+        const [tx, ty] = at(1);
+        for (let k = 0; k < 3; k++) leaf(tx + (r() - 0.5) * 3 * S, ty + 4 * S, (8 + r() * 4) * S, 1.8 * S, Math.PI + (r() - 0.5) * 0.8, 120 + 100 * depth, 0);
       }
       return;
     }
     if (species === 'sakura') {
-      // cherry blossom: clusters of five-petalled flowers on short stalks along dark twigs, each
-      // petal notched at its tip, paler at its edge, the eye and its stamens darker; a few young
-      // leaves breaking among them; near white, tinted per card (the blossom's pink)
+      // cherry blossom: dark twigs branching across the card, along them clusters (umbels) of three to
+      // five small five-petalled flowers on short stalks (each flower 3-4 cm across at the card's size,
+      // a castle's 0.84 m), each petal notched at its tip, paler at its edge, the eye and its stamens
+      // darker; a few young leaves breaking among them; gaps between the sprays (the branches show
+      // through); near white, tinted per card (the blossom's pink)
       const S = w / 256;
-      for (let t = 0; t < 5; t++) {
-        const x0 = w * (0.05 + 0.3 * r()), y0 = h * (0.25 + 0.6 * r());
-        const a = -0.3 - r() * 0.6;
-        ctx.strokeStyle = 'rgba(70,52,48,0.95)';
-        ctx.lineWidth = (2.2 + r() * 1.4) * S;
-        ctx.beginPath();
-        ctx.moveTo(x0, y0);
-        ctx.quadraticCurveTo(x0 + Math.cos(a) * 70 * S, y0 + Math.sin(a) * 40 * S, x0 + Math.cos(a) * 150 * S, y0 + Math.sin(a) * 110 * S);
-        ctx.stroke();
+      const twigPts = [];
+      const twig = (x0, y0, a, L, wd, depth) => {
+        const bend = (r() - 0.5) * 0.8;
+        const pts = [];
+        for (let k = 0; k <= 10; k++) {
+          const t = k / 10, aa = a + bend * t;
+          pts.push([x0 + Math.cos(aa) * L * t, y0 + Math.sin(aa) * L * t]);
+        }
+        ctx.strokeStyle = 'rgba(62,44,40,0.97)';
+        ctx.lineCap = 'round';
+        for (let k = 1; k < pts.length; k++) {
+          ctx.lineWidth = Math.max(0.6, wd * (1 - (0.7 * k) / pts.length)) * S;
+          ctx.beginPath();
+          ctx.moveTo(...pts[k - 1]);
+          ctx.lineTo(...pts[k]);
+          ctx.stroke();
+        }
+        for (let k = 2; k < pts.length; k++) twigPts.push([...pts[k], depth]);
+        return pts;
+      };
+      for (let t = 0; t < 4; t++) {
+        const side = t % 2 ? 1 : -1;
+        const x0 = side > 0 ? w * 0.02 : w * 0.98, y0 = h * (0.15 + 0.7 * r());
+        const a = (side > 0 ? 0 : Math.PI) + (r() - 0.5) * 1.1;
+        const main = twig(x0, y0, a, w * (0.55 + 0.3 * r()), 2.6 + r() * 1.2, t / 3);
+        for (let k = 0; k < 3; k++) {
+          const p = main[3 + Math.floor(r() * 6)];
+          twig(p[0], p[1], a + (r() < 0.5 ? -1 : 1) * (0.5 + 0.6 * r()), w * (0.15 + 0.2 * r()), 1.3, t / 3);
+        }
       }
       const flower = (cx, cy, R0, base, turn) => {
         for (let k = 0; k < 5; k++) {
@@ -532,11 +564,25 @@ function leafTexture(species) {
         }
       };
       // young leaves, a few, darker (behind the flowers)
-      for (let k = 0; k < 6; k++) leaf(w * (0.15 + 0.7 * r()), h * (0.15 + 0.7 * r()), (26 + r() * 10) * S, (11 + r() * 4) * S, r() * Math.PI * 2, 120 + 30 * r(), 0);
-      for (let c = 0; c < 16; c++) {
-        const cx = w * (0.1 + 0.8 * r()), cy = h * (0.1 + 0.8 * r());
-        const depth = c / 15;
-        for (let k = 0; k < 4; k++) flower(cx + (r() - 0.5) * 46 * S, cy + (r() - 0.5) * 46 * S, (12 + r() * 6) * S, 175 + 75 * depth * (0.8 + 0.2 * r()), r() * 6.28);
+      for (let k = 0; k < 8; k++) {
+        const p = twigPts[Math.floor(r() * twigPts.length)];
+        leaf(p[0] + (r() - 0.5) * 10 * S, p[1] + (r() - 0.5) * 10 * S, (13 + r() * 6) * S, (5.5 + r() * 2) * S, r() * Math.PI * 2, 120 + 30 * r(), 0);
+      }
+      // the umbels: along the twigs, back to front, each flower on its stalk out from the spur
+      const spurs = twigPts.filter(() => r() < 0.55).sort((p, q) => p[2] - q[2]);
+      for (const [px, py, depth] of spurs) {
+        const n = 3 + Math.floor(r() * 3);
+        for (let k = 0; k < n; k++) {
+          const a = r() * Math.PI * 2, l = (5 + r() * 7) * S;
+          const fx = px + Math.cos(a) * l, fy = py + Math.sin(a) * l;
+          ctx.strokeStyle = 'rgba(95,70,55,0.9)';
+          ctx.lineWidth = 0.6 * S;
+          ctx.beginPath();
+          ctx.moveTo(px, py);
+          ctx.lineTo(fx, fy);
+          ctx.stroke();
+          flower(fx, fy, (4.2 + r() * 1.8) * S, 180 + 70 * (0.4 + 0.6 * depth) * (0.8 + 0.2 * r()), r() * 6.28);
+        }
       }
       return;
     }
@@ -760,10 +806,16 @@ export class TreeRenderer {
       for (let k = 0; k < cards; k++) {
         const r1 = hash(i, k, 1);
         const r2 = hash(i, k, 2);
-        if (t.species === 'willow') e.set((r1 - 0.5) * 0.2, r2 * Math.PI * 2, (r1 - 0.5) * 0.15, 'YXZ');
-        else e.set((r1 - 0.5) * 1.6, r2 * Math.PI * 2, (hash(i, k, 3) - 0.5) * 1.2, 'YXZ');
+        let sc = one;
         pos.set(c[0] + (hash(i, k, 4) - 0.5) * h, c[1] + (hash(i, k, 5) - 0.5) * h, c[2] + (hash(i, k, 6) - 0.5) * h);
-        this.m.compose(pos, this.q.setFromEuler(e), one);
+        if (t.species === 'willow') {
+          e.set((r1 - 0.5) * 0.2, r2 * Math.PI * 2, (r1 - 0.5) * 0.15, 'YXZ');
+          // (each curtain of whips its own length, hung from about its voxel: their feet not in one line)
+          const ys = 0.7 + 0.65 * hash(i, k, 7);
+          sc = this.s.set(0.8 + 0.4 * hash(i, k, 8), ys, 1);
+          pos.y -= (ys - 0.7) * cardGeo.parameters.height * 0.5;
+        } else e.set((r1 - 0.5) * 1.6, r2 * Math.PI * 2, (hash(i, k, 3) - 0.5) * 1.2, 'YXZ');
+        this.m.compose(pos, this.q.setFromEuler(e), sc);
         leafMesh.setMatrixAt(n++, this.m);
       }
     }

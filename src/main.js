@@ -1243,7 +1243,12 @@ function frame(now) {
   lap('the walk (you)');
   if (walk.active && !held) walk.update(dt);
   if (walk.active && (sim?.world?.shipyards?.length || sim?.world?.voyageChats?.length)) yardTalk.frame(sim, sim.ai?.player?.p, dt);
-  view.markers.visible = state.markers && !walk.active && !view.cinema?.active; // no labels (nor in a movie) and patrol outlines in the walk-through
+  // the editor's overlays (fire starts, the walk-in start, patrol outlines, the dragons' routes; the
+  // squads' routes, trails, tags and threat posts) only in Edit world: in Play, a walk-through or a
+  // movie the scene is seen as it is
+  const editOverlays = editor.mode === 'edit' && !walk.active && !view.cinema?.active;
+  view.markers.visible = state.markers && editOverlays;
+  if (view.enemies.viz) view.enemies.viz.show = squadState.paths && editOverlays;
   if (torching && torchPoint) sim.holdTorch(torchPoint, state.torchPower, Math.max(sim.world.h, state.toolRadius * 0.5));
   if (state.running && sim && !held) {
     // the walk-through runs in real time
