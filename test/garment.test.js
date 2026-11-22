@@ -90,9 +90,9 @@ test("the papers shot: in front of the captain and off his left, at his eyes, lo
     // his left (facing +z, +x)
     assert.ok(d[0] * f[2] - d[1] * f[0] > 0.5, 'off his left');
     assert.ok(pos[1] - 2 > 1.4 && pos[1] - 2 < 1.7, 'at his eyes');
-    assert.ok(look[1] - 2 > 1.25 && look[1] - 2 < 1.5, 'between his face and his hands');
+    assert.ok(look[1] - 2 > 1.25 && look[1] - 2 < 1.45, 'between his face and his hands');
     const dist = Math.hypot(pos[0] - look[0], pos[2] - look[2]);
-    // (a 45 mm lens: some 0.9 m of him in the frame from there, his face to his papers ~0.55 m)
-    assert.ok(dist > 1.5 && dist < 2.2, `${dist.toFixed(2)} m`);
+    // (a 40 mm lens through the letterbox: some 0.9 m of him in the frame from there, his face (1.7) to the papers in his hand (1.1))
+    assert.ok(dist > 2.1 && dist < 2.9, `${dist.toFixed(2)} m`);
   }
 });

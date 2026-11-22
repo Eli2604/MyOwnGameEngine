@@ -44,8 +44,8 @@ export function papersCam(Sp) {
   const left = [f[2], 0, -f[0]]; // (facing +z, his left is +x)
   const c = Sp.captain;
   return {
-    pos: [c[0] + f[0] * 1.75 + left[0] * 0.8, c[1] + 1.55, c[2] + f[2] * 1.75 + left[2] * 0.8],
-    look: [c[0] + f[0] * 0.18 + left[0] * 0.04, c[1] + 1.4, c[2] + f[2] * 0.18 + left[2] * 0.04],
+    pos: [c[0] + f[0] * 2.4 + left[0] * 0.9, c[1] + 1.5, c[2] + f[2] * 2.4 + left[2] * 0.9],
+    look: [c[0] + f[0] * 0.18 + left[0] * 0.04, c[1] + 1.36, c[2] + f[2] * 0.18 + left[2] * 0.04],
   };
 }
 
@@ -194,7 +194,7 @@ export const INTRO_SCRIPT = {
         { at: 22.5, name: 'the captain', cam: 'static', pos: (I) => add(I.dock.stand, [1.7, 1.55, -0.9]), look: (I) => add(I.dock.Sp.captain, [0, 1.55, 0]), lens: { focal: 55, fstop: 2.2 } },
         { at: 26.2, name: 'you, asking', cam: 'static', pos: (I) => add(I.dock.Sp.captain, [-1.5, 1.6, 0.9]), look: (I) => add(I.dock.stand, [0, 1.6, 0]), lens: { focal: 55, fstop: 2.2 } },
         // (from in front of him, off his left shoulder past yours, where the papers are: his face, his hands and the sheets in one frame)
-        { at: 29.9, name: 'the captain, his papers', cam: 'static', pos: (I) => papersCam(I.dock.Sp).pos, look: (I) => papersCam(I.dock.Sp).look, lens: { focal: 45, fstop: 2.8 } },
+        { at: 29.9, name: 'the captain, his papers', cam: 'static', pos: (I) => papersCam(I.dock.Sp).pos, look: (I) => papersCam(I.dock.Sp).look, lens: { focal: 40, fstop: 4 } },
         { at: 37.3, name: 'you: done', cam: 'static', pos: (I) => add(I.dock.Sp.captain, [-1.5, 1.6, 0.9]), look: (I) => add(I.dock.stand, [0, 1.6, 0]), lens: { focal: 55, fstop: 2.2 } },
         { at: 41, name: 'the captain: up the brow', cam: 'static', pos: (I) => add(I.dock.stand, [2.4, 1.7, -3.2]), look: (I) => add(I.dock.Sp.captain, [0.7, 1.4, 0]), lens: { focal: 35, fstop: 2.8 } },
         { at: 46, name: 'the brow', cam: 'static', pos: (I) => add(I.dock.Sp.browFoot, [3.2, 0.5, -2.2]), look: (I) => add(I.dock.Sp.browTop, [0, 1.2, 0]), lens: { focal: 24 } },

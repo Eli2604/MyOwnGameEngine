@@ -289,7 +289,7 @@ void garment(int id,vec3 p){
 /** In surf(), after its own ids and uCloth: the clothes over the body, the face, the eyes, the hair. */
 export const GARMENT_FRAG = `
  if(uGOn.x>.5&&(vG.x>4.5||(vG.x<2.5&&(id==0||id==17||id==18||id==11||id==12||(id==1&&vG.x>.5)))))garment(id,p);
- else if(id==1||id==16)skinSurf(p,vG.x>2.5&&vG.x<3.5);
+ else if(id==1||id==16||(uGOn.x>.5&&vG.x>3.5&&vG.x<4.5))skinSurf(p,vG.x>2.5&&vG.x<3.5); // (a period hand bare: no glove knuckles)
  // (the eyeball (16) drawn as the face paints the eye over it: skinSurf)
  if(id==19&&uHair.a>0.)sc=mix(uHair.rgb,lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*(.5+.5*vn(p*900.)))*(.75+.4*vn(p*160.))*(.8+.3*sh/.0004);
 `;
