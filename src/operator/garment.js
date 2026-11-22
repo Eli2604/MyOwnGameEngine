@@ -235,7 +235,7 @@ void garment(int id,vec3 p){
   if(coat&&!inOpen)part=2;
   else if(uGWaist.a>0.&&p.y<1.43&&!(front&&ax<max(0.,(p.y-1.24)*.62))&&!(uGWaist.a>1.5&&uGWaist.a<2.5&&front&&ax<.05))part=1;
   if(part==2&&uGFace.a>0.&&front&&ax<open+.05&&p.y>1.1)part=9;
-  if(uGLegs.a>0.&&p.y<.985&&part==0)part=3; // (below the waist: the breeches, the shirt tucked in)
+  if(uGLegs.a>0.&&((p.y<.985&&part==0)||(p.y<.945-.03*smoothstep(.0,.06,ax)&&part==1)))part=3; // (below the waist: the breeches, the shirt tucked in)
   if(uGSash.a>0.&&p.y>.95&&p.y<1.08&&part!=2)part=7;
   if(uGShirt.a>0.&&front&&ax<.06&&p.y>1.385)part=8;
   fold=.0006*sin(p.y*85.+vn(p*14.)*5.)*smoothstep(1.17,.98,p.y);
