@@ -16,9 +16,11 @@ import { SPIDER, webPoint, inWeb } from '../sim/giantSpider.js';
  *  - Its legs: each a chain of rigid segments (exoskeleton: no skinning), one InstancedMesh per
  *    kind of segment (coxa, femur, patella-tibia, metatarsus-tarsus: 8 legs, the palps two more
  *    of the last two), each placed from the joint positions the simulation solves (its frame from
- *    the joint to the next, its side out from the body); bristling with spines (thin cones baked
- *    into the segment) and hair (three shells baked in), banded: near black with pale rings at
- *    the joints.
+ *    the joint to the next, its side out from the body); each segment's sclerites swelling between
+ *    joints pinched in (the trochanter, the patella's knuckle, the tarsus inside them), bristling
+ *    with rows of spines and a pelt of setae (slivers baked into the segment) over three shells of
+ *    hair, claws at the foot; dark brown chitin (a faint clear coat, little sheen), pale bands at
+ *    the joints. Past 22 m a lighter mesh (the skin and spines).
  *  - Its eyes: eight, on the ocular mound (two big front ones, the laterals, the posteriors):
  *    glossy black domes, a clear coat that catches the light, a faint amber eyeshine in the dark.
  *  - Its chelicerae (hairy, under the front of the head) and the fangs folded under them, opened
@@ -190,10 +192,11 @@ function segmentGeometry(spec, seed, lite = false) {
   // (the caps)
   for (const [v, sg] of [[0, -1], [1, 1]]) {
     const c = pos.length / 3;
-    pos.push(0, v, 0);
+    // (domed a little: the joint's knuckle, not a flat disc)
+    pos.push(0, v + sg * 0.025, 0);
     nor.push(0, sg, 0);
     vv.push(v);
-    jj.push(1);
+    jj.push(0.35);
     sh.push(0);
     const ring = v === 0 ? 0 : nU * (nA + 1);
     for (let j = 0; j < nA; j++) idx.push(c, ring + (sg > 0 ? j : j + 1), ring + (sg > 0 ? j + 1 : j));
@@ -378,7 +381,7 @@ ${NOISE}`)
     float edge = smoothstep(0.03, 0.0, abs(abs(P.x) - w)) * 0.9;
     float chev = smoothstep(0.55, 0.85, sin((t * 9.0 - abs(P.x) * 14.0) * 3.14159)) * leaf * step(0.15, t);
     float back = smoothstep(-0.05, 0.25, N.y);
-    c = mix(rust * 0.8, umber, 0.5 + 0.5 * n1);
+    c = mix(rust * 0.6, umber, 0.5 + 0.5 * n1);
     c = mix(c, dark * 1.6, leaf * back);
     c = mix(c, pale * 0.9, (edge * back + chev * 0.8) * 0.85);
     c = mix(c, dark, 1.0 - smoothstep(-0.45, 0.0, N.y));

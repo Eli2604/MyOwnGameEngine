@@ -27,14 +27,19 @@ import { addUnderwater } from './waterSurface.js';
  *  - Its ink (sim/kraken.js ink: w.inkClouds): a black slick spreading on the sea where it went
  *    down and a cloud under it, swelling and thinning as it goes (one instanced mesh of soft
  *    blobs, their edges faded by how square they face the eye; at most 6 clouds, 7 blobs each).
- *  - Level of detail by the eye's distance: near (< 160 m: 80 rings of 14 on an arm, the body 72
- *    by 48, the cups), mid (< 500 m: 40 by 10, 36 by 24), far (20 by 6, 18 by 12). stats: { lod,
+ *  - The sea off it (drawWater): white water on the ocean where an arm or the mantle breaks the
+ *    surface (krakenFoam, to the ocean's foam through render/waveSpray.js extraFoam), and the water
+ *    running off what is out of it in strings and drops (krakenStreams: one instanced draw).
+ *  - Its arms' rings squeezed flat on the inside of a curl tighter than the arm is thick (round a
+ *    mast) rather than folding through themselves; the skin's texture finer towards the thin tips.
+ *  - Level of detail by the eye's distance: near (< 160 m: 128 rings of 16 on an arm, the body 72
+ *    by 48, the cups), mid (< 500 m: 72 by 12, 40 by 28), far (20 by 6, 18 by 12). stats: { lod,
  *    calls, triangles, ms }.
  */
 const TAU = Math.PI * 2;
 const LODS = [
   { name: 'near', within: 160, armR: 128, armV: 16, bodyS: 72, bodyV: 48, cups: true },
-  { name: 'mid', within: 500, armR: 72, armV: 12, bodyS: 40, bodyV: 28, cups: true },
+  { name: 'mid', within: 500, armR: 72, armV: 12, bodyS: 40, bodyV: 28, cups: false },
   { name: 'far', within: Infinity, armR: 20, armV: 6, bodyS: 18, bodyV: 12, cups: false },
 ];
 const CUPS = 48; // a row
