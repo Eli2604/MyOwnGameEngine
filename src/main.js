@@ -55,7 +55,7 @@ import { sharedGpu, initGpu } from './sim/gpu/gpuContext.js';
 import { interiorsNear } from './city/cityPlace.js';
 import { startRiot } from './city/riot.js';
 import { installCustom } from './ai/customAnims.js';
-import { installCrewClips } from './render/frigateCrew.js';
+import { installCrewClips, crewReady } from './render/frigateCrew.js';
 import { IntroPlayer } from './intro/introPlayer.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
@@ -1837,12 +1837,13 @@ bakePBR(view.renderer, presetOf(view.quality.level).tex)
 function figuresStatus() {
   const E = view.enemies;
   const crews = [];
-  view.scene.traverse((o) => {
+  view.scene.traverseVisible((o) => {
     const c = o.userData?.crew;
-    if (c && 'A' in c) crews.push({ name: o.name, loading: !!c.loading && !c.A, ready: !!c.A, lo: !!c.A?.lo });
+    if (c && 'A' in c) crews.push({ name: o.name, loading: !!c.loading && !c.A, ready: crewReady(c), lo: !!c.A?.lo });
   });
-  const people = { loading: !!E.opLoading && !E.op, ready: !!E.op, lo: !!E.op?.lo };
-  return { ready: !people.loading && crews.every((c) => !c.loading), people, crews };
+  // (a crew or the people not yet loading because they have not been asked yet are not ready either)
+  const people = { loading: !!E.opLoading && !E.op, ready: E.opNeeded ? !!E.op : !E.opLoading, lo: !!E.op?.lo };
+  return { ready: people.ready && crews.every((c) => c.ready), people, crews };
 }
 
 // handy for debugging from the console

@@ -59,6 +59,26 @@ const lin = (rgb) => (_c.setRGB(rgb[0], rgb[1], rgb[2], THREE.SRGBColorSpace), [
 const V = () => new THREE.Vector3();
 const _a = V(), _b = V(), _d = V(), _Y = new THREE.Vector3(0, 1, 0);
 
+/**
+ * precompile(obj) -> Promise: the figures' shaders compiled ahead, off the scene (render/view.js sets
+ * it, as for the soldiers: render/enemies.js warmUp). Until it settles the crew stays the stand-ins
+ * and the page keeps running; drawn at once, the first full figure froze it while its program compiled.
+ */
+export const crewHooks = { precompile: null };
+
+/**
+ * Whether a crew's drawing is done loading (main.js figuresStatus): it has run with a camera, and
+ * either no man is near enough for a full figure or the figures are loaded and every near man has his.
+ * (A crew that has not started loading because it has not looked yet is not ready.)
+ */
+export function crewReady(c, now = performance.now()) {
+  // (one no longer driven (a place frozen while away) waits on nothing)
+  if (c?.updatedAt != null && now - c.updatedAt > 2000) return true;
+  if (!c || !(c.frame > 0) || !c.looked) return false;
+  if (!c.wanted) return true;
+  return !!c.A && !c.pendingNear;
+}
+
 export function driveCrew(d, dt) {
   const F = d._sim;
   if (!F?.crew) return;
@@ -105,9 +125,27 @@ export class CrewDrawing {
     if (this.A) return this.A;
     if (!this.loading && typeof window !== 'undefined' && typeof Worker !== 'undefined') {
       this.loading = true;
-      loadSailorAssets({ lod: 'game' }).then((a) => (this.A = a), () => (this.loading = false));
+      loadSailorAssets({ lod: 'game' })
+        .then((a) => this.warmUp(a))
+        .then((a) => (this.A = a), () => (this.loading = false));
     }
     return null;
+  }
+
+  /** The figure's programs compiled before the first is drawn (crewHooks.precompile); never fails. */
+  async warmUp(A) {
+    const pre = crewHooks.precompile;
+    const m0 = this.crew.men[0];
+    if (!pre || !m0) return A;
+    try {
+      const fig = this.build(A, m0);
+      fig.group.parent?.remove(fig.group);
+      await pre(fig.group);
+      fig.dispose?.();
+    } catch {
+      // (compiled when first drawn, then)
+    }
+    return A;
   }
 
   lookOf(m) {
@@ -147,6 +185,9 @@ export class CrewDrawing {
     const vis = d.group.visible !== false && (d.level ?? 0) < 3;
     const near = vis ? men.filter((m) => dist.get(m) < CREW_LOD.near * (this.figs.get(m)?.fig.group.visible ? 1.1 : 1)).sort((a, b) => dist.get(a) - dist.get(b)).slice(0, CREW_LOD.full) : [];
     const A = near.length ? this.assets() : this.A;
+    this.looked ||= !!eye;
+    this.updatedAt = performance.now();
+    this.wanted = near.length > 0;
     const full = new Set();
     let built = 0;
     for (const m of near) {
@@ -161,6 +202,7 @@ export class CrewDrawing {
       it.fig.group.visible = true;
       this.pose(it.fig, m, dt);
     }
+    this.pendingNear = near.length - full.size;
     for (const [m, it] of this.figs) {
       if (full.has(m)) continue;
       it.fig.group.visible = false;

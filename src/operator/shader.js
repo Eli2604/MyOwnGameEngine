@@ -13,6 +13,9 @@
 import * as THREE from 'three';
 
 export const clayUniform = { value: 0 };
+// (the noise's loops bounded by a uniform (4) the compiler cannot see, so it keeps each loop once
+// instead of unrolling it: on D3D (ANGLE) the unrolled surface took 45 s to compile, the page frozen)
+const opN = { value: 4 };
 
 /** A material for one figure (each has its own hit flash). */
 export function makeOperatorMaterial() {
@@ -32,27 +35,27 @@ export function makeOperatorMaterial() {
 }
 
 function operatorShader(sh, U) {
-  sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;
+  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;
   sh.vertexShader=sh.vertexShader
    .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;')
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;');
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>
-uniform float uClay;uniform float uHit;uniform vec4 uCloth;uniform vec4 uMud;uniform vec4 uSkin;uniform float uTattoo;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
+uniform int uOpN;uniform float uClay;uniform float uHit;uniform vec4 uCloth;uniform vec4 uMud;uniform vec4 uSkin;uniform float uTattoo;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
  return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
             mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s/.9375;}
+float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<uOpN;i++){s+=a*vn(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s/.9375;}
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 vec3 camo(vec3 p){
- vec3 w=p+.03*vec3(fbm(p*14.),fbm(p*14.+4.),fbm(p*14.+8.));
+ vec3 w=p;for(int i=0;i<uOpN-1;i++)w[i]+=.03*fbm(p*14.+4.*float(i));
  vec3 c=lin(vec3(.62,.54,.40));
- c=mix(c,lin(vec3(.72,.66,.52)),smoothstep(.60,.625,fbm(w*10.+vec3(7.,2.,5.))));
- c=mix(c,lin(vec3(.45,.45,.29)),smoothstep(.52,.545,fbm(w*7.)));
- c=mix(c,lin(vec3(.52,.38,.25)),smoothstep(.56,.585,fbm(w*8.5+11.)));
- c=mix(c,lin(vec3(.34,.39,.24)),smoothstep(.64,.665,fbm(w*7.)));
- float br=fbm(w*24.+3.);c=mix(c,lin(vec3(.27,.21,.15)),smoothstep(.64,.66,br));
+ // (its five patches, one loop: colour, threshold, edge, scale, offset)
+ const vec3 PC[5]=vec3[5](vec3(.72,.66,.52),vec3(.45,.45,.29),vec3(.52,.38,.25),vec3(.34,.39,.24),vec3(.27,.21,.15));
+ const vec2 PT[5]=vec2[5](vec2(.60,.625),vec2(.52,.545),vec2(.56,.585),vec2(.64,.665),vec2(.64,.66));
+ const vec4 PS[5]=vec4[5](vec4(10.,7.,2.,5.),vec4(7.,0.,0.,0.),vec4(8.5,11.,11.,11.),vec4(7.,0.,0.,0.),vec4(24.,3.,3.,3.));
+ for(int i=0;i<uOpN+1;i++){c=mix(c,lin(PC[i]),smoothstep(PT[i].x,PT[i].y,fbm(w*PS[i].x+PS[i].yzw)));}
  return c;}
 vec3 bumpN(vec3 sp,vec3 n,float h){vec3 dx=dFdx(sp),dy=dFdy(sp);vec3 r1=cross(dy,n),r2=cross(n,dx);float det=dot(dx,r1);
  vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
@@ -60,8 +63,8 @@ vec3 sc,sSheen,sEm;float sr,sm,sh;
 void surf(){
  int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);
  float wv=vn(p*1400.);
+ float rf=clamp(1.-length(fwidth(p*220.))*1.5,0.,1.);
  if(id==0||id==17||id==18){sc=camo(p);sr=.92;sh=.00025*wv+.0004*vn(p*420.);
-   float rf=clamp(1.-length(fwidth(p*220.))*1.5,0.,1.);
    sh+=.00018*rf*max(step(.92,fract(p.x*220.+p.z*220.)),step(.92,fract(p.y*220.)));
    if(id==18){float sd=abs(p.z-.006);float outer=step(.14,abs(p.x));
      sh-=.0008*outer*(1.-smoothstep(.0008,.0024,sd));
