@@ -7,7 +7,7 @@ import { buildFrigateHull, gridGeo } from './frigateHull.js';
 import { frigateLayout, DECK_Y, halfBreadth } from '../ship/frigateLayout.js';
 import { pickObject } from './pickThings.js';
 import { driveFrigate } from './frigateSail.js';
-import { tatters, flapShreds } from './frigateDamage.js';
+import { tatters, flapShreds, tearMaterial } from './frigateDamage.js';
 import { driveCrew } from './frigateCrew.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
@@ -754,6 +754,8 @@ export class FrigateDrawing {
     }
     const mat = villageMaterial('shipCloth', true);
     this.sailMesh = new THREE.Mesh(geo, mat);
+    // (shot holes and tears cut in its shader: render/frigateDamage.js)
+    tearMaterial(this, mat);
     this.sailMesh.name = 'frigate:sails';
     this.sailMesh.castShadow = true;
     this.sailMesh.receiveShadow = true;
