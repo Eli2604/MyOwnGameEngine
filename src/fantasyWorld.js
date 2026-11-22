@@ -651,7 +651,8 @@ function colossusPlace() {
     weather: { ...COLOSSUS_WEATHER },
     // from the north-east, low over the sea: the giant on its rock, the waves breaking on it, the causeway
     view: { camera: [sx + 38, 12, sz - 34], target: [sx + 2, sea + 12, sz], walk: true },
-    proxy: { color: '#77776e', height: 30, fill: 0.08, sea },
+    // (not built yet: its figure on its rock where it stands, render/proxies.js; a grey box stood in the sea for it)
+    proxy: { shape: 'statue', at: [sx, sz], height: 25, color: '#77776e', sea },
     objects: [
       landOf(P),
       // the giant on its rock, facing the shore (its torch a beacon over the sea)

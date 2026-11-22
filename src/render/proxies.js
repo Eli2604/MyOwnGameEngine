@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { buildCarrierHull } from './hull.js';
 import { F_HIDDEN } from '../sim/world.js';
+import { material } from './pbr.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /**
  * Cheap stand-ins for the zones you are not in (seen from the jet): the other
@@ -139,6 +141,9 @@ export class ProxyRenderer {
       g.add(tower);
       return g;
     }
+    // a statue on its rock in the sea (the colossus not built yet): its figure in the round, in stone
+    // (a box the place's height stood in the sea for it: a grey slab)
+    if (hint.shape === 'statue') return statueStandIn(hint, z.sea ?? 0);
     // (shape 'none': nothing until it is built, its real stand-in then: a film's world hides a place's rough box)
     if (hint.shape === 'none') return new THREE.Group();
     const geo = hint.shape === 'hill' ? new THREE.ConeGeometry(0.5, 1, 24).translate(0.5, 0.5, 0.5) : this.box.clone();
@@ -149,4 +154,49 @@ export class ProxyRenderer {
     g.add(mesh);
     return g;
   }
+}
+
+/**
+ * A stand-in for a giant statue on a rock in the sea (hint: at [x, z] in its place's frame, height:
+ * to its crown over the sea): the rock, the legs, the robed body, the head, one arm raised with a
+ * torch, the other at its side; in the material library's stone. Two draws.
+ */
+function statueStandIn(hint, sea) {
+  const H = hint.height ?? 24;
+  const k = H / 24;
+  const [ax, az] = hint.at ?? [0, 0];
+  const cyl = (r0, r1, h, x, y, z, rx = 0, rz = 0) => {
+    const g = new THREE.CylinderGeometry(r1 * k, r0 * k, h * k, 14);
+    g.translate(0, (h * k) / 2, 0);
+    if (rx || rz) g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, 0, rz)));
+    return g.translate(ax + x * k, sea + y * k, az + z * k);
+  };
+  const rock = new THREE.CylinderGeometry(7 * k, 9 * k, 5 * k, 11, 2);
+  {
+    const p = rock.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const a = Math.atan2(p.getZ(i), p.getX(i));
+      const n = 1 + 0.12 * Math.sin(a * 3 + 1) + 0.08 * Math.sin(a * 7);
+      p.setXYZ(i, p.getX(i) * n, p.getY(i) + (p.getY(i) > 0 ? 0.6 * Math.sin(a * 5) * k : 0), p.getZ(i) * n);
+    }
+    rock.translate(ax, sea - 1.5 * k, az);
+    rock.computeVertexNormals();
+  }
+  const head = new THREE.SphereGeometry(1.5 * k, 14, 10).translate(ax, sea + 21.5 * k, az);
+  const torch = new THREE.CylinderGeometry(0.9 * k, 0.4 * k, 1.4 * k, 10).translate(ax + 3.2 * k, sea + 27.2 * k, az);
+  const body = mergeGeometries([
+    cyl(1.1, 1.0, 9, -0.9, 1, 0),
+    cyl(1.1, 1.0, 9, 0.9, 1, 0),
+    cyl(2.9, 2.2, 10, 0, 9.5, 0), // (the robe and the chest)
+    cyl(0.8, 0.8, 1.2, 0, 19.5, 0), // (the neck)
+    cyl(0.75, 0.6, 7.5, 2.4, 17.8, 0, 0, -0.18), // (the raised arm)
+    cyl(0.75, 0.6, 7, -2.6, 11, 0, 0, 0.12), // (the arm at its side)
+    head,
+    torch,
+  ].map((g) => (g.index ? g.toNonIndexed() : g)));
+  body.computeVertexNormals();
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(rock, material('rock', { scale: 1.5 })));
+  g.add(new THREE.Mesh(body, material('stoneAshlar', { color: [0.82, 0.8, 0.74] })));
+  return g;
 }

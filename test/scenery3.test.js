@@ -131,3 +131,21 @@ test('the land round a scene: its own ground carried on at its level (grass on a
   const sea = box(20, 6, 20, 0.5);
   assert.equal(edgeGround(sea), null, 'nothing along the edge: none');
 });
+
+// the colossus not built yet (render/proxies.js 'statue'): its figure on its rock, not a grey slab
+import * as THREE from 'three';
+import { ProxyRenderer } from '../src/render/proxies.js';
+import { SCENARIOS as ALL } from '../src/scenarios.js';
+
+test('the colossus before it is built: a statue on its rock where it stands (not a box in the sea)', () => {
+  const zd = ALL.fantasy.zones?.colossus ?? null;
+  const proxy = zd?.proxy ?? { shape: 'statue', at: [16, 17], height: 25 };
+  assert.equal(proxy.shape, 'statue');
+  const R = new ProxyRenderer(new THREE.Scene());
+  const g = R.placeholder({ size: [124, 44, 34], sea: 9.25, hint: proxy });
+  const b = new THREE.Box3().setFromObject(g);
+  const [ax, az] = proxy.at;
+  assert.ok(b.max.y > 9.25 + 22 && b.max.y < 9.25 + 32, `its crown ${b.max.y}`);
+  assert.ok(Math.abs((b.min.x + b.max.x) / 2 - ax) < 3 && Math.abs((b.min.z + b.max.z) / 2 - az) < 3, 'where the statue stands');
+  assert.ok(b.max.x - b.min.x < 25, 'not the place\'s width');
+});

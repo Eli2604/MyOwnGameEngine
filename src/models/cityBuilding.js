@@ -160,8 +160,9 @@ export default {
       const glass = d.kind === 'shop' || (d.kind === 'entrance' && ['offices', 'hospital', 'shop', 'school', 'police'].includes(p.kind));
       const leaf = d.kind === 'garage' ? { material: 'steel', color: [0.7, 0.15, 0.12], density: thin(0.002) } : glass ? { material: 'glass', color: [0.6, 0.7, 0.75], density: thin(0.01) } : { material: 'wood', color: [0.35, 0.2, 0.12], density: thin(0.045) };
       B(x - dw / 2, 0, hz - WT / 2 - h / 2, x + dw / 2, tall, hz - WT / 2 + h / 2, { ...leaf, door: `${d.kind === 'garage' ? 'bay door' : d.kind === 'shop' ? 'shop door' : 'front door'} ${++doorNo}` });
-      // a canopy over the main entrance of a block
-      if (d.kind === 'entrance' && flat) B(x - dw / 2 - 0.6, 2.8, hz, x + dw / 2 + 0.6, 2.8 + Math.max(h, 0.15), hz + 1.4, { ...slab, color: [0.5, 0.5, 0.48] });
+      // a canopy over the main entrance of a block (a thin slab: not at a coarse grid, where its one
+      // voxel was a metre-thick grey lump over the door)
+      if (d.kind === 'entrance' && flat && h <= 0.3) B(x - dw / 2 - 0.6, 2.8, hz, x + dw / 2 + 0.6, 2.8 + Math.max(h, 0.15), hz + 1.4, { ...slab, color: [0.5, 0.5, 0.48] });
     }
     const main = P.entrances[0];
     const portals = [];
