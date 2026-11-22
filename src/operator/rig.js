@@ -4304,7 +4304,8 @@ function strandTexture() {
   const c = document.createElement('canvas');
   c.width = 64;
   c.height = 256;
-  const g = c.getContext('2d');
+  const g = c.getContext?.('2d');
+  if (!g) return null;
   g.fillStyle = '#b8b8b8';
   g.fillRect(0, 0, 64, 256);
   for (let k = 0; k < 420; k++) {
