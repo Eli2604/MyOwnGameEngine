@@ -132,29 +132,53 @@ function fangGeometry() {
 
 /**
  * A leg segment: a tube from y 0 to 1 (its length scaled by the instance), radius r(v) (m, for a
- * 3.4 m spider), joint knobs at its ends, spines baked in (thin cones out and towards its tip),
- * LEG_SHELLS shells of hair (aShell 0 the skin .. 1). aV: how far along it a vertex is (the bands).
+ * 3.4 m spider). Its profile (SEGS): the hard sclerites swelling between the joints, pinched at
+ * each joint (its ends and the joints inside it: the patella's knuckle at the head of the
+ * tibia, the tarsus below the metatarsus), the soft pale membrane there; an oval section (deeper
+ * than wide). Bristling: macrosetae (stiff dark spines in rows on its underside and sides,
+ * leaning to the tip) and a pelt of fine setae (thin slivers lying along it, their tips paler),
+ * baked into the segment; LEG_SHELLS shells of hair over the skin; a tuft (the scopula) and the
+ * claws at the foot. aV: how far along it a vertex is; aJ: how near a joint (the pale band);
+ * aShell: 0 the skin .. 1 the outer shell, -1 a spine, -1 .. -2 a seta from its root to its tip.
  */
-function segmentGeometry(r0, r1, spines, seed, tuft = false) {
-  const nU = 14, nA = 12;
-  const pos = [], nor = [], vv = [], sh = [], idx = [];
+function segmentGeometry(spec, seed, lite = false) {
+  const { r0, r1, spines, setae, joints = [], tuft = false, claws = false } = spec;
+  // (lite: far off, the skin and its spines only: no shells, no pelt, fewer rings)
+  const nU = lite ? 12 : 22, nA = lite ? 9 : 14, shells = lite ? 0 : LEG_SHELLS;
+  const pos = [], nor = [], vv = [], jj = [], sh = [], idx = [];
+  const ends = [0, ...joints, 1];
+  const jointK = (v) => {
+    let k = 0;
+    for (const e of ends) k = Math.max(k, Math.exp(-(((v - e) / 0.022) ** 2)));
+    return k;
+  };
   const rad = (v) => {
     let r = r0 + (r1 - r0) * v;
-    r *= 1 + 0.16 * Math.exp(-(((v - 0.04) / 0.05) ** 2)) + 0.12 * Math.exp(-(((v - 0.96) / 0.05) ** 2)) - 0.08 * Math.exp(-(((v - 0.995) / 0.02) ** 2));
-    if (tuft) r *= 1 + 0.25 * sm(0.85, 1, v);
+    // each sclerite between two joints: swelling in its middle, pinched at its ends
+    for (let i = 0; i + 1 < ends.length; i++) {
+      const a = ends[i], b = ends[i + 1];
+      if (v < a || v > b) continue;
+      const t = (v - a) / (b - a);
+      r *= 0.86 + 0.2 * Math.sin(Math.PI * Math.min(1, Math.max(0, t))) ** 0.6 + 0.07 * Math.exp(-(((t - 0.12) / 0.1) ** 2));
+    }
+    r *= 1 - 0.18 * jointK(v);
+    if (tuft) r *= 1 + 0.3 * sm(0.86, 1, v) - 0.25 * sm(0.985, 1, v);
     return r;
   };
-  for (let s = 0; s <= LEG_SHELLS; s++) {
+  const oval = (a) => 1 + 0.1 * Math.cos(2 * a); // (deeper than wide: x is its side)
+  for (let s = 0; s <= shells; s++) {
     const base = pos.length / 3;
     for (let i = 0; i <= nU; i++) {
       const v = i / nU;
       const r = rad(v);
       for (let j = 0; j <= nA; j++) {
         const a = (j / nA) * TAU;
-        pos.push(Math.cos(a) * r, v, Math.sin(a) * r);
+        const o = oval(a + Math.PI / 2);
+        pos.push(Math.cos(a) * r * o, v, Math.sin(a) * r * o);
         nor.push(Math.cos(a), 0, Math.sin(a));
         vv.push(v);
-        sh.push(s / LEG_SHELLS);
+        jj.push(jointK(v));
+        sh.push(shells ? s / shells : 0);
       }
     }
     for (let i = 0; i < nU; i++)
@@ -169,50 +193,89 @@ function segmentGeometry(r0, r1, spines, seed, tuft = false) {
     pos.push(0, v, 0);
     nor.push(0, sg, 0);
     vv.push(v);
+    jj.push(1);
     sh.push(0);
     const ring = v === 0 ? 0 : nU * (nA + 1);
     for (let j = 0; j < nA; j++) idx.push(c, ring + (sg > 0 ? j : j + 1), ring + (sg > 0 ? j + 1 : j));
   }
-  // the spines: thin three-sided cones out of the skin, leaning towards the tip
   const R = rng(seed);
-  for (let k = 0; k < spines; k++) {
-    const v = 0.08 + R() * 0.84, a = R() * TAU;
-    const r = rad(v);
-    const L = 0.035 + R() * 0.05;
+  /** A sliver out of the skin at (v, a): its tip `L` m out and `up` (a fraction of the segment) on; `w` m wide at its root; aShell root..tip. */
+  const sliver = (v, a, L, lean, up, w, s0, s1) => {
+    const r = rad(v) * oval(a + Math.PI / 2);
     const out = [Math.cos(a), 0, Math.sin(a)];
-    const root = [out[0] * r * 0.95, v, out[2] * r * 0.95];
-    // (its tip: out and along; in the segment's space the length along y is a fraction of the segment's)
-    const tip = [root[0] + out[0] * L * 0.75, v + 0.05 + R() * 0.05, root[2] + out[2] * L * 0.75];
-    const b0 = pos.length / 3;
-    const w = 0.0035;
+    const root = [out[0] * r * 0.96, v, out[2] * r * 0.96];
+    const tip = [root[0] + out[0] * L * lean, v + up, root[2] + out[2] * L * lean];
     const side = [-out[2], 0, out[0]];
-    for (const q of [[side[0] * w, 0, side[2] * w], [-side[0] * w, 0, -side[2] * w], [0, 0.006, 0]]) {
+    const b0 = pos.length / 3;
+    for (const q of [[side[0] * w, 0, side[2] * w], [-side[0] * w, 0, -side[2] * w]]) {
       pos.push(root[0] + q[0], root[1] + q[1], root[2] + q[2]);
-      nor.push(out[0], 0.2, out[2]);
+      nor.push(out[0], 0.3, out[2]);
       vv.push(v);
-      sh.push(-1); // (a spine: no shell offset, drawn as is)
+      jj.push(0);
+      sh.push(s0);
     }
     pos.push(...tip);
-    nor.push(out[0], 0.4, out[2]);
+    nor.push(out[0], 0.6, out[2]);
     vv.push(v);
-    sh.push(-1);
-    idx.push(b0, b0 + 1, b0 + 3, b0 + 1, b0 + 2, b0 + 3, b0 + 2, b0, b0 + 3);
+    jj.push(0);
+    sh.push(s1);
+    // (both faces: a sliver has no back)
+    idx.push(b0, b0 + 1, b0 + 2, b0 + 1, b0, b0 + 2);
+  };
+  // the macrosetae: stiff spines in rows (the underside, the two sides), leaning hard to the tip
+  const rows = [Math.PI, Math.PI * 0.7, Math.PI * 1.3, Math.PI * 0.35, Math.PI * 1.65];
+  for (let k = 0; k < spines; k++) {
+    const v = 0.06 + ((k + R() * 0.5) / spines) * 0.88;
+    if (jointK(v) > 0.3) continue;
+    const a = rows[k % rows.length] + (R() - 0.5) * 0.25;
+    const L = 0.05 + R() * 0.06;
+    sliver(v, a, L, 0.55, (0.6 + R() * 0.3) * L / 0.9, 0.004, -1, -1);
   }
+  // the fine setae: a pelt of thin hairs lying along it, all round
+  for (let k = 0; k < (lite ? 0 : setae); k++) {
+    const v = 0.02 + R() * 0.96, a = R() * TAU;
+    const L = 0.03 + R() * 0.045;
+    sliver(v, a, L, 0.4 + R() * 0.4, (0.5 + R() * 0.6) * L / 0.9, 0.0026, -1, -2);
+  }
+  // the claws: two curved hooks at the foot (and the scopula's tuft round them, as setae)
+  if (claws)
+    for (const sg of [-1, 1]) {
+      const b0 = pos.length / 3;
+      const pts = [[0, 1], [0.012, 1.025], [0.02, 1.045], [0.01, 1.06]];
+      for (const [x, y] of pts) {
+        for (const w of [-0.003, 0.003]) {
+          pos.push(sg * 0.012 + w, y, x - 0.01);
+          nor.push(0, 0, 1);
+          vv.push(1);
+          jj.push(0);
+          sh.push(-1);
+        }
+      }
+      for (let i = 0; i < pts.length - 1; i++) {
+        const a = b0 + i * 2;
+        idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2, a + 1, a, a + 2, a + 3, a + 1, a + 2);
+      }
+    }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.setAttribute('aV', new THREE.Float32BufferAttribute(vv, 1));
+  g.setAttribute('aJ', new THREE.Float32BufferAttribute(jj, 1));
   g.setAttribute('aShell', new THREE.Float32BufferAttribute(sh, 1));
   g.setIndex(idx);
   return g;
 }
 
-/** The parts' segments: [r0, r1 (m), spines, tuft]. */
-const SEGS = {
-  coxa: [0.062, 0.05, 6, false],
-  femur: [0.05, 0.043, 34, false],
-  tibia: [0.043, 0.034, 30, false],
-  meta: [0.032, 0.014, 26, true],
+/**
+ * The parts' segments (m for a 3.4 m spider): their radius at the top and the foot, their spines
+ * and setae, the joints inside them (fractions along: the trochanter on the coxa; the patella's
+ * knuckle on the tibia; the tarsus on the metatarsus), the scopula and the claws.
+ */
+export const SEGS = {
+  coxa: { r0: 0.064, r1: 0.054, spines: 4, setae: 140, joints: [0.62] },
+  femur: { r0: 0.056, r1: 0.044, spines: 26, setae: 520, joints: [] },
+  tibia: { r0: 0.046, r1: 0.035, spines: 22, setae: 460, joints: [0.24] },
+  meta: { r0: 0.032, r1: 0.016, spines: 16, setae: 380, joints: [0.74], tuft: true, claws: true },
 };
 
 /** A cocoon: a lumpy spindle (unit: 1 long along y, from its top 0 down to -1; 0.5 across). */
@@ -240,14 +303,28 @@ float vn3(vec3 p) {
  */
 function hairMaterial(part, fur, density) {
   const U = { uFur: { value: fur }, uDensity: { value: density }, uPart: { value: part }, uRage: { value: 0 } };
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.82, metalness: 0, sheen: 0.7, sheenRoughness: 0.45, sheenColor: new THREE.Color(0.55, 0.36, 0.22) });
+  // (chitin: a waxy gloss on the legs and the carapace (a clear coat), only a faint sheen of hair over
+  // it, dark; the abdomen's pelt velvety. A bright sheen on a near-black part turns it the colour of
+  // the sheen: the legs read as pale wooden dowels with one.)
+  const chitin = part === 0 || part === 2;
+  const m = new THREE.MeshPhysicalMaterial({
+    color: 0xffffff,
+    roughness: chitin ? 0.62 : 0.8,
+    specularIntensity: chitin ? 0.4 : 0.3,
+    metalness: 0,
+    sheen: chitin ? 0.15 : 0.3,
+    sheenRoughness: 0.5,
+    sheenColor: chitin ? new THREE.Color(0.12, 0.08, 0.05) : new THREE.Color(0.2, 0.14, 0.09),
+    clearcoat: chitin ? 0.12 : 0.04,
+    clearcoatRoughness: chitin ? 0.5 : 0.6,
+  });
   m.userData.U = U;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
 attribute float aShell;
-${part === 2 ? 'attribute float aV;' : ''}
+${part === 2 ? 'attribute float aV; attribute float aJ; varying float vJ;' : ''}
 uniform float uFur;
 varying float vShell;
 varying vec3 vLP;
@@ -257,7 +334,7 @@ varying float vV;`)
 vShell = aShell;
 vLP = position;
 vLN = normal;
-${part === 2 ? 'vV = aV;' : 'vV = 0.0;'}
+${part === 2 ? 'vV = aV; vJ = aJ;' : 'vV = 0.0;'}
 if (aShell > 0.0) {
   transformed += normal * aShell * uFur;
   ${part === 2 ? 'transformed.y += aShell * uFur * 0.8;' : 'transformed.y -= aShell * aShell * uFur * 0.25;'}
@@ -269,6 +346,7 @@ varying float vShell;
 varying vec3 vLP;
 varying vec3 vLN;
 varying float vV;
+${part === 2 ? 'varying float vJ;' : ''}
 ${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 {
@@ -278,10 +356,11 @@ ${NOISE}`)
   vec3 q = floor(P * uDensity * (uPart > 1.5 && uPart < 2.5 ? vec3(1.0, 0.18, 1.0) : vec3(1.0)));
   float strand = sh(q);
   if (vShell > 0.001 && strand < vShell * 0.9 + 0.08) discard;
-  vec3 dark = vec3(0.035, 0.028, 0.022);
-  vec3 umber = vec3(0.16, 0.1, 0.06);
-  vec3 pale = vec3(0.62, 0.5, 0.36);
-  vec3 rust = vec3(0.42, 0.2, 0.08);
+  // (linear albedo: a spider is dark; its paler hair a dull gold-brown, never bright)
+  vec3 dark = vec3(0.012, 0.009, 0.007);
+  vec3 umber = vec3(0.06, 0.035, 0.02);
+  vec3 pale = vec3(0.3, 0.22, 0.14);
+  vec3 rust = vec3(0.2, 0.09, 0.035);
   vec3 c = umber;
   float n1 = vn3(P * 22.0), n2 = vn3(P * 70.0);
   if (uPart < 0.5) {
@@ -306,11 +385,19 @@ ${NOISE}`)
     // (the spinnerets: bare, dark)
     c = mix(c, dark, smoothstep(0.9, 0.98, t) * (1.0 - back));
   } else if (uPart < 2.5) {
-    // a leg: near black, a pale ring at each joint, a paler stripe along the front, the hair tips rust
-    float ring = smoothstep(0.85, 0.93, vV) * (1.0 - smoothstep(0.985, 1.0, vV)) + 0.5 * smoothstep(0.08, 0.0, vV);
-    c = mix(dark * 1.4, pale, ring * 0.9);
-    c = mix(c, umber, 0.3 * smoothstep(0.6, 0.95, N.x));
-    if (vShell < -0.5) c = dark * 0.8; // (a spine)
+    // a leg: the sclerites near black-brown, mottled, a band of paler hair before each joint (the
+    // annulations), the soft membrane at the joint itself pale and dull; the spines black, the
+    // setae dark at the root and pale at the tip
+    #if ${part === 2 ? 1 : 0}
+    c = mix(dark * 1.6, umber * 0.9, 0.35 + 0.4 * n1);
+    c = mix(c, pale * 0.7, smoothstep(0.08, 0.5, vJ) * 0.6);
+    c = mix(c, vec3(0.46, 0.38, 0.3), smoothstep(0.75, 1.0, vJ) * 0.7);
+    c = mix(c, umber * 0.6, 0.25 * smoothstep(0.6, 0.95, N.x));
+    if (vShell < -0.5) {
+      float tipT = clamp(-vShell - 1.0, 0.0, 1.0);
+      c = mix(dark * 0.7, mix(rust * 0.7, pale * 0.85, 0.5), tipT * 0.85);
+    }
+    #endif
   } else {
     // a chelicera: dark, a rusty sheen of hair
     c = mix(dark * 1.5, rust * 0.6, 0.4 * n1);
@@ -587,6 +674,7 @@ class SpiderMesh {
     this.group.name = 'giantSpider';
     parent.add(this.group);
     const sh = shared;
+    this.shared = shared;
     const shells = (geo, mat) => {
       const g = geo.clone();
       g.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: SHELLS }, (_, k) => k / (SHELLS - 1)), 1));
@@ -625,8 +713,11 @@ class SpiderMesh {
   setLod(l) {
     if (l === this.lod) return;
     this.lod = l;
-    this.carapace.count = this.abdomen.count = [SHELLS, 4, 1][l];
-    for (const m of Object.values(this.legs)) m.castShadow = l < 2;
+    // (the legs: far off, their skin and spines only)
+    for (const [kind, m] of Object.entries(this.legs)) {
+      m.castShadow = l < 2;
+      m.geometry = l < 1 ? this.shared.segG[kind] : this.shared.segLite[kind];
+    }
     this.eyes.visible = this.cheli.visible = this.fangs.visible = l < 2;
   }
 
@@ -814,7 +905,11 @@ export class GiantSpiderRenderer {
 
   makeShared() {
     const segG = {};
-    Object.entries(SEGS).forEach(([kind, [r0, r1, sp, tuft]], i) => (segG[kind] = segmentGeometry(r0, r1, sp, 11 + i * 7, tuft)));
+    const segLite = {};
+    Object.entries(SEGS).forEach(([kind, spec], i) => {
+      segG[kind] = segmentGeometry(spec, 11 + i * 7);
+      segLite[kind] = segmentGeometry(spec, 11 + i * 7, true);
+    });
     const eyeM = new THREE.MeshPhysicalMaterial({ color: 0x050403, roughness: 0.04, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.02, emissive: new THREE.Color(0.35, 0.16, 0.02), emissiveIntensity: 0 });
     this.shared = {
       carapaceG: carapaceGeometry(),
@@ -823,6 +918,7 @@ export class GiantSpiderRenderer {
       fangG: fangGeometry(),
       eyeG: new THREE.SphereGeometry(1, 16, 12),
       segG,
+      segLite,
       carapaceM: hairMaterial(0, 0.028, 420),
       abdomenM: hairMaterial(1, 0.034, 380),
       cheliM: hairMaterial(3, 0.0, 300),
