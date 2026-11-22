@@ -63,8 +63,8 @@ export const SCENARIO_ALIASES = {
   // fountain wall); the harbour tavern, The Anchor, from the landing stage and inside
   castleAvenue: { scenario: 'fantasy', zone: 'castle', view: { camera: [17.6, 10.4, 0.2], target: [15.8, 11.0, 16], walk: false } },
   castleBridge: { scenario: 'fantasy', zone: 'castle', view: { camera: [16, 11.6, 9.4], target: [16, 11.4, 18], walk: false } },
-  castleCourt: { scenario: 'fantasy', zone: 'castle', view: { camera: [17, 13.2, 40.5], target: [13.5, 11.6, 29], walk: false } },
-  castleFountain: { scenario: 'fantasy', zone: 'castle', view: { camera: [19, 12, 37], target: [15.4, 10.8, 32.4], walk: false } },
+  castleCourt: { scenario: 'fantasy', zone: 'castle', view: { camera: [19.5, 13.4, 25], target: [14.5, 11.2, 33.5], walk: false } },
+  castleFountain: { scenario: 'fantasy', zone: 'castle', view: { camera: [17.2, 11.9, 29.2], target: [15.4, 11.3, 34.2], walk: false } },
   tavern: { scenario: 'fantasy', zone: 'village', view: { camera: [16, 4.4, 23.5], target: [12.3, 4.4, 17.2], walk: false } },
   tavernInside: { scenario: 'fantasy', zone: 'village', view: { camera: [13.0, 4.8, 18.2], target: [11.3, 3.9, 15.0], walk: false } },
   campIsland: { scenario: 'carrier', zone: 'camp' },

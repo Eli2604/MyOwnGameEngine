@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { lod } from './lod.js';
 import { VoxelRenderer, shadeVoxel } from './voxels.js';
+import { WorldSurface } from './worldSurface.js';
 import { PropsRenderer } from './props.js';
 import { TreeRenderer } from './trees.js';
 import { VehicleRenderer } from './vehicles.js';
@@ -23,8 +24,10 @@ import { mergeByMaterial, freezeMatrices } from './mergeStatic.js';
  *  - level 1: its surface as coarse voxels (several merged into one, ~0.5–0.8 m, coloured as the
  *    top voxel in each), and its objects: props (the church, the hull, statues), trees, parked
  *    jets, volcanoes, each with its own level of detail as when you are there;
- *  - level 0 (large on the screen: close by): its voxels in full (the voxel renderer, shaded
- *    once), its torches and candles and doors too. At most `lod.budgets.place` places at once
+ *  - level 0 (large on the screen: close by): its voxels in full: as smooth, textured surfaces
+ *    (render/worldSurface.js, meshed in the background a few ms a frame: the village seen from the
+ *    great forest's edge was the cubes, its shore and terraces voxel steps), or the cubes when the
+ *    world surface is set to them (the voxel renderer, shaded once); its torches, candles and doors too. At most `lod.budgets.place` places at once
  *    (one: a full voxel world is tens of MB on the GPU); the others stay at level 1.
  *
  * None of it casts shadows (the sun's shadow map is fitted to the place you are in).
@@ -163,7 +166,14 @@ export class PlaceScenery {
       if (full) {
         const f = it.full;
         // (frozen: shaded once, and again only if something changed it: a rocket from the jet)
-        if (f.voxels.version !== it.world.geomVersion || f.voxels.mode !== view.voxels.mode) {
+        if (f.surface) {
+          // (frozen: its chunks meshed again only if something changed them; shaded within a ms)
+          f.surface.update(view.time ?? t, view.camera);
+          if (f.surface.stats.meshed !== f.meshedSeen) {
+            f.meshedSeen = f.surface.stats.meshed;
+            f.surface.group.traverse((o) => o.isMesh && (o.castShadow = false));
+          }
+        } else if (f.voxels.version !== it.world.geomVersion || f.voxels.mode !== view.voxels.mode) {
           f.voxels.mode = view.voxels.mode;
           f.voxels.update(t);
           finishStatic(f.voxels.mesh);
@@ -258,12 +268,28 @@ export class PlaceScenery {
     const alive = () => it.full === f;
     this.jobs.push(
       (function* () {
-        f.voxels = new VoxelRenderer(f.group);
-        f.voxels.mode = view.voxels.mode;
-        f.voxels.setWorld(w);
-        f.voxels.update(0);
-        finishStatic(f.voxels.mesh);
-        if (f.voxels.mesh) freezeMatrices(f.group, new Set(f.group.children.filter((o) => o !== f.voxels.mesh)));
+        if (view.surfaceMode === 'smooth') {
+          const S = (f.surface = new WorldSurface(f.group));
+          S.firstBudgetMs = 6; // (in the background: a few ms a frame, not the 120 of a scene's first meshing)
+          S.budgetMs = 4;
+          S.shadeMs = 1;
+          S.setWorld(w);
+          S.setVisible(true);
+          while (!S.ready) {
+            S.update(view.time ?? 0, view.camera);
+            yield;
+            if (!alive()) return;
+          }
+          S.update(view.time ?? 0, view.camera);
+          S.group.traverse((o) => o.isMesh && (o.castShadow = false));
+        } else {
+          f.voxels = new VoxelRenderer(f.group);
+          f.voxels.mode = view.voxels.mode;
+          f.voxels.setWorld(w);
+          f.voxels.update(0);
+          finishStatic(f.voxels.mesh);
+          if (f.voxels.mesh) freezeMatrices(f.group, new Set(f.group.children.filter((o) => o !== f.voxels.mesh)));
+        }
         yield;
         if (!alive()) return;
         f.torches = new TorchRenderer(f.group);
@@ -289,6 +315,8 @@ export class PlaceScenery {
     it.group.remove(it.full.group);
     it.full.voxels?.mesh?.geometry.dispose();
     it.full.voxels?.material.dispose();
+    for (const b of it.full.surface?.batches ?? []) it.full.surface.disposeBatch(b);
+    it.full.surface?.material.dispose();
     disposeTree(it.full.group);
     it.full = null;
   }

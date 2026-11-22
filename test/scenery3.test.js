@@ -149,3 +149,28 @@ test('the colossus before it is built: a statue on its rock where it stands (not
   assert.ok(Math.abs((b.min.x + b.max.x) / 2 - ax) < 3 && Math.abs((b.min.z + b.max.z) / 2 - az) < 3, 'where the statue stands');
   assert.ok(b.max.x - b.min.x < 25, 'not the place\'s width');
 });
+
+// a place you are not in, close by (render/scenery.js level 0): its smooth textured surface, not the cubes
+import { PlaceScenery } from '../src/render/scenery.js';
+import { lod } from '../src/render/lod.js';
+import { defaultParams } from '../src/models/index.js';
+import { buildWorld } from '../src/sim/createSimulation.js';
+
+test('a neighbouring place close by is drawn as the world surface (smooth), not as cubes', () => {
+  const zd = ALL.carrier.zones.garden;
+  const objects = zd.objects.map((o) => ({ ...o, params: { ...defaultParams(o.type), ...(o.params ?? {}) } }));
+  const w = buildWorld({ name: zd.name, world: zd.world, objects, weather: { ambient: 15 }, view: zd.view }).world;
+  const sc = new PlaceScenery(new THREE.Group());
+  sc.sliceMs = 1e9;
+  const proxies = { items: new Map([['garden', { allowed: true, zone: { name: 'garden', offset: [100, 0, 0], world: w, size: w.size, sea: 0 } }]]), setCovered: () => {} };
+  const view = { voxels: { mode: 'realistic' }, time: 0, surfaceMode: 'smooth', camera: null };
+  for (let k = 0; k < 8; k++) {
+    lod.begin([103.5, 2, 8.5]);
+    sc.update(proxies, view, 1 / 60);
+  }
+  const it = sc.items.get('garden');
+  assert.equal(it.level, 0);
+  assert.ok(it.full?.ready && it.full.group.visible, 'in full');
+  assert.ok(!it.full.voxels && it.full.surface?.ready, 'its surface meshed, no cubes');
+  assert.ok(it.full.surface.batches.some((b) => b.mesh), 'drawn');
+});

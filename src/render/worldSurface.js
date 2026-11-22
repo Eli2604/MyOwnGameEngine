@@ -259,7 +259,7 @@ export class WorldSurface {
     // (until it is whole the cubes are drawn: a bigger share of the frame for it then; the great
     // forest's frames take a few hundred ms on an integrated GPU at first, so 40 ms of each left its
     // cubes on the screen for minutes)
-    const budget = this.ready ? this.budgetMs : 120;
+    const budget = this.ready ? this.budgetMs : this.firstBudgetMs ?? 120;
     for (const ch of dirty) {
       this.buildChunk(ch);
       ch.dirty = false;
