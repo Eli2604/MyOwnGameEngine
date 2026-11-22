@@ -57,7 +57,7 @@ export function garmentOf(id, o = {}) {
     if (coat) {
       G.coat = [...o.coat, 1];
       // (a captain's: its facings and cuffs, gold lace and buttons; under it a waistcoat as his breeches)
-      if (o.facings) (G.facing = [...o.facings.map((v) => v * 0.9), 1]), (G.trim = [...o.facings, 1]);
+      if (o.facings) (G.facing = [0.82, 0.8, 0.76, 1]), (G.trim = [...o.facings, 1]);
       G.waist = [...(o.facings ? (o.breeches ?? [0.85, 0.82, 0.74]) : o.coat.map((v) => v * 0.8)), 3];
     }
   } else if (id === 'period') {
@@ -134,6 +134,8 @@ if(aG.x>2.5&&aG.x<3.5){vec3 q=position-HO;vec3 h=vec3(dot(q,HX),dot(q,HY),dot(q,
  d.z+=uFace.w*.006*exp(-(h.x*h.x/.0003+(h.y+.012)*(h.y+.012)/.0011))*smoothstep(.07,.095,h.z);
  d.z+=(uFace.x-.5)*.01*exp(-(h.x*h.x+(h.y+.092)*(h.y+.092))/.0007)*step(.03,h.z);
  d.x+=sign(h.x)*(uFace2.z-.5)*.005*exp(-((abs(h.x)-.05)*(abs(h.x)-.05)+(h.y+.005)*(h.y+.005))/.0005)*step(.02,h.z);
+ // (the eyes a little forward in their sockets: the sculpt sets them deep, they read as dots)
+ if(int(aId+.5)==16)d+=normalize(h-vec3(sign(h.x)*.031,.017,.06))*.0022+vec3(0.,0.,.0012);
  transformed+=HX*d.x+HY*d.y+HZ*d.z;}`;
 
 export const GARMENT_FRAG_DECL = `varying vec2 vG;${UNI}${HEAD}`;
@@ -165,13 +167,22 @@ void skinSurf(vec3 p,bool face){
  vec3 hc=mix(uHair.a>0.?uHair.rgb:lin(vec3(.23,.16,.11)),lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z))*.75;
  sc=mix(sc,hc,brow*(.55+.45*strand));sr=mix(sr,.75,brow);
  vec3 E=vec3(sign(h.x)*.031,.017,.071);float de=length(h-E);
- float lid=step(E.y-.0015,h.y)*(1.-smoothstep(.0129,.0141,de));
- float low=step(h.y,E.y-.004)*(1.-smoothstep(.0127,.0134,de));
- sc=mix(sc,lin(vec3(.07,.045,.04)),.88*lid+.4*low);
- sc*=mix(.78,1.,smoothstep(.0135,.025,de));
- sc*=1.-.22*step(E.y+.005,h.y)*(1.-smoothstep(0.,.0016,abs(de-.0178)));
+ // the eye open over its socket (the sculpt sets the eyeball too deep to read): an almond of white, the iris and
+ // pupil, the upper lid's lashes dark along it, the lower lid's edge, the lid's crease above, the socket shaded
+ float ex=(ax-.031)/.0128,ey=(h.y-.0165-.0012*(1.-ex*ex))/.0056;float al=max(0.,1.-ex*ex);float alm=ey*ey-al*sqrt(al);
+ float open=(1.-smoothstep(-.06,0.,alm))*step(.055,h.z);
+ float lash=(1.-smoothstep(0.,.35,abs(alm)))*step(-.2,ey)*step(abs(ex),1.05);
+ float lowl=(1.-smoothstep(0.,.25,abs(alm)))*step(ey,0.)*.5;
+ sc*=mix(.8,1.,smoothstep(.6,2.2,length(vec2(ex,ey*.5))));
+ if(open>0.){vec2 ir=vec2((ax-.0305)/.0058,(h.y-.0168)/.0058);float r=length(ir);
+  vec3 ic=mix(mix(lin(vec3(.2,.12,.06)),lin(vec3(.36,.36,.2)),smoothstep(0.,.5,uFace2.w)),lin(vec3(.32,.46,.62)),smoothstep(.5,1.,uFace2.w))*(.7+.55*vn(vec3(atan(ir.y,ir.x)*5.,r*9.,3.)));
+  vec3 ec=mix(lin(vec3(.84,.8,.76))*(.85+.15*smoothstep(1.,.3,abs(ex))),ic*(1.-.45*smoothstep(.75,1.,r)),1.-smoothstep(.92,1.,r));
+  ec=mix(ec,vec3(.005),1.-smoothstep(.36,.44,r));
+  ec*=1.-.45*smoothstep(-.2,.9,ey);
+  sc=mix(sc,ec,open);sr=mix(sr,.05,open);sEm*=1.-open;}
+ sc=mix(sc,lin(vec3(.05,.035,.03)),.9*lash+.35*lowl);
  vec2 lq=vec2(h.x/.021,(h.y+.0525)/.0088);float lip=step(.07,h.z)*(1.-smoothstep(.7,1.,length(lq)));
- sc=mix(sc,t*mix(vec3(.95,.64,.62),vec3(.78,.52,.5),uFace2.y),lip);
+ sc=mix(sc,t*mix(vec3(.9,.56,.55),vec3(.74,.46,.45),uFace2.y)*mix(.88,1.,step(h.y,-.0528)),lip);
  float ml=lip*(1.-smoothstep(.0004,.0011,abs(h.y+.0528+.0018*(1.-cos(h.x*70.)))));
  sc*=1.-.65*ml;sr=mix(sr,.3,lip);
  float bm=smoothstep(-.016,-.03,h.y)*smoothstep(-.128,-.108,h.y)*step(-.015,h.z)*(1.-lip)*(1.-smoothstep(.074,.084,ax));
@@ -198,13 +209,13 @@ void eyeSurf(){
  sr=.06;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;
 }
 void cloth(vec3 c,int k,vec3 p){
- sm=0.;sEm=vec3(0.);
- if(k==0){float wv=abs(fract(p.x*650.+p.z*650.)-.5)+abs(fract(p.y*650.)-.5);c*=.93+.08*vn(p*900.)+.05*(vn(vec3(p.y*120.,p.x*3.,p.z*3.))-.5);sr=.8;sh+=.00012*wv+.00008*vn(vec3(p.x*40.,p.y*600.,p.z*40.));sSheen=c*.45+.02;}
- else if(k==1){float tw=fract((p.x+p.z)*700.+p.y*700.);c*=.88+.14*fbm(p*30.)+.04*vn(p*520.);sr=.86;sh+=.00007*tw+.00011*vn(p*800.);sSheen=c*.75+.02;}
+ sm=0.;sEm=vec3(0.);float aa=clamp(1.-length(fwidth(p))*900.,0.,1.);
+ if(k==0){float wv=abs(fract(p.x*650.+p.z*650.)-.5)+abs(fract(p.y*650.)-.5);c*=.93+.08*vn(p*900.)+.05*(vn(vec3(p.y*120.,p.x*3.,p.z*3.))-.5);sr=.8;sh+=(.00012*wv+.00008*vn(vec3(p.x*40.,p.y*600.,p.z*40.)))*aa;sSheen=c*.45+.02;}
+ else if(k==1){float tw=fract((p.x+p.z)*700.+p.y*700.);c*=.88+.14*fbm(p*30.)+.04*vn(p*520.);sr=.86;sh+=(.00007*tw+.00011*vn(p*800.))*aa;sSheen=c*.75+.02;}
  else if(k==2){vec2 q=vec2((abs(p.x)+p.z*.3)*44.,p.y*34.);float m=sin(q.x*3.1416)*sin(q.y*3.1416)+.6*sin((q.x+q.y*.5)*6.283)*cos(q.y*3.1416);float pat=smoothstep(.3,.65,m);
   c=mix(c*.86,c*1.28+uGTrim.rgb*.08,pat);sr=mix(.55,.3,pat);sh+=.00028*pat+.00005*vn(p*1600.);sSheen=c*.9+.03;}
  else if(k==3){c*=.82+.25*fbm(p*55.);sr=.32+.22*fbm(p*80.);sh+=.00008*vn(p*900.);sSheen=vec3(0.);}
- else if(k==4){float rib=abs(sin((p.x*.7+p.z)*1700.));c*=.9+.1*vn(p*600.)+.04*rib;sr=.88;sh+=.00008*rib;sSheen=c*.55+.02;}
+ else if(k==4){float rib=abs(sin((p.x*.7+p.z)*1700.));c*=.9+.1*vn(p*600.)+.04*rib;sr=.88;sh+=.00008*rib*aa;sSheen=c*.55+.02;}
  else{c*=.84+.2*fbm(p*22.)+.05*vn(p*400.);sr=.94;sh+=.00018*vn(p*620.)+.0001*abs(sin(p.y*900.+p.x*300.));sSheen=c*.5+.02;}
  sc=c;
 }
@@ -271,7 +282,7 @@ void garment(int id,vec3 p){
 /** In surf(), after its own ids and uCloth: the clothes over the body, the face, the eyes, the hair. */
 export const GARMENT_FRAG = `
  if(uGOn.x>.5&&(vG.x>4.5||(vG.x<2.5&&(id==0||id==17||id==18||id==11||id==12||(id==1&&vG.x>.5)))))garment(id,p);
- else if(id==1)skinSurf(p,vG.x>2.5&&vG.x<3.5);
- if(id==16)eyeSurf();
+ else if(id==1||id==16)skinSurf(p,vG.x>2.5&&vG.x<3.5);
+ // (the eyeball (16) drawn as the face paints the eye over it: skinSurf)
  if(id==19&&uHair.a>0.)sc=mix(uHair.rgb,lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*(.5+.5*vn(p*900.)))*(.75+.4*vn(p*160.))*(.8+.3*sh/.0004);
 `;
