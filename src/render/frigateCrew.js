@@ -125,6 +125,7 @@ export class CrewDrawing {
     if (this.A) return this.A;
     if (!this.loading && typeof window !== 'undefined' && typeof Worker !== 'undefined') {
       this.loading = true;
+      this.times = { t0: performance.now() };
       loadSailorAssets({ lod: 'game' })
         .then((a) => this.warmUp(a))
         .then((a) => (this.A = a), () => (this.loading = false));
@@ -134,6 +135,7 @@ export class CrewDrawing {
 
   /** The figure's programs compiled before the first is drawn (crewHooks.precompile); never fails. */
   async warmUp(A) {
+    if (this.times) this.times.loaded = Math.round(performance.now() - this.times.t0);
     const pre = crewHooks.precompile;
     const m0 = this.crew.men[0];
     if (!pre || !m0) return A;
@@ -145,6 +147,7 @@ export class CrewDrawing {
     } catch {
       // (compiled when first drawn, then)
     }
+    if (this.times) this.times.ready = Math.round(performance.now() - this.times.t0);
     return A;
   }
 

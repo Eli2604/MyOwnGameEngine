@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { F_BURNING } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { lod } from './lod.js';
+import { uploadRange } from './uploadRange.js';
 
 /** Flames thin out beyond `near` m (as it counts on the screen: render/lod.js), to `min` of the particles. */
 export const FLAME_LOD = { near: 12, min: 0.2 };
@@ -292,8 +293,7 @@ export class FlameRenderer {
       k++;
     }
     this.points.geometry.setDrawRange(0, this.alive);
-    this.posAttr.needsUpdate = true;
-    this.colAttr.needsUpdate = true;
-    this.sizeAttr.needsUpdate = true;
+    // (only the live particles go up: render/uploadRange.js)
+    for (const a of [this.posAttr, this.colAttr, this.sizeAttr]) uploadRange(a, 0, this.alive);
   }
 }

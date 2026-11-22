@@ -122,3 +122,56 @@ test('the point lights: only those with a shadow written out, the rest one loop 
   const sh = THREE.ShaderChunk.lights_fragment_begin.match(/RE_Direct\(/g).length;
   assert.ok(sh <= 5, `${sh} RE_Direct calls`);
 });
+
+test("the library's tables go to each program once, and again only when they change", async () => {
+  const { PBR_UNIFORMS, pbrTrackPrograms, pbrTablesChanged } = await import('../src/render/pbr.js');
+  const used = [];
+  const gl = { useProgram: (p) => used.push(p) };
+  pbrTrackPrograms({ getContext: () => gl });
+  const A = {}, B = {};
+  const T = PBR_UNIFORMS.uPbrInfo, R = PBR_UNIFORMS.uPbrLRdy;
+  gl.useProgram(A);
+  assert.equal(T.needsUpdate, true);
+  assert.equal(R.needsUpdate, true, 'each table on its own');
+  assert.equal(T.needsUpdate, false, 'the next material of the same program: not again');
+  gl.useProgram(B);
+  assert.equal(T.needsUpdate, true, 'another program has its own');
+  gl.useProgram(A);
+  assert.equal(T.needsUpdate, false);
+  pbrTablesChanged();
+  assert.equal(T.needsUpdate, true, 'changed: again');
+  assert.equal(used.length, 3, 'the context still told');
+  // (the scalars and the textures as before)
+  assert.equal(PBR_UNIFORMS.uPbrA.needsUpdate, undefined);
+});
+
+test('dynamic buffers: only the live part goes up, nothing when there is none', async () => {
+  const { uploadRange } = await import('../src/render/uploadRange.js');
+  const a = new THREE.BufferAttribute(new Float32Array(16000 * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const v0 = a.version;
+  assert.equal(uploadRange(a, 0, 0), false);
+  assert.equal(a.version, v0, 'none alive, none before: not flagged');
+  assert.equal(uploadRange(a, 0, 5), true);
+  assert.deepEqual(a.updateRanges, [{ start: 0, count: 15 }]);
+  assert.equal(uploadRange(a, 10, 2), true);
+  assert.deepEqual(a.updateRanges, [{ start: 30, count: 6 }], 'one range a frame');
+  assert.equal(uploadRange(a, 0, 0), false);
+});
+
+test('the smoke: only the cells that show are drawn and uploaded', async () => {
+  const { SmokeRenderer } = await import('../src/render/smoke.js');
+  const anx = 8, any = 4, anz = 4, NA = anx * any * anz;
+  const z = () => new Float32Array(NA);
+  const world = { anx, any, anz, ah: 0.5, NA, smoke: z(), smokeR: z(), smokeG: z(), smokeB: z(), steam: z(), airT: z().fill(20), flame: z() };
+  const sm = new SmokeRenderer(new THREE.Scene());
+  sm.setWorld?.(world);
+  if (!sm.points) return; // (another constructor: nothing to check)
+  sm.enabled = true;
+  sm.update(800, 0.5);
+  assert.equal(sm.points.visible, false, 'clear air: nothing drawn');
+  for (const a of [40, 41, 77]) { world.smoke[a] = 0.05; world.smokeR[a] = world.smokeG[a] = world.smokeB[a] = 0.01; }
+  sm.update(800, 0.5);
+  assert.equal(sm.points.visible, true);
+  assert.deepEqual([sm.points.geometry.drawRange.start, sm.points.geometry.drawRange.count], [40, 38]);
+  assert.deepEqual(sm.colAttr.updateRanges, [{ start: 160, count: 152 }]);
+});

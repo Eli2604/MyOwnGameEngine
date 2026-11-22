@@ -224,6 +224,42 @@ export const PBR_UNIFORMS = {
   uDecSun: { value: new THREE.Vector2(0.6, 0.8) }, // towards the sun, in x, z (the shaded side faces away)
 };
 
+// The per-layer tables (37 entries each): three uploads a material's uniforms at every draw that
+// changes material, and an array uniform it uploads whole and uncompared (uniform1fv, uniform4fv):
+// six tables at every textured draw, most of a frame's uniform traffic. They are the same for every
+// material of the library, so each program is given them only when they have changed since it last
+// had them (pbrTrackPrograms: the program in use, from the context's useProgram).
+const PBR_TABLES = ['uPbrLRdy', 'uPbrTile', 'uPbrInfo', 'uPbrBase', 'uPbrHexL', 'uPbrDecalL'];
+const TABLES = { version: 1, program: null, tracked: false, had: new WeakMap() };
+/** The tables were changed (a bake, new arrays): every program is given them again. */
+export function pbrTablesChanged() {
+  TABLES.version++;
+}
+PBR_TABLES.forEach((name, k) => {
+  Object.defineProperty(PBR_UNIFORMS[name], 'needsUpdate', {
+    get() {
+      const p = TABLES.program;
+      if (!p) return true;
+      let had = TABLES.had.get(p);
+      if (!had) TABLES.had.set(p, (had = new Int32Array(PBR_TABLES.length)));
+      if (had[k] === TABLES.version) return false;
+      had[k] = TABLES.version;
+      return true;
+    },
+  });
+});
+/** Follow the program in use on the renderer's context (once per context), for the tables above. */
+export function pbrTrackPrograms(renderer) {
+  const gl = renderer?.getContext?.();
+  if (!gl || gl.__pbrTracked) return;
+  const use = gl.useProgram.bind(gl);
+  gl.useProgram = (p) => {
+    TABLES.program = p;
+    use(p);
+  };
+  gl.__pbrTracked = true;
+}
+
 function emptyMap() {
   const t = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType);
   t.needsUpdate = true;
@@ -288,6 +324,7 @@ function allocate(renderer, size) {
   PBR_UNIFORMS.uPbrA.value = A.texture;
   PBR_UNIFORMS.uPbrB.value = B.texture;
   PBR_UNIFORMS.uPbrReady.value = 1;
+  pbrTablesChanged();
   wantNew = true;
 }
 
@@ -296,6 +333,7 @@ function allocate(renderer, size) {
  * for so far. Resolves to the time it took (ms). Layers asked for later bake at pbrTick.
  */
 export function bakePBR(renderer, size = 512) {
+  pbrTrackPrograms(renderer);
   if (arrays?.size !== size) allocate(renderer, size);
   prewarm(renderer);
   return pbrTick(renderer) ?? job ?? Promise.resolve(0);
@@ -549,6 +587,7 @@ async function bakeLayers(renderer, mine, todo) {
     // a scanned layer tiles at the scan's real size
     PBR_UNIFORMS.uPbrTile.value[k] = scanOf[k]?.tile ?? PBR_LAYERS[k].tile;
   }
+  pbrTablesChanged();
   cachePut(fresh);
   const ms = performance.now() - t0;
   // (where the last bake's time went: the scans' images, the cache, the compiles, the drawing)

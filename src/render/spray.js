@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { uploadRange } from './uploadRange.js';
 
 const VERT = /* glsl */ `
   attribute vec4 aColor;
@@ -132,8 +133,7 @@ export class SprayRenderer {
       k++;
     }
     this.points.geometry.setDrawRange(0, this.alive);
-    this.posAttr.needsUpdate = true;
-    this.colAttr.needsUpdate = true;
-    this.sizeAttr.needsUpdate = true;
+    // (only the live drops go up: render/uploadRange.js)
+    for (const a of [this.posAttr, this.colAttr, this.sizeAttr]) uploadRange(a, 0, this.alive);
   }
 }

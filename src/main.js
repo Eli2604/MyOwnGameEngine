@@ -1839,10 +1839,10 @@ function figuresStatus() {
   const crews = [];
   view.scene.traverseVisible((o) => {
     const c = o.userData?.crew;
-    if (c && 'A' in c) crews.push({ name: o.name, loading: !!c.loading && !c.A, ready: crewReady(c), lo: !!c.A?.lo });
+    if (c && 'A' in c) crews.push({ name: o.name, loading: !!c.loading && !c.A, ready: crewReady(c), lo: !!c.A?.lo, ms: c.times });
   });
   // (a crew or the people not yet loading because they have not been asked yet are not ready either)
-  const people = { loading: !!E.opLoading && !E.op, ready: E.opNeeded ? !!E.op : !E.opLoading, lo: !!E.op?.lo };
+  const people = { loading: !!E.opLoading && !E.op, ready: E.opNeeded ? !!E.op : !E.opLoading, lo: !!E.op?.lo, ms: E.opTimes };
   return { ready: people.ready && crews.every((c) => c.ready), people, crews };
 }
 

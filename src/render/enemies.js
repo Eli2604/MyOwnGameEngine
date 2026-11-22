@@ -615,6 +615,7 @@ export class EnemyRenderer {
     // (a city: its people will come near; loaded before they do)
     if (!this.opLoading && ((world?.enemies?.length ?? 0) > 0 || world?.city) && typeof window !== 'undefined' && typeof Worker !== 'undefined') {
       this.opLoading = true;
+      this.opTimes = { t0: performance.now() }; // (where the wait went: the sculpt, the compile; main.js figuresStatus)
       // (a failed load is said and tried again later, not swallowed: else everyone stays a stand-in
       // for good, with no weapons, outfits or clips)
       loadOperatorAssets({ lod: 'game' }).then(
@@ -636,6 +637,7 @@ export class EnemyRenderer {
    * are drawn as the far ones are (standIns).
    */
   async warmUp(A) {
+    if (this.opTimes) this.opTimes.loaded = Math.round(performance.now() - this.opTimes.t0);
     if (this.precompile) {
       try {
         const f = new OperatorFigure(A, { zones: false, loadout: 'rifle' });
@@ -649,6 +651,7 @@ export class EnemyRenderer {
         // (compiled when first drawn, then)
       }
     }
+    if (this.opTimes) this.opTimes.ready = Math.round(performance.now() - this.opTimes.t0);
     this.op = A;
   }
 
