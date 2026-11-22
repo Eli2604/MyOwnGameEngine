@@ -57,6 +57,7 @@ import { startRiot } from './city/riot.js';
 import { installCustom } from './ai/customAnims.js';
 import { installCrewClips } from './render/frigateCrew.js';
 import { IntroPlayer } from './intro/introPlayer.js';
+import { followShips } from './render/followShips.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
 installCustom();
@@ -68,6 +69,7 @@ seedRandom((Math.random() * 2 ** 32) >>> 0);
 const loading = new LoadingScreen();
 /** A riot to start once the city is loaded (src/city/riot.js): a story's action, or ?riot=size. */
 let pendingRiot = null;
+const shipCam = { on: false }; // ("follow the battle": src/render/followShips.js)
 
 const $ = (id) => document.getElementById(id);
 const view = new View($('view'));
@@ -511,6 +513,8 @@ function load(desc, fresh = true) {
   view.archSpec = scene.archipelago ?? null;
   view.zoneOrigin = scene.zones?.[scene.zone]?.origin ?? (scene.archipelago ? [0, 0, 0] : null);
   view.viewTarget = scene.view?.target ?? null;
+  // ("follow the battle": the orbit camera kept on the ships at sea, src/render/followShips.js)
+  if (fresh) Object.assign(shipCam, { on: scene.view?.follow === 'ships', dist: null, userT: 0 });
   view.setWorld(sim.world, scene.view?.camera, !fresh, sim.markers);
   fitPlaces();
   updateProxies(true);
@@ -1294,6 +1298,13 @@ function frame(now) {
   if (walk.active && walk.onBody?.b?.ship && scene.zones) followShip();
   prebuild.pump();
   updatePlaces(dt);
+  if (shipCam.on && !walk.active && !view.cinema?.active && !scene.zones && sim?.world?.frigates?.length) {
+    const f = followShips(view.camera.position, view.controls.target, sim.world, dt, { state: shipCam });
+    if (f) {
+      view.controls.maxDistance = Math.max(view.controls.maxDistance, f.want * 1.3);
+      view.controls.update();
+    }
+  }
   lap('render (the view)');
   view.render(dt, sim);
   lap('HUD, subtitles');
@@ -1855,4 +1866,4 @@ function figuresStatus() {
 }
 
 // handy for debugging from the console
-window.fire = { figures: figuresStatus, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro };
+window.fire = { figures: figuresStatus, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };

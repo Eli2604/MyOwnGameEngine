@@ -40,6 +40,8 @@ export function createSimulation(scene, prebuilt = null) {
   const { world, ignitions, spawn } = prebuilt ?? buildScene({ ...scene, weather });
   // the wind made to keep its mass round buildings and through doorways (sim/airPressure.js): opt-in per scene
   if (scene.world?.airPressure) world.airPressure = true;
+  // the place's age (a year: the 1780s docks, src/fantasyWorld.js): its people have no radios (ai/comms.js periodMan)
+  if (Number.isFinite(scene.world?.era)) world.era = scene.world.era;
   world.friendlyFire = !!scene.friendlyFire; // (off: your rifle does not fire with one of yours in its line, ai/friendlyFire.js)
   world.dark = !!scene.view?.dark; // underground: a light where there should be none is noticed
   world.indoor = !!(scene.indoor ?? zone?.indoor) || exposure !== 'outdoor'; // no sky over it: no snow

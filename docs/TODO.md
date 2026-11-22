@@ -60,6 +60,8 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 
 ## Known shortfalls
 
+- The period figures (operator/garment.js: clothes drawn on the skinned body, faces painted): they are still the soldier's sculpt underneath, so a seaman's or a gentleman's legs keep a trace of the combat trousers' thigh pockets and knee pads (pulled in, not gone) and his feet the boots' shape (shoes and bare feet are painted on it); the shoulders are the soldier's (broad, padded); the coat's skirts are one skinned shell (no cloth simulation: in a deep crouch or a stride a thigh can show through); the folds are bump only (the silhouette is the body's); hats, kerchiefs, aprons, a woman's skirt and shawl are still rigid pieces on the bones; the eyes are painted over the sockets (the eyeball sculpted too deep), the mouth's corners keep the sculpt's two small holes. A sculpt of its own for the bare body (no pockets, no boots, a neck and shoulders of a civilian, the real eye opening) would take these away. The clothed figure costs ~25 % more GPU time per covered pixel than before (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
+
 - The forests' creatures ([PLAN3 phase BO](plans/PLAN3.md#phase-bo--the-forests-creatures-a-giant-spider-monkeys-songbirds)): the monkeys steal nothing (you carry no small items); the giant spider walks straight over the ground (no path round rocks or walls), its feet find only the ground, the trunk it is on and its web (not branches), it does not leap from tree to tree; its web does not catch arrows or burn, a cocoon cannot be cut open; a person caught and hung in the web is devoured with no way out but someone shooting or burning it off you before; the bird and monkey sounds are simple syntheses. Not yet seen in a browser (the GPU headless Chrome was saturated: every capture timed out, an unchanged scene too): the spider's look, its legs' poses, the web's silk shading, the monkeys' skinned body and poses and the songbirds' coats are checked only in node (finite buffers, draw counts), so tune them on first sight (?scenario=spiderForest, the fog valley ?scenario=foggyForest); (test/scenes.test.js passes with the scenario.)
 - The forest floor and its webs ([PLAN3 phase BP](plans/PLAN3.md#phase-bp--the-forest-floor-mushrooms-grass-wildflowers-and-webs-in-the-trees),
   ?scenario=forestFloor): the ground cover is not trampled (only the webs tear when walked through);
@@ -134,7 +136,13 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   boarders' jump and the line are keyed clips (their hands near the rail and on the zipline clip's
   line, not on the real rail or rope), the prisoners are put in their places (no walk there, no
   bonds); a fire at sea burns on her stashed voxels (not in the fire simulation's grid), its party four
-  men with no task; off her place's grid a ship grounds on the world of places' land, not on
+  men (idle ones first, then sail trimmers, then the guns' crews: a gun crew's man taken to it is not
+  given back to his gun's drill by the drill itself); the frigates make only ~3.3 m/s in an 8 m/s wind
+  (all sail), so a forced board or ram from 400 m takes 4–6 minutes and a ship to leeward of her
+  enemy cannot always work up the last 50–70 m to him (the weather gauge); a ship running from a
+  threat in a gale may hang in a wear (she cannot bear away with her after sails drawing) — the
+  flight now stays on her side of the wind and looks ahead for shoal water (steerClear); the sail
+  tears are cut in the shader but not in the sails' shadow (the shadow is whole); off her place's grid a ship grounds on the world of places' land, not on
   another place's voxels (its piers); a ship fights one enemy (the first her lookout saw), no squadrons; the captain
   waits for the roll only when the guns are ready and bearing (the half-second tick: a roll seen at
   2 Hz); the drawn damage, the boarding clips, the prisoners, the pirates’ clothes, the ragdolls and the wad fires are not yet seen in the browser (node tests only: the captures timed out on the loaded machine; none of the drawing, the clips, the pirates’ clothes or the ragdolls has been looked at).

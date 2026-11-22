@@ -132,7 +132,7 @@ test('looks on the figure: hair, chains, a rope coil on its bones; skin, tattoos
   const L = normalizeAgent({ looks: { hair: 'ponytail', chains: true, ropes: true, tattoos: true, skin: 'dark', outfit: '#ff0000', outfitAmount: 0.5 } }).looks;
   f.setLooks(L);
   const on = (bone) => f.looksParts.filter((m) => m.parent === f.bones[bone]).length;
-  assert.ok(on('head') >= 2, 'the hair and the ponytail on his head');
+  assert.ok(on('head') >= 1, 'the ponytail on his head (the hair itself is the sculpt’s, coloured: no cap)');
   assert.ok(on('chest') > 20, 'the chain’s links and the rope across his chest');
   assert.equal(f.mat.userData.uTattoo.value, 1);
   assert.equal(f.mat.userData.uSkin.value[3], 1, 'his skin’s tone');

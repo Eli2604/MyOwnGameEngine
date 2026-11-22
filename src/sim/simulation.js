@@ -63,6 +63,7 @@ import { EnemyAI } from '../ai/enemies.js';
 import { DragonAI } from '../ai/dragon.js';
 import { PhoenixAI } from '../ai/phoenix.js';
 import { SquadAI } from '../ai/squad.js';
+import { periodMan, periodWords } from '../ai/comms.js';
 import { stepRopes } from '../ai/rope.js';
 import { lowerRope } from '../ai/ropeTeam.js';
 import { isDark, LOUDNESS, emitSound } from '../ai/perception.js';
@@ -2077,7 +2078,16 @@ export class Simulation {
       // (not the small noises of the wild: a rabbit thumping, a snake hissing at them: sim/animals.js)
       noises: () => w.noises.filter((n) => !(n.source?.species && (n.kind === 'thump' || n.kind === 'hiss'))).map((n) => ({ p: n.p, loud: n.loud, dB: n.dB, time: n.time, kind: n.kind, source: n.source, squad: n.source?.unit ?? (n.kind === 'enemy' && w.enemies.find((e) => e.squad && Math.hypot(e.p[0] - n.p[0], e.p[2] - n.p[2]) < 1)?.unit) })),
       peers: () => this.squads ?? [],
-      radio: (e, text, kind) => w.events.push({ type: 'radio', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: text, kind }),
+      // the place's age (scene world.era: the 1780s docks): no radio there; a man of that age shouts in his words
+      era: () => w.era ?? null,
+      radio: (e, text, kind) => {
+        if (periodMan(e, w.era ?? null)) {
+          const line = periodWords(text, kind);
+          if (line) w.events.push({ type: 'shout', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: line });
+          return;
+        }
+        w.events.push({ type: 'radio', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: text, kind });
+      },
       fire: (e, target, weapon = 'rifle') => {
         const muzzle = [e.p[0] + Math.sin(e.yaw) * 0.6, e.p[1] + 1.1, e.p[2] + Math.cos(e.yaw) * 0.6];
         const dir = [target[0] - muzzle[0], target[1] - muzzle[1], target[2] - muzzle[2]];

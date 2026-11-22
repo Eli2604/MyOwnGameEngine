@@ -16,6 +16,7 @@ import { swellFn } from '../sim/swells.js';
 import { wadFire, stepShipFire } from './shipFire.js';
 import { stepLinks, stepCollisions, stepBoarding, placeFighters, endBoarding, stepAbandon, stepGrounding } from './tactics.js';
 import { captainOrder } from './battle.js';
+import { friends } from './nations.js';
 import { LANDS } from '../models/fantasyIsland.js';
 
 /**
@@ -193,7 +194,20 @@ export function addFrigate(sim, pr, opts = {}) {
   // (the app's way to start the sailing master's turn round the bay: ui/frigateOrders.js)
   F.startDemo = (o) => sailDemo(sim, F, o);
   // (a director's orders to her captain: src/ship/battle.js captainOrder)
-  F.captain = { order: (kind, arg) => (kind === 'quay' ? toQuay(sim, F, arg) : captainOrder(sim, F, kind, arg)) };
+  F.captain = {
+    order: (kind, arg) => (kind === 'quay' ? toQuay(sim, F, arg) : captainOrder(sim, F, kind, arg)),
+    /** Her enemy: the one she fights, else the nearest ship afloat of another flag (the orders panel's board / ram). */
+    enemy: () => {
+      if (F.battle?.enemy && !F.battle.enemy.damage?.sunk) return F.battle.enemy;
+      let best = null, bd = Infinity;
+      for (const G of w.frigates ?? []) {
+        if (G === F || G.damage?.sunk || G.wreck || friends(F, G)) continue;
+        const d = Math.hypot(G.ship.body.X - F.ship.body.X, G.ship.body.Z - F.ship.body.Z);
+        if (d < bd) (bd = d), (best = G);
+      }
+      return best;
+    },
+  };
   (w.frigates ??= []).push(F);
   // (her voxels as built: what the shipwrights put back, refillHoles)
   if (!atSea) takePattern(w, F);

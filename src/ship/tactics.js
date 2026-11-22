@@ -51,6 +51,7 @@ import { headToWind } from './frigatePilot.js';
  */
 export const TACTICS = {
   shore: 2000, // m: running for the shore if it is this near
+  standOff: 450, // m: in under the shore this near, she runs along it (her master keeps her off the rocks)
   ram: { range: 600, bow: 1.0, speed: 2.0, strength: 1.35, give: 150 }, // (give: s before giving up a ram)
   restitution: 0.2,
   grapnel: 30, // m: alongside within this, the grapnels go over
@@ -128,17 +129,51 @@ export function chooseWhenBeaten(sim, F, G0) {
   return { choice, w, shore };
 }
 
+/**
+ * Running for a shore, in under it already (within TACTICS.standOff): her course kept at least 70°
+ * off the way to it (along the coast, the side nearer the course she would run), not onto the rocks.
+ */
+function offShore(h, shore) {
+  if (!shore || shore.d > TACTICS.standOff) return h;
+  const e = wrap(h - shore.heading);
+  const min = (70 * Math.PI) / 180;
+  return Math.abs(e) >= min ? h : wrap(shore.heading + (e >= 0 ? 1 : -1) * min);
+}
+
+/**
+ * Her course h (rad, as heading) kept off shoal water: the bed looked at ahead along it (out to
+ * `look` m); shoal (within 6 m of the sea), the nearest course either side of it (in 20° steps) with
+ * the water clear ahead. Her lookout in the bows and the lead going: a ship running does not run up
+ * onto an islet a shore sweep missed.
+ */
+export function steerClear(F, h, level, look = 320) {
+  const bed = F.bedAt ?? F.floor;
+  if (!bed) return h;
+  const p = F.ship.toWorld([0, 0, 0]);
+  const clear = (a) => {
+    for (let r = 40; r <= look; r += 40) if (bed(p[0] + Math.cos(a) * r, p[2] - Math.sin(a) * r) > level - 6) return false;
+    return true;
+  };
+  if (clear(h)) return h;
+  for (let k = 1; k <= 8; k++) {
+    const d = (k * 20 * Math.PI) / 180;
+    if (clear(wrap(h + d))) return wrap(h + d);
+    if (clear(wrap(h - d))) return wrap(h - d);
+  }
+  return h;
+}
+
 /** Her course running from him: for the shore near, else before the wind and away from him (rad, as heading). */
 export function fleeCourse(sim, F, G0) {
   const level = F.level ?? F.ship.level;
   const shore = shoreNear(F, level);
-  if (shore) return shore.heading;
+  if (shore) return steerClear(F, offShore(shore.heading, shore), level);
   const p = F.ship.toWorld([0, 0, 0]), e = G0.ship.toWorld([0, 0, 0]);
   // (away from him; her heading's convention: atan2(−dz, dx))
   const awayH = Math.atan2(-(p[2] - e[2]), p[0] - e[0]);
   const down = wrap(headToWind(sim.weather?.windDir ?? 0) + Math.PI);
   // (between the two, nearer the wind's way: her best point of sailing, broad off)
-  return wrap(down + 0.5 * wrap(awayH - down));
+  return steerClear(F, wrap(down + 0.5 * wrap(awayH - down)), level);
 }
 
 // ------------------------------------------------------------------ links between ships
@@ -213,14 +248,42 @@ export function wantsToRam(F, G0, d) {
   return disabled || mine > TACTICS.ram.strength * his;
 }
 
+/**
+ * Where she meets him (world [x, z], and the time t s): the point of his track (his velocity held)
+ * she reaches at the same moment at her speed (at least `vMin`: a ship working up to her speed, or
+ * lying slow in a fight, does not aim short of him); `off` a point in his frame (his beam for
+ * boarding). No meeting soon (he as fast as she is, or faster, and drawing across or away: the meeting
+ * further off than `slow` times her time to cover the range now): straight for him (a pursuit: the
+ * range closes fastest that way, where the lead would only run her alongside his track).
+ */
+export function intercept(F, G0, { off = [0, 0, 0], vMin = 3, tMax = 120, slow = 1.6 } = {}) {
+  const s = F.ship, g = G0.ship.body;
+  const p = s.toWorld([0, 0, 0]), e = G0.ship.toWorld(off);
+  const v = Math.max(vMin, s.state.speed ?? 0);
+  const rx = e[0] - p[0], rz = e[2] - p[2];
+  const gx = g.vx ?? 0, gz = g.vz ?? 0;
+  // |r + vg t| = v t: (vg² - v²) t² + 2 (r·vg) t + r² = 0
+  const a = gx * gx + gz * gz - v * v, b = 2 * (rx * gx + rz * gz), c = rx * rx + rz * rz;
+  let t = null;
+  if (Math.abs(a) < 1e-6) t = b < 0 ? -c / b : null;
+  else {
+    const disc = b * b - 4 * a * c;
+    if (disc >= 0) {
+      const r1 = (-b - Math.sqrt(disc)) / (2 * a), r2 = (-b + Math.sqrt(disc)) / (2 * a);
+      t = [r1, r2].filter((x) => x > 0).sort((x, y) => x - y)[0] ?? null;
+    }
+  }
+  const t0 = Math.sqrt(c) / v;
+  if (t == null || t > slow * t0) return { at: [e[0], e[2]], t: t0, pursuit: true };
+  t = Math.min(tMax, t);
+  return { at: [e[0] + gx * t, e[2] + gz * t], t, pursuit: false };
+}
+
 /** Where to steer to ram him: where he will be when she gets there (rad, as heading). */
 export function ramCourse(F, G0) {
-  const s = F.ship, g = G0.ship.body;
-  const p = s.toWorld([0, 0, 0]), e = G0.ship.toWorld([0, 0, 0]);
-  const v = Math.max(1, s.state.speed ?? 2);
-  const t = Math.min(90, hyp(p, e) / v);
-  const x = e[0] + g.vx * t, z = e[2] + g.vz * t;
-  return Math.atan2(-(z - p[2]), x - p[0]);
+  const p = F.ship.toWorld([0, 0, 0]);
+  const { at } = intercept(F, G0, { vMin: 2.5, tMax: 90 });
+  return Math.atan2(-(at[1] - p[2]), at[0] - p[0]);
 }
 
 /**
@@ -952,7 +1015,12 @@ export function fleeFrom(sim, F, at) {
   const shore = shoreNear(F, level);
   const p = F.ship.toWorld([0, 0, 0]);
   const awayH = Math.atan2(-(p[2] - at[2]), p[0] - at[0]);
-  if (shore && Math.abs(wrap(shore.heading - awayH)) < 1.6) return shore.heading;
+  if (shore && Math.abs(wrap(shore.heading - awayH)) < 1.6) return steerClear(F, offShore(shore.heading, shore), level);
   const down = wrap(headToWind(sim.weather?.windDir ?? 0) + Math.PI);
-  return wrap(down + 0.6 * wrap(awayH - down));
+  let h = offShore(wrap(down + 0.6 * wrap(awayH - down)), shore);
+  // (a little across the wind's line from her: she runs dead before it on the side she is, not wearing
+  // round for it with the threat on her: a wear in a gale hangs, and running is what saves her)
+  const sideNow = Math.sign(wrap(F.ship.body.yaw - down)) || 1;
+  if (Math.sign(wrap(h - down)) !== sideNow && Math.abs(wrap(h - down)) < 1.1) h = wrap(down + sideNow * 0.15);
+  return steerClear(F, h, level);
 }

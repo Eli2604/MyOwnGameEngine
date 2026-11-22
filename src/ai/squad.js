@@ -107,7 +107,7 @@ import { addClimbLinks, canClimb, startAIClimb, stepAIClimb } from './climbAI.js
 import { rockFrame } from './climb.js';
 import { boardContacts } from './intel.js';
 import { ambushOn, startAmbush, stepAmbush } from './ambush.js';
-import { radioPeers, hasRadio, lostFromNet, VOICE_R } from './comms.js';
+import { radioPeers, hasRadio, lostFromNet, VOICE_R, periodMan, periodWords } from './comms.js';
 import { knows } from './skills.js';
 import { analyse, openGround, moveGroup, endGroup, stepGroups, clearTo, stepClearing, joinUp, doorOnPath, startBreach, breachStep } from './tactics.js';
 import { probe, moveFor, ability, geoFor, durFor, rootAt, rootEnd, costOf, surface, clear, MOVES as PK_MOVES, STEP, DROP_MIN } from './parkour.js';
@@ -422,6 +422,15 @@ export class SquadAI {
     peers.forEach((p, i) => p.radioQueue.push({ at: p.time + 2.8 + i * 2.6, text: p.unit + ', copy ' + U + ', ' + (kind === 'manDown' ? 'understood, out' : 'we have it, out'), kind: 'reply' }));
   }
   say(m, text, kind) {
+    // a team of a time before radio (their dress; the place's age, host.era): what they shout, in their words
+    if (periodMan(m, this.host.era?.() ?? null)) {
+      const line = periodWords(text, kind);
+      if (!line) return;
+      m.signal = { text: line.toUpperCase(), until: this.time + 3 };
+      this.host.shout?.(m, line);
+      this.status = 'Shout: ' + line;
+      return;
+    }
     if (this.time < this.silentUntil && kind !== 'manDown' && kind !== 'none') {
       this.deferred.push({ m, text, kind });
       if (m.squad === 'CMD' && !this.busy(m)) this.setAnim(m, 'signalMove');
