@@ -942,8 +942,10 @@ export const SCENARIOS = {
     view: { camera: [10.5, 2.6, 5.5], target: [14.7, 2.4, 12.6] },
     walkStart: { p: [12, null, 4], yaw: 0 },
     objects: [
-      ...[[12, 12], [16.5, 13], [8, 16], [20, 17], [13, 20], [6, 10], [24, 11], [17, 23], [9, 22], [22, 6]].map(([x, z], k) => ({ type: 'tree', params: { species: k % 4 === 3 ? 'oak' : 'pine', height: k % 4 === 3 ? 7 : 8 + (k % 3), crownRadius: k % 4 === 3 ? 2.6 : 1.6, seed: k + 2 }, x, z, y: 'auto' })),
+      // the grass first: placed 'auto' after the pines it found their crowns, and its layer hung 4 m
+      // up through them (from under the stand a ceiling of grassy slabs)
       { type: 'grass', params: { width: 28, depth: 24, height: 0.25, density: 0.5, moisture: 0.5, clearRadius: 0 }, x: 15, z: 13, y: 'auto' },
+      ...[[12, 12], [16.5, 13], [8, 16], [20, 17], [13, 20], [6, 10], [24, 11], [17, 23], [9, 22], [22, 6]].map(([x, z], k) => ({ type: 'tree', params: { species: k % 4 === 3 ? 'oak' : 'pine', height: k % 4 === 3 ? 7 : 8 + (k % 3), crownRadius: k % 4 === 3 ? 2.6 : 1.6, seed: k + 2 }, x, z, y: 'auto' })),
       { type: 'giantSpider', params: { span: 3.4, cocoons: 4, seed: 5 }, x: 14.3, z: 12.5, y: 'auto' },
       { type: 'monkeys', params: { species: 'macaque', count: 6, range: 12, seed: 2 }, x: 14, z: 17, y: 'auto' },
       { type: 'animal', params: { species: 'songbird', count: 7, range: 9, seed: 4 }, x: 12, z: 18 },

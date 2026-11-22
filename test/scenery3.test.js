@@ -174,3 +174,18 @@ test('a neighbouring place close by is drawn as the world surface (smooth), not 
   assert.ok(!it.full.voxels && it.full.surface?.ready, 'its surface meshed, no cubes');
   assert.ok(it.full.surface.batches.some((b) => b.mesh), 'drawn');
 });
+
+// the spider forest's grass on the ground, not hung through the pines' crowns
+import { createSimulation } from '../src/sim/createSimulation.js';
+import { cloneScene } from '../src/scenarios.js';
+import { MATERIALS } from '../src/sim/materials.js';
+
+test("the spider forest's grass lies on the ground (placed 'auto' after the pines it hung 4 m up in their crowns)", () => {
+  const w = createSimulation({ ...cloneScene(ALL.spiderForest), noFire: true }).world;
+  let high = 0;
+  for (let q = 0; q < w.solidCount; q++) {
+    const i = w.solids[q];
+    if (MATERIALS[w.mat[i]].name === 'grass' && w.coords(i)[1] * w.h > 1) high++;
+  }
+  assert.equal(high, 0, `grass voxels over a metre up: ${high}`);
+});
