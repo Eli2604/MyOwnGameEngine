@@ -98,17 +98,30 @@ function bodyParts(coat, tailK) {
       const L = Math.hypot(...d) || 1;
       const t0 = pts.slice(1, s + 1).reduce((q, p, i) => q + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1], p[2] - pts[i][2]), 0) / total;
       const dir = d.map((v) => v / L);
-      let side = Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
-      let ex = [dir[1] * side[2] - dir[2] * side[1], dir[2] * side[0] - dir[0] * side[2], dir[0] * side[1] - dir[1] * side[0]];
-      const el = Math.hypot(...ex);
-      ex = ex.map((v) => v / el);
-      const ey = [dir[1] * ex[2] - dir[2] * ex[1], dir[2] * ex[0] - dir[0] * ex[2], dir[0] * ex[1] - dir[1] * ex[0]];
+      const side = Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+      // (a Catmull-Rom curve through the bones' heads, its rings square to it: round through each joint
+      // instead of a crease where two straight stretches meet)
+      const p0 = pts[Math.max(0, s - 1)], p3 = pts[Math.min(pts.length - 1, s + 2)];
+      const cr = (f) => {
+        const f2 = f * f, f3 = f2 * f;
+        const w = [-0.5 * f3 + f2 - 0.5 * f, 1.5 * f3 - 2.5 * f2 + 1, -1.5 * f3 + 2 * f2 + 0.5 * f, 0.5 * f3 - 0.5 * f2];
+        const v = [-1.5 * f2 + 2 * f - 0.5, 4.5 * f2 - 5 * f, -4.5 * f2 + 4 * f + 0.5, 1.5 * f2 - f];
+        const c = [0, 1, 2].map((q) => w[0] * p0[q] + w[1] * a[q] + w[2] * b[q] + w[3] * p3[q]);
+        let T = [0, 1, 2].map((q) => v[0] * p0[q] + v[1] * a[q] + v[2] * b[q] + v[3] * p3[q]);
+        const tl = Math.hypot(...T) || 1;
+        T = T.map((q) => q / tl);
+        let ex = [T[1] * side[2] - T[2] * side[1], T[2] * side[0] - T[0] * side[2], T[0] * side[1] - T[1] * side[0]];
+        const el = Math.hypot(...ex) || 1;
+        ex = ex.map((q) => q / el);
+        const ey = [T[1] * ex[2] - T[2] * ex[1], T[2] * ex[0] - T[0] * ex[2], T[0] * ex[1] - T[1] * ex[0]];
+        return { c, ex, ey };
+      };
       const steps = s === pts.length - 2 ? nU : nU - 1;
       for (let i = 0; i <= steps; i++) {
-        if (s > 0 && i === 0) continue;
+        // (each stretch from its own joint: the ring at the joint itself drawn once, by the stretch it starts)
         const f = i / nU;
         const t = t0 + (f * L) / total;
-        const c = [a[0] + d[0] * f, a[1] + d[1] * f, a[2] + d[2] * f];
+        const { c, ex, ey } = cr(f);
         const r = radius(t);
         // skinned: this bone, blended with the last near its start and the next near its end
         // (not blended into the root: it is where the monkey stands, not a bone of its body; the rump hung on it
