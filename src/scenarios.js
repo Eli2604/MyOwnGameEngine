@@ -546,7 +546,7 @@ export const SCENARIOS = {
     world: { size: [24, 4, 14], h: 0.1, ground: 'soil' },
     weather: w({ ambient: 18, windSpeed: 1, time: 15.5, season: 'summer' }),
     timeScale: 1,
-    view: { camera: [8.5, 2.6, 13.2], target: [15, 0.8, 6] },
+    view: { camera: [8.5, 2.6, 13.2], target: [15, 0.8, 6], edge: 'grass' }, // (meadow round the range: render/edgeGround.js)
     walkStart: { p: [1.5, null, 8], yaw: Math.PI / 2 },
     objects: [
       { type: 'gunRest', params: { every: 0.7, weapon: 'rifle', spread: 0.002, aims: RICOCHET_AIMS }, x: 1.5, z: 7 },
@@ -606,7 +606,7 @@ export const SCENARIOS = {
     world: { size: [360, 12, 80], h: 1, ground: 'soil' },
     weather: w({ ambient: 18, windSpeed: 3, windDir: 0, time: 15, season: 'summer' }),
     timeScale: 1,
-    view: { camera: [10, 7, 22], target: [60, 2, 42] },
+    view: { camera: [10, 7, 22], target: [60, 2, 42], edge: 'grass' },
     walkStart: { p: [12, null, 30], yaw: Math.PI / 2 },
     objects: [
       // the ground: grassland over the soil, low rises along both edges, a churned dirt track down

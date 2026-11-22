@@ -580,7 +580,7 @@ export class View {
     // into the haze (render/edgeGround.js)
     const edge = !this.groundAround && !world.sea && !world.vacuum ? edgeGround(world) : null;
     if (edge) {
-      this.ground.material = edgeMaterial(edge.layer);
+      this.ground.material = edgeMaterial(this.edgeLayer ?? edge.layer);
       setEdgeFade(this.ground.material, diag);
       this.ground.position.y = edge.y - Math.min(0.02, world.h * 0.2);
       this.ground.scale.set(diag * 24, diag * 24, 1);

@@ -9,6 +9,7 @@ import { pbrOfMaterial, material } from './pbr.js';
  *
  * edgeGround(world) -> { y (m: the ground's surface along the box's edge), layer (render/pbr.js) }
  *   or null (no ground along its edge: a sea, a ship, a room, a box with nothing at its sides).
+ * (a scene's view.edge names another: grass round a range of beaten earth; render/view.js edgeLayer)
  * edgeMaterial(layer) -> the material library's material for it (cached), fading by distance to
  *   the fog's colour between uEdgeFade.x and .y metres (view-space depth; set per scene).
  */
