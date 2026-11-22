@@ -253,7 +253,12 @@ export class WorldSurface {
     if (!this.ready && this.chunks.every((c) => c.built)) this.ready = true;
   }
 
-  /** The ground's top in the columns of a chunk (the highest voxel of soil, sand, rock...). */
+  /**
+   * The ground's top in the columns of a chunk (the highest voxel of soil, sand, rock...); in a column
+   * with none (land laid as a shell of concrete over nothing: the port's quays, its terminal yard,
+   * models/portCoast.js), the top of its lowest solid run: what stands on it is over the ground, the
+   * slab itself is not (it was 99 m up, and the whole yard was drawn as a flat roof's gravel).
+   */
   groundOf(x0, z0, x1, z1) {
     const w = this.world;
     const { nx, ny, mat } = w;
@@ -267,6 +272,12 @@ export class WorldSurface {
             top = y;
             break;
           }
+        }
+        if (top < 0) {
+          let y = 0;
+          while (y < ny && !mat[x + nx * (y + ny * z)]) y++;
+          while (y < ny && mat[x + nx * (y + ny * z)]) y++;
+          if (y > 0 && y < ny + 1 && mat[x + nx * (y - 1 + ny * z)]) top = y - 1;
         }
         this.groundTop[c] = top;
       }
