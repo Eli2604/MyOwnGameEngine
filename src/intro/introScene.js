@@ -65,7 +65,7 @@ export function wreckPlace() {
     name: 'Wreck Point: an islet out at sea, a reef across its bay',
     label: 'Wreck Point',
     origin: WRECK.origin.slice(),
-    world: { size: WRECK.size.slice(), h: WRECK.h, ground: 'none' },
+    world: { size: WRECK.size.slice(), h: WRECK.h, ground: 'none', era: 1781 },
     view: { camera: [bx + 30, sea + 14, bz + 70], target: [WRECK.strike[0], sea + 4, WRECK.strike[1]] },
     walkStart: { p: WRECK.beach.slice(), yaw: Math.PI },
     walkKit: 'civilian',

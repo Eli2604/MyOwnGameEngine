@@ -694,7 +694,8 @@ function frigatePlace() {
     label: 'Frigate (at the docks)',
     group: ISLE_GROUP,
     origin: P.origin.slice(),
-    world: { size: P.size.slice(), h: P.h, ground: 'none' },
+    // (the 1780s: nobody here has a radio, ai/comms.js periodMan)
+    world: { size: P.size.slice(), h: P.h, ground: 'none', era: 1781 },
     // from the north-east, over the yard: the quay, her hull alongside it, the rig, the bay beyond
     view: { camera: [fx + 31, 21, fz - 37], target: [fx + 1, sea + 7, fz - 3], walk: true },
     proxy: { color: '#3a2c20', height: 40, fill: 0.12, sea },
