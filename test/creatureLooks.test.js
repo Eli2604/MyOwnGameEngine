@@ -111,3 +111,22 @@ test('pasture: the opening camera frames the herds (the horses, sheep, cattle, d
   assert.ok(seen >= 0.85 * all, `${seen} of ${all} in view`);
   assert.ok(near < 40, `the nearest herd ${near.toFixed(0)} m off`);
 });
+
+test('monkeys: no part of the body stretched off it in any pose (the rump was hung on the root and drawn out to the ground sitting)', async () => {
+  const THREE = await import('three');
+  const { MonkeyRenderer } = await import('../src/render/monkeys.js');
+  for (const anim of ['walk', 'run', 'climb', 'leap', 'hang', 'sit', 'eat', 'groom', 'groomed', 'call', 'alert', 'dead']) {
+    const R = new MonkeyRenderer({ add() {}, remove() {} });
+    R.update({ monkeys: [{ species: 'macaque', p: [0, 0, 0], yaw: 0, anim, phase: 0.3, speed: 1, look: [1, 0.5, 2] }] }, 1, 0.03, new THREE.Vector3(1, 1, 1));
+    R.mesh.updateMatrixWorld(true);
+    R.mesh.skeleton.update();
+    const g = R.mesh.geometry, idx = g.index.array;
+    const pos = (i) => R.mesh.applyBoneTransform(i, new THREE.Vector3().fromBufferAttribute(g.attributes.position, i));
+    let worst = 0;
+    for (let t = 0; t < g.userData.skinCount; t += 3) {
+      const a = pos(idx[t]), b = pos(idx[t + 1]), c = pos(idx[t + 2]);
+      worst = Math.max(worst, a.distanceTo(b), b.distanceTo(c), c.distanceTo(a));
+    }
+    assert.ok(worst < 0.1, `${anim}: a triangle ${worst.toFixed(2)} m across`);
+  }
+});
