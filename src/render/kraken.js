@@ -33,8 +33,8 @@ import { addUnderwater } from './waterSurface.js';
  */
 const TAU = Math.PI * 2;
 const LODS = [
-  { name: 'near', within: 160, armR: 80, armV: 14, bodyS: 72, bodyV: 48, cups: true },
-  { name: 'mid', within: 500, armR: 40, armV: 10, bodyS: 36, bodyV: 24, cups: false },
+  { name: 'near', within: 160, armR: 128, armV: 16, bodyS: 72, bodyV: 48, cups: true },
+  { name: 'mid', within: 500, armR: 72, armV: 12, bodyS: 40, bodyV: 28, cups: true },
   { name: 'far', within: Infinity, armR: 20, armV: 6, bodyS: 18, bodyV: 12, cups: false },
 ];
 const CUPS = 48; // a row
@@ -147,24 +147,30 @@ function eyeGeometry(seg = 20) {
 }
 
 /** The eight arms' mesh at a level of detail: its rings' places filled every frame (ArmMesh.fill). */
-function armGeometry(nR, nV, len, r0) {
+function armGeometry(nR, nV, len, r0, rad = null) {
   const nv = 8 * (nR + 1) * nV;
   const g = new THREE.BufferGeometry();
   const aS = new Float32Array(nv), aUp = new Float32Array(nv), aAng = new Float32Array(nv), skin = new Float32Array(nv * 3);
   const idx = [];
   let v = 0;
+  // (the skin's place along an arm: metres, closer together towards the tip as the arm thins, so its
+  // mottling and warts shrink with it instead of stretching into streaks; round it, by its radius there)
+  const radAt = (u) => (rad ? rad[Math.min(rad.length - 1, Math.round(u * (rad.length - 1)))] : r0);
+  const along = new Float32Array(nR + 1);
+  for (let j = 1; j <= nR; j++) along[j] = along[j - 1] + (len / nR) / Math.pow(Math.max(0.05, radAt((j - 0.5) / nR) / r0), 0.6);
   for (let arm = 0; arm < 8; arm++) {
     const base = v;
     for (let j = 0; j <= nR; j++) {
       const u = j / nR;
+      const rk = Math.pow(Math.max(0.05, radAt(u) / r0), 0.4);
       for (let k = 0; k < nV; k++, v++) {
         const th = (k / nV) * TAU; // 0: its back; π: the middle of the sucker side
         aS[v] = u;
         aUp[v] = Math.cos(th);
         aAng[v] = Math.atan2(Math.sin(th - Math.PI), Math.cos(th - Math.PI));
-        skin[v * 3] = u * len;
-        skin[v * 3 + 1] = Math.cos(th) * r0 * 1.4 + arm * 37.3;
-        skin[v * 3 + 2] = Math.sin(th) * r0 * 1.4;
+        skin[v * 3] = along[j];
+        skin[v * 3 + 1] = Math.cos(th) * r0 * 1.4 * rk + arm * 37.3;
+        skin[v * 3 + 2] = Math.sin(th) * r0 * 1.4 * rk;
       }
     }
     for (let j = 0; j < nR; j++)
@@ -186,15 +192,16 @@ function armGeometry(nR, nV, len, r0) {
 /** A sucker: a cup (a raised rim round a hollow), its colours in its vertices. */
 function cupGeometry() {
   const pts = [[0.001, 0.1], [0.4, 0.08], [0.72, 0.3], [0.95, 0.3], [1.08, 0.0]].map(([r, y]) => new THREE.Vector2(r, y));
-  const g = new THREE.LatheGeometry(pts, 10);
+  const g = new THREE.LatheGeometry(pts, 14);
   const p = g.getAttribute('position');
   const col = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     const r = Math.hypot(p.getX(i), p.getZ(i));
     const t = sm(0.3, 0.85, r);
-    col[i * 3] = 0.42 + 0.44 * t;
-    col[i * 3 + 1] = 0.2 + 0.52 * t;
-    col[i * 3 + 2] = 0.2 + 0.44 * t;
+    // (the hollow dark and red, the rim a muddy cream)
+    col[i * 3] = 0.14 + 0.3 * t;
+    col[i * 3 + 1] = 0.05 + 0.25 * t;
+    col[i * 3 + 2] = 0.045 + 0.19 * t;
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
@@ -233,7 +240,7 @@ function worldVarying(sh) {
 
 /** The skin: `arm` true for the arms (the suckers painted on the underside; aSkin in metres), false for the body (aSkin × its size). */
 export function skinMaterial(U, arm) {
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.46, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.14, specularIntensity: 0.7 });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0, clearcoat: 0.65, clearcoatRoughness: 0.22, specularIntensity: 0.5 });
   m.customProgramCacheKey = () => `kraken-skin-${arm ? 1 : 0}`;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -271,6 +278,7 @@ varying float vKUp;
 varying float vKAng;
 varying vec3 vKSkin;
 float kGlow = 0.0;
+float kWart = 0.0;
 ${NOISE}`,
       )
       .replace(
@@ -279,7 +287,8 @@ ${NOISE}`,
 {
   vec3 P = vKSkin;
   float n1 = kF(P * 0.21), n2 = kF(P * 0.8 + 7.0), n3 = kN(P * 3.3);
-  vec3 deep = vec3(0.105, 0.03, 0.03), red = vec3(0.24, 0.07, 0.045), dark = vec3(0.028, 0.014, 0.02), pale = vec3(0.62, 0.5, 0.45);
+  // (linear: a deep, saturated red-brown; brighter reds turn salmon-pink in the light)
+  vec3 deep = vec3(0.085, 0.02, 0.013), red = vec3(0.2, 0.036, 0.018), dark = vec3(0.022, 0.008, 0.007), pale = vec3(0.3, 0.19, 0.14);
   // the chromatophores: blotches swelling and shrinking, a wave of them running along it (quicker roused)
   float wave = sin(uKTime * (0.5 + 1.3 * uKMood) + n1 * 9.0 + vKS * 5.0);
   float blot = smoothstep(0.4, 0.72, n2 + 0.07 * wave * (0.5 + uKMood));
@@ -288,9 +297,16 @@ ${NOISE}`,
   // a finer grain over it
   back *= 0.8 + 0.4 * n3;
   float spot = smoothstep(0.74, 0.8, kN(P * 1.5 + 3.0));
-  back = mix(back, vec3(0.5, 0.33, 0.22), spot * 0.3);
-  float belly = smoothstep(0.1, -0.5, vKUp + 0.12 * (n3 - 0.5));
-  vec3 c = mix(back, pale * (0.82 + 0.3 * n3), belly);
+  back = mix(back, vec3(0.3, 0.16, 0.1), spot * 0.35);
+  // the underside paler (a muddy cream, flushed and mottled from the back's colour), only the
+  // flat sucker side of an arm: the rest of it the back's
+  float belly = ${arm ? "smoothstep(-0.3, -0.75, vKUp + 0.15 * (n3 - 0.5))" : "smoothstep(0.1, -0.5, vKUp + 0.12 * (n3 - 0.5))"};
+  vec3 under = mix(pale * (0.8 + 0.3 * n3), back * 1.6 + vec3(0.06, 0.03, 0.02), 0.3 * smoothstep(0.35, 0.75, n2));
+  vec3 c = mix(back, under, belly);
+  // the papillae: little raised warts, their tips paler, scattered over the back
+  float wart = smoothstep(0.78, 0.9, kN(P * ${arm ? "2.6" : "1.9"} + 5.0));
+  c = mix(c, c * 1.5 + vec3(0.05, 0.025, 0.015), wart * (1.0 - belly) * 0.6);
+  kWart = wart;
   // roused: the back flushed red
   c = mix(c, c * vec3(1.7, 0.8, 0.72) + vec3(0.035, 0.0, 0.0), uKMood * 0.3 * (1.0 - belly));
   ${
@@ -300,8 +316,8 @@ ${NOISE}`,
     float q = pow(vKS, 0.78) * ${CUPS.toFixed(1)};
     vec2 d2 = vec2(fract(q) - 0.5, (abs(vKAng) - ${CUP_ANG.toFixed(2)}) / 0.62);
     float d = length(d2);
-    c = mix(c, vec3(0.74, 0.64, 0.58), smoothstep(0.43, 0.37, d));
-    c = mix(c, vec3(0.3, 0.12, 0.12), smoothstep(0.24, 0.15, d));
+    c = mix(c, vec3(0.42, 0.3, 0.24), smoothstep(0.43, 0.37, d));
+    c = mix(c, vec3(0.16, 0.06, 0.05), smoothstep(0.24, 0.15, d));
   }`
       : ''
   }
@@ -313,17 +329,25 @@ ${NOISE}`,
 }`,
       )
       .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+// (the wet skin's roughness: glossier in the creases and on the papillae, duller where it is drying)
+roughnessFactor = clamp(roughnessFactor * (0.7 + 0.6 * kN(vKSkin * 0.9 + 2.0)) - 0.15 * kWart, 0.12, 0.9);`,
+      )
+      .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
 {
   // warts and wrinkles: the normal turned by the slope of the skin's noise
-  float h = kF(vKSkin * 1.25) * 0.7 + kN(vKSkin * 5.5) * 0.22;
+  float h = kF(vKSkin * 1.25) * 0.7 + kN(vKSkin * 5.5) * 0.22 + kWart * 0.5;
+  // (an arm's creases: rings of wrinkles across it as it curls)
+  ${arm ? 'h += 0.28 * smoothstep(0.55, 1.0, sin(vKSkin.x * 3.1 + 2.5 * kN(vKSkin * 0.7))) * (1.0 - abs(vKUp) * 0.4);' : ''}
   vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
   float dhx = dFdx(h), dhy = dFdy(h);
   vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
   float det = dot(dpx, r1);
   vec3 gr = (dhx * r1 + dhy * r2) * sign(det) / max(abs(det), 1e-7);
-  normal = normalize(normal - 0.3 * clamp(gr, -3.0, 3.0));
+  normal = normalize(normal - 0.45 * clamp(gr, -3.0, 3.0));
 }`,
       )
       .replace(
@@ -371,7 +395,7 @@ function eyeMaterial(U) {
 }
 
 function cupMaterial() {
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.4, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.15 });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.55, metalness: 0, clearcoat: 0.5, clearcoatRoughness: 0.3 });
   m.customProgramCacheKey = () => 'kraken-cup';
   m.onBeforeCompile = (sh) => {
     worldVarying(sh);
@@ -392,7 +416,7 @@ class KrakenMesh {
     const A0 = K.arms[0];
     this.skinB = skinMaterial(this.U, false);
     this.skinA = skinMaterial(this.U, true);
-    this.lods = LODS.map((L) => ({ ...L, body: bodyGeometry(L.bodyS, L.bodyV), arms: armGeometry(L.armR, L.armV, A0.len, A0.rad[0]) }));
+    this.lods = LODS.map((L) => ({ ...L, body: bodyGeometry(L.bodyS, L.bodyV), arms: armGeometry(L.armR, L.armV, A0.len, A0.rad[0], A0.rad) }));
     this.body = new THREE.Mesh(this.lods[0].body, this.skinB);
     this.eyes = new THREE.Mesh(eyeGeometry(), eyeMaterial(this.U));
     this.arms = new THREE.Mesh(this.lods[0].arms, this.skinA);
@@ -520,16 +544,40 @@ class KrakenMesh {
     let v = 0, ci = 0;
     for (const a of K.arms) {
       this.frames(a);
+      // the rings' frames first (centre, way on, sucker side, side, radius), then the bend at each:
+      // where the arm curls tighter than it is thick (round a mast) the inside of the curl is
+      // squeezed flat against the centre of the bend instead of folding through itself
+      const RF = (_rf.length >= (nR + 1) * 13 ? _rf : (_rf = new Float32Array((nR + 1) * 13)));
       for (let j = 0; j <= nR; j++) {
         const r = this.at(a, (j / nR) * (a.n - 1), c, T, D, B) * (j === nR ? 0.35 : 1);
+        const o = j * 13;
+        RF[o] = c[0]; RF[o + 1] = c[1]; RF[o + 2] = c[2];
+        RF[o + 3] = T[0]; RF[o + 4] = T[1]; RF[o + 5] = T[2];
+        RF[o + 6] = D[0]; RF[o + 7] = D[1]; RF[o + 8] = D[2];
+        RF[o + 9] = B[0]; RF[o + 10] = B[1]; RF[o + 11] = B[2];
+        RF[o + 12] = r;
+      }
+      for (let j = 0; j <= nR; j++) {
+        const o = j * 13;
+        const p0 = Math.max(0, j - 1) * 13, p1 = Math.min(nR, j + 1) * 13;
+        const ds = Math.hypot(RF[p1] - RF[p0], RF[p1 + 1] - RF[p0 + 1], RF[p1 + 2] - RF[p0 + 2]) || 1e-3;
+        // (the curvature: the change of the way on over the arc)
+        let kx = (RF[p1 + 3] - RF[p0 + 3]) / ds, ky = (RF[p1 + 4] - RF[p0 + 4]) / ds, kz = (RF[p1 + 5] - RF[p0 + 5]) / ds;
+        const kl = Math.hypot(kx, ky, kz);
+        const rho = kl > 1e-5 ? 1 / kl : 1e9;
+        if (kl > 1e-5) (kx /= kl), (ky /= kl), (kz /= kl);
+        const r = RF[o + 12];
         for (let k = 0; k < nV; k++, v += 3) {
           // (θ = 0 its back: −D; the sucker side flatter, the arm a little wider than deep)
           const co = cs[k][0], si = cs[k][1];
-          const rr = r * (co < 0 ? 1 - 0.2 * co * co : 1);
-          const nx = -co * D[0] + si * B[0], ny = -co * D[1] + si * B[1], nz = -co * D[2] + si * B[2];
-          P[v] = c[0] + nx * rr + si * B[0] * r * 0.08;
-          P[v + 1] = c[1] + ny * rr + si * B[1] * r * 0.08;
-          P[v + 2] = c[2] + nz * rr + si * B[2] * r * 0.08;
+          let rr = r * (co < 0 ? 1 - 0.2 * co * co : 1);
+          const nx = -co * RF[o + 6] + si * RF[o + 9], ny = -co * RF[o + 7] + si * RF[o + 10], nz = -co * RF[o + 8] + si * RF[o + 11];
+          const inward = nx * kx + ny * ky + nz * kz;
+          if (inward > 0.05 && rr * inward > 0.8 * rho) rr = (0.8 * rho) / inward;
+          const w = si * r * 0.08;
+          P[v] = RF[o] + nx * rr + RF[o + 9] * w;
+          P[v + 1] = RF[o + 1] + ny * rr + RF[o + 10] * w;
+          P[v + 2] = RF[o + 2] + nz * rr + RF[o + 11] * w;
           N[v] = nx;
           N[v + 1] = ny;
           N[v + 2] = nz;
@@ -539,7 +587,7 @@ class KrakenMesh {
       const ca = Math.cos(CUP_ANG), sa = Math.sin(CUP_ANG);
       for (let j = 0; j < CUPS; j++) {
         const r = this.at(a, this.cupU[j] * (a.n - 1), c, T, D, B);
-        const sz = Math.min(0.4 * r, 0.47 * this.cupGap[j]);
+        const sz = Math.min(0.46 * r, 0.5 * this.cupGap[j]);
         for (const sg of [-1, 1]) {
           // out of the skin there (n), along the arm (T), across (n × T)
           const nx = ca * D[0] + sg * sa * B[0], ny = ca * D[1] + sg * sa * B[1], nz = ca * D[2] + sg * sa * B[2];
@@ -590,9 +638,71 @@ class KrakenMesh {
 }
 
 const _c = [0, 0, 0], _T = [0, 0, 0], _D = [0, 0, 0], _B = [0, 0, 0];
+let _rf = new Float32Array(0);
 const _cs = {};
 
 // ------------------------------------------------------------------ its ink
+
+/** Each point's time out of the water (W[arm][k], s): 0 while under the level. */
+export function tickWet(K, W, level, dt) {
+  K.arms.forEach((a, i) => {
+    const w = W[i];
+    for (let k = 0; k < a.n; k++) w[k] = a.x[k * 3 + 1] > level + 0.1 ? w[k] + dt : 0;
+  });
+}
+
+/**
+ * The white water where it breaks the surface: each place an arm goes through it (between two
+ * points on either side of the level), as wide as the arm there and a little more, stronger the
+ * faster it moves and the more lately it came out; its mantle awash. → [[x, z, r, s]], the
+ * strongest 14.
+ */
+export function krakenFoam(K, W, level) {
+  const out = [];
+  K.arms.forEach((a, i) => {
+    const x = a.x, v = a.v;
+    for (let k = 1; k < a.n; k++) {
+      const y0 = x[(k - 1) * 3 + 1] - level, y1 = x[k * 3 + 1] - level;
+      if (y0 > 0 === y1 > 0) continue;
+      const t = y0 / (y0 - y1);
+      const j = (k - 1) * 3;
+      const px = x[j] + (x[j + 3] - x[j]) * t, pz = x[j + 2] + (x[j + 5] - x[j + 2]) * t;
+      const sp = v ? Math.hypot(v[k * 3], v[k * 3 + 1], v[k * 3 + 2]) : 0;
+      const fresh = Math.exp(-Math.max(W[i][k], W[i][k - 1]) / 4);
+      out.push([px, pz, 1.4 * a.rad[k] + 1.2 + 0.15 * Math.min(sp, 20), Math.min(0.95, 0.45 + 0.03 * Math.min(sp, 10) + 0.3 * fresh)]);
+    }
+  });
+  // its mantle awash (its top over the level, its middle under): white water all round it
+  const S = K.size;
+  if (K.p[1] + 0.2 * S > level && K.p[1] - 0.2 * S < level) out.push([K.p[0] + K.A[0] * S * 0.4, K.p[2] + K.A[2] * S * 0.4, 0.45 * S, 0.8]);
+  return out.sort((p, q) => q[3] - p[3]).slice(0, 14);
+}
+
+/**
+ * The water streaming off what of its arms is out of the sea: from every other point over the
+ * surface, a ribbon from the arm's underside down to the sea, as wide as the arm, its wetness by
+ * how long ago that point came out. Fills top (xyz) and dims (len, width, wet, seed) from n; → n.
+ */
+export function krakenStreams(K, W, level, top, dims, n, max) {
+  K.arms.forEach((a, i) => {
+    for (let k = 2; k < a.n && n < max; k += 2) {
+      const r = a.rad[k];
+      const under = a.x[k * 3 + 1] - 0.75 * r;
+      if (under < level + 0.4) continue;
+      const wet = Math.exp(-W[i][k] / 3.5);
+      if (wet < 0.06) continue;
+      top[n * 3] = a.x[k * 3];
+      top[n * 3 + 1] = under;
+      top[n * 3 + 2] = a.x[k * 3 + 2];
+      dims[n * 4] = Math.min(30, under - level + 0.3);
+      dims[n * 4 + 1] = 1.7 * r + 0.3;
+      dims[n * 4 + 2] = wet;
+      dims[n * 4 + 3] = ((i * 37 + k * 11) % 97) / 97;
+      n++;
+    }
+  });
+  return n;
+}
 
 const INK_BLOBS = 7;
 const _im = new THREE.Matrix4(), _ip = new THREE.Vector3(), _iq = new THREE.Quaternion(), _is = new THREE.Vector3(), _ic = new THREE.Color();
@@ -630,6 +740,73 @@ export function inkMesh(max = 6 * INK_BLOBS) {
   return m;
 }
 
+// ------------------------------------------------------------------ the sea off its arms
+
+const STREAMS = 160; // water streaming off its arms (instances)
+/**
+ * The sea running off its arms where they come up out of it: strings of water falling from an
+ * arm's underside to the surface, thick as it comes out and thinning to a few drips over a few
+ * seconds (each point's time out of the water). One instanced draw of camera-facing vertical
+ * ribbons; their streaks scroll down in the shader and break into drops near the sea.
+ */
+export function streamMesh(max = STREAMS) {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
+  g.setIndex([0, 1, 2, 0, 2, 3]);
+  const top = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  const dims = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4).setUsage(THREE.DynamicDrawUsage); // len, width, wet, seed
+  g.setAttribute('aTop', top);
+  g.setAttribute('aDims', dims);
+  g.instanceCount = 0;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uLight: { value: new THREE.Color(0.9, 0.93, 0.95) } },
+    vertexShader: /* glsl */ `
+      attribute vec3 aTop; attribute vec4 aDims;
+      varying vec2 vUv; varying float vWet; varying float vSeed; varying float vLen;
+      void main() {
+        vec3 V = cameraPosition - aTop;
+        vec3 side = normalize(vec3(-V.z, 0.0, V.x) + 1e-5);
+        vec3 wp = aTop + side * position.x * aDims.y - vec3(0.0, position.y * aDims.x, 0.0);
+        vUv = vec2(position.x + 0.5, position.y);
+        vWet = aDims.z; vSeed = aDims.w; vLen = aDims.x;
+        gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime; uniform vec3 uLight;
+      varying vec2 vUv; varying float vWet; varying float vSeed; varying float vLen;
+      float h1(float n) { return fract(sin(n) * 43758.5453); }
+      float n1(float x) { float i = floor(x), f = fract(x); return mix(h1(i), h1(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+      void main() {
+        // strings of water side by side across the ribbon, each its own speed; broken into drops lower down
+        float lanes = 5.0;
+        float lane = floor(vUv.x * lanes);
+        float lx = fract(vUv.x * lanes) - 0.5;
+        float on = step(1.0 - vWet * 0.95, h1(lane * 7.1 + vSeed * 13.0));
+        float y = vUv.y * vLen;
+        float sp = 9.0 + 5.0 * h1(lane + vSeed);
+        float drops = n1(y * 1.6 - uTime * sp + lane * 3.7 + vSeed * 9.0);
+        float broken = smoothstep(0.05, 0.6, vUv.y * min(1.0, vLen / 6.0));
+        float str = mix(1.0, smoothstep(0.55, 0.85, drops), broken);
+        float wdt = mix(0.42, 0.18, broken) * (0.6 + 0.6 * h1(lane * 3.3 + vSeed));
+        float a = on * str * smoothstep(wdt, wdt * 0.3, abs(lx)) * smoothstep(0.0, 0.06, vUv.y) * (1.0 - smoothstep(0.85, 1.0, vUv.y));
+        a *= (0.2 + 0.5 * vWet) * (1.0 - 0.5 * smoothstep(8.0, 30.0, vLen));
+        if (a < 0.01) discard;
+        // (lit: bright at its edges where the sky catches it, a little darker in its middle)
+        vec3 c = uLight * (0.75 + 0.35 * smoothstep(0.0, 0.5, abs(lx)));
+        gl_FragColor = vec4(c, a);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const m = new THREE.Mesh(g, mat);
+  m.name = 'kraken:streams';
+  m.frustumCulled = false;
+  m.renderOrder = 4;
+  m.visible = false;
+  return m;
+}
+
 export class KrakenRenderer {
   constructor(parent) {
     this.parent = parent;
@@ -641,6 +818,45 @@ export class KrakenRenderer {
     this.stats = { krakens: 0, lod: '', calls: 0, triangles: 0, ms: 0 };
     this.ink = inkMesh();
     this.group.add(this.ink);
+    this.streams = streamMesh();
+    this.group.add(this.streams);
+    this.wet = new Map(); // K → per arm, each point's time out of the water (s; 0 in it)
+    this.foam = [];
+  }
+
+  /**
+   * The sea where its arms break the surface (and its mantle): the time each point has been out of
+   * the water (tickWet); white water where an arm goes through the surface and round the mantle
+   * awash (krakenFoam: for the ocean's foam, render/waveSpray.js extraFoam); the water streaming
+   * off what is out (krakenStreams).
+   */
+  drawWater(world, time, dt) {
+    const level = world?.sea?.level;
+    const list = world?.krakens ?? [];
+    this.foam.length = 0;
+    const M = this.streams;
+    let n = 0;
+    if (level == null) {
+      M.visible = false;
+      return 0;
+    }
+    const top = M.geometry.getAttribute('aTop'), dims = M.geometry.getAttribute('aDims');
+    for (const K of list) {
+      let W = this.wet.get(K);
+      if (!W) this.wet.set(K, (W = K.arms.map((a) => new Float32Array(a.n))));
+      tickWet(K, W, level, dt);
+      for (const f of krakenFoam(K, W, level)) this.foam.push(f);
+      n = krakenStreams(K, W, level, top.array, dims.array, n, STREAMS);
+    }
+    for (const K of [...this.wet.keys()]) if (!list.includes(K)) this.wet.delete(K);
+    M.geometry.instanceCount = n;
+    M.visible = n > 0;
+    M.material.uniforms.uTime.value = time;
+    if (n) {
+      top.needsUpdate = true;
+      dims.needsUpdate = true;
+    }
+    return n;
   }
 
   /** Its ink clouds (w.inkClouds): a slick on the sea and blobs under it each, spreading and thinning. */
@@ -694,6 +910,7 @@ export class KrakenRenderer {
     }
     const list = world?.krakens ?? [];
     this.drawInk(world);
+    this.drawWater(world, time, dt);
     if (!list.length && !this.items.size) return;
     for (const [K, it] of this.items)
       if (!list.includes(K)) {
@@ -716,7 +933,11 @@ export class KrakenRenderer {
       st.triangles += it.stats.triangles;
       st.ms += it.stats.ms;
     }
-    void dt;
+  }
+
+  /** The white water round its arms and its mantle where they break the sea's surface: [[x, z, r, s]]. */
+  foamSpots() {
+    return this.foam;
   }
 
   /** The swells over them for the sea's surface (render/ocean.js setSwells): [{ x, z, r, h }]. */
@@ -726,6 +947,8 @@ export class KrakenRenderer {
 
   dispose() {
     this.clear();
+    this.streams.geometry.dispose();
+    this.streams.material.dispose();
     this.parent.remove(this.group);
   }
 }

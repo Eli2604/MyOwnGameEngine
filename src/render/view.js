@@ -1256,7 +1256,8 @@ export class View {
       // (the kraken; the swell over it on the sea; at night its points of light)
       this.kraken.update(this.world, this.time, dt, this.camera.position, { night: Math.max(0, Math.min(1, 1 - this.sun.intensity / 0.8)) });
       if (this.sea) this.ocean.setSwells(this.kraken.swells(this.world));
-    }
+      this.waveSpray.extraFoam = this.kraken.foamSpots();
+    } else this.waveSpray.extraFoam = null;
     if (this.world?.giantSpiders?.length || this.world?.monkeys?.length || this.giantSpiders.items.size) {
       // (the forest's creatures: the giant spider, its web and its cocoons; the monkeys)
       const eye = (this._forestEye ??= new THREE.Vector3()).set(...this.cameraLocal());
