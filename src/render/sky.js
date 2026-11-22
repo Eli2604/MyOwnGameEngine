@@ -59,6 +59,7 @@ uniform vec3 uSunDir;
 uniform vec3 uSunCol;
 uniform float uSunDisc;
 uniform float uFlash;
+uniform vec4 uUnder;
 varying vec3 vDir;
 ${SKY_CLOUDS_GLSL}
 void main() {
@@ -80,6 +81,9 @@ void main() {
   // the clouds it looks through (render/clouds.js)
   col = skyClouds(col, d, uSunCol, uHorizon);
   col = mix(col, vec3(0.87, 0.9, 0.95), uFlash);
+  // under the sea (render/submarine.js cameraWater): the water's colour all round, the fog's at the
+  // level of the eye, brighter up towards the surface and fading to the dark of the deep below
+  if (uUnder.a > 0.0) col = mix(col, uUnder.rgb * mix(0.22, 1.3, smoothstep(-0.75, 0.4, h)), uUnder.a);
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -125,6 +129,7 @@ export class SkyRenderer {
       uSunCol: { value: new THREE.Color(0xfff2dd) },
       uSunDisc: { value: 1 },
       uFlash: { value: 0 },
+      uUnder: { value: new THREE.Vector4(0, 0, 0, 0) }, // the water's colour, and 1 under the sea (setUnderwater)
       ...CLOUD_UNIFORMS,
     };
     const dome = new THREE.Mesh(
@@ -194,9 +199,19 @@ export class SkyRenderer {
     return horizon.copy(U.uHorizon.value);
   }
 
+  /** Under the sea (a THREE.Color: the water's) or not (null): the dome turns to the water, no moon or stars. */
+  setUnderwater(col) {
+    const U = this.uniforms.uUnder.value;
+    if (col) U.set(col.r, col.g, col.b, 1);
+    else U.w = 0;
+    this.stars.visible = !col;
+    if (this.moon) this.moon.userData.underHidden = !!col;
+  }
+
   /** Each frame: round the camera, just inside its far plane; the moon faces it, lit from the sun. */
   update(camera) {
     if (!this.group.visible) return;
+    if (this.moon?.userData.underHidden) this.moon.visible = false;
     const R = camera.far * 0.85;
     this.group.position.copy(camera.position);
     this.dome.scale.setScalar(R);
