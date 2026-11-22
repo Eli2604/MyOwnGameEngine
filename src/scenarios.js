@@ -58,6 +58,15 @@ export const SCENARIO_ALIASES = {
   // the great forest's river patrols from their camp at dawn, the sky's clock running (a minute a second): src/fantasyWorld.js
   riverPatrol: { scenario: 'fantasy', zone: 'greatForest', weather: 'RIVER_DAWN', view: { camera: [61, 10, 61], target: [75, 4, 44] }, walkStart: { p: [64, null, 33], yaw: -2.29 } }, // (facing the camp's fire, 16 m off: yaw 2.4 faced away from it)
   metalBars: { scenario: 'fantasy', zone: 'smithy' },
+  // camera spots of the Fantasy world's places (their frames; not walking): the castle's cherry avenue
+  // up the spur, the drawbridge under the blossom, the courtyard (the pond, the ancient oak, the
+  // fountain wall); the harbour tavern, The Anchor, from the landing stage and inside
+  castleAvenue: { scenario: 'fantasy', zone: 'castle', view: { camera: [16, 10.2, -1.5], target: [16, 11.2, 16], walk: false } },
+  castleBridge: { scenario: 'fantasy', zone: 'castle', view: { camera: [16, 11.6, 9.4], target: [16, 11.4, 18], walk: false } },
+  castleCourt: { scenario: 'fantasy', zone: 'castle', view: { camera: [17, 13.2, 40.5], target: [13.5, 11.6, 29], walk: false } },
+  castleFountain: { scenario: 'fantasy', zone: 'castle', view: { camera: [19, 12, 37], target: [15.4, 10.8, 32.4], walk: false } },
+  tavern: { scenario: 'fantasy', zone: 'village', view: { camera: [16, 4.4, 23.5], target: [12.3, 4.4, 17.2], walk: false } },
+  tavernInside: { scenario: 'fantasy', zone: 'village', view: { camera: [13.0, 4.8, 18.2], target: [11.3, 3.9, 15.0], walk: false } },
   campIsland: { scenario: 'carrier', zone: 'camp' },
   // the base at night: its flood lights on, the gate camera watching the road (sim/alarms.js)
   campNight: { scenario: 'carrier', zone: 'camp', weather: 'CAMP_NIGHT' },
@@ -1122,7 +1131,8 @@ SCENARIOS.feast = {
   weather: w({ ambient: 12, windSpeed: 0.5, time: 20.5, season: 'autumn', day: 290, sunshine: 0 }),
   exposure: 'indoor',
   timeScale: 1,
-  view: { camera: [4.5, 3.2, 6.6], target: [13, 1.6, 6.6] },
+  // (from the corner by the fireplace, high: the hall down its length to the dais; the jester on the floor in it, not filling the view)
+  view: { camera: [3.0, 4.2, 10.8], target: [11.5, 1.5, 5.4] },
   walkStart: { p: [6, null, 6.6], yaw: -Math.PI / 2 },
   objects: [
     { type: 'greatHall', params: { standalone: true }, x: 11, z: 14.6, y: 1.0 },
@@ -1131,7 +1141,7 @@ SCENARIOS.feast = {
 };
 /** Camera spots for the feast (?scenario=feast&cam=…&look=…, its frame). */
 export const FEAST_SHOTS = {
-  hall: { cam: [4.5, 3.2, 6.6], look: [13, 1.6, 6.6] },
+  hall: { cam: [3.0, 4.2, 10.8], look: [11.5, 1.5, 5.4] },
   jester: { cam: [9.6, 1.9, 8.9], look: [6.9, 1.6, 6.6] },
   king: { cam: [9.4, 2.0, 6.6], look: [13.4, 1.8, 6.6] },
   fireplace: { cam: [7.5, 2.2, 8.4], look: [2.4, 1.2, 6.6] },

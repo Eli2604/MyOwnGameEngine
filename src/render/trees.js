@@ -374,8 +374,8 @@ function leafTexture(species) {
       // sprays of needles: a twig, needles in pairs along it every way, longer towards its base,
       // the twig's tip a paler new shoot; sprays behind darker
       const S = w / 256;
-      for (let t = 0; t < 11; t++) {
-        const depth = t / 10; // (0 behind .. 1 in front)
+      for (let t = 0; t < 8; t++) {
+        const depth = t / 7; // (0 behind .. 1 in front; fewer sprays than the card holds: gaps between them)
         const cx = w * (0.15 + 0.7 * r());
         const cy = h * (0.15 + 0.7 * r());
         const a = r() * Math.PI * 2;
@@ -814,6 +814,15 @@ export class TreeRenderer {
           const ys = 0.7 + 0.65 * hash(i, k, 7);
           sc = this.s.set(0.8 + 0.4 * hash(i, k, 8), ys, 1);
           pos.y -= (ys - 0.7) * cardGeo.parameters.height * 0.5;
+        } else if (t.species === 'pine') {
+          // (a conifer's sprays hang off its branches, near upright and turned every way: from under
+          // the crown seen nearly edge on, the branches and the light between them showing, where cards
+          // tilted towards the flat closed each whorl's layer of voxels into a slab; each a size of its
+          // own, out of the whorl's plane by up to a voxel)
+          e.set((r1 - 0.5) * 0.7, r2 * Math.PI * 2, (hash(i, k, 3) - 0.5) * 0.9, 'YXZ');
+          const ps = 0.75 + 0.5 * hash(i, k, 8);
+          sc = this.s.set(ps, ps, ps);
+          pos.y += (hash(i, k, 9) - 0.5) * h * 1.2;
         } else e.set((r1 - 0.5) * 1.6, r2 * Math.PI * 2, (hash(i, k, 3) - 0.5) * 1.2, 'YXZ');
         this.m.compose(pos, this.q.setFromEuler(e), sc);
         leafMesh.setMatrixAt(n++, this.m);
