@@ -128,6 +128,12 @@ if(uGOn.x>.5&&aG.x<2.5){int gid=int(aId+.5);if(gid==0||gid==17||gid==18||gid==1|
  if(aG.x<.5)gd+=uBuild.x*.009+uBuild.y*.045*exp(-sq(position.y-1.07)/.011-position.x*position.x/.03)*smoothstep(0.,.09,position.z);
  else if(aG.x<1.5)gd+=uBuild.x*.004;
  else gd+=uBuild.x*.006*(1.-smoothstep(.6,1.1,aG.y));
+ if(aG.x>1.5&&aG.y>-.05&&aG.y<1.9){float sx=position.x<0.?-1.:1.;
+  vec3 A=vec3(sx*.1,.95,0.),K=vec3(sx*.115,.52,.045),N=vec3(sx*.125,.12,.005);
+  vec3 a=aG.y<1.?A:K,b=aG.y<1.?K:N;vec3 ab=b-a;float u=clamp(dot(position-a,ab)/dot(ab,ab),0.,1.);vec3 c=a+ab*u;
+  vec3 r=transformed-c;float dr=length(r.xz);float tt=aG.y<1.?u:1.+u;
+  float lim=(tt<1.?mix(.088,.062,tt):mix(.06,.042,tt-1.))*1.12;
+  if(dr>lim)transformed.xz=c.xz+r.xz/dr*(lim+(dr-lim)*.2);}
  transformed+=normal*gd;}}
 if(aG.x>2.5&&aG.x<3.5){vec3 q=position-HO;vec3 h=vec3(dot(q,HX),dot(q,HY),dot(q,HZ));vec3 d=vec3(0.);
  d.x+=h.x*uFace.z*.08*smoothstep(-.02,-.075,h.y);
@@ -149,7 +155,7 @@ float e2(vec2 d){return exp(-dot(d,d));}
 float sq(float x){return x*x;}
 void skinSurf(vec3 p,bool face){
  vec3 t=lin(uSkin.a>0.?uSkin.rgb:vec3(.80,.58,.45));
- sc=t*(.94+.1*fbm(p*45.));
+ sc=t*(.94+.1*vn(p*45.));
  sc=mix(sc,t*vec3(1.06,.88,.84),.3*smoothstep(.45,.75,fbm(p*120.)));
  sc*=.95+.06*vn(p*700.);
  sr=.5+.12*vn(p*90.);sm=0.;
@@ -211,12 +217,12 @@ void eyeSurf(){
 void cloth(vec3 c,int k,vec3 p){
  sm=0.;sEm=vec3(0.);float aa=clamp(1.-length(fwidth(p))*900.,0.,1.);
  if(k==0){float wv=abs(fract(p.x*650.+p.z*650.)-.5)+abs(fract(p.y*650.)-.5);c*=.93+.08*vn(p*900.)+.05*(vn(vec3(p.y*120.,p.x*3.,p.z*3.))-.5);sr=.8;sh+=(.00012*wv+.00008*vn(vec3(p.x*40.,p.y*600.,p.z*40.)))*aa;sSheen=c*.45+.02;}
- else if(k==1){float tw=fract((p.x+p.z)*700.+p.y*700.);c*=.88+.14*fbm(p*30.)+.04*vn(p*520.);sr=.86;sh+=(.00007*tw+.00011*vn(p*800.))*aa;sSheen=c*.75+.02;}
+ else if(k==1){float tw=fract((p.x+p.z)*700.+p.y*700.);c*=.88+.14*vn(p*30.)+.04*vn(p*520.);sr=.86;sh+=(.00007*tw+.00011*vn(p*800.))*aa;sSheen=c*.75+.02;}
  else if(k==2){vec2 q=vec2((abs(p.x)+p.z*.3)*44.,p.y*34.);float m=sin(q.x*3.1416)*sin(q.y*3.1416)+.6*sin((q.x+q.y*.5)*6.283)*cos(q.y*3.1416);float pat=smoothstep(.3,.65,m);
   c=mix(c*.86,c*1.28+uGTrim.rgb*.08,pat);sr=mix(.55,.3,pat);sh+=.00028*pat+.00005*vn(p*1600.);sSheen=c*.9+.03;}
- else if(k==3){c*=.82+.25*fbm(p*55.);sr=.32+.22*fbm(p*80.);sh+=.00008*vn(p*900.);sSheen=vec3(0.);}
+ else if(k==3){c*=.82+.25*vn(p*55.);sr=.32+.22*vn(p*80.);sh+=.00008*vn(p*900.);sSheen=vec3(0.);}
  else if(k==4){float rib=abs(sin((p.x*.7+p.z)*1700.));c*=.9+.1*vn(p*600.)+.04*rib;sr=.88;sh+=.00008*rib*aa;sSheen=c*.55+.02;}
- else{c*=.84+.2*fbm(p*22.)+.05*vn(p*400.);sr=.94;sh+=.00018*vn(p*620.)+.0001*abs(sin(p.y*900.+p.x*300.));sSheen=c*.5+.02;}
+ else{c*=.84+.2*vn(p*22.)+.05*vn(p*400.);sr=.94;sh+=.00018*vn(p*620.)+.0001*abs(sin(p.y*900.+p.x*300.));sSheen=c*.5+.02;}
  sc=c;
 }
 void metal(vec3 c){sc=c;sm=.85;sr=.32;sSheen=vec3(0.);sEm=vec3(0.);}
@@ -229,6 +235,7 @@ void garment(int id,vec3 p){
   if(coat&&!inOpen)part=2;
   else if(uGWaist.a>0.&&p.y<1.43&&!(front&&ax<max(0.,(p.y-1.24)*.62))&&!(uGWaist.a>1.5&&uGWaist.a<2.5&&front&&ax<.05))part=1;
   if(part==2&&uGFace.a>0.&&front&&ax<open+.05&&p.y>1.1)part=9;
+  if(uGLegs.a>0.&&p.y<.985&&part==0)part=3; // (below the waist: the breeches, the shirt tucked in)
   if(uGSash.a>0.&&p.y>.95&&p.y<1.08&&part!=2)part=7;
   if(uGShirt.a>0.&&front&&ax<.06&&p.y>1.385)part=8;
   fold=.0006*sin(p.y*85.+vn(p*14.)*5.)*smoothstep(1.17,.98,p.y);
