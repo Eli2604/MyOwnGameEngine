@@ -307,7 +307,8 @@ ${NOISE}`,
   // flat sucker side of an arm: the rest of it the back's
   float belly = ${arm ? "smoothstep(-0.3, -0.75, vKUp + 0.15 * (n3 - 0.5))" : "smoothstep(0.1, -0.5, vKUp + 0.12 * (n3 - 0.5))"};
   vec3 under = mix(pale * (0.8 + 0.3 * n3), back * 1.6 + vec3(0.06, 0.03, 0.02), 0.3 * smoothstep(0.35, 0.75, n2));
-  vec3 c = mix(back, under, belly);
+  // (the mantle only a little paler under: seen end on, a cream underside made it a two-tone ball)
+  vec3 c = mix(back, under, belly * ${arm ? '1.0' : '0.45'});
   // the papillae: little raised warts, their tips paler, scattered over the back
   float wart = smoothstep(0.78, 0.9, kN(P * ${arm ? "2.6" : "1.9"} + 5.0));
   c = mix(c, c * 1.5 + vec3(0.05, 0.025, 0.015), wart * (1.0 - belly) * 0.6);
