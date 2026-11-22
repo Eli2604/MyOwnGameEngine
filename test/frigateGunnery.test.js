@@ -58,6 +58,25 @@ test('a fire nobody fights grows into her rigging and, at her magazine, blows he
   assert.ok(sim.world.events.some((q) => q.type === 'explosion'));
 });
 
+test('in a gale with every hand at work, a wad fire does not blow her up in seconds: men are called off to it', () => {
+  const { s, F, sim } = alone();
+  // (a full gale over her deck; every man of hers in a task)
+  s.trueWind = () => [0, 0, -23];
+  const busy = { kind: 'trim', done: false, men: [] };
+  for (const m of F.crew.men) m.task = busy;
+  startFire(sim, F, [-3, DECK_Y.upper + 0.2, 3], 'test');
+  let biggest = 0, called = 0;
+  for (let k = 0; k < 300 && F.fires.length; k++) {
+    sim.world.time += 0.1;
+    stepShipFire(sim, F, 0.1);
+    biggest = Math.max(biggest, F.fires[0]?.size ?? 0);
+    called = Math.max(called, F.crew.men.filter((m) => m.fire).length);
+  }
+  assert.ok(!F.exploded, 'not blown up within 30 s');
+  assert.ok(biggest < SHIPFIRE.magazine, `still a deck fire (${biggest.toFixed(2)} m)`);
+  assert.ok(called > 0, 'a party called off their work to fight it');
+});
+
 test('at her berth the wad’s fire is the fire simulation’s: her voxels catch', () => {
   const { s, F, sim } = alone();
   F.mode = 'berth';

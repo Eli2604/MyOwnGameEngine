@@ -5,7 +5,7 @@ import { linePointsNow, sagLine } from '../ship/rigging.js';
 import { runOf } from '../ship/guns.js';
 import { cablePoints } from '../ship/anchors.js';
 import { worldToShip } from '../ship/hullDynamics.js';
-import { setHoles, setTorn, setLaunchAway, launchModel } from './frigateDamage.js';
+import { setHoles, setTorn, setLaunchAway, launchModel, tearMaterial, grapnelLines } from './frigateDamage.js';
 
 /**
  * The frigate's drawing (render/frigate.js FrigateDrawing) following her simulation
@@ -71,6 +71,8 @@ export function driveFrigate(d, dt) {
   }
   // her damage at sea (render/frigateDamage.js): the shot holes and stove-in planking, the torn sails, the launch off her booms
   if (F.damage?.marks?.length || d.holes?.n > 0) setHoles(d, F.damage?.marks ?? []);
+  // the grapnels' lines she threw across to him
+  if (w?.shipLinks?.length || d.ropes?.n) grapnelLines(d, F, w, S.t);
   for (const s of Object.values(ship.sails)) {
     const g = d.sails?.[s.id];
     if (g && ((s.torn ?? 0) > 0.02 || s.shotAway || g.tornKey)) setTorn(d, s.id, s.torn ?? 0, !!s.shotAway);
@@ -101,6 +103,8 @@ export function driveFrigate(d, dt) {
     const m = d.sailMesh.material.clone();
     m.emissive?.setRGB(0.3, 0.28, 0.24);
     d.sailMesh.material = m;
+    // (its shot holes and tears in the clone's shader too: render/frigateDamage.js)
+    tearMaterial(d, m);
   }
   // (as bright as the light falling on her: the scene's sun and sky (render/view.js) looked at
   // twice a second, so at night the canvas is as dark as the night, not lit from within)

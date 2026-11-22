@@ -2,7 +2,7 @@ import { friends, nationOf, NATIONS } from './nations.js';
 import { damageOf, rigStruck, stepDamage, DAMAGE } from './shipDamage.js';
 import { flightRange } from './guns.js';
 import { Pilot, headToWind } from './frigatePilot.js';
-import { chooseWhenBeaten, fleeCourse, abandonShip, stepAbandon, wantsToRam, ramCourse, lash, board, linksOf, ableMen, TACTICS, flee, fleeFrom, whereIs, wreckOn } from './tactics.js';
+import { chooseWhenBeaten, fleeCourse, abandonShip, stepAbandon, wantsToRam, ramCourse, intercept, lash, board, linksOf, ableMen, TACTICS, flee, fleeFrom, whereIs, wreckOn } from './tactics.js';
 import { piratical } from './nations.js';
 import { getUnderWay } from './frigateWorld.js';
 
@@ -67,6 +67,8 @@ export const BATTLE = {
   rollWait: 4, // s at most
   spring: 2.5e6, // N·m: her spring's turning moment at most (a hawser hove in at the capstan, from her quarter to the cable)
   springAfter: 12, // s with nothing bearing before a ship at her berth lets go and rides to a spring
+  boardNear: 140, // m: boarding, nearer than this she ranges up alongside; farther, the intercept
+  fighting: ['foreTopsail', 'mainTopsail', 'mizzenTopsail', 'jib', 'foreTopmastStaysail', 'spanker'], // fighting sail
 };
 
 /** What she aims at: 'hull' or 'rig' (a dismasting shot). */
@@ -462,7 +464,9 @@ function captain(sim, F, dt) {
     }
     return;
   }
-  if (d < TACTICS.grapnel && !G.lashedTo && B.state === 'board') {
+  // (the lines just cut: a minute before she can throw them again, src/ship/tactics.js cut)
+  const cleared = (F.clearOf?.G === G && F.clearOf.until > (sim.world.time ?? 0)) || (G.clearOf?.G === F && G.clearOf.until > (sim.world.time ?? 0));
+  if (d < TACTICS.grapnel && !G.lashedTo && B.state === 'board' && !cleared) {
     lash(sim, F, G);
     return;
   }
@@ -501,6 +505,20 @@ function captain(sim, F, dt) {
   } else B.sideT = 0;
   // the course
   const P = B.pilot;
+  // her canvas: engaged, "fighting sail" (the courses clewed up out of the guns' fire and smoke, the
+  // topgallants and staysails in: topsails, jib and spanker, handy to manoeuvre); to close him, chase
+  // him, board or ram him, every sail she has (BATTLE.fighting)
+  if (P && B.state !== 'flight') {
+    const crowd = B.forced === 'board' || B.forced === 'ram' || ['board', 'ram', 'chase', 'closing'].includes(B.state);
+    const plan = crowd ? 'all' : B.state === 'engaged' ? 'fighting' : B.sails;
+    if (plan && plan !== B.sails) {
+      if (plan === 'all') P.hands.set(Object.keys(s.sails));
+      else P.hands.furl(Object.keys(s.sails).filter((id) => !BATTLE.fighting.includes(id)));
+      if (plan === 'all') say(sim, F, B.state === 'ram' || B.forced === 'ram' ? 'all sail: she bears down on him' : B.state === 'board' ? 'all sail: she runs down on him to board' : 'all sail: after him');
+      else if (plan === 'fighting') say(sim, F, 'down to fighting sail');
+      B.sails = plan;
+    }
+  }
   if (P && ['sail', 'home', 'roundUp'].includes(P.phase)) {
     const wind = headToWind(sim.weather?.windDir ?? 0); // her heading head to wind
     const up = [Math.cos(wind), -Math.sin(wind)]; // (the way up wind, x and z)
@@ -520,14 +538,20 @@ function captain(sim, F, dt) {
         B.ramCheck = 60;
       } else P.steerFor(ramCourse(F, G));
     } else if (B.state === 'board' || (d < 400 && ableMen(F).length > 1.3 * ableMen(G).length && damageOf(G).hull < 0.7) || (piratical(F) && d < 900 && ableMen(F).length > 0.9 * ableMen(G).length)) {
-      // to board him: alongside (his beam, 12 m off), on his heading
+      // to board him: far off, for where she meets his beam on his track (an intercept: not a stern
+      // chase after where he is); close, alongside (his beam, 13 m off), a little ahead on his heading
       if (B.state !== 'board') say(sim, F, 'she closes to board him');
       B.state = 'board';
       const gy = G.ship.body.yaw;
       const q = G.ship.toShip(p);
       const sd = q[2] >= 0 ? 1 : -1;
-      const at = G.ship.toWorld([6, 0, sd * 13]);
-      P.goTo([[at[0] + Math.cos(gy) * 40, at[2] - Math.sin(gy) * 40]]);
+      if (d > BATTLE.boardNear) {
+        const { at } = intercept(F, G, { off: [0, 0, sd * 13] });
+        P.steerFor(Math.atan2(-(at[1] - p[2]), at[0] - p[0]));
+      } else {
+        const at = G.ship.toWorld([6, 0, sd * 13]);
+        P.goTo([[at[0] + Math.cos(gy) * 40, at[2] - Math.sin(gy) * 40]]);
+      }
     } else if (G.battle?.state === 'flight' && d > BATTLE.range * 0.8) {
       // the chase: for a point a little ahead of him (to come up on his quarter and range alongside)
       B.state = 'chase';
@@ -545,8 +569,11 @@ function captain(sim, F, dt) {
       let h = ms === 'port' ? Math.atan2(dx, dz) : Math.atan2(-dx, -dz);
       // range: towards him when far, away when too close (her heading's + turns her bow to starboard)
       const sgn = ms === 'port' ? 1 : -1;
+      // (him running down on her to board or ram: she holds him square on her beam to rake him as he
+      // comes, not turning away: she could not outrun him on the course he forces, only show him her stern)
+      const coming = G.battle?.state === 'board' || G.battle?.state === 'ram';
       if (d > BATTLE.range * 1.3) h -= sgn * 0.35;
-      else if (d < BATTLE.range * 0.5) h += sgn * 0.35;
+      else if (d < BATTLE.range * 0.5 && !coming) h += sgn * 0.35;
       P.steerFor(wrap(h));
     }
   } else if (B.state === 'closing' && d < BATTLE.close) B.state = 'engaged';

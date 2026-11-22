@@ -6,6 +6,8 @@
  *   0 secure the guns   - the scene's routine on or off
  *   = the sailing master's turn round the bay (src/ship/frigateWorld.js sailDemo: his orders
  *     through the crew, src/ship/frigatePilot.js crewHands); again: home now (warped to her berth)
+ *   the captain's (src/ship/battle.js captainOrder, at her enemy: F.captain.enemy()):
+ *   B board him   R ram him   F flee from him   X abandon ship
  * Under them: what the crew is about (their tasks, the guns' drill) and the last orders.
  */
 export const ORDERS = [
@@ -21,7 +23,24 @@ export const ORDERS = [
   ['Digit0', '0', 'Secure the guns', (c) => c.order('secure')],
   ['Minus', '-', 'The routine (anchor, salute, sail) on / off', (c, F) => toggleDemo(c, F)],
   ['Equal', '=', 'Sailing master: a turn round the bay / home', (c, F) => sailingMaster(c, F)],
+  ['KeyB', 'B', 'Captain: board the enemy', (c, F) => captainSays(c, F, 'board')],
+  ['KeyR', 'R', 'Captain: ram the enemy', (c, F) => captainSays(c, F, 'ram')],
+  ['KeyF', 'F', 'Captain: flee from the enemy', (c, F) => captainSays(c, F, 'flee')],
+  ['KeyX', 'X', 'Captain: abandon ship', (c, F) => captainSays(c, F, 'abandon')],
 ];
+
+/** The captain's order (board, ram, flee: at her enemy; abandon): what he says in the crew's log. */
+export function captainSays(crew, F, kind) {
+  if (!F?.captain) return null;
+  const G = F.captain.enemy?.() ?? null;
+  if (kind !== 'abandon' && !G) {
+    crew.say('the captain: no enemy in sight');
+    return null;
+  }
+  const r = F.captain.order(kind, kind === 'abandon' ? null : G);
+  crew.say({ board: 'the captain: run down on him and board', ram: 'the captain: bear down and ram him', flee: 'the captain: crack on, away from him', abandon: 'the captain: abandon ship' }[kind]);
+  return r;
+}
 
 /** The sailing master's turn round the bay (under way, his orders through the crew); given again while she is out: home to her berth. */
 export function sailingMaster(crew, F) {

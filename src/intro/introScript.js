@@ -51,6 +51,15 @@ function allAboard(I, anim = 'idle') {
 }
 
 /** Our ship at sea in the night's place: where the night finds her, westward under plain sail (unless she is there already). */
+/** The open sea of the pirates' and the kraken's beats (place frame): deep water all round, downwind and to the west. */
+const PIRATES_AT = [-150, -150];
+/** A point of our ship's frame on the side the pirate is on (z mirrored to it), in the world: her engaged side's guns. */
+function onPirateSide(I, q) {
+  const F = I.ours(), P = I.pirates();
+  const sd = P && F.ship.toShip(P.ship.toWorld([0, 0, 0]))[2] < 0 ? -1 : 1;
+  return F.ship.toWorld([q[0], q[1], q[2] * sd]);
+}
+
 function atSea(I, { at = WRECK.night.at, course = WRECK.night.course, speed = 4.5, force = false } = {}) {
   const F = I.ours();
   if (force || !F.voyage || F.mode !== 'underWay' || Math.hypot(F.ship.body.X - at[0], F.ship.body.Z - at[1]) > 3000) {
@@ -269,7 +278,9 @@ export const INTRO_SCRIPT = {
       dur: 64,
       weather: STORM,
       enter(I) {
-        const F = atSea(I);
+        // (behind the cut, out in open water: clear of the islet off the night's track, where the kraken's
+        // chase would put her on its rocks: src/ship/frigateWorld.js landBed, the Fantasy world's land)
+        const F = atSea(I, { at: PIRATES_AT, force: true });
         allAboard(I);
         I.mark('stormPeak');
         // the pirate: up wind of her (to the south), bearing down, under all the sail she can carry
@@ -310,14 +321,17 @@ export const INTRO_SCRIPT = {
         } },
         { at: 44, do: (I) => lightning(I, 'ours', [-250, -260]) },
       ],
-      until: (I) => I.since('grapnels') > 6,
+      until: (I) => I.since('grapnels') > 8,
       shots: [
         { at: 0, name: 'a sail to windward', cam: 'ship', on: 'ours', pos: [-21, 9.0, -1.5], look: 'pirates', lookLag: 0.4, lens: { focal: 85 } },
         { at: 12, name: 'the black flag', cam: 'ship', on: 'pirates', pos: [-30, 13, 14], look: [-22, 22, 0], lens: { focal: 40 } },
         { at: 18, name: 'broadside', cam: 'static', fix: true, pos: (I) => I.ours().ship.toWorld([-10, 3.2, -95]), look: 'ours', lookLag: 0.5, lens: { focal: 30 } },
-        { at: 28, name: 'her guns', cam: 'ship', on: 'ours', pos: [3, 5.5, 1.5], look: 'pirates', lookLag: 0.3, lens: { focal: 28, shake: 0.2 } },
-        { at: 38, name: 'she closes', cam: 'follow', subject: 'ours', radius: 110, height: 40, side: -35, lag: 1.2, lens: { focal: 30 } },
-        { at: 49, name: 'grapnels', cam: 'ship', on: 'ours', pos: [9, 8.2, 3.5], look: 'pirates', lookLag: 0.3, lens: { focal: 28, shake: 0.18 } },
+        // (outboard off her quarter on the engaged side, low, looking forward along it: the guns run out
+        // through their ports in a line, her broadside at 29 going off down it, the smoke rolling out)
+        { at: 28, name: 'her guns', cam: 'static', pos: (I) => onPirateSide(I, [-36, 3.4, 13]), look: (I) => onPirateSide(I, [14, 2.6, 6.4]), lens: { focal: 30, shake: 0.12 } },
+        // (behind the cut she is alongside, 24 m off our port side: from over the gap between the hulls,
+        // astern and up, looking forward down it: her grapnels flying over, the lines drawing the ships together)
+        { at: 38, name: 'grapnels', cam: 'ship', on: 'ours', pos: [-34, 15, 11], look: [6, 4.2, 12], lens: { focal: 28, shake: 0.1 } },
       ],
     },
     // ---------------------------------------------------------------- 5. the kraken
