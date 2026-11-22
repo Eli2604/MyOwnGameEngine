@@ -34,6 +34,9 @@ export function streetLayer(layer, r, g, b, up, above) {
   const lum = (0.3 * r + 0.59 * g + 0.11 * b) / 255;
   if (lum < 0.3) return L_ASPHALT;
   if (up > 0.7 && above < 1.6 && b < r * 0.95 && lum < 0.75) return L_PAVING;
+  // (mid grey laid flat on the ground itself: a yard, an apron (the port's terminal): laid in slabs,
+  // not poured; a building's slab or floor, paler and up off the ground, stays concrete)
+  if (up > 0.7 && above < 0.3 && lum < 0.5) return L_PAVING;
   return L_CONCRETE;
 }
 

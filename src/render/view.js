@@ -317,8 +317,10 @@ export class View {
     // stand-ins drawn meanwhile; without it compileAsync may never settle, so not for long)
     this.enemies.precompileWait = this.renderer.extensions.has('KHR_parallel_shader_compile') ? 90000 : 4000;
     // what is drawn with a new material waits (a frame or more) while its program compiles in the
-    // background, instead of the page standing still for it (render/asyncCompile.js; ?asyncCompile=0: off)
-    this.asyncCompile = /[?&]asyncCompile=0/.test(globalThis.location?.search ?? '') ? null : installAsyncCompile(this.renderer);
+    // background, instead of the page standing still for it (render/asyncCompile.js). Off unless
+    // ?asyncCompile=1: with it on, the voxel surface and the library's meshes came out black on the
+    // loaded machine (their programs' uniforms never set: docs/TODO.md)
+    this.asyncCompile = /[?&]asyncCompile=1/.test(globalThis.location?.search ?? '') ? installAsyncCompile(this.renderer) : null;
     // (the crews' and the yards' seamen alike: render/frigateCrew.js warmUp)
     crewHooks.precompile = (obj) => Promise.race([this.enemies.precompile(obj), new Promise((r) => setTimeout(r, this.enemies.precompileWait))]);
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes

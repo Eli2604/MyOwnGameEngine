@@ -84,6 +84,17 @@ test('a crew is ready only once it has looked and loaded what it needs', () => {
   assert.equal(crewReady({ frame: 3, looked: false, wanted: true, updatedAt: now - 5000 }, now), true);
 });
 
+test('the terminal yard: mid grey concrete on the ground in slabs; a slab up off it, a wall, a road as before', async () => {
+  const { streetLayer } = await import('../src/render/worldSurface.js');
+  const { PBR } = await import('../src/render/pbr.js');
+  const c = (rgb) => rgb.map((v) => v * 255);
+  assert.equal(streetLayer(PBR.concrete, ...c([0.42, 0.42, 0.41]), 1, 0), PBR.paving, 'the yard');
+  assert.equal(streetLayer(PBR.concrete, ...c([0.42, 0.42, 0.41]), 1, 0.5), PBR.concrete, 'a slab up off the ground');
+  assert.equal(streetLayer(PBR.concrete, ...c([0.42, 0.42, 0.41]), 0, 0), PBR.concrete, 'a wall');
+  assert.equal(streetLayer(PBR.concrete, ...c([0.2, 0.2, 0.21]), 1, 0), PBR.asphalt, 'a road');
+  assert.equal(streetLayer(PBR.concrete, ...c([0.62, 0.62, 0.6]), 1, 0), PBR.concrete, 'pale grey');
+});
+
 test('a column with no ground material: its lowest solid run is the ground (a quay laid as a shell)', async () => {
   const { WorldSurface } = await import('../src/render/worldSurface.js');
   const { MAT } = await import('../src/sim/materials.js');
