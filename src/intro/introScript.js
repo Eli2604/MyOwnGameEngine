@@ -51,6 +51,9 @@ function allAboard(I, anim = 'idle') {
 }
 
 /** Our ship at sea in the night's place: where the night finds her, westward under plain sail (unless she is there already). */
+/** The open sea of the pirates' and the kraken's beats (place frame): deep water all round, downwind and to the west. */
+const PIRATES_AT = [-150, -150];
+
 function atSea(I, { at = WRECK.night.at, course = WRECK.night.course, speed = 4.5, force = false } = {}) {
   const F = I.ours();
   if (force || !F.voyage || F.mode !== 'underWay' || Math.hypot(F.ship.body.X - at[0], F.ship.body.Z - at[1]) > 3000) {
@@ -269,7 +272,9 @@ export const INTRO_SCRIPT = {
       dur: 64,
       weather: STORM,
       enter(I) {
-        const F = atSea(I);
+        // (behind the cut, out in open water: clear of the islet off the night's track, where the kraken's
+        // chase would put her on its rocks: src/ship/frigateWorld.js landBed, the Fantasy world's land)
+        const F = atSea(I, { at: PIRATES_AT, force: true });
         allAboard(I);
         I.mark('stormPeak');
         // the pirate: up wind of her (to the south), bearing down, under all the sail she can carry

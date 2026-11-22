@@ -21,7 +21,16 @@ import { DECK_Y } from './frigateLayout.js';
  *   startFire(sim, F, q)      a fire at q (her frame): the voxels' at her berth, else F.fires
  *   stepShipFire(sim, F, dt)  her fires at sea and her men fighting them
  */
-export const SHIPFIRE = { chance: 0.004, close: 45, closeChance: 0.05, start: 0.3, grow: 0.04, wind: 0.006, douse: 0.07, party: 4, reach: 2.2, burn: 0.0025, rig: 2.6, magazine: 4.5, max: 6 };
+export const SHIPFIRE = {
+  chance: 0.004, close: 45, closeChance: 0.05, start: 0.3,
+  // its growth a second (a share of its size): a fire on a wet deck takes minutes to get away, the
+  // wind over her deck fanning it up to windMax m/s (a gale does not make it explode in seconds)
+  grow: 0.016, wind: 0.0022, windMax: 14,
+  douse: 0.07, party: 4, reach: 2.2, burn: 0.0025, rig: 2.6,
+  // her magazine: a fire this size, burning this long with nobody at it (it has to eat down to her powder)
+  magazine: 4.5, magazineT: 75,
+  max: 6, maxSize: 9,
+};
 
 function rnd(F) {
   let s = (F._fs ??= 424242 + Math.floor((F.pr?.params?.seed ?? 1) * 6007)) >>> 0;
@@ -91,7 +100,12 @@ export function stepShipFire(sim, F, dt) {
     f.party = f.party.filter((m) => !m.dead && !m.hurt && !m.board && !m.overboard && !m.inBoat);
     if (f.party.length < SHIPFIRE.party && (f.look = (f.look ?? 0) - dt) <= 0) {
       f.look = 1;
-      const free = men.filter((m) => !m.dead && !m.hurt && !m.aloft && !m.board && !m.overboard && !m.inBoat && !m.fire && !m.task).sort((a, b) => dist(a.p, f.q) - dist(b.p, f.q));
+      const able = (m) => !m.dead && !m.hurt && !m.aloft && !m.board && !m.overboard && !m.inBoat && !m.fire;
+      let free = men.filter((m) => able(m) && !m.task);
+      // (nobody idle, every hand at the guns and the sails: the sail trimmers are called off to it, then the guns' crews)
+      if (!free.length && f.t > 3) free = men.filter((m) => able(m) && m.task?.kind !== 'beatToQuarters');
+      if (!free.length && f.t > 10) free = men.filter((m) => able(m));
+      free.sort((a, b) => dist(a.p, f.q) - dist(b.p, f.q));
       f.task ??= { kind: 'fire', done: false, men: [] };
       for (const m of free.slice(0, SHIPFIRE.party - f.party.length)) {
         m.fire = f;
@@ -115,7 +129,7 @@ export function stepShipFire(sim, F, dt) {
       }
     }
     // it grows (the wind over her deck fans it), they put it out
-    f.size = Math.max(0, f.size + (SHIPFIRE.grow + SHIPFIRE.wind * U) * f.size * dt * 3 - douse * dt);
+    f.size = Math.min(SHIPFIRE.maxSize, Math.max(0, f.size + (SHIPFIRE.grow + SHIPFIRE.wind * Math.min(U, SHIPFIRE.windMax)) * f.size * dt - douse * dt));
     D.hull = Math.max(0, D.hull - SHIPFIRE.burn * f.size * dt);
     if (f.size > SHIPFIRE.rig && !f.inRig) {
       // (up her shrouds into the rig: the sail over it burning)
@@ -130,7 +144,7 @@ export function stepShipFire(sim, F, dt) {
       if (best) best.torn = Math.min(0.9, (best.torn ?? 0) + 0.5);
       w.events?.push({ type: 'frigate', time: w.time ?? 0, name: 'the fire is in her rigging' });
     }
-    if (f.size > SHIPFIRE.magazine && !f.party.length && !F.exploded) {
+    if (f.size > SHIPFIRE.magazine && f.t > SHIPFIRE.magazineT && !f.party.length && !F.exploded) {
       F.exploded = { t: w.time ?? 0, at: f.q.slice() };
       D.hull = 0;
       D.sunk = true;

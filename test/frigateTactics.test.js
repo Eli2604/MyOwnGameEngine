@@ -4,7 +4,8 @@ import { SCENARIOS, cloneScene } from '../src/scenarios.js';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { Frigate } from '../src/ship/frigateSim.js';
 import { damageOf, damageState, repair, rigStruck, hullStruck } from '../src/ship/shipDamage.js';
-import { chooseWhenBeaten, ableMen } from '../src/ship/tactics.js';
+import { chooseWhenBeaten, ableMen, intercept } from '../src/ship/tactics.js';
+import { captainSays } from '../src/ui/frigateOrders.js';
 
 /** The seaBattle scene (a Spanish frigate A and a British B), the camera far off, the two placed. */
 function battle(setup) {
@@ -129,6 +130,72 @@ test('boarding: alongside, grapnels over, her boarders cross; the melee on his d
   assert.ok(ableMen(A).length < before);
   run(sim, 5);
   assert.ok(A.lastBattle?.state === 'won' && !A.battle, 'her fight won');
+});
+
+test('the intercept: where she meets him on his track (he slower); as fast as she is and drawing across, straight for him', () => {
+  const ship = (x, z, vx, vz, speed) => ({ ship: { state: { speed }, body: { vx, vz }, toWorld: (q) => [x + q[0], 0, z + q[2]] } });
+  // he 300 m off across her bow at 2 m/s, she at 4: she meets him ahead of where he is now
+  const r = intercept(ship(0, 0, 0, 0, 4), ship(300, 0, 0, 2, 2));
+  assert.ok(!r.pursuit && r.at[1] > 100 && Math.abs(Math.hypot(r.at[0], r.at[1]) - 4 * r.t) < 1, `meets him at ${r.at.map((v) => v.toFixed(0))} in ${r.t.toFixed(0)} s`);
+  // as fast as she: no meeting soon, so straight for him
+  const s = intercept(ship(0, 0, 0, 0, 3), ship(300, 0, 0, 3.2, 3.2));
+  assert.ok(s.pursuit && s.at[0] === 300 && s.at[1] === 0);
+});
+
+test('ordered to board, she crowds on sail and closes; engaged, he is down to fighting sail and holds her on his beam: alongside within minutes', () => {
+  const { sim, A, B, w } = battle(({ A, B, place }) => {
+    place(A, 0, 0, 0, 3);
+    place(B, 0, 400, Math.PI / 2, 3);
+  });
+  B.captain.order('board', A);
+  let t = 0;
+  let at90 = null, near = Infinity, grapnels = false;
+  // (he is to windward of her as they close: she cannot always work up the last few cables to him, so
+  // alongside within hail, or the grapnels over)
+  run(sim, 1900, () => {
+    t += sim.dt;
+    const d = Math.hypot(A.ship.body.X - B.ship.body.X, A.ship.body.Z - B.ship.body.Z);
+    near = Math.min(near, d);
+    grapnels ||= w.events.some((e) => /grapnels over|ships fouled/.test(e.name));
+    if (t >= 90 && at90 == null) at90 = d;
+    return !!B.lashedTo;
+  });
+  assert.ok(B.battle?.log.some((l) => /all sail/.test(l[1])), 'all sail');
+  assert.ok(A.battle?.log.some((l) => /fighting sail/.test(l[1])), 'his fighting sail');
+  assert.ok(at90 != null && at90 < 250, `closing: ${at90?.toFixed(0)} m after 90 s (from 400)`);
+  assert.ok(B.lashedTo || near < 90, `alongside: ${near.toFixed(0)} m at the nearest in ${t.toFixed(0)} s`);
+  if (B.lashedTo) assert.ok(grapnels, 'the grapnels over (or fouled, run aboard him)');
+  assert.equal(A.captain.enemy(), B, 'his enemy: her');
+});
+
+test('running from a threat she keeps off the rocks: an islet ahead, her course turned clear of it; dead before the wind on her side rather than wearing', async () => {
+  const { steerClear, fleeFrom } = await import('../src/ship/tactics.js');
+  const body = { X: 0, Z: 0, yaw: 0 };
+  // (an islet 150 m ahead along +x, 80 m across; deep water elsewhere)
+  const F = { level: 0, ship: { body, level: 0, toWorld: () => [body.X, 0, body.Z] }, floor: (x, z) => (x > 120 && x < 220 && Math.abs(z) < 40 ? 4 : -30) };
+  const h = steerClear(F, 0, 0);
+  assert.ok(Math.abs(h) >= 0.3, `turned off it (${((h * 180) / Math.PI).toFixed(0)}°)`);
+  assert.equal(steerClear(F, Math.PI / 2, 0), Math.PI / 2, 'clear water: her course kept');
+  // (the wind blowing to +x, her run before it heading 0; the threat such that away from it lies across the wind's line from her)
+  F.floor = () => -30;
+  body.yaw = 0.5; // (to port of the wind's line)
+  const run = fleeFrom({ weather: { windDir: 0 } }, F, [-100, 0, -300]);
+  assert.ok(run > 0, `on her own side of the wind (${((run * 180) / Math.PI).toFixed(0)}°)`);
+});
+
+test('the orders panel: the captain told to board, ram or flee at her enemy, or to abandon her', () => {
+  const said = [];
+  const crew = { say: (t) => said.push(t) };
+  const orders = [];
+  const G = { id: 'him' };
+  const F = { captain: { enemy: () => G, order: (k, a) => (orders.push([k, a]), { state: k }) } };
+  for (const k of ['board', 'ram', 'flee', 'abandon']) captainSays(crew, F, k);
+  assert.deepEqual(orders.map((o) => o[0]), ['board', 'ram', 'flee', 'abandon']);
+  assert.equal(orders[0][1], G);
+  assert.equal(orders[3][1], null);
+  F.captain.enemy = () => null;
+  assert.equal(captainSays(crew, F, 'board'), null);
+  assert.ok(/no enemy/.test(said.at(-1)));
 });
 
 test('repair: per-part state (hull holes, water, sails, masts, lines) and repair(ship, part, amount) restores it', () => {
