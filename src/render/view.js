@@ -1080,6 +1080,16 @@ export class View {
     const q = this.quality;
     const now = performance.now();
     if (!q.t0) q.t0 = now;
+    // (a frame that compiled shaders is not the scene being slow: on a D3D11 GPU the large ones take
+    // seconds each while a scene, the figures or a new place come in, and the quality fell to the
+    // lowest and took half a minute or more to climb back. Such spans are left out.)
+    const progs = this.renderer.info?.programs?.length ?? 0;
+    if (progs !== q.progs) {
+      q.progs = progs;
+      q.t0 = now;
+      q.frames = 0;
+      return;
+    }
     q.frames++;
     const span = now - q.t0;
     if (span < 1500) return;
