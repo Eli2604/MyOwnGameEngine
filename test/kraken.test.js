@@ -34,7 +34,7 @@ function attack() {
   const snap = (ev) => {
     const b = F.ship.body;
     R.at[ev] = {
-      t: w.time, state: K.state, p: K.p.slice(), ship: [b.X, b.Y, b.Z], roll: b.roll, visible: K.visible,
+      t: w.time, state: K.state, p: K.p.slice(), q: F.ship.toShip(K.p), ship: [b.X, b.Y, b.Z], roll: b.roll, visible: K.visible,
       d: Math.hypot(K.p[0] - b.X, K.p[2] - b.Z),
       arms: K.arms.map((a) => ({ task: a.task, kind: a.path?.kind ?? null, grips: a.grips, T: a.T, pts: [...a.grip].map((g, k) => (g ? F.ship.toShip([a.x[k * 3], a.x[k * 3 + 1], a.x[k * 3 + 2]]).concat(a.rad[k]) : null)).filter(Boolean) })),
       damage: JSON.parse(JSON.stringify({ ...damageOf(F), leaks: damageOf(F).leaks.length })), masts: { ...(F.ship.mastLost ?? {}) },
@@ -94,7 +94,8 @@ test('its arms reach her and wrap her: round her hull, round her masts, their po
   const R = attack();
   const S = R.at.seized;
   assert.ok(S, 'seized');
-  assert.ok(Math.abs(R.F.ship.toShip(S.p)[2]) > 8, 'it lies beside her');
+  // (in her frame then: not now, when she lies on the bottom)
+  assert.ok(Math.abs(S.q[2]) > 8, `it lies beside her (${S.q[2].toFixed(1)} m off her middle)`);
   const holding = S.arms.filter((a) => a.grips >= 4);
   assert.ok(holding.length >= 4, `${holding.length} arms hold her`);
   const C = R.at.crush;

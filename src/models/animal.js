@@ -122,11 +122,12 @@ export const SPECIES = {
 };
 // the forests' songbirds (a robin, a great tit, a chaffinch): small, quick, high in the trees; a
 // flock flits from crown to crown every half minute or so (moves: s between, at least and more);
-// their song: sim/forestLife.js
+// their song: sim/forestLife.js. (Their colours linear, as the renderer takes them: a robin's brown back
+// and orange breast, not the washed-out pastel of sRGB values.)
 Object.assign(COATS, {
-  robin: { base: [0.42, 0.34, 0.24], stripe: [0.3, 0.24, 0.17], belly: [0.86, 0.42, 0.15], pattern: 11, mane: [0.86, 0.42, 0.15], beak: [0.1, 0.08, 0.07], legs: [0.45, 0.33, 0.28], eye: [0.03, 0.02, 0.02] },
-  greatTit: { base: [0.36, 0.43, 0.2], stripe: [0.25, 0.3, 0.38], belly: [0.88, 0.78, 0.2], pattern: 10, mane: [0.03, 0.03, 0.04], beak: [0.06, 0.06, 0.06], legs: [0.35, 0.38, 0.45], eye: [0.03, 0.02, 0.02] },
-  chaffinch: { base: [0.5, 0.37, 0.28], stripe: [0.1, 0.1, 0.1], belly: [0.8, 0.52, 0.45], pattern: 10, mane: [0.4, 0.48, 0.62], beak: [0.55, 0.55, 0.6], legs: [0.5, 0.4, 0.35], eye: [0.03, 0.02, 0.02] },
+  robin: { base: [0.148, 0.093, 0.043], stripe: [0.071, 0.043, 0.02], belly: [0.718, 0.148, 0.015], pattern: 11, mane: [0.718, 0.148, 0.015], beak: [0.006, 0.004, 0.003], legs: [0.173, 0.087, 0.061], eye: [0, 0, 0] },
+  greatTit: { base: [0.106, 0.156, 0.029], stripe: [0.047, 0.071, 0.119], belly: [0.755, 0.579, 0.029], pattern: 10, mane: [0, 0, 0.001], beak: [0.002, 0.002, 0.002], legs: [0.099, 0.119, 0.173], eye: [0, 0, 0] },
+  chaffinch: { base: [0.218, 0.112, 0.061], stripe: [0.006, 0.006, 0.006], belly: [0.612, 0.237, 0.173], pattern: 10, mane: [0.133, 0.199, 0.349], beak: [0.268, 0.268, 0.325], legs: [0.218, 0.133, 0.099], eye: [0, 0, 0] },
 });
 SPECIES.songbird = { label: 'Songbird (robin, great tit, chaffinch)', kind: 'bird', shoulder: 0.06, kg: 0.02, length: 0.14, span: 0.24, coats: ['robin', 'greatTit', 'chaffinch'], gaits: { walk: 0.3, trot: 0.6, run: 1.0 }, fly: 8, flap: 14, glides: 0.05, sight: 25, hear: 1.6, nose: 0.05, alertAt: 9, fleeAt: 5, flee: 'fly', jump: 0, calm: 10, perches: 0.95, hops: true, moves: [14, 26] };
 const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey', 'houseMouse', 'woodMouse', 'adder', 'adderBrown', 'bay', 'chestnut', 'dappleGrey', 'blackHorse', 'holstein', 'hereford', 'brownCow', 'sheepWhite', 'sheepBlackFace'];

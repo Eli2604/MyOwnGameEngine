@@ -345,6 +345,8 @@ export class WaveSprayRenderer {
         const a = (now - f.t0) / f.dur;
         return [f.x, f.z, f.r0 + f.grow * (now - f.t0) * (1 + (1 - a)), f.s * (1 - a) * Math.min(1, (now - f.t0) * 4)];
       })
+      // (and what others lay on it this frame: the white water round the kraken's arms, render/kraken.js foamSpots)
+      .concat(this.extraFoam ?? [])
       .sort((a, b) => b[3] - a[3])
       .slice(0, FOAM);
     O.setSprayFoam(live);

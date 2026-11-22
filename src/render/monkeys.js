@@ -58,10 +58,10 @@ const BONES = [
 ];
 const B = Object.fromEntries(BONES.map(([n], i) => [n, i]));
 
-/** The coats: the back, the belly, the face (bare skin), the hands and feet, the shoulders' mantle. */
+/** The coats: the back, the belly, the face (bare skin), the hands and feet, the shoulders' mantle (linear colours: a macaque's olive-brown, not the washed-out grey of sRGB values taken as linear). */
 export const MONKEY_COATS = {
-  macaque: { back: [0.42, 0.35, 0.27], belly: [0.62, 0.56, 0.46], face: [0.86, 0.52, 0.47], hands: [0.35, 0.27, 0.22], mantle: [0.48, 0.41, 0.32] },
-  capuchin: { back: [0.13, 0.09, 0.065], belly: [0.2, 0.15, 0.1], face: [0.9, 0.8, 0.64], hands: [0.08, 0.06, 0.05], mantle: [0.86, 0.76, 0.58] },
+  macaque: { back: [0.3, 0.19, 0.09], belly: [0.5, 0.39, 0.25], face: [0.58, 0.17, 0.13], hands: [0.12, 0.08, 0.06], mantle: [0.36, 0.25, 0.13] },
+  capuchin: { back: [0.13, 0.09, 0.065], belly: [0.2, 0.15, 0.1], face: [0.72, 0.58, 0.42], hands: [0.08, 0.06, 0.05], mantle: [0.7, 0.56, 0.38] },
   langur: { back: [0.6, 0.6, 0.58], belly: [0.82, 0.81, 0.78], face: [0.06, 0.05, 0.05], hands: [0.08, 0.07, 0.07], mantle: [0.72, 0.71, 0.68] },
 };
 const TAILS = { macaque: 0.35, capuchin: 1.0, langur: 1.25 };
@@ -98,20 +98,35 @@ function bodyParts(coat, tailK) {
       const L = Math.hypot(...d) || 1;
       const t0 = pts.slice(1, s + 1).reduce((q, p, i) => q + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1], p[2] - pts[i][2]), 0) / total;
       const dir = d.map((v) => v / L);
-      let side = Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
-      let ex = [dir[1] * side[2] - dir[2] * side[1], dir[2] * side[0] - dir[0] * side[2], dir[0] * side[1] - dir[1] * side[0]];
-      const el = Math.hypot(...ex);
-      ex = ex.map((v) => v / el);
-      const ey = [dir[1] * ex[2] - dir[2] * ex[1], dir[2] * ex[0] - dir[0] * ex[2], dir[0] * ex[1] - dir[1] * ex[0]];
+      const side = Math.abs(dir[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+      // (a Catmull-Rom curve through the bones' heads, its rings square to it: round through each joint
+      // instead of a crease where two straight stretches meet)
+      const p0 = pts[Math.max(0, s - 1)], p3 = pts[Math.min(pts.length - 1, s + 2)];
+      const cr = (f) => {
+        const f2 = f * f, f3 = f2 * f;
+        const w = [-0.5 * f3 + f2 - 0.5 * f, 1.5 * f3 - 2.5 * f2 + 1, -1.5 * f3 + 2 * f2 + 0.5 * f, 0.5 * f3 - 0.5 * f2];
+        const v = [-1.5 * f2 + 2 * f - 0.5, 4.5 * f2 - 5 * f, -4.5 * f2 + 4 * f + 0.5, 1.5 * f2 - f];
+        const c = [0, 1, 2].map((q) => w[0] * p0[q] + w[1] * a[q] + w[2] * b[q] + w[3] * p3[q]);
+        let T = [0, 1, 2].map((q) => v[0] * p0[q] + v[1] * a[q] + v[2] * b[q] + v[3] * p3[q]);
+        const tl = Math.hypot(...T) || 1;
+        T = T.map((q) => q / tl);
+        let ex = [T[1] * side[2] - T[2] * side[1], T[2] * side[0] - T[0] * side[2], T[0] * side[1] - T[1] * side[0]];
+        const el = Math.hypot(...ex) || 1;
+        ex = ex.map((q) => q / el);
+        const ey = [T[1] * ex[2] - T[2] * ex[1], T[2] * ex[0] - T[0] * ex[2], T[0] * ex[1] - T[1] * ex[0]];
+        return { c, ex, ey };
+      };
       const steps = s === pts.length - 2 ? nU : nU - 1;
       for (let i = 0; i <= steps; i++) {
-        if (s > 0 && i === 0) continue;
+        // (each stretch from its own joint: the ring at the joint itself drawn once, by the stretch it starts)
         const f = i / nU;
         const t = t0 + (f * L) / total;
-        const c = [a[0] + d[0] * f, a[1] + d[1] * f, a[2] + d[2] * f];
+        const { c, ex, ey } = cr(f);
         const r = radius(t);
         // skinned: this bone, blended with the last near its start and the next near its end
-        const bi = bones[s], prev = s > 0 ? bones[s - 1] : BONES[bones[s]][1], next = bones[s + 1];
+        // (not blended into the root: it is where the monkey stands, not a bone of its body; the rump hung on it
+        // stretched into a cone to the ground whenever the hips tipped up to sit)
+        const bi = bones[s], up = s > 0 ? bones[s - 1] : BONES[bones[s]][1], prev = up > 0 ? up : -1, next = bones[s + 1];
         let w0 = 1, b1 = bi, w1 = 0;
         if (f < 0.25 && prev >= 0) (b1 = prev), (w1 = 0.5 * (1 - f / 0.25));
         else if (f > 0.75 && s + 1 < bones.length - 1) (b1 = next), (w1 = 0.5 * ((f - 0.75) / 0.25));
@@ -186,8 +201,10 @@ function bodyParts(coat, tailK) {
   };
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   // the torso: rump, waist, chest (deep), neck
+  // (to the neck: the head blob covers the joint. Run on to the head, its last stretch hung on the neck
+  // bone and poked out under the chin as a cone whenever the head turned)
   const torsoR = (t) => 0.085 + 0.025 * Math.sin(Math.PI * Math.min(1, t * 1.1)) + 0.02 * Math.exp(-(((t - 0.72) / 0.18) ** 2)) - 0.04 * Math.max(0, t - 0.85) / 0.15;
-  tube([B.hips, B.spine, B.chest, B.neck, B.head], torsoR, 16, 6, (t, n) => {
+  tube([B.hips, B.spine, B.chest, B.neck], torsoR, 22, 8, (t, n) => {
     const belly = Math.max(0, -n[1]);
     const mantle = coat === 'capuchin' ? Math.max(0, (t - 0.55) / 0.3) * (1 - belly) : 0;
     return mix(mix(C.back, C.belly, belly * 0.85), C.mantle, Math.min(1, mantle));
@@ -197,7 +214,8 @@ function bodyParts(coat, tailK) {
   blob(B.head, [H[0], H[1] + 0.035, H[2] + 0.015], [0.062, 0.062, 0.068], (n) => (n[2] > 0.55 && n[1] < 0.35 ? C.face : coat === 'capuchin' && n[1] > 0.4 && n[2] > 0.2 ? C.back : coat === 'capuchin' ? mix(C.mantle, C.back, Math.max(0, n[1])) : C.back), 16, 12, (n) => (n[2] > 0.55 && n[1] < 0.35 ? 1 : 0));
   // (the muzzle: a rounded snout, bare; a macaque's longer)
   const snout = coat === 'macaque' ? 1.15 : 0.9;
-  blob(B.head, [H[0], H[1] + 0.005, H[2] + 0.065 * snout], [0.036, 0.03, 0.035 * snout], C.face, 12, 8, 1);
+  // (half sunk into the face: the muzzle a rounded prominence, the mouth's line under it, not a ball stuck on)
+  blob(B.head, [H[0], H[1] + 0.008, H[2] + 0.052 * snout], [0.031, 0.025, 0.03 * snout], C.face, 14, 10, 1);
   // (the brow ridge over the eyes)
   blob(B.head, [H[0], H[1] + 0.055, H[2] + 0.06], [0.05, 0.012, 0.018], mix(C.face, C.back, 0.4), 10, 6, 1);
   for (const sg of [-1, 1]) {
@@ -208,15 +226,15 @@ function bodyParts(coat, tailK) {
   }
   // the arms, the hands; the legs, the feet
   for (const s of ['L', 'R']) {
-    tube([B['arm' + s], B['fore' + s], B['hand' + s]], (t) => 0.034 - 0.012 * t, 10, 5, (t) => mix(coat === 'capuchin' && t < 0.3 ? C.mantle : C.back, C.hands, Math.max(0, (t - 0.7) / 0.3)), { cap: false });
+    tube([B['arm' + s], B['fore' + s], B['hand' + s]], (t) => 0.034 - 0.012 * t, 13, 6, (t) => mix(coat === 'capuchin' && t < 0.3 ? C.mantle : C.back, C.hands, Math.max(0, (t - 0.7) / 0.3)), { cap: false });
     const h = P[B['hand' + s]];
     blob(B['hand' + s], [h[0], h[1] - 0.04, h[2] + 0.01], [0.022, 0.05, 0.014], C.hands, 10, 8, 2);
-    tube([B['thigh' + s], B['shin' + s], B['foot' + s]], (t) => 0.045 - 0.018 * t, 10, 5, (t) => mix(C.back, C.hands, Math.max(0, (t - 0.75) / 0.25)), { cap: false });
+    tube([B['thigh' + s], B['shin' + s], B['foot' + s]], (t) => 0.045 - 0.018 * t, 13, 6, (t) => mix(C.back, C.hands, Math.max(0, (t - 0.75) / 0.25)), { cap: false });
     const f = P[B['foot' + s]];
     blob(B['foot' + s], [f[0], f[1] - 0.012, f[2] + 0.04], [0.024, 0.014, 0.065], C.hands, 10, 8, 2);
   }
   // the tail
-  tube([B.hips, B.tail1, B.tail2, B.tail3, B.tail4], (t) => 0.03 * (1 - 0.75 * t) + 0.004, 8, 4, (t) => mix(C.back, C.back.map((v) => v * 0.8), t));
+  tube([B.hips, B.tail1, B.tail2, B.tail3, B.tail4], (t) => 0.03 * (1 - 0.75 * t) + 0.004, 10, 5, (t) => mix(C.back, C.back.map((v) => v * 0.8), t));
   return { pos, nor, si, sw, col, part, idx };
 }
 
@@ -262,7 +280,7 @@ function troopGeometry(coats) {
 
 function furMaterial() {
   const U = { uFur: { value: 0.016 } };
-  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.9, sheen: 0.5, sheenRoughness: 0.6, sheenColor: new THREE.Color(0.6, 0.55, 0.48) });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.9, sheen: 0.22, sheenRoughness: 0.6, sheenColor: new THREE.Color(0.28, 0.22, 0.16) });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader
@@ -285,8 +303,10 @@ float mh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.54
   if (vPart < 0.5) {
     vec3 q = floor(vMP * 520.0);
     float strand = mh(q);
-    if (vShell > 0.01 && strand < vShell * 0.85 + 0.1) discard;
-    diffuseColor.rgb *= (0.7 + 0.4 * mh(q + 2.1)) * (0.6 + 0.4 * vShell + 0.12);
+    // (strands finer than a pixel: their hash a speckle; there the outer shell goes and the shades even out)
+    float fine = smoothstep(0.35, 1.1, length(fwidth(vMP * 520.0)));
+    if (vShell > 0.01 && (strand < vShell * 0.85 + 0.1 || vShell > 1.05 - fine)) discard;
+    diffuseColor.rgb *= mix(0.7 + 0.4 * mh(q + 2.1), 0.9, fine) * (0.6 + 0.4 * mix(vShell, 0.6, fine) + 0.12);
   } else if (vPart > 2.5) {
     diffuseColor.rgb = vec3(0.03, 0.02, 0.015);
   } else {

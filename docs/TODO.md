@@ -128,6 +128,12 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
   point by point (a point between two of another arm's may slip through); its voice (audio/seaVoices.js) is synthesised, not yet heard in a browser; the roar the
   sound has (the dragon's): a kraken's own is left to the ship sounds' work; one kraken's swell and
   two on the sea at most (a swell over a wide ship lifts her columns, not her drawn wake).
+  Its look (looked at in a look-development page with the creatures alone, the GPU Chrome too loaded
+  for the full scene): where an arm coils round a mast tighter than it is thick its rings are squeezed
+  flat on the inside, but the coil itself still shows the simulation's 2 m points as kinks (more
+  points an arm, or a coil laid round the mast in the renderer, would round it); its eyes are
+  mostly hidden behind its own arms from the scene's camera; the water running off its arms is
+  strings and drops in one draw, no spray mist of its own (the splashes are the spray system's).
 - Ballistics ([PLAN3 phase BN](plans/PLAN3.md#phase-bn--ballistics-ricochets-penetration-impacts-the-seas-sounds),  [physics-and-sound.md](engine/physics-and-sound.md#bullets-ricochet-penetration-embedding-simballisticsjs-plan3-bn)):  a round through a man is not continued (no over-penetration); the shotgun's pellets fly as one  round; arrows and the tank's shells keep their own models; the soldiers hold fire for a ricochet  towards their own men but do not yet bounce rounds round cover on purpose; a chewed-out block  falls as a broken pane does (no flying debris); the ricochet whine, the strikes and the sea's  voices (the chanty, the fiddle, the pawls, the kraken, the intro's ambience) not yet heard in a  browser (headless captures have no sound).
 - The sea battle (src/ship/battle.js, [vehicles.md](engine/vehicles.md#the-sea-battle-srcshipbattlejs-srcshipshipdamagejs-srcshipnationsjs)):
   the shot holes are drawn over her side (decals standing out of it), not cut through it; a body on

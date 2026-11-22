@@ -1101,17 +1101,20 @@ export class Kraken {
     const p = this.p, v = this.v, g = this.goal;
     const d = [g[0] - p[0], g[1] - p[1], g[2] - p[2]];
     const vd = [d[0] * 0.9, d[1] * 0.9, d[2] * 0.9];
+    // (with a ship in its arms its thrust is what moves both)
+    // (dragging her down: its bulk made heavy, sinking, and its jet: more than her hull can float)
+    const amax = this.state === 'drag' ? KRAKEN.sink : this.contacts > 6 ? 1.2 : KRAKEN.accel;
+    // (no faster towards its goal than it can stop in: coming in at its best pace it overshot her station,
+    // ran on under her keel and came up on her far side, where its arms' paths do not reach her)
     const vh = Math.hypot(vd[0], vd[2]);
-    if (vh > this.vmax) (vd[0] *= this.vmax / vh), (vd[2] *= this.vmax / vh);
+    const vcap = Math.min(this.vmax, Math.sqrt(2 * amax * 0.6 * Math.hypot(d[0], d[2])));
+    if (vh > vcap) (vd[0] *= vcap / vh), (vd[2] *= vcap / vh);
     const vy = this.state === 'drag' ? KRAKEN.dragSpeed : KRAKEN.riseSpeed;
     vd[1] = clamp(vd[1], -vy, vy);
     if (this.follow) (vd[0] += this.follow[0]), (vd[2] += this.follow[2]);
     const M = KRAKEN.mass * (this.size / 30) ** 3 * (1 + KRAKEN.added);
     const a = [(vd[0] - v[0]) * 2.2, (vd[1] - v[1]) * 2.2, (vd[2] - v[2]) * 2.2];
     const al = Math.hypot(a[0], a[1], a[2]);
-    // (with a ship in its arms its thrust is what moves both)
-    // (dragging her down: its bulk made heavy, sinking, and its jet: more than her hull can float)
-    const amax = this.state === 'drag' ? KRAKEN.sink : this.contacts > 6 ? 1.2 : KRAKEN.accel;
     if (al > amax) for (let k = 0; k < 3; k++) a[k] *= amax / al;
     for (let k = 0; k < 3; k++) {
       v[k] += (a[k] + this.F[k] / M) * dt;
