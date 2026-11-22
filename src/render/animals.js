@@ -96,7 +96,9 @@ float worley(vec3 p) {
   // the strands: a cell of the surface a strand; past the first shell, only where it is long enough
   vec3 q = floor(vFP * uDensity);
   float len = fh(q);
-  if (vShell > 0.01 && len < vShell * 0.92 + 0.06) discard;
+  // (strands finer than a pixel: no outer shells, no speckle)
+  float fineS = smoothstep(0.35, 1.1, length(fwidth(vFP * uDensity)));
+  if (vShell > 0.01 && (len < vShell * 0.92 + 0.06 || vShell > 1.05 - fineS)) discard;
   vec3 N = normalize(vFN);
   vec3 P = vFP / uS; // (in the body's own units: the pattern the same on a cat and a tiger)
   float along = (uAxis < 0.5 ? P.z : P.y) + uOff;

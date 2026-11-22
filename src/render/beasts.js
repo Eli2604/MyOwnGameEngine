@@ -100,7 +100,7 @@ const BODIES = {
     hind: { x: [0.12, 0.1], st: [[-0.4, 0.86, 0.13, 0.15, 0.085], [-0.38, 0.72, 0.17, 0.17, 0.095], [-0.37, 0.6, 0.16, 0.15, 0.09], [-0.42, 0.5, 0.09, 0.125, 0.08], [-0.46, 0.4, 0.056, 0.085, 0.055], [-0.475, 0.33, 0.05, 0.068, 0.052], [-0.47, 0.26, 0.035, 0.043, 0.032], [-0.465, 0.15, 0.033, 0.039, 0.03], [-0.46, 0.09, 0.04, 0.05, 0.036], [-0.45, 0.06, 0.035, 0.035, 0.033], [-0.44, 0.035, 0.038, 0.032, 0.036]], j: [[-0.4, 0.82], [-0.32, 0.58], [-0.48, 0.32], [-0.46, 0.085]] },
     tail: { pts: [[-0.57, 0.9], [-0.64, 0.8], [-0.67, 0.65], [-0.68, 0.5], [-0.68, 0.33]], r: [0.045, 0.06, 0.07, 0.06, 0.025], hair: 0.055 },
     hoof: { cloven: false, r: 0.044, h: 0.06 },
-    shells: 4, density: 1600, rough: 0.48, fur: 0.003, sheen: 0.8, bump: 1.2,
+    shells: 4, density: 1600, rough: 0.56, fur: 0.003, sheen: 0.55, bump: 1.2,
   },
   deer: {
     torso: [
@@ -1307,13 +1307,17 @@ float worley(vec3 p) {
 {
   // a height over the surface: the muscle's swell (broad), the coat's lie (fine, along the body), veins
   // (a sleek coat: ridged lines); an elephant's (pattern 3) net of creases, deep, and across its legs and trunk
+  // (each term faded out where it is finer than a pixel: else its slope is noise, a speckle over the coat)
+  float fp = length(fwidth(vFP));
+  #define AA(f) (1.0 - smoothstep(0.2, 0.6, (f) * fp))
   float h;
   if (uPattern > 2.5) {
     float n1 = abs(vn(vFP * 16.0) - 0.5), n2 = abs(vn(vFP * vec3(9.0, 60.0, 9.0)) - 0.5);
-    h = -0.004 * (1.0 - smoothstep(0.0, 0.05, n1)) - 0.003 * (1.0 - smoothstep(0.0, 0.03, n2)) + 0.0015 * vn(vFP * 50.0);
+    h = -0.004 * (1.0 - smoothstep(0.0, 0.05, n1)) * AA(160.0) - 0.003 * (1.0 - smoothstep(0.0, 0.03, n2)) * AA(1000.0) + 0.0015 * vn(vFP * 50.0) * AA(50.0);
   } else {
-    h = 0.006 * vn(vFP * 5.0) + 0.0012 * vn(vFP * vec3(40.0, 140.0, 40.0));
-    h += 0.0009 * (1.0 - smoothstep(0.0, 0.04, abs(vn(vFP * vec3(7.0, 2.5, 7.0)) - 0.5))) * step(vHair.x, 0.0065);
+    // (the muscle's swell only a hint: stronger, its slope lit the coat in blotches, a giraffe's patches on a chestnut)
+    h = 0.0016 * vn(vFP * 5.0) * AA(5.0) + 0.0012 * vn(vFP * vec3(40.0, 140.0, 40.0)) * AA(140.0);
+    h += 0.0009 * (1.0 - smoothstep(0.0, 0.04, abs(vn(vFP * vec3(7.0, 2.5, 7.0)) - 0.5))) * step(vHair.x, 0.0065) * AA(90.0);
   }
   h *= uBump * (1.0 - vShell);
   normal = bumpN(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * 60.0, faceDirection);
@@ -1331,13 +1335,17 @@ float worley(vec3 p) {
   vec3 q = floor(cp);
   float len = fh(q);
   if (uCurl > 0.0) len *= 0.3 + 0.95 * vn(vFP * uCurl);
-  if (vShell > 0.01 && len < vShell * 0.9 + 0.08) discard;
+  // (strands finer than a pixel: their hash is noise, a speckle crawling over the coat; there the
+  // outer shells go and the strands' shades even out into a smooth, sleek coat)
+  float fine = smoothstep(0.35, 1.1, length(fwidth(cp)));
+  if (vShell > 0.01 && (len < vShell * 0.9 + 0.08 || vShell > 1.05 - fine)) discard;
   vec3 c = diffuseColor.rgb;
   if (uPattern > 2.5) {
     // an elephant's hide: a net of creases, deeper and across the legs and the trunk
     float n1 = abs(vn(vFP * 16.0) - 0.5), n2 = abs(vn(vFP * vec3(9.0, 60.0, 9.0)) - 0.5);
     float crease = 1.0 - smoothstep(0.0, 0.05, n1) * 0.5 - (1.0 - smoothstep(0.0, 0.03, n2)) * 0.35;
-    c *= 0.72 + 0.28 * crease + 0.08 * vn(vFP * 90.0);
+    float fpc = length(fwidth(vFP));
+    c *= mix(0.72 + 0.28 * crease + 0.08 * vn(vFP * 90.0), 0.86, smoothstep(0.2, 0.6, 400.0 * fpc));
   } else if (uPattern > 0.5 && uPattern < 1.5) {
     // a Holstein's patches: big, ragged at their edges
     float n = vn(vFP * 2.4 + 3.1) * 0.72 + vn(vFP * 7.5 + 1.7) * 0.28;
@@ -1348,13 +1356,13 @@ float worley(vec3 p) {
     c = mix(c * 1.1, c * 0.68, smoothstep(0.28, 0.55, d) * vHair.y);
   }
   // (each strand its own shade; darker at the root)
-  c *= 0.86 + 0.24 * fh(q + 3.7);
-  c *= 1.0 - 0.3 * (1.0 - vShell) * step(0.006, vHair.x);
+  c *= mix(0.86 + 0.24 * fh(q + 3.7), 0.98, fine);
+  c *= 1.0 - 0.3 * (1.0 - vShell) * step(0.006, vHair.x) * (1.0 - fine);
   diffuseColor.rgb = c;
 }`,
       );
   };
-  m.customProgramCacheKey = () => 'beast-hide-v2';
+  m.customProgramCacheKey = () => 'beast-hide-v3';
   m.userData.U = U;
   return m;
 }
