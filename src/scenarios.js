@@ -61,7 +61,7 @@ export const SCENARIO_ALIASES = {
   // camera spots of the Fantasy world's places (their frames; not walking): the castle's cherry avenue
   // up the spur, the drawbridge under the blossom, the courtyard (the pond, the ancient oak, the
   // fountain wall); the harbour tavern, The Anchor, from the landing stage and inside
-  castleAvenue: { scenario: 'fantasy', zone: 'castle', view: { camera: [16, 10.2, -1.5], target: [16, 11.2, 16], walk: false } },
+  castleAvenue: { scenario: 'fantasy', zone: 'castle', view: { camera: [17.6, 10.4, 0.2], target: [15.8, 11.0, 16], walk: false } },
   castleBridge: { scenario: 'fantasy', zone: 'castle', view: { camera: [16, 11.6, 9.4], target: [16, 11.4, 18], walk: false } },
   castleCourt: { scenario: 'fantasy', zone: 'castle', view: { camera: [17, 13.2, 40.5], target: [13.5, 11.6, 29], walk: false } },
   castleFountain: { scenario: 'fantasy', zone: 'castle', view: { camera: [19, 12, 37], target: [15.4, 10.8, 32.4], walk: false } },

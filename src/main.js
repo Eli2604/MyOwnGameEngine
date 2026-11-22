@@ -1404,10 +1404,12 @@ function applySettings(s) {
   document.body.classList.toggle('reduce-motion', !!A.reduceMotion);
   walk.reduceMotion = !!A.reduceMotion;
   const G = s.graphics;
-  const level = levelOf(G.quality); // (render/quality.js: 0 ultra .. 4 lowest; auto: null)
+  // (...&quality=high: a level held for this page, whatever the settings say: captures on a loaded machine)
+  const urlQuality = levelOf(new URLSearchParams(location.search).get('quality'));
+  const level = urlQuality ?? levelOf(G.quality); // (render/quality.js: 0 ultra .. 4 lowest; auto: null)
   view.quality.base = Math.min(window.devicePixelRatio || 1, 2) * G.renderScale;
   view.forceNoShadows = !G.shadows;
-  view.adaptive = G.quality === 'auto';
+  view.adaptive = urlQuality == null && G.quality === 'auto';
   view.setQuality(level ?? view.quality.level);
   lod.bias = G.detail;
   view.grassUser = G.grass; // (the quality level thins it further: render/view.js setQuality)
