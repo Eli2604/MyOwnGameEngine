@@ -532,6 +532,7 @@ export function placeObject(world, obj, ownerIndex = -1) {
     const a = toWorld(built.sea.box[0], 0, built.sea.box[1]);
     const b = toWorld(built.sea.box[2], 0, built.sea.box[3]);
     world.sea = { level: oy + built.sea.level, box: [Math.min(a[0], b[0]), Math.min(a[2], b[2]), Math.max(a[0], b[0]), Math.max(a[2], b[2])] };
+    if (built.sea.deep) world.sea.deep = true; // (drawn as deep water all over: render/ocean.js updateDepth)
     // a ship that floats (it sinks deeper, lists and trims as water comes aboard: water.js)
     if (built.sea.ship) world.sea.ship = { ...built.sea.ship, keel: oy + (built.sea.ship.keel ?? 0), deck: oy + built.sea.ship.deck };
   }

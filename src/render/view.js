@@ -1,6 +1,9 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { VoxelRenderer } from './voxels.js';
+import { crewHooks } from './frigateCrew.js';
+import { installAsyncCompile } from './asyncCompile.js';
+import './lightLoops.js'; // (the point lights' loop kept a loop: every lit shader a fraction of the size)
 import { FlameRenderer } from './flames.js';
 import { SmokeRenderer } from './smoke.js';
 import { RainRenderer } from './rain.js';
@@ -99,6 +102,10 @@ const SKY_GREY = new THREE.Color(0x8d939a);
 const SKY_FOG = new THREE.Color(0xb9bec2);
 const SKY_STORM = new THREE.Color(0x3b434c);
 const MOON_LIGHT = new THREE.Color(0xa9bde8);
+// the night sky's own light (stars, airglow, the town's glow on the clouds): what the ground has with
+// no moon up, as a moonlight's share (a full moon high: 0.2); from high up, a little off the vertical
+export const NIGHT_SKY_K = 0.05;
+const NIGHT_SKY_DIR = [-0.35, 1, 0.25];
 // a fire's light at its own size (its spread) at most this × the daylight (render/view.js updateFireLight)
 export const FIRE_NEAR = 1.5;
 const smooth = (a, b, x) => {
@@ -308,6 +315,16 @@ export class View {
       }
       return Promise.all(jobs);
     };
+    // (with KHR_parallel_shader_compile the compile runs off the page's thread: wait for it, the
+    // stand-ins drawn meanwhile; without it compileAsync may never settle, so not for long)
+    this.enemies.precompileWait = this.renderer.extensions.has('KHR_parallel_shader_compile') ? 90000 : 4000;
+    // what is drawn with a new material waits (a frame or more) while its program compiles in the
+    // background, instead of the page standing still for it (render/asyncCompile.js). Off unless
+    // ?asyncCompile=1: with it on, the voxel surface and the library's meshes came out black on the
+    // loaded machine (their programs' uniforms never set: docs/TODO.md)
+    this.asyncCompile = /[?&]asyncCompile=1/.test(globalThis.location?.search ?? '') ? installAsyncCompile(this.renderer) : null;
+    // (the crews' and the yards' seamen alike: render/frigateCrew.js warmUp)
+    crewHooks.precompile = (obj) => Promise.race([this.enemies.precompile(obj), new Promise((r) => setTimeout(r, this.enemies.precompileWait))]);
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes
     this.dragons = new DragonRenderer(this.root, this.flames);
     this.dogs = new DogRenderer(this.root); // working dogs: their fur, their gaits (render/dogs.js)
@@ -713,7 +730,10 @@ export class View {
   lightDir(weather) {
     const S = weather && !this.dark && weather.sky !== false && Number.isFinite(weather.time) ? skyState(weather) : null;
     if (!S) return this.sunDir ?? [0.6, 1.2, 0.4];
-    return S.sun.elevation > -2 || S.moon.elevation < 1 ? [S.sun.dir[0], Math.max(0.02, S.sun.dir[1]), S.sun.dir[2]] : S.moon.dir;
+    // (a night with no moon up: the faint light of the night sky from high up (NIGHT_SKY_K), not the
+    // sun's from under the horizon)
+    if (S.sun.elevation <= -2 && S.moon.elevation < 1) return NIGHT_SKY_DIR;
+    return S.sun.elevation > -2 ? [S.sun.dir[0], Math.max(0.02, S.sun.dir[1]), S.sun.dir[2]] : S.moon.dir;
   }
 
   /** The sun (the moon) light from a direction: round the world, its shadows over it. */
@@ -800,12 +820,15 @@ export class View {
       // the moonlight: by its phase, when it is up and the sun is down
       const moonK = 0.2 * S.moon.illumination * smooth(-1, 8, S.moon.elevation) * (1 - sunUp);
       const useMoon = el <= -2 && S.moon.elevation >= 1;
-      this.sun.color.copy(useMoon ? MOON_LIGHT : sunColor(el, (this._sc ??= new THREE.Color())));
-      this.sun.intensity = 2.4 * light * (1 - 0.6 * weather.fog) * sunshine * (useMoon ? moonK : sunK);
+      // (by night never less than the night sky's own light: a moonless night, or a magician's
+      // conjured one with the moon still under the horizon (tankDuel), was pitch black on the ground)
+      const night = el <= -2;
+      this.sun.color.copy(night ? MOON_LIGHT : sunColor(el, (this._sc ??= new THREE.Color())));
+      this.sun.intensity = 2.4 * light * (1 - 0.6 * weather.fog) * sunshine * (night ? Math.max(useMoon ? moonK : 0, NIGHT_SKY_K) : sunK);
       this.placeSun(this.lightDir(weather));
       this.skyR.group.visible = !(this.spaceT > 0.02);
       // the sky's light: blue by day, a dim blue by night (more under a full moon)
-      const nightHemi = 0.32 + 0.3 * S.moon.illumination * smooth(-2, 15, S.moon.elevation);
+      const nightHemi = 0.42 + 0.3 * S.moon.illumination * smooth(-2, 15, S.moon.elevation);
       this.hemi.intensity = nightHemi + (0.9 + 0.3 * light - nightHemi) * dayF;
       this.hemi.color.set(0x5a6ea8).lerp((this._hc ??= new THREE.Color(0xdfeeff)), dayF);
       // the eye adapts: the night is dark, not black (the fires, the torches, the windows stand out)
@@ -1286,7 +1309,7 @@ export class View {
       });
       this.monkeys.update(this.world, this.time, dt, eye);
     }
-    if (this.world?.subs?.length || this.world?.torpedoes?.length || this.subs.active) this.subs.update(this.world, this.time, dt, this.camera, { sea: this.sea, scene: this.scene, scale: this.pointScale() });
+    if (this.world?.subs?.length || this.world?.torpedoes?.length || this.subs.active) this.subs.update(this.world, this.time, dt, this.camera, { sea: this.sea, scene: this.scene, scale: this.pointScale(), sky: this.skyR });
     // (the sea's spray, and the boats' own on a lake or a river: sim/hullSpray.js)
     if (this.sea || this.world?.floats?.length) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), scale: this.pointScale(), lens: !this.controls.enabled && !this.cinema?.active });
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);
@@ -1403,6 +1426,8 @@ export class View {
     }
     // ... and its lens and look over the frame (render/cinePost.js); nothing otherwise
     if (this.cinema?.active) this.cinema.afterRender();
+    // the programs of what was held back this frame: their compiles started, the ready ones drawn next frame
+    this.asyncCompile?.flush();
   }
 
   /** The nearest burning torches each light their surroundings, flickering. */

@@ -609,10 +609,13 @@ export class EnemyRenderer {
    * (a few seconds, in workers); until then, and in Node, as the guards above.
    */
   useOperator(world) {
+    // (whether this scene draws anyone as the operator: main.js figuresStatus waits on them only then)
+    this.opNeeded = (world?.enemies?.length ?? 0) > 0 || !!world?.city;
     if (this.op) return true;
     // (a city: its people will come near; loaded before they do)
     if (!this.opLoading && ((world?.enemies?.length ?? 0) > 0 || world?.city) && typeof window !== 'undefined' && typeof Worker !== 'undefined') {
       this.opLoading = true;
+      this.opTimes = { t0: performance.now() }; // (where the wait went: the sculpt, the compile; main.js figuresStatus)
       // (a failed load is said and tried again later, not swallowed: else everyone stays a stand-in
       // for good, with no weapons, outfits or clips)
       loadOperatorAssets({ lod: 'game' }).then(
@@ -634,18 +637,21 @@ export class EnemyRenderer {
    * are drawn as the far ones are (standIns).
    */
   async warmUp(A) {
+    if (this.opTimes) this.opTimes.loaded = Math.round(performance.now() - this.opTimes.t0);
     if (this.precompile) {
       try {
         const f = new OperatorFigure(A, { zones: false, loadout: 'rifle' });
         f.setOutfit?.({ id: 'civilian', cloth: [0.4, 0.4, 0.4], mix: 1 });
         // (at most a few seconds: where the browser cannot compile in the background, compileAsync
         // may never settle, and the figures must not wait on it; they compile when first drawn then)
-        await Promise.race([this.precompile(f.group), new Promise((r) => setTimeout(r, 4000))]);
+        // (precompileWait: render/view.js, longer where the browser compiles in the background)
+        await Promise.race([this.precompile(f.group), new Promise((r) => setTimeout(r, this.precompileWait ?? 4000))]);
         f.dispose();
       } catch {
         // (compiled when first drawn, then)
       }
     }
+    if (this.opTimes) this.opTimes.ready = Math.round(performance.now() - this.opTimes.t0);
     this.op = A;
   }
 

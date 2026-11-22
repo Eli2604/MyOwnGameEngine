@@ -215,7 +215,7 @@ void eyeSurf(){
  sr=.06;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;
 }
 void cloth(vec3 c,int k,vec3 p){
- sm=0.;sEm=vec3(0.);float aa=clamp(1.-length(fwidth(p))*900.,0.,1.);
+ sm=0.;sEm=vec3(0.);float aa=clamp(1.-gFw*900.,0.,1.); // (gFw: |fwidth(p)|, taken in surf() before its branches: in one, D3D flattens the chain)
  if(k==0){float wv=abs(fract(p.x*650.+p.z*650.)-.5)+abs(fract(p.y*650.)-.5);c*=.93+.08*vn(p*900.)+.05*(vn(vec3(p.y*120.,p.x*3.,p.z*3.))-.5);sr=.8;sh+=(.00012*wv+.00008*vn(vec3(p.x*40.,p.y*600.,p.z*40.)))*aa;sSheen=c*.45+.02;}
  else if(k==1){float tw=fract((p.x+p.z)*700.+p.y*700.);c*=.88+.14*vn(p*30.)+.04*vn(p*520.);sr=.86;sh+=(.00007*tw+.00011*vn(p*800.))*aa;sSheen=c*.75+.02;}
  else if(k==2){vec2 q=vec2((abs(p.x)+p.z*.3)*44.,p.y*34.);float m=sin(q.x*3.1416)*sin(q.y*3.1416)+.6*sin((q.x+q.y*.5)*6.283)*cos(q.y*3.1416);float pat=smoothstep(.3,.65,m);

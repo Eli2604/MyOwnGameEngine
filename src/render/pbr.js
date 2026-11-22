@@ -210,6 +210,7 @@ export const PBR_UNIFORMS = {
   uPbrInfo: { value: PBR_LAYERS.map((l) => new THREE.Vector4(l.ao, l.moss, l.dirt, l.metal)) },
   uPbrBase: { value: PBR_BASE_LINEAR.map((c) => new THREE.Vector3(...c)) },
   uPbrHex: { value: 1 },
+  uPbr3: { value: 3 }, // (a loop bound the shader compiler cannot see: one copy of the loop's body, PBR_GLSL)
   uPbrHexL: { value: PBR_LAYERS.map((l) => l.hex) },
   uPbrTri: { value: 1 },
   uPbrMacro: { value: 1 },
@@ -222,6 +223,42 @@ export const PBR_UNIFORMS = {
   uDecOn: { value: 0 },
   uDecSun: { value: new THREE.Vector2(0.6, 0.8) }, // towards the sun, in x, z (the shaded side faces away)
 };
+
+// The per-layer tables (37 entries each): three uploads a material's uniforms at every draw that
+// changes material, and an array uniform it uploads whole and uncompared (uniform1fv, uniform4fv):
+// six tables at every textured draw, most of a frame's uniform traffic. They are the same for every
+// material of the library, so each program is given them only when they have changed since it last
+// had them (pbrTrackPrograms: the program in use, from the context's useProgram).
+const PBR_TABLES = ['uPbrLRdy', 'uPbrTile', 'uPbrInfo', 'uPbrBase', 'uPbrHexL', 'uPbrDecalL'];
+const TABLES = { version: 1, program: null, tracked: false, had: new WeakMap() };
+/** The tables were changed (a bake, new arrays): every program is given them again. */
+export function pbrTablesChanged() {
+  TABLES.version++;
+}
+PBR_TABLES.forEach((name, k) => {
+  Object.defineProperty(PBR_UNIFORMS[name], 'needsUpdate', {
+    get() {
+      const p = TABLES.program;
+      if (!p) return true;
+      let had = TABLES.had.get(p);
+      if (!had) TABLES.had.set(p, (had = new Int32Array(PBR_TABLES.length)));
+      if (had[k] === TABLES.version) return false;
+      had[k] = TABLES.version;
+      return true;
+    },
+  });
+});
+/** Follow the program in use on the renderer's context (once per context), for the tables above. */
+export function pbrTrackPrograms(renderer) {
+  const gl = renderer?.getContext?.();
+  if (!gl || gl.__pbrTracked || /[?&]pbrTables=0/.test(globalThis.location?.search ?? '')) return;
+  const use = gl.useProgram.bind(gl);
+  gl.useProgram = (p) => {
+    TABLES.program = p;
+    use(p);
+  };
+  gl.__pbrTracked = true;
+}
 
 function emptyMap() {
   const t = new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType);
@@ -287,6 +324,7 @@ function allocate(renderer, size) {
   PBR_UNIFORMS.uPbrA.value = A.texture;
   PBR_UNIFORMS.uPbrB.value = B.texture;
   PBR_UNIFORMS.uPbrReady.value = 1;
+  pbrTablesChanged();
   wantNew = true;
 }
 
@@ -295,6 +333,7 @@ function allocate(renderer, size) {
  * for so far. Resolves to the time it took (ms). Layers asked for later bake at pbrTick.
  */
 export function bakePBR(renderer, size = 512) {
+  pbrTrackPrograms(renderer);
   if (arrays?.size !== size) allocate(renderer, size);
   prewarm(renderer);
   return pbrTick(renderer) ?? job ?? Promise.resolve(0);
@@ -548,6 +587,7 @@ async function bakeLayers(renderer, mine, todo) {
     // a scanned layer tiles at the scan's real size
     PBR_UNIFORMS.uPbrTile.value[k] = scanOf[k]?.tile ?? PBR_LAYERS[k].tile;
   }
+  pbrTablesChanged();
   cachePut(fresh);
   const ms = performance.now() - t0;
   // (where the last bake's time went: the scans' images, the cache, the compiles, the drawing)
@@ -573,6 +613,7 @@ export const PBR_GLSL = /* glsl */ `
 uniform highp sampler2DArray uPbrA;
 uniform highp sampler2DArray uPbrB;
 uniform float uPbrReady, uPbrHex, uPbrTri, uPbrMacro, uPbrMoss;
+uniform int uPbr3;
 uniform float uPbrLRdy[PBR_N];
 uniform float uPbrTile[PBR_N];
 uniform vec4 uPbrInfo[PBR_N];
@@ -597,29 +638,38 @@ float pbrVN(vec2 p) {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-// one projection's lookup: hex-tiled (three taps at random offsets, blended by height) or plain
+// one projection's lookup: hex-tiled (three taps at random offsets, blended by height) or plain.
+// The taps are a loop whose count is known only when it runs (uPbr3: 3), so the compiler keeps one
+// copy of its body instead of unrolling it: on D3D (ANGLE's HLSL compiler) every copy of every
+// inlined call cost compile seconds, and a program took 2-5 s
 void pbrTap(vec2 uv, vec2 dx, vec2 dy, float L, out vec4 A, out vec4 B) {
-  if (uPbrHex < 0.5 || uPbrHexL[int(L + 0.5)] < 0.5) {
-    A = textureGrad(uPbrA, vec3(uv, L), dx, dy);
-    B = textureGrad(uPbrB, vec3(uv, L), dx, dy);
-    return;
+  int n = 1;
+  vec2 bs = vec2(0.0);
+  vec3 w = vec3(1.0, 0.0, 0.0);
+  float sg = 0.0;
+  if (uPbrHex > 0.5 && uPbrHexL[int(L + 0.5)] > 0.5) {
+    vec2 s = uv * 2.0;
+    vec2 sk = vec2(s.x, -0.57735027 * s.x + 1.15470054 * s.y) * 1.7320508;
+    bs = floor(sk);
+    vec3 t = vec3(fract(sk), 0.0);
+    t.z = 1.0 - t.x - t.y;
+    sg = step(0.0, -t.z);
+    float s2 = 2.0 * sg - 1.0;
+    w = vec3(-t.z * s2, sg - t.y * s2, sg - t.x * s2);
+    n = uPbr3;
   }
-  vec2 s = uv * 2.0;
-  vec2 sk = vec2(s.x, -0.57735027 * s.x + 1.15470054 * s.y) * 1.7320508;
-  vec2 bs = floor(sk);
-  vec3 t = vec3(fract(sk), 0.0);
-  t.z = 1.0 - t.x - t.y;
-  float sg = step(0.0, -t.z), s2 = 2.0 * sg - 1.0;
-  vec3 w = vec3(-t.z * s2, sg - t.y * s2, sg - t.x * s2);
-  vec2 o1 = pbrH22(bs + vec2(sg)), o2 = pbrH22(bs + vec2(sg, 1.0 - sg)), o3 = pbrH22(bs + vec2(1.0 - sg, sg));
-  vec4 a1 = textureGrad(uPbrA, vec3(uv + o1, L), dx, dy);
-  vec4 a2 = textureGrad(uPbrA, vec3(uv + o2, L), dx, dy);
-  vec4 a3 = textureGrad(uPbrA, vec3(uv + o3, L), dx, dy);
-  vec3 k = w * vec3(a1.a, a2.a, a3.a) + w * 0.2;
-  k = k * k; k = k * k;
-  k /= (k.x + k.y + k.z);
-  A = a1 * k.x + a2 * k.y + a3 * k.z;
-  B = textureGrad(uPbrB, vec3(uv + o1, L), dx, dy) * k.x + textureGrad(uPbrB, vec3(uv + o2, L), dx, dy) * k.y + textureGrad(uPbrB, vec3(uv + o3, L), dx, dy) * k.z;
+  A = vec4(0.0); B = vec4(0.0);
+  float ks = 0.0;
+  for (int i = 0; i < n; i++) {
+    vec2 o = n == 1 ? vec2(0.0) : pbrH22(bs + (i == 0 ? vec2(sg) : i == 1 ? vec2(sg, 1.0 - sg) : vec2(1.0 - sg, sg)));
+    vec4 a = textureGrad(uPbrA, vec3(uv + o, L), dx, dy);
+    float k = w[i] * (a.a + 0.2);
+    k = k * k; k = k * k;
+    A += a * k;
+    B += textureGrad(uPbrB, vec3(uv + o, L), dx, dy) * k;
+    ks += k;
+  }
+  A /= max(ks, 1e-12); B /= max(ks, 1e-12);
 }
 
 // the large scale (pbrMacro in render/pbr.js is its twin on the CPU), over the face's plane in
@@ -659,16 +709,19 @@ void pbrMacroVary(inout PbrS s, int li, vec3 p, vec3 n, vec3 q, vec3 dqx, vec3 d
   }
 }
 
-// triplanar: p the position and n the normal (unit) in the same space, scale × the tile
-PbrS pbrSample(float L, vec3 p, vec3 n, float scale) {
+// triplanar: p the position and n the normal (unit) in the same space, scale × the tile; dpx, dpy:
+// p's screen derivatives (taken by the caller, outside any loop: in one they are undefined). The
+// three projections are one loop (as the taps, run-time bound: one copy of the body compiled)
+PbrS pbrSampleD(float L, vec3 p, vec3 dpx, vec3 dpy, vec3 n, float scale) {
   PbrS s;
   int li = int(L + 0.5);
   if (uPbrReady < 0.5 || uPbrLRdy[li] < 0.5) {
     s.a = uPbrBase[li]; s.h = 0.5; s.n = n; s.r = 0.85; s.m = 0.0;
     return s;
   }
-  vec3 q = p / (uPbrTile[li] * scale);
-  vec3 dqx = dFdx(q), dqy = dFdy(q);
+  float its = 1.0 / (uPbrTile[li] * scale);
+  vec3 q = p * its;
+  vec3 dqx = dpx * its, dqy = dpy * its;
   vec3 wn = dot(pbrWN, pbrWN) > 0.5 ? pbrWN : n;
   vec3 w = abs(wn); w = w * w; w = w * w;
   if (uPbrTri < 0.5) w = step(max(w.yzx, w.zxy), w);
@@ -676,35 +729,33 @@ PbrS pbrSample(float L, vec3 p, vec3 n, float scale) {
   vec3 sgn = vec3(n.x < 0.0 ? -1.0 : 1.0, n.y < 0.0 ? -1.0 : 1.0, n.z < 0.0 ? -1.0 : 1.0);
   vec4 A = vec4(0.0), B = vec4(0.0);
   vec3 nn = vec3(0.0);
-  vec4 a, b;
-  if (w.x > 0.03) {
-    vec2 f = vec2(sgn.x, 1.0);
-    pbrTap(q.zy * f, dqx.zy * f, dqy.zy * f, L, a, b);
-    vec3 tn = vec3(b.xy * 2.0 - 1.0, 0.0); tn.x *= sgn.x; tn.z = sqrt(max(0.0, 1.0 - dot(tn.xy, tn.xy)));
-    tn = vec3(tn.xy + n.zy, abs(tn.z) * n.x);
-    nn += tn.zyx * w.x; A += a * w.x; B += b * w.x;
+  float tw = 0.0;
+  for (int ax = 0; ax < uPbr3; ax++) {
+    float wa = w[ax];
+    if (wa <= 0.03) continue;
+    // (the plane's two axes: x zy, y xz, z xy; f flips u on the far faces)
+    vec2 uv = ax == 0 ? q.zy : ax == 1 ? q.xz : q.xy;
+    vec2 gx = ax == 0 ? dqx.zy : ax == 1 ? dqx.xz : dqx.xy;
+    vec2 gy = ax == 0 ? dqy.zy : ax == 1 ? dqy.xz : dqy.xy;
+    vec2 np = ax == 0 ? n.zy : ax == 1 ? n.xz : n.xy;
+    float fx = ax == 2 ? -sgn.z : sgn[ax];
+    vec2 f = vec2(fx, 1.0);
+    vec4 a, b;
+    pbrTap(uv * f, gx * f, gy * f, L, a, b);
+    vec3 tn = vec3(b.xy * 2.0 - 1.0, 0.0); tn.x *= fx; tn.z = sqrt(max(0.0, 1.0 - dot(tn.xy, tn.xy)));
+    tn = vec3(tn.xy + np, abs(tn.z) * n[ax]);
+    nn += (ax == 0 ? tn.zyx : ax == 1 ? tn.xzy : tn.xyz) * wa;
+    A += a * wa; B += b * wa;
+    tw += wa;
   }
-  if (w.y > 0.03) {
-    vec2 f = vec2(sgn.y, 1.0);
-    pbrTap(q.xz * f, dqx.xz * f, dqy.xz * f, L, a, b);
-    vec3 tn = vec3(b.xy * 2.0 - 1.0, 0.0); tn.x *= sgn.y; tn.z = sqrt(max(0.0, 1.0 - dot(tn.xy, tn.xy)));
-    tn = vec3(tn.xy + n.xz, abs(tn.z) * n.y);
-    nn += tn.xzy * w.y; A += a * w.y; B += b * w.y;
-  }
-  if (w.z > 0.03) {
-    vec2 f = vec2(-sgn.z, 1.0);
-    pbrTap(q.xy * f, dqx.xy * f, dqy.xy * f, L, a, b);
-    vec3 tn = vec3(b.xy * 2.0 - 1.0, 0.0); tn.x *= -sgn.z; tn.z = sqrt(max(0.0, 1.0 - dot(tn.xy, tn.xy)));
-    tn = vec3(tn.xy + n.xy, abs(tn.z) * n.z);
-    nn += tn.xyz * w.z; A += a * w.z; B += b * w.z;
-  }
-  float tw = max(1e-4, (w.x > 0.03 ? w.x : 0.0) + (w.y > 0.03 ? w.y : 0.0) + (w.z > 0.03 ? w.z : 0.0));
+  tw = max(1e-4, tw);
   A /= tw; B /= tw;
   s.a = A.rgb; s.h = A.a; s.r = B.z; s.m = B.w;
   s.n = normalize(nn + n * 1e-4);
   if (uPbrMacro > 0.5) pbrMacroVary(s, li, p, wn, q, dqx, dqy, scale);
   return s;
 }
+PbrS pbrSample(float L, vec3 p, vec3 n, float scale) { return pbrSampleD(L, p, dFdx(p), dFdy(p), n, scale); }
 
 // weathering: dirt in the crevices (ao: the mesh's occlusion, 1 open) and near the ground, moss on what faces up
 void pbrWeather(inout PbrS s, float L, vec3 pw, vec3 nw, float ao, float above, float dirtK, float mossK) {
@@ -837,36 +888,45 @@ PbrS pbrMain(vec3 nw) {
   }
   PbrS s;
   if (uPbrOn < 0.5) { s.a = vec3(1.0); s.h = 0.5; s.n = nw; s.r = 0.85; s.m = 0.0; return s; }
-  if (ids.x == ids.y && ids.y == ids.z) s = pbrSample(ids.x, vPbrP, nw, 1.0);
-  else if (uPbrTri < 0.5) {
-    float L = bw.x >= bw.y && bw.x >= bw.z ? ids.x : bw.y >= bw.z ? ids.y : ids.z;
-    s = pbrSample(L, vPbrP, nw, 1.0);
-  } else {
-    float wx = bw.x + (ids.y == ids.x ? bw.y : 0.0) + (ids.z == ids.x ? bw.z : 0.0);
-    float wy = ids.y == ids.x ? 0.0 : bw.y + (ids.z == ids.y ? bw.z : 0.0);
-    float wz = ids.z == ids.x || ids.z == ids.y ? 0.0 : bw.z;
-    s = pbrSample(ids.x, vPbrP, nw, 1.0);
-    vec3 k = vec3(wx * (s.h + 0.25), 0.0, 0.0);
-    PbrS s2 = s, s3 = s;
-    if (wy > 0.0) { s2 = pbrSample(ids.y, vPbrP, nw, 1.0); k.y = wy * (s2.h + 0.25); }
-    if (wz > 0.0) { s3 = pbrSample(ids.z, vPbrP, nw, 1.0); k.z = wz * (s3.h + 0.25); }
+  // the triangle's layers (each once: a corner of the same layer adds its weight to the first),
+  // blended by weight and height, and the char: one loop over them, so pbrSampleD is compiled once
+  vec3 lw;
+  if (uPbrTri < 0.5) lw = bw.x >= bw.y && bw.x >= bw.z ? vec3(1.0, 0.0, 0.0) : bw.y >= bw.z ? vec3(0.0, 1.0, 0.0) : vec3(0.0, 0.0, 1.0);
+  else lw = vec3(bw.x + (ids.y == ids.x ? bw.y : 0.0) + (ids.z == ids.x ? bw.z : 0.0), ids.y == ids.x ? 0.0 : bw.y + (ids.z == ids.y ? bw.z : 0.0), ids.z == ids.x || ids.z == ids.y ? 0.0 : bw.z);
+  // (a pane against its wall: a crisp edge, not a blur across the triangle: the weights to the 32nd)
+  bool glass = ids.x == PBR_GLASS || ids.y == PBR_GLASS || ids.z == PBR_GLASS;
+  float ch = vPbrMisc.z;
+  vec3 dpx = dFdx(vPbrP), dpy = dFdy(vPbrP);
+  s.a = vec3(0.0); s.h = 0.0; s.n = vec3(0.0); s.r = 0.0; s.m = 0.0;
+  PbrS c = s;
+  float ks = 0.0, kTop = -1.0, Ltop = ids.x;
+  for (int i = 0; i <= uPbr3; i++) {
+    float L;
+    if (i < 3) {
+      if (lw[i] <= 0.0) continue;
+      L = ids[i];
+    } else {
+      if (ch <= 0.02) break;
+      L = PBR_CHAR;
+    }
+    PbrS t = pbrSampleD(L, vPbrP, dpx, dpy, nw, 1.0);
+    if (i == 3) { c = t; break; }
+    // (×4: the same ratios, kept clear of underflow at the 32nd power)
+    float k = lw[i] * (t.h + 0.25) * 4.0;
     k = k * k; k = k * k;
-    // (a pane against its wall: a crisp edge, not a blur across the triangle)
-    if (ids.x == PBR_GLASS || ids.y == PBR_GLASS || ids.z == PBR_GLASS) { k /= max(k.x, max(k.y, k.z)); k = k * k; k = k * k; k = k * k; }
-    k /= (k.x + k.y + k.z);
-    s.a = s.a * k.x + s2.a * k.y + s3.a * k.z;
-    s.h = s.h * k.x + s2.h * k.y + s3.h * k.z;
-    s.r = s.r * k.x + s2.r * k.y + s3.r * k.z;
-    s.m = s.m * k.x + s2.m * k.y + s3.m * k.z;
-    s.n = normalize(s.n * k.x + s2.n * k.y + s3.n * k.z);
-    ids.x = k.x >= k.y && k.x >= k.z ? ids.x : k.y >= k.z ? ids.y : ids.z;
+    if (glass) { k = k * k; k = k * k; k = k * k; }
+    s.a += t.a * k; s.h += t.h * k; s.r += t.r * k; s.m += t.m * k; s.n += t.n * k;
+    ks += k;
+    if (k > kTop) { kTop = k; Ltop = L; }
   }
+  ks = max(ks, 1e-30);
+  s.a /= ks; s.h /= ks; s.r /= ks; s.m /= ks;
+  s.n = normalize(s.n + nw * 1e-5);
+  ids.x = Ltop;
   // (vPbrMisc: x the mesh's occlusion, y metres above the ground, z char, w wet)
   pbrWeather(s, ids.x, vPbrP, nw, vPbrMisc.x, vPbrMisc.y, 1.0, 1.0);
   pbrDecal(s, ids.x, vPbrP, nw, vPbrMisc.y, 1.0);
-  float ch = vPbrMisc.z;
   if (ch > 0.02) {
-    PbrS c = pbrSample(PBR_CHAR, vPbrP, nw, 1.0);
     // (the vertex colour, which multiplies the albedo after this, carries no char: the char's own albedo)
     s.a = mix(s.a, c.a / max(vColor.rgb, vec3(0.05)), ch);
     s.r = mix(s.r, c.r, ch);

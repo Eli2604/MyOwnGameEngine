@@ -253,10 +253,14 @@ function leafMaterial(species, U, batched) {
         {
           vec2 lq = floor(vMapUv * 48.0);
           float ln = fract(sin(dot(lq, vec2(12.9898, 78.233))) * 43758.5453);
-          float ldrop = step(1.0 - 0.07 * uDew, ln);
+          // (a bead under a couple of pixels across turns to the beads' mean: one cell lit in a
+          // thousand at a distance glittered as white specks over the crowns, and shimmered as they moved)
+          vec2 lfw = fwidth(vMapUv * 48.0);
+          float lSharp = 1.0 - smoothstep(0.25, 0.7, max(lfw.x, lfw.y));
+          float ldrop = mix(0.07 * uDew, step(1.0 - 0.07 * uDew, ln), lSharp);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.92, 0.98), ldrop * 0.7);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97) * (0.7 + 0.5 * leafL), uFrost * 0.55 * (0.8 + 0.2 * ln));
-          lDrop = ldrop * uDew + step(0.94, ln) * uFrost * 0.5;
+          lDrop = ldrop * uDew + mix(0.06, step(0.94, ln), lSharp) * uFrost * 0.5;
         }`,
       );
   };
@@ -271,11 +275,14 @@ const DEW_GLSL = `#include <color_fragment>
 {
   vec3 gq = floor(vGPos * vec3(140.0, 90.0, 140.0));
   float gn = fract(sin(dot(gq, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-  float drop = step(1.0 - 0.1 * uDew, gn);
+  // (beads under a couple of pixels: their mean, not specks that glitter: as on the leaves)
+  vec3 gfw = fwidth(vGPos * vec3(140.0, 90.0, 140.0));
+  float gSharp = 1.0 - smoothstep(0.25, 0.7, max(gfw.x, max(gfw.y, gfw.z)));
+  float drop = mix(0.1 * uDew, step(1.0 - 0.1 * uDew, gn), gSharp);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.92, 0.98), drop * 0.7);
   float rime = uFrost * (0.3 + 0.6 * vGH) * (0.75 + 0.25 * gn);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.97), clamp(rime, 0.0, 0.85));
-  gDrop = drop * uDew + step(0.93, gn) * uFrost * 0.6;
+  gDrop = drop * uDew + mix(0.07, step(0.93, gn), gSharp) * uFrost * 0.6;
 }`;
 
 /**

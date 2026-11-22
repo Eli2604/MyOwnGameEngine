@@ -1262,7 +1262,9 @@ export class SubmarineFx {
         sc.fog.color.copy(col);
         sc.fog.density = 0.028 + 0.012 * k;
         sc.background = col;
+        o.sky?.setUnderwater(col);
       } else if (this.under) {
+        o.sky?.setUnderwater(null);
         if (this.under.fog && sc.fog) {
           sc.fog.color.copy(this.under.fog.color);
           sc.fog.density = this.under.fog.density;

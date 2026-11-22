@@ -232,6 +232,11 @@ scenes still too slow to play smoothly:
 - **The great forest** (`?scenario=greatForest`, `riverPatrol`): 224 ms a step at dt 0.2 (the
   `perf` work measured ~85–135 ms on a quieter machine; ~360 before it), ~59 ms pinned to the
   performance cores after `perfThermo` (above). Its trees no longer come loose at the start.
+  In the browser (renderPerf, low tier, loaded machine) a frame moved ~25 MB to the GPU whatever the
+  tier: ~12 MB of buffer uploads (the flames', spray's and smoke's pools uploaded whole: now only
+  the live range, render/uploadRange.js) and ~12 MB a step of the GPU air solver's `writeBuffer`
+  (src/sim/gpu/gpuAir.js upload: most of its mirrored arrays differ from the shadow every step;
+  not looked into yet: why so much of them changes on the CPU between steps).
 - **The city** (`?scenario=city`): 89 and 63 ms a step in two runs at dt 0.05, almost all of it the
   world's own step, not the city's life, police or riot (under 1 ms:
   [people-and-ai.md](engine/people-and-ai.md#the-citys-police-and-riots)).
@@ -254,6 +259,22 @@ scenes still too slow to play smoothly:
   results wait for the page's main thread; [people-and-ai.md](engine/people-and-ai.md#while-the-figures-load-the-stand-ins-rendercrowdfiguresjs)):
   a still taken on a fixed time shows the stand-ins. Wait on `window.fire.figures().ready` (the
   capture helper's `FIGS=<s>`). (`opLoading` is reset 5 s after a failed load, and tried again.)
+  (renderPerf: `ready` now false for a crew that has not looked or started loading
+  (render/frigateCrew.js crewReady); `ms` says how long the sculpt and the compile took; the
+  figures' programs compile before the first is drawn, the stand-ins meanwhile. The dock's
+  shaders are much smaller (the point lights a loop, render/lightLoops.js; the library's sampling
+  and the figures' noise loops bounded by uniforms) but a program still takes seconds on D3D.)
+- The background compile gate (render/asyncCompile.js: a mesh with a new material drawn plain while
+  its program compiles off the main thread) is off unless `?asyncCompile=1`: with it on, on the
+  loaded machine, the voxel surface and the library's meshes came out black for over a minute (the
+  probe read their programs' uniforms all 0: never drawn as themselves, and the plain stand-in
+  showed black too). Not understood yet; with it the main thread blocked 13 s in compiles at the
+  dock instead of 220 s.
+- tankDuel at night (the magicians' conjured night, the moon under the horizon): the ground is
+  exactly black once the sky has turned (it reads during the turn). Not the fog zones, the exposure
+  or the AO (checked one by one); the night now has a floor of light (view.js NIGHT_SKY_K: the
+  night sky's own light from high up, the hemisphere's night floor 0.42) but the ground stays 0:
+  something multiplies it out at night (the environment map from the night sky?).
 - The stand-ins (render/crowdFigures.js) have no arms that hold anything: a captain's papers float
   at the pose's point beside his stand-in until his full figure is drawn.
 

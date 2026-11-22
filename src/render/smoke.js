@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { uploadRange } from './uploadRange.js';
 
 const VERT = /* glsl */ `
   attribute vec4 aColor;
@@ -141,6 +142,8 @@ export class SmokeRenderer {
     const L = this.light;
     const dens = this.density;
     const showSteam = this.showSteam;
+    // (the cells that show, first to last: only they are drawn and go up, render/uploadRange.js)
+    let aMin = NA, aMax = -1;
     for (let a = 0; a < NA; a++) {
       const s = smoke[a];
       const st = showSteam ? steam[a] : 0;
@@ -177,8 +180,14 @@ export class SmokeRenderer {
       col[o + 2] = b * L + fl * 0.05;
       // (steam thinner than smoke: a cell of it never a solid white)
       col[o + 3] = Math.min(0.92 - 0.5 * (1 - ws), alpha * 0.85);
+      if (a < aMin) aMin = a;
+      aMax = a;
     }
-    this.colAttr.needsUpdate = true;
-    this.wispAttr.needsUpdate = true;
+    const n = aMax - aMin + 1;
+    this.points.visible = n > 0;
+    if (n <= 0) return;
+    this.points.geometry.setDrawRange(aMin, n);
+    uploadRange(this.colAttr, aMin, n);
+    uploadRange(this.wispAttr, aMin, n);
   }
 }
