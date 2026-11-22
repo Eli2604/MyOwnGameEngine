@@ -1843,7 +1843,9 @@ function figuresStatus() {
   });
   // (a crew or the people not yet loading because they have not been asked yet are not ready either)
   const people = { loading: !!E.opLoading && !E.op, ready: E.opNeeded ? !!E.op : !E.opLoading, lo: !!E.op?.lo, ms: E.opTimes };
-  return { ready: people.ready && crews.every((c) => c.ready), people, crews };
+  // (and no program still compiling in the background: its meshes drawn plain till then, render/asyncCompile.js)
+  const compiling = view.asyncCompile?.stats.pending ?? 0;
+  return { ready: people.ready && crews.every((c) => c.ready) && !compiling, people, crews, compiling };
 }
 
 // handy for debugging from the console

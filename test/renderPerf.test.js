@@ -175,3 +175,48 @@ test('the smoke: only the cells that show are drawn and uploaded', async () => {
   assert.deepEqual([sm.points.geometry.drawRange.start, sm.points.geometry.drawRange.count], [40, 38]);
   assert.deepEqual(sm.colAttr.updateRanges, [{ start: 160, count: 152 }]);
 });
+
+test('background compiles: what waits is drawn plain meanwhile, then as itself; every material of an object queued', async () => {
+  const { installAsyncCompile } = await import('../src/render/asyncCompile.js');
+  const drawn = [];
+  let ready = false;
+  const props = new Map();
+  const R = {
+    extensions: { has: () => true },
+    getContext: () => ({}),
+    getRenderTarget: () => null,
+    setRenderTarget() {},
+    properties: { get: (m) => props.get(m) ?? props.set(m, {}).get(m) },
+    renderBufferDirect(cam, scene, geo, mat) {
+      drawn.push(mat);
+    },
+    compile(only, cam, scene) {
+      only.traverse((o) => (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => (R.properties.get(m).currentProgram = { isReady: () => ready })));
+    },
+  };
+  const ac = installAsyncCompile(R);
+  const scene = new THREE.Scene();
+  const a = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+  const b = new THREE.MeshStandardMaterial();
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(), [a, b]);
+  R.renderBufferDirect(null, scene, mesh.geometry, a, mesh, null);
+  R.renderBufferDirect(null, scene, mesh.geometry, b, mesh, null);
+  assert.equal(drawn.length, 2);
+  assert.ok(drawn.every((m) => m.isMeshLambertMaterial), 'stand-ins while waiting');
+  ac.flush();
+  assert.equal(ac.stats.pending, 2, 'both of its materials compiling');
+  ac.flush();
+  assert.equal(ac.stats.pending, 2);
+  ready = true;
+  ac.flush();
+  assert.equal(ac.stats.pending, 0);
+  drawn.length = 0;
+  R.renderBufferDirect(null, scene, mesh.geometry, a, mesh, null);
+  R.renderBufferDirect(null, scene, mesh.geometry, b, mesh, null);
+  assert.deepEqual(drawn, [a, b], 'then as themselves');
+  // the shadow pass (no scene) is never held back
+  drawn.length = 0;
+  const c = new THREE.MeshStandardMaterial();
+  R.renderBufferDirect(null, null, mesh.geometry, c, mesh, null);
+  assert.deepEqual(drawn, [c]);
+});

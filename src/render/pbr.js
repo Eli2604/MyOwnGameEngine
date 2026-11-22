@@ -251,7 +251,7 @@ PBR_TABLES.forEach((name, k) => {
 /** Follow the program in use on the renderer's context (once per context), for the tables above. */
 export function pbrTrackPrograms(renderer) {
   const gl = renderer?.getContext?.();
-  if (!gl || gl.__pbrTracked) return;
+  if (!gl || gl.__pbrTracked || /[?&]pbrTables=0/.test(globalThis.location?.search ?? '')) return;
   const use = gl.useProgram.bind(gl);
   gl.useProgram = (p) => {
     TABLES.program = p;
