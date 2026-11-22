@@ -36,9 +36,13 @@ From [PLAN3](plans/PLAN3.md):
   the frames do not recess the pane, there is no reveal yet) and its flat roofs as gravel; the
   fog volume on (render/weatherZones.js: the clear before its blend and the ground under the
   trees mended); the steam as wisps (render/smoke.js `steamDepth`); the bark's fill under the
-  canopy; riverPatrol facing the camp. Still open in the great forest: terraces of 3 or more
-  voxels show a rounded step (the relaxing reaches 1.25 voxels; a wider blur for the ground needs
-  a bigger chunk margin); the pine and needle-litter textures smear past ~10 m (to check again
+  canopy; riverPatrol facing the camp. The ground's terraces of 3 or more voxels are now laid onto
+  a height field blurred over 17×17 columns (render/mesher.js groundOf: soil, grass, sand, gravel;
+  meshing a ground chunk ~2–3× slower); still open: the parked cars of the yards (world.cars at
+  rest: voxels, a lump far off; the city's traffic has shaped bodies, render/carBodies.js), the
+  armour range not yet dressed (its tests' lines of fire), the tank field's trees (at its metre
+  voxels a tree is a few leaf voxels: none planted), the city's entrance canopies (left out at
+  its 1 m grid: to draw instead); the pine and needle-litter textures smear past ~10 m (to check again
   with the scans); its opening camera (to check: the TODO had it in a crown).
   [PLAN3 phase AV](plans/PLAN3.md#phase-av--the-aaa-look-on-the-other-scenes)
 - **AW–BC, BF — the frigate and open boats, what is left**: listed under *Known shortfalls* below
