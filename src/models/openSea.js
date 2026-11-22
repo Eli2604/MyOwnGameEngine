@@ -12,6 +12,8 @@ export default {
   },
   build(p, { h }) {
     const prims = [{ shape: 'box', min: [-p.width / 2, 0, -p.depth / 2], max: [p.width / 2, h, p.depth / 2], material: 'beachSand', anchored: true, color: [0.62, 0.56, 0.42] }];
-    return { prims, sea: { level: p.level, box: [0, 0, 0, 0] } };
+    // (deep: the water drawn as the open ocean's over the place too; its shallow sand is the
+    // simulation's floor, and seen through the water it showed as a turquoise square in the deep blue)
+    return { prims, sea: { level: p.level, box: [0, 0, 0, 0], deep: true } };
   },
 };

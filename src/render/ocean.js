@@ -219,8 +219,9 @@ export class Ocean {
     const level = w.sea.level;
     const yTop = Math.min(ny - 1, Math.floor((level + 0.25) / h));
     const D = this.depthData;
-    // a ship at sea: open water under and around it (its hull is not the bottom)
-    if (w.sea.box[2] - w.sea.box[0] > 0.01) {
+    // a ship at sea: open water under and around it (its hull is not the bottom); the open sea's
+    // place likewise (models/openSea.js: its sand is only the simulation's floor)
+    if (w.sea.box[2] - w.sea.box[0] > 0.01 || w.sea.deep) {
       D.fill(255);
       this.depthTex.needsUpdate = true;
       return;
