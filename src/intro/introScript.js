@@ -32,6 +32,23 @@ function spots(I) {
   return { captain: add(o, [4, 1.2, -1]), captainFacing: [1, 0, 0], browFoot: add(o, [2, 1.2, 0]), browTop: F.ship.toWorld([-1.6, 7, -4.8]), gate: add(o, [22, 1.2, -3]), camera: add(o, [18, 3, -2]), cameraTarget: F.ship.toWorld([-2, 9, 0]) };
 }
 
+/**
+ * The shot of the captain with his papers (the dock beat): a camera in front of him and off his left
+ * (the hand his papers are in as he speaks), beside you rather than behind you, at his eyes' height,
+ * looking between his face and his hands: his face, his hands and the sheets in one frame. Sp: spots().
+ */
+export function papersCam(Sp) {
+  const f0 = Sp.captainFacing ?? [1, 0, 0];
+  const l = Math.hypot(f0[0], f0[2]) || 1;
+  const f = [f0[0] / l, 0, f0[2] / l];
+  const left = [f[2], 0, -f[0]]; // (facing +z, his left is +x)
+  const c = Sp.captain;
+  return {
+    pos: [c[0] + f[0] * 1.75 + left[0] * 0.8, c[1] + 1.55, c[2] + f[2] * 1.75 + left[2] * 0.8],
+    look: [c[0] + f[0] * 0.18 + left[0] * 0.04, c[1] + 1.4, c[2] + f[2] * 0.18 + left[2] * 0.04],
+  };
+}
+
 /** The passengers: who they are and how they are dressed (operator/rig.js outfit 'gentleman'), where they stand aboard (her frame). */
 export const CAST = {
   player: { name: 'You', outfit: 'gentleman', coat: [0.33, 0.23, 0.15], waistcoat: [0.72, 0.62, 0.42], breeches: [0.24, 0.2, 0.16], hat: 'tricorne', hair: 'short', hairColour: '#6e6052', skin: 'light', aboard: [-13.2, 6.0, -4.0] },
@@ -176,7 +193,8 @@ export const INTRO_SCRIPT = {
         { at: 17, name: 'the captain and you', cam: 'static', pos: (I) => add(I.dock.stand, [2.4, 1.7, -3.2]), look: (I) => add(I.dock.Sp.captain, [0.7, 1.4, 0]), lens: { focal: 35, fstop: 2.8 } },
         { at: 22.5, name: 'the captain', cam: 'static', pos: (I) => add(I.dock.stand, [1.7, 1.55, -0.9]), look: (I) => add(I.dock.Sp.captain, [0, 1.55, 0]), lens: { focal: 55, fstop: 2.2 } },
         { at: 26.2, name: 'you, asking', cam: 'static', pos: (I) => add(I.dock.Sp.captain, [-1.5, 1.6, 0.9]), look: (I) => add(I.dock.stand, [0, 1.6, 0]), lens: { focal: 55, fstop: 2.2 } },
-        { at: 29.9, name: 'the captain, his papers', cam: 'static', pos: (I) => add(I.dock.stand, [1.3, 1.45, 0.8]), look: (I) => add(I.dock.Sp.captain, [0, 1.3, 0]), lens: { focal: 70, fstop: 2 } },
+        // (from in front of him, off his left shoulder past yours, where the papers are: his face, his hands and the sheets in one frame)
+        { at: 29.9, name: 'the captain, his papers', cam: 'static', pos: (I) => papersCam(I.dock.Sp).pos, look: (I) => papersCam(I.dock.Sp).look, lens: { focal: 45, fstop: 2.8 } },
         { at: 37.3, name: 'you: done', cam: 'static', pos: (I) => add(I.dock.Sp.captain, [-1.5, 1.6, 0.9]), look: (I) => add(I.dock.stand, [0, 1.6, 0]), lens: { focal: 55, fstop: 2.2 } },
         { at: 41, name: 'the captain: up the brow', cam: 'static', pos: (I) => add(I.dock.stand, [2.4, 1.7, -3.2]), look: (I) => add(I.dock.Sp.captain, [0.7, 1.4, 0]), lens: { focal: 35, fstop: 2.8 } },
         { at: 46, name: 'the brow', cam: 'static', pos: (I) => add(I.dock.Sp.browFoot, [3.2, 0.5, -2.2]), look: (I) => add(I.dock.Sp.browTop, [0, 1.2, 0]), lens: { focal: 24 } },

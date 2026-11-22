@@ -1,0 +1,277 @@
+/**
+ * Clothes drawn on the body itself (the period outfits of operator/rig.js: a seaman's, a villager's,
+ * a gentleman's, a pirate's, a captain's coat), and the face's features: the parts of the operator
+ * shader (shader.js) that make the bare sculpt a dressed person of the 1780s.
+ *
+ * The clothes are not rigid shells on the bones: the skinned body (sculpt.js personBare and the legs)
+ * is shaded as the garment where it is worn (garmentOf: which garment on which part of him, by where
+ * a vertex is on the body: rig.js skinWeights aG, the trunk, an arm (shoulder 0, elbow 1, wrist 2), a
+ * leg (seat < 0, knee 1, ankle 2)), so a coat, a waistcoat, breeches and stockings bend with him, with
+ * no gap at the waist or a joint. Each cloth its own weave (linen, wool broadcloth, silk brocade,
+ * knitted stockings, canvas, leather), seams, buttons, lace and facings, folds at the elbows, the
+ * knees, the waist and down a coat's back (bump, from the cloth's height); a little thickness (the
+ * vertices pushed out along their normals: a coat stands off the shirt). A long coat's skirts are a
+ * skinned mesh of their own (rig.js coatSkirtGeometry: its aG region 5, its lining 6).
+ *
+ * The face (the head's region, 3): skin of a sane tone (no orange glow: a little light through it,
+ * cheeks, nose and ears flushed, roughness varied, the T-zone shinier), brows of his hair's colour,
+ * lids and lashes, the socket's shadow, lips, stubble; eyes with their own colour; and a little
+ * shape of his own (jaw, nose, chin: uFace). Each person his own from a seed (faceOf).
+ *
+ *   garmentOf(id, o)    → { on, shirt, waist, coat, facing, legs, stock, trim, sash, stripe, shoe }:
+ *                         the uniforms (rgb linear, a: the garment's kind or 0) for an outfit
+ *   faceOf(seed, L)     → { face, face2, hair }: a face's uniforms from a seed and his looks
+ *   GARMENT_*           the shader's pieces (vertex and fragment)
+ */
+import { SC } from './sculpt.js';
+
+const lin1 = (v) => Math.pow(Math.max(0, v), 2.2);
+const linA = (c) => c.map(lin1);
+const OFF = [0, 0, 0, 0];
+/** The period outfits drawn on the body. */
+export const DRAWN = new Set(['sailor', 'period', 'gentleman', 'pirate']);
+const SKIN = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] };
+
+/**
+ * The garment uniforms for an outfit (operator/rig.js setOutfit's o): the shirt (o.cloth, sRGB as the
+ * shader's uCloth had it), the rest of its colours linear (as its materials had them). a: on (and its
+ * kind): waist 1 a closed waistcoat (brocade), 2 open (plain); coat 1 with skirts to the knee; legs 1
+ * knee breeches, 2 loose trousers to the calf (a pirate's, ragged); shoe 1 shoes, 2 sea boots, 0 bare;
+ * shirt.a 1: a white stock at the throat.
+ */
+export function garmentOf(id, o = {}) {
+  const G = { on: OFF, shirt: OFF, waist: OFF, coat: OFF, facing: OFF, legs: OFF, stock: OFF, trim: OFF, sash: OFF, stripe: OFF, shoe: OFF };
+  if (!DRAWN.has(id)) return G;
+  const shirt = linA(o.cloth ?? [0.86, 0.84, 0.78]);
+  const brass = o.trim ?? o.facings ?? [0.78, 0.6, 0.26];
+  G.on = [1, 0, 0, 0];
+  G.trim = [...brass, 0];
+  G.shoe = [0.03, 0.025, 0.022, 1];
+  if (id === 'sailor') {
+    const coat = !!o.coat;
+    G.shirt = [...(coat ? [0.9, 0.88, 0.84] : shirt), coat ? 1 : 0];
+    G.legs = [...(o.breeches ?? [0.85, 0.82, 0.74]), 1];
+    G.stock = o.barefoot ? OFF : [0.86, 0.84, 0.78, 1];
+    G.shoe = o.barefoot ? OFF : G.shoe;
+    if (o.stripe && !coat) G.stripe = [...linA(o.stripe), 1];
+    if (coat) {
+      G.coat = [...o.coat, 1];
+      // (a captain's: its facings and cuffs, gold lace and buttons; under it a waistcoat as his breeches)
+      if (o.facings) (G.facing = [...o.facings.map((v) => v * 0.9), 1]), (G.trim = [...o.facings, 1]);
+      G.waist = [...(o.facings ? (o.breeches ?? [0.85, 0.82, 0.74]) : o.coat.map((v) => v * 0.8)), 3];
+    }
+  } else if (id === 'period') {
+    G.shirt = [...shirt, 0];
+    if (o.waistcoat) G.waist = [...o.waistcoat, 3];
+    if (!o.dress) {
+      G.legs = [...(o.breeches ?? [0.4, 0.33, 0.25]), 1];
+      G.stock = [...(o.stockings ?? [0.86, 0.84, 0.78]), 1];
+    } else G.stock = [0.8, 0.78, 0.72, 1];
+  } else if (id === 'gentleman') {
+    // (the coat is the cloth: o.cloth, sRGB as the shader's uCloth had it)
+    G.shirt = [0.9, 0.88, 0.84, 1];
+    G.coat = [...shirt, 1];
+    G.waist = [...(o.waistcoat ?? [0.7, 0.6, 0.4]), 1];
+    G.legs = [...(o.breeches ?? [0.2, 0.18, 0.15]), 1];
+    G.stock = [0.88, 0.87, 0.83, 1];
+  } else if (id === 'pirate') {
+    G.shirt = [...shirt, 0];
+    if (o.stripe) G.stripe = [...linA(o.stripe), 1];
+    G.legs = [...(o.breeches ?? [0.36, 0.3, 0.22]), 2];
+    G.sash = [...(o.sash ?? [0.66, 0.1, 0.08]), 1];
+    if (o.waistcoat) G.waist = [...o.waistcoat, 2];
+    G.shoe = o.boots ? [0.2, 0.13, 0.08, 2] : OFF;
+  }
+  return G;
+}
+
+/** A small hash → 0..1. */
+const h01 = (n) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+/**
+ * A face's uniforms from a seed (his id, his name) and his looks: face = (seed, stubble, jaw, nose),
+ * face2 = (brows, lips' darkness, flush, eyes' colour: 0 dark brown, .5 hazel, 1 blue), hair (rgb linear, a: given),
+ * build = (girth -1 lean .. 1 stout, belly 0..1, age 0 young .. 1 old: grey, lined), from L.build / L.age when given.
+ */
+export function faceOf(seed = 1, L = {}) {
+  const s = Number.isFinite(seed) ? seed : [...String(seed)].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 9973;
+  const r = (k) => h01(s * 13.37 + k * 7.11);
+  const dark = L.skin === 'dark' || L.skin === 'tan';
+  const hex = /^#?([0-9a-f]{6})$/i.exec(String(L.hairColour ?? ''));
+  const hair = hex ? [0, 8, 16].map((b) => lin1(((parseInt(hex[1], 16) >> (16 - b)) & 255) / 255)).concat(1) : [0, 0, 0, 0];
+  return {
+    face: [r(1), L.beard === false || L.hair === 'beard' ? 0 : 0.15 + 0.75 * r(2), (r(3) - 0.5) * 2, (r(4) - 0.5) * 2],
+    face2: [r(5), dark ? 0.6 + 0.4 * r(6) : r(6) * 0.6, r(7), dark ? r(8) * 0.25 : r(8)],
+    hair,
+    build: [L.build?.girth ?? (r(9) - 0.5) * 2, L.build?.belly ?? Math.max(0, r(10) * 1.6 - 0.7), L.age ?? r(11) * 0.85, 0],
+  };
+}
+
+const HF = SC.P.H;
+const v3 = (a) => `vec3(${a.map((x) => x.toFixed(6)).join(',')})`;
+const HEAD = `const vec3 HO=${v3(HF.o)};const vec3 HX=${v3(HF.x)};const vec3 HY=${v3(HF.y)};const vec3 HZ=${v3(HF.z)};`;
+const UNI = 'uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild;';
+
+/** The uniforms' names (shader.js: each figure's material its own). */
+export const GARMENT_UNIFORMS = ['uGOn', 'uGShirt', 'uGWaist', 'uGCoat', 'uGFace', 'uGLegs', 'uGStock', 'uGTrim', 'uGSash', 'uGStripe', 'uGShoe', 'uFace', 'uFace2', 'uHair', 'uBuild'];
+
+export const GARMENT_VERT_DECL = `attribute vec2 aG;varying vec2 vG;${UNI}${HEAD}float sq(float x){return x*x;}`;
+/** After begin_vertex: the garment's thickness, and the face's own shape. */
+export const GARMENT_VERT = `vG=aG;
+if(uGOn.x>.5&&aG.x<2.5){int gid=int(aId+.5);if(gid==0||gid==17||gid==18||gid==1||gid==12){float gd=0.;
+ if(aG.x<.5)gd=uGCoat.a>0.?.007:(uGWaist.a>0.?.0035:.002);
+ else if(aG.x<1.5)gd=(uGCoat.a>0.?.0065:.002)*(1.-smoothstep(1.84,1.9,aG.y));
+ else{float e=uGLegs.a>1.5?1.42:1.08;gd=(uGLegs.a>1.5?.011:.0045)*(1.-smoothstep(e,e+.05,aG.y))+(uGStock.a>0.?.0012:0.);}
+ // (his build: lean or stout, a belly over the waistband)
+ if(aG.x<.5)gd+=uBuild.x*.009+uBuild.y*.045*exp(-sq(position.y-1.07)/.011-position.x*position.x/.03)*smoothstep(0.,.09,position.z);
+ else if(aG.x<1.5)gd+=uBuild.x*.004;
+ else gd+=uBuild.x*.006*(1.-smoothstep(.6,1.1,aG.y));
+ transformed+=normal*gd;}}
+if(aG.x>2.5&&aG.x<3.5){vec3 q=position-HO;vec3 h=vec3(dot(q,HX),dot(q,HY),dot(q,HZ));vec3 d=vec3(0.);
+ d.x+=h.x*uFace.z*.08*smoothstep(-.02,-.075,h.y);
+ d.z+=uFace.w*.006*exp(-(h.x*h.x/.0003+(h.y+.012)*(h.y+.012)/.0011))*smoothstep(.07,.095,h.z);
+ d.z+=(uFace.x-.5)*.01*exp(-(h.x*h.x+(h.y+.092)*(h.y+.092))/.0007)*step(.03,h.z);
+ d.x+=sign(h.x)*(uFace2.z-.5)*.005*exp(-((abs(h.x)-.05)*(abs(h.x)-.05)+(h.y+.005)*(h.y+.005))/.0005)*step(.02,h.z);
+ transformed+=HX*d.x+HY*d.y+HZ*d.z;}`;
+
+export const GARMENT_FRAG_DECL = `varying vec2 vG;${UNI}${HEAD}`;
+/**
+ * The fragment's functions (after the operator's helpers: lin, vn, fbm, and its surface's
+ * globals sc, sr, sm, sh, sSheen, sEm): the skin, the face, a cloth, a garment.
+ */
+export const GARMENT_FRAG_FN = `
+vec3 headL(vec3 p){vec3 q=p-HO;return vec3(dot(q,HX),dot(q,HY),dot(q,HZ));}
+float e2(vec2 d){return exp(-dot(d,d));}
+float sq(float x){return x*x;}
+void skinSurf(vec3 p,bool face){
+ vec3 t=lin(uSkin.a>0.?uSkin.rgb:vec3(.80,.58,.45));
+ sc=t*(.94+.1*fbm(p*45.));
+ sc=mix(sc,t*vec3(1.06,.88,.84),.3*smoothstep(.45,.75,fbm(p*120.)));
+ sc*=.95+.06*vn(p*700.);
+ sr=.5+.12*vn(p*90.);sm=0.;
+ sh=.00005*vn(p*2600.)+.00003*vn(p*5200.);
+ sSheen=vec3(0.);
+ sEm=t*vec3(.05,.016,.011);
+ if(!face)return;
+ vec3 h=headL(p);float ax=abs(h.x);
+ float flush=e2(vec2(ax-.046,h.y+.014)/vec2(.02,.018))*step(.035,h.z)+.7*e2(vec2(h.x,h.y+.012)/vec2(.011,.02))*step(.085,h.z)+.5*smoothstep(.068,.082,ax);
+ sc=mix(sc,t*vec3(1.04,.74,.7),.3*flush*(.5+.5*uFace2.z));
+ float by=.041+.005*(1.-sq((ax-.033)/.024))-.004*smoothstep(.042,.058,ax);
+ float bth=.0032*(.75+.7*uFace2.x)*(1.-.6*smoothstep(.03,.058,ax));
+ float brow=step(.011,ax)*(1.-smoothstep(.054,.06,ax))*(1.-smoothstep(bth*.55,bth,abs(h.y-by)))*step(.05,h.z);
+ float strand=smoothstep(.3,.7,vn(vec3(h.x*1400.,h.y*300.+ax*600.,2.)));
+ vec3 hc=mix(uHair.a>0.?uHair.rgb:lin(vec3(.23,.16,.11)),lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z))*.75;
+ sc=mix(sc,hc,brow*(.55+.45*strand));sr=mix(sr,.75,brow);
+ vec3 E=vec3(sign(h.x)*.031,.017,.071);float de=length(h-E);
+ float lid=step(E.y-.0015,h.y)*(1.-smoothstep(.0129,.0141,de));
+ float low=step(h.y,E.y-.004)*(1.-smoothstep(.0127,.0134,de));
+ sc=mix(sc,lin(vec3(.07,.045,.04)),.88*lid+.4*low);
+ sc*=mix(.78,1.,smoothstep(.0135,.025,de));
+ sc*=1.-.22*step(E.y+.005,h.y)*(1.-smoothstep(0.,.0016,abs(de-.0178)));
+ vec2 lq=vec2(h.x/.021,(h.y+.0525)/.0088);float lip=step(.07,h.z)*(1.-smoothstep(.7,1.,length(lq)));
+ sc=mix(sc,t*mix(vec3(.95,.64,.62),vec3(.78,.52,.5),uFace2.y),lip);
+ float ml=lip*(1.-smoothstep(.0004,.0011,abs(h.y+.0528+.0018*(1.-cos(h.x*70.)))));
+ sc*=1.-.65*ml;sr=mix(sr,.3,lip);
+ float bm=smoothstep(-.016,-.03,h.y)*smoothstep(-.128,-.108,h.y)*step(-.015,h.z)*(1.-lip)*(1.-smoothstep(.074,.084,ax));
+ float dots=step(.48,vn(h*2600.));
+ sc=mix(sc,sc*vec3(.5,.5,.55),bm*uFace.y*(.4+.6*dots));sr=mix(sr,.68,bm*uFace.y);
+ sr-=.13*(smoothstep(.045,.075,h.y)*step(.04,h.z)+e2(vec2(h.x,h.y+.012)/vec2(.012,.03))*step(.08,h.z));
+ sh+=.00006*vn(h*4000.)*(1.-lip);
+ // age: lines at the eyes' corners, across the brow, from the nose to the mouth's corners
+ float ag=smoothstep(.35,1.,uBuild.z);
+ float crow=step(.045,ax)*(1.-smoothstep(.06,.07,ax))*(1.-smoothstep(.0,.014,abs(h.y-E.y)))*step(.5,fract((h.y-E.y)*260.+ax*90.));
+ float fore=smoothstep(.055,.065,h.y)*(1.-smoothstep(.085,.095,h.y))*step(.82,fract(h.y*130.+.3*sin(h.x*60.)))*step(.06,h.z);
+ float naso=(1.-smoothstep(.0,.0025,abs(ax-.018-(-.012-h.y)*.35)))*step(-.05,h.y)*step(h.y,-.015)*step(.075,h.z);
+ float lines=ag*(crow*.6+fore+naso*.8);
+ sc*=1.-.18*lines;sh-=.0003*lines;
+}
+void eyeSurf(){
+ float er=length(vUV);
+ vec3 ic=mix(mix(lin(vec3(.2,.12,.06)),lin(vec3(.36,.36,.2)),smoothstep(0.,.5,uFace2.w)),lin(vec3(.32,.46,.62)),smoothstep(.5,1.,uFace2.w));
+ ic*=.7+.55*vn(vec3(atan(vUV.y,vUV.x)*6.,er*14.,3.));
+ vec3 scl=mix(lin(vec3(.86,.83,.79)),lin(vec3(.8,.62,.58)),smoothstep(.75,1.,er)*.4);
+ sc=mix(scl,ic,1.-smoothstep(.36,.42,er));
+ sc*=1.-.5*(1.-smoothstep(.0,.04,abs(er-.4)));
+ sc=mix(sc,vec3(.004),1.-smoothstep(.12,.17,er));
+ sr=.06;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;
+}
+void cloth(vec3 c,int k,vec3 p){
+ sm=0.;sEm=vec3(0.);
+ if(k==0){float wv=abs(fract(p.x*650.+p.z*650.)-.5)+abs(fract(p.y*650.)-.5);c*=.93+.08*vn(p*900.)+.05*(vn(vec3(p.y*120.,p.x*3.,p.z*3.))-.5);sr=.8;sh+=.00012*wv+.00008*vn(vec3(p.x*40.,p.y*600.,p.z*40.));sSheen=c*.45+.02;}
+ else if(k==1){float tw=fract((p.x+p.z)*700.+p.y*700.);c*=.88+.14*fbm(p*30.)+.04*vn(p*520.);sr=.86;sh+=.00007*tw+.00011*vn(p*800.);sSheen=c*.75+.02;}
+ else if(k==2){vec2 q=vec2((abs(p.x)+p.z*.3)*44.,p.y*34.);float m=sin(q.x*3.1416)*sin(q.y*3.1416)+.6*sin((q.x+q.y*.5)*6.283)*cos(q.y*3.1416);float pat=smoothstep(.3,.65,m);
+  c=mix(c*.86,c*1.28+uGTrim.rgb*.08,pat);sr=mix(.55,.3,pat);sh+=.00028*pat+.00005*vn(p*1600.);sSheen=c*.9+.03;}
+ else if(k==3){c*=.82+.25*fbm(p*55.);sr=.32+.22*fbm(p*80.);sh+=.00008*vn(p*900.);sSheen=vec3(0.);}
+ else if(k==4){float rib=abs(sin((p.x*.7+p.z)*1700.));c*=.9+.1*vn(p*600.)+.04*rib;sr=.88;sh+=.00008*rib;sSheen=c*.55+.02;}
+ else{c*=.84+.2*fbm(p*22.)+.05*vn(p*400.);sr=.94;sh+=.00018*vn(p*620.)+.0001*abs(sin(p.y*900.+p.x*300.));sSheen=c*.5+.02;}
+ sc=c;
+}
+void metal(vec3 c){sc=c;sm=.85;sr=.32;sSheen=vec3(0.);sEm=vec3(0.);}
+void garment(int id,vec3 p){
+ float rg=vG.x,t=vG.y,ax=abs(p.x);bool coat=uGCoat.a>0.;
+ int part=0;float fold=0.;float open=mix(.028,.15,smoothstep(1.3,.96,p.y));bool front=p.z>.02;
+ if(id==11)part=uGShoe.a<.5?6:(uGShoe.a>1.5?10:5);
+ else if(rg<.5){
+  bool inOpen=front&&ax<open;
+  if(coat&&!inOpen)part=2;
+  else if(uGWaist.a>0.&&p.y<1.43&&!(front&&ax<max(0.,(p.y-1.24)*.62))&&!(uGWaist.a>1.5&&uGWaist.a<2.5&&front&&ax<.05))part=1;
+  if(part==2&&uGFace.a>0.&&front&&ax<open+.05&&p.y>1.1)part=9;
+  if(uGSash.a>0.&&p.y>.95&&p.y<1.08&&part!=2)part=7;
+  if(uGShirt.a>0.&&front&&ax<.06&&p.y>1.385)part=8;
+  fold=.0006*sin(p.y*85.+vn(p*14.)*5.)*smoothstep(1.17,.98,p.y);
+  if(part==2)fold+=.0009*sin(p.x*42.+vn(p*7.)*6.)*step(p.z,0.)*smoothstep(1.36,1.,p.y)+.0005*sin(p.y*60.+ax*30.+vn(p*9.)*5.)*smoothstep(.12,.2,ax);
+ }else if(rg<1.5){
+  float e=coat?1.84:1.97;
+  if(t<e){part=coat?2:0;if(coat&&t>1.62&&uGFace.a>0.)part=9;}
+  else part=(coat&&t<1.93)?0:6;
+  fold=.0012*sin(t*48.+vn(p*18.)*5.)*exp(-sq((t-1.)/.17))+.00045*sin(t*23.+vn(p*9.)*6.);
+  if(coat&&t>1.6&&t<e)fold=.0004*sin(t*90.);
+ }else if(rg<2.5){
+  float e=uGLegs.a>1.5?1.42+.05*(vn(p*80.)-.5):1.08;
+  if(uGLegs.a>0.&&t<e)part=3;else part=uGStock.a>0.?4:6;
+  if(uGShoe.a>1.5&&t>1.47)part=10;
+  if(uGSash.a>0.&&t<0.&&p.y>.95)part=7;
+  fold=.0012*sin(t*46.+vn(p*16.)*5.)*exp(-sq((t-1.)/.12))+.0007*sin(p.y*70.+ax*90.+vn(p*10.)*4.)*smoothstep(.35,0.,t);
+  if(uGLegs.a>1.5&&part==3)fold+=.0014*sin(atan(p.x-sign(p.x)*.11,p.z)*5.+vn(p*6.)*4.+p.y*20.);
+  if(part==4)fold=.0002*sin(t*70.)*smoothstep(1.3,1.1,t);
+ }else if(rg>4.5){
+  part=rg>5.5?11:2;
+  if(rg<5.5&&uGFace.a>0.&&vUV.x<.05)part=9;
+  fold=.002*sin(vUV.x*80.+vn(p*6.)*3.)*smoothstep(0.,.6,vUV.y);
+ }
+ if(part==6){skinSurf(p,false);return;}
+ if(part==0){vec3 c=uGShirt.rgb;if(uGStripe.a>0.&&fract(p.y*15.)<.42)c=uGStripe.rgb;cloth(c,0,p);}
+ else if(part==8)cloth(vec3(.86,.85,.81),0,p);
+ else if(part==1)cloth(uGWaist.rgb,uGWaist.a>1.5?1:2,p);
+ else if(part==2)cloth(uGCoat.rgb,1,p);
+ else if(part==9)cloth(uGFace.rgb,1,p);
+ else if(part==3)cloth(uGLegs.rgb,uGLegs.a>1.5?5:1,p);
+ else if(part==4)cloth(uGStock.rgb,4,p);
+ else if(part==5)cloth(uGShoe.rgb,3,p);
+ else if(part==10)cloth(uGShoe.rgb,3,p);
+ else if(part==7)cloth(uGSash.rgb,5,p);
+ else if(part==11)cloth(mix(uGCoat.rgb,vec3(.7,.66,.58),.55),0,p);
+ sh+=fold;
+ // seams: the shoulder, the cuff's edge, the waistcoat's edge, the knee band
+ if(rg>.5&&rg<1.5&&t>.02&&t<.045){sc*=.78;sh-=.0004;}
+ if(rg>.5&&rg<1.5&&coat&&abs(t-1.62)<.008){sc*=.8;sh+=.0005;}
+ if(part==3&&uGLegs.a<1.5&&t>.99&&t<1.08){sc*=.9;sh+=.0003*step(1.,t);}
+ // gold lace along a coat's edges (the opening, the cuffs, the skirts' front)
+ if(uGTrim.a>0.&&((rg<.5&&front&&(part==2||part==9)&&ax<open+.007)||(rg>.5&&rg<1.5&&coat&&t>1.62&&t<1.64)||(rg>4.5&&rg<5.5&&vUV.x<.007))){metal(uGTrim.rgb*.9);sr=.42;sh+=.0003*sin(p.y*900.);}
+ // buttons: a coat's down its front edge, a waistcoat's down its middle, a cuff's
+ if(rg<.5&&coat&&front&&p.y>1.&&p.y<1.42){vec2 q=vec2(ax-open-.022,mod(p.y-1.,.062)-.031);float d=length(q);if(d<.0085){metal(uGTrim.rgb);sh+=.0016*sqrt(max(0.,1.-d*d/.000072));}}
+ if(part==1&&front&&p.y>.94&&p.y<1.36&&uGWaist.a<2.5){vec2 q=vec2(ax-(uGWaist.a>1.5?.06:0.),mod(p.y,.034)-.017);float d=length(q);if(d<.0048){metal(uGTrim.rgb);sh+=.001*sqrt(max(0.,1.-d*d/.000023));}}
+ if(part==9&&rg>.5&&rg<1.5&&p.z>.0){float d=abs(fract(t*16.)-.5);if(d<.12&&t<1.8&&t>1.66){metal(uGTrim.rgb);}}
+ // a shoe's buckle
+ if(part==5&&p.z>.035&&p.y>.09&&p.y<.15){vec2 q=abs(vec2(ax-.125,p.y-.12));float b=max(q.x/1.4,q.y);if(b<.017&&b>.011)metal(vec3(.75,.74,.7));}
+}
+`;
+/** In surf(), after its own ids and uCloth: the clothes over the body, the face, the eyes, the hair. */
+export const GARMENT_FRAG = `
+ if(uGOn.x>.5&&(vG.x>4.5||(vG.x<2.5&&(id==0||id==17||id==18||id==11||id==12||(id==1&&vG.x>.5)))))garment(id,p);
+ else if(id==1)skinSurf(p,vG.x>2.5&&vG.x<3.5);
+ if(id==16)eyeSurf();
+ if(id==19&&uHair.a>0.)sc=mix(uHair.rgb,lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*(.5+.5*vn(p*900.)))*(.75+.4*vn(p*160.))*(.8+.3*sh/.0004);
+`;

@@ -60,6 +60,7 @@ import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
 import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt } from './animAdjust.js';
 import { CUSTOM, isCustomId } from '../ai/customReg.js';
+import { garmentOf, faceOf } from './garment.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -110,21 +111,29 @@ function trunk(y) {
   }
   return [['chest', 1]];
 }
-/** Skin weights for the person's parts (by which sculpted group a vertex belongs to). */
+/**
+ * Skin weights for the person's parts (by which sculpted group a vertex belongs to), and where on
+ * the body each vertex is (G: region, along it) for the clothes the shader draws on him
+ * (shader.js garment: 0 the trunk (y), 1 an arm (0 the shoulder, 1 the elbow, 2 the wrist), 2 a leg
+ * (below 0 the seat, 1 the knee, 2 the ankle), 3 the head, 4 a hand).
+ */
 function skinWeights(name, pos, lb) {
   const n = pos.length / 3;
   const SI = new Uint16Array(n * 4);
   const SW = new Float32Array(n * 4);
+  const G = new Float32Array(n * 2);
   const p = new THREE.Vector3();
   const A = [0, 1].map((i) => ({ S: V3(SC.ARMS[i].S), E: V3(SC.ARMS[i].E), C: V3(SC.ARMS[i].C) }));
   const legs = [-1, 1].map((sx) => ({ hip: V3([sx * 0.1, 0.95, 0]), knee: V3([sx * 0.115, 0.52, 0.045]), ank: V3([sx * 0.125, 0.12, 0.005]) }));
   for (let i = 0; i < n; i++) {
     p.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
     let w;
-    if (name === 'hands') w = [[lb[i] === 4 ? 'handR' : 'handL', 1]];
+    G[i * 2 + 1] = p.y;
+    if (name === 'hands') (w = [[lb[i] === 4 ? 'handR' : 'handL', 1]]), (G[i * 2] = 4);
     else if (name === 'face') {
       const t = sm01((1.555 - p.y) / 0.05);
       w = [['head', 1 - t], ['neck', t]];
+      G[i * 2] = 3;
     } else if (name === 'legs') {
       const L = legs[p.x < 0 ? 0 : 1];
       const side = p.x < 0 ? 'R' : 'L';
@@ -136,6 +145,8 @@ function skinWeights(name, pos, lb) {
       const wT = Math.max(0, 1 - wH - wS);
       const wF = sm01((0.16 - p.y) / 0.07);
       w = [['hips', wH * (1 - wF)], ['thigh' + side, wT * (1 - wF)], ['shin' + side, wS * (1 - wF)], ['foot' + side, wF]];
+      G[i * 2] = 2;
+      G[i * 2 + 1] = a;
     } else {
       const l = lb[i];
       if (l === 3 || l === 4) {
@@ -148,6 +159,8 @@ function skinWeights(name, pos, lb) {
         const wF = sm01((t - 0.88) / 0.24);
         const wU = Math.max(0, 1 - wC - wF);
         w = [...trunk(p.y).map(([b, x]) => [b, x * wC]), ['upperArm' + side, wU], ['foreArm' + side, wF]];
+        G[i * 2] = 1;
+        G[i * 2 + 1] = t;
       } else if (l === 5) {
         const t = sm01((p.y - 1.47) / 0.06) * 0.7;
         w = [['chest', 1 - t], ['neck', t]];
@@ -160,7 +173,7 @@ function skinWeights(name, pos, lb) {
       SW[i * 4 + k] = w[k] ? w[k][1] / s : 0;
     }
   }
-  return { SI, SW };
+  return { SI, SW, G };
 }
 function toFigure(F, d) {
   if (!F) return;
@@ -184,9 +197,10 @@ function geometryOf(d, off, skin) {
   g.setAttribute('aAO', new THREE.BufferAttribute(d.ao, 1));
   g.setIndex(new THREE.BufferAttribute(d.idx, 1));
   if (skin) {
-    const { SI, SW } = skinWeights(skin, d.pos, d.lb);
+    const { SI, SW, G } = skinWeights(skin, d.pos, d.lb);
     g.setAttribute('skinIndex', new THREE.BufferAttribute(SI, 4));
     g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
+    g.setAttribute('aG', new THREE.BufferAttribute(G, 2));
   }
   g.computeBoundingSphere();
   return g;
@@ -4185,6 +4199,128 @@ export function placeBeam(m, from, dir) {
   m.quaternion.setFromUnitVectors(_Y, dir.clone().normalize());
   m.scale.setScalar(m.userData.len);
 }
+/**
+ * A long coat's skirts (operator/garment.js draws them: region 5 the cloth, 6 its lining): from the
+ * waist to the knee, open at the front (cut away more towards the hem) and split up the back (the
+ * vent); two layers, the lining inside. Skinned to the hips and, lower down, the thigh on each side
+ * (the front panels follow the legs most), so they swing with his stride. aUV: x the distance from the
+ * front edge round the hem (m), y down from the waist (0..1). Shared by every figure.
+ */
+let SKIRT_GEO = null;
+export function coatSkirtGeometry() {
+  if (SKIRT_GEO) return SKIRT_GEO;
+  const NR = 12, NA = 44;
+  const pos = [], nrm = [], uv = [], gg = [], si = [], sw = [], idx = [];
+  for (let layer = 0; layer < 2; layer++) {
+    const base = pos.length / 3;
+    for (let r = 0; r <= NR; r++) {
+      const h = r / NR;
+      const y = 1.04 - h * 0.54;
+      const rx = 0.178 + 0.07 * h ** 1.2 + (layer ? -0.006 : 0), rz = 0.142 + 0.06 * h ** 1.2 + (layer ? -0.006 : 0);
+      const a0 = 0.22 + 0.62 * h ** 1.4; // the front edge (angle from the front, each side)
+      const vent = h > 0.42 ? 0.035 : 0; // the vent up the back
+      // round the left side from its front edge to the vent, then the right side from the vent to its front edge
+      for (let k = 0; k <= NA; k++) {
+        const side = k <= NA / 2 ? 1 : -1;
+        const u = side > 0 ? k / (NA / 2) : (k - NA / 2) / (NA / 2);
+        const th = side > 0 ? a0 + (Math.PI - vent - a0) * u : -(Math.PI - vent) + (Math.PI - vent - a0) * u;
+        const x = Math.sin(th) * rx, z = Math.cos(th) * rz + 0.004;
+        pos.push(x, y, z);
+        const n = [Math.sin(th) / rx, 0.12, Math.cos(th) / rz];
+        const l = Math.hypot(...n);
+        nrm.push(...n.map((v) => (layer ? -v : v) / l));
+        // (from the front edge, round the hem)
+        uv.push(side > 0 ? Math.abs(th - a0) * rx : Math.abs(th + a0) * rx, h);
+        gg.push(layer ? 6 : 5, h);
+        const sd = Math.sin(th) > 0 ? 'L' : 'R';
+        const f = 0.35 + 0.45 * Math.max(0, Math.cos(th));
+        const wT = 0.85 * h ** 1.3 * f;
+        si.push(BI.hips, BI['thigh' + sd], 0, 0);
+        sw.push(1 - wT, wT, 0, 0);
+      }
+    }
+    for (let r = 0; r < NR; r++)
+      for (let k = 0; k < NA; k++) {
+        if (k === NA / 2) continue; // (the vent: the two sides are not joined across the back)
+        const a = base + r * (NA + 1) + k, b = a + 1, c = a + NA + 1, d = c + 1;
+        if (layer) idx.push(a, b, c, b, d, c);
+        else idx.push(a, c, b, b, c, d);
+      }
+  }
+  const g = new THREE.BufferGeometry();
+  const n = pos.length / 3;
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  g.setAttribute('aUV', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('aG', new THREE.Float32BufferAttribute(gg, 2));
+  g.setAttribute('aId', new THREE.Float32BufferAttribute(new Float32Array(n), 1));
+  g.setAttribute('aAO', new THREE.Float32BufferAttribute(new Float32Array(n).fill(0.9), 1));
+  g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+  g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  return (SKIRT_GEO = g);
+}
+/** A cocked hat's brim (head frame, about its crown): turned up on three sides, a point at the front and two behind. */
+let BRIM_GEO = null;
+function cockedBrimGeometry() {
+  if (BRIM_GEO) return BRIM_GEO;
+  const NA = 72, NR = 8, pos = [], idx = [];
+  for (let k = 0; k <= NA; k++) {
+    const th = (k / NA) * Math.PI * 2;
+    // (the points at 0 (the front) and ±120°: far out and low; between them the brim stands up against the crown)
+    const c = Math.cos(3 * th);
+    const out = 0.185 + 0.04 * c, up = 0.08 * (1 - c) * 0.5;
+    for (let r = 0; r <= NR; r++) {
+      const t = r / NR;
+      const flat = 0.45 + 0.4 * (1 + c) * 0.5; // (how far out it lies flat before it turns up)
+      let rad, y;
+      if (t < flat) (rad = 0.1 + (out - 0.1) * (t / flat)), (y = 0.003 * t);
+      else {
+        const v = (t - flat) / (1 - flat);
+        rad = out - up * 0.35 * v;
+        y = 0.003 + up * v;
+      }
+      pos.push(Math.sin(th) * rad, y, Math.cos(th) * rad);
+    }
+  }
+  for (let k = 0; k < NA; k++)
+    for (let r = 0; r < NR; r++) {
+      const a = k * (NR + 1) + r, b = a + 1, c = a + NR + 1, d = c + 1;
+      idx.push(a, b, c, b, d, c);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return (BRIM_GEO = g);
+}
+
+let FACE_SEED = 0;
+/** Hair's strands (a canvas, made once: fine light and dark streaks along v), for its map and bump. */
+let STRANDS = null;
+function strandTexture() {
+  if (STRANDS || typeof document === 'undefined') return STRANDS;
+  const c = document.createElement('canvas');
+  c.width = 64;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#b8b8b8';
+  g.fillRect(0, 0, 64, 256);
+  for (let k = 0; k < 420; k++) {
+    const x = Math.random() * 64, w = 0.5 + Math.random() * 1.2, v = Math.floor(120 + Math.random() * 135);
+    g.strokeStyle = `rgb(${v},${v},${v})`;
+    g.lineWidth = w;
+    g.beginPath();
+    g.moveTo(x, 0);
+    g.bezierCurveTo(x + (Math.random() - 0.5) * 6, 90, x + (Math.random() - 0.5) * 6, 170, x + (Math.random() - 0.5) * 4, 256);
+    g.stroke();
+  }
+  STRANDS = new THREE.CanvasTexture(c);
+  STRANDS.wrapS = STRANDS.wrapT = THREE.RepeatWrapping;
+  STRANDS.colorSpace = THREE.SRGBColorSpace;
+  return STRANDS;
+}
 export class OperatorFigure {
   constructor(A, { zones = true, loadout = 'rifle' } = {}) {
     this.A = A;
@@ -4216,7 +4352,7 @@ export class OperatorFigure {
     this.bones = bones;
     g.add(bones.root);
     g.updateMatrixWorld(true);
-    const skel = new THREE.Skeleton(BONES.map((b) => bones[b[0]]));
+    const skel = (this.skel = new THREE.Skeleton(BONES.map((b) => bones[b[0]])));
     const mat = (this.mat = makeOperatorMaterial());
     const person = new THREE.Group();
     person.name = 'person';
@@ -4884,6 +5020,9 @@ export class OperatorFigure {
     const SKIN = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] };
     if (U.uSkin) U.uSkin.value = L && SKIN[L.skin] ? [...SKIN[L.skin], 1] : [0, 0, 0, 0];
     if (U.uTattoo) U.uTattoo.value = L?.tattoos ? 1 : 0;
+    // his face's own (garment.js faceOf: brows, lips, stubble, eyes' colour, the jaw and nose), from his seed
+    const Fc = faceOf(L?.seed ?? L?.name ?? (this.faceSeed ??= ++FACE_SEED), L ?? {});
+    if (U.garment) (U.garment.uFace.value = Fc.face), (U.garment.uFace2.value = Fc.face2), (U.garment.uHair.value = Fc.hair), (U.garment.uBuild.value = Fc.build);
     if (!L) return this;
     const add = (bone, mesh) => {
       mesh.castShadow = true;
@@ -4891,11 +5030,10 @@ export class OperatorFigure {
       this.looksParts.push(mesh);
       return mesh;
     };
-    const hairM = new THREE.MeshStandardMaterial({ color: new THREE.Color(...hex(L.hairColour, [0.23, 0.16, 0.11])).convertSRGBToLinear(), roughness: 0.85 });
+    const hairM = new THREE.MeshStandardMaterial({ color: new THREE.Color(...hex(L.hairColour, [0.23, 0.16, 0.11])).convertSRGBToLinear(), roughness: 0.6, map: strandTexture(), bumpMap: strandTexture(), bumpScale: 1.5 });
     if (L.hair && L.hair !== 'none') {
-      // (the head bone sits at the base of the skull: the crown ~0.12 m over it)
-      const cap = add('head', new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 10, 0, Math.PI * 2, 0, Math.PI * (L.hair === 'short' ? 0.42 : 0.58)), hairM));
-      cap.position.set(0, 0.1, -0.012);
+      // (his crown: the sculpt's own short hair (shader.js id 19, in his hair's colour: garment.js faceOf), not a
+      // cap over it; what grows longer hangs off the head bone, its strands drawn: a ponytail, long hair, a beard)
       if (L.hair === 'long') {
         const back = add('head', new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.24, 14, 1, true, Math.PI * 0.5, Math.PI), hairM));
         back.position.set(0, 0.0, -0.02);
@@ -5724,6 +5862,8 @@ export class OperatorFigure {
     if (id !== 'soldier' && !P[key]) P[key] = this.buildOutfit(id, o);
     for (const [k, list] of Object.entries(P)) for (const m of list) m.visible = k === key;
     this.outfit = id;
+    // the clothes drawn on the body (garment.js): a period outfit's shirt, waistcoat, coat, breeches, stockings, shoes
+    this.setGarment(garmentOf(id, o ?? {}));
     if (id !== 'soldier') {
       // (none of the soldier's kit shows under it)
       this.setArmour(false);
@@ -5742,6 +5882,36 @@ export class OperatorFigure {
       if (!police && sp?.parent === this.bones.hips && !sp.userData.pivot) sp.visible = false;
     } else if (this.sheath) this.sheath.visible = true; // (the rest of his kit: setLoadout's)
     return id;
+  }
+
+  /** The garment's uniforms (garment.js garmentOf) on his material. */
+  setGarment(G) {
+    const U = this.mat?.userData?.garment;
+    if (!U) return;
+    const map = { uGOn: G.on, uGShirt: G.shirt, uGWaist: G.waist, uGCoat: G.coat, uGFace: G.facing, uGLegs: G.legs, uGStock: G.stock, uGTrim: G.trim, uGSash: G.sash, uGStripe: G.stripe, uGShoe: G.shoe };
+    for (const [k, v] of Object.entries(map)) if (U[k]) U[k].value = v.slice();
+  }
+  /** A long coat's skirts, to the knee (coatSkirtGeometry: skinned to the hips and thighs, drawn by the garment shader). */
+  coatSkirts() {
+    const m = new THREE.SkinnedMesh(coatSkirtGeometry(), this.mat);
+    m.frustumCulled = false;
+    m.castShadow = m.receiveShadow = true;
+    (this.group.children.find((c) => c.name === 'person') ?? this.group).add(m);
+    m.bind(this.skel);
+    return m;
+  }
+  /**
+   * A cocked hat (a tricorne): the crown, the brim turned up on three sides into a point at the front
+   * and two behind; an officer's a black cockade on its left with a gilt button (cockade: its colour).
+   */
+  cockedHat(put, std, cockade = null) {
+    const felt = std([0.035, 0.032, 0.03], { roughness: 0.92, side: THREE.DoubleSide });
+    put(new THREE.CylinderGeometry(0.098, 0.108, 0.085, 20), felt, [0, 0.128, -0.008], 'headFrame');
+    put(cockedBrimGeometry(), felt, [0, 0.088, -0.012], 'headFrame');
+    if (cockade) {
+      put(new THREE.CylinderGeometry(0.026, 0.026, 0.006, 16).rotateX(Math.PI / 2), std([0.06, 0.06, 0.07], { roughness: 0.7 }), [0.105, 0.128, 0.05], 'headFrame', [0, 0.9, 0]);
+      put(new THREE.SphereGeometry(0.009, 10, 8), std(cockade, { metalness: 0.7, roughness: 0.35 }), [0.112, 0.13, 0.056], 'headFrame');
+    }
   }
 
   /** The pieces of an outfit, each on its bone (a list; shown and hidden together). */
@@ -5843,37 +6013,22 @@ export class OperatorFigure {
       const fa = REST.foreArmL.clone().lerp(REST.handL, 0.5);
       put(B(0.55, 0.95, 0.03), std([0.75, 0.82, 0.88], { transparent: true, opacity: 0.5, roughness: 0.15 }), [fa.x + 0.06, fa.y, fa.z + 0.16], 'foreArmL'); // the shield
     } else if (id === 'sailor') {
-      // a seaman of the 1780s (src/ship/crew.js): the shirt (the cloth), striped or not, knee breeches,
-      // a kerchief at his neck, a knitted cap or a tarred round hat, bare calves and feet (or stockings and shoes)
-      const breeches = std(o.breeches ?? [0.85, 0.82, 0.74]);
-      const skinC = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] }[o.skin] ?? [0.8, 0.58, 0.45];
-      const legM = std(o.barefoot ? skinC : [0.9, 0.88, 0.82]);
-      if (o.stripe) {
-        const stripe = std(o.stripe);
-        for (let k = 0; k < 6; k++) put(C(0.172, 0.168, 0.028, 16, true), stripe, [0, 1.13 + k * 0.058, 0.004], 'chest', null, [1.08, 1, 0.82]);
-        for (const sd of ['L', 'R']) for (let k = 0; k < 3; k++) put(C(0.056, 0.056, 0.022, 10, true), stripe, REST['upperArm' + sd].clone().lerp(REST['foreArm' + sd], 0.35 + k * 0.22).toArray(), 'upperArm' + sd);
+      // a seaman of the 1780s (src/ship/crew.js): his shirt (the cloth), striped or not, knee breeches,
+      // stockings and shoes or bare calves and feet, a coat (a captain's, with its facings, gold lace and
+      // buttons; the master shipwright's plain one) are drawn on the body itself (garment.js garmentOf:
+      // they bend with him); here what stands off it: a kerchief at his neck, a knitted cap or a tarred
+      // round hat or a cocked hat, a shipwright's leather apron, a coat's skirts (skinned: coatSkirts)
+      if (!o.coat) {
+        const kerchief = std(o.kerchief ?? [0.7, 0.1, 0.1], { roughness: 0.85 });
+        put(new THREE.TorusGeometry(0.075, 0.02, 8, 20), kerchief, [0, 1.455, 0.012], 'chest', [Math.PI / 2 - 0.25, 0, 0]); // the kerchief round his neck
+        put(new THREE.ConeGeometry(0.04, 0.09, 8), kerchief, [0, 1.395, 0.1], 'chest', [Math.PI, 0, 0]); // its knot's ends
       }
-      put(C(0.168, 0.165, 0.11), breeches, [0, 0.95, 0], 'hips', null, [1.08, 1, 0.82]); // the breeches' seat and waistband
-      for (const sd of ['L', 'R']) {
-        const a = REST['thigh' + sd], b = REST['shin' + sd], f = REST['foot' + sd];
-        put(C(0.088, 0.072, a.y - b.y + 0.06), breeches, a.clone().lerp(b, 0.5).toArray(), 'thigh' + sd); // a breeches leg, to the knee
-        put(C(0.058, 0.046, b.y - f.y), legM, b.clone().lerp(f, 0.5).toArray(), 'shin' + sd); // the calf: bare, or a stocking
-        put(B(0.105, 0.075, 0.27), o.barefoot ? legM : dark, [f.x, f.y - 0.06, f.z + 0.045], 'foot' + sd); // a bare foot, or a shoe
-      }
-      const kerchief = std(o.kerchief ?? [0.7, 0.1, 0.1]);
-      put(new THREE.TorusGeometry(0.075, 0.022, 6, 16), kerchief, [0, 1.455, 0.012], 'chest', [Math.PI / 2 - 0.25, 0, 0]); // the kerchief round his neck
-      put(new THREE.ConeGeometry(0.045, 0.1, 6), kerchief, [0, 1.39, 0.1], 'chest', [Math.PI, 0, 0]); // its knot's ends
-      if (o.hat === 'knit') put(S(0.104), std(o.cap ?? [0.32, 0.04, 0.035]), [0, 0.118, -0.012], 'headFrame', null, [1, 0.5, 1.05]); // a knitted cap
+      if (o.hat === 'knit') put(S(0.104), std(o.cap ?? [0.32, 0.04, 0.035], { roughness: 0.95 }), [0, 0.118, -0.012], 'headFrame', null, [1, 0.5, 1.05]); // a knitted cap
       else if (o.hat === 'tarred') {
         const tar = std([0.06, 0.06, 0.07], { roughness: 0.35 });
-        put(C(0.105, 0.112, 0.08, 16), tar, [0, 0.12, -0.005], 'headFrame'); // a tarred round hat
-        put(C(0.16, 0.16, 0.012, 18), tar, [0, 0.085, -0.005], 'headFrame'); // its brim
-      } else if (o.hat === 'cocked') {
-        // an officer's cocked hat: the crown, the brim turned up on three sides, a cockade
-        put(C(0.1, 0.108, 0.075, 16), dark, [0, 0.125, -0.005], 'headFrame');
-        put(new THREE.CylinderGeometry(0.215, 0.2, 0.05, 3), dark, [0, 0.105, -0.02], 'headFrame', [0, Math.PI, 0]);
-        put(S(0.022), std(o.facings ?? [0.78, 0.62, 0.2], { metalness: 0.5, roughness: 0.4 }), [0.09, 0.13, 0.07], 'headFrame');
-      }
+        put(C(0.105, 0.112, 0.08, 18), tar, [0, 0.12, -0.005], 'headFrame'); // a tarred round hat
+        put(C(0.16, 0.16, 0.012, 24), tar, [0, 0.085, -0.005], 'headFrame'); // its brim
+      } else if (o.hat === 'cocked') this.cockedHat(put, std, o.facings ?? [0.78, 0.62, 0.2]);
       // a shipwright's leather apron (src/ship/shipyard.js): the bib on his chest, the skirt to his knees
       if (o.apron) {
         const ap = std(o.apron, { roughness: 0.9 });
@@ -5881,66 +6036,22 @@ export class OperatorFigure {
         put(B(0.36, 0.5, 0.02), ap, [0, 0.84, 0.15], 'hips');
         put(C(0.172, 0.172, 0.03, 16, true), ap, [0, 1.07, 0.004], 'chest', null, [1.09, 1, 0.84]); // its string round his waist
       }
-      // a coat (a captain's, with its facings and cuffs; the master shipwright's plain one): body, skirts, sleeves
-      if (o.coat) {
-        const ct = std(o.coat);
-        const fc = std(o.facings ?? o.coat, o.facings ? { metalness: 0.4, roughness: 0.5 } : {});
-        put(C(0.178, 0.176, 0.44, 16, true), ct, [0, 1.26, 0.004], 'chest', null, [1.1, 1, 0.86]);
-        put(C(0.178, 0.215, 0.4, 16, true), ct, [0, 0.86, -0.012], 'hips', null, [1.1, 1, 0.86]);
-        put(B(0.05, 0.42, 0.012), fc, [0.07, 1.26, 0.152], 'chest');
-        put(B(0.05, 0.42, 0.012), fc, [-0.07, 1.26, 0.152], 'chest');
-        for (const sd of ['L', 'R']) {
-          const a = REST['upperArm' + sd], b = REST['foreArm' + sd], h = REST['hand' + sd];
-          put(C(0.064, 0.058, a.distanceTo(b) + 0.04), ct, a.clone().lerp(b, 0.5).toArray(), 'upperArm' + sd, [0, 0, Math.atan2(b.x - a.x, a.y - b.y)]);
-          put(C(0.056, 0.05, b.distanceTo(h) * 0.8), ct, b.clone().lerp(h, 0.42).toArray(), 'foreArm' + sd, [0, 0, Math.atan2(h.x - b.x, b.y - h.y)]);
-          put(C(0.058, 0.056, 0.07), fc, b.clone().lerp(h, 0.8).toArray(), 'foreArm' + sd, [0, 0, Math.atan2(h.x - b.x, b.y - h.y)]);
-        }
-      }
+      if (o.coat) out.push(this.coatSkirts());
     } else if (id === 'pirate') {
-      // a pirate of the 1780s (src/ship/crew.js pirateLook): no navy's coat; what he took or bought, worn
-      // to rags: the shirt (the cloth), striped or not; loose trousers to the calf, their hems ragged;
-      // a sash round his waist, its ends hanging; perhaps an open waistcoat, a baldric across his chest,
-      // an earring; a bandana knotted at the back of his head (or a battered cocked hat, a knitted cap,
-      // bare-headed); bare feet or sea boots
-      const skinC = { light: [0.88, 0.7, 0.6], medium: [0.8, 0.58, 0.45], tan: [0.66, 0.46, 0.33], dark: [0.38, 0.25, 0.18] }[o.skin] ?? [0.8, 0.58, 0.45];
-      const legs = std(o.breeches ?? [0.36, 0.3, 0.22], { roughness: 0.95 });
-      const skin = std(skinC);
+      // a pirate of the 1780s (src/ship/crew.js pirateLook): what he took or bought, worn to rags. Drawn on
+      // the body (garment.js): the shirt (the cloth), striped or not; loose trousers to the calf, their hems
+      // ragged; the sash round his waist; perhaps an open waistcoat; bare feet or sea boots. Here: the
+      // sash's knot and ends, a baldric across his chest, an earring; a bandana knotted at the back of his
+      // head (or a battered cocked hat, a knitted cap, bare-headed)
       const leather = std([0.2, 0.13, 0.08], { roughness: 0.6 });
-      if (o.stripe) {
-        const stripe = std(o.stripe);
-        for (let k = 0; k < 6; k++) put(C(0.172, 0.168, 0.028, 16, true), stripe, [0, 1.13 + k * 0.058, 0.004], 'chest', null, [1.08, 1, 0.82]);
-      }
-      // the trousers: the seat, loose legs to below the knee, the hems torn into rags
-      put(C(0.17, 0.168, 0.12), legs, [0, 0.95, 0], 'hips', null, [1.1, 1, 0.84]);
-      for (const sd of ['L', 'R']) {
-        const a = REST['thigh' + sd], b = REST['shin' + sd], f = REST['foot' + sd];
-        put(C(0.095, 0.08, a.y - b.y + 0.08), legs, a.clone().lerp(b, 0.5).toArray(), 'thigh' + sd);
-        const hem = b.clone().lerp(f, 0.38);
-        put(C(0.072, 0.07, b.y - hem.y + 0.04), legs, b.clone().lerp(hem, 0.5).toArray(), 'shin' + sd); // (loose over the calf)
-        for (let k = 0; k < 5; k++) {
-          const ang = (k / 5) * Math.PI * 2 + (sd === 'L' ? 0.3 : 0);
-          put(new THREE.ConeGeometry(0.022, 0.06 + 0.03 * (k % 2), 4), legs, [hem.x + Math.sin(ang) * 0.062, hem.y - 0.03, hem.z + Math.cos(ang) * 0.062], 'shin' + sd, [Math.PI, 0, 0]); // a rag of its hem
-        }
-        if (o.boots) {
-          put(C(0.062, 0.058, (hem.y - f.y) * 0.9), leather, hem.clone().lerp(f, 0.5).toArray(), 'shin' + sd); // a sea boot's leg
-          put(B(0.11, 0.08, 0.28), leather, [f.x, f.y - 0.06, f.z + 0.045], 'foot' + sd);
-        } else {
-          put(C(0.05, 0.045, hem.y - f.y), skin, hem.clone().lerp(f, 0.5).toArray(), 'shin' + sd); // the bare calf
-          put(B(0.105, 0.075, 0.27), skin, [f.x, f.y - 0.06, f.z + 0.045], 'foot' + sd); // a bare foot
-        }
-      }
-      // the sash round his waist, its knot and ends at his left hip
       const sash = std(o.sash ?? [0.66, 0.1, 0.08], { roughness: 0.85 });
-      put(C(0.178, 0.176, 0.1, 16), sash, [0, 1.03, 0.002], 'hips', null, [1.1, 1, 0.85]);
-      put(B(0.07, 0.26, 0.02), sash, [0.12, 0.88, 0.13], 'hips', [0.05, 0, 0.12]);
-      put(B(0.06, 0.2, 0.02), sash, [0.15, 0.9, 0.11], 'hips', [0.1, 0, -0.18]);
-      // an open waistcoat (its front not closed)
-      if (o.waistcoat) put(new THREE.CylinderGeometry(0.18, 0.174, 0.36, 16, 1, true, 0.55, Math.PI * 2 - 1.1), std(o.waistcoat, { roughness: 0.8 }), [0, 1.24, 0.004], 'chest', null, [1.1, 1, 0.86]);
+      put(S(0.035), sash, [0.13, 0.99, 0.12], 'hips', null, [1, 0.8, 0.7]); // its knot at his left hip
+      put(B(0.06, 0.24, 0.012), sash, [0.12, 0.86, 0.14], 'hips', [0.05, 0, 0.12]);
+      put(B(0.05, 0.19, 0.012), sash, [0.15, 0.88, 0.125], 'hips', [0.1, 0, -0.18]);
       // a baldric: the broad belt over his right shoulder to his left hip, for the cutlass
-      if (o.baldric) put(B(0.06, 0.62, 0.012), leather, [0.0, 1.22, 0.152], 'chest', [0, 0, 0.62]);
-      if (o.baldric) put(B(0.06, 0.5, 0.012), leather, [0.0, 1.22, -0.15], 'chest', [0, 0, -0.62]);
-      // an earring
-      if (o.earring) put(new THREE.TorusGeometry(0.012, 0.003, 4, 10), std([0.85, 0.66, 0.2], { metalness: 0.9, roughness: 0.3 }), [0.082, -0.035, 0.005], 'headFrame', [0, Math.PI / 2, 0]);
+      if (o.baldric) put(B(0.055, 0.62, 0.01), leather, [0.0, 1.22, 0.163], 'chest', [0, 0, 0.62]);
+      if (o.baldric) put(B(0.055, 0.5, 0.01), leather, [0.0, 1.22, -0.158], 'chest', [0, 0, -0.62]);
+      if (o.earring) put(new THREE.TorusGeometry(0.012, 0.003, 6, 14), std([0.85, 0.66, 0.2], { metalness: 0.9, roughness: 0.3 }), [0.082, -0.035, 0.005], 'headFrame', [0, Math.PI / 2, 0]);
       if (o.hat === 'bandana') {
         // the bandana: tight over the crown, knotted at the back, its two ends hanging
         const bd = std(o.bandana ?? [0.62, 0.08, 0.06], { roughness: 0.85 });
@@ -5953,70 +6064,42 @@ export class OperatorFigure {
         const felt = std([0.1, 0.085, 0.07], { roughness: 0.95 });
         put(C(0.1, 0.11, 0.08, 14), felt, [0, 0.125, -0.008], 'headFrame', [0.06, 0, 0.04]);
         put(new THREE.CylinderGeometry(0.22, 0.205, 0.04, 3), felt, [0, 0.1, -0.02], 'headFrame', [0.05, Math.PI + 0.15, -0.04]);
-      } else if (o.hat === 'knit') put(S(0.104), std(o.cap ?? [0.3, 0.26, 0.2]), [0, 0.118, -0.012], 'headFrame', null, [1, 0.5, 1.05]);
+      } else if (o.hat === 'knit') put(S(0.104), std(o.cap ?? [0.3, 0.26, 0.2], { roughness: 0.95 }), [0, 0.118, -0.012], 'headFrame', null, [1, 0.5, 1.05]);
     } else if (id === 'period') {
       // a villager of the same age (the voyages' taverns, src/voyage/ashore.js: its keeper, its locals): the
-      // shirt (the cloth) and knee breeches, stockings and shoes; a waistcoat over the shirt; a long apron
-      // (a keeper's); or a long skirt and a shawl over the shoulders (a woman's); a cap or a felt hat
-      const dark = std([0.12, 0.1, 0.08]);
-      const legs = std(o.breeches ?? [0.4, 0.33, 0.25]);
+      // shirt (the cloth) and knee breeches, stockings and shoes, a waistcoat over the shirt, drawn on the
+      // body (garment.js); here a long apron (a keeper's); or a long skirt and a shawl over the shoulders
+      // (a woman's); a cap or a felt hat
+      const dark = std([0.12, 0.1, 0.08], { roughness: 0.4 });
       if (o.dress) {
-        const skirt = std(o.dress);
-        put(C(0.17, 0.3, 0.86, 18, true), skirt, [0, 0.55, 0.01], 'hips'); // the long skirt to the ankles
-        put(C(0.168, 0.168, 0.1), skirt, [0, 0.96, 0], 'hips', null, [1.06, 1, 0.84]); // its waist
+        const skirt = std(o.dress, { roughness: 0.9 });
+        put(C(0.17, 0.3, 0.86, 28, true), skirt, [0, 0.55, 0.01], 'hips'); // the long skirt to the ankles
+        put(C(0.168, 0.168, 0.1, 24), skirt, [0, 0.96, 0], 'hips', null, [1.06, 1, 0.84]); // its waist
         for (const sd of ['L', 'R']) put(B(0.1, 0.07, 0.25), dark, [REST['foot' + sd].x, REST['foot' + sd].y - 0.06, REST['foot' + sd].z + 0.04], 'foot' + sd); // shoes
-      } else {
-        put(C(0.168, 0.165, 0.11), legs, [0, 0.95, 0], 'hips', null, [1.08, 1, 0.82]); // the breeches' seat
-        const stock = std(o.stockings ?? [0.86, 0.84, 0.78]);
-        for (const sd of ['L', 'R']) {
-          const a = REST['thigh' + sd], b = REST['shin' + sd], f = REST['foot' + sd];
-          put(C(0.088, 0.072, a.y - b.y + 0.06), legs, a.clone().lerp(b, 0.5).toArray(), 'thigh' + sd); // a breeches leg
-          put(C(0.058, 0.046, b.y - f.y), stock, b.clone().lerp(f, 0.5).toArray(), 'shin' + sd); // a stocking
-          put(B(0.105, 0.075, 0.27), dark, [f.x, f.y - 0.06, f.z + 0.045], 'foot' + sd); // a buckled shoe
-        }
       }
-      if (o.waistcoat) put(C(0.176, 0.17, 0.34, 16, true), std(o.waistcoat), [0, 1.23, 0.004], 'chest', null, [1.08, 1, 0.84]); // the waistcoat
-      if (o.apron) put(B(0.34, 0.66, 0.012), std(o.apron), [0, 0.74, 0.16], 'hips'); // the long apron
+      if (o.apron) put(B(0.34, 0.66, 0.012), std(o.apron, { roughness: 0.85 }), [0, 0.74, 0.168], 'hips'); // the long apron
       if (o.shawl) {
-        const sh = std(o.shawl);
-        put(C(0.15, 0.25, 0.2, 16, true), sh, [0, 1.38, 0.005], 'chest'); // the shawl over the shoulders
+        const sh = std(o.shawl, { roughness: 0.95 });
+        put(C(0.15, 0.25, 0.2, 24, true), sh, [0, 1.38, 0.005], 'chest'); // the shawl over the shoulders
         put(new THREE.ConeGeometry(0.07, 0.16, 8), sh, [0, 1.2, 0.15], 'chest', [Math.PI, 0, 0]); // its point in front
       }
-      if (o.hat === 'cap') put(S(0.104), std(o.capColor ?? [0.9, 0.88, 0.82]), [0, 0.11, -0.012], 'headFrame', null, [1, 0.55, 1.05]); // a linen cap
+      if (o.hat === 'cap') put(S(0.104), std(o.capColor ?? [0.9, 0.88, 0.82], { roughness: 0.9 }), [0, 0.11, -0.012], 'headFrame', null, [1, 0.55, 1.05]); // a linen cap
       else if (o.hat === 'felt') {
-        const felt = std([0.15, 0.12, 0.1]);
-        put(C(0.1, 0.108, 0.09, 16), felt, [0, 0.125, -0.005], 'headFrame'); // a felt hat
-        put(C(0.17, 0.17, 0.012, 18), felt, [0, 0.085, -0.005], 'headFrame'); // its brim
+        const felt = std([0.15, 0.12, 0.1], { roughness: 0.95 });
+        put(C(0.1, 0.108, 0.09, 18), felt, [0, 0.125, -0.005], 'headFrame'); // a felt hat
+        put(C(0.17, 0.17, 0.012, 24), felt, [0, 0.085, -0.005], 'headFrame'); // its brim
       }
     } else if (id === 'gentleman') {
-      // a townsman of the 1780s (the intro movie's passengers, src/intro/): a long coat (the cloth: its
-      // skirts to the knee, the sleeves the uniform recoloured), a waistcoat, a white stock at the neck,
-      // knee breeches, white stockings, buckled shoes; a tricorne or a round hat (or none)
-      const coat = cloth;
-      const waist = std(o.waistcoat ?? [0.7, 0.6, 0.4]);
-      const breeches = std(o.breeches ?? [0.2, 0.18, 0.15]);
-      const linen = std([0.9, 0.88, 0.82]);
+      // a townsman of the 1780s (the intro movie's passengers, src/intro/): his long coat (the cloth), its
+      // waistcoat of brocade, the white stock at his neck, knee breeches, white stockings, buckled shoes
+      // drawn on the body (garment.js); the coat's skirts to the knee (skinned: coatSkirts); a tricorne or
+      // a round hat (or none)
       const felt = std([0.07, 0.065, 0.06], { roughness: 0.9 });
-      put(C(0.18, 0.178, 0.44, 16), coat, [0, 1.26, 0.004], 'chest', null, [1.1, 1, 0.86]); // the coat's body
-      put(B(0.2, 0.32, 0.02), waist, [0, 1.2, 0.152], 'chest'); // the waistcoat showing in front
-      for (let k = 0; k < 5; k++) put(S(0.009), trim, [0, 1.08 + k * 0.055, 0.165], 'chest'); // its buttons
-      put(B(0.09, 0.09, 0.03), linen, [0, 1.41, 0.13], 'chest'); // the stock at his throat
-      put(C(0.18, 0.24, 0.56, 16, true), coat, [0, 0.74, -0.012], 'hips', null, [1.1, 1, 0.86]); // its skirts, to the knee
-      put(C(0.168, 0.165, 0.11), breeches, [0, 0.95, 0], 'hips', null, [1.08, 1, 0.82]);
-      for (const sd of ['L', 'R']) {
-        const a = REST['thigh' + sd], b = REST['shin' + sd], f = REST['foot' + sd];
-        put(C(0.088, 0.072, a.y - b.y + 0.06), breeches, a.clone().lerp(b, 0.5).toArray(), 'thigh' + sd); // a breeches leg, to the knee
-        put(C(0.056, 0.046, b.y - f.y), linen, b.clone().lerp(f, 0.5).toArray(), 'shin' + sd); // a white stocking
-        put(B(0.1, 0.07, 0.27), felt, [f.x, f.y - 0.06, f.z + 0.045], 'foot' + sd); // a shoe
-        put(B(0.05, 0.02, 0.01), trim, [f.x, f.y - 0.03, f.z + 0.18], 'foot' + sd); // its buckle
-        put(C(0.062, 0.064, 0.06), coat, REST['foreArm' + sd].clone().lerp(REST['hand' + sd], 0.8).toArray(), 'foreArm' + sd); // a turned-back cuff
-      }
-      if (o.hat === 'tricorne') {
-        put(C(0.098, 0.108, 0.085, 14), felt, [0, 0.125, -0.008], 'headFrame'); // the crown
-        put(new THREE.CylinderGeometry(0.215, 0.2, 0.045, 3), felt, [0, 0.105, -0.02], 'headFrame', [0, Math.PI, 0]); // the brim cocked up in three
-      } else if (o.hat === 'round') {
-        put(C(0.1, 0.108, 0.1, 16), felt, [0, 0.13, -0.006], 'headFrame');
-        put(C(0.175, 0.175, 0.012, 20), felt, [0, 0.085, -0.006], 'headFrame');
+      out.push(this.coatSkirts());
+      if (o.hat === 'tricorne') this.cockedHat(put, std, null);
+      else if (o.hat === 'round') {
+        put(C(0.1, 0.108, 0.1, 18), felt, [0, 0.13, -0.006], 'headFrame');
+        put(C(0.175, 0.175, 0.012, 24), felt, [0, 0.085, -0.006], 'headFrame');
       }
     } else if (id === 'royal') {
       // a king (the castle's feast, src/sim/feast.js; plain data: FEAST_DRESS there): a long robe (the cloth)

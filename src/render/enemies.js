@@ -866,7 +866,8 @@ export class EnemyRenderer {
     const looks = (e.squad || e.side) && !e.outfit && (e.archetype ?? 'soldier') === 'soldier' ? teamLooks(e) : e.looks;
     if (f.looksOf !== looks) {
       f.looksOf = looks;
-      f.setLooks?.(looks ?? null);
+      // (his face his own: seeded by who he is, garment.js faceOf)
+      f.setLooks?.(looks ? { seed: e.id ?? e.name, ...looks } : null);
     }
     adjustFigure(f, e);
     g.visible = !e.devoured;
