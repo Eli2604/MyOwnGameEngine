@@ -95,6 +95,8 @@ test('pasture: the opening camera frames the herds (the horses, sheep, cattle, d
   sim.step(sim.dt);
   const c = new THREE.PerspectiveCamera(50, 1100 / 660, 0.1, 1000);
   c.position.set(...sc.view.camera);
+  // (inside the place: from outside it the place's edge filled half the frame)
+  assert.ok(sc.view.camera[0] > 0 && sc.view.camera[0] < sc.world.size[0] && sc.view.camera[2] > 0 && sc.view.camera[2] < sc.world.size[2], 'the camera inside the place');
   c.lookAt(...sc.view.target);
   c.updateMatrixWorld();
   const V = new THREE.Vector3();
