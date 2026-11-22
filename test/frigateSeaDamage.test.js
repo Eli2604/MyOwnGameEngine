@@ -7,7 +7,7 @@ import { Frigate } from '../src/ship/frigateSim.js';
 import { damageOf, damageState, repair, rigStruck, hullStruck, hullRammed } from '../src/ship/shipDamage.js';
 import { abandonShip, BOATS } from '../src/ship/tactics.js';
 import { FrigateDrawing } from '../src/render/frigate.js';
-import { setHoles, setTorn, onHull, holesOf, HOLES } from '../src/render/frigateDamage.js';
+import { setHoles, setTorn, onHull, tearsOf, grapnelLines, HOLES, TEARS, ROPE } from '../src/render/frigateDamage.js';
 import { halfBreadth } from '../src/ship/frigateLayout.js';
 
 /** A frigate's damage on her own (no world): her ship and an F for shipDamage. */
@@ -81,27 +81,26 @@ test('drawn: shot holes and stove-in planking on her side, on her planking, two 
   assert.equal(d.holes.shot.count + d.holes.stove.count, 0);
 });
 
-test('drawn: a torn sail has holes cut in it (its frayed edges darker, the shreds below them flapping); shot away, tatters; mended, whole again', () => {
+test('drawn: a torn sail has round shot holes and tears in its shader (no square cells cut; the shreds below them flapping); shot away, tatters; mended, whole again', () => {
   const d = drawing();
   const id = 'mainTopsail';
   const s = d.sails[id];
   const I = d.sailMesh.geometry.index.array;
-  // more holes the more it is torn
-  assert.ok(holesOf(15, 13, 0.2, 5).cut.reduce((a, b) => a + b, 0) < holesOf(15, 13, 0.8, 5).cut.reduce((a, b) => a + b, 0));
+  // more holes the more it is torn: round shot holes and long tears, in metres of its cloth, on it
+  assert.ok(tearsOf(16, 10, 0.2, 5).length < tearsOf(16, 10, 0.8, 5).length);
+  const all = tearsOf(16, 10, 1, 5);
+  assert.ok(all.some((t) => t.ang == null) && all.some((t) => t.ang != null), 'holes and tears');
+  assert.ok(all.every((t) => t.x > 0 && t.x < 16 && t.y > 0 && t.y < 10 && t.r > 0.1));
   setTorn(d, id, 0.6, false);
-  assert.ok(s.cut > 10 && s.cut < s.cells * 0.6, `${s.cut} of ${s.cells} cells cut`);
+  assert.equal(s.cut, 0, 'no cells cut: the holes are the shader’s');
+  assert.ok(s.tears.length >= 7, `${s.tears.length} holes`);
+  const A = d.sailMesh.geometry.attributes.aTear;
+  assert.equal(A.getY(s.start), s.tears.length, 'its vertices told how many');
+  assert.equal(A.getX(s.start + 5), s.row);
+  const T = d.tearTex.image.data, o = s.row * TEARS.holes * 4;
+  assert.deepEqual([T[o], T[o + 1], T[o + 2]].map((v) => +v.toFixed(3)), [s.tears[0].x, s.tears[0].y, s.tears[0].r].map((v) => +v.toFixed(3)), 'its holes in the tear texture');
+  assert.ok(/tears/.test(d.sailMesh.material.customProgramCacheKey()), 'the sails’ material cuts them');
   assert.ok(s.flaps.length > 0, 'shreds');
-  // (a cut cell's triangles: nothing, all on one vertex)
-  let degenerate = 0;
-  for (let c = 0; c < s.cells; c++) {
-    const o = s.idx0 + c * 6;
-    if (I[o] === I[o + 1] && I[o + 1] === I[o + 2]) degenerate++;
-  }
-  assert.equal(degenerate, s.cut);
-  const C = d.sailMesh.geometry.attributes.color;
-  let dark = 0;
-  for (let k = 0; k < s.nu * s.nv; k++) if (C.getX(s.start + k) < 0.8) dark++;
-  assert.ok(dark > 0, 'the edges frayed darker');
   // the shreds move (two moments: not the same)
   d.time = 1;
   d.setSail(id, s.last);
@@ -120,8 +119,35 @@ test('drawn: a torn sail has holes cut in it (its frayed edges darker, the shred
   // mended: whole again
   setTorn(d, id, 0, false);
   assert.equal(s.cut, 0);
+  assert.equal(A.getY(s.start), 0, 'no holes');
   assert.deepEqual(Array.from(I.slice(s.idx0, s.idx0 + s.cells * 6)), Array.from(d._sailIdx.slice(s.idx0, s.idx0 + s.cells * 6)));
   assert.equal(s.flaps.length, 0);
+});
+
+test('drawn: the grapnels’ lines from her rail across to his, flying over first, then sagging between the hulls; cut, gone', () => {
+  const d = drawing();
+  const A = { ship: new Frigate({ sails: 'set' }) }, B = { ship: new Frigate({ sails: 'set' }) };
+  // (him 14 m off her port side)
+  B.ship.body.Z += 14;
+  const w = { shipLinks: [13, -13].map((x) => ({ A, B, a: [x, 4.5, 5.6], b: [x, 4.5, -5.6], rest: 0.8, len: 3, kind: 'grapnel' })) };
+  assert.equal(grapnelLines(d, A, w, 10), 2);
+  const P = d.ropes.mesh.geometry.attributes.position.array;
+  const per = (ROPE.seg + 1) * ROPE.sides;
+  const endAt = (r) => [0, 1, 2].map((k) => P[(r * per + ROPE.seg * ROPE.sides) * 3 + k]);
+  // just thrown: its end on its way over, not yet at his side
+  assert.ok(endAt(0)[2] < 8 && endAt(0)[2] > 5.4, `flying (${endAt(0)[2].toFixed(1)})`);
+  grapnelLines(d, A, w, 12);
+  const e = endAt(0);
+  const his = A.ship.toShip(B.ship.toWorld([13, 4.5, -5.6]));
+  assert.ok(Math.abs(e[2] - his[2]) < 0.3 && Math.abs(e[0] - 13) < 0.3, `at his rail (${e.map((v) => v.toFixed(1))})`);
+  const mid = [0, 1, 2].map((k) => P[Math.floor(ROPE.seg / 2) * ROPE.sides * 3 + k]);
+  assert.ok(mid[1] < 4.5, 'sagging');
+  assert.ok(d.ropes.mesh.geometry.drawRange.count > 0);
+  // (another ship's lines are his to draw; cut, none)
+  assert.equal(grapnelLines(d, B, w, 12), 0);
+  w.shipLinks = [];
+  assert.equal(grapnelLines(d, A, w, 13), 0);
+  assert.equal(d.ropes.mesh.geometry.drawRange.count, 0);
 });
 
 test('abandoning her: the launch leaves her booms and is drawn where it floats, as built (no bowl)', () => {

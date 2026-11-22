@@ -216,6 +216,7 @@ export function raySolid(w, from, dir, max) {
   const d = dir.map((v) => v / l);
   const h = w.h;
   const N = [w.nx, w.ny, w.nz];
+  if (!w.size) return null; // (no grid: a bare world of agents, the tests')
   if (from[0] < 0 || from[1] < 0 || from[2] < 0 || from[0] >= w.size[0] || from[1] >= w.size[1] || from[2] >= w.size[2]) return null;
   const c = [Math.floor(from[0] / h), Math.floor(from[1] / h), Math.floor(from[2] / h)];
   const step = [0, 0, 0], tMax = [Infinity, Infinity, Infinity], tDel = [Infinity, Infinity, Infinity];

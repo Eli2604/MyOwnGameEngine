@@ -262,7 +262,7 @@ export class CrewDrawing {
     fig.kitFlags = { ...(fig.kitFlags ?? {}), flash: false };
     if (fig.flashBelt) fig.flashBelt.visible = false;
     const k = m.look;
-    fig.setLooks({ skin: k.skin, hair: k.hat === 'none' ? k.hair : 'none', hairColour: k.hairColour });
+    fig.setLooks({ skin: k.skin, hair: k.hat === 'none' ? k.hair : 'none', hairColour: k.hairColour, seed: m.id });
     if (k.outfit === 'pirate') fig.setOutfit({ id: 'pirate', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, hat: k.hat, bandana: k.bandana, sash: k.sash, waistcoat: k.waistcoat, baldric: k.baldric, earring: k.earring, boots: k.boots, skin: k.skin, ...(k.cap ? { cap: k.cap } : {}) });
     else fig.setOutfit({ id: 'sailor', cloth: k.shirt, mix: 1, breeches: k.breeches, stripe: k.stripe, kerchief: k.kerchief, hat: k.hat, skin: k.skin, barefoot: k.barefoot, ...(k.cap ? { cap: k.cap } : {}), ...(k.apron ? { apron: k.apron } : {}), ...(k.coat ? { coat: k.coat } : {}), ...(k.facings ? { facings: k.facings } : {}) });
     fig.group.scale.setScalar(k.height);
@@ -404,7 +404,7 @@ const MAT = {
   pale: new THREE.MeshStandardMaterial({ color: 0xc9a777, roughness: 0.85 }),
   blade: new THREE.MeshStandardMaterial({ color: 0x8a8d90, roughness: 0.4, metalness: 0.8, side: THREE.DoubleSide }),
   tar: new THREE.MeshStandardMaterial({ color: 0x0c0b0a, roughness: 0.35 }),
-  paper: new THREE.MeshStandardMaterial({ color: 0xe9e0c8, roughness: 0.9 }),
+  paper: new THREE.MeshStandardMaterial({ color: 0xf4f0e4, roughness: 0.85 }), // (white sheets that read as paper in the evening's warm light)
 };
 /**
  * The captain's papers: a few sheets, the top one written over (its lines of ink drawn once, where

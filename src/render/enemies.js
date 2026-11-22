@@ -733,7 +733,8 @@ export class EnemyRenderer {
     this.viz.update(list, threats, time);
     for (; this.seenEvents < world.events.length; this.seenEvents++) {
       const ev = world.events[this.seenEvents];
-      if (ev.type === 'radio') radioSay(ev.name, { reply: ev.kind === 'reply' });
+      // (no radio voices in a place of a time before radio: world.era, the 1780s docks)
+      if (ev.type === 'radio') !(world.era < 1900) && radioSay(ev.name, { reply: ev.kind === 'reply' });
       else if (ev.type === 'shout' && ev.name !== 'enemy') shoutSay(ev.name);
       else if (ev.type === 'explosion') this.ragWorld?.explosion(ev.pos, { energy: ev.energy, radius: (ev.radius ?? 2) * 1.5 }); // (the dead are thrown too)
       else if (ev.type === 'flashbang') {
@@ -871,7 +872,8 @@ export class EnemyRenderer {
     const looks = (e.squad || e.side) && !e.outfit && (e.archetype ?? 'soldier') === 'soldier' ? teamLooks(e) : e.looks;
     if (f.looksOf !== looks) {
       f.looksOf = looks;
-      f.setLooks?.(looks ?? null);
+      // (his face his own: seeded by who he is, garment.js faceOf)
+      f.setLooks?.(looks ? { seed: e.id ?? e.name, ...looks } : null);
     }
     adjustFigure(f, e);
     g.visible = !e.devoured;
