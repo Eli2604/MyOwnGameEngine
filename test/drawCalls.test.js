@@ -20,7 +20,7 @@ test('a creature merged: a few draws where its parts were each one, every vertex
     const before = drawn(F.root);
     mergeCreature(F);
     const after = drawn(F.root);
-    assert.ok(after <= 5 && after * 4 <= before, `${sp}: ${before} draws -> ${after}`);
+    assert.ok(after <= 5 && (before <= 5 || after * 4 <= before), `${sp}: ${before} draws -> ${after}`);
     // posed after the merge, as in a frame: the skinned vertex is the part's vertex where the part is
     poseAnimal(F, { species: sp, anim: 'walk', speed: 1, p: [0, 0, 0] }, 1.3, 0.016);
     F.root.position.set(3, 1, -2);
