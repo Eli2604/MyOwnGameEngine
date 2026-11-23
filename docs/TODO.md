@@ -299,6 +299,21 @@ scenes still too slow to play smoothly:
   the armour range, the crash's ragdoll, the furniture fire, the sea battle and its tactics, a
   shipyard repair, the seamen's and villagers' clothes, the intro movie's beats. Most are covered
   by node tests only.
+- Left from the polish pass after verify4 (branch polish5):
+  - the ships' white water (render/ocean.js setShipFoam) is the frigates' only (world.frigates: not
+    the boats, the submarine, the carrier); their wet band is fixed to the hull, not riding the waves;
+  - the abandon-ship launch: the men sit and row in step, but their hands are not on the oars (the
+    boatRow clip as it is) and they do not roll and pitch with the boat;
+  - a torpedo's track is flat patches of white water over the sea (render/submarine.js Track), not
+    foam in the sea's own shader;
+  - the sea colossus's figure is a smooth mesh over its hidden voxels: soot, heat and spalling on it
+    no longer show (its voxels still take them);
+  - the moving city car's wheels (the traffic's family body) neither spin nor steer;
+  - the road edges' bands are the city's carriageways only (not the pavement's edge to the lawn,
+    nor the Fantasy world's dirt roads);
+  - jumping back in the intro after the wreck beat: the ship's battering (masts lost) is not mended;
+  - test/animalsHerds.test.js "each kind spawns…": the fox does not move in its 40 s (fails on the
+    base too).
 - Automated screenshot comparisons and frame-time budgets per scene.
 - A profiler view in the app (time per solver per step).
 
