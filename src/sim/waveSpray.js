@@ -1,4 +1,6 @@
 import { waveSpectrum, G, RHO_SEA, RHO_AIR } from './buoyancy.js';
+import { MAT } from './materials.js';
+import { F_LIQUID } from './world.js';
 
 /**
  * Waves breaking on what stands in the sea, and the spray they throw (the colossus on its
@@ -37,7 +39,8 @@ import { waveSpectrum, G, RHO_SEA, RHO_AIR } from './buoyancy.js';
  *    drifts downwind, spreads (turbulent diffusion) and lingers, thinning into haze.
  *  - Over low ground behind a face (surgeAt): the overtopping water runs as a sheet, its depth
  *    and speed decaying inland: a man on the causeway in it feels it as a current
- *    (sim/wading.js wadeForces: knocked down past his footing's hold).
+ *    (sim/wading.js wadeForces: knocked down past his footing's hold); not through a wall or a rise
+ *    between him and the face (a house inland keeps its people dry).
  *
  * Drawn by render/waveSpray.js; heard by audio/physics.js waveImpactSound.
  */
@@ -393,10 +396,38 @@ export function surgeAt(w, x, z, y) {
     const depth = s.d0 * f * env;
     const v = s.v0 * Math.sqrt(f) * env;
     if (depth < 0.02) continue;
-    if (!best || depth * v * v > best.depth * best.speed * best.speed) best = { depth, current: [s.dx * v, s.dz * v], speed: v };
+    if (best && depth * v * v <= best.depth * best.speed * best.speed) continue;
+    if (surgeWalled(w, s, x, z, y, along)) continue;
+    best = { depth, current: [s.dx * v, s.dz * v], speed: v };
   }
   return best;
 }
+
+/**
+ * A wall or a rise in the ground between the face a surge came over and (x, z) at a floor y: the
+ * sheet does not run through it (a house's walls a few dozen metres inland kept its people dry
+ * while the water ran 30 m and more over the open beach round it). Looked for just over the floor,
+ * back along the surge's way to the face (leaves, grass and water are no wall).
+ */
+function surgeWalled(w, s, x, z, y, along) {
+  if (!w.mat || !w.nx || !(along > 0.6)) return false;
+  const h = w.h, nx = w.nx, ny = w.ny, nz = w.nz;
+  // (a voxel over his floor: knee height, or the next one up where the voxels are coarse)
+  const iy = Math.floor((y + Math.max(0.35, h * 1.1)) / h);
+  if (iy < 0 || iy >= ny) return false;
+  const n = Math.ceil((along - 0.6) / h);
+  for (let k = 0; k <= n; k++) {
+    const t = Math.min(along - 0.6, k * h);
+    const ix = Math.floor((x - s.dx * t) / h), iz = Math.floor((z - s.dz * t) / h);
+    if (ix < 0 || iz < 0 || ix >= nx || iz >= nz) continue;
+    const i = ix + nx * (iy + ny * iz);
+    const m = w.mat[i];
+    if (!m || (w.flags && w.flags[i] & F_LIQUID) || NOT_WALLS.has(m)) continue;
+    return true;
+  }
+  return false;
+}
+const NOT_WALLS = new Set([MAT.water, MAT.leaves, MAT.needles, MAT.grass].filter((m) => m != null));
 
 /**
  * The waves on a man standing `depth` m deep in the sea (the orbital velocity half-way down, its
