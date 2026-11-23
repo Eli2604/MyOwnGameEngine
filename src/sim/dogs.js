@@ -1,5 +1,6 @@
 import { hostile, sideOf } from '../ai/sides.js';
 import { emitSound } from '../ai/perception.js';
+import { waterAtFeet } from './wading.js';
 
 /**
  * Dogs (PLAN3 U): a working dog (a shepherd's build) with its handler, its senses and its skills.
@@ -31,6 +32,8 @@ const SCENT_EVERY = 0.6, SCENT_LIFE = 1800, NOSE = 2.2;
 /** Ranging ahead of a file: how far in front of the point man (m), how wide it quarters, its leash from its handler. */
 export const RANGE_AHEAD = 5, RANGE_SWEEP = 3, RANGE_LEASH = 15;
 const BITE_DPS = 9;
+/** The deepest water a dog casting round (search, a lost scent) goes into (m): a stream's edge, not a river. */
+const WADE = 0.3;
 
 /** Every step: the scent people leave; each dog's senses, orders, moves and acts. */
 export function stepDogs(sim, dt) {
@@ -185,11 +188,8 @@ function think(sim, d, dt) {
     case 'search': {
       if (t && t.how !== 'hearing') return indicate(sim, d, t, barking);
       const c = d.searchAt ?? d.p;
-      if (!d.goal || Math.hypot(d.goal[0] - d.p[0], d.goal[2] - d.p[2]) < 1) {
-        const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 12;
-        d.goal = [c[0] + Math.cos(a) * r, d.p[1], c[2] + Math.sin(a) * r];
-      }
-      move(sim, d, d.goal, GAITS.trot, dt);
+      if (!d.goal || Math.hypot(d.goal[0] - d.p[0], d.goal[2] - d.p[2]) < 1) d.goal = castGoal(sim, d, c, 3, 15);
+      if (d.goal) move(sim, d, d.goal, GAITS.trot, dt);
       d.anim = 'sniff';
       return;
     }
@@ -203,11 +203,8 @@ function think(sim, d, dt) {
       } else {
         // the scent lost: cast round where it was last
         const c = d.trackFrom ?? d.p;
-        if (!d.goal || Math.hypot(d.goal[0] - d.p[0], d.goal[2] - d.p[2]) < 1) {
-          const a = Math.random() * Math.PI * 2;
-          d.goal = [c[0] + Math.cos(a) * 4, d.p[1], c[2] + Math.sin(a) * 4];
-        }
-        move(sim, d, d.goal, GAITS.walk, dt);
+        if (!d.goal || Math.hypot(d.goal[0] - d.p[0], d.goal[2] - d.p[2]) < 1) d.goal = castGoal(sim, d, c, 4, 4);
+        if (d.goal) move(sim, d, d.goal, GAITS.walk, dt);
         d.anim = 'sniff';
       }
       return;
@@ -270,6 +267,41 @@ function think(sim, d, dt) {
       if (t && t.d < 15 && (d.skills?.guarding ?? 0) > 0.3) barking();
     }
   }
+}
+
+/**
+ * Where to cast round next (searching round c, or round where a scent was lost): a spot r0..r1 m
+ * from c on dry ground, the way to it dry too (a river by the place searched is not swum over
+ * and back: the patrol dog on its own bank). None found in a few tries: it noses round where it is
+ * for a moment (null; tried again in a second).
+ */
+function castGoal(sim, d, c, r0, r1) {
+  const now = sim.world.time ?? 0;
+  if (now < (d.castT ?? -Infinity)) return null;
+  for (let k = 0; k < 8; k++) {
+    const a = Math.random() * Math.PI * 2, r = r0 + Math.random() * (r1 - r0);
+    const g = [c[0] + Math.cos(a) * r, d.p[1], c[2] + Math.sin(a) * r];
+    if (dryWay(sim, d.p, g)) return g;
+  }
+  d.castT = now + 1;
+  return null;
+}
+
+/** The ground from p to g (every metre) above water a dog would have to swim (sim/wading.js: a river, the sea, a flood). */
+function dryWay(sim, p, g) {
+  const w = sim.world, ai = sim.ai;
+  const L = Math.hypot(g[0] - p[0], g[2] - p[2]);
+  const n = Math.max(1, Math.ceil(L));
+  let y = p[1];
+  for (let i = 1; i <= n; i++) {
+    const x = p[0] + ((g[0] - p[0]) * i) / n, z = p[2] + ((g[2] - p[2]) * i) / n;
+    const fy = ai?.floorAt ? ai.floorAt(x, z, y + 1.5) : y;
+    if (fy == null) return false;
+    const W = waterAtFeet(w, x, z, fy);
+    if (W && W.depth > WADE) return false;
+    y = fy;
+  }
+  return true;
 }
 
 /** Found him (search, track): it sits facing him and barks (indicates); what it found goes to its squad. */
