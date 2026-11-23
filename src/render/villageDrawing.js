@@ -3,6 +3,7 @@ import { material } from './pbr.js';
 import { lod } from './lod.js';
 import { F_FALLING, F_HIDDEN, TMAX_STEP } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
+import { AB } from '../sim/activity.js';
 import { buildHouse } from './villageHouse.js';
 import { buildProp } from './villageProps.js';
 import { buildDocks } from './docks.js';
@@ -347,6 +348,44 @@ export class VillageDrawing {
 
   // ------------------------------------------------------------ following the simulation
 
+  /**
+   * A part's voxels can not have changed since it was last measured: the world's geometry the same
+   * and none of the simulation's blocks over them awake since (sim/activity.js w.blockStir: what is
+   * asleep keeps its state; a frozen place's world is not stepped at all). A world never stepped: always measured. Notes the world's stamps for the measure that follows if not.
+   */
+  unchanged(p, w) {
+    const gv = w.geomVersion;
+    const stamp = w.actStamp ?? 0;
+    const stir = w.blockStir;
+    let same = p.seenGv === gv;
+    if (same && this.frozen) {
+      // (a place you are not in, render/scenery.js: its world is not stepped; only a change of its voxels)
+    } else if (same && stir) {
+      const dim = w.blockDim;
+      if (p.blocksOf !== stir) {
+        // (the blocks its voxels are in; again if the blocks change)
+        const V = 2 * AB;
+        const set = new Set();
+        for (let k = 0; k < p.cells.length; k++) {
+          const i = p.cells[k];
+          const x = i % w.nx, yz = (i - x) / w.nx, y = yz % w.ny, z = (yz - y) / w.ny;
+          set.add(((x / V) | 0) + dim[0] * (((y / V) | 0) + dim[1] * ((z / V) | 0)));
+        }
+        p.blocks = Int32Array.from(set);
+        p.blocksOf = stir;
+      }
+      const seen = p.seenStamp;
+      for (let k = 0; k < p.blocks.length; k++)
+        if (stir[p.blocks[k]] > seen) {
+          same = false;
+          break;
+        }
+    } else same = false; // (a world never stepped: as it is set, every time)
+    p.seenGv = gv;
+    p.seenStamp = stamp;
+    return same;
+  }
+
   /** A part's state from its voxels now: { alive share, char, glow }. */
   measure(p) {
     const w = this.world;
@@ -387,14 +426,19 @@ export class VillageDrawing {
     const list = this.parts.list;
     let changed = false;
     const dirty = new Set();
+    const w = this.world;
     for (const p of list) {
       if (p.state.gone) continue;
       let st;
       if (p.lead) {
         if (p.lead.state.gone) st = { share: 0, char: 1, glow: 0 };
         else st = { share: 1, char: p.lead.state.char, glow: p.lead.state.glow };
-      } else if (p.cells?.length) st = this.measure(p);
-      else continue;
+      } else if (p.cells?.length) {
+        // (its voxels as they were when it was last measured: nothing to do; a village's thousands
+        // of parts over its voxels were measured four times a second, burning or not)
+        if (this.unchanged(p, w)) continue;
+        st = this.measure(p);
+      } else continue;
       const n = p.lead ? 1 : p.cells.length;
       if (st.share < 0.5 || (n === 1 && st.share === 0)) {
         this.remove(p);

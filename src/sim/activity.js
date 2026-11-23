@@ -71,8 +71,14 @@ export function updateActivity(sim, D) {
   // ambient, what it washes out of smoke is awake anyway.)
   const all =
     sim.noSleep || (sim.thermoSteps ?? sim.stats.steps ?? 0) === 1 || sim.spray || (w.vacuum && w.decompressing) || w.sprinklers.some((s) => s.active);
+  // (w.blockStir: per block the activity stamp, w.actStamp, of the last step it was awake for what
+  // it holds, not the sweep: what draws the voxels' state, render/villageDrawing.js, looks again
+  // only at what was)
+  const stamp = (w.actStamp = (w.actStamp ?? 0) + 1);
+  if (!w.blockStir || w.blockStir.length !== NB) w.blockStir = new Uint32Array(NB).fill(stamp);
   if (all) {
     act.fill(1);
+    w.blockStir.fill(stamp);
     w.airAwake.fill(1);
     w.activeSolids = w.solids;
     w.activeCount = w.solidCount;
@@ -92,7 +98,14 @@ export function updateActivity(sim, D) {
   const spans = K > 1 ? w.spansNow : null; // (the air step's awake cells, last step: sim/air.js)
   // gas
   const G = gasFields(w, Tamb, o2Rest);
-  if (!spans) gasRows(G, raw, 0, anz, anx, any, bx, by);
+  if (!spans && K > 1 && stamp > 2) {
+    // (the air on the GPU, sim/gpu/gpuAir.js: no spans of its own. The cells it stepped are the
+    // blocks awake last step, still in act: those each step, the rest in turns, as with the spans;
+    // it was every cell of the air every step)
+    gasBlocks(G, raw, act, anx, any, anz, bx, by);
+    const zb = Math.ceil(bz / K);
+    gasRows(G, raw, Math.min(anz, turn * zb * AB), Math.min(anz, (turn + 1) * zb * AB), anx, any, bx, by);
+  } else if (!spans) gasRows(G, raw, 0, anz, anx, any, bx, by);
   else {
     const L = spans.list;
     for (let q = 0; q < spans.n; q++) {
@@ -149,6 +162,10 @@ export function updateActivity(sim, D) {
   const reach = 1 + Math.ceil((wind * sim.dt) / (w.ah * AB));
   const down = (c) => (c > 0.1 * wind ? 1 : c < -0.1 * wind ? -1 : 0);
   dilate(raw, act, bx, by, bz, reach, down(D.windX), down(D.windZ));
+  {
+    const stir = w.blockStir;
+    for (let b = 0; b < NB; b++) if (act[b]) stir[b] = stamp;
+  }
   // every block once in REFRESH steps, a share of them each step (it was all of them every 50th:
   // a step of the whole world's cost, 0.5 s in the great forest, every 10 s)
   {
@@ -240,6 +257,24 @@ function gasRows(G, raw, az0, az1, anx, any, bx, by) {
         }
       }
     }
+  }
+}
+
+/** The cells of the blocks awake last step (act, as it was left): their blocks woken where one is stirred. */
+function gasBlocks(G, raw, act, anx, any, anz, bx, by) {
+  const NB = act.length;
+  for (let b = 0; b < NB; b++) {
+    if (!act[b] || raw[b]) continue;
+    const X = b % bx, Y = ((b - X) / bx) % by, Z = (b - X - Y * bx) / (bx * by);
+    let hit = false;
+    for (let az = Z * AB, z1 = Math.min(anz, Z * AB + AB); az < z1 && !hit; az++)
+      for (let ay = Y * AB, y1 = Math.min(any, Y * AB + AB); ay < y1 && !hit; ay++)
+        for (let ax = X * AB, x1 = Math.min(anx, X * AB + AB), a = ax + anx * (ay + any * az); ax < x1; ax++, a++)
+          if (stirred(G, a)) {
+            hit = true;
+            break;
+          }
+    if (hit) raw[b] = 1;
   }
 }
 

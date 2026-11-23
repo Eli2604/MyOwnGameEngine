@@ -199,3 +199,48 @@ test('village: repeated pieces are instanced, a house in a handful of draw calls
   const pile = one('villageProp', { kind: 'woodpile', length: 1.8, seed: 2 }).d;
   assert.ok((pile.stats.inst.logSplit ?? 0) + (pile.stats.inst.logRound ?? 0) > 50, 'logs instanced');
 });
+
+test('village: in a running simulation a part is measured again only where its blocks were awake (or the voxels changed)', () => {
+  const { world, d } = one('villageHouse', HOUSE);
+  const w = world;
+  // the blocks as sim/activity.js keeps them: every one stamped by the step it was last awake in
+  const V = 4;
+  w.blockDim = [Math.ceil(w.nx / V), Math.ceil(w.ny / V), Math.ceil(w.nz / V)];
+  w.blockStir = new Uint32Array(w.blockDim[0] * w.blockDim[1] * w.blockDim[2]).fill(1);
+  w.actStamp = 1;
+  d.update(1);
+  const post = d.parts.list.find((p) => p.name === 'post' && p.cells.some((i) => MATERIALS[w.mat[i]].name === 'oak'));
+  assert.ok(post && post.state.char < 0.1);
+  // its voxels charred while its blocks slept (no step woke them): not looked at
+  for (const i of post.cells) w.char[i] = 0.8;
+  w.actStamp = 2;
+  d.update(1);
+  assert.ok(post.state.char < 0.1, 'asleep: not measured');
+  // a step with its blocks awake: measured, charred
+  for (const i of post.cells) {
+    const x = i % w.nx, y = Math.floor(i / w.nx) % w.ny, z = Math.floor(i / (w.nx * w.ny));
+    w.blockStir[((x / V) | 0) + w.blockDim[0] * (((y / V) | 0) + w.blockDim[1] * ((z / V) | 0))] = 3;
+  }
+  w.actStamp = 3;
+  d.update(1);
+  assert.ok(post.state.char > 0.7, 'awake: charred');
+  // the voxels changed (the geometry's version): every part looked at again
+  const tile = d.parts.list.find((p) => p.inst === 'tile');
+  for (const i of tile.cells) w.clearVoxel(i);
+  d.update(1);
+  assert.ok(tile.state.gone, 'a tile whose voxels went: removed');
+});
+
+test('village: a frozen place\'s parts (render/scenery.js) measured again only when its voxels change', () => {
+  const { world, d } = one('villageHouse', HOUSE);
+  const w = world;
+  d.frozen = true;
+  d.update(1);
+  const post = d.parts.list.find((p) => p.name === 'post' && p.cells.some((i) => MATERIALS[w.mat[i]].name === 'oak'));
+  for (const i of post.cells) w.char[i] = 0.8;
+  d.update(1);
+  assert.ok(post.state.char < 0.1, 'not stepped: not looked at again');
+  w.clearVoxel(post.cells[0]);
+  d.update(1);
+  assert.ok(post.state.char > 0.7, 'its voxels changed: measured');
+});

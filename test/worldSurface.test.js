@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { World } from '../src/sim/world.js';
+import { World, F_HIDDEN } from '../src/sim/world.js';
 import { MAT, MATERIALS } from '../src/sim/materials.js';
-import { meshChunk, expandMesh } from '../src/render/mesher.js';
+import { meshChunk, expandMesh, meshFromSamples } from '../src/render/mesher.js';
 import { WorldSurface } from '../src/render/worldSurface.js';
 import { PBR_NAMES, PBR_OF_MAT, PBR_LAYERS, pbrOfMaterial, material, PBR } from '../src/render/pbr.js';
 import { canopyOf, floorLayer, litterAt } from '../src/render/forestFloor.js';
@@ -286,4 +286,100 @@ test('the forest floor: litter under the crowns, leaf or needle by the crown, th
   const bare = village();
   assert.equal(canopyOf(bare).any, false);
   assert.equal(floorLayer(canopyOf(bare), PBR.grass, 5, 5), PBR.grass);
+});
+
+/** Rolling ground (the height field), a wall, a hidden voxel: meshed in place and from a worker's samples. */
+function hills() {
+  const w = new World({ size: [6, 3, 6], h: 0.1 });
+  for (let x = 0; x < 60; x++)
+    for (let z = 0; z < 60; z++) {
+      const top = 4 + Math.round(3 * Math.sin(x / 7) * Math.cos(z / 9) + 2 * Math.sin((x + z) / 5));
+      for (let y = 0; y <= top; y++) w.setVoxel(w.idx(x, y, z), y === top ? MAT.grass : MAT.soil);
+    }
+  for (let x = 20; x < 40; x++) for (let y = 8; y < 16; y++) w.setVoxel(w.idx(x, y, 30), MAT.brick);
+  w.flags[w.idx(25, 10, 30)] |= F_HIDDEN;
+  w.rebuildLists();
+  return w;
+}
+/** A pool as render/meshPool.js's, in this thread: the job copied (as it is sent), answered a microtask later. */
+function fakePool() {
+  return {
+    failed: null,
+    jobs: 0,
+    get free() {
+      return 3;
+    },
+    run(job) {
+      this.jobs++;
+      const copy = structuredClone(job);
+      return Promise.resolve().then(() => meshFromSamples(copy));
+    },
+  };
+}
+const positions = (s) => s.batches.filter((b) => b.mesh).map((b) => Array.from(b.mesh.geometry.attributes.position.array));
+
+test('the surface meshed in workers (render/meshPool.js) is the one meshed in place, fine and coarse', async () => {
+  for (const far of [false, true]) {
+    const w = hills();
+    const cam = new THREE.PerspectiveCamera();
+    cam.position.set(far ? 300 : 3, 2, far ? 300 : 3);
+    const make = (pool) => {
+      const s = new WorldSurface(new THREE.Scene());
+      s.pool = pool;
+      s.lodNear = far ? 5 : 60;
+      s.setWorld(w);
+      s.setVisible(true);
+      return s;
+    };
+    const here = make(null);
+    for (let k = 0; k < 50 && !here.ready; k++) here.update(0, cam);
+    // (far off: built at full detail first, then each chunk again coarse)
+    for (let k = 0; k < 50 && (k < 3 || here.chunks.some((c) => c.dirty)); k++) here.update(0, cam);
+    const pool = fakePool();
+    const away = make(pool);
+    for (let k = 0, quiet = 0; k < 300 && quiet < 3; k++) {
+      quiet = away.ready && !away.chunks.some((c) => c.dirty || c.inFlight) && !away.landed.length ? quiet + 1 : 0;
+      away.update(0, cam);
+      await new Promise((r) => setImmediate(r));
+    }
+    assert.ok(away.ready && pool.jobs >= away.chunks.length, `${pool.jobs} jobs`);
+    if (far) assert.ok(away.chunks.some((c) => c.lod === 1) && here.chunks.some((c) => c.lod === 1), 'coarse chunks');
+    assert.deepEqual(positions(away), positions(here), far ? 'coarse' : 'fine');
+    assert.equal(away.stats.tris, here.stats.tris);
+  }
+});
+
+test('meshed in workers: a chunk changed while its mesh is out is sent again, what comes back for the old one dropped', async () => {
+  const w = hills();
+  const s = new WorldSurface(new THREE.Scene());
+  const pool = fakePool();
+  s.pool = pool;
+  s.setWorld(w);
+  s.setVisible(true);
+  const settle = async () => {
+    // (until nothing is out, nor waiting to be finished, for a few frames)
+    for (let k = 0, quiet = 0; k < 300 && quiet < 3; k++) {
+      quiet = s.ready && !s.chunks.some((c) => c.dirty || c.inFlight) && !s.landed.length ? quiet + 1 : 0;
+      s.update(0);
+      await new Promise((r) => setImmediate(r));
+    }
+  };
+  await settle();
+  const n0 = pool.jobs;
+  // a hole in the wall; the chunk sent off; then another before it is back
+  w.clearVoxel(w.idx(30, 12, 30));
+  w.rebuildLists();
+  s.lastHash = -1e9;
+  s.update(0);
+  const out = s.chunks.filter((c) => c.inFlight);
+  assert.ok(out.length >= 1, 'sent');
+  w.clearVoxel(w.idx(31, 12, 30));
+  w.rebuildLists();
+  s.lastHash = -1e9;
+  s.update(0);
+  await settle();
+  assert.ok(pool.jobs > n0 + out.length - 1, 'sent again');
+  // the same as a surface meshed in place now
+  const here = surfaceOf(w);
+  assert.deepEqual(positions(s), positions(here));
 });

@@ -237,8 +237,45 @@ scenes still too slow to play smoothly:
   In the browser (renderPerf, low tier, loaded machine) a frame moved ~25 MB to the GPU whatever the
   tier: ~12 MB of buffer uploads (the flames', spray's and smoke's pools uploaded whole: now only
   the live range, render/uploadRange.js) and ~12 MB a step of the GPU air solver's `writeBuffer`
-  (src/sim/gpu/gpuAir.js upload: most of its mirrored arrays differ from the shadow every step;
-  not looked into yet: why so much of them changes on the CPU between steps).
+  (src/sim/gpu/gpuAir.js upload). That was the steps the CPU took over (`cpuFrame`): the GPU's
+  readback took ~350 ms on the shared iGPU, past MAX_GPU_WAIT, a third of the city's steps went to
+  the CPU, and each dropped GPU step marked every mirror invalid, so the next sent all of them
+  (29 MB, 123 ms in the city). Now the shadows take what came back and only the blocks that differ
+  go; the faces and occupancy are compared only when `passVersion` changes.
+- **The frame on the CPU** (`cpuFrame`, 2026-11-23): still far from 30 fps on the shared machine.
+  Frame times in ms (mean / median) at medium, the movie held at the dock, two windows of 5–6 s
+  after the figures were in; the old code (22d40dd) served beside the new and run in turn, the
+  machine loaded by other agents (450 MB free; a window with a shader compile in it is left out):
+
+  | Scene | Before | After |
+  |---|---|---|
+  | dock (intro) | 188 / 162 | 90–138 / 83–125 |
+  | city | 124 / 109 | 102–104 / 90–93 |
+  | greatForest (burning) | 228 / 239 | 210 / 219 |
+
+  The other tiers were not measured again (a switch recompiles for minutes on this machine). The
+  simulation in node at 30 frames a second (`bench.js <scene> 40 90 0.0333`, mean a frame):
+  intro 35 → 22 ms, city 34–36 → 24–26 ms (the heat at 10 Hz while quiet); the great forest burns,
+  so its heat steps at 20 Hz as before (node runs of it swapped: not compared). What went, by its share of the dock's frame: the near
+  place's background meshing (11 % → 1 %), the surface's own meshing and shading (11 % → 1 %), the
+  drawn parts' measuring (4 % → 1 %), the GPU air's uploads (5 % → 1 %); the great forest's heat
+  step 32 % → 19 %. Left over, by their share of a frame:
+  - matrices: `updateMatrixWorld` 2–7 % (the crew's rigs, the renderers' groups; the static props
+    were not set to `matrixAutoUpdate = false` here);
+  - the crew's posing (render/frigateCrew.js pose, operator/rig.js IK: ~5 % at the dock);
+  - the GPU air's round trip (~350 ms, so ~1/3 of the steps still go to the CPU): a lighter
+    readback (only the fields the CPU reads each step, the rest every few) or a longer wait;
+  - the GPU air's compare of its ten uploaded fields with their shadows every step (`same`, ~5 % of
+    the city's frame) and the merge after (~4 %): the CPU's writes to the air between steps are
+    sparse, a list of the cells it touched would replace both scans;
+  - `structure()`: every solid's flags and material looked at each step to find what falls or
+    flows (4–13 ms a step in node: intro, city, great forest) though nothing does; a count kept by
+    what sets F_FALLING / F_LIQUID or lays granular material would skip it (many writers);
+  - the activity scans (sim/activity.js gasRows, solidsAt: 6–8 % of a frame);
+  - the CPU air step's sweep of every cell for heat arriving (`exchange`, 4–10 ms when the CPU
+    steps the air): two cells a compare was only ~30 % faster;
+  - three.js's draw submission (setProgram, uniforms: 10–25 % of a frame) and native time
+    (`(program)`, ~25 %): the draw calls, not this work.
 - **The city** (`?scenario=city`): 89 and 63 ms a step in two runs at dt 0.05, almost all of it the
   world's own step, not the city's life, police or riot (under 1 ms:
   [people-and-ai.md](engine/people-and-ai.md#the-citys-police-and-riots)).

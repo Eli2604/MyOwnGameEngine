@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { AB } from '../sim/activity.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { VoxelRenderer } from './voxels.js';
 import { crewHooks } from './frigateCrew.js';
@@ -945,36 +946,74 @@ export class View {
       this.fireLight.intensity = 0;
       return;
     }
-    const { flame, anx, any, NA, ah } = w;
+    const { flame, ah } = w;
+    // wall torches have lights of their own: their flames do not count towards the fire's light
+    const torches = w.heaters.filter((h) => h.light).map((h) => h.pos);
+    // (the flames' sums change only with the air's step (sim/air.js w.airVersion): not gone over, all
+    // of the air's cells, every frame; the flicker below is the frame's)
+    let key = `${w.airVersion}|${flame.length}`;
+    for (const t of torches) key += `|${t[0]},${t[1]},${t[2]}`;
+    const F = (this._fireSums ??= { w: null, key: null });
+    if (w.airVersion === undefined || F.w !== w || F.key !== key) this.fireSums(w, torches, F);
+    F.w = w;
+    F.key = key;
+    const { sx, sy, sz, s, sq } = F;
+    if (s === 0) {
+      this.fireLight.intensity *= 0.9;
+      return;
+    }
+    this.fireLightAt(stats, sx, sy, sz, s, sq, ah);
+  }
+
+  /** The flames' sums over the air (into F: sx, sy, sz, s, sq), the torches' own left out. */
+  fireSums(w, torches, F) {
+    const { flame, anx, any, anz, NA, ah } = w;
     let sx = 0;
     let sy = 0;
     let sz = 0;
     let s = 0;
     let sq = 0; // (Σ f·r²: the fire's spread)
-    // wall torches have lights of their own: their flames do not count towards the fire's light
-    const torches = w.heaters.filter((h) => h.light).map((h) => h.pos);
-    for (let a = 0; a < NA; a++) {
+    // (a flame is in an awake block of the air, sim/activity.js: only those gone over, once there are blocks)
+    const act = w.blockAct, dim = w.blockDim;
+    const blocks = act && dim && act.length === dim[0] * dim[1] * dim[2] ? act : null;
+    const B = AB;
+    const cell = (a, ax, ay, az) => {
       const f = flame[a];
-      if (f < 0.1) continue;
-      const ax = a % anx;
-      const ay = ((a - ax) / anx) % any;
-      const az = (a - ax - ay * anx) / (anx * any);
+      if (f < 0.1) return;
       if (torches.length) {
         const px = (ax + 0.5) * ah;
         const py = (ay + 0.5) * ah;
         const pz = (az + 0.5) * ah;
-        if (torches.some((t) => Math.abs(t[0] - px) < 0.8 && Math.abs(t[2] - pz) < 0.8 && py > t[1] - 0.6 && py < t[1] + 1.2)) continue;
+        if (torches.some((t) => Math.abs(t[0] - px) < 0.8 && Math.abs(t[2] - pz) < 0.8 && py > t[1] - 0.6 && py < t[1] + 1.2)) return;
       }
       sx += f * ax;
       sy += f * ay;
       sz += f * az;
       s += f;
       sq += f * (ax * ax + ay * ay + az * az);
-    }
-    if (s === 0) {
-      this.fireLight.intensity *= 0.9;
-      return;
-    }
+    };
+    if (blocks) {
+      const [bx, by] = dim;
+      for (let b = 0; b < blocks.length; b++) {
+        if (!blocks[b]) continue;
+        const X = b % bx, Y = ((b - X) / bx) % by, Z = (b - X - Y * bx) / (bx * by);
+        for (let az = Z * B; az < Math.min(anz, Z * B + B); az++)
+          for (let ay = Y * B; ay < Math.min(any, Y * B + B); ay++)
+            for (let ax = X * B; ax < Math.min(anx, X * B + B); ax++) cell(ax + anx * (ay + any * az), ax, ay, az);
+      }
+    } else
+      for (let a = 0; a < NA; a++) {
+        if (flame[a] < 0.1) continue;
+        const ax = a % anx;
+        const ay = ((a - ax) / anx) % any;
+        cell(a, ax, ay, (a - ax - ay * anx) / (anx * any));
+      }
+    Object.assign(F, { sx, sy, sz, s, sq });
+  }
+
+  /** The fire's light from the flames' sums (updateFireLight). */
+  fireLightAt(stats, sx, sy, sz, s, sq, ah) {
+    const w = this.world;
     this.fireLight.position.set(((sx / s) + 0.5) * ah, ((sy / s) + 1) * ah, ((sz / s) + 0.5) * ah);
     // the reach of its light: the scene (a fire filling ~1/3 of it lights it like daylight), but no
     // more than the fire's own spread calls for (at least 30 m): in a big place (the city, 400 m
