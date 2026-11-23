@@ -114,6 +114,15 @@ const smooth = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
+/**
+ * The hemisphere light's share kept with the image-based light on: 40 % by day (the environment
+ * map carries the sky's light), all of it by night (dayF 0: the night sky's map lights next to nothing).
+ */
+export function iblHemiShare(dayF = 1) {
+  const d = Math.max(0, Math.min(1, dayF));
+  return 0.4 + 0.6 * (1 - d);
+}
+
 /** A light's shadow drawn or not, without changing its castShadow (that would recompile the shaders). */
 function showShadow(l, on) {
   l.shadow.intensity = on ? 1 : 0;
@@ -1432,7 +1441,10 @@ export class View {
     const ibl = this.preset.ibl;
     this.scene.environmentIntensity = ibl ? 0.9 : 0;
     const hemiWas = this.hemi.intensity;
-    if (ibl) this.hemi.intensity = hemiWas * 0.4;
+    // (the image-based light carries the sky's by day, so the hemisphere's is cut to 40 %; by night the
+    // sky dome it is made from is a deep navy that lights almost nothing, and with the hemisphere cut
+    // too the ground under a moonless night was black (tankDuel's conjured night): kept whole then)
+    if (ibl) this.hemi.intensity = hemiWas * iblHemiShare(this.dayF);
     this.fitShadows();
     // the water's mirror drawn, the copy of the scene behind it armed (render/waterMirror.js)
     this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
