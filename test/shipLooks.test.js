@@ -80,6 +80,22 @@ test("a torpedo's track on the sea: white water where its trail's bubbles come u
   assert.equal(fx.track.mesh.count, 0, 'gone after its life');
 });
 
+test("a torpedo's track is a lane, not a row of spots: the gaps between its trail points filled", () => {
+  const fx = new SubmarineFx(new THREE.Group());
+  const w = { time: 0, sea: { level: 10 }, subs: [], torpedoes: [{ state: 'run', p: [0, 6, 0], yaw: 0, pitch: 0 }], subTrail: [] };
+  // (one torpedo at ~20 m/s, a trail point every 0.2 s: 4 m apart)
+  for (let k = 0; k <= 10; k++) w.subTrail.push({ p: [k * 4, 6, 0], t: 0.1 + k * 0.2, id: 7 });
+  fx.update(w, 2.5, 0.1);
+  const xs = fx.track.items.map((it) => it.x).sort((a, b) => a - b);
+  for (let j = 1; j < xs.length; j++) assert.ok(xs[j] - xs[j - 1] < TRACK.gap + 0.7, `no gap: ${xs[j - 1].toFixed(2)} .. ${xs[j].toFixed(2)}`);
+  assert.ok(xs[0] < 0.5 && xs[xs.length - 1] > 39.5, 'from the first point to the last');
+  // (the same torpedo's next point far off, a jump: no lane drawn across to it)
+  const n = fx.track.items.length;
+  w.subTrail.push({ p: [500, 6, 0], t: 2.4, id: 7 });
+  fx.update(w, 2.6, 0.1);
+  assert.equal(fx.track.items.length, n + 1);
+});
+
 test("abandoning ship: her men sit in the launch (rowers on the thwarts' ends facing aft, an oar each, in step), not standing packed", async () => {
   const { boatPlaces, rowPhase, BOAT_STROKE } = await import('../src/ship/tactics.js');
   const { oarPose } = await import('../src/render/frigateSail.js');

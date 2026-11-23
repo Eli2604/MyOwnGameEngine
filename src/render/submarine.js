@@ -1049,7 +1049,8 @@ void main() {
  * trail point's bubbles come up (only a torpedo shallow enough to show one), growing and fading
  * over TRACK.life seconds; flat on the sea and riding its waves.
  */
-export const TRACK = { max: 900, life: 26, rise: 1.5, deep: 12, size: 1.6, grow: 0.09 };
+// (gap: the most between two patches of one torpedo's track, m; fillMax: a longer jump is not filled)
+export const TRACK = { max: 1800, life: 26, rise: 1.5, deep: 12, size: 1.6, grow: 0.09, gap: 1.2, fillMax: 40 };
 
 class Track {
   constructor() {
@@ -1264,8 +1265,21 @@ export class SubmarineFx {
       if (e.t <= t0) continue;
       last = Math.max(last, e.t);
       for (let k = 0; k < 5; k++) this.bubbles.emit([e.p[0] + (Math.random() - 0.5) * 0.5, e.p[1] + (Math.random() - 0.5) * 0.3, e.p[2] + (Math.random() - 0.5) * 0.5], [(Math.random() - 0.5) * 0.3, 0.3, (Math.random() - 0.5) * 0.3], 24, 0.06 + Math.random() * 0.09);
-      // (and its track on the sea: the bubbles breaking the surface behind it)
-      this.track.add(e.p, (w.sea?.level ?? 0) - e.p[1]);
+      // (and its track on the sea: the bubbles breaking the surface behind it; a lane, not a
+      // row of spots: the gap from the same torpedo's last point filled, TRACK.gap apart)
+      const lv = w.sea?.level ?? 0;
+      const prev = e.id != null ? (this.trackLast ??= new Map()).get(e.id) : null;
+      if (prev) {
+        const d = Math.hypot(e.p[0] - prev[0], e.p[2] - prev[2]);
+        const n = d < TRACK.fillMax ? Math.floor(d / TRACK.gap) : 0;
+        for (let j = 1; j <= n; j++) {
+          const f = j / (n + 1);
+          const q = [prev[0] + (e.p[0] - prev[0]) * f, prev[1] + (e.p[1] - prev[1]) * f, prev[2] + (e.p[2] - prev[2]) * f];
+          this.track.add(q, lv - q[1]);
+        }
+      }
+      if (e.id != null) this.trackLast.set(e.id, e.p);
+      this.track.add(e.p, lv - e.p[1]);
     }
     this.trailSeen = last;
   }
