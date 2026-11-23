@@ -58,6 +58,114 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 - The SUV: real jointed suspension arms (computed suspension for now).
   [PLAN1 §11](plans/PLAN1.md#11-an-suv-built-from-sub-objects-physically-driven-coming-apart-when-hit-xl)
 
+Requested 2026-11-23, not started. The plan below is split by domain; each part says what it builds
+on. Last comes a demo movie that combines them with the existing features.
+
+- **Figures: facial animation.** Faces move: blinks, eyes that follow a look target, brows, the
+  jaw and lips with speech (visemes from the dialogue lines' text), and expressions (calm, strain,
+  fear, pain, anger, shouting) driven by the agent's state: hurt, firing, suppressed, talking.
+  This needs a face rig on the sculpt (jaw, lids, brows, lip corners) or morph targets. It builds
+  on src/operator/garment.js `faceOf`, where faces are painted and seeded per person, and on the
+  dialogue (src/story). The eyes are painted over the sockets today, so real eye openings come
+  first (see Known shortfalls, the period figures).
+- **Sky: real clouds with shading.** Volumetric clouds (raymarched, or a layered cloud texture
+  with self-shadowing): lit by the sun, silver linings, dark undersides, shadows cast on the
+  ground. They move with the wind and form from the weather: cover, rain, storm, the magicians'
+  conjured weather (src/ai/weatherMagic.js). They are also lit at night and by lightning, and
+  must stay cheap on integrated GPUs (a tier setting).
+- **Shores: sand banks and dunes.** At the shore, real sand banks: bars under shallow water,
+  ripples, wet and dry sand, a swash line, shells and wrack (seaweed). Behind the beach,
+  wind-shaped dunes with marram grass on their crests and sides, a blow-out (a hollow scoured out
+  by the wind), and paths through them. The dune grass bends in the wind, and the bare sand blows
+  (src/sim/sand.js already moves wind-blown sand). This builds on models/beach.js, models/campIsland.js
+  and render/mesher.js `shoreLayers`.
+- **Animals: afraid of water; apes; schools of fish.**
+  - Afraid of water: apes, monkeys and other water-shy animals keep off water deeper than a paddle.
+    A river or a pool bounds their range, and they flee along the bank rather than through it.
+    This builds on src/sim/monkeys.js and herds.js; dogs.js already keeps its search on dry ground
+    (`castGoal`/`dryWay`).
+  - Apes: a new species, sculpted (not tube bodies). They knuckle-walk, climb, carry and throw
+    things, show threat displays and live as a troop with a silverback.
+  - Schools of fish: a school that moves as one, turns together, splits and closes round a
+    diver, a boat or a torpedo, and scatters from a splash or a shot. The fish are drawn
+    instanced, so hundreds cost little. This builds on sim/seaLife.js.
+- **Dog scent: what fades it.** The scent trail already fades (over half an hour) and the wind
+  carries it (src/sim/dogs.js). Still to add:
+  - Ground fading: the trail fades faster over certain ground. Mud and running water wash it out,
+    rain fades it, flowers and strong-smelling plants mask it, and road tar and smoke cover it.
+    Each kind of ground gets a fade rate, and the dog loses the trail there and casts round to
+    pick it up again.
+  - Wind fading: the airborne scent cone fades with the wind's gusts and turbulence, not only its
+    direction.
+- **Soldiers: entry from the roof, calls, marking targets.**
+  - Rappel down the outside and in through a window: a team rappels down the facade from the
+    roof (src/ai/ropeTeam.js already rigs assault ropes off a roof edge), stops at a window, and
+    breaks the glass in one of two ways:
+    - a placed high-frequency glass breaker (a charge on the pane, then "Go!");
+    - a swing out from the wall and in through the pane, feet first.
+    Then they go in. This builds on src/sim/windows.js, crashGlass.js and glassDrops.js (the
+    shards fall, and the sound plays).
+  - "This way is blocked": a man who finds the way closed (a locked door, rubble, fire, a gap,
+    deep water) tells the squad over the radio, or by shouting in a period place. The squad
+    reroutes.
+  - Mark a target with a laser and call it in: a man marks a target with a laser designator (a
+    visible beam in smoke or at night, and a dot on the target). He calls it in over the radio
+    with a grid reference and a description, and command or a supporting unit (a heli, a jet, a
+    sniper, a tank: src/ai/fireSupport.js) strikes the marked point.
+  - Flare gun: a man fires a signal flare to call for help (a red or green star that lights the
+    area as it falls). Friendly units that see it come, and so do enemies. A flare can also
+    light up the ground for the team at night.
+- **Objects: security cameras and their power.**
+  - Cameras: CCTV cameras are mounted at angles on walls, poles and ceilings. Kinds: a fixed
+    directional camera (a view cone), a pan camera sweeping its arc, and an omnidirectional dome.
+    What a camera sees goes to a guard's monitor or the server, so guards are raised on what it
+    sees (it is a sense, like the agents' senses).
+  - The wiring behind them: each camera is cabled to an electrical power cabinet and to a server
+    or recorder in a server room. A camera stops working if:
+    - its cable is cut;
+    - the cabinet's power is cut by an agent or by you (a switch, cutting the main cable, a shot
+      or a charge in the cabinet);
+    - the server room is destroyed (fire, explosion, sprinklers, the servers shot);
+    - the camera itself is broken. Cameras come in hardening classes (plain, vandal-proof dome,
+      armoured housing), so one round breaks a plain one and not an armoured one.
+  - Power and the building: the cabinet also feeds the building's lights. This builds on the
+    existing wire cutting (src/ai/wireCut.js) and the batteries/electrics in sim/batteries.js.
+- **Sound: wooden floors creak.** Wooden floors, stairs, decks and boards creak and squeak under a
+  step, even when someone walks silently. The creak depends on the board (old or new, loose or
+  nailed), the weight and the step. It is heard by agents as a noise (a sneaking man can be given
+  away by a loose board) and drawn in the sound mix. This builds on src/audio/physics.js and the
+  agents' hearing.
+- **Demo movie: the office building and the lab.** A second showcase film after the frigate
+  intro, made with src/cinema (director, sequence, lens) and src/story. It combines most of the
+  above with existing features:
+  1. A highway in mist and rain: a van with soldiers drives along it. The camera rides with it,
+     with the wipers going and spray off the wheels.
+  2. The van arrives at an office building and the soldiers get out.
+  3. One of them radios the helicopter, and the camera turns to it as it comes in.
+  4. A team fast-ropes from the heli onto the roof. They take positions at the roof's sides,
+     rappel down the facade, break the glass (one window with a glass breaker, one by swinging
+     in) and go in.
+  5. Inside, we see a gunfight and close combat in the hallway and the rooms.
+  6. The camera goes back to the other team. It follows them across the car park; they place a
+     C4 charge on the door, blow it and go into the building.
+  7. A fight in a lab:
+     - gun combat through the halls and close combat in a room;
+     - one man thrown over a desk;
+     - things spilt and broken: glassware, chemicals, screens;
+     - gas released through the vents (it spreads in the air simulation, and the men put on
+       masks or choke).
+
+     Also seen along the way:
+     - the security cameras watching them, and the team cutting their power;
+     - a man reporting a blocked way;
+     - a laser-marked target called in;
+     - a flare fired for help;
+     - creaking floors.
+
+  This needs an office building with floors, rooms, glass facades, a car park and a highway place
+  (the city's layout has offices and highways to build from: src/city/layout.js, cityPlace.js,
+  furnish.js), and a lab room with furniture and spillable chemicals.
+
 ## Known shortfalls
 
 - Tests that fail only on a loaded machine or in a long batch (they pass alone, 2026-11-23): riverPatrols "a day: both squads out at 08:00…" (random: a boar, the dog's search; dogs.js now keeps its goals dry, it still failed once in a batch beside a browser run), waveSpray "costs… per frame (the spray)" (13–35 ms against 16 with load), frigateCrew "a crew of 60… under a millisecond", forestCreatures "cost bounded", worldSurface's timing test, frigateBoarding "the men who go down fall as ragdolls…" (once, a fallen man inside her hull), sceneryPolish "the pasture: the herds keep to their ground…" (once in a batch), animalsHerds and introMovie cost bounds.
