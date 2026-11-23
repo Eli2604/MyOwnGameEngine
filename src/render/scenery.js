@@ -276,6 +276,7 @@ export class PlaceScenery {
           S.budgetMs = 4;
           S.shadeMs = 1;
           S.frozen = true; // (its shading as it froze: not swept again every 60 ms)
+          S.assistMs = 0; // (meshed in the workers alone, where there are: render/meshPool.js)
           S.setWorld(w);
           S.setVisible(true);
           while (!S.ready) {

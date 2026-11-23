@@ -330,8 +330,25 @@ export class WorldSurface {
     }
     // (a worker that has not answered in half a minute: given up, meshed here from now on)
     if (pool.fail && this.chunks.some((c) => c.inFlight && performance.now() - c.sentAt > 30000)) pool.fail('a chunk not meshed in 30 s');
+    // (till it is whole the cubes are drawn: the main thread helps with the nearest of the rest
+    // within assistMs a frame)
+    let assisted = false;
+    const assist = this.ready ? 0 : Math.min(this.firstBudgetMs ?? 120, this.assistMs ?? 30);
+    if (assist > 0) {
+      const t0 = performance.now();
+      const rest = this.chunks.filter((c) => c.dirty && !c.inFlight);
+      if (cam) rest.sort((a, b) => a.dist - b.dist);
+      for (const ch of rest) {
+        if (performance.now() - t0 > assist) break;
+        this.buildChunk(ch);
+        ch.dirty = false;
+        ch.built = true;
+        ch.batch.dirty = true;
+        assisted = true;
+      }
+    }
     const landed = this.landed;
-    if (!landed?.length) return;
+    if (!landed?.length && !assisted) return;
     this.landed = [];
     const t0 = performance.now();
     for (const { ch, res, step } of landed) {
@@ -354,9 +371,30 @@ export class WorldSurface {
     const n = [box[3] - box[0] + 2 * E + 1, box[4] - box[1] + 2 * E + 1, box[5] - box[2] + 2 * E + 1];
     const data = new w.mat.constructor(n[0] * n[1] * n[2]);
     if (s === 1) this.gatherFine(data, o, n);
-    else
+    else {
+      // (coarse: the fine voxels under it gathered first, row by row; then each coarse sample as
+      // chunkSampler's: the topmost solid of its 2³, in the same order)
+      const fo = [2 * o[0], 2 * o[1], 2 * o[2]], fn = [2 * n[0], 2 * n[1], 2 * n[2]];
+      const fine = new w.mat.constructor(fn[0] * fn[1] * fn[2]);
+      this.gatherFine(fine, fo, fn);
+      const fxy = fn[0] * fn[1];
       for (let z = 0, k = 0; z < n[2]; z++)
-        for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++, k++) data[k] = sample(o[0] + x, o[1] + y, o[2] + z);
+        for (let y = 0; y < n[1]; y++)
+          for (let x = 0; x < n[0]; x++, k++) {
+            let m = 0;
+            for (let dy = 1; dy >= 0 && !m; dy--)
+              for (let dz = 0; dz < 2 && !m; dz++)
+                for (let dx = 0; dx < 2; dx++) {
+                  const v = fine[2 * x + dx + fn[0] * (2 * y + dy) + fxy * (2 * z + dz)];
+                  if (v) {
+                    m = v;
+                    break;
+                  }
+                }
+            data[k] = m;
+          }
+      void sample;
+    }
     return { box, step: s, h: w.h, sub: { o, n, data }, sharp: SHARP_OF_MAT, field: FIELD_MAT };
   }
 
@@ -710,6 +748,11 @@ export class WorldSurface {
           misc[p + 2] = D.misc[v * 2];
           misc[p + 3] = D.misc[v * 2 + 1];
         }
+        // (only this chunk's corners go to the GPU: a batch is 8 chunks, and in a fire a few of them
+        // are shaded again every 60 ms; the whole batch's three attributes went up each time)
+        geo.attributes.color.addUpdateRange(off * 3, e.count * 3);
+        geo.attributes.aGlow.addUpdateRange(off * 3, e.count * 3);
+        geo.attributes.aPbrMisc.addUpdateRange(off * 4, e.count * 4);
       }
       if (any) {
         const geo = b.mesh.geometry;
