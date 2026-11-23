@@ -4,6 +4,8 @@
  */
 import { meshFromSamples } from './mesher.js';
 
+self.postMessage({ ready: true }); // (loaded: render/meshPool.js sends work from now on)
+
 self.onmessage = (ev) => {
   const { id, job } = ev.data;
   try {

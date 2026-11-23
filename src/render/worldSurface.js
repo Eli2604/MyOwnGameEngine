@@ -267,7 +267,9 @@ export class WorldSurface {
   remesh(cam) {
     // (in the background where there are workers, render/meshPool.js: the meshing off the main thread)
     if (this.pool === undefined) this.pool = meshPool();
-    if (this.pool && !this.pool.failed) return this.remeshAsync(cam);
+    // (till its workers have loaded, and if they fail, here)
+    const P = this.pool;
+    if (P && !P.failed && (P.ready ?? true)) return this.remeshAsync(cam);
     const dirty = this.chunks.filter((c) => c.dirty);
     if (!dirty.length) return;
     if (cam) dirty.sort((a, b) => a.dist - b.dist);
@@ -309,6 +311,7 @@ export class WorldSurface {
         const token = (this.jobSeq = (this.jobSeq ?? 0) + 1);
         const job = this.chunkJob(ch);
         ch.inFlight = token;
+        ch.sentAt = performance.now();
         ch.dirty = false;
         pool.run(job).then(
           (res) => {
@@ -325,6 +328,8 @@ export class WorldSurface {
         );
       }
     }
+    // (a worker that has not answered in half a minute: given up, meshed here from now on)
+    if (pool.fail && this.chunks.some((c) => c.inFlight && performance.now() - c.sentAt > 30000)) pool.fail('a chunk not meshed in 30 s');
     const landed = this.landed;
     if (!landed?.length) return;
     this.landed = [];

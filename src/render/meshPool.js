@@ -7,7 +7,11 @@
  *   meshPool()      the shared pool, or null where there are no workers (node: the tests mesh in place)
  *   pool.run(job)   a promise of the job's { m, e } (null: nothing there); rejected if the worker failed
  *   pool.free       how many more jobs it takes now (a few per worker: the nearest chunks go first)
+ *   pool.ready      every worker has loaded (till then the surfaces mesh on the main thread: the
+ *                   workers' scripts wait behind a scene's assets, minutes on a slow link)
  *   pool.failed     a worker failed: the surfaces mesh on the main thread from then on
+ *
+ * The pool is started as this module loads (in the browser), ahead of the assets.
  */
 const PER_WORKER = 2;
 
@@ -18,6 +22,7 @@ export class MeshPool {
     this.seq = 0;
     this.failed = null;
     this.load = [];
+    this.loaded = 0;
     for (let k = 0; k < n; k++) {
       const wk = make();
       wk.onmessage = (ev) => this.back(k, ev.data);
@@ -25,6 +30,10 @@ export class MeshPool {
       this.workers.push(wk);
       this.load.push(0);
     }
+  }
+
+  get ready() {
+    return !this.failed && this.loaded === this.workers.length;
   }
 
   get free() {
@@ -48,6 +57,10 @@ export class MeshPool {
   }
 
   back(k, msg) {
+    if (msg.ready) {
+      this.loaded++;
+      return;
+    }
     const p = this.pending.get(msg.id);
     if (!p) return;
     this.pending.delete(msg.id);
@@ -83,3 +96,6 @@ export function meshPool() {
   }
   return shared;
 }
+
+// (started now: their scripts fetched before the scene's assets queue up)
+if (typeof window !== 'undefined') meshPool();
