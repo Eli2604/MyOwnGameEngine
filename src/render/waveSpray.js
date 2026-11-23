@@ -129,6 +129,17 @@ void main() {
 }
 `;
 
+/** How far the spray's ambient light is taken toward a grey of the same luminance (0 none, 1 grey). */
+export const SPRAY_AMB_GREY = 0.8;
+/** c (a Color) taken k of the way toward the grey of its own luminance, in place. */
+export function greyed(c, k) {
+  const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  c.r += (l - c.r) * k;
+  c.g += (l - c.g) * k;
+  c.b += (l - c.b) * k;
+  return c;
+}
+
 export class WaveSprayRenderer {
   constructor(root) {
     this.root = root;
@@ -207,7 +218,9 @@ export class WaveSprayRenderer {
     U.uScale.value = scale;
     if (sun?.dir) U.uSun.value.copy(sun.dir).normalize();
     if (sun?.color) U.uSunCol.value.copy(sun.color).multiplyScalar(Math.min(1.3, (sun.intensity ?? 2) / 2.2));
-    if (amb) U.uAmb.value.copy(amb);
+    // (the sky's light, greyed: at night the hemisphere's sky colour is a deep blue, and spray lit by
+    // nothing else (no environment map on it) showed as a saturated blue cloud round the ships)
+    if (amb) greyed(U.uAmb.value.copy(amb), SPRAY_AMB_GREY);
     // a rainbow: the sun up but low (under ~42°, else the bow is below the horizon), behind you
     const sd = U.uSun.value;
     U.uBow.value = sd.y > 0.02 && sd.y < 0.67 ? Math.min(1, (sun?.intensity ?? 2) / 2) * (1 - (weather?.sunshine != null ? 1 - weather.sunshine : 0)) : 0;

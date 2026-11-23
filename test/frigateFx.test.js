@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { SprayCloud, KIND } from '../src/sim/waveSpray.js';
-import { WaveSprayRenderer } from '../src/render/waveSpray.js';
+import { WaveSprayRenderer, greyed, SPRAY_AMB_GREY } from '../src/render/waveSpray.js';
 import { makeGlare } from '../src/render/frigateSail.js';
 
 const ENV = { wind: (x, y, z, o) => ((o[0] = 4), (o[1] = 0), (o[2] = 0), o), seaY: () => 0, seaTop: 1, T: 15, rh: 0.85, t: 0, drift: [4, 0], turb: 0.5 };
@@ -68,4 +68,19 @@ test('the guns’ glare: added at the port, fading out within its life; one draw
   for (let k = 0; k < 100; k++) G.add(new THREE.Vector3(k, 0, 0), 2, 1);
   G.update(0.01);
   assert.equal(G.points.geometry.drawRange.count, 48, 'at most 48');
+});
+
+test("the sea's spray at night: lit by the night sky's light greyed, not a saturated blue cloud (its luminance kept)", () => {
+  const night = new THREE.Color(0x5a6ea8).multiplyScalar(0.6 * 0.73);
+  const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const l0 = lum(night);
+  const g = greyed(night.clone(), SPRAY_AMB_GREY);
+  assert.ok(Math.abs(lum(g) - l0) < 1e-9, 'as bright');
+  assert.ok(g.b / g.r < 1.5 && night.b / night.r > 3, `blue over red ${(night.b / night.r).toFixed(2)} -> ${(g.b / g.r).toFixed(2)}`);
+  // (and the renderer uses it: its ambient uniform greyed)
+  const R = new WaveSprayRenderer(new THREE.Group());
+  R.world = { sea: { level: 0 }, waveImpacts: [] };
+  R.update(0.016, { cam: [0, 2, 0], weather: { windSpeed: 3, windDir: 0 }, sun: null, amb: night.clone(), scale: 800 });
+  const u = R.material.uniforms.uAmb.value;
+  assert.ok(Math.abs(u.b / u.r - g.b / g.r) < 1e-6);
 });

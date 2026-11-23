@@ -203,3 +203,13 @@ test("the city's decals from its voxels: grime under the windows, a longer run u
   assert.equal(d.e1[k2 * 4], 0, 'no sill where there is no window');
   d.dispose();
 });
+
+test("the night's ground not black under the image-based light: the hemisphere's share kept whole by night, 40 % by day", async () => {
+  const { iblHemiShare } = await import('../src/render/view.js');
+  assert.equal(iblHemiShare(1), 0.4);
+  assert.equal(iblHemiShare(0), 1);
+  assert.ok(iblHemiShare(0.5) > 0.4 && iblHemiShare(0.5) < 1);
+  assert.equal(iblHemiShare(undefined), 0.4, 'no sky clock: day');
+  const src = (await import('node:fs')).readFileSync(new URL('../src/render/view.js', import.meta.url), 'utf8');
+  assert.match(src, /hemi\.intensity = hemiWas \* iblHemiShare\(this\.dayF\)/);
+});
