@@ -14,6 +14,7 @@
 import { IntroDirector } from './introMovie.js';
 import { INTRO_SCRIPT } from './introScript.js';
 import { IntroSound } from '../audio/introSound.js';
+import * as THREE from 'three';
 
 export class IntroPlayer {
   constructor(ctx) {
@@ -57,6 +58,11 @@ export class IntroPlayer {
     // its sound: each beat's ambience, the world's guns and the kraken, a voice under each line (audio/introSound.js)
     this.sound = new IntroSound().start();
     this.seenEv = new WeakMap();
+    // a shot's own light (a lantern by the faces, a fill, the moon through the rack: introMovie.js shotLight);
+    // one, made as the film starts, its intensity 0 between such shots
+    this.light = new THREE.PointLight(0xffc98a, 0, 10, 1.6);
+    this.light.name = 'intro:shot light';
+    (C.view?.root ?? C.scene)?.add(this.light);
     this.ui();
     const D = C.view.cinema;
     this.D = D;
@@ -83,7 +89,24 @@ export class IntroPlayer {
     // (at Wreck Point the isle far off is its green hill; the other places' stand-ins, a box or a slab each, not in the film)
     const PX = this.ctx.view.proxies;
     if (PX?.items && I.beat?.place === 'wreck') for (const [name, it] of PX.items) if (it.zone?.hint?.shape !== 'hill') PX.setVisible(name, false);
-    return I.frame(dt);
+    const f = I.frame(dt);
+    this.lightShot(f?.light ?? null);
+    return f;
+  }
+
+  /** The shot's own light where it says (or off). */
+  lightShot(L) {
+    const l = this.light;
+    if (!l) return;
+    if (!L) {
+      l.intensity = 0;
+      return;
+    }
+    l.position.set(L.pos[0], L.pos[1], L.pos[2]);
+    l.color.set(L.color);
+    l.intensity = L.intensity;
+    l.distance = L.distance;
+    l.decay = L.decay;
   }
 
   /**
@@ -126,6 +149,7 @@ export class IntroPlayer {
     this.done = true;
     this.line(null);
     this.sound?.stop();
+    if (this.light) this.light.intensity = 0;
     this.captionEl?.remove();
     this.skipEl?.remove();
     const D = this.D;

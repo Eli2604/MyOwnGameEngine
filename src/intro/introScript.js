@@ -17,6 +17,7 @@
  * Y.spots: captain, browFoot, browTop, gate, camera…), so the opening follows the quay as it is built.
  */
 import { DOCK_PLACE, SEA_PLACE, WRECK, DOCK_WEATHER } from './introScene.js';
+import { berthAtOnce } from '../ship/frigateWorld.js';
 import { sailOn, standDown, batter, dismast, raiseKraken, broadside, placeShip, getUnderWay, SHIP_SPOTS, groundY, headingOfCourse } from './introMovie.js';
 
 const W = (q) => ({ f: 'w', q });
@@ -59,13 +60,30 @@ export const CAST = {
 };
 const PASSENGERS = ['merchant', 'clerk', 'player', 'parson', 'lad'];
 
-/** Each passenger aboard at his place, looking out over her starboard rail (the quay's side). */
-function allAboard(I, anim = 'idle') {
+/**
+ * Each passenger aboard at his place, looking out over her starboard rail (the quay's side), or
+ * (ahead) forward along it, the way she goes: the night's faces to its camera and its lantern.
+ */
+function allAboard(I, anim = 'idle', ahead = false) {
   for (const id of PASSENGERS) {
     const q = CAST[id].aboard;
-    I.put(id, S(q), { anim, face: S([q[0] + 1.5, q[1] + 1.4, q[2] - 4]) });
+    I.put(id, S(q), { anim, face: S(ahead ? [q[0] + 4, q[1] + 1.4, q[2] - 2.2] : [q[0] + 1.5, q[1] + 1.4, q[2] - 4]) });
   }
 }
+
+/**
+ * The night's shot of the passengers: on her quarterdeck forward of them and in from her starboard
+ * rail, at their eyes' height, looking aft along the rail into their faces (not from behind them
+ * through the mizzen's sail and its deadeyes); a lantern hung by them lighting their faces (her frame).
+ */
+export const NIGHT_PASSENGERS = { pos: [-10.0, 7.75, -4.1], look: [-14.0, 7.35, -3.1], lantern: [-11.3, 8.35, -3.4] };
+
+/**
+ * The brow's shot: aboard at the brow's head, in from her rail, looking down the brow at the
+ * passengers coming up it to her (their faces to the camera, not their backs against the low sun),
+ * a fill light off the quay's side lighting them in her shade (her frame).
+ */
+export const BROW_SHOT = { pos: [0.6, 8.6, -2.6], fill: [-0.6, 8.0, -7.5] };
 
 /** Our ship at sea in the night's place: where the night finds her, westward under plain sail (unless she is there already). */
 /** The open sea of the pirates' and the kraken's beats (place frame): deep water all round, downwind and to the west. */
@@ -113,6 +131,9 @@ function lightning(I, near, off = [260, -180]) {
   I.w.events.push({ type: 'lightning', pos: [p[0] + off[0], I.w.sea?.level ?? p[1], p[2] + off[1]], time: I.w.time, name: 'lightning over the sea' });
 }
 
+/** The night's darkest shots lifted (the grapnels, the kraken's arms): a stop and more opened up, and the moon through the rack (a soft, cold light from high over them). */
+export const NIGHT_LIFT = { exposure: 1.3, moon: { color: 0xa9bbdc, intensity: 7, distance: 90, decay: 1 } };
+
 const STORM = { time: 23.6, windSpeed: 21, windDir: 270, rain: 16, clouds: 0.95, cloudKind: 'storm', sunshine: 0, fog: 0.12, lightning: 3, humidity: 0.97, ambient: 13 };
 
 export const INTRO_SCRIPT = {
@@ -136,6 +157,9 @@ export const INTRO_SCRIPT = {
         const sim = I.stage.sim(DOCK_PLACE);
         const F = I.ours();
         F.voyage = null;
+        // (jumped back to after she sailed: in her berth again at once, her sails furled, the talk not had yet)
+        if (berthAtOnce(sim, F)) F.ship.setAll(0);
+        I.talkT = null;
         const Sp = spots(I);
         // you, coming down the road from the town to the quay's gate
         const g = Sp.gate;
@@ -147,8 +171,17 @@ export const INTRO_SCRIPT = {
         const b = Sp.browFoot;
         const wait = { merchant: [5.4, -1.6], clerk: [6.8, -0.6], parson: [4.2, -2.6], lad: [8.4, -2.0] };
         for (const [id, [dx, dz]] of Object.entries(wait)) I.put(id, W([b[0] + dx, b[1], b[2] + dz]), { anim: id === 'lad' ? 'sitGround' : 'idle', face: W(add(Sp.browTop, [0, 0, 0])) });
-        // (the yard's captain at the brow's foot, papers in hand: src/ship/shipyard.js)
-        sim.world.shipyard?.captainOf?.(F, 'quay');
+        // (the yard's captain at the brow's foot, papers in hand: src/ship/shipyard.js; back ashore when jumped back to)
+        const Y = sim.world.shipyard;
+        const cap = Y?.captainOf?.(F, 'quay');
+        if (cap && Y.Lo?.captain && (cap.on || cap.plan?.length)) {
+          cap.on = null;
+          cap.plan = [];
+          cap.cur = null;
+          cap.q = Y.Lo.captain.at.slice();
+          cap.f = Y.Lo.captain.face.slice();
+          Y.place(cap);
+        }
       },
       cues: [
         { at: 0.5, do: (I) => I.caption('The harbour, in the year of our Lord 1781') },
@@ -206,7 +239,7 @@ export const INTRO_SCRIPT = {
         { at: 29.9, name: 'the captain, his papers', cam: 'static', pos: (I) => papersCam(I.dock.Sp).pos, look: (I) => papersCam(I.dock.Sp).look, lens: { focal: 40, fstop: 4 } },
         { at: 37.3, name: 'you: done', cam: 'static', pos: (I) => add(I.dock.Sp.captain, [-1.5, 1.6, 0.9]), look: (I) => add(I.dock.stand, [0, 1.6, 0]), lens: { focal: 55, fstop: 2.2 } },
         { at: 41, name: 'the captain: up the brow', cam: 'static', pos: (I) => add(I.dock.stand, [2.4, 1.7, -3.2]), look: (I) => add(I.dock.Sp.captain, [0.7, 1.4, 0]), lens: { focal: 35, fstop: 2.8 } },
-        { at: 46, name: 'the brow', cam: 'static', pos: (I) => add(I.dock.Sp.browFoot, [3.2, 0.5, -2.2]), look: (I) => add(I.dock.Sp.browTop, [0, 1.2, 0]), lens: { focal: 24 } },
+        { at: 46, name: 'the brow', cam: 'static', pos: (I) => I.ours().ship.toWorld(BROW_SHOT.pos), look: (I) => add(I.dock.Sp.browFoot, [0, 1.3, 0]), lens: { focal: 28 }, light: { at: (I) => I.ours().ship.toWorld(BROW_SHOT.fill), color: 0xffd6a8, intensity: 6, distance: 16 } },
         { at: 60, name: 'aboard', cam: 'move', from: (I) => add(I.dock.Sp.camera, [0, 0.3, -2]), to: (I) => add(I.dock.Sp.camera, [0, 7, -5]), look: (I) => I.dock.Sp.cameraTarget, dur: 14, lens: { focal: 30 } },
       ],
     },
@@ -250,7 +283,7 @@ export const INTRO_SCRIPT = {
       weather: { time: 21.2, day: 245, windSpeed: 10, windDir: 270, rain: 0, clouds: 0.6, cloudKind: 'storm', sunshine: 0.25, fog: 0, lightning: 0, ambient: 15, humidity: 0.85 },
       enter(I) {
         atSea(I);
-        allAboard(I);
+        allAboard(I, 'idle', true);
         I.ours().crew?.order('secure');
         offStage(I);
       },
@@ -283,7 +316,7 @@ export const INTRO_SCRIPT = {
       ],
       shots: [
         { at: 0, name: 'night falls', cam: 'static', fix: true, pos: (I) => I.ours().ship.toWorld([-30, 4.5, -150]), look: 'ours', lookLag: 0.6, lens: { focal: 40 } },
-        { at: 11, name: 'the passengers', cam: 'ship', on: 'ours', pos: [-18.0, 8.1, -0.6], look: [-12.5, 7.0, -4.0], lens: { focal: 30, shake: 0.12 } },
+        { at: 11, name: 'the passengers', cam: 'ship', on: 'ours', pos: NIGHT_PASSENGERS.pos, look: NIGHT_PASSENGERS.look, lens: { focal: 30, shake: 0.08, exposure: 0.5 }, light: { at: NIGHT_PASSENGERS.lantern, color: 0xffc27a, intensity: 1.3, distance: 8 } },
         { at: 21, name: 'the gale', cam: 'follow', subject: 'ours', radius: 85, height: 32, lag: 1.6, lens: { focal: 30 } },
       ],
     },
@@ -349,7 +382,8 @@ export const INTRO_SCRIPT = {
         { at: 28, name: 'her guns', cam: 'static', pos: (I) => onPirateSide(I, [-36, 3.4, 13]), look: (I) => onPirateSide(I, [14, 2.6, 6.4]), lens: { focal: 30, shake: 0.12 } },
         // (behind the cut she is alongside, 24 m off our port side: from over the gap between the hulls,
         // astern and up, looking forward down it: her grapnels flying over, the lines drawing the ships together)
-        { at: 38, name: 'grapnels', cam: 'ship', on: 'ours', pos: [-34, 15, 11], look: [6, 4.2, 12], lens: { focal: 28, shake: 0.1 } },
+        // (lifted, still night: the picture opened up, the moon through a break in the rack over the gap between the hulls)
+        { at: 38, name: 'grapnels', cam: 'ship', on: 'ours', pos: [-34, 15, 11], look: [6, 4.2, 12], lens: { focal: 28, shake: 0.1, exposure: NIGHT_LIFT.exposure }, light: { at: [-6, 18, 12], ...NIGHT_LIFT.moon } },
       ],
     },
     // ---------------------------------------------------------------- 5. the kraken
@@ -372,6 +406,7 @@ export const INTRO_SCRIPT = {
           placeShip(P, q[0], q[2], F.ship.body.yaw, Math.hypot(F.ship.body.vx, F.ship.body.vz));
           P.captain.order('board', F);
         }
+        I.krakenUp = false;
         const K = raiseKraken(I, P, F, { dist: 150 });
         K.on('surfaced', () => (I.krakenUp = true));
       },
@@ -395,8 +430,8 @@ export const INTRO_SCRIPT = {
         { at: 26, name: 'run!', cam: 'follow', subject: 'ours', radius: 70, height: 18, lag: 1.0, look: 'pirates', lens: { focal: 28 } },
         // (from beyond her, away from our ship: the camera stands 95 m off her on the far side from us, 16 m up, looking back
         // down at her low over the sea: the arms over her rail against the dark, our ship running in the distance)
-        { at: 38, name: 'its arms round her', cam: 'static', fix: true, pos: (I) => farSide(I, 95, 16), look: (I) => add(I.point('pirates') ?? [0, 0, 0], [0, -5, 0]), lookLag: 0.5, lens: { focal: 40 } },
-        { at: 54, name: 'dragged under', cam: 'ship', on: 'ours', pos: [-22, 9.2, 0.5], look: 'pirates', lookLag: 0.4, lens: { focal: 60 } },
+        { at: 38, name: 'its arms round her', cam: 'static', fix: true, pos: (I) => farSide(I, 95, 16), look: (I) => add(I.point('pirates') ?? [0, 0, 0], [0, -5, 0]), lookLag: 0.5, lens: { focal: 40, exposure: NIGHT_LIFT.exposure }, light: { at: (I) => add(I.point('pirates') ?? [0, 0, 0], [12, 34, 0]), ...NIGHT_LIFT.moon, intensity: NIGHT_LIFT.moon.intensity * 2, distance: 150 } },
+        { at: 54, name: 'dragged under', cam: 'ship', on: 'ours', pos: [-22, 9.2, 0.5], look: 'pirates', lookLag: 0.4, lens: { focal: 60, exposure: NIGHT_LIFT.exposure * 0.6 } },
       ],
     },
     // ---------------------------------------------------------------- 6. the wreck

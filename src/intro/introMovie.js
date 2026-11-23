@@ -308,6 +308,11 @@ export class IntroDirector {
   jump(which) {
     const k = typeof which === 'number' ? which : this.beats.findIndex((B) => B.id === which);
     if (k < 0) throw new Error(`intro: no such beat: ${which}`);
+    // (back to a beat played already, or the same one again: what was logged from it on is forgotten,
+    // so its cues and its end wait for what happens now, not for what happened the last time)
+    const again = new Set(this.beats.slice(k).map((B) => B.id));
+    this.log = this.log.filter((e) => !again.has(e.beat));
+    this.timers = [];
     this.enter(k);
     this.t = this.start[k];
     return this;
@@ -539,7 +544,26 @@ export class IntroDirector {
     P.move = 'static';
     P.look = 'point';
     P.focusMode = 'manual';
-    return { ...out, pos, target, params: P, cut: this.shotState.cut, shot: shot.name ?? key };
+    return { ...out, pos, target, params: P, cut: this.shotState.cut, shot: shot.name ?? key, light: this.shotLight(shot) };
+  }
+
+  /**
+   * A shot's own light (shot.light: a lantern held by the faces, a fill off the quay, the moon through
+   * the storm's rack): { at, on, color, intensity, distance, decay } → { pos, color, intensity,
+   * distance, decay } in the place frame, or null. at: a point of a ship's frame (on: 'ours' |
+   * 'pirates'; a 'ship' shot's own ship by default) given as [x, y, z], or any point (a function, a subject).
+   */
+  shotLight(shot) {
+    const L = shot.light;
+    if (!L) return null;
+    let p = null;
+    const on = L.on ?? (shot.cam === 'ship' ? shot.on ?? 'ours' : null);
+    if (on && Array.isArray(L.at)) {
+      const F = on === 'pirates' ? this.pirates() : this.ours();
+      p = F ? F.ship.toWorld(L.at) : null;
+    } else p = this.point(L.at);
+    if (!p || !p.every(Number.isFinite)) return null;
+    return { pos: p, color: L.color ?? 0xffc98a, intensity: L.intensity ?? 1, distance: L.distance ?? 10, decay: L.decay ?? 1.6 };
   }
 }
 

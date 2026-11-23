@@ -8,7 +8,7 @@ import { MATERIALS, MAT } from '../sim/materials.js';
 import { emitSound } from '../ai/perception.js';
 import { deckBoxes } from './frigateDecks.js';
 import { Pilot } from './frigatePilot.js';
-import { shipToWorld, worldToShip, pointVelocity } from './hullDynamics.js';
+import { shipToWorld, worldToShip, pointVelocity, makeHullBody } from './hullDynamics.js';
 import { hullStruck } from './shipDamage.js';
 import { stepBattle, shotThroughRigs } from './battle.js';
 import { stepDeckBodies } from './deckRagdoll.js';
@@ -565,6 +565,28 @@ function quayWarp(F, dt) {
     s.hold = { x: W.from[0] + (B.x - W.from[0]) * W.u, z: W.from[1] + (B.z - W.from[1]) * W.u, yaw: B.yaw, period: 25 };
     return false;
   }
+  return true;
+}
+
+/**
+ * Back in her berth at once (a film cut back to the docks: src/intro/introScript.js): carried home
+ * if she is in another place, put over her berth upright and still, her voxels put back. sim: the
+ * place she is in now. False: she was in her berth already.
+ */
+export function berthAtOnce(sim, F) {
+  if (F.mode === 'berth') return false;
+  let here = sim;
+  if (F.home && here !== F.home) {
+    carryFrigate(F, here, F.home, F.off.map((v) => -v));
+    here = F.home;
+  }
+  const s = F.ship;
+  const b = makeHullBody(s.H, { x: F.berth.x, z: F.berth.z, level: F.level ?? s.level, yaw: F.berth.yaw });
+  Object.assign(s.body, { X: b.X, Y: b.Y, Z: b.Z, yaw: b.yaw, roll: 0, pitch: 0, R: b.R, wr: 0, wy: 0, wp: 0, vy: 0, vx: 0, vz: 0 });
+  s.tow = null;
+  s.steer?.(null);
+  F.warpIn = null;
+  berthed(here, F);
   return true;
 }
 
