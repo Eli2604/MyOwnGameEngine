@@ -72,6 +72,40 @@ scene must look better, and still run smoothly. Every new feature therefore has 
 The adaptive quality picks the tier by measured frame time. Expensive per-character work (facial
 animation, cloth, hair) is level-of-detail by distance to the camera.
 
+This applies to the existing features too, not only to new ones. Today the five tiers in
+render/quality.js set only the render scale, shadows, AO, bloom, AA, grass density, fog, the
+texture size and the near-detail distance. Ultra is barely above high: the same 512 px textures, a
+bigger shadow map and a little more grass. Most later work was tuned once, for this laptop, and
+does not follow the tier. **To do: a quality audit of the existing features**, so that each has a
+laptop baseline and a higher setting on better hardware:
+
+- **Textures:** the scanned CC0 sets at 1K–2K on high and ultra, not 512 for all; anisotropic
+  filtering.
+- **Shadows:** cascades, or a longer shadow distance; contact shadows.
+- **Ambient occlusion and reflections:** screen-space reflections on water and wet ground at the
+  higher tiers.
+- **Figures:** sculpt detail, the clothing shader's weave and folds, the hair strands; the
+  full figures at a longer distance; the cloth and hair simulation distances; facial animation
+  (planned) on the same scheme.
+- **Creatures:** fur shells, the kraken's arm rings and suckers, the spider's setae, the
+  monkeys' and the herds' detail distances.
+- **Vegetation:** tree and leaf-card density, the grass distance, the forest's billboard distance.
+- **Water:** ocean tessellation and its distance, foam and spray particle counts, the caustics,
+  underwater fog quality.
+- **Effects:** flame, smoke, steam and spark particle counts and resolution; the volumetric fog's
+  steps (already tiered); the smoke's grid resolution where it is drawn.
+- **World:** the view distance, the near place's full-detail meshing, the edge ground's reach.
+- **Crowds and herds:** how many are drawn in full and how many as stand-ins; the animation rate
+  of far agents.
+- **Simulation:** the step rates and grid detail where they are a choice rather than physics
+  (the quiet places' 10 Hz cadence, the GPU air on a discrete GPU, the sea's spray and
+  buoyancy samples). This must not change outcomes that tests rely on.
+
+The adaptive quality's ladder then has room at the top on a stronger machine: it climbs past high
+to ultra when frames allow, instead of ultra being only a little more than high. Each step of the
+audit is measured on the laptop (no slower at its tier) and, where one is available, on a discrete
+GPU.
+
 - **Figures: facial animation.** Faces move: blinks, eyes that follow a look target, brows, the
   jaw and lips with speech (visemes from the dialogue lines' text), and expressions (calm, strain,
   fear, pain, anger, shouting) driven by the agent's state: hurt, firing, suppressed, talking.
