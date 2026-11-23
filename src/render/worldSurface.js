@@ -270,6 +270,11 @@ export class WorldSurface {
     // (till its workers have loaded, and if they fail, here)
     const P = this.pool;
     if (P && !P.failed && (P.ready ?? true)) return this.remeshAsync(cam);
+    // (what came back before the workers failed: meshed again here)
+    if (this.landed?.length) {
+      for (const { ch } of this.landed) ch.dirty = true;
+      this.landed = [];
+    }
     const dirty = this.chunks.filter((c) => c.dirty);
     if (!dirty.length) return;
     if (cam) dirty.sort((a, b) => a.dist - b.dist);
