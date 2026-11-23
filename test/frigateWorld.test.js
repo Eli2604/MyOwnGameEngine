@@ -52,10 +52,19 @@ test('under way: her voxels taken up (their state kept), her decks a walk body t
   };
   const before = own();
   assert.ok(before[0] > 10000, `${before[0]} voxels of her`);
-  // a cask's worth of heat in her: kept through the voyage
+  // a cask's worth of heat in her, and a charred timber: kept through the voyage (the heat cooling in
+  // her as she goes, src/ship/frigateWorld.js stepStashFire: so a voxel inside her timbers, well above
+  // her waterline; one under it is quenched by the sea, as her lowest voxel would be)
+  const wl = s.toWorld([0, 0, 0])[1];
+  const hers = (i) => i >= 0 && i < w.N && w.mat[i] && w.owner[i] === F.owner;
   let hot = -1;
-  for (let i = 0; i < w.N && hot < 0; i++) if (w.mat[i] && w.owner[i] === F.owner) hot = i;
+  for (let i = 0; i < w.N && hot < 0; i++) {
+    if (!hers(i) || w.center(...w.coords(i))[1] < wl + 2) continue;
+    if ([1, -1, w.nx, -w.nx, w.nx * w.ny, -w.nx * w.ny].every((o) => hers(i + o))) hot = i;
+  }
+  assert.ok(hot >= 0, 'a voxel inside her timbers');
   w.temp[hot] = 140;
+  w.char[hot] = 0.4;
   assert.ok(getUnderWay(sim, F));
   assert.equal(own()[0], 0, 'her voxels taken up');
   assert.equal(F.mode, 'underWay');
@@ -86,7 +95,9 @@ test('under way: her voxels taken up (their state kept), her decks a walk body t
   assert.equal(F.mode, 'berth', 'warped in and berthed');
   const after = own();
   assert.deepEqual(after, before, 'every voxel of her back where it was');
-  assert.ok(w.temp[hot] > 100, 'with its heat');
+  // (still warm after some six minutes cooling in her: carried and put back, not reset to the air's)
+  assert.ok(w.temp[hot] > w.ambient + 15, `with its heat (${w.temp[hot].toFixed(1)} °C)`);
+  assert.ok(Math.abs(w.char[hot] - 0.4) < 1e-6, 'and its char');
   assert.ok(!w.walkBodies.includes(B), 'her deck body gone: the voxels are her decks again');
   assert.ok(s.hold, 'held over them');
 });
