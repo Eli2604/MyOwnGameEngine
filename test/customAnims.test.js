@@ -227,7 +227,7 @@ test('placed in a discipline that is there, and in a new one; learnt: played; no
   assert.equal(MELEE.c_palmStrike, undefined);
 });
 
-test('the skill tree crowded: six new disciplines, the 22 Ship clips in one of them; nothing on anything, the frame grows', async () => {
+test('the skill tree crowded: six new disciplines, all the Ship clips (32) in one of them; nothing on anything, the frame grows', async () => {
   const { customClipDefs } = await import('../src/ship/crewClips.js');
   const { assertTreeClear } = await import('./treeCheck.js');
   const clips = {};
@@ -246,7 +246,8 @@ test('the skill tree crowded: six new disciplines, the 22 Ship clips in one of t
   const disciplines = Object.fromEntries(['seamanship', 'juggling', 'falconry', 'signals', 'capoeira', 'dance'].map((k) => ['d_' + k, { label: k[0].toUpperCase() + k.slice(1) }]));
   installCustom({ clips, disciplines });
   try {
-    assert.equal(Object.keys(DISCIPLINES.d_seamanship.nodes).length, 22);
+    assert.equal(Object.keys(DISCIPLINES.d_seamanship.nodes).length, Object.keys(clips).filter((id) => clips[id].skill.discipline === 'd_seamanship').length);
+    assert.ok(Object.keys(DISCIPLINES.d_seamanship.nodes).length >= 32, 'the boarding clips among them');
     for (const size of [360, 680]) {
       assertTreeClear(layoutTree(null, size), `closed ${size}`);
       for (const key of DISCIPLINE_KEYS) {
