@@ -4,7 +4,8 @@ import { addUnderwater } from './waterSurface.js';
 import { shadeVoxel, SHADE_OUT } from './voxels.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { AB } from '../sim/activity.js';
-import { meshChunk, expandMesh } from './mesher.js';
+import { meshChunk, expandMesh, SAMPLE_MARGIN } from './mesher.js';
+import { meshPool } from './meshPool.js';
 import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR, pbrWant } from './pbr.js';
 import { canopyOf, floorLayer } from './forestFloor.js';
 
@@ -123,6 +124,8 @@ export class WorldSurface {
   setWorld(world) {
     for (const b of this.batches ?? []) this.disposeBatch(b);
     this.world = world;
+    this.gen = (this.gen ?? 0) + 1; // (what workers send back for an older world is dropped)
+    this.landed = [];
     const C = CHUNK;
     this.cdim = [Math.ceil(world.nx / C), Math.ceil(world.ny / C), Math.ceil(world.nz / C)];
     const [cx, cy, cz] = this.cdim;
@@ -262,6 +265,9 @@ export class WorldSurface {
 
   /** Mesh the dirty chunks, nearest first, within the budget; then rebuild their batches. */
   remesh(cam) {
+    // (in the background where there are workers, render/meshPool.js: the meshing off the main thread)
+    if (this.pool === undefined) this.pool = meshPool();
+    if (this.pool && !this.pool.failed) return this.remeshAsync(cam);
     const dirty = this.chunks.filter((c) => c.dirty);
     if (!dirty.length) return;
     if (cam) dirty.sort((a, b) => a.dist - b.dist);
@@ -283,6 +289,95 @@ export class WorldSurface {
     // every batch of the surface shaded again with it, a third of the great forest's frame)
     this.shadeNew = true;
     if (!this.ready && this.chunks.every((c) => c.built)) this.ready = true;
+  }
+
+  /**
+   * remesh with the meshing in workers (render/meshPool.js): the dirty chunks, nearest first, sent
+   * off as their samples (as many as the pool takes at once); what came back since the last frame
+   * finished here (layers, the forest floor, the streets: a fraction of the meshing), and the
+   * batches whose chunks are all in rebuilt. A chunk changed again while its mesh was out is sent
+   * again once it is back (what came back for an older request is dropped).
+   */
+  remeshAsync(cam) {
+    const pool = this.pool;
+    const gen = this.gen;
+    const dirty = this.chunks.filter((c) => c.dirty && !c.inFlight);
+    if (dirty.length && pool.free > 0) {
+      if (cam) dirty.sort((a, b) => a.dist - b.dist);
+      for (const ch of dirty) {
+        if (pool.free <= 0) break;
+        const token = (this.jobSeq = (this.jobSeq ?? 0) + 1);
+        const job = this.chunkJob(ch);
+        ch.inFlight = token;
+        ch.dirty = false;
+        pool.run(job).then(
+          (res) => {
+            if (this.gen !== gen || ch.inFlight !== token) return;
+            ch.inFlight = 0;
+            (this.landed ??= []).push({ ch, res, step: job.step });
+          },
+          () => {
+            // (the pool gave up: this chunk, and from now on all of them, meshed here)
+            if (this.gen !== gen || ch.inFlight !== token) return;
+            ch.inFlight = 0;
+            ch.dirty = true;
+          },
+        );
+      }
+    }
+    const landed = this.landed;
+    if (!landed?.length) return;
+    this.landed = [];
+    const t0 = performance.now();
+    for (const { ch, res, step } of landed) {
+      this.finishChunk(ch, res ? res.m : null, res ? res.e : null, step);
+      ch.built = true;
+      ch.batch.dirty = true;
+    }
+    this.stats.meshMs = performance.now() - t0;
+    for (const b of this.batches) if (b.dirty && !b.chunks.some((c) => c.dirty || c.inFlight)) this.buildBatch(b);
+    this.shadeNew = true;
+    if (!this.ready && this.chunks.every((c) => c.built)) this.ready = true;
+  }
+
+  /** What a worker needs to mesh a chunk (render/mesher.js meshFromSamples): its samples and a margin round them. */
+  chunkJob(ch) {
+    const { sample, box, s } = this.chunkSampler(ch);
+    const w = this.world;
+    const E = SAMPLE_MARGIN;
+    const o = [box[0] - E, box[1] - E, box[2] - E];
+    const n = [box[3] - box[0] + 2 * E + 1, box[4] - box[1] + 2 * E + 1, box[5] - box[2] + 2 * E + 1];
+    const data = new w.mat.constructor(n[0] * n[1] * n[2]);
+    if (s === 1) this.gatherFine(data, o, n);
+    else
+      for (let z = 0, k = 0; z < n[2]; z++)
+        for (let y = 0; y < n[1]; y++) for (let x = 0; x < n[0]; x++, k++) data[k] = sample(o[0] + x, o[1] + y, o[2] + z);
+    return { box, step: s, h: w.h, sub: { o, n, data }, sharp: SHARP_OF_MAT, field: FIELD_MAT };
+  }
+
+  /** sampleAt over a box of voxels (o: its low corner, n: its size) into data, row by row. */
+  gatherFine(data, o, n) {
+    const w = this.world;
+    const { nx, ny, nz, mat, flags } = w;
+    const zEnd = Math.min(nz, this.cutZ ?? nz);
+    let k = 0;
+    for (let z = o[2]; z < o[2] + n[2]; z++)
+      for (let y = o[1]; y < o[1] + n[1]; y++) {
+        // (rows inside the world: straight from its arrays; the rest as sampleAt says)
+        if (y < 1 || y >= ny || z < 0 || z >= zEnd) {
+          for (let x = o[0]; x < o[0] + n[0]; x++) data[k++] = this.sampleAt(x, y, z);
+          continue;
+        }
+        const row = nx * (y + ny * z);
+        for (let x = o[0]; x < o[0] + n[0]; x++, k++) {
+          if (x < 0 || x >= nx) data[k] = 0;
+          else {
+            const i = row + x;
+            const m = mat[i];
+            data[k] = m && !(flags[i] & F_HIDDEN) ? m : 0;
+          }
+        }
+      }
   }
 
   /**
@@ -316,12 +411,20 @@ export class WorldSurface {
   }
 
   buildChunk(ch) {
+    const { sample, box, s } = this.chunkSampler(ch);
+    const t0 = performance.now();
+    const m = meshChunk(sample, box, { sharpOf: (mt) => SHARP_OF_MAT[mt], groundOf: (mt) => FIELD_MAT[mt] === 1, h: this.world.h, step: s });
+    this.stats.lastChunkMs = performance.now() - t0;
+    this.finishChunk(ch, m, m ? expandMesh(m) : null, s);
+  }
+
+  /** A chunk's samples (sample(x, y, z): its material there, 0 empty), the box it owns and its step (1, or 2 coarse). */
+  chunkSampler(ch) {
     const w = this.world;
     const C = CHUNK;
     const s = ch.lod ? 2 : 1;
     const x0 = ch.x * C, y0 = ch.y * C, z0 = ch.z * C;
     const x1 = Math.min(x0 + C, w.nx), y1 = Math.min(y0 + C, w.ny), z1 = Math.min(z0 + C, w.nz);
-    this.groundOf(x0, z0, x1, z1);
     let sample = (x, y, z) => this.sampleAt(x, y, z);
     // (the chunks on the world's low sides own the faces against the outside there too)
     let box = [x0 || -1, y0, z0 || -1, x1, y1, z1];
@@ -338,15 +441,20 @@ export class WorldSurface {
       };
       box = [Math.floor(x0 / 2) - 1, Math.floor(y0 / 2) - 1, Math.floor(z0 / 2) - 1, Math.ceil(x1 / 2) + 1, Math.ceil(y1 / 2) + 1, Math.ceil(z1 / 2) + 1];
     }
-    const t0 = performance.now();
-    const m = meshChunk(sample, box, { sharpOf: (mt) => SHARP_OF_MAT[mt], groundOf: (mt) => FIELD_MAT[mt] === 1, h: w.h, step: s });
+    return { sample, box, s };
+  }
+
+  /** A chunk's mesh (m: render/mesher.js meshChunk's, e: expandMesh's; null: nothing there) made ready to draw: its layers, its height over the ground. */
+  finishChunk(ch, m, e, s) {
+    const w = this.world;
+    const C = CHUNK;
+    const x0 = ch.x * C, z0 = ch.z * C;
+    this.groundOf(x0, z0, Math.min(x0 + C, w.nx), Math.min(z0 + C, w.nz));
     this.stats.meshed++;
-    this.stats.lastChunkMs = performance.now() - t0;
     if (!m) {
       ch.data = null;
       return;
     }
-    const e = expandMesh(m);
     const nv = m.pos.length / 3;
     // per unique vertex: the voxels round it (its cell's solid samples, in voxels), its occlusion and height over the ground
     const cells = m.cell;

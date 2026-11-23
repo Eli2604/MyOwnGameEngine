@@ -515,3 +515,32 @@ export function expandMesh(m) {
     }
   return out;
 }
+
+/**
+ * How far round a chunk's box meshChunk reads its samples (the blur's margin, and the ground's
+ * columns GROUND_R each way of a vertex, a sample further up and down): what a worker is sent.
+ */
+export const SAMPLE_MARGIN = GROUND_R + 3;
+
+/**
+ * meshChunk and expandMesh over samples given as an array (a worker's job, render/meshPool.js):
+ * job = { box, step, h, sub: { o: [x, y, z] (its low corner), n: [nx, ny, nz], data (material ids,
+ * x fastest) }, sharp (per material 0..1), field (per material: 1 the ground's height field) }.
+ * The same mesh as meshChunk over the world's own samples, as long as sub covers SAMPLE_MARGIN round the
+ * box (a read outside it throws). -> { m, e } or null (nothing there).
+ */
+export function meshFromSamples(job) {
+  const { box, step, h, sub, sharp, field } = job;
+  const [ox, oy, oz] = sub.o;
+  const [sx, sy, sz] = sub.n;
+  const D = sub.data;
+  const sample = (x, y, z) => {
+    x -= ox;
+    y -= oy;
+    z -= oz;
+    if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) throw new Error(`sample outside the job's samples (${x + ox}, ${y + oy}, ${z + oz})`);
+    return D[x + sx * (y + sy * z)];
+  };
+  const m = meshChunk(sample, box, { sharpOf: (mt) => sharp[mt], groundOf: (mt) => field[mt] === 1, h, step });
+  return m ? { m, e: expandMesh(m) } : null;
+}
