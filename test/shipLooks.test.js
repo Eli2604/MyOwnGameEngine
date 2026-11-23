@@ -79,3 +79,27 @@ test("a torpedo's track on the sea: white water where its trail's bubbles come u
   for (let k = 0; k < (TRACK.life + 2) * 10; k++) fx.update(w, 8 + k * 0.1, 0.1);
   assert.equal(fx.track.mesh.count, 0, 'gone after its life');
 });
+
+test("abandoning ship: her men sit in the launch (rowers on the thwarts' ends facing aft, an oar each, in step), not standing packed", async () => {
+  const { boatPlaces, rowPhase, BOAT_STROKE } = await import('../src/ship/tactics.js');
+  const { oarPose } = await import('../src/render/frigateSail.js');
+  const { rowBoatHull } = await import('../src/sim/buoyancy.js');
+  const Bt = { length: 7.4, beam: 2.1, depth: 0.8, room: Math.round(7.4 * 3.4) };
+  const P = boatPlaces(Bt);
+  assert.ok(P.length >= Bt.room, `a place for each (${P.length} for ${Bt.room})`);
+  const H = rowBoatHull({ length: 7.4, beam: 2.1, depth: 0.8, transom: 0.7 });
+  const rowers = P.filter((p) => p.rower);
+  assert.equal(rowers.length, 10, 'five thwarts, a rower at each end');
+  for (const p of P) {
+    assert.ok(p.x > H.x0 && p.x < H.x1, 'in the boat');
+    assert.ok(Math.abs(p.z) < H.half(p.x, H.sheer(p.x) - 0.3), 'inside her sides');
+    assert.ok(p.seat > p.floor && p.seat < -0.3 + H.sheer(p.x), 'sat below the gunwale, over the bottom boards');
+  }
+  // (no two in one place)
+  for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) assert.ok(Math.hypot(P[i].x - P[j].x, P[i].z - P[j].z) > 0.3, `${i} and ${j} apart`);
+  // the oars: swept through the water on the drive (the blade down), feathered back over it
+  const drive = oarPose(BOAT_STROKE.drive * 0.5, true), back = oarPose(0.7, true), rest = oarPose(0, false);
+  assert.ok(drive.dip < -0.15 && back.dip > -0.1 && rest.sweep === 0);
+  assert.ok(oarPose(0.01, true).sweep > 0.4 && oarPose(BOAT_STROKE.drive - 0.01, true).sweep < -0.4, 'from forward to aft');
+  assert.equal(rowPhase({ rowT: BOAT_STROKE.period * 2.25 }).toFixed(2), '0.25');
+});

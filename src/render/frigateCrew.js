@@ -346,6 +346,7 @@ export class CrewDrawing {
     const custom = !!CREW_CLIPS[clip];
     if (fig.shown !== clip) fig.play(clip, { fade: 0.25 });
     if (custom) fig.setPhase(P.u ?? 0);
+    else if (P.phase != null) fig.setPhase(P.phase); // (in step with something: a boat's oars)
     else {
       fig.setPhase(null);
       if (MOVING[clip] && P.speed) fig.setSpeed(P.speed / MOVING[clip]);

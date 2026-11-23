@@ -6,6 +6,7 @@ import { runOf } from '../ship/guns.js';
 import { cablePoints } from '../ship/anchors.js';
 import { worldToShip } from '../ship/hullDynamics.js';
 import { setHoles, setTorn, setLaunchAway, launchModel, tearMaterial, grapnelLines } from './frigateDamage.js';
+import { boatPlaces, rowPhase, BOAT_STROKE } from '../ship/tactics.js';
 
 /**
  * The frigate's drawing (render/frigate.js FrigateDrawing) following her simulation
@@ -355,6 +356,7 @@ function fx(d, ship, F, dt, S) {
       LM.position.set(Bt.p[0], Bt.p[1], Bt.p[2]);
       LM.rotation.set(0.04 * Math.sin(t * 1.3), Bt.yaw, 0.025 * Math.sin(t * 0.9 + 1), 'YXZ');
       LM.visible = true;
+      boatOars(LM, Bt);
       launchShown = true;
       continue;
     }
@@ -363,6 +365,64 @@ function fx(d, ship, F, dt, S) {
   if (!launchShown && d._launchModel) d._launchModel.visible = false;
   X.boats.count = nb;
   X.boats.instanceMatrix.needsUpdate = true;
+}
+
+/**
+ * The oars of a boat's rowers (its frame: x forward, z to port), each pivoting in its rowlock on the
+ * gunwale by its rower's thwart: pulling, the blade swept from forward (the catch) aft through the
+ * water (the drive) and back feathered over it (the recovery), in step with the rowers'
+ * boatRow (src/ship/tactics.js rowPhase); lying to, the oars out level. A man down: no oar there.
+ */
+export function oarPose(u, rowing) {
+  if (!rowing) return { sweep: 0, dip: -0.06 };
+  const D = BOAT_STROKE.drive;
+  const ss = (x) => x * x * (3 - 2 * x);
+  if (u < D) return { sweep: 0.6 - 1.1 * ss(u / D), dip: -0.23 + 0.12 * Math.max(0, 1 - u / 0.06) };
+  const s = (u - D) / (1 - D);
+  return { sweep: -0.5 + 1.1 * ss(s), dip: -0.06 - 0.17 * Math.max(0, (s - 0.9) / 0.1) };
+}
+const OAR = { inboard: 1.05, outboard: 2.95, r: 0.028 };
+function boatOars(LM, Bt) {
+  let M = LM.userData.oars;
+  if (!M) {
+    const shaft = new THREE.CylinderGeometry(OAR.r, OAR.r, OAR.inboard + OAR.outboard, 6).rotateZ(-Math.PI / 2).translate((OAR.outboard - OAR.inboard) / 2, 0, 0);
+    const blade = new THREE.BoxGeometry(0.62, 0.02, 0.14).translate(OAR.outboard - 0.31, 0, 0);
+    const g = new THREE.BufferGeometry();
+    // (the two merged: one draw)
+    const parts = [shaft.toNonIndexed(), blade.toNonIndexed()];
+    const n = parts.reduce((a, p) => a + p.attributes.position.count, 0);
+    const P = new Float32Array(n * 3), N = new Float32Array(n * 3);
+    let o = 0;
+    for (const p of parts) {
+      P.set(p.attributes.position.array, o * 3);
+      N.set(p.attributes.normal.array, o * 3);
+      o += p.attributes.position.count;
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    M = new THREE.InstancedMesh(g, new THREE.MeshStandardMaterial({ color: 0x9a7a52, roughness: 0.75 }), 12);
+    M.name = 'frigate:launch oars';
+    M.frustumCulled = false;
+    M.castShadow = true;
+    LM.add(M);
+    LM.userData.oars = M;
+  }
+  const places = boatPlaces(Bt);
+  const u = rowPhase(Bt);
+  const { sweep, dip } = oarPose(u, !!Bt.rowing);
+  let n = 0;
+  places.forEach((S, k) => {
+    if (!S.rower || n >= 12) return;
+    const m = Bt.men[k];
+    if (!m || m.dead || m.hurt?.lasting) return;
+    const s = S.z >= 0 ? 1 : -1;
+    // (the rowlock on the gunwale a little aft of his thwart: he faces aft, his hands forward of it)
+    const piv = new THREE.Vector3(S.x - 0.3, S.seat + 0.28, s * (Math.abs(S.z) + 0.38));
+    const d = new THREE.Vector3(Math.sin(sweep) * Math.cos(dip), Math.sin(dip), s * Math.cos(sweep) * Math.cos(dip)).normalize();
+    M.setMatrixAt(n++, new THREE.Matrix4().compose(piv, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d), new THREE.Vector3(1, 1, 1)));
+  });
+  M.count = n;
+  M.instanceMatrix.needsUpdate = true;
 }
 
 function makeFx(parent) {

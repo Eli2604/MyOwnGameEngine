@@ -6,6 +6,7 @@ import { MATERIALS } from '../sim/materials.js';
 import { applyMelee, stepKnocked } from '../ai/melee.js';
 import { CLIP, CREW_CLIPS } from './crewClips.js';
 import { headToWind } from './frigatePilot.js';
+import { rowBoatHull } from '../sim/buoyancy.js';
 
 /**
  * A captain's tactics beyond the gunnery (src/ship/battle.js calls these): what to do when she is
@@ -742,6 +743,46 @@ export function endBoarding(sim, B) {
 
 // ------------------------------------------------------------------ abandoning ship
 
+/** A seated figure's feet under his seat's top (m: sim/boatCrew.js SIT_DROP). */
+const SEAT_DROP = 0.24;
+/** The boats' stroke: s a stroke, the drive's share of it (sim/boats.js OARS.drive). */
+export const BOAT_STROKE = { period: 2.4, drive: 0.42 };
+/** The stroke's phase now (0 the catch; the oars and the rowers in step: render/frigateSail.js). */
+export function rowPhase(Bt) {
+  return ((Bt.rowT ?? 0) / BOAT_STROKE.period) % 1;
+}
+
+/**
+ * Where her men sit in a boat (its frame: x forward from amidships, z to port, y up from its
+ * waterline): its thwarts as the launch is built (render/frigateHull.js: five, 1.2 m apart from a
+ * metre in from the transom, 0.25 m under the sheer), a rower at each end of each (an oar each,
+ * facing aft), one between them; three in the stern sheets, two in the bows; then on the bottom
+ * boards between the thwarts. seat: the seat's top; floor: the bottom boards (y).
+ */
+export function boatPlaces(Bt) {
+  if (Bt._places) return Bt._places;
+  const H = rowBoatHull({ length: Bt.length, beam: Bt.beam, depth: Bt.depth ?? 0.8, transom: 0.7 });
+  // (its keel 0.3 m under the waterline: the launch's draft, render/frigateDamage.js launchModel)
+  const keelY = -0.3;
+  const floor = keelY + 0.12;
+  const out = [];
+  const thwarts = [];
+  for (let k = 0; k < 5; k++) {
+    const x = H.x0 + 1.0 + k * 1.2;
+    if (x > H.x1 - 0.8) break;
+    thwarts.push({ x, y: keelY + H.sheer(x) - 0.25 + 0.025, half: H.half(x, H.sheer(x) - 0.25) });
+  }
+  for (const T of thwarts) for (const s of [1, -1]) out.push({ x: T.x, z: s * Math.max(0.3, T.half - 0.38), seat: T.y, floor, rower: true });
+  for (const T of thwarts) out.push({ x: T.x, z: 0, seat: T.y, floor, rower: false });
+  const st = H.x0 + 0.45;
+  for (const z of [0, 0.5, -0.5]) out.push({ x: st, z: z * Math.min(1, H.half(st, H.sheer(st) - 0.3) / 0.7), seat: keelY + H.sheer(st) - 0.3, floor, rower: false });
+  const bw = H.x1 - 1.0;
+  for (const z of [0.3, -0.3]) out.push({ x: bw, z, seat: keelY + H.sheer(bw) - 0.3, floor, rower: false });
+  // (then on the bottom boards between the thwarts, their knees up)
+  for (let k = 0; k + 1 < thwarts.length; k++) for (const z of [0.35, -0.35]) out.push({ x: (thwarts[k].x + thwarts[k + 1].x) / 2, z, seat: floor + 0.3, floor, rower: false });
+  return (Bt._places = out);
+}
+
 /** Abandon her: the colours struck, the boats hoisted out, the men to them or over the side. */
 export function abandonShip(sim, F) {
   const w = sim.world;
@@ -757,7 +798,7 @@ export function abandonShip(sim, F) {
   const wa = ((sim.weather?.windDir ?? 0) * Math.PI) / 180;
   const qw = s.toShip([s.body.X + Math.cos(wa) * 10, s.body.Y, s.body.Z + Math.sin(wa) * 10]);
   const lee = qw[2] >= 0 ? 1 : -1;
-  const boats = s.L.boats.map((Bt) => ({ id: Bt.id, room: Math.round(Bt.length * BOATS.room), men: [], p: null, yaw: s.body.yaw, at: [Bt.at[0], 0, lee * 8.5], afloat: false, length: Bt.length, beam: Bt.beam }));
+  const boats = s.L.boats.map((Bt) => ({ id: Bt.id, room: Math.round(Bt.length * BOATS.room), men: [], p: null, yaw: s.body.yaw, at: [Bt.at[0], 0, lee * 8.5], afloat: false, length: Bt.length, beam: Bt.beam, depth: Bt.depth ?? 0.8 }));
   F.abandoned = { t: 0, lee, boats, swimmers: [], drowned: 0, saved: 0, taken: 0, task: { kind: 'abandon', done: false, men: [] } };
   w.events?.push({ type: 'seaBattle', time: w.time ?? 0, name: 'abandon ship: the boats hoisted out, the men over the side' });
   return F.abandoned;
@@ -814,6 +855,7 @@ export function stepAbandon(sim, F, dt) {
   const shore = A.shore ??= shoreNear(F, level, 3000);
   for (const Bt of A.boats) {
     if (!Bt.afloat) continue;
+    Bt.rowing = false;
     const target = shore ? [shore.at[0], level, shore.at[1]] : enemy && !enemy.wreck ? enemy.ship.toWorld([0, 0, 0]) : null;
     if (target && A.t > BOATS.launch + BOATS.man) {
       const d = hyp(Bt.p, target);
@@ -821,6 +863,9 @@ export function stepAbandon(sim, F, dt) {
         Bt.yaw = Math.atan2(-(target[2] - Bt.p[2]), target[0] - Bt.p[0]);
         Bt.p[0] += Math.cos(Bt.yaw) * BOATS.row * dt;
         Bt.p[2] -= Math.sin(Bt.yaw) * BOATS.row * dt;
+        // (pulling: the oars' stroke, render/frigateSail.js draws them in step)
+        Bt.rowT = (Bt.rowT ?? 0) + dt;
+        Bt.rowing = true;
       } else if (!shore && enemy && !Bt.taken) {
         // alongside the enemy: taken up
         Bt.taken = true;
@@ -889,14 +934,21 @@ export function stepAbandon(sim, F, dt) {
       m.p = s.toShip(wp);
       m.pose = { kind: 'prisoner', clip: 'idle', yaw: 0, u: 0, standIn: { down: false } };
     } else if (m.inBoat?.afloat) {
+      // sat in the boat: the rowers on the thwarts' ends pulling at their oars (facing aft), the others
+      // between them, in the stern sheets and the bows, the hurt laid on the bottom boards
       const Bt = m.inBoat;
       const k = Bt.men.indexOf(m);
-      const row = Math.floor(k / 2), sd = k % 2 ? 0.45 : -0.45;
-      const fwd = [Math.cos(Bt.yaw), -Math.sin(Bt.yaw)];
-      const x = -Bt.length / 2 + 0.8 + (row * (Bt.length - 1.6)) / Math.max(1, Math.ceil(Bt.room / 2));
-      const wp = [Bt.p[0] + fwd[0] * x + fwd[1] * sd, level + 0.2, Bt.p[2] + fwd[1] * x - fwd[0] * sd];
+      const S = boatPlaces(Bt)[k % boatPlaces(Bt).length];
+      const c = Math.cos(Bt.yaw), sn = Math.sin(Bt.yaw);
+      const down = !!m.hurt?.lasting;
+      const y = down ? S.floor : S.seat - SEAT_DROP;
+      const wp = [Bt.p[0] + S.x * c + S.z * sn, level + y, Bt.p[2] - S.x * sn + S.z * c];
       m.p = s.toShip(wp);
-      m.pose = { kind: 'boat', clip: 'idle', yaw: Bt.yaw - s.body.yaw + Math.PI / 2, u: 0, standIn: { down: !!m.hurt?.lasting } };
+      const yaw = Bt.yaw - s.body.yaw + Math.PI / 2 + (S.rower ? Math.PI : 0);
+      const row = S.rower && Bt.rowing && !down;
+      m.pose = down
+        ? { kind: 'boat', clip: 'woundedDown', yaw, u: 0, standIn: { down: true } }
+        : { kind: 'boat', clip: row ? 'boatRow' : 'boatSit', phase: row ? rowPhase(Bt) : null, yaw, u: 0, standIn: { sit: 1 } };
     } else if (m.overboard && !m.prisoner) {
       const o = m.overboard;
       m.p = s.toShip([o.p[0], level - (o.swimming ? 0.5 : 1.45), o.p[2]]);
