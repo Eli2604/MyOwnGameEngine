@@ -23,7 +23,7 @@ import * as THREE from 'three';
  * Without the extension it does nothing (the compile would block anyway). The shadow pass (no
  * scene) is left alone: its depth programs are small.
  *
- *   const ac = installAsyncCompile(renderer);  ...each frame after drawing: ac.flush()
+ *   const ac = installAsyncCompile(renderer, { gate: (scene) => scene === view.scene });  ...each frame after drawing: ac.flush()
  *   ac.stats  { on, skipped, compiled, pending (queued or compiling), slowest }
  *   ac.idle(ms)  nothing queued or compiling, and nothing new for ms (a scene's programs all in)
  */
@@ -40,6 +40,10 @@ export function installAsyncCompile(renderer, opts = {}) {
   const gl = renderer.getContext();
   const on = opts.force ?? (!!renderer.extensions?.has?.('KHR_parallel_shader_compile') || !!gl?.getExtension?.('KHR_parallel_shader_compile'));
   const now = opts.now ?? (() => performance.now());
+  // (which scenes are held back: the view's own. A one-off render into a target (the sky into the
+  // environment map, the material bake) drawn with stand-ins, or with nothing, kept them so: the
+  // environment map made again only when the sky changes, the scene stayed dark)
+  const gate = opts.gate ?? (() => true);
   // (slowest: the longest waits, ms, by material: where a scene's compile time goes)
   const stats = { on, skipped: 0, compiled: 0, pending: 0, slowest: [], lastNew: 0 };
   if (!on) return { stats, flush() {}, idle: () => true, uninstall() {} };
@@ -109,7 +113,7 @@ export function installAsyncCompile(renderer, opts = {}) {
         return;
       }
     }
-    if (scene && scene.isScene && material && !material.isRawShaderMaterial) {
+    if (scene && scene.isScene && material && !material.isRawShaderMaterial && gate(scene)) {
       lastScene = scene;
       const target = renderer.getRenderTarget();
       const kind = drawKind(object, target);

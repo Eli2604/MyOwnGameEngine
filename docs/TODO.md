@@ -286,6 +286,13 @@ scenes still too slow to play smoothly:
     in the order they are needed, would show the scene sooner;
   - the intro's film look (render/cinePost.js) and the material bake (pbr.js bakePBR) still compile
     their programs when first drawn (the page waits a few seconds, behind the loading screen);
+  - two or three 2–4 s waits are left in the scene's own pass, behind the loading screen: a material
+    drawn before whose program changes later (needsUpdate, an instance colour added: the gate knows a
+    material by its kind of draw, not by three's program key) and the RawShaderMaterials (never
+    gated) compile when drawn; the world's build itself holds the page 5–14 s at the start (CPU);
+  - measured (loaded machine, three agents): the loading screen goes after ~35 s (intro), ~40 s
+    (greatForest), ~50 s (city), not yet the 20–30 s aimed at: most of it the programs compiling
+    in the shared pool;
   - after the loading screen the quality steps down to the lowest on this machine (the frame time,
     the world's CPU step: not the compiles, which the governor leaves out).
 - tankDuel at night (the magicians' conjured night, the moon under the horizon): the ground is

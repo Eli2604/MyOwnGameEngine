@@ -221,3 +221,17 @@ test('sceneStatus: ready only once the figures, the world surface and every prog
   assert.equal(sceneStatus({ figures, asyncCompile: null, surface }).ready, true, 'no background compile: programs compiled when drawn');
   assert.equal(sceneStatus({ figures, asyncCompile: ac, surface, baking: true }).ready, false, 'the library still baking');
 });
+
+test('only the view\'s scene held back: a one-off render (the sky into the environment map, the material bake) drawn as it is', () => {
+  const { R, drawn, clock } = fakeRenderer();
+  const view = new THREE.Scene();
+  installAsyncCompile(R, { now: clock.now, gate: (s) => s === view });
+  const other = new THREE.Scene();
+  const m = new THREE.MeshBasicMaterial({ color: 0x336699 });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(), m);
+  R.renderBufferDirect(null, other, mesh.geometry, m, mesh, null);
+  assert.equal(drawn.at(-1)?.mat, m, 'drawn at once (held back, the environment map was made of stand-ins and kept)');
+  drawn.length = 0;
+  R.renderBufferDirect(null, view, mesh.geometry, m, mesh, null);
+  assert.equal(drawn.length, 0, "the view's scene held back");
+});

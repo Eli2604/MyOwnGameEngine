@@ -321,7 +321,7 @@ export class View {
     // stand-in of its colour meanwhile, the loading screen held till they are in (main.js
     // settleScene). On wherever the driver compiles in parallel (KHR_parallel_shader_compile);
     // ?asyncCompile=0 to compile as three does, each program when first drawn, the page waiting
-    this.asyncCompile = /[?&]asyncCompile=0/.test(globalThis.location?.search ?? '') ? null : installAsyncCompile(this.renderer);
+    this.asyncCompile = /[?&]asyncCompile=0/.test(globalThis.location?.search ?? '') ? null : installAsyncCompile(this.renderer, { gate: (scene) => scene === this.scene });
     // (the crews' and the yards' seamen alike: render/frigateCrew.js warmUp)
     crewHooks.precompile = (obj) => Promise.race([this.enemies.precompile(obj), new Promise((r) => setTimeout(r, this.enemies.precompileWait))]);
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes
