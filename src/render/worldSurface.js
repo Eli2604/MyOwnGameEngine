@@ -116,6 +116,7 @@ export class WorldSurface {
     // again every 60 ms in one frame; now a sweep goes on over frames within this, where it left off
     this.shadeMs = 3;
     this.shadeAt = 0;
+    this.frozen = false; // (a frozen world's surface: shaded all over once, then only what is meshed again)
     this.stats = { meshed: 0, meshMs: 0, tris: 0, batches: 0 };
   }
 
@@ -216,8 +217,14 @@ export class WorldSurface {
       this.shadeNew = false;
       this.shade(time, true);
     }
-    if (this.shadeAt > 0 || now - this.lastShade > 60 || this.shadeAll) {
-      if (this.shade(time)) this.lastShade = now;
+    // (frozen: a place you are not in, render/scenery.js: nothing in it changes, so once all of it has
+    // been shaded in this mode only what is meshed again is; the sweep went on every 60 ms for nothing)
+    const settled = this.frozen && this.sweptMode === this.mode && !this.shadeAll && this.shadeAt === 0;
+    if (!settled && (this.shadeAt > 0 || now - this.lastShade > 60 || this.shadeAll)) {
+      if (this.shade(time)) {
+        this.lastShade = now;
+        this.sweptMode = this.mode;
+      }
     }
   }
 

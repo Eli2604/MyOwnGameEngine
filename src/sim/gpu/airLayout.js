@@ -176,7 +176,8 @@ export function airStepParams(w, W, D, dt, tables) {
 /**
  * The World arrays the GPU mirrors, where they go, and which way they travel:
  *   up: CPU -> GPU before a step (only the blocks that changed), down: GPU -> CPU after it.
- * `get(w)` is the World's array (null: not there, uploaded as zeros once).
+ * `get(w)` is the World's array (null: not there, uploaded as zeros once). `version(w)`, where
+ * there is one: the array is only written when that changes (undefined: unknown, compared anyway).
  */
 export function mirrorPlan(w) {
   const NA = w.NA;
@@ -186,7 +187,10 @@ export function mirrorPlan(w) {
     plan.push({ name, buf: 'fields', offset: k * NA, len: NA, get: (w) => w[name], up: k < UPLOADED_FIELDS, down: true });
   }
   const geom = ['occ', 'passX', 'passY', 'passZ', 'capped', 'shelter', 'airAwake'];
-  geom.forEach((name, k) => plan.push({ name, buf: 'geom', offset: k * NA, len: NA, get: (w) => w[name] ?? null, up: true, down: false }));
+  // (the faces and the occupancy change only with sim/world.js updatePass / applyDerivedPatch, which
+  // count passVersion; the wind's shelter with the spaces, sim/air.js windShelter)
+  const versions = { occ: (w) => w.passVersion, passX: (w) => w.passVersion, passY: (w) => w.passVersion, passZ: (w) => w.passVersion, capped: (w) => w.passVersion, shelter: (w) => (w.shelterHash === undefined ? undefined : `${w.shelterHash}`) };
+  geom.forEach((name, k) => plan.push({ name, buf: 'geom', offset: k * NA, len: NA, get: (w) => w[name] ?? null, up: true, down: false, version: versions[name] ?? null }));
   plan.push({ name: 'suck', buf: 'geom', offset: GEOM_SCALARS * NA, len: 3 * NA, get: (w) => (w.vacuum ? w.suck ?? null : null), up: true, down: false });
   SRC_NAMES.forEach((name, k) => plan.push({ name, buf: 'src', offset: k * NA, len: NA, get: (w) => w[name], up: true, down: false }));
   plan.push({ name: 'radField', buf: 'rad', offset: 0, len: NA, get: (w) => w.radField, up: false, down: true });

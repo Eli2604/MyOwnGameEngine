@@ -273,6 +273,7 @@ export class PlaceScenery {
           S.firstBudgetMs = 6; // (in the background: a few ms a frame, not the 120 of a scene's first meshing)
           S.budgetMs = 4;
           S.shadeMs = 1;
+          S.frozen = true; // (its shading as it froze: not swept again every 60 ms)
           S.setWorld(w);
           S.setVisible(true);
           while (!S.ready) {

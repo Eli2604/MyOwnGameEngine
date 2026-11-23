@@ -173,11 +173,17 @@ export class GpuAirSolver {
         e.f32 = a instanceof Float32Array ? null : new Float32Array(m.len);
         e.valid = false;
       }
+      // (an array written only when its version changes: not compared again till it does; the
+      // faces and the occupancy were a quarter of the compare over a big place every step)
+      const ver = m.version ? m.version(w) : undefined;
+      const sameVer = ver !== undefined && ver === e.ver;
+      e.ver = ver;
       if (!e.valid) {
         bytes += this.write(e, gpuBuf, 0, m.len);
         e.valid = true;
         continue;
       }
+      if (sameVer) continue;
       let run = -1;
       for (let b0 = 0; b0 < m.len; b0 += BLOCK) {
         const b1 = Math.min(m.len, b0 + BLOCK);
@@ -266,9 +272,14 @@ export class GpuAirSolver {
     this.pending = Promise.all([RB.mapAsync(MAP_READ()), scope])
       .then(([, err]) => {
         if (err) throw new Error(`WGSL validation: ${err.message}`);
-        if (this.discard || this.world !== w) {
-          // the CPU stepped the air while this was in flight: its result stands; send all again
+        if (this.world !== w) {
+          // (another world meanwhile: all of it again)
           for (const e of this.mirrors) e.valid = false;
+        } else if (this.discard) {
+          // the CPU stepped the air while this was in flight: its result stands. What the GPU holds
+          // now is known: its fields are what came back (the shadows set to them: only the blocks
+          // where the CPU's step differs go up again, not all ~12 MB); the rest it only reads
+          this.discarded(new Float32Array(RB.getMappedRange()));
         } else {
           const m0 = performance.now();
           this.merge(w, new Float32Array(RB.getMappedRange()), vel);
@@ -313,6 +324,18 @@ export class GpuAirSolver {
         else for (let j = b0; j < b1; j++) cpu[j] = g[j] + (cpu[j] - S[j]); // edited meanwhile: on top
         S.set(g.subarray(b0, b1), b0);
       }
+    }
+  }
+
+  /**
+   * A step's result dropped (the CPU's stands): the GPU's fields are that result, so the shadows
+   * of the fields it computed are set to it; the geometry and the sources it only reads are as sent.
+   */
+  discarded(data) {
+    for (const e of this.mirrors) {
+      const { m } = e;
+      if (!m.up || m.buf !== 'fields' || !e.valid || !e.shadow) continue;
+      e.shadow.set(data.subarray(m.offset, m.offset + m.len));
     }
   }
 

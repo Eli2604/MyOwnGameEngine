@@ -71,8 +71,14 @@ export function updateActivity(sim, D) {
   // ambient, what it washes out of smoke is awake anyway.)
   const all =
     sim.noSleep || (sim.thermoSteps ?? sim.stats.steps ?? 0) === 1 || sim.spray || (w.vacuum && w.decompressing) || w.sprinklers.some((s) => s.active);
+  // (w.blockStir: per block the activity stamp, w.actStamp, of the last step it was awake for what
+  // it holds, not the sweep: what draws the voxels' state, render/villageDrawing.js, looks again
+  // only at what was)
+  const stamp = (w.actStamp = (w.actStamp ?? 0) + 1);
+  if (!w.blockStir || w.blockStir.length !== NB) w.blockStir = new Uint32Array(NB).fill(stamp);
   if (all) {
     act.fill(1);
+    w.blockStir.fill(stamp);
     w.airAwake.fill(1);
     w.activeSolids = w.solids;
     w.activeCount = w.solidCount;
@@ -149,6 +155,10 @@ export function updateActivity(sim, D) {
   const reach = 1 + Math.ceil((wind * sim.dt) / (w.ah * AB));
   const down = (c) => (c > 0.1 * wind ? 1 : c < -0.1 * wind ? -1 : 0);
   dilate(raw, act, bx, by, bz, reach, down(D.windX), down(D.windZ));
+  {
+    const stir = w.blockStir;
+    for (let b = 0; b < NB; b++) if (act[b]) stir[b] = stamp;
+  }
   // every block once in REFRESH steps, a share of them each step (it was all of them every 50th:
   // a step of the whole world's cost, 0.5 s in the great forest, every 10 s)
   {
