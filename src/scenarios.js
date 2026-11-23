@@ -1135,7 +1135,7 @@ SCENARIOS.feast = {
   exposure: 'indoor',
   timeScale: 1,
   // (from the corner by the fireplace, high: the hall down its length to the dais; the jester on the floor in it, not filling the view)
-  view: { camera: [3.0, 4.2, 10.8], target: [11.5, 1.5, 5.4] },
+  view: { camera: [3.0, 4.2, 9.8], target: [11.5, 1.5, 5.4] },
   walkStart: { p: [6, null, 6.6], yaw: -Math.PI / 2 },
   objects: [
     { type: 'greatHall', params: { standalone: true }, x: 11, z: 14.6, y: 1.0 },
@@ -1144,7 +1144,7 @@ SCENARIOS.feast = {
 };
 /** Camera spots for the feast (?scenario=feast&cam=…&look=…, its frame). */
 export const FEAST_SHOTS = {
-  hall: { cam: [3.0, 4.2, 10.8], look: [11.5, 1.5, 5.4] },
+  hall: { cam: [3.0, 4.2, 9.8], look: [11.5, 1.5, 5.4] },
   jester: { cam: [9.6, 1.9, 8.9], look: [6.9, 1.6, 6.6] },
   king: { cam: [9.4, 2.0, 6.6], look: [13.4, 1.8, 6.6] },
   fireplace: { cam: [7.5, 2.2, 8.4], look: [2.4, 1.2, 6.6] },
