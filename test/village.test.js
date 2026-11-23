@@ -230,3 +230,17 @@ test('village: in a running simulation a part is measured again only where its b
   d.update(1);
   assert.ok(tile.state.gone, 'a tile whose voxels went: removed');
 });
+
+test('village: a frozen place\'s parts (render/scenery.js) measured again only when its voxels change', () => {
+  const { world, d } = one('villageHouse', HOUSE);
+  const w = world;
+  d.frozen = true;
+  d.update(1);
+  const post = d.parts.list.find((p) => p.name === 'post' && p.cells.some((i) => MATERIALS[w.mat[i]].name === 'oak'));
+  for (const i of post.cells) w.char[i] = 0.8;
+  d.update(1);
+  assert.ok(post.state.char < 0.1, 'not stepped: not looked at again');
+  w.clearVoxel(post.cells[0]);
+  d.update(1);
+  assert.ok(post.state.char > 0.7, 'its voxels changed: measured');
+});

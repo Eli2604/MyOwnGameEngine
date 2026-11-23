@@ -358,7 +358,9 @@ export class VillageDrawing {
     const stamp = w.actStamp ?? 0;
     const stir = w.blockStir;
     let same = p.seenGv === gv;
-    if (same && stir) {
+    if (same && this.frozen) {
+      // (a place you are not in, render/scenery.js: its world is not stepped; only a change of its voxels)
+    } else if (same && stir) {
       const dim = w.blockDim;
       if (p.blocksOf !== stir) {
         // (the blocks its voxels are in; again if the blocks change)

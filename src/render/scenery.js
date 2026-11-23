@@ -225,6 +225,8 @@ export class PlaceScenery {
         ob.props.sunLight = null; // (stained glass: lit as by a steady sun, not the active place's light)
         ob.props.sunDir = new THREE.Vector3(...(w.sunDir ?? view.sunDir ?? [0.6, 1.2, 0.4])).normalize();
         ob.props.setWorld(w);
+        // (its drawn parts follow their voxels only if they change: the place is not stepped)
+        for (const d of ob.props.drawings ?? []) d.frozen = true;
         yield;
         if (!alive()) return;
         // (frozen: each prop's parts one mesh per kind of material, their colours in the vertices
