@@ -61,6 +61,17 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 Requested 2026-11-23, not started. The plan below is split by domain; each part says what it builds
 on. Last comes a demo movie that combines them with the existing features.
 
+Principle for all of it: **quality scales with the hardware.** On the development laptop (Intel
+UHD, integrated GPU) aim for the best look its performance allows. On better hardware the same
+scene must look better, and still run smoothly. Every new feature therefore has tiers (render/quality.js):
+
+- what the integrated GPU gets: the baseline, made as good as possible;
+- what a discrete GPU gets on top: more detail, a longer distance, higher resolution, more samples,
+  full simulation instead of a cheaper stand-in.
+
+The adaptive quality picks the tier by measured frame time. Expensive per-character work (facial
+animation, cloth, hair) is level-of-detail by distance to the camera.
+
 - **Figures: facial animation.** Faces move: blinks, eyes that follow a look target, brows, the
   jaw and lips with speech (visemes from the dialogue lines' text), and expressions (calm, strain,
   fear, pain, anger, shouting) driven by the agent's state: hurt, firing, suppressed, talking.
@@ -68,11 +79,15 @@ on. Last comes a demo movie that combines them with the existing features.
   on src/operator/garment.js `faceOf`, where faces are painted and seeded per person, and on the
   dialogue (src/story). The eyes are painted over the sockets today, so real eye openings come
   first (see Known shortfalls, the period figures).
+  Facial animation costs CPU and GPU, so it is level-of-detail: it runs only in a close-up or
+  near the camera, the way the cloth simulation already does. Lip sync and expressions run near
+  the camera; farther out a face keeps its blinks or holds still. The distance thresholds scale
+  with the quality tier.
 - **Sky: real clouds with shading.** Volumetric clouds (raymarched, or a layered cloud texture
   with self-shadowing): lit by the sun, silver linings, dark undersides, shadows cast on the
   ground. They move with the wind and form from the weather: cover, rain, storm, the magicians'
   conjured weather (src/ai/weatherMagic.js). They are also lit at night and by lightning, and
-  must stay cheap on integrated GPUs (a tier setting).
+  they scale with the quality tier (see the principle below).
 - **Shores: sand banks and dunes.** At the shore, real sand banks: bars under shallow water,
   ripples, wet and dry sand, a swash line, shells and wrack (seaweed). Behind the beach,
   wind-shaped dunes with marram grass on their crests and sides, a blow-out (a hollow scoured out
