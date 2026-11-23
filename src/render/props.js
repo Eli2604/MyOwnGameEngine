@@ -14,6 +14,7 @@ import { railDrawing } from './rail.js';
 import { ShipyardDrawing } from './shipyardDrawing.js';
 import { CastleCourtDrawing } from './castleCourt.js';
 import { GreatHallDrawing } from './greatHall.js';
+import { colossusFigure } from './colossusFigure.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
 export const PROP_LOD = [24, 1];
@@ -247,6 +248,9 @@ export class PropsRenderer {
         m.rotation.z = Math.PI / 2;
         return g;
       }
+      case 'colossusFigure':
+        // the sea colossus's figure, smooth (render/colossusFigure.js; its voxels hidden under it)
+        return colossusFigure(pr);
       case 'statueMesh': {
         // a scanned object over its voxels, losing what is blown off, sooted, glowing (render/statue.js)
         this.drawings.push(new StatueDrawing(pr, this.world, g));

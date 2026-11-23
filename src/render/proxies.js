@@ -31,7 +31,7 @@ export class ProxyRenderer {
       const version = z.world ? z.world.geomVersion : -1;
       if (!it || it.version !== version) {
         if (it) this.drop(it);
-        it = { obj: z.world ? this.fromWorld(z.world, z.sea, z.hint?.cell) : this.placeholder(z), version, allowed: it?.allowed ?? true, covered: false };
+        it = { obj: z.world ? this.built(z) : this.placeholder(z), version, allowed: it?.allowed ?? true, covered: false };
         this.items.set(z.name, it);
         this.group.add(it.obj);
         it.obj.visible = it.allowed;
@@ -70,7 +70,21 @@ export class ProxyRenderer {
     });
   }
 
-  fromWorld(w, seaLevel, cell = 0.8) {
+  /**
+   * A built place's stand-in: its columns; a giant statue's place (hint.shape 'statue') its columns
+   * only up to its rock, the figure itself the smooth stand-in (statueStandIn): in columns of
+   * ~0.8 m it was a blocky voxel statue on the skyline from the quay.
+   */
+  built(z) {
+    if (z.hint?.shape !== 'statue') return this.fromWorld(z.world, z.sea, z.hint?.cell);
+    const k = (z.hint.height ?? 24) / 24;
+    const g = new THREE.Group();
+    g.add(this.fromWorld(z.world, z.sea, z.hint?.cell, (z.sea ?? 0) + STATUE_ROCK * k));
+    g.add(statueStandIn(z.hint, z.sea ?? 0));
+    return g;
+  }
+
+  fromWorld(w, seaLevel, cell = 0.8, maxTop = Infinity) {
     const s = Math.max(1, Math.round(cell / w.h)); // ~0.8 m columns
     const { nx, nz, ny, h } = w;
     const base = seaLevel ?? 0;
@@ -94,7 +108,7 @@ export class ProxyRenderer {
             }
           }
         if (top < 1 || (top + 1) * h <= base + 0.05 || (top + 1) * h < above) continue;
-        cols.push([x, z, (top + 1) * h, ti]);
+        cols.push([x, z, Math.min(maxTop, (top + 1) * h), ti]);
       }
     const mesh = new THREE.InstancedMesh(this.box, this.mat, Math.max(1, cols.length));
     const m = new THREE.Matrix4();
@@ -161,7 +175,9 @@ export class ProxyRenderer {
  * to its crown over the sea): the rock, the legs, the robed body, the head, one arm raised with a
  * torch, the other at its side; in the material library's stone. Two draws.
  */
-function statueStandIn(hint, sea) {
+/** The stand-in's rock: its top this high over the sea (m, a 24 m statue's). */
+export const STATUE_ROCK = 3.4;
+export function statueStandIn(hint, sea) {
   const H = hint.height ?? 24;
   const k = H / 24;
   const [ax, az] = hint.at ?? [0, 0];

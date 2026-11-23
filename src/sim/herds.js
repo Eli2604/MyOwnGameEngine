@@ -204,6 +204,10 @@ function herdFlee(sim, a, S, H, dt, t) {
   const [sx, sz2] = apart(a, S, H);
   ax += sx;
   az += sz2;
+  // (not into the place's edge, where they piled up: turned along it, back into the open)
+  const [ex, ez] = edgeAway(sim.world, a.p, 12);
+  ax += ex * 1.6;
+  az += ez * 1.6;
   const L = Math.hypot(ax, az) || 1;
   ax /= L;
   az /= L;
@@ -227,6 +231,13 @@ function herdFlee(sim, a, S, H, dt, t) {
     F.turn = (F.turn ?? 0) + ((a.seed ?? 0.5) > 0.5 ? 1 : -1) * 0.9;
     F.stuck = 0;
   }
+}
+
+/** Away from the place's edges within m metres: [x, z] (0 at m, 1 at the edge). */
+export function edgeAway(w, p, m = 12) {
+  const [sx, , sz] = w.size ?? [1e9, 0, 1e9];
+  const k = (d) => Math.max(0, 1 - d / m);
+  return [k(p[0]) - k(sx - p[0]), k(p[2]) - k(sz - p[2])];
 }
 
 /** Away from the others closer than a body's length: [x, z]. */
@@ -314,14 +325,20 @@ function nextAct(sim, a, S, H, now) {
   // a step mostly the herd's way (its drift), the separation from the others in it
   const gx = H.goal[0] - a.p[0], gz = H.goal[2] - a.p[2], gL = Math.hypot(gx, gz);
   const [sx, szz] = apart(a, S, H);
+  // (driven off its ground (a fright, a flight): it makes its way back, walking, before it grazes on)
+  const home = H.members[0]?.home ?? a.p;
+  const away = hd(H.centre, home) > (a.range ?? 12) * 0.9;
+  const bias = away ? 2.5 : 0.9;
+  const [ex, ez] = edgeAway(sim.world, a.p, 6);
   const stepTo = (k) => {
     const ang = Math.random() * TAU;
-    let x = Math.cos(ang) + (gL > 2 ? (gx / gL) * 0.9 : 0) + sx, z = Math.sin(ang) + (gL > 2 ? (gz / gL) * 0.9 : 0) + szz;
+    let x = Math.cos(ang) + (gL > 2 ? (gx / gL) * bias : 0) + sx + ex, z = Math.sin(ang) + (gL > 2 ? (gz / gL) * bias : 0) + szz + ez;
     const L = Math.hypot(x, z) || 1;
     const p = inside(sim.world, a.p[0] + (x / L) * k, a.p[2] + (z / L) * k, 2);
     return [p[0], a.p[1], p[1]];
   };
   const sp = a.species;
+  if (away && R < 0.75) return { kind: 'walk', goal: stepTo(3 + Math.random() * 3), speed: G.walk, then: 'stand', stay: 1, until: now + 20 };
   if (sp === 'boar') {
     if (R < 0.55) return { kind: 'root', goal: stepTo(0.6 + Math.random() * 1.6), speed: G.walk * 0.35, moving: 'root', then: 'root', stay: 6 + Math.random() * 10, until: now + 25 };
     if (R < 0.72) return { kind: 'walk', goal: stepTo(3 + Math.random() * 5), speed: G.walk, then: 'stand', stay: 2, until: now + 20 };

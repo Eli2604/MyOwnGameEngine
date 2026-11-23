@@ -145,6 +145,10 @@ export const seaColossus = {
     add({ shape: 'box', min: S(3.75, 11.0, -2.3), max: S(4.25, 11.4, -0.1) }); // (the cross-guard)
     add({ shape: 'box', min: S(3.85, 0.4, -1.6), max: S(4.15, 11.0, -0.8) }); // (the blade)
     add({ shape: 'box', min: S(3.85, 0, -1.4), max: S(4.15, 0.4, -1.0) }); // (its point)
+    // (its figure drawn as a smooth mesh of these same shapes (render/colossusFigure.js, the
+    // 'colossusFigure' prop): its voxels, half a metre each, simulated under it but not drawn: as
+    // cubes it was a blocky voxel statue)
+    for (const q of fig) q.hidden = true;
     // it stands on the ledge: its lowest layer held (the rest by it)
     const base = L + h * 1.5;
     for (const q of fig) {
@@ -162,13 +166,15 @@ export const seaColossus = {
       color,
       fill,
       variation: 0.2,
+      hidden: true, // (the figure's: drawn as its mesh)
     });
     prims.push(stain(0, 1.6, [0.34, 0.4, 0.27], 0.75));
     prims.push(stain(1.6, 5, [0.43, 0.47, 0.38], 0.3));
     // the torch's fire: in its bowl, a beacon over the sea
     const fire = S(0.5, 27.3, 3.0);
     const heaters = p.lit ? [{ pos: fire, power: 25000, radius: 0.6 * k, height: 1.4 * k, light: true, label: 'beacon', kind: 'brazier', smokeYield: 0.3 }] : [];
-    return { prims, heaters };
+    const shapes = fig.map(({ shape, a, b, c, r, min, max }) => ({ shape, a, b, c, r, min, max }));
+    return { prims, heaters, props: [{ type: 'colossusFigure', params: { shapes, color: SANDSTONE.color }, p: [0, 0, 0] }] };
   },
 };
 

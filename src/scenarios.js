@@ -61,7 +61,8 @@ export const SCENARIO_ALIASES = {
   // camera spots of the Fantasy world's places (their frames; not walking): the castle's cherry avenue
   // up the spur, the drawbridge under the blossom, the courtyard (the pond, the ancient oak, the
   // fountain wall); the harbour tavern, The Anchor, from the landing stage and inside
-  castleAvenue: { scenario: 'fantasy', zone: 'castle', view: { camera: [17.6, 10.4, 0.2], target: [15.8, 11.0, 16], walk: false } },
+  // (castleAvenue: on the road's middle below the first pair of cherries, outside their crowns, looking up the avenue to the gate)
+  castleAvenue: { scenario: 'fantasy', zone: 'castle', view: { camera: [16, 10.3, 0.4], target: [16, 12.0, 14], walk: false } },
   castleBridge: { scenario: 'fantasy', zone: 'castle', view: { camera: [16, 11.6, 9.4], target: [16, 11.4, 18], walk: false } },
   castleCourt: { scenario: 'fantasy', zone: 'castle', view: { camera: [19.5, 13.4, 25], target: [14.5, 11.2, 33.5], walk: false } },
   castleFountain: { scenario: 'fantasy', zone: 'castle', view: { camera: [17.2, 11.9, 29.2], target: [15.4, 11.3, 34.2], walk: false } },
@@ -940,7 +941,8 @@ export const SCENARIOS = {
     description: 'A small stand of pines and oaks on a misty morning (the creatures of the Fantasy world’s forests, close up and quick to build). Between two pines a giant spider’s web (4 m high, its prey wrapped in it): the spider (legs spanning 3.4 m) waits at its hub, head down. Walk into the web and you stick; it feels the web shake and rushes to you. Come near it on the ground and it climbs a trunk over your way and drops onto you on its thread; it bites (its venom slows you), wraps you in silk and drags you to its web. A torch (2) or fire drives it off; shoot it (7) and it falls, its legs curling up. A troop of macaques moves through the crowns (climbing, leaping from tree to tree, grooming, eating, calling), comes down to the ground now and then and flees up the trees from you, a shot or the spider; a young one comes to look at you if you stand still. Songbirds flit from crown to crown and sing. src/sim/giantSpider.js, src/sim/monkeys.js, src/render/giantSpider.js, src/render/monkeys.js.',
     world: { size: [30, 14, 26], h: 0.25, ground: 'grass' },
     weather: w({ ambient: 12, humidity: 0.88, windSpeed: 1, windDir: 60, fog: 0.25, time: 8.5, season: 'autumn', day: 270 }),
-    view: { camera: [10.5, 2.6, 5.5], target: [14.7, 2.4, 12.6] },
+    // (in front of its web, low under the pines' crowns, 4.5 m off: the spider at its hub and the web round it fill the frame)
+    view: { camera: [13.4, 1.75, 8.3], target: [14.3, 2.35, 12.7] },
     walkStart: { p: [12, null, 4], yaw: 0 },
     objects: [
       // the grass first: placed 'auto' after the pines it found their crowns, and its layer hung 4 m

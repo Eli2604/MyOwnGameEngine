@@ -132,6 +132,37 @@ ${WATER_GLSL}`,
     );
 }
 
+/** How far (m) a still water's depth and bed colour are smoothed across its columns (InlandWaterRenderer). */
+export const WATER_SMOOTH = 0.9;
+// (the columns round a corner (cx, cz) of the grid: it is the far corner of (cx-1, cz-1))
+const CORNER_COLS = [[-1, -1], [0, -1], [-1, 0], [0, 0]];
+
+/**
+ * Water columns (Map c → { cx, cz, y, depth, floor }) with their depth and bed colour each the mean
+ * over the columns within r of it that lie at its level (a box r columns each way): a new Map.
+ */
+export function smoothWaterColumns(cols, nx, r) {
+  const out = new Map();
+  for (const [c, C] of cols) {
+    let d = 0, f0 = 0, f1 = 0, f2 = 0, k = 0;
+    for (let oz = -r; oz <= r; oz++)
+      for (let ox = -r; ox <= r; ox++) {
+        if (C.cx + ox < 0 || C.cx + ox >= nx) continue;
+        const D = cols.get(c + ox + nx * oz);
+        if (!D || D.y !== C.y) continue;
+        // (nearer weighs more)
+        const wgt = 1 / (1 + ox * ox + oz * oz);
+        d += D.depth * wgt;
+        f0 += D.floor[0] * wgt;
+        f1 += D.floor[1] * wgt;
+        f2 += D.floor[2] * wgt;
+        k += wgt;
+      }
+    out.set(c, { ...C, depth: d / k, floor: [f0 / k, f1 / k, f2 / k] });
+  }
+  return out;
+}
+
 /**
  * The surface of fresh water held in the voxels (ponds, lakes, the canal): a quad over every
  * column whose top is water, coloured by the water over its bed (render/waterOptics.js), with
@@ -251,7 +282,11 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.96), iwSp);`,
     const levels = {};
     const ice = w.ice;
     let n = 0;
-    for (let cz = 0; cz < nz && n < 60000; cz++)
+    // the water's columns first: each one's depth to its bed and its bed's colour (then smoothed:
+    // a pond's shallow shelf and its deep middle met along the voxels' steps, a pale part and a dark
+    // one with a stair-stepped edge between them; now its depth and colour run smoothly across)
+    const cols = new Map();
+    for (let cz = 0; cz < nz && cols.size < 60000; cz++)
       for (let cx = 0; cx < nx; cx++) {
         const c = cx + nx * cz;
         const y = colTop[c];
@@ -264,14 +299,38 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.96), iwSp);`,
         // down to the bed
         let yb = y;
         while (yb > 0 && mat[cx + nx * (yb - 1 + ny * cz)] === water) yb--;
-        const depth = (y + 1 - yb) * h;
         const bed = yb > 0 ? MATERIALS[mat[cx + nx * (yb - 1 + ny * cz)]] : null;
-        const floor = (bed?.color ?? [0.4, 0.35, 0.28]).map((v) => v * 0.9);
-        const rgb = waterColour(depth, floor, s);
+        cols.set(c, { cx, cz, y, depth: (y + 1 - yb) * h, floor: (bed?.color ?? [0.4, 0.35, 0.28]).map((v) => v * 0.9) });
+      }
+    const sm = smoothWaterColumns(cols, nx, Math.max(1, Math.round(WATER_SMOOTH / h)));
+    // (each corner: the mean of the columns round it at its level)
+    const corner = (cx, cz, y) => {
+      let d = 0, f0 = 0, f1 = 0, f2 = 0, k = 0;
+      for (const [ox, oz] of CORNER_COLS) {
+        const C = sm.get(cx + ox + nx * (cz + oz));
+        if (!C || C.y !== y || cx + ox < 0 || cx + ox >= nx) continue;
+        d += C.depth;
+        f0 += C.floor[0];
+        f1 += C.floor[1];
+        f2 += C.floor[2];
+        k++;
+      }
+      return { depth: d / k, floor: [f0 / k, f1 / k, f2 / k] };
+    };
+    for (const C of sm.values()) {
+      if (n >= 60000) break;
+      const { cx, cz, y } = C;
+      {
+        const x0 = cx * h;
+        const z0 = cz * h;
         const top = (y + 1) * h + 0.004;
         pos.push(x0, top, z0, x0 + h, top, z0, x0 + h, top, z0 + h, x0, top, z0 + h);
-        for (let k = 0; k < 4; k++) col.push(rgb[0], rgb[1], rgb[2]);
-        dep.push(depth, depth, depth, depth);
+        for (const [ox, oz] of [[0, 0], [1, 0], [1, 1], [0, 1]]) {
+          const V = corner(cx + ox, cz + oz, y);
+          const rgb = waterColour(V.depth, V.floor, s);
+          col.push(rgb[0], rgb[1], rgb[2]);
+          dep.push(V.depth);
+        }
         // the levels the water lies at, and where (render/waterMirror.js mirrors the scene at one)
         const L = (levels[y] ??= { y: top, n: 0, box: [x0, z0, x0 + h, z0 + h] });
         L.n++;
@@ -282,6 +341,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.96), iwSp);`,
         idx.push(n * 4, n * 4 + 2, n * 4 + 1, n * 4, n * 4 + 3, n * 4 + 2);
         n++;
       }
+    }
     this.clear();
     this.levels = Object.values(levels);
     if (!n) return;

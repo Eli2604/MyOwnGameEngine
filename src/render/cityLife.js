@@ -53,6 +53,7 @@ export class CityLifeRenderer {
       this.bodies[fam].meshes[0].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
     }
     this.bodyMeshes = Object.values(this.bodies).flatMap((b) => b.meshes);
+    this.famMats = { paint, glass, detail };
     this.beacons = new THREE.InstancedMesh(new THREE.BoxGeometry(0.9, 0.15, 0.3), new THREE.MeshBasicMaterial(), 64);
     // the police cars' band (along each side)
     this.bands = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0x1d4fb8, roughness: 0.5 }), 128);
@@ -242,6 +243,7 @@ export class CityLifeRenderer {
       m = buildCarMesh(P.params ?? {});
       m.group.rotation.order = 'YZX';
       m.body.rotation.order = 'ZXY';
+      familyBody(m, c, this.famMats);
       if (c?.kind === 'police' || c?.kind === 'van') policeLivery(m, c.kind);
       this.group.add(m.group);
       this.meshes.set(P, m);
@@ -308,6 +310,37 @@ function slatTexture() {
   tx.wrapT = THREE.RepeatWrapping;
   tx.repeat.set(1, 6);
   return tx;
+}
+
+/**
+ * The car under the world's dynamics drawn with the same shaped body as the traffic round it
+ * (render/carBodies.js: its family's paint, glass and detail, at its kind's size) instead of the
+ * car model's boxes (rig/vehicleMeshes.js): a moving car looked boxier than the parked ones. Its
+ * body sways on its springs as before; the family's wheels go with it (the model's are hidden).
+ */
+export function familyBody(m, c, mats) {
+  const kind = c?.kind ?? 'car';
+  const fam = FAMILY_OF[kind] ?? 'sedan';
+  const G = carFamily(fam);
+  const [L, W, H] = KIND[kind] ?? KIND.car;
+  const [L0, W0, H0] = FAMILY_SIZE[fam];
+  for (const o of m.body.children) o.visible = false;
+  for (const wl of m.wheels ?? []) wl.steer.visible = false;
+  const paint = mats.paint.clone();
+  paint.vertexColors = true;
+  paint.color.set(c?.burning ? '#1a1612' : c?.color ?? m.params?.bodyColor ?? '#808080');
+  const fb = new THREE.Group();
+  fb.name = 'city:car body';
+  for (const [g, mat] of [[G.paint, paint], [G.glass, mats.glass], [G.detail, mats.detail]]) {
+    const mesh = new THREE.Mesh(g, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    fb.add(mesh);
+  }
+  fb.scale.set(L / L0, H / H0, W / W0);
+  m.body.add(fb);
+  m.familyBody = fb;
+  return fb;
 }
 
 /** A police car's livery on the car's own mesh (rig/vehicleMeshes.js): a blue band along each side, a light bar on the roof. */

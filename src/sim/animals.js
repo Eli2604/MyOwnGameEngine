@@ -44,6 +44,13 @@ import { stepMounts } from './mounts.js';
 const TAU = Math.PI * 2;
 const LOUD_DB = 110; // (a shot, a blast, a roar: they all scatter)
 const LOUD_KINDS = new Set(['gunshot', 'explosion', 'grenade', 'rocket', 'flashbang', 'eruption', 'crash', 'roar', 'canister', 'catapult']);
+/**
+ * The animals' own calls (a hind's alarm bark, a flock flushing, a snort, a stag's bellow, an
+ * elephant's trumpet, a hoof's thump): heard far (72 dB carries 150 m), but no shot: the herd that
+ * gave it is already alarmed (sim/herds.js alarm); the others only look up. Counted as loud they
+ * set every herd in the pasture off at each bark, again and again, into the corners.
+ */
+export const ANIMAL_CALLS = new Set(['bark', 'birds', 'snort', 'bellow', 'trumpet', 'thump', 'bleat', 'moo', 'neigh', 'whinny', 'call', 'song', 'squeal', 'grunt', 'hiss', 'caw']);
 
 export const gaitsOf = (species) => (SPECIES[species] ?? SPECIES.cat).gaits;
 /**
@@ -205,6 +212,7 @@ function loudNoise(sim, a) {
   let best = null;
   for (const n of w.noises ?? []) {
     if ((w.time ?? 0) - n.time > 0.5 || n.source === a) continue;
+    if (ANIMAL_CALLS.has(n.kind)) continue;
     if (!((n.dB ?? 0) >= LOUD_DB || LOUD_KINDS.has(n.kind) || (n.loud ?? 0) >= 120)) continue;
     const dist = Math.hypot(n.p[0] - a.p[0], n.p[2] - a.p[2]);
     if (dist < Math.min(Math.max(n.loud ?? 0, 40), 300) && (!best || dist < best.d)) best = { p: n.p, d: dist };

@@ -91,7 +91,9 @@ float dc = distance(wxz, uCam.xz);
 float keepOut = clamp((uRingOut - dc) / (uRingOut * 0.3), 0.0, 1.0);
 float keepIn = uRingIn > 0.0 ? clamp((dc - uRingIn + 1.5) / 3.0, 0.0, 1.0) : 1.0;
 float alive = step(0.0, G.r) * step(0.01, G.g) * step(seed, keepOut * keepIn);
-float L = G.g * (0.5 + 0.5 * fract(seed * 7.131));
+// (and shorter towards the ring's outer edge, down to nothing at it: the fur's edge was a bright
+// stepped line across the field where the blades stopped at full height)
+float L = G.g * (0.5 + 0.5 * fract(seed * 7.131)) * smoothstep(0.0, 1.0, keepOut);
 // its own lean, the wind (gusts rolling across the field), the trail it was trodden in, the people pushing
 vec2 ld = vec2(cos(la), sin(la)) * (0.15 + 0.45 * fract(seed * 3.71));
 float gust = 0.65 + 0.35 * sin(dot(wxz, uWindDir) * 0.45 - uTime * 1.9) + 0.18 * sin(wxz.x * 2.1 + uTime * 3.3) * sin(wxz.y * 1.7 - uTime * 2.7);
