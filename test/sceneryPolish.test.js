@@ -133,3 +133,22 @@ test('the pasture: the herds keep to their ground for minutes (no stampede at ev
   for (const [k, v] of Object.entries(far)) assert.ok(v < 1.6, `${k} near its ground (${v.toFixed(2)} of its range)`);
   assert.ok(edge <= 2, `none piled at the edge (${edge})`);
 });
+
+test("the city's road edges: a straight band each side of the carriageway's edge (asphalt in, pavement out, a kerb on it) over the ground's sawtooth", async () => {
+  const { CityMarks, EDGE_BAND } = await import('../src/render/cityMarks.js');
+  const parent = new THREE.Group();
+  const M = new CityMarks(parent);
+  const S = { y: 1, nodes: [{ x: 10, z: 50, deg: 1 }, { x: 70, z: 50, deg: 1 }], edges: [{ a: 0, b: 1, i: 0, len: 60, ux: 1, uz: 0, halfW: 4, pave: 3, kind: 'street', perDir: 1, laneW: 4 }] };
+  const world = { nx: 100, nz: 100, h: 1, colTop: new Int16Array(100 * 100).fill(0), city: { S } };
+  M.update(world);
+  assert.equal(M.bands.length, 3);
+  const road = M.bands.find((m) => /road/.test(m.name));
+  road.geometry.computeBoundingBox();
+  const zs = [];
+  const P = road.geometry.attributes.position;
+  for (let i = 0; i < P.count; i++) zs.push(+P.getZ(i).toFixed(3));
+  const set = [...new Set(zs)].sort((a, b) => a - b);
+  assert.deepEqual(set, [50 - 4, 50 - 4 + EDGE_BAND, 50 + 4 - EDGE_BAND, 50 + 4].map((v) => +v.toFixed(3)), 'straight, along the true edge');
+  M.dispose();
+  assert.equal(parent.children.length, 0);
+});
