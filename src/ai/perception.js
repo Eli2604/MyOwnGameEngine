@@ -468,6 +468,13 @@ export function emitSound(w, { pos, loudness_dB, kind = 'sound', source = null, 
   return n;
 }
 /**
+ * A call of the wild (a deer's bark, a snort, a monkey troop's alarm, a rabbit's thump): made by an
+ * animal of its own accord (the source has a species and no side of the fight: a war elephant or a
+ * knight's horse has one; a deer's `side` is the way it veers, a number). Not a man's noise: nothing
+ * for guards or a squad to go and look into (the birds a man puts up are his: sim/animals.js).
+ */
+export const wildCall = (n) => !!n?.source?.species && typeof n.source.side !== 'string';
+/**
  * What walls between a and b take off a sound (dB): each solid run along the line a wall (one it
  * would go over, a low wall or a crate, does not count: solid there but not 1.5 m higher).
  * solid(x, y, z) → bool (the world's, or a host's).

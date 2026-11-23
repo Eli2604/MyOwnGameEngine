@@ -594,7 +594,9 @@ function foxIdle(sim, a, S, dt) {
   const w = sim.world;
   const now = w.time ?? 0;
   if (!a.act || now >= a.act.until) {
-    const R = Math.random();
+    // (out on a round first, and again after each stop: a listen, a sit, a sleep, a missed pounce;
+    // not one still spell after another, a fox lying where it was put for a minute)
+    const R = !a.act || a.act.kind !== 'patrol' ? 0 : Math.random();
     const home = a.home ?? a.p;
     const range = a.range ?? 12;
     const ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * range;

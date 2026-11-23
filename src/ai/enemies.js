@@ -4,7 +4,7 @@ import { safeToWade } from '../sim/wading.js';
 // (the noises a man makes moving: his own side's are nothing to look into)
 const PEOPLE_NOISE = new Set(['footstep', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark']);
 import { raiseAlarm } from '../sim/alarms.js';
-import { sightLine, perceive, senses, hears, eyeOf, beamsIn } from './perception.js';
+import { sightLine, perceive, senses, hears, eyeOf, beamsIn, wildCall } from './perception.js';
 import { MATERIALS } from '../sim/materials.js';
 import { toggleDoor } from '../sim/doors.js';
 import { hitZone, wound, shoot } from '../sim/wounds.js';
@@ -387,7 +387,7 @@ export class EnemyAI {
     const w = this.world;
     const pl = this.player;
     // new noises since last time
-    const noises = w.noises.filter((e) => e.time >= this.heardUpTo);
+    const noises = w.noises.filter((e) => e.time >= this.heardUpTo && !wildCall(e)); // (not the wild's calls: ai/perception.js)
     this.heardUpTo = w.time;
     if (w.noises.length > 200) w.noises.splice(0, w.noises.length - 100);
     this.enlist();
