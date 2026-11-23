@@ -464,3 +464,26 @@ test('real GPU: a whole simulation runs with the air on the GPU', { skip: !real 
 });
 
 test.after(() => real?.device?.destroy?.());
+
+test('the GPU solver: the faces and occupancy are compared only when sim/world.js says they changed (passVersion)', async () => {
+  const ctx = createEmulatedGpuContext();
+  const { sim, w, W, D, dt } = burningHallway();
+  const g = new GpuAirSolver(ctx);
+  w.passVersion ??= 1;
+  g.step(w, W, D, dt, sim);
+  await g.flush();
+  const geom = () => new Float32Array(g.buffers.geom.data);
+  const passX = g.mirrors.find((e) => e.m.name === 'passX');
+  const a = Math.floor(w.NA / 3);
+  // the faces changed as the world changes them (updatePass, applyDerivedPatch: a new version): sent
+  w.passX[a] = w.passX[a] > 0.5 ? 0 : 1;
+  w.passVersion++;
+  g.step(w, W, D, dt, sim);
+  await g.flush();
+  assert.equal(geom()[passX.m.offset + a], w.passX[a], 'the new face on the GPU');
+  // the same version: not compared again (nothing else writes them)
+  const n0 = g.stats.uploadKB;
+  g.step(w, W, D, dt, sim);
+  await g.flush();
+  assert.ok(g.stats.uploadKB <= n0 + 1e-9 || g.stats.uploadKB < 64, `${g.stats.uploadKB} KB`);
+});
