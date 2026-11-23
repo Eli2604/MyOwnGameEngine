@@ -41,6 +41,7 @@ import { Subtitles } from './ui/subtitles.js';
 import { ProfilerView } from './ui/profiler.js';
 import { lap, frame as profFrame } from './sim/profile.js';
 import { bakePBR } from './render/pbr.js';
+import { sceneStatus } from './render/sceneReady.js';
 import { InputLayer } from './ui/input.js';
 import { GameMenu } from './ui/gameMenu.js';
 import { StoryRunner } from './story/runner.js';
@@ -1236,6 +1237,7 @@ function frame(now) {
   input.poll(dt); // (the gamepad: ui/input.js)
   // (the game held: its menu open while you walk, or a scene loading)
   const held = (gameMenu.isOpen && walk.active) || loading.busy;
+  view.loadingHold = loading.busy;
   // a story being played (story/runner.js): the world's events through its graph, its choices' actions
   if (editor.mode === 'play') story.frame(dt);
   // a riot waiting for its city (a story's action, ?riot=60): it breaks out once the city is there
@@ -1459,6 +1461,7 @@ const gameMenu = new GameMenu({
       .run(t('load.scene', { name: SCENARIOS[k].name }), [
         [t('load.world'), () => editor.open(cloneScene(SCENARIOS[k]), k), 4],
         [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex), 1],
+        [t('load.settle'), () => settleScene(), 2],
       ])
       .catch((e) => toast(String(e?.message ?? e)));
     state.scenario = k;
@@ -1595,6 +1598,7 @@ const saves = {
         subtitles.world = null;
       }, 2],
       [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex)],
+      [t('load.settle'), () => settleScene()],
     ]);
     if (walk.active) {
       walk.padEngaged = !!input.pad();
@@ -1832,6 +1836,7 @@ function playIntro() {
       startWalk();
       walk.say('Wreck Point', 4);
     },
+    held: () => loading.busy,
     onEnd: () => (intro = null),
   }).start();
   return intro;
@@ -1843,9 +1848,14 @@ if (scene.intro && !['edit', 'rig', 'camp', 'terrain', 'story'].includes(qs.get(
   if (qs.get('beat')) intro?.jump(qs.get('beat'), Number(qs.get('beatAt')) || 0);
 }
 requestAnimationFrame(frame);
-bakePBR(view.renderer, presetOf(view.quality.level).tex)
-  .catch(() => {})
-  .finally(() => loading.hide());
+// (the loading screen held, the world with it, till the scene is all in: its programs compiled in
+// the background meanwhile, render/asyncCompile.js; at most SETTLE_MAX_S)
+loading
+  .run(t('load.title'), [
+    [t('load.bake'), () => bakePBR(view.renderer, presetOf(view.quality.level).tex).catch(() => {}), 1],
+    [t('load.settle'), () => settleScene(), 3],
+  ])
+  .catch(() => loading.hide());
 
 /**
  * Whether the full figures are drawn yet (for a still or a check: until they are, the people are the
@@ -1864,9 +1874,38 @@ function figuresStatus() {
   // (a crew or the people not yet loading because they have not been asked yet are not ready either)
   const people = { loading: !!E.opLoading && !E.op, ready: E.opNeeded ? !!E.op : !E.opLoading, lo: !!E.op?.lo, ms: E.opTimes };
   // (and no program still compiling in the background: its meshes drawn plain till then, render/asyncCompile.js)
-  const compiling = view.asyncCompile?.stats.pending ?? 0;
-  return { ready: people.ready && crews.every((c) => c.ready) && !compiling, people, crews, compiling };
+  // (and the world's surface meshed, every program in: render/sceneReady.js)
+  const all = sceneStatus({ figures: { ready: people.ready && crews.every((c) => c.ready) }, asyncCompile: view.asyncCompile, surface: view.surface });
+  return { ready: all.ready, people, crews, compiling: all.compiling, surface: all.surface };
+}
+
+/** The scene all in (figuresStatus: the figures, the world's surface, every program compiled): for captures and the loading screen. */
+const sceneReady = () => figuresStatus();
+/**
+ * The loading screen held till the scene is in: the world's surface meshed and every shader program
+ * drawn so far compiled (render/asyncCompile.js: in the background, the frames going on behind the
+ * screen), and the full figures, for at most SETTLE_FIGS_S of it (their sculpt takes its own time:
+ * the stand-ins are drawn till then, render/crowdFigures.js); at most SETTLE_MAX_S in all (?settle=s).
+ * Without the background compile (no KHR_parallel_shader_compile) the frames would stand still
+ * compiling: not held then. loading.settled: how it ended (for a capture).
+ */
+const SETTLE_MAX_S = Number(qs.get('settle') ?? 90);
+const SETTLE_FIGS_S = 20;
+async function settleScene() {
+  if (!view.asyncCompile?.stats.on) return null;
+  const t0 = performance.now();
+  for (;;) {
+    const s = sceneReady();
+    const el = (performance.now() - t0) / 1000;
+    const enough = s.surface && view.asyncCompile.idle(1500) && el > SETTLE_FIGS_S;
+    if (s.ready || enough || el > SETTLE_MAX_S) {
+      loading.settled = { ready: s.ready, surface: s.surface, figures: s.people?.ready, compiling: s.compiling, ms: Math.round(el * 1000) };
+      return s;
+    }
+    loading.progress(loading.at ?? 0.5, s.compiling ? t('load.shaders', { n: s.compiling }) : t('load.settle'));
+    await new Promise((r) => setTimeout(r, 250));
+  }
 }
 
 // handy for debugging from the console
-window.fire = { figures: figuresStatus, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };
+window.fire = { figures: figuresStatus, sceneReady, get sim() { return sim; }, view, state, load, SCENARIOS, editor, walk, places: { update: updatePlaces, go: goToPlace, prebuild }, get intro() { return intro; }, playIntro, followShips: (on = !shipCam.on) => (shipCam.on = !!on) };

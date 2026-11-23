@@ -275,7 +275,8 @@ export class View {
     this.tea = new TeaRenderer(this.root); // cups of tea and their steam (sim/tea.js)
     this.smithy = new SmithyRenderer(this.root, this.flames); // a smith at his forge, the blade, the bellows, the shop (sim/smithy.js)
     this.enemies = new EnemyRenderer(this.root, this.flames);
-    // (the figures' shaders compiled ahead, for the screen and for the composer's pass: render/enemies.js warmUp)
+    // (the figures' shaders compiled ahead, for the composer's pass (the scene is drawn into its target at
+    // every quality, render/quality.js: never straight to the screen, which was another program each): render/enemies.js warmUp)
     // (three's compileAsync polls each material's program and throws, in a timer, once one of them
     // has no program any more — a material disposed meanwhile: its promise then never settles and
     // the figures stayed the stand-ins for good. Here a material without its program is done, and
@@ -307,23 +308,21 @@ export class View {
     };
     this.enemies.precompile = (obj) => {
       const R = this.renderer, was = R.getRenderTarget();
-      const jobs = [compileAhead(obj)];
-      const rt = this.composer?.readBuffer;
-      if (rt) {
-        R.setRenderTarget(rt);
-        jobs.push(compileAhead(obj));
-        R.setRenderTarget(was);
-      }
-      return Promise.all(jobs);
+      this.ensureComposer();
+      R.setRenderTarget(this.composer.readBuffer);
+      const job = compileAhead(obj);
+      R.setRenderTarget(was);
+      return job;
     };
     // (with KHR_parallel_shader_compile the compile runs off the page's thread: wait for it, the
     // stand-ins drawn meanwhile; without it compileAsync may never settle, so not for long)
     this.enemies.precompileWait = this.renderer.extensions.has('KHR_parallel_shader_compile') ? 90000 : 4000;
     // what is drawn with a new material waits (a frame or more) while its program compiles in the
-    // background, instead of the page standing still for it (render/asyncCompile.js). Off unless
-    // ?asyncCompile=1: with it on, the voxel surface and the library's meshes came out black on the
-    // loaded machine (their programs' uniforms never set: docs/TODO.md)
-    this.asyncCompile = /[?&]asyncCompile=1/.test(globalThis.location?.search ?? '') ? installAsyncCompile(this.renderer) : null;
+    // background, instead of the page standing still for it (render/asyncCompile.js): a plain
+    // stand-in of its colour meanwhile, the loading screen held till they are in (main.js
+    // settleScene). On wherever the driver compiles in parallel (KHR_parallel_shader_compile);
+    // ?asyncCompile=0 to compile as three does, each program when first drawn, the page waiting
+    this.asyncCompile = /[?&]asyncCompile=0/.test(globalThis.location?.search ?? '') ? null : installAsyncCompile(this.renderer, { gate: (scene) => scene === this.scene });
     // (the crews' and the yards' seamen alike: render/frigateCrew.js warmUp)
     crewHooks.precompile = (obj) => Promise.race([this.enemies.precompile(obj), new Promise((r) => setTimeout(r, this.enemies.precompileWait))]);
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes
@@ -470,6 +469,8 @@ export class View {
     this.post.configure({ ...this.preset, ao: this.preset.ao && this.aoOn });
     const c = this.renderer.domElement;
     this.post.setSize(c.clientWidth || c.width, c.clientHeight || c.height, this.renderer.getPixelRatio());
+    // (the passes' programs compiling in the background from now: render/post.js precompile)
+    if (this.asyncCompile?.stats.on) this.post.precompile();
   }
 
   /** The flames' and the spray's depth test: a depth texture to test against, or the hardware's. */
@@ -1152,6 +1153,12 @@ export class View {
   governQuality() {
     if (!this.adaptive) return;
     const q = this.quality;
+    // (nor while a scene loads behind the loading screen: its programs compiling, the frames not its own)
+    if (this.loadingHold) {
+      q.t0 = 0;
+      q.frames = q.slowFor = q.fastFor = 0;
+      return;
+    }
     const now = performance.now();
     if (!q.t0) q.t0 = now;
     // (a frame that compiled shaders is not the scene being slow: on a D3D11 GPU the large ones take

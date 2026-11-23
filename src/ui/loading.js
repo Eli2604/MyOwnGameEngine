@@ -41,6 +41,7 @@ export class LoadingScreen {
     this.progress(0, '');
   }
   progress(k, text) {
+    this.at = k;
     const pct = Math.round(Math.max(0, Math.min(1, k)) * 100);
     this.el.querySelector('.ld-bar i').style.width = pct + '%';
     this.el.setAttribute('aria-valuenow', String(pct));

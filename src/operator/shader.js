@@ -48,9 +48,11 @@ function operatorShader(sh, U) {
 uniform int uOpN;uniform float uClay;uniform float uHit;uniform vec4 uCloth;uniform vec4 uMud;uniform vec4 uSkin;uniform float uTattoo;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
 ${GARMENT_FRAG_DECL}
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+// (its eight corners a loop of a bound the compiler cannot see (uOpN*2: 8): one hash compiled in each of the
+// noise's ~60 inlined calls, not eight; on D3D the figures' program compiled ~15 % faster)
 float vn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
- return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),
-            mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float c[8];for(int k=0;k<uOpN*2;k++)c[k]=h31(i+vec3(float(k&1),float((k>>1)&1),float(k>>2)));
+ return mix(mix(mix(c[0],c[1],f.x),mix(c[2],c[3],f.x),f.y),mix(mix(c[4],c[5],f.x),mix(c[6],c[7],f.x),f.y),f.z);}
 float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<uOpN;i++){s+=a*vn(p);p=p*2.03+vec3(1.7,9.2,3.1);a*=.5;}return s/.9375;}
 vec3 lin(vec3 c){return pow(c,vec3(2.2));}
 vec3 camo(vec3 p){
