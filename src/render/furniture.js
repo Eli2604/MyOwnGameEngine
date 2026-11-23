@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { material } from './pbr.js';
 
 /**
  * The furniture's bodies (sim/furniture.js): every part of every piece one instance of a box or a
@@ -12,6 +13,16 @@ import * as THREE from 'three';
 const MAX = 4000;
 const LIGHTS = 6;
 const CHAR = [0.05, 0.04, 0.035];
+/**
+ * Wooden parts (a table's top and legs, a wooden chair): the library's wood (render/pbr.js
+ * timberPlanks: its grain and boards) instead of a flat colour; the part's colour over it as the
+ * texture's own colour scaled to it (WOOD_REF: the texture's colour, sRGB), so a dark table stays dark.
+ */
+export const WOOD_REF = [0.6, 0.45, 0.32];
+export function woodTint(c) {
+  return [0, 1, 2].map((i) => Math.min(2, (c[i] / WOOD_REF[i]) ** 2));
+}
+const isWood = (q) => q.material === 'wood';
 
 export class FurnitureRenderer {
   constructor(parent) {
@@ -31,6 +42,15 @@ export class FurnitureRenderer {
     this.round = mk(new THREE.CylinderGeometry(0.5, 0.5, 1, 16), new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05 }));
     this.glass = mk(new THREE.CylinderGeometry(0.5, 0.42, 1, 16, 1, true), new THREE.MeshStandardMaterial({ roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
     this.glass.castShadow = false;
+    // (the wooden parts, textured: render/pbr.js; made in the browser, a flat box in node)
+    let wood = null;
+    try {
+      wood = material('timberPlanks', { scale: 0.35, space: 'object', dirt: 0.35, moss: 0 });
+    } catch {
+      wood = new THREE.MeshStandardMaterial({ roughness: 0.75 });
+    }
+    this.woodBox = mk(new THREE.BoxGeometry(1, 1, 1), wood);
+    this.woodRound = mk(new THREE.CylinderGeometry(0.5, 0.5, 1, 16), wood);
     this.lights = [];
     for (let k = 0; k < LIGHTS; k++) {
       const L = new THREE.PointLight(0xffd8a0, 0, 6, 1.6);
@@ -52,19 +72,22 @@ export class FurnitureRenderer {
   build(world) {
     this.world = world;
     this.slots = [];
-    let nb = 0, nr = 0, ng = 0;
+    let nb = 0, nr = 0, ng = 0, nwb = 0, nwr = 0;
     for (const P of world.furniture ?? []) {
       P._slots = P.def.parts.map((q) => {
         const glass = q.material === 'glass' && q.round;
-        const mesh = glass ? this.glass : q.round ? this.round : this.box;
-        const i = glass ? ng++ : q.round ? nr++ : nb++;
-        return { mesh, i };
+        const wood = isWood(q);
+        const mesh = glass ? this.glass : wood ? (q.round ? this.woodRound : this.woodBox) : q.round ? this.round : this.box;
+        const i = glass ? ng++ : wood ? (q.round ? nwr++ : nwb++) : q.round ? nr++ : nb++;
+        return { mesh, i, wood };
       });
       P._drawn = -1;
     }
     this.box.count = Math.min(MAX, nb);
     this.round.count = Math.min(MAX, nr);
     this.glass.count = Math.min(MAX, ng);
+    this.woodBox.count = Math.min(MAX, nwb);
+    this.woodRound.count = Math.min(MAX, nwr);
     this.built = true;
   }
 
@@ -72,7 +95,7 @@ export class FurnitureRenderer {
     if (!world?.furniture?.length || !world.furnitureReady) {
       if (this.world !== world) {
         this.world = world;
-        this.box.count = this.round.count = this.glass.count = 0;
+        this.box.count = this.round.count = this.glass.count = this.woodBox.count = this.woodRound.count = 0;
         for (const L of this.lights) L.visible = false;
       }
       return;
@@ -108,7 +131,9 @@ export class FurnitureRenderer {
         // its colour: its own, charred towards black, glowing where it burns; a lit shade bright
         const c = q.color ?? [0.6, 0.6, 0.6];
         const ch = Math.min(1, S.char * 0.92);
-        let r = c[0] ** 2 * (1 - ch) + CHAR[0] * ch, g = c[1] ** 2 * (1 - ch) + CHAR[1] * ch, bl = c[2] ** 2 * (1 - ch) + CHAR[2] * ch;
+        // (wood: the texture carries its colour; the part's scales it)
+        const L = slot.wood ? woodTint(c) : [c[0] ** 2, c[1] ** 2, c[2] ** 2];
+        let r = L[0] * (1 - ch) + CHAR[0] * ch, g = L[1] * (1 - ch) + CHAR[1] * ch, bl = L[2] * (1 - ch) + CHAR[2] * ch;
         if (S.burning) {
           const f = 0.6 + 0.4 * Math.sin((world.time ?? 0) * 9 + k);
           r += 0.9 * f;

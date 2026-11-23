@@ -92,13 +92,13 @@ function linkRiders(w) {
   }
 }
 
-/** The men who are fair game to a group: you (if it is set against you), men of another side. */
+/** The men who are fair game to a group: you (if it is set against you), men of another side (not the neutral: the tavern's keeper and locals, civilians). */
 function foes(sim, G) {
   const w = sim.world;
   const out = [];
   const pl = playerNow(sim);
   if (G.hostile && pl && !pl.dead) out.push(pl);
-  for (const e of w.enemies ?? []) if (!e.dead && e.side && G.side && e.side !== G.side) out.push(e);
+  for (const e of w.enemies ?? []) if (!e.dead && e.side && G.side && e.side !== G.side && e.side !== 'neutral' && !e.civilian) out.push(e);
   return out;
 }
 
@@ -344,7 +344,8 @@ function placeRiders(sim, a, now) {
       const from = [m.p[0], m.p[1] + 1.5, m.p[2]];
       if (T.isPlayer) {
         if (Math.random() < 0.35) (sim.world.playerHits ??= []).push({ zone: 'torso', time: now, from, weapon: 'arrow' });
-      } else shoot(sim, from, [T.p[0] - from[0], T.p[1] + 1.2 - from[1], T.p[2] - from[2]], { shooter: m, weapon: 'arrow', range: 50 });
+      // (over the others in the howdah, not through them: the king beside him was shot dead in it)
+      } else shoot(sim, from, [T.p[0] - from[0], T.p[1] + 1.2 - from[1], T.p[2] - from[2]], { shooter: m, weapon: 'arrow', range: 50, ignore: (e) => e.mount === a || a.riders.includes(e) });
     }
   }
 }
