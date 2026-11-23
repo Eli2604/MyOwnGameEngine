@@ -74,9 +74,24 @@ export function toggleDemo(crew, F) {
   } else F.crewDemo = crew.order('demo', null, F.demoOpts ?? {});
 }
 
+/**
+ * Which panel shows: only the nearest ship's (two ships within 180 m of the camera drew their
+ * panels one over the other at the bottom left). dists: [panel, its ship's distance] pairs.
+ */
+export function nearestPanel(dists, range = 180) {
+  let best = null;
+  let bd = range;
+  for (const [p, d] of dists) if (d < bd) (bd = d), (best = p);
+  return best;
+}
+
+const PANELS = new Set();
+
 export class FrigateOrders {
   constructor(F) {
     this.F = F;
+    this.dist = 1e9;
+    PANELS.add(this);
     this.crew = F.crew;
     this.open = false;
     this.shown = false;
@@ -128,7 +143,9 @@ export class FrigateOrders {
   }
   /** Each frame: shown when the camera is within 180 m of her (dist: in her frame); the status twice a second. */
   update(dist) {
-    const show = dist < 180;
+    this.dist = dist;
+    // (the nearest ship's only: her distance against the others' of their last frame)
+    const show = nearestPanel([...PANELS].map((p) => [p, p.dist])) === this;
     if (show !== this.shown) {
       this.shown = show;
       this.el.style.display = show ? 'block' : 'none';
@@ -143,6 +160,7 @@ export class FrigateOrders {
     this.status.textContent = [`${S.men} men, ${S.busy} at work, ${S.aloft} aloft${S.hurt ? `, ${S.hurt} hurt` : ''}`, ...S.tasks.slice(0, 4), guns, log].filter(Boolean).join('\n');
   }
   dispose() {
+    PANELS.delete(this);
     window.removeEventListener('keydown', this.key, true);
     this.el.remove();
   }

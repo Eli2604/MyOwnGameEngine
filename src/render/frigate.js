@@ -3,7 +3,7 @@ import { lod } from './lod.js';
 import { NATIONS } from '../ship/nations.js';
 import { VillageDrawing, villageMaterial, PALETTE } from './villageDrawing.js';
 import { clean, box, beam, rod, lathe, hoop, ring, lump, merge, rng } from './villageKit.js';
-import { buildFrigateHull, gridGeo } from './frigateHull.js';
+import { buildFrigateHull, gridGeo, wetBandGeometry } from './frigateHull.js';
 import { frigateLayout, DECK_Y, halfBreadth } from '../ship/frigateLayout.js';
 import { pickObject } from './pickThings.js';
 import { driveFrigate } from './frigateSail.js';
@@ -382,6 +382,12 @@ export class FrigateDrawing {
     const free = !!pr.away || (F && F.mode !== 'berth');
     this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, free ? null : world, { parts: buildFrigateHull(this.L, seed) });
     this.group.add(this.hull.group);
+    // her side darkened where the sea washes it (render/frigateHull.js wetBandGeometry)
+    this.wetBand = new THREE.Mesh(wetBandGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    this.wetBand.name = 'frigate:wet band';
+    this.wetBand.material.name = 'frigate:wet band';
+    this.wetBand.renderOrder = 2;
+    this.group.add(this.wetBand);
     this.rig = new THREE.Group();
     this.rig.name = 'frigate:rig';
     this.group.add(this.rig);

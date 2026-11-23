@@ -1013,6 +1013,94 @@ class Particles {
   }
 }
 
+// a torpedo's track on the sea: its exhaust's bubbles coming up behind it, a lane of white water
+const TRACK_VS = /* glsl */ `
+attribute float aFade;
+varying vec2 vUv;
+varying float vF;
+void main() {
+  vUv = uv;
+  vF = aFade;
+  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+}`;
+const TRACK_FS = /* glsl */ `
+varying vec2 vUv;
+varying float vF;
+float th(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float tn(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(th(i), th(i + vec2(1, 0)), u.x), mix(th(i + vec2(0, 1)), th(i + vec2(1, 1)), u.x), u.y);
+}
+void main() {
+  vec2 c = vUv * 2.0 - 1.0;
+  float r = length(c);
+  if (r > 1.0) discard;
+  // lacy: the bubbles bursting, thick in the middle and thinning out at its edge
+  float lace = 0.45 + 0.55 * tn(vUv * 9.0 + vF * 3.0);
+  float a = smoothstep(1.0, 0.25, r) * lace * vF;
+  gl_FragColor = vec4(vec3(0.9, 0.95, 0.96), a);
+}`;
+
+/**
+ * The torpedoes' tracks on the sea (SubmarineFx.track): a patch of white water each, where a
+ * trail point's bubbles come up (only a torpedo shallow enough to show one), growing and fading
+ * over TRACK.life seconds; flat on the sea and riding its waves.
+ */
+export const TRACK = { max: 900, life: 26, rise: 1.5, deep: 12, size: 1.6, grow: 0.09 };
+
+class Track {
+  constructor() {
+    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    this.fade = new THREE.InstancedBufferAttribute(new Float32Array(TRACK.max), 1).setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('aFade', this.fade);
+    this.mat = new THREE.ShaderMaterial({ vertexShader: TRACK_VS, fragmentShader: TRACK_FS, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.mat.name = 'submarine:torpedo track';
+    this.mesh = new THREE.InstancedMesh(g, this.mat, TRACK.max);
+    this.mesh.name = 'submarine:torpedo track';
+    this.mesh.count = 0;
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 2;
+    // each: x, z, its turn, its age, its size
+    this.items = [];
+  }
+  /** A patch where a trail point's bubbles break the surface (depth: the torpedo's, m). */
+  add(p, depth) {
+    if (depth > TRACK.deep) return;
+    if (this.items.length >= TRACK.max) this.items.shift();
+    // (deeper: its bubbles come up later, spread wider, fainter)
+    const k = depth / TRACK.deep;
+    this.items.push({ x: p[0] + (Math.random() - 0.5) * 0.6, z: p[2] + (Math.random() - 0.5) * 0.6, a: Math.random() * Math.PI * 2, age: -TRACK.rise * k, size: TRACK.size * (1 + k) * (0.8 + 0.4 * Math.random()), s: 1 - 0.55 * k });
+  }
+  step(dt, level, waveAt) {
+    const L = this.items;
+    let j = 0;
+    for (const it of L) {
+      it.age += dt;
+      if (it.age < TRACK.life) L[j++] = it;
+    }
+    L.length = j;
+    const M = this.mesh;
+    let n = 0;
+    for (const it of L) {
+      if (it.age < 0) continue;
+      const y = level + (waveAt ? waveAt(it.x, it.z) : 0) + 0.06;
+      const s = it.size * (1 + it.age * TRACK.grow);
+      _q.setFromAxisAngle(_up, it.a);
+      M4.compose(_v.set(it.x, y, it.z), _q, _sc.set(s * 1.4, 1, s));
+      M.setMatrixAt(n, M4);
+      const t = it.age / TRACK.life;
+      this.fade.array[n] = it.s * Math.min(1, it.age / 1.2) * (1 - t) * (1 - t);
+      n++;
+    }
+    M.count = n;
+    M.instanceMatrix.needsUpdate = true;
+    this.fade.needsUpdate = true;
+  }
+}
+const _up = new THREE.Vector3(0, 1, 0);
+const _sc = new THREE.Vector3();
+
 export class SubmarineFx {
   constructor(parent) {
     this.parent = parent;
@@ -1032,6 +1120,8 @@ export class SubmarineFx {
     this.spray = new Particles(3000, 0xf4f8fa, 0);
     this.spray.points.name = 'submarine:spray';
     this.group.add(this.spray.points);
+    this.track = new Track();
+    this.group.add(this.track.mesh);
     // (the lights: only once a scene has a submarine; a light more in a scene recompiles every material)
     this.flash = null;
     this.domes = [];
@@ -1081,6 +1171,7 @@ export class SubmarineFx {
     this.spray.uniforms.uScale.value = sc * 0.5;
     this.bubbles.step(dt, level);
     this.spray.step(dt, level);
+    this.track.step(dt, level, w?.waveAt ?? null);
     for (const D of this.domes) {
       D.t += dt;
       const k = D.t / D.life;
@@ -1170,7 +1261,9 @@ export class SubmarineFx {
     for (const e of L) {
       if (e.t <= t0) continue;
       last = Math.max(last, e.t);
-      for (let k = 0; k < 3; k++) this.bubbles.emit([e.p[0] + (Math.random() - 0.5) * 0.4, e.p[1] + (Math.random() - 0.5) * 0.3, e.p[2] + (Math.random() - 0.5) * 0.4], [(Math.random() - 0.5) * 0.3, 0.2, (Math.random() - 0.5) * 0.3], 24, 0.04 + Math.random() * 0.06);
+      for (let k = 0; k < 5; k++) this.bubbles.emit([e.p[0] + (Math.random() - 0.5) * 0.5, e.p[1] + (Math.random() - 0.5) * 0.3, e.p[2] + (Math.random() - 0.5) * 0.5], [(Math.random() - 0.5) * 0.3, 0.3, (Math.random() - 0.5) * 0.3], 24, 0.06 + Math.random() * 0.09);
+      // (and its track on the sea: the bubbles breaking the surface behind it)
+      this.track.add(e.p, (w.sea?.level ?? 0) - e.p[1]);
     }
     this.trailSeen = last;
   }

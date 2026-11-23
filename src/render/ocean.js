@@ -4,6 +4,7 @@ import { WATER_GLSL, WATER_SURFACE_GLSL } from './waterOptics.js';
 import { WATER_UNIFORMS } from './waterSurface.js';
 import { funnelDepth } from '../sim/stirrers.js';
 import { waveSpectrum } from '../sim/buoyancy.js';
+import { halfBreadth, stemX, sternX } from '../ship/frigateLayout.js';
 
 /**
  * The open sea around a ship or an island.
@@ -38,6 +39,44 @@ import { waveSpectrum } from '../sim/buoyancy.js';
  * sun, its shadows, fog and tone mapping work as on everything else.
  */
 const MAX_WAVES = 8;
+export const SHIP_FOAM = 6; // ships whose waterline and wake the sea draws (setShipFoam)
+
+let FRIGATE_WL = null;
+/** The frigate's waterline (src/ship/frigateLayout.js): half her length on it, her half beam, its middle (her frame's x). */
+export function frigateWaterline() {
+  if (FRIGATE_WL) return FRIGATE_WL;
+  const xf = stemX(0), xs = sternX(0);
+  let hb = 0;
+  for (let k = 0; k <= 60; k++) hb = Math.max(hb, halfBreadth(xs + ((xf - xs) * k) / 60, 0));
+  return (FRIGATE_WL = { halfLength: (xf - xs) / 2, halfBeam: hb, mid: (xf + xs) / 2 });
+}
+
+/**
+ * The ships afloat for the sea's foam (Ocean.setShipFoam), the nearest to eye ([x, y, z]) first: each
+ * { x, z, c, s (her heading's way on the sea), halfLength, halfBeam, speed, mid }. Not a ship sunk
+ * (gone under) or one held far off out of the way (the intro's pirate before her beat).
+ */
+export function shipFoamOf(world, eye = null) {
+  const out = [];
+  const WL = frigateWaterline();
+  for (const F of world?.frigates ?? []) {
+    const S = F.ship;
+    if (!S?.toWorld || (F.damage?.sunk && (F.damage.sinkT ?? 0) > 20)) continue;
+    const o = S.toWorld([0, 0, 0]);
+    const f = S.toWorld([1, 0, 0]);
+    let c = f[0] - o[0], s = f[2] - o[2];
+    const l = Math.hypot(c, s);
+    if (!(l > 1e-6) || !Number.isFinite(o[0])) continue;
+    c /= l;
+    s /= l;
+    // (her hull out of the sea or deep under it: no waterline)
+    const lv = F.level ?? S.level ?? 0;
+    if (Math.abs(o[1] - lv) > 4) continue;
+    out.push({ x: o[0], z: o[2], c, s, halfLength: WL.halfLength, halfBeam: WL.halfBeam, speed: Math.abs(S.state?.speed ?? 0), mid: WL.mid, d: eye ? Math.hypot(o[0] - eye[0], o[2] - eye[2]) : 0 });
+  }
+  out.sort((a, b) => a.d - b.d);
+  return out.slice(0, SHIP_FOAM);
+}
 const DEEP = 12; // depth (m) the depth map saturates at
 
 /** The cells the floating things (world.floats: the boats) have stamped into the grid, or null. */
@@ -83,6 +122,10 @@ export class Ocean {
       // white water where the waves break on what stands in the sea (render/waveSpray.js): [x, z, radius, strength]
       uSprayFoam: { value: Array.from({ length: 24 }, () => new THREE.Vector4()) },
       uSprayFoamN: { value: 0 },
+      // the ships under way (setShipFoam): [x, z, cos, sin of her heading] and [half length, half beam, speed, bow offset]
+      uShipA: { value: Array.from({ length: SHIP_FOAM }, () => new THREE.Vector4()) },
+      uShipB: { value: Array.from({ length: SHIP_FOAM }, () => new THREE.Vector4()) },
+      uShipN: { value: 0 },
     };
     this.material = this.makeMaterial();
     this.weather = { windSpeed: 3, windDir: 0, rain: 0, fog: 0 };
@@ -300,6 +343,22 @@ export class Ocean {
     u.uSprayFoamN.value = n;
   }
 
+  /**
+   * The ships afloat (up to SHIP_FOAM, the nearest first): the white water where her hull meets the
+   * sea all round her waterline, her bow wave, and under way her wake: the churned water astern
+   * and the two arms of the Kelvin wake spreading from her bow. list: shipFoamOf(...) entries.
+   */
+  setShipFoam(list) {
+    const u = this.uniforms;
+    const n = Math.min(SHIP_FOAM, list?.length ?? 0);
+    for (let k = 0; k < n; k++) {
+      const s = list[k];
+      u.uShipA.value[k].set(s.x, s.z, s.c, s.s);
+      u.uShipB.value[k].set(s.halfLength, s.halfBeam, s.speed, s.mid ?? 0);
+    }
+    u.uShipN.value = n;
+  }
+
   /** Waves from the wind: their height, length, direction and spread. */
   setWeather(weather, sky, grey) {
     this.weather = weather;
@@ -389,7 +448,50 @@ uniform float uVortN;
 uniform vec4 uSwell[2];
 uniform vec4 uSprayFoam[24];
 uniform float uSprayFoamN;
+uniform vec4 uShipA[${SHIP_FOAM}], uShipB[${SHIP_FOAM}];
+uniform float uShipN;
 ${WATER_GLSL}
+// the white water round the ships afloat: along the waterline, the bow wave, the wake astern
+float oShipFoam(vec2 xz, float t) {
+  float f = 0.0;
+  for (int k = 0; k < ${SHIP_FOAM}; k++) {
+    if (float(k) >= uShipN) break;
+    vec4 A = uShipA[k], B = uShipB[k];
+    vec2 d = xz - A.xy;
+    float a = dot(d, A.zw) - B.w;        // along her, forward
+    float b = abs(dot(d, vec2(-A.w, A.z))); // across her
+    float L = B.x, W = B.y, v = B.z;
+    float run = clamp(v / 3.0, 0.0, 1.0);
+    // the distance out of her waterline (a lens: her beam narrowing to the stem and the stern)
+    float u = clamp(a / L, -1.0, 1.0);
+    float hb = W * sqrt(max(0.0, 1.0 - u * u)) ;
+    float oo = abs(a) < L ? b - hb : length(vec2(abs(a) - L, b));
+    if (oo < -0.35 || oo > 150.0 + L) continue;
+    // the line where her side meets the sea, always (the slop of the waves against her)
+    float slop = 0.55 + 0.45 * sin(t * 2.3 + a * 0.9);
+    float band = 0.6 + 0.25 * uHs + 0.5 * run;
+    float line = (1.0 - smoothstep(0.05, band, oo)) * mix(0.7, 1.0, slop);
+    // the bow wave: higher and wider forward, the faster the more
+    float bow = smoothstep(0.2, 1.0, u) * (1.0 - smoothstep(0.0, band * (1.6 + 2.0 * run), oo)) * (0.35 + 0.65 * run);
+    // astern: the churned water of her wake, widening and fading
+    float s = -a - L;
+    float wake = 0.0;
+    if (s > -2.0) {
+      float w = W * (0.7 + 0.05 * max(s, 0.0));
+      wake = (1.0 - smoothstep(0.45 * w, w, b)) * exp(-max(s, 0.0) / (18.0 + 10.0 * v)) * run * 0.9;
+    }
+    // the Kelvin wake's arms (19.5 degrees off her way), from her bow aft
+    float sb = L - a;
+    float arm = 0.0;
+    if (sb > 0.0 && oo > 0.0) {
+      float r = W * 0.5 + sb * 0.354;
+      float wid = 0.5 + sb * 0.035;
+      arm = exp(-pow((b - r) / wid, 2.0)) * exp(-sb / (30.0 + 12.0 * v)) * run * 0.75;
+    }
+    f = max(f, max(max(line, bow), max(wake, arm)));
+  }
+  return f;
+}
 // the white water of the waves breaking on a face, spreading from its base (render/waveSpray.js)
 float oSprayFoam(vec2 xz) {
   float f = 0.0;
@@ -588,6 +690,7 @@ caps = max(caps, smoothstep(0.55, 1.1, vOCrest) * smoothstep(14.0, 22.0, capW));
 float chop = uWTurb * smoothstep(0.5, 0.85, fn + 0.25 * clamp(vOCrest, 0.0, 1.0));
 float cover = max(max(surf, edge), max(max(hull * 0.9, caps), max(drift * 0.8, chop * 0.8)));
 cover = max(cover, oSprayFoam(oxz));
+cover = max(cover, oShipFoam(oxz, uTime)); // (round the ships afloat: their waterline, bow wave and wake)
 cover = max(cover, wSplashFoam(oxz)); // (round a dolphin's splash, a whale's: sim/cetaceans.js)
 float foam = clamp(cover * mix(lace, 1.0, cover * cover * 0.6) * smoothstep(0.3, 0.6, fn + 0.2), 0.0, 1.0) * 0.9 * (1.0 - 0.75 * oSlick);
 diffuseColor.rgb = mix(wcol, vec3(0.92, 0.95, 0.96), foam);

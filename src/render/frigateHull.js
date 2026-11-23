@@ -85,6 +85,40 @@ function bottomAt(x) {
   return KEEL_Y;
 }
 
+/**
+ * The wet band along her waterline: a skin a few centimetres off her side from under the water up
+ * to half a metre over it, dark where the sea washes her and fading out above (vertex colours with
+ * alpha: [rows, alpha] WET_BAND), so her hull meets the sea instead of standing on it.
+ */
+export const WET_BAND = [[-0.4, 0.3], [0, 0.55], [0.22, 0.38], [0.5, 0]];
+export function wetBandGeometry(stations = 64) {
+  const pos = [], col = [], idx = [];
+  const nr = WET_BAND.length;
+  for (const s of SIDES) {
+    const base = pos.length / 3;
+    const x0 = sternX(0) - 0.6, x1 = stemX(0) + 0.6;
+    for (let i = 0; i <= stations; i++) {
+      const x = x0 + ((x1 - x0) * i) / stations;
+      for (const [y, a] of WET_BAND) {
+        pos.push(...hullPoint(x, y, s, 0.03));
+        // (where she narrows to nothing at the ends: faded out)
+        col.push(0.03, 0.035, 0.03, a);
+      }
+    }
+    for (let i = 0; i < stations; i++)
+      for (let r = 0; r < nr - 1; r++) {
+        const a = base + i * nr + r, b = a + nr, c = b + 1, d = a + 1;
+        if (s > 0) idx.push(a, b, c, a, c, d);
+        else idx.push(a, c, b, a, d, c);
+      }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+  g.setIndex(idx);
+  return g;
+}
+
 /** The levels above the waterline the strakes run between (the ports' sills and heads, the wales and the paint's edges among them). */
 const LEVELS = [0, 0.15, 0.55, 0.875, 1.2, 1.6, 2.0, 2.375, 2.75, 3.05, 3.4, 3.75, 4.1, 4.45, 4.8, 5.1, 5.35, 5.5, 5.85, 6.15, 6.45, 6.7, 6.98];
 const BOTTOM_STRAKES = 17;

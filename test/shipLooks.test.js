@@ -1,0 +1,81 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { nearestPanel } from '../src/ui/frigateOrders.js';
+import { shipFoamOf, frigateWaterline, SHIP_FOAM } from '../src/render/ocean.js';
+import { wetBandGeometry, WET_BAND } from '../src/render/frigateHull.js';
+import { halfBreadth } from '../src/ship/frigateLayout.js';
+import { HOLES } from '../src/render/frigateDamage.js';
+import { SubmarineFx, TRACK } from '../src/render/submarine.js';
+
+test("the ships' orders panels: only the nearest ship's within 180 m shows (two drew one over the other)", () => {
+  const A = {}, B = {};
+  assert.equal(nearestPanel([[A, 120], [B, 60]]), B);
+  assert.equal(nearestPanel([[A, 20], [B, 60]]), A);
+  assert.equal(nearestPanel([[A, 200], [B, 400]]), null, 'none near');
+  assert.equal(nearestPanel([]), null);
+});
+
+/** A frigate stand-in: her frame turned by yaw about y (x forward), at (x, z) on a sea at level 0. */
+function fakeFrigate(x, z, yaw, speed = 0) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  return { level: 0, ship: { level: 0, state: { speed }, toWorld: (p) => [x + p[0] * c + p[2] * s, p[1], z - p[0] * s + p[2] * c] } };
+}
+
+test("the sea's foam round the ships: their waterline, heading and speed, the nearest first, none sunk", () => {
+  const WL = frigateWaterline();
+  assert.ok(WL.halfLength > 18 && WL.halfLength < 30, `half her length on the waterline ${WL.halfLength}`);
+  assert.ok(WL.halfBeam > 3.5 && WL.halfBeam < 6.5, `half her beam ${WL.halfBeam}`);
+  const sunk = fakeFrigate(0, 0, 0);
+  sunk.damage = { sunk: true, sinkT: 60 };
+  const w = { frigates: [fakeFrigate(500, 0, 0, 4), fakeFrigate(50, 20, Math.PI / 2, 1), sunk] };
+  const L = shipFoamOf(w, [40, 5, 20]);
+  assert.equal(L.length, 2, 'the sunk one has none');
+  assert.equal(L[0].x, 50, 'the nearest first');
+  // (her heading's way on the sea: yaw pi/2 → her x along −z)
+  assert.ok(Math.abs(L[0].c) < 1e-9 && Math.abs(L[0].s + 1) < 1e-9);
+  assert.equal(L[1].speed, 4);
+  const many = { frigates: Array.from({ length: 10 }, (_, k) => fakeFrigate(k * 100, 0, 0)) };
+  assert.equal(shipFoamOf(many).length, SHIP_FOAM);
+});
+
+test('her wet band: just off her side, from under the waterline to half a metre over it, fading out at the top', () => {
+  const g = wetBandGeometry(32);
+  const P = g.attributes.position, C = g.attributes.color;
+  assert.equal(C.itemSize, 4);
+  let top = 0, low = 0;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    assert.ok(y >= WET_BAND[0][0] - 1e-6 && y <= WET_BAND[WET_BAND.length - 1][0] + 1e-6);
+    const hb = halfBreadth(x, y);
+    if (hb > 0.5) assert.ok(Math.abs(z) >= hb && Math.abs(z) < hb + 0.1, 'just off her planking');
+    if (y > 0.45) top = Math.max(top, C.getW(i));
+    if (Math.abs(y) < 1e-6) low = Math.max(low, C.getW(i));
+  }
+  assert.equal(top, 0, 'faded out at the top');
+  assert.ok(low > 0.4, 'dark at the waterline');
+});
+
+test('shot holes drawn bigger: ~0.9 m across their black and scorch for an 18-pounder', () => {
+  assert.ok(HOLES.scale >= 2.5);
+  assert.ok(HOLES.shot * HOLES.scale * 2 > 0.85);
+});
+
+test("a torpedo's track on the sea: white water where its trail's bubbles come up, growing and fading; none from deep", () => {
+  const fx = new SubmarineFx(new THREE.Group());
+  const w = { time: 0, sea: { level: 10 }, subs: [], torpedoes: [{ state: 'run', p: [0, 6, 0], yaw: 0, pitch: 0 }], subTrail: [] };
+  for (let k = 1; k <= 40; k++) w.subTrail.push({ p: [k * 2.4, 6, 0], t: k * 0.12 });
+  w.subTrail.push({ p: [0, -40, 0], t: 4.9 }); // (50 m down: no track)
+  fx.update(w, 5, 0.1);
+  assert.equal(fx.track.items.length, 40, 'a patch for each shallow trail point');
+  for (let k = 0; k < 30; k++) fx.update(w, 5 + k * 0.1, 0.1);
+  const M = fx.track.mesh;
+  assert.equal(M.count, 40, 'drawn once their bubbles are up');
+  const m = new THREE.Matrix4();
+  M.getMatrixAt(0, m);
+  const p = new THREE.Vector3().setFromMatrixPosition(m);
+  assert.ok(Math.abs(p.y - 10.06) < 0.01, 'on the sea');
+  assert.ok(fx.track.fade.array[0] > 0.3, 'white');
+  for (let k = 0; k < (TRACK.life + 2) * 10; k++) fx.update(w, 8 + k * 0.1, 0.1);
+  assert.equal(fx.track.mesh.count, 0, 'gone after its life');
+});

@@ -49,7 +49,7 @@ import { TreeRenderer } from './trees.js';
 import { pickScene } from './pick.js';
 import { vehiclePicker } from './pickVehicles.js';
 import { BloodRenderer } from './blood.js';
-import { Ocean } from './ocean.js';
+import { Ocean, shipFoamOf } from './ocean.js';
 import { ArchipelagoRenderer } from './archipelago.js';
 import { VolcanoRenderer } from './volcano.js';
 import { WaterworksRenderer } from './waterworks.js';
@@ -1238,6 +1238,8 @@ export class View {
     this.updateSea();
     if (this.sea) this.ocean.update(this.time);
     if (this.sea) this.ocean.updateIce(this.world?.ice);
+    // the white water where the ships' hulls meet the sea, their bow waves and wakes (render/ocean.js)
+    if (this.sea) this.ocean.setShipFoam(this.world?.frigates?.length ? shipFoamOf(this.world, this.cameraLocal()) : null);
     this.updateWater(dt);
     this.skyR.update(this.camera);
     // the clouds drifting, their shadows on the world (render/clouds.js)

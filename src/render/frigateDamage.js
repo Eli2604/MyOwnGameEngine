@@ -37,7 +37,7 @@ import { villageMaterial } from './villageDrawing.js';
  *   launchModel(d)                  the launch as a group of its own (origin at its waterline amidships)
  */
 
-export const HOLES = { max: 160, stove: 24, shot: 0.17, scale: 1.9 }; // (scale: a ball's hole drawn this many times its mark's r)
+export const HOLES = { max: 160, stove: 24, shot: 0.17, scale: 2.7 }; // (scale: a ball's hole drawn this many times its mark's r)
 
 // ------------------------------------------------------------------ the holes
 
@@ -52,7 +52,7 @@ const _m = new THREE.Matrix4(), _x = new THREE.Vector3(), _y = new THREE.Vector3
  */
 function shotHoleGeo() {
   const pos = [], col = [];
-  const DARK = [0.012, 0.01, 0.008], CHAR = [0.1, 0.07, 0.045], WOOD = [0.86, 0.69, 0.46], PALE = [0.95, 0.82, 0.6], OLD = [0.42, 0.3, 0.19];
+  const DARK = [0.004, 0.003, 0.003], CHAR = [0.06, 0.042, 0.028], SOOT = [0.035, 0.028, 0.022], WOOD = [0.86, 0.69, 0.46], PALE = [0.95, 0.82, 0.6], OLD = [0.42, 0.3, 0.19];
   const N = 22;
   const rnd = mulberry(5);
   const tri = (p, c) => {
@@ -66,8 +66,8 @@ function shotHoleGeo() {
   };
   const rim = [], ring = [], out = [];
   for (let k = 0; k < N; k++) {
-    rim.push(0.42 + 0.26 * rnd());
-    ring.push(rim[k] + 0.2 + 0.15 * rnd());
+    rim.push(0.55 + 0.22 * rnd());
+    ring.push(rim[k] + 0.14 + 0.12 * rnd());
     out.push(ring[k] + 0.25 + 0.45 * rnd() * rnd());
   }
   for (let k = 0; k < N; k++) {
@@ -77,6 +77,10 @@ function shotHoleGeo() {
     // the charred, torn rim
     tri([...at(k, rim[k], -0.02), ...at(k, ring[k], 0.02), ...at(k1, rim[k1], -0.02)], [...DARK, ...CHAR, ...DARK]);
     tri([...at(k1, rim[k1], -0.02), ...at(k, ring[k], 0.02), ...at(k1, ring[k1], 0.02)], [...DARK, ...CHAR, ...CHAR]);
+    // the soot and the scorch of the ball's passage round it, fading out into her paint
+    const so = out[k] * 1.25 + 0.15, so1 = out[k1] * 1.25 + 0.15;
+    tri([...at(k, ring[k], 0.012), ...at(k, so, 0.008), ...at(k1, ring[k1], 0.012)], [...CHAR, ...SOOT, ...CHAR]);
+    tri([...at(k1, ring[k1], 0.012), ...at(k, so, 0.008), ...at(k1, so1, 0.008)], [...CHAR, ...SOOT, ...SOOT]);
     // the broken faces of the planking: fresh wood, ragged, standing a little out of her
     tri([...at(k, ring[k], 0.02), ...at(k + 0.5, out[k], 0.06 + 0.06 * rnd()), ...at(k1, ring[k1], 0.02)], [...CHAR, ...PALE, ...CHAR].map((v, i) => (i < 3 ? v : v)));
     tri([...at(k, ring[k], 0.02), ...at(k + 0.25, (ring[k] + out[k]) / 2, 0.05), ...at(k + 0.5, out[k], 0.06)], [...WOOD, ...WOOD, ...PALE]);
