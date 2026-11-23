@@ -44,3 +44,11 @@ test('the docks and Wreck Point are places of the 1780s', () => {
   assert.equal(Z[DOCK_PLACE].world.era, 1781);
   assert.equal(Z[SEA_PLACE].world.era, 1781);
 });
+
+test("the dragon isle's places are of that age too (no modern radio calls over the village's archers); the great forest's patrols keep theirs", () => {
+  const Z = SCENARIOS.fantasy.zones;
+  for (const name of ['village', 'smithy', 'island', 'catacombs', 'castle', 'forest', 'temple', 'siege', 'colossus', 'frigate']) assert.ok(Z[name].world.era < 1900, name);
+  assert.equal(Z.greatForest.world.era, undefined);
+  // the pasture's knights, king and archers
+  assert.ok(SCENARIOS.pasture.world.era < 1900);
+});

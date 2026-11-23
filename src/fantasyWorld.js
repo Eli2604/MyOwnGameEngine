@@ -26,6 +26,12 @@ import { smithyScene } from './smithyPlace.js';
 const w = (o = {}) => ({ ...defaultWeather(), ...o });
 /** The village, the smithy, the castle and the forest: neighbours (the camera close to one makes it the one that runs). */
 export const ISLE_GROUP = 'isle';
+/**
+ * The dragon isle's age (world.era, ai/comms.js periodMan): its knights, archers, guards and
+ * garrison shout in their own words, never the modern net's "Alpha, noise 53 metres". The great
+ * forest has none: its river patrols are modern teams with radios.
+ */
+export const ISLE_ERA = 1781;
 const local = (P, x, z) => [x - P.origin[0], z - P.origin[2]];
 /** The ground of a place: its window of the land (models/fantasyIsland.js fantasyLand). */
 const landOf = (P, params = {}) => ({
@@ -106,7 +112,7 @@ function islandPlace() {
     name: 'Dragon island: church, volcano and waterfall',
     label: 'Dragon island: church, volcano & waterfall',
     origin: CORE.origin.slice(),
-    world: { size: CORE.size.slice(), h: CORE.h, ground: 'none' },
+    world: { size: CORE.size.slice(), h: CORE.h, ground: 'none', era: ISLE_ERA },
     // a morning sun from the south-east: through the south windows of the nave its light falls on the rosette in the crossing
     // (the sky's clock of the world's weather puts it there; view.sun is it without one)
     view: { camera: [71.4, 30, 78.6], walk: true, sun: [0.544, 0.64, 0.544] },
@@ -171,7 +177,7 @@ function villagePlace() {
     label: 'Harbour village (landing stage)',
     group: ISLE_GROUP,
     origin: P.origin.slice(),
-    world: { size: P.size.slice(), h: P.h, ground: 'none' },
+    world: { size: P.size.slice(), h: P.h, ground: 'none', era: ISLE_ERA },
     view: { camera: [16, 12, 40], walk: true },
     proxy: { color: '#7d8a55', height: 4, fill: 0.7, sea: SEA_Y - P.origin[1] },
     objects: [
@@ -251,7 +257,7 @@ function smithyPlace() {
     label: 'Smithy',
     group: ISLE_GROUP,
     origin: P.origin.slice(),
-    world: { ...sc.world }, // (its own ground layer, as the scene's: the square's level ground)
+    world: { ...sc.world, era: ISLE_ERA }, // (its own ground layer, as the scene's: the square's level ground)
     exposure: sc.exposure,
     weather: sc.weather,
     timeScale: sc.timeScale,
@@ -277,7 +283,7 @@ function forestPlace() {
     label: 'Forest in the fog valley',
     group: ISLE_GROUP,
     origin: P.origin.slice(),
-    world: { size: P.size.slice(), h: P.h }, // (its ground layer the valley's level floor, as the old scene's)
+    world: { size: P.size.slice(), h: P.h, era: ISLE_ERA }, // (its ground layer the valley's level floor, as the old scene's)
     // (the fog lies in the valley: its own weather, the inversion caps the plume)
     weather: { ...FOGGY_FOREST_WEATHER },
     timeScale: 6,
@@ -318,7 +324,7 @@ function templePlace() {
     label: 'Temple on the mountain',
     group: ISLE_GROUP,
     origin: P.origin.slice(),
-    world: { size: P.size.slice(), h: P.h, ground: 'none', airPressure: true },
+    world: { size: P.size.slice(), h: P.h, ground: 'none', era: ISLE_ERA, airPressure: true },
     view: { camera: [3, 10, 21], walk: true }, // (inside its own box: on the path below the temple)
     proxy: { color: '#cfc6b2', height: 12, fill: 0.5, sea: SEA_Y - P.origin[1] },
     objects: [
@@ -347,7 +353,7 @@ function siegePlace() {
     label: 'Siege field (catapult)',
     group: ISLE_GROUP,
     origin: P.origin.slice(),
-    world: { size: P.size.slice(), h: P.h, ground: 'none' },
+    world: { size: P.size.slice(), h: P.h, ground: 'none', era: ISLE_ERA },
     view: { camera: [22, 13, 4], walk: true },
     proxy: { color: '#7d8a4f', height: 6, fill: 0.9, sea: SEA_Y - P.origin[1] },
     objects: [
@@ -594,7 +600,7 @@ function castlePlace() {
     label: 'Castle',
     group: ISLE_GROUP,
     origin: P.origin.slice(),
-    world: { size: P.size.slice(), h: P.h, ground: 'none' },
+    world: { size: P.size.slice(), h: P.h, ground: 'none', era: ISLE_ERA },
     // (from the north-west, over the cherry avenue to the gate and the drawbridge)
     view: { camera: [4, 20, -4], walk: true },
     proxy: { color: '#8c8a80', height: 16, fill: 0.6, sea: SEA_Y - P.origin[1] },
@@ -647,7 +653,7 @@ function colossusPlace() {
     name: 'The sea colossus: the causeway out to the giant on its rock',
     label: 'Sea colossus',
     origin: P.origin.slice(),
-    world: { size: P.size.slice(), h: P.h, ground: 'none' },
+    world: { size: P.size.slice(), h: P.h, ground: 'none', era: ISLE_ERA },
     weather: { ...COLOSSUS_WEATHER },
     // from the north-east, low over the sea: the giant on its rock, the waves breaking on it, the causeway
     view: { camera: [sx + 38, 12, sz - 34], target: [sx + 2, sea + 12, sz], walk: true },
@@ -796,7 +802,7 @@ function catacombsPlace() {
     name: 'Catacombs under the church',
     exposure: 'underground',
     box: [CORE.origin[0] + CHURCH_AT[0] - 18, -4.5, CORE.origin[2] + CHURCH_AT[1] - 17], // (for the overview: under the church)
-    world: { size: [36, 4.2, 34], h: 0.2, ground: 'quarrySand' },
+    world: { size: [36, 4.2, 34], h: 0.2, ground: 'quarrySand', era: ISLE_ERA },
     weather: { ambient: 12, humidity: 0.8 },
     timeScale: 1,
     view: { dark: true, camera: [12, 16, -5], walk: true },
