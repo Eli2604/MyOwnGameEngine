@@ -30,6 +30,8 @@ attribute vec2 aSz; // size, shape
 varying vec4 vCol;
 varying vec2 vUv;
 varying float vShape;
+varying float vDim;
+uniform float uHot;
 void main() {
   vec4 hv = modelViewMatrix * vec4(aP, 1.0);
   vec4 tv = modelViewMatrix * vec4(aT, 1.0);
@@ -40,7 +42,12 @@ void main() {
   if (sh > 1.5) { float a = aCol.a * 37.0; dir = vec2(cos(a), sin(a)); }
   vec2 side = vec2(-dir.y, dir.x);
   vec4 c = mix(tv, hv, aCorner.x * 0.5 + 0.5);
-  c.xy += dir * aCorner.x * aSz.x + side * aCorner.y * aSz.x * (sh < 0.5 ? 0.6 : 1.0);
+  // (a hot streak never thinner than ~1.5 px: a spark a centimetre across, metres off, was under a
+  // pixel and never seen; its brightness spread over the wider line, the same light)
+  float wpx = 3.4 * max(0.1, -hv.z) / (projectionMatrix[1][1] * 700.0);
+  float w = uHot > 0.5 && sh < 0.5 ? max(aSz.x, wpx) : aSz.x;
+  vDim = w > aSz.x ? aSz.x / w : 1.0;
+  c.xy += dir * aCorner.x * w + side * aCorner.y * w * (sh < 0.5 ? 0.6 : 1.0);
   gl_Position = projectionMatrix * c;
   vCol = aCol;
   vUv = aCorner;
@@ -52,13 +59,14 @@ uniform float uHot;
 varying vec4 vCol;
 varying vec2 vUv;
 varying float vShape;
+varying float vDim;
 void main() {
   float a;
   if (vShape < 0.5) a = 1.0 - smoothstep(0.35, 1.0, abs(vUv.y));
   else if (vShape < 1.5) { float r2 = dot(vUv, vUv); if (r2 > 1.0) discard; a = pow(1.0 - r2, 1.5); }
   else a = 1.0;
   float alpha = fract(vCol.a) > 0.0 ? fract(vCol.a) : 1.0;
-  vec3 col = vCol.rgb * mix(uLight, 1.0, uHot);
+  vec3 col = vCol.rgb * mix(uLight, 1.0, uHot) * mix(1.0, max(vDim, 0.35), uHot);
   gl_FragColor = vec4(col, a * alpha);
 }`;
 

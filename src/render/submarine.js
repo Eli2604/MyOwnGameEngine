@@ -78,10 +78,12 @@ function mats() {
   if (MATS) return MATS;
   const o = { space: 'object' };
   MATS = {
-    hull: underwater(material('steel', { ...o, color: [0.47, 0.5, 0.52], roughness: 0.66, metalness: 0.15, scale: 0.7, dirt: 0.7, moss: 0 })),
+    // (her topsides a mid naval grey, the plating's texture showing: at 0.47 with the dirt and the
+    // steel's own dark albedo she read as a flat near-black shape against the sky, surfaced)
+    hull: underwater(material('steel', { ...o, color: [0.66, 0.7, 0.72], roughness: 0.6, metalness: 0.08, scale: 0.5, dirt: 0.4, moss: 0 })),
     bottom: underwater(material('steel', { ...o, color: [0.16, 0.17, 0.18], roughness: 0.72, metalness: 0.1, scale: 0.7, dirt: 0.4, moss: 0 })),
-    deck: underwater(material('timberPlanks', { ...o, color: [0.62, 0.6, 0.56], scale: 0.32, dirt: 0.8, moss: 0 })),
-    dark: underwater(material('iron', { ...o, color: [0.2, 0.21, 0.22], scale: 0.5, moss: 0 })),
+    deck: underwater(material('timberPlanks', { ...o, color: [0.78, 0.74, 0.68], scale: 0.32, dirt: 0.5, moss: 0 })),
+    dark: underwater(material('iron', { ...o, color: [0.34, 0.35, 0.36], scale: 0.5, moss: 0 })),
     bronze: underwater(material('steel', { ...o, color: [0.78, 0.55, 0.32], roughness: 0.38, metalness: 0.95, scale: 0.4, moss: 0 })),
     hole: new THREE.MeshBasicMaterial({ color: 0x070808 }),
     // inside
