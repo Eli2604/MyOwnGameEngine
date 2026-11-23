@@ -101,7 +101,7 @@ test('old scenario keys open the carrier world at their place', () => {
 test('the catacombs under the church are the old Catacombs scene: the same passages, guards, torches, doors and air', () => {
   const fw = SCENARIOS.fantasy;
   const zd = fw.zones.catacombs;
-  assert.deepEqual(zd.world, { size: [36, 4.2, 34], h: 0.2, ground: 'quarrySand' });
+  assert.deepEqual(zd.world, { size: [36, 4.2, 34], h: 0.2, ground: 'quarrySand', era: 1781 }); // (the isle's places are of 1781: no radio calls, test/periodRadio.test.js)
   assert.equal(zd.view.dark, true);
   assert.equal(zd.timeScale, 1);
   assert.equal(zd.exposure, 'underground');
