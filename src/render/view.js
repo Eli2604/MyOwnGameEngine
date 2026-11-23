@@ -945,14 +945,33 @@ export class View {
       this.fireLight.intensity = 0;
       return;
     }
+    const { flame, ah } = w;
+    // wall torches have lights of their own: their flames do not count towards the fire's light
+    const torches = w.heaters.filter((h) => h.light).map((h) => h.pos);
+    // (the flames' sums change only with the air's step (sim/air.js w.airVersion): not gone over, all
+    // of the air's cells, every frame; the flicker below is the frame's)
+    let key = `${w.airVersion}|${flame.length}`;
+    for (const t of torches) key += `|${t[0]},${t[1]},${t[2]}`;
+    const F = (this._fireSums ??= { w: null, key: null });
+    if (w.airVersion === undefined || F.w !== w || F.key !== key) this.fireSums(w, torches, F);
+    F.w = w;
+    F.key = key;
+    const { sx, sy, sz, s, sq } = F;
+    if (s === 0) {
+      this.fireLight.intensity *= 0.9;
+      return;
+    }
+    this.fireLightAt(stats, sx, sy, sz, s, sq, ah);
+  }
+
+  /** The flames' sums over the air (into F: sx, sy, sz, s, sq), the torches' own left out. */
+  fireSums(w, torches, F) {
     const { flame, anx, any, NA, ah } = w;
     let sx = 0;
     let sy = 0;
     let sz = 0;
     let s = 0;
     let sq = 0; // (Σ f·r²: the fire's spread)
-    // wall torches have lights of their own: their flames do not count towards the fire's light
-    const torches = w.heaters.filter((h) => h.light).map((h) => h.pos);
     for (let a = 0; a < NA; a++) {
       const f = flame[a];
       if (f < 0.1) continue;
@@ -971,10 +990,12 @@ export class View {
       s += f;
       sq += f * (ax * ax + ay * ay + az * az);
     }
-    if (s === 0) {
-      this.fireLight.intensity *= 0.9;
-      return;
-    }
+    Object.assign(F, { sx, sy, sz, s, sq });
+  }
+
+  /** The fire's light from the flames' sums (updateFireLight). */
+  fireLightAt(stats, sx, sy, sz, s, sq, ah) {
+    const w = this.world;
     this.fireLight.position.set(((sx / s) + 0.5) * ah, ((sy / s) + 1) * ah, ((sz / s) + 0.5) * ah);
     // the reach of its light: the scene (a fire filling ~1/3 of it lights it like daylight), but no
     // more than the fire's own spread calls for (at least 30 m): in a big place (the city, 400 m

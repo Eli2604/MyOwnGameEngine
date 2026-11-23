@@ -342,6 +342,7 @@ export class GpuAirSolver {
   /** What follows the air step on the CPU: closed rooms' oxygen, the totals. */
   after(w, sim) {
     conserveO2(w);
+    w.airVersion = (w.airVersion ?? 0) + 1; // (as sim/air.js stepAir)
     w.radFieldZero = false;
     let smoke = 0;
     let steam = 0;

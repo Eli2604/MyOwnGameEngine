@@ -366,6 +366,7 @@ export function stepAir(w, W, D, dt, sim) {
   // tear gas (sim/gas.js), carried by this step's air
   if (w.gas) stepGas(w, dt, D);
   conserveO2(w);
+  w.airVersion = (w.airVersion ?? 0) + 1; // (the air's fields changed: what reads them per frame, render/view.js updateFireLight)
   sim.stats.smoke = smokeTotal;
   sim.stats.steam = steamTotal;
 }

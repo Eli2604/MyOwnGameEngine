@@ -101,6 +101,9 @@ const LV = 2.26e6; // latent heat of vaporisation of water, J/kg
 const CW = 4186; // specific heat of water, J/(kg·K)
 const RAD_FRACTION = 0.3; // share of combustion heat leaving as radiation
 const THERMO_HZ = 20; // the heat, air and fire step at most this often (step())
+// ... and while nothing burns, heats or smokes (Simulation.quiet): the air at ambient, the solids at
+// rest; every heat step there is most of a frame's time in a big place, and there is nothing to follow closely
+export const QUIET_HZ = 10;
 const MAX_TEMP = 3000;
 /** 0..1 how freely a flame can burn at oxygen mass fraction o (0 below ~15 % by volume). */
 /** The masonry materials (structure: it cannot hang), made once. */
@@ -262,16 +265,18 @@ export class Simulation {
     // (every test, a scene running fast) are as before.
     this.frameDt = dt;
     this.thermoAcc = (this.thermoAcc ?? 0) + dt;
+    // (half as often while the place is quiet, and nothing that heats is about now: Simulation.quiet)
+    const hz = this.quiet && this.quietThermo !== false && !this.heatAbout() ? QUIET_HZ : THERMO_HZ;
     // what moving things (a burning arrow, a rocket's exhaust, burning debris) add to the air's
     // heat and flames is a rate: it counts for its share of the time till the air next steps
-    this.airShare = Math.min(1, dt * THERMO_HZ);
+    this.airShare = Math.min(1, dt * hz);
     // (with the air on the GPU: while its last step is still on the way back, the thermal step
     // waits for it, up to MAX_GPU_WAIT s: sim/solverBackend.js)
     let stalled = false;
     // (thermoHold: a director holds the place's heat, air and weather on its voxels while what it films is
     // far off its grid, out at sea: src/intro/; what moves still moves. The time held is not made up.)
     if (this.thermoHold) this.thermoAcc = 0;
-    else if ((this.thermoAcc + 1e-9 >= 1 / THERMO_HZ || this.noSleep) && !(stalled = this.airSolver.wait(this.thermoAcc))) {
+    else if ((this.thermoAcc + 1e-9 >= 1 / hz || this.noSleep) && !(stalled = this.airSolver.wait(this.thermoAcc))) {
       const tdt = this.thermoAcc;
       this.thermoAcc = 0;
       this.thermoStep(tdt, W, D);
@@ -360,6 +365,9 @@ export class Simulation {
     let extra = this.stats.ventHrr + (w.furnitureStats?.hrr ?? 0);
     for (const ht of w.heaters) if ((ht.fireball || ht.jet) && ht.on && !(ht.start !== undefined && w.time < ht.start)) extra += ht.power;
     this.stats.hrr += extra;
+    // quiet: nothing burning, no heat released, next to no smoke or steam in the air, most of it
+    // asleep (sim/activity.js), nothing sprayed: the next heat steps at QUIET_HZ (step)
+    this.quiet = !this.noSleep && !(this.stats.hrr > 0) && !((this.stats.smoke ?? 0) > 1e-4) && !((this.stats.steam ?? 0) > 1e-4) && (w.asleep ?? 0) > 0.5 && !this.spray && !(w.furnitureStats?.burning > 0) && !w.sprinklers.some((s) => s.active);
   }
 
   /** What moves: falling voxels, debris, projectiles, water, the soldiers, the dragon. */
@@ -2352,6 +2360,7 @@ export class Simulation {
   /** Light everything combustible within `radius` metres of a point (a match / lighter). */
   ignite(p, radius, materials = null, dryOnly = false) {
     const w = this.world;
+    this.quiet = false; // (the heat steps at their full rate again from the next)
     let count = 0;
     this.forSphere(p, radius, (i) => {
       const M = MATERIALS[w.mat[i]];
@@ -2429,6 +2438,12 @@ export class Simulation {
           }
         }
     return cells.length;
+  }
+
+  /** Something about now that heats or stirs the air whatever the last heat step found (step: no quiet rate then). */
+  heatAbout() {
+    const w = this.world;
+    return w.heaters.some((h) => h.on) || w.projectiles.length > 0 || w.debris.length > 0 || (w.furnitureHot?.length ?? 0) > 0 || w.leaks.length > 0 || !!this.spray || !!(w.vacuum && w.decompressing);
   }
 
   forSphere(p, radius, fn) {
