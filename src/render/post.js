@@ -113,6 +113,32 @@ export class PostFX {
   render() {
     this.composer.render();
   }
+
+  /**
+   * The passes' programs started compiling at once, in the background where the browser can
+   * (KHR_parallel_shader_compile): first drawn, each was compiled then and waited on (the ambient
+   * occlusion's ~5 s on D3D, the page held while a scene came in). Every material of every pass,
+   * as drawn into the composer's targets; a pass off now is compiled for when it is switched on.
+   */
+  precompile() {
+    const R = this.renderer;
+    const mats = new Set();
+    const grab = (v) => (v?.isMaterial ? mats.add(v) : Array.isArray(v) ? v.forEach(grab) : null);
+    for (const p of this.composer.passes) for (const k of Object.keys(p)) grab(p[k]);
+    const geo = new THREE.PlaneGeometry(2, 2);
+    const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const was = R.getRenderTarget();
+    R.setRenderTarget(this.composer.readBuffer);
+    for (const m of mats) {
+      try {
+        R.compile(new THREE.Mesh(geo, m), cam);
+      } catch {
+        // (compiled when first drawn, then)
+      }
+    }
+    R.setRenderTarget(was);
+    return mats.size;
+  }
 }
 
 /** The most a pixel gives the bloom (its luminance over the threshold, linear HDR). */

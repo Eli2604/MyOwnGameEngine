@@ -3,73 +3,127 @@ import * as THREE from 'three';
 /**
  * Shader programs compiled in the background (KHR_parallel_shader_compile) instead of when first
  * drawn. three compiles a program the first time something is drawn with it and then waits for it
- * at once (its uniforms are looked up straight after): on D3D (ANGLE) a large program took seconds,
- * the page frozen meanwhile, and a scene coming in froze it for as long as all its programs took.
+ * at once (it reads the program's info log and uniforms straight after): on D3D (ANGLE) a large
+ * program took seconds, the page frozen meanwhile, and a scene coming in froze it for as long as
+ * all its programs took, one after the other (the intro's dock: ~180 programs, over 5 minutes, a
+ * single block of 97 s).
  *
  * installAsyncCompile(renderer) wraps renderer.renderBufferDirect: something about to be drawn
  * with a material it has not been drawn with before (as this kind of object: plain, instanced,
  * skinned, batched; to the screen or to a target) is not drawn this frame; it is queued, and after
- * the frame (flush) the queue is compiled with renderer.compile (which only starts the compiles)
- * and then waited on, polling the programs' completion, while the frames go on. Once its program is
- * ready it is drawn as usual. What would compile in a moment shows a frame or two late; what takes
- * seconds no longer stops the page. Meanwhile an opaque mesh is drawn with a plain stand-in
- * material (a small program, its colour the material's), so nothing is missing while it compiles
- * (a large program took a minute on the loaded machine: the ground was black till then).
+ * the frame (flush) the queue is compiled with renderer.compile (which only starts the compiles:
+ * the driver runs them side by side on its own threads) and then waited on, polling the programs'
+ * completion, while the frames go on. Once its program is ready it is drawn as usual. What would
+ * compile in a moment shows a frame or two late; what takes seconds no longer stops the page.
+ * Meanwhile an opaque mesh is drawn with a plain stand-in (unlit: the smallest program, and
+ * one whatever the lights; the material's colour, a little darkened), so nothing is missing while it compiles; the stand-in is the material's own (one per
+ * material, all of them sharing the one small program): a single stand-in shared by all of them
+ * kept the colour of the first drawn each frame (three uploads a material's uniforms only when the
+ * material changes), the voxel surface and the hulls came out black or white till their own came.
  * Without the extension it does nothing (the compile would block anyway). The shadow pass (no
  * scene) is left alone: its depth programs are small.
  *
- *   const ac = installAsyncCompile(renderer);  ...each frame after drawing: ac.flush(scene, camera)
- *   ac.stats  { skipped, compiled, pending }
+ *   const ac = installAsyncCompile(renderer);  ...each frame after drawing: ac.flush()
+ *   ac.stats  { on, skipped, compiled, pending (queued or compiling), slowest }
+ *   ac.idle(ms)  nothing queued or compiling, and nothing new for ms (a scene's programs all in)
  */
 const WHITE = new THREE.Color(1, 1, 1);
 
-export function installAsyncCompile(renderer) {
+/** The kind of draw a program is for, besides the material (what else picks three's program). */
+export function drawKind(object, target) {
+  const a = object.geometry?.attributes;
+  const geo = a ? `${a.color?.itemSize === 4 ? 'c' : ''}${a.tangent ? 't' : ''}${a.uv1 ? '1' : ''}${a.uv2 ? '2' : ''}${a.uv3 ? '3' : ''}` : '';
+  return geo + `${object.isInstancedMesh ? 'i' : ''}${object.isSkinnedMesh ? 's' : ''}${object.isBatchedMesh ? 'b' : ''}${object.morphTargetInfluences ? 'm' : ''}${object.isPoints ? 'p' : object.isLine ? 'l' : ''}${target ? 'T' : ''}`;
+}
+
+export function installAsyncCompile(renderer, opts = {}) {
   const gl = renderer.getContext();
-  const on = !!renderer.extensions?.has?.('KHR_parallel_shader_compile') || !!gl?.getExtension?.('KHR_parallel_shader_compile');
+  const on = opts.force ?? (!!renderer.extensions?.has?.('KHR_parallel_shader_compile') || !!gl?.getExtension?.('KHR_parallel_shader_compile'));
+  const now = opts.now ?? (() => performance.now());
   // (slowest: the longest waits, ms, by material: where a scene's compile time goes)
-  const stats = { on, skipped: 0, compiled: 0, pending: 0, slowest: [] };
-  if (!on) return { stats, flush() {}, uninstall() {} };
+  const stats = { on, skipped: 0, compiled: 0, pending: 0, slowest: [], lastNew: 0 };
+  if (!on) return { stats, flush() {}, idle: () => true, uninstall() {} };
   const seen = new WeakMap(); // material -> Set of kinds drawn (ready)
   const waiting = new WeakMap(); // material -> Set of kinds queued or compiling
   // (target|scene) -> { scene, target, camera, items: [[object, material]] }: a list, not a map by
   // object: one object drawn with several materials (groups) had all but its last left waiting for good
   let queue = new Map();
+  let queued = 0;
   const inflight = []; // { material, kind, at }
-  // (what else picks the program: the geometry's attributes (a colour with alpha, tangents, more uvs))
-  const geoOf = (a) => (a ? `${a.color?.itemSize === 4 ? 'c' : ''}${a.tangent ? 't' : ''}${a.uv1 ? '1' : ''}${a.uv2 ? '2' : ''}${a.uv3 ? '3' : ''}` : '');
-  const kindOf = (object, target) => geoOf(object.geometry?.attributes) + `${object.isInstancedMesh ? 'i' : ''}${object.isSkinnedMesh ? 's' : ''}${object.isBatchedMesh ? 'b' : ''}${object.morphTargetInfluences ? 'm' : ''}${object.isPoints ? 'p' : object.isLine ? 'l' : ''}${target ? 'T' : ''}`;
   const has = (map, m, k) => map.get(m)?.has(k);
   const add = (map, m, k) => {
     let s = map.get(m);
     if (!s) map.set(m, (s = new Set()));
     s.add(k);
   };
-  // the stand-ins: plain Lambert, with or without vertex colours (shared: two small programs a kind)
-  const stand = [false, true].map((vc) => new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: vc }));
+  // the stand-ins: plain and unlit (a lit one was a program for every count of lights, each compiled
+  // at once, the page waiting), with or without vertex colours; one per material (its colour its
+  // own, so three refreshes it), all of a kind sharing one small program
+  const stands = new WeakMap();
   const standFor = (m, object) => {
     if (!object.isMesh || m.transparent || m.visible === false || m.colorWrite === false || m.isShaderMaterial) return null;
-    const s = stand[m.vertexColors ? 1 : 0];
-    s.color.copy(m.color ?? WHITE).multiplyScalar(m.userData?.pbr ? 0.55 : 1);
+    let s = stands.get(m);
+    if (!s) {
+      s = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: !!m.vertexColors });
+      s.name = 'standIn';
+      stands.set(m, s);
+    }
+    // (as if lit by half: unlit, the full colour glared; the library's materials are white, their
+    // colour in the texture: a mid grey in its place)
+    s.color.copy(m.color ?? WHITE).multiplyScalar(m.userData?.pbr ? 0.35 : 0.6);
     s.side = m.side;
     return s;
   };
+  // (the object as renderer.compile sees it, with the material drawn: renderer.compile compiles an
+  // object's own material, and what is drawn may be another: a stand-in, an override (a depth
+  // pass), one of its groups; that one was never compiled ahead, then compiled when drawn, waited on)
+  const withMaterial = (object, m) => (object.material === m ? object : Object.create(object, { material: { value: m } }));
+  function enqueue(scene, target, camera, object, material, kind) {
+    if (has(waiting, material, kind)) return;
+    add(waiting, material, kind);
+    const key = (target?.uuid ?? 'screen') + '|' + scene.uuid;
+    let q = queue.get(key);
+    if (!q) queue.set(key, (q = { scene, target, camera, items: [] }));
+    q.items.push([withMaterial(object, material), material, kind]);
+    queued++;
+    stats.lastNew = now();
+  }
+  let lastScene = null; // (the scene last drawn: the shadow pass's lights are its)
+  // the shadow pass as three draws it: no scene (no fog, no environment in the program), the scene's
+  // lights. Compiled with the scene itself, a caster's depth material that takes fog got a program
+  // with fog, and another without was compiled when drawn, the page waiting
+  const shadowScene = new THREE.Scene();
+  shadowScene.name = 'asyncCompile:shadowPass';
+  shadowScene.traverseVisible = (cb) => lastScene?.traverseVisible(cb);
   const orig = renderer.renderBufferDirect;
   renderer.renderBufferDirect = function (camera, scene, geometry, material, object, group) {
-    if (scene && scene.isScene && material && !material.isRawShaderMaterial) {
+    if (!scene && lastScene && material && object?.isMesh && !material.isRawShaderMaterial) {
+      // the shadow pass (no scene; its lights the scene's): the casters' depth programs compiled in
+      // the background too (one compiled at once held the page a second or more on D3D); a caster
+      // casts no shadow till its program is in
       const target = renderer.getRenderTarget();
-      const kind = kindOf(object, target);
+      const kind = drawKind(object, target) + 'S';
+      if (!has(seen, material, kind)) {
+        stats.skipped++;
+        enqueue(shadowScene, target, camera, object, material, kind);
+        return;
+      }
+    }
+    if (scene && scene.isScene && material && !material.isRawShaderMaterial) {
+      lastScene = scene;
+      const target = renderer.getRenderTarget();
+      const kind = drawKind(object, target);
       if (!has(seen, material, kind)) {
         // (once per material and kind: one already compiled is ready at the next flush, a frame late)
         stats.skipped++;
-        if (!has(waiting, material, kind)) {
-          add(waiting, material, kind);
-          const key = (target?.uuid ?? 'screen') + '|' + scene.uuid;
-          let q = queue.get(key);
-          if (!q) queue.set(key, (q = { scene, target, camera, items: [] }));
-          q.items.push([object, material]);
-        }
+        enqueue(scene, target, camera, object, material, kind);
         const s = standFor(material, object);
-        if (s) return orig.call(this, camera, scene, geometry, s, object, group);
+        if (!s) return;
+        // (the stand-in's own program compiled in the background too, the first time of its kind:
+        // nothing drawn till then. Compiled at once, the stand-ins' dozen small programs, one for
+        // each kind of draw and set of lights, held the page a few seconds while a scene came in)
+        if (has(seen, s, kind)) return orig.call(this, camera, scene, geometry, s, object, group);
+        enqueue(scene, target, camera, object, s, kind);
         return;
       }
     }
@@ -78,13 +132,13 @@ export function installAsyncCompile(renderer) {
 
   function flush() {
     // the compiles under way: drawn from the frame their program is ready (or after 2 min regardless)
-    const now = performance.now();
+    const t = now();
     for (let i = inflight.length - 1; i >= 0; i--) {
       const f = inflight[i];
       let ready = true;
       try {
         const prog = renderer.properties.get(f.material)?.currentProgram;
-        ready = !prog || prog.isReady() || now - f.at > 120000;
+        ready = !prog || prog.isReady() || t - f.at > 120000;
       } catch {
         ready = true;
       }
@@ -93,7 +147,7 @@ export function installAsyncCompile(renderer) {
         waiting.get(f.material)?.delete(f.kind);
         inflight.splice(i, 1);
         stats.compiled++;
-        const ms = Math.round(now - f.at);
+        const ms = Math.round(t - f.at);
         if (ms > 500) {
           stats.slowest.push([f.material.name || f.material.type, f.kind, ms]);
           stats.slowest.sort((x, y) => y[2] - x[2]);
@@ -113,10 +167,11 @@ export function installAsyncCompile(renderer) {
         } catch {
           // (drawn as usual then: compiled when drawn)
         }
-        for (const [o, m] of q.items) inflight.push({ material: m, kind: kindOf(o, q.target), at: now });
+        for (const [, m, kind] of q.items) inflight.push({ material: m, kind, at: t });
       }
       renderer.setRenderTarget(was);
       queue = new Map();
+      queued = 0;
     }
     stats.pending = inflight.length;
   }
@@ -124,6 +179,8 @@ export function installAsyncCompile(renderer) {
   return {
     stats,
     flush,
+    /** Nothing queued or compiling, and nothing new for ms. */
+    idle: (ms = 0) => !queued && !inflight.length && now() - stats.lastNew >= ms,
     uninstall() {
       renderer.renderBufferDirect = orig;
     },

@@ -194,7 +194,9 @@ test('quality presets: ordered, the low one cheap', () => {
   assert.equal(P.low.shadows, false);
   assert.equal(P.low.ao, false);
   assert.equal(P.low.hex, false);
-  assert.equal(P.lowest.post, false);
+  // (every level through the composer: the scene's programs one set, whatever the level; render/quality.js)
+  for (const L of QUALITY_LEVELS) assert.equal(P[L].post, true, L);
+  assert.equal(P.lowest.aa, 'none');
   assert.ok(P.ultra.ao && P.ultra.bloom && P.ultra.aa === 'smaa');
   assert.equal(presetOf(99).name, 'lowest');
   assert.equal(presetOf(-1).name, 'ultra');

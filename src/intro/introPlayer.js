@@ -71,6 +71,8 @@ export class IntroPlayer {
   frame(dt) {
     const I = this.I;
     if (this.done) return null;
+    // (held while the scene loads behind the loading screen: main.js settleScene)
+    if (this.ctx.held?.()) dt = 0;
     try {
       I.update(Math.min(0.1, dt));
     } catch (err) {

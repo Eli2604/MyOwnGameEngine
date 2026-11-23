@@ -226,7 +226,10 @@ void cloth(vec3 c,int k,vec3 p){
  sc=c;
 }
 void metal(vec3 c){sc=c;sm=.85;sr=.32;sSheen=vec3(0.);sEm=vec3(0.);}
-void garment(int id,vec3 p){
+// (-> whether the part is bare skin: skinSurf then, called once from surf(), as cloth() is called once
+// here: every call is inlined, and on D3D (ANGLE) cloth's ten calls and skinSurf's two, their noises
+// each copied in, took ~40 s of the figures' ~55 s compile, the people stand-ins meanwhile)
+bool garment(int id,vec3 p){
  float rg=vG.x,t=vG.y,ax=abs(p.x);bool coat=uGCoat.a>0.;
  int part=0;float fold=0.;float open=mix(.028,.15,smoothstep(1.3,.96,p.y));bool front=p.z>.02;
  if(id==11)part=uGShoe.a<.5?6:(uGShoe.a>1.5?10:5);
@@ -259,18 +262,20 @@ void garment(int id,vec3 p){
   if(rg<5.5&&uGFace.a>0.&&vUV.x<.05)part=9;
   fold=.002*sin(vUV.x*80.+vn(p*6.)*3.)*smoothstep(0.,.6,vUV.y);
  }
- if(part==6){skinSurf(p,false);return;}
- if(part==0){vec3 c=uGShirt.rgb;if(uGStripe.a>0.&&fract(p.y*15.)<.42)c=uGStripe.rgb;cloth(c,0,p);}
- else if(part==8)cloth(vec3(.86,.85,.81),0,p);
- else if(part==1)cloth(uGWaist.rgb,uGWaist.a>1.5?1:2,p);
- else if(part==2)cloth(uGCoat.rgb,1,p);
- else if(part==9)cloth(uGFace.rgb,1,p);
- else if(part==3)cloth(uGLegs.rgb,uGLegs.a>1.5?5:1,p);
- else if(part==4)cloth(uGStock.rgb,4,p);
- else if(part==5)cloth(uGShoe.rgb,3,p);
- else if(part==10)cloth(uGShoe.rgb,3,p);
- else if(part==7)cloth(uGSash.rgb,5,p);
- else if(part==11)cloth(mix(uGCoat.rgb,vec3(.7,.66,.58),.55),0,p);
+ if(part==6)return true;
+ vec3 cc=vec3(0.);int ck=-1;
+ if(part==0){cc=uGShirt.rgb;if(uGStripe.a>0.&&fract(p.y*15.)<.42)cc=uGStripe.rgb;ck=0;}
+ else if(part==8){cc=vec3(.86,.85,.81);ck=0;}
+ else if(part==1){cc=uGWaist.rgb;ck=uGWaist.a>1.5?1:2;}
+ else if(part==2){cc=uGCoat.rgb;ck=1;}
+ else if(part==9){cc=uGFace.rgb;ck=1;}
+ else if(part==3){cc=uGLegs.rgb;ck=uGLegs.a>1.5?5:1;}
+ else if(part==4){cc=uGStock.rgb;ck=4;}
+ else if(part==5){cc=uGShoe.rgb;ck=3;}
+ else if(part==10){cc=uGShoe.rgb;ck=3;}
+ else if(part==7){cc=uGSash.rgb;ck=5;}
+ else if(part==11){cc=mix(uGCoat.rgb,vec3(.7,.66,.58),.55);ck=0;}
+ if(ck>=0)cloth(cc,ck,p);
  sh+=fold;
  // seams: the shoulder, the cuff's edge, the waistcoat's edge, the knee band
  if(rg>.5&&rg<1.5&&t>.02&&t<.045){sc*=.78;sh-=.0004;}
@@ -284,12 +289,15 @@ void garment(int id,vec3 p){
  if(part==9&&rg>.5&&rg<1.5&&p.z>.0){float d=abs(fract(t*16.)-.5);if(d<.12&&t<1.8&&t>1.66){metal(uGTrim.rgb);}}
  // a shoe's buckle
  if(part==5&&p.z>.035&&p.y>.09&&p.y<.15){vec2 q=abs(vec2(ax-.125,p.y-.12));float b=max(q.x/1.4,q.y);if(b<.017&&b>.011)metal(vec3(.75,.74,.7));}
+ return false;
 }
 `;
 /** In surf(), after its own ids and uCloth: the clothes over the body, the face, the eyes, the hair. */
 export const GARMENT_FRAG = `
- if(uGOn.x>.5&&(vG.x>4.5||(vG.x<2.5&&(id==0||id==17||id==18||id==11||id==12||(id==1&&vG.x>.5)))))garment(id,p);
- else if(id==1||id==16||(uGOn.x>.5&&vG.x>3.5&&vG.x<4.5))skinSurf(p,vG.x>2.5&&vG.x<3.5); // (a period hand bare: no glove knuckles)
+ bool gSkin=false,gFace=false;
+ if(uGOn.x>.5&&(vG.x>4.5||(vG.x<2.5&&(id==0||id==17||id==18||id==11||id==12||(id==1&&vG.x>.5)))))gSkin=garment(id,p);
+ else if(id==1||id==16||(uGOn.x>.5&&vG.x>3.5&&vG.x<4.5)){gSkin=true;gFace=vG.x>2.5&&vG.x<3.5;} // (a period hand bare: no glove knuckles)
+ if(gSkin)skinSurf(p,gFace);
  // (the eyeball (16) drawn as the face paints the eye over it: skinSurf)
  if(id==19&&uHair.a>0.)sc=mix(uHair.rgb,lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*(.5+.5*vn(p*900.)))*(.75+.4*vn(p*160.))*(.8+.3*sh/.0004);
 `;

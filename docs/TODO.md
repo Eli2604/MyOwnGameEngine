@@ -266,12 +266,28 @@ scenes still too slow to play smoothly:
   figures' programs compile before the first is drawn, the stand-ins meanwhile. The dock's
   shaders are much smaller (the point lights a loop, render/lightLoops.js; the library's sampling
   and the figures' noise loops bounded by uniforms) but a program still takes seconds on D3D.)
-- The background compile gate (render/asyncCompile.js: a mesh with a new material drawn plain while
-  its program compiles off the main thread) is off unless `?asyncCompile=1`: with it on, on the
-  loaded machine, the voxel surface and the library's meshes came out black for over a minute (the
-  probe read their programs' uniforms all 0: never drawn as themselves, and the plain stand-in
-  showed black too). Not understood yet; with it the main thread blocked 13 s in compiles at the
-  dock instead of 220 s.
+- The load time (Intel UHD, ANGLE D3D11, the workstation shared): the shader programs now compile
+  in the background (render/asyncCompile.js, on by default; `?asyncCompile=0` for three's own
+  compile-when-drawn), the loading screen held till the surface and the programs are in (main.js
+  settleScene); the black/white surfaces of the first try were one stand-in shared by every
+  material (its colour never uploaded again). What is left:
+  - the full figures still come in 2–2.5 minutes after the page opens: their sculpt in workers takes
+    ~60–80 s on the loaded machine, then their programs compile. The figures' surface
+    (operator/shader.js with operator/garment.js) was ~55 s to compile alone on D3D, ~30 s now
+    (cloth and skinSurf called once, the noise's corners a loop); surf()'s id chain still inlines
+    fbm and vn in every branch: one noise evaluation for the branch's scales, chosen first, would
+    cut it again. Their programs could be started before the sculpt is done (the material does
+    not depend on it);
+  - the library's materials (render/pbr.js) are one program per variant (two-sided, instanced,
+    vertex colours, transparent: 5–10 of them a scene, ~3 s each on D3D, the voxel surface ~7 s);
+    merging the variants (one side flag a uniform) would need three's key changed;
+  - the compiles share the browser's one compile pool: a stand-in's small program waits behind the
+    large ones (18 s at worst, the mesh not drawn meanwhile); first the stand-ins, then the rest
+    in the order they are needed, would show the scene sooner;
+  - the intro's film look (render/cinePost.js) and the material bake (pbr.js bakePBR) still compile
+    their programs when first drawn (the page waits a few seconds, behind the loading screen);
+  - after the loading screen the quality steps down to the lowest on this machine (the frame time,
+    the world's CPU step: not the compiles, which the governor leaves out).
 - tankDuel at night (the magicians' conjured night, the moon under the horizon): the ground is
   exactly black once the sky has turned (it reads during the turn). Not the fog zones, the exposure
   or the AO (checked one by one); the night now has a floor of light (view.js NIGHT_SKY_K: the

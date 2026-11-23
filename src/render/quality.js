@@ -10,7 +10,11 @@
  *   aa         anti-aliasing after the frame: 'smaa', 'fxaa' or 'none' (the canvas's own MSAA
  *              is lost under post-processing)
  *   grade      the colour grade: contrast, saturation, warm lights / cool shadows, vignette
- *   post       the post-processing chain at all (off: the frame straight to the screen)
+ *   post       the post-processing chain at all (off: the frame straight to the screen). On at every
+ *              level, the lowest with nothing in it but the tone mapping: the scene drawn into a
+ *              target is another shader program for every material than one drawn to the screen
+ *              (tone mapping, sRGB), and a step down to it compiled the whole scene's again (the dock
+ *              had ~80 programs twice over, seconds each on D3D)
  *   ibl        the sky as image-based light (an environment map from the sky dome, PMREM)
  *   grass      the fine grass blades (render/grassFur.js), × the Grass setting
  *   tex        the material library's texels per tile (render/pbr.js; baked again on a change)
@@ -30,7 +34,7 @@ export const QUALITY_PRESETS = {
   high: { scale: 1, shadows: true, shadowMap: 2048, softness: 2, ao: true, aoSamples: 8, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1, tex: 512, hex: true, tri: true, macro: true, lodNear: 60, meshMs: 6, fog: 0.0011, fogSteps: 8, roundBark: true },
   medium: { scale: 0.75, shadows: true, shadowMap: 2048, softness: 1.5, ao: false, aoSamples: 8, bloom: true, aa: 'fxaa', grade: true, post: true, ibl: true, grass: 0.55, tex: 512, hex: false, tri: true, macro: true, lodNear: 40, meshMs: 5, fog: 0.0009, fogSteps: 6, roundBark: true },
   low: { scale: 0.5, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'fxaa', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 25, meshMs: 4, fog: 0, fogSteps: 4, roundBark: false },
-  lowest: { scale: 0.35, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'none', grade: false, post: false, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 15, meshMs: 3, fog: 0, fogSteps: 4, roundBark: false },
+  lowest: { scale: 0.35, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'none', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 15, meshMs: 3, fog: 0, fogSteps: 4, roundBark: false },
 };
 
 /** The preset of a level (0 ultra .. 4 lowest), clamped. */

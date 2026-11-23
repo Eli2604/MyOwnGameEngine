@@ -523,9 +523,14 @@ of their class); a car, boat or helicopter you were in is boarded again. In node
 run on is the same to the bit as a run never saved (test/saveGame.test.js). What it cannot keep:
 [docs/TODO.md](../TODO.md#game-layer).
 
-The loading screen (ui/loading.js) is over the page from the start till the first scene is built
-and the materials are baked, and again while a scene is opened from the menu or a game loaded:
-what is being done, and a bar.
+The loading screen (ui/loading.js) is over the page from the start till the first scene is built,
+the materials are baked and the scene has settled, and again while a scene is opened from the menu
+or a game loaded: what is being done, and a bar. Settled (main.js settleScene, render/sceneReady.js):
+the world's surface meshed and every shader program drawn so far compiled (in the background,
+render/asyncCompile.js: the frames go on behind the screen, the world and the intro held), and the
+full figures for at most 20 s of it; 90 s at most in all (`?settle=s`). `window.fire.sceneReady()`
+(and `fire.figures().ready`, which captures wait on) is true only once the figures, the surface and
+the programs are all in.
 
 ### Subtitles, the profiler
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { garmentOf, faceOf, DRAWN, GARMENT_UNIFORMS, GARMENT_FRAG_FN, GARMENT_VERT } from '../src/operator/garment.js';
+import { garmentOf, faceOf, DRAWN, GARMENT_UNIFORMS, GARMENT_FRAG_FN, GARMENT_FRAG, GARMENT_VERT } from '../src/operator/garment.js';
 import { coatSkirtGeometry, BI } from '../src/operator/rig.js';
 import { papersCam } from '../src/intro/introScript.js';
 
@@ -59,8 +59,15 @@ test('faces: each his own from a seed, the same seed the same face; brows his ha
 
 test("the shader's pieces: its uniforms declared, the garment and the face functions there", () => {
   for (const k of GARMENT_UNIFORMS) assert.ok(GARMENT_FRAG_FN.length && GARMENT_VERT.includes('aG') && k.startsWith('u'));
-  assert.match(GARMENT_FRAG_FN, /void garment\(int id,vec3 p\)/);
+  assert.match(GARMENT_FRAG_FN, /bool garment\(int id,vec3 p\)/);
   assert.match(GARMENT_FRAG_FN, /void skinSurf\(vec3 p,bool face\)/);
+  // (each called once: every call is inlined into the program, noises and all, and on D3D (ANGLE)
+  // cloth's ten calls and skinSurf's two took most of the figures' ~55 s compile)
+  const src = (GARMENT_FRAG_FN + GARMENT_FRAG).replace(/\/\/.*/g, ''); // (its comments left out)
+  const calls = (fn) => (src.match(new RegExp('[^a-zA-Z_]' + fn + '\\(', 'g')) ?? []).length;
+  assert.equal(calls('cloth'), 2, 'cloth: defined, called once');
+  assert.equal(calls('skinSurf'), 2, 'skinSurf: defined, called once');
+  assert.equal(calls('garment'), 2, 'garment: defined, called once');
 });
 
 test("a coat's skirts: two layers (cloth and lining), open at the front, skinned to the hips and thighs, weights summing to one", () => {

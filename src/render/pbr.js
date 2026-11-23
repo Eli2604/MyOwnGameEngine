@@ -677,9 +677,14 @@ void pbrTap(vec2 uv, vec2 dx, vec2 dy, float L, out vec4 A, out vec4 B) {
 // patch (bleached by the sun); tl: the tile's size (the brightness goes with the pattern's scale)
 vec4 pbrMacroAt(vec2 wp, float tl) {
   vec2 mp = wp / tl;
-  float v = pbrVN(mp * 0.23) * 0.6 + pbrVN(mp * 0.71 + 3.1) * 0.4;
-  float warm = pbrVN(wp * 0.11 + 11.0);
-  float pn = pbrVN(wp * 0.37 + 5.3) * 0.65 + pbrVN(wp * 1.3 + 1.1) * 0.35;
+  // (its five noises in one loop, as the decals': one copy of the noise compiled; the voxel
+  // surface's program compiled in 7 s instead of 10 on D3D)
+  vec2 NP[5] = vec2[5](mp * 0.23, mp * 0.71 + 3.1, wp * 0.11 + 11.0, wp * 0.37 + 5.3, wp * 1.3 + 1.1);
+  float NV[5];
+  for (int i = 0; i < uPbr3 + 2; i++) NV[i] = pbrVN(NP[i]);
+  float v = NV[0] * 0.6 + NV[1] * 0.4;
+  float warm = NV[2];
+  float pn = NV[3] * 0.65 + NV[4] * 0.35;
   return vec4(v, warm, smoothstep(0.6, 0.78, pn), smoothstep(0.34, 0.2, pn));
 }
 
@@ -802,22 +807,27 @@ void pbrDecal(inout PbrS s, float L, vec3 pw, vec3 nw, float above, float k) {
   vec2 hn = normalize(nw.xz + vec2(1e-5));
   float along = dot(pw.xz, vec2(-hn.y, hn.x));
   float cav = 1.0 - s.h;
-  vec2 jit = vec2(pbrVN(pw.xz * 6.0 + pw.y * 2.0), pbrVN(pw.zx * 6.0 - pw.y * 2.0)) - 0.5;
+  // (its eight noises in one loop of a bound the compiler cannot see: one copy of the noise
+  // compiled, not eight inlined: on D3D the decals took 2 s of a material's compile)
+  vec2 NP[8] = vec2[8](pw.xz * 6.0 + pw.y * 2.0, pw.zx * 6.0 - pw.y * 2.0, vec2(along * 5.0, pw.y * 0.6), vec2(along * 17.0, pw.y * 1.8), vec2(along * 1.7, 0.5), vec2(along * 4.0, pw.y * 5.0), vec2(along * 3.0, pw.y * 1.4), vec2(along, pw.y) * 0.9 + 2.0);
+  float NV[8];
+  for (int i = 0; i < uPbr3 * 3 - 1; i++) NV[i] = pbrVN(NP[i]);
+  vec2 jit = vec2(NV[0], NV[1]) - 0.5;
   vec2 m = (pw.xz + hn * 0.12 + jit * 0.16 - uDecMap.xy) * uDecMap.zw;
   vec4 e1 = vec4(0.0), e2 = vec4(0.0);
   if (m.x > 0.0 && m.y > 0.0 && m.x < 1.0 && m.y < 1.0) { e1 = texture(uDecE1, m); e2 = texture(uDecE2, m); }
   float shade = smoothstep(0.1, -0.6, dot(hn, uDecSun));
-  float sn = pbrVN(vec2(along * 5.0, pw.y * 0.6)) * 0.7 + pbrVN(vec2(along * 17.0, pw.y * 1.8)) * 0.3;
+  float sn = NV[2] * 0.7 + NV[3] * 0.3;
   float grime = max(max(pbrRun(e1.r, pw.y, 1.1), pbrRun(e1.g, pw.y, 1.1)), 0.75 * pbrRun(e1.b, pw.y, 2.6));
   grime *= smoothstep(0.35, 0.75, sn + 0.12) * vert;
-  float tide = 0.3 + 0.35 * pbrVN(vec2(along * 1.7, 0.5)) + 0.25 * shade + 0.7 * e1.a;
+  float tide = 0.3 + 0.35 * NV[4] + 0.25 * shade + 0.7 * e1.a;
   float damp = (1.0 - smoothstep(tide * 0.55, tide, above)) * vert;
-  float algae = damp * smoothstep(0.45, 0.8, pbrVN(vec2(along * 4.0, pw.y * 5.0)) + 0.3 * shade + 0.3 * e1.a + 0.3 * cav);
+  float algae = damp * smoothstep(0.45, 0.8, NV[5] + 0.3 * shade + 0.3 * e1.a + 0.3 * cav);
   float soot = max(pbrPlume(e2.r, pw.y, 1.6), pbrPlume(e2.g, pw.y, 1.6)) * e2.a;
   soot = max(soot, pbrPlume(e2.b, pw.y, 1.2) * max(0.7, e2.a));
   soot = max(soot, e2.a * 0.35);
-  soot *= smoothstep(0.1, 0.55, pbrVN(vec2(along * 3.0, pw.y * 1.4)) + 0.3) * vs;
-  float mj = vert * shade * smoothstep(0.5, 0.75, cav) * uPbrInfo[li].y * uPbrMoss * smoothstep(0.4, 0.7, pbrVN(vec2(along, pw.y) * 0.9 + 2.0));
+  soot *= smoothstep(0.1, 0.55, NV[6] + 0.3) * vs;
+  float mj = vert * shade * smoothstep(0.5, 0.75, cav) * uPbrInfo[li].y * uPbrMoss * smoothstep(0.4, 0.7, NV[7]);
   s.a = mix(s.a, s.a * vec3(0.42, 0.39, 0.34), grime * 0.85 * k);
   s.r = mix(s.r, min(1.0, s.r + 0.1), grime * k);
   s.a = mix(s.a, s.a * vec3(0.6, 0.58, 0.52), damp * 0.6 * k);
