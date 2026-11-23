@@ -60,6 +60,35 @@ function same(e, b0, b1) {
   for (; i < b1; i++) if (A[i] !== S[i]) return false;
   return true;
 }
+/** Two float arrays of one length to compare bit for bit: 8 bytes at a time where both are aligned. */
+function bitViews(a, b) {
+  const n = a.length;
+  const n64 = n >> 1;
+  const al = a.byteOffset % 8 === 0 && b.byteOffset % 8 === 0;
+  return { n64: al ? n64 : 0, A: al ? new Float64Array(a.buffer, a.byteOffset, n64) : null, B: al ? new Float64Array(b.buffer, b.byteOffset, n64) : null, a: new Uint32Array(a.buffer, a.byteOffset, n), b: new Uint32Array(b.buffer, b.byteOffset, n) };
+}
+
+/** Elements i0..i1 (i0 even) the same to the bit (two doubles' bits the same: compared as Uint32 where not both plain numbers). */
+function sameBits(V, i0, i1) {
+  let i = i0;
+  if (V.A) {
+    const h1 = Math.min(V.n64, i1 >> 1);
+    const A = V.A, B = V.B;
+    // (a double compare is bitwise but for NaN (never equal: the words compared) and ±0, equal as
+    // numbers: their low words are 0, the high ones compared)
+    const a32 = V.a, b32 = V.b;
+    for (let h = i0 >> 1; h < h1; h++) {
+      const x = A[h];
+      if (x === B[h]) {
+        if (x === 0 && a32[2 * h + 1] !== b32[2 * h + 1]) return false;
+      } else if (a32[2 * h] !== b32[2 * h] || a32[2 * h + 1] !== b32[2 * h + 1]) return false;
+    }
+    i = h1 * 2;
+  }
+  for (; i < i1; i++) if (V.a[i] !== V.b[i]) return false;
+  return true;
+}
+
 // (the WebGPU constants: the browser's, or their values from the spec where there are none)
 const U = () => globalThis.GPUBufferUsage ?? { MAP_READ: 1, MAP_WRITE: 2, COPY_SRC: 4, COPY_DST: 8, UNIFORM: 64, STORAGE: 128 };
 const COMPUTE = () => globalThis.GPUShaderStage?.COMPUTE ?? 4;
@@ -318,8 +347,12 @@ export class GpuAirSolver {
         continue;
       }
       const S = e.shadow;
+      // (the GPU's result the same as what it was sent, to the bit: the cells it did not step, most
+      // of a big place asleep; the CPU's array is then as it should be, edited meanwhile or not)
+      const G = S instanceof Float32Array ? bitViews(g, S) : null;
       for (let b0 = 0; b0 < m.len; b0 += BLOCK) {
         const b1 = Math.min(m.len, b0 + BLOCK);
+        if (G && sameBits(G, b0, b1)) continue;
         if (same(e, b0, b1)) cpu.set(g.subarray(b0, b1), b0);
         else for (let j = b0; j < b1; j++) cpu[j] = g[j] + (cpu[j] - S[j]); // edited meanwhile: on top
         S.set(g.subarray(b0, b1), b0);
