@@ -756,6 +756,21 @@ export const SCENARIOS = {
       { type: 'squad', params: { unit: 'Bravo', side: 'blue', threatX: -8, threatZ: 0, size: 2 }, x: 33, z: 12 },
     ],
   },
+  windowEntryNight: {
+    name: 'Office block at night: in through the glass by force, flares',
+    description: 'The office block of the window entry at night. The blue team on the roof carries no glass breakers: on "Go!" each man pushes off, swings out from the wall on his rope and comes back in through the pane feet first (ai/windowEntry.js, ai/rope.js). The leader carries a flare gun (sim/signalFlares.js): an illumination flare lights the ground under it for everyone, a red star calls the second team.',
+    world: { size: [40, 11, 24], h: 0.2, ground: 'concrete' },
+    weather: w({ ambient: 12, humidity: 0.6, windSpeed: 2, time: 23.5, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [27, 7.5, 21], target: [15, 5, 11], dark: true },
+    walkStart: { p: [24, null, 17], yaw: -2.2 },
+    objects: [
+      { type: 'officeShell', params: { width: 10, depth: 10, storeys: 2 }, x: 10, z: 12 },
+      ...officeWindows({ width: 10, depth: 10, storeys: 2 }, 10, 12, { sides: ['+x'], storeys: [0, 1], glass: 'float' }),
+      { type: 'squad', params: { unit: 'Alpha', side: 'blue', threatX: 1, threatZ: 0, threatDown: 3.2, level: 7.0, ropes: 4, windowEntry: 'swing', flareGun: true }, x: 10, z: 12 },
+      { type: 'squad', params: { unit: 'Bravo', side: 'blue', threatX: -8, threatZ: 0, size: 2, flareGun: true }, x: 33, z: 12 },
+    ],
+  },
   glassGallery: {
     name: 'Windows of every kind (PLAN2 D)',
     description: 'A brick wall with a window of each kind set in it: float glass in a wooden frame of four panes, a tempered pane in aluminium, laminated in steel, leaded diamond quarries, a gothic lancet of stained glass in stone tracery, a rose window. The panes are translucent and mirror the sky at a glancing look. One after another they break, each by its glass: float in long shards, tempered in a burst of small cubes, laminated crazes and stays, stained glass in coloured pieces; the shards fall, bounce and lie on the paving, each heard as it lands. Add one in Edit world › Window: its frame, inlets, glass, shape. sim/windows.js, render/windows.js.',

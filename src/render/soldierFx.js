@@ -44,6 +44,23 @@ function ribbon() {
   m.renderOrder = 6;
   return m;
 }
+/** A soft round glow (a sprite: bright in the middle, fading to nothing at its edge), additive. */
+let glowTex = null;
+function glowSprite() {
+  if (!glowTex) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.18, 'rgba(255,255,255,0.55)');
+    gr.addColorStop(0.5, 'rgba(255,255,255,0.12)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    glowTex = new THREE.CanvasTexture(c);
+  }
+  return new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false }));
+}
 const glow = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false });
 
 export class SoldierFx {
@@ -73,8 +90,8 @@ export class SoldierFx {
     this.flares = Array.from({ length: MAX_FLARES }, () => {
       const g = new THREE.Group();
       const star = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false }));
-      const h1 = new THREE.Mesh(ball, glow(0xffffff, 0.55));
-      const h2 = new THREE.Mesh(ball, glow(0xffffff, 0.16));
+      const h1 = glowSprite();
+      const h2 = glowSprite();
       const chute = new THREE.Mesh(canopy, new THREE.MeshStandardMaterial({ color: 0xe8e4d8, roughness: 0.9, side: THREE.DoubleSide }));
       const lines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(4 * 6), 3)), new THREE.LineBasicMaterial({ color: 0x9a968c }));
       const tg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(MAX_TRAIL * 3), 3));
@@ -243,16 +260,17 @@ export class SoldierFx {
       S.star.visible = S.h1.visible = S.h2.visible = F.burning;
       S.star.scale.setScalar(sz);
       S.star.material.color.setRGB(0.6 + 0.4 * r, 0.6 + 0.4 * g, 0.6 + 0.4 * b);
-      S.h1.scale.setScalar(sz * 3.2 * fl);
+      S.h1.scale.setScalar(sz * 9 * fl);
+      S.h1.material.opacity = 0.9;
       S.h1.material.color.setRGB(r, g, b);
-      S.h2.scale.setScalar(sz * (9 + 8 * night) * fl);
+      S.h2.scale.setScalar(sz * (22 + 30 * night) * fl);
       S.h2.material.color.setRGB(r, g, b);
-      S.h2.material.opacity = 0.08 + 0.14 * night;
+      S.h2.material.opacity = 0.25 + 0.4 * night;
       // its parachute: over it once open, until it lies on the ground
       const open = F.chute && !F.landed && !F.struck;
       S.chute.visible = S.lines.visible = open;
       if (open) {
-        const R = 0.28 * big, up = 0.9 * big;
+        const R = Math.max(0.28 * big, sz * 2.2), up = Math.max(0.9 * big, sz * 6);
         S.chute.position.set(0, up, 0);
         S.chute.scale.set(R, R * 0.7, R);
         const P = S.lines.geometry.attributes.position.array;
