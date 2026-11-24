@@ -405,10 +405,10 @@ function addMouth(G, C, detail) {
   }
   // the inside: half an ellipsoid open to the front, its rim just behind the lips; its floor the jaw's
   const NA = detail ? 13 : 9, NB = detail ? 9 : 7;
-  const zr = (x) => 0.089 - 12 * x * x;
+  const zr = (x) => 0.0905 - 8 * x * x;
   G.grid(NA, NB, (i, j) => {
     const a = (-1 + (2 * i) / (NA - 1)) * 1.5, bq = -1 + (2 * j) / (NB - 1), b = bq * 1.5;
-    const x = 0.023 * Math.sin(a) * Math.cos(b);
+    const x = 0.0245 * Math.sin(a) * Math.cos(b);
     const n = [-Math.sin(a) * Math.cos(b), -Math.sin(b), Math.cos(a) * Math.cos(b)];
     return G.add([x, FC.MY - 0.002 + 0.011 * Math.sin(b), zr(x) - 0.03 * Math.cos(a) * Math.cos(b)], n, FID.mouth, sstep(0.3, -0.3, bq), bq, 0.3);
   });

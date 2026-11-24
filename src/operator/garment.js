@@ -313,7 +313,7 @@ export const GARMENT_FRAG = `
  if(id==20){float lv=vUV.y>1.5?vUV.y-2.:vUV.y;float up=vUV.y>1.5?0.:1.;float la=1.-smoothstep(.02,.09+.07*up,lv);
   sc=mix(sc,lin(vec3(.05,.035,.03)),la*(.45+.45*up));sc*=mix(.82,1.,smoothstep(0.,.6,lv));sr=mix(sr,.4,la);}
  else if(id==23){eyeSurf();vec3 hl=headL(p);sc*=1.-.5*smoothstep(.001,.0085,hl.y-.017);}
- else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);sc=mix(vec3(.012,.003,.003),lin(vec3(.55,.2,.2)),tg*.7);sr=.3;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
+ else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);sc=mix(vec3(.012,.003,.003),lin(vec3(.55,.2,.2)),tg*.7);sr=.85;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
  else if(id==22){sc=lin(vec3(.88,.85,.76))*(1.-.45*(1.-smoothstep(0.,.07,abs(fract(vUV.y*4.5+.5)-.5))));sr=.22;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
  // (the eyeball (16) drawn as the face paints the eye over it: skinSurf)
  if(id==19&&uHair.a>0.)sc=mix(uHair.rgb,lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*(.5+.5*vn(p*900.)))*(.75+.4*vn(p*160.))*(.8+.3*sh/.0004);
