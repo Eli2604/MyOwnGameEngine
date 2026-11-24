@@ -18,7 +18,7 @@
  */
 import { DOCK_PLACE, SEA_PLACE, WRECK, DOCK_WEATHER } from './introScene.js';
 import { berthAtOnce } from '../ship/frigateWorld.js';
-import { sailOn, standDown, batter, dismast, raiseKraken, broadside, placeShip, getUnderWay, SHIP_SPOTS, groundY, headingOfCourse } from './introMovie.js';
+import { sailOn, standDown, batter, dismast, raiseKraken, broadside, placeShip, refit, wrecked, clearKrakens, getUnderWay, SHIP_SPOTS, groundY, headingOfCourse } from './introMovie.js';
 
 const W = (q) => ({ f: 'w', q });
 const S = (q) => ({ f: 's', q });
@@ -331,6 +331,10 @@ export const INTRO_SCRIPT = {
       enter(I) {
         // (behind the cut, out in open water: clear of the islet off the night's track, where the kraken's
         // chase would put her on its rocks: src/ship/frigateWorld.js landBed, the Fantasy world's land)
+        // (jumped back to: both ships whole again, the kraken gone, as for the kraken's beat)
+        const sim0 = I.stage.sim(SEA_PLACE);
+        for (const G of [I.ours(), I.pirates()]) if (G && (I.rewound || wrecked(G))) refit(sim0, G);
+        clearKrakens(I);
         const F = atSea(I, { at: PIRATES_AT, force: true });
         allAboard(I);
         I.mark('stormPeak');
@@ -395,13 +399,20 @@ export const INTRO_SCRIPT = {
       dur: 75,
       weather: STORM,
       enter(I) {
-        const F = atSea(I);
+        // (jumped back to after the film has played on: our ship off the rocks and whole, the pirate
+        // raised from the bottom, the last kraken gone; the beat as it first played, not the wreck's)
+        const sim = I.stage.sim(SEA_PLACE), P = I.pirates();
+        const again = I.rewound || wrecked(I.ours(), false);
+        if (again) refit(sim, I.ours());
+        const lost = I.rewound || wrecked(P);
+        if (lost) refit(sim, P);
+        clearKrakens(I);
+        const F = atSea(I, { force: again });
         allAboard(I);
-        const P = I.pirates();
         P.clothOff = true;
         // (jumped to: the pirate alongside, lashed to her)
         const d = Math.hypot(P.ship.body.X - F.ship.body.X, P.ship.body.Z - F.ship.body.Z);
-        if (d > 90) {
+        if (d > 90 || lost || again) {
           const q = F.ship.toWorld([4, 0, 22]);
           placeShip(P, q[0], q[2], F.ship.body.yaw, Math.hypot(F.ship.body.vx, F.ship.body.vz));
           P.captain.order('board', F);
