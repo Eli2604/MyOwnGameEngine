@@ -171,9 +171,9 @@ export function expressionOf(s = {}) {
 
 /**
  * An agent's state for his face, off the simulation's fields (ai/enemies.js, ai/squad.js,
- * sim/wounds.js, sim/physiology.js): dead; hurt (hit a moment ago, or wounded and in pain);
- * shouting (a shout or an order just given); suppressed (fire coming in close: e.suppressed,
- * pinned) or afraid (fleeing, in a panic); firing; straining (carrying, dragging, climbing, in a
+ * sim/wounds.js, sim/physiology.js): dead; hurt (hit a moment ago: e.lastHitT, or wounded and in pain);
+ * shouting (a shout or an order just given); suppressed (fire coming in close: a shot passed within
+ * a metre and a half of him a moment ago, e.shotAt: sim/wounds.js; e.suppressed, pinned) or afraid (fleeing, in a panic); firing; straining (carrying, dragging, climbing, in a
  * fight hand to hand); talking (a line of his going: e.speech).
  */
 export function faceStateOf(e, time = 0) {
@@ -182,9 +182,9 @@ export function faceStateOf(e, time = 0) {
   const anim = e.anim ?? '';
   return {
     dead: !!e.dead,
-    hurt: recent(e.hitAt, 1.6) || recent(e.lastHit, 1.6) || (e.physio?.pain ?? 0) > 25 || !!e.down || !!e.bleeding,
+    hurt: recent(e.lastHitT, 1.8) || recent(e.hitAt, 1.6) || (e.physio?.pain ?? 0) > 25 || !!e.down || !!e.bleeding,
     shouting: recent(e.shoutAt, 1.2) || recent(e.orderAt, 1.2),
-    suppressed: !!e.suppressed || !!e.pinned || (e.suppression ?? 0) > 0.5,
+    suppressed: !!e.suppressed || !!e.pinned || (e.suppression ?? 0) > 0.5 || recent(e.shotAt?.time, 2.5),
     afraid: e.state === 'flee' || !!e.fear || !!e.panic,
     firing: (e.flashUntil ?? -1) > time - 0.4,
     straining: !!e.carrying || !!e.dragging || !!e.onRock || /carry|drag|lift|climb|haul|row|push/i.test(anim),

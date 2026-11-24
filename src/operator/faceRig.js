@@ -39,7 +39,7 @@ export const FC = {
   // the lids: half the angle across, the upper and lower edges' rise at the middle (rad), the outer
   // corner's lift, where each lid's root is (under the brow, in the cheek)
   TH: 1.3,
-  AU: 0.42,
+  AU: 0.34,
   AL: 0.26,
   TILT: 0.05,
   ROOT_U: 1.25,

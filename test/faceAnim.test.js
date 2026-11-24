@@ -88,6 +88,9 @@ test('the state → the expression: the worst first; an agent\'s state off the s
   assert.equal(expressionOf(faceStateOf({ suppressed: true, flashUntil: 5 }, 5)), 'fear');
   assert.equal(expressionOf(faceStateOf({ hitAt: 4 }, 5)), 'pain', 'hit a second ago');
   assert.equal(expressionOf(faceStateOf({ hitAt: 4 }, 9)), 'calm');
+  assert.equal(expressionOf(faceStateOf({ lastHitT: 8.5 }, 9)), 'pain', "the simulation's own: sim/wounds.js lastHitT");
+  assert.equal(expressionOf(faceStateOf({ shotAt: { time: 8 } }, 9)), 'fear', 'a shot passed close a second ago: suppressed');
+  assert.equal(expressionOf(faceStateOf({ shotAt: { time: 2 } }, 9)), 'calm');
   assert.equal(expressionOf(faceStateOf({ physio: { pain: 60 } }, 0)), 'pain');
   assert.equal(expressionOf(faceStateOf({ anim: 'fireCarry' }, 0)), 'strain');
   assert.equal(faceStateOf({ speech: { text: 'Halt' } }, 0).talking, true);

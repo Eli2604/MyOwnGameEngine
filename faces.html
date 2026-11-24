@@ -130,7 +130,7 @@ inp.value = 'Good evening to you, Captain. Is it your ship that sails on the eve
 inp.size = 50;
 inp.onkeydown = (ev) => ev.key === 'Enter' && lab.say(inp.value);
 bar.append(inp);
-if (qs.get('ui') === '0') bar.hidden = info.hidden = true;
+if (qs.get('ui') === '0') bar.style.display = info.style.display = 'none';
 const clock = new THREE.Clock();
 let frames = 0;
 renderer.compileAsync(scene, camera).then(() => (lab.times.compiled = Math.round(performance.now() - lab.times.t0)));

@@ -214,6 +214,9 @@ function prepareLod(f) {
   walk(f.group);
 }
 
+/** What the lips say when a figure talks with no line of its own (a tavern's talk, a quay's): never heard, only seen. */
+const MURMUR = ['Aye, so they say, and more besides.', 'No, no. Not before the tide turns.', 'I had it from the mate himself, mind you.', 'Well, and what of it? A man must eat.', 'Fair winds, then, and a dry berth.'];
+
 /** Before the figure's update: its level; full detail back on when it comes near. */
 function lodBefore(f, e, k) {
   const R = FIGURE_LOD.radius;
@@ -1039,6 +1042,8 @@ export class EnemyRenderer {
     if (e.dead) f.setFaceState('dead');
     else if (f.faceLevel > 0) f.setFaceState(faceStateOf(e, world.time ?? time));
     if (e.speech) f.say(e.speech);
+    // (talking at table or at the bar with no line of his own: his lips go on a murmur)
+    else if (f.faceLevel === 2 && !f.face.speaking && !e.dead && /^talk/.test(f.shown ?? '')) f.say(MURMUR[(k + Math.floor(time / 3)) % MURMUR.length]);
     if (f.faceLevel === 2 && f.face.eyes && !e.dead) {
       const at = e.lookAt ?? ((e.talkingTo || f.face.speaking) && lod.cam ? lod.cam : null);
       f.setLookAt(at ? this.scene.localToWorld((f.lookV ??= new THREE.Vector3()).set(at[0], at[1], at[2])) : null);
