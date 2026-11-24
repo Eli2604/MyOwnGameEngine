@@ -189,6 +189,11 @@ export function addFrigate(sim, pr, opts = {}) {
     if (c >= 0) {
       const a = (c * Math.PI) / 180;
       F.voyage = new Pilot(ship, { route: [[pr.p[0] + Math.cos(a) * 20000, pr.p[2] + Math.sin(a) * 20000]], anchorAt: null, crew: F.crew, phase: 'sail' });
+      // (and already making her way under her sails, not lying still at the start: a wake, a bow wave)
+      // (way: m/s, -1 her cruising way for the wind, cruiseWay; 0 from rest: the kraken's scene is timed to that)
+      let way = opts.way ?? cp.way ?? 0;
+      if (way < 0) way = (opts.sails ?? cp.sails ?? 'furled') === 'furled' ? 0 : cruiseWay(sim.weather?.windSpeed);
+      if (way > 0) setWay(ship, way);
     }
   }
   // (the app's way to start the sailing master's turn round the bay: ui/frigateOrders.js)
@@ -212,6 +217,19 @@ export function addFrigate(sim, pr, opts = {}) {
   // (her voxels as built: what the shipwrights put back, refillHoles)
   if (!atSea) takePattern(w, F);
   return F;
+}
+
+/** The way (m/s) a frigate makes cruising under plain sail in a wind of U m/s: ~4 kn in a light air, 7-8 in a fresh breeze. */
+export function cruiseWay(U = 6) {
+  return Math.min(4.5, Math.max(1.5, 0.42 * (U ?? 6)));
+}
+
+/** Her way through the water (m/s) along her heading, at once (a ship already under way). */
+export function setWay(ship, v) {
+  const b = ship.body, R = b.R;
+  b.vx = R[0] * v;
+  b.vz = R[6] * v;
+  if (ship.state) ship.state.speed = v;
 }
 
 /** Her side to seaward: the one with the deeper water a cable's length off (her guns fired that way). */

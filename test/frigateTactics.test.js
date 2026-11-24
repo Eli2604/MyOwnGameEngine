@@ -9,7 +9,10 @@ import { captainSays } from '../src/ui/frigateOrders.js';
 
 /** The seaBattle scene (a Spanish frigate A and a British B), the camera far off, the two placed. */
 function battle(setup) {
-  const sim = createSimulation(cloneScene(SCENARIOS.seaBattle));
+  // (from rest: the test places them and gives them their way itself)
+  const sc = cloneScene(SCENARIOS.seaBattle);
+  for (const o of sc.objects) if (o.type === 'frigate') o.params.way = 0;
+  const sim = createSimulation(sc);
   sim.world.eye = [-5000, 0, -5000];
   sim.step(sim.dt);
   const [A, B] = sim.world.frigates;
