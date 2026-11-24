@@ -207,3 +207,18 @@ export function stepLaserMarks(sim, dt) {
   if (L.length > 16) w.laserMarks = L.filter((D) => D.on || now - D.until < 5);
   if (w.lasers?.length > 16) w.lasers = w.lasers.filter((D) => now < D.until + 5);
 }
+
+/**
+ * The laser dots lying near p (within r m) right now: [{ p (the dot), from (where the beam comes
+ * from), by, side, mission }]. For the senses (a later agent's: a marked dot on or by a man is a
+ * danger he can spot, and its beam points back at who holds it): the marks are plain data.
+ */
+export function dotsNear(w, p, r = 3) {
+  const out = [];
+  for (const D of w.laserMarks ?? []) {
+    if (!D.on) continue;
+    if (Math.hypot(D.to[0] - p[0], D.to[1] - (p[1] ?? D.to[1]), D.to[2] - p[2]) > r) continue;
+    out.push({ p: D.to, from: D.from, by: D.by, side: sideOf(D.by), mission: D.mission });
+  }
+  return out;
+}

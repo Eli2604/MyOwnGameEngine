@@ -38,6 +38,7 @@ export default {
   params: {
     threatX: { value: 0, min: -60, max: 60, step: 0.5, label: 'Threat offset X (m)', group: G.threat },
     threatZ: { value: -20, min: -60, max: 60, step: 0.5, label: 'Threat offset Z (m)', group: G.threat },
+    threatDown: { value: 0, min: 0, max: 40, step: 0.1, label: 'Threat below their floor (m: a team on a roof with its objective in the building under it goes down by rope, or in through the windows)', group: G.threat },
     unit: { value: 'Alpha', options: ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'], label: 'Team call sign (each team its own: two teams with one call sign are one team)', group: G.team },
     // whose side they are on (ai/sides.js): blue fight with you, red against you; teams of other sides fight each other
     side: { value: 'red', options: ['red', 'blue', 'green'], label: 'Side (red: the enemy, they fight you and blue teams; blue: on your side, they fight red teams; green: a third side, against both)', group: G.team },
@@ -123,7 +124,7 @@ export default {
         morale: p.morale ?? 0.5,
         discipline: m.discipline,
         aggression: p.aggression ?? 0.5,
-        threat: area || p.mission === 'ambush' ? undefined : [p.threatX ?? 0, p.level ?? 0, p.threatZ ?? -20],
+        threat: area || p.mission === 'ambush' ? undefined : [p.threatX ?? 0, (p.level ?? 0) - (p.threatDown ?? 0), p.threatZ ?? -20],
         ...(p.mission === 'ambush' ? { ambush: { zone: [p.killX ?? 0, p.level ?? 0, p.killZ ?? -15], r: p.killR ?? 5, lure: p.lure ?? 'auto', spring: p.springWhen ?? 'half', laid: p.laid !== false } } : {}),
         ...(area ? { area, routeStart: -1, guard: true } : {}),
         skill: m.skill,

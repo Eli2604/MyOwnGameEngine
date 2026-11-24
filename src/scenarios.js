@@ -1,4 +1,5 @@
 import { defaultWeather } from './sim/weather.js';
+import { officeWindows } from './models/officeShell.js';
 import { carrierObject } from './models/carrier.js';
 import { liftPlaces } from './models/composite.js';
 import { campIslandZone, CAMP_ISLAND_SEA, HQ_PLACE } from './campIsland.js';
@@ -737,6 +738,22 @@ export const SCENARIOS = {
       { type: 'tree', params: { species: 'birch', height: 9, crownRadius: 2.8, seed: 6 }, x: 132, z: 56, y: 'auto' },
       { type: 'tree', params: { species: 'maple', height: 7, crownRadius: 2, seed: 7 }, x: 70, z: 30, y: 'auto' },
       { type: 'tree', params: { species: 'pine', height: 8, crownRadius: 2.4, seed: 8 }, x: 92, z: 95, y: 'auto' },
+    ],
+  },
+  windowEntry: {
+    name: 'Office block: in through the windows off the roof',
+    description: 'An office block (a simple shell: two storeys, the upper one glazed on its east side) at dusk. A blue fire team on its flat roof with the objective in the room under it: the leader signals a window entry; each man with a rope goes to the edge over his window, ties it off and throws it down; they go over together, down the wall, and hang braced beside the panes; each sets a glass breaker on his pane, and on "Go!" the panes shatter at once and they go in through the openings; the others follow down the ropes; inside each takes his side of the window, weapon up, and the leader calls the room clear (ai/windowEntry.js). Set the Window entry of the squad to "swing" (or take away its glass breakers) and they go in by force: a swing out from the wall and back in through the glass feet first. The leader carries a flare gun (sim/signalFlares.js) and a laser designator (ai/laserMark.js); a second blue team waits on the ground to the east.',
+    world: { size: [40, 11, 24], h: 0.2, ground: 'concrete' },
+    weather: w({ ambient: 17, humidity: 0.5, windSpeed: 1.5, time: 20.2, season: 'summer' }),
+    timeScale: 1,
+    view: { camera: [27, 7.5, 21], target: [15, 5, 11] },
+    walkStart: { p: [24, null, 17], yaw: -2.2 },
+    objects: [
+      { type: 'officeShell', params: { width: 10, depth: 10, storeys: 2 }, x: 10, z: 12 },
+      ...officeWindows({ width: 10, depth: 10, storeys: 2 }, 10, 12, { sides: ['+x'], storeys: [0, 1] }),
+      ...officeWindows({ width: 10, depth: 10, storeys: 2 }, 10, 12, { sides: ['+z'], storeys: [0, 1], glass: 'laminated' }),
+      { type: 'squad', params: { unit: 'Alpha', side: 'blue', threatX: 1, threatZ: 0, threatDown: 3.2, level: 7.0, ropes: 4, glassBreakers: true, flareGun: true, training: 'elite' }, x: 10, z: 12 },
+      { type: 'squad', params: { unit: 'Bravo', side: 'blue', threatX: -8, threatZ: 0, size: 2 }, x: 33, z: 12 },
     ],
   },
   glassGallery: {

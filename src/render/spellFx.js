@@ -97,7 +97,7 @@ export class SpellFx {
     this.laser.visible = this.spot.visible = false;
     if (!w) return;
     const now = w.time ?? 0;
-    const lz = (w.lasers ?? []).filter((L) => now < L.until).slice(0, 2);
+    const lz = []; // (the designators' beams and dots are render/soldierFx.js's now: scattered by smoke, fog and the dark)
     if (lz.length) {
       const P = this.laserGeo.attributes.position.array;
       lz.forEach((L, k) => (P.set(L.from, k * 6), P.set(L.to, k * 6 + 3)));

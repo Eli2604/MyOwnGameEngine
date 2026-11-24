@@ -285,13 +285,13 @@ export class WindowRenderer {
       this.e.set(q.rot[0], q.rot[1], q.rot[2]);
       this.q.setFromEuler(this.e);
       if (q.kind === 'cube') {
-        if (nc >= 4000) continue;
+        if (nc >= (this.shardMax ?? 4000)) continue; // (the tier's most: render/quality.js FX_TIERS.shards)
         this.s.setScalar(q.size);
         this.m.compose(this.p, this.q, this.s);
         this.cubes.setMatrixAt(nc++, this.m);
         continue;
       }
-      if (nt >= 4000) continue;
+      if (nt >= (this.shardMax ?? 4000)) continue;
       // (each its own shape: a long sliver or a broad piece)
       const a = [1, 1.6, 0.7, 1.2][q.shape ?? 0];
       this.s.set(q.size * a, 1, q.size / a);

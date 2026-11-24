@@ -38,6 +38,8 @@ import { FogBankRenderer, fogAt } from './weatherZones.js';
 import { voxelDecals } from './decals.js';
 import { LampRenderer } from './lamps.js';
 import { LaserRenderer } from './laser.js';
+import { SoldierFx } from './soldierFx.js';
+import { fxOf } from './quality.js';
 import { CatapultRenderer } from './catapult.js';
 import { FlowerRenderer } from './flowers.js';
 import { GroundCoverRenderer } from './groundCover.js';
@@ -235,6 +237,7 @@ export class View {
     this.flowersR = new FlowerRenderer(this.root); // flowers on the ground (models/vegetation.js)
     this.coverR = null; // mushrooms, grass tufts, wildflowers (sim/groundCover.js; made with the trees' wind, below)
     this.catapultR = new CatapultRenderer(this.root); // catapults: the arm, the bolt, the rope (sim/catapult.js)
+    this.soldierFx = new SoldierFx(this.root); // laser designators' beams and dots, signal and illumination flares, glass breakers (render/soldierFx.js)
     this.laserR = new LaserRenderer(this.root); // the laser cutter's beam and sparks, charges on walls (sim/laserCutter.js, sim/acts.js)
     this.lampsR = new LampRenderer(this.root); // flood lights and alarms (sim/alarms.js)
     this.fogBanks = new FogBankRenderer(this.root); // weather zones' fog lying in the valleys (render/weatherZones.js)
@@ -532,6 +535,7 @@ export class View {
     this.fogBanks.setWorld(world);
     this.lampsR.setWorld(world);
     this.laserR.setWorld(world);
+    this.soldierFx.setWorld(world);
     this.catapultR.setWorld(world);
     this.flowersR.setWorld(world);
     (this.coverR ??= new GroundCoverRenderer(this.root, this.trees.windU)).setWorld(world);
@@ -1114,6 +1118,9 @@ export class View {
     this.trees?.setGrassDetail?.((this.grassUser ?? 1) * P.grass);
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
+    // the soldiers' kit that shows, and the glass shards drawn: by the tier (render/quality.js FX_TIERS)
+    this.soldierFx?.setQuality(P);
+    if (this.windowsR) this.windowsR.shardMax = fxOf(P).shards;
     // the textures (render/pbr.js: baked again only for another size), the world's surface
     setPBRQuality(P);
     if (this.pbrMs !== undefined) bakePBR(this.renderer, P.tex).catch((e) => console.warn('pbr bake failed', e));
@@ -1391,6 +1398,7 @@ export class View {
     this.tankFx.update(dt);
     this.impactFx.update(dt, this.light ?? 1);
     this.spellFx.update(dt);
+    this.soldierFx.update(dt, this.time ?? 0, { camera: this.camera, dark: this.dark, light: this.light ?? 1, fog: this.weatherNow?.fog ?? 0, rain: this.weatherNow?.rain ?? 0 });
     this.props.update(dt);
     this.voxelDecals?.update(dt);
     {

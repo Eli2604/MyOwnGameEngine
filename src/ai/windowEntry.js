@@ -453,3 +453,17 @@ function end(sq, al, why) {
   sq.navAge = Infinity;
 }
 void ROPE_T;
+
+/**
+ * The state of a window's glass for whoever looks at it (the senses: a later agent's mirrors,
+ * reflections and glass): 'whole' | 'crazed' (laminated, cracked: it holds, and is no mirror any
+ * more) | 'part' (some panes gone) | 'open' (all gone: a hole, no reflection, no glass in the way).
+ */
+export function paneState(W) {
+  const P = W?.panes ?? [];
+  if (!P.length) return 'whole';
+  const gone = P.filter((q) => q.broken).length;
+  if (gone === P.length) return 'open';
+  if (gone) return 'part';
+  return P.some((q) => q.crazed) ? 'crazed' : 'whole';
+}
