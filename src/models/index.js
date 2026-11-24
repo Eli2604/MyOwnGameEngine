@@ -104,6 +104,7 @@ import openSea from './openSea.js';
 import kraken from './kraken.js';
 import giantSpider from './giantSpider.js';
 import monkeys from './monkeys.js';
+import apes from './apes.js';
 import submarine from './submarine.js';
 import { TREE_OBJECTS } from './treeObjects.js';
 import beach from './beach.js';
@@ -125,7 +126,7 @@ import cityStreets from './cityStreets.js';
  */
 export const MODELS = { tree, grass, car, house, candle, metalBar, woodPile, burner, fence, gasCylinder, hallway, shipSection, enemy, catacombs, carrierDeck, jet, carrierBelow, island, spaceship, dragon, church, volcano, cryptChapel, statue, candelabra, clothesline, scannedProp, imported, torch, wall, crate, squad, couch, sideTable, veranda, teaCup, deck, jetFlight, waterVortex, windHose, windJet, carrier, group, place, campIsland, droneCamp, solarPark, windTurbine, campPatrol, hedge, livingRoom, mill, rope, helicopter, terrain, rowBoat, motorBoat, sailBoat, canoe, hqBuilding, barracks, helipad, guardPost, blastWall, road, smithy, camera, castle, temple, spiderWeb, climbRock, suv, climber, throwPair, brazier, window: windowModel, weatherZone, floodLight, alarm, gravityZone, chair, furniturePiece, furnishedHouse, actor, catapult, tank, motorcycle, rocketTruck, navalLauncher, rangeTarget, gunRest, vegetation, boulder, flowerBed, dog, animal, seaLife, reefCoast, seaRocks, wreckCoast, fantasyLand, signpost, landingStage, villageHouse, villageProp, seaColossus, causeway, waystone, frigate, openSea, kraken, riverCamp, beach, voyage, campSite, tavern, cityBuilding, cityStreets, ...TREE_OBJECTS, portLand, ...PORT_MODELS, ...RAIL_MODELS, docks, groundCover, deadWood, greenhouse, tiledShed, castleCourt, submarine, greatHall, cavalry };
 // the forest's creatures (sim/giantSpider.js, sim/monkeys.js): props the simulation makes the animals of
-Object.assign(MODELS, { giantSpider, monkeys });
+Object.assign(MODELS, { giantSpider, monkeys, apes });
 
 export function resolveParams(model, given = {}) {
   const out = {};
