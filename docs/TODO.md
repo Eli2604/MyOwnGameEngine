@@ -128,6 +128,22 @@ GPU.
   by the wind), and paths through them. The dune grass bends in the wind, and the bare sand blows
   (src/sim/sand.js already moves wind-blown sand). This builds on models/beach.js, models/campIsland.js
   and render/mesher.js `shoreLayers`.
+  - Built (branch dunes; the scenario `dunes`; test/shores.test.js): the banks (models/beach.js
+    `seaFloor`, the beach's `bars`), the swash and the ripple marks (render/waterSurface.js
+    `addUnderwater` shore, render/waterOptics.js `SWASH`; the depth map's second channel says
+    where the shore is: render/ocean.js `shoreNear`), shells and wrack and the marram's tufts
+    (models/beach.js `beachShore`, render/shore.js, by the quality's `shore`), the dunes
+    (models/dunes.js; the beach's `rows`, `blowout`, `paths`). Also the castle pond as one
+    round sheet inside its ring (render/waterSurface.js `basinsOf`).
+  - Left: the camp island's south shore and the intro's beach still have the old low bank and turf
+    voxels (pass `rows`, `bars` and lay `beachShore` in models/campIsland.js). The drawn marram
+    is not in the simulation: it does not burn, shelter the sand or hold it (the old turf voxels
+    did; a blow-out does not grow where it is lost). The swash is drawn only: it does not wet the
+    sand's columns (sim/sand.js keeps its own strand by height), move the shells or wrack, or
+    reach a walker's feet (sim/wading.js). The sea's own edge (render/ocean.js) does not rise and
+    fall with the swash. The ripple marks follow the wind's waves, not the bars' refraction; the
+    tide does not move the line. Other basins (a trough, a well, a canal's lock) are still drawn
+    column by column: `basinsOf` knows only the fountains' ponds.
 - **Animals: afraid of water; apes; schools of fish.**
   - Afraid of water: apes, monkeys and other water-shy animals keep off water deeper than a paddle.
     A river or a pool bounds their range, and they flee along the bank rather than through it.
