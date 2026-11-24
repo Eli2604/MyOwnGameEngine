@@ -8,10 +8,12 @@
  *  - the songbirds (sim/forestLife.js 'birdSong'): a robin's warbling phrase, a great tit's
  *    "tea-cher, tea-cher", a chaffinch's descending trill with its flourish; flushed, sharp "tik"
  *    alarm calls;
+ *  - the great apes (sim/apes.js 'apeCall': the hoots and the chest beat, the slap on the ground, a scream, a hoot
+ *    at the water's edge; 'apeThrowLand': what was thrown landing);
  *  - the monkeys (sim/monkeys.js 'monkeyCall'): a contact coo (a soft rising hoo), the alarm (harsh
  *    barks, three or four).
  */
-export const FOREST_SOUNDS = new Set(['spiderTap', 'spiderChitter', 'spiderHiss', 'spiderBite', 'spiderLand', 'spiderHurt', 'birdSong', 'monkeyCall']);
+export const FOREST_SOUNDS = new Set(['spiderTap', 'spiderChitter', 'spiderHiss', 'spiderBite', 'spiderLand', 'spiderHurt', 'birdSong', 'monkeyCall', 'apeCall', 'apeThrowLand']);
 
 /** A tone into out at t: from f0 to f1 Hz over dur, its envelope quick in, out; a vibrato. */
 function tone(ss, out, t, dur, f0, f1, level, type = 'sine', vib = 0, vibHz = 30) {
@@ -145,6 +147,49 @@ export function forestSound(ss, e) {
         // a coo: a soft hoo rising and falling
         tone(ss, pl.out, pl.t0, 0.45, 420 * pitch, 640 * pitch, 0.3 * pl.gain, 'triangle', 12, 6);
       }
+      return;
+    }
+    case 'apeCall': {
+      // the great apes (sim/apes.js): a hoot series rising into the chest beat (cupped hands on the
+      // chest: quick hollow pops, ten a second), the slap of the hands on the ground, a scream, a hoot at the water's edge
+      const chimp = e.species === 'chimpanzee' ? 1.6 : 1;
+      if (e.call === 'chestbeat') {
+        const pl = ss.place(e.pos, 0.9, 2.2, { ref: 6 });
+        if (!pl) return;
+        for (let i = 0; i < 7; i++) tone(ss, pl.out, pl.t0 + i * 0.13 * (1 - i * 0.05), 0.11, (230 + i * 22) * chimp, (300 + i * 30) * chimp, (0.12 + 0.03 * i) * pl.gain, 'triangle', 8, 9);
+        for (let i = 0; i < 17; i++) {
+          const t = pl.t0 + 0.75 + i * 0.098;
+          ss.noiseTo(pl.out, t, 0.045, 'bandpass', 210 + (i % 2) * 40, 2.2, 0.55 * pl.gain);
+          tone(ss, pl.out, t, 0.05, 190, 120, 0.3 * pl.gain, 'sine');
+        }
+        return;
+      }
+      if (e.call === 'slap') {
+        const pl = ss.place(e.pos, 0.7, 0.5, { ref: 4 });
+        if (!pl) return;
+        for (let i = 0; i < 3; i++) (ss.noiseTo(pl.out, pl.t0 + i * 0.24, 0.07, 'lowpass', 420, 0.8, 0.6 * pl.gain), tone(ss, pl.out, pl.t0 + i * 0.24, 0.09, 110, 60, 0.4 * pl.gain, 'sine'));
+        return;
+      }
+      if (e.call === 'scream') {
+        const pl = ss.place(e.pos, 0.8, 1.0, { ref: 5 });
+        if (!pl) return;
+        for (let i = 0; i < 3; i++) {
+          const t = pl.t0 + i * 0.3;
+          tone(ss, pl.out, t, 0.24, 900 * chimp, 1300 * chimp, 0.3 * pl.gain, 'sawtooth', 120, 28);
+          ss.noiseTo(pl.out, t, 0.22, 'bandpass', 2200 * chimp, 1.5, 0.2 * pl.gain);
+        }
+        return;
+      }
+      // a hoot: low, rounded, two or three
+      const pl = ss.place(e.pos, 0.45, 1.0, { ref: 4 });
+      if (!pl) return;
+      for (let i = 0; i < 3; i++) tone(ss, pl.out, pl.t0 + i * 0.32, 0.22, 250 * chimp, 330 * chimp, 0.28 * pl.gain, 'triangle', 6, 7);
+      return;
+    }
+    case 'apeThrowLand': {
+      const pl = ss.place(e.pos, 0.5, 0.3, { ref: 3 });
+      if (!pl) return;
+      ss.noiseTo(pl.out, pl.t0, 0.09, 'bandpass', e.what === 'rock' ? 500 : 1400, 1.2, 0.5 * pl.gain);
       return;
     }
   }

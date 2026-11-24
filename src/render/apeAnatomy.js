@@ -29,17 +29,17 @@ export const BONES = [
 export const BI = Object.fromEntries(BONES.map(([n], i) => [n, i]));
 
 // (linear colours) a gorilla's black coat and black leathery skin; a silverback's saddle; a chimpanzee's paler face
-const BLACK = [0.012, 0.012, 0.014], SKIN = [0.02, 0.018, 0.018];
+const BLACK = [0.028, 0.028, 0.032], SKIN = [0.042, 0.038, 0.038];
 export const BUILDS = {
   // bulk: the breadth of its shoulders, chest and arms; crest: the sagittal crest and the neck's hump; belly; head: its head's size
   // against its body; muzzle: how far forward; ears; saddle: the silver of its back; fur: its hair's length (×)
   silverback: { bulk: 1, crest: 1, belly: 1, head: 1, muzzle: 1, ears: 1, saddle: 1, fur: 1, coat: BLACK, skin: SKIN, face: SKIN, limb: 1 },
   blackback: { bulk: 0.93, crest: 0.6, belly: 0.9, head: 1, muzzle: 1, ears: 1, saddle: 0.15, fur: 1, coat: BLACK, skin: SKIN, face: SKIN, limb: 0.97 },
-  female: { bulk: 0.86, crest: 0.3, belly: 1.05, head: 1.04, muzzle: 0.95, ears: 1, saddle: 0, fur: 1.05, coat: [0.02, 0.017, 0.015], skin: SKIN, face: SKIN, limb: 0.92 },
-  young: { bulk: 0.8, crest: 0.05, belly: 1.0, head: 1.32, muzzle: 0.8, ears: 1.25, saddle: 0, fur: 1.5, coat: [0.02, 0.016, 0.014], skin: SKIN, face: [0.03, 0.025, 0.024], limb: 0.86 },
-  chimpanzee: { bulk: 0.84, crest: 0.05, belly: 0.82, head: 1.06, muzzle: 0.95, ears: 2.3, saddle: 0, fur: 1.25, coat: [0.014, 0.012, 0.012], skin: [0.05, 0.035, 0.03], face: [0.16, 0.1, 0.075], limb: 0.9, chimp: true },
-  chimpanzeeFemale: { bulk: 0.78, crest: 0, belly: 0.86, head: 1.08, muzzle: 0.92, ears: 2.3, saddle: 0, fur: 1.25, coat: [0.014, 0.012, 0.012], skin: [0.05, 0.035, 0.03], face: [0.2, 0.13, 0.1], limb: 0.86, chimp: true },
-  chimpanzeeYoung: { bulk: 0.74, crest: 0, belly: 0.9, head: 1.36, muzzle: 0.8, ears: 2.6, saddle: 0, fur: 1.5, coat: [0.016, 0.013, 0.012], skin: [0.2, 0.13, 0.1], face: [0.42, 0.28, 0.2], limb: 0.82, chimp: true },
+  female: { bulk: 0.86, crest: 0.3, belly: 1.05, head: 1.04, muzzle: 0.95, ears: 1, saddle: 0, fur: 1.05, coat: [0.036, 0.03, 0.027], skin: SKIN, face: SKIN, limb: 0.92 },
+  young: { bulk: 0.8, crest: 0.05, belly: 1.0, head: 1.32, muzzle: 0.8, ears: 1.25, saddle: 0, fur: 1.5, coat: [0.036, 0.029, 0.025], skin: SKIN, face: [0.05, 0.043, 0.041], limb: 0.86 },
+  chimpanzee: { bulk: 0.84, crest: 0.05, belly: 0.82, head: 1.06, muzzle: 0.95, ears: 2.3, saddle: 0, fur: 1.25, coat: [0.026, 0.023, 0.023], skin: [0.05, 0.035, 0.03], face: [0.16, 0.1, 0.075], limb: 0.9, chimp: true },
+  chimpanzeeFemale: { bulk: 0.78, crest: 0, belly: 0.86, head: 1.08, muzzle: 0.92, ears: 2.3, saddle: 0, fur: 1.25, coat: [0.026, 0.023, 0.023], skin: [0.05, 0.035, 0.03], face: [0.2, 0.13, 0.1], limb: 0.86, chimp: true },
+  chimpanzeeYoung: { bulk: 0.74, crest: 0, belly: 0.9, head: 1.36, muzzle: 0.8, ears: 2.6, saddle: 0, fur: 1.5, coat: [0.03, 0.025, 0.023], skin: [0.2, 0.13, 0.1], face: [0.42, 0.28, 0.2], limb: 0.82, chimp: true },
 };
 /** The build of a member of a troop (sim/apes.js: its species and its role). */
 export function buildOf(species, role) {
@@ -197,7 +197,7 @@ export function primsOf(build) {
     ell(h(0.088 + 0.006 * B.ears, 0.085, 0.0), hr(0.006 + 0.002 * B.ears, 0.02 * B.ears, 0.014 * B.ears), { ...FACE, k: 0.006, ax: [0.25, 1, 0] }),
     // the eye sockets cut under the brow, the eyes in them; the nostrils; the mouth's line
     { type: 'ell', c: h(0.034, 0.088, 0.108), r: hr(0.02, 0.014, 0.02), k: 0.008, carve: true, dark: 0.55 },
-    { type: 'ell', c: h(0.034, 0.088, 0.0965), r: hr(0.0128, 0.0128, 0.0128), k: 0.002, col: [0.09, 0.04, 0.015], fur: 0, bare: 2, bone: BI.head, w: 0.004 },
+    { type: 'ell', c: h(0.034, 0.088, 0.0965), r: hr(0.0128, 0.0128, 0.0128), k: 0.002, col: [0.07, 0.03, 0.012], fur: 0, bare: 2, bone: BI.head, w: 0.004 },
     { type: 'ell', c: h(0.02, 0.05, 0.158 * mz + 0.014), r: hr(0.0095, 0.0075, 0.012), k: 0.004, carve: true, dark: 0.9, ax: [0.5, 1, 0] },
     { type: 'ell', c: h(0, -0.006, 0.165 * mz + 0.02), r: hr(0.046, 0.0035, 0.03), k: 0.004, carve: true, dark: 0.75, mid: true },
   ]).map(lowPrim);

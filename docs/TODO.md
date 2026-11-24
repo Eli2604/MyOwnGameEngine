@@ -138,6 +138,30 @@ GPU.
   - Schools of fish: a school that moves as one, turns together, splits and closes round a
     diver, a boat or a torpedo, and scatters from a splash or a shot. The fish are drawn
     instanced, so hundreds cost little. This builds on sim/seaLife.js.
+  - Built (branch creatures3): sim/waterShy.js (a species' `waterShy` depth; dry goals and ways,
+    along the bank in flight, a stop and a call at the edge: cats, lions, leopards, rabbits,
+    squirrels, mice, sheep, the monkeys' ground links, the apes); sim/apes.js with
+    render/sculpt.js, render/apeAnatomy.js, render/apePose.js, render/apes.js (gorillas and
+    chimpanzees, the `apes` object, the scene `apeGlade`); sim/fishSchool.js (boids) under
+    sim/seaLife.js, drawn by render/seaLife.js (FISH_TIERS), in the reef and under the submarine
+    (seaLife kind `open`). Tests: waterShy, apes, apeSculpt, fishSchools. Left over:
+    - The monkeys are still the tube bodies of render/monkeys.js: bring them onto the sculpt
+      (an anatomy with a tail in render/apeAnatomy.js's form, their poses by aims as apePose.js).
+    - The apes' sculpt is made on the main thread when one first comes near (a hitch of some
+      tenths of a second for each build): into a worker, or baked ahead while the scene loads.
+    - The apes' faces do not move beyond the jaw (no brows, lips, eyelids: the facial animation
+      item); the young do not ride their mothers; no nests at dusk; a charge never strikes (it
+      always stops short), and what the silverback throws does not hurt; no play among the young.
+    - The apes' coat is shells without self-shadow and has no wet look; the saddle is laid on by
+      place, not painted. Their bodies do not collide with men or each other (they keep their
+      places), and a round does not yet wound them (no ray test against them: sim/fear.js rayAnimal).
+    - Fish: a school does not feed or change shape by the time of day, no bait ball under a
+      predator's attack (the sharks only scatter it), no fish taken; an obstacle is a capsule (a
+      hull's real shape is not used); the school's fish are steered on the CPU (a GPU pass would
+      carry thousands).
+    - Water-shy: the bank is felt by probing ahead, not planned round (an animal in a narrow
+      spit between two waters can stand stuck till its goal lapses); bridges and fords are not
+      sought out.
 - **Dog scent: what fades it.** The scent trail already fades (over half an hour) and the wind
   carries it (src/sim/dogs.js). Still to add:
   - Ground fading: the trail fades faster over certain ground. Mud and running water wash it out,

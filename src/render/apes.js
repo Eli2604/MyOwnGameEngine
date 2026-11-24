@@ -38,7 +38,7 @@ export const APE_TIERS = {
 /** The parts' grid at the finest (m), and each level of detail's coarsening. */
 const CELL = { body: 0.014, head: 0.007, hand: 0.0055, foot: 0.007 };
 const LOD_K = [1, 2.2, 4.2];
-const SILVER = [0.3, 0.3, 0.32];
+const SILVER = [0.42, 0.42, 0.45];
 const SPECIES_SIZE = { gorilla: 1, chimpanzee: 0.92 };
 
 /* ───────────────────────────── the sculpts ───────────────────────────── */
@@ -115,7 +115,7 @@ let COAT = null;
 function coatMaterial() {
   if (COAT) return COAT;
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0 });
-  const U = { uDensity: { value: 620 } };
+  const U = { uDensity: { value: 440 } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -139,38 +139,64 @@ uniform float uDensity;
 varying float vShell;
 varying vec3 vFP;
 varying vec2 vHair;
-float apeH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }`,
+float apeH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float apeN(vec3 p) {
+  vec3 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(apeH(i), apeH(i + vec3(1, 0, 0)), f.x), mix(apeH(i + vec3(0, 1, 0)), apeH(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(apeH(i + vec3(0, 0, 1)), apeH(i + vec3(1, 0, 1)), f.x), mix(apeH(i + vec3(0, 1, 1)), apeH(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+vec3 apeBump(vec3 sp, vec3 sn, vec2 dH, float fd) {
+  vec3 sx = dFdx(sp), sy = dFdy(sp);
+  vec3 r1 = cross(sy, sn), r2 = cross(sn, sx);
+  float det = dot(sx, r1) * fd;
+  vec3 g = sign(det) * (dH.x * r1 + dH.y * r2);
+  return normalize(abs(det) * sn - g);
+}`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
 {
   float bareK = clamp(vHair.y, 0.0, 1.0);
-  vec3 cp = vFP * uDensity;
+  // the hair in tufts: as fine as strands close to, and from further off each a lock of them (twice as
+  // broad at each step, never finer than a pixel or two: the coat stays shaggy at its edge at any distance)
+  float px = length(fwidth(vFP));
+  float sc = exp2(max(0.0, ceil(log2(max(px * uDensity * 1.7, 1e-4)))));
+  vec3 cp = vFP * (uDensity / sc);
   vec3 q = floor(cp);
-  // (strands finer than a pixel: their hash is noise; there the outer shells go and the coat evens out)
-  float fine = smoothstep(0.35, 1.1, length(fwidth(cp)));
   if (vShell > 0.001) {
     if (bareK > 0.5 || vHair.x < 0.002) discard;
-    float len = apeH(q);
-    if (len < vShell * 0.9 + 0.06 || vShell > 1.05 - fine) discard;
-    // each strand its own shade, lighter to its tip (a black coat shows by its sheen)
-    diffuseColor.rgb *= mix(0.75 + 0.5 * apeH(q + 3.7), 1.0, fine) * (0.6 + 0.9 * vShell);
+    float len = 0.35 + 0.65 * apeH(q);
+    vec3 f = fract(cp) - 0.5;
+    // (each a cone: thinner to its tip; the shorter ones end below the outer shells)
+    if (len < vShell || dot(f, f) > 0.3 * (1.0 - 0.75 * vShell / len)) discard;
+    // each its own shade, lighter to its tip (a black coat shows by its sheen)
+    diffuseColor.rgb *= (0.7 + 0.6 * apeH(q + 3.7)) * (0.55 + 1.5 * vShell);
   } else if (vHair.y < 1.5) {
-    // the skin: under the hair dark; bare, its pores and creases
-    float crease = apeH(floor(vFP * 260.0)) * (1.0 - smoothstep(0.2, 0.8, length(fwidth(vFP * 260.0))));
-    diffuseColor.rgb *= mix(0.6, 0.85 + 0.3 * crease, bareK);
+    // the skin: under the hair dark
+    diffuseColor.rgb *= mix(0.5, 1.0, bareK);
   }
+}`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+if (vShell < 0.001 && vHair.y > 0.3 && vHair.y < 1.5) {
+  // bare skin: leathery, creased (finer than a pixel: left smooth)
+  float fpx = length(fwidth(vFP));
+  float h = 0.0016 * apeN(vFP * 95.0) * (1.0 - smoothstep(0.2, 0.6, fpx * 95.0)) + 0.0011 * abs(apeN(vFP * vec3(260.0, 520.0, 260.0)) - 0.5) * (1.0 - smoothstep(0.2, 0.6, fpx * 400.0));
+  normal = apeBump(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * 55.0 * clamp(vHair.y, 0.0, 1.0), faceDirection);
 }`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
 // (an eye wet; bare skin with a sheen; hair matt but for its tips)
-roughnessFactor = vHair.y > 1.5 ? 0.07 : mix(0.72 - 0.25 * vShell, 0.46, clamp(vHair.y, 0.0, 1.0));`,
+roughnessFactor = vHair.y > 1.5 ? 0.07 : mix(0.7 - 0.3 * vShell, 0.4, clamp(vHair.y, 0.0, 1.0));`,
       );
   };
-  m.customProgramCacheKey = () => 'ape-coat-v1';
+  m.customProgramCacheKey = () => 'ape-coat-v2';
   m.userData.U = U;
   return (COAT = m);
 }
