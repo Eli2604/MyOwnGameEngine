@@ -38,6 +38,7 @@ export default {
   params: {
     threatX: { value: 0, min: -60, max: 60, step: 0.5, label: 'Threat offset X (m)', group: G.threat },
     threatZ: { value: -20, min: -60, max: 60, step: 0.5, label: 'Threat offset Z (m)', group: G.threat },
+    threatDown: { value: 0, min: 0, max: 40, step: 0.1, label: 'Threat below their floor (m: a team on a roof with its objective in the building under it goes down by rope, or in through the windows)', group: G.threat },
     unit: { value: 'Alpha', options: ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'], label: 'Team call sign (each team its own: two teams with one call sign are one team)', group: G.team },
     // whose side they are on (ai/sides.js): blue fight with you, red against you; teams of other sides fight each other
     side: { value: 'red', options: ['red', 'blue', 'green'], label: 'Side (red: the enemy, they fight you and blue teams; blue: on your side, they fight red teams; green: a third side, against both)', group: G.team },
@@ -88,6 +89,9 @@ export default {
     // ropes (ai/ropeTeam.js): coils carried, one a man (the riflemen first, then the commander, the gunner, the drone operator)
     ropes: { value: 2, min: 0, max: 12, step: 1, label: 'Rope coils carried (one a man: the riflemen first; a rope man always has one); a man with one can lower a rope down a drop too deep to jump', group: G.kit },
     teamRope: { value: true, label: 'Team rope-down: on a roof or a cliff with the objective below, the leader can take them all down together (ropes side by side, a flashbang first)', group: G.kit },
+    flareGun: { value: false, label: 'Flare gun (the leader): a red star for help when the team is badly off or has no radio; an illumination flare over the enemy at night', group: G.kit },
+    glassBreakers: { value: false, label: 'Glass breakers (a high-frequency device set on a pane: it shatters when the leader calls "Go!"): window entry off a rope', group: G.kit },
+    windowEntry: { value: 'auto', options: ['auto', 'breaker', 'swing', 'off'], label: 'Window entry off a rope (auto: by breaker if they carry them, else swinging in feet first; off: never)', group: G.kit },
     ...WPN,
     // each man: { role?, skill?, rank?, fitness?, kit?: { ...ai/loadout.js KIT_FIELDS } } (editor/squadPanel.js); unset: the team's
     men: { value: [], list: true, label: 'Men (each one: deployed as, role, experience, rank, loadout)' },
@@ -120,7 +124,7 @@ export default {
         morale: p.morale ?? 0.5,
         discipline: m.discipline,
         aggression: p.aggression ?? 0.5,
-        threat: area || p.mission === 'ambush' ? undefined : [p.threatX ?? 0, p.level ?? 0, p.threatZ ?? -20],
+        threat: area || p.mission === 'ambush' ? undefined : [p.threatX ?? 0, (p.level ?? 0) - (p.threatDown ?? 0), p.threatZ ?? -20],
         ...(p.mission === 'ambush' ? { ambush: { zone: [p.killX ?? 0, p.level ?? 0, p.killZ ?? -15], r: p.killR ?? 5, lure: p.lure ?? 'auto', spring: p.springWhen ?? 'half', laid: p.laid !== false } } : {}),
         ...(area ? { area, routeStart: -1, guard: true } : {}),
         skill: m.skill,
@@ -131,6 +135,11 @@ export default {
         forceScale: p.force ?? 1,
         ropes: m.kit.rope ? 1 : 0,
         teamRope: p.teamRope !== false ? undefined : false,
+        // the flare gun (sim/signalFlares.js): the leader's, two signal and two illumination cartridges
+        ...(p.flareGun && m.code === 'CMD' ? { flares: 2, illumFlares: 2 } : {}),
+        // window entry off a rope (ai/windowEntry.js): a glass breaker each, how they go in
+        ...(p.glassBreakers ? { breakers: 1 } : {}),
+        ...(p.windowEntry && p.windowEntry !== 'auto' ? { windowEntry: p.windowEntry } : {}),
         retreat: {
           order: p.strategy === 'retreat',
           auto: p.strategy !== 'no retreat',

@@ -38,6 +38,11 @@
  *    RAPPEL_QUICK), land, take kneeling cover round the foot of the ropes (the overwatch above),
  *    and then the squad carries on from down there.
  *
+ *  - In through the windows (ai/windowEntry.js): with the objective inside the building under
+ *    them and windows in the wall below the edge, the leader takes them down the outside to the
+ *    windows instead: ropes rigged over them, down to the panes, the glass broken (a breaker set
+ *    on it and "Go!", or a swing in feet first), in, and the room cleared.
+ *
  * A man the drill has (m.ropeTask: { kind: 'watch' | 'wait' | 'rig' | 'stack' | 'hold', ... }) is
  * not the squad AI's to move (its host's ownMove, ai/squad.js); a man on a rope is ai/rope.js's.
  * The host (the squad AI's, ai/squad.js) gives, besides the usual: ropeSim (the { world, solid }
@@ -67,6 +72,7 @@ import { squadKnows } from './squadSkills.js';
 import { startRope, groundBelow, outward, ropeEnds, RAPPEL, ROPE_T } from './rope.js';
 import { kit, manage, aimPoint, canShoot, spend, weaponKind, recoilOf, skillOf, TIMES } from './soldier.js';
 import { stepClimb } from './recoil.js';
+import { considerWindow, stepWindowEntry, stepWindowTask } from './windowEntry.js';
 
 /** Overwatch at the foot: how far out (off a wall, in the open), the arc either side of straight out, the hold after the last man, the paces, the look-out distance, the bursts. */
 export const WATCH = { r: 4.5, rFast: 5, arc: 1.25, linger: 2.0, aimWalk: 1.0, run: 2.6, look: 12, burst: 0.7, pause: [1.2, 2.4] };
@@ -134,10 +140,10 @@ function anchorFor(S, E, n) {
 
 let ropeIds = 0;
 /** His rope, anchored and thrown down over the edge: in world.ropes from now on (it stays). */
-function makeRope(sq, m, ed, quick) {
+function makeRope(sq, m, ed, quick, window = null) {
   const S = simOf(sq), w = S.world;
   const { E, n, g } = ed;
-  const rope = { id: `rope-${sq.unit}-${++ropeIds}`, kind: 'rappel', top: E.slice(), bottom: [E[0] + n[0] * 0.08, g, E[2] + n[1] * 0.08], out: n.slice(), owner: m, rigged: true, lowered: true, anchor: anchorFor(S, E, n), quick: !!quick };
+  const rope = { id: `rope-${sq.unit}-${++ropeIds}`, kind: 'rappel', top: E.slice(), bottom: [E[0] + n[0] * 0.08, g, E[2] + n[1] * 0.08], out: n.slice(), owner: m, rigged: true, lowered: true, anchor: anchorFor(S, E, n), quick: !!quick, ...(window ? { window } : {}) };
   (w.ropes ??= []).push(rope);
   if (Number.isFinite(m.ropes)) m.ropes = Math.max(0, m.ropes - 1);
   w.events?.push({ type: 'ropeDown', pos: E.slice(), time: w.time, name: `${sq.name(m)} lowers a rope` });
@@ -207,7 +213,7 @@ function spread(sq, site) {
 
 /* ---------- moving and fighting while the drill has him ---------- */
 /** A step towards `to` on his own feet (running if far: `left`, the way still to go), over the floor the host gives; 'blocked' at a wall or a drop. */
-function walkTo(sq, m, to, dt, run, left) {
+export function walkTo(sq, m, to, dt, run, left) {
   const dx = to[0] - m.p[0], dz = to[2] - m.p[2], d = hyp(dx, dz);
   if (d < 0.05) return true;
   let dy = Math.atan2(dx, dz) - (m.yaw ?? 0);
@@ -310,7 +316,7 @@ export function wayFor(sq, m, to) {
 }
 
 /** Towards his spot along his way (wayFor; worked out again when the spot moves); true once there (a spot he cannot get to: where he is). */
-function toSpot(sq, m, T, dt, run = true) {
+export function toSpot(sq, m, T, dt, run = true) {
   if (d2(m.p, T.spot) <= 0.3) {
     m.moving = false;
     m.speed = 0;
@@ -348,7 +354,7 @@ function targetFor(sq, m) {
   return best;
 }
 /** On one knee, the weapon up at `look` (a point out in his sector, or a target), bursts at a target (the squad's fire: host.fire). */
-function kneelCover(sq, m, T, look, dt, canFire = true) {
+export function kneelCover(sq, m, T, look, dt, canFire = true) {
   const tgt = canFire ? targetFor(sq, m) : null;
   const at = tgt ? tgt.p : look;
   T.aim = at;
@@ -384,7 +390,7 @@ function kneelCover(sq, m, T, look, dt, canFire = true) {
   }
 }
 /** Off the drill: the squad has him again (on his way, if he still has one, or the one he had). */
-function letGo(sq, m) {
+export function letGo(sq, m) {
   m.ropeTask = null;
   m.aimAt = sq.threat;
   m.moving = false;
@@ -406,6 +412,7 @@ function stepTask(sq, m, dt, ms) {
   // blinded by a flashbang (one of theirs gone wrong, the enemy's): nothing for a few seconds
   if (m.stunnedUntil && m.stunnedUntil > (sq.host.now?.() ?? sq.time)) return sq.setAnim(m, 'crouch');
   if (T.kind === 'rig') return rig(sq, m, T, dt, ms);
+  if (T.kind === 'window') return stepWindowTask(sq, m, T, dt, ms); // (in through a window: ai/windowEntry.js)
   if (sq.busy(m)) return; // (a one-shot: the flashbang thrown, a reload, a signal)
   if (T.kind !== 'hold' && manage(sq, m, dt, sq.host.hostiles?.() ?? [])) return; // (reloading)
   if (T.kind === 'watch') {
@@ -479,7 +486,7 @@ function rig(sq, m, T, dt, ms) {
     return;
   }
   // 'throw'
-  if (!T.rope && T.t >= ROPE_T.release) T.rope = makeRope(sq, m, T.ed, T.quick);
+  if (!T.rope && T.t >= ROPE_T.release) T.rope = makeRope(sq, m, T.ed, T.quick, T.window);
   if (T.t < ROPE_T.throw) return;
   const site = siteOf(sq, T.rope);
   if (T.then === 'stack') {
@@ -657,10 +664,12 @@ export function lowerRope(sq, m, dir) {
 /* ---------- the team rope-down ---------- */
 /** The leader's look: objective below, an edge towards it, ropes enough; then the signal. */
 function considerTeam(sq, ms, dt) {
-  if (!sq.on || sq.ropeTeam || sq.host.teamRope === false || !squadKnows(sq, 'ropeDown')) return;
+  if (!sq.on || sq.ropeTeam || sq.winEntry || sq.host.teamRope === false || !squadKnows(sq, 'ropeDown')) return;
   sq.rtCheck = (sq.rtCheck ?? 0.5) - dt;
   if (sq.rtCheck > 0) return;
   sq.rtCheck = TEAM.every;
+  // the objective inside the building under them, windows below the edge: in through them (ai/windowEntry.js)
+  if (considerWindow(sq, ms)) return;
   if (sq.breach || sq.clearing || sq.retreating || sq.pursuit || sq.split) return;
   const O = sq.goal ?? sq.threat ?? sq.inv?.p;
   if (!O) return;
@@ -845,8 +854,10 @@ export function stepRopeTeam(sq, dt) {
   const ms = sq.members();
   considerTeam(sq, ms, dt);
   stepTeam(sq, ms, dt);
+  stepWindowEntry(sq, ms, dt);
   // who went down a rope, who is down now
   for (const m of ms) {
+    if (m.winEntry) continue; // (down to a window and in: ai/windowEntry.js has him, not the perimeter at a rope's foot)
     if (m.rope?.rope) {
       if (m.rope.rope.kind !== 'zipline') {
         m.ropeWas = m.rope.rope;

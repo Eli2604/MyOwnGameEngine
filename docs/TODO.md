@@ -219,32 +219,62 @@ GPU.
   - Schools of fish: a school that moves as one, turns together, splits and closes round a
     diver, a boat or a torpedo, and scatters from a splash or a shot. The fish are drawn
     instanced, so hundreds cost little. This builds on sim/seaLife.js.
-- **Dog scent: what fades it.** The scent trail already fades (over half an hour) and the wind
-  carries it (src/sim/dogs.js). Still to add:
-  - Ground fading: the trail fades faster over certain ground. Mud and running water wash it out,
-    rain fades it, flowers and strong-smelling plants mask it, and road tar and smoke cover it.
-    Each kind of ground gets a fade rate, and the dog loses the trail there and casts round to
-    pick it up again.
-  - Wind fading: the airborne scent cone fades with the wind's gusts and turbulence, not only its
-    direction.
-- **Soldiers: entry from the roof, calls, marking targets.**
-  - Rappel down the outside and in through a window: a team rappels down the facade from the
-    roof (src/ai/ropeTeam.js already rigs assault ropes off a roof edge), stops at a window, and
-    breaks the glass in one of two ways:
-    - a placed high-frequency glass breaker (a charge on the pane, then "Go!");
-    - a swing out from the wall and in through the pane, feet first.
-    Then they go in. This builds on src/sim/windows.js, crashGlass.js and glassDrops.js (the
-    shards fall, and the sound plays).
-  - "This way is blocked": a man who finds the way closed (a locked door, rubble, fire, a gap,
-    deep water) tells the squad over the radio, or by shouting in a period place. The squad
-    reroutes.
-  - Mark a target with a laser and call it in: a man marks a target with a laser designator (a
-    visible beam in smoke or at night, and a dot on the target). He calls it in over the radio
-    with a grid reference and a description, and command or a supporting unit (a heli, a jet, a
-    sniper, a tank: src/ai/fireSupport.js) strikes the marked point.
-  - Flare gun: a man fires a signal flare to call for help (a red or green star that lights the
-    area as it falls). Friendly units that see it come, and so do enemies. A flare can also
-    light up the ground for the team at night.
+- **Dog scent: what fades it.** Built 2026-11-24 (src/sim/dogs.js, test/dogScent.test.js): each
+  crumb fades by the ground it lies on (`SCENT_GROUND`: mud, standing water, running water), the
+  rain washes all of it, flowers and tar mask it, smoke at the dog's nose covers everything; the
+  dog loses the trail there and casts round ahead on dry ground (`castAhead`) to pick it up
+  beyond. The airborne cone swings and is torn thin by the wind's gusts (`smellRange`'s `air`,
+  the gustiness measured in `w.scentAir`). What is left:
+  - Tar is only the `pitch` material or a scene's `w.tarAt`: the city's streets are dark concrete
+    (models/cityStreets.js), so they do not count as tar yet.
+  - Rain washes a trail under a roof as well as in the open (no shelter test).
+  - Turbulence near a fire or in a helicopter's downwash does not break the cone (only the
+    weather's wind does).
+  - No scene shows it yet (a trail through a stream, a dog casting on the far bank).
+- **Soldiers: entry from the roof, calls, marking targets.** Built 2026-11-24; what is left under
+  each:
+  - Window entry (src/ai/windowEntry.js over ropeTeam.js and rope.js; test/windowEntry.test.js;
+    `?scenario=windowEntry`, an office shell: models/officeShell.js): ropes over the windows, down
+    the wall, a breaker on each pane and "Go!", or the swing in feet first; in, their sides of the
+    window, "room clear". Left:
+    - The office is a plain shell (slabs, walls, single panes). The real office and lab are the
+      demo movie's.
+    - Laminated glass is not entered (it would hold): no charge or cutter for it.
+    - No flashbang goes in before them, and men on the ropes are not covered from the roof.
+    - The clips (rappelHold, placeBreaker, windowSwing in operator/rig.js) were written blind and
+      looked at only in the end shots: the swing's pose and the hands on the rope need a pass in
+      the Rig. The rope is not drawn swinging with the man (it hangs straight from the anchor to
+      his hand).
+    - Inside they hold their corners and engage what the team has identified; they do not go on
+      to clear the next rooms as one drill (the squad's own breach and clearing take over).
+    - The squad's status and the events say what happens; there is no subtitle or sound for the
+      breaker firing beyond the glass itself.
+  - "This way is blocked" (src/ai/blockedWay.js; test/blockedWay.test.js): a locked door, rubble
+    or an obstacle, fire, a drop without a rope, deep water, wire; called on the radio or shouted;
+    the mark closes the squad's grid there for a time; the teams that hear it reroute. Left:
+    - The guards (ai/enemies.js) and the city's people do not call or use the marks, only squads.
+    - "Rubble" is told from "an obstacle" by a voxel with no owner: crude.
+    - Deep water is called only by a man whose load would sink him; a swimmer just swims.
+    - A mark is a circle on one level; a blocked stair between floors (path3d) is not marked.
+  - Laser marking (src/ai/laserMark.js, in ai/fireSupport.js; test/laserMark.test.js; drawn by
+    render/soldierFx.js): the beam and dot, the call with grid and description, the strike on
+    the dot, following a target that moves, off when the marker is hit or loses sight. Left:
+    - The squad marks only through its call for support on a cornered enemy (stepCornered);
+      there is no order or key for the player to mark a target.
+    - A tank's and a sniper's fire follow the dot; a jet flight tasked through ai/flight.js gets
+      the point once, when called.
+    - The enemy does not react to a dot on him yet (`dotsNear` is there for the senses work:
+      "Senses: mirrors, reflections and glass").
+    - The beam is not stopped by glass or bent by water; it ends at the target.
+  - Flare gun (src/sim/signalFlares.js; test/signalFlares.test.js; drawn by render/soldierFx.js):
+    signal (red, green) and illumination flares: the rise, the parachute, the drift, the light
+    for the AI's eyes (`w.flareBeams`), ignition where one lands burning, friends who come,
+    enemies who look, the teams' own decisions (the squad model's Flare gun). Left:
+    - No clip of the shot itself (the arm raised, the gun): he signals.
+    - The light is a point light without shadows (a shadow-casting one would cost too much on
+      the laptop; ultra could have it).
+    - Guards and animals do not react to a flare; the player has no flare gun.
+    - A green star means the same as a red one.
 - **Senses: mirrors, reflections and glass.**
   - Seeing by reflection: agents use highly reflective surfaces in the world to see round corners
     and behind them: mirrors, polished metal, dark glass at night, shop windows, a car's mirrors

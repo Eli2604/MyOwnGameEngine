@@ -47,6 +47,26 @@ export const QUALITY_PRESETS = {
   lowest: { scale: 0.35, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'none', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 15, meshMs: 3, fog: 0, fogSteps: 4, roundBark: false, faceNear: 2, faceFar: 3.5, shore: 0.25, clouds: 'flat', cloudRange: 6000 },
 };
 
+/**
+ * The soldiers' kit that shows (render/soldierFx.js, render/windows.js), by tier: the laptop's
+ * integrated GPU runs medium and below, a discrete GPU high and ultra.
+ *   beamSeg     samples along a laser designator's beam (its brightness follows the smoke it runs through)
+ *   beamSmoke   the air's smoke sampled along it; beamHalo: the soft halo round its core;
+ *   beamShimmer the motes drifting through it; dotLight: the dot lights what it lies on
+ *   flareLights how many flares light the scene at once; flareGain: × their light
+ *   flareTrail  points of a flare's smoke trail; flareSparks: sparks dripping off them (at once)
+ *   shards      the most glass shards drawn of each kind (the simulation keeps them all)
+ */
+export const FX_TIERS = {
+  ultra: { beamSeg: 48, beamSmoke: true, beamHalo: true, beamShimmer: true, dotLight: true, flareLights: 3, flareGain: 1, flareTrail: 96, flareSparks: 240, shards: 4000 },
+  high: { beamSeg: 32, beamSmoke: true, beamHalo: true, beamShimmer: true, dotLight: true, flareLights: 2, flareGain: 1, flareTrail: 64, flareSparks: 120, shards: 4000 },
+  medium: { beamSeg: 16, beamSmoke: true, beamHalo: true, beamShimmer: false, dotLight: false, flareLights: 1, flareGain: 1, flareTrail: 40, flareSparks: 48, shards: 2500 },
+  low: { beamSeg: 8, beamSmoke: true, beamHalo: false, beamShimmer: false, dotLight: false, flareLights: 1, flareGain: 1, flareTrail: 24, flareSparks: 16, shards: 1200 },
+  lowest: { beamSeg: 4, beamSmoke: false, beamHalo: false, beamShimmer: false, dotLight: false, flareLights: 1, flareGain: 1, flareTrail: 12, flareSparks: 0, shards: 600 },
+};
+/** The effects' tier of a preset (presetOf's; none: high). */
+export const fxOf = (preset) => FX_TIERS[preset?.name] ?? FX_TIERS.high;
+
 /** The preset of a level (0 ultra .. 4 lowest), clamped. */
 export function presetOf(level) {
   const k = Math.max(0, Math.min(QUALITY_LEVELS.length - 1, Math.round(level)));

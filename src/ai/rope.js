@@ -25,6 +25,14 @@
  *    brake hand lets go and he slides down the rope out of control (most of g), landing hard.
  *    A team going over together (ai/ropeTeam.js: a rope with quick) does the assault rappel:
  *    RAPPEL_QUICK, a short sit-back and long fast bounds (the rappelQuick clip).
+ *    To a window (ai/windowEntry.js: a rope with `window`: { y, inside, ... }): he bounds down only
+ *    as far as the window and hangs there braced on the wall beside the pane (phase 'hang', the
+ *    rappelHold clip) until the drill gives him his act (m.rope.act): 'place' (a glass breaker set
+ *    on the pane: placeBreaker, WINDOW.place s, then hanging again), 'swing' (a hard push off, out
+ *    from the wall and back in through the pane feet first: windowSwing; where his boots meet the
+ *    glass m.rope.onPane() is called: the drill breaks it; a pane that holds throws him back to
+ *    hang) or 'enter' (the pane already gone: a short push off and in). Inside he lets go of the
+ *    rope and lands in a crouch on the room's floor (window.inside).
  *  - Fast rope (from a helicopter, a high point): he steps out and grips the rope with both
  *    hands and his feet (the rope clamped between his boots), slides down braking with them
  *    (towards FAST.vmax, less with a heavy load; braking harder near the ground to land at
@@ -73,6 +81,13 @@ export const RAPPEL = { wall: 0.56, top: 1.0, edgeIn: 0.29, hook: 0.8, over: 1.8
  */
 export const RAPPEL_QUICK = { hook: 0.45, over: 1.0, bound: 1.15, hop: 3.2 };
 const QUICK = { ...RAPPEL, ...RAPPEL_QUICK };
+/**
+ * In through a window off the rope (ai/windowEntry.js): placing a breaker (s); the swing (s; how far
+ * out from the wall, m; the share of it going out, and by which share he is through the pane); the
+ * short push-off through an open pane; his boots ahead of his root as he comes in (m); the speed
+ * he meets the glass at (m/s).
+ */
+export const WINDOW = { place: 1.6, swing: 1.5, out: 1.5, outU: 0.5, inU: 0.82, enter: 1.1, enterOut: 0.45, boots: 0.75, speed: 6.5 };
 /**
  * Lowering a rope (ai/ropeTeam.js; the rig's anchorRope and throwRope clips): kneeling at the edge
  * tying it off round an anchor (anchor s), then up and the coil thrown out over the edge (throw s;
@@ -215,6 +230,8 @@ export function startRope(sim, m, rope) {
     slung: HANDLING[wk]?.slot ?? 'slung across the back',
     // a team's assault rappel: quicker over the edge, longer bounds (RAPPEL_QUICK)
     quick: rope.kind === 'rappel' && !!(rope.quick || m.ropeQuick),
+    // down to a window, not to the ground (ai/windowEntry.js)
+    window: rope.kind === 'rappel' && rope.window && m.winEntry ? rope.window : null,
   };
   m.trav = null;
   m.moving = true;
@@ -331,7 +348,9 @@ function stepRappel(sim, m, R, dt) {
       R.phase = 'down';
       R.t = 0;
       R.ground ??= groundBelow(sim, rx, y0, rz, r.bottom[1]);
-      const D = Math.max(0, y0 - R.ground);
+      // (to a window: only as far as it, his feet a little over its sill)
+      if (R.window) R.stopY = Math.max(R.ground, Math.min(y0, R.window.y));
+      const D = Math.max(0, y0 - (R.stopY ?? R.ground));
       R.bounds = Math.max(1, Math.ceil(D / (Q.hop * loadK(m))));
       R.hop = D / R.bounds;
     }
@@ -347,14 +366,86 @@ function stepRappel(sim, m, R, dt) {
     m.p = [rx, y, rz];
     R.s = E[1] - y;
     anim(sim, m, R.quick ? 'rappelQuick' : 'rappel');
-    if (b >= R.bounds) (R.phase = 'off'), (R.t = 0);
+    if (b >= R.bounds) (R.phase = R.window ? 'hang' : 'off'), (R.t = 0);
     return;
   }
+  if (R.phase === 'hang' || R.phase === 'place' || R.phase === 'swing') return stepWindow(sim, m, R, dt, rx, rz, n);
   // 'off': standing up on the ground, unclipping (the rig then draws the rifle again)
   m.p = [rx, R.ground, rz];
   R.v = 0;
   anim(sim, m, 'rappelEnd');
   if (R.t >= RAPPEL.off) finish(sim, m, 'idle');
+}
+
+/* ---------- in through a window off the rope ---------- */
+function stepWindow(sim, m, R, dt, rx, rz, n) {
+  const y = R.stopY;
+  R.v = 0;
+  m.speed = 0;
+  if (R.phase === 'hang') {
+    m.p = [rx, y, rz];
+    anim(sim, m, 'rappelHold');
+    if (R.act === 'place' && !R.placed) (R.phase = 'place'), (R.t = 0);
+    else if (R.act === 'swing' || R.act === 'enter') {
+      R.phase = 'swing';
+      R.t = 0;
+      R.hard = R.act === 'swing';
+      R.through = false;
+    }
+    return;
+  }
+  if (R.phase === 'place') {
+    m.p = [rx, y, rz];
+    anim(sim, m, 'placeBreaker');
+    if (R.t >= WINDOW.place) {
+      R.placed = true;
+      R.phase = 'hang';
+      R.t = 0;
+      if (R.act === 'place') R.act = null;
+    }
+    return;
+  }
+  // 'swing': out from the wall on the rope, back in through the pane feet first, down onto the floor inside
+  const W = R.window;
+  const T = R.hard ? WINDOW.swing : WINDOW.enter, A = R.hard ? WINDOW.out : WINDOW.enterOut;
+  const u = Math.min(1, R.t / T);
+  anim(sim, m, 'windowSwing');
+  // (the wall's face is RAPPEL.wall in from his root: s is his root's distance out from where he hangs)
+  let s, dy = 0;
+  if (u < WINDOW.outU) {
+    const k = sm(u / WINDOW.outU);
+    s = A * k;
+    dy = 0.18 * A * k; // (a pendulum: up a little as he goes out)
+  } else {
+    const k = (u - WINDOW.outU) / (1 - WINDOW.outU);
+    const inside = W.depth ?? 1.3; // his root this far in past the wall's face when he lands
+    s = A + (-(RAPPEL.wall + inside) - A) * k * k; // (falling back in: faster and faster)
+    dy = 0.18 * A * (1 - Math.min(1, k * 1.6));
+    // his boots at the glass: the drill breaks it (or it holds, and he is thrown back to hang)
+    if (!R.through && s - WINDOW.boots <= -RAPPEL.wall + (W.glass ?? 0)) {
+      R.through = true;
+      R.paneT = sim.world.time ?? 0;
+      if (R.onPane && R.onPane(m, R) === false) {
+        R.phase = 'hang';
+        R.t = 0;
+        R.act = null;
+        R.bounced = (R.bounced ?? 0) + 1;
+        return;
+      }
+    }
+  }
+  const fy = W.inside ? W.inside[1] : y;
+  const ku = u < WINDOW.inU ? 0 : sm((u - WINDOW.inU) / (1 - WINDOW.inU));
+  m.p = [rx + n[0] * s, y + dy + (fy - y) * ku, rz + n[1] * s];
+  m.speed = WINDOW.speed * (u > WINDOW.outU ? 1 : 0.5);
+  if (u >= 1) {
+    if (W.inside) m.p = [W.inside[0], W.inside[1], W.inside[2]];
+    m.yaw = Math.atan2(-n[0], -n[1]); // facing into the room
+    if (sim.world.voxelAt) bodyLanding(sim, m, { speed: 2.5, name: 'in through the window' });
+    sim.world.events?.push({ type: 'windowEntry', pos: m.p.slice(), time: sim.world.time, name: R.hard ? 'in through the pane, feet first' : 'in through the window' });
+    m.cameIn = { t: sim.world.time ?? 0, hard: R.hard, window: W };
+    finish(sim, m, 'crouch');
+  }
 }
 
 /* ---------- fast rope ---------- */

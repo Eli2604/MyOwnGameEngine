@@ -65,6 +65,8 @@ import { PhoenixAI } from '../ai/phoenix.js';
 import { SquadAI } from '../ai/squad.js';
 import { periodMan, periodWords } from '../ai/comms.js';
 import { stepRopes } from '../ai/rope.js';
+import { nearestDoor } from './doors.js';
+import { stepSignalFlares, considerFlares } from './signalFlares.js';
 import { lowerRope } from '../ai/ropeTeam.js';
 import { isDark, LOUDNESS, emitSound, wildCall } from '../ai/perception.js';
 import { dangers } from '../ai/evade.js';
@@ -485,6 +487,7 @@ export class Simulation {
         stepIntel(w, this.squads);
         // a team closing in on a cornered enemy: the report, the cordon, the call for fire (ai/fireSupport.js)
         stepCornered(this, this.squads);
+        considerFlares(this, this.squads); // a flare for help, light over the enemy at night (sim/signalFlares.js)
       }
       if (plants) this.menInPlants(plants, dt);
       this.ai.debrisHits();
@@ -496,6 +499,7 @@ export class Simulation {
     if (w.seaSpawns?.length) stepSea(this, dt); // sharks, fish schools, octopuses, crabs, rays; kelp and seagrass laid out (sim/seaLife.js)
     // men on ropes and cables (ai/rope.js): rappelling, fast-roping (a helicopter's rope), on a zipline; the player's stand-in too
     if (w.ropes?.length || w.ropeRiders?.length) stepRopes(this, dt);
+    if (w.signalFlares?.length || w.flareBeams?.length) stepSignalFlares(this, dt); // signal and illumination flares: flight, light, landing, who sees them
     lap('dragons, phoenix, flights, helicopters');
     if (w.dragons.length) this.dragonAI.step(dt);
     if (w.phoenixes.length) this.phoenixAI.step(dt);
@@ -2066,6 +2070,18 @@ export class Simulation {
       // at a drop too deep to jump: a rope there, or one lowered by a man who carries one (m.ropes:
       // the squad model's coils), and down it (ai/ropeTeam.js, ai/rope.js); nobody has one: not that way
       rappel: (m, dir) => lowerRope(ai, m, dir),
+      // "this way is blocked" (ai/blockedWay.js): a door closed and locked just ahead; a place too
+      // hot or smoky to go through (the guard AI's hazard: heat, flames, smoke); loose debris
+      doorAhead: (p, q) => {
+        const k = nearestDoor(w, [q[0], q[1] + 1, q[2]], 1.2);
+        const d = k >= 0 ? w.doors[k] : null;
+        return d && !d.open && d.locked ? { locked: true, center: d.center } : null;
+      },
+      hazard: (x, y, z) => this.ai.hazard(x, y, z),
+      rubbleAt: (x, y, z) => {
+        const i = w.voxelAt?.(x, y + 0.3, z) ?? -1;
+        return i >= 0 && !!w.mat[i] && !w.owner?.[i]; // (nobody's: fallen there)
+      },
       // the world the rope drill works on (ai/ropeTeam.js: overwatch on a descent, the team rope-down)
       ropeSim: this,
       // what threatens a man (a grenade by him, a rocket, rounds cracking past, a dragon): he rolls out of it (ai/evade.js)
