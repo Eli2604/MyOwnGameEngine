@@ -179,6 +179,27 @@ GPU.
       armoured housing), so one round breaks a plain one and not an armoured one.
   - Power and the building: the cabinet also feeds the building's lights. This builds on the
     existing wire cutting (src/ai/wireCut.js) and the batteries/electrics in sim/batteries.js.
+- **Vehicles: exhaust fumes and a car in winter.**
+  - Exhaust fumes by the weather: a running engine gives off exhaust at the tailpipe, warm and
+    moist, into the air simulation. In freezing air it condenses to a thick white plume that
+    hangs and drifts with the wind; in mild dry air it is nearly invisible; in rain and damp it
+    lingers low. A cold engine fumes more than a warm one, an idling car leaves a cloud behind it,
+    and a revving one puffs. Diesel smoke is darker under load. The fumes are a heat and smoke
+    source like the others (sim/simulation.js), so they fill a closed garage. Cars have only the
+    exhaust's sound today (audio/carSound.js).
+  - The car in full winter: a parked car gathers snow on its roof, bonnet and glass (sim/snow.js
+    lays snow on the world, not on cars yet), or rime and frost over the body and the windows
+    after a clear freezing night (sim/ice.js, weather.js). The glass is then blind: frosted
+    outside, misted inside.
+  - Clearing it: the heater warms the interior and the glass, so the frost melts from the vents'
+    side outwards and the mist clears; the heated rear window clears in lines. Washer fluid and
+    the wipers clear the windscreen (water sprayed on freezing glass can freeze again), a scraper
+    by hand clears a patch, and warm water poured over it melts it. Snow slides off the roof when
+    the car brakes or warms, and blows off at speed. The engine's and the exhaust's heat melt the
+    snow on the bonnet and under the tailpipe. Agents clear their glass before they drive, or
+    drive half blind.
+  - It follows the quality tiers: the frost pattern, the snow layer's shape and the plume's
+    detail scale with the hardware.
 - **Sound: wooden floors creak.** Wooden floors, stairs, decks and boards creak and squeak under a
   step, even when someone walks silently. The creak depends on the board (old or new, loose or
   nailed), the weight and the step. It is heard by agents as a noise (a sneaking man can be given
