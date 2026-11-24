@@ -7,11 +7,12 @@
  * Ids: 0 camo, 1 skin, 2 beard, 3 helmet, 4 glove, 5 black polymer, 6 metal, 7 lens, 8 ear cup,
  * 9 shemagh, 10 tan polymer, 11 boot, 12 webbing, 13 tan rail, 14 flag, 15 coyote pack,
  * 16 eye (the bare head's, sculpt.js faceBare: its uv from its middle: the iris, the pupil),
- * 17 carrier camo (MOLLE), 18 trouser camo (seams, dust), 19 hair.
+ * 17 carrier camo (MOLLE), 18 trouser camo (seams, dust), 19 hair; the face's rig (faceRig.js): 20 a lid
+ * (its aUV: across, edge to root), 21 the mouth's inside, 22 teeth, 23 an eyeball (its aUV as 16's).
  * uHit (0..1) flashes it red when hit; uClay shows the bare sculpt.
  */
 import * as THREE from 'three';
-import { GARMENT_UNIFORMS, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
+import { GARMENT_UNIFORMS, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
 
 export const clayUniform = { value: 0 };
 // (the noise's loops bounded by a uniform (4) the compiler cannot see, so it keeps each loop once
@@ -27,7 +28,7 @@ export function makeOperatorMaterial() {
   for (const k of GARMENT_UNIFORMS) U[k] = { value: [0, 0, 0, 0] };
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   m.onBeforeCompile = (sh) => operatorShader(sh, U);
-  m.customProgramCacheKey = () => 'operator-v7';
+  m.customProgramCacheKey = () => 'operator-v8';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -42,6 +43,7 @@ function operatorShader(sh, U) {
   sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];
   sh.vertexShader=sh.vertexShader
    .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;'+GARMENT_VERT_DECL)
+   .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+GARMENT_VERT_NORMAL)
    .replace('#include <begin_vertex>','#include <begin_vertex>\nvId=aId;vUV=aUV;vObj=position;vAO=aAO;'+GARMENT_VERT);
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>

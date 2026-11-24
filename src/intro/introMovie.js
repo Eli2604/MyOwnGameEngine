@@ -347,6 +347,11 @@ export class IntroDirector {
   line(L) {
     this.lineNow = L;
     this.stage.line?.(L);
+    // (the captain's lips move with his line: the yard's man, drawn by render/frigateCrew.js; operator/faceAnim.js)
+    if (L?.who === 'captain' && L.text) {
+      const m = this.stage.sim(DOCK_PLACE, false)?.world.shipyard?.captains.get(this.ours());
+      if (m) m.speech = { text: L.text, dur: L.dur ?? 3.4 };
+    }
     if (L) this.mark('dialogue'), this.log.push({ t: +this.t.toFixed(2), beat: this.beat?.id, kind: 'line', who: L.who, text: L.text });
   }
 

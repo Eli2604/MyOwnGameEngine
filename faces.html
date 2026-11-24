@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Face lab</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1d20; color: #ccc; font: 13px system-ui; overflow: hidden; }
+  #bar { position: fixed; left: 8px; top: 8px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 70vw; }
+  #bar button, #bar input { background: #2a2d31; color: #ddd; border: 1px solid #444; border-radius: 4px; padding: 4px 8px; font: inherit; }
+  #info { position: fixed; left: 8px; bottom: 8px; white-space: pre; }
+</style>
+</head>
+<body>
+<!--
+  The face lab: one figure's face close up (operator/faceRig.js, faceAnim.js), without a scene.
+    faces.html?who=sailor|soldier&expr=pain&say=Good+evening&look=0.3,0.1&lid=1&n=1&dist=0.55&yaw=20&still=1
+  window.faceLab: { ready, fig, figs, set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ... }), cost() }
+-->
+<div id="bar"></div>
+<div id="info"></div>
+<script type="module">
+import * as THREE from 'three';
+import { loadSailorAssets, loadOperatorAssets, OperatorFigure } from './src/operator/rig.js';
+import { stripKit } from './src/render/bareFigure.js';
+import { EXPRESSIONS, faceView } from './src/operator/faceAnim.js';
+
+const qs = new URLSearchParams(location.search);
+const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(1);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x24272b);
+scene.add(new THREE.HemisphereLight(0xcfd8e6, 0x4a4038, 1.1));
+const sun = new THREE.DirectionalLight(0xfff0dc, 2.6);
+sun.position.set(1.2, 2.6, 2.4);
+scene.add(sun);
+const rim = new THREE.DirectionalLight(0x9bb4ff, 0.7);
+rim.position.set(-2, 1.5, -1.5);
+scene.add(rim);
+const camera = new THREE.PerspectiveCamera(num('fov', 24), innerWidth / innerHeight, 0.05, 50);
+const info = document.getElementById('info');
+const lab = (window.faceLab = { ready: false, figs: [], times: { t0: performance.now() } });
+
+const who = qs.get('who') ?? 'sailor';
+const n = num('n', 1);
+info.textContent = 'sculpting…';
+const A = await (who === 'soldier' ? loadOperatorAssets({ lod: qs.get('lod') ?? 'game', distant: false }) : loadSailorAssets({ lod: qs.get('lod') ?? 'game' }));
+lab.times.sculpt = Math.round(performance.now() - lab.times.t0);
+for (let i = 0; i < n; i++) {
+  const fig = new OperatorFigure(A, { zones: false, loadout: who === 'soldier' ? 'rifle' : 'unarmed' });
+  fig.autoDetail = false;
+  if (who !== 'soldier') {
+    stripKit(fig, A);
+    fig.setOutfit?.({ id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
+    fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed: 7 + i * 13 });
+  }
+  fig.play('idle', { fade: 0 });
+  fig.group.position.x = (i - (n - 1) / 2) * 0.55;
+  scene.add(fig.group);
+  lab.figs.push(fig);
+}
+const fig = (lab.fig = lab.figs[0]);
+const head = new THREE.Vector3();
+const frame = () => {
+  scene.updateMatrixWorld(true);
+  fig.bones.head.getWorldPosition(head);
+  const d = num('dist', n > 1 ? 0.5 + n * 0.5 : 0.62), yaw = (num('yaw', 12) * Math.PI) / 180;
+  const c = n > 1 ? new THREE.Vector3(0, head.y + 0.03, head.z) : head.clone().add(new THREE.Vector3(0, 0.035, 0));
+  camera.position.set(c.x + Math.sin(yaw) * d, c.y + 0.02, c.z + Math.cos(yaw) * d);
+  camera.lookAt(c);
+};
+faceView.on = false; // (no view here: every face fully animated)
+let manual = null;
+lab.set = (e) => (lab.figs.forEach((f) => f.setFaceState(e)), (manual = null));
+lab.say = (t, d) => lab.figs.forEach((f) => f.say(t, d));
+lab.look = (y, p) => lab.figs.forEach((f) => f.face.lookAt(y, p));
+lab.pose = (o) => (manual = o);
+const applyManual = () => {
+  if (!manual) return;
+  for (const f of lab.figs) {
+    const F = f.face, o = manual;
+    F.A[0] = o.jaw ?? F.A[0];
+    if (o.lid != null) F.A[1] = F.A[2] = o.lid;
+    F.A[3] = o.wide ?? F.A[3];
+    F.B[0] = o.browIn ?? F.B[0];
+    F.B[1] = o.browOut ?? F.B[1];
+    F.B[2] = o.corner ?? F.B[2];
+    F.B[3] = o.lipUp ?? F.B[3];
+    F.G[0] = o.gx ?? F.G[0];
+    F.G[1] = o.gy ?? F.G[1];
+    F.G[2] = o.squint ?? F.G[2];
+  }
+};
+/** The cost: ms a frame over `frames` with the faces animated, and with them still (gl.finish each frame). */
+lab.cost = async (frames = 60) => {
+  const gl = renderer.getContext();
+  const run = (anim) => {
+    const t0 = performance.now();
+    for (let i = 0; i < frames; i++) {
+      for (const f of lab.figs) anim ? f.updateFace(1 / 60) : 0;
+      renderer.render(scene, camera);
+      gl.finish();
+    }
+    return (performance.now() - t0) / frames;
+  };
+  run(true);
+  const still = run(false), anim = run(true), still2 = run(false), anim2 = run(true);
+  let cpu = performance.now();
+  for (let i = 0; i < 2000; i++) for (const f of lab.figs) f.updateFace(1 / 60);
+  cpu = ((performance.now() - cpu) / 2000 / lab.figs.length) * 1000;
+  return { faces: lab.figs.length, stillMs: +((still + still2) / 2).toFixed(2), animMs: +((anim + anim2) / 2).toFixed(2), cpuUsPerFace: +cpu.toFixed(2), tris: renderer.info.render.triangles };
+};
+if (qs.get('expr')) lab.set(qs.get('expr'));
+if (qs.get('say')) lab.say(qs.get('say'), num('dur', null));
+if (qs.get('look')) lab.look(...qs.get('look').split(',').map(Number));
+const bar = document.getElementById('bar');
+for (const e of Object.keys(EXPRESSIONS)) {
+  const b = document.createElement('button');
+  b.textContent = e;
+  b.onclick = () => lab.set(e);
+  bar.append(b);
+}
+const inp = document.createElement('input');
+inp.value = 'Good evening to you, Captain. Is it your ship that sails on the evening tide?';
+inp.size = 50;
+inp.onkeydown = (ev) => ev.key === 'Enter' && lab.say(inp.value);
+bar.append(inp);
+if (qs.get('ui') === '0') bar.style.display = info.style.display = 'none';
+const clock = new THREE.Clock();
+let frames = 0;
+renderer.compileAsync(scene, camera).then(() => (lab.times.compiled = Math.round(performance.now() - lab.times.t0)));
+function tick() {
+  const dt = Math.min(0.05, clock.getDelta());
+  if (qs.get('still') !== '1' || frames < 3) for (const f of lab.figs) f.update(dt);
+  applyManual();
+  frame();
+  renderer.render(scene, camera);
+  if (++frames === 4) lab.ready = true;
+  if (frames % 30 === 0) info.textContent = `${who} · ${fig.face.expr} · level ${fig.faceLevel} · jaw ${fig.face.A[0].toFixed(2)} lid ${fig.face.A[1].toFixed(2)} · sculpt ${lab.times.sculpt} ms`;
+  requestAnimationFrame(tick);
+}
+tick();
+addEventListener('resize', () => {
+  renderer.setSize(innerWidth, innerHeight);
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+});
+</script>
+</body>
+</html>

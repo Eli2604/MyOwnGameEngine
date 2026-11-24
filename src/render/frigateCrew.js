@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { loadSailorAssets, OperatorFigure, LABELS, MOVING } from '../operator/rig.js';
+import { loadSailorAssets, OperatorFigure, LABELS, MOVING, operatorStub } from '../operator/rig.js';
 import { CUSTOM } from '../ai/customReg.js';
 import { normalizeClip } from '../ai/customAnims.js';
 import { customClipDefs, CREW_CLIPS } from '../ship/crewClips.js';
@@ -126,6 +126,9 @@ export class CrewDrawing {
     if (!this.loading && typeof window !== 'undefined' && typeof Worker !== 'undefined') {
       this.loading = true;
       this.times = { t0: performance.now() };
+      // (the figures' program compiling beside the sculpt, not after it: operator/rig.js operatorStub)
+      const stub = crewHooks.precompile ? operatorStub() : null;
+      if (stub) Promise.resolve(crewHooks.precompile(stub)).catch(() => {});
       loadSailorAssets({ lod: 'game' })
         .then((a) => this.warmUp(a))
         .then((a) => (this.A = a), () => (this.loading = false));
@@ -334,6 +337,7 @@ export class CrewDrawing {
       fig.setPhase(null);
       g.updateMatrixWorld(true);
       fig.setIKPose(null);
+      fig.setFaceState(m.dead ? 'dead' : 'pain');
       fig.update(dt);
       fig.bodyT = fig.bodyOf === m.body ? (fig.bodyT ?? 0) + dt : 0;
       fig.bodyOf = m.body;
@@ -355,6 +359,9 @@ export class CrewDrawing {
     fig.setLook?.(P.pitch ?? 0);
     g.updateMatrixWorld(true);
     fig.setIKPose(this.ik(P));
+    // his face (operator/faceAnim.js): a line of his said (m.speech: { text, dur }), knocked down, hauling
+    if (m.speech) fig.say(m.speech);
+    fig.setFaceState(m.dead ? 'dead' : m.hurt ? 'pain' : P.strain || P.line ? 'strain' : 'calm');
     fig.update(dt);
   }
 

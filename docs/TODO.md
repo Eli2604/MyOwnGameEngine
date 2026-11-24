@@ -117,6 +117,46 @@ GPU.
   near the camera, the way the cloth simulation already does. Lip sync and expressions run near
   the camera; farther out a face keeps its blinks or holds still. The distance thresholds scale
   with the quality tier.
+  **Built (2026-11-24, branch faces):** operator/faceRig.js (the rig), operator/faceAnim.js (the
+  animation), test/faceAnim.test.js, the lab page faces.html.
+  - The rig: at the sculpt's full and game spacings the head has an orbit's hollow and a pit for each
+    eye; a bare head gets eyeballs (turned by the gaze) and lids (patches of a sphere placed by the
+    vertex shader, so they shut edge to edge at any spacing); every head has its skin cut along the
+    mouth's line, the lips' rims, the mouth's inside and two rows of teeth; below the line the skin
+    turns with the jaw. Brows, the mouth's corners and the lips move by smooth fields. All of it in
+    the figures' vertex shader from twelve numbers (uFA, uFB, uFG): no morph targets, no extra
+    bones, no memory per figure. The soldier's eyes stay behind his glasses (he has the mouth and
+    the brows); the far and low sculpts keep the painted face.
+  - The animation: blinks, glances and a look target (the eyes first, the head part of the way:
+    OperatorFigure.setLookAt), the lips from a line's text (visemes from its spelling, timed to its
+    duration: say), expressions (calm, strain, fear, pain, anger, shout, dead) from the agent's state
+    (faceStateOf: lastHitT, shotAt, flee, the firing flash, carrying and climbing clips).
+  - Level of detail: render/quality.js faceNear / faceFar (ultra 9 / 18 m, high 5.5 / 10, medium
+    4 / 7, low 3 / 5, lowest 2 / 3.5); a long lens brings a face near; faceCloseUp forces it.
+  - Cost (Intel UHD, the lab, 2026-11-24): the logic 1.6 µs a face a frame fully animated (1.9 µs
+    with the level's distance test), 0.3 µs blinking, 0.02 µs still; six faces animated or still
+    drew in the same frame time (1.24 against 1.23 ms): the vertex shader's work is the same either
+    way, and small beside the figure's fragment shader. A rigged head is ~590 vertices more.
+  **Left:**
+  - Seen only in the lab so far (faces.html: calm, blink, speaking, pain). Not yet looked at in a
+    scene: the captain's papers shot, the passengers, the tavern's locals, a soldier's mouth in his
+    beard; the lids' and the mouth's look wants an art pass there (the eyes read a little wide, the
+    lower lid heavy, the pit's rim dark; the lips are a sheet with a rim, not a volume; no tongue).
+  - The lips follow spelling, not sound: no phoneme dictionary, and nothing is timed to the voice's
+    audio (audio/introSound.js) beyond the line's duration.
+  - Who speaks: the dialogue box's agent (story/dialogueBox.js) and the intro's yard captain
+    (introMovie.js line) get their lines; the captain's line at sea ("Cut the lines!") has no man
+    of the crew to say it; yardTalk's lines and the squads' radio calls and shouts do not move
+    lips yet (shoutAt / orderAt are read by faceStateOf but nothing sets them). People in a talk
+    clip with no line murmur.
+  - The simulation has no suppression value per man: fear comes from a shot passed close
+    (e.shotAt), fleeing, or e.fear. The crews (render/frigateCrew.js) show only dead, knocked down
+    and hauling.
+  - A figure on its low meshes (beyond the figure's own detail distance) has no rig, so on ultra
+    faceFar (18 m) is cut short by it; the figures' full-detail distance should follow the tier
+    (the quality audit).
+  - The shadow pass draws the face at rest (the depth material has no rig): unseen at these sizes.
+  - Wrinkles with the expressions (the brow's furrow, crow's feet), wet eyes, tears, a tongue.
 - **Sky: real clouds with shading.** Volumetric clouds (raymarched, or a layered cloud texture
   with self-shadowing): lit by the sun, silver linings, dark undersides, shadows cast on the
   ground. They move with the wind and form from the weather: cover, rain, storm, the magicians'
@@ -286,7 +326,7 @@ GPU.
 
 - Tests that fail only on a loaded machine or in a long batch (they pass alone, 2026-11-23): riverPatrols "a day: both squads out at 08:00…" (random: a boar, the dog's search; dogs.js now keeps its goals dry, it still failed once in a batch beside a browser run), waveSpray "costs… per frame (the spray)" (13–35 ms against 16 with load), frigateCrew "a crew of 60… under a millisecond", forestCreatures "cost bounded", worldSurface's timing test, frigateBoarding "the men who go down fall as ragdolls…" (once, a fallen man inside her hull), sceneryPolish "the pasture: the herds keep to their ground…" (once in a batch), animalsHerds and introMovie cost bounds.
 
-- The period figures (operator/garment.js: clothes drawn on the skinned body, faces painted): they are still the soldier's sculpt underneath, so a seaman's or a gentleman's legs keep a trace of the combat trousers' thigh pockets and knee pads (pulled in, not gone) and his feet the boots' shape (shoes and bare feet are painted on it); the shoulders are the soldier's (broad, padded); the coat's skirts are one skinned shell (no cloth simulation: in a deep crouch or a stride a thigh can show through); the folds are bump only (the silhouette is the body's); hats, kerchiefs, aprons, a woman's skirt and shawl are still rigid pieces on the bones; the eyes are painted over the sockets (the eyeball sculpted too deep), the mouth's corners keep the sculpt's two small holes. A sculpt of its own for the bare body (no pockets, no boots, a neck and shoulders of a civilian, the real eye opening) would take these away. The clothed figure costs ~25 % more GPU time per covered pixel than before (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
+- The period figures (operator/garment.js: clothes drawn on the skinned body, faces painted): they are still the soldier's sculpt underneath, so a seaman's or a gentleman's legs keep a trace of the combat trousers' thigh pockets and knee pads (pulled in, not gone) and his feet the boots' shape (shoes and bare feet are painted on it); the shoulders are the soldier's (broad, padded); the coat's skirts are one skinned shell (no cloth simulation: in a deep crouch or a stride a thigh can show through); the folds are bump only (the silhouette is the body's); hats, kerchiefs, aprons, a woman's skirt and shawl are still rigid pieces on the bones; the eyes are real now at the full and game spacings (operator/faceRig.js: eyeballs, lids, the mouth cut; painted only on the far and low sculpts), the mouth's corners keep the sculpt's two small holes. A sculpt of its own for the bare body (no pockets, no boots, a neck and shoulders of a civilian, the real eye opening) would take these away. The clothed figure costs ~25 % more GPU time per covered pixel than before (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
 
 - The forests' creatures ([PLAN3 phase BO](plans/PLAN3.md#phase-bo--the-forests-creatures-a-giant-spider-monkeys-songbirds)): the monkeys steal nothing (you carry no small items); the giant spider walks straight over the ground (no path round rocks or walls), its feet find only the ground, the trunk it is on and its web (not branches), it does not leap from tree to tree; its web does not catch arrows or burn, a cocoon cannot be cut open; a person caught and hung in the web is devoured with no way out but someone shooting or burning it off you before; the bird and monkey sounds are simple syntheses. Not yet seen in a browser (the GPU headless Chrome was saturated: every capture timed out, an unchanged scene too): the spider's look, its legs' poses, the web's silk shading, the monkeys' skinned body and poses and the songbirds' coats are checked only in node (finite buffers, draw counts), so tune them on first sight (?scenario=spiderForest, the fog valley ?scenario=foggyForest); (test/scenes.test.js passes with the scenario.)
 - The forest floor and its webs ([PLAN3 phase BP](plans/PLAN3.md#phase-bp--the-forest-floor-mushrooms-grass-wildflowers-and-webs-in-the-trees),
@@ -539,6 +579,17 @@ scenes still too slow to play smoothly:
     fbm and vn in every branch: one noise evaluation for the branch's scales, chosen first, would
     cut it again. Their programs could be started before the sculpt is done (the material does
     not depend on it);
+    **2026-11-24:** done, and the sculpt's wait found: the page's thread handed each part to a
+    worker as the last came back, so the sculpt stood still whenever the page was busy building
+    the scene; the bare body's two parts were only asked for after the soldier's nine were in and
+    compiled. Now each worker has its own list (operator/rig.js sculptParts), the bare parts are
+    sculpted beside the soldier's, and a stand-in of three triangles starts the figures' program
+    at once (operatorStub). Measured (squadClash, the machine shared): the sculpt in at 29 s
+    (a lab page alone: 6–8 s for all eleven parts), the figures ready at 57 s after they were asked
+    for, where it was 2–2.5 minutes. What is left is the program itself (~55 s on D3D beside
+    the scene's own; a second visit takes it from the browser's cache in a few seconds): the
+    loading screen's 20 s cap (main.js SETTLE_FIGS_S) still lifts before it, so the stand-ins show
+    for about half a minute. Not measured again in the docks or the intro;
   - the library's materials (render/pbr.js) are one program per variant (two-sided, instanced,
     vertex colours, transparent: 5–10 of them a scene, ~3 s each on D3D, the voxel surface ~7 s);
     merging the variants (one side flag a uniform) would need three's key changed;
