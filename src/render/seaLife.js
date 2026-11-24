@@ -15,18 +15,28 @@ import { addUnderwater } from './waterSurface.js';
  *    fan; pink, orange, purple, yellow, cream). Swaying in the vertex shader in the world's frame:
  *    the waves' to-and-fro (stronger the higher the sea, uWave), more up the plant (∝ height²), and
  *    leant over with the current; seagrass and wrack the same, shorter.
- *  - Fish: one InstancedMesh per kind (sardine, snapper, damselfish, grouper, wrasse), only the
- *    schools and fish within 55 m of the camera written each frame (the rest not at all). Each fish
- *    turned along its own way (the school's velocity and its own), its tail wagging in the vertex
- *    shader (faster when it darts). Their colours: a dark back, a pale belly, a stripe or a tail
- *    of their own.
+ *  - Fish: one InstancedMesh per kind (sardine, snapper, damselfish, grouper, wrasse): a school of
+ *    hundreds is one draw. Only the schools and fish near the camera are written each frame (the
+ *    rest not at all); how near and how many of a school's fish by the quality tier (FISH_TIERS:
+ *    the laptop's the floor, a better GPU sees more of them from further). Each fish turned along
+ *    its own way (sim/fishSchool.js: its own velocity), its body flexing in the vertex shader: a
+ *    wave travelling back from the head and widening to the tail, at its own beat (aSwim: its
+ *    phase, run on by its speed, so it beats faster as it darts; how hard; its bend into a turn).
+ *    Their colours: a dark back, a pale belly, a stripe or a tail of their own.
  *  - Sharks: a body of revolution with its fins, its tail sweeping (the travelling wave down the
  *    body), grey over white. An octopus: a mantle and eight arms curling, in the colour it has
  *    taken (sim: the bed's, or flushed dark red); its ink a dark cloud spreading and fading. Jelly
  *    fish: a translucent bell pulsing, tentacles trailing; crabs: a shell on legs going sideways;
  *    rays: a flat diamond, its wings rippling.
  */
-const FISH_DRAW = 55;
+/** The fish by the quality tier (render/quality.js): far (m: drawn within this of the camera), frac (how many of a school's fish). */
+export const FISH_TIERS = {
+  ultra: { far: 95, frac: 1 },
+  high: { far: 70, frac: 1 },
+  medium: { far: 55, frac: 0.8 },
+  low: { far: 40, frac: 0.55 },
+  lowest: { far: 30, frac: 0.35 },
+};
 const CHUNK = 16;
 const T = { value: 0 }; // (seconds: the sway and the wag)
 const WAVE = { value: 0.3 }; // (the sea's height: how much the plants sway)
@@ -66,6 +76,9 @@ function seaMaterial({ color = 0xffffff, roughness = 0.85, metalness = 0, kind =
         `#include <common>
 uniform float uSeaT, uWave, uAmp, uFar, uWag;
 uniform vec2 uCur;
+#ifdef USE_INSTANCING
+attribute vec3 aSwim;
+#endif
 varying vec3 vSeaP;
 varying vec3 vSeaL;`,
       )
@@ -83,7 +96,12 @@ ${
   kind === 'fish'
     ? `// the tail: a wave travelling back down the body, wider towards the tail
 float seaTail = smoothstep(0.35, -0.5, position.z);
-transformed.x += sin(uSeaT * 9.0 * uWag + seaPh - position.z * 5.0) * (0.03 + 0.12 * seaTail) * min(uWag, 2.0);`
+#ifdef USE_INSTANCING
+// (one of many: its own beat, aSwim.x its phase, .y how hard it swims; bent into its turn, .z)
+transformed.x += sin(aSwim.x - position.z * 5.5) * (0.012 + 0.03 * seaTail + 0.12 * seaTail * seaTail) * aSwim.y + aSwim.z * seaTail * seaTail * 0.3;
+#else
+transformed.x += sin(uSeaT * 9.0 * uWag + seaPh - position.z * 5.0) * (0.03 + 0.12 * seaTail) * min(uWag, 2.0);
+#endif`
     : kind === 'ray'
       ? `// the wings: a ripple out along them
 float seaWing = abs(position.x);
@@ -164,27 +182,43 @@ const pn = (g) => {
   return n;
 };
 
-/** A fish 1 m long along +z (nose +0.5, tail fin to −0.62): a slim body, the tail fin, a dorsal fin. */
+/**
+ * A fish 1 m long along +z (nose +0.5, the tail fin's tips at −0.64): its body a spindle (fullest a
+ * third back from the nose, the head a blunt wedge, slim to the tail's root, flatter sided than
+ * round), a forked tail fin, a dorsal fin, an anal fin, the two pectorals out from behind the
+ * gills and the pelvics under it.
+ */
 function fishGeometry(deep = 0.28, wide = 0.12) {
-  const body = new THREE.SphereGeometry(0.5, 12, 8);
-  body.scale(wide * 2, deep * 2, 1);
-  // (fuller forward, slim to the tail's root)
+  const body = new THREE.SphereGeometry(0.5, 14, 10);
   const bp = body.attributes.position;
   for (let i = 0; i < bp.count; i++) {
-    const k = 0.25 + 0.75 * THREE.MathUtils.smoothstep(bp.getZ(i), -0.5, 0.15);
-    bp.setX(i, bp.getX(i) * k);
-    bp.setY(i, bp.getY(i) * k);
+    const z = bp.getZ(i), u = z + 0.5; // 0 tail .. 1 nose
+    // (its girth along it: the tail's root, the belly's swell, the head's taper)
+    const k = (0.2 + 0.8 * THREE.MathUtils.smoothstep(u, 0, 0.55)) * (1 - 0.35 * THREE.MathUtils.smoothstep(u, 0.72, 1));
+    const a = Math.atan2(bp.getY(i), bp.getX(i));
+    const r = Math.hypot(bp.getX(i), bp.getY(i)) * 2;
+    // (flat sided: a superellipse; the belly a little deeper than the back)
+    const cx = Math.cos(a), cy = Math.sin(a);
+    const e = 1 / Math.pow(Math.pow(Math.abs(cx), 2.6) + Math.pow(Math.abs(cy), 2.6), 1 / 2.6);
+    bp.setX(i, cx * e * r * wide * k);
+    bp.setY(i, cy * e * r * deep * k * (cy < 0 ? 1.08 : 0.94) - 0.01);
+    bp.setZ(i, z * 0.92 + 0.04);
   }
   body.computeVertexNormals();
-  const tail = new THREE.BufferGeometry();
-  const v = [0, 0, -0.42, 0, deep * 0.9, -0.62, 0, -deep * 0.9, -0.62, 0, 0, -0.42, 0, -deep * 0.9, -0.62, 0, deep * 0.9, -0.62];
-  tail.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-  tail.computeVertexNormals();
-  const fin = new THREE.BufferGeometry();
-  const f = [0, deep * 0.9, 0.12, 0, deep * 1.35, -0.05, 0, deep * 0.85, -0.18, 0, deep * 0.9, 0.12, 0, deep * 0.85, -0.18, 0, deep * 1.35, -0.05];
-  fin.setAttribute('position', new THREE.Float32BufferAttribute(f, 3));
-  fin.computeVertexNormals();
-  return mergeGeometries([pn(body), pn(tail), pn(fin)]);
+  const tris = (v) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    g.computeVertexNormals();
+    return g;
+  };
+  const d = deep;
+  // the tail fin: two lobes from the root, forked
+  const tail = tris([0, 0.02, -0.4, 0, d * 1.05, -0.64, 0, d * 0.12, -0.5, 0, -0.02, -0.4, 0, -d * 0.12, -0.5, 0, -d * 1.05, -0.64, 0, 0.02, -0.4, 0, d * 0.12, -0.5, 0, -d * 0.12, -0.5, 0, 0.02, -0.4, 0, -d * 0.12, -0.5, 0, -0.02, -0.4]);
+  const dorsal = tris([0, d * 0.86, 0.14, 0, d * 1.38, 0.0, 0, d * 0.8, -0.16, 0, d * 0.8, -0.16, 0, d * 1.38, 0.0, 0, d * 1.02, -0.2]);
+  const anal = tris([0, -d * 0.86, -0.1, 0, -d * 1.2, -0.2, 0, -d * 0.6, -0.3]);
+  const pect = (s) => tris([s * wide * 0.9, -d * 0.25, 0.2, s * (wide + 0.13), -d * 0.6, 0.06, s * wide * 0.85, -d * 0.42, 0.1]);
+  const pelv = (s) => tris([s * wide * 0.3, -d * 0.95, 0.04, s * (wide * 0.3 + 0.05), -d * 1.25, -0.06, s * wide * 0.25, -d * 0.9, -0.05]);
+  return mergeGeometries([pn(body), pn(tail), pn(dorsal), pn(anal), pn(pect(1)), pn(pect(-1)), pn(pelv(1)), pn(pelv(-1))]);
 }
 
 /** A shark 1 m long along +z: a body of revolution (fuller forward), the dorsal fin, two pectorals, the tall tail. */
@@ -319,6 +353,9 @@ export class SeaLifeRenderer {
     this.version = -1;
     this.plants = [];
     this.fishMesh = {};
+    this.tier = FISH_TIERS.high;
+    this.swim = new WeakMap(); // (each school's fish: their beat's phase, their last heading)
+    this.stats = { fish: 0, drawn: 0, calls: 0, triangles: 0 };
     this.sharks = new Map();
     this.octopi = new Map();
     this.inks = [];
@@ -327,6 +364,12 @@ export class SeaLifeRenderer {
     this.e = new THREE.Euler(0, 0, 0, 'YXZ');
     this.v = new THREE.Vector3();
     this.s = new THREE.Vector3();
+  }
+
+  /** The quality tier (render/view.js setQuality): how far the fish are drawn, how many of each school. */
+  setQuality(preset) {
+    this.tier = FISH_TIERS[preset?.name] ?? FISH_TIERS.high;
+    for (const m of Object.values(this.fishMesh)) m.material.userData.U.uFar.value = this.tier.far + 5;
   }
 
   clear() {
@@ -410,8 +453,10 @@ export class SeaLifeRenderer {
       if (!need[k]) continue;
       const F = SEA_SPECIES[k];
       const g = k === 'grouper' ? fishGeometry(0.32, 0.16) : k === 'damsel' ? fishGeometry(0.38, 0.1) : fishGeometry(0.24, 0.1);
-      const mat = seaMaterial({ kind: 'fish', roughness: k === 'sardine' ? 0.35 : 0.6, metalness: k === 'sardine' ? 0.4 : 0, far: FISH_DRAW + 5, side: THREE.DoubleSide, fishCols: { back: F.back, belly: F.belly, stripe: F.stripe, pat: FISH_PAT[k] } });
+      const mat = seaMaterial({ kind: 'fish', roughness: k === 'sardine' ? 0.35 : 0.6, metalness: k === 'sardine' ? 0.4 : 0, far: this.tier.far + 5, side: THREE.DoubleSide, fishCols: { back: F.back, belly: F.belly, stripe: F.stripe, pat: FISH_PAT[k] } });
+      g.setAttribute('aSwim', new THREE.InstancedBufferAttribute(new Float32Array(need[k] * 3), 3).setUsage(THREE.DynamicDrawUsage));
       const mesh = new THREE.InstancedMesh(g, mat, need[k]);
+      mesh.userData.tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
       mesh.frustumCulled = false;
       mesh.count = 0;
       this.group.add(mesh);
@@ -478,29 +523,55 @@ export class SeaLifeRenderer {
     const near = (p, r) => !eye || Math.hypot(p[0] - ex, p[1] - ey, p[2] - ez) < r;
     // the fish: the schools and the single ones near enough
     const n = Object.fromEntries(FISH_KINDS.map((k) => [k, 0]));
+    const st = this.stats;
+    st.calls = st.drawn = st.triangles = 0;
     const m4 = this.m4, q = this.q, e = this.e, v = this.v, s = this.s;
+    const FISH_DRAW = this.tier.far, frac = this.tier.frac;
+    const hdt = Math.min(0.1, Math.max(0, dt || 0));
+    let total = 0;
     for (const S of M.schools) {
-      if (!near(S.c, FISH_DRAW + S.slotR * 3)) continue;
+      total += S.n;
+      if (!near(S.c, FISH_DRAW + S.slotR * Math.max(1, S.spread ?? 1) * 2)) continue;
       const mesh = this.fishMesh[S.species];
       if (!mesh) continue;
-      const len = SEA_SPECIES[S.species].length;
+      const F = SEA_SPECIES[S.species];
+      const len = F.length;
       const vx = S.vel[0], vy = S.vel[1], vz = S.vel[2];
-      for (let i = 0; i < S.n; i++) {
-        const fx = vx + S.fv[i * 3], fy = vy + S.fv[i * 3 + 1] * 0.5, fz = vz + S.fv[i * 3 + 2];
+      const sw = mesh.geometry.attributes.aSwim.array;
+      let K = this.swim.get(S);
+      if (!K) this.swim.set(S, (K = { ph: Float32Array.from({ length: S.n }, (_, i) => ((i * 0.618) % 1) * 6.2832), yaw: new Float32Array(S.n).fill(NaN), bend: new Float32Array(S.n) }));
+      // (a lower tier: so many of the school's fish, the same ones each frame)
+      const draw = Math.max(1, Math.ceil(S.n * frac));
+      for (let i = 0; i < draw; i++) {
+        const fx = vx + S.fv[i * 3], fy = vy + S.fv[i * 3 + 1], fz = vz + S.fv[i * 3 + 2];
         const sp = Math.hypot(fx, fz);
         const yaw = sp > 0.05 ? Math.atan2(fx, fz) : S.yaw + Math.sin(i * 2.1) * 0.2;
-        e.set(Math.max(-0.45, Math.min(0.45, -Math.atan2(fy, Math.max(sp, 0.3)) * 0.6)), yaw, 0);
+        e.set(Math.max(-0.6, Math.min(0.6, -Math.atan2(fy, Math.max(sp, 0.3)) * 0.8)), yaw, 0);
         q.setFromEuler(e);
         const k = len * (0.85 + 0.3 * ((i * 0.618) % 1));
         m4.compose(v.set(S.c[0] + S.off[i * 3], S.c[1] + S.off[i * 3 + 1], S.c[2] + S.off[i * 3 + 2]), q, s.set(k, k, k));
-        mesh.setMatrixAt(n[S.species]++, m4);
+        const at = n[S.species]++;
+        mesh.setMatrixAt(at, m4);
+        // its beat: faster the faster it swims (in body lengths a second), harder as it darts; bent into its turn
+        const bl = Math.hypot(sp, fy) / k;
+        K.ph[i] = (K.ph[i] + hdt * 6.2832 * Math.min(11, 1.3 + 0.8 * bl)) % 6.2832;
+        let turn = 0;
+        if (hdt > 0 && K.yaw[i] === K.yaw[i]) turn = Math.atan2(Math.sin(yaw - K.yaw[i]), Math.cos(yaw - K.yaw[i])) / hdt;
+        K.yaw[i] = yaw;
+        K.bend[i] += (Math.max(-1, Math.min(1, turn * 0.25)) - K.bend[i]) * Math.min(1, hdt * 8);
+        sw[at * 3] = K.ph[i];
+        sw[at * 3 + 1] = Math.min(1.7, 0.55 + 0.12 * bl);
+        sw[at * 3 + 2] = K.bend[i];
       }
-      mesh.material.userData.U.uWag.value = 1 + Math.min(1.5, (S.speed ?? 0.5) / 2);
     }
     for (const f of M.fish) {
       if (!near(f.p, FISH_DRAW)) continue;
       const mesh = this.fishMesh[f.species];
       if (!mesh) continue;
+      const sw = mesh.geometry.attributes.aSwim.array, at = n[f.species];
+      sw[at * 3] = (time * (f.mode === 'dart' ? 16 : 5) + (f.seed ?? 0) * 6.2832) % 6.2832;
+      sw[at * 3 + 1] = f.dead ? 0 : f.mode === 'dart' ? 1.4 : 0.7;
+      sw[at * 3 + 2] = 0;
       e.set(f.dead ? 0 : f.pitch ?? 0, f.yaw ?? 0, f.dead ? Math.PI / 2 : 0);
       q.setFromEuler(e);
       const k = f.length ?? 0.6;
@@ -512,7 +583,10 @@ export class SeaLifeRenderer {
       if (!mesh) continue;
       mesh.count = n[k];
       mesh.instanceMatrix.needsUpdate = true;
+      mesh.geometry.attributes.aSwim.needsUpdate = true;
+      if (n[k]) (st.calls += 1), (st.drawn += n[k]), (st.triangles += n[k] * mesh.userData.tris);
     }
+    st.fish = total;
     // the sharks
     for (const [a, mesh] of this.sharks) {
       mesh.visible = near(a.p, 160);

@@ -1,6 +1,7 @@
 import { trunkOf, trunkAt } from './giantSpider.js';
 import { fireNear } from './fear.js';
 import { emitSound } from '../ai/perception.js';
+import { dryWay, depthAt } from './waterShy.js';
 
 /**
  * Monkeys (models/monkeys.js: a troop where it lives; drawn by render/monkeys.js): a troop in the
@@ -27,6 +28,11 @@ import { emitSound } from '../ai/perception.js';
  * standing quietly a few metres off, and a young one comes down to a low bough or onto the ground
  * near you and sits looking at you (its head turned to you).
  *
+ * Afraid of water (sim/waterShy.js; each kind's waterShy, the deepest it sets a foot in): on the
+ * ground a monkey goes from tree to tree only where the way is dry, and not down to a tree's foot
+ * that stands in water: a river or a pool bounds the troop's ground (across it only where boughs
+ * meet or come within a leap over it). At a foot on the bank it sits up, looks over the water and calls.
+ *
  *   w.monkeys: [{ p, yaw, pitch, anim, phase, speed, size, coat, troop, node, edge, act, look, dead }]
  *   stepMonkeys(sim, dt)          (sim/forestLife.js)
  *   canopyOf(w, centre, range)    the graph (exported for the tests)
@@ -34,9 +40,9 @@ import { emitSound } from '../ai/perception.js';
 export const MONKEY = {
   species: {
     // a macaque: grey-brown, a pink face, a short tail; a capuchin: dark, a cream face and shoulders, a long tail; a gibbon swings
-    macaque: { label: 'Macaque', size: 1, kg: 8, walk: 1.0, run: 4.2, climb: 1.4, leap: 3.4, swings: false, tail: 0.35 },
-    capuchin: { label: 'Capuchin', size: 0.8, kg: 3.5, walk: 1.0, run: 4.0, climb: 1.7, leap: 3.8, swings: true, tail: 1.0 },
-    langur: { label: 'Langur', size: 1.05, kg: 11, walk: 1.0, run: 4.4, climb: 1.5, leap: 4.2, swings: true, tail: 1.2 },
+    macaque: { label: 'Macaque', size: 1, kg: 8, walk: 1.0, run: 4.2, climb: 1.4, leap: 3.4, swings: false, tail: 0.35, waterShy: 0.12 },
+    capuchin: { label: 'Capuchin', size: 0.8, kg: 3.5, walk: 1.0, run: 4.0, climb: 1.7, leap: 3.8, swings: true, tail: 1.0, waterShy: 0.08 },
+    langur: { label: 'Langur', size: 1.05, kg: 11, walk: 1.0, run: 4.4, climb: 1.5, leap: 4.2, swings: true, tail: 1.2, waterShy: 0.1 },
   },
   fleeAt: 9, // m: a man on the ground this close (high up: half that)
   curious: [4, 14], // m: a man standing still this far off draws a young one's look
@@ -60,9 +66,12 @@ function rng(seed) {
 /**
  * The graph of the trees within range of centre: { nodes: [{ id, p, kind: 'foot' | 'trunk' |
  * 'bough', tree, y }], adj: [[{ to, kind, cost }]] }. A bough: a branch (not the trunk) at least
- * 1.2 m up, thick enough to bear a monkey, a node out along it.
+ * 1.2 m up, thick enough to bear a monkey, a node out along it. dry: { wet(p) (a foot standing
+ * in water too deep for them), way(a, b) (the ground between two feet dry) }: a foot in the water
+ * is no place on the ground (n.wet), and no ground link crosses water (the foot it would have
+ * gone to remembered as n.bank: where it looks over the water).
  */
-export function canopyOf(w, centre, range, groundAt) {
+export function canopyOf(w, centre, range, groundAt, dry = null) {
   const nodes = [], adj = [];
   const node = (p, kind, tree, extra = {}) => {
     const n = { id: nodes.length, p, kind, tree, ...extra };
@@ -87,6 +96,7 @@ export function canopyOf(w, centre, range, groundAt) {
     const gy = groundAt ? groundAt(T.foot[0], T.foot[2], T.base) : T.base;
     const r0 = trunkAt(T, T.base + 0.3).r;
     const foot = node([T.foot[0] + r0 + 0.25, gy, T.foot[2]], 'foot', T);
+    if (dry?.wet(foot.p)) foot.wet = true;
     // its boughs: the sturdy branches off the trunk (or off a bough near it), spread over its height
     const br = [];
     for (const s of T.tree.segs) {
@@ -134,9 +144,20 @@ export function canopyOf(w, centre, range, groundAt) {
     }
   // on the ground: between the trees' feet
   const feet = nodes.filter((n) => n.kind === 'foot');
+  let blocked = 0;
   for (let i = 0; i < feet.length; i++)
-    for (let j = i + 1; j < feet.length; j++) if (hd(feet[i].p, feet[j].p) < 9) link(feet[i], feet[j], 'ground');
-  return { nodes, adj, trees };
+    for (let j = i + 1; j < feet.length; j++) {
+      if (hd(feet[i].p, feet[j].p) >= 9) continue;
+      if (dry && (feet[i].wet || feet[j].wet || !dry.way(feet[i].p, feet[j].p))) {
+        // (water between them: no way on the ground; each looks over it at the other)
+        if (!feet[i].wet) feet[i].bank ??= feet[j].p;
+        if (!feet[j].wet) feet[j].bank ??= feet[i].p;
+        blocked++;
+        continue;
+      }
+      link(feet[i], feet[j], 'ground');
+    }
+  return { nodes, adj, trees, blocked };
 }
 
 /** The cheapest path (node ids) from a to b, or null: time by kind; scared, the ground is dear. */
@@ -174,7 +195,8 @@ export function spawnTroop(sim, o) {
   const R = rng(o.seed ?? 1);
   const home = o.at.slice();
   const ground = (x, z, ref) => sim.ai?.floorAt?.(x, z, ref + 1.5) ?? ref;
-  const G = canopyOf(w, home, o.range ?? 14, ground);
+  const shy = S.waterShy;
+  const G = canopyOf(w, home, o.range ?? 14, ground, shy == null ? null : { wet: (p) => depthAt(sim, p[0], p[2], p[1]).depth > shy, way: (a, b) => dryWay(sim, a, b, shy, 0.5) });
   const troop = { id: TID++, species: sp, home, G, members: [], mode: 'forage', modeUntil: (w.time ?? 0) + 30 + R() * 40, alarm: -1e9, from: null, lookT: -1, R };
   const boughs = G.nodes.filter((n) => n.kind === 'bough');
   const starts = boughs.length ? boughs : G.nodes;
@@ -306,14 +328,14 @@ function chooseGoal(T, m) {
     let best = null, bs = Infinity;
     for (const n of G.nodes) {
       const d = hd(n.p, P);
-      if (d < 3) continue;
+      if (d < 3 || n.wet) continue;
       const s = d + Math.max(0, n.p[1] - P[1] - 2) * 0.6;
       if (s < bs) (bs = s), (best = n);
     }
     return best?.id ?? m.node;
   }
   if (T.mode === 'ground') {
-    const feet = G.nodes.filter((n) => n.kind === 'foot');
+    const feet = G.nodes.filter((n) => n.kind === 'foot' && !n.wet);
     if (feet.length) return feet[Math.floor(R() * Math.min(3, feet.length))].id;
   }
   // forage: a bough nearby (within a few links), fruit there
@@ -427,13 +449,19 @@ function rest(sim, m, dt) {
   m.hold = null;
   // (watching what frightened it, or you)
   const watch = T.mode === 'alarm' ? T.from : T.curious?.p ?? null;
-  m.look = watch ? watch.slice() : null;
+  m.look = watch ? watch.slice() : m.act?.bank ? m.act.bank.slice() : null;
   if (!m.act || now >= m.act.until) {
     const R = T.R();
     if (T.mode === 'alarm') {
       m.act = { kind: 'alert', until: now + 1 + T.R() * 2 };
       // (still low: on up)
       if (here.kind !== 'bough' || here.p[1] - (here.tree?.base ?? 0) < 2.5) m.act.until = now;
+    } else if (here.bank && R < 0.5 && now - (m.bankT ?? -99) > 12) {
+      // at the water's edge: it sits up, looks over the water, and calls
+      m.bankT = now;
+      m.act = { kind: 'call', until: now + 1.6, bank: here.bank };
+      T.bankCalls = (T.bankCalls ?? 0) + 1;
+      w.events?.push({ type: 'monkeyCall', pos: m.p.slice(), time: now, call: 'contact', species: m.species, seed: m.seed });
     } else if (R < 0.3) m.act = { kind: 'go', until: now };
     else if (R < 0.55) m.act = { kind: 'eat', until: now + 4 + T.R() * 6 };
     else if (R < 0.75) {

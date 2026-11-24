@@ -902,7 +902,7 @@ export const SCENARIOS = {
     objects: [
       { type: 'reefCoast', params: { width: 84, depth: 70, seaLevel: 9, land: 14, shallows: 22, deep: 8, slope: 12, seed: 3 }, x: 42, z: 35 },
       // (and a pod of bottlenose dolphins; a humpback further out in the deep water: sim/cetaceans.js)
-      { type: 'seaLife', params: { width: 84, depth: 58, kind: 'reef', sharks: 1, fishPerSchool: 45, dolphins: 1, podSize: 6, whales: 1, roam: 50, seed: 2 }, x: 42, z: 41 },
+      { type: 'seaLife', params: { width: 84, depth: 58, kind: 'reef', sharks: 1, fishPerSchool: 110, dolphins: 1, podSize: 6, whales: 1, roam: 50, seed: 2 }, x: 42, z: 41 },
       { type: 'tree', params: { species: 'palm', height: 3.2, crownRadius: 1.6, seed: 2 }, x: 30, z: 4, y: 'auto' },
       { type: 'tree', params: { species: 'palm', height: 3.6, crownRadius: 1.7, seed: 5 }, x: 51, z: 3.5, y: 'auto' },
       { type: 'animal', params: { species: 'gull', count: 5, range: 14, seed: 4 }, x: 40, z: 9 },
@@ -992,6 +992,8 @@ export const SCENARIOS = {
     walkStart: { p: [50.5, null, 50.2], yaw: Math.PI / 2 },
     objects: [
       { type: 'openSea', params: { width: 100, depth: 100, level: 45 }, x: 50, z: 50 },
+      // under her: schools of sardines in the upper water (models/seaLife.js 'open'; sim/fishSchool.js: they part round her hull and a torpedo, and close again)
+      { type: 'seaLife', params: { width: 96, depth: 96, kind: 'open', schools: 4, fishPerSchool: 240, seed: 9 }, x: 50, z: 50 },
       { type: 'submarine', params: { nation: 'britain', name: 'HMS Sealion', ai: 'hold', depth: 0, crew: 40 }, x: 50, z: 50, y: 45 },
       { type: 'rowBoat', params: { length: 5.0, beam: 1.8, depth: 0.85, crew: 1, moored: false, hullColor: '#3b4a52', label: 'Boat alongside the submarine' }, x: 44, z: 54.5, y: 45 },
       { type: 'frigate', params: { hull: false, nation: 'spain', sails: 'set', cruise: 0, seed: 3 }, x: -520, z: 560, y: 44.5 },

@@ -6,6 +6,7 @@ import { shoot } from './wounds.js';
 import { canShoot, spend, aimPoint, kit } from '../ai/soldier.js';
 import { herdThink, foxThink, foxNear } from './herds.js';
 import { stepMounts } from './mounts.js';
+import { shyStep, dryWay } from './waterShy.js';
 
 /**
  * Animals (models/animal.js): cats and their kin (a house cat, a tiger, a leopard, a lion),
@@ -405,14 +406,25 @@ function nextAct(sim, a, S, now) {
   const R = Math.random();
   const home = a.home ?? a.p;
   const range = a.range ?? 12;
-  const roam = () => {
-    const ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * range;
-    return [home[0] + Math.cos(ang) * r, a.p[1], home[2] + Math.sin(ang) * r];
+  // (a water-shy one: a goal with a dry way to it, sim/waterShy.js; none in a few tries: where it is)
+  const dry = (pick) => {
+    if (S.waterShy == null) return pick();
+    for (let k = 0; k < 5; k++) {
+      const g = pick();
+      if (dryWay(sim, a.p, g, S.waterShy * (a.size ?? 1))) return g;
+    }
+    return a.p.slice();
   };
-  const near = (r) => {
-    const ang = Math.random() * TAU;
-    return [a.p[0] + Math.cos(ang) * r, a.p[1], a.p[2] + Math.sin(ang) * r];
-  };
+  const roam = () =>
+    dry(() => {
+      const ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * range;
+      return [home[0] + Math.cos(ang) * r, a.p[1], home[2] + Math.sin(ang) * r];
+    });
+  const near = (r) =>
+    dry(() => {
+      const ang = Math.random() * TAU;
+      return [a.p[0] + Math.cos(ang) * r, a.p[1], a.p[2] + Math.sin(ang) * r];
+    });
   const G = S.gaits;
   if (S.kind === 'mouse') {
     // along the walls (or under something), in darts; nosing about; washing its face; back into its nest a while
@@ -885,6 +897,11 @@ function biteStep(sim, a, S, m, dir, dt) {
 
 /** Towards goal at speed (round what is in the way, along a path when it has to; a cat jumps up onto what is low). */
 function move(sim, a, goal, speed, dt, S) {
+  if (S.waterShy != null) {
+    // afraid of water (sim/waterShy.js): along the bank in a fright, stopped at the edge on a stroll
+    goal = shyStep(sim, a, goal, S, !!(a.fear || a.fleeing || a.hunts));
+    if (!goal) return;
+  }
   const dx = goal[0] - a.p[0], dz = goal[2] - a.p[2];
   const L = Math.hypot(dx, dz);
   if (L < 0.03) return;

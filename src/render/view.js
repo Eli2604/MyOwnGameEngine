@@ -1114,6 +1114,9 @@ export class View {
     this.trees?.setGrassDetail?.((this.grassUser ?? 1) * P.grass);
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
+    // the creatures by the tier: the fish of a school drawn and from how far (render/seaLife.js), the apes' sculpt and fur (render/apes.js)
+    this.seaLife?.setQuality?.(P);
+    this.apes?.setQuality?.(P);
     // the textures (render/pbr.js: baked again only for another size), the world's surface
     setPBRQuality(P);
     if (this.pbrMs !== undefined) bakePBR(this.renderer, P.tex).catch((e) => console.warn('pbr bake failed', e));

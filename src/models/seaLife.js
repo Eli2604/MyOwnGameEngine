@@ -6,8 +6,10 @@
  *  - Sharks (a reef shark): cruising the deeper water; a swimmer or a wader is circled, closer
  *    and closer, then bitten; a hard splash, a round into the water, fire held over it, a wound
  *    turn it away (sim/fear.js, as the big cats).
- *  - Fish in schools (sardines, snappers, damselfish): one record per school, moving as one; they
- *    scatter from a swimmer, a splash, a shot, a shark, and come together again.
+ *  - Fish in schools (sardines, snappers, damselfish; sim/fishSchool.js): every fish a boid, the
+ *    school moving as one and turning together in its band of the depth; it splits and closes
+ *    round a diver, a boat, a submarine, a torpedo, scatters from a splash, a shot, a shark's rush,
+ *    and comes together again.
  *  - Single bigger fish near the rocks (a grouper, a wrasse).
  *  - An octopus on the bottom among the rocks: its colour going to the bed's, it jets away in a
  *    cloud of ink when disturbed.
@@ -57,6 +59,8 @@ const KINDS = {
   coast: { sharks: 1, schools: 4, bigFish: 2, octopi: 2, jellies: 5, crabs: 6, rays: 1, kelp: 1, wrack: 1.2, seagrass: 2, coral: 0 },
   harbour: { sharks: 0, schools: 2, bigFish: 1, octopi: 1, jellies: 4, crabs: 6, rays: 0, kelp: 0.2, wrack: 1, seagrass: 0.5, coral: 0 },
   river: { sharks: 1, schools: 2, bigFish: 1, octopi: 0, jellies: 0, crabs: 3, rays: 1, kelp: 0, wrack: 0.3, seagrass: 0.6, coral: 0 },
+  // the open sea, deep water: big schools of sardines in its upper water, jellyfish; nothing of the bed's
+  open: { sharks: 0, schools: 3, bigFish: 0, octopi: 0, jellies: 4, crabs: 0, rays: 0, kelp: 0, wrack: 0, seagrass: 0, coral: 0 },
 };
 
 export default {
@@ -65,13 +69,13 @@ export default {
   params: {
     width: { value: 60, min: 4, max: 400, step: 1, label: 'Width X (m)' },
     depth: { value: 60, min: 4, max: 400, step: 1, label: 'Depth Z (m)' },
-    kind: { value: 'reef', options: Object.keys(KINDS), label: 'Water (reef: the most and coral; coast; harbour: sparse; river mouth)' },
+    kind: { value: 'reef', options: Object.keys(KINDS), label: 'Water (reef: the most and coral; coast; harbour: sparse; river mouth; open: the deep sea, big schools)' },
     density: { value: 1, min: 0, max: 3, step: 0.1, label: 'How much (× its kind’s)' },
     sharks: { value: -1, min: -1, max: 6, step: 1, label: 'Sharks (−1: its kind’s)' },
     hunts: { value: true, label: 'Sharks go for swimmers and waders' },
     hunger: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'The sharks’ hunger (the hungrier, the bolder)' },
     schools: { value: -1, min: -1, max: 30, step: 1, label: 'Fish schools (−1: its kind’s)' },
-    fishPerSchool: { value: 40, min: 5, max: 200, step: 1, label: 'Fish in a school' },
+    fishPerSchool: { value: 40, min: 5, max: 600, step: 1, label: 'Fish in a school (each a boid: sim/fishSchool.js; drawn instanced, how many of them by the quality)' },
     octopi: { value: -1, min: -1, max: 12, step: 1, label: 'Octopuses (−1: its kind’s)' },
     dolphins: { value: -1, min: -1, max: 6, step: 1, label: 'Dolphin pods (−1: none unless asked)' },
     podSize: { value: 0, min: 0, max: 8, step: 1, label: 'Dolphins in a pod (0: 3–8)' },
