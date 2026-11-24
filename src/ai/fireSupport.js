@@ -3,6 +3,7 @@ import { radioPeers } from './comms.js';
 import { throwCanister } from '../sim/gas.js';
 import { shoot } from '../sim/wounds.js';
 import { vehicleSide } from './vehicleSides.js';
+import { designate, stepLaserMarks, endMark } from './laserMark.js';
 
 /**
  * Closing in, cornering, and calling fire on it (either side). Over the squad AI (ai/squad.js),
@@ -22,8 +23,9 @@ import { vehicleSide } from './vehicleSides.js';
  *    a flight tasked if the world has one: ai/flight.js order 'engage') or straight to a unit near
  *    (a sniper of its side: an aimed shot from where he lies; a tank crewed by its side: its gun
  *    laid on the mark and HE fired, ai/tankCrew.js fireMission). The target marked (smoke thrown
- *    at it within throwing range, else a laser spot, else a grid reference), the unit acknowledges
- *    with its ETA, and strikes when it is up.
+ *    at it within throwing range, else a laser held on it by the caller: ai/laserMark.js, the
+ *    strike then follows the dot and is called off if the mark is lost; else a grid reference),
+ *    the unit acknowledges with its ETA, and strikes when it is up.
  *  - Danger close: before it strikes, every man of the caller's side within its danger radius of
  *    the mark (SUPPORT[kind].danger) is pulled back out of it; it strikes only once they are clear
  *    (or it is called off: "check fire", the mission dropped).
@@ -125,26 +127,42 @@ function findTank(sim, sq, E) {
   return (sim.world.cars ?? []).find((c) => c.td && !c.dead && !c.armsWreck && vehicleSide(c) === side && c.seats.some((s) => s.drive && s.who) && d2([c.x, 0, c.z], E) < 1500 && d2([c.x, 0, c.z], E) > 20) ?? null;
 }
 
-export function requestSupport(sim, sq, p, kind) {
+/**
+ * opts (ai/laserMark.js markTarget): laser (a mark already held on the target: the mission follows
+ * it), by (the man calling), describe (what the target is, said after its grid).
+ */
+export function requestSupport(sim, sq, p, kind, opts = {}) {
   const w = sim.world;
   const S = SUPPORT[kind];
   if (!S) return null;
   const al = sq.members().filter((m) => !m.dead);
-  const lead = sq.radioMan?.() ?? al[0];
+  const lead = opts.by ?? sq.radioMan?.() ?? al[0];
   const unit = kind === 'sniper' ? findSniper(sim, sq, p) : kind === 'tank' ? findTank(sim, sq, p) : null;
   if ((kind === 'sniper' || kind === 'tank') && !unit) return null;
   // the mark: smoke at it within a throw, else a laser on it, else its grid
   const near = lead && d2(lead.p, p) < 30;
-  const mark = near ? 'smoke' : lead?.kit?.laser !== false && lead ? 'laser' : 'grid';
+  let mark = opts.laser ? 'laser' : near ? 'smoke' : lead?.kit?.laser !== false && lead ? 'laser' : 'grid';
   if (mark === 'smoke') throwCanister(w, 'smoke', [p[0], p[1] + 0.3, p[2]], [0, 0, 0], lead, { fuse: 0, color: [0.85, 0.2, 0.15] });
-  if (mark === 'laser') (w.lasers ??= []).push({ from: [lead.p[0], lead.p[1] + 1.5, lead.p[2]], to: p.slice(), t0: w.time ?? 0, until: (w.time ?? 0) + S.eta + 6, by: lead });
+  // a laser held on it (ai/laserMark.js): on the enemy nearest the point, so the dot goes with him;
+  // no line of sight to it from where the caller is: its grid only
+  let laser = opts.laser ?? null;
+  if (mark === 'laser' && !laser) {
+    const side = sideOf(sq);
+    const tgt = (w.enemies ?? []).filter((h) => !h.dead && h.p && sideOf(h) !== side && d2(h.p, p) < 6).sort((a, b) => d2(a.p, p) - d2(b.p, p))[0];
+    laser = designate(sim, sq, lead, tgt ?? p.slice());
+    if (!laser) mark = 'grid';
+  }
   const callsign = kind === 'heli' ? 'Viper' : kind === 'jet' ? 'Hammer' : kind === 'tank' ? 'Steel' : 'Hawk';
-  const how = mark === 'smoke' ? 'marked by red smoke' : mark === 'laser' ? 'laser on' : 'grid';
+  const how = (opts.describe ? opts.describe + ', ' : '') + (mark === 'smoke' ? 'marked by red smoke' : mark === 'laser' ? 'laser on' : 'grid');
   const call = S.via === 'command'
     ? `Command, ${sq.unit}: request ${S.label}, grid ${gridRef(p)}, ${how}, danger close ${S.danger} metres`
     : `${callsign}, ${sq.unit}: ${S.label}, grid ${gridRef(p)}, ${how}`;
   sq.say?.(lead, call, 'order');
-  const M = { kind, sq, p: p.slice(), mark, unit, callsign, t0: w.time ?? 0, eta: (w.time ?? 0) + (sq.host.supportEta?.[kind] ?? S.eta), phase: 'inbound', shots: 0 };
+  const M = { kind, sq, p: p.slice(), mark, unit, callsign, t0: w.time ?? 0, eta: (w.time ?? 0) + (sq.host.supportEta?.[kind] ?? S.eta), phase: 'inbound', shots: 0, laser };
+  if (laser) {
+    laser.mission = M;
+    laser.until = Math.max(laser.until, M.eta + 40);
+  }
   (w.fireMissions ??= []).push(M);
   const ack = S.via === 'command' ? `${sq.unit}, Command: ${S.label} approved, ${callsign} inbound, ETA ${Math.round(M.eta - M.t0)} seconds` : `${sq.unit}, ${callsign}: copy, ${S.label}, ETA ${Math.round(M.eta - M.t0)} seconds`;
   (sq.radioQueue ??= []).push({ at: (sq.time ?? 0) + 2.5, text: ack, kind: 'reply' });
@@ -158,11 +176,17 @@ export function requestSupport(sim, sq, p, kind) {
 /** The missions under way: inbound (ETA), danger close cleared, the strike. */
 export function stepSupport(sim, dt) {
   const w = sim.world;
+  // the laser marks: the dot on its target, the missions' aim with it; a mark lost calls its mission off
+  stepLaserMarks(sim, dt);
   if (!w.fireMissions?.length) return;
   const now = w.time ?? 0;
   const keep = [];
   for (const M of w.fireMissions) {
     const S = SUPPORT[M.kind];
+    if (M.off) {
+      M.done = true; // (its mark went off: ai/laserMark.js endMark has called it off)
+      continue;
+    }
     const side = sideOf(M.sq);
     // danger close: his side's men within its radius pulled back out of it
     const close = (w.enemies ?? []).filter((m) => !m.dead && sideOf(m) === side && d2(m.p, M.p) < S.danger && !(M.kind === 'tank' && M.unit?.seats?.some((s) => s.who === m)));
@@ -188,13 +212,16 @@ export function stepSupport(sim, dt) {
       // not clear yet: it waits (30 s at most, then it is called off)
       if (now - M.eta > 30) {
         M.sq.say?.(M.sq.radioMan?.() ?? M.sq.members()[0], `${M.callsign}, ${M.sq.unit}: check fire, check fire`, 'order');
-        (w.events ??= []).push({ type: 'supportAborted', pos: M.p.slice(), time: now, name: M.sq.unit, kind: M.kind });
+        (w.events ??= []).push({ type: 'supportAborted', pos: M.p.slice(), time: now, name: M.sq.unit, kind: M.kind, why: 'danger close' });
+        M.done = true;
+        if (M.laser) endMark(sim, M.laser, 'struck');
         continue;
       }
       keep.push(M);
       continue;
     }
     if (strike(sim, M, dt)) keep.push(M);
+    else M.done = true;
   }
   w.fireMissions = keep;
 }
