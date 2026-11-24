@@ -144,6 +144,15 @@ GPU.
     fall with the swash. The ripple marks follow the wind's waves, not the bars' refraction; the
     tide does not move the line. Other basins (a trough, a well, a canal's lock) are still drawn
     column by column: `basinsOf` knows only the fountains' ponds.
+  - Seen in the shots (dunes-shots), not yet right: the sea's own foam over the wide shallows
+    (render/ocean.js `edge`/`surf`: everything under ~0.5 m of water) is a blocky white field,
+    several metres wide on a gentle beach; it should thin to a lacy band and join the swash. The
+    strand's voxel terraces show (0.25 m steps on a 1:12 slope, the surface mesh does not smooth
+    them out), so the swash's front, drawn by height, runs along their straight edges. The
+    driftwood logs draw as glassy pods. In the castle the pond's water is now one round, one-tone
+    sheet, but its stone ring stands ~0.6 m outside the water with a trench between (the lining's
+    outer face and holes show): the court's masonry and its voxels do not meet there
+    (render/castleCourt.js; the test court on flat ground is right).
 - **Animals: afraid of water; apes; schools of fish.**
   - Afraid of water: apes, monkeys and other water-shy animals keep off water deeper than a paddle.
     A river or a pool bounds their range, and they flee along the bank rather than through it.
