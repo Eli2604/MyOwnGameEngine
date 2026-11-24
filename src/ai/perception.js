@@ -226,6 +226,8 @@ export function beamsIn(w, extra = []) {
   if (w?.playerBeam) out.push(w.playerBeam);
   // the flood lights that are on (sim/alarms.js): what is in their light is seen in the dark
   for (const b of w?.lampBeams ?? []) out.push(b);
+  // a flare burning overhead (sim/signalFlares.js): what is under it is lit for everyone's eyes
+  for (const b of w?.flareBeams ?? []) out.push(b);
   return out;
 }
 

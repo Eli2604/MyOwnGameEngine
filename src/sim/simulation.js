@@ -66,6 +66,7 @@ import { SquadAI } from '../ai/squad.js';
 import { periodMan, periodWords } from '../ai/comms.js';
 import { stepRopes } from '../ai/rope.js';
 import { nearestDoor } from './doors.js';
+import { stepSignalFlares, considerFlares } from './signalFlares.js';
 import { lowerRope } from '../ai/ropeTeam.js';
 import { isDark, LOUDNESS, emitSound, wildCall } from '../ai/perception.js';
 import { dangers } from '../ai/evade.js';
@@ -486,6 +487,7 @@ export class Simulation {
         stepIntel(w, this.squads);
         // a team closing in on a cornered enemy: the report, the cordon, the call for fire (ai/fireSupport.js)
         stepCornered(this, this.squads);
+        considerFlares(this, this.squads); // a flare for help, light over the enemy at night (sim/signalFlares.js)
       }
       if (plants) this.menInPlants(plants, dt);
       this.ai.debrisHits();
@@ -497,6 +499,7 @@ export class Simulation {
     if (w.seaSpawns?.length) stepSea(this, dt); // sharks, fish schools, octopuses, crabs, rays; kelp and seagrass laid out (sim/seaLife.js)
     // men on ropes and cables (ai/rope.js): rappelling, fast-roping (a helicopter's rope), on a zipline; the player's stand-in too
     if (w.ropes?.length || w.ropeRiders?.length) stepRopes(this, dt);
+    if (w.signalFlares?.length || w.flareBeams?.length) stepSignalFlares(this, dt); // signal and illumination flares: flight, light, landing, who sees them
     lap('dragons, phoenix, flights, helicopters');
     if (w.dragons.length) this.dragonAI.step(dt);
     if (w.phoenixes.length) this.phoenixAI.step(dt);

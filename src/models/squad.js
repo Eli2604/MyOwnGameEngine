@@ -88,6 +88,9 @@ export default {
     // ropes (ai/ropeTeam.js): coils carried, one a man (the riflemen first, then the commander, the gunner, the drone operator)
     ropes: { value: 2, min: 0, max: 12, step: 1, label: 'Rope coils carried (one a man: the riflemen first; a rope man always has one); a man with one can lower a rope down a drop too deep to jump', group: G.kit },
     teamRope: { value: true, label: 'Team rope-down: on a roof or a cliff with the objective below, the leader can take them all down together (ropes side by side, a flashbang first)', group: G.kit },
+    flareGun: { value: false, label: 'Flare gun (the leader): a red star for help when the team is badly off or has no radio; an illumination flare over the enemy at night', group: G.kit },
+    glassBreakers: { value: false, label: 'Glass breakers (a high-frequency device set on a pane: it shatters on the leader's "Go!"): window entry off a rope', group: G.kit },
+    windowEntry: { value: 'auto', options: ['auto', 'breaker', 'swing', 'off'], label: 'Window entry off a rope (auto: by breaker if they carry them, else swinging in feet first; off: never)', group: G.kit },
     ...WPN,
     // each man: { role?, skill?, rank?, fitness?, kit?: { ...ai/loadout.js KIT_FIELDS } } (editor/squadPanel.js); unset: the team's
     men: { value: [], list: true, label: 'Men (each one: deployed as, role, experience, rank, loadout)' },
@@ -131,6 +134,11 @@ export default {
         forceScale: p.force ?? 1,
         ropes: m.kit.rope ? 1 : 0,
         teamRope: p.teamRope !== false ? undefined : false,
+        // the flare gun (sim/signalFlares.js): the leader's, two signal and two illumination cartridges
+        ...(p.flareGun && m.code === 'CMD' ? { flares: 2, illumFlares: 2 } : {}),
+        // window entry off a rope (ai/windowEntry.js): a glass breaker each, how they go in
+        ...(p.glassBreakers ? { breakers: 1 } : {}),
+        ...(p.windowEntry && p.windowEntry !== 'auto' ? { windowEntry: p.windowEntry } : {}),
         retreat: {
           order: p.strategy === 'retreat',
           auto: p.strategy !== 'no retreat',
