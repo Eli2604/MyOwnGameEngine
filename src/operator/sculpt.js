@@ -16,6 +16,8 @@
  * closed and as smooth as the soldier's; their occlusion is worked out against the bare body
  * (no shemagh, no headset, no rifle).
  */
+import { FC, FACE_REAL_H, addFaceParts } from './faceRig.js';
+
 export const SC = (function(){
 "use strict";
 // ---------- vector helpers (arrays) ----------
@@ -264,12 +266,16 @@ function gFace(x,y,z){
   d=smin(d,sdCap(x,y,z,[-.015,-.052,.087],[.015,-.052,.087],.0072,.0072),.006);
   d=smin(d,sdCap(x,y,z,[0,-.06,-.005],[0,-.2,.0],.05,.056),.03);
   if(BARE)for(var ex=-1;ex<=1;ex+=2){
-    d=smax(d,-sdSph(x-ex*.031,y-.017,z-.074,.0135),.006); // an eye's socket
+    // an eye's socket; with the face's rig (faceRig.js: an eyeball and lids of their own in it) a pit for them
+    // (the hollow of the orbit round it first: between the brow, the nose's bridge and the cheekbone)
+    if(REAL){d=smax(d,-sdE(x-ex*FC.HOLLOW[0],y-FC.HOLLOW[1],z-FC.HOLLOW[2],FC.HOLLOW[3],FC.HOLLOW[4],FC.HOLLOW[5]),.012);
+      d=smax(d,-sdE(x-ex*FC.E[0],y-FC.E[1],z-FC.PITZ,FC.PIT[0],FC.PIT[1],FC.PIT[2]),.004);}
+    else d=smax(d,-sdSph(x-ex*.031,y-.017,z-.074,.0135),.006);
     d=smin(d,sdE(x-ex*.081,y-.004,z+.014,.012,.03,.019),.008); // an ear (under the headset's cup on the soldier)
     d=smax(d,-sdE(x-ex*.093,y-.004,z+.01,.006,.016,.009),.004); // its hollow
   }
   U(d,1);
-  if(BARE)for(var ey=-1;ey<=1;ey+=2)U(sdSph(x-ey*.031,y-.017,z-.071,.0122),16); // the eyes
+  if(BARE&&!REAL)for(var ey=-1;ey<=1;ey+=2)U(sdSph(x-ey*.031,y-.017,z-.071,.0122),16); // the eyes (painted over: garment.js)
   // short hair under helmet at the back/sides
   var hth=Math.atan2(x,z),hc=Math.cos(hth),hs=Math.abs(Math.sin(hth));
   var hline=.068*Math.max(0,hc)*Math.max(0,hc)+.026*hs*(hc>-0.2?1:0)-.045*Math.max(0,-hc)*Math.max(0,-hc);
@@ -328,7 +334,8 @@ function gHeadset(x,y,z){
     U(sdCyl(x-sx*.09,y+.012,z+.006,.043,.007,.006),5);
   }
 }
-var BARE=false;
+// REAL: the head sculpted for the face's rig (polygonize: a face at the full or the game spacing)
+var BARE=false,REAL=false;
 function gFaceBare(x,y,z){BARE=true;gFace(x,y,z);BARE=false;}
 var HEAD_BARE=[{c:[0,-.03,.02],r:.17,f:gFaceBare}];
 var HEAD_GROUPS=[
@@ -510,6 +517,7 @@ var CHUNKS={
 function labelG(G,x,y,z){var best=0,bd=1e9;for(var i=0;i<G.length;i++){D=1e9;ID=0;G[i].f(x,y,z);if(D<bd){bd=D;best=i;}}return best;}
 function polygonize(name,prog,hOverride){
   var C=CHUNKS[name],b=C.b,h=hOverride||C.h,map=C.map;
+  REAL=(name==='face'||name==='faceBare')&&h<=FACE_REAL_H;
   var nx=Math.ceil((b[3]-b[0])/h)+1,ny=Math.ceil((b[4]-b[1])/h)+1,nz=Math.ceil((b[5]-b[2])/h)+1;
   var sxy=nx*ny,N=sxy*nz;var vals=new Float32Array(N);
   var hx=(b[3]-b[0])/2,hy=(b[4]-b[1])/2,hz=(b[5]-b[2])/2,mx=b[0]+hx,my=b[1]+hy,mz=b[2]+hz;
@@ -583,7 +591,10 @@ function polygonize(name,prog,hOverride){
     if(prog&&(p&8191)===0)prog(.88+.12*p/nv);}
   AO_BARE=false;NOFOLD=false;SAILOR=false;
   var I32=nv>65535?new Uint32Array(idx):new Uint16Array(idx);
-  return {lb:LB,ao:AO,pos:P32,nrm:Nm,id:Id,uv:UV,idx:I32,evals:evals,grid:[nx,ny,nz]};
+  var out={lb:LB,ao:AO,pos:P32,nrm:Nm,id:Id,uv:UV,idx:I32,evals:evals,grid:[nx,ny,nz]};
+  // the face's rig (faceRig.js): the mouth cut, its inside and teeth; a bare head's eyeballs and lids
+  if(REAL){REAL=false;addFaceParts(out,{eyes:name==='faceBare',detail:h<=.0025});}
+  return out;
 }
 return {ARMS:ARMS,P:P,HF:HF,CHUNKS:CHUNKS,polygonize:polygonize,HANDS:HANDS,getId:function(){return ID;}};
 })();

@@ -24,6 +24,7 @@
  *   GARMENT_*           the shader's pieces (vertex and fragment)
  */
 import { SC } from './sculpt.js';
+import { FACE_VERT } from './faceRig.js';
 
 const lin1 = (v) => Math.pow(Math.max(0, v), 2.2);
 const linA = (c) => c.map(lin1);
@@ -112,13 +113,26 @@ export function faceOf(seed = 1, L = {}) {
 const HF = SC.P.H;
 const v3 = (a) => `vec3(${a.map((x) => x.toFixed(6)).join(',')})`;
 const HEAD = `const vec3 HO=${v3(HF.o)};const vec3 HX=${v3(HF.x)};const vec3 HY=${v3(HF.y)};const vec3 HZ=${v3(HF.z)};`;
-const UNI = 'uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild;';
+const UNI = 'uniform vec4 uGOn,uGShirt,uGWaist,uGCoat,uGFace,uGLegs,uGStock,uGTrim,uGSash,uGStripe,uGShoe,uFace,uFace2,uHair,uBuild,uFA,uFB,uFG;';
 
 /** The uniforms' names (shader.js: each figure's material its own). */
-export const GARMENT_UNIFORMS = ['uGOn', 'uGShirt', 'uGWaist', 'uGCoat', 'uGFace', 'uGLegs', 'uGStock', 'uGTrim', 'uGSash', 'uGStripe', 'uGShoe', 'uFace', 'uFace2', 'uHair', 'uBuild'];
+export const GARMENT_UNIFORMS = ['uGOn', 'uGShirt', 'uGWaist', 'uGCoat', 'uGFace', 'uGLegs', 'uGStock', 'uGTrim', 'uGSash', 'uGStripe', 'uGShoe', 'uFace', 'uFace2', 'uHair', 'uBuild', 'uFA', 'uFB', 'uFG'];
 
 export const GARMENT_VERT_DECL = `attribute vec2 aG;varying vec2 vG;${UNI}${HEAD}float sq(float x){return x*x;}`;
-/** After begin_vertex: the garment's thickness, and the face's own shape. */
+/**
+ * After beginnormal_vertex: the face moved by its rig (faceRig.js FACE_VERT: the jaw, the lids, the
+ * eyes' gaze, the brows and lips, by the pose uFA, uFB, uFG), then its own shape (uFace: jaw, nose,
+ * chin, cheeks, from where the vertex is at rest); the normal turned with it.
+ */
+export const GARMENT_VERT_NORMAL = FACE_VERT.replace('FACE_SHAPE', `{vec3 r=fH;vec3 d2=vec3(0.);
+ d2.x+=r.x*uFace.z*.08*(1.-smoothstep(-.075,-.02,r.y));
+ d2.z+=uFace.w*.006*exp(-(r.x*r.x/.0003+(r.y+.012)*(r.y+.012)/.0011))*smoothstep(.07,.095,r.z);
+ d2.z+=(uFace.x-.5)*.01*exp(-(r.x*r.x+(r.y+.092)*(r.y+.092))/.0007)*step(.03,r.z);
+ d2.x+=sign(r.x)*(uFace2.z-.5)*.005*exp(-((abs(r.x)-.05)*(abs(r.x)-.05)+(r.y+.005)*(r.y+.005))/.0005)*step(.02,r.z);
+ // (a painted face's eyes (the far and low sculpts) a little forward in their sockets: the sculpt sets them deep)
+ if(fid==16)d2+=normalize(r-vec3(sign(r.x)*.031,.017,.06))*.0022+vec3(0.,0.,.0012);
+ h+=d2;}`);
+/** After begin_vertex: the garment's thickness, and the face where its rig put it. */
 export const GARMENT_VERT = `vG=aG;
 if(uGOn.x>.5&&aG.x<2.5){int gid=int(aId+.5);if(gid==0||gid==17||gid==18||gid==1||gid==12){float gd=0.;
  if(aG.x<.5)gd=uGCoat.a>0.?.007:(uGWaist.a>0.?.0035:.002);
@@ -135,14 +149,7 @@ if(uGOn.x>.5&&aG.x<2.5){int gid=int(aId+.5);if(gid==0||gid==17||gid==18||gid==1|
   float lim=(tt<1.?mix(.088,.062,tt):mix(.06,.042,tt-1.))*1.12;
   if(dr>lim)transformed.xz=c.xz+r.xz/dr*(lim+(dr-lim)*.2);}
  transformed+=normal*gd;}}
-if(aG.x>2.5&&aG.x<3.5){vec3 q=position-HO;vec3 h=vec3(dot(q,HX),dot(q,HY),dot(q,HZ));vec3 d=vec3(0.);
- d.x+=h.x*uFace.z*.08*smoothstep(-.02,-.075,h.y);
- d.z+=uFace.w*.006*exp(-(h.x*h.x/.0003+(h.y+.012)*(h.y+.012)/.0011))*smoothstep(.07,.095,h.z);
- d.z+=(uFace.x-.5)*.01*exp(-(h.x*h.x+(h.y+.092)*(h.y+.092))/.0007)*step(.03,h.z);
- d.x+=sign(h.x)*(uFace2.z-.5)*.005*exp(-((abs(h.x)-.05)*(abs(h.x)-.05)+(h.y+.005)*(h.y+.005))/.0005)*step(.02,h.z);
- // (the eyes a little forward in their sockets: the sculpt sets them deep, they read as dots)
- if(int(aId+.5)==16)d+=normalize(h-vec3(sign(h.x)*.031,.017,.06))*.0022+vec3(0.,0.,.0012);
- transformed+=HX*d.x+HY*d.y+HZ*d.z;}`;
+if(fHead)transformed=fP;`;
 
 export const GARMENT_FRAG_DECL = `varying vec2 vG;${UNI}${HEAD}`;
 /**
@@ -153,6 +160,8 @@ export const GARMENT_FRAG_FN = `
 vec3 headL(vec3 p){vec3 q=p-HO;return vec3(dot(q,HX),dot(q,HY),dot(q,HZ));}
 float e2(vec2 d){return exp(-dot(d,d));}
 float sq(float x){return x*x;}
+// (gReal: a head with eyes of its own, faceRig.js: none painted on it)
+bool gReal=false;
 void skinSurf(vec3 p,bool face){
  vec3 t=lin(uSkin.a>0.?uSkin.rgb:vec3(.80,.58,.45));
  sc=t*(.94+.1*vn(p*45.));
@@ -179,6 +188,7 @@ void skinSurf(vec3 p,bool face){
  float open=(1.-smoothstep(-.06,0.,alm))*step(.055,h.z);
  float lash=(1.-smoothstep(0.,.35,abs(alm)))*step(-.2,ey)*step(abs(ex),1.05);
  float lowl=(1.-smoothstep(0.,.25,abs(alm)))*step(ey,0.)*.5;
+ if(gReal){open=0.;lash=0.;lowl=0.;}
  sc*=mix(.8,1.,smoothstep(.6,2.2,length(vec2(ex,ey*.5))));
  if(open>0.){vec2 ir=vec2((ax-.0305)/.0058,(h.y-.0168)/.0058);float r=length(ir);
   vec3 ic=mix(mix(lin(vec3(.2,.12,.06)),lin(vec3(.36,.36,.2)),smoothstep(0.,.5,uFace2.w)),lin(vec3(.32,.46,.62)),smoothstep(.5,1.,uFace2.w))*(.7+.55*vn(vec3(atan(ir.y,ir.x)*5.,r*9.,3.)));
@@ -294,10 +304,17 @@ bool garment(int id,vec3 p){
 `;
 /** In surf(), after its own ids and uCloth: the clothes over the body, the face, the eyes, the hair. */
 export const GARMENT_FRAG = `
- bool gSkin=false,gFace=false;
+ bool gSkin=false,gFace=false;gReal=id==20||(id==1&&vUV.x>.5);
  if(uGOn.x>.5&&(vG.x>4.5||(vG.x<2.5&&(id==0||id==17||id==18||id==11||id==12||(id==1&&vG.x>.5)))))gSkin=garment(id,p);
- else if(id==1||id==16||(uGOn.x>.5&&vG.x>3.5&&vG.x<4.5)){gSkin=true;gFace=vG.x>2.5&&vG.x<3.5;} // (a period hand bare: no glove knuckles)
+ else if(id==1||id==16||id==20||(uGOn.x>.5&&vG.x>3.5&&vG.x<4.5)){gSkin=true;gFace=vG.x>2.5&&vG.x<3.5;} // (a period hand bare: no glove knuckles)
  if(gSkin)skinSurf(p,gFace);
+ // the face's rig (faceRig.js): a lid (20: its lashes along its edge), an eyeball (23: shaded under the upper
+ // lid), the mouth's inside (21: the tongue on its floor), the teeth (22)
+ if(id==20){float lv=vUV.y>1.5?vUV.y-2.:vUV.y;float up=vUV.y>1.5?0.:1.;float la=1.-smoothstep(.02,.09+.07*up,lv);
+  sc=mix(sc,lin(vec3(.05,.035,.03)),la*(.45+.45*up));sc*=mix(.82,1.,smoothstep(0.,.6,lv));sr=mix(sr,.4,la);}
+ else if(id==23){eyeSurf();vec3 hl=headL(p);sc*=1.-.5*smoothstep(.001,.0085,hl.y-.017);}
+ else if(id==21){float tg=1.-smoothstep(-.6,-.15,vUV.y);sc=mix(vec3(.012,.003,.003),lin(vec3(.55,.2,.2)),tg*.7);sr=.3;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
+ else if(id==22){sc=lin(vec3(.88,.85,.76))*(1.-.45*(1.-smoothstep(0.,.07,abs(fract(vUV.y*4.5+.5)-.5))));sr=.22;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
  // (the eyeball (16) drawn as the face paints the eye over it: skinSurf)
  if(id==19&&uHair.a>0.)sc=mix(uHair.rgb,lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*(.5+.5*vn(p*900.)))*(.75+.4*vn(p*160.))*(.8+.3*sh/.0004);
 `;
