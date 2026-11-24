@@ -33,6 +33,7 @@ export function periodWords(text, kind = '') {
   const t = String(text ?? '').toLowerCase();
   if (kind === 'reply' || kind === 'intel' || kind === 'none' || /\bcopy\b|no response|comms|\bout$/.test(t)) return null;
   if (kind === 'manDown' || /man down/.test(t)) return 'Man down! Fetch the surgeon!';
+  if (kind === 'blocked' || /way blocked/.test(t)) return 'No way through here! Go round!'; // (ai/blockedWay.js has the words for each cause)
   if (kind === 'contact' || /contact/.test(t)) return 'There! To arms, lads!';
   if (kind === 'threat' || /threat/.test(t)) return 'They are moving! There, look!';
   if (/investigate|noise|tracks|birds|explosion|last known/.test(t)) return 'What was that? You two, go and look.';

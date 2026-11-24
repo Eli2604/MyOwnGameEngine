@@ -127,6 +127,7 @@ import { diveReason, hasSet, breathHoldCap, packedDiveKit, gearUpTime, finishGea
 import { stepLight } from './flashlight.js';
 import { peekOptions, choosePeek, startPeek, peeking } from './peek.js';
 import { stepRopeTeam } from './ropeTeam.js';
+import { wayClosed, reportBlocked, stepBlocked, banMask } from './blockedWay.js';
 import { stepVehicles, mountForBackup } from './squadVehicle.js';
 import { requestCut, stepCut } from './wireCut.js';
 import { sideOf as manSide } from './sides.js';
@@ -738,6 +739,8 @@ export class SquadAI {
     const { nx, nz } = this;
     const s = this.nearestFree(p0[0], p0[2], p0[1]), g = this.nearestFree(p1[0], p1[2], p1[1]);
     const ab = ability(m), links = useLinks ? this.links : null, via = new Map();
+    // ways a man has called blocked (ai/blockedWay.js): closed to the route while the mark stands
+    const ban = banMask(this);
     // water (ai/swim.js): wading costs a little, swimming a lot (the worse he swims, the more):
     // round it on dry ground unless that is a long way; a swimmer is at the surface, not the bottom
     const wd = this.wdepth, swimCls = m?.swim ?? 'swims';
@@ -791,7 +794,7 @@ export class SquadAI {
           const a = i + di, b = j + dj;
           if (a < 0 || b < 0 || a >= nx || b >= nz) continue;
           const kk = b * nx + a;
-          if (!this.walk[kk] || closed[kk]) continue;
+          if (!this.walk[kk] || closed[kk] || (ban && ban[kk])) continue;
           if (di && dj && (!this.walk[j * nx + a] || !this.walk[b * nx + i])) continue;
           // a plain step: no more than a stair up (a steep slope down); higher needs a move
           const dh = hy(kk) - hy(k);
@@ -808,7 +811,7 @@ export class SquadAI {
         }
       // parkour: over a wall, up onto a ledge, down off one (what he can do)
       for (const L of links?.get(k) ?? []) {
-        if (closed[L.to]) continue;
+        if (closed[L.to] || (ban && ban[L.to])) continue;
         const kind = L.climb ? (canClimb(m) ? 'rockClimb' : null) : moveFor(L.geo, ab, 'run');
         if (!kind) continue;
         // (a climb: its time, at a walking pace's worth of ground)
@@ -1143,12 +1146,24 @@ export class SquadAI {
     // a wall, a ledge or a drop ahead: over it, up it, down it (or, if he cannot, stop); only in
     // action (a threat, something to look into): on a routine move they walk round, as on patrol
     const alert = this.alert();
+    // his way closed just ahead (a locked door, fire, water he cannot cross: ai/blockedWay.js): he
+    // stops, calls it, and the squad goes round
+    const shut = sp > 0.05 ? wayClosed(this, m) : null;
+    if (shut) {
+      m.moving = false;
+      m.speed = 0;
+      if (reportBlocked(this, m, shut.at, shut.why) || m.path) return;
+    }
     if (mode !== 'crawl' && sp > 0.05 && Math.abs(dy) < 0.5 && alert) {
       const pk = this.parkourAhead(m, mode, dist);
       if (pk === 'go') return;
       // up to where the move starts, not past it (it starts there next step)
       if (pk?.near != null) sp = Math.min(sp, Math.max(0.02, pk.near) / Math.max(dt, 1e-3));
       if (pk === 'cannot') {
+        // "this way is blocked" (ai/blockedWay.js): called, marked, the others routed round it
+        const why = m.cannotWhy ?? 'obstacle', f = m.cannotFace ?? 0.8;
+        m.cannotWhy = null;
+        reportBlocked(this, m, [m.p[0] + Math.sin(m.yaw) * (f + 0.4), m.p[1], m.p[2] + Math.cos(m.yaw) * (f + 0.4)], why);
         m.path = null;
         m.then = null;
         m.arrived = true;
@@ -1284,13 +1299,19 @@ export class SquadAI {
     if (geo.type === 'down' && !moveFor(geo, FIT, mode) && this.host.rappel) {
       if (geo.face > 0.45) return { near: geo.face - 0.35 };
       const r = this.host.rappel(m, dir, geo);
-      if (r === 'cannot') return 'cannot'; // (no rope in the team: not this way)
+      if (r === 'cannot') return (m.cannotWhy = 'gap'), (m.cannotFace = geo.face), 'cannot'; // (no rope in the team: not this way)
       if (r) return 'go';
     }
     const kind = moveFor(geo, ability(m), mode);
-    if (!kind) return moveFor(geo, FIT, mode) ? 'cannot' : null;
+    if (!kind) {
+      if (!moveFor(geo, FIT, mode)) return null;
+      // (what a fit man would get over and he cannot: loose debris across it is rubble)
+      m.cannotWhy = geo.type === 'down' ? 'gap' : H.rubbleAt?.(m.p[0] + dir[0] * (geo.face + 0.3), m.p[1], m.p[2] + dir[1] * (geo.face + 0.3)) ? 'rubble' : 'obstacle';
+      m.cannotFace = geo.face;
+      return 'cannot';
+    }
     // (not over wire: sim/wire.js; a way is cut through it first, ai/wireCut.js)
-    if (H.wireAcross?.(m.p, [m.p[0] + dir[0] * (geo.face + 0.8), m.p[1], m.p[2] + dir[1] * (geo.face + 0.8)])) return 'cannot';
+    if (H.wireAcross?.(m.p, [m.p[0] + dir[0] * (geo.face + 0.8), m.p[1], m.p[2] + dir[1] * (geo.face + 0.8)])) return (m.cannotWhy = 'wire'), (m.cannotFace = geo.face), 'cannot';
     const pre = PK_MOVES[kind].geo.pre;
     if (geo.face > pre + 0.06) return { near: geo.face - pre };
     this.startMove(m, kind, geo, dir);
@@ -1866,6 +1887,7 @@ export class SquadAI {
     if (this.on) this.senses(dt);
     // the rope drill (ai/ropeTeam.js): overwatch on a descent, ropes lowered, the team rope-down
     stepRopeTeam(this, dt);
+    stepBlocked(this); // ways called blocked: marks running out (ai/blockedWay.js)
     // into a vehicle and off in it (ai/squadVehicle.js: falling back to it, mounting up to help a team)
     stepVehicles(this, dt);
     // a way cut through wire (ai/wireCut.js)
