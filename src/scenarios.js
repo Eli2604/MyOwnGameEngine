@@ -955,6 +955,24 @@ export const SCENARIOS = {
       { type: 'animal', params: { species: 'rabbit', count: 2, range: 5, seed: 6 }, x: 22, z: 20 },
     ],
   },
+  apeGlade: {
+    name: 'Ape glade: a troop of gorillas behind its silverback, a pool they will not cross',
+    description: 'A glade in a warm forest on a still morning, a pool along its east side. A troop of gorillas lives here: a silverback (the silver saddle of his back, the crest of his skull), females, a blackback and the young. He feeds a while and moves on to another spot of the glade, knuckle-walking; the troop follows him and settles round him where he stops: sitting and feeding (a hand to the mouth, the jaw chewing), pulling up stems and carrying them off to eat, grooming each other, the young up a tree and down again. They are afraid of water: the pool bounds their range; come to its edge they stop, hesitate and hoot, and fleeing they go along the bank, not through it. Walk up to them: the silverback puts himself between you and his troop, rises on his legs, hoots and beats his chest, tears up a branch and throws it at you, then charges on all fours and stops short of you, slapping the ground. Stay and he does it again; a shot sends the whole troop off (he goes last). Sculpted bodies (their muscles, hands with fingers, a face that reads), their hair in shells; how fine by the quality (Graphics). sim/apes.js, sim/waterShy.js, render/apes.js, render/apeAnatomy.js, render/sculpt.js.',
+    world: { size: [44, 14, 36], h: 0.25, ground: 'none' },
+    weather: w({ ambient: 24, humidity: 0.7, windSpeed: 1, windDir: 60, fog: 0.05, sunshine: 0.8, clouds: 0.3, time: 9.5, season: 'summer', day: 180 }),
+    timeScale: 1,
+    view: { camera: [14.5, 1.6, 9.5], target: [17, 1.5, 17] },
+    walkStart: { p: [10, null, 6], yaw: 0.4 },
+    objects: [
+      { type: 'terrain', params: { width: 44, depth: 36, base: 1.5, surface: 'grass', moisture: 0.4, areas: [
+        { name: 'Pool', shape: 'ellipse', x: 13, z: 2, width: 12, depth: 26, height: -1.3, slope: 2.5, surface: 'water', level: -0.25 },
+        { name: 'Rise', shape: 'ellipse', x: -10, z: 6, width: 16, depth: 12, height: 0.7, slope: 6, surface: 'grass' },
+      ] }, x: 22, z: 18 },
+      ...[[8, 12, 'oak', 9], [13, 22, 'oak', 10], [20, 26, 'beech', 11], [22, 12, 'oak', 9], [6, 24, 'beech', 10], [16, 30, 'oak', 9], [25, 31, 'beech', 10], [4, 5, 'oak', 9], [19, 4, 'beech', 10], [40, 8, 'oak', 9], [41, 26, 'beech', 10]].map(([x, z, species, height], k) => ({ type: 'tree', params: { species, height, crownRadius: 3, seed: k + 3 }, x, z, y: 'auto' })),
+      { type: 'apes', params: { species: 'gorilla', count: 8, range: 14, seed: 4 }, x: 17, z: 18, y: 'auto' },
+      { type: 'animal', params: { species: 'songbird', count: 6, range: 10, seed: 4 }, x: 12, z: 20 },
+    ],
+  },
   kraken: {
     name: 'The kraken: a gigantic octopus takes a frigate, crushes her and drags her under',
     description: 'The open sea in a fresh breeze, a frigate cruising. Deep under her a kraken (a mantle of 30 m, eight arms of 63 m): it comes up beside her (a swell over it, the water boiling white, then the mantle breaking the surface, its eyes on her), throws its arms out of the sea and over her: four round her hull (up her side, over the rail, across the deck, down the far side and under her keel), three round her masts in coils, one in the air. It squeezes: she heels towards it, her masts go one after another, her sides are stove in and the sea comes in; then it goes down and takes her with it. Every arm is a chain with its own weight, drag and muscle; where it breaks the surface or slaps down there is spray, rings and white water. A lookout who sights it reports a monster and the captain bears away (src/ship/battle.js). A small place (only the sea), so it builds in seconds. src/sim/kraken.js, src/render/kraken.js, src/models/kraken.js.',

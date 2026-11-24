@@ -25,7 +25,8 @@ export const PADDLE = 0.15;
 export function depthAt(sim, x, z, y) {
   const ai = sim.ai;
   const fy = ai?.floorAt ? ai.floorAt(x, z, y + 1.5) : y;
-  if (fy == null) return { y: null, depth: 0 };
+  // (no floor found under it: the bed deeper than is looked for; water there is deep water)
+  if (fy == null) return { y: null, depth: waterAtFeet(sim.world, x, z, y - 3) ? 99 : 0 };
   const W = waterAtFeet(sim.world, x, z, fy);
   return { y: fy, depth: W ? W.depth : 0 };
 }

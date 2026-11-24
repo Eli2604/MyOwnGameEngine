@@ -243,9 +243,11 @@ export function sculpt(prims, { cell = 0.01, pad = 0.03 } = {}) {
       if (d < dmin) dmin = d;
     }
     bw.fill(0);
-    let ws = 0, cr = 0, cg = 0, cb = 0, fl = 0, br = 0, eye = 0;
+    let ws = 0, cr = 0, cg = 0, cb = 0, fl = 0, br = 0, eye = 0, eyeC = null;
     for (let n = 0; n < near.length; n += 3) {
       const q = near[n], d = near[n + 1], t = near[n + 2];
+      // (an eye in its socket: the socket is cut out of the face round it, so the face's own field says nothing here; on the eye's surface it is the eye)
+      if (q.bare > 1.5 && Math.abs(d) < cell * 0.7) (eye = 1), (eyeC = q.col);
       // (as near as the nearest: all of it; a blend's width further: none)
       const u = 1 - (d - dmin) / (q.w ?? Math.max(q.k * 1.5, 0.012));
       if (u <= 0) continue;
@@ -266,8 +268,7 @@ export function sculpt(prims, { cell = 0.01, pad = 0.03 } = {}) {
       cg += c[1] * wt;
       cb += c[2] * wt;
       fl += (q.fur ?? 0) * wt;
-      if ((q.bare ?? 0) > 1.5) eye += wt;
-      else br += (q.bare ?? 0) * wt;
+      if (q.bare <= 1.5) br += q.bare * wt;
     }
     if (ws <= 0) ws = 1;
     // the four bones that hold it most
@@ -292,11 +293,11 @@ export function sculpt(prims, { cell = 0.01, pad = 0.03 } = {}) {
       const d = dist(q, x, y, z);
       if (d < 0.004) hollow = Math.max(hollow, Math.min(1, (0.004 - d) / 0.006) * (q.dark ?? 0.6));
     }
-    const isEye = eye / ws > 0.5;
-    const sh = 1 - hollow;
-    color[v * 3] = (cr / ws) * sh;
-    color[v * 3 + 1] = (cg / ws) * sh;
-    color[v * 3 + 2] = (cb / ws) * sh;
+    const isEye = eye > 0;
+    const sh = isEye ? 1 : 1 - hollow;
+    color[v * 3] = isEye ? eyeC[0] : (cr / ws) * sh;
+    color[v * 3 + 1] = isEye ? eyeC[1] : (cg / ws) * sh;
+    color[v * 3 + 2] = isEye ? eyeC[2] : (cb / ws) * sh;
     fur[v] = isEye ? 0 : (fl / ws) * (hollow > 0.2 ? 0 : 1);
     bare[v] = isEye ? 2 : Math.max(br / ws, hollow > 0.2 ? 1 : 0);
   }

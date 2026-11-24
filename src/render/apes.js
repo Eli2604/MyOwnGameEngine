@@ -351,7 +351,6 @@ export class ApeRenderer {
       const kind = m.carry?.kind ?? null;
       if (kind !== F.heldKind) {
         F.heldKind = kind;
-        F.held.visible = !!kind && d < tier.lod[1] * 2;
         if (kind) {
           F.held.geometry = heldGeometries()[kind] ?? heldGeometries().stems;
           // (across the palm, its butt out of the fist)
@@ -360,6 +359,7 @@ export class ApeRenderer {
           F.held.rotation.set(Math.PI / 2 - 0.3, 0, 0.3);
         }
       }
+      F.held.visible = !!kind && d < tier.lod[1] * 2;
       st.drawn++;
       st.calls += 1 + (F.held.visible ? 1 : 0);
       st.triangles += F.mesh.geometry.userData.triangles ?? 0;
