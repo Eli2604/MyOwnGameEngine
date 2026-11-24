@@ -1,9 +1,11 @@
 import { stepGiantSpiders } from './giantSpider.js';
 import { stepMonkeys } from './monkeys.js';
+import { stepApes } from './apes.js';
 
 /**
  * The forests' own life (sim/simulation.js, after the animals): the giant spider
- * (sim/giantSpider.js), the monkey troops in the trees (sim/monkeys.js), and the songbirds'
+ * (sim/giantSpider.js), the monkey troops in the trees (sim/monkeys.js), the great apes on the
+ * ground (sim/apes.js), and the songbirds'
  * song (the birds themselves are animals: sim/animals.js 'songbird'; here only their song: a
  * 'birdSong' event now and then from each one perched or on the ground and at ease, close enough
  * to the eye to be heard; none while the flock is frightened or in the air, a burst of alarm
@@ -27,6 +29,7 @@ export function stepForestLife(sim, dt) {
   }
   stepGiantSpiders(sim, dt);
   stepMonkeys(sim, dt);
+  stepApes(sim, dt); // the great apes: a troop behind its silverback (sim/apes.js)
   if (w.songbirds) birdsong(sim, dt);
   const ms = now() - t0;
   const C = (w.forestCost ??= { last: 0, mean: 0, max: 0, n: 0 });

@@ -95,7 +95,9 @@ function usedTo(H, boom, now) {
 function beastMove(sim, a, goal, speed, dt, S) {
   const f = a.fear;
   a.fear = null;
+  a.fleeing = !!f; // (a water-shy one in flight goes along the bank: sim/waterShy.js)
   move(sim, a, goal, speed, dt, S);
+  a.fleeing = false;
   a.fear = f;
 }
 

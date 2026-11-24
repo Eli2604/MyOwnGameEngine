@@ -4,6 +4,7 @@ import { emitSound } from '../ai/perception.js';
 import { predatorThreat, courageOf, hurtOf, splashNear, loudestAt } from './fear.js';
 import { lodOf, defendAgainst, playerNow, preyKey } from './animals.js';
 import { layoutCetaceans, stepCetaceans } from './cetaceans.js';
+import { makeBoidSchool, stepBoidSchool, coastSchool, scatterSchool } from './fishSchool.js';
 
 /**
  * Sea life (models/seaLife.js), laid out on the real bed and stepped; drawn by render/seaLife.js.
@@ -25,10 +26,13 @@ import { layoutCetaceans, stepCetaceans } from './cetaceans.js';
  *    from the air ~30 dB weaker) by a hard splash, a round into the water, a blast, fire held
  *    over it, a wound, men together: it veers off fast, keeps away round them, and comes back
  *    from another side when it has been quiet a while (three times, then it leaves him be).
- *  - Fish schools: one record per school, its centre wandering its home water; each fish an
- *    offset from it pulled back to its slot in the school (a spring), so the school holds its shape
- *    and moves as one. A swimmer close, a shark, a splash, a round into the water: each fish darts
- *    off from it (the spring let go), the school bolts; then they come together again.
+ *  - Fish schools (sim/fishSchool.js): every fish a boid steering by its neighbours (separation,
+ *    alignment, cohesion), so the school moves as one and turns together, about its home water in
+ *    its own band of the depth, off the bottom and the surface. It splits and closes round what is
+ *    in the water (schoolObstacles: a diver, a boat's hull, a frigate's, a submarine, a torpedo, a
+ *    shark cruising by, a dolphin) and scatters from a fright (a splash, a round into the water, a
+ *    blast, a shark's rush, a man right in among them): each fish darts off, and they find each
+ *    other again. Far from the eye a school is carried along as it is (no fish steered).
  *  - Bigger fish near the rocks: hanging about their spot, darting off and back.
  *  - Octopus: on the bed among the rocks, its colour going to the bed's (camo 0..1) as it sits;
  *    crawling a little now and then. Disturbed (a man within 3.5 m, a splash, a round, a shark):
@@ -197,7 +201,7 @@ function layoutArea(w, M, sp) {
     if (!q) break;
     const kind = kinds[k % kinds.length];
     const n = Math.max(5, Math.round((sp.fishPerSchool ?? 40) * (kind === 'damsel' ? 0.6 : kind === 'snapper' ? 0.7 : 1)));
-    M.schools.push(makeSchool(kind, n, [q.x, q.c.bed + q.c.depth * 0.5, q.z], R, sp.box));
+    M.schools.push(makeBoidSchool(kind, n, [q.x, q.c.depth > 14 ? q.c.surface - 7 : q.c.bed + q.c.depth * 0.5, q.z], R, sp.box));
   }
   // single bigger fish: by the rocks
   for (let k = 0; k < (sp.bigFish ?? 0); k++) {
@@ -238,28 +242,6 @@ function layoutArea(w, M, sp) {
   }
   // dolphins in pods, a whale further out (sim/cetaceans.js)
   if ((sp.dolphins ?? 0) > 0 || (sp.whales ?? 0) > 0) layoutCetaceans(w, M, sp, cells, rng((sp.seed ?? 1) + 77));
-}
-
-/** A school: its centre and heading, each fish's slot in it (an ellipsoid, flattened), its offset and velocity. */
-function makeSchool(kind, n, c, R, box) {
-  const F = SEA_SPECIES[kind];
-  const r = F.spacing * Math.cbrt(n) * 0.75;
-  const slot = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    // (a point in the ball, spread evenly-ish: rejection)
-    let x, y, z;
-    do {
-      x = R() * 2 - 1;
-      y = R() * 2 - 1;
-      z = R() * 2 - 1;
-    } while (x * x + y * y + z * z > 1);
-    slot[i * 3] = x * r * 1.3;
-    slot[i * 3 + 1] = y * r * 0.55;
-    slot[i * 3 + 2] = z * r * 1.3;
-  }
-  let s2 = 0;
-  for (let i = 0; i < n * 3; i++) s2 += slot[i] * slot[i];
-  return { kind: 'school', species: kind, n, c: c.slice(), home: c.slice(), vel: [0, 0, 0], yaw: R() * TAU, slot, off: Float32Array.from(slot), fv: new Float32Array(n * 3), slotR: Math.sqrt(s2 / n), spread: 1, alarm: -1e9, goal: null, ph: R() * TAU, box, seed: R() };
 }
 
 /* ────────────────────────────── each step ────────────────────────────── */
@@ -305,9 +287,11 @@ export function stepSea(sim, dt) {
     else coast(w, a, dt);
     a.bodyC = a.p;
   }
+  const obstacles = M.schools.length ? schoolObstacles(sim, M, men) : null;
+  M.obstacles = obstacles;
   for (const s of M.schools) {
     const k = turn(s, s.c);
-    if (k) schoolStep(sim, s, k, men, M);
+    if (k) schoolStep(sim, s, k, men, M, obstacles);
   }
   for (const f of M.fish) {
     if (f.dead) {
@@ -644,48 +628,130 @@ function fright(sim, p, r, men, M, self = null) {
 }
 
 /**
- * A school's step: its centre wanders its home water (or bolts from what frightened it); each
- * fish springs back to its slot (loosely while frightened: they scatter; firmly after: they come
- * together again). s.spread: how far out the fish are against their slots (1 together).
+ * What is in the water for a school to split round (sim/fishSchool.js obstacleNear): each { a, b
+ * (its axis' ends, or a point), r (m), reach (how far ahead of itself it is felt, by its speed),
+ * kind }: the men in the water, the sharks, the dolphins and whales near the eye, the boats'
+ * hulls and the frigates' (their wetted part), the submarines, the torpedoes.
  */
-function schoolStep(sim, s, dt, men, M) {
+export function schoolObstacles(sim, M, men) {
+  const w = sim.world;
+  const out = [];
+  const now = w.time ?? 0;
+  for (const q of men) {
+    const p = q.m.p;
+    // (how fast he comes: a man hanging still in the water is only in their way; one swimming in among them frightens them)
+    const K = MAN_SEEN.get(q.m);
+    if (!K || now < K.t) MAN_SEEN.set(q.m, { p: p.slice(), t: now, v: 0 });
+    else if (now - K.t > 0.2) {
+      K.v = Math.hypot(p[0] - K.p[0], p[1] - K.p[1], p[2] - K.p[2]) / (now - K.t);
+      K.p = p.slice();
+      K.t = now;
+    }
+    // (a swimmer lies along his way; a wader stands)
+    const yaw = q.m.yaw ?? 0;
+    out.push(q.swim ? { a: [p[0] - Math.sin(yaw) * 0.6, p[1] + 0.3, p[2] - Math.cos(yaw) * 0.6], b: [p[0] + Math.sin(yaw) * 0.6, p[1] + 0.3, p[2] + Math.cos(yaw) * 0.6], r: 0.45, reach: 0.4, kind: 'man' } : { a: [p[0], p[1], p[2]], b: [p[0], p[1] + 1.2, p[2]], r: 0.4, reach: 0.2, kind: 'man' });
+  }
+  for (const s of M.sharks) {
+    if (s.dead) continue;
+    const L = (s.length ?? 1.7) * 0.5, sx = Math.sin(s.yaw ?? 0), sz = Math.cos(s.yaw ?? 0);
+    out.push({ a: [s.p[0] - sx * L, s.p[1], s.p[2] - sz * L], b: [s.p[0] + sx * L, s.p[1], s.p[2] + sz * L], r: 0.5, reach: 0.8 + Math.min(2, Math.hypot(s.vel?.[0] ?? 0, s.vel?.[2] ?? 0) * 0.4), kind: 'shark' });
+  }
+  for (const pod of M.pods ?? []) for (const d of pod.members ?? []) if (d.p && d.mode === 'swim') out.push({ a: d.p, r: 0.6, reach: 0.8, kind: 'dolphin' });
+  for (const W of M.whales ?? []) {
+    const L = (W.length ?? 14) * 0.45, sx = Math.sin(W.yaw ?? 0), sz = Math.cos(W.yaw ?? 0);
+    out.push({ a: [W.p[0] - sx * L, W.p[1], W.p[2] - sz * L], b: [W.p[0] + sx * L, W.p[1], W.p[2] + sz * L], r: 1.8, reach: 1, kind: 'whale' });
+  }
+  for (const f of w.floats ?? []) {
+    const b = f.body;
+    if (!b?.hull || !f.water || b.X == null) continue;
+    const c = Math.cos(b.yaw ?? 0), s = Math.sin(b.yaw ?? 0);
+    const x0 = b.hull.x0 ?? -2, x1 = b.hull.x1 ?? 2;
+    const r = Math.max(0.5, Math.min(3, (b.hull.half?.((x0 + x1) / 2, 0) ?? 0.8) + 0.2));
+    const v = Math.hypot(b.vx ?? 0, b.vz ?? 0);
+    out.push({ a: [b.X + c * x0, b.Y - r * 0.3, b.Z - s * x0], b: [b.X + c * x1, b.Y - r * 0.3, b.Z - s * x1], r, reach: Math.min(3, v * 0.5), kind: 'boat' });
+  }
+  for (const F of w.frigates ?? []) {
+    const S = F.ship;
+    if (!S?.toWorld) continue;
+    out.push({ a: S.toWorld([0, -1.5, -18]), b: S.toWorld([0, -1.5, 18]), r: 4.5, reach: 2, kind: 'frigate' });
+  }
+  for (const S of w.subs ?? []) {
+    if (!S.sub?.toWorld || S.sub.damage?.sunk) continue;
+    out.push({ a: S.sub.toWorld([-33, 0, 0]), b: S.sub.toWorld([30, 0, 0]), r: 3.4, reach: 2, kind: 'submarine' });
+  }
+  for (const T of w.torpedoes ?? []) {
+    if (T.state && T.state !== 'run') continue;
+    const sp = Math.hypot(T.v[0], T.v[1], T.v[2]) || 1;
+    const d = [T.v[0] / sp, T.v[1] / sp, T.v[2] / sp];
+    // (it comes fast: felt half a second ahead of its nose)
+    out.push({ a: [T.p[0] - d[0] * 3.6, T.p[1] - d[1] * 3.6, T.p[2] - d[2] * 3.6], b: [T.p[0] + d[0] * (3.6 + sp * 0.5), T.p[1] + d[1] * (3.6 + sp * 0.5), T.p[2] + d[2] * (3.6 + sp * 0.5)], r: 0.45, reach: 0.9, kind: 'torpedo' });
+  }
+  return out;
+}
+
+/** What scatters a school at c (its radius R0): a splash, a round into the water, a blast; a shark's rush; a man right in among them. { p } or null. */
+function schoolFright(sim, s, men, M) {
+  const w = sim.world;
+  const c = s.c;
+  const r = 4 + s.slotR * 2.5;
+  for (const q of men) {
+    const d = Math.hypot(q.m.p[0] - c[0], (q.m.p[1] + 0.5 - c[1]) * 0.7, q.m.p[2] - c[2]);
+    if (d < s.R0 * 0.6 + 0.9 && (MAN_SEEN.get(q.m)?.v ?? 0) > 0.8) return { p: [q.m.p[0], q.m.p[1] + 0.5, q.m.p[2]] };
+  }
+  for (const a of M.sharks) {
+    if (a.dead) continue;
+    const d = Math.hypot(a.p[0] - c[0], a.p[1] - c[1], a.p[2] - c[2]);
+    if (d < (a.mode === 'attack' ? r * 2.2 : s.R0 + 0.8)) return { p: a.p.slice() };
+  }
+  const sp = splashNear(w, c, r * 2);
+  if (sp && (sp.kind !== 'slosh' || sp.d < r)) return { p: sp.p.slice() };
+  const L = loudestAt(w, c, null, 0.3);
+  if (L && (L.kind === 'explosion' || L.kind === 'grenade') && L.level > 120) return { p: L.p.slice() };
+  return null;
+}
+
+/**
+ * A school's step (sim/fishSchool.js): where it is going (about its home water, or off from what
+ * frightened it), what is in the water near it, and its fish steered; far from the eye it is
+ * carried along as it is.
+ */
+function schoolStep(sim, s, dt, men, M, obstacles) {
   const w = sim.world;
   const now = w.time ?? 0;
   const F = SEA_SPECIES[s.species];
-  if (now - (s.lookT ?? -9) > 0.2) {
+  if (now - (s.lookT ?? -9) > 0.2 || now < (s.lookT ?? 0)) {
     s.lookT = now;
-    const f = fright(sim, s.c, 4 + s.slotR * 2.5, men, M);
+    const f = schoolFright(sim, s, men, M);
     if (f) {
       const fresh = now - s.alarm > 1.5;
-      s.alarm = now;
       s.from = f.p;
-      if (fresh) {
-        // each fish darts off from it (and out from the school), the faster the nearer
-        for (let i = 0; i < s.n; i++) {
-          const x = s.c[0] + s.off[i * 3] - f.p[0], y = s.c[1] + s.off[i * 3 + 1] - f.p[1], z = s.c[2] + s.off[i * 3 + 2] - f.p[2];
-          const L = Math.hypot(x, y * 2, z) || 1;
-          const sp = F.burst * (0.6 + 0.8 * hash2(i, Math.floor(now * 10), 7));
-          const ox = s.off[i * 3], oz = s.off[i * 3 + 2], oL = Math.hypot(ox, oz) || 1;
-          s.fv[i * 3] += ((x / L) * 0.7 + (ox / oL) * 0.5) * sp;
-          s.fv[i * 3 + 1] += (y / L) * 0.3 * sp;
-          s.fv[i * 3 + 2] += ((z / L) * 0.7 + (oz / oL) * 0.5) * sp;
-        }
-        s.scatters = (s.scatters ?? 0) + 1;
-      }
+      if (fresh) scatterSchool(s, f.p, now);
+      else s.alarm = now;
     }
+    // what of the water's is near enough to matter to it
+    const reach = s.slotR * Math.max(1, s.spread) * 2 + 4;
+    s.obs = obstacles?.length ? obstacles.filter((O) => nearSeg(O, s.c) < reach + O.r + (O.reach ?? 0)) : NONE;
   }
   const alarmed = now - s.alarm < 3;
-  const col = waterColumn(w, s.c[0], s.c[2]);
-  // the centre: away from the fright, or about its home water
   let goal;
   let speed = F.speed;
   if (alarmed && s.from) {
     const fx = s.c[0] - s.from[0], fz = s.c[2] - s.from[2], fd = Math.hypot(fx, fz) || 1;
-    goal = [s.c[0] + (fx / fd) * 5, col ? col.bed + col.depth * 0.5 : s.c[1], s.c[2] + (fz / fd) * 5];
+    goal = [s.c[0] + (fx / fd) * 5, s.band ? (s.band[0] + s.band[1]) / 2 : s.c[1], s.c[2] + (fz / fd) * 5];
     speed = F.burst * 0.6;
+    s.goalT = 0;
   } else {
-    if (!s.goal || Math.hypot(s.goal[0] - s.c[0], s.goal[2] - s.c[2]) < 1.5 || now > (s.goalT ?? 0)) {
-      const ang = Math.random() * TAU, r = Math.sqrt(Math.random()) * 12;
+    // (shallows or the shore ahead of it: another goal, back in its home water)
+    let turn = !s.goal || Math.hypot(s.goal[0] - s.c[0], s.goal[2] - s.c[2]) < 1.5 || now > (s.goalT ?? 0);
+    if (!turn && now - (s.aheadT ?? -9) > 0.5) {
+      s.aheadT = now;
+      const vl = Math.hypot(s.vel[0], s.vel[2]) || 1;
+      const ac = waterColumn(w, s.c[0] + (s.vel[0] / vl) * 3, s.c[2] + (s.vel[2] / vl) * 3);
+      if (!ac || ac.depth < 1) turn = true;
+    }
+    if (turn) {
+      const far = Math.hypot(s.c[0] - s.home[0], s.c[2] - s.home[2]) > 22;
+      const ang = Math.random() * TAU, r = far ? 0 : Math.sqrt(Math.random()) * 12;
       const gx = s.home[0] + Math.sin(ang) * r, gz = s.home[2] + Math.cos(ang) * r;
       const gc = waterColumn(w, gx, gz);
       s.goal = gc && gc.depth > 1 ? [gx, gc.bed + gc.depth * (0.3 + 0.4 * Math.random()), gz] : s.home.slice();
@@ -693,25 +759,22 @@ function schoolStep(sim, s, dt, men, M) {
     }
     goal = s.goal;
   }
-  const body = { p: s.c, vel: s.vel, yaw: s.yaw, radius: s.slotR * 0.6 + 0.1, seed: s.seed, side: s.side };
-  swim(w, body, goal, speed, dt, alarmed ? 3 : 1, 0.7, 2);
-  s.yaw = body.yaw;
-  s.side = body.side;
-  s.speed = body.speed;
-  // the fish: each pulled to its slot, damped
-  const k = alarmed ? 0.12 : 0.9, damp = alarmed ? 0.8 : 1.6;
-  const lo = col ? col.bed + 0.08 - s.c[1] : -9, hi = col ? col.surface - 0.08 - s.c[1] : 9;
-  let s2 = 0;
-  for (let i = 0; i < s.n * 3; i++) {
-    const j = i % 3;
-    s.fv[i] += ((s.slot[i] - s.off[i]) * k - s.fv[i] * damp) * dt;
-    s.off[i] += s.fv[i] * dt;
-    if (j === 1 && (s.off[i] < lo || s.off[i] > hi)) (s.off[i] = Math.max(lo, Math.min(hi, s.off[i]))), (s.fv[i] *= -0.3);
-    s2 += s.off[i] * s.off[i];
-  }
-  s.spread = Math.sqrt(s2 / s.n) / Math.max(1e-3, s.slotR);
+  const env = { column: (x, z) => waterColumn(w, x, z), obstacles: s.obs ?? NONE, goal, speed };
+  // (far off, on a long step: carried along)
+  if ((s.lod ?? 1) > 4 && !alarmed && !env.obstacles.length) coastSchool(s, dt, env);
+  else stepBoidSchool(w, s, dt, env);
 }
-
+const NONE = [];
+const MAN_SEEN = new WeakMap();
+/** How far a point is from an obstacle's axis. */
+function nearSeg(O, p) {
+  const a = O.a, b = O.b ?? O.a;
+  const ex = b[0] - a[0], ey = b[1] - a[1], ez = b[2] - a[2];
+  const L2 = ex * ex + ey * ey + ez * ez;
+  let t = L2 > 1e-9 ? ((p[0] - a[0]) * ex + (p[1] - a[1]) * ey + (p[2] - a[2]) * ez) / L2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return Math.hypot(p[0] - a[0] - ex * t, p[1] - a[1] - ey * t, p[2] - a[2] - ez * t);
+}
 /** A bigger fish: hanging about its spot by the rocks, turning slowly; off in a dart when frightened, and back. */
 function bigFishStep(sim, f, dt, men, M) {
   const w = sim.world;
