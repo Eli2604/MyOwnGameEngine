@@ -237,7 +237,8 @@ ${CLOUD_GLSL}
 ${SKY_UNIFORM_GLSL}
 uniform highp sampler3D uCloudNoise;
 uniform sampler2D uHistory;
-uniform mat4 uInvProj, uCamWorld, uPrevVP;
+uniform mat4 uCamWorld, uPrevVP;
+uniform vec2 uTan;
 uniform vec3 uCamPos;
 uniform float uFrame, uBlend;
 uniform int uSteps, uLightSteps, uShaftSteps;
@@ -252,18 +253,19 @@ float heightIn(vec3 p) {
 // function, the cloud where it is over 0: the field (how deep in the cloud the point is, seen
 // from above), the billows added to it (more of them higher up: the heaped, cauliflower top; none
 // of the flat-topped slabs with upright walls that a height cut through the field alone gave),
-// less what the height costs: the square of it (a dome over the thick of the cloud; uCloudHeap: a
+// less what the height costs, more than in step with it (a dome over the thick of the cloud; uCloudHeap: a
 // heap's, little for a sheet), all of it under the base (flat) and at the layer's ceiling. Its
 // edge soft over a breadth of the field (wisps), not a wall.
 float shapeAt(vec3 p, float h, float billow) {
   if (h <= 0.0 || h >= 1.0) return 0.0;
   float f = cloudField(p.xz) + (billow - 0.45) * (0.1 + 0.4 * uCloudHeap) * (0.35 + h)
-    - uCloudHeap * 0.62 * h * h - 0.7 * (1.0 - smoothstep(0.0, 0.06, h)) - 0.7 * smoothstep(0.82, 1.0, h);
+    - uCloudHeap * (0.4 * h + 0.5 * h * h) - 0.7 * (1.0 - smoothstep(0.0, 0.06, h)) - 0.7 * smoothstep(0.82, 1.0, h);
   return clamp(f / (2.0 * uCloudEdge), 0.0, 1.0);
 }
 void main() {
-  vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
-  vec3 rd = normalize((uCamWorld * vec4(v.xyz / v.w, 0.0)).xyz);
+  // (the ray from the view's opening, not a point of the far plane unprojected: with the scene's
+  // camera (near 0.1 m, far kilometres) that lost the direction's last digits: the clouds in blocks)
+  vec3 rd = normalize(mat3(uCamWorld) * vec3((vUv * 2.0 - 1.0) * uTan, -1.0));
   vec3 col = vec3(0.0);
   float T = 1.0;
   // (another pattern each frame, not the same one shifted: what is left after the blend is fine grain, not lines)
@@ -284,24 +286,41 @@ void main() {
   float enter = t0;
   t1 = min(t1, uCloudRange);
   if (t1 > t0 && uCloudCover > 0.0) {
-    // (the steps short near the eye, longer with the distance: a long low ray keeps its near clouds)
-    float len = t1 - t0, n1 = float(uSteps);
+    // Long steps through the clear air; one that lands in a cloud is taken back and gone over
+    // again in short ones (a quarter), on through the cloud and a little past it. A low ray is
+    // kilometres in the layer: with even steps, each longer than a cloud is wide, the far clouds
+    // came out as slabs and upright streaks (where a step happened to fall), however blended.
+    float len = t1 - t0;
+    float big = len / (0.6 * float(uSteps)), stp = big, t = t0 - big * (1.0 - jit), fine = 0.0;
     float mu = dot(rd, uCloudLightDir);
     vec3 glow = uCloudGlow * (0.35 + 0.65 * max(mu, 0.0));
     // (light scattered mostly on the way it was going: bright toward the sun through a thin edge)
     float ph = 0.7 + 0.3 * 0.51 / pow(1.49 - 1.4 * mu, 1.5);
     float detail = 1.0 / (uCloudScale * 1.7);
     for (int i = 0; i < uSteps; i++) {
-      float fi = float(i) + jit;
-      float t = t0 + len * pow(fi / n1, 1.5);
-      float dt = len * 1.5 * sqrt((float(i) + 0.5) / n1) / n1;
+      t += stp;
+      if (t > t1) break;
+      float dt = stp;
       vec3 p = uCamPos + rd * t;
       float h = heightIn(p);
-      if (h <= 0.0 || h >= 1.0) continue;
       vec3 np = vec3(p.x + uCloudDrift.x, p.y, p.z + uCloudDrift.y) * detail;
-      float bulge = 1.0 - texture(uCloudNoise, np).r;
-      float s = shapeAt(p, h, bulge);
-      if (s <= 0.0) continue;
+      float bulge = 0.45, s = 0.0;
+      if (h > 0.0 && h < 1.0) {
+        bulge = 1.0 - texture(uCloudNoise, np).r;
+        s = shapeAt(p, h, bulge);
+      }
+      if (s <= 0.0) {
+        fine -= 1.0;
+        if (fine <= 0.0) stp = big;
+        continue;
+      }
+      if (stp == big) {
+        t -= big;
+        stp = big * 0.25;
+        fine = 5.0;
+        continue;
+      }
+      fine = 5.0;
       // (its skin worn away by the same noise, finer: at the edges only, the body left whole;
       // thinner low down, denser toward the top, as a heap of cloud is)
       float den = clamp(s - texture(uCloudNoise, np * 3.7).r * 0.45 * (1.0 - s), 0.0, 1.0) * (0.55 + 0.6 * h);
@@ -383,7 +402,7 @@ export class CloudRenderer {
       ...CLOUD_SKY_UNIFORMS,
       uCloudNoise: { value: null },
       uHistory: { value: null },
-      uInvProj: { value: new THREE.Matrix4() },
+      uTan: { value: new THREE.Vector2(1, 1) }, // the tangents of half the view's opening (x, y)
       uCamWorld: { value: new THREE.Matrix4() },
       uPrevVP: { value: new THREE.Matrix4() },
       uCamPos: { value: new THREE.Vector3() },
@@ -468,7 +487,7 @@ export class CloudRenderer {
     const U = this.uniforms;
     const [dst, src] = this.frame % 2 ? [this.targets[1], this.targets[0]] : [this.targets[0], this.targets[1]];
     U.uHistory.value = src.texture;
-    U.uInvProj.value.copy(camera.projectionMatrixInverse);
+    U.uTan.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5]);
     U.uCamWorld.value.copy(camera.matrixWorld);
     U.uCamPos.value.setFromMatrixPosition(camera.matrixWorld);
     U.uPrevVP.value.copy(this.prevVP);

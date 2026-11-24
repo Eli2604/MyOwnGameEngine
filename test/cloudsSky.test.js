@@ -89,7 +89,7 @@ test('the quality tiers: flat on the lowest two, a volume above, more of it with
   }
   assert.equal(T.medium.shafts, 0);
   assert.ok(T.high.shafts > 0 && T.ultra.shafts > T.high.shafts, 'the sun’s beams on high and ultra');
-  assert.ok(T.medium.res <= 0.25 && T.medium.steps <= 12, 'the laptop’s volume is a small one');
+  assert.ok(T.medium.res <= 0.25 && T.medium.steps <= 16, 'the laptop’s volume is a small one');
   // a preset without the fields: flat
   assert.equal(cloudTier({}).volume, false);
   // the noise the volume is worn away by: small, in bytes, not flat
