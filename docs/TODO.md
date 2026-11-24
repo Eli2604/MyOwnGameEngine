@@ -164,6 +164,27 @@ GPU.
   - Flare gun: a man fires a signal flare to call for help (a red or green star that lights the
     area as it falls). Friendly units that see it come, and so do enemies. A flare can also
     light up the ground for the team at night.
+- **Senses: mirrors, reflections and glass.**
+  - Seeing by reflection: agents use highly reflective surfaces in the world to see round corners
+    and behind them: mirrors, polished metal, dark glass at night, shop windows, a car's mirrors
+    and paint, still water. In a reflection they spot enemies (other agents, you), dangers
+    (explosives, trip wires, a marked laser dot) and places to hide or lie in ambush. A sight line
+    may take one bounce off a reflective surface; how well it shows depends on the surface (a
+    mirror clear, glass faint by day and clear against a dark room), its size, its angle and the
+    light. What is seen this way is less sure than a direct sighting. A reflection works both
+    ways: whoever an agent sees in a mirror can see him in it.
+  - Breaking them: an agent who suspects the enemy watches him through a mirror or a reflective
+    pane breaks it (a shot, a blow, a thrown thing), or keeps out of what it shows. He also
+    covers or avoids his own reflection when he sneaks.
+  - Looking through glass: agents look through windows, glass doors and partitions to spot
+    enemies, dangers and hiding places before they go in. Glass already dims a sight line
+    (src/ai/perception.js `sightLine`: glass and foliage); still to add are the things that
+    change it: dirty, frosted, misted, tinted or wet glass, glare by day and a lit room seen
+    from the dark (and not the other way round), curtains and blinds.
+  - It builds on the hand mirror round a corner that the soldiers already use (src/ai/peek.js
+    `mirrorPeek`, a mirror in the kit or a shard of glass) and the security cameras below as
+    another sense. Mirrors and panes are also drawn with real reflections where the quality tier
+    allows (planar or screen-space reflections on the higher tiers).
 - **Objects: security cameras and their power.**
   - Cameras: CCTV cameras are mounted at angles on walls, poles and ceilings. Kinds: a fixed
     directional camera (a view cone), a pan camera sweeping its arc, and an omnidirectional dome.
