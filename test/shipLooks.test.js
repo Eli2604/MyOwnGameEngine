@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { nearestPanel } from '../src/ui/frigateOrders.js';
-import { shipFoamOf, frigateWaterline, SHIP_FOAM } from '../src/render/ocean.js';
+import { shipFoamOf, frigateWaterline, SHIP_FOAM, waterlineOut } from '../src/render/ocean.js';
 import { wetBandGeometry, WET_BAND } from '../src/render/frigateHull.js';
 import { halfBreadth } from '../src/ship/frigateLayout.js';
 import { HOLES } from '../src/render/frigateDamage.js';
@@ -37,6 +37,35 @@ test("the sea's foam round the ships: their waterline, heading and speed, the ne
   assert.equal(L[1].speed, 4);
   const many = { frigates: Array.from({ length: 10 }, (_, k) => fakeFrigate(k * 100, 0, 0)) };
   assert.equal(shipFoamOf(many).length, SHIP_FOAM);
+});
+
+test('the foam line hugs her waterline: just outside her planking all along her, none of it under her side', () => {
+  const WL = frigateWaterline();
+  const L = WL.halfLength, W = WL.halfBeam;
+  let worst = 0, n = 0;
+  for (let k = 1; k < 80; k++) {
+    const x = WL.mid - L + (2 * L * k) / 80;
+    const hb = halfBreadth(x, 0);
+    if (hb < 0.3) continue;
+    const a = x - WL.mid;
+    // (her side itself: at the foam's edge, within a few centimetres; the band is ~0.5 m wide)
+    const at = waterlineOut(a, hb, L, W);
+    worst = Math.max(worst, Math.abs(at));
+    // (0.3 m off her side: well inside the band, out of her)
+    const off = waterlineOut(a, hb + 0.3, L, W);
+    assert.ok(off > 0.15 && off < 0.45, `0.3 m off her side at x ${x.toFixed(1)}: ${off.toFixed(2)} m out`);
+    // (inside her: under her planking)
+    assert.ok(waterlineOut(a, hb - 0.6, L, W) < 0);
+    n++;
+  }
+  assert.ok(n > 60);
+  assert.ok(worst < 0.15, `her side and the foam's edge apart by ${worst.toFixed(2)} m at most`);
+  // (the lens it was: 0.75 m inside her planking amidships-forward, the line hidden by her side)
+  const u = 0.5, lens = W * Math.sqrt(1 - u * u);
+  assert.ok(halfBreadth(WL.mid + u * L, 0) - lens > 0.3, 'the old lens lay inside her');
+  // (off her stem and her transom: the distance runs on round the ends)
+  assert.ok(Math.abs(waterlineOut(L + 2, 0, L, W) - 2) < 1e-6);
+  assert.ok(waterlineOut(-L - 1, 0, L, W) > 0.99);
 });
 
 test('her wet band: just off her side, from under the waterline to half a metre over it, fading out at the top', () => {

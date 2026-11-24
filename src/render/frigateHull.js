@@ -116,6 +116,7 @@ export function wetBandGeometry(stations = 64) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
   g.setIndex(idx);
+  g.computeVertexNormals(); // (lit: a wet sheen, render/frigate.js)
   return g;
 }
 

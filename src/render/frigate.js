@@ -382,8 +382,9 @@ export class FrigateDrawing {
     const free = !!pr.away || (F && F.mode !== 'berth');
     this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, free ? null : world, { parts: buildFrigateHull(this.L, seed) });
     this.group.add(this.hull.group);
-    // her side darkened where the sea washes it (render/frigateHull.js wetBandGeometry)
-    this.wetBand = new THREE.Mesh(wetBandGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    // her side darkened where the sea washes it (render/frigateHull.js wetBandGeometry), and glossy:
+    // wet paint mirrors the sky (on her black boot-top a darkening alone could not be seen)
+    this.wetBand = new THREE.Mesh(wetBandGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0, envMapIntensity: 1.4, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
     this.wetBand.name = 'frigate:wet band';
     this.wetBand.material.name = 'frigate:wet band';
     this.wetBand.renderOrder = 2;

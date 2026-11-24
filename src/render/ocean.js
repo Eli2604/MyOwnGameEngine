@@ -49,7 +49,31 @@ export function frigateWaterline() {
   const xf = stemX(0), xs = sternX(0);
   let hb = 0;
   for (let k = 0; k <= 60; k++) hb = Math.max(hb, halfBreadth(xs + ((xf - xs) * k) / 60, 0));
-  return (FRIGATE_WL = { halfLength: (xf - xs) / 2, halfBeam: hb, mid: (xf + xs) / 2 });
+  // (her waterline's half breadth along her, as a share of her half beam, at WL_N points (closer at the ends, where she fines fast: u = sin(pi/2 s), s even) from the
+  // stern (u = -1) to the stem (u = 1): the sea's foam hugs it, oShipFoam)
+  const mid = (xf + xs) / 2, hl = (xf - xs) / 2;
+  const prof = Array.from({ length: WL_N }, (_, k) => halfBreadth(mid + hl * Math.sin((Math.PI / 2) * (-1 + (2 * k) / (WL_N - 1))), 0) / hb);
+  return (FRIGATE_WL = { halfLength: hl, halfBeam: hb, mid, prof });
+}
+const WL_N = 25;
+
+/**
+ * Her waterline's half breadth (m) at a (m along her from the middle of her waterline, forward):
+ * the profile's points joined (as the sea's shader does), for half length L and half beam W.
+ */
+export function waterlineHalf(a, L, W) {
+  const P = frigateWaterline().prof;
+  const t = ((Math.asin(Math.min(1, Math.max(-1, a / L))) / (Math.PI / 2) + 1) / 2) * (WL_N - 1);
+  const k = Math.min(WL_N - 2, Math.floor(t));
+  return W * (P[k] + (P[k + 1] - P[k]) * (t - k));
+}
+
+/** How far (m) out of her waterline a point (a along her, b across) lies (as oWLOut): < 0 inside her. */
+export function waterlineOut(a, b, L, W) {
+  b = Math.abs(b);
+  if (Math.abs(a) < L) return b - waterlineHalf(a, L, W);
+  const e = waterlineHalf(Math.sign(a) * L, L, W);
+  return Math.hypot(Math.abs(a) - L, Math.max(0, b - e));
 }
 
 /**
@@ -492,6 +516,18 @@ uniform float uSprayFoamN;
 uniform vec4 uShipA[${SHIP_FOAM}], uShipB[${SHIP_FOAM}];
 uniform float uShipN;
 ${WATER_GLSL}
+// a frigate's waterline: its half breadth along her as a share of her half beam (frigateWaterline)
+const float oWLP[${WL_N}] = float[${WL_N}](${frigateWaterline().prof.map((v) => v.toFixed(4)).join(', ')});
+float oWLHalf(float a, float L, float W) {
+  float t = (asin(clamp(a / L, -1.0, 1.0)) * 0.63662 + 1.0) * ${((WL_N - 1) / 2).toFixed(1)};
+  int k = min(${WL_N - 2}, int(floor(t)));
+  return W * mix(oWLP[k], oWLP[k + 1], t - float(k));
+}
+// how far (m) out of her waterline (< 0 inside her): a along her, b across (>= 0); as waterlineOut
+float oWLOut(float a, float b, float L, float W) {
+  if (abs(a) < L) return b - oWLHalf(a, L, W);
+  return length(vec2(abs(a) - L, max(0.0, b - oWLHalf(sign(a) * L, L, W))));
+}
 // the white water round the ships afloat: along the waterline, the bow wave, the wake astern
 float oShipFoam(vec2 xz, float t) {
   float f = 0.0;
@@ -503,17 +539,18 @@ float oShipFoam(vec2 xz, float t) {
     float b = abs(dot(d, vec2(-A.w, A.z))); // across her
     float L = B.x, W = B.y, v = B.z;
     float run = clamp(v / 3.0, 0.0, 1.0);
-    // the distance out of her waterline (a lens: her beam narrowing to the stem and the stern)
+    // the distance out of her waterline (her own: full amidships, fining to the stem and the
+    // transom; the lens it was lay inside her planking, so the foam line was hidden by her side)
     float u = clamp(a / L, -1.0, 1.0);
-    float hb = W * sqrt(max(0.0, 1.0 - u * u)) ;
-    float oo = abs(a) < L ? b - hb : length(vec2(abs(a) - L, b));
+    float oo = oWLOut(a, b, L, W);
     if (oo < -0.35 || oo > 150.0 + L) continue;
-    // the line where her side meets the sea, always (the slop of the waves against her)
-    float slop = 0.55 + 0.45 * sin(t * 2.3 + a * 0.9);
-    float band = 0.6 + 0.25 * uHs + 0.5 * run;
-    float line = (1.0 - smoothstep(0.05, band, oo)) * mix(0.7, 1.0, slop);
+    // the line where her side meets the sea, always (the slop of the waves against her): lacy
+    // white hugging her side, thickening and thinning as the waves run along it
+    float slop = 0.55 + 0.45 * sin(t * 2.3 + a * 0.9) * sin(t * 1.1 - a * 0.37 + 1.3);
+    float band = (0.45 + 0.25 * uHs + 0.6 * run) * (0.75 + 0.5 * slop);
+    float line = (1.0 - smoothstep(0.0, band, oo)) * mix(0.75, 1.0, slop);
     // the bow wave: higher and wider forward, the faster the more
-    float bow = smoothstep(0.2, 1.0, u) * (1.0 - smoothstep(0.0, band * (1.6 + 2.0 * run), oo)) * (0.35 + 0.65 * run);
+    float bow = smoothstep(0.35, 0.95, u) * (1.0 - smoothstep(0.0, band * (1.4 + 3.0 * run), oo)) * (0.3 + 0.7 * run);
     // astern: the churned water of her wake, widening and fading
     float s = -a - L;
     float wake = 0.0;
