@@ -343,12 +343,15 @@ export class FogBankRenderer {
     return q._gfTop;
   }
 
-  update(time, viewportH, fogColour) {
+  /** light: the light the puffs have now (a colour, 1 a clear noon: render/view.js airLight). */
+  update(time, viewportH, fogColour, light = null) {
     if (!this.points) return;
     this.uniforms.uTime.value = time;
     this.uniforms.uScale.value = viewportH * 0.9;
     // (fog is white-grey whatever the sky: a little of the sky's light in it)
     if (fogColour) this.uniforms.uCol.value.setRGB(0.86, 0.88, 0.9).lerp(fogColour, 0.2);
+    // (lit by the light there is: by night a dim blue-grey, not noon's white)
+    if (light) this.uniforms.uCol.value.multiply(light);
   }
 }
 

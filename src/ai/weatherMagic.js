@@ -1,3 +1,5 @@
+import { sunPosition } from '../sim/sky.js';
+
 /**
  * Weather and time spells (the magician's skill tree, ai/skills.js Magic: a branch of its own
  * under Gust). Each drives the real weather (the simulation's settings, sim/weather.js: what the
@@ -24,6 +26,22 @@ export const WEATHER_RAMP = 6;
 export const LOCAL_R = 60;
 export const TIMES = { dawn: 6.5, noon: 12, dusk: 19, night: 23.5 };
 
+/**
+ * The hour of the deep of the night for the place and the date: the sun at its lowest (searched
+ * round midnight by the quarter hour). The night spell turns the clock to it: at 23:30 on a
+ * summer's day the sun is still coming down through the last twilight, and the conjured night's
+ * sky was not the one the clock's night has.
+ */
+export function deepNight(W = {}) {
+  let best = TIMES.night;
+  let low = Infinity;
+  for (let t = 21; t <= 27; t += 0.25) {
+    const el = sunPosition(W, t % 24).elevation;
+    if (el < low - 1e-9) (low = el), (best = t % 24);
+  }
+  return best;
+}
+
 /*
  * HAIL HOOK: the hail spell drives the weather's real hail (sim/weather.js `hail`, mm/h of water,
  * and `hailSize`, the stones' diameter in mm; sim/hail.js throws them): a heavy fall of grape-sized
@@ -39,7 +57,7 @@ export const WEATHER_SPELLS = {
   hailCall: { cost: 55, cooldown: 40, label: 'Call the hail', set: (W) => ({ hail: 30, hailSize: 30, rain: 25, ambient: Math.min(W.ambient ?? 15, 6), clouds: 1, cloudKind: 'storm', sunshine: 0.05, windSpeed: Math.max(W.windSpeed ?? 0, 8) }) },
   snowCall: { cost: 50, cooldown: 40, label: 'Call the snow', set: () => ({ ambient: -4, rain: 6, clouds: 1, cloudKind: 'stratus', sunshine: 0.2, humidity: 0.9 }) },
   clearSky: { cost: 40, cooldown: 30, label: 'Clear the sky', set: (W) => ({ rain: 0, fog: 0, windSpeed: Math.min(W.windSpeed ?? 0, 2), sunshine: 1, clouds: 0.1, lightning: 0, cloudKind: 'auto', hail: 0 }) },
-  timeShift: { cost: 60, cooldown: 60, label: 'Turn the day', set: (W, d, o) => ({ time: TIMES[o.to] ?? TIMES.night }) },
+  timeShift: { cost: 60, cooldown: 60, label: 'Turn the day', set: (W, d, o) => ({ time: TIMES[o.to] && o.to !== 'night' ? TIMES[o.to] : deepNight(W) }) },
 };
 // (settings that are words, not numbers: set at once when it starts)
 const WORDS = new Set(['cloudKind', 'vary']);

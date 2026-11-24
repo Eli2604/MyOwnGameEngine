@@ -33,7 +33,8 @@ import { WebRenderer } from './webs.js';
 import { ClimbRockRenderer } from './climbRock.js';
 import { LitterRenderer } from './litter.js';
 import { RainPuddleRenderer } from './rainPuddles.js';
-import { updateClouds } from './clouds.js';
+import { updateClouds, CloudRenderer, setCloudLight, setCloudFlash, CLOUD_UNIFORMS } from './clouds.js';
+import { flashEnvelope, flashLight } from './lightningFlash.js';
 import { FogBankRenderer, fogAt } from './weatherZones.js';
 import { voxelDecals } from './decals.js';
 import { LampRenderer } from './lamps.js';
@@ -185,6 +186,9 @@ export class View {
     // the sky by the time of day: the dome, the stars, the moon (render/sky.js; outdoors)
     this.skyR = new SkyRenderer(this.scene);
     for (const o of [this.skyR.dome, this.skyR.moon]) o.userData.noAO = true;
+    // the clouds as a volume, on the levels that have them (render/clouds.js; setQuality)
+    this.clouds = new CloudRenderer(this.renderer);
+    this.skyR.clouds = this.clouds;
     this.fireLight = new THREE.PointLight(0xff8a3a, 0, 0, 1.6);
     this.root.add(this.fireLight);
     // lights for wall torches and similar small flames (the nearest few get one)
@@ -381,6 +385,7 @@ export class View {
     const es = new THREE.Scene();
     this.envDome = new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), this.skyR.dome.material);
     this.envDome.frustumCulled = false;
+    this.envDome.onBeforeRender = this.skyR.cloudHook; // (the flat clouds in the map: render/sky.js)
     es.add(this.envDome);
     this.envGround = new THREE.Mesh(new THREE.CircleGeometry(80, 24), new THREE.MeshBasicMaterial({ color: 0x2c281f, fog: false }));
     this.envGround.rotation.x = -Math.PI / 2;
@@ -398,7 +403,9 @@ export class View {
     const U = this.skyR.uniforms;
     const sky = this.skyR.group.visible;
     const bg = this.scene.background?.isColor ? this.scene.background : null;
-    const key = [sky, U.uZenith.value.getHexString(), U.uHorizon.value.getHexString(), U.uSunDir.value.toArray().map((v) => v.toFixed(2)), bg?.getHexString(), this.light?.toFixed(2)].join('|');
+    // (the clouds in it: made again when the sky's cover, their kind or their light changes, not as they drift)
+    const cloud = sky ? [U.uCloudCover.value.toFixed(1), U.uCloudScale.value, U.uCloudDark.value.toFixed(1), U.uCloudLight.value.getHexString()] : '';
+    const key = [sky, U.uZenith.value.getHexString(), U.uHorizon.value.getHexString(), U.uSunDir.value.toArray().map((v) => v.toFixed(2)), bg?.getHexString(), this.light?.toFixed(2), cloud].join('|');
     if (!force && key === this.envKey) return;
     this.envKey = key;
     this.envT = now;
@@ -837,6 +844,10 @@ export class View {
       this.sun.color.copy(night ? MOON_LIGHT : sunColor(el, (this._sc ??= new THREE.Color())));
       this.sun.intensity = 2.4 * light * (1 - 0.6 * weather.fog) * sunshine * (night ? Math.max(useMoon ? moonK : 0, NIGHT_SKY_K) : sunK);
       this.placeSun(this.lightDir(weather));
+      // the clouds' light (render/clouds.js): the sun's above them (not cut by the weather, as the
+      // ground's is), by night the moon's or the night sky's own; the sky's colours on them
+      const cloudK = night ? Math.max(useMoon ? moonK : 0, NIGHT_SKY_K * 0.3) : 0.85 * sunK;
+      setCloudLight(this.lightDir(weather), (this._cl ??= new THREE.Color()).copy(this.sun.color).multiplyScalar(cloudK), U.uZenith.value, U.uHorizon.value);
       this.skyR.group.visible = !(this.spaceT > 0.02);
       // the sky's light: blue by day, a dim blue by night (more under a full moon)
       const nightHemi = 0.42 + 0.3 * S.moon.illumination * smooth(-2, 15, S.moon.elevation);
@@ -923,30 +934,85 @@ export class View {
     this.sea.position.set(0, s.level - sx * cx - sz * cz, 0);
   }
 
-  /** In a storm, now and then lightning: the sky and everything under it flash white. */
+  /**
+   * In a storm, now and then lightning somewhere in the clouds round the eye: a flicker of two
+   * strokes (its light: flashOn, for the frame's draw).
+   */
   lightning(dt) {
     if (!(this.storm > 0.35) || this.dark || this.space || !this.skyBase) {
-      if (this.bolt) this.endBolt();
+      this.bolt = null;
       return;
     }
-    if (!this.bolt && Math.random() < dt * 0.06 * this.storm) this.bolt = { t: 0, len: 0.12 + Math.random() * 0.25, hemi: this.hemi.intensity };
+    if (!this.bolt && Math.random() < dt * 0.06 * this.storm) {
+      const a = Math.random() * Math.PI * 2;
+      const r = 300 + Math.random() * 2200;
+      const c = this.camera.position;
+      this.bolt = { t: 0, len: 0.12 + Math.random() * 0.25, at: [c.x + Math.cos(a) * r, c.y + CLOUD_UNIFORMS.uCloudBase.value + 300, c.z + Math.sin(a) * r] };
+    }
     const b = this.bolt;
     if (!b) return;
     b.t += dt;
-    // a double flicker
-    const on = b.t < b.len && (b.t < b.len * 0.35 || b.t > b.len * 0.6);
-    this.hemi.intensity = b.hemi + (on ? 5 : 0);
-    this.scene.background = on ? this.skyBase.clone().lerp(new THREE.Color(0xdfe6f2), 0.7) : this.skyBase;
-    this.skyR.uniforms.uFlash.value = on ? 0.6 : 0;
-    if (b.t > b.len) this.endBolt();
+    if (b.t > b.len) this.bolt = null;
   }
 
-  endBolt() {
-    if (!this.bolt) return;
-    this.hemi.intensity = this.bolt.hemi;
-    this.scene.background = this.skyBase;
-    this.skyR.uniforms.uFlash.value = 0;
-    this.bolt = null;
+  /**
+   * The lightning's light for this frame's draw, over the light there is (render/lightningFlash.js:
+   * capped, whatever the exposure): the sun's (the moon's) directional light lent to the flash
+   * (from where it is, blue-white, its shadows with it), a little from all round, the sky a
+   * little lit, the clouds glowing from inside (render/clouds.js). Returns what flashOff puts back.
+   */
+  flashOn() {
+    let k = 0;
+    let at = null;
+    if (this.bolt) (k = flashEnvelope(this.bolt.t, this.bolt.len)), (at = this.bolt.at);
+    if (this.boltLit > k) (k = this.boltLit), (at = this.boltAt);
+    const U = this.skyR.uniforms;
+    if (!(k > 0) || this.dark || !at) {
+      setCloudFlash(null, 0);
+      U.uFlash.value = 0;
+      return null;
+    }
+    const F = flashLight(k, { exposure: this.renderer.toneMappingExposure, sun: this.sun.intensity, hemi: this.hemi.intensity });
+    const was = { sun: this.sun.intensity, col: this.sun.color.getHex(), pos: this.sun.position.clone(), bg: this.scene.background };
+    const tint = (this._flashC ??= new THREE.Color(0xcfdcff));
+    // (its share of the light now: all of it by night, little at noon)
+    const share = F.sun > 0 ? 1 - was.sun / F.sun : 0;
+    this.sun.color.lerp(tint, share);
+    this.sun.intensity = F.sun;
+    this.hemi.intensity = F.hemi;
+    // from where the flash is, never from low down (the cloud over the scene lit up)
+    const c = this.camera.position;
+    const d = (this._flashD ??= new THREE.Vector3()).set(at[0] - c.x, at[1] - c.y, at[2] - c.z).normalize();
+    d.y = Math.max(d.y, 0.5);
+    if (share > 0.5) this.placeSun([d.x, d.y, d.z]);
+    // (under the cloud that hides the sun: the flash comes from under it)
+    CLOUD_UNIFORMS.uCloudLift.value = share;
+    setCloudFlash(at, F.cloud);
+    U.uFlash.value = F.sky;
+    if (this.skyBase && this.scene.background?.isColor) this.scene.background = (this._flashBg ??= new THREE.Color()).copy(this.skyBase).lerp(tint, F.sky);
+    return was;
+  }
+
+  flashOff(was) {
+    if (!was) return;
+    this.sun.intensity = was.sun;
+    this.sun.color.setHex(was.col);
+    this.sun.position.copy(was.pos);
+    this.scene.background = was.bg;
+    CLOUD_UNIFORMS.uCloudLift.value = 0;
+  }
+
+  /**
+   * The light a puff of mist or cloud near the ground has now (a colour, 1 a clear noon): the
+   * sky's and the sun's (the moon's) together; by night a dim blue. What is drawn unlit (the fog
+   * banks' puffs, a spell's swirl of cloud) is tinted with it: they were noon-white at midnight.
+   */
+  airLight() {
+    const c = (this._airC ??= new THREE.Color());
+    const s = (this._airS ??= new THREE.Color());
+    c.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * 0.5).add(s.copy(this.sun.color).multiplyScalar(this.sun.intensity * 0.4)).multiplyScalar(1 / 1.5);
+    const m = Math.max(c.r, c.g, c.b);
+    return m > 1 ? c.multiplyScalar(1 / m) : c;
   }
 
   /** Put the fire light at the centre of the flames, brightness from the heat release. */
@@ -1129,6 +1195,8 @@ export class View {
     }
     this.sun.shadow.radius = P.softness;
     this.post?.configure({ ...P, ao: P.ao && this.aoOn });
+    // the clouds: flat or a volume, its steps, its resolution, its range (render/clouds.js; no compile)
+    this.clouds?.configure(P);
     if (this.scene.fog && this.fogRaw !== undefined) this.fogBase = this.scene.fog.density = Math.max(this.fogRaw, this.dark ? 0 : P.fog);
     const scale = P.scale;
     const r = q.base * scale;
@@ -1301,7 +1369,7 @@ export class View {
     updateClouds(sim.weather, this.world?.time ?? 0, this.skyR.sunDir);
     // weather zones: their fog banks; the fog round the eye by the zone it is in (render/weatherZones.js)
     if (this.world?.weatherZones?.length) {
-      this.fogBanks.update(this.time ?? 0, this.renderer?.domElement?.height ?? 800, this.scene.fog?.color);
+      this.fogBanks.update(this.time ?? 0, this.renderer?.domElement?.height ?? 800, this.scene.fog?.color, this.airLight());
       const eye = this.root.worldToLocal((this._eyeV ??= new THREE.Vector3()).copy(this.camera.position));
       const f = fogAt(this.world, sim.weather, [eye.x, eye.y, eye.z]);
       // (drawn as a volume, the bank closes round the eye by itself: render/weatherZones.js GroundFogPass)
@@ -1390,6 +1458,7 @@ export class View {
     this.helis.update(this.time, dt);
     this.tankFx.update(dt);
     this.impactFx.update(dt, this.light ?? 1);
+    this.spellFx.light = this.airLight(); // (the conjured cloud lit by the light there is: dim by night)
     this.spellFx.update(dt);
     this.props.update(dt);
     this.voxelDecals?.update(dt);
@@ -1445,6 +1514,13 @@ export class View {
     // sky dome it is made from is a deep navy that lights almost nothing, and with the hemisphere cut
     // too the ground under a moonless night was black (tankDuel's conjured night): kept whole then)
     if (ibl) this.hemi.intensity = hemiWas * iblHemiShare(this.dayF);
+    // lightning's light, for this draw only; the clouds marched for this camera (the levels with them as a volume)
+    const flashWas = this.flashOn();
+    if (this.skyR.group.visible && !this.skyR.uniforms.uUnder.value.w) {
+      this.camera.updateMatrixWorld();
+      const db = this.renderer.getDrawingBufferSize((this._cloudRes ??= new THREE.Vector2()));
+      this.clouds.render(this.camera, db.x, db.y);
+    } else this.clouds.ok = false;
     this.fitShadows();
     // the water's mirror drawn, the copy of the scene behind it armed (render/waterMirror.js)
     this.waterMirror.prepare(this, [this.inland.mesh, this.rainPuddles.mesh, this.puddles.mesh, this.sea, this.waterworks.group]);
@@ -1479,6 +1555,7 @@ export class View {
       m.uniforms.uRes.value.copy(res);
     }
     this.hemi.intensity = hemiWas;
+    this.flashOff(flashWas);
     if (!overlayDone) {
       r.autoClear = false;
       r.render(this.overlay, this.camera);
@@ -1580,7 +1657,8 @@ export class View {
    */
   addBolt(p) {
     const pts = [];
-    const top = [p[0] + (Math.random() - 0.5) * 60, p[1] + 180, p[2] + (Math.random() - 0.5) * 60];
+    // (from the clouds' base, as far up as it is drawn)
+    const top = [p[0] + (Math.random() - 0.5) * 60, p[1] + Math.max(180, Math.min(700, CLOUD_UNIFORMS.uCloudBase.value - p[1])), p[2] + (Math.random() - 0.5) * 60];
     const main = [];
     // a stepped leader's path: short straight runs that kink every few metres, wandering
     const n = 70;
@@ -1618,19 +1696,15 @@ export class View {
     for (const m of group.children) m.frustumCulled = false;
     group.renderOrder = 4;
     this.root.add(group);
-    (this.bolts ??= []).push({ line: group, t0: performance.now(), p });
+    // (its light: flashOn, from where its channel leaves the cloud; no point light over the strike,
+    // which blew what stood near to white)
+    (this.bolts ??= []).push({ line: group, t0: performance.now(), p, top: this.root.localToWorld(new THREE.Vector3(...top)).toArray() });
     // its light on the ground round it (a moment, bright, not a blast's fireball)
-    this.flash = { t: 0, pos: [p[0], p[1] + 25, p[2]], power: 0.35 };
   }
 
   updateBolts() {
-    if (!this.bolts?.length) {
-      if (this.skyLit) {
-        this.scene.background = this.skyBase?.clone() ?? this.scene.background;
-        this.skyLit = false;
-      }
-      return;
-    }
+    this.boltLit = 0;
+    if (!this.bolts?.length) return;
     const now = performance.now();
     let lit = 0;
     this.bolts = this.bolts.filter((b) => {
@@ -1644,13 +1718,11 @@ export class View {
       // the return strokes: on, off, on again
       const on = t < 0.08 || (t > 0.13 && t < 0.2) || (t > 0.28 && t < 0.33);
       b.line.visible = on;
-      if (on) lit = Math.max(lit, 1 - t / 0.45);
+      if (on && 1 - t / 0.45 > lit) (lit = 1 - t / 0.45), (this.boltAt = b.top);
       return true;
     });
-    if (this.skyBase && !this.dark) {
-      this.scene.background = this.skyBase.clone().lerp(new THREE.Color(0xdde6ff), lit * 0.45);
-      this.skyLit = true;
-    }
+    // (the strokes' light: flashOn)
+    this.boltLit = lit;
   }
 
   updateFlash(dt) {
