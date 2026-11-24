@@ -10,7 +10,18 @@
  * shore, the sea along its south (+z) edge, the land rising north (−z).
  *
  * Its frame: x along the shore, z from the land (−) to the sea (+), y up from its base.
+ *
+ * The shore's finer things (the shores, 2026-11-23):
+ *  - sand banks under the shallow water (bars: o.bars): a trough, then a bar along the shore some
+ *    metres out, its crest a few hand's breadths under the still sea (pale through the water, the
+ *    waves break on it), wandering, cut by a channel now and then (where the water runs back out);
+ *    a second, low one close in (a ridge and its runnel);
+ *  - dunes shaped by the wind (o.rows: models/dunes.js): rows of them across the onshore wind,
+ *    gentle to the sea, steep to the land, a blow-out and paths through them, marram in tufts
+ *    (drawn blade by blade: render/shore.js, from beachShore's list);
+ *  - the tide line: shells and wrack (seaweed) where the high water left them (beachShore).
  */
+import { duneField, marramCover } from './dunes.js';
 
 /** The bands (m inland from the waterline) and the dunes' height (m over the dry beach). */
 export const BEACH = { strand: 4, dry: 6, dunes: 7, duneHeight: 1.2, back: 1.4 };
@@ -21,6 +32,30 @@ const hash2 = (i, k, s) => {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 };
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+
+/** The sand banks: the outer bar's place (m out from the waterline), half-width, its crest's depth under the still sea; the bottom's slope and its deepest. */
+export const BAR = { at: 9, width: 2.6, depth: 0.4, slope: 0.14, floor: -3, inner: 3.2, innerHeight: 0.3 };
+
+/**
+ * The sea floor `out` metres seaward of the waterline (bars: 1 the outer bar, 2 and the inner
+ * ridge): { y (m over the still sea, negative), bar (0..1: on a bank) }.
+ */
+export function seaFloor(out, along, o = {}) {
+  const seed = o.seed ?? 1;
+  let y = Math.max(o.floor ?? BAR.floor, -0.1 - BAR.slope * out);
+  // the outer bar: wandering in and out, a channel through it every ~40 m
+  const at = (o.barAt ?? BAR.at) + 1.3 * Math.sin(along * 0.14 + seed);
+  const gap = smooth((Math.sin(along * 0.16 + seed * 1.7) + 0.9) / 0.45);
+  let bar = gap * Math.exp(-(((out - at) / BAR.width) ** 2));
+  y += (-(o.barDepth ?? BAR.depth) - y) * bar; // (built up to its crest's depth: the waves plane it off there)
+  y -= 0.35 * gap * Math.exp(-(((out - at + 3.8) / 1.5) ** 2)); // (the trough inside it, scoured by the water running along the shore)
+  if ((o.bars ?? 1) >= 2) {
+    const b2 = Math.exp(-(((out - BAR.inner - 0.5 * Math.sin(along * 0.33 + seed * 2)) / 1.1) ** 2));
+    y += BAR.innerHeight * b2;
+    bar = Math.max(bar, b2);
+  }
+  return { y: Math.min(y, -0.06), bar };
+}
 
 /**
  * The beach's ground s metres inland from the waterline, `along` metres along the shore: its
@@ -36,11 +71,20 @@ export function beachGround(s, along, o = {}) {
   const dh = o.duneHeight ?? BEACH.duneHeight;
   const back = o.back ?? BEACH.back;
   const seed = o.seed ?? 1;
-  if (s < 0) return { y: Math.max(-1.6, -0.1 + 0.2 * s), band: 'sea' };
+  if (s < 0) {
+    if (!(o.bars > 0)) return { y: Math.max(-1.6, -0.1 + 0.2 * s), band: 'sea' };
+    const f = seaFloor(-s, along, o);
+    return { y: f.y, band: f.bar > 0.45 ? 'bar' : 'sea', bar: f.bar };
+  }
   if (s < strand) return { y: -0.1 + (0.32 * s) / strand, band: 'strand' };
   const s1 = s - strand;
   if (s1 < dry) return { y: 0.22 + (0.4 * s1) / dry, band: 'dry' };
   const t = (s1 - dry) / dunes;
+  if (o.rows > 0) {
+    // shaped by the wind (models/dunes.js): rows across it, the ground under them easing up to the back
+    const d = duneField(s1 - dry, along, o);
+    return { y: 0.62 + (back - 0.62) * smooth(t) + d.y, band: t < 1 || d.y > 0.05 ? 'dune' : 'back', dune: d };
+  }
   const wave = 0.75 + 0.25 * Math.sin(along * 0.45 + seed) + 0.15 * Math.sin(along * 1.3 + seed * 2.1);
   const at = 0.45 + 0.12 * Math.sin(along * 0.21 + seed * 0.7); // (the crest nearer the sea here, further there)
   const crest = dh * wave * Math.exp(-(((t - at) / 0.22) ** 2));
@@ -49,6 +93,7 @@ export function beachGround(s, along, o = {}) {
 
 /** The colour of a band's sand (n: a little noise). */
 export function beachColor(band, n = 0) {
+  if (band === 'bar') return [0.72 + n, 0.65 + n, 0.48 + n * 0.5]; // a bank's crest: washed pale
   if (band === 'strand' || band === 'sea') return [0.6 + n, 0.53 + n, 0.38 + n * 0.5]; // wet: darker
   if (band === 'dune') return [0.85 + n, 0.78 + n, 0.6 + n * 0.5];
   return [0.82 + n, 0.74 + n, 0.54 + n * 0.5];
@@ -89,6 +134,64 @@ export function beachDressing(i, k, s, along, x, z, y, step, o = {}) {
   return out;
 }
 
+/**
+ * The shore's small things, each a list of [x, y, z, size, turn] in the model's frame (x along the
+ * shore, the waterline at z = zw, y over the base: the sea at `sea`), over |x| < L:
+ *  - marram: the tufts on the dunes (size: a tuft's height, m), by marramCover (models/dunes.js):
+ *    thick on the crests, thinner down the sides, none in the blow-out nor on the paths;
+ *  - wrack: seaweed in clumps along the tide line (the top of the wet strand, where the high
+ *    water left it), in patches along it, a little along an older, higher line;
+ *  - shells: along the tide line too, and scattered thinly down the strand.
+ * Each a hash of its cell: the same shore every time.
+ */
+export function beachShore(L, zw, sea, o = {}) {
+  const strand = o.strand ?? BEACH.strand;
+  const dry = o.dry ?? BEACH.dry;
+  const dunes = o.dunes ?? BEACH.dunes;
+  const seed = o.seed ?? 1;
+  const out = { marram: [], wrack: [], shells: [] };
+  const at = (x, s) => sea + beachGround(s, x, o).y;
+  if (o.rows > 0 && (o.marram ?? 0.45) > 0) {
+    const g = 0.42;
+    for (let i = 0, x = -L; x < L; x += g, i++)
+      for (let k = 0, s1 = 0; s1 < dunes + 2.5; s1 += g, k++) {
+        const xx = x + hash2(i, k, seed + 31) * g, ss = s1 + hash2(i, k, seed + 37) * g;
+        const d = duneField(ss, xx, o);
+        // (in clumps: thick here, thin there)
+        const clump = 0.55 + 0.45 * Math.sin(xx * 0.9 + seed) * Math.sin(ss * 1.1 + seed * 0.3);
+        if (hash2(i, k, seed + 11) >= (o.marram ?? 0.45) * 1.6 * marramCover(d) * clump) continue;
+        const s = strand + dry + ss;
+        if (s > (o.maxS ?? Infinity) - 0.3 || xx > L - 0.1) continue; // (the model's edges)
+        out.marram.push([xx, at(xx, s) - 0.04, zw - s, 0.5 + 0.45 * hash2(i, k, seed + 13) + 0.2 * d.rel, hash2(i, k, seed + 41) * 6.2832]);
+      }
+  }
+  const tide = o.tideLine ?? 1;
+  if (tide > 0) {
+    const g = 0.3;
+    for (let i = 0, x = -L; x < L; x += g, i++) {
+      const xx = x + hash2(i, 0, seed + 43) * g;
+      // the line the last high water left (wandering: the swash's lobes), and an older one above it
+      const line = strand + 0.25 + 0.35 * Math.sin(xx * 0.7 + seed) + 0.2 * Math.sin(xx * 2.3 + seed * 3);
+      const patch = smooth((Math.sin(xx * 0.37 + seed * 1.1) + Math.sin(xx * 1.13 + seed) * 0.6 + 0.5) / 0.9);
+      if (hash2(i, 1, seed + 47) < 0.5 * tide * (0.15 + 0.85 * patch)) {
+        const s = line + (hash2(i, 2, seed + 53) - 0.5) * 0.35;
+        out.wrack.push([xx, at(xx, s) + 0.005, zw - s, 0.18 + 0.2 * hash2(i, 3, seed + 59) * (0.5 + patch), hash2(i, 4, seed + 61) * 6.2832]);
+      }
+      if (hash2(i, 5, seed + 67) < 0.07 * tide) {
+        const s = line + 1.4 + hash2(i, 6, seed + 71) * 0.5;
+        out.wrack.push([xx, at(xx, s) + 0.005, zw - s, 0.14 + 0.12 * hash2(i, 7, seed + 73), hash2(i, 8, seed + 79) * 6.2832]);
+      }
+      for (let q = 0; q < 2; q++) {
+        if (hash2(i, 9 + q, seed + 83) >= (q ? 0.16 : 0.55) * tide) continue;
+        // (most along the line, a few strewn down the strand)
+        const s = q ? hash2(i, 12, seed + 89) * strand : line + (hash2(i, 13, seed + 97) - 0.5) * 0.7;
+        out.shells.push([xx + hash2(i, 14 + q, seed) * g, at(xx, s) + 0.004, zw - s, 0.035 + 0.05 * hash2(i, 16 + q, seed + 101), hash2(i, 18 + q, seed + 103) * 6.2832]);
+      }
+    }
+  }
+  return out;
+}
+
 export default {
   label: 'Beach (wet strand, dry sand, dunes with marram, driftwood; the sea along its +Z edge)',
   about: 'A stretch of sandy shore: the wind blows its dry sand (sim/sand.js), not the wet strand',
@@ -105,6 +208,11 @@ export default {
     driftwood: { value: 1, min: 0, max: 4, step: 0.5, label: 'Driftwood (how much)' },
     sea: { value: true, label: 'The sea beyond it (the world has a sea at its level)' },
     seed: { value: 3, min: 1, max: 999, step: 1, label: 'Random seed' },
+    rows: { value: 0, min: 0, max: 6, step: 1, label: 'Dunes shaped by the wind: rows of them (0: a low bank, marram as turf)' },
+    blowout: { value: true, label: 'A blow-out through the first dune (with rows)' },
+    paths: { value: 1, min: 0, max: 4, step: 1, label: 'Paths through the dunes (with rows)' },
+    bars: { value: 0, min: 0, max: 2, step: 1, label: 'Sand banks under the shallows (1: a bar offshore; 2: and a ridge close in)' },
+    tideLine: { value: 1, min: 0, max: 3, step: 0.25, label: 'Shells and wrack along the tide line (how much)' },
   },
   build(p, { h }) {
     const prims = [];
@@ -114,6 +222,13 @@ export default {
     const sea = p.seaLevel;
     const zw = D - p.offshore; // the waterline
     const o = { ...p, back: BEACH.back, yaw: 0 };
+    if (p.rows > 0) {
+      // (the blow-out left of the middle, the paths spread along the shore, clear of it)
+      o.blowout = p.blowout ? { along: -L * 0.42, width: Math.min(5, Math.max(3, L * 0.22)), row: 0 } : null;
+      o.paths = Array.from({ length: Math.round(p.paths) }, (_, k) => ({ along: L * (-0.05 + (0.9 * (k + 0.5)) / Math.max(1, Math.round(p.paths))), width: 1.4 }));
+    } else o.paths = null;
+    // (with the dunes shaped by the wind the marram is drawn tuft by tuft: beachShore, render/shore.js)
+    const od = p.rows > 0 ? { ...o, marram: 0 } : o;
     const at = (x, z) => beachGround(zw - z, x, o);
     for (let x = -L, i = 0; x < L - 1e-6; x += step, i++)
       for (let z = -D, k = 0; z < D - 1e-6; z += step, k++) {
@@ -124,8 +239,9 @@ export default {
         const bottom = Math.max(0, Math.min(y - Math.max(2.2 * h, 0.6), nb - h));
         const n = (hash2(i, k, p.seed) - 0.5) * 0.05;
         prims.push({ shape: 'box', min: [x, bottom, z], max: [x + step, y, z + step], material: 'beachSand', anchored: true, color: beachColor(g.band, n), variation: 0.05 });
-        prims.push(...beachDressing(i, k, zw - cz, cx, x, z, y, step, o));
+        prims.push(...beachDressing(i, k, zw - cz, cx, x, z, y, step, od));
       }
-    return { prims, ...(p.sea ? { sea: { level: sea, box: [0, 0, 0, 0] } } : {}) };
+    // (the banks are the sea's real floor: the shelf the sea makes up starts beyond them, render/ocean.js)
+    return { prims, shore: beachShore(L, zw, sea, { ...o, maxS: zw + D }), ...(p.sea ? { sea: { level: sea, box: [0, 0, 0, 0], ...(p.bars > 0 ? { shelfFrom: BAR.at + 5 } : {}) } } : {}) };
   },
 };

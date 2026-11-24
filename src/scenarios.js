@@ -923,6 +923,16 @@ export const SCENARIOS = {
       { type: 'motorBoat', params: { length: 6, beam: 2.1, depth: 1.0, motorPower: 30, crewMen: 1, side: 'blue', moored: false, hullColor: '#b8b2a2', stripeColor: '#7a1f1f', label: 'Motor launch', unit: 'Launch', lap: [[0, 0, 9], [34, 0, 9], [34, -5, 9], [0, -5, 9]], dayFrom: 0, dayTo: 24, patrolPause: 0, turnPause: 0 }, x: 26, z: 75, y: 9 },
     ],
   },
+  dunes: {
+    name: 'Dunes: a sandy shore in an onshore wind (sand banks, the swash, a tide line; dunes with marram, a blow-out, a path)',
+    description: 'A stretch of sandy shore late on a windy afternoon, the wind (8 m/s) blowing in off the sea. From the sea up: the swell shoals and breaks over a sand bank some metres out (pale through the water, a channel cut through it), a low ridge and its runnel close in, then the waterline, where each wave sends a sheet of water up the sand, a lacy line of foam at its edge, and it drains back; the sand it washes is dark and glossy, the sand above its reach pale and dry. Ripple marks lie on the sand under the shallows and on the wet strand, their crests along the waves. Along the tide line shells and clumps of wrack; driftwood above it. Behind the beach three rows of dunes shaped by the wind: each a long gentle slope to the sea, a crest, and a steep slip face to the land, their crests wandering along the shore; marram grass in tufts on the crests and the sides, bending in the gusts; a blow-out scoured through the first dune (bare sand, a lobe of it laid down behind) and a path winding through the ridges. The dry sand blows off the crests and drifts in their lee (Weather › Wind: over ~6 m/s it moves; a calm lays it). models/beach.js, models/dunes.js, render/shore.js, render/waterSurface.js (the swash), sim/sand.js.',
+    world: { size: [48, 10, 66], h: 0.25, ground: 'none' },
+    weather: w({ ambient: 17, humidity: 0.6, windSpeed: 8, windDir: 270, rain: 0, sunshine: 0.9, clouds: 0.25, time: 17.5, season: 'summer', day: 200 }),
+    timeScale: 1,
+    view: { camera: [9, 5.4, 53], target: [30, 3.2, 38] },
+    walkStart: { p: [24, null, 44], yaw: 0 },
+    objects: [{ type: 'beach', params: { length: 48, depth: 66, seaLevel: 3, offshore: 17, strand: 5, dry: 8, dunes: 30, duneHeight: 2.4, rows: 3, blowout: true, paths: 1, bars: 2, marram: 0.5, driftwood: 1, tideLine: 1, seed: 3 }, x: 24, z: 33 }],
+  },
   seaBattle: {
     name: 'Sea battle: a Spanish and a British frigate meet in the open sea',
     description: 'Two frigates of the 1780s, one under the Spanish flag, one under the British, cruising in the open sea on opposite courses a mile apart in a fresh breeze. Their lookouts sight each other: the crews beat to quarters, the guns cast loose and run out, and the captains take them in: closing for the weather gauge and across the bow, then broadside to broadside, the guns laid for the range and fired as they bear, reloaded by their crews. Round shot holes the hulls (the sea comes in through the holes under the waterline, the pumps against it), tears the sails and parts the lines (three strikes bring a mast down), and drives splinters among the men. The one beaten strikes her colours: the flag comes down and her guns fall silent. A small place (only the sea), so it builds in seconds. src/ship/battle.js, src/ship/shipDamage.js, src/ship/nations.js.',
