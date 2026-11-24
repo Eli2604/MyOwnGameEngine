@@ -29,11 +29,12 @@ import { poseOf, blendPose, solvePose } from './apePose.js';
  */
 export const APE_TIERS = {
   // cell: × the sculpt's grid; shells: of hair on the nearest; lod: m to the middle and the far level of detail; far: m, not drawn past it
-  ultra: { cell: 1, shells: 14, lod: [10, 30], far: 240 },
-  high: { cell: 1.2, shells: 9, lod: [8, 24], far: 200 },
-  medium: { cell: 1.5, shells: 6, lod: [6, 19], far: 160 },
-  low: { cell: 1.9, shells: 4, lod: [4.5, 15], far: 120 },
-  lowest: { cell: 2.4, shells: 2, lod: [3.5, 11], far: 90 },
+  // near: how many apes at once get the finest level (the nearest ones; the rest of a troop close by the middle one)
+  ultra: { cell: 1, shells: 14, lod: [10, 30], far: 240, near: 5 },
+  high: { cell: 1.2, shells: 9, lod: [8, 24], far: 200, near: 3 },
+  medium: { cell: 1.5, shells: 6, lod: [6, 19], far: 160, near: 2 },
+  low: { cell: 1.9, shells: 4, lod: [4.5, 15], far: 120, near: 1 },
+  lowest: { cell: 2.4, shells: 2, lod: [3.5, 11], far: 90, near: 1 },
 };
 /** The parts' grid at the finest (m), and each level of detail's coarsening. */
 const CELL = { body: 0.014, head: 0.007, hand: 0.0055, foot: 0.007 };
@@ -162,15 +163,15 @@ vec3 apeBump(vec3 sp, vec3 sn, vec2 dH, float fd) {
   // the hair in tufts: as fine as strands close to, and from further off each a lock of them (twice as
   // broad at each step, never finer than a pixel or two: the coat stays shaggy at its edge at any distance)
   float px = length(fwidth(vFP));
-  float sc = exp2(max(0.0, ceil(log2(max(px * uDensity * 1.7, 1e-4)))));
+  float sc = exp2(max(0.0, ceil(log2(max(px * uDensity * 0.75, 1e-4)))));
   vec3 cp = vFP * (uDensity / sc);
   vec3 q = floor(cp);
   if (vShell > 0.001) {
     if (bareK > 0.5 || vHair.x < 0.002) discard;
     float len = 0.35 + 0.65 * apeH(q);
-    vec3 f = fract(cp) - 0.5;
-    // (each a cone: thinner to its tip; the shorter ones end below the outer shells)
-    if (len < vShell || dot(f, f) > 0.3 * (1.0 - 0.75 * vShell / len)) discard;
+    // (each a thin cone, anywhere in its cell: thinner to its tip; the shorter ones end below the outer shells; the dark skin shows between them)
+    vec3 f = fract(cp) - 0.5 - (vec3(apeH(q + 1.3), apeH(q + 5.1), apeH(q + 8.7)) - 0.5) * 0.45;
+    if (len < vShell || dot(f, f) > 0.16 * (1.0 - 0.8 * vShell / len)) discard;
     // each its own shade, lighter to its tip (a black coat shows by its sheen)
     diffuseColor.rgb *= (0.7 + 0.6 * apeH(q + 3.7)) * (0.55 + 1.5 * vShell);
   } else if (vHair.y < 1.5) {
@@ -185,8 +186,8 @@ vec3 apeBump(vec3 sp, vec3 sn, vec2 dH, float fd) {
 if (vShell < 0.001 && vHair.y > 0.3 && vHair.y < 1.5) {
   // bare skin: leathery, creased (finer than a pixel: left smooth)
   float fpx = length(fwidth(vFP));
-  float h = 0.0016 * apeN(vFP * 95.0) * (1.0 - smoothstep(0.2, 0.6, fpx * 95.0)) + 0.0011 * abs(apeN(vFP * vec3(260.0, 520.0, 260.0)) - 0.5) * (1.0 - smoothstep(0.2, 0.6, fpx * 400.0));
-  normal = apeBump(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * 55.0 * clamp(vHair.y, 0.0, 1.0), faceDirection);
+  float h = 0.0005 * apeN(vFP * 140.0) * (1.0 - smoothstep(0.2, 0.6, fpx * 140.0)) + 0.0006 * abs(apeN(vFP * vec3(330.0, 660.0, 330.0)) - 0.5) * (1.0 - smoothstep(0.2, 0.6, fpx * 500.0));
+  normal = apeBump(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * 14.0 * clamp(vHair.y, 0.0, 1.0), faceDirection);
 }`,
       )
       .replace(
@@ -196,7 +197,7 @@ if (vShell < 0.001 && vHair.y > 0.3 && vHair.y < 1.5) {
 roughnessFactor = vHair.y > 1.5 ? 0.07 : mix(0.7 - 0.3 * vShell, 0.4, clamp(vHair.y, 0.0, 1.0));`,
       );
   };
-  m.customProgramCacheKey = () => 'ape-coat-v2';
+  m.customProgramCacheKey = () => 'ape-coat-v3';
   m.userData.U = U;
   return (COAT = m);
 }
@@ -326,8 +327,18 @@ export class ApeRenderer {
         this.figs.delete(m);
       }
     const k = Math.min(1, Math.max(0, dt || 0.016) * 9);
+    // (the finest level for the nearest few only: a troop all round the camera stays within the tier's means)
+    const dist = (m) => (eye ? Math.hypot(eye.x - m.p[0], eye.y - m.p[1], eye.z - m.p[2]) : 0);
+    let nearCut = Infinity;
+    if (list.length > tier.near) {
+      const ds = (this._ds ??= []);
+      ds.length = 0;
+      for (const m of list) ds.push(dist(m));
+      ds.sort((a, b) => a - b);
+      nearCut = ds[tier.near - 1];
+    }
     for (const m of list) {
-      const d = eye ? Math.hypot(eye.x - m.p[0], eye.y - m.p[1], eye.z - m.p[2]) : 0;
+      const d = dist(m);
       let F = this.figs.get(m);
       if (m.hidden || d > tier.far) {
         if (F) F.root.visible = false;
@@ -341,7 +352,7 @@ export class ApeRenderer {
       F.root.visible = true;
       // its level of detail by the distance (bigger: from further); a finer sculpt made one a frame at most
       const sz = (m.size ?? 1) * (SPECIES_SIZE[m.species] ?? 1);
-      const want = d < tier.lod[0] * sz ? 0 : d < tier.lod[1] * sz ? 1 : 2;
+      const want = d < tier.lod[0] * sz && d <= nearCut ? 0 : d < tier.lod[1] * sz ? 1 : 2;
       if (want !== F.lod) {
         let l = want;
         if (!F.T.lods[l] && sculpted) l = F.lod;
