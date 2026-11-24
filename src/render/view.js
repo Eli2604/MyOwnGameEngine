@@ -1658,7 +1658,7 @@ export class View {
   addBolt(p) {
     const pts = [];
     // (from the clouds' base, as far up as it is drawn)
-    const top = [p[0] + (Math.random() - 0.5) * 60, p[1] + Math.max(180, Math.min(700, CLOUD_UNIFORMS.uCloudBase.value - p[1])), p[2] + (Math.random() - 0.5) * 60];
+    const top = [p[0] + (Math.random() - 0.5) * 60, p[1] + Math.max(180, Math.min(300, CLOUD_UNIFORMS.uCloudBase.value - p[1])), p[2] + (Math.random() - 0.5) * 60];
     const main = [];
     // a stepped leader's path: short straight runs that kink every few metres, wandering
     const n = 70;
