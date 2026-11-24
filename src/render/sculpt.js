@@ -35,8 +35,13 @@ const norm = (a) => {
 /** Made ready: each prim its box (grown by its blend), an ellipsoid its axes. */
 function prepare(prims) {
   return prims.map((p, id) => {
-    const q = { ...p, id, k: p.k ?? 0.02 };
-    if (q.type === 'cap') {
+    // (every prim the same fields in the same order: the loops over them stay fast)
+    const q = {
+      cap: p.type === 'cap', id, k: p.k ?? 0.02, carve: !!p.carve, a: p.a ?? null, b: p.b ?? null, ra: p.ra ?? 0, rb: p.rb ?? p.ra ?? 0, e: null, e2: 1,
+      c: p.c ?? null, r: p.r ?? null, ax: p.ax ?? null, ax2: p.ax2 ?? null, X: null, Y: null, Z: null, rmin: 0, lo: null, hi: null,
+      bone: p.bone ?? 0, boneB: p.boneB ?? null, joint: p.joint ?? null, col: p.col ?? null, fur: p.fur ?? 0, bare: p.bare ?? 0, w: p.w ?? null, dark: p.dark ?? 0.6,
+    };
+    if (q.cap) {
       const r = Math.max(q.ra, q.rb ?? q.ra);
       q.rb ??= q.ra;
       q.lo = [Math.min(q.a[0], q.b[0]) - r, Math.min(q.a[1], q.b[1]) - r, Math.min(q.a[2], q.b[2]) - r];
@@ -53,9 +58,10 @@ function prepare(prims) {
       q.X = x;
       q.Y = y;
       q.Z = z;
-      const R = Math.max(q.r[0], q.r[1], q.r[2]);
-      q.lo = [q.c[0] - R, q.c[1] - R, q.c[2] - R];
-      q.hi = [q.c[0] + R, q.c[1] + R, q.c[2] + R];
+      // (its box: how far it reaches along each of the world's axes, turned as it is)
+      const ext = [0, 1, 2].map((a) => Math.hypot(q.r[0] * x[a], q.r[1] * y[a], q.r[2] * z[a]));
+      q.lo = [q.c[0] - ext[0], q.c[1] - ext[1], q.c[2] - ext[2]];
+      q.hi = [q.c[0] + ext[0], q.c[1] + ext[1], q.c[2] + ext[2]];
       q.rmin = Math.min(q.r[0], q.r[1], q.r[2]);
     }
     return q;
@@ -65,7 +71,7 @@ function prepare(prims) {
 /** A prim's distance at a point (under 0 inside); T[0]: how far along a cap (0 at a .. 1 at b). */
 const T = [0];
 function dist(q, x, y, z) {
-  if (q.type === 'cap') {
+  if (q.cap) {
     const px = x - q.a[0], py = y - q.a[1], pz = z - q.a[2];
     let t = (px * q.e[0] + py * q.e[1] + pz * q.e[2]) / q.e2;
     t = t < 0 ? 0 : t > 1 ? 1 : t;
@@ -91,7 +97,7 @@ function smin(a, b, k) {
 
 /** The melted field at a point (slow: every prim; the tests and the odd look-up). */
 export function fieldAt(prims, x, y, z) {
-  const P = prims[0]?.lo ? prims : prepare(prims);
+  const P = prims[0]?.lo && prims[0].cap !== undefined ? prims : prepare(prims);
   let f = 1e3;
   for (const q of P) {
     const d = dist(q, x, y, z);
@@ -148,10 +154,14 @@ export function sculpt(prims, { cell = 0.01, pad = 0.03 } = {}) {
   const CO = [0, 1, sx, sx + 1, sxy, sxy + 1, sxy + sx, sxy + sx + 1];
   const EDGES = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
   const cv = new Float32Array(8);
+  const far = cell * 6;
   for (let k = 0; k < nz; k++)
     for (let j = 0; j < ny; j++)
       for (let i = 0; i < nx; i++) {
         const n = i + sx * j + sxy * k;
+        // (well off the surface: no crossing in this cell)
+        const f0 = F[n];
+        if (f0 > far || f0 < -far) continue;
         let mask = 0;
         for (let c = 0; c < 8; c++) {
           const v = (cv[c] = F[n + CO[c]]);
@@ -217,8 +227,10 @@ export function sculpt(prims, { cell = 0.01, pad = 0.03 } = {}) {
   const color = new Float32Array(nv * 3), fur = new Float32Array(nv), bare = new Float32Array(nv);
   const solid = P.filter((q) => !q.carve);
   const cut = P.filter((q) => q.carve);
-  const bw = new Map();
+  const NB = 64;
+  const bw = new Float32Array(NB);
   const near = [];
+  const top = [0, 0, 0, 0], topW = [0, 0, 0, 0];
   for (let v = 0; v < nv; v++) {
     const x = position[v * 3], y = position[v * 3 + 1], z = position[v * 3 + 2];
     near.length = 0;
@@ -230,7 +242,7 @@ export function sculpt(prims, { cell = 0.01, pad = 0.03 } = {}) {
       near.push(q, d, T[0]);
       if (d < dmin) dmin = d;
     }
-    bw.clear();
+    bw.fill(0);
     let ws = 0, cr = 0, cg = 0, cb = 0, fl = 0, br = 0, eye = 0;
     for (let n = 0; n < near.length; n += 3) {
       const q = near[n], d = near[n + 1], t = near[n + 2];
@@ -245,10 +257,10 @@ export function sculpt(prims, { cell = 0.01, pad = 0.03 } = {}) {
         let s = (t - J[0]) / (J[1] - J[0]);
         s = s < 0 ? 0 : s > 1 ? 1 : s;
         s = s * s * (3 - 2 * s);
-        bw.set(q.bone, (bw.get(q.bone) ?? 0) + wt * (1 - s));
-        bw.set(q.boneB, (bw.get(q.boneB) ?? 0) + wt * s);
-      } else if (Array.isArray(q.bone)) for (const [b, k] of q.bone) bw.set(b, (bw.get(b) ?? 0) + wt * k);
-      else bw.set(q.bone ?? 0, (bw.get(q.bone ?? 0) ?? 0) + wt);
+        bw[q.bone] += wt * (1 - s);
+        bw[q.boneB] += wt * s;
+      } else if (typeof q.bone === 'number') bw[q.bone] += wt;
+      else for (const [b, k] of q.bone) bw[b] += wt * k;
       const c = q.col ?? [0.5, 0.5, 0.5];
       cr += c[0] * wt;
       cg += c[1] * wt;
@@ -259,14 +271,20 @@ export function sculpt(prims, { cell = 0.01, pad = 0.03 } = {}) {
     }
     if (ws <= 0) ws = 1;
     // the four bones that hold it most
-    const top = [...bw].sort((a, b) => b[1] - a[1]).slice(0, 4);
     let tw = 0;
-    for (const [, k] of top) tw += k;
     for (let n = 0; n < 4; n++) {
-      skinIndex[v * 4 + n] = top[n]?.[0] ?? 0;
-      skinWeight[v * 4 + n] = top[n] ? top[n][1] / (tw || 1) : 0;
+      let bi = -1, bv = 0;
+      for (let b = 0; b < NB; b++) if (bw[b] > bv) (bv = bw[b]), (bi = b);
+      top[n] = bi;
+      topW[n] = bv;
+      tw += bv;
+      if (bi >= 0) bw[bi] = 0;
     }
-    if (!top.length) skinWeight[v * 4] = 1;
+    for (let n = 0; n < 4; n++) {
+      skinIndex[v * 4 + n] = top[n] < 0 ? 0 : top[n];
+      skinWeight[v * 4 + n] = top[n] < 0 ? 0 : topW[n] / (tw || 1);
+    }
+    if (top[0] < 0) skinWeight[v * 4] = 1;
     // (in a hollow cut out of it: darker, bare)
     let hollow = 0;
     for (const q of cut) {
