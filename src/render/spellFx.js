@@ -149,9 +149,9 @@ export class SpellFx {
         S.g.visible = true;
         S.g.position.set(f.p[0], f.p[1] + 3 + 7 * u, f.p[2]);
         S.inner.color.setHex(f.kind === 'time' ? COLOR.time : COLOR.weather);
-        // (the puffs of cloud lit by the light there is (this.light: render/view.js airLight), their
+        // (the puffs of cloud lit by the light there is (this.air: render/view.js airLight), their
         // glow fainter in the dark: by night they were bright white and violet balls)
-        const L = this.light;
+        const L = this.air;
         S.mat.color.setHex(0xdedcf0);
         if (L) S.mat.color.multiply(L);
         S.mat.opacity = 0.55 * Math.sin(Math.PI * u);

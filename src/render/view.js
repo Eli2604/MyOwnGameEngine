@@ -1458,7 +1458,7 @@ export class View {
     this.helis.update(this.time, dt);
     this.tankFx.update(dt);
     this.impactFx.update(dt, this.light ?? 1);
-    this.spellFx.light = this.airLight(); // (the conjured cloud lit by the light there is: dim by night)
+    this.spellFx.air = this.airLight(); // (the conjured cloud lit by the light there is: dim by night)
     this.spellFx.update(dt);
     this.props.update(dt);
     this.voxelDecals?.update(dt);
