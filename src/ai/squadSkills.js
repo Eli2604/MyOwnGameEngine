@@ -31,6 +31,7 @@ export const SQUAD_TREE = {
       breach: { label: 'Room breach (stack, flash-bang, in)', tier: 2 },
       tripwire: { label: 'A wire on the door behind them', tier: 3, requires: ['retreat'] },
       ropeDown: { label: 'Team rope-down', tier: 3 },
+      windowEntry: { label: 'Window entry off the roof (down the wall, the glass broken, in and clear)', tier: 4, requires: ['ropeDown', 'breach'] },
       counterAmbush: { label: 'Counter-ambush (caught in a kill zone: assault through it)', tier: 4, requires: ['suppressFlank'] },
     },
   },

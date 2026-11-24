@@ -54,7 +54,7 @@ import { allows as handlingAllows } from '../ai/weapons.js';
 import { MELEE, REACT } from '../ai/melee.js';
 import { PEEK_CLIPS, PEEK_LABELS } from '../ai/peek.js';
 import { TORCH_T } from '../ai/flashlight.js';
-import { FAST, ZIP, RAPPEL_QUICK, ROPE_T } from '../ai/rope.js';
+import { FAST, ZIP, RAPPEL_QUICK, ROPE_T, WINDOW } from '../ai/rope.js';
 import { RT_T } from '../ai/retreat.js';
 import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
 import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
@@ -2897,6 +2897,33 @@ const CLIPS = {
   rappel: [1.8, (t, u) => rappelPose(pose0(), u)],
   // the team's assault rappel (ai/rope.js RAPPEL_QUICK): the same bound, quicker
   rappelQuick: [RAPPEL_QUICK.bound, (t, u) => rappelPose(pose0(), u)],
+  // in through a window off the rope (ai/rope.js WINDOW; ai/windowEntry.js): hanging braced beside
+  // the pane, looking along the wall; a glass breaker set on it (the brake hand locked off, the
+  // other reaching to the glass); the swing: knees in, a hard push off, legs out straight ahead
+  // as he comes back in, feet first
+  rappelHold: [2.6, (t, u) => {
+    const p = rappelPose(pose0(), 0);
+    p.head = [0.25, 0.45 * sin(TAU * u), 0];
+    return p;
+  }],
+  placeBreaker: [WINDOW.place, (t) => {
+    const p = rappelPose(pose0(), 0), r = env(t, 0.15, 0.55, 1.1, WINDOW.place - 0.05);
+    p.spine = [0.1 + 0.25 * r, -0.2 * r, 0]; p.head = [0.1, -0.25 * r, 0];
+    p.lTW = [0.05 + 0.1 * r, 1.42 - 0.2 * r, 0.05 + 0.45 * r];
+    return p;
+  }],
+  windowSwing: [WINDOW.swing, (t, u) => {
+    const p = rappelPose(pose0(), 0), tuck = env(u, 0, 0.08, 0.3, 0.5), kick = env(u, 0.45, 0.6, 0.9, 1.01);
+    for (const s of ['R', 'L']) {
+      p['thigh' + s][0] = -0.6 - 0.6 * tuck - 0.85 * kick;
+      p['shin' + s][0] = 0.2 + 1.1 * tuck - 0.1 * kick;
+      p['foot' + s][0] = -0.35 * (tuck + kick);
+    }
+    p.hips = [-0.6 - 0.3 * kick, 0, 0];
+    p.spine = [0.1 + 0.25 * kick, 0, 0]; p.head = [0.35 + 0.2 * kick, 0, 0];
+    p.rTW = [-0.12, 1.3, -0.18 - 0.2 * kick]; p.lTW = [0.05, 1.45, -0.05 - 0.2 * kick];
+    return p;
+  }],
   // the rope drill (ai/ropeTeam.js): a rope tied off and thrown down; on one knee, weapon up, scanning his sector
   anchorRope: [ROPE_T.anchor, (t) => anchorPose(t)],
   throwRope: [ROPE_T.throw, (t) => throwRopePose(t)],
@@ -2931,6 +2958,7 @@ const CLIPS = {
 CLIPS._rest = [1, () => freeHands(stance(pose0()), [0.23, 0.93, 0.03], [-0.23, 0.93, 0.03], [1, -0.3, -0.6], [-1, -0.3, -0.6])];
 
 export const ONCE = { deployDrone: 1, drawSecondary: 1, radio: 1, hit: 1, die: 1, reload: 1, jump: 1, signalMove: 1, signalHalt: 1, signalDown: 1, throwGrenade: 1, pickup: 1,
+  placeBreaker: 1, windowSwing: 1,
   holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, stab: 1, swordCut: 1, swordThrust: 1, throwFlash: 1, rappelStart: 1, rappelEnd: 1, anchorRope: 1, throwRope: 1, ...PARKOUR, ...ROLL, ...MELEE_ONCE, dropWeapon: 1, pickupOne: 1, dropPack: 1, packOn: 1, placeCharge: 1, detonate: 1, spearThrust: 1, bowDraw: 1, ...PEEK, ...TORCH_CLIPS };
 /** Ground speed each moving clip is made for (m/s). */
 export const MOVING = { walk: 1.35, run: 3.4, aimWalk: 1.0, crawl: 0.35, swim: 0.6, stairsUp: 0.9, stairsDown: 1.0, slide: 2.6 };
@@ -2938,7 +2966,7 @@ export const AIMING = { aim: 1, shoot: 1, crouchAim: 1, crouchShoot: 1, kneelAim
 export const LABELS = { idle: 'Idle', walk: 'Walk', run: 'Run', stairsUp: 'Stairs up', stairsDown: 'Stairs down', slide: 'Slide (hill)', crouch: 'Crouch', aim: 'Aim', shoot: 'Shoot', crouchAim: 'Crouch aim', crouchShoot: 'Crouch fire', aimWalk: 'Aim-walk',
   reload: 'Reload', throwGrenade: 'Grenade', jump: 'Jump', crawl: 'Crawl', proneAim: 'Prone aim', proneShoot: 'Prone fire', drawSecondary: 'Draw 2nd', flame: 'Flame gun', deployDrone: 'Drone', droneControl: 'Drone ctrl', droneScout: 'Drone scout', deskSit: 'Desk', swim: 'Swim', signalMove: 'Sig: move', signalHalt: 'Sig: halt', signalDown: 'Sig: down', radio: 'Radio', hit: 'Hit', die: 'Die',
   holsterRifle: 'Sling rifle', drawRifle: 'Draw rifle', holsterSecondary: 'Sling 2nd', drawKnife: 'Draw knife', sheathKnife: 'Sheathe knife', knifeReady: 'Knife ready', stab: 'Stab', swordGuard: 'Sword: on guard', swordCut: 'Sword: cut', swordThrust: 'Sword: thrust',
-  throwFlash: 'Flash-bang', rappelStart: 'Rappel: over', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
+  throwFlash: 'Flash-bang', rappelStart: 'Rappel: over', rappelHold: 'Rappel: hanging at a window', placeBreaker: 'A glass breaker set on the pane', windowSwing: 'In through the window, feet first', rappel: 'Rappel', rappelEnd: 'Rappel: off', fastRope: 'Fast rope', rappelQuick: 'Rappel (assault, quick)', anchorRope: 'Anchor a rope (kneel, tie off)', throwRope: 'Throw a rope down', kneelAim: 'Kneel aim (one knee)', kneelShoot: 'Kneel fire', zipline: 'Zipline', zipHand: 'Cable: hand over hand', ropeFall: 'Fall off the rope', peekOver: 'Peek over', peekOverAim: 'Peek-over aim',
   vaultSpeed: 'Vault (speed)', vaultSide: 'Vault (side)', vaultStep: 'Vault (step-over)', climbJump: 'Climb up (jump)', mantle: 'Mantle', dropDown: 'Drop down', dropRoll: 'Drop down (roll)', slideCover: 'Slide into cover', ...ROLL_LABELS,
   woundedDown: 'Wounded down', dragCasualty: 'Drag casualty (rescuer + casualty)', dragged: 'Dragged (casualty)', firstAid: 'First aid', coverFire: 'Cover fire', ...MELEE_LABELS, ...GEAR_LABELS, ...PEEK_TORCH_LABELS };
 export { PARKOUR, ROLL };
@@ -2951,7 +2979,7 @@ Object.assign(LABELS, RETREAT_LABELS);
 const UNARMED_AS = { shoot: 'aim', crouchShoot: 'crouchAim', kneelShoot: 'kneelAim', proneShoot: 'proneAim', reload: 'idle', flame: 'aim' };
 /** Clips that do not care whether he has a rifle (they say where the weapons are themselves). */
 const NO_UNARMED = { ...MELEE_CLIP, dropWeapon: 1, pickupOne: 1, dropPack: 1, woundedDown: 1, dragged: 1, dragCasualty: 1, firstAid: 1, drawSecondary: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, pickup: 1, swim: 1,
-  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
+  holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1 };
 Object.assign(NO_UNARMED, RETREAT, ROPE_DRILL, { _rest: 1 });
 /** With the knife out (or empty-handed, the rifle on his back): what each clip becomes. */
 const KNIFE_AS = { aim: 'knifeReady', shoot: 'knifeReady', crouchAim: 'crouch', crouchShoot: 'crouch', kneelAim: 'crouch', kneelShoot: 'crouch', aimWalk: 'walk', proneShoot: 'proneAim', reload: 'knifeReady', flame: 'knifeReady' };
@@ -3154,7 +3182,7 @@ function pistolReload(t) {
 }
 const RELOAD_AS = { shotgun: [SHOTGUN_RELOAD, shotgunReload], pistol: [PISTOL_RELOAD, pistolReload] };
 /** Clips a weapon's style leaves alone (they place the weapons themselves, or hold none). */
-const NO_STYLE = { ...CASUALTY, ...MELEE_CLIP, pickupOne: 1, dropPack: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, swim: 1, pickup: 1, drawSecondary: 1, holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1, die: 1 };
+const NO_STYLE = { ...CASUALTY, ...MELEE_CLIP, pickupOne: 1, dropPack: 1, deployDrone: 1, droneControl: 1, droneScout: 1, deskSit: 1, swim: 1, pickup: 1, drawSecondary: 1, holsterRifle: 1, drawRifle: 1, holsterSecondary: 1, drawKnife: 1, sheathKnife: 1, knifeReady: 1, stab: 1, swordGuard: 1, swordCut: 1, swordThrust: 1, rappel: 1, rappelHold: 1, placeBreaker: 1, windowSwing: 1, rappelStart: 1, rappelEnd: 1, fastRope: 1, zipline: 1, zipHand: 1, ropeFall: 1, die: 1 };
 Object.assign(NO_STYLE, RETREAT, ROPE_DRILL);
 /**
  * The pistol as a sidearm (a holster on the right thigh, ai/loadout.js sidearm 'pistol'): drawn
@@ -5658,7 +5686,7 @@ export class OperatorFigure {
     // the rifle's sling goes with the rifle (not with the carbine on the weapon bone)
     if (this.loadout !== 'torch' && this.loadout !== 'unarmed') this.sling.visible = this.parts.rifle.parent === this.bones.weapon && PRIMARY_MESH[this.primaryKind] !== 'own';
     const fast = this.shown === 'fastRope';
-    const roped = fast || this.shown === 'rappel' || this.shown === 'rappelStart' || (this.shown === 'rappelEnd' && a && a.time < 1.0);
+    const roped = fast || this.shown === 'rappel' || this.shown === 'rappelQuick' || this.shown === 'rappelHold' || this.shown === 'placeBreaker' || (this.shown === 'windowSwing' && a && a.time < WINDOW.swing * 0.8) || this.shown === 'rappelStart' || (this.shown === 'rappelEnd' && a && a.time < 1.0);
     this.rope.visible = !!roped;
     if (roped) this.updateRope(fast);
     // a pose laid over the clip (setIKPose): the torso leant, the hands and feet put on their points
