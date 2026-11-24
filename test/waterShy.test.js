@@ -40,6 +40,21 @@ function run(sim, secs, each) {
 }
 const depth = (sim, p) => depthAt(sim, p[0], p[2], p[1]).depth;
 
+// (first: alone in its process this is what it costs; after the other tests' worlds the same steps time several times slower)
+test('the cost: a flock at the bank a step, bounded', () => {
+  const sim = meadow([{ type: 'animal', params: { species: 'sheep', count: 12, range: 14, seed: 3 }, x: 23, z: 20, y: 'auto' }]);
+  const w = sim.world;
+  run(sim, 2);
+  emitSound(w, { pos: [8, 2, 20], loudness_dB: 150, kind: 'gunshot' });
+  const N = 300;
+  const t0 = performance.now();
+  run(sim, N * DT, (t) => {
+    if (Math.round(t / DT) % 30 === 0) emitSound(w, { pos: [8, 2, 20], loudness_dB: 150, kind: 'gunshot' });
+  });
+  const ms = (performance.now() - t0) / N;
+  assert.ok(ms < 1.5, `${ms.toFixed(3)} ms a step for 12 sheep fleeing along a river`);
+});
+
 test('the river is there: dry banks, water deeper than a paddle between them', () => {
   const sim = meadow();
   assert.equal(depth(sim, [10, 1, 20]), 0);
@@ -144,18 +159,4 @@ test('monkeys: no way on the ground over the river, no foot in the water; the tr
     }
   }
   assert.ok(wettest <= shy + 0.03, `no monkey on the ground in the water (${wettest.toFixed(2)} m)`);
-});
-
-test('the cost: a flock at the bank a step, bounded', () => {
-  const sim = meadow([{ type: 'animal', params: { species: 'sheep', count: 12, range: 14, seed: 3 }, x: 23, z: 20, y: 'auto' }]);
-  const w = sim.world;
-  run(sim, 2);
-  emitSound(w, { pos: [8, 2, 20], loudness_dB: 150, kind: 'gunshot' });
-  const N = 300;
-  const t0 = performance.now();
-  run(sim, N * DT, (t) => {
-    if (Math.round(t / DT) % 30 === 0) emitSound(w, { pos: [8, 2, 20], loudness_dB: 150, kind: 'gunshot' });
-  });
-  const ms = (performance.now() - t0) / N;
-  assert.ok(ms < 1.5, `${ms.toFixed(3)} ms a step for 12 sheep fleeing along a river`);
 });
