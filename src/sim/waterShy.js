@@ -92,7 +92,7 @@ export function bankSteer(sim, a, dir, max = PADDLE, look = 1.5) {
  * looking over the water, and calls (its caller's own patience then drops the goal). a.bank:
  * { at (when it came to the edge), until (it hesitates till then), wet, called }.
  */
-export function shyStep(sim, a, goal, S, fleeing) {
+export function shyStep(sim, a, goal, S, fleeing, speed = 1, dt = 0.05) {
   const w = sim.world;
   const now = w.time ?? 0;
   const max = S.waterShy * (a.size ?? 1);
@@ -102,9 +102,10 @@ export function shyStep(sim, a, goal, S, fleeing) {
   const dir = [dx / L, dz / L];
   const B = (a.bank ??= { at: -1e9, until: -1e9, lookT: -1e9, wet: false, dir: null });
   // (the bank felt for a few times a second, not every step)
-  if (now - B.lookT >= 0.15 || now < B.lookT || !B.dir || B.dir[0] * dir[0] + B.dir[1] * dir[1] < 0.3 && !B.wet) {
+  // (in a hurry: every step, and further ahead: it must not run on into it between two looks)
+  if (now - B.lookT >= (speed > 2 ? 0 : 0.15) || now < B.lookT || !B.dir || (B.dir[0] * dir[0] + B.dir[1] * dir[1] < 0.3 && !B.wet)) {
     B.lookT = now;
-    const look = Math.max(0.8, Math.min(2.5, (a.speed ?? 1) * 0.35 + S.shoulder));
+    const look = Math.max(0.8, Math.min(4, speed * 0.4 + S.shoulder, L + 0.3));
     const st = bankSteer(sim, a, dir, max, look);
     if (st.wet && !B.wet && now - B.at > 4) {
       // come to the edge: it checks, and calls (shorter in a fright)
@@ -119,12 +120,25 @@ export function shyStep(sim, a, goal, S, fleeing) {
     B.dir = st.dir;
     B.want = dir;
   }
-  if (!B.wet) return goal;
+  if (!B.wet) {
+    // (the way looks dry, the next step is not: a pool right at its feet)
+    if (depthAt(sim, a.p[0] + dir[0] * Math.min(L, Math.max(0.3, speed * dt)), a.p[2] + dir[1] * Math.min(L, Math.max(0.3, speed * dt)), a.p[1]).depth <= max) return goal;
+    B.wet = true;
+    B.want = dir;
+    B.stuck = true;
+    B.lookT = -1e9;
+  }
   // (at the edge: facing the water)
   if (now < B.until || B.stuck || !fleeing) {
     a.yaw = Math.atan2(B.want[0], B.want[1]);
     a.speed = 0;
     a.atBank = now;
+    return null;
+  }
+  // (and never a step into it)
+  const st = Math.max(0.3, speed * dt);
+  if (depthAt(sim, a.p[0] + B.dir[0] * st, a.p[2] + B.dir[1] * st, a.p[1]).depth > max) {
+    a.speed = 0;
     return null;
   }
   return [a.p[0] + B.dir[0] * 3, goal[1], a.p[2] + B.dir[1] * 3];

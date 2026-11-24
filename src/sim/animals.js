@@ -899,7 +899,7 @@ function biteStep(sim, a, S, m, dir, dt) {
 function move(sim, a, goal, speed, dt, S) {
   if (S.waterShy != null) {
     // afraid of water (sim/waterShy.js): along the bank in a fright, stopped at the edge on a stroll
-    goal = shyStep(sim, a, goal, S, !!(a.fear || a.fleeing || a.hunts));
+    goal = shyStep(sim, a, goal, S, !!(a.fear || a.fleeing || a.hunts), speed, dt);
     if (!goal) return;
   }
   const dx = goal[0] - a.p[0], dz = goal[2] - a.p[2];
