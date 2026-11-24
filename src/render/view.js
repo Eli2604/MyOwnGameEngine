@@ -81,6 +81,7 @@ import { PatchRenderer } from './patches.js';
 import { SnowRenderer } from './snow.js';
 import { GroundMarksRenderer } from './groundMarks.js';
 import { SandRenderer } from './sand.js';
+import { ShoreRenderer } from './shore.js';
 import { WaveSprayRenderer } from './waveSpray.js';
 import { seaWind } from '../sim/waveSpray.js';
 import { BreathRenderer } from './breath.js';
@@ -535,6 +536,12 @@ export class View {
     this.catapultR.setWorld(world);
     this.flowersR.setWorld(world);
     (this.coverR ??= new GroundCoverRenderer(this.root, this.trees.windU)).setWorld(world);
+    // a shore's marram tufts, wrack and shells (render/shore.js; models/beach.js beachShore)
+    if (world?.shore || this.shoreR) {
+      this.shoreR ??= new ShoreRenderer(this.root, this.trees.windU);
+      this.shoreR.setDetail(this.preset?.shore ?? 1);
+      this.shoreR.setWorld(world);
+    }
     this.shards.setWorld(world);
     this.vision.setWorld(world);
     this.doors.setWorld(world);
@@ -1112,6 +1119,7 @@ export class View {
     this.preset = P;
     // the grass's fine blades (render/grassFur.js): thinner a level down, none at the lowest two
     this.trees?.setGrassDetail?.((this.grassUser ?? 1) * P.grass);
+    this.shoreR?.setDetail(P.shore ?? 1); // (a shore's tufts, wrack and shells: fewer, simpler a level down)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
     // the textures (render/pbr.js: baked again only for another size), the world's surface

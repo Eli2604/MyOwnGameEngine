@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { MATERIALS, MAT } from '../sim/materials.js';
-import { WATER_GLSL, WATER_SURFACE_GLSL, waterColour, waterSettings } from './waterOptics.js';
+import { WATER_GLSL, WATER_SURFACE_GLSL, waterColour, waterSettings, SWASH, swashReach } from './waterOptics.js';
 
 /**
  * The water's light, shared by everything drawn in or under it (render/waterOptics.js has the
@@ -38,6 +38,8 @@ export const WATER_UNIFORMS = {
   uWDepthTex: { value: null },
   uWDepthBox: { value: new THREE.Vector4(0, 0, 1, 1) },
   uWHole: { value: new THREE.Vector4(0, 0, 0, 0) },
+  // the swash on the shore: its reach over the still sea (m), cycles a second, where the waves run to (x, z)
+  uWSwash: { value: new THREE.Vector4(0, 1 / SWASH.T, 0, -1) },
   // the surface's optics (render/waterMirror.js, WATER_SURFACE_GLSL): the scene mirrored at one
   // level (its texture, the matrix into it, the part of it drawn), the scene behind the water
   // (colour and depth) for the refraction, the camera's matrix to find a point in it
@@ -75,6 +77,11 @@ export function setWaterSun(dir, color, strength) {
   WATER_UNIFORMS.uWSun.value = Math.max(0, strength);
 }
 
+/** The waves for the shore (render/ocean.js setWeather): their height Hs (m), the direction they run to (radians). */
+export function setWaterSwash(Hs, dir) {
+  WATER_UNIFORMS.uWSwash.value.set(swashReach(Hs), 1 / SWASH.T, Math.cos(dir), Math.sin(dir));
+}
+
 /** The sea (its level, depth map, a ship's hole), or none. */
 export function setWaterSea(world, ocean) {
   const U = WATER_UNIFORMS;
@@ -92,8 +99,18 @@ export function setWaterSea(world, ocean) {
  * Patch a floor's fragment shader: what lies under the sea is seen through the water. P: a
  * GLSL expression for the fragment's world position. voxels: check the depth map (only what is
  * the bottom of open water, not a cellar under the shore).
+ *
+ * shore (the world's ground: a GLSL condition, true where the fragment is sand): the shore drawn
+ * on the ground at the sea's edge (within SWASH.near of the water: the depth map's second channel):
+ *  - the swash: each wave's sheet of water running up the sand and back (render/waterOptics.js
+ *    swashRun), in lobes along the shore, a lacy line of foam at its edge (thick on the way up,
+ *    thinning as it drains back); the sand under it dark and glassy, the sand it just left wet
+ *    with a sheen up to its reach, dry and matt above;
+ *  - ripple marks on the sand under the shallows and on the wet strand: ridges a hand apart, their
+ *    crests along the waves' (across the way they run), forking; in the normal and a little in the
+ *    colour (the troughs darker), near the camera only (they would shimmer far off).
  */
-export function addUnderwater(shader, P, { voxels = false } = {}) {
+export function addUnderwater(shader, P, { voxels = false, shore = null } = {}) {
   Object.assign(shader.uniforms, WATER_UNIFORMS);
   shader.fragmentShader = shader.fragmentShader
     .replace(
@@ -101,7 +118,7 @@ export function addUnderwater(shader, P, { voxels = false } = {}) {
       `#include <common>
 uniform float uWHasSea, uWSeaLevel;
 uniform sampler2D uWDepthTex;
-uniform vec4 uWDepthBox, uWHole;
+uniform vec4 uWDepthBox, uWHole${shore ? ', uWSwash' : ''};
 ${WATER_GLSL}`,
     )
     .replace(
@@ -127,6 +144,36 @@ ${WATER_GLSL}`,
     float cg = wAbsorb(tE).g + wScatter(tE);
     float ca = wCaustic(uwP.xz, uWTime) * min(uWSun, 1.0) * exp(-uwD * cg * 1.2) * smoothstep(0.0, 0.5, uwD) * (1.0 - 0.6 * uWGrease);
     diffuseColor.rgb = wSeenK(diffuseColor.rgb * (1.0 + 0.8 * ca), uwD, tE, wPath(normalize(cameraPosition - uwP)));
+  }
+  ${
+    shore
+      ? `float swH = -uwD;
+  if (uWHasSea > 0.5 && swH > -1.5 && swH < uWSwash.x + 0.08 && dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz) > 0.6) {
+    vec2 swUv = (uwP.xz - uWDepthBox.xy) / (uWDepthBox.zw - uWDepthBox.xy);
+    float swNear = texture2D(uWDepthTex, clamp(swUv, 0.0, 1.0)).g;
+    if (swNear > 0.02) {
+      if (${shore}) {
+        float swA = (dot(uwP.xz, uWSwash.zw) + 0.12 * wNoise(uwP.xz * 0.9) + 0.03 * wNoise(uwP.xz * 3.1)) * ${(6.2832 / SWASH.ripple).toFixed(2)};
+        float swR = (1.0 - smoothstep(7.0, 18.0, distance(cameraPosition, uwP))) * smoothstep(uWSwash.x + 0.08, uWSwash.x - 0.04, swH);
+        normal = normalize(normal + (viewMatrix * vec4(uWSwash.z, 0.0, uWSwash.w, 0.0)).xyz * (cos(swA) * 0.16 * swR));
+        diffuseColor.rgb *= 1.0 - 0.07 * swR * (0.5 - 0.5 * sin(swA));
+      }
+      if (swH > -0.1) {
+        float swP = fract(uWTime * uWSwash.y + wNoise(uwP.xz * 0.09) * 2.0);
+        float swRun = swP < ${SWASH.up.toFixed(2)} ? 1.0 - pow(1.0 - swP / ${SWASH.up.toFixed(2)}, 2.0) : pow(1.0 - (swP - ${SWASH.up.toFixed(2)}) / ${(1 - SWASH.up).toFixed(2)}, 1.6);
+        float swF = uWSwash.x * swRun * (0.6 + 0.4 * wNoise(uwP.xz * 0.4 + 7.3));
+        float swU = smoothstep(swF + 0.006, swF - 0.006, swH);
+        float swL = wNoise(uwP.xz * 5.0 + uWTime * 0.25) * 0.6 + wNoise(uwP.xz * 14.0) * 0.4;
+        float swE = swU * smoothstep(swF - 0.045 - 0.04 * swL, swF - 0.004, swH);
+        float swFoam = swE * (swP < ${SWASH.up.toFixed(2)} ? 1.0 : 0.25 + 0.6 * swRun) * smoothstep(0.25, 0.55, swL + 0.35 * swE) * min(1.0, swNear * 4.0);
+        // (the sheet glassy; the sand it just left a duller sheen: it would mirror the whole sky else, grey)
+        float swWet = smoothstep(uWSwash.x + 0.04, uWSwash.x - 0.04, swH);
+        diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.1 * swU), vec3(0.93, 0.95, 0.95), swFoam);
+        roughnessFactor = mix(roughnessFactor, mix(0.5, 0.28, swU), max(swU, 0.7 * swWet) * (1.0 - swFoam));
+      }
+    }
+  }`
+      : ''
   }
 }`,
     );
@@ -164,9 +211,78 @@ export function smoothWaterColumns(cols, nx, r) {
 }
 
 /**
+ * The basins of a world: a fountain's pond (w.fountains: models/castleCourt.js), round, held in a
+ * stone ring. Its water's voxels are a stair-stepped disc (and where the grid cuts the ring some
+ * stand a voxel higher or lie under the coping), so its surface is not drawn column by column but
+ * as one round sheet at its level, inside its ring. Each: { c: [x, z], r (the water's radius),
+ * out (the ring's outer radius: the columns within it are the basin's), level (its surface, m),
+ * depth (m), floor (its bed's colour) }. The level: the top of the water voxels most of its
+ * columns end at (not one standing higher), never over its brim (the ground round it).
+ */
+export function basinsOf(w) {
+  const out = [];
+  const { nx, nz, ny, h, mat } = w;
+  const water = MAT.water;
+  for (const F of w.fountains ?? []) {
+    const P = F.pond;
+    if (!P) continue;
+    const tops = new Map();
+    let floor = null, n = 0;
+    const x0 = Math.max(0, Math.floor((P.c[0] - P.r) / h)), x1 = Math.min(nx - 1, Math.floor((P.c[0] + P.r) / h));
+    const z0 = Math.max(0, Math.floor((P.c[2] - P.r) / h)), z1 = Math.min(nz - 1, Math.floor((P.c[2] + P.r) / h));
+    const y1 = Math.min(ny - 1, Math.floor((P.c[1] + 1) / h)), y0 = Math.max(0, Math.floor((P.c[1] - P.depth - 0.5) / h));
+    for (let cz = z0; cz <= z1; cz++)
+      for (let cx = x0; cx <= x1; cx++) {
+        if (Math.hypot((cx + 0.5) * h - P.c[0], (cz + 0.5) * h - P.c[2]) > P.r) continue;
+        let y = y1;
+        while (y >= y0 && mat[cx + nx * (y + ny * cz)] !== water) y--;
+        if (y < y0) continue;
+        tops.set(y, (tops.get(y) ?? 0) + 1);
+        n++;
+        if (!floor) {
+          let yb = y;
+          while (yb > 0 && mat[cx + nx * (yb - 1 + ny * cz)] === water) yb--;
+          floor = (yb > 0 ? MATERIALS[mat[cx + nx * (yb - 1 + ny * cz)]]?.color : null) ?? [0.4, 0.35, 0.28];
+        }
+      }
+    if (!n) continue; // (dry: boiled off, drained)
+    let top = -1, most = 0;
+    for (const [y, k] of tops) if (k > most || (k === most && y < top)) (top = y), (most = k);
+    const level = Math.max(P.c[1] - P.depth + 0.05, Math.min((top + 1) * h + 0.004, P.c[1] + 0.006));
+    out.push({ c: [P.c[0], P.c[2]], r: P.r, out: P.r + (P.lining ?? 0.45) + h, level, depth: Math.max(0.05, Math.min(P.depth, level - (P.c[1] - P.depth))), floor: floor.map((v) => v * 0.9) });
+  }
+  return out;
+}
+
+/** The basin a column's water (its middle x, z, its top y m) belongs to, or null. */
+export const basinAt = (basins, x, z, y) => basins.find((B) => Math.hypot(x - B.c[0], z - B.c[1]) <= B.out && Math.abs(y - B.level) < 1.2) ?? null;
+
+/**
+ * A basin's surface: a round sheet at its level, n sides (a fan round its middle, rings in between
+ * so the ripples' light has vertices to lie on). Returns { pos: [x, y, z, ...], idx }.
+ */
+export function basinSheet(B, n = 40, rings = 3) {
+  const pos = [B.c[0], B.level, B.c[1]];
+  const idx = [];
+  for (let r = 1; r <= rings; r++)
+    for (let k = 0; k < n; k++) {
+      const a = (k / n) * Math.PI * 2;
+      pos.push(B.c[0] + (Math.sin(a) * B.r * r) / rings, B.level, B.c[1] + (Math.cos(a) * B.r * r) / rings);
+    }
+  for (let k = 0; k < n; k++) idx.push(0, 1 + k, 1 + ((k + 1) % n));
+  for (let r = 1; r < rings; r++)
+    for (let k = 0; k < n; k++) {
+      const a = 1 + (r - 1) * n + k, b = 1 + (r - 1) * n + ((k + 1) % n);
+      idx.push(a, a + n, b + n, a, b + n, b);
+    }
+  return { pos, idx };
+}
+
+/**
  * The surface of fresh water held in the voxels (ponds, lakes, the canal): a quad over every
  * column whose top is water, coloured by the water over its bed (render/waterOptics.js), with
- * the ripples, the sky, the sun and the grease done in its shader.
+ * the ripples, the sky, the sun and the grease done in its shader. A basin's water (a fountain's
+ * pond in its stone ring: basinsOf) is one round sheet at its level instead.
  */
 export class InlandWaterRenderer {
   constructor(parent) {
@@ -285,6 +401,7 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.96), iwSp);`,
     // the water's columns first: each one's depth to its bed and its bed's colour (then smoothed:
     // a pond's shallow shelf and its deep middle met along the voxels' steps, a pale part and a dark
     // one with a stair-stepped edge between them; now its depth and colour run smoothly across)
+    const basins = basinsOf(w);
     const cols = new Map();
     for (let cz = 0; cz < nz && cols.size < 60000; cz++)
       for (let cx = 0; cx < nx; cx++) {
@@ -294,6 +411,8 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.96), iwSp);`,
         if (ice && ice.thick[c] > 0.003) continue; // frozen: the ice is drawn (render/ice.js)
         const x0 = cx * h;
         const z0 = cz * h;
+        // a basin's water is drawn as its one round sheet (below)
+        if (basins.length && basinAt(basins, x0 + h / 2, z0 + h / 2, (y + 1) * h)) continue;
         // a whirlpool's funnel is drawn there (render/stirrers.js)
         if (vort.some((q) => Math.hypot(x0 + h / 2 - q.p[0], z0 + h / 2 - q.p[2]) < q.radius * 0.9)) continue;
         // down to the bed
@@ -342,9 +461,24 @@ diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.92, 0.95, 0.96), iwSp);`,
         n++;
       }
     }
+    // the basins: each one round sheet at its level, inside its ring, one colour over its bed
+    let vn = n * 4;
+    basins.forEach((B, k) => {
+      if (ice && ice.thick[Math.floor(B.c[0] / h) + nx * Math.floor(B.c[1] / h)] > 0.003) return;
+      const S = basinSheet(B);
+      const rgb = waterColour(B.depth, B.floor, s);
+      for (let q = 0; q < S.pos.length; q += 3) {
+        pos.push(S.pos[q], S.pos[q + 1], S.pos[q + 2]);
+        col.push(rgb[0], rgb[1], rgb[2]);
+        dep.push(B.depth);
+      }
+      for (const q of S.idx) idx.push(vn + q);
+      vn += S.pos.length / 3;
+      levels['basin' + k] = { y: B.level, n: Math.round((Math.PI * B.r * B.r) / (h * h)), box: [B.c[0] - B.r, B.c[1] - B.r, B.c[0] + B.r, B.c[1] + B.r] };
+    });
     this.clear();
     this.levels = Object.values(levels);
-    if (!n) return;
+    if (vn === 0) return;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));

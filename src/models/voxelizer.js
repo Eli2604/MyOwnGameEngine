@@ -467,6 +467,11 @@ export function placeObject(world, obj, ownerIndex = -1) {
   if (built.vacuum?.autoSeal === false) world.autoSeal = false; // (its doors do not close themselves on a pressure drop)
   // (a tree held in bloom: sim/foliage.js; an old tree's hollow: drawn by render/castleCourt.js)
   if (built.tree) world.trees.push({ owner: ownerIndex, species: built.tree.species, kind: built.tree.kind ?? built.tree.species, segs: built.tree.skeleton.map((s) => ({ ...s, a: toWorld(...s.a), b: toWorld(...s.b) })), ...(built.tree.bloom != null ? { bloom: built.tree.bloom } : {}), ...(built.tree.hollow ? { hollow: { ...built.tree.hollow, p: toWorld(...built.tree.hollow.p), n: dirToWorld(built.tree.hollow.n) } } : {}) });
+  // a shore's small things (models/beach.js beachShore; render/shore.js): marram tufts, wrack, shells: [x, y, z, size, turn]
+  if (built.shore) {
+    const S = (world.shore ??= { marram: [], wrack: [], shells: [] });
+    for (const kind of ['marram', 'wrack', 'shells']) for (const q of built.shore[kind] ?? []) S[kind].push([...toWorld(q[0], q[1], q[2]), q[3], q[4] + rot]);
+  }
   // the castle's court (models/castleCourt.js): its fountains and drawbridge (sim/castleCourt.js)
   for (const f of built.fountains ?? []) (world.fountains ??= []).push({ ...f, owner: ownerIndex, spouts: f.spouts.map((q) => ({ ...q, p: toWorld(...q.p), v: dirToWorld(q.v) })), pond: { ...f.pond, c: toWorld(...f.pond.c) } });
   // a great hall's feast (models/greatHall.js, sim/feast.js): its seats, the jester's floor, the servants' ways
@@ -532,6 +537,7 @@ export function placeObject(world, obj, ownerIndex = -1) {
     const a = toWorld(built.sea.box[0], 0, built.sea.box[1]);
     const b = toWorld(built.sea.box[2], 0, built.sea.box[3]);
     world.sea = { level: oy + built.sea.level, box: [Math.min(a[0], b[0]), Math.min(a[2], b[2]), Math.max(a[0], b[0]), Math.max(a[2], b[2])] };
+    if (built.sea.shelfFrom != null) world.sea.shelfFrom = built.sea.shelfFrom; // (a beach's banks: the made-up shelf starts beyond them)
     if (built.sea.deep) world.sea.deep = true; // (drawn as deep water all over: render/ocean.js updateDepth)
     // a ship that floats (it sinks deeper, lists and trims as water comes aboard: water.js)
     if (built.sea.ship) world.sea.ship = { ...built.sea.ship, keel: oy + (built.sea.ship.keel ?? 0), deck: oy + built.sea.ship.deck };

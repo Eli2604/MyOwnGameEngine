@@ -102,6 +102,31 @@ const v3 = (a) => `vec3(${a.map((x) => x.toFixed(5)).join(', ')})`;
  *  wCaustic(xz, t) the dancing light on a shallow floor; wSlick(xz) where the grease lies;
  *  wSheen(N, V, xz) its rainbow; wGlint(N, V, xz) the sun's glitter on the waves.
  */
+/**
+ * The swash: the sheet of water each wave sends up the beach and that runs back down it, its edge
+ * a line of foam (render/waterSurface.js draws it on the ground at the sea's edge).
+ *  T: s from one to the next; up: the share of it the uprush takes (fast up, slower back);
+ *  the reach (m over the still sea) by the waves' height: min + perHs · Hs, at most max;
+ *  ripple: m from crest to crest of the ripple marks the waves leave in the sand; near: m from the
+ *  water within which the ground is the shore's.
+ */
+export const SWASH = { T: 7, up: 0.35, min: 0.08, perHs: 0.12, max: 0.36, ripple: 0.13, near: 6 };
+
+/** How high over the still sea (m) the swash of waves Hs high runs up. */
+export const swashReach = (Hs) => Math.max(SWASH.min, Math.min(SWASH.max, SWASH.min + SWASH.perHs * Math.max(0, Hs)));
+
+/** Where the swash's front is (0 at the still waterline .. 1 at its reach) at phase ph (0..1) of its cycle: up fast, slowing; back slower. */
+export function swashRun(ph) {
+  const p = ph - Math.floor(ph);
+  return p < SWASH.up ? 1 - (1 - p / SWASH.up) ** 2 : (1 - (p - SWASH.up) / (1 - SWASH.up)) ** 1.6;
+}
+
+/**
+ * The sand hgt metres over the still sea, the swash's reach R: 'under' (under water), 'wet' (the
+ * swash washes it: dark, glossy), 'dry' (above its reach: pale).
+ */
+export const shoreZone = (hgt, R) => (hgt < 0 ? 'under' : hgt <= R ? 'wet' : 'dry');
+
 export const WATER_GLSL = /* glsl */ `
 uniform vec3 uWSunDir;
 uniform vec3 uWSunCol;

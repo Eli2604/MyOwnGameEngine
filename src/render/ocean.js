@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { carrierHullEnds } from './hull.js';
 import { WATER_GLSL, WATER_SURFACE_GLSL } from './waterOptics.js';
-import { WATER_UNIFORMS } from './waterSurface.js';
+import { WATER_UNIFORMS, setWaterSwash } from './waterSurface.js';
+import { SWASH } from './waterOptics.js';
 import { funnelDepth } from '../sim/stirrers.js';
 import { waveSpectrum } from '../sim/buoyancy.js';
 import { halfBreadth, stemX, sternX } from '../ship/frigateLayout.js';
@@ -78,6 +79,37 @@ export function shipFoamOf(world, eye = null) {
   return out.slice(0, SHIP_FOAM);
 }
 const DEEP = 12; // depth (m) the depth map saturates at
+
+/**
+ * How near the water each column is (the shore): from a depth map D (0: land), nx × nz, 255 over
+ * the water falling to 0 at `reach` columns inland of it (a chamfer distance, two passes).
+ * out: a Float32Array (nx · nz) to work in; returns it holding the bytes' values (0..255).
+ */
+export function shoreNear(D, nx, nz, reach, out = new Float32Array(nx * nz)) {
+  const n = nx * nz;
+  for (let k = 0; k < n; k++) out[k] = D[k] > 0 ? 0 : 1e6;
+  const c2 = Math.SQRT2;
+  for (let z = 0; z < nz; z++)
+    for (let x = 0; x < nx; x++) {
+      const k = x + nx * z;
+      if (!out[k]) continue;
+      if (x > 0) out[k] = Math.min(out[k], out[k - 1] + 1);
+      if (z > 0) out[k] = Math.min(out[k], out[k - nx] + 1);
+      if (x > 0 && z > 0) out[k] = Math.min(out[k], out[k - nx - 1] + c2);
+      if (x < nx - 1 && z > 0) out[k] = Math.min(out[k], out[k - nx + 1] + c2);
+    }
+  for (let z = nz - 1; z >= 0; z--)
+    for (let x = nx - 1; x >= 0; x--) {
+      const k = x + nx * z;
+      if (!out[k]) continue;
+      if (x < nx - 1) out[k] = Math.min(out[k], out[k + 1] + 1);
+      if (z < nz - 1) out[k] = Math.min(out[k], out[k + nx] + 1);
+      if (x < nx - 1 && z < nz - 1) out[k] = Math.min(out[k], out[k + nx + 1] + c2);
+      if (x > 0 && z < nz - 1) out[k] = Math.min(out[k], out[k + nx - 1] + c2);
+    }
+  for (let k = 0; k < n; k++) out[k] = Math.round(255 * Math.max(0, 1 - out[k] / reach));
+  return out;
+}
 
 /** The cells the floating things (world.floats: the boats) have stamped into the grid, or null. */
 function floatCells(w) {
@@ -243,6 +275,8 @@ export class Ocean {
   /**
    * The depth of the water down to the first solid under the sea surface, per column
    * (0 where there is land). Bytes: depth / DEEP · 255, sampled with linear filtering.
+   * Its second channel: the shore, 255 over the water and down to 0 at SWASH.near metres inland
+   * of it (shoreNear: the ground the swash and the ripple marks are drawn on, render/waterSurface.js).
    */
   updateDepth(force = false) {
     const w = this.world;
@@ -250,10 +284,12 @@ export class Ocean {
     if (!force && (w.time ?? 0) - this.depthStamp < 3) return;
     this.depthStamp = w.time ?? 0;
     const { nx, ny, nz, h, mat } = w;
-    if (!this.depthData || this.depthData.length !== nx * nz) {
+    if (!this.depthData || this.depthData.length !== nx * nz * 2) {
       this.depthTex?.dispose();
-      this.depthData = new Uint8Array(nx * nz);
-      this.depthTex = new THREE.DataTexture(this.depthData, nx, nz, THREE.RedFormat, THREE.UnsignedByteType);
+      this.depthData = new Uint8Array(nx * nz * 2);
+      this.depthOnly = new Uint8Array(nx * nz);
+      this.nearBuf = new Float32Array(nx * nz);
+      this.depthTex = new THREE.DataTexture(this.depthData, nx, nz, THREE.RGFormat, THREE.UnsignedByteType);
       this.depthTex.magFilter = THREE.LinearFilter;
       this.depthTex.minFilter = THREE.LinearFilter;
       this.depthTex.wrapS = this.depthTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -261,11 +297,12 @@ export class Ocean {
     }
     const level = w.sea.level;
     const yTop = Math.min(ny - 1, Math.floor((level + 0.25) / h));
-    const D = this.depthData;
+    const D = this.depthOnly, RG = this.depthData;
     // a ship at sea: open water under and around it (its hull is not the bottom); the open sea's
     // place likewise (models/openSea.js: its sand is only the simulation's floor)
     if (w.sea.box[2] - w.sea.box[0] > 0.01 || w.sea.deep) {
       D.fill(255);
+      for (let k = 0; k < nx * nz; k++) RG[k * 2] = 255, RG[k * 2 + 1] = 0; // (no shore out here)
       this.depthTex.needsUpdate = true;
       return;
     }
@@ -311,9 +348,12 @@ export class Ocean {
     for (let k = 0; k < nx * nz; k++) {
       if (this.uniforms.uHasBathy.value > 0.5) break; // the island group's sea floor goes on outside: no made-up shelf
       if (D[k] === 0 || dd[k] >= 1e6) continue;
-      const d = (D[k] / 255) * DEEP + Math.max(0, dd[k] * h - 2) * 0.3;
+      // (a beach's banks are its real floor: the shelf starts beyond them, sea.shelfFrom)
+      const d = (D[k] / 255) * DEEP + Math.max(0, dd[k] * h - (w.sea.shelfFrom ?? 2)) * 0.3;
       D[k] = Math.round((Math.min(d, DEEP) / DEEP) * 255);
     }
+    const near = shoreNear(D, nx, nz, SWASH.near / h, this.nearBuf);
+    for (let k = 0; k < nx * nz; k++) RG[k * 2] = D[k], RG[k * 2 + 1] = near[k];
     this.depthTex.needsUpdate = true;
   }
 
@@ -375,6 +415,7 @@ export class Ocean {
     if (sky) u.uSky.value.copy(sky);
     u.uGrey.value = grey ?? 0;
     u.uDir.value.set(Math.cos(dir), Math.sin(dir));
+    setWaterSwash(Hs, dir); // (the swash on the shore: render/waterSurface.js addUnderwater)
   }
 
   update(time) {
@@ -397,7 +438,7 @@ export class Ocean {
       const { nx, nz } = this.world;
       const ix = Math.floor(((x - b.x) / (b.z - b.x)) * nx);
       const iz = Math.floor(((z - b.y) / (b.w - b.y)) * nz);
-      if (ix >= 0 && iz >= 0 && ix < nx && iz < nz) dep = (this.depthData[ix + nx * iz] / 255) * DEEP;
+      if (ix >= 0 && iz >= 0 && ix < nx && iz < nz) dep = (this.depthOnly[ix + nx * iz] / 255) * DEEP;
     }
     const Hs = u.uHs.value;
     const shoal = Math.min(1, Math.max(0.12, dep / Math.max(0.6, 1.3 * Hs)));

@@ -102,9 +102,10 @@ export class WorldSurface {
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
       injectPBR(shader, 'voxel');
       addCloudShadow(shader);
-      addUnderwater(shader, 'vPbrP', { voxels: true });
+      // (and the shore at the sea's edge: the swash, the ripple marks on its sand)
+      addUnderwater(shader, 'vPbrP', { voxels: true, shore: `(abs(vPbrIds.x - ${L_SAND}.0) < 0.5 || abs(vPbrIds.x - ${L_WETSAND}.0) < 0.5)` });
     };
-    this.material.customProgramCacheKey = () => 'worldSurface1';
+    this.material.customProgramCacheKey = () => 'worldSurface4';
     this.mode = 'realistic';
     this.cut = 1;
     this.showGround = true;
