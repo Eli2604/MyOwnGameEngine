@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { SKY_CLOUDS_GLSL, CLOUD_UNIFORMS } from './clouds.js';
+import { SKY_CLOUDS_GLSL, CLOUD_UNIFORMS, CLOUD_SKY_UNIFORMS } from './clouds.js';
 
 /**
  * The sky over an outdoor scene by the time of day (sim/sky.js): a dome shaded from the
@@ -12,7 +12,9 @@ import { SKY_CLOUDS_GLSL, CLOUD_UNIFORMS } from './clouds.js';
 // the sky by the sun's elevation (°): [elevation, zenith, horizon, glow round the sun, glow strength]
 const KEYS = [
   [-18, 0x03050c, 0x0a0f1e, 0x000000, 0],
-  [-10, 0x0a1230, 0x1c2648, 0x2a2048, 0.25],
+  // (the last of the twilight is a deep blue: the mauve belongs to the sun just under the horizon.
+  // With a purple glow here a summer's night, the sun never 18° under, was a mauve one)
+  [-10, 0x0a1230, 0x18244a, 0x18244e, 0.25],
   [-5, 0x1f2f62, 0x6a5a7c, 0xb0506a, 0.6],
   [-1, 0x3a5488, 0xc8805a, 0xff6a30, 1],
   [3, 0x52749e, 0xe0a070, 0xff8a40, 0.9],
@@ -79,8 +81,9 @@ void main() {
   // the sun's disc
   col += uSunCol * uSunDisc * smoothstep(0.99955, 0.99975, c) * 4.0;
   // the clouds it looks through (render/clouds.js)
-  col = skyClouds(col, d, uSunCol, uHorizon);
-  col = mix(col, vec3(0.87, 0.9, 0.95), uFlash);
+  col = skyClouds(col, d);
+  // (lightning: the sky a little lit, capped: render/lightningFlash.js)
+  col = mix(col, vec3(0.72, 0.8, 1.0), uFlash);
   // under the sea (render/submarine.js cameraWater): the water's colour all round, the fog's at the
   // level of the eye, brighter up towards the surface and fading to the dark of the deep below
   if (uUnder.a > 0.0) col = mix(col, uUnder.rgb * mix(0.22, 1.3, smoothstep(-0.75, 0.4, h)), uUnder.a);
@@ -120,6 +123,7 @@ export class SkyRenderer {
     this.group.visible = false;
     this.group.renderOrder = -2;
     scene.add(this.group);
+    const U0 = CLOUD_SKY_UNIFORMS;
     this.uniforms = {
       uZenith: { value: new THREE.Color(0x6f9fd2) },
       uHorizon: { value: new THREE.Color(0x8fb7dc) },
@@ -131,12 +135,29 @@ export class SkyRenderer {
       uFlash: { value: 0 },
       uUnder: { value: new THREE.Vector4(0, 0, 0, 0) }, // the water's colour, and 1 under the sea (setUnderwater)
       ...CLOUD_UNIFORMS,
+      ...CLOUD_SKY_UNIFORMS,
     };
     const dome = new THREE.Mesh(
       new THREE.SphereGeometry(1, 48, 24),
       new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: domeVert, fragmentShader: domeFrag, side: THREE.BackSide, depthWrite: false, fog: false }),
     );
     dome.renderOrder = -3;
+    // the clouds as a volume (render/clouds.js CloudRenderer, set by the view: this.clouds): its
+    // picture is of the view's own camera, so only that draw reads it; the environment map's and
+    // the water's mirror's draws look up through the flat layer
+    this.clouds = null;
+    this.cloudHook = (renderer, scene, camera) => {
+      const C = this.clouds;
+      const vol = !!C?.ok && camera === C.camera;
+      U0.uCloudVol.value = vol ? 1 : 0;
+      if (vol) {
+        const rt = renderer.getRenderTarget();
+        const db = rt ?? renderer.getDrawingBufferSize((this._db ??= new THREE.Vector2()));
+        U0.uCloudInvRes.value.set(1 / db.width, 1 / db.height);
+      }
+      dome.material.uniformsNeedUpdate = true;
+    };
+    dome.onBeforeRender = this.cloudHook;
     dome.frustumCulled = false;
     this.dome = dome;
     this.group.add(dome);
@@ -188,13 +209,15 @@ export class SkyRenderer {
     U.uGlow.value.copy(this.cols.glow);
     U.uGlowK.value = this.cols.glowK * (1 - 0.85 * grey);
     U.uSunDisc.value = el > -1 ? 1 - grey : 0;
-    this.stars.material.opacity = Math.max(0, Math.min(1, (-el - 4) / 8)) * (1 - grey) * 0.9;
+    // (the stars and the moon behind the clouds: fainter the more of the sky is covered)
+    const cover = CLOUD_UNIFORMS.uCloudCover.value;
+    this.stars.material.opacity = Math.max(0, Math.min(1, (-el - 4) / 8)) * (1 - grey) * (1 - 0.85 * cover) * 0.9;
     this.stars.visible = this.stars.material.opacity > 0.01;
     // the moon: above the horizon, fainter by day, hidden by cloud
     const m = state.moon;
     const night = Math.max(0, Math.min(1, (2 - el) / 10));
     this.moon.visible = m.elevation > -1;
-    this.moonU.uAlpha.value = (0.35 + 0.65 * night) * (1 - 0.9 * grey);
+    this.moonU.uAlpha.value = (0.35 + 0.65 * night) * (1 - 0.9 * grey) * (1 - 0.6 * cover);
     this.moonU.uTint.value.set(0xf4f1e6).multiplyScalar(0.55 + 0.45 * night);
     return horizon.copy(U.uHorizon.value);
   }

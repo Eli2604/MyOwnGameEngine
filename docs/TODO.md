@@ -162,6 +162,22 @@ GPU.
   ground. They move with the wind and form from the weather: cover, rain, storm, the magicians'
   conjured weather (src/ai/weatherMagic.js). They are also lit at night and by lightning, and
   they scale with the quality tier (see the principle below).
+  Done (branch clouds): render/clouds.js (the layer as a volume on medium and up, flat and shaded
+  on low and lowest; the shadows on the ground from the same tiled map, sim/clouds.js),
+  render/lightningFlash.js (the flash capped), test/cloudsSky.test.js, test/pages/clouds.html
+  (the sky alone, with a bench). Left over:
+  - the stars and the moon's disc are drawn over the clouds (only dimmed by the cover): they
+    should be hidden behind them (drawn before the clouds, or cut by the volume's alpha);
+  - the sun's beams (cloudShafts) are in the sky's picture only: no shafts in front of the scene's
+    own geometry (that needs the depth: a post pass like the ground fog's);
+  - the volume is not in the water's mirror nor in the environment map (both get the flat layer);
+    from above the layer (a flight over 1200 m) the clouds are not drawn in front of the ground;
+  - the layer is one map repeated (4 km for cumulus) with a slow change laid over it: far off the
+    rows of cloud can be told; a second layer (cirrus high up) and an anvil on the storm's towers
+    are not there; the weather zones (a local shower) have no cloud of their own over them;
+  - the fog banks' puffs and the spells' swirl are lit by the night's light now, but the
+    tankDuel's conjured night was not looked at again in the browser (the sky's keys and the night
+    spell's hour are covered by the test).
 - **Shores: sand banks and dunes.** At the shore, real sand banks: bars under shallow water,
   ripples, wet and dry sand, a swash line, shells and wrack (seaweed). Behind the beach,
   wind-shaped dunes with marram grass on their crests and sides, a blow-out (a hollow scoured out

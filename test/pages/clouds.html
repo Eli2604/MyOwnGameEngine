@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clouds: the sky alone</title>
+<style>html,body{margin:0;height:100%;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+</head>
+<body>
+<!--
+  The sky and its clouds without a scene (render/sky.js, render/clouds.js): a ground with the
+  clouds' shadows on it, a few blocks, the sun. Served by scripts/serve.mjs (its import map):
+    /test/pages/clouds.html?time=12&clouds=0.45&quality=high
+  time (h), day, clouds (cover), kind, rain, fog, lightning, wind, quality (a level's name),
+  flash (0..1: lightning held on), pitch/yaw (°), y (the eye's height, m).
+  window.cloudsPage: { ready(), bench(frames) -> ms a frame of the clouds' pass, set(weather) }
+-->
+<script type="module">
+import * as THREE from 'three';
+import { SkyRenderer, sunColor } from '/src/render/sky.js';
+import { CloudRenderer, updateClouds, setCloudLight, setCloudFlash, addCloudShadow, CLOUD_UNIFORMS } from '/src/render/clouds.js';
+import { presetOf, levelOf } from '/src/render/quality.js';
+import { skyState } from '/src/sim/sky.js';
+import { flashLight } from '/src/render/lightningFlash.js';
+
+const q = new URLSearchParams(location.search);
+const num = (k, d) => (q.has(k) ? Number(q.get(k)) : d);
+const W = { time: num('time', 12), season: 'summer', sunshine: 1, clouds: num('clouds', -1), cloudKind: q.get('kind') ?? 'auto', rain: num('rain', 0), fog: num('fog', 0), lightning: num('lightning', 0), windSpeed: num('wind', 6), windDir: 30 };
+if (q.has('day')) W.day = num('day', 190);
+const P = presetOf(levelOf(q.get('quality') ?? 'high') ?? 1);
+
+const renderer = new THREE.WebGLRenderer({ antialias: false });
+renderer.setPixelRatio(P.scale);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.5, 6000);
+const yaw = (num('yaw', 200) * Math.PI) / 180, pitch = (num('pitch', 14) * Math.PI) / 180;
+camera.position.set(0, num('y', 3), 0);
+camera.lookAt(Math.sin(yaw) * Math.cos(pitch) * 10, camera.position.y + Math.sin(pitch) * 10, Math.cos(yaw) * Math.cos(pitch) * 10);
+
+const skyR = new SkyRenderer(scene);
+const clouds = new CloudRenderer(renderer);
+skyR.clouds = clouds;
+clouds.configure(P);
+const sun = new THREE.DirectionalLight(0xffffff, 2.4);
+const hemi = new THREE.HemisphereLight(0xdfeeff, 0x4a3f30, 1);
+scene.add(sun, sun.target, hemi);
+const shadowed = (m) => ((m.onBeforeCompile = (sh) => addCloudShadow(sh)), m);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), shadowed(new THREE.MeshStandardMaterial({ color: 0x7c8f58, roughness: 1 })));
+ground.rotation.x = -Math.PI / 2;
+scene.add(ground);
+const block = shadowed(new THREE.MeshStandardMaterial({ color: 0xb9b2a4, roughness: 0.9 }));
+for (let k = 0; k < 40; k++) {
+  const a = k * 2.4, r = 30 + k * 22;
+  const b = new THREE.Mesh(new THREE.BoxGeometry(8, 6 + (k % 5) * 4, 8), block);
+  b.position.set(Math.sin(a) * r, b.geometry.parameters.height / 2, Math.cos(a) * r);
+  scene.add(b);
+}
+
+const smooth = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+// the sky's light as render/view.js applySky sets it (the same numbers, without a scene)
+function applySky() {
+  const S = skyState(W);
+  const el = S.sun.elevation;
+  const storm = W.lightning > 0 || W.rain > 8 ? 1 : 0;
+  const grey = Math.min(1, W.rain / 12 + W.fog * 0.6 + storm * 0.6);
+  const sky = skyR.set(S, grey);
+  const U = skyR.uniforms;
+  const lum = Math.min(1, (0.3 * sky.r + 0.59 * sky.g + 0.11 * sky.b) / 0.45);
+  for (const c of [U.uZenith.value, U.uHorizon.value]) c.lerp(new THREE.Color(0x3b434c).multiplyScalar(lum), storm * 0.85);
+  const dayF = smooth(-12, 6, el);
+  const sunUp = smooth(-1.5, 4, el);
+  const sunK = sunUp * (0.3 + 0.7 * Math.min(1.1, Math.sqrt(Math.max(0, Math.sin((el * Math.PI) / 180)) / Math.sin((50 * Math.PI) / 180))));
+  const moonK = 0.2 * S.moon.illumination * smooth(-1, 8, S.moon.elevation) * (1 - sunUp);
+  const night = el <= -2, useMoon = night && S.moon.elevation >= 1;
+  const dir = night ? (useMoon ? S.moon.dir : [-0.35, 1, 0.25]) : [S.sun.dir[0], Math.max(0.02, S.sun.dir[1]), S.sun.dir[2]];
+  const light = (1 - 0.55 * grey) * (1 - 0.45 * storm);
+  sun.color.copy(night ? new THREE.Color(0xa9bde8) : sunColor(el));
+  sun.intensity = 2.4 * light * (night ? Math.max(useMoon ? moonK : 0, 0.05) : sunK);
+  sun.position.set(dir[0], dir[1], dir[2]).multiplyScalar(500);
+  const nightHemi = 0.42 + 0.3 * S.moon.illumination * smooth(-2, 15, S.moon.elevation);
+  hemi.intensity = nightHemi + (0.9 + 0.3 * light - nightHemi) * dayF;
+  hemi.color.set(0x5a6ea8).lerp(new THREE.Color(0xdfeeff), dayF);
+  renderer.toneMappingExposure = 1 + 0.7 * (1 - dayF);
+  setCloudLight(dir, new THREE.Color().copy(sun.color).multiplyScalar(night ? Math.max(useMoon ? moonK : 0, 0.015) : 0.85 * sunK), U.uZenith.value, U.uHorizon.value, night ? 0 : 1 - smooth(1, 14, el));
+  skyR.group.visible = true;
+  scene.fog = new THREE.FogExp2(U.uHorizon.value.getHex(), 0.00035 + W.fog * 0.01);
+  return S;
+}
+
+let t = num('t', 40), frames = 0;
+const flash = num('flash', 0);
+function frame(dt = 1 / 30) {
+  t += dt;
+  applySky();
+  updateClouds(W, t, skyR.sunDir);
+  skyR.update(camera);
+  if (flash > 0) {
+    const F = flashLight(flash, { exposure: renderer.toneMappingExposure, sun: sun.intensity, hemi: hemi.intensity });
+    sun.intensity = F.sun;
+    sun.color.lerp(new THREE.Color(0xcfdcff), 0.9);
+    sun.position.set(0.3, 0.8, -0.5).multiplyScalar(500);
+    hemi.intensity = F.hemi;
+    CLOUD_UNIFORMS.uCloudLift.value = 1;
+    setCloudFlash([Math.sin(yaw) * 1500, CLOUD_UNIFORMS.uCloudBase.value + 500, Math.cos(yaw) * 1500], F.cloud);
+    skyR.uniforms.uFlash.value = F.sky;
+  }
+  camera.updateMatrixWorld();
+  const db = renderer.getDrawingBufferSize(new THREE.Vector2());
+  clouds.render(camera, db.x, db.y);
+  renderer.render(scene, camera);
+  frames++;
+}
+renderer.setAnimationLoop(() => frame());
+
+const gl = renderer.getContext();
+const px = new Uint8Array(4);
+const settle = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // (waits for the GPU)
+window.cloudsPage = {
+  W, clouds,
+  ready: () => frames > 20 && (!clouds.tier.volume || clouds.ok),
+  info: () => ({ frames, tier: clouds.tier, ok: clouds.ok, size: clouds.targets ? [clouds.targets[0].width, clouds.targets[0].height] : null, cover: CLOUD_UNIFORMS.uCloudCover.value, programs: renderer.info.programs.length }),
+  /** ms a frame: the whole frame with the clouds as set, and with the flat layer (a volume's own cost: the difference) */
+  bench(n = 40) {
+    renderer.setAnimationLoop(null);
+    const run = (vol) => {
+      const was = clouds.tier.volume;
+      clouds.tier.volume = vol && was;
+      for (let k = 0; k < 4; k++) frame(0);
+      settle();
+      const t0 = performance.now();
+      for (let k = 0; k < n; k++) frame(0);
+      settle();
+      const ms = (performance.now() - t0) / n;
+      clouds.tier.volume = was;
+      return ms;
+    };
+    // (the sky with no clouds drawn at all: cover held at 0 for the frames)
+    const none = (() => {
+      const c = W.clouds, r = W.rain, f = W.fog, l = W.lightning;
+      Object.assign(W, { clouds: 0, rain: 0, fog: 0, lightning: 0 });
+      const ms = run(false);
+      Object.assign(W, { clouds: c, rain: r, fog: f, lightning: l });
+      return ms;
+    })();
+    const out = { quality: P.name, volume: clouds.tier.volume, withClouds: +run(true).toFixed(2), flat: +run(false).toFixed(2), noClouds: +none.toFixed(2), size: clouds.targets ? [clouds.targets[0].width, clouds.targets[0].height] : null };
+    renderer.setAnimationLoop(() => frame());
+    return out;
+  },
+};
+</script>
+</body>
+</html>

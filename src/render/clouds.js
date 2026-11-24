@@ -1,55 +1,157 @@
 import * as THREE from 'three';
-import { cloudLayer, CLOUD_GLSL } from '../sim/clouds.js';
+import { cloudLayer, cloudMap, CLOUD_GLSL, MAP_N } from '../sim/clouds.js';
 
 /**
- * The clouds as drawn (sim/clouds.js has the layer): in the sky (the dome's shader looks up
- * through the layer: render/sky.js) and their shadows on the world: every material that wears
- * addCloudShadow has the sun's direct light cut where the layer stands between it and the sun.
+ * The clouds as drawn (sim/clouds.js has the layer and its field):
+ *
+ *  - in the sky, by the quality (render/quality.js `clouds`):
+ *      'flat'    the layer the dome's shader looks up through (render/sky.js): shaded from the
+ *                field itself (a second look toward the light: the lit side bright, the far side
+ *                and the thick of a cloud dark), its silver lining, its dark underside; four
+ *                texture lookups a pixel. The lowest two levels, the environment map (the sky's
+ *                image-based light, its clouds with it) and the water's mirror.
+ *      'volume'  the layer as a volume (CloudRenderer): each pixel's ray marched through it
+ *                (cloudSteps), the density from the field (domed tops over flat bases, the towers
+ *                of a storm) worn away by a small tiled 3D noise, each step lit by the sun or the
+ *                moon through the cloud toward it (cloudLight steps: self-shadowing), scattered
+ *                forward (the silver lining), by the sky above and the ground below (dark
+ *                undersides), and by lightning inside it. Marched at a share of the frame's
+ *                resolution (cloudRes), each frame's rays set off at another depth and blended
+ *                with the frames before (reprojected by the ray's direction: the clouds are far),
+ *                and laid over the dome. With cloudShafts: the sun's light in the air under the
+ *                broken cloud (its beams through the gaps).
+ *  - their shadows on the world: every material that wears addCloudShadow has the sun's direct
+ *    light cut where the layer stands between it and the sun (the same field: two lookups).
  */
+const mapTex = new THREE.DataTexture(cloudMap(), MAP_N, MAP_N, THREE.RGBAFormat, THREE.UnsignedByteType);
+mapTex.wrapS = mapTex.wrapT = THREE.RepeatWrapping;
+mapTex.magFilter = mapTex.minFilter = THREE.LinearFilter;
+mapTex.generateMipmaps = false;
+mapTex.needsUpdate = true;
+
+/** The field and the layer (the sky's and every shadowed material's). */
 export const CLOUD_UNIFORMS = {
+  uCloudMap: { value: mapTex },
   uCloudDrift: { value: new THREE.Vector2() },
   uCloudScale: { value: 900 },
   uCloudCover: { value: 0 },
   uCloudEdge: { value: 0.1 },
-  uCloudOct: { value: 4 },
+  uCloudSoft: { value: 0 },
   uCloudBase: { value: 1200 },
   uCloudDark: { value: 0 },
   uCloudSun: { value: new THREE.Vector3(0, 1, 0) },
+  uCloudLift: { value: 0 }, // 1: the directional light is not the sun's but lightning's, under the clouds (render/view.js flashOn)
+};
+
+/** The sky's own: the layer's depth, its light, the volume's picture. */
+export const CLOUD_SKY_UNIFORMS = {
+  uCloudThick: { value: 500 },
+  uCloudHeap: { value: 1 },
+  uCloudDens: { value: 0.03 },
+  uCloudRange: { value: 8000 },
+  uCloudLightDir: { value: new THREE.Vector3(0, 1, 0) }, // the sun, by night the moon
+  // (the way the cloud's own shadow is looked for: the light's, but never flatter than ~17° up: a
+  // few steps along a level line through the layer found a cloud or none by chance: blocks of shade)
+  uCloudMarchDir: { value: new THREE.Vector3(0, 1, 0) },
+  uCloudLight: { value: new THREE.Color(1, 1, 1) },
+  uCloudAmbTop: { value: new THREE.Color(0.4, 0.5, 0.7) }, // the sky's light on their tops
+  uCloudAmbBot: { value: new THREE.Color(0.2, 0.22, 0.25) }, // the ground's on their undersides
+  uCloudHaze: { value: new THREE.Color(0.6, 0.7, 0.8) }, // far off they fade into the horizon's
+  uCloudGlow: { value: new THREE.Color(0, 0, 0) }, // the low sun on their undersides (sunrise, sunset)
+  uCloudFlash: { value: new THREE.Vector4(0, 1500, 0, 0) }, // lightning inside: where, how bright
+  uCloudTex: { value: null },
+  uCloudVol: { value: 0 },
+  uCloudInvRes: { value: new THREE.Vector2(1, 1) },
 };
 
 /** The layer for the weather now (t: the simulated time) and the sun's direction. */
 export function updateClouds(weather, t, sunDir) {
   const L = cloudLayer(weather ?? {}, t);
-  const U = CLOUD_UNIFORMS;
+  const U = CLOUD_UNIFORMS, S = CLOUD_SKY_UNIFORMS;
   U.uCloudDrift.value.set(L.drift[0] % 1e5, L.drift[1] % 1e5);
   U.uCloudScale.value = L.scale;
   U.uCloudCover.value = weather?.sky === false || !Number.isFinite(weather?.time) ? 0 : L.cover;
   U.uCloudEdge.value = L.edge;
-  U.uCloudOct.value = L.octaves;
+  U.uCloudSoft.value = L.soft;
   U.uCloudBase.value = L.base;
   U.uCloudDark.value = L.dark;
+  S.uCloudThick.value = L.thick;
+  S.uCloudHeap.value = L.heap;
+  S.uCloudDens.value = L.dens;
   if (sunDir) U.uCloudSun.value.copy(sunDir);
   return L;
 }
 
-/** The clouds seen in the sky: the dome's colour along d, mixed with the layer it looks through. */
+/**
+ * The clouds' light (render/view.js applySky): from where (the sun; by night the moon), its
+ * colour and strength above the clouds (not the ground's, which the clouds have already cut), the
+ * sky's zenith and horizon as they are now (their light on the tops, the haze they fade into).
+ */
+export function setCloudLight(dir, light, zenith, horizon, low = 0) {
+  const S = CLOUD_SKY_UNIFORMS;
+  // (low: 0 the sun high .. 1 on the horizon: its light then comes up under the clouds, round the
+  // Earth's curve, which the layer's own march, lit from 2° up at the least, does not see)
+  S.uCloudGlow.value.copy(light).multiplyScalar(0.75 * low);
+  S.uCloudLightDir.value.set(dir[0], Math.max(0.04, dir[1]), dir[2]).normalize();
+  const flat = Math.hypot(dir[0], dir[2]) || 1e-6;
+  S.uCloudMarchDir.value.set(dir[0], Math.max(dir[1], 0.3 * flat), dir[2]).normalize();
+  S.uCloudLight.value.copy(light);
+  S.uCloudAmbTop.value.copy(zenith).lerp(horizon, 0.45).multiplyScalar(0.85);
+  // (the ground's light under them: dim and grey)
+  const g = 0.3 * horizon.r + 0.59 * horizon.g + 0.11 * horizon.b;
+  S.uCloudAmbBot.value.setRGB(g, g, g).lerp(horizon, 0.35).multiplyScalar(0.42);
+  S.uCloudHaze.value.copy(horizon);
+}
+
+/** Lightning inside the clouds: at p (the world's metres), k its strength (0 none; capped: render/lightningFlash.js). */
+export function setCloudFlash(p, k) {
+  const F = CLOUD_SKY_UNIFORMS.uCloudFlash.value;
+  if (p) F.set(p[0], p[1], p[2], k);
+  else F.w = k;
+}
+
+const SKY_UNIFORM_GLSL = /* glsl */ `
+uniform float uCloudThick, uCloudHeap, uCloudDens, uCloudRange;
+uniform vec3 uCloudLightDir, uCloudMarchDir, uCloudLight, uCloudAmbTop, uCloudAmbBot, uCloudHaze, uCloudGlow;
+uniform vec4 uCloudFlash;
+// lightning inside the cloud, seen from a point of it
+vec3 cloudFlashAt(vec3 p) {
+  vec3 fd = p - uCloudFlash.xyz;
+  return vec3(0.72, 0.8, 1.0) * (uCloudFlash.w / (1.0 + dot(fd, fd) * 6.0e-6));
+}`;
+
+/** The clouds seen in the sky: the dome's colour along d, the volume's picture over it or the flat layer. */
 export const SKY_CLOUDS_GLSL = /* glsl */ `
 ${CLOUD_GLSL}
-vec3 skyClouds(vec3 col, vec3 d, vec3 sunCol, vec3 horizon) {
-  if (d.y <= 0.01 || uCloudCover <= 0.0) return col;
-  float t = (uCloudBase - cameraPosition.y) / d.y;
-  vec3 hit = cameraPosition + d * t;
-  float den = cloudDensity(hit.xz);
+${SKY_UNIFORM_GLSL}
+uniform sampler2D uCloudTex;
+uniform float uCloudVol;
+uniform vec2 uCloudInvRes;
+vec3 skyClouds(vec3 col, vec3 d) {
+  if (uCloudCover <= 0.0) return col;
+  if (uCloudVol > 0.5) {
+    vec4 c = texture2D(uCloudTex, gl_FragCoord.xy * uCloudInvRes);
+    return col * (1.0 - c.a) + c.rgb;
+  }
+  float rise = uCloudBase - cameraPosition.y;
+  if (d.y <= 0.0 || rise <= 0.0) return col;
+  // (the layer bent down to the horizon, as the Earth's curve does)
+  float t = rise / (d.y + 0.045);
+  vec2 hit = cameraPosition.xz + d.xz * t;
+  float den = cloudDensity(hit);
   if (den <= 0.0) return col;
-  // a second look a little toward the sun: thick where it stays dense (its shaded underside)
-  float thick = cloudDensity(hit.xz + uCloudSun.xz * 120.0);
-  float lit = 0.95 - uCloudDark * 0.6 - thick * (0.3 + 0.3 * uCloudDark);
-  vec3 cc = mix(horizon * 1.1, mix(vec3(1.0), sunCol, 0.3), 0.7) * max(lit, 0.15);
-  float c = max(dot(d, uCloudSun), 0.0);
-  cc += sunCol * pow(c, 10.0) * 0.5 * (1.0 - thick); // (its silver lining towards the sun)
-  // (far off they thin into the haze of the horizon)
-  float fade = smoothstep(0.0, 0.1, d.y);
-  return mix(col, cc, den * fade * 0.97);
+  // a second look toward the light: thick there, this side is in the cloud's own shadow
+  float sh = cloudDensity(hit + uCloudMarchDir.xz / uCloudMarchDir.y * uCloudThick * 0.35);
+  float od = (den * 0.6 + sh * 1.4) * (1.0 + uCloudDark);
+  float mu = max(dot(d, uCloudLightDir), 0.0);
+  // (straight through a thin edge toward the light: its silver lining)
+  float lt = exp(-od) * (0.7 + 2.5 * pow(mu, 8.0)) + 0.3 * exp(-od * 0.22);
+  // (from below it is the underside that is seen: the thicker the darker)
+  vec3 cc = (uCloudLight * lt + mix(uCloudAmbTop, uCloudAmbBot, den * 0.8) + uCloudGlow * (0.35 + 0.65 * mu)) * (1.0 - 0.55 * uCloudDark);
+  cc += cloudFlashAt(vec3(hit.x, uCloudBase + uCloudThick * 0.3, hit.y)) * den;
+  cc = mix(uCloudHaze, cc, exp(-t / (uCloudRange * 0.7)));
+  float a = (1.0 - exp(-den * 3.5)) * smoothstep(0.0, 0.06, d.y) * (1.0 - smoothstep(0.75, 1.0, t / uCloudRange));
+  return mix(col, cc, a);
 }`;
 
 /**
@@ -83,4 +185,309 @@ export function addCloudShadow(shader) {
     )
     // (and the sky's light dimmer in a cloud's shadow: the bright cloud-free sky is behind it)
     .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= mix(1.0, 0.65, 1.0 - cloudCut);');
+}
+
+/** The small 3D noise the volume's edges are worn away by: NOISE_N a side, tiled; cells' distances (billows), two sizes. */
+export const NOISE_N = 32;
+export function cloudNoise() {
+  const n = NOISE_N;
+  const out = new Uint8Array(n * n * n);
+  const fract = (x) => x - Math.floor(x);
+  const h3 = (x, y, z, s) => fract(Math.sin(x * 127.1 + y * 311.7 + z * 74.7 + s * 19.3) * 43758.5453);
+  // the distance to the nearest of the points scattered one to a cell, the cells wrapping
+  const worley = (x, y, z, cells) => {
+    const cx = Math.floor(x), cy = Math.floor(y), cz = Math.floor(z);
+    let best = 9;
+    for (let k = -1; k <= 1; k++)
+      for (let j = -1; j <= 1; j++)
+        for (let i = -1; i <= 1; i++) {
+          const X = cx + i, Y = cy + j, Z = cz + k;
+          const wx = ((X % cells) + cells) % cells, wy = ((Y % cells) + cells) % cells, wz = ((Z % cells) + cells) % cells;
+          const dx = X + h3(wx, wy, wz, 1) - x, dy = Y + h3(wx, wy, wz, 2) - y, dz = Z + h3(wx, wy, wz, 3) - z;
+          best = Math.min(best, dx * dx + dy * dy + dz * dz);
+        }
+    return Math.min(1, Math.sqrt(best));
+  };
+  for (let z = 0; z < n; z++)
+    for (let y = 0; y < n; y++)
+      for (let x = 0; x < n; x++) {
+        const u = x / n, v = y / n, w = z / n;
+        const d = 0.65 * worley(u * 3, v * 3, w * 3, 3) + 0.35 * worley(u * 7, v * 7, w * 7, 7);
+        out[x + n * (y + n * z)] = Math.round(255 * Math.max(0, Math.min(1, d * 1.25)));
+      }
+  return out;
+}
+
+const VOL_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}`;
+
+// (the loops' bounds are uniforms: the compiler cannot count them out, so it writes each body once
+// (see render/lightLoops.js); a constant bound was unrolled on D3D, steps × light steps deep)
+const VOL_FRAG = /* glsl */ `
+precision highp sampler3D;
+${CLOUD_GLSL}
+${SKY_UNIFORM_GLSL}
+uniform highp sampler3D uCloudNoise;
+uniform sampler2D uHistory;
+uniform mat4 uInvProj, uCamWorld, uPrevVP;
+uniform vec3 uCamPos;
+uniform float uFrame, uBlend;
+uniform int uSteps, uLightSteps, uShaftSteps;
+varying vec2 vUv;
+// (the layer follows a curve tighter than the Earth's: it meets the horizon within its range)
+const float RE = 90000.0;
+float heightIn(vec3 p) {
+  return (length(vec3(p.x - uCamPos.x, p.y + RE, p.z - uCamPos.z)) - RE - uCloudBase) / uCloudThick;
+}
+// the cloud's body at a point, h its height in the layer (0 the base .. 1), bulge: the 3D noise
+// there (0.5 where it is not looked up): flat under, domed over the thick of it (uCloudHeap: how
+// far the tops follow the field; round shoulders: the root of how deep in the cloud the point
+// is), the noise pushing its sides in and out differently at each height (billows, not curtains)
+float shapeAt(vec3 p, float h, float bulge) {
+  if (h <= 0.0 || h >= 1.0) return 0.0;
+  float f = cloudField(p.xz) - (bulge - 0.5) * 0.4 * (0.35 + h);
+  if (f <= -uCloudEdge) return 0.0;
+  float top = max(mix(1.0, sqrt(clamp(f / 0.32, 0.0, 1.0)), uCloudHeap), 0.05);
+  return clamp((f + uCloudEdge) / (2.0 * uCloudEdge), 0.0, 1.0) * smoothstep(0.0, 0.07, h) * (1.0 - smoothstep(top * 0.6, top, h));
+}
+void main() {
+  vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
+  vec3 rd = normalize((uCamWorld * vec4(v.xyz / v.w, 0.0)).xyz);
+  vec3 col = vec3(0.0);
+  float T = 1.0;
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uFrame * 0.61803);
+  // where the ray is inside the layer (two spheres round a centre far below the eye)
+  float camR = uCamPos.y + RE, r1 = RE + uCloudBase, r2 = r1 + uCloudThick;
+  float b = camR * rd.y;
+  float d1 = b * b - camR * camR + r1 * r1, d2 = b * b - camR * camR + r2 * r2;
+  float t0 = 0.0, t1 = -1.0;
+  if (camR < r1) {
+    t0 = -b + sqrt(max(d1, 0.0));
+    t1 = -b + sqrt(max(d2, 0.0));
+  } else if (camR < r2) t1 = d1 > 0.0 && b < 0.0 ? -b - sqrt(d1) : -b + sqrt(max(d2, 0.0));
+  else if (d2 > 0.0 && b < 0.0) {
+    t0 = -b - sqrt(d2);
+    t1 = d1 > 0.0 ? -b - sqrt(d1) : -b + sqrt(d2);
+  }
+  float enter = t0;
+  t1 = min(t1, uCloudRange);
+  if (t1 > t0 && uCloudCover > 0.0) {
+    // (the steps short near the eye, longer with the distance: a long low ray keeps its near clouds)
+    float len = t1 - t0, n2 = float(uSteps) * float(uSteps);
+    float mu = dot(rd, uCloudLightDir);
+    vec3 glow = uCloudGlow * (0.35 + 0.65 * max(mu, 0.0));
+    // (light scattered mostly on the way it was going: bright toward the sun through a thin edge)
+    float ph = 0.7 + 0.3 * 0.51 / pow(1.49 - 1.4 * mu, 1.5);
+    float detail = 1.0 / (uCloudScale * 1.7);
+    for (int i = 0; i < uSteps; i++) {
+      float fi = float(i) + jit;
+      float t = t0 + len * fi * fi / n2;
+      float dt = len * (2.0 * float(i) + 1.0) / n2;
+      vec3 p = uCamPos + rd * t;
+      float h = heightIn(p);
+      if (h <= 0.0 || h >= 1.0) continue;
+      vec3 np = vec3(p.x + uCloudDrift.x, p.y, p.z + uCloudDrift.y) * detail;
+      float bulge = texture(uCloudNoise, np).r;
+      float s = shapeAt(p, h, bulge);
+      if (s <= 0.0) continue;
+      // (and its skin worn away by the same noise, finer)
+      float den = clamp((s - texture(uCloudNoise, np * 3.1).r * 0.4) / 0.6, 0.0, 1.0);
+      if (den <= 0.0) continue;
+      // through the cloud toward the light: its own shadow
+      // (its first step another length for each ray and frame: a few fixed steps laid the cloud's
+      // outline over itself as hard-edged copies)
+      float od = 0.0, st = uCloudThick * 0.1 * (0.4 + jit);
+      vec3 q = p;
+      for (int j = 0; j < uLightSteps; j++) {
+        q += uCloudMarchDir * st;
+        od += shapeAt(q, heightIn(q), 0.5) * st;
+        st *= 1.7;
+      }
+      od *= uCloudDens;
+      // (and the light that has been scattered about inside it: it dies off far more slowly)
+      float lt = exp(-od) * ph + 0.3 * exp(-od * 0.22);
+      // (a dark cloud's body is not even: lighter where it is thin, mottled under a nimbus)
+      vec3 S = (uCloudLight * lt + mix(uCloudAmbBot, uCloudAmbTop, h) * mix(1.0, 0.35 + 1.5 * bulge, uCloudDark) + glow * (1.0 - h) * (1.0 - h) * (0.35 + 0.65 * exp(-od * 0.5))) * (1.0 - 0.55 * uCloudDark) + cloudFlashAt(p);
+      float a = 1.0 - exp(-den * uCloudDens * dt);
+      col += T * a * mix(uCloudHaze, S, exp(-t / (uCloudRange * 0.7)));
+      T *= 1.0 - a;
+      if (T < 0.03) break;
+    }
+    // (the layer ends at its range: faded out before it)
+    float fade = 1.0 - smoothstep(0.75, 1.0, t0 / uCloudRange);
+    col *= fade;
+    T = mix(1.0, T, fade);
+  }
+  // the sun's light in the air under a broken sky: bright where the way to the sun is clear,
+  // dim in a cloud's shadow (its beams); none under a clear sky or a closed one
+  if (uShaftSteps > 0 && uCloudSun.y > 0.02) {
+    float len = min(enter > 0.0 ? enter : 3000.0, 3000.0), sum = 0.0;
+    for (int i = 0; i < uShaftSteps; i++) sum += cloudSunAt(uCamPos + rd * ((float(i) + jit) * len / float(uShaftSteps)));
+    float mu = dot(rd, uCloudSun);
+    float toward = min(0.36 / pow(1.64 - 1.6 * mu, 1.5), 10.0);
+    col += uCloudLight * (0.05 * toward * (sum / float(uShaftSteps)) * (len / 3000.0) * 4.0 * uCloudCover * (1.0 - uCloudCover));
+  }
+  vec4 cur = vec4(col, 1.0 - T);
+  // the frames before, where this ray's direction was in them
+  vec4 pc = uPrevVP * vec4(rd, 0.0);
+  vec2 puv = pc.xy / pc.w * 0.5 + 0.5;
+  float keep = pc.w > 0.0 && puv.x > 0.0 && puv.x < 1.0 && puv.y > 0.0 && puv.y < 1.0 ? uBlend : 0.0;
+  gl_FragColor = mix(cur, texture2D(uHistory, puv), keep);
+}`;
+
+/** What the quality's preset asks of the clouds (render/quality.js), with its defaults. */
+export function cloudTier(P = {}) {
+  const volume = P.clouds === 'volume';
+  return {
+    volume,
+    steps: volume ? Math.max(4, Math.min(64, P.cloudSteps ?? 12)) : 0,
+    light: volume ? Math.max(1, Math.min(8, P.cloudLight ?? 2)) : 0,
+    res: volume ? Math.max(0.1, Math.min(1, P.cloudRes ?? 0.25)) : 0,
+    range: Math.max(2000, P.cloudRange ?? 8000),
+    shafts: volume ? Math.max(0, Math.min(16, P.cloudShafts ?? 0)) : 0,
+  };
+}
+
+/**
+ * The clouds as a volume: marched each frame into a small target the sky's dome then reads
+ * (render/sky.js). Its program is compiled in the background (the flat layer drawn till it is in).
+ *
+ *   configure(preset)        the quality's settings (no compile: the loops' bounds are uniforms)
+ *   render(camera, w, h)     march for this camera, the frame w × h pixels; true (and .ok): the
+ *                            picture is there for the dome's draw with that camera (render/sky.js
+ *                            SkyRenderer.useClouds); else the flat layer
+ */
+export class CloudRenderer {
+  constructor(renderer) {
+    this.renderer = renderer;
+    this.tier = cloudTier();
+    this.frame = 0;
+    this.ready = false;
+    this.targets = null;
+    this.prevVP = new THREE.Matrix4();
+    this.uniforms = {
+      ...CLOUD_UNIFORMS,
+      ...CLOUD_SKY_UNIFORMS,
+      uCloudNoise: { value: null },
+      uHistory: { value: null },
+      uInvProj: { value: new THREE.Matrix4() },
+      uCamWorld: { value: new THREE.Matrix4() },
+      uPrevVP: { value: new THREE.Matrix4() },
+      uCamPos: { value: new THREE.Vector3() },
+      uFrame: { value: 0 },
+      uBlend: { value: 0 },
+      uSteps: { value: 12 },
+      uLightSteps: { value: 2 },
+      uShaftSteps: { value: 0 },
+    };
+    this.material = new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: VOL_VERT, fragmentShader: VOL_FRAG, depthTest: false, depthWrite: false });
+    this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
+    this.quad.frustumCulled = false;
+    this.scene = new THREE.Scene();
+    this.scene.add(this.quad);
+    this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  }
+
+  configure(P) {
+    this.tier = cloudTier(P);
+    const U = this.uniforms;
+    U.uSteps.value = this.tier.steps;
+    U.uLightSteps.value = this.tier.light;
+    U.uShaftSteps.value = this.tier.shafts;
+    CLOUD_SKY_UNIFORMS.uCloudRange.value = this.tier.range;
+    this.fresh = true;
+  }
+
+  // the targets (two: this frame's and the one before) at the size asked; the noise; the program's compile begun
+  prepare(w, h) {
+    const R = this.renderer;
+    if (!this.uniforms.uCloudNoise.value) {
+      const t = new THREE.Data3DTexture(cloudNoise(), NOISE_N, NOISE_N, NOISE_N);
+      t.format = THREE.RedFormat;
+      t.type = THREE.UnsignedByteType;
+      t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping;
+      t.magFilter = t.minFilter = THREE.LinearFilter;
+      t.unpackAlignment = 1;
+      t.needsUpdate = true;
+      this.uniforms.uCloudNoise.value = t;
+    }
+    if (!this.targets || this.targets[0].width !== w || this.targets[0].height !== h) {
+      this.targets?.forEach((t) => t.dispose());
+      const make = () => new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter });
+      this.targets = [make(), make()];
+      this.fresh = true;
+    }
+    if (!this.compiling) {
+      // (started here, finished by the driver on its own threads where it can: KHR_parallel_shader_compile)
+      this.compiling = true;
+      const was = R.getRenderTarget();
+      R.setRenderTarget(this.targets[0]);
+      try {
+        R.compile(this.scene, this.cam);
+      } catch {
+        // (compiled when first drawn, then)
+      }
+      R.setRenderTarget(was);
+    }
+    if (!this.ready) {
+      let prog = null;
+      try {
+        prog = R.properties.get(this.material).currentProgram;
+      } catch {
+        prog = null;
+      }
+      this.ready = !prog || !prog.isReady || prog.isReady();
+    }
+    return this.ready;
+  }
+
+  render(camera, w, h) {
+    const S = CLOUD_SKY_UNIFORMS;
+    const T = this.tier;
+    this.ok = false;
+    if (!T.volume || !(CLOUD_UNIFORMS.uCloudCover.value > 0)) {
+      this.fresh = true;
+      return false;
+    }
+    const cw = Math.max(16, Math.round(w * T.res)), ch = Math.max(16, Math.round(h * T.res));
+    if (!this.prepare(cw, ch)) return false;
+    const R = this.renderer;
+    const U = this.uniforms;
+    const [dst, src] = this.frame % 2 ? [this.targets[1], this.targets[0]] : [this.targets[0], this.targets[1]];
+    U.uHistory.value = src.texture;
+    U.uInvProj.value.copy(camera.projectionMatrixInverse);
+    U.uCamWorld.value.copy(camera.matrixWorld);
+    U.uCamPos.value.setFromMatrixPosition(camera.matrixWorld);
+    U.uPrevVP.value.copy(this.prevVP);
+    U.uFrame.value = this.frame % 64;
+    // (lightning shows at once: less of the frames before while it flashes)
+    U.uBlend.value = this.fresh ? 0 : S.uCloudFlash.value.w > 0.01 ? 0.6 : 0.9;
+    this.fresh = false;
+    const was = R.getRenderTarget();
+    const auto = R.autoClear;
+    R.autoClear = false;
+    R.setRenderTarget(dst);
+    R.render(this.scene, this.cam);
+    R.setRenderTarget(was);
+    R.autoClear = auto;
+    // (this frame's view, its turn only: where a direction lies in the picture)
+    const rot = (this._rot ??= new THREE.Matrix4()).copy(camera.matrixWorldInverse).setPosition(0, 0, 0);
+    this.prevVP.multiplyMatrices(camera.projectionMatrix, rot);
+    this.frame++;
+    S.uCloudTex.value = dst.texture;
+    this.camera = camera;
+    this.ok = true;
+    return true;
+  }
+
+  dispose() {
+    this.targets?.forEach((t) => t.dispose());
+    this.uniforms.uCloudNoise.value?.dispose();
+    this.material.dispose();
+    this.quad.geometry.dispose();
+  }
 }
