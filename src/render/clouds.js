@@ -121,7 +121,9 @@ uniform vec4 uCloudFlash;
 // lightning inside the cloud, seen from a point of it
 vec3 cloudFlashAt(vec3 p) {
   vec3 fd = p - uCloudFlash.xyz;
-  return vec3(0.72, 0.8, 1.0) * (uCloudFlash.w / (1.0 + dot(fd, fd) * 6.0e-6));
+  // (a glow round where it is, a few hundred metres across: the cloud's forms lit from inside, not the whole sky)
+  float r2 = dot(fd, fd) * 1.2e-5;
+  return vec3(0.72, 0.8, 1.0) * (uCloudFlash.w / (1.0 + r2 * r2));
 }`;
 
 /** The clouds seen in the sky: the dome's colour along d, the volume's picture over it or the flat layer. */

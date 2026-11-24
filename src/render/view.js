@@ -999,7 +999,8 @@ export class View {
     if (share > 0.5) this.placeSun([d.x, d.y, d.z]);
     // (under the cloud that hides the sun: the flash comes from under it)
     CLOUD_UNIFORMS.uCloudLift.value = share;
-    setCloudFlash(at, F.cloud);
+    // (the glow inside the cloud over where the flash is, not under its base where a bolt's channel starts)
+    setCloudFlash([at[0], Math.max(at[1], c.y + CLOUD_UNIFORMS.uCloudBase.value + 250), at[2]], F.cloud);
     U.uFlash.value = F.sky;
     if (this.skyBase && this.scene.background?.isColor) this.scene.background = (this._flashBg ??= new THREE.Color()).copy(this.skyBase).lerp(tint, F.sky);
     return was;
