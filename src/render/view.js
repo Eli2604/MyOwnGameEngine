@@ -857,7 +857,8 @@ export class View {
       this.placeSun(this.lightDir(weather));
       // the clouds' light (render/clouds.js): the sun's above them (not cut by the weather, as the
       // ground's is), by night the moon's or the night sky's own; the sky's colours on them
-      const cloudK = night ? Math.max(useMoon ? moonK : 0, NIGHT_SKY_K * 0.3) : 0.85 * sunK;
+      // (up there the sun still shines when it has all but set on the ground)
+      const cloudK = night ? Math.max(useMoon ? moonK : 0, NIGHT_SKY_K * 0.3) : 0.85 * Math.max(sunK, 0.6 * smooth(-2, 1, el));
       setCloudLight(this.lightDir(weather), (this._cl ??= new THREE.Color()).copy(this.sun.color).multiplyScalar(cloudK), U.uZenith.value, U.uHorizon.value, night ? 0 : 1 - smooth(1, 14, el));
       this.skyR.group.visible = !(this.spaceT > 0.02);
       // the sky's light: blue by day, a dim blue by night (more under a full moon)
