@@ -14,7 +14,7 @@
  *   flashLight(k, now)      the light for a strength k: now { exposure, sun, hemi } (the sun's and
  *                           the hemisphere's intensity without it) -> { sun, hemi, sky, cloud }
  */
-export const FLASH = { cap: 3, fill: 0.5, sky: 0.3, cloud: 2.2 };
+export const FLASH = { cap: 3, fill: 0.5, sky: 0.22, cloud: 1.8 };
 
 /** The flash's strength (0..1) t seconds in: a stroke, a gap, a second stroke dying away. */
 export function flashEnvelope(t, len) {

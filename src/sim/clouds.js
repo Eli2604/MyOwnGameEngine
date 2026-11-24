@@ -46,6 +46,8 @@ export function cloudCover(weather = {}) {
   let cover = Number.isFinite(weather.clouds) && weather.clouds >= 0 ? weather.clouds : 0.12 + 0.85 * (1 - sun);
   if ((weather.rain ?? 0) > 0 || (weather.hail ?? 0) > 0) cover = Math.max(cover, (weather.hail ?? 0) > 0 ? 0.9 : 0.75);
   if ((weather.fog ?? 0) > 0) cover = Math.max(cover, 0.9 * weather.fog);
+  // (a thunderstorm's sky is closed but for a rent or two)
+  if (weather.lightning > 0 || (weather.rain ?? 0) > 8) cover = Math.max(cover, 0.92);
   return clamp01(cover);
 }
 
@@ -63,47 +65,48 @@ export function cloudLayer(weather = {}, t = 0) {
 }
 
 /** The map: MAP_N texels a side, MAP_CELLS cells of its coarsest octave a side (it tiles). */
-export const MAP_N = 256;
+export const MAP_N = 512;
 export const MAP_CELLS = 16;
 
 const fract = (x) => x - Math.floor(x);
 const hash = (x, y, s) => fract(Math.sin(x * 127.1 + y * 311.7 + s * 74.7) * 43758.5453);
-// value noise on a lattice that wraps every `period` cells
-function noise(x, y, period, s) {
+// value noise on a lattice that wraps every `period` cells (L: the lattice's values)
+function noise(x, y, period, L) {
   const ix = Math.floor(x), iy = Math.floor(y);
   const fx = x - ix, fy = y - iy;
   const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-  const x0 = ((ix % period) + period) % period, y0 = ((iy % period) + period) % period;
+  const x0 = ix % period, y0 = iy % period;
   const x1 = (x0 + 1) % period, y1 = (y0 + 1) % period;
-  const a = hash(x0, y0, s), b = hash(x1, y0, s), c = hash(x0, y1, s), d = hash(x1, y1, s);
+  const a = L[x0 + period * y0], b = L[x1 + period * y0], c = L[x0 + period * y1], d = L[x1 + period * y1];
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
+const lattice = (period, s) => Float32Array.from({ length: period * period }, (_, i) => hash(i % period, Math.floor(i / period), s));
 
 // a channel: `octaves` of the noise, then its values ranked (0..255: as many texels at each value)
 function channel(octaves, seed) {
   const n = MAP_N;
   const f = new Float32Array(n * n);
-  for (let y = 0; y < n; y++)
-    for (let x = 0; x < n; x++) {
-      let s = 0, amp = 0.5, cells = MAP_CELLS;
-      for (let o = 0; o < octaves; o++) {
-        s += noise((x / n) * cells, (y / n) * cells, cells, seed + o) * amp;
-        amp *= 0.5;
-        cells *= 2;
-      }
-      f[x + n * y] = s;
-    }
-  const order = Uint32Array.from(f, (_, i) => i).sort((a, b) => f[a] - f[b]);
+  for (let o = 0, amp = 0.5, cells = MAP_CELLS; o < octaves; o++, amp *= 0.5, cells *= 2) {
+    const L = lattice(cells, seed + o);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) f[x + n * y] += noise((x / n) * cells, (y / n) * cells, cells, L) * amp;
+  }
+  // (ranked by counting: how many texels lie under each of 65536 levels)
+  let lo = Infinity, hi = -Infinity;
+  for (const v of f) (lo = Math.min(lo, v)), (hi = Math.max(hi, v));
+  const B = 65536, k = (B - 1) / (hi - lo || 1);
+  const count = new Uint32Array(B + 1);
+  for (const v of f) count[Math.floor((v - lo) * k) + 1]++;
+  for (let b = 1; b <= B; b++) count[b] += count[b - 1];
   const out = new Uint8Array(n * n);
-  for (let r = 0; r < order.length; r++) out[order[r]] = Math.floor((r / order.length) * 256);
+  for (let i = 0; i < f.length; i++) out[i] = Math.min(255, Math.floor((count[Math.floor((f[i] - lo) * k)] / f.length) * 256));
   return out;
 }
 
 let MAP = null;
-/** The map (made once): RGBA bytes, MAP_N a side: R the broken field (4 octaves), G the smooth one (2). */
+/** The map (made once): RGBA bytes, MAP_N a side: R the broken field (3 octaves: its finest cell 8 texels, smooth between them; finer detail is the volume's own 3D noise), G the smooth one (2). */
 export function cloudMap() {
   if (MAP) return MAP;
-  const r = channel(4, 1), g = channel(2, 9);
+  const r = channel(3, 1), g = channel(2, 9);
   MAP = new Uint8Array(MAP_N * MAP_N * 4);
   for (let i = 0; i < MAP_N * MAP_N; i++) (MAP[i * 4] = r[i]), (MAP[i * 4 + 1] = g[i]), (MAP[i * 4 + 3] = 255);
   return MAP;

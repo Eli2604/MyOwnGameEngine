@@ -54,6 +54,7 @@ export const CLOUD_SKY_UNIFORMS = {
   uCloudAmbTop: { value: new THREE.Color(0.4, 0.5, 0.7) }, // the sky's light on their tops
   uCloudAmbBot: { value: new THREE.Color(0.2, 0.22, 0.25) }, // the ground's on their undersides
   uCloudHaze: { value: new THREE.Color(0.6, 0.7, 0.8) }, // far off they fade into the horizon's
+  uCloudGlow: { value: new THREE.Color(0, 0, 0) }, // the low sun on their undersides (sunrise, sunset)
   uCloudFlash: { value: new THREE.Vector4(0, 1500, 0, 0) }, // lightning inside: where, how bright
   uCloudTex: { value: null },
   uCloudVol: { value: 0 },
@@ -83,12 +84,17 @@ export function updateClouds(weather, t, sunDir) {
  * colour and strength above the clouds (not the ground's, which the clouds have already cut), the
  * sky's zenith and horizon as they are now (their light on the tops, the haze they fade into).
  */
-export function setCloudLight(dir, light, zenith, horizon) {
+export function setCloudLight(dir, light, zenith, horizon, low = 0) {
   const S = CLOUD_SKY_UNIFORMS;
+  // (low: 0 the sun high .. 1 on the horizon: its light then comes up under the clouds, round the
+  // Earth's curve, which the layer's own march, lit from 2° up at the least, does not see)
+  S.uCloudGlow.value.copy(light).multiplyScalar(0.9 * low);
   S.uCloudLightDir.value.set(dir[0], Math.max(0.04, dir[1]), dir[2]).normalize();
   S.uCloudLight.value.copy(light);
   S.uCloudAmbTop.value.copy(zenith).lerp(horizon, 0.45).multiplyScalar(0.85);
-  S.uCloudAmbBot.value.copy(horizon).multiplyScalar(0.4);
+  // (the ground's light under them: dim and grey)
+  const g = 0.3 * horizon.r + 0.59 * horizon.g + 0.11 * horizon.b;
+  S.uCloudAmbBot.value.setRGB(g, g, g).lerp(horizon, 0.35).multiplyScalar(0.42);
   S.uCloudHaze.value.copy(horizon);
 }
 
@@ -101,12 +107,12 @@ export function setCloudFlash(p, k) {
 
 const SKY_UNIFORM_GLSL = /* glsl */ `
 uniform float uCloudThick, uCloudHeap, uCloudDens, uCloudRange;
-uniform vec3 uCloudLightDir, uCloudLight, uCloudAmbTop, uCloudAmbBot, uCloudHaze;
+uniform vec3 uCloudLightDir, uCloudLight, uCloudAmbTop, uCloudAmbBot, uCloudHaze, uCloudGlow;
 uniform vec4 uCloudFlash;
 // lightning inside the cloud, seen from a point of it
 vec3 cloudFlashAt(vec3 p) {
   vec3 fd = p - uCloudFlash.xyz;
-  return vec3(0.72, 0.8, 1.0) * (uCloudFlash.w / (1.0 + dot(fd, fd) * 2.5e-6));
+  return vec3(0.72, 0.8, 1.0) * (uCloudFlash.w / (1.0 + dot(fd, fd) * 6.0e-6));
 }`;
 
 /** The clouds seen in the sky: the dome's colour along d, the volume's picture over it or the flat layer. */
@@ -136,9 +142,9 @@ vec3 skyClouds(vec3 col, vec3 d) {
   // (straight through a thin edge toward the light: its silver lining)
   float lt = exp(-od) * (0.7 + 2.5 * pow(mu, 8.0)) + 0.3 * exp(-od * 0.22);
   // (from below it is the underside that is seen: the thicker the darker)
-  vec3 cc = (uCloudLight * lt + mix(uCloudAmbTop, uCloudAmbBot, den * 0.8)) * (1.0 - 0.55 * uCloudDark);
+  vec3 cc = (uCloudLight * lt + mix(uCloudAmbTop, uCloudAmbBot, den * 0.8) + uCloudGlow * (0.35 + 0.65 * mu)) * (1.0 - 0.55 * uCloudDark);
   cc += cloudFlashAt(vec3(hit.x, uCloudBase + uCloudThick * 0.3, hit.y)) * den;
-  cc = mix(uCloudHaze, cc, exp(-t / (uCloudRange * 0.45)));
+  cc = mix(uCloudHaze, cc, exp(-t / (uCloudRange * 0.7)));
   float a = (1.0 - exp(-den * 3.5)) * smoothstep(0.0, 0.06, d.y) * (1.0 - smoothstep(0.75, 1.0, t / uCloudRange));
   return mix(col, cc, a);
 }`;
@@ -232,14 +238,16 @@ const float RE = 90000.0;
 float heightIn(vec3 p) {
   return (length(vec3(p.x - uCamPos.x, p.y + RE, p.z - uCamPos.z)) - RE - uCloudBase) / uCloudThick;
 }
-// the cloud's body at a point, h its height in the layer (0 the base .. 1): flat under, domed over
-// the thick of it (uCloudHeap: how far the tops follow the field)
-float shapeAt(vec3 p, float h) {
+// the cloud's body at a point, h its height in the layer (0 the base .. 1), bulge: the 3D noise
+// there (0.5 where it is not looked up): flat under, domed over the thick of it (uCloudHeap: how
+// far the tops follow the field; round shoulders: the root of how deep in the cloud the point
+// is), the noise pushing its sides in and out differently at each height (billows, not curtains)
+float shapeAt(vec3 p, float h, float bulge) {
   if (h <= 0.0 || h >= 1.0) return 0.0;
-  float f = cloudField(p.xz);
+  float f = cloudField(p.xz) - (bulge - 0.5) * 0.4 * (0.35 + h);
   if (f <= -uCloudEdge) return 0.0;
-  float top = max(mix(1.0, clamp(f / 0.3 + 0.15, 0.0, 1.0), uCloudHeap), 0.06);
-  return clamp((f + uCloudEdge) / (2.0 * uCloudEdge), 0.0, 1.0) * smoothstep(0.0, 0.08, h) * (1.0 - smoothstep(top * 0.5, top, h));
+  float top = max(mix(1.0, sqrt(clamp(f / 0.32, 0.0, 1.0)), uCloudHeap), 0.05);
+  return clamp((f + uCloudEdge) / (2.0 * uCloudEdge), 0.0, 1.0) * smoothstep(0.0, 0.07, h) * (1.0 - smoothstep(top * 0.6, top, h));
 }
 void main() {
   vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
@@ -263,33 +271,40 @@ void main() {
   float enter = t0;
   t1 = min(t1, uCloudRange);
   if (t1 > t0 && uCloudCover > 0.0) {
-    float dt = (t1 - t0) / float(uSteps);
+    // (the steps short near the eye, longer with the distance: a long low ray keeps its near clouds)
+    float len = t1 - t0, n2 = float(uSteps) * float(uSteps);
     float mu = dot(rd, uCloudLightDir);
+    vec3 glow = uCloudGlow * (0.35 + 0.65 * max(mu, 0.0));
     // (light scattered mostly on the way it was going: bright toward the sun through a thin edge)
     float ph = 0.7 + 0.3 * 0.51 / pow(1.49 - 1.4 * mu, 1.5);
     float detail = 1.0 / (uCloudScale * 1.7);
     for (int i = 0; i < uSteps; i++) {
-      float t = t0 + (float(i) + jit) * dt;
+      float fi = float(i) + jit;
+      float t = t0 + len * fi * fi / n2;
+      float dt = len * (2.0 * float(i) + 1.0) / n2;
       vec3 p = uCamPos + rd * t;
       float h = heightIn(p);
-      float s = shapeAt(p, h);
+      if (h <= 0.0 || h >= 1.0) continue;
+      vec3 np = vec3(p.x + uCloudDrift.x, p.y, p.z + uCloudDrift.y) * detail;
+      float s = shapeAt(p, h, texture(uCloudNoise, np).r);
       if (s <= 0.0) continue;
-      float den = clamp((s - texture(uCloudNoise, vec3(p.x + uCloudDrift.x, p.y, p.z + uCloudDrift.y) * detail).r * 0.45) / 0.55, 0.0, 1.0);
+      // (and its skin worn away by the same noise, finer)
+      float den = clamp((s - texture(uCloudNoise, np * 3.1).r * 0.4) / 0.6, 0.0, 1.0);
       if (den <= 0.0) continue;
       // through the cloud toward the light: its own shadow
       float od = 0.0, st = uCloudThick * 0.1;
       vec3 q = p;
       for (int j = 0; j < uLightSteps; j++) {
         q += uCloudLightDir * st;
-        od += shapeAt(q, heightIn(q)) * st;
+        od += shapeAt(q, heightIn(q), 0.5) * st;
         st *= 1.7;
       }
       od *= uCloudDens;
       // (and the light that has been scattered about inside it: it dies off far more slowly)
       float lt = exp(-od) * ph + 0.3 * exp(-od * 0.22);
-      vec3 S = (uCloudLight * lt + mix(uCloudAmbBot, uCloudAmbTop, h)) * (1.0 - 0.55 * uCloudDark) + cloudFlashAt(p);
+      vec3 S = (uCloudLight * lt + mix(uCloudAmbBot, uCloudAmbTop, h) + glow * (1.0 - h) * (1.0 - h)) * (1.0 - 0.55 * uCloudDark) + cloudFlashAt(p);
       float a = 1.0 - exp(-den * uCloudDens * dt);
-      col += T * a * mix(uCloudHaze, S, exp(-t / (uCloudRange * 0.45)));
+      col += T * a * mix(uCloudHaze, S, exp(-t / (uCloudRange * 0.7)));
       T *= 1.0 - a;
       if (T < 0.03) break;
     }
@@ -441,7 +456,7 @@ export class CloudRenderer {
     U.uPrevVP.value.copy(this.prevVP);
     U.uFrame.value = this.frame % 64;
     // (lightning shows at once: less of the frames before while it flashes)
-    U.uBlend.value = this.fresh ? 0 : S.uCloudFlash.value.w > 0.01 ? 0.4 : 0.82;
+    U.uBlend.value = this.fresh ? 0 : S.uCloudFlash.value.w > 0.01 ? 0.6 : 0.9;
     this.fresh = false;
     const was = R.getRenderTarget();
     const auto = R.autoClear;
