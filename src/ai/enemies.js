@@ -5,6 +5,8 @@ import { safeToWade } from '../sim/wading.js';
 const PEOPLE_NOISE = new Set(['footstep', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark']);
 import { raiseAlarm } from '../sim/alarms.js';
 import { sightLine, perceive, senses, hears, eyeOf, beamsIn, wildCall } from './perception.js';
+import { seeThrough } from './glass.js';
+import { indoorsAt } from '../sim/surveil.js';
 import { MATERIALS } from '../sim/materials.js';
 import { toggleDoor } from '../sim/doors.js';
 import { hitZone, wound, shoot } from '../sim/wounds.js';
@@ -253,12 +255,22 @@ export class EnemyAI {
   }
 
   /**
+   * What an eye makes out along a line, through glass as it is (ai/glass.js: dirty, frosted,
+   * misted, a blind or a curtain, the light either side): { clear, trans, glass }. For noticing
+   * (perceive); `sightLine` stays the plain test (a shot, a path).
+   */
+  seeLine(a, b) {
+    const w = this.world;
+    return seeThrough(w, a, b, { airCellAt: (x, y, z) => this.sim.airCellAt(x, y, z), indoors: (p) => indoorsAt(this.sim, p), door: this.passDoors ? (i) => w.doorTag[i] && !w.doors[w.doorTag[i] - 1].locked : null });
+  }
+
+  /**
    * Does guard e notice the player (ai/perception.js: his eye, his senses: 22 m by default and his
    * experience; over a moment, sooner close; a light on shows you from further in the dark)?
    */
   spots(e, pl, dt) {
     const w = this.world;
-    const r = perceive(e, pl, dt, { now: w.time, eye: eyeOf(e), at: pl.head, prof: senses(e, 'guard'), los: (a, b) => this.sightLine(a, b), world: w, darkCounts: true, beams: beamsIn(w) });
+    const r = perceive(e, pl, dt, { now: w.time, eye: eyeOf(e), at: pl.head, prof: senses(e, 'guard'), los: (a, b) => this.seeLine(a, b), world: w, darkCounts: true, beams: beamsIn(w) });
     return r.seen;
   }
 

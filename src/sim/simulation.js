@@ -6,6 +6,7 @@ import { stepCatapults } from './catapult.js';
 import { stepActs, stepActors } from './acts.js';
 import { installGravity, gravityAt } from './gravity.js';
 import { stepAlarms } from './alarms.js';
+import { stepSurveil } from './surveil.js';
 import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
 import { stepPuddles } from './rainPuddles.js';
 import { stepFoliage } from './foliage.js';
@@ -405,6 +406,7 @@ export class Simulation {
     stepActs(this, dt); // men's acts: a C4 breach, sitting, bound hands, a spear, a bow, the cutter (sim/acts.js)
     stepAlarms(this, dt); // flood lights on and off, alarms' sensors and sirens, the guards sent (sim/alarms.js)
     stepWindows(this, dt); // the windows' panes breaking by their glass, the shards falling and lying (sim/windows.js)
+    stepSurveil(this, dt); // security cameras, their power and server, mirrors the agents see by and break (sim/surveil.js)
     stepFoliage(this, dt); // leaves and blossom through the year, shed by the season and the weather, litter whirled (sim/foliage.js)
     stepBends(w, dt); // the branches people pushed aside springing back (sim/undergrowth.js)
     stepTrails(w, dt); // trodden grass rising again (sim/trails.js)
@@ -2077,7 +2079,10 @@ export class Simulation {
       side,
       lineOfSight: (a, b) => this.ai.sees([a[0], a[1] + 1.6, a[2]], [b[0], b[1] + 1.5, b[2]]),
       // from an eye to a point (ai/perception.js: crouched, standing, peeking over a wall or round a corner)
-      sightLine: (eye, at) => this.ai.sightLine(eye, at),
+      // (through glass as it is: dirty, misted, a blind down, the light either side: ai/glass.js)
+      sightLine: (eye, at) => this.ai.seeLine(eye, at),
+      // the mirrors and panes a sight line may bounce off (sim/surveil.js, ai/reflect.js)
+      mirrors: () => w.mirrors,
       unit,
       // fog, smoke and darkness: how far they can see; what they hear
       // (the dark: the world's flag, or its light level when it has a time of day: ai/perception.js ambientLight)

@@ -48,6 +48,7 @@ import { traceVoxels } from './sight.js';
 import { EXPERIENCE } from './experience.js';
 import { MATERIALS } from '../sim/materials.js';
 import { submergedRange, WATER_VIS, BUBBLE_RANGE, UNDER } from './dive.js';
+import { reflectedSight, REFLECT_K, REFLECT_RANGE } from './reflect.js';
 
 const { hypot, min, max, log10, sqrt, acos } = Math;
 const DEG = Math.PI / 180;
@@ -235,7 +236,8 @@ const SEE_THROUGH = new Set(['leaves', 'twigs', 'grass', 'hedge']);
  * Line of sight from a to b through the voxels: { clear, trans (0..1, what smoke, glass and
  * foliage leave of it), glass }. o.airCellAt(x, y, z) for the smoke; o.door(i): a voxel of a door
  * that counts as open; o.foliage / o.glass: how they count (the guards' old test blocked on any
- * solid; the dragon's let glass and leaves through, dimmed).
+ * solid; the dragon's let glass and leaves through, dimmed). o.paneTau(i): what a pane takes off
+ * (ai/glass.js: dirty, frosted, misted, a blind down; Infinity: nothing through it), else 0.6.
  */
 export function sightLine(w, a, b, o = {}) {
   let tau = 0, pane = false, glass = false;
@@ -245,7 +247,11 @@ export function sightLine(w, a, b, o = {}) {
     const M = m ? MATERIALS[m] : null;
     if (M && M.fluidity < 0.95 && !(o.door && o.door(i))) {
       if (o.glass && M.name === 'glass') {
-        if (!pane) tau += 0.6;
+        if (!pane) {
+          const x = o.paneTau ? o.paneTau(i) : 0.6;
+          if (x === Infinity) return true;
+          tau += x;
+        }
         pane = glass = true;
       } else if (o.foliage && SEE_THROUGH.has(M.name)) tau += (0.35 * len) / (w.h * 0.6);
       else return true;
@@ -369,6 +375,23 @@ export function perceive(obs, target, dt, ctx = {}) {
       trans = r.trans ?? 1;
     } else visible = !!r;
   }
+  // not in plain sight: one bounce off a mirror, polished metal, dark glass, still water (ai/reflect.js);
+  // the mirror must be in his field of view, the image is less of him and further off, and it works both ways
+  let via = null, dEff = d;
+  if (!visible && ctx.reflect !== false) {
+    const surf = ctx.mirrors ?? ctx.world?.mirrors;
+    // (a reflection further off than REFLECT_RANGE shows nothing worth the name: not looked for)
+    if (surf?.length && d < min(range, REFLECT_RANGE)) {
+      const R = reflectedSight(surf, eye, at, ctx.los, { range: min(range, REFLECT_RANGE), view: (b) => viewFactor(obs, eye, b, prof), lightFront: light, h: ctx.world?.h, wind: ctx.wind });
+      if (R) {
+        visible = true;
+        via = R.S;
+        dEff = R.d;
+        trans = R.trans;
+        exposure *= R.q * REFLECT_K;
+      }
+    }
+  }
   const s = memoryOf(obs, target, at, now);
   if (!visible) {
     s.a = max(0, s.a - dt * 0.25);
@@ -381,12 +404,13 @@ export function perceive(obs, target, dt, ctx = {}) {
     // (tear gas in his eyes: slower to make anything out, sim/gas.js)
     // (seen in a small mirror: less of it, less sharp: ai/peek.js MIRROR_SIGHT)
     if (obs.peek?.mirror) exposure *= MIRROR_SIGHT_K;
-    const rate = noticeRate({ q: d / max(1e-6, range), view, exposure, moving: target.speed ?? (target.moving ? 1.2 : 0), size: target.size ?? 1, camo: target.camo ?? 0, trans, light: max(light, rK), react: prof.react }) / (obs.gasK > 1 ? obs.gasK : 1);
+    const rate = noticeRate({ q: dEff / max(1e-6, range), view: via ? 1 : view, exposure, moving: target.speed ?? (target.moving ? 1.2 : 0), size: target.size ?? 1, camo: target.camo ?? 0, trans, light: max(light, rK), react: prof.react }) / (obs.gasK > 1 ? obs.gasK : 1);
     s.a = min(1, s.a + rate * dt * (recent ? 6 : 1));
   }
   const seen = s.a >= 1;
   if (seen) s.seenT = now;
-  return { seen, level: s.a, visible: true, d, eye, at };
+  s.via = via;
+  return { seen, level: s.a, visible: true, d, eye, at, ...(via ? { via, unsure: true } : {}) };
 }
 /** Forget what he was noticing (a new life, a reset). */
 export const forget = (obs) => obs.aware?.clear();
