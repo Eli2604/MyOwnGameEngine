@@ -53,7 +53,7 @@ export function marramTuft(n, seed = 7) {
         // (lit from above mostly: a blade's two faces are one colour, as thin grass is)
         const nl = Math.hypot(dx * 0.45, 1, dz * 0.45);
         nor.push((dx * 0.45) / nl, 1 / nl, (dz * 0.45) / nl);
-        const c = dead ? [0.7, 0.62, 0.38] : t < 0.25 ? [0.6, 0.55, 0.35] : t < 0.8 ? [0.4, 0.49, 0.32] : [0.6, 0.63, 0.42];
+        const c = dead ? [0.82, 0.74, 0.46] : t < 0.25 ? [0.7, 0.64, 0.4] : t < 0.8 ? [0.5, 0.6, 0.4] : [0.72, 0.75, 0.5];
         const sh = 0.75 + 0.25 * t; // (darker down in the tuft)
         col.push(c[0] * sh, c[1] * sh, c[2] * sh);
         bend.push(t * len);
@@ -78,7 +78,7 @@ export function wrackClump(seed = 3) {
     const len = 0.35 + 0.5 * R();
     const wid = 0.035 + 0.05 * R();
     const lift = 0.015 + 0.05 * R();
-    const c = R() < 0.25 ? [0.3, 0.16, 0.08] : [0.17 + 0.1 * R(), 0.16 + 0.08 * R(), 0.06];
+    const c = R() < 0.25 ? [0.2, 0.13, 0.07] : [0.17 + 0.1 * R(), 0.16 + 0.08 * R(), 0.06];
     const v0 = pos.length / 3;
     for (let k = 0; k <= SEG; k++) {
       const t = k / SEG;
@@ -168,8 +168,10 @@ mvPosition.y -= 0.4 * sb * aBend * uWindStr;
 mvPosition = modelViewMatrix * mvPosition;
 gl_Position = projectionMatrix * mvPosition;`,
         );
+      // (a blade is lit the same from both its faces: thin grass, not a sheet with a dark back)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);');
     };
-    this.material.customProgramCacheKey = () => 'shore-v1';
+    this.material.customProgramCacheKey = () => 'shore-v2';
   }
 
   setWorld(world) {
@@ -225,7 +227,7 @@ gl_Position = projectionMatrix * mvPosition;`,
     });
     make(S.wrack, wrackClump(), (q, r, sc, c) => {
       sc.set(q[3] * 1.5, q[3] * 1.3, q[3] * 1.5);
-      c.setRGB(0.8 + 0.5 * r, 0.8 + 0.4 * r, 0.8 + 0.3 * r);
+      c.setRGB(0.65 + 0.3 * r, 0.7 + 0.3 * r, 0.65 + 0.3 * r);
     });
     make(S.shells, shellDome(), (q, r, sc, c) => {
       sc.set(q[3], q[3], q[3]);

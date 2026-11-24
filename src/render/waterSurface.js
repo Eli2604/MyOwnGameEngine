@@ -154,9 +154,9 @@ ${WATER_GLSL}`,
     if (swNear > 0.02) {
       if (${shore}) {
         float swA = (dot(uwP.xz, uWSwash.zw) + 0.12 * wNoise(uwP.xz * 0.9) + 0.03 * wNoise(uwP.xz * 3.1)) * ${(6.2832 / SWASH.ripple).toFixed(2)};
-        float swR = (1.0 - smoothstep(12.0, 28.0, distance(cameraPosition, uwP))) * smoothstep(uWSwash.x + 0.08, uWSwash.x - 0.04, swH);
-        normal = normalize(normal + (viewMatrix * vec4(uWSwash.z, 0.0, uWSwash.w, 0.0)).xyz * (cos(swA) * 0.32 * swR));
-        diffuseColor.rgb *= 1.0 - 0.14 * swR * (0.5 - 0.5 * sin(swA));
+        float swR = (1.0 - smoothstep(7.0, 18.0, distance(cameraPosition, uwP))) * smoothstep(uWSwash.x + 0.08, uWSwash.x - 0.04, swH);
+        normal = normalize(normal + (viewMatrix * vec4(uWSwash.z, 0.0, uWSwash.w, 0.0)).xyz * (cos(swA) * 0.16 * swR));
+        diffuseColor.rgb *= 1.0 - 0.07 * swR * (0.5 - 0.5 * sin(swA));
       }
       if (swH > -0.1) {
         float swP = fract(uWTime * uWSwash.y + wNoise(uwP.xz * 0.09) * 2.0);
@@ -166,9 +166,10 @@ ${WATER_GLSL}`,
         float swL = wNoise(uwP.xz * 5.0 + uWTime * 0.25) * 0.6 + wNoise(uwP.xz * 14.0) * 0.4;
         float swE = swU * smoothstep(swF - 0.045 - 0.04 * swL, swF - 0.004, swH);
         float swFoam = swE * (swP < ${SWASH.up.toFixed(2)} ? 1.0 : 0.25 + 0.6 * swRun) * smoothstep(0.25, 0.55, swL + 0.35 * swE) * min(1.0, swNear * 4.0);
-        float swWet = max(swU, 0.6 * smoothstep(uWSwash.x + 0.04, uWSwash.x - 0.04, swH));
-        diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.16 * swWet), vec3(0.93, 0.95, 0.95), swFoam);
-        roughnessFactor = mix(roughnessFactor, 0.1, swWet * (1.0 - swFoam));
+        // (the sheet glassy; the sand it just left a duller sheen: it would mirror the whole sky else, grey)
+        float swWet = smoothstep(uWSwash.x + 0.04, uWSwash.x - 0.04, swH);
+        diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.1 * swU), vec3(0.93, 0.95, 0.95), swFoam);
+        roughnessFactor = mix(roughnessFactor, mix(0.5, 0.28, swU), max(swU, 0.7 * swWet) * (1.0 - swFoam));
       }
     }
   }`

@@ -105,7 +105,7 @@ export class WorldSurface {
       // (and the shore at the sea's edge: the swash, the ripple marks on its sand)
       addUnderwater(shader, 'vPbrP', { voxels: true, shore: `(abs(vPbrIds.x - ${L_SAND}.0) < 0.5 || abs(vPbrIds.x - ${L_WETSAND}.0) < 0.5)` });
     };
-    this.material.customProgramCacheKey = () => 'worldSurface2';
+    this.material.customProgramCacheKey = () => 'worldSurface4';
     this.mode = 'realistic';
     this.cut = 1;
     this.showGround = true;

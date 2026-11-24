@@ -931,7 +931,7 @@ export const SCENARIOS = {
     timeScale: 1,
     view: { camera: [9, 5.4, 53], target: [30, 3.2, 38] },
     walkStart: { p: [24, null, 44], yaw: 0 },
-    objects: [{ type: 'beach', params: { length: 48, depth: 66, seaLevel: 3, offshore: 17, strand: 5, dry: 8, dunes: 30, duneHeight: 2.4, rows: 3, blowout: true, paths: 1, bars: 2, marram: 0.5, driftwood: 1, tideLine: 1, seed: 3 }, x: 24, z: 33 }],
+    objects: [{ type: 'beach', params: { length: 48, depth: 66, seaLevel: 3, offshore: 17, strand: 5, dry: 8, dunes: 30, duneHeight: 2.4, rows: 3, blowout: true, paths: 1, bars: 1, marram: 0.5, driftwood: 1, tideLine: 1, seed: 3 }, x: 24, z: 33 }],
   },
   seaBattle: {
     name: 'Sea battle: a Spanish and a British frigate meet in the open sea',
