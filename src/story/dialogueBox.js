@@ -77,6 +77,13 @@ export class DialogueBox {
     const name = t.agent?.name ?? (t.conv.with && t.conv.with !== '*' ? t.conv.with : 'Guard');
     this.el.querySelector('.dlg-who').textContent = L?.who === 'you' ? 'You' : L?.who === 'narrator' ? '' : L?.who === 'agent' ? name : WHO[L?.who] ?? name;
     this.el.querySelector('.dlg-line').textContent = L?.text ?? '';
+    // (his lips move with his line, his eyes on you while you talk: operator/faceAnim.js, render/enemies.js)
+    if (t.agent && typeof t.agent === 'object') {
+      t.agent.talkingTo = true;
+      this.agent = t.agent;
+      if (L?.who === 'agent' && L.text && this.spoke !== L) t.agent.speech = { text: L.text };
+      this.spoke = L;
+    }
     const box = this.el.querySelector('.dlg-replies');
     box.replaceChildren();
     t.replies().forEach((r, i) => {
@@ -102,6 +109,8 @@ export class DialogueBox {
     if (this.host.input && this.host.input.menu === this) this.host.input.menu = this.menuBefore;
     const t = this.talk;
     this.talk = null;
+    if (this.agent) this.agent.talkingTo = false;
+    this.agent = null;
     if (t && !t.state.done) t.leave();
     // (back to the game: the pointer again, or the pad)
     if (W?.active) this.viaPad ? (W.padEngaged = true) : W.resume?.();

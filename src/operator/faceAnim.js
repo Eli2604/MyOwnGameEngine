@@ -80,8 +80,12 @@ export function visemesOf(text) {
       i++;
       continue;
     }
-    // a silent e at a word's end (after a consonant, the word longer than two letters)
-    if (c === 'e' && end && !start && isL(s[i - 2] ?? ' ') && !'aeiou'.includes(s[i - 1])) continue;
+    // a silent e at a word's end: after a consonant, in a word with a vowel before it (make; not the, he)
+    if (c === 'e' && end && !start && !'aeiou'.includes(s[i - 1])) {
+      let k = i - 2, vowel = false;
+      for (; k >= 0 && isL(s[k]); k--) if ('aeiouy'.includes(s[k])) vowel = true;
+      if (vowel) continue;
+    }
     // c before e, i, y: soft
     const v = c === 'c' && 'eiy'.includes(s[i + 1] ?? ' ') ? 'S' : c === 'y' && end && !start ? 'EE' : LETTER[c];
     if (v) push(v, VISEMES[v].w, i);
@@ -284,6 +288,7 @@ export class FaceAnim {
 
   /** Where the eyes turn: yaw (+ to his left) and pitch (+ up) in the head's frame, or null. */
   lookAt(yaw, pitch) {
+    if ((yaw == null) !== (this.look == null)) this.glanceAt = 0; // (a new glance of the size that goes with it)
     this.look = yaw == null ? null : [yaw, pitch ?? 0];
     return this;
   }

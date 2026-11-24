@@ -14,6 +14,7 @@ import { WorldSurface } from './worldSurface.js';
 import { PostFX } from './post.js';
 import { bakePBR, pbrTick, setPBRQuality } from './pbr.js';
 import { presetOf, AUTO_BEST, QUALITY_LEVELS } from './quality.js';
+import { setFaceView } from '../operator/faceAnim.js';
 import { VolumeRenderer } from './volume.js';
 import { MarkerRenderer } from './markers.js';
 import { edgeGround, edgeMaterial, setEdgeFade } from './edgeGround.js';
@@ -698,6 +699,9 @@ export class View {
     const h = c.clientHeight || c.height || 800;
     const fov = (2 * Math.atan(Math.tan((cam.fov * Math.PI) / 360) / (cam.zoom || 1)) * 180) / Math.PI;
     this.lod = lod;
+    // (the faces' level of detail: the camera in the scene's metres, the tier's distances, the lens)
+    const cw = cam.matrixWorld.elements;
+    setFaceView(cw[12], cw[13], cw[14], this.preset ?? presetOf(this.quality.level), fov);
     lod.begin(this.cameraLocal(), projection(h, fov), (x, y, z, r) => F.intersectsSphere(S.set(S.center.set(x, y, z), r)));
   }
 

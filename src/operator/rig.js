@@ -61,6 +61,7 @@ import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt } from './animAdjust.js';
 import { CUSTOM, isCustomId } from '../ai/customReg.js';
 import { garmentOf, faceOf } from './garment.js';
+import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -3476,50 +3477,92 @@ export function loadOperatorAssets({ lod = 'game', onProgress, sync = false, dis
 function sculptParts(names, H, { onProgress, sync = false } = {}) {
   return new Promise((resolve) => {
     const results = {};
-    const queue = names.slice();
-    let running = 0;
     const done = (d) => {
       results[d.n] = d;
       onProgress?.(d.n, 1);
-      running--;
       if (Object.keys(results).length === names.length) resolve(results);
-      else next();
     };
-    const runSync = (n) => setTimeout(() => done(Object.assign({ n }, SC.polygonize(n, null, H[n]))), 0);
-    const pool = Math.max(1, Math.min(4, (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2));
-    function next() {
-      while (running < pool && queue.length) {
-        const n = queue.shift();
-        running++;
-        let w = null;
-        if (!sync && typeof Worker !== 'undefined') {
-          try {
-            w = workerFactory.make();
-          } catch {
-            w = null;
-          }
-        }
-        if (!w) {
-          runSync(n);
-          continue;
-        }
-        w.onerror = () => {
-          w.terminate();
-          runSync(n);
-        };
-        w.onmessage = (e) => {
-          const d = e.data;
-          if (d.t === 'p') onProgress?.(n, d.p);
-          else {
-            w.terminate();
-            done(d);
-          }
-        };
-        w.postMessage({ n, h: H[n] });
-      }
+    const runSync = (n) => setTimeout(() => results[n] || done(Object.assign({ n }, SC.polygonize(n, null, H[n]))), 0);
+    const pool = Math.max(1, Math.min(4, names.length, (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2));
+    // each worker its own list, the heaviest parts dealt first to the lightest list: a worker goes
+    // from one part to the next by itself (the page's thread, busy building the scene, used to hand
+    // out each part as the last came back: the sculpt waited on it)
+    const lists = Array.from({ length: pool }, () => ({ w: 0, names: [] }));
+    for (const n of names.slice().sort((x, y) => (SCULPT_COST[y] ?? 1) - (SCULPT_COST[x] ?? 1))) {
+      const L = lists.reduce((m, l) => (l.w < m.w ? l : m));
+      L.names.push(n);
+      L.w += SCULPT_COST[n] ?? 1;
     }
-    next();
+    for (const L of lists) {
+      let w = null;
+      if (!sync && typeof Worker !== 'undefined') {
+        try {
+          w = workerFactory.make();
+        } catch {
+          w = null;
+        }
+      }
+      if (!w) {
+        L.names.forEach(runSync);
+        continue;
+      }
+      let left = L.names.length;
+      w.onerror = () => {
+        w.terminate();
+        L.names.forEach(runSync); // (those not yet back)
+      };
+      w.onmessage = (e) => {
+        const d = e.data;
+        if (d.t === 'p') onProgress?.(d.n, d.p);
+        else {
+          if (--left <= 0) w.terminate();
+          done(d);
+        }
+      };
+      w.postMessage({ list: L.names.map((n) => ({ n, h: H[n] })) });
+    }
   });
+}
+/** Roughly what each part costs to sculpt (s, one thread: dealing them out evenly). */
+const SCULPT_COST = { face: 2.7, faceBare: 2.1, legs: 2, person: 1.8, personBare: 1.7, carrier: 1.4, helmet: 1.3, pack: 1.2, hands: 1.15, gun: 1, mag: 0.15 };
+
+/**
+ * The figures' shader compiled before their sculpt is done (it is the same program whatever the
+ * geometry: a skinned mesh's and a plain one's): a stand-in of a few triangles with the figure's
+ * material and attributes, given to the view's precompile (render/view.js; in the background where
+ * the browser can). Its material is kept, so the program stays in the renderer's cache for the
+ * figures that follow. Once per page. → the stand-in's group (to compile), or null (done already).
+ */
+let stub = null;
+export function operatorStub() {
+  if (stub) return null;
+  const geo = () => {
+    const g = new THREE.BufferGeometry();
+    const n = 3;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0, 0.01, 0, 0, 0, 0.01, 0]), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
+    g.setAttribute('aId', new THREE.BufferAttribute(new Float32Array(n), 1));
+    g.setAttribute('aUV', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+    g.setAttribute('aAO', new THREE.BufferAttribute(new Float32Array(n).fill(1), 1));
+    g.setAttribute('aG', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(n * 4), 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.25), 4));
+    g.setIndex([0, 1, 2]);
+    return g;
+  };
+  const mat = makeOperatorMaterial();
+  const g = new THREE.Group();
+  const bone = new THREE.Bone();
+  g.add(bone);
+  const sk = new THREE.SkinnedMesh(geo(), mat);
+  sk.castShadow = sk.receiveShadow = true;
+  g.add(sk);
+  sk.bind(new THREE.Skeleton([bone]));
+  const plain = new THREE.Mesh(geo(), mat);
+  plain.castShadow = plain.receiveShadow = true;
+  g.add(plain);
+  stub = { g, mat };
+  return g;
 }
 
 /**
@@ -3534,8 +3577,10 @@ export function loadSailorAssets({ lod = 'game', sync = false } = {}) {
   const key = 'sailor:' + lod;
   if (cache[key]) return cache[key];
   const bare = (H) => sculptParts(['personBare', 'faceBare'], { personBare: H.person, faceBare: H.face }, { sync });
+  // (sculpted alongside the operator's parts, not after them: they wait on nothing of his)
+  const bareNow = bare(LOD[lod]);
   cache[key] = loadOperatorAssets({ lod, sync }).then((A) =>
-    bare(LOD[lod]).then((R) => {
+    bareNow.then((R) => {
       const S = { ...A, person: bareSet(A, R), sailor: true };
       if (A.loReady) S.loReady = A.loReady.then(() => bare(LOD.low)).then((r) => (S.lo = { ...A.lo, person: bareSet(A.lo, r) }));
       return S;
@@ -4297,6 +4342,10 @@ function cockedBrimGeometry() {
 }
 
 let FACE_SEED = 0;
+// (turnHead's: the face's frame in the head bone, sculpt.js P.H: the head is sculpted turned to its aim)
+const _fv = new THREE.Vector3(), _fm = new THREE.Matrix4(), _fq = new THREE.Quaternion(), _fe = new THREE.Euler();
+const _fx = V3(P.H.x), _fy = V3(P.H.y), _fz = V3(P.H.z);
+const _fo = new THREE.Vector3(P.H.o[0], P.H.o[1] + 0.017, P.H.o[2]).sub(REST.head);
 /** Hair's strands (a canvas, made once: fine light and dark streaks along v), for its map and bump. */
 let STRANDS = null;
 function strandTexture() {
@@ -4445,6 +4494,15 @@ export class OperatorFigure {
     this.look = 0;
     this.bent = []; // [bone, undo] for the twist and look laid over the clip
     this.pitch = 0;
+    // his face (faceAnim.js): blinks, the gaze, the brows, the mouth with speech, expressions; its pose
+    // the material's uniforms themselves (no copy a frame). A soldier's eyes are behind his glasses.
+    this.face = new FaceAnim({ seed: ++FACE_SEED * 7919, eyes: !!A.sailor });
+    const FU = mat.userData.garment;
+    if (FU?.uFA) (FU.uFA.value = this.face.A), (FU.uFB.value = this.face.B), (FU.uFG.value = this.face.G);
+    this.faceLevel = -1;
+    this.faceCloseUp = false; // (held in a close-up: everything, whatever the distance)
+    this.lookTarget = null; // a world point his eyes (and, part of the way, his head) turn to: setLookAt
+    this.headTurn = [0, 0];
     this.clipSpeed = {};
     // the animation editor's adjustments (setAnimAdjust; operator/animAdjust.js): none, the clips as they are
     this.adjSet = null;
@@ -5592,6 +5650,8 @@ export class OperatorFigure {
         Pq.multiply(b.quaternion);
       }
     }
+    // what he looks at (setLookAt): the head turned part of the way, the eyes the rest (faceAnim.js)
+    this.turnHead(dt, bend);
     // the hand torch held by the left arm over the clip; the weapon light's beam (ai/flashlight.js)
     this.holdTorch();
     this.placeLampBeam();
@@ -5663,6 +5723,65 @@ export class OperatorFigure {
     if (roped) this.updateRope(fast);
     // a pose laid over the clip (setIKPose): the torso leant, the hands and feet put on their points
     if (this.ikPose) this.applyIKPose();
+    this.updateFace(dt);
+  }
+
+  /**
+   * His face for this frame (faceAnim.js): its level of detail by the camera's distance and the
+   * quality tier (faceView, set by the view; none set, a lab or a test: everything), then its
+   * pose. Away from the camera nothing runs: the level is the only work. A figure on its low
+   * meshes (setDetail) has no face parts to move.
+   */
+  updateFace(dt) {
+    const F = this.face;
+    let lv = 2;
+    if (!this.detail) lv = 0;
+    else if (!this.faceCloseUp && faceView.on) {
+      const e = this.group.matrixWorld.elements;
+      const k = Math.hypot(e[0], e[1], e[2]) || 1;
+      lv = faceLod(Math.hypot(e[12] + e[4] * 1.6 - faceView.x, e[13] + e[5] * 1.6 - faceView.y, e[14] + e[6] * 1.6 - faceView.z) / k, faceView, { now: this.faceLevel });
+    }
+    this.faceLevel = lv;
+    if (lv === 2) faceView.full++;
+    else if (lv === 1) faceView.blinking++;
+    F.update(dt, lv);
+  }
+  /** His state for his face (faceAnim.js expressionOf: { dead, hurt, shouting, suppressed, afraid, firing, straining, angry }) or an expression's name. */
+  setFaceState(s) {
+    this.face.setState(s);
+    return this;
+  }
+  /** A line said: his lips move with its text over dur seconds (none: by its length); { text, dur } objects are said once each. */
+  say(text, dur = null) {
+    this.face.speak(text, dur);
+    return this;
+  }
+  /** What he looks at: a world point (THREE.Vector3; kept, so it may move) or null. */
+  setLookAt(p) {
+    this.lookTarget = p ?? null;
+    if (!p) this.face.lookAt(null);
+    return this;
+  }
+  /** (update's: the head eased part of the way to lookTarget, the rest given to the eyes) */
+  turnHead(dt, bend) {
+    const T = this.headTurn;
+    let wy = 0, wp = 0;
+    if (this.lookTarget && this.faceLevel === 2 && this.shown !== 'die') {
+      const hb = this.bones.head;
+      const v = _fv.copy(this.lookTarget).applyMatrix4(_fm.copy(hb.matrixWorld).invert()).sub(_fo);
+      const x = v.dot(_fx), y = v.dot(_fy), z = v.dot(_fz);
+      // (behind him: he does not wring his neck)
+      if (z > -0.2 * Math.hypot(x, z)) {
+        const yaw = Math.atan2(x, z), pitch = Math.atan2(y, Math.hypot(x, z));
+        this.face.lookAt(yaw, pitch); // (what is left for the eyes: the head's turn is in the bone already)
+        wy = Math.max(-0.7, Math.min(0.7, 0.6 * (yaw + T[0])));
+        wp = Math.max(-0.4, Math.min(0.4, 0.5 * (pitch + T[1])));
+      } else this.face.lookAt(null);
+    }
+    const k = Math.min(1, dt * 4);
+    T[0] += (wy - T[0]) * k;
+    T[1] += (wp - T[1]) * k;
+    if (Math.abs(T[0]) > 1e-3 || Math.abs(T[1]) > 1e-3) bend(this.bones.head, _fq.setFromEuler(_fe.set(-T[1], T[0], 0, 'YXZ')).clone());
   }
   /**
    * A pose over the clip (F7: runtime IK; ai/climb.js's climber on a rock): world points for the

@@ -4,7 +4,8 @@ import { archetypeOf } from '../ai/archetypes.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const _Yax = new THREE.Vector3(0, 1, 0);
-import { loadOperatorAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE, CAR_WORK } from '../operator/rig.js';
+import { loadOperatorAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE, CAR_WORK, operatorStub } from '../operator/rig.js';
+import { faceStateOf } from '../operator/faceAnim.js';
 import { SquadViz } from '../operator/squadviz.js';
 import { radioSay, shoutSay, flashBang } from '../audio/radio.js';
 import { driveFromAI } from '../operator/drive.js';
@@ -616,6 +617,16 @@ export class EnemyRenderer {
     if (!this.opLoading && ((world?.enemies?.length ?? 0) > 0 || world?.city) && typeof window !== 'undefined' && typeof Worker !== 'undefined') {
       this.opLoading = true;
       this.opTimes = { t0: performance.now() }; // (where the wait went: the sculpt, the compile; main.js figuresStatus)
+      // the figures' program compiling from now, beside the sculpt, not after it (operator/rig.js operatorStub)
+      const stub = this.precompile ? operatorStub() : null;
+      if (stub)
+        try {
+          this.early = Promise.resolve(this.precompile(stub)).then(() => (this.opTimes.compiled = Math.round(performance.now() - this.opTimes.t0)), () => {});
+        } catch {
+          // (compiled with the first figure, then: warmUp)
+        }
+      // (and the bare body's parts, for those who are no soldiers: sculpted beside the soldier's)
+      if (world.enemies?.some((e) => e.body === 'bare')) bareAssets();
       // (a failed load is said and tried again later, not swallowed: else everyone stays a stand-in
       // for good, with no weapons, outfits or clips)
       loadOperatorAssets({ lod: 'game' }).then(
@@ -1023,6 +1034,15 @@ export class EnemyRenderer {
     f.lodDt += dt;
     // climbing: his hands and feet where ai/climbAI.js put them, his chest towards his hands
     if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose) : null);
+    // his face (operator/faceAnim.js): what he is going through, a line of his said, whom he looks at
+    // (his eyes to e.lookAt, or to you while he speaks to you); nothing of it away from the camera
+    if (e.dead) f.setFaceState('dead');
+    else if (f.faceLevel > 0) f.setFaceState(faceStateOf(e, world.time ?? time));
+    if (e.speech) f.say(e.speech);
+    if (f.faceLevel === 2 && f.face.eyes && !e.dead) {
+      const at = e.lookAt ?? ((e.talkingTo || f.face.speaking) && lod.cam ? lod.cam : null);
+      f.setLookAt(at ? this.scene.localToWorld((f.lookV ??= new THREE.Vector3()).set(at[0], at[1], at[2])) : null);
+    } else if (f.lookTarget) f.setLookAt(null);
     if (lodBefore(f, e, k)) {
       f.update(f.lodDt);
       f.lodDt = 0;
