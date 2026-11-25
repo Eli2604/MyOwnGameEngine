@@ -20,7 +20,7 @@ export const SURVEIL_OFFICE = [22, 17];
 
 export function surveilScene() {
   const [X, Z] = SURVEIL_OFFICE;
-  const lamp = (x, z, rotation, p = {}) => ({ type: 'floodLight', params: { mount: 'wall', height: 2.6, pan: 0, tilt: 70, cone: 110, range: 9, when: 'always', group: 'office', intensity: 0.6, colour: '#fff4e0', ...p }, x, z, y: 0.25, rotation });
+  const lamp = (x, z, rotation, p = {}) => ({ type: 'floodLight', params: { mount: 'wall', height: 2.6, pan: 0, tilt: 75, cone: 80, range: 3.6, when: 'always', group: 'office', intensity: 0.6, colour: '#fff4e0', ...p }, x, z, y: 0.25, rotation });
   const cam = (name, x, z, p, rotation = 0, y = 0) => ({ type: 'cctv', params: { name, side: 'red', cabinet: 'Cabinet A', server: 'Recorder', ...p }, x, z, y, rotation });
   return {
     name: 'Guarded office at night: cameras, their power, mirrors and glass',
