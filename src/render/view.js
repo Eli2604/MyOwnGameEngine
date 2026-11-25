@@ -36,10 +36,13 @@ import { ClimbRockRenderer } from './climbRock.js';
 import { LitterRenderer } from './litter.js';
 import { RainPuddleRenderer } from './rainPuddles.js';
 import { updateClouds, CloudRenderer, setCloudLight, setCloudFlash, CLOUD_UNIFORMS } from './clouds.js';
+import { cloudCover } from '../sim/clouds.js';
+import { nightLook, exposureAt } from './nightLight.js';
 import { flashEnvelope, flashLight } from './lightningFlash.js';
 import { FogBankRenderer, fogAt } from './weatherZones.js';
 import { voxelDecals } from './decals.js';
 import { LampRenderer } from './lamps.js';
+import { BEAM_UNIFORMS, BEAM_SMOKE, beamScatter, setBeamTier, smokeIn } from './lightBeams.js';
 import { SurveilRenderer } from './surveil.js';
 import { LaserRenderer } from './laser.js';
 import { SoldierFx } from './soldierFx.js';
@@ -112,12 +115,17 @@ const SKY_GREY = new THREE.Color(0x8d939a);
 const SKY_FOG = new THREE.Color(0xb9bec2);
 const SKY_STORM = new THREE.Color(0x3b434c);
 const MOON_LIGHT = new THREE.Color(0xa9bde8);
+// a town's glow by night: on the horizon and the clouds' undersides, and in the sky's light (render/nightLight.js)
+const CITY_GLOW = new THREE.Color(0x3b2c20);
+const CITY_GLOW_HEMI = new THREE.Color(0x8c7258);
 // the night sky's own light (stars, airglow, the town's glow on the clouds): what the ground has with
 // no moon up, as a moonlight's share (a full moon high: 0.2); from high up, a little off the vertical
 export const NIGHT_SKY_K = 0.05;
 const NIGHT_SKY_DIR = [-0.35, 1, 0.25];
 // a fire's light at its own size (its spread) at most this × the daylight (render/view.js updateFireLight)
 export const FIRE_NEAR = 1.5;
+// a bolt's clock: at most this much of its flicker a frame (render/view.js updateBolts)
+export const BOLT_STEP = 0.04;
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -859,8 +867,17 @@ export class View {
         c.lerp(fc.copy(SKY_FOG).multiplyScalar(lum), weather.fog * 0.7);
         c.lerp(fc.copy(SKY_STORM).multiplyScalar(lum), storm * 0.85);
       }
-      sky.copy(U.uHorizon.value);
       dayF = smooth(-12, 6, el);
+      // the night as the agents see it (ai/perception.js skyLightOf: the moon, the stars, the cloud), the
+      // eye adapted to it; a town's glow on the horizon and the clouds (render/nightLight.js)
+      const NL = nightLook({ moonIllumination: S.moon.illumination, moonDir: S.moon.dir, cover: cloudCover(weather), city: this.world?.cityGlow ?? (this.world?.city ? 1 : 0) });
+      this.nightLight = NL;
+      const glowK = NL.glow * (1 - dayF);
+      if (glowK > 0) {
+        U.uHorizon.value.lerp(CITY_GLOW, 0.55 * glowK);
+        U.uZenith.value.lerp(CITY_GLOW, 0.2 * glowK);
+      }
+      sky.copy(U.uHorizon.value);
       // the sunlight: fading in and out at the horizon, stronger the higher it stands, golden low down
       const sunUp = smooth(-1.5, 4, el);
       const sunK = sunUp * (0.3 + 0.7 * Math.min(1.1, Math.sqrt(Math.max(0, Math.sin((el * Math.PI) / 180)) / Math.sin((50 * Math.PI) / 180))));
@@ -880,11 +897,13 @@ export class View {
       setCloudLight(this.lightDir(weather), (this._cl ??= new THREE.Color()).copy(this.sun.color).multiplyScalar(cloudK), U.uZenith.value, U.uHorizon.value, night ? 0 : 1 - smooth(1, 14, el));
       this.skyR.group.visible = !(this.spaceT > 0.02);
       // the sky's light: blue by day, a dim blue by night (more under a full moon)
-      const nightHemi = 0.42 + 0.3 * S.moon.illumination * smooth(-2, 15, S.moon.elevation);
+      // (by night as light as the agents' night is: render/nightLight.js; more under the moon, less under cloud)
+      const nightHemi = NL.hemi;
       this.hemi.intensity = nightHemi + (0.9 + 0.3 * light - nightHemi) * dayF;
-      this.hemi.color.set(0x5a6ea8).lerp((this._hc ??= new THREE.Color(0xdfeeff)), dayF);
-      // the eye adapts: the night is dark, not black (the fires, the torches, the windows stand out)
-      this.renderer.toneMappingExposure = 1 + 0.7 * (1 - dayF);
+      this.hemi.color.set(0x5a6ea8).lerp(CITY_GLOW_HEMI, 0.6 * NL.glow).lerp((this._hc ??= new THREE.Color(0xdfeeff)), dayF);
+      // the eye adapts: the night is dark, not black (the fires, the torches, the windows stand out);
+      // the darker the night, the wider open, within bounds
+      this.renderer.toneMappingExposure = exposureAt(dayF, NL);
     } else {
       this.skyR.group.visible = false;
       sky.copy(SKY_CLEAR).lerp(SKY_GREY, grey).lerp(SKY_FOG, weather.fog * 0.7).lerp(SKY_STORM, storm * 0.85);
@@ -981,7 +1000,7 @@ export class View {
     }
     const b = this.bolt;
     if (!b) return;
-    b.t += dt;
+    b.t += Math.min(dt, BOLT_STEP); // (a stroke a frame at least, however slow the frames)
     if (b.t > b.len) this.bolt = null;
   }
 
@@ -1003,7 +1022,7 @@ export class View {
       return null;
     }
     const F = flashLight(k, { exposure: this.renderer.toneMappingExposure, sun: this.sun.intensity, hemi: this.hemi.intensity });
-    const was = { sun: this.sun.intensity, col: this.sun.color.getHex(), pos: this.sun.position.clone(), bg: this.scene.background };
+    const was = { sun: this.sun.intensity, col: this.sun.color.getHex(), pos: this.sun.position.clone(), bg: this.scene.background, fog: this.scene.fog?.color.getHex() };
     const tint = (this._flashC ??= new THREE.Color(0xcfdcff));
     // (its share of the light now: all of it by night, little at noon)
     const share = F.sun > 0 ? 1 - was.sun / F.sun : 0;
@@ -1021,6 +1040,8 @@ export class View {
     setCloudFlash([at[0], Math.max(at[1], c.y + CLOUD_UNIFORMS.uCloudBase.value + 250), at[2]], F.cloud);
     U.uFlash.value = F.sky;
     if (this.skyBase && this.scene.background?.isColor) this.scene.background = (this._flashBg ??= new THREE.Color()).copy(this.skyBase).lerp(tint, F.sky);
+    // (and the haze over the far sea with it: else a black band lay between the lit sea and the lit sky)
+    if (this.skyBase && this.scene.fog) this.scene.fog.color.copy(this.skyBase).lerp(tint, F.sky);
     return was;
   }
 
@@ -1030,6 +1051,7 @@ export class View {
     this.sun.color.setHex(was.col);
     this.sun.position.copy(was.pos);
     this.scene.background = was.bg;
+    if (was.fog !== undefined && this.scene.fog) this.scene.fog.color.setHex(was.fog);
     CLOUD_UNIFORMS.uCloudLift.value = 0;
   }
 
@@ -1044,6 +1066,28 @@ export class View {
     c.copy(this.hemi.color).multiplyScalar(this.hemi.intensity * 0.5).add(s.copy(this.sun.color).multiplyScalar(this.sun.intensity * 0.4)).multiplyScalar(1 / 1.5);
     const m = Math.max(c.r, c.g, c.b);
     return m > 1 ? c.multiplyScalar(1 / m) : c;
+  }
+
+  /**
+   * The beams in the air this frame (render/lightBeams.js): what the air scatters (the fog, a damp
+   * night's mist, the rain, falling snow; by day nothing shows), the haze between them and the eye,
+   * the smoke where each runs (the air's grid, in the world's own frame), the motes' clock.
+   */
+  updateBeams(sim) {
+    const W = this.weatherNow ?? {};
+    const U = BEAM_UNIFORMS;
+    const mist = 0.35 * Math.max(0, Math.min(1, ((this.rh ?? 0.5) - 0.88) / 0.1));
+    const cold = (W.ambient ?? 15) <= 0.5;
+    // (by day the world round a beam is as bright as it: not seen; indoors and underground, dark)
+    const day = this.dark ? 0 : (this.dayF ?? 1) * Math.min(1, (this.light ?? 1) * 1.2);
+    U.uBeamAir.value = beamScatter({ fog: Math.min(1, (W.fog ?? 0) + mist), rain: cold ? 0 : W.rain ?? 0, snow: cold ? Math.min(1, (W.rain ?? 0) / 8) : 0, day });
+    U.uBeamTime.value = this.time ?? 0;
+    U.uBeamFogD.value = this.scene.fog?.density ?? 0;
+    BEAM_SMOKE.day = day;
+    const w = sim?.world ?? this.world;
+    this._beamW = w;
+    const v = (this._beamV ??= new THREE.Vector3());
+    BEAM_SMOKE.at = w?.smoke && this.root ? (this._beamAt ??= (x, y, z) => (this.root.worldToLocal(v.set(x, y, z)), smokeIn(this._beamW, v.x, v.y, v.z))) : null;
   }
 
   /** Put the fire light at the centre of the flames, brightness from the heat release. */
@@ -1218,6 +1262,7 @@ export class View {
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
     // the soldiers' kit that shows, and the glass shards drawn: by the tier (render/quality.js FX_TIERS)
     this.soldierFx?.setQuality(P);
+    setBeamTier(P.beam ?? 1); // (the beams of torches, lamps and headlights in the air: render/lightBeams.js)
     this.cars?.setQuality(P); // (the plain cars' shaped bodies: render/carShape.js)
     this.helis?.setQuality?.(P); // (the helicopters' loft and blades: render/heliMesh.js, as fine as the cars')
     this.carWinter?.setQuality(P); // (the frost's pattern, the snow's shape, the plume's puffs: render/carWinter.js)
@@ -1523,7 +1568,12 @@ export class View {
     this.litter.update();
     this.rainPuddles.update(dt);
     this.windowsR.update();
-    this.lampsR.update(this.time ?? 0, this.camera, sim.weather?.fog ?? 0);
+    this.updateBeams(sim);
+    // (the night's tone in the grade: render/post.js; underground and in a dark hall, some of it)
+    if (this.post?.grade) this.post.grade.material.uniforms.uNight.value = this.dark ? 0.6 : 1 - (this.dayF ?? 1);
+    // (the stars behind the haze and the fog round the eye: render/sky.js)
+    this.skyR.starFog(this.scene.fog?.density ?? 0, this.weatherNow?.fog ?? 0);
+    this.lampsR.update(this.time ?? 0, this.camera);
     this.surveilR.update(this.time ?? 0, sim);
     this.laserR.update(dt, this.time ?? 0);
     this.catapultR.update(this.time ?? 0);
@@ -1549,7 +1599,7 @@ export class View {
     this.blood.update(this.time);
     this.ossuary.update(this.time, this.root.worldToLocal(this._camLocal.copy(this.camera.position)));
     this.updateFlash(dt);
-    this.updateBolts();
+    this.updateBolts(dt);
     this.skipHiddenMatrices();
     const r = this.renderer;
     const useVolume = volumetric && this.smoke.enabled;
@@ -1748,18 +1798,23 @@ export class View {
     this.root.add(group);
     // (its light: flashOn, from where its channel leaves the cloud; no point light over the strike,
     // which blew what stood near to white)
-    (this.bolts ??= []).push({ line: group, t0: performance.now(), p, top: this.root.localToWorld(new THREE.Vector3(...top)).toArray() });
+    (this.bolts ??= []).push({ line: group, t: 0, p, top: this.root.localToWorld(new THREE.Vector3(...top)).toArray() });
     // its light on the ground round it (a moment, bright, not a blast's fireball)
   }
 
-  updateBolts() {
+  /**
+   * The bolts' strokes on their own clock: the frame's time, but never more than BOLT_STEP a frame,
+   * so each stroke is drawn (and lights the scene) for a frame at least however slow the frames are
+   * (on the laptop, the intro's storm at a few frames a second missed the strokes, and the flash).
+   */
+  updateBolts(dt = 1 / 60) {
     this.boltLit = 0;
     if (!this.bolts?.length) return;
-    const now = performance.now();
     let lit = 0;
     this.bolts = this.bolts.filter((b) => {
+      b.t += Math.min(Math.max(0, dt), BOLT_STEP);
       // (boltHold: held on its first stroke, for a still)
-      const t = this.boltHold ? 0.01 : (now - b.t0) / 1000;
+      const t = this.boltHold ? 0.01 : b.t;
       if (t > 0.45) {
         this.root.remove(b.line);
         b.line.traverse((o) => o.geometry?.dispose());

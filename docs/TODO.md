@@ -217,8 +217,9 @@ Left of the audit:
   on low and lowest; the shadows on the ground from the same tiled map, sim/clouds.js),
   render/lightningFlash.js (the flash capped), test/cloudsSky.test.js, test/pages/clouds.html
   (the sky alone, with a bench). Left over:
-  - the stars and the moon's disc are drawn over the clouds (only dimmed by the cover): they
-    should be hidden behind them (drawn before the clouds, or cut by the volume's alpha);
+  - the stars are now hidden by the cloud in front of each and by the haze and fog (branch
+    night2: render/sky.js starFrag); the moon's disc is still drawn over the clouds, only dimmed
+    by the cover;
   - the sun's beams (cloudShafts) are in the sky's picture only: no shafts in front of the scene's
     own geometry (that needs the depth: a post pass like the ground fog's);
   - the volume is not in the water's mirror nor in the environment map (both get the flat layer);
@@ -463,7 +464,8 @@ Left of the audit:
     through LIGHT.through, ~1/8, whatever is between); a fire's light is by burning voxel counts,
     not its flame size; an indoor world (sky: false) is lit day and night; explosions give no
     flash; the player's own view of the dark is the renderer's (no tie to these numbers); a scene
-    with view.dark (windowEntryNight, the catacombs) counts as underground: no moon.
+    with view.dark (the catacombs) counts as underground: no moon (windowEntryNight is outdoors
+    now, under its night sky: branch night2).
 - **Objects: security cameras and their power.**
   - Cameras: CCTV cameras are mounted at angles on walls, poles and ceilings. Kinds: a fixed
     directional camera (a view cone), a pan camera sweeping its arc, and an omnidirectional dome.
@@ -1013,6 +1015,47 @@ scenes still too slow to play smoothly:
   at the pose's point beside his stand-in until his full figure is drawn.
 
 ## In progress
+
+- **The night's light** (branch night2; test/nightLight.test.js; shots in
+  $TEMP/claude/night2-shots, the "before" in verify7-shots). Done:
+  - beams of torches, weapon lights, flood lights and (new) cars' headlights drawn as light scattered
+    in the air (render/lightBeams.js): seen in fog, mist on a damp night, rain, falling snow and the
+    smoke each runs through; thin in clear air, gone by day; soft to the rim (|n·v|) and along its
+    length; tiered (quality.js `beam`: 0 smooth, 1 smoke sampled along it and drifting motes, 2 more
+    sides and a hot core). The spot each throws: the pools of real spot lights, and for the rest a
+    soft disc on the face its beam meets (ground or wall: lamps.js beamFall now gives the face); the
+    torches beyond the flashlight pool's 3 lights have such discs too (render/flashlights.js);
+  - the night lit as the agents see it (render/nightLight.js from ai/perception.js skyLightOf: the
+    moon by its phase and height, the stars, the cloud cover), the eye adapted to it (the exposure
+    1.9..2.8 by how dark it is), a town's glow on the horizon and the clouds' undersides
+    (world.city or world.cityGlow), the night's tone in the grade (render/post.js uNight: the dim
+    parts grey-blue, the contrast eased); windowEntryNight is no longer an underground scene;
+  - the frigates' stern lanterns lit by night, with a light each (render/frigate.js setLanterns);
+  - the stars hidden by the clouds in front of each and by the haze and the fog;
+  - surveilPost: the monitor wall on its cabinet's power; each screen its camera's picture as CCTV
+    shows it (infrared grey by night, name and time), VIDEO LOSS for a dead camera, the recorder's
+    channel list on a spare channel, black glass when the power is cut (sim/surveil.js
+    screenState); the cameras' red lights out with the power; one planar mirror (256) on medium;
+  - lightning: the bolts' strokes on a capped frame clock (render/view.js BOLT_STEP), so on slow
+    frames the strokes and the flash are no longer skipped; the fog's colour lit with the sky's for
+    the flash (N-storm2-lightning-held: a bolt injected and held on its first stroke lights the sea,
+    the sails and the sky).
+  Left over:
+  - a beam has no soft edge where it meets a wall or the ground (that needs the depth: a soft
+    particle test) and no shadow inside it (a window's frame does not cut it); the weather zones'
+    local fog is not read by it (only the weather's fog and humidity); a signal flare's light is
+    still soldierFx's own;
+  - the exposure is worked out from the light model, not measured from the frame (no histogram
+    auto-exposure); the intro's cinePost lens exposure comes on top of it;
+  - the intro's own storm beat was not captured again (its load is over the 5 min the browser lock
+    allows on the shared laptop): the night storm and its flash were checked in seaBattle at 23:36
+    in a storm (N-storm-*, N-storm2-*); an unheld bolt injected 0.1 s before a shot was not caught
+    lit at the frame rate there (it is lit for a frame or more of each stroke now: the test); the
+    black band at the horizon under a flash is mended by the fog's colour but not seen again; the
+    town's glow is on only where the world says it is a town;
+  - the monitors give no light into the guard room; the convex mirror stays a polished env
+    surface; the office's lamps are wall flood lights (their beams in the air, real spots for the
+    nearest six).
 
 - Left from water2, done in water3 (shots: water3-shots W3b-*, W3-k-*):
   - jumping the intro back to the dock: the view keeps a place left built, hidden (quality.js

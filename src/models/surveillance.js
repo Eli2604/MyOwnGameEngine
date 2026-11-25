@@ -96,6 +96,7 @@ const monitorWall = {
   label: 'Monitor wall (the guard room’s screens)',
   params: {
     server: { value: '', label: 'Server (its name; empty: the nearest)' },
+    cabinet: { value: '', label: 'Power cabinet (its name; empty: the nearest of its side)' },
     side: { value: 'red', options: ['red', 'blue', 'green', 'none'], label: 'Whose' },
     cols: { value: 3, min: 1, max: 6, step: 1, label: 'Screens across' },
     rows: { value: 2, min: 1, max: 4, step: 1, label: 'Screens up' },

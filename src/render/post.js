@@ -212,23 +212,29 @@ const GRADE = {
     uCool: { value: new THREE.Vector3(0.97, 0.99, 1.03) },
     uVignette: { value: 0.22 },
     uAspect: { value: 16 / 9 },
+    uNight: { value: 0 }, // 0 day .. 1 night: the night's tone (render/view.js)
   },
   vertexShader: /* glsl */ `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
 uniform sampler2D tDiffuse;
-uniform float uContrast, uSaturation, uVignette, uAspect;
+uniform float uContrast, uSaturation, uVignette, uAspect, uNight;
 uniform vec3 uWarm, uCool;
 varying vec2 vUv;
 void main() {
   vec4 c = texture2D(tDiffuse, vUv);
   vec3 col = c.rgb;
   float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  // the night's tone: what is dimly lit is seen by the rods (grey-blue, its colour gone); what a lamp,
+  // a fire, a window lights keeps its colour. The contrast eased, so the darks are not crushed to black
+  float rods = uNight * (1.0 - smoothstep(0.04, 0.3, l));
+  col = mix(col, vec3(l) * vec3(0.8, 0.93, 1.22), 0.75 * rods);
+  float contrast = mix(uContrast, 1.0, uNight);
   // split toning: the lights a touch warm, the shadows a touch cool
   col *= mix(uCool, uWarm, smoothstep(0.15, 0.75, l));
   // contrast round the middle grey, a gentle S
-  col = clamp((col - 0.5) * uContrast + 0.5, 0.0, 1.0);
+  col = clamp((col - 0.5) * contrast + 0.5, 0.0, 1.0);
   col = mix(col, col * col * (3.0 - 2.0 * col), 0.15);
   l = dot(col, vec3(0.2126, 0.7152, 0.0722));
   col = mix(vec3(l), col, uSaturation);

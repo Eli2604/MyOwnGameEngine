@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SKY_CLOUDS_GLSL, CLOUD_UNIFORMS, CLOUD_SKY_UNIFORMS } from './clouds.js';
+import { cloudDensity } from '../sim/clouds.js';
 
 /**
  * The sky over an outdoor scene by the time of day (sim/sky.js): a dome shaded from the
@@ -92,6 +93,42 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
+// the stars: points on the dome, each behind what lies between it and the eye: the clouds (the same
+// layer the dome looks up through, a star's light let through as much as the cloud lets the sky's)
+// and the haze and fog (the longer the path through it, the nearer the horizon)
+const starVert = /* glsl */ `
+attribute float aMag;
+uniform float uStarSize;
+varying vec3 vDir;
+varying float vMag;
+void main() {
+  vDir = position;
+  vMag = aMag;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  gl_PointSize = uStarSize * (0.7 + 0.9 * aMag);
+}`;
+const starFrag = /* glsl */ `
+uniform vec3 uStarColor;
+uniform float uStarOpacity;
+uniform float uStarFog;
+varying vec3 vDir;
+varying float vMag;
+${SKY_CLOUDS_GLSL}
+void main() {
+  float r = length(gl_PointCoord - 0.5);
+  float a = smoothstep(0.5, 0.15, r);
+  vec3 d = normalize(vDir);
+  // (what the clouds let through: the sky behind them, white against black)
+  float through = 1.0;
+  if (uCloudCover > 0.0) through = clamp(dot(skyClouds(vec3(1.0), d) - skyClouds(vec3(0.0), d), vec3(0.3333)), 0.0, 1.0);
+  float fogT = exp(-pow(uStarFog / max(d.y, 0.05), 2.0));
+  float o = uStarOpacity * a * through * fogT * smoothstep(-0.02, 0.06, d.y);
+  if (o < 0.004) discard;
+  gl_FragColor = vec4(uStarColor * (0.55 + 0.6 * vMag), o);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
 const moonVert = /* glsl */ `
 varying vec2 vUv;
 void main() {
@@ -116,6 +153,40 @@ void main() {
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+
+/** The stars' strength (0..1) by the sun's elevation (°) and the weather's grey (rain, a storm's dark). */
+export function starOpacity(el, grey = 0) {
+  return Math.max(0, Math.min(1, (-el - 4) / 8)) * (1 - 0.6 * Math.max(0, Math.min(1, grey))) * 0.9;
+}
+/**
+ * The stars' fog: the optical depth straight up (× 1 / the sine of their height in the shader):
+ * the haze's density over a layer STAR_HAZE m deep and the weather's fog (fog 0.3 hides all but a few).
+ */
+export const STAR_HAZE = 150;
+export function starFogOf(density = 0, fog = 0) {
+  return Math.max(0, density) * STAR_HAZE + 5 * Math.max(0, Math.min(1, fog));
+}
+/**
+ * How much of a star's light comes through the cloud layer L (sim/clouds.js cloudLayer) along a
+ * direction d (unit) from the eye: the dome's flat layer as the stars' shader has it (skyClouds).
+ */
+export function starThroughClouds(L, eye, d, range = 8000) {
+  if (!(L.cover > 0)) return 1;
+  const rise = L.base - eye[1];
+  if (d[1] <= 0 || rise <= 0) return 1;
+  const t = rise / (d[1] + 0.045);
+  const den = cloudDensity(L, eye[0] + d[0] * t, eye[2] + d[2] * t);
+  const ss = (a, b, x) => {
+    const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  };
+  const a = (1 - Math.exp(-den * 3.5)) * ss(0, 0.06, d[1]) * (1 - ss(0.75, 1, t / range));
+  return 1 - a;
+}
+/** How much of a star at height h (sin of its elevation) shows through that fog (the shader's). */
+export function starThrough(fogDepth, h) {
+  return Math.exp(-((fogDepth / Math.max(h, 0.05)) ** 2));
+}
 
 export class SkyRenderer {
   constructor(scene) {
@@ -172,9 +243,15 @@ export class SkyRenderer {
       const r = Math.sqrt(1 - u * u);
       pos.set([Math.cos(a) * r * 0.97, u * 0.97, Math.sin(a) * r * 0.97], k * 3);
     }
+    const mag = new Float32Array(n);
+    for (let k = 0; k < n; k++) mag[k] = rnd() ** 3; // (most faint, a few bright)
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    this.stars = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdfe6ff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+    g.setAttribute('aMag', new THREE.BufferAttribute(mag, 1));
+    this.starU = { uStarColor: { value: new THREE.Color(0xdfe6ff) }, uStarOpacity: { value: 0 }, uStarFog: { value: 0 }, uStarSize: { value: 1.6 } };
+    this.stars = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, ...this.starU }, vertexShader: starVert, fragmentShader: starFrag, transparent: true, depthWrite: false, fog: false }));
+    // (the clouds' picture's size for this draw, as for the dome's)
+    this.stars.onBeforeRender = this.cloudHook;
     this.stars.renderOrder = -2;
     this.stars.frustumCulled = false;
     this.group.add(this.stars);
@@ -209,10 +286,10 @@ export class SkyRenderer {
     U.uGlow.value.copy(this.cols.glow);
     U.uGlowK.value = this.cols.glowK * (1 - 0.85 * grey);
     U.uSunDisc.value = el > -1 ? 1 - grey : 0;
-    // (the stars and the moon behind the clouds: fainter the more of the sky is covered)
+    // (the stars: each hidden by the cloud in front of it, and by the haze and the fog: starFog)
     const cover = CLOUD_UNIFORMS.uCloudCover.value;
-    this.stars.material.opacity = Math.max(0, Math.min(1, (-el - 4) / 8)) * (1 - grey) * (1 - 0.85 * cover) * 0.9;
-    this.stars.visible = this.stars.material.opacity > 0.01;
+    this.starU.uStarOpacity.value = starOpacity(el, grey);
+    this.stars.visible = this.starU.uStarOpacity.value > 0.01;
     // the moon: above the horizon, fainter by day, hidden by cloud
     const m = state.moon;
     const night = Math.max(0, Math.min(1, (2 - el) / 10));
@@ -220,6 +297,14 @@ export class SkyRenderer {
     this.moonU.uAlpha.value = (0.35 + 0.65 * night) * (1 - 0.9 * grey) * (1 - 0.6 * cover);
     this.moonU.uTint.value.set(0xf4f1e6).multiplyScalar(0.55 + 0.45 * night);
     return horizon.copy(U.uHorizon.value);
+  }
+
+  /**
+   * The haze and the fog in front of the stars (each frame: render/view.js): the scene's fog density
+   * (per m) over a layer ~150 m deep, and the weather's fog (0..1), which hides them.
+   */
+  starFog(density = 0, fog = 0) {
+    this.starU.uStarFog.value = starFogOf(density, fog);
   }
 
   /** Under the sea (a THREE.Color: the water's) or not (null): the dome turns to the water, no moon or stars. */

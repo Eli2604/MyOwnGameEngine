@@ -1,35 +1,57 @@
 import * as THREE from 'three';
+import { makeLightBeam } from './lightBeams.js';
 
 /**
  * Flood lights and alarms as seen (sim/alarms.js). The lamps: a head aimed along its beam,
- * glowing when on, a faint cone of light in the air (more in fog), and a small pool of real
+ * glowing when on, its beam in the air (render/lightBeams.js: seen in fog, rain, smoke and dust,
+ * soft at its rim, thin in clear air), and a small pool of real
  * spot lights given to the lit lamps nearest the eye (a fixed number, made once: a light added
  * or removed would recompile every lit shader; render/flashlights.js does the same). The lit
  * lamps beyond that pool get a cheap stand-in for their light: a pool of light on what their beam
  * falls on (where its axis meets the first solid voxel, found again every few seconds), a soft
  * disc drawn additively in the lamp's colour, its size the cone's at that distance, fainter the
- * further it falls; all of them one instanced draw (LAMPS.fakeMax). The alarms:
+ * further it falls; all of them one instanced draw (LAMPS.fakeMax). The cars' headlights by night
+ * (sim/lights.js w.carBeams) are lamps too: their beams in the air, the pool's lights or the stand-in
+ * pools where they fall (a few cars, LAMPS.cars). The alarms:
  * a red siren box with a beacon that turns and flashes while it sounds, a bell, or a gate camera
  * looking down its road.
  */
-export const LAMPS = { pool: 6, shadows: 2, intensity: 40, decay: 1.3, fakeMax: 256, fakeEvery: 3 };
+export const LAMPS = { pool: 6, shadows: 2, intensity: 40, decay: 1.3, fakeMax: 256, fakeEvery: 3, cars: 8, carIntensity: 0.7, beamGain: 0.09 };
 
-/** Where a lamp's beam falls: its axis marched through the world's voxels to the first solid (or its range). */
+/**
+ * Where a lamp's beam falls: its axis marched through the world's voxels to the first solid (or its
+ * range); n the face it meets (the ground's up, a wall's side), p just off that face.
+ */
 export function beamFall(world, L) {
   const h = world?.h ?? 0.25;
   const step = Math.max(0.1, h * 0.5);
   const R = L.range ?? 30;
   const d = L.dir;
+  let px = L.p[0], py = L.p[1], pz = L.p[2];
   for (let s = step; s <= R; s += step) {
     const x = L.p[0] + d[0] * s, y = L.p[1] + d[1] * s, z = L.p[2] + d[2] * s;
-    if (y < 0) return { p: [x, 0, z], s, hit: true };
+    if (y < 0) return { p: [x, 0, z], n: [0, 1, 0], s, hit: true };
     const i = world?.voxelAt ? world.voxelAt(x, y, z) : -1;
-    if (i >= 0 && world.mat[i]) return { p: [x, Math.floor(y / h) * h + h, z], s, hit: true };
+    if (i >= 0 && world.mat[i]) {
+      // (the face it came in through: the axis whose cell changed from the last step)
+      const F = Math.floor;
+      if (F(py / h) !== F(y / h) || (F(px / h) === F(x / h) && F(pz / h) === F(z / h))) return { p: [x, F(y / h) * h + (d[1] < 0 ? h : 0), z], n: [0, d[1] < 0 ? 1 : -1, 0], s, hit: true };
+      if (F(px / h) !== F(x / h)) return { p: [F(x / h) * h + (d[0] < 0 ? h : 0), y, z], n: [d[0] < 0 ? 1 : -1, 0, 0], s, hit: true };
+      return { p: [x, y, F(z / h) * h + (d[2] < 0 ? h : 0)], n: [0, 0, d[2] < 0 ? 1 : -1], s, hit: true };
+    }
+    (px = x), (py = y), (pz = z);
   }
-  return { p: [L.p[0] + d[0] * R, L.p[1] + d[1] * R, L.p[2] + d[2] * R], s: R, hit: false };
+  return { p: [L.p[0] + d[0] * R, L.p[1] + d[1] * R, L.p[2] + d[2] * R], n: [0, 1, 0], s: R, hit: false };
+}
+/** The stand-in pools of light: a disc on the face a beam falls on (its normal n), r its radius. */
+const _up = new THREE.Vector3(0, 1, 0);
+export function placePool(m, q, v, s, F, r) {
+  q.setFromUnitVectors(_up, v.set(F.n?.[0] ?? 0, F.n?.[1] ?? 1, F.n?.[2] ?? 0));
+  const n = F.n ?? [0, 1, 0];
+  return m.compose(v.set(F.p[0] + n[0] * 0.04, F.p[1] + n[1] * 0.04, F.p[2] + n[2] * 0.04), q, s.set(r * 2, 1, r * 2));
 }
 /** A soft round pool of light (white in the middle, nothing at its rim). */
-function poolTexture() {
+export function poolTexture() {
   if (typeof document === 'undefined') return null;
   const cv = document.createElement('canvas');
   cv.width = cv.height = 64;
@@ -90,8 +112,9 @@ export class LampRenderer {
 
   setWorld(world) {
     this.world = world;
-    for (const it of [...this.items, ...this.alarmItems]) this.group.remove(it.g);
+    for (const it of [...this.items, ...this.alarmItems, ...(this.carItems ?? [])]) this.group.remove(it.g);
     this.items = [];
+    this.carItems = [];
     this.alarmItems = [];
     this.pool(!!world?.lamps?.length);
     for (const L of world?.lamps ?? []) {
@@ -102,14 +125,8 @@ export class LampRenderer {
       body.position.z = -0.12;
       const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.24), new THREE.MeshStandardMaterial({ color: 0x222222, emissive: new THREE.Color(L.colour ?? '#fff1d6'), emissiveIntensity: 0 }));
       lens.position.z = 0.011;
-      // (the beam in the air: a cone, its tip at the lamp, faint)
-      const len = Math.min(L.range, 30);
-      const cone = new THREE.Mesh(
-        new THREE.ConeGeometry(Math.tan(L.cone) * len, len, 24, 1, true),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(L.colour ?? '#fff1d6'), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: true }),
-      );
-      cone.rotation.x = -Math.PI / 2;
-      cone.position.z = len / 2;
+      // (the beam in the air: its tip at the lamp, along the lamp's +z)
+      const cone = this.beam(L);
       g.add(body, lens, cone);
       this.group.add(g);
       this.items.push({ L, g, lens, cone });
@@ -143,7 +160,43 @@ export class LampRenderer {
     }
   }
 
-  update(time, camera, fog = 0) {
+  /** A lamp's beam in the air (render/lightBeams.js): along +z from its tip, its cone, its reach. */
+  beam(L) {
+    const len = Math.min(L.range ?? 30, 30);
+    const cone = makeLightBeam({ half: Math.min(1.3, L.cone ?? 0.4), color: L.colour ?? '#fff1d6', gain: LAMPS.beamGain * (L.intensity ?? 1), len });
+    cone.rotation.x = Math.PI / 2; // (its +y along the lamp's +z)
+    cone.scale.setScalar(len);
+    return cone;
+  }
+
+  /** The cars' headlights by night (w.carBeams): a beam each, in a few groups made as they are first needed. */
+  carLamps() {
+    const B = (this.world?.carBeams ?? []).slice(0, LAMPS.cars);
+    this.carItems ??= [];
+    while (this.carItems.length < B.length) {
+      const L = { p: [0, 0, 0], dir: [1, 0, 0], cone: 0.38, range: 45, colour: '#fff6e6', intensity: LAMPS.carIntensity, on: true, car: true };
+      const g = new THREE.Group();
+      const cone = this.beam(L);
+      g.add(cone);
+      this.group.add(g);
+      this.carItems.push({ L, g, cone, lens: null });
+    }
+    const on = [];
+    this.carItems.forEach((it, k) => {
+      const b = B[k];
+      it.g.visible = it.L.on = !!b;
+      if (!b) return;
+      it.L.p = b.from;
+      it.L.dir = b.dir;
+      it.L.range = b.range ?? 45;
+      it.g.position.set(b.from[0], b.from[1], b.from[2]);
+      it.g.lookAt(b.from[0] + b.dir[0], b.from[1] + b.dir[1], b.from[2] + b.dir[2]);
+      on.push(it);
+    });
+    return on;
+  }
+
+  update(time, camera) {
     if (!this.world) return;
     // the lamps: their heads, their beams; the pool of spot lights to the nearest that are on
     const eye = camera.position;
@@ -151,10 +204,12 @@ export class LampRenderer {
     for (const it of this.items) {
       const on = !!it.L.on;
       it.lens.material.emissiveIntensity = on ? 3 * (it.L.intensity ?? 1) : 0;
-      it.cone.material.opacity = on ? 0.018 + 0.05 * fog : 0;
       it.cone.visible = on;
       if (on) lit.push({ it, d: eye.distanceToSquared(it.g.position) });
     }
+    // (the headlights: the pool made the first time there are any)
+    for (const it of this.carLamps()) lit.push({ it, d: eye.distanceToSquared(it.g.position) });
+    if (lit.length && !this.lights[0]?.visible) this.pool(true);
     lit.sort((a, b) => a.d - b.d);
     this.fakeLights(lit, time);
     this.lights.forEach((l, i) => {
@@ -190,8 +245,7 @@ export class LampRenderer {
       // (its cone's radius there; fainter the further it falls, and as the light itself is)
       const r = Math.max(0.5, Math.tan(Math.min(1.3, L.cone)) * F.s * 1.15);
       const k = Math.min(1, (L.intensity ?? 1) * 0.55 * Math.max(0, 1 - F.s / ((L.range ?? 30) * 1.4)));
-      this._m.compose(this._v.set(F.p[0], F.p[1] + 0.04, F.p[2]), this._q.identity(), this._s.set(r * 2, 1, r * 2));
-      this.fakes.setMatrixAt(n, this._m);
+      this.fakes.setMatrixAt(n, placePool(this._m, this._q, this._v, this._s, F, r));
       this.fakes.setColorAt(n, this._c.set(L.colour ?? '#fff1d6').multiplyScalar(k));
       n++;
     }
