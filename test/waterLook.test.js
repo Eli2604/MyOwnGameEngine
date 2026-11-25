@@ -200,3 +200,17 @@ test("the sea's fine middle follows the camera (a ship a mile out no longer on i
   const view = readFileSync(new URL('../src/render/view.js', import.meta.url), 'utf8');
   assert.match(view, /this\.ocean\.follow\(this\.cameraLocal\(\)/);
 });
+
+test('the intro keeps its docks built while it is at sea, whatever the tier (a jump back to them is not a rebuild)', () => {
+  const view = readFileSync(new URL('../src/render/view.js', import.meta.url), 'utf8');
+  const keptPlaces = new Function(`${view.match(/function keptPlaces\([^]*?\n}/)[0]}; return keptPlaces;`)();
+  assert.equal(keptPlaces(0, 1), 1, 'the lowest tier keeps none, the intro asks for one');
+  assert.equal(keptPlaces(2, 1), 2, 'ultra keeps its two');
+  assert.equal(keptPlaces(1, 0), 1);
+  assert.equal(keptPlaces(undefined, 0), 0);
+  assert.match(view, /this\.surface\.keep = this\.props\.keep = keptPlaces\(P\.keepPlaces, this\.keepFloor\)/);
+  const player = readFileSync(new URL('../src/intro/introPlayer.js', import.meta.url), 'utf8');
+  assert.match(player, /setKeepFloor\?\.\(INTRO_KEEP\)/);
+  assert.match(player, /setKeepFloor\?\.\(0\)/, 'and lets them go when the game begins');
+  assert.equal(QUALITY_PRESETS.lowest.keepPlaces, 0);
+});

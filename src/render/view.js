@@ -161,6 +161,16 @@ export function lazyMatrices(o) {
   };
 }
 
+/**
+ * How many places left are kept built (their surface, props, crews and so their shader programs):
+ * the tier's (render/quality.js keepPlaces: none on the lowest), never under the floor something
+ * playing asks for (the intro movie: its docks kept while it is at sea, so a jump back to them does
+ * not mesh and compile them again: 80-110 s on the laptop with the ladder down at the lowest).
+ */
+export function keptPlaces(tier = 0, floor = 0) {
+  return Math.max(tier ?? 0, floor ?? 0);
+}
+
 /** Owns the three.js scene and all renderers of the simulation state. */
 export class View {
   constructor(canvas) {
@@ -756,6 +766,12 @@ export class View {
   }
 
   /** The camera's position in the world's own coordinates ([x, y, z]). */
+  /** The fewest places left kept built while something plays (keptPlaces): the intro movie asks for its docks. */
+  setKeepFloor(n = 0) {
+    this.keepFloor = n;
+    if (this.surface) this.surface.keep = this.props.keep = keptPlaces(this.preset?.keepPlaces, n);
+  }
+
   cameraLocal() {
     const c = this.root.worldToLocal(this._camLocal.copy(this.camera.position));
     return [c.x, c.y, c.z];
@@ -1261,7 +1277,7 @@ export class View {
         this.surface.invalidate();
       }
       // (the places left whose surface and props are kept built, hidden: a jump back is not a rebuild)
-      this.surface.keep = this.props.keep = P.keepPlaces ?? 0;
+      this.surface.keep = this.props.keep = keptPlaces(P.keepPlaces, this.keepFloor);
     }
     // the sun's shadow map: its size (a new map, no compile), its softness
     if (this.sun.shadow.mapSize.x !== P.shadowMap) {
