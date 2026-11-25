@@ -47,7 +47,7 @@ import { loadScans, disposeScans, SCAN_FRAG } from './pbrScans.js';
  *   bakePBR(renderer, size)   bake the textures (render/view.js does, once; again for another size):
  *                             a Promise; the programs compile in parallel and the page keeps
  *                             running meanwhile (until then every surface shows its mean colour)
- *   setPBRQuality({ hex, tri, macro })  hex tiling, full triplanar, the large-scale variation
+ *   setPBRQuality({ hex, tri, macro, hexGround })  hex tiling (or only the ground's), full triplanar, the large-scale variation
  *   PBR_UNIFORMS              the shared uniforms (textures, per-layer tables, quality, moss amount,
  *                             the decals' map: render/decals.js sets it)
  *   pbrMacro(u, v, tile)      the large-scale variation at a point of a face's plane (metres): the
@@ -88,7 +88,9 @@ const L = (name, tile, base, o = {}) => ({
   sharp: o.sharp ?? 0,
   tintWeight: o.tw ?? 0.5,
   metal: o.metal ?? 0,
-  // (hex tiling: for what has no courses to keep in line; bricks, blocks, tiles and boards repeat on their own lattice)
+  // (hex tiling: for what has no courses to keep in line; bricks, blocks, tiles and boards repeat on their own lattice;
+  // 2: hex-tiled on the tiers that tile only the ground so (quality.js hexGround): a beach's sand, a lattice of its
+  // dimples from above otherwise)
   hex: o.hex ?? 0,
   // how much the decals (grime streaks, damp, algae, soot, moss in the joints) take on it: walls 1,
   // what lies on the ground 0 (it has its own weathering)
@@ -110,8 +112,8 @@ export const PBR_LAYERS = [
   L('bark', 1, [0.43, 0.37, 0.3], { relief: 0.05, moss: 0.8, dirt: 0.3, sharp: 0.3, tw: 0.4, hex: 1 }),
   L('soil', 2, [0.36, 0.27, 0.19], { relief: 0.025, dirt: 0.2, tw: 0.3, hex: 1 }),
   L('grass', 2, [0.36, 0.47, 0.18], { relief: 0.03, dirt: 0.1, tw: 0.35, hex: 1 }),
-  L('sand', 2, [0.78, 0.7, 0.53], { relief: 0.008, dirt: 0.1, tw: 0.4, hex: 1, flat: 1 }),
-  L('wetSand', 2, [0.52, 0.45, 0.34], { relief: 0.005, dirt: 0.1, tw: 0.4, hex: 1, flat: 1 }),
+  L('sand', 2, [0.78, 0.7, 0.53], { relief: 0.008, dirt: 0.1, tw: 0.4, hex: 2, flat: 1 }),
+  L('wetSand', 2, [0.52, 0.45, 0.34], { relief: 0.005, dirt: 0.1, tw: 0.4, hex: 2, flat: 1 }),
   L('gravel', 1, [0.5, 0.47, 0.42], { relief: 0.035, dirt: 0.3, tw: 0.3, hex: 1 }),
   L('cobbles', 2, [0.5, 0.48, 0.44], { relief: 0.045, moss: 0.5, dirt: 0.7, tw: 0.3, hex: 1 }),
   L('moss', 1, [0.25, 0.35, 0.12], { relief: 0.02, tw: 0.3, hex: 1 }),
@@ -269,9 +271,12 @@ function emptyMap() {
   return t;
 }
 
-/** Quality: hex tiling (3 taps a projection), full triplanar (else the dominant axis), the large-scale variation. */
-export function setPBRQuality({ hex = true, tri = true, macro = true } = {}) {
-  PBR_UNIFORMS.uPbrHex.value = hex ? 1 : 0;
+/**
+ * Quality: hex tiling (3 taps a projection), full triplanar (else the dominant axis), the large-scale
+ * variation; hexGround: without hex, the layers marked hex 2 (the beach's sand) hex-tiled still.
+ */
+export function setPBRQuality({ hex = true, tri = true, macro = true, hexGround = false } = {}) {
+  PBR_UNIFORMS.uPbrHex.value = hex ? 1 : hexGround ? 0.5 : 0;
   PBR_UNIFORMS.uPbrTri.value = tri ? 1 : 0;
   PBR_UNIFORMS.uPbrMacro.value = macro ? 1 : 0;
 }
@@ -758,7 +763,9 @@ void pbrTap(vec2 uv, vec2 dx, vec2 dy, float L, out vec4 A, out vec4 B) {
   vec2 bs = vec2(0.0);
   vec3 w = vec3(1.0, 0.0, 0.0);
   float sg = 0.0;
-  if (uPbrHex > 0.5 && uPbrHexL[int(L + 0.5)] > 0.5) {
+  // (uPbrHex 1: every layer marked; 0.5: only those marked 2, the ground's: uPbrHex × its mark over 0.75)
+  float hexL = uPbrHexL[int(L + 0.5)];
+  if (hexL > 0.5 && uPbrHex * hexL > 0.75) {
     vec2 s = uv * 2.0;
     vec2 sk = vec2(s.x, -0.57735027 * s.x + 1.15470054 * s.y) * 1.7320508;
     bs = floor(sk);
