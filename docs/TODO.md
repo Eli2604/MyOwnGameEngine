@@ -188,11 +188,54 @@ Left of the audit:
     with the level's distance test), 0.3 µs blinking, 0.02 µs still; six faces animated or still
     drew in the same frame time (1.24 against 1.23 ms): the vertex shader's work is the same either
     way, and small beside the figure's fragment shader. A rigged head is ~590 vertices more.
+  **Art pass (2026-11-25, branch faces2), from the verify7 shots:**
+  - The black pits by the mouth's corners: the folds from the nose to the corners were capsules
+    carved under the skin, a hidden void the mesh met as a pit; now the surface is let in a
+    millimetre along the line (sculpt.js gFace). The cut's two ends one inner point for both lips'
+    rims (faceRig.js addMouth: the corner sealed), the mouth's inside wider (it covers the corners
+    with the jaw open). Tested by rays at the mouth, shut and open (no ray sees the head's inside).
+  - Lips with volume (an upper roll and a fuller lower lip in the sculpt), their red fitted to them,
+    upright creases; each rim darkens into the mouth (aUV.x 2 on its inner edge).
+  - The eyes: the eyeball and lids 1.5 mm forward, the pit snug round them (PIT, PITY) and the lids'
+    roots flared into the skin (FLARE): no dark well round the eye; a relaxed opening (the upper lid
+    ~1.5 mm over the iris, the lower at its foot; the iris 5.7 mm); the socket's shade soft on a
+    rigged eye. Lashes: thin wedges from each lid's edge (64 upper, 20 lower an eye, ~170 triangles
+    a head), moved with the lid in the vertex shader, shown at the face's level 2 (uFG.w: folded to
+    nothing beyond faceNear, which follows the quality tier). Tested: the opening's bounds, the
+    roots in the skin.
+  - The stipple over the skin and the gear in close-ups: noise octaves finer than ~3 pixels (the
+    skin's pores at 2600 and 5200 /m, its stubble, the gear's 1300–2000 /m bumps, the webbing's
+    sine) aliased, the bump's per-quad derivative most of all; every fine octave is now faded to its
+    mean by the pixel's footprint (shader.js aF / vQ / vA), the skin's pores shallow (cheaper too:
+    far away the fine noise is skipped). Crow's feet and brow lines smooth, not stepped.
+  - The soldier's glasses: two wrapped lenses cut to the eyes, a frame round each, a bridge, arms
+    back to the ears (sculpt.js); the lens a dark tinted glass with the sky and the ground in it
+    by its reflection (shader.js LENS: without an environment map it was a black band) and the eye
+    faintly behind it.
+  - Bare hands (a captain's): their occlusion was baked round the rifle's grip; lightened
+    (rig.js BARE_HAND_AO), the fingers no longer black.
+  - Beards: the 'beard' look was a sphere's band on the head bone, on one jaw; now a shell over the
+    jaw's own skin (faceRig.js beardMask, beardShell: the same both sides, fuller at the chin),
+    skinned as the face and moved by its rig, the beard painted under it and on the far meshes
+    (uBuild.w). Tested: the mask's and the shell's symmetry. Hair and beard blend into the skin
+    across their triangles (sculpt.js uvHead v): no staircase at their edge.
+  - Round hats' brims (felt, tarred, a gentleman's round hat): a lathe with a rolled edge, 64
+    segments, not a 24-sided 12 mm disc (the black jagged rim).
+  - The figures' load that never ended (tavernInside: people loading for 445 s): the sculpt's
+    workers had no watchdog; a worker that died without an error or a message lost left the
+    promise for good. Now (rig.js sculptParts, SCULPT_WATCH) a worker silent 30 s (60 s before its
+    first word; time the page itself stood still not counted) or a messageerror is given up and
+    its parts sculpted in a new worker, then on the page; `window.fire.figures().people.waiting`
+    says what is pending (each part, where, how far, how long quiet), `.sculpt` the give-ups.
+    Tested with fake workers (test/sculptWatch.test.js). The program's compile already had its
+    time limit (enemies.js warmUp).
   **Left:**
-  - Seen only in the lab so far (faces.html: calm, blink, speaking, pain). Not yet looked at in a
-    scene: the captain's papers shot, the passengers, the tavern's locals, a soldier's mouth in his
-    beard; the lids' and the mouth's look wants an art pass there (the eyes read a little wide, the
-    lower lid heavy, the pit's rim dark; the lips are a sheet with a rim, not a volume; no tongue).
+  - Seen in the lab (faces.html: `hair=beard`, `clay=1|2`, `cy=`); the scene shots (the captain's
+    papers, the tavern's locals, the intro's gentleman) to be taken again after the merge. The
+    brows are still painted bands, the hairline the sculpt's staircase in relief (its colour now
+    blended), the upper lid's show a little large; no tongue; the lashes are one colour.
+  - Beard styles (a short one, a moustache alone, sideburns) and its shell's strands (it is one
+    surface with a strand texture); grey with age only by colour.
   - The lips follow spelling, not sound: no phoneme dictionary, and nothing is timed to the voice's
     audio (audio/introSound.js) beyond the line's duration.
   - Who speaks: the dialogue box's agent (story/dialogueBox.js) and the intro's yard captain
