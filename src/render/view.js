@@ -36,7 +36,7 @@ import { ClimbRockRenderer } from './climbRock.js';
 import { LitterRenderer } from './litter.js';
 import { RainPuddleRenderer } from './rainPuddles.js';
 import { updateClouds, CloudRenderer, setCloudLight, setCloudFlash, CLOUD_UNIFORMS } from './clouds.js';
-import { flashEnvelope, flashLight } from './lightningFlash.js';
+import { flashEnvelope, flashLight, flashExposure } from './lightningFlash.js';
 import { FogBankRenderer, fogAt } from './weatherZones.js';
 import { voxelDecals } from './decals.js';
 import { LampRenderer } from './lamps.js';
@@ -1002,7 +1002,11 @@ export class View {
       U.uFlash.value = 0;
       return null;
     }
-    const F = flashLight(k, { exposure: this.renderer.toneMappingExposure, sun: this.sun.intensity, hemi: this.hemi.intensity });
+    // (through a world camera its own exposure lifts the frame again after the tone mapping: the night
+    // shots' ×2.5 took a flash's capped light to white on the kraken's wet arms and the smoke round
+    // them, spread by the lens's bloom into white blobs: render/lightningFlash.js flashExposure)
+    const cineGain = this.cinema?.active ? this.cinema.frameSettings?.final?.gainExp ?? 1 : 1;
+    const F = flashLight(k, { exposure: flashExposure(this.renderer.toneMappingExposure, cineGain), sun: this.sun.intensity, hemi: this.hemi.intensity });
     const was = { sun: this.sun.intensity, col: this.sun.color.getHex(), pos: this.sun.position.clone(), bg: this.scene.background };
     const tint = (this._flashC ??= new THREE.Color(0xcfdcff));
     // (its share of the light now: all of it by night, little at noon)

@@ -40,3 +40,13 @@ export function flashLight(k, { exposure = 1, sun = 0, hemi = 0 } = {}) {
     cloud: (K * FLASH.cloud) / e,
   };
 }
+
+/**
+ * The exposure a flash is capped by: the renderer's tone mapping's, and through a world camera
+ * (src/cinema) its own exposure gain on top (cinePost FINAL gainExp: the frame lifted again after
+ * the tone mapping; by night ×2.5 in the intro). Only ever raised by it.
+ */
+export function flashExposure(toneExposure = 1, cineGain = 1) {
+  const g = Number.isFinite(cineGain) ? Math.max(1, cineGain) : 1;
+  return Math.max(0.05, toneExposure) * g;
+}
