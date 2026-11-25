@@ -222,6 +222,19 @@ export function meshChunk(sample, box, opts = {}) {
     rampV[key] = r;
     return r;
   };
+  // is the cell at (vx, vy, vz) a one-voxel step of the ground (the four columns round it with a top
+  // near, no two more than a voxel apart)? A riser of a gentle slope's terraces, not a cliff or a wall
+  const oneStep = (vx, vy, vz) => {
+    const yc = Math.round(vy), x0 = Math.floor(vx), z0 = Math.floor(vz);
+    let lo = Infinity, hi = -Infinity;
+    for (let k = 0; k < 4; k++) {
+      const t = colTop(x0 + (k & 1), z0 + (k >> 1), yc);
+      if (!(t === t)) return false;
+      lo = Math.min(lo, t);
+      hi = Math.max(hi, t);
+    }
+    return hi - lo <= 1;
+  };
   // [height, dh/dx, dh/dz] at (vx, vz) near vy: a gaussian over (2·GR+1)² columns (vx, vy, vz the
   // surface-nets vertex, in its cell: the window inside the margin, the same in a neighbouring chunk)
   const groundHeight = (vx, vy, vz) => {
@@ -379,7 +392,8 @@ export function meshChunk(sample, box, opts = {}) {
     let hn = null;
     let dyG = 0; // (how far the ground field moved it up or down)
     // (a crust two voxels thick, a beach laid over nothing: its 5³ density has no slope up through it; the 3³ has)
-    if (groundOf && groundOf(best) && (grad(B5, vx, vy, vz, g) || grad(B3, vx, vy, vz, g)) && g[1] > 0.5) {
+    const onGround = groundOf && groundOf(best) && (grad(B5, vx, vy, vz, g) || grad(B3, vx, vy, vz, g));
+    if (onGround && g[1] > 0.5) {
       const H = groundHeight(ux, uy, uz);
       if (H) {
         const k = smooth01((g[1] - 0.5) / 0.35);
@@ -388,6 +402,16 @@ export function meshChunk(sample, box, opts = {}) {
         hn = [-H[1], 1, -H[2]];
         const l = Math.hypot(hn[0], 1, hn[2]);
         hn = [hn[0] / l, 1 / l, hn[2] / l, k];
+      }
+    } else if (onGround && g[1] > -0.3 && oneStep(ux, uy, uz)) {
+      // a terrace's riser, one voxel high: onto the field as well (left where it was, a little face
+      // standing under the ramp: a crease along a beach at each terrace's edge, dark in its occlusion)
+      const H = groundHeight(ux, uy, uz);
+      if (H && Math.abs(H[0] - vy) <= 1.2) {
+        dyG = H[0] - vy;
+        vy = H[0];
+        const l = Math.hypot(H[1], 1, H[2]);
+        hn = [-H[1] / l, 1 / l, -H[2] / l, 1];
       }
     }
     const id = pos.length / 3;
@@ -407,9 +431,12 @@ export function meshChunk(sample, box, opts = {}) {
     shp.push(s);
     // occlusion: the density a voxel and a half out along the normal (0.25 or so on an open
     // flat face; more in a corner or a crevice); for the ground laid onto its field, from where its
-    // voxels' surface is (from the ramp, sunk under a terrace's tread, the probe found the tread
-    // over it: darker down each terrace, back to light at its edge, a sharp line along a beach)
-    const o = tri(B5, vx + g[0] * 1.5, vy - dyG + g[1] * 1.5, vz + g[2] * 1.5);
+    // voxels' surface is and a voxel further out (from the ramp, sunk under a terrace's tread, the
+    // probe found the tread over it, and a voxel and a half out the riser at a terrace's edge: dark
+    // down each terrace or along each edge, a sharp line along a beach); a wall or a rock standing
+    // on it still reaches that far
+    const out = 1.5 + (hn ? hn[3] : 0);
+    const o = tri(B5, vx + g[0] * out, vy - dyG + g[1] * out, vz + g[2] * out);
     aoA.push(Math.max(0, Math.min(1, 1 - (o - 0.18) * 2.2)));
     vmat.push(best);
     cells.push(cx, cy, cz);

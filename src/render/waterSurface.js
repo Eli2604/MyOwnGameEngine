@@ -155,7 +155,9 @@ ${WATER_GLSL}`,
       if (${shore}) {
         float swA = (dot(uwP.xz, uWSwash.zw) + 0.12 * wNoise(uwP.xz * 0.9) + 0.03 * wNoise(uwP.xz * 3.1)) * ${(6.2832 / SWASH.ripple).toFixed(2)};
         float swR = (1.0 - smoothstep(7.0, 18.0, distance(cameraPosition, uwP))) * smoothstep(uWSwash.x + 0.08, uWSwash.x - 0.04, swH);
-        normal = normalize(normal + (viewMatrix * vec4(uWSwash.z, 0.0, uWSwash.w, 0.0)).xyz * (cos(swA) * 0.16 * swR));
+        // (its length kept: the normal here need not be of length 1, and normalized in this band and
+        // not outside it the light changed at a hard line along the beach, the band's top)
+        normal = normalize(normal + (viewMatrix * vec4(uWSwash.z, 0.0, uWSwash.w, 0.0)).xyz * (cos(swA) * 0.16 * swR)) * length(normal);
         diffuseColor.rgb *= 1.0 - 0.07 * swR * (0.5 - 0.5 * sin(swA));
       }
       ${

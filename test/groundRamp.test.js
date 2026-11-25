@@ -60,3 +60,20 @@ test("its occlusion even across the terraces (probed from the voxels' surface, n
     assert.ok(hi - lo < 0.06 && lo > 0.85, `terraces ${W} wide: occlusion ${lo.toFixed(2)}–${hi.toFixed(2)}`);
   }
 });
+
+test("a beach's crust laid over nothing (2 voxels thick): its terraces' risers laid onto the ramp too, no crease along their edges", () => {
+  for (const W of [16, 18, 22]) {
+    const top = (z) => 30 - Math.floor(z / W);
+    const sample = (x, y, z) => (y <= top(z) && y >= top(z) - 2 ? 1 : 0);
+    const m = meshChunk(sample, [0, 0, 0, 8, 36, 120], { groundOf: () => true, h: 1 });
+    const pts = [];
+    for (let v = 0; v < m.pos.length / 3; v++) if (Math.abs(m.pos[v * 3] - 4.5) < 0.6 && m.nrm[v * 3 + 1] > 0.5 && m.pos[v * 3 + 2] > 40 && m.pos[v * 3 + 2] < 100) pts.push([m.pos[v * 3 + 2], m.pos[v * 3 + 1], m.ao[v]]);
+    pts.sort((a, b) => a[0] - b[0]);
+    // (the top: down the slope all the way, no vertex sunk under the ramp)
+    let worst = 0;
+    for (let i = 1; i < pts.length; i++) if (pts[i][0] - pts[i - 1][0] > 0.2) worst = Math.max(worst, pts[i][1] - pts[i - 1][1]);
+    const ao = Math.min(...pts.map((p) => p[2]));
+    assert.ok(worst < 0.03, `terraces ${W} wide: a rise of ${worst.toFixed(3)} going down`);
+    assert.ok(ao > 0.9, `terraces ${W} wide: occlusion down to ${ao.toFixed(2)}`);
+  }
+});
