@@ -356,7 +356,8 @@ export function poseOf(m, time = 0) {
 export function blendPose(A, B, k) {
   for (const key of Object.keys(B)) {
     const b = B[key], a = A[key];
-    if (a === undefined) A[key] = Array.isArray(b) ? b.slice() : b;
+    if (b !== null && typeof b === 'object' && !Array.isArray(b)) A[key] = b; // (the face's: its own easing, render/apeFace.js)
+    else if (a === undefined) A[key] = Array.isArray(b) ? b.slice() : b;
     else if (Array.isArray(b)) for (let i = 0; i < b.length; i++) a[i] += (b[i] - a[i]) * k;
     else A[key] = a + (b - a) * k;
   }
@@ -364,6 +365,9 @@ export function blendPose(A, B, k) {
 }
 
 /* ───────────────────────────── the solve ───────────────────────────── */
+
+/** The face's bones and what each hangs from (render/apeAnatomy.js BONES' last). */
+const FACE_BONES = ['browL', 'browR', 'lidL', 'lidR', 'lipUp', 'lipLo', 'cornerL', 'cornerR'].map((n) => [n, BI[BONES[BI[n]][1]]]);
 
 /** A limb of two bones from S to the target T (reached for as far as it goes), its middle joint out towards pole: the joint's place. */
 function twoBone(S, T, l1, l2, pole) {
@@ -413,6 +417,17 @@ export function solvePose(rest, P, out = null) {
   const qH = qmul(qN, qmul(QY(P.head[1] * 0.6), QX(P.head[0])));
   set(BI.head, child(BI.head, BI.neck, qN), qH);
   set(BI.jaw, child(BI.jaw, BI.head, qH), qmul(qH, QX(P.jaw)));
+  // the face (render/apeFace.js faceBones: P.face): the brows, the lips and the corners moved, the lids turned down over the eyes
+  const F = P.face;
+  const qJ = quat[BI.jaw];
+  for (const [name, par] of FACE_BONES) {
+    const i = BI[name];
+    const qp = par === BI.jaw ? qJ : qH;
+    const f = F?.[name];
+    let p = child(i, par, qp);
+    if (Array.isArray(f)) p = add(p, qrot(qp, f));
+    set(i, p, typeof f === 'number' ? qmul(qp, QX(f)) : qp);
+  }
   // the arms and the legs: each reached to its aim
   for (const s of [1, -1]) {
     const S = s > 0 ? 'L' : 'R';
