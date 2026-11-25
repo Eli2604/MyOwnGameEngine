@@ -9,11 +9,18 @@
  *
  *   const P = new IntroPlayer(ctx).start()
  *   ctx: { scene, view, zones (main.js zonesApi), activateZone, weatherHere, syncWeather, prebuild(name),
- *          startWalk({ p, yaw }), dialogueBox, onEnd }
+ *          startWalk({ p, yaw }), dialogueBox, onEnd, held() (the loading screen up), ready() (the scene all in:
+ *          main.js sceneReady) }
+ *
+ * Held (src/intro/filmHold.js) while a place comes in: after a jump, and when the film moves to
+ * another place, the film and the world wait (P.holding: main.js holds the world too) till the
+ * scene is all in (its programs compiled, the full figures), so what a beat waits on is not missed
+ * and nothing is filmed in its stand-ins.
  */
 import { IntroDirector } from './introMovie.js';
 import { INTRO_SCRIPT } from './introScript.js';
 import { IntroSound } from '../audio/introSound.js';
+import { FilmHold } from './filmHold.js';
 import * as THREE from 'three';
 
 /** The places the intro keeps built while it plays (its docks while it is at sea): render/view.js keptPlaces. */
@@ -28,6 +35,16 @@ export class IntroPlayer {
     this.ctx = ctx;
     this.done = false;
     this.film = { Director: IntroDirector, script: INTRO_SCRIPT, sound: {}, skipLabel: 'Skip intro ▸▸ (Esc)', ...film };
+    this.hold = new FilmHold();
+    this.landed = null;
+  }
+  /** Held now (a place coming in after a jump or a move): the world waits with the film. */
+  get holding() {
+    return !this.done && this.hold.held;
+  }
+  /** A still held after jump(…, { still: true }) let go. */
+  resume() {
+    this.hold.release('resume');
   }
 
   stage() {
@@ -90,6 +107,11 @@ export class IntroPlayer {
     if (this.done) return null;
     // (held while the scene loads behind the loading screen: main.js settleScene)
     if (this.ctx.held?.()) dt = 0;
+    // (held while a place comes in: after a jump, the film moved to another place)
+    const place = I.stage.current?.();
+    if (this.placeSeen != null && place !== this.placeSeen && !this.hold.held) this.hold.start('place', { max: 25 });
+    this.placeSeen = place;
+    if (this.hold.update(this.ctx.ready ? !!this.ctx.ready() : true)) dt = 0;
     try {
       I.update(Math.min(0.1, dt));
     } catch (err) {
@@ -124,21 +146,62 @@ export class IntroPlayer {
 
   /**
    * Jump to a beat (stills, the console: fire.intro.jump('kraken', 20)): its setup, then `at` s into it
-   * played at once (the movie and the world stepped together, 0.2 s at a time).
+   * played at once (the movie and the world stepped together, 0.2 s at a time; a film whose director
+   * can (the office movie's playTo) holds the beat meanwhile and takes a shot's key for `at`:
+   * fire.intro.jump('roof', 'breaker')). Then held (the film and the world) till the place is all in,
+   * at most opts.max s; opts.still: held till resume() (a capture). Returns where it landed.
    */
-  jump(id, at = 0) {
+  jump(id, at = 0, opts = {}) {
     const I = this.I;
-    I.jump(id);
     const st = I.stage;
-    for (let t = 0; t < at && !I.done; t += 0.2) {
-      I.update(0.2);
+    // (the world stepped by dt in its own steps: a place whose step is shorter than the film's)
+    const stepWorld = (dt) => {
       const sim = st.sim(st.current());
-      sim.step(Math.min(0.2, sim.dt));
+      for (let left = dt; left > 1e-6; ) {
+        const d = Math.min(left, sim.dt);
+        sim.step(d);
+        left -= d;
+      }
+    };
+    I.jump(id);
+    if (I.playTo) this.landed = at ? I.playTo(at, stepWorld) : { beat: I.beat?.id, bt: 0, shot: null };
+    else {
+      for (let t = 0; t < at && !I.done; t += 0.2) {
+        I.update(0.2);
+        stepWorld(0.2);
+      }
+      this.landed = { beat: I.beat?.id ?? null, bt: +(I.bt ?? 0).toFixed(2) };
     }
+    this.placeSeen = st.current?.();
+    this.hold.start('jump', { max: opts.max ?? 120, still: !!opts.still });
+    return this.landed;
+  }
+
+  /**
+   * The beat on screen played on at once to `at` (s into it, or a shot's key), as a jump does but
+   * without starting it again (the stills of a beat one after the other: what it did stays done);
+   * then held as a jump is.
+   */
+  playTo(at, opts = {}) {
+    const I = this.I;
+    if (!I.playTo) return null;
+    const st = I.stage;
+    this.landed = I.playTo(at, (dt) => {
+      const sim = st.sim(st.current());
+      for (let left = dt; left > 1e-6; ) {
+        const d = Math.min(left, sim.dt);
+        sim.step(d);
+        left -= d;
+      }
+    });
+    this.placeSeen = st.current?.();
+    this.hold.start('jump', { max: opts.max ?? 120, still: !!opts.still });
+    return this.landed;
   }
 
   skip() {
     if (this.done) return;
+    this.hold.release('skip');
     this.I.skip();
   }
 

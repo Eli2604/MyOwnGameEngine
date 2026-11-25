@@ -46,6 +46,26 @@ export function standColor(m) {
   return _sc.copy(m.color ?? WHITE).multiplyScalar(0.6);
 }
 
+/**
+ * The stand-in's brightness: unlit, it is drawn as bright as its colour × this whatever the light
+ * the scene has. A fixed 0.6 was the mid of a sunny day: in a dim scene (dusk in the rain, the
+ * film's exposure raised to see in it, the eye's own by night: render/view.js) the stand-ins came
+ * out far brighter than anything lit round them, white silhouettes in a halo of bloom (the office
+ * movie's figures after its jump from the motorway). Lit, a matt surface gives about its albedo ×
+ * the light falling on it: the sky's (hemi) on its upper half, the sun's on its lit side, the
+ * environment's; light: { hemi, sun, env } (render/view.js: its lights now) or none (the old fixed level).
+ * A material whose colour is in its texture is drawn with it (a figure’s camouflage, not a white
+ * body); a library one (pbr: white, its colour baked in its arrays) a mid grey for it. Capped at 1.
+ */
+export function standInScale(material, light = null) {
+  if (!light) return material?.userData?.pbr ? 0.35 : 0.6;
+  // (three's lights, physically: a matt face takes albedo/π × the irradiance: the sky's (hemi) about
+  // all of it on its upper half, the sun's half on average; the environment's about its own radiance)
+  const L = ((light.hemi ?? 1) + 0.5 * (light.sun ?? 0)) / Math.PI + 0.4 * (light.env ?? 0);
+  const albedo = material?.userData?.pbr ? 0.5 : 1; // (a library one: white, its colour in its arrays)
+  return Math.min(1, albedo * Math.max(0.03, L));
+}
+
 /** The kind of draw a program is for, besides the material (what else picks three's program). */
 export function drawKind(object, target) {
   const a = object.geometry?.attributes;
@@ -61,6 +81,8 @@ export function installAsyncCompile(renderer, opts = {}) {
   // environment map, the material bake) drawn with stand-ins, or with nothing, kept them so: the
   // environment map made again only when the sky changes, the scene stayed dark)
   const gate = opts.gate ?? (() => true);
+  // (the scene's light now, for the stand-ins' brightness: standInScale)
+  const lightNow = opts.light ?? null;
   // (slowest: the longest waits, ms, by material: where a scene's compile time goes)
   const stats = { on, skipped: 0, compiled: 0, pending: 0, slowest: [], lastNew: 0 };
   if (!on) return { stats, flush() {}, idle: () => true, uninstall() {} };
@@ -89,16 +111,19 @@ export function installAsyncCompile(renderer, opts = {}) {
     if (!object.isMesh || m.transparent || m.visible === false || m.colorWrite === false || m.isShaderMaterial) return null;
     let s = stands.get(m);
     if (!s) {
-      s = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: !!m.vertexColors });
+      // (its texture with it where its colour is in one: a figure's camouflage, not a white body)
+      s = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: !!m.vertexColors, map: m.map ?? null });
       s.name = 'standIn';
       stands.set(m, s);
     }
     // (as if lit by half: unlit, the full colour glared; the library's materials are white, their
     // colour in the texture: a mid grey in its place)
-    s.color.copy(standColor(m));
-    // (and by the light there is now (opts.light, 0..1): by night an unlit stand-in, under the night's
-    // exposure and a film camera's, was a white shape: the kraken's arms after a jump to its beat)
-    s.color.multiplyScalar(standLight());
+    // its own colour (standColor: the kraken's skin its dark grey, a library one mid grey) at the light
+    // there is now: standInScale's ratio to its unlit level (by night, after a jump, under a film
+    // camera's exposure: no white shapes; the kraken's arms, the office movie's figures)
+    const L = lightNow?.() ?? null;
+    const k = L && typeof L === 'object' ? standInScale(m, L) / standInScale(m, null) : standLight();
+    s.color.copy(standColor(m)).multiplyScalar(Math.min(1 / 0.35, k));
     s.side = m.side;
     return s;
   };

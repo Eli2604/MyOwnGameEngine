@@ -13,8 +13,14 @@ import { placed } from './furniturePieces.js';
  *    corridor's east end is the lab's own way in: a steel door, locked ('Lab door').
  *  - Upper floor: a corridor with three offices either side, a parquet floor (wood: it creaks,
  *    sim/boards.js), a desk, a chair and a screen in each.
- *  - A flat roof (no parapet: the window entry goes over its edge, ai/windowEntry.js), a plant
- *    room's box on it and a hatch.
+ *  - A flat roof (no parapet: the window entry goes over its edge, ai/windowEntry.js; a low metal
+ *    coping drawn on it), a plant room's box on it and a hatch.
+ *
+ * Its finishes are drawn over its voxels (render/officeDress.js, the prop 'officeDress': its precast
+ * facade panels, the window reveals and cills, the roof's membrane and coping, the plant room's
+ * louvres and the units on the roof, plaster walls with skirtings, suspended ceilings with their
+ * light panels, carpet, porcelain, the lab's epoxy floor and white walls, the server room's raised
+ * floor, door frames and leaves): OFFICE_BLOCK.windows, doorsOf() and the rooms say where.
  *
  * Local frame: its footprint centred on the origin (x −12…12 along its length, z −7…7, +z its
  * front), y up from the ground it stands on.
@@ -56,6 +62,68 @@ export const OFFICE_BLOCK = {
   // the throw over the desk: the lab office's desk (its middle, local) and its yaw
   desk: [9, 4.4],
 };
+
+/**
+ * Its windows (local: x, z on the wall's line, y the sill over its base, w, h, rot the facade's
+ * heading: 270 west, 0 south (+z), 180 north, 90 east), each a window object of the scene
+ * (src/office/officeScene.js officeBlockWindows), the openings its finishes are cut round.
+ */
+OFFICE_BLOCK.windows = (() => {
+  const B = OFFICE_BLOCK;
+  const out = [];
+  const [g, u] = B.floors;
+  const W = B.W / 2, D = B.D / 2, t = B.wall;
+  const win = (x, z, y, rot, o = {}) => out.push({ x, z, y, rot, w: o.width ?? 1.5, h: o.height ?? 1.9 });
+  const sill = 0.75;
+  // the west facade: a window in each room's end, both storeys (the upper ones are the way in off the roof)
+  for (const z of [-4, 4]) for (const y of [g, u]) win(-W + t / 2, z, y + sill, 270);
+  // the south front: the ground floor's (the entrance between), the upper floor's row
+  for (const x of [-11, -5.5, -2.5, 0.5, 4, 7.5, 10.5]) win(x, D - t / 2, g + sill, 0);
+  for (const x of [-10.5, -8, -5.75, -2.5, 0, 2.5, 5.75, 8, 10.5]) win(x, D - t / 2, u + sill, 0);
+  // the north side: the server room's and the lab's (high: the fume hood under the sill), the upper row
+  for (const x of [-10, -6, 3.5, 6]) win(x, -D + t / 2, g + 1.0, 180, { height: 1.5 });
+  for (const x of [-10.5, -8, -5.75, -2.5, 0, 2.5, 5.75, 8, 10.5]) win(x, -D + t / 2, u + sill, 180);
+  // the east end: the lab's and the lab office's, the upper offices'
+  for (const z of [-3, 5.5]) win(W - t / 2, z, g + sill, 90);
+  for (const z of [-4, 4]) win(W - t / 2, z, u + sill, 90);
+  return out;
+})();
+
+/**
+ * Its partitions (local): [along ('x': a wall along x at z = at; 'z' along z at x = at), at, from,
+ * to, y0, y1, gaps ([middle, width?]: its door openings, doorH high)].
+ */
+export function partitionsOf() {
+  const B = OFFICE_BLOCK;
+  const W = B.W / 2, D = B.D / 2, t = B.wall;
+  const [g, u] = B.floors;
+  const [c0, c1] = B.ceilings;
+  return [
+    // the ground floor's: the corridor's walls (doors into each room; the lobby open to it), the partitions
+    ['x', -1, -W + t, W - t, g, c0, [[-8], [-1], [4], [9]]],
+    ['x', 1, -W + t, W - t, g, c0, [[-8, 4], [-1], [4], [9]]],
+    ['z', -4, -D + t, -1, g, c0, []],
+    ['z', 2, -D + t, -1, g, c0, []],
+    ['z', -4, 1, D - t, g, c0, []],
+    ['z', 2, 1, D - t, g, c0, []],
+    ['z', 6, 1, D - t, g, c0, []],
+    // the upper floor's: a corridor with three offices either side
+    ['x', -1, -W + t, W - t, u, c1, [[-8], [0], [8]]],
+    ['x', 1, -W + t, W - t, u, c1, [[-8], [0], [8]]],
+    ...[-4, 4].flatMap((x) => [['z', x, -D + t, -1, u, c1, []], ['z', x, 1, D - t, u, c1, []]]),
+  ];
+}
+/**
+ * Its inner door openings (local): { x, z the gap's middle, along: 'x' (a wall along x: the gap
+ * across it in x) or 'z', w, y0 the floor's top, storey }.
+ */
+export function doorsOf() {
+  const B = OFFICE_BLOCK;
+  const out = [];
+  for (const [along, at, , , y0, , gaps] of partitionsOf())
+    for (const [m, w = B.doorW] of gaps) out.push(along === 'x' ? { x: m, z: at, along, w, y0, storey: y0 > 1 ? 1 : 0 } : { x: at, z: m, along, w, y0, storey: y0 > 1 ? 1 : 0 });
+  return out;
+}
 
 /** A wall along x at z (x0…x1, y0…y1) with door gaps [x, width?]: its boxes. */
 function wallX(z, x0, x1, y0, y1, gaps, t, mat) {
@@ -102,15 +170,9 @@ export default {
       prims.push({ shape: 'box', min: [-W, y0, -D], max: [W, y1, -D + t], ...face });
       prims.push({ shape: 'box', min: [-W, y0, D - t], max: [W, y1, D], ...face });
     }
-    // the ground floor's rooms: the corridor's walls (doors into each room; the lobby open to it), the partitions
-    prims.push(...wallX(-1, -W + t, W - t, g, c0, [[-8], [-1], [4], [9]], t, plaster));
-    prims.push(...wallX(1, -W + t, W - t, g, c0, [[-8, 4], [-1], [4], [9]], t, plaster));
-    prims.push(...wallZ(-4, -D + t, -1, g, c0, [], t, plaster), ...wallZ(2, -D + t, -1, g, c0, [], t, plaster));
-    prims.push(...wallZ(-4, 1, D - t, g, c0, [], t, plaster), ...wallZ(2, 1, D - t, g, c0, [], t, plaster), ...wallZ(6, 1, D - t, g, c0, [], t, plaster));
-    // the upper floor's: a corridor with three offices either side
-    prims.push(...wallX(-1, -W + t, W - t, u, c1, [[-8], [0], [8]], t, plaster));
-    prims.push(...wallX(1, -W + t, W - t, u, c1, [[-8], [0], [8]], t, plaster));
-    for (const x of [-4, 4]) prims.push(...wallZ(x, -D + t, -1, u, c1, [], t, plaster), ...wallZ(x, 1, D - t, u, c1, [], t, plaster));
+    // the rooms' walls, both storeys (partitionsOf: the corridors' with their doors, the partitions)
+    const partitions = partitionsOf();
+    for (const [al, at, a, b, y0, y1, gaps] of partitions) prims.push(...(al === 'x' ? wallX : wallZ)(at, a, b, y0, y1, gaps, t, plaster));
     // the main entrance (the lobby's, south), the lab's steel door (the corridor's east end, locked)
     const [ex, ez] = B.entrance;
     prims.push({ shape: 'box', min: [ex - 1, g, ez - t - 0.05], max: [ex + 1, g + 2.5, ez + 0.05], mode: 'carve' });
@@ -124,7 +186,9 @@ export default {
     // on the roof: the plant room's box (the air handling for the lab), a hatch
     prims.push({ shape: 'box', min: [6, B.roof, -5.5], max: [9.5, B.roof + 1.5, -2.5], material: 'steel', color: [0.6, 0.62, 0.6] });
     prims.push({ shape: 'box', min: [-7, B.roof, -5.5], max: [-6, B.roof + 0.5, -4.5], material: 'steel', color: [0.45, 0.47, 0.45] });
-    if (!p.furnished) return { prims };
+    // its finishes, drawn over its voxels (render/officeDress.js)
+    const props = [{ type: 'officeDress', p: [0, 0, 0], params: { B: { W: B.W, D: B.D, wall: t, floors: B.floors, ceilings: B.ceilings, roof: B.roof, doorH: B.doorH, rooms: B.rooms, entrance: B.entrance, labDoor: B.labDoor, windows: B.windows }, partitions, doors: doorsOf(), plant: [6, B.roof, -5.5, 9.5, B.roof + 1.5, -2.5], hatch: [-7, B.roof, -5.5, -6, B.roof + 0.5, -4.5] } }];
+    if (!p.furnished) return { prims, props };
     // the furniture (bodies: sim/furniture.js)
     const F = [];
     const put = (kind, x, y, z, yaw = 0, o = {}) => F.push(...placed(kind, [x, y, z], yaw, o));
@@ -166,6 +230,6 @@ export default {
     // the upper corridor barricaded at its east end (a wardrobe across it, a desk shoved against it): the blocked way
     put('wardrobe', 9.4, u, 0, Math.PI / 2, { width: 1.8, color: [0.4, 0.3, 0.22] });
     put('desk', 10.3, u, -0.1, 0.35, { width: 1.4, depth: 0.7, color: [0.62, 0.5, 0.36] });
-    return { prims, furniture: F };
+    return { prims, furniture: F, props };
   },
 };

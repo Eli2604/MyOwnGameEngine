@@ -1238,7 +1238,8 @@ function frame(now) {
   lap('input, story'); // (the profiler: sim/profile.js)
   input.poll(dt); // (the gamepad: ui/input.js)
   // (the game held: its menu open while you walk, or a scene loading)
-  const held = (gameMenu.isOpen && walk.active) || loading.busy;
+  // (and a film held while its place comes in: src/intro/filmHold.js)
+  const held = (gameMenu.isOpen && walk.active) || loading.busy || !!intro?.holding;
   view.loadingHold = loading.busy;
   // a story being played (story/runner.js): the world's events through its graph, its choices' actions
   if (editor.mode === 'play') story.frame(dt);
@@ -1839,6 +1840,7 @@ function playIntro() {
       walk.say(scene.officeMovie ? 'The lab' : 'Wreck Point', 4);
     },
     held: () => loading.busy,
+    ready: () => figuresStatus().ready,
     onEnd: () => (intro = null),
     // (the office movie: the same player with its own director and script, src/office/officeFilm.js)
   }, scene.officeMovie ? OFFICE_FILM : {}).start();

@@ -388,17 +388,49 @@ export class OfficeDirector {
 
   // ---------------------------------------------------------------- playing (as the intro's director)
 
-  jump(which) {
+  jump(which, at = 0, stepWorld = null) {
     const k = typeof which === 'number' ? which : this.beats.findIndex((B) => B.id === which);
     if (k < 0) throw new Error(`office movie: no such beat: ${which}`);
     const again = new Set(this.beats.slice(k).map((B) => B.id));
     this.log = this.log.filter((e) => !again.has(e.beat));
     this.timers = [];
     this.jumped = true;
+    // (the film's clock at the beat's start before its setup: what it marks is the beat's)
+    this.t = this.start[k];
     this.enter(k);
     this.jumped = false;
     this.t = this.start[k];
+    if (at && stepWorld) this.playTo(at, stepWorld);
     return this;
+  }
+  /**
+   * The beat played on at once to `at` (s into it, or a shot's key or name: till it has been on
+   * for `lead` s), the world stepped alongside by stepWorld(dt) at dt. The beat is held meanwhile
+   * (its early end, until, and its length wait): a jump lands in the beat it asked for, at its
+   * moment, even where the beat would have ended on an event before then. Returns where it landed.
+   */
+  playTo(at, stepWorld, { dt = 0.2, lead = 1.2 } = {}) {
+    const B = this.beat;
+    if (!B) return null;
+    const named = typeof at === 'string';
+    if (named && !B.shots?.some((S) => S.key === at || S.name === at)) throw new Error(`office movie: no shot '${at}' in ${B.id}`);
+    // (a shot asked for that never comes: no further than the beat's length)
+    const cap = named ? B.dur : at;
+    this.holdBeat = true;
+    try {
+      while (!this.done && this.beat === B && this.bt < cap - 1e-6) {
+        if (named) {
+          const S = this.shotNow();
+          if (S && (S.shot.key === at || S.shot.name === at) && S.local >= lead) break;
+        }
+        this.update(dt);
+        stepWorld(dt);
+      }
+    } finally {
+      this.holdBeat = false;
+    }
+    const S = this.shotNow();
+    return { beat: this.beat?.id, bt: +this.bt.toFixed(2), shot: S?.shot?.key ?? S?.shot?.name ?? null };
   }
   enter(k) {
     this.bi = k;
@@ -442,7 +474,8 @@ export class OfficeDirector {
     // (a squad made since: its man the film's, its AI held too)
     if ((this.sim().squads?.length ?? 0) !== this.squadsSeen) (this.squadsSeen = this.sim().squads?.length ?? 0), this.quiet();
     this.watch();
-    const over = this.bt >= B.dur || (B.until && B.until(this));
+    // (held by a jump playing it on to its moment: playTo)
+    const over = !this.holdBeat && (this.bt >= B.dur || (B.until && B.until(this)));
     if (over) {
       if (this.bi + 1 < this.beats.length) this.enter(this.bi + 1);
       else this.finish();
@@ -491,12 +524,28 @@ export class OfficeDirector {
     if (B.fadeOut) k = Math.max(k, clamp((u - (d - B.fadeOut)) / B.fadeOut, 0, 1));
     return clamp(k, 0, 1);
   }
+  /**
+   * When a shot starts (s into the beat): its `at`, or for one cut on an event of the film's
+   * (on: a kind it marks, off: s after it, before it if less than 0) no earlier than that; null
+   * while the event has not come.
+   */
+  shotStart(S) {
+    if (!S.on) return S.at;
+    const e = this.log.find((x) => x.kind === S.on && x.beat === this.beat?.id);
+    if (!e) return null;
+    return Math.max(S.at ?? 0, e.t - (this.t - this.bt) + (S.off ?? 0));
+  }
+  /** The shot on now: of those started (and whose `when` holds), the one that started last. */
   shotNow() {
     const B = this.beat;
     if (!B?.shots?.length) return null;
-    let s = null;
-    for (const S of B.shots) if (this.bt >= S.at && (!S.when || S.when(this))) s = S;
-    return s ? { shot: s, local: this.bt - s.at } : null;
+    let s = null, s0 = -Infinity;
+    for (const S of B.shots) {
+      const a = this.shotStart(S);
+      if (a == null || this.bt < a || (S.when && !S.when(this))) continue;
+      if (a >= s0) (s = S), (s0 = a);
+    }
+    return s ? { shot: s, local: this.bt - s0, start: s0 } : null;
   }
   /**
    * The camera now (as the intro's: { pos, target, params, black, caption, line, cut, shot }). A shot:
@@ -513,7 +562,7 @@ export class OfficeDirector {
     const out = { black, caption: this.captionNow, line: this.lineNow, beat: this.beat?.id, t: this.t };
     if (!S) return { ...out, black: 1 };
     const { shot, local } = S;
-    const key = `${this.bi}:${shot.at}`;
+    const key = `${this.bi}:${shot.key ?? shot.name ?? shot.at}`;
     if (this.shotState.key !== key) this.shotState = { key, pos: null, look: null, cut: true };
     else this.shotState.cut = false;
     let pos = null, target = null;

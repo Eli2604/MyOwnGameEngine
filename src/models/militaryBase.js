@@ -292,15 +292,20 @@ export const road = {
     color: { value: '#3a3b3d', color: true, label: 'Surface colour' },
     centreLine: { value: true, label: 'Dashed centre line' },
     posts: { value: true, label: 'Marker posts at its ends' },
+    material: { value: 'concrete', options: ['concrete', 'soil', 'grass', 'quarrySand'], label: 'Surface (concrete: a road; soil, grass: a verge, a field)' },
+    inGround: { value: false, label: 'In the world’s own ground layer (at y 0: no step up onto it)' },
   },
   build(p, { h }) {
     const L = p.length / 2;
     const Wz = p.width / 2;
-    // its top level with the ground's: it is the ground's top layer (no step to trip on)
-    const prims = [{ shape: 'box', min: [-L, -h, -Wz], max: [L, 0, Wz], material: 'concrete', color: hexToRgb(p.color), variation: 0.03, anchored: true }];
+    // its top level with the ground's: it is the ground's top layer (no step to trip on); at the
+    // world's bottom that layer is the world's own ground (inGround: the voxelizer lets it lay itself there)
+    const g = !!p.inGround;
+    const mat = p.material ?? 'concrete';
+    const prims = [{ shape: 'box', min: [-L, -h, -Wz], max: [L, 0, Wz], material: mat, color: hexToRgb(p.color), variation: mat === 'concrete' ? 0.03 : 0.14, anchored: true, inGround: g, ...(mat === 'grass' ? { moisture: 0.7 } : {}) }];
     if (p.centreLine && p.width >= 3)
       for (let x = -L + 1; x < L - 1; x += 4)
-        prims.push({ shape: 'box', min: [x, -h, -Math.max(h, 0.12) / 2], max: [Math.min(L, x + 2), 0, Math.max(h, 0.12) / 2], material: 'concrete', color: [0.9, 0.9, 0.85], anchored: true });
+        prims.push({ shape: 'box', min: [x, -h, -Math.max(h, 0.12) / 2], max: [Math.min(L, x + 2), 0, Math.max(h, 0.12) / 2], material: 'concrete', color: [0.9, 0.9, 0.85], anchored: true, inGround: g });
     if (p.posts)
       for (const a of [-1, 1])
         for (const b of [-1, 1]) prims.push({ shape: 'box', min: [a * L - 0.08, 0, b * (Wz + 0.3) - 0.08], max: [a * L + 0.08, 1.0, b * (Wz + 0.3) + 0.08], material: 'plastic', color: [0.92, 0.92, 0.9], density: 0.3, anchored: true });

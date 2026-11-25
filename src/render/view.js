@@ -371,7 +371,7 @@ export class View {
     // stand-in of its colour meanwhile, the loading screen held till they are in (main.js
     // settleScene). On wherever the driver compiles in parallel (KHR_parallel_shader_compile);
     // ?asyncCompile=0 to compile as three does, each program when first drawn, the page waiting
-    this.asyncCompile = /[?&]asyncCompile=0/.test(globalThis.location?.search ?? '') ? null : installAsyncCompile(this.renderer, { gate: (scene) => scene === this.scene, light: () => standInLight(this.hemi?.intensity, this.sun?.intensity) });
+    this.asyncCompile = /[?&]asyncCompile=0/.test(globalThis.location?.search ?? '') ? null : installAsyncCompile(this.renderer, { gate: (scene) => scene === this.scene, light: () => ({ hemi: this.hemi.intensity, sun: this.sun.intensity, env: this.scene.environment ? this.scene.environmentIntensity ?? 1 : 0 }) });
     // (the crews' and the yards' seamen alike: render/frigateCrew.js warmUp)
     crewHooks.precompile = (obj) => Promise.race([this.enemies.precompile(obj), new Promise((r) => setTimeout(r, this.enemies.precompileWait))]);
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes
@@ -1309,6 +1309,7 @@ export class View {
     this.soldierFx?.setQuality(P);
     setBeamTier(P.beam ?? 1); // (the beams of torches, lamps and headlights in the air: render/lightBeams.js)
     this.cars?.setQuality(P); // (the plain cars' shaped bodies: render/carShape.js)
+    this.helis?.setQuality?.(P); // (the helicopters' loft and blades: render/heliMesh.js, as fine as the cars')
     this.carWinter?.setQuality(P); // (the frost's pattern, the snow's shape, the plume's puffs: render/carWinter.js)
     if (this.windowsR) this.windowsR.shardMax = fxOf(P).shards;
     // the creatures by the tier: the fish of a school drawn and from how far (render/seaLife.js), the apes' sculpt and fur (render/apes.js)

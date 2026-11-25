@@ -17,6 +17,14 @@ export class HeliRenderer {
     this.fx = new Puffs(scene, 600);
     this._p = new THREE.Vector3();
   }
+  /** The tier's detail (render/quality.js carBody: 0..2): the helicopters made again at it. */
+  setQuality(P) {
+    const d = P?.carBody ?? 1;
+    if (d === this.detail) return;
+    this.detail = d;
+    for (const it of this.items.values()) this.drop(it);
+    this.items.clear();
+  }
   setWorld(world) {
     for (const it of this.items.values()) this.drop(it);
     this.items.clear();
@@ -80,7 +88,7 @@ export class HeliRenderer {
       seen.add(h);
       let it = this.items.get(h);
       if (!it) {
-        const mesh = buildHeliMesh({ color: h.color ?? '#4a5240', arms: h.arms?.spec ?? null });
+        const mesh = buildHeliMesh({ color: h.color ?? '#4a5240', arms: h.arms?.spec ?? null, detail: this.detail ?? 1 });
         this.scene.add(mesh.group);
         it = { mesh, debris: [] };
         this.items.set(h, it);

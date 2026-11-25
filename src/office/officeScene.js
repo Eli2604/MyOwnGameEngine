@@ -78,26 +78,11 @@ export const GUARD_ARMS = { roomS: 'pistol', labOffice: 'unarmed', hood: 'pistol
 
 const w = (o = {}) => ({ ...defaultWeather(), ...o });
 
-/** The window objects of the building (its glazing, both storeys; tempered glass, laminated nowhere). */
+/** The window objects of the building (its glazing, both storeys; tempered glass, laminated nowhere): OFFICE_BLOCK.windows. */
 export function officeBlockWindows() {
-  const out = [];
-  const [g, u] = OFFICE_BLOCK.floors;
-  const W = OFFICE_BLOCK.W / 2, D = OFFICE_BLOCK.D / 2, t = OFFICE_BLOCK.wall;
-  const win = (x, z, y, rotation, o = {}) =>
-    out.push({ type: 'window', params: { width: o.width ?? 1.5, height: o.height ?? 1.9, shape: 'rect', glass: 'tempered', frame: 'aluminium', frameWidth: 0.05, inlets: 'single', wall: t + 0.1, breakAt: -1, tint: '#c8dde6' }, x: BX + x, z: BZ + z, y, rotation });
-  const sill = 0.75;
-  // the west facade: a window in each room's end, both storeys (the upper ones are the way in off the roof)
-  for (const z of [-4, 4]) for (const y of [g, u]) win(-W + t / 2, z, y + sill, 270);
-  // the south front: the ground floor's (the entrance between), the upper floor's row
-  for (const x of [-11, -5.5, -2.5, 0.5, 4, 7.5, 10.5]) win(x, D - t / 2, g + sill, 0);
-  for (const x of [-10.5, -8, -5.75, -2.5, 0, 2.5, 5.75, 8, 10.5]) win(x, D - t / 2, u + sill, 0);
-  // the north side: the server room's and the lab's (high: the fume hood under the sill), the upper row
-  for (const x of [-10, -6, 3.5, 6]) win(x, -D + t / 2, g + 1.0, 180, { height: 1.5 });
-  for (const x of [-10.5, -8, -5.75, -2.5, 0, 2.5, 5.75, 8, 10.5]) win(x, -D + t / 2, u + sill, 180);
-  // the east end: the lab's and the lab office's, the upper offices'
-  for (const z of [-3, 5.5]) win(W - t / 2, z, g + sill, 90);
-  for (const z of [-4, 4]) win(W - t / 2, z, u + sill, 90);
-  return out;
+  const t = OFFICE_BLOCK.wall;
+  // (aluminium frames, a mullion's width: the finishes round them are render/officeDress.js's)
+  return OFFICE_BLOCK.windows.map((q) => ({ type: 'window', params: { width: q.w, height: q.h, shape: 'rect', glass: 'tempered', frame: 'aluminium', frameWidth: 0.06, inlets: 'single', wall: t + 0.1, breakAt: -1, tint: '#c8dde6' }, x: BX + q.x, z: BZ + q.z, y: q.y, rotation: q.rot }));
 }
 
 /** The office place's objects. */
@@ -108,8 +93,8 @@ function officeObjects() {
   const cam = (name, x, y, z, p, rotation = 0) => ({ type: 'cctv', params: { name, side: 'red', cabinet: 'Cabinet A', server: 'Recorder', ...p }, x, z, y, rotation });
   return [
     // the access road along the south edge, the car park's bays (painted lines: thin roads)
-    { type: 'road', params: { length: 56, width: 6, color: '#2c2d30', centreLine: true, posts: false }, x: 28, z: 45 },
-    ...[16, 20, 24, 32, 36, 40].map((x) => ({ type: 'road', params: { length: 0.15, width: 5, color: '#d8d8d0', centreLine: false, posts: false }, x, z: 30.5 })),
+    { type: 'road', params: { length: 56, width: 6, color: '#2c2d30', centreLine: true, posts: false, inGround: true }, x: 28, z: 45 },
+    ...[16, 20, 24, 32, 36, 40].map((x) => ({ type: 'road', params: { length: 0.15, width: 5, color: '#d8d8d0', centreLine: false, posts: false, inGround: true }, x, z: 30.5 })),
     { type: 'officeBlock', params: { furnished: true }, x: BX, z: BZ, y: 'auto' },
     ...officeBlockWindows(),
     // the power: Cabinet A on the east wall outside (the cameras, the office's lights), Cabinet B in the server room (the lab's own supply)
@@ -148,6 +133,16 @@ function officeObjects() {
     { type: 'enemy', params: { count: GUARDS.length, spread: 1.5, patrol: 'wander', seed: 3, skill: 'regular', weapon: 'rifle', sightRange: 30 }, x: BX + 2, z: BZ, y: OFFICE.floors[0] - G0 },
     // the blue team that comes in the van (it is the film's till the end: src/office/officeMovie.js)
     { type: 'squad', params: { unit: 'Bravo', side: 'blue', threatX: 0, threatZ: -20, size: 4, training: 'elite', skill: 'veteran', gas: 'masks', flareGun: true, ropes: 0, nvg: 'none' }, x: 8, z: 40 },
+    // (after the rest: the objects before the building keep their order, its voxels their seeds)
+    // (laid in the world's own ground: the access road, the car park's asphalt and its bays' lines, a
+    // lawn north and west of the building, a paved path round it on the east and the south)
+    ...[
+      [28, 33, 48, 11, '#323335', 'concrete'],
+      [28, 4, 56, 8, '#4c5a32', 'grass'],
+      [5, 17, 10, 18, '#4c5a32', 'grass'],
+      [28, 26, 30, 3, '#8d8b85', 'concrete'],
+      [44.5, 17, 5, 18, '#8d8b85', 'concrete'],
+    ].map(([x, z, length, width, color, material, line]) => ({ type: 'road', params: { length, width, color, centreLine: !!line, posts: false, inGround: true, material }, x, z })),
   ];
 }
 
@@ -156,25 +151,32 @@ function motorwayObjects() {
   const M = MOTORWAY;
   const out = [];
   const [e0, e1] = M.east, [w0, w1] = M.west;
-  // (the surface is laid one voxel up, over the ground's shell: a model does not write the world's bottom layer)
-  const lay = (x, z, length, width, color, centreLine = false) => out.push({ type: 'road', params: { length, width, color, centreLine, posts: false }, x, z, y: M.h });
+  // (laid in the world's own ground layer: the carriageways' asphalt, the median's concrete, the verges' turf
+  // (grass: render/grassFur.js draws its blades close by); the hard shoulders' edge a strip of gravel)
+  const lay = (x, z, length, width, color, o = {}) => out.push({ type: 'road', params: { length, width, color, centreLine: !!o.line, posts: false, inGround: true, material: o.material ?? 'concrete' }, x, z });
   for (const x of [60, 180, 300, 340]) {
-    lay(x, (e0 + e1) / 2, 120, e1 - e0, '#2a2b2e', true);
-    lay(x, (w0 + w1) / 2, 120, w1 - w0, '#2a2b2e', true);
+    lay(x, (e0 + e1) / 2, 120, e1 - e0, '#2a2b2e', { line: true });
+    lay(x, (w0 + w1) / 2, 120, w1 - w0, '#2a2b2e', { line: true });
     lay(x, M.median, 120, w0 - e1, '#4a4b4c');
-    // the verges: wet grass and earth either side
-    lay(x, e0 / 2, 120, e0, '#3d4a2c');
-    lay(x, (w1 + M.size[2]) / 2, 120, M.size[2] - w1, '#3d4a2c');
+    // the verges: wet grass either side, a gravel strip along the road's edge under the guard rail
+    lay(x, (e0 - 1.5) / 2, 120, e0 - 1.5, '#4a5a30', { material: 'grass' });
+    lay(x, e0 - 0.75, 120, 1.5, '#5d5a52', { material: 'quarrySand' });
+    lay(x, w1 + 0.75, 120, 1.5, '#5d5a52', { material: 'quarrySand' });
+    lay(x, (w1 + 1.5 + M.size[2]) / 2, 120, M.size[2] - w1 - 1.5, '#4a5a30', { material: 'grass' });
   }
   out.push({ type: 'crashBarrier', params: { length: 400, kind: 'concrete' }, x: 200, z: M.median, y: 'auto' });
   for (const z of [e0 - 0.6, w1 + 0.6]) out.push({ type: 'crashBarrier', params: { length: 400, kind: 'steel' }, x: 200, z, y: 'auto' });
-  for (let x = 25; x < 400; x += 50) out.push({ type: 'lightMast', params: { height: 11, kind: 'road', arm: 5 }, x, z: M.median, y: 'auto' });
+  for (let x = 25; x < 400; x += 50) {
+    out.push({ type: 'lightMast', params: { height: 11, kind: 'road', arm: 5 }, x, z: M.median, y: 'auto' });
+    // its two lanterns lit (sodium orange, it is getting dark in the rain): the lamps' light on the wet road (render/lamps.js)
+    for (const s of [-1, 1]) out.push({ type: 'floodLight', params: { mount: 'wall', height: 10.7, pan: 0, tilt: 90, cone: 125, range: 18, colour: '#ffb46a', intensity: 0.6, when: 'always' }, x, z: M.median + s * 5, y: 0 });
+  }
   out.push({ type: 'signGantry', params: { span: e1 - e0 + 2, signs: 2 }, x: 240, z: (e0 + e1) / 2, y: 'auto' });
   // the van with the soldiers, east along the inside lane (its crew in it: the driver and his mate)
-  out.push({ type: 'car', params: { length: 5.4, width: 2.0, height: 2.3, bodyColor: '#4a5058', upholstery: '#202020', side: 'blue', crewMen: 2, powertrain: 'diesel', film: 'van' }, x: M.start[0], z: M.start[1], y: M.h, rotation: 0 });
+  out.push({ type: 'car', params: { length: 5.4, width: 2.0, height: 2.3, bodyColor: '#4a5058', upholstery: '#202020', side: 'blue', crewMen: 2, powertrain: 'diesel', film: 'van' }, x: M.start[0], z: M.start[1], rotation: 0 });
   // cars the other way
-  out.push({ type: 'car', params: { bodyColor: '#9aa0a6', crewMen: 1, crewKind: 'civilian', film: 'oncoming' }, x: 300, z: 25, y: M.h, rotation: 180 });
-  out.push({ type: 'car', params: { bodyColor: '#3d5a7a', crewMen: 1, crewKind: 'civilian', film: 'oncoming' }, x: 360, z: 27.5, y: M.h, rotation: 180 });
+  out.push({ type: 'car', params: { bodyColor: '#9aa0a6', crewMen: 1, crewKind: 'civilian', film: 'oncoming' }, x: 300, z: 25, rotation: 180 });
+  out.push({ type: 'car', params: { bodyColor: '#3d5a7a', crewMen: 1, crewKind: 'civilian', film: 'oncoming' }, x: 360, z: 27.5, rotation: 180 });
   // the verges' trees (a line of poplars past the guard rail)
   for (let x = 30; x < 400; x += 38) out.push({ type: 'tree', params: { species: 'birch', height: 9, crownRadius: 2.2, seed: x }, x, z: 6 + (x % 3), y: 'auto' });
   return out;
@@ -197,7 +199,7 @@ export function officeScene() {
         label: 'Motorway',
         group: 'officeMovie',
         origin: MOTORWAY.origin.slice(),
-        world: { size: MOTORWAY.size.slice(), h: MOTORWAY.h, ground: 'concrete' },
+        world: { size: MOTORWAY.size.slice(), h: MOTORWAY.h, ground: 'soil' },
         view: { camera: [20, 6, 30], target: [40, 1, 17] },
         walkStart: { p: [20, null, 8], yaw: 0 },
         proxy: { color: '#3a3c40', height: 2, fill: 0.5 },

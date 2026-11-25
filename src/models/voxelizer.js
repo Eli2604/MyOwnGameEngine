@@ -579,7 +579,9 @@ export function placeObject(world, obj, ownerIndex = -1) {
     }
     const x0 = Math.max(0, Math.floor(mn[0] / h) - 1);
     const x1 = Math.min(world.nx - 1, Math.ceil(mx[0] / h) + 1);
-    const y0 = Math.max(1, Math.floor(mn[1] / h) - 1);
+    // (the world's bottom layer, its ground, is no model's: a primitive inGround may lay itself in it,
+    // a road's surface, a verge's turf, kept anchored as the ground is)
+    const y0 = Math.max(p.inGround ? 0 : 1, Math.floor(mn[1] / h) - 1);
     const y1 = Math.min(world.ny - 1, Math.ceil(mx[1] / h) + 1);
     const z0 = Math.max(0, Math.floor(mn[2] / h) - 1);
     const z1 = Math.min(world.nz - 1, Math.ceil(mx[2] / h) + 1);
@@ -633,7 +635,7 @@ export function placeObject(world, obj, ownerIndex = -1) {
             temp: p.temp,
             color: p.color,
             variation: p.variation,
-            anchored: p.anchored,
+            anchored: y === 0 ? true : p.anchored,
             hidden: p.hidden,
             density: p.density,
             group,

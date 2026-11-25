@@ -7,7 +7,10 @@
  *   enter(I)    its setup (it stands on its own: a beat can be jumped to; setup() below puts the cast
  *               at their marks first, the guards killed before it dead where they fell),
  *   cues        [{ at (s, or a function of the director), do(I) }]: orders, lines, captions,
- *   step(I, dt) each step, until(I) an early end, shots [{ at, cam, … }] (OfficeDirector.frame).
+ *   step(I, dt) each step, until(I) an early end, shots [{ at, cam, … }] (OfficeDirector.frame): a
+ *               shot cut on an event of the film's has on (the kind it marks) and off (s after it):
+ *               it waits for it, however long the world takes (a rope, a charge); key: its name for
+ *               a jump (fire.intro.jump('roof', 'breaker'): the beat played on till that shot is on).
  *
  * The cast: b1…b4 the van's team (squad Bravo: b1 its leader, b2 the gunner with the charge, b3, b4),
  * a1…a4 the helicopter's (Hawk), the guards by their posts (OFFICE.posts: monitors, hallUp, roomN,
@@ -113,6 +116,9 @@ function callHeli(I, mission = 'insert') {
     w.ropes = (w.ropes ?? []).filter((r) => r.owner !== s.ai?.id);
     w.helis.splice(w.helis.indexOf(s), 1);
     s = null;
+    // (and Hawk's men of a helicopter before it, left standing by a jump that went on past this beat: a
+    // jump back to the insert has only the new one's men, on its ropes)
+    if (mission === 'insert') w.enemies = w.enemies.filter((e) => e.unit !== 'Hawk' || e.aboard != null);
   }
   if (s) return s;
   const from = mission === 'insert' ? [-300, 0, -60] : [ROOFP.lz[0] - 50, 0, ROOFP.lz[2]];
@@ -319,7 +325,7 @@ export const OFFICE_SCRIPT = {
       fadeOut: 0.8,
       holdPlace: true,
       weather: { ...RAIN_WEATHER, fog: 0.3 },
-      look: { exposure: 1.1, whiteBalance: 5600 },
+      look: { exposure: 0, whiteBalance: 5600 },
       enter(I) {
         const c = I.car('van');
         if (!c) return;
@@ -362,11 +368,11 @@ export const OFFICE_SCRIPT = {
         if (sp > 20) I.mark('spray', { n: sp });
       },
       shots: [
-        { at: 0, cam: 'move', name: 'the road in the mist', from: (I) => [I.car('van').x + 70, 9, 30], to: (I) => [I.car('van').x + 40, 5, 27], look: 'van', dur: 7, lens: { focal: 50 } },
-        { at: 7, cam: 'car', name: 'the front wheel’s spray', pos: [1.9, 0.45, 1.55], look: [-0.9, 0.35, 1.15], lens: { focal: 24, fstop: 2 } },
-        { at: 12, cam: 'car', name: 'through the windscreen: the wipers', pos: [6.8, 1.75, -2.4], look: [1.9, 1.55, 0.1], lens: { focal: 40, fstop: 2.8 } },
-        { at: 18.5, cam: 'car', name: 'from the passenger’s seat: the road ahead', pos: [0.15, 1.55, 0.45], look: [12, 1.0, -0.2], lens: { focal: 24, fstop: 4 } },
-        { at: 24, cam: 'car', name: 'behind it: the spray, the tail lights', pos: [-11, 3.0, -1.5], look: [1.5, 0.8, 0], lens: { focal: 50, fstop: 4 } },
+        { at: 0, key: 'road', cam: 'move', name: 'the road in the mist', from: (I) => [I.car('van').x + 70, 9, 30], to: (I) => [I.car('van').x + 40, 5, 27], look: 'van', dur: 7, lens: { focal: 50 } },
+        { at: 7, key: 'wheelspray', cam: 'car', name: 'the front wheel’s spray', pos: [1.9, 0.45, 1.55], look: [-0.9, 0.35, 1.15], lens: { focal: 24, fstop: 2 } },
+        { at: 12, key: 'wipers', cam: 'car', name: 'through the windscreen: the wipers', pos: [6.8, 1.75, -2.4], look: [1.9, 1.55, 0.1], lens: { focal: 40, fstop: 2.8 } },
+        { at: 18.5, key: 'passenger', cam: 'car', name: 'from the passenger’s seat: the road ahead', pos: [0.15, 1.55, 0.45], look: [12, 1.0, -0.2], lens: { focal: 24, fstop: 4 } },
+        { at: 24, key: 'tail', cam: 'car', name: 'behind it: the spray, the tail lights', pos: [-11, 3.0, -1.5], look: [1.5, 0.8, 0], lens: { focal: 50, fstop: 4 } },
       ],
     },
 
@@ -379,7 +385,7 @@ export const OFFICE_SCRIPT = {
       fadeIn: 1.2,
       holdPlace: true,
       weather: { ...RAIN_WEATHER, fog: 0.14, rain: 9 },
-      look: { exposure: 1.1 },
+      look: { exposure: 0.2 },
       enter(I) {
         const sim = I.sim();
         initSurveil(sim);
@@ -390,7 +396,7 @@ export const OFFICE_SCRIPT = {
         // the team aboard: b4 drives, b1 beside him, b2 and b3 in the back
         [3, 0, 1, 2].forEach((k, i) => boardCar(c, I.man(BRAVO[k]), i));
         placeAboard(c);
-        driveTo(c, VAN.stop, { speed: 6, radius: 1.2 });
+        driveTo(c, VAN.stop, { speed: 3.5, radius: 1.2 });
         I.arrival = { stopped: null, out: 0 };
       },
       cues: [
@@ -432,10 +438,10 @@ export const OFFICE_SCRIPT = {
       },
       shots: [
         cctvCam('Car park', 'van', { at: 0, look: (I) => { const c = I.car('van'); return c ? [c.x, 1.2, c.z] : [28, 1, 36]; } }),
-        { at: 6, cam: 'static', name: 'the guard at the monitors', pos: [28.6, G + 1.75, 21.4], look: [27, G + 1.5, 18.4], lens: { focal: 32, fstop: 2 } },
-        { at: 10, cam: 'static', name: 'the van comes in', fix: true, pos: [19, 1.0, 40.5], look: 'van', lens: { focal: 40 }, lookLag: 0.4 },
-        { at: 16, cam: 'static', name: 'the doors: out, along its side', pos: [24, 0.7, 41.5], look: (I) => { const c = I.car('van'); return c ? [c.x, 1.3, c.z + 1.2] : [27, 1.3, 37]; }, lens: { focal: 28, fstop: 2.4 } },
-        { at: 25, cam: 'static', name: 'the building in the rain', pos: [22, 1.6, 42], look: [30, 4.5, 20], lens: { focal: 28, fstop: 5.6 } },
+        { at: 3.5, key: 'monitors', cam: 'static', name: 'the guard at the monitors', pos: [28.6, G + 1.75, 21.4], look: [27, G + 1.5, 18.4], lens: { focal: 32, fstop: 2 } },
+        { at: 6.5, key: 'vanIn', cam: 'static', name: 'the van comes in', fix: true, pos: [19, 1.0, 40.5], look: 'van', lens: { focal: 40 }, lookLag: 0.4 },
+        { at: 8, key: 'doors', on: 'vanArrived', off: 0.4, cam: 'static', name: 'the doors: out, along its side', pos: [24, 0.7, 41.5], look: (I) => { const c = I.car('van'); return c ? [c.x, 1.3, c.z + 1.2] : [27, 1.3, 37]; }, lens: { focal: 28, fstop: 2.4 } },
+        { at: 25, key: 'building', cam: 'static', name: 'the building in the rain', pos: [22, 1.6, 42], look: [30, 4.5, 20], lens: { focal: 28, fstop: 5.6 } },
       ],
     },
 
@@ -478,10 +484,10 @@ export const OFFICE_SCRIPT = {
       },
       until: (I) => I.since('heliOverRoof') > 1.5,
       shots: [
-        { at: 0, cam: 'static', name: 'Bravo one on the radio', pos: [28.6, 1.55, 40.3], look: 'b1', lens: { focal: 50, fstop: 1.8 } },
+        { at: 0, key: 'radio', cam: 'static', name: 'Bravo one on the radio', pos: [28.6, 1.55, 40.3], look: 'b1', lens: { focal: 50, fstop: 1.8 } },
         { at: 6, cam: 'move', name: 'the camera turns to the sky', from: [28.4, 1.5, 40.4], to: [27.9, 1.8, 40.6], look: 'b1', lookTo: (I) => I.point('heli') ?? [0, 30, -40], dur: 5, lens: { focal: 35, fstop: 2.8 } },
-        { at: 11, cam: 'static', name: 'it comes in over the car park', pos: [24, 2.2, 42], look: 'heli', lookLag: 0.35, lens: { focal: 45 } },
-        { at: 20, cam: 'static', name: 'over the roof', pos: [44, 5, 34], look: 'heli', lookLag: 0.4, lens: { focal: 35 } },
+        { at: 11, key: 'heliIn', cam: 'static', name: 'it comes in over the car park', pos: [24, 2.2, 42], look: 'heli', lookLag: 0.35, lens: { focal: 45 } },
+        { at: 20, key: 'overRoof', cam: 'static', name: 'over the roof', pos: [44, 5, 34], look: 'heli', lookLag: 0.4, lens: { focal: 35 } },
       ],
     },
 
@@ -492,7 +498,7 @@ export const OFFICE_SCRIPT = {
       place: OFFICE_PLACE,
       dur: 62,
       holdPlace: true,
-      look: { exposure: 1.35 },
+      look: { exposure: 0.4 },
       enter(I) {
         I.roof = { picks: westPicks(I), phase: 'fastrope', t: 0 };
         if (I.jumped) {
@@ -509,11 +515,12 @@ export const OFFICE_SCRIPT = {
         R.t += dt;
         const sim = I.sim();
         adoptLanded(I);
-        if (hawkMen(I).some((e) => e.rope?.kind === 'fastrope')) I.mark('fastRope');
+        if (hawkMen(I).some((e) => (e.rope?.rope ?? e.rope)?.kind === 'fastrope')) I.mark('fastRope');
         const n = HAWK.filter((id) => I.person(id)).length;
         if (R.phase === 'fastrope' && n >= 4) {
           R.phase = 'edges';
           R.t = 0;
+          I.mark('toEdges');
           const { N, S } = R.picks;
           // two to the west edge over their windows, two to the north and south edges to cover
           const back = (pk) => [pk.ed.E[0] + 0.85, ROOF, pk.ed.E[2]];
@@ -550,6 +557,7 @@ export const OFFICE_SCRIPT = {
           if (a1.rope?.phase === 'hang' && !a1.rope.act && !R.placing) {
             R.placing = true;
             a1.rope.act = 'place';
+            I.mark('placing');
           }
           if (a1.rope?.placed && !R.device) {
             const pk = R.picks.N, W = pk.W;
@@ -559,7 +567,8 @@ export const OFFICE_SCRIPT = {
             I.mark('breakerSet');
           }
           if (R.device && a2.rope?.phase === 'hang' && !R.go) {
-            R.go = I.t + 1.2;
+            R.go = I.t + 1.6;
+            I.mark('goCalled');
             I.line({ who: 'a1', name: 'Hawk one', text: 'Set. Two, on me… Go!' });
           }
           if (R.go && I.t >= R.go && !R.went) {
@@ -615,13 +624,13 @@ export const OFFICE_SCRIPT = {
       },
       until: (I) => I.roof?.inside != null && I.t - I.roof.inside > 3,
       shots: [
-        { at: 0, cam: 'static', name: 'the ropes off the helicopter', pos: [36, ROOF + 6, 31], look: (I) => I.point('heli') ?? ROOFP.lz, lookLag: 0.3, lens: { focal: 28 } },
-        { at: 7, cam: 'static', name: 'down the rope onto the roof', pos: [21.5, ROOF + 1.6, 20.5], look: (I) => { const e = hawkMen(I).find((m) => m.rope) ?? hawkMen(I)[0]; return e ? [e.p[0], e.p[1] + 1.2, e.p[2]] : ROOFP.lz; }, lookLag: 0.25, lens: { focal: 30, fstop: 2.8 } },
-        { at: 10, when: (I) => !!I.saw('atEdges'), cam: 'static', name: 'the edges', pos: [12.5, ROOF + 2.2, 17], look: [16.5, ROOF + 0.6, 17], lens: { focal: 24, fstop: 5 } },
-        { at: 15, when: (I) => !!I.saw('overTheEdge'), cam: 'static', name: 'down the facade', pos: [13.0, U + 1.6, 9.0], look: (I) => I.point('a1') ?? [16, 6, 13], lookLag: 0.3, lens: { focal: 24, fstop: 4 } },
-        { at: 22, when: (I) => !!I.saw('overTheEdge'), cam: 'static', name: 'at the glass: the breaker', pos: [9.6, U + 2.2, 10.6], look: [16.1, U + 1.4, 13.2], lens: { focal: 20, fstop: 5.6 }, light: { at: [13.6, U + 2.6, 12.2], intensity: 4, distance: 9, color: 0xe6eeff } },
-        { at: 26, when: (I) => !!I.saw('breakerSet'), cam: 'static', name: 'the swing: in feet first', pos: [11.2, U + 1.4, 17.4], look: [16.2, U + 1.6, 21.0], lens: { focal: 32, fstop: 4 }, light: { at: [13.2, U + 2.8, 19.5], intensity: 4, distance: 10, color: 0xe6eeff } },
-        { at: 36, when: (I) => !!I.saw('glass:swing'), cam: 'static', name: 'inside: the glass comes in', pos: [21.8, U + 1.3, 22.6], look: [16.6, U + 1.1, 20.8], lens: { focal: 22, fstop: 2.8 } },
+        { at: 0, key: 'ropesOff', cam: 'static', name: 'the ropes off the helicopter', pos: [36, ROOF + 6, 31], look: (I) => I.point('heli') ?? ROOFP.lz, lookLag: 0.3, lens: { focal: 28 } },
+        { at: 4, key: 'downRope', on: 'fastRope', off: 2.5, cam: 'static', name: 'down the rope onto the roof', pos: [21.5, ROOF + 1.6, 20.5], look: (I) => { const e = hawkMen(I).find((m) => m.rope) ?? hawkMen(I)[0]; return e ? [e.p[0], e.p[1] + 1.2, e.p[2]] : ROOFP.lz; }, lookLag: 0.25, lens: { focal: 30, fstop: 2.8 } },
+        { at: 8, key: 'edges', on: 'toEdges', off: 2, cam: 'static', name: 'the edges', pos: [12.5, ROOF + 2.2, 17], look: [16.5, ROOF + 0.6, 17], lens: { focal: 24, fstop: 5 } },
+        { at: 0, key: 'facade', on: 'overTheEdge', off: 0.2, cam: 'static', name: 'down the facade', pos: [13.0, U + 1.6, 9.0], look: (I) => I.point('a1') ?? [16, 6, 13], lookLag: 0.3, lens: { focal: 24, fstop: 4 } },
+        { at: 0, key: 'breaker', on: 'placing', off: -0.3, cam: 'static', name: 'at the glass: the breaker', pos: [9.6, U + 2.2, 10.6], look: [16.1, U + 1.4, 13.2], lens: { focal: 20, fstop: 5.6 }, light: { at: [13.6, U + 2.6, 12.2], intensity: 4, distance: 9, color: 0xe6eeff } },
+        { at: 0, key: 'swing', on: 'goCalled', off: 0.6, cam: 'static', name: 'the swing: in feet first', pos: [11.2, U + 1.4, 17.4], look: [16.2, U + 1.6, 21.0], lens: { focal: 32, fstop: 4 }, light: { at: [13.2, U + 2.8, 19.5], intensity: 4, distance: 10, color: 0xe6eeff } },
+        { at: 0, key: 'glassIn', on: 'glass:swing', off: 0.5, cam: 'static', name: 'inside: the glass comes in', pos: [21.8, U + 1.3, 22.6], look: [16.6, U + 1.1, 20.8], lens: { focal: 22, fstop: 2.8 } },
       ],
     },
 
@@ -680,12 +689,12 @@ export const OFFICE_SCRIPT = {
         { at: (I) => !!I.saw('down:roomS') && I.since('down:roomS') > 1.5, do: (I) => I.line({ who: 'a1', name: 'Hawk one', text: 'Bravo, Hawk. Upper floor clear. Three down. Coming down to you.' }) },
       ],
       shots: [
-        { at: 0, cam: 'static', name: 'the corridor: the guard comes', pos: [25.8, U + 1.45, 17.3], look: (I) => I.point('hallUp') ?? [22, U + 1.4, 17], lens: { focal: 40, fstop: 2 } },
-        { at: 3, cam: 'static', name: 'the doorway: the fire', pos: [18.4, U + 1.3, 13.1], look: [22.4, U + 1.3, 17.1], lens: { focal: 24, fstop: 2.8 } },
-        { at: 8, cam: 'static', name: 'down the corridor: the board', pos: [29.5, U + 0.6, 17.4], look: (I) => I.point('a1') ?? [22, U + 1, 17], lookLag: 0.3, lens: { focal: 45, fstop: 2 } },
-        { at: 14, cam: 'static', name: 'the blow, the throw', pos: [24.6, U + 1.2, 17.8], look: (I) => I.point('a1') ?? [27, U + 1, 16.4], lookLag: 0.2, lens: { focal: 28, fstop: 2.4 } },
-        { at: 24, cam: 'static', name: 'the barricade', pos: [31.5, U + 1.5, 17.6], look: [36.8, U + 1.0, 17.1], lens: { focal: 30, fstop: 2.8 } },
-        { at: 31, cam: 'static', name: 'the south office', pos: [31.8, U + 1.5, 22.6], look: (I) => I.point('a3') ?? [28, U + 1.4, 19], lookLag: 0.25, lens: { focal: 28, fstop: 2.4 } },
+        { at: 0, key: 'guardComes', cam: 'static', name: 'the corridor: the guard comes', pos: [25.8, U + 1.45, 17.3], look: (I) => I.point('hallUp') ?? [22, U + 1.4, 17], lens: { focal: 40, fstop: 2 } },
+        { at: 3, key: 'doorFire', cam: 'static', name: 'the doorway: the fire', pos: [18.4, U + 1.3, 13.1], look: [22.4, U + 1.3, 17.1], lens: { focal: 24, fstop: 2.8 } },
+        { at: 8, key: 'board', cam: 'static', name: 'down the corridor: the board', pos: [29.5, U + 0.6, 17.4], look: (I) => I.point('a1') ?? [22, U + 1, 17], lookLag: 0.3, lens: { focal: 45, fstop: 2 } },
+        { at: 14, key: 'throw', cam: 'static', name: 'the blow, the throw', pos: [24.6, U + 1.2, 17.8], look: (I) => I.point('a1') ?? [27, U + 1, 16.4], lookLag: 0.2, lens: { focal: 28, fstop: 2.4 } },
+        { at: 24, key: 'barricade', cam: 'static', name: 'the barricade', pos: [31.5, U + 1.5, 17.6], look: [36.8, U + 1.0, 17.1], lens: { focal: 30, fstop: 2.8 } },
+        { at: 31, key: 'southOffice', cam: 'static', name: 'the south office', pos: [31.8, U + 1.5, 22.6], look: (I) => I.point('a3') ?? [28, U + 1.4, 19], lookLag: 0.25, lens: { focal: 28, fstop: 2.4 } },
       ],
     },
 
@@ -696,9 +705,14 @@ export const OFFICE_SCRIPT = {
       place: OFFICE_PLACE,
       dur: 58,
       holdPlace: true,
-      look: { exposure: 1.25 },
+      look: { exposure: 0.3 },
       enter(I) {
-        if (I.jumped) vanAt(I, 'stop');
+        if (I.jumped) {
+          vanAt(I, 'stop');
+          // (a charge of a jump before, not blown yet: gone; what it blew stays blown)
+          if (I.w.charges?.length) I.w.charges.length = 0;
+          for (const id of BRAVO) { const m = I.man(id); if (m?.act) (m.act = null), (m.actTask = 'film'); }
+        }
         BRAVO.forEach((id, k) => I.put(id, VAN.beside(k), { anim: 'crouchAim', face: [34, 2, 26] }));
         hawkAt(I, [[22, U, 16.8], [23, U, 17.6], [26, U, 17.0], [27.2, U, 18.4]]);
         // (the helicopter overhead: circling the building with its doors open)
@@ -828,15 +842,15 @@ export const OFFICE_SCRIPT = {
       },
       until: (I) => I.saw('entered') && I.since('entered') > 2,
       shots: [
-        { at: 0, cam: 'follow', name: 'behind them across the car park', subject: 'b4', radius: 4.5, height: 1.3, side: -0.8, lag: 0.7, look: (I) => I.point('b1') },
-        { at: 5, cam: 'static', name: 'the window: the muzzle flash', pos: [33.5, 1.3, 33.2], look: [36, U + 1.3, 23.4], lens: { focal: 85, fstop: 2.8 } },
-        { at: 9.5, cam: 'static', name: 'the laser on him', pos: [31.4, 1.1, 35.6], look: (I) => [I.man('b1').p[0], 1.2, I.man('b1').p[2]], lens: { focal: 35, fstop: 2.4 } },
-        { at: 15, cam: 'static', name: 'the gun run', pos: [44, 2, 37], look: [36, U + 2.5, 23], lens: { focal: 28, fstop: 5.6 } },
+        { at: 0, key: 'across', cam: 'follow', name: 'behind them across the car park', subject: 'b4', radius: 4.5, height: 1.3, side: -0.8, lag: 0.7, look: (I) => I.point('b1') },
+        { at: 5, key: 'muzzle', cam: 'static', name: 'the window: the muzzle flash', pos: [33.5, 1.3, 33.2], look: [36, U + 1.3, 23.4], lens: { focal: 85, fstop: 2.8, exposure: 1.2 } },
+        { at: 9.5, key: 'laser', cam: 'static', name: 'the laser on him', pos: [31.4, 1.1, 35.6], look: (I) => [I.man('b1').p[0], 1.2, I.man('b1').p[2]], lens: { focal: 35, fstop: 2.4 } },
+        { at: 15, key: 'gunRun', cam: 'static', name: 'the gun run', pos: [44, 2, 37], look: [36, U + 2.5, 23], lens: { focal: 28, fstop: 5.6 } },
         cctvCam('Lab door', (I) => I.point('b3') ?? [40, 1, 20], { at: 24 }),
-        { at: 28, cam: 'static', name: 'the cabinet', pos: [43.4, 1.5, 22.4], look: (I) => I.point('b3') ?? LABDOOR.cabinet, lens: { focal: 35, fstop: 2.4 } },
+        { at: 28, key: 'cabinet', cam: 'static', name: 'the cabinet', pos: [43.4, 1.5, 22.4], look: (I) => I.point('b3') ?? LABDOOR.cabinet, lens: { focal: 35, fstop: 2.4 } },
         { ...cctvCam('Corridor', [32, G + 1, 17]), at: 31, when: (I) => !!I.saw('powerCut') },
-        { at: 34, when: (I) => !!I.saw('powerCut'), cam: 'static', name: 'the charge on the door', pos: [43.2, 1.1, 15.6], look: [40.3, 1.3, 17.3], lens: { focal: 28, fstop: 2.8 } },
-        { at: 44, when: (I) => !!I.saw('breach'), cam: 'static', name: 'in through the smoke', pos: [43.6, 1.6, 19.3], look: [39.5, 1.3, 17], lens: { focal: 24, fstop: 4 } },
+        { at: 31, key: 'charge', on: 'chargeSet', off: -0.6, cam: 'static', name: 'the charge on the door', pos: [43.2, 1.1, 15.6], look: [40.3, 1.3, 17.3], lens: { focal: 28, fstop: 2.8 } },
+        { at: 0, key: 'smoke', on: 'breach', off: 0.4, cam: 'static', name: 'in through the smoke', pos: [43.6, 1.6, 19.3], look: [39.5, 1.3, 17], lens: { focal: 24, fstop: 4 } },
       ],
     },
 
@@ -948,16 +962,16 @@ export const OFFICE_SCRIPT = {
       },
       onEvents: true,
       shots: [
-        { at: 0, cam: 'static', name: 'the corridor through the smoke', pos: [39.4, G + 1.4, 17.8], look: [34, G + 1.3, 16.9], lens: { focal: 28, fstop: 2.8 } },
-        { at: 3.4, cam: 'static', name: 'the lab office', pos: [38.9, G + 1.6, 23.4], look: (I) => I.point('b3') ?? [37, G + 1, 20], lookLag: 0.25, lens: { focal: 22, fstop: 2.8 } },
-        { at: 11.5, cam: 'static', name: 'the lab: the benches', pos: [31.4, G + 1.5, 16.1], look: [35, G + 1.1, 12.2], lens: { focal: 24, fstop: 2.8 } },
-        { at: 15.3, cam: 'static', name: 'the glass goes', pos: [34.4, G + 1.25, 15.0], look: [32.8, G + 1.1, 12.8], lens: { focal: 35, fstop: 2 } },
-        { at: 19, cam: 'static', name: 'the vents', pos: [33.2, G + 1.4, 15.4], look: [OFFICE.at(7.5, 0, -4)[0], G + 2.6, OFFICE.at(7.5, 0, -4)[2]], lens: { focal: 28, fstop: 2.8 } },
-        { at: 24, cam: 'static', name: 'the gas fills the lab', pos: [30.6, G + 1.6, 15.8], look: [36, G + 1.2, 12.5], lens: { focal: 22, fstop: 4 } },
-        { at: 33, cam: 'static', name: 'the spare mask', pos: (I) => { const m = I.man('b4'); return [m.p[0] - 1.6, G + 1.2, m.p[2] + 1.2]; }, look: 'b4', lens: { focal: 35, fstop: 2 } },
-        { at: 39, cam: 'static', name: 'the red star', pos: [46, 1.2, 22], look: (I) => { const F = I.w.signalFlares?.at(-1); return F ? F.p : [42, 12, 17]; }, lookLag: 0.3, lens: { focal: 24 } },
-        { at: 44, cam: 'static', name: 'Hawk along the corridor', pos: [33.8, G + 1.4, 17.4], look: (I) => I.point('a1') ?? [24, G + 1.3, 17], lookLag: 0.25, lens: { focal: 40, fstop: 2.4 } },
-        { at: 55, cam: 'move', name: 'out of the lab', from: [32.0, G + 1.7, 15.8], to: [30.6, G + 2.3, 16.9], look: [36, G + 1.0, 12.5], dur: 18, lens: { focal: 24, fstop: 4 } },
+        { at: 0, key: 'corridor', cam: 'static', name: 'the corridor through the smoke', pos: [39.4, G + 1.4, 17.8], look: [34, G + 1.3, 16.9], lens: { focal: 28, fstop: 2.8 } },
+        { at: 3.4, key: 'labOffice', cam: 'static', name: 'the lab office', pos: [38.9, G + 1.6, 23.4], look: (I) => I.point('b3') ?? [37, G + 1, 20], lookLag: 0.25, lens: { focal: 22, fstop: 2.8 } },
+        { at: 11.5, key: 'benches', cam: 'static', name: 'the lab: the benches', pos: [31.4, G + 1.5, 16.1], look: [35, G + 1.1, 12.2], lens: { focal: 24, fstop: 2.8 } },
+        { at: 15.3, key: 'glassGoes', cam: 'static', name: 'the glass goes', pos: [34.4, G + 1.25, 15.0], look: [32.8, G + 1.1, 12.8], lens: { focal: 35, fstop: 2 } },
+        { at: 19, key: 'vents', cam: 'static', name: 'the vents', pos: [33.2, G + 1.4, 15.4], look: [OFFICE.at(7.5, 0, -4)[0], G + 2.6, OFFICE.at(7.5, 0, -4)[2]], lens: { focal: 28, fstop: 2.8 } },
+        { at: 24, key: 'gas', cam: 'static', name: 'the gas fills the lab', pos: [30.6, G + 1.6, 15.8], look: [36, G + 1.2, 12.5], lens: { focal: 22, fstop: 4 } },
+        { at: 33, key: 'mask', cam: 'static', name: 'the spare mask', pos: (I) => { const m = I.man('b4'); return [m.p[0] - 1.6, G + 1.2, m.p[2] + 1.2]; }, look: 'b4', lens: { focal: 35, fstop: 2 } },
+        { at: 39, key: 'redStar', cam: 'static', name: 'the red star', pos: [46, 1.2, 22], look: (I) => { const F = I.w.signalFlares?.at(-1); return F ? F.p : [42, 12, 17]; }, lookLag: 0.3, lens: { focal: 24 } },
+        { at: 44, key: 'hawkCorridor', cam: 'static', name: 'Hawk along the corridor', pos: [33.8, G + 1.4, 17.4], look: (I) => I.point('a1') ?? [24, G + 1.3, 17], lookLag: 0.25, lens: { focal: 40, fstop: 2.4 } },
+        { at: 55, key: 'out', cam: 'move', name: 'out of the lab', from: [32.0, G + 1.7, 15.8], to: [30.6, G + 2.3, 16.9], look: [36, G + 1.0, 12.5], dur: 18, lens: { focal: 24, fstop: 4 } },
       ],
     },
   ],

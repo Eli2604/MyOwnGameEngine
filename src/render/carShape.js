@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { loft, merge, part, wheel, box } from './carBodies.js';
+import { DASH } from '../models/car.js';
 import { carShapeOf, lerpKeys } from '../sim/carShape.js';
 import { wearRain } from './glassRain.js';
 
@@ -90,8 +91,14 @@ export function shapeGeometry(S, detail = 1) {
     return [1, 1, 1];
   };
   const xs = stations(S, detail >= 2 ? 0.14 : detail >= 1 ? 0.2 : 0.35);
-  const body = loft(xs.map((x) => ({ x, y0: foot(x), y1: top(x), hw0: hw(x) - 0.04, hw1: hw(x) - (box1 ? 0.02 : 0), r: box1 ? 0.22 : 0.45 })), paintCol, arc);
+  // (a van's cab open inside behind its glass: the body up to the windows' sill from the bulkhead
+  // behind the front seats forward, its roof, pillars and the panels round the side windows apart;
+  // the driver and his mate seen through the windscreen. Its load space behind stays a box.)
+  const cab = S.family === 'van' && !S.glass ? vanCab(S, top, hw) : null;
+  const xsB = cab ? [...new Set([...xs, cab.xc - 0.004, cab.xc])].sort((a, b) => a - b) : xs;
+  const body = loft(xsB.map((x) => ({ x, y0: foot(x), y1: cab && x >= cab.xc ? Math.min(top(x), cab.sill) : top(x), hw0: hw(x) - 0.04, hw1: hw(x) - (box1 ? 0.02 : 0), r: box1 ? 0.22 : 0.45 })), paintCol, arc);
   const paints = [body];
+  if (cab) paints.push(...cab.paint(arc));
   let glass;
   if (S.glass) {
     const R = S.roofLine;
@@ -139,6 +146,7 @@ export function shapeGeometry(S, detail = 1) {
   det.push(box(0.04, 0.16, Math.min(0.8, hwF * 0.85), TRIM, [L / 2 - 0.025, nose - 0.22, 0]));
   det.push(box(0.03, 0.11, 0.5, PLATE, [L / 2 + 0.005, 0.42, 0]));
   det.push(box(0.03, 0.11, 0.5, PLATE, [-L / 2 - 0.005, box1 ? 0.58 : 0.58, 0]));
+  if (cab) det.push(...cab.inside());
   if (S.glass) {
     // (seen through the glass: the front seats' backs and head rests, the rear bench, the dash)
     const cabF = S.ws.foot[0], cabR = S.rear.top[0];
@@ -150,9 +158,77 @@ export function shapeGeometry(S, detail = 1) {
     det.push(box(0.1, 0.5, W - 0.4, SEAT, [rx, S.belt + 0.02, 0]));
     det.push(box(0.35, 0.12, W - 0.3, [0.07, 0.07, 0.075], [cabF - 0.22, S.belt - 0.02, 0]));
   }
-  const G = { paint: merge(paints), glass, detail: merge(det) };
+  // the lamps' glow (drawn while the engine runs: render/cars.js): just proud of the lamps, the
+  // headlights warm white, the tail lights red (with the bloom they read at dusk, in the rain)
+  const heads = [], tails = [];
+  for (const s of [-1, 1]) {
+    heads.push(box(0.012, 0.1, Math.min(0.32, hwF * 0.34), [1, 1, 1], [L / 2 - 0.005, nose - 0.08, s * hwF * 0.66]));
+    tails.push(box(0.012, box1 ? 0.28 : 0.11, box1 ? 0.12 : Math.min(0.34, hwR * 0.38), [1, 1, 1], [-L / 2 + 0.005, box1 ? S.belt : tail - 0.08, s * hwR * (box1 ? 0.9 : 0.64)]));
+  }
+  const G = { paint: merge(paints), glass, detail: merge(det), heads: merge(heads), tails: merge(tails) };
   geoCache.set(key, G);
   return G;
+}
+
+/**
+ * A van's cab drawn open (shapeGeometry): where its bulkhead is (xc: behind the front seats, sim/cars.js
+ * carSeats), the sill the body stops at under the windows; paint(arc): its roof, the panels between the
+ * bulkhead and the side windows and over them, the A pillars down the windscreen's edges, the cowl under
+ * it; inside(): the dash, the steering wheel (the driver's side: left, -z), the seats' backs and head rests.
+ */
+function vanCab(S, top, hw) {
+  const L = S.L, W = S.W;
+  const fx = 0.2 * L - DASH.seatBack; // (the front seats' x: sim/cars.js carSeats)
+  const xc = Math.min(S.side.x0f - 0.12, fx - 0.55);
+  const sill = S.belt + 0.1;
+  const roofTop = (x) => top(x);
+  const xr = S.ws.top[0];
+  const cabH = top(xr - 0.2);
+  const white = [1, 1, 1];
+  return {
+    xc,
+    sill,
+    paint(arc) {
+      const out = [];
+      // the roof over the cab (its front edge on the windscreen's top), as thick as the body's skin and a lining
+      const rx = [];
+      for (let x = xc - 0.02; x < xr; x += 0.15) rx.push(+x.toFixed(3));
+      rx.push(xr);
+      out.push(loft(rx.map((x) => ({ x, y0: roofTop(x) - 0.09, y1: roofTop(x), hw0: hw(x) - 0.03, hw1: hw(x) - 0.03, r: 0.4 })), () => white, arc));
+      for (const s of [-1, 1]) {
+        const z = s * (hw(xc) - 0.035);
+        // between the bulkhead and the side window (the door's back), and over the window (its header)
+        const h0 = cabH - 0.09 - sill;
+        out.push(part(new THREE.BoxGeometry(S.side.x0f - xc + 0.02, h0, 0.05), white, [(xc + S.side.x0f) / 2, sill + h0 / 2, z]));
+        const hh = cabH - 0.09 - S.side.y1;
+        if (hh > 0.01) out.push(part(new THREE.BoxGeometry(S.side.x1t - S.side.x0f + 0.04, hh + 0.02, 0.05), white, [(S.side.x0f + S.side.x1t) / 2, S.side.y1 + hh / 2, z]));
+        out.push(part(new THREE.BoxGeometry(S.side.x1f - S.side.x0f, S.side.y0 - sill + 0.02, 0.05), white, [(S.side.x0f + S.side.x1f) / 2, (sill + S.side.y0) / 2, z]));
+        // the A pillar: along the windscreen's edge, from its foot to the roof, the side's front corner with it
+        const a = [S.ws.foot[0] - 0.04, sill], b = [xr + 0.02, cabH - 0.06];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const g = new THREE.BoxGeometry(len, 0.16, 0.16);
+        out.push(part(g, white, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, s * (hw((a[0] + b[0]) / 2) - 0.08)], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]));
+      }
+      // the cowl under the windscreen, across
+      out.push(part(new THREE.BoxGeometry(0.12, 0.07, 2 * hw(S.ws.foot[0]) - 0.12), white, [S.ws.foot[0] - 0.02, sill + 0.03, 0]));
+      return out;
+    },
+    inside() {
+      const out = [];
+      const dashX = S.ws.foot[0] - 0.35;
+      out.push(box(0.5, 0.16, W - 0.3, [0.06, 0.06, 0.065], [dashX, sill - 0.02, 0])); // the dash
+      out.push(box(0.3, 0.05, W - 0.4, [0.04, 0.04, 0.045], [dashX + 0.12, sill + 0.07, 0])); // its top, under the screen
+      const zd = -Math.max(0.3, W * 0.24);
+      out.push(part(new THREE.TorusGeometry(0.19, 0.025, 6, 18), [0.04, 0.04, 0.045], [fx + 0.55, sill + 0.06, zd], [0, Math.PI / 2, -0.45]));
+      out.push(box(0.3, 0.05, 0.05, [0.05, 0.05, 0.05], [fx + 0.7, sill - 0.02, zd]));
+      for (const s of [-1, 1]) {
+        const z = s * Math.max(0.3, W * 0.24);
+        out.push(box(0.12, 0.62, 0.48, SEAT, [fx - 0.22, sill + 0.05, z]));
+        out.push(box(0.1, 0.18, 0.26, SEAT, [fx - 0.24, sill + 0.46, z]));
+      }
+      return out;
+    },
+  };
 }
 
 /** A wheel's geometry about its own centre (its axis along z, its face out on side s). Cached. */
@@ -167,19 +243,23 @@ function wheelGeometry(r, w, s) {
   return wheelCache.get(key);
 }
 
-let glassMat = null, detailMat = null, wheelMat = null;
+let glassMat = null, detailMat = null, wheelMat = null, headMat = null, tailMat = null;
 function shared() {
-  glassMat ??= wearRain(new THREE.MeshStandardMaterial({ color: 0x1a252c, metalness: 0.7, roughness: 0.04, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+  // (glass, not a mirror: metalness 0, its reflection the Fresnel's; a metal-like 0.7 threw the bright
+  // sky of a dusk in the rain back off the windscreen white, the cab behind it lost)
+  glassMat ??= wearRain(new THREE.MeshStandardMaterial({ color: 0x18242b, metalness: 0, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.75 }));
   detailMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
   wheelMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.3 });
-  return { glassMat, detailMat, wheelMat };
+  headMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.93, 0.8).multiplyScalar(1.4) });
+  tailMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.05, 0.03).multiplyScalar(1.1) });
+  return { glassMat, detailMat, wheelMat, headMat, tailMat };
 }
 
 /** The shaped body of car c (in its frame: the group at its pose, the body on its springs). */
 export function buildShapedCar(c, { detail = 1 } = {}) {
   const S = carShapeOf(c);
   const G = shapeGeometry(S, detail);
-  const { glassMat, detailMat, wheelMat } = shared();
+  const { glassMat, detailMat, wheelMat, headMat, tailMat } = shared();
   const group = new THREE.Group();
   const body = new THREE.Group();
   group.add(body);
@@ -200,6 +280,17 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
   det.name = 'car:detail';
   det.userData.shared = true;
   body.add(paint, glass, det);
+  // (the lamps lit: render/cars.js shows them while its engine runs)
+  const lamps = new THREE.Group();
+  lamps.name = 'car:lamps';
+  for (const [g, m] of [[G.heads, headMat], [G.tails, tailMat]]) {
+    const L = new THREE.Mesh(g, m);
+    L.userData.shared = true;
+    L.userData.noDent = true;
+    lamps.add(L);
+  }
+  lamps.visible = false;
+  body.add(lamps);
   const wheels = [];
   for (const x of S.axles)
     for (const s of [-1, 1]) {
@@ -215,11 +306,11 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
       wheels.push({ steer, spin, front: x > 0, side: s, r: S.wr, x });
     }
   return {
-    group, body, wheels, glass: [glass], paint, paintMat, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
+    group, body, wheels, glass: [glass], paint, paintMat, lamps, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
     dispose() {
       // (what is its own: the paint's and the glass's geometry, the paint; a crash's clones of the rest)
       body.traverse((o) => {
-        if (o.isMesh && o.geometry !== G.detail && !o.userData.noDent) o.geometry?.dispose();
+        if (o.isMesh && o.geometry !== G.detail && !o.userData.noDent && !o.userData.shared) o.geometry?.dispose();
       });
       paintMat.dispose();
     },
