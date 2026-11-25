@@ -30,7 +30,8 @@ import { ApeFace } from './apeFace.js';
  *    scene's builds asked for as soon as its apes are there, the coarsest first, so they are ready
  *    before one comes near; till a level has come the nearest one there is stands in (no hitch).
  *    Where there is no worker, made here, one a frame at most.
- *  - One draw an ape (the skin and its shells instanced in it), one more for what it carries (a
+ *  - Two draws an ape near (its skin; its shells of hair, instanced, over the coarsest level: the
+ *    nearest on high ~80k triangles in all), one more for what it carries (a
  *    branch, a handful of stems, a stone, held in its right hand) and for each thing thrown.
  *
  *   new ApeRenderer(parent); update(world, time, dt, eye); setQuality(preset); stats
@@ -39,11 +40,12 @@ import { ApeFace } from './apeFace.js';
 export const APE_TIERS = {
   // cell: × the sculpt's grid; shells: of hair on the nearest; lod: m to the middle and the far level of detail; far: m, not drawn past it
   // near: how many apes at once get the finest level (the nearest ones; the rest of a troop close by the middle one)
-  ultra: { cell: 1, shells: 14, lod: [10, 30], far: 240, near: 5 },
-  high: { cell: 1.2, shells: 9, lod: [8, 24], far: 200, near: 3 },
-  medium: { cell: 1.5, shells: 6, lod: [6, 19], far: 160, near: 2 },
-  low: { cell: 1.9, shells: 4, lod: [4.5, 15], far: 120, near: 1 },
-  lowest: { cell: 2.4, shells: 2, lod: [3.5, 11], far: 90, near: 1 },
+  // (the nearest on high ~80k triangles, its shells included: render/creatureSculpt.js's grid, the shells over the coarsest level)
+  ultra: { cell: 1, shells: 12, lod: [10, 30], far: 240, near: 5 },
+  high: { cell: 1.3, shells: 9, lod: [8, 24], far: 200, near: 3 },
+  medium: { cell: 1.6, shells: 6, lod: [6, 19], far: 160, near: 2 },
+  low: { cell: 2, shells: 4, lod: [4.5, 15], far: 120, near: 1 },
+  lowest: { cell: 2.5, shells: 2, lod: [3.5, 11], far: 90, near: 1 },
 };
 const SPECIES_SIZE = { gorilla: 1, chimpanzee: 0.92 };
 
@@ -61,7 +63,7 @@ export function apeTemplate(build, tier = APE_TIERS.high) {
   if (T) return T;
   const B = BUILDS[build] ?? BUILDS.silverback;
   const rest = restOf(build);
-  T = { build, B, rest, tier, lods: [null, null, null], data: [null, null, null], pending: [false, false, false], radius: 1.4 };
+  T = { build, B, rest, tier, lods: [null, null, null], furs: [null, null, null], data: [null, null, null], pending: [false, false, false], radius: 1.4 };
   T.sculptLod = (l) => (T.data[l] ??= sculptNow('ape', build, tier.cell * LOD_K[l]));
   T.ready = (l) => !!T.data[l];
   /** Asked of the worker (once); false: there is none (sculptLod makes it here). */
@@ -75,21 +77,24 @@ export function apeTemplate(build, tier = APE_TIERS.high) {
   };
   T.geometry = (l) => {
     if (T.lods[l]) return T.lods[l];
-    const M = T.sculptLod(l);
-    // (the skin, shell 0, and the shells of hair over it: fewer a level out, none at the far one)
+    return (T.lods[l] = skinGeometry(T.sculptLod(l), 0, 1.6));
+  };
+  /** The hair over level l: shells over the coarsest sculpt (cheap: its outline and its depth need no finer skin), fewer a level out, none at the far one. */
+  T.furGeometry = (l) => {
     const n = l === 0 ? tier.shells : l === 1 ? Math.max(2, Math.ceil(tier.shells / 2)) : 0;
-    return (T.lods[l] = skinGeometry(M, n, 1.6));
+    if (!n || !T.data[2]) return null;
+    return (T.furs[l] ??= skinGeometry(T.data[2], n, 1.6, true));
   };
   TEMPLATES.set(key, T);
   return T;
 }
 
 /**
- * A sculpt (render/creatureSculpt.js) as the skin's geometry: the skin and n shells of hair over
- * it in one draw (instanced: aShell), its bones' weights, its hair (aHair: its length, how bare).
- * r: the bounding sphere's radius (m, round the middle of the body). render/monkeys.js too.
+ * A sculpt (render/creatureSculpt.js) as the skin's geometry (n 0), or as n shells of hair over it
+ * (shells: true; instanced, aShell 1/n .. 1), its bones' weights, its hair (aHair: its length, how
+ * bare). r: the bounding sphere's radius (m, round the middle of the body). render/monkeys.js too.
  */
-export function skinGeometry(M, n, r = 1.6) {
+export function skinGeometry(M, n, r = 1.6, shells = false) {
   {
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(M.position, 3));
@@ -101,10 +106,11 @@ export function skinGeometry(M, n, r = 1.6) {
     for (let v = 0; v < M.vertices; v++) (hair[v * 2] = M.fur[v]), (hair[v * 2 + 1] = M.bare[v]);
     g.setAttribute('aHair', new THREE.BufferAttribute(hair, 2));
     g.setIndex(new THREE.BufferAttribute(M.index, 1));
-    g.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n + 1 }, (_, i) => (n ? i / n : 0)), 1));
-    g.instanceCount = n + 1;
+    const sh = shells ? Float32Array.from({ length: n }, (_, i) => (i + 1) / n) : Float32Array.from({ length: n + 1 }, (_, i) => (n ? i / n : 0));
+    g.setAttribute('aShell', new THREE.InstancedBufferAttribute(sh, 1));
+    g.instanceCount = sh.length;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, r / 2, 0), r);
-    g.userData.triangles = M.triangles * (n + 1);
+    g.userData.triangles = M.triangles * sh.length;
     g.userData.shells = n;
     g.userData.face = !!M.face;
     return g;
@@ -175,7 +181,15 @@ vec3 apeBump(vec3 sp, vec3 sn, vec2 dH, float fd) {
     vec3 f = fract(cp) - 0.5 - (vec3(apeH(q + 1.3), apeH(q + 5.1), apeH(q + 8.7)) - 0.5) * 0.45;
     if (len < vShell || dot(f, f) > 0.16 * (1.0 - 0.8 * vShell / len)) discard;
     // each its own shade, lighter to its tip (a black coat shows by its sheen)
-    diffuseColor.rgb *= (0.7 + 0.6 * apeH(q + 3.7)) * (0.55 + 1.5 * vShell);
+    diffuseColor.rgb *= (0.75 + 0.5 * apeH(q + 3.7)) * (0.7 + 0.6 * vShell);
+  } else if (vHair.y > 2.9) {
+    // an eye (render/creatureSculpt.js: bare 3 + how far from its axis): the black pupil, the iris round it
+    // (its fibres, darker at its rim), the white beyond (dark in an ape: vHair.x of the iris's colour)
+    float r = vHair.y - 3.0;
+    vec3 iris = diffuseColor.rgb * (0.75 + 0.5 * apeN(vFP * 2500.0));
+    vec3 c = mix(vec3(0.003), iris, smoothstep(0.17, 0.21, r));
+    c *= 1.0 - 0.5 * smoothstep(0.34, 0.44, r);
+    diffuseColor.rgb = mix(c, diffuseColor.rgb * vHair.x, smoothstep(0.43, 0.49, r));
   } else if (vHair.y < 1.5) {
     // the skin: under the hair dark
     diffuseColor.rgb *= mix(0.5, 1.0, bareK);
@@ -188,18 +202,21 @@ vec3 apeBump(vec3 sp, vec3 sn, vec2 dH, float fd) {
 if (vShell < 0.001 && vHair.y > 0.3 && vHair.y < 1.5) {
   // bare skin: leathery, creased (finer than a pixel: left smooth)
   float fpx = length(fwidth(vFP));
-  float h = 0.0005 * apeN(vFP * 140.0) * (1.0 - smoothstep(0.2, 0.6, fpx * 140.0)) + 0.0006 * abs(apeN(vFP * vec3(330.0, 660.0, 330.0)) - 0.5) * (1.0 - smoothstep(0.2, 0.6, fpx * 500.0));
-  normal = apeBump(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * 14.0 * clamp(vHair.y, 0.0, 1.0), faceDirection);
+  // (fine creases, mostly across: the ridges of a ridged noise stretched sideways, faint; no lumps)
+  float cr = 1.0 - abs(2.0 * apeN(vFP * vec3(70.0, 380.0, 70.0)) - 1.0);
+  float h = 0.00018 * cr * cr * (1.0 - smoothstep(0.2, 0.6, fpx * 380.0)) + 0.00004 * apeN(vFP * 900.0) * (1.0 - smoothstep(0.2, 0.6, fpx * 900.0));
+  normal = apeBump(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * 10.0 * clamp(vHair.y, 0.0, 1.0), faceDirection);
 }`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
 // (an eye wet; bare skin with a sheen; hair matt but for its tips)
-roughnessFactor = vHair.y > 1.5 ? 0.07 : mix(0.7 - 0.3 * vShell, 0.4, clamp(vHair.y, 0.0, 1.0));`,
+// (an eye glassy; the mouth's inside wet; the teeth dull; bare skin leathery, a soft sheen; hair matt but for its tips)
+roughnessFactor = vHair.y > 2.9 ? 0.04 : vHair.y > 2.1 ? 0.4 : vHair.y > 1.5 ? 0.22 : mix(0.75 - 0.3 * vShell, 0.55, clamp(vHair.y, 0.0, 1.0));`,
       );
   };
-  m.customProgramCacheKey = () => 'ape-coat-v3';
+  m.customProgramCacheKey = () => 'ape-coat-v4';
   m.userData.U = U;
   COATS.set(density, m);
   return m;
@@ -280,6 +297,28 @@ function skinApe(F, l) {
   } else F.mesh.geometry = g;
   F.lod = l;
   F.mesh.castShadow = l < 2;
+}
+
+/**
+ * Its hair (a second draw over the same skeleton): the shells over the coarsest level, for the
+ * level its skin is at (none at the far one). → its triangles. render/monkeys.js too.
+ */
+export function dressFur(F, material) {
+  const g = F.lod >= 0 ? F.T.furGeometry(F.lod) : null;
+  if (!g) {
+    if (F.fur) F.fur.visible = false;
+    return 0;
+  }
+  if (!F.fur) {
+    F.fur = new THREE.SkinnedMesh(g, material);
+    F.fur.bind(F.skeleton, new THREE.Matrix4());
+    F.fur.frustumCulled = false;
+    F.fur.castShadow = false;
+    F.fur.receiveShadow = true;
+    F.root.add(F.fur);
+  } else if (F.fur.geometry !== g) F.fur.geometry = g;
+  F.fur.visible = true;
+  return g.userData.triangles ?? 0;
 }
 
 const Q = new THREE.Quaternion();
@@ -438,8 +477,9 @@ export class ApeRenderer {
       }
       F.held.visible = !!kind && d < tier.lod[1] * 2;
       st.drawn++;
-      st.calls += 1 + (F.held.visible ? 1 : 0);
-      st.triangles += F.mesh.geometry.userData.triangles ?? 0;
+      const furT = dressFur(F, coatMaterial());
+      st.calls += 1 + (furT ? 1 : 0) + (F.held.visible ? 1 : 0);
+      st.triangles += (F.mesh.geometry.userData.triangles ?? 0) + furT;
     }
     // what was thrown: in the air, and where it lies
     const flying = world?.apeThrown ?? [];

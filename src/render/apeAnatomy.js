@@ -32,11 +32,13 @@ export const BONES = [
   ['thighR', 'pelvis'], ['shinR', 'thighR'], ['footR', 'shinR'], ['toesR', 'footR'],
   // the face (render/apeFace.js): the brows, the upper lids, the lips, the mouth's corners
   ['browL', 'head'], ['browR', 'head'], ['lidL', 'head'], ['lidR', 'head'], ['lipUp', 'head'], ['lipLo', 'jaw'], ['cornerL', 'head'], ['cornerR', 'head'],
+  // the eyes (their gaze)
+  ['eyeL', 'head'], ['eyeR', 'head'],
 ];
 export const BI = Object.fromEntries(BONES.map(([n], i) => [n, i]));
 
 // (linear colours) a gorilla's black coat and black leathery skin; a silverback's saddle; a chimpanzee's paler face
-const BLACK = [0.028, 0.028, 0.032], SKIN = [0.042, 0.038, 0.038];
+const BLACK = [0.028, 0.028, 0.032], SKIN = [0.02, 0.018, 0.018];
 export const BUILDS = {
   // bulk: the breadth of its shoulders, chest and arms; crest: the sagittal crest and the neck's hump; belly; head: its head's size
   // against its body; muzzle: how far forward; ears; saddle: the silver of its back; fur: its hair's length (×)
@@ -67,7 +69,7 @@ function faceJoints(B) {
   const HP = [0, 1.485, 0.07], hk = B.head, mz = B.muzzle;
   const h = (x, y, z) => [HP[0] + x * hk, HP[1] + y * hk, HP[2] + z * hk];
   return {
-    eye: h(0.034, 0.088, 0.0965), brow: h(0.036, 0.117, 0.092), lipUp: h(0, 0.008, 0.145 * mz + 0.012), lipLo: h(0, -0.022, 0.14 * mz + 0.005),
+    eye: h(0.034, 0.086, 0.09), brow: h(0.036, 0.117, 0.092), lipUp: h(0, 0.008, 0.145 * mz + 0.012), lipLo: h(0, -0.022, 0.14 * mz + 0.005),
     corner: h(0.044, -0.006, 0.13 * mz + 0.015), mouth: h(0, -0.006, 0.165 * mz + 0.02), hk, mz,
   };
 }
@@ -99,7 +101,7 @@ export function restOf(build) {
     thighL: J.HIP, shinL: J.KNEE, footL: J.ANK, toesL: J.TOE,
   };
   const F = faceJoints(BUILDS[build] ?? BUILDS.silverback);
-  Object.assign(P, { browL: F.brow, lidL: F.eye, lipUp: F.lipUp, lipLo: F.lipLo, cornerL: F.corner });
+  Object.assign(P, { browL: F.brow, lidL: F.eye, eyeL: F.eye, lipUp: F.lipUp, lipLo: F.lipLo, cornerL: F.corner });
   for (const k of Object.keys(P)) if (!/^(root|thigh|shin|foot|toes)/.test(k)) P[k] = low(P[k]);
   for (const k of Object.keys(P)) if (k.endsWith('L')) P[k.slice(0, -1) + 'R'] = mx(P[k]);
   return BONES.map(([n]) => P[n]);
@@ -115,7 +117,7 @@ export function faceOf(build) {
   const F = faceJoints(B);
   const hk = F.hk;
   return {
-    eye: low(F.eye), re: 0.0128 * hk, eyeAx: [0.22, 0, 1], lid: B.face, lidEdge: B.skin,
+    eye: low(F.eye), re: 0.0118 * hk, eyeAx: [0.18, -0.05, 1], lid: B.face, lidEdge: B.skin, iris: B.chimp ? [0.12, 0.06, 0.025] : [0.085, 0.042, 0.018], sclera: B.chimp ? 0.6 : 0.4,
     mouth: low(F.mouth), mw: 0.044 * hk, depth: 0.05 * hk, front: low(F.mouth)[2] - 0.05 * hk,
     teeth: { w: 0.034 * hk, r: 0.0045 * hk, len: 0.009 * hk, canine: (build === 'silverback' || build === 'blackback' || build === 'chimpanzee' ? 2.6 : 1.6) * 0.009 * hk, back: 0.012 * hk },
     inside: [0.09, 0.025, 0.025], hk,
@@ -215,14 +217,16 @@ export function primsOf(build) {
     // the face's plate: bare, from the brow down to the lips
     ell(h(0, 0.07, 0.075), hr(0.07, 0.075, 0.045), { ...M, ...FACE, k: 0.02 }),
     // the brow ridge: a heavy bar over the eyes
-    cap(h(0.012, 0.119, 0.094), h(0.06, 0.111, 0.08), 0.0235 * hk, 0.02 * hk, { ...FACE, bone: [[BI.browL, 0.85], [BI.head, 0.15]], k: 0.012 }),
+    // (heavy and jutting: it shades the eyes deep under it)
+    cap(h(0.008, 0.117, 0.1), h(0.06, 0.109, 0.083), 0.027 * hk, 0.022 * hk, { ...FACE, bone: [[BI.browL, 0.85], [BI.head, 0.15]], k: 0.012 }),
     // the cheek bones and the temples' muscle
     ell(h(0.062, 0.065, 0.055), hr(0.026, 0.034, 0.045), { ...FACE, k: 0.02 }),
     ell(h(0.078, 0.11, 0.0), hr(0.022, 0.05, 0.06), { ...HAIR, k: 0.02 }),
     // the muzzle pushed forward; the nose broad and flat on it, its wings round the nostrils
     ell(h(0, 0.025, 0.105 + 0.02 * mz), hr(0.062, 0.05, 0.06 * mz), { ...M, ...FACE, k: 0.02 }),
     ell(h(0, 0.058, 0.142 * mz + 0.01), hr(0.03, 0.02, 0.022), { ...M, ...FACE, k: 0.012 }),
-    ell(h(0.022, 0.05, 0.14 * mz + 0.008), hr(0.017, 0.014, 0.016), { ...FACE, k: 0.008 }),
+    // (the wings of the nose flared round its nostrils)
+    ell(h(0.023, 0.05, 0.138 * mz + 0.008), hr(0.021, 0.016, 0.018), { ...FACE, k: 0.008 }),
     // the upper lip, long and full
     ell(h(0, 0.008, 0.145 * mz + 0.012), hr(0.05, 0.022, 0.03), { ...M, ...FACE, bone: [[BI.lipUp, 0.8], [BI.head, 0.2]], k: 0.014 }),
     // (the mouth's corners: their own, to draw back in a grin or in to a pout)
@@ -234,9 +238,9 @@ export function primsOf(build) {
     // the ears: small, close to the skull (a chimpanzee's big and standing out)
     ell(h(0.088 + 0.006 * B.ears, 0.085, 0.0), hr(0.006 + 0.002 * B.ears, 0.02 * B.ears, 0.014 * B.ears), { ...FACE, k: 0.006, ax: [0.25, 1, 0] }),
     // the eye sockets cut under the brow, the eyes in them; the nostrils; the mouth's line
-    { type: 'ell', c: h(0.034, 0.088, 0.108), r: hr(0.02, 0.014, 0.02), k: 0.008, carve: true, dark: 0.55 },
-    { type: 'ell', c: h(0.034, 0.088, 0.0965), r: hr(0.0128, 0.0128, 0.0128), k: 0.002, col: [0.07, 0.03, 0.012], fur: 0, bare: 2, bone: BI.head, w: 0.004 },
-    { type: 'ell', c: h(0.02, 0.05, 0.158 * mz + 0.014), r: hr(0.0095, 0.0075, 0.012), k: 0.004, carve: true, dark: 0.9, ax: [0.5, 1, 0] },
+    // (the eyeballs are built, not sculpted: render/creatureSculpt.js faceParts, on their own bones)
+    { type: 'ell', c: h(0.034, 0.085, 0.1), r: hr(0.019, 0.0135, 0.02), k: 0.007, carve: true, dark: 0.7 },
+    { type: 'ell', c: h(0.021, 0.049, 0.157 * mz + 0.014), r: hr(0.011, 0.0085, 0.013), k: 0.004, carve: true, dark: 0.95, ax: [0.5, 1, 0] },
     { type: 'ell', c: h(0, -0.006, 0.165 * mz + 0.02), r: hr(0.046, 0.0035, 0.03), k: 0.004, carve: true, dark: 0.75, mid: true },
   ]).map(lowPrim);
 

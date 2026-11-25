@@ -3,7 +3,7 @@ import { MBONES, MONKEY_BUILDS, monkeyBuild, monkeyRest } from './monkeyAnatomy.
 import { monkeyPoseOf, solveMonkey, blendMonkey, rootPitch } from './monkeyPose.js';
 import { LOD_K } from './creatureSculpt.js';
 import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
-import { skinGeometry, coatMaterial } from './apes.js';
+import { skinGeometry, coatMaterial, dressFur } from './apes.js';
 import { ApeFace } from './apeFace.js';
 
 /**
@@ -22,18 +22,19 @@ import { ApeFace } from './apeFace.js';
  *    its calls, by the distance and the tier.
  *  - Quality scales with the hardware (MONKEY_TIERS): the sculpt's grid, the shells, from how far
  *    each of three levels of detail is kept; the finest for the nearest few only.
- *  - One draw a monkey (its skin and its shells instanced in it); the nearest CAP drawn.
+ *  - Two draws a monkey near (its skin; its shells, instanced, over the coarsest level); the nearest CAP drawn.
  *
  *   new MonkeyRenderer(parent); update(world, time, dt, eye); setQuality(preset); stats
  *   monkeyTemplate(build, tier)   the sculpt of a build (the tests)
  */
 export const MONKEY_TIERS = {
   // cell: × the sculpt's grid; shells of hair on the nearest; lod: m to the middle and the far level; far: not drawn past it; near: how many at the finest at once
-  ultra: { cell: 1.1, shells: 7, lod: [5, 16], far: 140, near: 4 },
-  high: { cell: 1.4, shells: 5, lod: [4, 13], far: 120, near: 3 },
-  medium: { cell: 1.7, shells: 4, lod: [3, 10], far: 100, near: 2 },
-  low: { cell: 1.9, shells: 3, lod: [2.2, 8], far: 80, near: 1 },
-  lowest: { cell: 2.4, shells: 2, lod: [1.6, 6], far: 60, near: 1 },
+  // (the nearest on high ~35k triangles with its shells)
+  ultra: { cell: 1.2, shells: 8, lod: [5, 16], far: 140, near: 4 },
+  high: { cell: 1.6, shells: 6, lod: [4, 13], far: 120, near: 3 },
+  medium: { cell: 1.9, shells: 4, lod: [3, 10], far: 100, near: 2 },
+  low: { cell: 2.2, shells: 3, lod: [2.2, 8], far: 80, near: 1 },
+  lowest: { cell: 2.6, shells: 2, lod: [1.6, 6], far: 60, near: 1 },
 };
 /** The coats (the build's colours, render/monkeyAnatomy.js). */
 export const MONKEY_COATS = Object.fromEntries(Object.entries(MONKEY_BUILDS).map(([k, B]) => [k, { back: B.back, belly: B.belly, face: B.face, hands: B.hands, mantle: B.mantle ?? B.back }]));
@@ -48,7 +49,7 @@ export function monkeyTemplate(build, tier = MONKEY_TIERS.high) {
   const key = `${build}|${tier.cell}|${tier.shells}`;
   let T = TEMPLATES.get(key);
   if (T) return T;
-  T = { build, B: MONKEY_BUILDS[build], rest: monkeyRest(build), tier, lods: [null, null, null], data: [null, null, null], pending: [false, false, false] };
+  T = { build, B: MONKEY_BUILDS[build], rest: monkeyRest(build), tier, lods: [null, null, null], furs: [null, null, null], data: [null, null, null], pending: [false, false, false] };
   T.sculptLod = (l) => (T.data[l] ??= sculptNow('monkey', build, tier.cell * LOD_K[l]));
   T.ready = (l) => !!T.data[l];
   T.request = (l) => {
@@ -61,8 +62,12 @@ export function monkeyTemplate(build, tier = MONKEY_TIERS.high) {
   };
   T.geometry = (l) => {
     if (T.lods[l]) return T.lods[l];
+    return (T.lods[l] = skinGeometry(T.sculptLod(l), 0, 0.8));
+  };
+  T.furGeometry = (l) => {
     const n = l === 0 ? tier.shells : l === 1 ? Math.max(2, Math.ceil(tier.shells / 2)) : 0;
-    return (T.lods[l] = skinGeometry(T.sculptLod(l), n, 0.8));
+    if (!n || !T.data[2]) return null;
+    return (T.furs[l] ??= skinGeometry(T.data[2], n, 0.8, true));
   };
   TEMPLATES.set(key, T);
   return T;
@@ -224,8 +229,9 @@ export class MonkeyRenderer {
         b.quaternion.set(q[0], q[1], q[2], q[3]);
       }
       st.drawn++;
-      st.calls++;
-      st.triangles += F.mesh.geometry.userData.triangles ?? 0;
+      const furT = dressFur(F, coatMaterial(DENSITY));
+      st.calls += 1 + (furT ? 1 : 0);
+      st.triangles += (F.mesh.geometry.userData.triangles ?? 0) + furT;
     }
     st.ms = (typeof performance !== 'undefined' ? performance.now() : 0) - t0;
   }

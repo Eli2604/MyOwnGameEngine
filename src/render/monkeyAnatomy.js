@@ -30,9 +30,9 @@ export const MBI = Object.fromEntries(MBONES.map(([n], i) => [n, i]));
 
 // (linear colours)
 export const MONKEY_BUILDS = {
-  macaque: { head: 1, muzzle: 1.25, tail: 0.2, ears: 1, brow: 1, back: [0.13, 0.085, 0.045], belly: [0.24, 0.19, 0.13], face: [0.42, 0.14, 0.11], hands: [0.16, 0.09, 0.07], mantle: null, cap: null, pads: [0.55, 0.2, 0.17], fur: 0.012, eye: [0.14, 0.07, 0.02] },
-  capuchin: { head: 1.04, muzzle: 0.8, tail: 0.45, ears: 0.9, brow: 0.8, back: [0.085, 0.055, 0.035], belly: [0.15, 0.1, 0.06], face: [0.6, 0.45, 0.32], hands: [0.06, 0.04, 0.03], mantle: [0.62, 0.5, 0.33], cap: [0.03, 0.022, 0.016], pads: null, fur: 0.014, eye: [0.08, 0.04, 0.015] },
-  langur: { head: 0.98, muzzle: 0.85, tail: 0.75, ears: 0.9, brow: 1.25, back: [0.45, 0.45, 0.43], belly: [0.66, 0.65, 0.62], face: [0.025, 0.022, 0.022], hands: [0.03, 0.028, 0.028], mantle: [0.58, 0.57, 0.54], cap: null, pads: null, fur: 0.016, eye: [0.12, 0.06, 0.02] },
+  macaque: { head: 1, muzzle: 1.25, tail: 0.2, ears: 1, brow: 1, back: [0.13, 0.085, 0.045], belly: [0.24, 0.19, 0.13], face: [0.3, 0.13, 0.095], hands: [0.12, 0.07, 0.05], mantle: null, cap: null, pads: [0.4, 0.15, 0.12], fur: 0.012, eye: [0.2, 0.09, 0.03] },
+  capuchin: { head: 1.04, muzzle: 0.8, tail: 0.45, ears: 0.9, brow: 0.8, back: [0.085, 0.055, 0.035], belly: [0.15, 0.1, 0.06], face: [0.3, 0.19, 0.14], hands: [0.06, 0.04, 0.03], mantle: [0.5, 0.4, 0.27], cap: [0.03, 0.022, 0.016], pads: null, fur: 0.014, eye: [0.07, 0.035, 0.015] },
+  langur: { head: 0.98, muzzle: 0.85, tail: 0.75, ears: 0.9, brow: 1.25, back: [0.45, 0.45, 0.43], belly: [0.66, 0.65, 0.62], face: [0.025, 0.022, 0.022], hands: [0.03, 0.028, 0.028], mantle: [0.58, 0.57, 0.54], cap: null, pads: null, fur: 0.016, eye: [0.1, 0.05, 0.02] },
 };
 export const monkeyBuild = (species, coat) => (MONKEY_BUILDS[coat] ? coat : MONKEY_BUILDS[species] ? species : 'macaque');
 
@@ -42,8 +42,8 @@ const unit = (a) => {
 };
 const along = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k, p[2] + d[2] * k];
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-const ARM = unit([0.4, -1, 0]); // (the left arm's line at rest: down and out, clear of the body)
-const PALM = unit([-1, -0.4, 0]); // (its palm's way: in towards the body)
+const ARM = unit([0.68, -1, 0]); // (the left arm's line at rest: down and well out, clear of the chest even on a coarse grid)
+const PALM = unit([-1, -0.68, 0]); // (its palm's way: in towards the body)
 
 /** The joints (the left side's) of a build. */
 function joints(B) {
@@ -62,7 +62,7 @@ function joints(B) {
     HIP: [0.048, 0.335, 0.0], KNEE: [0.054, 0.19, 0.022], ANK: [0.05, 0.048, -0.004], TOE: [0.053, 0.012, 0.072],
     h, hk, mz,
     // the face's: the eye, the brow, the lips, the corner, the mouth's line
-    eye: h(0.0155, 0.03, 0.04), brow: h(0.018, 0.047, 0.042), lipUp: h(0, -0.004, 0.053 + 0.013 * mz), lipLo: h(0, -0.015, 0.05 + 0.013 * mz), corner: h(0.016, -0.008, 0.046 + 0.012 * mz), mouth: h(0, -0.009, 0.058 + 0.013 * mz),
+    eye: h(0.0155, 0.029, 0.0355), brow: h(0.018, 0.047, 0.042), lipUp: h(0, -0.004, 0.053 + 0.013 * mz), lipLo: h(0, -0.015, 0.05 + 0.013 * mz), corner: h(0.016, -0.008, 0.046 + 0.012 * mz), mouth: h(0, -0.009, 0.058 + 0.013 * mz),
   };
 }
 
@@ -74,7 +74,7 @@ export function monkeyRest(build) {
     root: [0, 0, 0], pelvis: J.pelvis, spine1: J.spine1, spine2: J.spine2, neck: J.neck, head: J.head, jaw: J.jaw,
     clavL: J.clav, upperArmL: J.SH, foreArmL: J.EL, handL: J.WR, fingAL: J.KN, fingBL: J.F1, thumbL: J.TH,
     thighL: J.HIP, shinL: J.KNEE, footL: J.ANK, toesL: J.TOE,
-    browL: J.brow, lidL: J.eye, lipUp: J.lipUp, lipLo: J.lipLo, cornerL: J.corner,
+    browL: J.brow, lidL: J.eye, eyeL: J.eye, lipUp: J.lipUp, lipLo: J.lipLo, cornerL: J.corner,
   };
   for (const k of Object.keys(P)) if (k.endsWith('L')) P[k.slice(0, -1) + 'R'] = [-P[k][0], P[k][1], P[k][2]];
   const seg = B.tail / TAIL.length;
@@ -88,7 +88,7 @@ export function monkeyFace(build) {
   const J = joints(B);
   const hk = B.head;
   return {
-    eye: J.eye, re: 0.0074 * hk, eyeAx: [0.08, 0, 1], lid: B.face, lidEdge: B.face.map((c) => c * 0.5),
+    eye: J.eye, re: 0.0062 * hk, eyeAx: [0.08, -0.04, 1], lid: B.face, lidEdge: B.face.map((c) => c * 0.4), iris: B.eye, sclera: 0.45,
     mouth: J.mouth, mw: 0.0165 * hk, depth: 0.024 * hk, front: J.mouth[2] - 0.022 * hk,
     teeth: { w: 0.0125 * hk, r: 0.0017 * hk, len: 0.0035 * hk, canine: (build === 'langur' ? 2 : 2.4) * 0.0035 * hk, back: 0.005 * hk },
     inside: [0.03, 0.02, 0.01], hk: hk * 0.4,
@@ -144,14 +144,14 @@ export function monkeyPrims(build) {
     cap([0.016, 0.578, 0.012], along(SH, [-1, 0, 0], 0.01), 0.018, 0.024, { bone: BI.spine2, boneB: BI.clavL, joint: [0.2, 0.9], k: 0.012, col: B.mantle ?? FUR }),
     ell(add(SH, [0.004, -0.006, 0]), [0.025, 0.033, 0.027], { bone: [[BI.upperArmL, 0.6], [BI.clavL, 0.4]], k: 0.012, ax: ARM, col: B.mantle ?? FUR }),
     // the upper arm and its muscles; the elbow; the forearm, slimmer to the wrist
-    cap(SH, EL, 0.021, 0.017, { bone: BI.upperArmL, k: 0.01, col: B.mantle ?? FUR }),
+    cap(SH, EL, 0.021, 0.017, { bone: BI.upperArmL, k: 0.01, col: B.mantle ?? FUR, w: 0.03 }),
     ell(add(along(SH, ARM, 0.065), [0, 0, 0.008]), [0.014, 0.04, 0.015], { bone: BI.upperArmL, k: 0.008, ax: ARM }),
     ell(add(along(SH, ARM, 0.06), [0.003, 0, -0.01]), [0.015, 0.045, 0.015], { bone: BI.upperArmL, k: 0.008, ax: ARM }),
     cap(along(SH, ARM, 0.11), along(EL, ARM, 0.03), 0.016, 0.017, { bone: BI.upperArmL, boneB: BI.foreArmL, joint: [0.3, 0.7], k: 0.008 }),
     cap(EL, WR, 0.018, 0.012, { bone: BI.foreArmL, k: 0.008 }),
     ell(add(along(EL, ARM, 0.035), [0.002, 0, 0.003]), [0.017, 0.042, 0.018], { bone: BI.foreArmL, k: 0.008, ax: ARM }),
     // the thigh and its muscles; the knee; the shin and its calf
-    cap(HIP, KNEE, 0.034, 0.022, { bone: BI.pelvis, boneB: BI.thighL, joint: [0.08, 0.5], k: 0.014 }),
+    cap(HIP, KNEE, 0.034, 0.022, { bone: BI.pelvis, boneB: BI.thighL, joint: [0.08, 0.5], k: 0.014, w: 0.03 }),
     ell([0.054, 0.27, 0.014], [0.024, 0.055, 0.024], { bone: BI.thighL, k: 0.01, ax: [0.05, -1, 0.15] }),
     ell([0.052, 0.275, -0.016], [0.024, 0.055, 0.022], { bone: BI.thighL, k: 0.01, ax: [0.05, -1, 0.15] }),
     cap(along(HIP, [0.05, -1, 0.15], 0.1), along(KNEE, [-0.03, -1, -0.18], 0.03), 0.022, 0.02, { bone: BI.thighL, boneB: BI.shinL, joint: [0.3, 0.8], k: 0.008 }),
@@ -181,7 +181,7 @@ export function monkeyPrims(build) {
     // the cheeks and the sides of the face (a capuchin's cream, a langur's grey whiskers)
     ell(h(0.026, 0.012, 0.022), hr(0.016, 0.022, 0.02), { ...SIDE, k: 0.01 }),
     // the face's plate, bare
-    ell(h(0, 0.022, 0.034), hr(0.028, 0.03, 0.016), { ...M, ...FACE, k: 0.008 }),
+    ell(h(0, 0.022, 0.034), hr(0.025, 0.027, 0.015), { ...M, ...FACE, k: 0.008 }),
     // the brow over the eyes
     cap(h(0.004, 0.047, 0.043), h(0.028, 0.044, 0.036), 0.0072 * hk * B.brow, 0.0058 * hk * B.brow, { ...FACE, bone: [[BI.browL, 0.85], [BI.head, 0.15]], k: 0.005 }),
     // the muzzle; the nose on it; the upper lip; the jaw, the lower lip, the chin
@@ -195,8 +195,8 @@ export function monkeyPrims(build) {
     // the ears: round, out at the sides
     ell(h(0.04, 0.026, -0.004), hr(0.0035, 0.013 * B.ears, 0.011 * B.ears), { ...FACE, col: B.face.map((c) => c * 0.8), k: 0.004, ax: [0.3, 1, 0] }),
     // the eye sockets, the eyes in them; the nostrils; the mouth's line
-    { type: 'ell', c: h(0.0155, 0.03, 0.045), r: hr(0.011, 0.0082, 0.01), k: 0.003, carve: true, dark: 0.55 },
-    { type: 'ell', c: h(0.0155, 0.03, 0.04), r: hr(0.0074, 0.0074, 0.0074), k: 0.001, col: B.eye, fur: 0, bare: 2, bone: BI.head, w: 0.002 },
+    // (the eyeballs are built, not sculpted: render/creatureSculpt.js faceParts)
+    { type: 'ell', c: h(0.0155, 0.029, 0.042), r: hr(0.0095, 0.0072, 0.0095), k: 0.003, carve: true, dark: 0.7 },
     { type: 'ell', c: h(0.0045, 0.0135, 0.057 + 0.014 * mz), r: hr(0.003, 0.0022, 0.004), k: 0.0015, carve: true, dark: 0.9, ax: [0.4, 1, 0] },
     { type: 'ell', c: h(0, -0.009, 0.058 + 0.013 * mz), r: hr(0.017, 0.0014, 0.012), k: 0.0015, carve: true, dark: 0.75, mid: true },
   ]);

@@ -367,7 +367,7 @@ export function blendPose(A, B, k) {
 /* ───────────────────────────── the solve ───────────────────────────── */
 
 /** The face's bones and what each hangs from (render/apeAnatomy.js BONES' last). */
-const FACE_BONES = ['browL', 'browR', 'lidL', 'lidR', 'lipUp', 'lipLo', 'cornerL', 'cornerR'].map((n) => [n, BI[BONES[BI[n]][1]]]);
+const FACE_BONES = ['browL', 'browR', 'lidL', 'lidR', 'lipUp', 'lipLo', 'cornerL', 'cornerR', 'eyeL', 'eyeR'].map((n) => [n, BI[BONES[BI[n]][1]]]);
 
 /** A limb of two bones from S to the target T (reached for as far as it goes), its middle joint out towards pole: the joint's place. */
 function twoBone(S, T, l1, l2, pole) {
@@ -426,7 +426,8 @@ export function solvePose(rest, P, out = null) {
     const f = F?.[name];
     let p = child(i, par, qp);
     if (Array.isArray(f)) p = add(p, qrot(qp, f));
-    set(i, p, typeof f === 'number' ? qmul(qp, QX(f)) : qp);
+    // (a lid: turned down by its number; an eye: turned to its gaze, { yaw, pitch })
+    set(i, p, typeof f === 'number' ? qmul(qp, QX(f)) : f && f.yaw !== undefined ? qmul(qp, qmul(QY(f.yaw), QX(-f.pitch))) : qp);
   }
   // the arms and the legs: each reached to its aim
   for (const s of [1, -1]) {
