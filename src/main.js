@@ -2,6 +2,7 @@ import { saveFile } from './ui/saveFile.js';
 import GUI from 'lil-gui';
 import { MOUSE, Raycaster, Vector2, Vector3 } from 'three';
 import { AGENTS } from './sim/simulation.js';
+import { sculptStatus } from './operator/rig.js';
 import { Walkthrough } from './walk/walk.js';
 import { attachRail } from './rail/trains.js';
 import { attachVoyages, sceneVoyages, resetSceneVoyages } from './voyage/voyages.js';
@@ -1875,6 +1876,11 @@ function figuresStatus() {
   });
   // (a crew or the people not yet loading because they have not been asked yet are not ready either)
   const people = { loading: !!E.opLoading && !E.op, ready: E.opNeeded ? !!E.op : !E.opLoading, lo: !!E.op?.lo, ms: E.opTimes };
+  // (what the figures' sculpt still waits on: each part out, how long, how long its worker has been silent; the
+  // workers given up and tried again (operator/rig.js SCULPT_WATCH); none: the compile then (ms.compiled))
+  const sc = sculptStatus();
+  if (sc.pending.length || sc.restarts || sc.onPage) people.sculpt = sc;
+  if (people.loading) people.waiting = sc.pending.length ? 'sculpt: ' + sc.pending.map((p) => `${p.part} ${p.where} ${Math.round(p.p * 100)}% (${p.quiet} s quiet)`).join(', ') : E.opTimes?.loaded != null ? 'their program compiling' : 'the sculpt to start';
   // (and no program still compiling in the background: its meshes drawn plain till then, render/asyncCompile.js)
   // (and the world's surface meshed, every program in: render/sceneReady.js)
   const all = sceneStatus({ figures: { ready: people.ready && crews.every((c) => c.ready) }, asyncCompile: view.asyncCompile, surface: view.surface });

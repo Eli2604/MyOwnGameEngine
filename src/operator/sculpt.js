@@ -298,14 +298,17 @@ function gFace(x,y,z){
   b=smin(b,sdCap(x,y,z,[-.025,-.043,.092],[0,-.036,.101],.0074,.0058),.006);
   b=smin(b,sdCap(x,y,z,[.025,-.043,.092],[0,-.036,.101],.0074,.0058),.006);
   S(b,2,.004);
-  // wraparound glasses
-  var gl=Math.abs(sdE(x,y-.022,z-.008,.087,.098,.1))-.0022;
-  gl=smax(gl,Math.abs(y-.024)-.0172+.006*Math.max(0,1-Math.abs(x)/.03),.002);
-  gl=Math.max(gl,.014-z);
-  gl=Math.max(gl,-sdRB(x,y-.0,z-.1,.012,.012,.05,.006));
+  // sunglasses: two lenses wrapped round the face (a shell cut to each eye's shape: a rounded box seen from
+  // the front), a frame round each, the bridge over the nose, the arms back to the ears (a flat band of
+  // one lens across the face read as a black stripe)
+  var shl=sdE(x,y-.022,z-.008,.087,.098,.1),ax=Math.abs(x);
+  var lqx=Math.abs(ax-.0345)-.0145,lqy=Math.abs(y-.0215+.0025*(ax-.0345)/.02)-.0075;
+  var l2=Math.sqrt(Math.max(lqx,0)*Math.max(lqx,0)+Math.max(lqy,0)*Math.max(lqy,0))+Math.min(Math.max(lqx,lqy),0)-.0085;
+  var gl=Math.max(Math.max(Math.abs(shl)-.0016,l2),.014-z);
   U(gl,7);
-  var fr=Math.abs(sdE(x,y-.022,z-.008,.089,.1,.102))-.003;
-  fr=Math.max(fr,Math.abs(y-.0405)-.0028);fr=Math.max(fr,.014-z);
+  var fr=Math.max(Math.max(Math.abs(shl-.0004)-.0025,Math.abs(l2)-.002),.014-z);
+  fr=Math.min(fr,sdCap(x,y,z,[-.0105,.0285,.1062],[.0105,.0285,.1062],.0019,.0019));
+  for(var gs=-1;gs<=1;gs+=2)fr=Math.min(fr,sdCap(x,y,z,[gs*.0735,.0305,.056],[gs*.083,.029,-.008],.0016,.0016));
   U(fr,5);
 }
 function gHelmet(x,y,z){
@@ -494,6 +497,9 @@ function uvBody(id,x,y,z){
 }
 function uvHead(id,x,y,z){if(id===14){loc(HF.flag,x,y,z);return [LX/.06+.5,LY/.038+.5];}
   if(id===16)return [(Math.abs(x)-.031)/.0122,(y-.017)/.0122]; // an eye: from its middle, in its radii (the iris, the pupil)
+  // hair and beard: v 1 (the skin's 0): across a triangle between them the shader blends one into the other
+  // by it (the id is the triangle's one vertex's: alone, their edge was the mesh's staircase)
+  if(id===2||id===19)return [0,1];
   return [0,0];}
 function uvNone(){return [0,0];}
 

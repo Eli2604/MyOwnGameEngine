@@ -315,6 +315,10 @@ export const GARMENT_FRAG = `
  if(uGOn.x>.5&&(vG.x>4.5||(vG.x<2.5&&(id==0||id==17||id==18||id==11||id==12||(id==1&&vG.x>.5)))))gSkin=garment(id,p);
  else if(id==1||id==16||id==20||(uGOn.x>.5&&vG.x>3.5&&vG.x<4.5)){gSkin=true;gFace=vG.x>2.5&&vG.x<3.5;} // (a period hand bare: no glove knuckles)
  if(gSkin)skinSurf(p,gFace);
+ // a triangle reaching into the hair or the beard (sculpt.js uvHead: v 1 there): its colour taken in by v, so
+ // their edge is smooth, not the mesh's staircase
+ if(gFace&&id==1&&vUV.y>.001){vec3 h=headL(p);vec3 he=uHair.a>0.?uHair.rgb*.9:(h.y<-.012?lin(vec3(.48,.28,.14)):lin(vec3(.39,.235,.125)));
+  he=mix(he,lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*.6);float hm=smoothstep(.35,.75,vUV.y);sc=mix(sc,he,hm);sr=mix(sr,.8,hm);}
  // the face's rig (faceRig.js): a lid (20: its lashes along its edge), an eyeball (23: shaded under the upper
  // lid), the mouth's inside (21: the tongue on its floor), the teeth (22)
  if(id==20&&vUV.y>3.5){vec3 lc=(uHair.a>0.?uHair.rgb:lin(vec3(.23,.16,.11)))*.45;sc=lc*(.8+.4*fract(vUV.x*37.));sr=.55;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);} // (a lash: faceRig.js)
@@ -326,4 +330,6 @@ export const GARMENT_FRAG = `
  else if(id==22){sc=lin(vec3(.88,.85,.76))*(1.-.45*(1.-smoothstep(0.,.07,abs(fract(vUV.y*4.5+.5)-.5))));sr=.22;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);sh=0.;}
  // (the eyeball (16) drawn as the face paints the eye over it: skinSurf)
  if(id==19&&uHair.a>0.)sc=mix(uHair.rgb,lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*(.5+.5*vA(p,900.)))*(.75+.4*vn(p*160.))*(.8+.3*sh/.0004);
+ // (hair or beard by the skin: its triangle's skin side the skin's, sculpt.js uvHead)
+ if((id==2||id==19)&&vG.x>2.5&&vG.x<3.5&&vUV.y<.999){float hm=smoothstep(.25,.65,vUV.y);vec3 st=lin(uSkin.a>0.?uSkin.rgb:vec3(.8,.58,.45))*.95;sc=mix(st,sc,hm);sh*=hm;sr=mix(.5,sr,hm);sSheen*=hm;}
 `;

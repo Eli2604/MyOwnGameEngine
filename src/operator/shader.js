@@ -39,6 +39,12 @@ export function makeOperatorMaterial() {
   return m;
 }
 
+// a lens (id 7): the sky and the ground in it by its reflection, with Fresnel (the scene's own image-based light
+// adds to it where there is one; without, a glass was drawn as a black band)
+const LENS = `if(int(vId+.5)==7&&uClay<.5){vec3 vd=normalize(vViewPosition);vec3 rw=inverseTransformDirection(reflect(-vd,normal),viewMatrix);
+ float k=rw.y;vec3 env=k>0.?mix(vec3(.55,.6,.66),vec3(.22,.32,.5),sqrt(k)):mix(vec3(.2,.18,.15),vec3(.05,.045,.04),sqrt(-k));
+ env+=vec3(.9)*smoothstep(.55,.7,k)*(1.-smoothstep(.85,.95,k))*.6;
+ float fr=.04+.96*pow(1.-clamp(dot(normal,vd),0.,1.),5.);totalEmissiveRadiance+=env*(fr*.85+.07);}`;
 function operatorShader(sh, U) {
   sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];
   sh.vertexShader=sh.vertexShader
@@ -94,7 +100,11 @@ void surf(){
  else if(id==4){sc=lin(vec3(.68,.53,.38))*(.88+.17*fbm(p*70.));sr=.95;sh=.00035*vA(p,1300.);}
  else if(id==5){sc=lin(vec3(.11,.11,.11))*(.9+.2*vn(p*200.));sr=.62;sh=.00012*vA(p,2000.);}
  else if(id==6){sc=lin(vec3(.15,.155,.16));sm=.6;sr=.36;sc=mix(sc,lin(vec3(.35,.35,.36)),smoothstep(.72,.8,fbm(p*120.)));sh=.00006*vA(p,1800.);}
- else if(id==7){sc=lin(vec3(.03,.035,.045));sr=.04;sm=.9;}
+ else if(id==7){sc=lin(vec3(.05,.042,.03));sr=.05;sm=0.;
+   // (a pair of sunglasses' lens, sculpt.js: his eye behind the tint, faintly; its reflection at the emissive stage)
+   if(vG.x>2.5&&vG.x<3.5){vec3 h=headL(p);float ex=(abs(h.x)-.031)/.0128,ey=(h.y-.017)/.006;float al=max(0.,1.-ex*ex);float o=1.-smoothstep(-.1,0.,ey*ey-al*sqrt(al));
+    float ir=length(vec2((abs(h.x)-.031)/.0058,(h.y-.017)/.0058));vec3 ec=mix(lin(vec3(.8,.76,.72)),lin(vec3(.3,.22,.14)),1.-smoothstep(.9,1.,ir));ec=mix(ec,vec3(.003),1.-smoothstep(.36,.44,ir));
+    sc+=ec*.06*o;}}
  else if(id==8){sc=lin(vec3(.42,.3,.19))*(.92+.1*vn(p*150.));sr=.48;sh=.00015*vA(p,1500.);}
  else if(id==9){vec2 g=vUV*78.;float lx=1.-smoothstep(.08,.14,fract(g.x)),ly=1.-smoothstep(.08,.14,fract(g.y));
    float dots=step(.72,fract(g.x*3.))*step(.72,fract(g.y*3.));
@@ -120,7 +130,7 @@ ${GARMENT_FRAG}
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=sr;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=sm;')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor=sSheen;\n#endif')
-   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sEm*aoD+vec3(.5,.02,.01)*uHit*.35;')
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=sEm*aoD+vec3(.5,.02,.01)*uHit*.35;'+LENS)
    .replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=aoD;reflectedLight.indirectSpecular*=aoD;')
    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nnormal=bumpN(-vViewPosition,normal,sh*1.4);');
 }
