@@ -379,7 +379,7 @@ GPU.
     (audio/footsteps.js creakVoice, audio/sound.js creak): a sawtooth stick-slip through the
     board's ring, gliding with the weight; by the tier (render/quality.js creakDetail 0-3: a band of
     noise, one glide, the slip in pulses with the nail's squeak and a loose plank's knock, frost's
-    tick; creakVoices 2-8 at once). Cost: a hash and a lookup per step on wood (~1 µs), nothing on
+    tick; creakVoices 2-8 at once). Cost: a hash and a lookup per step on wood (~2 µs), nothing on
     other ground. Tests: test/boardCreak.test.js.
   - Left: the frigate's decks at sea are not voxels (her walk surface is not reported as wood, so
     her crew and a boarding party do not creak yet: a host.surface of 'oak' on her decks would do
