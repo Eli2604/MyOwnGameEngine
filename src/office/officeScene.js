@@ -156,25 +156,28 @@ function motorwayObjects() {
   const M = MOTORWAY;
   const out = [];
   const [e0, e1] = M.east, [w0, w1] = M.west;
-  // (the surface is laid one voxel up, over the ground's shell: a model does not write the world's bottom layer)
-  const lay = (x, z, length, width, color, centreLine = false) => out.push({ type: 'road', params: { length, width, color, centreLine, posts: false }, x, z, y: M.h });
+  // (laid in the world's own ground layer: the carriageways' asphalt, the median's concrete, the verges' turf
+  // (grass: render/grassFur.js draws its blades close by); the hard shoulders' edge a strip of gravel)
+  const lay = (x, z, length, width, color, o = {}) => out.push({ type: 'road', params: { length, width, color, centreLine: !!o.line, posts: false, inGround: true, material: o.material ?? 'concrete' }, x, z });
   for (const x of [60, 180, 300, 340]) {
-    lay(x, (e0 + e1) / 2, 120, e1 - e0, '#2a2b2e', true);
-    lay(x, (w0 + w1) / 2, 120, w1 - w0, '#2a2b2e', true);
+    lay(x, (e0 + e1) / 2, 120, e1 - e0, '#2a2b2e', { line: true });
+    lay(x, (w0 + w1) / 2, 120, w1 - w0, '#2a2b2e', { line: true });
     lay(x, M.median, 120, w0 - e1, '#4a4b4c');
-    // the verges: wet grass and earth either side
-    lay(x, e0 / 2, 120, e0, '#3d4a2c');
-    lay(x, (w1 + M.size[2]) / 2, 120, M.size[2] - w1, '#3d4a2c');
+    // the verges: wet grass either side, a gravel strip along the road's edge under the guard rail
+    lay(x, (e0 - 1.5) / 2, 120, e0 - 1.5, '#4a5a30', { material: 'grass' });
+    lay(x, e0 - 0.75, 120, 1.5, '#5d5a52', { material: 'quarrySand' });
+    lay(x, w1 + 0.75, 120, 1.5, '#5d5a52', { material: 'quarrySand' });
+    lay(x, (w1 + 1.5 + M.size[2]) / 2, 120, M.size[2] - w1 - 1.5, '#4a5a30', { material: 'grass' });
   }
   out.push({ type: 'crashBarrier', params: { length: 400, kind: 'concrete' }, x: 200, z: M.median, y: 'auto' });
   for (const z of [e0 - 0.6, w1 + 0.6]) out.push({ type: 'crashBarrier', params: { length: 400, kind: 'steel' }, x: 200, z, y: 'auto' });
   for (let x = 25; x < 400; x += 50) out.push({ type: 'lightMast', params: { height: 11, kind: 'road', arm: 5 }, x, z: M.median, y: 'auto' });
   out.push({ type: 'signGantry', params: { span: e1 - e0 + 2, signs: 2 }, x: 240, z: (e0 + e1) / 2, y: 'auto' });
   // the van with the soldiers, east along the inside lane (its crew in it: the driver and his mate)
-  out.push({ type: 'car', params: { length: 5.4, width: 2.0, height: 2.3, bodyColor: '#4a5058', upholstery: '#202020', side: 'blue', crewMen: 2, powertrain: 'diesel', film: 'van' }, x: M.start[0], z: M.start[1], y: M.h, rotation: 0 });
+  out.push({ type: 'car', params: { length: 5.4, width: 2.0, height: 2.3, bodyColor: '#4a5058', upholstery: '#202020', side: 'blue', crewMen: 2, powertrain: 'diesel', film: 'van' }, x: M.start[0], z: M.start[1], rotation: 0 });
   // cars the other way
-  out.push({ type: 'car', params: { bodyColor: '#9aa0a6', crewMen: 1, crewKind: 'civilian', film: 'oncoming' }, x: 300, z: 25, y: M.h, rotation: 180 });
-  out.push({ type: 'car', params: { bodyColor: '#3d5a7a', crewMen: 1, crewKind: 'civilian', film: 'oncoming' }, x: 360, z: 27.5, y: M.h, rotation: 180 });
+  out.push({ type: 'car', params: { bodyColor: '#9aa0a6', crewMen: 1, crewKind: 'civilian', film: 'oncoming' }, x: 300, z: 25, rotation: 180 });
+  out.push({ type: 'car', params: { bodyColor: '#3d5a7a', crewMen: 1, crewKind: 'civilian', film: 'oncoming' }, x: 360, z: 27.5, rotation: 180 });
   // the verges' trees (a line of poplars past the guard rail)
   for (let x = 30; x < 400; x += 38) out.push({ type: 'tree', params: { species: 'birch', height: 9, crownRadius: 2.2, seed: x }, x, z: 6 + (x % 3), y: 'auto' });
   return out;
@@ -197,7 +200,7 @@ export function officeScene() {
         label: 'Motorway',
         group: 'officeMovie',
         origin: MOTORWAY.origin.slice(),
-        world: { size: MOTORWAY.size.slice(), h: MOTORWAY.h, ground: 'concrete' },
+        world: { size: MOTORWAY.size.slice(), h: MOTORWAY.h, ground: 'soil' },
         view: { camera: [20, 6, 30], target: [40, 1, 17] },
         walkStart: { p: [20, null, 8], yaw: 0 },
         proxy: { color: '#3a3c40', height: 2, fill: 0.5 },
