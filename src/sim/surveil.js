@@ -135,7 +135,11 @@ export function initSurveil(sim) {
     c.base = c.face.slice();
     c.vox = [];
   });
-  for (const M of w.monitors ?? []) M.srv = nearestOf(w.servers, M.p, M.side, M.server);
+  // (a monitor wall: its server's feeds; its power from its cabinet, the nearest of its side unless named)
+  for (const M of w.monitors ?? []) {
+    M.srv = nearestOf(w.servers, M.p, M.side, M.server);
+    M.cab = nearestOf(w.cabinets, M.p, M.side, M.cabinet);
+  }
   // the devices' voxels (by their owner), to see them blown or burnt away
   const byOwner = new Map();
   for (const d of [...cams, ...(w.cabinets ?? []), ...(w.servers ?? [])]) if (d.owner >= 0) byOwner.set(d.owner, d);
@@ -187,6 +191,21 @@ export function cameraState(c) {
   if (c.cables?.data?.cut) return { up: true, feeds: false, why: 'data cable cut' };
   if (c.srv && !serverUp(c.srv)) return { up: true, feeds: false, why: `server ${c.srv.why ?? 'down'}` };
   return { up: true, feeds: !!c.srv || !c.cables?.data, why: null };
+}
+
+/** Has a monitor wall power (its cabinet live; none: on the mains, always)? */
+export const monitorPowered = (M) => !M?.cab || cabinetLive(M.cab);
+/**
+ * What a screen of a monitor wall shows (render/surveil.js): 'off' (the wall without power: black),
+ * 'status' (no camera on this channel: the recorder's channel list), 'loss' (the camera dead, its
+ * cable cut, its server down: VIDEO LOSS), 'live' (its picture).
+ */
+export function screenState(M, c) {
+  if (!monitorPowered(M)) return 'off';
+  if (M?.srv && !serverUp(M.srv)) return 'loss';
+  if (!c) return 'status';
+  const st = c.state ?? cameraState(c);
+  return c.broken || !st.up || !st.feeds ? 'loss' : 'live';
 }
 
 /** Switch a cabinet on or off (k: its index or itself). by: who. */

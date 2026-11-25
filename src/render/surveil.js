@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
 import { SURVEIL_QUALITY } from './quality.js';
+import { screenState } from '../sim/surveil.js';
 
 /**
  * Surveillance as seen (sim/surveil.js, models/surveillance.js):
@@ -14,8 +15,88 @@ import { SURVEIL_QUALITY } from './quality.js';
  *    crazed;
  *  - the monitor wall: one screen per camera of its server, each a render target filled from the
  *    camera's own eye (its pan, its tilt) at the tier's resolution and rate, a few a frame in
- *    turn; a dead feed shows snow, a dead server all of them; tinted and grey as CCTV is.
+ *    turn, shown as CCTV is (its own exposure; by night the infrared's grey; scan lines, a little
+ *    noise; the camera's name and the time over it). What each shows is sim/surveil.js screenState:
+ *    a dead camera, a cut cable, a dead server: VIDEO LOSS and the camera's name on blue; a channel
+ *    without a camera: the recorder's list of channels; the wall without power (its cabinet off,
+ *    cut, wrecked): black glass. The cameras' red lights go out with their power.
  */
+const FEED_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const FEED_FRAG = /* glsl */ `
+uniform sampler2D tFeed;
+uniform sampler2D tOver;
+uniform float uHasOver, uGain, uIR, uTime, uBright;
+varying vec2 vUv;
+float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+void main() {
+  vec3 c = texture2D(tFeed, vUv).rgb * uGain;
+  c = c / (1.0 + c); // (the camera's own exposure: it opens up in the dark)
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  // CCTV's washed colour; by night the infrared's grey
+  vec3 col = mix(c, vec3(l), mix(0.4, 1.0, uIR)) * vec3(0.94, 1.0, 0.96);
+  col *= 0.9 + 0.1 * sin(vUv.y * 600.0);
+  col += (hash(floor(vUv * vec2(320.0, 240.0)) + fract(uTime * 7.0)) - 0.5) * (0.04 + 0.06 * uIR);
+  if (uHasOver > 0.5) {
+    vec4 o = texture2D(tOver, vUv);
+    col = mix(col, o.rgb, o.a);
+  }
+  gl_FragColor = vec4(max(col, 0.0) * uBright, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+/** A screen's lettering (a 256 × 192 canvas): the card (VIDEO LOSS, the channel list) or, over a live feed, the name and the time. */
+function screenCanvas() {
+  if (typeof document === 'undefined') return null;
+  const cv = document.createElement('canvas');
+  cv.width = 256;
+  cv.height = 192;
+  return cv;
+}
+const clock = (t) => {
+  const s = Math.max(0, Math.floor(t)) % 86400;
+  const p = (x) => String(x).padStart(2, '0');
+  return `${p(Math.floor(s / 3600))}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+};
+/** Draw a screen's lettering: kind 'live' | 'loss' | 'status'. */
+export function drawScreen(cv, kind, { ch = 1, name = '', time = 0, list = [] } = {}) {
+  if (!cv) return;
+  const g = cv.getContext('2d');
+  const W = cv.width, H = cv.height;
+  g.clearRect(0, 0, W, H);
+  g.font = 'bold 15px monospace';
+  g.textBaseline = 'top';
+  if (kind === 'live') {
+    g.fillStyle = 'rgba(0,0,0,0.35)';
+    g.fillRect(0, 0, W, 22);
+    g.fillStyle = '#f2f2f2';
+    g.fillText(`CH${ch} ${name}`.slice(0, 24), 6, 4);
+    g.fillText(clock(time), W - 78, H - 20);
+    return;
+  }
+  g.fillStyle = kind === 'loss' ? '#0a1f6e' : '#05070a';
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#e8ecf4';
+  if (kind === 'loss') {
+    g.fillText(`CH${ch} ${name}`.slice(0, 24), 8, 8);
+    g.font = 'bold 26px monospace';
+    g.fillText('VIDEO LOSS', 50, 80);
+    g.font = 'bold 15px monospace';
+    g.fillText(clock(time), W - 78, H - 20);
+    return;
+  }
+  // the recorder's channel list
+  g.fillText(`REC  ${clock(time)}`, 8, 8);
+  g.fillStyle = '#ff3020';
+  g.beginPath();
+  g.arc(W - 16, 15, 6, 0, Math.PI * 2);
+  g.fill();
+  list.forEach((q, k) => {
+    g.fillStyle = q.ok ? '#7dfc8a' : '#ff6a50';
+    g.fillText(`CH${k + 1} ${q.ok ? 'OK  ' : 'LOSS'} ${q.name}`.slice(0, 26), 8, 34 + k * 22);
+  });
+}
 const tierOf = (name) => SURVEIL_QUALITY[name] ?? SURVEIL_QUALITY.medium;
 
 function snowTexture() {
@@ -50,7 +131,7 @@ export class SurveilRenderer {
       armour: new THREE.MeshStandardMaterial({ color: 0x3c3e40, roughness: 0.5, metalness: 0.7 }),
       dome: new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.85 }),
       lens: new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 0.05, metalness: 0.4 }),
-      ledOn: new THREE.MeshBasicMaterial({ color: 0xff2010 }),
+      ledOn: new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.45, 0.25) }), // (bright: it blooms in the dark)
       ledOff: new THREE.MeshBasicMaterial({ color: 0x220303 }),
       polished: new THREE.MeshStandardMaterial({ color: 0xe8ecef, roughness: 0.03, metalness: 1 }),
       metal: new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.18, metalness: 1 }),
@@ -58,6 +139,8 @@ export class SurveilRenderer {
       frame: new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.6, metalness: 0.3 }),
       snow: new THREE.MeshBasicMaterial({ map: typeof document !== 'undefined' ? snowTexture() : null, color: 0x999999 }),
       black: new THREE.MeshBasicMaterial({ color: 0x050607 }),
+      // (a screen switched off: dark glass, a little gloss)
+      glass: new THREE.MeshStandardMaterial({ color: 0x07080a, roughness: 0.12, metalness: 0.2 }),
     };
     this.feedCam = new THREE.PerspectiveCamera(60, 4 / 3, 0.1, 120);
     parent.add(this.feedCam);
@@ -119,7 +202,7 @@ export class SurveilRenderer {
           head.add(hood);
         }
       }
-      const led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 4), this.mat.ledOn);
+      const led = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), this.mat.ledOn);
       led.position.set(0.04, c.kind === 'dome' ? 0.01 : 0.06, c.kind === 'dome' ? 0.1 : -0.0);
       head.add(led);
       this.group.add(g);
@@ -168,13 +251,21 @@ export class SurveilRenderer {
         for (let i = 0; i < cols; i++) {
           const k = j * cols + i;
           const rt = typeof document !== 'undefined' ? new THREE.WebGLRenderTarget(this.tier.feedRes, Math.round((this.tier.feedRes * 3) / 4)) : null;
-          const feedMat = new THREE.MeshBasicMaterial({ map: rt?.texture ?? null, color: 0xc8d4c8 });
+          const cv = screenCanvas();
+          const over = cv ? new THREE.CanvasTexture(cv) : null;
+          if (over) over.colorSpace = THREE.SRGBColorSpace;
+          const feedMat = new THREE.ShaderMaterial({
+            uniforms: { tFeed: { value: rt?.texture ?? null }, tOver: { value: over }, uHasOver: { value: over ? 1 : 0 }, uGain: { value: 1 }, uIR: { value: 0 }, uTime: { value: 0 }, uBright: { value: 0.9 } },
+            vertexShader: FEED_VERT,
+            fragmentShader: FEED_FRAG,
+          });
+          const cardMat = new THREE.MeshBasicMaterial({ map: over, color: 0xffffff });
           const mesh = new THREE.Mesh(new THREE.PlaneGeometry(sw * 0.94, sh * 0.9), feedMat);
           const u = -Mo.w / 2 + sw * (i + 0.5), v = Mo.h / 2 - sh * (j + 0.5);
           mesh.position.set(Mo.p[0] + across.x * u + face.x * 0.02, Mo.p[1] + v, Mo.p[2] + across.z * u + face.z * 0.02);
           mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), face);
           this.group.add(mesh);
-          this.screens.push({ Mo, k, mesh, rt, feedMat, lastT: -9 });
+          this.screens.push({ Mo, k, mesh, rt, feedMat, cardMat, cv, over, lastT: -9, shown: null, drawnS: -1 });
         }
     }
   }
@@ -219,6 +310,34 @@ export class SurveilRenderer {
     return (this._off ??= new THREE.Vector3()).setFromMatrixPosition(this.parent.matrixWorld);
   }
 
+  /**
+   * What each screen shows now (sim/surveil.js screenState), its lettering drawn again once a second;
+   * by night the feeds are the infrared's (grey, opened up).
+   */
+  showScreens(time) {
+    const night = Math.max(0, Math.min(1, 1 - (this.view?.dayF ?? 1)));
+    const wallT = this.world?.time ?? time;
+    const hour = Number.isFinite(this.view?.weatherNow?.time) ? this.view.weatherNow.time * 3600 : 0;
+    for (const S of this.screens) {
+      const cams = this.camsOf(S.Mo);
+      const c = cams[S.k];
+      const kind = screenState(S.Mo, c);
+      S.kind = kind;
+      S.mesh.material = kind === 'off' ? this.mat.glass : kind === 'live' ? S.feedMat : S.over ? S.cardMat : this.mat.black;
+      const sec = Math.floor(wallT);
+      if (S.cv && kind !== 'off' && (S.shown !== kind || S.drawnS !== sec)) {
+        drawScreen(S.cv, kind, { ch: S.k + 1, name: c?.name ?? '', time: hour || wallT, list: kind === 'status' ? cams.map((q) => ({ name: q.name, ok: screenState(S.Mo, q) === 'live' })) : [] });
+        S.over.needsUpdate = true;
+        S.drawnS = sec;
+      }
+      S.shown = kind;
+      const U = S.feedMat.uniforms;
+      U.uGain.value = 1.2 + 9 * night;
+      U.uIR.value = night;
+      U.uTime.value = time;
+    }
+  }
+
   /** The monitor walls' screens: a few feeds rendered a frame, in turn, at the tier's rate. */
   updateFeeds(time, sim) {
     const R = this.view?.renderer, scene = this.view?.scene;
@@ -227,13 +346,11 @@ export class SurveilRenderer {
     const off = this.parentOffset();
     let budget = this.tier.feedsPerFrame;
     const n = this.screens.length;
+    this.showScreens(time);
     for (let s = 0; s < n && budget > 0; s++) {
       const S = this.screens[(this.feedK + s) % n];
-      const cams = this.camsOf(S.Mo);
-      const c = cams[S.k];
-      const live = c && c.state?.feeds !== false && !c.broken && (!S.Mo.srv || !S.Mo.srv.broken);
-      S.mesh.material = !c ? this.mat.black : live ? S.feedMat : this.mat.snow;
-      if (!live) continue;
+      const c = this.camsOf(S.Mo)[S.k];
+      if (S.kind !== 'live') continue;
       if (time - S.lastT < 1 / this.tier.feedHz) continue;
       // (only while someone could see the wall: the eye within 25 m of it)
       if (eye && Math.hypot(S.Mo.p[0] + off.x - eye.x, S.Mo.p[2] + off.z - eye.z) > 25) continue;
@@ -247,11 +364,12 @@ export class SurveilRenderer {
       this.feedCam.lookAt(c.p[0] + dir[0] * 5 + off.x, c.p[1] + dir[1] * 5 + off.y, c.p[2] + dir[2] * 5 + off.z);
       this.feedCam.updateProjectionMatrix();
       const prev = R.getRenderTarget();
-      const sv = this.group.visible;
+      // (the screens hidden from the feeds: a screen drawn into the picture it shows is a feedback loop)
+      for (const q of this.screens) q.mesh.visible = false;
       R.setRenderTarget(S.rt);
       R.render(scene, this.feedCam);
       R.setRenderTarget(prev);
-      this.group.visible = sv;
+      for (const q of this.screens) q.mesh.visible = true;
     }
     this.feedK = (this.feedK + 1) % Math.max(1, n);
   }

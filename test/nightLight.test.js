@@ -127,3 +127,30 @@ test('the night: lit as the agents see it, never black, the exposure within boun
   const town = nightLook({ cover: 1, city: 1 }), townClear = nightLook({ cover: 0, city: 1 });
   assert.ok(town.glow > townClear.glow && town.hemi > overcast.hemi);
 });
+
+test('the power cut: the lamps out, the monitor wall dark, the cameras dead; on again, all back', async () => {
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { switchCabinet, screenState, monitorPowered } = await import('../src/sim/surveil.js');
+  const { surveilScene } = await import('../src/surveilScene.js');
+  const sc = surveilScene();
+  // (the office without its people: the power is the test's to cut)
+  const sim = createSimulation({ ...sc, objects: sc.objects.filter((o) => !['enemy', 'squad', 'car'].includes(o.type)), noFire: true });
+  for (let k = 0; k < 10; k++) sim.step(sim.dt);
+  const w = sim.world;
+  const M = w.monitors[0];
+  const office = () => w.lamps.filter((L) => L.group === 'office');
+  const screens = () => Array.from({ length: M.cols * M.rows }, (_, k) => screenState(M, w.cctvs.filter((c) => c.srv === M.srv)[k]));
+  assert.ok(monitorPowered(M) && M.cab, 'the wall on the cabinet');
+  assert.ok(office().every((L) => L.on), 'the lights on');
+  const before = screens();
+  assert.equal(before.filter((s) => s === 'live').length, 5, `five feeds live: ${before}`);
+  assert.equal(before[5], 'status', 'the sixth: the recorder\'s list, not a black screen');
+  switchCabinet(sim, w.cabinets[0], false);
+  for (let k = 0; k < 10; k++) sim.step(sim.dt);
+  assert.ok(office().every((L) => !L.on), 'the lights out');
+  assert.ok(w.cctvs.every((c) => !c.state.up), 'the cameras dead (their red lights out)');
+  assert.ok(screens().every((s) => s === 'off'), 'the monitors dark');
+  switchCabinet(sim, w.cabinets[0], true);
+  for (let k = 0; k < 10; k++) sim.step(sim.dt);
+  assert.equal(screens().filter((s) => s === 'live').length, 5, 'back');
+});

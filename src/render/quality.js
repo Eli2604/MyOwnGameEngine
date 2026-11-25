@@ -206,7 +206,7 @@ export function applyLive(P) {
 export const SURVEIL_QUALITY = {
   ultra: { mirror: 'planar', mirrors: 3, mirrorRes: 1024, feedRes: 512, feedHz: 15, feedsPerFrame: 2 },
   high: { mirror: 'planar', mirrors: 1, mirrorRes: 512, feedRes: 320, feedHz: 8, feedsPerFrame: 1 },
-  medium: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 256, feedHz: 4, feedsPerFrame: 1 },
+  medium: { mirror: 'planar', mirrors: 1, mirrorRes: 256, feedRes: 256, feedHz: 4, feedsPerFrame: 1 },
   low: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 160, feedHz: 2, feedsPerFrame: 1 },
   lowest: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 96, feedHz: 1, feedsPerFrame: 1 },
 };
