@@ -38,6 +38,12 @@ export const RELAX = 1.25;
 export const GROUND_R = 8;
 const GROUND_SIGMA = 3.5;
 const GROUND_MOVE = 3;
+/**
+ * How far (columns) along x and z a column of the ground looks for the edges of its terrace: a gentle
+ * slope's steps one voxel high (a beach's 1:12, every 12 columns, terraces wider than the gaussian's
+ * reach that it left flat with a rounded step between) become a ramp from edge to edge (groundRamp).
+ */
+export const GROUND_RAMP = 12;
 // (the weights of a full window: a field with less than 55 % of it found is not used)
 const GROUND_W = (() => {
   let s = 0;
@@ -139,16 +145,19 @@ export function meshChunk(sample, box, opts = {}) {
   const GR = GROUND_R;
   // (the columns beyond the margin read through sample(): the field the same in every chunk; each
   // column's top near a height found once)
-  const TW = nx + 2 * GR + 4, TD = nz + 2 * GR + 4;
+  const GE = GR + GROUND_RAMP + 2;
+  const TW = nx + 2 * GE, TD = nz + 2 * GE;
   const topsY = groundOf ? new Int32Array(TW * TD).fill(-1 << 30) : null;
   const topsV = groundOf ? new Float32Array(TW * TD) : null;
+  const rampY = groundOf ? new Int32Array(TW * TD).fill(-1 << 30) : null;
+  const rampV = groundOf ? new Float32Array(TW * TD) : null;
   const isGround = (gx, gy, gz) => {
     if (gx >= gx0 && gy >= gy0 && gz >= gz0 && gx < gx0 + nx && gy < gy0 + ny && gz < gz0 + nz) return smoothSolid[L(gx, gy, gz)] === 1;
     const m = sample(gx, gy, gz);
     return !!m && !!groundOf(m);
   };
   const colTop = (gx, gz, yc) => {
-    const key = gx - gx0 + GR + 2 + TW * (gz - gz0 + GR + 2);
+    const key = gx - gx0 + GE + TW * (gz - gz0 + GE);
     if (topsY[key] === yc) return topsV[key];
     let t = NaN;
     let above = isGround(gx, yc + GR + 1, gz);
@@ -163,6 +172,52 @@ export function meshChunk(sample, box, opts = {}) {
     topsY[key] = yc;
     topsV[key] = t;
     return t;
+  };
+  // a column's top on the ramp of its terrace (groundRamp): from the next column down along x or z
+  // (one voxel lower) to the next one up, its height rising linearly from half a voxel under its top
+  // to half a voxel over it; a column with no such edges near (flat ground, a ridge, a cliff) its top
+  const rampTop = (gx, gz, yc) => {
+    const key = gx - gx0 + GE + TW * (gz - gz0 + GE);
+    if (rampY[key] === yc) return rampV[key];
+    const t = colTop(gx, gz, yc);
+    let r = t;
+    if (t === t) {
+      let sw = 0, sf = 0;
+      for (let ax = 0; ax < 2; ax++) {
+        let up = 0, dn = 0, flat = 0;
+        for (const sg of [-1, 1]) {
+          let d = 1;
+          for (; d <= GROUND_RAMP; d++) {
+            const u = ax ? colTop(gx, gz + sg * d, yc) : colTop(gx + sg * d, gz, yc);
+            if (u === t) continue;
+            if (u === t + 1 && !up) up = d;
+            else if (u === t - 1 && !dn) dn = d;
+            else d = -1; // (a cliff, the ground ending, or the same way twice: no ramp along this axis)
+            break;
+          }
+          if (d > GROUND_RAMP) flat++;
+          if (d < 0) up = dn = -1;
+        }
+        // (one edge in reach and none the other way: that one is beyond the reach)
+        if (up > 0 && dn > 0 && flat === 0) {
+          sw += 1 / (up + dn - 1);
+          sf += (dn - 0.5) / (up + dn - 1) / (up + dn - 1);
+        } else if (up > 0 && dn === 0 && flat === 1) {
+          const span = up + GROUND_RAMP;
+          sw += 1 / span;
+          sf += (GROUND_RAMP + 0.5) / span / span;
+        } else if (dn > 0 && up === 0 && flat === 1) {
+          const span = dn + GROUND_RAMP;
+          sw += 1 / span;
+          sf += (dn - 0.5) / span / span;
+        }
+      }
+      if (sw > 0) r = t + sf / sw - 0.5;
+
+    }
+    rampY[key] = yc;
+    rampV[key] = r;
+    return r;
   };
   // [height, dh/dx, dh/dz] at (vx, vz) near vy: a gaussian over (2·GR+1)² columns (vx, vy, vz the
   // surface-nets vertex, in its cell: the window inside the margin, the same in a neighbouring chunk)
@@ -179,7 +234,7 @@ export function meshChunk(sample, box, opts = {}) {
     for (let dz = -GR; dz <= GR; dz++) {
       for (let dx = -GR; dx <= GR; dx++) {
         const gx = cxr + dx, gz = czr + dz;
-        const t = colTop(gx, gz, yc);
+        const t = rampTop(gx, gz, yc);
         if (!(t === t)) continue;
         const ex = gx - vx, ez = gz - vz;
         const w = WX[dx + GR] * WZ[dz + GR];
@@ -319,7 +374,8 @@ export function meshChunk(sample, box, opts = {}) {
     // voxel steps, which the 5³ blur and its relaxing leave as rounded steps, become the slope);
     // its normal the field's
     let hn = null;
-    if (groundOf && groundOf(best) && grad(B5, vx, vy, vz, g) && g[1] > 0.5) {
+    // (a crust two voxels thick, a beach laid over nothing: its 5³ density has no slope up through it; the 3³ has)
+    if (groundOf && groundOf(best) && (grad(B5, vx, vy, vz, g) || grad(B3, vx, vy, vz, g)) && g[1] > 0.5) {
       const H = groundHeight(ux, uy, uz);
       if (H) {
         const k = smooth01((g[1] - 0.5) / 0.35);
@@ -520,13 +576,15 @@ export function expandMesh(m) {
  * How far round a chunk's box meshChunk reads its samples (the blur's margin, and the ground's
  * columns GROUND_R each way of a vertex, a sample further up and down): what a worker is sent.
  */
-export const SAMPLE_MARGIN = GROUND_R + 3;
+export const SAMPLE_MARGIN = GROUND_R + GROUND_RAMP + 3;
+/** The same up and down (the ground's columns are searched GROUND_R up and down, its ramps only across). */
+export const SAMPLE_MARGIN_Y = GROUND_R + 3;
 
 /**
  * meshChunk and expandMesh over samples given as an array (a worker's job, render/meshPool.js):
  * job = { box, step, h, sub: { o: [x, y, z] (its low corner), n: [nx, ny, nz], data (material ids,
  * x fastest) }, sharp (per material 0..1), field (per material: 1 the ground's height field) }.
- * The same mesh as meshChunk over the world's own samples, as long as sub covers SAMPLE_MARGIN round the
+ * The same mesh as meshChunk over the world's own samples, as long as sub covers SAMPLE_MARGIN (SAMPLE_MARGIN_Y up and down) round the
  * box (a read outside it throws). -> { m, e } or null (nothing there).
  */
 export function meshFromSamples(job) {

@@ -189,3 +189,39 @@ test("the spider forest's grass lies on the ground (placed 'auto' after the pine
   }
   assert.equal(high, 0, `grass voxels over a metre up: ${high}`);
 });
+
+test("a beach's strand: steps one voxel high every 20 columns, a crust two voxels thick, laid onto one smooth slope", () => {
+  // (as models/beach.js lays it over nothing: wider terraces than the gaussian's reach, its 5³ density flat through the crust)
+  const top = (x) => 12 - Math.floor(x / 20);
+  const strand = (x, y, z) => (y <= top(x) && y >= top(x) - 1 ? 1 : 0);
+  const box = [0, 0, 0, 64, 20, 12];
+  const opts = { h: 1, groundOf: () => true };
+  const m = meshChunk(strand, box, opts);
+  // (the plane through the step edges: 1/20 down along x, halfway between the two tops at each edge: positions at sample + 0.5)
+  const plane = (x) => 13.5 - x / 20;
+  let worst = 0, n = 0;
+  for (let v = 0; v < m.pos.length / 3; v++) {
+    const x = m.pos[v * 3], y = m.pos[v * 3 + 1], z = m.pos[v * 3 + 2];
+    if (x < 14 || x > 50 || z < 3 || z > 9 || m.nrm[v * 3 + 1] < 0.5) continue;
+    worst = Math.max(worst, Math.abs(y - plane(x)));
+    n++;
+  }
+  assert.ok(n > 50, `${n} vertices on the strand`);
+  assert.ok(worst < 0.2, `one slope across the steps: worst ${worst.toFixed(2)} voxels off it (a flat tread and a step was 0.5)`);
+  // (two chunks still meet on the same seam vertices)
+  const A = meshChunk(strand, [0, 0, 0, 32, 20, 12], opts), B = meshChunk(strand, [32, 0, 0, 64, 20, 12], opts);
+  const at = (mm) => {
+    const o = new Map();
+    for (let v = 0; v < mm.pos.length / 3; v++) if (mm.cell[v * 3] === 31) o.set(`${mm.cell[v * 3 + 1]},${mm.cell[v * 3 + 2]}`, mm.pos.slice(v * 3, v * 3 + 3));
+    return o;
+  };
+  const a = at(A), b = at(B);
+  let k = 0;
+  for (const [key, p] of a) {
+    const q = b.get(key);
+    if (!q) continue;
+    k++;
+    assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-5, `seam ${key}`);
+  }
+  assert.ok(k > 5);
+});
