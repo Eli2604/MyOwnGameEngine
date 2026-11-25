@@ -1589,6 +1589,26 @@ export function stepCity(sim, dt) {
   advanceCity(city, sim, dt, dtc);
 }
 
+/**
+ * The traffic's exhaust (sim/exhaust.js stepExhaust puts it into the air): each car on the move
+ * that is only its lane position (the world's own cars give off their own), its speed and how hard
+ * it pulls away. Over the world's ground only.
+ */
+function trafficExhaust(city, sim, dtc) {
+  const w = sim?.world;
+  if (!w?.colTop) return;
+  const out = (w.trafficExhaust ??= []);
+  out.length = 0;
+  const [sx, , sz] = w.size ?? [w.nx * w.h, 0, w.nz * w.h];
+  for (const c of city.cars) {
+    const v0 = c.vPrev ?? c.v;
+    c.vPrev = c.v;
+    if (c.state === 'parked' || c.phys || !(c.x >= 0 && c.z >= 0 && c.x < sx && c.z < sz)) continue;
+    const col = w.colTop[Math.floor(c.x / w.h) + w.nx * Math.floor(c.z / w.h)];
+    out.push({ x: c.x, z: c.z, y: col >= 0 ? (col + 1) * w.h : 0, yaw: c.yaw, v: c.v, a: dtc > 0 ? (c.v - v0) / dtc : 0, kind: c.kind, len: c.len });
+  }
+}
+
 /** The city on by dtc clock seconds (dt of the world's): the step without the world's clock (the tests drive it). */
 export function advanceCity(city, sim, dt, dtc) {
   const t = city.t;
@@ -1616,6 +1636,7 @@ export function advanceCity(city, sim, dt, dtc) {
   tp = now();
   stepTraffic(city, dtc, t);
   for (const c of city.cars) carPose(city, c);
+  trafficExhaust(city, sim, dtc);
   P.traffic += now() - tp;
   tp = now();
   // the police (patrols, crimes, calls, officers on foot) and the riots (src/city/police.js, riot.js)

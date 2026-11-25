@@ -32,6 +32,7 @@
 import { carRot, pedals, setMode } from '../sim/carPhysics.js';
 import { MATERIALS } from '../sim/materials.js';
 import { initGates, gatePassable, gateSide, requestGate, gateThrough, smashGate, callsignOf, gateRadio } from '../sim/gates.js';
+import { blindSpeed } from '../sim/carWinter.js';
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -464,7 +465,9 @@ export function stepDriver(car, dt, ctx = {}) {
   // a gate on the way: stop short of it, call, wait, through (gateStep)
   const gs = gateStep(car, D, ctx, dt);
   // what is ahead: slow, stop, steer round
-  let ob = ahead(car, ctx, 8 + speed * 1.2, gs?.skip);
+  // (behind frosted, snowed or misted glass he sees what is ahead late: sim/carWinter.js)
+  const sight = car.winter?.sight ?? 1;
+  let ob = ahead(car, ctx, (8 + speed * 1.2) * (0.35 + 0.65 * sight), gs?.skip);
   if (D.direct && ob?.what === 'wall') ob = null; // (straight at it: through what is in the way)
   let vObs = Infinity;
   // (a wall it has stood in front of for a while: back off, plan again; three times: it gives up)
@@ -499,7 +502,10 @@ export function stepDriver(car, dt, ctx = {}) {
   // its last few metres of lining up made)
   const vBend = D.direct ? Infinity : Math.sqrt((D.latMax ?? 3.5) / Math.max(kappa, 1e-3));
   const vEnd = D.through ? Infinity : Math.sqrt(2 * 3 * Math.max(0, toEnd - D.radius * 0.5));
-  const vWant = Math.min(D.speed, vBend, vEnd + 0.8, vObs, gs?.vCap ?? Infinity, cornerSpeed(D, p, -car.yaw));
+  // half blind: he creeps; next to blind he waits a while for the heater to clear it (then goes all the same)
+  let vBlind = blindSpeed(sight);
+  if (sight < 0.12 && (D.blindWait = (D.blindWait ?? 0) + dt) < 90) vBlind = 0;
+  const vWant = Math.min(D.speed, vBend, vEnd + 0.8, vObs, gs?.vCap ?? Infinity, cornerSpeed(D, p, -car.yaw), vBlind);
   const e = vWant - car.u;
   let thr = clamp(0.15 + e * 0.35, 0, 1), brk = clamp(-e * 0.5, 0, 1);
   if (vWant < 0.2 && car.u < 0.3) {

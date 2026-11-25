@@ -1,5 +1,6 @@
 import { boardCar, leaveCar, SEAT_DROP } from './cars.js';
-import { carToWorld } from './carPhysics.js';
+import { carToWorld, startEngine } from './carPhysics.js';
+import { winterPanels, scrape, brushSnow, setHeater, setRearHeat } from './carWinter.js';
 import { partsOf } from './suvParts.js';
 import { SHARD_KINDS, MAX_SHARDS } from './windows.js';
 import { impact } from './impact.js';
@@ -89,6 +90,101 @@ function setDoor(c, id, open) {
   }
 }
 
+/**
+ * Clearing a car's glass before he drives (a frosted, snowed-in car): first he opens it, starts
+ * the engine and puts the heater and the heated rear window on (the plume behind it while he
+ * works), then brushes the snow off the roof and the bonnet and scrapes: the windscreen's
+ * near half from his side, its far half from the other, the rear window, his own side window.
+ * Each job: where he stands (car frame), the pane, its strip of u, the strokes over it.
+ */
+function clearingJobs(c) {
+  const G = winterPanels(c), W = c.spec?.W ?? 1.8, cx1 = G.ws.o[0], cx0 = G.rear.o[0];
+  const side = W / 2 + 0.45;
+  const jobs = [{ kind: 'start', stand: [cx1 - 0.9, 0, -side], dur: 3 }];
+  const snow = c.winter.surf.roof.d + c.winter.surf.bonnet.d;
+  if (snow > 0.02) jobs.push({ kind: 'brush', stand: [cx1 + 0.1, 0, -side], dur: 4 + snow * 40 });
+  jobs.push({ kind: 'scrape', pane: 'ws', stand: [cx1 - 0.05, 0, -side], u: [0, 0.56] });
+  jobs.push({ kind: 'scrape', pane: 'ws', stand: [cx1 - 0.05, 0, side], u: [0.44, 1] });
+  jobs.push({ kind: 'scrape', pane: 'rear', stand: [cx0 + 0.05, 0, side], u: [0, 1] });
+  jobs.push({ kind: 'scrape', pane: 'sideL', stand: [(cx0 + cx1) / 2, 0, -side], u: [0, 1] });
+  for (const J of jobs)
+    if (J.kind === 'scrape') {
+      const P = c.winter.panes[J.pane];
+      // strokes of the scraper at ~0.5 m/s across its strip, a hand's width lower each pass
+      J.passes = Math.max(2, Math.ceil(P.h / 0.16));
+      J.dur = (J.passes * (J.u[1] - J.u[0]) * P.w) / 0.5 + 0.6;
+    }
+  return jobs;
+}
+
+/** One step of clearing (B.jobs): to each job's place round the car, then the job. */
+function stepClearing(c, m, B, dt) {
+  const J = B.jobs[0];
+  if (!J) {
+    B.phase = 'walk';
+    B.t = 0;
+    return true;
+  }
+  const at = carToWorld(c, J.stand);
+  const dx = at[0] - m.p[0], dz = at[2] - m.p[2], d = Math.hypot(dx, dz);
+  if (!J.there) {
+    if (d < 0.1) {
+      J.there = true;
+      J.t = 0;
+    } else {
+      const [wx, wz] = aroundCar(c, m.p, Math.sign(J.stand[2]) || -1) ?? [dx, dz];
+      const wd = Math.hypot(wx, wz) || 1;
+      const step = Math.min(d, 1.35 * dt);
+      m.p[0] += (wx / wd) * step;
+      m.p[2] += (wz / wd) * step;
+      m.yaw = Math.atan2(wx, wz);
+      m.anim = 'walk';
+      return true;
+    }
+  }
+  J.t += dt;
+  const G = winterPanels(c);
+  const face = (l) => {
+    const q = carToWorld(c, l);
+    m.yaw = Math.atan2(q[0] - m.p[0], q[2] - m.p[2]);
+  };
+  if (J.kind === 'start') {
+    // in at the door, the key, the heater and the rear window on, out again
+    face([J.stand[0], 1, 0]);
+    m.anim = 'idle';
+    if (!J.started && J.t > 1.2) {
+      J.started = true;
+      c._clearKeep = !c.keepRunning; // (left running while he works: sim/cars.js controls)
+      c.keepRunning = true;
+      if (!c.running) startEngine(c);
+      setHeater(c, true);
+      setRearHeat(c, true);
+    }
+  } else if (J.kind === 'brush') {
+    face([G.bonnet.o[0] + 0.3, 1, 0]);
+    m.anim = 'scrapeGlass';
+    const f = Math.min(1, dt / (J.dur * 0.5));
+    brushSnow(c, 'roof', f);
+    brushSnow(c, 'bonnet', f);
+    brushSnow(c, 'ws', f * 0.7);
+  } else {
+    const P = G[J.pane];
+    const tt = Math.min(1, J.t / J.dur);
+    const pass = Math.min(J.passes - 1, Math.floor(tt * J.passes));
+    const f = tt * J.passes - pass;
+    // (back and forth across the strip; down the pane a pass at a time)
+    const along = pass % 2 ? 1 - f : f;
+    const u = J.u[0] + (J.u[1] - J.u[0]) * along;
+    const v = 1 - (pass + 0.5) / J.passes;
+    scrape(c, J.pane, u, v, 0.11, dt);
+    face([P.o[0] + P.eu[0] * u + P.ev[0] * v, 1, P.o[2] + P.eu[2] * u + P.ev[2] * v]);
+    m.anim = 'scrapeGlass';
+    m.animPhase = null;
+  }
+  if (J.t >= J.dur) B.jobs.shift();
+  return true;
+}
+
 /** One step of a man getting in. Returns true while it goes on. */
 function stepBoarding(sim, m, dt) {
   const B = m.boarding, c = B.car, s = c.seats[B.seat];
@@ -101,6 +197,18 @@ function stepBoarding(sim, m, dt) {
   const at = carToWorld(c, D.stand);
   B.t += dt;
   const yawCar = c.yaw;
+  // a frosted or snowed-in car: the driver clears its glass first (sim/carWinter.js), unless the
+  // scene has him drive off half blind (params.clearGlass 'none')
+  if (B.phase === 'walk' && !B.cleared && s.drive) {
+    B.cleared = true;
+    const jobs = c.winter && c.params?.clearGlass !== 'none' && c.winter.sight < 0.6 ? clearingJobs(c) : null;
+    if (jobs?.length) {
+      B.jobs = jobs;
+      B.phase = 'clear';
+      B.t = 0;
+    }
+  }
+  if (B.phase === 'clear') return stepClearing(c, m, B, dt);
   if (B.phase === 'walk') {
     const dx = at[0] - m.p[0], dz = at[2] - m.p[2], d = Math.hypot(dx, dz);
     if (d < 0.08) {
@@ -164,6 +272,7 @@ function stepBoarding(sim, m, dt) {
     setDoor(c, D.id, 1.15 * (1 - smooth((B.t - 0.25) / (BOARD.close - 0.3))));
     if (B.t >= BOARD.close) {
       setDoor(c, D.id, 0);
+      if (c._clearKeep) c.keepRunning = c._clearKeep = false;
       if (c.kind !== 'suv' && c.parts?.[D.id]) c.parts[D.id].latched = true;
       m.anim = s.drive ? 'carDrive' : 'carSit';
       m.animPhase = null;
