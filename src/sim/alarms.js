@@ -60,7 +60,11 @@ export function triggerAlarm(sim, k, by = 'button', at = null) {
   return true;
 }
 
-function sendGuards(sim, A) {
+/**
+ * The guards of A's side (A.side; 'none': all) within 120 m sent to A.cause: an alarm's, a security
+ * camera's (sim/surveil.js: A.label says what sent them).
+ */
+export function sendGuards(sim, A) {
   const w = sim.world;
   const asked = new Set();
   for (const e of w.enemies ?? []) {
@@ -72,7 +76,7 @@ function sendGuards(sim, A) {
       asked.add(sq);
       // (careful: the commander sends two men to look; rush: the whole team runs there and searches round it)
       const rush = A.response === 'rush';
-      if (!sq.threat && (!sq.inv || (rush && !sq.inv.urgent))) sq.investigate?.(A.cause.slice(), A.trigger === 'camera' ? 'the gate camera' : 'the alarm', { urgent: rush });
+      if (!sq.threat && (!sq.inv || (rush && !sq.inv.urgent))) sq.investigate?.(A.cause.slice(), A.label ?? (A.trigger === 'camera' ? 'the gate camera' : 'the alarm'), { urgent: rush });
       continue;
     }
     if (['retreat', 'flee', 'engage'].includes(e.state)) continue;

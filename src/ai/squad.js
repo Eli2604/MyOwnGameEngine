@@ -1712,7 +1712,8 @@ export class SquadAI {
           if (m.lightOn && m.beam && lightAt([m.beam], at) > 0) R = Math.max(R, m.beam.range ?? BEAM.range);
         }
         const los = H.sightLine ? (a, b) => H.sightLine(a, b) : () => H.lineOfSight?.(m.p, h.p) ?? true;
-        const r = perceive(m, h, dt, { now, range: R, los, light: 1, eye, at, expect: this.threat, prof: senseProfile(m, 'human') });
+        // (round a corner in a mirror, a pane against the dark: one bounce, less sure: ai/reflect.js)
+        const r = perceive(m, h, dt, { now, range: R, los, light: 1, eye, at, expect: this.threat, prof: senseProfile(m, 'human'), mirrors: H.mirrors?.() });
         if (r.seen && (!spot || r.d < spot.d)) spot = { m, d: r.d };
         if (r.seen) (this.spotBy.get(h) ?? this.spotBy.set(h, []).get(h)).push(m);
       }

@@ -459,6 +459,12 @@ export function placeObject(world, obj, ownerIndex = -1) {
   for (const st of built.seats ?? []) (world.seats ??= []).push({ p: toWorld(...st.p), facing: dirToWorld(st.facing), owner: ownerIndex, by: null });
   if (built.lamp) (world.lamps ??= []).push({ ...built.lamp, p: toWorld(...built.lamp.p), dir: dirToWorld(built.lamp.dir), owner: ownerIndex, on: false });
   if (built.alarm) (world.alarms ??= []).push({ ...built.alarm, p: toWorld(...built.alarm.p), face: dirToWorld(built.alarm.face), button: toWorld(...built.alarm.button), across: dirToWorld([1, 0, 0]), owner: ownerIndex, active: false });
+  // surveillance (models/surveillance.js, sim/surveil.js): a camera, a power cabinet, a server, a monitor wall, a mirror
+  if (built.cctv) (world.cctvs ??= []).push({ ...built.cctv, p: toWorld(...built.cctv.p), face: dirToWorld(built.cctv.face), owner: ownerIndex });
+  if (built.cabinet) (world.cabinets ??= []).push({ ...built.cabinet, p: toWorld(...built.cabinet.p), front: dirToWorld(built.cabinet.front), mainA: toWorld(...built.cabinet.mainA), mainB: toWorld(...built.cabinet.mainB), owner: ownerIndex });
+  if (built.server) (world.servers ??= []).push({ ...built.server, p: toWorld(...built.server.p), owner: ownerIndex });
+  if (built.monitor) (world.monitors ??= []).push({ ...built.monitor, p: toWorld(...built.monitor.p), face: dirToWorld(built.monitor.face), seat: toWorld(...built.monitor.seat), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
+  if (built.mirror) (world.mirrorSpecs ??= []).push({ ...built.mirror, c: toWorld(...built.mirror.c), n: dirToWorld(built.mirror.n), owner: ownerIndex });
   if (built.gravityZone) (world.gravityZones ??= []).push({ params: built.gravityZone, c: toWorld(0, built.gravityZone.shape === 'sphere' ? built.gravityZone.width / 2 : built.gravityZone.height / 2, 0), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
   if (built.window) (world.windows ??= []).push({ params: built.window, owner: ownerIndex, origin: toWorld(0, 0, 0), across: dirToWorld([1, 0, 0]), out: dirToWorld([0, 0, 1]) });
   if (built.vehicle) world.vehicles.push({ ...built.vehicle, seat: toWorld(...built.vehicle.seat), base: toWorld(0, 0, 0), heading: rot, owner: ownerIndex, obj });

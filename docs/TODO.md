@@ -320,6 +320,32 @@ GPU.
     `mirrorPeek`, a mirror in the kit or a shard of glass) and the security cameras below as
     another sense. Mirrors and panes are also drawn with real reflections where the quality tier
     allows (planar or screen-space reflections on the higher tiers).
+  - Built (branch surveil; test/reflect.test.js, test/glassSight.test.js): ai/reflect.js (the
+    surfaces, the bounce, its quality by kind, size, angle and light; a convex mirror's wide, small
+    image); ai/perception.js perceive takes one bounce when the straight line fails (the mirror in
+    his field of view, REFLECT_K less exposure, `via`/`unsure` on the result; both ways by the
+    geometry; looked for within 60 m only); w.mirrors (sim/surveil.js): the placed mirrors
+    (models/surveillance.js `mirror`: wall, convex, polished metal, still water), both faces of
+    every window (glass against its back light, measured each second) and the cars' wing mirrors
+    and paint. Breaking them (sim/surveil.js waryOfMirrors, every 0.5 s per agent): a round at it,
+    a blow within reach, else a step to the spot least on show (reflectionRisk / leastShown).
+    Dangers and hiding places spotted directly or in a mirror (spotDangers: w.charges, w.traps,
+    w.lasers, w.laserDots, w.hides). Glass (ai/glass.js): a window's or a glass door's state
+    (surface clear / dirty / tinted / misted / frosted, wet, blind, curtain: W.glass at run time,
+    or the window's params), the veil of the looker's own side's light, glare by day; the guards'
+    and the squads' noticing line goes through it (ai/enemies.js seeLine; `sightLine` stays the
+    plain test). Drawn: render/surveil.js, planar mirrors (Reflector) on ultra (3, 1024) and high
+    (1, 512), a polished surface below (render/quality.js SURVEIL_QUALITY).
+  - Left: the avoid step is only decided (e.mirrorAct.to), not walked (no hook in the squads'
+    or the guards' movement), and covering one's own reflection is not done; windows' glass states
+    are not drawn (render/windows.js: frosted, misted, blinds, curtains), nor have the window model's
+    editor params for them; glass in other prims (the office's windows, a car's glass) has plain
+    glass (no state) unless set in w.paneStates; screen-space reflections not done; the dragon
+    sees by reflection only through perceive's world (no tuning). Light: ai/perception.js
+    ambientLight reads world.ambient, which is the air temperature (°C), so the agents' "light" is
+    1 by night as by day unless the world is `dark`; ai/glass.js and the cameras use w.skyLight (from
+    the sun, set by sim/surveil.js) instead. Fixing ambientLight changes every night scene's guards:
+    left for a decision.
 - **Objects: security cameras and their power.**
   - Cameras: CCTV cameras are mounted at angles on walls, poles and ceilings. Kinds: a fixed
     directional camera (a view cone), a pan camera sweeping its arc, and an omnidirectional dome.
@@ -335,6 +361,26 @@ GPU.
       armoured housing), so one round breaks a plain one and not an armoured one.
   - Power and the building: the cabinet also feeds the building's lights. This builds on the
     existing wire cutting (src/ai/wireCut.js) and the batteries/electrics in sim/batteries.js.
+  - Built (branch surveil; the scenario `surveilPost`; test/surveil.test.js): models/surveillance.js
+    (cctv: fixed / pan / dome on a wall, a pole or a ceiling, hardening plain / vandal / armoured;
+    powerCabinet with its switch, main cable and lit group; serverRack with analytics or not;
+    monitorWall; mirror; guardedOffice). sim/surveil.js: the cameras look with perceive (IR while
+    powered, through glass), a guard at the monitor wall raises the guards in ~1 s, a server with
+    analytics in 3 s, else only recorded (alarms.js sendGuards, now exported); every way of killing
+    one (its cables run down the pole / along the wall, cut by cutCable or a round within 4 cm;
+    the cabinet's switch, main cable, rounds, a charge; the server shot, blown, burnt over 75 °C,
+    soaked by a sprinkler for 3 s; the camera by HARDENING against each round's energy, a blow, a
+    blast); the cabinet's lamps go out with it; the guards notice a dead feed on a watched monitor
+    and a power cut. ai/darken.js: a squad whose objective is watched cuts the power at the
+    cabinet, or shoots each camera from a spot out of its view, or cuts an armoured one's cable,
+    holding its threat meanwhile. Drawn: render/surveil.js (housings, the pan head turning, the
+    LED; the monitor wall's feeds rendered to texture from each camera: 512 px at 15 Hz on ultra
+    down to 96 px at 1 Hz on lowest, 1–2 a frame).
+  - Left: the cables are not drawn; a camera has no way to be covered (a bag, paint); the darken
+    drill stops at contact and only tries again after 45 s; in the scenario the team is often seen
+    first through the lit guard room's window (the squads see far by night: the ambientLight note
+    above); monitors are on the server's power, not the cabinet's; the feeds skip post-processing
+    (no CCTV grain); no UI to switch a cabinet or cut a cable as the player (E at it) yet.
 - **Vehicles: exhaust fumes and a car in winter.**
   - Exhaust fumes by the weather: a running engine gives off exhaust at the tailpipe, warm and
     moist, into the air simulation. In freezing air it condenses to a thick white plume that

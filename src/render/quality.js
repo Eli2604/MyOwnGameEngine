@@ -84,3 +84,18 @@ export function levelOf(quality) {
 
 /** Auto never climbs past this (ultra only when chosen). */
 export const AUTO_BEST = 1;
+
+/**
+ * Surveillance by level (render/surveil.js): mirrors drawn as planar reflections (a second render
+ * of the scene from the mirrored eye, mirrorRes texels a side, at most `mirrors` of them, the
+ * nearest) or, below, a polished surface that shows the sky's light (no extra render); the monitor
+ * wall's camera feeds rendered feedRes texels wide, feedHz times a second each, feedsPerFrame of
+ * them at most in one frame (the rest wait their turn).
+ */
+export const SURVEIL_QUALITY = {
+  ultra: { mirror: 'planar', mirrors: 3, mirrorRes: 1024, feedRes: 512, feedHz: 15, feedsPerFrame: 2 },
+  high: { mirror: 'planar', mirrors: 1, mirrorRes: 512, feedRes: 320, feedHz: 8, feedsPerFrame: 1 },
+  medium: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 256, feedHz: 4, feedsPerFrame: 1 },
+  low: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 160, feedHz: 2, feedsPerFrame: 1 },
+  lowest: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 96, feedHz: 1, feedsPerFrame: 1 },
+};

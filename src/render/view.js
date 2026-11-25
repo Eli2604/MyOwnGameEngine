@@ -39,6 +39,7 @@ import { flashEnvelope, flashLight } from './lightningFlash.js';
 import { FogBankRenderer, fogAt } from './weatherZones.js';
 import { voxelDecals } from './decals.js';
 import { LampRenderer } from './lamps.js';
+import { SurveilRenderer } from './surveil.js';
 import { LaserRenderer } from './laser.js';
 import { SoldierFx } from './soldierFx.js';
 import { fxOf } from './quality.js';
@@ -247,6 +248,7 @@ export class View {
     this.soldierFx = new SoldierFx(this.root); // laser designators' beams and dots, signal and illumination flares, glass breakers (render/soldierFx.js)
     this.laserR = new LaserRenderer(this.root); // the laser cutter's beam and sparks, charges on walls (sim/laserCutter.js, sim/acts.js)
     this.lampsR = new LampRenderer(this.root); // flood lights and alarms (sim/alarms.js)
+    this.surveilR = new SurveilRenderer(this.root, this); // security cameras, mirrors, the monitor wall's feeds (sim/surveil.js)
     this.fogBanks = new FogBankRenderer(this.root); // weather zones' fog lying in the valleys (render/weatherZones.js)
     this.shards = new ShardRenderer(this.root); // glass shards falling from a broken pane
     this.vision = new AnatomyVision(this.root); // x-ray (bones) or echo (vessels, organs) through people
@@ -545,6 +547,7 @@ export class View {
     this.windowsR.setWorld(world);
     this.fogBanks.setWorld(world);
     this.lampsR.setWorld(world);
+    this.surveilR.setWorld(world);
     this.laserR.setWorld(world);
     this.soldierFx.setWorld(world);
     this.catapultR.setWorld(world);
@@ -1198,6 +1201,7 @@ export class View {
     // the grass's fine blades (render/grassFur.js): thinner a level down, none at the lowest two
     this.trees?.setGrassDetail?.((this.grassUser ?? 1) * P.grass);
     this.shoreR?.setDetail(P.shore ?? 1); // (a shore's tufts, wrack and shells: fewer, simpler a level down)
+    this.surveilR?.setTier(P.name); // (mirrors planar or polished, the monitor feeds' size and rate: render/quality.js SURVEIL_QUALITY)
     // the trunks round close by (16 sides) on medium and up; low keeps them 8-sided (render/trees.js)
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
     // the soldiers' kit that shows, and the glass shards drawn: by the tier (render/quality.js FX_TIERS)
@@ -1504,6 +1508,7 @@ export class View {
     this.rainPuddles.update(dt);
     this.windowsR.update();
     this.lampsR.update(this.time ?? 0, this.camera, sim.weather?.fog ?? 0);
+    this.surveilR.update(this.time ?? 0, sim);
     this.laserR.update(dt, this.time ?? 0);
     this.catapultR.update(this.time ?? 0);
     updateGlassRain(dt, sim.weather); // the beads on the glass (render/glassRain.js)
