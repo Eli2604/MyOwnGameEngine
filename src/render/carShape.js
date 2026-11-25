@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { loft, merge, part, wheel, box } from './carBodies.js';
+import { DASH } from '../models/car.js';
 import { carShapeOf, lerpKeys } from '../sim/carShape.js';
 import { wearRain } from './glassRain.js';
 
@@ -90,8 +91,14 @@ export function shapeGeometry(S, detail = 1) {
     return [1, 1, 1];
   };
   const xs = stations(S, detail >= 2 ? 0.14 : detail >= 1 ? 0.2 : 0.35);
-  const body = loft(xs.map((x) => ({ x, y0: foot(x), y1: top(x), hw0: hw(x) - 0.04, hw1: hw(x) - (box1 ? 0.02 : 0), r: box1 ? 0.22 : 0.45 })), paintCol, arc);
+  // (a van's cab open inside behind its glass: the body up to the windows' sill from the bulkhead
+  // behind the front seats forward, its roof, pillars and the panels round the side windows apart;
+  // the driver and his mate seen through the windscreen. Its load space behind stays a box.)
+  const cab = S.family === 'van' && !S.glass ? vanCab(S, top, hw) : null;
+  const xsB = cab ? [...new Set([...xs, cab.xc - 0.004, cab.xc])].sort((a, b) => a - b) : xs;
+  const body = loft(xsB.map((x) => ({ x, y0: foot(x), y1: cab && x >= cab.xc ? Math.min(top(x), cab.sill) : top(x), hw0: hw(x) - 0.04, hw1: hw(x) - (box1 ? 0.02 : 0), r: box1 ? 0.22 : 0.45 })), paintCol, arc);
   const paints = [body];
+  if (cab) paints.push(...cab.paint(arc));
   let glass;
   if (S.glass) {
     const R = S.roofLine;
@@ -139,6 +146,7 @@ export function shapeGeometry(S, detail = 1) {
   det.push(box(0.04, 0.16, Math.min(0.8, hwF * 0.85), TRIM, [L / 2 - 0.025, nose - 0.22, 0]));
   det.push(box(0.03, 0.11, 0.5, PLATE, [L / 2 + 0.005, 0.42, 0]));
   det.push(box(0.03, 0.11, 0.5, PLATE, [-L / 2 - 0.005, box1 ? 0.58 : 0.58, 0]));
+  if (cab) det.push(...cab.inside());
   if (S.glass) {
     // (seen through the glass: the front seats' backs and head rests, the rear bench, the dash)
     const cabF = S.ws.foot[0], cabR = S.rear.top[0];
@@ -155,6 +163,67 @@ export function shapeGeometry(S, detail = 1) {
   return G;
 }
 
+/**
+ * A van's cab drawn open (shapeGeometry): where its bulkhead is (xc: behind the front seats, sim/cars.js
+ * carSeats), the sill the body stops at under the windows; paint(arc): its roof, the panels between the
+ * bulkhead and the side windows and over them, the A pillars down the windscreen's edges, the cowl under
+ * it; inside(): the dash, the steering wheel (the driver's side: left, -z), the seats' backs and head rests.
+ */
+function vanCab(S, top, hw) {
+  const L = S.L, W = S.W;
+  const fx = 0.2 * L - DASH.seatBack; // (the front seats' x: sim/cars.js carSeats)
+  const xc = Math.min(S.side.x0f - 0.12, fx - 0.55);
+  const sill = S.belt + 0.1;
+  const roofTop = (x) => top(x);
+  const xr = S.ws.top[0];
+  const cabH = top(xr - 0.2);
+  const white = [1, 1, 1];
+  return {
+    xc,
+    sill,
+    paint(arc) {
+      const out = [];
+      // the roof over the cab (its front edge on the windscreen's top), as thick as the body's skin and a lining
+      const rx = [];
+      for (let x = xc - 0.02; x < xr; x += 0.15) rx.push(+x.toFixed(3));
+      rx.push(xr);
+      out.push(loft(rx.map((x) => ({ x, y0: roofTop(x) - 0.09, y1: roofTop(x), hw0: hw(x) - 0.03, hw1: hw(x) - 0.03, r: 0.4 })), () => white, arc));
+      for (const s of [-1, 1]) {
+        const z = s * (hw(xc) - 0.035);
+        // between the bulkhead and the side window (the door's back), and over the window (its header)
+        const h0 = cabH - 0.09 - sill;
+        out.push(part(new THREE.BoxGeometry(S.side.x0f - xc + 0.02, h0, 0.05), white, [(xc + S.side.x0f) / 2, sill + h0 / 2, z]));
+        const hh = cabH - 0.09 - S.side.y1;
+        if (hh > 0.01) out.push(part(new THREE.BoxGeometry(S.side.x1t - S.side.x0f + 0.04, hh + 0.02, 0.05), white, [(S.side.x0f + S.side.x1t) / 2, S.side.y1 + hh / 2, z]));
+        out.push(part(new THREE.BoxGeometry(S.side.x1f - S.side.x0f, S.side.y0 - sill + 0.02, 0.05), white, [(S.side.x0f + S.side.x1f) / 2, (sill + S.side.y0) / 2, z]));
+        // the A pillar: along the windscreen's edge, from its foot to the roof, the side's front corner with it
+        const a = [S.ws.foot[0] - 0.04, sill], b = [xr + 0.02, cabH - 0.06];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const g = new THREE.BoxGeometry(len, 0.16, 0.16);
+        out.push(part(g, white, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, s * (hw((a[0] + b[0]) / 2) - 0.08)], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]));
+      }
+      // the cowl under the windscreen, across
+      out.push(part(new THREE.BoxGeometry(0.12, 0.07, 2 * hw(S.ws.foot[0]) - 0.12), white, [S.ws.foot[0] - 0.02, sill + 0.03, 0]));
+      return out;
+    },
+    inside() {
+      const out = [];
+      const dashX = S.ws.foot[0] - 0.35;
+      out.push(box(0.5, 0.16, W - 0.3, [0.06, 0.06, 0.065], [dashX, sill - 0.02, 0])); // the dash
+      out.push(box(0.3, 0.05, W - 0.4, [0.04, 0.04, 0.045], [dashX + 0.12, sill + 0.07, 0])); // its top, under the screen
+      const zd = -Math.max(0.3, W * 0.24);
+      out.push(part(new THREE.TorusGeometry(0.19, 0.025, 6, 18), [0.04, 0.04, 0.045], [fx + 0.55, sill + 0.06, zd], [0, Math.PI / 2, -0.45]));
+      out.push(box(0.3, 0.05, 0.05, [0.05, 0.05, 0.05], [fx + 0.7, sill - 0.02, zd]));
+      for (const s of [-1, 1]) {
+        const z = s * Math.max(0.3, W * 0.24);
+        out.push(box(0.12, 0.62, 0.48, SEAT, [fx - 0.22, sill + 0.05, z]));
+        out.push(box(0.1, 0.18, 0.26, SEAT, [fx - 0.24, sill + 0.46, z]));
+      }
+      return out;
+    },
+  };
+}
+
 /** A wheel's geometry about its own centre (its axis along z, its face out on side s). Cached. */
 const wheelCache = new Map();
 function wheelGeometry(r, w, s) {
@@ -169,7 +238,9 @@ function wheelGeometry(r, w, s) {
 
 let glassMat = null, detailMat = null, wheelMat = null;
 function shared() {
-  glassMat ??= wearRain(new THREE.MeshStandardMaterial({ color: 0x1a252c, metalness: 0.7, roughness: 0.04, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide }));
+  // (glass, not a mirror: metalness 0, its reflection the Fresnel's; a metal-like 0.7 threw the bright
+  // sky of a dusk in the rain back off the windscreen white, the cab behind it lost)
+  glassMat ??= wearRain(new THREE.MeshStandardMaterial({ color: 0x18242b, metalness: 0, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.75 }));
   detailMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
   wheelMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.3 });
   return { glassMat, detailMat, wheelMat };
