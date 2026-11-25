@@ -640,7 +640,8 @@ export class View {
     if (edge) {
       this.ground.material = edgeMaterial(this.edgeLayer ?? edge.layer);
       setEdgeFade(this.ground.material, diag);
-      this.ground.position.y = edge.y - Math.min(0.02, world.h * 0.2);
+      // (on the snow lying along the edge as it starts: its top level with the snow in the scene)
+      this.ground.position.y = edge.y + (edge.snow ?? 0) - Math.min(0.02, world.h * 0.2);
       this.ground.scale.set(diag * 24, diag * 24, 1);
     }
 
