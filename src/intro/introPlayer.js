@@ -17,9 +17,14 @@ import { IntroSound } from '../audio/introSound.js';
 import * as THREE from 'three';
 
 export class IntroPlayer {
-  constructor(ctx) {
+  /**
+   * film: another film played the same way (the office movie: src/office/officeMovie.js), { Director,
+   * script, sound (IntroSound's options), skipLabel }; the intro's when none is given.
+   */
+  constructor(ctx, film = {}) {
     this.ctx = ctx;
     this.done = false;
+    this.film = { Director: IntroDirector, script: INTRO_SCRIPT, sound: {}, skipLabel: 'Skip intro ▸▸ (Esc)', ...film };
   }
 
   stage() {
@@ -54,9 +59,9 @@ export class IntroPlayer {
 
   start() {
     const C = this.ctx;
-    this.I = new IntroDirector(this.stage(), { script: INTRO_SCRIPT });
+    this.I = new this.film.Director(this.stage(), { script: this.film.script });
     // its sound: each beat's ambience, the world's guns and the kraken, a voice under each line (audio/introSound.js)
-    this.sound = new IntroSound().start();
+    this.sound = new IntroSound(this.film.sound).start();
     this.seenEv = new WeakMap();
     // a shot's own light (a lantern by the faces, a fill, the moon through the rack: introMovie.js shotLight);
     // one, made as the film starts, its intensity 0 between such shots
@@ -180,7 +185,7 @@ body.cinema .dlg { bottom: 9%; }`;
     document.body.append(this.captionEl);
     this.skipEl = document.createElement('button');
     this.skipEl.className = 'intro-skip';
-    this.skipEl.textContent = 'Skip intro ▸▸ (Esc)';
+    this.skipEl.textContent = this.film.skipLabel;
     this.skipEl.addEventListener('click', () => this.skip());
     document.body.append(this.skipEl);
   }

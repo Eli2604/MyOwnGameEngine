@@ -1297,6 +1297,7 @@ export class CinemaEditing {
         el('button', { class: 'rec', disabled: !S.clips.length, title: 'Play it and record the picture to a video file (WebM), saved when it ends or on Esc', onclick: () => this.play(true) }, '⏺ Record'),
         // the game's opening film (src/intro/): in its own world, the Fantasy world with Wreck Point
         el('button', { title: 'The intro movie: the docks at sunset, the voyage, the storm, the pirates, the kraken, the wreck; the game begins on the beach (src/intro/introScript.js; Esc skips)', onclick: () => (location.search = '?scenario=intro') }, '▶ Play intro'),
+        el('button', { title: 'The office raid: a van in the rain, the office building, the helicopter and the roof, the fight upstairs, the car park, the C4 door, the lab and its gas (src/office/officeScript.js; Esc skips)', onclick: () => (location.search = '?scenario=officeMovie') }, '▶ Play the office raid'),
       ),
     );
     this.showPlayhead(this.playhead, false);
