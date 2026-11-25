@@ -22,6 +22,10 @@ import { GroundFogPass } from './weatherZones.js';
  *             not drawn a second time for its normals, which doubled the frame's draw calls
  *   fog       the weather zones' fog banks as a volume (render/weatherZones.js GroundFogPass):
  *             from the scene's depth; on only while a zone has fog
+ *   guard     the firefly guard (FIREFLY): a value that is not a number black, +Inf and anything
+ *             over FIREFLY_CAP brought to it, and (the tier's firefly: 2) a lone pixel far over all
+ *             its neighbours pulled down to them: one bad sample (a stray HDR value off a particle,
+ *             a specular NaN) is not spread by the bloom and the lens into a white blob
  *   bloom     what is brighter than white bleeds light round it (UnrealBloom, from the HDR): only
  *             the part over its threshold (a soft knee), each pixel's share clamped (BLOOM_CLAMP),
  *             so a patch of fire glows and a few very hot pixels, or a wall lit just over white,
@@ -74,7 +78,11 @@ export class PostFX {
     // (its depth: the scene's; after the ambient occlusion the target holds none: the one that pass read this frame)
     this.groundFog.depthOf = () => (this.ao.enabled ? this.ao.depthTexture : null);
     composer.addPass(this.groundFog);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.45, 0.5, 1.0);
+    // the firefly guard: no value past what the frame can hold reaches the bloom, the tone mapping or the lens
+    this.firefly = new ShaderPass(FIREFLY);
+    this.firefly.uniforms.uTexel.value.set(1 / size.x, 1 / size.y);
+    composer.addPass(this.firefly);
+    this.bloom =new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.45, 0.5, 1.0);
     softBloom(this.bloom);
     composer.addPass(this.bloom);
     composer.addPass(new OutputPass());
@@ -97,6 +105,10 @@ export class PostFX {
     this.overlayEarly.enabled = !p.ao;
     this.overlayLate.enabled = !!p.ao;
     this.bloom.enabled = !!p.bloom;
+    // (the guard by the tier: 2 the cap and the lone hot pixels pulled down to their neighbours, 1 the cap alone)
+    const ff = p.firefly ?? 2;
+    this.firefly.enabled = ff > 0;
+    this.firefly.uniforms.uSpeckle.value = ff > 1 ? FIREFLY_SPECKLE : 0;
     this.grade.enabled = !!p.grade;
     this.smaa.enabled = p.aa === 'smaa';
     this.fxaa.enabled = p.aa === 'fxaa';
@@ -106,6 +118,7 @@ export class PostFX {
     this.composer.setPixelRatio(pixelRatio);
     this.composer.setSize(w, h);
     const W = Math.round(w * pixelRatio), H = Math.round(h * pixelRatio);
+    this.firefly.uniforms.uTexel.value.set(1 / W, 1 / H);
     this.fxaa.material.uniforms.resolution.value.set(1 / W, 1 / H);
     this.grade.material.uniforms.uAspect.value = W / Math.max(1, H);
   }
@@ -140,6 +153,80 @@ export class PostFX {
     return mats.size;
   }
 }
+
+/** The firefly guard's cap: the most luminance a pixel of the frame keeps (linear HDR; white is ~1, ACES is white by ~10). */
+export const FIREFLY_CAP = 64;
+/** A pixel brighter than this × its brightest neighbour (and over FIREFLY_FLOOR) is a lone firefly: pulled down to it. */
+export const FIREFLY_SPECKLE = 4;
+/** (the luminance a lone bright pixel keeps whatever its neighbours: a glint on the water stays a white point) */
+export const FIREFLY_FLOOR = 3;
+
+const lumOf = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+/** A colour made safe (the shader's guardSafe): not a number gives black, +Inf the largest, then its luminance capped (its hue kept). */
+export function fireflySafe(c, cap = FIREFLY_CAP) {
+  if (c.some((v) => Number.isNaN(v))) return [0, 0, 0];
+  const o = c.map((v) => Math.min(6e4, Math.max(0, v)));
+  const l = lumOf(o);
+  return l > cap ? o.map((v) => (v * cap) / l) : o;
+}
+/**
+ * The guard on one pixel (the FIREFLY pass, mirrored for the tests): c its colour, nbrs its four
+ * neighbours'. Made safe and capped; with speckle > 0, a pixel far over all of its neighbours
+ * (a NaN's or a lone hot sample's) brought down to speckle × the brightest of them (not under the floor).
+ */
+export function fireflyGuard(c, nbrs = [], { cap = FIREFLY_CAP, speckle = FIREFLY_SPECKLE, floor = FIREFLY_FLOOR } = {}) {
+  let o = fireflySafe(c, cap);
+  if (speckle > 0 && nbrs.length) {
+    const n = Math.max(...nbrs.map((q) => lumOf(fireflySafe(q, cap))));
+    const lim = Math.max(n * speckle, floor);
+    const l = lumOf(o);
+    if (l > lim) o = o.map((v) => (v * lim) / l);
+  }
+  return o;
+}
+
+/** The firefly guard (before the bloom): NaN to black, +Inf and the hottest capped, lone hot pixels pulled down. */
+export const FIREFLY = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uTexel: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
+    uCap: { value: FIREFLY_CAP },
+    uSpeckle: { value: FIREFLY_SPECKLE },
+    uFloor: { value: FIREFLY_FLOOR },
+  },
+  vertexShader: /* glsl */ `
+varying vec2 vUv;
+void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: /* glsl */ `
+uniform sampler2D tDiffuse;
+uniform vec2 uTexel;
+uniform float uCap, uSpeckle, uFloor;
+varying vec2 vUv;
+float gLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec3 guardSafe(vec3 c) {
+  // (by the bits: D3D's compiler takes a float to be never NaN and folds the usual NaN tests away)
+  uvec3 b = floatBitsToUint(c);
+  bvec3 special = equal(b & uvec3(0x7f800000u), uvec3(0x7f800000u));
+  bvec3 frac = notEqual(b & uvec3(0x007fffffu), uvec3(0u));
+  if (any(bvec3(special.x && frac.x, special.y && frac.y, special.z && frac.z))) return vec3(0.0);
+  c = mix(clamp(c, vec3(0.0), vec3(6.0e4)), vec3(6.0e4), vec3(special));
+  float l = gLum(c);
+  return l > uCap ? c * (uCap / l) : c;
+}
+void main() {
+  vec4 s = texture2D(tDiffuse, vUv);
+  vec3 c = guardSafe(s.rgb);
+  if (uSpeckle > 0.0) {
+    float n = max(max(gLum(guardSafe(texture2D(tDiffuse, vUv + vec2(uTexel.x, 0.0)).rgb)), gLum(guardSafe(texture2D(tDiffuse, vUv - vec2(uTexel.x, 0.0)).rgb))),
+                  max(gLum(guardSafe(texture2D(tDiffuse, vUv + vec2(0.0, uTexel.y)).rgb)), gLum(guardSafe(texture2D(tDiffuse, vUv - vec2(0.0, uTexel.y)).rgb))));
+    float lim = max(n * uSpeckle, uFloor);
+    float l = gLum(c);
+    if (l > lim) c *= lim / l;
+  }
+  float a = (floatBitsToUint(s.a) & 0x7f800000u) == 0x7f800000u ? 1.0 : clamp(s.a, 0.0, 1.0);
+  gl_FragColor = vec4(c, a);
+}`,
+};
 
 /** The most a pixel gives the bloom (its luminance over the threshold, linear HDR). */
 export const BLOOM_CLAMP = 4;
