@@ -337,9 +337,11 @@ function boidStep(w, s, dt, env) {
       az = sz * BOID.sep;
       if (cnt) {
         const inv = 1 / cnt;
-        ax += (avx * inv - vx) * BOID.align + (mx * inv - px) * BOID.cohere;
-        ay += (avy * inv - vy) * BOID.align + (my * inv - py) * BOID.cohere;
-        az += (avz * inv - vz) * BOID.align + (mz * inv - pz) * BOID.cohere;
+        // (milling in a ball: each its own way round it, its neighbours' way heeded less)
+        const al = ball ? BOID.align * 0.25 : BOID.align;
+        ax += (avx * inv - vx) * al + (mx * inv - px) * BOID.cohere;
+        ay += (avy * inv - vy) * al + (my * inv - py) * BOID.cohere;
+        az += (avz * inv - vz) * al + (mz * inv - pz) * BOID.cohere;
       }
       acc[k] = ax;
       acc[k + 1] = ay;
@@ -354,16 +356,16 @@ function boidStep(w, s, dt, env) {
       // and milling round it, all the same way
       const ox = px - ball.c[0], oy = py - ball.c[1], oz = pz - ball.c[2];
       const od = Math.hypot(ox, oy, oz) || 1e-3;
-      const f = ((od - ball.r * 0.6) * BOID.centre * 2.5) / od;
+      const f = ((od - ball.r * 0.6) * BOID.centre * 4) / od;
       ax -= ox * f;
       ay -= oy * f;
       az -= oz * f;
-      const hl = Math.hypot(ox, oz) || 1e-3;
-      // (round it at a pace its pull inward can hold: slower the nearer its middle)
-      const om = Math.min(want, hl * 1.8) / hl;
-      const tx = -oz * ball.spin * om, tz = ox * ball.spin * om;
+      // (each round its own tilted circle, all the same way: a ball, not a ring; at a pace its pull inward holds)
+      const kx = 0.7 * Math.sin(i * 2.4), kz = 0.7 * Math.cos(i * 1.7), kl = Math.hypot(kx, 1, kz);
+      const om = Math.min(1.6, want / Math.max(od, 0.05)) * ball.spin;
+      const tx = ((1 * oz - kz * oy) / kl) * om, ty = ((kz * ox - kx * oz) / kl) * om, tz = ((kx * oy - 1 * ox) / kl) * om;
       ax += (tx - vx) * BOID.goal * 2;
-      ay += (-oy * 0.3 - vy) * BOID.goal;
+      ay += (ty - vy) * BOID.goal * 2;
       az += (tz - vz) * BOID.goal * 2;
     } else if (!panic) {
       // strayed out of the school (it flattened: its height counts double): back to it
@@ -416,7 +418,7 @@ function boidStep(w, s, dt, env) {
     if (nl < want * 0.4) nl = want * 0.4;
     const f = nl / vl;
     vx *= f;
-    vy *= f * (1 - Math.min(0.5, dt * 1.2));
+    vy *= f * (ball ? 1 : 1 - Math.min(0.5, dt * 1.2)); // (in a ball: as free up and down as across)
     vz *= f;
     let ny = py + vy * dt;
     if (ny < lo) (ny = lo), (vy = Math.abs(vy) * 0.3);

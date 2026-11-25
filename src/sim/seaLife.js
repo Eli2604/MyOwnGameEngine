@@ -779,14 +779,14 @@ function schoolStep(sim, s, dt, men, M, obstacles) {
     // the ball edging off from the hunter, in its band, its middle where its fish are
     const B = s.ball;
     const fx = B.c[0] - B.from[0], fz = B.c[2] - B.from[2], fd = Math.hypot(fx, fz) || 1;
-    B.c[0] += ((s.c[0] - B.c[0]) * 0.5 + (fx / fd) * 0.35) * dt;
-    B.c[2] += ((s.c[2] - B.c[2]) * 0.5 + (fz / fd) * 0.35) * dt;
+    B.c[0] += ((s.c[0] - B.c[0]) * 0.3 + (fx / fd) * 0.12) * dt;
+    B.c[2] += ((s.c[2] - B.c[2]) * 0.3 + (fz / fd) * 0.12) * dt;
     const yb = s.band ? Math.max(s.band[0] + B.r, Math.min(s.band[1] - B.r * 0.5, s.c[1])) : s.c[1];
     B.c[1] += (yb - B.c[1]) * Math.min(1, dt);
     const bc = waterColumn(w, B.c[0], B.c[2]);
     if (bc) B.c[1] = Math.max(bc.bed + B.r + 0.3, Math.min(bc.surface - B.r * 0.6 - 0.3, B.c[1]));
     goal = B.c;
-    speed = F.speed * 1.5;
+    speed = F.speed * 0.9;
   }
   const env = { column: (x, z) => waterColumn(w, x, z), obstacles: s.obs ?? NONE, goal, speed, ball: s.ball && now > s.panicT ? s.ball : null };
   // (far off, on a long step: carried along)
