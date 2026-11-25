@@ -422,9 +422,11 @@ float fishFin = 0.0;`,
     .replace(
       '#include <roughnessmap_fragment>',
       `#include <roughnessmap_fragment>
-roughnessFactor = vFish.x > 1.5 ? 0.05 : vFish.x > 0.5 ? 0.55 : mix(${L.rough.toFixed(2)}, 0.2, fishSilver);
-metalnessFactor = 0.0;`,
+roughnessFactor = vFish.x > 1.5 ? 0.05 : vFish.x > 0.5 ? 0.55 : mix(${L.rough.toFixed(2)}, 0.2, fishSilver);`,
     )
+    // (metalnessFactor is declared by its own chunk, after the roughness's: set there, or the shader does not compile and no fish is drawn)
+    .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+metalnessFactor = 0.0;`)
     .replace(
       '#include <opaque_fragment>',
       `{
