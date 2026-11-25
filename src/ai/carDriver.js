@@ -112,9 +112,11 @@ function navCell(w, G, i, k) {
   const gd = G.gateDoor;
   const need = Math.ceil(CLEAR / h);
   // a column's surface: the lowest top of something with CLEAR m of air (or soft stuff, or a
-  // gate's arm) over it
+  // gate's arm) over it; not the floor of the hollow inside a terrain's shell (models/terrain.js: a
+  // hill is a shell of voxels): air with the terrain over it is no way
+  const terr = (G.terrainOwners ??= new Set((w.objectTree ?? []).map((e, k) => (e?.rec?.type === 'terrain' ? k : -2)).filter((k) => k >= 0)));
   const surf = (cx, cz) => {
-    let top = -1, run = 0, under = 0;
+    let top = -1, run = 0, under = 0, cand = null;
     for (let y = 0; y < w.ny; y++) {
       const i = cx + w.nx * (y + w.ny * cz);
       const m = mats[i];
@@ -122,15 +124,19 @@ function navCell(w, G, i, k) {
       if (empty) {
         if (top >= 0) {
           run++;
-          if (run >= need) return { y: (top + 1) * h, m: under };
+          if (run >= need && !cand) cand = { y: (top + 1) * h, m: under };
         }
       } else {
+        if (cand) {
+          if (!terr.has(w.owner[i])) return cand;
+          cand = null;
+        }
         top = y;
         under = m;
         run = 0;
       }
     }
-    return top >= 0 ? { y: (top + 1) * h, m: under } : null;
+    return cand ?? (top >= 0 ? { y: (top + 1) * h, m: under } : null);
   };
   const c = i + G.nx * k;
   let lo = Infinity, hi = -Infinity, wet = false, roads = 0, n = 0;
@@ -386,7 +392,8 @@ function ahead(car, ctx, range, skip = null) {
       if (ctx.groundAt) {
         const lx = S.L / 2 + d;
         const g = ctx.groundAt(w, car.x + R[0] * lx, car.z + R[6] * lx, base + 0.6);
-        if (g && g.y <= base + 0.55) base = Math.max(base - 1.5, g.y);
+        // (a car on a coarse grid's smoothed slope stands below the next terrace's top: one voxel up is ground)
+        if (g && g.y <= base + (car.bk ? 0.55 : Math.max(0.55, w.h * 1.05 + 0.3))) base = Math.max(base - 1.5, g.y);
       }
       for (const z of [-S.W / 2 + 0.2, 0, S.W / 2 - 0.2]) {
         const lx = S.L / 2 + d;
@@ -565,14 +572,19 @@ export function roadSense(car, D, dt, ctx = {}) {
   const g = car.ground;
   const uA = Math.abs(car.u ?? 0);
   // a slide he felt: the tail out, the wheels locked or spinning on it, the stability control cutting in
+  // (his memory of it is the man's, not the route's: kept on the car from one leg of a lap to the next)
+  const mem = (car.roadMem ??= { slidT: 0, slidMu: 1 });
+  D.slidT = mem.slidT;
+  D.slidMu = mem.slidMu;
   const slid = uA > 2 && (Math.abs(car.alphaR ?? 0) > 0.12 || (car.esp ?? 0) > 0.4 || (car.lockF ?? 0) > 0 || (g?.slip ?? 0) > 0.5);
   if (slid) D.slidT = 30;
   else D.slidT = Math.max(0, (D.slidT ?? 0) - dt);
+  mem.slidT = D.slidT;
   const muW = car.groundInfo?.muW;
   let mu = g?.muMin ?? (muW ? Math.min(muW[0], muW[1], muW[2], muW[3]) : car.groundInfo?.mu ?? 1);
   if (g?.blackIce && !(D.slidT > 0)) mu = 0.75; // (unseen: a wet-looking road)
   else if (D.slidT > 0) mu = Math.min(mu, D.slidMu ?? mu);
-  if (slid) D.slidMu = Math.min(g?.muMin ?? (muW ? Math.min(...muW) : 1), 0.5);
+  if (slid) mem.slidMu = D.slidMu = Math.min(g?.muMin ?? (muW ? Math.min(...muW) : 1), 0.5);
   // a frost: he is warier on a road that might be icy
   const W = ctx.sim?.weather;
   if (W && W.ambient < 2 && !W.indoor) mu = Math.min(mu, 0.85);

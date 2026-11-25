@@ -292,7 +292,14 @@ export function voxelGround(w, x, z, yFrom) {
   return null;
 }
 
-/** The ground smoothed where the grid is coarse: the voxel steps of a slope as a ramp. */
+/**
+ * The ground smoothed where the grid is coarse: the voxel steps of a slope as a ramp. Each cell's
+ * height is the mean of the columns round it (5 × 5) that are part of the same slope (no steeper
+ * than ~60 % from it: a hill's terraces of one voxel every few metres; not a wall, a kerb of two
+ * voxels, a ledge), so a hill of 0.5 m voxels is driven as the slope it is (from rest too) rather
+ * than as steps of 0.5 m; the heights are cached per column (w._groundSmooth, cleared when the
+ * world's shape changes). Between the cells' centres, bilinear.
+ */
 export function smoothGround(w, x, z, yFrom) {
   const g0 = voxelGround(w, x, z, yFrom);
   const h = w.h;
@@ -303,10 +310,33 @@ export function smoothGround(w, x, z, yFrom) {
   for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
     const g = voxelGround(w, (ix + a + 0.5) * h, (iz + b + 0.5) * h, yFrom);
     if (!g || Math.abs(g.y - g0.y) > h * 1.05) return g0;
-    q.push(g.y);
+    q.push(terraced(w, ix + a, iz + b, g.y));
   }
   const y = (q[0] * (1 - tx) + q[1] * tx) * (1 - tz) + (q[2] * (1 - tx) + q[3] * tx) * tz;
   return { ...g0, y };
+}
+/** Column (cx, cz)'s height smoothed over the slope it is on (its own ground top at y0). */
+function terraced(w, cx, cz, y0) {
+  if (w._groundSmoothV !== w.geomVersion) {
+    w._groundSmooth = new Map();
+    w._groundSmoothV = w.geomVersion;
+  }
+  const h = w.h;
+  const key = (cx + 1) + (cz + 1) * 70000 + Math.round(y0 / h) * 4.9e9;
+  const got = w._groundSmooth.get(key);
+  if (got !== undefined) return got;
+  let s = 0, n = 0;
+  for (let b = -2; b <= 2; b++)
+    for (let a = -2; a <= 2; a++) {
+      const g = a || b ? voxelGround(w, (cx + a + 0.5) * h, (cz + b + 0.5) * h, y0 + 1.6) : { y: y0 };
+      if (!g || Math.abs(g.y - y0) > 0.6 * h * Math.max(Math.abs(a), Math.abs(b)) + h * 1.05) continue;
+      s += g.y;
+      n++;
+    }
+  const v = n ? s / n : y0;
+  if (w._groundSmooth.size > 400000) w._groundSmooth.clear();
+  w._groundSmooth.set(key, v);
+  return v;
 }
 
 /** Anything hard in the column at (x, z) between ya and yb (or outside the world)? Its material, or null. */
