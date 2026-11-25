@@ -46,7 +46,9 @@ export const ROAD_ICE = {
 };
 
 const NO_TOP = new Set(['leaves', 'needles', 'twigs', 'water', 'gasoline']);
-const FOLIAGE = new Set(['leaves', 'needles', 'twigs']);
+// (a tree's crown, its limbs and trunk: what lies under it is the ground)
+const FOLIAGE = new Set(['leaves', 'needles', 'twigs', 'bark', 'oak', 'pine', 'willow', 'deadWood']);
+const VEHICLES = new Set(['car', 'suv', 'tank', 'rocketTruck', 'motorcycle']);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 /** Dew point (°C) of air at Ta with relative humidity rh (Magnus). */
 export function dewPoint(Ta, rh) {
@@ -78,25 +80,31 @@ export class RoadIce {
     const h = w.h;
     this.top.fill(-1);
     this.bridge.fill(0);
+    // (the vehicles are not the ground: the road under them)
+    const car = new Set((w.objectTree ?? []).map((e, k) => (VEHICLES.has(e?.rec?.type) ? k : -2)).filter((k) => k >= 0));
+    for (const k of w.carOwners ?? []) car.add(k);
     for (let cz = 0; cz < nz; cz++)
       for (let cx = 0; cx < nx; cx++) {
         const c = cx + nx * cz;
         let y = colTop[c];
         while (y >= 0) {
           const m = mat[w.idx(cx, y, cz)];
-          if (m && !FOLIAGE.has(MATERIALS[m].name)) break;
+          if (m && !FOLIAGE.has(MATERIALS[m].name) && !car.has(w.owner[w.idx(cx, y, cz)])) break;
           y--;
         }
         if (y < 0) continue;
         const i = w.idx(cx, y, cz);
         if (NO_TOP.has(MATERIALS[mat[i]].name)) continue;
         this.top[c] = i;
-        // a deck: within ~1 m under its top, air (or water) with more below it
+        // a deck: within ~1 m under its top, air (or water) open to the outside air sideways; not the
+        // ground of a terrain (a hill is a shell of voxels, hollow inside: models/terrain.js)
+        const own = w.owner?.[i] ?? -1;
+        if (own >= 0 && w.objectTree?.[own]?.rec?.type === 'terrain') continue;
         const span = Math.max(2, Math.round(1.2 / h));
         for (let k = 1; k <= span && y - k > 0; k++) {
           const m = mat[w.idx(cx, y - k, cz)];
           if (!m || MATERIALS[m].name === 'water') {
-            this.bridge[c] = 1;
+            if (openSideways(w, cx, y - k, cz)) this.bridge[c] = 1;
             break;
           }
         }
@@ -104,6 +112,21 @@ export class RoadIce {
       }
     this.seenGeom = w.geomVersion;
   }
+}
+
+/** From the air at voxel (cx, y, cz), along x or z (≤ 30 m) to a column open to the sky at that height, through no solid? */
+function openSideways(w, cx, y, cz) {
+  const { nx, nz, colTop, mat } = w;
+  const far = Math.min(200, Math.ceil(30 / w.h));
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]])
+    for (let k = 1; k <= far; k++) {
+      const x = cx + dx * k, z = cz + dz * k;
+      if (x < 0 || z < 0 || x >= nx || z >= nz) break;
+      if (colTop[x + nx * z] < y) return true;
+      const m = mat[w.idx(x, y, z)];
+      if (m && MATERIALS[m].name !== 'water') break;
+    }
+  return false;
 }
 
 /** The air's temperature over column c (its air cell; the weather's where there is no grid). */

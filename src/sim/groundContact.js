@@ -344,7 +344,7 @@ export function surfaceAt(w, g, x, z, opts = {}) {
   if (out.snow) {
     kind = 'snow';
     // (thawing: the air over it above freezing, the ground under it warm, rain on it: wet, towards slush)
-    const Ta = w.airT && out.snow.air >= 0 ? w.airT[out.snow.air] : w.ambient ?? 0;
+    const Ta = Math.max(w.airT && out.snow.air >= 0 ? w.airT[out.snow.air] : -99, w.ambient ?? -99);
     st = { rho: out.snow.rho, wet: Math.max(temp > 0 ? 0.5 : 0, clamp(Ta / 2, 0, 1) * 0.8, rain * 0.6), speed: opts.speed ?? 0 };
   } else if (kind === 'grass') st = { wet: Math.max(rain, clamp((rel - 0.6) / 0.3, 0, 1), water > 0.002 ? 1 : 0) };
   else if (kind === 'mud') st = { soak: clamp((rel - 0.55) / 0.4, 0, 1) };
