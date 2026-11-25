@@ -287,11 +287,14 @@ test('no NaN, drawn, and its cost bounded: the spider forest for a minute', () =
   R.update(w, w.time, 0.016, eye, { humidity: 0.9, sun: new THREE.Vector3(0.5, 0.7, 0.2) });
   M.update(w, w.time, 0.016, eye);
   scene.updateMatrixWorld(true);
-  M.mesh.skeleton.update();
-  for (const v of M.mesh.skeleton.boneMatrices) assert.ok(Number.isFinite(v), 'a bone finite');
+  for (const F of M.figs.values()) {
+    if (!F.mesh) continue;
+    F.mesh.skeleton.update();
+    for (const v of F.mesh.skeleton.boneMatrices) assert.ok(Number.isFinite(v), 'a bone finite');
+  }
   scene.traverse((o) => {
     if (o.isInstancedMesh) for (let i = 0; i < o.count * 16; i++) assert.ok(Number.isFinite(o.instanceMatrix.array[i]), 'an instance finite');
   });
   assert.ok(R.stats.calls <= 16, `the spider, its web, its cocoons: ${R.stats.calls} draws`);
-  assert.equal(M.stats.calls, 1, 'the troop: one draw');
+  assert.ok(M.stats.calls >= 1 && M.stats.calls <= M.stats.monkeys, `the troop: one draw a monkey (${M.stats.calls})`);
 });

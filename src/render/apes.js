@@ -76,6 +76,21 @@ export function apeTemplate(build, tier = APE_TIERS.high) {
   T.geometry = (l) => {
     if (T.lods[l]) return T.lods[l];
     const M = T.sculptLod(l);
+    // (the skin, shell 0, and the shells of hair over it: fewer a level out, none at the far one)
+    const n = l === 0 ? tier.shells : l === 1 ? Math.max(2, Math.ceil(tier.shells / 2)) : 0;
+    return (T.lods[l] = skinGeometry(M, n, 1.6));
+  };
+  TEMPLATES.set(key, T);
+  return T;
+}
+
+/**
+ * A sculpt (render/creatureSculpt.js) as the skin's geometry: the skin and n shells of hair over
+ * it in one draw (instanced: aShell), its bones' weights, its hair (aHair: its length, how bare).
+ * r: the bounding sphere's radius (m, round the middle of the body). render/monkeys.js too.
+ */
+export function skinGeometry(M, n, r = 1.6) {
+  {
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(M.position, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(M.normal, 3));
@@ -86,27 +101,24 @@ export function apeTemplate(build, tier = APE_TIERS.high) {
     for (let v = 0; v < M.vertices; v++) (hair[v * 2] = M.fur[v]), (hair[v * 2 + 1] = M.bare[v]);
     g.setAttribute('aHair', new THREE.BufferAttribute(hair, 2));
     g.setIndex(new THREE.BufferAttribute(M.index, 1));
-    // (the skin, shell 0, and the shells of hair over it: fewer a level out, none at the far one)
-    const n = l === 0 ? tier.shells : l === 1 ? Math.max(2, Math.ceil(tier.shells / 2)) : 0;
     g.setAttribute('aShell', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n + 1 }, (_, i) => (n ? i / n : 0)), 1));
     g.instanceCount = n + 1;
-    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 1.6);
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, r / 2, 0), r);
     g.userData.triangles = M.triangles * (n + 1);
     g.userData.shells = n;
-    return (T.lods[l] = g);
-  };
-  TEMPLATES.set(key, T);
-  return T;
+    g.userData.face = !!M.face;
+    return g;
+  }
 }
 
 /* ───────────────────────────── the coat ───────────────────────────── */
 
-let COAT = null;
+const COATS = new Map();
 /** The coat: the skin and its shells of hair in one draw; bare skin leathery with a sheen; the eyes wet. */
-function coatMaterial() {
-  if (COAT) return COAT;
+export function coatMaterial(density = 440) {
+  if (COATS.has(density)) return COATS.get(density);
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0 });
-  const U = { uDensity: { value: 440 } };
+  const U = { uDensity: { value: density } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -189,7 +201,8 @@ roughnessFactor = vHair.y > 1.5 ? 0.07 : mix(0.7 - 0.3 * vShell, 0.4, clamp(vHai
   };
   m.customProgramCacheKey = () => 'ape-coat-v3';
   m.userData.U = U;
-  return (COAT = m);
+  COATS.set(density, m);
+  return m;
 }
 
 /* ───────────────────────────── what it holds ───────────────────────────── */

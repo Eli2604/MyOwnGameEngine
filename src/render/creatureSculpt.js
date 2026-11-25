@@ -1,5 +1,6 @@
 import { sculpt, mergeSculpts } from './sculpt.js';
 import { BI, BUILDS, restOf, primsOf, faceOf } from './apeAnatomy.js';
+import { monkeyPrims, monkeyFace } from './monkeyAnatomy.js';
 
 /**
  * A creature's sculpt made whole (pure JS, no three.js: it runs in a worker, creatureSculpt.worker.js,
@@ -9,6 +10,7 @@ import { BI, BUILDS, restOf, primsOf, faceOf } from './apeAnatomy.js';
  * a silverback's saddle laid over its back.
  *
  *   apeSculpt(build, k)      a great ape's (render/apeAnatomy.js) at k × the finest grid (render/apes.js)
+ *   monkeySculpt(build, k)   a monkey's (render/monkeyAnatomy.js; render/monkeys.js)
  *   cutMouth(part, F, cell)  the head's skin cut along the mouth's line: the lips part as the jaw drops
  *   faceParts(F, o)          the lids, the mouth's inside, the teeth (a sculpt part of their own)
  *   saddle(M, B, rest)       a silverback's silver back
@@ -21,6 +23,8 @@ import { BI, BUILDS, restOf, primsOf, faceOf } from './apeAnatomy.js';
 /** The parts' grid at the finest (m), and each level of detail's coarsening (render/apes.js). */
 export const APE_CELL = { body: 0.014, head: 0.007, hand: 0.0055, foot: 0.007 };
 export const LOD_K = [1, 2.2, 4.2];
+/** A monkey's grid at the finest (m): its parts a third of an ape's or less. */
+export const MONKEY_CELL = { body: 0.0055, head: 0.0026, hand: 0.0019, foot: 0.0023 };
 const SILVER = [0.42, 0.42, 0.45];
 
 const sstep = (a, b, x) => {
@@ -302,5 +306,21 @@ export function apeSculpt(build, k = 1) {
   return M;
 }
 
+/** A monkey's sculpt (render/monkeyAnatomy.js) at k × its finest grid: as an ape's, its tail in its body. */
+export function monkeySculpt(build, k = 1) {
+  const prims = monkeyPrims(build);
+  const F = monkeyFace(build);
+  const fine = k < 4;
+  const hc = MONKEY_CELL.head * k;
+  const head = sculpt(prims.head, { cell: hc });
+  const parts = [sculpt(prims.body, { cell: MONKEY_CELL.body * k }), fine ? cutMouth(head, F, hc) : head];
+  for (const h of prims.hands) parts.push(sculpt(h, { cell: Math.min(MONKEY_CELL.hand * k, 0.008) }));
+  for (const f of prims.feet) parts.push(sculpt(f, { cell: Math.min(MONKEY_CELL.foot * k, 0.009) }));
+  if (fine) parts.push(faceParts(F, { segs: 1 }));
+  const M = mergeSculpts(parts);
+  M.face = fine;
+  return M;
+}
+
 /** What the worker can be asked for: kind → (build, k) → a sculpt. */
-export const SCULPT_KINDS = { ape: apeSculpt };
+export const SCULPT_KINDS = { ape: apeSculpt, monkey: monkeySculpt };
