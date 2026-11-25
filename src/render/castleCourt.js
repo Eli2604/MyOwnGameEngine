@@ -237,6 +237,90 @@ function lionHead(B, R, fx, s, tnt) {
 }
 
 /** A soft round dot (the spray's drops). */
+/** The splash of a jet on the pond: its radius (m) on the water. */
+export const SPLASH_R = 0.45;
+const fr = (v) => v - Math.floor(v);
+const spH = (x, y) => fr(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);
+function spN(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  let fx = x - ix, fy = y - iy;
+  fx = fx * fx * (3 - 2 * fx);
+  fy = fy * fy * (3 - 2 * fy);
+  const a = spH(ix, iy), b = spH(ix + 1, iy), c = spH(ix, iy + 1), d = spH(ix + 1, iy + 1);
+  return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+}
+const sst = (e0, e1, x) => {
+  const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0)));
+  return t * t * (3 - 2 * t);
+};
+/**
+ * How white the splash is at (x, z) m from where the jet lands, at time t (s), seed its own (the
+ * shader's spCover, mirrored for the tests): churned, broken white water at its foot; three rings
+ * running out from it, each broken along its round and fading as it spreads; flecks of foam
+ * between; nothing at its rim (no disc's edge).
+ */
+export function splashCover(x, z, t, seed = 0) {
+  const qx = x / (2 * SPLASH_R), qz = z / (2 * SPLASH_R);
+  const r = Math.hypot(qx, qz) * 2;
+  if (r >= 1) return 0;
+  const ang = Math.atan2(qz, qx);
+  const n = spN(qx * 14 + seed * 7, qz * 14 + t * 3) * 0.6 + spN(qx * 31 - t * 2, qz * 31 - seed) * 0.4;
+  const core = (1 - sst(0.1, 0.34, r)) * sst(0.42, 0.6, n + 0.08 * (1 - r));
+  let rings = 0;
+  for (let k = 0; k < 3; k++) {
+    const ph = fr(t * 0.9 + k / 3 + seed);
+    const rr = 0.16 + 0.78 * ph, w = 0.035 + 0.03 * ph;
+    const broken = sst(0.3, 0.62, spN(ang * 4 + k * 3.1 + seed * 11, ph * 3 + k));
+    rings += Math.exp(-(((r - rr) / w) ** 2)) * (1 - ph) * broken;
+  }
+  const flecks = sst(0.7, 0.88, spN(qx * 45 + seed * 3 + t * 0.5, qz * 45)) * (1 - sst(0.3, 0.9, r));
+  return Math.min(1, Math.max(core, rings * 0.75, flecks * 0.6)) * (1 - sst(0.85, 1, r));
+}
+const SPLASH_GLSL = /* glsl */ `
+uniform float uSpT, uSpSeed;
+varying vec2 vSpQ;
+float spH(vec2 p) { return fract(sin(p.x * 127.1 + p.y * 311.7) * 43758.5453); }
+float spN(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = spH(i), b = spH(i + vec2(1.0, 0.0)), c = spH(i + vec2(0.0, 1.0)), d = spH(i + vec2(1.0, 1.0));
+  return a + (b - a) * f.x + (c - a) * f.y + (a - b - c + d) * f.x * f.y;
+}
+float spCover(vec2 q, float t, float seed) {
+  float r = length(q) * 2.0;
+  if (r >= 1.0) return 0.0;
+  float ang = atan(q.y, q.x);
+  float n = spN(q * 14.0 + vec2(seed * 7.0, t * 3.0)) * 0.6 + spN(q * 31.0 - vec2(t * 2.0, seed)) * 0.4;
+  float core = (1.0 - smoothstep(0.1, 0.34, r)) * smoothstep(0.42, 0.6, n + 0.08 * (1.0 - r));
+  float rings = 0.0;
+  for (int k = 0; k < 3; k++) {
+    float ph = fract(t * 0.9 + float(k) / 3.0 + seed);
+    float rr = 0.16 + 0.78 * ph, w = 0.035 + 0.03 * ph;
+    float broken = smoothstep(0.3, 0.62, spN(vec2(ang * 4.0 + float(k) * 3.1 + seed * 11.0, ph * 3.0 + float(k))));
+    rings += exp(-pow((r - rr) / w, 2.0)) * (1.0 - ph) * broken;
+  }
+  float flecks = smoothstep(0.7, 0.88, spN(q * 45.0 + vec2(seed * 3.0 + t * 0.5, 0.0))) * (1.0 - smoothstep(0.3, 0.9, r));
+  return min(1.0, max(core, max(rings * 0.75, flecks * 0.6))) * (1.0 - smoothstep(0.85, 1.0, r));
+}`;
+/** The splash's material: lit foam, its cover (spCover) its alpha; userData.uTime its clock. */
+function splashMaterial(seed) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xf2f6f8, roughness: 0.45, transparent: true, depthWrite: false });
+  const uT = { value: 0 }, uS = { value: seed };
+  m.userData.uTime = uT;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uSpT = uT;
+    sh.uniforms.uSpSeed = uS;
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vSpQ;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvSpQ = vec2(position.x, position.z) / ${(2 * SPLASH_R).toFixed(3)};`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\n' + SPLASH_GLSL)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= spCover(vSpQ, uSpT, uSpSeed);\nif (diffuseColor.a < 0.01) discard;');
+  };
+  m.customProgramCacheKey = () => 'jet-splash1';
+  return m;
+}
+
 function dropTexture() {
   if (typeof document === 'undefined' || typeof document.createElement('canvas').getContext !== 'function') return null;
   const c = document.createElement('canvas');
@@ -404,8 +488,9 @@ export class CastleCourtDrawing {
       pts.frustumCulled = false;
       pts.renderOrder = 4;
       this.group.add(pts);
-      // a churned patch of white where it lands
-      const foam = new THREE.Mesh(new THREE.CircleGeometry(0.22, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xf4f8fa, roughness: 0.4, transparent: true, opacity: 0.5, depthWrite: false, alphaMap: dropTex ?? null }));
+      // the splash where it lands: broken white water churned at its foot, rings of it running out
+      // and breaking up, flecks between (splashCover; a flat white disc was what it was)
+      const foam = new THREE.Mesh(new THREE.PlaneGeometry(2 * SPLASH_R, 2 * SPLASH_R).rotateX(-Math.PI / 2), splashMaterial(this.jets.length * 0.37 + 0.11));
       foam.position.set(J.land[0], level + 0.012, J.land[2]);
       foam.renderOrder = 2;
       foam.userData.noShadow = true;
@@ -422,7 +507,7 @@ export class CastleCourtDrawing {
       j.pts.visible = on;
       j.foam.visible = on;
       if (!on) continue;
-      j.foam.scale.setScalar(0.85 + 0.25 * Math.sin(this.t * 9 + j.s.p[2] * 5) + 0.1 * Math.random());
+      j.foam.material.userData.uTime.value = this.t;
       const arr = j.pts.geometry.attributes.position.array;
       const { pts, T, land } = j.J;
       j.drops.forEach((d, k) => {
