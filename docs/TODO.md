@@ -345,6 +345,32 @@ Left of the audit:
     - Water-shy: the bank is felt by probing ahead, not planned round (an animal in a narrow
       spit between two waters can stand stuck till its goal lapses); bridges and fords are not
       sought out.
+  - Built (branch creatures5, after the verify7 shots):
+    - No fish was drawn anywhere since creatures4 (the reef's schools, the lab's bait ball: only
+      the shark showed): render/fishLook.js set `metalnessFactor` before three's chunk declares
+      it, so the fish shader did not compile. Fixed; test/coatLook.test.js now spells each
+      creature shader's chunks out and checks every value is set after its declaration.
+    - The coat takes the light (render/apes.js coatMaterial): a physical material with a sheen on
+      the hair (a soft glow along the outline against the light, its share of the sky's and the
+      ground's light), black hair ~5% albedo (was ~2.8%: near-black silhouettes in apeGlade), the
+      skin under the hair a shade darker than its strands (was half), the strands within ±30% of the
+      coat's shade and that difference fading as they come under a pixel (the monkeys' salt and
+      pepper); a silverback's saddle greyer (it read white). Bounds in test/coatLook.test.js.
+    - The eyes open on the iris (render/creatureSculpt.js LID_OPEN: the upper lid's edge at 33°
+      over the axis, the lower at −35°; it was 20°, over the pupil, so a sitting monkey's
+      heavy-lidded eyes read as pale balls); a monkey's eyeball 15% larger. Tested.
+    - apeGlade's camera stands on the pool's west bank (it was down in the grass at the water's
+      level), the troop across the glade; the reef's default view looks down through the shallows
+      at the sardines that keep under the surface there; the lab's bait ball framed with its
+      shark (creatures.html `hunt=1`: the shark made with the sea life, so it is drawn).
+    - riverBank: a small scene staging the water-shy at a stream (sheep, rabbits, a cat,
+      macaques; a man walking the west side drives them to it): at the edge they stop and call,
+      none goes in (test/riverBank.test.js).
+    - Left: the coat's shells still have no self-shadowing (a deep coat's inside is lit as its
+      tips) and no wet look; the sheen is the material's (Charlie) lobe, not a hair fibre's
+      (Kajiya-Kay / Marschner: the two highlights along the strand); the lids are shells over the
+      eyeball, not folds of the face's skin; the bait ball still never feeds the hunter; the reef's school framed is where it starts
+      (it roams: a camera that follows a school is not done).
 - **Dog scent: what fades it.** Built 2026-11-24 (src/sim/dogs.js, test/dogScent.test.js): each
   crumb fades by the ground it lies on (`SCENT_GROUND`: mud, standing water, running water), the
   rain washes all of it, flowers and tar mask it, smoke at the dog's nose covers everything; the
@@ -438,6 +464,12 @@ Left of the audit:
     and the squads' noticing line goes through it (ai/enemies.js seeLine; `sightLine` stays the
     plain test). Drawn: render/surveil.js, planar mirrors (Reflector) on ultra (3, 1024) and high
     (1, 512), a polished surface below (render/quality.js SURVEIL_QUALITY).
+  - The mirrors read too dark (verify7, surveilPost at night): one not drawn as a planar
+    reflection (medium and below; all but the nearest on high) was all metal, lit only by the
+    environment map (the night sky's: black in a lit office). Now glass on silver, part metal
+    (render/surveil.js MIRROR_LOOK): the room's lamps light it and show in it as sharp highlights.
+    Left: a lit room is still not in its reflection (a local light probe or a cube capture of the
+    room would be: the planar tiers do it for the nearest).
   - Left: the avoid step is only decided (e.mirrorAct.to), not walked (no hook in the squads'
     or the guards' movement), and covering one's own reflection is not done; windows' glass states
     are not drawn (render/windows.js: frosted, misted, blinds, curtains), nor have the window model's
@@ -558,6 +590,18 @@ Left of the audit:
     little as the AI), snow cushions on roof, bonnet, boot (rime the same sheet, thin), plume puffs
     (white, grey to black with soot) drifting with the air's wind. Tiers (render/quality.js):
     frostRes 5/4/3/2/1 octaves, carSnowSeg 28/20/14/8/4, plume 2400/1600/900/400/160 puffs.
+  - Fixed (branch creatures5, the verify7 shots): the land round the winter yard was a dark brown
+    band of earth: the edge ground (render/edgeGround.js) now whitens with the scene's live snow
+    cover (render/archipelago.js SNOW_COVER: it melts off out there as in the scene), in its
+    hollows first, its plane raised by the snow's depth along the edge (test/edgeSnow.test.js).
+    The sight in the running cars stayed at 0.06..0.12: the van and the garage car had no one in
+    them, so no heater (a car left running to warm up now has its heater on, params.heater 'off'
+    to keep it off), and the garage car had the night's snow on its glass (a roofed car gets
+    none). The white car's heater clears its frosted screen over ~5 minutes from a warm idling
+    engine (sight 0.25 at 3.5 min, 0.55 at 5, 0.8+ by 10-15); the mist stays off with the heater
+    on and comes back with it off and people breathing in it (test/carSight.test.js). Left: the
+    cabin overheats with the heater left on (no thermostat: 45 °C after 15 minutes); the edge's
+    plane keeps the starting snow's height when the snow melts (a few cm proud of the bare ground).
   - Cost: 0.13 ms a car a heat step for its winter (skipped for every car above 8 °C with none
     yet), ~1 µs its exhaust; the drawing two draws a car (panes, snow) and one for all the puffs.
   **Built (2026-11-25, branch cars2): shaped bodies, the frost art pass, the plume.**
