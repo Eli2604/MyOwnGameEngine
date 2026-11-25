@@ -40,6 +40,7 @@ import { flashEnvelope, flashLight } from './lightningFlash.js';
 import { FogBankRenderer, fogAt } from './weatherZones.js';
 import { voxelDecals } from './decals.js';
 import { LampRenderer } from './lamps.js';
+import { BEAM_UNIFORMS, BEAM_SMOKE, beamScatter, setBeamTier, smokeIn } from './lightBeams.js';
 import { SurveilRenderer } from './surveil.js';
 import { LaserRenderer } from './laser.js';
 import { SoldierFx } from './soldierFx.js';
@@ -1046,6 +1047,28 @@ export class View {
     return m > 1 ? c.multiplyScalar(1 / m) : c;
   }
 
+  /**
+   * The beams in the air this frame (render/lightBeams.js): what the air scatters (the fog, a damp
+   * night's mist, the rain, falling snow; by day nothing shows), the haze between them and the eye,
+   * the smoke where each runs (the air's grid, in the world's own frame), the motes' clock.
+   */
+  updateBeams(sim) {
+    const W = this.weatherNow ?? {};
+    const U = BEAM_UNIFORMS;
+    const mist = 0.35 * Math.max(0, Math.min(1, ((this.rh ?? 0.5) - 0.88) / 0.1));
+    const cold = (W.ambient ?? 15) <= 0.5;
+    // (by day the world round a beam is as bright as it: not seen; indoors and underground, dark)
+    const day = this.dark ? 0 : (this.dayF ?? 1) * Math.min(1, (this.light ?? 1) * 1.2);
+    U.uBeamAir.value = beamScatter({ fog: Math.min(1, (W.fog ?? 0) + mist), rain: cold ? 0 : W.rain ?? 0, snow: cold ? Math.min(1, (W.rain ?? 0) / 8) : 0, day });
+    U.uBeamTime.value = this.time ?? 0;
+    U.uBeamFogD.value = this.scene.fog?.density ?? 0;
+    BEAM_SMOKE.day = day;
+    const w = sim?.world ?? this.world;
+    this._beamW = w;
+    const v = (this._beamV ??= new THREE.Vector3());
+    BEAM_SMOKE.at = w?.smoke && this.root ? (this._beamAt ??= (x, y, z) => (this.root.worldToLocal(v.set(x, y, z)), smokeIn(this._beamW, v.x, v.y, v.z))) : null;
+  }
+
   /** Put the fire light at the centre of the flames, brightness from the heat release. */
   updateFireLight(stats) {
     const w = this.world;
@@ -1218,6 +1241,7 @@ export class View {
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
     // the soldiers' kit that shows, and the glass shards drawn: by the tier (render/quality.js FX_TIERS)
     this.soldierFx?.setQuality(P);
+    setBeamTier(P.beam ?? 1); // (the beams of torches, lamps and headlights in the air: render/lightBeams.js)
     this.cars?.setQuality(P); // (the plain cars' shaped bodies: render/carShape.js)
     this.carWinter?.setQuality(P); // (the frost's pattern, the snow's shape, the plume's puffs: render/carWinter.js)
     if (this.windowsR) this.windowsR.shardMax = fxOf(P).shards;
@@ -1522,7 +1546,8 @@ export class View {
     this.litter.update();
     this.rainPuddles.update(dt);
     this.windowsR.update();
-    this.lampsR.update(this.time ?? 0, this.camera, sim.weather?.fog ?? 0);
+    this.updateBeams(sim);
+    this.lampsR.update(this.time ?? 0, this.camera);
     this.surveilR.update(this.time ?? 0, sim);
     this.laserR.update(dt, this.time ?? 0);
     this.catapultR.update(this.time ?? 0);

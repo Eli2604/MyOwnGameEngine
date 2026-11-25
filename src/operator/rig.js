@@ -55,6 +55,7 @@ import { allows as handlingAllows } from '../ai/weapons.js';
 import { MELEE, REACT } from '../ai/melee.js';
 import { PEEK_CLIPS, PEEK_LABELS } from '../ai/peek.js';
 import { TORCH_T } from '../ai/flashlight.js';
+import { makeLightBeam } from '../render/lightBeams.js';
 import { FAST, ZIP, RAPPEL_QUICK, ROPE_T, WINDOW } from '../ai/rope.js';
 import { RT_T } from '../ai/retreat.js';
 import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
@@ -4263,19 +4264,13 @@ export function armIK(upper, fore, hand, T, pole) {
   const W1 = hand.getWorldPosition(new THREE.Vector3()), E2 = fore.getWorldPosition(new THREE.Vector3());
   turnWorld(fore, W1.sub(E2), T.clone().sub(E2));
 }
-/** A faint cone of light in the air (the beam: seen in smoke, fog and the dark); 1 m long, along +y from its tip. */
-const BEAM_GEO = (() => {
-  const geo = new THREE.ConeGeometry(Math.tan(0.3), 1, 16, 1, true);
-  geo.translate(0, -0.5, 0);
-  geo.rotateX(Math.PI);
-  return geo;
-})();
+/**
+ * The beam of a torch or a weapon light in the air (render/lightBeams.js: seen in fog, rain, smoke
+ * and dust, thin in clear air, soft at its rim, fading along its length); 1 m long along +y from its tip.
+ */
 export function makeBeam(len = 9) {
-  const m = new THREE.Mesh(BEAM_GEO, new THREE.MeshBasicMaterial({ color: '#fff1d0', transparent: true, opacity: 0.045, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
-  m.userData.len = len;
+  const m = makeLightBeam({ half: 0.3, color: '#fff1d0', gain: 0.07, len });
   m.visible = false;
-  m.renderOrder = 4;
-  m.raycast = () => {};
   return m;
 }
 const _Y = new THREE.Vector3(0, 1, 0);
