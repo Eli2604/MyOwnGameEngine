@@ -376,6 +376,10 @@ GPU.
   - No player controls yet (wipers, washer, heater, a scraper in hand: the functions are there);
     no brush clip of its own (the scrape clip does); the snow sliding off is not drawn falling
     (its events are in c.winter.events / chunks).
+  - Seen in the browser once (winterMorning, high tier): the frost reads as a flat white sheet from a
+    few metres (its pattern shows only close up), the plume rises as a narrow column more than it
+    drifts (the air grid's wind near the ground is weak there), the boxy voxel cars. Wants an art
+    pass close up, and a shot of the driver mid-scrape (he is done and gone by ~100 s).
   - Hot water on very cold glass does not crack it; the exhaust gives no CO of its own (only the
     oxygen it uses); a garage's fumes do not yet hurt the people in it.
 - **Sound: wooden floors creak.** Wooden floors, stairs, decks and boards creak and squeak under a
