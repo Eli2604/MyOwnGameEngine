@@ -1,5 +1,24 @@
 import * as THREE from 'three';
 import { PANES, SURFACES } from '../sim/carWinter.js';
+import { carToWorld, carRot } from '../sim/carPhysics.js';
+
+/**
+ * How far the car's own voxels stand out past a sheet's plane (they are snapped to the grid): from
+ * the sheet's middle out along its normal, while they are the car's. (m; 0 off the grid)
+ */
+function voxelProud(w, c, g) {
+  if (!w?.mat || c.owner == null || c.owner < 0) return 0;
+  const R = carRot(c.yaw, c.pitch ?? 0, c.roll ?? 0);
+  const mid = carToWorld(c, [g.o[0] + (g.eu[0] + g.ev[0]) / 2, g.o[1] + (g.eu[1] + g.ev[1]) / 2, g.o[2] + (g.eu[2] + g.ev[2]) / 2], R);
+  const n = [R[0] * g.n[0] + R[1] * g.n[1] + R[2] * g.n[2], R[3] * g.n[0] + R[4] * g.n[1] + R[5] * g.n[2], R[6] * g.n[0] + R[7] * g.n[1] + R[8] * g.n[2]];
+  let out = 0;
+  for (let k = 0; k <= 8; k++) {
+    const d = (k * w.h) / 4;
+    const i = w.voxelAt(mid[0] + n[0] * d, mid[1] + n[1] * d, mid[2] + n[2] * d);
+    if (i >= 0 && w.mat[i] && w.owner[i] === c.owner) out = d + w.h / 4;
+  }
+  return out;
+}
 
 /**
  * The cars in winter, drawn (sim/carWinter.js, sim/exhaust.js):
@@ -150,7 +169,7 @@ const PUFF_FRAG = /* glsl */ `
 `;
 
 /** The panes' and surfaces' sheets of one car. */
-function buildCar(c, P, q) {
+function buildCar(c, P, q, world) {
   const group = new THREE.Group();
   group.rotation.order = 'YZX';
   const W = c.winter;
@@ -160,7 +179,7 @@ function buildCar(c, P, q) {
     const g = P[id];
     const geo = new THREE.BufferGeometry();
     const o = g.o, eu = g.eu, ev = g.ev, n = g.n;
-    const off = 0.012;
+    const off = 0.012 + voxelProud(world, c, g);
     const pts = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => [o[0] + eu[0] * u + ev[0] * v + n[0] * off, o[1] + eu[1] * u + ev[1] * v + n[1] * off, o[2] + eu[2] * u + ev[2] * v + n[2] * off]);
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3));
     geo.setAttribute('normal', new THREE.Float32BufferAttribute([...n, ...n, ...n, ...n], 3));
@@ -183,13 +202,14 @@ function buildCar(c, P, q) {
   const surfs = {};
   for (const id of SURFACES) {
     const g = P[id];
+    const lift = voxelProud(world, c, g);
     const seg = q.carSnowSeg;
     const nu = seg, nv = Math.max(2, Math.round((seg * g.h) / Math.max(0.3, g.w)));
     const pos = [], prof = [], idx = [], nrm = [];
     for (let j = 0; j <= nv; j++)
       for (let i = 0; i <= nu; i++) {
         const u = i / nu, v = j / nv;
-        pos.push(g.o[0] + g.eu[0] * u + g.ev[0] * v, g.o[1], g.o[2] + g.eu[2] * u + g.ev[2] * v);
+        pos.push(g.o[0] + g.eu[0] * u + g.ev[0] * v, g.o[1] + lift, g.o[2] + g.eu[2] * u + g.ev[2] * v);
         // a cushion: full in the middle, rounded off to nothing at its edges, a little uneven
         const e = Math.min(u, 1 - u, v, 1 - v);
         const r = Math.min(1, e / 0.12);
@@ -294,7 +314,7 @@ export class CarWinterRenderer {
     for (const c of world?.cars ?? []) {
       const W = c.winter;
       if (W) live.add(c);
-      if (W && this.showsWinter(W)) this.drawCar(c, W, sun);
+      if (W && this.showsWinter(W)) this.drawCar(c, W, sun, world);
       else if (this.items.has(c)) this.items.get(c).group.visible = false;
       if (c.exhaust?.on) this.emit(c, dt, air);
     }
@@ -312,10 +332,10 @@ export class CarWinterRenderer {
     return false;
   }
 
-  drawCar(c, W, sun) {
+  drawCar(c, W, sun, world) {
     let m = this.items.get(c);
     if (!m) {
-      m = buildCar(c, W.geo, this.q);
+      m = buildCar(c, W.geo, this.q, world);
       this.root.add(m.group);
       this.items.set(c, m);
     }
@@ -371,8 +391,8 @@ export class CarWinterRenderer {
       this.age[i] = 0;
       // (in a frost it hangs: seconds; in mild dry air it is gone at once; damp air holds it longer, low)
       this.life[i] = 0.8 + 5.5 * mist + 4 * damp * mist + sooty * 2 + Math.random() * 0.8;
-      this.s0[i] = 0.07 + 0.05 * Math.random() + 0.05 * X.puff;
-      this.a0[i] = Math.min(0.75, 0.12 + 0.45 * show);
+      this.s0[i] = 0.1 + 0.06 * Math.random() + 0.06 * X.puff;
+      this.a0[i] = Math.min(0.8, 0.15 + 0.55 * show);
       this.rise[i] = (0.25 + 0.35 * (1 - X.cold)) * (1 - 0.7 * damp);
       const g = 0.93 - 0.8 * sooty * X.dark;
       this.tint[i * 3] = g;
