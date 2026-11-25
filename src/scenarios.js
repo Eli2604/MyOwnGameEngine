@@ -271,6 +271,11 @@ function lapFilm(lap, x0, z0, id, name, groundY) {
 // the SUV round the test track; a tank round the armour range
 const SUV_LAP = [[30, 0, 13], [50, 0, 14], [72, -3, 10, 'drift'], [78, -12, 9, 'drift'], [68, -18, 12], [32, -18, 16, 'ram'], [18, -18, 12], [-5, -16, 9], [-10, -7, 8], [0, 0, 10]];
 const SUV_FILM = lapFilm(SUV_LAP, 20, 30, 'car:luxury suv:1', 'SUV', 0.4);
+// the winter pass (winterPass): its road's lap (world x, z: east along z 20, back along z 24, turning
+// at the ends), from where a vehicle stands (x0, z 20), at k × the speeds; the bridge deck's height
+const WINTER_PASS_PTS = [[55, 13, 15], [105, 13, 14], [132, 13, 13], [141, 15, 6], [136, 17, 7], [105, 17, 14], [55, 17, 13], [18, 17, 13], [9, 15, 6], [14, 13, 8], [35, 13, 14]];
+const WINTER_PASS_LAP = (x0, k) => WINTER_PASS_PTS.map(([x, z, v]) => [x - x0, z - 13, Math.round(v * k * 10) / 10]);
+const WINTER_PASS_DECK = 2; // (its base: the deck 1 m thick, its top level with the road)
 const TANK_LAP = [[30, 0, 8], [70, 10, 9], [95, 35, 7], [80, 62, 8], [40, 66, 9], [10, 45, 7]];
 const TANK_FILM = lapFilm(TANK_LAP, 30, 20, 'car:tank:2', 'Tank', 0);
 // the ricochet range (PLAN3 BN): its targets turned to the firing point at (1.5, 7) (square on), the
@@ -1127,6 +1132,40 @@ export const SCENARIOS = {
       { type: 'crate', params: { size: 1.1 }, x: 35.3, y: 'auto', z: 8.4 },
       { type: 'crate', params: { size: 0.8 }, x: 46, y: 'auto', z: 8.6 },
       { type: 'wall', params: { length: 10, height: 0.8, thickness: 0.4, material: 'concrete' }, x: 116, y: 'auto', z: 20, rotation: 90 },
+    ],
+  },
+  winterPass: {
+    name: 'Winter mountain road: snow, black ice on the bridge, a gusty side wind (car dynamics)',
+    description: 'An early winter morning on a mountain road, the fields under snow, the air just above freezing and a strong gusty wind across the road. The road is wet from the night; on the bridge over the gully (air under its deck: it cooled further in the night) the wet has frozen: black ice, unseen. On the hill top the snow has drifted across the road and turned to slush. A car on winter tyres laps the road (it slows for the slush, comes onto the bridge at its speed, feels the ice go and is slower over it the next time round, the wheel held into the gusts); an empty high-sided box van laps behind it (the gusts push it across its lane and lean on it: it goes much slower); a truck with 18 t on crawls up the hill in a low gear. Yours, on snow chains, stands at the start: E at the driver door, W/S/A/D. Weather › Wind: a gale (30 m/s) blows the van over; Temperature: below −2 °C the whole road freezes; freezingRain: a glaze on everything. sim/groundContact.js, sim/roadIce.js, sim/carWind.js, ai/carDriver.js roadSense.',
+    world: { size: [150, 12, 30], h: 0.25, ground: 'soil' },
+    weather: w({ ambient: 0.5, humidity: 0.92, windSpeed: 11, windDir: 90, vary: 'changeable', rain: 0, fog: 0.04, sunshine: 0.9, time: 7.6, day: 25, season: 'winter', snowCover: 0, iceCover: 0, roadWet: 0.3 }),
+    timeScale: 1,
+    view: { camera: [134, 8, 2], target: [100, 3.5, 15] },
+    walkStart: { p: [26, null, 22.5], yaw: Math.PI / 2 },
+    objects: [
+      // the fields under snow; a hill the road climbs (14 %); the road (east lane z 13, west z 17),
+      // turning places at its ends; a drift of snow over it on the hill top; a gully at x 140 it bridges
+      { type: 'terrain', params: { width: 150, depth: 30, base: 3, surface: 'snow', snow: 0.25, areas: [
+        { name: 'Hill', shape: 'rectangle', x: -10, z: 0, width: 36, depth: 30, height: 3, slope: 22, profile: 'linear', surface: 'snow', snow: 0.25 },
+        { name: 'Road', shape: 'rectangle', x: 0, z: 0, width: 136, depth: 9, height: 0, slope: 0, surface: 'paving' },
+        { name: 'Turning place W', shape: 'ellipse', x: -65, z: 0, width: 14, depth: 14, height: 0, slope: 0, surface: 'paving' },
+        { name: 'Turning place E', shape: 'ellipse', x: 65, z: 0, width: 14, depth: 14, height: 0, slope: 0, surface: 'paving' },
+        { name: 'Drift on the hill top', shape: 'rectangle', x: -10, z: 0, width: 8, depth: 9, height: 0, slope: 0, surface: 'snow', snow: 0.07 },
+        { name: 'Gully', shape: 'rectangle', x: 40, z: 0, width: 8, depth: 30, height: -3.5, slope: 1.2, surface: 'rock' },
+      ] }, x: 75, z: 15 },
+      // the bridge: a concrete deck over the gully on its banks, a parapet each side
+      { type: 'wall', params: { length: 14, height: 1, thickness: 9, material: 'concrete' }, x: 115, y: WINTER_PASS_DECK, z: 15, rotation: 0 },
+      { type: 'wall', params: { length: 14, height: 0.9, thickness: 0.3, material: 'concrete' }, x: 115, y: WINTER_PASS_DECK + 1, z: 10.35, rotation: 0 },
+      { type: 'wall', params: { length: 14, height: 0.9, thickness: 0.3, material: 'concrete' }, x: 115, y: WINTER_PASS_DECK + 1, z: 19.65, rotation: 0 },
+      // a car on winter tyres lapping it, a box van behind it, a loaded truck
+      { type: 'car', params: { bodyColor: '#7a1d1d', tyres: 'winter', crewMen: 1, crewKind: 'civilian', lap: WINTER_PASS_LAP(50, 1) }, x: 50, y: 'auto', z: 13, rotation: 0 },
+      { type: 'car', params: { bodyColor: '#e8e8e4', length: 5.5, width: 2.1, height: 2.6, mass: 2200, tyres: 'allSeason', crewMen: 1, crewKind: 'civilian', lap: WINTER_PASS_LAP(30, 0.85) }, x: 30, y: 'auto', z: 13, rotation: 0 },
+      { type: 'car', params: { bodyColor: '#3b5d3a', length: 5.5, width: 2.2, height: 2.0, powertrain: 'diesel', cargo: 18000, crewMen: 1, crewKind: 'civilian', lap: WINTER_PASS_LAP(12, 0.7) }, x: 12, y: 'auto', z: 13, rotation: 0 },
+      // yours: snow chains on
+      { type: 'car', params: { bodyColor: '#2f5fa8', tyres: 'chains' }, x: 28, y: 'auto', z: 20.6, rotation: 0 },
+      { type: 'tree', params: { species: 'pine', height: 7, crownRadius: 1.8, seed: 3 }, x: 50, y: 'auto', z: 26 },
+      { type: 'tree', params: { species: 'pine', height: 6, crownRadius: 1.6, seed: 5 }, x: 58, y: 'auto', z: 4 },
+      { type: 'tree', params: { species: 'pine', height: 7, crownRadius: 1.7, seed: 9 }, x: 95, y: 'auto', z: 27 },
     ],
   },
   motocross: {

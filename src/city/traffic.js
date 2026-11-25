@@ -1,6 +1,7 @@
 import { lanePos, laneEnd, dirFrom, turnPath, alongPath, lightOf, carRoute, turnSide, freeSlot, footOf, CROSS_W } from './streets.js';
 import { newCar, boardCar, leaveCar } from '../sim/cars.js';
 import { driveTo } from '../ai/carDriver.js';
+import { surfaceGrip } from '../sim/groundContact.js';
 
 /**
  * The city's traffic (no three.js): cars, buses and the emergency services on the road graph of
@@ -31,9 +32,16 @@ import { driveTo } from '../ai/carDriver.js';
  *    its dynamics, ai/carDriver.js at its wheel along the lane's points, its speed set by this
  *    model): it collides, skids, can be hit, stops for a man in the road. Further off it is only
  *    its lane position (a few multiplications a step).
+ *  - The road's state (roadCondition, every 5 s of the clock): the grip at a dozen points of its
+ *    lanes (sim/groundContact.js: snow lying, slush, frost, black ice, a wet road): on a slippery
+ *    road its drivers go slower (to half the road's speed on ice), keep longer gaps (to ~3 s), pull
+ *    away and brake more gently. A strong side wind's gusts nudge them across their lane (a bus,
+ *    a van, a fire engine more); those under the world's dynamics feel the real wind.
  */
 
 const IDM = { a: 1.4, b: 2.2, T: 1.3, s0: 2.5 };
+/** The driver model on the road as it is now (roadCondition: city.cond), during a step. */
+let K = IDM;
 const SUB = 0.25; // s of the clock a sub-step, at most
 export const CAR_KINDS = {
   car: { len: 4.4, w: 1.8, h: 1.45 },
@@ -164,11 +172,46 @@ function turnInto(city, c, i) {
 /* ------------------------------------------------------------------ the driver model */
 
 function idmAcc(v, v0, gap, dv) {
+  v0 *= K.vf ?? 1;
   const free = 1 - (v / Math.max(0.1, v0)) ** 4;
-  if (gap === Infinity) return IDM.a * free;
+  if (gap === Infinity) return K.a * free;
   if (gap <= 0.05) return -9;
-  const ss = IDM.s0 + Math.max(0, v * IDM.T + (v * dv) / (2 * Math.sqrt(IDM.a * IDM.b)));
-  return Math.max(-9, IDM.a * (free - (ss / gap) ** 2));
+  const ss = K.s0 + Math.max(0, v * K.T + (v * dv) / (2 * Math.sqrt(K.a * K.b)));
+  return Math.max(-9, K.a * (free - (ss / gap) ** 2));
+}
+
+/**
+ * The road's state for the traffic (city.cond), from the grip at a dozen points of its lanes
+ * (sampled every 5 s of the clock): { mu (the lowest of the middle half: the road as it mostly is,
+ * its worst patches counted), vf (× the road's speed), a, b, T, s0 (the IDM's) }. Black ice counts
+ * as a little better than it is (the drivers do not all see it), and a frost makes them wary.
+ */
+export function roadCondition(city, t) {
+  const w = city.sim?.world;
+  if (!w?.mat) return (city.cond = null);
+  if (city.cond && t - (city.condT ?? -1e9) < 5) return city.cond;
+  city.condT = t;
+  const S = city.S, E = S.edges;
+  if (!E?.length) return (city.cond = null);
+  const mus = [];
+  const p = [0, 0, 0, 0];
+  for (let k = 0; k < 12; k++) {
+    const e = (k * 7919 + Math.floor(t / 5) * 31) % E.length;
+    lanePos(S, e, k % 2 ? 1 : -1, 0, E[e].laneLen * ((k * 0.37) % 1), p);
+    const g = surfaceGrip(w, p[0], p[1], { y: (S.y ?? 0) + 2 });
+    if (!g) continue;
+    mus.push(g.surface === 'ice' && g.label === 'black ice' ? Math.max(g.mu, 0.25) : g.mu);
+  }
+  if (!mus.length) return (city.cond = null);
+  mus.sort((a, b) => a - b);
+  let mu = mus[Math.floor(mus.length * 0.25)];
+  if ((city.sim.weather?.ambient ?? 10) < 2) mu = Math.min(mu, 0.8);
+  const bad = Math.min(1, Math.max(0, 1 - mu / 0.8));
+  city.cond = {
+    mu, vf: Math.min(1, Math.max(0.45, 0.45 + 0.7 * mu)),
+    a: IDM.a * Math.max(0.35, 1 - bad), b: IDM.b * Math.max(0.35, 1 - 0.8 * bad), T: IDM.T * (1 + 1.4 * bad), s0: IDM.s0 + 1.5 * bad,
+  };
+  return city.cond;
 }
 
 /** Must car c stop at the end of its lane (its light, the give-way, a crossing in use, its way out full)? */
@@ -291,6 +334,19 @@ export function carPose(city, c) {
     c.z += _p[2] * off;
   }
   c.yaw = Math.atan2(-_p[3], _p[2]);
+  // a strong side wind's gusts: nudged across its lane (high-sided: more)
+  const W = city.sim?.weather;
+  if (W?.windSpeed > 6 && c.s >= 0 && !c.phys) {
+    const n = Math.hypot(_p[2], _p[3]) || 1;
+    const rad = ((W.windDir ?? 0) * Math.PI) / 180;
+    const cross = (Math.cos(rad) * -_p[3] + Math.sin(rad) * _p[2]) * (W.windSpeed / n);
+    const tt = city.t ?? 0;
+    const gust = Math.max(0, Math.sin(0.9 * tt + c.id * 1.7) * Math.sin(0.37 * tt + c.id));
+    const off = Math.max(-0.5, Math.min(0.5, 0.012 * cross * gust * (c.h > 2 ? 1.8 : 1)));
+    c.nudge = off;
+    c.x += (-_p[3] / n) * off;
+    c.z += (_p[2] / n) * off;
+  } else c.nudge = 0;
 }
 
 /** On along its way by ds (to the next lane at the end of this one). */
@@ -329,7 +385,12 @@ function advance(city, c, ds) {
 export function stepTraffic(city, dtc, t) {
   const n = Math.max(1, Math.ceil(dtc / SUB - 1e-9));
   const h = dtc / n;
-  for (let k = 0; k < n; k++) subStep(city, h, t - dtc + (k + 1) * h);
+  K = roadCondition(city, t) ?? IDM;
+  try {
+    for (let k = 0; k < n; k++) subStep(city, h, t - dtc + (k + 1) * h);
+  } finally {
+    K = IDM;
+  }
 }
 
 function subStep(city, h, t) {

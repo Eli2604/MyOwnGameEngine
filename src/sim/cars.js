@@ -17,6 +17,7 @@ import { dragAir } from './bodyAir.js';
 import { impact } from './impact.js';
 import { stepDriver } from '../ai/carDriver.js';
 import { wheelContact, groundDrag, groundWork } from './groundContact.js';
+import { windAtCar } from './carWind.js';
 import { isCore, stepVehicles } from '../physics/vehicleCore.js';
 import { peopleNear, shoved } from '../physics/peopleCore.js';
 import { carCoreWorld, attachCar, prepareCar, syncCar, pushCarVelocity, takeImpacts, carBodyMoving } from '../physics/carCore.js';
@@ -125,6 +126,8 @@ export function newCar(params = {}, { x = 0, y = 0, z = 0, yaw = 0, owner = -1, 
   }
   c.x0 = x;
   c.z0 = z;
+  // (its cargo: params.cargo kg on board, as its load)
+  if (params.cargo > 0 && !bike) c.load = (c.load ?? 0) + params.cargo;
   // a lap to drive round (params.lap: [x, z, speed, 'ram' | 'drift' …] from where it stands, turned with it)
   if (Array.isArray(params.lap) && params.lap.length) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -289,7 +292,14 @@ export function voxelGround(w, x, z, yFrom) {
   return null;
 }
 
-/** The ground smoothed where the grid is coarse: the voxel steps of a slope as a ramp. */
+/**
+ * The ground smoothed where the grid is coarse: the voxel steps of a slope as a ramp. Each cell's
+ * height is the mean of the columns round it (5 × 5) that are part of the same slope (no steeper
+ * than ~60 % from it: a hill's terraces of one voxel every few metres; not a wall, a kerb of two
+ * voxels, a ledge), so a hill of 0.5 m voxels is driven as the slope it is (from rest too) rather
+ * than as steps of 0.5 m; the heights are cached per column (w._groundSmooth, cleared when the
+ * world's shape changes). Between the cells' centres, bilinear.
+ */
 export function smoothGround(w, x, z, yFrom) {
   const g0 = voxelGround(w, x, z, yFrom);
   const h = w.h;
@@ -300,10 +310,33 @@ export function smoothGround(w, x, z, yFrom) {
   for (const [a, b] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
     const g = voxelGround(w, (ix + a + 0.5) * h, (iz + b + 0.5) * h, yFrom);
     if (!g || Math.abs(g.y - g0.y) > h * 1.05) return g0;
-    q.push(g.y);
+    q.push(terraced(w, ix + a, iz + b, g.y));
   }
   const y = (q[0] * (1 - tx) + q[1] * tx) * (1 - tz) + (q[2] * (1 - tx) + q[3] * tx) * tz;
   return { ...g0, y };
+}
+/** Column (cx, cz)'s height smoothed over the slope it is on (its own ground top at y0). */
+function terraced(w, cx, cz, y0) {
+  if (w._groundSmoothV !== w.geomVersion) {
+    w._groundSmooth = new Map();
+    w._groundSmoothV = w.geomVersion;
+  }
+  const h = w.h;
+  const key = (cx + 1) + (cz + 1) * 70000 + Math.round(y0 / h) * 4.9e9;
+  const got = w._groundSmooth.get(key);
+  if (got !== undefined) return got;
+  let s = 0, n = 0;
+  for (let b = -2; b <= 2; b++)
+    for (let a = -2; a <= 2; a++) {
+      const g = a || b ? voxelGround(w, (cx + a + 0.5) * h, (cz + b + 0.5) * h, y0 + 1.6) : { y: y0 };
+      if (!g || Math.abs(g.y - y0) > 0.6 * h * Math.max(Math.abs(a), Math.abs(b)) + h * 1.05) continue;
+      s += g.y;
+      n++;
+    }
+  const v = n ? s / n : y0;
+  if (w._groundSmooth.size > 400000) w._groundSmooth.clear();
+  w._groundSmooth.set(key, v);
+  return v;
 }
 
 /** Anything hard in the column at (x, z) between ya and yb (or outside the world)? Its material, or null. */
@@ -350,6 +383,8 @@ export function carEnv(c, ctx) {
   // (under each wheel: the rut it is in, the snow, how far it sinks, its grip: sim/groundContact.js)
   env.ground = w?.mat ? (x, z, y) => wheelContact(w, c, x, z, smoothGround(w, x, z, y)) : (x, z) => ctx.ground?.(x, z) ?? { y: 0, mu: ctx.mu ?? 1, road: true };
   env.collide = (car, prev, dt) => (car.bk ? collideBike : collideWorld)(car, prev, dt, ctx);
+  // (the wind on it: the weather's at its side's height, sheltered, with its own gusts: sim/carWind.js)
+  env.wind = c.spec.CsA ? windAtCar(c, ctx) : null;
   return env;
 }
 

@@ -85,6 +85,7 @@ import { stepBreach } from './breach.js';
 import { stepSnow, initSnow, snowShare } from './snow.js';
 import { stepHail } from './hail.js';
 import { stepIce, initIce } from './ice.js';
+import { stepRoadIce, initRoadIce } from './roadIce.js';
 import { stepCups } from './tea.js';
 import { stepExhaust } from './exhaust.js';
 import { stepCarWinter } from './carWinter.js';
@@ -340,6 +341,9 @@ export class Simulation {
     // ice on the ponds, the canal and the rivers: forms in a frost, thickens, bears, melts
     if (!w.ice && !w.noIce && (this.weather.ambient <= 0 || (this.weather.iceCover ?? 0) > 0) && !initIce(w, this.weather.iceCover ?? 0)) w.noIce = true;
     if (w.ice) stepIce(this, dt, D);
+    // frost, black ice and freezing rain's glaze on the roads and everything open to the sky (sim/roadIce.js)
+    if (!w.roadIce && !w.noRoadIce && (this.weather.ambient <= 6 || this.weather.freezingRain || (this.weather.roadWet ?? 0) > 0) && !initRoadIce(w, this, D)) w.noRoadIce = true;
+    if (w.roadIce) stepRoadIce(this, dt, D);
     stepCups(this, dt, D); // cups of tea: they cool, steam, freeze
     stepExhaust(this, dt, D); // the cars' exhaust into the air: heat, steam, soot (sim/exhaust.js)
     stepCarWinter(this, dt, D); // the cars' snow, frost and misted glass, the heater, the wipers (sim/carWinter.js)

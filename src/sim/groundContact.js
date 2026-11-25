@@ -53,6 +53,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 /** Surface kinds: friction, Bekker (n, kc kN/m^(n+1), kphi kN/m^(n+2)), how it ruts and what it throws. */
 export const SURFACE = {
   asphalt: { label: 'asphalt / concrete', muPeak: 1.0, muSlide: 0.8 },
+  // laid stone (setts, cobbles, flags, brick paving): less than tarmac, and wet they polish slick
+  cobbles: { label: 'cobbles / setts', muPeak: 0.85, muSlide: 0.65, wetLoss: 0.4 },
+  tiles: { label: 'tiles', muPeak: 0.7, muSlide: 0.55, wetLoss: 0.5 },
   rock: { label: 'rock', muPeak: 0.9, muSlide: 0.72 },
   wood: { label: 'wood', muPeak: 0.7, muSlide: 0.55 },
   metal: { label: 'metal', muPeak: 0.6, muSlide: 0.45 },
@@ -66,13 +69,17 @@ export const SURFACE = {
   sandWet: { label: 'wet sand', muPeak: 0.62, muSlide: 0.52, bek: { n: 0.75, kc: 5.3, kphi: 1515 }, keep: 0.75, pass: 0.08, dig: 0.012, soft: 0.5, gamma: 18, spray: [0.6, 0.52, 0.38] },
   tephra: { label: 'volcanic ash and cinders', muPeak: 0.5, muSlide: 0.42, bek: { n: 1.0, kc: 1, kphi: 900 }, keep: 0.8, pass: 0.12, dig: 0.02, soft: 0.8, gamma: 11, spray: [0.24, 0.22, 0.21] },
   snow: { label: 'snow', muPeak: 0.22, muSlide: 0.15, bek: { n: 1.6, kc: 4.37, kphi: 196.7 }, keep: 1, pass: 0, dig: 0.03, soft: 0.6, gamma: 2.5, spray: [0.95, 0.96, 0.98] },
+  // snow soaked with its melt water (a thaw, rain on it): heavy, it drags, and at speed the tyre planes on it
+  slush: { label: 'slush', muPeak: 0.3, muSlide: 0.2, bek: { n: 1.1, kc: 2, kphi: 300 }, keep: 1, pass: 0, dig: 0.04, soft: 0.9, gamma: 8, spray: [0.62, 0.62, 0.6] },
+  // hoar frost on a road after a clear freezing night: a few tenths of a millimetre of rime
+  frost: { label: 'frost', muPeak: 0.3, muSlide: 0.22 },
   frozen: { label: 'frozen ground', muPeak: 0.5, muSlide: 0.4 },
   ice: { label: 'ice', muPeak: 0.1, muSlide: 0.06 },
 };
 
 /** Which kind a voxel material is (by name); a material not here is rigid, with its car grip. */
 const KIND_OF = {
-  concrete: 'asphalt', asphalt: 'asphalt', stone: 'asphalt', ashlar: 'asphalt', brick: 'asphalt', tiles: 'asphalt',
+  concrete: 'asphalt', asphalt: 'asphalt', stone: 'cobbles', ashlar: 'cobbles', brick: 'cobbles', tiles: 'tiles',
   hillRock: 'rock', basalt: 'rock', bedrock: 'rock', sandstone: 'rock', granite: 'rock',
   wood: 'wood', oak: 'wood', pine: 'wood', steel: 'metal', aluminium: 'metal', iron: 'metal',
   soil: 'soil', grass: 'grass', mud: 'mud', beachSand: 'sand', quarrySand: 'gravel', tephra: 'tephra', ash: 'tephra', ice: 'ice',
@@ -138,36 +145,71 @@ export function surfaceProps(kind, st = {}) {
       // packed (trodden, driven) snow grips a little better and gives no more; fresh powder less
       const rho = st.rho ?? 200;
       const packed = clamp((rho - 250) / 300, 0, 1);
-      P = { ...SURFACE.snow, muPeak: lerp(0.2, 0.25, packed) - 0.06 * wet, muSlide: lerp(0.14, 0.17, packed) - 0.05 * wet };
+      P = { ...SURFACE.snow, muPeak: lerp(0.2, 0.25, packed), muSlide: lerp(0.14, 0.17, packed) };
+      if (packed > 0.6) P.label = 'packed snow';
+      // thawing (wet): towards slush
+      if (wet > 0) P = blend(P, 'slush', clamp(wet / 0.6, 0, 1));
       break;
     }
+    case 'slush':
+      P = { ...SURFACE.slush };
+      break;
     case 'ice':
       // wet ice (thawing, rain on it) is the slipperiest of all
       P = { ...SURFACE.ice, muPeak: lerp(0.1, 0.05, wet), muSlide: lerp(0.06, 0.03, wet) };
       break;
     default:
       P = { ...(SURFACE[kind] ?? { label: kind, muPeak: st.mu ?? 0.8, muSlide: 0.8 * (st.mu ?? 0.8) }) };
-      // hard surfaces: wet loses ~25 % (asphalt 1.0 → 0.75)
-      if (!P.bek && kind !== 'frozen') {
-        P.muPeak *= 1 - 0.25 * wet;
-        P.muSlide *= 1 - 0.3 * wet;
+      // hard surfaces: wet loses ~25 % (asphalt 1.0 → 0.75), laid stone and tiles more
+      if (!P.bek && kind !== 'frozen' && kind !== 'frost') {
+        const loss = P.wetLoss ?? 0.25;
+        P.muPeak *= 1 - loss * wet;
+        P.muSlide *= 1 - (loss + 0.05) * wet;
       }
   }
-  if (st.frozen && P.bek && kind !== 'snow') {
+  if (st.frozen && P.bek && kind !== 'snow' && kind !== 'slush') {
     // frozen soil, mud, sand: hard; glazed with ice where it was wet
     P = { ...SURFACE.frozen, muPeak: lerp(0.5, 0.25, wet), muSlide: lerp(0.4, 0.17, wet), label: 'frozen ' + P.label };
   }
   // a film of water: less grip, and at speed the tyre rides up on it (aquaplaning)
   const film = st.water ?? 0;
-  if (film > 0.001 && kind !== 'snow') {
+  if (film > 0.001 && kind !== 'snow' && kind !== 'slush') {
     const k = clamp(film / 0.005, 0, 1);
     const plane = clamp(((st.speed ?? 0) - 14) / 14, 0, 1) * clamp(film / 0.01, 0, 1);
     const f = (1 - 0.2 * k) * (1 - 0.75 * plane);
     P.muPeak *= f;
     P.muSlide *= f;
   }
+  // slush planes too, from lower speeds than water (it is thick)
+  if (P.label === 'slush') {
+    const plane = clamp(((st.speed ?? 0) - 11) / 14, 0, 1);
+    P.muPeak *= 1 - 0.55 * plane;
+    P.muSlide *= 1 - 0.55 * plane;
+  }
   P.kind = kind;
   return P;
+}
+
+/**
+ * Tyres (a car's params.tyres): 'allSeason' (the default: the μ above), 'summer' (hard rubber:
+ * poor in the cold, on snow and ice), 'winter' (soft siped rubber: bites in snow, better on ice,
+ * a little less on a dry road), 'chains' (snow chains: they dig into snow and ice, worse on bare
+ * tarmac; an AI keeps under 50 km/h with them on). × μ by the surface's kind.
+ */
+export const TYRES = {
+  allSeason: { label: 'all-season' },
+  summer: { label: 'summer', snow: 0.75, slush: 0.8, ice: 0.85, frost: 0.85, cold: 0.95 },
+  winter: { label: 'winter', snow: 1.35, slush: 1.15, ice: 1.3, frost: 1.25, dry: 0.93 },
+  chains: { label: 'snow chains', snow: 1.9, slush: 1.4, ice: 2.6, frost: 1.9, dry: 0.8, vMax: 13.9 },
+};
+const SLIPPERY = new Set(['snow', 'slush', 'ice', 'frost']);
+/** Surface S (surfaceAt / surfaceProps) under tyres t (air at temp °C): its μ scaled (a copy; S itself when unchanged). */
+export function onTyres(S, t, temp = 10) {
+  const T = TYRES[t];
+  if (!T || t === 'allSeason') return S;
+  const k = SLIPPERY.has(S.kind) ? T[S.kind] ?? 1 : S.bek ? 1 : (T.dry ?? 1) * (temp < 7 ? T.cold ?? 1 : 1);
+  if (k === 1) return S;
+  return { ...S, muPeak: Math.min(1.1, S.muPeak * k), muSlide: Math.min(0.95, S.muSlide * k) };
 }
 
 /* ------------------------------------------------------------------ the marks: ruts, berms, furrows */
@@ -272,7 +314,7 @@ export function surfaceAt(w, g, x, z, opts = {}) {
   if (S) {
     const j = S.cell(x, z);
     if (j >= 0 && S.depth[j] > 0.005 && Math.abs(S.base[j] - g.y) < h * 1.1) {
-      out.snow = { j, depth: S.depth[j], rho: S.rho[j], base: S.base[j] };
+      out.snow = { j, depth: S.depth[j], rho: S.rho[j], base: S.base[j], air: S.air[j] };
       out.y = S.base[j] + S.depth[j];
     }
   }
@@ -301,16 +343,55 @@ export function surfaceAt(w, g, x, z, opts = {}) {
   let st;
   if (out.snow) {
     kind = 'snow';
-    st = { rho: out.snow.rho, wet: temp > 0 ? 0.5 : 0 };
+    // (thawing: the air over it above freezing, the ground under it warm, rain on it: wet, towards slush)
+    const Ta = Math.max(w.airT && out.snow.air >= 0 ? w.airT[out.snow.air] : -99, w.ambient ?? -99);
+    st = { rho: out.snow.rho, wet: Math.max(temp > 0 ? 0.5 : 0, clamp(Ta / 2, 0, 1) * 0.8, rain * 0.6), speed: opts.speed ?? 0 };
   } else if (kind === 'grass') st = { wet: Math.max(rain, clamp((rel - 0.6) / 0.3, 0, 1), water > 0.002 ? 1 : 0) };
   else if (kind === 'mud') st = { soak: clamp((rel - 0.55) / 0.4, 0, 1) };
   else if (kind === 'soil' || kind === 'sand' || kind === 'tephra') st = { wet: Math.max(rel, rain * 0.5, water > 0.01 ? 1 : 0) };
   else st = { wet: Math.max(rain, water > 0.0005 ? 1 : 0), mu: g.mu ?? 0.8 };
+  // what lies on its top in the cold (sim/roadIce.js): a film of water, black ice or a glaze, hoar frost
+  const RI = w.roadIce;
+  const ri = RI && !out.snow && col >= 0 && RI.top[col] === i ? col : -1;
+  if (ri >= 0) {
+    out.surfT = RI.T[ri];
+    out.bridge = !!RI.bridge[ri];
+    const film = RI.water[ri];
+    if (film > 0.02) {
+      st.wet = Math.max(st.wet ?? 0, clamp(film / 0.1, 0, 1));
+      water += film / 1000;
+    }
+    if (RI.T[ri] < -0.5) out.frozen = true;
+  }
   st.frozen = out.frozen;
   st.water = water;
   st.speed = opts.speed ?? 0;
-  const P = surfaceProps(kind ?? 'other', st);
+  let P = surfaceProps(kind ?? 'other', st);
+  if (ri >= 0) {
+    const frost = RI.frost[ri], ice = RI.ice[ri];
+    const base = kind;
+    const tF = clamp((frost - 0.01) / 0.08, 0, 1);
+    if (tF > 0) {
+      P = blend(P, surfaceProps('frost'), tF);
+      if (tF >= 0.5) kind = 'frost';
+    }
+    const tI = clamp((ice - 0.02) / 0.15, 0, 1);
+    if (tI > 0) {
+      // (wet ice: water on it, or at the melting point)
+      const Pi = surfaceProps('ice', { wet: RI.water[ri] > 0.02 || RI.T[ri] > -0.3 ? 0.8 : 0 });
+      P = blend(P, Pi, tI);
+      if (tI >= 0.5) {
+        out.base = base;
+        kind = 'ice';
+        delete P.bek;
+        // (clear ice on a dark road, no white frost over it: unseen)
+        out.blackIce = !RI.glaze[ri] && tF < 0.5 && (base === 'asphalt' || base === 'cobbles');
+        P.label = RI.glaze[ri] ? 'glaze ice' : out.blackIce ? 'black ice' : 'ice';
+      }
+    }
+  }
   Object.assign(out, P);
+  out.water = water;
   out.kind = kind ?? 'other';
   out.wet = st.wet ?? 0;
   // how far it gives: the snow as far as it packs (to ~550 kg/m³); soft ground its layer
@@ -361,7 +442,7 @@ export function surfaceGrip(world, x, z, wheel = {}) {
   const g = groundTop(world, x, z, wheel.y ?? world.ny * world.h);
   if (!g) return null;
   const W = wheel.load ?? 3200;
-  const S = surfaceAt(world, g, x, z, { speed: wheel.speed ?? 0, load: (W / G) * 2 });
+  const S = onTyres(surfaceAt(world, g, x, z, { speed: wheel.speed ?? 0, load: (W / G) * 2 }), wheel.tyres, world.ambient ?? 10);
   const slide = slideOf(Math.abs(wheel.slip ?? 0), Math.abs(wheel.slipAngle ?? 0));
   const T = wheelOn(S, W, wheel.width ?? 0.2, wheel.radius ?? 0.33, slide);
   return {
@@ -423,7 +504,7 @@ export function wheelContact(w, c, x, z, g) {
   const Sp = c.spec, L = Sp.a + Sp.b;
   const m = massOf(c);
   const load = (m * G * (k < 2 ? Sp.b : Sp.a)) / L / 2;
-  const S = surfaceAt(w, g, x, z, { speed: Math.abs(c.u ?? 0), load: (load / G) * 2 });
+  const S = onTyres(surfaceAt(w, g, x, z, { speed: Math.abs(c.u ?? 0), load: (load / G) * 2 }), Sp.tyres, w.ambient ?? 10);
   const sl = wheelSlip(c, k);
   const T = wheelOn(S, load * (1 - gc.belly), gc.width, Sp.wheelR, slideOf(sl.kappa, sl.alpha));
   const wl = gc.wheels[k];
@@ -484,12 +565,15 @@ export function groundWork(w, c, dt, ctx = {}) {
   const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
   const fwd = [cy, -sy], right = [sy, cy];
   let Rsum = 0, lat = 0, spinMax = 0, slipMax = 0, sink = 0, rut = 0, muSum = 0, n = 0;
-  let surface = null;
+  let surface = null, worst = null;
+  const kinds = (c.ground.wheels ??= [null, null, null, null]);
   for (const wl of gc.wheels) {
     if (!wl.S || !Number.isFinite(wl.x)) continue;
     const S = wl.S, T = wl.T;
     n++;
     surface ??= S.kind;
+    kinds[wl.k] = S.kind;
+    if (!worst || T.mu < worst.T.mu) worst = wl;
     muSum += T.mu;
     sink = Math.max(sink, T.z);
     rut = Math.max(rut, S.rut);
@@ -531,8 +615,14 @@ export function groundWork(w, c, dt, ctx = {}) {
   const trying = (c.thr ?? c.input?.throttle ?? 0) > 0.3;
   if (gc.belly > 0.5 || (trying && v < 0.3 && spinMax > 2)) gc.stuckT += dt;
   else gc.stuckT = Math.max(0, gc.stuckT - dt * 2);
+  // what the driver feels: the surface and the worst wheel's (its label: black ice, slush, packed
+  // snow...), how much of a dry road's grip there is, the slope (+ uphill, as a grade), the tyres
+  const Sw = worst.S;
   Object.assign(c.ground, {
     surface, mu: muSum / n, spin: spinMax, slip: slipMax, sink, rut, belly: gc.belly, stuck: gc.stuckT > 1, rr: Rsum / (massOf(c) * G),
+    label: Sw.label, worst: Sw.kind, muMin: worst.T.mu, grip: clamp(muSum / n, 0, 1), blackIce: !!Sw.blackIce, bridge: !!Sw.bridge, surfT: Sw.surfT ?? null,
+    snow: Sw.snow?.depth ?? 0, water: Sw.water ?? 0, mixed: new Set(kinds.filter(Boolean)).size > 1,
+    grade: Math.tan(c.pitchG ?? 0), tyres: Sp.tyres ?? 'allSeason',
   });
 }
 
