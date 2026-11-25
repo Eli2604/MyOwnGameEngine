@@ -186,6 +186,24 @@ function floatCells(w) {
   return s;
 }
 
+/**
+ * The sea's height at world (x, z) for something drawn on it (the open sea: no shoaling, no hull's
+ * lee): the Gerstner waves' rise, with the ocean's uniforms (uWaves, uSteep, uTime, uLevel) shared.
+ * GLSL: float oceanRise(vec2 xz) -> m over the sea's level.
+ */
+export const OCEAN_RISE_GLSL = /* glsl */ `
+uniform vec4 uWaves[${MAX_WAVES}];
+uniform float uSteep, uTime, uLevel;
+float oceanRise(vec2 xz) {
+  float y = 0.0;
+  for (int k = 0; k < ${MAX_WAVES}; k++) {
+    vec4 w = uWaves[k];
+    float om = sqrt(9.81 * w.z);
+    y += w.w * sin(w.z * dot(w.xy, xz) - om * uTime + float(k) * 1.7);
+  }
+  return y;
+}`;
+
 export class Ocean {
   constructor() {
     this.uniforms = {

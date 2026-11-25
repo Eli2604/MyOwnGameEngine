@@ -148,3 +148,16 @@ test("abandoning ship: her men sit in the launch (rowers on the thwarts' ends fa
   assert.ok(oarPose(0.01, true).sweep > 0.4 && oarPose(BOAT_STROKE.drive - 0.01, true).sweep < -0.4, 'from forward to aft');
   assert.equal(rowPhase({ rowT: BOAT_STROKE.period * 2.25 }).toFixed(2), '0.25');
 });
+
+test("a torpedo's track rides the waves corner by corner (a crest through a patch no longer cuts it off)", () => {
+  const fx = new SubmarineFx(new THREE.Group());
+  const T = fx.track;
+  assert.ok(T.mesh.geometry.attributes.position.count >= 49, 'each patch a grid, not one flat quad');
+  const ocean = { uniforms: { uWaves: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uSteep: { value: 0.6 }, uTime: { value: 3 }, uLevel: { value: 7.5 } } };
+  T.setOcean(ocean);
+  assert.equal(T.mat.uniforms.uWaves, ocean.uniforms.uWaves, "the ocean's own waves");
+  assert.equal(T.mat.uniforms.uOnWaves.value, 1);
+  assert.match(T.mat.vertexShader, /oceanRise\(p\.xz\)/);
+  T.setOcean(null);
+  assert.equal(T.mat.uniforms.uOnWaves.value, 0, 'no ocean: flat where waveAt says');
+});

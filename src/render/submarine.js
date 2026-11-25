@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { OCEAN_RISE_GLSL } from './ocean.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { material } from './pbr.js';
 import { addUnderwater } from './waterSurface.js';
@@ -1016,14 +1017,20 @@ class Particles {
 }
 
 // a torpedo's track on the sea: its exhaust's bubbles coming up behind it, a lane of white water
+// (each corner of a patch on the waves where it is, not the patch flat at its middle's height: a
+// crest running through a patch of several metres cut it off)
 const TRACK_VS = /* glsl */ `
 attribute float aFade;
 varying vec2 vUv;
 varying float vF;
+uniform float uOnWaves;
+${OCEAN_RISE_GLSL}
 void main() {
   vUv = uv;
   vF = aFade;
-  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  vec4 p = instanceMatrix * vec4(position, 1.0);
+  if (uOnWaves > 0.5) p.y = uLevel + oceanRise(p.xz) + 0.08;
+  gl_Position = projectionMatrix * modelViewMatrix * p;
 }`;
 const TRACK_FS = /* glsl */ `
 varying vec2 vUv;
@@ -1054,10 +1061,12 @@ export const TRACK = { max: 1800, life: 26, rise: 1.5, deep: 12, size: 1.6, grow
 
 class Track {
   constructor() {
-    const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+    const g = new THREE.PlaneGeometry(1, 1, 6, 6).rotateX(-Math.PI / 2);
     this.fade = new THREE.InstancedBufferAttribute(new Float32Array(TRACK.max), 1).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aFade', this.fade);
-    this.mat = new THREE.ShaderMaterial({ vertexShader: TRACK_VS, fragmentShader: TRACK_FS, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    // (the ocean's waves: its uniforms, Track.setOcean)
+    this.uniforms = { uOnWaves: { value: 0 }, uWaves: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uSteep: { value: 0 }, uTime: { value: 0 }, uLevel: { value: 0 } };
+    this.mat = new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: TRACK_VS, fragmentShader: TRACK_FS, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     this.mat.name = 'submarine:torpedo track';
     this.mesh = new THREE.InstancedMesh(g, this.mat, TRACK.max);
     this.mesh.name = 'submarine:torpedo track';
@@ -1066,6 +1075,18 @@ class Track {
     this.mesh.renderOrder = 2;
     // each: x, z, its turn, its age, its size
     this.items = [];
+  }
+  /** The ocean the patches lie on (render/ocean.js: its waves' uniforms shared), or null: flat at the height waveAt gives. */
+  setOcean(ocean) {
+    const U = this.uniforms, O = ocean?.uniforms;
+    if (O?.uWaves && O.uWaves.value.length === U.uWaves.value.length) {
+      U.uWaves = O.uWaves;
+      U.uSteep = O.uSteep;
+      U.uTime = O.uTime;
+      U.uLevel = O.uLevel;
+      this.mat.uniforms = U;
+    }
+    U.uOnWaves.value = O?.uWaves ? 1 : 0;
   }
   /** A patch where a trail point's bubbles break the surface (depth: the torpedo's, m). */
   add(p, depth) {
@@ -1174,6 +1195,7 @@ export class SubmarineFx {
     this.spray.uniforms.uScale.value = sc * 0.5;
     this.bubbles.step(dt, level);
     this.spray.step(dt, level);
+    if (o.ocean !== this.trackOcean) this.track.setOcean((this.trackOcean = o.ocean ?? null));
     this.track.step(dt, level, w?.waveAt ?? null);
     for (const D of this.domes) {
       D.t += dt;
