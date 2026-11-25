@@ -952,7 +952,8 @@ export const SCENARIOS = {
     description: 'A stretch of warm coast on a summer morning: palms on the land, a sandy beach, then the shallows (a few metres of clear water over sand, seagrass meadows, rocky outcrops with wrack and coral heads, a reef crest along their edge) and beyond it the bottom falling away to 8 m of deep blue water with a kelp forest on its slope. Schools of sardines, yellowtail snappers and damselfish move as one, scatter when you swim at them (or a splash, a shot, the shark) and come together again; a grouper and a wrasse keep to their rocks; an octopus sits on the rocks in the colour of the bed and jets away in a cloud of ink when you come close; moon jellies drift with the current, crabs scuttle sideways on the strand and the bottom, a stingray glides over the sand. A pod of bottlenose dolphins cruises a metre or two under, each up to blow every half minute or so (a puff of spray, a roll), now and then one leaping clear on its arc (a spin, a breach on its side) and in again head first in a crown of spray, foam and rings; they ride a boat’s bow wave, come round you when you swim and flee a shot (sim/cetaceans.js). Out past the reef a humpback whale cruises near them: up every few minutes for a few tall bushy blows, then down with its fluke in the air; now and then it breaches, rolling onto its side, and crashes down, or slaps its long white pectoral fins and its tail on the water. Further out a reef shark cruises the deep water: swim out to it and it circles you, its fin up through the surface, closer and closer, then rushes in and bites. A hard splash, a round into the water (a shot), fire held out over it, or a wound turns it away; it keeps off round you and comes back from another side when it is quiet. The plants sway with the waves and the current; it all shows through the water from above and from under it (dive: C). models/seaLife.js, sim/seaLife.js, render/seaLife.js.',
     world: { size: [84, 15, 70], h: 0.4, ground: 'none' },
     weather: w({ ambient: 27, humidity: 0.65, windSpeed: 3, windDir: 200, time: 10.5, season: 'summer' }),
-    view: { camera: [42, 16, 4] },
+    // (over the shallows, looking down through the water at the sardines that keep under its surface there, the reef beyond)
+    view: { camera: [45.5, 15.5, 18], target: [50, 8.8, 27] },
     walkStart: { p: [42, null, 12], yaw: 0 },
     objects: [
       { type: 'reefCoast', params: { width: 84, depth: 70, seaLevel: 9, land: 14, shallows: 22, deep: 8, slope: 12, seed: 3 }, x: 42, z: 35 },
@@ -1026,7 +1027,8 @@ export const SCENARIOS = {
     world: { size: [44, 14, 36], h: 0.25, ground: 'none' },
     weather: w({ ambient: 24, humidity: 0.7, windSpeed: 1, windDir: 60, fog: 0.05, sunshine: 0.8, clouds: 0.3, time: 9.5, season: 'summer', day: 180 }),
     timeScale: 1,
-    view: { camera: [14.5, 1.6, 9.5], target: [17, 1.5, 17] },
+    // (from the pool's west bank (it lies 29..41 m east, 7..33 m north), standing, the troop across the glade before it: not at the grass's roots)
+    view: { camera: [25.5, 3.1, 16.2], target: [17.5, 1.9, 18.5] },
     walkStart: { p: [10, null, 6], yaw: 0.4 },
     objects: [
       { type: 'terrain', params: { width: 44, depth: 36, base: 1.5, surface: 'grass', moisture: 0.4, areas: [
@@ -1036,6 +1038,28 @@ export const SCENARIOS = {
       ...[[8, 12, 'oak', 9], [13, 22, 'oak', 10], [20, 26, 'beech', 11], [22, 12, 'oak', 9], [6, 24, 'beech', 10], [16, 30, 'oak', 9], [25, 31, 'beech', 10], [4, 5, 'oak', 9], [19, 4, 'beech', 10], [40, 8, 'oak', 9], [41, 26, 'beech', 10]].map(([x, z, species, height], k) => ({ type: 'tree', params: { species, height, crownRadius: 3, seed: k + 3 }, x, z, y: 'auto' })),
       { type: 'apes', params: { species: 'gorilla', count: 8, range: 14, seed: 4 }, x: 17, z: 18, y: 'auto' },
       { type: 'animal', params: { species: 'songbird', count: 6, range: 10, seed: 4 }, x: 12, z: 20 },
+    ],
+  },
+  riverBank: {
+    name: 'At the bank: water-shy animals stop at a stream and call (sim/waterShy.js)',
+    description: 'A meadow on a still afternoon, a stream across it (four metres wide, waist deep). On its west bank a flock of sheep, rabbits, a cat and a troop of macaques. A man walks the west side of the meadow, up and down along the hedge: what he comes near moves off from him, east, and so to the water. None of them goes in: at the edge each stops, looks over the water and calls (a bleat, a squeal, a bark), hesitates and goes along the bank instead. Fire a shot (or walk up) and they flee along it, not through it. Sheep, rabbits, cats, monkeys and the apes are water-shy (a paddle deep at most); deer, dogs and horses would swim. sim/waterShy.js, sim/animals.js, sim/monkeys.js.',
+    world: { size: [40, 8, 28], h: 0.25, ground: 'none' },
+    weather: w({ ambient: 18, humidity: 0.6, windSpeed: 1, windDir: 90, sunshine: 0.85, clouds: 0.3, time: 15.5, season: 'summer', day: 190 }),
+    timeScale: 1,
+    // (from the east bank, the stream before it and the flock across it)
+    view: { camera: [29.5, 3.3, 9.5], target: [19.5, 1.7, 14.5] },
+    walkStart: { p: [34, null, 14], yaw: -Math.PI / 2 },
+    objects: [
+      { type: 'terrain', params: { width: 40, depth: 28, base: 1.5, surface: 'grass', moisture: 0.5, areas: [
+        { name: 'Stream', shape: 'rectangle', x: 4.5, z: 0, width: 4, depth: 30, height: -1.2, slope: 0.6, surface: 'water', level: -0.4 },
+      ] }, x: 20, z: 14 },
+      { type: 'animal', params: { species: 'sheep', count: 6, range: 6, seed: 3 }, x: 18, z: 12, y: 'auto' },
+      { type: 'animal', params: { species: 'rabbit', count: 3, range: 4, seed: 5 }, x: 19, z: 19, y: 'auto' },
+      { type: 'animal', params: { species: 'cat', count: 1, range: 4, seed: 2 }, x: 20, z: 7, y: 'auto' },
+      { type: 'monkeys', params: { species: 'macaque', count: 5, range: 5, seed: 4 }, x: 17, z: 17, y: 'auto' },
+      { type: 'tree', params: { species: 'oak', height: 8, crownRadius: 2.6, seed: 5 }, x: 10, z: 21, y: 'auto' },
+      // (the man: he walks the west side, up and down; what he comes near moves off east, to the water)
+      { type: 'enemy', params: { count: 1, weapon: 'unarmed', patrol: 'route', patrolWidth: 3, patrolDepth: 20, patrolOffsetX: 0, patrolOffsetZ: 0 }, x: 7, z: 14 },
     ],
   },
   kraken: {

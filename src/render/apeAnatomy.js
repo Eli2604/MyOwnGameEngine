@@ -38,17 +38,18 @@ export const BONES = [
 export const BI = Object.fromEntries(BONES.map(([n], i) => [n, i]));
 
 // (linear colours) a gorilla's black coat and black leathery skin; a silverback's saddle; a chimpanzee's paler face
-const BLACK = [0.028, 0.028, 0.032], SKIN = [0.02, 0.018, 0.018];
+// (black hair is not a black hole: about 5% of the light back off its strands, more in its sheen: render/apes.js coatMaterial)
+const BLACK = [0.05, 0.047, 0.048], SKIN = [0.032, 0.029, 0.029];
 export const BUILDS = {
   // bulk: the breadth of its shoulders, chest and arms; crest: the sagittal crest and the neck's hump; belly; head: its head's size
   // against its body; muzzle: how far forward; ears; saddle: the silver of its back; fur: its hair's length (×)
   silverback: { bulk: 1, crest: 1, belly: 1, head: 1, muzzle: 1, ears: 1, saddle: 1, fur: 1, coat: BLACK, skin: SKIN, face: SKIN, limb: 1 },
   blackback: { bulk: 0.93, crest: 0.6, belly: 0.9, head: 1, muzzle: 1, ears: 1, saddle: 0.15, fur: 1, coat: BLACK, skin: SKIN, face: SKIN, limb: 0.97 },
-  female: { bulk: 0.86, crest: 0.3, belly: 1.05, head: 1.04, muzzle: 0.95, ears: 1, saddle: 0, fur: 1.05, coat: [0.036, 0.03, 0.027], skin: SKIN, face: SKIN, limb: 0.92 },
-  young: { bulk: 0.8, crest: 0.05, belly: 1.0, head: 1.32, muzzle: 0.8, ears: 1.25, saddle: 0, fur: 1.5, coat: [0.036, 0.029, 0.025], skin: SKIN, face: [0.05, 0.043, 0.041], limb: 0.86 },
-  chimpanzee: { bulk: 0.84, crest: 0.05, belly: 0.82, head: 1.06, muzzle: 0.95, ears: 2.3, saddle: 0, fur: 1.25, coat: [0.026, 0.023, 0.023], skin: [0.05, 0.035, 0.03], face: [0.16, 0.1, 0.075], limb: 0.9, chimp: true },
-  chimpanzeeFemale: { bulk: 0.78, crest: 0, belly: 0.86, head: 1.08, muzzle: 0.92, ears: 2.3, saddle: 0, fur: 1.25, coat: [0.026, 0.023, 0.023], skin: [0.05, 0.035, 0.03], face: [0.2, 0.13, 0.1], limb: 0.86, chimp: true },
-  chimpanzeeYoung: { bulk: 0.74, crest: 0, belly: 0.9, head: 1.36, muzzle: 0.8, ears: 2.6, saddle: 0, fur: 1.5, coat: [0.03, 0.025, 0.023], skin: [0.2, 0.13, 0.1], face: [0.42, 0.28, 0.2], limb: 0.82, chimp: true },
+  female: { bulk: 0.86, crest: 0.3, belly: 1.05, head: 1.04, muzzle: 0.95, ears: 1, saddle: 0, fur: 1.05, coat: [0.058, 0.05, 0.045], skin: SKIN, face: SKIN, limb: 0.92 },
+  young: { bulk: 0.8, crest: 0.05, belly: 1.0, head: 1.32, muzzle: 0.8, ears: 1.25, saddle: 0, fur: 1.5, coat: [0.06, 0.049, 0.042], skin: SKIN, face: [0.05, 0.043, 0.041], limb: 0.86 },
+  chimpanzee: { bulk: 0.84, crest: 0.05, belly: 0.82, head: 1.06, muzzle: 0.95, ears: 2.3, saddle: 0, fur: 1.25, coat: [0.046, 0.041, 0.039], skin: [0.05, 0.035, 0.03], face: [0.16, 0.1, 0.075], limb: 0.9, chimp: true },
+  chimpanzeeFemale: { bulk: 0.78, crest: 0, belly: 0.86, head: 1.08, muzzle: 0.92, ears: 2.3, saddle: 0, fur: 1.25, coat: [0.046, 0.041, 0.039], skin: [0.05, 0.035, 0.03], face: [0.2, 0.13, 0.1], limb: 0.86, chimp: true },
+  chimpanzeeYoung: { bulk: 0.74, crest: 0, belly: 0.9, head: 1.36, muzzle: 0.8, ears: 2.6, saddle: 0, fur: 1.5, coat: [0.05, 0.043, 0.039], skin: [0.2, 0.13, 0.1], face: [0.42, 0.28, 0.2], limb: 0.82, chimp: true },
 };
 /** The build of a member of a troop (sim/apes.js: its species and its role). */
 export function buildOf(species, role) {

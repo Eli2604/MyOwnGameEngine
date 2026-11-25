@@ -88,7 +88,7 @@ export function monkeyFace(build) {
   const J = joints(B);
   const hk = B.head;
   return {
-    eye: J.eye, re: 0.0062 * hk, eyeAx: [0.08, -0.04, 1], lid: B.face, lidEdge: B.face.map((c) => c * 0.4), iris: B.eye, sclera: 0.45,
+    eye: J.eye, re: 0.0071 * hk, eyeAx: [0.08, -0.04, 1], lid: B.face, lidEdge: B.face.map((c) => c * 0.4), iris: B.eye, sclera: 0.45,
     mouth: J.mouth, mw: 0.0165 * hk, depth: 0.024 * hk, front: J.mouth[2] - 0.022 * hk,
     teeth: { w: 0.0125 * hk, r: 0.0017 * hk, len: 0.0035 * hk, canine: (build === 'langur' ? 2 : 2.4) * 0.0035 * hk, back: 0.005 * hk },
     inside: [0.03, 0.02, 0.01], hk: hk * 0.4,

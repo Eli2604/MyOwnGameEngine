@@ -26,7 +26,9 @@ export const APE_CELL = { body: 0.0196, head: 0.0063, hand: 0.0055, foot: 0.0084
 export const LOD_K = [1, 2.2, 4.2];
 /** A monkey's grid at the finest (m): its parts a third of an ape's or less. */
 export const MONKEY_CELL = { body: 0.0077, head: 0.0023, hand: 0.0019, foot: 0.0028 };
-const SILVER = [0.42, 0.42, 0.45];
+/** The eye's opening: the upper lid's edge and the lower's (degrees over and under its axis; the iris reaches ~40°). */
+export const LID_OPEN = [33, -35];
+const SILVER = [0.26, 0.26, 0.275];
 
 const sstep = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -223,8 +225,10 @@ export function faceParts(F, { lids = true, mouth = true, teeth = true, segs = 1
       // the brow (turned down over the eye on its bone); the lower lid under it, still
       const lb = [[s > 0 ? BI.lidL : BI.lidR, 1]];
       const dark = F.lidEdge.map((q) => q * 0.4);
-      shell(E, f, side, up, F.re * 1.12, 20, 150, 74, lb, F.lid, dark, 0.95, 5 * segs + 1, 8 * segs);
-      shell(E, f, side, up, F.re * 1.1, -26, -150, 70, [[BI.head, 1]], F.lid, dark, 0.95, 4 * segs + 1, 8 * segs);
+      // (open, the upper lid's edge just over the iris's top and the lower one under it: the iris and the pupil
+      // show, as an animal's do; LID_OPEN, a blink turns the upper one down past the lower)
+      shell(E, f, side, up, F.re * 1.1, LID_OPEN[0], 150, 74, lb, F.lid, dark, 0.95, 5 * segs + 1, 8 * segs);
+      shell(E, f, side, up, F.re * 1.08, LID_OPEN[1], -150, 70, [[BI.head, 1]], F.lid, dark, 0.95, 4 * segs + 1, 8 * segs);
     }
   if (mouth) {
     // the mouth's inside: a hollow behind the lips (seen from within), its roof on the head, its floor on the jaw

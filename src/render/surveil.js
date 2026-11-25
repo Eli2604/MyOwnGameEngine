@@ -98,6 +98,8 @@ export function drawScreen(cv, kind, { ch = 1, name = '', time = 0, list = [] } 
     g.fillText(`CH${k + 1} ${q.ok ? 'OK  ' : 'LOSS'} ${q.name}`.slice(0, 26), 8, 34 + k * 22);
   });
 }
+/** How metallic the mirrors drawn without a planar reflection are (1: only the environment map lights them). */
+export const MIRROR_LOOK = { polished: 0.6, metal: 0.75 };
 const tierOf = (name) => SURVEIL_QUALITY[name] ?? SURVEIL_QUALITY.medium;
 
 function snowTexture() {
@@ -134,8 +136,11 @@ export class SurveilRenderer {
       lens: new THREE.MeshStandardMaterial({ color: 0x05070a, roughness: 0.05, metalness: 0.4 }),
       ledOn: new THREE.MeshBasicMaterial({ color: new THREE.Color(5, 0.45, 0.25) }), // (bright: it blooms in the dark)
       ledOff: new THREE.MeshBasicMaterial({ color: 0x220303 }),
-      polished: new THREE.MeshStandardMaterial({ color: 0xe8ecef, roughness: 0.03, metalness: 1 }),
-      metal: new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.18, metalness: 1 }),
+      // (a mirror not drawn as a planar reflection: all metal, it showed only the environment map, black
+      // at night in a lit room; as glass on silver it takes the room's own lights too: the lamps' sharp
+      // highlights, a lit grey pane: MIRROR_LOOK)
+      polished: new THREE.MeshStandardMaterial({ color: 0xe8ecef, roughness: 0.05, metalness: MIRROR_LOOK.polished, envMapIntensity: 1.4 }),
+      metal: new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.18, metalness: MIRROR_LOOK.metal, envMapIntensity: 1.3 }),
       cracked: new THREE.MeshStandardMaterial({ color: 0x55595d, roughness: 0.6, metalness: 0.5 }),
       frame: new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.6, metalness: 0.3 }),
       snow: new THREE.MeshBasicMaterial({ map: typeof document !== 'undefined' ? snowTexture() : null, color: 0x999999 }),

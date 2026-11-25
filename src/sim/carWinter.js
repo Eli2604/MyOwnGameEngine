@@ -157,7 +157,8 @@ export function carWinter(c, env = {}) {
   W.surf.roof.d = snow;
   W.surf.bonnet.d = snow * 0.9;
   W.surf.boot.d = snow * 0.9;
-  if (c.params?.heater === 'on') W.heater = true;
+  // (the heater as it was left: on; and on in a car left running to warm up, as its driver leaves it, unless set off)
+  if (c.params?.heater === 'on' || (c.params?.engine === 'running' && c.params?.heater !== 'off')) W.heater = true;
   if (c.params?.rearHeat === 'on') W.rearHeat = true;
   return (c.winter = W);
 }
@@ -450,7 +451,8 @@ export function stepCarWinter(sim, dt, D = {}) {
     stepOneCar(c, dt, {
       Tamb, RH: D.rh ?? Wx.humidity ?? 0.7, wind: Math.hypot(D.windX ?? 0, D.windZ ?? 0) * (roofed ? 0.1 : 1),
       clear: roofed ? 0 : D.clear ?? 0.5, sunEl: D.sunEl ?? 30, solar: roofed ? 0 : D.solar ?? 0, snowRate: roofed ? 0 : D.snowRate ?? 0,
-      snowCover: Wx.snowCover ?? 0,
+      // (a car that stood the night under a roof: none of the night's snow on it)
+      snowCover: roofed ? 0 : Wx.snowCover ?? 0,
     });
   }
 }
