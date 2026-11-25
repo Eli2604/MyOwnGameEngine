@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cloudLayer, cloudCover, cloudKind, cloudDensity, sunThroughClouds, cloudMap, MAP_N } from '../src/sim/clouds.js';
 import { QUALITY_LEVELS, QUALITY_PRESETS } from '../src/render/quality.js';
-import { cloudTier, cloudNoise, NOISE_N, CLOUD_UNIFORMS, CLOUD_SKY_UNIFORMS, updateClouds, setCloudLight, SKY_CLOUDS_GLSL } from '../src/render/clouds.js';
+import { cloudBlend, cloudTier, cloudNoise, NOISE_N, CLOUD_UNIFORMS, CLOUD_SKY_UNIFORMS, updateClouds, setCloudLight, SKY_CLOUDS_GLSL } from '../src/render/clouds.js';
 import { FLASH, flashEnvelope, flashLight } from '../src/render/lightningFlash.js';
 import { skyColors } from '../src/render/sky.js';
 import { deepNight, WEATHER_SPELLS, TIMES } from '../src/ai/weatherMagic.js';
@@ -90,6 +90,11 @@ test('the quality tiers: flat on the lowest two, a volume above, more of it with
   assert.equal(T.medium.shafts, 0);
   assert.ok(T.high.shafts > 0 && T.ultra.shafts > T.high.shafts, 'the sun’s beams on high and ultra');
   assert.ok(T.medium.res <= 0.25 && T.medium.steps <= 16, 'the laptop’s volume is a small one');
+  // the blend over the frames goes by the time, not the frame: the same lag at any frame rate
+  assert.ok(Math.abs(cloudBlend(1 / 30) - 0.9) < 1e-9);
+  assert.ok(Math.abs(cloudBlend(1 / 60) ** 2 - cloudBlend(1 / 30)) < 1e-9);
+  assert.ok(cloudBlend(0.5) < 0.25, 'at 2 frames a second little of the last frame is kept');
+  assert.ok(cloudBlend(1 / 30, true) < cloudBlend(1 / 30), 'lightning shows at once');
   // a preset without the fields: flat
   assert.equal(cloudTier({}).volume, false);
   // the noise the volume is worn away by: small, in bytes, not flat

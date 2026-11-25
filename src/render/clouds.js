@@ -369,6 +369,11 @@ void main() {
   gl_FragColor = mix(cur, texture2D(uHistory, puv), keep);
 }`;
 
+/** The share of the frames before kept in the volume's picture, dt s after the last one (flash: lightning now). */
+export function cloudBlend(dt, flash = false) {
+  return Math.pow(flash ? 0.6 : 0.9, Math.max(0, dt) * 30);
+}
+
 /** What the quality's preset asks of the clouds (render/quality.js), with its defaults. */
 export function cloudTier(P = {}) {
   const volume = P.clouds === 'volume';
@@ -494,8 +499,14 @@ export class CloudRenderer {
     U.uCamPos.value.setFromMatrixPosition(camera.matrixWorld);
     U.uPrevVP.value.copy(this.prevVP);
     U.uFrame.value = this.frame % 64;
-    // (lightning shows at once: less of the frames before while it flashes)
-    U.uBlend.value = this.fresh ? 0 : S.uCloudFlash.value.w > 0.01 ? 0.6 : 0.9;
+    // How much of the frames before is kept: by the time since the last one (0.9 at 30 frames a
+    // second; a third of a second and most of it is gone), so the picture follows the light at any
+    // frame rate: at 2 frames a second a share fixed per frame kept the sunset's pink on the clouds
+    // ten seconds into a conjured night. Lightning shows at once: less kept while it flashes.
+    const now = performance.now();
+    const dt = Math.min(1, Math.max(0.001, (now - (this.last ?? now - 33)) / 1000));
+    this.last = now;
+    U.uBlend.value = this.fresh ? 0 : cloudBlend(dt, S.uCloudFlash.value.w > 0.01);
     this.fresh = false;
     const was = R.getRenderTarget();
     const auto = R.autoClear;
