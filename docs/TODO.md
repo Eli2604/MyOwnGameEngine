@@ -361,6 +361,33 @@ GPU.
   nailed), the weight and the step. It is heard by agents as a noise (a sneaking man can be given
   away by a loose board) and drawn in the sound mix. This builds on src/audio/physics.js and the
   agents' hearing.
+  - Built (2026-11-25, src/sim/boards.js): the wood a floor is laid of creaks (wood, oak, pine,
+    willow, planks, parquet; not bark, dead branches, steel decks, stone or earth). Each board (1.6 m
+    along the run, 0.2 m wide; w.boardAxis) has its own character from where it lies: age, loose
+    (12 % of them) or nailed, its pitch and ring, a nail's squeak; setBoard puts a known loose board
+    in a scene. Wet boards (the voxel's moisture) swell tight and go quieter, frozen ones (its
+    temperature) creak sharper with a tick. The step (crawl, sneak, walk, run, sprint, land, shift)
+    and the weight (a man and his load, an animal, a ladder's foot: weight kg) set the chance and the
+    level: sneaking is quieter and rarer, never silent; a loose board creaks every step at a walk,
+    ~90 % sneaking, the same voice each time, heard 2-3× further than his sneaking step. A man who
+    felt a loose board give (m.knownBoards, the player's too) treads its nailed edge the next time
+    he sneaks over it (a third as often, 8 dB quieter). Wired: the soldiers' footfalls (ai/squad.js,
+    host.creak in sim/simulation.js), their weight shifting standing still (every 3-9 s), the
+    player's steps (walk/walk.js), landings and rolls (sim/impact.js bodyLanding). Heard as a noise
+    'creak' (level, place) by the guards and the squads (their own side's ignored, as footsteps);
+    a guard 9 m off goes to look at a loose board a sneaking man stepped on. The mix
+    (audio/footsteps.js creakVoice, audio/sound.js creak): a sawtooth stick-slip through the
+    board's ring, gliding with the weight; by the tier (render/quality.js creakDetail 0-3: a band of
+    noise, one glide, the slip in pulses with the nail's squeak and a loose plank's knock, frost's
+    tick; creakVoices 2-8 at once). Cost: a hash and a lookup per step on wood (~1 µs), nothing on
+    other ground. Tests: test/boardCreak.test.js.
+  - Left: the frigate's decks at sea are not voxels (her walk surface is not reported as wood, so
+    her crew and a boarding party do not creak yet: a host.surface of 'oak' on her decks would do
+    it); her crew (ship/crew.js), the guards walking alone (ai/enemies.js) and the animals
+    (sim/animals.js, dogs, horses in a stable) make no footfalls, so no creaks; ladders have the
+    weight rule but no caller; the player standing still does not shift his weight; a sneaking
+    agent treads a known board's edge but his path does not yet go round it (a path cost on
+    m.knownBoards); stairs are boards by their material only (no stair's own groan).
 - **Demo movie: the office building and the lab.** A second showcase film after the frigate
   intro, made with src/cinema (director, sequence, lens) and src/story. It combines most of the
   above with existing features:
