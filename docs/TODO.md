@@ -601,6 +601,57 @@ GPU.
   This needs an office building with floors, rooms, glass facades, a car park and a highway place
   (the city's layout has offices and highways to build from: src/city/layout.js, cityPlace.js,
   furnish.js), and a lab room with furniture and spillable chemicals.
+  **Built (2026-11-25, branch officeMovie):** src/office/ (officeScene.js the world, officeMovie.js the
+  director, officeScript.js the beats and shots, officeStage.js headless, officeFilm.js the browser's),
+  models/officeBlock.js, ?scenario=officeMovie, ▶ Play the office raid in the Movie panel (the intro's
+  player, src/intro/introPlayer.js, now takes a film: director, script, sound), test/officeMovie.test.js
+  (8 tests). The film runs ~4 min 45 s: motorway 0–32 s, arrival 32–62, the call 62–79, the roof 79–118,
+  upstairs 118–162, the car park 162–208, the lab 208–284 (the roof and the call end on their events).
+  - The world: a world of two places in the rain at dusk. The motorway (400 × 40 m, 0.5 m voxels): dual
+    carriageway, median barrier, masts, guard rails, a gantry, oncoming cars (AI-driven). The office (56 ×
+    48 m, 0.25 m): a two-storey block with a lab wing (models/officeBlock.js: lobby, security room with
+    the monitor wall, server room, lab store, lab office, the lab with benches, chemical shelves, a fume
+    hood and three ceiling vents; upstairs six offices off a parquet corridor, barricaded at its east end;
+    a locked steel lab door; a plant room on the roof), 37 tempered windows, six cameras on Cabinet A
+    (outside, feeds the office lights too), the lab's own Cabinet B, the recorder, nine guards (one team),
+    squad Bravo (masks, flare gun), the van, parked cars.
+  - Lab things as furniture bodies (models/furniturePieces.js): flask, beaker, reagent bottle (glass, with
+    a liquid: broken, they spill: a stain decal of its colour, drops, a 'spill' event), monitor (its screen
+    cracks), lab bench, chemicals shelf (bottles on it as bodies).
+  - The director: the cast are the world's own soldiers and guards taken into the film (actTask 'film');
+    a squad with a man in the film does not step its own AI while he is (it ordered a fall-back once).
+    Left to the systems: the van's driver, the helicopter's pilot and its fast-rope insert onto the roof,
+    the men on the ropes (rope.js window rappel: the breaker placed, the swing in feet first), the C4 act
+    (sim/acts.js c4Breach), the masks (sim/gas.js). Ordered by the film: rounds (sim/wounds.js shoot: red's
+    miss), blows and throws (ai/melee.js; the throw over the desk lands past it), deaths, the glass broken,
+    the power cut (switchCabinet + main cable: the cameras dark, the corridor feed dies on screen), the
+    laser mark (markTarget, a film-held dot if the designator refuses the window) and the door gunner's
+    burst, the flare, the blocked way (reportBlocked), the gas (into the air grid at the vents, with a
+    little tinted smoke to show it). Security-camera shots: black and white, grain, barrel distortion, dead
+    without power.
+  - Also: rain on a car's glass and its wipers drawn (sim/carWinter.js glassInRain, render/carWinter.js:
+    two blades while they run); spray off a rain-wet road at speed (sim/groundContact.js); a gas mask drawn
+    on a man with his on (operator/rig.js setMask).
+  - Costs (node, 0.2 s steps, loaded machine): motorway ~40–100 ms, the office beats 10–25 ms (place held),
+    the lab ~60–150 ms (its air runs for the gas, and gas forces the CPU air solver: sim/gpu/gpuAir.js).
+  - Seen in the browser (GPU headless, the figures still the stand-ins in most): shots in
+    officeMovie-shots (the wheel, the van from behind in the spray, the car park camera, the rappeller at
+    the window, the window after the swing, the corridor fire, the C4 on the door, the lab office, the lab
+    in gas).
+  **Left:**
+  - Looks: the motorway's verges are coloured concrete (a model cannot write the world's bottom voxel
+    layer: models/voxelizer.js y0 = 1, so 'road' laid 'in the ground' does nothing; the motorway's surface
+    is laid one voxel up); the van's cab is opaque (no interior: the wiper shot is from outside); the
+    office walls are plain voxels; the lab in gas reads bright near the lamps; the light at dusk in rain is
+    dim, shots need their fills; no full-figure check yet (stand-ins in the captures).
+  - Not jump-safe backwards: broken windows, the blown door and broken glassware are not restored when a
+    beat before them is jumped to (the guards and the cast are).
+  - No stairs: Hawk comes down to the ground floor between beats (a cut). The guards are puppets for the
+    whole film (none fights on its own); the laser's fire mission does not strike by itself (the film's
+    burst does); the gunner's pane is broken by the film before he fires.
+  - The gas hardly leaves the lab (its doors' openings are low; it pools under the ceiling and vents out
+    of the broken windows); the men's choking is a hit clip, no cough sound of its own in the film.
+  - Sound: rain and wind beds, a crack per round, glass, the blasts; no heli rotor, no radio voices.
 
 ## Known shortfalls
 
