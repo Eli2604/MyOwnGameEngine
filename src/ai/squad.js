@@ -121,7 +121,7 @@ import { stepStrategy, rethink, exposedTo } from './strategy.js';
 import { stepCasualties } from './casualty.js';
 import { stepTraps } from './retreat.js';
 import { friendliesOf, sideOf } from './retreatRadio.js';
-import { perceive, senses as senseProfile, hears, eyeOf, headOf, lightAt, BEAM, stepNoise } from './perception.js';
+import { perceive, senses as senseProfile, hears, eyeOf, headOf, lightAt, BEAM, stepNoise, NIGHT_EAR } from './perception.js';
 import { stepSwim, wadeK, waterCost, WADE, SWIM_DEPTH, FLOAT_Y, WATER_ANIMS, DRAIN_T } from './swim.js';
 import { diveReason, hasSet, breathHoldCap, packedDiveKit, gearUpTime, finishGearUp, diveKitName, DIVE_MIN } from './dive.js';
 import { stepLight } from './flashlight.js';
@@ -1602,10 +1602,14 @@ export class SquadAI {
     this.setAnim(m, c.anim ?? c.clip, c.dur);
     return true;
   }
-  /** How far the team can see (m), with the gear they have on. */
+  /**
+   * How far the team can see (m), with the gear they have on. A host that gives the light at a
+   * point (lightAt: sim/simulation.js) leaves the dark to each sighting (perceive: the light on
+   * the man seen, each one's night vision); else the dark is a flat 14 m without lights.
+   */
   sight() {
     const v = this.host.visibility?.() ?? 60;
-    return this.gear.thermal ? Math.max(v * 2.5, 45) : this.host.dark?.() && !this.gear.light ? Math.min(v, 14) : v;
+    return this.gear.thermal ? Math.max(v * 2.5, 45) : this.host.dark?.() && !this.gear.light && !this.host.lightAt ? Math.min(v, 14) : v;
   }
   /** Is the enemy (or might it be) close and unaware of us? Then stay dark and quiet. */
   stealthy() {
@@ -1701,19 +1705,24 @@ export class SquadAI {
     this.spotBy = new Map(); // (who of them sees each: their headcams stream it, ai/intel.js)
     const c0 = centroid(al);
     const hostiles = H.hostiles?.() ?? [];
+    // (the host's light at a point: the light on each man seen, and the lights carried on, his
+    // own among them; each sees by it as his eyes, night vision or thermals let him)
+    const lit = typeof H.lightAt === 'function';
+    const beams = lit ? H.beams?.() ?? [] : null;
     for (const h of hostiles) {
       if (h.dead) continue;
-      let spot = null;
+      let spot = null, light = null;
       for (const m of al) {
         const eye = eyeOf(m, now), at = headOf(h, now);
         let R = range;
-        if (dark && !this.gear.thermal) {
+        if (lit) light ??= H.lightAt(at);
+        else if (dark && !this.gear.thermal) {
           if (h.lightOn) R = Math.max(R, h.beam && lightAt([{ ...h.beam, range: BEAM.into, cone: (h.beam.cone ?? BEAM.cone) * 1.6 }], eye) > 0 ? BEAM.into : BEAM.glow);
           if (m.lightOn && m.beam && lightAt([m.beam], at) > 0) R = Math.max(R, m.beam.range ?? BEAM.range);
         }
         const los = H.sightLine ? (a, b) => H.sightLine(a, b) : () => H.lineOfSight?.(m.p, h.p) ?? true;
         // (round a corner in a mirror, a pane against the dark: one bounce, less sure: ai/reflect.js)
-        const r = perceive(m, h, dt, { now, range: R, los, light: 1, eye, at, expect: this.threat, prof: senseProfile(m, 'human'), mirrors: H.mirrors?.() });
+        const r = perceive(m, h, dt, { now, range: R, los, light: lit ? light : 1, beams: beams ?? undefined, eye, at, expect: this.threat, prof: senseProfile(m, 'human'), mirrors: H.mirrors?.() });
         if (r.seen && (!spot || r.d < spot.d)) spot = { m, d: r.d };
         if (r.seen) (this.spotBy.get(h) ?? this.spotBy.set(h, []).get(h)).push(m);
       }
@@ -1775,6 +1784,7 @@ export class SquadAI {
       const c = centroid(al);
       const ear = this.radioMan() ?? al[0];
       const prof = senseProfile(ear, 'human');
+      if (H.lightAt && H.dark?.()) prof.hearing *= NIGHT_EAR; // (in the dark they listen the more)
       const heard = hears(ear, n, { at: [c[0], n.p[1], c[2]], prof, solid: H.hearWalls === false ? null : H.solid });
       if (!heard) continue;
       if (this.threat) continue; // busy with the threat they have
@@ -1813,14 +1823,17 @@ export class SquadAI {
       this.condT = 6;
       const v = H.visibility?.() ?? 60;
       const cmd = this.radioMan();
-      const wantT = v < 40, wantL = !!H.dark?.() && !this.stealthy() && !wantT;
+      // (guards on their rounds have nothing to hide: in the dark their torches are on, but for a
+      // man with night vision; a team hunting keeps dark till it is in contact)
+      const guards = this.members().some((m) => m.guard);
+      const wantT = v < 40, wantL = !!H.dark?.() && (guards || !this.stealthy()) && !wantT;
       const calls = [];
       if (wantT !== this.gear.thermal) calls.push(wantT ? 'switch to thermals' : 'thermals off');
       if (wantL !== this.gear.light) calls.push(wantL ? 'lights on' : this.stealthy() ? 'lights off, do not give away our position' : 'lights off');
       this.gear = { thermal: wantT, light: wantL };
       for (const m of this.members()) {
         m.thermal = wantT && m.squad !== 'UAV';
-        m.light = wantL;
+        m.light = wantL && !(guards && m.kit?.nvg && !this.contacted);
       }
       this.searchLights = !!H.dark?.() && !wantT;
       if (calls.length && cmd) {

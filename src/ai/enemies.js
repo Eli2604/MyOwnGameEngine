@@ -4,7 +4,8 @@ import { safeToWade } from '../sim/wading.js';
 // (the noises a man makes moving: his own side's are nothing to look into)
 const PEOPLE_NOISE = new Set(['footstep', 'creak', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark']);
 import { raiseAlarm } from '../sim/alarms.js';
-import { sightLine, perceive, senses, hears, eyeOf, beamsIn, wildCall } from './perception.js';
+import { sightLine, perceive, senses, hears, eyeOf, beamsIn, wildCall, isDark, nightSightOf, NIGHT_EAR } from './perception.js';
+import { stepLight } from './flashlight.js';
 import { seeThrough } from './glass.js';
 import { indoorsAt } from '../sim/surveil.js';
 import { MATERIALS } from '../sim/materials.js';
@@ -275,6 +276,23 @@ export class EnemyAI {
   }
 
   /**
+   * A guard's light (ai/flashlight.js): on where it is dark round him (night, a cellar, the power
+   * cut; not under a lamp) unless he has night vision (kit.nvg) or is told to keep dark
+   * (e.noLight, flashlight: false). It lights what he looks at (he sees by it: beamsIn) and shows
+   * him from far off. Looked at once a second; the beam follows his eyes every step.
+   */
+  guardLight(e, head, dt) {
+    const w = this.world;
+    if (w.time >= (e.lightCheckT ?? -Infinity)) {
+      e.lightCheckT = w.time + 1;
+      e.inDark = isDark(w, head);
+      e.wantLight = !e.noLight && e.flashlight !== false && nightSightOf(e) == null && e.inDark;
+    }
+    if (!e.wantLight && !e.lightOn && !e.torchOut && !e.torchAct) return;
+    stepLight(e, !!e.wantLight, dt);
+  }
+
+  /**
    * The guards of one post (one group in the scene: the same patrol) go as a team, as soldiers
    * do: one leads, the others follow in file along the way he went, ~3.5 m apart (not
    * bunched: one burst, one grenade would get them all), and when the leader goes to look at
@@ -440,6 +458,8 @@ export class EnemyAI {
         e.moving = e.aiming = false;
         continue;
       }
+      // --- his light: in the dark a guard without night vision has his torch on (a team's men: ai/squad.js)
+      if (!e.squad && !e.civilian) this.guardLight(e, head, dt);
       // --- senses
       // (you are not an enemy to a guard on your side: a blue team on its patrol, ai/sides.js)
       const seesPlayer = pl && hostile(sideOf(e), PLAYER_SIDE) && this.spots(e, pl, dt);
@@ -458,7 +478,7 @@ export class EnemyAI {
       if (e.onBike) continue;
       // a lit spot in the dark where nothing should be lit: someone is there with a lamp
       const L = this.lamp;
-      if (L && w.dark && w.time - L.time < 0.6 && !seesPlayer && !['lure', 'retreat', 'flee', 'engage'].includes(e.state) && !((e.lightCooldown ?? 0) > w.time)) {
+      if (L && (w.dark || isDark(w)) && w.time - L.time < 0.6 && !seesPlayer && !['lure', 'retreat', 'flee', 'engage'].includes(e.state) && !((e.lightCooldown ?? 0) > w.time)) {
         const sq = e.guard ? this.sim.squadFor?.(e.unit) : null;
         if (sq && this.suspiciousLight(e, head, L)) {
           // a guard tells his team: the commander sends two to look
@@ -493,6 +513,7 @@ export class EnemyAI {
         // (the footsteps of his own side's men: nothing to look into)
         if (PEOPLE_NOISE.has(n.kind) && n.source && typeof n.source === 'object' && !hostile(sideOf(e), sideOf(n.source))) continue;
         const prof = senses(e, 'guard');
+        if (e.inDark) prof.hearing *= NIGHT_EAR; // (in the dark he listens the more)
         const heard = hears(e, n, { at: [e.p[0], e.p[1] + 1.6, e.p[2]], prof, solid: (x, y, z) => this.solidAt(x, y, z) });
         if (heard && heard.d <= prof.investigate) {
           e.state = 'investigate';
@@ -893,6 +914,8 @@ export class EnemyAI {
     const s = L.spot;
     const d = Math.hypot(s[0] - head[0], s[1] - head[1], s[2] - head[2]);
     if (d > 18) return false;
+    // a spot lit anyway (a lamp, a fire, a flood light, the day) is no strange light
+    if (!isDark(w, s)) return false;
     // torches light their surroundings anyway
     for (const ht of w.heaters) if (ht.light && ht.on && Math.hypot(ht.pos[0] - s[0], ht.pos[1] - s[1], ht.pos[2] - s[2]) < 2.5) return false;
     // the spot is on the player (lighting your own feet does not count as a strange light)

@@ -15,10 +15,11 @@
  * The light (glassVeil): a pane reflects the light of the side one looks from. From the dark into
  * a lit room one sees in plainly; from a lit room into the dark one sees one's own room in the
  * glass (the veil) and little beyond; by day, from outside, the sky's glare on it hides much of a
- * dimmer room. lightLevel gives the light at a point: the sky's (w.skyLight, set by sim/surveil.js
- * from the sun; indoors a third of it) and the lit lamps' (w.lampBeams: a lit room).
+ * dimmer room. lightLevel gives the light at a point: perception's ambientLight (the sky's,
+ * w.skyLight from sim/lights.js; indoors a third of it; the lamps, fires, torches, flood lights
+ * near: a lit room).
  */
-import { sightLine, lightAt } from './perception.js';
+import { sightLine, ambientLight } from './perception.js';
 import { glassContrast } from './reflect.js';
 
 /** Optical depth each state adds to a pane (on its own 0.6: perception's plain glass). */
@@ -63,11 +64,7 @@ export function glassVeil(lightEye, lightFar, sunGlare = 0) {
 
 /** The light at p (0..1): the sky's (indoors less), the lit lamps'. o.indoors(p) → bool. */
 export function lightLevel(w, p, o = {}) {
-  let L = Number.isFinite(w?.skyLight) ? w.skyLight : w?.dark ? 0.03 : 1;
-  const ins = o.indoors ? o.indoors(p) : false;
-  if (ins) L *= 0.35;
-  if (w?.lampBeams?.length) L = Math.max(L, lightAt(w.lampBeams, p) * 0.8);
-  return Math.max(0, Math.min(1, L));
+  return ambientLight(w, p, o.indoors ? { indoors: o.indoors } : {}).level;
 }
 
 /**

@@ -1486,8 +1486,9 @@ export class Helicopter {
         const view = this.viewOut(side, heliToLocal(this, d.map((x) => x / L), true, A));
         if (!view) continue;
         let prof = senses(e, 'human');
-        // (an armed helicopter's pilots: its sight, for what is big enough to pick out far off)
-        if (side === 0 && this.arms && (c.kind === 'heli' || c.kind === 'car' || c.kind === 'boat')) prof = { ...prof, sightRange: this.arms.sensor };
+        // (an armed helicopter's pilots: its sight, for what is big enough to pick out far off; the
+        // sensor turret is infrared: it sees as well by night, ai/perception.js lightK)
+        if (side === 0 && this.arms && (c.kind === 'heli' || c.kind === 'car' || c.kind === 'boat')) prof = { ...prof, sightRange: this.arms.sensor, nightSight: 1 };
         const r = perceive(e, { ...c, key: c.key ?? c.ref, head: at }, sdt, {
           now, eye, at, prof, range: prof.sightRange * view, expect,
           los: this.host.sees ? (a, b) => this.host.sees(a, b) : null, world: this.host.sim?.world ?? null,

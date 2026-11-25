@@ -39,9 +39,14 @@
  *    deadens, wading splashes), the rattle of what he carries (ai/loadout.js noiseDb) and his care
  *    (stealth): a loaded squad running is heard far further off than a light one crawling.
  *
- * Darkness: another part of the simulation (time of day: the sun and the moon) may give the world
- * its light; ambientLight reads whatever is there (world.lightAt(p), world.light.level,
- * world.lightLevel, world.ambient, world.sun.light) and falls back to the world's `dark` flag.
+ * Darkness: the light at a point (ambientLight) is the sky's (world.skyLight, 0..1: set each step by
+ * sim/lights.js from the sun's height, the moon and its phase, the cloud cover; underground, the
+ * world's `dark` flag, next to none), a third of it indoors (under a ceiling), and the local lights
+ * near (world.lightPts: fires, lamps, wall torches, muzzle flashes, a lit room's windows; the beams
+ * of the flood lights, the flares, the cars' headlights). A test world may say it outright
+ * (world.lightAt(p), world.light.level). The naked eye keeps little of its range in the dark
+ * (lightK, nightSight 0); night vision on the helmet (kit.nvg) keeps most of it, thermals and a
+ * camera's infrared all of it (nightSightOf).
  */
 import { normalizeKind } from './human.js';
 import { traceVoxels } from './sight.js';
@@ -61,13 +66,13 @@ const DEG = Math.PI / 180;
 export const SENSES = {
   // (a man sees forward, ~200° with what the corner of his eye catches: who is behind him is not
   // seen; a team covers all round by each man watching his own sector: ai/tactics.js)
-  human: { sightRange: 400, fov: 200, peripheral: 0.5, react: 0.25, nightSight: 1, hearing: 1, hearingPad: 0, investigate: 250 },
-  guard: { sightRange: 22, fov: 200, peripheral: 0.5, react: 0.3, nightSight: 1, hearing: 1, hearingPad: 0, investigate: 120 },
+  human: { sightRange: 400, fov: 200, peripheral: 0.5, react: 0.25, nightSight: 0, hearing: 1, hearingPad: 0, investigate: 250 },
+  guard: { sightRange: 22, fov: 200, peripheral: 0.5, react: 0.3, nightSight: 0, hearing: 1, hearingPad: 0, investigate: 120 },
   dragon: { sightRange: 45, fov: 360, peripheral: 0.6, react: 0.15, nightSight: 1, hearing: 1.6, hearingPad: 8, investigate: 600, restRange: 13 },
   phoenix: { sightRange: 9, fov: 360, peripheral: 0.6, react: 0.2, nightSight: 1, hearing: 1, hearingPad: 0, investigate: 0 },
   // a jet's pilot: far, through the canopy, forward; deaf in his helmet over the engine
-  pilot: { sightRange: 3000, fov: 220, peripheral: 0.4, react: 0.5, nightSight: 0.4, hearing: 0.05, hearingPad: 0, investigate: 0 },
-  player: { sightRange: 400, fov: 120, peripheral: 0.5, react: 0.25, nightSight: 1, hearing: 1, hearingPad: 0, investigate: 0 },
+  pilot: { sightRange: 3000, fov: 220, peripheral: 0.4, react: 0.5, nightSight: 0.2, hearing: 0.05, hearingPad: 0, investigate: 0 },
+  player: { sightRange: 400, fov: 120, peripheral: 0.5, react: 0.25, nightSight: 0, hearing: 1, hearingPad: 0, investigate: 0 },
 };
 /** What experience does to the senses: sight (range), hearing (range), react (time to notice). */
 // (from the one experience table, ai/experience.js: react is its 'notice', the time to make a threat out)
@@ -77,8 +82,21 @@ export const SENSE_PARAMS = {
   sightRange: 'How far he picks up an enemy in clear sight, in daylight (m)',
   fov: 'Field of view (degrees; 360: all round)',
   hearing: 'Hearing (× how far a sound carries)',
-  nightSight: 'Sight left in the dark (0..1)',
+  nightSight: 'Sight kept in the dark (0 the naked eye .. 1 thermals: all of it)',
 };
+/** In the dark the ear does more of the work: the hearing of one who cannot see far (×). */
+export const NIGHT_EAR = 1.25;
+/** What night kit keeps of the range lost in the dark (lightK): night vision on the helmet, thermals. */
+export const NIGHT_KIT = { nvg: 0.8, thermal: 1 };
+/**
+ * His night sight from what he has on: thermals switched on (m.thermal: ai/squad.js), night vision
+ * on the helmet (kit.nvg, or nvg: true), else null (his kind's).
+ */
+export function nightSightOf(a = {}) {
+  if (a.thermal) return NIGHT_KIT.thermal;
+  if (a.kit?.nvg || a.nvg === true) return NIGHT_KIT.nvg;
+  return null;
+}
 const KIND_OF = (a) => normalizeKind(a.senseKind) ?? (a.guard ? 'guard' : 'human');
 
 /** An agent's senses: its kind's defaults, its own params, scaled by its experience. */
@@ -93,7 +111,7 @@ export function senses(a = {}, kind = KIND_OF(a)) {
     fov: num(a.fov, base.fov),
     peripheral: num(a.peripheral, base.peripheral),
     react: num(a.react, base.react) * sk.react,
-    nightSight: num(a.nightSight, base.nightSight),
+    nightSight: num(a.nightSight, nightSightOf(a) ?? base.nightSight),
     hearing: num(a.hearing, base.hearing) * sk.hearing,
     hearingPad: num(a.hearingPad, base.hearingPad),
     investigate: num(a.investigateRange, base.investigate),
@@ -170,32 +188,94 @@ export function headOf(a, now) {
 
 /* ------------------------------------------------------------------ light */
 /**
- * The ambient light at p (0 black .. 1 daylight), and whether the world said so itself (a time of
- * day) or it is the fallback from world.dark. Indoors (under a roof: opts.indoors(p)) the day is dimmer.
+ * Light levels (0 black .. 1 daylight; from 0.3 the eye sees as by day): the stars, the full moon
+ * high, underground, what of the sky's light gets indoors, what of a light on the other side of a
+ * wall gets through (windows, doors).
+ */
+export const LIGHT = { stars: 0.01, moon: 0.08, underground: 0.004, indoors: 0.35, through: 0.12 };
+/**
+ * The sky's light (0..1) from the sky's state (Simulation.sky: night 0..1, moonDir, moonIllumination,
+ * outdoors) and the cloud cover (0..1): the day through the clouds (overcast ~0.6 of it), falling
+ * off in the twilight; by night the moon (when up, by its phase) and the stars, both under the
+ * clouds. A full moon in a clear sky ~0.09, moonless ~0.01, overcast and moonless ~0.003.
+ */
+export function skyLightOf(S, cover = 0) {
+  if (!S) return 1;
+  if (S.outdoors === false) return 1; // (an indoor world: lit)
+  const c = max(0, min(1, cover));
+  const day = (1 - S.night) ** 2 * (1 - 0.4 * c);
+  const up = S.moonDir ? max(0, min(1, S.moonDir[1] * 4)) : 0;
+  const moon = LIGHT.moon * (S.moonIllumination ?? 0) * up * (1 - 0.85 * c);
+  const stars = LIGHT.stars * (1 - 0.7 * c);
+  return max(0, min(1, day + (moon + stars) * S.night));
+}
+/** Is p indoors: a ceiling over its air cell (world.capped)? */
+export function indoorsOf(w, p) {
+  if (!w?.capped || !p || !w.ah || typeof w.airIdx !== 'function') return false;
+  const ax = Math.floor(p[0] / w.ah), ay = Math.floor(p[1] / w.ah), az = Math.floor(p[2] / w.ah);
+  if (ax < 0 || ay < 0 || az < 0 || ax >= w.anx || ay >= w.any || az >= w.anz) return false;
+  return !!w.capped[w.airIdx(ax, ay, az)];
+}
+/** A point light ({ I: its light close by, s: m where it has fallen to half }) at distance d. */
+export const pointLight = (q, d) => (d > q.s * 6 ? 0 : q.I / (1 + (d / q.s) ** 2));
+/**
+ * The local lights' light at p (0..1): world.lightPts ({ p, I, s, indoor }: sim/lights.js; one
+ * indoors seen from out, or out from in, only through the windows and doors: LIGHT.through of it)
+ * and the fixed beams (the flood lights, the flares overhead, the cars' headlights). ins: p is indoors.
+ */
+export function localLight(w, p, ins = false) {
+  let L = 0;
+  for (const q of w?.lightPts ?? []) {
+    const dx = p[0] - q.p[0], dz = p[2] - q.p[2], r = q.s * 6;
+    if (dx * dx + dz * dz > r * r) continue;
+    let v = pointLight(q, hypot(dx, p[1] - q.p[1], dz));
+    if (!!q.indoor !== !!ins) v *= LIGHT.through;
+    if (v > L) L = v;
+  }
+  if (w?.lampBeams?.length) L = max(L, lightAt(w.lampBeams, p) * 0.8);
+  if (w?.flareBeams?.length) L = max(L, lightAt(w.flareBeams, p));
+  if (w?.carBeams?.length) L = max(L, lightAt(w.carBeams, p) * 0.8);
+  return min(1, L);
+}
+/**
+ * The light at p (0 black .. 1 daylight), and whether the world said so (explicit: it has a sky
+ * light, it is dark underground, or a lamp lights p) or it is the fallback (a bare world: daylight).
+ * The sky's (world.skyLight; underground, world.dark: next to none), a third of it indoors
+ * (opts.indoors(p), else the world's ceilings), and the local lights (localLight, looked at only
+ * where the sky leaves it dim). Without p: the sky's alone (is it night?).
  */
 export function ambientLight(w, p, opts = {}) {
   let L = null;
   try {
     if (typeof w?.lightAt === 'function') L = w.lightAt(p);
     else if (Number.isFinite(w?.light?.level)) L = w.light.level;
-    else if (Number.isFinite(w?.lightLevel)) L = w.lightLevel;
-    else if (Number.isFinite(w?.ambient)) L = w.ambient;
-    else if (Number.isFinite(w?.sun?.light)) L = w.sun.light;
   } catch {
     L = null;
   }
-  const explicit = Number.isFinite(L);
-  if (!explicit) L = w?.dark ? 0.03 : 1;
-  if (p && opts.indoors?.(p)) L *= explicit ? 0.35 : w?.dark ? 0.5 : 0.7;
+  if (Number.isFinite(L)) return { level: max(0, min(1, L)), explicit: true };
+  const dark = !!w?.dark, sky = Number.isFinite(w?.skyLight);
+  let explicit = dark || sky;
+  L = dark ? LIGHT.underground : sky ? w.skyLight : 1;
+  if (!p) return { level: max(0, min(1, L)), explicit };
+  const ins = opts.indoors ? !!opts.indoors(p) : indoorsOf(w, p);
+  if (ins) L *= LIGHT.indoors;
+  if (L < 0.3) {
+    const loc = localLight(w, p, ins);
+    if (loc > L) (L = loc), (explicit = true);
+  }
   return { level: max(0, min(1, L)), explicit };
 }
-/** Is it dark there (night, a vault, below deck)? */
+/** Is it dark there (night, a vault, below deck)? Without p: is it night (the sky's light)? */
 export const isDark = (w, p, opts) => ambientLight(w, p, opts).level < 0.15;
-/** How much of the daylight sight is left at a light level L (0..1), for nightSight n. */
-export function lightK(L, n = 1) {
+/**
+ * How much of the daylight sight is left at a light level L (0..1), for nightSight n (the share of
+ * what the dark takes that his eyes or kit keep: 0 the naked eye, 0.8 night vision, 1 thermals).
+ * The naked eye: under a full moon ~0.4 of it, a moonless night ~0.1, black ~0.03.
+ */
+export function lightK(L, n = 0) {
   if (L >= 0.3) return 1;
   const k = 0.03 + 0.97 * (max(0, L) / 0.3) ** 0.8;
-  return k + (1 - k) * (n >= 1 ? 1 : max(0, n) * 0.5);
+  return k + (1 - k) * max(0, min(1, n));
 }
 /** A flashlight's beam: from, dir (unit), range (m it lights usefully), cone (half angle, rad). */
 export const BEAM = { range: 40, cone: 0.32, glow: 80, into: 250 };
