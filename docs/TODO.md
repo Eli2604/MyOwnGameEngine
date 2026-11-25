@@ -706,12 +706,68 @@ Left of the audit:
     officeMovie-shots (the wheel, the van from behind in the spray, the car park camera, the rappeller at
     the window, the window after the swing, the corridor fire, the C4 on the door, the lab office, the lab
     in gas).
+  **Second pass (2026-11-25, branch office2):**
+  - Jumps land on their moment: the director's jump(beat, at, stepWorld) / playTo(at) play the beat on
+    with the beat held (its early end and its length wait), `at` in s or a shot's key
+    (fire.intro.jump('roof', 'breaker'); fire.intro.playTo('swing') on from where it is, for stills one
+    after the other). Shots can be cut on the film's own events (on/off: the roof's ropes, edges, facade,
+    breaker, swing and glass; the arrival's doors as the van stops; the car park's charge and smoke), so
+    they wait for the world (a rope's descent, a charge) instead of a fixed time. The player holds the film
+    and the world (src/intro/filmHold.js; main.js holds the world while fire.intro.holding) after a jump
+    and when the film moves place, till the scene is all in (main.js sceneReady: the surface, every program,
+    the full figures), at most 25 s on a move, 120 s on a jump; jump(…, { still: true }) holds till
+    fire.intro.resume() (a capture). A car park jumped to again: the charge of the jump before taken away.
+  - The white silhouettes after the jump to the office were the stand-ins (render/asyncCompile.js: a mesh
+    drawn plain while its program compiles, the new place's): unlit at a fixed 0.6 of their colour, at dusk
+    with the film's +1.1 EV they glared white in the bloom. Now lit like the scene (standInScale: the view's
+    hemisphere, sun and environment light, the material's own texture with it); and the hold keeps them off
+    the screen anyway.
+  - The helicopter modelled (render/heliMesh.js, every helicopter of the game): a lofted fuselage of
+    superellipse sections, open at its doors, its cockpit glazed (cut from the same skin, frames on it),
+    painted with panel lines, rivet rows, access panels and grime (a texture made in code), lined inside;
+    sliding doors from the skin with their windows and rails; engine cowlings, intakes, exhausts turned
+    out, the gearbox fairing; tapered blades with swept, painted tips and a blur disc at speed
+    (rotorLook), the same for the tail rotor; a swept fin, the stabilator, skids on bent tubes, steps,
+    navigation lights and the beacon. As fine as the cars' tier (render/quality.js carBody).
+  - The office's finishes (render/officeDress.js, the officeBlock's prop): precast facade panels with their
+    joints and a band at the slab, window reveals and aluminium cills, the entrance's glazed doors and
+    canopy, the lab door's frame, the roof's membrane, coping, louvred plant room, units and vents; inside
+    plaster walls with skirtings (the lab and its store white), suspended ceilings with light panels (out
+    with their cabinet's power), carpet tiles, porcelain in the lobby and corridor, the lab's epoxy with its
+    aisle line, the server room's raised floor, oak upstairs, door frames and the doors open against the
+    wall. Tiles (≤ 0.5 m, one instanced mesh a kind, one program), each snapped to its voxels' real face and
+    gone with them (a blast, a burn). The car park's asphalt and bays, lawns and paths are laid in the
+    ground (models/voxelizer.js: a primitive inGround may write the world's bottom layer; the road model's
+    inGround and surface).
+  - The motorway: its carriageways, median, gravel strips and wet grass verges laid in its own ground
+    (no longer concrete a voxel up); sodium lanterns lit on the masts (flood lights), the cars' head and
+    tail lights glowing while their engines run; the van's cab open behind its glass (the driver and his
+    mate seen behind the wipers: render/carShape.js vanCab), car glass no longer a mirror (metalness 0: the
+    dusk sky had glared white off the windscreen). Hit marks stand a little further off their face (over
+    the office's tiles).
+  - test/officeJump.test.js (8): a jump to each beat's key moment lands on it (its shot on, its event
+    under way), a second jump to the car park, the hold on a jump and on the move to the office, the
+    stand-ins' light and the office beats' exposure, the helicopter's parts, the van's open cab, the
+    office's finishes (on their faces, one program, gone with their voxels, the light panels on the power),
+    the motorway's ground.
   **Left:**
-  - Looks: the motorway's verges are coloured concrete (a model cannot write the world's bottom voxel
-    layer: models/voxelizer.js y0 = 1, so 'road' laid 'in the ground' does nothing; the motorway's surface
-    is laid one voxel up); the van's cab is opaque (no interior: the wiper shot is from outside); the
-    office walls are plain voxels; the lab in gas reads bright near the lamps; the light at dusk in rain is
-    dim, shots need their fills; no full-figure check yet (stand-ins in the captures).
+  - Seen in the browser (GPU headless, full figures; the machine loaded, the shared browser busy:
+    office2-shots, before-*.png the first pass's, A-/B-/C-/D-/E-*.png this one's): the motorway's wiper
+    shot reads (the cab open, its pillars, roof and dash, no glare), the helicopter is a helicopter (loft,
+    glass, skids, fin, the blur disc), the figures after the jump to the office are lit (no white), the
+    facade's panels and windows, the CCTV feeds showing the ceilings' grid. Not all beats were taken again
+    (the page took 3-5 min to load under the load; the rest of the queue: the roof's rope shots, upstairs,
+    the car park, the lab). After night2's merge the dusk at the motorway glared white (its beams in the
+    rain, the view's own night exposure on top of the film's +1.1 EV): the film's extra exposure is gone
+    and the lamps are softer, the tail shot not seen again since.
+  - Looks still to check: the light panels' strength (1.6 emissive), the plaster scan on the facade
+    (it read tan and blotchy on the concrete scan: now plaster, not seen yet), whether the hold reads as a
+    freeze to a viewer (no loading mark on it), the driver behind the wipers (not seen in the open cab:
+    the van's crew may sit lower than its dash). The lab in gas reads bright near the lamps. The tiles'
+    edges at openings follow the model's numbers; a voxel's sliver of the old surface may show inside a
+    window's frame.
+  - The office's finishes are the office block's own (not a general facade system for the city's
+    buildings); the doors drawn open never close; no stairs drawn (there are none).
   - Not jump-safe backwards: broken windows, the blown door and broken glassware are not restored when a
     beat before them is jumped to (the guards and the cast are).
   - No stairs: Hawk comes down to the ground floor between beats (a cut). The guards are puppets for the
