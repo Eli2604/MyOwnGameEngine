@@ -112,7 +112,7 @@ void main() {
   float edge = across * across * (3.0 - 2.0 * across);
   // in softly off the lamp, spread and taken by the air along its length, nothing at its end
   float t = clamp(vT, 0.0, 1.0);
-  float along = smoothstep(0.0, 0.05, t) * (1.0 - t) * (1.0 - t) / (0.3 + 2.2 * t);
+  float along = smoothstep(0.0, 0.08, t) * (1.0 - t) * (1.0 - t) / (0.5 + 2.0 * t);
   // the hot core along its axis (the higher tier)
   along *= 1.0 + uCore * pow(across, 6.0);
   // motes of dust and the air's eddies drifting through it
