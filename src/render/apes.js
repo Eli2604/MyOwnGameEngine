@@ -1,15 +1,22 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { sculpt, mergeSculpts } from './sculpt.js';
-import { BONES, BI, BUILDS, buildOf, restOf, primsOf } from './apeAnatomy.js';
+import { BONES, BI, BUILDS, buildOf, restOf } from './apeAnatomy.js';
 import { poseOf, blendPose, solvePose } from './apePose.js';
+import { LOD_K } from './creatureSculpt.js';
+import { requestSculpt, sculptNow, SCULPT_WORKER } from './sculptClient.js';
+import { ApeFace } from './apeFace.js';
 
 /**
  * The great apes drawn (sim/apes.js: w.apes; docs/TODO.md, Animals): sculpted, not put together
  * of tubes: each build's body one skin drawn round its anatomy (render/apeAnatomy.js: the masses
  * of its trunk, its muscles, its skull, its hands with their fingers; render/sculpt.js: melted
- * and meshed), over a skeleton of 29 bones posed by aims (render/apePose.js: the knuckles on the
- * ground, the hand to the mouth).
+ * and meshed), over a skeleton of 37 bones posed by aims (render/apePose.js: the knuckles on the
+ * ground, the hand to the mouth), eight of them its face's.
+ *  - Its face moves (render/apeFace.js over operator/faceAnim.js, by the distance and the tier:
+ *    faceNear, faceFar): it blinks (its upper lids turned down over its eyes), its brows go up and
+ *    draw down, its lips part along the mouth's cut (render/creatureSculpt.js: the inside of the
+ *    mouth, the teeth behind), drawn back off bared teeth in the display's threat, pushed out in
+ *    a funnel to hoot, its lids heavy as it is groomed.
  *
  *  - Its coat: black hair in shells over the skin (longer on the arms, short on the crown, none
  *    on the face, the ears, the chest, the palms and the soles: bare black leathery skin with a
@@ -19,8 +26,10 @@ import { poseOf, blendPose, solvePose } from './apePose.js';
  *    sculpt's grid (a finer skin, fingers apart and a face that reads on a better GPU), how many
  *    shells of hair, from how far the detail is kept. Three levels of detail by the distance, each
  *    its own sculpt of the same anatomy (the coarsest a few thousand triangles and no shells).
- *    The fine one is sculpted when an ape first comes near (one a frame at most), so a scene with
- *    a troop far off starts at once.
+ *    Every level is sculpted off the main thread (render/sculptClient.js, a worker): all of a
+ *    scene's builds asked for as soon as its apes are there, the coarsest first, so they are ready
+ *    before one comes near; till a level has come the nearest one there is stands in (no hitch).
+ *    Where there is no worker, made here, one a frame at most.
  *  - One draw an ape (the skin and its shells instanced in it), one more for what it carries (a
  *    branch, a handful of stems, a stone, held in its right hand) and for each thing thrown.
  *
@@ -36,33 +45,33 @@ export const APE_TIERS = {
   low: { cell: 1.9, shells: 4, lod: [4.5, 15], far: 120, near: 1 },
   lowest: { cell: 2.4, shells: 2, lod: [3.5, 11], far: 90, near: 1 },
 };
-/** The parts' grid at the finest (m), and each level of detail's coarsening. */
-const CELL = { body: 0.014, head: 0.007, hand: 0.0055, foot: 0.007 };
-const LOD_K = [1, 2.2, 4.2];
-const SILVER = [0.42, 0.42, 0.45];
 const SPECIES_SIZE = { gorilla: 1, chimpanzee: 0.92 };
 
 /* ───────────────────────────── the sculpts ───────────────────────────── */
 
 const TEMPLATES = new Map();
-/** A build's sculpt at a tier: its rest, its levels of detail (each sculpted when first asked for). */
+/**
+ * A build's sculpt at a tier: its rest, its levels of detail. Each level made off the main thread
+ * (render/sculptClient.js: asked for as soon as an ape of the build is in the scene, coarsest
+ * first: request(l), ready(l)); where there is no worker, made when first asked for (sculptLod).
+ */
 export function apeTemplate(build, tier = APE_TIERS.high) {
   const key = `${build}|${tier.cell}|${tier.shells}`;
   let T = TEMPLATES.get(key);
   if (T) return T;
   const B = BUILDS[build] ?? BUILDS.silverback;
   const rest = restOf(build);
-  const prims = primsOf(build);
-  T = { build, B, rest, prims, tier, lods: [null, null, null], data: [null, null, null], radius: 1.4 };
-  T.sculptLod = (l) => {
-    if (T.data[l]) return T.data[l];
-    const k = tier.cell * LOD_K[l];
-    const parts = [sculpt(prims.body, { cell: CELL.body * k }), sculpt(prims.head, { cell: CELL.head * k })];
-    for (const h of prims.hands) parts.push(sculpt(h, { cell: Math.min(CELL.hand * k, 0.02) }));
-    for (const f of prims.feet) parts.push(sculpt(f, { cell: Math.min(CELL.foot * k, 0.022) }));
-    const M = mergeSculpts(parts);
-    saddle(M, B, rest);
-    return (T.data[l] = M);
+  T = { build, B, rest, tier, lods: [null, null, null], data: [null, null, null], pending: [false, false, false], radius: 1.4 };
+  T.sculptLod = (l) => (T.data[l] ??= sculptNow('ape', build, tier.cell * LOD_K[l]));
+  T.ready = (l) => !!T.data[l];
+  /** Asked of the worker (once); false: there is none (sculptLod makes it here). */
+  T.request = (l) => {
+    if (T.data[l] || T.pending[l]) return true;
+    T.pending[l] = requestSculpt('ape', build, tier.cell * LOD_K[l], (M) => {
+      T.pending[l] = false;
+      T.data[l] ??= M;
+    });
+    return T.pending[l];
   };
   T.geometry = (l) => {
     if (T.lods[l]) return T.lods[l];
@@ -88,25 +97,6 @@ export function apeTemplate(build, tier = APE_TIERS.high) {
   };
   TEMPLATES.set(key, T);
   return T;
-}
-
-/** A silverback's saddle: silver over his back, his loins and the backs of his thighs, shorter hair there. */
-function saddle(M, B, rest) {
-  if (!(B.saddle > 0)) return;
-  const y0 = rest[BI.pelvis][1] - 0.2, y1 = rest[BI.spine2][1] + 0.16;
-  const ss = (a, b, x) => {
-    const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
-    return t * t * (3 - 2 * t);
-  };
-  for (let v = 0; v < M.vertices; v++) {
-    if (M.bare[v] > 0.3) continue;
-    const x = M.position[v * 3], y = M.position[v * 3 + 1], z = M.position[v * 3 + 2];
-    // (on the trunk and the thighs' backs, not the arms; behind)
-    const k = B.saddle * ss(0.02, -0.06, z) * ss(-0.1, 0.35, M.normal[v * 3 + 2] * -1) * ss(y0, y0 + 0.14, y) * ss(y1, y1 - 0.14, y) * ss(0.3, 0.2, Math.abs(x));
-    if (k <= 0) continue;
-    for (let c = 0; c < 3; c++) M.color[v * 3 + c] += (SILVER[c] - M.color[v * 3 + c]) * k;
-    M.fur[v] *= 1 - 0.45 * k;
-  }
 }
 
 /* ───────────────────────────── the coat ───────────────────────────── */
@@ -245,7 +235,7 @@ function heldGeometries() {
 
 /* ───────────────────────────── one of them ───────────────────────────── */
 
-/** One ape's figure: its bones (each set in the ape's own frame by the pose's solve), its skin, what it holds. */
+/** One ape's figure: its bones (each set in the ape's own frame by the pose's solve), its skin (once a level of its sculpt is there), what it holds, its face. */
 function buildApe(m, tier) {
   const T = apeTemplate(buildOf(m.species, m.role), tier);
   const root = new THREE.Group();
@@ -257,19 +247,26 @@ function buildApe(m, tier) {
   });
   const inv = T.rest.map((p) => new THREE.Matrix4().makeTranslation(-p[0], -p[1], -p[2]));
   const skeleton = new THREE.Skeleton(bones, inv);
-  // (the coarsest first: there at once; the finer ones as it comes near)
-  const mesh = new THREE.SkinnedMesh(T.geometry(2), coatMaterial());
-  mesh.bind(skeleton, new THREE.Matrix4());
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  mesh.frustumCulled = false;
-  root.add(mesh);
   const H = heldGeometries();
   const held = new THREE.Mesh(H.stems, H.mat);
   held.visible = false;
   held.castShadow = true;
   bones[BI.handR].add(held);
-  return { root, bones, skeleton, mesh, T, lod: 2, held, heldKind: null, P: null, S: null, m };
+  return { root, bones, skeleton, mesh: null, T, lod: -1, held, heldKind: null, P: null, S: null, m, face: new ApeFace(m.seed) };
+}
+
+/** Its skin at level l (made now, or the worker's come). */
+function skinApe(F, l) {
+  const g = F.T.geometry(l);
+  if (!F.mesh) {
+    F.mesh = new THREE.SkinnedMesh(g, coatMaterial());
+    F.mesh.bind(F.skeleton, new THREE.Matrix4());
+    F.mesh.receiveShadow = true;
+    F.mesh.frustumCulled = false;
+    F.root.add(F.mesh);
+  } else F.mesh.geometry = g;
+  F.lod = l;
+  F.mesh.castShadow = l < 2;
 }
 
 const Q = new THREE.Quaternion();
@@ -284,7 +281,7 @@ export class ApeRenderer {
     this.thrown = new Map();
     this.tier = APE_TIERS.high;
     this.world = null;
-    this.stats = { apes: 0, drawn: 0, calls: 0, triangles: 0, ms: 0, sculptMs: 0 };
+    this.stats = { apes: 0, drawn: 0, calls: 0, triangles: 0, ms: 0, sculptMs: 0, waiting: 0, faces: 0 };
   }
 
   /** The quality tier (render/view.js setQuality): the sculpts and the shells of another tier (the figures made again). */
@@ -303,6 +300,22 @@ export class ApeRenderer {
     this.figs.clear();
     for (const o of this.thrown.values()) this.group.remove(o);
     this.thrown.clear();
+    this.asked = null;
+  }
+
+  /**
+   * Every build of the scene's apes asked of the worker at once, each level from the coarsest
+   * (render/sculptClient.js): ready by the time one comes near. Once per world (and tier).
+   */
+  prefetch(list) {
+    this.asked ??= new Set();
+    for (const m of list) {
+      const b = buildOf(m.species, m.role);
+      if (this.asked.has(b)) continue;
+      this.asked.add(b);
+      const T = apeTemplate(b, this.tier);
+      for (const l of [2, 1, 0]) T.request(l);
+    }
   }
 
   update(world, time, dt, eye) {
@@ -314,10 +327,11 @@ export class ApeRenderer {
     const list = world?.apes ?? [];
     const st = this.stats;
     st.apes = list.length;
-    st.drawn = st.calls = st.triangles = 0;
+    st.drawn = st.calls = st.triangles = st.waiting = st.faces = 0;
     st.sculptMs = 0;
     if (!list.length && !this.figs.size && !world?.apeThrown?.length) return;
     const tier = this.tier;
+    if (SCULPT_WORKER.on) this.prefetch(list);
     let sculpted = false;
     const live = new Set(list);
     for (const [m, F] of this.figs)
@@ -349,25 +363,32 @@ export class ApeRenderer {
         this.figs.set(m, F);
         this.group.add(F.root);
       }
-      F.root.visible = true;
-      // its level of detail by the distance (bigger: from further); a finer sculpt made one a frame at most
+      // its level of detail by the distance (bigger: from further): the one wanted once it is made
+      // (off the main thread: till then the nearest one there is); with no worker, made here, one a frame at most
       const sz = (m.size ?? 1) * (SPECIES_SIZE[m.species] ?? 1);
       const want = d < tier.lod[0] * sz && d <= nearCut ? 0 : d < tier.lod[1] * sz ? 1 : 2;
       if (want !== F.lod) {
-        let l = want;
-        if (!F.T.lods[l] && sculpted) l = F.lod;
-        if (l !== F.lod) {
-          if (!F.T.lods[l]) {
-            const s0 = typeof performance !== 'undefined' ? performance.now() : 0;
-            F.T.geometry(l);
-            sculpted = true;
-            st.sculptMs += (typeof performance !== 'undefined' ? performance.now() : 0) - s0;
-          }
-          F.mesh.geometry = F.T.geometry(l);
-          F.lod = l;
-          F.mesh.castShadow = l < 2;
-        }
+        const T = F.T;
+        let l = -1;
+        if (T.ready(want) || T.lods[want]) l = want;
+        else if (T.request(want)) {
+          // (the worker is at it: the nearest level that is there meanwhile, finer first)
+          st.waiting++;
+          for (const c of want === 0 ? [1, 2] : want === 1 ? [0, 2] : [1, 0]) if (l < 0 && T.ready(c)) l = c;
+          if (l < 0) l = F.lod;
+        } else if (!sculpted || F.lod < 0) {
+          // (no worker: the coarsest first, there at once; the finer ones as it comes near)
+          const tg = F.lod < 0 && !T.lods[want] ? 2 : want;
+          const s0 = typeof performance !== 'undefined' ? performance.now() : 0;
+          if (!T.lods[tg]) sculpted = true;
+          T.geometry(tg);
+          st.sculptMs += (typeof performance !== 'undefined' ? performance.now() : 0) - s0;
+          l = tg;
+        } else l = F.lod;
+        if (l >= 0 && l !== F.lod) skinApe(F, l);
       }
+      F.root.visible = !!F.mesh;
+      if (!F.mesh) continue;
       // where it stands; its pose eased from the last to this one, solved, its bones set
       F.root.position.set(m.p[0], m.p[1], m.p[2]);
       F.root.rotation.set(0, m.yaw ?? 0, 0, 'YXZ');
@@ -377,7 +398,13 @@ export class ApeRenderer {
       if (!F.P || F.anim === m.anim && cyclic) F.P = F.P && F.anim === m.anim ? blendPose(F.P, aim, Math.min(1, k * 3)) : aim;
       else blendPose(F.P, aim, k);
       F.anim = m.anim;
+      // its face (operator/faceAnim.js through render/apeFace.js): by the distance and the tier; not on the coarsest level
+      const jaw0 = F.P.jaw;
+      const fc = F.lod < 2 && F.T.data[F.lod]?.face ? F.face.update(m, time, dt || 0.016, d, F.T.B.head * sz) : null;
+      F.P.face = fc ? fc.bones : null;
+      if (fc) (F.P.jaw = jaw0 + fc.jaw), st.faces++;
       F.S = solvePose(F.T.rest, F.P, F.S);
+      F.P.jaw = jaw0;
       if (F.P.rootRoll) F.root.rotation.z = F.P.rootRoll;
       for (let i = 0; i < F.bones.length; i++) {
         const b = F.bones[i], p = F.S.pos[i], q = F.S.quat[i];
