@@ -1022,7 +1022,7 @@ export class View {
       return null;
     }
     const F = flashLight(k, { exposure: this.renderer.toneMappingExposure, sun: this.sun.intensity, hemi: this.hemi.intensity });
-    const was = { sun: this.sun.intensity, col: this.sun.color.getHex(), pos: this.sun.position.clone(), bg: this.scene.background };
+    const was = { sun: this.sun.intensity, col: this.sun.color.getHex(), pos: this.sun.position.clone(), bg: this.scene.background, fog: this.scene.fog?.color.getHex() };
     const tint = (this._flashC ??= new THREE.Color(0xcfdcff));
     // (its share of the light now: all of it by night, little at noon)
     const share = F.sun > 0 ? 1 - was.sun / F.sun : 0;
@@ -1040,6 +1040,8 @@ export class View {
     setCloudFlash([at[0], Math.max(at[1], c.y + CLOUD_UNIFORMS.uCloudBase.value + 250), at[2]], F.cloud);
     U.uFlash.value = F.sky;
     if (this.skyBase && this.scene.background?.isColor) this.scene.background = (this._flashBg ??= new THREE.Color()).copy(this.skyBase).lerp(tint, F.sky);
+    // (and the haze over the far sea with it: else a black band lay between the lit sea and the lit sky)
+    if (this.skyBase && this.scene.fog) this.scene.fog.color.copy(this.skyBase).lerp(tint, F.sky);
     return was;
   }
 
@@ -1049,6 +1051,7 @@ export class View {
     this.sun.color.setHex(was.col);
     this.sun.position.copy(was.pos);
     this.scene.background = was.bg;
+    if (was.fog !== undefined && this.scene.fog) this.scene.fog.color.setHex(was.fog);
     CLOUD_UNIFORMS.uCloudLift.value = 0;
   }
 
