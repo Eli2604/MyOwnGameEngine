@@ -39,6 +39,7 @@ import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { handKind } from '../ai/weapons.js';
 import { sendGuards } from './alarms.js';
 import { stepDarken } from '../ai/darken.js';
+import { skyLight } from './lights.js';
 
 const { hypot, max, min, abs, sqrt, atan2, cos, sin } = Math;
 const DEG = Math.PI / 180;
@@ -160,12 +161,8 @@ export function initSurveil(sim) {
 /** Has the surveillance anything to do in this world? */
 const active = (w) => w.cctvs?.length || w.cabinets?.length || w.mirrorSpecs?.length || w.windows?.length || w.cars?.length;
 
-/** The light of the sky now (0..1), for ai/glass.js lightLevel. */
-export function skyLight(sim) {
-  const S = sim.sky;
-  if (!S) return sim.world.dark ? 0.03 : 1;
-  return max(0.02, min(1, 0.03 + 0.97 * (1 - S.night) + 0.05 * (S.moonIllumination ?? 0) * S.night));
-}
+/** The light of the sky now (0..1): sim/lights.js (the sun, the moon, the clouds; underground none). */
+export { skyLight };
 
 /** Is p indoors (a ceiling over its air cell)? */
 export function indoorsAt(sim, p) {
@@ -420,7 +417,7 @@ function look(sim, c, dt) {
   c.faceNow = face;
   const obs = (c.obs ??= { p: c.p, key: `cam${c.id}`, senseKind: 'guard', aware: new Map() });
   obs.lookAt = [c.p[0] + face[0] * 10, c.p[1], c.p[2] + face[2] * 10];
-  const prof = { kind: 'camera', sightRange: c.range, fov: c.kind === 'dome' ? 360 : c.fov, peripheral: 0.85, react: 0.45, nightSight: c.ir ? 1 : 0.3, hearing: 0, hearingPad: 0 };
+  const prof = { kind: 'camera', sightRange: c.range, fov: c.kind === 'dome' ? 360 : c.fov, peripheral: 0.85, react: 0.45, nightSight: c.ir ? 1 : 0.15, hearing: 0, hearingPad: 0 };
   const los0 = camLos(sim);
   // (from just in front of its lens)
   const los = (a, b) => los0([a[0] + face[0] * 0.2, a[1] + face[1] * 0.2, a[2] + face[2] * 0.2], b);

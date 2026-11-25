@@ -7,6 +7,7 @@ import { stepActs, stepActors } from './acts.js';
 import { installGravity, gravityAt } from './gravity.js';
 import { stepAlarms } from './alarms.js';
 import { stepSurveil } from './surveil.js';
+import { stepLights, FIRE_SAMPLE } from './lights.js';
 import { stepWindows, catchWindowGlass, breakPane } from './windows.js';
 import { stepPuddles } from './rainPuddles.js';
 import { stepFoliage } from './foliage.js';
@@ -69,7 +70,7 @@ import { stepRopes } from '../ai/rope.js';
 import { nearestDoor } from './doors.js';
 import { stepSignalFlares, considerFlares } from './signalFlares.js';
 import { lowerRope } from '../ai/ropeTeam.js';
-import { isDark, LOUDNESS, emitSound, wildCall } from '../ai/perception.js';
+import { isDark, ambientLight, beamsIn, LOUDNESS, emitSound, wildCall } from '../ai/perception.js';
 import { stepOnBoard } from './boards.js';
 import { dangers } from '../ai/evade.js';
 import { stepWorldFlights } from '../ai/flight.js';
@@ -413,6 +414,7 @@ export class Simulation {
     stepActs(this, dt); // men's acts: a C4 breach, sitting, bound hands, a spear, a bow, the cutter (sim/acts.js)
     stepAlarms(this, dt); // flood lights on and off, alarms' sensors and sirens, the guards sent (sim/alarms.js)
     stepWindows(this, dt); // the windows' panes breaking by their glass, the shards falling and lying (sim/windows.js)
+    stepLights(this, dt); // the light the eyes see by: the sky (sun, moon, clouds), fires, lamps, torches, flashes, headlights (sim/lights.js)
     stepSurveil(this, dt); // security cameras, their power and server, mirrors the agents see by and break (sim/surveil.js)
     stepFoliage(this, dt); // leaves and blossom through the year, shed by the season and the weather, litter whirled (sim/foliage.js)
     stepBends(w, dt); // the branches people pushed aside springing back (sim/undergrowth.js)
@@ -1162,6 +1164,9 @@ export class Simulation {
     (this.flakeList = this.flakeList ?? []).length = 0;
     let hrrTotal = 0;
     let burning = 0;
+    // (one burning voxel in FIRE_SAMPLE, for the fires' light the eyes see by: sim/lights.js)
+    const fireSamples = (this.fireSamples ??= []);
+    fireSamples.length = 0;
     const fau = this.fireAudio ?? null; // the fire's sound sources (sim/fireAudio.js), while listened to
     let maxT = -Infinity;
     let liquids = 0;
@@ -1526,7 +1531,7 @@ export class Simulation {
             const ch = 0.35 + 0.65 * (1 - fuel[i]);
             if (char[i] < ch) char[i] = ch;
             if (fuel[i] <= 1e-6) burnouts.push(i);
-            burning++;
+            if (burning++ % FIRE_SAMPLE === 0) fireSamples.push(x, y, z);
             if (fau) fau.burn(x, y, z, q, m, mo, Ts);
           }
         }
@@ -2105,10 +2110,14 @@ export class Simulation {
       // the mirrors and panes a sight line may bounce off (sim/surveil.js, ai/reflect.js)
       mirrors: () => w.mirrors,
       unit,
-      // fog, smoke and darkness: how far they can see; what they hear
-      // (the dark: the world's flag, or its light level when it has a time of day: ai/perception.js ambientLight)
-      visibility: () => (isDark(w) ? 12 : 30 + 600 * (1 - Math.min(1, this.weather?.fog ?? 0))),
+      // fog: how far they can see; the dark: night or underground (the sky's light: sim/lights.js);
+      // the light at a point (the sky's, indoors less, the fires, lamps, flares, headlights near:
+      // ai/perception.js ambientLight) and the lights carried on: each man sees by them, as his
+      // eyes or his night vision let him (the dark is no longer a flat 12 m)
+      visibility: () => 30 + 600 * (1 - Math.min(1, this.weather?.fog ?? 0)),
       dark: () => isDark(w),
+      lightAt: (p) => ambientLight(w, p).level,
+      beams: () => beamsIn(w),
       // (not the calls of the wild: a rabbit thumping, a snake hissing, a deer barking, a monkey troop's alarm: ai/perception.js wildCall)
       noises: () => w.noises.filter((n) => !wildCall(n)).map((n) => ({ p: n.p, loud: n.loud, dB: n.dB, time: n.time, kind: n.kind, source: n.source, squad: n.source?.unit ?? (n.kind === 'enemy' && w.enemies.find((e) => e.squad && Math.hypot(e.p[0] - n.p[0], e.p[2] - n.p[2]) < 1)?.unit) })),
       peers: () => this.squads ?? [],
