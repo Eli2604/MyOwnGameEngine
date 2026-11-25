@@ -122,3 +122,60 @@ test("a lightning flash through a world camera is capped by the camera's exposur
   const src = readFileSync(new URL('../src/render/view.js', import.meta.url), 'utf8');
   assert.match(src, /flashExposure\(this\.renderer\.toneMappingExposure, cineGain\)/);
 });
+
+test("a beach's land carried on past the box (the dunes' world edge): its own cross-section out from each side of land, facing up, the sea's side left to the ocean", async () => {
+  const { shoreSkirt, SKIRT_ROWS } = await import('../src/render/edgeGround.js');
+  const { MAT } = await import('../src/sim/materials.js');
+  const nx = 40, ny = 20, nz = 60, h = 0.5;
+  const w = { nx, ny, nz, h, mat: new Uint8Array(nx * ny * nz), sea: { level: 3, box: [0, 0, 0, 0] } };
+  const at = (x, y, z) => x + nx * (y + ny * z);
+  const topOf = (z) => Math.round((1 + (5 * z) / nz) / h); // voxels: 1 m at the sea's side, 6 m inland
+  for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) for (let y = 0; y < topOf(z); y++) w.mat[at(x, y, z)] = MAT.beachSand;
+  const S = shoreSkirt(w);
+  assert.ok(S, 'a skirt');
+  assert.equal(S.layer, 'sand');
+  const P = S.pos;
+  let minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+  for (let k = 0; k < P.length; k += 3) (minX = Math.min(minX, P[k])), (maxX = Math.max(maxX, P[k])), (minZ = Math.min(minZ, P[k + 2])), (maxZ = Math.max(maxZ, P[k + 2]));
+  const far = SKIRT_ROWS.at(-1);
+  assert.ok(minX <= -far + 1e-6 && maxX >= nx * h + far - 1e-6, 'out from both ends of the beach');
+  assert.ok(maxZ >= nz * h + far - 1e-6, 'and inland');
+  assert.ok(minZ >= -far - 1e-6 && minZ < 0, '(the sides along the coast run on past the corners)');
+  // not out over the sea's side: nothing beyond z < 0 except the corners' run of the sides
+  for (let k = 0; k < P.length; k += 3) if (P[k + 2] < -0.01) assert.ok(P[k] < 0.01 || P[k] > nx * h - 0.01, 'the sea side is the ocean\'s');
+  // every face up
+  const I = S.idx;
+  for (let t = 0; t < I.length; t += 3) {
+    const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3];
+    const u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], v = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
+    const ny_ = u[2] * v[0] - u[0] * v[2];
+    assert.ok(ny_ > 0, `face ${t / 3} faces down`);
+  }
+  // at the edge it meets the beach's own top (within a few cm: a little under it)
+  for (let k = 0; k < P.length; k += 3)
+    if (Math.abs(P[k]) < 1e-6 && P[k + 2] > 1 && P[k + 2] < nz * h - 1) {
+      const z = Math.min(nz - 1, Math.floor(P[k + 2] / h));
+      assert.ok(Math.abs(P[k + 1] - topOf(z) * h) < 0.35, `at z ${P[k + 2]}: ${P[k + 1]} vs ${topOf(z) * h}`);
+    }
+  // none: no sea, the open sea, a ship's box at sea
+  assert.equal(shoreSkirt({ ...w, sea: null }), null);
+  assert.equal(shoreSkirt({ ...w, sea: { level: 3, deep: true } }), null);
+  assert.equal(shoreSkirt({ ...w, sea: { level: 3, box: [0, 0, 10, 10] } }), null);
+  // all under the sea: nothing
+  assert.equal(shoreSkirt({ ...w, sea: { level: 9, box: [0, 0, 0, 0] } }), null);
+});
+
+test("the beach's sand scans flattened at their bake (no lattice of dark smudges where they repeat)", async () => {
+  const { PBR_LAYERS } = await import('../src/render/pbr.js');
+  const { SCAN_FRAG } = await import('../src/render/pbrScans.js');
+  for (const n of ['sand', 'wetSand']) assert.equal(PBR_LAYERS.find((l) => l.name === n).flat, 1, n);
+  // (walls keep their courses and their stains)
+  for (const n of ['brick', 'stoneAshlar', 'timberPlanks']) assert.equal(PBR_LAYERS.find((l) => l.name === n).flat, 0, n);
+  assert.match(SCAN_FRAG, /uniform float uFlat/);
+  // its albedo over the blur toward the whole scan's mean, its height, and its normal's tilt
+  assert.match(SCAN_FRAG, /all \/ max\(lo, 1e-3\)/);
+  assert.match(SCAN_FRAG, /lowOf\(uNH, vUv\)\.b/);
+  assert.match(SCAN_FRAG, /n -= \(lowOf\(uNH, vUv\)\.rg/);
+  const src = readFileSync(new URL('../src/render/pbr.js', import.meta.url), 'utf8');
+  assert.match(src, /u\.uFlat\.value = PBR_LAYERS\[k\]\.flat/);
+});

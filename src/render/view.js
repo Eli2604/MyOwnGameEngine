@@ -18,7 +18,7 @@ import { applyQualityKnobs } from './qualityApply.js';
 import { setFaceView } from '../operator/faceAnim.js';
 import { VolumeRenderer } from './volume.js';
 import { MarkerRenderer } from './markers.js';
-import { edgeGround, edgeMaterial, setEdgeFade } from './edgeGround.js';
+import { edgeGround, edgeMaterial, setEdgeFade, shoreSkirt } from './edgeGround.js';
 import { PuddleRenderer } from './puddles.js';
 import { IceRenderer } from './ice.js';
 import { TorchRenderer } from './torches.js';
@@ -642,6 +642,25 @@ export class View {
       setEdgeFade(this.ground.material, diag);
       this.ground.position.y = edge.y - Math.min(0.02, world.h * 0.2);
       this.ground.scale.set(diag * 24, diag * 24, 1);
+    }
+    // a shore's land (a beach, its dunes) carried on past the box's sides, the sea's side left to the
+    // ocean: the world's edge no longer a cut through the beach (render/edgeGround.js shoreSkirt)
+    if (this.skirt) {
+      this.root.remove(this.skirt);
+      this.skirt.geometry.dispose();
+      this.skirt = null;
+    }
+    const sk = world.sea && !world.vacuum && !this.archSpec ? shoreSkirt(world) : null;
+    if (sk) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(sk.pos, 3));
+      g.setIndex(sk.idx);
+      g.computeVertexNormals();
+      this.skirt = new THREE.Mesh(g, edgeMaterial(sk.layer));
+      setEdgeFade(this.skirt.material, diag);
+      this.skirt.name = 'shore skirt';
+      this.skirt.receiveShadow = true;
+      this.root.add(this.skirt);
     }
 
     this.camera.near = Math.max(0.002, world.h * 0.3);

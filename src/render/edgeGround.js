@@ -91,3 +91,110 @@ export function edgeMaterial(layer) {
 export function setEdgeFade(m, diag) {
   m.userData.pbrUniforms.uEdgeFade.value = [Math.max(60, diag * 1.5), Math.max(400, diag * 10) * LIVE.viewReach];
 }
+
+/** The distances (m) out from a side the shore's skirt has its rows at (the last ones in the haze). */
+export const SKIRT_ROWS = [0, 1, 3, 7, 15, 30, 60, 120, 240, 480, 960];
+
+/**
+ * A shore's land carried on past the box (a beach, its dunes: the sea on one side, land on the
+ * others; render/view.js `skirt`): where the edge ground's one level cannot stand for it, each side
+ * that is mostly land above the sea gets its own cross-section carried straight out (the dunes
+ * and the strand run on along the coast), smoothing out and rolling a little the further it goes,
+ * into the haze. The sea's side is left to the ocean (its floor falls away there). The sides along
+ * x run on past the corners, so no notch shows there.
+ *
+ * shoreSkirt(world) -> { pos: [x, y, z, ...], idx: [...], layer } in the world's frame, or null
+ * (no sea, a ship's box at sea, the open sea, or no side of land).
+ */
+export function shoreSkirt(world) {
+  const { nx, ny, nz, mat, h } = world;
+  const sea = world.sea;
+  if (!sea || sea.deep || !nx || !nz || !mat) return null;
+  if (sea.box && sea.box[2] - sea.box[0] > 0.01) return null;
+  const level = sea.level ?? 0;
+  const W = nx * h, D = nz * h;
+  // the column's top (m) at (x, z): its highest solid that is not a liquid; null: none
+  const top = (x, z) => {
+    for (let y = ny - 1; y >= 0; y--) {
+      const m = mat[x + nx * (y + ny * z)];
+      if (!m) continue;
+      const M = MATERIALS[m];
+      if (!M || M.fluidity >= 0.5) continue;
+      return { y: (y + 1) * h, layer: pbrOfMaterial(M.name) };
+    }
+    return null;
+  };
+  const sides = [
+    { n: nz, at: (k) => [0, k], out: [-1, 0], along: [0, 1], o: [0, 0], len: D, run: true },
+    { n: nz, at: (k) => [nx - 1, k], out: [1, 0], along: [0, 1], o: [W, 0], len: D, run: true },
+    { n: nx, at: (k) => [k, 0], out: [0, -1], along: [1, 0], o: [0, 0], len: W, run: false },
+    { n: nx, at: (k) => [k, nz - 1], out: [0, 1], along: [1, 0], o: [0, D], len: W, run: false },
+  ];
+  const pos = [], idx = [];
+  const count = new Map();
+  const hash = (a, b) => {
+    const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const vnoise = (a, b) => {
+    const ia = Math.floor(a), ib = Math.floor(b), fa = a - ia, fb = b - ib;
+    const ua = fa * fa * (3 - 2 * fa), ub = fb * fb * (3 - 2 * fb);
+    const p = hash(ia, ib), q = hash(ia + 1, ib), r = hash(ia, ib + 1), t = hash(ia + 1, ib + 1);
+    return p + (q - p) * ua + (r - p) * ub + (p - q - r + t) * ua * ub;
+  };
+  for (const S of sides) {
+    const prof = [];
+    let land = 0;
+    for (let k = 0; k < S.n; k++) {
+      const [x, z] = S.at(k);
+      const t = top(x, z);
+      prof.push(t ? t.y : null);
+      if (t && t.y > level - 0.05) {
+        land++;
+        count.set(t.layer, (count.get(t.layer) ?? 0) + 1);
+      }
+    }
+    if (land < S.n * 0.3) continue;
+    // (gaps (water, nothing) filled from their neighbours; then smoothed a little and, wider, a lot)
+    let last = prof.find((v) => v != null) ?? level - 1;
+    for (let k = 0; k < S.n; k++) prof[k] = prof[k] ?? last, (last = prof[k]);
+    const smooth = (r) => prof.map((_, k) => {
+      let s = 0, c = 0;
+      for (let j = Math.max(0, k - r); j <= Math.min(S.n - 1, k + r); j++) (s += prof[j]), c++;
+      return s / c;
+    });
+    const near = smooth(1), far = smooth(Math.max(2, Math.round(6 / h)));
+    // the points along it: every column (a step of ~0.5 m at most), past the corners for the sides along z
+    const along = [];
+    const step = Math.max(1, Math.round(0.5 / h));
+    if (S.run) for (const d of SKIRT_ROWS.slice(1).reverse()) along.push(-d);
+    for (let k = 0; k < S.n; k += step) along.push((k + 0.5) * h);
+    along.push(S.len);
+    if (S.run) for (const d of SKIRT_ROWS.slice(1)) along.push(S.len + d);
+    const base = pos.length / 3;
+    for (const a of along) {
+      const k = Math.max(0, Math.min(S.n - 1, Math.floor(a / h)));
+      for (const d of SKIRT_ROWS) {
+        const f = Math.min(1, d / 40);
+        // (a gentle roll along the coast and out from it, growing with the distance)
+        const roll = (vnoise(a / 37, d / 53) - 0.5) * Math.min(1.2, d * 0.012);
+        const y = near[k] + (far[k] - near[k]) * f + roll - 0.03;
+        pos.push(S.o[0] + S.along[0] * a + S.out[0] * d, y, S.o[1] + S.along[1] * a + S.out[1] * d);
+      }
+    }
+    const R = SKIRT_ROWS.length;
+    for (let i = 0; i < along.length - 1; i++)
+      for (let r = 0; r < R - 1; r++) {
+        const p = base + i * R + r, q = p + R;
+        // (wound to face up whichever way the side looks)
+        // (the normal's y has the sign of along × out's: z·x − x·z)
+        if (S.along[1] * S.out[0] - S.along[0] * S.out[1] > 0) idx.push(p, q, q + 1, p, q + 1, p + 1);
+        else idx.push(p, q + 1, q, p, p + 1, q + 1);
+      }
+  }
+  if (!idx.length) return null;
+  let layer = 'sand', best = 0;
+  for (const [k, n] of count) if (n > best) (best = n), (layer = k);
+  if (!GROUNDS.has(layer)) layer = 'sand';
+  return { pos, idx, layer };
+}
