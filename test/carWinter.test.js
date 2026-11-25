@@ -302,3 +302,19 @@ test('the grids are what the drawing expects', () => {
   const c = nightCar();
   for (const [k, [nu, nv]] of Object.entries(WINTER_GRID)) assert.equal(c.winter.panes[k].clear.length, nu * nv);
 });
+
+test('the winter morning (?scenario=winterMorning): frosted cars; the driver clears his glass and starts it', async () => {
+  const { openScenario } = await import('../src/scenarios.js');
+  const { defaultParams } = await import('../src/models/index.js');
+  const sc = openScenario('winterMorning');
+  for (const o of sc.objects) o.params = { ...defaultParams(o.type), ...o.params };
+  const sim = createSimulation(sc);
+  for (let t = 0; t < 45; t += 0.1) sim.step(0.1);
+  const [blue, white, red] = sim.world.cars;
+  assert.ok(sightOf(red) < 0.1, `the red car stands frosted ${sightOf(red)}`);
+  assert.ok(blue.running && white.running && !red.running);
+  assert.ok(paneClear(blue, 'ws') > paneClear(red, 'ws') + 0.4, `scraped ${paneClear(blue, 'ws')}`);
+  assert.ok(blue.exhaust?.on && blue.exhaust.mist > 0.5, 'its plume in the frost');
+  const man = sim.world.enemies.find((e) => e.civilian);
+  assert.ok(man && (man.anim === 'scrapeGlass' || man.inCar === blue), `the driver ${man?.anim}`);
+});

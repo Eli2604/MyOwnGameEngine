@@ -1,4 +1,5 @@
 import { satDensity } from './exhaust.js';
+import { startEngine } from './carPhysics.js';
 
 /**
  * A car in winter (no three.js): the snow on its roof, bonnet, boot and glass, the frost and
@@ -152,6 +153,7 @@ export function carWinter(c, env = {}) {
   W.surf.bonnet.d = snow * 0.9;
   W.surf.boot.d = snow * 0.9;
   if (c.params?.heater === 'on') W.heater = true;
+  if (c.params?.rearHeat === 'on') W.rearHeat = true;
   return (c.winter = W);
 }
 
@@ -426,6 +428,12 @@ export function stepCarWinter(sim, dt, D = {}) {
   if (Tamb0 > 8 && !w.cars.some((c) => c.winter)) return;
   for (const c of w.cars) {
     if (c.bk || c.spec?.tracked || c.dead && c.burning) continue;
+    // (a scene's car left running from the start: params.engine)
+    if (c.params?.engine === 'running' && !c._sceneStart && !c.dead) {
+      c._sceneStart = true;
+      c.keepRunning = true;
+      startEngine(c);
+    }
     const p = [c.x, c.y + 1, c.z];
     let Tamb = Tamb0;
     if (w.airT && w.ah) {
