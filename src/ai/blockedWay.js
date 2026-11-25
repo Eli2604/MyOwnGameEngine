@@ -11,7 +11,8 @@
  *                         says it is loose debris; else "an obstacle")
  *      fire               host.hazard(x, y, z) over BLOCK.fire (heat, flames, thick smoke)
  *      a gap              a drop too deep to jump with no rope in the team (ai/ropeTeam.js 'cannot')
- *      deep water         over his head and his load would sink him (host.water, ai/swim.js)
+ *      deep water         over his head and his load would sink him (host.water, ai/swim.js), and
+ *                         not on his route's grid (risen since): water route() took, he goes in
  *      wire               wire across it and no cutters
  *  - The call (reportBlocked): on the radio, in the team's net and to the friendly teams on it
  *    ("Alpha, R1: way blocked, grid 0412 0386, locked door, going round"), a hand signal with it;
@@ -34,6 +35,7 @@
  */
 import { radioPeers, hasRadio, periodMan, VOICE_R } from './comms.js';
 import { friendliesOf } from './retreatRadio.js';
+import { SWIM_DEPTH } from './swim.js';
 
 /** How long a mark stands (s), by what closed the way; its radius (m); how far ahead a man looks; how often; the hazard that closes a way. */
 export const BLOCK = {
@@ -87,10 +89,16 @@ export function wayClosed(sq, m) {
     }
   }
   // water over his head that he cannot swim (or that would sweep him off his feet)
-  // (m.swim: his load's class in the water, ai/swim.js: 'sinks' cannot cross water over his head)
+  // (m.swim: his load's class in the water, ai/swim.js: 'sinks' cannot cross water over his head).
+  // Only water his route did not know of (risen since the grid was built): deep water on the grid
+  // route() has weighed for his load (ai/swim.js waterCost) and taken for want of a dry way
+  // round, so he goes in (ditching gear, or gearing up first with diving kit: ai/dive.js)
   if (H.water && sq.waterAt) {
     const W = sq.waterAt(at[0], at[2], m);
-    if (W && W.depth > 1.3 && (m.swim === 'sinks' || m.swim === 'none')) return { why: 'deep water', at };
+    if (W && W.depth > 1.3 && (m.swim === 'sinks' || m.swim === 'none')) {
+      const k = sq.cellOf?.(at[0], at[2]) ?? -1;
+      if (!(k >= 0 && sq.wdepth?.[k] > SWIM_DEPTH)) return { why: 'deep water', at };
+    }
   }
   return null;
 }
