@@ -69,6 +69,7 @@ import { nearestDoor } from './doors.js';
 import { stepSignalFlares, considerFlares } from './signalFlares.js';
 import { lowerRope } from '../ai/ropeTeam.js';
 import { isDark, LOUDNESS, emitSound, wildCall } from '../ai/perception.js';
+import { stepOnBoard } from './boards.js';
 import { dangers } from '../ai/evade.js';
 import { stepWorldFlights } from '../ai/flight.js';
 import { HeliAI } from '../ai/helicopter.js';
@@ -2248,6 +2249,8 @@ export class Simulation {
       log: (e, text) => w.events.push({ type: 'log', pos: [e.p[0], e.p[1] + 1.6, e.p[2]], time: w.time, name: text }),
       // their footsteps and gear rattle (ai/perception.js stepNoise): heard by the other side, on the ground under them
       sound: (n) => emitSound(w, n),
+      // the boards under them (sim/boards.js): a creak, heard by the other side and in the mix
+      creak: (p, surface, o) => stepOnBoard(w, p, surface, o),
       surface: (p) => {
         const sn = w.snow, j = sn ? sn.cell(p[0], p[2]) : -1;
         return j >= 0 && sn.depth[j] > 0.05 ? 'snow' : groundMaterial(w, p);

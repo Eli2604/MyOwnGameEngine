@@ -1206,6 +1206,7 @@ export class View {
     // the creatures by the tier: the fish of a school drawn and from how far (render/seaLife.js), the apes' sculpt and fur (render/apes.js)
     this.seaLife?.setQuality?.(P);
     this.apes?.setQuality?.(P);
+    this.sound?.setQuality?.(P); // (the boards' creak: its detail and voices, audio/sound.js; walk/walk.js sets view.sound)
     // the textures (render/pbr.js: baked again only for another size), the world's surface
     setPBRQuality(P);
     if (this.pbrMs !== undefined) bakePBR(this.renderer, P.tex).catch((e) => console.warn('pbr bake failed', e));

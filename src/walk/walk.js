@@ -48,6 +48,7 @@ import { thrownHost, thrownImpact } from '../sim/thrown.js';
 import { peekOptions } from '../ai/peek.js';
 import { lightSource, TORCH_T } from '../ai/flashlight.js';
 import { emitSound, stepNoise, BEAM } from '../ai/perception.js';
+import { stepOnBoard, REF_KG } from '../sim/boards.js';
 import { playerGear, swimAbility, ditchGear } from '../ai/swim.js';
 import { hasSet, stepGas, breathHoldCap, breathRate, diveAbility, waterLoad, packedDiveKit, gearUpTime, finishGearUp, diveKitName, WATER_VIS } from '../ai/dive.js';
 import { useSmithy } from '../sim/smithy.js';
@@ -107,6 +108,11 @@ export class Walkthrough {
     this.maskK = 1; // how far on it is (0 off .. 1 on, sealed)
     this.aimK = 0; // the rifle brought up to the eye (0 .. 1)
     this.sound = new SoundScape();
+    // (the sound by the quality tier: render/view.js setQuality passes it on)
+    if (view) {
+      view.sound = this.sound;
+      if (view.preset) this.sound.setQuality(view.preset);
+    }
     this.el = {
       mask: document.getElementById('mask'),
       start: document.getElementById('walkStart'),
@@ -2206,6 +2212,8 @@ export class Walkthrough {
       if (N.dB > 0) {
         emitSound(w, { pos: [this.pos.x, this.pos.y, this.pos.z], loudness_dB: N.dB, kind: 'footstep', source: 'player' });
         this.sound.footstep?.(null, { surface: surf, pace: N.pace, step: N.step, rattle: N.rattle, own: true });
+        // a board under you (sim/boards.js): it may creak, heard by the guards; one that gave once you tread on its edge sneaking
+        stepOnBoard(w, [this.pos.x, this.pos.y, this.pos.z], surf, { pace: N.pace, weight: REF_KG + (this.gear().loadKg ?? 0), source: 'player', knows: (this.knownBoards ??= new Set()), voxel: under });
       }
       this.stride = 0;
       this.strideT = w.time;
