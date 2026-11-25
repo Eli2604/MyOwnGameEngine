@@ -221,7 +221,8 @@ test("the beach's sand hex-tiled on medium too (its dimples a lattice from above
   assert.equal(PBR_LAYERS.find((l) => l.name === 'rock').hex, 1);
   assert.equal(QUALITY_PRESETS.medium.hex, false);
   assert.equal(QUALITY_PRESETS.medium.hexGround, true);
-  for (const L of ['low', 'lowest']) assert.ok(!QUALITY_PRESETS[L].hexGround, L);
+  assert.ok(QUALITY_PRESETS.low.hexGround, 'low too: the ladder sits there on the laptop under load');
+  assert.ok(!QUALITY_PRESETS.lowest.hexGround);
   // the shader's test: hexL > 0.5 and uPbrHex × hexL > 0.75
   const on = (u, l) => l > 0.5 && u * l > 0.75;
   setPBRQuality(QUALITY_PRESETS.medium);
@@ -230,7 +231,7 @@ test("the beach's sand hex-tiled on medium too (its dimples a lattice from above
   setPBRQuality(QUALITY_PRESETS.high);
   assert.equal(PBR_UNIFORMS.uPbrHex.value, 1);
   assert.ok(on(1, 2) && on(1, 1) && !on(1, 0), 'high: all marked');
-  setPBRQuality(QUALITY_PRESETS.low);
+  setPBRQuality(QUALITY_PRESETS.lowest);
   assert.equal(PBR_UNIFORMS.uPbrHex.value, 0);
   const src = readFileSync(new URL('../src/render/pbr.js', import.meta.url), 'utf8');
   assert.match(src, /if \(hexL > 0\.5 && uPbrHex \* hexL > 0\.75\)/);
