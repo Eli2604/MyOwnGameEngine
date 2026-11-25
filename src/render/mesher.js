@@ -377,12 +377,14 @@ export function meshChunk(sample, box, opts = {}) {
     // voxel steps, which the 5³ blur and its relaxing leave as rounded steps, become the slope);
     // its normal the field's
     let hn = null;
+    let dyG = 0; // (how far the ground field moved it up or down)
     // (a crust two voxels thick, a beach laid over nothing: its 5³ density has no slope up through it; the 3³ has)
     if (groundOf && groundOf(best) && (grad(B5, vx, vy, vz, g) || grad(B3, vx, vy, vz, g)) && g[1] > 0.5) {
       const H = groundHeight(ux, uy, uz);
       if (H) {
         const k = smooth01((g[1] - 0.5) / 0.35);
-        vy += Math.max(-GROUND_MOVE, Math.min(GROUND_MOVE, H[0] - vy)) * k;
+        dyG = Math.max(-GROUND_MOVE, Math.min(GROUND_MOVE, H[0] - vy)) * k;
+        vy += dyG;
         hn = [-H[1], 1, -H[2]];
         const l = Math.hypot(hn[0], 1, hn[2]);
         hn = [hn[0] / l, 1 / l, hn[2] / l, k];
@@ -404,8 +406,10 @@ export function meshChunk(sample, box, opts = {}) {
     nrm.push(g[0], g[1], g[2]);
     shp.push(s);
     // occlusion: the density a voxel and a half out along the normal (0.25 or so on an open
-    // flat face; more in a corner or a crevice)
-    const o = tri(B5, vx + g[0] * 1.5, vy + g[1] * 1.5, vz + g[2] * 1.5);
+    // flat face; more in a corner or a crevice); for the ground laid onto its field, from where its
+    // voxels' surface is (from the ramp, sunk under a terrace's tread, the probe found the tread
+    // over it: darker down each terrace, back to light at its edge, a sharp line along a beach)
+    const o = tri(B5, vx + g[0] * 1.5, vy - dyG + g[1] * 1.5, vz + g[2] * 1.5);
     aoA.push(Math.max(0, Math.min(1, 1 - (o - 0.18) * 2.2)));
     vmat.push(best);
     cells.push(cx, cy, cz);

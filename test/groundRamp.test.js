@@ -49,3 +49,14 @@ test('meshed in a worker the same, with its margin by the reach', () => {
     assert.deepEqual(Array.from(r.m.pos), Array.from(m.pos), `ramp ${ramp}`);
   }
 });
+
+test("its occlusion even across the terraces (probed from the voxels' surface, not from the ramp sunk under a tread: a sharp light line at each terrace's edge)", () => {
+  for (const W of [8, 16, 22]) {
+    const sample = (x, y, z) => (y <= 30 - Math.floor(z / W) ? 1 : 0);
+    const m = meshChunk(sample, [0, 0, 0, 8, 36, 120], { groundOf: () => true, h: 1 });
+    const ao = [];
+    for (let v = 0; v < m.pos.length / 3; v++) if (Math.abs(m.pos[v * 3] - 4.5) < 0.6 && m.nrm[v * 3 + 1] > 0.5 && m.pos[v * 3 + 2] > 40 && m.pos[v * 3 + 2] < 100) ao.push(m.ao[v]);
+    const lo = Math.min(...ao), hi = Math.max(...ao);
+    assert.ok(hi - lo < 0.06 && lo > 0.85, `terraces ${W} wide: occlusion ${lo.toFixed(2)}–${hi.toFixed(2)}`);
+  }
+});
