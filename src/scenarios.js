@@ -9,6 +9,7 @@ import { routeFilm } from './cinema/routeFilm.js';
 import { portCityWorld } from './portCity.js';
 import { introScene } from './intro/introScene.js';
 import { surveilScene } from './surveilScene.js';
+import { officeScene } from './office/officeScene.js';
 
 /**
  * Scene description format (also used for JSON import/export):
@@ -1212,6 +1213,8 @@ for (const sc of Object.values(SCENARIOS)) liftPlaces(sc);
 SCENARIOS.heliBattle = heliBattleScene(cloneScene(SCENARIOS.carrier));
 // the intro movie: the Fantasy world with Wreck Point, the opening played as a film (src/intro/)
 SCENARIOS.intro = introScene(cloneScene(SCENARIOS.fantasy));
+// the office movie: a van in the rain, an office building and its lab, played as a film (src/office/)
+SCENARIOS.officeMovie = liftPlaces(officeScene());
 // the king's feast and the jester's fire show: the castle's great hall on its own, a quick scene (PLAN3 BT)
 SCENARIOS.feast = {
   name: "The king's feast: the jester's fire show in the great hall",
