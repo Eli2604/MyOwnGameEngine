@@ -409,3 +409,21 @@ test('a fountain\'s pond is drawn as one round sheet at one level, inside its st
   for (let t = 0; t < 5; t += 0.1) sim.step(0.1);
   check('with the jets playing');
 });
+
+test("the shallows' depth smoothed over a beach's terraces (the sea's shore foam a thin line, not a white field per terrace); a quay's wall kept", async () => {
+  const { shallowDepth } = await import('../src/render/ocean.js');
+  // (a beach: a quarter metre deeper every 12 columns from the waterline at x = 10; beyond x = 70 a quay: 3 m deep at once)
+  const nx = 100, nz = 4;
+  const raw = new Float32Array(nx * nz);
+  for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) raw[x + nx * z] = x < 10 ? 0 : x < 70 ? 0.25 * (1 + Math.floor((x - 10) / 12)) : 3;
+  const d = shallowDepth(raw, nx, nz, 10);
+  // (along the beach: rising steadily, no flat tread of a whole terrace)
+  let flat = 0;
+  for (let x = 20; x < 58; x++) {
+    assert.ok(d[x + 1] >= d[x] - 1e-6, `deeper out to sea at ${x}`);
+    if (d[x + 1] - d[x] < 0.002) flat++;
+  }
+  assert.ok(flat < 4, `${flat} columns flat along the slope`);
+  assert.equal(d[5], 0, 'land stays land');
+  assert.ok(d[85] > 2.9 && d[69] < 1.6, `the quay's wall kept: ${d[69].toFixed(2)} → ${d[85].toFixed(2)}`);
+});

@@ -103,6 +103,46 @@ export function shipFoamOf(world, eye = null) {
   return out.slice(0, SHIP_FOAM);
 }
 const DEEP = 12; // depth (m) the depth map saturates at
+const SHALLOW = 2; // depth (m) the depth map's fine channel saturates at
+const SHALLOW_R = 2.5; // m: how far the shallows' depth is smoothed each way (a beach's terraces)
+
+/**
+ * The shallows' depth smoothed over the voxels' terraces (a beach's steps a quarter metre high and
+ * metres wide): from raw (m per column, 0 on land), nx × nz, a box of r columns each way along x
+ * then z, twice (a tent ~4r wide), over the columns not more than 0.6 m deeper or shallower than
+ * this one (a quay's wall, a reef's edge kept sharp). Only under SHALLOW m. Returns out[0 .. nx·nz).
+ */
+export function shallowDepth(raw, nx, nz, r, out = new Float32Array(nx * nz * 2)) {
+  const n = nx * nz;
+  const A = out.subarray(0, n), B = out.subarray(n, 2 * n);
+  for (let k = 0; k < n; k++) A[k] = Math.min(raw[k], SHALLOW + 1);
+  const pass = (src, dst, dx, len, other) => {
+    for (let o = 0; o < other; o++)
+      for (let i = 0; i < len; i++) {
+        const k = dx === 1 ? i + nx * o : o + nx * i;
+        const c = src[k];
+        if (c > SHALLOW + 0.5) {
+          dst[k] = c;
+          continue;
+        }
+        let s = 0, m = 0;
+        for (let j = Math.max(0, i - r); j <= Math.min(len - 1, i + r); j++) {
+          const v = src[dx === 1 ? j + nx * o : o + nx * j];
+          if (Math.abs(v - c) > 0.6) continue;
+          s += v;
+          m++;
+        }
+        dst[k] = s / m;
+      }
+  };
+  for (let it = 0; it < 2; it++) {
+    pass(A, B, 1, nx, nz);
+    pass(B, A, nx, nz, nx);
+  }
+  // (land stays land: the sea meets the sand where the voxels say)
+  for (let k = 0; k < n; k++) if (raw[k] <= 0) A[k] = 0;
+  return A;
+}
 
 /**
  * How near the water each column is (the shore): from a depth map D (0: land), nx × nz, 255 over
@@ -301,6 +341,9 @@ export class Ocean {
    * (0 where there is land). Bytes: depth / DEEP · 255, sampled with linear filtering.
    * Its second channel: the shore, 255 over the water and down to 0 at SWASH.near metres inland
    * of it (shoreNear: the ground the swash and the ripple marks are drawn on, render/waterSurface.js).
+   * Its third: the shallows' depth finer (0..SHALLOW m) and smoothed over the voxels' terraces
+   * (shallowDepth: a gentle beach's steps a quarter metre high and metres wide), for the sea's
+   * own colour and its foam where it meets the sand: a thin line, not a white field per terrace.
    */
   updateDepth(force = false) {
     const w = this.world;
@@ -308,12 +351,12 @@ export class Ocean {
     if (!force && (w.time ?? 0) - this.depthStamp < 3) return;
     this.depthStamp = w.time ?? 0;
     const { nx, ny, nz, h, mat } = w;
-    if (!this.depthData || this.depthData.length !== nx * nz * 2) {
+    if (!this.depthData || this.depthData.length !== nx * nz * 4) {
       this.depthTex?.dispose();
-      this.depthData = new Uint8Array(nx * nz * 2);
+      this.depthData = new Uint8Array(nx * nz * 4);
       this.depthOnly = new Uint8Array(nx * nz);
       this.nearBuf = new Float32Array(nx * nz);
-      this.depthTex = new THREE.DataTexture(this.depthData, nx, nz, THREE.RGFormat, THREE.UnsignedByteType);
+      this.depthTex = new THREE.DataTexture(this.depthData, nx, nz, THREE.RGBAFormat, THREE.UnsignedByteType);
       this.depthTex.magFilter = THREE.LinearFilter;
       this.depthTex.minFilter = THREE.LinearFilter;
       this.depthTex.wrapS = this.depthTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -326,7 +369,7 @@ export class Ocean {
     // place likewise (models/openSea.js: its sand is only the simulation's floor)
     if (w.sea.box[2] - w.sea.box[0] > 0.01 || w.sea.deep) {
       D.fill(255);
-      for (let k = 0; k < nx * nz; k++) RG[k * 2] = 255, RG[k * 2 + 1] = 0; // (no shore out here)
+      for (let k = 0; k < nx * nz; k++) (RG[k * 4] = 255), (RG[k * 4 + 1] = 0), (RG[k * 4 + 2] = 255); // (no shore out here)
       this.depthTex.needsUpdate = true;
       return;
     }
@@ -335,6 +378,7 @@ export class Ocean {
     // it then drifted off the edge of every 3 s: full waves under one side, none under the other,
     // and the launches in seaSpray rolled over in a moderate sea; heightAt is what they float on)
     const afloat = floatCells(w);
+    const raw = (this.rawBuf?.length === nx * nz ? this.rawBuf : (this.rawBuf = new Float32Array(nx * nz)));
     for (let z = 0; z < nz; z++)
       for (let x = 0; x < nx; x++) {
         let d = DEEP;
@@ -344,6 +388,7 @@ export class Ocean {
             break;
           }
         D[x + nx * z] = Math.round((Math.min(d, DEEP) / DEEP) * 255);
+        raw[x + nx * z] = d;
       }
     // the sea floor drops away from the shore (a shelf of ~30 %): the bottom the voxels give
     // is only the first metres, flat out to the edge of the scene
@@ -377,7 +422,8 @@ export class Ocean {
       D[k] = Math.round((Math.min(d, DEEP) / DEEP) * 255);
     }
     const near = shoreNear(D, nx, nz, SWASH.near / h, this.nearBuf);
-    for (let k = 0; k < nx * nz; k++) RG[k * 2] = D[k], RG[k * 2 + 1] = near[k];
+    const fine = shallowDepth(raw, nx, nz, Math.round(SHALLOW_R / h), (this.fineBuf = this.fineBuf?.length === nx * nz * 2 ? this.fineBuf : new Float32Array(nx * nz * 2)));
+    for (let k = 0; k < nx * nz; k++) (RG[k * 4] = D[k]), (RG[k * 4 + 1] = near[k]), (RG[k * 4 + 2] = Math.round(Math.min(1, fine[k] / SHALLOW) * 255));
     this.depthTex.needsUpdate = true;
   }
 
@@ -606,7 +652,10 @@ float oNoise(vec2 p) {
 // depth of the water at world (x, z): the map inside the scene, a shelf falling away outside it
 float oDepth(vec2 xz) {
   vec2 uv = (xz - uDepthBox.xy) / (uDepthBox.zw - uDepthBox.xy);
-  float d = texture2D(uDepthTex, clamp(uv, 0.0, 1.0)).r * ${DEEP.toFixed(1)};
+  vec4 dt = texture2D(uDepthTex, clamp(uv, 0.0, 1.0));
+  float d = dt.r * ${DEEP.toFixed(1)};
+  // (the shallows: the finer, smoothed channel)
+  d = mix(dt.b * ${SHALLOW.toFixed(1)}, d, smoothstep(${(SHALLOW * 0.7).toFixed(2)}, ${SHALLOW.toFixed(2)}, d));
   vec2 size = uDepthBox.zw - uDepthBox.xy;
   vec2 o = max(max(-uv, uv - 1.0), 0.0) * size;
   // the bottom falls away towards the edge of the scene (the voxels stop there): no square shelf
@@ -749,9 +798,12 @@ float fn = oNoise(oxz * 2.2 + uTime * 0.15) * 0.6 + oNoise(oxz * 7.0 - uTime * 0
 float surf = 0.0;
 if (dep < 1.4 * max(0.6, uHs)) {
   float band = sin(dep * 7.0 / max(0.5, uHs) + uTime * 1.5 - fn * 2.0);
-  surf = smoothstep(0.55, 1.0, band) * (1.0 - dep / (1.4 * max(0.6, uHs)));
+  // (lines of surf running in, lacy, not white water over the whole of the shallows)
+  surf = smoothstep(0.8, 1.0, band) * (1.0 - dep / (1.4 * max(0.6, uHs))) * 0.85;
 }
-float edge = 1.0 - smoothstep(0.03, 0.22 + 0.15 * uHs, dep);
+// where the sea meets the sand: a thin lacy line (the swash's foam carries on up the sand from it,
+// render/waterSurface.js), coming and going with the waves
+float edge = (1.0 - smoothstep(0.0, 0.05 + 0.05 * uHs, dep)) * (0.55 + 0.25 * sin(uTime * 0.9 + fn * 4.0));
 float hull = (1.0 - smoothstep(0.0, 0.8 + 0.6 * uHs, oHd)) * (0.55 + 0.45 * sin(uTime * 1.9 + oxz.x * 0.7 + oxz.y * 0.5));
 // whitecaps: on the steepest crests, streaked along the wind
 // (turbulent water breaks as in a stronger wind)
