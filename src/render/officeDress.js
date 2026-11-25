@@ -227,11 +227,11 @@ export class OfficeDress {
     const D = this.D;
     const B = this.p.B;
     return {
-      facade: dressMaterial('concrete', { scale: 0.7, color: [1.18, 1.15, 1.08], dirt: 0.6, moss: 0.1 }, K.facade, D, { name: 'facade', p: [1.5, 1.25, 0.0, B.ceilings[0]], col: [0.42, 0.43, 0.44] }),
-      reveal: dressMaterial('concrete', { scale: 0.5, color: [1.12, 1.1, 1.05], dirt: 0.3, moss: 0 }, K.plain, D, { name: 'reveal' }),
-      wall: dressMaterial('plaster', { scale: 0.6, color: [1.05, 1.02, 0.96], dirt: 0.15, moss: 0, roughness: 0.9 }, K.wall, D, { name: 'wall', col: [0.28, 0.27, 0.26] }),
-      wallLab: dressMaterial('plaster', { scale: 0.6, color: [1.16, 1.17, 1.18], dirt: 0.05, moss: 0, roughness: 0.7 }, K.wall, D, { name: 'wallLab', col: [0.55, 0.57, 0.6] }),
-      wallHall: dressMaterial('plaster', { scale: 0.6, color: [0.98, 0.96, 0.9], dirt: 0.2, moss: 0, roughness: 0.9 }, K.wall, D, { name: 'wallHall', col: [0.22, 0.22, 0.23] }),
+      facade: dressMaterial('plaster', { scale: 0.35, color: [1.0, 0.99, 0.96], dirt: 0.12, moss: 0, normalScale: 0.6 }, K.facade, D, { name: 'facade', p: [1.5, 1.25, 0.0, B.ceilings[0]], col: [0.42, 0.43, 0.44] }),
+      reveal: dressMaterial('plaster', { scale: 0.35, color: [1.0, 0.99, 0.96], dirt: 0.05, moss: 0, normalScale: 0.6 }, K.plain, D, { name: 'reveal' }),
+      wall: dressMaterial('plaster', { scale: 0.35, color: [1.05, 1.02, 0.96], dirt: 0, normalScale: 0.4, moss: 0, roughness: 0.9 }, K.wall, D, { name: 'wall', col: [0.28, 0.27, 0.26] }),
+      wallLab: dressMaterial('plaster', { scale: 0.35, color: [1.16, 1.17, 1.18], dirt: 0, normalScale: 0.3, moss: 0, roughness: 0.7 }, K.wall, D, { name: 'wallLab', col: [0.55, 0.57, 0.6] }),
+      wallHall: dressMaterial('plaster', { scale: 0.35, color: [0.98, 0.96, 0.9], dirt: 0, normalScale: 0.4, moss: 0, roughness: 0.9 }, K.wall, D, { name: 'wallHall', col: [0.22, 0.22, 0.23] }),
       ceilA: dressMaterial('plaster', { scale: 0.25, color: [1.12, 1.12, 1.1], dirt: 0, moss: 0 }, K.ceiling, D, { name: 'ceilingA', emit: 1.6 }),
       ceilB: dressMaterial('plaster', { scale: 0.25, color: [1.14, 1.15, 1.16], dirt: 0, moss: 0 }, K.ceiling, D, { name: 'ceilingB', emit: 1.6 }),
       carpet: dressMaterial('cloth', { scale: 0.6, color: [0.52, 0.56, 0.62], dirt: 0.2, moss: 0, roughness: 1.2 }, K.carpet, D, { name: 'carpet' }),

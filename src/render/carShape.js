@@ -250,8 +250,8 @@ function shared() {
   glassMat ??= wearRain(new THREE.MeshStandardMaterial({ color: 0x18242b, metalness: 0, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.75 }));
   detailMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
   wheelMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.3 });
-  headMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.93, 0.8).multiplyScalar(3) });
-  tailMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.05, 0.03).multiplyScalar(2.2) });
+  headMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.93, 0.8).multiplyScalar(1.4) });
+  tailMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.05, 0.03).multiplyScalar(1.1) });
   return { glassMat, detailMat, wheelMat, headMat, tailMat };
 }
 

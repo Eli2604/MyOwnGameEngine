@@ -169,7 +169,7 @@ function motorwayObjects() {
   for (let x = 25; x < 400; x += 50) {
     out.push({ type: 'lightMast', params: { height: 11, kind: 'road', arm: 5 }, x, z: M.median, y: 'auto' });
     // its two lanterns lit (sodium orange, it is getting dark in the rain): the lamps' light on the wet road (render/lamps.js)
-    for (const s of [-1, 1]) out.push({ type: 'floodLight', params: { mount: 'wall', height: 10.7, pan: 0, tilt: 90, cone: 125, range: 18, colour: '#ffb46a', intensity: 1.4, when: 'always' }, x, z: M.median + s * 5, y: 0 });
+    for (const s of [-1, 1]) out.push({ type: 'floodLight', params: { mount: 'wall', height: 10.7, pan: 0, tilt: 90, cone: 125, range: 18, colour: '#ffb46a', intensity: 0.6, when: 'always' }, x, z: M.median + s * 5, y: 0 });
   }
   out.push({ type: 'signGantry', params: { span: e1 - e0 + 2, signs: 2 }, x: 240, z: (e0 + e1) / 2, y: 'auto' });
   // the van with the soldiers, east along the inside lane (its crew in it: the driver and his mate)

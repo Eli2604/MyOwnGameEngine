@@ -322,7 +322,7 @@ export const OFFICE_SCRIPT = {
       fadeOut: 0.8,
       holdPlace: true,
       weather: { ...RAIN_WEATHER, fog: 0.3 },
-      look: { exposure: 1.1, whiteBalance: 5600 },
+      look: { exposure: 0, whiteBalance: 5600 },
       enter(I) {
         const c = I.car('van');
         if (!c) return;
@@ -382,7 +382,7 @@ export const OFFICE_SCRIPT = {
       fadeIn: 1.2,
       holdPlace: true,
       weather: { ...RAIN_WEATHER, fog: 0.14, rain: 9 },
-      look: { exposure: 1.1 },
+      look: { exposure: 0.2 },
       enter(I) {
         const sim = I.sim();
         initSurveil(sim);
@@ -495,7 +495,7 @@ export const OFFICE_SCRIPT = {
       place: OFFICE_PLACE,
       dur: 62,
       holdPlace: true,
-      look: { exposure: 1.35 },
+      look: { exposure: 0.4 },
       enter(I) {
         I.roof = { picks: westPicks(I), phase: 'fastrope', t: 0 };
         if (I.jumped) {
@@ -702,7 +702,7 @@ export const OFFICE_SCRIPT = {
       place: OFFICE_PLACE,
       dur: 58,
       holdPlace: true,
-      look: { exposure: 1.25 },
+      look: { exposure: 0.3 },
       enter(I) {
         if (I.jumped) {
           vanAt(I, 'stop');
