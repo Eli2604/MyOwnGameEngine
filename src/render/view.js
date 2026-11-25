@@ -1354,7 +1354,11 @@ export class View {
     }
     if (this.world?.krakens?.length || this.kraken.items.size) {
       // (the kraken; the swell over it on the sea; at night its points of light)
-      this.kraken.update(this.world, this.time, dt, this.camera.position, { night: Math.max(0, Math.min(1, 1 - this.sun.intensity / 0.8)) });
+      const kl = (this._krakenLight ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.5 * this.hemi.intensity);
+      kl.r = Math.min(0.95, kl.r + this.sun.color.r * 0.3 * this.sun.intensity);
+      kl.g = Math.min(0.95, kl.g + this.sun.color.g * 0.3 * this.sun.intensity);
+      kl.b = Math.min(0.95, kl.b + this.sun.color.b * 0.3 * this.sun.intensity);
+      this.kraken.update(this.world, this.time, dt, this.camera.position, { night: Math.max(0, Math.min(1, 1 - this.sun.intensity / 0.8)), light: kl });
       if (this.sea) this.ocean.setSwells(this.kraken.swells(this.world));
       this.waveSpray.extraFoam = this.kraken.foamSpots();
     } else this.waveSpray.extraFoam = null;

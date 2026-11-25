@@ -132,3 +132,13 @@ test('monkeys: no part of the body stretched off it in any pose (the rump was hu
     assert.ok(worst < 0.1, `${anim}: a triangle ${worst.toFixed(2)} m across`);
   }
 });
+
+test("the water streaming off the kraken's arms is lit as the scene is (a fixed white glowed at night: bright columns, out of focus discs)", async () => {
+  const THREE = await import('three');
+  const { KrakenRenderer } = await import('../src/render/kraken.js');
+  const R = new KrakenRenderer(new THREE.Group());
+  const night = new THREE.Color(0.12, 0.14, 0.22);
+  R.update({ krakens: [], sea: { level: 0 } }, 0, 0.1, new THREE.Vector3(), { night: 1, light: night });
+  const L = R.streams.material.uniforms.uLight.value;
+  assert.ok(L.r < 0.2 && L.g < 0.2 && L.b < 0.3, `dim at night: ${L.toArray().map((v) => v.toFixed(2))}`);
+});
