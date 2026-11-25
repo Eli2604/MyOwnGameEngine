@@ -55,7 +55,8 @@ const cctv = {
     const hard = p.hardening === 'armoured' ? steel([0.25, 0.26, 0.27]) : { material: p.kind === 'dome' ? 'plastic' : 'steel', color: [0.85, 0.85, 0.83], anchored: true };
     const y0 = p.mount === 'ceiling' ? H - 0.2 : H - 0.1;
     prims.push({ shape: 'box', min: [-0.1, y0, 0.05], max: [0.1, y0 + 0.2, 0.35], ...hard, hidden: true });
-    const at = p.mount === 'ceiling' ? [0, H - 0.18, 0] : [0, H, 0.25];
+    // (its lens: just out of the housing, so its own voxel does not blind it)
+    const at = p.mount === 'ceiling' ? [0, H - 0.32, 0.2] : [0, H, 0.45];
     return { prims, cctv: { ...p, p: at, face: lampDir(p.pan, p.kind === 'dome' ? 90 : p.tilt) } };
   },
 };

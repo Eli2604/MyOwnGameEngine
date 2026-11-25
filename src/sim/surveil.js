@@ -318,15 +318,13 @@ function checkDevices(sim, dt) {
     const a = sim.airCellAt?.(S.p[0], S.p[1], S.p[2]);
     if (a >= 0 && w.airT) hot = max(hot, w.airT[a] - 15);
     if (hot > SERVER_HOT) {
-      S.why = 'burnt';
-      breakDevice(sim, S, 'fire');
+      breakDevice(sim, S, 'burnt');
       continue;
     }
     const wet = (w.sprinklers ?? []).some((q) => q.active && hypot(q.p[0] - S.p[0], q.p[2] - S.p[2]) < (q.radius ?? 2) + 0.8 && q.p[1] > S.p[1]);
     S.wetT = wet ? S.wetT + dt : 0;
     if (S.wetT > SERVER_WET_T) {
-      S.why = 'soaked';
-      breakDevice(sim, S, 'sprinklers');
+      breakDevice(sim, S, 'soaked');
     }
   }
 }
@@ -404,7 +402,9 @@ function look(sim, c, dt) {
   const obs = (c.obs ??= { p: c.p, key: `cam${c.id}`, senseKind: 'guard', aware: new Map() });
   obs.lookAt = [c.p[0] + face[0] * 10, c.p[1], c.p[2] + face[2] * 10];
   const prof = { kind: 'camera', sightRange: c.range, fov: c.kind === 'dome' ? 360 : c.fov, peripheral: 0.85, react: 0.45, nightSight: c.ir ? 1 : 0.3, hearing: 0, hearingPad: 0 };
-  const los = camLos(sim);
+  const los0 = camLos(sim);
+  // (from just in front of its lens)
+  const los = (a, b) => los0([a[0] + face[0] * 0.2, a[1] + face[1] * 0.2, a[2] + face[2] * 0.2], b);
   let best = null;
   for (const t of targetsOf(sim, c.side)) {
     const at = headOf(t, w.time);
