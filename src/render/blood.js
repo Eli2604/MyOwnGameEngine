@@ -57,6 +57,9 @@ export function splatTexture(kind) {
 
 const MAX = 900;
 
+/** How far a mark (blood, a hole, a chip) stands off the face it is on (m). */
+export const DECAL_LIFT = 0.018;
+
 export class BloodRenderer {
   constructor(scene) {
     this.group = new THREE.Group();
@@ -122,7 +125,8 @@ export class BloodRenderer {
         this.q.setFromUnitVectors(this.z, n);
         // a random turn about the normal
         this.q.multiply(new THREE.Quaternion().setFromAxisAngle(this.z, d.seed * Math.PI * 2));
-        p.set(d.p[0] + d.n[0] * 0.003, d.p[1] + d.n[1] * 0.003, d.p[2] + d.n[2] * 0.003);
+        // (off the face by DECAL_LIFT: over a finish drawn over the voxels, render/officeDress.js's tiles a hair proud of them)
+        p.set(d.p[0] + d.n[0] * DECAL_LIFT, d.p[1] + d.n[1] * DECAL_LIFT, d.p[2] + d.n[2] * DECAL_LIFT);
         const r = d.r * 2;
         s.set(r, r, r);
         this.m.compose(p, this.q, s);
