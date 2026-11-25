@@ -621,7 +621,7 @@ function fright(sim, p, r, men, M, self = null) {
     }
   if (best) return { p: best.slice() };
   const sp = splashNear(w, p, r * 2);
-  if (sp && (sp.kind !== 'slosh' || sp.d < r)) return { p: sp.p.slice() };
+  if (sp && (sp.kind !== 'slosh' || sp.d < r) && !(habitual(M, sp) && sp.d > r)) return { p: sp.p.slice() };
   const L = loudestAt(w, p, self, 0.3);
   if (L && (L.kind === 'explosion' || L.kind === 'grenade') && L.level > 120) return { p: L.p.slice() };
   return null;
@@ -704,10 +704,17 @@ function schoolFright(sim, s, men, M) {
     if (d < (a.mode === 'attack' ? r * 2.2 : s.R0 + 0.8)) return { p: a.p.slice() };
   }
   const sp = splashNear(w, c, r * 2);
-  if (sp && (sp.kind !== 'slosh' || sp.d < r)) return { p: sp.p.slice() };
+  // (the dolphins' and the whale's own splashes as they surface and leap: the sea's everyday noise to a
+  // school, only one right on top of it frightens it; a man's, a round's, a blast's, from the whole reach)
+  if (sp && (sp.kind !== 'slosh' || sp.d < r) && !(habitual(M, sp) && sp.d > s.R0 + 2.5)) return { p: sp.p.slice() };
   const L = loudestAt(w, c, null, 0.3);
   if (L && (L.kind === 'explosion' || L.kind === 'grenade') && L.level > 120) return { p: L.p.slice() };
   return null;
+}
+/** A splash of the sea's own: a dolphin's leap or blow, a whale's breach or slap (sim/cetaceans.js splashAt's source). */
+function habitual(M, sp) {
+  const src = sp?.source;
+  return !!src && ((M.pods ?? []).includes(src) || (M.whales ?? []).includes(src));
 }
 
 /**
