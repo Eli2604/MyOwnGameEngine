@@ -68,12 +68,13 @@ export class PropsRenderer {
       this.kept.delete(this.world);
       this.decals?.off();
       this.kept.set(this.world, { children: [...this.group.children], spin: this.spin, drawings: this.drawings, lodItems: this.lodItems, decals: this.decals });
-      while (this.kept.size > this.keep) {
-        const [w, old] = this.kept.entries().next().value;
-        old.decals?.dispose();
-        this.kept.delete(w);
-      }
     } else this.decals?.dispose();
+    // (at most `keep` kept: the tier may have dropped it, none on the lowest)
+    while (this.kept?.size > (this.keep ?? 0)) {
+      const [w, old] = this.kept.entries().next().value;
+      old.decals?.dispose();
+      this.kept.delete(w);
+    }
     this.decals = null;
     this.group.clear();
     if (K) {

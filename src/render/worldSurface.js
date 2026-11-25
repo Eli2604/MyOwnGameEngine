@@ -142,6 +142,7 @@ export class WorldSurface {
     if (back) this.kept.delete(world);
     if (this.world && this.world !== world && this.keep > 0) this.stash();
     else for (const b of this.batches ?? []) this.disposeBatch(b);
+    this.trimKept();
     this.gen = (this.gen ?? 0) + 1; // (what workers send back for an older world is dropped)
     if (back) return this.restore(world, back);
     this.world = world;
@@ -195,13 +196,17 @@ export class WorldSurface {
     this.kept ??= new Map();
     this.kept.delete(this.world);
     this.kept.set(this.world, st);
-    while (this.kept.size > this.keep) {
+    this.batches = [];
+    this.stamp = this.vcol = this.vglow = this.vmisc = null;
+  }
+
+  /** At most `keep` worlds kept (the tier may have dropped it: none on the lowest), the oldest's meshes freed. */
+  trimKept() {
+    while (this.kept?.size > (this.keep ?? 0)) {
       const [w, old] = this.kept.entries().next().value;
       for (const b of old.batches) if (b.mesh) b.mesh.geometry.dispose();
       this.kept.delete(w);
     }
-    this.batches = [];
-    this.stamp = this.vcol = this.vglow = this.vmisc = null;
   }
 
   /** Back to a world kept (stash): its meshes shown again, only what changed meanwhile meshed again. */
