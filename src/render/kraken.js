@@ -795,12 +795,14 @@ export function streamMesh(max = STREAMS) {
         float broken = smoothstep(0.05, 0.6, vUv.y * min(1.0, vLen / 6.0));
         float str = mix(1.0, smoothstep(0.55, 0.85, drops), broken);
         float wdt = mix(0.42, 0.18, broken) * (0.6 + 0.6 * h1(lane * 3.3 + vSeed));
-        float a = on * str * smoothstep(wdt, wdt * 0.3, abs(lx)) * smoothstep(0.0, 0.06, vUv.y) * (1.0 - smoothstep(0.85, 1.0, vUv.y));
+        float a = on * str * (1.0 - smoothstep(wdt * 0.3, wdt, abs(lx))) *smoothstep(0.0, 0.06, vUv.y) * (1.0 - smoothstep(0.85, 1.0, vUv.y));
         a *= (0.2 + 0.5 * vWet) * (1.0 - 0.5 * smoothstep(8.0, 30.0, vLen));
         if (a < 0.01) discard;
         // (lit: bright at its edges where the sky catches it, a little darker in its middle)
-        vec3 c = uLight * (0.75 + 0.35 * smoothstep(0.0, 0.5, abs(lx)));
-        gl_FragColor = vec4(c, a);
+        // (both kept in range: drawn into the half-float target a value out of it is not clamped,
+        // and the bloom and the lens spread it into white blobs round the arms)
+        vec3 c = clamp(uLight, 0.0, 1.0) * (0.75 + 0.35 * smoothstep(0.0, 0.5, abs(lx)));
+        gl_FragColor = vec4(c, clamp(a, 0.0, 1.0));
       }`,
     transparent: true,
     depthWrite: false,
