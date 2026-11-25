@@ -785,7 +785,7 @@ export const SCENARIOS = {
     world: { size: [40, 11, 24], h: 0.2, ground: 'concrete' },
     weather: w({ ambient: 12, humidity: 0.6, windSpeed: 2, time: 23.5, season: 'summer' }),
     timeScale: 1,
-    view: { camera: [27, 7.5, 21], target: [15, 5, 11], dark: true },
+    view: { camera: [27, 7.5, 21], target: [15, 5, 11] },
     walkStart: { p: [24, null, 17], yaw: -2.2 },
     objects: [
       { type: 'officeShell', params: { width: 10, depth: 10, storeys: 2 }, x: 10, z: 12 },

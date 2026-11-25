@@ -81,3 +81,49 @@ test("a torch beyond the pool's lights still throws its spot where its beam fall
   assert.equal(P.used, 1);
   assert.equal(P.fakes.count, 2, 'the two without a light: their spots');
 });
+
+test('the stars are hidden by the clouds in front of them and by the fog, not dimmed all over', async () => {
+  const { starThroughClouds, starFogOf, starThrough, starOpacity } = await import('../src/render/sky.js');
+  const { cloudLayer } = await import('../src/sim/clouds.js');
+  const eye = [0, 2, 0];
+  const dirs = [];
+  for (let k = 0; k < 400; k++) {
+    const a = k * 2.399, h = 0.25 + 0.7 * ((k * 0.618) % 1);
+    const r = Math.sqrt(1 - h * h);
+    dirs.push([Math.cos(a) * r, h, Math.sin(a) * r]);
+  }
+  const through = (weather) => dirs.map((d) => starThroughClouds(cloudLayer({ time: 23, ...weather }), eye, d));
+  const clear = through({ clouds: 0 });
+  assert.ok(clear.every((x) => x === 1), 'a clear sky: every star');
+  const storm = through({ clouds: 1, cloudKind: 'storm', rain: 16 });
+  assert.ok(storm.filter((x) => x > 0.5).length < dirs.length * 0.1, `an overcast storm: next to none (${storm.filter((x) => x > 0.5).length})`);
+  const broken = through({ clouds: 0.5, cloudKind: 'cumulus' });
+  const shown = broken.filter((x) => x > 0.8).length, hidden = broken.filter((x) => x < 0.2).length;
+  assert.ok(shown > 40 && hidden > 40, `a broken sky: stars in the gaps (${shown}), none behind the clouds (${hidden})`);
+  // the fog: thick fog hides them; the clear night's haze only near the horizon
+  assert.ok(starThrough(starFogOf(0.0011, 0), 1) > 0.9, 'clear: overhead');
+  assert.ok(starThrough(starFogOf(0.0011, 0), 0.06) < 0.2, 'clear: not down at the horizon');
+  assert.ok(starThrough(starFogOf(0.0011, 0.5), 1) < 0.01, 'in a fog: none');
+  assert.ok(starOpacity(-20) > 0.8 && starOpacity(5) === 0, 'by night, not by day');
+});
+
+test('the night: lit as the agents see it, never black, the exposure within bounds', async () => {
+  const { nightLook, exposureAt, NIGHT } = await import('../src/render/nightLight.js');
+  const up = [0.3, 0.8, 0.5];
+  const full = nightLook({ moonIllumination: 1, moonDir: up, cover: 0 });
+  const moonless = nightLook({ moonIllumination: 0, cover: 0 });
+  const overcast = nightLook({ moonIllumination: 0, cover: 1 });
+  const cloudyMoon = nightLook({ moonIllumination: 1, moonDir: up, cover: 0.9 });
+  assert.ok(full.sky > moonless.sky && moonless.sky > overcast.sky, 'the same order as the agents (perception skyLightOf)');
+  const look = (n) => n.hemi * n.exposure; // (what the sky's light comes to on the screen)
+  assert.ok(look(full) > look(moonless) && look(moonless) > look(overcast), `${look(full)} > ${look(moonless)} > ${look(overcast)}`);
+  assert.ok(look(cloudyMoon) < look(full), 'a moon behind the cloud lights less');
+  // never black: the darkest night still a good share of the brightest's
+  assert.ok(look(overcast) > 0.4 * look(full), 'the eye adapts');
+  for (const n of [full, moonless, overcast, cloudyMoon]) assert.ok(n.exposure >= NIGHT.expoMin && n.exposure <= NIGHT.expoMax, `exposure ${n.exposure}`);
+  assert.equal(exposureAt(1, overcast), 1, 'by day: 1');
+  assert.ok(exposureAt(0, overcast) <= NIGHT.expoMax && exposureAt(0, full) >= NIGHT.expoMin);
+  // a town's glow comes back off the clouds: more under cloud
+  const town = nightLook({ cover: 1, city: 1 }), townClear = nightLook({ cover: 0, city: 1 });
+  assert.ok(town.glow > townClear.glow && town.hemi > overcast.hemi);
+});

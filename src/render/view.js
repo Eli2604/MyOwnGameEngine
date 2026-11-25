@@ -36,6 +36,8 @@ import { ClimbRockRenderer } from './climbRock.js';
 import { LitterRenderer } from './litter.js';
 import { RainPuddleRenderer } from './rainPuddles.js';
 import { updateClouds, CloudRenderer, setCloudLight, setCloudFlash, CLOUD_UNIFORMS } from './clouds.js';
+import { cloudCover } from '../sim/clouds.js';
+import { nightLook, exposureAt } from './nightLight.js';
 import { flashEnvelope, flashLight } from './lightningFlash.js';
 import { FogBankRenderer, fogAt } from './weatherZones.js';
 import { voxelDecals } from './decals.js';
@@ -113,6 +115,9 @@ const SKY_GREY = new THREE.Color(0x8d939a);
 const SKY_FOG = new THREE.Color(0xb9bec2);
 const SKY_STORM = new THREE.Color(0x3b434c);
 const MOON_LIGHT = new THREE.Color(0xa9bde8);
+// a town's glow by night: on the horizon and the clouds' undersides, and in the sky's light (render/nightLight.js)
+const CITY_GLOW = new THREE.Color(0x3b2c20);
+const CITY_GLOW_HEMI = new THREE.Color(0x8c7258);
 // the night sky's own light (stars, airglow, the town's glow on the clouds): what the ground has with
 // no moon up, as a moonlight's share (a full moon high: 0.2); from high up, a little off the vertical
 export const NIGHT_SKY_K = 0.05;
@@ -860,8 +865,17 @@ export class View {
         c.lerp(fc.copy(SKY_FOG).multiplyScalar(lum), weather.fog * 0.7);
         c.lerp(fc.copy(SKY_STORM).multiplyScalar(lum), storm * 0.85);
       }
-      sky.copy(U.uHorizon.value);
       dayF = smooth(-12, 6, el);
+      // the night as the agents see it (ai/perception.js skyLightOf: the moon, the stars, the cloud), the
+      // eye adapted to it; a town's glow on the horizon and the clouds (render/nightLight.js)
+      const NL = nightLook({ moonIllumination: S.moon.illumination, moonDir: S.moon.dir, cover: cloudCover(weather), city: this.world?.cityGlow ?? (this.world?.city ? 1 : 0) });
+      this.nightLight = NL;
+      const glowK = NL.glow * (1 - dayF);
+      if (glowK > 0) {
+        U.uHorizon.value.lerp(CITY_GLOW, 0.55 * glowK);
+        U.uZenith.value.lerp(CITY_GLOW, 0.2 * glowK);
+      }
+      sky.copy(U.uHorizon.value);
       // the sunlight: fading in and out at the horizon, stronger the higher it stands, golden low down
       const sunUp = smooth(-1.5, 4, el);
       const sunK = sunUp * (0.3 + 0.7 * Math.min(1.1, Math.sqrt(Math.max(0, Math.sin((el * Math.PI) / 180)) / Math.sin((50 * Math.PI) / 180))));
@@ -881,11 +895,13 @@ export class View {
       setCloudLight(this.lightDir(weather), (this._cl ??= new THREE.Color()).copy(this.sun.color).multiplyScalar(cloudK), U.uZenith.value, U.uHorizon.value, night ? 0 : 1 - smooth(1, 14, el));
       this.skyR.group.visible = !(this.spaceT > 0.02);
       // the sky's light: blue by day, a dim blue by night (more under a full moon)
-      const nightHemi = 0.42 + 0.3 * S.moon.illumination * smooth(-2, 15, S.moon.elevation);
+      // (by night as light as the agents' night is: render/nightLight.js; more under the moon, less under cloud)
+      const nightHemi = NL.hemi;
       this.hemi.intensity = nightHemi + (0.9 + 0.3 * light - nightHemi) * dayF;
-      this.hemi.color.set(0x5a6ea8).lerp((this._hc ??= new THREE.Color(0xdfeeff)), dayF);
-      // the eye adapts: the night is dark, not black (the fires, the torches, the windows stand out)
-      this.renderer.toneMappingExposure = 1 + 0.7 * (1 - dayF);
+      this.hemi.color.set(0x5a6ea8).lerp(CITY_GLOW_HEMI, 0.6 * NL.glow).lerp((this._hc ??= new THREE.Color(0xdfeeff)), dayF);
+      // the eye adapts: the night is dark, not black (the fires, the torches, the windows stand out);
+      // the darker the night, the wider open, within bounds
+      this.renderer.toneMappingExposure = exposureAt(dayF, NL);
     } else {
       this.skyR.group.visible = false;
       sky.copy(SKY_CLEAR).lerp(SKY_GREY, grey).lerp(SKY_FOG, weather.fog * 0.7).lerp(SKY_STORM, storm * 0.85);
@@ -1547,6 +1563,10 @@ export class View {
     this.rainPuddles.update(dt);
     this.windowsR.update();
     this.updateBeams(sim);
+    // (the night's tone in the grade: render/post.js; underground and in a dark hall, some of it)
+    if (this.post?.grade) this.post.grade.material.uniforms.uNight.value = this.dark ? 0.6 : 1 - (this.dayF ?? 1);
+    // (the stars behind the haze and the fog round the eye: render/sky.js)
+    this.skyR.starFog(this.scene.fog?.density ?? 0, this.weatherNow?.fog ?? 0);
     this.lampsR.update(this.time ?? 0, this.camera);
     this.surveilR.update(this.time ?? 0, sim);
     this.laserR.update(dt, this.time ?? 0);

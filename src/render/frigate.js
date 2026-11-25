@@ -1275,11 +1275,21 @@ export class FrigateDrawing {
     this.lanternGlass.name = 'frigate:lantern glass';
     this.lanternGlass.userData.noShadow = true;
     this.rig.add(this.lanternGlass);
+    // the stern lantern's light on her quarterdeck, her sails and the sea round her stern (one light a
+    // ship, no shadows: lit by night, dark by day; setLanterns)
+    const top = this.L.lanterns.find((q) => q.deck !== 'gun');
+    if (top) {
+      this.lanternLight = new THREE.PointLight(0xffb468, 0, 22, 1.6);
+      this.lanternLight.position.set(top.at[0] + 0.6, top.at[1] - 0.2, top.at[2]);
+      this.lanternLight.name = 'frigate:stern lantern';
+      this.rig.add(this.lanternLight);
+    }
   }
 
-  /** The lanterns lit (their glass glowing: 0 by day, ~2 at night). */
+  /** The lanterns lit (their glass glowing: 0.35 by day, ~2.5 at night; the stern lantern's light with it). */
   setLanterns(glow) {
     this.lanternGlass.material.emissiveIntensity = glow;
+    if (this.lanternLight) this.lanternLight.intensity = Math.max(0, glow - 0.35) * 2.6 * (0.94 + 0.06 * Math.sin(this.time * 7.3) * Math.sin(this.time * 3.1));
   }
 
   buildFlags() {
@@ -1393,6 +1403,9 @@ export class FrigateDrawing {
       this.setLevel(lod.level(this.lodState, S.x, S.y, S.z, S.r, FRIGATE_LOD));
     }
     if (this.level < 2 && dt > 0) this.waveFlags(this.time);
+    // (lit at dusk and by night: the sky's light as the simulation has it, sim/lights.js)
+    const sky = this.world?.skyLight ?? 1;
+    this.setLanterns(0.35 + 2.2 * Math.max(0, Math.min(1, (0.35 - sky) / 0.3)));
     // (her simulation, when the world has one: her pose, sails, rigging, guns, anchors: render/frigateSail.js)
     if (this.world?.frigates) driveFrigate(this, dt);
     // (her crew, in her frame: render/frigateCrew.js)
