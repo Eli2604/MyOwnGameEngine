@@ -402,6 +402,56 @@ GPU.
     drive half blind.
   - It follows the quality tiers: the frost pattern, the snow layer's shape and the plume's
     detail scale with the hardware.
+  **Built (2026-11-25, branch winterCar):** sim/exhaust.js, sim/carWinter.js, render/carWinter.js,
+  models/garage.js, the scenario `winterMorning`, test/carWinter.test.js (13 tests).
+  - Exhaust: every running engine of world.cars (cars, the SUV, vans, trucks, a hybrid's engine
+    when on; not an EV) puts its exhaust into the air grid at its tailpipe each heat step: heat
+    (a third of the fuel's), water (1.35 kg a kg of fuel, more from a cold engine), soot (a
+    diesel's by its load and on a rev, dark), its oxygen used; its fuel flow is the engine's own.
+    So the fumes drift and rise with the air and fill a closed garage (warmer, fumes and steam
+    up, oxygen down: tested). The engine's coolant warms (c.engineT) idling and driving, cools
+    stopped. What shows (plumeMist): the gas's mixing line into the air over saturation, as
+    render/breath.js does it: thick white in a frost, next to nothing warm on a mild dry day,
+    some lingering in damp; a cold engine's shows more. The city's traffic further off (lane
+    positions only) gives off its own (src/city/life.js trafficExhaust). The snow under a
+    tailpipe melts.
+  - The car in winter: each pane (windscreen, rear, sides) a grid of cells with its temperature,
+    frost, glaze, snow, a wet film (with its antifreeze) and mist inside; the cabin's air
+    (temperature, vapour); snow depth on the roof, bonnet, boot; rime on the paint. A clear
+    freezing night frosts it (the sky takes the glass below the air's frost point), a cloudy one
+    does not; snow lies on it parked; breath mists it inside (what the cabin's air cannot hold
+    condenses on the coldest glass). The world's snow field no longer lies on cars (their own).
+  - Clearing: the heater off the coolant (a cold engine blows cold) clears the screen from the
+    vents up and the mist; the heated rear window clears in lines; wipers and washer fluid (winter
+    fluid dissolves frost; plain water or summer fluid on freezing glass glazes it); a scraper's
+    patch; warm water poured melts, then glazes over; roof snow slides forward onto the screen on
+    a hard stop, slides off a warmed roof, blows off at speed; the engine melts the bonnet's.
+  - What a driver sees (sightOf): an AI driver sees obstacles later, creeps half blind
+    (blindSpeed) and waits up to 90 s nearly blind for the heater. A man walking up to drive a
+    frosted car (sim/occupants.js) first starts it with the heater and rear window on, brushes
+    the snow off, scrapes the screen from both sides, the rear and his side window (the clip
+    `scrapeGlass`), then gets in (params.clearGlass 'none': he drives off half blind). A car's
+    crew can be civilians (params.crewKind 'civilian'). Scene params: frost (auto, light, heavy,
+    none), snowOnCar, engine 'running', engineWarm, heater, rearHeat, screenwash.
+  - Drawn: the panes' state as a small texture under a procedural frost shader (feathered
+    crystals; mist a milky veil, nearer seen from inside: the player behind the glass sees as
+    little as the AI), snow cushions on roof, bonnet, boot (rime the same sheet, thin), plume puffs
+    (white, grey to black with soot) drifting with the air's wind. Tiers (render/quality.js):
+    frostRes 5/4/3/2/1 octaves, carSnowSeg 28/20/14/8/4, plume 2400/1600/900/400/160 puffs.
+  - Cost: 0.13 ms a car a heat step for its winter (skipped for every car above 8 °C with none
+    yet), ~1 µs its exhaust; the drawing two draws a car (panes, snow) and one for all the puffs.
+  **Left:**
+  - The panes are those of the boxy voxel car (upright glass) and the SUV's cabin box; the city
+    traffic's lofted bodies (render/carBodies.js) get no frost or snow, only their exhaust in the air.
+  - No player controls yet (wipers, washer, heater, a scraper in hand: the functions are there);
+    no brush clip of its own (the scrape clip does); the snow sliding off is not drawn falling
+    (its events are in c.winter.events / chunks).
+  - Seen in the browser once (winterMorning, high tier): the frost reads as a flat white sheet from a
+    few metres (its pattern shows only close up), the plume rises as a narrow column more than it
+    drifts (the air grid's wind near the ground is weak there), the boxy voxel cars. Wants an art
+    pass close up, and a shot of the driver mid-scrape (he is done and gone by ~100 s).
+  - Hot water on very cold glass does not crack it; the exhaust gives no CO of its own (only the
+    oxygen it uses); a garage's fumes do not yet hurt the people in it.
 - **Sound: wooden floors creak.** Wooden floors, stairs, decks and boards creak and squeak under a
   step, even when someone walks silently. The creak depends on the board (old or new, loose or
   nailed), the weight and the step. It is heard by agents as a noise (a sneaking man can be given

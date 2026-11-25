@@ -2395,6 +2395,17 @@ const ACT_CLIPS = {
     p.lG = p.rG = p.lH = p.rH = 0;
     return HANDS_FRONT(p, [0.2, 1.06, 0.42], [-0.1 + 0.14 * cos(f), 1.06, 0.48 + 0.08 * sin(f)]);
   }],
+  // scraping a car's frosted glass (sim/occupants.js clearing): leaning in over it, the scraper in
+  // the right hand pushed away and pulled back in short hard strokes, the left hand on the roof
+  scrapeGlass: [0.9, (t, u) => {
+    const p = handsFree(stance(pose0())), f = TAU * u;
+    const s = sin(f);
+    p.spine = [0.32, 0.08 * s, 0];
+    p.head = [0.15, 0.04 * s, 0];
+    p.sling = 1;
+    p.lG = p.rG = p.lH = p.rH = 0;
+    return HANDS_FRONT(p, [0.28, 1.28, 0.5], [-0.12 + 0.22 * s, 1.12 + 0.05 * cos(f), 0.62 + 0.06 * cos(f)]);
+  }],
   // sitting on the ground by the fire, knees up, hands on them, looking into it and round
   sitGround: [6.0, (t, u) => {
     const p = pose0(), f = TAU * u;

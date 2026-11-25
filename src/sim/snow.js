@@ -35,6 +35,8 @@ export const SNOW = {
 
 // (the ground and trees have no eaves: a step in a hillside, a branch, is not a roof's edge)
 const NO_EAVE = new Set(['soil', 'grass', 'basalt', 'hillRock', 'bedrock', 'mud', 'tephra', 'beachSand', 'quarrySand', 'pine', 'oak', 'willow', 'bark', 'twigs', 'leaves', 'needles']);
+// (the vehicles of sim/cars.js: their snow is sim/carWinter.js's)
+const CAR_TYPES = new Set(['car', 'suv', 'rocketTruck']);
 const NO_SNOW_ON = new Set(['leaves', 'needles', 'twigs', 'water', 'gasoline']);
 
 export class SnowField {
@@ -75,6 +77,7 @@ export class SnowField {
     const surf = new Float32Array(nx * nz).fill(-1);
     const topV = new Int32Array(nx * nz).fill(-1);
     const shade = new Float32Array(nx * nz).fill(1);
+    const carOwn = new Set((w.objectTree ?? []).map((e, k) => (CAR_TYPES.has(e?.rec?.type) ? k : -2)).filter((k) => k >= 0));
     for (let cz = 0; cz < nz; cz++)
       for (let cx = 0; cx < nx; cx++) {
         const c = cx + nx * cz;
@@ -88,6 +91,13 @@ export class SnowField {
             continue;
           }
           const name = MATERIALS[m].name;
+          // a car: its own snow is its own (sim/carWinter.js, drawn with it wherever it goes); the
+          // ground under it is sheltered
+          if (carOwn.has(w.owner[i])) {
+            cover = 0.1;
+            y--;
+            continue;
+          }
           if (name === 'leaves' || name === 'needles' || name === 'twigs') {
             cover = 0.45; // the crown holds much of it
             y--;

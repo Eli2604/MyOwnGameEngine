@@ -33,7 +33,10 @@ export function manVehicles(ctx) {
   for (const v of [...(w.cars ?? []), ...(w.floats ?? [])]) {
     if (v.manned) continue;
     const n = Math.min(4, v.crewMen ?? v.params?.crewMen ?? 0);
-    const side0 = v.side ?? v.params?.side;
+    // (a civilian crew: a man going to work in his own car, unarmed: params.crewKind)
+    const civ = v.params?.crewKind === 'civilian';
+    const sideP = v.side ?? v.params?.side;
+    const side0 = civ && (!sideP || sideP === 'auto' || sideP === 'neutral') ? 'blue' : sideP;
     const side = SIDE[side0] ?? side0;
     if (!n || !side || side === 'auto' || side === 'neutral') {
       v.manned = true;
@@ -45,7 +48,7 @@ export function manVehicles(ctx) {
     for (let i = 0; i < n; i++) {
       const m = {
         p: [0, 0, 0], home: [0, 0, 0], health: 100, state: 'patrol', yaw: 0, side, unit: `${v.label ?? kind} crew`,
-        loadout: 'rifle', skill: i === n - 1 ? 'veteran' : 'regular', armour: true, helmet: true,
+        loadout: civ ? 'none' : 'rifle', skill: i === n - 1 ? 'veteran' : 'regular', armour: !civ, helmet: !civ, civilian: civ || undefined,
         guardCtl: true, // (in his seat: neither the guard AI nor a squad moves him)
         name: `${v.label ?? kind} ${i === 0 ? 'driver' : i === n - 1 && (v.mountedGun ?? v.params?.mountedGun) ? 'gunner' : `crew ${i + 1}`}`,
       };
