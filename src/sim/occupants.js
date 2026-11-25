@@ -98,7 +98,8 @@ function setDoor(c, id, open) {
  * Each job: where he stands (car frame), the pane, its strip of u, the strokes over it.
  */
 function clearingJobs(c) {
-  const G = winterPanels(c), W = c.spec?.W ?? 1.8, cx1 = G.ws.o[0], cx0 = G.rear.o[0];
+  // (by the middle of the windscreen and of the rear window: their glass raked)
+  const G = winterPanels(c), W = c.spec?.W ?? 1.8, cx1 = G.ws.o[0] + G.ws.ev[0] / 2, cx0 = G.rear.o[0] + G.rear.ev[0] / 2;
   const side = W / 2 + 0.45;
   const jobs = [{ kind: 'start', stand: [cx1 - 0.9, 0, -side], dur: 3 }];
   const snow = c.winter.surf.roof.d + c.winter.surf.bonnet.d;

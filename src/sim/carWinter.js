@@ -1,5 +1,6 @@
 import { satDensity } from './exhaust.js';
 import { startEngine } from './carPhysics.js';
+import { carShapeOf, shapePanels } from './carShape.js';
 
 /**
  * A car in winter (no three.js): the snow on its roof, bonnet, boot and glass, the frost and
@@ -73,11 +74,14 @@ const hash = (i, k) => {
 /**
  * The car's panes and the surfaces snow lies on, in its own frame (x forward, y up, z across, the
  * driver on −z): each { o, eu, ev, n } (a corner, its two sides as vectors, its outward normal)
- * and its size (m). The plain car's glasshouse is models/car.js's (upright panes); the SUV's
- * models/suv.js SUV_PARTS cabin.
+ * and its size (m). The plain car's are its shaped body's glass (sim/carShape.js: a raked
+ * windscreen and rear window, side windows leaning in; quad: a pane's four corners), the snow's
+ * surfaces its roof, bonnet and boot (line: their height along them); the SUV's models/suv.js
+ * SUV_PARTS cabin.
  */
 export function winterPanels(c) {
   const S = c.spec ?? {};
+  if (S.dyn !== 'multibody') return shapePanels(carShapeOf(c));
   const L = S.L ?? 4.2, W = S.W ?? 1.8, H = S.H ?? 1.45;
   let belt = 0.95, cx0 = -0.3 * L, cx1 = 0.2 * L, top = H, inset = 0.06;
   if (S.dyn === 'multibody') {
@@ -112,6 +116,7 @@ function makePane(id, geo) {
     id, nu, nv, w: geo.w, h: geo.h, up: geo.up,
     frost: new Float32Array(n), ice: new Float32Array(n), snow: new Float32Array(n), mist: new Float32Array(n),
     wet: new Float32Array(n), anti: new Float32Array(n), T: new Float32Array(n), clear: new Float32Array(n).fill(1),
+    scr: new Float32Array(n), // (where a scraper has been: its lines drawn there, render/carWinter.js)
     version: 0,
   };
 }
@@ -551,6 +556,7 @@ export function scrape(c, pane, u, v, r = 0.1, dt = 0.1) {
     P.frost[i] = Math.max(Math.min(P.frost[i], floor), P.frost[i] * (1 - f));
     P.ice[i] = Math.max(0, P.ice[i] - dt * 1.2 * (0.4 + k));
     P.snow[i] *= 1 - f;
+    P.scr[i] = Math.min(1, P.scr[i] + f);
     done += b - (P.frost[i] + P.ice[i] + P.snow[i] * 30);
   });
   updateClear(P);

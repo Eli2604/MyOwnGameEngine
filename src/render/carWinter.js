@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PANES, SURFACES } from '../sim/carWinter.js';
 import { carToWorld, carRot } from '../sim/carPhysics.js';
+import { frostCrystals } from './frostCrystals.js';
 
 /**
  * How far the car's own voxels stand out past a sheet's plane (they are snapped to the grid): from
@@ -23,18 +24,28 @@ function voxelProud(w, c, g) {
 /**
  * The cars in winter, drawn (sim/carWinter.js, sim/exhaust.js):
  *
- *  - each pane's frost, glaze, snow and mist: a sheet just off the glass, its state a small
- *    texture of the pane's cells (frost, ice, snow, mist), the frost's pattern drawn in the
- *    shader: feathered crystals growing out of a noise of seeds (frostRes octaves of it: finer on
- *    a better GPU), thinner where it melts, the clear patches the scraper and the heater leave;
- *    the mist inside a milky veil. From inside the car it blinds you as it blinds an AI driver.
+ *  - each pane's frost, glaze, snow and mist: a sheet just off its glass (a plain car's: on its
+ *    shaped body's glass, sim/carShape.js: the raked windscreen and rear window, the side windows
+ *    leaning in, each a trapezoid; the SUV's on its own), its state two small textures of the
+ *    pane's cells (frost, ice, snow, mist; where it was scraped, wet). The frost is fern frost
+ *    (render/frostCrystals.js: feathers grown from scratches and specks, each pixel when it grew):
+ *    thin frost shows only what grew first, the feathers off the scratches and in from the frame
+ *    (it grows from the edges), thick frost all of them over a frosted haze and the hoar's fine fur;
+ *    thicker at the pane's foot. A second, finer layer of crystals on a better GPU (frostRes). The
+ *    scraped patches' edges ragged (the cells' state read through a warp of about a cell, cut
+ *    sharp), the blade's lines left across them; the low sun glints on crystals tilted to it. From
+ *    a few metres the crystals blur (mipmaps) to a frosted grey, not a white sheet. The mist inside
+ *    a milky veil. From inside the car it blinds you as it blinds an AI driver.
  *  - the snow on its roof, bonnet and boot: a cushion of snow (carSnowSeg cells a side: rounder
- *    on a better GPU), rounded at its edges, its depth a uniform; the rime on its paint the same
- *    sheet, thin;
- *  - the exhaust's plume: soft puffs off the tailpipe at the rate it gives off water, as white and
- *    as lasting as plumeMist says (thick in a frost, nothing on a mild dry day, lingering low in
- *    damp), grey to black with a diesel's soot, drifting with the air's wind and rising with
- *    their warmth; at most `plume` of them (the tier's).
+ *    on a better GPU) laid along the body's own lines there (a plain car's bonnet slopes down to
+ *    its nose), rounded at its edges, its depth a uniform; the rime on the plain car's paint is
+ *    the paint's own (render/carShape.js), the SUV's this sheet, thin;
+ *  - the exhaust's plume: puffs off the tailpipe at the rate it gives off water, as white and as
+ *    lasting as plumeMist says (thick in a frost, nothing on a mild dry day, lingering low in
+ *    damp), grey to black with a diesel's soot. Out of the pipe low and backward, braked by the
+ *    air; then they ride the air's wind (its gusts and a swirl of their own: each puff curls),
+ *    spread as they mix (growing, thinning) and only rise a little with their warmth, which they
+ *    lose; the cold air holds them down. At most `plume` of them (the tier's).
  */
 
 const PANE_VERT = /* glsl */ `
@@ -50,11 +61,16 @@ const PANE_VERT = /* glsl */ `
   }
 `;
 const PANE_FRAG = /* glsl */ `
-  uniform sampler2D uState;
-  uniform vec2 uSize;     // the pane (m)
-  uniform float uOct;     // the frost pattern's octaves (the tier)
+  uniform sampler2D uState;  // frost, ice, snow, mist
+  uniform sampler2D uState2; // scraped, wet
+  uniform sampler2D uCrys;   // render/frostCrystals.js: crystal, when it grew, its tilt, the fur
+  uniform vec2 uSize;        // the pane (m)
+  uniform vec2 uCells;       // its cells across, up
+  uniform float uOct;        // the tier's frostRes
   uniform float uLight;
   uniform float uSeed;
+  uniform float uTile;       // m a tile of the crystals
+  uniform vec3 uSun;         // towards the sun (world)
   varying vec2 vUv;
   varying vec3 vN;
   varying vec3 vView;
@@ -64,40 +80,64 @@ const PANE_FRAG = /* glsl */ `
     vec2 u = f * f * (3.0 - 2.0 * f);
     return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y);
   }
-  // feathered frost: ridged noise, warped, sharper octave by octave
-  float frostPattern(vec2 p) {
-    float a = 0.0, w = 0.55, s = 1.0;
-    vec2 q = p + vec2(vnoise(p * 0.7 + uSeed), vnoise(p * 0.7 - uSeed)) * 1.4;
-    for (int k = 0; k < 5; k++) {
-      if (float(k) >= uOct) break;
-      float n = 1.0 - abs(vnoise(q * s) * 2.0 - 1.0);
-      a += n * n * w;
-      s *= 2.3;
-      w *= 0.55;
-      q = mat2(0.8, -0.6, 0.6, 0.8) * q;
-    }
-    return a;
-  }
   void main() {
-    vec4 st = texture2D(uState, vUv); // frost, ice, snow, mist
-    vec2 p = vUv * uSize * 18.0;
-    float pat = frostPattern(p);
-    // the frost: white where it is thick, its crystals' feathering where thin (a patch melting out)
-    float fr = clamp(st.r * 1.15, 0.0, 1.0);
-    float frA = smoothstep(0.0, 1.0, fr * (0.55 + 0.9 * pat));
-    float ice = clamp(st.g, 0.0, 1.0) * (0.35 + 0.25 * vnoise(p * 0.3));
-    float sn = clamp(st.b, 0.0, 1.0);
-    float mist = clamp(st.a, 0.0, 1.0) * (0.75 + 0.25 * vnoise(p * 0.15 + 3.0));
-    // seen from inside the mist is nearer than the frost
+    vec2 m = vUv * uSize;
+    // the cells' state read through a warp of about a cell (ragged edges, not the cells' squares)
+    vec2 wp = vec2(vnoise(m * 7.0 + uSeed), vnoise(m * 7.0 - uSeed + 7.0)) - 0.5;
+    wp += 0.6 * (vec2(vnoise(m * 26.0 + 3.0), vnoise(m * 26.0 - 5.0)) - 0.5);
+    vec4 st = texture2D(uState, vUv + wp * 1.4 / uCells);
+    vec4 s2 = texture2D(uState2, vUv + wp * 0.8 / uCells);
+    float edge = min(min(vUv.x, 1.0 - vUv.x) * uSize.x, min(vUv.y, 1.0 - vUv.y) * uSize.y);
+    // the frost: thicker at the pane's foot; cut sharp where it was scraped or melts (a torn edge)
+    float fr = clamp(st.r, 0.0, 2.0) * (1.12 - 0.3 * vUv.y);
+    fr *= smoothstep(0.03, 0.2, fr + (vnoise(m * 60.0) - 0.5) * 0.16);
+    // the crystals grown so far (from the frame in, from the scratches out: what grew first shows first)
+    vec4 cr = texture2D(uCrys, m / uTile + vec2(uSeed * 0.37, uSeed * 0.61));
+    float grown = fr * 1.2 + 0.35 * exp(-edge / 0.035);
+    float feather = cr.r * smoothstep(cr.g - 0.07, cr.g + 0.01, grown);
+    float feather2 = 0.0;
+    if (uOct > 2.5) {
+      vec4 c2 = texture2D(uCrys, m / (uTile * 0.38) + vec2(uSeed * 0.71, uSeed * 0.23));
+      feather2 = 0.75 * c2.r * smoothstep(c2.g - 0.07, c2.g + 0.01, grown - 0.12);
+    }
+    float fur = cr.a * smoothstep(0.35, 1.0, fr);
+    // the frosted sheen under the feathers: patchy (thick in drifts, thin between), denser at the frame
+    float pch = vnoise(m * 1.6 + uSeed) * 0.6 + vnoise(m * 4.3 - uSeed) * 0.4;
+    float haze = smoothstep(0.3, 1.4, fr) * (0.1 + 0.4 * smoothstep(0.25, 0.75, pch)) + 0.22 * fr * exp(-edge / 0.07);
+    float frA = clamp(max(max(feather, feather2) * 0.85, haze + fur * 0.22 * smoothstep(0.3, 0.8, pch)), 0.0, 1.0) * step(0.004, fr);
+    // the scraper's lines: ridges of frost left along its strokes where it went over
+    float ridge = 0.0;
+    if (s2.r > 0.04) {
+      float q = m.y / 0.016 + vnoise(m * vec2(1.5, 24.0)) * 1.4;
+      float r = abs(fract(q) - 0.5);
+      ridge = (1.0 - smoothstep(0.02, 0.12, r)) * smoothstep(0.0, 0.18, st.r) * s2.r * 0.7 * (0.4 + 0.6 * vnoise(m * vec2(5.0, 1.0) + 9.0));
+      frA = max(frA, ridge);
+    }
+    float ice = clamp(st.g, 0.0, 1.0) * (0.3 + 0.25 * vnoise(m * 6.0));
+    // (snow on the glass: thin, it lies in clumps with the glass between; deep, all over)
+    float snN = vnoise(m * 9.0 + 2.0) * 0.6 + vnoise(m * 31.0) * 0.4;
+    float sn = max(smoothstep(snN * 0.85, snN * 0.85 + 0.18, clamp(st.b, 0.0, 1.2)), smoothstep(0.6, 0.95, st.b));
+    float mist = clamp(st.a, 0.0, 1.0) * (0.75 + 0.25 * vnoise(m * 2.5 + 3.0));
     bool inside = dot(vN, vView) < 0.0;
-    float a = 1.0 - (1.0 - frA * 0.97) * (1.0 - ice) * (1.0 - sn) * (1.0 - mist * 0.82);
-    vec3 cFrost = vec3(0.86, 0.9, 0.95) + 0.08 * pat;
-    vec3 cSnow = vec3(0.95, 0.96, 0.98);
+    float a = 1.0 - (1.0 - frA * 0.93) * (1.0 - ice) * (1.0 - sn) * (1.0 - mist * (inside ? 0.82 : 0.3));
+    // (the crystals white, the sheen between them a cool grey: lit by the sun on the side it faces, the sky)
+    vec3 cFrost = mix(vec3(0.7, 0.75, 0.82), vec3(0.95, 0.97, 1.0), clamp(max(feather, feather2) * 1.2, 0.0, 1.0));
+    // (snow on the glass: grainy, a crust of lumps, sparkling)
+    float grain = vnoise(m * 45.0) * 0.5 + vnoise(m * 11.0) * 0.5;
+    vec3 cSnow = vec3(0.93, 0.95, 0.99) * (0.78 + 0.22 * grain) + step(0.985, h21(floor(m * 220.0))) * 0.35;
     vec3 cMist = vec3(0.78, 0.8, 0.82);
     vec3 col = mix(cFrost, cSnow, sn);
     col = mix(col, cMist, inside ? mist * 0.7 : mist * 0.2);
-    // (light from the side the frost faces: a little sparkle on the crystals)
-    col += 0.12 * pow(pat, 4.0) * fr;
+    // the low sun glinting on the crystals tilted to it (each its own tilt)
+    vec3 V = normalize(vView);
+    float tilt = cr.b * 6.2832;
+    vec3 Nf = normalize(vN + 0.45 * vec3(cos(tilt), sin(tilt * 1.7), sin(tilt)));
+    vec3 Hh = normalize(normalize(uSun) + V);
+    float glint = pow(max(0.0, dot(Nf, Hh)), 180.0) * max(feather, fur * 0.6) * (1.0 - sn) * step(0.0, uSun.y);
+    float lit = 0.62 + 0.5 * max(0.0, dot(inside ? -vN : vN, normalize(uSun))) * step(0.0, uSun.y);
+    col *= lit;
+    col += glint * (2.5 + 2.0 * (1.0 - clamp(uSun.y * 2.0, 0.0, 1.0)));
+    a = clamp(a + glint * 0.5, 0.0, 1.0);
     gl_FragColor = vec4(col * uLight, a);
   }
 `;
@@ -109,13 +149,16 @@ const SNOW_VERT = /* glsl */ `
   varying float vProf;
   varying vec3 vNw;
   varying vec2 vXZ;
+  varying vec3 vWp;
   void main() {
     vProf = aProf;
     vXZ = position.xz;
     vec3 p = position;
     p.y += uDepth * aProf + 0.004;
     vNw = normalize(mat3(modelMatrix) * normal);
-    gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
+    vec4 wp = modelMatrix * vec4(p, 1.0);
+    vWp = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
 const SNOW_FRAG = /* glsl */ `
@@ -126,15 +169,18 @@ const SNOW_FRAG = /* glsl */ `
   varying float vProf;
   varying vec3 vNw;
   varying vec2 vXZ;
+  varying vec3 vWp;
   float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   void main() {
     // the snow's cover: all of it where it is deep, thinning at its edges; the rime a thin sheet
-    float cover = clamp(uDepth / 0.01, 0.0, 1.0) * smoothstep(0.0, 0.25, vProf);
+    float cover = clamp(uDepth / 0.01, 0.0, 1.0) * smoothstep(0.0, 0.25, vProf + (h21(floor(vXZ * 40.0)) - 0.5) * 0.15);
     float rime = uFrost * 0.55 * (0.7 + 0.3 * h21(floor(vXZ * 90.0)));
     float a = max(cover, rime);
     if (a < 0.01) discard;
-    float sparkle = step(0.995, h21(floor(vXZ * 260.0))) * 0.35;
-    float lit = 0.72 + 0.28 * max(0.0, dot(normalize(vNw), normalize(uSun)));
+    vec3 N = normalize(cross(dFdx(vWp), dFdy(vWp)));
+    if (dot(N, vNw) < 0.0) N = -N;
+    float sparkle = step(0.994, h21(floor(vXZ * 260.0))) * 0.5 * step(0.0, uSun.y);
+    float lit = 0.62 + 0.38 * max(0.0, dot(N, normalize(uSun)));
     vec3 col = vec3(0.93, 0.95, 0.99) * lit + sparkle;
     gl_FragColor = vec4(col * uLight, a);
   }
@@ -168,55 +214,131 @@ const PUFF_FRAG = /* glsl */ `
   }
 `;
 
+
+/** The frost's crystals (render/frostCrystals.js), one texture per size, mipmapped (from afar: a frosted grey). */
+const crystalTex = new Map();
+function crystals(N) {
+  if (!crystalTex.has(N)) {
+    const { data, size } = frostCrystals(N, 7);
+    const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = 4;
+    t.needsUpdate = true;
+    crystalTex.set(N, t);
+  }
+  return crystalTex.get(N);
+}
+
+/**
+ * A pane's sheet: over its quad (a plain car's shaped glass: a trapezoid, sim/carShape.js) or its
+ * parallelogram (o, eu, ev), divided so the trapezoid's uv runs smooth, off the glass by `off` along n.
+ */
+export function paneSheet(g, off) {
+  const nu = g.quad ? 6 : 1, nv = g.quad ? 4 : 1;
+  const pos = [], nrm = [], uv = [], idx = [];
+  const n = g.n;
+  for (let j = 0; j <= nv; j++)
+    for (let i = 0; i <= nu; i++) {
+      const u = i / nu, v = j / nv;
+      let p;
+      if (g.quad) {
+        const [a, b, c, d] = g.quad;
+        p = [0, 1, 2].map((k) => (1 - v) * ((1 - u) * a[k] + u * b[k]) + v * ((1 - u) * d[k] + u * c[k]));
+      } else p = [0, 1, 2].map((k) => g.o[k] + g.eu[k] * u + g.ev[k] * v);
+      pos.push(p[0] + n[0] * off, p[1] + n[1] * off, p[2] + n[2] * off);
+      nrm.push(...n);
+      uv.push(u, v);
+    }
+  for (let j = 0; j < nv; j++)
+    for (let i = 0; i < nu; i++) {
+      const a = i + (nu + 1) * j, b = a + 1, d = a + nu + 1, e = d + 1;
+      idx.push(a, b, e, a, e, d);
+    }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx);
+  return geo;
+}
+
+/**
+ * A surface's snow cushion's grid (car frame): along its line (a plain car's: the body's height
+ * and half width along x, the bonnet sloping to its nose, a little domed across), else flat over
+ * o, eu, ev lifted `lift`. → { pos, prof, nu, nv }
+ */
+export function snowCushion(g, seg, lift = 0) {
+  const nu = seg, nv = Math.max(2, Math.round((seg * g.h) / Math.max(0.3, g.w)));
+  const pos = [], prof = [];
+  const at = (x) => {
+    const L = g.line;
+    if (x <= L[0][0]) return L[0];
+    for (let k = 1; k < L.length; k++)
+      if (x <= L[k][0]) {
+        const f = (x - L[k - 1][0]) / Math.max(1e-9, L[k][0] - L[k - 1][0]);
+        return [x, L[k - 1][1] + (L[k][1] - L[k - 1][1]) * f, L[k - 1][2] + (L[k][2] - L[k - 1][2]) * f];
+      }
+    return L[L.length - 1];
+  };
+  for (let j = 0; j <= nv; j++)
+    for (let i = 0; i <= nu; i++) {
+      const u = i / nu, v = j / nv;
+      if (g.line) {
+        const x = g.o[0] + g.eu[0] * u;
+        const [, y, hw] = at(x);
+        const z = (2 * v - 1) * hw;
+        pos.push(x, y + 0.012 * (1 - (2 * v - 1) ** 2) + lift, z);
+      } else pos.push(g.o[0] + g.eu[0] * u + g.ev[0] * v, g.o[1] + lift, g.o[2] + g.eu[2] * u + g.ev[2] * v);
+      // a cushion: full in the middle, rounded off to nothing at its edges, a little uneven
+      const e = Math.min(u * g.w, (1 - u) * g.w, v * g.h, (1 - v) * g.h);
+      const r = Math.min(1, e / 0.12);
+      const bump = 1 + 0.12 * Math.sin(u * 17.3 + v * 5.1) * Math.sin(v * 13.7 - u * 3.3);
+      prof.push(Math.sqrt(Math.max(0, r * (2 - r))) * bump);
+    }
+  return { pos, prof, nu, nv };
+}
+
 /** The panes' and surfaces' sheets of one car. */
 function buildCar(c, P, q, world) {
   const group = new THREE.Group();
   group.rotation.order = 'YZX';
   const W = c.winter;
+  const shaped = !!P.ws.quad;
   const panes = {};
+  const cry = crystals(q.frostTex ?? 256);
   for (const id of PANES) {
     const S = W.panes[id];
     const g = P[id];
-    const geo = new THREE.BufferGeometry();
-    const o = g.o, eu = g.eu, ev = g.ev, n = g.n;
-    const off = 0.012 + voxelProud(world, c, g);
-    const pts = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => [o[0] + eu[0] * u + ev[0] * v + n[0] * off, o[1] + eu[1] * u + ev[1] * v + n[1] * off, o[2] + eu[2] * u + ev[2] * v + n[2] * off]);
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute([...n, ...n, ...n, ...n], 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
-    geo.setIndex([0, 1, 2, 0, 2, 3]);
-    const data = new Uint8Array(S.nu * S.nv * 4);
+    // (a plain car's shaped glass: its voxels hidden under it; else off the voxels standing out)
+    const geo = paneSheet(g, 0.012 + (shaped ? 0 : voxelProud(world, c, g)));
+    const data = new Uint8Array(S.nu * S.nv * 4), data2 = new Uint8Array(S.nu * S.nv * 4);
     const tex = new THREE.DataTexture(data, S.nu, S.nv, THREE.RGBAFormat);
-    tex.magFilter = THREE.LinearFilter;
-    tex.minFilter = THREE.LinearFilter;
-    tex.needsUpdate = true;
+    const tex2 = new THREE.DataTexture(data2, S.nu, S.nv, THREE.RGBAFormat);
+    for (const t of [tex, tex2]) {
+      t.magFilter = THREE.LinearFilter;
+      t.minFilter = THREE.LinearFilter;
+      t.needsUpdate = true;
+    }
     const mat = new THREE.ShaderMaterial({
       vertexShader: PANE_VERT, fragmentShader: PANE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { uState: { value: tex }, uSize: { value: new THREE.Vector2(g.w, g.h) }, uOct: { value: q.frostRes }, uLight: { value: 1 }, uSeed: { value: Math.random() * 10 } },
+      uniforms: {
+        uState: { value: tex }, uState2: { value: tex2 }, uCrys: { value: cry }, uSize: { value: new THREE.Vector2(g.w, g.h) }, uCells: { value: new THREE.Vector2(S.nu, S.nv) },
+        uOct: { value: q.frostRes }, uLight: { value: 1 }, uSeed: { value: Math.random() * 10 }, uTile: { value: 1.1 }, uSun: { value: new THREE.Vector3(0.4, 0.3, 0.2) },
+      },
     });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.renderOrder = 3;
     group.add(mesh);
-    panes[id] = { mesh, tex, data, seen: -1 };
+    panes[id] = { mesh, tex, tex2, data, data2, seen: -1 };
   }
   const surfs = {};
   for (const id of SURFACES) {
     const g = P[id];
-    const lift = voxelProud(world, c, g);
-    const seg = q.carSnowSeg;
-    const nu = seg, nv = Math.max(2, Math.round((seg * g.h) / Math.max(0.3, g.w)));
-    const pos = [], prof = [], idx = [], nrm = [];
-    for (let j = 0; j <= nv; j++)
-      for (let i = 0; i <= nu; i++) {
-        const u = i / nu, v = j / nv;
-        pos.push(g.o[0] + g.eu[0] * u + g.ev[0] * v, g.o[1] + lift, g.o[2] + g.eu[2] * u + g.ev[2] * v);
-        // a cushion: full in the middle, rounded off to nothing at its edges, a little uneven
-        const e = Math.min(u, 1 - u, v, 1 - v);
-        const r = Math.min(1, e / 0.12);
-        const bump = 1 + 0.12 * Math.sin(u * 17.3 + v * 5.1) * Math.sin(v * 13.7 - u * 3.3);
-        prof.push(Math.sqrt(Math.max(0, r * (2 - r))) * bump);
-        nrm.push(0, 1, 0);
-      }
+    const { pos, prof, nu, nv } = snowCushion(g, q.carSnowSeg, g.line ? 0 : voxelProud(world, c, g));
+    const idx = [];
     for (let j = 0; j < nv; j++)
       for (let i = 0; i < nu; i++) {
         const a = i + (nu + 1) * j, b = a + 1, d = a + nu + 1, e = d + 1;
@@ -224,7 +346,6 @@ function buildCar(c, P, q, world) {
       }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
     geo.setAttribute('aProf', new THREE.Float32BufferAttribute(prof, 1));
     geo.setIndex(idx);
     geo.computeVertexNormals();
@@ -237,7 +358,7 @@ function buildCar(c, P, q, world) {
     group.add(mesh);
     surfs[id] = { mesh, mat };
   }
-  return { group, panes, surfs, q };
+  return { group, panes, surfs, q, shaped };
 }
 
 export class CarWinterRenderer {
@@ -246,7 +367,8 @@ export class CarWinterRenderer {
     this.root = new THREE.Group();
     scene.add(this.root);
     this.items = new Map();
-    this.q = { frostRes: 3, carSnowSeg: 16, plume: 1400 };
+    this.q = { frostRes: 3, carSnowSeg: 16, plume: 1400, frostTex: 256 };
+    this.wind = null; // the weather's wind at the ground ([x, 0, z] m/s: render/view.js), under the air's
     this.light = 1;
     this.makePuffs(4000);
   }
@@ -260,6 +382,7 @@ export class CarWinterRenderer {
     this.s0 = new Float32Array(cap);
     this.a0 = new Float32Array(cap);
     this.rise = new Float32Array(cap);
+    this.ph = new Float32Array(cap); // (its swirl's phase)
     this.tint = new Float32Array(cap * 3);
     this.size = new Float32Array(cap);
     this.col = new Float32Array(cap * 4);
@@ -280,8 +403,8 @@ export class CarWinterRenderer {
 
   /** The tier's detail (render/quality.js: frostRes, carSnowSeg, plume). */
   setQuality(P) {
-    const q = { frostRes: P?.frostRes ?? 3, carSnowSeg: P?.carSnowSeg ?? 16, plume: Math.min(this.cap, P?.plume ?? 1400) };
-    const rebuild = q.carSnowSeg !== this.q.carSnowSeg;
+    const q = { frostRes: P?.frostRes ?? 3, carSnowSeg: P?.carSnowSeg ?? 16, plume: Math.min(this.cap, P?.plume ?? 1400), frostTex: P?.frostTex ?? 256 };
+    const rebuild = q.carSnowSeg !== this.q.carSnowSeg || q.frostTex !== this.q.frostTex;
     this.q = q;
     for (const [c, m] of this.items) {
       for (const k in m.panes) m.panes[k].mesh.material.uniforms.uOct.value = q.frostRes;
@@ -297,7 +420,10 @@ export class CarWinterRenderer {
       o.geometry?.dispose();
       o.material?.dispose();
     });
-    for (const k in m.panes) m.panes[k].tex.dispose();
+    for (const k in m.panes) {
+      m.panes[k].tex.dispose();
+      m.panes[k].tex2.dispose();
+    }
     this.items.delete(c);
   }
 
@@ -345,22 +471,28 @@ export class CarWinterRenderer {
     m.group.rotation.set((c.rollG ?? c.roll ?? 0) + (c.rollS ?? 0), c.yaw, (c.pitchG ?? c.pitch ?? 0) + (c.pitchS ?? 0));
     for (const id of PANES) {
       const S = W.panes[id], R = m.panes[id];
-      R.mesh.material.uniforms.uLight.value = this.light;
+      const U = R.mesh.material.uniforms;
+      U.uLight.value = this.light;
+      if (sun) U.uSun.value.set(sun[0], sun[1], sun[2]);
       if (R.seen === S.version) continue;
       R.seen = S.version;
-      const d = R.data;
+      const d = R.data, d2 = R.data2;
       for (let i = 0; i < S.clear.length; i++) {
         d[i * 4] = Math.min(255, S.frost[i] * 255);
         d[i * 4 + 1] = Math.min(255, S.ice[i] * 255);
         d[i * 4 + 2] = Math.min(255, (S.snow[i] / 0.006) * 255);
         d[i * 4 + 3] = Math.min(255, S.mist[i] * 255);
+        d2[i * 4] = Math.min(255, (S.scr?.[i] ?? 0) * 255);
+        d2[i * 4 + 1] = Math.min(255, (S.wet[i] / 0.05) * 255);
       }
       R.tex.needsUpdate = true;
+      R.tex2.needsUpdate = true;
     }
     for (const id of SURFACES) {
       const U = m.surfs[id].mat.uniforms;
       U.uDepth.value = W.surf[id].d;
-      U.uFrost.value = id === 'bonnet' && (c.engineT ?? -99) > 20 ? 0 : W.bodyFrost;
+      // (a plain car's rime is its paint's own: render/carShape.js)
+      U.uFrost.value = m.shaped || (id === 'bonnet' && (c.engineT ?? -99) > 20) ? 0 : W.bodyFrost;
       U.uLight.value = this.light;
       if (sun) U.uSun.value.set(sun[0], sun[1], sun[2]);
     }
@@ -393,7 +525,10 @@ export class CarWinterRenderer {
       this.life[i] = 0.8 + 5.5 * mist + 4 * damp * mist + sooty * 2 + Math.random() * 0.8;
       this.s0[i] = 0.1 + 0.06 * Math.random() + 0.06 * X.puff;
       this.a0[i] = Math.min(0.8, 0.15 + 0.55 * show);
-      this.rise[i] = (0.25 + 0.35 * (1 - X.cold)) * (1 - 0.7 * damp);
+      // (its warmth's rise at the pipe: it fades as it mixes, stepPuffs)
+      this.rise[i] = (0.3 + 0.4 * (1 - X.cold)) * (1 - 0.7 * damp);
+      this.ph[i] = Math.random() * 6.2832;
+      this.size[i] = 0;
       const g = 0.93 - 0.8 * sooty * X.dark;
       this.tint[i * 3] = g;
       this.tint[i * 3 + 1] = g + 0.01;
@@ -402,27 +537,55 @@ export class CarWinterRenderer {
     if (c._puffAcc > 1) c._puffAcc = 1;
   }
 
+  /**
+   * The puffs moved on (dt s; air(p): the air's { wind } at a point). Each is braked from its jet
+   * to the wind: the air's horizontal wind where it is (sampled every few puffs; where the air's
+   * cells near the ground are calmer than the weather's wind, that wind), not the air's updraft
+   * over the warm pipe (its coarse cells would carry every puff straight up); a swirl of its own
+   * (eddies growing with it: it curls); its warmth's rise fading as it mixes into the cold air
+   * (a few tens of cm, not a column); growing as it spreads, thinning, gone at the end of its life.
+   */
   stepPuffs(dt, air) {
     let j = 0;
     const L = this.light;
+    const ww = this.wind ?? [0, 0, 0];
+    const wW = Math.hypot(ww[0], ww[2]);
+    this.time = (this.time ?? 0) + dt;
+    const T = this.time;
     for (let i = 0; i < this.n; i++) {
       const age = (this.age[i] += dt);
       if (age >= this.life[i]) continue;
       const k3 = i * 3;
-      // with the wind (the air's at it: sampled every few puffs), slowing to it, rising with its warmth
-      const A = (i & 7) === 0 || !this._wind ? air?.([this.pos[k3], this.pos[k3 + 1], this.pos[k3 + 2]]) : null;
-      if (A?.wind) this._wind = A.wind;
-      const wv = this._wind ?? [0, 0, 0];
-      const damp = Math.exp(-dt * 1.8);
-      for (let k = 0; k < 3; k++) {
-        this.vel[k3 + k] = wv[k] + (this.vel[k3 + k] - wv[k]) * damp;
-        this.pos[k3 + k] += this.vel[k3 + k] * dt;
+      const px = this.pos[k3], py = this.pos[k3 + 1], pz = this.pos[k3 + 2];
+      const A = (i & 7) === 0 || !this._wind ? air?.([px, py, pz]) : null;
+      if (A?.wind) {
+        // (the air's horizontal wind; topped up towards the weather's where the cells are calmer)
+        const ax = A.wind[0], az = A.wind[2], aw = Math.hypot(ax, az);
+        const f = wW > 0.05 && aw < 0.7 * wW ? 1 - aw / (0.7 * wW) : 0;
+        this._wind = [ax + (ww[0] * 0.8 - ax) * f, 0.04 * (A.wind[1] ?? 0), az + (ww[2] * 0.8 - az) * f];
+      } else if (!this._wind) this._wind = [ww[0] * 0.8, 0, ww[2] * 0.8];
+      const wv = this._wind;
+      // its swirl: eddies the size of it, turning over as it goes (curl of a cheap field)
+      const ph = this.ph[i];
+      const s = this.size[i] || this.s0[i];
+      const k = 1 / Math.max(0.25, s * 1.6);
+      const amp = (0.18 + 0.22 * Math.hypot(wv[0], wv[2])) * Math.min(1, age * 1.5);
+      const sx = amp * Math.sin(py * k * 3.1 + T * 1.3 + ph);
+      const sy = amp * 0.6 * Math.sin(pz * k * 2.3 + T * 1.7 + ph * 1.9) * Math.cos(px * k * 1.7 + ph);
+      const sz = amp * Math.cos(px * k * 2.7 - T * 1.1 + ph * 2.3);
+      // braked to the air (fast at first: a jet into still air loses its speed in ~0.3 m)
+      const brake = Math.exp(-dt * (age < 0.5 ? 3.2 : 1.6));
+      const tgt = [wv[0] + sx, wv[1] + sy, wv[2] + sz];
+      for (let q = 0; q < 3; q++) {
+        this.vel[k3 + q] = tgt[q] + (this.vel[k3 + q] - tgt[q]) * brake;
+        this.pos[k3 + q] += this.vel[k3 + q] * dt;
       }
-      this.pos[k3 + 1] += this.rise[i] * dt;
-      if (this.pos[k3 + 1] < 0.05) this.pos[k3 + 1] = 0.05;
+      // its warmth: a rise that fades as it mixes (in frost air in a second or two)
+      this.pos[k3 + 1] += this.rise[i] * Math.exp(-age / 1.4) * dt;
+      if (this.pos[k3 + 1] < 0.05 + 0.2 * s) this.pos[k3 + 1] = 0.05 + 0.2 * s;
       const t = age / this.life[i];
-      this.size[i] = this.s0[i] * (1 + 7 * Math.sqrt(t));
-      const a = this.a0[i] * Math.min(1, t * 10) * (1 - t) ** 1.3;
+      this.size[i] = this.s0[i] * (1 + 7 * Math.sqrt(t) + 2 * t);
+      const a = (this.a0[i] * Math.min(1, t * 12) * (1 - t) ** 1.2) / (1 + 0.5 * t);
       if (j !== i) this.copy(i, j);
       const o = j * 4;
       this.col[o] = this.tint[j * 3] * L;
@@ -449,5 +612,6 @@ export class CarWinterRenderer {
     this.a0[j] = this.a0[i];
     this.rise[j] = this.rise[i];
     this.size[j] = this.size[i];
+    this.ph[j] = this.ph[i];
   }
 }

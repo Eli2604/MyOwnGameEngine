@@ -436,7 +436,7 @@ test('two cars: they push each other, not through', () => {
   assert.ok(a.damage > 0 && b.damage > 0);
 });
 
-test('drawn on the move: its mesh in its pose, the front wheels steered, the wheels turning; at rest its voxels again', async () => {
+test('drawn on the move: its shaped body in its pose, the front wheels steered, the wheels turning; at rest still its shaped body (its voxels hidden)', async () => {
   const THREE = await import('three');
   const { CarRenderer } = await import('../src/render/cars.js');
   const { CarDrive } = await import('../src/walk/carDrive.js');
@@ -463,9 +463,18 @@ test('drawn on the move: its mesh in its pose, the front wheels steered, the whe
   assert.ok(front.every((q) => q.steer.rotation.y > 0.02), 'the front wheels turned left');
   assert.ok(rear.every((q) => q.steer.rotation.y === 0));
   assert.ok(m.wheels.every((q) => q.spin.rotation.z < -1), 'rolling forward');
-  // stopped: the voxels are drawn again, the mesh goes
+  assert.ok(m.shaped && m.shape.family === 'sedan', 'a plain car: its shaped body (render/carShape.js)');
+  // stopped: still its shaped body, its voxels hidden under it (w.carShapes)
   for (let t = 0; t < 4; t += 1 / 30) {
     c.input = { throttle: 0, brake: 1, steer: 0 };
+    sim.step(1 / 30);
+    R.update();
+  }
+  assert.ok(c.body.hidden && R.items.get(c) === m, 'standing: drawn by its shaped body');
+  // (without the shaped bodies: the voxels are drawn again at rest, the mesh goes)
+  w.carShapes = false;
+  R.shapes = false;
+  for (let t = 0; t < 1; t += 1 / 30) {
     sim.step(1 / 30);
     R.update();
   }

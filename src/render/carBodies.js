@@ -93,7 +93,7 @@ export function loft(stations, color, arc = 4) {
 }
 
 /** Geometries merged into one (position, normal, color; each indexed or not). */
-function merge(list) {
+export function merge(list) {
   const pos = [], nrm = [], col = [], idx = [];
   for (const g0 of list) {
     const g = g0.index ? g0 : g0;
@@ -116,7 +116,7 @@ function merge(list) {
 }
 
 /** A primitive in one colour, moved and turned into place. */
-function part(geo, rgb, at = [0, 0, 0], rot = null) {
+export function part(geo, rgb, at = [0, 0, 0], rot = null) {
   if (rot) geo.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(...rot)));
   geo.translate(...at);
   const n = geo.attributes.position.count;
@@ -128,7 +128,7 @@ function part(geo, rgb, at = [0, 0, 0], rot = null) {
 }
 
 /** A wheel: the tyre (rounded shoulders), the rim's face recessed in it, the hub; its axis along z. */
-function wheel(x, z, r, w, rimColor = [0.62, 0.63, 0.66]) {
+export function wheel(x, z, r, w, rimColor = [0.62, 0.63, 0.66]) {
   const side = Math.sign(z);
   const tyre = part(new THREE.CylinderGeometry(r, r, w, 22, 1, true), [0.05, 0.05, 0.055], [x, r, z], [Math.PI / 2, 0, 0]);
   const wall = (s) => part(new THREE.RingGeometry(r * 0.66, r * 0.98, 22), [0.06, 0.06, 0.065], [x, r, z + (s * w) / 2], [0, s > 0 ? 0 : Math.PI, 0]);
@@ -146,7 +146,7 @@ function wheel(x, z, r, w, rimColor = [0.62, 0.63, 0.66]) {
   return [tyre, wall(1), wall(-1), rim, hub, ...spokes];
 }
 
-const box = (sx, sy, sz, rgb, at) => part(new THREE.BoxGeometry(sx, sy, sz), rgb, at);
+export const box = (sx, sy, sz, rgb, at) => part(new THREE.BoxGeometry(sx, sy, sz), rgb, at);
 const LAMP = [1.0, 0.97, 0.88], TAIL = [0.62, 0.04, 0.03], TRIM = [0.06, 0.06, 0.065], PLATE = [0.9, 0.9, 0.86], AMBER = [0.95, 0.5, 0.08];
 
 /** The sedan: bonnet, glasshouse, boot; arches over both axles. */

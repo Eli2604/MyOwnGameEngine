@@ -38,8 +38,9 @@ From [PLAN3](plans/PLAN3.md):
   trees mended); the steam as wisps (render/smoke.js `steamDepth`); the bark's fill under the
   canopy; riverPatrol facing the camp. The ground's terraces of 3 or more voxels are now laid onto
   a height field blurred over 17×17 columns (render/mesher.js groundOf: soil, grass, sand, gravel;
-  meshing a ground chunk ~2–3× slower); still open: the parked cars of the yards (world.cars at
-  rest: voxels, a lump far off; the city's traffic has shaped bodies, render/carBodies.js), the
+  meshing a ground chunk ~2–3× slower); the parked cars of the yards (world.cars at rest) are
+  now shaped bodies over their hidden voxels, as the city's traffic (render/carShape.js, branch
+  cars2: see the winter car item); still open: the
   armour range not yet dressed (its tests' lines of fire), the tank field's trees (at its metre
   voxels a tree is a few leaf voxels: none planted), the city's entrance canopies (left out at
   its 1 m grid: to draw instead); the pine and needle-litter textures smear past ~10 m (to check again
@@ -493,16 +494,49 @@ GPU.
     frostRes 5/4/3/2/1 octaves, carSnowSeg 28/20/14/8/4, plume 2400/1600/900/400/160 puffs.
   - Cost: 0.13 ms a car a heat step for its winter (skipped for every car above 8 °C with none
     yet), ~1 µs its exhaust; the drawing two draws a car (panes, snow) and one for all the puffs.
+  **Built (2026-11-25, branch cars2): shaped bodies, the frost art pass, the plume.**
+  - Every plain car of world.cars (the `car` model, parked or driven; a jeep, a van, a truck by
+    its size) is drawn as a shaped body over its voxels (sim/carShape.js its lines: family from
+    length/height: sedan, SUV, van, truck; render/carShape.js the loft: bonnet, raked windscreen,
+    glasshouse leaning in, roof, boot, wheel arches, lamps, grille, plates, mirrors, handles, the
+    seats and dash through the glass, clear-coated paint; four wheels turning and steering). Its
+    voxels are hidden under it standing too (w.carShapes: sim/cars.js restamp; a never-moved car's
+    owner cells by render/cars.js) and keep the physics: where they are gone the body is dented
+    in (render/crashDamage.js deformBody with a dent per voxel), its glass gone where its glass
+    voxels are, its paint burnt per vertex as they char; while it burns, or once most of it is
+    gone, its voxels show instead. The rime on its paint is the paint's shader (what faces the
+    sky). The luxury SUV, the tank, the rocket truck and the bikes keep their own meshes.
+  - Winter on them: the panes (sim/carWinter.js winterPanels) are the shaped glass's (trapezoids:
+    the raked windscreen, rear window, side windows), the snow cushions follow the roof, bonnet and
+    boot lines; the crash's windscreen (sim/crashGlass.js windscreenOf) is the same pane.
+  - The frost: fern frost (render/frostCrystals.js: feathers grown from scratches and specks,
+    each texel when it grew), shown as far as the frost has grown (from the frame in and the
+    scratches out, thicker at the foot), a patchy frosted sheen and the hoar's fur, lit by the sun,
+    glints in a low sun; the scraped patches ragged with the blade's lines (P.scr). Tiers:
+    frostTex 1024/1024/512/256/128, a second finer layer on frostRes ≥ 3.
+  - The plume: braked from its jet, riding the air's horizontal wind (topped up to the weather's
+    where the ground cells are calm; the air's updraft over the warm pipe mostly ignored), each puff
+    curling, its warmth's rise fading in ~1.4 s, growing and thinning: it drifts downwind low.
+  - Tiers: carBody 2/2/1/1/0 (finer sections; clear coat from 1). Cost: a body built in ~6 ms
+    (cached by size: 0.3 ms), ~1600 vertices, 7 draws a car (paint, glass, detail, four wheels;
+    a parked car was in the voxel mesh before: 7 draws more each); its voxels looked at twice a second (~0.15 ms a car at 0.2 m voxels); a yard's
+    never-moved cars' cells found in one pass. test/carShape.test.js (6 tests).
   **Left:**
-  - The panes are those of the boxy voxel car (upright glass) and the SUV's cabin box; the city
-    traffic's lofted bodies (render/carBodies.js) get no frost or snow, only their exhaust in the air.
+  - The city traffic's lofted bodies (render/carBodies.js) get no frost or snow. A van's or truck's
+    glass is opaque-ish over its solid box (no cab interior: its driver unseen). Lamps on the shaped
+    bodies do not light up when running. The doors do not open on a shaped body (the boxy mesh's
+    did). Holes burnt through a panel show as dark dents, not holes.
   - No player controls yet (wipers, washer, heater, a scraper in hand: the functions are there);
     no brush clip of its own (the scrape clip does); the snow sliding off is not drawn falling
     (its events are in c.winter.events / chunks).
-  - Seen in the browser once (winterMorning, high tier): the frost reads as a flat white sheet from a
-    few metres (its pattern shows only close up), the plume rises as a narrow column more than it
-    drifts (the air grid's wind near the ground is weak there), the boxy voxel cars. Wants an art
-    pass close up, and a shot of the driver mid-scrape (he is done and gone by ~100 s).
+  - Seen in the browser (cars2, winterMorning, high tier; shots in the agent's cars2-shots): the
+    shaped cars, the half-scraped windscreen (ragged patches, feathers, the blade's lines), the
+    fern frost on the side windows, the plumes drifting low downwind along the cars. Still: a
+    windscreen under deep snow reads flat white close up (a fix for full cover went in after the
+    last shot: to check); the frost's sun glints not seen (the sun behind the camera's cars);
+    the driver's scrape pose reads weakly; the blue car's `sight` stays ~0.01 while it drives off
+    (its mist inside? sim/carWinter.js sightOf: to look into). The scene takes ~3 min to be
+    ready on this machine: the driver has scraped by then (shots held the sim: fire.state.running).
   - Hot water on very cold glass does not crack it; the exhaust gives no CO of its own (only the
     oxygen it uses); a garage's fumes do not yet hurt the people in it.
 - **Sound: wooden floors creak.** Wooden floors, stairs, decks and boards creak and squeak under a

@@ -872,7 +872,10 @@ function restamp(w, c) {
   const moving = Math.hypot(c.vx, c.vz) > 0.25 || Math.abs(c.wz) > 0.05;
   if (moving) c.lastMoveT = c.t;
   // (the luxury SUV is drawn as its own body standing too, unless it burns: its voxels are coarse)
-  const hide = c.t - (c.lastMoveT ?? -9) < 1.2 || ((S.dyn === 'multibody' || S.dyn === 'tracked' || S.dyn === 'bike' || c.rl) && !c.burning);
+  // (a plain car too while its shaped body is drawn over it, w.carShapes: render/cars.js; not when
+  // it burns, nor once most of it is gone: then its voxels show)
+  const shaped = w.carShapes && !S.dyn && !S.tracked && !c.rl && !c.bk && bodyLeft(B) > SHAPE_LEFT;
+  const hide = c.t - (c.lastMoveT ?? -9) < 1.2 || ((S.dyn === 'multibody' || S.dyn === 'tracked' || S.dyn === 'bike' || c.rl || shaped) && !c.burning);
   // its velocity and spin (what falls off flies with it; the air round it is dragged along: sim/bodyAir.js)
   const vel = { v: [c.vx, c.vy ?? 0, c.vz], w: [0, c.wz, 0] };
   if (moving) dragAir(w, B, bodyPose(c), vel.v, vel.w);
@@ -891,6 +894,8 @@ function restamp(w, c) {
   }
   if (c.turretBody) stampTurret(w, c, { hidden: hide, vel });
 }
+/** A plain car's shaped body (render/cars.js) is drawn over its voxels while this much of it is left. */
+export const SHAPE_LEFT = 0.35;
 /** s: a moving car's hidden voxels re-stamped at most this often (unless it burns). */
 export const STAMP_EVERY = 0.25;
 // its cabin and engine bay: the inside of its box less a voxel all round (sim/bodyAir.js carryAir's default)
