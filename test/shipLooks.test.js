@@ -161,3 +161,14 @@ test("a torpedo's track rides the waves corner by corner (a crest through a patc
   T.setOcean(null);
   assert.equal(T.mat.uniforms.uOnWaves.value, 0, 'no ocean: flat where waveAt says');
 });
+
+test("the foam at her side: the wet band's shader draws white where the sea's waves meet her (the ocean's own wave uniforms)", async () => {
+  const { wetBandFoam } = await import('../src/render/frigate.js');
+  const { SEA_WAVES } = await import('../src/render/ocean.js');
+  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <worldpos_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
+  wetBandFoam(sh);
+  assert.equal(sh.uniforms.uWaves, SEA_WAVES.uWaves, "the sea's own waves");
+  assert.equal(sh.uniforms.uSeaOn, SEA_WAVES.uSeaOn);
+  assert.match(sh.fragmentShader, /oceanRise\(vWbP\.xz\)/);
+  assert.match(sh.vertexShader, /vWbP = /);
+});

@@ -191,6 +191,18 @@ function floatCells(w) {
  * lee): the Gerstner waves' rise, with the ocean's uniforms (uWaves, uSteep, uTime, uLevel) shared.
  * GLSL: float oceanRise(vec2 xz) -> m over the sea's level.
  */
+/**
+ * The sea's waves as uniforms (the Ocean's own: one sea at a time), for what is drawn on it or
+ * against it elsewhere: a torpedo's track, the foam at a ship's side (render/frigate.js). uSeaOn: a
+ * sea is drawn (0: none, the level stale).
+ */
+export const SEA_WAVES = {
+  uWaves: { value: Array.from({ length: MAX_WAVES }, () => new THREE.Vector4()) },
+  uSteep: { value: 0.6 },
+  uTime: { value: 0 },
+  uLevel: { value: 0 },
+  uSeaOn: { value: 0 },
+};
 export const OCEAN_RISE_GLSL = /* glsl */ `
 uniform vec4 uWaves[${MAX_WAVES}];
 uniform float uSteep, uTime, uLevel;
@@ -207,9 +219,9 @@ float oceanRise(vec2 xz) {
 export class Ocean {
   constructor() {
     this.uniforms = {
-      uTime: { value: 0 },
-      uWaves: { value: Array.from({ length: MAX_WAVES }, () => new THREE.Vector4()) },
-      uSteep: { value: 0.6 },
+      uTime: SEA_WAVES.uTime,
+      uWaves: SEA_WAVES.uWaves,
+      uSteep: SEA_WAVES.uSteep,
       uHs: { value: 0.3 },
       uWind: { value: 0 },
       uRain: { value: 0 },
@@ -224,7 +236,7 @@ export class Ocean {
       uBathyBox: { value: new THREE.Vector4(0, 0, 1, 1) },
       uHasBathy: { value: 0 },
       uHull: { value: new THREE.Vector4(0, 0, 0, 0) }, // the waterline of the whole ship (foam, damping)
-      uLevel: { value: 0 },
+      uLevel: SEA_WAVES.uLevel,
       // the sea frozen over (sim/ice.js): no waves under the ice, and it is drawn instead
       uIceTex: { value: null },
       uHasIce: { value: 0 },
@@ -247,6 +259,7 @@ export class Ocean {
 
   /** The mesh: a polar grid around the scene, dense near the middle, out to the horizon. */
   build(world, diag) {
+    SEA_WAVES.uSeaOn.value = 1;
     const [sx, , sz] = world.size;
     const cx = sx / 2;
     const cz = sz / 2;
@@ -349,6 +362,7 @@ export class Ocean {
   }
 
   dispose() {
+    SEA_WAVES.uSeaOn.value = 0;
     this.mesh?.geometry.dispose();
     this.depthTex?.dispose();
     this.mesh = null;
