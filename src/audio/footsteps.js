@@ -64,3 +64,32 @@ export function footstepVoice({ surface = 'soil', pace = 'walk', step = 45, ratt
   }
   return out;
 }
+
+/**
+ * A board's creak (sim/boards.js creakOf voice), as layers for the mix: [{ kind: 'tone' | 'noise',
+ * ... }]. The stick-slip of wood on wood or on a nail: a sawtooth at the slip rate (the board's
+ * pitch) through a band at its ring, gliding up as the weight comes on and back as it settles;
+ * detail (the quality tier: render/quality.js creakDetail, 0..3) adds the slip's broken pulses,
+ * the nail's thin squeak, a loose plank's knock on its joist and frost's tick. Level: the dB at 1 m.
+ *  tone:  { type, pts: [[dt, Hz]...], dur, band, q, level, delay }
+ *  noise: { filter, freq, q, dur, level, delay }
+ */
+export function creakVoice(v, detail = 2) {
+  if (!v) return [];
+  const L = gainOfDb(v.dB ?? 40);
+  const dur = Math.max(0.06, v.dur ?? 0.25);
+  const f = v.pitch ?? 250, g = v.glide ?? 1.3;
+  if (detail <= 0) return [{ kind: 'noise', filter: 'bandpass', freq: v.band ?? 1000, q: 6, dur, level: L, delay: 0 }];
+  const out = [];
+  // the slip: one long glide (detail 1), or broken into pulses that catch and let go (2, 3)
+  const n = detail === 1 ? 1 : detail === 2 ? 2 : 3;
+  for (let k = 0; k < n; k++) {
+    const d = dur / n * (k === n - 1 ? 1 : 0.9);
+    const f0 = f * (1 + (g - 1) * (k / n)), f1 = f * (1 + (g - 1) * ((k + 1) / n)) * (k === n - 1 ? 0.85 : 1);
+    out.push({ kind: 'tone', type: 'sawtooth', pts: [[0, f0], [d * 0.6, f1], [d, f1 * 0.95]], dur: d, band: v.band ?? 1000, q: 4 + detail, level: L * (k ? 0.8 : 1), delay: (dur / n) * k });
+  }
+  if (detail >= 2 && v.squeak > 0) out.push({ kind: 'tone', type: 'triangle', pts: [[0, 1700 + 900 * v.squeak], [dur * 0.7, 2100 + 1100 * v.squeak]], dur: dur * 0.7, band: 2400, q: 3, level: L * 0.35 * v.squeak, delay: dur * 0.1 });
+  if (detail >= 2 && v.knock > 0) out.push({ kind: 'noise', filter: 'lowpass', freq: 260, q: 0.9, dur: 0.07, level: L * 0.7 * v.knock, delay: 0 });
+  if (detail >= 3 && v.crack > 0) out.push({ kind: 'noise', filter: 'highpass', freq: 3500, q: 0.7, dur: 0.012, level: L * 0.5 * v.crack, delay: dur * 0.3 });
+  return out;
+}
