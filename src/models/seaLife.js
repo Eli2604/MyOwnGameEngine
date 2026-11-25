@@ -33,7 +33,7 @@ export const SEA_SPECIES = {
   shark: { label: 'Shark (a blacktip reef shark: it hunts in water no deeper than a man)', kind: 'shark', length: 1.7, kg: 30, cruise: 1.1, dash: 6.5, courage: 0.9, bite: 30, minDepth: 1.0, sight: 30, health: 120, radius: 0.25 },
   sardine: { label: 'Sardines (a school)', kind: 'fish', length: 0.18, school: true, speed: 0.7, burst: 3.5, back: [0.12, 0.22, 0.34], belly: [0.82, 0.85, 0.88], stripe: [0.08, 0.14, 0.22], spacing: 0.22 },
   snapper: { label: 'Yellowtail snappers (a school)', kind: 'fish', length: 0.32, school: true, speed: 0.6, burst: 3, back: [0.32, 0.36, 0.5], belly: [0.85, 0.8, 0.72], stripe: [1.0, 0.78, 0.05], spacing: 0.4 },
-  damsel: { label: 'Damselfish (a school)', kind: 'fish', length: 0.09, school: true, speed: 0.4, burst: 2.2, back: [0.1, 0.35, 0.85], belly: [0.25, 0.55, 0.95], stripe: [0.95, 0.85, 0.2], spacing: 0.14 },
+  damsel: { label: 'Sergeant majors (damselfish, a school)', kind: 'fish', length: 0.12, school: true, speed: 0.4, burst: 2.2, back: [0.55, 0.5, 0.12], belly: [0.66, 0.68, 0.66], stripe: [0.012, 0.012, 0.014], spacing: 0.14 },
   grouper: { label: 'Grouper', kind: 'fish', length: 0.9, kg: 12, speed: 0.4, burst: 2.5, back: [0.35, 0.28, 0.2], belly: [0.62, 0.55, 0.45], stripe: [0.2, 0.15, 0.1], radius: 0.18, health: 40 },
   wrasse: { label: 'Wrasse', kind: 'fish', length: 0.5, kg: 2, speed: 0.5, burst: 3, back: [0.15, 0.55, 0.45], belly: [0.7, 0.8, 0.5], stripe: [0.85, 0.35, 0.45], radius: 0.1, health: 15 },
   octopus: { label: 'Octopus', kind: 'octopus', length: 0.8, kg: 3, speed: 0.15, jet: 4.5, base: [0.55, 0.22, 0.14], radius: 0.15, health: 15 },

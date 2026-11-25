@@ -24,7 +24,11 @@ import { fishGeometry, fishFragment } from './fishLook.js';
  *    its own way (sim/fishSchool.js: its own velocity), its body flexing in the vertex shader: a
  *    wave travelling back from the head and widening to the tail, at its own beat (aSwim: its
  *    phase, run on by its speed, so it beats faster as it darts; how hard; its bend into a turn).
- *    Their colours: a dark back, a pale belly, a stripe or a tail of their own.
+ *    Each species its own shape and skin (render/fishLook.js: a sardine slim and silver under its
+ *    dark blue-green back, a yellowtail snapper's yellow band, a sergeant major's black bars, a
+ *    grouper's blotches, a wrasse's green and pink; eyes, rayed fins the light shows through; a
+ *    silver flank mirrors the water's light and flashes as the fish rolls into a turn; bluer and
+ *    darker the deeper they swim). Rolled into their turns.
  *  - Sharks: a body of revolution with its fins, its tail sweeping (the travelling wave down the
  *    body), grey over white. An octopus: a mantle and eight arms curling, in the colour it has
  *    taken (sim: the bed's, or flushed dark red); its ink a dark cloud spreading and fading. Jelly
