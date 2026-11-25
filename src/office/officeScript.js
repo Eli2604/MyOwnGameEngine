@@ -32,6 +32,7 @@ import { ensureGas, gasAt } from '../sim/gas.js';
 import { setBoard } from '../sim/boards.js';
 import { breakPiece, pushPiece } from '../sim/furniture.js';
 import { shoot } from '../sim/wounds.js';
+import { marksOf } from '../sim/groundContact.js';
 
 const G = OFFICE.floors[0], U = OFFICE.floors[1], ROOF = OFFICE.roof;
 const P = OFFICE.posts;
@@ -50,7 +51,7 @@ const LABDOOR = { out: [40.6, G - 0.25, 17], face: [40.02, G + 1.1, 17], n: [1, 
 /** The lab's vents (place frame, under the ceiling). */
 const VENTS = OFFICE_BLOCK.vents.map(([x, z]) => OFFICE.at(x, OFFICE_BLOCK.ceilings[0] - 0.45, z));
 /** The gas let in at the vents: kg/s each, how long. */
-export const GAS = { rate: 3e-3, dur: 26, tint: [0.75, 0.85, 0.45] };
+export const GAS = { rate: 3e-3, dur: 26, tint: [0.62, 0.66, 0.48] };
 
 // ------------------------------------------------------------------ the cast at their marks
 
@@ -260,7 +261,7 @@ function ventGas(I, dt) {
     const a = sim.airCellAt(v[0], v[1], v[2]);
     if (a < 0) continue;
     gas[a] += m;
-    const sm = m * 0.9;
+    const sm = m * 0.3;
     w.smoke[a] += sm;
     w.smokeR[a] += sm * GAS.tint[0];
     w.smokeG[a] += sm * GAS.tint[1];
@@ -318,7 +319,7 @@ export const OFFICE_SCRIPT = {
       fadeOut: 0.8,
       holdPlace: true,
       weather: { ...RAIN_WEATHER, fog: 0.3 },
-      look: { exposure: 0.6, whiteBalance: 5600 },
+      look: { exposure: 1.1, whiteBalance: 5600 },
       enter(I) {
         const c = I.car('van');
         if (!c) return;
@@ -330,6 +331,8 @@ export const OFFICE_SCRIPT = {
         c.vx = 21;
         driveTo(c, [MOTORWAY.end[0], 0, MOTORWAY.end[1]], { speed: 23, direct: true, radius: 6 });
         setWipers(c, true);
+        // (it has rained for hours: the road's surface wet through, sim/groundContact.js)
+        marksOf(I.w).rainWet = 1;
         // (the men in the cars: the film's, held in their seats; the van's two speak)
         I.w.enemies.forEach((e, k) => I.adopt(c.seats[0].who === e ? 'driver' : c.seats.some((s) => s.who === e) ? 'mate' : `civ${k}`, e));
         for (const o of I.w.cars.filter((q) => q.params?.film === 'oncoming')) {
@@ -340,7 +343,7 @@ export const OFFICE_SCRIPT = {
         }
       },
       cues: [
-        { at: 0.6, do: (I) => I.caption('Route 9, westbound out of the city · 17:54') },
+        { at: 0.6, do: (I) => I.caption('Route 9, westbound out of the city · 16:12') },
         { at: 5.5, do: (I) => I.caption(null) },
         { at: 6, do: (I) => I.mark('wipers', { on: !!I.car('van')?.winter?.wipers }) },
         { at: 9, do: (I) => washer(I.car('van'), 1.2) },
@@ -361,7 +364,7 @@ export const OFFICE_SCRIPT = {
       shots: [
         { at: 0, cam: 'move', name: 'the road in the mist', from: (I) => [I.car('van').x + 70, 9, 30], to: (I) => [I.car('van').x + 40, 5, 27], look: 'van', dur: 7, lens: { focal: 50 } },
         { at: 7, cam: 'car', name: 'the front wheel’s spray', pos: [1.9, 0.45, 1.55], look: [-0.9, 0.35, 1.15], lens: { focal: 24, fstop: 2 } },
-        { at: 12, cam: 'car', name: 'through the windscreen: the wipers', pos: [3.6, 1.75, 0.3], look: [1.0, 1.45, -0.1], lens: { focal: 35, fstop: 2.2 } },
+        { at: 12, cam: 'car', name: 'through the windscreen: the wipers', pos: [6.8, 1.75, -2.4], look: [1.9, 1.55, 0.1], lens: { focal: 40, fstop: 2.8 } },
         { at: 18.5, cam: 'car', name: 'from the passenger’s seat: the road ahead', pos: [0.15, 1.55, 0.45], look: [12, 1.0, -0.2], lens: { focal: 24, fstop: 4 } },
         { at: 24, cam: 'car', name: 'behind it: the spray, the tail lights', pos: [-11, 3.0, -1.5], look: [1.5, 0.8, 0], lens: { focal: 50, fstop: 4 } },
       ],
@@ -376,10 +379,11 @@ export const OFFICE_SCRIPT = {
       fadeIn: 1.2,
       holdPlace: true,
       weather: { ...RAIN_WEATHER, fog: 0.14, rain: 9 },
-      look: { exposure: 0.7 },
+      look: { exposure: 1.1 },
       enter(I) {
         const sim = I.sim();
         initSurveil(sim);
+        marksOf(I.w).rainWet = 1;
         const c = vanAt(I, 'start');
         startEngine(c);
         setWipers(c, true);
@@ -488,6 +492,7 @@ export const OFFICE_SCRIPT = {
       place: OFFICE_PLACE,
       dur: 62,
       holdPlace: true,
+      look: { exposure: 1.35 },
       enter(I) {
         I.roof = { picks: westPicks(I), phase: 'fastrope', t: 0 };
         if (I.jumped) {
@@ -614,8 +619,8 @@ export const OFFICE_SCRIPT = {
         { at: 7, cam: 'static', name: 'down the rope onto the roof', pos: [21.5, ROOF + 1.6, 20.5], look: (I) => { const e = hawkMen(I).find((m) => m.rope) ?? hawkMen(I)[0]; return e ? [e.p[0], e.p[1] + 1.2, e.p[2]] : ROOFP.lz; }, lookLag: 0.25, lens: { focal: 30, fstop: 2.8 } },
         { at: 10, when: (I) => !!I.saw('atEdges'), cam: 'static', name: 'the edges', pos: [12.5, ROOF + 2.2, 17], look: [16.5, ROOF + 0.6, 17], lens: { focal: 24, fstop: 5 } },
         { at: 15, when: (I) => !!I.saw('overTheEdge'), cam: 'static', name: 'down the facade', pos: [13.0, U + 1.6, 9.0], look: (I) => I.point('a1') ?? [16, 6, 13], lookLag: 0.3, lens: { focal: 24, fstop: 4 } },
-        { at: 22, when: (I) => !!I.saw('overTheEdge'), cam: 'static', name: 'at the glass: the breaker', pos: [14.4, U + 1.3, 14.4], look: (I) => { const a = I.point('a1'); return a ? [16.1, a[1] - 0.2, 13.2] : [16.1, U + 1.4, 13]; }, lens: { focal: 35, fstop: 2.2 } },
-        { at: 30, when: (I) => !!I.saw('breakerSet'), cam: 'static', name: 'the swing: in feet first', pos: [10.5, U + 1.8, 24.5], look: [16.2, U + 1.3, 20.2], lens: { focal: 32, fstop: 4 } },
+        { at: 22, when: (I) => !!I.saw('overTheEdge'), cam: 'static', name: 'at the glass: the breaker', pos: [9.6, U + 2.2, 10.6], look: [16.1, U + 1.4, 13.2], lens: { focal: 20, fstop: 5.6 }, light: { at: [13.6, U + 2.6, 12.2], intensity: 4, distance: 9, color: 0xe6eeff } },
+        { at: 26, when: (I) => !!I.saw('breakerSet'), cam: 'static', name: 'the swing: in feet first', pos: [11.2, U + 1.4, 17.4], look: [16.2, U + 1.6, 21.0], lens: { focal: 32, fstop: 4 }, light: { at: [13.2, U + 2.8, 19.5], intensity: 4, distance: 10, color: 0xe6eeff } },
         { at: 36, when: (I) => !!I.saw('glass:swing'), cam: 'static', name: 'inside: the glass comes in', pos: [21.8, U + 1.3, 22.6], look: [16.6, U + 1.1, 20.8], lens: { focal: 22, fstop: 2.8 } },
       ],
     },
@@ -691,6 +696,7 @@ export const OFFICE_SCRIPT = {
       place: OFFICE_PLACE,
       dur: 58,
       holdPlace: true,
+      look: { exposure: 1.25 },
       enter(I) {
         if (I.jumped) vanAt(I, 'stop');
         BRAVO.forEach((id, k) => I.put(id, VAN.beside(k), { anim: 'crouchAim', face: [34, 2, 26] }));
@@ -842,7 +848,7 @@ export const OFFICE_SCRIPT = {
       dur: 76,
       fadeOut: 3,
       holdPlace: false, // (the air moves: the gas)
-      look: { exposure: 0.9 },
+      look: { exposure: -0.7 },
       enter(I) {
         if (I.jumped) {
           BRAVO.forEach((id, k) => I.put(id, [37.6 - k * 0.7, G, 17 + (k % 2 ? 0.5 : -0.5)], { anim: 'crouchAim', face: [30, G + 1.2, 17] }));

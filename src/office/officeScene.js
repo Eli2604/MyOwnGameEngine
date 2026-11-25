@@ -25,7 +25,7 @@ export const MOTORWAY_PLACE = 'motorway';
 export const OFFICE_PLACE = 'office';
 
 /** The weather of the film: rain and mist at dusk, overcast. */
-export const RAIN_WEATHER = { time: 17.9, day: 300, clock: 'fixed', sunshine: 0.05, clouds: 1, cloudKind: 'auto', windSpeed: 5, windDir: 250, rain: 12, fog: 0.22, lightning: 0, ambient: 9, humidity: 0.96, season: 'autumn' };
+export const RAIN_WEATHER = { time: 16.2, day: 300, clock: 'fixed', sunshine: 0.12, clouds: 1, cloudKind: 'auto', windSpeed: 5, windDir: 250, rain: 12, fog: 0.22, lightning: 0, ambient: 9, humidity: 0.96, season: 'autumn' };
 
 /** The motorway: its size, voxel, its carriageways (z), the van's lane. */
 export const MOTORWAY = {
@@ -143,7 +143,7 @@ function officeObjects() {
     { type: 'car', params: { bodyColor: '#5a1d22' }, x: 34, z: 33, rotation: 90 },
     { type: 'car', params: { bodyColor: '#1f2a3a' }, x: 38, z: 33, rotation: 90 },
     // the van (the blue team's: they board it when the film starts here)
-    { type: 'car', params: { length: 5.4, width: 2.0, height: 2.3, bodyColor: '#26292d', upholstery: '#202020', side: 'blue', powertrain: 'diesel', film: 'van' }, x: OFFICE.vanStart[0], z: OFFICE.vanStart[1], rotation: 0 },
+    { type: 'car', params: { length: 5.4, width: 2.0, height: 2.3, bodyColor: '#4a5058', upholstery: '#202020', side: 'blue', powertrain: 'diesel', film: 'van' }, x: OFFICE.vanStart[0], z: OFFICE.vanStart[1], rotation: 0 },
     // the guards (one team: the film puts each at his post, OFFICE.posts; the first three with pistols or bare hands as GUARD_ARMS says)
     { type: 'enemy', params: { count: GUARDS.length, spread: 1.5, patrol: 'wander', seed: 3, skill: 'regular', weapon: 'rifle', sightRange: 30 }, x: BX + 2, z: BZ, y: OFFICE.floors[0] - G0 },
     // the blue team that comes in the van (it is the film's till the end: src/office/officeMovie.js)
@@ -156,20 +156,25 @@ function motorwayObjects() {
   const M = MOTORWAY;
   const out = [];
   const [e0, e1] = M.east, [w0, w1] = M.west;
-  for (let x = 60; x <= 400; x += 120) {
-    out.push({ type: 'road', params: { length: 120, width: e1 - e0, color: '#2a2b2e', centreLine: true, posts: false }, x: Math.min(x, 340), z: (e0 + e1) / 2 });
-    out.push({ type: 'road', params: { length: 120, width: w1 - w0, color: '#2a2b2e', centreLine: true, posts: false }, x: Math.min(x, 340), z: (w0 + w1) / 2 });
+  // (the surface is laid one voxel up, over the ground's shell: a model does not write the world's bottom layer)
+  const lay = (x, z, length, width, color, centreLine = false) => out.push({ type: 'road', params: { length, width, color, centreLine, posts: false }, x, z, y: M.h });
+  for (const x of [60, 180, 300, 340]) {
+    lay(x, (e0 + e1) / 2, 120, e1 - e0, '#2a2b2e', true);
+    lay(x, (w0 + w1) / 2, 120, w1 - w0, '#2a2b2e', true);
+    lay(x, M.median, 120, w0 - e1, '#4a4b4c');
+    // the verges: wet grass and earth either side
+    lay(x, e0 / 2, 120, e0, '#3d4a2c');
+    lay(x, (w1 + M.size[2]) / 2, 120, M.size[2] - w1, '#3d4a2c');
   }
-  out.push({ type: 'road', params: { length: 2, width: w0 - e1, color: '#3a3b3d', centreLine: false, posts: false }, x: 200, z: M.median });
   out.push({ type: 'crashBarrier', params: { length: 400, kind: 'concrete' }, x: 200, z: M.median, y: 'auto' });
   for (const z of [e0 - 0.6, w1 + 0.6]) out.push({ type: 'crashBarrier', params: { length: 400, kind: 'steel' }, x: 200, z, y: 'auto' });
   for (let x = 25; x < 400; x += 50) out.push({ type: 'lightMast', params: { height: 11, kind: 'road', arm: 5 }, x, z: M.median, y: 'auto' });
   out.push({ type: 'signGantry', params: { span: e1 - e0 + 2, signs: 2 }, x: 240, z: (e0 + e1) / 2, y: 'auto' });
   // the van with the soldiers, east along the inside lane (its crew in it: the driver and his mate)
-  out.push({ type: 'car', params: { length: 5.4, width: 2.0, height: 2.3, bodyColor: '#26292d', upholstery: '#202020', side: 'blue', crewMen: 2, powertrain: 'diesel', film: 'van' }, x: M.start[0], z: M.start[1], rotation: 0 });
+  out.push({ type: 'car', params: { length: 5.4, width: 2.0, height: 2.3, bodyColor: '#4a5058', upholstery: '#202020', side: 'blue', crewMen: 2, powertrain: 'diesel', film: 'van' }, x: M.start[0], z: M.start[1], y: M.h, rotation: 0 });
   // cars the other way
-  out.push({ type: 'car', params: { bodyColor: '#9aa0a6', crewMen: 1, crewKind: 'civilian', film: 'oncoming' }, x: 300, z: 25, rotation: 180 });
-  out.push({ type: 'car', params: { bodyColor: '#3d5a7a', crewMen: 1, crewKind: 'civilian', film: 'oncoming' }, x: 360, z: 27.5, rotation: 180 });
+  out.push({ type: 'car', params: { bodyColor: '#9aa0a6', crewMen: 1, crewKind: 'civilian', film: 'oncoming' }, x: 300, z: 25, y: M.h, rotation: 180 });
+  out.push({ type: 'car', params: { bodyColor: '#3d5a7a', crewMen: 1, crewKind: 'civilian', film: 'oncoming' }, x: 360, z: 27.5, y: M.h, rotation: 180 });
   // the verges' trees (a line of poplars past the guard rail)
   for (let x = 30; x < 400; x += 38) out.push({ type: 'tree', params: { species: 'birch', height: 9, crownRadius: 2.2, seed: x }, x, z: 6 + (x % 3), y: 'auto' });
   return out;
@@ -192,7 +197,7 @@ export function officeScene() {
         label: 'Motorway',
         group: 'officeMovie',
         origin: MOTORWAY.origin.slice(),
-        world: { size: MOTORWAY.size.slice(), h: MOTORWAY.h, ground: 'grass' },
+        world: { size: MOTORWAY.size.slice(), h: MOTORWAY.h, ground: 'concrete' },
         view: { camera: [20, 6, 30], target: [40, 1, 17] },
         walkStart: { p: [20, null, 8], yaw: 0 },
         proxy: { color: '#3a3c40', height: 2, fill: 0.5 },

@@ -561,6 +561,10 @@ function deform(w, M, c, wl, sl, dt, fwd) {
   if (S.water > 0.002 && speed > 1.5) {
     const k = Math.min(1, S.water / 0.02) * Math.min(1, speed / 10);
     emitSplash(M, wl.x, y0 + 0.02, wl.z, c.vx, c.vz, Math.min(16, speed * dt * 40 * k + (rand(M) < k ? 1 : 0)));
+  } else if (!S.snow && (M.rainWet ?? 0) > 0.3 && speed > 6) {
+    // a road wet with rain: the film of water the tyre picks up thrown off it at speed (the spray behind a car on a wet motorway)
+    const k = Math.min(1, (M.rainWet - 0.3) / 0.5) * Math.min(1, (speed - 6) / 14);
+    emitSplash(M, wl.x, y0 + 0.02, wl.z, c.vx, c.vz, Math.min(6, speed * dt * 12 * k + (rand(M) < k * 0.5 ? 1 : 0)));
   }
 }
 
