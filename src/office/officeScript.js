@@ -843,7 +843,7 @@ export const OFFICE_SCRIPT = {
       until: (I) => I.saw('entered') && I.since('entered') > 2,
       shots: [
         { at: 0, key: 'across', cam: 'follow', name: 'behind them across the car park', subject: 'b4', radius: 4.5, height: 1.3, side: -0.8, lag: 0.7, look: (I) => I.point('b1') },
-        { at: 5, key: 'muzzle', cam: 'static', name: 'the window: the muzzle flash', pos: [33.5, 1.3, 33.2], look: [36, U + 1.3, 23.4], lens: { focal: 85, fstop: 2.8 } },
+        { at: 5, key: 'muzzle', cam: 'static', name: 'the window: the muzzle flash', pos: [33.5, 1.3, 33.2], look: [36, U + 1.3, 23.4], lens: { focal: 85, fstop: 2.8, exposure: 1.2 } },
         { at: 9.5, key: 'laser', cam: 'static', name: 'the laser on him', pos: [31.4, 1.1, 35.6], look: (I) => [I.man('b1').p[0], 1.2, I.man('b1').p[2]], lens: { focal: 35, fstop: 2.4 } },
         { at: 15, key: 'gunRun', cam: 'static', name: 'the gun run', pos: [44, 2, 37], look: [36, U + 2.5, 23], lens: { focal: 28, fstop: 5.6 } },
         cctvCam('Lab door', (I) => I.point('b3') ?? [40, 1, 20], { at: 24 }),

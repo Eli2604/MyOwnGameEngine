@@ -537,12 +537,12 @@ export class OfficeDress {
         }
       }
       if (d.w > 1.2 || d.along !== 'x') continue; // (the lobby's wide opening has none)
-      // the leaf: swung right round, flat against the room side of the wall beside its opening
+      // the leaf: swung right round, flat against the room side of the wall beside its opening (+x of it)
       const room = d.z > 0 ? 1 : -1;
       const lz2 = d.z + room * (t / 2 + 0.06);
-      const lx2 = d.x - d.w;
+      const lx2 = d.x + d.w; // (on the side of its opening away from the corridor's shots into the lab)
       bx(geos.leaf, d.w - 0.04, H - 0.02, 0.04, lx2, y0 + (H - 0.02) / 2 + 0.005, lz2);
-      bx(geos.alu, 0.12, 0.025, 0.05, lx2 - (d.w - 0.04) / 2 + 0.1, y0 + 1.02, lz2 + room * 0.04);
+      bx(geos.alu, 0.12, 0.025, 0.05, lx2 + (d.w - 0.04) / 2 - 0.1, y0 + 1.02, lz2 + room * 0.04);
     }
     // on the roof: air-conditioning units by the plant room, vent stacks
     const [px0, py0, pz0, px1, , pz1] = P.plant;
