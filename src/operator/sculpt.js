@@ -301,14 +301,14 @@ function gFace(x,y,z){
   // sunglasses: two lenses wrapped round the face (a shell cut to each eye's shape: a rounded box seen from
   // the front), a frame round each, the bridge over the nose, the arms back to the ears (a flat band of
   // one lens across the face read as a black stripe)
-  var shl=sdE(x,y-.022,z-.008,.087,.098,.1),ax=Math.abs(x);
+  var shl=sdE(x,y-.022,z-.0115,.087,.098,.1),ax=Math.abs(x); // (3.5 mm clear of the brow and the cheeks)
   var lqx=Math.abs(ax-.0345)-.0145,lqy=Math.abs(y-.0215+.0025*(ax-.0345)/.02)-.0075;
   var l2=Math.sqrt(Math.max(lqx,0)*Math.max(lqx,0)+Math.max(lqy,0)*Math.max(lqy,0))+Math.min(Math.max(lqx,lqy),0)-.0085;
   var gl=Math.max(Math.max(Math.abs(shl)-.0016,l2),.014-z);
   U(gl,7);
   var fr=Math.max(Math.max(Math.abs(shl-.0004)-.0025,Math.abs(l2)-.002),.014-z);
-  fr=Math.min(fr,sdCap(x,y,z,[-.0105,.0285,.1062],[.0105,.0285,.1062],.0019,.0019));
-  for(var gs=-1;gs<=1;gs+=2)fr=Math.min(fr,sdCap(x,y,z,[gs*.0735,.0305,.056],[gs*.083,.029,-.008],.0016,.0016));
+  fr=Math.min(fr,sdCap(x,y,z,[-.0105,.0285,.1097],[.0105,.0285,.1097],.0019,.0019));
+  for(var gs=-1;gs<=1;gs+=2)fr=Math.min(fr,sdCap(x,y,z,[gs*.0745,.0305,.058],[gs*.083,.029,-.008],.0016,.0016));
   U(fr,5);
 }
 function gHelmet(x,y,z){
