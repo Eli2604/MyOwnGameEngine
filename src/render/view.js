@@ -1425,6 +1425,8 @@ export class View {
     if (this.voxels.mesh) this.voxels.mesh.visible = !smoothShown;
     this.updateSea();
     if (this.sea) this.ocean.update(this.time);
+    // (its fine middle under the camera: a ship a mile out sat on its coarse outer cells)
+    if (this.sea) this.ocean.follow(this.cameraLocal(), this.world.sea?.slopeX ?? 0, this.world.sea?.slopeZ ?? 0);
     if (this.sea) this.ocean.updateIce(this.world?.ice);
     // the white water where the ships' hulls meet the sea, their bow waves and wakes (render/ocean.js)
     if (this.sea) this.ocean.setShipFoam(this.world?.frigates?.length ? shipFoamOf(this.world, this.cameraLocal()) : null);

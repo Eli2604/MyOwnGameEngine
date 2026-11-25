@@ -179,3 +179,24 @@ test("the beach's sand scans flattened at their bake (no lattice of dark smudges
   const src = readFileSync(new URL('../src/render/pbr.js', import.meta.url), 'utf8');
   assert.match(src, /u\.uFlat\.value = PBR_LAYERS\[k\]\.flat/);
 });
+
+test("the sea's fine middle follows the camera (a ship a mile out no longer on its 10-40 m outer cells: her waterline's jagged band)", async () => {
+  const { oceanSnap, oceanOffset } = await import('../src/render/ocean.js');
+  const snap = oceanSnap(64, 230);
+  assert.ok(snap > 0.3 && snap < 0.6, `${snap}`);
+  // at the scene's middle: where it was
+  assert.deepEqual(oceanOffset([30, 5, 30], [30, 30], snap), [0, 0]);
+  // a mile out: the mesh's middle under the camera, to within a step, on the steps' lattice
+  const [ox, oz] = oceanOffset([1852.3, 10, -640.7], [30, 30], snap);
+  assert.ok(Math.abs(30 + ox - 1852.3) <= snap / 2 + 1e-9 && Math.abs(30 + oz + 640.7) <= snap / 2 + 1e-9);
+  assert.ok(Math.abs(ox / snap - Math.round(ox / snap)) < 1e-9 && Math.abs(oz / snap - Math.round(oz / snap)) < 1e-9);
+  // a small move of the camera: the mesh does not move (no swimming), a step's worth: one step
+  assert.deepEqual(oceanOffset([30 + snap * 0.3, 0, 30], [30, 30], snap), [0, 0]);
+  assert.ok(Math.abs(oceanOffset([30 + snap * 1.2, 0, 30], [30, 30], snap)[0] - snap) < 1e-9);
+  // the hole (a ship's slice) tested in the world's frame now, not the mesh's own
+  const src = readFileSync(new URL('../src/render/ocean.js', import.meta.url), 'utf8');
+  assert.match(src, /vOLocal = vec2\(oW\.x, -oW\.z\);/);
+  assert.doesNotMatch(src, /vOLocal = position\.xy/);
+  const view = readFileSync(new URL('../src/render/view.js', import.meta.url), 'utf8');
+  assert.match(view, /this\.ocean\.follow\(this\.cameraLocal\(\)/);
+});
