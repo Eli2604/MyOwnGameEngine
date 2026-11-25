@@ -14,7 +14,7 @@
 <body>
 <!--
   The face lab: one figure's face close up (operator/faceRig.js, faceAnim.js), without a scene.
-    faces.html?who=sailor|soldier&expr=pain&say=Good+evening&look=0.3,0.1&lid=1&n=1&dist=0.55&yaw=20&still=1
+    faces.html?who=sailor|soldier&hair=beard&expr=pain&say=Good+evening&look=0.3,0.1&lid=1&n=1&dist=0.55&yaw=20&still=1&clay=2
   window.faceLab: { ready, fig, figs, set(expr), say(text, dur), look(yaw, pitch), pose({ jaw, lid, ... }), cost() }
 -->
 <div id="bar"></div>
@@ -24,6 +24,7 @@ import * as THREE from 'three';
 import { loadSailorAssets, loadOperatorAssets, OperatorFigure } from './src/operator/rig.js';
 import { stripKit } from './src/render/bareFigure.js';
 import { EXPRESSIONS, faceView } from './src/operator/faceAnim.js';
+import { clayUniform } from './src/operator/shader.js';
 
 const qs = new URLSearchParams(location.search);
 const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
@@ -57,7 +58,7 @@ for (let i = 0; i < n; i++) {
   if (who !== 'soldier') {
     stripKit(fig, A);
     fig.setOutfit?.({ id: 'period', cloth: [0.62, 0.58, 0.5], waistcoat: [0.3, 0.22, 0.16], breeches: [0.32, 0.27, 0.2] });
-    fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed: 7 + i * 13 });
+    fig.setLooks({ skin: ['light', 'tan', 'medium', 'dark'][i % 4], hair: qs.get('hair') ?? 'short', hairColour: ['#3b2a1a', '#1c1712', '#6a4a2a'][i % 3], seed: 7 + i * 13 });
   }
   fig.play('idle', { fade: 0 });
   fig.group.position.x = (i - (n - 1) / 2) * 0.55;
@@ -70,10 +71,11 @@ const frame = () => {
   scene.updateMatrixWorld(true);
   fig.bones.head.getWorldPosition(head);
   const d = num('dist', n > 1 ? 0.5 + n * 0.5 : 0.62), yaw = (num('yaw', 12) * Math.PI) / 180;
-  const c = n > 1 ? new THREE.Vector3(0, head.y + 0.03, head.z) : head.clone().add(new THREE.Vector3(0, 0.035, 0));
+  const c = n > 1 ? new THREE.Vector3(0, head.y + 0.03, head.z) : head.clone().add(new THREE.Vector3(0, num('cy', 0.035), 0));
   camera.position.set(c.x + Math.sin(yaw) * d, c.y + 0.02, c.z + Math.cos(yaw) * d);
   camera.lookAt(c);
 };
+if (qs.has('clay')) clayUniform.value = num('clay', 0); // (1 the bare sculpt, 2 its material ids in colours)
 faceView.on = false; // (no view here: every face fully animated)
 let manual = null;
 lab.set = (e) => (lab.figs.forEach((f) => f.setFaceState(e)), (manual = null));

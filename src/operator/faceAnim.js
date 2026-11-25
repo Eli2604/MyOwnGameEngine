@@ -312,6 +312,7 @@ export class FaceAnim {
     this.B[3] = E.lipUp;
     this.G[0] = this.G[1] = 0;
     this.G[2] = E.squint;
+    this.G[3] = 0; // (no lashes: faceRig.js lashAt)
     Object.assign(this.cur, E);
   }
 
@@ -385,6 +386,7 @@ export class FaceAnim {
     this.B[0] = Math.max(-1, Math.min(1, C.browIn + (sp ? 0.25 * M.jaw : 0) + (dead ? 0 : wob)));
     this.B[1] = Math.max(-1, Math.min(1, C.browOut + (sp ? 0.2 * M.jaw : 0)));
     this.G[2] = Math.max(0, Math.min(1, C.squint + (dead ? 0 : wob)));
+    this.G[3] = 1; // (the lashes shown: near, the face whole)
     if (this.eyes) {
       // the gaze: to what he looks at, or glances of his own (small, every second or so); a saccade
       // is quick (the eyes there in ~50 ms), and a large one takes a blink with it

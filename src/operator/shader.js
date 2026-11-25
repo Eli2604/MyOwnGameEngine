@@ -28,7 +28,7 @@ export function makeOperatorMaterial() {
   for (const k of GARMENT_UNIFORMS) U[k] = { value: [0, 0, 0, 0] };
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   m.onBeforeCompile = (sh) => operatorShader(sh, U);
-  m.customProgramCacheKey = () => 'operator-v8';
+  m.customProgramCacheKey = () => 'operator-v9';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -70,12 +70,16 @@ vec3 bumpN(vec3 sp,vec3 n,float h){vec3 dx=dFdx(sp),dy=dFdy(sp);vec3 r1=cross(dy
  vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2);return normalize(abs(det)*n-g);}
 vec3 sc,sSheen,sEm;float sr,sm,sh;
 float gFw;
+// (a noise's octave band-limited to the pixel (gFw): faded to its mean where its cells are under ~3 pixels,
+// so a far or a fine pattern is not drawn as a stipple (aliasing: a bump's per-quad derivative of it most of all))
+float aF(float f){return 1.-smoothstep(.15,.45,gFw*f);}
+float vQ(vec3 q,float f){float a=aF(f);if(a<=0.)return .5;return mix(.5,vn(q),a);}
+float vA(vec3 p,float f){return vQ(p*f,f);}
 ${GARMENT_FRAG_FN}
 void surf(){
  int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);
- float wv=vn(p*1400.);
- gFw=length(fwidth(p));float rf=clamp(1.-gFw*220.*1.5,0.,1.);
- if(id==0||id==17||id==18){sc=camo(p);sr=.92;sh=.00025*wv+.0004*vn(p*420.);
+ gFw=length(fwidth(p));float wv=vA(p,1400.);float rf=clamp(1.-gFw*220.*1.5,0.,1.);
+ if(id==0||id==17||id==18){sc=camo(p);sr=.92;sh=.00025*wv+.0004*vA(p,420.);
    sh+=.00018*rf*max(step(.92,fract(p.x*220.+p.z*220.)),step(.92,fract(p.y*220.)));
    if(id==18){float sd=abs(p.z-.006);float outer=step(.14,abs(p.x));
      sh-=.0008*outer*(1.-smoothstep(.0008,.0024,sd));
@@ -84,25 +88,26 @@ void surf(){
    if(id==17){float row=fract(p.y*38.);float band=smoothstep(.0,.06,row)*(1.-smoothstep(.56,.62,row));
      float tack=smoothstep(.0,.05,abs(fract(p.x*26.)-.5)-.44);sh+=.0016*band-.0006*tack*band;sc*=mix(.78,1.,band);}}
  else if(id==1){}
- else if(id==2){vec3 hw=p+.004*vec3(vn(p*90.),0.,vn(p*90.+3.));float s=.6*vn(vec3(hw.x*1100.,hw.y*300.,hw.z*1100.))+.4*vn(hw*500.);sc=mix(lin(vec3(.62,.38,.2)),lin(vec3(.34,.19,.09)),s);sc*=.85+.3*vn(p*90.);sr=.85;sh=.0007*s;}
+ else if(id==2){vec3 hw=p+.004*vec3(vn(p*90.),0.,vn(p*90.+3.));float s=.6*vQ(vec3(hw.x*1100.,hw.y*300.,hw.z*1100.),1100.)+.4*vA(hw,500.);sc=mix(lin(vec3(.62,.38,.2)),lin(vec3(.34,.19,.09)),s);sc*=.85+.3*vn(p*90.);sr=.85;sh=.0007*s;
+   if(uHair.a>0.)sc=mix(mix(uHair.rgb*1.3,uHair.rgb*.55,s),lin(vec3(.62,.6,.57)),smoothstep(.65,1.,uBuild.z)*.8)*(.85+.3*vn(p*90.));}
  else if(id==3){sc=lin(vec3(.64,.56,.43))*(.92+.1*fbm(p*35.));sc=mix(sc,lin(vec3(.74,.67,.54)),smoothstep(.68,.72,fbm(p*80.)));sr=.72;sh=.00025*fbm(p*350.);}
- else if(id==4){sc=lin(vec3(.68,.53,.38))*(.88+.17*fbm(p*70.));sr=.95;sh=.00035*vn(p*1300.);}
- else if(id==5){sc=lin(vec3(.11,.11,.11))*(.9+.2*vn(p*200.));sr=.62;sh=.00012*vn(p*2000.);}
- else if(id==6){sc=lin(vec3(.15,.155,.16));sm=.6;sr=.36;sc=mix(sc,lin(vec3(.35,.35,.36)),smoothstep(.72,.8,fbm(p*120.)));sh=.00006*vn(p*1800.);}
+ else if(id==4){sc=lin(vec3(.68,.53,.38))*(.88+.17*fbm(p*70.));sr=.95;sh=.00035*vA(p,1300.);}
+ else if(id==5){sc=lin(vec3(.11,.11,.11))*(.9+.2*vn(p*200.));sr=.62;sh=.00012*vA(p,2000.);}
+ else if(id==6){sc=lin(vec3(.15,.155,.16));sm=.6;sr=.36;sc=mix(sc,lin(vec3(.35,.35,.36)),smoothstep(.72,.8,fbm(p*120.)));sh=.00006*vA(p,1800.);}
  else if(id==7){sc=lin(vec3(.03,.035,.045));sr=.04;sm=.9;}
- else if(id==8){sc=lin(vec3(.42,.3,.19))*(.92+.1*vn(p*150.));sr=.48;sh=.00015*vn(p*1500.);}
+ else if(id==8){sc=lin(vec3(.42,.3,.19))*(.92+.1*vn(p*150.));sr=.48;sh=.00015*vA(p,1500.);}
  else if(id==9){vec2 g=vUV*78.;float lx=1.-smoothstep(.08,.14,fract(g.x)),ly=1.-smoothstep(.08,.14,fract(g.y));
    float dots=step(.72,fract(g.x*3.))*step(.72,fract(g.y*3.));
-   sc=mix(lin(vec3(.72,.64,.49)),lin(vec3(.24,.2,.15)),.8*clamp(lx+ly+dots*.5,0.,1.));sc*=.9+.15*vn(p*200.);sr=1.;sh=.00045*wv+.0005*vn(p*500.);}
- else if(id==10||id==13){sc=lin(vec3(.58,.48,.36))*(.92+.1*fbm(p*60.));sr=.68;sh=.0001*vn(p*1500.);}
- else if(id==11){sc=lin(vec3(.52,.42,.3))*(.88+.15*fbm(p*50.));sr=.85;sh=.0003*vn(p*900.);
+   sc=mix(lin(vec3(.72,.64,.49)),lin(vec3(.24,.2,.15)),.8*clamp(lx+ly+dots*.5,0.,1.));sc*=.9+.15*vn(p*200.);sr=1.;sh=.00045*wv+.0005*vA(p,500.);}
+ else if(id==10||id==13){sc=lin(vec3(.58,.48,.36))*(.92+.1*fbm(p*60.));sr=.68;sh=.0001*vA(p,1500.);}
+ else if(id==11){sc=lin(vec3(.52,.42,.3))*(.88+.15*fbm(p*50.));sr=.85;sh=.0003*vA(p,900.);
    float lx=abs(abs(p.x)-.125);
    if(p.z>.03&&p.y>.07&&p.y<.2){float L=step(.62,fract(p.y*75.+lx*40.))*(1.-smoothstep(.016,.022,lx));sc=mix(sc,lin(vec3(.22,.19,.15)),L*.85);sh+=.0009*L;}
    float dust=.6*(.4+.6*fbm(p*22.));sc=mix(sc,lin(vec3(.74,.66,.54)),dust*.45);sr=1.;}
- else if(id==12){sc=lin(vec3(.45,.38,.28));sr=.95;sh=.0004*abs(sin(p.y*2400.+p.x*2400.));}
+ else if(id==12){sc=lin(vec3(.45,.38,.28));sr=.95;sh=.0004*abs(sin(p.y*2400.+p.x*2400.))*aF(1080.);}
  else if(id==14){vec2 u=clamp(vUV,0.,1.);float st=step(.5,fract(u.y*6.5));sc=mix(lin(vec3(.23,.23,.21)),lin(vec3(.74,.72,.66)),st);
    if(u.x<.42&&u.y>.46){sc=lin(vec3(.2,.2,.19));vec2 q=fract(vec2(u.x*12.,u.y*10.));if(length(q-.5)<.22)sc=lin(vec3(.74,.72,.66));}sr=.9;}
- else if(id==19){vec3 hw=p+.003*vec3(vn(p*120.),0.,vn(p*120.+3.));float s=vn(vec3(hw.x*1500.,hw.y*900.,hw.z*1500.));sc=mix(lin(vec3(.5,.31,.17)),lin(vec3(.28,.16,.08)),s);sc*=.85+.25*vn(p*160.);sr=.8;sh=.0004*s;}
+ else if(id==19){vec3 hw=p+.003*vec3(vn(p*120.),0.,vn(p*120.+3.));float s=vQ(vec3(hw.x*1500.,hw.y*900.,hw.z*1500.),1500.);sc=mix(lin(vec3(.5,.31,.17)),lin(vec3(.28,.16,.08)),s);sc*=.85+.25*vn(p*160.);sr=.8;sh=.0004*s;}
  else if(id==15){sc=lin(vec3(.48,.4,.3))*(.9+.12*fbm(p*40.));sr=.95;sh=.0004*wv;
    float row=fract(p.y*38.);sh+=.0012*smoothstep(.0,.06,row)*(1.-smoothstep(.56,.62,row));}
  if(id==0||id==17||id==18||id==9||id==12||id==15||id==4||id==19)sSheen=sc*.55+.03;

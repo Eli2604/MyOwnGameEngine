@@ -62,6 +62,7 @@ import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt } from './animAdjust.js';
 import { CUSTOM, isCustomId } from '../ai/customReg.js';
 import { garmentOf, faceOf } from './garment.js';
+import { beardShell } from './faceRig.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -3633,7 +3634,12 @@ function bareSet(A, R) {
   toFigure(P.H, R.faceBare);
   return [geometryOf(R.personBare, null, 'body'), A.person[1], geometryOf(R.faceBare, null, 'face'), bareHands(A.person[3])];
 }
-/** The gloved hands as bare ones: the same geometry (its buffers shared), the gloves' id (4) as skin's (1). */
+/**
+ * The gloved hands as bare ones: the same geometry (its buffers shared), the gloves' id (4) as skin's (1);
+ * their occlusion lightened: it was baked round the rifle's grip, and a bare hand without it (a captain's
+ * holding his papers) showed the inside of the fist and the fingers black (BARE_HAND_AO).
+ */
+export const BARE_HAND_AO = 0.35;
 function bareHands(g) {
   const h = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(g.attributes)) h.setAttribute(k, a);
@@ -3641,8 +3647,39 @@ function bareHands(g) {
   const id = g.attributes.aId.array.slice();
   for (let i = 0; i < id.length; i++) if (id[i] === 4) id[i] = 1;
   h.setAttribute('aId', new THREE.BufferAttribute(id, 1));
+  const ao = g.attributes.aAO.array.map((a) => 1 - (1 - a) * BARE_HAND_AO);
+  h.setAttribute('aAO', new THREE.BufferAttribute(ao, 1));
   h.boundingSphere = g.boundingSphere;
   return h;
+}
+
+/** A beard's shell for a face's geometry (figure space, skinned: A.person[2]); cached per geometry. null: none. */
+const BEARDS = new WeakMap();
+export function beardGeometry(face) {
+  if (!face?.attributes?.aId || !face.index) return null;
+  if (BEARDS.has(face)) return BEARDS.get(face);
+  const P = face.attributes.position.array, N = face.attributes.normal.array, F = SC.P.H;
+  const toHead = (i) => {
+    const q0 = P[i * 3] - F.o[0], q1 = P[i * 3 + 1] - F.o[1], q2 = P[i * 3 + 2] - F.o[2];
+    return [q0 * F.x[0] + q1 * F.x[1] + q2 * F.x[2], q0 * F.y[0] + q1 * F.y[1] + q2 * F.y[2], q0 * F.z[0] + q1 * F.z[1] + q2 * F.z[2]];
+  };
+  const S = beardShell(P, N, face.index.array, face.attributes.aId.array, toHead);
+  let g = null;
+  if (S) {
+    g = new THREE.BufferGeometry();
+    const nv = S.verts.length;
+    for (const [k, a] of Object.entries(face.attributes)) {
+      const w = a.itemSize, src = a.array, out = new src.constructor(nv * w);
+      for (let j = 0; j < nv; j++) for (let c = 0; c < w; c++) out[j * w + c] = src[S.verts[j] * w + c];
+      if (k === 'position') for (let j = 0; j < nv; j++) for (let c = 0; c < 3; c++) out[j * 3 + c] += N[S.verts[j] * 3 + c] * S.off[j];
+      if (k === 'aId') out.fill(2);
+      g.setAttribute(k, new THREE.BufferAttribute(out, w));
+    }
+    g.setIndex(nv > 65535 ? S.idx : new THREE.BufferAttribute(new Uint16Array(S.idx), 1));
+    g.computeBoundingSphere();
+  }
+  BEARDS.set(face, g);
+  return g;
 }
 
 function assemble(R) {
@@ -5107,6 +5144,7 @@ export class OperatorFigure {
   setLooks(L) {
     for (const o of this.looksParts ?? []) o.parent?.remove(o);
     this.looksParts = [];
+    this.beardMesh = null;
     const U = this.mat?.userData ?? {};
     const hex = (h, d) => {
       const m = /^#?([0-9a-f]{6})$/i.exec(String(h ?? ''));
@@ -5143,10 +5181,22 @@ export class OperatorFigure {
         tail.position.set(0, 0.02, -0.12);
         tail.rotation.x = 0.35;
       }
-      if (L.hair === 'beard') {
-        const beard = add('head', new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.5), hairM));
-        beard.position.set(0, -0.005, 0.03);
-        beard.scale.set(1, 0.8, 0.9);
+    }
+    // a beard: a shell over his jaw's own skin (faceRig.js beardShell: the same both sides, its thickness
+    // fuller at the chin), skinned as his face and moved by its rig (the jaw); on his far meshes it is the
+    // painted one only (garment.js: uBuild.w). (A sphere's band on the head bone was a beard on one jaw.)
+    this.beardMesh = null;
+    if (L.hair === 'beard' || L.beard === true) {
+      const geo = beardGeometry(this.A.person?.[2]);
+      const body = this.lod?.[0]?.[0];
+      if (geo && body?.parent) {
+        const b = (this.beardMesh = new THREE.SkinnedMesh(geo, this.mat));
+        b.frustumCulled = false;
+        b.castShadow = b.receiveShadow = true;
+        b.visible = this.detail;
+        body.parent.add(b);
+        b.bind(this.skel);
+        this.looksParts.push(b);
       }
     }
     if (L.chains) {
@@ -5622,6 +5672,7 @@ export class OperatorFigure {
     this.detail = hi;
     const src = hi ? this.A : lo;
     for (const [m, k, i] of this.lod) m.geometry = i < 0 ? src[k] : src[k][i];
+    if (this.beardMesh) this.beardMesh.visible = hi;
     return true;
   }
   /**

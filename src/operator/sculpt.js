@@ -261,15 +261,20 @@ function gFace(x,y,z){
   n=smin(n,sdSph(x+.0118,y+.018,z-.096,.0074),.006);
   n=smax(n,-sdSph(x-.0062,y+.0258,z-.1,.0034),.002);n=smax(n,-sdSph(x+.0062,y+.0258,z-.1,.0034),.002);
   d=smin(d,n,.012);
-  for(var sx=-1;sx<=1;sx+=2)d=smax(d,-sdCap(x,y,z,[sx*.017,-.012,.094],[sx*.028,-.046,.086],.0026,.0026),.004);
-  
+  // the folds from the nose to the mouth's corners: the surface let in a millimetre along a line, not a cut (a
+  // capsule carved under the skin left a hidden void that met the surface as a black pit by each corner)
+  if(z>.05)for(var sx=-1;sx<=1;sx+=2){var gx=x-sx*.017,gy=y+.012,ux=sx*.0105,uy=-.033,tq=(gx*ux+gy*uy)/(ux*ux+uy*uy);tq=tq<0?0:tq>1?1:tq;
+    var qx=gx-ux*tq,qy=gy-uy*tq;d+=.0011*Math.exp(-(qx*qx+qy*qy)/.0000075)*Math.min(1,tq*6)*Math.min(1,(1-tq)*4);}
   d=smin(d,sdCap(x,y,z,[-.015,-.052,.087],[.015,-.052,.087],.0072,.0072),.006);
+  // the lips: the upper a roll over the mouth's line, the lower a fuller one under it (the mouth's cut, faceRig.js, between them)
+  d=smin(d,sdE(x,y+.0497,z-.0953,.0195,.003,.0042),.0025);
+  d=smin(d,sdE(x,y+.0567,z-.0943,.0178,.004,.0047),.0025);
   d=smin(d,sdCap(x,y,z,[0,-.06,-.005],[0,-.2,.0],.05,.056),.03);
   if(BARE)for(var ex=-1;ex<=1;ex+=2){
     // an eye's socket; with the face's rig (faceRig.js: an eyeball and lids of their own in it) a pit for them
     // (the hollow of the orbit round it first: between the brow, the nose's bridge and the cheekbone)
     if(REAL){d=smax(d,-sdE(x-ex*FC.HOLLOW[0],y-FC.HOLLOW[1],z-FC.HOLLOW[2],FC.HOLLOW[3],FC.HOLLOW[4],FC.HOLLOW[5]),.012);
-      d=smax(d,-sdE(x-ex*FC.E[0],y-FC.E[1],z-FC.PITZ,FC.PIT[0],FC.PIT[1],FC.PIT[2]),.004);}
+      d=smax(d,-sdE(x-ex*FC.E[0],y-FC.E[1]-FC.PITY,z-FC.PITZ,FC.PIT[0],FC.PIT[1],FC.PIT[2]),.004);}
     else d=smax(d,-sdSph(x-ex*.031,y-.017,z-.074,.0135),.006);
     d=smin(d,sdE(x-ex*.081,y-.004,z+.014,.012,.03,.019),.008); // an ear (under the headset's cup on the soldier)
     d=smax(d,-sdE(x-ex*.093,y-.004,z+.01,.006,.016,.009),.004); // its hollow
@@ -596,6 +601,7 @@ function polygonize(name,prog,hOverride){
   if(REAL){REAL=false;addFaceParts(out,{eyes:name==='faceBare',detail:h<=.0025});}
   return out;
 }
-return {ARMS:ARMS,P:P,HF:HF,CHUNKS:CHUNKS,polygonize:polygonize,HANDS:HANDS,getId:function(){return ID;}};
+// mapReal: a chunk's field as the face's rig sculpts it (REAL: the eyes' pits, faceRig.js), for the tests
+return {ARMS:ARMS,P:P,HF:HF,CHUNKS:CHUNKS,polygonize:polygonize,HANDS:HANDS,getId:function(){return ID;},mapReal:function(name,x,y,z){REAL=true;var d=CHUNKS[name].map(x,y,z);REAL=false;return d;}};
 })();
 
