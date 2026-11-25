@@ -262,3 +262,12 @@ test("the submarine's jumping wires drawn as lines too (one pixel however far: a
   assert.match(src, /new THREE\.LineSegments\(wl, /);
   assert.doesNotMatch(src, /hole: new THREE\.MeshBasicMaterial\(\{ color: 0x070808 \}\)/);
 });
+
+test('the kraken blanches to a pale flesh, not near-white (white arms at night under a flash and the film\'s exposure)', async () => {
+  const { KRAKEN_PALE } = await import('../src/render/kraken.js');
+  assert.ok(lum(KRAKEN_PALE) < 0.45, `${lum(KRAKEN_PALE)}`);
+  assert.ok(KRAKEN_PALE[0] > KRAKEN_PALE[2], 'a flesh, warm');
+  const src = readFileSync(new URL('../src/render/kraken.js', import.meta.url), 'utf8');
+  assert.match(src, /uKPale \* 0\.75\)/);
+  assert.doesNotMatch(src, /vec3\(0\.74, 0\.72, 0\.68\)/);
+});

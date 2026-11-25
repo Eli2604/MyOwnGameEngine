@@ -223,6 +223,9 @@ float kN(vec3 x) {
 }
 float kF(vec3 p) { return 0.55 * kN(p) + 0.3 * kN(p * 2.1 + 3.1) + 0.15 * kN(p * 4.3 + 7.7); }`;
 
+/** Its skin blanched (K.pale 1, as it flinches: × 0.75 of the way there), linear: a pale greyish flesh. */
+export const KRAKEN_PALE = [0.46, 0.39, 0.35];
+
 /** Uniforms every part of one kraken shares: the time, its mood, its pallor, its size, the night's glow. */
 function makeUniforms() {
   return { uKTime: { value: 0 }, uKMood: { value: 0.2 }, uKPale: { value: 0 }, uKSize: { value: 30 }, uKGlow: { value: 0 }, uKPulse: { value: 0 } };
@@ -328,8 +331,9 @@ ${NOISE}`,
   }`
       : ''
   }
-  // blanched (flinching)
-  c = mix(c, vec3(0.74, 0.72, 0.68), uKPale * 0.85);
+  // blanched (flinching): a pale, greyish flesh (KRAKEN_PALE), not near-white: at night, under a
+  // shot's flash and the film's exposure, white arms blew out into white columns round her hull
+  c = mix(c, vec3(${KRAKEN_PALE.map((v) => v.toFixed(3)).join(", ")}), uKPale * 0.75);
   diffuseColor.rgb = c;
   // points of cold light along it in the dark
   kGlow = smoothstep(0.925, 0.955, kN(P * 2.1 + 11.0)) * (1.0 - belly) * (0.45 + 0.55 * sin(uKTime * 1.1 + n1 * 23.0));
