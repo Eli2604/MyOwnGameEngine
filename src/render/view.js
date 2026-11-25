@@ -18,7 +18,7 @@ import { applyQualityKnobs } from './qualityApply.js';
 import { setFaceView } from '../operator/faceAnim.js';
 import { VolumeRenderer } from './volume.js';
 import { MarkerRenderer } from './markers.js';
-import { edgeGround, edgeMaterial, setEdgeFade } from './edgeGround.js';
+import { edgeGround, edgeMaterial, setEdgeFade, shoreSkirt } from './edgeGround.js';
 import { PuddleRenderer } from './puddles.js';
 import { IceRenderer } from './ice.js';
 import { TorchRenderer } from './torches.js';
@@ -38,7 +38,7 @@ import { RainPuddleRenderer } from './rainPuddles.js';
 import { updateClouds, CloudRenderer, setCloudLight, setCloudFlash, CLOUD_UNIFORMS } from './clouds.js';
 import { cloudCover } from '../sim/clouds.js';
 import { nightLook, exposureAt } from './nightLight.js';
-import { flashEnvelope, flashLight } from './lightningFlash.js';
+import { flashEnvelope, flashLight, flashExposure } from './lightningFlash.js';
 import { FogBankRenderer, fogAt } from './weatherZones.js';
 import { voxelDecals } from './decals.js';
 import { LampRenderer } from './lamps.js';
@@ -167,6 +167,21 @@ export function lazyMatrices(o) {
     }
     updateMatrixWorld.call(this, force);
   };
+}
+
+/**
+ * How many places left are kept built (their surface, props, crews and so their shader programs):
+ * the tier's (render/quality.js keepPlaces: none on the lowest), never under the floor something
+ * playing asks for (the intro movie: its docks kept while it is at sea, so a jump back to them does
+ * not mesh and compile them again: 80-110 s on the laptop with the ladder down at the lowest).
+ */
+export function keptPlaces(tier = 0, floor = 0) {
+  return Math.max(tier ?? 0, floor ?? 0);
+}
+
+/** How lit the background compile's plain stand-ins are drawn (0..1: render/asyncCompile.js opts.light): by the sky's and the sun's light now. */
+export function standInLight(hemi = 1, sun = 1) {
+  return Math.min(1, 0.45 * (hemi ?? 1) + 0.4 * (sun ?? 1));
 }
 
 /** Owns the three.js scene and all renderers of the simulation state. */
@@ -356,7 +371,7 @@ export class View {
     // stand-in of its colour meanwhile, the loading screen held till they are in (main.js
     // settleScene). On wherever the driver compiles in parallel (KHR_parallel_shader_compile);
     // ?asyncCompile=0 to compile as three does, each program when first drawn, the page waiting
-    this.asyncCompile = /[?&]asyncCompile=0/.test(globalThis.location?.search ?? '') ? null : installAsyncCompile(this.renderer, { gate: (scene) => scene === this.scene });
+    this.asyncCompile = /[?&]asyncCompile=0/.test(globalThis.location?.search ?? '') ? null : installAsyncCompile(this.renderer, { gate: (scene) => scene === this.scene, light: () => standInLight(this.hemi?.intensity, this.sun?.intensity) });
     // (the crews' and the yards' seamen alike: render/frigateCrew.js warmUp)
     crewHooks.precompile = (obj) => Promise.race([this.enemies.precompile(obj), new Promise((r) => setTimeout(r, this.enemies.precompileWait))]);
     this.ropes = new RopeRenderer(this.root); // ropes and cables (ai/rope.js): fast ropes, ziplines, rappel ropes
@@ -652,6 +667,25 @@ export class View {
       this.ground.position.y = edge.y + (edge.snow ?? 0) - Math.min(0.02, world.h * 0.2);
       this.ground.scale.set(diag * 24, diag * 24, 1);
     }
+    // a shore's land (a beach, its dunes) carried on past the box's sides, the sea's side left to the
+    // ocean: the world's edge no longer a cut through the beach (render/edgeGround.js shoreSkirt)
+    if (this.skirt) {
+      this.root.remove(this.skirt);
+      this.skirt.geometry.dispose();
+      this.skirt = null;
+    }
+    const sk = world.sea && !world.vacuum && !this.archSpec ? shoreSkirt(world) : null;
+    if (sk) {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(sk.pos, 3));
+      g.setIndex(sk.idx);
+      g.computeVertexNormals();
+      this.skirt = new THREE.Mesh(g, edgeMaterial(sk.layer));
+      setEdgeFade(this.skirt.material, diag);
+      this.skirt.name = 'shore skirt';
+      this.skirt.receiveShadow = true;
+      this.root.add(this.skirt);
+    }
 
     this.camera.near = Math.max(0.002, world.h * 0.3);
     // far enough for the island group and the sea beyond it
@@ -746,6 +780,12 @@ export class View {
   }
 
   /** The camera's position in the world's own coordinates ([x, y, z]). */
+  /** The fewest places left kept built while something plays (keptPlaces): the intro movie asks for its docks. */
+  setKeepFloor(n = 0) {
+    this.keepFloor = n;
+    if (this.surface) this.surface.keep = this.props.keep = keptPlaces(this.preset?.keepPlaces, n);
+  }
+
   cameraLocal() {
     const c = this.root.worldToLocal(this._camLocal.copy(this.camera.position));
     return [c.x, c.y, c.z];
@@ -1022,7 +1062,11 @@ export class View {
       U.uFlash.value = 0;
       return null;
     }
-    const F = flashLight(k, { exposure: this.renderer.toneMappingExposure, sun: this.sun.intensity, hemi: this.hemi.intensity });
+    // (through a world camera its own exposure lifts the frame again after the tone mapping: the night
+    // shots' ×2.5 took a flash's capped light to white on the kraken's wet arms and the smoke round
+    // them, spread by the lens's bloom into white blobs: render/lightningFlash.js flashExposure)
+    const cineGain = this.cinema?.active ? this.cinema.frameSettings?.final?.gainExp ?? 1 : 1;
+    const F = flashLight(k, { exposure: flashExposure(this.renderer.toneMappingExposure, cineGain), sun: this.sun.intensity, hemi: this.hemi.intensity });
     const was = { sun: this.sun.intensity, col: this.sun.color.getHex(), pos: this.sun.position.clone(), bg: this.scene.background, fog: this.scene.fog?.color.getHex() };
     const tint = (this._flashC ??= new THREE.Color(0xcfdcff));
     // (its share of the light now: all of it by night, little at noon)
@@ -1284,7 +1328,7 @@ export class View {
         this.surface.invalidate();
       }
       // (the places left whose surface and props are kept built, hidden: a jump back is not a rebuild)
-      this.surface.keep = this.props.keep = P.keepPlaces ?? 0;
+      this.surface.keep = this.props.keep = keptPlaces(P.keepPlaces, this.keepFloor);
     }
     // the sun's shadow map: its size (a new map, no compile), its softness
     if (this.sun.shadow.mapSize.x !== P.shadowMap) {
@@ -1448,6 +1492,8 @@ export class View {
     if (this.voxels.mesh) this.voxels.mesh.visible = !smoothShown;
     this.updateSea();
     if (this.sea) this.ocean.update(this.time);
+    // (its fine middle under the camera: a ship a mile out sat on its coarse outer cells)
+    if (this.sea) this.ocean.follow(this.cameraLocal(), this.world.sea?.slopeX ?? 0, this.world.sea?.slopeZ ?? 0);
     if (this.sea) this.ocean.updateIce(this.world?.ice);
     // the white water where the ships' hulls meet the sea, their bow waves and wakes (render/ocean.js)
     if (this.sea) this.ocean.setShipFoam(this.world?.frigates?.length ? shipFoamOf(this.world, this.cameraLocal()) : null);

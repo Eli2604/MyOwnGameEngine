@@ -23,11 +23,28 @@ import * as THREE from 'three';
  * Without the extension it does nothing (the compile would block anyway). The shadow pass (no
  * scene) is left alone: its depth programs are small.
  *
- *   const ac = installAsyncCompile(renderer, { gate: (scene) => scene === view.scene });  ...each frame after drawing: ac.flush()
+ *   const ac = installAsyncCompile(renderer, { gate: (scene) => scene === view.scene, light: () => 0..1 });  ...each frame after drawing: ac.flush()
+ *   (light: how lit the stand-ins are drawn now; a material may give its own userData.standColor: standColor)
  *   ac.stats  { on, skipped, compiled, pending (queued or compiling), slowest }
  *   ac.idle(ms)  nothing queued or compiling, and nothing new for ms (a scene's programs all in)
  */
 const WHITE = new THREE.Color(1, 1, 1);
+const _sc = new THREE.Color();
+
+/**
+ * A stand-in's colour for a material (before the light): its own userData.standColor ([r, g, b]
+ * linear) if it gives one; a library material (its colour in its texture) a mid grey; one whose
+ * colour is its shader's own (an onBeforeCompile over a white base and no map: the kraken's skin)
+ * a dark grey, not the white of its base; else its colour, a little darkened.
+ */
+export function standColor(m) {
+  const sc = m.userData?.standColor;
+  if (sc) return _sc.setRGB(sc[0], sc[1], sc[2]);
+  if (m.userData?.pbr) return _sc.copy(m.color ?? WHITE).multiplyScalar(0.35);
+  const own = typeof m.onBeforeCompile === 'function' && m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile;
+  if (own && !m.map && (!m.color || m.color.getHex() === 0xffffff)) return _sc.setRGB(0.12, 0.12, 0.12);
+  return _sc.copy(m.color ?? WHITE).multiplyScalar(0.6);
+}
 
 /** The kind of draw a program is for, besides the material (what else picks three's program). */
 export function drawKind(object, target) {
@@ -64,6 +81,10 @@ export function installAsyncCompile(renderer, opts = {}) {
   // at once, the page waiting), with or without vertex colours; one per material (its colour its
   // own, so three refreshes it), all of a kind sharing one small program
   const stands = new WeakMap();
+  const standLight = () => {
+    const k = opts.light?.();
+    return Number.isFinite(k) ? Math.min(1, Math.max(0.05, k)) : 1;
+  };
   const standFor = (m, object) => {
     if (!object.isMesh || m.transparent || m.visible === false || m.colorWrite === false || m.isShaderMaterial) return null;
     let s = stands.get(m);
@@ -74,7 +95,10 @@ export function installAsyncCompile(renderer, opts = {}) {
     }
     // (as if lit by half: unlit, the full colour glared; the library's materials are white, their
     // colour in the texture: a mid grey in its place)
-    s.color.copy(m.color ?? WHITE).multiplyScalar(m.userData?.pbr ? 0.35 : 0.6);
+    s.color.copy(standColor(m));
+    // (and by the light there is now (opts.light, 0..1): by night an unlit stand-in, under the night's
+    // exposure and a film camera's, was a white shape: the kraken's arms after a jump to its beat)
+    s.color.multiplyScalar(standLight());
     s.side = m.side;
     return s;
   };

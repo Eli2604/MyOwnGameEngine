@@ -16,6 +16,9 @@ import { INTRO_SCRIPT } from './introScript.js';
 import { IntroSound } from '../audio/introSound.js';
 import * as THREE from 'three';
 
+/** The places the intro keeps built while it plays (its docks while it is at sea): render/view.js keptPlaces. */
+export const INTRO_KEEP = 1;
+
 export class IntroPlayer {
   /**
    * film: another film played the same way (the office movie: src/office/officeMovie.js), { Director,
@@ -68,6 +71,9 @@ export class IntroPlayer {
     this.light = new THREE.PointLight(0xffc98a, 0, 10, 1.6);
     this.light.name = 'intro:shot light';
     (C.view?.root ?? C.scene)?.add(this.light);
+    // its other place kept built while it plays, whatever the tier (render/view.js keptPlaces): the
+    // docks' surface, props, crews and programs there when it jumps back to them, not built again
+    C.view?.setKeepFloor?.(INTRO_KEEP);
     this.ui();
     const D = C.view.cinema;
     this.D = D;
@@ -157,6 +163,7 @@ export class IntroPlayer {
     this.line(null);
     this.sound?.stop();
     if (this.light) this.light.intensity = 0;
+    this.ctx.view?.setKeepFloor?.(0);
     this.captionEl?.remove();
     this.skipEl?.remove();
     const D = this.D;

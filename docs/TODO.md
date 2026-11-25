@@ -1161,6 +1161,57 @@ scenes still too slow to play smoothly:
   - the wreck beat's sea: normal at jump('wreck', 6) and after playing from kraken 60 s into it
     (W3b-wreck-6, W3b-play-into-wreck); the tier stepped down to the lowest on its own mid-film.
 
+- Water4 (after verify7; shots: water4-shots, B-* / K*-* / P-* before and probes, A-* / A2-* after;
+  tests: test/waterLook.test.js):
+  - kraken 41's white blobs: not the HDR (read back before the bloom: nothing over 4, no NaN or Inf
+    in the frames that showed them). The white arm-shaped columns 2-3 s after a jump to kraken 40-41
+    (K4-c, K6-a; gone a second later: K6-nofire) were the background compile's stand-ins: the
+    kraken's skin programs compiling after the jump, it was drawn plain and unlit in its material's
+    white base × 0.6, white under the night's exposure × the film camera's ×2.46 and spread by the
+    lens's bloom. Stand-ins are now dimmed by the light there is (view.js standInLight), a
+    shader-coloured material's a dark grey, the kraken's skin its own red-brown (asyncCompile.js
+    standColor, userData.standColor). Also: a lightning flash's capped light was capped by the tone
+    mapping's exposure only, not the film camera's: now by both (render/lightningFlash.js
+    flashExposure; a forced, held bolt over the kraken: A-kraken-41-bolt, -bolt2); the kraken
+    blanching as a shot strikes it went to a near-white (0.74) skin: now a pale greyish flesh
+    (render/kraken.js KRAKEN_PALE: A-kraken-41-d before it). A firefly guard sits before the
+    bloom whatever the cause (render/post.js FIREFLY: NaN black by its bits, +Inf and anything over
+    64 capped, a lone pixel over 4× its neighbours pulled down; quality.js firefly 2/2/2/1/1).
+  - the sea battle's waterline: in a sea of Hs 1.7 m her wet band (0.4 m down) left the troughs a
+    metre of dry, stepped bottom planking and the foam on none of it (P-sea-wetred): the band now
+    1.6 m down to 0.9 m up, wet and foamed by where the sea is (render/frigate.js wetBandFoam). The
+    sea's fine middle follows the camera in steps of a fine cell (render/ocean.js follow), so a ship
+    far from the box is not on its 10-40 m outer cells.
+  - the castle pond's jets land in a splash (render/castleCourt.js splashCover): churned, broken
+    white at the foot, three rings running out and breaking up, flecks; no disc.
+  - the dunes: the lattice of dark smudges was the sand scan's dimples repeating (hex tiling off on
+    medium: D2-above vs D2-above-hex): sand and wet sand hex-tiled on medium and low too (quality.js
+    hexGround; pbr.js hex 2), their scans flattened at the bake (pbrScans.js uFlat). The world's edge:
+    the beach's own cross-section carried on past the box on its land sides (render/edgeGround.js
+    shoreSkirt).
+  - the submarine: her jumping wires drawn as lines too (a 3.6 cm rod broke into dashes), her
+    flooding holes a lit dark recess, not black.
+  - the jump back to the dock: the intro keeps its other place built whatever the tier (view.js
+    keptPlaces / setKeepFloor, introPlayer.js INTRO_KEEP): on the lowest (keepPlaces 0, where the
+    ladder sat on the loaded laptop) the dock's surface was meshed and 24 programs compiled again.
+    The crews themselves reloaded in ~1.5 s (their assets cached): it was not the figures.
+  - Left (water4):
+    - the kraken after a jump to its beat is drawn for a few seconds as a flat, unlit red-brown
+      stand-in while its skin's programs compile (A3-kraken-40-a, -41-a): no longer a white blob, but
+      its programs should be compiled ahead (the beat before it, or the place's prebuild);
+    - the frigate's waterline (A2-seaBattle-waterline, -bowfoam): the foam line is there but thin from
+      off her side, and the lowest strakes' plank ends still make a stepped lower edge where a trough
+      bares them: the hull's bottom planking (render/frigateHull.js) is boxes per strake, not a
+      smooth skin; the ship does not heave with the waves (her pose's y is the still sea's);
+    - the dunes: two straight dotted dark lines across the dry sand and dunes (A2-dunes-edge, A2-dunes-a:
+      not found; candidates the path's footprints, a terrace edge's faces) and a light lip where the
+      shore skirt meets the box's edge; the skirt is the edge's profile carried straight on (no dunes'
+      own shapes out there). The sand is hex-tiled on low to medium now; the lowest keeps the lattice;
+    - the submarine's flooding holes still read as rows of dark dashes from afar (they are her holes);
+    - test/worldSurface.test.js "shaded again within a budget" and "a chunk meshed again" fail here
+      (worldSurface.js untouched; a budget/timing test on the loaded machine), test/submarine.test.js
+      "within a cost bound" and test/kraken.test.js "its step is cheap" fail on time under load.
+
 - Grid solvers (heat, air, smoke, water) on the GPU with WebGPU compute, CPU path kept as fallback.
 - Shared general physics: one rigid-body core for vehicles, debris, props and ragdolls.
 - Room acoustics: echo and reverb from the size of a space and what is in it.

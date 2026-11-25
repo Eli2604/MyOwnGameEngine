@@ -44,6 +44,19 @@ const MAX_WAVES = 8;
 export const SHIP_FOAM = 6; // ships whose waterline and wake the sea draws (setShipFoam)
 
 let FRIGATE_WL = null;
+/** The step (m) the sea's mesh follows the camera in: its fine middle's ring spacing (inner m over 60 % of the rings). */
+export function oceanSnap(inner, rings) {
+  return inner / (0.6 * Math.max(1, rings));
+}
+/**
+ * Where the sea's mesh goes (its position's x and z in the world's frame) to have its fine middle
+ * under the camera at cam ([x, y, z]): center the mesh's own middle (the scene's), in steps of snap.
+ */
+export function oceanOffset(cam, center, snap) {
+  const s = snap > 0 ? snap : 1;
+  return [Math.round((cam[0] - center[0]) / s) * s, Math.round((cam[2] - center[1]) / s) * s];
+}
+
 /** The frigate's waterline (src/ship/frigateLayout.js): half her length on it, her half beam, its middle (her frame's x). */
 export function frigateWaterline() {
   if (FRIGATE_WL) return FRIGATE_WL;
@@ -390,6 +403,11 @@ export class Ocean {
         idx.push(a0 + j, b0 + j, b0 + j1, a0 + j, b0 + j1, a0 + j1);
       }
     }
+    // (its fine middle follows the camera: OCEAN_SNAP; a ship far out from the scene's box, as the
+    // sea battle's a mile off, sat on cells 10-40 m across, her waterline cut by their straight edges
+    // into a jagged dark band and the waves under her hardly drawn)
+    this.center = [cx, cz];
+    this.snap = oceanSnap(inner, rings);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length).map((_, k) => (k % 3 === 2 ? 1 : 0)), 3));
@@ -627,6 +645,21 @@ export class Ocean {
   }
 
   /**
+   * The sea's fine middle over the camera (cam: [x, y, z] in the world's frame; the mesh's parent's,
+   * with the sea's rotation: local x = x, local y = -z): moved in steps of its fine cells (snap), not
+   * smoothly, so the waves it samples stay put between the steps (the vertices still land a little
+   * apart from where they were: a step is a fine cell, a shift far below what the cells show).
+   * slopeX, slopeZ: a sea tilted against a settling ship (view.updateSea): its origin kept on its plane.
+   */
+  follow(cam, slopeX = 0, slopeZ = 0) {
+    if (!this.mesh || !cam || !this.center) return;
+    const [ox, oz] = oceanOffset(cam, this.center, this.snap);
+    this.mesh.position.x = ox;
+    this.mesh.position.z = oz;
+    this.mesh.position.y += slopeX * ox + slopeZ * oz;
+  }
+
+  /**
    * Height of the waves (m, relative to the still sea level) at world (x, z) now: the same
    * waves as the shader (their vertical part), lower in shallow water and in a hull's lee.
    * A swimmer rides on them.
@@ -839,7 +872,7 @@ varying float vOCrest;
         .replace(
           '#include <begin_vertex>',
           /* glsl */ `#include <begin_vertex>
-vOLocal = position.xy;
+
 vec3 oW = (modelMatrix * vec4(position, 1.0)).xyz;
 float oDep = oDepth(oW.xz);
 vec3 oN;
@@ -856,7 +889,9 @@ for (int k = 0; k < 2; k++) {
 }
 transformed += vec3(oD.x, -oD.z, oD.y);
 vOCrest = oD.y / max(uHs * 0.5, 0.05);
-vOWorld = oW + oD;`,
+vOWorld = oW + oD;
+// (the world's x and -z: the hole is in the world, the mesh follows the camera)
+vOLocal = vec2(oW.x, -oW.z);`,
         );
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\n' + common + WATER_SURFACE_GLSL)
