@@ -98,8 +98,7 @@ function toLocal(c, p) {
 const isGlassMat = (m) => MATERIALS[m]?.name === 'glass';
 
 /** A never-moved car's voxels as built (its owner's cells, in its frame): { cells, l, glass, n }. */
-export function voxelSnap(w, c) {
-  const cells = ownerCells(w, c.owner);
+export function voxelSnap(w, c, cells = ownerCells(w, c.owner)) {
   const n = cells.length, l = new Float32Array(n * 3), glass = new Uint8Array(n);
   const h = w.h;
   cells.forEach((i, k) => {
@@ -395,7 +394,17 @@ export class CarRenderer {
     if (c.body) return !!c.body.hidden && bodyLeft(c.body) > SHAPE_LEFT;
     if (!w?.mat || c.owner == null || c.owner < 0) return false;
     let m = this.items.get(c);
-    const snap = m?.snap ?? (this.snaps.get(c) ?? this.snaps.set(c, voxelSnap(w, c)).get(c));
+    if (!m?.snap && !this.snaps.has(c)) {
+      // (every never-moved car's cells in one pass over the solids: a yard of them at once)
+      if (this.ownersOf?.w !== w) {
+        if (w.listDirty) w.rebuildLists();
+        const want = new Map((w.cars ?? []).filter((q) => !q.body && q.owner >= 0).map((q) => [q.owner, []]));
+        for (let k = 0; k < w.solidCount; k++) want.get(w.owner[w.solids[k]])?.push(w.solids[k]);
+        this.ownersOf = { w, want };
+      }
+      this.snaps.set(c, voxelSnap(w, c, this.ownersOf.want.get(c.owner) ?? ownerCells(w, c.owner)));
+    }
+    const snap = m?.snap ?? this.snaps.get(c);
     // (checked every half second)
     const k = Math.floor((w.time ?? 0) * 2);
     if (snap.k !== k || snap.show == null) {
