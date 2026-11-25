@@ -120,10 +120,24 @@ export function skinGeometry(M, n, r = 1.6, shells = false) {
 /* ───────────────────────────── the coat ───────────────────────────── */
 
 const COATS = new Map();
-/** The coat: the skin and its shells of hair in one draw; bare skin leathery with a sheen; the eyes wet. */
+/**
+ * The coat: the skin and its shells of hair in one draw; bare skin leathery with a sheen; the eyes wet.
+ * The hair takes the scene's light as hair does (a physical material's sheen: a soft glow along its
+ * outline against the sun, and its share of the sky's and the ground's light from all round), so a
+ * black coat reads as a dark coat in the light and not as a hole; its strands close in shade (each its
+ * own, the difference fading as they come under a pixel: smooth fur, no salt and pepper).
+ */
+export const COAT_SHEEN = { k: 1.8, add: 0.05, max: 0.6, roughness: 0.5 };
+/** The sheen's colour for a hair's colour (linear rgb; as the shader has it: for the tests). */
+export function hairSheen(c) {
+  return c.map((v) => Math.min(COAT_SHEEN.max, v * COAT_SHEEN.k + COAT_SHEEN.add));
+}
+/** How a strand's shade differs from the coat's (min, max ×; the shader's: for the tests). */
+export const STRAND_SHADE = [0.85 * 0.8, 1.15 * 1.1];
+const SHEEN_GLSL = `min(diffuseColor.rgb * ${COAT_SHEEN.k.toFixed(3)} + ${COAT_SHEEN.add.toFixed(3)}, vec3(${COAT_SHEEN.max.toFixed(3)}))`;
 export function coatMaterial(density = 440) {
   if (COATS.has(density)) return COATS.get(density);
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0 });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0, sheen: 1, sheenRoughness: COAT_SHEEN.roughness, sheenColor: 0xffffff });
   const U = { uDensity: { value: density } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
@@ -148,6 +162,7 @@ uniform float uDensity;
 varying float vShell;
 varying vec3 vFP;
 varying vec2 vHair;
+vec3 apeSheen = vec3(0.0);
 float apeH(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
 float apeN(vec3 p) {
   vec3 i = floor(p), f = fract(p);
@@ -180,8 +195,11 @@ vec3 apeBump(vec3 sp, vec3 sn, vec2 dH, float fd) {
     // (each a thin cone, anywhere in its cell: thinner to its tip; the shorter ones end below the outer shells; the dark skin shows between them)
     vec3 f = fract(cp) - 0.5 - (vec3(apeH(q + 1.3), apeH(q + 5.1), apeH(q + 8.7)) - 0.5) * 0.45;
     if (len < vShell || dot(f, f) > 0.16 * (1.0 - 0.8 * vShell / len)) discard;
-    // each its own shade, lighter to its tip (a black coat shows by its sheen)
-    diffuseColor.rgb *= (0.75 + 0.5 * apeH(q + 3.7)) * (0.7 + 0.6 * vShell);
+    // each its own shade, a little lighter to its tip; the difference fading as the strands come
+    // under a pixel (where it would flicker as salt and pepper): the coat's own colour there
+    float grain = 1.0 - smoothstep(0.35, 1.5, px * uDensity);
+    diffuseColor.rgb *= mix(1.0, (0.85 + 0.3 * apeH(q + 3.7)) * (0.8 + 0.3 * vShell), grain);
+    apeSheen = ${SHEEN_GLSL};
   } else if (vHair.y > 2.9) {
     // an eye (render/creatureSculpt.js: bare 3 + how far from its axis): the black pupil, the iris round it
     // (its fibres, darker at its rim), the white beyond (dark in an ape: vHair.x of the iris's colour)
@@ -191,8 +209,9 @@ vec3 apeBump(vec3 sp, vec3 sn, vec2 dH, float fd) {
     c *= 1.0 - 0.5 * smoothstep(0.34, 0.44, r);
     diffuseColor.rgb = mix(c, diffuseColor.rgb * vHair.x, smoothstep(0.43, 0.49, r));
   } else if (vHair.y < 1.5) {
-    // the skin: under the hair dark
-    diffuseColor.rgb *= mix(0.5, 1.0, bareK);
+    // the skin: under the hair its roots, a shade darker than the strands; the hair's sheen on it
+    diffuseColor.rgb *= mix(0.78, 1.0, bareK);
+    apeSheen = ${SHEEN_GLSL} * (1.0 - bareK);
   }
 }`,
       )
@@ -214,9 +233,15 @@ if (vShell < 0.001 && vHair.y > 0.3 && vHair.y < 1.5) {
 // (an eye wet; bare skin with a sheen; hair matt but for its tips)
 // (an eye glassy; the mouth's inside wet; the teeth dull; bare skin leathery, a soft sheen; hair matt but for its tips)
 roughnessFactor = vHair.y > 2.9 ? 0.04 : vHair.y > 2.1 ? 0.4 : vHair.y > 1.5 ? 0.22 : mix(0.75 - 0.3 * vShell, 0.55, clamp(vHair.y, 0.0, 1.0));`,
+      )
+      .replace(
+        '#include <lights_physical_fragment>',
+        `#include <lights_physical_fragment>
+// (the hair's sheen; none on bare skin, an eye, the mouth)
+material.sheenColor = apeSheen;`,
       );
   };
-  m.customProgramCacheKey = () => 'ape-coat-v4';
+  m.customProgramCacheKey = () => 'ape-coat-v5';
   m.userData.U = U;
   COATS.set(density, m);
   return m;
