@@ -249,3 +249,51 @@ test('the van’s cab is open behind its glass: no paint across it between its s
   for (let k = 0; k < d.length; k += 3) if (d[k] > -0.4 && d[k] < S.ws.foot[0] && d[k + 1] > sill - 0.1 && Math.abs(d[k + 2]) < 0.9) inCab++;
   assert.ok(inCab > 50, `its dash, wheel and seats (${inCab} vertices)`);
 });
+
+test('the office building’s finishes: tiles on its voxels’ real faces, each kind its own (facade, plaster, ceilings, carpet, epoxy, raised floor…), gone with their voxel', async () => {
+  const { SCENARIOS, cloneScene, zoneScene } = await import('../src/scenarios.js');
+  const { createSimulation } = await import('../src/sim/createSimulation.js');
+  const { OfficeDress } = await import('../src/render/officeDress.js');
+  const sim = createSimulation(zoneScene(cloneScene(SCENARIOS.officeMovie), OFFICE_PLACE));
+  const pr = sim.world.props.find((p) => p.type === 'officeDress');
+  assert.ok(pr, 'the building has its finishes (a prop)');
+  const d = new OfficeDress(pr, sim.world);
+  for (const k of ['facade', 'reveal', 'membrane', 'louvre', 'wall', 'wallLab', 'wallHall', 'ceilA', 'ceilB', 'carpet', 'carpetGrey', 'porcelain', 'epoxy', 'raised', 'oak']) assert.ok(d.counts[k] > 20, `${k}: ${d.counts[k]} tiles`);
+  const on = (key) => {
+    const it = d.meshes.find((m) => m.key === key);
+    let n = 0;
+    for (const v of it.on) n += v;
+    return n / it.n;
+  };
+  assert.ok(on('facade') > 0.97 && on('reveal') > 0.9 && on('ceilA') > 0.95 && on('carpet') > 0.95, 'on the faces (the voxels found: snapped to the grid)');
+  // one program for them all
+  const keys = new Set(d.meshes.map((m) => m.mesh.material.customProgramCacheKey()));
+  assert.equal(keys.size, 1);
+  // a hole blown in the south facade: its tiles go with the voxels
+  const it = d.meshes.find((m) => m.key === 'facade');
+  const k = it.on.findIndex((v, i) => v && it.mats[i * 16 + 14] > 6);
+  assert.ok(k >= 0);
+  const S = 5;
+  for (let s = 0; s < S; s++) if (it.behind[k * S + s] >= 0) sim.world.clearVoxel(it.behind[k * S + s]);
+  for (let f = 0; f < 30; f++) d.update(0.1);
+  assert.equal(it.on[k], 0, 'its tile gone with them');
+  // the light panels go out with the office's power
+  const C = sim.world.cabinets.find((c) => c.name === 'Cabinet A');
+  C.on = false;
+  d.update(0.5);
+  assert.equal(d.mats.ceilA.userData.dress.uDEmit.value, 0);
+  assert.ok(d.mats.ceilB.userData.dress.uDEmit.value > 0, 'the lab’s on its own supply');
+});
+
+test('the motorway’s verges and carriageways are laid in its own ground layer (no longer a voxel up)', async () => {
+  const { SCENARIOS, cloneScene, zoneScene } = await import('../src/scenarios.js');
+  const { buildScene } = await import('../src/models/voxelizer.js');
+  const { MATERIALS } = await import('../src/sim/materials.js');
+  const { world: w } = buildScene(zoneScene(cloneScene(SCENARIOS.officeMovie), MOTORWAY_PLACE));
+  const at = (x, y, z) => MATERIALS[w.mat[w.idx(Math.floor(x / w.h), y, Math.floor(z / w.h))]]?.name ?? 'air';
+  assert.equal(at(100, 0, 3), 'grass', 'a grass verge');
+  assert.equal(at(100, 0, 15), 'concrete', 'the carriageway');
+  assert.equal(at(100, 0, 11), 'quarrySand', 'gravel under the guard rail');
+  assert.equal(at(100, 1, 3), 'air', 'nothing laid a voxel up');
+  assert.equal(at(100, 1, 15), 'air');
+});

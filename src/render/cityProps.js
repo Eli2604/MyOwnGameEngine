@@ -275,7 +275,8 @@ function windowFrame(h) {
   return merge(g);
 }
 
-function acUnit() {
+/** A roof's air-conditioning unit (also render/officeDress.js's). */
+export function acUnit() {
   const g = [];
   // the casing on its rails, louvres down its sides, the fan's shroud on top
   g.push(new THREE.BoxGeometry(1.3, 0.8, 0.9).translate(0, 0.5, 0));
@@ -285,7 +286,8 @@ function acUnit() {
   return merge(g);
 }
 
-function ventStack() {
+/** A vent stack with its cowl (also render/officeDress.js's). */
+export function ventStack() {
   const g = [];
   g.push(new THREE.CylinderGeometry(0.11, 0.11, 0.9, 10).translate(0, 0.45, 0));
   g.push(new THREE.CylinderGeometry(0.16, 0.16, 0.05, 10).translate(0, 0.02, 0));

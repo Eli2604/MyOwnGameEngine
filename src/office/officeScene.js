@@ -78,26 +78,11 @@ export const GUARD_ARMS = { roomS: 'pistol', labOffice: 'unarmed', hood: 'pistol
 
 const w = (o = {}) => ({ ...defaultWeather(), ...o });
 
-/** The window objects of the building (its glazing, both storeys; tempered glass, laminated nowhere). */
+/** The window objects of the building (its glazing, both storeys; tempered glass, laminated nowhere): OFFICE_BLOCK.windows. */
 export function officeBlockWindows() {
-  const out = [];
-  const [g, u] = OFFICE_BLOCK.floors;
-  const W = OFFICE_BLOCK.W / 2, D = OFFICE_BLOCK.D / 2, t = OFFICE_BLOCK.wall;
-  const win = (x, z, y, rotation, o = {}) =>
-    out.push({ type: 'window', params: { width: o.width ?? 1.5, height: o.height ?? 1.9, shape: 'rect', glass: 'tempered', frame: 'aluminium', frameWidth: 0.05, inlets: 'single', wall: t + 0.1, breakAt: -1, tint: '#c8dde6' }, x: BX + x, z: BZ + z, y, rotation });
-  const sill = 0.75;
-  // the west facade: a window in each room's end, both storeys (the upper ones are the way in off the roof)
-  for (const z of [-4, 4]) for (const y of [g, u]) win(-W + t / 2, z, y + sill, 270);
-  // the south front: the ground floor's (the entrance between), the upper floor's row
-  for (const x of [-11, -5.5, -2.5, 0.5, 4, 7.5, 10.5]) win(x, D - t / 2, g + sill, 0);
-  for (const x of [-10.5, -8, -5.75, -2.5, 0, 2.5, 5.75, 8, 10.5]) win(x, D - t / 2, u + sill, 0);
-  // the north side: the server room's and the lab's (high: the fume hood under the sill), the upper row
-  for (const x of [-10, -6, 3.5, 6]) win(x, -D + t / 2, g + 1.0, 180, { height: 1.5 });
-  for (const x of [-10.5, -8, -5.75, -2.5, 0, 2.5, 5.75, 8, 10.5]) win(x, -D + t / 2, u + sill, 180);
-  // the east end: the lab's and the lab office's, the upper offices'
-  for (const z of [-3, 5.5]) win(W - t / 2, z, g + sill, 90);
-  for (const z of [-4, 4]) win(W - t / 2, z, u + sill, 90);
-  return out;
+  const t = OFFICE_BLOCK.wall;
+  // (aluminium frames, a mullion's width: the finishes round them are render/officeDress.js's)
+  return OFFICE_BLOCK.windows.map((q) => ({ type: 'window', params: { width: q.w, height: q.h, shape: 'rect', glass: 'tempered', frame: 'aluminium', frameWidth: 0.06, inlets: 'single', wall: t + 0.1, breakAt: -1, tint: '#c8dde6' }, x: BX + q.x, z: BZ + q.z, y: q.y, rotation: q.rot }));
 }
 
 /** The office place's objects. */
@@ -108,8 +93,17 @@ function officeObjects() {
   const cam = (name, x, y, z, p, rotation = 0) => ({ type: 'cctv', params: { name, side: 'red', cabinet: 'Cabinet A', server: 'Recorder', ...p }, x, z, y, rotation });
   return [
     // the access road along the south edge, the car park's bays (painted lines: thin roads)
-    { type: 'road', params: { length: 56, width: 6, color: '#2c2d30', centreLine: true, posts: false }, x: 28, z: 45 },
-    ...[16, 20, 24, 32, 36, 40].map((x) => ({ type: 'road', params: { length: 0.15, width: 5, color: '#d8d8d0', centreLine: false, posts: false }, x, z: 30.5 })),
+    // (laid in the world's own ground: the access road, the car park's asphalt and its bays' lines, a
+    // lawn north and west of the building, a paved path round it on the east and the south)
+    ...[
+      [28, 45, 56, 6, '#2c2d30', 'concrete', true],
+      [28, 33, 48, 11, '#323335', 'concrete'],
+      [28, 4, 56, 8, '#4c5a32', 'grass'],
+      [5, 17, 10, 18, '#4c5a32', 'grass'],
+      [28, 26, 30, 3, '#8d8b85', 'concrete'],
+      [44.5, 17, 5, 18, '#8d8b85', 'concrete'],
+    ].map(([x, z, length, width, color, material, line]) => ({ type: 'road', params: { length, width, color, centreLine: !!line, posts: false, inGround: true, material }, x, z })),
+    ...[16, 20, 24, 32, 36, 40].map((x) => ({ type: 'road', params: { length: 0.15, width: 5, color: '#d8d8d0', centreLine: false, posts: false, inGround: true }, x, z: 30.5 })),
     { type: 'officeBlock', params: { furnished: true }, x: BX, z: BZ, y: 'auto' },
     ...officeBlockWindows(),
     // the power: Cabinet A on the east wall outside (the cameras, the office's lights), Cabinet B in the server room (the lab's own supply)

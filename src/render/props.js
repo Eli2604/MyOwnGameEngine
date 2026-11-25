@@ -14,6 +14,7 @@ import { railDrawing } from './rail.js';
 import { ShipyardDrawing } from './shipyardDrawing.js';
 import { CastleCourtDrawing } from './castleCourt.js';
 import { GreatHallDrawing } from './greatHall.js';
+import { OfficeDress } from './officeDress.js';
 import { colossusFigure } from './colossusFigure.js';
 
 /** Props' level of detail: the sizes on the screen (px) where they drop their shadow, and drop out. */
@@ -332,6 +333,12 @@ export class PropsRenderer {
       case 'castleCourt': {
         // the castle's pond, fountain wall, ditch and drawbridge (render/castleCourt.js)
         const d = new CastleCourtDrawing(pr, this.world);
+        this.drawings.push(d);
+        return d.group;
+      }
+      case 'officeDress': {
+        // the office building's finishes over its voxels (render/officeDress.js: the office movie)
+        const d = new OfficeDress(pr, this.world);
         this.drawings.push(d);
         return d.group;
       }
