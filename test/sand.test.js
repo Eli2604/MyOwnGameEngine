@@ -109,7 +109,8 @@ test('the beach model: a wet strand by the sea that stays, the dry sand above it
     return n;
   };
   assert.ok(count('grass') > 30, 'marram on the dunes');
-  assert.ok(count('wood') > 3, 'driftwood');
+  // driftwood is drawn logs, not voxels (render/shore.js driftLog; models/voxelizer.js puts it in w.shore.drift)
+  assert.ok((w.shore?.drift?.length ?? 0) >= 1, 'driftwood');
 });
 
 test('sand drifts up in the lee of what stands in the wind, over time', () => {
@@ -182,5 +183,7 @@ test('the camp island: a sandy beach on its south shore, the wet strand by the s
     }
   }
   assert.ok(grass > 100, `marram tufts (${grass})`);
-  assert.ok(wood >= 4, `driftwood (${wood})`);
+  // (driftwood is drawn logs, not voxels: w.shore.drift)
+  const logs = w.shore?.drift?.length ?? 0;
+  assert.ok(logs >= 1, `driftwood (${logs} logs)`);
 });
