@@ -1034,12 +1034,17 @@ scenes still too slow to play smoothly:
 - Water4 (after verify7; shots: water4-shots, B-* / K*-* / P-* before and probes, A-* / A2-* after;
   tests: test/waterLook.test.js):
   - kraken 41's white blobs: not the HDR (read back before the bloom: nothing over 4, no NaN or Inf
-    in the frames that showed them). Three things, each a part: a lightning flash's capped light was
-    capped by the tone mapping's exposure only, and the film's camera lifts the frame again after it
-    (cinePost gainExp ×2.46 by night): now by both (render/lightningFlash.js flashExposure; a forced
-    bolt over the kraken, held, is no blob: A-kraken-41-bolt, -bolt2); the kraken blanching as a shot
-    strikes it went to a near-white (0.74) skin: now a pale greyish flesh (render/kraken.js
-    KRAKEN_PALE); and a shot's explosion flash right on its arm. A firefly guard sits before the
+    in the frames that showed them). The white arm-shaped columns 2-3 s after a jump to kraken 40-41
+    (K4-c, K6-a; gone a second later: K6-nofire) were the background compile's stand-ins: the
+    kraken's skin programs compiling after the jump, it was drawn plain and unlit in its material's
+    white base × 0.6, white under the night's exposure × the film camera's ×2.46 and spread by the
+    lens's bloom. Stand-ins are now dimmed by the light there is (view.js standInLight), a
+    shader-coloured material's a dark grey, the kraken's skin its own red-brown (asyncCompile.js
+    standColor, userData.standColor). Also: a lightning flash's capped light was capped by the tone
+    mapping's exposure only, not the film camera's: now by both (render/lightningFlash.js
+    flashExposure; a forced, held bolt over the kraken: A-kraken-41-bolt, -bolt2); the kraken
+    blanching as a shot strikes it went to a near-white (0.74) skin: now a pale greyish flesh
+    (render/kraken.js KRAKEN_PALE: A-kraken-41-d before it). A firefly guard sits before the
     bloom whatever the cause (render/post.js FIREFLY: NaN black by its bits, +Inf and anything over
     64 capped, a lone pixel over 4× its neighbours pulled down; quality.js firefly 2/2/2/1/1).
   - the sea battle's waterline: in a sea of Hs 1.7 m her wet band (0.4 m down) left the troughs a
