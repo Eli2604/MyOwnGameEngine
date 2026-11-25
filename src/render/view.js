@@ -707,7 +707,7 @@ export class View {
     };
     B.update(dt, this.time, scale, mouths, air);
     this.carWinter.light = B.light;
-    this.carWinter.update(dt, w, scale, air);
+    this.carWinter.update(dt, w, scale, air, this._sd ? [this._sd.x, this._sd.y, this._sd.z] : null);
     this.tea.update(dt, scale, air, B.light, this.cameraLocal());
   }
 
@@ -815,6 +815,7 @@ export class View {
     this.waterWeather = weather;
     setWaterWeather(weather);
     this.trees.setWind(D.windX, D.windZ); // the grass bends in it
+    if (this.carWinter) this.carWinter.wind = [D.windX, 0, D.windZ]; // (the exhaust plumes drift with it: render/carWinter.js)
     this.trees.setRain(weather.ambient < 0.5 ? 0 : weather.rain ?? 0); // the leaves twitch under the drops
     // the season: the leaves and the grass, a lower and weaker sun in winter
     this.season = weather.season ?? 'summer';
@@ -1211,6 +1212,7 @@ export class View {
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
     // the soldiers' kit that shows, and the glass shards drawn: by the tier (render/quality.js FX_TIERS)
     this.soldierFx?.setQuality(P);
+    this.cars?.setQuality(P); // (the plain cars' shaped bodies: render/carShape.js)
     this.carWinter?.setQuality(P); // (the frost's pattern, the snow's shape, the plume's puffs: render/carWinter.js)
     if (this.windowsR) this.windowsR.shardMax = fxOf(P).shards;
     // the creatures by the tier: the fish of a school drawn and from how far (render/seaLife.js), the apes' sculpt and fur (render/apes.js)

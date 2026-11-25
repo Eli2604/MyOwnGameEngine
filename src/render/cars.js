@@ -12,7 +12,12 @@ import { SUV_PARTS } from '../models/suv.js';
 import * as THREE from 'three';
 import { buildCarMesh } from '../rig/vehicleMeshes.js';
 import { bodyLeft } from '../sim/carBody.js';
-import { SEAT_DROP } from '../sim/cars.js';
+import { SEAT_DROP, SHAPE_LEFT } from '../sim/cars.js';
+import { ownerCells } from '../sim/carBody.js';
+import { carRot } from '../sim/carPhysics.js';
+import { F_BURNING, F_HIDDEN } from '../sim/world.js';
+import { MATERIALS } from '../sim/materials.js';
+import { buildShapedCar } from './carShape.js';
 import { wheelPhase } from '../sim/carPhysics.js';
 import { loadOperatorAssets, OperatorFigure, CAR_WHEEL } from '../operator/rig.js';
 
@@ -81,10 +86,104 @@ export function steeringWheelFrame(seat) {
   };
 }
 
+/** Is c a plain car (models/car.js: its shaped body drawn over its voxels, render/carShape.js)? */
+export const isShaped = (c) => !!c && !c.bk && !c.rl && !c.spec?.dyn && !c.spec?.tracked && !c.td;
+
+/** A car's world pose's inverse on a world point: its frame's. */
+function toLocal(c, p) {
+  const R = carRot(c.yaw ?? 0, c.pitch ?? 0, c.roll ?? 0);
+  const d = [p[0] - c.x, p[1] - c.y, p[2] - c.z];
+  return [R[0] * d[0] + R[3] * d[1] + R[6] * d[2], R[1] * d[0] + R[4] * d[1] + R[7] * d[2], R[2] * d[0] + R[5] * d[1] + R[8] * d[2]];
+}
+const isGlassMat = (m) => MATERIALS[m]?.name === 'glass';
+
+/** A never-moved car's voxels as built (its owner's cells, in its frame): { cells, l, glass, n }. */
+export function voxelSnap(w, c) {
+  const cells = ownerCells(w, c.owner);
+  const n = cells.length, l = new Float32Array(n * 3), glass = new Uint8Array(n);
+  const h = w.h;
+  cells.forEach((i, k) => {
+    const x = i % w.nx, y = Math.floor(i / w.nx) % w.ny, z = Math.floor(i / (w.nx * w.ny));
+    l.set(toLocal(c, [(x + 0.5) * h, (y + 0.5) * h, (z + 0.5) * h]), k * 3);
+    glass[k] = isGlassMat(w.mat[i]) ? 1 : 0;
+  });
+  return { cells, l, glass, n, bodied: false };
+}
+
+/** A moving body's voxels (sim/carBody.js: B.local, its slots kept when they go): { l, glass, n }. */
+export function bodySnap(w, c) {
+  const B = c.body, n = B.n, glass = new Uint8Array(n);
+  B.mat0 ??= Uint8Array.from(B.s.mat);
+  for (let k = 0; k < n; k++) glass[k] = isGlassMat(B.mat0[k]) ? 1 : 0;
+  return { l: Float32Array.from(B.local.slice(0, n * 3)), glass, n, bodied: true };
+}
+
+/** Its voxels' state now: { gone: 0/1 each, char each, goneN }. */
+export function snapState(w, c, S) {
+  const gone = new Uint8Array(S.n), char = new Float32Array(S.n);
+  let goneN = 0;
+  for (let k = 0; k < S.n; k++) {
+    let alive, ch;
+    if (S.bodied) {
+      alive = !!c.body.s.mat[k];
+      ch = alive ? c.body.s.char[k] : 1;
+    } else {
+      const i = S.cells[k];
+      alive = !!w.mat[i] && w.owner[i] === c.owner;
+      ch = alive ? w.char[i] : 1;
+    }
+    if (!alive) (gone[k] = 1), goneN++;
+    char[k] = ch;
+  }
+  return { gone, char, goneN };
+}
+
+/** Each vertex (rest positions, the car's frame) its nearest voxel of the snap (−1: none within 0.5 m). */
+function nearestOf(S, rest) {
+  const cs = 0.25, key = (x, y, z) => `${x},${y},${z}`;
+  const grid = new Map();
+  for (let i = 0; i < S.n; i++) {
+    if (S.glass[i]) continue;
+    const k = key(Math.floor(S.l[i * 3] / cs), Math.floor(S.l[i * 3 + 1] / cs), Math.floor(S.l[i * 3 + 2] / cs));
+    if (!grid.has(k)) grid.set(k, []);
+    grid.get(k).push(i);
+  }
+  const out = new Int32Array(rest.length / 3).fill(-1);
+  for (let v = 0; v < out.length; v++) {
+    const x = rest[v * 3], y = rest[v * 3 + 1], z = rest[v * 3 + 2];
+    const gx = Math.floor(x / cs), gy = Math.floor(y / cs), gz = Math.floor(z / cs);
+    let best = 0.5 * 0.5, bi = -1;
+    for (let a = -2; a <= 2; a++)
+      for (let b = -2; b <= 2; b++)
+        for (let d = -2; d <= 2; d++)
+          for (const i of grid.get(key(gx + a, gy + b, gz + d)) ?? []) {
+            const e = (S.l[i * 3] - x) ** 2 + (S.l[i * 3 + 1] - y) ** 2 + (S.l[i * 3 + 2] - z) ** 2;
+            if (e < best) (best = e), (bi = i);
+          }
+    out[v] = bi;
+  }
+  return out;
+}
+
+/** A never-moved car's voxels hidden (its shaped body drawn over them) or shown. */
+function hideCells(w, c, S, hide) {
+  if (!w?.mat || !S?.cells) return;
+  for (const i of S.cells)
+    if (w.mat[i] && w.owner[i] === c.owner) {
+      if (hide) w.flags[i] |= F_HIDDEN;
+      else w.flags[i] &= ~F_HIDDEN;
+    }
+  w.geomVersion = (w.geomVersion ?? 0) + 1;
+}
+
 export class CarRenderer {
-  constructor(parent, { assets = null } = {}) {
+  /** shapes: plain cars drawn as shaped bodies (render/carShape.js) over their voxels, standing too. */
+  constructor(parent, { assets = null, shapes = true } = {}) {
     this.group = new THREE.Group();
     parent.add(this.group);
+    this.shapes = shapes;
+    this.detail = 1;
+    this.snaps = new WeakMap(); // never-moved car → its voxels as built
     this.items = new Map(); // car → mesh
     this.wheels = new Map(); // car → steering wheel
     this.figures = new Map(); // key → { fig, c, who }
@@ -96,6 +195,16 @@ export class CarRenderer {
   setWorld(world) {
     this.clear();
     this.world = world;
+    // (its plain cars' voxels hidden standing too while their shaped bodies are drawn: sim/cars.js restamp)
+    if (world) world.carShapes = this.shapes;
+  }
+
+  /** The tier's detail (render/quality.js carBody: 0..2): the shaped bodies rebuilt at it. */
+  setQuality(P) {
+    const d = P?.carBody ?? 1;
+    if (d === this.detail) return;
+    this.detail = d;
+    for (const [c, m] of [...this.items]) if (m.shaped) this.drop(c, m);
   }
 
   clear() {
@@ -152,9 +261,23 @@ export class CarRenderer {
         this.partMeshes.delete(q);
       }
     for (const c of w?.cars ?? []) {
-      if (!c.body?.hidden) continue;
+      // a plain car: its shaped body drawn over its voxels, moving or not (unless it burns, or most of it is gone)
+      const shaped = this.shapes && isShaped(c);
+      if (shaped ? !this.showShaped(w, c) : !c.body?.hidden) continue;
       live.add(c);
       let m = this.items.get(c);
+      if (m && !!m.shaped !== shaped) {
+        this.drop(c, m);
+        m = null;
+      }
+      if (!m && shaped) {
+        m = buildShapedCar(c, { detail: this.detail });
+        m.group.rotation.order = 'YZX';
+        m.body.rotation.order = 'ZXY';
+        this.group.add(m.group);
+        this.items.set(c, m);
+        m.tick = -1;
+      }
       if (!m) {
         // (the luxury SUV: its own body, of parts: rig/suvMesh.js)
         // (a tank: hull, turret, tracks, rig/tankMesh.js; a rocket truck and its pod, rig/rocketTruckMesh.js)
@@ -179,9 +302,11 @@ export class CarRenderer {
       // the SUV: its dents in the mesh, the parts gone off it (sim/suvParts.js, render/suvParts.js)
       // any car: crushed in a crash, what came off it hidden, its glass broken (sim/crashDeform.js,
       // sim/crashGlass.js: render/crashDamage.js), laid on once per change, not per frame
-      if (c.parts || c.wreck || c.glassVer) {
+      // a shaped body: its voxels' state on it (dents where they are gone, the glass broken, the paint burnt)
+      if (m.shaped) this.voxelLook(m, c, w);
+      if (c.parts || c.wreck || c.glassVer || m.voxVer) {
         const D = c.parts ? dentsOf(c) : { list: [], ver: 0 };
-        const ver = D.ver + 1000 * (c.wreck?.ver ?? 0) + 1e6 * (c.glassVer ?? 0);
+        const ver = D.ver + 1000 * (c.wreck?.ver ?? 0) + 1e6 * (c.glassVer ?? 0) + 1e9 * (m.voxVer ?? 0);
         const off = c.parts ? Object.entries(c.parts).filter(([, st]) => !st.attached).length : 0;
         if (ver !== m.dentVer || off !== m.offN) {
           m.dentVer = ver;
@@ -215,9 +340,16 @@ export class CarRenderer {
       }
       // its own moving parts (a tank's turret, gun and tracks; a rocket truck's pod)
       m.animate?.(c, c.t ?? 0);
-      // its char (every half second)
+      // the rime on its paint (sim/carWinter.js), on what faces the sky
+      if (m.paintMat) {
+        const U = m.paintMat.userData.rime;
+        U.uRime.value = c.winter ? Math.min(1, c.winter.bodyFrost * (1 - 0.8 * Math.min(1, Math.max(0, ((c.engineT ?? -99) - 15) / 30)))) : 0;
+        if (camera?.matrixWorldInverse) U.uUpView.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse);
+      }
+      // its char (every half second: a shaped body's per vertex, voxelLook)
       const k = Math.floor((c.t ?? 0) * 2);
-      if (k !== m.tick) {
+      if (m.shaped) m.group.visible = true;
+      else if (k !== m.tick) {
         m.tick = k;
         const B = c.body;
         let ch = 0, n = 0;
@@ -237,17 +369,100 @@ export class CarRenderer {
         });
       }
     }
-    for (const [c, m] of this.items)
-      if (!live.has(c)) {
-        this.group.remove(m.group);
-        if (m.plume) {
-          this.group.remove(m.plume.group);
-          m.plume.dispose();
-        }
-        m.dispose();
-        this.items.delete(c);
-      }
+    for (const [c, m] of this.items) if (!live.has(c)) this.drop(c, m);
     this.cabs(dt, camera);
+  }
+
+  /** A car's mesh gone (its voxels drawn again: a never-moved car's unhidden here). */
+  drop(c, m) {
+    this.group.remove(m.group);
+    if (m.plume) {
+      this.group.remove(m.plume.group);
+      m.plume.dispose();
+    }
+    if (m.snap && !c.body) hideCells(this.world, c, m.snap, false);
+    m.dispose();
+    this.items.delete(c);
+  }
+
+  /**
+   * Is a plain car's shaped body drawn now? On the move or with a moving body: when its voxels
+   * are hidden (sim/cars.js restamp: w.carShapes hides them standing too, unless it burns or most
+   * of it is gone). Never moved (no body yet): unless one of its voxels burns or most are gone;
+   * its voxels hidden here (F_HIDDEN, its owner's cells), shown again when it is not.
+   */
+  showShaped(w, c) {
+    if (c.body) return !!c.body.hidden && bodyLeft(c.body) > SHAPE_LEFT;
+    if (!w?.mat || c.owner == null || c.owner < 0) return false;
+    let m = this.items.get(c);
+    const snap = m?.snap ?? (this.snaps.get(c) ?? this.snaps.set(c, voxelSnap(w, c)).get(c));
+    // (checked every half second)
+    const k = Math.floor((w.time ?? 0) * 2);
+    if (snap.k !== k || snap.show == null) {
+      snap.k = k;
+      let alive = 0, burning = false;
+      for (const i of snap.cells)
+        if (w.mat[i] && w.owner[i] === c.owner) {
+          alive++;
+          if (w.flags[i] & F_BURNING) burning = true;
+        }
+      const show = !burning && alive > snap.cells.length * SHAPE_LEFT && snap.cells.length > 0;
+      if (show !== snap.show) hideCells(w, c, snap, show);
+      snap.show = show;
+    }
+    return snap.show;
+  }
+
+  /**
+   * A shaped body's look from its voxels (every half second, laid on when it changed): where they
+   * are gone the body dented in (and its glass gone where its glass voxels are), its paint burnt
+   * as they char (per vertex: the nearest voxel's char).
+   */
+  voxelLook(m, c, w) {
+    const k = Math.floor((w?.time ?? c.t ?? 0) * 2);
+    if (k === m.vtick) return;
+    m.vtick = k;
+    if (!m.snap || m.snap.bodied !== !!c.body) m.snap = c.body ? bodySnap(w, c) : this.snaps.get(c) ?? voxelSnap(w, c);
+    const S = m.snap;
+    if (!S.n) return;
+    const st = snapState(w, c, S);
+    // the paint's char, per vertex
+    const P = m.paint;
+    if (!P.userData.near) P.userData.near = nearestOf(S, P.userData.rest, m.shape);
+    let dch = 0;
+    for (let i = 0; i < S.n; i++) dch += Math.abs(st.char[i] - (S.charSeen?.[i] ?? 0));
+    if (dch > 0.02 * S.n || !S.charSeen) {
+      S.charSeen = st.char.slice();
+      const col = P.geometry.attributes.color, base = P.userData.base, near = P.userData.near;
+      for (let v = 0; v < col.count; v++) {
+        const j = near[v];
+        const ch = j >= 0 ? Math.max(st.char[j], st.gone[j] ? 0.55 : 0) : 0;
+        const f = 1 - 0.9 * ch;
+        // (burnt: the paint blistered off to dark grey-brown steel; trim as dark)
+        col.setXYZ(v, base[v * 3] * f + 0.05 * ch, base[v * 3 + 1] * f + 0.04 * ch, base[v * 3 + 2] * f + 0.035 * ch);
+      }
+      col.needsUpdate = true;
+    }
+    // what is gone: dents, broken glass
+    if (st.goneN !== m.goneN) {
+      m.goneN = st.goneN;
+      m.voxVer = (m.voxVer ?? 0) + 1;
+      const h = w?.h ?? 0.1;
+      const dents = [];
+      const { L, W, H } = { L: m.shape.L, W: m.shape.W, H: m.shape.H };
+      for (let i = 0; i < S.n; i++) {
+        if (!st.gone[i] || S.glass[i]) continue;
+        const x = S.l[i * 3], y = S.l[i * 3 + 1], z = S.l[i * 3 + 2];
+        // (pushed in along the face it is nearest: the side, the roof, the nose or tail)
+        const ax = Math.abs(x) / (L / 2), ay = y / H, az = Math.abs(z) / (W / 2);
+        const n = az >= ax && az >= ay ? [0, 0, -Math.sign(z)] : ay >= ax ? [0, -1, 0] : [-Math.sign(x), 0, 0];
+        dents.push({ at: [x, y, z], r: 1.9 * h, depth: 0.5 * h, n });
+      }
+      // (at most ~160 of them: every so many)
+      const every = Math.ceil(dents.length / 160);
+      m.voxDents = every > 1 ? dents.filter((_, i) => i % every === 0).map((d) => ({ ...d, r: d.r * Math.sqrt(every), depth: d.depth })) : dents;
+      m.glassGone = S.glass.some((g, i) => g && st.gone[i]) ? st.gone.slice() : null;
+    }
   }
 
   /**
@@ -257,7 +472,26 @@ export class CarRenderer {
   damageLook(m, c, D) {
     const dims = dimsOf(c);
     const SW = Object.keys(c.sideWindows ?? {});
-    if (SW.length && m.sideCut !== SW.join()) {
+    if (m.shaped) {
+      // its glass: the burst side windows' and where its glass voxels are gone (each triangle: its nearest glass voxel's)
+      const boxes = SW.map((k) => sideWindowOf(c, k));
+      const S = m.snap, gone = m.glassGone;
+      const G = windscreenOf(c);
+      cutGlass(m, (p) => {
+        if (boxes.length) {
+          const xw = G.foot[0] + ((G.top[0] - G.foot[0]) * (p.y - G.foot[1])) / (G.top[1] - G.foot[1]);
+          if (p.x < xw - 0.06 && boxes.some((P) => p.x > P.x0 - 0.04 && p.x < P.x1 + 0.04 && p.y > P.y0 - 0.06 && p.y < P.y1 + 0.08 && Math.sign(p.z) === Math.sign(P.z) && Math.abs(p.z) > Math.abs(P.z) - 0.35)) return true;
+        }
+        if (!gone || !S) return false;
+        let best = 1e9, bi = -1;
+        for (let i = 0; i < S.n; i++) {
+          if (!S.glass[i]) continue;
+          const d = (S.l[i * 3] - p.x) ** 2 + (S.l[i * 3 + 1] - p.y) ** 2 + (S.l[i * 3 + 2] - p.z) ** 2;
+          if (d < best) (best = d), (bi = i);
+        }
+        return bi >= 0 && !!gone[bi];
+      });
+    } else if (SW.length && m.sideCut !== SW.join()) {
       m.sideCut = SW.join();
       const G = windscreenOf(c);
       const boxes = SW.map((k) => sideWindowOf(c, k));
@@ -268,7 +502,7 @@ export class CarRenderer {
         return boxes.some((P) => p.x > P.x0 - 0.04 && p.x < P.x1 + 0.04 && p.y > P.y0 - 0.06 && p.y < P.y1 + 0.08 && Math.sign(p.z) === Math.sign(P.z) && Math.abs(p.z) > Math.abs(P.z) - 0.35);
       });
     }
-    deformBody(m.body, { hits: c.wreck?.hits ?? [], dents: D.list, dims });
+    deformBody(m.body, { hits: c.wreck?.hits ?? [], dents: m.voxDents?.length ? [...D.list, ...m.voxDents] : D.list, dims });
     const torn = (c.wreck?.torn ?? []).map((id) => pieceBox(id, dims)).filter(Boolean);
     hideTorn(m.body, torn);
   }
@@ -434,11 +668,13 @@ export class CarRenderer {
  */
 function crazeWindscreen(m, c) {
   let foot, top, hf, ht;
-  if (c.spec?.dyn === 'multibody') {
-    foot = [1.075, 1.045];
-    top = [0.27, 1.575];
-    hf = 0.85;
-    ht = 0.69;
+  if (c.spec?.dyn === 'multibody' || m.shaped) {
+    // (the SUV's lines; a shaped body's raked windscreen: sim/carShape.js)
+    const G = windscreenOf(c);
+    foot = G.foot.slice();
+    top = G.top.slice();
+    hf = G.hf;
+    ht = G.ht;
   } else {
     m.body.updateMatrixWorld(true);
     const inv = new THREE.Matrix4().copy(m.body.matrixWorld).invert();
