@@ -18,7 +18,7 @@
  * A pose is twelve numbers (three vec4 uniforms, garment.js uFA, uFB, uFG):
  *   A = jaw 0..1 open · lidL, lidR -0.3 wide .. 0 open .. 1 shut (L: his left, x > 0) · wide -1 pursed .. 1 spread
  *   B = browIn -1 drawn down and together .. 1 raised · browOut -1..1 · corner -1 down .. 1 up · lipUp 0..1 the upper lip raised
- *   G = gazeX (rad, + to his left) · gazeY (rad, + up) · squint 0..1 the lower lids raised · 0
+ *   G = gazeX (rad, + to his left) · gazeY (rad, + up) · squint 0..1 the lower lids raised · lashes 0 folded .. 1 shown
  *
  *   FC                      the rig's measures
  *   addFaceParts(mesh, o)   the eyes (o.eyes), the mouth's cut, inside and teeth added to a sculpted head
@@ -27,23 +27,30 @@
  */
 export const FC = {
   // the eyes: the middle of the left one (the right mirrored), the eyeball's and the lids' radii
-  E: [0.031, 0.017, 0.075],
+  E: [0.031, 0.017, 0.0765],
   RE: 0.0135,
   RLU: 0.0147,
   RLL: 0.0144,
-  // the pit: an ellipsoid's half-axes, its middle's z
-  PIT: [0.0155, 0.0105, 0.016],
-  PITZ: 0.086,
+  // the pit: an ellipsoid's half-axes, its middle's z: round the eyeball, the lids just inside its wall (a
+  // deeper pit left a well round the eye, its walls a dark ring), the lids' roots in the skin (FLARE)
+  PIT: [0.0162, 0.0084, 0.018],
+  PITZ: 0.0765,
+  PITY: 0.002,
   // the orbit's hollow round the pit: an ellipsoid's middle (x mirrored) and half-axes
   HOLLOW: [0.031, 0.016, 0.1, 0.021, 0.0135, 0.0155],
   // the lids: half the angle across, the upper and lower edges' rise at the middle (rad), the outer
   // corner's lift, where each lid's root is (under the brow, in the cheek)
   TH: 1.3,
-  AU: 0.34,
-  AL: 0.26,
+  AU: 0.28,
+  AL: 0.33,
   TILT: 0.05,
   ROOT_U: 1.25,
   ROOT_L: -1.2,
+  // a lid's radius grows by this towards its root (v²): its root in the skin round the pit
+  FLARE: 0.0013,
+  // the lashes' length (upper, lower: the longest, mid-lid) and how many (upper, lower) on each eye
+  LASH: [0.0052, 0.0019],
+  NLASH: [64, 20],
   WIDE: 0.16,
   // the mouth's line: y = MY - MC (1 - cos(MK x)), |x| < MW
   MY: -0.0528,
@@ -101,7 +108,7 @@ export function lidPoint(side, u, v, upper, lid, squint, out = []) {
     const edge = lid >= 0 ? open + (low - 0.03 * k - open) * Math.min(lid, 1) : open - lid * FC.WIDE * k;
     phi = edge + (FC.ROOT_U - edge) * v;
   } else phi = low + (FC.ROOT_L - low) * v;
-  const th = u * FC.TH, r = upper ? FC.RLU : FC.RLL;
+  const th = u * FC.TH, r = (upper ? FC.RLU : FC.RLL) + FC.FLARE * v * v;
   const nx = side * Math.sin(th) * Math.cos(phi), ny = Math.sin(phi), nz = Math.cos(th) * Math.cos(phi);
   out[0] = side * FC.E[0] + r * nx;
   out[1] = FC.E[1] + r * ny;
@@ -110,6 +117,27 @@ export function lidPoint(side, u, v, upper, lid, squint, out = []) {
   out[4] = ny;
   out[5] = nz;
   return out;
+}
+
+/**
+ * A lash's point: p a lid's edge point (lidPoint's, its normal in p[3..5]), moved along the lash to t (0 its
+ * root .. 1 its tip): out from the lid and curling up (the upper lid's) or down (the lower's); longest
+ * mid-lid. show 0 (the face's level under 2: uFG.w) folds every lash to its root.
+ */
+/** A lash's own length (0.75..1.25), from its u: the same hash as the shader's. */
+const lashLen = (u) => {
+  const x = Math.sin(Math.fround(u * 91.7)) * 437.5;
+  return 0.75 + 0.5 * (x - Math.floor(x));
+};
+export function lashAt(p, upper, u, t, show) {
+  const s = upper ? 1 : -1, L = (upper ? FC.LASH[0] : FC.LASH[1]) * (1 - 0.55 * u * u) * show * lashLen(u);
+  let dx = p[3], dy = p[4] + 0.3 * s, dz = p[5];
+  const k = 1 / Math.hypot(dx, dy, dz);
+  const c = (upper ? 0.0034 : 0.0012) * t * t * show;
+  p[0] += dx * k * L * t + p[3] * 0.0003;
+  p[1] += dy * k * L * t + p[4] * 0.0003 + s * c;
+  p[2] += dz * k * L * t + p[5] * 0.0003;
+  return p;
 }
 
 /**
@@ -129,8 +157,9 @@ export function deformHead(h, id, uv, pose, out = []) {
     y = FC.E[1] + y1;
     z = FC.E[2] - qx * sy + z1 * cy;
   } else if (id === FID.lid) {
-    const upper = uv[1] < 1.5;
-    const p = lidPoint(sx, uv[0], upper ? uv[1] : uv[1] - 2, upper, sx > 0 ? A[1] : A[2], G[2]);
+    const lash = uv[1] > 3.5, upper = lash ? uv[1] < 5.5 : uv[1] < 1.5;
+    const p = lidPoint(sx, uv[0], lash ? 0 : upper ? uv[1] : uv[1] - 2, upper, sx > 0 ? A[1] : A[2], G[2]);
+    if (lash) lashAt(p, upper, uv[0], uv[1] - (upper ? 4 : 6), G[3]);
     x = p[0];
     y = p[1];
     z = p[2];
@@ -191,12 +220,14 @@ if(fHead){int fid=int(aId+.5);vec3 fq=position-HO;vec3 h=vec3(dot(fq,HX),dot(fq,
  if(fid==${FID.eye}){vec3 e=vec3(fsx*FE.x,FE.yz);vec3 q=h-e;float cp=cos(uFG.y),sp=sin(uFG.y),cy=cos(uFG.x),sy=sin(uFG.x);
   float y1=q.y*cp+q.z*sp,z1=-q.y*sp+q.z*cp;h=e+vec3(q.x*cy+z1*sy,y1,-q.x*sy+z1*cy);
   y1=fn.y*cp+fn.z*sp;z1=-fn.y*sp+fn.z*cp;fn=vec3(fn.x*cy+z1*sy,y1,-fn.x*sy+z1*cy);}
- else if(fid==${FID.lid}){bool up=aUV.y<1.5;float u=aUV.x,v=up?aUV.y:aUV.y-2.;float lid=fsx>0.?uFA.y:uFA.z;
+ else if(fid==${FID.lid}){bool lash=aUV.y>3.5;bool up=lash?aUV.y<5.5:aUV.y<1.5;float u=aUV.x,v=lash?0.:up?aUV.y:aUV.y-2.;float lid=fsx>0.?uFA.y:uFA.z;
   float k=1.-u*u,c=${f(FC.TILT)}*u;float low=c-${f(FC.AL)}*k*(1.-.6*uFG.z);float phi;
   if(up){float open=c+${f(FC.AU)}*k;float edge=lid>=0.?mix(open,low-.03*k,min(lid,1.)):open-lid*${f(FC.WIDE)}*k;phi=mix(edge,${f(FC.ROOT_U)},v);}
   else phi=mix(low,${f(FC.ROOT_L)},v);
   float th=u*${f(FC.TH)};fn=vec3(fsx*sin(th)*cos(phi),sin(phi),cos(th)*cos(phi));
-  h=vec3(fsx*FE.x,FE.yz)+fn*(up?${f(FC.RLU)}:${f(FC.RLL)});}
+  h=vec3(fsx*FE.x,FE.yz)+fn*((up?${f(FC.RLU)}:${f(FC.RLL)})+${f(FC.FLARE)}*v*v);
+  if(lash){float t=aUV.y-(up?4.:6.),s=up?1.:-1.;float L=(up?${f(FC.LASH[0])}:${f(FC.LASH[1])})*(1.-.55*u*u)*uFG.w*(.75+.5*fract(sin(u*91.7)*437.5));
+   h+=normalize(fn+vec3(0.,.3*s,0.))*L*t+fn*.0003+vec3(0.,s*(up?.0034:.0012)*t*t*uFG.w,0.);}}
  else if(fid==1||fid==2||fid==${FID.mouth}||fid==${FID.teeth}){float w;
   if(fid<3){float ax=abs(h.x);float front=smoothstep(.04,.06,h.z);
    float s=.03*clamp((ax-${f(FC.MW)})/.02,0.,1.)+1e-6;float ym=${f(FC.MY)}-${f(FC.MC)}*(1.-cos(${f(FC.MK)}*h.x));
@@ -283,8 +314,24 @@ function addEyes(G, detail) {
       G.grid(NU, NV, (i, j) => {
         const u = -1 + (2 * i) / (NU - 1), v = Math.pow(j / (NV - 1), 1.6);
         lidPoint(side, u, v, upper, 0, 0, p);
-        return G.add(p, [p[3], p[4], p[5]], FID.lid, u, upper ? v : 2 + v, 0.62 + 0.3 * (1 - v));
+        return G.add(p, [p[3], p[4], p[5]], FID.lid, u, upper ? v : 2 + v, 0.8 + 0.15 * (1 - v));
       });
+    }
+    // the lashes: a thin wedge each from the lid's edge (aUV.y 4 + t the upper's, 6 + t the lower's, t 0 its root
+    // .. 1 its tip; aUV.x the lid's u), both faces; the vertex shader moves them with the lid (lashAt)
+    for (const upper of [true, false]) {
+      const n = FC.NLASH[upper ? 0 : 1], p = [];
+      for (let k = 0; k < n; k++) {
+        const r1 = ((Math.sin((k + 1) * 12.9898 + side * 78.233) * 43758.5453) % 1 + 1) % 1, r2 = ((Math.sin((k + 1) * 4.1414 + side * 9.17) * 24634.6345) % 1 + 1) % 1;
+        const u = -0.88 + (1.82 * (k + 0.8 * r1)) / n, du = 0.005 + 0.004 * r2, lean = (r2 - 0.5) * 0.06 + 0.04 * u;
+        const vs = [[u - du, 0], [u + du, 0], [u + lean, 1]].map(([u0, t]) => {
+          const uu = Math.fround(u0); // (as the attribute keeps it: its lash's length a hash of it)
+          lidPoint(side, uu, 0, upper, 0, 0, p);
+          lashAt(p, upper, uu, t, 1);
+          return G.add(p, [p[3], p[4], p[5]], FID.lid, uu, (upper ? 4 : 6) + t, 0.7);
+        });
+        G.idx.push(vs[0], vs[1], vs[2], vs[0], vs[2], vs[1]);
+      }
     }
   }
 }
@@ -383,12 +430,16 @@ export function cutMouth(G) {
 
 /** The lips' rims (the cut's edges turned in), the mouth's inside and the teeth. */
 function addMouth(G, C, detail) {
-  // the rims: each lip's edge again, 4 mm in and a little away from the line
+  // the rims: each lip's edge again, 4 mm in and a little away from the line. The cut's two ends (each
+  // lip's edges meet there) one inner point for both rims: the corner sealed (two of them left a gap there,
+  // through it the head's inside: a black pit at each corner)
+  const upV = new Set(C.up.flat()), corner = new Map();
+  for (const v of C.dn.flat()) if (upV.has(v) && !corner.has(v)) corner.set(v, G.add([G.pos[v * 3], G.pos[v * 3 + 1], G.pos[v * 3 + 2] - 0.0035], [0, 0, 1], G.id[v], 2, G.uv[v * 2 + 1], 0.4));
   for (const lower of [false, true]) {
-    const inner = new Map();
+    const inner = new Map(corner);
     const at = (v) => {
       if (!inner.has(v)) {
-        const i = G.add([G.pos[v * 3], G.pos[v * 3 + 1] + (lower ? -0.0012 : 0.0012), G.pos[v * 3 + 2] - 0.0045], [0, lower ? 1 : -1, 0.2], G.id[v], G.uv[v * 2], G.uv[v * 2 + 1], 0.45);
+        const i = G.add([G.pos[v * 3], G.pos[v * 3 + 1] + (lower ? -0.0012 : 0.0012), G.pos[v * 3 + 2] - 0.0045], [0, lower ? 1 : -1, 0.2], G.id[v], 2, G.uv[v * 2 + 1], 0.45);
         inner.set(v, i);
       }
       return [v, inner.get(v)];
@@ -408,7 +459,7 @@ function addMouth(G, C, detail) {
   const zr = (x) => 0.0905 - 8 * x * x;
   G.grid(NA, NB, (i, j) => {
     const a = (-1 + (2 * i) / (NA - 1)) * 1.5, bq = -1 + (2 * j) / (NB - 1), b = bq * 1.5;
-    const x = 0.0245 * Math.sin(a) * Math.cos(b);
+    const x = 0.029 * Math.sin(a) * Math.cos(b);
     const n = [-Math.sin(a) * Math.cos(b), -Math.sin(b), Math.cos(a) * Math.cos(b)];
     return G.add([x, FC.MY - 0.002 + 0.011 * Math.sin(b), zr(x) - 0.03 * Math.cos(a) * Math.cos(b)], n, FID.mouth, sstep(0.3, -0.3, bq), bq, 0.3);
   });
@@ -456,4 +507,58 @@ export function addFaceParts(m, o = {}) {
   m.idx = nv > 65535 ? new Uint32Array(G.idx) : new Uint16Array(G.idx);
   m.face = { eyes: !!o.eyes, mouth: !!C, cut: C ? C.n : 0, added: nv - nv0 };
   return m;
+}
+
+/* ================= a beard ================= */
+
+/**
+ * Where a full beard grows, at a head-local point (0..1, the same both sides: by |x|): the jaw, the
+ * chin and under it, the cheeks below a line from the sideburn to the mouth's corner, the moustache;
+ * not the lips, the ears or the back of the neck. Its edge soft (a smooth step over a few mm).
+ */
+export function beardMask(x, y, z) {
+  const ax = Math.abs(x);
+  const top = -0.038 + 0.038 * sstep(0.022, 0.075, ax);
+  let m = sstep(top, top - 0.008, y) * sstep(-0.13, -0.112, y) * sstep(-0.03, 0, z);
+  m *= 1 - sstep(-0.095, -0.115, y) * (1 - sstep(-0.01, 0.03, z)); // (under the chin, not round the neck)
+  m *= sstep(1, 1.25, Math.hypot(x / 0.027, (y + 0.0535) / 0.0098));
+  return m * (1 - sstep(0.074, 0.082, ax));
+}
+/** The same in GLSL (garment.js: the beard painted under the shell, and on a far head). */
+export const BEARD_GLSL = `float beardM(vec3 h){float ax=abs(h.x);float top=-.038+.038*smoothstep(.022,.075,ax);
+ float m=(1.-smoothstep(top-.008,top,h.y))*smoothstep(-.13,-.112,h.y)*smoothstep(-.03,0.,h.z);
+ m*=1.-smoothstep(-.095,-.115,h.y)*(1.-smoothstep(-.01,.03,h.z));
+ m*=smoothstep(1.,1.25,length(vec2(h.x/.027,(h.y+.0535)/.0098)));return m*(1.-smoothstep(.074,.082,ax));}`;
+/** A beard's thickness at a head-local point (m): fuller at the chin, short on the cheeks and the lip. */
+export const beardDepth = (x, y, z) => 0.0028 + 0.0062 * sstep(-0.06, -0.1, y) + 0.0012 * sstep(0.03, 0.06, Math.abs(x));
+
+/**
+ * A beard's shell over a head's skin: its vertices where the beard grows (beardMask), each out along
+ * its normal by the beard's thickness (to ~0.7 mm at its edge, where the painted beard under it takes
+ * over); the triangles all of whose corners are kept. pos, nrm: the head's (head-local, or any space
+ * with toHead(i) → its head-local [x, y, z]); id: the skin's 1. → { verts: [source index], off: [m out
+ * along the normal], idx: the shell's triangles (into verts) }, or null where no beard grows.
+ */
+export function beardShell(pos, nrm, idx, id, toHead = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]) {
+  // (every triangle with a corner where it grows, and so a ring past its edge: there the shell sinks under
+  // the skin (SINK), so its edge is where it meets the skin, the mask's smooth line, not the mesh's staircase)
+  const n = pos.length / 3, at = new Int32Array(n).fill(-1), verts = [], off = [], M = new Float32Array(n), SINK = 0.0012;
+  for (let i = 0; i < n; i++) if (id[i] === 1) {
+    const h = toHead(i);
+    M[i] = beardMask(h[0], h[1], h[2]);
+  }
+  const out = [];
+  for (let t = 0; t < idx.length; t += 3) {
+    const v = [idx[t], idx[t + 1], idx[t + 2]];
+    if (v.some((i) => id[i] !== 1) || Math.max(M[v[0]], M[v[1]], M[v[2]]) < 0.05) continue;
+    for (const i of v) {
+      if (at[i] >= 0) continue;
+      const h = toHead(i);
+      at[i] = verts.length;
+      verts.push(i);
+      off.push((SINK + 0.0007 + beardDepth(h[0], h[1], h[2])) * Math.min(1, M[i] * 1.3) - SINK);
+    }
+    out.push(at[v[0]], at[v[1]], at[v[2]]);
+  }
+  return out.length ? { verts, off, idx: out } : null;
 }

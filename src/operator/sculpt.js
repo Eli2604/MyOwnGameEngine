@@ -261,15 +261,20 @@ function gFace(x,y,z){
   n=smin(n,sdSph(x+.0118,y+.018,z-.096,.0074),.006);
   n=smax(n,-sdSph(x-.0062,y+.0258,z-.1,.0034),.002);n=smax(n,-sdSph(x+.0062,y+.0258,z-.1,.0034),.002);
   d=smin(d,n,.012);
-  for(var sx=-1;sx<=1;sx+=2)d=smax(d,-sdCap(x,y,z,[sx*.017,-.012,.094],[sx*.028,-.046,.086],.0026,.0026),.004);
-  
+  // the folds from the nose to the mouth's corners: the surface let in a millimetre along a line, not a cut (a
+  // capsule carved under the skin left a hidden void that met the surface as a black pit by each corner)
+  if(z>.05)for(var sx=-1;sx<=1;sx+=2){var gx=x-sx*.017,gy=y+.012,ux=sx*.0105,uy=-.033,tq=(gx*ux+gy*uy)/(ux*ux+uy*uy);tq=tq<0?0:tq>1?1:tq;
+    var qx=gx-ux*tq,qy=gy-uy*tq;d+=.0011*Math.exp(-(qx*qx+qy*qy)/.0000075)*Math.min(1,tq*6)*Math.min(1,(1-tq)*4);}
   d=smin(d,sdCap(x,y,z,[-.015,-.052,.087],[.015,-.052,.087],.0072,.0072),.006);
+  // the lips: the upper a roll over the mouth's line, the lower a fuller one under it (the mouth's cut, faceRig.js, between them)
+  d=smin(d,sdE(x,y+.0497,z-.0953,.0195,.003,.0042),.0025);
+  d=smin(d,sdE(x,y+.0567,z-.0943,.0178,.004,.0047),.0025);
   d=smin(d,sdCap(x,y,z,[0,-.06,-.005],[0,-.2,.0],.05,.056),.03);
   if(BARE)for(var ex=-1;ex<=1;ex+=2){
     // an eye's socket; with the face's rig (faceRig.js: an eyeball and lids of their own in it) a pit for them
     // (the hollow of the orbit round it first: between the brow, the nose's bridge and the cheekbone)
     if(REAL){d=smax(d,-sdE(x-ex*FC.HOLLOW[0],y-FC.HOLLOW[1],z-FC.HOLLOW[2],FC.HOLLOW[3],FC.HOLLOW[4],FC.HOLLOW[5]),.012);
-      d=smax(d,-sdE(x-ex*FC.E[0],y-FC.E[1],z-FC.PITZ,FC.PIT[0],FC.PIT[1],FC.PIT[2]),.004);}
+      d=smax(d,-sdE(x-ex*FC.E[0],y-FC.E[1]-FC.PITY,z-FC.PITZ,FC.PIT[0],FC.PIT[1],FC.PIT[2]),.004);}
     else d=smax(d,-sdSph(x-ex*.031,y-.017,z-.074,.0135),.006);
     d=smin(d,sdE(x-ex*.081,y-.004,z+.014,.012,.03,.019),.008); // an ear (under the headset's cup on the soldier)
     d=smax(d,-sdE(x-ex*.093,y-.004,z+.01,.006,.016,.009),.004); // its hollow
@@ -293,14 +298,17 @@ function gFace(x,y,z){
   b=smin(b,sdCap(x,y,z,[-.025,-.043,.092],[0,-.036,.101],.0074,.0058),.006);
   b=smin(b,sdCap(x,y,z,[.025,-.043,.092],[0,-.036,.101],.0074,.0058),.006);
   S(b,2,.004);
-  // wraparound glasses
-  var gl=Math.abs(sdE(x,y-.022,z-.008,.087,.098,.1))-.0022;
-  gl=smax(gl,Math.abs(y-.024)-.0172+.006*Math.max(0,1-Math.abs(x)/.03),.002);
-  gl=Math.max(gl,.014-z);
-  gl=Math.max(gl,-sdRB(x,y-.0,z-.1,.012,.012,.05,.006));
+  // sunglasses: two lenses wrapped round the face (a shell cut to each eye's shape: a rounded box seen from
+  // the front), a frame round each, the bridge over the nose, the arms back to the ears (a flat band of
+  // one lens across the face read as a black stripe)
+  var shl=sdE(x,y-.022,z-.0115,.087,.098,.1),ax=Math.abs(x); // (3.5 mm clear of the brow and the cheeks)
+  var lqx=Math.abs(ax-.0345)-.0145,lqy=Math.abs(y-.0215+.0025*(ax-.0345)/.02)-.0075;
+  var l2=Math.sqrt(Math.max(lqx,0)*Math.max(lqx,0)+Math.max(lqy,0)*Math.max(lqy,0))+Math.min(Math.max(lqx,lqy),0)-.0085;
+  var gl=Math.max(Math.max(Math.abs(shl)-.0016,l2),.014-z);
   U(gl,7);
-  var fr=Math.abs(sdE(x,y-.022,z-.008,.089,.1,.102))-.003;
-  fr=Math.max(fr,Math.abs(y-.0405)-.0028);fr=Math.max(fr,.014-z);
+  var fr=Math.max(Math.max(Math.abs(shl-.0004)-.0025,Math.abs(l2)-.002),.014-z);
+  fr=Math.min(fr,sdCap(x,y,z,[-.0105,.0285,.1097],[.0105,.0285,.1097],.0019,.0019));
+  for(var gs=-1;gs<=1;gs+=2)fr=Math.min(fr,sdCap(x,y,z,[gs*.0745,.0305,.058],[gs*.083,.029,-.008],.0016,.0016));
   U(fr,5);
 }
 function gHelmet(x,y,z){
@@ -489,6 +497,9 @@ function uvBody(id,x,y,z){
 }
 function uvHead(id,x,y,z){if(id===14){loc(HF.flag,x,y,z);return [LX/.06+.5,LY/.038+.5];}
   if(id===16)return [(Math.abs(x)-.031)/.0122,(y-.017)/.0122]; // an eye: from its middle, in its radii (the iris, the pupil)
+  // hair and beard: v 1 (the skin's 0): across a triangle between them the shader blends one into the other
+  // by it (the id is the triangle's one vertex's: alone, their edge was the mesh's staircase)
+  if(id===2||id===19)return [0,1];
   return [0,0];}
 function uvNone(){return [0,0];}
 
@@ -596,6 +607,7 @@ function polygonize(name,prog,hOverride){
   if(REAL){REAL=false;addFaceParts(out,{eyes:name==='faceBare',detail:h<=.0025});}
   return out;
 }
-return {ARMS:ARMS,P:P,HF:HF,CHUNKS:CHUNKS,polygonize:polygonize,HANDS:HANDS,getId:function(){return ID;}};
+// mapReal: a chunk's field as the face's rig sculpts it (REAL: the eyes' pits, faceRig.js), for the tests
+return {ARMS:ARMS,P:P,HF:HF,CHUNKS:CHUNKS,polygonize:polygonize,HANDS:HANDS,getId:function(){return ID;},mapReal:function(name,x,y,z){REAL=true;var d=CHUNKS[name].map(x,y,z);REAL=false;return d;}};
 })();
 

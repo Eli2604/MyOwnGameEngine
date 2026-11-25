@@ -63,6 +63,7 @@ import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt } from './animAdjust.js';
 import { CUSTOM, isCustomId } from '../ai/customReg.js';
 import { garmentOf, faceOf } from './garment.js';
+import { beardShell } from './faceRig.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -3512,18 +3513,124 @@ export function loadOperatorAssets({ lod = 'game', onProgress, sync = false, dis
 }
 
 /**
+ * The sculpt's watchdog: a worker that has said nothing (no progress, no part) for stallMs (firstMs before
+ * its first word: it loads its module first) is given up, and the parts it had not sent back are sculpted
+ * again in a new one; after `tries` workers, on the page's own thread. (A worker that died without an
+ * error, or a message lost on the way (messageerror), left the figures loading for good: a scene's people
+ * stand-ins for minutes.) Time the page itself stood still (a long compile) is not counted against it.
+ */
+export const SCULPT_WATCH = { stallMs: 30000, firstMs: 60000, tries: 2 };
+const sculptState = { pending: new Map(), restarts: 0, onPage: 0, lost: [] };
+const nowMs = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+/**
+ * What the sculpt is waiting on (main.js figuresStatus): each part still out (its name@spacing, seconds since
+ * it was asked for and since its worker last spoke, how far it is, which try, where: a worker or the page),
+ * the workers given up (and why), the parts sculpted on the page.
+ */
+export function sculptStatus() {
+  const t = nowMs();
+  return {
+    pending: [...sculptState.pending].map(([k, s]) => ({ part: k, s: Math.round((t - s.t0) / 100) / 10, quiet: Math.round((t - s.last) / 100) / 10, p: Math.round(s.p * 100) / 100, tries: s.tries, where: s.where })),
+    restarts: sculptState.restarts,
+    onPage: sculptState.onPage,
+    lost: sculptState.lost.slice(-6),
+  };
+}
+
+/**
  * Sculpt parts (sculpt.js CHUNKS: names) at their spacings (H[name]), in workers (up to four at
  * once) or, where there are none (Node, sync), on the main thread a part at a time. → { name: data }.
+ * Watched (SCULPT_WATCH): it always comes back.
  */
-function sculptParts(names, H, { onProgress, sync = false } = {}) {
+export function sculptParts(names, H, { onProgress, sync = false } = {}) {
   return new Promise((resolve) => {
     const results = {};
+    const key = (n) => n + '@' + H[n];
+    const P = sculptState.pending;
+    for (const n of names) P.set(key(n), { t0: nowMs(), last: nowMs(), p: 0, tries: 0, where: 'queued' });
+    let finished = false;
     const done = (d) => {
+      if (finished || !d || results[d.n]) return;
       results[d.n] = d;
+      P.delete(key(d.n));
       onProgress?.(d.n, 1);
-      if (Object.keys(results).length === names.length) resolve(results);
+      if (Object.keys(results).length === names.length) {
+        finished = true;
+        resolve(results);
+      }
     };
-    const runSync = (n) => setTimeout(() => results[n] || done(Object.assign({ n }, SC.polygonize(n, null, H[n]))), 0);
+    const runSync = (n) => {
+      const s = P.get(key(n));
+      if (s) s.where = 'page';
+      setTimeout(() => {
+        if (results[n]) return;
+        sculptState.onPage++;
+        done(Object.assign({ n }, SC.polygonize(n, null, H[n])));
+      }, 0);
+    };
+    // a worker for a list of parts (its try: the first, or a new one for what an earlier one left)
+    const run = (list, tries) => {
+      let w = null;
+      if (!sync && typeof Worker !== 'undefined' && tries < SCULPT_WATCH.tries) {
+        try {
+          w = workerFactory.make();
+        } catch {
+          w = null;
+        }
+      }
+      if (!w) {
+        list.forEach(runSync);
+        return;
+      }
+      let last = nowMs(), heard = false, over = false, tick = nowMs();
+      const left = () => list.filter((n) => !results[n]);
+      const stop = () => {
+        over = true;
+        clearInterval(watch);
+        try {
+          w.terminate();
+        } catch {
+          // (gone already)
+        }
+      };
+      const giveUp = (why) => {
+        if (over) return;
+        stop();
+        const rest = left();
+        if (!rest.length) return;
+        sculptState.restarts++;
+        sculptState.lost.push({ parts: rest.join(','), why, try: tries });
+        run(rest, tries + 1);
+      };
+      const every = Math.max(20, Math.min(1000, SCULPT_WATCH.stallMs / 4));
+      const watch = setInterval(() => {
+        const t = nowMs();
+        // (the page itself stood still since the last look (a compile, a long frame): not the worker's silence)
+        if (t - tick > every * 3) last += t - tick - every;
+        tick = t;
+        if (t - last > (heard ? SCULPT_WATCH.stallMs : SCULPT_WATCH.firstMs)) giveUp(`silent ${Math.round((t - last) / 1000)} s`);
+      }, every);
+      w.onerror = () => giveUp('an error');
+      w.onmessageerror = () => giveUp('a message lost');
+      w.onmessage = (e) => {
+        if (over) return;
+        last = nowMs();
+        heard = true;
+        const d = e.data;
+        const s = d?.n != null ? P.get(key(d.n)) : null;
+        if (s) (s.last = last), (s.p = d.t === 'p' ? d.p : 1);
+        if (d?.t === 'p') onProgress?.(d.n, d.p);
+        else if (d?.t === 'd') {
+          done(d);
+          if (!left().length) stop();
+        }
+      };
+      for (const n of list) {
+        const s = P.get(key(n));
+        if (s) (s.where = 'worker'), (s.tries = tries), (s.last = nowMs());
+      }
+      w.postMessage({ list: list.map((n) => ({ n, h: H[n] })) });
+    };
     const pool = Math.max(1, Math.min(4, names.length, (typeof navigator !== 'undefined' && navigator.hardwareConcurrency) || 2));
     // each worker its own list, the heaviest parts dealt first to the lightest list: a worker goes
     // from one part to the next by itself (the page's thread, busy building the scene, used to hand
@@ -3534,34 +3641,7 @@ function sculptParts(names, H, { onProgress, sync = false } = {}) {
       L.names.push(n);
       L.w += SCULPT_COST[n] ?? 1;
     }
-    for (const L of lists) {
-      let w = null;
-      if (!sync && typeof Worker !== 'undefined') {
-        try {
-          w = workerFactory.make();
-        } catch {
-          w = null;
-        }
-      }
-      if (!w) {
-        L.names.forEach(runSync);
-        continue;
-      }
-      let left = L.names.length;
-      w.onerror = () => {
-        w.terminate();
-        L.names.forEach(runSync); // (those not yet back)
-      };
-      w.onmessage = (e) => {
-        const d = e.data;
-        if (d.t === 'p') onProgress?.(d.n, d.p);
-        else {
-          if (--left <= 0) w.terminate();
-          done(d);
-        }
-      };
-      w.postMessage({ list: L.names.map((n) => ({ n, h: H[n] })) });
-    }
+    for (const L of lists) if (L.names.length) run(L.names, 0);
   });
 }
 /** Roughly what each part costs to sculpt (s, one thread: dealing them out evenly). */
@@ -3634,7 +3714,12 @@ function bareSet(A, R) {
   toFigure(P.H, R.faceBare);
   return [geometryOf(R.personBare, null, 'body'), A.person[1], geometryOf(R.faceBare, null, 'face'), bareHands(A.person[3])];
 }
-/** The gloved hands as bare ones: the same geometry (its buffers shared), the gloves' id (4) as skin's (1). */
+/**
+ * The gloved hands as bare ones: the same geometry (its buffers shared), the gloves' id (4) as skin's (1);
+ * their occlusion lightened: it was baked round the rifle's grip, and a bare hand without it (a captain's
+ * holding his papers) showed the inside of the fist and the fingers black (BARE_HAND_AO).
+ */
+export const BARE_HAND_AO = 0.35;
 function bareHands(g) {
   const h = new THREE.BufferGeometry();
   for (const [k, a] of Object.entries(g.attributes)) h.setAttribute(k, a);
@@ -3642,8 +3727,40 @@ function bareHands(g) {
   const id = g.attributes.aId.array.slice();
   for (let i = 0; i < id.length; i++) if (id[i] === 4) id[i] = 1;
   h.setAttribute('aId', new THREE.BufferAttribute(id, 1));
+  const ao = g.attributes.aAO.array.map((a) => 1 - (1 - a) * BARE_HAND_AO);
+  h.setAttribute('aAO', new THREE.BufferAttribute(ao, 1));
   h.boundingSphere = g.boundingSphere;
   return h;
+}
+
+/** A beard's shell for a face's geometry (figure space, skinned: A.person[2]); cached per geometry. null: none. */
+const BEARDS = new WeakMap();
+export function beardGeometry(face) {
+  if (!face?.attributes?.aId || !face.index) return null;
+  if (BEARDS.has(face)) return BEARDS.get(face);
+  const P = face.attributes.position.array, N = face.attributes.normal.array, F = SC.P.H;
+  const toHead = (i) => {
+    const q0 = P[i * 3] - F.o[0], q1 = P[i * 3 + 1] - F.o[1], q2 = P[i * 3 + 2] - F.o[2];
+    return [q0 * F.x[0] + q1 * F.x[1] + q2 * F.x[2], q0 * F.y[0] + q1 * F.y[1] + q2 * F.y[2], q0 * F.z[0] + q1 * F.z[1] + q2 * F.z[2]];
+  };
+  const S = beardShell(P, N, face.index.array, face.attributes.aId.array, toHead);
+  let g = null;
+  if (S) {
+    g = new THREE.BufferGeometry();
+    const nv = S.verts.length;
+    for (const [k, a] of Object.entries(face.attributes)) {
+      const w = a.itemSize, src = a.array, out = new src.constructor(nv * w);
+      for (let j = 0; j < nv; j++) for (let c = 0; c < w; c++) out[j * w + c] = src[S.verts[j] * w + c];
+      if (k === 'position') for (let j = 0; j < nv; j++) for (let c = 0; c < 3; c++) out[j * 3 + c] += N[S.verts[j] * 3 + c] * S.off[j];
+      if (k === 'aId') out.fill(2);
+      if (k === 'aUV') for (let j = 0; j < nv; j++) out[j * 2 + 1] = 1; // (all beard: garment.js blends by it)
+      g.setAttribute(k, new THREE.BufferAttribute(out, w));
+    }
+    g.setIndex(nv > 65535 ? S.idx : new THREE.BufferAttribute(new Uint16Array(S.idx), 1));
+    g.computeBoundingSphere();
+  }
+  BEARDS.set(face, g);
+  return g;
 }
 
 function assemble(R) {
@@ -4340,6 +4457,19 @@ export function coatSkirtGeometry() {
   g.setIndex(idx);
   g.computeBoundingSphere();
   return (SKIRT_GEO = g);
+}
+/**
+ * A round hat's brim (head frame, about its crown): r1 its radius, its edge rolled and turned up by curl; 64
+ * segments (a 24-sided disc 12 mm thick, its square edge dark against the sky, read as a black jagged rim).
+ */
+const ROUND_BRIMS = new Map();
+function roundBrimGeometry(r1, curl = 0.012, r0 = 0.095) {
+  const key = r1 + ':' + curl;
+  if (ROUND_BRIMS.has(key)) return ROUND_BRIMS.get(key);
+  const P = [[r0, -0.006], [r1 * 0.72, -0.005], [r1 - 0.007, -0.002 + curl * 0.55], [r1, curl], [r1 + 0.0032, 0.0045 + curl], [r1, 0.0085 + curl], [r1 - 0.007, 0.006 + curl * 0.55], [r1 * 0.72, 0.004], [r0, 0.005]];
+  const g = new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x, y)), 64);
+  ROUND_BRIMS.set(key, g);
+  return g;
 }
 /** A cocked hat's brim (head frame, about its crown): turned up on three sides, a point at the front and two behind. */
 let BRIM_GEO = null;
@@ -5102,6 +5232,7 @@ export class OperatorFigure {
   setLooks(L) {
     for (const o of this.looksParts ?? []) o.parent?.remove(o);
     this.looksParts = [];
+    this.beardMesh = null;
     const U = this.mat?.userData ?? {};
     const hex = (h, d) => {
       const m = /^#?([0-9a-f]{6})$/i.exec(String(h ?? ''));
@@ -5138,10 +5269,22 @@ export class OperatorFigure {
         tail.position.set(0, 0.02, -0.12);
         tail.rotation.x = 0.35;
       }
-      if (L.hair === 'beard') {
-        const beard = add('head', new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 8, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.5), hairM));
-        beard.position.set(0, -0.005, 0.03);
-        beard.scale.set(1, 0.8, 0.9);
+    }
+    // a beard: a shell over his jaw's own skin (faceRig.js beardShell: the same both sides, its thickness
+    // fuller at the chin), skinned as his face and moved by its rig (the jaw); on his far meshes it is the
+    // painted one only (garment.js: uBuild.w). (A sphere's band on the head bone was a beard on one jaw.)
+    this.beardMesh = null;
+    if (L.hair === 'beard' || L.beard === true) {
+      const geo = beardGeometry(this.A.person?.[2]);
+      const body = this.lod?.[0]?.[0];
+      if (geo && body?.parent) {
+        const b = (this.beardMesh = new THREE.SkinnedMesh(geo, this.mat));
+        b.frustumCulled = false;
+        b.castShadow = b.receiveShadow = true;
+        b.visible = this.detail;
+        body.parent.add(b);
+        b.bind(this.skel);
+        this.looksParts.push(b);
       }
     }
     if (L.chains) {
@@ -5617,6 +5760,7 @@ export class OperatorFigure {
     this.detail = hi;
     const src = hi ? this.A : lo;
     for (const [m, k, i] of this.lod) m.geometry = i < 0 ? src[k] : src[k][i];
+    if (this.beardMesh) this.beardMesh.visible = hi;
     return true;
   }
   /**
@@ -6218,7 +6362,7 @@ export class OperatorFigure {
       else if (o.hat === 'tarred') {
         const tar = std([0.06, 0.06, 0.07], { roughness: 0.35 });
         put(C(0.105, 0.112, 0.08, 18), tar, [0, 0.12, -0.005], 'headFrame'); // a tarred round hat
-        put(C(0.16, 0.16, 0.012, 24), tar, [0, 0.085, -0.005], 'headFrame'); // its brim
+        put(roundBrimGeometry(0.16, 0.006), tar, [0, 0.085, -0.005], 'headFrame'); // its brim
       } else if (o.hat === 'cocked') this.cockedHat(put, std, o.facings ?? [0.78, 0.62, 0.2]);
       // a shipwright's leather apron (src/ship/shipyard.js): the bib on his chest, the skirt to his knees
       if (o.apron) {
@@ -6278,7 +6422,7 @@ export class OperatorFigure {
       else if (o.hat === 'felt') {
         const felt = std([0.15, 0.12, 0.1], { roughness: 0.95 });
         put(C(0.1, 0.108, 0.09, 18), felt, [0, 0.125, -0.005], 'headFrame'); // a felt hat
-        put(C(0.17, 0.17, 0.012, 24), felt, [0, 0.085, -0.005], 'headFrame'); // its brim
+        put(roundBrimGeometry(0.17), felt, [0, 0.085, -0.005], 'headFrame'); // its brim
       }
     } else if (id === 'gentleman') {
       // a townsman of the 1780s (the intro movie's passengers, src/intro/): his long coat (the cloth), its
@@ -6290,7 +6434,7 @@ export class OperatorFigure {
       if (o.hat === 'tricorne') this.cockedHat(put, std, null);
       else if (o.hat === 'round') {
         put(C(0.1, 0.108, 0.1, 18), felt, [0, 0.13, -0.006], 'headFrame');
-        put(C(0.175, 0.175, 0.012, 24), felt, [0, 0.085, -0.006], 'headFrame');
+        put(roundBrimGeometry(0.175), felt, [0, 0.085, -0.006], 'headFrame');
       }
     } else if (id === 'royal') {
       // a king (the castle's feast, src/sim/feast.js; plain data: FEAST_DRESS there): a long robe (the cloth)

@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { visemesOf, lipTrack, mouthAt, speechDuration, VISEMES, EXPRESSIONS, expressionOf, faceStateOf, faceLod, faceView, setFaceView, FaceAnim } from '../src/operator/faceAnim.js';
-import { FC, FID, FACE_REAL_H, deformHead, lidPoint, jawWeight, mouthY, FACE_VERT } from '../src/operator/faceRig.js';
+import { FC, FID, FACE_REAL_H, deformHead, lidPoint, jawWeight, mouthY, FACE_VERT, beardShell, beardMask, lashAt } from '../src/operator/faceRig.js';
 import { SC } from '../src/operator/sculpt.js';
 import { GARMENT_UNIFORMS, GARMENT_VERT_NORMAL, GARMENT_VERT, GARMENT_FRAG } from '../src/operator/garment.js';
 import { QUALITY_LEVELS, QUALITY_PRESETS } from '../src/render/quality.js';
 
-const pose = (o = {}) => ({ A: [o.jaw ?? 0, o.lid ?? 0, o.lid ?? 0, o.wide ?? 0], B: [o.browIn ?? 0, o.browOut ?? 0, o.corner ?? 0, o.lipUp ?? 0], G: [o.gx ?? 0, o.gy ?? 0, o.squint ?? 0, 0] });
+const pose = (o = {}) => ({ A: [o.jaw ?? 0, o.lid ?? 0, o.lid ?? 0, o.wide ?? 0], B: [o.browIn ?? 0, o.browOut ?? 0, o.corner ?? 0, o.lipUp ?? 0], G: [o.gx ?? 0, o.gy ?? 0, o.squint ?? 0, o.lash ?? 1] });
 
 test('visemes from a line\'s text: the lips shut on m, b, p; vowels open or round the mouth; pauses at commas and stops', () => {
   const v = (t) => visemesOf(t).map((x) => x.v);
@@ -232,7 +232,7 @@ test('the lids: an almond open, shut edge to edge over the eyeball, outside it e
           for (const lid of [0, 0.5, 1]) {
             const p = lidPoint(side, u, v, upper, lid, 0.5, []);
             const r = Math.hypot(p[0] - side * FC.E[0], p[1] - FC.E[1], p[2] - FC.E[2]);
-            assert.ok(r > FC.RE + 0.0005 && r < FC.RE + 0.002);
+            assert.ok(r > FC.RE + 0.0005 && r < FC.RE + 0.002 + FC.FLARE * v * v);
             assert.ok(Math.abs(Math.hypot(p[3], p[4], p[5]) - 1) < 1e-9, 'a unit normal');
           }
     }
@@ -260,7 +260,7 @@ test('the bare head with the rig: eyeballs and lids in their pits, the mouth cut
   // the skin is marked (no eyes painted on it); two eyeballs, each a cap round its middle
   let L = 0, R = 0;
   for (let i = 0; i < n; i++) {
-    if (m.id[i] === 1) assert.equal(m.uv[i * 2], 1);
+    if (m.id[i] === 1) assert.ok(m.uv[i * 2] === 1 || m.uv[i * 2] === 2, "marked (2: a lip's rim)");
     if (m.id[i] !== FID.eye) continue;
     const sx = m.pos[i * 3] < 0 ? -1 : 1;
     sx < 0 ? R++ : L++;
@@ -277,6 +277,7 @@ test('the bare head with the rig: eyeballs and lids in their pits, the mouth cut
   const first = m.id.findIndex((id) => id >= 20);
   for (let t = 0; t < m.idx.length; t += 3) {
     if (m.idx[t] < first || m.id[m.idx[t]] < 20) continue;
+    if (m.uv[m.idx[t] * 2 + 1] > 3.5) continue; // (a lash: both its faces)
     const N = tri(m, m.pos, t);
     assert.ok(Math.hypot(...N) > 1e-10, 'a triangle with an area');
     let d = 0;
@@ -445,4 +446,122 @@ test('a figure\'s face: its pose the material\'s uniforms, level by the camera\'
   console.log(`# a face a frame: full ${c2.toFixed(2)} µs, blinks ${c1.toFixed(2)} µs, none ${c0.toFixed(3)} µs`);
   assert.ok(c2 < 100 && c1 < 50 && c0 < 20);
   faceView.on = false;
+});
+
+/* ---- the face's realism: the corners sealed, the eyes' opening, a beard the same both sides ---- */
+
+/** Rays at the mouth (both corners and between them, from the front and ~35° aside, above and below): → how many first meet a face turned away (a hole: the head's inside seen through). */
+function mouthHoles(m, P) {
+  const I = m.idx, N = m.nrm, T = [];
+  for (let t = 0; t < I.length; t += 3) {
+    const cy = (P[I[t] * 3 + 1] + P[I[t + 1] * 3 + 1] + P[I[t + 2] * 3 + 1]) / 3;
+    if (cy > -0.1 && cy < -0.01) T.push(I[t], I[t + 1], I[t + 2]);
+  }
+  let holes = 0, rays = 0;
+  for (const sx of [-1, 1])
+    for (let x = 0.012; x <= 0.034; x += 0.004)
+      for (let y = -0.064; y <= -0.04; y += 0.004)
+        for (const yaw of [-0.6, 0, 0.6])
+          for (const pit of [-0.3, 0.3]) {
+            const D = [Math.sin(yaw) * Math.cos(pit), Math.sin(pit), -Math.cos(yaw) * Math.cos(pit)];
+            const O = [sx * x - D[0] * 0.1, y - D[1] * 0.1, 0.09 - D[2] * 0.1];
+            let best = 1e9, bi = -1;
+            for (let k = 0; k < T.length; k += 3) {
+              const a = T[k] * 3, b = T[k + 1] * 3, c = T[k + 2] * 3;
+              const e1 = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], e2 = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
+              const p = [D[1] * e2[2] - D[2] * e2[1], D[2] * e2[0] - D[0] * e2[2], D[0] * e2[1] - D[1] * e2[0]];
+              const det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+              if (Math.abs(det) < 1e-14) continue;
+              const s = [O[0] - P[a], O[1] - P[a + 1], O[2] - P[a + 2]];
+              const u = (s[0] * p[0] + s[1] * p[1] + s[2] * p[2]) / det;
+              if (u < 0 || u > 1) continue;
+              const q = [s[1] * e1[2] - s[2] * e1[1], s[2] * e1[0] - s[0] * e1[2], s[0] * e1[1] - s[1] * e1[0]];
+              const v = (D[0] * q[0] + D[1] * q[1] + D[2] * q[2]) / det;
+              if (v < 0 || u + v > 1) continue;
+              const tt = (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) / det;
+              if (tt > 1e-6 && tt < best) (best = tt), (bi = k);
+            }
+            if (bi < 0) continue; // (past the band of triangles looked at)
+            rays++;
+            let d = 0;
+            for (let j = 0; j < 3; j++) for (let c = 0; c < 3; c++) d += N[T[bi + j] * 3 + c] * D[c];
+            if (d > 0) holes++;
+          }
+  return { holes, rays };
+}
+
+test("the mouth's corners are sealed: no ray at the mouth sees through to the head's inside, shut or open (the black pits by its corners)", () => {
+  const m = SC.polygonize('faceBare', null, 0.003);
+  for (const jaw of [0, 0.8]) {
+    const r = mouthHoles(m, jaw ? posed(m, pose({ jaw })) : m.pos);
+    assert.ok(r.rays > 300, `rays: ${r.rays}`);
+    assert.equal(r.holes, 0, `jaw ${jaw}: ${r.holes} of ${r.rays} rays through a hole`);
+  }
+  // (the sculpt's field has no hidden void under the skin by the mouth: the folds from the nose let in, not carved)
+  const sz = (x, y) => {
+    for (let z = 0.13; z > 0.04; z -= 0.0002) if (SC.mapReal('faceBare', x, y, z) < 0) return z;
+    return NaN;
+  };
+  for (const x of [0.022, 0.026, 0.03, 0.034])
+    for (const y of [-0.042, -0.046, -0.05]) {
+      const z0 = sz(x, y);
+      for (let z = z0 - 0.0004; z > z0 - 0.012; z -= 0.0004) assert.ok(SC.mapReal('faceBare', x, y, z) < 0, `a void under the skin at ${x}, ${y}, ${z.toFixed(4)}`);
+    }
+});
+
+test("the eyes' opening: a relaxed lid over the top of the iris, the lower lid at its foot, the lids rooted in the skin round the pit", () => {
+  const IRIS = 0.425 * FC.RE; // (garment.js eyeSurf: the iris's edge at 0.425 of the ball's radius)
+  const up = lidPoint(1, 0, 0, true, 0, 0, []), lo = lidPoint(1, 0, 0, false, 0, 0, []);
+  const top = up[1] - FC.E[1], bot = FC.E[1] - lo[1];
+  assert.ok(top < IRIS - 0.0006 && top > IRIS - 0.0025, `the upper lid over the iris's top by ${((IRIS - top) * 1000).toFixed(1)} mm`);
+  assert.ok(bot > IRIS - 0.0015 && bot < IRIS + 0.0008, `the lower lid by the iris's foot: ${((IRIS - bot) * 1000).toFixed(1)} mm over it`);
+  assert.ok(top + bot > 0.0075 && top + bot < 0.0095, `the opening ${((top + bot) * 1000).toFixed(1)} mm`);
+  // each lid's root in the skin (no gap round it into the pit), its middle near the pit's wall (no well round the eye)
+  for (const upper of [true, false])
+    for (let u = -1; u <= 1.0001; u += 0.25) {
+      const r = lidPoint(1, u, 1, upper, 0, 0, []);
+      assert.ok(SC.mapReal('faceBare', r[0], r[1], r[2]) < -0.0004, `${upper ? 'upper' : 'lower'} lid's root at u ${u.toFixed(2)} in the skin`);
+      const mid = lidPoint(1, u, 0.5, upper, 0, 0, []);
+      assert.ok(SC.mapReal('faceBare', mid[0], mid[1], mid[2]) < 0.0035, `${upper ? 'upper' : 'lower'} lid's middle at u ${u.toFixed(2)} by the pit's wall`);
+    }
+  // the lashes: out from the upper lid's edge and up; folded to nothing when not shown
+  const e = lidPoint(1, 0.2, 0, true, 0, 0, []);
+  const tip = lashAt(lidPoint(1, 0.2, 0, true, 0, 0, []), true, 0.2, 1, 1), none = lashAt(lidPoint(1, 0.2, 0, true, 0, 0, []), true, 0.2, 1, 0);
+  assert.ok(tip[1] > e[1] + 0.002 && tip[2] > e[2] + 0.002, 'a lash out and up');
+  assert.ok(Math.hypot(none[0] - e[0], none[1] - e[1], none[2] - e[2]) < 0.0005, 'folded');
+});
+
+test('a beard: the same on both sides of his face, over the jaw and chin, not over the lips', () => {
+  for (let x = 0; x <= 0.09; x += 0.01)
+    for (let y = -0.14; y <= 0.02; y += 0.01) for (const z of [-0.02, 0.03, 0.08]) assert.equal(beardMask(x, y, z), beardMask(-x, y, z));
+  assert.ok(beardMask(0, -0.09, 0.08) > 0.9, 'the chin');
+  assert.ok(beardMask(0.06, -0.06, 0.04) > 0.9, 'the jaw');
+  assert.equal(beardMask(0, -0.053, 0.095), 0, 'not the lips');
+  assert.equal(beardMask(0.03, 0.02, 0.08), 0, 'not the eyes');
+  const m = SC.polygonize('faceBare', null, 0.003);
+  const B = beardShell(m.pos, m.nrm, m.idx, m.id);
+  const side = [0, 0].map(() => ({ a: 0, x: 0, y: 0, z: 0 }));
+  const P = m.pos;
+  for (let t = 0; t < B.idx.length; t += 3) {
+    const v = [0, 1, 2].map((k) => B.verts[B.idx[t + k]]);
+    const c = [0, 1, 2].map((k) => (P[v[0] * 3 + k] + P[v[1] * 3 + k] + P[v[2] * 3 + k]) / 3);
+    const e1 = [0, 1, 2].map((k) => P[v[1] * 3 + k] - P[v[0] * 3 + k]), e2 = [0, 1, 2].map((k) => P[v[2] * 3 + k] - P[v[0] * 3 + k]);
+    const a = Math.hypot(e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]) / 2;
+    const S = side[c[0] < 0 ? 0 : 1];
+    S.a += a;
+    S.x += Math.abs(c[0]) * a;
+    S.y += c[1] * a;
+    S.z += c[2] * a;
+  }
+  assert.ok(side[0].a > 0.005, `a beard's area: ${(side[0].a * 1e4).toFixed(0)} cm²`);
+  assert.ok(Math.abs(side[0].a - side[1].a) / side[0].a < 0.03, 'as much on each side');
+  for (const k of ['x', 'y', 'z']) assert.ok(Math.abs(side[0][k] / side[0].a - side[1][k] / side[1].a) < 0.002, `its middle mirrored (${k})`);
+  // standing off the skin, fuller at the chin than on the cheek
+  let chin = 0, cheek = 1;
+  B.verts.forEach((v, j) => {
+    const x = P[v * 3], y = P[v * 3 + 1], o = B.off[j];
+    if (Math.abs(x) < 0.01 && y < -0.085 && y > -0.1) chin = Math.max(chin, o);
+    if (Math.abs(x) > 0.05 && y > -0.04 && y < -0.02) cheek = Math.min(cheek, o);
+  });
+  assert.ok(chin > 0.007 && cheek < chin, `chin ${(chin * 1000).toFixed(1)} mm, cheek ${(cheek * 1000).toFixed(1)} mm`);
 });
