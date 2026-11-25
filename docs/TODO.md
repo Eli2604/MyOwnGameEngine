@@ -144,12 +144,15 @@ GPU.
     fall with the swash. The ripple marks follow the wind's waves, not the bars' refraction; the
     tide does not move the line. Other basins (a trough, a well, a canal's lock) are still drawn
     column by column: `basinsOf` knows only the fountains' ponds.
-  - Seen in the shots (dunes-shots), not yet right: the sea's own foam over the wide shallows
-    (render/ocean.js `edge`/`surf`: everything under ~0.5 m of water) is a blocky white field,
-    several metres wide on a gentle beach; it should thin to a lacy band and join the swash. The
-    strand's voxel terraces show (0.25 m steps on a 1:12 slope, the surface mesh does not smooth
-    them out), so the swash's front, drawn by height, runs along their straight edges. The
-    driftwood logs draw as glassy pods. In the castle the pond's water is now one round, one-tone
+  - Fixed since the dunes shots (water2): the sea's shore foam is a thin lacy line over a smoothed,
+    finer shallows depth (ocean.js `shallowDepth`), the strand's one-voxel terraces are laid onto
+    one ramp (mesher.js `GROUND_RAMP`; the beach's two-voxel crust had no 5³ slope, so it got no
+    ground field at all), driftwood is drawn as weathered logs (render/shore.js `driftLog`; no wood
+    voxels: it does not burn). Left: the swash's front on the smooth sand still runs in long
+    straight lobes with sharp corners (its reach noise is slow; the ocean's own surface also runs
+    up the slope over it), and the wet/dry line on the strand is a hard edge. The worker meshing
+    jobs carry a wider margin (SAMPLE_MARGIN 23 across, 11 up and down: ~2× the samples).
+    In the castle the pond's water is now one round, one-tone
     sheet, but its stone ring stands ~0.6 m outside the water with a trench between (the lining's
     outer face and holes show): the court's masonry and its voxels do not meet there
     (render/castleCourt.js; the test court on flat ground is right).
@@ -566,6 +569,14 @@ scenes still too slow to play smoothly:
 
 ## In progress
 
+- Left from water2 (the water and ships fixes): jumping the intro back to the dock still rebuilds
+  the dock's whole view (main.js activateZone → view.setWorld, ~100 s on the laptop): a view kept
+  per place, or a lighter rebuild, would cut it. The wreck beat's black sea after a jump was not
+  seen again (the jumps now put the world right; the wreck beat rendered normally at 6 s): watch
+  for it. The kraken beat's bright discs were the water streaming off its arms drawn a fixed white
+  at night (now lit by the scene's light); re-check the beat in a full-quality capture (the last
+  ones were at the lowest tier on the shared machine).
+
 - Grid solvers (heat, air, smoke, water) on the GPU with WebGPU compute, CPU path kept as fallback.
 - Shared general physics: one rigid-body core for vehicles, debris, props and ragdolls.
 - Room acoustics: echo and reverb from the size of a space and what is in it.
@@ -585,11 +596,13 @@ scenes still too slow to play smoothly:
   by node tests only.
 - Left from the polish pass after verify4 (branch polish5):
   - the ships' white water (render/ocean.js setShipFoam) is the frigates' only (world.frigates: not
-    the boats, the submarine, the carrier); their wet band is fixed to the hull, not riding the waves;
+    the boats, the submarine, the carrier); their wet band is fixed to the hull (its foam line, since
+    water2, at the waves' height from the open sea's Gerstner sum: no horizontal displacement, no
+    shoaling, so in a steep sea it can sit a little off the drawn surface);
   - the abandon-ship launch: the men sit and row in step, but their hands are not on the oars (the
     boatRow clip as it is) and they do not roll and pitch with the boat;
-  - a torpedo's track is flat patches of white water over the sea (render/submarine.js Track), not
-    foam in the sea's own shader;
+  - a torpedo's track is patches of white water riding the waves (render/submarine.js Track, the
+    open sea's rise only), not foam in the sea's own shader;
   - the sea colossus's figure is a smooth mesh over its hidden voxels: soot, heat and spalling on it
     no longer show (its voxels still take them);
   - the moving city car's wheels (the traffic's family body) neither spin nor steer;
