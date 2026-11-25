@@ -389,7 +389,7 @@ export class FrigateDrawing {
     // and where the sea meets her side, the white water riding up it: a lacy line at the waves' height
     // there (render/ocean.js SEA_WAVES), seen from low off her side where the sea's own foam lies flat
     this.wetBand.material.onBeforeCompile = (sh) => wetBandFoam(sh);
-    this.wetBand.material.customProgramCacheKey = () => 'frigate-wet-foam1';
+    this.wetBand.material.customProgramCacheKey = () => 'frigate-wet-foam2';
     this.wetBand.name = 'frigate:wet band';
     this.wetBand.material.name = 'frigate:wet band';
     this.wetBand.renderOrder = 2;
@@ -1443,11 +1443,14 @@ float wbN(vec2 p) {
 if (uSeaOn > 0.5) {
   float wbAbove = vWbP.y - (uLevel + oceanRise(vWbP.xz));
   float wbAlong = vWbP.x * 0.7 + vWbP.z * 0.7;
-  float wbTop = 0.18 + 0.3 * wbN(vec2(wbAlong * 0.9, uTime * 0.8));
-  float wbLace = smoothstep(0.35, 0.75, wbN(vec2(wbAlong * 4.0, vWbP.y * 9.0 - uTime * 1.5)) * 0.7 + wbN(vec2(wbAlong * 13.0, vWbP.y * 25.0)) * 0.3);
-  float wbF = smoothstep(-0.08, 0.0, wbAbove) * (1.0 - smoothstep(wbTop * 0.4, wbTop, wbAbove)) * mix(0.5, 1.0, wbLace);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.94), wbF);
-  diffuseColor.a = max(diffuseColor.a, 0.9 * wbF);
+  // (wet by where the sea is now, not by her still waterline: dark under it and just over it, drying
+  // out over half a metre; the white water riding up her side along that line, thick enough to read)
+  diffuseColor.a = 0.55 * (1.0 - smoothstep(0.03, 0.6, wbAbove));
+  float wbTop = 0.24 + 0.3 * wbN(vec2(wbAlong * 0.9, uTime * 0.8));
+  float wbLace = smoothstep(0.3, 0.7, wbN(vec2(wbAlong * 4.0, vWbP.y * 9.0 - uTime * 1.5)) * 0.7 + wbN(vec2(wbAlong * 13.0, vWbP.y * 25.0)) * 0.3);
+  float wbF = smoothstep(-0.12, 0.0, wbAbove) * (1.0 - smoothstep(wbTop * 0.45, wbTop, wbAbove)) * mix(0.6, 1.0, wbLace);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.95, 0.96), wbF);
+  diffuseColor.a = max(diffuseColor.a, 0.95 * wbF);
 }`,
     );
 }

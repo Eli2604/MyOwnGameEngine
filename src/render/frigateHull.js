@@ -86,11 +86,14 @@ function bottomAt(x) {
 }
 
 /**
- * The wet band along her waterline: a skin a few centimetres off her side from under the water up
- * to half a metre over it, dark where the sea washes her and fading out above (vertex colours with
- * alpha: [rows, alpha] WET_BAND), so her hull meets the sea instead of standing on it.
+ * The wet band along her waterline: a skin a few centimetres off her side from well under the water
+ * up to most of a metre over it, dark where the sea washes her and fading out above (vertex colours
+ * with alpha: [rows, alpha] WET_BAND), so her hull meets the sea instead of standing on it. On a sea
+ * with waves its shader (render/frigate.js wetBandFoam) wets it by where the sea is now and lays the
+ * foam along that line: deep enough for a trough's (a sea of Hs 1.7 m left her a metre of dry,
+ * stepped bottom planking under a band that ended 0.4 m down, the foam on none of it).
  */
-export const WET_BAND = [[-0.4, 0.3], [0, 0.55], [0.22, 0.38], [0.5, 0]];
+export const WET_BAND = [[-1.6, 0.4], [-0.4, 0.4], [0, 0.55], [0.22, 0.38], [0.45, 0.1], [0.9, 0]];
 export function wetBandGeometry(stations = 64) {
   const pos = [], col = [], idx = [];
   const nr = WET_BAND.length;
