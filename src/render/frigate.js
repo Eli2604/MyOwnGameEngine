@@ -1443,9 +1443,9 @@ float wbN(vec2 p) {
 if (uSeaOn > 0.5) {
   float wbAbove = vWbP.y - (uLevel + oceanRise(vWbP.xz));
   float wbAlong = vWbP.x * 0.7 + vWbP.z * 0.7;
-  float wbTop = 0.12 + 0.22 * wbN(vec2(wbAlong * 0.9, uTime * 0.8));
+  float wbTop = 0.18 + 0.3 * wbN(vec2(wbAlong * 0.9, uTime * 0.8));
   float wbLace = smoothstep(0.35, 0.75, wbN(vec2(wbAlong * 4.0, vWbP.y * 9.0 - uTime * 1.5)) * 0.7 + wbN(vec2(wbAlong * 13.0, vWbP.y * 25.0)) * 0.3);
-  float wbF = smoothstep(-0.08, 0.0, wbAbove) * (1.0 - smoothstep(wbTop * 0.4, wbTop, wbAbove)) * mix(0.35, 1.0, wbLace);
+  float wbF = smoothstep(-0.08, 0.0, wbAbove) * (1.0 - smoothstep(wbTop * 0.4, wbTop, wbAbove)) * mix(0.5, 1.0, wbLace);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.94), wbF);
   diffuseColor.a = max(diffuseColor.a, 0.9 * wbF);
 }`,
