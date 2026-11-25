@@ -46,6 +46,8 @@ document.body.append(renderer.domElement);
 const scene = new THREE.Scene();
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+// (an indoor room's light is far brighter all round than the sky's: kept to an outdoor share)
+scene.environmentIntensity = num('env', 0.4);
 const camera = new THREE.PerspectiveCamera(num('fov', 35), innerWidth / innerHeight, 0.02, 400);
 const sun = new THREE.DirectionalLight(0xfff0dc, 3.2);
 const sunDir = new THREE.Vector3(...vec('sun', [0.6, 1.4, 1.1])).normalize();

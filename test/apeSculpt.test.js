@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { sculpt, fieldAt } from '../src/render/sculpt.js';
-import { BONES, BI, BUILDS, buildOf, restOf, primsOf } from '../src/render/apeAnatomy.js';
+import { BONES, BI, BUILDS, buildOf, restOf, primsOf, faceOf } from '../src/render/apeAnatomy.js';
+import { faceParts } from '../src/render/creatureSculpt.js';
 import { poseOf, solvePose, blendPose } from '../src/render/apePose.js';
 import { ApeRenderer, apeTemplate, APE_TIERS } from '../src/render/apes.js';
 import { FISH_TIERS } from '../src/render/seaLife.js';
@@ -101,11 +102,13 @@ test('a gorilla’s anatomy: not tubes: broad shoulders, long arms, short legs, 
   let face = 0, eyes = [0, 0], dark = 0;
   for (let v = 0; v < head.vertices; v++) {
     const x = head.position[v * 3], z = head.position[v * 3 + 2];
-    if (head.bare[v] > 1.5) eyes[x > 0 ? 0 : 1]++;
-    else if (head.bare[v] > 0.6 && z > rest[BI.head][2] + 0.05) face++;
+    if (head.bare[v] > 0.6 && z > rest[BI.head][2] + 0.05) face++;
     if (head.bare[v] > 0.9 && head.color[v * 3] < BUILDS.silverback.face[0] * 0.6) dark++;
   }
-  assert.ok(eyes[0] > 4 && eyes[1] > 4, `two eyes (${eyes})`);
+  // (the eyes are built with the face's parts, render/creatureSculpt.js: an eyeball each side)
+  const fp = faceParts(faceOf('silverback'));
+  for (let v = 0; v < fp.vertices; v++) if (fp.bare[v] > 2.9) eyes[fp.position[v * 3] > 0 ? 0 : 1]++;
+  assert.ok(eyes[0] > 40 && eyes[1] > 40, `two eyes (${eyes})`);
   assert.ok(face > 1500, `a bare face (${face} vertices)`);
   assert.ok(dark > 20, 'the sockets, the nostrils and the mouth darker in it');
   // the muzzle out before the brow
@@ -149,7 +152,7 @@ test('the builds: a silverback’s saddle, a female, a young one with a big head
     return { n, back, M };
   };
   const S = silver('silverback'), F = silver('female');
-  assert.ok(S.n > 60 && S.back === S.n, `his saddle of silver, on his back (${S.n} vertices)`);
+  assert.ok(S.n > 30 && S.back === S.n, `his saddle of silver, on his back (${S.n} vertices)`);
   assert.equal(F.n, 0, 'a female has none');
   // the young: its head big on its body
   const headK = (b) => {
@@ -240,7 +243,7 @@ test('quality scales with the hardware: finer sculpts, more hair and further on 
   assert.ok(th > tl[1] * 1.5, `a better tier a finer skin (${th} against ${tl[1]} at the middle level)`);
 });
 
-test('drawn: one draw an ape, by its distance; what it holds; the cost a frame bounded', () => {
+test('drawn: a draw an ape (and one for its hair near), by its distance; what it holds; the cost a frame bounded', () => {
   const g = new THREE.Group();
   const R = new ApeRenderer(g);
   R.setQuality({ name: 'lowest' });
@@ -259,9 +262,18 @@ test('drawn: one draw an ape, by its distance; what it holds; the cost a frame b
   eye.set(5, 1.5, 2);
   for (let i = 0; i < 40; i++) R.update(w, i / 60, 1 / 60, eye);
   assert.ok(R.stats.triangles > far * 3, `near: ${R.stats.triangles} triangles`);
-  assert.equal(R.stats.calls, 8);
+  // (each near one its skin and its hair; the stems; the branch in the air)
+  const furs = [...R.figs.values()].filter((f) => f.fur?.visible).length;
+  assert.ok(furs >= 3, `hair on the near ones (${furs})`);
+  assert.equal(R.stats.calls, 6 + furs + 2);
   const F = R.figs.get(apes[1]);
-  assert.ok(F.held.visible && F.mesh.geometry.userData.shells >= 1);
+  assert.ok(F.held.visible && F.fur.geometry.userData.shells >= 1);
+  // the budget: the nearest on high no more than ~120k triangles, its hair included
+  const H = new ApeRenderer(new THREE.Group());
+  const one = { apes: [{ species: 'gorilla', role: 'silverback', size: 1, p: [0, 0, 0], yaw: 0, anim: 'stand', phase: 0, seed: 0.1 }] };
+  for (let i = 0; i < 3; i++) H.update(one, i / 60, 1 / 60, new THREE.Vector3(0, 1.3, 1.5));
+  assert.equal([...H.figs.values()][0].lod, 0);
+  assert.ok(H.stats.triangles > 40000 && H.stats.triangles < 120000, `the nearest silverback on high: ${H.stats.triangles} triangles`);
   for (const f of R.figs.values()) for (const b of f.bones) assert.ok(Number.isFinite(b.position.x + b.quaternion.w));
   g.updateMatrixWorld(true);
   const N = 300;

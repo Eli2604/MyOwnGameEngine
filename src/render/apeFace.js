@@ -30,11 +30,11 @@ export function apeFaceState(m, time = 0) {
 
 /**
  * The face's bones for a pose (FaceAnim's A [jaw, lidL, lidR, wide], B [browIn, browOut, corner,
- * lipUp]): out { browL, browR, lipUp, lipLo, cornerL, cornerR: [x, y, z] (m, the head's frame),
- * lidL, lidR: the turn down (rad) }; jaw: how far the expression opens the jaw (rad). k: the head's
- * size (metres of a silverback's face).
+ * lipUp], G [gazeX, gazeY]): out { browL, browR, lipUp, lipLo, cornerL, cornerR: [x, y, z] (m, the
+ * head's frame), lidL, lidR: the turn down (rad), eyeL, eyeR: { yaw, pitch } }; jaw: how far the
+ * expression opens the jaw (rad). k: the head's size (metres of a silverback's face).
  */
-export function faceBones(A, B, k = 1, out = {}) {
+export function faceBones(A, B, k = 1, out = {}, G = null) {
   const [jaw, lidL, lidR, wide] = A;
   const [browIn, browOut, corner, lipUp] = B;
   const mm = 0.001 * k;
@@ -52,6 +52,11 @@ export function faceBones(A, B, k = 1, out = {}) {
   out.lipLo = [0, -spread * 5 * mm - lipUp * 2 * mm, purse * 9 * mm - spread * 1.5 * mm];
   out.cornerL = [(spread * 4 - purse * 6) * mm, corner * 4 * mm, (purse * 5 - spread * 6) * mm];
   out.cornerR = [-out.cornerL[0], out.cornerL[1], out.cornerL[2]];
+  // the eyes: turned to the gaze (FaceAnim's G: its own glances, or what it looks at)
+  out.eyeL = out.eyeL ?? { yaw: 0, pitch: 0 };
+  out.eyeR = out.eyeR ?? { yaw: 0, pitch: 0 };
+  out.eyeL.yaw = out.eyeR.yaw = G ? G[0] * 0.8 : 0;
+  out.eyeL.pitch = out.eyeR.pitch = G ? G[1] * 0.8 : 0;
   out.jaw = jaw * 0.38;
   return out;
 }
@@ -77,7 +82,7 @@ export class ApeFace {
     this.anim.setState(apeFaceState(m, time));
     const moved = this.anim.update(dt, lv);
     if (moved || was !== lv) {
-      faceBones(this.anim.A, this.anim.B, k, this.bones);
+      faceBones(this.anim.A, this.anim.B, k, this.bones, this.anim.G);
       this.jaw = this.bones.jaw;
       // (a pant-hoot comes in its rhythm: hoo-hoo, the jaw with it)
       if (this.anim.expr === 'hoot' && lv === 2) this.jaw *= 0.6 + 0.4 * Math.max(0, Math.sin(time * 9 + (m.seed ?? 0) * 7));

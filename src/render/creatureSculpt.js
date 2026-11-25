@@ -21,10 +21,11 @@ import { monkeyPrims, monkeyFace } from './monkeyAnatomy.js';
  */
 
 /** The parts' grid at the finest (m), and each level of detail's coarsening (render/apes.js). */
-export const APE_CELL = { body: 0.014, head: 0.007, hand: 0.0055, foot: 0.007 };
+// (the body coarser than the face and the hands: a smooth trunk needs few triangles, a face and fingers many)
+export const APE_CELL = { body: 0.0196, head: 0.0063, hand: 0.0055, foot: 0.0084 };
 export const LOD_K = [1, 2.2, 4.2];
 /** A monkey's grid at the finest (m): its parts a third of an ape's or less. */
-export const MONKEY_CELL = { body: 0.0055, head: 0.0026, hand: 0.0019, foot: 0.0023 };
+export const MONKEY_CELL = { body: 0.0077, head: 0.0023, hand: 0.0019, foot: 0.0028 };
 const SILVER = [0.42, 0.42, 0.45];
 
 const sstep = (a, b, x) => {
@@ -139,7 +140,7 @@ export function cutMouth(P, F, cell) {
  * on the head, a row on the jaw, the canines long). o.lids, o.mouth, o.teeth: which (all, by default).
  */
 export function faceParts(F, { lids = true, mouth = true, teeth = true, segs = 1 } = {}) {
-  const P = [], N = [], SI = [], SW = [], C = [], BA = [], I = [];
+  const P = [], N = [], SI = [], SW = [], C = [], BA = [], I = [], FU = [];
   const add = (p, nrm, bones, col, bare) => {
     P.push(p[0], p[1], p[2]);
     const L = Math.hypot(nrm[0], nrm[1], nrm[2]) || 1;
@@ -163,36 +164,67 @@ export function faceParts(F, { lids = true, mouth = true, teeth = true, segs = 1
     return [a[0] / L, a[1] / L, a[2] / L];
   };
   const crs = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  // a patch of a sphere round an eye: polar a (from its axis' level up: + up), b across (±), its normals out
+  const shell = (E, f, side, up, R, a0, a1, bMax, bone, col, edgeCol, bare, na, nb) => {
+    const grid = [];
+    for (let i = 0; i <= na; i++) {
+      const a = ((a0 + ((a1 - a0) * i) / na) * Math.PI) / 180;
+      const row = [];
+      for (let j = 0; j <= nb; j++) {
+        const b = ((-bMax + (2 * bMax * j) / nb) * Math.PI) / 180;
+        const d = [0, 1, 2].map((c) => side[c] * Math.sin(b) + (up[c] * Math.sin(a) + f[c] * Math.cos(a)) * Math.cos(b));
+        row.push(add([E[0] + d[0] * R, E[1] + d[1] * R, E[2] + d[2] * R], d, bone, i === 0 ? edgeCol : col, bare));
+      }
+      grid.push(row);
+    }
+    for (let i = 0; i < na; i++)
+      for (let j = 0; j < nb; j++) {
+        const q = grid[i][j], r = grid[i][j + 1], c = grid[i + 1][j + 1], d = grid[i + 1][j];
+        const o = [N[q * 3], N[q * 3 + 1], N[q * 3 + 2]];
+        tri(q, r, c, o);
+        tri(q, c, d, o);
+      }
+  };
   if (lids)
     for (const s of [1, -1]) {
-      // the upper lid: a shell a little out from the eyeball, from just over its middle up and back under the brow
       const E = [F.eye[0] * s, F.eye[1], F.eye[2]];
       const f = norm([F.eyeAx[0] * s, F.eyeAx[1], F.eyeAx[2]]);
       const side = norm(crs([0, 1, 0], f));
       const up = crs(f, side);
-      const R = F.re * 1.14;
-      const bone = [[s > 0 ? BI.lidL : BI.lidR, 1]];
-      const na = 5 * segs + 1, nb = 8 * segs;
-      const grid = [];
-      for (let i = 0; i <= na; i++) {
-        const a = ((22 + (128 * i) / na) * Math.PI) / 180;
+      // the eyeball, on its own bone (its gaze): the pupil, the iris round it and the white (dark in an
+      // ape) beyond, by how far from its axis (bare 3 + that: the coat's shader colours it); rings at their edges
+      const eb = [[s > 0 ? BI.eyeL : BI.eyeR, 1]];
+      const rs = [0, 0.1, 0.19, 0.21, 0.3, 0.4, 0.44, 0.48, 0.62, 0.8, 1, 1.3, 1.65, 2];
+      const ne = 14 + 4 * segs;
+      const rings = rs.map((r) => {
+        const th = (r * Math.PI) / 2;
         const row = [];
-        for (let j = 0; j <= nb; j++) {
-          const b = ((-72 + (144 * j) / nb) * Math.PI) / 180;
-          const d = [0, 1, 2].map((c) => side[c] * Math.sin(b) + (up[c] * Math.sin(a) + f[c] * Math.cos(a)) * Math.cos(b));
-          // (its edge darker: the lashes' line)
-          const col = i === 0 ? F.lidEdge.map((q) => q * 0.4) : F.lid;
-          row.push(add([E[0] + d[0] * R, E[1] + d[1] * R, E[2] + d[2] * R], d, bone, col, i === 0 ? 1 : 0.95));
+        for (let j = 0; j < (r === 0 || r === 2 ? 1 : ne); j++) {
+          const ph = (j / ne) * Math.PI * 2;
+          const d = [0, 1, 2].map((c) => f[c] * Math.cos(th) + (side[c] * Math.cos(ph) + up[c] * Math.sin(ph)) * Math.sin(th));
+          const v = add([E[0] + d[0] * F.re, E[1] + d[1] * F.re, E[2] + d[2] * F.re], d, eb, F.iris ?? [0.08, 0.04, 0.02], 3 + Math.min(r, 0.99));
+          FU[v] = F.sclera ?? 0.45;
+          row.push(v);
         }
-        grid.push(row);
+        return row;
+      });
+      for (let k = 0; k < rings.length - 1; k++) {
+        const A = rings[k], B = rings[k + 1];
+        for (let j = 0; j < ne; j++) {
+          const o = [N[B[0] * 3], N[B[0] * 3 + 1], N[B[0] * 3 + 2]];
+          const a0 = A[A.length === 1 ? 0 : j], a1 = A[A.length === 1 ? 0 : (j + 1) % ne], b0 = B[B.length === 1 ? 0 : j], b1 = B[B.length === 1 ? 0 : (j + 1) % ne];
+          const out = (v) => [P[v * 3] - E[0], P[v * 3 + 1] - E[1], P[v * 3 + 2] - E[2]];
+          if (A.length > 1) tri(a0, a1, b1 === b0 ? b0 : b1, out(a0));
+          if (B.length > 1) tri(a0, b1, b0, out(b0));
+          void o;
+        }
       }
-      for (let i = 0; i < na; i++)
-        for (let j = 0; j < nb; j++) {
-          const a = grid[i][j], b = grid[i][j + 1], c = grid[i + 1][j + 1], d = grid[i + 1][j];
-          const o = [N[a * 3], N[a * 3 + 1], N[a * 3 + 2]];
-          tri(a, b, c, o);
-          tri(a, c, d, o);
-        }
+      // the upper lid: a shell a little out from the eyeball, from just over its middle up and back under
+      // the brow (turned down over the eye on its bone); the lower lid under it, still
+      const lb = [[s > 0 ? BI.lidL : BI.lidR, 1]];
+      const dark = F.lidEdge.map((q) => q * 0.4);
+      shell(E, f, side, up, F.re * 1.12, 20, 150, 74, lb, F.lid, dark, 0.95, 5 * segs + 1, 8 * segs);
+      shell(E, f, side, up, F.re * 1.1, -26, -150, 70, [[BI.head, 1]], F.lid, dark, 0.95, 4 * segs + 1, 8 * segs);
     }
   if (mouth) {
     // the mouth's inside: a hollow behind the lips (seen from within), its roof on the head, its floor on the jaw
@@ -225,47 +257,51 @@ export function faceParts(F, { lids = true, mouth = true, teeth = true, segs = 1
       }
   }
   if (teeth) {
-    // the teeth along an arc behind the lips: incisors, the canines (long), premolars
+    // the teeth along an arc behind the lips, in their gums: broad chisel incisors, the canines
+    // (long, a male's longest), the cheek teeth low and square; yellowed, on dark gums
     const T = F.teeth;
     const front = F.mouth[2] - T.back;
-    const ivory = [0.42, 0.38, 0.27];
-    const tooth = (x, z, y0, len, rr, dir, bone) => {
-      // (a tapered prism: four sides and its tip)
-      const base = [[-rr, -rr * 0.7], [rr, -rr * 0.7], [rr, rr * 0.7], [-rr, rr * 0.7]];
-      const tipK = 0.35;
-      const sides = [];
-      for (let k = 0; k < 4; k++) {
-        const [ax, az] = base[k], [bx, bz] = base[(k + 1) % 4];
+    const ivory = [0.3, 0.25, 0.14], gumC = [0.09, 0.035, 0.035];
+    const prism = (x, z, y0, len, rw, rd, tipK, dir, bone, col, code) => {
+      // (rounded: six sides round an oval, not a box)
+      const base = Array.from({ length: 6 }, (_, k) => [Math.cos((k / 6) * Math.PI * 2 + 0.52) * rw, Math.sin((k / 6) * Math.PI * 2 + 0.52) * rd]);
+      const tops = [];
+      for (let k = 0; k < 6; k++) {
+        const [ax, az] = base[k], [bx, bz] = base[(k + 1) % 6];
         const p0 = [x + ax, y0, z + az], p1 = [x + bx, y0, z + bz];
         const p2 = [x + bx * tipK, y0 + dir * len, z + bz * tipK], p3 = [x + ax * tipK, y0 + dir * len, z + az * tipK];
         const out = [(ax + bx) / 2, 0, (az + bz) / 2];
-        const q = [p0, p1, p2, p3].map((p) => add(p, out, bone, ivory, 2));
+        const q = [p0, p1, p2, p3].map((p) => add(p, out, bone, col, code));
         tri(q[0], q[1], q[2], out);
         tri(q[0], q[2], q[3], out);
-        sides.push(p3);
+        tops.push(p3);
       }
       const capN = [0, dir, 0];
-      const q = sides.map((p) => add(p, capN, bone, ivory, 2));
-      tri(q[0], q[1], q[2], capN);
-      tri(q[0], q[2], q[3], capN);
+      const q = tops.map((p) => add(p, capN, bone, col, code));
+      for (let k = 1; k < 5; k++) tri(q[0], q[k], q[k + 1], capN);
     };
     for (const [row, dir, bone] of [[0, -1, [[BI.head, 1]]], [1, 1, [[BI.jaw, 1]]]]) {
-      for (let i = 0; i < 10; i++) {
-        // (along the arc from the middle out each way)
-        const s = i < 5 ? 1 : -1, j = i % 5;
-        const ang = (0.18 + j * 0.34) * (row ? 0.95 : 1);
-        const x = s * T.w * Math.sin(ang), z = front - T.w * (1 - Math.cos(ang)) * 1.3;
-        const canine = j === 2;
-        const len = canine ? T.canine * (row ? 0.75 : 1) : T.len * (j > 2 ? 0.6 : 1);
-        const y0 = F.mouth[1] + (row ? -0.0025 : 0.0025) * F.hk - dir * 0.006 * F.hk;
-        tooth(x, z, y0, len + 0.006 * F.hk, T.r * (canine ? 1.25 : j > 2 ? 1.2 : 1), dir, bone);
+      const y0 = F.mouth[1] + (row ? -0.004 : 0.004) * F.hk - dir * 0.007 * F.hk;
+      for (let i = 0; i < 12; i++) {
+        const sd = i < 6 ? 1 : -1, j = i % 6;
+        // (incisors 0, 1; the canine 2; the cheek teeth 3..5, further back along the arc)
+        const ang = [0.13, 0.38, 0.66, 0.92, 1.12, 1.3][j];
+        // (the lower row a little inside the upper: the bite)
+        const x = sd * T.w * Math.sin(ang) * (row ? 0.94 : 1), z = front - T.w * (1 - Math.cos(ang)) * 1.6 - (row ? 0.002 * F.hk : 0);
+        const canine = j === 2, cheek = j > 2;
+        const len = (canine ? T.canine * (row ? 0.8 : 1) : cheek ? T.len * 0.55 : T.len) + 0.0045 * F.hk;
+        const rw = T.r * (canine ? 1.05 : cheek ? 1.25 : 1.15), rd = T.r * (canine ? 1.1 : cheek ? 1.25 : 0.55);
+        const shade = ivory.map((c) => c * (0.85 + 0.15 * Math.cos(i * 2.3)));
+        prism(x, z, y0, len, rw, rd, canine ? 0.22 : cheek ? 0.85 : 0.8, dir, bone, shade, 2.25);
+        // its gum: a dark band at its root
+        prism(x, z, y0 - dir * 0.0015 * F.hk, 0.005 * F.hk, rw * 1.25, rd * 1.3, 1.05, dir, bone, gumC, 2);
       }
     }
   }
   const nv = P.length / 3;
   return {
     position: Float32Array.from(P), normal: Float32Array.from(N), index: Uint16Array.from(I), skinIndex: Uint16Array.from(SI), skinWeight: Float32Array.from(SW),
-    color: Float32Array.from(C), fur: new Float32Array(nv), bare: Float32Array.from(BA), vertices: nv, triangles: I.length / 3,
+    color: Float32Array.from(C), fur: Float32Array.from({ length: nv }, (_, i) => FU[i] ?? 0), bare: Float32Array.from(BA), vertices: nv, triangles: I.length / 3,
   };
 }
 
