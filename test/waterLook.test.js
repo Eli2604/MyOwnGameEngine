@@ -271,3 +271,21 @@ test('the kraken blanches to a pale flesh, not near-white (white arms at night u
   assert.match(src, /uKPale \* 0\.75\)/);
   assert.doesNotMatch(src, /vec3\(0\.74, 0\.72, 0\.68\)/);
 });
+
+test("the background compile's stand-ins: dimmed by the light there is, and a shader-coloured material's not its white base (the kraken's white arms after a jump)", async () => {
+  const THREE = await import('three');
+  const { standColor } = await import('../src/render/asyncCompile.js');
+  const red = new THREE.MeshStandardMaterial({ color: 0xff0000 });
+  assert.ok(Math.abs(standColor(red).r - 0.6) < 1e-6);
+  const own = new THREE.MeshPhysicalMaterial({ color: 0xffffff });
+  own.onBeforeCompile = () => {};
+  assert.ok(standColor(own).r < 0.2, 'its colour is its shader\'s: a dark grey stand-in');
+  own.userData.standColor = [0.1, 0.025, 0.015];
+  assert.ok(Math.abs(standColor(own).r - 0.1) < 1e-6 && standColor(own).b < 0.02);
+  const view = readFileSync(new URL('../src/render/view.js', import.meta.url), 'utf8');
+  const standInLight = new Function(`${view.match(/function standInLight\([^]*?\n}/)[0]}; return standInLight;`)();
+  assert.equal(standInLight(1.2, 2.4), 1, 'by day: as it was');
+  assert.ok(standInLight(0.6, 0.02) < 0.3, 'by night: a third of it');
+  const kraken = readFileSync(new URL('../src/render/kraken.js', import.meta.url), 'utf8');
+  assert.match(kraken, /m\.userData\.standColor = \[0\.1, 0\.025, 0\.015\]/);
+});

@@ -251,6 +251,8 @@ function worldVarying(sh) {
 export function skinMaterial(U, arm) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.5, metalness: 0, clearcoat: 0.65, clearcoatRoughness: 0.22, specularIntensity: 0.5 });
   m.customProgramCacheKey = () => `kraken-skin-${arm ? 1 : 0}`;
+  // (its colour is its shader's: while that compiles, a stand-in of its deep red-brown, not its white base)
+  m.userData.standColor = [0.1, 0.025, 0.015];
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     worldVarying(sh);
