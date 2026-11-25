@@ -86,7 +86,7 @@ function applySky() {
   hemi.intensity = nightHemi + (0.9 + 0.3 * light - nightHemi) * dayF;
   hemi.color.set(0x5a6ea8).lerp(new THREE.Color(0xdfeeff), dayF);
   renderer.toneMappingExposure = 1 + 0.7 * (1 - dayF);
-  setCloudLight(dir, new THREE.Color().copy(sun.color).multiplyScalar(night ? Math.max(useMoon ? moonK : 0, 0.015) : 0.85 * sunK), U.uZenith.value, U.uHorizon.value, night ? 0 : 1 - smooth(1, 14, el));
+  setCloudLight(dir, new THREE.Color().copy(sun.color).multiplyScalar(night ? Math.max(useMoon ? moonK : 0, 0.015) : 0.85 * Math.max(sunK, 0.6 * smooth(-2, 1, el))), U.uZenith.value, U.uHorizon.value, night ? 0 : 1 - smooth(1, 14, el));
   skyR.group.visible = true;
   scene.fog = new THREE.FogExp2(U.uHorizon.value.getHex(), 0.00035 + W.fog * 0.01);
   return S;

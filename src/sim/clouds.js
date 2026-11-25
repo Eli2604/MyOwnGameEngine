@@ -21,7 +21,7 @@
  *   dark    how dark its body and underside are (the rain's and the storm's)
  */
 export const CLOUD_KINDS = {
-  cumulus: { scale: 260, edge: 0.08, soft: 0, dark: 0.12, aloft: 1.8, thick: 520, heap: 1, dens: 0.03 },
+  cumulus: { scale: 340, edge: 0.09, soft: 0, dark: 0.12, aloft: 1.8, thick: 520, heap: 1, dens: 0.03 },
   stratus: { scale: 1900, edge: 0.3, soft: 1, dark: 0.3, aloft: 1.4, thick: 300, heap: 0.15, dens: 0.014 },
   storm: { scale: 1100, edge: 0.14, soft: 0.35, dark: 0.7, aloft: 2.4, thick: 3200, heap: 0.85, dens: 0.04 },
 };

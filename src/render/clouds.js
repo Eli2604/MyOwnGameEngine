@@ -91,16 +91,20 @@ export function setCloudLight(dir, light, zenith, horizon, low = 0) {
   const S = CLOUD_SKY_UNIFORMS;
   // (low: 0 the sun high .. 1 on the horizon: its light then comes up under the clouds, round the
   // Earth's curve, which the layer's own march, lit from 2° up at the least, does not see)
-  S.uCloudGlow.value.copy(light).multiplyScalar(0.75 * low);
+  S.uCloudGlow.value.copy(light).multiplyScalar(0.12 * low);
   S.uCloudLightDir.value.set(dir[0], Math.max(0.04, dir[1]), dir[2]).normalize();
+  // With the sun low (low → 1) it goes toward the sun and a little down: the light then comes up
+  // from under the horizon onto the undersides and the sunward edges (orange, pink), the bodies
+  // and the far sides left in their own shade (grey).
   const flat = Math.hypot(dir[0], dir[2]) || 1e-6;
-  S.uCloudMarchDir.value.set(dir[0], Math.max(dir[1], 0.3 * flat), dir[2]).normalize();
+  const up = Math.max(dir[1], 0.3 * flat);
+  S.uCloudMarchDir.value.set(dir[0], up + (-0.22 * flat - up) * low, dir[2]).normalize();
   S.uCloudLight.value.copy(light);
   S.uCloudAmbTop.value.copy(zenith).lerp(horizon, 0.45).multiplyScalar(0.85);
   // (the ground's light under them: dim and grey)
   const g = 0.3 * horizon.r + 0.59 * horizon.g + 0.11 * horizon.b;
   S.uCloudAmbBot.value.setRGB(g, g, g).lerp(horizon, 0.35).multiplyScalar(0.42);
-  S.uCloudHaze.value.copy(horizon);
+  S.uCloudHaze.value.copy(horizon).lerp(zenith, 0.35);
 }
 
 /** Lightning inside the clouds: at p (the world's metres), k its strength (0 none; capped: render/lightningFlash.js). */
@@ -117,7 +121,9 @@ uniform vec4 uCloudFlash;
 // lightning inside the cloud, seen from a point of it
 vec3 cloudFlashAt(vec3 p) {
   vec3 fd = p - uCloudFlash.xyz;
-  return vec3(0.72, 0.8, 1.0) * (uCloudFlash.w / (1.0 + dot(fd, fd) * 6.0e-6));
+  // (a glow round where it is, a few hundred metres across: the cloud's forms lit from inside, not the whole sky)
+  float r2 = dot(fd, fd) * 1.2e-5;
+  return vec3(0.72, 0.8, 1.0) * (uCloudFlash.w / (1.0 + r2 * r2));
 }`;
 
 /** The clouds seen in the sky: the dome's colour along d, the volume's picture over it or the flat layer. */
@@ -149,7 +155,7 @@ vec3 skyClouds(vec3 col, vec3 d) {
   // (from below it is the underside that is seen: the thicker the darker)
   vec3 cc = (uCloudLight * lt + mix(uCloudAmbTop, uCloudAmbBot, den * 0.8) + uCloudGlow * (0.35 + 0.65 * mu)) * (1.0 - 0.55 * uCloudDark);
   cc += cloudFlashAt(vec3(hit.x, uCloudBase + uCloudThick * 0.3, hit.y)) * den;
-  cc = mix(uCloudHaze, cc, exp(-t / (uCloudRange * 0.7)));
+  cc = mix(uCloudHaze, cc, exp(-t / uCloudRange));
   float a = (1.0 - exp(-den * 3.5)) * smoothstep(0.0, 0.06, d.y) * (1.0 - smoothstep(0.75, 1.0, t / uCloudRange));
   return mix(col, cc, a);
 }`;
@@ -233,7 +239,8 @@ ${CLOUD_GLSL}
 ${SKY_UNIFORM_GLSL}
 uniform highp sampler3D uCloudNoise;
 uniform sampler2D uHistory;
-uniform mat4 uInvProj, uCamWorld, uPrevVP;
+uniform mat4 uCamWorld, uPrevVP;
+uniform vec2 uTan;
 uniform vec3 uCamPos;
 uniform float uFrame, uBlend;
 uniform int uSteps, uLightSteps, uShaftSteps;
@@ -243,23 +250,28 @@ const float RE = 90000.0;
 float heightIn(vec3 p) {
   return (length(vec3(p.x - uCamPos.x, p.y + RE, p.z - uCamPos.z)) - RE - uCloudBase) / uCloudThick;
 }
-// the cloud's body at a point, h its height in the layer (0 the base .. 1), bulge: the 3D noise
-// there (0.5 where it is not looked up): flat under, domed over the thick of it (uCloudHeap: how
-// far the tops follow the field; round shoulders: the root of how deep in the cloud the point
-// is), the noise pushing its sides in and out differently at each height (billows, not curtains)
-float shapeAt(vec3 p, float h, float bulge) {
+// the cloud's body at a point, h its height in the layer (0 the base .. 1), billow: the 3D noise
+// there (1 at the middle of one of its round cells, 0.45 where it is not looked up). One smooth
+// function, the cloud where it is over 0: the field (how deep in the cloud the point is, seen
+// from above), the billows added to it (more of them higher up: the heaped, cauliflower top; none
+// of the flat-topped slabs with upright walls that a height cut through the field alone gave),
+// less what the height costs, more than in step with it (a dome over the thick of the cloud; uCloudHeap: a
+// heap's, little for a sheet), all of it under the base (flat) and at the layer's ceiling. Its
+// edge soft over a breadth of the field (wisps), not a wall.
+float shapeAt(vec3 p, float h, float billow) {
   if (h <= 0.0 || h >= 1.0) return 0.0;
-  float f = cloudField(p.xz) - (bulge - 0.5) * 0.4 * (0.35 + h);
-  if (f <= -uCloudEdge) return 0.0;
-  float top = max(mix(1.0, sqrt(clamp(f / 0.32, 0.0, 1.0)), uCloudHeap), 0.05);
-  return clamp((f + uCloudEdge) / (2.0 * uCloudEdge), 0.0, 1.0) * smoothstep(0.0, 0.07, h) * (1.0 - smoothstep(top * 0.6, top, h));
+  float f = cloudField(p.xz) + (billow - 0.45) * (0.1 + 0.4 * uCloudHeap) * (0.35 + h)
+    - uCloudHeap * (0.4 * h + 0.5 * h * h) - 0.7 * (1.0 - smoothstep(0.0, 0.06, h)) - 0.7 * smoothstep(0.82, 1.0, h);
+  return clamp(f / (2.0 * uCloudEdge), 0.0, 1.0);
 }
 void main() {
-  vec4 v = uInvProj * vec4(vUv * 2.0 - 1.0, 1.0, 1.0);
-  vec3 rd = normalize((uCamWorld * vec4(v.xyz / v.w, 0.0)).xyz);
+  // (the ray from the view's opening, not a point of the far plane unprojected: with the scene's
+  // camera (near 0.1 m, far kilometres) that lost the direction's last digits: the clouds in blocks)
+  vec3 rd = normalize(mat3(uCamWorld) * vec3((vUv * 2.0 - 1.0) * uTan, -1.0));
   vec3 col = vec3(0.0);
   float T = 1.0;
-  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uFrame * 0.61803);
+  // (another pattern each frame, not the same one shifted: what is left after the blend is fine grain, not lines)
+  float jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy + 5.588238 * uFrame, vec2(0.06711056, 0.00583715))));
   // where the ray is inside the layer (two spheres round a centre far below the eye)
   float camR = uCamPos.y + RE, r1 = RE + uCloudBase, r2 = r1 + uCloudThick;
   float b = camR * rd.y;
@@ -276,26 +288,44 @@ void main() {
   float enter = t0;
   t1 = min(t1, uCloudRange);
   if (t1 > t0 && uCloudCover > 0.0) {
-    // (the steps short near the eye, longer with the distance: a long low ray keeps its near clouds)
-    float len = t1 - t0, n2 = float(uSteps) * float(uSteps);
+    // Long steps through the clear air; one that lands in a cloud is taken back and gone over
+    // again in short ones (a quarter), on through the cloud and a little past it. A low ray is
+    // kilometres in the layer: with even steps, each longer than a cloud is wide, the far clouds
+    // came out as slabs and upright streaks (where a step happened to fall), however blended.
+    float len = t1 - t0;
+    float big = len / (0.6 * float(uSteps)), stp = big, t = t0 - big * (1.0 - jit), fine = 0.0;
     float mu = dot(rd, uCloudLightDir);
     vec3 glow = uCloudGlow * (0.35 + 0.65 * max(mu, 0.0));
     // (light scattered mostly on the way it was going: bright toward the sun through a thin edge)
     float ph = 0.7 + 0.3 * 0.51 / pow(1.49 - 1.4 * mu, 1.5);
     float detail = 1.0 / (uCloudScale * 1.7);
     for (int i = 0; i < uSteps; i++) {
-      float fi = float(i) + jit;
-      float t = t0 + len * fi * fi / n2;
-      float dt = len * (2.0 * float(i) + 1.0) / n2;
+      t += stp;
+      if (t > t1) break;
+      float dt = stp;
       vec3 p = uCamPos + rd * t;
       float h = heightIn(p);
-      if (h <= 0.0 || h >= 1.0) continue;
       vec3 np = vec3(p.x + uCloudDrift.x, p.y, p.z + uCloudDrift.y) * detail;
-      float bulge = texture(uCloudNoise, np).r;
-      float s = shapeAt(p, h, bulge);
-      if (s <= 0.0) continue;
-      // (and its skin worn away by the same noise, finer)
-      float den = clamp((s - texture(uCloudNoise, np * 3.1).r * 0.4) / 0.6, 0.0, 1.0);
+      float bulge = 0.45, s = 0.0;
+      if (h > 0.0 && h < 1.0) {
+        bulge = 1.0 - texture(uCloudNoise, np).r;
+        s = shapeAt(p, h, bulge);
+      }
+      if (s <= 0.0) {
+        fine -= 1.0;
+        if (fine <= 0.0) stp = big;
+        continue;
+      }
+      if (stp == big) {
+        t -= big;
+        stp = big * 0.25;
+        fine = 5.0;
+        continue;
+      }
+      fine = 5.0;
+      // (its skin worn away by the same noise, finer: at the edges only, the body left whole;
+      // thinner low down, denser toward the top, as a heap of cloud is)
+      float den = clamp(s - texture(uCloudNoise, np * 3.7).r * 0.45 * (1.0 - s), 0.0, 1.0) * (0.55 + 0.6 * h);
       if (den <= 0.0) continue;
       // through the cloud toward the light: its own shadow
       // (its first step another length for each ray and frame: a few fixed steps laid the cloud's
@@ -304,16 +334,16 @@ void main() {
       vec3 q = p;
       for (int j = 0; j < uLightSteps; j++) {
         q += uCloudMarchDir * st;
-        od += shapeAt(q, heightIn(q), 0.5) * st;
+        od += shapeAt(q, heightIn(q), 0.45) * st;
         st *= 1.7;
       }
       od *= uCloudDens;
       // (and the light that has been scattered about inside it: it dies off far more slowly)
       float lt = exp(-od) * ph + 0.3 * exp(-od * 0.22);
       // (a dark cloud's body is not even: lighter where it is thin, mottled under a nimbus)
-      vec3 S = (uCloudLight * lt + mix(uCloudAmbBot, uCloudAmbTop, h) * mix(1.0, 0.35 + 1.5 * bulge, uCloudDark) + glow * (1.0 - h) * (1.0 - h) * (0.35 + 0.65 * exp(-od * 0.5))) * (1.0 - 0.55 * uCloudDark) + cloudFlashAt(p);
+      vec3 S = (uCloudLight * lt + mix(uCloudAmbBot, uCloudAmbTop, h) * mix(1.0, 0.35 + 1.5 * (1.0 - bulge), uCloudDark) + glow * (1.0 - h) * (1.0 - h) * (0.35 + 0.65 * exp(-od * 0.5))) * (1.0 - 0.55 * uCloudDark) + cloudFlashAt(p);
       float a = 1.0 - exp(-den * uCloudDens * dt);
-      col += T * a * mix(uCloudHaze, S, exp(-t / (uCloudRange * 0.7)));
+      col += T * a * mix(uCloudHaze, S, exp(-t / uCloudRange));
       T *= 1.0 - a;
       if (T < 0.03) break;
     }
@@ -338,6 +368,11 @@ void main() {
   float keep = pc.w > 0.0 && puv.x > 0.0 && puv.x < 1.0 && puv.y > 0.0 && puv.y < 1.0 ? uBlend : 0.0;
   gl_FragColor = mix(cur, texture2D(uHistory, puv), keep);
 }`;
+
+/** The share of the frames before kept in the volume's picture, dt s after the last one (flash: lightning now). */
+export function cloudBlend(dt, flash = false) {
+  return Math.pow(flash ? 0.6 : 0.9, Math.max(0, dt) * 30);
+}
 
 /** What the quality's preset asks of the clouds (render/quality.js), with its defaults. */
 export function cloudTier(P = {}) {
@@ -374,7 +409,7 @@ export class CloudRenderer {
       ...CLOUD_SKY_UNIFORMS,
       uCloudNoise: { value: null },
       uHistory: { value: null },
-      uInvProj: { value: new THREE.Matrix4() },
+      uTan: { value: new THREE.Vector2(1, 1) }, // the tangents of half the view's opening (x, y)
       uCamWorld: { value: new THREE.Matrix4() },
       uPrevVP: { value: new THREE.Matrix4() },
       uCamPos: { value: new THREE.Vector3() },
@@ -459,13 +494,19 @@ export class CloudRenderer {
     const U = this.uniforms;
     const [dst, src] = this.frame % 2 ? [this.targets[1], this.targets[0]] : [this.targets[0], this.targets[1]];
     U.uHistory.value = src.texture;
-    U.uInvProj.value.copy(camera.projectionMatrixInverse);
+    U.uTan.value.set(1 / camera.projectionMatrix.elements[0], 1 / camera.projectionMatrix.elements[5]);
     U.uCamWorld.value.copy(camera.matrixWorld);
     U.uCamPos.value.setFromMatrixPosition(camera.matrixWorld);
     U.uPrevVP.value.copy(this.prevVP);
     U.uFrame.value = this.frame % 64;
-    // (lightning shows at once: less of the frames before while it flashes)
-    U.uBlend.value = this.fresh ? 0 : S.uCloudFlash.value.w > 0.01 ? 0.6 : 0.9;
+    // How much of the frames before is kept: by the time since the last one (0.9 at 30 frames a
+    // second; a third of a second and most of it is gone), so the picture follows the light at any
+    // frame rate: at 2 frames a second a share fixed per frame kept the sunset's pink on the clouds
+    // ten seconds into a conjured night. Lightning shows at once: less kept while it flashes.
+    const now = performance.now();
+    const dt = Math.min(1, Math.max(0.001, (now - (this.last ?? now - 33)) / 1000));
+    this.last = now;
+    U.uBlend.value = this.fresh ? 0 : cloudBlend(dt, S.uCloudFlash.value.w > 0.01);
     this.fresh = false;
     const was = R.getRenderTarget();
     const auto = R.autoClear;

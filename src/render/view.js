@@ -863,7 +863,8 @@ export class View {
       this.placeSun(this.lightDir(weather));
       // the clouds' light (render/clouds.js): the sun's above them (not cut by the weather, as the
       // ground's is), by night the moon's or the night sky's own; the sky's colours on them
-      const cloudK = night ? Math.max(useMoon ? moonK : 0, NIGHT_SKY_K * 0.3) : 0.85 * sunK;
+      // (up there the sun still shines when it has all but set on the ground)
+      const cloudK = night ? Math.max(useMoon ? moonK : 0, NIGHT_SKY_K * 0.3) : 0.85 * Math.max(sunK, 0.6 * smooth(-2, 1, el));
       setCloudLight(this.lightDir(weather), (this._cl ??= new THREE.Color()).copy(this.sun.color).multiplyScalar(cloudK), U.uZenith.value, U.uHorizon.value, night ? 0 : 1 - smooth(1, 14, el));
       this.skyR.group.visible = !(this.spaceT > 0.02);
       // the sky's light: blue by day, a dim blue by night (more under a full moon)
@@ -1004,7 +1005,8 @@ export class View {
     if (share > 0.5) this.placeSun([d.x, d.y, d.z]);
     // (under the cloud that hides the sun: the flash comes from under it)
     CLOUD_UNIFORMS.uCloudLift.value = share;
-    setCloudFlash(at, F.cloud);
+    // (the glow inside the cloud over where the flash is, not under its base where a bolt's channel starts)
+    setCloudFlash([at[0], Math.max(at[1], c.y + CLOUD_UNIFORMS.uCloudBase.value + 250), at[2]], F.cloud);
     U.uFlash.value = F.sky;
     if (this.skyBase && this.scene.background?.isColor) this.scene.background = (this._flashBg ??= new THREE.Color()).copy(this.skyBase).lerp(tint, F.sky);
     return was;
