@@ -1,3 +1,4 @@
+import { LIVE } from './quality.js';
 import * as THREE from 'three';
 
 /**
@@ -606,12 +607,12 @@ export class MonkeyRenderer {
       drawn++;
     }
     // (the fur's shells only when one of them is near)
-    this.mesh.geometry.setDrawRange(0, near < SHELL_FAR ? this.fullCount : this.skinCount);
+    this.mesh.geometry.setDrawRange(0, near < SHELL_FAR * LIVE.creatureLod ? this.fullCount : this.skinCount);
     const st = this.stats;
     st.monkeys = list.length;
     st.drawn = drawn;
     st.calls = 1;
-    st.triangles = (near < SHELL_FAR ? this.fullCount : this.skinCount) / 3;
+    st.triangles = (near < SHELL_FAR * LIVE.creatureLod ? this.fullCount : this.skinCount) / 3;
     st.ms = (typeof performance !== 'undefined' ? performance.now() : 0) - t0;
     void dt;
   }

@@ -1,3 +1,4 @@
+import { LIVE } from '../render/quality.js';
 import { CIVIL_KIT } from './life.js';
 import { footOf, pedRoute } from './streets.js';
 
@@ -205,7 +206,7 @@ export function agentsLod(city, sim, F) {
     }
     near.sort((p, q) => p[0] - q[0]);
   }
-  const want = new Set(near.slice(0, city.opts.maxAgents ?? CROWD.maxNear).map((q) => q[1]));
+  const want = new Set(near.slice(0, city.opts.maxAgents ?? Math.round(CROWD.maxNear * LIVE.crowdNear)).map((q) => q[1]));
   for (const a of A) {
     if (a.near && !want.has(a)) dropRec(city, a);
     else if (!a.near && want.has(a)) makeRec(city, sim, a);

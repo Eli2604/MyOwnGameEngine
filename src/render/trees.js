@@ -1,3 +1,4 @@
+import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { addCloudShadow } from './clouds.js';
 import { MATERIALS } from '../sim/materials.js';
@@ -1304,8 +1305,9 @@ export class TreeRenderer {
  * further off (each card bigger), in steps of √2 (at least an eighth).
  */
 export function leafShare(d) {
-  if (d < 20) return 1;
-  const f = Math.max(0.12, (20 / d) ** 1.5);
+  const n = LIVE.leafNear; // (20 m on the laptop; further on the higher tiers: render/quality.js)
+  if (d < n) return 1;
+  const f = Math.max(0.12, (n / d) ** 1.5);
   return Math.max(0.125, 2 ** (Math.round(Math.log2(f) * 2) / 2));
 }
 

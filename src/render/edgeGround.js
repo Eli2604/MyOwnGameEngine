@@ -1,3 +1,4 @@
+import { LIVE } from './quality.js';
 import { MATERIALS } from '../sim/materials.js';
 import { pbrOfMaterial, material } from './pbr.js';
 
@@ -88,5 +89,5 @@ export function edgeMaterial(layer) {
 
 /** The fade's distances (m) for a scene of this diagonal: from twice its size to the plane's edge. */
 export function setEdgeFade(m, diag) {
-  m.userData.pbrUniforms.uEdgeFade.value = [Math.max(60, diag * 1.5), Math.max(400, diag * 10)];
+  m.userData.pbrUniforms.uEdgeFade.value = [Math.max(60, diag * 1.5), Math.max(400, diag * 10) * LIVE.viewReach];
 }

@@ -43,6 +43,7 @@
  *  - Hit zones: cylinders on the bones (head, torso, pelvis, arms, legs) with a damage
  *    multiplier each, for picking; they can be shown.
  */
+import { LIVE } from '../render/quality.js';
 import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { SC } from './sculpt.js';
@@ -5627,7 +5628,7 @@ export class OperatorFigure {
    * setDetail by the camera's distance (camera: an Object3D; measured in the figure's own metres,
    * whatever its scale in the scene; a little hysteresis, so it does not flicker).
    */
-  detailFor(camera, near = NEAR_DETAIL) {
+  detailFor(camera, near = LIVE.figDetail ?? NEAR_DETAIL) {
     if (!this.A.lo) return false;
     const e = this.group.matrixWorld.elements, c = camera.matrixWorld.elements;
     const k = Math.hypot(e[0], e[1], e[2]) || 1; // the figure's world scale

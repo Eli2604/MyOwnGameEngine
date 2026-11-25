@@ -1,3 +1,4 @@
+import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { addUnderwater } from './waterSurface.js';
 
@@ -518,7 +519,7 @@ class KrakenMesh {
     const K = this.K;
     const S = K.size;
     const dist = Math.hypot(cam.x - K.p[0], cam.y - K.p[1], cam.z - K.p[2]);
-    let li = LODS.findIndex((L) => dist < L.within);
+    let li = LODS.findIndex((L) => dist < L.within * LIVE.creatureLod);
     if (li < 0) li = LODS.length - 1;
     const L = this.lods[li];
     if (li !== this.lod) {

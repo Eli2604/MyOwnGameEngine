@@ -1,3 +1,4 @@
+import { LIVE as QUALITY } from '../render/quality.js';
 import { rng } from './layout.js';
 import { buildStreets, footOf, pedRoute, pedNear, fleeField, freeSlot, walkOf } from './streets.js';
 import { buildingIn, indoorWay, entranceFor, unitRooms, spotIn, framed } from './indoor.js';
@@ -1449,7 +1450,7 @@ function lod(city, sim, t) {
     if (d < (r.near ? LIFE.nearR + 8 : LIFE.nearR)) near.push([d, r]);
   }
   near.sort((a, b) => a[0] - b[0]);
-  const want = new Set(near.slice(0, city.opts.maxNear ?? LIFE.maxNear).map((q) => q[1]));
+  const want = new Set(near.slice(0, city.opts.maxNear ?? Math.round(LIFE.maxNear * QUALITY.crowdNear)).map((q) => q[1]));
   for (const r of city.residents) {
     if (r.dead) continue;
     if (r.near && !want.has(r)) toFar(city, r, t, w);

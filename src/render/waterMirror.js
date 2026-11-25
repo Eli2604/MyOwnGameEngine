@@ -1,3 +1,4 @@
+import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { WATER_UNIFORMS } from './waterSurface.js';
 
@@ -245,8 +246,8 @@ export class WaterMirror {
     this.stats.rect = rect;
     this.stats.level = L;
     if (!rect) return false;
-    const W = Math.max(1, Math.floor(size.x / 2));
-    const H = Math.max(1, Math.floor(size.y / 2));
+    const W = Math.max(1, Math.floor(size.x * LIVE.waterMirror));
+    const H = Math.max(1, Math.floor(size.y * LIVE.waterMirror));
     const px0 = Math.floor(((rect[0] + 1) / 2) * W);
     const px1 = Math.ceil(((rect[2] + 1) / 2) * W);
     const pyTop = Math.floor(((1 - rect[3]) / 2) * H);

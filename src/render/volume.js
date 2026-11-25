@@ -1,3 +1,4 @@
+import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { steamDepth } from './smoke.js';
 
@@ -227,7 +228,7 @@ export class VolumeRenderer {
     u.uCamWorld.value.copy(camera.matrixWorld);
     u.uCamPos.value.copy(camera.position);
     u.uDensity.value = this.density;
-    u.uSteps.value = this.steps;
+    u.uSteps.value = Math.min(256, Math.round((this.steps * LIVE.smokeSteps) / 96)); // (the setting × the tier: render/quality.js)
     u.uFlameGain.value = this.flameGain;
     u.uSunDir.value.copy(view.sun.position).sub(view.sun.target.position).normalize();
     const sunI = view.sun.intensity / 2.4;
