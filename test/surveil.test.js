@@ -221,3 +221,20 @@ test('a squad plans to cut the power, or to shoot the cameras from out of their 
   // their own side's cameras: nothing to do
   assert.equal(entryPlan(w, 'red', [10, 0.25, 15], [10, 0.25, 28]), null);
 });
+
+test('a fire team sent at a watched place cuts the power at the cabinet before it goes in', () => {
+  const sim = yard({ extra: [{ type: 'squad', params: { unit: 'Alpha', side: 'blue', threatX: -12, threatZ: -12 }, x: 22, z: 27 }] });
+  const w = sim.world;
+  let started = false;
+  run(sim, 60, () => {
+    const sq = sim.squads?.find((s) => s.unit === 'Alpha');
+    if (sq?.darken) started = true;
+  });
+  assert.ok(started, 'the drill started');
+  assert.equal(w.cabinets[0].on && !w.cabinets[0].main.cut, false, 'the power is off');
+  assert.equal(cameraState(w.cctvs[0]).up, false, 'the camera is dead');
+  assert.equal(w.lamps[0].on, false, 'and the lights');
+  assert.ok(w.events.some((e) => e.type === 'radio' && /power's off/.test(e.name)));
+  const sq = sim.squads.find((s) => s.unit === 'Alpha');
+  assert.ok(sq.threat, 'then on to the objective');
+});
