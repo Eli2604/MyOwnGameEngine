@@ -203,8 +203,8 @@ if (vShell < 0.001 && vHair.y > 0.3 && vHair.y < 1.5) {
   // bare skin: leathery, creased (finer than a pixel: left smooth)
   float fpx = length(fwidth(vFP));
   // (fine creases, mostly across: the ridges of a ridged noise stretched sideways, faint; no lumps)
-  float cr = 1.0 - abs(2.0 * apeN(vFP * vec3(70.0, 380.0, 70.0)) - 1.0);
-  float h = 0.00018 * cr * cr * (1.0 - smoothstep(0.2, 0.6, fpx * 380.0)) + 0.00004 * apeN(vFP * 900.0) * (1.0 - smoothstep(0.2, 0.6, fpx * 900.0));
+  float cr = 1.0 - abs(2.0 * apeN(vFP * vec3(60.0, 170.0, 60.0) + vec3(0.0, 3.0 * apeN(vFP * 25.0), 0.0)) - 1.0);
+  float h = 0.00012 * cr * cr * (1.0 - smoothstep(0.1, 0.35, fpx * 170.0)) + 0.00004 * apeN(vFP * 900.0) * (1.0 - smoothstep(0.2, 0.6, fpx * 900.0));
   normal = apeBump(-vViewPosition, normal, vec2(dFdx(h), dFdy(h)) * 10.0 * clamp(vHair.y, 0.0, 1.0), faceDirection);
 }`,
       )

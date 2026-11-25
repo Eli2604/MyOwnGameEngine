@@ -117,7 +117,7 @@ export function faceOf(build) {
   const F = faceJoints(B);
   const hk = F.hk;
   return {
-    eye: low(F.eye), re: 0.0118 * hk, eyeAx: [0.18, -0.05, 1], lid: B.face, lidEdge: B.skin, iris: B.chimp ? [0.12, 0.06, 0.025] : [0.085, 0.042, 0.018], sclera: B.chimp ? 0.6 : 0.4,
+    eye: low(F.eye), re: 0.0118 * hk, eyeAx: [0.18, -0.05, 1], lid: B.face, lidEdge: B.skin, iris: B.chimp ? [0.08, 0.04, 0.018] : [0.05, 0.026, 0.012], sclera: B.chimp ? 0.55 : 0.35,
     mouth: low(F.mouth), mw: 0.044 * hk, depth: 0.05 * hk, front: low(F.mouth)[2] - 0.05 * hk,
     teeth: { w: 0.034 * hk, r: 0.0045 * hk, len: 0.009 * hk, canine: (build === 'silverback' || build === 'blackback' || build === 'chimpanzee' ? 2.6 : 1.6) * 0.009 * hk, back: 0.012 * hk },
     inside: [0.09, 0.025, 0.025], hk,

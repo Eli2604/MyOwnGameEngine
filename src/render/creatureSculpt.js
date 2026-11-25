@@ -263,10 +263,11 @@ export function faceParts(F, { lids = true, mouth = true, teeth = true, segs = 1
     const front = F.mouth[2] - T.back;
     const ivory = [0.3, 0.25, 0.14], gumC = [0.09, 0.035, 0.035];
     const prism = (x, z, y0, len, rw, rd, tipK, dir, bone, col, code) => {
-      const base = [[-rw, -rd], [rw, -rd], [rw, rd], [-rw, rd]];
+      // (rounded: six sides round an oval, not a box)
+      const base = Array.from({ length: 6 }, (_, k) => [Math.cos((k / 6) * Math.PI * 2 + 0.52) * rw, Math.sin((k / 6) * Math.PI * 2 + 0.52) * rd]);
       const tops = [];
-      for (let k = 0; k < 4; k++) {
-        const [ax, az] = base[k], [bx, bz] = base[(k + 1) % 4];
+      for (let k = 0; k < 6; k++) {
+        const [ax, az] = base[k], [bx, bz] = base[(k + 1) % 6];
         const p0 = [x + ax, y0, z + az], p1 = [x + bx, y0, z + bz];
         const p2 = [x + bx * tipK, y0 + dir * len, z + bz * tipK], p3 = [x + ax * tipK, y0 + dir * len, z + az * tipK];
         const out = [(ax + bx) / 2, 0, (az + bz) / 2];
@@ -277,8 +278,7 @@ export function faceParts(F, { lids = true, mouth = true, teeth = true, segs = 1
       }
       const capN = [0, dir, 0];
       const q = tops.map((p) => add(p, capN, bone, col, code));
-      tri(q[0], q[1], q[2], capN);
-      tri(q[0], q[2], q[3], capN);
+      for (let k = 1; k < 5; k++) tri(q[0], q[k], q[k + 1], capN);
     };
     for (const [row, dir, bone] of [[0, -1, [[BI.head, 1]]], [1, 1, [[BI.jaw, 1]]]]) {
       const y0 = F.mouth[1] + (row ? -0.004 : 0.004) * F.hk - dir * 0.007 * F.hk;
