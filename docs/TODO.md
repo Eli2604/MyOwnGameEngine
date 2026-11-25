@@ -204,10 +204,26 @@ GPU.
     finer shallows depth (ocean.js `shallowDepth`), the strand's one-voxel terraces are laid onto
     one ramp (mesher.js `GROUND_RAMP`; the beach's two-voxel crust had no 5³ slope, so it got no
     ground field at all), driftwood is drawn as weathered logs (render/shore.js `driftLog`; no wood
-    voxels: it does not burn). Left: the swash's front on the smooth sand still runs in long
-    straight lobes with sharp corners (its reach noise is slow; the ocean's own surface also runs
-    up the slope over it), and the wet/dry line on the strand is a hard edge. The worker meshing
-    jobs carry a wider margin (SAMPLE_MARGIN 23 across, 11 up and down: ~2× the samples).
+    voxels: it does not burn). The worker meshing jobs carry a wider margin (sampleMargin: 8 + the
+    ramp's reach + 3 across, 11 up and down).
+  - Fixed in water3 (shots: water3-shots W3-after3-*): the strand's hard straight line and band had
+    four causes, each found with the others switched off: (1) the shore shader normalized the normal
+    inside its band and not outside it (render/waterSurface.js: the ripples' normal now keeps its
+    length); (2) the terraces' one-voxel risers were not laid onto the ramp (their density's slope
+    is level), a little face under it at each edge, dark in its occlusion (mesher.js `oneStep`);
+    (3) the ground's occlusion probed from the ramp sunk under a tread (darker down each terrace,
+    light at its edge: now from the voxels' surface, a voxel further out); (4) the voxels' colours,
+    each its band's, with a hard line between (models/beach.js beachColor `at`, BAND_FADE: they fade
+    over a few metres, the line wandering). The dune beach's terraces (16–22 columns) were also wider
+    than the ramp's reach (12): it is now by tier (quality.js groundRamp 32/24/24/16/12; terraces up
+    to ~1.3× it are one slope). The wet/dry line is drawn in the shader on one sand layer
+    (addUnderwater `wet`: dark to a ragged line about the swash's reach, a damp fringe fading into the
+    dry; the wetSand layer only under the water), the swash's front ragged (its reach by place at
+    three scales, its phase at two), the shore band 9 m (SWASH.near). Left: the ocean's own surface
+    still runs up the slope over the swash; the dune foot (z ≈ 36 m in the dunes scene) keeps a trough
+    a few cm deep where the dune meets the beach; the sand shows a regular lattice of dark smudges
+    (seen from above; the texture's dirt or its repeat, not looked into); render/sand.js's ripple
+    decals are flat quads at the voxels' tops, not on the ramp, and stop at the strand's column line.
     In the castle the pond's water is now one round, one-tone
     sheet, but its stone ring stands ~0.6 m outside the water with a trench between (the lining's
     outer face and holes show): the court's masonry and its voxels do not meet there
@@ -845,17 +861,22 @@ scenes still too slow to play smoothly:
 
 ## In progress
 
-- Left from water2 (the water and ships fixes): jumping the intro back to the dock still rebuilds
-  the dock's whole view (main.js activateZone → view.setWorld, ~100 s on the laptop): a view kept
-  per place, or a lighter rebuild, would cut it. The wreck beat's black sea after a jump was not
-  seen again (the jumps now put the world right; the wreck beat rendered normally at 6 s): watch
-  for it. The kraken beat's bright white/blue blobs (fire.intro.jump('kraken', 41)) are still there: they
-  go when render/kraken.js drawWater is switched off (the strings of water streaming off its arms,
-  and the white-water spots it lays on the sea through waveSpray.extraFoam → ocean oSprayFoam),
-  and stay with only the shot's light off. The streams were a fixed white at night (now lit by the
-  scene's light, water2) but the blobs were still in the next capture, so the foam spots (solid
-  discs up to ~13 m, lit by the beat's moon light) or the streams' blending are next to try, one at
-  a time (the probe that would tell them apart timed out on the loaded machine).
+- Left from water2, done in water3 (shots: water3-shots W3b-*, W3-k-*):
+  - jumping the intro back to the dock: the view keeps a place left built, hidden (quality.js
+    keepPlaces 2/1/1/1/0: WorldSurface stash/restore, its chunks' hashes checked and only the changed
+    ones meshed again; PropsRenderer the same, its decal map off and on). Measured: the jump 6.4 s +
+    13 s to the surface's being whole → 2.3 s + 0 s. The rest of view.setWorld (~1 s: the other
+    renderers, the ocean) still runs; the trees, the crowds' figures and the frigates' drawings are
+    not kept by place.
+  - the kraken beat's bright blobs (W-kraken-41-after-jump) did not come back in three captures at
+    41 s (tiers high and auto, its spray, its streams and its white water switched off one at a time:
+    W3-k-*, W3b-k41-*): nothing in drawWater blows out now (the streams lit by the scene since water2).
+    The white water it lays on the sea (and every spray's foam spot: ocean.js SPRAY_FOAM_GLSL) is now
+    broken white water, not solid discs: a lobed, ragged edge, holes, thinner in the middle. If the
+    blobs come back: the spray's forward scatter (render/waveSpray.js `rim`: up to ~2× the moon's
+    light looking toward it) under the bloom is the next suspect.
+  - the wreck beat's sea: normal at jump('wreck', 6) and after playing from kraken 60 s into it
+    (W3b-wreck-6, W3b-play-into-wreck); the tier stepped down to the lowest on its own mid-film.
 
 - Grid solvers (heat, air, smoke, water) on the GPU with WebGPU compute, CPU path kept as fallback.
 - Shared general physics: one rigid-body core for vehicles, debris, props and ragdolls.
@@ -877,12 +898,13 @@ scenes still too slow to play smoothly:
 - Left from the polish pass after verify4 (branch polish5):
   - the ships' white water (render/ocean.js setShipFoam) is the frigates' only (world.frigates: not
     the boats, the submarine, the carrier); their wet band is fixed to the hull (its foam line, since
-    water2, at the waves' height from the open sea's Gerstner sum: no horizontal displacement, no
-    shoaling, so in a steep sea it can sit a little off the drawn surface);
+    water2, at the waves' height from the open sea's Gerstner sum; since water3 at the drawn
+    surface's, their sideways shift taken in: render/ocean.js oceanRise; still the open sea's waves,
+    no shoaling, no hull's lee);
   - the abandon-ship launch: the men sit and row in step, but their hands are not on the oars (the
     boatRow clip as it is) and they do not roll and pitch with the boat;
-  - a torpedo's track is patches of white water riding the waves (render/submarine.js Track, the
-    open sea's rise only), not foam in the sea's own shader;
+  - a torpedo's track is patches of white water riding the waves (render/submarine.js Track, on
+    the open sea's drawn surface since water3), not foam in the sea's own shader;
   - the sea colossus's figure is a smooth mesh over its hidden voxels: soot, heat and spalling on it
     no longer show (its voxels still take them);
   - the moving city car's wheels (the traffic's family body) neither spin nor steer;
