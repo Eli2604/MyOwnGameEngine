@@ -289,3 +289,9 @@ test("the background compile's stand-ins: dimmed by the light there is, and a sh
   const kraken = readFileSync(new URL('../src/render/kraken.js', import.meta.url), 'utf8');
   assert.match(kraken, /m\.userData\.standColor = \[0\.1, 0\.025, 0\.015\]/);
 });
+
+test("the wet strand's ripple marks wander and come in patches (not ruled stripes down the strand)", () => {
+  const src = readFileSync(new URL('../src/render/waterSurface.js', import.meta.url), 'utf8');
+  assert.match(src, /0\.34 \* wNoise\(uwP\.xz \* 0\.55\)/);
+  assert.match(src, /smoothstep\(0\.25, 0\.65, wNoise\(uwP\.xz \* 0\.3 \+ 5\.3\)\)/);
+});
