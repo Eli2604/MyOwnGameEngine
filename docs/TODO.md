@@ -72,39 +72,89 @@ scene must look better, and still run smoothly. Every new feature therefore has 
 The adaptive quality picks the tier by measured frame time. Expensive per-character work (facial
 animation, cloth, hair) is level-of-detail by distance to the camera.
 
-This applies to the existing features too, not only to new ones. Today the five tiers in
-render/quality.js set only the render scale, shadows, AO, bloom, AA, grass density, fog, the
-texture size and the near-detail distance. Ultra is barely above high: the same 512 px textures, a
-bigger shadow map and a little more grass. Most later work was tuned once, for this laptop, and
-does not follow the tier. **To do: a quality audit of the existing features**, so that each has a
-laptop baseline and a higher setting on better hardware:
+This applies to the existing features too, not only to new ones. **The quality audit of the
+existing features: partly done (2026-11-25, branch qualityAudit).** render/quality.js now gives
+each tier the audit's fields; medium and below keep the numbers the features were tuned to on the
+laptop, high and ultra get more (test/qualityTiers.test.js: every tier has every field, each
+field better or equal a tier up). They are read at run time (quality.js `LIVE`,
+render/qualityApply.js): a switch changes numbers, it compiles and builds nothing.
 
-- **Textures:** the scanned CC0 sets at 1K–2K on high and ultra, not 512 for all; anisotropic
-  filtering.
-- **Shadows:** cascades, or a longer shadow distance; contact shadows.
-- **Ambient occlusion and reflections:** screen-space reflections on water and wet ground at the
-  higher tiers.
-- **Figures:** sculpt detail, the clothing shader's weave and folds, the hair strands; the
-  full figures at a longer distance; the cloth and hair simulation distances; facial animation
-  (planned) on the same scheme.
-- **Creatures:** fur shells, the kraken's arm rings and suckers, the spider's setae, the
-  monkeys' and the herds' detail distances.
-- **Vegetation:** tree and leaf-card density, the grass distance, the forest's billboard distance.
-- **Water:** ocean tessellation and its distance, foam and spray particle counts, the caustics,
-  underwater fog quality.
-- **Effects:** flame, smoke, steam and spark particle counts and resolution; the volumetric fog's
-  steps (already tiered); the smoke's grid resolution where it is drawn.
-- **World:** the view distance, the near place's full-detail meshing, the edge ground's reach.
-- **Crowds and herds:** how many are drawn in full and how many as stand-ins; the animation rate
-  of far agents.
-- **Simulation:** the step rates and grid detail where they are a choice rather than physics
-  (the quiet places' 10 Hz cadence, the GPU air on a discrete GPU, the sea's spray and
-  buoyancy samples). This must not change outcomes that tests rely on.
+- ~~**Textures:** the scanned CC0 sets at 1K on high and ultra, not 512 for all; anisotropic
+  filtering~~ (`tex` 1024 on high and ultra, the scans' own size; `aniso` 16 there, 8 below).
+- ~~**Water:** ocean tessellation, spray counts~~ (`oceanSeg` × the rings and segments at a world's
+  build; `sprayNear` m within which an impact throws all its spray; `waterMirror` the planar
+  mirror's size, ultra ¾ of the frame).
+- ~~**Figures:** the full figures at a longer distance~~ (`figFar` 23 / 30 / 40 m, `figFull` the
+  full-detail budget 4 / 6 / 10, `figDetail` the full sculpt within 6 / 9 / 14 m, `animRates` the
+  far figures' animation every 8th frame on the laptop, every 4th on ultra).
+- ~~**Creatures:** the detail distances~~ (`creatureLod` × the fur shells' and small parts'
+  distances: animals, monkeys, the giant spider, the kraken's rings and suckers).
+- ~~**Vegetation:** leaf-card density, the ground cover's reach~~ (`leafNear` 20 / 28 / 40 m,
+  `cover` × the tufts', flowers' and mushrooms' range).
+- ~~**Effects:** the flames' particles, the volumetric smoke's steps~~ (`flameNear`, `smokeSteps`).
+- ~~**World:** the edge ground's reach~~ (`viewReach` × its fade).
+- ~~**Crowds:** how many are drawn in full~~ (`crowdNear` × the city's near people, their count).
+- ~~The adaptive ladder climbs past high to ultra~~ (quality.js `autoStep`: into ultra on frames
+  under 15 ms for ~12 s; a level too slow right after a climb is not tried again for 2 min). Auto
+  starts by the GPU (`gpuClass`, `startLevel`): high on a discrete one, medium on an integrated
+  one (it bakes and builds at the size it runs; it starts at the 512 textures as before).
+- ~~A quality switch froze the page~~ (medium → lowest in the intro, 25 s and 44 programs: the
+  textures baked again at the new size). render/pbr.js `pbrSwitchPlan`: the same size does nothing,
+  a smaller one is copied from the bigger arrays' mips (no bake, no program), a bigger one bakes in
+  the background while the old arrays are drawn.
 
-The adaptive quality's ladder then has room at the top on a stronger machine: it climbs past high
-to ultra when frames allow, instead of ultra being only a little more than high. Each step of the
-audit is measured on the laptop (no slower at its tier) and, where one is available, on a discrete
-GPU.
+Measured on the laptop (Intel UHD, three other agents loading it): the auto tier settles at
+lowest in the intro, the city and the great forest, before and after, and
+the code at lowest does the same work as before (its numbers unchanged). Frame times in ms, mean /
+median, at lowest, two or three runs each, base 7cffb64 and the new code served side by side and run in turn
+(the machine's load from the other agents moved them by ±40 %):
+
+| Scene | Before | After |
+|---|---|---|
+| intro (the switch runs' 10 s controls) | 102–205 / 100–167 | 92–202 / 83–167 |
+| city | 178 / 134–200 | 300–327 / 268–334 (one run) |
+| greatForest | 213–304 / 180–250 | 187–317 / 183–251 |
+
+Loading (the loading screen gone): intro 91–169 s before, 65–96 s after; greatForest 79–126 s
+before, 89–100 s after; city 183 s before, 163 s after. The city's one after-run was slower; it was
+not repeated (the same code runs at lowest; a second pair would tell noise from cost). Holding
+high or ultra on the laptop (`?quality=`, the intro): 214–371 ms and 156–187 ms, the movie at
+other moments, so not a cost estimate; the discrete GPU's numbers are still to measure. The
+switch (intro, a 10 s window after it, warm texture cache): medium → lowest before 2.6 s the
+longest frame (3.6 s of frames over 300 ms), after 0.5 s and 0 programs (a copy from the mips);
+lowest → medium before 9.9 s (16 s slow), after 2.3 s (4 s slow, the bake behind) and 0 programs.
+A step down at load while the first bake is still running now waits for it and copies (made
+afresh before: every layer baked again, ~40 programs).
+
+Left of the audit:
+
+- **Textures:** 2K sets on ultra. The arrays hold every layer (37 × 2 arrays: ~400 MB at 1024,
+  1.6 GB at 2048), so 2K needs arrays of only the layers a scene uses (an index table) and the
+  2K scans fetched (scripts/fetch-textures.mjs). A switch up to 1024 still reads each baked layer
+  back for the cache in one go (a stall of a second or so on the first visit), not spread over
+  frames.
+- **Shadows:** cascades, or a shadow camera fitted round the view (today it covers the whole
+  world once, view.js sizeShadows); contact shadows.
+- **Ambient occlusion and reflections:** screen-space reflections on water and wet ground (there
+  are none yet); GTAO's samples are a define (8 high, 16 ultra): the climb high → ultra compiles
+  it once.
+- **Figures:** the clothing shader's weave and folds (no detail knob), hair (a painted texture,
+  no strands), cloth and hair simulation on figures (none yet; the sails' LOD is ship/frigateSim.js
+  `LOD.near`); facial animation is tiered (faceNear / faceFar).
+- **Creatures:** more fur shells on ultra (built at construction: render/animals.js `SHELLS`,
+  dogs.js, beasts.js); the herds (sim/animals.js LOD).
+- **Vegetation:** tree and leaf-card density at build (render/trees.js `cards`), the grass fur's
+  reach (grassFur.js `FUR_RINGS`, rebuilt by setGrassDetail), forest billboards (none yet).
+- **Water:** the caustics' loop (render/waterOptics.js, fixed at 3), underwater fog quality, the
+  spray pools' sizes (waveSpray.js `MAX`, built once).
+- **Effects:** particle pool sizes (flames.js 16000, impactFx.js 3000: built once), the smoke's
+  grid drawn at full resolution (render/volume.js, no downscale).
+- **World:** the view distance itself (the far plane is set by the world's size; viewReach moves
+  only the edge's fade), the near place's meshing (lodNear, meshMs: already tiered).
+- **Simulation:** the quiet places' 10 Hz heat cadence, the GPU air on a discrete GPU, the sea's
+  spray and buoyancy samples: not touched (tests rely on their outcomes).
+- Measured only on the laptop; on a discrete GPU, see that it starts at high and climbs to ultra,
+  and the cost of each.
 
 - **Figures: facial animation.** Faces move: blinks, eyes that follow a look target, brows, the
   jaw and lips with speech (visemes from the dialogue lines' text), and expressions (calm, strain,
