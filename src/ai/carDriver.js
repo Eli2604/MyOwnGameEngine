@@ -422,7 +422,8 @@ export function stepDriver(car, dt, ctx = {}) {
   if (!D.path) {
     const G = ctx.world ? navGrid(ctx.world) : null;
     const gates = G ? initGates(ctx.world) : [];
-    D.path = (!D.direct && G && planPath(G, p, D.target, { gates, avoid: D.avoid })) || [D.target.slice()];
+    // (no map, a test's open range: the straight line from where it is, which it keeps to)
+    D.path = (!D.direct && G && planPath(G, p, D.target, { gates, avoid: D.avoid })) || (G || D.direct ? [D.target.slice()] : [p.slice(), D.target.slice()]);
     D.plans++;
     D.i = 0;
     D.log.push(`plan:${D.path.length}`);
@@ -494,18 +495,25 @@ export function stepDriver(car, dt, ctx = {}) {
     // (a car or a man a little off its line: round him, on the side away from him)
     if (ob.what !== 'wall' && Math.abs(ob.off) > 0.3 && ob.d < 12) delta += Math.sign(ob.off) * 0.25 * (1 - ob.d / 12);
   }
+  // the road and the weather as he feels them (roadSense): what grip he thinks there is, the slope,
+  // the side wind; a gust pushing it: the wheel held into it (what the push needs of the front
+  // tyres), as a driver does a moment after he feels it
+  const R = roadSense(car, D, dt, ctx);
+  D.ff = (D.ff ?? 0) + (R.ff - (D.ff ?? 0)) * Math.min(1, dt / 0.35);
+  delta += D.ff;
   const steer = clamp(delta / S.maxSteer, -1, 1);
-  // the speed it wants: its cruise, the bend, the end, what is ahead
-  const kappa = Math.abs(Math.tan(clamp(delta, -S.maxSteer, S.maxSteer))) / wb;
+  // the speed it wants: its cruise, the bend, the end, what is ahead (in the bend and to a stop on
+  // the grip he thinks he has)
+  const kappa = Math.abs(Math.tan(clamp(delta - D.ff, -S.maxSteer, S.maxSteer))) / wb;
   // (straight at it, a ram: no easing off for the line it takes in; it lines up as it goes, at its
   // speed: the SUV track's ram reached the wall at ~10 m/s of the 16 it asks for, slowed for the bend
   // its last few metres of lining up made)
-  const vBend = D.direct ? Infinity : Math.sqrt((D.latMax ?? 3.5) / Math.max(kappa, 1e-3));
-  const vEnd = D.through ? Infinity : Math.sqrt(2 * 3 * Math.max(0, toEnd - D.radius * 0.5));
+  const vBend = D.direct ? Infinity : Math.sqrt(((D.latMax ?? 3.5) * R.lat) / Math.max(kappa, 1e-3));
+  const vEnd = D.through ? Infinity : Math.sqrt(2 * 3 * R.brake * Math.max(0, toEnd - D.radius * 0.5));
   // half blind: he creeps; next to blind he waits a while for the heater to clear it (then goes all the same)
   let vBlind = blindSpeed(sight);
   if (sight < 0.12 && (D.blindWait = (D.blindWait ?? 0) + dt) < 90) vBlind = 0;
-  const vWant = Math.min(D.speed, vBend, vEnd + 0.8, vObs, gs?.vCap ?? Infinity, cornerSpeed(D, p, -car.yaw), vBlind);
+  const vWant = Math.min(D.speed, vBend, vEnd + 0.8, vObs, gs?.vCap ?? Infinity, cornerSpeed(D, p, -car.yaw) * R.corner, vBlind, R.vMax);
   const e = vWant - car.u;
   let thr = clamp(0.15 + e * 0.35, 0, 1), brk = clamp(-e * 0.5, 0, 1);
   if (vWant < 0.2 && car.u < 0.3) {
@@ -530,6 +538,76 @@ export function stepDriver(car, dt, ctx = {}) {
     D.backSteer = -steer || 1;
     D.log.push('stuck');
   }
+}
+
+/* ------------------------------------------------------------------ the road and the weather */
+
+/**
+ * What the driver makes of the road and the weather (c.ground and c.wind: sim/groundContact.js,
+ * sim/carWind.js), each frame: → { mu (the grip he believes in), lat, brake, corner (× his bend's
+ * lateral acceleration, his braking, his corners' speeds), vMax (m/s: no faster on it), ff (rad:
+ * the wheel held into a side wind) }, and drive.road (the same, for a look).
+ *
+ *  - Grip: what he sees: snow, slush, packed snow, frost, ice on a lake, a glaze, a wet road. Black
+ *    ice he does not see: he goes on as on a road (a little slower if it is freezing) until it
+ *    bites: a slide (the tail out, the wheels locking or spinning, the stability control at work)
+ *    teaches him for the next half minute. His speed on it: ~6 + 30·μ m/s (ice ~30 km/h, snow
+ *    ~45), his bends and his braking scaled by μ; with snow chains on no more than 50 km/h.
+ *  - Down a slope on a slippery road slower still (his braking has gravity against it); up one he
+ *    keeps going (stopping on an icy hill is the end of it).
+ *  - A strong side wind: slower as it leans on the car (a high-sided van, a truck: much slower),
+ *    and the wheel held into it.
+ *  - Out of control (sliding sideways past ~25°): he notes it (drive.log 'lost control').
+ */
+export function roadSense(car, D, dt, ctx = {}) {
+  const S = car.spec;
+  const g = car.ground;
+  const uA = Math.abs(car.u ?? 0);
+  // a slide he felt: the tail out, the wheels locked or spinning on it, the stability control cutting in
+  const slid = uA > 2 && (Math.abs(car.alphaR ?? 0) > 0.12 || (car.esp ?? 0) > 0.4 || (car.lockF ?? 0) > 0 || (g?.slip ?? 0) > 0.5);
+  if (slid) D.slidT = 30;
+  else D.slidT = Math.max(0, (D.slidT ?? 0) - dt);
+  const muW = car.groundInfo?.muW;
+  let mu = g?.muMin ?? (muW ? Math.min(muW[0], muW[1], muW[2], muW[3]) : car.groundInfo?.mu ?? 1);
+  if (g?.blackIce && !(D.slidT > 0)) mu = 0.75; // (unseen: a wet-looking road)
+  else if (D.slidT > 0) mu = Math.min(mu, D.slidMu ?? mu);
+  if (slid) D.slidMu = Math.min(g?.muMin ?? (muW ? Math.min(...muW) : 1), 0.5);
+  // a frost: he is warier on a road that might be icy
+  const W = ctx.sim?.weather;
+  if (W && W.ambient < 2 && !W.indoor) mu = Math.min(mu, 0.85);
+  mu = clamp(mu, 0.05, 1);
+  const k = clamp(mu / 0.8, 0.12, 1);
+  let vMax = mu >= 0.7 ? Infinity : 6 + 30 * mu;
+  if (S.tyres === 'chains') vMax = Math.min(vMax, 13.9);
+  // down a slope on a slippery road: slower (gravity against his brakes)
+  const grade = g?.grade ?? Math.tan(car.pitchG ?? 0);
+  if (grade < -0.03 && mu < 0.7) vMax = Math.min(vMax, (6 + 30 * mu) * clamp(1 + 4 * grade, 0.45, 1));
+  let brake = k;
+  if (grade < 0) brake = Math.max(0.08, k - (9.81 * -grade) / 3 * 0.5);
+  // the side wind: slower as it leans on it (lean: its push's moment over what tips it), and as it
+  // pushes it sideways against the grip
+  const Wd = car.wind;
+  let ff = 0;
+  if (Wd && Math.abs(Wd.side) > 50) {
+    const m = (S.mass ?? 1500) + (car.load ?? 0);
+    const push = Math.abs(Wd.side) / (m * 9.81);
+    if (Wd.lean > 0.25) vMax = Math.min(vMax, clamp(30 - 50 * (Wd.lean - 0.25), 7, 30));
+    if (push > 0.35 * mu) vMax = Math.min(vMax, clamp(25 * (0.35 * mu) / push, 6, 30));
+    // into it: held on its line the car crabs into the wind, both axles' tyres at the slip angle that
+    // takes their share of the push (its centre of pressure ahead of the middle: more on the front);
+    // the wheel turned by the difference
+    const cp = S.cpX ?? 0;
+    ff = clamp((Wd.side / (m * 9.81)) * ((S.b + cp) / (S.b * (S.cAlpha ?? 16)) - (S.a - cp) / (S.a * (S.cAlphaR ?? 18.5))), -0.12, 0.12);
+    if (uA < 3) ff = 0;
+  }
+  // out of control: sliding sideways
+  const beta = Math.abs(Math.atan2(car.v ?? 0, Math.max(0.5, uA)));
+  if (uA > 4 && beta > 0.45 && !D.lost) {
+    D.lost = true;
+    D.log.push('lost control');
+  } else if (D.lost && beta < 0.1 && uA < 1) D.lost = false;
+  D.road = { mu, vMax, grade, ff, label: g?.label ?? null, blackIce: !!g?.blackIce, felt: D.slidT > 0 };
+  return { mu, lat: k, brake, corner: Math.sqrt(k), vMax, ff };
 }
 
 /* ------------------------------------------------------------------ gates on the way */
