@@ -739,7 +739,7 @@ export class EnemyRenderer {
       const s = f && f.group.visible && !e.dead ? f.lightSource() : null;
       if (s) s.key = f;
       return s;
-    }));
+    }), world);
     this.physics.step(dt);
     this.ragWorld?.step(dt);
     // the squads: routes, trails, tags, signals, threats; radio traffic

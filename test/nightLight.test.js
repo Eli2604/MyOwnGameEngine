@@ -55,3 +55,29 @@ test("a car's headlights by night are lamps: a beam each and the spot pool", () 
   R.update(0.1, cam);
   assert.equal(R.carItems.filter((it) => it.g.visible).length, 0, 'gone with the engine');
 });
+
+test("a torch beyond the pool's lights still throws its spot where its beam falls (on the ground, on a wall)", async () => {
+  const { beamFall } = await import('../src/render/lamps.js');
+  const { FlashlightPool } = await import('../src/render/flashlights.js');
+  // a world of one wall at x 5..5.25 (voxels of 0.25 m)
+  const h = 0.25;
+  const world = { h, mat: [0, 1], voxelAt: (x, y, z) => (x >= 5 && x < 5.25 && y >= 0 && y < 3 ? 1 : 0) };
+  const wall = beamFall(world, { p: [0, 1.5, 0], dir: [1, 0, 0], range: 20 });
+  assert.ok(wall.hit && wall.n[0] === -1 && Math.abs(wall.p[0] - 5) < 1e-6, `on the wall's face: ${JSON.stringify(wall)}`);
+  const ground = beamFall(world, { p: [0, 1.5, 0], dir: [0.6, -0.8, 0], range: 20 });
+  assert.ok(ground.hit && ground.n[1] === 1, 'on the ground');
+  const scene = new THREE.Group();
+  const P = new FlashlightPool(scene, 1);
+  const src = (k) => ({ pos: [k, 1.5, 0], dir: [0, -0.8, 0.6], key: `t${k}` });
+  // (every source large on the screen: the pool's one light to the first, spots for the others)
+  const { lod } = await import('../src/render/lod.js');
+  const was = lod.level;
+  lod.level = (st) => ((st.size = 40), 0);
+  try {
+    P.update([src(0), src(1), src(2)], world);
+  } finally {
+    lod.level = was;
+  }
+  assert.equal(P.used, 1);
+  assert.equal(P.fakes.count, 2, 'the two without a light: their spots');
+});

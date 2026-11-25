@@ -18,22 +18,40 @@ import { makeLightBeam } from './lightBeams.js';
  */
 export const LAMPS = { pool: 6, shadows: 2, intensity: 40, decay: 1.3, fakeMax: 256, fakeEvery: 3, cars: 8, carIntensity: 0.7, beamGain: 0.09 };
 
-/** Where a lamp's beam falls: its axis marched through the world's voxels to the first solid (or its range). */
+/**
+ * Where a lamp's beam falls: its axis marched through the world's voxels to the first solid (or its
+ * range); n the face it meets (the ground's up, a wall's side), p just off that face.
+ */
 export function beamFall(world, L) {
   const h = world?.h ?? 0.25;
   const step = Math.max(0.1, h * 0.5);
   const R = L.range ?? 30;
   const d = L.dir;
+  let px = L.p[0], py = L.p[1], pz = L.p[2];
   for (let s = step; s <= R; s += step) {
     const x = L.p[0] + d[0] * s, y = L.p[1] + d[1] * s, z = L.p[2] + d[2] * s;
-    if (y < 0) return { p: [x, 0, z], s, hit: true };
+    if (y < 0) return { p: [x, 0, z], n: [0, 1, 0], s, hit: true };
     const i = world?.voxelAt ? world.voxelAt(x, y, z) : -1;
-    if (i >= 0 && world.mat[i]) return { p: [x, Math.floor(y / h) * h + h, z], s, hit: true };
+    if (i >= 0 && world.mat[i]) {
+      // (the face it came in through: the axis whose cell changed from the last step)
+      const F = Math.floor;
+      if (F(py / h) !== F(y / h) || (F(px / h) === F(x / h) && F(pz / h) === F(z / h))) return { p: [x, F(y / h) * h + (d[1] < 0 ? h : 0), z], n: [0, d[1] < 0 ? 1 : -1, 0], s, hit: true };
+      if (F(px / h) !== F(x / h)) return { p: [F(x / h) * h + (d[0] < 0 ? h : 0), y, z], n: [d[0] < 0 ? 1 : -1, 0, 0], s, hit: true };
+      return { p: [x, y, F(z / h) * h + (d[2] < 0 ? h : 0)], n: [0, 0, d[2] < 0 ? 1 : -1], s, hit: true };
+    }
+    (px = x), (py = y), (pz = z);
   }
-  return { p: [L.p[0] + d[0] * R, L.p[1] + d[1] * R, L.p[2] + d[2] * R], s: R, hit: false };
+  return { p: [L.p[0] + d[0] * R, L.p[1] + d[1] * R, L.p[2] + d[2] * R], n: [0, 1, 0], s: R, hit: false };
+}
+/** The stand-in pools of light: a disc on the face a beam falls on (its normal n), r its radius. */
+const _up = new THREE.Vector3(0, 1, 0);
+export function placePool(m, q, v, s, F, r) {
+  q.setFromUnitVectors(_up, v.set(F.n?.[0] ?? 0, F.n?.[1] ?? 1, F.n?.[2] ?? 0));
+  const n = F.n ?? [0, 1, 0];
+  return m.compose(v.set(F.p[0] + n[0] * 0.04, F.p[1] + n[1] * 0.04, F.p[2] + n[2] * 0.04), q, s.set(r * 2, 1, r * 2));
 }
 /** A soft round pool of light (white in the middle, nothing at its rim). */
-function poolTexture() {
+export function poolTexture() {
   if (typeof document === 'undefined') return null;
   const cv = document.createElement('canvas');
   cv.width = cv.height = 64;
@@ -227,8 +245,7 @@ export class LampRenderer {
       // (its cone's radius there; fainter the further it falls, and as the light itself is)
       const r = Math.max(0.5, Math.tan(Math.min(1.3, L.cone)) * F.s * 1.15);
       const k = Math.min(1, (L.intensity ?? 1) * 0.55 * Math.max(0, 1 - F.s / ((L.range ?? 30) * 1.4)));
-      this._m.compose(this._v.set(F.p[0], F.p[1] + 0.04, F.p[2]), this._q.identity(), this._s.set(r * 2, 1, r * 2));
-      this.fakes.setMatrixAt(n, this._m);
+      this.fakes.setMatrixAt(n, placePool(this._m, this._q, this._v, this._s, F, r));
       this.fakes.setColorAt(n, this._c.set(L.colour ?? '#fff1d6').multiplyScalar(k));
       n++;
     }
