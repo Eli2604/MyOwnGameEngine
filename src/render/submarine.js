@@ -86,7 +86,8 @@ function mats() {
     deck: underwater(material('timberPlanks', { ...o, color: [0.78, 0.74, 0.68], scale: 0.32, dirt: 0.5, moss: 0 })),
     dark: underwater(material('iron', { ...o, color: [0.34, 0.35, 0.36], scale: 0.5, moss: 0 })),
     bronze: underwater(material('steel', { ...o, color: [0.78, 0.55, 0.32], roughness: 0.38, metalness: 0.95, scale: 0.4, moss: 0 })),
-    hole: new THREE.MeshBasicMaterial({ color: 0x070808 }),
+    // (a dark recess, lit: pure black they read as black dashes drawn along her casing)
+    hole: underwater(material('iron', { ...o, color: [0.07, 0.075, 0.08], roughness: 0.9, metalness: 0, scale: 0.5, moss: 0 })),
     // inside
     paint: material('steel', { ...o, color: [0.86, 0.85, 0.78], roughness: 0.6, metalness: 0.05, scale: 0.5, dirt: 0.5, moss: 0 }),
     paintIn: material('steel', { ...o, color: [0.86, 0.85, 0.78], roughness: 0.6, metalness: 0.05, scale: 0.5, dirt: 0.5, moss: 0, side: THREE.BackSide }),
@@ -441,8 +442,15 @@ export class SubmarineDrawing {
     C.box('dark', [g - 0.3, y + 0.6, 0.38], [g + 0.1, y + 1.3, 0.48]);
     C.ring('dark', [g - 0.2, y + 0.9, -0.5], [0, 0, 1], 0.14, 0.02, 12);
     // the jumping wires: bow to the sail, the sail to the stern
-    C.rod('steel', [31.8, casingY(31) + 0.6, 0], [S_x1() - 0.2, SUB.sail.top + 0.4, 0], 0.018, 5);
-    C.rod('steel', [SUB.sail.x0 + 0.4, SUB.bridge + 1.4, 0], [-30.5, SUB.deck + 0.6, 0], 0.018, 5);
+    for (const [a, b] of JUMPING_WIRES()) C.rod('steel', a, b, 0.018, 5);
+    // (and each as a line too: thinner than a pixel a few tens of metres off, the rod alone broke
+    // into a dotted line, dashes floating against the sky; a line is one pixel wide however far)
+    const wl = new THREE.BufferGeometry();
+    wl.setAttribute('position', new THREE.Float32BufferAttribute(JUMPING_WIRES().flat(2), 3));
+    const wires = new THREE.LineSegments(wl, new THREE.LineBasicMaterial({ color: 0x3c4146, transparent: true, opacity: 0.75 }));
+    wires.name = 'submarine:jumping wires';
+    wires.userData.noAO = true;
+    this.group.add(wires);
     C.rod('steel', [31.8, casingY(31) - 0.2, 0], [31.8, casingY(31) + 0.6, 0], 0.03, 5);
     C.rod('steel', [-30.5, SUB.deck, 0], [-30.5, SUB.deck + 0.6, 0], 0.03, 5);
     // bollards and the capstan forward
@@ -898,6 +906,11 @@ export class SubmarineDrawing {
   }
 }
 const S_x1 = () => SUB.sail.x1;
+/** The jumping wires (her frame): bow to the sail, the sail to the stern ([[a, b], ...]). */
+export const JUMPING_WIRES = () => [
+  [[31.8, casingY(31) + 0.6, 0], [S_x1() - 0.2, SUB.sail.top + 0.4, 0]],
+  [[SUB.sail.x0 + 0.4, SUB.bridge + 1.4, 0], [-30.5, SUB.deck + 0.6, 0]],
+];
 const A_TOP = () => SUB.AXIS + SUB.RP - 0.05;
 
 // ------------------------------------------------------------------ the world's: torpedoes, bubbles, blasts, the camera

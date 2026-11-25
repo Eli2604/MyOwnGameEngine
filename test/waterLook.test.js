@@ -214,3 +214,51 @@ test('the intro keeps its docks built while it is at sea, whatever the tier (a j
   assert.match(player, /setKeepFloor\?\.\(0\)/, 'and lets them go when the game begins');
   assert.equal(QUALITY_PRESETS.lowest.keepPlaces, 0);
 });
+
+test("the beach's sand hex-tiled on medium too (its dimples a lattice from above without): the ground's layers alone, by the tier", async () => {
+  const { PBR_LAYERS, PBR_UNIFORMS, setPBRQuality } = await import('../src/render/pbr.js');
+  for (const n of ['sand', 'wetSand']) assert.equal(PBR_LAYERS.find((l) => l.name === n).hex, 2, n);
+  assert.equal(PBR_LAYERS.find((l) => l.name === 'rock').hex, 1);
+  assert.equal(QUALITY_PRESETS.medium.hex, false);
+  assert.equal(QUALITY_PRESETS.medium.hexGround, true);
+  for (const L of ['low', 'lowest']) assert.ok(!QUALITY_PRESETS[L].hexGround, L);
+  // the shader's test: hexL > 0.5 and uPbrHex × hexL > 0.75
+  const on = (u, l) => l > 0.5 && u * l > 0.75;
+  setPBRQuality(QUALITY_PRESETS.medium);
+  assert.equal(PBR_UNIFORMS.uPbrHex.value, 0.5);
+  assert.ok(on(0.5, 2) && !on(0.5, 1) && !on(0.5, 0), 'medium: the sand only');
+  setPBRQuality(QUALITY_PRESETS.high);
+  assert.equal(PBR_UNIFORMS.uPbrHex.value, 1);
+  assert.ok(on(1, 2) && on(1, 1) && !on(1, 0), 'high: all marked');
+  setPBRQuality(QUALITY_PRESETS.low);
+  assert.equal(PBR_UNIFORMS.uPbrHex.value, 0);
+  const src = readFileSync(new URL('../src/render/pbr.js', import.meta.url), 'utf8');
+  assert.match(src, /if \(hexL > 0\.5 && uPbrHex \* hexL > 0\.75\)/);
+});
+
+test("a frigate's waterline at sea: her wet band reaches a trough's depth, wet and foamed by where the sea is now (no dry stepped band under it)", async () => {
+  const { WET_BAND, wetBandGeometry } = await import('../src/render/frigateHull.js');
+  assert.ok(WET_BAND[0][0] <= -1.5, `down to ${WET_BAND[0][0]} m (a sea of Hs 1.7 m: troughs ~0.9 m down)`);
+  assert.ok(WET_BAND.at(-1)[0] >= 0.85 && WET_BAND.at(-1)[1] === 0, 'up to most of a metre, faded out');
+  const g = wetBandGeometry(16);
+  let lo = 0;
+  for (let i = 0; i < g.attributes.position.count; i++) lo = Math.min(lo, g.attributes.position.getY(i));
+  assert.ok(lo <= -1.5);
+  const src = readFileSync(new URL('../src/render/frigate.js', import.meta.url), 'utf8');
+  const sh = src.slice(src.indexOf('export function wetBandFoam'));
+  // its wetness from the sea's own height there (oceanRise), its foam at least ~0.25 m of her side and nearly opaque
+  assert.match(sh, /diffuseColor\.a = 0\.55 \* \(1\.0 - smoothstep\(0\.03, 0\.6, wbAbove\)\)/);
+  assert.match(sh, /float wbTop = 0\.24 \+ 0\.3 \*/);
+  assert.match(sh, /diffuseColor\.a = max\(diffuseColor\.a, 0\.95 \* wbF\)/);
+  assert.match(src, /'frigate-wet-foam2'/);
+});
+
+test("the submarine's jumping wires drawn as lines too (one pixel however far: a thin rod broke into dashes), her flooding holes a lit dark recess", async () => {
+  const { JUMPING_WIRES } = await import('../src/render/submarine.js');
+  const W = JUMPING_WIRES();
+  assert.equal(W.length, 2);
+  for (const [a, b] of W) assert.ok(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) > 10 && [...a, ...b].every(Number.isFinite));
+  const src = readFileSync(new URL('../src/render/submarine.js', import.meta.url), 'utf8');
+  assert.match(src, /new THREE\.LineSegments\(wl, /);
+  assert.doesNotMatch(src, /hole: new THREE\.MeshBasicMaterial\(\{ color: 0x070808 \}\)/);
+});
