@@ -44,7 +44,7 @@ import { ConvexHull } from './shapes.js';
 import { Body } from './body.js';
 import { quatFromMat3 } from './math.js';
 import { groundWorld, vehicleWorld, vehicleColliderOf, vehicleFilter, setMassProps, boxInertia, inertiaAbout, yprOf } from './vehicleCore.js';
-import { subStep, massOf, sfx, G, carRot } from '../sim/carPhysics.js';
+import { subStep, massOf, sfx, G, carRot, aeroForces } from '../sim/carPhysics.js';
 import { groundDrag } from '../sim/groundContact.js';
 
 const W_SPRING = 2 * Math.PI * 1.6;
@@ -328,8 +328,13 @@ function carForces(c, B, h) {
   }
   c.pitchG = c.air ? 0 : pitchG;
   c.rollG = c.air ? 0 : rollG;
+  // ---- the air: the drag, the side wind and the lift where they act (its centre of pressure: ahead
+  // of the centre of mass and up the side: a gust yaws it and leans it over, a gale can roll it)
+  const A = aeroForces(c, env?.wind, (K.aero ??= {}));
+  if (A.rel > 0.3) B.applyForce([A.fx * cy + A.fy * sy, A.lift, -A.fx * sy + A.fy * cy], B.shapeToWorld([S.cgX + (S.cpX ?? 0), S.cpH ?? 0.5 * S.H, 0]));
   // ---- the tyres: carPhysics over the body's velocity, sub-stepped
   const E = K.inner;
+  E.wind = env?.wind;
   // (the axles' loads: the springs', smoothed over a few substeps: their dampers' jitter is not the tyres')
   const k = Math.min(1, h * 40);
   const LF = K.wheels[0].load + K.wheels[1].load, LR = K.wheels[2].load + K.wheels[3].load;

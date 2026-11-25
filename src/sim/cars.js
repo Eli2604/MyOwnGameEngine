@@ -17,6 +17,7 @@ import { dragAir } from './bodyAir.js';
 import { impact } from './impact.js';
 import { stepDriver } from '../ai/carDriver.js';
 import { wheelContact, groundDrag, groundWork } from './groundContact.js';
+import { windAtCar } from './carWind.js';
 import { isCore, stepVehicles } from '../physics/vehicleCore.js';
 import { peopleNear, shoved } from '../physics/peopleCore.js';
 import { carCoreWorld, attachCar, prepareCar, syncCar, pushCarVelocity, takeImpacts, carBodyMoving } from '../physics/carCore.js';
@@ -125,6 +126,8 @@ export function newCar(params = {}, { x = 0, y = 0, z = 0, yaw = 0, owner = -1, 
   }
   c.x0 = x;
   c.z0 = z;
+  // (its cargo: params.cargo kg on board, as its load)
+  if (params.cargo > 0 && !bike) c.load = (c.load ?? 0) + params.cargo;
   // a lap to drive round (params.lap: [x, z, speed, 'ram' | 'drift' …] from where it stands, turned with it)
   if (Array.isArray(params.lap) && params.lap.length) {
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -350,6 +353,8 @@ export function carEnv(c, ctx) {
   // (under each wheel: the rut it is in, the snow, how far it sinks, its grip: sim/groundContact.js)
   env.ground = w?.mat ? (x, z, y) => wheelContact(w, c, x, z, smoothGround(w, x, z, y)) : (x, z) => ctx.ground?.(x, z) ?? { y: 0, mu: ctx.mu ?? 1, road: true };
   env.collide = (car, prev, dt) => (car.bk ? collideBike : collideWorld)(car, prev, dt, ctx);
+  // (the wind on it: the weather's at its side's height, sheltered, with its own gusts: sim/carWind.js)
+  env.wind = c.spec.CsA ? windAtCar(c, ctx) : null;
   return env;
 }
 

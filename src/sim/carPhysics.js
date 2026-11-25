@@ -126,21 +126,24 @@ export function carSpec(params = {}) {
   if (electric) mass = mass * 0.91 + kWh * 6.5;
   else if (hybrid) mass = mass * 1.04 + kWh * 20;
   if (!heavy && (drive === 'awd' || drive === '4x4')) mass += 0.04 * mass; // (a car's 4×4 hardware: a jeep's is in its mass)
+  // (or as a scene has it: params.mass, kg empty: a light high-sided box van; its engine as for its size)
+  const sized = mass;
+  if (params.mass > 0) mass = clamp(params.mass, 300, 40000);
   const wheelX = 0.32 * L; // (models/car.js: the wheels at ±0.32 L)
   // (a front engine puts the weight forward; an EV's pack in the floor keeps it in the middle)
   const cgX = electric ? 0.005 * L : 0.03 * L;
   const engine = electric
     ? null
     : hybrid
-    ? { kind: 'petrol', cyl: 4, strokes: 4, idle: 1000, redline: 6000, stall: 0, tmax: 0.13 * mass, inertia: 0.15, bsfc: 225 / 3.6e9, idleFlow: 0.5 / 3600, rho: 0.74 }
+    ? { kind: 'petrol', cyl: 4, strokes: 4, idle: 1000, redline: 6000, stall: 0, tmax: 0.13 * sized, inertia: 0.15, bsfc: 225 / 3.6e9, idleFlow: 0.5 / 3600, rho: 0.74 }
     : powertrain === 'diesel'
-    ? { kind: 'diesel', cyl: L >= 5 ? 6 : 4, strokes: 4, idle: 750, redline: 4200, stall: 380, tmax: 0.2 * mass, inertia: 0.35, bsfc: 220 / 3.6e9, idleFlow: 0.9 / 3600, rho: 0.84 }
-    : { kind: 'petrol', cyl: 4, strokes: 4, idle: 800, redline: 6400, stall: 420, tmax: 0.17 * mass, inertia: 0.17, bsfc: 250 / 3.6e9, idleFlow: 0.8 / 3600, rho: 0.74 };
+    ? { kind: 'diesel', cyl: L >= 5 ? 6 : 4, strokes: 4, idle: 750, redline: 4200, stall: 380, tmax: 0.2 * sized, inertia: 0.35, bsfc: 220 / 3.6e9, idleFlow: 0.9 / 3600, rho: 0.84 }
+    : { kind: 'petrol', cyl: 4, strokes: 4, idle: 800, redline: 6400, stall: 420, tmax: 0.17 * sized, inertia: 0.17, bsfc: 250 / 3.6e9, idleFlow: 0.8 / 3600, rho: 0.74 };
   // the traction motor: torque flat to its base speed, then constant power; one reduction gear
   const motor = electric
-    ? { tmax: 0.2 * mass, pmax: 100 * mass, rpmMax: heavy ? 12000 : 15000, ratio: heavy ? 12 : 9, inertia: 0.05 * (mass / 1500), eff: 0.9, polePairs: 4, slots: 48 }
+    ? { tmax: 0.2 * sized, pmax: 100 * sized, rpmMax: heavy ? 12000 : 15000, ratio: heavy ? 12 : 9, inertia: 0.05 * (mass / 1500), eff: 0.9, polePairs: 4, slots: 48 }
     : hybrid
-    ? { tmax: 0.22 * mass, pmax: 75 * mass, rpmMax: 13000, ratio: 7.5, inertia: 0.04, eff: 0.9, polePairs: 4, slots: 48 }
+    ? { tmax: 0.22 * sized, pmax: 75 * sized, rpmMax: 13000, ratio: 7.5, inertia: 0.04, eff: 0.9, polePairs: 4, slots: 48 }
     : null;
   if (motor) motor.wMax = motor.rpmMax / RPM;
   const battery = kWh > 0 ? { kWh, pMax: electric ? (1.15 * motor.pmax) / motor.eff : 45e3, pRegen: electric ? 0.5 * motor.pmax : 35e3, aux: 400 } : null;
@@ -165,6 +168,13 @@ export function carSpec(params = {}) {
     axleI: heavy ? 3 : 1.2, // an axle's two wheels and tyres (kg m²)
     shaftI: heavy ? 3 : 1.2, // the driveline to the driven axle(s): half-shafts, differential, propshaft
     CdA: (heavy ? 0.5 : electric ? 0.27 : 0.32) * 0.85 * W * H,
+    // the side wind: its side area × a side-force coefficient (a box broadside ~1.25, a car's rounder
+    // flanks ~0.9), where it acts (ahead of the middle: a car's nose is pushed off downwind; a box
+    // van's flat side has it near the middle), how high (its rolling moment); lift at speed (small)
+    CsA: (heavy ? 1.25 : 0.9) * 0.88 * L * Math.max(0.6, H - 0.25),
+    cpX: (heavy ? 0.04 : 0.12) * L - cgX,
+    cpH: (heavy ? 0.55 : 0.5) * H,
+    ClA: (heavy ? 0.1 : 0.3) * 0.85 * W * H,
     Crr: heavy ? 0.015 : 0.012,
     cAlpha: 16, // cornering stiffness per unit load (1/rad)
     cAlphaR: 18.5, // ... the rear's (wider, stiffer: a road car is set up to understeer)
@@ -571,14 +581,16 @@ export function subStep(c, dt, env) {
   if (Math.abs(rLong) > 0.05 || Math.abs(wR) > 0.1) FxR -= Math.sign(rLong) * S.Crr * FzR * Math.min(1, Math.abs(rLong) * 2);
   const lockF = FbDem > 0 && wF === 0 && Math.abs(fLong) > 1 ? 1 : 0;
   c.lockF = lockF;
-  // ---- the body: the forces in (fwd, right), drag, the slope
-  const drag = 0.5 * RHO_AIR * S.CdA * u * Math.abs(u);
+  // ---- the body: the forces in (fwd, right), the air (drag, the side wind), the slope
+  // (on the core the air's force is put on the body where it acts, physics/carCore.js: only the at-rest test here)
+  const A = aeroForces(c, env.wind, _aero);
   const slopeF = -m * G * Math.sin(c.pitchG); // (nose up: it pulls back)
   const slopeR = m * G * Math.sin(c.rollG); // (right side down: it pulls right)
+  const aF = env.core ? 0 : A.fx, aR = env.core ? 0 : A.fy;
   // front forces into the body frame: wheel (long, lat) → (fwd, right)
-  const Ffwd = FxF * cd + FyF * sd + FxR - drag + slopeF;
-  const Fright = -FxF * sd + FyF * cd + FyR + slopeR;
-  let Mz = -(S.a * (-FxF * sd + FyF * cd)) + S.b * FyR; // (+ left: a rightward force at the front turns it right)
+  const Ffwd = FxF * cd + FyF * sd + FxR + aF + slopeF;
+  const Fright = -FxF * sd + FyF * cd + FyR + aR + slopeR;
+  let Mz = -(S.a * (-FxF * sd + FyF * cd)) + S.b * FyR + (env.core ? 0 : A.mz); // (+ left: a rightward force at the front turns it right)
   // split μ (one side on ice, the other on tarmac): near the limit the wheels on the grippy side
   // brake (or drive) harder than those on the slippery one: under braking it yaws towards the grippy side
   if (muW && !air) Mz += (splitShare(FxF, tF.lim, muW[0], muW[1]) + splitShare(FxR, tR.lim, muW[2], muW[3])) * (S.track / 2);
@@ -589,7 +601,7 @@ export function subStep(c, dt, env) {
   c.wz += (Mz / S.Iz) * dt;
   if (air) c.wz *= 1 - 0.5 * dt;
   // ---- at rest: it stays (static friction) rather than creep on the tyres' smallest slip
-  if (!air && Math.abs(u) < 0.05 && Math.abs(v) < 0.05 && Math.abs(Tsh) < 1 && thr < 0.05 && (brake > 0.05 || hand) && Math.abs(slopeF) < Math.min(muF, muR) * m * G * 0.5) {
+  if (!air && Math.abs(u) < 0.05 && Math.abs(v) < 0.05 && Math.abs(Tsh) < 1 && thr < 0.05 && (brake > 0.05 || hand) && Math.hypot(slopeF + A.fx, slopeR + A.fy) < Math.min(muF, muR) * m * G * 0.5) {
     vx = 0;
     vz = 0;
     c.wz = 0;
@@ -653,6 +665,33 @@ export function subStep(c, dt, env) {
     }
     if (S.battery) c.range = (c.soc * S.battery.kWh * 1000) / Math.max(40, c.whPerKm) + (S.engine ? (c.fuel / 5.5) * 100 : 0);
   }
+}
+
+const _aero = { fx: 0, fy: 0, mz: 0, lift: 0, rel: 0, beta: 0, cross: 0 };
+/**
+ * The air on the body: wind [wx, wz] (world m/s, or none: still air) against its velocity: the
+ * relative wind in its frame (aU along, aV across: + from its left, blowing it right). → out:
+ * { fx (N, + forward: the drag, a tail wind's push), fy (N, + right: the side force), mz (N·m,
+ * + left: the side force at its centre of pressure, ahead of the centre of mass: the nose pushed
+ * downwind), lift (N, up), rel (m/s of air past it), beta (rad: the relative wind's angle off its
+ * nose), cross (m/s of the wind itself across its way, + to its right) }.
+ */
+export function aeroForces(c, wind, out = {}) {
+  const S = c.spec;
+  const wx = wind?.[0] ?? 0, wz = wind?.[1] ?? 0;
+  const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw);
+  const ax = wx - c.vx, az = wz - c.vz;
+  const aU = ax * cy - az * sy, aV = ax * sy + az * cy;
+  const rel = Math.hypot(aU, aV);
+  const q = 0.5 * RHO_AIR * rel;
+  out.fx = q * S.CdA * aU;
+  out.fy = q * (S.CsA ?? 0) * aV;
+  out.mz = -out.fy * (S.cpX ?? 0);
+  out.lift = 0.5 * RHO_AIR * (S.ClA ?? 0) * aU * aU;
+  out.rel = rel;
+  out.beta = Math.atan2(aV, -aU);
+  out.cross = wx * sy + wz * cy;
+  return out;
 }
 
 /**

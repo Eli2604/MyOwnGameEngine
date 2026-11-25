@@ -28,6 +28,10 @@ export default {
     batteryKWh: { value: 0, min: 0, max: 150, step: 1, label: 'Battery pack (kWh; 0: EV 60, hybrid 1.5)' },
     charge: { value: 0.8, min: 0, max: 1, step: 0.05, label: 'Battery charge (share)' },
     igniteAt: { value: 'engine', options: ['engine', 'interior', 'battery'], label: 'Fire starts in' },
+    // (sim/groundContact.js TYRES: their grip on snow, slush, ice and frost)
+    tyres: { value: 'allSeason', options: ['allSeason', 'summer', 'winter', 'chains'], label: 'Tyres (winter: better on snow and ice; chains: much better, slow)' },
+    mass: { value: 0, min: 0, max: 20000, step: 50, label: 'Mass empty (kg; 0: by its size)' },
+    cargo: { value: 0, min: 0, max: 30000, step: 50, label: 'Cargo (kg)' },
     // in a fight (ai/vehicleSides.js, ai/mountedGuns.js): whose it is (auto: the side of the men in it;
     // empty and unmarked it is nobody's, no target), a machine gun on a pintle over the roof
     side: { value: 'auto', options: ['auto', 'blue', 'red', 'green', 'neutral'], label: 'Side (auto: of the men in it)' },
