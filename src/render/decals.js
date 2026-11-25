@@ -228,6 +228,12 @@ export class DecalMap {
     return this;
   }
 
+  /** Off (the shader's uniforms back to none), if it is the one in use; its textures kept (apply again). */
+  off() {
+    if (PBR_UNIFORMS.uDecE1.value === this.t1) PBR_UNIFORMS.uDecOn.value = 0;
+    return this;
+  }
+
   /** Off (the shader's uniforms back to none), if it is the one in use. */
   dispose() {
     const U = PBR_UNIFORMS;

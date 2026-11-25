@@ -1223,6 +1223,13 @@ export class View {
     if (this.surface) {
       this.surface.budgetMs = P.meshMs;
       this.surface.lodNear = P.lodNear;
+      // (how far a gentle slope's terraces are laid onto one ramp: meshed again when it changes)
+      if (P.groundRamp && P.groundRamp !== this.surface.ramp) {
+        this.surface.ramp = P.groundRamp;
+        this.surface.invalidate();
+      }
+      // (the places left whose surface and props are kept built, hidden: a jump back is not a rebuild)
+      this.surface.keep = this.props.keep = P.keepPlaces ?? 0;
     }
     // the sun's shadow map: its size (a new map, no compile), its softness
     if (this.sun.shadow.mapSize.x !== P.shadowMap) {
