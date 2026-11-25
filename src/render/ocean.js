@@ -589,8 +589,9 @@ float oWLHalf(float a, float L, float W) {
 }
 // how far (m) out of her waterline (< 0 inside her): a along her, b across (>= 0); as waterlineOut
 float oWLOut(float a, float b, float L, float W) {
-  if (abs(a) < L) return b - oWLHalf(a, L, W);
-  return length(vec2(abs(a) - L, max(0.0, b - oWLHalf(sign(a) * L, L, W))));
+  float e = oWLHalf(a, L, W);
+  // (one return: D3D's compiler warned of an uninitialised result with two)
+  return abs(a) < L ? b - e : length(vec2(abs(a) - L, max(0.0, b - e)));
 }
 // the white water round the ships afloat: along the waterline, the bow wave, the wake astern
 float oShipFoam(vec2 xz, float t) {
@@ -611,8 +612,9 @@ float oShipFoam(vec2 xz, float t) {
     // the line where her side meets the sea, always (the slop of the waves against her): lacy
     // white hugging her side, thickening and thinning as the waves run along it
     float slop = 0.55 + 0.45 * sin(t * 2.3 + a * 0.9) * sin(t * 1.1 - a * 0.37 + 1.3);
-    float band = (0.45 + 0.25 * uHs + 0.6 * run) * (0.75 + 0.5 * slop);
-    float line = (1.0 - smoothstep(0.0, band, oo)) * mix(0.75, 1.0, slop);
+    // (a metre or so of it: seen low from off her side, a narrower band was a few pixels behind the waves)
+    float band = (0.8 + 0.4 * uHs + 0.9 * run) * (0.75 + 0.5 * slop);
+    float line = max(1.0 - smoothstep(0.0, band, oo), 0.45 * (1.0 - smoothstep(band, 2.6 * band, oo))) * mix(0.75, 1.0, slop);
     // the bow wave: higher and wider forward, the faster the more
     float bow = smoothstep(0.35, 0.95, u) * (1.0 - smoothstep(0.0, band * (1.4 + 3.0 * run), oo)) * (0.3 + 0.7 * run);
     // astern: the churned water of her wake, widening and fading
