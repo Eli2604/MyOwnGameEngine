@@ -1055,7 +1055,7 @@ scenes still too slow to play smoothly:
   - the castle pond's jets land in a splash (render/castleCourt.js splashCover): churned, broken
     white at the foot, three rings running out and breaking up, flecks; no disc.
   - the dunes: the lattice of dark smudges was the sand scan's dimples repeating (hex tiling off on
-    medium: D2-above vs D2-above-hex): sand and wet sand hex-tiled on medium too (quality.js
+    medium: D2-above vs D2-above-hex): sand and wet sand hex-tiled on medium and low too (quality.js
     hexGround; pbr.js hex 2), their scans flattened at the bake (pbrScans.js uFlat). The world's edge:
     the beach's own cross-section carried on past the box on its land sides (render/edgeGround.js
     shoreSkirt).
@@ -1065,6 +1065,22 @@ scenes still too slow to play smoothly:
     keptPlaces / setKeepFloor, introPlayer.js INTRO_KEEP): on the lowest (keepPlaces 0, where the
     ladder sat on the loaded laptop) the dock's surface was meshed and 24 programs compiled again.
     The crews themselves reloaded in ~1.5 s (their assets cached): it was not the figures.
+  - Left (water4):
+    - the kraken after a jump to its beat is drawn for a few seconds as a flat, unlit red-brown
+      stand-in while its skin's programs compile (A3-kraken-40-a, -41-a): no longer a white blob, but
+      its programs should be compiled ahead (the beat before it, or the place's prebuild);
+    - the frigate's waterline (A2-seaBattle-waterline, -bowfoam): the foam line is there but thin from
+      off her side, and the lowest strakes' plank ends still make a stepped lower edge where a trough
+      bares them: the hull's bottom planking (render/frigateHull.js) is boxes per strake, not a
+      smooth skin; the ship does not heave with the waves (her pose's y is the still sea's);
+    - the dunes: two straight dotted dark lines across the dry sand and dunes (A2-dunes-edge, A2-dunes-a:
+      not found; candidates the path's footprints, a terrace edge's faces) and a light lip where the
+      shore skirt meets the box's edge; the skirt is the edge's profile carried straight on (no dunes'
+      own shapes out there). The sand is hex-tiled on low to medium now; the lowest keeps the lattice;
+    - the submarine's flooding holes still read as rows of dark dashes from afar (they are her holes);
+    - test/worldSurface.test.js "shaded again within a budget" and "a chunk meshed again" fail here
+      (worldSurface.js untouched; a budget/timing test on the loaded machine), test/submarine.test.js
+      "within a cost bound" and test/kraken.test.js "its step is cheap" fail on time under load.
 
 - Grid solvers (heat, air, smoke, water) on the GPU with WebGPU compute, CPU path kept as fallback.
 - Shared general physics: one rigid-body core for vehicles, debris, props and ragdolls.
