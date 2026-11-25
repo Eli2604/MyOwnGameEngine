@@ -97,12 +97,14 @@ const PANE_FRAG = /* glsl */ `
     float feather = cr.r * smoothstep(cr.g - 0.07, cr.g + 0.01, grown);
     float feather2 = 0.0;
     if (uOct > 2.5) {
-      vec4 c2 = texture2D(uCrys, m / (uTile * 0.41) + vec2(uSeed * 0.71, uSeed * 0.23));
+      vec4 c2 = texture2D(uCrys, m / (uTile * 0.38) + vec2(uSeed * 0.71, uSeed * 0.23));
       feather2 = 0.75 * c2.r * smoothstep(c2.g - 0.07, c2.g + 0.01, grown - 0.12);
     }
     float fur = cr.a * smoothstep(0.35, 1.0, fr);
-    float haze = smoothstep(0.25, 1.3, fr) * (0.42 + 0.1 * vnoise(m * 3.0));
-    float frA = clamp(max(max(feather, feather2) * 0.92, haze + fur * 0.3), 0.0, 1.0) * step(0.004, fr);
+    // the frosted sheen under the feathers: patchy (thick in drifts, thin between), denser at the frame
+    float pch = vnoise(m * 1.6 + uSeed) * 0.6 + vnoise(m * 4.3 - uSeed) * 0.4;
+    float haze = smoothstep(0.3, 1.4, fr) * (0.1 + 0.4 * smoothstep(0.25, 0.75, pch)) + 0.22 * fr * exp(-edge / 0.07);
+    float frA = clamp(max(max(feather, feather2) * 0.85, haze + fur * 0.22 * smoothstep(0.3, 0.8, pch)), 0.0, 1.0) * step(0.004, fr);
     // the scraper's lines: ridges of frost left along its strokes where it went over
     float ridge = 0.0;
     if (s2.r > 0.04) {
@@ -112,13 +114,17 @@ const PANE_FRAG = /* glsl */ `
       frA = max(frA, ridge);
     }
     float ice = clamp(st.g, 0.0, 1.0) * (0.3 + 0.25 * vnoise(m * 6.0));
-    float sn = clamp(st.b, 0.0, 1.0);
-    sn *= smoothstep(0.0, 0.25, sn + (vnoise(m * 18.0) - 0.5) * 0.3);
+    // (snow on the glass: thin, it lies in clumps with the glass between; deep, all over)
+    float snN = vnoise(m * 9.0 + 2.0) * 0.6 + vnoise(m * 31.0) * 0.4;
+    float sn = smoothstep(snN * 0.85, snN * 0.85 + 0.18, clamp(st.b, 0.0, 1.2));
     float mist = clamp(st.a, 0.0, 1.0) * (0.75 + 0.25 * vnoise(m * 2.5 + 3.0));
     bool inside = dot(vN, vView) < 0.0;
-    float a = 1.0 - (1.0 - frA * 0.93) * (1.0 - ice) * (1.0 - sn) * (1.0 - mist * 0.82);
-    vec3 cFrost = vec3(0.84, 0.89, 0.95) + 0.1 * feather;
-    vec3 cSnow = vec3(0.95, 0.96, 0.98) * (0.9 + 0.1 * cr.a);
+    float a = 1.0 - (1.0 - frA * 0.93) * (1.0 - ice) * (1.0 - sn) * (1.0 - mist * (inside ? 0.82 : 0.3));
+    // (the crystals white, the sheen between them a cool grey: lit by the sun on the side it faces, the sky)
+    vec3 cFrost = mix(vec3(0.7, 0.75, 0.82), vec3(0.95, 0.97, 1.0), clamp(max(feather, feather2) * 1.2, 0.0, 1.0));
+    // (snow on the glass: grainy, a crust of lumps, sparkling)
+    float grain = vnoise(m * 45.0) * 0.5 + vnoise(m * 11.0) * 0.5;
+    vec3 cSnow = vec3(0.93, 0.95, 0.99) * (0.78 + 0.22 * grain) + step(0.985, h21(floor(m * 220.0))) * 0.35;
     vec3 cMist = vec3(0.78, 0.8, 0.82);
     vec3 col = mix(cFrost, cSnow, sn);
     col = mix(col, cMist, inside ? mist * 0.7 : mist * 0.2);
@@ -128,6 +134,8 @@ const PANE_FRAG = /* glsl */ `
     vec3 Nf = normalize(vN + 0.45 * vec3(cos(tilt), sin(tilt * 1.7), sin(tilt)));
     vec3 Hh = normalize(normalize(uSun) + V);
     float glint = pow(max(0.0, dot(Nf, Hh)), 180.0) * max(feather, fur * 0.6) * (1.0 - sn) * step(0.0, uSun.y);
+    float lit = 0.62 + 0.5 * max(0.0, dot(inside ? -vN : vN, normalize(uSun))) * step(0.0, uSun.y);
+    col *= lit;
     col += glint * (2.5 + 2.0 * (1.0 - clamp(uSun.y * 2.0, 0.0, 1.0)));
     a = clamp(a + glint * 0.5, 0.0, 1.0);
     gl_FragColor = vec4(col * uLight, a);
@@ -318,7 +326,7 @@ function buildCar(c, P, q, world) {
       vertexShader: PANE_VERT, fragmentShader: PANE_FRAG, transparent: true, depthWrite: false, side: THREE.DoubleSide,
       uniforms: {
         uState: { value: tex }, uState2: { value: tex2 }, uCrys: { value: cry }, uSize: { value: new THREE.Vector2(g.w, g.h) }, uCells: { value: new THREE.Vector2(S.nu, S.nv) },
-        uOct: { value: q.frostRes }, uLight: { value: 1 }, uSeed: { value: Math.random() * 10 }, uTile: { value: 0.42 }, uSun: { value: new THREE.Vector3(0.4, 0.3, 0.2) },
+        uOct: { value: q.frostRes }, uLight: { value: 1 }, uSeed: { value: Math.random() * 10 }, uTile: { value: 1.1 }, uSun: { value: new THREE.Vector3(0.4, 0.3, 0.2) },
       },
     });
     const mesh = new THREE.Mesh(geo, mat);
@@ -577,7 +585,7 @@ export class CarWinterRenderer {
       if (this.pos[k3 + 1] < 0.05 + 0.2 * s) this.pos[k3 + 1] = 0.05 + 0.2 * s;
       const t = age / this.life[i];
       this.size[i] = this.s0[i] * (1 + 7 * Math.sqrt(t) + 2 * t);
-      const a = this.a0[i] * Math.min(1, t * 12) * (1 - t) ** 1.5 / (1 + 1.5 * t);
+      const a = (this.a0[i] * Math.min(1, t * 12) * (1 - t) ** 1.2) / (1 + 0.5 * t);
       if (j !== i) this.copy(i, j);
       const o = j * 4;
       this.col[o] = this.tint[j * 3] * L;
