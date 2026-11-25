@@ -124,6 +124,8 @@ export const NIGHT_SKY_K = 0.05;
 const NIGHT_SKY_DIR = [-0.35, 1, 0.25];
 // a fire's light at its own size (its spread) at most this × the daylight (render/view.js updateFireLight)
 export const FIRE_NEAR = 1.5;
+// a bolt's clock: at most this much of its flicker a frame (render/view.js updateBolts)
+export const BOLT_STEP = 0.04;
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
@@ -998,7 +1000,7 @@ export class View {
     }
     const b = this.bolt;
     if (!b) return;
-    b.t += dt;
+    b.t += Math.min(dt, BOLT_STEP); // (a stroke a frame at least, however slow the frames)
     if (b.t > b.len) this.bolt = null;
   }
 
@@ -1593,7 +1595,7 @@ export class View {
     this.blood.update(this.time);
     this.ossuary.update(this.time, this.root.worldToLocal(this._camLocal.copy(this.camera.position)));
     this.updateFlash(dt);
-    this.updateBolts();
+    this.updateBolts(dt);
     this.skipHiddenMatrices();
     const r = this.renderer;
     const useVolume = volumetric && this.smoke.enabled;
@@ -1792,18 +1794,23 @@ export class View {
     this.root.add(group);
     // (its light: flashOn, from where its channel leaves the cloud; no point light over the strike,
     // which blew what stood near to white)
-    (this.bolts ??= []).push({ line: group, t0: performance.now(), p, top: this.root.localToWorld(new THREE.Vector3(...top)).toArray() });
+    (this.bolts ??= []).push({ line: group, t: 0, p, top: this.root.localToWorld(new THREE.Vector3(...top)).toArray() });
     // its light on the ground round it (a moment, bright, not a blast's fireball)
   }
 
-  updateBolts() {
+  /**
+   * The bolts' strokes on their own clock: the frame's time, but never more than BOLT_STEP a frame,
+   * so each stroke is drawn (and lights the scene) for a frame at least however slow the frames are
+   * (on the laptop, the intro's storm at a few frames a second missed the strokes, and the flash).
+   */
+  updateBolts(dt = 1 / 60) {
     this.boltLit = 0;
     if (!this.bolts?.length) return;
-    const now = performance.now();
     let lit = 0;
     this.bolts = this.bolts.filter((b) => {
+      b.t += Math.min(Math.max(0, dt), BOLT_STEP);
       // (boltHold: held on its first stroke, for a still)
-      const t = this.boltHold ? 0.01 : (now - b.t0) / 1000;
+      const t = this.boltHold ? 0.01 : b.t;
       if (t > 0.45) {
         this.root.remove(b.line);
         b.line.traverse((o) => o.geometry?.dispose());

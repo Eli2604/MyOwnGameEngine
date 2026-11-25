@@ -154,3 +154,18 @@ test('the power cut: the lamps out, the monitor wall dark, the cameras dead; on 
   for (let k = 0; k < 10; k++) sim.step(sim.dt);
   assert.equal(screens().filter((s) => s === 'live').length, 5, 'back');
 });
+
+test("lightning's strokes are seen and light the scene however slow the frames (the intro's storm on the laptop)", async () => {
+  const { View, BOLT_STEP } = await import('../src/render/view.js');
+  const fake = { bolts: [{ line: { visible: false, traverse() {} }, t: 0, top: [0, 900, 0] }], root: { remove() {} } };
+  let lit = 0, drawn = 0, frames = 0;
+  // (frames of half a second each: the bolt's quarter second of flicker would fall between two of them)
+  while (fake.bolts.length && frames < 100) {
+    View.prototype.updateBolts.call(fake, 0.5);
+    frames++;
+    if (fake.boltLit > 0) lit++;
+    if (fake.bolts[0]?.line.visible) drawn++;
+  }
+  assert.ok(lit >= 3 && drawn >= 3, `strokes drawn ${drawn}, frames lit ${lit} (of ${frames})`);
+  assert.ok(frames <= Math.ceil(0.45 / BOLT_STEP) + 1, 'and gone after its flicker');
+});
