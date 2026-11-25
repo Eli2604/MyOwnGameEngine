@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SEA_SPECIES } from '../models/seaLife.js';
-import { addUnderwater } from './waterSurface.js';
+import { addUnderwater, WATER_UNIFORMS } from './waterSurface.js';
+import { WATER_GLSL } from './waterOptics.js';
+import { fishGeometry, fishFragment } from './fishLook.js';
 
 /**
  * Sea life drawn (models/seaLife.js; sim/seaLife.js w.marine), all of it under the water's look
@@ -22,20 +24,28 @@ import { addUnderwater } from './waterSurface.js';
  *    its own way (sim/fishSchool.js: its own velocity), its body flexing in the vertex shader: a
  *    wave travelling back from the head and widening to the tail, at its own beat (aSwim: its
  *    phase, run on by its speed, so it beats faster as it darts; how hard; its bend into a turn).
- *    Their colours: a dark back, a pale belly, a stripe or a tail of their own.
+ *    Each species its own shape and skin (render/fishLook.js: a sardine slim and silver under its
+ *    dark blue-green back, a yellowtail snapper's yellow band, a sergeant major's black bars, a
+ *    grouper's blotches, a wrasse's green and pink; eyes, rayed fins the light shows through; a
+ *    silver flank mirrors the water's light and flashes as the fish rolls into a turn; bluer and
+ *    darker the deeper they swim). Rolled into their turns.
  *  - Sharks: a body of revolution with its fins, its tail sweeping (the travelling wave down the
  *    body), grey over white. An octopus: a mantle and eight arms curling, in the colour it has
  *    taken (sim: the bed's, or flushed dark red); its ink a dark cloud spreading and fading. Jelly
  *    fish: a translucent bell pulsing, tentacles trailing; crabs: a shell on legs going sideways;
  *    rays: a flat diamond, its wings rippling.
  */
-/** The fish by the quality tier (render/quality.js): far (m: drawn within this of the camera), frac (how many of a school's fish). */
+/**
+ * The fish by the quality tier (render/quality.js): far (m: drawn within this of the camera), frac
+ * (how many of a school's fish), detail (their meshes: rings along the body, points round it,
+ * render/fishLook.js fishGeometry).
+ */
 export const FISH_TIERS = {
-  ultra: { far: 95, frac: 1 },
-  high: { far: 70, frac: 1 },
-  medium: { far: 55, frac: 0.8 },
-  low: { far: 40, frac: 0.55 },
-  lowest: { far: 30, frac: 0.35 },
+  ultra: { far: 95, frac: 1, detail: 1.25 },
+  high: { far: 70, frac: 1, detail: 1 },
+  medium: { far: 55, frac: 0.8, detail: 0.8 },
+  low: { far: 40, frac: 0.55, detail: 0.6 },
+  lowest: { far: 30, frac: 0.35, detail: 0.5 },
 };
 const CHUNK = 16;
 const T = { value: 0 }; // (seconds: the sway and the wag)
@@ -53,8 +63,10 @@ const hash = (x, z) => {
  * kind: 'plant' (sway by the local height 0..1, amp m at the top), 'fish' (the tail wagging: local
  * z −0.5 tail .. +0.5 nose), 'ray' (the wings rippling), 'jelly' (the bell pulsing), 'none'.
  */
-function seaMaterial({ color = 0xffffff, roughness = 0.85, metalness = 0, kind = 'none', amp = 0.3, far = 80, fishCols = null, side = THREE.FrontSide, transparent = false, opacity = 1, vertexColors = false, emissive = 0x000000, wag = 1 } = {}) {
+function seaMaterial({ color = 0xffffff, roughness = 0.85, metalness = 0, kind = 'none', amp = 0.3, far = 80, fishCols = null, look = null, side = THREE.FrontSide, transparent = false, opacity = 1, vertexColors = false, emissive = 0x000000, wag = 1 } = {}) {
   const m = new THREE.MeshStandardMaterial({ color, roughness, metalness, side, transparent, opacity, vertexColors, emissive, depthWrite: !transparent });
+  // (a species' own fish: the sky's reflection kept down, the water's own mirrored instead: render/fishLook.js)
+  if (look) m.envMapIntensity = 0.45;
   const U = {
     uSeaT: T,
     uWave: WAVE,
@@ -68,6 +80,7 @@ function seaMaterial({ color = 0xffffff, roughness = 0.85, metalness = 0, kind =
     uPat: { value: fishCols?.pat ?? 0 },
   };
   m.userData.U = U;
+  if (look) m.customProgramCacheKey = () => `fish-${look}-v1`;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader
@@ -79,6 +92,7 @@ uniform vec2 uCur;
 #ifdef USE_INSTANCING
 attribute vec3 aSwim;
 #endif
+${look ? 'attribute vec4 aFish;\nvarying vec4 vFish;' : ''}
 varying vec3 vSeaP;
 varying vec3 vSeaL;`,
       )
@@ -86,6 +100,7 @@ varying vec3 vSeaL;`,
         '#include <begin_vertex>',
         `#include <begin_vertex>
 vSeaL = position;
+${look ? 'vFish = aFish;' : ''}
 #ifdef USE_INSTANCING
 vec3 seaBase = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 #else
@@ -152,6 +167,13 @@ varying vec3 vSeaL;
 uniform vec3 uBack, uBelly, uStripe;
 uniform float uPat;`,
     );
+    if (look) {
+      // (its own underwater light: render/fishLook.js; the water's optics and the sea's uniforms)
+      Object.assign(sh.uniforms, WATER_UNIFORMS);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nuniform float uWHasSea, uWSeaLevel;\n${WATER_GLSL}`);
+      fishFragment(sh, look);
+      return;
+    }
     if (fishCols)
       sh.fragmentShader = sh.fragmentShader.replace(
         '#include <color_fragment>',
@@ -181,45 +203,6 @@ const pn = (g) => {
   if (!n.attributes.normal) n.computeVertexNormals();
   return n;
 };
-
-/**
- * A fish 1 m long along +z (nose +0.5, the tail fin's tips at −0.64): its body a spindle (fullest a
- * third back from the nose, the head a blunt wedge, slim to the tail's root, flatter sided than
- * round), a forked tail fin, a dorsal fin, an anal fin, the two pectorals out from behind the
- * gills and the pelvics under it.
- */
-function fishGeometry(deep = 0.28, wide = 0.12) {
-  const body = new THREE.SphereGeometry(0.5, 14, 10);
-  const bp = body.attributes.position;
-  for (let i = 0; i < bp.count; i++) {
-    const z = bp.getZ(i), u = z + 0.5; // 0 tail .. 1 nose
-    // (its girth along it: the tail's root, the belly's swell, the head's taper)
-    const k = (0.2 + 0.8 * THREE.MathUtils.smoothstep(u, 0, 0.55)) * (1 - 0.35 * THREE.MathUtils.smoothstep(u, 0.72, 1));
-    const a = Math.atan2(bp.getY(i), bp.getX(i));
-    const r = Math.hypot(bp.getX(i), bp.getY(i)) * 2;
-    // (flat sided: a superellipse; the belly a little deeper than the back)
-    const cx = Math.cos(a), cy = Math.sin(a);
-    const e = 1 / Math.pow(Math.pow(Math.abs(cx), 2.6) + Math.pow(Math.abs(cy), 2.6), 1 / 2.6);
-    bp.setX(i, cx * e * r * wide * k);
-    bp.setY(i, cy * e * r * deep * k * (cy < 0 ? 1.08 : 0.94) - 0.01);
-    bp.setZ(i, z * 0.92 + 0.04);
-  }
-  body.computeVertexNormals();
-  const tris = (v) => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-    g.computeVertexNormals();
-    return g;
-  };
-  const d = deep;
-  // the tail fin: two lobes from the root, forked
-  const tail = tris([0, 0.02, -0.4, 0, d * 1.05, -0.64, 0, d * 0.12, -0.5, 0, -0.02, -0.4, 0, -d * 0.12, -0.5, 0, -d * 1.05, -0.64, 0, 0.02, -0.4, 0, d * 0.12, -0.5, 0, -d * 0.12, -0.5, 0, 0.02, -0.4, 0, -d * 0.12, -0.5, 0, -0.02, -0.4]);
-  const dorsal = tris([0, d * 0.86, 0.14, 0, d * 1.38, 0.0, 0, d * 0.8, -0.16, 0, d * 0.8, -0.16, 0, d * 1.38, 0.0, 0, d * 1.02, -0.2]);
-  const anal = tris([0, -d * 0.86, -0.1, 0, -d * 1.2, -0.2, 0, -d * 0.6, -0.3]);
-  const pect = (s) => tris([s * wide * 0.9, -d * 0.25, 0.2, s * (wide + 0.13), -d * 0.6, 0.06, s * wide * 0.85, -d * 0.42, 0.1]);
-  const pelv = (s) => tris([s * wide * 0.3, -d * 0.95, 0.04, s * (wide * 0.3 + 0.05), -d * 1.25, -0.06, s * wide * 0.25, -d * 0.9, -0.05]);
-  return mergeGeometries([pn(body), pn(tail), pn(dorsal), pn(anal), pn(pect(1)), pn(pect(-1)), pn(pelv(1)), pn(pelv(-1))]);
-}
 
 /** A shark 1 m long along +z: a body of revolution (fuller forward), the dorsal fin, two pectorals, the tall tail. */
 function sharkGeometry() {
@@ -334,7 +317,6 @@ function coralGeometry(form) {
 /* ───────────────────────────── the renderer ───────────────────────────── */
 
 const FISH_KINDS = ['sardine', 'snapper', 'damsel', 'grouper', 'wrasse'];
-const FISH_PAT = { sardine: 3, snapper: 1, damsel: 2, grouper: 4, wrasse: 1 };
 const CORAL_TONES = [
   [0.9, 0.45, 0.55],
   [0.95, 0.55, 0.25],
@@ -368,8 +350,19 @@ export class SeaLifeRenderer {
 
   /** The quality tier (render/view.js setQuality): how far the fish are drawn, how many of each school. */
   setQuality(preset) {
-    this.tier = FISH_TIERS[preset?.name] ?? FISH_TIERS.high;
-    for (const m of Object.values(this.fishMesh)) m.material.userData.U.uFar.value = this.tier.far + 5;
+    const t = FISH_TIERS[preset?.name] ?? FISH_TIERS.high;
+    const remesh = t.detail !== this.tier.detail;
+    this.tier = t;
+    for (const m of Object.values(this.fishMesh)) {
+      m.material.userData.U.uFar.value = this.tier.far + 5;
+      if (!remesh) continue;
+      // (the fish's meshes at the tier's detail: the same room, its swim attribute kept)
+      const g = fishGeometry(m.geometry.userData.kind, t.detail);
+      g.setAttribute('aSwim', m.geometry.attributes.aSwim);
+      m.geometry.dispose();
+      m.geometry = g;
+      m.userData.tris = g.index.count / 3;
+    }
   }
 
   clear() {
@@ -451,9 +444,9 @@ export class SeaLifeRenderer {
     for (const f of M.fish) need[f.species] += 1;
     for (const k of FISH_KINDS) {
       if (!need[k]) continue;
-      const F = SEA_SPECIES[k];
-      const g = k === 'grouper' ? fishGeometry(0.32, 0.16) : k === 'damsel' ? fishGeometry(0.38, 0.1) : fishGeometry(0.24, 0.1);
-      const mat = seaMaterial({ kind: 'fish', roughness: k === 'sardine' ? 0.35 : 0.6, metalness: k === 'sardine' ? 0.4 : 0, far: this.tier.far + 5, side: THREE.DoubleSide, fishCols: { back: F.back, belly: F.belly, stripe: F.stripe, pat: FISH_PAT[k] } });
+      // (each species its own shape and skin, as finely as the tier draws them: render/fishLook.js)
+      const g = fishGeometry(k, this.tier.detail ?? 1);
+      const mat = seaMaterial({ kind: 'fish', far: this.tier.far + 5, side: THREE.DoubleSide, look: k });
       g.setAttribute('aSwim', new THREE.InstancedBufferAttribute(new Float32Array(need[k] * 3), 3).setUsage(THREE.DynamicDrawUsage));
       const mesh = new THREE.InstancedMesh(g, mat, need[k]);
       mesh.userData.tris = (g.index ? g.index.count : g.attributes.position.count) / 3;
@@ -546,7 +539,8 @@ export class SeaLifeRenderer {
         const fx = vx + S.fv[i * 3], fy = vy + S.fv[i * 3 + 1], fz = vz + S.fv[i * 3 + 2];
         const sp = Math.hypot(fx, fz);
         const yaw = sp > 0.05 ? Math.atan2(fx, fz) : S.yaw + Math.sin(i * 2.1) * 0.2;
-        e.set(Math.max(-0.6, Math.min(0.6, -Math.atan2(fy, Math.max(sp, 0.3)) * 0.8)), yaw, 0);
+        // (rolled into its turn: its flank tips up to the light and flashes)
+        e.set(Math.max(-0.6, Math.min(0.6, -Math.atan2(fy, Math.max(sp, 0.3)) * 0.8)), yaw, -K.bend[i] * 0.55);
         q.setFromEuler(e);
         const k = len * (0.85 + 0.3 * ((i * 0.618) % 1));
         m4.compose(v.set(S.c[0] + S.off[i * 3], S.c[1] + S.off[i * 3 + 1], S.c[2] + S.off[i * 3 + 2]), q, s.set(k, k, k));

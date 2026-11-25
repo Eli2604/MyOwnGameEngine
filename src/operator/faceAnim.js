@@ -151,6 +151,13 @@ export const EXPRESSIONS = {
   anger: { jaw: 0.08, wide: 0.1, lipUp: 0.5, corner: -0.55, browIn: -1, browOut: 0.25, lid: 0.1, squint: 0.4 },
   shout: { jaw: 0.9, wide: 0.2, lipUp: 0.6, corner: -0.1, browIn: -0.5, browOut: 0.3, lid: -0.2, squint: 0.2 },
   dead: { jaw: 0.42, wide: 0, lipUp: 0, corner: -0.1, browIn: 0, browOut: 0, lid: 0.55, squint: 0 },
+  // (the great apes' and the monkeys' own: render/apeFace.js) the threat: the lips drawn back off
+  // bared teeth, the brows down; the pant-hoot: the lips pushed out in a funnel; alert: brows up,
+  // eyes wide; content (grooming, being groomed): the lids heavy
+  threat: { jaw: 0.6, wide: 0.9, lipUp: 1, corner: -0.3, browIn: -1, browOut: -0.3, lid: -0.15, squint: 0.35 },
+  hoot: { jaw: 0.35, wide: -1, lipUp: 0.1, corner: 0, browIn: 0.5, browOut: 0.4, lid: -0.1, squint: 0 },
+  alert: { jaw: 0, wide: 0, lipUp: 0, corner: 0, browIn: 0.6, browOut: 0.5, lid: -0.25, squint: 0 },
+  content: { jaw: 0.02, wide: 0, lipUp: 0, corner: 0.1, browIn: 0.1, browOut: 0, lid: 0.22, squint: 0.2 },
 };
 const EKEYS = ['jaw', 'wide', 'lipUp', 'corner', 'browIn', 'browOut', 'lid', 'squint'];
 

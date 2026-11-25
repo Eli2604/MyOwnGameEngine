@@ -4,7 +4,7 @@ import { emitSound } from '../ai/perception.js';
 import { predatorThreat, courageOf, hurtOf, splashNear, loudestAt } from './fear.js';
 import { lodOf, defendAgainst, playerNow, preyKey } from './animals.js';
 import { layoutCetaceans, stepCetaceans } from './cetaceans.js';
-import { makeBoidSchool, stepBoidSchool, coastSchool, scatterSchool } from './fishSchool.js';
+import { makeBoidSchool, stepBoidSchool, coastSchool, scatterSchool, BALLS, ballRadius } from './fishSchool.js';
 
 /**
  * Sea life (models/seaLife.js), laid out on the real bed and stepped; drawn by render/seaLife.js.
@@ -621,7 +621,7 @@ function fright(sim, p, r, men, M, self = null) {
     }
   if (best) return { p: best.slice() };
   const sp = splashNear(w, p, r * 2);
-  if (sp && (sp.kind !== 'slosh' || sp.d < r)) return { p: sp.p.slice() };
+  if (sp && (sp.kind !== 'slosh' || sp.d < r) && !(habitual(M, sp) && sp.d > r)) return { p: sp.p.slice() };
   const L = loudestAt(w, p, self, 0.3);
   if (L && (L.kind === 'explosion' || L.kind === 'grenade') && L.level > 120) return { p: L.p.slice() };
   return null;
@@ -701,13 +701,22 @@ function schoolFright(sim, s, men, M) {
   for (const a of M.sharks) {
     if (a.dead) continue;
     const d = Math.hypot(a.p[0] - c[0], a.p[1] - c[1], a.p[2] - c[2]);
+    // (a kind that packs into a bait ball does that instead, till the shark strikes right into it)
+    if (BALLS[s.species] && d > (s.ball ? s.ball.r : s.R0) * 0.8) continue;
     if (d < (a.mode === 'attack' ? r * 2.2 : s.R0 + 0.8)) return { p: a.p.slice() };
   }
   const sp = splashNear(w, c, r * 2);
-  if (sp && (sp.kind !== 'slosh' || sp.d < r)) return { p: sp.p.slice() };
+  // (the dolphins' and the whale's own splashes as they surface and leap: the sea's everyday noise to a
+  // school, only one right on top of it frightens it; a man's, a round's, a blast's, from the whole reach)
+  if (sp && (sp.kind !== 'slosh' || sp.d < r) && !(habitual(M, sp) && sp.d > s.R0 + 2.5)) return { p: sp.p.slice() };
   const L = loudestAt(w, c, null, 0.3);
   if (L && (L.kind === 'explosion' || L.kind === 'grenade') && L.level > 120) return { p: L.p.slice() };
   return null;
+}
+/** A splash of the sea's own: a dolphin's leap or blow, a whale's breach or slap (sim/cetaceans.js splashAt's source). */
+function habitual(M, sp) {
+  const src = sp?.source;
+  return !!src && ((M.pods ?? []).includes(src) || (M.whales ?? []).includes(src));
 }
 
 /**
@@ -728,6 +737,13 @@ function schoolStep(sim, s, dt, men, M, obstacles) {
       if (fresh) scatterSchool(s, f.p, now);
       else s.alarm = now;
     }
+    // a hunter working it: a bait ball (BALLS' kinds), kept up while it is about
+    const H = BALLS[s.species] ? hunterNear(s, M) : null;
+    if (H) {
+      if (!s.ball) s.ball = { c: s.c.slice(), r: ballRadius(s), spin: s.seed > 0.5 ? 1 : -1, from: H.p.slice(), until: 0, since: now };
+      s.ball.from = H.p.slice();
+      s.ball.until = now + 6;
+    } else if (s.ball && now > s.ball.until) s.ball = null;
     // what of the water's is near enough to matter to it
     const reach = s.slotR * Math.max(1, s.spread) * 2 + 4;
     s.obs = obstacles?.length ? obstacles.filter((O) => nearSeg(O, s.c) < reach + O.r + (O.reach ?? 0)) : NONE;
@@ -759,13 +775,50 @@ function schoolStep(sim, s, dt, men, M, obstacles) {
     }
     goal = s.goal;
   }
-  const env = { column: (x, z) => waterColumn(w, x, z), obstacles: s.obs ?? NONE, goal, speed };
+  if (s.ball) {
+    // the ball edging off from the hunter, in its band, its middle where its fish are
+    const B = s.ball;
+    const fx = B.c[0] - B.from[0], fz = B.c[2] - B.from[2], fd = Math.hypot(fx, fz) || 1;
+    B.c[0] += ((s.c[0] - B.c[0]) * 0.3 + (fx / fd) * 0.12) * dt;
+    B.c[2] += ((s.c[2] - B.c[2]) * 0.3 + (fz / fd) * 0.12) * dt;
+    const yb = s.band ? Math.max(s.band[0] + B.r, Math.min(s.band[1] - B.r * 0.5, s.c[1])) : s.c[1];
+    B.c[1] += (yb - B.c[1]) * Math.min(1, dt);
+    const bc = waterColumn(w, B.c[0], B.c[2]);
+    if (bc) B.c[1] = Math.max(bc.bed + B.r + 0.3, Math.min(bc.surface - B.r * 0.6 - 0.3, B.c[1]));
+    goal = B.c;
+    speed = F.speed * 0.9;
+  }
+  const env = { column: (x, z) => waterColumn(w, x, z), obstacles: s.obs ?? NONE, goal, speed, ball: s.ball && now > s.panicT ? s.ball : null };
   // (far off, on a long step: carried along)
-  if ((s.lod ?? 1) > 4 && !alarmed && !env.obstacles.length) coastSchool(s, dt, env);
+  if ((s.lod ?? 1) > 4 && !alarmed && !s.ball && !env.obstacles.length) coastSchool(s, dt, env);
   else stepBoidSchool(w, s, dt, env);
 }
 const NONE = [];
 const MAN_SEEN = new WeakMap();
+/**
+ * A hunter working a school (it packs into a bait ball): a shark attacking within a few of the
+ * school's radii, or cruising close by it; a dolphin of a pod swimming round it. { p, d } or null.
+ */
+function hunterNear(s, M) {
+  let best = null;
+  const c = s.c, R = s.R0;
+  const take = (p, d) => {
+    if (!best || d < best.d) best = { p, d };
+  };
+  for (const a of M.sharks) {
+    if (a.dead) continue;
+    const d = Math.hypot(a.p[0] - c[0], a.p[1] - c[1], a.p[2] - c[2]);
+    if (d < (a.mode === 'attack' ? R + 9 : R + 4)) take(a.p, d);
+  }
+  for (const pod of M.pods ?? [])
+    if (pod.mode !== 'flee')
+      for (const m of pod.members ?? []) {
+        if (m.mode !== 'swim' && m.mode !== 'charge') continue;
+        const d = Math.hypot(m.p[0] - c[0], m.p[1] - c[1], m.p[2] - c[2]);
+        if (d < R + 3.5) take(m.p, d);
+      }
+  return best;
+}
 /** How far a point is from an obstacle's axis. */
 function nearSeg(O, p) {
   const a = O.a, b = O.b ?? O.a;

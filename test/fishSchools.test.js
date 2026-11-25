@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSimulation } from '../src/sim/createSimulation.js';
 import { stepSea, waterColumn, schoolObstacles } from '../src/sim/seaLife.js';
-import { schoolGroups, makeBoidSchool, stepBoidSchool, scatterSchool, BANDS } from '../src/sim/fishSchool.js';
+import { schoolGroups, makeBoidSchool, stepBoidSchool, scatterSchool, BANDS, BALLS, ballRadius } from '../src/sim/fishSchool.js';
 import { emitSound } from '../src/ai/perception.js';
 import { SEA_SPECIES } from '../src/models/seaLife.js';
 
@@ -163,6 +163,76 @@ test('it scatters from a splash and from a round into the water, and comes toget
     assert.ok(s.spread < 1.4 && schoolGroups(s).length === 1, `${kind}: together again (spread ${s.spread.toFixed(2)})`);
     assert.ok(s.polar > 0.85, 'and on its way as one');
   }
+});
+
+test('the dolphins’ own splashes (a leap, a blow) scatter a school only right over it; a man’s from the whole reach', () => {
+  // (a pod of two far off along the coast: its own splashes are what is put down here)
+  const sim = reef({ schools: 1, fishPerSchool: 80, dolphins: 1, podSize: 2 });
+  const w = sim.world, M = w.marine;
+  const s = M.schools[0];
+  run(sim, 4);
+  const pod = M.pods[0];
+  assert.ok(pod, 'a pod');
+  s.scatters = 0;
+  const col = waterColumn(w, s.c[0], s.c[2]);
+  // a dolphin's re-entry 7 m off: nothing (the reef scattered at every leap after loading)
+  emitSound(w, { pos: [s.c[0] + 7, col.surface, s.c[2]], loudness_dB: 84, kind: 'splash', source: pod });
+  run(sim, 1);
+  assert.equal(s.scatters ?? 0, 0, 'a leap 7 m off: not scattered');
+  // a man's splash as far: scattered
+  w.time += 2;
+  emitSound(w, { pos: [s.c[0] + 7, col.surface, s.c[2]], loudness_dB: 84, kind: 'splash', source: null });
+  run(sim, 1);
+  assert.equal(s.scatters, 1, 'a man’s splash 7 m off: scattered');
+  // a dolphin landing right over it: scattered
+  run(sim, 6);
+  emitSound(w, { pos: [s.c[0] + 0.5, col.surface, s.c[2]], loudness_dB: 84, kind: 'splash', source: pod });
+  run(sim, 1);
+  assert.equal(s.scatters, 2, 'a leap right over it: scattered');
+});
+
+test('a bait ball under a hunter: packed tight and round, milling; a strike into it bursts it', () => {
+  const sim = reef({ schools: 1, fishPerSchool: 60 });
+  const w = sim.world, M = w.marine;
+  const s = M.schools[0];
+  assert.ok(BALLS[s.species], 'a kind that balls');
+  run(sim, 5);
+  const shape = () => {
+    let x = 0, y = 0, z = 0;
+    for (let i = 0; i < s.n; i++) (x += s.off[i * 3] ** 2), (y += s.off[i * 3 + 1] ** 2), (z += s.off[i * 3 + 2] ** 2);
+    return [x, y, z].map((v) => Math.sqrt(v / s.n));
+  };
+  const ease = shape();
+  // a shark circling it, 4.5 m off
+  const shark = { p: [s.c[0] + 4.5, s.c[1], s.c[2]], yaw: 0, mode: 'attack', length: 2, vel: [0, 0, 0], dead: false, home: s.c.slice(), range: 10, species: 'shark' };
+  M.sharks.push(shark);
+  let a = 0;
+  const circle = () => {
+    a += DT * 0.5;
+    shark.p = [s.c[0] + Math.cos(a) * 4.5, s.c[1], s.c[2] + Math.sin(a) * 4.5];
+    shark.yaw = Math.atan2(-Math.sin(a), Math.cos(a));
+    shark.mode = 'attack';
+  };
+  run(sim, 6, circle);
+  assert.ok(s.ball, 'balled');
+  const ball = shape();
+  const r = Math.hypot(...ball);
+  assert.ok(r < Math.hypot(...ease) * 0.85, `packed tighter (${r.toFixed(2)} m against ${Math.hypot(...ease).toFixed(2)})`);
+  assert.ok(ball[1] > 0.45 * Math.max(ball[0], ball[2]), `round, not flat (${ball.map((v) => v.toFixed(2))})`);
+  assert.ok(r < ballRadius(s) * 2.2, 'about the ball’s size');
+  assert.equal(s.scatters ?? 0, 0, 'not scattered by the shark circling');
+  assert.equal(schoolGroups(s).length, 1);
+  // the shark strikes into it: burst open
+  shark.p = s.c.slice();
+  run(sim, 0.5, () => {
+    shark.p = s.c.slice();
+    shark.mode = 'attack';
+  });
+  assert.ok(s.scatters >= 1, 'a strike bursts it');
+  // gone: the ball let go, the school at ease again
+  M.sharks.length = 0;
+  run(sim, 12);
+  assert.ok(!s.ball, 'no hunter, no ball');
 });
 
 test('it keeps to its depth band, off the bottom and the surface, even scattered', () => {

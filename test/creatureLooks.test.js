@@ -117,20 +117,26 @@ test('pasture: the opening camera frames the herds (the horses, sheep, cattle, d
 test('monkeys: no part of the body stretched off it in any pose (the rump was hung on the root and drawn out to the ground sitting)', async () => {
   const THREE = await import('three');
   const { MonkeyRenderer } = await import('../src/render/monkeys.js');
-  for (const anim of ['walk', 'run', 'climb', 'leap', 'hang', 'sit', 'eat', 'groom', 'groomed', 'call', 'alert', 'dead']) {
-    const R = new MonkeyRenderer({ add() {}, remove() {} });
-    R.update({ monkeys: [{ species: 'macaque', p: [0, 0, 0], yaw: 0, anim, phase: 0.3, speed: 1, look: [1, 0.5, 2] }] }, 1, 0.03, new THREE.Vector3(1, 1, 1));
-    R.mesh.updateMatrixWorld(true);
-    R.mesh.skeleton.update();
-    const g = R.mesh.geometry, idx = g.index.array;
-    const pos = (i) => R.mesh.applyBoneTransform(i, new THREE.Vector3().fromBufferAttribute(g.attributes.position, i));
-    let worst = 0;
-    for (let t = 0; t < g.userData.skinCount; t += 3) {
-      const a = pos(idx[t]), b = pos(idx[t + 1]), c = pos(idx[t + 2]);
-      worst = Math.max(worst, a.distanceTo(b), b.distanceTo(c), c.distanceTo(a));
+  for (const species of ['macaque', 'capuchin', 'langur'])
+    for (const anim of ['walk', 'run', 'climb', 'leap', 'hang', 'sit', 'eat', 'groom', 'groomed', 'call', 'alert', 'dead']) {
+      const R = new MonkeyRenderer({ add() {}, remove() {} });
+      // (at the middle level's distance: the coarsest made first with no worker, then that one)
+      const W = { monkeys: [{ species, p: [0, 0, 0], yaw: 0, anim, phase: 0.3, speed: 1, look: [1, 0.5, 2] }] };
+      for (let k = 0; k < 2; k++) R.update(W, 1, 0.03, new THREE.Vector3(8, 1, 1));
+      const F = [...R.figs.values()][0];
+      assert.equal(F.lod, 1);
+      const mesh = F.mesh;
+      mesh.parent.updateMatrixWorld(true);
+      mesh.skeleton.update();
+      const g = mesh.geometry, idx = g.index.array, P = g.attributes.position;
+      const pos = (i) => mesh.applyBoneTransform(i, new THREE.Vector3().fromBufferAttribute(P, i));
+      const at = (i) => new THREE.Vector3().fromBufferAttribute(P, i);
+      // (each edge against itself at rest: drawn out by no more than a few centimetres where a joint folds)
+      let worst = 0;
+      for (let t = 0; t < idx.length; t += 3)
+        for (const [i, j] of [[idx[t], idx[t + 1]], [idx[t + 1], idx[t + 2]], [idx[t + 2], idx[t]]]) worst = Math.max(worst, pos(i).distanceTo(pos(j)) - at(i).distanceTo(at(j)));
+      assert.ok(worst < 0.08, `${species} ${anim}: an edge drawn out ${worst.toFixed(3)} m`);
     }
-    assert.ok(worst < 0.1, `${anim}: a triangle ${worst.toFixed(2)} m across`);
-  }
 });
 
 test("the water streaming off the kraken's arms is lit as the scene is (a fixed white glowed at night: bright columns, out of focus discs)", async () => {

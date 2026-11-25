@@ -20,6 +20,11 @@ import { SEA_SPECIES } from '../models/seaLife.js';
  * rush, a man right in among them) scatters it: each fish darts off from it, its neighbours
  * forgotten for a second; then they find each other again.
  *
+ * Under a predator's attack (a shark circling in, dolphins working it: sim/seaLife.js) a school of
+ * a kind that does (BALLS) packs into a bait ball: tighter than at ease, round instead of flat,
+ * every fish milling round its middle the same way, the ball edging off from the hunter; one
+ * striking into it bursts it open (scattered, as from a fright) and it packs again.
+ *
  *   makeBoidSchool(kind, n, c, R, box)     the school's record: { n, c (its middle), vel (its mean
  *                                          velocity), yaw, pos, v (each fish's, world), off, fv
  *                                          (the same against the middle and the mean: what the
@@ -27,7 +32,8 @@ import { SEA_SPECIES } from '../models/seaLife.js';
  *                                          (its radius now against that), polar (0..1: how much
  *                                          they head the same way), band [lo, hi] }
  *   stepBoidSchool(w, s, dt, env)          env: { column(x, z) (the water there), obstacles, goal
- *                                          [x, y, z], speed, panic (true: scattered just now) }
+ *                                          [x, y, z], speed, panic (true: scattered just now),
+ *                                          ball ({ c, r, spin }: packed into a bait ball round c) }
  *   scatterSchool(s, from, now)            a fright at `from`
  *   schoolGroups(s, link)                  how many groups it is in (fish linked within `link` m)
  *   obstacleNear(O, p)                     the distance from p to an obstacle's surface, its normal
@@ -35,6 +41,10 @@ import { SEA_SPECIES } from '../models/seaLife.js';
 const TAU = Math.PI * 2;
 /** The band of the water column each kind keeps to (fractions of the depth up from the bed). */
 export const BANDS = { sardine: [0.45, 0.85], snapper: [0.2, 0.6], damsel: [0.08, 0.4] };
+/** The kinds that pack into a bait ball under attack (how tight: × their spacing); a damselfish dives into the reef instead. */
+export const BALLS = { sardine: 0.62, snapper: 0.75 };
+/** A bait ball's radius for a school (m): its fish packed at BALLS × their spacing. */
+export const ballRadius = (s) => SEA_SPECIES[s.species].spacing * (BALLS[s.species] ?? 0.7) * Math.cbrt(s.n) * 0.62;
 export const BOID = {
   near: 2.0, // × its spacing: how far a fish looks for neighbours
   most: 10, // neighbours a fish heeds at most (the cells round it gone through from another corner each time: no pull one way)
@@ -185,7 +195,10 @@ function boidStep(w, s, dt, env) {
   const now = w.time ?? 0;
   const panic = now < s.panicT;
   const alarmed = now - s.alarm < 3;
-  const sp = F.spacing * BOID.sepR, near = F.spacing * BOID.near, near2 = near * near;
+  const ball = env.ball ?? null;
+  // (packed into a ball: closer together)
+  const tight = ball ? BALLS[s.species] ?? 0.7 : 1;
+  const sp = F.spacing * BOID.sepR * tight, near = F.spacing * BOID.near, near2 = near * near;
   s.tick++;
   // the water under and over each fish (an eighth of them a step; all of them the first time)
   // (darting, they cover ground: looked up four times as often)
@@ -324,9 +337,11 @@ function boidStep(w, s, dt, env) {
       az = sz * BOID.sep;
       if (cnt) {
         const inv = 1 / cnt;
-        ax += (avx * inv - vx) * BOID.align + (mx * inv - px) * BOID.cohere;
-        ay += (avy * inv - vy) * BOID.align + (my * inv - py) * BOID.cohere;
-        az += (avz * inv - vz) * BOID.align + (mz * inv - pz) * BOID.cohere;
+        // (milling in a ball: each its own way round it, its neighbours' way heeded less)
+        const al = ball ? BOID.align * 0.25 : BOID.align;
+        ax += (avx * inv - vx) * al + (mx * inv - px) * BOID.cohere;
+        ay += (avy * inv - vy) * al + (my * inv - py) * BOID.cohere;
+        az += (avz * inv - vz) * al + (mz * inv - pz) * BOID.cohere;
       }
       acc[k] = ax;
       acc[k + 1] = ay;
@@ -336,7 +351,23 @@ function boidStep(w, s, dt, env) {
       ay = acc[k + 1];
       az = acc[k + 2];
     }
-    if (!panic) {
+    if (!panic && ball) {
+      // a bait ball: round (its height counts as much as its breadth), each fish in to its middle
+      // and milling round it, all the same way
+      const ox = px - ball.c[0], oy = py - ball.c[1], oz = pz - ball.c[2];
+      const od = Math.hypot(ox, oy, oz) || 1e-3;
+      const f = ((od - ball.r * 0.6) * BOID.centre * 4) / od;
+      ax -= ox * f;
+      ay -= oy * f;
+      az -= oz * f;
+      // (each round its own tilted circle, all the same way: a ball, not a ring; at a pace its pull inward holds)
+      const kx = 0.7 * Math.sin(i * 2.4), kz = 0.7 * Math.cos(i * 1.7), kl = Math.hypot(kx, 1, kz);
+      const om = Math.min(1.6, want / Math.max(od, 0.05)) * ball.spin;
+      const tx = ((1 * oz - kz * oy) / kl) * om, ty = ((kz * ox - kx * oz) / kl) * om, tz = ((kx * oy - 1 * ox) / kl) * om;
+      ax += (tx - vx) * BOID.goal * 2;
+      ay += (ty - vy) * BOID.goal * 2;
+      az += (tz - vz) * BOID.goal * 2;
+    } else if (!panic) {
       // strayed out of the school (it flattened: its height counts double): back to it
       const ox = px - cx, oy = (py - cy) * 2, oz = pz - cz;
       const od = Math.hypot(ox, oy, oz);
@@ -387,7 +418,7 @@ function boidStep(w, s, dt, env) {
     if (nl < want * 0.4) nl = want * 0.4;
     const f = nl / vl;
     vx *= f;
-    vy *= f * (1 - Math.min(0.5, dt * 1.2));
+    vy *= f * (ball ? 1 : 1 - Math.min(0.5, dt * 1.2)); // (in a ball: as free up and down as across)
     vz *= f;
     let ny = py + vy * dt;
     if (ny < lo) (ny = lo), (vy = Math.abs(vy) * 0.3);

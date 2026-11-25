@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Creature lab</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1b1d20; color: #ccc; font: 13px system-ui; overflow: hidden; }
+  #info { position: fixed; left: 8px; bottom: 8px; white-space: pre; text-shadow: 0 1px 2px #000; }
+</style>
+</head>
+<body>
+<!--
+  The creature lab: the apes, the monkeys, a school of fish close up, without a scene (quick to load).
+    creatures.html?show=ape&build=silverback&anim=beat&stage=charge&cam=0,1.3,1.6&look=0,1.1,0&t=3&q=high
+    creatures.html?show=monkey&species=macaque|capuchin|langur&anim=sit&n=1
+    creatures.html?show=fish&species=sardine&n=120&depth=4&hunt=1
+  window.lab: { ready, scene, camera, renderer, world, R, step(s), frame() }
+-->
+<div id="info"></div>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { ApeRenderer } from './src/render/apes.js';
+import { MonkeyRenderer } from './src/render/monkeys.js';
+import { SeaLifeRenderer } from './src/render/seaLife.js';
+import { presetOf, QUALITY_LEVELS } from './src/render/quality.js';
+import { WATER_UNIFORMS, setWaterSun } from './src/render/waterSurface.js';
+import { createSimulation } from './src/sim/createSimulation.js';
+import { stepSea } from './src/sim/seaLife.js';
+
+const qs = new URLSearchParams(location.search);
+const num = (k, d) => (qs.has(k) ? Number(qs.get(k)) : d);
+const vec = (k, d) => (qs.has(k) ? qs.get(k).split(',').map(Number) : d);
+const show = qs.get('show') ?? 'ape';
+const preset = presetOf(Math.max(0, QUALITY_LEVELS.indexOf(qs.get('q') ?? 'high')));
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(1);
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(num('fov', 35), innerWidth / innerHeight, 0.02, 400);
+const sun = new THREE.DirectionalLight(0xfff0dc, 3.2);
+const sunDir = new THREE.Vector3(...vec('sun', [0.6, 1.4, 1.1])).normalize();
+sun.position.copy(sunDir).multiplyScalar(10);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 0.1, far: 30 });
+sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target, new THREE.HemisphereLight(0xbcd2ee, 0x4a4030, 0.9));
+const info = document.getElementById('info');
+
+let world, R, tick;
+const t0 = num('t', 2);
+if (show === 'fish') {
+  // a school in open water over sand: the sea's light, its murk round the eye
+  const depth = num('depth', 4);
+  const sea = 9;
+  const sim = createSimulation({
+    world: { size: [60, 12, 50], h: 0.4, ground: 'none' }, weather: { windSpeed: 0 }, noFire: true,
+    objects: [
+      { type: 'reefCoast', params: { width: 60, depth: 50, seaLevel: sea, land: 6, shallows: 8, deep: 8, slope: 8 }, x: 30, z: 25 },
+      { type: 'seaLife', params: { width: 50, depth: 40, kind: 'reef', schools: 1, fishPerSchool: num('n', 120), species: qs.get('species') ?? 'sardine', sharks: 0, octopi: 0, bigFish: 0, jellies: 0, crabs: 0, rays: 0, seed: num('seed', 3) }, x: 30, z: 30 },
+    ],
+  });
+  world = sim.world;
+  stepSea(sim, 0.05);
+  const M = world.marine;
+  const sp = qs.get('species');
+  if (sp) for (const s of M.schools) s.species = sp;
+  WATER_UNIFORMS.uWHasSea.value = 1;
+  WATER_UNIFORMS.uWSeaLevel.value = sea;
+  setWaterSun(sunDir, new THREE.Color(1, 0.96, 0.9), 1);
+  const col = new THREE.Color(0.05, 0.27, 0.33);
+  scene.background = col;
+  scene.fog = new THREE.FogExp2(col, num('fog', 0.035));
+  const sand = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x6f6a55, roughness: 1 }));
+  sand.rotation.x = -Math.PI / 2;
+  sand.position.y = sea - 8;
+  scene.add(sand);
+  R = new SeaLifeRenderer(scene);
+  R.setQuality(preset);
+  const s = M.schools[0];
+  tick = (dt) => {
+    world.time += dt;
+    stepSea(sim, dt);
+    // (the school held where the camera looks; a hunter circling it for a bait ball)
+    if (qs.get('hunt') && !M.sharks.length) M.sharks.push({ p: s.c.slice(), yaw: 0, mode: 'attack', length: 2, vel: [0, 0, 0], dead: false, home: s.c.slice(), range: 10, species: 'shark' });
+    if (qs.get('hunt')) {
+      const a = world.time * 0.4;
+      M.sharks[0].p = [s.c[0] + Math.cos(a) * 4, s.c[1], s.c[2] + Math.sin(a) * 4];
+      M.sharks[0].mode = 'attack';
+    }
+  };
+  lab.place = () => {
+    const c = s.c;
+    const off = vec('cam', [0, 0.1, 3]);
+    camera.position.set(c[0] + off[0], c[1] + off[1], c[2] + off[2]);
+    camera.lookAt(c[0], c[1], c[2]);
+  };
+} else {
+  scene.background = new THREE.Color(0x9fb8cf);
+  scene.fog = new THREE.Fog(0x9fb8cf, 20, 90);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x4d5a2e, roughness: 0.95 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+  const camP = vec('cam', show === 'ape' ? [0, 1.25, 1.9] : [0, 0.45, 1.0]);
+  const n = num('n', 1);
+  const list = [];
+  for (let i = 0; i < n; i++) {
+    const p = [(i - (n - 1) / 2) * (show === 'ape' ? 1.6 : 0.7), 0, -i * 0.2];
+    const yaw = Math.atan2(camP[0] - p[0], camP[2] - p[2]) + num('yaw', 0) * (Math.PI / 180);
+    const anim = qs.get('anim') ?? (show === 'ape' ? 'stand' : 'sit');
+    const m = { p, yaw, pitch: 0, anim, phase: 0.3 + i * 0.27, speed: 0, size: num('size', 1), seed: 0.37 + i * 0.21, dead: anim === 'dead' };
+    if (show === 'ape') Object.assign(m, { species: qs.get('species') ?? 'gorilla', role: qs.get('build') ?? 'silverback' });
+    else Object.assign(m, { species: qs.get('species') ?? 'macaque' });
+    if (qs.get('stage')) m.act = { kind: 'display', stage: qs.get('stage') };
+    list.push(m);
+  }
+  world = show === 'ape' ? { apes: list, time: 0 } : { monkeys: list, time: 0 };
+  R = show === 'ape' ? new ApeRenderer(scene) : new MonkeyRenderer(scene);
+  R.setQuality(preset);
+  tick = (dt) => {
+    world.time += dt;
+    for (const m of list) m.phase = (m.phase + dt * (m.anim === 'walk' ? 0.9 : 0.6)) % 1;
+  };
+  lab.place = () => {
+    camera.position.set(...camP);
+    const L = vec('look', show === 'ape' ? [0, 1.0, 0] : [0, 0.3, 0]);
+    camera.lookAt(...L);
+  };
+}
+
+function frame(dt = 1 / 60) {
+  tick(dt);
+  lab.place();
+  camera.updateMatrixWorld();
+  R.update(world, world.time, dt, camera.position);
+  renderer.render(scene, camera);
+  const st = R.stats;
+  info.textContent = `${show} · ${preset.name} · ${JSON.stringify(st)}`;
+}
+lab.step = (s) => {
+  for (let k = 0; k < Math.round(s * 30); k++) frame(1 / 30);
+};
+lab.frame = frame;
+Object.assign(lab, { scene, camera, renderer, R, get world() { return world; } });
+// settle (the worker's sculpts arrive meanwhile), then run
+lab.step(t0);
+let last = performance.now();
+function loop() {
+  const now = performance.now();
+  frame(Math.min(0.05, (now - last) / 1000));
+  last = now;
+  lab.ready = (R.stats.waiting ?? 0) === 0;
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+<script>window.lab = { ready: false };</script>
+</body>
+</html>

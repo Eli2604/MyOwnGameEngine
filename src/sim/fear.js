@@ -154,7 +154,7 @@ export function splashNear(w, p, r = 14) {
     const d = Math.hypot(n.p[0] - p[0], n.p[2] - p[2]);
     if (d > r * (k === 'shotWater' ? 2 : 1)) continue;
     const level = levelAt(n, p) + (k === 'shotWater' ? 30 : 0); // (a round's crack through the water: it carries)
-    if (!best || level > best.level) best = { p: n.p, level, kind: k, d };
+    if (!best || level > best.level) best = { p: n.p, level, kind: k, d, source: n.source ?? null };
   }
   for (const e of w.events ?? []) if (e.type === 'splash' && now - (e.time ?? -9) < 1 && e.pos && Math.hypot(e.pos[0] - p[0], e.pos[2] - p[2]) < r * 2) best ??= { p: e.pos, level: 120, kind: 'splash', d: Math.hypot(e.pos[0] - p[0], e.pos[2] - p[2]) };
   return best;
