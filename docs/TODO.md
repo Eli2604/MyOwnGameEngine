@@ -751,15 +751,22 @@ Left of the audit:
     office's finishes (on their faces, one program, gone with their voxels, the light panels on the power),
     the motorway's ground.
   **Left:**
-  - Seen in the browser (GPU headless, full figures; the machine loaded, the shared browser busy:
-    office2-shots, before-*.png the first pass's, A-/B-/C-/D-/E-*.png this one's): the motorway's wiper
-    shot reads (the cab open, its pillars, roof and dash, no glare), the helicopter is a helicopter (loft,
-    glass, skids, fin, the blur disc), the figures after the jump to the office are lit (no white), the
-    facade's panels and windows, the CCTV feeds showing the ceilings' grid. Not all beats were taken again
-    (the page took 3-5 min to load under the load; the rest of the queue: the roof's rope shots, upstairs,
-    the car park, the lab). After night2's merge the dusk at the motorway glared white (its beams in the
-    rain, the view's own night exposure on top of the film's +1.1 EV): the film's extra exposure is gone
-    and the lamps are softer, the tail shot not seen again since.
+  - Seen in the browser (GPU headless, full figures, every beat's key moment taken by its shot's key:
+    office2-shots: before-*.png the first pass's, A-/B-/C-/D-/E-*.png this one's): each jump landed on its
+    moment (the roof's ropes, edges, facade, breaker, swing and glass; upstairs; the car park's laser,
+    cabinet, charge and smoke; the lab's benches to the red star). The motorway's wiper shot reads (the cab
+    open, its pillars, roof and dash, no glare), the helicopter is a helicopter (loft, glass, skids, fin,
+    the blur disc), the figures after the jump to the office are lit (no white), the facade's precast
+    panels with their joints, the roof's membrane and louvred plant room, the corridor's plaster walls,
+    door frames and ceiling grid, the CCTV feeds showing the ceilings. After night2's merge the motorway's
+    dusk glared white (the beams in the rain, the view's night exposure on top of the film's +1.1 EV): the
+    film's extra exposure is gone and the lamps softer; the tail shot still reads milky (the rain's beams
+    and spray round the van's tail lights).
+  - Seen wrong, not yet fixed: once (E-arrival-building.png, the office come back to after the lab and the
+    motorway) the building was drawn without its finishes, the voxels' surface back (cause not found:
+    the props kept or rebuilt on the place's return, or the tiles' voxel check after the lab's beat);
+    the muzzle-flash shot was black (now exposed for the dark window, not seen again); the lab benches'
+    shot had a door leaf in front of the camera (the leaves now on the other side, not seen again).
   - Looks still to check: the light panels' strength (1.6 emissive), the plaster scan on the facade
     (it read tan and blotchy on the concrete scan: now plaster, not seen yet), whether the hold reads as a
     freeze to a viewer (no loading mark on it), the driver behind the wipers (not seen in the open cab:
