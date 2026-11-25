@@ -1031,6 +1031,36 @@ scenes still too slow to play smoothly:
   - the wreck beat's sea: normal at jump('wreck', 6) and after playing from kraken 60 s into it
     (W3b-wreck-6, W3b-play-into-wreck); the tier stepped down to the lowest on its own mid-film.
 
+- Water4 (after verify7; shots: water4-shots, B-* / K*-* / P-* before and probes, A-* / A2-* after;
+  tests: test/waterLook.test.js):
+  - kraken 41's white blobs: not the HDR (read back before the bloom: nothing over 4, no NaN or Inf
+    in the frames that showed them). Three things, each a part: a lightning flash's capped light was
+    capped by the tone mapping's exposure only, and the film's camera lifts the frame again after it
+    (cinePost gainExp ×2.46 by night): now by both (render/lightningFlash.js flashExposure; a forced
+    bolt over the kraken, held, is no blob: A-kraken-41-bolt, -bolt2); the kraken blanching as a shot
+    strikes it went to a near-white (0.74) skin: now a pale greyish flesh (render/kraken.js
+    KRAKEN_PALE); and a shot's explosion flash right on its arm. A firefly guard sits before the
+    bloom whatever the cause (render/post.js FIREFLY: NaN black by its bits, +Inf and anything over
+    64 capped, a lone pixel over 4× its neighbours pulled down; quality.js firefly 2/2/2/1/1).
+  - the sea battle's waterline: in a sea of Hs 1.7 m her wet band (0.4 m down) left the troughs a
+    metre of dry, stepped bottom planking and the foam on none of it (P-sea-wetred): the band now
+    1.6 m down to 0.9 m up, wet and foamed by where the sea is (render/frigate.js wetBandFoam). The
+    sea's fine middle follows the camera in steps of a fine cell (render/ocean.js follow), so a ship
+    far from the box is not on its 10-40 m outer cells.
+  - the castle pond's jets land in a splash (render/castleCourt.js splashCover): churned, broken
+    white at the foot, three rings running out and breaking up, flecks; no disc.
+  - the dunes: the lattice of dark smudges was the sand scan's dimples repeating (hex tiling off on
+    medium: D2-above vs D2-above-hex): sand and wet sand hex-tiled on medium too (quality.js
+    hexGround; pbr.js hex 2), their scans flattened at the bake (pbrScans.js uFlat). The world's edge:
+    the beach's own cross-section carried on past the box on its land sides (render/edgeGround.js
+    shoreSkirt).
+  - the submarine: her jumping wires drawn as lines too (a 3.6 cm rod broke into dashes), her
+    flooding holes a lit dark recess, not black.
+  - the jump back to the dock: the intro keeps its other place built whatever the tier (view.js
+    keptPlaces / setKeepFloor, introPlayer.js INTRO_KEEP): on the lowest (keepPlaces 0, where the
+    ladder sat on the loaded laptop) the dock's surface was meshed and 24 programs compiled again.
+    The crews themselves reloaded in ~1.5 s (their assets cached): it was not the figures.
+
 - Grid solvers (heat, air, smoke, water) on the GPU with WebGPU compute, CPU path kept as fallback.
 - Shared general physics: one rigid-body core for vehicles, debris, props and ragdolls.
 - Room acoustics: echo and reverb from the size of a space and what is in it.
