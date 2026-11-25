@@ -1,6 +1,7 @@
 /**
  * Graphics quality presets (Graphics › Quality; render/view.js setQuality). Level 0 is the best;
- * 'auto' starts at high and steps down (and back up, never past high) by the frame time.
+ * 'auto' starts by the GPU (startLevel: high on a discrete one, medium on an integrated one) and
+ * steps down, and up as far as ultra, by the frame time (autoStep).
  *
  *   scale      render resolution × the device's pixel ratio (× the Render scale setting)
  *   shadows    the sun's shadows drawn; shadowMap its size (texels a side), fitted round what
@@ -41,15 +42,38 @@
  *              creakVoices: creaks sounding at once (audio/sound.js creak)
  *   frostRes   octaves of a car's frost pattern on its glass; carSnowSeg: cells a side of the snow on
  *              its roof, bonnet and boot; plume: the most exhaust puffs at once (render/carWinter.js)
+ *
+ * The audit's fields (docs/TODO.md, "quality scales with the hardware"): medium and below keep the
+ * numbers these features were tuned to on the laptop (Intel UHD); high and ultra get more. Read at
+ * run time through LIVE (below), so a switch changes a number, never a shader:
+ *   tex        (above) 1024 on high and ultra: the scanned CC0 sets (assets/textures, 1K) at their
+ *              own resolution; aniso: the arrays' anisotropic filtering (render/pbr.js)
+ *   waterMirror the water's planar mirror, × the frame's size (render/waterMirror.js)
+ *   figFar     m within which a city's people are full figures, not the instanced far crowd
+ *              (render/enemies.js FIGURE_FAR); figFull: the most figures at full detail at once
+ *              (render/lod.js budgets); figDetail: m within which a figure has its full sculpt (else
+ *              its 'low' one, operator/rig.js detailFor); animRates: frames between a figure's
+ *              animation updates by its level of detail (render/enemies.js FIGURE_LOD.rates)
+ *   creatureLod × the creatures' detail distances (fur shells, small parts: render/animals.js,
+ *              monkeys.js, giantSpider.js, kraken.js)
+ *   leafNear   m within which a tree has all its leaf cards (render/trees.js leafShare)
+ *   cover      × the ground cover's reach (grass tufts, flowers, mushrooms: render/groundCover.js)
+ *   sprayNear  m within which the sea's impacts throw all their spray (render/waveSpray.js)
+ *   flameNear  m within which a fire draws all its flame particles (render/flames.js FLAME_LOD)
+ *   smokeSteps steps along each ray of the volumetric smoke (render/volume.js)
+ *   viewReach  × how far the edge ground reaches before the haze (render/edgeGround.js) and the far plane
+ *   crowdNear  × the city's people near the camera simulated and drawn as full figures
+ *              (city/crowd.js CROWD.maxNear, city/life.js LIFE.maxNear: their count, not their rules)
+ *   oceanSeg   × the ocean's rings and segments (render/ocean.js, at a world's build)
  */
 export const QUALITY_LEVELS = ['ultra', 'high', 'medium', 'low', 'lowest'];
 
 export const QUALITY_PRESETS = {
-  ultra: { scale: 1, shadows: true, shadowMap: 4096, softness: 2.5, ao: true, aoSamples: 16, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1.2, tex: 512, hex: true, tri: true, macro: true, lodNear: 90, meshMs: 8, fog: 0.0011, fogSteps: 12, roundBark: true, faceNear: 9, faceFar: 18, shore: 1.3, clouds: 'volume', cloudSteps: 40, cloudLight: 5, cloudRes: 0.5, cloudRange: 16000, cloudShafts: 8, creakDetail: 3, creakVoices: 8, frostRes: 5, carSnowSeg: 28, plume: 2400 },
-  high: { scale: 1, shadows: true, shadowMap: 2048, softness: 2, ao: true, aoSamples: 8, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1, tex: 512, hex: true, tri: true, macro: true, lodNear: 60, meshMs: 6, fog: 0.0011, fogSteps: 8, roundBark: true, faceNear: 5.5, faceFar: 10, shore: 1, clouds: 'volume', cloudSteps: 26, cloudLight: 4, cloudRes: 1 / 3, cloudRange: 12000, cloudShafts: 6, creakDetail: 3, creakVoices: 6, frostRes: 4, carSnowSeg: 20, plume: 1600 },
-  medium: { scale: 0.75, shadows: true, shadowMap: 2048, softness: 1.5, ao: false, aoSamples: 8, bloom: true, aa: 'fxaa', grade: true, post: true, ibl: true, grass: 0.55, tex: 512, hex: false, tri: true, macro: true, lodNear: 40, meshMs: 5, fog: 0.0009, fogSteps: 6, roundBark: true, faceNear: 4, faceFar: 7, shore: 0.65, clouds: 'volume', cloudSteps: 16, cloudLight: 2, cloudRes: 0.25, cloudRange: 8000, cloudShafts: 0, creakDetail: 2, creakVoices: 4, frostRes: 3, carSnowSeg: 14, plume: 900 },
-  low: { scale: 0.5, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'fxaa', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 25, meshMs: 4, fog: 0, fogSteps: 4, roundBark: false, faceNear: 3, faceFar: 5, shore: 0.4, clouds: 'flat', cloudRange: 8000, creakDetail: 1, creakVoices: 3, frostRes: 2, carSnowSeg: 8, plume: 400 },
-  lowest: { scale: 0.35, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'none', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 15, meshMs: 3, fog: 0, fogSteps: 4, roundBark: false, faceNear: 2, faceFar: 3.5, shore: 0.25, clouds: 'flat', cloudRange: 6000, creakDetail: 0, creakVoices: 2, frostRes: 1, carSnowSeg: 4, plume: 160 },
+  ultra: { scale: 1, shadows: true, shadowMap: 4096, softness: 2.5, ao: true, aoSamples: 16, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1.2, tex: 1024, hex: true, tri: true, macro: true, lodNear: 90, meshMs: 8, fog: 0.0011, fogSteps: 12, roundBark: true, faceNear: 9, faceFar: 18, shore: 1.3, clouds: 'volume', cloudSteps: 40, cloudLight: 5, cloudRes: 0.5, cloudRange: 16000, cloudShafts: 8, creakDetail: 3, creakVoices: 8, frostRes: 5, carSnowSeg: 28, plume: 2400, aniso: 16, waterMirror: 0.75, figFar: 40, figFull: 10, figDetail: 14, animRates: [1, 1, 2, 4], creatureLod: 2, leafNear: 40, cover: 1.3, sprayNear: 260, flameNear: 24, smokeSteps: 160, viewReach: 1.4, crowdNear: 2, oceanSeg: 1.5 },
+  high: { scale: 1, shadows: true, shadowMap: 2048, softness: 2, ao: true, aoSamples: 8, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1, tex: 1024, hex: true, tri: true, macro: true, lodNear: 60, meshMs: 6, fog: 0.0011, fogSteps: 8, roundBark: true, faceNear: 5.5, faceFar: 10, shore: 1, clouds: 'volume', cloudSteps: 26, cloudLight: 4, cloudRes: 1 / 3, cloudRange: 12000, cloudShafts: 6, creakDetail: 3, creakVoices: 6, frostRes: 4, carSnowSeg: 20, plume: 1600, aniso: 16, waterMirror: 0.5, figFar: 30, figFull: 6, figDetail: 9, animRates: [1, 2, 3, 6], creatureLod: 1.4, leafNear: 28, cover: 1.15, sprayNear: 200, flameNear: 16, smokeSteps: 128, viewReach: 1.2, crowdNear: 1.5, oceanSeg: 1.25 },
+  medium: { scale: 0.75, shadows: true, shadowMap: 2048, softness: 1.5, ao: false, aoSamples: 8, bloom: true, aa: 'fxaa', grade: true, post: true, ibl: true, grass: 0.55, tex: 512, hex: false, tri: true, macro: true, lodNear: 40, meshMs: 5, fog: 0.0009, fogSteps: 6, roundBark: true, faceNear: 4, faceFar: 7, shore: 0.65, clouds: 'volume', cloudSteps: 16, cloudLight: 2, cloudRes: 0.25, cloudRange: 8000, cloudShafts: 0, creakDetail: 2, creakVoices: 4, frostRes: 3, carSnowSeg: 14, plume: 900, aniso: 8, waterMirror: 0.5, figFar: 23, figFull: 4, figDetail: 6, animRates: [1, 2, 4, 8], creatureLod: 1, leafNear: 20, cover: 1, sprayNear: 160, flameNear: 12, smokeSteps: 96, viewReach: 1, crowdNear: 1, oceanSeg: 1 },
+  low: { scale: 0.5, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'fxaa', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 25, meshMs: 4, fog: 0, fogSteps: 4, roundBark: false, faceNear: 3, faceFar: 5, shore: 0.4, clouds: 'flat', cloudRange: 8000, creakDetail: 1, creakVoices: 3, frostRes: 2, carSnowSeg: 8, plume: 400, aniso: 8, waterMirror: 0.5, figFar: 23, figFull: 4, figDetail: 6, animRates: [1, 2, 4, 8], creatureLod: 1, leafNear: 20, cover: 1, sprayNear: 160, flameNear: 12, smokeSteps: 96, viewReach: 1, crowdNear: 1, oceanSeg: 1 },
+  lowest: { scale: 0.35, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'none', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 15, meshMs: 3, fog: 0, fogSteps: 4, roundBark: false, faceNear: 2, faceFar: 3.5, shore: 0.25, clouds: 'flat', cloudRange: 6000, creakDetail: 0, creakVoices: 2, frostRes: 1, carSnowSeg: 4, plume: 160, aniso: 8, waterMirror: 0.5, figFar: 23, figFull: 4, figDetail: 6, animRates: [1, 2, 4, 8], creatureLod: 1, leafNear: 20, cover: 1, sprayNear: 160, flameNear: 12, smokeSteps: 96, viewReach: 1, crowdNear: 1, oceanSeg: 1 },
 };
 
 /**
@@ -84,8 +108,85 @@ export function levelOf(quality) {
   return k < 0 ? null : k;
 }
 
-/** Auto never climbs past this (ultra only when chosen). */
+/** Where auto starts (high), and the level the Adaptive switch falls back to when turned off. */
 export const AUTO_BEST = 1;
+/** The best auto climbs to when the frames allow (ultra). */
+export const AUTO_TOP = 0;
+
+/**
+ * The adaptive ladder (render/view.js governQuality), by the mean frame time of each window of
+ * ~1.5 s: slow windows in a row step down, fast ones step up; into ultra only on faster frames still
+ * (ultraMs), and a level that proved too slow soon after a climb into it (within holdWin windows)
+ * is not tried again for holdS seconds (no see-saw).
+ */
+export const LADDER = { slowMs: 55, fastMs: 22, ultraMs: 15, slowWin: 2, fastWin: 5, ultraWin: 8, holdWin: 8, holdS: 120 };
+
+/**
+ * One window of the ladder: q { level, slowFor, fastFor, ... } (kept between calls), ms the
+ * window's mean frame time, now in seconds; top the best level allowed (software rendering:
+ * medium), floor the worst. Returns the level to go to, or null to stay.
+ */
+export function autoStep(q, ms, now, { top = AUTO_TOP, floor = QUALITY_LEVELS.length - 1, L = LADDER } = {}) {
+  q.win = (q.win ?? 0) + 1;
+  if (ms > L.slowMs) {
+    q.slowFor = (q.slowFor ?? 0) + 1;
+    q.fastFor = q.ultraFor = 0;
+  } else if (ms < L.fastMs) {
+    q.fastFor = (q.fastFor ?? 0) + 1;
+    q.slowFor = 0;
+  } else q.slowFor = q.fastFor = q.ultraFor = 0;
+  if (q.slowFor >= L.slowWin && q.level < floor) {
+    // (fell back soon after climbing: that level is too much here for a while)
+    if (q.upAt != null && q.win - q.upAt <= L.holdWin) {
+      q.ceil = q.level;
+      q.ceilUntil = now + L.holdS;
+    }
+    q.slowFor = 0;
+    q.upAt = null;
+    return q.level + 1;
+  }
+  const ceil = q.ceil != null && now < q.ceilUntil ? q.ceil : -1;
+  const up = q.level - 1;
+  if (up < top || up <= ceil) return null;
+  // (into ultra: on frames well under the fast mark, for longer)
+  if (up === 0) q.ultraFor = ms < L.ultraMs ? (q.ultraFor ?? 0) + 1 : 0;
+  if (up === 0 ? q.ultraFor >= L.ultraWin : q.fastFor >= L.fastWin) {
+    q.fastFor = q.ultraFor = 0;
+    q.upAt = q.win;
+    return up;
+  }
+  return null;
+}
+
+/**
+ * The GPU's class from its renderer string (WEBGL_debug_renderer_info): 'software' (no graphics
+ * card), 'integrated' (Intel UHD/Iris, an AMD APU's Radeon Graphics, phones' GPUs) or 'discrete'.
+ */
+export function gpuClass(name = '') {
+  if (/swiftshader|llvmpipe|software|basic render/i.test(name)) return 'software';
+  if (/intel|mali|adreno|powervr|videocore|radeon\(tm\) graphics|radeon graphics|vega \d+ graphics/i.test(name)) return 'integrated';
+  return 'discrete';
+}
+/**
+ * Where auto starts, by the GPU: a discrete one at high (it climbs to ultra when the frames allow),
+ * an integrated one at medium (the laptop: it bakes and builds what it can run, the textures at 512
+ * not 1024), and software too. The ladder moves from there either way.
+ */
+export const startLevel = (cls) => (cls === 'discrete' ? AUTO_BEST : AUTO_BEST + 1);
+
+/**
+ * The live values of the audit's fields (above), read at run time by the features themselves; set
+ * from the preset by applyLive (render/view.js setQuality). Its defaults are the laptop's numbers
+ * (medium's), so node (the tests) and a page before its first setQuality see what they always did.
+ */
+export const LIVE = Object.fromEntries(
+  ['aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg'].map((k) => [k, QUALITY_PRESETS.medium[k]]),
+);
+/** Copy the preset's audit fields into LIVE. */
+export function applyLive(P) {
+  for (const k in LIVE) if (P[k] !== undefined) LIVE[k] = P[k];
+  return LIVE;
+}
 
 /**
  * Surveillance by level (render/surveil.js): mirrors drawn as planar reflections (a second render
