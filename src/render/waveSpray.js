@@ -1,3 +1,4 @@
+import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { SprayCloud, KIND, seaWind, SPRAY } from '../sim/waveSpray.js';
 import { waveHeight } from '../sim/buoyancy.js';
@@ -26,7 +27,7 @@ import { HULL } from '../sim/hullSpray.js';
  *  - On you: in the spray the screen gets drops on it (a few blurred beads, running down).
  */
 const MAX = 6000;
-const NEAR = 160; // m: impacts this near get all their parcels
+// (m: impacts within LIVE.sprayNear get all their parcels: 160 on the laptop, render/quality.js)
 const FOAM = 24;
 
 const VERT = /* glsl */ `
@@ -242,7 +243,7 @@ export class WaveSprayRenderer {
         continue;
       }
       if (I.spray > 0 && I.vUp > SPRAY.minJet) {
-        if (d < NEAR) C.emit(I, { lod: d < 60 ? 1 : 1 - 0.7 * ((d - 60) / (NEAR - 60)), wind: [mean[0], mean[2]] });
+        if (d < LIVE.sprayNear) C.emit(I, { lod: d < 60 ? 1 : 1 - 0.7 * ((d - 60) / (LIVE.sprayNear - 60)), wind: [mean[0], mean[2]] });
         else C.emit(I, { far: true, wind: [mean[0], mean[2]] });
       }
       // white water round its base, spreading (by how hard it struck)
@@ -316,29 +317,29 @@ export class WaveSprayRenderer {
   boatEvent(I, d, mean) {
     const C = this.cloud;
     const budget = Math.round(C.max * HULL.share);
-    const lod = d < 60 ? 1 : Math.max(0.2, 1 - 0.8 * ((d - 60) / (NEAR - 60)));
+    const lod = d < 60 ? 1 : Math.max(0.2, 1 - 0.8 * ((d - 60) / (LIVE.sprayNear - 60)));
     if (!this.world.sea && I.p) this.pondY = I.kind === 'splash' || I.kind === 'wake' || I.kind === 'slam' ? I.p[1] : this.pondY ?? I.p[1];
     const T = this.time;
     switch (I.kind) {
       case 'hull':
         if (!I.coarse && I.spray > 0 && I.vUp > SPRAY.minJet) {
-          if (d < NEAR) C.emit(I, { lod, wind: [mean[0], mean[2]], budget });
+          if (d < LIVE.sprayNear) C.emit(I, { lod, wind: [mean[0], mean[2]], budget });
           else C.emit(I, { far: true, wind: [mean[0], mean[2]], budget });
         }
         if (I.vUp > 1.5) this.foam.push({ x: I.p[0] + I.n[0] * 0.5, z: I.p[2] + I.n[1] * 0.5, t0: T, r0: 0.5 * I.width + 0.4, grow: 0.5 + 0.06 * I.runup, s: Math.min(0.9, 0.2 + I.vUp / 15), dur: 3 + Math.min(4, I.runup) });
         break;
       case 'bow':
-        if (d < NEAR) C.emitFan(I, { lod, budget });
+        if (d < LIVE.sprayNear) C.emitFan(I, { lod, budget });
         break;
       case 'slam':
-        if (d < NEAR) C.emitSplash(I, { lod, budget });
+        if (d < LIVE.sprayNear) C.emitSplash(I, { lod, budget });
         this.foam.push({ x: I.p[0], z: I.p[2], t0: T, r0: 0.5 * I.width + 0.5, grow: 0.6, s: Math.min(0.9, 0.25 + I.vc / 8), dur: 4 });
         break;
       case 'splash':
         // (a round shot falling in: its column seen as far as impacts are, a few big parcels far
         // off; it may take a little more than the boats' share of the pool)
         if (I.shot) {
-          C.emitColumn(I, { lod: d < NEAR ? lod : 1, far: d >= NEAR, budget: Math.max(budget, C.n + 40) });
+          C.emitColumn(I, { lod: d < LIVE.sprayNear ? lod : 1, far: d >= LIVE.sprayNear, budget: Math.max(budget, C.n + 40) });
           this.foam.push({ x: I.p[0], z: I.p[2], t0: T, r0: 1.2 * (I.r ?? 0.6) + 0.6, grow: 0.8, s: 0.9, dur: 6 });
         } else if (d < 90) C.emitSplash(I, { lod, budget });
         break;

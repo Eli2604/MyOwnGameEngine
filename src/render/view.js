@@ -13,7 +13,8 @@ import { DebrisRenderer } from './debris.js';
 import { WorldSurface } from './worldSurface.js';
 import { PostFX } from './post.js';
 import { bakePBR, pbrTick, setPBRQuality } from './pbr.js';
-import { presetOf, AUTO_BEST, QUALITY_LEVELS } from './quality.js';
+import { presetOf, AUTO_BEST, QUALITY_LEVELS, autoStep, gpuClass, startLevel } from './quality.js';
+import { applyQualityKnobs } from './qualityApply.js';
 import { setFaceView } from '../operator/faceAnim.js';
 import { VolumeRenderer } from './volume.js';
 import { MarkerRenderer } from './markers.js';
@@ -215,8 +216,10 @@ export class View {
       const gl = this.renderer.getContext();
       const info = gl.getExtension('WEBGL_debug_renderer_info');
       const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
-      this.softwareGpu = /swiftshader|llvmpipe|software|basic render/i.test(name);
-      if (this.softwareGpu) this.quality.level = AUTO_BEST + 1; // start a step down: there is no graphics card
+      // (auto starts by the GPU: high on a discrete one, medium on an integrated one or none: render/quality.js)
+      this.gpuClass = gpuClass(name);
+      this.softwareGpu = this.gpuClass === 'software';
+      this.quality.level = startLevel(this.gpuClass);
     }
     this.torchShadows = true;
 
@@ -1204,6 +1207,9 @@ export class View {
     q.level = Math.max(0, Math.min(QUALITY_LEVELS.length - 1, level));
     const P = presetOf(q.level);
     this.preset = P;
+    // the audit's numbers (render/quality.js LIVE, render/qualityApply.js): the figures' and creatures'
+    // detail distances, the leaf cards, the spray, the flames, the mirror's size... (no compile)
+    applyQualityKnobs(P);
     // the grass's fine blades (render/grassFur.js): thinner a level down, none at the lowest two
     this.trees?.setGrassDetail?.((this.grassUser ?? 1) * P.grass);
     this.shoreR?.setDetail(P.shore ?? 1); // (a shore's tufts, wrack and shells: fewer, simpler a level down)
@@ -1221,7 +1227,8 @@ export class View {
     this.sound?.setQuality?.(P); // (the boards' creak: its detail and voices, audio/sound.js; walk/walk.js sets view.sound)
     // the textures (render/pbr.js: baked again only for another size), the world's surface
     setPBRQuality(P);
-    if (this.pbrMs !== undefined) bakePBR(this.renderer, P.tex).catch((e) => console.warn('pbr bake failed', e));
+    // (the same size: nothing; smaller: copied from the mips at once; bigger: baked in the background)
+    if (this.pbrMs !== undefined) bakePBR(this.renderer, P.tex, P.aniso).catch((e) => console.warn('pbr bake failed', e));
     if (this.surface) {
       this.surface.budgetMs = P.meshMs;
       this.surface.lodNear = P.lodNear;
@@ -1293,21 +1300,10 @@ export class View {
     const ms = span / q.frames;
     q.t0 = now;
     q.frames = 0;
-    // slow: under ~18 frames a second for a few seconds; fast: over ~45 for longer
-    if (ms > 55) {
-      q.slowFor++;
-      q.fastFor = 0;
-    } else if (ms < 22) {
-      q.fastFor++;
-      q.slowFor = 0;
-    } else q.slowFor = q.fastFor = 0;
-    if (q.slowFor >= 2 && q.level < QUALITY_LEVELS.length - 1) {
-      this.setQuality(q.level + 1);
-      q.slowFor = 0;
-    } else if (q.fastFor >= 5 && q.level > (this.softwareGpu ? AUTO_BEST + 1 : AUTO_BEST)) {
-      this.setQuality(q.level - 1);
-      q.fastFor = 0;
-    }
+    // slow: under ~18 frames a second for a few seconds; fast: over ~45 for longer; up to ultra on
+    // faster frames still (render/quality.js autoStep; software rendering no higher than medium)
+    const to = autoStep(q, ms, now / 1000, { top: this.softwareGpu ? AUTO_BEST + 1 : 0 });
+    if (to != null) this.setQuality(to);
   }
 
   /**

@@ -1,3 +1,4 @@
+import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { carrierHullEnds } from './hull.js';
 import { WATER_GLSL, WATER_SURFACE_GLSL } from './waterOptics.js';
@@ -265,8 +266,8 @@ export class Ocean {
     const cz = sz / 2;
     // out to the horizon, beyond the island group round it (render/archipelago.js)
     const R = Math.max(diag * 12, (this.extent ?? 0) * 2.5);
-    const rings = 230;
-    const segs = 300;
+    const rings = Math.round(230 * LIVE.oceanSeg); // (more on the higher tiers: render/quality.js)
+    const segs = Math.round(300 * LIVE.oceanSeg);
     const inner = Math.max(diag * 0.75, 12); // fine grid out to here
     const pos = [];
     const idx = [];

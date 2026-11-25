@@ -1,3 +1,4 @@
+import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { SPIDER, webPoint, inWeb } from '../sim/giantSpider.js';
 
@@ -730,7 +731,7 @@ class SpiderMesh {
     const d = Math.hypot(eye.x - S.p[0], eye.y - S.p[1], eye.z - S.p[2]);
     this.group.visible = d < 150;
     if (!this.group.visible) return;
-    this.setLod(d < 22 ? 0 : d < 60 ? 1 : 2);
+    this.setLod(d < 22 * LIVE.creatureLod ? 0 : d < 60 * LIVE.creatureLod ? 1 : 2);
     // the carapace in its frame
     const M = frameMatrix(_m, S.s, S.u, S.f, S.p, k);
     this.carapace.matrix.copy(M);

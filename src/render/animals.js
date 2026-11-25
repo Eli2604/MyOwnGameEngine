@@ -1,3 +1,4 @@
+import { LIVE } from './quality.js';
 import * as THREE from 'three';
 import { SPECIES, COATS } from '../models/animal.js';
 import { gaitOf, slither, wingbeat } from '../sim/animals.js';
@@ -1595,7 +1596,7 @@ export class AnimalRenderer {
 }
 
 /** The level of detail of an animal d m off: 0 close, 1, 2 far (fewer shells of fur; no shadow; no small parts). */
-export const animalLod = (d) => (d < 12 ? 0 : d < 30 ? 1 : 2);
+export const animalLod = (d) => (d < 12 * LIVE.creatureLod ? 0 : d < 30 * LIVE.creatureLod ? 1 : 2);
 /** The shells of fur drawn at each level. */
 export const SHELL_LOD = [SHELLS, 4, 2];
 function setShells(m, n) {

@@ -276,12 +276,13 @@ export function setPBRQuality({ hex = true, tri = true, macro = true } = {}) {
 // ---- the bake: only the layers a scene uses, as it asks for them; scans copied in; the procedural
 // ones cached (IndexedDB) so a second visit compiles nothing ----
 const WANT = new Uint8Array(N); // asked for: material(), the voxel surface (pbrWant)
-const DONE = new Uint8Array(N); // in the current arrays
-let arrays = null; // { size, A, B }
+let arrays = null; // the arrays drawn with: { size, A, B, done (per layer: baked into them) }
+let next = null; // bigger arrays baking in the background (a switch up), drawn with once all is in
 let job = null; // the bake under way (a Promise)
 let wantNew = false;
-/** What the bakes took: ms in all, layers baked, from the cache, from scans; the last bake's. */
-export const PBR_BAKE = { ms: 0, layers: 0, cached: 0, scanned: 0, procedural: 0, last: 0, busy: false };
+let later = null; // a size asked for while the first bake was still under way: switched to when it is done
+/** What the bakes took: ms in all, layers baked, from the cache, from scans; the last bake's; the switches by kind (pbrSwitchPlan). */
+export const PBR_BAKE = { ms: 0, layers: 0, cached: 0, scanned: 0, procedural: 0, last: 0, busy: false, swaps: { keep: 0, down: 0, up: 0, fresh: 0, later: 0 } };
 
 /** Ask for a layer (index or name): baked at the next pbrTick if it is not yet. */
 export function pbrWant(k) {
@@ -295,7 +296,8 @@ export function pbrWantAll() {
   for (let k = 0; k < N; k++) pbrWant(k);
 }
 
-function allocate(renderer, size) {
+let ANISO = 8; // the arrays' anisotropic filtering (render/quality.js aniso)
+function make(renderer, size) {
   const opts = { depthBuffer: false, type: THREE.UnsignedByteType, format: THREE.RGBAFormat };
   const mk = () => {
     const rt = new THREE.WebGLArrayRenderTarget(size, size, N, opts);
@@ -305,7 +307,7 @@ function allocate(renderer, size) {
     t.minFilter = THREE.LinearMipmapLinearFilter;
     // (mipmapped from the start: storage allocated without levels cannot take them later)
     t.generateMipmaps = true;
-    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    t.anisotropy = Math.min(ANISO, renderer.capabilities.getMaxAnisotropy());
     return rt;
   };
   const A = mk();
@@ -314,27 +316,124 @@ function allocate(renderer, size) {
   renderer.initRenderTarget(A);
   renderer.initRenderTarget(B);
   A.texture.generateMipmaps = B.texture.generateMipmaps = false;
-  if (arrays) {
-    arrays.A.dispose();
-    arrays.B.dispose();
-  }
-  arrays = { size, A, B };
-  DONE.fill(0);
+  return { size, A, B, done: new Uint8Array(N) };
+}
+/** Free arrays no longer drawn nor baking. */
+function drop(a) {
+  if (!a || a === arrays || a === next) return;
+  a.A.dispose();
+  a.B.dispose();
+}
+/** Draw with these arrays from now on (the old ones freed). */
+function bind(a) {
+  const old = arrays;
+  arrays = a;
+  if (next === a) next = null;
+  drop(old);
   PBR_UNIFORMS.uPbrLRdy.value.fill(0);
-  PBR_UNIFORMS.uPbrA.value = A.texture;
-  PBR_UNIFORMS.uPbrB.value = B.texture;
+  for (let k = 0; k < N; k++) PBR_UNIFORMS.uPbrLRdy.value[k] = a.done[k];
+  PBR_UNIFORMS.uPbrA.value = a.A.texture;
+  PBR_UNIFORMS.uPbrB.value = a.B.texture;
   PBR_UNIFORMS.uPbrReady.value = 1;
   pbrTablesChanged();
-  wantNew = true;
 }
 
 /**
- * Make the arrays (size: texels a tile; again only for another size) and bake the layers asked
- * for so far. Resolves to the time it took (ms). Layers asked for later bake at pbrTick.
+ * A step down in size: the smaller arrays copied from the bigger ones' mip level (the GPU's own
+ * box filter, made at their bake), layer by layer: no bake, no program.
  */
-export function bakePBR(renderer, size = 512) {
+function downsample(renderer, from, size) {
+  const level = Math.log2(from.size / size);
+  const to = make(renderer, size);
+  const gl = renderer.getContext();
+  const fb = gl.createFramebuffer();
+  const prev = gl.getParameter(gl.READ_FRAMEBUFFER_BINDING);
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, fb);
+  for (const [src, dst] of [
+    [from.A, to.A],
+    [from.B, to.B],
+  ]) {
+    const st = renderer.properties.get(src.texture).__webglTexture;
+    renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(dst.texture).__webglTexture);
+    for (let k = 0; k < N; k++) {
+      if (!from.done[k]) continue;
+      gl.framebufferTextureLayer(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, st, level, k);
+      gl.copyTexSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, k, 0, 0, size, size);
+    }
+    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
+    renderer.state.unbindTexture();
+  }
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER, prev);
+  gl.deleteFramebuffer(fb);
+  to.done.set(from.done);
+  bind(to);
+}
+
+/** The arrays' anisotropic filtering (a texture parameter only: no copy, no compile). */
+function setAniso(renderer, n) {
+  ANISO = n;
+  const gl = renderer.getContext();
+  const ext = renderer.extensions?.get?.('EXT_texture_filter_anisotropic');
+  const v = Math.min(n, renderer.capabilities.getMaxAnisotropy());
+  for (const a of [arrays, next]) {
+    if (!a) continue;
+    for (const rt of [a.A, a.B]) {
+      if (rt.texture.anisotropy === v) continue;
+      rt.texture.anisotropy = v;
+      if (!ext) continue;
+      renderer.state.bindTexture(gl.TEXTURE_2D_ARRAY, renderer.properties.get(rt.texture).__webglTexture);
+      gl.texParameterf(gl.TEXTURE_2D_ARRAY, ext.TEXTURE_MAX_ANISOTROPY_EXT, v);
+      renderer.state.unbindTexture();
+    }
+  }
+}
+
+/**
+ * What a switch to `size` does with the arrays drawn (have: { size, done }) and those baking
+ * (pending): 'keep' (that size drawn or baking already: nothing), 'down' (smaller, a power of two:
+ * copied from the bigger ones' mips at once), 'up' (bigger: baked in the background, the old ones
+ * drawn until it is done), 'fresh' (nothing baked yet: made now).
+ */
+export function pbrSwitchPlan(have, size, pending = null) {
+  if (!have) return 'fresh';
+  if (have.size === size || pending?.size === size) return 'keep';
+  const baked = !!have.done && Array.prototype.some.call(have.done, (d) => d);
+  if (!baked) return 'fresh';
+  if (size < have.size && Number.isInteger(Math.log2(have.size / size))) return 'down';
+  return 'up';
+}
+
+/**
+ * Make the arrays (size: texels a tile, render/quality.js tex) and bake the layers asked for so
+ * far. A quality switch never holds the page for them: the same size changes nothing, a smaller one
+ * is copied from the bigger one's mips, a bigger one bakes in the background (the old arrays drawn
+ * meanwhile). aniso: their anisotropic filtering. Resolves to the time it took (ms). Layers asked
+ * for later bake at pbrTick.
+ */
+export function bakePBR(renderer, size = 512, aniso = ANISO) {
   pbrTrackPrograms(renderer);
-  if (arrays?.size !== size) allocate(renderer, size);
+  if (aniso !== ANISO) setAniso(renderer, aniso);
+  let plan = pbrSwitchPlan(arrays, size, next);
+  // (nothing baked yet but the first bake under way, at load: it finishes, then the switch is made,
+  // a copy from its mips for a smaller size; made afresh, every layer baked again, ~40 programs)
+  if (plan === 'fresh' && arrays && job) plan = 'later';
+  later = plan === 'later' ? size : null;
+  PBR_BAKE.swaps[plan]++;
+  const pend = next;
+  if (plan === 'keep') {
+    // (back to the size drawn: the bigger bake under way is dropped)
+    if (arrays.size === size && next) next = null;
+  } else if (plan === 'down') {
+    next = null;
+    downsample(renderer, arrays, size);
+  } else if (plan === 'up') next = make(renderer, size);
+  else if (plan === 'fresh') {
+    next = null;
+    bind(make(renderer, size));
+    wantNew = true;
+  }
+  if (pend && pend !== next && !job) drop(pend);
+  if (next) wantNew = true;
   prewarm(renderer);
   return pbrTick(renderer) ?? job ?? Promise.resolve(0);
 }
@@ -346,10 +445,13 @@ export function bakePBR(renderer, size = 512) {
 export function pbrTick(renderer) {
   if (!arrays || job || !wantNew) return null;
   wantNew = false;
+  const mine = next ?? arrays;
   const todo = [];
-  for (let k = 0; k < N; k++) if (WANT[k] && !DONE[k]) todo.push(k);
-  if (!todo.length) return null;
-  const mine = arrays;
+  for (let k = 0; k < N; k++) if (WANT[k] && !mine.done[k]) todo.push(k);
+  if (!todo.length) {
+    if (mine === next) bind(next); // (nothing left to bake: the bigger ones drawn now)
+    return null;
+  }
   PBR_BAKE.busy = true;
   job = bakeLayers(renderer, mine, todo)
     .catch((e) => {
@@ -358,7 +460,12 @@ export function pbrTick(renderer) {
     })
     .finally(() => {
       job = null;
+      // (the bigger arrays baked: drawn from now on; arrays dropped meanwhile freed)
+      if (mine === next) bind(mine);
+      else drop(mine);
+      if (next) wantNew = true;
       PBR_BAKE.busy = wantNew;
+      if (later != null) bakePBR(renderer, later).catch(() => {});
     });
   return job;
 }
@@ -462,7 +569,7 @@ function prewarm(renderer) {
     comp.add(q);
   }
   const was = renderer.getRenderTarget();
-  renderer.setRenderTarget(arrays.A, 0);
+  renderer.setRenderTarget((next ?? arrays).A, 0);
   const compiled = renderer.compileAsync(comp, new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)).catch(() => {});
   renderer.setRenderTarget(was);
   warm = Promise.all([compiled, loadScans().catch(() => null)]).finally(() => quad.dispose());
@@ -537,7 +644,7 @@ async function bakeLayers(renderer, mine, todo) {
     quad.geometry.dispose();
     disposeScans(scans);
   };
-  if (arrays !== mine) {
+  if (arrays !== mine && next !== mine) {
     // (another size asked for meanwhile: it bakes these itself)
     dispose();
     return 0;
@@ -582,8 +689,8 @@ async function bakeLayers(renderer, mine, todo) {
   }
   dispose();
   for (const k of todo) {
-    DONE[k] = 1;
-    PBR_UNIFORMS.uPbrLRdy.value[k] = 1;
+    mine.done[k] = 1;
+    if (mine === arrays) PBR_UNIFORMS.uPbrLRdy.value[k] = 1;
     // a scanned layer tiles at the scan's real size
     PBR_UNIFORMS.uPbrTile.value[k] = scanOf[k]?.tile ?? PBR_LAYERS[k].tile;
   }
