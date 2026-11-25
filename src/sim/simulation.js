@@ -83,6 +83,8 @@ import { stepSnow, initSnow, snowShare } from './snow.js';
 import { stepHail } from './hail.js';
 import { stepIce, initIce } from './ice.js';
 import { stepCups } from './tea.js';
+import { stepExhaust } from './exhaust.js';
+import { stepCarWinter } from './carWinter.js';
 import { stepFurniture, igniteFurniture } from './furniture.js';
 import { stepSmithies } from './smithy.js';
 import { stepPower } from './power.js';
@@ -336,6 +338,8 @@ export class Simulation {
     if (!w.ice && !w.noIce && (this.weather.ambient <= 0 || (this.weather.iceCover ?? 0) > 0) && !initIce(w, this.weather.iceCover ?? 0)) w.noIce = true;
     if (w.ice) stepIce(this, dt, D);
     stepCups(this, dt, D); // cups of tea: they cool, steam, freeze
+    stepExhaust(this, dt, D); // the cars' exhaust into the air: heat, steam, soot (sim/exhaust.js)
+    stepCarWinter(this, dt, D); // the cars' snow, frost and misted glass, the heater, the wipers (sim/carWinter.js)
     stepPower(this, dt, D); // wind turbines, solar parks and the camps they power (sim/power.js)
     stepLightning(this, dt);
     stepVessels(this, dt);
