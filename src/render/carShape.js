@@ -158,7 +158,14 @@ export function shapeGeometry(S, detail = 1) {
     det.push(box(0.1, 0.5, W - 0.4, SEAT, [rx, S.belt + 0.02, 0]));
     det.push(box(0.35, 0.12, W - 0.3, [0.07, 0.07, 0.075], [cabF - 0.22, S.belt - 0.02, 0]));
   }
-  const G = { paint: merge(paints), glass, detail: merge(det) };
+  // the lamps' glow (drawn while the engine runs: render/cars.js): just proud of the lamps, the
+  // headlights warm white, the tail lights red (with the bloom they read at dusk, in the rain)
+  const heads = [], tails = [];
+  for (const s of [-1, 1]) {
+    heads.push(box(0.012, 0.1, Math.min(0.32, hwF * 0.34), [1, 1, 1], [L / 2 - 0.005, nose - 0.08, s * hwF * 0.66]));
+    tails.push(box(0.012, box1 ? 0.28 : 0.11, box1 ? 0.12 : Math.min(0.34, hwR * 0.38), [1, 1, 1], [-L / 2 + 0.005, box1 ? S.belt : tail - 0.08, s * hwR * (box1 ? 0.9 : 0.64)]));
+  }
+  const G = { paint: merge(paints), glass, detail: merge(det), heads: merge(heads), tails: merge(tails) };
   geoCache.set(key, G);
   return G;
 }
@@ -236,21 +243,23 @@ function wheelGeometry(r, w, s) {
   return wheelCache.get(key);
 }
 
-let glassMat = null, detailMat = null, wheelMat = null;
+let glassMat = null, detailMat = null, wheelMat = null, headMat = null, tailMat = null;
 function shared() {
   // (glass, not a mirror: metalness 0, its reflection the Fresnel's; a metal-like 0.7 threw the bright
   // sky of a dusk in the rain back off the windscreen white, the cab behind it lost)
   glassMat ??= wearRain(new THREE.MeshStandardMaterial({ color: 0x18242b, metalness: 0, roughness: 0.06, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 0.75 }));
   detailMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.25 });
   wheelMat ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.3 });
-  return { glassMat, detailMat, wheelMat };
+  headMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.93, 0.8).multiplyScalar(3) });
+  tailMat ??= new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.05, 0.03).multiplyScalar(2.2) });
+  return { glassMat, detailMat, wheelMat, headMat, tailMat };
 }
 
 /** The shaped body of car c (in its frame: the group at its pose, the body on its springs). */
 export function buildShapedCar(c, { detail = 1 } = {}) {
   const S = carShapeOf(c);
   const G = shapeGeometry(S, detail);
-  const { glassMat, detailMat, wheelMat } = shared();
+  const { glassMat, detailMat, wheelMat, headMat, tailMat } = shared();
   const group = new THREE.Group();
   const body = new THREE.Group();
   group.add(body);
@@ -271,6 +280,17 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
   det.name = 'car:detail';
   det.userData.shared = true;
   body.add(paint, glass, det);
+  // (the lamps lit: render/cars.js shows them while its engine runs)
+  const lamps = new THREE.Group();
+  lamps.name = 'car:lamps';
+  for (const [g, m] of [[G.heads, headMat], [G.tails, tailMat]]) {
+    const L = new THREE.Mesh(g, m);
+    L.userData.shared = true;
+    L.userData.noDent = true;
+    lamps.add(L);
+  }
+  lamps.visible = false;
+  body.add(lamps);
   const wheels = [];
   for (const x of S.axles)
     for (const s of [-1, 1]) {
@@ -286,11 +306,11 @@ export function buildShapedCar(c, { detail = 1 } = {}) {
       wheels.push({ steer, spin, front: x > 0, side: s, r: S.wr, x });
     }
   return {
-    group, body, wheels, glass: [glass], paint, paintMat, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
+    group, body, wheels, glass: [glass], paint, paintMat, lamps, shape: S, shaped: true, dims: [S.L, S.H, S.W], params: c.params ?? {},
     dispose() {
       // (what is its own: the paint's and the glass's geometry, the paint; a crash's clones of the rest)
       body.traverse((o) => {
-        if (o.isMesh && o.geometry !== G.detail && !o.userData.noDent) o.geometry?.dispose();
+        if (o.isMesh && o.geometry !== G.detail && !o.userData.noDent && !o.userData.shared) o.geometry?.dispose();
       });
       paintMat.dispose();
     },

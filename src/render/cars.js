@@ -347,6 +347,8 @@ export class CarRenderer {
       }
       // its char (every half second: a shaped body's per vertex, voxelLook)
       const k = Math.floor((c.t ?? 0) * 2);
+      // (its lamps lit while its engine runs)
+      if (m.lamps) m.lamps.visible = !!c.running && !c.wreck;
       if (m.shaped) m.group.visible = true;
       else if (k !== m.tick) {
         m.tick = k;
