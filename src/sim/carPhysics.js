@@ -177,6 +177,7 @@ export function carSpec(params = {}) {
     steerRate: 2.2, // rad/s at the wheels
     steerRatio: heavy ? 18 : 15, // the steering wheel's turn per the road wheels'
     esp: params.esp !== false, // stability and traction control
+    tyres: ['summer', 'allSeason', 'winter', 'chains'].includes(params.tyres) ? params.tyres : 'allSeason', // (sim/groundContact.js TYRES)
     maxStep: 0.45, // m a wheel climbs (a kerb)
     tank: tankLiters(params),
     soc0: battery ? clamp(params.charge ?? (hybrid ? 0.55 : 0.8), 0, 1) : 0,
@@ -498,8 +499,13 @@ export function subStep(c, dt, env) {
   // ---- the axles: the drive's torque to them by the drivetrain, the brakes, the tyres
   const TbF = FbDem * S.brakeFront * fric * R;
   const TbR = (FbDem * (1 - S.brakeFront) * fric + (hand ? 0.9 * m * G : 0)) * R;
-  const tF = { C: S.cKappa * FzF, v: fLong, den: Math.max(Math.abs(fLong), 1), lim: muF * FzF * gripF };
-  const tR = { C: S.cKappa * FzR, v: rLong, den: Math.max(Math.abs(rLong), 1), lim: muR * FzR * gripR };
+  // (split μ: a driven axle's open differential gives both its wheels the torque the one on the
+  // slippery side can take; traction control brakes that one, so the other gets some more)
+  const tc = S.esp ? 0.5 : 0;
+  const muDF = muW && !air && D.front > 0 && thr > 0.05 ? Math.min(muW[0], muW[1]) + (muF - Math.min(muW[0], muW[1])) * tc : muF;
+  const muDR = muW && !air && D.front < 1 && thr > 0.05 ? Math.min(muW[2], muW[3]) + (muR - Math.min(muW[2], muW[3])) * tc : muR;
+  const tF = { C: S.cKappa * FzF, v: fLong, den: Math.max(Math.abs(fLong), 1), lim: muDF * FzF * gripF };
+  const tR = { C: S.cKappa * FzR, v: rLong, den: Math.max(Math.abs(rLong), 1), lim: muDR * FzR * gripR };
   const Ish = S.shaftI + Ix;
   let wF = c.omegaF, wR = c.omegaR, ws;
   if (D.kind === 'fwd') {
@@ -572,7 +578,10 @@ export function subStep(c, dt, env) {
   // front forces into the body frame: wheel (long, lat) → (fwd, right)
   const Ffwd = FxF * cd + FyF * sd + FxR - drag + slopeF;
   const Fright = -FxF * sd + FyF * cd + FyR + slopeR;
-  const Mz = -(S.a * (-FxF * sd + FyF * cd)) + S.b * FyR; // (+ left: a rightward force at the front turns it right)
+  let Mz = -(S.a * (-FxF * sd + FyF * cd)) + S.b * FyR; // (+ left: a rightward force at the front turns it right)
+  // split μ (one side on ice, the other on tarmac): near the limit the wheels on the grippy side
+  // brake (or drive) harder than those on the slippery one: under braking it yaws towards the grippy side
+  if (muW && !air) Mz += (splitShare(FxF, tF.lim, muW[0], muW[1]) + splitShare(FxR, tR.lim, muW[2], muW[3])) * (S.track / 2);
   const au = Ffwd / m, av = Fright / m;
   // integrated in the world (the forces turned out of the body's frame)
   let vx = c.vx + (au * fx + av * rx) * dt;
@@ -644,6 +653,20 @@ export function subStep(c, dt, env) {
     }
     if (S.battery) c.range = (c.soc * S.battery.kWh * 1000) / Math.max(40, c.whPerKm) + (S.engine ? (c.fuel / 5.5) * 100 : 0);
   }
+}
+
+/**
+ * Split μ on an axle: its longitudinal force Fx (within its limit lim, from the mean μ of its
+ * wheels) shared between its left (μL) and right (μR) wheels: equally while both have grip to
+ * spare, by their μ as the axle reaches its limit. → Fx_right − Fx_left (N).
+ */
+export function splitShare(Fx, lim, muL, muR) {
+  if (!(lim > 0) || Math.abs(muL - muR) < 0.02 || Fx === 0) return 0;
+  const lo = Math.min(muL, muR), mean = (muL + muR) / 2;
+  const s0 = lo / mean; // (the share of its limit below which both wheels still grip)
+  const k = clamp((Math.abs(Fx) / lim - s0) / (1 - s0), 0, 1);
+  const shareL = 0.5 + (muL / (muL + muR) - 0.5) * k;
+  return Fx * (1 - 2 * shareL);
 }
 
 /**
