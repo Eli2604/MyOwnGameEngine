@@ -187,11 +187,6 @@ function floatCells(w) {
 }
 
 /**
- * The sea's height at world (x, z) for something drawn on it (the open sea: no shoaling, no hull's
- * lee): the Gerstner waves' rise, with the ocean's uniforms (uWaves, uSteep, uTime, uLevel) shared.
- * GLSL: float oceanRise(vec2 xz) -> m over the sea's level.
- */
-/**
  * The sea's waves as uniforms (the Ocean's own: one sea at a time), for what is drawn on it or
  * against it elsewhere: a torpedo's track, the foam at a ship's side (render/frigate.js). uSeaOn: a
  * sea is drawn (0: none, the level stale).
@@ -203,17 +198,70 @@ export const SEA_WAVES = {
   uLevel: { value: 0 },
   uSeaOn: { value: 0 },
 };
+/** Steps of the search for the sea's point drawn over a place (oceanRise, riseOver). */
+export const RISE_STEPS = 4;
+/**
+ * The open sea's Gerstner displacement of its point (x, z) at time t (no shoaling, no hull's lee),
+ * as the sea's own vertex shader moves it (oWaves): waves [{ x, y (its way), z (k), w (amplitude) }],
+ * steep (uSteep). -> out [dx, dy, dz].
+ */
+export function gerstnerAt(waves, steep, t, x, z, out = [0, 0, 0]) {
+  let dx = 0, dy = 0, dz = 0;
+  for (let k = 0; k < waves.length; k++) {
+    const w = waves[k];
+    const kk = w.z, a = w.w;
+    if (!(kk > 0) || !a) continue;
+    const ph = kk * (w.x * x + w.y * z) - Math.sqrt(9.81 * kk) * t + k * 1.7;
+    const q = Math.min(1, steep / (kk * Math.max(a, 1e-4) * MAX_WAVES));
+    const c = Math.cos(ph);
+    dx += q * a * w.x * c;
+    dy += a * Math.sin(ph);
+    dz += q * a * w.y * c;
+  }
+  out[0] = dx;
+  out[1] = dy;
+  out[2] = dz;
+  return out;
+}
+const _rise = [0, 0, 0];
+/**
+ * The drawn sea's height (m over its level) over the place (x, z): the waves move each point of the
+ * sea sideways as well as up (Gerstner), so the point drawn over (x, z) is the one whose sideways
+ * shift brings it there, found in RISE_STEPS steps (p = x - shift(p)); its rise. As OCEAN_RISE_GLSL
+ * oceanRise.
+ */
+export function riseOver(waves, steep, t, x, z, steps = RISE_STEPS) {
+  const d = gerstnerAt(waves, steep, t, x, z, _rise);
+  for (let i = 0; i < steps; i++) gerstnerAt(waves, steep, t, x - d[0], z - d[2], d);
+  return d[1];
+}
+/**
+ * The sea's height at world (x, z) for something drawn on it (the open sea: no shoaling, no hull's
+ * lee), with the ocean's uniforms (uWaves, uSteep, uTime, uLevel) shared. GLSL: vec3 oceanDisp(vec2
+ * xz) -> the shift of the sea's point xz (oWaves' undamped); float oceanRise(vec2 xz) -> m over the
+ * sea's level of the surface drawn over xz (riseOver: the rise straight over the point, without the
+ * waves' sideways shift, sat a little off the drawn surface in a steep sea, the ships' wet band and
+ * a torpedo's track with it).
+ */
 export const OCEAN_RISE_GLSL = /* glsl */ `
 uniform vec4 uWaves[${MAX_WAVES}];
 uniform float uSteep, uTime, uLevel;
-float oceanRise(vec2 xz) {
-  float y = 0.0;
+vec3 oceanDisp(vec2 xz) {
+  vec3 d = vec3(0.0);
   for (int k = 0; k < ${MAX_WAVES}; k++) {
     vec4 w = uWaves[k];
-    float om = sqrt(9.81 * w.z);
-    y += w.w * sin(w.z * dot(w.xy, xz) - om * uTime + float(k) * 1.7);
+    if (w.z <= 0.0) continue;
+    float ph = w.z * dot(w.xy, xz) - sqrt(9.81 * w.z) * uTime + float(k) * 1.7;
+    float q = min(1.0, uSteep / (w.z * max(w.w, 1e-4) * ${MAX_WAVES.toFixed(1)}));
+    float c = cos(ph);
+    d += vec3(q * w.w * w.x * c, w.w * sin(ph), q * w.w * w.y * c);
   }
-  return y;
+  return d;
+}
+float oceanRise(vec2 xz) {
+  vec3 d = oceanDisp(xz);
+  for (int i = 0; i < ${RISE_STEPS}; i++) d = oceanDisp(xz - d.xz);
+  return d.y;
 }`;
 
 export class Ocean {
