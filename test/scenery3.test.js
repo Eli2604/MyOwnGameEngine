@@ -97,14 +97,14 @@ test('the city cars: each family a shaped body (paint, glass, detail) of its siz
 import { shoreLayers, SHORE } from '../src/render/worldSurface.js';
 import { PBR } from '../src/render/pbr.js';
 
-test('the shore: wet sand at the sea, a strip of dry sand over it, grass above; rock and walls kept', () => {
+test('the shore: wet sand under the sea, sand over it (drawn wet to the swash\'s reach), grass above; rock and walls kept', () => {
   const level = 2;
-  const ys = [1.2, 1.9, 2.1, 2.2 + SHORE.wet, 2 + SHORE.dry + 0.2, 2.1, 2.1];
+  const ys = [1.2, 1.7, 2.1, 2.2 + SHORE.wet, 2 + SHORE.dry + 0.2, 2.1, 2.1];
   const lay = Uint8Array.from([PBR.sand, PBR.grass, PBR.soil, PBR.grass, PBR.grass, PBR.rock, PBR.stoneAshlar]);
   const pos = new Float32Array(ys.length * 3);
   ys.forEach((y, k) => (pos[k * 3 + 1] = y));
   shoreLayers(lay, pos, ys.length, level);
-  assert.deepEqual(Array.from(lay), [PBR.wetSand, PBR.wetSand, PBR.wetSand, PBR.sand, PBR.grass, PBR.rock, PBR.stoneAshlar]);
+  assert.deepEqual(Array.from(lay), [PBR.wetSand, PBR.wetSand, PBR.sand, PBR.sand, PBR.grass, PBR.rock, PBR.stoneAshlar]);
 });
 
 // the land round a scene (render/edgeGround.js): the scene's own ground, at its level

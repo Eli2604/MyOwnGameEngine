@@ -110,7 +110,7 @@ const v3 = (a) => `vec3(${a.map((x) => x.toFixed(5)).join(', ')})`;
  *  ripple: m from crest to crest of the ripple marks the waves leave in the sand; near: m from the
  *  water within which the ground is the shore's.
  */
-export const SWASH = { T: 7, up: 0.35, min: 0.08, perHs: 0.12, max: 0.36, ripple: 0.13, near: 6 };
+export const SWASH = { T: 7, up: 0.35, min: 0.08, perHs: 0.12, max: 0.36, ripple: 0.13, near: 9 };
 
 /** How high over the still sea (m) the swash of waves Hs high runs up. */
 export const swashReach = (Hs) => Math.max(SWASH.min, Math.min(SWASH.max, SWASH.min + SWASH.perHs * Math.max(0, Hs)));

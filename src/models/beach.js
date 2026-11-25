@@ -91,8 +91,25 @@ export function beachGround(s, along, o = {}) {
   return { y: 0.62 + (back - 0.62) * smooth(t) + crest, band: t < 1 ? 'dune' : 'back' };
 }
 
-/** The colour of a band's sand (n: a little noise). */
-export function beachColor(band, n = 0) {
+/** How far (m) the bands' colours fade into each other up the beach (beachColor's at), and how far their line wanders along it. */
+export const BAND_FADE = { wet: 3.2, dune: 2.4, wander: 1.1 };
+/**
+ * The colour of a band's sand (n: a little noise). at = { s (m inland of the waterline), along (m),
+ * strand, dry, seed } (optional): the wet strand's colour fading into the dry sand's over
+ * BAND_FADE.wet up the beach and the dry sand's into the dunes' over BAND_FADE.dune, the lines
+ * wandering along the shore (each voxel its band's colour drew a hard straight line down the beach).
+ */
+export function beachColor(band, n = 0, at = null) {
+  if (at && band !== 'bar' && band !== 'sea' && band !== 'back') {
+    const strand = at.strand ?? BEACH.strand, dry = at.dry ?? BEACH.dry, seed = at.seed ?? 1, a = at.along ?? 0;
+    const wig = BAND_FADE.wander * (0.6 * Math.sin(a * 0.37 + seed) + 0.4 * Math.sin(a * 1.13 + seed * 2.3));
+    const wet = beachColor('strand', n), dr = beachColor('dry', n);
+    const t = smooth((at.s - strand + BAND_FADE.wet / 2 + wig) / BAND_FADE.wet);
+    const c = wet.map((v, k) => v + (dr[k] - v) * t);
+    const du = beachColor('dune', n);
+    const u = smooth((at.s - strand - dry + BAND_FADE.dune / 2 - 0.7 * wig) / BAND_FADE.dune);
+    return c.map((v, k) => v + (du[k] - v) * u);
+  }
   if (band === 'bar') return [0.72 + n, 0.65 + n, 0.48 + n * 0.5]; // a bank's crest: washed pale
   if (band === 'strand' || band === 'sea') return [0.6 + n, 0.53 + n, 0.38 + n * 0.5]; // wet: darker
   if (band === 'dune') return [0.85 + n, 0.78 + n, 0.6 + n * 0.5];
@@ -238,7 +255,7 @@ export default {
         const nb = Math.min(...[[cx - step, cz], [cx + step, cz], [cx, cz - step], [cx, cz + step]].map(([a, b]) => sea + at(a, b).y));
         const bottom = Math.max(0, Math.min(y - Math.max(2.2 * h, 0.6), nb - h));
         const n = (hash2(i, k, p.seed) - 0.5) * 0.05;
-        prims.push({ shape: 'box', min: [x, bottom, z], max: [x + step, y, z + step], material: 'beachSand', anchored: true, color: beachColor(g.band, n), variation: 0.05 });
+        prims.push({ shape: 'box', min: [x, bottom, z], max: [x + step, y, z + step], material: 'beachSand', anchored: true, color: beachColor(g.band, n, { s: zw - cz, along: cx, strand: p.strand, dry: p.dry, seed: p.seed }), variation: 0.05 });
         prims.push(...beachDressing(i, k, zw - cz, cx, x, z, y, step, od));
       }
     // (the banks are the sea's real floor: the shelf the sea makes up starts beyond them, render/ocean.js)

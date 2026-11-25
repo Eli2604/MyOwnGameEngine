@@ -188,11 +188,6 @@ function floatCells(w) {
 }
 
 /**
- * The sea's height at world (x, z) for something drawn on it (the open sea: no shoaling, no hull's
- * lee): the Gerstner waves' rise, with the ocean's uniforms (uWaves, uSteep, uTime, uLevel) shared.
- * GLSL: float oceanRise(vec2 xz) -> m over the sea's level.
- */
-/**
  * The sea's waves as uniforms (the Ocean's own: one sea at a time), for what is drawn on it or
  * against it elsewhere: a torpedo's track, the foam at a ship's side (render/frigate.js). uSeaOn: a
  * sea is drawn (0: none, the level stale).
@@ -204,17 +199,122 @@ export const SEA_WAVES = {
   uLevel: { value: 0 },
   uSeaOn: { value: 0 },
 };
+/**
+ * The white water laid on the sea in spots [x, z, r, s] (render/waveSpray.js setFoam: the waves
+ * breaking on a face, the spray falling back, a shot's column, the white water round the kraken's
+ * arms): broken white water, not a solid disc (a spot 13 m across round the kraken's mantle was a
+ * flat white disc): its edge ragged and holes and streaks through it (two scales of noise in the
+ * spot's own frame, its blotches ~a fifth of its radius, drifting), thicker in a ring where it
+ * spreads than in its middle. GLSL: float oSprayFoam(vec2 xz) (with oNoise and the uniforms
+ * uSprayFoam, uSprayFoamN, uTime); sprayFoamAt is the same in JS (with a noise(x, z) of 0..1).
+ */
+export const SPRAY_FOAM = { ragged: 0.4, lobes: 0.7, edge: 0.55, middle: 0.55, holes: [0.3, 0.6], blotch: 0.22 };
+export const SPRAY_FOAM_GLSL = /* glsl */ `
+float oSprayFoam(vec2 xz) {
+  float f = 0.0;
+  for (int k = 0; k < 24; k++) {
+    if (float(k) >= uSprayFoamN) break;
+    vec4 F = uSprayFoam[k];
+    vec2 dv = xz - F.xy;
+    float d = length(dv);
+    if (d > F.z * ${(1 + (SPRAY_FOAM.ragged + SPRAY_FOAM.lobes) / 2).toFixed(2)}) continue;
+    vec2 q = dv / max(1.2, F.z * ${SPRAY_FOAM.blotch.toFixed(2)}) + F.xy * 0.73;
+    float n = oNoise(q + uTime * 0.05) * 0.6 + oNoise(q * 3.1 - uTime * 0.11) * 0.4;
+    float rr = d / F.z + (n - 0.5) * ${SPRAY_FOAM.ragged.toFixed(2)} + (oNoise(q * 0.35 + 5.0) - 0.5) * ${SPRAY_FOAM.lobes.toFixed(2)};
+    float body = 1.0 - smoothstep(${SPRAY_FOAM.edge.toFixed(2)}, 1.0, rr);
+    float ring = mix(${SPRAY_FOAM.middle.toFixed(2)}, 1.0, smoothstep(0.15, 0.75, rr));
+    float holes = smoothstep(${SPRAY_FOAM.holes[0].toFixed(2)}, ${SPRAY_FOAM.holes[1].toFixed(2)}, n);
+    f = max(f, F.w * body * ring * holes);
+  }
+  return f;
+}`;
+/** The same as SPRAY_FOAM_GLSL's oSprayFoam at (x, z) for the spots, at time t; noise(x, z) -> 0..1 (the shader's oNoise). */
+export function sprayFoamAt(spots, x, z, t, noise) {
+  const S = SPRAY_FOAM;
+  const sm = (a, b, v) => {
+    const u = Math.min(1, Math.max(0, (v - a) / (b - a)));
+    return u * u * (3 - 2 * u);
+  };
+  let f = 0;
+  for (const [fx, fz, r, s] of spots) {
+    const dx = x - fx, dz = z - fz;
+    const d = Math.hypot(dx, dz);
+    if (d > r * (1 + (S.ragged + S.lobes) / 2)) continue;
+    const sc = Math.max(1.2, r * S.blotch);
+    const qx = dx / sc + fx * 0.73, qz = dz / sc + fz * 0.73;
+    const n = noise(qx + t * 0.05, qz + t * 0.05) * 0.6 + noise(qx * 3.1 - t * 0.11, qz * 3.1 - t * 0.11) * 0.4;
+    const rr = d / r + (n - 0.5) * S.ragged + (noise(qx * 0.35 + 5, qz * 0.35 + 5) - 0.5) * S.lobes;
+    const body = 1 - sm(S.edge, 1, rr);
+    const ring = S.middle + (1 - S.middle) * sm(0.15, 0.75, rr);
+    const holes = sm(S.holes[0], S.holes[1], n);
+    f = Math.max(f, s * body * ring * holes);
+  }
+  return f;
+}
+/** Steps of the search for the sea's point drawn over a place (oceanRise, riseOver). */
+export const RISE_STEPS = 4;
+/**
+ * The open sea's Gerstner displacement of its point (x, z) at time t (no shoaling, no hull's lee),
+ * as the sea's own vertex shader moves it (oWaves): waves [{ x, y (its way), z (k), w (amplitude) }],
+ * steep (uSteep). -> out [dx, dy, dz].
+ */
+export function gerstnerAt(waves, steep, t, x, z, out = [0, 0, 0]) {
+  let dx = 0, dy = 0, dz = 0;
+  for (let k = 0; k < waves.length; k++) {
+    const w = waves[k];
+    const kk = w.z, a = w.w;
+    if (!(kk > 0) || !a) continue;
+    const ph = kk * (w.x * x + w.y * z) - Math.sqrt(9.81 * kk) * t + k * 1.7;
+    const q = Math.min(1, steep / (kk * Math.max(a, 1e-4) * MAX_WAVES));
+    const c = Math.cos(ph);
+    dx += q * a * w.x * c;
+    dy += a * Math.sin(ph);
+    dz += q * a * w.y * c;
+  }
+  out[0] = dx;
+  out[1] = dy;
+  out[2] = dz;
+  return out;
+}
+const _rise = [0, 0, 0];
+/**
+ * The drawn sea's height (m over its level) over the place (x, z): the waves move each point of the
+ * sea sideways as well as up (Gerstner), so the point drawn over (x, z) is the one whose sideways
+ * shift brings it there, found in RISE_STEPS steps (p = x - shift(p)); its rise. As OCEAN_RISE_GLSL
+ * oceanRise.
+ */
+export function riseOver(waves, steep, t, x, z, steps = RISE_STEPS) {
+  const d = gerstnerAt(waves, steep, t, x, z, _rise);
+  for (let i = 0; i < steps; i++) gerstnerAt(waves, steep, t, x - d[0], z - d[2], d);
+  return d[1];
+}
+/**
+ * The sea's height at world (x, z) for something drawn on it (the open sea: no shoaling, no hull's
+ * lee), with the ocean's uniforms (uWaves, uSteep, uTime, uLevel) shared. GLSL: vec3 oceanDisp(vec2
+ * xz) -> the shift of the sea's point xz (oWaves' undamped); float oceanRise(vec2 xz) -> m over the
+ * sea's level of the surface drawn over xz (riseOver: the rise straight over the point, without the
+ * waves' sideways shift, sat a little off the drawn surface in a steep sea, the ships' wet band and
+ * a torpedo's track with it).
+ */
 export const OCEAN_RISE_GLSL = /* glsl */ `
 uniform vec4 uWaves[${MAX_WAVES}];
 uniform float uSteep, uTime, uLevel;
-float oceanRise(vec2 xz) {
-  float y = 0.0;
+vec3 oceanDisp(vec2 xz) {
+  vec3 d = vec3(0.0);
   for (int k = 0; k < ${MAX_WAVES}; k++) {
     vec4 w = uWaves[k];
-    float om = sqrt(9.81 * w.z);
-    y += w.w * sin(w.z * dot(w.xy, xz) - om * uTime + float(k) * 1.7);
+    if (w.z <= 0.0) continue;
+    float ph = w.z * dot(w.xy, xz) - sqrt(9.81 * w.z) * uTime + float(k) * 1.7;
+    float q = min(1.0, uSteep / (w.z * max(w.w, 1e-4) * ${MAX_WAVES.toFixed(1)}));
+    float c = cos(ph);
+    d += vec3(q * w.w * w.x * c, w.w * sin(ph), q * w.w * w.y * c);
   }
-  return y;
+  return d;
+}
+float oceanRise(vec2 xz) {
+  vec3 d = oceanDisp(xz);
+  for (int i = 0; i < ${RISE_STEPS}; i++) d = oceanDisp(xz - d.xz);
+  return d.y;
 }`;
 
 export class Ocean {
@@ -651,17 +751,6 @@ float oShipFoam(vec2 xz, float t) {
   }
   return f;
 }
-// the white water of the waves breaking on a face, spreading from its base (render/waveSpray.js)
-float oSprayFoam(vec2 xz) {
-  float f = 0.0;
-  for (int k = 0; k < 24; k++) {
-    if (float(k) >= uSprayFoamN) break;
-    vec4 F = uSprayFoam[k];
-    float d = length(xz - F.xy);
-    f = max(f, F.w * (1.0 - smoothstep(0.45 * F.z, F.z, d)));
-  }
-  return f;
-}
 // round a whirlpool the waves die down (1: none near)
 float oVortCalm(vec2 xz) {
   float c = 1.0;
@@ -684,6 +773,7 @@ float oNoise(vec2 p) {
   vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(oHash(i), oHash(i + vec2(1, 0)), u.x), mix(oHash(i + vec2(0, 1)), oHash(i + vec2(1, 1)), u.x), u.y);
 }
+${SPRAY_FOAM_GLSL}
 // depth of the water at world (x, z): the map inside the scene, a shelf falling away outside it
 float oDepth(vec2 xz) {
   vec2 uv = (xz - uDepthBox.xy) / (uDepthBox.zw - uDepthBox.xy);

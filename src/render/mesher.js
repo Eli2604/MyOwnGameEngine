@@ -42,8 +42,10 @@ const GROUND_MOVE = 3;
  * How far (columns) along x and z a column of the ground looks for the edges of its terrace: a gentle
  * slope's steps one voxel high (a beach's 1:12, every 12 columns, terraces wider than the gaussian's
  * reach that it left flat with a rounded step between) become a ramp from edge to edge (groundRamp).
+ * The default (meshChunk opts.ramp: by the quality tier, render/quality.js groundRamp); terraces up to
+ * about a third more than it wide are one slope (at 12 a dune beach's 16–22 columns kept flat treads).
  */
-export const GROUND_RAMP = 12;
+export const GROUND_RAMP = 24;
 // (the weights of a full window: a field with less than 55 % of it found is not used)
 const GROUND_W = (() => {
   let s = 0;
@@ -145,7 +147,8 @@ export function meshChunk(sample, box, opts = {}) {
   const GR = GROUND_R;
   // (the columns beyond the margin read through sample(): the field the same in every chunk; each
   // column's top near a height found once)
-  const GE = GR + GROUND_RAMP + 2;
+  const RAMP = opts.ramp ?? GROUND_RAMP;
+  const GE = GR + RAMP + 2;
   const TW = nx + 2 * GE, TD = nz + 2 * GE;
   const topsY = groundOf ? new Int32Array(TW * TD).fill(-1 << 30) : null;
   const topsV = groundOf ? new Float32Array(TW * TD) : null;
@@ -187,7 +190,7 @@ export function meshChunk(sample, box, opts = {}) {
         let up = 0, dn = 0, flat = 0;
         for (const sg of [-1, 1]) {
           let d = 1;
-          for (; d <= GROUND_RAMP; d++) {
+          for (; d <= RAMP; d++) {
             const u = ax ? colTop(gx, gz + sg * d, yc) : colTop(gx + sg * d, gz, yc);
             if (u === t) continue;
             if (u === t + 1 && !up) up = d;
@@ -195,7 +198,7 @@ export function meshChunk(sample, box, opts = {}) {
             else d = -1; // (a cliff, the ground ending, or the same way twice: no ramp along this axis)
             break;
           }
-          if (d > GROUND_RAMP) flat++;
+          if (d > RAMP) flat++;
           if (d < 0) up = dn = -1;
         }
         // (one edge in reach and none the other way: that one is beyond the reach)
@@ -203,11 +206,11 @@ export function meshChunk(sample, box, opts = {}) {
           sw += 1 / (up + dn - 1);
           sf += (dn - 0.5) / (up + dn - 1) / (up + dn - 1);
         } else if (up > 0 && dn === 0 && flat === 1) {
-          const span = up + GROUND_RAMP;
+          const span = up + RAMP;
           sw += 1 / span;
-          sf += (GROUND_RAMP + 0.5) / span / span;
+          sf += (RAMP + 0.5) / span / span;
         } else if (dn > 0 && up === 0 && flat === 1) {
-          const span = dn + GROUND_RAMP;
+          const span = dn + RAMP;
           sw += 1 / span;
           sf += (dn - 0.5) / span / span;
         }
@@ -218,6 +221,19 @@ export function meshChunk(sample, box, opts = {}) {
     rampY[key] = yc;
     rampV[key] = r;
     return r;
+  };
+  // is the cell at (vx, vy, vz) a one-voxel step of the ground (the four columns round it with a top
+  // near, no two more than a voxel apart)? A riser of a gentle slope's terraces, not a cliff or a wall
+  const oneStep = (vx, vy, vz) => {
+    const yc = Math.round(vy), x0 = Math.floor(vx), z0 = Math.floor(vz);
+    let lo = Infinity, hi = -Infinity;
+    for (let k = 0; k < 4; k++) {
+      const t = colTop(x0 + (k & 1), z0 + (k >> 1), yc);
+      if (!(t === t)) return false;
+      lo = Math.min(lo, t);
+      hi = Math.max(hi, t);
+    }
+    return hi - lo <= 1;
   };
   // [height, dh/dx, dh/dz] at (vx, vz) near vy: a gaussian over (2·GR+1)² columns (vx, vy, vz the
   // surface-nets vertex, in its cell: the window inside the margin, the same in a neighbouring chunk)
@@ -374,15 +390,28 @@ export function meshChunk(sample, box, opts = {}) {
     // voxel steps, which the 5³ blur and its relaxing leave as rounded steps, become the slope);
     // its normal the field's
     let hn = null;
+    let dyG = 0; // (how far the ground field moved it up or down)
     // (a crust two voxels thick, a beach laid over nothing: its 5³ density has no slope up through it; the 3³ has)
-    if (groundOf && groundOf(best) && (grad(B5, vx, vy, vz, g) || grad(B3, vx, vy, vz, g)) && g[1] > 0.5) {
+    const onGround = groundOf && groundOf(best) && (grad(B5, vx, vy, vz, g) || grad(B3, vx, vy, vz, g));
+    if (onGround && g[1] > 0.5) {
       const H = groundHeight(ux, uy, uz);
       if (H) {
         const k = smooth01((g[1] - 0.5) / 0.35);
-        vy += Math.max(-GROUND_MOVE, Math.min(GROUND_MOVE, H[0] - vy)) * k;
+        dyG = Math.max(-GROUND_MOVE, Math.min(GROUND_MOVE, H[0] - vy)) * k;
+        vy += dyG;
         hn = [-H[1], 1, -H[2]];
         const l = Math.hypot(hn[0], 1, hn[2]);
         hn = [hn[0] / l, 1 / l, hn[2] / l, k];
+      }
+    } else if (onGround && g[1] > -0.3 && oneStep(ux, uy, uz)) {
+      // a terrace's riser, one voxel high: onto the field as well (left where it was, a little face
+      // standing under the ramp: a crease along a beach at each terrace's edge, dark in its occlusion)
+      const H = groundHeight(ux, uy, uz);
+      if (H && Math.abs(H[0] - vy) <= 1.2) {
+        dyG = H[0] - vy;
+        vy = H[0];
+        const l = Math.hypot(H[1], 1, H[2]);
+        hn = [-H[1] / l, 1 / l, -H[2] / l, 1];
       }
     }
     const id = pos.length / 3;
@@ -401,8 +430,13 @@ export function meshChunk(sample, box, opts = {}) {
     nrm.push(g[0], g[1], g[2]);
     shp.push(s);
     // occlusion: the density a voxel and a half out along the normal (0.25 or so on an open
-    // flat face; more in a corner or a crevice)
-    const o = tri(B5, vx + g[0] * 1.5, vy + g[1] * 1.5, vz + g[2] * 1.5);
+    // flat face; more in a corner or a crevice); for the ground laid onto its field, from where its
+    // voxels' surface is and a voxel further out (from the ramp, sunk under a terrace's tread, the
+    // probe found the tread over it, and a voxel and a half out the riser at a terrace's edge: dark
+    // down each terrace or along each edge, a sharp line along a beach); a wall or a rock standing
+    // on it still reaches that far
+    const out = 1.5 + (hn ? hn[3] : 0);
+    const o = tri(B5, vx + g[0] * out, vy - dyG + g[1] * out, vz + g[2] * out);
     aoA.push(Math.max(0, Math.min(1, 1 - (o - 0.18) * 2.2)));
     vmat.push(best);
     cells.push(cx, cy, cz);
@@ -574,21 +608,24 @@ export function expandMesh(m) {
 
 /**
  * How far round a chunk's box meshChunk reads its samples (the blur's margin, and the ground's
- * columns GROUND_R each way of a vertex, a sample further up and down): what a worker is sent.
+ * columns GROUND_R each way of a vertex and their terraces' edges ramp further, a sample further
+ * up and down): what a worker is sent.
  */
-export const SAMPLE_MARGIN = GROUND_R + GROUND_RAMP + 3;
+export const sampleMargin = (ramp = GROUND_RAMP) => GROUND_R + ramp + 3;
+export const SAMPLE_MARGIN = sampleMargin();
 /** The same up and down (the ground's columns are searched GROUND_R up and down, its ramps only across). */
 export const SAMPLE_MARGIN_Y = GROUND_R + 3;
 
 /**
  * meshChunk and expandMesh over samples given as an array (a worker's job, render/meshPool.js):
  * job = { box, step, h, sub: { o: [x, y, z] (its low corner), n: [nx, ny, nz], data (material ids,
- * x fastest) }, sharp (per material 0..1), field (per material: 1 the ground's height field) }.
- * The same mesh as meshChunk over the world's own samples, as long as sub covers SAMPLE_MARGIN (SAMPLE_MARGIN_Y up and down) round the
+ * x fastest) }, sharp (per material 0..1), field (per material: 1 the ground's height field), ramp
+ * (opts.ramp; GROUND_RAMP if none) }.
+ * The same mesh as meshChunk over the world's own samples, as long as sub covers sampleMargin(ramp) (SAMPLE_MARGIN_Y up and down) round the
  * box (a read outside it throws). -> { m, e } or null (nothing there).
  */
 export function meshFromSamples(job) {
-  const { box, step, h, sub, sharp, field } = job;
+  const { box, step, h, sub, sharp, field, ramp } = job;
   const [ox, oy, oz] = sub.o;
   const [sx, sy, sz] = sub.n;
   const D = sub.data;
@@ -599,6 +636,6 @@ export function meshFromSamples(job) {
     if (x < 0 || y < 0 || z < 0 || x >= sx || y >= sy || z >= sz) throw new Error(`sample outside the job's samples (${x + ox}, ${y + oy}, ${z + oz})`);
     return D[x + sx * (y + sy * z)];
   };
-  const m = meshChunk(sample, box, { sharpOf: (mt) => sharp[mt], groundOf: (mt) => field[mt] === 1, h, step });
+  const m = meshChunk(sample, box, { sharpOf: (mt) => sharp[mt], groundOf: (mt) => field[mt] === 1, h, step, ramp });
   return m ? { m, e: expandMesh(m) } : null;
 }

@@ -110,7 +110,7 @@ export function setWaterSea(world, ocean) {
  *    crests along the waves' (across the way they run), forking; in the normal and a little in the
  *    colour (the troughs darker), near the camera only (they would shimmer far off).
  */
-export function addUnderwater(shader, P, { voxels = false, shore = null } = {}) {
+export function addUnderwater(shader, P, { voxels = false, shore = null, wet = null } = {}) {
   Object.assign(shader.uniforms, WATER_UNIFORMS);
   shader.fragmentShader = shader.fragmentShader
     .replace(
@@ -148,20 +148,37 @@ ${WATER_GLSL}`,
   ${
     shore
       ? `float swH = -uwD;
-  if (uWHasSea > 0.5 && swH > -1.5 && swH < uWSwash.x + 0.08 && dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz) > 0.6) {
+  if (uWHasSea > 0.5 && swH > -1.5 && swH < max(uWSwash.x + 0.08, ${wet ? (wet.top + wet.ragged + wet.soft + 0.03).toFixed(3) : '0.0'}) && dot(normal, (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz) > 0.6) {
     vec2 swUv = (uwP.xz - uWDepthBox.xy) / (uWDepthBox.zw - uWDepthBox.xy);
     float swNear = texture2D(uWDepthTex, clamp(swUv, 0.0, 1.0)).g;
     if (swNear > 0.02) {
       if (${shore}) {
         float swA = (dot(uwP.xz, uWSwash.zw) + 0.12 * wNoise(uwP.xz * 0.9) + 0.03 * wNoise(uwP.xz * 3.1)) * ${(6.2832 / SWASH.ripple).toFixed(2)};
         float swR = (1.0 - smoothstep(7.0, 18.0, distance(cameraPosition, uwP))) * smoothstep(uWSwash.x + 0.08, uWSwash.x - 0.04, swH);
-        normal = normalize(normal + (viewMatrix * vec4(uWSwash.z, 0.0, uWSwash.w, 0.0)).xyz * (cos(swA) * 0.16 * swR));
+        // (its length kept: the normal here need not be of length 1, and normalized in this band and
+        // not outside it the light changed at a hard line along the beach, the band's top)
+        normal = normalize(normal + (viewMatrix * vec4(uWSwash.z, 0.0, uWSwash.w, 0.0)).xyz * (cos(swA) * 0.16 * swR)) * length(normal);
         diffuseColor.rgb *= 1.0 - 0.07 * swR * (0.5 - 0.5 * sin(swA));
       }
+      ${
+        wet
+          ? `// the sand the swash wets: dark up to a ragged line about its reach, a damp fringe over it
+      // fading into the dry (no hard edge along a contour of the slope)
+      if (${wet.sand}) {
+        float swTop = ${wet.top.toFixed(3)} + ${wet.ragged.toFixed(3)} * (wNoise(uwP.xz * 0.55 + 3.1) * 1.3 + wNoise(uwP.xz * 2.2 + 1.7) * 0.7 - 1.0);
+        float swDamp = smoothstep(swTop + ${wet.soft.toFixed(3)}, swTop - 0.02, swH + 0.015 * (wNoise(uwP.xz * 9.0) - 0.5)) * smoothstep(0.02, 0.2, swNear);
+        diffuseColor.rgb *= mix(vec3(1.0), vec3(${wet.tint.map((v) => v.toFixed(3)).join(', ')}), swDamp);
+        roughnessFactor = mix(roughnessFactor, min(roughnessFactor, 0.62), swDamp);
+      }`
+          : ''
+      }
       if (swH > -0.1) {
-        float swP = fract(uWTime * uWSwash.y + wNoise(uwP.xz * 0.09) * 2.0);
+        // (each stretch of the shore its own wave: the phase wanders along it at two scales, so the
+        // lobes are short and of many sizes, not long and straight)
+        float swP = fract(uWTime * uWSwash.y + wNoise(uwP.xz * 0.09) * 2.0 + wNoise(uwP.xz * 0.37 + 4.1) * 0.35);
         float swRun = swP < ${SWASH.up.toFixed(2)} ? 1.0 - pow(1.0 - swP / ${SWASH.up.toFixed(2)}, 2.0) : pow(1.0 - (swP - ${SWASH.up.toFixed(2)}) / ${(1 - SWASH.up).toFixed(2)}, 1.6);
-        float swF = uWSwash.x * swRun * (0.6 + 0.4 * wNoise(uwP.xz * 0.4 + 7.3));
+        // (its reach by place at three scales: the front a ragged, cusped edge with tongues and bays)
+        float swF = uWSwash.x * swRun * (0.5 + 0.3 * wNoise(uwP.xz * 0.4 + 7.3) + 0.14 * wNoise(uwP.xz * 1.3 + 2.9) + 0.06 * wNoise(uwP.xz * 4.1));
         float swU = smoothstep(swF + 0.006, swF - 0.006, swH);
         float swL = wNoise(uwP.xz * 5.0 + uWTime * 0.25) * 0.6 + wNoise(uwP.xz * 14.0) * 0.4;
         float swE = swU * smoothstep(swF - 0.045 - 0.04 * swL, swF - 0.004, swH);

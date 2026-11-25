@@ -4,12 +4,14 @@ import { addUnderwater } from './waterSurface.js';
 import { shadeVoxel, SHADE_OUT } from './voxels.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { AB } from '../sim/activity.js';
-import { meshChunk, expandMesh, SAMPLE_MARGIN, SAMPLE_MARGIN_Y } from './mesher.js';
+import { meshChunk, expandMesh, sampleMargin, SAMPLE_MARGIN_Y, GROUND_RAMP } from './mesher.js';
 import { meshPool } from './meshPool.js';
 import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR, pbrWant } from './pbr.js';
 import { canopyOf, floorLayer } from './forestFloor.js';
 
 const CHUNK = 16; // voxels a side: the unit that is meshed again when its voxels change
+// (what is kept of a world left, built: WorldSurface stash)
+const KEPT = ['world', 'cdim', 'chunks', 'bdim', 'batches', 'groundTop', 'floor', 'groundDone', 'ready', 'cutZ', 'shadedMode', 'sweptMode', 'lastShade', 'shadeAt'];
 const BATCH = 2; // chunks a side drawn as one mesh (2×2×2: 8 chunks a draw call)
 const GROUND = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'cobbles', 'rock', 'waterEdge', 'moss']);
 const SHARP_OF_MAT = Float32Array.from(PBR_OF_MAT, (k) => PBR_LAYERS[k].sharp);
@@ -46,19 +48,27 @@ export function streetLayer(layer, r, g, b, up, above) {
 }
 
 const L_SAND = PBR.sand, L_WETSAND = PBR.wetSand;
-/** The swash's reach over the still sea (m), and the dry sand's above it (render/worldSurface.js shoreLayers). */
-export const SHORE = { wet: 0.3, dry: 0.65 };
 /**
- * The ground at the sea's edge: wet sand from under the water up to SHORE.wet over it, dry sand above
- * that to SHORE.dry where it was grass or earth (a beach, not turf to the water). lay: per vertex its
- * layer (changed in place); pos: the vertices' positions (y in the sea's frame); level: the still sea.
+ * The shore's bands (m over the still sea): the sand always under water (under: the wet sand's layer),
+ * the swash's reach (wet: the sand drawn wet up to it, its line ragged by `ragged` either way and
+ * fading into the dry over `soft`, render/waterSurface.js addUnderwater wet; tint: wet sand's colour
+ * over dry's, the wetSand layer's over the sand's), and the dry sand's top (dry: sand above the wet
+ * where it was grass or earth).
+ */
+export const SHORE = { under: -0.2, wet: 0.3, ragged: 0.07, soft: 0.1, dry: 0.65, tint: [0.67, 0.64, 0.64] };
+/**
+ * The ground at the sea's edge: the wet sand's layer under the water (below SHORE.under), sand from
+ * there up to SHORE.dry where it was grass or earth (a beach, not turf to the water), drawn wet up to
+ * the swash's reach in the shader (a ragged, soft line: by vertex layers it was a hard edge along a
+ * contour of the slope). lay: per vertex its layer (changed in place); pos: the vertices' positions
+ * (y in the sea's frame); level: the still sea.
  */
 export function shoreLayers(lay, pos, nv, level) {
   for (let v = 0; v < nv; v++) {
     const L = lay[v];
     if (L !== L_SAND && L !== L_GRASS && L !== L_SOIL && L !== L_GRAVEL) continue;
     const d = pos[v * 3 + 1] - level;
-    if (d < SHORE.wet) lay[v] = L === L_GRAVEL ? L_GRAVEL : L_WETSAND;
+    if (d < SHORE.under) lay[v] = L === L_GRAVEL ? L_GRAVEL : L_WETSAND;
     else if (d < SHORE.dry && L !== L_GRAVEL) lay[v] = L_SAND;
   }
 }
@@ -103,9 +113,9 @@ export class WorldSurface {
       injectPBR(shader, 'voxel');
       addCloudShadow(shader);
       // (and the shore at the sea's edge: the swash, the ripple marks on its sand)
-      addUnderwater(shader, 'vPbrP', { voxels: true, shore: `(abs(vPbrIds.x - ${L_SAND}.0) < 0.5 || abs(vPbrIds.x - ${L_WETSAND}.0) < 0.5)` });
+      addUnderwater(shader, 'vPbrP', { voxels: true, shore: `(abs(vPbrIds.x - ${L_SAND}.0) < 0.5 || abs(vPbrIds.x - ${L_WETSAND}.0) < 0.5)`, wet: { sand: `abs(vPbrIds.x - ${L_SAND}.0) < 0.5`, top: SHORE.wet, ragged: SHORE.ragged, soft: SHORE.soft, tint: SHORE.tint } });
     };
-    this.material.customProgramCacheKey = () => 'worldSurface4';
+    this.material.customProgramCacheKey = () => 'worldSurface5';
     this.mode = 'realistic';
     this.cut = 1;
     this.showGround = true;
@@ -113,6 +123,8 @@ export class WorldSurface {
     this.group.visible = false;
     this.budgetMs = 6; // meshing a frame (quality presets: render/quality.js)
     this.lodNear = 60; // metres: farther chunks meshed coarser
+    this.keep = 0; // worlds left kept built, hidden (stash; quality presets: keepPlaces)
+    this.ramp = GROUND_RAMP; // columns a gentle slope's terraces are looked along for their edges (render/mesher.js; quality presets: groundRamp)
     this.lastShade = -1;
     // shading a frame (ms): with every block awake (rain on all of it) the whole surface was shaded
     // again every 60 ms in one frame; now a sweep goes on over frames within this, where it left off
@@ -123,9 +135,17 @@ export class WorldSurface {
   }
 
   setWorld(world) {
-    for (const b of this.batches ?? []) this.disposeBatch(b);
-    this.world = world;
+    // (the place left kept built, hidden, while `keep` allows: back to it, its meshes are shown
+    // again and only the chunks whose voxels changed meshed again; a jump back to the docks from the
+    // sea rebuilt the whole surface)
+    const back = this.kept?.get(world);
+    if (back) this.kept.delete(world);
+    if (this.world && this.world !== world && this.keep > 0) this.stash();
+    else for (const b of this.batches ?? []) this.disposeBatch(b);
+    this.trimKept();
     this.gen = (this.gen ?? 0) + 1; // (what workers send back for an older world is dropped)
+    if (back) return this.restore(world, back);
+    this.world = world;
     this.landed = [];
     const C = CHUNK;
     this.cdim = [Math.ceil(world.nx / C), Math.ceil(world.ny / C), Math.ceil(world.nz / C)];
@@ -155,6 +175,55 @@ export class WorldSurface {
     this.version = -1;
     this.forceAll = true;
     this.ready = false; // (every chunk meshed once: the view shows the cubes till then)
+  }
+
+  /**
+   * The world now drawn put aside, built: its chunks and batches (their meshes out of the group),
+   * its ground's tops; the shading's per-voxel memo let go (made again when it comes back). At
+   * most `keep` worlds kept, the oldest's meshes freed.
+   */
+  stash() {
+    const st = {};
+    for (const k of KEPT) st[k] = this[k];
+    for (const b of this.batches) if (b.mesh) this.group.remove(b.mesh);
+    // (a chunk out at a worker: meshed again when it comes back)
+    for (const ch of this.chunks)
+      if (ch.inFlight) {
+        ch.inFlight = 0;
+        ch.dirty = true;
+      }
+    for (const { ch } of this.landed ?? []) ch.dirty = true;
+    this.kept ??= new Map();
+    this.kept.delete(this.world);
+    this.kept.set(this.world, st);
+    this.batches = [];
+    this.stamp = this.vcol = this.vglow = this.vmisc = null;
+  }
+
+  /** At most `keep` worlds kept (the tier may have dropped it: none on the lowest), the oldest's meshes freed. */
+  trimKept() {
+    while (this.kept?.size > (this.keep ?? 0)) {
+      const [w, old] = this.kept.entries().next().value;
+      for (const b of old.batches) if (b.mesh) b.mesh.geometry.dispose();
+      this.kept.delete(w);
+    }
+  }
+
+  /** Back to a world kept (stash): its meshes shown again, only what changed meanwhile meshed again. */
+  restore(world, st) {
+    Object.assign(this, st);
+    this.landed = [];
+    for (const b of this.batches) if (b.mesh) this.group.add(b.mesh);
+    this.stamp = new Int32Array(world.N);
+    this.vcol = new Float32Array(world.N * 3);
+    this.vglow = new Float32Array(world.N * 3);
+    this.vmisc = new Float32Array(world.N * 2);
+    this.pass = 1;
+    // (each chunk's hash against its voxels now: findDirty marks the ones that changed)
+    this.version = -1;
+    this.lastHash = -1e9;
+    this.forceAll = false;
+    this.restored = (this.restored ?? 0) + 1;
   }
 
   setVisible(v) {
@@ -372,7 +441,7 @@ export class WorldSurface {
   chunkJob(ch) {
     const { sample, box, s } = this.chunkSampler(ch);
     const w = this.world;
-    const E = SAMPLE_MARGIN, EY = SAMPLE_MARGIN_Y;
+    const E = sampleMargin(this.ramp), EY = SAMPLE_MARGIN_Y;
     const o = [box[0] - E, box[1] - EY, box[2] - E];
     const n = [box[3] - box[0] + 2 * E + 1, box[4] - box[1] + 2 * EY + 1, box[5] - box[2] + 2 * E + 1];
     const data = new w.mat.constructor(n[0] * n[1] * n[2]);
@@ -401,7 +470,7 @@ export class WorldSurface {
           }
       void sample;
     }
-    return { box, step: s, h: w.h, sub: { o, n, data }, sharp: SHARP_OF_MAT, field: FIELD_MAT };
+    return { box, step: s, h: w.h, sub: { o, n, data }, sharp: SHARP_OF_MAT, field: FIELD_MAT, ramp: this.ramp };
   }
 
   /** sampleAt over a box of voxels (o: its low corner, n: its size) into data, row by row. */
@@ -462,7 +531,7 @@ export class WorldSurface {
   buildChunk(ch) {
     const { sample, box, s } = this.chunkSampler(ch);
     const t0 = performance.now();
-    const m = meshChunk(sample, box, { sharpOf: (mt) => SHARP_OF_MAT[mt], groundOf: (mt) => FIELD_MAT[mt] === 1, h: this.world.h, step: s });
+    const m = meshChunk(sample, box, { sharpOf: (mt) => SHARP_OF_MAT[mt], groundOf: (mt) => FIELD_MAT[mt] === 1, h: this.world.h, step: s, ramp: this.ramp });
     this.stats.lastChunkMs = performance.now() - t0;
     this.finishChunk(ch, m, m ? expandMesh(m) : null, s);
   }

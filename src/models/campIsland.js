@@ -127,7 +127,7 @@ export default {
           // the beach: sand to the dunes' back, each band its colour, marram and driftwood on it
           const nb = Math.min(height(cx - step, cz), height(cx + step, cz), height(cx, cz - step), height(cx, cz + step));
           const bottom = Math.max(0, Math.min(y - Math.max(2.2 * h, 0.6), nb - h));
-          prims.push({ shape: 'box', min: [x, bottom, z], max: [x + step, y, z + step], material: 'beachSand', anchored: true, color: beachColor(bb.g.band, n - 0.04), variation: 0.05 });
+          prims.push({ shape: 'box', min: [x, bottom, z], max: [x + step, y, z + step], material: 'beachSand', anchored: true, color: beachColor(bb.g.band, n - 0.04, { s: bb.s, along: bb.along, seed: p.seed }), variation: 0.05 });
           // (the shore runs across the heading: its yaw for the driftwood)
           const yaw = -Math.atan2(cz, cx) + Math.PI / 2;
           if (y > sea - 0.3) prims.push(...beachDressing(Math.round(cx / step), Math.round(cz / step), bb.s, bb.along, x, z, y, step, { ...L.beach.o, yaw }));

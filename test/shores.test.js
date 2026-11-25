@@ -229,13 +229,14 @@ test('the swash: up fast and back slower, its reach by the waves; wet sand under
     if (zones[zones.length - 1] !== z) zones.push(z);
   }
   assert.deepEqual(zones, ['under', 'wet', 'dry']);
-  // and the surface's layers (render/worldSurface.js): wet sand up to the swash's reach, dry sand above
-  const ys = [-0.5, 0.05, SHORE.wet - 0.02, SHORE.wet + 0.05, 1.5];
+  // and the surface's layers (render/worldSurface.js): the wet sand's layer under the water, sand over
+  // it (drawn wet up to the swash's reach in the shader: render/waterSurface.js addUnderwater wet)
+  const ys = [-0.5, SHORE.under - 0.02, SHORE.under + 0.05, SHORE.wet + 0.05, 1.5];
   const lay = new Uint8Array(ys.length).fill(PBR.sand);
   const pos = new Float32Array(ys.length * 3);
   ys.forEach((y, k) => (pos[k * 3 + 1] = 3 + y));
   shoreLayers(lay, pos, ys.length, 3);
-  assert.deepEqual(Array.from(lay), [PBR.wetSand, PBR.wetSand, PBR.wetSand, PBR.sand, PBR.sand]);
+  assert.deepEqual(Array.from(lay), [PBR.wetSand, PBR.wetSand, PBR.sand, PBR.sand, PBR.sand]);
   assert.ok(Math.abs(SHORE.wet - swashReach(1.7)) < 0.08, 'the wet sand reaches about as high as a fresh breeze\'s swash');
 });
 

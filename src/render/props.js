@@ -59,7 +59,34 @@ export class PropsRenderer {
   }
 
   setWorld(world) {
+    // (the place left kept built, hidden, while `keep` allows (render/quality.js keepPlaces): back to
+    // it, its props shown again as they were, not built again (the docks' ~2 s on a jump back))
+    const K = this.kept?.get(world);
+    if (K) this.kept.delete(world);
+    if (this.world && this.world !== world && this.keep > 0) {
+      this.kept ??= new Map();
+      this.kept.delete(this.world);
+      this.decals?.off();
+      this.kept.set(this.world, { children: [...this.group.children], spin: this.spin, drawings: this.drawings, lodItems: this.lodItems, decals: this.decals });
+    } else this.decals?.dispose();
+    // (at most `keep` kept: the tier may have dropped it, none on the lowest)
+    while (this.kept?.size > (this.keep ?? 0)) {
+      const [w, old] = this.kept.entries().next().value;
+      old.decals?.dispose();
+      this.kept.delete(w);
+    }
+    this.decals = null;
     this.group.clear();
+    if (K) {
+      this.world = world;
+      for (const o of K.children) this.group.add(o);
+      this.spin = K.spin;
+      this.drawings = K.drawings;
+      this.lodItems = K.lodItems;
+      this.decals = K.decals?.apply(this.sunDir ? [this.sunDir.x, this.sunDir.z] : null) ?? null;
+      this.restored = (this.restored ?? 0) + 1;
+      return;
+    }
     this.spin = [];
     this.drawings = []; // props with a life of their own (the church: glass, timber that burns)
     this.lodItems = [];
@@ -81,7 +108,6 @@ export class PropsRenderer {
     }
     // the village's decals (render/decals.js): streaks from its sills and eaves, soot over its
     // flues and, once they have burnt, its openings; read by every library material
-    this.decals?.dispose();
     this.decals = villageDecals(world, this.drawings.filter((d) => d instanceof VillageDrawing), this.sunDir ? [this.sunDir.x, this.sunDir.z] : null);
   }
 
