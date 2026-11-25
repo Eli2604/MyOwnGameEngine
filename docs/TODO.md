@@ -573,9 +573,13 @@ scenes still too slow to play smoothly:
   the dock's whole view (main.js activateZone → view.setWorld, ~100 s on the laptop): a view kept
   per place, or a lighter rebuild, would cut it. The wreck beat's black sea after a jump was not
   seen again (the jumps now put the world right; the wreck beat rendered normally at 6 s): watch
-  for it. The kraken beat's bright discs were the water streaming off its arms drawn a fixed white
-  at night (now lit by the scene's light); re-check the beat in a full-quality capture (the last
-  ones were at the lowest tier on the shared machine).
+  for it. The kraken beat's bright white/blue blobs (fire.intro.jump('kraken', 41)) are still there: they
+  go when render/kraken.js drawWater is switched off (the strings of water streaming off its arms,
+  and the white-water spots it lays on the sea through waveSpray.extraFoam → ocean oSprayFoam),
+  and stay with only the shot's light off. The streams were a fixed white at night (now lit by the
+  scene's light, water2) but the blobs were still in the next capture, so the foam spots (solid
+  discs up to ~13 m, lit by the beat's moon light) or the streams' blending are next to try, one at
+  a time (the probe that would tell them apart timed out on the loaded machine).
 
 - Grid solvers (heat, air, smoke, water) on the GPU with WebGPU compute, CPU path kept as fallback.
 - Shared general physics: one rigid-body core for vehicles, debris, props and ragdolls.
