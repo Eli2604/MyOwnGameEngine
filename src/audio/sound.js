@@ -50,13 +50,13 @@ import { CarVoices } from './carVoices.js';
 import { hammerBlow, quenchSizzle, bellowsWhoosh } from './smithSound.js';
 import { heliCrashSound, heliHitSound } from './heliSound.js';
 import { RoomAcoustics } from './roomReverb.js';
-import { footstepVoice } from './footsteps.js';
+import { footstepVoice, creakVoice } from './footsteps.js';
 import { FOREST_SOUNDS, forestSound } from './forestSounds.js';
 import { waveImpactSound, cetaceanSplashSound, blowSound } from './physics.js';
 import { ricochetWhine, bulletStrike, hailKnock, hailSurface } from './physics.js';
 import { MATERIALS } from '../sim/materials.js';
 import { hailstone } from '../sim/ballistics.js';
-import { chantyAt, chantyNote, pawl, krakenRoar, timberCrack, broadside } from './seaVoices.js';
+import { tone, chantyAt, chantyNote, pawl, krakenRoar, timberCrack, broadside } from './seaVoices.js';
 import { bulletPass, impactSound, propagate, fireRoar, crackle, steamHiss, metalTick, aggregate, lodFor, windNoise, rainSound, wingBeat, gunshot, decompression, gainOf, dbOf, P_ATM } from './physics.js';
 
 const MAX_VOICES = 28;
@@ -67,6 +67,17 @@ export class SoundScape {
     this.ctx = null;
     this.running = false;
     this.acoustics = { enabled: true, amount: 1, occlusion: true };
+    // the boards' creak by the tier (render/quality.js creakDetail, creakVoices: setQuality)
+    this.creakDetail = 2;
+    this.creakVoices = 4;
+    this.creakEnds = [];
+  }
+
+  /** The quality tier (render/view.js setQuality): how finely the boards' creak is drawn and how many at once. */
+  setQuality(P) {
+    if (!P) return;
+    this.creakDetail = P.creakDetail ?? this.creakDetail;
+    this.creakVoices = P.creakVoices ?? this.creakVoices;
   }
 
   /** The room acoustics' settings ({ enabled, amount 0..2, occlusion }): the Sound menu. */
@@ -532,6 +543,8 @@ export class SoundScape {
         this.burst(t, e.type === 'plugged' ? 2 : 3, 'bandpass', 3200, 6, 0.25);
       } else if (e.type === 'blownOut') {
         this.thump(t, 0.9);
+      } else if (e.type === 'creak') {
+        this.creak(e); // a board under a foot (sim/boards.js)
       } else if (e.type === 'impact') {
         // sim/impact.js (and fragments landing: sim/vessels.js): the two bodies, struck
         if (!e.silent) this.impact(e);
@@ -907,6 +920,36 @@ export class SoundScape {
     const pl = this.place(at, o.own ? 0.35 : 1, 0.45, { noDelay: !!o.own });
     if (!pl) return;
     for (const L of layers) this.noiseTo(pl.out, pl.t0 + L.delay, L.dur, L.filter, L.freq, L.q, Math.max(0.0002, L.level * pl.gain));
+  }
+
+  /**
+   * A board creaking under a step (sim/boards.js stepOnBoard event: { pos, voice }): the layers of
+   * audio/footsteps.js creakVoice at the tier's detail; at most creakVoices at once (a squad on a
+   * deck: the first ones heard, the rest dropped), and through the one-shot budget (place).
+   */
+  creak(e) {
+    if (!this.running || !e?.voice) return;
+    const now = this.ctx.currentTime;
+    this.creakEnds = this.creakEnds.filter((x) => x > now);
+    if (this.creakEnds.length >= this.creakVoices) return;
+    const layers = creakVoice(e.voice, this.creakDetail);
+    let dur = 0.1;
+    for (const L of layers) dur = Math.max(dur, L.delay + L.dur);
+    const pl = this.place(e.pos, 1, dur + 0.1, { ref: 2 });
+    if (!pl) return;
+    this.creakEnds.push(now + dur);
+    for (const L of layers) {
+      const lv = Math.max(0.0002, L.level * pl.gain);
+      if (L.kind === 'noise') this.noiseTo(pl.out, pl.t0 + L.delay, L.dur, L.filter, L.freq, L.q, lv);
+      else {
+        const bp = this.ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.value = L.band;
+        bp.Q.value = L.q;
+        bp.connect(pl.out);
+        tone(this.ctx, bp, pl.t0 + L.delay, L.type, L.pts, L.dur, lv, Math.min(0.03, L.dur * 0.3));
+      }
+    }
   }
 
   stomp(p, weight = 1, material = 'soil') {

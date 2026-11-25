@@ -1078,8 +1078,23 @@ export class SquadAI {
     const n = stepNoise({ pace, surface, gearDb: m.mob?.noiseDb ?? 0, stealth });
     m.lastStep = { t: this.time, dB: n.dB, step: n.step, rattle: n.rattle, pace: n.pace, surface };
     this.host.sound?.({ pos: m.p.slice(), loudness_dB: n.dB, kind: 'footstep', source: m });
+    // a board under him (sim/boards.js via host.creak): it may creak, sneaking or not; a loose one he felt give he treads on its edge after
+    this.host.creak?.(m.p, surface, { pace: n.pace, weight: 85 + (m.loadKg ?? 0), source: m, knows: (m.knownBoards ??= new Set()) });
+  }
+  /**
+   * Standing on boards: now and then he shifts his weight (every 3-9 s) and a board may creak
+   * under him (host.creak, pace 'shift': quieter, rarer than a step; a loose one gives him away).
+   */
+  standCreak(m, dt) {
+    if (!this.host.creak || m.dead || m.swimming || m.moving) return;
+    m.shiftT = (m.shiftT ?? 3 + 6 * Math.random()) - dt;
+    if (m.shiftT > 0) return;
+    m.shiftT = 3 + 6 * Math.random();
+    const surface = m.wading ? 'water' : this.host.surface?.(m.p, m) ?? 'soil';
+    this.host.creak(m.p, surface, { pace: 'shift', weight: 85 + (m.loadKg ?? 0), source: m, knows: (m.knownBoards ??= new Set()) });
   }
   move(m, dt) {
+    if (!m.moving) this.standCreak(m, dt); // (still since the last frame: his weight shifting on the boards)
     m.moving = false;
     m.speed = 0;
     // his load and his wind (ai/loadout.js; with a loadout from the scene): running drains him, rest brings it back
@@ -1753,7 +1768,7 @@ export class SquadAI {
       if (n.squad === this.unit || (n.source && n.source.unit === this.unit)) continue;
       // (the footsteps of men on their own side: nothing to look into; the other side's give them away)
       // (birds put up by one of their own: no tell either; by the other side's: where to look, ai/ambush.js)
-      if (['footstep', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark', 'birds'].includes(n.kind) && n.source && typeof n.source === 'object' && manSide(n.source) === manSide(al[0])) continue;
+      if (['footstep', 'creak', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark', 'birds'].includes(n.kind) && n.source && typeof n.source === 'object' && manSide(n.source) === manSide(al[0])) continue;
       // heard (ai/perception.js): as far as it carries to the commander's ears, less through walls;
       // where it came from only roughly; too far off to go and look: they note it and stay
       const c = centroid(al);

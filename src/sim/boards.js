@@ -144,7 +144,7 @@ export function creakOf(B, o = {}) {
  */
 export function stepOnBoard(w, p, surface, o = {}) {
   if (!w || !p || !isBoard(surface)) return null;
-  const B = boardAt(w, p, o);
+  const B = boardAt(w, p, o.voxel === undefined && o.wet === undefined ? { ...o, voxel: boardVoxel(w, p) } : o);
   const careful = !!o.knows?.has?.(B.key);
   const c = creakOf(B, { ...o, careful });
   if ((o.rand ?? Math.random)() >= c.chance) return null;

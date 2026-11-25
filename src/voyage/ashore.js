@@ -766,7 +766,7 @@ function chatLine(w, C, e, text) {
 
 /* ------------------------------------------------------------------ threats */
 
-const QUIET = new Set(['footstep', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark', 'campfire', 'crackle', 'door']);
+const QUIET = new Set(['footstep', 'creak', 'rustle', 'snap', 'swish', 'chop', 'slosh', 'bark', 'campfire', 'crackle', 'door']);
 /** A fight, a blast, the dragon: the crew runs for the boat (V.alarm). */
 function listen(sim, svc, V) {
   const w = sim.world;
