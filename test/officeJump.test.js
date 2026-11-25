@@ -111,6 +111,10 @@ test('a jump again to the same beat finds it as it was: the car park’s charge 
     I.jump('carPark', 'charge', step);
     assert.equal(landed(I).key, 'charge');
     assert.ok(!I.saw('breach'), 'the charge of the jump before taken away (it does not blow the moment the beat starts)');
+    // past the roof and back to its insert: only the new helicopter's men, down its ropes
+    I.jump('upstairs', 'doorFire', step);
+    I.jump('roof', 'downRope', step);
+    assert.equal(landed(I).key, 'downRope', 'the men fast-roping again');
   });
 });
 

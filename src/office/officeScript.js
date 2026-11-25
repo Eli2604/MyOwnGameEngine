@@ -116,6 +116,9 @@ function callHeli(I, mission = 'insert') {
     w.ropes = (w.ropes ?? []).filter((r) => r.owner !== s.ai?.id);
     w.helis.splice(w.helis.indexOf(s), 1);
     s = null;
+    // (and Hawk's men of a helicopter before it, left standing by a jump that went on past this beat: a
+    // jump back to the insert has only the new one's men, on its ropes)
+    if (mission === 'insert') w.enemies = w.enemies.filter((e) => e.unit !== 'Hawk' || e.aboard != null);
   }
   if (s) return s;
   const from = mission === 'insert' ? [-300, 0, -60] : [ROOFP.lz[0] - 50, 0, ROOFP.lz[2]];
