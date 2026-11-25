@@ -93,6 +93,9 @@ const L = (name, tile, base, o = {}) => ({
   // how much the decals (grime streaks, damp, algae, soot, moss in the joints) take on it: walls 1,
   // what lies on the ground 0 (it has its own weathering)
   decal: o.decal ?? (GROUNDISH.has(name) ? 0 : 1),
+  // a scanned set flattened at its bake (render/pbrScans.js SCAN_FRAG uFlat): its blotches over a
+  // few tenths of its tile taken out, so it does not repeat as a lattice of smudges (sand's dimples)
+  flat: o.flat ?? 0,
 });
 const GROUNDISH = new Set(['soil', 'grass', 'sand', 'wetSand', 'gravel', 'moss', 'waterEdge', 'char', 'ash', 'glass', 'leafLitter', 'needleLitter', 'asphalt', 'paving']);
 
@@ -107,8 +110,8 @@ export const PBR_LAYERS = [
   L('bark', 1, [0.43, 0.37, 0.3], { relief: 0.05, moss: 0.8, dirt: 0.3, sharp: 0.3, tw: 0.4, hex: 1 }),
   L('soil', 2, [0.36, 0.27, 0.19], { relief: 0.025, dirt: 0.2, tw: 0.3, hex: 1 }),
   L('grass', 2, [0.36, 0.47, 0.18], { relief: 0.03, dirt: 0.1, tw: 0.35, hex: 1 }),
-  L('sand', 2, [0.78, 0.7, 0.53], { relief: 0.008, dirt: 0.1, tw: 0.4, hex: 1 }),
-  L('wetSand', 2, [0.52, 0.45, 0.34], { relief: 0.005, dirt: 0.1, tw: 0.4, hex: 1 }),
+  L('sand', 2, [0.78, 0.7, 0.53], { relief: 0.008, dirt: 0.1, tw: 0.4, hex: 1, flat: 1 }),
+  L('wetSand', 2, [0.52, 0.45, 0.34], { relief: 0.005, dirt: 0.1, tw: 0.4, hex: 1, flat: 1 }),
   L('gravel', 1, [0.5, 0.47, 0.42], { relief: 0.035, dirt: 0.3, tw: 0.3, hex: 1 }),
   L('cobbles', 2, [0.5, 0.48, 0.44], { relief: 0.045, moss: 0.5, dirt: 0.7, tw: 0.3, hex: 1 }),
   L('moss', 1, [0.25, 0.35, 0.12], { relief: 0.02, tw: 0.3, hex: 1 }),
@@ -551,7 +554,7 @@ function scanMats() {
         vertexShader: BAKE_VERT,
         fragmentShader: SCAN_FRAG,
         defines: { PASS: pass },
-        uniforms: { uAlb: { value: null }, uNH: { value: null }, uARM: { value: null }, uBase: { value: new THREE.Vector3() }, uMean: { value: new THREE.Vector3() }, uKeep: { value: 0.3 }, uAO: { value: 0.5 } },
+        uniforms: { uAlb: { value: null }, uNH: { value: null }, uARM: { value: null }, uBase: { value: new THREE.Vector3() }, uMean: { value: new THREE.Vector3() }, uKeep: { value: 0.3 }, uAO: { value: 0.5 }, uFlat: { value: 0 } },
         depthTest: false,
         depthWrite: false,
         toneMapped: false,
@@ -671,6 +674,7 @@ async function bakeLayers(renderer, mine, todo) {
         u.uARM.value = sc.arm;
         u.uBase.value.set(...PBR_BASE_LINEAR[k]);
         u.uMean.value.set(...sc.mean);
+        u.uFlat.value = PBR_LAYERS[k].flat;
       }
       renderer.setRenderTarget(rt, k);
       renderer.render(scene, cam);

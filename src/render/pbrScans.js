@@ -89,7 +89,11 @@ export function disposeScans(scans) {
 /**
  * The copy into the arrays (render/pbr.js's bake, the same vertex shader): PASS 0 writes
  * albedo (linear, matched to the layer's mean) + height, PASS 1 the normal's xy, roughness and
- * metalness. uKeep: how much of the scan's own hue stays (0: all the layer's).
+ * metalness. uKeep: how much of the scan's own hue stays (0: all the layer's). uFlat (the layer's
+ * flat, render/pbr.js): the scan's light and dark, its height and its normal's tilt over a few
+ * tenths of the tile taken out toward the whole scan's (a sand scan's dimples and damp blotches
+ * made a lattice of dark smudges where it repeats); its grains, pebbles and shells kept, the
+ * runtime's large-scale variation giving the broad changes instead.
  */
 export const SCAN_FRAG = /* glsl */ `
 precision highp float;
@@ -100,21 +104,37 @@ uniform vec3 uBase;
 uniform vec3 uMean;
 uniform float uKeep;
 uniform float uAO;
+uniform float uFlat;
 varying vec2 vUv;
+const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
+// a scan over a few tenths of its tile (a blur of a coarse mip level, wrapping as it tiles)
+vec4 lowOf(sampler2D t, vec2 uv) {
+  vec4 s = vec4(0.0);
+  for (int i = -2; i <= 2; i++)
+    for (int j = -2; j <= 2; j++) s += textureLod(t, uv + vec2(float(i), float(j)) * 0.045, 4.0);
+  return s / 25.0;
+}
 void main() {
   vec4 nh = texture2D(uNH, vUv);
   vec4 arm = texture2D(uARM, vUv);
 #if PASS == 0
   vec3 a = texture2D(uAlb, vUv).rgb;
-  const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
   vec3 perC = uBase / max(uMean, vec3(0.002));
   float perL = dot(uBase, LUM) / max(dot(uMean, LUM), 0.002);
   a *= mix(perC, vec3(perL), uKeep);
   // (the scan's occlusion in the albedo, partly: the runtime adds its own from the height)
   a *= mix(1.0, arm.r, uAO);
-  gl_FragColor = vec4(clamp(a, 0.0, 1.0), nh.b);
+  float h = nh.b;
+  if (uFlat > 0.0) {
+    float lo = dot(lowOf(uAlb, vUv).rgb, LUM) * mix(1.0, lowOf(uARM, vUv).r, uAO);
+    float all = dot(textureLod(uAlb, vec2(0.5), 12.0).rgb, LUM) * mix(1.0, textureLod(uARM, vec2(0.5), 12.0).r, uAO);
+    a *= mix(1.0, clamp(all / max(lo, 1e-3), 0.6, 1.7), uFlat);
+    h = clamp(h - (lowOf(uNH, vUv).b - textureLod(uNH, vec2(0.5), 12.0).b) * uFlat, 0.0, 1.0);
+  }
+  gl_FragColor = vec4(clamp(a, 0.0, 1.0), h);
 #else
   vec2 n = nh.rg * 2.0 - 1.0;
+  if (uFlat > 0.0) n -= (lowOf(uNH, vUv).rg * 2.0 - 1.0) * uFlat;
   gl_FragColor = vec4(n * 0.5 + 0.5, clamp(arm.g, 0.02, 1.0), arm.b);
 #endif
 }`;
