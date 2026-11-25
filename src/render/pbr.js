@@ -280,8 +280,9 @@ let arrays = null; // the arrays drawn with: { size, A, B, done (per layer: bake
 let next = null; // bigger arrays baking in the background (a switch up), drawn with once all is in
 let job = null; // the bake under way (a Promise)
 let wantNew = false;
+let later = null; // a size asked for while the first bake was still under way: switched to when it is done
 /** What the bakes took: ms in all, layers baked, from the cache, from scans; the last bake's; the switches by kind (pbrSwitchPlan). */
-export const PBR_BAKE = { ms: 0, layers: 0, cached: 0, scanned: 0, procedural: 0, last: 0, busy: false, swaps: { keep: 0, down: 0, up: 0, fresh: 0 } };
+export const PBR_BAKE = { ms: 0, layers: 0, cached: 0, scanned: 0, procedural: 0, last: 0, busy: false, swaps: { keep: 0, down: 0, up: 0, fresh: 0, later: 0 } };
 
 /** Ask for a layer (index or name): baked at the next pbrTick if it is not yet. */
 export function pbrWant(k) {
@@ -412,7 +413,11 @@ export function pbrSwitchPlan(have, size, pending = null) {
 export function bakePBR(renderer, size = 512, aniso = ANISO) {
   pbrTrackPrograms(renderer);
   if (aniso !== ANISO) setAniso(renderer, aniso);
-  const plan = pbrSwitchPlan(arrays, size, next);
+  let plan = pbrSwitchPlan(arrays, size, next);
+  // (nothing baked yet but the first bake under way, at load: it finishes, then the switch is made,
+  // a copy from its mips for a smaller size; made afresh, every layer baked again, ~40 programs)
+  if (plan === 'fresh' && arrays && job) plan = 'later';
+  later = plan === 'later' ? size : null;
   PBR_BAKE.swaps[plan]++;
   const pend = next;
   if (plan === 'keep') {
@@ -422,7 +427,7 @@ export function bakePBR(renderer, size = 512, aniso = ANISO) {
     next = null;
     downsample(renderer, arrays, size);
   } else if (plan === 'up') next = make(renderer, size);
-  else {
+  else if (plan === 'fresh') {
     next = null;
     bind(make(renderer, size));
     wantNew = true;
@@ -460,6 +465,7 @@ export function pbrTick(renderer) {
       else drop(mine);
       if (next) wantNew = true;
       PBR_BAKE.busy = wantNew;
+      if (later != null) bakePBR(renderer, later).catch(() => {});
     });
   return job;
 }
