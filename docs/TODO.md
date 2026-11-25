@@ -226,20 +226,52 @@ GPU.
     chimpanzees, the `apes` object, the scene `apeGlade`); sim/fishSchool.js (boids) under
     sim/seaLife.js, drawn by render/seaLife.js (FISH_TIERS), in the reef and under the submarine
     (seaLife kind `open`). Tests: waterShy, apes, apeSculpt, fishSchools. Left over:
-    - The monkeys are still the tube bodies of render/monkeys.js: bring them onto the sculpt
-      (an anatomy with a tail in render/apeAnatomy.js's form, their poses by aims as apePose.js).
-    - The apes' sculpt is made on the main thread when one first comes near (a hitch of some
-      tenths of a second for each build): into a worker, or baked ahead while the scene loads.
-    - The apes' faces do not move beyond the jaw (no brows, lips, eyelids: the facial animation
-      item); the young do not ride their mothers; no nests at dusk; a charge never strikes (it
+    - The young do not ride their mothers; no nests at dusk; a charge never strikes (it
       always stops short), and what the silverback throws does not hurt; no play among the young.
     - The apes' coat is shells without self-shadow and has no wet look; the saddle is laid on by
       place, not painted. Their bodies do not collide with men or each other (they keep their
       places), and a round does not yet wound them (no ray test against them: sim/fear.js rayAnimal).
-    - Fish: a school does not feed or change shape by the time of day, no bait ball under a
-      predator's attack (the sharks only scatter it), no fish taken; an obstacle is a capsule (a
-      hull's real shape is not used); the school's fish are steered on the CPU (a GPU pass would
-      carry thousands).
+    - Fish: a school does not feed or change shape by the time of day, no fish taken; an
+      obstacle is a capsule (a hull's real shape is not used); the school's fish are steered on
+      the CPU (a GPU pass would carry thousands).
+  - Built (branch creatures4):
+    - Fish that look like fish (render/fishLook.js, drawn by render/seaLife.js): each species its
+      own lofted shape (a slim sardine, a deep flat sergeant major in place of the blue
+      damselfish, a heavy grouper; forked, square or rounded tails; dorsal, anal, pectoral and
+      pelvic fins; eyes with an iris and pupil), its own skin (counter-shaded; a sardine's dark
+      blue-green back and row of spots, a yellowtail snapper's band, a sergeant major's five
+      bars, a grouper's blotches, a wrasse's lines), a silver flank that mirrors the water's light
+      (bright from above, dark below: it flashes as a fish rolls into its turn, and the fish now
+      roll into their turns), an iridescent sheen by the angle, rayed fins lit through; the sea's
+      light by depth (fishLightAt: red goes first) and, from above, the water up to the eye; the
+      murk round an underwater eye stays the scene's fog. FISH_TIERS' `detail`: ~590 triangles a
+      fish on high, ~260 on lowest.
+    - The reef's schools scattered every few seconds after loading: every dolphin's leap and blow
+      (sim/cetaceans.js splashAt) was a fright within ~12 m. Those splashes (the pod's, the whale's)
+      now frighten a school only right over it (sim/seaLife.js `habitual`).
+    - A bait ball (sim/fishSchool.js BALLS, sim/seaLife.js hunterNear): a shark attacking near or
+      dolphins swimming round a sardine or snapper school pack it tight and round, milling, edging
+      off; a strike into it bursts it.
+    - Monkeys sculpted on the apes' machinery (render/monkeyAnatomy.js: macaque, capuchin, langur;
+      hands and feet in proportion, a five-bone tail; render/monkeyPose.js: poses by aims, the
+      tail lifted, curled and waving; render/monkeys.js: one draw a monkey, MONKEY_TIERS, three
+      levels). The old pink wedge under a macaque was the rump hung on the root bone; gone with the
+      tube body (the pads are small bare patches on the pelvis now). sim/monkeys.js unchanged.
+    - Faces that move (render/apeFace.js over operator/faceAnim.js, LOD by faceNear/faceFar): eight
+      face bones (brows, upper lids, lips, corners), the mouth cut along its line with its inside
+      and teeth (render/creatureSculpt.js cutMouth, faceParts); blinks, the display's threat with
+      bared teeth, the pant-hoot's funnel, alert, content; apes and monkeys alike.
+    - The sculpts off the main thread (render/creatureSculpt.worker.js via sculptClient.js): every
+      build of a scene asked for as its creatures appear, coarsest first; the nearest level there
+      stands in meanwhile. A silverback's finest at ultra is ~1.4 s in the worker, nothing on the
+      main thread. creatures.html: a lab for the three (quick shots).
+    - Tests: fishLook, monkeySculpt, apeFace; fishSchools (bait ball, the dolphins' splashes).
+    - Left over: skinning is linear (an armpit with the arms overhead, the rump of a sitting monkey
+      stretch a few cm: dual quaternions or corrective bones); the eyes have no iris and do not
+      follow a gaze (no eye bones); lower lids not built; the bait ball is round-ish but flattened
+      (about half as tall as wide) and never feeds the hunter; monkey coat strands are the apes'
+      shell shader at a finer density (no guard hairs, no wet look); the worker is not inlined in
+      the single-file builds (scripts/build-rig-artifact.mjs: falls back to the main thread).
     - Water-shy: the bank is felt by probing ahead, not planned round (an animal in a narrow
       spit between two waters can stand stuck till its goal lapses); bridges and fords are not
       sought out.
