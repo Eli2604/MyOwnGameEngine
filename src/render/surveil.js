@@ -37,7 +37,8 @@ void main() {
   // CCTV's washed colour; by night the infrared's grey
   vec3 col = mix(c, vec3(l), mix(0.4, 1.0, uIR)) * vec3(0.94, 1.0, 0.96);
   col *= 0.9 + 0.1 * sin(vUv.y * 600.0);
-  col += (hash(floor(vUv * vec2(320.0, 240.0)) + fract(uTime * 7.0)) - 0.5) * (0.04 + 0.06 * uIR);
+  col = smoothstep(0.02, 0.85, col); // (its own contrast)
+  col += (hash(floor(vUv * vec2(320.0, 240.0)) + fract(uTime * 7.0)) - 0.5) * (0.02 + 0.03 * uIR);
   if (uHasOver > 0.5) {
     vec4 o = texture2D(tOver, vUv);
     col = mix(col, o.rgb, o.a);
@@ -332,7 +333,7 @@ export class SurveilRenderer {
       }
       S.shown = kind;
       const U = S.feedMat.uniforms;
-      U.uGain.value = 1.2 + 9 * night;
+      U.uGain.value = 1.2 + 3.5 * night;
       U.uIR.value = night;
       U.uTime.value = time;
     }
