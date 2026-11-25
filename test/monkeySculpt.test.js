@@ -34,8 +34,8 @@ function skin(S, Mx = M, R = rest) {
 }
 
 test('its skeleton: the apes’ bones and a tail of five; limbs in a monkey’s proportions', () => {
-  assert.equal(MBONES.length, 37 + 5);
-  for (const n of TAIL) assert.ok(MBI[n] >= 37);
+  assert.equal(MBONES.length, 39 + 5);
+  for (const n of TAIL) assert.ok(MBI[n] >= 39);
   const arm = len(rest[MBI.upperArmL], rest[MBI.foreArmL]) + len(rest[MBI.foreArmL], rest[MBI.handL]);
   const leg = len(rest[MBI.thighL], rest[MBI.shinL]) + len(rest[MBI.shinL], rest[MBI.footL]);
   // (a monkey's arms about as long as its legs: an ape's a third longer)
@@ -81,7 +81,8 @@ test('the sculpt: one closed skin, its weights whole; a tail, slender fingers, a
   assert.ok(eyes > 40 && face > 40, `${eyes} wet (eyes, the mouth's inside, the teeth), ${face} bare face`);
   // the colours: a macaque's face pink, a capuchin's cream, a langur's black
   const fc = (b) => MONKEY_BUILDS[b].face;
-  assert.ok(fc('macaque')[0] > 2 * fc('macaque')[2] && fc('capuchin')[0] > 0.4 && fc('langur')[0] < 0.05);
+  // (a macaque's pinkish-brown, a capuchin's pinkish tan inside its cream frame, a langur's black)
+  assert.ok(fc('macaque')[0] > 2 * fc('macaque')[2] && fc('capuchin')[0] > fc('capuchin')[2] * 1.5 && MONKEY_BUILDS.capuchin.mantle[0] > fc('capuchin')[0] && fc('langur')[0] < 0.05);
 });
 
 test('its poses: every one solved, on its feet (not through the bough), no skin drawn out; palms flat walking', () => {

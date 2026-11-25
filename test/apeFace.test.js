@@ -94,7 +94,7 @@ test('the mouth cut along its line: it opens without the skin drawn across it; t
   let teethHead = 0, teethJaw = 0, lid = 0;
   for (let v = 0; v < fp.vertices; v++) {
     if (fp.skinIndex[v * 4] === BI.lidL || fp.skinIndex[v * 4] === BI.lidR) lid++;
-    if (fp.color[v * 3] > 0.3 && fp.bare[v] === 2) fp.skinIndex[v * 4] === BI.head ? teethHead++ : fp.skinIndex[v * 4] === BI.jaw ? teethJaw++ : 0;
+    if (Math.abs(fp.bare[v] - 2.25) < 0.01) fp.skinIndex[v * 4] === BI.head ? teethHead++ : fp.skinIndex[v * 4] === BI.jaw ? teethJaw++ : 0;
   }
   assert.ok(teethHead > 40 && teethJaw > 40 && lid > 40, `${teethHead} upper teeth, ${teethJaw} lower, ${lid} lid vertices`);
   // the lid shut: it comes down over the eye's front
@@ -179,8 +179,8 @@ test('the sculpt off the main thread: a scene’s builds asked for at once, the 
 });
 
 test('the face’s bones in the skeleton, solved finite in every pose', () => {
-  for (const n of ['browL', 'browR', 'lidL', 'lidR', 'lipUp', 'lipLo', 'cornerL', 'cornerR']) assert.ok(BI[n] >= 29, n);
-  assert.equal(BONES.length, 37);
+  for (const n of ['browL', 'browR', 'lidL', 'lidR', 'lipUp', 'lipLo', 'cornerL', 'cornerR', 'eyeL', 'eyeR']) assert.ok(BI[n] >= 29, n);
+  assert.equal(BONES.length, 39);
   for (const anim of ['walk', 'run', 'sit', 'eat', 'groom', 'climb', 'rise', 'beat', 'throw', 'slap', 'call', 'alert', 'dead']) {
     const P = poseOf({ anim, phase: 0.4, p: [0, 0, 0] }, 1);
     P.face = faceBones([0.5, 0.5, 0.5, 0.5], [0.5, 0.5, 0.5, 0.5], 1);
