@@ -93,16 +93,7 @@ function officeObjects() {
   const cam = (name, x, y, z, p, rotation = 0) => ({ type: 'cctv', params: { name, side: 'red', cabinet: 'Cabinet A', server: 'Recorder', ...p }, x, z, y, rotation });
   return [
     // the access road along the south edge, the car park's bays (painted lines: thin roads)
-    // (laid in the world's own ground: the access road, the car park's asphalt and its bays' lines, a
-    // lawn north and west of the building, a paved path round it on the east and the south)
-    ...[
-      [28, 45, 56, 6, '#2c2d30', 'concrete', true],
-      [28, 33, 48, 11, '#323335', 'concrete'],
-      [28, 4, 56, 8, '#4c5a32', 'grass'],
-      [5, 17, 10, 18, '#4c5a32', 'grass'],
-      [28, 26, 30, 3, '#8d8b85', 'concrete'],
-      [44.5, 17, 5, 18, '#8d8b85', 'concrete'],
-    ].map(([x, z, length, width, color, material, line]) => ({ type: 'road', params: { length, width, color, centreLine: !!line, posts: false, inGround: true, material }, x, z })),
+    { type: 'road', params: { length: 56, width: 6, color: '#2c2d30', centreLine: true, posts: false, inGround: true }, x: 28, z: 45 },
     ...[16, 20, 24, 32, 36, 40].map((x) => ({ type: 'road', params: { length: 0.15, width: 5, color: '#d8d8d0', centreLine: false, posts: false, inGround: true }, x, z: 30.5 })),
     { type: 'officeBlock', params: { furnished: true }, x: BX, z: BZ, y: 'auto' },
     ...officeBlockWindows(),
@@ -142,6 +133,16 @@ function officeObjects() {
     { type: 'enemy', params: { count: GUARDS.length, spread: 1.5, patrol: 'wander', seed: 3, skill: 'regular', weapon: 'rifle', sightRange: 30 }, x: BX + 2, z: BZ, y: OFFICE.floors[0] - G0 },
     // the blue team that comes in the van (it is the film's till the end: src/office/officeMovie.js)
     { type: 'squad', params: { unit: 'Bravo', side: 'blue', threatX: 0, threatZ: -20, size: 4, training: 'elite', skill: 'veteran', gas: 'masks', flareGun: true, ropes: 0, nvg: 'none' }, x: 8, z: 40 },
+    // (after the rest: the objects before the building keep their order, its voxels their seeds)
+    // (laid in the world's own ground: the access road, the car park's asphalt and its bays' lines, a
+    // lawn north and west of the building, a paved path round it on the east and the south)
+    ...[
+      [28, 33, 48, 11, '#323335', 'concrete'],
+      [28, 4, 56, 8, '#4c5a32', 'grass'],
+      [5, 17, 10, 18, '#4c5a32', 'grass'],
+      [28, 26, 30, 3, '#8d8b85', 'concrete'],
+      [44.5, 17, 5, 18, '#8d8b85', 'concrete'],
+    ].map(([x, z, length, width, color, material, line]) => ({ type: 'road', params: { length, width, color, centreLine: !!line, posts: false, inGround: true, material }, x, z })),
   ];
 }
 
