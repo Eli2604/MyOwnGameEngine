@@ -40,3 +40,25 @@ test('the swash: its front a ragged edge (its reach by place at three scales), i
   const phase = fs.match(/float swP = [^;]*;/)?.[0] ?? '';
   assert.equal((phase.match(/wNoise/g) ?? []).length, 2, phase);
 });
+
+test("the beach's sand: its bands' colours fade into each other up the beach, the line wandering along it (no hard straight edge)", async () => {
+  const { beachGround, beachColor, BEACH } = await import('../src/models/beach.js');
+  const o = { strand: 5, dry: 8, dunes: 30, duneHeight: 2.4, rows: 3, seed: 3 };
+  const lum = (c) => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+  const lines = [];
+  for (let along = -20; along <= 20; along += 2) {
+    let worst = 0, prev = null, line = null;
+    for (let s = 0; s < 18; s += 0.25) {
+      const g = beachGround(s, along, o);
+      const c = lum(beachColor(g.band, 0, { s, along, strand: o.strand, dry: o.dry, seed: o.seed }));
+      if (prev != null) worst = Math.max(worst, Math.abs(c - prev));
+      if (line == null && c > lum(beachColor('strand')) + 0.5 * (lum(beachColor('dry')) - lum(beachColor('strand')))) line = s;
+      prev = c;
+    }
+    // (a voxel to the next: a small step, where the bands met it was the whole difference, ~0.2)
+    assert.ok(worst < 0.03, `along ${along}: ${worst.toFixed(3)} from one voxel to the next`);
+    lines.push(line);
+  }
+  assert.ok(Math.max(...lines) - Math.min(...lines) > 1, `the line wanders along the shore (${Math.min(...lines)}–${Math.max(...lines)} m)`);
+  void BEACH;
+});
