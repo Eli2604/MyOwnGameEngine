@@ -605,6 +605,84 @@ Left of the audit:
     ready on this machine: the driver has scraped by then (shots held the sim: fire.state.running).
   - Hot water on very cold glass does not crack it; the exhaust gives no CO of its own (only the
     oxygen it uses); a garage's fumes do not yet hurt the people in it.
+- **Vehicles: the ground, the weather and the slope under the wheels; the wind on the car.**
+  (The request: "terrain impact on the wheels, snow coverage and ice making it slippery, uphill is
+  tougher, and the weather's impact on steering: high side winds can push cars from the road".)
+  **There already (before 2026-11-25):** sim/groundContact.js: μ per surface (asphalt 1.0, rock,
+  gravel, dry and wet soil, turf and wet grass, mud and soaked mud, sand, ash, snow, frozen ground,
+  lake ice 0.1), a wet surface and a water film (aquaplaning), Bekker sinkage and rolling
+  resistance, ruts, snow packed under the tyres and ploughed by the belly, getting stuck; the tyre
+  model's wheelspin and drift (sim/carPhysics.js: per-axle slip, friction circle, ESP); the
+  engine's torque through the gears with the automatic's shifts, and the slope's pull (the old
+  model's and the rigid-body core's gravity), so uphill was already slower; c.ground for the HUD
+  and the sound.
+  **Built (2026-11-25, branch carDynamics):** test/carDynamics.test.js (9 tests).
+  - Surfaces: laid stone (stone, brick, ashlar: cobbles / setts 0.85, wet 0.5) and tiles (0.7, wet
+    0.35) apart from tarmac; slush (snow thawing under warm air or rain: 0.3, heavy, planes above
+    ~40 km/h); hoar frost (0.3); black ice and freezing rain's glaze (0.1, wet 0.05). The city's
+    drawn streets are concrete voxels (asphalt, paving by colour): tarmac's grip.
+  - Tyres (params.tyres): all-season (the default), summer (worse on snow and ice and in the cold),
+    winter (×1.35 on snow, ×1.3 on ice), snow chains (×1.9 snow, ×2.6 ice, ×0.8 on a dry road;
+    an AI keeps under 50 km/h). params.mass (empty) and params.cargo (kg) for vans and trucks.
+  - Split μ: each axle's longitudinal force shared between its wheels by their grip near the
+    limit: braking with one side on ice yaws the car towards the grippy side (a spin without a
+    correction); a driven axle's open differential gives the torque the slippery wheel can take
+    (traction control brakes it: half back).
+  - sim/roadIce.js: per column open to the sky, its top's own temperature (the air, the clear sky,
+    the sun, the ground's warmth under a road; a bridge's deck has air under it instead: it cools
+    further and faster), its water (rain, melt, weather.roadWet), black ice where that freezes,
+    freezing rain's glaze on everything (weather.freezingRain: rain at sub-zero; or rain on a road
+    still frozen), hoar frost under the dew point; it melts and dries. It starts in balance with
+    the scene's weather (the night's frost there). Snow lying on roads by depth is the snow field's
+    (sim/snow.js, packed into tracks by the tyres); snow thawing turns to slush under the wheels.
+  - Uphill: tested: a car slows on a 12 % grade, a truck with 20 t on crawls up in a low gear
+    (its automatic changing down), on an icy hill (μ 0.1 < 12 %) not even a 4×4 gets up (the wheels
+    spin, it slides back), on chains it climbs; braking down a 6 % icy grade takes > 1.8× the
+    flat's distance (on a dry road about the same).
+  - The wind on the car (sim/carWind.js → carPhysics aeroForces; physics/carCore.js puts it on the
+    body at its centre of pressure): the weather's wind at its side's height (sheltered under a
+    roof), gusts of its own (±15 %, ±30 % when changeable, ±10° in direction) on the drift's; the
+    drag from the relative wind (head and tail winds), the side force (side area × 0.9 car / 1.25
+    box) at its centre of pressure (a car's ahead of the middle: the nose pushed downwind; a box
+    van's near it), its rolling moment (a gale's gust of 30 m/s tips an empty box van at 72 km/h; a
+    20 m/s one leans it), lift (small). A van at 72 km/h in 25 m/s side wind drifts > 1 m in 5 s
+    with the wheel straight, on ice off the road. c.wind: { x, z, speed, rel, cross, side, beta,
+    gust, lean }.
+  - Drivers (ai/carDriver.js roadSense): the grip they see (snow, slush, frost, a glaze, a wet
+    road), not black ice until it bites (a slide: they slow for the next 30 s); ~6 + 30·μ m/s on
+    it (ice ~30 km/h, snow ~45), bends and braking by μ, slower down a slippery slope, slower in a
+    side wind that leans on the car or pushes it near its grip; the wheel held into the wind (the
+    crab angle's difference of the axles' slip) and the line kept (no world: the straight line
+    from where it starts); 'lost control' logged when it slides past ~25°. The city's traffic
+    (src/city/traffic.js roadCondition, every 5 s): the grip at a dozen lane points: slower (to
+    ×0.45 the road's speed), longer gaps (to ~3 s), gentler; a strong side wind's gusts nudge the
+    cars across their lane (high-sided more); those near you under the dynamics feel the real wind.
+  - c.ground adds: label (the worst wheel's: black ice, slush, packed snow...), wheels (each one's
+    kind), mixed, muMin, grip, blackIce, bridge, surfT, snow, water, grade, tyres.
+  - Hills: a coarse grid's terraces (voxels > 0.2 m) are driven as the slope they are (sim/cars.js
+    smoothGround: each cell the mean of the 5 × 5 columns of the same slope, cached), so a car
+    pulls up a hill of 0.5 m voxels from rest; the AI's probe for walls follows rising ground (a
+    hill is no wall), and its map no longer takes the hollow inside a terrain's shell for the
+    road (ai/carDriver.js navCell).
+  - Scene `winterPass` (0.25 m voxels, 150 × 30 m): a mountain road at +0.5 °C, wet from the night,
+    a gully bridged (black ice on its deck only), a hill (14 %) with a drift of slush on its top, a
+    gusty 11 m/s side wind (changeable); a car on winter tyres, an empty box van and a truck with
+    18 t on lapping it; yours on chains. Run in node: the car climbs the hill, slows in the slush,
+    comes onto the bridge at ~9 m/s, slides on the black ice and spins against the parapet (it
+    backs off and tries again: slowly, on ice).
+  **Left:**
+  - The road ice is not drawn (black ice is unseen anyway; a glaze's shine, frost's white on the
+    road and slush's grey are not); the HUD does not show c.ground.label / c.wind yet; the car
+    sound does not use the wind (its roar) or the slush.
+  - The SUV (sim/suvDynamics.js), the bikes and the tank do not take the wind or split μ (the
+    SUV has per-wheel μ already); a parked car asleep is not blown (only one being driven).
+  - The car's body still meets a terrace's corner on a 0.5 m grid now and then (stuck on a hill
+    top's edge in a run); the grade felt on 0.5 m terraces wavers. A car spun on the bridge's ice
+    takes long to get off it (backing out on ice).
+  - No salt or gritting; snow ploughs; packed snow does not polish to ice under traffic; an ABS
+    (the brakes lock: a spin on split μ is the no-ABS car's).
+  - Aerodynamics are a flat-plate model per car (no yaw-angle curves, no shelter behind a truck or
+    in a cutting; a bridge's exposure not raised).
 - **Sound: wooden floors creak.** Wooden floors, stairs, decks and boards creak and squeak under a
   step, even when someone walks silently. The creak depends on the board (old or new, loose or
   nailed), the weight and the step. It is heard by agents as a noise (a sneaking man can be given
