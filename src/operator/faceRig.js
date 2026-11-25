@@ -519,13 +519,15 @@ export function addFaceParts(m, o = {}) {
 export function beardMask(x, y, z) {
   const ax = Math.abs(x);
   const top = -0.038 + 0.038 * sstep(0.022, 0.075, ax);
-  let m = sstep(top, top - 0.008, y) * sstep(-0.138, -0.118, y) * sstep(-0.03, 0, z);
+  let m = sstep(top, top - 0.008, y) * sstep(-0.13, -0.112, y) * sstep(-0.03, 0, z);
+  m *= 1 - sstep(-0.095, -0.115, y) * (1 - sstep(-0.01, 0.03, z)); // (under the chin, not round the neck)
   m *= sstep(1, 1.25, Math.hypot(x / 0.027, (y + 0.0535) / 0.0098));
   return m * (1 - sstep(0.074, 0.082, ax));
 }
 /** The same in GLSL (garment.js: the beard painted under the shell, and on a far head). */
 export const BEARD_GLSL = `float beardM(vec3 h){float ax=abs(h.x);float top=-.038+.038*smoothstep(.022,.075,ax);
- float m=(1.-smoothstep(top-.008,top,h.y))*smoothstep(-.138,-.118,h.y)*smoothstep(-.03,0.,h.z);
+ float m=(1.-smoothstep(top-.008,top,h.y))*smoothstep(-.13,-.112,h.y)*smoothstep(-.03,0.,h.z);
+ m*=1.-smoothstep(-.095,-.115,h.y)*(1.-smoothstep(-.01,.03,h.z));
  m*=smoothstep(1.,1.25,length(vec2(h.x/.027,(h.y+.0535)/.0098)));return m*(1.-smoothstep(.074,.082,ax));}`;
 /** A beard's thickness at a head-local point (m): fuller at the chin, short on the cheeks and the lip. */
 export const beardDepth = (x, y, z) => 0.0028 + 0.0062 * sstep(-0.06, -0.1, y) + 0.0012 * sstep(0.03, 0.06, Math.abs(x));
@@ -538,19 +540,25 @@ export const beardDepth = (x, y, z) => 0.0028 + 0.0062 * sstep(-0.06, -0.1, y) +
  * along the normal], idx: the shell's triangles (into verts) }, or null where no beard grows.
  */
 export function beardShell(pos, nrm, idx, id, toHead = (i) => [pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]]) {
-  const n = pos.length / 3, at = new Int32Array(n).fill(-1), verts = [], off = [];
-  for (let i = 0; i < n; i++) {
-    if (id[i] !== 1) continue;
-    const h = toHead(i), m = beardMask(h[0], h[1], h[2]);
-    if (m < 0.02) continue;
-    at[i] = verts.length;
-    verts.push(i);
-    off.push(0.0007 + beardDepth(h[0], h[1], h[2]) * Math.min(1, m * 1.3));
+  // (every triangle with a corner where it grows, and so a ring past its edge: there the shell sinks under
+  // the skin (SINK), so its edge is where it meets the skin, the mask's smooth line, not the mesh's staircase)
+  const n = pos.length / 3, at = new Int32Array(n).fill(-1), verts = [], off = [], M = new Float32Array(n), SINK = 0.0012;
+  for (let i = 0; i < n; i++) if (id[i] === 1) {
+    const h = toHead(i);
+    M[i] = beardMask(h[0], h[1], h[2]);
   }
   const out = [];
   for (let t = 0; t < idx.length; t += 3) {
-    const a = at[idx[t]], b = at[idx[t + 1]], c = at[idx[t + 2]];
-    if (a >= 0 && b >= 0 && c >= 0) out.push(a, b, c);
+    const v = [idx[t], idx[t + 1], idx[t + 2]];
+    if (v.some((i) => id[i] !== 1) || Math.max(M[v[0]], M[v[1]], M[v[2]]) < 0.05) continue;
+    for (const i of v) {
+      if (at[i] >= 0) continue;
+      const h = toHead(i);
+      at[i] = verts.length;
+      verts.push(i);
+      off.push((SINK + 0.0007 + beardDepth(h[0], h[1], h[2])) * Math.min(1, M[i] * 1.3) - SINK);
+    }
+    out.push(at[v[0]], at[v[1]], at[v[2]]);
   }
   return out.length ? { verts, off, idx: out } : null;
 }
