@@ -81,7 +81,8 @@ export const SUN_PEAK = { spring: 650, summer: 850, autumn: 450, winter: 280 };
 /** Values derived from the raw settings, recomputed every step. */
 export function deriveWeather(w) {
   // below freezing the precipitation is snow (sleet just above)
-  const snow = snowShare(w.ambient);
+  // (freezing rain: rain falling through a warm layer aloft onto the frozen ground: it does not turn to snow)
+  const snow = w.freezingRain ? 0 : snowShare(w.ambient);
   const rainFrac = Math.min(1, (w.rain * (1 - snow)) / 30);
   // Rain and fog push humidity up.
   let rh = Math.min(1, Math.max(w.humidity, w.fog * 0.98, w.rain > 0 ? 0.8 + 0.15 * Math.min(1, w.rain / 30) : 0));
