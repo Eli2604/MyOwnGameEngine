@@ -1030,7 +1030,7 @@ export class EnemyRenderer {
     }
     // a civilian's hands are empty (not up for a fight)
     if (e.civilian && f.weapon === 'fists') f.weapon = 'none';
-    f.setGear({ thermal: !!e.thermal, light: e.lightSrc !== undefined ? !!e.lightOn && e.lightSrc === 'weapon' : !!e.light, rope: carriesCoil(e) });
+    f.setGear({ thermal: !!e.thermal, light: e.lightSrc !== undefined ? !!e.lightOn && e.lightSrc === 'weapon' : !!e.light, rope: carriesCoil(e), mask: !!e.maskOn });
     if (e.aimAt) f.droneTarget = new THREE.Vector3(e.aimAt[0], e.aimAt[1], e.aimAt[2]);
     f.droneGoal = e.droneGoal ? new THREE.Vector3(e.droneGoal[0], e.droneGoal[1], e.droneGoal[2]) : null;
     // the level of detail: the animation less often further off (the time it skipped made up)

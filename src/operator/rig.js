@@ -5957,10 +5957,46 @@ export class OperatorFigure {
       s.material.opacity = 1 - a / 0.55;
     }
   }
+  /**
+   * His gas mask on (sim/gas.js m.maskOn): a rubber facepiece over his eyes, nose and mouth, two
+   * lenses, a filter canister on the left cheek, the head harness; made the first time it is worn
+   * (a few meshes in the head's frame, none on a man who never wears one).
+   */
+  setMask(on) {
+    if (on && !this.gasMask && this.headFrame) {
+      const rubber = new THREE.MeshStandardMaterial({ color: '#1d1f21', roughness: 0.75, metalness: 0.05 });
+      const lens = new THREE.MeshStandardMaterial({ color: '#2a3a40', roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.85 });
+      const can = new THREE.MeshStandardMaterial({ color: '#3d4236', roughness: 0.5, metalness: 0.45 });
+      const g = new THREE.Group();
+      const face = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), rubber);
+      face.scale.set(0.95, 1.15, 0.62);
+      face.position.set(0, -0.025, 0.118);
+      g.add(face);
+      for (const x of [0.034, -0.034]) {
+        const l = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.012, 14), lens);
+        l.rotation.x = Math.PI / 2;
+        l.position.set(x, 0.018, 0.168);
+        g.add(l);
+      }
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.05, 14), can);
+      c.rotation.set(Math.PI / 2, 0, -0.5);
+      c.position.set(-0.05, -0.075, 0.17);
+      g.add(c);
+      const strap = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.007, 6, 24), rubber);
+      strap.rotation.x = Math.PI / 2 - 0.35;
+      strap.position.set(0, 0.0, 0.01);
+      strap.scale.set(1, 1.2, 1);
+      g.add(strap);
+      this.headFrame.add(g);
+      this.gasMask = g;
+    }
+    if (this.gasMask) this.gasMask.visible = !!on;
+  }
   /** Gear the squad wears: thermal monocular down, weapon light on, a rope coil on the pack (rope: undefined leaves it as it is). */
-  setGear({ thermal = false, light = false, rope } = {}) {
+  setGear({ thermal = false, light = false, rope, mask = false } = {}) {
     this.thermal.visible = thermal;
     if (rope !== undefined) this.setCoil(rope);
+    if (mask || this.gasMask) this.setMask(mask);
     if (light === this.lightOn) return;
     this.lightOn = light;
     // (the light itself: render/flashlights.js lights the nearest few from lightSource(); each

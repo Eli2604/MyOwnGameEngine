@@ -349,8 +349,31 @@ export function breakPiece(sim, P, why = 'impact') {
   w.noises?.push({ p: c, loud: 18, time: w.time, kind: 'glass' });
   // a pot's earth spills: a few voxels of soil where it lies
   if (P.def.parts.some((q) => q.material === 'soil')) spill(w, c, MAT.soil, 3);
+  // glassware with a liquid in it (a lab's: models/furniturePieces.js flask, beaker, reagent): it splashes
+  // and leaves a stain of its colour on the floor under it (a decal, render/blood.js draws it)
+  if (P.def.liquid) spillLiquid(sim, c, b.vel, P.def.liquid);
   removePiece(sim, P);
   w.furnitureStats.broken++;
+}
+
+/** A liquid spilt at c (a broken flask): drops thrown on with its velocity, a stain on the floor below it. */
+function spillLiquid(sim, c, vel, colour) {
+  const w = sim.world;
+  const rnd = sim.rigid?.physics?.rng ?? Math.random;
+  (w.drops ??= []);
+  for (let k = 0; k < 8; k++) w.drops.push({ p: c.slice(), v: [vel[0] * 0.4 + (rnd() - 0.5) * 1.6, 0.5 + rnd() * 1.2, vel[2] * 0.4 + (rnd() - 0.5) * 1.6], life: 1.5, colour });
+  // the floor under it: the first solid voxel down
+  let y = c[1];
+  for (; y > 0; y -= w.h) {
+    const i = w.voxelAt(c[0], y - w.h * 0.5, c[2]);
+    if (i >= 0 && w.mat[i]) break;
+  }
+  const p = [c[0] + vel[0] * 0.08, Math.floor(y / w.h) * w.h + 0.002, c[2] + vel[2] * 0.08];
+  const r = 0.12 + rnd() * 0.12;
+  (w.decals ??= []).push({ p, n: [0, 1, 0], r, kind: 'hole', t: w.time, seed: rnd(), tone: colour.map((v) => v * 0.7), spill: true });
+  w.decalVersion = (w.decalVersion ?? 0) + 1;
+  (w.spills ??= []).push({ p, r, colour, t: w.time });
+  w.events.push({ type: 'spill', pos: p.slice(), time: w.time, name: 'a chemical spilt' });
 }
 
 function spill(w, c, m, n) {

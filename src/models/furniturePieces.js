@@ -248,6 +248,53 @@ export const PIECES = {
   bowl(o = {}) {
     return { kind: 'bowl', label: 'Bowl', parts: [cyl(0, 0, 0, 0.09, 0.06, 'ceramic', o.color ?? [0.85, 0.8, 0.65], { fill: 0.3 })], breaks: 'china' };
   },
+  /* ---- a laboratory's things (the office movie's lab: src/office/) ---- */
+  /**
+   * Glassware with a liquid in it: a round flask, a beaker, a reagent bottle. It breaks as glass does,
+   * and what was in it spills (sim/furniture.js breakPiece: a stain where it lands, `liquid` its colour).
+   */
+  flask(o = {}) {
+    const liq = o.liquid ?? [0.35, 0.8, 0.3];
+    return { kind: 'flask', label: 'Flask', parts: [cyl(0, 0, 0, 0.06, 0.12, 'glass', [0.82, 0.9, 0.95], { fill: 0.12 }), cyl(0, 0.01, 0, 0.05, 0.08, 'water', liq, { fill: 0.7 }), cyl(0, 0.12, 0, 0.015, 0.22, 'glass', [0.82, 0.9, 0.95], { fill: 0.2 })], breaks: 'glass', liquid: liq };
+  },
+  beaker(o = {}) {
+    const liq = o.liquid ?? [0.85, 0.6, 0.15];
+    return { kind: 'beaker', label: 'Beaker', parts: [cyl(0, 0, 0, 0.045, 0.12, 'glass', [0.85, 0.9, 0.95], { fill: 0.12 }), cyl(0, 0.005, 0, 0.04, 0.07, 'water', liq, { fill: 0.8 })], breaks: 'glass', liquid: liq };
+  },
+  reagent(o = {}) {
+    const liq = o.liquid ?? [0.5, 0.25, 0.1];
+    return { kind: 'reagent', label: 'Reagent bottle', parts: [cyl(0, 0, 0, 0.04, 0.17, 'glass', o.glass ?? [0.45, 0.3, 0.15], { fill: 0.2 }), cyl(0, 0.17, 0, 0.018, 0.21, 'plastic', [0.15, 0.15, 0.17])], breaks: 'glass', liquid: liq };
+  },
+  /** A flat screen on a desk (an office's, the lab's instruments'): its screen cracks in a hard knock. */
+  monitor(o = {}) {
+    const W = (o.width ?? 0.55) / 2;
+    return {
+      kind: 'monitor', label: 'Monitor',
+      parts: [box(-0.1, 0, -0.08, 0.1, 0.015, 0.08, 'plastic', [0.12, 0.12, 0.13], { fill: 0.5 }), box(-0.02, 0.015, -0.03, 0.02, 0.1, 0.0, 'plastic', [0.1, 0.1, 0.11]), box(-W, 0.1, -0.03, W, 0.1 + W * 1.2, 0.0, 'plastic', [0.07, 0.07, 0.08], { fill: 0.4 }), box(-W + 0.015, 0.115, 0.0, W - 0.015, 0.085 + W * 1.2, 0.006, 'glass', o.glow ?? [0.12, 0.3, 0.42], { fill: 0.5 })],
+      screen: 3,
+    };
+  },
+  /** A lab bench: a steel frame and a dark resin top, a cupboard under one end. */
+  labBench(o = {}) {
+    const W = (o.width ?? 2.4) / 2, D = (o.depth ?? 0.75) / 2;
+    return { kind: 'labBench', label: 'Lab bench', parts: [box(-W, 0.86, -D, W, 0.9, D, 'plastic', [0.12, 0.13, 0.14]), ...legs(W, D, 0.86, 0.025, 'steel', [0.55, 0.57, 0.6], 0.04), box(W - 0.7, 0.05, -D + 0.03, W - 0.05, 0.84, D - 0.03, 'steel', [0.78, 0.8, 0.8], { fill: 0.15 })] };
+  },
+  /** A steel shelf of chemicals: reagent bottles and flasks on its shelves (bodies of their own: they fall and break). */
+  labShelf(o = {}) {
+    const W = (o.width ?? 1.0) / 2, H = o.height ?? 1.8, D = 0.2;
+    const col = [0.6, 0.62, 0.65];
+    const parts = [box(-W, 0, -D, -W + 0.03, H, D, 'steel', col, { fill: 0.3 }), box(W - 0.03, 0, -D, W, H, D, 'steel', col, { fill: 0.3 })];
+    const items = [];
+    const R = rng(o.seed ?? 5);
+    const LIQ = [[0.35, 0.8, 0.3], [0.85, 0.6, 0.15], [0.2, 0.45, 0.85], [0.75, 0.2, 0.25], [0.9, 0.9, 0.3]];
+    for (let k = 0; k < 4; k++) {
+      const y = 0.08 + k * ((H - 0.1) / 4);
+      parts.push(box(-W + 0.03, y - 0.02, -D, W - 0.03, y, D, 'steel', col, { fill: 0.5 }));
+      if (k === 0) continue;
+      for (let x = -W + 0.12; x < W - 0.1; x += 0.16 + R() * 0.06) items.push({ kind: R() < 0.6 ? 'reagent' : 'flask', p: [x, y + 0.001, (R() - 0.5) * 0.12], yaw: R() * 6, o: { liquid: LIQ[Math.floor(R() * LIQ.length)] } });
+    }
+    return { kind: 'labShelf', label: 'Chemicals shelf', parts, items };
+  },
 };
 
 /** One piece (its kind's build, with o). */

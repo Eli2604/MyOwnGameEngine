@@ -25,6 +25,28 @@ export const INTRO_AMBIENCE = {
   morning: { beds: { surf: 0.8, wind: 0.35 }, every: { gull: [3, 7] } },
 };
 
+/**
+ * The office movie's (src/office/officeScript.js): rain on the motorway and the car park, the hum of
+ * the building inside; its events: rounds fired (a short crack), the charge and the blasts, glass.
+ */
+export const OFFICE_AMBIENCE = {
+  motorway: { beds: { rain: 1, wind: 0.6, storm: 0.35 }, every: {} },
+  arrival: { beds: { rain: 0.9, wind: 0.4 }, every: {} },
+  heliCall: { beds: { rain: 0.8, wind: 0.4 }, every: {} },
+  roof: { beds: { rain: 0.9, wind: 0.7 }, every: {} },
+  upstairs: { beds: { rain: 0.25, harbour: 0.3 }, every: {} },
+  carPark: { beds: { rain: 0.9, wind: 0.4 }, every: {} },
+  lab: { beds: { harbour: 0.4, rain: 0.15 }, every: {} },
+};
+/** What an event of the office film sounds as. */
+export function officeEventSound(e) {
+  if (!e) return null;
+  if (e.type === 'shot') return 'shot';
+  if (e.type === 'explosion' || e.type === 'breach') return 'thunderNear';
+  if (e.type === 'glass' || e.type === 'windowGo') return 'glass';
+  return null;
+}
+
 /** What an event of the world being filmed sounds as: the kind of one-shot (null: nothing). */
 export function introEventSound(e) {
   if (!e) return null;
@@ -36,8 +58,10 @@ export function introEventSound(e) {
 }
 
 export class IntroSound {
-  constructor({ Ctx = null } = {}) {
+  constructor({ Ctx = null, ambience = INTRO_AMBIENCE, eventSound = introEventSound } = {}) {
     this.Ctx = Ctx;
+    this.ambience = ambience;
+    this.eventSound = eventSound;
     this.ctx = null;
     this.beds = new Map();
     this.beat = null;
@@ -73,7 +97,7 @@ export class IntroSound {
   update(dt, beatId, events = []) {
     const ctx = this.ctx;
     if (!ctx) return;
-    const A = INTRO_AMBIENCE[beatId];
+    const A = this.ambience[beatId];
     if (beatId !== this.beat) {
       this.beat = beatId;
       const want = A?.beds ?? {};
@@ -99,7 +123,7 @@ export class IntroSound {
       }
     }
     for (const e of events) {
-      const k = introEventSound(e);
+      const k = this.eventSound(e);
       if (k) this.play(k, e);
     }
   }
@@ -112,6 +136,10 @@ export class IntroSound {
     const o = this.out;
     this.made++;
     switch (kind) {
+      case 'shot':
+        return noise(ctx, o, t, 0.09, 'bandpass', 1500 + Math.random() * 900, 0.8, 0.35, 0.002);
+      case 'glass':
+        return noise(ctx, o, t, 0.35, 'highpass', 4200, 0.7, 0.18, 0.003);
       case 'gull':
         return gull(ctx, o, t, 0.12 + Math.random() * 0.12);
       case 'creak':

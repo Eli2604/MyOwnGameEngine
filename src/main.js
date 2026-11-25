@@ -58,6 +58,7 @@ import { startRiot } from './city/riot.js';
 import { installCustom } from './ai/customAnims.js';
 import { installCrewClips, crewReady } from './render/frigateCrew.js';
 import { IntroPlayer } from './intro/introPlayer.js';
+import { OFFICE_FILM } from './office/officeFilm.js';
 import { followShips } from './render/followShips.js';
 
 // the animations made in the Rig (ai/customAnims.js): in use from the start, in the world and its saved scenes
@@ -1820,7 +1821,7 @@ document.body.dataset.mode ||= editor.mode; // (already in Play: setMode had not
  */
 let intro = null;
 function playIntro() {
-  if (!scene.intro) return null;
+  if (!scene.intro && !scene.officeMovie) return null;
   if (walk.active) walk.exit();
   intro = new IntroPlayer({
     scene,
@@ -1834,14 +1835,15 @@ function playIntro() {
     startWalk: (h) => {
       if (h?.p) sim.spawn = { p: h.p.slice(), yaw: h.yaw ?? 0 };
       startWalk();
-      walk.say('Wreck Point', 4);
+      walk.say(scene.officeMovie ? 'The lab' : 'Wreck Point', 4);
     },
     held: () => loading.busy,
     onEnd: () => (intro = null),
-  }).start();
+    // (the office movie: the same player with its own director and script, src/office/officeFilm.js)
+  }, scene.officeMovie ? OFFICE_FILM : {}).start();
   return intro;
 }
-if (scene.intro && !['edit', 'rig', 'camp', 'terrain', 'story'].includes(qs.get('mode'))) {
+if ((scene.intro || scene.officeMovie) && !['edit', 'rig', 'camp', 'terrain', 'story'].includes(qs.get('mode'))) {
   playIntro();
   // ...&beat=kraken: from a beat (its own setup: our ship carried there, the weather, the cast)
   // (&beatAt=20: that far into it)
