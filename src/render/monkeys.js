@@ -29,9 +29,9 @@ import { ApeFace } from './apeFace.js';
  */
 export const MONKEY_TIERS = {
   // cell: × the sculpt's grid; shells of hair on the nearest; lod: m to the middle and the far level; far: not drawn past it; near: how many at the finest at once
-  ultra: { cell: 1, shells: 8, lod: [5, 16], far: 140, near: 4 },
-  high: { cell: 1.2, shells: 6, lod: [4, 13], far: 120, near: 3 },
-  medium: { cell: 1.5, shells: 4, lod: [3, 10], far: 100, near: 2 },
+  ultra: { cell: 1.1, shells: 7, lod: [5, 16], far: 140, near: 4 },
+  high: { cell: 1.4, shells: 5, lod: [4, 13], far: 120, near: 3 },
+  medium: { cell: 1.7, shells: 4, lod: [3, 10], far: 100, near: 2 },
   low: { cell: 1.9, shells: 3, lod: [2.2, 8], far: 80, near: 1 },
   lowest: { cell: 2.4, shells: 2, lod: [1.6, 6], far: 60, near: 1 },
 };

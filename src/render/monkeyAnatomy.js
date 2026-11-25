@@ -30,7 +30,7 @@ export const MBI = Object.fromEntries(MBONES.map(([n], i) => [n, i]));
 
 // (linear colours)
 export const MONKEY_BUILDS = {
-  macaque: { head: 1, muzzle: 1.25, tail: 0.2, ears: 1, brow: 1, back: [0.24, 0.15, 0.075], belly: [0.42, 0.33, 0.21], face: [0.5, 0.17, 0.13], hands: [0.16, 0.09, 0.07], mantle: null, cap: null, pads: [0.55, 0.2, 0.17], fur: 0.012, eye: [0.14, 0.07, 0.02] },
+  macaque: { head: 1, muzzle: 1.25, tail: 0.2, ears: 1, brow: 1, back: [0.13, 0.085, 0.045], belly: [0.24, 0.19, 0.13], face: [0.42, 0.14, 0.11], hands: [0.16, 0.09, 0.07], mantle: null, cap: null, pads: [0.55, 0.2, 0.17], fur: 0.012, eye: [0.14, 0.07, 0.02] },
   capuchin: { head: 1.04, muzzle: 0.8, tail: 0.45, ears: 0.9, brow: 0.8, back: [0.085, 0.055, 0.035], belly: [0.15, 0.1, 0.06], face: [0.6, 0.45, 0.32], hands: [0.06, 0.04, 0.03], mantle: [0.62, 0.5, 0.33], cap: [0.03, 0.022, 0.016], pads: null, fur: 0.014, eye: [0.08, 0.04, 0.015] },
   langur: { head: 0.98, muzzle: 0.85, tail: 0.75, ears: 0.9, brow: 1.25, back: [0.45, 0.45, 0.43], belly: [0.66, 0.65, 0.62], face: [0.025, 0.022, 0.022], hands: [0.03, 0.028, 0.028], mantle: [0.58, 0.57, 0.54], cap: null, pads: null, fur: 0.016, eye: [0.12, 0.06, 0.02] },
 };
