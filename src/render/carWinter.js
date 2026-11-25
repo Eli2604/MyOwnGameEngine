@@ -116,7 +116,7 @@ const PANE_FRAG = /* glsl */ `
     float ice = clamp(st.g, 0.0, 1.0) * (0.3 + 0.25 * vnoise(m * 6.0));
     // (snow on the glass: thin, it lies in clumps with the glass between; deep, all over)
     float snN = vnoise(m * 9.0 + 2.0) * 0.6 + vnoise(m * 31.0) * 0.4;
-    float sn = smoothstep(snN * 0.85, snN * 0.85 + 0.18, clamp(st.b, 0.0, 1.2));
+    float sn = max(smoothstep(snN * 0.85, snN * 0.85 + 0.18, clamp(st.b, 0.0, 1.2)), smoothstep(0.6, 0.95, st.b));
     float mist = clamp(st.a, 0.0, 1.0) * (0.75 + 0.25 * vnoise(m * 2.5 + 3.0));
     bool inside = dot(vN, vView) < 0.0;
     float a = 1.0 - (1.0 - frA * 0.93) * (1.0 - ice) * (1.0 - sn) * (1.0 - mist * (inside ? 0.82 : 0.3));
