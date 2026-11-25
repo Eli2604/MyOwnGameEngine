@@ -89,6 +89,7 @@ import { ShoreRenderer } from './shore.js';
 import { WaveSprayRenderer } from './waveSpray.js';
 import { seaWind } from '../sim/waveSpray.js';
 import { BreathRenderer } from './breath.js';
+import { CarWinterRenderer } from './carWinter.js';
 import { TeaRenderer } from './tea.js';
 import { SmithyRenderer } from './smithy.js';
 import { MATERIALS } from '../sim/materials.js';
@@ -290,6 +291,7 @@ export class View {
     this.sandR = new SandRenderer(this.root); // wind-blown sand: grains skimming, ripples, drifts (sim/sand.js)
     this.waveSpray = new WaveSprayRenderer(this.root); // the spray the waves throw off what stands in the sea (sim/waveSpray.js)
     this.breath = new BreathRenderer(this.root); // breath that shows in the cold
+    this.carWinter = new CarWinterRenderer(this.root); // the cars' frost, snow, misted glass and exhaust plumes (sim/carWinter.js, sim/exhaust.js)
     this.tea = new TeaRenderer(this.root); // cups of tea and their steam (sim/tea.js)
     this.smithy = new SmithyRenderer(this.root, this.flames); // a smith at his forge, the blade, the bellows, the shop (sim/smithy.js)
     this.enemies = new EnemyRenderer(this.root, this.flames);
@@ -573,6 +575,7 @@ export class View {
     this.flames.setWorld(world);
     this.patches.clear();
     this.breath.clear();
+    this.carWinter.clear();
     this.tea.setWorld(world);
     this.smithy.setWorld(world);
     this.snow.setWorld(world);
@@ -698,6 +701,8 @@ export class View {
       return { T: w.airT[a], RH: rh, wind: [w.vx[a], w.vy?.[a] ?? 0, w.vz[a]] };
     };
     B.update(dt, this.time, scale, mouths, air);
+    this.carWinter.light = B.light;
+    this.carWinter.update(dt, w, scale, air);
     this.tea.update(dt, scale, air, B.light, this.cameraLocal());
   }
 
@@ -1198,6 +1203,7 @@ export class View {
     if (this.trees) this.trees.roundBark = P.roundBark !== false;
     // the soldiers' kit that shows, and the glass shards drawn: by the tier (render/quality.js FX_TIERS)
     this.soldierFx?.setQuality(P);
+    this.carWinter?.setQuality(P); // (the frost's pattern, the snow's shape, the plume's puffs: render/carWinter.js)
     if (this.windowsR) this.windowsR.shardMax = fxOf(P).shards;
     // the textures (render/pbr.js: baked again only for another size), the world's surface
     setPBRQuality(P);
