@@ -49,7 +49,31 @@ export function frigateWaterline() {
   const xf = stemX(0), xs = sternX(0);
   let hb = 0;
   for (let k = 0; k <= 60; k++) hb = Math.max(hb, halfBreadth(xs + ((xf - xs) * k) / 60, 0));
-  return (FRIGATE_WL = { halfLength: (xf - xs) / 2, halfBeam: hb, mid: (xf + xs) / 2 });
+  // (her waterline's half breadth along her, as a share of her half beam, at WL_N points (closer at the ends, where she fines fast: u = sin(pi/2 s), s even) from the
+  // stern (u = -1) to the stem (u = 1): the sea's foam hugs it, oShipFoam)
+  const mid = (xf + xs) / 2, hl = (xf - xs) / 2;
+  const prof = Array.from({ length: WL_N }, (_, k) => halfBreadth(mid + hl * Math.sin((Math.PI / 2) * (-1 + (2 * k) / (WL_N - 1))), 0) / hb);
+  return (FRIGATE_WL = { halfLength: hl, halfBeam: hb, mid, prof });
+}
+const WL_N = 25;
+
+/**
+ * Her waterline's half breadth (m) at a (m along her from the middle of her waterline, forward):
+ * the profile's points joined (as the sea's shader does), for half length L and half beam W.
+ */
+export function waterlineHalf(a, L, W) {
+  const P = frigateWaterline().prof;
+  const t = ((Math.asin(Math.min(1, Math.max(-1, a / L))) / (Math.PI / 2) + 1) / 2) * (WL_N - 1);
+  const k = Math.min(WL_N - 2, Math.floor(t));
+  return W * (P[k] + (P[k + 1] - P[k]) * (t - k));
+}
+
+/** How far (m) out of her waterline a point (a along her, b across) lies (as oWLOut): < 0 inside her. */
+export function waterlineOut(a, b, L, W) {
+  b = Math.abs(b);
+  if (Math.abs(a) < L) return b - waterlineHalf(a, L, W);
+  const e = waterlineHalf(Math.sign(a) * L, L, W);
+  return Math.hypot(Math.abs(a) - L, Math.max(0, b - e));
 }
 
 /**
@@ -79,6 +103,46 @@ export function shipFoamOf(world, eye = null) {
   return out.slice(0, SHIP_FOAM);
 }
 const DEEP = 12; // depth (m) the depth map saturates at
+const SHALLOW = 2; // depth (m) the depth map's fine channel saturates at
+const SHALLOW_R = 2.5; // m: how far the shallows' depth is smoothed each way (a beach's terraces)
+
+/**
+ * The shallows' depth smoothed over the voxels' terraces (a beach's steps a quarter metre high and
+ * metres wide): from raw (m per column, 0 on land), nx × nz, a box of r columns each way along x
+ * then z, twice (a tent ~4r wide), over the columns not more than 0.6 m deeper or shallower than
+ * this one (a quay's wall, a reef's edge kept sharp). Only under SHALLOW m. Returns out[0 .. nx·nz).
+ */
+export function shallowDepth(raw, nx, nz, r, out = new Float32Array(nx * nz * 2)) {
+  const n = nx * nz;
+  const A = out.subarray(0, n), B = out.subarray(n, 2 * n);
+  for (let k = 0; k < n; k++) A[k] = Math.min(raw[k], SHALLOW + 1);
+  const pass = (src, dst, dx, len, other) => {
+    for (let o = 0; o < other; o++)
+      for (let i = 0; i < len; i++) {
+        const k = dx === 1 ? i + nx * o : o + nx * i;
+        const c = src[k];
+        if (c > SHALLOW + 0.5) {
+          dst[k] = c;
+          continue;
+        }
+        let s = 0, m = 0;
+        for (let j = Math.max(0, i - r); j <= Math.min(len - 1, i + r); j++) {
+          const v = src[dx === 1 ? j + nx * o : o + nx * j];
+          if (Math.abs(v - c) > 0.6) continue;
+          s += v;
+          m++;
+        }
+        dst[k] = s / m;
+      }
+  };
+  for (let it = 0; it < 2; it++) {
+    pass(A, B, 1, nx, nz);
+    pass(B, A, nx, nz, nx);
+  }
+  // (land stays land: the sea meets the sand where the voxels say)
+  for (let k = 0; k < n; k++) if (raw[k] <= 0) A[k] = 0;
+  return A;
+}
 
 /**
  * How near the water each column is (the shore): from a depth map D (0: land), nx × nz, 255 over
@@ -122,12 +186,42 @@ function floatCells(w) {
   return s;
 }
 
+/**
+ * The sea's height at world (x, z) for something drawn on it (the open sea: no shoaling, no hull's
+ * lee): the Gerstner waves' rise, with the ocean's uniforms (uWaves, uSteep, uTime, uLevel) shared.
+ * GLSL: float oceanRise(vec2 xz) -> m over the sea's level.
+ */
+/**
+ * The sea's waves as uniforms (the Ocean's own: one sea at a time), for what is drawn on it or
+ * against it elsewhere: a torpedo's track, the foam at a ship's side (render/frigate.js). uSeaOn: a
+ * sea is drawn (0: none, the level stale).
+ */
+export const SEA_WAVES = {
+  uWaves: { value: Array.from({ length: MAX_WAVES }, () => new THREE.Vector4()) },
+  uSteep: { value: 0.6 },
+  uTime: { value: 0 },
+  uLevel: { value: 0 },
+  uSeaOn: { value: 0 },
+};
+export const OCEAN_RISE_GLSL = /* glsl */ `
+uniform vec4 uWaves[${MAX_WAVES}];
+uniform float uSteep, uTime, uLevel;
+float oceanRise(vec2 xz) {
+  float y = 0.0;
+  for (int k = 0; k < ${MAX_WAVES}; k++) {
+    vec4 w = uWaves[k];
+    float om = sqrt(9.81 * w.z);
+    y += w.w * sin(w.z * dot(w.xy, xz) - om * uTime + float(k) * 1.7);
+  }
+  return y;
+}`;
+
 export class Ocean {
   constructor() {
     this.uniforms = {
-      uTime: { value: 0 },
-      uWaves: { value: Array.from({ length: MAX_WAVES }, () => new THREE.Vector4()) },
-      uSteep: { value: 0.6 },
+      uTime: SEA_WAVES.uTime,
+      uWaves: SEA_WAVES.uWaves,
+      uSteep: SEA_WAVES.uSteep,
       uHs: { value: 0.3 },
       uWind: { value: 0 },
       uRain: { value: 0 },
@@ -142,7 +236,7 @@ export class Ocean {
       uBathyBox: { value: new THREE.Vector4(0, 0, 1, 1) },
       uHasBathy: { value: 0 },
       uHull: { value: new THREE.Vector4(0, 0, 0, 0) }, // the waterline of the whole ship (foam, damping)
-      uLevel: { value: 0 },
+      uLevel: SEA_WAVES.uLevel,
       // the sea frozen over (sim/ice.js): no waves under the ice, and it is drawn instead
       uIceTex: { value: null },
       uHasIce: { value: 0 },
@@ -165,6 +259,7 @@ export class Ocean {
 
   /** The mesh: a polar grid around the scene, dense near the middle, out to the horizon. */
   build(world, diag) {
+    SEA_WAVES.uSeaOn.value = 1;
     const [sx, , sz] = world.size;
     const cx = sx / 2;
     const cz = sz / 2;
@@ -267,6 +362,7 @@ export class Ocean {
   }
 
   dispose() {
+    SEA_WAVES.uSeaOn.value = 0;
     this.mesh?.geometry.dispose();
     this.depthTex?.dispose();
     this.mesh = null;
@@ -277,6 +373,9 @@ export class Ocean {
    * (0 where there is land). Bytes: depth / DEEP · 255, sampled with linear filtering.
    * Its second channel: the shore, 255 over the water and down to 0 at SWASH.near metres inland
    * of it (shoreNear: the ground the swash and the ripple marks are drawn on, render/waterSurface.js).
+   * Its third: the shallows' depth finer (0..SHALLOW m) and smoothed over the voxels' terraces
+   * (shallowDepth: a gentle beach's steps a quarter metre high and metres wide), for the sea's
+   * own colour and its foam where it meets the sand: a thin line, not a white field per terrace.
    */
   updateDepth(force = false) {
     const w = this.world;
@@ -284,12 +383,12 @@ export class Ocean {
     if (!force && (w.time ?? 0) - this.depthStamp < 3) return;
     this.depthStamp = w.time ?? 0;
     const { nx, ny, nz, h, mat } = w;
-    if (!this.depthData || this.depthData.length !== nx * nz * 2) {
+    if (!this.depthData || this.depthData.length !== nx * nz * 4) {
       this.depthTex?.dispose();
-      this.depthData = new Uint8Array(nx * nz * 2);
+      this.depthData = new Uint8Array(nx * nz * 4);
       this.depthOnly = new Uint8Array(nx * nz);
       this.nearBuf = new Float32Array(nx * nz);
-      this.depthTex = new THREE.DataTexture(this.depthData, nx, nz, THREE.RGFormat, THREE.UnsignedByteType);
+      this.depthTex = new THREE.DataTexture(this.depthData, nx, nz, THREE.RGBAFormat, THREE.UnsignedByteType);
       this.depthTex.magFilter = THREE.LinearFilter;
       this.depthTex.minFilter = THREE.LinearFilter;
       this.depthTex.wrapS = this.depthTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -302,7 +401,7 @@ export class Ocean {
     // place likewise (models/openSea.js: its sand is only the simulation's floor)
     if (w.sea.box[2] - w.sea.box[0] > 0.01 || w.sea.deep) {
       D.fill(255);
-      for (let k = 0; k < nx * nz; k++) RG[k * 2] = 255, RG[k * 2 + 1] = 0; // (no shore out here)
+      for (let k = 0; k < nx * nz; k++) (RG[k * 4] = 255), (RG[k * 4 + 1] = 0), (RG[k * 4 + 2] = 255); // (no shore out here)
       this.depthTex.needsUpdate = true;
       return;
     }
@@ -311,6 +410,7 @@ export class Ocean {
     // it then drifted off the edge of every 3 s: full waves under one side, none under the other,
     // and the launches in seaSpray rolled over in a moderate sea; heightAt is what they float on)
     const afloat = floatCells(w);
+    const raw = (this.rawBuf?.length === nx * nz ? this.rawBuf : (this.rawBuf = new Float32Array(nx * nz)));
     for (let z = 0; z < nz; z++)
       for (let x = 0; x < nx; x++) {
         let d = DEEP;
@@ -320,6 +420,7 @@ export class Ocean {
             break;
           }
         D[x + nx * z] = Math.round((Math.min(d, DEEP) / DEEP) * 255);
+        raw[x + nx * z] = d;
       }
     // the sea floor drops away from the shore (a shelf of ~30 %): the bottom the voxels give
     // is only the first metres, flat out to the edge of the scene
@@ -353,7 +454,8 @@ export class Ocean {
       D[k] = Math.round((Math.min(d, DEEP) / DEEP) * 255);
     }
     const near = shoreNear(D, nx, nz, SWASH.near / h, this.nearBuf);
-    for (let k = 0; k < nx * nz; k++) RG[k * 2] = D[k], RG[k * 2 + 1] = near[k];
+    const fine = shallowDepth(raw, nx, nz, Math.round(SHALLOW_R / h), (this.fineBuf = this.fineBuf?.length === nx * nz * 2 ? this.fineBuf : new Float32Array(nx * nz * 2)));
+    for (let k = 0; k < nx * nz; k++) (RG[k * 4] = D[k]), (RG[k * 4 + 1] = near[k]), (RG[k * 4 + 2] = Math.round(Math.min(1, fine[k] / SHALLOW) * 255));
     this.depthTex.needsUpdate = true;
   }
 
@@ -492,6 +594,19 @@ uniform float uSprayFoamN;
 uniform vec4 uShipA[${SHIP_FOAM}], uShipB[${SHIP_FOAM}];
 uniform float uShipN;
 ${WATER_GLSL}
+// a frigate's waterline: its half breadth along her as a share of her half beam (frigateWaterline)
+const float oWLP[${WL_N}] = float[${WL_N}](${frigateWaterline().prof.map((v) => v.toFixed(4)).join(', ')});
+float oWLHalf(float a, float L, float W) {
+  float t = (asin(clamp(a / L, -1.0, 1.0)) * 0.63662 + 1.0) * ${((WL_N - 1) / 2).toFixed(1)};
+  int k = min(${WL_N - 2}, int(floor(t)));
+  return W * mix(oWLP[k], oWLP[k + 1], t - float(k));
+}
+// how far (m) out of her waterline (< 0 inside her): a along her, b across (>= 0); as waterlineOut
+float oWLOut(float a, float b, float L, float W) {
+  float e = oWLHalf(a, L, W);
+  // (one return: D3D's compiler warned of an uninitialised result with two)
+  return abs(a) < L ? b - e : length(vec2(abs(a) - L, max(0.0, b - e)));
+}
 // the white water round the ships afloat: along the waterline, the bow wave, the wake astern
 float oShipFoam(vec2 xz, float t) {
   float f = 0.0;
@@ -503,17 +618,19 @@ float oShipFoam(vec2 xz, float t) {
     float b = abs(dot(d, vec2(-A.w, A.z))); // across her
     float L = B.x, W = B.y, v = B.z;
     float run = clamp(v / 3.0, 0.0, 1.0);
-    // the distance out of her waterline (a lens: her beam narrowing to the stem and the stern)
+    // the distance out of her waterline (her own: full amidships, fining to the stem and the
+    // transom; the lens it was lay inside her planking, so the foam line was hidden by her side)
     float u = clamp(a / L, -1.0, 1.0);
-    float hb = W * sqrt(max(0.0, 1.0 - u * u)) ;
-    float oo = abs(a) < L ? b - hb : length(vec2(abs(a) - L, b));
+    float oo = oWLOut(a, b, L, W);
     if (oo < -0.35 || oo > 150.0 + L) continue;
-    // the line where her side meets the sea, always (the slop of the waves against her)
-    float slop = 0.55 + 0.45 * sin(t * 2.3 + a * 0.9);
-    float band = 0.6 + 0.25 * uHs + 0.5 * run;
-    float line = (1.0 - smoothstep(0.05, band, oo)) * mix(0.7, 1.0, slop);
+    // the line where her side meets the sea, always (the slop of the waves against her): lacy
+    // white hugging her side, thickening and thinning as the waves run along it
+    float slop = 0.55 + 0.45 * sin(t * 2.3 + a * 0.9) * sin(t * 1.1 - a * 0.37 + 1.3);
+    // (a metre or so of it: seen low from off her side, a narrower band was a few pixels behind the waves)
+    float band = (0.8 + 0.4 * uHs + 0.9 * run) * (0.75 + 0.5 * slop);
+    float line = max(1.0 - smoothstep(0.0, band, oo), 0.45 * (1.0 - smoothstep(band, 2.6 * band, oo))) * mix(0.75, 1.0, slop);
     // the bow wave: higher and wider forward, the faster the more
-    float bow = smoothstep(0.2, 1.0, u) * (1.0 - smoothstep(0.0, band * (1.6 + 2.0 * run), oo)) * (0.35 + 0.65 * run);
+    float bow = smoothstep(0.35, 0.95, u) * (1.0 - smoothstep(0.0, band * (1.4 + 3.0 * run), oo)) * (0.3 + 0.7 * run);
     // astern: the churned water of her wake, widening and fading
     float s = -a - L;
     float wake = 0.0;
@@ -569,7 +686,10 @@ float oNoise(vec2 p) {
 // depth of the water at world (x, z): the map inside the scene, a shelf falling away outside it
 float oDepth(vec2 xz) {
   vec2 uv = (xz - uDepthBox.xy) / (uDepthBox.zw - uDepthBox.xy);
-  float d = texture2D(uDepthTex, clamp(uv, 0.0, 1.0)).r * ${DEEP.toFixed(1)};
+  vec4 dt = texture2D(uDepthTex, clamp(uv, 0.0, 1.0));
+  float d = dt.r * ${DEEP.toFixed(1)};
+  // (the shallows: the finer, smoothed channel)
+  d = mix(dt.b * ${SHALLOW.toFixed(1)}, d, smoothstep(${(SHALLOW * 0.7).toFixed(2)}, ${SHALLOW.toFixed(2)}, d));
   vec2 size = uDepthBox.zw - uDepthBox.xy;
   vec2 o = max(max(-uv, uv - 1.0), 0.0) * size;
   // the bottom falls away towards the edge of the scene (the voxels stop there): no square shelf
@@ -712,9 +832,12 @@ float fn = oNoise(oxz * 2.2 + uTime * 0.15) * 0.6 + oNoise(oxz * 7.0 - uTime * 0
 float surf = 0.0;
 if (dep < 1.4 * max(0.6, uHs)) {
   float band = sin(dep * 7.0 / max(0.5, uHs) + uTime * 1.5 - fn * 2.0);
-  surf = smoothstep(0.55, 1.0, band) * (1.0 - dep / (1.4 * max(0.6, uHs)));
+  // (lines of surf running in, lacy, not white water over the whole of the shallows)
+  surf = smoothstep(0.8, 1.0, band) * (1.0 - dep / (1.4 * max(0.6, uHs))) * 0.85;
 }
-float edge = 1.0 - smoothstep(0.03, 0.22 + 0.15 * uHs, dep);
+// where the sea meets the sand: a thin lacy line (the swash's foam carries on up the sand from it,
+// render/waterSurface.js), coming and going with the waves
+float edge = (1.0 - smoothstep(0.0, 0.05 + 0.05 * uHs, dep)) * (0.55 + 0.25 * sin(uTime * 0.9 + fn * 4.0));
 float hull = (1.0 - smoothstep(0.0, 0.8 + 0.6 * uHs, oHd)) * (0.55 + 0.45 * sin(uTime * 1.9 + oxz.x * 0.7 + oxz.y * 0.5));
 // whitecaps: on the steepest crests, streaked along the wind
 // (turbulent water breaks as in a stronger wind)

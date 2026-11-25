@@ -4,7 +4,7 @@ import { addUnderwater } from './waterSurface.js';
 import { shadeVoxel, SHADE_OUT } from './voxels.js';
 import { F_HIDDEN } from '../sim/world.js';
 import { AB } from '../sim/activity.js';
-import { meshChunk, expandMesh, SAMPLE_MARGIN } from './mesher.js';
+import { meshChunk, expandMesh, SAMPLE_MARGIN, SAMPLE_MARGIN_Y } from './mesher.js';
 import { meshPool } from './meshPool.js';
 import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR, pbrWant } from './pbr.js';
 import { canopyOf, floorLayer } from './forestFloor.js';
@@ -372,9 +372,9 @@ export class WorldSurface {
   chunkJob(ch) {
     const { sample, box, s } = this.chunkSampler(ch);
     const w = this.world;
-    const E = SAMPLE_MARGIN;
-    const o = [box[0] - E, box[1] - E, box[2] - E];
-    const n = [box[3] - box[0] + 2 * E + 1, box[4] - box[1] + 2 * E + 1, box[5] - box[2] + 2 * E + 1];
+    const E = SAMPLE_MARGIN, EY = SAMPLE_MARGIN_Y;
+    const o = [box[0] - E, box[1] - EY, box[2] - E];
+    const n = [box[3] - box[0] + 2 * E + 1, box[4] - box[1] + 2 * EY + 1, box[5] - box[2] + 2 * E + 1];
     const data = new w.mat.constructor(n[0] * n[1] * n[2]);
     if (s === 1) this.gatherFine(data, o, n);
     else {

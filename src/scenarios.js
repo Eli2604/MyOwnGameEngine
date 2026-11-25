@@ -996,8 +996,8 @@ export const SCENARIOS = {
     view: { camera: [-140, 40, -160], target: [30, 8, 300], follow: 'ships' }, // (follow: the camera kept on the ships, src/render/followShips.js)
     objects: [
       { type: 'openSea', params: { width: 60, depth: 60, level: 7.5 }, x: 30, z: 30 },
-      { type: 'frigate', params: { hull: false, nation: 'spain', sails: 'set', cruise: 90, seed: 1 }, x: 30, z: 30, y: 7 },
-      { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 270, seed: 2 }, x: 330, z: 1500, y: 7, rotation: 90 },
+      { type: 'frigate', params: { hull: false, nation: 'spain', sails: 'set', cruise: 90, way: -1, seed: 1 }, x: 30, z: 30, y: 7 },
+      { type: 'frigate', params: { hull: false, nation: 'britain', sails: 'set', cruise: 270, way: -1, seed: 2 }, x: 330, z: 1500, y: 7, rotation: 90 },
     ],
   },
   spiderForest: {

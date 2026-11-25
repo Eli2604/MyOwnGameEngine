@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { SEA_WAVES, OCEAN_RISE_GLSL } from './ocean.js';
 import { lod } from './lod.js';
 import { NATIONS } from '../ship/nations.js';
 import { VillageDrawing, villageMaterial, PALETTE } from './villageDrawing.js';
@@ -382,8 +383,13 @@ export class FrigateDrawing {
     const free = !!pr.away || (F && F.mode !== 'berth');
     this.hull = new FrigateHullDrawing({ ...pr, kind: 'frigate' }, free ? null : world, { parts: buildFrigateHull(this.L, seed) });
     this.group.add(this.hull.group);
-    // her side darkened where the sea washes it (render/frigateHull.js wetBandGeometry)
-    this.wetBand = new THREE.Mesh(wetBandGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    // her side darkened where the sea washes it (render/frigateHull.js wetBandGeometry), and glossy:
+    // wet paint mirrors the sky (on her black boot-top a darkening alone could not be seen)
+    this.wetBand = new THREE.Mesh(wetBandGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.12, metalness: 0, envMapIntensity: 1.4, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+    // and where the sea meets her side, the white water riding up it: a lacy line at the waves' height
+    // there (render/ocean.js SEA_WAVES), seen from low off her side where the sea's own foam lies flat
+    this.wetBand.material.onBeforeCompile = (sh) => wetBandFoam(sh);
+    this.wetBand.material.customProgramCacheKey = () => 'frigate-wet-foam1';
     this.wetBand.name = 'frigate:wet band';
     this.wetBand.material.name = 'frigate:wet band';
     this.wetBand.renderOrder = 2;
@@ -1410,3 +1416,38 @@ export class FrigateDrawing {
 
 /** Half the ship's beam at a height (for placing things on its side: re-exported for the tools). */
 export const frigateHalfBreadth = halfBreadth;
+
+/** The wet band's shader: the foam where the sea's surface (its waves where she is) meets her side. */
+export function wetBandFoam(sh) {
+  Object.assign(sh.uniforms, SEA_WAVES);
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWbP;')
+    .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWbP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = sh.fragmentShader
+    .replace(
+      '#include <common>',
+      `#include <common>
+varying vec3 vWbP;
+uniform float uSeaOn;
+${OCEAN_RISE_GLSL}
+float wbH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float wbN(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wbH(i), wbH(i + vec2(1.0, 0.0)), f.x), mix(wbH(i + vec2(0.0, 1.0)), wbH(i + vec2(1.0, 1.0)), f.x), f.y);
+}`,
+    )
+    .replace(
+      '#include <color_fragment>',
+      `#include <color_fragment>
+if (uSeaOn > 0.5) {
+  float wbAbove = vWbP.y - (uLevel + oceanRise(vWbP.xz));
+  float wbAlong = vWbP.x * 0.7 + vWbP.z * 0.7;
+  float wbTop = 0.18 + 0.3 * wbN(vec2(wbAlong * 0.9, uTime * 0.8));
+  float wbLace = smoothstep(0.35, 0.75, wbN(vec2(wbAlong * 4.0, vWbP.y * 9.0 - uTime * 1.5)) * 0.7 + wbN(vec2(wbAlong * 13.0, vWbP.y * 25.0)) * 0.3);
+  float wbF = smoothstep(-0.08, 0.0, wbAbove) * (1.0 - smoothstep(wbTop * 0.4, wbTop, wbAbove)) * mix(0.5, 1.0, wbLace);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.9, 0.93, 0.94), wbF);
+  diffuseColor.a = max(diffuseColor.a, 0.9 * wbF);
+}`,
+    );
+}

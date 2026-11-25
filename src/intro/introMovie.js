@@ -35,7 +35,7 @@ import { makeHullBody } from '../ship/hullDynamics.js';
 import { Pilot } from '../ship/frigatePilot.js';
 import { SHIP_SPOTS } from '../ship/shipyard.js';
 import { cut, endBoarding } from '../ship/tactics.js';
-import { damageOf, rigStruck } from '../ship/shipDamage.js';
+import { damageOf, rigStruck, repair } from '../ship/shipDamage.js';
 import { spawnKraken } from '../sim/kraken.js';
 import { elevate } from '../ship/guns.js';
 import { layFor, sideOf } from '../ship/battle.js';
@@ -313,7 +313,10 @@ export class IntroDirector {
     const again = new Set(this.beats.slice(k).map((B) => B.id));
     this.log = this.log.filter((e) => !again.has(e.beat));
     this.timers = [];
+    // (rewound: back to this beat or one before it, the film having played on; its enter puts right what was left)
+    this.rewound = this.bi >= k;
     this.enter(k);
+    this.rewound = false;
     this.t = this.start[k];
     return this;
   }
@@ -608,6 +611,44 @@ export function dismast(sim, F, masts) {
     const x = { fore: 15.5, main: 1, mizzen: -14 }[id];
     for (let k = 0; k < 3 && !F.ship.mastLost?.[id]; k++) rigStruck(sim, F, [x, 20, -6], [x, 20, 6]);
   }
+}
+/**
+ * A ship made whole again (a beat jumped back to, after the film has wrecked or sunk her): afloat,
+ * off the rocks, her hull, masts, sails and lines as new, the water out of her, no one holding her.
+ * As berthAtOnce does for the dock: a jump finds the world as the beat wants it, not as it was left.
+ */
+export function refit(sim, F) {
+  standDown(sim, F);
+  const s = F.ship;
+  const D = damageOf(F);
+  repair(F, 'masts', true);
+  repair(F, 'sails', 1);
+  repair(F, 'lines', 1e3);
+  Object.assign(D, { hull: 1, rig: 1, water: 0, leaks: [], marks: [], hits: 0, rigHits: 0, inflow: 0, sunk: false, sinkT: 0, down: 0 });
+  for (const id of Object.keys(D.masts)) D.masts[id] = 0;
+  repair(F, 'water', 0);
+  s.loads = [];
+  F.wreck = null;
+  F.aground = null;
+  F.lean = null;
+  F.struck = false;
+  F.prize = null;
+  F.seizedBy = null;
+  F.fleeing = null;
+  s.hold = null;
+  return F;
+}
+/** Whether the film has left her past what a beat before it wants: on the rocks, sunk, held, or (masts) a mast by the board. */
+export function wrecked(F, masts = true) {
+  const D = F.damage;
+  return !!(F.wreck || F.aground || D?.sunk || F.seizedBy || (masts && F.ship.mastLost && (F.ship.mastLost.fore || F.ship.mastLost.main)));
+}
+/** The film's krakens gone from the sea (a jump back: the one it raises next is the only one). */
+export function clearKrakens(I) {
+  const w = I.stage.sim(SEA_PLACE).world;
+  for (const K of w.krakens ?? []) K.letGo?.();
+  if (w.krakens) w.krakens.length = 0;
+  I.kraken = null;
 }
 /** The kraken of the film, risen near a ship (its far side from `from`), after it. */
 export function raiseKraken(I, prey, from, { dist = 150, depth = 22, size = 30, seed = 7 } = {}) {

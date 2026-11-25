@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { runIntro, makeNodeStage } from '../src/intro/introStage.js';
-import { IntroDirector } from '../src/intro/introMovie.js';
+import { IntroDirector, seeded } from '../src/intro/introMovie.js';
 import { INTRO_SCRIPT } from '../src/intro/introScript.js';
 import { SEA_PLACE, DOCK_PLACE, WRECK } from '../src/intro/introScene.js';
 import { SCENARIOS } from '../src/scenarios.js';
@@ -147,4 +147,34 @@ test('a mast over the side is drawn gone: a stump, its spars, yards, sails and r
   d.setMastLost('fore', false);
   assert.equal(shown(), all, 'stepped again: all its rigging back');
   assert.equal(d.drawCalls(), calls);
+});
+
+test("a jump back to the kraken's beat after the wreck has played lands in it, the world as the beat wants it", () => {
+  const rnd = Math.random;
+  Math.random = seeded(1780);
+  try {
+    const stage = makeNodeStage();
+    const I = new IntroDirector(stage, { script: INTRO_SCRIPT });
+    // (as fire.intro.jump: the beat set up, then `at` s of it played, the world stepped alongside)
+    const jump = (id, at) => {
+      I.jump(id);
+      for (let t = 0; t < at && !I.done; t += 0.2) {
+        I.update(0.2);
+        stage.sim(stage.current()).step(0.2);
+      }
+    };
+    jump('kraken', 20);
+    jump('wreck', 40);
+    assert.ok(I.ours().aground || I.saw('wrecked'), 'on the rocks');
+    jump('kraken', 41);
+    assert.equal(I.beat.id, 'kraken', `in the kraken's beat, not ${I.beat.id}`);
+    const F = I.ours(), P = I.pirates();
+    assert.ok(!F.aground && !F.wreck && !F.damage?.sunk, 'our ship off the rocks, afloat');
+    assert.ok(!F.ship.mastLost?.fore && !F.ship.mastLost?.main, 'her masts stepped again');
+    assert.ok(!P.wreck && !P.damage?.sunk, 'the pirate raised');
+    assert.equal(stage.sim(SEA_PLACE).world.krakens.length, 1, 'one kraken: the one this beat raised');
+    assert.ok(I.saw('kraken:seized'), 'it has her');
+  } finally {
+    Math.random = rnd;
+  }
 });

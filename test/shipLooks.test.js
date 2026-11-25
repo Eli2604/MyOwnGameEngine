@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { nearestPanel } from '../src/ui/frigateOrders.js';
-import { shipFoamOf, frigateWaterline, SHIP_FOAM } from '../src/render/ocean.js';
+import { shipFoamOf, frigateWaterline, SHIP_FOAM, waterlineOut } from '../src/render/ocean.js';
 import { wetBandGeometry, WET_BAND } from '../src/render/frigateHull.js';
 import { halfBreadth } from '../src/ship/frigateLayout.js';
 import { HOLES } from '../src/render/frigateDamage.js';
@@ -37,6 +37,35 @@ test("the sea's foam round the ships: their waterline, heading and speed, the ne
   assert.equal(L[1].speed, 4);
   const many = { frigates: Array.from({ length: 10 }, (_, k) => fakeFrigate(k * 100, 0, 0)) };
   assert.equal(shipFoamOf(many).length, SHIP_FOAM);
+});
+
+test('the foam line hugs her waterline: just outside her planking all along her, none of it under her side', () => {
+  const WL = frigateWaterline();
+  const L = WL.halfLength, W = WL.halfBeam;
+  let worst = 0, n = 0;
+  for (let k = 1; k < 80; k++) {
+    const x = WL.mid - L + (2 * L * k) / 80;
+    const hb = halfBreadth(x, 0);
+    if (hb < 0.3) continue;
+    const a = x - WL.mid;
+    // (her side itself: at the foam's edge, within a few centimetres; the band is ~0.5 m wide)
+    const at = waterlineOut(a, hb, L, W);
+    worst = Math.max(worst, Math.abs(at));
+    // (0.3 m off her side: well inside the band, out of her)
+    const off = waterlineOut(a, hb + 0.3, L, W);
+    assert.ok(off > 0.15 && off < 0.45, `0.3 m off her side at x ${x.toFixed(1)}: ${off.toFixed(2)} m out`);
+    // (inside her: under her planking)
+    assert.ok(waterlineOut(a, hb - 0.6, L, W) < 0);
+    n++;
+  }
+  assert.ok(n > 60);
+  assert.ok(worst < 0.15, `her side and the foam's edge apart by ${worst.toFixed(2)} m at most`);
+  // (the lens it was: 0.75 m inside her planking amidships-forward, the line hidden by her side)
+  const u = 0.5, lens = W * Math.sqrt(1 - u * u);
+  assert.ok(halfBreadth(WL.mid + u * L, 0) - lens > 0.3, 'the old lens lay inside her');
+  // (off her stem and her transom: the distance runs on round the ends)
+  assert.ok(Math.abs(waterlineOut(L + 2, 0, L, W) - 2) < 1e-6);
+  assert.ok(waterlineOut(-L - 1, 0, L, W) > 0.99);
 });
 
 test('her wet band: just off her side, from under the waterline to half a metre over it, fading out at the top', () => {
@@ -118,4 +147,28 @@ test("abandoning ship: her men sit in the launch (rowers on the thwarts' ends fa
   assert.ok(drive.dip < -0.15 && back.dip > -0.1 && rest.sweep === 0);
   assert.ok(oarPose(0.01, true).sweep > 0.4 && oarPose(BOAT_STROKE.drive - 0.01, true).sweep < -0.4, 'from forward to aft');
   assert.equal(rowPhase({ rowT: BOAT_STROKE.period * 2.25 }).toFixed(2), '0.25');
+});
+
+test("a torpedo's track rides the waves corner by corner (a crest through a patch no longer cuts it off)", () => {
+  const fx = new SubmarineFx(new THREE.Group());
+  const T = fx.track;
+  assert.ok(T.mesh.geometry.attributes.position.count >= 49, 'each patch a grid, not one flat quad');
+  const ocean = { uniforms: { uWaves: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uSteep: { value: 0.6 }, uTime: { value: 3 }, uLevel: { value: 7.5 } } };
+  T.setOcean(ocean);
+  assert.equal(T.mat.uniforms.uWaves, ocean.uniforms.uWaves, "the ocean's own waves");
+  assert.equal(T.mat.uniforms.uOnWaves.value, 1);
+  assert.match(T.mat.vertexShader, /oceanRise\(p\.xz\)/);
+  T.setOcean(null);
+  assert.equal(T.mat.uniforms.uOnWaves.value, 0, 'no ocean: flat where waveAt says');
+});
+
+test("the foam at her side: the wet band's shader draws white where the sea's waves meet her (the ocean's own wave uniforms)", async () => {
+  const { wetBandFoam } = await import('../src/render/frigate.js');
+  const { SEA_WAVES } = await import('../src/render/ocean.js');
+  const sh = { uniforms: {}, vertexShader: '#include <common>\n#include <worldpos_vertex>', fragmentShader: '#include <common>\n#include <color_fragment>' };
+  wetBandFoam(sh);
+  assert.equal(sh.uniforms.uWaves, SEA_WAVES.uWaves, "the sea's own waves");
+  assert.equal(sh.uniforms.uSeaOn, SEA_WAVES.uSeaOn);
+  assert.match(sh.fragmentShader, /oceanRise\(vWbP\.xz\)/);
+  assert.match(sh.vertexShader, /vWbP = /);
 });

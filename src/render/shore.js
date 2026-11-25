@@ -133,6 +133,80 @@ export function shellDome() {
   return geometryOf(pos, nor, col, bend, idx);
 }
 
+/**
+ * A log of driftwood, 1 m long and 1 m thick (scaled to its length and radius): bleached silver-grey,
+ * its bark long gone, the grain standing out in dark cracks along it; a little bent, thicker at its
+ * root end (a flared, broken stump of roots) than at its top (snapped off, splintered), a branch's
+ * stub. Its axis along x, centred.
+ */
+export function driftLog(seed = 5) {
+  const R = rnd(seed);
+  const pos = [], nor = [], col = [], bend = [], idx = [];
+  const NL = 10, NA = 9;
+  const bendY = (R() - 0.5) * 0.25, bendZ = (R() - 0.5) * 0.5;
+  const cracks = Array.from({ length: NA }, () => R() < 0.4);
+  for (let i = 0; i <= NL; i++) {
+    const t = i / NL;
+    const x = t - 0.5;
+    // (thick at the root, flaring; tapering to the top)
+    const rr = 0.42 * (1.15 - 0.45 * t) * (1 + 0.35 * Math.max(0, 0.12 - t) / 0.12);
+    const cy = bendY * Math.sin(t * Math.PI), cz = bendZ * Math.sin(t * Math.PI);
+    for (let k = 0; k < NA; k++) {
+      const a = (k / NA) * Math.PI * 2;
+      // (worn lumpy: knots and the grain's ridges; the top's end splintered)
+      const lump = 1 + 0.08 * Math.sin(a * 3 + i * 1.7 + seed) + (i === NL ? (R() - 0.5) * 0.5 : 0);
+      const r = rr * lump;
+      const ny = Math.cos(a), nz = Math.sin(a);
+      pos.push(x + (i === NL ? (R() - 0.3) * 0.08 : 0), cy + ny * r, cz + nz * r);
+      nor.push(0, ny, nz);
+      const g = 0.55 + 0.1 * R() + 0.06 * Math.sin(t * 7 + k);
+      const dark = cracks[k] ? 0.55 : 1;
+      col.push(g * 1.02 * dark, g * dark, g * 0.92 * dark);
+      bend.push(0);
+    }
+  }
+  for (let i = 0; i < NL; i++)
+    for (let k = 0; k < NA; k++) {
+      const a = i * NA + k, b = i * NA + ((k + 1) % NA), c = a + NA, d = b + NA;
+      idx.push(a, c, d, a, d, b);
+    }
+  // its ends closed: a fan each (the root's end grey, the top's raw and paler)
+  for (const [i, sx, g] of [[0, -1, 0.5], [NL, 1, 0.72]]) {
+    const c = pos.length / 3;
+    const x = i / NL - 0.5;
+    pos.push(x + sx * 0.03, bendY * Math.sin((i / NL) * Math.PI), bendZ * Math.sin((i / NL) * Math.PI));
+    nor.push(sx, 0, 0);
+    col.push(g, g * 0.97, g * 0.88);
+    bend.push(0);
+    for (let k = 0; k < NA; k++) {
+      const a = i * NA + k, b = i * NA + ((k + 1) % NA);
+      if (sx < 0) idx.push(c, b, a);
+      else idx.push(c, a, b);
+    }
+  }
+  // a branch's stub, out and up from a third of the way along
+  const v0 = pos.length / 3;
+  const bx = -0.15, by = bendY * 0.85, bz = bendZ * 0.85;
+  for (let j = 0; j <= 2; j++) {
+    const t = j / 2;
+    const rr = 0.2 * (1 - 0.5 * t);
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2;
+      pos.push(bx + 0.18 * t + Math.cos(a) * rr * 0.5, by + 0.25 + 0.55 * t, bz + 0.35 * t + Math.sin(a) * rr);
+      nor.push(Math.cos(a), 0.3, Math.sin(a));
+      const g = 0.5 + 0.08 * t;
+      col.push(g, g * 0.97, g * 0.9);
+      bend.push(0);
+    }
+  }
+  for (let j = 0; j < 2; j++)
+    for (let k = 0; k < 6; k++) {
+      const a = v0 + j * 6 + k, b = v0 + j * 6 + ((k + 1) % 6), c = a + 6, d = b + 6;
+      idx.push(a, c, d, a, d, b);
+    }
+  return geometryOf(pos, nor, col, bend, idx);
+}
+
 const SHELL_TINTS = [[0.95, 0.93, 0.88], [0.92, 0.85, 0.72], [0.9, 0.72, 0.68], [0.28, 0.3, 0.42], [0.85, 0.62, 0.42], [0.97, 0.96, 0.94]];
 
 /** How many of n things are drawn at a shore detail d (render/quality.js `shore`), and a tuft's blades. */
@@ -233,6 +307,11 @@ gl_Position = projectionMatrix * mvPosition;`,
       sc.set(q[3], q[3], q[3]);
       const t = SHELL_TINTS[Math.floor(r * 5.99)];
       c.setRGB(t[0], t[1], t[2]);
+    });
+    // driftwood (models/beach.js: [x, y, z, length, turn, radius], its axis's middle)
+    make(S.drift, driftLog(), (q, r, sc, c) => {
+      sc.set(q[3], (q[5] ?? 0.12) * 2, (q[5] ?? 0.12) * 2);
+      c.setRGB(0.95 + 0.12 * r, 0.95 + 0.1 * r, 0.95 + 0.08 * r);
     });
     this.apply();
   }

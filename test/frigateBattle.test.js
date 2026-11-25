@@ -148,3 +148,11 @@ test('the flags: each nation its ensign and colours; the lookout sees less in fo
   assert.ok(visibility({ fog: 0 }) > 2500 && visibility({ fog: 0.8 }) < 300);
   assert.ok(layFor(300) < layFor(800) && layFor(800) < layFor(1400));
 });
+
+test('the sea battle opens with both ships under way (a wake from the first frame), not lying still', () => {
+  const sim = battle();
+  const [A, B] = sim.world.frigates;
+  for (const F of [A, B]) assert.ok(F.ship.state.speed > 2, `${F.nation}: ${F.ship.state.speed.toFixed(2)} m/s at the start`);
+  for (let k = 0; k < 25; k++) sim.step(sim.dt);
+  for (const F of [A, B]) assert.ok(F.ship.state.speed > 2, `${F.nation}: still making her way after 5 s (${F.ship.state.speed.toFixed(2)} m/s)`);
+});

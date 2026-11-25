@@ -409,3 +409,49 @@ test('a fountain\'s pond is drawn as one round sheet at one level, inside its st
   for (let t = 0; t < 5; t += 0.1) sim.step(0.1);
   check('with the jets playing');
 });
+
+test("the shallows' depth smoothed over a beach's terraces (the sea's shore foam a thin line, not a white field per terrace); a quay's wall kept", async () => {
+  const { shallowDepth } = await import('../src/render/ocean.js');
+  // (a beach: a quarter metre deeper every 12 columns from the waterline at x = 10; beyond x = 70 a quay: 3 m deep at once)
+  const nx = 100, nz = 4;
+  const raw = new Float32Array(nx * nz);
+  for (let z = 0; z < nz; z++) for (let x = 0; x < nx; x++) raw[x + nx * z] = x < 10 ? 0 : x < 70 ? 0.25 * (1 + Math.floor((x - 10) / 12)) : 3;
+  const d = shallowDepth(raw, nx, nz, 10);
+  // (along the beach: rising steadily, no flat tread of a whole terrace)
+  let flat = 0;
+  for (let x = 20; x < 58; x++) {
+    assert.ok(d[x + 1] >= d[x] - 1e-6, `deeper out to sea at ${x}`);
+    if (d[x + 1] - d[x] < 0.002) flat++;
+  }
+  assert.ok(flat < 4, `${flat} columns flat along the slope`);
+  assert.equal(d[5], 0, 'land stays land');
+  assert.ok(d[85] > 2.9 && d[69] < 1.6, `the quay's wall kept: ${d[69].toFixed(2)} → ${d[85].toFixed(2)}`);
+});
+
+test('driftwood: weathered logs drawn on the drift line (render/shore.js driftLog), not voxel pods', async () => {
+  const { driftLog } = await import('../src/render/shore.js');
+  const { cloneScene } = await import('../src/scenarios.js');
+  const sim = createSimulation(cloneScene(SCENARIOS.dunes));
+  const w = sim.world;
+  const D = w.shore?.drift ?? [];
+  assert.ok(D.length >= 2, `${D.length} logs`);
+  for (const [x, y, z, len, , r] of D) {
+    assert.ok(len > 1.2 && len < 4 && r > 0.08 && r < 0.2, `a log ${len.toFixed(2)} m long, ${r.toFixed(2)} thick`);
+    // (lying on the sand, not over the sea, and no wood voxels where it lies)
+    assert.ok(y > w.sea.level, 'above the sea');
+    const ix = Math.floor(x / w.h), iz = Math.floor(z / w.h);
+    for (let iy = 0; iy < w.ny; iy++) assert.notEqual(w.mat[w.idx(ix, iy, iz)], MAT.wood, 'no wood voxel under it');
+  }
+  // (the log: grey-brown, matt vertex colours, cracks darker; closed ends)
+  const g = driftLog(3);
+  const c = g.attributes.color.array;
+  let lo = 1, hi = 0;
+  for (let k = 0; k < c.length; k += 3) {
+    const l = (c[k] + c[k + 1] + c[k + 2]) / 3;
+    lo = Math.min(lo, l);
+    hi = Math.max(hi, l);
+    assert.ok(c[k] >= c[k + 2], 'warm grey, not blue');
+  }
+  assert.ok(lo < 0.4 && hi > 0.55, `grain and cracks: ${lo.toFixed(2)}..${hi.toFixed(2)}`);
+  assert.ok(g.index.count > 200);
+});

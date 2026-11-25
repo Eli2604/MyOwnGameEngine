@@ -558,6 +558,14 @@ export function placeObject(world, obj, ownerIndex = -1) {
   }
 
   for (const p of built.prims) {
+    // driftwood: drawn as a weathered log (render/shore.js driftLog), not as voxels (a log a voxel
+    // thick meshed into a smooth, glossy pod): [x, y, z of its axis's middle, length, turn, radius]
+    if (p.driftwood && p.shape === 'capsule') {
+      const a = toWorld(...p.a), b = toWorld(...p.b);
+      const S = (world.shore ??= { marram: [], wrack: [], shells: [] });
+      (S.drift ??= []).push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, Math.hypot(b[0] - a[0], b[2] - a[2]) + 2 * p.r, -Math.atan2(b[2] - a[2], b[0] - a[0]), p.r]);
+      continue;
+    }
     const { bounds, test } = insideFn(p, h);
     // world AABB of the rotated local AABB
     let mn = [Infinity, Infinity, Infinity];

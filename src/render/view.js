@@ -1451,7 +1451,11 @@ export class View {
     }
     if (this.world?.krakens?.length || this.kraken.items.size) {
       // (the kraken; the swell over it on the sea; at night its points of light)
-      this.kraken.update(this.world, this.time, dt, this.camera.position, { night: Math.max(0, Math.min(1, 1 - this.sun.intensity / 0.8)) });
+      const kl = (this._krakenLight ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.5 * this.hemi.intensity);
+      kl.r = Math.min(0.95, kl.r + this.sun.color.r * 0.3 * this.sun.intensity);
+      kl.g = Math.min(0.95, kl.g + this.sun.color.g * 0.3 * this.sun.intensity);
+      kl.b = Math.min(0.95, kl.b + this.sun.color.b * 0.3 * this.sun.intensity);
+      this.kraken.update(this.world, this.time, dt, this.camera.position, { night: Math.max(0, Math.min(1, 1 - this.sun.intensity / 0.8)), light: kl });
       if (this.sea) this.ocean.setSwells(this.kraken.swells(this.world));
       this.waveSpray.extraFoam = this.kraken.foamSpots();
     } else this.waveSpray.extraFoam = null;
@@ -1472,7 +1476,7 @@ export class View {
       this.monkeys.update(this.world, this.time, dt, eye);
     }
     if (this.world?.apes?.length || this.world?.apeThrown?.length || this.apes.figs.size) this.apes.update(this.world, this.time, dt, (this._apeEye ??= new THREE.Vector3()).set(...this.cameraLocal()));
-    if (this.world?.subs?.length || this.world?.torpedoes?.length || this.subs.active) this.subs.update(this.world, this.time, dt, this.camera, { sea: this.sea, scene: this.scene, scale: this.pointScale(), sky: this.skyR });
+    if (this.world?.subs?.length || this.world?.torpedoes?.length || this.subs.active) this.subs.update(this.world, this.time, dt, this.camera, { sea: this.sea, ocean: this.sea ? this.ocean : null, scene: this.scene, scale: this.pointScale(), sky: this.skyR });
     // (the sea's spray, and the boats' own on a lake or a river: sim/hullSpray.js)
     if (this.sea || this.world?.floats?.length) this.waveSpray.update(dt, { cam: this.cameraLocal(), weather: sim.weather, sun: { dir: this.skyR.sunDir, color: this.sun.color, intensity: this.sun.intensity }, amb: (this._sprayAmb ??= new THREE.Color()).copy(this.hemi.color).multiplyScalar(0.6 * this.hemi.intensity), scale: this.pointScale(), lens: !this.controls.enabled && !this.cinema?.active });
     if (this.wire.world !== this.world) this.wire.setWorld(this.world);

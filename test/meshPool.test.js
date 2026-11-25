@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MeshPool, meshPool } from '../src/render/meshPool.js';
-import { meshFromSamples } from '../src/render/mesher.js';
+import { meshFromSamples, SAMPLE_MARGIN, SAMPLE_MARGIN_Y } from '../src/render/mesher.js';
 
 /** A worker as render/mesher.worker.js, in this thread (answers a tick later). */
 function fakeWorker({ silent = false, broken = false } = {}) {
@@ -23,10 +23,12 @@ function fakeWorker({ silent = false, broken = false } = {}) {
   return wk;
 }
 const job = () => {
-  const n = [30, 30, 30];
+  // (an 8³ box with the margins a worker is sent round it)
+  const E = SAMPLE_MARGIN, EY = SAMPLE_MARGIN_Y;
+  const n = [8 + 2 * E, 8 + 2 * EY, 8 + 2 * E];
   const data = new Uint8Array(n[0] * n[1] * n[2]);
-  for (let z = 0; z < 30; z++) for (let y = 0; y < 12; y++) for (let x = 0; x < 30; x++) data[x + 30 * (y + 30 * z)] = 1;
-  return { box: [11, 11, 11, 19, 19, 19], step: 1, h: 0.1, sub: { o: [0, 0, 0], n, data }, sharp: new Float32Array(64), field: new Uint8Array(64).fill(1) };
+  for (let z = 0; z < n[2]; z++) for (let y = 0; y < EY + 1; y++) for (let x = 0; x < n[0]; x++) data[x + n[0] * (y + n[1] * z)] = 1;
+  return { box: [E, EY, E, E + 8, EY + 8, E + 8], step: 1, h: 0.1, sub: { o: [0, 0, 0], n, data }, sharp: new Float32Array(64), field: new Uint8Array(64).fill(1) };
 };
 
 test('mesh pool: ready once its workers have loaded; jobs spread over them, a few each; a failure makes it give up', async () => {

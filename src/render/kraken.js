@@ -915,6 +915,9 @@ export class KrakenRenderer {
       this.world = world;
     }
     const list = world?.krakens ?? [];
+    // (the water off its arms lit as the scene is: a fixed white glowed at night, the strings
+    // streaming off an arm blown out into bright columns and, out of focus, discs)
+    if (env.light) this.streams.material.uniforms.uLight.value.copy(env.light);
     this.drawInk(world);
     this.drawWater(world, time, dt);
     if (!list.length && !this.items.size) return;
