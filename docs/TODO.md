@@ -671,6 +671,8 @@ Left of the audit:
     comes onto the bridge at ~9 m/s, slides on the black ice and spins against the parapet (it
     backs off and tries again: slowly, on ice).
   **Left:**
+  - Not yet seen in the browser: on the loaded machine the GPU headless page of `winterPass` was
+    still loading after ~5 min (two tries); the scene runs in node (see above).
   - The road ice is not drawn (black ice is unseen anyway; a glaze's shine, frost's white on the
     road and slush's grey are not); the HUD does not show c.ground.label / c.wind yet; the car
     sound does not use the wind (its roar) or the slush.
