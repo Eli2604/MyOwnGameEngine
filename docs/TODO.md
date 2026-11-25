@@ -395,7 +395,9 @@ GPU.
   - Left: the cables are not drawn; a camera has no way to be covered (a bag, paint); the darken
     drill stops at contact and only tries again after 45 s; in the scenario the team is often seen
     first through the lit guard room's window (that was the squads seeing as far by night as by
-    day: the light now fixed, see "Light" above; to be looked at again in the browser); monitors are on the server's power, not the cabinet's; the feeds skip post-processing
+    day: the light now fixed, see "Light" above; headless, the first contact is still at ~4 s,
+    now a guard's torch sweeping over the team at ~36 m, and the team seeing the guards' torches:
+    the team's start or the guards' round wants moving); monitors are on the server's power, not the cabinet's; the feeds skip post-processing
     (no CCTV grain); no UI to switch a cabinet or cut a cable as the player (E at it) yet.
 - **Vehicles: exhaust fumes and a car in winter.**
   - Exhaust fumes by the weather: a running engine gives off exhaust at the tailpipe, warm and
