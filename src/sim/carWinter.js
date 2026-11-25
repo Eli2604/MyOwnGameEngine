@@ -480,6 +480,26 @@ export function setRearHeat(c, on) {
   W.rearUntil = on ? (c.t ?? 0) + 900 : 0;
 }
 
+/**
+ * Rain on its glass (mm/h): a wet film on the windscreen and the rear window (more on the windscreen at
+ * speed: it drives into the drops), running off; then the wipers (each heat step it is in
+ * stepCarWinter; a director holding a place's heat steps it itself: src/office/officeScript.js).
+ */
+export function glassInRain(c, dt, rain = 0) {
+  const W = carWinter(c);
+  if (rain > 0) {
+    const sp = Math.abs(c.u ?? 0);
+    for (const [id, k] of [['ws', 1 + sp / 8], ['rear', 0.4], ['sideL', 0.25], ['sideR', 0.25]]) {
+      const P = W.panes[id];
+      const add = rain * 2.2e-4 * k * dt;
+      for (let i = 0; i < P.wet.length; i++) P.wet[i] = Math.min(0.06, P.wet[i] * (1 - 0.15 * dt) + add * (0.6 + 0.8 * hash(i + Math.floor((c.t ?? 0) * 3) * 977, 9)));
+      P.version++;
+    }
+  }
+  stepWipers(c, W, dt);
+  W.panes.ws.version++;
+}
+
 function stepWipers(c, W, dt) {
   const P = W.panes.ws;
   if (W.washT > 0) {

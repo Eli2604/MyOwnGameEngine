@@ -16,7 +16,7 @@
 import { MOTORWAY_PLACE, OFFICE_PLACE, RAIN_WEATHER, MOTORWAY, OFFICE, GUARDS, GUARD_ARMS } from './officeScene.js';
 import { OFFICE_BLOCK } from '../models/officeBlock.js';
 import { driveTo } from '../ai/carDriver.js';
-import { setWipers, washer } from '../sim/carWinter.js';
+import { setWipers, washer, glassInRain } from '../sim/carWinter.js';
 import { startEngine, carToWorld } from '../sim/carPhysics.js';
 import { boardCar, leaveCar, placeAboard } from '../sim/cars.js';
 import { Helicopter, HeliAI } from '../ai/helicopter.js';
@@ -349,9 +349,11 @@ export const OFFICE_SCRIPT = {
         { at: 22, do: (I) => I.line({ who: 'hawk', name: 'Hawk (radio)', text: 'Bravo, Hawk, holding at the river. Call us in.' }) },
         { at: 27, do: (I) => I.line(null) },
       ],
-      step(I) {
+      step(I, dt) {
         const c = I.car('van');
         if (!c) return;
+        // (the rain on its glass and the wipers: the place's heat held, the film steps them, sim/carWinter.js)
+        glassInRain(c, dt, I.sim().weather.rain ?? 0);
         if (Math.abs(c.u) > 15) I.mark('vanAtSpeed', { speed: +Math.abs(c.u).toFixed(1) });
         const sp = I.w.groundMarks?.spray?.length ?? 0;
         if (sp > 20) I.mark('spray', { n: sp });
@@ -416,7 +418,9 @@ export const OFFICE_SCRIPT = {
         },
         { at: (I) => I.saw('dismounted') && I.since('dismounted') > 3, do: (I) => I.line({ who: 'b1', name: 'Bravo one', text: 'Bravo’s on the ground. Cameras on the car park; keep to the cars.' }) },
       ],
-      step(I) {
+      step(I, dt) {
+        const van = I.car('van');
+        if (van) glassInRain(van, dt, I.sim().weather.rain ?? 0);
         // the cameras watching: the car park's sees the van (sim/surveil.js)
         const cam = cctvShot(I, 'Car park');
         const c = I.car('van');
