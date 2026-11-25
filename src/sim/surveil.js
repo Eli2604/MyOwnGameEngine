@@ -94,6 +94,25 @@ const nearestOf = (list, p, side, name) => {
   return best;
 };
 
+/**
+ * A camera's cable to a cabinet or a server (to), as it would be run: from a pole camera down the
+ * pole and along the ground to the foot of what it goes to, then up; from one on a wall or a ceiling
+ * along at its height to over what it goes to, then down. { pts, a, b, cut }.
+ */
+export function cableRoute(c, to) {
+  const floor = c.p[1] - (c.mount === 'ceiling' ? c.height - 0.32 : c.height) + 0.05;
+  const pts = c.mount === 'pole'
+    ? [c.p.slice(), [c.p[0], floor, c.p[2]], [to.p[0], floor, to.p[2]], to.p.slice()]
+    : [c.p.slice(), [to.p[0], c.p[1], to.p[2]], to.p.slice()];
+  return { pts, a: pts[0], b: pts[pts.length - 1], cut: false };
+}
+/** The distance from p to a cable (its runs). */
+export function cableDist(p, L) {
+  let d = Infinity;
+  for (let k = 1; k < L.pts.length; k++) d = min(d, segDist(p, L.pts[k - 1], L.pts[k]));
+  return d;
+}
+
 /** Once, at the start: link each camera to its cabinet and server, its cables; the mirrors; the devices' voxels. */
 export function initSurveil(sim) {
   const w = sim.world;
@@ -109,10 +128,7 @@ export function initSurveil(sim) {
     c.broken = false;
     c.cab = nearestOf(w.cabinets, c.p, c.side, c.cabinet);
     c.srv = nearestOf(w.servers, c.p, c.side, c.server);
-    c.cables = {
-      power: c.cab ? { a: c.p.slice(), b: c.cab.p.slice(), cut: false } : null,
-      data: c.srv ? { a: c.p.slice(), b: c.srv.p.slice(), cut: false } : null,
-    };
+    c.cables = { power: c.cab ? cableRoute(c, c.cab) : null, data: c.srv ? cableRoute(c, c.srv) : null };
     c.panAng = 0;
     c.panDir = 1;
     c.base = c.face.slice();
@@ -196,7 +212,7 @@ export function cutCable(sim, p, r = 0.5, by = null) {
   for (const c of w.cctvs ?? [])
     for (const key of ['power', 'data']) {
       const L = c.cables?.[key];
-      if (L && !L.cut && segDist(p, L.a, L.b) <= r) {
+      if (L && !L.cut && cableDist(p, L) <= r) {
         L.cut = true;
         L.by = by;
         cut.push({ what: `${key} cable`, camera: c });
@@ -283,7 +299,7 @@ function readEvents(sim) {
       }
       for (const c of w.cctvs ?? []) for (const key of ['power', 'data']) {
         const L = c.cables?.[key];
-        if (L && !L.cut && segDist(e.pos, L.a, L.b) < R * 0.3) (L.cut = true), (L.by = 'blast');
+        if (L && !L.cut && cableDist(e.pos, L) < R * 0.3) (L.cut = true), (L.by = 'blast');
       }
       for (const C of w.cabinets ?? []) if (!C.main.cut && segDist(e.pos, C.main.a, C.main.b) < R * 0.3) C.main.cut = true;
     }
@@ -292,12 +308,15 @@ function readEvents(sim) {
 }
 /** Does a round's way a–b pass within 4 cm of the cable L (a thin line)? */
 function cableHit(L, a, b) {
-  // (the cable sampled every ~2 cm: cheap enough for the few rounds a step)
-  const n = min(400, max(8, Math.ceil(dist(L.a, L.b) / 0.02)));
-  for (let i = 0; i <= n; i++) {
-    const t = i / n;
-    const q = [L.a[0] + (L.b[0] - L.a[0]) * t, L.a[1] + (L.b[1] - L.a[1]) * t, L.a[2] + (L.b[2] - L.a[2]) * t];
-    if (segDist(q, a, b) < 0.04) return true;
+  // (each run sampled every ~2 cm, only where the round's way comes within a metre of it)
+  for (let k = 1; k < L.pts.length; k++) {
+    const A = L.pts[k - 1], B = L.pts[k];
+    if (segDist(A, a, b) > dist(A, B) + 1) continue;
+    const n = min(600, max(8, Math.ceil(dist(A, B) / 0.02)));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      if (segDist([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t], a, b) < 0.04) return true;
+    }
   }
   return false;
 }

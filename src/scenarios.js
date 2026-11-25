@@ -7,6 +7,7 @@ import { heliBattleScene } from './heliBattle.js';
 import { routeFilm } from './cinema/routeFilm.js';
 import { portCityWorld } from './portCity.js';
 import { introScene } from './intro/introScene.js';
+import { surveilScene } from './surveilScene.js';
 
 /**
  * Scene description format (also used for JSON import/export):
@@ -500,6 +501,8 @@ export const SCENARIOS = {
       { type: 'squad', params: { unit: 'Bravo', threatX: 12, threatZ: -21, flameTrooper: true }, x: 6, z: 29 },
     ],
   },
+  // a guarded office at night: security cameras, their power and server, mirrors and glazed doors (src/surveilScene.js)
+  surveilPost: surveilScene(),
   squadClash: {
     name: 'Squad against squad: two blue teams meet a red one',
     description: "Teams of two sides on a long desert range (the squad's Side param: blue fight on your side, red against you and the blue teams). Two blue fire teams, Alpha and Bravo, come down from the north; a red team, Charlie, comes up from the south. They make each other out across the range (sight, the dark, smoke and walls as ever: ai/perception.js), each team going for the nearest enemy it has seen, each man firing at the nearest he sees, with bounding overwatch between the brick walls and crates. Nobody fires at his own side, and the blue teams never at you. The red team is outnumbered two to one: its leader counts every enemy his men have seen (and the blue leaders count the teams beside them as their strength), seeing two to one he breaks contact at once, and once rounds crack past his men (pinned down) or he loses men, he calls the retreat: the word passed round, man by man back to the rally point under covering fire (ai/retreat.js). Walk in (you are blue) and help, or change a team's side in the editor.",

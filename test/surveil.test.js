@@ -102,12 +102,14 @@ test('each way of killing a camera: its cable, the cabinet (switch, main cable, 
   let s = yard();
   let c = s.world.cctvs[0];
   const mid = (L) => [(L.a[0] + L.b[0]) / 2, (L.a[1] + L.b[1]) / 2, (L.a[2] + L.b[2]) / 2];
-  assert.ok(cutCable(s, mid(c.cables.power), 0.3).length);
+  // (at the foot of its pole, where its cables come down)
+  assert.ok(cutCable(s, c.cables.power.pts[1], 0.3).length);
   assert.equal(cameraState(c).why, 'power cable cut');
   // the data cable: it has power, nothing gets to the server
   s = yard();
   c = s.world.cctvs[0];
-  cutCable(s, mid(c.cables.data), 0.3);
+  // (the data cable where it reaches the server)
+  cutCable(s, c.cables.data.pts[c.cables.data.pts.length - 2], 0.3);
   assert.ok(cameraState(c).up && !cameraState(c).feeds);
   // the cabinet switched off: the camera and the lights it feeds go dark
   s = yard();
