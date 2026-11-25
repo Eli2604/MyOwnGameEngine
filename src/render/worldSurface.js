@@ -46,19 +46,27 @@ export function streetLayer(layer, r, g, b, up, above) {
 }
 
 const L_SAND = PBR.sand, L_WETSAND = PBR.wetSand;
-/** The swash's reach over the still sea (m), and the dry sand's above it (render/worldSurface.js shoreLayers). */
-export const SHORE = { wet: 0.3, dry: 0.65 };
 /**
- * The ground at the sea's edge: wet sand from under the water up to SHORE.wet over it, dry sand above
- * that to SHORE.dry where it was grass or earth (a beach, not turf to the water). lay: per vertex its
- * layer (changed in place); pos: the vertices' positions (y in the sea's frame); level: the still sea.
+ * The shore's bands (m over the still sea): the sand always under water (under: the wet sand's layer),
+ * the swash's reach (wet: the sand drawn wet up to it, its line ragged by `ragged` either way and
+ * fading into the dry over `soft`, render/waterSurface.js addUnderwater wet; tint: wet sand's colour
+ * over dry's, the wetSand layer's over the sand's), and the dry sand's top (dry: sand above the wet
+ * where it was grass or earth).
+ */
+export const SHORE = { under: -0.2, wet: 0.3, ragged: 0.07, soft: 0.1, dry: 0.65, tint: [0.67, 0.64, 0.64] };
+/**
+ * The ground at the sea's edge: the wet sand's layer under the water (below SHORE.under), sand from
+ * there up to SHORE.dry where it was grass or earth (a beach, not turf to the water), drawn wet up to
+ * the swash's reach in the shader (a ragged, soft line: by vertex layers it was a hard edge along a
+ * contour of the slope). lay: per vertex its layer (changed in place); pos: the vertices' positions
+ * (y in the sea's frame); level: the still sea.
  */
 export function shoreLayers(lay, pos, nv, level) {
   for (let v = 0; v < nv; v++) {
     const L = lay[v];
     if (L !== L_SAND && L !== L_GRASS && L !== L_SOIL && L !== L_GRAVEL) continue;
     const d = pos[v * 3 + 1] - level;
-    if (d < SHORE.wet) lay[v] = L === L_GRAVEL ? L_GRAVEL : L_WETSAND;
+    if (d < SHORE.under) lay[v] = L === L_GRAVEL ? L_GRAVEL : L_WETSAND;
     else if (d < SHORE.dry && L !== L_GRAVEL) lay[v] = L_SAND;
   }
 }
@@ -103,9 +111,9 @@ export class WorldSurface {
       injectPBR(shader, 'voxel');
       addCloudShadow(shader);
       // (and the shore at the sea's edge: the swash, the ripple marks on its sand)
-      addUnderwater(shader, 'vPbrP', { voxels: true, shore: `(abs(vPbrIds.x - ${L_SAND}.0) < 0.5 || abs(vPbrIds.x - ${L_WETSAND}.0) < 0.5)` });
+      addUnderwater(shader, 'vPbrP', { voxels: true, shore: `(abs(vPbrIds.x - ${L_SAND}.0) < 0.5 || abs(vPbrIds.x - ${L_WETSAND}.0) < 0.5)`, wet: { sand: `abs(vPbrIds.x - ${L_SAND}.0) < 0.5`, top: SHORE.wet, ragged: SHORE.ragged, soft: SHORE.soft, tint: SHORE.tint } });
     };
-    this.material.customProgramCacheKey = () => 'worldSurface4';
+    this.material.customProgramCacheKey = () => 'worldSurface5';
     this.mode = 'realistic';
     this.cut = 1;
     this.showGround = true;
