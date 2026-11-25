@@ -1026,7 +1026,8 @@ export const SCENARIOS = {
     world: { size: [44, 14, 36], h: 0.25, ground: 'none' },
     weather: w({ ambient: 24, humidity: 0.7, windSpeed: 1, windDir: 60, fog: 0.05, sunshine: 0.8, clouds: 0.3, time: 9.5, season: 'summer', day: 180 }),
     timeScale: 1,
-    view: { camera: [14.5, 1.6, 9.5], target: [17, 1.5, 17] },
+    // (from the pool's west bank (it lies 29..41 m east, 7..33 m north), standing, the troop across the glade before it: not at the grass's roots)
+    view: { camera: [25.5, 3.1, 16.2], target: [17.5, 1.9, 18.5] },
     walkStart: { p: [10, null, 6], yaw: 0.4 },
     objects: [
       { type: 'terrain', params: { width: 44, depth: 36, base: 1.5, surface: 'grass', moisture: 0.4, areas: [
@@ -1036,6 +1037,28 @@ export const SCENARIOS = {
       ...[[8, 12, 'oak', 9], [13, 22, 'oak', 10], [20, 26, 'beech', 11], [22, 12, 'oak', 9], [6, 24, 'beech', 10], [16, 30, 'oak', 9], [25, 31, 'beech', 10], [4, 5, 'oak', 9], [19, 4, 'beech', 10], [40, 8, 'oak', 9], [41, 26, 'beech', 10]].map(([x, z, species, height], k) => ({ type: 'tree', params: { species, height, crownRadius: 3, seed: k + 3 }, x, z, y: 'auto' })),
       { type: 'apes', params: { species: 'gorilla', count: 8, range: 14, seed: 4 }, x: 17, z: 18, y: 'auto' },
       { type: 'animal', params: { species: 'songbird', count: 6, range: 10, seed: 4 }, x: 12, z: 20 },
+    ],
+  },
+  riverBank: {
+    name: 'At the bank: water-shy animals stop at a stream and call (sim/waterShy.js)',
+    description: 'A meadow on a still afternoon, a stream across it (four metres wide, waist deep). On its west bank a flock of sheep, rabbits, a cat and a troop of macaques. A man walks the west side of the meadow, up and down along the hedge: what he comes near moves off from him, east, and so to the water. None of them goes in: at the edge each stops, looks over the water and calls (a bleat, a squeal, a bark), hesitates and goes along the bank instead. Fire a shot (or walk up) and they flee along it, not through it. Sheep, rabbits, cats, monkeys and the apes are water-shy (a paddle deep at most); deer, dogs and horses would swim. sim/waterShy.js, sim/animals.js, sim/monkeys.js.',
+    world: { size: [40, 8, 28], h: 0.25, ground: 'none' },
+    weather: w({ ambient: 18, humidity: 0.6, windSpeed: 1, windDir: 90, sunshine: 0.85, clouds: 0.3, time: 15.5, season: 'summer', day: 190 }),
+    timeScale: 1,
+    // (from the east bank, the stream before it and the flock across it)
+    view: { camera: [29.5, 3.3, 9.5], target: [19.5, 1.7, 14.5] },
+    walkStart: { p: [34, null, 14], yaw: -Math.PI / 2 },
+    objects: [
+      { type: 'terrain', params: { width: 40, depth: 28, base: 1.5, surface: 'grass', moisture: 0.5, areas: [
+        { name: 'Stream', shape: 'rectangle', x: 4.5, z: 0, width: 4, depth: 30, height: -1.2, slope: 0.6, surface: 'water', level: -0.4 },
+      ] }, x: 20, z: 14 },
+      { type: 'animal', params: { species: 'sheep', count: 6, range: 6, seed: 3 }, x: 18, z: 12, y: 'auto' },
+      { type: 'animal', params: { species: 'rabbit', count: 3, range: 4, seed: 5 }, x: 19, z: 19, y: 'auto' },
+      { type: 'animal', params: { species: 'cat', count: 1, range: 4, seed: 2 }, x: 20, z: 7, y: 'auto' },
+      { type: 'monkeys', params: { species: 'macaque', count: 5, range: 5, seed: 4 }, x: 17, z: 17, y: 'auto' },
+      { type: 'tree', params: { species: 'oak', height: 8, crownRadius: 2.6, seed: 5 }, x: 10, z: 21, y: 'auto' },
+      // (the man: he walks the west side, up and down; what he comes near moves off east, to the water)
+      { type: 'enemy', params: { count: 1, weapon: 'unarmed', patrol: 'route', patrolWidth: 3, patrolDepth: 20, patrolOffsetX: 0, patrolOffsetZ: 0 }, x: 7, z: 14 },
     ],
   },
   kraken: {
