@@ -341,11 +341,27 @@ GPU.
     are not drawn (render/windows.js: frosted, misted, blinds, curtains), nor have the window model's
     editor params for them; glass in other prims (the office's windows, a car's glass) has plain
     glass (no state) unless set in w.paneStates; screen-space reflections not done; the dragon
-    sees by reflection only through perceive's world (no tuning). Light: ai/perception.js
-    ambientLight reads world.ambient, which is the air temperature (°C), so the agents' "light" is
-    1 by night as by day unless the world is `dark`; ai/glass.js and the cameras use w.skyLight (from
-    the sun, set by sim/surveil.js) instead. Fixing ambientLight changes every night scene's guards:
-    left for a decision.
+    sees by reflection only through perceive's world (no tuning).
+  - Light (done, branch nightSight): ai/perception.js ambientLight read world.ambient, the air
+    temperature (°C), as the light, so every agent saw as far by night as by day (and a frosty
+    noon, under 0.15 °C, counted as night: the squads went to thermals). Now the light at a point
+    is the sky's (w.skyLight, sim/lights.js: the sun's height, the moon by its phase and height,
+    the cloud cover; underground none), a third of it indoors (under a ceiling), and the local
+    lights near it (w.lightPts, rebuilt 4× a second: the fires from the burn pass's samples, the
+    wall torches and candles, the lit lamps, muzzle flashes, a glow outside a lit room's windows;
+    the flood lights, out with the power, the flares and the cars' headlights as beams). The naked
+    eye keeps ~0.4 of its range under a full moon, ~0.1 on a moonless night (lightK, nightSight 0
+    for men and guards: it was 1, no loss at all); night vision (kit.nvg) keeps 0.8 of what the
+    dark takes, thermals and a camera's infrared all of it. The squads see each man by the light
+    on him (no flat 12 m "dark" visibility: the host's lightAt), the guard teams have their torches
+    on at night (a man with night vision keeps dark), a plain guard too (ai/enemies.js
+    guardLight), and in the dark they hear 1.25× further (NIGHT_EAR). glass.js and the cameras use
+    the same light. Left: the furniture lamps do not go out with a cabinet's power (only the flood
+    lights it feeds do); the lights are not occluded (a lamp behind a wall lights the other side
+    through LIGHT.through, ~1/8, whatever is between); a fire's light is by burning voxel counts,
+    not its flame size; an indoor world (sky: false) is lit day and night; explosions give no
+    flash; the player's own view of the dark is the renderer's (no tie to these numbers); a scene
+    with view.dark (windowEntryNight, the catacombs) counts as underground: no moon.
 - **Objects: security cameras and their power.**
   - Cameras: CCTV cameras are mounted at angles on walls, poles and ceilings. Kinds: a fixed
     directional camera (a view cone), a pan camera sweeping its arc, and an omnidirectional dome.
@@ -378,8 +394,8 @@ GPU.
     down to 96 px at 1 Hz on lowest, 1–2 a frame).
   - Left: the cables are not drawn; a camera has no way to be covered (a bag, paint); the darken
     drill stops at contact and only tries again after 45 s; in the scenario the team is often seen
-    first through the lit guard room's window (the squads see far by night: the ambientLight note
-    above); monitors are on the server's power, not the cabinet's; the feeds skip post-processing
+    first through the lit guard room's window (that was the squads seeing as far by night as by
+    day: the light now fixed, see "Light" above; to be looked at again in the browser); monitors are on the server's power, not the cabinet's; the feeds skip post-processing
     (no CCTV grain); no UI to switch a cabinet or cut a cable as the player (E at it) yet.
 - **Vehicles: exhaust fumes and a car in winter.**
   - Exhaust fumes by the weather: a running engine gives off exhaust at the tailpipe, warm and
