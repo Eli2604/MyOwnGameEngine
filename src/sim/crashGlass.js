@@ -1,4 +1,5 @@
 import { carRot, carToWorld } from './carPhysics.js';
+import { carShapeOf } from './carShape.js';
 import { SHARD_KINDS, MAX_SHARDS } from './windows.js';
 import { impact } from './impact.js';
 
@@ -31,10 +32,15 @@ const SIDE_CUBES = 900; // per window (a front door's ~0.4 m² of 4 mm tempered 
 export function windscreenOf(c) {
   const S = c.spec ?? {};
   if (S.dyn === 'multibody') return { foot: [1.075, 1.045], top: [0.27, 1.575], hf: 0.85, ht: 0.69 };
-  // (the plain car's: the glasshouse's front face, upright, from the belt to the roof: models/car.js)
-  const L = S.L ?? 4.5, W = S.W ?? 1.9, H = S.H ?? 1.45;
-  const hw = W / 2 - 0.08;
-  return { foot: [0.2 * L + 0.01, 0.98], top: [0.2 * L + 0.01, H - 0.04], hf: hw, ht: hw };
+  // (a bike, a tank: the old upright face, from the belt to the roof: models/car.js)
+  if (S.dyn === 'bike' || S.tracked || !c.spec) {
+    const L = S.L ?? 4.5, W = S.W ?? 1.9, H = S.H ?? 1.45;
+    const hw = W / 2 - 0.08;
+    return { foot: [0.2 * L + 0.01, 0.98], top: [0.2 * L + 0.01, H - 0.04], hf: hw, ht: hw };
+  }
+  // (the plain car's: its shaped body's raked windscreen, sim/carShape.js: render/carShape.js draws it)
+  const G = carShapeOf(c).ws;
+  return { foot: G.foot.slice(), top: G.top.slice(), hf: G.hf, ht: G.ht };
 }
 
 /** The point of the windscreen at height y, across z (both clamped onto it), and its outward normal. */
