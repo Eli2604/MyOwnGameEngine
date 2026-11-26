@@ -82,6 +82,22 @@
         <div class="links"><a href="./?scenario=ricochet">Watch</a><a href="./?scenario=ricochet&amp;walk=1">Walk in</a></div>
         <span class="src">sim/ballistics.js · sim/wounds.js · sim/gunRest.js · render/impactFx.js · audio/physics.js ricochetWhine, bulletStrike</span>
       </div>
+      <div class="card">
+        <h3>A freezing morning: frosted cars, a driver clearing his, exhaust in the cold</h3>
+        <p>A yard after a clear night at −7 °C. The cars stood out all night: their glass white with fern frost and misted inside, snow cushioned on their roofs and bonnets. A man comes out to the blue car, starts it with the heater and the rear window on, brushes off the snow and scrapes the windscreen, the rear window and his side window (ragged patches with the blade’s lines), and drives off; the exhaust hangs behind it as a thick white plume drifting low with the breeze. The white car has been idling a while: its heater clears the screen from the vents up and the rear window in lines. The diesel van idles darker; in the garage a car left running fills it with fumes (warmer, less oxygen). Every car is a shaped body over its voxels: dented, its glass gone and its paint burnt where they are.</p>
+        <p>A driver who cannot see creeps half blind or waits for the heater. Weather › Temperature: at +12 °C the plume is next to nothing; Rain: it lingers low.</p>
+        <p class="keys">Scene params: frost (auto, light, heavy, none), snowOnCar, engine, heater, rearHeat, screenwash, clearGlass.</p>
+        <div class="links"><a href="./?scenario=winterMorning">Watch</a><a href="./?scenario=winterMorning&amp;walk=1">Walk in</a></div>
+        <span class="src">sim/carWinter.js · sim/exhaust.js · render/carWinter.js · render/frostCrystals.js · render/carShape.js · models/garage.js</span>
+      </div>
+      <div class="card">
+        <h3>Winter mountain road: black ice on the bridge, slush, a gusty side wind</h3>
+        <p>An early winter morning on a mountain road at +0.5 °C, wet from the night, a strong gusty wind across it. On the bridge over the gully the wet has frozen (air under its deck: it cooled further): black ice, unseen. On the hill top (14 %) the snow has drifted across the road and turned to slush. A car on winter tyres laps the road: it slows in the slush, comes onto the bridge at its speed, feels the ice go and spins against the parapet, and is slower there the next time round, the wheel held into the gusts. An empty high-sided box van laps behind it, pushed across its lane and leaned on by the gusts; a truck with 18 t on crawls up the hill in a low gear. Each wheel has its own grip: brake with one side on ice and the car yaws.</p>
+        <p>Not yet seen in the browser (it runs in node).</p>
+        <p class="keys">Yours, on snow chains, at the start: <kbd>E</kbd> at the driver’s door, <kbd>W</kbd><kbd>S</kbd><kbd>A</kbd><kbd>D</kbd>. Weather › Wind: a gale (30 m/s) blows the van over; Temperature: below −2 °C the whole road freezes.</p>
+        <div class="links"><a href="./?scenario=winterPass">Watch</a><a href="./?scenario=winterPass&amp;walk=1">Walk in and drive</a></div>
+        <span class="src">sim/groundContact.js · sim/roadIce.js · sim/carWind.js · sim/carPhysics.js · ai/carDriver.js</span>
+      </div>
     </div>
 
     <h2>Humans, skills and squads</h2>
@@ -142,6 +158,28 @@
         <div class="links"><a href="./?scenario=riverPatrol">River patrols</a><a href="./?scenario=riverPatrol&amp;walk=1">Walk in</a></div>
         <span class="src">src/fantasyWorld.js · sim/boatPatrol.js · ai/patrol.js · sim/dogs.js · models/riverCamp.js</span>
       </div>
+      <div class="card">
+        <h3>Office block: in through the windows off the roof</h3>
+        <p>A fire team on a flat office roof at dusk, its objective in the room under it. The leader signals a window entry: each man ties off his rope at the edge over his window and throws it down; they go over together, hang braced beside the panes, set a glass breaker each, and on “Go!” the panes shatter at once and they go in, each to his side of the window, until the leader calls the room clear. At night they carry no breakers: each pushes off, swings out from the wall and comes back in through the glass feet first. The leader carries a flare gun (a red star calls the second team, an illumination flare lights the ground for everyone, friend and foe) and a laser designator that marks a target for a strike. A man who finds his way blocked (a locked door, fire, a drop without a rope, deep water, wire) calls it, and the teams that hear reroute.</p>
+        <p class="keys">Edit world › the squad › Window entry: breaker or swing.</p>
+        <div class="links"><a href="./?scenario=windowEntry">At dusk</a><a href="./?scenario=windowEntryNight">At night: the swing, flares</a><a href="./?scenario=windowEntry&amp;walk=1">Walk in</a></div>
+        <span class="src">ai/windowEntry.js · ai/rope.js · ai/blockedWay.js · ai/laserMark.js · sim/signalFlares.js · render/soldierFx.js · models/officeShell.js</span>
+      </div>
+      <div class="card">
+        <h3>Guarded office at night: cameras, their power, mirrors and glass</h3>
+        <p>Five security cameras watch a small office (a vandal-proof one over the doors, a pan camera sweeping the yard from a pole, domes inside, an armoured one at the back), all cabled to a power cabinet that also feeds the lights and to a recorder in the server room. A guard at the monitor wall sees what they see (infrared grey by night, the name and the time) and sends the guards outside to look. A fire team comes from the south: it cuts the power at the cabinet or shoots the cameras from where they cannot see; the lights go out, the feeds die (VIDEO LOSS, then black) and a man is sent to the cabinet.</p>
+        <p>A convex mirror and a polished steel panel let the guards see round corners, and whoever they see in a mirror can see them in it; a man who thinks a mirror betrays him shoots it or keeps out of it. Panes are seen through by their state and the light: a lit room from the dark, not the other way. Everyone sees by the light there is: the moon, the torches, the lit windows.</p>
+        <p class="keys">Kill a camera: shoot it (one round for a plain one, more for a vandal-proof dome; the armoured one shrugs off rifle rounds), cut its cable, switch the cabinet off, cut its main cable, put a charge in it, wreck the servers.</p>
+        <div class="links"><a href="./?scenario=surveilPost">Watch</a><a href="./?scenario=surveilPost&amp;walk=1">Walk in</a></div>
+        <span class="src">sim/surveil.js · ai/reflect.js · ai/glass.js · ai/darken.js · sim/lights.js · render/surveil.js · models/surveillance.js</span>
+      </div>
+      <div class="card">
+        <h3>Faces that move (lab)</h3>
+        <p>A sailor and a soldier close up: blinks, glances and eyes that follow, brows, the jaw and the lips speaking a line (visemes from its spelling), and expressions from what the man is going through: calm, strain, fear, pain, anger, a shout. All of it in the figures’ vertex shader from a dozen numbers, near the camera only (the distance by the quality); eyeballs, lids and lashes in real openings, the mouth cut with its inside and teeth, a beard as a shell over the jaw. In the scenes the speaker in the dialogue box and the intro’s captain move their lips.</p>
+        <p class="keys">faces.html?who=sailor|soldier, hair=beard, expr=pain (or calm, fear, anger, shout), say=Good+evening, look=0.3,0.1; clay=1 the bare sculpt.</p>
+        <div class="links"><a href="./faces.html">Faces lab</a><a href="./faces.html?hair=beard">With a beard</a></div>
+        <span class="src">operator/faceRig.js · operator/faceAnim.js · operator/sculpt.js</span>
+      </div>
     </div>
 
     <h2>Animals</h2>
@@ -177,6 +215,20 @@
         <p class="keys">In deep water: <kbd>C</kbd> dives, <kbd>Space</kbd> comes up. Edit world › Sea life: kind, sharks, schools, kelp, coral, dolphins, pod size, whales.</p>
         <div class="links"><a href="./?scenario=reef&amp;walk=1">Swim</a><a href="./?scenario=reef">Overview</a></div>
         <span class="src">sim/seaLife.js · sim/cetaceans.js · render/seaLife.js · render/cetaceans.js · models/seaLife.js</span>
+      </div>
+      <div class="card">
+        <h3>Ape glade: a troop of gorillas behind its silverback, a pool they will not cross</h3>
+        <p>A glade in a warm forest, a pool along its east side. The silverback (the saddle of his back, the crest of his skull) feeds and moves on, knuckle-walking; the females, a blackback and the young follow and settle round him: feeding, carrying stems off, grooming, the young up a tree and down. The pool bounds their range: at its edge they stop, hesitate and hoot, and fleeing they go along the bank. Walk up: he puts himself between you and his troop, rises, beats his chest, throws a torn-up branch, charges on all fours and stops short slapping the ground; a shot sends them off, him last. Sculpted bodies with hands, faces that bare their teeth and pant-hoot, the coat in shells with a sheen against the light.</p>
+        <p>The creatures lab shows the apes, the sculpted monkeys (macaque, capuchin, langur) and a school of fish packed into a bait ball by a shark.</p>
+        <p class="keys">Graphics › Quality: how fine the sculpt and the coat.</p>
+        <div class="links"><a href="./?scenario=apeGlade">Watch</a><a href="./?scenario=apeGlade&amp;walk=1">Walk in</a><a href="./creatures.html">Creatures lab</a><a href="./creatures.html?show=fish&amp;hunt=1">The bait ball</a></div>
+        <span class="src">sim/apes.js · sim/waterShy.js · render/apes.js · render/apeAnatomy.js · render/apeFace.js · render/monkeys.js · render/fishLook.js · sim/fishSchool.js</span>
+      </div>
+      <div class="card">
+        <h3>At the bank: water-shy animals stop at a stream</h3>
+        <p>A meadow on a still afternoon, a stream across it, waist deep. A flock of sheep, rabbits, a cat and a troop of macaques on its west bank; a man walks the meadow along the hedge and what he comes near moves off from him, towards the water. None goes in: at the edge each stops, looks over, calls (a bleat, a squeal, a bark) and goes along the bank. Fire a shot and they flee along it, not through it. Sheep, rabbits, cats, monkeys and apes are water-shy; deer, dogs and horses swim.</p>
+        <div class="links"><a href="./?scenario=riverBank">Watch</a><a href="./?scenario=riverBank&amp;walk=1">Walk in</a></div>
+        <span class="src">sim/waterShy.js · sim/animals.js · sim/monkeys.js</span>
       </div>
     </div>
 
@@ -254,10 +306,18 @@
         <h3>The intro movie: a passage on a frigate</h3>
         <p>The game's opening as a film, played by the engine itself, not a video. A fine evening at the docks, the sun low over the bay: a townsman of the 1780s comes down the road to the quay and asks the captain, standing at the foot of the brow with his papers, for a passage; he is let aboard with the other passengers. The crew loose the sails and she stands out of the bay, the camera following her. In the night the wind comes round into the south and rises to a gale: rain, a high sea, lightning. A pirate comes up out of the dark to windward under black colours; broadsides; she runs down on us and the grapnels go over. Then the captain sees the kraken rising beyond her: the lines are cut, we run before the gale, and the kraken takes the pirate in its arms, crushes her and drags her under. All night we run, broken and leaking, until before dawn she is driven onto the reef of an islet. You wake on its beach in the morning, the wreck on the rocks, and the game begins.</p>
         <p>Every beat is the simulation's own: the shipyard's captain and the dialogue box, the crew's orders, the ship's hull in the waves, the weather's time-lapse, the battle's guns and grapnels, the kraken's arms, the keel striking the rock; given their orders at set times, so it is the same film each time. The cinema director's lenses, grades and fades frame it.</p>
-        <p>Not yet watched in the browser: none of its beats has been seen, so expect the framing to need work. It has no sound or voices of its own (the dialogue box shows the lines).</p>
+        <p>Seen in stills in the browser (the dock, the kraken, the wreck, the morning), not yet played through at speed on a GPU. Its sound is synthesised (each beat's ambience, the guns, the kraken) and not yet heard; under each line a voice's babble, the dialogue box shows the words.</p>
         <p class="keys"><kbd>Esc</kbd> or ▸▸ Skip intro: straight to the beach and the game. &amp;beat=dock|departure|night|pirates|kraken|wreck|morning starts at a beat, &amp;beatAt=20 that many seconds into it.</p>
         <div class="links"><a href="./?scenario=intro">Play the intro</a><a href="./?scenario=intro&amp;beat=kraken">From the kraken</a><a href="./?scenario=intro&amp;beat=morning">The morning (the game's start)</a></div>
         <span class="src">src/intro/introMovie.js · src/intro/introScript.js · src/intro/introScene.js · src/intro/introPlayer.js · models/wreckCoast.js · src/cinema/director.js</span>
+      </div>
+      <div class="card">
+        <h3>The office raid: the second film</h3>
+        <p>A van with soldiers drives along a motorway in mist and rain at dusk, its wipers going, spray off the wheels; at an office building the team gets out and radios the helicopter. A second team fast-ropes onto the roof, goes over the edge on ropes and in through the upper windows (one breaker, one swing); a gunfight and hand-to-hand in the corridor and the offices. The first team crosses the car park under the cameras, cuts their power at the cabinet (the feeds die on the monitor), blows the lab’s steel door with a charge and fights through to the lab: a man thrown over a desk, glassware and chemicals smashed, screens broken, gas let in through the ceiling vents and spreading through the air (masks on, or choking). On the way a blocked way is called, a gunner at a window is laser-marked for the helicopter, a flare goes up, the parquet creaks.</p>
+        <p>The cast are the world’s own soldiers and guards; the systems do their work and the film gives the orders. About 4 min 45 s; every beat’s key moment has been seen in the browser.</p>
+        <p class="keys"><kbd>Esc</kbd> skips to the end (you walk from the lab). 🎬 Movie › ▶ Play the office raid. In the console: fire.intro.jump('roof', 'breaker'), fire.intro.playTo('swing').</p>
+        <div class="links"><a href="./?scenario=officeMovie">Play the film</a></div>
+        <span class="src">src/office/officeMovie.js · src/office/officeScript.js · src/office/officeScene.js · models/officeBlock.js · render/officeDress.js · render/heliMesh.js</span>
       </div>
       <div class="card">
         <h3>The kraken: a ship taken, crushed and dragged under</h3>
@@ -361,10 +421,17 @@
       </div>
       <div class="card">
         <h3>Sky over a valley: clouds, their shadows, local weather</h3>
-        <p>A cloud layer (cumulus, stratus or storm; its cover and height) drifts with the wind aloft, and its shadows sweep over the hills. Weather zones put a shower on one hill, a snow shower and lying snow on a cold summit, and lay fog in a valley; walk down into it and the air closes round you.</p>
+        <p>A cloud layer (cumulus, stratus or storm; its cover and height) drifts with the wind aloft, and its shadows sweep over the hills. On medium and up it is a lit volume: silver linings against the sun, dark undersides, the sun’s beams through the gaps on high and ultra; lit by the moon at night and from inside by lightning. Weather zones put a shower on one hill, a snow shower and lying snow on a cold summit, and lay fog in a valley; walk down into it and the air closes round you.</p>
         <p class="keys">Weather › Cloud cover, Clouds, Cloud base. Edit world › add › Weather zone.</p>
-        <div class="links"><a href="./?scenario=skyValley">Sky over a valley</a><a href="./?scenario=skyValley&amp;walk=1">Walk in</a></div>
+        <div class="links"><a href="./?scenario=skyValley">Sky over a valley</a><a href="./?scenario=skyValley&amp;walk=1">Walk in</a><a href="./test/pages/clouds.html">The sky alone, by tier</a></div>
         <span class="src">sim/clouds.js · sim/weatherZones.js · render/clouds.js</span>
+      </div>
+      <div class="card">
+        <h3>Dunes: a sandy shore in an onshore wind</h3>
+        <p>A stretch of sandy shore late on a windy afternoon. The swell shoals and breaks over a sand bank some metres out (pale through the water, a channel through it), a low ridge and its runnel close in; at the waterline each wave sends a sheet up the sand with a lacy line of foam at its ragged edge and drains back, the sand it washes dark and glossy, above its reach pale and dry. Ripple marks under the shallows and on the wet strand; shells and wrack along the tide line, driftwood above it. Behind the beach three rows of dunes shaped by the wind (a gentle slope to the sea, a crest, a steep slip face to the land), marram tufts bending in the gusts, a blow-out scoured through the first dune and a path winding through. The dry sand blows off the crests and drifts in their lee.</p>
+        <p class="keys">Weather › Wind: over ~6 m/s the sand moves; a calm lays it.</p>
+        <div class="links"><a href="./?scenario=dunes">Watch</a><a href="./?scenario=dunes&amp;walk=1">Walk in</a></div>
+        <span class="src">models/beach.js · models/dunes.js · render/shore.js · render/waterSurface.js · sim/sand.js</span>
       </div>
     </div>
 
