@@ -62,3 +62,39 @@ test('the GPU air falling behind: on the CPU for a while, longer each time, back
   for (let i = 0; i < 10 && !n; i++) n = gpuBackoff(st, true);
   assert.equal(n, B.steps);
 });
+
+test('a train\'s doors shut are drawn merged, one draw a material; open, each leaf slides', async () => {
+  const { buildTrain } = await import('../src/render/railTrain.js');
+  const draws = (T) => {
+    let n = 0;
+    T.group.traverseVisible((o) => o.isMesh && n++);
+    return n;
+  };
+  const tris = (node) => {
+    let n = 0;
+    node.traverseVisible((o) => o.isMesh && (n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3));
+    return n;
+  };
+  const T = buildTrain(4, { doors: 'none' });
+  const shut = draws(T);
+  for (const c of T.cars) {
+    assert.ok(c.shut.visible, 'shut: merged');
+    assert.ok(c.doors.every((d) => d.leaves.every((l) => !l.visible)), 'shut: the leaves hidden');
+  }
+  // the merged leaves are the leaves (as many triangles)
+  const leafTris = T.cars[0].doors.reduce((s, d) => s + d.leaves.reduce((a, l) => (l.visible = true, a + tris(l)), 0), 0);
+  assert.equal(tris(T.cars[0].shut), leafTris);
+  T.setDoors('none', 1);
+  // open on one side: the car's leaves drawn, sliding; its merged set hidden
+  T.setDoors('left', 0.5);
+  for (const c of T.cars) {
+    assert.ok(!c.shut.visible);
+    const d = c.doors.find((x) => x.side === 'left');
+    assert.ok(d.leaves.every((l) => l.visible && Math.abs(l.position.x - l.userData.closed) > 0.01), 'sliding');
+  }
+  const open = draws(T);
+  assert.ok(shut < open * 0.6, `${shut} draws shut, ${open} open`);
+  // and shut again
+  T.setDoors('none', 1);
+  assert.equal(draws(T), shut);
+});

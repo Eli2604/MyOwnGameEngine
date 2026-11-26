@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Kit, glowMat, place, textTexture, panel } from './railKit.js';
+import { mergeByMaterial, freezeMatrices } from './mergeStatic.js';
 import { TRAIN, carOf, seatBays, trainColliders, carDoors } from '../rail/trainData.js';
 
 /**
@@ -192,6 +193,16 @@ function buildCar(car, o) {
     });
     doors.push({ id: d.id, side: d.side, i: Number(d.id.slice(-1)), leaves, open: 0 });
   }
+  // the doors shut, merged: one draw a material for all the car's leaves (sixteen leaves of five
+  // meshes each were ~80 draws a car, twice with the sun's shadow: most of a city's frame's draws
+  // with two trains in sight); the leaves themselves drawn only while a door of the car is open
+  const shut = new THREE.Group();
+  shut.name = 'doors shut';
+  for (const d of doors) for (const lf of d.leaves) shut.add(lf.clone());
+  g.add(shut);
+  mergeByMaterial(shut);
+  for (const c of [...shut.children]) if (!c.isMesh && !c.children.length) shut.remove(c);
+  freezeMatrices(shut);
   // the saloon's light (a lamp of its own: the cars are lit inside)
   const light = new THREE.PointLight(0xfff1dc, 2.2, 14, 1.6);
   light.position.set(0, C - 0.15, 0);
@@ -205,7 +216,7 @@ function buildCar(car, o) {
       g.add(p);
     }
   }
-  return { group: g, doors, light };
+  return { group: g, doors, light, shut };
 }
 
 /** The pantograph on the roof (its foot at x = 1.2 of the car), raised to the contact wire (5.3 over the rails). */
@@ -445,14 +456,15 @@ export function buildTrain(cars = TRAIN.cars, o = {}) {
     const built = buildCar(car, o);
     built.group.position.x = car.x;
     group.add(built.group);
-    list.push({ k, x: car.x, cab: car.cab, group: built.group, doors: built.doors, light: built.light });
+    list.push({ k, x: car.x, cab: car.cab, group: built.group, doors: built.doors, light: built.light, shut: built.shut });
   }
   const T = {
     group,
     cars: list,
     colliders: trainColliders(n),
     setDoors(side = 'none', k = 1) {
-      for (const c of list)
+      for (const c of list) {
+        let open = false;
         for (const d of c.doors) {
           const on = side === 'both' || side === d.side ? k : 0;
           d.open = on;
@@ -461,7 +473,12 @@ export function buildTrain(cars = TRAIN.cars, o = {}) {
             lf.position.x = lf.userData.closed + lf.userData.dir * Math.max(0, on * 1.15 - 0.15) * DW * 1.02;
             lf.position.z = lf.userData.out * (HW - 0.03 + Math.min(1, on * 6) * 0.06);
           }
+          open ||= on > 0;
         }
+        // (all shut: the merged leaves; else each leaf, sliding)
+        c.shut.visible = !open;
+        for (const d of c.doors) for (const lf of d.leaves) lf.visible = open;
+      }
     },
     setLights(on) {
       for (const c of list) c.light.visible = !!on;
