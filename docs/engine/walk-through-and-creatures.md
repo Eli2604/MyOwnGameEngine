@@ -357,6 +357,15 @@ sniff with its nose to the ground, bark, bite and hold, pant after a run).
   place, it searches round it; at a contact, a hunting dog is sent; what it finds becomes the
   squad's (an investigation, the threat moved there). Its barks are not news to its own side.
 
+#### What fades a scent
+
+(sim/dogs.js; PLAN3 BZ.) Each crumb of a trail fades by the ground it lies on (`SCENT_GROUND`: mud,
+standing water and running water take it fastest); rain washes all of it; flowers and tar (the
+`pitch` material, or a scene's `w.tarAt`) mask it; smoke at the dog's nose covers everything. Where
+the trail is lost the dog casts round ahead on dry ground (`castAhead`) to pick it up beyond: across
+a stream, on the far bank. The airborne cone swings with the wind and is torn thin by its gusts
+(`smellRange`'s `air`, the gustiness measured in `w.scentAir`).
+
 ### Cats, squirrels and rabbits
 
 An animal (models/animal.js: a house cat, a tiger, a leopard, a lion, a red or grey squirrel, a
@@ -676,6 +685,30 @@ legs and climbs a tree; something walks into its web: rush, bite, venom, wrap, h
 an ambush from above on a soldier; it flees a torch and calms again; shot dead, it falls, its
 legs curled; a troop moves between the trees and flees up them; the Fantasy forests have them;
 no NaN, drawn, the cost bounded).
+
+### Water-shy animals, apes, sculpted monkeys
+
+(PLAN3 BY.) Try it: `?scenario=apeGlade`, `?scenario=riverBank`, and the lab page `creatures.html`
+(the apes, the monkeys, a fish school and its bait ball: `hunt=1`).
+
+- **Afraid of water** (sim/waterShy.js): a species' `waterShy` depth (a paddle at most) bounds its
+  range: its goals and ways stay dry, at the edge it stops, looks over, calls and goes along the bank,
+  and in flight it runs along the bank, not through it. Cats, lions, leopards, rabbits, squirrels,
+  mice, sheep, the monkeys on the ground and the apes are water-shy; deer, dogs and horses swim.
+  `riverBank` stages it: a man walking the meadow drives sheep, rabbits, a cat and macaques to a
+  stream, and none goes in.
+- **Apes** (sim/apes.js; the `apes` object): gorillas and chimpanzees as a troop behind a silverback.
+  He feeds a while and moves on, knuckle-walking; the troop follows and settles round him (sitting
+  and feeding, carrying stems off, grooming, the young up a tree and down). Come close and he puts
+  himself between you and them: rises, hoots, beats his chest, throws a torn-up branch, charges and
+  stops short, slapping the ground; a shot sends the troop off, him last.
+- **Sculpted bodies** (render/sculpt.js, render/apeAnatomy.js, render/apePose.js, render/apes.js; the
+  monkeys on the same machinery: render/monkeyAnatomy.js, monkeyPose.js, monkeys.js: macaque,
+  capuchin, langur, a five-bone tail): muscles, hands with fingers, a face with a mouth cut along
+  its line and teeth, eyes open on the iris; the coat as shells with a sheen against the light
+  (render/apes.js coatMaterial). The sculpts are built in a worker (render/creatureSculpt.worker.js),
+  coarsest first; the nearest level stands in meanwhile. Detail by the tier (MONKEY_TIERS,
+  `creatureLod`).
 
 ### Dolphins and whales
 

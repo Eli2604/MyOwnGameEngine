@@ -293,6 +293,36 @@ own fire comes on top. A lightning bolt is drawn but strikes nothing. Wreck Poin
 islet, so from the beach the isle is only its distant stand-in. Your figure in the walk-through is
 the walk's own, not the film's.
 
+### The office raid: the second film
+
+(src/office/; PLAN3 CG.) `?scenario=officeMovie`, or **🎬 Movie › ▶ Play the office raid**. Played
+by the intro's player (src/intro/introPlayer.js, which takes a film: director, script, sound); **Esc**
+skips to the end (you walk from the lab). ~4 min 45 s in seven beats: the motorway (a van with
+soldiers in rain at dusk, its wipers going, spray off the wheels), the arrival at the office, the call
+for the helicopter, the roof (a team fast-ropes on, goes over the edge and in through the windows:
+one breaker, one swing), upstairs (a gunfight and hand-to-hand), the car park (the cameras' power cut,
+a laser-marked gunner, the C4 on the lab's steel door) and the lab (a man thrown over a desk,
+glassware and screens broken, gas in through the ceiling vents: masks on or choking, a flare for help).
+
+- **The world** (src/office/officeScene.js): two places: the motorway (400 × 40 m, 0.5 m voxels: dual
+  carriageway, median, masts with sodium lanterns, a gantry, oncoming cars) and the office (56 × 48 m,
+  0.25 m: models/officeBlock.js, a two-storey block with a lab wing, a security room, a server room,
+  37 tempered windows, six cameras and two cabinets, nine guards). The lab's things are furniture
+  bodies (models/furniturePieces.js: flasks, beakers, reagent bottles that spill, monitors that crack,
+  benches, a chemicals shelf). The office's finishes are drawn over its voxels (render/officeDress.js:
+  precast facade panels, reveals, the roof's membrane and plant room, plaster, ceilings with light
+  panels on the power, floors, door frames: tiles that go with their voxels).
+- **The director** (officeMovie.js, the beats and shots in officeScript.js): the cast are the world's
+  own soldiers and guards taken into the film; the systems do what they do (the driver, the pilot and
+  the fast-rope, the rappel, the C4, the masks, the gas in the air grid); the film orders the rounds,
+  blows and throws, the glass, the power cut, the laser mark, the flare, the blocked way.
+  Security-camera shots are black and white with grain and a barrel lens.
+- **Jumps** (in the console): `fire.intro.jump('roof', 'breaker')` lands on a beat's moment by a shot's
+  key or seconds; `fire.intro.playTo('swing')` plays on to it; `{ still: true }` holds till
+  `fire.intro.resume()`. The player holds the film and the world after a jump and on a change of place
+  till the scene is in (src/intro/filmHold.js: at most 25 s on a move, 120 s on a jump).
+- officeStage.js runs it headless (test/officeMovie.test.js, test/officeJump.test.js).
+
 ## Drawn tracks: patrols, rounds, routes, a film of a route
 
 With an object selected that moves by a drawn track, its folder in the properties draws it in the

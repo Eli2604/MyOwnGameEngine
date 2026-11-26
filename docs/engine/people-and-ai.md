@@ -172,6 +172,32 @@ and feet.
 - **How to switch it**: **Y** in the walk-through cycles normal / x-ray / echo; `?vision=xray|echo`;
   a film camera's **Vision**.
 
+### Faces that move
+
+(operator/faceRig.js, operator/faceAnim.js; PLAN3 BV.) The lab page `faces.html` shows a sailor and
+a soldier close up (`hair=beard`, `clay=1|2`, `cy=`).
+
+- **The rig.** At the sculpt's full and game spacings the head has an orbit's hollow and a pit for
+  each eye; a bare head gets eyeballs (turned by the gaze), lids (patches of a sphere placed by the
+  vertex shader, shutting edge to edge at any spacing) and lashes. Every head's skin is cut along the
+  mouth's line, with the lips' rims, the mouth's inside and two rows of teeth; below the line the
+  skin turns with the jaw. Brows, the mouth's corners and the lips move by smooth fields. All of it
+  runs in the figures' vertex shader from twelve numbers (uFA, uFB, uFG): no morph targets, no extra
+  bones, no memory per figure. The soldier's eyes stay behind his glasses (modelled: lenses, frames,
+  arms); the far and low sculpts keep the painted face. A beard is a shell over the jaw's own skin
+  (faceRig.js beardShell), moved by the rig.
+- **The animation.** Blinks and glances; a look target (the eyes first, the head part of the way:
+  `OperatorFigure.setLookAt`); the lips from a line's text (visemes from its spelling, timed to its
+  duration: `say`); expressions (calm, strain, fear, pain, anger, shout, dead) from the agent's state
+  (`faceStateOf`: a hit, a shot passed close, fleeing, firing, carrying or climbing). The dialogue
+  box's speaker and the intro's yard captain speak their lines.
+- **Level of detail** by the tier (render/quality.js `faceNear` / `faceFar`: 9 / 18 m on ultra down to
+  2 / 3.5 m on lowest): within faceNear all of it, out to faceFar blinks only, beyond it still. A long
+  lens brings a face near; `faceCloseUp` forces it. The logic costs ~1.6 µs a face a frame animated,
+  0.3 µs blinking; a rigged head is ~590 vertices more.
+- Apes and monkeys have faces of their own on the same animation (render/apeFace.js: brows, lids,
+  lips, corners; the display's bared teeth, the pant-hoot).
+
 ### The takedown from behind (ai/takedown.js)
 
 Up close (1.3 m) behind a man who has not noticed him, the knife across his throat and a hand over
@@ -435,6 +461,57 @@ screen, `render/lod.js`'s budget `flashlight`); every light has its lens's glow 
 the air. In the walk-through **N** is your flashlight: the rifle's light, or with a hand free (bare
 hands, the fire torch, a grenade) the torch from your belt; not with two hands on the hose, the bow
 or the extinguisher. Your light (and the helmet lamp, L) shows you to the guards in the dark.
+
+### Reflections, glass and the light
+
+(ai/reflect.js, ai/glass.js, sim/lights.js, sim/surveil.js; PLAN3 CB.) Try it: `?scenario=surveilPost`.
+
+- **Seeing by reflection.** When the straight sight line fails, `perceive` (ai/perception.js) tries
+  one bounce off a reflective surface in the looker's field of view, within 60 m: placed mirrors
+  (models/surveillance.js `mirror`: wall, convex (a wide, small image), polished metal, still water),
+  both faces of every window (a pane is a mirror against a dark room behind it, measured each
+  second), the cars' wing mirrors and paint. How well it shows depends on the kind, size, angle and
+  light; it counts for less than a direct sighting (`via`, `unsure` on the result) and works both
+  ways. Dangers (charges, traps, lasers and their dots) and hiding places are spotted directly or
+  in a mirror.
+- **Breaking them.** An agent who thinks a mirror shows him to the enemy (sim/surveil.js
+  `waryOfMirrors`, every 0.5 s) shoots it, strikes it within reach, or picks the spot least on show.
+- **Glass.** A window's or a glass door's state (clear, dirty, tinted, misted, frosted, wet, a blind,
+  a curtain: the window's params or `W.glass` at run time) and the light on each side (a lit room is
+  seen from the dark, not the other way round; glare by day) dim the guards' and squads' noticing
+  line through it (ai/enemies.js `seeLine`).
+- **The light.** What an agent sees at a point is by the light there (sim/lights.js): the sky's (the
+  sun's height, the moon by its phase and height, the cloud cover; a third of it indoors, none
+  underground) and the local lights (fires, wall torches and candles, lit lamps, muzzle flashes, a
+  lit room's windows, flood lights, flares and headlights as beams). The naked eye keeps ~0.4 of its
+  range under a full moon, ~0.1 on a moonless night; night vision gives back 0.8 of the loss,
+  thermals and a camera's infrared all of it. Guards switch their torches on at night; in the dark
+  everyone hears 1.25× further.
+- **Drawn**: planar mirrors (Reflector) on ultra (three, 1024 px), high (one, 512) and medium (one,
+  256); below, and beyond the nearest, glass on silver lit by the room's lamps (render/surveil.js,
+  `SURVEIL_QUALITY`).
+
+### Security cameras and their power
+
+(models/surveillance.js, sim/surveil.js, ai/darken.js, render/surveil.js; PLAN3 CC.) Try it:
+`?scenario=surveilPost` (src/surveilScene.js): a guarded office at night, five cameras, a power
+cabinet, a server room and a guard at a monitor wall.
+
+- **Cameras**: fixed (a view cone), pan (sweeping its arc) or dome, on a wall, a pole or a ceiling;
+  hardening plain, vandal-proof or armoured. They look with `perceive` (infrared while powered,
+  through glass). A guard watching the monitor wall raises the guards in ~1 s (alarms.js
+  sendGuards); a server with analytics in 3 s; else it is only recorded.
+- **Killing one**: cut its cable (it runs down the pole or along the wall: cutCable, or a round
+  within 4 cm); the cabinet (its switch, its main cable, rounds, a charge); the servers (shot, blown,
+  burnt over 75 °C, soaked by a sprinkler for 3 s); the camera itself by its hardening against each
+  round's energy, a blow or a blast. The cabinet's lamps and the monitor wall go out with it; the
+  guards notice a dead feed and a power cut and send a man.
+- **A squad** whose objective is watched (ai/darken.js) cuts the power at the cabinet, or shoots each
+  camera from a spot out of its view, or cuts an armoured one's cable.
+- **Drawn**: the housings, the pan head turning, the LED; each monitor shows its camera's picture as
+  CCTV does (rendered to texture: 512 px at 15 Hz on ultra down to 96 px at 1 Hz on lowest; infrared
+  grey by night, the name and time, VIDEO LOSS for a dead camera, black when the power is cut:
+  sim/surveil.js `screenState`).
 
 ### Soldiers: expertise, ammunition, armour, the knife
 
@@ -704,6 +781,29 @@ team does round the man on the rope. A man it has (`m.ropeTask`: `watch`, `wait`
   quick assault rappel (`rappelQuick`: a short sit-back, 3.2 m bounds, ~2.8 m/s), land, take
   kneeling cover round the foot of the ropes, and the squad carries on from down there (the grid
   rebuilt on the new level; they do not rope down from that level again).
+
+### Window entry, a blocked way, laser marks and flares
+
+(PLAN3 CA.) Try it: `?scenario=windowEntry` (dusk, glass breakers) and `?scenario=windowEntryNight`
+(no breakers: the swing in; flares).
+
+- **In through the windows off the roof** (ai/windowEntry.js over ai/ropeTeam.js and ai/rope.js;
+  models/officeShell.js): each man with a rope goes to the edge over his window, ties off, throws it
+  down; they go over together and hang braced beside the panes; each sets a glass breaker and on
+  "Go!" the panes shatter at once and they go in; or (the squad's Window entry "swing", or no
+  breakers) each swings out from the wall and comes back in through the pane feet first. Inside each
+  takes his side of the window and the leader calls the room clear. Clips: rappelHold, placeBreaker,
+  windowSwing (operator/rig.js).
+- **"This way is blocked"** (ai/blockedWay.js): a locked door, rubble or an obstacle, fire, a drop
+  without a rope, deep water, wire: called on the radio or shouted; the mark closes the squad's grid
+  there for a time and the teams that hear it reroute. A man whose route took deep water knowingly
+  goes in (ditching gear, or gearing up first).
+- **Laser marking** (ai/laserMark.js, in ai/fireSupport.js; drawn by render/soldierFx.js): the beam
+  and its dot, the call with grid and description, the strike on the dot (a tank's and a sniper's
+  fire follow it), a moving target followed; off when the marker is hit or loses sight.
+- **The flare gun** (sim/signalFlares.js): red and green signal stars and illumination flares: the
+  rise, the parachute, the drift, the light for the AI's eyes (`w.flareBeams`); one that lands
+  burning sets fire to what it lands on; friends come, enemies look.
 
 ### The retreat: peeling back, the wounded, a wire on the door
 

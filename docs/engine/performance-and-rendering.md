@@ -437,6 +437,31 @@ detail's, how many close-up objects run at once, how many candles go finest, and
 campfires close up on or off. Coarser is faster (1.5×: about a fifth of the work), finer is
 more detailed (half the size: ~16× the work: 8× the voxels, twice the steps).
 
+### Quality tiers: every feature by the hardware
+
+(render/quality.js, render/qualityApply.js; PLAN3 CF.) Graphics › Quality: ultra, high, medium, low,
+lowest, or auto; `?quality=` holds a level for the page. Every feature has its numbers per tier, each
+better or equal a tier up (test/qualityTiers.test.js): medium and below keep the numbers the features
+were tuned to on the integrated GPU; high and ultra get more detail, distance and samples:
+
+- textures (`tex` 1024 on high and ultra, 512 medium, 256 below; `aniso`), the ground's ramp
+  (`groundRamp`), hex tiling (`hexGround`);
+- figures (`figFar`, `figFull`, `figDetail`, `animRates`), faces (`faceNear`, `faceFar`), creatures
+  (`creatureLod`), the city's crowd (`crowdNear`);
+- vegetation (`leafNear`, `cover`), the world's edge (`viewReach`);
+- water (`oceanSeg`, `sprayNear`, `waterMirror`), shores (`shore`), clouds (`clouds` volume or flat,
+  `cloudSteps`, `cloudLight`, `cloudRes`, `cloudShafts`);
+- effects (`flameNear`, `smokeSteps`, `beam`, `firefly`), the car's frost, snow, plume and body
+  (`frostRes`, `frostTex`, `carSnowSeg`, `plume`, `carBody`), the boards' creak (`creakDetail`,
+  `creakVoices`), the mirrors (`SURVEIL_QUALITY`), places kept built (`keepPlaces`).
+
+They are read at run time (quality.js `LIVE`): a switch changes numbers; it compiles and builds
+nothing. A texture size down is copied from the bigger arrays' mips, one up is baked in the
+background while the old arrays are drawn (render/pbr.js `pbrSwitchPlan`). **Auto** starts by the GPU
+(`gpuClass`, `startLevel`: high on a discrete one, medium on an integrated one), steps down on slow
+frames and climbs up to ultra on frames under 15 ms for ~12 s (`autoStep`; a level found too slow
+right after a climb is not tried again for 2 minutes).
+
 ## Many people: full figures within a budget, the far crowd instanced
 
 A full figure (operator/rig.js `OperatorFigure`: skinned meshes bound to a skeleton of its own,

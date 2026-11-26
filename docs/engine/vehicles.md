@@ -137,6 +137,70 @@ below).
   the gear shifts; the tyres' roll and squeal from their slip, scrub off the road; the wind; the
   brakes; the horn; crashes; for every car, with distance and the Doppler shift.
 
+### The road, the weather and the wind
+
+(sim/groundContact.js, sim/roadIce.js, sim/carWind.js, ai/carDriver.js `roadSense`; PLAN3 CH.) Try
+it: `?scenario=winterPass` (a mountain road at +0.5 °C, black ice on a bridge, slush on a 14 % hill,
+a gusty 11 m/s side wind; yours on chains at the start).
+
+- **Grip by surface** (sim/groundContact.js): μ per material (tarmac 1.0; laid stone 0.85, wet 0.5;
+  tiles 0.7, wet 0.35; gravel, soil, turf, mud, sand, ash; snow by depth, packed into tracks; slush
+  0.3, heavy and planing above ~40 km/h; hoar frost 0.3; black ice and glaze 0.1, wet 0.05; lake
+  ice), a wet surface and a water film (aquaplaning), sinkage and rolling resistance, ruts.
+  **Tyres** (params.tyres): all-season, summer (worse on snow and ice and in the cold), winter
+  (×1.35 on snow, ×1.3 on ice), snow chains (×1.9 snow, ×2.6 ice, ×0.8 on a dry road; an AI keeps
+  under 50 km/h). params.mass and params.cargo load vans and trucks.
+- **Split μ**: each axle's force shared by its wheels' grip near the limit: braking with one side on
+  ice yaws the car (a spin without a correction; no ABS); an open differential gives the torque the
+  slipping wheel can take (traction control brakes it).
+- **Road ice** (sim/roadIce.js): per column open to the sky, its top's temperature (the air, the
+  clear sky, the sun, the ground's warmth; a bridge's deck has air under it and cools further and
+  faster) and its water (rain, melt, `weather.roadWet`): black ice where that freezes, freezing
+  rain's glaze (`weather.freezingRain`), hoar frost under the dew point; it melts and dries. Snow
+  lying is the snow field's (sim/snow.js); thawing under the wheels it turns to slush.
+- **Uphill**: the engine's torque through the gears against the slope: a car slows on 12 %, a truck
+  with 20 t on crawls in a low gear, on an icy hill nothing but chains gets up (the wheels spin, it
+  slides back); braking down an icy 6 % grade takes > 1.8× the flat's distance. Coarse terraces
+  (voxels > 0.2 m) are driven as the slope they are (sim/cars.js `smoothGround`).
+- **The wind on the car** (sim/carWind.js → carPhysics `aeroForces`; physics/carCore.js applies it at
+  the centre of pressure): the weather's wind at the side's height (sheltered under a roof) with gusts
+  of its own; drag from the relative wind, a side force (a car's centre of pressure ahead of the
+  middle: the nose pushed downwind; a box van's near it), a rolling moment (a 30 m/s gust tips an
+  empty box van at 72 km/h), a little lift. `c.wind` and `c.ground` (the worst wheel's label, each
+  wheel's kind, μ, grip, black ice, bridge, the grade, the tyres) say what the car is on.
+- **Drivers** (ai/carDriver.js `roadSense`): they see the grip (snow, slush, frost, a glaze, a wet
+  road), not black ice until it bites (then slower for 30 s); ~6 + 30·μ m/s on it; bends and braking by
+  μ, slower down a slippery slope and in a side wind, the wheel held into it. The city's traffic
+  (city/traffic.js `roadCondition`) slows, spaces out and is nudged across its lane by strong gusts.
+
+### Exhaust and the car in winter
+
+(sim/exhaust.js, sim/carWinter.js, render/carWinter.js, models/garage.js; PLAN3 CE.) Try it:
+`?scenario=winterMorning` (a yard after a night at −7 °C).
+
+- **Exhaust**: every running engine (cars, the SUV, vans, trucks, a hybrid's engine; not an EV) puts
+  its exhaust into the air grid at its tailpipe each heat step: heat, water (more from a cold engine),
+  a diesel's soot by its load and on a rev, its oxygen used. It drifts with the air and fills a closed
+  garage. The coolant warms idling and driving (`c.engineT`). The plume shows by the gas's mixing line
+  with the air (as breath does): thick white in a frost, next to nothing on a mild dry day, lingering
+  in damp; the puffs ride the air's wind, curl and thin. The snow under a tailpipe melts.
+- **The car in winter**: each pane a grid of cells (temperature, frost, glaze, snow, a wet film with
+  its antifreeze, mist inside), the cabin's air, snow on the roof, bonnet and boot, rime on the paint.
+  A clear freezing night frosts it, snow lies on it parked, breath mists it inside.
+- **Clearing it**: the heater off the coolant (a cold engine blows cold) clears the screen from the
+  vents up; the heated rear window in lines; wipers and washer (winter fluid dissolves frost, plain
+  water glazes); a scraper's ragged patch; warm water poured melts, then glazes over; roof snow slides
+  forward onto the screen on a hard stop, off a warmed roof, or blows off at speed.
+- **Driving half blind** (`sightOf`): an AI driver sees obstacles later, creeps, or waits up to 90 s
+  for the heater; a man walking up to a frosted car starts it with the heater on, brushes the snow off
+  and scrapes his glass (clip `scrapeGlass`) before he drives (params.clearGlass 'none': he does not).
+- **Shaped bodies** (sim/carShape.js, render/carShape.js): every plain car of `world.cars` is drawn as
+  a lofted body over its hidden voxels (sedan, SUV, van or truck by its size: bonnet, raked screen,
+  glasshouse, wheel arches, lamps, grille, mirrors, the seats and dash through the glass, clear-coated
+  paint), dented where its voxels are gone, its paint burnt as they char. The frost is fern frost
+  grown from scratches and specks (render/frostCrystals.js); snow lies as cushions on its lines.
+  Tiers: `frostRes`, `frostTex`, `carSnowSeg`, `plume`, `carBody`.
+
 ## Flying the jet (carrier scenario)
 
 Walk up to any of the jets on the flight deck and press **E** (the two on the bow catapults

@@ -84,6 +84,26 @@ snap frozen over, 10 cm: it bears you), a veranda on the shore (models/veranda.j
 table with a book and a candle (models/sideTable.js); in the carrier scene it has a cold snap
 of its own (the zone's weather).
 
+### Clouds
+
+(sim/clouds.js, render/clouds.js, render/lightningFlash.js; PLAN3 BW.) Try it: `?scenario=skyValley`
+or the page `test/pages/clouds.html` (the sky alone, with a bench at each tier). The layer (cumulus,
+stratus or storm; its cover and base: Weather › Cloud cover, Clouds, Cloud base) is one tiled field
+drifting with the wind aloft and formed by the weather and the magicians' weather.
+
+- **Medium and up**: the layer as a volume. Each pixel's ray is marched through it (`cloudSteps`): the
+  density from the field (domed tops over flat bases, a storm's towers) worn by a small 3D noise, each
+  step lit by the sun or the moon through the cloud toward it (`cloudLight`: self-shadowing),
+  scattered forward (the silver lining), lit by the sky above and the ground below (dark undersides)
+  and by lightning inside it. Marched at a share of the frame (`cloudRes`) and blended over frames; on
+  high and ultra the sun's beams through the gaps (`cloudShafts`).
+- **Low and lowest**, the environment map and the water's mirror: the flat layer shaded from the same
+  field in the sky's shader (render/sky.js).
+- **Shadows**: every material that wears `addCloudShadow` has the sun's light cut where the layer
+  stands between it and the sun (the same field: two lookups).
+- At night the stars are hidden by the cloud in front of each and by haze and fog; a lightning flash
+  is capped by the exposure (the tone mapping's and the film camera's).
+
 ## Hail (sim/hail.js; PLAN3 BQ)
 
 The weather's **`hail`** (mm/h of water falling as ice, next to `rain`) and **`hailSize`** (the
@@ -186,6 +206,25 @@ towards what the damp air holds (they are harder to light).
 over them, each about a twentieth of a torch's (their heat release); the helmet lamp dims with
 how near what it falls on is (the eye adapts): a white altar cloth a metre off is no longer
 burnt white.
+
+## The night's light
+
+(render/nightLight.js, render/lightBeams.js, sim/lights.js; PLAN3 CI.) Try it:
+`?scenario=windowEntryNight`, `?scenario=surveilPost`.
+
+- **The night as the agents see it**: the same light model as the AI's (ai/perception.js
+  `skyLightOf`: the moon by its phase and height, the stars, the cloud cover) lights the scene, and the
+  eye is adapted to it (the exposure 1.9–2.8 by how dark it is). A town's glow on the horizon and on the
+  clouds' undersides where the world says it is a town (`world.city`, `world.cityGlow`); the night's
+  tone in the grade (render/post.js `uNight`: the dim parts grey-blue, the contrast eased).
+- **Beams**: torches, weapon lights, flood lights and cars' headlights drawn as light scattered in the
+  air (render/lightBeams.js): seen in fog, mist on a damp night, rain, falling snow and the smoke each
+  runs through; thin in clear air, gone by day; soft to the rim and along their length. Each throws a
+  spot: the pools of real spot lights, and a soft disc on the face its beam meets for the rest. By the
+  tier (`beam`: 0 smooth; 1 smoke sampled along it and drifting motes; 2 more sides and a hot core).
+- **Lightning**: the bolts' strokes on a capped frame clock (render/view.js `BOLT_STEP`), so a slow
+  frame does not skip a stroke or its flash; the fog lit with the sky for the flash.
+- The frigates' stern lanterns are lit by night (render/frigate.js `setLanterns`).
 
 ## The waterfall, the river, the mill and the volcano
 
@@ -324,6 +363,21 @@ Tests: test/seaLife.test.js (plants only under water on their own bed; a shark c
 swimmer; a splash and a shot drive it off; a school scatters from a swimmer and regroups; an
 octopus jets off in ink; the cost bound).
 
+### Schools of fish
+
+(sim/fishSchool.js, render/fishLook.js; PLAN3 BY.) A school is boids under sim/seaLife.js: the fish
+keep together, turn as one, split and close round a diver, a boat or a torpedo (an obstacle is a
+capsule), and scatter from a splash or a shot; a dolphin's or the whale's own splash frightens a school
+only right over it. A shark attacking near, or dolphins swimming round a sardine or snapper school,
+pack it into a **bait ball** (sim/fishSchool.js BALLS): tight, milling, edging off; a strike bursts it.
+Schools live in the reef and under the submarine (seaLife kind `open`).
+
+Drawn instanced (render/seaLife.js, `FISH_TIERS`: ~590 triangles a fish on high, ~260 on lowest), each
+species its own lofted shape and skin (render/fishLook.js: a slim sardine, a deep, barred sergeant
+major, a heavy grouper; forked, square or rounded tails; fins; eyes with an iris), counter-shaded, a
+silver flank that mirrors the water's light and flashes as the fish rolls into its turn, the sea's
+light by depth (red goes first).
+
 ## The beach and wind-blown sand
 
 **The beach** (models/beach.js): from the sea up, a wet strand at the waterline (dark, washed
@@ -363,6 +417,30 @@ the columns looked at again at most every 10 s, and only those that changed): ~0
 on average against the scene's ~100 ms (node, 0.05 s steps, a 12 m/s gale).
 
 Try it: `?scenario=campIsland&walk=1&dryGale=1&at=52,4.1,79.5,180` (Weather › Presets › Dry gale).
+
+### Sand banks, the swash and dunes
+
+(models/beach.js, models/dunes.js, render/shore.js, render/waterSurface.js, render/waterOptics.js;
+PLAN3 BX.) Try it: `?scenario=dunes`.
+
+- **Under the water**: a sand bank some metres out with a channel through it, a low ridge and its
+  runnel close in (models/beach.js `seaFloor`, the beach's `bars`); the swell shoals and breaks over
+  them. Ripple marks on the sand under the shallows and on the wet strand, their crests along the
+  waves.
+- **The swash** (render/waterSurface.js `addUnderwater` shore, render/waterOptics.js `SWASH`; the
+  depth map's second channel says where the shore is: render/ocean.js `shoreNear`): each wave sends a
+  sheet up the sand with a lacy line of foam at its ragged front and drains back. The sand it washes is
+  drawn dark and glossy to a ragged line about its reach, a damp fringe fading into the dry
+  (`addUnderwater` `wet`). The strand's one-voxel terraces are laid onto one ramp (mesher.js
+  `GROUND_RAMP`, its reach by the tier: `groundRamp`); the beach's colours fade over a few metres.
+- **The tide line**: shells, clumps of wrack and weathered driftwood logs (models/beach.js
+  `beachShore`, render/shore.js, by the quality's `shore`; drawn only: they do not burn).
+- **Dunes** (models/dunes.js; the beach's `rows`, `blowout`, `paths`): rows shaped by the wind, a long
+  slope to the sea, a crest, a steep slip face to the land; marram in tufts on the crests and sides
+  bending in the gusts; a blow-out scoured through the first dune with its lobe of sand behind; a path
+  winding through. The dry sand blows as above (sim/sand.js). The sand is hex-tiled on every tier but
+  the lowest (quality.js `hexGround`); past the world's edge the beach's cross-section carries on
+  (render/edgeGround.js `shoreSkirt`).
 
 ## Waves breaking on what stands in the sea, and their spray
 

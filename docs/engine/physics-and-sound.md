@@ -187,6 +187,23 @@ muzzle, where the round ended, weapon, its speed and energy (`BALLISTICS`: rifle
   formants: no recorded speech). Started by the click that plays it; a browser that starts it
   suspended is resumed by the first key or click.
 
+### Wooden floors creak
+
+(sim/boards.js, audio/footsteps.js `creakVoice`, audio/sound.js `creak`; PLAN3 CD.) The wood a floor
+is laid of creaks (wood, oak, pine, willow, planks, parquet; not bark, steel decks, stone or earth).
+Each board (1.6 m along the run, 0.2 m wide; `w.boardAxis`) has its own character from where it lies:
+age, loose (12 % of them) or nailed, its pitch and ring, a nail's squeak (`setBoard` places a known
+loose board). Wet boards swell tight and go quieter, frozen ones creak sharper with a tick. The step
+(crawl, sneak, walk, run, sprint, land, shift) and the weight set the chance and the level: sneaking
+is quieter and rarer, never silent; a loose board creaks every step at a walk, the same voice each
+time, heard 2–3× further than a sneaking step. A man who felt a board give (`m.knownBoards`) treads
+its nailed edge the next time.
+
+Wired to the soldiers' footfalls and weight shifts, the player's steps, landings and rolls; heard as a
+'creak' noise by the guards and squads (a guard goes to look at a loose board a sneaking man stepped
+on). The voice is a stick-slip sawtooth through the board's ring, by the tier (`creakDetail` 0–3,
+`creakVoices` 2–8). ~2 µs a step on wood.
+
 ## Floating: Archimedes (boats, the carrier)
 
 `sim/buoyancy.js` floats a rigid hull. The hull is a shape (keel line, sheer line, the
