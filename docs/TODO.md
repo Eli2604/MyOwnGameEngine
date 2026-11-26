@@ -59,903 +59,215 @@ Steps [PLAN1](plans/PLAN1.md) left for later (all its phases are built):
 - The SUV: real jointed suspension arms (computed suspension for now).
   [PLAN1 §11](plans/PLAN1.md#11-an-suv-built-from-sub-objects-physically-driven-coming-apart-when-hit-xl)
 
-Requested 2026-11-23, not started. The plan below is split by domain; each part says what it builds
-on. Last comes a demo movie that combines them with the existing features.
+### Requested 2026-11-23
 
-Principle for all of it: **quality scales with the hardware.** On the development laptop (Intel
-UHD, integrated GPU) aim for the best look its performance allows. On better hardware the same
-scene must look better, and still run smoothly. Every new feature therefore has tiers (render/quality.js):
+Requested 2026-11-23 (the car dynamics on 2026-11-25), split by domain, an agent each; all built
+(PLAN3 phases BV–CI: what was built, its files and tests are there). What each item has left:
 
-- what the integrated GPU gets: the baseline, made as good as possible;
-- what a discrete GPU gets on top: more detail, a longer distance, higher resolution, more samples,
-  full simulation instead of a cheaper stand-in.
+**The principle: quality scales with the hardware.** On the development laptop (Intel UHD,
+integrated GPU) the best look its performance allows; on better hardware the same scene looks better
+and still runs smoothly. Every feature has tiers (render/quality.js): the integrated GPU's baseline,
+made as good as possible, and on a discrete GPU more detail, distance, resolution and samples, full
+simulation instead of a stand-in. The adaptive quality picks the tier by measured frame time;
+per-character work (faces, cloth, hair) is level of detail by distance.
 
-The adaptive quality picks the tier by measured frame time. Expensive per-character work (facial
-animation, cloth, hair) is level-of-detail by distance to the camera.
-
-This applies to the existing features too, not only to new ones. **The quality audit of the
-existing features: partly done (2026-11-25, branch qualityAudit).** render/quality.js now gives
-each tier the audit's fields; medium and below keep the numbers the features were tuned to on the
-laptop, high and ultra get more (test/qualityTiers.test.js: every tier has every field, each
-field better or equal a tier up). They are read at run time (quality.js `LIVE`,
-render/qualityApply.js): a switch changes numbers, it compiles and builds nothing.
-
-- ~~**Textures:** the scanned CC0 sets at 1K on high and ultra, not 512 for all; anisotropic
-  filtering~~ (`tex` 1024 on high and ultra, the scans' own size; `aniso` 16 there, 8 below).
-- ~~**Water:** ocean tessellation, spray counts~~ (`oceanSeg` × the rings and segments at a world's
-  build; `sprayNear` m within which an impact throws all its spray; `waterMirror` the planar
-  mirror's size, ultra ¾ of the frame).
-- ~~**Figures:** the full figures at a longer distance~~ (`figFar` 23 / 30 / 40 m, `figFull` the
-  full-detail budget 4 / 6 / 10, `figDetail` the full sculpt within 6 / 9 / 14 m, `animRates` the
-  far figures' animation every 8th frame on the laptop, every 4th on ultra).
-- ~~**Creatures:** the detail distances~~ (`creatureLod` × the fur shells' and small parts'
-  distances: animals, monkeys, the giant spider, the kraken's rings and suckers).
-- ~~**Vegetation:** leaf-card density, the ground cover's reach~~ (`leafNear` 20 / 28 / 40 m,
-  `cover` × the tufts', flowers' and mushrooms' range).
-- ~~**Effects:** the flames' particles, the volumetric smoke's steps~~ (`flameNear`, `smokeSteps`).
-- ~~**World:** the edge ground's reach~~ (`viewReach` × its fade).
-- ~~**Crowds:** how many are drawn in full~~ (`crowdNear` × the city's near people, their count).
-- ~~The adaptive ladder climbs past high to ultra~~ (quality.js `autoStep`: into ultra on frames
-  under 15 ms for ~12 s; a level too slow right after a climb is not tried again for 2 min). Auto
-  starts by the GPU (`gpuClass`, `startLevel`): high on a discrete one, medium on an integrated
-  one (it bakes and builds at the size it runs; it starts at the 512 textures as before).
-- ~~A quality switch froze the page~~ (medium → lowest in the intro, 25 s and 44 programs: the
-  textures baked again at the new size). render/pbr.js `pbrSwitchPlan`: the same size does nothing,
-  a smaller one is copied from the bigger arrays' mips (no bake, no program), a bigger one bakes in
-  the background while the old arrays are drawn.
-
-Measured on the laptop (Intel UHD, three other agents loading it): the auto tier settles at
-lowest in the intro, the city and the great forest, before and after, and
-the code at lowest does the same work as before (its numbers unchanged). Frame times in ms, mean /
-median, at lowest, two or three runs each, base 7cffb64 and the new code served side by side and run in turn
-(the machine's load from the other agents moved them by ±40 %):
-
-| Scene | Before | After |
-|---|---|---|
-| intro (the switch runs' 10 s controls) | 102–205 / 100–167 | 92–202 / 83–167 |
-| city | 178 / 134–200 | 300–327 / 268–334 (one run) |
-| greatForest | 213–304 / 180–250 | 187–317 / 183–251 |
-
-Loading (the loading screen gone): intro 91–169 s before, 65–96 s after; greatForest 79–126 s
-before, 89–100 s after; city 183 s before, 163 s after. The city's one after-run was slower; it was
-not repeated (the same code runs at lowest; a second pair would tell noise from cost). Holding
-high or ultra on the laptop (`?quality=`, the intro): 214–371 ms and 156–187 ms, the movie at
-other moments, so not a cost estimate; the discrete GPU's numbers are still to measure. The
-switch (intro, a 10 s window after it, warm texture cache): medium → lowest before 2.6 s the
-longest frame (3.6 s of frames over 300 ms), after 0.5 s and 0 programs (a copy from the mips);
-lowest → medium before 9.9 s (16 s slow), after 2.3 s (4 s slow, the bake behind) and 0 programs.
-A step down at load while the first bake is still running now waits for it and copies (made
-afresh before: every layer baked again, ~40 programs).
-
-Left of the audit:
-
-- **Textures:** 2K sets on ultra. The arrays hold every layer (37 × 2 arrays: ~400 MB at 1024,
-  1.6 GB at 2048), so 2K needs arrays of only the layers a scene uses (an index table) and the
-  2K scans fetched (scripts/fetch-textures.mjs). A switch up to 1024 still reads each baked layer
-  back for the cache in one go (a stall of a second or so on the first visit), not spread over
-  frames.
-- **Shadows:** cascades, or a shadow camera fitted round the view (today it covers the whole
-  world once, view.js sizeShadows); contact shadows.
-- **Ambient occlusion and reflections:** screen-space reflections on water and wet ground (there
-  are none yet); GTAO's samples are a define (8 high, 16 ultra): the climb high → ultra compiles
-  it once.
-- **Figures:** the clothing shader's weave and folds (no detail knob), hair (a painted texture,
-  no strands), cloth and hair simulation on figures (none yet; the sails' LOD is ship/frigateSim.js
-  `LOD.near`); facial animation is tiered (faceNear / faceFar).
-- **Creatures:** more fur shells on ultra (built at construction: render/animals.js `SHELLS`,
-  dogs.js, beasts.js); the herds (sim/animals.js LOD).
-- **Vegetation:** tree and leaf-card density at build (render/trees.js `cards`), the grass fur's
-  reach (grassFur.js `FUR_RINGS`, rebuilt by setGrassDetail), forest billboards (none yet).
-- **Water:** the caustics' loop (render/waterOptics.js, fixed at 3), underwater fog quality, the
-  spray pools' sizes (waveSpray.js `MAX`, built once).
-- **Effects:** particle pool sizes (flames.js 16000, impactFx.js 3000: built once), the smoke's
-  grid drawn at full resolution (render/volume.js, no downscale).
-- **World:** the view distance itself (the far plane is set by the world's size; viewReach moves
-  only the edge's fade), the near place's meshing (lodNear, meshMs: already tiered).
-- **Simulation:** the quiet places' 10 Hz heat cadence, the GPU air on a discrete GPU, the sea's
-  spray and buoyancy samples: not touched (tests rely on their outcomes).
-- Measured only on the laptop; on a discrete GPU, see that it starts at high and climbs to ultra,
-  and the cost of each.
-
-- **Figures: facial animation.** Faces move: blinks, eyes that follow a look target, brows, the
-  jaw and lips with speech (visemes from the dialogue lines' text), and expressions (calm, strain,
-  fear, pain, anger, shouting) driven by the agent's state: hurt, firing, suppressed, talking.
-  This needs a face rig on the sculpt (jaw, lids, brows, lip corners) or morph targets. It builds
-  on src/operator/garment.js `faceOf`, where faces are painted and seeded per person, and on the
-  dialogue (src/story). The eyes are painted over the sockets today, so real eye openings come
-  first (see Known shortfalls, the period figures).
-  Facial animation costs CPU and GPU, so it is level-of-detail: it runs only in a close-up or
-  near the camera, the way the cloth simulation already does. Lip sync and expressions run near
-  the camera; farther out a face keeps its blinks or holds still. The distance thresholds scale
-  with the quality tier.
-  **Built (2026-11-24, branch faces):** operator/faceRig.js (the rig), operator/faceAnim.js (the
-  animation), test/faceAnim.test.js, the lab page faces.html.
-  - The rig: at the sculpt's full and game spacings the head has an orbit's hollow and a pit for each
-    eye; a bare head gets eyeballs (turned by the gaze) and lids (patches of a sphere placed by the
-    vertex shader, so they shut edge to edge at any spacing); every head has its skin cut along the
-    mouth's line, the lips' rims, the mouth's inside and two rows of teeth; below the line the skin
-    turns with the jaw. Brows, the mouth's corners and the lips move by smooth fields. All of it in
-    the figures' vertex shader from twelve numbers (uFA, uFB, uFG): no morph targets, no extra
-    bones, no memory per figure. The soldier's eyes stay behind his glasses (he has the mouth and
-    the brows); the far and low sculpts keep the painted face.
-  - The animation: blinks, glances and a look target (the eyes first, the head part of the way:
-    OperatorFigure.setLookAt), the lips from a line's text (visemes from its spelling, timed to its
-    duration: say), expressions (calm, strain, fear, pain, anger, shout, dead) from the agent's state
-    (faceStateOf: lastHitT, shotAt, flee, the firing flash, carrying and climbing clips).
-  - Level of detail: render/quality.js faceNear / faceFar (ultra 9 / 18 m, high 5.5 / 10, medium
-    4 / 7, low 3 / 5, lowest 2 / 3.5); a long lens brings a face near; faceCloseUp forces it.
-  - Cost (Intel UHD, the lab, 2026-11-24): the logic 1.6 µs a face a frame fully animated (1.9 µs
-    with the level's distance test), 0.3 µs blinking, 0.02 µs still; six faces animated or still
-    drew in the same frame time (1.24 against 1.23 ms): the vertex shader's work is the same either
-    way, and small beside the figure's fragment shader. A rigged head is ~590 vertices more.
-  **Art pass (2026-11-25, branch faces2), from the verify7 shots:**
-  - The black pits by the mouth's corners: the folds from the nose to the corners were capsules
-    carved under the skin, a hidden void the mesh met as a pit; now the surface is let in a
-    millimetre along the line (sculpt.js gFace). The cut's two ends one inner point for both lips'
-    rims (faceRig.js addMouth: the corner sealed), the mouth's inside wider (it covers the corners
-    with the jaw open). Tested by rays at the mouth, shut and open (no ray sees the head's inside).
-  - Lips with volume (an upper roll and a fuller lower lip in the sculpt), their red fitted to them,
-    upright creases; each rim darkens into the mouth (aUV.x 2 on its inner edge).
-  - The eyes: the eyeball and lids 1.5 mm forward, the pit snug round them (PIT, PITY) and the lids'
-    roots flared into the skin (FLARE): no dark well round the eye; a relaxed opening (the upper lid
-    ~1.5 mm over the iris, the lower at its foot; the iris 5.7 mm); the socket's shade soft on a
-    rigged eye. Lashes: thin wedges from each lid's edge (64 upper, 20 lower an eye, ~170 triangles
-    a head), moved with the lid in the vertex shader, shown at the face's level 2 (uFG.w: folded to
-    nothing beyond faceNear, which follows the quality tier). Tested: the opening's bounds, the
-    roots in the skin.
-  - The stipple over the skin and the gear in close-ups: noise octaves finer than ~3 pixels (the
-    skin's pores at 2600 and 5200 /m, its stubble, the gear's 1300–2000 /m bumps, the webbing's
-    sine) aliased, the bump's per-quad derivative most of all; every fine octave is now faded to its
-    mean by the pixel's footprint (shader.js aF / vQ / vA), the skin's pores shallow (cheaper too:
-    far away the fine noise is skipped). Crow's feet and brow lines smooth, not stepped.
-  - The soldier's glasses: two wrapped lenses cut to the eyes, a frame round each, a bridge, arms
-    back to the ears (sculpt.js); the lens a dark tinted glass with the sky and the ground in it
-    by its reflection (shader.js LENS: without an environment map it was a black band) and the eye
-    faintly behind it.
-  - Bare hands (a captain's): their occlusion was baked round the rifle's grip; lightened
-    (rig.js BARE_HAND_AO), the fingers no longer black.
-  - Beards: the 'beard' look was a sphere's band on the head bone, on one jaw; now a shell over the
-    jaw's own skin (faceRig.js beardMask, beardShell: the same both sides, fuller at the chin),
-    skinned as the face and moved by its rig, the beard painted under it and on the far meshes
-    (uBuild.w). Tested: the mask's and the shell's symmetry. Hair and beard blend into the skin
-    across their triangles (sculpt.js uvHead v): no staircase at their edge.
-  - Round hats' brims (felt, tarred, a gentleman's round hat): a lathe with a rolled edge, 64
-    segments, not a 24-sided 12 mm disc (the black jagged rim).
-  - The figures' load that never ended (tavernInside: people loading for 445 s): the sculpt's
-    workers had no watchdog; a worker that died without an error or a message lost left the
-    promise for good. Now (rig.js sculptParts, SCULPT_WATCH) a worker silent 30 s (60 s before its
-    first word; time the page itself stood still not counted) or a messageerror is given up and
-    its parts sculpted in a new worker, then on the page; `window.fire.figures().people.waiting`
-    says what is pending (each part, where, how far, how long quiet), `.sculpt` the give-ups.
-    Tested with fake workers (test/sculptWatch.test.js). The program's compile already had its
-    time limit (enemies.js warmUp).
-  **Left:**
-  - Seen in the lab (faces.html: `hair=beard`, `clay=1|2`, `cy=`); the scene shots (the captain's
-    papers, the tavern's locals, the intro's gentleman) to be taken again after the merge. The
-    brows are still painted bands, the hairline the sculpt's staircase in relief (its colour now
-    blended), the upper lid's show a little large; no tongue; the lashes are one colour.
-  - Beard styles (a short one, a moustache alone, sideburns) and its shell's strands (it is one
-    surface with a strand texture); grey with age only by colour.
-  - The lips follow spelling, not sound: no phoneme dictionary, and nothing is timed to the voice's
-    audio (audio/introSound.js) beyond the line's duration.
-  - Who speaks: the dialogue box's agent (story/dialogueBox.js) and the intro's yard captain
-    (introMovie.js line) get their lines; the captain's line at sea ("Cut the lines!") has no man
-    of the crew to say it; yardTalk's lines and the squads' radio calls and shouts do not move
-    lips yet (shoutAt / orderAt are read by faceStateOf but nothing sets them). People in a talk
-    clip with no line murmur.
-  - The simulation has no suppression value per man: fear comes from a shot passed close
-    (e.shotAt), fleeing, or e.fear. The crews (render/frigateCrew.js) show only dead, knocked down
-    and hauling.
-  - A figure on its low meshes (beyond the figure's own detail distance) has no rig, so on ultra
-    faceFar (18 m) is cut short by it; the figures' full-detail distance should follow the tier
-    (the quality audit).
-  - The shadow pass draws the face at rest (the depth material has no rig): unseen at these sizes.
-  - Wrinkles with the expressions (the brow's furrow, crow's feet), wet eyes, tears, a tongue.
-- **Sky: real clouds with shading.** Volumetric clouds (raymarched, or a layered cloud texture
-  with self-shadowing): lit by the sun, silver linings, dark undersides, shadows cast on the
-  ground. They move with the wind and form from the weather: cover, rain, storm, the magicians'
-  conjured weather (src/ai/weatherMagic.js). They are also lit at night and by lightning, and
-  they scale with the quality tier (see the principle below).
-  Done (branch clouds): render/clouds.js (the layer as a volume on medium and up, flat and shaded
-  on low and lowest; the shadows on the ground from the same tiled map, sim/clouds.js),
-  render/lightningFlash.js (the flash capped), test/cloudsSky.test.js, test/pages/clouds.html
-  (the sky alone, with a bench). Left over:
-  - the stars are now hidden by the cloud in front of each and by the haze and fog (branch
-    night2: render/sky.js starFrag); the moon's disc is still drawn over the clouds, only dimmed
-    by the cover;
-  - the sun's beams (cloudShafts) are in the sky's picture only: no shafts in front of the scene's
-    own geometry (that needs the depth: a post pass like the ground fog's);
-  - the volume is not in the water's mirror nor in the environment map (both get the flat layer);
-    from above the layer (a flight over 1200 m) the clouds are not drawn in front of the ground;
-  - the layer is one map repeated (4 km for cumulus) with a slow change laid over it: far off the
-    rows of cloud can be told; a second layer (cirrus high up) and an anvil on the storm's towers
-    are not there; the weather zones (a local shower) have no cloud of their own over them;
-  - the fog banks' puffs and the spells' swirl are lit by the night's light now, but the
-    tankDuel's conjured night was not looked at again in the browser (the sky's keys and the night
-    spell's hour are covered by the test).
-- **Shores: sand banks and dunes.** At the shore, real sand banks: bars under shallow water,
-  ripples, wet and dry sand, a swash line, shells and wrack (seaweed). Behind the beach,
-  wind-shaped dunes with marram grass on their crests and sides, a blow-out (a hollow scoured out
-  by the wind), and paths through them. The dune grass bends in the wind, and the bare sand blows
-  (src/sim/sand.js already moves wind-blown sand). This builds on models/beach.js, models/campIsland.js
-  and render/mesher.js `shoreLayers`.
-  - Built (branch dunes; the scenario `dunes`; test/shores.test.js): the banks (models/beach.js
-    `seaFloor`, the beach's `bars`), the swash and the ripple marks (render/waterSurface.js
-    `addUnderwater` shore, render/waterOptics.js `SWASH`; the depth map's second channel says
-    where the shore is: render/ocean.js `shoreNear`), shells and wrack and the marram's tufts
-    (models/beach.js `beachShore`, render/shore.js, by the quality's `shore`), the dunes
-    (models/dunes.js; the beach's `rows`, `blowout`, `paths`). Also the castle pond as one
-    round sheet inside its ring (render/waterSurface.js `basinsOf`).
-  - Left: the camp island's south shore and the intro's beach still have the old low bank and turf
-    voxels (pass `rows`, `bars` and lay `beachShore` in models/campIsland.js). The drawn marram
-    is not in the simulation: it does not burn, shelter the sand or hold it (the old turf voxels
-    did; a blow-out does not grow where it is lost). The swash is drawn only: it does not wet the
-    sand's columns (sim/sand.js keeps its own strand by height), move the shells or wrack, or
-    reach a walker's feet (sim/wading.js). The sea's own edge (render/ocean.js) does not rise and
-    fall with the swash. The ripple marks follow the wind's waves, not the bars' refraction; the
-    tide does not move the line. Other basins (a trough, a well, a canal's lock) are still drawn
-    column by column: `basinsOf` knows only the fountains' ponds.
-  - Fixed since the dunes shots (water2): the sea's shore foam is a thin lacy line over a smoothed,
-    finer shallows depth (ocean.js `shallowDepth`), the strand's one-voxel terraces are laid onto
-    one ramp (mesher.js `GROUND_RAMP`; the beach's two-voxel crust had no 5³ slope, so it got no
-    ground field at all), driftwood is drawn as weathered logs (render/shore.js `driftLog`; no wood
-    voxels: it does not burn). The worker meshing jobs carry a wider margin (sampleMargin: 8 + the
-    ramp's reach + 3 across, 11 up and down).
-  - Fixed in water3 (shots: water3-shots W3-after3-*): the strand's hard straight line and band had
-    four causes, each found with the others switched off: (1) the shore shader normalized the normal
-    inside its band and not outside it (render/waterSurface.js: the ripples' normal now keeps its
-    length); (2) the terraces' one-voxel risers were not laid onto the ramp (their density's slope
-    is level), a little face under it at each edge, dark in its occlusion (mesher.js `oneStep`);
-    (3) the ground's occlusion probed from the ramp sunk under a tread (darker down each terrace,
-    light at its edge: now from the voxels' surface, a voxel further out); (4) the voxels' colours,
-    each its band's, with a hard line between (models/beach.js beachColor `at`, BAND_FADE: they fade
-    over a few metres, the line wandering). The dune beach's terraces (16–22 columns) were also wider
-    than the ramp's reach (12): it is now by tier (quality.js groundRamp 32/24/24/16/12; terraces up
-    to ~1.3× it are one slope). The wet/dry line is drawn in the shader on one sand layer
-    (addUnderwater `wet`: dark to a ragged line about the swash's reach, a damp fringe fading into the
-    dry; the wetSand layer only under the water), the swash's front ragged (its reach by place at
-    three scales, its phase at two), the shore band 9 m (SWASH.near). Left: the ocean's own surface
-    still runs up the slope over the swash; the dune foot (z ≈ 36 m in the dunes scene) keeps a trough
-    a few cm deep where the dune meets the beach; the sand shows a regular lattice of dark smudges
-    (seen from above; the texture's dirt or its repeat, not looked into); render/sand.js's ripple
-    decals are flat quads at the voxels' tops, not on the ramp, and stop at the strand's column line.
-    In the castle the pond's water is now one round, one-tone
-    sheet, but its stone ring stands ~0.6 m outside the water with a trench between (the lining's
-    outer face and holes show): the court's masonry and its voxels do not meet there
-    (render/castleCourt.js; the test court on flat ground is right).
-- **Animals: afraid of water; apes; schools of fish.**
-  - Afraid of water: apes, monkeys and other water-shy animals keep off water deeper than a paddle.
-    A river or a pool bounds their range, and they flee along the bank rather than through it.
-    This builds on src/sim/monkeys.js and herds.js; dogs.js already keeps its search on dry ground
-    (`castGoal`/`dryWay`).
-  - Apes: a new species, sculpted (not tube bodies). They knuckle-walk, climb, carry and throw
-    things, show threat displays and live as a troop with a silverback.
-  - Schools of fish: a school that moves as one, turns together, splits and closes round a
-    diver, a boat or a torpedo, and scatters from a splash or a shot. The fish are drawn
-    instanced, so hundreds cost little. This builds on sim/seaLife.js.
-  - Built (branch creatures3): sim/waterShy.js (a species' `waterShy` depth; dry goals and ways,
-    along the bank in flight, a stop and a call at the edge: cats, lions, leopards, rabbits,
-    squirrels, mice, sheep, the monkeys' ground links, the apes); sim/apes.js with
-    render/sculpt.js, render/apeAnatomy.js, render/apePose.js, render/apes.js (gorillas and
-    chimpanzees, the `apes` object, the scene `apeGlade`); sim/fishSchool.js (boids) under
-    sim/seaLife.js, drawn by render/seaLife.js (FISH_TIERS), in the reef and under the submarine
-    (seaLife kind `open`). Tests: waterShy, apes, apeSculpt, fishSchools. Left over:
-    - The young do not ride their mothers; no nests at dusk; a charge never strikes (it
-      always stops short), and what the silverback throws does not hurt; no play among the young.
-    - The apes' coat is shells without self-shadow and has no wet look; the saddle is laid on by
-      place, not painted. Their bodies do not collide with men or each other (they keep their
-      places), and a round does not yet wound them (no ray test against them: sim/fear.js rayAnimal).
-    - Fish: a school does not feed or change shape by the time of day, no fish taken; an
-      obstacle is a capsule (a hull's real shape is not used); the school's fish are steered on
-      the CPU (a GPU pass would carry thousands).
-  - Built (branch creatures4):
-    - Fish that look like fish (render/fishLook.js, drawn by render/seaLife.js): each species its
-      own lofted shape (a slim sardine, a deep flat sergeant major in place of the blue
-      damselfish, a heavy grouper; forked, square or rounded tails; dorsal, anal, pectoral and
-      pelvic fins; eyes with an iris and pupil), its own skin (counter-shaded; a sardine's dark
-      blue-green back and row of spots, a yellowtail snapper's band, a sergeant major's five
-      bars, a grouper's blotches, a wrasse's lines), a silver flank that mirrors the water's light
-      (bright from above, dark below: it flashes as a fish rolls into its turn, and the fish now
-      roll into their turns), an iridescent sheen by the angle, rayed fins lit through; the sea's
-      light by depth (fishLightAt: red goes first) and, from above, the water up to the eye; the
-      murk round an underwater eye stays the scene's fog. FISH_TIERS' `detail`: ~590 triangles a
-      fish on high, ~260 on lowest.
-    - The reef's schools scattered every few seconds after loading: every dolphin's leap and blow
-      (sim/cetaceans.js splashAt) was a fright within ~12 m. Those splashes (the pod's, the whale's)
-      now frighten a school only right over it (sim/seaLife.js `habitual`).
-    - A bait ball (sim/fishSchool.js BALLS, sim/seaLife.js hunterNear): a shark attacking near or
-      dolphins swimming round a sardine or snapper school pack it tight and round, milling, edging
-      off; a strike into it bursts it.
-    - Monkeys sculpted on the apes' machinery (render/monkeyAnatomy.js: macaque, capuchin, langur;
-      hands and feet in proportion, a five-bone tail; render/monkeyPose.js: poses by aims, the
-      tail lifted, curled and waving; render/monkeys.js: one draw a monkey, MONKEY_TIERS, three
-      levels). The old pink wedge under a macaque was the rump hung on the root bone; gone with the
-      tube body (the pads are small bare patches on the pelvis now). sim/monkeys.js unchanged.
-    - Faces that move (render/apeFace.js over operator/faceAnim.js, LOD by faceNear/faceFar): eight
-      face bones (brows, upper lids, lips, corners), the mouth cut along its line with its inside
-      and teeth (render/creatureSculpt.js cutMouth, faceParts); blinks, the display's threat with
-      bared teeth, the pant-hoot's funnel, alert, content; apes and monkeys alike.
-    - The sculpts off the main thread (render/creatureSculpt.worker.js via sculptClient.js): every
-      build of a scene asked for as its creatures appear, coarsest first; the nearest level there
-      stands in meanwhile. A silverback's finest at ultra is ~1.4 s in the worker, nothing on the
-      main thread. creatures.html: a lab for the three (quick shots).
-    - Tests: fishLook, monkeySculpt, apeFace; fishSchools (bait ball, the dolphins' splashes).
-    - Left over: skinning is linear (an armpit with the arms overhead, the rump of a sitting monkey
-      stretch a few cm: dual quaternions or corrective bones); the eyes have no iris and do not
-      follow a gaze (no eye bones); lower lids not built; the bait ball is round-ish but flattened
-      (about half as tall as wide) and never feeds the hunter; monkey coat strands are the apes'
-      shell shader at a finer density (no guard hairs, no wet look); the worker is not inlined in
-      the single-file builds (scripts/build-rig-artifact.mjs: falls back to the main thread).
-    - Water-shy: the bank is felt by probing ahead, not planned round (an animal in a narrow
-      spit between two waters can stand stuck till its goal lapses); bridges and fords are not
-      sought out.
-  - Built (branch creatures5, after the verify7 shots):
-    - No fish was drawn anywhere since creatures4 (the reef's schools, the lab's bait ball: only
-      the shark showed): render/fishLook.js set `metalnessFactor` before three's chunk declares
-      it, so the fish shader did not compile. Fixed; test/coatLook.test.js now spells each
-      creature shader's chunks out and checks every value is set after its declaration.
-    - The coat takes the light (render/apes.js coatMaterial): a physical material with a sheen on
-      the hair (a soft glow along the outline against the light, its share of the sky's and the
-      ground's light), black hair ~5% albedo (was ~2.8%: near-black silhouettes in apeGlade), the
-      skin under the hair a shade darker than its strands (was half), the strands within ±30% of the
-      coat's shade and that difference fading as they come under a pixel (the monkeys' salt and
-      pepper); a silverback's saddle greyer (it read white). Bounds in test/coatLook.test.js.
-    - The eyes open on the iris (render/creatureSculpt.js LID_OPEN: the upper lid's edge at 33°
-      over the axis, the lower at −35°; it was 20°, over the pupil, so a sitting monkey's
-      heavy-lidded eyes read as pale balls); a monkey's eyeball 15% larger. Tested.
-    - apeGlade's camera stands on the pool's west bank (it was down in the grass at the water's
-      level), the troop across the glade; the reef's default view looks down through the shallows
-      at the sardines that keep under the surface there; the lab's bait ball framed with its
-      shark (creatures.html `hunt=1`: the shark made with the sea life, so it is drawn).
-    - riverBank: a small scene staging the water-shy at a stream (sheep, rabbits, a cat,
-      macaques; a man walking the west side drives them to it): at the edge they stop and call,
-      none goes in (test/riverBank.test.js).
-    - Left: the coat's shells still have no self-shadowing (a deep coat's inside is lit as its
-      tips) and no wet look; the sheen is the material's (Charlie) lobe, not a hair fibre's
-      (Kajiya-Kay / Marschner: the two highlights along the strand); the lids are shells over the
-      eyeball, not folds of the face's skin; the bait ball still never feeds the hunter; the reef's school framed is where it starts
-      (it roams: a camera that follows a school is not done).
-- **Dog scent: what fades it.** Built 2026-11-24 (src/sim/dogs.js, test/dogScent.test.js): each
-  crumb fades by the ground it lies on (`SCENT_GROUND`: mud, standing water, running water), the
-  rain washes all of it, flowers and tar mask it, smoke at the dog's nose covers everything; the
-  dog loses the trail there and casts round ahead on dry ground (`castAhead`) to pick it up
-  beyond. The airborne cone swings and is torn thin by the wind's gusts (`smellRange`'s `air`,
-  the gustiness measured in `w.scentAir`). What is left:
-  - Tar is only the `pitch` material or a scene's `w.tarAt`: the city's streets are dark concrete
-    (models/cityStreets.js), so they do not count as tar yet.
-  - Rain washes a trail under a roof as well as in the open (no shelter test).
-  - Turbulence near a fire or in a helicopter's downwash does not break the cone (only the
-    weather's wind does).
-  - No scene shows it yet (a trail through a stream, a dog casting on the far bank).
-- **Soldiers: entry from the roof, calls, marking targets.** Built 2026-11-24; what is left under
-  each:
-  - Window entry (src/ai/windowEntry.js over ropeTeam.js and rope.js; test/windowEntry.test.js;
-    `?scenario=windowEntry`, an office shell: models/officeShell.js): ropes over the windows, down
-    the wall, a breaker on each pane and "Go!", or the swing in feet first; in, their sides of the
-    window, "room clear". Left:
-    - The office is a plain shell (slabs, walls, single panes). The real office and lab are the
-      demo movie's.
-    - Laminated glass is not entered (it would hold): no charge or cutter for it.
-    - No flashbang goes in before them, and men on the ropes are not covered from the roof.
-    - The clips (rappelHold, placeBreaker, windowSwing in operator/rig.js) were written blind and
-      looked at only in the end shots: the swing's pose and the hands on the rope need a pass in
-      the Rig. The rope is not drawn swinging with the man (it hangs straight from the anchor to
-      his hand).
-    - Inside they hold their corners and engage what the team has identified; they do not go on
-      to clear the next rooms as one drill (the squad's own breach and clearing take over).
-    - The squad's status and the events say what happens; there is no subtitle or sound for the
-      breaker firing beyond the glass itself.
-  - "This way is blocked" (src/ai/blockedWay.js; test/blockedWay.test.js): a locked door, rubble
-    or an obstacle, fire, a drop without a rope, deep water, wire; called on the radio or shouted;
-    the mark closes the squad's grid there for a time; the teams that hear it reroute. Left:
-    - The guards (ai/enemies.js) and the city's people do not call or use the marks, only squads.
-    - "Rubble" is told from "an obstacle" by a voxel with no owner: crude.
-    - Deep water is called only by a man whose load would sink him; a swimmer just swims.
-    - A mark is a circle on one level; a blocked stair between floors (path3d) is not marked.
-  - Laser marking (src/ai/laserMark.js, in ai/fireSupport.js; test/laserMark.test.js; drawn by
-    render/soldierFx.js): the beam and dot, the call with grid and description, the strike on
-    the dot, following a target that moves, off when the marker is hit or loses sight. Left:
-    - The squad marks only through its call for support on a cornered enemy (stepCornered);
-      there is no order or key for the player to mark a target.
-    - A tank's and a sniper's fire follow the dot; a jet flight tasked through ai/flight.js gets
-      the point once, when called.
-    - The enemy does not react to a dot on him yet (`dotsNear` is there for the senses work:
-      "Senses: mirrors, reflections and glass").
-    - The beam is not stopped by glass or bent by water; it ends at the target.
-  - Flare gun (src/sim/signalFlares.js; test/signalFlares.test.js; drawn by render/soldierFx.js):
-    signal (red, green) and illumination flares: the rise, the parachute, the drift, the light
-    for the AI's eyes (`w.flareBeams`), ignition where one lands burning, friends who come,
-    enemies who look, the teams' own decisions (the squad model's Flare gun). Left:
-    - No clip of the shot itself (the arm raised, the gun): he signals.
-    - The light is a point light without shadows (a shadow-casting one would cost too much on
-      the laptop; ultra could have it).
-    - Guards and animals do not react to a flare; the player has no flare gun.
-    - A green star means the same as a red one.
-- **Senses: mirrors, reflections and glass.**
-  - Seeing by reflection: agents use highly reflective surfaces in the world to see round corners
-    and behind them: mirrors, polished metal, dark glass at night, shop windows, a car's mirrors
-    and paint, still water. In a reflection they spot enemies (other agents, you), dangers
-    (explosives, trip wires, a marked laser dot) and places to hide or lie in ambush. A sight line
-    may take one bounce off a reflective surface; how well it shows depends on the surface (a
-    mirror clear, glass faint by day and clear against a dark room), its size, its angle and the
-    light. What is seen this way is less sure than a direct sighting. A reflection works both
-    ways: whoever an agent sees in a mirror can see him in it.
-  - Breaking them: an agent who suspects the enemy watches him through a mirror or a reflective
-    pane breaks it (a shot, a blow, a thrown thing), or keeps out of what it shows. He also
-    covers or avoids his own reflection when he sneaks.
-  - Looking through glass: agents look through windows, glass doors and partitions to spot
-    enemies, dangers and hiding places before they go in. Glass already dims a sight line
-    (src/ai/perception.js `sightLine`: glass and foliage); still to add are the things that
-    change it: dirty, frosted, misted, tinted or wet glass, glare by day and a lit room seen
-    from the dark (and not the other way round), curtains and blinds.
-  - It builds on the hand mirror round a corner that the soldiers already use (src/ai/peek.js
-    `mirrorPeek`, a mirror in the kit or a shard of glass) and the security cameras below as
-    another sense. Mirrors and panes are also drawn with real reflections where the quality tier
-    allows (planar or screen-space reflections on the higher tiers).
-  - Built (branch surveil; test/reflect.test.js, test/glassSight.test.js): ai/reflect.js (the
-    surfaces, the bounce, its quality by kind, size, angle and light; a convex mirror's wide, small
-    image); ai/perception.js perceive takes one bounce when the straight line fails (the mirror in
-    his field of view, REFLECT_K less exposure, `via`/`unsure` on the result; both ways by the
-    geometry; looked for within 60 m only); w.mirrors (sim/surveil.js): the placed mirrors
-    (models/surveillance.js `mirror`: wall, convex, polished metal, still water), both faces of
-    every window (glass against its back light, measured each second) and the cars' wing mirrors
-    and paint. Breaking them (sim/surveil.js waryOfMirrors, every 0.5 s per agent): a round at it,
-    a blow within reach, else a step to the spot least on show (reflectionRisk / leastShown).
-    Dangers and hiding places spotted directly or in a mirror (spotDangers: w.charges, w.traps,
-    w.lasers, w.laserDots, w.hides). Glass (ai/glass.js): a window's or a glass door's state
-    (surface clear / dirty / tinted / misted / frosted, wet, blind, curtain: W.glass at run time,
-    or the window's params), the veil of the looker's own side's light, glare by day; the guards'
-    and the squads' noticing line goes through it (ai/enemies.js seeLine; `sightLine` stays the
-    plain test). Drawn: render/surveil.js, planar mirrors (Reflector) on ultra (3, 1024) and high
-    (1, 512), a polished surface below (render/quality.js SURVEIL_QUALITY).
-  - The mirrors read too dark (verify7, surveilPost at night): one not drawn as a planar
-    reflection (medium and below; all but the nearest on high) was all metal, lit only by the
-    environment map (the night sky's: black in a lit office). Now glass on silver, part metal
-    (render/surveil.js MIRROR_LOOK): the room's lamps light it and show in it as sharp highlights.
-    Left: a lit room is still not in its reflection (a local light probe or a cube capture of the
-    room would be: the planar tiers do it for the nearest).
-  - Left: the avoid step is only decided (e.mirrorAct.to), not walked (no hook in the squads'
-    or the guards' movement), and covering one's own reflection is not done; windows' glass states
-    are not drawn (render/windows.js: frosted, misted, blinds, curtains), nor have the window model's
-    editor params for them; glass in other prims (the office's windows, a car's glass) has plain
-    glass (no state) unless set in w.paneStates; screen-space reflections not done; the dragon
-    sees by reflection only through perceive's world (no tuning).
-  - Light (done, branch nightSight): ai/perception.js ambientLight read world.ambient, the air
-    temperature (°C), as the light, so every agent saw as far by night as by day (and a frosty
-    noon, under 0.15 °C, counted as night: the squads went to thermals). Now the light at a point
-    is the sky's (w.skyLight, sim/lights.js: the sun's height, the moon by its phase and height,
-    the cloud cover; underground none), a third of it indoors (under a ceiling), and the local
-    lights near it (w.lightPts, rebuilt 4× a second: the fires from the burn pass's samples, the
-    wall torches and candles, the lit lamps, muzzle flashes, a glow outside a lit room's windows;
-    the flood lights, out with the power, the flares and the cars' headlights as beams). The naked
-    eye keeps ~0.4 of its range under a full moon, ~0.1 on a moonless night (lightK, nightSight 0
-    for men and guards: it was 1, no loss at all); night vision (kit.nvg) keeps 0.8 of what the
-    dark takes, thermals and a camera's infrared all of it. The squads see each man by the light
-    on him (no flat 12 m "dark" visibility: the host's lightAt), the guard teams have their torches
-    on at night (a man with night vision keeps dark), a plain guard too (ai/enemies.js
-    guardLight), and in the dark they hear 1.25× further (NIGHT_EAR). glass.js and the cameras use
-    the same light. Left: the furniture lamps do not go out with a cabinet's power (only the flood
-    lights it feeds do); the lights are not occluded (a lamp behind a wall lights the other side
-    through LIGHT.through, ~1/8, whatever is between); a fire's light is by burning voxel counts,
-    not its flame size; an indoor world (sky: false) is lit day and night; explosions give no
-    flash; the player's own view of the dark is the renderer's (no tie to these numbers); a scene
-    with view.dark (the catacombs) counts as underground: no moon (windowEntryNight is outdoors
-    now, under its night sky: branch night2).
-- **Objects: security cameras and their power.**
-  - Cameras: CCTV cameras are mounted at angles on walls, poles and ceilings. Kinds: a fixed
-    directional camera (a view cone), a pan camera sweeping its arc, and an omnidirectional dome.
-    What a camera sees goes to a guard's monitor or the server, so guards are raised on what it
-    sees (it is a sense, like the agents' senses).
-  - The wiring behind them: each camera is cabled to an electrical power cabinet and to a server
-    or recorder in a server room. A camera stops working if:
-    - its cable is cut;
-    - the cabinet's power is cut by an agent or by you (a switch, cutting the main cable, a shot
-      or a charge in the cabinet);
-    - the server room is destroyed (fire, explosion, sprinklers, the servers shot);
-    - the camera itself is broken. Cameras come in hardening classes (plain, vandal-proof dome,
-      armoured housing), so one round breaks a plain one and not an armoured one.
-  - Power and the building: the cabinet also feeds the building's lights. This builds on the
-    existing wire cutting (src/ai/wireCut.js) and the batteries/electrics in sim/batteries.js.
-  - Built (branch surveil; the scenario `surveilPost`; test/surveil.test.js): models/surveillance.js
-    (cctv: fixed / pan / dome on a wall, a pole or a ceiling, hardening plain / vandal / armoured;
-    powerCabinet with its switch, main cable and lit group; serverRack with analytics or not;
-    monitorWall; mirror; guardedOffice). sim/surveil.js: the cameras look with perceive (IR while
-    powered, through glass), a guard at the monitor wall raises the guards in ~1 s, a server with
-    analytics in 3 s, else only recorded (alarms.js sendGuards, now exported); every way of killing
-    one (its cables run down the pole / along the wall, cut by cutCable or a round within 4 cm;
-    the cabinet's switch, main cable, rounds, a charge; the server shot, blown, burnt over 75 °C,
-    soaked by a sprinkler for 3 s; the camera by HARDENING against each round's energy, a blow, a
-    blast); the cabinet's lamps go out with it; the guards notice a dead feed on a watched monitor
-    and a power cut. ai/darken.js: a squad whose objective is watched cuts the power at the
-    cabinet, or shoots each camera from a spot out of its view, or cuts an armoured one's cable,
-    holding its threat meanwhile. Drawn: render/surveil.js (housings, the pan head turning, the
-    LED; the monitor wall's feeds rendered to texture from each camera: 512 px at 15 Hz on ultra
-    down to 96 px at 1 Hz on lowest, 1–2 a frame).
-  - Left: the cables are not drawn; a camera has no way to be covered (a bag, paint); the darken
-    drill stops at contact and only tries again after 45 s; in the scenario the team is often seen
-    first through the lit guard room's window (that was the squads seeing as far by night as by
-    day: the light now fixed, see "Light" above; headless, the first contact is still at ~4 s,
-    now a guard's torch sweeping over the team at ~36 m, and the team seeing the guards' torches:
-    the team's start or the guards' round wants moving); monitors are on the server's power, not the cabinet's; the feeds skip post-processing
-    (no CCTV grain); no UI to switch a cabinet or cut a cable as the player (E at it) yet.
-- **Vehicles: exhaust fumes and a car in winter.**
-  - Exhaust fumes by the weather: a running engine gives off exhaust at the tailpipe, warm and
-    moist, into the air simulation. In freezing air it condenses to a thick white plume that
-    hangs and drifts with the wind; in mild dry air it is nearly invisible; in rain and damp it
-    lingers low. A cold engine fumes more than a warm one, an idling car leaves a cloud behind it,
-    and a revving one puffs. Diesel smoke is darker under load. The fumes are a heat and smoke
-    source like the others (sim/simulation.js), so they fill a closed garage. Cars have only the
-    exhaust's sound today (audio/carSound.js).
-  - The car in full winter: a parked car gathers snow on its roof, bonnet and glass (sim/snow.js
-    lays snow on the world, not on cars yet), or rime and frost over the body and the windows
-    after a clear freezing night (sim/ice.js, weather.js). The glass is then blind: frosted
-    outside, misted inside.
-  - Clearing it: the heater warms the interior and the glass, so the frost melts from the vents'
-    side outwards and the mist clears; the heated rear window clears in lines. Washer fluid and
-    the wipers clear the windscreen (water sprayed on freezing glass can freeze again), a scraper
-    by hand clears a patch, and warm water poured over it melts it. Snow slides off the roof when
-    the car brakes or warms, and blows off at speed. The engine's and the exhaust's heat melt the
-    snow on the bonnet and under the tailpipe. Agents clear their glass before they drive, or
-    drive half blind.
-  - It follows the quality tiers: the frost pattern, the snow layer's shape and the plume's
-    detail scale with the hardware.
-  **Built (2026-11-25, branch winterCar):** sim/exhaust.js, sim/carWinter.js, render/carWinter.js,
-  models/garage.js, the scenario `winterMorning`, test/carWinter.test.js (13 tests).
-  - Exhaust: every running engine of world.cars (cars, the SUV, vans, trucks, a hybrid's engine
-    when on; not an EV) puts its exhaust into the air grid at its tailpipe each heat step: heat
-    (a third of the fuel's), water (1.35 kg a kg of fuel, more from a cold engine), soot (a
-    diesel's by its load and on a rev, dark), its oxygen used; its fuel flow is the engine's own.
-    So the fumes drift and rise with the air and fill a closed garage (warmer, fumes and steam
-    up, oxygen down: tested). The engine's coolant warms (c.engineT) idling and driving, cools
-    stopped. What shows (plumeMist): the gas's mixing line into the air over saturation, as
-    render/breath.js does it: thick white in a frost, next to nothing warm on a mild dry day,
-    some lingering in damp; a cold engine's shows more. The city's traffic further off (lane
-    positions only) gives off its own (src/city/life.js trafficExhaust). The snow under a
-    tailpipe melts.
-  - The car in winter: each pane (windscreen, rear, sides) a grid of cells with its temperature,
-    frost, glaze, snow, a wet film (with its antifreeze) and mist inside; the cabin's air
-    (temperature, vapour); snow depth on the roof, bonnet, boot; rime on the paint. A clear
-    freezing night frosts it (the sky takes the glass below the air's frost point), a cloudy one
-    does not; snow lies on it parked; breath mists it inside (what the cabin's air cannot hold
-    condenses on the coldest glass). The world's snow field no longer lies on cars (their own).
-  - Clearing: the heater off the coolant (a cold engine blows cold) clears the screen from the
-    vents up and the mist; the heated rear window clears in lines; wipers and washer fluid (winter
-    fluid dissolves frost; plain water or summer fluid on freezing glass glazes it); a scraper's
-    patch; warm water poured melts, then glazes over; roof snow slides forward onto the screen on
-    a hard stop, slides off a warmed roof, blows off at speed; the engine melts the bonnet's.
-  - What a driver sees (sightOf): an AI driver sees obstacles later, creeps half blind
-    (blindSpeed) and waits up to 90 s nearly blind for the heater. A man walking up to drive a
-    frosted car (sim/occupants.js) first starts it with the heater and rear window on, brushes
-    the snow off, scrapes the screen from both sides, the rear and his side window (the clip
-    `scrapeGlass`), then gets in (params.clearGlass 'none': he drives off half blind). A car's
-    crew can be civilians (params.crewKind 'civilian'). Scene params: frost (auto, light, heavy,
-    none), snowOnCar, engine 'running', engineWarm, heater, rearHeat, screenwash.
-  - Drawn: the panes' state as a small texture under a procedural frost shader (feathered
-    crystals; mist a milky veil, nearer seen from inside: the player behind the glass sees as
-    little as the AI), snow cushions on roof, bonnet, boot (rime the same sheet, thin), plume puffs
-    (white, grey to black with soot) drifting with the air's wind. Tiers (render/quality.js):
-    frostRes 5/4/3/2/1 octaves, carSnowSeg 28/20/14/8/4, plume 2400/1600/900/400/160 puffs.
-  - Fixed (branch creatures5, the verify7 shots): the land round the winter yard was a dark brown
-    band of earth: the edge ground (render/edgeGround.js) now whitens with the scene's live snow
-    cover (render/archipelago.js SNOW_COVER: it melts off out there as in the scene), in its
-    hollows first, its plane raised by the snow's depth along the edge (test/edgeSnow.test.js).
-    The sight in the running cars stayed at 0.06..0.12: the van and the garage car had no one in
-    them, so no heater (a car left running to warm up now has its heater on, params.heater 'off'
-    to keep it off), and the garage car had the night's snow on its glass (a roofed car gets
-    none). The white car's heater clears its frosted screen over ~5 minutes from a warm idling
-    engine (sight 0.25 at 3.5 min, 0.55 at 5, 0.8+ by 10-15); the mist stays off with the heater
-    on and comes back with it off and people breathing in it (test/carSight.test.js). Left: the
-    cabin overheats with the heater left on (no thermostat: 45 °C after 15 minutes); the edge's
-    plane keeps the starting snow's height when the snow melts (a few cm proud of the bare ground).
-  - Cost: 0.13 ms a car a heat step for its winter (skipped for every car above 8 °C with none
-    yet), ~1 µs its exhaust; the drawing two draws a car (panes, snow) and one for all the puffs.
-  **Built (2026-11-25, branch cars2): shaped bodies, the frost art pass, the plume.**
-  - Every plain car of world.cars (the `car` model, parked or driven; a jeep, a van, a truck by
-    its size) is drawn as a shaped body over its voxels (sim/carShape.js its lines: family from
-    length/height: sedan, SUV, van, truck; render/carShape.js the loft: bonnet, raked windscreen,
-    glasshouse leaning in, roof, boot, wheel arches, lamps, grille, plates, mirrors, handles, the
-    seats and dash through the glass, clear-coated paint; four wheels turning and steering). Its
-    voxels are hidden under it standing too (w.carShapes: sim/cars.js restamp; a never-moved car's
-    owner cells by render/cars.js) and keep the physics: where they are gone the body is dented
-    in (render/crashDamage.js deformBody with a dent per voxel), its glass gone where its glass
-    voxels are, its paint burnt per vertex as they char; while it burns, or once most of it is
-    gone, its voxels show instead. The rime on its paint is the paint's shader (what faces the
-    sky). The luxury SUV, the tank, the rocket truck and the bikes keep their own meshes.
-  - Winter on them: the panes (sim/carWinter.js winterPanels) are the shaped glass's (trapezoids:
-    the raked windscreen, rear window, side windows), the snow cushions follow the roof, bonnet and
-    boot lines; the crash's windscreen (sim/crashGlass.js windscreenOf) is the same pane.
-  - The frost: fern frost (render/frostCrystals.js: feathers grown from scratches and specks,
-    each texel when it grew), shown as far as the frost has grown (from the frame in and the
-    scratches out, thicker at the foot), a patchy frosted sheen and the hoar's fur, lit by the sun,
-    glints in a low sun; the scraped patches ragged with the blade's lines (P.scr). Tiers:
-    frostTex 1024/1024/512/256/128, a second finer layer on frostRes ≥ 3.
-  - The plume: braked from its jet, riding the air's horizontal wind (topped up to the weather's
-    where the ground cells are calm; the air's updraft over the warm pipe mostly ignored), each puff
-    curling, its warmth's rise fading in ~1.4 s, growing and thinning: it drifts downwind low.
-  - Tiers: carBody 2/2/1/1/0 (finer sections; clear coat from 1). Cost: a body built in ~6 ms
-    (cached by size: 0.3 ms), ~1600 vertices, 7 draws a car (paint, glass, detail, four wheels;
-    a parked car was in the voxel mesh before: 7 draws more each); its voxels looked at twice a second (~0.15 ms a car at 0.2 m voxels); a yard's
-    never-moved cars' cells found in one pass. test/carShape.test.js (6 tests).
-  **Left:**
-  - The city traffic's lofted bodies (render/carBodies.js) get no frost or snow. A van's or truck's
-    glass is opaque-ish over its solid box (no cab interior: its driver unseen). Lamps on the shaped
-    bodies do not light up when running. The doors do not open on a shaped body (the boxy mesh's
-    did). Holes burnt through a panel show as dark dents, not holes.
-  - No player controls yet (wipers, washer, heater, a scraper in hand: the functions are there);
-    no brush clip of its own (the scrape clip does); the snow sliding off is not drawn falling
-    (its events are in c.winter.events / chunks).
-  - Seen in the browser (cars2, winterMorning, high tier; shots in the agent's cars2-shots): the
-    shaped cars, the half-scraped windscreen (ragged patches, feathers, the blade's lines), the
-    fern frost on the side windows, the plumes drifting low downwind along the cars. Still: a
-    windscreen under deep snow reads flat white close up (a fix for full cover went in after the
-    last shot: to check); the frost's sun glints not seen (the sun behind the camera's cars);
-    the driver's scrape pose reads weakly; the blue car's `sight` stays ~0.01 while it drives off
-    (its mist inside? sim/carWinter.js sightOf: to look into). The scene takes ~3 min to be
-    ready on this machine: the driver has scraped by then (shots held the sim: fire.state.running).
-  - Hot water on very cold glass does not crack it; the exhaust gives no CO of its own (only the
-    oxygen it uses); a garage's fumes do not yet hurt the people in it.
-- **Vehicles: the ground, the weather and the slope under the wheels; the wind on the car.**
-  (The request: "terrain impact on the wheels, snow coverage and ice making it slippery, uphill is
-  tougher, and the weather's impact on steering: high side winds can push cars from the road".)
-  **There already (before 2026-11-25):** sim/groundContact.js: μ per surface (asphalt 1.0, rock,
-  gravel, dry and wet soil, turf and wet grass, mud and soaked mud, sand, ash, snow, frozen ground,
-  lake ice 0.1), a wet surface and a water film (aquaplaning), Bekker sinkage and rolling
-  resistance, ruts, snow packed under the tyres and ploughed by the belly, getting stuck; the tyre
-  model's wheelspin and drift (sim/carPhysics.js: per-axle slip, friction circle, ESP); the
-  engine's torque through the gears with the automatic's shifts, and the slope's pull (the old
-  model's and the rigid-body core's gravity), so uphill was already slower; c.ground for the HUD
-  and the sound.
-  **Built (2026-11-25, branch carDynamics):** test/carDynamics.test.js (9 tests).
-  - Surfaces: laid stone (stone, brick, ashlar: cobbles / setts 0.85, wet 0.5) and tiles (0.7, wet
-    0.35) apart from tarmac; slush (snow thawing under warm air or rain: 0.3, heavy, planes above
-    ~40 km/h); hoar frost (0.3); black ice and freezing rain's glaze (0.1, wet 0.05). The city's
-    drawn streets are concrete voxels (asphalt, paving by colour): tarmac's grip.
-  - Tyres (params.tyres): all-season (the default), summer (worse on snow and ice and in the cold),
-    winter (×1.35 on snow, ×1.3 on ice), snow chains (×1.9 snow, ×2.6 ice, ×0.8 on a dry road;
-    an AI keeps under 50 km/h). params.mass (empty) and params.cargo (kg) for vans and trucks.
-  - Split μ: each axle's longitudinal force shared between its wheels by their grip near the
-    limit: braking with one side on ice yaws the car towards the grippy side (a spin without a
-    correction); a driven axle's open differential gives the torque the slippery wheel can take
-    (traction control brakes it: half back).
-  - sim/roadIce.js: per column open to the sky, its top's own temperature (the air, the clear sky,
-    the sun, the ground's warmth under a road; a bridge's deck has air under it instead: it cools
-    further and faster), its water (rain, melt, weather.roadWet), black ice where that freezes,
-    freezing rain's glaze on everything (weather.freezingRain: rain at sub-zero; or rain on a road
-    still frozen), hoar frost under the dew point; it melts and dries. It starts in balance with
-    the scene's weather (the night's frost there). Snow lying on roads by depth is the snow field's
-    (sim/snow.js, packed into tracks by the tyres); snow thawing turns to slush under the wheels.
-  - Uphill: tested: a car slows on a 12 % grade, a truck with 20 t on crawls up in a low gear
-    (its automatic changing down), on an icy hill (μ 0.1 < 12 %) not even a 4×4 gets up (the wheels
-    spin, it slides back), on chains it climbs; braking down a 6 % icy grade takes > 1.8× the
-    flat's distance (on a dry road about the same).
-  - The wind on the car (sim/carWind.js → carPhysics aeroForces; physics/carCore.js puts it on the
-    body at its centre of pressure): the weather's wind at its side's height (sheltered under a
-    roof), gusts of its own (±15 %, ±30 % when changeable, ±10° in direction) on the drift's; the
-    drag from the relative wind (head and tail winds), the side force (side area × 0.9 car / 1.25
-    box) at its centre of pressure (a car's ahead of the middle: the nose pushed downwind; a box
-    van's near it), its rolling moment (a gale's gust of 30 m/s tips an empty box van at 72 km/h; a
-    20 m/s one leans it), lift (small). A van at 72 km/h in 25 m/s side wind drifts > 1 m in 5 s
-    with the wheel straight, on ice off the road. c.wind: { x, z, speed, rel, cross, side, beta,
-    gust, lean }.
-  - Drivers (ai/carDriver.js roadSense): the grip they see (snow, slush, frost, a glaze, a wet
-    road), not black ice until it bites (a slide: they slow for the next 30 s); ~6 + 30·μ m/s on
-    it (ice ~30 km/h, snow ~45), bends and braking by μ, slower down a slippery slope, slower in a
-    side wind that leans on the car or pushes it near its grip; the wheel held into the wind (the
-    crab angle's difference of the axles' slip) and the line kept (no world: the straight line
-    from where it starts); 'lost control' logged when it slides past ~25°. The city's traffic
-    (src/city/traffic.js roadCondition, every 5 s): the grip at a dozen lane points: slower (to
-    ×0.45 the road's speed), longer gaps (to ~3 s), gentler; a strong side wind's gusts nudge the
-    cars across their lane (high-sided more); those near you under the dynamics feel the real wind.
-  - c.ground adds: label (the worst wheel's: black ice, slush, packed snow...), wheels (each one's
-    kind), mixed, muMin, grip, blackIce, bridge, surfT, snow, water, grade, tyres.
-  - Hills: a coarse grid's terraces (voxels > 0.2 m) are driven as the slope they are (sim/cars.js
-    smoothGround: each cell the mean of the 5 × 5 columns of the same slope, cached), so a car
-    pulls up a hill of 0.5 m voxels from rest; the AI's probe for walls follows rising ground (a
-    hill is no wall), and its map no longer takes the hollow inside a terrain's shell for the
-    road (ai/carDriver.js navCell).
-  - Scene `winterPass` (0.25 m voxels, 150 × 30 m): a mountain road at +0.5 °C, wet from the night,
-    a gully bridged (black ice on its deck only), a hill (14 %) with a drift of slush on its top, a
-    gusty 11 m/s side wind (changeable); a car on winter tyres, an empty box van and a truck with
-    18 t on lapping it; yours on chains. Run in node: the car climbs the hill, slows in the slush,
-    comes onto the bridge at ~9 m/s, slides on the black ice and spins against the parapet (it
-    backs off and tries again: slowly, on ice).
-  **Left:**
-  - Not yet seen in the browser: on the loaded machine the GPU headless page of `winterPass` was
-    still loading after ~5 min (two tries); the scene runs in node (see above).
-  - The road ice is not drawn (black ice is unseen anyway; a glaze's shine, frost's white on the
-    road and slush's grey are not); the HUD does not show c.ground.label / c.wind yet; the car
-    sound does not use the wind (its roar) or the slush.
-  - The SUV (sim/suvDynamics.js), the bikes and the tank do not take the wind or split μ (the
-    SUV has per-wheel μ already); a parked car asleep is not blown (only one being driven).
-  - The car's body still meets a terrace's corner on a 0.5 m grid now and then (stuck on a hill
-    top's edge in a run); the grade felt on 0.5 m terraces wavers. A car spun on the bridge's ice
-    takes long to get off it (backing out on ice).
-  - No salt or gritting; snow ploughs; packed snow does not polish to ice under traffic; an ABS
-    (the brakes lock: a spin on split μ is the no-ABS car's).
-  - Aerodynamics are a flat-plate model per car (no yaw-angle curves, no shelter behind a truck or
-    in a cutting; a bridge's exposure not raised).
-- **Sound: wooden floors creak.** Wooden floors, stairs, decks and boards creak and squeak under a
-  step, even when someone walks silently. The creak depends on the board (old or new, loose or
-  nailed), the weight and the step. It is heard by agents as a noise (a sneaking man can be given
-  away by a loose board) and drawn in the sound mix. This builds on src/audio/physics.js and the
-  agents' hearing.
-  - Built (2026-11-25, src/sim/boards.js): the wood a floor is laid of creaks (wood, oak, pine,
-    willow, planks, parquet; not bark, dead branches, steel decks, stone or earth). Each board (1.6 m
-    along the run, 0.2 m wide; w.boardAxis) has its own character from where it lies: age, loose
-    (12 % of them) or nailed, its pitch and ring, a nail's squeak; setBoard puts a known loose board
-    in a scene. Wet boards (the voxel's moisture) swell tight and go quieter, frozen ones (its
-    temperature) creak sharper with a tick. The step (crawl, sneak, walk, run, sprint, land, shift)
-    and the weight (a man and his load, an animal, a ladder's foot: weight kg) set the chance and the
-    level: sneaking is quieter and rarer, never silent; a loose board creaks every step at a walk,
-    ~90 % sneaking, the same voice each time, heard 2-3× further than his sneaking step. A man who
-    felt a loose board give (m.knownBoards, the player's too) treads its nailed edge the next time
-    he sneaks over it (a third as often, 8 dB quieter). Wired: the soldiers' footfalls (ai/squad.js,
-    host.creak in sim/simulation.js), their weight shifting standing still (every 3-9 s), the
-    player's steps (walk/walk.js), landings and rolls (sim/impact.js bodyLanding). Heard as a noise
-    'creak' (level, place) by the guards and the squads (their own side's ignored, as footsteps);
-    a guard 9 m off goes to look at a loose board a sneaking man stepped on. The mix
-    (audio/footsteps.js creakVoice, audio/sound.js creak): a sawtooth stick-slip through the
-    board's ring, gliding with the weight; by the tier (render/quality.js creakDetail 0-3: a band of
-    noise, one glide, the slip in pulses with the nail's squeak and a loose plank's knock, frost's
-    tick; creakVoices 2-8 at once). Cost: a hash and a lookup per step on wood (~2 µs), nothing on
-    other ground. Tests: test/boardCreak.test.js.
-  - Left: the frigate's decks at sea are not voxels (her walk surface is not reported as wood, so
-    her crew and a boarding party do not creak yet: a host.surface of 'oak' on her decks would do
-    it); her crew (ship/crew.js), the guards walking alone (ai/enemies.js) and the animals
-    (sim/animals.js, dogs, horses in a stable) make no footfalls, so no creaks; ladders have the
-    weight rule but no caller; the player standing still does not shift his weight; a sneaking
-    agent treads a known board's edge but his path does not yet go round it (a path cost on
-    m.knownBoards); stairs are boards by their material only (no stair's own groan).
-- **Demo movie: the office building and the lab.** A second showcase film after the frigate
-  intro, made with src/cinema (director, sequence, lens) and src/story. It combines most of the
-  above with existing features:
-  1. A highway in mist and rain: a van with soldiers drives along it. The camera rides with it,
-     with the wipers going and spray off the wheels.
-  2. The van arrives at an office building and the soldiers get out.
-  3. One of them radios the helicopter, and the camera turns to it as it comes in.
-  4. A team fast-ropes from the heli onto the roof. They take positions at the roof's sides,
-     rappel down the facade, break the glass (one window with a glass breaker, one by swinging
-     in) and go in.
-  5. Inside, we see a gunfight and close combat in the hallway and the rooms.
-  6. The camera goes back to the other team. It follows them across the car park; they place a
-     C4 charge on the door, blow it and go into the building.
-  7. A fight in a lab:
-     - gun combat through the halls and close combat in a room;
-     - one man thrown over a desk;
-     - things spilt and broken: glassware, chemicals, screens;
-     - gas released through the vents (it spreads in the air simulation, and the men put on
-       masks or choke).
-
-     Also seen along the way:
-     - the security cameras watching them, and the team cutting their power;
-     - a man reporting a blocked way;
-     - a laser-marked target called in;
-     - a flare fired for help;
-     - creaking floors.
-
-  This needs an office building with floors, rooms, glass facades, a car park and a highway place
-  (the city's layout has offices and highways to build from: src/city/layout.js, cityPlace.js,
-  furnish.js), and a lab room with furniture and spillable chemicals.
-  **Built (2026-11-25, branch officeMovie):** src/office/ (officeScene.js the world, officeMovie.js the
-  director, officeScript.js the beats and shots, officeStage.js headless, officeFilm.js the browser's),
-  models/officeBlock.js, ?scenario=officeMovie, ▶ Play the office raid in the Movie panel (the intro's
-  player, src/intro/introPlayer.js, now takes a film: director, script, sound), test/officeMovie.test.js
-  (8 tests). The film runs ~4 min 45 s: motorway 0–32 s, arrival 32–62, the call 62–79, the roof 79–118,
-  upstairs 118–162, the car park 162–208, the lab 208–284 (the roof and the call end on their events).
-  - The world: a world of two places in the rain at dusk. The motorway (400 × 40 m, 0.5 m voxels): dual
-    carriageway, median barrier, masts, guard rails, a gantry, oncoming cars (AI-driven). The office (56 ×
-    48 m, 0.25 m): a two-storey block with a lab wing (models/officeBlock.js: lobby, security room with
-    the monitor wall, server room, lab store, lab office, the lab with benches, chemical shelves, a fume
-    hood and three ceiling vents; upstairs six offices off a parquet corridor, barricaded at its east end;
-    a locked steel lab door; a plant room on the roof), 37 tempered windows, six cameras on Cabinet A
-    (outside, feeds the office lights too), the lab's own Cabinet B, the recorder, nine guards (one team),
-    squad Bravo (masks, flare gun), the van, parked cars.
-  - Lab things as furniture bodies (models/furniturePieces.js): flask, beaker, reagent bottle (glass, with
-    a liquid: broken, they spill: a stain decal of its colour, drops, a 'spill' event), monitor (its screen
-    cracks), lab bench, chemicals shelf (bottles on it as bodies).
-  - The director: the cast are the world's own soldiers and guards taken into the film (actTask 'film');
-    a squad with a man in the film does not step its own AI while he is (it ordered a fall-back once).
-    Left to the systems: the van's driver, the helicopter's pilot and its fast-rope insert onto the roof,
-    the men on the ropes (rope.js window rappel: the breaker placed, the swing in feet first), the C4 act
-    (sim/acts.js c4Breach), the masks (sim/gas.js). Ordered by the film: rounds (sim/wounds.js shoot: red's
-    miss), blows and throws (ai/melee.js; the throw over the desk lands past it), deaths, the glass broken,
-    the power cut (switchCabinet + main cable: the cameras dark, the corridor feed dies on screen), the
-    laser mark (markTarget, a film-held dot if the designator refuses the window) and the door gunner's
-    burst, the flare, the blocked way (reportBlocked), the gas (into the air grid at the vents, with a
-    little tinted smoke to show it). Security-camera shots: black and white, grain, barrel distortion, dead
-    without power.
-  - Also: rain on a car's glass and its wipers drawn (sim/carWinter.js glassInRain, render/carWinter.js:
-    two blades while they run); spray off a rain-wet road at speed (sim/groundContact.js); a gas mask drawn
-    on a man with his on (operator/rig.js setMask).
-  - Costs (node, 0.2 s steps, loaded machine): motorway ~40–100 ms, the office beats 10–25 ms (place held),
-    the lab ~60–150 ms (its air runs for the gas, and gas forces the CPU air solver: sim/gpu/gpuAir.js).
-  - Seen in the browser (GPU headless, the figures still the stand-ins in most): shots in
-    officeMovie-shots (the wheel, the van from behind in the spray, the car park camera, the rappeller at
-    the window, the window after the swing, the corridor fire, the C4 on the door, the lab office, the lab
-    in gas).
-  **Second pass (2026-11-25, branch office2):**
-  - Jumps land on their moment: the director's jump(beat, at, stepWorld) / playTo(at) play the beat on
-    with the beat held (its early end and its length wait), `at` in s or a shot's key
-    (fire.intro.jump('roof', 'breaker'); fire.intro.playTo('swing') on from where it is, for stills one
-    after the other). Shots can be cut on the film's own events (on/off: the roof's ropes, edges, facade,
-    breaker, swing and glass; the arrival's doors as the van stops; the car park's charge and smoke), so
-    they wait for the world (a rope's descent, a charge) instead of a fixed time. The player holds the film
-    and the world (src/intro/filmHold.js; main.js holds the world while fire.intro.holding) after a jump
-    and when the film moves place, till the scene is all in (main.js sceneReady: the surface, every program,
-    the full figures), at most 25 s on a move, 120 s on a jump; jump(…, { still: true }) holds till
-    fire.intro.resume() (a capture). A car park jumped to again: the charge of the jump before taken away.
-  - The white silhouettes after the jump to the office were the stand-ins (render/asyncCompile.js: a mesh
-    drawn plain while its program compiles, the new place's): unlit at a fixed 0.6 of their colour, at dusk
-    with the film's +1.1 EV they glared white in the bloom. Now lit like the scene (standInScale: the view's
-    hemisphere, sun and environment light, the material's own texture with it); and the hold keeps them off
-    the screen anyway.
-  - The helicopter modelled (render/heliMesh.js, every helicopter of the game): a lofted fuselage of
-    superellipse sections, open at its doors, its cockpit glazed (cut from the same skin, frames on it),
-    painted with panel lines, rivet rows, access panels and grime (a texture made in code), lined inside;
-    sliding doors from the skin with their windows and rails; engine cowlings, intakes, exhausts turned
-    out, the gearbox fairing; tapered blades with swept, painted tips and a blur disc at speed
-    (rotorLook), the same for the tail rotor; a swept fin, the stabilator, skids on bent tubes, steps,
-    navigation lights and the beacon. As fine as the cars' tier (render/quality.js carBody).
-  - The office's finishes (render/officeDress.js, the officeBlock's prop): precast facade panels with their
-    joints and a band at the slab, window reveals and aluminium cills, the entrance's glazed doors and
-    canopy, the lab door's frame, the roof's membrane, coping, louvred plant room, units and vents; inside
-    plaster walls with skirtings (the lab and its store white), suspended ceilings with light panels (out
-    with their cabinet's power), carpet tiles, porcelain in the lobby and corridor, the lab's epoxy with its
-    aisle line, the server room's raised floor, oak upstairs, door frames and the doors open against the
-    wall. Tiles (≤ 0.5 m, one instanced mesh a kind, one program), each snapped to its voxels' real face and
-    gone with them (a blast, a burn). The car park's asphalt and bays, lawns and paths are laid in the
-    ground (models/voxelizer.js: a primitive inGround may write the world's bottom layer; the road model's
-    inGround and surface).
-  - The motorway: its carriageways, median, gravel strips and wet grass verges laid in its own ground
-    (no longer concrete a voxel up); sodium lanterns lit on the masts (flood lights), the cars' head and
-    tail lights glowing while their engines run; the van's cab open behind its glass (the driver and his
-    mate seen behind the wipers: render/carShape.js vanCab), car glass no longer a mirror (metalness 0: the
-    dusk sky had glared white off the windscreen). Hit marks stand a little further off their face (over
-    the office's tiles).
-  - test/officeJump.test.js (8): a jump to each beat's key moment lands on it (its shot on, its event
-    under way), a second jump to the car park, the hold on a jump and on the move to the office, the
-    stand-ins' light and the office beats' exposure, the helicopter's parts, the van's open cab, the
-    office's finishes (on their faces, one program, gone with their voxels, the light panels on the power),
-    the motorway's ground.
-  **Left:**
-  - Seen in the browser (GPU headless, full figures, every beat's key moment taken by its shot's key:
-    office2-shots: before-*.png the first pass's, A-/B-/C-/D-/E-*.png this one's): each jump landed on its
-    moment (the roof's ropes, edges, facade, breaker, swing and glass; upstairs; the car park's laser,
-    cabinet, charge and smoke; the lab's benches to the red star). The motorway's wiper shot reads (the cab
-    open, its pillars, roof and dash, no glare), the helicopter is a helicopter (loft, glass, skids, fin,
-    the blur disc), the figures after the jump to the office are lit (no white), the facade's precast
-    panels with their joints, the roof's membrane and louvred plant room, the corridor's plaster walls,
-    door frames and ceiling grid, the CCTV feeds showing the ceilings. After night2's merge the motorway's
-    dusk glared white (the beams in the rain, the view's night exposure on top of the film's +1.1 EV): the
-    film's extra exposure is gone and the lamps softer; the tail shot still reads milky (the rain's beams
-    and spray round the van's tail lights).
-  - Seen wrong, not yet fixed: once (E-arrival-building.png, the office come back to after the lab and the
-    motorway) the building was drawn without its finishes, the voxels' surface back (cause not found:
-    the props kept or rebuilt on the place's return, or the tiles' voxel check after the lab's beat);
-    the muzzle-flash shot was black (now exposed for the dark window, not seen again); the lab benches'
-    shot had a door leaf in front of the camera (the leaves now on the other side, not seen again).
-  - Looks still to check: the light panels' strength (1.6 emissive), the plaster scan on the facade
-    (it read tan and blotchy on the concrete scan: now plaster, not seen yet), whether the hold reads as a
-    freeze to a viewer (no loading mark on it), the driver behind the wipers (not seen in the open cab:
-    the van's crew may sit lower than its dash). The lab in gas reads bright near the lamps. The tiles'
-    edges at openings follow the model's numbers; a voxel's sliver of the old surface may show inside a
-    window's frame.
-  - The office's finishes are the office block's own (not a general facade system for the city's
-    buildings); the doors drawn open never close; no stairs drawn (there are none).
-  - Not jump-safe backwards: broken windows, the blown door and broken glassware are not restored when a
-    beat before them is jumped to (the guards and the cast are).
-  - No stairs: Hawk comes down to the ground floor between beats (a cut). The guards are puppets for the
-    whole film (none fights on its own); the laser's fire mission does not strike by itself (the film's
-    burst does); the gunner's pane is broken by the film before he fires.
-  - The gas hardly leaves the lab (its doors' openings are low; it pools under the ceiling and vents out
-    of the broken windows); the men's choking is a hit clip, no cough sound of its own in the film.
-  - Sound: rain and wind beds, a crack per round, glass, the blasts; no heli rotor, no radio voices.
+- **The quality audit of the existing features: partly done**
+  ([PLAN3 phase CF](plans/PLAN3.md#phase-cf--quality-scales-with-the-hardware-the-audit)). Left:
+  - **Textures:** 2K sets on ultra (37 layers × 2 arrays are ~1.6 GB at 2048: arrays of only the
+    layers a scene uses, an index table, and the 2K scans fetched by scripts/fetch-textures.mjs); a
+    switch up to 1024 reads each baked layer back for the cache in one go (a stall of ~1 s on the
+    first visit), not spread over frames.
+  - **Shadows:** cascades, or a shadow camera fitted round the view (view.js sizeShadows covers the
+    whole world once); contact shadows.
+  - **Reflections and AO:** screen-space reflections on water and wet ground (none yet); GTAO's
+    samples are a define (8 high, 16 ultra): the climb high → ultra compiles it once.
+  - **Figures:** the clothing shader's weave and folds (no detail knob), hair (a painted texture, no
+    strands), cloth and hair simulation on figures (none yet).
+  - **Creatures:** more fur shells on ultra (built at construction: render/animals.js `SHELLS`,
+    dogs.js, beasts.js); the herds' LOD (sim/animals.js).
+  - **Vegetation:** tree and leaf-card density at build (render/trees.js `cards`), the grass fur's
+    reach (grassFur.js `FUR_RINGS`), forest billboards (none yet).
+  - **Water:** the caustics' loop (render/waterOptics.js, fixed at 3), underwater fog, the spray
+    pools' sizes (waveSpray.js `MAX`). **Effects:** particle pool sizes (flames.js, impactFx.js: built
+    once), the smoke's grid at full resolution (render/volume.js).
+  - **World:** the view distance itself (the far plane is the world's size; viewReach moves only the
+    edge's fade). **Simulation:** the quiet places' 10 Hz heat, the GPU air on a discrete GPU, the
+    sea's spray and buoyancy samples: not touched (tests rely on their outcomes).
+  - On this laptop the auto tier never climbs above lowest (the intro, the city, the great forest);
+    on a discrete GPU, see that it starts at high and climbs to ultra, and measure each tier's cost.
+- **Figures: facial animation: built**
+  ([PLAN3 phase BV](plans/PLAN3.md#phase-bv--faces-that-move)). Left:
+  - the close-ups in the scenes (the captain's papers, the tavern's locals, the intro's gentleman) to
+    be taken again after the merge (seen in the lab: faces.html, `hair=beard`, `clay=1|2`, `cy=`);
+  - the brows are painted bands, the hairline the sculpt's staircase in relief (its colour blended),
+    the upper lid's show a little large; no tongue; the lashes one colour; no wrinkles with the
+    expressions, wet eyes or tears;
+  - beard styles (short, a moustache alone, sideburns) and the shell's strands; grey only by colour;
+  - the lips follow spelling, not sound (no phoneme dictionary, nothing timed to the voice's audio);
+  - the captain's line at sea has no man to say it; yardTalk's lines, the squads' radio calls and
+    shouts move no lips (shoutAt / orderAt are read by faceStateOf, nothing sets them);
+  - no suppression value per man; the frigate's crews show only dead, knocked down and hauling;
+  - a figure on its low meshes has no rig: on ultra figDetail (14 m) cuts faceFar (18 m) short;
+  - the shadow pass draws the face at rest.
+- **Sky: real clouds with shading: built**
+  ([PLAN3 phase BW](plans/PLAN3.md#phase-bw--clouds-with-shading)). Left:
+  - the moon's disc is drawn over the clouds, only dimmed by the cover;
+  - the sun's beams (cloudShafts) are in the sky's picture only, not in front of the scene's geometry
+    (a post pass with the depth, like the ground fog's);
+  - the volume is not in the water's mirror nor the environment map (both get the flat layer); from
+    above the layer (a flight over 1200 m) the clouds are not drawn over the ground;
+  - one map repeated (4 km for cumulus): far off its rows can be told; no cirrus layer, no anvil on a
+    storm's towers, no cloud of its own over a weather zone's shower;
+  - tankDuel's conjured night not looked at again in the browser.
+- **Shores: sand banks and dunes: built**
+  ([PLAN3 phase BX](plans/PLAN3.md#phase-bx--shores-sand-banks-the-swash-and-dunes)). Left:
+  - two straight dotted dark lines across the dry sand and the dunes (water4's A2-dunes-edge,
+    A2-dunes-a: cause not found; the path's footprints or a terrace edge's faces?) and a light lip
+    where the shore skirt meets the box's edge; the skirt is the edge's profile carried straight on
+    (no dunes out there); the lowest tier keeps the sand's lattice (no hex tiling);
+  - the dune foot (z ≈ 36 m in `dunes`) keeps a trough a few cm deep; render/sand.js's ripple decals
+    are flat quads at the voxels' tops, not on the ramp;
+  - the camp island's south shore and the intro's beach still have the old low bank and turf voxels
+    (pass `rows`, `bars` and lay `beachShore` in models/campIsland.js);
+  - the drawn marram is not in the simulation (it does not burn, shelter or hold the sand);
+  - the swash is drawn only: it does not wet the sand's columns (sim/sand.js), move the shells, or
+    reach a walker's feet (sim/wading.js); the ocean's own surface still runs up the slope over it;
+    the ripple marks follow the wind's waves, not the bars' refraction; the tide does not move the line;
+  - other basins (a trough, a well, a lock) are drawn column by column (`basinsOf` knows only the
+    fountains' ponds); the castle pond's stone ring stands ~0.6 m outside its water with a trench
+    between (render/castleCourt.js).
+- **Animals: afraid of water; apes; schools of fish: built**
+  ([PLAN3 phase BY](plans/PLAN3.md#phase-by--water-shy-animals-apes-schools-of-fish)). Left:
+  - the apes: the young do not ride their mothers; no nests at dusk; a charge always stops short and
+    what the silverback throws does not hurt; no play; their bodies do not collide with men or each
+    other; a round does not wound them (no ray test: sim/fear.js rayAnimal);
+  - the coat's shells have no self-shadowing and no wet look; the sheen is the material's lobe, not a
+    hair fibre's (Kajiya-Kay / Marschner); the saddle laid on by place; monkey strands are the apes'
+    shell at a finer density;
+  - skinning is linear (an armpit, a sitting monkey's rump stretch a few cm); the eyes do not follow a
+    gaze; the lids are shells over the eyeball, not folds of skin;
+  - fish: no feeding or shape by the time of day; an obstacle is a capsule; steered on the CPU (a GPU
+    pass would carry thousands); the bait ball is flattened and never feeds the hunter; the reef's
+    framed school roams off (no camera that follows a school);
+  - the creature sculpt worker is not inlined in the single-file builds (falls back to the main thread);
+  - water-shy: the bank is felt by probing ahead, not planned round (an animal on a spit between two
+    waters can stand stuck); bridges and fords are not sought.
+- **Dog scent: what fades it: built**
+  ([PLAN3 phase BZ](plans/PLAN3.md#phase-bz--the-dogs-scent-what-fades-it)). Left: tar is only the
+  `pitch` material or a scene's `w.tarAt` (the city's streets are concrete); rain washes a trail under
+  a roof as well; turbulence near a fire or in a downwash does not break the cone; no scene shows it
+  (a trail through a stream, a dog casting on the far bank).
+- **Soldiers: entry from the roof, calls, marking targets: built**
+  ([PLAN3 phase CA](plans/PLAN3.md#phase-ca--soldiers-in-through-the-windows-a-blocked-way-laser-marks-flares)). Left:
+  - window entry: laminated glass is not entered (no charge or cutter for it); no flashbang before
+    them, no cover from the roof; the clips (rappelHold, placeBreaker, windowSwing) need a pass in the
+    Rig and the rope hangs straight (not swinging with the man); inside they hold their corners (the
+    next rooms are the squad's own clearing); no sound or subtitle for the breaker beyond the glass;
+  - blocked way: the guards and the city's people do not call or use the marks; rubble told from an
+    obstacle by an ownerless voxel; a swimmer just swims; a blocked stair between floors not marked;
+  - laser: no order or key for the player to mark; a jet tasked through ai/flight.js gets the point
+    once; the enemy does not react to a dot on him (`dotsNear` is there); the beam is not stopped by
+    glass or bent by water;
+  - flares: no clip of the shot; the light has no shadows (ultra could); guards and animals do not
+    react; the player has no flare gun; a green star means the same as a red one.
+- **Senses: mirrors, reflections and glass: built**
+  ([PLAN3 phase CB](plans/PLAN3.md#phase-cb--senses-mirrors-glass-and-the-light)). Left:
+  - the avoid step is only decided (e.mirrorAct.to), not walked; covering one's own reflection not done;
+  - the windows' glass states are not drawn (render/windows.js: frosted, misted, blinds, curtains),
+    nor in the window model's editor params; other glass (the office's windows, a car's) is plain
+    unless set in w.paneStates; screen-space reflections not done; the dragon untuned;
+  - a lit room is not in a non-planar mirror's reflection (a light probe or cube capture would be);
+    the convex mirror stays a polished env surface;
+  - the light: the furniture lamps do not go out with a cabinet's power; the lights are not occluded
+    (LIGHT.through ~1/8 through a wall); a fire's light by voxel counts, not flame size; an indoor
+    world (sky: false) is lit day and night; explosions give no flash; the player's view of the dark
+    is the renderer's; a scene with view.dark counts as underground (no moon).
+- **Objects: security cameras and their power: built**
+  ([PLAN3 phase CC](plans/PLAN3.md#phase-cc--security-cameras-and-their-power)). Left: the cables
+  are not drawn; a camera cannot be covered (a bag, paint); the darken drill stops at contact and
+  tries again only after 45 s; in surveilPost the first contact is still at ~4 s (a guard's torch over
+  the team at ~36 m: the team's start or the guards' round wants moving); the feeds skip
+  post-processing (no CCTV grain); the monitors give no light into the guard room; no UI to switch a
+  cabinet or cut a cable as the player.
+- **Vehicles: exhaust fumes and a car in winter: built**
+  ([PLAN3 phase CE](plans/PLAN3.md#phase-ce--exhaust-the-car-in-winter-shaped-car-bodies)). Left:
+  - the city traffic's lofted bodies (render/carBodies.js) get no frost or snow; a van's or truck's
+    glass is opaque-ish over its box (no cab, except the office film's van: render/carShape.js
+    vanCab); no lamps lit on the shaped bodies but the office film's; their doors do not open; burnt
+    holes show as dark dents;
+  - no player controls (wipers, washer, heater, a scraper in hand); no brush clip; the snow sliding
+    off is not drawn falling (c.winter.events);
+  - to check: a windscreen under deep snow (a fix went in after the last shot), the frost's glints in
+    a low sun, the driver's scrape pose; the blue car's `sight` stays ~0.01 as it drives off (sightOf);
+    the scene takes ~3 min to be ready on this machine;
+  - the cabin overheats with the heater left on (no thermostat: 45 °C after 15 min); the edge
+    ground's snow keeps the starting height when the snow melts;
+  - hot water on very cold glass does not crack it; no CO of its own; a garage's fumes hurt no one.
+- **Vehicles: the ground, the weather and the slope under the wheels; the wind on the car: built**
+  (the user's request of 2026-11-25; [PLAN3 phase CH](plans/PLAN3.md#phase-ch--the-road-under-the-wheels-the-weather-and-the-wind-on-a-car)). Left:
+  - not yet seen in the browser (`winterPass` still loading after ~5 min on the loaded machine);
+  - the road ice is not drawn (a glaze's shine, frost's white on the road, slush's grey); the HUD does
+    not show c.ground.label / c.wind; the car sound does not use the wind or the slush;
+  - the SUV (sim/suvDynamics.js), the bikes and the tank take no wind or split μ; a parked car asleep
+    is not blown;
+  - the body still meets a terrace's corner on a 0.5 m grid now and then; the grade felt there wavers;
+    a car spun on the bridge's ice takes long to get off it;
+  - no salt or gritting, no snow ploughs, packed snow does not polish to ice, no ABS;
+  - aerodynamics are a flat plate per car (no yaw curves, no shelter behind a truck or in a cutting).
+- **Sound: wooden floors creak: built**
+  ([PLAN3 phase CD](plans/PLAN3.md#phase-cd--wooden-floors-creak)). Left: not heard in a browser
+  yet; the frigate's decks at sea are not voxels (a host.surface of 'oak' would make her crew and a
+  boarding party creak); her crew, the guards walking alone and the animals make no footfalls; ladders
+  have no caller; the player standing still does not shift his weight; a sneaking agent's path does
+  not go round a known board (a path cost on m.knownBoards); stairs have no groan of their own.
+- **Demo movie: the office building and the lab: built**
+  ([PLAN3 phase CG](plans/PLAN3.md#phase-cg--the-office-raid-the-second-demo-film); shots in
+  office2-shots). Left:
+  - seen wrong, not fixed: the office come back to after the lab and the motorway was drawn without
+    its finishes once (E-arrival-building.png: the props kept or rebuilt on the place's return, or the
+    tiles' voxel check after the lab's beat?); the muzzle-flash shot (now exposed for the dark window)
+    and the lab benches' shot (the door leaves moved) not seen again;
+  - to check: the light panels' strength (1.6 emissive), the plaster on the facade, whether the hold
+    reads as a freeze (no loading mark), the driver behind the wipers (he may sit lower than the dash),
+    the lab in gas bright near the lamps, the motorway's tail shot milky (the rain's beams and spray);
+    a sliver of the old surface inside a window's frame;
+  - the finishes are the office block's own (no general facade system for the city); the doors drawn
+    open never close; no stairs (Hawk comes down between beats by a cut);
+  - not jump-safe backwards: windows, the blown door and glassware not restored;
+  - the guards are puppets for the whole film; the laser's fire mission does not strike by itself;
+    the gunner's pane is broken by the film before he fires;
+  - the gas hardly leaves the lab; the choking is a hit clip with no cough;
+  - sound: no heli rotor, no radio voices.
 
 ## Known shortfalls
 
-- Tests that fail only on a loaded machine or in a long batch (they pass alone, 2026-11-23): riverPatrols "a day: both squads out at 08:00…" (random: a boar, the dog's search; dogs.js now keeps its goals dry, it still failed once in a batch beside a browser run), waveSpray "costs… per frame (the spray)" (13–35 ms against 16 with load), frigateCrew "a crew of 60… under a millisecond", forestCreatures "cost bounded", worldSurface's timing test, frigateBoarding "the men who go down fall as ragdolls…" (once, a fallen man inside her hull), sceneryPolish "the pasture: the herds keep to their ground…" (once in a batch), animalsHerds and introMovie cost bounds.
+- Tests that fail only on a loaded machine or in a long batch (they pass alone; 2026-11-23, added to 2026-11-26): riverPatrols "a day: both squads out at 08:00…" (random: a boar, the dog's search; it still failed once in a batch beside a browser run), waveSpray "costs… per frame (the spray)" (13–35 ms against 16 with load), frigateCrew "a crew of 60… under a millisecond", forestCreatures "cost bounded", frigateBoarding "the men who go down fall as ragdolls…" (once, a fallen man inside her hull), sceneryPolish "the pasture: the herds keep to their ground…" (once in a batch), animalsHerds' cost bound, the cost bounds of introMovie and officeMovie ("the costs per beat"), submarine "…within a cost bound", kraken "its step is cheap", worldSurface's timing and batch tests ("the surface shaded again within a budget a frame", "a chunk meshed again: only its batch shaded with it"), carSight (the heater clearing the screen over minutes of simulated time) and riverBank ("driven to it, they stop at the edge and call").
 
-- The period figures (operator/garment.js: clothes drawn on the skinned body, faces painted): they are still the soldier's sculpt underneath, so a seaman's or a gentleman's legs keep a trace of the combat trousers' thigh pockets and knee pads (pulled in, not gone) and his feet the boots' shape (shoes and bare feet are painted on it); the shoulders are the soldier's (broad, padded); the coat's skirts are one skinned shell (no cloth simulation: in a deep crouch or a stride a thigh can show through); the folds are bump only (the silhouette is the body's); hats, kerchiefs, aprons, a woman's skirt and shawl are still rigid pieces on the bones; the eyes are real now at the full and game spacings (operator/faceRig.js: eyeballs, lids, the mouth cut; painted only on the far and low sculpts), the mouth's corners keep the sculpt's two small holes. A sculpt of its own for the bare body (no pockets, no boots, a neck and shoulders of a civilian, the real eye opening) would take these away. The clothed figure costs ~25 % more GPU time per covered pixel than before (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
+- Left from the browser check verify7 and the fixes after it (the night's light, the kraken, the sea:
+  [PLAN3 phase CI](plans/PLAN3.md#phase-ci--the-nights-light-and-the-fixes-after-the-seventh-browser-check);
+  fixed since and so off this list: the kraken's white blobs (the stand-ins), the fish not drawn, the
+  torch cones, the night's exposure, the monitors, the stars, the faces' mouth pits, stipple, glasses,
+  beards and hat brims, the figures' load watchdog, the pond's jets, the dunes' lattice, the
+  submarine's wires, the office film's walls, helicopter and jumps):
+  - the frigate's waterline: the foam line is thin from off her side, and the lowest strakes' plank
+    ends make a stepped lower edge where a trough bares them (render/frigateHull.js: boxes per strake,
+    not a smooth skin); she does not heave with the waves (her pose's y is the still sea's);
+  - the kraken after a jump to its beat is a flat, unlit red-brown stand-in for a few seconds while its
+    skin's programs compile (A3-kraken-40-a, -41-a): compile them ahead (the beat before, or the
+    place's prebuild);
+  - the submarine's flooding holes still read as rows of dark dashes from afar;
+  - the night's beams: no soft edge where one meets a wall or the ground (a soft-particle depth test),
+    no shadow inside it (a window's frame does not cut it); the weather zones' local fog not read; a
+    signal flare's light still soldierFx's own;
+  - the exposure is worked out from the light model, not measured from the frame (no histogram);
+    the intro's cinePost lens exposure comes on top; the town's glow only where the world says town;
+  - the intro's own storm beat not captured again (its load is over the browser lock's 5 min); the
+    black band at the horizon under a flash mended by the fog's colour but not seen again;
+  - the intro's jump back keeps the dock's surface and props; the trees, the crowds' figures and the
+    frigates' drawings are not kept by place (view.setWorld's ~1 s); the tier stepped down to the
+    lowest by itself mid-film.
+
+- The period figures (operator/garment.js: clothes drawn on the skinned body, faces painted): they are still the soldier's sculpt underneath, so a seaman's or a gentleman's legs keep a trace of the combat trousers' thigh pockets and knee pads (pulled in, not gone) and his feet the boots' shape (shoes and bare feet are painted on it); the shoulders are the soldier's (broad, padded); the coat's skirts are one skinned shell (no cloth simulation: in a deep crouch or a stride a thigh can show through); the folds are bump only (the silhouette is the body's); hats, kerchiefs, aprons, a woman's skirt and shawl are still rigid pieces on the bones; the eyes are real now at the full and game spacings (operator/faceRig.js: eyeballs, lids, the mouth cut; painted only on the far and low sculpts; the mouth's corners sealed since faces2: PLAN3 BV). A sculpt of its own for the bare body (no pockets, no boots, a neck and shoulders of a civilian, the real eye opening) would take these away. The clothed figure costs ~25 % more GPU time per covered pixel than before (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
 
 - The forests' creatures ([PLAN3 phase BO](plans/PLAN3.md#phase-bo--the-forests-creatures-a-giant-spider-monkeys-songbirds)): the monkeys steal nothing (you carry no small items); the giant spider walks straight over the ground (no path round rocks or walls), its feet find only the ground, the trunk it is on and its web (not branches), it does not leap from tree to tree; its web does not catch arrows or burn, a cocoon cannot be cut open; a person caught and hung in the web is devoured with no way out but someone shooting or burning it off you before; the bird and monkey sounds are simple syntheses. Not yet seen in a browser (the GPU headless Chrome was saturated: every capture timed out, an unchanged scene too): the spider's look, its legs' poses, the web's silk shading, the monkeys' skinned body and poses and the songbirds' coats are checked only in node (finite buffers, draw counts), so tune them on first sight (?scenario=spiderForest, the fog valley ?scenario=foggyForest); (test/scenes.test.js passes with the scenario.)
 - The forest floor and its webs ([PLAN3 phase BP](plans/PLAN3.md#phase-bp--the-forest-floor-mushrooms-grass-wildflowers-and-webs-in-the-trees),
@@ -1084,8 +396,8 @@ Left of the audit:
 - Wet wood burns too well: a dry surface burns on a soaked core and the burn rate has no moisture term,
   so test/vehicleBody.test.js's wet-boat check (wet < 0.3 × dry) passes at 0.2995 at yaw 0 (0.28–0.47 turned);
   a boat's 'wet' seal looks for liquid only within a cell or two at a restamp; cars carry no loose contents.
-- The full test suite runs about 35–40 min; the tests that fail now and then are listed under
-  *Verification* below.
+- The full test suite runs about 35–40 min; the tests that fail now and then are listed at the top of
+  this section (under load) and under *Verification* below (by seed).
 
 ## Performance
 
@@ -1246,115 +558,6 @@ scenes still too slow to play smoothly:
 
 ## In progress
 
-- **The night's light** (branch night2; test/nightLight.test.js; shots in
-  $TEMP/claude/night2-shots, the "before" in verify7-shots). Done:
-  - beams of torches, weapon lights, flood lights and (new) cars' headlights drawn as light scattered
-    in the air (render/lightBeams.js): seen in fog, mist on a damp night, rain, falling snow and the
-    smoke each runs through; thin in clear air, gone by day; soft to the rim (|n·v|) and along its
-    length; tiered (quality.js `beam`: 0 smooth, 1 smoke sampled along it and drifting motes, 2 more
-    sides and a hot core). The spot each throws: the pools of real spot lights, and for the rest a
-    soft disc on the face its beam meets (ground or wall: lamps.js beamFall now gives the face); the
-    torches beyond the flashlight pool's 3 lights have such discs too (render/flashlights.js);
-  - the night lit as the agents see it (render/nightLight.js from ai/perception.js skyLightOf: the
-    moon by its phase and height, the stars, the cloud cover), the eye adapted to it (the exposure
-    1.9..2.8 by how dark it is), a town's glow on the horizon and the clouds' undersides
-    (world.city or world.cityGlow), the night's tone in the grade (render/post.js uNight: the dim
-    parts grey-blue, the contrast eased); windowEntryNight is no longer an underground scene;
-  - the frigates' stern lanterns lit by night, with a light each (render/frigate.js setLanterns);
-  - the stars hidden by the clouds in front of each and by the haze and the fog;
-  - surveilPost: the monitor wall on its cabinet's power; each screen its camera's picture as CCTV
-    shows it (infrared grey by night, name and time), VIDEO LOSS for a dead camera, the recorder's
-    channel list on a spare channel, black glass when the power is cut (sim/surveil.js
-    screenState); the cameras' red lights out with the power; one planar mirror (256) on medium;
-  - lightning: the bolts' strokes on a capped frame clock (render/view.js BOLT_STEP), so on slow
-    frames the strokes and the flash are no longer skipped; the fog's colour lit with the sky's for
-    the flash (N-storm2-lightning-held: a bolt injected and held on its first stroke lights the sea,
-    the sails and the sky).
-  Left over:
-  - a beam has no soft edge where it meets a wall or the ground (that needs the depth: a soft
-    particle test) and no shadow inside it (a window's frame does not cut it); the weather zones'
-    local fog is not read by it (only the weather's fog and humidity); a signal flare's light is
-    still soldierFx's own;
-  - the exposure is worked out from the light model, not measured from the frame (no histogram
-    auto-exposure); the intro's cinePost lens exposure comes on top of it;
-  - the intro's own storm beat was not captured again (its load is over the 5 min the browser lock
-    allows on the shared laptop): the night storm and its flash were checked in seaBattle at 23:36
-    in a storm (N-storm-*, N-storm2-*); an unheld bolt injected 0.1 s before a shot was not caught
-    lit at the frame rate there (it is lit for a frame or more of each stroke now: the test); the
-    black band at the horizon under a flash is mended by the fog's colour but not seen again; the
-    town's glow is on only where the world says it is a town;
-  - the monitors give no light into the guard room; the convex mirror stays a polished env
-    surface; the office's lamps are wall flood lights (their beams in the air, real spots for the
-    nearest six).
-
-- Left from water2, done in water3 (shots: water3-shots W3b-*, W3-k-*):
-  - jumping the intro back to the dock: the view keeps a place left built, hidden (quality.js
-    keepPlaces 2/1/1/1/0: WorldSurface stash/restore, its chunks' hashes checked and only the changed
-    ones meshed again; PropsRenderer the same, its decal map off and on). Measured: the jump 6.4 s +
-    13 s to the surface's being whole → 2.3 s + 0 s. The rest of view.setWorld (~1 s: the other
-    renderers, the ocean) still runs; the trees, the crowds' figures and the frigates' drawings are
-    not kept by place.
-  - the kraken beat's bright blobs (W-kraken-41-after-jump) did not come back in three captures at
-    41 s (tiers high and auto, its spray, its streams and its white water switched off one at a time:
-    W3-k-*, W3b-k41-*): nothing in drawWater blows out now (the streams lit by the scene since water2).
-    The white water it lays on the sea (and every spray's foam spot: ocean.js SPRAY_FOAM_GLSL) is now
-    broken white water, not solid discs: a lobed, ragged edge, holes, thinner in the middle. If the
-    blobs come back: the spray's forward scatter (render/waveSpray.js `rim`: up to ~2× the moon's
-    light looking toward it) under the bloom is the next suspect.
-  - the wreck beat's sea: normal at jump('wreck', 6) and after playing from kraken 60 s into it
-    (W3b-wreck-6, W3b-play-into-wreck); the tier stepped down to the lowest on its own mid-film.
-
-- Water4 (after verify7; shots: water4-shots, B-* / K*-* / P-* before and probes, A-* / A2-* after;
-  tests: test/waterLook.test.js):
-  - kraken 41's white blobs: not the HDR (read back before the bloom: nothing over 4, no NaN or Inf
-    in the frames that showed them). The white arm-shaped columns 2-3 s after a jump to kraken 40-41
-    (K4-c, K6-a; gone a second later: K6-nofire) were the background compile's stand-ins: the
-    kraken's skin programs compiling after the jump, it was drawn plain and unlit in its material's
-    white base × 0.6, white under the night's exposure × the film camera's ×2.46 and spread by the
-    lens's bloom. Stand-ins are now dimmed by the light there is (view.js standInLight), a
-    shader-coloured material's a dark grey, the kraken's skin its own red-brown (asyncCompile.js
-    standColor, userData.standColor). Also: a lightning flash's capped light was capped by the tone
-    mapping's exposure only, not the film camera's: now by both (render/lightningFlash.js
-    flashExposure; a forced, held bolt over the kraken: A-kraken-41-bolt, -bolt2); the kraken
-    blanching as a shot strikes it went to a near-white (0.74) skin: now a pale greyish flesh
-    (render/kraken.js KRAKEN_PALE: A-kraken-41-d before it). A firefly guard sits before the
-    bloom whatever the cause (render/post.js FIREFLY: NaN black by its bits, +Inf and anything over
-    64 capped, a lone pixel over 4× its neighbours pulled down; quality.js firefly 2/2/2/1/1).
-  - the sea battle's waterline: in a sea of Hs 1.7 m her wet band (0.4 m down) left the troughs a
-    metre of dry, stepped bottom planking and the foam on none of it (P-sea-wetred): the band now
-    1.6 m down to 0.9 m up, wet and foamed by where the sea is (render/frigate.js wetBandFoam). The
-    sea's fine middle follows the camera in steps of a fine cell (render/ocean.js follow), so a ship
-    far from the box is not on its 10-40 m outer cells.
-  - the castle pond's jets land in a splash (render/castleCourt.js splashCover): churned, broken
-    white at the foot, three rings running out and breaking up, flecks; no disc.
-  - the dunes: the lattice of dark smudges was the sand scan's dimples repeating (hex tiling off on
-    medium: D2-above vs D2-above-hex): sand and wet sand hex-tiled on medium and low too (quality.js
-    hexGround; pbr.js hex 2), their scans flattened at the bake (pbrScans.js uFlat). The world's edge:
-    the beach's own cross-section carried on past the box on its land sides (render/edgeGround.js
-    shoreSkirt).
-  - the submarine: her jumping wires drawn as lines too (a 3.6 cm rod broke into dashes), her
-    flooding holes a lit dark recess, not black.
-  - the jump back to the dock: the intro keeps its other place built whatever the tier (view.js
-    keptPlaces / setKeepFloor, introPlayer.js INTRO_KEEP): on the lowest (keepPlaces 0, where the
-    ladder sat on the loaded laptop) the dock's surface was meshed and 24 programs compiled again.
-    The crews themselves reloaded in ~1.5 s (their assets cached): it was not the figures.
-  - Left (water4):
-    - the kraken after a jump to its beat is drawn for a few seconds as a flat, unlit red-brown
-      stand-in while its skin's programs compile (A3-kraken-40-a, -41-a): no longer a white blob, but
-      its programs should be compiled ahead (the beat before it, or the place's prebuild);
-    - the frigate's waterline (A2-seaBattle-waterline, -bowfoam): the foam line is there but thin from
-      off her side, and the lowest strakes' plank ends still make a stepped lower edge where a trough
-      bares them: the hull's bottom planking (render/frigateHull.js) is boxes per strake, not a
-      smooth skin; the ship does not heave with the waves (her pose's y is the still sea's);
-    - the dunes: two straight dotted dark lines across the dry sand and dunes (A2-dunes-edge, A2-dunes-a:
-      not found; candidates the path's footprints, a terrace edge's faces) and a light lip where the
-      shore skirt meets the box's edge; the skirt is the edge's profile carried straight on (no dunes'
-      own shapes out there). The sand is hex-tiled on low to medium now; the lowest keeps the lattice;
-    - the submarine's flooding holes still read as rows of dark dashes from afar (they are her holes);
-    - test/worldSurface.test.js "shaded again within a budget" and "a chunk meshed again" fail here
-      (worldSurface.js untouched; a budget/timing test on the loaded machine), test/submarine.test.js
-      "within a cost bound" and test/kraken.test.js "its step is cheap" fail on time under load.
-
 - Grid solvers (heat, air, smoke, water) on the GPU with WebGPU compute, CPU path kept as fallback.
 - Shared general physics: one rigid-body core for vehicles, debris, props and ragdolls.
 - Room acoustics: echo and reverb from the size of a space and what is in it.
@@ -1409,7 +612,7 @@ scenes still too slow to play smoothly:
 - Full-body inverse kinematics: feet on uneven ground, hands on grips and oars (a driver's hands
   on the steering wheel are done: operator/rig.js `wheelHands`; the frigate's crew's hands and feet
   on ropes, bars, rungs and footropes too: `setIKPose`).
-- Facial animation. (Ragdolls are done: the dead, the thrown, a climber's fall; physics/ragdoll.js.)
+- Facial animation beyond the faces' rig (PLAN3 BV: wrinkles, a tongue, lips by sound: see *Requested 2026-11-23*). (Ragdolls are done: the dead, the thrown, a climber's fall; physics/ragdoll.js.)
 
 ## Audio
 

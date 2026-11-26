@@ -1,6 +1,6 @@
 # Plan 3 — the forest of the valley, vegetation in the terrain editor, people among the plants
 
-Status: phases M–Y **done**; Z **done**; AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open** (the great forest and the city done; the camp island, the carrier and the interiors open); AW–BH **done** (the frigate: her model, sails and hull, rigging, anchors and capstan, guns, crew, sailing master, under way; the railway; hull spray; open boats afloat; the animation editor; custom animations; remainders open: what is not done under way, her crew's sounds and staves, open boats beam on in a gale); BI–BM **done in node, mostly not yet seen in the browser** (BI the sea battle and its tactics, BJ the kraken (seen), BK voyages, BL the docks and the shipyard (the quay seen), BM the intro movie); BN–BU **done in node, mostly not yet seen in the browser** (BN ballistics and the sea's sounds (the range seen), BO the forests' creatures, BP the forest floor, BQ hail, BR the castle's court and approach, BS the submarine, BT the great hall and the king's feast, BU the game layer). The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
+Status: phases M–Y **done**; Z **done**; AA–AU **done** (remainders open: AH's cranes and carriers moving, residents riding the buses; AI's getting out of a car, a tank commander in his hatch, the plain car's footwell, the SUV's ram speed; AJ's shop shutters, the player's riot gear, car thieves seen driving off, the crowd's pathfinding; the step times of the great forest, the city, motocross and the rainy yard; AP's bunker only partly collapsing and its first shot's long step; AR's living room forming no hot layer; AT's dolphin straying from its pod); AV, the AAA look on the other scenes, **open** (the great forest and the city done; the camp island, the carrier and the interiors open); AW–BH **done** (the frigate: her model, sails and hull, rigging, anchors and capstan, guns, crew, sailing master, under way; the railway; hull spray; open boats afloat; the animation editor; custom animations; remainders open: what is not done under way, her crew's sounds and staves, open boats beam on in a gale); BI–BM **done in node, mostly not yet seen in the browser** (BI the sea battle and its tactics, BJ the kraken (seen), BK voyages, BL the docks and the shipyard (the quay seen), BM the intro movie); BN–BU **done in node, mostly not yet seen in the browser** (BN ballistics and the sea's sounds (the range seen), BO the forests' creatures, BP the forest floor, BQ hail, BR the castle's court and approach, BS the submarine, BT the great hall and the king's feast, BU the game layer); BV–CI, the requests of 2026-11-23 and after, **done** (CF, the quality audit, partly; BZ, CD and CH in node only, not yet seen or heard in the browser; the others seen): BV faces, BW clouds, BX shores and dunes, BY water-shy animals, apes and fish, BZ the dog's scent, CA the soldiers' window entry, blocked ways, laser marks and flares, CB mirrors, glass and the light as senses, CC security cameras, CD creaking wood, CE exhaust and the car in winter, CF the quality tiers, CG the office raid film, CH the road, the weather and the wind on a car, CI the night's light and the fixes after verify7. The open items are listed in [docs/TODO.md](../TODO.md#open-plan-items).
 
 Branch `plan-humans-world`, after [PLAN2.md](PLAN2.md) (phases A–I built, J–L open then; K and L since built). This plan
 takes the vegetation further: a whole forest that changes with the climate up a valley, the
@@ -1490,9 +1490,388 @@ download on the shared page; full undo and scene version history; a profiler; th
 - Described in [The game menu](../engine/editor-and-tools.md#the-game-menu-play).
 - What's left: [docs/TODO.md](../TODO.md#game-layer).
 
+## Phase BV — faces that move
+
+**Status: Done (node and the lab page `faces.html`); the art pass (faces2) seen in the lab, the
+scenes' close-ups (the captain's papers, the tavern's locals, the intro's gentleman) to be taken again
+after the merge.** The request (2026-11-23): faces move: blinks, eyes that follow a look target,
+brows, the jaw and lips with speech, expressions driven by the agent's state; level of detail by
+distance, scaled with the quality tier. Branches `faces`, `faces2`.
+
+- **The rig** (operator/faceRig.js): at the sculpt's full and game spacings an orbit's hollow and a pit
+  for each eye; a bare head gets eyeballs (turned by the gaze), lids (sphere patches placed by the
+  vertex shader) and lashes (thin wedges, ~170 triangles a head, shown within faceNear); every head
+  has its skin cut along the mouth's line, the lips' rims, the mouth's inside and two rows of teeth;
+  the skin below the line turns with the jaw; brows, the corners and the lips move by smooth fields.
+  All of it in the figures' vertex shader from twelve numbers (uFA, uFB, uFG): no morph targets, no
+  bones, no memory per figure. The soldier keeps his glasses (mouth and brows move); the far and low
+  sculpts keep the painted face.
+- **The animation** (operator/faceAnim.js): blinks, glances, a look target (the eyes first, the head
+  part of the way: OperatorFigure.setLookAt), visemes from a line's spelling timed to its duration
+  (say), expressions (calm, strain, fear, pain, anger, shout, dead) from the agent's state
+  (faceStateOf: lastHitT, shotAt, flee, the firing flash, carrying and climbing clips).
+- **Level of detail**: render/quality.js faceNear / faceFar (ultra 9 / 18 m … lowest 2 / 3.5); a long
+  lens brings a face near; faceCloseUp forces it. Cost: 1.6 µs a face a frame animated, 0.3 µs
+  blinking; six faces animated or still drew in the same frame time on Intel UHD.
+- **The art pass** (faces2, from the verify7 shots): the black pits by the mouth's corners gone (the
+  nose-to-mouth folds no longer carved voids; the cut's ends sealed); lips with volume and colour; the
+  eyes snug in their pits, a relaxed opening; the skin's and the gear's stipple faded by the pixel's
+  footprint (operator/shader.js); the soldier's glasses modelled (lenses, frames, arms; a tinted lens
+  that reflects the sky); bare hands' occlusion lightened; beards a shell over the jaw's own skin
+  (faceRig.js beardMask, beardShell); round hats' brims a lathe with a rolled edge; the figures' sculpt
+  workers watched (rig.js SCULPT_WATCH: a silent worker given up after 30 s, its parts sculpted again;
+  `window.fire.figures().people.waiting`).
+- Tests: test/faceAnim.test.js, test/sculptWatch.test.js.
+- Described in [People and AI: faces that move](../engine/people-and-ai.md#faces-that-move).
+- What's left ([docs/TODO.md](../TODO.md#requested-2026-11-23)): brows still painted bands, the hairline
+  the sculpt's staircase, no tongue; beard styles; lips by spelling, not by sound; squads' radio calls
+  and shouts move no lips; the shadow pass draws the face at rest; wrinkles, wet eyes, tears.
+
+## Phase BW — clouds with shading
+
+**Status: Done; seen in the browser (the sky page test/pages/clouds.html at every tier; verify7's
+fair, storm, sunset and night-flash shots).** The request: volumetric clouds lit by the sun, silver
+linings, dark undersides, shadows on the ground; moved by the wind, formed by the weather and the
+magicians' weather, lit at night and by lightning, by the quality tier. Branches `clouds`, `night2`
+(the stars).
+
+- render/clouds.js: on medium and up the layer as a volume (each pixel's ray marched, cloudSteps;
+  self-shadowed toward the sun or the moon, cloudLight; forward scatter for the silver lining; the sky
+  above and the ground below; lightning inside it; marched at a share of the frame, cloudRes, and
+  blended over frames; cloudShafts the sun's beams through the gaps on high and ultra); on low and
+  lowest the flat layer shaded from the same field in the sky's shader (render/sky.js), as in the
+  environment map and the water's mirror. The ground's shadows from the same tiled map (sim/clouds.js),
+  two lookups per shadowed material.
+- render/lightningFlash.js: the flash capped (by the tone mapping's and, since water4, the film
+  camera's exposure). The conjured night navy, the fog banks' puffs lit by the night.
+- The stars hidden by the cloud in front of each and by the haze and fog (night2: render/sky.js starFrag).
+- Tests: test/cloudsSky.test.js; the page test/pages/clouds.html (the sky alone, with a bench).
+- Described in [Weather, sky and water: clouds](../engine/weather-sky-water.md#clouds).
+- What's left: the moon's disc drawn over the clouds; the sun's shafts only in the sky's picture (not in
+  front of the scene's geometry); the volume not in the mirror or the environment map; from above the
+  layer the clouds are not drawn over the ground; one map repeated (rows of cloud far off), no cirrus
+  layer, no anvils, no cloud over a weather zone's local shower.
+
+## Phase BX — shores: sand banks, the swash and dunes
+
+**Status: Done; seen in the browser (`?scenario=dunes`: dunes-shots, then water2–water4's).** The
+request: sand banks under the shallows, ripples, wet and dry sand, a swash line, shells and wrack;
+dunes with marram, a blow-out and paths behind the beach. Branches `dunes`, `water2`, `water3`, `water4`.
+
+- The banks and bars (models/beach.js `seaFloor`, `bars`); the swash and the ripple marks
+  (render/waterSurface.js `addUnderwater` shore, render/waterOptics.js `SWASH`; render/ocean.js
+  `shoreNear`, the depth map's second channel); shells, wrack, driftwood logs and marram tufts
+  (models/beach.js `beachShore`, render/shore.js, by the quality's `shore`); the dunes
+  (models/dunes.js; the beach's `rows`, `blowout`, `paths`). The castle pond one round sheet
+  (render/waterSurface.js `basinsOf`).
+- water2: the shore foam a thin lacy line over a smoothed shallows depth (ocean.js `shallowDepth`);
+  the strand's terraces laid onto one ramp (mesher.js `GROUND_RAMP`).
+- water3: the strand's hard line and band (four causes: the shore shader's normal, the risers, the
+  ground's occlusion, the voxels' colour bands: beach.js BAND_FADE); the ramp's reach by tier
+  (quality.js `groundRamp` 32/24/24/16/12); the wet/dry line drawn in the shader (addUnderwater `wet`),
+  the swash's front ragged.
+- water4: the sand's lattice of smudges (the scan's dimples repeating) hex-tiled on medium and low
+  too (quality.js `hexGround`), the beach's cross-section carried past the box (render/edgeGround.js
+  `shoreSkirt`); the castle pond's jets land in a splash (render/castleCourt.js `splashCover`).
+- Tests: test/shores.test.js, test/shoreWet.test.js, test/groundRamp.test.js, test/waterLook.test.js.
+- Described in [Weather, sky and water: sand banks, the swash and dunes](../engine/weather-sky-water.md#sand-banks-the-swash-and-dunes).
+- What's left: two straight dotted dark lines across the dry sand and dunes (cause not found) and a
+  light lip where the skirt meets the box; the camp island's and the intro's beaches still the old
+  bank; the marram not in the simulation; the swash wets nothing and the sea's own edge does not
+  follow it; the tide does not move the line; the pond's stone ring stands off its water.
+
+## Phase BY — water-shy animals, apes, schools of fish
+
+**Status: Done; seen in the browser (apeGlade, the reef, the lab page `creatures.html`; verify7's and
+creatures5's shots).** The request: apes, monkeys and other water-shy animals keep off deep water and
+flee along the bank; apes as a sculpted species living in a troop; schools of fish that move as one
+and scatter, drawn instanced. Branches `creatures3`, `creatures4`, `creatures5`.
+
+- **Water-shy** (sim/waterShy.js): a species' `waterShy` depth; dry goals and ways, flight along the
+  bank, a stop and a call at the edge (cats, lions, leopards, rabbits, squirrels, mice, sheep, the
+  monkeys' ground links, the apes). Scene `riverBank`.
+- **Apes** (sim/apes.js; render/sculpt.js, apeAnatomy.js, apePose.js, apes.js): gorillas and
+  chimpanzees, a troop behind its silverback: knuckle-walking, climbing, feeding, grooming, the
+  display (chest beat, a thrown branch, a charge that stops short). Scene `apeGlade`.
+- **Monkeys** sculpted on the same machinery (render/monkeyAnatomy.js, monkeyPose.js, monkeys.js:
+  macaque, capuchin, langur; MONKEY_TIERS); **faces** for apes and monkeys (render/apeFace.js over
+  operator/faceAnim.js); the sculpts in a worker (render/creatureSculpt.worker.js).
+- **Fish** (sim/fishSchool.js boids under sim/seaLife.js; render/fishLook.js, render/seaLife.js
+  FISH_TIERS): each species its own lofted shape and skin, a silver flank that flashes as it rolls
+  into a turn; a bait ball round a shark or dolphins; the dolphins' own splashes no longer scatter the
+  reef's schools.
+- creatures5 (after verify7): no fish had been drawn since creatures4 (a shader that did not compile:
+  fixed, and test/coatLook.test.js checks every creature shader's chunks); the coat takes the light (a
+  sheen, black hair ~5 % albedo); the eyes open on the iris; apeGlade's and the reef's cameras framed.
+- Tests: waterShy, apes, apeSculpt, apeFace, monkeySculpt, fishSchools, fishLook, coatLook, riverBank.
+- Described in [The walk-through and creatures: water-shy animals, apes, sculpted monkeys](../engine/walk-through-and-creatures.md#water-shy-animals-apes-sculpted-monkeys)
+  and [Weather, sky and water: schools of fish](../engine/weather-sky-water.md#schools-of-fish).
+- What's left: the young do not ride, no nests, the charge never strikes, a round does not wound an
+  ape; the coat has no self-shadow, no wet look, no hair fibre's highlights; linear skinning; the
+  creatures' eyes do not follow a gaze; the bait ball never feeds its hunter; fish steered on the CPU;
+  the bank felt ahead, not planned round (no bridges or fords sought).
+
+## Phase BZ — the dog's scent: what fades it
+
+**Status: Done (node); no scene shows it.** The request: what fades a scent trail (ground, water,
+rain, masking smells, smoke) and how the wind breaks up the air scent. Branch `soldiers2`.
+
+- src/sim/dogs.js: each crumb fades by the ground it lies on (`SCENT_GROUND`: mud, standing and
+  running water), rain washes all of it, flowers and tar mask it, smoke at the dog's nose covers
+  everything; the dog loses the trail there and casts ahead on dry ground (`castAhead`) to pick it up
+  beyond. The airborne cone swings and is torn thin by the gusts (`smellRange`'s `air`,
+  `w.scentAir`).
+- Tests: test/dogScent.test.js.
+- Described in [The walk-through and creatures: what fades a scent](../engine/walk-through-and-creatures.md#what-fades-a-scent).
+- What's left: the city's streets are concrete (not tar); rain washes a trail under a roof too;
+  a fire's or a downwash's turbulence does not break the cone; a scene to show it.
+
+## Phase CA — soldiers: in through the windows, a blocked way, laser marks, flares
+
+**Status: Done (node); seen in the browser (soldiers2-shots: the rappel at the window, the breaker on
+the pane, the glass going, in through the opening, the laser beam in fog at night, the flares and
+their light; night2's windowEntryNight).** The request: entry from the roof through the windows, "this
+way is blocked" calls, marking targets with a laser, a flare gun. Branch `soldiers2`.
+
+- **Window entry** (ai/windowEntry.js over ropeTeam.js and rope.js; models/officeShell.js;
+  operator/rig.js rappelHold, placeBreaker, windowSwing): ropes over the windows, down the wall, a
+  breaker on each pane and "Go!", or the swing in feet first; inside, their sides of the window, "room
+  clear". Scenes `windowEntry`, `windowEntryNight`.
+- **A blocked way** (ai/blockedWay.js): a locked door, rubble, fire, a drop without a rope, deep water,
+  wire; called on the radio or shouted; the mark closes the squad's grid there for a time; the teams
+  that hear it reroute (a man who chose deep water knowingly goes in).
+- **Laser marking** (ai/laserMark.js in ai/fireSupport.js; drawn by render/soldierFx.js): beam and dot,
+  the call with grid and description, the strike on the dot, a moving target followed, off when the
+  marker is hit or loses sight.
+- **Flares** (sim/signalFlares.js): red and green signals, illumination flares (rise, parachute, drift,
+  light for the AI's eyes: `w.flareBeams`), a burning one lands and ignites; friends come, enemies look.
+- Tests: windowEntry, blockedWay, laserMark, signalFlares.
+- Described in [People and AI: window entry, a blocked way, laser marks and flares](../engine/people-and-ai.md#window-entry-a-blocked-way-laser-marks-and-flares).
+- What's left: laminated glass not entered; no flashbang, no cover from the roof; the clips need a pass
+  in the Rig and the rope does not swing with the man; only squads call and use blocked marks; the
+  player cannot mark a target or fire a flare; the enemy ignores a dot on him; the beam not stopped by
+  glass; no clip of the flare shot; a green star means the same as a red one.
+
+## Phase CB — senses: mirrors, glass and the light
+
+**Status: Done (node); seen in the browser (surveilPost at night: the lobby's planar mirror, the
+office).** The request: agents see by one bounce off reflective surfaces (and are seen back), break or
+avoid mirrors that betray them, and look through glass by its state and the light. Branches `surveil`,
+`nightSight`, `creatures5` (the mirrors' look).
+
+- ai/reflect.js: the surfaces (placed mirrors: wall, convex, polished metal, still water; both faces of
+  every window against its back light; the cars' wing mirrors and paint), the bounce and its quality
+  by kind, size, angle and light. ai/perception.js perceive takes one bounce when the straight line
+  fails (`via` / `unsure` on the result; both ways by the geometry; within 60 m).
+- sim/surveil.js waryOfMirrors: a round at it, a blow within reach, or a step to the spot least on show;
+  dangers and hiding places spotted directly or in a mirror (spotDangers).
+- ai/glass.js: a pane's state (clear, dirty, tinted, misted, frosted, wet, blind, curtain), the veil of
+  the looker's own side's light, glare by day; the guards' and squads' noticing line goes through it.
+- **The light** (nightSight): ai/perception.js reads the light at a point (sim/lights.js: the sky's by
+  the sun, the moon's phase and the cloud; a third indoors; the local lights: fires, torches, lamps,
+  muzzle flashes, lit windows, flood lights, flares, headlights) instead of the air temperature; the
+  naked eye keeps ~0.4 of its range under a full moon, ~0.1 on a moonless night; night vision 0.8 of
+  the loss back, thermals all; guards' torches on at night; hearing 1.25× further in the dark.
+- Drawn: render/surveil.js, planar mirrors on ultra and high (medium one, since night2), glass on
+  silver below (MIRROR_LOOK).
+- Tests: reflect, glassSight, nightSight.
+- Described in [People and AI: reflections, glass and the light](../engine/people-and-ai.md#reflections-glass-and-the-light).
+- What's left: the avoid step decided, not walked; covering one's own reflection; the glass states not
+  drawn and not in the editor; screen-space reflections; a lit room not in a non-planar mirror; the
+  lights not occluded by walls; an indoor world lit day and night; explosions give no flash.
+
+## Phase CC — security cameras and their power
+
+**Status: Done (node); seen in the browser (surveilPost: the office at night, the monitor wall, the
+power cut; night2's monitors).** The request: CCTV cameras (fixed, pan, dome) on walls, poles and
+ceilings, a sense that raises the guards; cabled to a power cabinet and a recorder; killed by a cut
+cable, the power, the server room or a round by its hardening class. Branches `surveil`, `night2`.
+
+- models/surveillance.js: cctv (fixed / pan / dome; wall, pole, ceiling; plain / vandal / armoured),
+  powerCabinet (switch, main cable, lit group), serverRack (analytics or not), monitorWall, mirror,
+  guardedOffice.
+- sim/surveil.js: the cameras look with perceive (infrared while powered, through glass); a guard at
+  the monitors raises the guards in ~1 s, a server with analytics in 3 s, else only recorded; every way
+  of killing one (cable, cabinet, server shot, blown, burnt or soaked, the camera by HARDENING); the
+  cabinet's lamps go out with it; the guards notice a dead feed and a power cut. ai/darken.js: a
+  squad whose objective is watched cuts the power or shoots the cameras from out of their view.
+- Drawn (render/surveil.js): housings, the pan head, the LED; the monitor wall's feeds rendered from
+  each camera (512 px at 15 Hz on ultra to 96 px at 1 Hz on lowest); since night2 each screen as CCTV
+  shows it (infrared grey by night, name and time, VIDEO LOSS, black when the power is cut; sim/surveil.js
+  screenState), the monitor wall on its cabinet's power.
+- Scene `surveilPost` (src/surveilScene.js). Tests: test/surveil.test.js.
+- Described in [People and AI: security cameras and their power](../engine/people-and-ai.md#security-cameras-and-their-power).
+- What's left: the cables not drawn; a camera cannot be covered; the darken drill retries only after
+  45 s; the scenario's first contact at ~4 s (a guard's torch over the team: the start wants moving);
+  the feeds have no grain; the monitors give no light; no player UI for the cabinet or a cable.
+
+## Phase CD — wooden floors creak
+
+**Status: Done (node); not heard in a browser (headless captures have no sound).** The request: wood
+creaks under a step by the board, the weight and the step; heard by agents as a noise. Branch `creak`.
+
+- src/sim/boards.js: every wooden floor (wood, oak, pine, planks, parquet…) laid in boards (1.6 × 0.2 m
+  along w.boardAxis), each with its own age, loose (12 %) or nailed, pitch and squeak; wet boards
+  quieter, frozen ones sharper; the step (crawl … sprint, land, shift) and the weight set the chance and
+  level; a loose board creaks every step and is remembered (m.knownBoards: its nailed edge trodden next
+  time). Wired to the soldiers' footfalls and weight shifts, the player's steps, landings and rolls;
+  heard as a 'creak' noise by guards and squads. The voice: audio/footsteps.js creakVoice,
+  audio/sound.js creak, by the tier (creakDetail 0–3, creakVoices 2–8). ~2 µs a step on wood.
+- Tests: test/boardCreak.test.js.
+- Described in [Impacts, rigid bodies, floating and sound: wooden floors creak](../engine/physics-and-sound.md#wooden-floors-creak).
+- What's left: the frigate's decks (not voxels) and her crew, the guards walking alone and the animals
+  make no footfalls; ladders have no caller; a path does not go round a known board; no stair groan.
+
+## Phase CE — exhaust, the car in winter, shaped car bodies
+
+**Status: Done; seen in the browser (winterCar-shots and cars2-shots in `?scenario=winterMorning`: the
+frosted and snow-covered cars, the half-scraped screen, the fern frost, the plumes).** The request:
+exhaust by the weather into the air simulation, a parked car under snow and frost, cleared by the
+heater, wipers, a scraper, warm water; agents clear their glass or drive half blind; by the tier.
+Branches `winterCar`, `cars2`, `creatures5` (the yard's edge, the cars' sight).
+
+- sim/exhaust.js: every running engine's exhaust (heat, water, a diesel's soot, oxygen used) into the
+  air grid at its tailpipe each heat step: it fills a closed garage (models/garage.js); the coolant
+  warms and cools (c.engineT); the plume's mist by the mixing line (thick in a frost); the city's far
+  traffic its own (city/life.js trafficExhaust).
+- sim/carWinter.js: each pane a grid of cells (temperature, frost, glaze, snow, a wet film, mist inside),
+  the cabin's air, snow on the roof, bonnet and boot, rime; cleared by the heater off the coolant, the
+  heated rear window, wipers and washer (winter fluid or a glaze), a scraper, warm water; snow slides
+  off on a hard stop, a warm roof or at speed. sightOf: an AI driver creeps half blind or waits for
+  the heater; a man walking up to a frosted car starts it, brushes and scrapes it (clip `scrapeGlass`).
+- Shaped bodies (cars2: sim/carShape.js, render/carShape.js): every plain car of world.cars drawn as a
+  lofted, clear-coated body over its hidden voxels (dented, its glass gone and its paint burnt where
+  they are); the panes and snow cushions follow its lines; fern frost (render/frostCrystals.js).
+- Drawn (render/carWinter.js): the panes' state under a frost shader, snow cushions, plume puffs.
+  Tiers: frostRes, frostTex, carSnowSeg, plume, carBody.
+- Scene `winterMorning`. Tests: carWinter (13), carShape (6), carSight (3), edgeSnow.
+- Described in [Vehicles: exhaust and the car in winter](../engine/vehicles.md#exhaust-and-the-car-in-winter).
+- What's left: the city traffic's bodies get no frost; no lamps lit, no doors opening on a shaped body;
+  no player controls for wipers, heater or a scraper; the snow sliding off not drawn; the cabin has no
+  thermostat; no CO and no harm from a garage's fumes; the frost's glints and a deep-snow windscreen to
+  check; the blue car's sight ~0.01 driving off (to look into).
+
+## Phase CF — quality scales with the hardware: the audit
+
+**Status: Partly done (the tiers' fields, run-time switching and the ladder into ultra built and
+measured on the laptop; a discrete GPU not measured).** The principle (2026-11-23): every feature has
+tiers; the integrated GPU gets the best baseline it can run, a better GPU more detail, distance,
+resolution and samples, and the same scene still smooth. Branch `qualityAudit`.
+
+- render/quality.js: every tier has every audit field, each better or equal a tier up (`tex`, `aniso`,
+  `oceanSeg`, `sprayNear`, `waterMirror`, `figFar`, `figFull`, `figDetail`, `animRates`,
+  `creatureLod`, `leafNear`, `cover`, `flameNear`, `smokeSteps`, `viewReach`, `crowdNear`; with the
+  new features' own: faces, clouds, shores, creak, frost, plume, beams…); medium and below keep the
+  numbers the features were tuned to. Read at run time (quality.js `LIVE`, render/qualityApply.js):
+  a switch changes numbers, it compiles and builds nothing.
+- The ladder climbs into ultra (`autoStep`: frames under 15 ms for ~12 s) and starts by the GPU
+  (`gpuClass`, `startLevel`). A quality switch no longer freezes the page (render/pbr.js
+  `pbrSwitchPlan`: a smaller texture size copied from the mips, a bigger one baked in the background).
+- Measured on the laptop (Intel UHD, loaded): the auto tier settles at lowest in the intro, the city
+  and the great forest before and after, with the same work there; loading 65–96 s for the intro
+  (91–169 before); a switch medium → lowest 0.5 s at worst and no program (2.6 s before).
+- Tests: test/qualityTiers.test.js.
+- Described in [Performance and rendering: quality tiers](../engine/performance-and-rendering.md#quality-tiers-every-feature-by-the-hardware).
+- What's left: 2K textures on ultra (arrays of only the layers a scene uses); shadow cascades or a
+  fitted shadow camera, contact shadows; screen-space reflections; hair and cloth on figures; more fur
+  shells, tree density and forest billboards; the caustics' loop and pool sizes; the view distance;
+  the measurements on a discrete GPU; on this laptop the auto tier never climbs above lowest.
+
+## Phase CG — the office raid: the second demo film
+
+**Status: Done (node); seen in the browser (officeMovie-shots and office2-shots: every beat's key
+moment jumped to and captured, full figures).** The request: a van in rain on a highway, an office
+building, a helicopter insert onto the roof, a window entry, a fight upstairs, the car park and a C4
+door, a fight in a lab (a man thrown over a desk, glassware and screens broken, gas through the
+vents), with cameras, a blocked way, a laser mark, a flare and creaking floors on the way. Branches
+`officeMovie`, `office2`.
+
+- src/office/ (officeScene.js the world of two places: the motorway at 0.5 m and the office at 0.25 m;
+  officeMovie.js the director; officeScript.js the beats and shots; officeStage.js headless;
+  officeFilm.js the browser's), models/officeBlock.js (a two-storey block with a lab wing, 37 tempered
+  windows, six cameras on Cabinet A, the lab's Cabinet B, nine guards), lab things as furniture bodies
+  (models/furniturePieces.js: flask, beaker, reagent bottle, monitor, bench, chemicals shelf: broken,
+  they spill). `?scenario=officeMovie`, ▶ Play the office raid in the Movie panel (the intro's player
+  now takes a film). ~4 min 45 s in seven beats.
+- The cast are the world's own soldiers and guards; the systems do the rest (the van's driver, the
+  helicopter and its fast-rope, the window rappel, the C4, the masks, the gas in the air grid); the
+  film orders rounds, blows and throws, the glass, the power cut, the laser mark, the flare, the
+  blocked way. Rain on a car's glass and its wipers; spray off a wet road; a gas mask drawn.
+- office2: jumps land on their moment (jump(beat, at) / playTo; shots cut on the film's own events);
+  the player holds film and world till the scene is in (src/intro/filmHold.js); the stand-ins lit as
+  the scene (the white silhouettes); the helicopter modelled (render/heliMesh.js); the office's
+  finishes (render/officeDress.js: precast panels, reveals, the roof, plaster, ceilings, floors, door
+  frames; tiles gone with their voxels); the motorway's ground, lanterns and lit cars; the van's cab
+  open behind its glass.
+- Tests: test/officeMovie.test.js (8), test/officeJump.test.js (8).
+- Described in [The editor and tools: the office raid](../engine/editor-and-tools.md#the-office-raid-the-second-film).
+- What's left: the office once drawn without its finishes on a revisit (cause not found); the light
+  panels, the facade plaster and the driver behind the wipers to check; not jump-safe backwards; no
+  stairs; the guards are puppets; the gas hardly leaves the lab; no rotor or radio voices.
+
+## Phase CH — the road under the wheels, the weather and the wind on a car
+
+**Status: Done (node); not yet seen in the browser (`winterPass` was still loading after ~5 min on the
+loaded machine).** The user's request (2026-11-25): *"terrain impact on the wheels, snow coverage and
+ice making it slippery, uphill is tougher, and the weather's impact on steering: high side winds can
+push cars from the road"*. Branch `carDynamics`.
+
+- Already there: sim/groundContact.js μ per surface, wet and water films, sinkage, ruts, snow packed
+  and ploughed; the tyre model's slip, friction circle and ESP; the slope's pull.
+- Surfaces added: laid stone and tiles apart from tarmac, slush, hoar frost, black ice and glaze.
+  Tyres (params.tyres: all-season, summer, winter, snow chains), params.mass and params.cargo.
+- Split μ per wheel (a brake on one side's ice yaws the car; an open differential gives the slipping
+  wheel's torque; traction control).
+- sim/roadIce.js: per column open to the sky its top's temperature (a bridge's deck colder), its water,
+  black ice, freezing rain's glaze, hoar frost; it melts and dries; snow thawing turns to slush.
+- Uphill: a car slows on 12 %, a loaded truck crawls in a low gear, nothing but chains climbs an icy
+  hill; braking down an icy 6 % grade takes > 1.8× the flat's distance.
+- The wind (sim/carWind.js → carPhysics aeroForces; physics/carCore.js at the centre of pressure):
+  the weather's wind and gusts, drag, side force, rolling moment (a 30 m/s gust tips an empty box van),
+  lift; c.wind.
+- Drivers (ai/carDriver.js roadSense): the grip they see (not black ice till it bites), speed by μ,
+  slower in a side wind, the wheel held into it; the city's traffic slows and spaces out
+  (city/traffic.js roadCondition). Hills of coarse voxels driven as their slope (sim/cars.js
+  smoothGround).
+- Scene `winterPass`. Tests: test/carDynamics.test.js (9).
+- Described in [Vehicles: the road, the weather and the wind](../engine/vehicles.md#the-road-the-weather-and-the-wind).
+- What's left: see it in the browser; road ice, frost and slush not drawn; the HUD and the sound do not
+  use c.ground.label or c.wind; the SUV, bikes and tank take no wind or split μ; a parked car not blown;
+  terrace corners still caught on 0.5 m grids; no salt, ploughs, polished snow or ABS; a flat-plate
+  aerodynamic model (no shelter).
+
+## Phase CI — the night's light, and the fixes after the seventh browser check
+
+**Status: Done; seen in the browser (night2-shots, water4-shots, the office2 captures).** Not a
+request of its own: what the browser verification `verify7` found wrong in the scenes, fixed by the
+branches after it. Branches `verify7`, `night2`, `water2`, `water3`, `water4`, `office2` (and `faces2`,
+`creatures5`: under BV and BY).
+
+- **The night's light** (night2): beams of torches, weapon lights, flood lights and headlights as
+  light scattered in the air (render/lightBeams.js, quality `beam`), seen in fog, mist, rain, snow and
+  smoke, with a soft spot where they fall; the night lit as the agents see it (render/nightLight.js
+  from skyLightOf: the moon's phase and height, the stars, the cloud) and the eye adapted (exposure
+  1.9–2.8), a town's glow, the night's tone in the grade (render/post.js uNight); the frigates' stern
+  lanterns; lightning's strokes on a capped frame clock (view.js BOLT_STEP) and the fog lit for the flash.
+- **The kraken's white blobs**: its arms' water kept in range (verify7); the stand-ins while a program
+  compiles dimmed by the light and coloured their own (render/asyncCompile.js standColor, view.js
+  standInLight; office2's standInScale); a flash capped by the film camera's exposure too; a firefly
+  guard before the bloom (render/post.js FIREFLY).
+- **The sea** (water2–water4): the intro's jump back keeps its place built (quality.js keepPlaces,
+  view.js keptPlaces); the white water broken, not discs; the frigate's wet band 1.6 m down to 0.9 m up
+  with foam where the sea is; the sea's fine middle follows the camera by whole cells; the submarine's
+  jumping wires drawn as lines, her flooding holes a lit recess.
+- Tests: test/nightLight.test.js, test/waterLook.test.js, test/viewKeep.test.js, test/oceanRise.test.js,
+  test/sprayFoam.test.js.
+- Described in [Weather, sky and water: the night's light](../engine/weather-sky-water.md#the-nights-light).
+- What's left: a beam's soft edge at a wall and its shadows; exposure from the light model, not a
+  histogram; the intro's storm beat not captured again; the kraken drawn as a flat stand-in for a few
+  seconds after a jump (compile its programs ahead); the frigate's stepped lower planking and her heave;
+  the submarine's holes still dashes from afar; the monitors give no light.
+
 ## Order
 
-M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
+M → N → O → P → Q → R → S → T → W → U → V → Y → X → Z → AA → AB → AC → AD → AE → AF → AG → AH → AI → AJ → AK → AL → AM → AN → AO → AP → AQ → AR → AS → AT → AU → AV; then, split by domain, AW → AX → AY → AZ → BA → BB → BC (the frigate), BD (the railway), BE → BF (boats in the waves), BG → BH (animations), BI (the sea battle and its tactics) → BJ (the kraken: sighted and fled from by BI's tactics), BK (voyages), BI → BL (the docks and the shipyard: mending BI's damage) → BM (the intro movie, over all of them) → BN (ballistics and the sea's sounds); BO (the forests' creatures: the giant spider, monkeys, songbirds); BP (the forest floor: ground cover and webs in the trees, the webs drawn anew); BN → BQ (hail, on BN's ballistics); BR (the castle's court and its approach); BS (the submarine); BR → BT (the great hall and the king's feast, in BR's castle); BU (the game layer: saves, menus, gamepad, languages, access, the profiler); then the requests of 2026-11-23, a branch or more each: BV (faces: `faces`, `faces2`), BW (clouds: `clouds`), BX (shores and dunes: `dunes`, `water2`, `water3`, `water4`), BY (water-shy animals, apes, fish: `creatures3`, `creatures4`, `creatures5`), BZ and CA (the dog's scent; the soldiers' window entry, blocked ways, laser marks, flares: `soldiers2`), CB → CC (senses by mirrors and glass, the light; then the cameras as a sense: `surveil`, `nightSight`), CD (creaking wood: `creak`), CE (exhaust and the car in winter, shaped car bodies: `winterCar`, `cars2`), CF (the quality audit: `qualityAudit`), CA + CC + CD + CE → CG (the office raid film over them: `officeMovie`, `office2`), CE → CH (the road, the weather and the wind on a car, the user's later request: `carDynamics`); CI (the night's light and the fixes after the browser check `verify7`: `night2`, `water2`–`water4`, `office2`; the tests steadied under load: `fixTests6`, `fixTests7`). (The voyages were called BI, then BJ, in their own branch before the merges: the letters now are BI the sea battle, BJ the kraken, BK the voyages, BL the docks, BM the intro. In their own branches the forest floor, the castle's court and the submarine were each called BN, hail BO, the feast FEAST and the game layer GL: they are BP, BR, BS, BQ, BT and BU now.)
 
 Since 2026-11-18 the work is split by domain (editor; modelling; scenery and storytelling; rigging and
 animation; simulation and AI; rendering), an agent each in its own branch, merged here, then a
