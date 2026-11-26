@@ -140,6 +140,23 @@ export function iblHemiShare(dayF = 1) {
   return 0.4 + 0.6 * (1 - d);
 }
 
+/**
+ * Whether the sun's shadow map is drawn this frame: on, every `every` frames, and at once when the
+ * fit's centre or size moved by a tenth of its size (st: kept between frames).
+ */
+export function shadowUpdate(st, on, every, centre, R) {
+  if (!on) return false;
+  st.n = (st.n ?? 0) + 1;
+  const moved = st.R == null || Math.abs(st.R - R) > 0.1 * R || Math.hypot(st.x - centre.x, st.y - centre.y, st.z - centre.z) > 0.1 * R;
+  if (every > 1 && !moved && st.n < every) return false;
+  st.n = 0;
+  st.R = R;
+  st.x = centre.x;
+  st.y = centre.y;
+  st.z = centre.z;
+  return true;
+}
+
 /** A light's shadow drawn or not, without changing its castShadow (that would recompile the shaders). */
 function showShadow(l, on) {
   l.shadow.intensity = on ? 1 : 0;
@@ -494,6 +511,12 @@ export class View {
       cam.far = back + R * 2;
       cam.updateProjectionMatrix();
     }
+    // (medium and below: the map drawn every shadowEvery frames, render/quality.js; at once when the
+    // fit moved by a tenth of its size: a cut, a fast pan. Between, the map and its matrix are the
+    // last drawn, together: a moving thing's shadow a frame behind. The shadow pass was 5-6 % of
+    // the frame's CPU, its 2-4 million triangles the GPU's)
+    S.autoUpdate = shadowUpdate(this._shadowFit ??= {}, S.intensity > 0, this.preset?.shadowEvery ?? 1, centre, R);
+    if (S.autoUpdate) S.needsUpdate = true;
   }
 
   resize() {
