@@ -1,0 +1,143 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { autoStep, governFrame, governReset, median, LADDER, AUTO_BEST } from '../src/render/quality.js';
+
+// The adaptive quality's governor (render/quality.js governFrame, autoStep; render/view.js
+// governQuality): it measures steadily (the median of ~2 s windows, hitches and compiles left
+// out), keeps the look where a lower tier does not make the frames faster (the laptop: the
+// frame's cost the CPU's), climbs when the frames allow and does not see-saw.
+
+const MEDIUM = AUTO_BEST + 1;
+
+/**
+ * Frames at ~fps, for `secs` seconds: ms(level, i) each frame's time; skip(i) left out. Returns
+ * the levels gone through, and q.
+ */
+function run(q, secs, ms, { skip = () => false, t0 = 0, opts } = {}) {
+  let t = t0;
+  const seen = [];
+  for (let i = 0; t < t0 + secs; i++) {
+    const f = ms(q.level, i);
+    t += f / 1000;
+    const to = governFrame(q, f, t, skip(i), opts);
+    if (to != null) {
+      q.level = to;
+      seen.push(to);
+    }
+  }
+  return { seen, t };
+}
+
+test('median: the middle of a window, whatever its spikes', () => {
+  assert.equal(median([5, 1, 3]), 3);
+  assert.equal(median([4, 1, 3, 2]), 2.5);
+  assert.equal(median([30, 30, 30, 30, 900]), 30);
+  assert.equal(median([]), 0);
+});
+
+test('a steady 30 fps at medium stays at medium (not slow, not fast enough to climb)', () => {
+  const q = { level: MEDIUM };
+  const { seen } = run(q, 120, () => 30);
+  assert.deepEqual(seen, []);
+  assert.equal(q.level, MEDIUM);
+});
+
+test('one-off spikes and load hitches do not step down', () => {
+  const q = { level: MEDIUM };
+  // 30 ms frames with a 2 s freeze every 7 s, and a run of 300 ms frames (a garbage collection, a
+  // place's meshing) every 10 s
+  const ms = (lv, i) => (i % 210 === 100 ? 2000 : i % 300 < 4 ? 300 : 30);
+  const { seen } = run(q, 180, ms);
+  assert.deepEqual(seen, []);
+});
+
+test('frames that compiled shaders or loaded a place are left out', () => {
+  const q = { level: MEDIUM };
+  // 20 s of slow frames, all flagged (compiling), then steady 30 ms
+  const ms = (lv, i) => (i < 200 ? 120 : 30);
+  const { seen } = run(q, 60, ms, { skip: (i) => i < 200 });
+  assert.deepEqual(seen, []);
+  assert.equal(q.level, MEDIUM);
+});
+
+test('slow frames that a lower tier makes faster: steps down, as far as it helps', () => {
+  const q = { level: MEDIUM };
+  // GPU-bound: medium 60 ms, low 34 ms, lowest 25 ms
+  const ms = (lv) => [12, 20, 60, 34, 25][lv];
+  const { seen } = run(q, 60, ms);
+  assert.deepEqual(seen, [3]);
+  assert.equal(q.level, 3, 'low is fast enough (34 ms under the slow mark): no further');
+  // slower still at low: on to the lowest
+  const q2 = { level: MEDIUM };
+  run(q2, 90, (lv) => [12, 20, 90, 60, 30][lv]);
+  assert.equal(q2.level, 4);
+});
+
+test('slow frames that no tier makes faster (the CPU): the step down is undone, the look kept', () => {
+  const q = { level: MEDIUM };
+  // CPU-bound: ~100 ms whatever the tier (lowest barely faster)
+  const ms = (lv) => [104, 102, 100, 97, 95][lv];
+  const { seen, t } = run(q, 120, ms);
+  assert.deepEqual(seen, [3, MEDIUM], 'one try down, then back');
+  assert.equal(q.level, MEDIUM);
+  // and not tried again while the hold lasts (LADDER.uselessS)
+  const r = run(q, LADDER.uselessS - 130, ms, { t0: t });
+  assert.deepEqual(r.seen, []);
+  // after it: tried once more (the scene may have changed), undone again
+  const r2 = run(q, 60, ms, { t0: r.t });
+  assert.deepEqual(r2.seen, [3, MEDIUM]);
+});
+
+test('a light scene climbs to high, and to ultra only on frames faster still', () => {
+  const q = { level: MEDIUM };
+  run(q, 60, (lv) => [30, 20, 15, 12, 10][lv]);
+  assert.equal(q.level, 1, 'high: 20 ms there, not under the ultra mark');
+  const q2 = { level: MEDIUM };
+  run(q2, 90, () => 10);
+  assert.equal(q2.level, 0, 'ultra');
+});
+
+test('no see-saw: a climb that turns out too slow is undone and held off', () => {
+  const q = { level: MEDIUM };
+  // medium 20 ms (fast), high 50 ms (slow): climbs once, falls back, stays
+  const ms = (lv) => [80, 50, 20, 15, 12][lv];
+  const { seen } = run(q, 110, ms);
+  assert.deepEqual(seen, [1, MEDIUM]);
+  assert.equal(q.level, MEDIUM);
+});
+
+test('governReset forgets the window being gathered (a scene loading)', () => {
+  const q = { level: MEDIUM };
+  run(q, 1.5, () => 120);
+  assert.ok(q.buf.length > 0);
+  governReset(q);
+  assert.equal(q.buf.length, 0);
+  assert.equal(q.t0, null);
+});
+
+test('after a switch the frames of the next moments are not counted (the switch\'s own work)', () => {
+  const q = { level: MEDIUM };
+  // medium slow (GPU), low fast; the first second at low has 200 ms frames (the switch itself)
+  let switchedAt = null;
+  let t = 0;
+  for (let i = 0; t < 40; i++) {
+    const f = q.level === 3 && switchedAt != null && t - switchedAt < LADDER.settleS * 0.9 ? 200 : [10, 20, 70, 30, 25][q.level];
+    t += f / 1000;
+    const to = governFrame(q, f, t, false);
+    if (to != null) {
+      q.level = to;
+      switchedAt = t;
+    }
+  }
+  assert.equal(q.level, 3, 'stays at low: the switch\'s slow frames did not count');
+});
+
+test('autoStep: a window under the slow mark resets the count', () => {
+  const q = { level: MEDIUM };
+  assert.equal(autoStep(q, 80, 1), null);
+  assert.equal(autoStep(q, 80, 2), null);
+  assert.equal(autoStep(q, 30, 3), null);
+  assert.equal(autoStep(q, 80, 4), null);
+  assert.equal(autoStep(q, 80, 5), null);
+  assert.equal(autoStep(q, 80, 6), MEDIUM + 1);
+});

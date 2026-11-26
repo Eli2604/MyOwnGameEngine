@@ -126,20 +126,53 @@ export const AUTO_BEST = 1;
 export const AUTO_TOP = 0;
 
 /**
- * The adaptive ladder (render/view.js governQuality), by the mean frame time of each window of
- * ~1.5 s: slow windows in a row step down, fast ones step up; into ultra only on faster frames still
- * (ultraMs), and a level that proved too slow soon after a climb into it (within holdWin windows)
- * is not tried again for holdS seconds (no see-saw).
+ * The adaptive ladder (render/view.js governQuality, through governFrame below), by the MEDIAN
+ * frame time of each window of ~2 s (a hitch, a place coming in or a garbage collection moves a
+ * mean, not a median): slow windows in a row step down, fast ones step up; into ultra only on
+ * faster frames still (ultraMs). Frames that compiled shaders, loaded a place or followed a
+ * switch are left out (governFrame's skip, settleS), and so is a lone frame far over the last
+ * median (hitchX). No see-saw:
+ *   - a level that proved too slow soon after a climb into it (within holdWin windows) is not
+ *     tried again for holdS seconds;
+ *   - a step down that did not make the frames faster (by gainMin, judged over judgeWin windows)
+ *     is undone, and the levels under it are not tried again for uselessS seconds: the frame's
+ *     cost is the CPU's (the simulation, the draw calls), which no tier takes away, so the look
+ *     is kept (the laptop: lowest was barely faster than medium in the dock, the city, the forest).
+ * slowMs is a frame rate under ~25 (the aim is a steady 30), fastMs over ~40: a level up has room.
  */
-export const LADDER = { slowMs: 55, fastMs: 22, ultraMs: 15, slowWin: 2, fastWin: 5, ultraWin: 8, holdWin: 8, holdS: 120 };
+export const LADDER = { winS: 2, minFrames: 12, slowMs: 40, fastMs: 24, ultraMs: 15, slowWin: 3, fastWin: 5, ultraWin: 8, holdWin: 8, holdS: 120, judgeWin: 2, gainMin: 0.12, uselessS: 300, settleS: 2, hitchX: 4, hitchRun: 5 };
+
+/** The median of the first n numbers of a (sorted in place). */
+export function median(a, n = a.length) {
+  if (!n) return 0;
+  const s = a.length === n ? a : a.slice(0, n);
+  s.sort((x, y) => x - y);
+  return n & 1 ? s[n >> 1] : 0.5 * (s[(n >> 1) - 1] + s[n >> 1]);
+}
 
 /**
  * One window of the ladder: q { level, slowFor, fastFor, ... } (kept between calls), ms the
- * window's mean frame time, now in seconds; top the best level allowed (software rendering:
+ * window's median frame time, now in seconds; top the best level allowed (software rendering:
  * medium), floor the worst. Returns the level to go to, or null to stay.
  */
 export function autoStep(q, ms, now, { top = AUTO_TOP, floor = QUALITY_LEVELS.length - 1, L = LADDER } = {}) {
   q.win = (q.win ?? 0) + 1;
+  // a step down being judged: did it make the frames faster? (if not, back up, and stay there)
+  if (q.judge) {
+    const J = q.judge;
+    if (++J.wins >= L.judgeWin) {
+      q.judge = null;
+      if (1 - ms / J.before < L.gainMin && J.from >= top) {
+        q.useless = J.from;
+        q.uselessUntil = now + L.uselessS;
+        q.slowFor = q.fastFor = q.ultraFor = 0;
+        q.upAt = null;
+        return J.from;
+      }
+    }
+  }
+  if (q.useless != null && now >= q.uselessUntil) q.useless = null;
+  const low = q.useless != null ? Math.min(floor, q.useless) : floor;
   if (ms > L.slowMs) {
     q.slowFor = (q.slowFor ?? 0) + 1;
     q.fastFor = q.ultraFor = 0;
@@ -147,12 +180,12 @@ export function autoStep(q, ms, now, { top = AUTO_TOP, floor = QUALITY_LEVELS.le
     q.fastFor = (q.fastFor ?? 0) + 1;
     q.slowFor = 0;
   } else q.slowFor = q.fastFor = q.ultraFor = 0;
-  if (q.slowFor >= L.slowWin && q.level < floor) {
+  if (q.slowFor >= L.slowWin && q.level < low) {
     // (fell back soon after climbing: that level is too much here for a while)
     if (q.upAt != null && q.win - q.upAt <= L.holdWin) {
       q.ceil = q.level;
       q.ceilUntil = now + L.holdS;
-    }
+    } else q.judge = { from: q.level, before: ms, wins: 0 };
     q.slowFor = 0;
     q.upAt = null;
     return q.level + 1;
@@ -165,9 +198,46 @@ export function autoStep(q, ms, now, { top = AUTO_TOP, floor = QUALITY_LEVELS.le
   if (up === 0 ? q.ultraFor >= L.ultraWin : q.fastFor >= L.fastWin) {
     q.fastFor = q.ultraFor = 0;
     q.upAt = q.win;
+    q.judge = null;
     return up;
   }
   return null;
+}
+
+/**
+ * One frame into the ladder: ms the frame's time, now in seconds; skip: the frame compiled
+ * shaders, loaded a place or was held (not the scene's own pace). Frames are gathered into
+ * windows of winS seconds (at least minFrames); each window's median goes to autoStep. After a
+ * switch nothing is gathered for settleS (the switch's own work). Returns the level to go to,
+ * or null. opts: autoStep's.
+ */
+export function governFrame(q, ms, now, skip = false, opts = {}) {
+  const L = opts.L ?? LADDER;
+  const buf = (q.buf ??= []);
+  if (q.t0 == null) q.t0 = now;
+  if (skip || (q.settleUntil != null && now < q.settleUntil)) return null;
+  // (a lone hitch: far over the last window's median; several in a row are the scene's pace now)
+  if (q.lastMs && ms > L.hitchX * q.lastMs && (q.hitches = (q.hitches ?? 0) + 1) <= L.hitchRun) return null;
+  q.hitches = 0;
+  buf.push(ms);
+  if (now - q.t0 < L.winS || buf.length < L.minFrames) {
+    // (a window that could not fill, its frames too slow for minFrames: closed after 3 windows' time)
+    if (!(buf.length >= 3 && now - q.t0 >= 3 * L.winS)) return null;
+  }
+  const m = median(buf);
+  buf.length = 0;
+  q.t0 = now;
+  q.lastMs = m;
+  const to = autoStep(q, m, now, opts);
+  if (to != null) q.settleUntil = now + L.settleS;
+  return to;
+}
+
+/** Forget the window being gathered (a scene loading, the governor off): it starts afresh. */
+export function governReset(q) {
+  if (q.buf) q.buf.length = 0;
+  q.t0 = null;
+  q.slowFor = q.fastFor = q.ultraFor = 0;
 }
 
 /**

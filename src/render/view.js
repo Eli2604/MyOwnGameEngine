@@ -13,7 +13,7 @@ import { DebrisRenderer } from './debris.js';
 import { WorldSurface } from './worldSurface.js';
 import { PostFX } from './post.js';
 import { bakePBR, pbrTick, setPBRQuality } from './pbr.js';
-import { presetOf, AUTO_BEST, QUALITY_LEVELS, autoStep, gpuClass, startLevel } from './quality.js';
+import { presetOf, AUTO_BEST, QUALITY_LEVELS, governFrame, governReset, gpuClass, startLevel } from './quality.js';
 import { applyQualityKnobs } from './qualityApply.js';
 import { setFaceView } from '../operator/faceAnim.js';
 import { VolumeRenderer } from './volume.js';
@@ -234,7 +234,7 @@ export class View {
     // adaptive quality: slow frames (no graphics card: rendering in software) step the
     // resolution, ambient occlusion and shadows down, fast ones step them back up
     this.adaptive = true;
-    this.quality = { level: AUTO_BEST, t0: 0, frames: 0, slowFor: 0, fastFor: 0, base: Math.min(window.devicePixelRatio || 1, 2) };
+    this.quality = { level: AUTO_BEST, t0: null, slowFor: 0, fastFor: 0, base: Math.min(window.devicePixelRatio || 1, 2) };
     {
       const gl = this.renderer.getContext();
       const info = gl.getExtension('WEBGL_debug_renderer_info');
@@ -1370,37 +1370,32 @@ export class View {
     this.voxels.seeThroughWater = this.waterMirror.mode !== 'off';
   }
 
-  /** Watch the frame time and step the quality down (or back up). */
+  /**
+   * Watch the frame time and step the quality down (or back up): each frame's time into the
+   * ladder (render/quality.js governFrame: the median of windows of ~2 s, a step down that did not
+   * help undone). Left out: the frames while a scene loads behind the loading screen, those that
+   * compiled shaders (on a D3D11 GPU the large ones take seconds each while a scene, the figures or
+   * a new place come in) and a second after, and those while a place is built in the background
+   * (this.placeBusy, set by main.js: the prebuild; the scenery's jobs).
+   */
   governQuality() {
     if (!this.adaptive) return;
     const q = this.quality;
-    // (nor while a scene loads behind the loading screen: its programs compiling, the frames not its own)
+    const now = performance.now() / 1000;
+    const ms = q.lastT ? (now - q.lastT) * 1000 : 0;
+    q.lastT = now;
     if (this.loadingHold) {
-      q.t0 = 0;
-      q.frames = q.slowFor = q.fastFor = 0;
+      governReset(q);
       return;
     }
-    const now = performance.now();
-    if (!q.t0) q.t0 = now;
-    // (a frame that compiled shaders is not the scene being slow: on a D3D11 GPU the large ones take
-    // seconds each while a scene, the figures or a new place come in, and the quality fell to the
-    // lowest and took half a minute or more to climb back. Such spans are left out.)
     const progs = this.renderer.info?.programs?.length ?? 0;
     if (progs !== q.progs) {
       q.progs = progs;
-      q.t0 = now;
-      q.frames = 0;
-      return;
+      q.skipUntil = now + 1;
     }
-    q.frames++;
-    const span = now - q.t0;
-    if (span < 1500) return;
-    const ms = span / q.frames;
-    q.t0 = now;
-    q.frames = 0;
-    // slow: under ~18 frames a second for a few seconds; fast: over ~45 for longer; up to ultra on
-    // faster frames still (render/quality.js autoStep; software rendering no higher than medium)
-    const to = autoStep(q, ms, now / 1000, { top: this.softwareGpu ? AUTO_BEST + 1 : 0 });
+    const skip = !ms || now < (q.skipUntil ?? 0) || !!this.placeBusy || (this.scenery?.jobs?.length ?? 0) > 0;
+    // (software rendering no higher than medium)
+    const to = governFrame(q, ms, now, skip, { top: this.softwareGpu ? AUTO_BEST + 1 : 0 });
     if (to != null) this.setQuality(to);
   }
 

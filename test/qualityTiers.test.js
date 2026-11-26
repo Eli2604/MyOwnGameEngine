@@ -86,14 +86,14 @@ test('a switch re-bakes the textures only for a bigger size, and then in the bac
   }
 });
 
-/** Run the ladder over windows of these mean frame times (ms) from a level; the levels it went through. */
+/** Run the ladder over windows of these median frame times (ms; or a function of the level) from a level; the levels it went through. */
 function ladder(level, frames, opts) {
   const q = { level };
   const seen = [level];
   let t = 0;
   for (const ms of frames) {
     t += 1.5;
-    const to = autoStep(q, ms, t, opts);
+    const to = autoStep(q, typeof ms === 'function' ? ms(q.level) : ms, t, opts);
     if (to != null) {
       q.level = to;
       seen.push(to);
@@ -111,8 +111,8 @@ test('the adaptive ladder climbs past high to ultra on fast frames', () => {
   assert.equal(ladder(4, Array(60).fill(LADDER.ultraMs + 3)).q.level, 1);
   // software rendering: never above medium
   assert.equal(ladder(4, Array(60).fill(8), { top: 2 }).q.level, 2);
-  // slow: down to the lowest
-  assert.equal(ladder(1, Array(20).fill(120)).q.level, 4);
+  // slow, and each step down helps: down to the lowest
+  assert.equal(ladder(1, Array(30).fill((lv) => 200 - 30 * lv)).q.level, 4);
   // middling: stays
   assert.equal(ladder(2, Array(30).fill(35)).q.level, 2);
 });
@@ -129,7 +129,7 @@ test('the ladder does not see-saw: a level too slow right after the climb is hel
   };
   run(8, 10); // climbs to ultra
   assert.equal(q.level, 0);
-  run(80, 2); // too slow there: back to high
+  run(80, LADDER.slowWin); // too slow there: back to high
   assert.equal(q.level, 1);
   run(8, 40); // fast again at high (60 s): not back to ultra yet
   assert.equal(q.level, 1);
