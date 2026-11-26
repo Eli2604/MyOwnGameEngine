@@ -458,9 +458,35 @@ were tuned to on the integrated GPU; high and ultra get more detail, distance an
 They are read at run time (quality.js `LIVE`): a switch changes numbers; it compiles and builds
 nothing. A texture size down is copied from the bigger arrays' mips, one up is baked in the
 background while the old arrays are drawn (render/pbr.js `pbrSwitchPlan`). **Auto** starts by the GPU
-(`gpuClass`, `startLevel`: high on a discrete one, medium on an integrated one), steps down on slow
-frames and climbs up to ultra on frames under 15 ms for ~12 s (`autoStep`; a level found too slow
-right after a climb is not tried again for 2 minutes).
+(`gpuClass`, `startLevel`: high on a discrete one, medium on an integrated one) and is governed
+by render/quality.js `governFrame` (render/view.js `governQuality` feeds it each frame's time):
+
+- it measures the **median** frame time of windows of ~2 s (a hitch, a garbage collection or a
+  place's meshing moves a mean, not a median), leaving out the frames that compiled shaders (and a
+  second after), those while a place is built in the background (the prebuild, the scenery's jobs),
+  those behind the loading screen, the ~2 s after a switch (the switch's own work) and a lone frame
+  over 4× the last median;
+- three windows over 40 ms (under ~25 fps; the aim is a steady 30) step down; five under 24 ms step
+  up, into ultra only under 15 ms for ~16 s;
+- **a step down that did not help is undone** (`autoStep`'s judge: two windows after it, the
+  frames not 12 % faster) and the levels under it are not tried for 5 minutes: the frame's cost was
+  the CPU's (the simulation, three.js's draw submission), which no tier takes away, so the look is
+  kept. On the laptop (Intel UHD) the dock, the city and the great forest were ~100–200 ms a frame at
+  every tier, lowest barely faster than medium, and auto had gone to the lowest in each;
+- a level found too slow right after a climb into it is not tried again for 2 minutes.
+
+Tested in test/qualityGovernor.test.js (spikes, compiles, a GPU-bound and a CPU-bound scene, a
+light one, the see-saw).
+
+What medium and below also leave out for the frame (docs/TODO.md Performance): the sun's shadow map is
+drawn every other frame (`shadowEvery`; at once when its fit moves by a tenth: a cut; high and ultra
+every frame); the frigate's and the shipyard's crews are full figures within the tier's `figFar`
+(23 m on medium, 40 on ultra as before; render/frigateCrew.js `crewNear`), their shadows within
+twice its `figDetail`, and posed every frame only within 9 m, further by the tier's `animRates`
+(`crewEvery`). On every tier: a train's door leaves are drawn merged while its doors are shut
+(render/railTrain.js), the workers' meshing jobs are gathered within the meshing's budget a frame
+(render/worldSurface.js), and a GPU air solver that keeps falling behind (its readback past
+`MAX_GPU_WAIT`) leaves the air on the CPU for a while (sim/solverBackend.js `gpuBackoff`).
 
 ## Many people: full figures within a budget, the far crowd instanced
 
