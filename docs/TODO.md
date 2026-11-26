@@ -548,11 +548,11 @@ scenes still too slow to play smoothly:
     in the shared pool;
   - after the loading screen the quality steps down to the lowest on this machine (the frame time,
     the world's CPU step: not the compiles, which the governor leaves out).
-- tankDuel at night (the magicians' conjured night, the moon under the horizon): the ground is
-  exactly black once the sky has turned (it reads during the turn). Not the fog zones, the exposure
-  or the AO (checked one by one); the night now has a floor of light (view.js NIGHT_SKY_K: the
-  night sky's own light from high up, the hemisphere's night floor 0.42) but the ground stays 0:
-  something multiplies it out at night (the environment map from the night sky?).
+- tankDuel at night: the ground was exactly black under the conjured night. Fixed by the browser
+  check verify6 (adb2bcd): the hemisphere's share was cut to 40 % at night as if the environment
+  map carried the sky, but the night's map is near black; it is kept whole by night now. The night
+  pass night2 then set the night's exposure from the light model (render/nightLight.js), and
+  verify7 saw the conjured night navy, not black. Left: its conjured fog barely shows at night.
 - The stand-ins (render/crowdFigures.js) have no arms that hold anything: a captain's papers float
   at the pose's point beside his stand-in until his full figure is drawn.
 
