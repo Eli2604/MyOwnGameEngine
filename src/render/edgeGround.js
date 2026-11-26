@@ -247,3 +247,24 @@ export function shoreSkirt(world) {
   if (!GROUNDS.has(layer)) layer = 'sand';
   return { pos, idx, layer };
 }
+
+/**
+ * The land round the box as a ring (render/view.js `ground` with an edge): a square `half` metres
+ * out from the box's middle each way, the box's own footprint (sx × sz m) left open. Inside the box
+ * the scene draws its own ground; a plane through it (as it was) lay over whatever is lower than
+ * the edge: a gully, a pit, a road under the snow's level once the plane was raised by the snow
+ * along the edge (the winter pass: its whole road and bridge deck drawn as the land round it).
+ * -> { pos: [x, y, z, ...] (y 0, about the box's middle), idx: [...] } (8 triangles).
+ */
+export function edgeRing(sx, sz, half) {
+  const a = sx / 2, b = sz / 2, H = Math.max(half, a + 1, b + 1);
+  // outer 0..3, inner 4..7 (corners in the same order)
+  const pos = [-H, 0, -H, H, 0, -H, H, 0, H, -H, 0, H, -a, 0, -b, a, 0, -b, a, 0, b, -a, 0, b];
+  const idx = [];
+  // (each side: outer k, k+1 and inner k, k+1; counter-clockwise seen from above: faces up)
+  for (let k = 0; k < 4; k++) {
+    const k1 = (k + 1) % 4;
+    idx.push(k, 4 + k, k1, k1, 4 + k, 4 + k1);
+  }
+  return { pos, idx };
+}

@@ -273,7 +273,10 @@ const SUV_LAP = [[30, 0, 13], [50, 0, 14], [72, -3, 10, 'drift'], [78, -12, 9, '
 const SUV_FILM = lapFilm(SUV_LAP, 20, 30, 'car:luxury suv:1', 'SUV', 0.4);
 // the winter pass (winterPass): its road's lap (world x, z: east along z 20, back along z 24, turning
 // at the ends), from where a vehicle stands (x0, z 20), at k × the speeds; the bridge deck's height
-const WINTER_PASS_PTS = [[55, 13, 15], [105, 13, 14], [132, 13, 13], [141, 15, 6], [136, 17, 7], [105, 17, 14], [55, 17, 13], [18, 17, 13], [9, 15, 6], [14, 13, 8], [35, 13, 14]];
+// (round each turning place a loop it fits: out to the right of its lane first, then round on the
+// lock a car has (~4.5 m; the van's ~6.5), back in the other lane: a U-turn from lane to lane, 4 m apart, did not fit
+// and ran out onto the snow of the fields)
+const WINTER_PASS_PTS = [[55, 13, 15], [105, 13, 14], [129, 13, 10], [137, 9, 6], [145, 14, 5], [141, 21, 5], [131, 17, 8], [105, 17, 14], [55, 17, 13], [21, 17, 10], [13, 21, 6], [5, 16, 5], [9, 9, 5], [19, 13, 8], [35, 13, 14]];
 const WINTER_PASS_LAP = (x0, k) => WINTER_PASS_PTS.map(([x, z, v]) => [x - x0, z - 13, Math.round(v * k * 10) / 10]);
 const WINTER_PASS_DECK = 2; // (its base: the deck 1 m thick, its top level with the road)
 const TANK_LAP = [[30, 0, 8], [70, 10, 9], [95, 35, 7], [80, 62, 8], [40, 66, 9], [10, 45, 7]];
@@ -1136,7 +1139,7 @@ export const SCENARIOS = {
   },
   winterPass: {
     name: 'Winter mountain road: snow, black ice on the bridge, a gusty side wind (car dynamics)',
-    description: 'An early winter morning on a mountain road, the fields under snow, the air just above freezing and a strong gusty wind across the road. The road is wet from the night; on the bridge over the gully (air under its deck: it cooled further in the night) the wet has frozen: black ice, unseen. On the hill top the snow has drifted across the road and turned to slush. A car on winter tyres laps the road (it slows for the slush, comes onto the bridge at its speed, feels the ice go and is slower over it the next time round, the wheel held into the gusts); an empty high-sided box van laps behind it (the gusts push it across its lane and lean on it: it goes much slower); a truck with 18 t on crawls up the hill in a low gear. Yours, on snow chains, stands at the start: E at the driver door, W/S/A/D. Weather › Wind: a gale (30 m/s) blows the van over; Temperature: below −2 °C the whole road freezes; freezingRain: a glaze on everything. sim/groundContact.js, sim/roadIce.js, sim/carWind.js, ai/carDriver.js roadSense.',
+    description: 'An early winter morning on a mountain road, the fields under snow, the air just above freezing and a strong gusty wind across the road. The road is wet from the night; on the bridge over the gully (air under its deck: it cooled further in the night) the wet has frozen: black ice, unseen. On the hill top the snow has drifted across the road and turned to slush. A car on winter tyres laps the road (it slows for the slush, comes onto the bridge at its speed, feels the ice go and is slower over it the next time round, the wheel held into the gusts); an empty high-sided box van laps behind it (the gusts push it across its lane and lean on it: it goes much slower); a truck with 7 t on crawls up the hill in its first gear (more and it would not: it would roll back, the driver on the brakes). Yours, on snow chains, stands at the start: E at the driver door, W/S/A/D. Weather › Wind: a gale (30 m/s) blows the van over; Temperature: below −2 °C the whole road freezes; freezingRain: a glaze on everything. sim/groundContact.js, sim/roadIce.js, sim/carWind.js, ai/carDriver.js roadSense.',
     world: { size: [150, 12, 30], h: 0.25, ground: 'soil' },
     weather: w({ ambient: 0.5, humidity: 0.92, windSpeed: 11, windDir: 90, vary: 'changeable', rain: 0, fog: 0.04, sunshine: 0.9, time: 7.6, day: 25, season: 'winter', snowCover: 0, iceCover: 0, roadWet: 0.3 }),
     timeScale: 1,
@@ -1148,8 +1151,10 @@ export const SCENARIOS = {
       { type: 'terrain', params: { width: 150, depth: 30, base: 3, surface: 'snow', snow: 0.25, areas: [
         { name: 'Hill', shape: 'rectangle', x: -10, z: 0, width: 36, depth: 30, height: 3, slope: 22, profile: 'linear', surface: 'snow', snow: 0.25 },
         { name: 'Road', shape: 'rectangle', x: 0, z: 0, width: 136, depth: 9, height: 0, slope: 0, surface: 'paving' },
-        { name: 'Turning place W', shape: 'ellipse', x: -65, z: 0, width: 14, depth: 14, height: 0, slope: 0, surface: 'paving' },
-        { name: 'Turning place E', shape: 'ellipse', x: 65, z: 0, width: 14, depth: 14, height: 0, slope: 0, surface: 'paving' },
+        { name: 'Turning place W', shape: 'ellipse', x: -65, z: 0, width: 20, depth: 25, height: 0, slope: 0, surface: 'paving' },
+        { name: 'Turning place E', shape: 'ellipse', x: 65, z: 0, width: 20, depth: 25, height: 0, slope: 0, surface: 'paving' },
+        // (a lay-by off the west lane, cleared: yours stands in it, under the night's snow)
+        { name: 'Lay-by', shape: 'rectangle', x: -47, z: 6, width: 9, depth: 3.5, height: 0, slope: 0, surface: 'paving' },
         { name: 'Drift on the hill top', shape: 'rectangle', x: -10, z: 0, width: 8, depth: 9, height: 0, slope: 0, surface: 'snow', snow: 0.07 },
         { name: 'Gully', shape: 'rectangle', x: 40, z: 0, width: 8, depth: 30, height: -3.5, slope: 1.2, surface: 'rock' },
       ] }, x: 75, z: 15 },
@@ -1160,7 +1165,7 @@ export const SCENARIOS = {
       // a car on winter tyres lapping it, a box van behind it, a loaded truck
       { type: 'car', params: { bodyColor: '#7a1d1d', tyres: 'winter', crewMen: 1, crewKind: 'civilian', lap: WINTER_PASS_LAP(50, 1) }, x: 50, y: 'auto', z: 13, rotation: 0 },
       { type: 'car', params: { bodyColor: '#e8e8e4', length: 5.5, width: 2.1, height: 2.6, mass: 2200, tyres: 'allSeason', crewMen: 1, crewKind: 'civilian', lap: WINTER_PASS_LAP(30, 0.85) }, x: 30, y: 'auto', z: 13, rotation: 0 },
-      { type: 'car', params: { bodyColor: '#3b5d3a', length: 5.5, width: 2.2, height: 2.0, powertrain: 'diesel', cargo: 18000, crewMen: 1, crewKind: 'civilian', lap: WINTER_PASS_LAP(12, 0.7) }, x: 12, y: 'auto', z: 13, rotation: 0 },
+      { type: 'car', params: { bodyColor: '#3b5d3a', length: 5.5, width: 2.2, height: 2.0, powertrain: 'diesel', cargo: 7000, crewMen: 1, crewKind: 'civilian', lap: WINTER_PASS_LAP(12, 0.7) }, x: 12, y: 'auto', z: 13, rotation: 0 },
       // yours: snow chains on
       { type: 'car', params: { bodyColor: '#2f5fa8', tyres: 'chains' }, x: 28, y: 'auto', z: 20.6, rotation: 0 },
       { type: 'tree', params: { species: 'pine', height: 7, crownRadius: 1.8, seed: 3 }, x: 50, y: 'auto', z: 26 },

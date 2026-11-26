@@ -128,8 +128,12 @@ below).
   steering and its body on its springs.
 - **AI drivers** (`ai/carDriver.js`): `driveTo(car, target, { speed })` plans a route over the
   ground (A* on 1 m cells: roads cost less, walls, trees and water are out, steps of more than
-  ~0.6 m too), follows it by pure pursuit, slows for bends, stops for what is ahead and steers
-  round cars and men just off its line, backs out when stuck. A squad falling back to a car, or
+  ~0.6 m too; a cell's surface the lowest with headroom over it, but a road deck open to the sky
+  over ground that is no road, a bridge over a gully, is the deck), follows it by pure pursuit,
+  slows for bends, stops for what is ahead (another car by its box turned to its way) and steers
+  round cars and men just off its line, backs out when stuck (not under power down a hill: let back
+  down on the brakes). Past the end of a route that stops short of its target it plans again, then
+  gives the leg up, rather than turning at full lock there. A squad falling back to a car, or
   mounting up to back up a team that called, is driven by the man at its wheel
   (`ai/vehicles.js` car adapter: seats with their weight).
 - **Sound** (`audio/carSound.js`, `audio/carVoices.js`): the engine at its firing frequency (rpm /
@@ -157,10 +161,20 @@ a gusty 11 m/s side wind; yours on chains at the start).
   clear sky, the sun, the ground's warmth; a bridge's deck has air under it and cools further and
   faster) and its water (rain, melt, `weather.roadWet`): black ice where that freezes, freezing
   rain's glaze (`weather.freezingRain`), hoar frost under the dew point; it melts and dries. Snow
-  lying is the snow field's (sim/snow.js); thawing under the wheels it turns to slush.
+  lying is the snow field's (sim/snow.js); thawing under the wheels it turns to slush. **Drawn**
+  (render/roadIce.js, a hook at the end of the world surface's pbrMain, render/pbr.js): a float
+  texture of the field (water, ice, a glaze's sign, frost × its edge weight, the top's height) read
+  on the up-facing surface at the column's top: wet darker and glossy (on medium and up the water
+  standing in the hollows), black ice a glaze hardly seen (a little darker and bluer, smoother than
+  wet: the sky in it), a freezing rain's glaze paler, hoar frost white crystals on the high points,
+  most by the verges and the parapets. Copied over ≤ 4 times a second; by the tier (quality.js
+  `roadIce`: 1 the tints and gloss on low and lowest, 2 the pools, crystals and a ragged edge, 3 the
+  frost's glints on ultra). One texture fetch a fragment.
 - **Uphill**: the engine's torque through the gears against the slope: a car slows on 12 %, a truck
-  with 20 t on crawls in a low gear, on an icy hill nothing but chains gets up (the wheels spin, it
-  slides back); braking down an icy 6 % grade takes > 1.8× the flat's distance. Coarse terraces
+  with 7 t on crawls in its first gear (the winter pass's: with 18 t its diesel could not hold the
+  14 % hill from a crawl), on an icy hill nothing but chains gets up (the wheels spin, it slides back:
+  the driver gives it a moment's more throttle, then brakes and holds it straight, tries again, and
+  after two goes lets it back down on the brakes for a run at it: ai/carDriver.js); braking down an icy 6 % grade takes > 1.8× the flat's distance. Coarse terraces
   (voxels > 0.2 m) are driven as the slope they are (sim/cars.js `smoothGround`).
 - **The wind on the car** (sim/carWind.js → carPhysics `aeroForces`; physics/carCore.js applies it at
   the centre of pressure): the weather's wind at the side's height (sheltered under a roof) with gusts

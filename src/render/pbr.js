@@ -962,9 +962,10 @@ void pbrDecal(inout PbrS s, float L, vec3 pw, vec3 nw, float above, float k) {
 /**
  * The shader hooks of a MeshStandardMaterial: mode 'mesh' (one layer, uniforms of material())
  * or 'voxel' (render/worldSurface.js: per triangle up to three layers with their weights, the
- * simulation's colour, glow, wetness and char per vertex).
+ * simulation's colour, glow, wetness and char per vertex). hook: { head (GLSL after the library's
+ * functions), body (at the end of the voxel pbrMain, on its s and nw) } or null.
  */
-export function injectPBR(shader, mode, space = 'world', useUv = false) {
+export function injectPBR(shader, mode, space = 'world', useUv = false, hook = null) {
   Object.assign(shader.uniforms, PBR_UNIFORMS);
   const voxel = mode === 'voxel';
   const objSpace = space === 'object';
@@ -1069,6 +1070,8 @@ PbrS pbrMain(vec3 nw) {
     s.r = mix(s.r, 0.12, wet) * (1.0 - 0.7 * pool);
     s.n = normalize(mix(s.n, nw, pool));
   }
+  // (a hook of the surface's own at the end: render/roadIce.js, the road's water, ice and frost)
+  ${hook?.body ?? ''}
   return s;
 }`
     : `
@@ -1116,6 +1119,7 @@ ${uniformsMesh}`,
     )
     .replace('#include <clipping_planes_pars_fragment>', `#include <clipping_planes_pars_fragment>
 ${PBR_GLSL}
+${hook?.head ?? ''}
 ${main}`)
     .replace(
       '#include <map_fragment>',

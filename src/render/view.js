@@ -18,7 +18,7 @@ import { applyQualityKnobs } from './qualityApply.js';
 import { setFaceView } from '../operator/faceAnim.js';
 import { VolumeRenderer } from './volume.js';
 import { MarkerRenderer } from './markers.js';
-import { edgeGround, edgeMaterial, setEdgeFade, shoreSkirt } from './edgeGround.js';
+import { edgeGround, edgeMaterial, setEdgeFade, shoreSkirt, edgeRing } from './edgeGround.js';
 import { PuddleRenderer } from './puddles.js';
 import { IceRenderer } from './ice.js';
 import { TorchRenderer } from './torches.js';
@@ -265,7 +265,8 @@ export class View {
 
     // pushed back in depth so it never fights with the ground surface of the grid (flicker)
     const groundMat = new THREE.MeshStandardMaterial({ color: 0x5b5236, roughness: 1, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 });
-    this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), groundMat);
+    this.groundPlane = new THREE.PlaneGeometry(1, 1);
+    this.ground = new THREE.Mesh(this.groundPlane, groundMat);
     this.groundPlain = groundMat;
     this.ground.rotation.x = -Math.PI / 2;
     this.ground.receiveShadow = true;
@@ -674,6 +675,11 @@ export class View {
     // (the drawn waves' clock: the waves breaking on the faces in the simulation are the ones you see: sim/waveSpray.js)
     world.waveTime = this.sea ? () => this.time : null;
     this.waveSpray.setWorld(world, this.sea ? this.ocean : null);
+    if (this.ground.geometry !== this.groundPlane) {
+      this.ground.geometry.dispose();
+      this.ground.geometry = this.groundPlane;
+      this.ground.rotation.x = -Math.PI / 2;
+    }
     this.ground.scale.set(diag * 12, diag * 12, 1);
     // (a zone's view may say what lies round it: open water at its level, by a place of a world)
     this.ground.position.set(sx / 2, this.groundAround?.y ?? world.h * 0.9, sz / 2);
@@ -688,7 +694,16 @@ export class View {
       setEdgeFade(this.ground.material, diag);
       // (on the snow lying along the edge as it starts: its top level with the snow in the scene)
       this.ground.position.y = edge.y + (edge.snow ?? 0) - Math.min(0.02, world.h * 0.2);
-      this.ground.scale.set(diag * 24, diag * 24, 1);
+      // (a ring round the box, its footprint open: inside it the scene's own ground, not this plane
+      // over its road, its gully, its pits once raised by the snow: render/edgeGround.js edgeRing)
+      const ring = edgeRing(sx, sz, diag * 12);
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(ring.pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(ring.pos.map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
+      g.setIndex(ring.idx);
+      this.ground.geometry = g;
+      this.ground.rotation.x = 0;
+      this.ground.scale.set(1, 1, 1);
     }
     // a shore's land (a beach, its dunes) carried on past the box's sides, the sea's side left to the
     // ocean: the world's edge no longer a cut through the beach (render/edgeGround.js shoreSkirt)
@@ -1346,6 +1361,7 @@ export class View {
     if (this.surface) {
       this.surface.budgetMs = P.meshMs;
       this.surface.lodNear = P.lodNear;
+      this.surface.roadIceQ = P.roadIce ?? 2; // (the road's water, ice and frost drawn: render/roadIce.js)
       // (how far a gentle slope's terraces are laid onto one ramp: meshed again when it changes)
       if (P.groundRamp && P.groundRamp !== this.surface.ramp) {
         this.surface.ramp = P.groundRamp;
