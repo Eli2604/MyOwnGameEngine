@@ -194,7 +194,7 @@ export class CrewDrawing {
     this.time += dt;
     const d = this.d;
     const w = d.world;
-    this.group.updateMatrixWorld(true);
+    this.group.updateWorldMatrix(true, false); // (her frame only: the men's own are updated as they are posed, and by the frame's pass; all of them here was every figure's bones a third time)
     // the camera in her frame
     this.frame++;
     this.camera = null;
