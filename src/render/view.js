@@ -1399,7 +1399,8 @@ export class View {
    * help undone). Left out: the frames while a scene loads behind the loading screen, those that
    * compiled shaders (on a D3D11 GPU the large ones take seconds each while a scene, the figures or
    * a new place come in) and a second after, and those while a place is built in the background
-   * (this.placeBusy, set by main.js: the prebuild; the scenery's jobs).
+   * (this.placeBusy, set by main.js: the prebuild. The scenery's background jobs are counted: they
+   * keep to a few ms a frame, render/worldSurface.js, and in the great forest they ran for minutes).
    */
   governQuality() {
     if (!this.adaptive) return;
@@ -1416,7 +1417,7 @@ export class View {
       q.progs = progs;
       q.skipUntil = now + 1;
     }
-    const skip = !ms || now < (q.skipUntil ?? 0) || !!this.placeBusy || (this.scenery?.jobs?.length ?? 0) > 0;
+    const skip = !ms || now < (q.skipUntil ?? 0) || !!this.placeBusy;
     // (software rendering no higher than medium)
     const to = governFrame(q, ms, now, skip, { top: this.softwareGpu ? AUTO_BEST + 1 : 0 });
     if (to != null) this.setQuality(to);

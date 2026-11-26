@@ -379,39 +379,72 @@ export class WorldSurface {
     const pool = this.pool;
     const gen = this.gen;
     const dirty = this.chunks.filter((c) => c.dirty && !c.inFlight);
-    if (dirty.length && pool.free > 0) {
+    if ((dirty.length || this.gathering) && pool.free > 0) {
       if (cam) dirty.sort((a, b) => a.dist - b.dist);
-      // (a job's samples are gathered here, on the page's thread: once the surface is whole, within
-      // the meshing's budget a frame, at least one. As many as the pool had free workers each frame was a fifth of the
-      // great forest's frame while a neighbouring place was meshed in the background)
+      // (a job's samples are gathered here, on the page's thread: once the surface is whole (and in a
+      // place built in the background from the start, firstSendMs) within the meshing's budget a
+      // frame, a job gathered over as many frames as it takes (chunkJobSteps: a chunk's samples and
+      // their margin for the ramps are ~170 000 voxels, ~800 000 for a coarse one, 20-30 ms on the
+      // laptop). Whole jobs, as many as the pool had free workers, were a fifth of the burning great
+      // forest's frame. A scene's first meshing, behind the loading screen: as many as the pool takes.)
       const tSend = performance.now();
-      const sendMs = this.ready ? this.budgetMs : this.firstSendMs ?? Infinity; // (a scene's first meshing: as many as the pool takes)
-      let sent = 0;
-      for (const ch of dirty) {
-        if (pool.free <= 0) break;
-        if (sent++ && performance.now() - tSend > sendMs) break;
-        const token = (this.jobSeq = (this.jobSeq ?? 0) + 1);
-        const job = this.chunkJob(ch);
-        ch.inFlight = token;
-        ch.sentAt = performance.now();
-        ch.dirty = false;
-        pool.run(job).then(
-          (res) => {
-            if (this.gen !== gen || ch.inFlight !== token) return;
-            ch.inFlight = 0;
-            (this.landed ??= []).push({ ch, res, step: job.step });
-          },
-          () => {
-            // (the pool gave up: this chunk, and from now on all of them, meshed here)
-            if (this.gen !== gen || ch.inFlight !== token) return;
-            ch.inFlight = 0;
-            ch.dirty = true;
-          },
-        );
-      }
+      const sendMs = this.ready ? this.budgetMs : this.firstSendMs ?? Infinity;
+      if (Number.isFinite(sendMs)) {
+        let G = this.gathering;
+        if (G && G.gen !== gen) G = this.gathering = null;
+        for (let k = 0; pool.free > 0; k++) {
+          if (!G) {
+            const ch = dirty.find((c) => !c.inFlight);
+            if (!ch || (k && performance.now() - tSend > sendMs)) break;
+            const token = (this.jobSeq = (this.jobSeq ?? 0) + 1);
+            ch.inFlight = token;
+            ch.sentAt = performance.now();
+            ch.dirty = false;
+            G = this.gathering = { ch, token, gen, it: this.chunkJobSteps(ch) };
+          }
+          let r;
+          do r = G.it.next();
+          while (!r.done && performance.now() - tSend <= sendMs);
+          if (!r.done) break; // (on next frame)
+          this.gathering = null;
+          this.sendJob(G.ch, G.token, r.value, gen);
+          G = null;
+        }
+      } else
+        for (const ch of dirty) {
+          if (pool.free <= 0) break;
+          const token = (this.jobSeq = (this.jobSeq ?? 0) + 1);
+          ch.inFlight = token;
+          ch.sentAt = performance.now();
+          ch.dirty = false;
+          this.sendJob(ch, token, this.chunkJob(ch), gen);
+        }
     }
     // (a worker that has not answered in half a minute: given up, meshed here from now on)
     if (pool.fail && this.chunks.some((c) => c.inFlight && performance.now() - c.sentAt > 30000)) pool.fail('a chunk not meshed in 30 s');
+    this.finishLanded(cam);
+  }
+
+  /** A chunk's job (chunkJob's) to the pool; what comes back lands in this.landed (an older world's, or for an older request: dropped). */
+  sendJob(ch, token, job, gen) {
+    const pool = this.pool;
+    pool.run(job).then(
+      (res) => {
+        if (this.gen !== gen || ch.inFlight !== token) return;
+        ch.inFlight = 0;
+        (this.landed ??= []).push({ ch, res, step: job.step });
+      },
+      () => {
+        // (the pool gave up: this chunk, and from now on all of them, meshed here)
+        if (this.gen !== gen || ch.inFlight !== token) return;
+        ch.inFlight = 0;
+        ch.dirty = true;
+      },
+    );
+  }
+
+  /** What came back from the workers since the last frame finished here, and the batches whose chunks are all in rebuilt. */
+  finishLanded(cam) {
     // (till it is whole the cubes are drawn: the main thread helps with the nearest of the rest
     // within assistMs a frame)
     let assisted = false;
@@ -446,21 +479,30 @@ export class WorldSurface {
 
   /** What a worker needs to mesh a chunk (render/mesher.js meshFromSamples): its samples and a margin round them. */
   chunkJob(ch) {
+    const it = this.chunkJobSteps(ch);
+    let r;
+    do r = it.next();
+    while (!r.done);
+    return r.value;
+  }
+
+  /** chunkJob in steps (a generator: a slab of its samples a step), its job the value it returns. */
+  *chunkJobSteps(ch) {
     const { sample, box, s } = this.chunkSampler(ch);
     const w = this.world;
     const E = sampleMargin(this.ramp), EY = SAMPLE_MARGIN_Y;
     const o = [box[0] - E, box[1] - EY, box[2] - E];
     const n = [box[3] - box[0] + 2 * E + 1, box[4] - box[1] + 2 * EY + 1, box[5] - box[2] + 2 * E + 1];
     const data = new w.mat.constructor(n[0] * n[1] * n[2]);
-    if (s === 1) this.gatherFine(data, o, n);
+    if (s === 1) yield* this.gatherFineSteps(data, o, n);
     else {
       // (coarse: the fine voxels under it gathered first, row by row; then each coarse sample as
       // chunkSampler's: the topmost solid of its 2³, in the same order)
       const fo = [2 * o[0], 2 * o[1], 2 * o[2]], fn = [2 * n[0], 2 * n[1], 2 * n[2]];
       const fine = new w.mat.constructor(fn[0] * fn[1] * fn[2]);
-      this.gatherFine(fine, fo, fn);
+      yield* this.gatherFineSteps(fine, fo, fn);
       const fxy = fn[0] * fn[1];
-      for (let z = 0, k = 0; z < n[2]; z++)
+      for (let z = 0, k = 0; z < n[2]; z++, yield)
         for (let y = 0; y < n[1]; y++)
           for (let x = 0; x < n[0]; x++, k++) {
             let m = 0;
@@ -482,11 +524,17 @@ export class WorldSurface {
 
   /** sampleAt over a box of voxels (o: its low corner, n: its size) into data, row by row. */
   gatherFine(data, o, n) {
+    const it = this.gatherFineSteps(data, o, n);
+    while (!it.next().done);
+  }
+
+  /** gatherFine in steps: a slab of z a step. */
+  *gatherFineSteps(data, o, n) {
     const w = this.world;
     const { nx, ny, nz, mat, flags } = w;
     const zEnd = Math.min(nz, this.cutZ ?? nz);
     let k = 0;
-    for (let z = o[2]; z < o[2] + n[2]; z++)
+    for (let z = o[2]; z < o[2] + n[2]; z++, yield)
       for (let y = o[1]; y < o[1] + n[1]; y++) {
         // (rows inside the world: straight from its arrays; the rest as sampleAt says)
         if (y < 1 || y >= ny || z < 0 || z >= zEnd) {
