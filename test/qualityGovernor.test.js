@@ -141,3 +141,15 @@ test('autoStep: a window under the slow mark resets the count', () => {
   assert.equal(autoStep(q, 80, 5), null);
   assert.equal(autoStep(q, 80, 6), MEDIUM + 1);
 });
+
+test('a step down a little faster but still far too slow is undone (the look kept, no smoothness bought)', () => {
+  const q = { level: MEDIUM };
+  // the dock on the laptop: medium 170 ms, low 145 (15 % faster), lowest 140
+  const { seen } = run(q, 120, (lv) => [190, 180, 170, 145, 140][lv]);
+  assert.deepEqual(seen, [3, MEDIUM]);
+  assert.equal(q.level, MEDIUM);
+  // a big gain while still slow (GPU-bound: 120 -> 70 ms) is kept, and goes on down
+  const q2 = { level: MEDIUM };
+  run(q2, 120, (lv) => [200, 160, 120, 70, 45][lv]);
+  assert.equal(q2.level, 4);
+});

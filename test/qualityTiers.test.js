@@ -111,8 +111,8 @@ test('the adaptive ladder climbs past high to ultra on fast frames', () => {
   assert.equal(ladder(4, Array(60).fill(LADDER.ultraMs + 3)).q.level, 1);
   // software rendering: never above medium
   assert.equal(ladder(4, Array(60).fill(8), { top: 2 }).q.level, 2);
-  // slow, and each step down helps: down to the lowest
-  assert.equal(ladder(1, Array(30).fill((lv) => 200 - 30 * lv)).q.level, 4);
+  // slow, and each step down helps much: down to the lowest
+  assert.equal(ladder(1, Array(30).fill((lv) => [200, 120, 80, 55, 35][lv])).q.level, 4);
   // middling: stays
   assert.equal(ladder(2, Array(30).fill(35)).q.level, 2);
 });

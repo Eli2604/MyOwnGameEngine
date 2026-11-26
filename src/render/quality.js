@@ -135,13 +135,14 @@ export const AUTO_TOP = 0;
  * median (hitchX). No see-saw:
  *   - a level that proved too slow soon after a climb into it (within holdWin windows) is not
  *     tried again for holdS seconds;
- *   - a step down that did not make the frames faster (by gainMin, judged over judgeWin windows)
- *     is undone, and the levels under it are not tried again for uselessS seconds: the frame's
- *     cost is the CPU's (the simulation, the draw calls), which no tier takes away, so the look
- *     is kept (the laptop: lowest was barely faster than medium in the dock, the city, the forest).
+ *   - a step down that did not make the frames smooth or much faster (judged over judgeWin
+ *     windows: kept only if they came under slowMs, or gainBig faster; gainMin at least) is
+ *     undone, and the levels under it are not tried again for uselessS seconds: the frame's cost is
+ *     the CPU's (the simulation, the draw calls), which no tier takes away, so the look is kept
+ *     (the laptop: low ~12-15 % faster than medium in the dock, both ~150 ms a frame).
  * slowMs is a frame rate under ~25 (the aim is a steady 30), fastMs over ~40: a level up has room.
  */
-export const LADDER = { winS: 2, minFrames: 12, slowMs: 40, fastMs: 24, ultraMs: 15, slowWin: 3, fastWin: 5, ultraWin: 8, holdWin: 8, holdS: 120, judgeWin: 2, gainMin: 0.12, uselessS: 300, settleS: 2, hitchX: 4, hitchRun: 5 };
+export const LADDER = { winS: 2, minFrames: 12, slowMs: 40, fastMs: 24, ultraMs: 15, slowWin: 3, fastWin: 5, ultraWin: 8, holdWin: 8, holdS: 120, judgeWin: 2, gainMin: 0.12, gainBig: 0.25, uselessS: 300, settleS: 2, hitchX: 4, hitchRun: 5 };
 
 /** The median of the first n numbers of a (sorted in place). */
 export function median(a, n = a.length) {
@@ -163,7 +164,8 @@ export function autoStep(q, ms, now, { top = AUTO_TOP, floor = QUALITY_LEVELS.le
     const J = q.judge;
     if (++J.wins >= L.judgeWin) {
       q.judge = null;
-      if (1 - ms / J.before < L.gainMin && J.from >= top) {
+      const gain = 1 - ms / J.before;
+      if ((gain < L.gainMin || (ms > L.slowMs && gain < L.gainBig)) && J.from >= top) {
         q.useless = J.from;
         q.uselessUntil = now + L.uselessS;
         q.slowFor = q.fastFor = q.ultraFor = 0;
