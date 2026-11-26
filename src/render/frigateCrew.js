@@ -51,6 +51,16 @@ export const CREW_LOD = { near: 38, full: 18, far: 520, build: 2 };
  * the IK, his face) was ~5 % of the dock's frame with 18 men posed every frame.
  */
 export const CREW_ANIM = { bands: [9, 18, 28] };
+
+/**
+ * The tier's reach of the full figures (m): as a city's people (render/quality.js LIVE.figFar:
+ * medium 23, high 30, ultra 40; CREW_LOD.near the most), beyond it the instanced stand-ins (a
+ * full figure is ~20 draws, ~12 more with the sun's shadow: 18 of them were most of the dock's
+ * frame's draws). castShadow: within this × LIVE.figDetail a full figure throws the sun's shadow.
+ */
+export const CREW_TIER = { castShadow: 2 };
+export const crewNear = () => Math.min(CREW_LOD.near + 2, LIVE.figFar ?? CREW_LOD.near);
+
 /** Frames between a full figure's posings at this distance (m). */
 export function crewEvery(d, rates = LIVE.animRates, bands = CREW_ANIM.bands) {
   let k = 0;
@@ -206,7 +216,8 @@ export class CrewDrawing {
     const men = this.crew.men;
     const dist = new Map(men.map((m) => [m, eye ? Math.hypot(m.p[0] - eye.x, m.p[1] - eye.y, m.p[2] - eye.z) : 1e9]));
     const vis = d.group.visible !== false && (d.level ?? 0) < 3;
-    const near = vis ? men.filter((m) => dist.get(m) < CREW_LOD.near * (this.figs.get(m)?.fig.group.visible ? 1.1 : 1)).sort((a, b) => dist.get(a) - dist.get(b)).slice(0, CREW_LOD.full) : [];
+    const reach = crewNear();
+    const near = vis ? men.filter((m) => dist.get(m) < reach * (this.figs.get(m)?.fig.group.visible ? 1.1 : 1)).sort((a, b) => dist.get(a) - dist.get(b)).slice(0, CREW_LOD.full) : [];
     const A = near.length ? this.assets() : this.A;
     this.looked ||= !!eye;
     this.updatedAt = performance.now();
@@ -227,6 +238,14 @@ export class CrewDrawing {
       it.k ??= this.stagger = (this.stagger ?? 0) + 1;
       it.dt = (it.dt ?? 0) + dt;
       const every = crewEvery(dist.get(m));
+      // (his shadow: near only)
+      const cast = dist.get(m) < CREW_TIER.castShadow * LIVE.figDetail;
+      if (it.cast !== cast) {
+        it.casters ??= [];
+        if (it.cast === undefined) it.fig.group.traverse((o) => o.isMesh && o.castShadow && it.casters.push(o));
+        it.cast = cast;
+        for (const o of it.casters) o.castShadow = cast;
+      }
       if (!shown || every <= 1 || m.body?.bones || it.fig.shown !== (m.pose?.clip ?? 'idle') || (this.frame + it.k) % every === 0) {
         this.pose(it.fig, m, it.dt);
         it.dt = 0;

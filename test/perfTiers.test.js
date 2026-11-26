@@ -98,3 +98,19 @@ test('a train\'s doors shut are drawn merged, one draw a material; open, each le
   T.setDoors('none', 1);
   assert.equal(draws(T), shut);
 });
+
+test('the crew\'s full figures reach as far as the tier\'s figures do (ultra as before)', async () => {
+  const { crewNear, CREW_LOD } = await import('../src/render/frigateCrew.js');
+  const { LIVE, applyLive, QUALITY_PRESETS: Q } = await import('../src/render/quality.js');
+  const was = { ...LIVE };
+  try {
+    applyLive(Q.medium);
+    assert.equal(crewNear(), Q.medium.figFar);
+    applyLive(Q.ultra);
+    assert.ok(crewNear() >= CREW_LOD.near, 'ultra: the old reach');
+    applyLive(Q.high);
+    assert.ok(crewNear() > Q.medium.figFar && crewNear() < CREW_LOD.near);
+  } finally {
+    applyLive(was);
+  }
+});
