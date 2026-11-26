@@ -381,8 +381,15 @@ export class WorldSurface {
     const dirty = this.chunks.filter((c) => c.dirty && !c.inFlight);
     if (dirty.length && pool.free > 0) {
       if (cam) dirty.sort((a, b) => a.dist - b.dist);
+      // (a job's samples are gathered here, on the page's thread: once the surface is whole, within
+      // the meshing's budget a frame, at least one. As many as the pool had free workers each frame was a fifth of the
+      // great forest's frame while a neighbouring place was meshed in the background)
+      const tSend = performance.now();
+      const sendMs = this.ready ? this.budgetMs : this.firstSendMs ?? Infinity; // (a scene's first meshing: as many as the pool takes)
+      let sent = 0;
       for (const ch of dirty) {
         if (pool.free <= 0) break;
+        if (sent++ && performance.now() - tSend > sendMs) break;
         const token = (this.jobSeq = (this.jobSeq ?? 0) + 1);
         const job = this.chunkJob(ch);
         ch.inFlight = token;
