@@ -1754,7 +1754,8 @@ Branches `winterCar`, `cars2`, `creatures5` (the yard's edge, the cars' sight).
 ## Phase CF — quality scales with the hardware: the audit
 
 **Status: Partly done (the tiers' fields, run-time switching and the ladder into ultra built and
-measured on the laptop; a discrete GPU not measured).** The principle (2026-11-23): every feature has
+measured on the laptop; the governor and the frame's cuts, perfTiers: auto holds medium on the laptop,
+still short of 30 fps there; a discrete GPU not measured).** The principle (2026-11-23): every feature has
 tiers; the integrated GPU gets the best baseline it can run, a better GPU more detail, distance,
 resolution and samples, and the same scene still smooth. Branch `qualityAudit`.
 
@@ -1771,11 +1772,21 @@ resolution and samples, and the same scene still smooth. Branch `qualityAudit`.
   and the great forest before and after, with the same work there; loading 65–96 s for the intro
   (91–169 before); a switch medium → lowest 0.5 s at worst and no program (2.6 s before).
 - Tests: test/qualityTiers.test.js.
+- **perfTiers (2026-11-26):** the governor measures the median of ~2 s windows, leaves out compiles,
+  prebuilt places, the loading screen, a switch's own frames and lone hitches, and undoes a step down
+  that does not make the frames smooth or 25 % faster (held 5 min): auto now holds medium on the
+  laptop where it fell to the lowest for nothing. The frame's cuts: the crews' full figures by the
+  tier (`figFar`, their shadows, their posing rate), the sun's shadow every other frame below high
+  (`shadowEvery`), the trains' shut doors merged, the surface's worker jobs gathered over frames.
+  Measured at medium: the dock 200–216 → 167–183 ms, the city 216 → 200–233 (the simulation's), the
+  great forest 365–725 → 271–350; draws dock 965 → 302–604, city 1172 → 576–980. 30 fps at medium is
+  not reached: the simulation is 60–100 ms of the frame (docs/TODO.md Performance).
+  Tests: test/qualityGovernor.test.js, test/perfTiers.test.js, test/worldSurface.test.js.
 - Described in [Performance and rendering: quality tiers](../engine/performance-and-rendering.md#quality-tiers-every-feature-by-the-hardware).
 - What's left: 2K textures on ultra (arrays of only the layers a scene uses); shadow cascades or a
   fitted shadow camera, contact shadows; screen-space reflections; hair and cloth on figures; more fur
   shells, tree density and forest billboards; the caustics' loop and pool sizes; the view distance;
-  the measurements on a discrete GPU; on this laptop the auto tier never climbs above lowest.
+  the measurements on a discrete GPU; on this laptop 30 fps at medium (the simulation's share).
 
 ## Phase CG — the office raid: the second demo film
 

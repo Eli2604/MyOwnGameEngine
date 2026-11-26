@@ -463,8 +463,8 @@ by render/quality.js `governFrame` (render/view.js `governQuality` feeds it each
 
 - it measures the **median** frame time of windows of ~2 s (a hitch, a garbage collection or a
   place's meshing moves a mean, not a median), leaving out the frames that compiled shaders (and a
-  second after), those while a place is built in the background (the prebuild, the scenery's jobs),
-  those behind the loading screen, the ~2 s after a switch (the switch's own work) and a lone frame
+  second after), those while a place is prebuilt, those behind the loading screen and for 20 s after
+  it (the scene settling), the ~2 s after a switch (the switch's own work) and a lone frame
   over 4× the last median;
 - three windows over 40 ms (under ~25 fps; the aim is a steady 30) step down; five under 24 ms step
   up, into ultra only under 15 ms for ~16 s;
