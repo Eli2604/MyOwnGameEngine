@@ -1302,6 +1302,7 @@ function frame(now) {
   if (walk.active && walk.onBody?.b?.rail && scene.zones) followTrain();
   if (walk.active && walk.onBody?.b?.ship && scene.zones) followShip();
   prebuild.pump();
+  view.placeBusy = !!prebuild.busy; // (a place built in the background: not the scene's pace, render/view.js governQuality)
   updatePlaces(dt);
   if (shipCam.on && !walk.active && !view.cinema?.active && !scene.zones && sim?.world?.frigates?.length) {
     const f = followShips(view.camera.position, view.controls.target, sim.world, dt, { state: shipCam });

@@ -6,6 +6,7 @@ import { customClipDefs, CREW_CLIPS } from '../ship/crewClips.js';
 import { CrowdFigures, FIG_FLAG, seedOf, CROWD_FIG } from './crowdFigures.js';
 import { applyBones } from '../operator/ragdoll.js';
 import { FrigateOrders } from '../ui/frigateOrders.js';
+import { LIVE } from './quality.js';
 
 /**
  * The frigate's crew drawn (src/ship/crew.js: F.crew, stepped with her in src/ship/frigateWorld.js),
@@ -40,6 +41,32 @@ import { FrigateOrders } from '../ui/frigateOrders.js';
  *   driveCrew(d, dt)   (render/frigate.js: after driveFrigate)
  */
 export const CREW_LOD = { near: 38, full: 18, far: 520, build: 2 };
+
+/**
+ * The full figures' animation by their distance (m): within bands[0] posed every frame, within
+ * bands[1] every rates[1] frames, … beyond the last every rates[3] (rates: the tier's animRates,
+ * render/quality.js LIVE, as a city's figures have them: render/enemies.js FIGURE_LOD), staggered
+ * so they are not all posed in the same frame. Between, a man is only moved where he stands (his
+ * place and heading); his clip changed, a body, or shown again: posed that frame. Posing (the clip,
+ * the IK, his face) was ~5 % of the dock's frame with 18 men posed every frame.
+ */
+export const CREW_ANIM = { bands: [9, 18, 28] };
+
+/**
+ * The tier's reach of the full figures (m): as a city's people (render/quality.js LIVE.figFar:
+ * medium 23, high 30, ultra 40; CREW_LOD.near the most), beyond it the instanced stand-ins (a
+ * full figure is ~20 draws, ~12 more with the sun's shadow: 18 of them were most of the dock's
+ * frame's draws). castShadow: within this × LIVE.figDetail a full figure throws the sun's shadow.
+ */
+export const CREW_TIER = { castShadow: 2 };
+export const crewNear = () => Math.min(CREW_LOD.near + 2, LIVE.figFar ?? CREW_LOD.near);
+
+/** Frames between a full figure's posings at this distance (m). */
+export function crewEvery(d, rates = LIVE.animRates, bands = CREW_ANIM.bands) {
+  let k = 0;
+  while (k < bands.length && d >= bands[k]) k++;
+  return rates[Math.min(rates.length - 1, k)] ?? 1;
+}
 
 let INSTALLED = false;
 /** The crew's clips as custom clips (the figure plays them; the Rig's editor lists them, group 'Ship'). */
@@ -177,7 +204,7 @@ export class CrewDrawing {
     this.time += dt;
     const d = this.d;
     const w = d.world;
-    this.group.updateMatrixWorld(true);
+    this.group.updateWorldMatrix(true, false); // (her frame only: the men's own are updated as they are posed, and by the frame's pass; all of them here was every figure's bones a third time)
     // the camera in her frame
     this.frame++;
     this.camera = null;
@@ -189,7 +216,8 @@ export class CrewDrawing {
     const men = this.crew.men;
     const dist = new Map(men.map((m) => [m, eye ? Math.hypot(m.p[0] - eye.x, m.p[1] - eye.y, m.p[2] - eye.z) : 1e9]));
     const vis = d.group.visible !== false && (d.level ?? 0) < 3;
-    const near = vis ? men.filter((m) => dist.get(m) < CREW_LOD.near * (this.figs.get(m)?.fig.group.visible ? 1.1 : 1)).sort((a, b) => dist.get(a) - dist.get(b)).slice(0, CREW_LOD.full) : [];
+    const reach = crewNear();
+    const near = vis ? men.filter((m) => dist.get(m) < reach * (this.figs.get(m)?.fig.group.visible ? 1.1 : 1)).sort((a, b) => dist.get(a) - dist.get(b)).slice(0, CREW_LOD.full) : [];
     const A = near.length ? this.assets() : this.A;
     this.looked ||= !!eye;
     this.updatedAt = performance.now();
@@ -205,13 +233,30 @@ export class CrewDrawing {
       }
       if (!it) continue;
       full.add(m);
+      const shown = it.fig.group.visible && it.posedAt != null;
       it.fig.group.visible = true;
-      this.pose(it.fig, m, dt);
+      it.k ??= this.stagger = (this.stagger ?? 0) + 1;
+      it.dt = (it.dt ?? 0) + dt;
+      const every = crewEvery(dist.get(m));
+      // (his shadow: near only)
+      const cast = dist.get(m) < CREW_TIER.castShadow * LIVE.figDetail;
+      if (it.cast !== cast) {
+        it.casters ??= [];
+        if (it.cast === undefined) it.fig.group.traverse((o) => o.isMesh && o.castShadow && it.casters.push(o));
+        it.cast = cast;
+        for (const o of it.casters) o.castShadow = cast;
+      }
+      if (!shown || every <= 1 || m.body?.bones || it.fig.shown !== (m.pose?.clip ?? 'idle') || (this.frame + it.k) % every === 0) {
+        this.pose(it.fig, m, it.dt);
+        it.dt = 0;
+        it.posedAt = this.frame;
+      } else this.place(it.fig, m);
     }
     this.pendingNear = near.length - full.size;
     for (const [m, it] of this.figs) {
       if (full.has(m)) continue;
       it.fig.group.visible = false;
+      it.posedAt = null;
       it.idle = (it.idle ?? 0) + dt;
       if (it.idle > 60 && this.figs.size > 30) {
         this.group.remove(it.fig.group);
@@ -319,6 +364,12 @@ export class CrewDrawing {
     const qG = this.group.getWorldQuaternion(new THREE.Quaternion()).invert();
     const spine = new THREE.Quaternion(...s.quaternion).premultiply(qG);
     return { hips, spine };
+  }
+
+  /** Between his posings (crewEvery): only where he stands and his heading. */
+  place(fig, m) {
+    fig.group.position.set(m.p[0], m.p[1], m.p[2]);
+    fig.group.rotation.set(0, m.pose?.yaw ?? m.yaw, 0);
   }
 
   /** His figure where the crew's logic has him: his clip at its phase, his hands and feet on what he works. */

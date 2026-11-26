@@ -385,3 +385,37 @@ test('meshed in workers: a chunk changed while its mesh is out is sent again, wh
   const here = surfaceOf(w);
   assert.deepEqual(positions(s), positions(here));
 });
+
+test('a job gathered over frames (a background place, the meshing budget): the same surface as meshed in place', async () => {
+  for (const far of [false, true]) {
+    const w = hills();
+    const cam = new THREE.PerspectiveCamera();
+    cam.position.set(far ? 300 : 3, 2, far ? 300 : 3);
+    const make = (pool) => {
+      const s = new WorldSurface(new THREE.Scene());
+      s.pool = pool;
+      s.lodNear = far ? 5 : 60;
+      s.setWorld(w);
+      s.setVisible(true);
+      return s;
+    };
+    const here = make(null);
+    for (let k = 0; k < 50 && !here.ready; k++) here.update(0, cam);
+    for (let k = 0; k < 50 && (k < 3 || here.chunks.some((c) => c.dirty)); k++) here.update(0, cam);
+    const pool = fakePool();
+    const away = make(pool);
+    away.firstSendMs = 0; // (no time at all: a slab of a job a frame)
+    away.assistMs = 0; // (as a background place: render/scenery.js)
+    let spread = 0;
+    for (let k = 0, quiet = 0; k < 20000 && quiet < 3; k++) {
+      quiet = away.ready && !away.gathering && !away.chunks.some((c) => c.dirty || c.inFlight) && !away.landed?.length ? quiet + 1 : 0;
+      away.update(0, cam);
+      if (away.gathering) spread++;
+      if (k % 50 === 0) await new Promise((r) => setImmediate(r));
+      else await Promise.resolve();
+    }
+    assert.ok(away.ready && pool.jobs >= away.chunks.length, `${pool.jobs} jobs`);
+    assert.ok(spread > pool.jobs, `jobs gathered over several frames each (${spread} frames gathering)`);
+    assert.deepEqual(positions(away), positions(here), far ? 'coarse' : 'fine');
+  }
+});

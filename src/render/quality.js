@@ -5,7 +5,8 @@
  *
  *   scale      render resolution × the device's pixel ratio (× the Render scale setting)
  *   shadows    the sun's shadows drawn; shadowMap its size (texels a side), fitted round what
- *              the camera looks at; softness the PCF blur radius
+ *              the camera looks at; softness the PCF blur radius; shadowEvery: frames between
+ *              its redraws (render/view.js shadowUpdate: at once on a big refit)
  *   ao         ambient occlusion (GTAO, screen space), aoSamples its samples
  *   bloom      the glow round fire, lamps, the sun on metal (HDR, before tone mapping)
  *   aa         anti-aliasing after the frame: 'smaa', 'fxaa' or 'none' (the canvas's own MSAA
@@ -81,11 +82,11 @@
 export const QUALITY_LEVELS = ['ultra', 'high', 'medium', 'low', 'lowest'];
 
 export const QUALITY_PRESETS = {
-  ultra: { scale: 1, shadows: true, shadowMap: 4096, softness: 2.5, ao: true, aoSamples: 16, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1.2, tex: 1024, hex: true, tri: true, macro: true, lodNear: 90, meshMs: 8, fog: 0.0011, fogSteps: 12, roundBark: true, faceNear: 9, faceFar: 18, shore: 1.3, clouds: 'volume', cloudSteps: 40, cloudLight: 5, cloudRes: 0.5, cloudRange: 16000, cloudShafts: 8, creakDetail: 3, creakVoices: 8, frostRes: 5, carSnowSeg: 28, plume: 2400, carBody: 2, frostTex: 1024, aniso: 16, waterMirror: 0.75, figFar: 40, figFull: 10, figDetail: 18, animRates: [1, 1, 2, 4], creatureLod: 2, leafNear: 40, cover: 1.3, sprayNear: 260, flameNear: 24, smokeSteps: 160, viewReach: 1.4, crowdNear: 2, oceanSeg: 1.5, groundRamp: 32, keepPlaces: 2, beam: 2, firefly: 2, hexGround: true },
-  high: { scale: 1, shadows: true, shadowMap: 2048, softness: 2, ao: true, aoSamples: 8, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1, tex: 1024, hex: true, tri: true, macro: true, lodNear: 60, meshMs: 6, fog: 0.0011, fogSteps: 8, roundBark: true, faceNear: 5.5, faceFar: 10, shore: 1, clouds: 'volume', cloudSteps: 26, cloudLight: 4, cloudRes: 1 / 3, cloudRange: 12000, cloudShafts: 6, creakDetail: 3, creakVoices: 6, frostRes: 4, carSnowSeg: 20, plume: 1600, carBody: 2, frostTex: 1024, aniso: 16, waterMirror: 0.5, figFar: 30, figFull: 6, figDetail: 10, animRates: [1, 2, 3, 6], creatureLod: 1.4, leafNear: 28, cover: 1.15, sprayNear: 200, flameNear: 16, smokeSteps: 128, viewReach: 1.2, crowdNear: 1.5, oceanSeg: 1.25, groundRamp: 24, keepPlaces: 1, beam: 2, firefly: 2, hexGround: true },
-  medium: { scale: 0.75, shadows: true, shadowMap: 2048, softness: 1.5, ao: false, aoSamples: 8, bloom: true, aa: 'fxaa', grade: true, post: true, ibl: true, grass: 0.55, tex: 512, hex: false, tri: true, macro: true, lodNear: 40, meshMs: 5, fog: 0.0009, fogSteps: 6, roundBark: true, faceNear: 4, faceFar: 6, shore: 0.65, clouds: 'volume', cloudSteps: 16, cloudLight: 2, cloudRes: 0.25, cloudRange: 8000, cloudShafts: 0, creakDetail: 2, creakVoices: 4, frostRes: 3, carSnowSeg: 14, plume: 900, carBody: 1, frostTex: 512, aniso: 8, waterMirror: 0.5, figFar: 23, figFull: 4, figDetail: 6, animRates: [1, 2, 4, 8], creatureLod: 1, leafNear: 20, cover: 1, sprayNear: 160, flameNear: 12, smokeSteps: 96, viewReach: 1, crowdNear: 1, oceanSeg: 1, groundRamp: 24, keepPlaces: 1, beam: 1, firefly: 2, hexGround: true },
-  low: { scale: 0.5, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'fxaa', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 25, meshMs: 4, fog: 0, fogSteps: 4, roundBark: false, faceNear: 3, faceFar: 5, shore: 0.4, clouds: 'flat', cloudRange: 8000, creakDetail: 1, creakVoices: 3, frostRes: 2, carSnowSeg: 8, plume: 400, carBody: 1, frostTex: 256, aniso: 8, waterMirror: 0.5, figFar: 23, figFull: 4, figDetail: 6, animRates: [1, 2, 4, 8], creatureLod: 1, leafNear: 20, cover: 1, sprayNear: 160, flameNear: 12, smokeSteps: 96, viewReach: 1, crowdNear: 1, oceanSeg: 1, groundRamp: 16, keepPlaces: 1, beam: 1, firefly: 1, hexGround: true },
-  lowest: { scale: 0.35, shadows: false, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'none', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 15, meshMs: 3, fog: 0, fogSteps: 4, roundBark: false, faceNear: 2, faceFar: 3.5, shore: 0.25, clouds: 'flat', cloudRange: 6000, creakDetail: 0, creakVoices: 2, frostRes: 1, carSnowSeg: 4, plume: 160, carBody: 0, frostTex: 128, aniso: 8, waterMirror: 0.5, figFar: 23, figFull: 4, figDetail: 6, animRates: [1, 2, 4, 8], creatureLod: 1, leafNear: 20, cover: 1, sprayNear: 160, flameNear: 12, smokeSteps: 96, viewReach: 1, crowdNear: 1, oceanSeg: 1, groundRamp: 12, keepPlaces: 0, beam: 0, firefly: 1, hexGround: false },
+  ultra: { scale: 1, shadows: true, shadowEvery: 1, shadowMap: 4096, softness: 2.5, ao: true, aoSamples: 16, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1.2, tex: 1024, hex: true, tri: true, macro: true, lodNear: 90, meshMs: 8, fog: 0.0011, fogSteps: 12, roundBark: true, faceNear: 9, faceFar: 18, shore: 1.3, clouds: 'volume', cloudSteps: 40, cloudLight: 5, cloudRes: 0.5, cloudRange: 16000, cloudShafts: 8, creakDetail: 3, creakVoices: 8, frostRes: 5, carSnowSeg: 28, plume: 2400, carBody: 2, frostTex: 1024, aniso: 16, waterMirror: 0.75, figFar: 40, figFull: 10, figDetail: 18, animRates: [1, 1, 2, 4], creatureLod: 2, leafNear: 40, cover: 1.3, sprayNear: 260, flameNear: 24, smokeSteps: 160, viewReach: 1.4, crowdNear: 2, oceanSeg: 1.5, groundRamp: 32, keepPlaces: 2, beam: 2, firefly: 2, hexGround: true },
+  high: { scale: 1, shadows: true, shadowEvery: 1, shadowMap: 2048, softness: 2, ao: true, aoSamples: 8, bloom: true, aa: 'smaa', grade: true, post: true, ibl: true, grass: 1, tex: 1024, hex: true, tri: true, macro: true, lodNear: 60, meshMs: 6, fog: 0.0011, fogSteps: 8, roundBark: true, faceNear: 5.5, faceFar: 10, shore: 1, clouds: 'volume', cloudSteps: 26, cloudLight: 4, cloudRes: 1 / 3, cloudRange: 12000, cloudShafts: 6, creakDetail: 3, creakVoices: 6, frostRes: 4, carSnowSeg: 20, plume: 1600, carBody: 2, frostTex: 1024, aniso: 16, waterMirror: 0.5, figFar: 30, figFull: 6, figDetail: 10, animRates: [1, 2, 3, 6], creatureLod: 1.4, leafNear: 28, cover: 1.15, sprayNear: 200, flameNear: 16, smokeSteps: 128, viewReach: 1.2, crowdNear: 1.5, oceanSeg: 1.25, groundRamp: 24, keepPlaces: 1, beam: 2, firefly: 2, hexGround: true },
+  medium: { scale: 0.75, shadows: true, shadowEvery: 2, shadowMap: 2048, softness: 1.5, ao: false, aoSamples: 8, bloom: true, aa: 'fxaa', grade: true, post: true, ibl: true, grass: 0.55, tex: 512, hex: false, tri: true, macro: true, lodNear: 40, meshMs: 5, fog: 0.0009, fogSteps: 6, roundBark: true, faceNear: 4, faceFar: 6, shore: 0.65, clouds: 'volume', cloudSteps: 16, cloudLight: 2, cloudRes: 0.25, cloudRange: 8000, cloudShafts: 0, creakDetail: 2, creakVoices: 4, frostRes: 3, carSnowSeg: 14, plume: 900, carBody: 1, frostTex: 512, aniso: 8, waterMirror: 0.5, figFar: 23, figFull: 4, figDetail: 6, animRates: [1, 2, 4, 8], creatureLod: 1, leafNear: 20, cover: 1, sprayNear: 160, flameNear: 12, smokeSteps: 96, viewReach: 1, crowdNear: 1, oceanSeg: 1, groundRamp: 24, keepPlaces: 1, beam: 1, firefly: 2, hexGround: true },
+  low: { scale: 0.5, shadows: false, shadowEvery: 2, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'fxaa', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 25, meshMs: 4, fog: 0, fogSteps: 4, roundBark: false, faceNear: 3, faceFar: 5, shore: 0.4, clouds: 'flat', cloudRange: 8000, creakDetail: 1, creakVoices: 3, frostRes: 2, carSnowSeg: 8, plume: 400, carBody: 1, frostTex: 256, aniso: 8, waterMirror: 0.5, figFar: 23, figFull: 4, figDetail: 6, animRates: [1, 2, 4, 8], creatureLod: 1, leafNear: 20, cover: 1, sprayNear: 160, flameNear: 12, smokeSteps: 96, viewReach: 1, crowdNear: 1, oceanSeg: 1, groundRamp: 16, keepPlaces: 1, beam: 1, firefly: 1, hexGround: true },
+  lowest: { scale: 0.35, shadows: false, shadowEvery: 2, shadowMap: 1024, softness: 1, ao: false, aoSamples: 4, bloom: false, aa: 'none', grade: false, post: true, ibl: true, grass: 0, tex: 256, hex: false, tri: false, macro: false, lodNear: 15, meshMs: 3, fog: 0, fogSteps: 4, roundBark: false, faceNear: 2, faceFar: 3.5, shore: 0.25, clouds: 'flat', cloudRange: 6000, creakDetail: 0, creakVoices: 2, frostRes: 1, carSnowSeg: 4, plume: 160, carBody: 0, frostTex: 128, aniso: 8, waterMirror: 0.5, figFar: 23, figFull: 4, figDetail: 6, animRates: [1, 2, 4, 8], creatureLod: 1, leafNear: 20, cover: 1, sprayNear: 160, flameNear: 12, smokeSteps: 96, viewReach: 1, crowdNear: 1, oceanSeg: 1, groundRamp: 12, keepPlaces: 0, beam: 0, firefly: 1, hexGround: false },
 };
 
 /**
@@ -126,20 +127,57 @@ export const AUTO_BEST = 1;
 export const AUTO_TOP = 0;
 
 /**
- * The adaptive ladder (render/view.js governQuality), by the mean frame time of each window of
- * ~1.5 s: slow windows in a row step down, fast ones step up; into ultra only on faster frames still
- * (ultraMs), and a level that proved too slow soon after a climb into it (within holdWin windows)
- * is not tried again for holdS seconds (no see-saw).
+ * The adaptive ladder (render/view.js governQuality, through governFrame below), by the MEDIAN
+ * frame time of each window of ~2 s (a hitch, a place coming in or a garbage collection moves a
+ * mean, not a median): slow windows in a row step down, fast ones step up; into ultra only on
+ * faster frames still (ultraMs). Frames that compiled shaders, loaded a place or followed a
+ * switch are left out (governFrame's skip, settleS), and so is a lone frame far over the last
+ * median (hitchX). No see-saw:
+ *   - a level that proved too slow soon after a climb into it (within holdWin windows) is not
+ *     tried again for holdS seconds;
+ *   - a step down that did not make the frames smooth or much faster (judged over judgeWin
+ *     windows: kept only if they came under slowMs, or gainBig faster; gainMin at least) is
+ *     undone, and the levels under it are not tried again for uselessS seconds: the frame's cost is
+ *     the CPU's (the simulation, the draw calls), which no tier takes away, so the look is kept
+ *     (the laptop: low ~12-15 % faster than medium in the dock, both ~150 ms a frame).
+ * After the loading screen nothing is gathered for loadS (the scene settling: its places, the figures,
+ * the first steps of its fire: the great forest's frames fell by a fifth over them, and a step down
+ * then looked as if it had helped). slowMs is a frame rate under ~25 (the aim is a steady 30), fastMs over ~40: a level up has room.
  */
-export const LADDER = { slowMs: 55, fastMs: 22, ultraMs: 15, slowWin: 2, fastWin: 5, ultraWin: 8, holdWin: 8, holdS: 120 };
+export const LADDER = { winS: 2, minFrames: 12, slowMs: 40, fastMs: 24, ultraMs: 15, slowWin: 3, fastWin: 5, ultraWin: 8, holdWin: 8, holdS: 120, judgeWin: 2, gainMin: 0.12, gainBig: 0.25, uselessS: 300, settleS: 2, loadS: 20, hitchX: 4, hitchRun: 5 };
+
+/** The median of the first n numbers of a (sorted in place). */
+export function median(a, n = a.length) {
+  if (!n) return 0;
+  const s = a.length === n ? a : a.slice(0, n);
+  s.sort((x, y) => x - y);
+  return n & 1 ? s[n >> 1] : 0.5 * (s[(n >> 1) - 1] + s[n >> 1]);
+}
 
 /**
  * One window of the ladder: q { level, slowFor, fastFor, ... } (kept between calls), ms the
- * window's mean frame time, now in seconds; top the best level allowed (software rendering:
+ * window's median frame time, now in seconds; top the best level allowed (software rendering:
  * medium), floor the worst. Returns the level to go to, or null to stay.
  */
 export function autoStep(q, ms, now, { top = AUTO_TOP, floor = QUALITY_LEVELS.length - 1, L = LADDER } = {}) {
   q.win = (q.win ?? 0) + 1;
+  // a step down being judged: did it make the frames faster? (if not, back up, and stay there)
+  if (q.judge) {
+    const J = q.judge;
+    if (++J.wins >= L.judgeWin) {
+      q.judge = null;
+      const gain = 1 - ms / J.before;
+      if ((gain < L.gainMin || (ms > L.slowMs && gain < L.gainBig)) && J.from >= top) {
+        q.useless = J.from;
+        q.uselessUntil = now + L.uselessS;
+        q.slowFor = q.fastFor = q.ultraFor = 0;
+        q.upAt = null;
+        return J.from;
+      }
+    }
+  }
+  if (q.useless != null && now >= q.uselessUntil) q.useless = null;
+  const low = q.useless != null ? Math.min(floor, q.useless) : floor;
   if (ms > L.slowMs) {
     q.slowFor = (q.slowFor ?? 0) + 1;
     q.fastFor = q.ultraFor = 0;
@@ -147,12 +185,12 @@ export function autoStep(q, ms, now, { top = AUTO_TOP, floor = QUALITY_LEVELS.le
     q.fastFor = (q.fastFor ?? 0) + 1;
     q.slowFor = 0;
   } else q.slowFor = q.fastFor = q.ultraFor = 0;
-  if (q.slowFor >= L.slowWin && q.level < floor) {
+  if (q.slowFor >= L.slowWin && q.level < low) {
     // (fell back soon after climbing: that level is too much here for a while)
     if (q.upAt != null && q.win - q.upAt <= L.holdWin) {
       q.ceil = q.level;
       q.ceilUntil = now + L.holdS;
-    }
+    } else q.judge = { from: q.level, before: ms, wins: 0 };
     q.slowFor = 0;
     q.upAt = null;
     return q.level + 1;
@@ -165,9 +203,50 @@ export function autoStep(q, ms, now, { top = AUTO_TOP, floor = QUALITY_LEVELS.le
   if (up === 0 ? q.ultraFor >= L.ultraWin : q.fastFor >= L.fastWin) {
     q.fastFor = q.ultraFor = 0;
     q.upAt = q.win;
+    q.judge = null;
     return up;
   }
   return null;
+}
+
+/**
+ * One frame into the ladder: ms the frame's time, now in seconds; skip: the frame compiled
+ * shaders, loaded a place or was held (not the scene's own pace). Frames are gathered into
+ * windows of winS seconds (at least minFrames); each window's median goes to autoStep. After a
+ * switch nothing is gathered for settleS (the switch's own work). Returns the level to go to,
+ * or null. opts: autoStep's.
+ */
+export function governFrame(q, ms, now, skip = false, opts = {}) {
+  const L = opts.L ?? LADDER;
+  const buf = (q.buf ??= []);
+  if (q.t0 == null) q.t0 = now;
+  if (skip || (q.settleUntil != null && now < q.settleUntil)) return null;
+  // (a lone hitch: far over the last window's median; several in a row are the scene's pace now)
+  if (q.lastMs && ms > L.hitchX * q.lastMs && (q.hitches = (q.hitches ?? 0) + 1) <= L.hitchRun) return null;
+  q.hitches = 0;
+  buf.push(ms);
+  if (now - q.t0 < L.winS || buf.length < L.minFrames) {
+    // (a window that could not fill, its frames too slow for minFrames: closed after 3 windows' time)
+    if (!(buf.length >= 3 && now - q.t0 >= 3 * L.winS)) return null;
+  }
+  const m = median(buf);
+  buf.length = 0;
+  q.t0 = now;
+  q.lastMs = m;
+  const to = autoStep(q, m, now, opts);
+  if (to != null) q.settleUntil = now + L.settleS;
+  return to;
+}
+
+/**
+ * Forget the window being gathered (a scene loading, the governor off): it starts afresh; with now
+ * (s), nothing is gathered for loadS after (each frame of a load pushes it on).
+ */
+export function governReset(q, now = null, L = LADDER) {
+  if (now != null) q.settleUntil = now + L.loadS;
+  if (q.buf) q.buf.length = 0;
+  q.t0 = null;
+  q.slowFor = q.fastFor = q.ultraFor = 0;
 }
 
 /**

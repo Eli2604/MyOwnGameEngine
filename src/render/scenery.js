@@ -274,6 +274,7 @@ export class PlaceScenery {
           const S = (f.surface = new WorldSurface(f.group));
           S.firstBudgetMs = 6; // (in the background: a few ms a frame, not the 120 of a scene's first meshing)
           S.budgetMs = 4;
+          S.firstSendMs = 4; // (the workers' jobs gathered on this thread: 4 ms a frame of them, not as many as are free)
           S.shadeMs = 1;
           S.frozen = true; // (its shading as it froze: not swept again every 60 ms)
           S.assistMs = 0; // (meshed in the workers alone, where there are: render/meshPool.js)

@@ -93,8 +93,10 @@ per-character work (faces, cloth, hair) is level of detail by distance.
   - **World:** the view distance itself (the far plane is the world's size; viewReach moves only the
     edge's fade). **Simulation:** the quiet places' 10 Hz heat, the GPU air on a discrete GPU, the
     sea's spray and buoyancy samples: not touched (tests rely on their outcomes).
-  - On this laptop the auto tier never climbs above lowest (the intro, the city, the great forest);
-    on a discrete GPU, see that it starts at high and climbs to ultra, and measure each tier's cost.
+  - On this laptop auto now holds medium (`perfTiers`, 2026-11-26: the governor keeps the look
+    where a lower tier buys no smoothness; see [Performance](#performance)); medium is still far from
+    30 fps there. On a discrete GPU, see that it starts at high and climbs to ultra, and measure each
+    tier's cost.
 - **Figures: facial animation: built**
   ([PLAN3 phase BV](plans/PLAN3.md#phase-bv--faces-that-move)). Left:
   - the close-ups in the scenes (the captain's papers, the tavern's locals, the intro's gentleman) to
@@ -481,6 +483,55 @@ scenes still too slow to play smoothly:
     steps the air): two cells a compare was only ~30 % faster;
   - three.js's draw submission (setProgram, uniforms: 10–25 % of a frame) and native time
     (`(program)`, ~25 %): the draw calls, not this work.
+- **The frame at medium and the auto tier** (`perfTiers`, 2026-11-26; Intel UHD, the machine shared
+  and short of memory, ~70 MB free at times: take differences under ~15 % as noise). Frame time p50 in
+  ms (mean in brackets), the intro held at the dock, ~10–40 s after the loading screen:
+
+  | Scene | Before, medium | After, medium | Before, auto | After, auto |
+  |---|---|---|---|---|
+  | dock (intro) | 200–216 (186–200) | 167–183 (164–180) | lowest, 144 | medium, 149 |
+  | city | 216 (197) | 200–233 (184–228) | lowest, 179 | medium (tried low once, undone), 266–465 (machine at its most loaded) |
+  | greatForest | 365–725 (357–758) | 271–350 (264–337) | lowest (page blocked) | medium (tried low 27 s after the loading screen, undone), 450 (loaded) |
+  | threeTrees | | | medium → lowest at ~58 s | medium (tried low once, undone), 200 (61 draws: the simulation's) |
+
+  Draws a frame at medium (renderer.info, with the shadow pass): dock 965 → 302–604, city 1172 →
+  576–980, forest 589 → 461–583; triangles dock 3.5 M → 1.5–2.6 M, city 4.2 M → 3.2 M. The view's
+  share (the lap profiler, ms a frame): dock 122 → 90–97, city 90 → 74–83, forest 274 → 120.
+  What changed:
+  - **The governor** (render/quality.js `governFrame`, `autoStep`; view.js `governQuality`): the
+    median of ~2 s windows; frames that compiled shaders, while a place is prebuilt, behind the
+    loading screen and 20 s after it, after a switch and lone hitches left out; a step down kept only if the frames
+    came under 40 ms or 25 % faster, else undone and held 5 min. Before, it fell to the lowest in each
+    scene for nothing: lowest was ~12–30 % faster, still 100–180 ms. test/qualityGovernor.test.js.
+  - **The crews** (render/frigateCrew.js): full figures within the tier's `figFar` (medium 23 m,
+    ultra 40 as before; ~20 draws each, ~12 more in the shadow: most of the dock's draws), their
+    shadows within 2 × `figDetail`, posed every frame within 9 m, further by `animRates`; the crew's
+    group matrix only (every figure's bones were composed a third time a frame).
+  - **The sun's shadow** every other frame on medium and below (`shadowEvery`, at once on a refit).
+  - **Trains** (render/railTrain.js): a car's door leaves merged while its doors are shut (a four-car
+    train 288 → 148 draws; the city's trains were ~270 of its ~600 draws a frame).
+  - **The surface's worker jobs** (render/worldSurface.js `chunkJobSteps`): gathered over frames
+    within the meshing budget (a chunk's samples with the ramps' margin are ~170 000 voxels, ~800 000
+    for a coarse one, 20–30 ms each): they were a fifth of the burning forest's frame and ~12 % of the
+    dock's (its neighbouring places meshed in the background).
+  - Tried and reverted: the GPU air left on the CPU while its readback is late (the city's air 40 →
+    59 ms a frame, the dock's 19 → 24: the GPU's late steps cost less than the CPU's own).
+
+  What is left, by its share of the frame at medium (CPU profiles):
+  - **the simulation**: the city ~45–50 % (the heat step: the air 40–45 ms, the activity scans
+    30–43 ms, the solid passes ~20 ms; the city is not quiet, so the heat steps at 20 Hz), the dock
+    ~28 %, the forest ~30 %. At 5–6 fps the heat step runs every frame and the activity scans look
+    at everything (K = 1): the cost falls as the frame does. The GPU air's round trip is 0.25–1 s on
+    the shared iGPU (half its steps late); its uploads in the city ~7 MB a step;
+  - **native time** (`(program)`, ~30–35 %): the GPU's own time and the driver; the GPU timer queries
+    are not available under ANGLE here, so the GPU's frame was not measured apart;
+  - **draw submission** (three.js renderObject, setProgram: ~8–10 %): the city's buildings (~140 draws
+    and 1.3 M triangles a frame under one group), the windows' instanced frames (~0.7 M triangles),
+    the stations (~80 draws: sign panels each with its own texture: an atlas would merge them), the
+    figures (~20 draws each: one skinned mesh per figure would be ~3);
+  - matrices (`updateMatrixWorld` ~3 % now), the crews' posing, `structure()` (2–6 ms a frame).
+  So 30 fps at medium is not reached on this laptop: the view is ~75–120 ms and the simulation
+  60–100 ms of each frame.
 - **The city** (`?scenario=city`): 89 and 63 ms a step in two runs at dt 0.05, almost all of it the
   world's own step, not the city's life, police or riot (under 1 ms:
   [people-and-ai.md](engine/people-and-ai.md#the-citys-police-and-riots)).
@@ -546,8 +597,9 @@ scenes still too slow to play smoothly:
   - measured (loaded machine, three agents): the loading screen goes after ~35 s (intro), ~40 s
     (greatForest), ~50 s (city), not yet the 20–30 s aimed at: most of it the programs compiling
     in the shared pool;
-  - after the loading screen the quality steps down to the lowest on this machine (the frame time,
-    the world's CPU step: not the compiles, which the governor leaves out).
+  - after the loading screen the quality stepped down to the lowest on this machine: the governor
+    now keeps medium where a step down does not make the frames smooth or 25 % faster
+    (`perfTiers`, below).
 - tankDuel at night: the ground was exactly black under the conjured night. Fixed by the browser
   check verify6 (adb2bcd): the hemisphere's share was cut to 40 % at night as if the environment
   map carried the sky, but the night's map is near black; it is kept whole by night now. The night
