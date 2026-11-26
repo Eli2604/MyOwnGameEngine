@@ -176,3 +176,11 @@ test('a switch moves the features’ numbers, and back (render/qualityApply.js)'
   assert.equal(animalLod(20), before.animal);
   applyQualityKnobs(presetOf(2));
 });
+
+test('a face animates only where its figure is at full detail: figDetail reaches faceFar on every tier', () => {
+  // (the face rig is on the full sculpt only: past figDetail a face set to blink by faceFar has no lids)
+  for (const lv of QUALITY_LEVELS) {
+    const P = QUALITY_PRESETS[lv];
+    assert.ok(P.figDetail >= P.faceFar, `${lv}: figDetail ${P.figDetail} m ≥ faceFar ${P.faceFar} m`);
+  }
+});
