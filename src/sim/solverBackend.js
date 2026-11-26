@@ -21,6 +21,34 @@ export const AIR_BACKEND_MODES = { 'Auto (GPU when available)': 'auto', 'CPU': '
 export const MAX_GPU_WAIT = 0.2;
 
 /**
+ * A GPU that keeps falling behind (its step not back within MAX_GPU_WAIT: an integrated GPU busy
+ * drawing the frame, ~0.5-1 s a round trip on the laptop) leaves the air on the CPU for a while:
+ * each such step was uploaded, computed and dropped, the CPU stepping the air anyway (half the
+ * city's steps). late: the share of the last GPU steps that came back too late (a running
+ * average, k a step) over which it backs off; steps: how many steps on the CPU, doubled each
+ * time it falls behind again, to max; a GPU step in time brings it back to steps.
+ */
+export const GPU_BACKOFF = { late: 0.4, k: 0.25, steps: 40, max: 640 };
+
+/**
+ * The backoff's state after a step (st: kept), late: whether the GPU's last step came back too
+ * late (null: no GPU step was out). Returns the steps to stay on the CPU now (0: none).
+ */
+export function gpuBackoff(st, late, B = GPU_BACKOFF) {
+  if (late == null) return 0;
+  st.late = (st.late ?? 0) * (1 - B.k) + (late ? B.k : 0);
+  if (!late) {
+    if (st.late < B.late / 4) st.next = B.steps;
+    return 0;
+  }
+  if (st.late < B.late) return 0;
+  const n = (st.next ??= B.steps);
+  st.next = Math.min(B.max, n * 2);
+  st.late = 0;
+  return n;
+}
+
+/**
  * Which backend runs: { backend: 'cpu' | 'gpu', reason } for a mode ('auto' | 'cpu' | 'gpu'),
  * a GPU context (sim/gpu/gpuContext.js, or null), the World, and the GPU solver so far (its
  * failure, its view of the World).
@@ -46,6 +74,8 @@ export class AirSolver {
     this.cpuSteps = 0;
     this.gpuSteps = 0;
     this.forced = 0; // steps the CPU took over because the GPU's did not come back in time
+    this.backoff = {}; // (gpuBackoff's state)
+    this.cpuFor = 0; // steps left on the CPU, the GPU having fallen behind
   }
 
   /** mode: 'auto' | 'cpu' | 'gpu'; ctx: the GPU context (sim/gpu/gpuContext.js). */
@@ -73,9 +103,20 @@ export class AirSolver {
     if (this.gpu && this.ctx?.status !== 'ready' && !this.gpu.failed) this.gpu.failed = this.ctx?.reason || 'GPU lost';
     const pick = chooseAirBackend(this.mode, this.ctx, w, this.gpu);
     this.reason = pick.reason;
+    // (the GPU's last step back in time, or not: gpuBackoff)
+    if (pick.backend === 'gpu' && this.sentGpu) {
+      this.sentGpu = false;
+      this.cpuFor = Math.max(this.cpuFor, gpuBackoff(this.backoff, this.gpu.busy));
+    }
+    if (pick.backend === 'gpu' && this.cpuFor > 0 && !this.gpu.busy) {
+      this.cpuFor--;
+      pick.backend = 'cpu';
+      this.reason = 'the GPU behind: the CPU for a while';
+    }
     if (pick.backend === 'gpu' && !this.gpu.busy) {
       try {
         this.gpu.step(w, W, D, dt, sim);
+        this.sentGpu = true;
         // (the CPU step's record of the cells it moved no longer holds: sim/air.js awakeSpans)
         w.spansNow = w.spansNext = null;
         this.active = 'gpu';

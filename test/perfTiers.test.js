@@ -39,3 +39,26 @@ test('the crew\'s figures: posed every frame near, by the tier\'s rates further 
   // ultra's rates: more often at every distance
   for (const d of [2, 12, 22, 35]) assert.ok(crewEvery(d, QUALITY_PRESETS.ultra.animRates) <= crewEvery(d, QUALITY_PRESETS.medium.animRates));
 });
+
+test('the GPU air falling behind: on the CPU for a while, longer each time, back once in time', async () => {
+  const { gpuBackoff, GPU_BACKOFF: B } = await import('../src/sim/solverBackend.js');
+  const st = {};
+  // in time: never
+  for (let i = 0; i < 20; i++) assert.equal(gpuBackoff(st, false), 0);
+  assert.equal(gpuBackoff(st, null), 0, 'no GPU step out');
+  // late every time: after a couple, B.steps on the CPU; then twice that, to B.max
+  const runs = [];
+  for (let i = 0; i < 40 && runs.length < 6; i++) {
+    const n = gpuBackoff(st, true);
+    if (n) runs.push(n);
+  }
+  assert.deepEqual(runs, [B.steps, B.steps * 2, B.steps * 4, B.steps * 8, B.steps * 16, B.max].map((n) => Math.min(n, B.max)));
+  // one late step now and then (a hitch): no backoff
+  const s2 = {};
+  for (let i = 0; i < 60; i++) assert.equal(gpuBackoff(s2, i % 10 === 0), 0, `step ${i}`);
+  // in time for a while: back to the first length
+  for (let i = 0; i < 20; i++) gpuBackoff(st, false);
+  let n = 0;
+  for (let i = 0; i < 10 && !n; i++) n = gpuBackoff(st, true);
+  assert.equal(n, B.steps);
+});
