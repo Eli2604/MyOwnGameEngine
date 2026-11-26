@@ -469,7 +469,7 @@ by render/quality.js `governFrame` (render/view.js `governQuality` feeds it each
 - three windows over 40 ms (under ~25 fps; the aim is a steady 30) step down; five under 24 ms step
   up, into ultra only under 15 ms for ~16 s;
 - **a step down that did not help is undone** (`autoStep`'s judge: two windows after it, the
-  frames not 12 % faster) and the levels under it are not tried for 5 minutes: the frame's cost was
+  frames neither under the slow mark nor 25 % faster) and the levels under it are not tried for 5 minutes: the frame's cost was
   the CPU's (the simulation, three.js's draw submission), which no tier takes away, so the look is
   kept. On the laptop (Intel UHD) the dock, the city and the great forest were ~100–200 ms a frame at
   every tier, lowest barely faster than medium, and auto had gone to the lowest in each;
@@ -484,9 +484,9 @@ every frame); the frigate's and the shipyard's crews are full figures within the
 (23 m on medium, 40 on ultra as before; render/frigateCrew.js `crewNear`), their shadows within
 twice its `figDetail`, and posed every frame only within 9 m, further by the tier's `animRates`
 (`crewEvery`). On every tier: a train's door leaves are drawn merged while its doors are shut
-(render/railTrain.js), the workers' meshing jobs are gathered within the meshing's budget a frame
-(render/worldSurface.js), and a GPU air solver that keeps falling behind (its readback past
-`MAX_GPU_WAIT`) leaves the air on the CPU for a while (sim/solverBackend.js `gpuBackoff`).
+(render/railTrain.js), and a worker's meshing job is gathered over frames within the meshing's
+budget (render/worldSurface.js `chunkJobSteps`; a chunk's samples with their margin for the ramps
+are ~170 000 voxels, ~800 000 for a coarse one).
 
 ## Many people: full figures within a budget, the far crowd instanced
 
