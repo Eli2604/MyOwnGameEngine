@@ -431,7 +431,9 @@ export function stepDriver(car, dt, ctx = {}) {
     const G = ctx.world ? navGrid(ctx.world) : null;
     const gates = G ? initGates(ctx.world) : [];
     // (no map, a test's open range: the straight line from where it is, which it keeps to)
-    D.path = (!D.direct && G && planPath(G, p, D.target, { gates, avoid: D.avoid })) || (G || D.direct ? [D.target.slice()] : [p.slice(), D.target.slice()]);
+    D.path = (!D.direct && G && planPath(G, p, D.target, { gates, avoid: D.avoid })) || (G || D.direct || car.bk ? [D.target.slice()] : [p.slice(), D.target.slice()]);
+    // (that line's start is where it was, not a corner to slow for: cornerSpeed)
+    D.noMap = !G && !D.direct && !car.bk;
     D.plans++;
     D.i = 0;
     D.log.push(`plan:${D.path.length}`);
@@ -550,6 +552,9 @@ export function stepDriver(car, dt, ctx = {}) {
 
 /* ------------------------------------------------------------------ the road and the weather */
 
+/** Surfaces whose grip a driver sees (roadSense): a slide on them teaches him nothing about the road further on. */
+const SEEN_GRIP = new Set(['soil', 'grass', 'mud', 'sand', 'gravel', 'tephra', 'snow', 'slush', 'frost']);
+
 /**
  * What the driver makes of the road and the weather (c.ground and c.wind: sim/groundContact.js,
  * sim/carWind.js), each frame: → { mu (the grip he believes in), lat, brake, corner (× his bend's
@@ -571,6 +576,12 @@ export function roadSense(car, D, dt, ctx = {}) {
   const S = car.spec;
   const g = car.ground;
   const uA = Math.abs(car.u ?? 0);
+  // a stunt (a ram straight at it, a drift asked for: a lap's 'ram' / 'drift' waypoints) and a rider
+  // (sim/bikeDynamics.js: his own balance and lean): no easing off for the grip; a slide meant is no lesson
+  if (D.direct || (D.latMax ?? 3.5) > 4 || car.bk) {
+    D.road = { mu: 1, vMax: Infinity, grade: 0, ff: 0, label: g?.label ?? null, blackIce: !!g?.blackIce, felt: false, stunt: true };
+    return { mu: 1, lat: 1, brake: 1, corner: 1, vMax: Infinity, ff: 0 };
+  }
   // a slide he felt: the tail out, the wheels locked or spinning on it, the stability control cutting in
   // (his memory of it is the man's, not the route's: kept on the car from one leg of a lap to the next)
   const mem = (car.roadMem ??= { slidT: 0, slidMu: 1 });
@@ -582,8 +593,11 @@ export function roadSense(car, D, dt, ctx = {}) {
   mem.slidT = D.slidT;
   const muW = car.groundInfo?.muW;
   let mu = g?.muMin ?? (muW ? Math.min(muW[0], muW[1], muW[2], muW[3]) : car.groundInfo?.mu ?? 1);
+  // (what he felt holds where he cannot see the grip: a hard road (black ice looks like a wet road);
+  // on soil, gravel, mud, snow he sees what it is)
+  const hard = !SEEN_GRIP.has(g?.surface);
   if (g?.blackIce && !(D.slidT > 0)) mu = 0.75; // (unseen: a wet-looking road)
-  else if (D.slidT > 0) mu = Math.min(mu, D.slidMu ?? mu);
+  else if (D.slidT > 0 && hard) mu = Math.min(mu, D.slidMu ?? mu);
   if (slid) mem.slidMu = D.slidMu = Math.min(g?.muMin ?? (muW ? Math.min(...muW) : 1), 0.5);
   // a frost: he is warier on a road that might be icy
   const W = ctx.sim?.weather;
@@ -769,7 +783,7 @@ function cornerSpeed(D, p, heading) {
   if (!D.path) return 0; // (planned again: a moment's stop)
   let v = Infinity;
   const hx = Math.cos(heading), hz = Math.sin(heading);
-  for (let j = Math.max(0, D.i - 3); j < D.path.length - 1; j++) {
+  for (let j = Math.max(D.noMap ? 1 : 0, D.i - 3); j < D.path.length - 1; j++) {
     const q = D.path[j];
     const dq = Math.hypot(q[0] - p[0], q[2] - p[2]);
     if ((q[0] - p[0]) * hx + (q[2] - p[2]) * hz < -0.5) continue; // (behind it)
