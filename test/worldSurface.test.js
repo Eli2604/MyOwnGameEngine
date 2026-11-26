@@ -212,6 +212,7 @@ test('the surface shaded again within a budget a frame: a sweep goes on where it
   assert.ok(s.batches.length >= 2, `${s.batches.length} batches`);
   // everything awake (rain on all of it): a sweep of one batch a frame at the smallest budget
   s.shadeMs = -1;
+  s.shadeAt = 0; // (a sweep the build left half done on a slow machine: this one from the start)
   const done = [];
   for (let k = 0; k < s.batches.length + 2; k++) done.push(s.shade(k));
   assert.equal(done[0], false, 'not all in one frame');
@@ -232,6 +233,7 @@ test('a chunk meshed again: only its batch shaded with it, not the whole surface
   w.rebuildLists();
   s.lastHash = -1e9;
   s.lastShade = performance.now() + 1e9; // (no sweep of the awake ones meanwhile)
+  s.shadeAt = 0; // (nor the rest of one the build left half done on a slow machine)
   const geo0 = s.batches.map((b) => b.mesh?.geometry);
   const ver0 = s.batches.map((b) => b.mesh?.geometry.attributes.color.version);
   s.update(1);
