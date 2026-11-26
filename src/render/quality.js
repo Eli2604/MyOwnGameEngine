@@ -140,9 +140,11 @@ export const AUTO_TOP = 0;
  *     undone, and the levels under it are not tried again for uselessS seconds: the frame's cost is
  *     the CPU's (the simulation, the draw calls), which no tier takes away, so the look is kept
  *     (the laptop: low ~12-15 % faster than medium in the dock, both ~150 ms a frame).
- * slowMs is a frame rate under ~25 (the aim is a steady 30), fastMs over ~40: a level up has room.
+ * After the loading screen nothing is gathered for loadS (the scene settling: its places, the figures,
+ * the first steps of its fire: the great forest's frames fell by a fifth over them, and a step down
+ * then looked as if it had helped). slowMs is a frame rate under ~25 (the aim is a steady 30), fastMs over ~40: a level up has room.
  */
-export const LADDER = { winS: 2, minFrames: 12, slowMs: 40, fastMs: 24, ultraMs: 15, slowWin: 3, fastWin: 5, ultraWin: 8, holdWin: 8, holdS: 120, judgeWin: 2, gainMin: 0.12, gainBig: 0.25, uselessS: 300, settleS: 2, hitchX: 4, hitchRun: 5 };
+export const LADDER = { winS: 2, minFrames: 12, slowMs: 40, fastMs: 24, ultraMs: 15, slowWin: 3, fastWin: 5, ultraWin: 8, holdWin: 8, holdS: 120, judgeWin: 2, gainMin: 0.12, gainBig: 0.25, uselessS: 300, settleS: 2, loadS: 20, hitchX: 4, hitchRun: 5 };
 
 /** The median of the first n numbers of a (sorted in place). */
 export function median(a, n = a.length) {
@@ -236,8 +238,12 @@ export function governFrame(q, ms, now, skip = false, opts = {}) {
   return to;
 }
 
-/** Forget the window being gathered (a scene loading, the governor off): it starts afresh. */
-export function governReset(q) {
+/**
+ * Forget the window being gathered (a scene loading, the governor off): it starts afresh; with now
+ * (s), nothing is gathered for loadS after (each frame of a load pushes it on).
+ */
+export function governReset(q, now = null, L = LADDER) {
+  if (now != null) q.settleUntil = now + L.loadS;
   if (q.buf) q.buf.length = 0;
   q.t0 = null;
   q.slowFor = q.fastFor = q.ultraFor = 0;

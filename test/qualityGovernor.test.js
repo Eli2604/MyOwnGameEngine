@@ -153,3 +153,29 @@ test('a step down a little faster but still far too slow is undone (the look kep
   run(q2, 120, (lv) => [200, 160, 120, 70, 45][lv]);
   assert.equal(q2.level, 4);
 });
+
+test('after a load, the scene settling is not judged (nothing gathered for LADDER.loadS)', () => {
+  // the loading screen lifts at t = 0: the frames 120 ms for 15 s as the scene settles, then 30
+  const q2 = { level: MEDIUM };
+  governReset(q2, 0);
+  let t = 0;
+  const levels = [];
+  for (let i = 0; t < 60; i++) {
+    const f = t < 15 ? 120 : 30;
+    t += f / 1000;
+    const to = governFrame(q2, f, t, false);
+    if (to != null) levels.push((q2.level = to));
+  }
+  assert.deepEqual(levels, []);
+  // without the hold the same frames step down
+  const q3 = { level: MEDIUM };
+  t = 0;
+  const l3 = [];
+  for (let i = 0; t < 60; i++) {
+    const f = t < 15 ? 120 : 30;
+    t += f / 1000;
+    const to = governFrame(q3, f, t, false);
+    if (to != null) l3.push((q3.level = to));
+  }
+  assert.ok(l3.length > 0);
+});

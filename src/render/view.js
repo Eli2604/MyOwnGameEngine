@@ -1409,7 +1409,7 @@ export class View {
     const ms = q.lastT ? (now - q.lastT) * 1000 : 0;
     q.lastT = now;
     if (this.loadingHold) {
-      governReset(q);
+      governReset(q, now); // (and ~20 s after it lifts: the scene settling)
       return;
     }
     const progs = this.renderer.info?.programs?.length ?? 0;
