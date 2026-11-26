@@ -9,7 +9,7 @@ import { pbrSwitchPlan } from '../src/render/pbr.js';
 
 const AUDIT = ['tex', 'aniso', 'waterMirror', 'figFar', 'figFull', 'figDetail', 'animRates', 'creatureLod', 'leafNear', 'cover', 'sprayNear', 'flameNear', 'smokeSteps', 'viewReach', 'crowdNear', 'oceanSeg'];
 // (better is lower: the frames between a far figure's animation updates)
-const LOWER_IS_MORE = new Set(['animRates']);
+const LOWER_IS_MORE = new Set(['animRates', 'shadowEvery']);
 const RANK = { aa: ['none', 'fxaa', 'smaa'], clouds: ['flat', 'volume'], mirror: ['env', 'planar'] };
 
 /** a ≥ b in quality (for the field k). */
