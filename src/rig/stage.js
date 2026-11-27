@@ -188,6 +188,9 @@ const CSS = `
 .rigst .clipEdit .ae-bone.on{box-shadow:inset 0 0 0 1px var(--accent)}
 .rigst .clipEdit .ae-bone.adj{color:#ffd27a}
 .rigst .clipEdit .ae-top{padding:4px 0}
+.rigst .clipEdit .ae-row{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+.rigst .clipEdit .ae-row button{width:auto;flex:1 1 auto;padding:3px 6px}
+.rigst .flowEdit .ae-sl{display:grid;grid-template-columns:1fr 1fr auto;gap:4px;align-items:center}
 /* the transport bar: in the middle, between the list and the properties */
 .rigst.ed .transport.transport{left:276px;right:328px;transform:none;width:auto;max-width:620px;min-width:0;margin:0 auto}
 @media (max-width:900px){.rigst.ed .transport.transport{left:8px;right:8px}}
@@ -1754,6 +1757,8 @@ export function mountRig(root, opts = {}) {
   // and the built-in under an edited copy, SB, for the paths and the flow: rig/motionViz.js; the
   // skeleton view; the built-in's own motion for the curves' base line)
   Object.assign(TR, { hist: {}, histDirty: false, S: null, SB: null, SBkey: null, sampleVer: 0, flow: null, flowF: FLOW0(), skel: null, skFig: null, skHuman: null, dragonSk: null, baseS: {} });
+  // (?rigDebug=1: the transport's state on window.__rigTR, for the browser checks)
+  if (qs.get('rigDebug')) globalThis.__rigTR = TR;
   const trOn = () => !!selected && !selected.d.dead && (kind === 'human' || kind === 'squad') && people() && !animEd;
   /** The transport's clock for a docked editor (the card's ✏️ editor, the new animation's): from the start, playing. */
   function trTake() {
@@ -1804,8 +1809,11 @@ export function mountRig(root, opts = {}) {
     if (!TR.held) trPause();
     // (baked or not: the clip it plays on changed)
     if (D.clip.base !== base) trReplay(TR.e, id);
+    // (the folder drawn again as the clip is now, the bone picked still picked)
+    const bone = TR.bone;
     TR.edFor = undefined;
     trMountEditor();
+    if (bone) TR.ui?.selectBone(bone);
     TR.pathsDirty = true;
     TR.save?.refresh();
   }
@@ -1898,7 +1906,8 @@ export function mountRig(root, opts = {}) {
   /* ---------- the skeleton over whatever the Rig shows (rig/motionViz.js) ---------- */
   function trSkeleton() {
     const V = TR.skel;
-    if (!V || V.mode === 'off') return;
+    if (!V) return;
+    if (V.mode === 'off') return void (V.group.visible = false);
     let src = null, body = null;
     if (dragonRig?.active) {
       TR.dragonSk ??= chainSkeleton(() => {

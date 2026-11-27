@@ -167,16 +167,19 @@ export class SkeletonView {
     this.saved.clear();
     if (!body) return;
     this.ghost ??= new THREE.MeshBasicMaterial({ color: '#9fb4c8', transparent: true, opacity: 0.16, depthWrite: false });
+    // (hidden by a material that draws nothing: the figure sets some parts' visibility itself each frame)
+    this.hidden ??= new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
     body.traverse((m) => {
       if (!m.isMesh || m === this.lines || m.userData?.noGhost) return;
       this.saved.set(m, { material: m.material, visible: m.visible });
-      if (mode === 'only') m.visible = false;
-      else m.material = this.ghost;
+      m.material = mode === 'only' ? this.hidden : this.ghost;
     });
   }
   /** Each frame while shown: the bones where they are now (cheap: a few dozen points). */
   update() {
-    if (!this.group.visible || !this.src) return 0;
+    // (each frame: a stage may hide what is not its own, the dragon's its soldiers' things)
+    this.group.visible = this.mode !== 'off' && !!this.src;
+    if (!this.group.visible) return 0;
     const n = this.src.read(this.pos);
     const P = this.src.pairs, S = this.segPos.array, C = this.segCol.array;
     const k = Math.min(P.length / 2, MAXJ * 2 - 1);
@@ -202,6 +205,7 @@ export class SkeletonView {
     this.lines.material.dispose();
     this.joints.material.dispose();
     this.ghost?.dispose();
+    this.hidden?.dispose();
   }
 }
 
@@ -228,7 +232,7 @@ export function samplesFrom(sampleAt, { n, T, names, pairs, keys = [], space = '
   }
   return { n, T, names, pairs, keys: keys.slice(), space, frames };
 }
-const ONION_COL = [new THREE.Color('#7cc8ff'), new THREE.Color('#ffb27c')];
+const ONION_COL = [new THREE.Color('#2f8cff'), new THREE.Color('#ff7a1a')];
 export class FlowViz {
   constructor(scene) {
     this.root = new THREE.Group();
@@ -347,7 +351,7 @@ export class FlowViz {
       for (let i = 0; i < S.pairs.length; i++) pos.set(f.skel.subarray(S.pairs[i] * 3, S.pairs[i] * 3 + 3), i * 3);
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      const c = new THREE.Color().setHSL(0.6 - 0.55 * f.u, 0.75, 0.62);
+      const c = new THREE.Color().setHSL(0.62 - 0.58 * f.u, 0.95, 0.55);
       const l = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: 0.6, depthTest: false }));
       l.userData.colour = c;
       l.renderOrder = 7;
@@ -387,7 +391,7 @@ export class FlowViz {
           const l = F[i];
           l.visible = true;
           l.material.color.copy(l.userData.colour);
-          l.material.opacity = 0.55;
+          l.material.opacity = 0.85;
         }
       if (o.onion > 0) {
         const st = Math.max(1, o.onionStep | 0 || 1);
@@ -398,7 +402,7 @@ export class FlowViz {
             const l = F[i];
             l.visible = true;
             l.material.color.copy(ONION_COL[s < 0 ? 0 : 1]);
-            l.material.opacity = 0.6 * (1 - (k - 1) / (o.onion + 0.5));
+            l.material.opacity = 0.95 * (1 - (k - 1) / (o.onion + 0.5));
           }
       }
     }

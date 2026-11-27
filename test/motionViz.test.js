@@ -52,7 +52,7 @@ test('the skeleton over a human: his bones joined to their parents, the picked o
   V.setMode('ghost');
   assert.ok(meshes.every(([m]) => m.material === V.ghost), 'ghosted');
   V.setMode('only');
-  assert.ok(meshes.every(([m]) => !m.visible), 'hidden');
+  assert.ok(meshes.every(([m]) => m.material === V.hidden && V.hidden.colorWrite === false), 'hidden (drawn with nothing)');
   V.setMode('off');
   assert.ok(meshes.every(([m, mat, vis]) => m.material === mat && m.visible === vis), 'put back');
   assert.equal(V.group.visible, false);
