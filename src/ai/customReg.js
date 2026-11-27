@@ -4,9 +4,12 @@
  * (operator/rig.js) read without importing the rest.
  *
  *   CUSTOM[id]   the clip's definition (ids start with 'c_')
+ *   OVERRIDE[id] a built-in clip edited in the Rig and saved (its copy: keys laid over it, its
+ *                base the built-in itself): played in its place wherever the built-in is
  *   HANDS        what a clip may need in his hands (its `needs.hands`)
  */
 export const CUSTOM = {};
+export const OVERRIDE = {};
 export const CUSTOM_PREFIX = 'c_';
 export const isCustomId = (id) => typeof id === 'string' && id.startsWith(CUSTOM_PREFIX);
 

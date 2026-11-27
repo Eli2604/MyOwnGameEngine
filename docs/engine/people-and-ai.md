@@ -648,6 +648,41 @@ brick wall, off a terrace and onto open ground, again and again.
   what each strike, throw landing, knock-down, dropped weapon and lowered pack touches what
   (`{ t, part, material, target }`); `meleeDamage` is the one place the damage is computed.
 
+### Parkour: over, up and down obstacles (ai/parkour.js, operator/rig.js)
+
+The moves (`MOVES`): the step vault, the speed vault, the side vault, the jump climb, the mantle,
+the drop (and the drop with a landing roll), the slide into cover. ai/parkour.js says which one gets
+a man over what lies ahead (`probe`, `moveFor`: by the obstacle's height and thickness, his wounds,
+his load, the weapon in his hands and his skill tree) and the root's path through it (`rootAt`: the
+point the AI, the player's walk and the rig stage carry along). operator/rig.js bakes each move's
+clip from key poses laid out in the obstacle's frame (`PK_KEYS`, `pkClip`), the root path taken off.
+
+**The legs on the obstacle.** The poses key the hands (`lp` / `rp`) and the **feet** (`lf` / `rf`:
+the ankles, in the obstacle's frame; the knee's direction `lk` / `rk`) on points, and the solver
+(`solve` → `legIK`) puts each leg on its point with the sole level. So:
+- the **step vault** steps up onto the top with the right foot (the left arm out), swings the left leg
+  over it and down onto the far side, the right foot after;
+- the **side vault** is a safety vault: the left hand and the right foot on the top, the left leg
+  swung over between them;
+- the **speed vault** plants the left hand and tucks both legs over the top on the right side, clear
+  of it (the feet never touch it);
+- the **jump climb** steps on the wall's face, the feet scramble on it while the arms pull, the right
+  knee goes onto the edge, then both feet on the top; the **mantle** the same from a standstill;
+- the **drops** lift the back foot off the edge before it goes forward over it; the **slide** keeps the
+  tucked leg on the ground and the leading foot short of the cover.
+
+The vaults' root paths hold the top's height while he is over it, so a foot put on the top is on it
+whatever its height (the Obstacle slider's range, and what the AI's probe finds): the body rises and
+falls with the root. Where one foot is on the floor and the other on the top at once (the step up,
+the step down) the one off the top's usual height is off by a few centimetres at the slider's ends.
+
+Tests: test/parkourObstacles.test.js plays every move over its obstacle at its lowest, usual and
+highest height and samples the legs (the knees, ankles, mid-thighs and mid-shins with a leg's
+thickness, the soles, toes and heels) and the seat against the box: none in it, a foot on the top
+of the step and side vaults for a quarter of the clip, none on the speed vault's, the pelvis over the
+top while he is over it, the climbs ending on the top; test/parkour.test.js (the moves chosen, the
+root paths, the routes).
+
 ### Team tactics: formations, files, splitting, rooms, floors
 
 `ai/tactics.js` measures the ground on the squad's grid (how wide it is, the rooms, junctions).

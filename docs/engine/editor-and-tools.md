@@ -793,6 +793,63 @@ and not; needs in the hands and kinds; round-trip through export, import and the
 a missing clip played as idle with one warning; the stand-ins' fallback), test/clipEditor.test.js
 (the form and every section of the editor).
 
+### Editing any clip in the Rig (the transport, the Clips folder, Save / Save as)
+
+Every clip the selected man plays in the Rig, built-in or custom, can be paused and edited at a
+frame (rig/clipTransport.js, rig/stage.js `TR`, editor/clipEditor.js, ai/customAnims.js):
+
+- **The transport bar** (the bottom middle of the stage, above the hint line): ▶ / ⏸ (**Space**),
+  ◀ ▶| a frame back and on (**←** **→**), the scrub, the time and the frame (`0.44 / 0.85 s · 13/26`),
+  the frame a step goes (1/24, 1/30, 1/60 s), the speed (×0.1 to ×2), ⟲ loop (off: it stops on its
+  last frame; on: a once clip plays again), 〰 Paths, and what plays with its mark (**● overridden**:
+  a built-in edited and saved; **● edited, not saved**). It follows him while he plays; paused,
+  stepped or scrubbed, he is **held** at the transport's time (`TransportClock`: exact, not snapped to
+  a frame, so pausing holds the very pose he was in), a parkour act's root on its path there too
+  (the stage gives his update no time and poses him: `trHold`).
+- **Edit at the paused frame** (the **✏️ Edit the clip** folder under the Clips section, on the right):
+  the clip editor's Bones, Root and IK sections (clipEditor.js `mountClipEditor` with `sections`,
+  `keys: false`, `keyAt`). A bone is picked in the list or by a click on him; it is turned with
+  its x, y, z fields or with the **rotate gizmo** put on it (a TransformControls on a proxy: the
+  turn keyed over what the clip has there). The hand and foot balls are dragged (keyed where they are
+  let go) or **📌 pinned here**; the root moved and turned with its six fields. **〰 Paths**: the paths
+  of the hands (yellow, orange) and feet (blue, green) over the whole clip, drawn as lines (sampled
+  at 49 phases while he is held, again after each edit).
+- **A built-in clip** is edited as **a copy over it** (`overrideClip`: its base the built-in itself,
+  no keys, so it plays exactly as the built-in): the first edit puts the copy in use (`OVERRIDE[id]`,
+  operator/rig.js plays it in the built-in's place) and keys the change at the frame shown. Its keys
+  are laid over the generated motion (not a resampling of it, so nothing of the built-in is lost: its
+  weapon variants, its root path, its hands planted), and each is set with `keyLocal`: where there is
+  no key within a span either side (about a quarter of a second, 4–20 % of the clip: `spanFor`) one is
+  put there holding the curve as it was, so the edit eases in and out and the rest of the clip stays
+  as it was. A pinned hand or foot is at weight 0 at those holds. A custom clip is edited itself (its
+  keys set as its own editor sets them).
+- **Save / Save as / Revert** (the Rig's second row, after the section buttons):
+  - **💾 Save** a built-in's copy: it **overrides the built-in everywhere it is played** (the Rig,
+    Play, the agents, the movies: every OperatorFigure plays `OVERRIDE[id]` for `id`); the cards mark
+    it as edited. A custom clip: kept.
+  - **Save as…**: a new animation with a **name** and a **group** (`saveAsClip`): in the cards, the
+    skill tree like any custom clip; a built-in's copy keeps the built-in as its base.
+  - **↺ Revert to original**: the saved copy (and an edit not saved) dropped: the built-in as made.
+  - Edits not saved are dropped when the Rig is left (the world plays what is saved).
+- **Persisted** as the custom clips are: the library in the browser (`fireSim.customAnims`, now
+  `{ clips, disciplines, overrides }`) and in the library export (⤓ Export: `exportAll` / `importAll`).
+  There is no route into the repo's own data yet: the project has no data file the game loads its
+  clips from, and the static server (scripts/serve.mjs) writes nothing. To ship an edit with the
+  game, export the library and either import it where it is played, or put its `overrides` into a
+  module the boot installs (main.js `installCustom` takes any library object).
+- **Not covered**: the docked animation editor (✏️ Edit on a card: timing, amplitude, IK offsets per
+  man or archetype) and the new-animation editor keep their own preview; the transport hides while
+  either is open. A Save-as copy of a parkour act plays in place (the stage carries only the
+  built-in acts along their root paths). The stand-ins and crowd figures (render/enemies.js) do not
+  play overrides (they have no clips).
+
+Tests: test/clipTransport.test.js (the clock: exact pause, a frame's step, loop or held at the end,
+the speed; the bar's buttons, keys, scrub, read-out and marks; the Save row's states and the Save-as
+form), test/clipOverride.test.js (the copy plays as the built-in until keyed; a key at a frame
+changes the pose there and not away from it; a pinned foot on its point at its frame only; saved in
+the browser and the export, installed in the built-in's place for every figure, reverted; saved as a
+new animation with its name and group).
+
 ## Models from real 3D files (the model library)
 
 Edit world › **+ Add › 📦 Model library (3D files)…** opens the model library over the view

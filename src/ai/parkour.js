@@ -81,9 +81,11 @@ export function mono(K, t) {
  * body is carried by the root, which goes where this obstacle needs it.
  */
 const ROOT = {
-  vaultStep: (g) => [[0, 0, 0], [0.24, g.pre - 0.05, 0], [0.53, g.pre + g.thick / 2, g.h], [0.76, g.pre + g.thick + 0.3, -g.drop], [1, g.pre + g.thick + g.post, -g.drop]],
-  vaultSpeed: (g) => [[0, 0, 0], [0.23, g.pre - 0.25, 0], [0.44, g.pre + g.thick / 2 + 0.05, g.h], [0.65, g.pre + g.thick + 0.35, -g.drop], [1, g.pre + g.thick + g.post, -g.drop]],
-  vaultSide: (g) => [[0, 0, 0], [0.24, g.pre - 0.2, 0], [0.5, g.pre + g.thick / 2, g.h], [0.72, g.pre + g.thick + 0.35, -g.drop], [1, g.pre + g.thick + g.post, -g.drop]],
+  // (the vaults: the root held at the top's height while he is over it, so the feet put on it and
+  // the legs swung over it are on it, and clear of it, whatever its height)
+  vaultStep: (g) => [[0, 0, 0], [0.17, g.pre - 0.25, 0], [0.33, g.pre + 0.05, g.h], [0.68, g.pre + g.thick + 0.05, g.h], [0.84, g.pre + g.thick + 0.35, -g.drop], [1, g.pre + g.thick + g.post, -g.drop]],
+  vaultSpeed: (g) => [[0, 0, 0], [0.22, g.pre - 0.28, 0], [0.36, g.pre + 0.02, g.h], [0.56, g.pre + g.thick + 0.1, g.h], [0.7, g.pre + g.thick + 0.45, -g.drop], [1, g.pre + g.thick + g.post, -g.drop]],
+  vaultSide: (g) => [[0, 0, 0], [0.2, g.pre - 0.25, 0], [0.38, g.pre + 0.1, g.h], [0.7, g.pre + g.thick - 0.05, g.h], [0.84, g.pre + g.thick + 0.4, -g.drop], [1, g.pre + g.thick + g.post, -g.drop]],
   climbJump: (g) => [[0, 0, 0], [0.13, g.pre - 0.45, 0], [0.34, g.pre - 0.4, g.h * 0.55], [0.5, g.pre - 0.3, g.h], [0.63, g.pre - 0.15, g.h], [0.79, g.pre + 0.2, g.h], [1, g.pre + g.post, g.h]],
   mantle: (g) => [[0, 0, 0], [0.18, 0, 0], [0.32, g.pre - 0.15, g.h], [0.65, g.pre + 0.1, g.h], [0.8, g.pre + 0.3, g.h], [1, g.pre + g.post, g.h]],
   dropDown: (g) => [[0, 0, 0], [0.22, g.pre, 0], [0.4, g.pre + 0.22, -g.h * 0.3], [0.62, g.pre + 0.4, -g.h], [1, g.pre + g.post, -g.h]],
