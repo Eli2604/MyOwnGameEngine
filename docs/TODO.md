@@ -86,6 +86,25 @@ shortfalls of what was built, and the open topics. What the engine does support 
     5. The weather on all of it: wet, wind, mud, snow, sweat.
 
     The masks start with phase 2 for the skin, and each later phase adds its own.
+- **Gravity: everything feels the zones, and a gravity spell** (user, 2026-11-27).
+  - **Today:**
+    - Gravity zones exist ([sim/gravity.js](../src/sim/gravity.js), PLAN2 F; the `gravityLab` scene): a box or sphere with a soft edge, a direction and a strength.
+    - Felt by loose pieces, shards, leaves, the rigid bodies and the walker. Not by the AI agents, animals, ragdolls, grenades, bullets, water, smoke, fire or driven vehicles.
+  - **Everything feels them:**
+    - **Agents and animals:** float, drift and grab for holds in zero-g; jump higher and fall slowly in light gravity; pinned and slowed in heavy gravity. Their AI knows a zone and avoids or uses it.
+    - **Ragdolls.**
+    - **Grenades, arrows, bullets:** their arcs bend.
+    - **Water:** a pond lifts out as drifting globes in zero-g.
+    - **Smoke, fire and gas:** buoyancy follows the local gravity, so a flame in zero-g is a sphere.
+    - **Vehicles:** grip from their weight, lifted off in reverse gravity.
+    - **Sand and snow.**
+  - **The gravity spell** in the Magic branch ([ai/magic.js](../src/ai/magic.js), the skill tree):
+    - The caster aims at a point and makes a temporary zone: weightless, light, heavy, reverse (lift), a well pulling to a point, or a push outward.
+    - Radius and duration grow with skill; it costs focus and has a cooldown.
+    - Its look: a shimmer, dust and debris showing the pull.
+    - The AI casters use it tactically ([ai/magicAI.js](../src/ai/magicAI.js)): heavy to stop a charge, lift to throw men off a roof or out of cover, a well to drag them into the open, weightless to strand a squad.
+    - Animated cast and a counter (a dispel or ward).
+  - Cheap where no zone is (the fast path stays).
 - **The night sky** (user, 2026-11-27).
   - **Today:** the moon's position and phase come from the date, time and place ([sim/sky.js](../src/sim/sky.js)), and it lights the night by phase. The stars are hidden by cloud and haze.
   - **Wanted** (all by the scene's date and place where they can be, and lighting the ground and the agents' night sight, [perception.js](../src/ai/perception.js), where they do):
