@@ -65,7 +65,8 @@ export function mountStory(root, o = {}) {
     }
   }
   for (const s of stories) s.conversations ??= [];
-  let S = stories[0];
+  // (the storyline the editor's top bar has selected: editor/topBar.js)
+  let S = stories.find((q) => q.id === o.storyId) ?? stories[0];
   let sel = null; // { kind: 'node' | 'edge', id }
   let connect = null; // the node an edge is being drawn from (✚ Connect)
   const save = () => saveStories(stories);
@@ -85,7 +86,9 @@ export function mountStory(root, o = {}) {
   };
 
   const bar = () => {
-    const B = $('bar');
+    // (in the editor, its tools are in the top bar's second row and its storyline picked in the bar: editor/topBar.js)
+    const B = o.toolbar ?? $('bar');
+    $('bar').hidden = !!o.toolbar;
     B.replaceChildren();
     const b = (label, fn, title = '', on = false) => {
       const x = document.createElement('button');
@@ -96,18 +99,14 @@ export function mountStory(root, o = {}) {
       B.append(x);
       return x;
     };
-    if (o.onExit) b('← Back to the world', () => o.onExit());
-    const pick = document.createElement('select');
-    for (const s of stories) pick.add(new Option(s.name, s.id, false, s === S));
-    pick.addEventListener('change', () => ((S = stories.find((q) => q.id === pick.value)), (sel = null), draw()));
-    B.append(pick);
-    b('New story', () => {
-      const s = newStory(prompt('Its name?', 'A story') || 'A story');
-      stories.push(s);
-      S = s;
-      save();
-      draw();
-    });
+    if (!o.toolbar) {
+      if (o.onExit) b('← Back to the world', () => o.onExit());
+      const pick = document.createElement('select');
+      for (const s of stories) pick.add(new Option(s.name, s.id, false, s === S));
+      pick.addEventListener('change', () => ((S = stories.find((q) => q.id === pick.value)), (sel = null), draw()));
+      B.append(pick);
+    }
+    b('New story', create);
     const at = () => ({ x: 120 + Math.random() * 400, y: 80 + Math.random() * 300 });
     b('+ Scene', () => (addNode(S, { kind: 'scene', label: 'A scene', scene: o.scenes?.[0]?.[0], ...at() }), save(), draw()));
     b('+ Moment', () => (addNode(S, { kind: 'moment', label: 'A moment', ...at() }), save(), draw()));
@@ -130,7 +129,7 @@ export function mountStory(root, o = {}) {
       save();
       draw();
     });
-    b('▶ Play story', () => o.play?.(S), 'From its start, in Play: the world’s events taken through it');
+    if (!o.toolbar) b('▶ Play story', () => o.play?.(S), 'From its start, in Play: the world’s events taken through it');
     b('⤓ Export', () => {
       saveFile(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }), `${S.name.replace(/[^\w-]+/g, '_')}.story.json`).catch(() => {}); // (ui/saveFile.js)
     });
@@ -158,10 +157,23 @@ export function mountStory(root, o = {}) {
     info.style.color = '#9aa0a6';
     info.textContent = `${S.nodes.length} nodes · ${S.edges.length} choices · ${lines.length} storylines`;
     B.append(info);
+    if (o.toolbar) {
+      info.className = 'info';
+      b('▶ Run', () => o.play?.(S), 'This storyline from its start, in Play: the world’s events taken through it').classList.add('run');
+    }
   };
+  /** A new storyline, named by you, selected. */
+  function create() {
+    const s = newStory(prompt('Its name?', 'A story') || 'A story');
+    stories.push(s);
+    S = s;
+    save();
+    draw();
+  }
 
   const draw = () => {
     bar();
+    o.onStory?.(S);
     svg.replaceChildren();
     const run = o.run?.();
     const lit = new Set(run && run.story === S.id ? run.path.map((p) => p.edge) : []);
@@ -339,7 +351,7 @@ export function mountStory(root, o = {}) {
       field('Story name', text(S.name, (v) => (S.name = v)));
       const p = document.createElement('p');
       p.style.color = '#9aa0a6';
-      p.textContent = 'Click a node or a choice to edit it; drag nodes; ✚ Connect draws a choice from one node to another. ▶ Play story runs it in Play: the path you take lights up here.';
+      p.textContent = 'Click a node or a choice to edit it; drag nodes; ✚ Connect draws a choice from one node to another. ▶ Run (▶ Play story) runs it in Play: the path you take lights up here.';
       P.append(p);
       const R = runs();
       h(`Playthroughs (${R.length})`);
@@ -367,6 +379,20 @@ export function mountStory(root, o = {}) {
       root.hidden = true;
     },
     refresh: draw,
+    /** The storylines (the editor's picker lists them). */
+    list: () => stories,
+    /** Show storyline id (picked in the editor's top bar). */
+    select(id) {
+      const s = stories.find((q) => q.id === id);
+      if (!s || s === S) return;
+      S = s;
+      sel = null;
+      draw();
+    },
+    create,
+    get story() {
+      return S;
+    },
   };
 }
 

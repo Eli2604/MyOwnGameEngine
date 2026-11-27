@@ -71,6 +71,7 @@ import { ensureStageFonts } from '../stageFonts.js';
 import { BODY_MASS, impactsOf } from './objects.js';
 import { impact, computeImpact, actImpactArgs, ACT_FORCE, actForce } from '../sim/impact.js';
 import { SoundScape } from '../audio/sound.js';
+import GUI from 'lil-gui';
 
 /* Layout: full-bleed field; tabbed control panel docked left; FPS readout top-right; build progress centered */
 const CSS = `
@@ -141,6 +142,60 @@ const CSS = `
 .rigst .forcebox .fbig{font-family:var(--display);font-size:22px;letter-spacing:.04em;font-variant-numeric:tabular-nums}
 .rigst .forcebox label.sl{grid-template-columns:70px 1fr 44px}
 @media (max-width:640px){.rigst .forcebox{top:calc(16px + env(safe-area-inset-top,0px));bottom:auto;width:min(230px,calc(100vw - 32px))}}
+/* in the editor (opts.layout 'editor'): Edit world's look. The list is the editor's outliner and the
+   properties its #props (src/style.css: .ed-outliner, .ed-props), a lil-gui panel; the widgets in it
+   take lil-gui's own variables (--widget-color, --font-size, --widget-height, ...) */
+.rigst.ed{--panel:rgba(18,18,22,.78);--ink:#eceae6;--muted:#a9a6a0;--accent:#ff9a4a;--sand:#ff9a4a;--line:rgba(255,255,255,.15);
+  --display:system-ui,-apple-system,'Segoe UI',sans-serif;--body:system-ui,-apple-system,'Segoe UI',sans-serif;font:13px/1.4 var(--body);background:#111}
+.rigst.ed .panel{position:static;width:auto;max-height:none;overflow:visible;background:none;border:0;border-radius:0;padding:0 0 var(--padding);backdrop-filter:none;
+  gap:var(--spacing);font-family:var(--font-family);font-size:var(--font-size);line-height:1.4;color:var(--text-color)}
+.rigst.ed .panel>h1,.rigst.ed .panel>.obj,.rigst.ed .panel>.back{display:none}
+.rigst.ed .ed-props:has(.panel.under){visibility:hidden}
+.rigst.ed .panel.under{visibility:visible}
+.rigst.ed .panel section{gap:var(--spacing);padding:0 var(--padding)}
+.rigst.ed .panel .sel{padding:var(--padding) var(--padding) 0}
+.rigst.ed .panel .lab{font-family:var(--font-family);font-size:var(--font-size);letter-spacing:0;text-transform:none;font-weight:600;color:var(--title-text-color);
+  background:var(--title-background-color);margin:var(--spacing) calc(-1 * var(--padding)) 0;padding:0 var(--padding);line-height:var(--title-height)}
+.rigst.ed .panel .selrow{font-family:var(--font-family);letter-spacing:0;text-transform:none}
+.rigst.ed .panel .selrow b{font-size:12px;color:var(--accent)}
+.rigst.ed .panel .selrow span{font-size:var(--font-size)}
+.rigst.ed .panel button{font-family:var(--font-family);font-size:var(--font-size);font-weight:400;letter-spacing:0;text-transform:none;background:var(--widget-color);
+  color:var(--text-color);border:0;border-radius:var(--widget-border-radius);min-height:var(--widget-height);padding:2px 8px}
+.rigst.ed .panel button:hover{background:var(--hover-color)}
+.rigst.ed .panel button[aria-pressed="true"],.rigst.ed .panel button.on{background:rgba(255,154,74,.25);color:var(--text-color);box-shadow:inset 0 0 0 1px var(--accent)}
+.rigst.ed .panel button.big{background:var(--accent);color:#1a1208;font-weight:600;padding:5px 8px}
+.rigst.ed .panel button:disabled{opacity:.4}
+.rigst.ed .panel label.sl{grid-template-columns:var(--name-width) 1fr auto;gap:var(--spacing);min-height:var(--widget-height);font-size:var(--font-size);color:var(--text-color)}
+.rigst.ed .panel label.sl output{font-family:var(--font-family-mono);font-size:var(--font-size);color:var(--number-color);min-width:44px}
+.rigst.ed .panel select,.rigst.ed .panel input[type=text],.rigst.ed .panel input[type=number]{font-family:var(--font-family);font-size:var(--input-font-size);
+  background:var(--widget-color);color:var(--text-color);border:0;border-radius:var(--widget-border-radius);height:var(--widget-height);padding:0 4px}
+.rigst.ed .panel input[type=range]{accent-color:var(--number-color);height:var(--widget-height)}
+.rigst.ed .panel p.hint{font-size:var(--font-size);color:#a9a6a0}
+.rigst.ed .panel pre{font-family:var(--font-family-mono);font-size:10.5px;background:var(--widget-color)}
+.rigst.ed .panel .sumbox{font-size:var(--font-size)}
+.rigst.ed .panel .sumbox .t{font-family:var(--font-family);letter-spacing:0;text-transform:none;font-weight:600}
+.rigst.ed .panel .grid{gap:var(--spacing)}
+.rigst.ed .panel summary.lab{cursor:pointer}
+/* the FPS and force read-outs: in the middle, clear of the list and the properties */
+.rigst.ed .fps{left:256px;right:auto;top:8px;font-size:11px;min-width:0;padding:4px 8px;border:0;border-radius:6px;background:var(--panel)}
+.rigst.ed .fps b{font-family:var(--body);font-size:16px}
+.rigst.ed .fps canvas{display:none}
+/* (the bottom middle is kept free: a clip's transport bar goes there) */
+.rigst.ed .forcebox{left:auto;right:316px;bottom:52px;width:260px;border:0;border-radius:8px;font-size:12px}
+.rigst.ed .forcebox .fread{font-family:var(--body);font-size:12px;color:var(--muted)}
+.rigst.ed .forcebox .lab{text-transform:none;letter-spacing:0;font-family:var(--body)}
+.rigst.ed .forcebox label.sl{font-size:12px}
+.rigst.ed .ed-outliner{overflow-y:auto}
+.rigst.ed .ed-outliner button{text-transform:none;letter-spacing:0;font-weight:400}
+.rigst.ed .ed-outliner .tools button.add{font-weight:600}
+.rigst.ed .forcebox .fbig{font-family:var(--body);font-size:16px}
+.rigst.ed .forcebox .selrow{font-family:var(--body);text-transform:none;letter-spacing:0}
+.rigst.ed .forcebox .selrow b.lab{font-size:12px;color:var(--accent)}
+.rigst.ed .forcebox button{font-family:var(--body);text-transform:none;letter-spacing:0;font-size:12px;border-color:var(--line);padding:3px 8px}
+.rigst.ed .forcebox button[aria-pressed="true"]{background:rgba(255,154,74,.25);color:var(--ink);border-color:var(--accent)}
+.rigst.ed .toast,.rigst.ed .build .lab{font-family:var(--body);text-transform:none;letter-spacing:0}
+.rigst.ed .toast{bottom:52px}
+@media (max-width:700px){.rigst.ed .fps{display:none}.rigst.ed .forcebox{left:8px;bottom:auto;top:calc(32vh + 16px)}}
 `;
 
 const HTML = `
@@ -178,10 +233,15 @@ const HTML = `
   </div>
   <div class="tabs" role="tablist" data-id="tabs">
     <button type="button" role="tab" data-tab="agent" title="The agent as one definition: name, kind, skills, gear, clothing and looks; the library; the squad designer">Agent</button>
-    <button type="button" role="tab" data-tab="skills">Skills</button>
-    <button type="button" role="tab" data-tab="gear">Gear</button>
-    <button type="button" role="tab" data-tab="anim" class="on">Animate</button>
-    <button type="button" role="tab" data-tab="hit">Hit areas</button>
+    <button type="button" role="tab" data-tab="skills" title="His skill tree and what he is deployed as">Skills</button>
+    <button type="button" role="tab" data-tab="gear" title="What he carries (the loadout and its weight), the weapon in hand, armour, lights, senses, recoil; the gear that comes off">Gear &amp; loadout</button>
+    <button type="button" role="tab" data-tab="anim" class="on" title="His clips (the animations), the obstacle of a parkour act">Clips</button>
+    <button type="button" role="tab" data-tab="hit" title="The hit zones: shown, resized, their damage multipliers (the simulation's own table)">Hit zones</button>
+    <!-- (the other objects' one section each: shown in the editor's top bar, editor/topBar.js) -->
+    <button type="button" role="tab" data-tab="dragon" hidden title="The dragon's acts, wing damage and hit zones">Acts &amp; hit zones</button>
+    <button type="button" role="tab" data-tab="phoenix" hidden title="The phoenix's acts, flame wings and hit zones">Acts &amp; hit zones</button>
+    <button type="button" role="tab" data-tab="heli" hidden title="The helicopter's flight, crew, door guns and hit parts">Flight, crew &amp; hit parts</button>
+    <button type="button" role="tab" data-tab="vehicle" hidden title="The vehicle's acts and hit parts">Acts &amp; hit parts</button>
   </div>
   <section data-pane="agent" hidden><div data-id="agentPanel"></div></section>
 
@@ -378,6 +438,49 @@ export function mountRig(root, opts = {}) {
   if (opts.onExit) {
     $('back').hidden = false;
     $('back').onclick = () => opts.onExit();
+  }
+  const tabsEl = $('tabs'), statsEl = $('stats');
+  /* ================= in the editor: laid out as Edit world (editor/editor.js) ================= */
+  // its list on the left (the editor's outliner: the figures, the acts, the hit zones), its
+  // properties on the right (a lil-gui panel, as Edit world's), the stage between them; its
+  // object picked and its sections shown in the editor's top bar (editor/topBar.js: opts.toolbar)
+  // eslint-disable-next-line no-var
+  var ED = null;
+  if (opts.layout === 'editor') {
+    root.classList.add('ed');
+    const list = document.createElement('div');
+    list.className = 'ed-outliner';
+    const props = document.createElement('div');
+    props.className = 'ed-props';
+    root.append(list, props);
+    const gui = new GUI({ container: props, title: 'Properties', width: 300 });
+    gui.$children.append($('panel'));
+    // the acts (the dragon's, the phoenix's, the helicopter's, a vehicle's): a list on the left
+    // (kept in the list all the time, one shown: rig/dragon.js, phoenix.js, heli.js, vehicles.js fill and light them)
+    const top = document.createElement('div');
+    const actsHead = document.createElement('h4');
+    actsHead.textContent = 'Acts';
+    const actsBox = document.createElement('div');
+    actsBox.className = 'actsBox';
+    const bottom = document.createElement('div');
+    list.append(top, actsHead, actsBox, bottom);
+    const acts = {};
+    for (const [k, id] of [['dragon', 'dAnims'], ['phoenix', 'pAnims'], ['heli', 'hActs'], ['vehicle', 'vActs']]) {
+      acts[k] = $(id);
+      acts[k].classList.add('list', 'acts');
+      acts[k].classList.remove('grid');
+      acts[k].hidden = true;
+      actsBox.append(acts[k]);
+    }
+    statsEl.className = 'info';
+    if (opts.toolbar) opts.toolbar.replaceChildren(tabsEl, statsEl);
+    tabsEl.className = 'rigTabs';
+    ED = { list, props, gui, acts, top, actsHead, bottom, zoneKey: null };
+    // (a hit on the figure picks its zone in the select: the list follows)
+    ED.timer = setInterval(() => {
+      if (!shown || !ED.zoneSel || ED.zoneSel.value === ED.zoneKey) return;
+      edRefresh();
+    }, 400);
   }
 
   /* ================= renderer & field ================= */
@@ -996,6 +1099,7 @@ export function mountRig(root, opts = {}) {
     const i = soldiers.indexOf(e);
     if (i >= 0) $('memberSel').value = String(i);
     onChange();
+    edRefresh();
   }
   function onChange() {
     const e = selected;
@@ -1222,12 +1326,12 @@ export function mountRig(root, opts = {}) {
     onChange();
   };
   function openTab(t) {
-    $$('.tabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === t));
+    tabsEl.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.tab === t));
     $$('section[data-pane]').forEach((s) => (s.hidden = s.dataset.pane !== t));
   }
-  $$('.tabs button').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
+  tabsEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
   /** The tab as if clicked. */
-  const clickTab = (t) => root.querySelector(`.tabs button[data-tab="${t}"]`)?.click();
+  const clickTab = (t) => tabsEl.querySelector(`button[data-tab="${t}"]`)?.click();
   /* ================= the animations: in groups as the skill tree is (editor/animations.js), cards in an overlay beside him ================= */
   let pkHeight = null; // the Obstacle slider (null: each act's own default)
   /** Play clip k on the selected man (or on all of them: Apply to all), as its card says. */
@@ -1955,12 +2059,14 @@ export function mountRig(root, opts = {}) {
       heliRig.setActive(true);
     }
     if (vehicle) vehicleRig.setKind(kind, what.params ?? null);
-    $('tabs').hidden = !man;
+    const pane = man ? null : kind === 'dragon' || kind === 'phoenix' ? kind : kind === 'helicopter' ? 'heli' : 'vehicle';
+    if (ED) for (const b of tabsEl.querySelectorAll('button')) b.hidden = man ? /^(dragon|phoenix|heli|vehicle)$/.test(b.dataset.tab) : b.dataset.tab !== pane;
+    else tabsEl.hidden = !man;
     $('selBox').hidden = !man;
     $('squadBox').hidden = kind !== 'squad';
-    $('stats').textContent = man ? humanStats() : STATS[kind];
+    statsEl.textContent = man ? humanStats() : STATS[kind];
     if (man) {
-      const t = root.querySelector('.tabs button.on')?.dataset.tab;
+      const t = tabsEl.querySelector('button.on')?.dataset.tab;
       openTab(['anim', 'hit', 'gear', 'skills', 'agent'].includes(t) ? t : 'anim');
       if (kind === 'squad') {
         if (what.unit) squadOpts.unit = what.unit;
@@ -1971,7 +2077,9 @@ export function mountRig(root, opts = {}) {
           }
       }
       arrange(kind);
-    } else openTab(kind === 'dragon' || kind === 'phoenix' ? kind : kind === 'helicopter' ? 'heli' : 'vehicle');
+    } else openTab(pane);
+    opts.onKind?.(kind);
+    edRefresh();
   }
   const humanStats = () => (A ? `Skinned sculpt · ${Math.round(A.tris / 1000)}k tris · 21 bones · ${Object.keys(LABELS).length} clips` : 'Skinned sculpt · 21 bones');
 
@@ -1992,6 +2100,74 @@ export function mountRig(root, opts = {}) {
     if ((what.loadout && what.loadout !== e.loadout) || e.d.dead) e.reset(what.loadout ?? e.loadout);
     if (what.name) e.name = what.name;
     select(e);
+  }
+
+  /* ================= the list on the left (in the editor: as Edit world's outliner) ================= */
+  /**
+   * What is on the stage, as Edit world lists a scene's objects: the object's name; the figures
+   * (a human, a squad's men: a click selects one) and, for them, the clips and the skill tree (in
+   * overlays beside him); a dragon's, a phoenix's, a helicopter's or a vehicle's acts (a click
+   * plays one); the hit zones or parts (a click picks one in the properties, Hit zones).
+   */
+  function edRefresh() {
+    if (!ED || !edReady) return;
+    const mk = (tag, cls, ...kids) => {
+      const x = document.createElement(tag);
+      if (cls) x.className = cls;
+      x.append(...kids.filter((k) => k != null));
+      return x;
+    };
+    const btn = (cls, title, fn, ...kids) => {
+      const b = mk('button', cls, ...kids);
+      if (title) b.title = title;
+      b.addEventListener('click', fn);
+      return b;
+    };
+    const man = kind === 'human' || kind === 'squad';
+    const o = RIG_OBJECTS.find((q) => q.kind === kind);
+    const name = (o?.label ?? kind).replace(/ \(.*\)$/, '');
+    ED.top.replaceChildren(mk('h3', '', name));
+    ED.gui.title(man && selected ? `${selected.name}` : name);
+    if (man) {
+      ED.top.append(mk('h4', '', kind === 'squad' ? 'The team' : 'On the stage'));
+      const box = mk('div', 'list tree');
+      soldiers.forEach((e, i) => {
+        const tag = e.d?.dead ? 'down' : e.loadout ?? '';
+        box.append(btn(e === selected ? 'on' : '', 'Select him: his properties on the right', () => select(e), mk('span', 'n', String(i + 1)), e.name, tag ? mk('span', 'tag', tag) : null));
+      });
+      if (!soldiers.length) box.append(mk('p', 'muted', 'Sculpting…'));
+      ED.top.append(box);
+      ED.top.append(
+        mk(
+          'div',
+          'tools',
+          btn('add', 'Every clip, in groups as the skill tree is, beside the figure: a card plays it on him', () => $('openAnims').click(), '🎬 Clips…'),
+          btn('', 'His skill tree, full size beside him: a skill clicked is learnt or forgotten', () => $('openTree').click(), '🌳 Skills…'),
+        ),
+      );
+    }
+    const pane = man ? null : kind === 'dragon' || kind === 'phoenix' ? kind : kind === 'helicopter' ? 'heli' : 'vehicle';
+    for (const [k, g] of Object.entries(ED.acts)) g.hidden = k !== pane;
+    ED.actsHead.hidden = !pane;
+    // the hit zones (parts): the select of the properties as a list
+    const zs = $(man ? 'zoneSel' : { dragon: 'dZoneSel', phoenix: 'pZoneSel', helicopter: 'hZoneSel' }[kind] ?? 'vZoneSel');
+    ED.zoneSel = zs;
+    ED.zoneKey = zs?.value;
+    ED.bottom.replaceChildren();
+    if (zs?.options?.length) {
+      ED.bottom.append(mk('h4', '', man || kind === 'dragon' || kind === 'phoenix' ? 'Hit zones' : 'Hit parts'));
+      const zl = mk('div', 'list zones');
+      for (const op of zs.options)
+        zl.append(
+          btn(op.value === zs.value ? 'on' : '', 'Its size and damage in the properties', () => {
+            zs.value = op.value;
+            zs.dispatchEvent(new Event('change'));
+            if (man) clickTab('hit');
+            edRefresh();
+          }, op.textContent),
+        );
+      ED.bottom.append(zl);
+    }
   }
 
   /* ================= build, then run ================= */
@@ -2044,7 +2220,7 @@ export function mountRig(root, opts = {}) {
       for (const e of soldiers) e.play(qs.get('pk'));
     }
     $('build').hidden = true;
-    if (kind === 'human' || kind === 'squad') $('stats').textContent = humanStats();
+    if (kind === 'human' || kind === 'squad') statsEl.textContent = humanStats();
     if (pending) selectWhat(pending);
     pending = null;
     ready = true;
@@ -2414,6 +2590,7 @@ export function mountRig(root, opts = {}) {
   function dispose() {
     hide();
     disposed = true;
+    clearInterval(ED?.timer);
     clearTimeout(toast.h);
     for (const e of soldiers) e.dispose();
     vehicleRig.dispose();
@@ -2426,6 +2603,9 @@ export function mountRig(root, opts = {}) {
     root.classList.remove('rigst');
   }
 
+  // eslint-disable-next-line no-var
+  var edReady = true;
+  edRefresh();
   return {
     show,
     hide,
