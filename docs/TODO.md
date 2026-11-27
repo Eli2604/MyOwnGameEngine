@@ -6,6 +6,27 @@ shortfalls of what was built, and the open topics. What the engine does support 
 
 ## Open plan items
 
+### Requested 2026-11-27: groups of agents, and designing objects
+
+- **Groups as a module in the top bar** (`👥 Groups: <name> ▾`, next to Scene, Rig and Story): named groups of agents from the library, saved and reused across the editor.
+  - **Kinds:** squads (exists as the Rig's Squad designer, [rig/agentPanel.js](../src/rig/agentPanel.js)), patrols (with their route and posts), crews (a vehicle's), flocks (birds), herds (deer, cattle, sheep, horses), packs (dogs, wolves), schools (fish), troops (apes).
+  - **Each group has:**
+    - members, as agents and counts;
+    - a formation or spread;
+    - a behaviour (flocking, grazing and moving on, following a leader, patrol route, tactics);
+    - a home area.
+  - Placed in Edit world from the picker, and used by Play and the Story.
+- **Objects as a module in the top bar** (`📦 Objects: <name> ▾`): the model library and object editor ([editor/modelLibraryUi.js](../src/editor/modelLibraryUi.js), PLAN2 L) promoted to their own module.
+  - **Named objects** are used across the editor: placed in Edit world, used as props in the Rig (gear) and the Story.
+  - **Design new objects by sculpting:** start from primitives or a voxel block, using the sculpt brushes of the body tool (push, pull, smooth, inflate, crease, symmetry, masks, layers), plus boolean cut and add, and paint materials. Then the object editor's collision, materials (burns, breaks, conducts), weight and tags.
+  - **Import:** glTF/GLB and OBJ (exist), plus FBX, STL and PLY.
+  - **Export:** a single object as glTF/GLB or OBJ (today only the whole library as JSON).
+  - **Images and point clouds to 3D (user's choice: all three, tiered):**
+    1. Import photogrammetry results from desktop or phone tools (Meshroom, RealityCapture, Polycam: OBJ, PLY, GLB), and point clouds (PLY, XYZ, LAS), meshed in the browser (normals, then Poisson or voxel and marching cubes, decimated), coloured from the points.
+    2. One photo to a relief or depth mesh, by a small depth model run locally in the browser (nothing uploaded).
+    3. A photo traced to a silhouette, then extruded or lathed (a vase, a sign, a rock).
+  - **Storage:** in the browser's model store (IndexedDB) and exported as files. Placed objects carry their library id into saved scenes.
+
 ### Browser check 2026-11-27, round 2: open look problems
 
 Captures are in `%TEMP%\claude\verify-round2\`. Being fixed now: the timeLab and gravityLab problems and spells from the page (branch zonesFix); the Rig's UI bugs (branch rigAgents); the riders on bikes (branch riders). Still open:
