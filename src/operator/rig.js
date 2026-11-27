@@ -56,6 +56,7 @@ import { MELEE, REACT } from '../ai/melee.js';
 import { PEEK_CLIPS, PEEK_LABELS } from '../ai/peek.js';
 import { TORCH_T } from '../ai/flashlight.js';
 import { makeLightBeam } from '../render/lightBeams.js';
+import { followKit } from './kitFollow.js';
 import { FAST, ZIP, RAPPEL_QUICK, ROPE_T, WINDOW } from '../ai/rope.js';
 import { RT_T } from '../ai/retreat.js';
 import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
@@ -6162,6 +6163,8 @@ export class OperatorFigure {
     if (roped) this.updateRope(fast);
     // a pose laid over the clip (setIKPose): the torso leant, the hands and feet put on their points
     if (this.ikPose) this.applyIKPose();
+    // the kit worn on his back and chest kept on it wherever the pose bends his back (operator/kitFollow.js)
+    followKit(this, trunk);
     this.updateFace(dt);
   }
 
