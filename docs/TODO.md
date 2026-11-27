@@ -105,6 +105,30 @@ shortfalls of what was built, and the open topics. What the engine does support 
     - The AI casters use it tactically ([ai/magicAI.js](../src/ai/magicAI.js)): heavy to stop a charge, lift to throw men off a roof or out of cover, a well to drag them into the open, weightless to strand a squad.
     - Animated cast and a counter (a dispel or ward).
   - Cheap where no zone is (the fast path stays).
+- **Time zones and a time spell** (user, 2026-11-27).
+  - **The zone:** a placeable zone (box or sphere, soft edge, like the gravity zones) whose time runs at its own speed, from frozen (stasis) through slow to fast.
+  - **Today:** time scales only for the whole world:
+    - the scene's `timeScale`;
+    - hyper-focus ([sim/focus.js](../src/sim/focus.js)): the world at a quarter of its speed and the focused man at half.
+  - **Inside a zone, everything runs at its rate:**
+    - agents, animals and their animations;
+    - ragdolls and rigid bodies;
+    - grenades, arrows and bullets: a bullet entering a slow zone crawls through it and is seen; one entering stasis hangs;
+    - fire's spread and burning, heat, smoke and gas flow;
+    - water and spray;
+    - falling debris, leaves, rain and snow;
+    - sound, pitched down or up.
+  - **At the edge:**
+    - things passing in or out change speed smoothly;
+    - something half in (a man's arm reaching in) is split as well as can be done;
+    - from outside, a slow zone looks like a still bubble; from inside, the world outside races.
+  - **The simulation:** the voxel grid and the air run one step for all, so a zone scales the rates of its cells (fire, heat, air flow), and the bodies, agents and particles take their own scaled time step. Cheap where no zone is.
+  - **The time spell** in the Magic branch, next to the gravity spell:
+    - slow a zone, haste a zone, or stasis (freeze), on a point or round the caster;
+    - radius and duration by skill, cost in focus, a cooldown, a dispel.
+    - The AI casters use it: stasis on a grenade or a charging enemy; slow a squad crossing open ground; haste their own team through a breach; freeze a fire's spread to get past.
+  - **Rendering:** the edge's shimmer, colour shifted (slow: blue; fast: warm), trails on fast things inside.
+  - **Placeable:** editable in Edit world like the gravity zones.
 - **The night sky** (user, 2026-11-27).
   - **Today:** the moon's position and phase come from the date, time and place ([sim/sky.js](../src/sim/sky.js)), and it lights the night by phase. The stars are hidden by cloud and haze.
   - **Wanted** (all by the scene's date and place where they can be, and lighting the ground and the agents' night sight, [perception.js](../src/ai/perception.js), where they do):
