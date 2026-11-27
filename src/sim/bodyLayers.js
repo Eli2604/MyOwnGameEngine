@@ -251,7 +251,7 @@ export function surfaceOffset(w, V) {
     const s = w[i];
     if (s <= 0) continue;
     d += s * V.vol[i];
-    if (V.def[i] > 0) d += V.def[i] * (s * s * 0.0022 - 4 * s * (1 - s) * 0.0032);
+    if (V.def[i] > 0) d += V.def[i] * (s * s * 0.002 - 4 * s * (1 - s) * 0.0024);
   }
   for (let i = V.nm; i < NCH; i++) if (w[i] > 0) d += w[i] * V.fat[i - V.nm];
   return d;

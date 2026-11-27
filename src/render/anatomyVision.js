@@ -61,8 +61,8 @@ export function visionMats() {
     vein: new THREE.MeshBasicMaterial(seeThrough({ color: 0x2a60ff, opacity: 0.95 })),
     organ: new THREE.MeshBasicMaterial(seeThrough({ color: 0xff8a90, opacity: 0.5 })),
     bleed: new THREE.MeshBasicMaterial(seeThrough({ color: 0xff2010, opacity: 0.9 })),
-    muscle: new THREE.MeshBasicMaterial(seeThrough({ color: 0xc04a3a, opacity: 0.1 })),
-    fat: new THREE.MeshBasicMaterial(seeThrough({ color: 0xf2d270, opacity: 0.09 })),
+    muscle: new THREE.MeshBasicMaterial(seeThrough({ color: 0xc04a3a, opacity: 0.2 })),
+    fat: new THREE.MeshBasicMaterial(seeThrough({ color: 0xf2d270, opacity: 0.15 })),
   });
 }
 

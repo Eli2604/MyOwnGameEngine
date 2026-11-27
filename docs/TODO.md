@@ -101,7 +101,8 @@ shortfalls of what was built, and the open topics. What the engine does support 
        - definition is drawn by the displacement only (no normal-map detail of the fibres); the veins are a pattern, not the anatomy's vessels;
        - shadows are cast with the average body's low meshes; the hit zones (render ZONES) and the coarse prefilters are not widened with the fat;
        - the faces lab's faces are not sculpted with them (a sculpted face moves with the face rig approximately);
-       - vessels and organs are shown in the sculpt view, not yet editable; the crowd's stand-ins have no flesh.
+       - vessels and organs are shown in the sculpt view, not yet editable; the crowd's stand-ins have no flesh;
+       - the sculpt view draws the soldier's clothes as skin over his clothed sculpt: the shirt's hem at the waist and the shemagh's folds still show as ridges (a bare body sculpt would be cleaner).
     3. Fur and hair grooming.
     4. Cloth.
     5. The weather on all of it: wet, wind, mud, snow, sweat.

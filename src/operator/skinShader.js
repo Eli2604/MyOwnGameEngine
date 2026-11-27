@@ -58,7 +58,8 @@ int wxRegion(vec3 p){
  if(rg<4.5)return 10+sx;
  return 3;
 }
-void wxSurf(vec3 p,int id){
+// (up: how far the surface faces up in the world, 0..1: worked out where the normal's varying is declared)
+void wxSurf(vec3 p,int id,float up){
  vec4 W=uWx[wxRegion(p)];
  if(W.x+W.y+W.z+W.w<=0.)return;
  bool skin=id==1||id==16||id==20;
@@ -67,7 +68,7 @@ void wxSurf(vec3 p,int id){
  // mud: caked earth, broken by its noise (where the coarse mud (uMud) is on, it draws it: not twice)
  if(W.y>0.&&uMud.x+uMud.y+uMud.z<=0.){float mn=fbm(p*18.)*.6+fbm(p*55.)*.4;float mf=smoothstep(.35,.75,W.y*(.55+.9*mn));sc=mix(sc,lin(vec3(.42,.34,.24))*(.85+.3*mn),mf);sr=mix(sr,.9,mf);}
  // snow: on what faces up
- if(W.z>0.){float up=inverseTransformDirection(normalize(vNormal),viewMatrix).y;float s=W.z*smoothstep(.15,.7,up)*(.55+.45*vn(p*40.));sc=mix(sc,vec3(.86,.88,.9),s);sr=mix(sr,.75,s);}
+ if(W.z>0.){float s=W.z*smoothstep(.15,.7,up)*(.55+.45*vn(p*40.));sc=mix(sc,vec3(.86,.88,.9),s);sr=mix(sr,.75,s);}
  // sweat: a sheen on the skin, dark patches in cloth
  if(W.w>0.){if(skin){sr=mix(sr,.22,W.w);}else{float pt=smoothstep(.4,.7,fbm(p*9.))*W.w;sc*=1.-.35*pt;}}
 }

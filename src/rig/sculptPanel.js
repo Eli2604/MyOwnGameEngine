@@ -26,6 +26,14 @@ import { startSculpt, skinView, skinMasks, WX_CHANNELS } from '../operator/sculp
  * openSculpt({ renderer, camera, controls, scene, man: { name, fig, body }, setBody(body),
  *   anatomy(mode), anatomyMode(), onClose }) → { close, api (startSculpt's), state }.
  */
+// (its layout: a label, a slider, its value on a row; buttons wrapped)
+if (typeof document !== 'undefined' && document.head && !document.getElementById('sculpt-style')) {
+  const st = document.createElement('style');
+  st.id = 'sculpt-style';
+  st.textContent = '.sculptPanel .sl{display:grid;grid-template-columns:150px 1fr 58px;align-items:center;gap:6px;margin:1px 0}.sculptPanel .sl span{white-space:pre;font-size:12px}.sculptPanel .row{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0;align-items:center}.sculptPanel .lab{margin-top:10px;font-weight:600;border-bottom:1px solid #444}.sculptPanel button.on{background:#e8a33d;color:#111}.sculptPanel .sc-layer input[type=text]{width:90px}.sculptPanel .sumbox{font-size:12px;opacity:.85;margin-bottom:6px}';
+  document.head.append(st);
+}
+
 export function openSculpt(env) {
   const { renderer, camera, controls, scene, man } = env;
   const fig = man.fig;
@@ -34,7 +42,7 @@ export function openSculpt(env) {
   let L = normalizeLayers(man.body?.layers) ?? null;
   const state = { brush: { kind: 'pull', radius: 0.04, strength: 0.5, falloff: 'smooth', mirror: true }, hold: true, kit: false, skin: true, showMask: true, scar: null, wx: { channel: 'wet', v: 0 } };
   // his kit off, his skin shown, his pose held, the camera on him
-  const kit = ['helmet', 'pack', 'rifle', 'mag', 'secondary', 'carrier', 'knife', 'sidePistol', 'torch'].map((k) => fig.parts[k]).filter(Boolean);
+  const kit = [...['helmet', 'pack', 'rifle', 'mag', 'secondary', 'carrier', 'knife', 'sidePistol', 'torch'].map((k) => fig.parts[k]), fig.sling, fig.sheath, fig.flashBelt].filter(Boolean);
   const kitWas = kit.map((o) => o.visible);
   const setKit = (on) => kit.forEach((o, i) => (o.visible = on && kitWas[i]));
   setKit(false);
@@ -393,6 +401,14 @@ export function openSculpt(env) {
     dock: 'left',
     mount: (b) => {
       body = b;
+      b.classList?.add('sculptPanel');
+      // (the view's middle moved right of the panel: he is framed in what is free of it)
+      requestAnimationFrame(() => {
+        const pr = b.parentElement?.getBoundingClientRect?.(), cr = canvas.getBoundingClientRect?.();
+        if (!pr || !cr?.width || pr.right <= cr.left) return;
+        const k = renderer.getPixelRatio?.() ?? 1, w = cr.width * k, h = cr.height * k;
+        camera.setViewOffset?.(w, h, -((pr.right - cr.left) / 3.4) * k, 0, w, h);
+      });
       draw();
       buildMask();
     },
@@ -416,6 +432,7 @@ export function openSculpt(env) {
     setKit(true);
     holdPose(false);
     controls.enabled = true;
+    camera.clearViewOffset?.();
     camera.position.copy(camWas.p);
     controls.target.copy(camWas.t);
     man.body = B;

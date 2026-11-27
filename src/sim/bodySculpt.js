@@ -395,9 +395,11 @@ export function mirrorHit(p, n, g, F, d = null) {
 /**
  * Each vertex's share of the layers' channels (Uint8Array n × NCH, /255): worked out once per base
  * mesh (shared by every body). base, nrm: positions and normals (bind space); aG: [region, along] per
- * vertex (operator/rig.js), or none (all trunk); F: armFrames.
+ * vertex (operator/rig.js), or none (all trunk); F: armFrames; index: the mesh's triangles (the
+ * shares then evened over its neighbours a few times: no step where a vertex's region changes, at
+ * the shoulder's cap or a hem).
  */
-export function surfaceBasis(base, nrm, aG, F) {
+export function surfaceBasis(base, nrm, aG, F, index = null, passes = 4) {
   const n = base.length / 3;
   const W = new Uint8Array(n * NCH);
   const w = new Float32Array(NCH);
@@ -408,6 +410,22 @@ export function surfaceBasis(base, nrm, aG, F) {
     g[1] = aG ? aG[i * 2 + 1] : 0;
     surfaceWeights(p, q, g, F, w);
     for (let c = 0; c < NCH; c++) W[i * NCH + c] = Math.round(w[c] * 255);
+  }
+  if (index && passes > 0) {
+    // (each vertex's shares averaged with its neighbours', on the mesh's edges)
+    const sum = new Float32Array(n * NCH), cnt = new Uint16Array(n);
+    for (let p = 0; p < passes; p++) {
+      sum.fill(0);
+      cnt.fill(0);
+      for (let t = 0; t < index.length; t += 3)
+        for (let e = 0; e < 3; e++) {
+          const a = index[t + e], b = index[t + ((e + 1) % 3)];
+          for (let c = 0; c < NCH; c++) (sum[a * NCH + c] += W[b * NCH + c]), (sum[b * NCH + c] += W[a * NCH + c]);
+          cnt[a]++;
+          cnt[b]++;
+        }
+      for (let i = 0; i < n; i++) if (cnt[i]) for (let c = 0; c < NCH; c++) W[i * NCH + c] = Math.round(0.5 * W[i * NCH + c] + (0.5 * sum[i * NCH + c]) / cnt[i]);
+    }
   }
   return W;
 }

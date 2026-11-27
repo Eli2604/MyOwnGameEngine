@@ -55,7 +55,7 @@ export function basisOf(geo, kind = 'person') {
   const base = geo.attributes.position.array, nrm = geo.attributes.normal.array;
   const index = geo.index.array;
   const aG = geo.attributes.aG?.array ?? null;
-  M = { base, nrm, index, aG, W: surfaceBasis(base, nrm, aG, bindFrames()), meshN: meshNormals(base, index), inward: INWARD[kind] ?? 0 };
+  M = { base, nrm, index, aG, W: surfaceBasis(base, nrm, aG, bindFrames(), index), meshN: meshNormals(base, index), inward: INWARD[kind] ?? 0 };
   BASIS.set(geo, M);
   return M;
 }
