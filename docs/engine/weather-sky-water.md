@@ -95,7 +95,12 @@ drifting with the wind aloft and formed by the weather and the magicians' weathe
   density from the field (domed tops over flat bases, a storm's towers) worn by a small 3D noise, each
   step lit by the sun or the moon through the cloud toward it (`cloudLight`: self-shadowing),
   scattered forward (the silver lining), lit by the sky above and the ground below (dark undersides)
-  and by lightning inside it. Marched at a share of the frame (`cloudRes`) and blended over frames; on
+  and by lightning inside it. Marched at a share of the frame (`cloudRes`) and blended over frames;
+  each ray's way in it takes short steps first (`CLOUD_MARCH`: a long jittered first step put one ray's
+  look metres into a closed deck's base and its neighbour's hundreds, and the jitter's lattice showed as
+  a honeycomb under the office film's storm), its light step jittered within ±30 %, and the noise that
+  wears the edges is looked up twice, turned and scaled apart (`CLOUD_ERODE`: one tile, one scale
+  printed its cells as they are); on
   high and ultra the sun's beams through the gaps (`cloudShafts`).
 - **Low and lowest**, the environment map and the water's mirror: the flat layer shaded from the same
   field in the sky's shader (render/sky.js).

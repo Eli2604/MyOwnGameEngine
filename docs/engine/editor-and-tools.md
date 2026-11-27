@@ -198,7 +198,10 @@ version) opens as a sequence *Main* with its shots one after the other.
 
 The picture's effects are post-processing (`render/cinePost.js`, three.js `EffectComposer`): the
 frame as the view drew it (any path: plain, ambient occlusion, volumetric smoke, the flames
-over it) through a depth-of-field gather blur (a depth pre-pass of the scene), `UnrealBloomPass`,
+over it) through a depth-of-field gather blur (a depth pre-pass of the scene), `UnrealBloomPass`
+(its bright pass replaced: on these display values only the near-white gives, by how far over
+`CINE_BLOOM.threshold` it is, squared; three's own let a pixel's whole colour through over 0.78, and
+the wide blur spread a misty sky, smoke in the rain or a lit ceiling into white ovals),
 a motion blur that mixes in the frames before by the shutter angle, and a final shader for
 exposure, white balance, grade, streaks, distortion, aberration, vignette, grain and the bars.
 None of it runs unless a camera is looked through or a movie plays. The sums (field of view,

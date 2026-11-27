@@ -224,6 +224,28 @@ export function cloudNoise() {
   return out;
 }
 
+/**
+ * How the volume's tiled noise wears and mottles the cloud (VOL_FRAG cloudErode): the two lookups'
+ * scales (× the field's detail: the noise's tile is ~1.7 × the layer's scale), the second turned by
+ * `turn` (a rotation, column-major as GLSL reads it) so the two tilings never line up. One lookup
+ * at one scale printed the tile's cells as they are: under a closed deck (the office film's storm,
+ * looked up at past the helicopter) the whole underside a regular honeycomb, whatever the steps and
+ * the jitter. mottle: a nimbus's body lit by (a + b × (1 − billow)) of the sky's light (it was
+ * 0.35 + 1.5 ×: the noise's cells at several times the contrast of the cloud round them).
+ */
+export const CLOUD_ERODE = {
+  scales: [3.7, 2.17],
+  turn: [0.788, 0.0, -0.616, 0.193, 0.95, 0.247, 0.585, -0.313, 0.748],
+  mottle: [0.65, 0.7],
+};
+/**
+ * The march's jitter kept small where it changes what is seen (VOL_FRAG): entry, the short steps
+ * every ray sets off with (a quarter of the long one each); light: the first step toward the
+ * light, (a + b × jitter) × a tenth of the layer's depth.
+ */
+export const CLOUD_MARCH = { entry: 5, light: [0.7, 0.6] };
+const glf = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
+
 const VOL_VERT = /* glsl */ `
 varying vec2 vUv;
 void main() {
@@ -258,6 +280,11 @@ float heightIn(vec3 p) {
 // less what the height costs, more than in step with it (a dome over the thick of the cloud; uCloudHeap: a
 // heap's, little for a sheet), all of it under the base (flat) and at the layer's ceiling. Its
 // edge soft over a breadth of the field (wisps), not a wall.
+const mat3 ERODE_TURN = mat3(${CLOUD_ERODE.turn.map(glf).join(', ')});
+// the skin's wear: the tiled noise twice, turned and scaled apart, averaged (CLOUD_ERODE)
+float cloudErode(vec3 np) {
+  return 0.5 * (texture(uCloudNoise, np * ${glf(CLOUD_ERODE.scales[0])}).r + texture(uCloudNoise, ERODE_TURN * np * ${glf(CLOUD_ERODE.scales[1])} + vec3(0.37, 0.11, 0.73)).r);
+}
 float shapeAt(vec3 p, float h, float billow) {
   if (h <= 0.0 || h >= 1.0) return 0.0;
   float f = cloudField(p.xz) + (billow - 0.45) * (0.1 + 0.4 * uCloudHeap) * (0.35 + h)
@@ -292,8 +319,14 @@ void main() {
     // again in short ones (a quarter), on through the cloud and a little past it. A low ray is
     // kilometres in the layer: with even steps, each longer than a cloud is wide, the far clouds
     // came out as slabs and upright streaks (where a step happened to fall), however blended.
+    // It sets off in short steps (CLOUD_MARCH.entry of them): the first long one, its length
+    // jittered, put one ray's first look a few metres into a closed deck's base and its neighbour's
+    // hundreds (a storm's layer is kilometres thick: steps of ~300 m), so each pixel came out lit or
+    // dark by its jitter; the jitter's pattern (interleaved gradient noise, a lattice ~15 pixels
+    // across) then showed as a honeycomb over the whole underside, the slower the frames the less
+    // the blend with the frames before hid it.
     float len = t1 - t0;
-    float big = len / (0.6 * float(uSteps)), stp = big, t = t0 - big * (1.0 - jit), fine = 0.0;
+    float big = len / (0.6 * float(uSteps)), stp = big * 0.25, t = t0 - stp * (1.0 - jit), fine = ${glf(CLOUD_MARCH.entry)};
     float mu = dot(rd, uCloudLightDir);
     vec3 glow = uCloudGlow * (0.35 + 0.65 * max(mu, 0.0));
     // (light scattered mostly on the way it was going: bright toward the sun through a thin edge)
@@ -325,12 +358,13 @@ void main() {
       fine = 5.0;
       // (its skin worn away by the same noise, finer: at the edges only, the body left whole;
       // thinner low down, denser toward the top, as a heap of cloud is)
-      float den = clamp(s - texture(uCloudNoise, np * 3.7).r * 0.45 * (1.0 - s), 0.0, 1.0) * (0.55 + 0.6 * h);
+      float den = clamp(s - cloudErode(np) * 0.45 * (1.0 - s), 0.0, 1.0) * (0.55 + 0.6 * h);
       if (den <= 0.0) continue;
       // through the cloud toward the light: its own shadow
       // (its first step another length for each ray and frame: a few fixed steps laid the cloud's
-      // outline over itself as hard-edged copies)
-      float od = 0.0, st = uCloudThick * 0.1 * (0.4 + jit);
+      // outline over itself as hard-edged copies; from 0.4 to 1.4 × it lit a thick deck's
+      // neighbouring pixels by up to three times apart: the jitter's lattice in the light)
+      float od = 0.0, st = uCloudThick * 0.1 * (${glf(CLOUD_MARCH.light[0])} + ${glf(CLOUD_MARCH.light[1])} * jit);
       vec3 q = p;
       for (int j = 0; j < uLightSteps; j++) {
         q += uCloudMarchDir * st;
@@ -341,7 +375,7 @@ void main() {
       // (and the light that has been scattered about inside it: it dies off far more slowly)
       float lt = exp(-od) * ph + 0.3 * exp(-od * 0.22);
       // (a dark cloud's body is not even: lighter where it is thin, mottled under a nimbus)
-      vec3 S = (uCloudLight * lt + mix(uCloudAmbBot, uCloudAmbTop, h) * mix(1.0, 0.35 + 1.5 * (1.0 - bulge), uCloudDark) + glow * (1.0 - h) * (1.0 - h) * (0.35 + 0.65 * exp(-od * 0.5))) * (1.0 - 0.55 * uCloudDark) + cloudFlashAt(p);
+      vec3 S = (uCloudLight * lt + mix(uCloudAmbBot, uCloudAmbTop, h) * mix(1.0, ${glf(CLOUD_ERODE.mottle[0])} + ${glf(CLOUD_ERODE.mottle[1])} * (1.0 - bulge), uCloudDark) + glow * (1.0 - h) * (1.0 - h) * (0.35 + 0.65 * exp(-od * 0.5))) * (1.0 - 0.55 * uCloudDark) + cloudFlashAt(p);
       float a = 1.0 - exp(-den * uCloudDens * dt);
       col += T * a * mix(uCloudHaze, S, exp(-t / uCloudRange));
       T *= 1.0 - a;

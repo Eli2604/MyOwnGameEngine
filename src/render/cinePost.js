@@ -9,7 +9,7 @@
  *   input      the frame (TexturePass)
  *   dof        depth of field: a gather blur, each pixel's blur from the thin lens (cinema/lens.js
  *              cocScalePx) and a depth pre-pass of the scene; oval for an anamorphic lens
- *   bloom      bloom / glare (UnrealBloomPass)
+ *   bloom      bloom / glare (UnrealBloomPass): only the near-white, by how far over (CINE_BLOOM)
  *   motion     motion blur: the frame mixed with the ones before, by the shutter angle
  *              (cinema/look.js motionBlurHistory)
  *   final      exposure and white balance, the grade (cinema/look.js applyGrade), anamorphic
@@ -187,6 +187,34 @@ void main() {
 }`,
 };
 
+/**
+ * The lens's bloom (display values: the frame is tone mapped already, a lamp's HDR clipped to 1).
+ * three's bright pass let a pixel's whole colour through once it was over the threshold: at 0.78
+ * every pale thing in a grey frame went in whole (a misty sky, rain-lit smoke, a lit ceiling, the
+ * windscreen's glare) and the wide blur spread it into white ovals over the van, the lab, the
+ * wipers. Now only what is near white gives, by how far over the threshold it is (squared: a soft
+ * knee), and the blur is narrower: a lamp, a muzzle flash, the sun on glass glow; a bright wall
+ * does not. CINE_BLOOM.threshold: the display value it starts at; radius: the pass's spread.
+ */
+export const CINE_BLOOM = { threshold: 0.86, radius: 0.3 };
+
+/** The share of a pixel's colour the lens's bloom takes (v its display luminance 0..1): 0 under the threshold, 1 at white. */
+export function cineBloomShare(v, t = CINE_BLOOM.threshold) {
+  const x = Math.max(0, Math.min(1, (v - t) / Math.max(1e-4, 1 - t)));
+  return x * x;
+}
+
+const CINE_BRIGHT = /* glsl */ `
+uniform sampler2D tDiffuse;
+uniform float luminosityThreshold;
+varying vec2 vUv;
+void main() {
+  vec4 c = texture2D(tDiffuse, vUv);
+  float v = dot(c.rgb, vec3(0.2126, 0.7152, 0.0722));
+  float x = clamp((v - luminosityThreshold) / max(1e-4, 1.0 - luminosityThreshold), 0.0, 1.0);
+  gl_FragColor = vec4(c.rgb * x * x, 1.0);
+}`;
+
 const mat = (S) => new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(S.uniforms), vertexShader: S.vertexShader, fragmentShader: S.fragmentShader, depthTest: false, depthWrite: false });
 
 /** Motion blur: the frame mixed with its history (the frames before), by the shutter. */
@@ -240,7 +268,9 @@ export class CinePost {
     this.frameTex = new THREE.FramebufferTexture(1, 1);
     this.input = new TexturePass(this.frameTex);
     this.dof = new ShaderPass(mat(DOF));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.5, 0.78);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, CINE_BLOOM.radius, CINE_BLOOM.threshold);
+    this.bloom.materialHighPassFilter.fragmentShader = CINE_BRIGHT;
+    this.bloom.materialHighPassFilter.needsUpdate = true;
     this.motion = new MotionBlurPass();
     this.final = new ShaderPass(mat(FINAL));
     for (const p of [this.input, this.dof, this.bloom, this.motion, this.final]) this.composer.addPass(p);
