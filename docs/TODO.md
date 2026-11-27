@@ -243,6 +243,17 @@ per-character work (faces, cloth, hair) is level of detail by distance.
 
 ## Known shortfalls
 
+- The office film's motorway (found by the filmLight fix, 2026-11-27): the "headlight blob" on the van was not
+  its headlights (none are on at 16:12; `w.carBeams` empty) but a trail of dense smoke in the motorway's air
+  cells (up to 0.03 kg of soot in a 1 m cell: opaque), drawn as pale billboards (render/smoke.js) and spread
+  by the film's bloom. The bloom is mended (render/cinePost.js `CINE_BLOOM`); the smoke is not: the beat
+  holds the place's air (`holdPlace`), yet the smoke grew while held with the cars stopped, and in one run
+  the van stood stopped, engine off, its windscreen cracked, at bt 4 (a crash at the start or after a jump?).
+  Where it comes from (sim/exhaust.js, sim/suvParts.js smoke, the jump's reset) is for the film's owner.
+- The clouds' volume under a closed storm deck (office heliCall): the honeycomb is gone, a faint fine lattice
+  of the interleaved-gradient jitter is left at a few frames a second (the blend with the frames before keeps
+  little when frames are slow: `cloudBlend`). A per-frame rotated or blue-noise jitter would take the rest.
+
 - Tests that fail only on a loaded machine or in a long batch (they pass alone; 2026-11-23, added to 2026-11-26): riverPatrols "a day: both squads out at 08:00…" (random: a boar, the dog's search; it still failed once in a batch beside a browser run), waveSpray "costs… per frame (the spray)" (13–35 ms against 16 with load), frigateCrew "a crew of 60… under a millisecond", forestCreatures "cost bounded", frigateBoarding "the men who go down fall as ragdolls…" (once, a fallen man inside her hull), sceneryPolish "the pasture: the herds keep to their ground…" (once in a batch), animalsHerds' cost bound, the cost bounds of introMovie and officeMovie ("the costs per beat"), submarine "…within a cost bound", kraken "its step is cheap", worldSurface's timing and batch tests ("the surface shaded again within a budget a frame", "a chunk meshed again: only its batch shaded with it"), carSight (the heater clearing the screen over minutes of simulated time) and riverBank ("driven to it, they stop at the edge and call").
 
 - Left from the browser check verify7 and the fixes after it (the night's light, the kraken, the sea:
