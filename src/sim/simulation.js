@@ -86,6 +86,7 @@ import { posed, toWorld, SEGMENT } from './anatomy.js';
 import { stepVacuum } from './vacuum.js';
 import { stepBreach } from './breach.js';
 import { stepSnow, initSnow, snowShare } from './snow.js';
+import { stepSnowDrift } from './snowDrift.js';
 import { stepHail } from './hail.js';
 import { stepIce, initIce } from './ice.js';
 import { stepRoadIce, initRoadIce } from './roadIce.js';
@@ -344,6 +345,7 @@ export class Simulation {
     // hail: the stones of this step thrown statistically, what they break, dent, shred, hurt (sim/hail.js)
     if (D.hailRate > 0 || zoneHail || w.hailNow) stepHail(this, dt, D);
     if (w.snow) stepSnow(this, dt, D);
+    if (w.snow && !w.noSnowDrift) stepSnowDrift(this, dt, D); // the snow blown by the wind: scoured, drifting in the lee (sim/snowDrift.js)
     // ice on the ponds, the canal and the rivers: forms in a frost, thickens, bears, melts
     if (!w.ice && !w.noIce && (this.weather.ambient <= 0 || (this.weather.iceCover ?? 0) > 0) && !initIce(w, this.weather.iceCover ?? 0)) w.noIce = true;
     if (w.ice) stepIce(this, dt, D);

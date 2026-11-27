@@ -203,13 +203,22 @@ const PUFF_VERT = /* glsl */ `
 const PUFF_FRAG = /* glsl */ `
   varying vec4 vC;
   varying float vSeed;
+  float pH(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+  float pN(vec2 q) {
+    vec2 i = floor(q), f = fract(q);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(pH(i), pH(i + vec2(1, 0)), f.x), mix(pH(i + vec2(0, 1)), pH(i + vec2(1, 1)), f.x), f.y);
+  }
   void main() {
     vec2 p = gl_PointCoord - 0.5;
     float r2 = dot(p, p) * 4.0;
     if (r2 > 1.0) discard;
-    // a soft, lumpy puff
-    float lump = 0.8 + 0.2 * sin(atan(p.y, p.x) * 5.0 + vSeed * 30.0);
-    float a = vC.a * exp(-r2 * 2.4 / lump) * (1.0 - r2);
+    // a soft puff: a gaussian falling to nothing at the sprite's rim (no lobes: a five-lobed rim read
+    // as a star), its density mottled by a smooth noise of its own so overlapping puffs read as one
+    // plume of vapour, not a heap of discs
+    float g = exp(-r2 * 3.2) - exp(-3.2);
+    float m = 0.65 + 0.35 * pN(p * 3.5 + vSeed * 17.0);
+    float a = vC.a * g * m * 0.8;
     gl_FragColor = vec4(vC.rgb, a);
   }
 `;
@@ -574,8 +583,9 @@ export class CarWinterRenderer {
       this.age[i] = 0;
       // (in a frost it hangs: seconds; in mild dry air it is gone at once; damp air holds it longer, low)
       this.life[i] = 0.8 + 5.5 * mist + 4 * damp * mist + sooty * 2 + Math.random() * 0.8;
-      this.s0[i] = 0.1 + 0.06 * Math.random() + 0.06 * X.puff;
-      this.a0[i] = Math.min(0.8, 0.15 + 0.55 * show);
+      // (puffs overlapping into one plume: each wide and faint, not a bright small sprite)
+      this.s0[i] = 0.16 + 0.08 * Math.random() + 0.08 * X.puff;
+      this.a0[i] = Math.min(0.42, 0.08 + 0.3 * show);
       // (its warmth's rise at the pipe: it fades as it mixes, stepPuffs)
       this.rise[i] = (0.3 + 0.4 * (1 - X.cold)) * (1 - 0.7 * damp);
       this.ph[i] = Math.random() * 6.2832;

@@ -1190,7 +1190,7 @@ export const SCENARIOS = {
         { name: 'Gully', shape: 'rectangle', x: 40, z: 0, width: 8, depth: 30, height: -3.5, slope: 1.2, surface: 'rock' },
       ] }, x: 75, z: 15 },
       // the bridge: a concrete deck over the gully on its banks, a parapet each side
-      { type: 'wall', params: { length: 14, height: 1, thickness: 9, material: 'concrete' }, x: 115, y: WINTER_PASS_DECK, z: 15, rotation: 0 },
+      { type: 'wall', params: { length: 14, height: 1, thickness: 9, material: 'concrete', topFinish: 'asphalt' }, x: 115, y: WINTER_PASS_DECK, z: 15, rotation: 0 },
       { type: 'wall', params: { length: 14, height: 0.9, thickness: 0.3, material: 'concrete' }, x: 115, y: WINTER_PASS_DECK + 1, z: 10.35, rotation: 0 },
       { type: 'wall', params: { length: 14, height: 0.9, thickness: 0.3, material: 'concrete' }, x: 115, y: WINTER_PASS_DECK + 1, z: 19.65, rotation: 0 },
       // a car on winter tyres lapping it, a box van behind it, a loaded truck

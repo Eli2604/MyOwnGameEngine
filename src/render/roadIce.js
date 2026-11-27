@@ -113,16 +113,18 @@ void pbrRoadIce(inout PbrS s, vec3 nw) {
   // wet: the pores full (darker), a film over it (glossy); in the hollows first, standing there
   float wk = smoothstep(0.01, 0.2, F.r);
   float pool = uRoadIceQ > 1.5 ? smoothstep(0.55, 0.85, wk * (0.75 + (0.5 - s.h) * 1.4) + 0.25 * (pbrVN(vPbrP.xz * 0.9) - 0.5)) : 0.0;
-  s.a *= mix(1.0, 0.58, wk) * (1.0 - 0.12 * pool);
-  s.r = mix(s.r, 0.13, wk) * (1.0 - 0.7 * pool);
-  s.n = normalize(mix(s.n, nw, max(0.45 * wk, pool)));
+  // (dark and a little richer, the pores full; a film over the texture's grain, so the sky shows in
+  // it at a slant; the pools a mirror. It was 0.58 × and roughness 0.13: it read as dry, matte)
+  s.a = mix(s.a, pow(s.a, vec3(1.25)) * 0.62, wk) * mix(1.0, 0.72, wk) * (1.0 - 0.15 * pool);
+  s.r = mix(s.r, 0.09, wk) * (1.0 - 0.75 * pool);
+  s.n = normalize(mix(s.n, nw, max(0.7 * wk, pool)));
   // ice: black ice a glaze hardly seen (a little darker and bluer, smoother than wet); a glaze of
   // freezing rain paler and thicker
   float ik = smoothstep(0.02, 0.25, ice);
   float gz = F.g < 0.0 ? 1.0 : 0.0;
-  s.a *= mix(vec3(1.0), mix(vec3(0.8, 0.83, 0.88), vec3(0.92, 0.95, 1.0), gz), ik);
-  s.r = mix(s.r, mix(0.05, 0.08, gz), ik);
-  s.n = normalize(mix(s.n, nw, (0.7 + 0.25 * gz) * ik));
+  s.a *= mix(vec3(1.0), mix(vec3(0.62, 0.67, 0.75), vec3(0.92, 0.95, 1.0), gz), ik);
+  s.r = mix(s.r, mix(0.03, 0.06, gz), ik);
+  s.n = normalize(mix(s.n, nw, (0.9 + 0.1 * gz) * ik));
   // hoar frost: white crystals on the high points, most along the edges (B carries the edge weight)
   float fk = smoothstep(0.004, 0.1, F.b);
   if (fk > 0.01) {
