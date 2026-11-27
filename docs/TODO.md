@@ -8,14 +8,13 @@ shortfalls of what was built, and the open topics. What the engine does support 
 
 ### Requested 2026-11-27: groups of agents, and designing objects
 
-- **Groups as a module in the top bar** (`👥 Groups: <name> ▾`, next to Scene, Rig and Story): named groups of agents from the library, saved and reused across the editor.
-  - **Kinds:** squads (exists as the Rig's Squad designer, [rig/agentPanel.js](../src/rig/agentPanel.js)), patrols (with their route and posts), crews (a vehicle's), flocks (birds), herds (deer, cattle, sheep, horses), packs (dogs, wolves), schools (fish), troops (apes).
-  - **Each group has:**
-    - members, as agents and counts;
-    - a formation or spread;
-    - a behaviour (flocking, grazing and moving on, following a leader, patrol route, tactics);
-    - a home area.
-  - Placed in Edit world from the picker, and used by Play and the Story.
+- ~~**Groups as a module in the top bar**~~ **Done (branch groups):** `👥 Groups: <name> ▾` after the Rig ([docs/engine/editor-and-tools.md › Groups](engine/editor-and-tools.md#groups-the--groups-module); [ai/groups.js](../src/ai/groups.js), [src/groups/](../src/groups/), [models/agentGroup.js](../src/models/agentGroup.js)): a library of named groups (squads, patrols, crews; flocks, herds, packs; schools, troops) with members, formation, behaviour, home area and side; ten presets; a stage that previews the behaviour; placed in Edit world as one object that expands into its members; run by Play; named by the Story; kept in saved scenes with a copy of the definition. The Rig's Squad designer moved there. What is left:
+  - **Play's own flocking:** in Play a flock of birds is the world's birds (sim/animals.js: they walk, lift off together at a fright, wheel and settle), not the group's boids with its weights; a school is sim/fishSchool.js's boids with their own weights. The group's flocking weights (`groupBehaviour` on each animal) are carried but not read by the world's sims yet.
+  - **A pack's own AI:** wolves run as working dogs on their own (ranging and searching round where they stand); no pack hunt (following a leader, surrounding prey) in Play yet.
+  - **Follow the leader, grazing's move-on time and a polygon home area in Play:** the herds of sim/herds.js keep their own leader's way and radius (the group's home radius is used as their range); a polygon home only bounds the preview.
+  - **Fish and apes on the stage:** a school is drawn as small darts (not render/seaLife.js's fish), apes stand where the preview puts them (the troop's sim is not run there).
+  - **The Story** names a group in a choice's condition (down, alerted, fled); an action that brings a group into the running world (`spawn: 'Wolf pack'`) is not there yet.
+  - **A group's members picked one by one on the stage** (to rig one, give one his own role) and a drag to set the formation's spacing in the view.
 - **Objects as a module in the top bar** (`📦 Objects: <name> ▾`): the model library and object editor ([editor/modelLibraryUi.js](../src/editor/modelLibraryUi.js), PLAN2 L) promoted to their own module.
   - **Named objects** are used across the editor: placed in Edit world, used as props in the Rig (gear) and the Story.
   - **Design new objects by sculpting:** start from primitives or a voxel block, using the sculpt brushes of the body tool (push, pull, smooth, inflate, crease, symmetry, masks, layers), plus boolean cut and add, and paint materials. Then the object editor's collision, materials (burns, breaks, conducts), weight and tags.

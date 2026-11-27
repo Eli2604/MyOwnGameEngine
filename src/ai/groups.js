@@ -1,0 +1,454 @@
+import { SPECIES } from '../models/animal.js';
+import { BREEDS } from '../models/dog.js';
+import { SEA_SPECIES } from '../models/seaLife.js';
+import { normalizeAgent, agentToMan, SQUAD_VEHICLES, VEHICLE_TYPES } from './agents.js';
+import { squadPreset, closeSquadTree } from './squadSkills.js';
+
+/**
+ * Groups of agents (the top bar's 👥 Groups module: editor/editor.js, src/groups/): named groups,
+ * kept in a library beside the agents' (ai/agents.js) and used across the editor (placed in Edit
+ * world as one object that expands into its members: models/agentGroup.js; run by Play; named by
+ * the Story).
+ *
+ * A group, as it is made:
+ *   name, kind     a squad, a patrol, a crew (a vehicle's); a flock (birds), a herd (deer, cattle,
+ *                  sheep, horses), a pack (dogs, wolves); a school (fish), a troop (apes)
+ *   side           friend (blue: yours), enemy (red), neutral (nobody's)
+ *   unit           a squad's call sign (two squads with one call sign are one squad)
+ *   members        [{ agent: name, count }] agents of the library (humans, dogs, animals, vehicles),
+ *                  or [{ species, count }] (GROUP_SPECIES: a bird, a deer, a wolf, a sardine, a gorilla…).
+ *                  Placed, each agent's definition is copied into the group (agentDef), so a scene
+ *                  stands on its own without the library.
+ *   formation      its shape (FORMATIONS: a line, a wedge, a column, a circle, a loose herd, a flock
+ *                  cloud), the spacing between members (m), its facing (degrees)
+ *   behaviour      its mode (BEHAVIOURS: squad tactics, a patrol route, a crew's vehicle, flocking,
+ *                  grazing and moving on, following a leader, holding) and its settings: the tactics
+ *                  (ai/squadSkills.js ids), the route (posts and waits), the vehicle, the flocking
+ *                  weights (separation, alignment, cohesion, a wander target), grazing (how long before
+ *                  it moves on), following the leader, fleeing from threats (at, to)
+ *   home           the area it keeps to: a radius (m) or a polygon ([[x, z]…], in its own frame)
+ *
+ * Kept in the browser (localStorage fireSim.groups, as the agents are), exported and imported as JSON.
+ * Pure logic: no three.js, no DOM.
+ */
+
+/** The kinds, with what they start as. cat: the picker's heading. */
+export const GROUP_KINDS = {
+  squad: { label: 'Squad', icon: '🪖', cat: 'units', formation: 'wedge', behaviour: 'tactics', members: 'agents' },
+  patrol: { label: 'Patrol', icon: '◇', cat: 'units', formation: 'column', behaviour: 'patrol', members: 'agents' },
+  crew: { label: 'Crew', icon: '🚙', cat: 'units', formation: 'column', behaviour: 'crew', members: 'agents' },
+  flock: { label: 'Flock', icon: '🐦', cat: 'animals', formation: 'cloud', behaviour: 'flock', members: 'species' },
+  herd: { label: 'Herd', icon: '🦌', cat: 'animals', formation: 'herd', behaviour: 'graze', members: 'species' },
+  pack: { label: 'Pack', icon: '🐺', cat: 'animals', formation: 'column', behaviour: 'follow', members: 'species' },
+  school: { label: 'School', icon: '🐟', cat: 'water', formation: 'cloud', behaviour: 'flock', members: 'species' },
+  troop: { label: 'Troop', icon: '🦍', cat: 'water', formation: 'herd', behaviour: 'follow', members: 'species' },
+};
+/** The picker's headings, in its order. */
+export const GROUP_CATS = { units: 'Squads, patrols and crews', animals: 'Flocks, herds and packs', water: 'Schools and troops' };
+export const SIDES = { friend: { label: 'Friend (on your side)', side: 'blue' }, enemy: { label: 'Enemy', side: 'red' }, neutral: { label: 'Neutral (nobody’s)', side: 'neutral' } };
+export const UNITS = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'];
+
+/** The formations (spacing: the default between members, m). */
+export const FORMATIONS = {
+  line: { label: 'Line (abreast)', spacing: 2 },
+  wedge: { label: 'Wedge', spacing: 3 },
+  column: { label: 'Column (file)', spacing: 2.5 },
+  circle: { label: 'Circle', spacing: 2 },
+  herd: { label: 'Loose herd', spacing: 2.5 },
+  cloud: { label: 'Flock cloud', spacing: 1.2 },
+};
+/** The behaviours (a group's mode; fleeing from threats and following the leader are switches on any). */
+export const BEHAVIOURS = {
+  tactics: 'Squad tactics (its drilled strategies, drills, comms)',
+  patrol: 'Patrol a route (posts and waits)',
+  crew: "Crew a vehicle (they board it, the first drives)",
+  flock: 'Flocking (separation, alignment, cohesion; a wander target)',
+  graze: 'Graze and move on',
+  follow: 'Follow the leader',
+  hold: 'Hold (stay in formation)',
+};
+
+/**
+ * The species a group's members may be (besides the library's agents): the animals
+ * (models/animal.js SPECIES), a wolf and a sheepdog (models/dog.js BREEDS: drawn and run as dogs),
+ * the great apes (models/apes.js), the schooling fish (models/seaLife.js SEA_SPECIES).
+ * as: 'animal' | 'dog' | 'ape' | 'fish'; ref: its species, breed or kind there.
+ */
+export const GROUP_SPECIES = {
+  ...Object.fromEntries(Object.entries(SPECIES).map(([k, S]) => [k, { label: S.label, as: 'animal', ref: k, flies: S.kind === 'bird' }])),
+  ...(BREEDS.wolf ? { wolf: { label: 'Grey wolf', as: 'dog', ref: 'wolf' } } : {}),
+  sheepdog: { label: 'Sheepdog (a German shepherd)', as: 'dog', ref: 'shepherd' },
+  gorilla: { label: 'Gorilla', as: 'ape', ref: 'gorilla' },
+  chimpanzee: { label: 'Chimpanzee', as: 'ape', ref: 'chimpanzee' },
+  ...Object.fromEntries(Object.entries(SEA_SPECIES).filter(([, S]) => S.school).map(([k, S]) => [k, { label: S.label, as: 'fish', ref: k }])),
+};
+
+const clamp = (v, a, b, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(a, Math.min(b, +v)) : d);
+const r2 = (v) => Math.round(v * 100) / 100 + 0; // (+ 0: no -0)
+let seq = 1;
+const newId = () => `g${Date.now().toString(36)}${(seq++).toString(36)}`;
+
+function normalizeMember(m) {
+  if (!m || typeof m !== 'object') return null;
+  if (typeof m.agent === 'string' && m.agent) return { agent: m.agent.slice(0, 40), count: Math.round(clamp(m.count, 1, 24, 1)), ...(m.agentDef ? { agentDef: normalizeAgent(m.agentDef) } : {}) };
+  if (GROUP_SPECIES[m.species]) return { species: m.species, count: Math.round(clamp(m.count, 1, 200, 1)) };
+  return null;
+}
+function normalizeRoute(R) {
+  return (Array.isArray(R) ? R : [])
+    .filter((q) => q && Number.isFinite(+q.x) && Number.isFinite(+q.z))
+    .slice(0, 64)
+    .map((q) => ({ x: r2(+q.x), z: r2(+q.z), wait: clamp(q.wait, 0, 600, 0), ...(q.post ? { post: true } : {}) }));
+}
+
+export function normalizeGroup(g = {}) {
+  const kind = GROUP_KINDS[g?.kind] ? g.kind : 'squad';
+  const K = GROUP_KINDS[kind];
+  const units = K.cat === 'units';
+  const F = g?.formation ?? {};
+  const shape = FORMATIONS[F.shape] ? F.shape : K.formation;
+  const b = g?.behaviour ?? {};
+  const fl = b.flock ?? {};
+  const gr = b.graze ?? {};
+  const fe = b.flee ?? {};
+  const H = g?.home ?? {};
+  const poly = (Array.isArray(H.points) ? H.points : []).filter((q) => Array.isArray(q) && Number.isFinite(+q[0]) && Number.isFinite(+q[1])).map((q) => [r2(+q[0]), r2(+q[1])]);
+  return {
+    id: typeof g?.id === 'string' && g.id ? g.id.slice(0, 40) : newId(),
+    name: String(g?.name || K.label).slice(0, 40),
+    kind,
+    notes: String(g?.notes ?? '').slice(0, 500),
+    side: SIDES[g?.side] ? g.side : units ? 'enemy' : 'neutral',
+    unit: UNITS.includes(g?.unit) ? g.unit : 'Alpha',
+    members: (Array.isArray(g?.members) ? g.members : []).map(normalizeMember).filter(Boolean),
+    formation: { shape, spacing: clamp(F.spacing, 0.3, 20, FORMATIONS[shape].spacing), facing: clamp(F.facing, -360, 360, 0) },
+    behaviour: {
+      mode: BEHAVIOURS[b.mode] ? b.mode : K.behaviour,
+      tactics: Array.isArray(b.tactics) ? closeSquadTree(b.tactics) : units ? squadPreset('regular') : null,
+      route: normalizeRoute(b.route),
+      order: ['loop', 'back and forth', 'one way'].includes(b.order) ? b.order : 'loop',
+      vehicle: Object.hasOwn(SQUAD_VEHICLES, b.vehicle) ? b.vehicle : 'none',
+      threat: Array.isArray(b.threat) && b.threat.length >= 2 ? [r2(+b.threat[0] || 0), r2(+b.threat[1] || 0)] : [0, -20],
+      flock: { separation: clamp(fl.separation, 0, 3, 1.5), alignment: clamp(fl.alignment, 0, 3, 1), cohesion: clamp(fl.cohesion, 0, 3, 1), wander: clamp(fl.wander, 0, 3, 0.6), speed: clamp(fl.speed, 0.2, 20, kind === 'school' ? 0.8 : 8) },
+      graze: { moveOn: clamp(gr.moveOn, 2, 600, 25), speed: clamp(gr.speed, 0.05, 3, 0.35) },
+      follow: typeof b.follow === 'boolean' ? b.follow : kind === 'pack' || kind === 'troop' || kind === 'patrol' || kind === 'herd',
+      flee: { on: typeof fe.on === 'boolean' ? fe.on : !units, at: clamp(fe.at, 1, 200, 18), to: clamp(fe.to, 2, 400, 45) },
+    },
+    home: { shape: H.shape === 'polygon' && poly.length >= 3 ? 'polygon' : 'radius', r: clamp(H.r, 2, 400, units ? 25 : 30), ...(poly.length >= 3 ? { points: poly } : {}) },
+  };
+}
+
+/** The group's members one by one (a count of 3 is three), resolved: [{ as: 'man' | 'dog' | 'animal' | 'ape' | 'fish' | 'vehicle', agent?, species?, ref? }]. */
+export function memberList(g, lib = []) {
+  const out = [];
+  for (const m of normalizeGroup(g).members) {
+    if (m.agent) {
+      const A = m.agentDef ?? lib.find((a) => a.name === m.agent);
+      if (!A) continue;
+      const a = normalizeAgent(A);
+      const as = a.kind === 'human' ? 'man' : a.kind;
+      for (let k = 0; k < m.count; k++) out.push({ as, agent: a, ...(a.kind === 'animal' ? { ref: a.animal.species } : a.kind === 'dog' ? { ref: a.dog.breed } : {}) });
+    } else {
+      const S = GROUP_SPECIES[m.species];
+      for (let k = 0; k < m.count; k++) out.push({ as: S.as, species: m.species, ref: S.ref, ...(S.flies ? { flies: true } : {}) });
+    }
+  }
+  return out;
+}
+/** What the group is, in a few words (the picker's tooltips, the stage's read-out). */
+export function describeGroup(g, lib = []) {
+  const G = normalizeGroup(g);
+  const L = memberList(G, lib);
+  const by = {};
+  for (const m of L) {
+    const k = m.agent?.name ?? GROUP_SPECIES[m.species]?.label.replace(/ \(.*/, '') ?? m.as;
+    by[k] = (by[k] ?? 0) + 1;
+  }
+  const what = Object.entries(by).map(([k, n]) => `${n} × ${k}`).join(', ') || 'no members';
+  return `${GROUP_KINDS[G.kind].label.toLowerCase()}: ${what}; ${FORMATIONS[G.formation.shape].label.toLowerCase()}; ${G.side}`;
+}
+
+/** A little seeded random (the same group spreads the same way). */
+export function rngOf(seed = 1) {
+  let s = Math.floor(Math.abs(seed) * 9973) % 2147483647 || 1;
+  return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+}
+const seedOf = (str) => [...String(str)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 99991, 7);
+
+/**
+ * Where each of n members stands in a formation, the leader (0) first at the origin, the group facing
+ * −z (turned by facing): [[x, y, z]]. A loose herd and a flock cloud are spread at random (seeded)
+ * with no two closer than ~0.7 × the spacing; a flock of birds in the air (aloft: y up a few metres).
+ */
+export function formationSlots(shape, n, spacing = 2, { seed = 1, aloft = false, facing = 0 } = {}) {
+  const s = spacing;
+  const P = [];
+  const R = rngOf(seed);
+  for (let k = 0; k < n; k++) {
+    if (shape === 'line') P.push([(k % 2 ? 1 : -1) * Math.ceil(k / 2) * s, 0, 0]);
+    else if (shape === 'wedge') {
+      const row = Math.ceil(k / 2);
+      P.push([(k % 2 ? -1 : 1) * row * s * 0.8, 0, row * s * 0.7]);
+    } else if (shape === 'column') P.push([0, 0, k * s]);
+    else if (shape === 'circle') {
+      const r = Math.max(s, (n * s) / (2 * Math.PI));
+      const a = (k / n) * Math.PI * 2;
+      P.push([Math.sin(a) * r, 0, Math.cos(a) * r - r]);
+    } else {
+      // (a loose herd, a cloud: spread in a disc that grows with them; no two too close)
+      const cloud = shape === 'cloud';
+      const rad = s * Math.sqrt(n) * (cloud ? 0.7 : 0.9);
+      let best = null;
+      for (let t = 0; t < 30; t++) {
+        const a = R() * Math.PI * 2, r = k === 0 ? 0 : rad * Math.sqrt(R());
+        const q = [Math.cos(a) * r, cloud ? (aloft ? 4 + R() * s * 2 : (R() - 0.5) * s * 1.5) : 0, Math.sin(a) * r];
+        const d = P.reduce((m, p) => Math.min(m, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2])), Infinity);
+        if (!best || d > best.d) best = { q, d };
+        if (d >= s * 0.7) break;
+      }
+      P.push(best.q);
+    }
+  }
+  if (aloft && shape !== 'cloud') for (const p of P) p[1] += 5;
+  if (facing) {
+    const a = (facing * Math.PI) / 180, c = Math.cos(a), sn = Math.sin(a);
+    for (const p of P) [p[0], p[2]] = [p[0] * c + p[2] * sn, -p[0] * sn + p[2] * c];
+  }
+  return P.map((p) => p.map(r2));
+}
+
+/** The members in formation: memberList with each one's slot ([x, y, z] in the group's frame). Vehicles stand beside it (no slot). */
+export function placeMembers(g, lib = []) {
+  const G = normalizeGroup(g);
+  const L = memberList(G, lib);
+  const inForm = L.filter((m) => m.as !== 'vehicle' && m.as !== 'fish' && m.as !== 'ape');
+  const aloft = G.kind === 'flock' && inForm.every((m) => m.flies);
+  const S = formationSlots(G.formation.shape, inForm.length, G.formation.spacing, { seed: seedOf(G.id), aloft, facing: G.formation.facing });
+  inForm.forEach((m, k) => (m.slot = S[k]));
+  // (a school's fish and a troop's apes: their own sims lay them out, from the group's centre)
+  for (const m of L) if (m.as === 'fish' || m.as === 'ape') m.slot = [0, 0, 0];
+  return L;
+}
+
+/** A route as the patrol's text (ai/patrol.js patrolPath): "x,z 4s look; …" (a post: look round there). */
+export function routeText(route = []) {
+  return route.map((q) => `${q.x},${q.z}${q.wait ? ` ${q.wait}s` : ''}${q.post ? ' look' : ''}`).join('; ');
+}
+/** The group's home area as a polygon (a radius: 12 corners round its centre). */
+export function homePolygon(home) {
+  if (home?.shape === 'polygon' && home.points?.length >= 3) return home.points;
+  const r = home?.r ?? 25;
+  return Array.from({ length: 12 }, (_, k) => [r2(Math.sin((k / 12) * Math.PI * 2) * r), r2(Math.cos((k / 12) * Math.PI * 2) * r)]);
+}
+/** Is (x, z) in the home area? */
+export function inHome(home, x, z) {
+  if (home?.shape !== 'polygon' || !(home.points?.length >= 3)) return Math.hypot(x, z) <= (home?.r ?? 25);
+  let inside = false;
+  const P = home.points;
+  for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > z !== P[j][1] > z && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) inside = !inside;
+  return inside;
+}
+
+/**
+ * The group copied with its agents' definitions in it (each agent member's agentDef), so a scene that
+ * holds it stands on its own without the library.
+ */
+export function withAgentDefs(g, lib = []) {
+  const G = normalizeGroup(JSON.parse(JSON.stringify(g)));
+  for (const m of G.members) if (m.agent && !m.agentDef) {
+    const A = lib.find((a) => a.name === m.agent);
+    if (A) m.agentDef = normalizeAgent(A);
+  }
+  return G;
+}
+
+/**
+ * The group as a scene object (models/agentGroup.js): one object that expands into its members when
+ * the world is built; its id, its name and a copy of its definition (with the agents' own) in its
+ * params; a patrol's route as its drawn patrol path (editable in Edit world: editor/patrolPanel.js).
+ */
+export function groupParams(g, lib = [], { animSets = null } = {}) {
+  const G = withAgentDefs(g, lib);
+  return {
+    name: G.name,
+    groupId: G.id,
+    kind: G.kind,
+    side: G.side,
+    unit: G.unit,
+    def: G,
+    ...(animSets ? { animSets } : {}),
+    patrolPath: G.behaviour.mode === 'patrol' ? routeText(G.behaviour.route) : '',
+    patrolOrder: G.behaviour.order,
+    threatX: G.behaviour.threat[0],
+    threatZ: G.behaviour.threat[1],
+  };
+}
+/** The group's vehicles (a crew's, its vehicle members): scene objects beside it (the object's children). */
+export function groupVehicles(g, lib = []) {
+  const G = normalizeGroup(g);
+  const side = SIDES[G.side].side;
+  const vs = memberList(G, lib).filter((m) => m.as === 'vehicle').map((m) => ({ type: m.agent.vehicle.type, params: VEHICLE_TYPES[m.agent.vehicle.type]?.paint ? { bodyColor: m.agent.vehicle.paint } : {} }));
+  const V = SQUAD_VEHICLES[G.behaviour.vehicle];
+  if (V) vs.unshift(V);
+  return vs.map((v, k) => ({ type: v.type, params: { ...v.params, side, ...(v.type === 'motorcycle' ? {} : { crewBoard: 'walk in' }) }, x: 5 + k * 5, z: -4, y: 'auto' }));
+}
+export function groupObject(g, lib = [], o = {}) {
+  const kids = groupVehicles(g, lib);
+  return { type: 'agentGroup', params: groupParams(g, lib, o), ...(kids.length ? { children: kids } : {}) };
+}
+/** A man of the group as the squad model takes him (ai/agents.js agentToMan). */
+export const manOf = (m, animSets = null) => agentToMan(m.agent, animSets);
+
+/* ================= the presets ================= */
+
+const square = (s, wait = 4) => [{ x: 0, z: 0, wait, post: true }, { x: s, z: 0 }, { x: s, z: -s, wait, post: true }, { x: 0, z: -s }];
+/** The groups to start from (the library is seeded with them once: ensureGroups). */
+export const GROUP_PRESETS = [
+  { id: 'preset-fireteam', name: 'Fire team', kind: 'squad', side: 'enemy', unit: 'Alpha', notes: 'An officer, two riflemen and a medic in a wedge: suppress and flank, break contact, the room breach.', members: [{ agent: 'Officer', count: 1 }, { agent: 'Foot soldier', count: 2 }, { agent: 'Medic', count: 1 }], formation: { shape: 'wedge', spacing: 3 }, behaviour: { mode: 'tactics', tactics: squadPreset('regular'), threat: [0, -25] }, home: { r: 30 } },
+  { id: 'preset-sniper', name: 'Sniper team', kind: 'squad', side: 'enemy', unit: 'Bravo', notes: 'A sniper and his spotter, side by side: they hold, keep silent, slip away.', members: [{ agent: 'Sniper', count: 1 }, { agent: 'Rifleman', count: 1 }], formation: { shape: 'line', spacing: 1.5 }, behaviour: { mode: 'tactics', tactics: ['defend', 'withdraw', 'handSignals', 'radioDiscipline', 'word'], threat: [0, -60] }, home: { r: 15 } },
+  { id: 'preset-guards', name: 'Guard patrol', kind: 'patrol', side: 'enemy', unit: 'Charlie', notes: 'Three guards in file round a square, waiting and looking round at two posts.', members: [{ agent: 'Foot soldier', count: 3 }], formation: { shape: 'column', spacing: 2.5 }, behaviour: { mode: 'patrol', route: square(16, 6), order: 'loop', tactics: squadPreset('recruit') }, home: { r: 20 } },
+  { id: 'preset-jeep', name: 'Jeep crew', kind: 'crew', side: 'enemy', unit: 'Delta', notes: 'A driver, a gunner and an officer with their jeep.', members: [{ agent: 'Foot soldier', count: 2 }, { agent: 'Officer', count: 1 }], formation: { shape: 'column', spacing: 1.5 }, behaviour: { mode: 'crew', vehicle: 'jeep', tactics: squadPreset('regular') }, home: { r: 40 } },
+  { id: 'preset-starlings', name: 'Starlings', kind: 'flock', side: 'neutral', notes: 'A murmuration: forty starlings wheeling together, never touching.', members: [{ species: SPECIES.starling ? 'starling' : 'songbird', count: 40 }], formation: { shape: 'cloud', spacing: 0.9 }, behaviour: { mode: 'flock', flock: { separation: 1.6, alignment: 1.2, cohesion: 1, wander: 0.8, speed: 9 }, flee: { on: true, at: 15, to: 40 } }, home: { r: 40 } },
+  { id: 'preset-deer', name: 'Red deer herd', kind: 'herd', side: 'neutral', notes: 'A stag and his hinds grazing, moving on now and then; they flee together.', members: [{ species: 'deer', count: 8 }], formation: { shape: 'herd', spacing: 3 }, behaviour: { mode: 'graze', graze: { moveOn: 30, speed: 0.4 }, flee: { on: true, at: 35, to: 90 }, follow: true }, home: { r: 45 } },
+  { id: 'preset-sheep', name: 'Sheep and dog', kind: 'herd', side: 'neutral', notes: 'A flock of sheep close together, their dog at the edge.', members: [{ species: 'sheep', count: 14 }, { species: 'sheepdog', count: 1 }], formation: { shape: 'herd', spacing: 1.6 }, behaviour: { mode: 'graze', graze: { moveOn: 20, speed: 0.3 }, flee: { on: true, at: 10, to: 32 }, follow: true }, home: { r: 25 } },
+  { id: 'preset-wolves', name: 'Wolf pack', kind: 'pack', side: 'neutral', notes: 'Six wolves in file behind their leader.', members: [{ species: BREEDS.wolf ? 'wolf' : 'sheepdog', count: 6 }], formation: { shape: 'column', spacing: 2.2 }, behaviour: { mode: 'follow', follow: true, flee: { on: false } }, home: { r: 60 } },
+  { id: 'preset-sardines', name: 'Sardine school', kind: 'school', side: 'neutral', notes: 'Sixty sardines turning as one.', members: [{ species: 'sardine', count: 60 }], formation: { shape: 'cloud', spacing: 0.3 }, behaviour: { mode: 'flock', flock: { separation: 1.4, alignment: 1.5, cohesion: 1.1, wander: 0.5, speed: 0.8 }, flee: { on: true, at: 6, to: 15 } }, home: { r: 15 } },
+  { id: 'preset-apes', name: 'Gorilla troop', kind: 'troop', side: 'neutral', notes: 'A silverback, his females and the young, feeding and following him.', members: [{ species: 'gorilla', count: 7 }], formation: { shape: 'herd', spacing: 2.5 }, behaviour: { mode: 'follow', follow: true, graze: { moveOn: 40, speed: 0.3 } }, home: { r: 20 } },
+];
+
+/* ================= the library (as the agents': ai/agents.js) ================= */
+
+const KEY = 'fireSim.groups';
+const SEEDED = 'fireSim.groups.seeded';
+const SEL = 'fireSim.group';
+export function loadGroups(storage = globalThis.localStorage) {
+  try {
+    const L = JSON.parse(storage?.getItem(KEY) ?? '[]');
+    return Array.isArray(L) ? L.map(normalizeGroup) : [];
+  } catch {
+    return [];
+  }
+}
+export function saveGroups(list, storage = globalThis.localStorage) {
+  try {
+    storage?.setItem(KEY, JSON.stringify(list.map(normalizeGroup)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** The library, seeded once with the presets (one deleted is not put back). */
+export function ensureGroups(storage = globalThis.localStorage) {
+  const lib = loadGroups(storage);
+  let seeded = false;
+  try {
+    seeded = storage?.getItem(SEEDED) === '1';
+  } catch {
+    seeded = false;
+  }
+  if (!seeded) {
+    for (const g of GROUP_PRESETS) if (!lib.some((q) => q.id === g.id || q.name === g.name)) lib.push(normalizeGroup(g));
+    saveGroups(lib, storage);
+    try {
+      storage?.setItem(SEEDED, '1');
+    } catch {
+      /* (storage off: seeded again next time) */
+    }
+  }
+  return lib;
+}
+/** The library by heading, as the picker lists it: [{ cat, label, groups }] (headings with none left out). */
+export function groupMenu(lib) {
+  return Object.entries(GROUP_CATS).map(([cat, label]) => ({ cat, label, groups: lib.filter((g) => GROUP_KINDS[g.kind]?.cat === cat) })).filter((c) => c.groups.length);
+}
+export function uniqueGroupName(lib, base) {
+  const b = String(base || 'Group').trim().slice(0, 36) || 'Group';
+  if (!lib.some((g) => g.name === b)) return b;
+  for (let n = 2; ; n++) if (!lib.some((g) => g.name === `${b} ${n}`)) return `${b} ${n}`;
+}
+/** What a new group can start from: blank, the presets of its kind, the library's of its kind ('p:id', 'l:id', ''). */
+export function groupTemplatesFor(lib, kind) {
+  return [['', 'Blank'], ...GROUP_PRESETS.filter((g) => g.kind === kind).map((g) => [`p:${g.id}`, `Preset: ${g.name}`]), ...lib.filter((g) => g.kind === kind).map((g) => [`l:${g.id}`, `Copy of: ${g.name}`])];
+}
+/** A new group into the library (its name made unique), of a kind, from a template. Returns it. */
+export function newGroup(lib, { name = '', kind = 'squad', from = '' } = {}) {
+  const src = from.startsWith('p:') ? GROUP_PRESETS.find((g) => g.id === from.slice(2)) : from.startsWith('l:') ? lib.find((g) => g.id === from.slice(2)) : null;
+  const base = src && src.kind === kind ? JSON.parse(JSON.stringify(src)) : { kind };
+  delete base.id;
+  const g = normalizeGroup({ ...base, kind, name: uniqueGroupName(lib, name || src?.name || GROUP_KINDS[kind]?.label) });
+  lib.push(g);
+  return g;
+}
+export function duplicateGroup(lib, id) {
+  const src = lib.find((g) => g.id === id);
+  if (!src) return null;
+  const c = JSON.parse(JSON.stringify(src));
+  delete c.id;
+  const g = normalizeGroup({ ...c, name: uniqueGroupName(lib, `${src.name} copy`) });
+  lib.splice(lib.indexOf(src) + 1, 0, g);
+  return g;
+}
+export function renameGroup(lib, id, to) {
+  const g = lib.find((q) => q.id === id);
+  const n = String(to ?? '').trim().slice(0, 40);
+  if (!g || !n || lib.some((q) => q.name === n && q.id !== id)) return false;
+  g.name = n;
+  return true;
+}
+export function deleteGroup(lib, id) {
+  const i = lib.findIndex((g) => g.id === id);
+  if (i < 0) return false;
+  lib.splice(i, 1);
+  return true;
+}
+/** Into the library (the one of its id replaced, else added). */
+export function putGroup(lib, g) {
+  const n = normalizeGroup(g);
+  const i = lib.findIndex((q) => q.id === n.id);
+  if (i >= 0) lib[i] = n;
+  else lib.push(n);
+  return n;
+}
+export const groupById = (lib, id) => lib.find((g) => g.id === id) ?? null;
+/** A group by its name (the Story names them), case aside. */
+export const groupByName = (lib, name) => lib.find((g) => g.name === name) ?? lib.find((g) => g.name.toLowerCase() === String(name ?? '').trim().toLowerCase()) ?? null;
+
+/** The library (or some of it) as a JSON file's text: { groups: [...] }, each with its agents' definitions. */
+export function exportGroups(list, agents = []) {
+  return JSON.stringify({ kind: 'fireSim.groups', version: 1, groups: list.map((g) => withAgentDefs(g, agents)) }, null, 1);
+}
+/** Groups from a JSON file's text into the library (new ids where an id is taken by another): the groups added. */
+export function importGroups(lib, text) {
+  let J;
+  try {
+    J = JSON.parse(text);
+  } catch {
+    return [];
+  }
+  const list = Array.isArray(J) ? J : Array.isArray(J?.groups) ? J.groups : J?.kind && J?.members ? [J] : [];
+  const added = [];
+  for (const g0 of list) {
+    const g = normalizeGroup(g0);
+    if (lib.some((q) => q.id === g.id)) g.id = newId();
+    g.name = uniqueGroupName(lib, g.name);
+    lib.push(g);
+    added.push(g);
+  }
+  return added;
+}
+/** The group the module has selected (its id), kept in the browser. */
+export function loadGroupSel(storage = globalThis.localStorage) {
+  try {
+    return storage?.getItem(SEL) || null;
+  } catch {
+    return null;
+  }
+}
+export function saveGroupSel(id, storage = globalThis.localStorage) {
+  try {
+    if (id) storage?.setItem(SEL, id);
+    else storage?.removeItem?.(SEL);
+  } catch {
+    /* (storage off) */
+  }
+}

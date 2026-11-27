@@ -17,6 +17,9 @@
  *      { talked: '<conversation id>', ended: '<line id>' }   that conversation over (at that line;
  *                                 no `ended`: however it ended)
  *      { item: 'key' }            an item an agent gave you
+ *      { group: 'Guard patrol', state: 'down' | 'seen' | 'fled', count? }   a group of the 👥 Groups
+ *                                 library, by its name (ai/groups.js; placed: models/agentGroup.js):
+ *                                 that many of its members (none given: all) down, alerted, fled
  *      { all: [ … ] } / { any: [ … ] } / { not: { … } }
  *      {} (or none): at once
  *    `set`: { flags: { spared: true }, add: { kills: 1 } } when taken; `action`: { load: scene key,
@@ -96,6 +99,12 @@ export function holds(c, run, ctx = {}) {
   if (c.said) return !!run.said?.[c.said];
   if (c.talked) return !!run.talked && c.talked in run.talked && (c.ended == null || run.talked[c.talked] === c.ended);
   if (c.item) return (run.items ?? []).includes(c.item);
+  if (c.group) {
+    const g = ctx.group?.(c.group);
+    if (!g || !g.members) return false;
+    const n = Math.min(g.members, c.count ?? g.members);
+    return (c.state === 'seen' ? g.seen : c.state === 'fled' ? g.fled : g.down) >= n;
+  }
   return false;
 }
 
@@ -193,6 +202,20 @@ export function storylines(s, max = 64) {
   };
   if (start) walk(start, []);
   return out;
+}
+
+/**
+ * A group's state in a world, by its name (the Story's group condition): its members there (the men,
+ * dogs and animals that carry the group's name: models/agentGroup.js), how many are down, how many have
+ * seen something (a man alerted, an animal afraid or one of a flock in the air), how many have fled.
+ */
+export function groupState(w, name) {
+  const key = String(name ?? '').trim().toLowerCase();
+  const M = [...(w?.enemies ?? []), ...(w?.dogs ?? []), ...(w?.animals ?? [])].filter((m) => typeof m.group === 'string' && m.group.toLowerCase() === key);
+  const down = M.filter((m) => m.dead).length;
+  const seen = M.filter((m) => !m.dead && ((m.state && m.state !== 'patrol' && m.state !== 'idle') || m.fear || m.alarm || m.alert)).length;
+  const fled = M.filter((m) => !m.dead && m.home && Math.hypot(m.p[0] - m.home[0], m.p[2] - m.home[2]) > (m.range ?? 30) * 1.2).length;
+  return { members: M.length, down, seen, fled };
 }
 
 /* ---------------- kept in the browser: the stories, the playthroughs ---------------- */

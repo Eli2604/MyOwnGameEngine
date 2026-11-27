@@ -25,7 +25,8 @@ import { mountBodySection } from './bodyPanel.js';
  *
  * mountAgentPanel(el, { panes: { looks, body, skills } (the sections' elements; else all in el),
  *   selected: () => the rig's selected human, applyAgent(e, A), setLooks(looks), body(), setBody(B),
- *   anatomy(m), anatomyMode(), openSculpt(), openAnims(), placeSquad(node), onAgent(A) (the selection
+ *   anatomy(m), anatomyMode(), openSculpt(), openAnims(), placeSquad(node), openGroups(A) (the 👥 Groups
+ *   module: the squad designer's place now), onAgent(A) (the selection
  *   changed: the top bar's label, the sections for its kind), storage, delay (ms; 0: at once) })
  *   → { refresh, refreshSummary, refreshBody, agent(), save(), select(name), touch(), library(), status() }
  */
@@ -178,7 +179,8 @@ export function mountAgentPanel(el, o) {
     const row = mk('div', 'row');
     if (!current) row.append(btn('💾 Keep as a new agent', () => { const n = newAgent(lib, { name: A.name, kind: A.kind }); current = A.name = n.name; bound = o.selected?.() ?? null; save(); draw(); o.onAgent?.(A); }, 'Into the library under its name', '', 'agentKeep'));
     if (A.kind !== 'human') row.append(btn('🎬 Its animations', animsOf, 'What it does in the world', ''));
-    row.append(btn('🪖 Squad designer…', () => squadDesigner(lib, o), 'A squad of agents from the library: placed in the world'));
+    // (the squad designer moved to the 👥 Groups module: its members, formation, tactics; in the editor this opens it there)
+    row.append(btn(o.openGroups ? '👥 Groups: squads…' : '🪖 Squad designer…', () => (o.openGroups ? o.openGroups(A) : squadDesigner(lib, o)), o.openGroups ? 'Squads, patrols and crews of agents from the library: designed in 👥 Groups (members, formation, tactics), placed in the world' : 'A squad of agents from the library: placed in the world', '', 'openGroups'));
     el.append(row);
     el.append(mk('p', 'hint', 'New, duplicate, rename and delete agents in the top bar: 🦴 Rig ▾.'));
   }

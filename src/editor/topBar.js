@@ -1,12 +1,13 @@
 /**
  * The editor's top bar, in two levels (editor/editor.js builds it, the panels add to it):
  *
- *   top row      the brand, then the modules: 🌍 Scene, 🦴 Rig, 📖 Story. Each shows what is
- *                selected in it (the scene, the character or vehicle, the storyline): its name
+ *   top row      the brand, then the modules: 🌍 Scene, 🦴 Rig, 👥 Groups, 📖 Story. Each shows what is
+ *                selected in it (the scene, the character or vehicle, the group, the storyline): its name
  *                makes the module active, its selection (▾) opens the module's picker.
  *   second row   the active module's own tools: the Scene's ▶ Play, ✎ Edit world, ⛰ Terrain (and
  *                the ◇ Patrols and 🎬 Movie toggles, editor/patrolPanel.js and cinemaPanel.js);
- *                the Rig's sections (rig/stage.js puts them there); the Story's tools and ▶ Run
+ *                the Rig's sections (rig/stage.js puts them there); the Groups' sections (Members,
+ *                Formation, Behaviour, Home area, Place: src/groups/stage.js); the Story's tools and ▶ Run
  *                (story/storyPage.js puts them there).
  *
  * A module's selection is used across the editor: the Rig's object is the one Edit world's
@@ -26,6 +27,7 @@ import { setOverlayModule } from '../ui/overlay.js';
 export const MODULES = [
   { key: 'scene', icon: '🌍', name: 'Scene', title: 'The scene: play it, edit its world, its ground, its patrols and its movie', pick: 'Open a scene, save this one, start a new one, import or export' },
   { key: 'rig', icon: '🦴', name: 'Rig', title: 'Characters and vehicles (human, squad, dragon, car, jet, boat, …): their animations, gear and hit zones (R in Edit world)', pick: 'Pick the character or vehicle to rig' },
+  { key: 'groups', icon: '👥', name: 'Groups', title: 'Groups of agents: squads, patrols, crews; flocks, herds, packs; schools, troops. Named, saved, placed in the world as one, run by Play, named by the Story', pick: 'Pick the group, or make a new one' },
   { key: 'story', icon: '📖', name: 'Story', title: 'The storylines: scenes, moments, endings and the choices between them, run in Play', pick: 'Pick the storyline' },
 ];
 
@@ -38,7 +40,7 @@ export const SCENE_MODES = [
 
 /** The module a mode of the editor belongs to (the drone camp's stage is a scene's). */
 export function moduleOf(mode) {
-  return mode === 'rig' || mode === 'story' ? mode : 'scene';
+  return mode === 'rig' || mode === 'story' || mode === 'groups' ? mode : 'scene';
 }
 
 /** What the module's selection button says: the name, shortened, and the ▾. */

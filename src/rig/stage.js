@@ -1413,6 +1413,7 @@ export function mountRig(root, opts = {}) {
       opts.onAgent?.(Ag);
     },
     placeSquad: opts.placeSquad ? (node) => opts.placeSquad(node) : null,
+    openGroups: opts.openGroups ? (Ag) => opts.openGroups(Ag) : null,
     openSkills,
     openAnims,
     treeSummary: (el) => drawTreeSummary(el, selected),

@@ -78,7 +78,7 @@ const $ = (id) => document.getElementById(id);
 const view = new View($('view'));
 view.proxies = new ProxyRenderer(view.scene);
 // (for measuring from the browser's console or a test driver: the view, the simulation)
-window.__fs = { view, get sim() { return sim; }, get walk() { return walk; } };
+window.__fs = { view, get sim() { return sim; }, get walk() { return walk; }, get editor() { return editor; } };
 view.places = new PlacesOverlay(view.scene); // a world of places: each a labelled box, zoomed out
 view.places.camera = view.camera; // (its names kept apart on the screen)
 view.scenery = new PlaceScenery(view.root); // the places you are not in, as they look, with level of detail
@@ -1813,10 +1813,10 @@ window.addEventListener('keydown', (e) => {
 updateToolHint();
 editor.setMode('play');
 document.body.dataset.mode ||= editor.mode; // (already in Play: setMode had nothing to change)
-// ...&mode=edit / rig / camp / terrain / story (and the old pages' scenarios: the rig, the drone camp)
+// ...&mode=edit / rig / camp / terrain / story / groups (&group=<id>) (and the old pages' scenarios: the rig, the drone camp)
 {
   const m = qs.get('mode') ?? pageMode(qs.get('scenario'));
-  if (['edit', 'rig', 'camp', 'terrain', 'story'].includes(m)) editor.setMode(m);
+  if (['edit', 'rig', 'camp', 'terrain', 'story', 'groups'].includes(m)) editor.setMode(m, m === 'groups' ? qs.get('group') ?? undefined : undefined);
 }
 /**
  * The intro movie (?scenario=intro; the Movie panel's ▶ Play intro): the game's opening, played by
@@ -1847,7 +1847,7 @@ function playIntro() {
   }, scene.officeMovie ? OFFICE_FILM : {}).start();
   return intro;
 }
-if ((scene.intro || scene.officeMovie) && !['edit', 'rig', 'camp', 'terrain', 'story'].includes(qs.get('mode'))) {
+if ((scene.intro || scene.officeMovie) && !['edit', 'rig', 'camp', 'terrain', 'story', 'groups'].includes(qs.get('mode'))) {
   playIntro();
   // ...&beat=kraken: from a beat (its own setup: our ship carried there, the weather, the cast)
   // (&beatAt=20: that far into it)
