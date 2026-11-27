@@ -30,6 +30,17 @@ shortfalls of what was built, and the open topics. What the engine does support 
     - Save as adds a new animation.
   - **The vault:** the legs pass through the box; the feet must be put on its top. Check the other parkour moves against their obstacles too.
   - (User, 2026-11-27.)
+- **The night sky** (user, 2026-11-27).
+  - **Today:** the moon's position and phase come from the date, time and place ([sim/sky.js](../src/sim/sky.js)), and it lights the night by phase. The stars are hidden by cloud and haze.
+  - **Wanted** (all by the scene's date and place where they can be, and lighting the ground and the agents' night sight, [perception.js](../src/ai/perception.js), where they do):
+    - **Eclipses on their real dates.**
+      - Solar: the sky darkens and the corona shows; partial or total by place.
+      - Lunar: a red "blood moon" in the Earth's shadow.
+    - **The moon's colour by its height:** orange near the horizon.
+    - **Stars that wheel over the night** round the pole: real constellations, the Milky Way, the bright planets (Venus, Jupiter, Mars, Saturn).
+    - **Falling stars:** shooting stars any night, and meteor showers on their dates (Perseids, Geminids, …).
+    - **Northern and southern lights** by latitude and a solar-activity setting: green and red curtains that move, lighting snow and water.
+  - Scaled by quality tier, cheap on the laptop's medium.
 - **Terrain mode on scenes built in code.** Only 9 of 84 scenes have a terrain object; the Terrain mode offers only "+ New terrain" on the others. A "Take over this ground" action would sample a scene's voxel ground into a terrain (heights plus painted surface areas), so the brushes edit the real landscape. Buildings, quays, trees and props stay as they are; saving writes the terrain into the scene in place of the generator's ground. (Confirmed by the user, 2026-11-27.)
 
 From [PLAN2](plans/PLAN2.md) all phases are built (J's harbour at work: its moving equipment is
