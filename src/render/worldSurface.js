@@ -48,6 +48,11 @@ export function streetLayer(layer, r, g, b, up, above) {
   return L_CONCRETE;
 }
 
+/** The layers of a world's finishes (sim/world.js finishNames), in order; a name not a layer: null. */
+export function finishLayers(w) {
+  return (w.finishNames ?? []).map((n) => PBR[n] ?? null);
+}
+
 const L_SAND = PBR.sand, L_WETSAND = PBR.wetSand;
 /**
  * The shore's bands (m over the still sea): the sand always under water (under: the wet sand's layer),
@@ -622,6 +627,15 @@ export class WorldSurface {
     return { sample, box, s };
   }
 
+  /** The voxel under vertex v of mesh m (half a voxel in from its surface along its normal), or −1. */
+  voxelUnder(m, v) {
+    const w = this.world;
+    const nxv = m.nrm[v * 3], nyv = m.nrm[v * 3 + 1], nzv = m.nrm[v * 3 + 2];
+    const ix = Math.floor(m.pos[v * 3] / w.h - nxv * 0.5), iy = Math.floor(m.pos[v * 3 + 1] / w.h - nyv * 0.5), iz = Math.floor(m.pos[v * 3 + 2] / w.h - nzv * 0.5);
+    if (ix < 0 || iy < 0 || iz < 0 || ix >= w.nx || iy >= w.ny || iz >= w.nz) return -1;
+    return ix + w.nx * (iy + w.ny * iz);
+  }
+
   /** A chunk's mesh (m: render/mesher.js meshChunk's, e: expandMesh's; null: nothing there) made ready to draw: its layers, its height over the ground. */
   finishChunk(ch, m, e, s) {
     const w = this.world;
@@ -657,9 +671,23 @@ export class WorldSurface {
         lay[v] = floorLayer(FC, L, gx, gz, m.pos[v * 3 + 1] > (gt + 1) * w.h - 0.6);
       }
     }
+    // a finish over what it is made of (a prim's `finish`, sim/world.js setFinish: a concrete wall
+    // rendered and painted drawn as plaster); those laid so are not taken for a street after
+    const FIN = w.finish ? finishLayers(w) : null;
+    const fin = FIN ? new Uint8Array(nv) : null;
+    if (FIN)
+      for (let v = 0; v < nv; v++) {
+        const i = this.voxelUnder(m, v);
+        if (i < 0 || !w.finish[i] || !w.mat[i] || PBR_OF_MAT[w.mat[i]] !== lay[v]) continue;
+        const L = FIN[w.finish[i] - 1];
+        if (L == null) continue;
+        lay[v] = L;
+        fin[v] = 1;
+      }
     // concrete laid as a street: asphalt, paving; a lawn's soil: grass (streetLayer; the voxel under the surface there)
     const T = w.tint;
     for (let v = 0; v < nv; v++) {
+      if (fin?.[v]) continue;
       if (lay[v] !== L_CONCRETE && lay[v] !== L_SOIL && lay[v] !== L_PLASTER) continue;
       const nxv = m.nrm[v * 3], nyv = m.nrm[v * 3 + 1], nzv = m.nrm[v * 3 + 2];
       const ix = Math.floor(m.pos[v * 3] / w.h - nxv * 0.5), iy = Math.floor(m.pos[v * 3 + 1] / w.h - nyv * 0.5), iz = Math.floor(m.pos[v * 3 + 2] / w.h - nzv * 0.5);

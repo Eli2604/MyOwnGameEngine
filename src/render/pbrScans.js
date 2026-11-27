@@ -93,7 +93,9 @@ export function disposeScans(scans) {
  * flat, render/pbr.js): the scan's light and dark, its height and its normal's tilt over a few
  * tenths of the tile taken out toward the whole scan's (a sand scan's dimples and damp blotches
  * made a lattice of dark smudges where it repeats); its grains, pebbles and shells kept, the
- * runtime's large-scale variation giving the broad changes instead.
+ * runtime's large-scale variation giving the broad changes instead. uCalm (the layer's calm): its
+ * light and dark drawn in toward the layer's mean, its relief and normal's tilt with them (the
+ * concrete's scan, a weathered floor's, pitted and blotched: on walls and pillars it was rock).
  */
 export const SCAN_FRAG = /* glsl */ `
 precision highp float;
@@ -105,6 +107,7 @@ uniform vec3 uMean;
 uniform float uKeep;
 uniform float uAO;
 uniform float uFlat;
+uniform float uCalm;
 varying vec2 vUv;
 const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
 // a scan over a few tenths of its tile (a blur of a coarse mip level, wrapping as it tiles)
@@ -131,10 +134,19 @@ void main() {
     a *= mix(1.0, clamp(all / max(lo, 1e-3), 0.6, 1.7), uFlat);
     h = clamp(h - (lowOf(uNH, vUv).b - textureLod(uNH, vec2(0.5), 12.0).b) * uFlat, 0.0, 1.0);
   }
+  if (uCalm > 0.0) {
+    // (its light and dark drawn in toward the layer's mean, its hue kept; its relief with them)
+    float l = dot(a, LUM);
+    float lm = dot(uBase, LUM) * mix(1.0, textureLod(uARM, vec2(0.5), 12.0).r, uAO);
+    a *= mix(1.0, clamp(lm / max(l, 1e-3), 0.5, 2.0), uCalm);
+    // (its pits and pores shallower: the runtime darkens what lies low as dirt in the crevices)
+    h = mix(h, 0.6, uCalm);
+  }
   gl_FragColor = vec4(clamp(a, 0.0, 1.0), h);
 #else
   vec2 n = nh.rg * 2.0 - 1.0;
   if (uFlat > 0.0) n -= (lowOf(uNH, vUv).rg * 2.0 - 1.0) * uFlat;
+  n *= 1.0 - 0.6 * uCalm;
   gl_FragColor = vec4(n * 0.5 + 0.5, clamp(arm.g, 0.02, 1.0), arm.b);
 #endif
 }`;

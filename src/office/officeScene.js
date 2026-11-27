@@ -81,8 +81,11 @@ const w = (o = {}) => ({ ...defaultWeather(), ...o });
 /** The window objects of the building (its glazing, both storeys; tempered glass, laminated nowhere): OFFICE_BLOCK.windows. */
 export function officeBlockWindows() {
   const t = OFFICE_BLOCK.wall;
-  // (aluminium frames, a mullion's width: the finishes round them are render/officeDress.js's)
-  return OFFICE_BLOCK.windows.map((q) => ({ type: 'window', params: { width: q.w, height: q.h, shape: 'rect', glass: 'tempered', frame: 'aluminium', frameWidth: 0.06, inlets: 'single', wall: t + 0.1, breakAt: -1, tint: '#c8dde6' }, x: BX + q.x, z: BZ + q.z, y: q.y, rotation: q.rot }));
+  // (aluminium frames, a mullion's width: the finishes round them are render/officeDress.js's. The
+  // opening cut a voxel deeper than the wall each side: its walls come out a voxel thicker on the
+  // grid in places, and a layer of concrete left behind the glass was a dark slab of rough stone
+  // in the window, still there when the pane broke)
+  return OFFICE_BLOCK.windows.map((q) => ({ type: 'window', params: { width: q.w, height: q.h, shape: 'rect', glass: 'tempered', frame: 'aluminium', frameWidth: 0.06, inlets: 'single', wall: t + 0.55, breakAt: -1, tint: '#c8dde6' }, x: BX + q.x, z: BZ + q.z, y: q.y, rotation: q.rot }));
 }
 
 /** The office place's objects. */

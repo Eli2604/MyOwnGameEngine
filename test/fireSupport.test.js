@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { stepCornered, requestSupport, stepSupport, SUPPORT, waysBlocked, gridRef } from '../src/ai/fireSupport.js';
+import { stepCornered, requestSupport, stepSupport, SUPPORT, waysBlocked, gridRef, closing } from '../src/ai/fireSupport.js';
 
 // Closing in on a cornered enemy, the report on the radio, the cordon, fire support called and
 // delivered (ai/fireSupport.js), danger close.
@@ -36,7 +36,7 @@ test('a team closing in on an enemy hemmed in by walls reports it on the radio (
   stepCornered({ world: w, fireRocket: () => {} }, squads);
   const report = A.said.find((s) => s.kind === 'contact');
   assert.ok(report, 'a radio report');
-  assert.match(report.text, new RegExp(`^All stations, Alpha: enemy cornered, grid ${gridRef([55.5, 0, 20.5])}, two men, static, closing in$`));
+  assert.match(report.text, new RegExp(`^All stations, Alpha: enemy cornered, grid ${gridRef([55.5, 0, 20.5])}, two men, static, 25 metres out, moving up$`));
   assert.ok(w.events.some((e) => e.type === 'cornered'));
   const cut = B.radioQueue.find((q) => q.order?.kind === 'flank');
   assert.ok(cut, 'Bravo answers: to cut it off');
@@ -46,6 +46,28 @@ test('a team closing in on an enemy hemmed in by walls reports it on the radio (
   assert.ok(A.radioQueue.some((q) => /Command: air strike approved, Hammer inbound, ETA \d+ seconds/.test(q.text)), 'acknowledged with its ETA');
   stepCornered({ world: w, fireRocket: () => {} }, squads);
   assert.equal(A.said.filter((s) => s.kind === 'contact').length, 1, 'once');
+});
+
+test('the cornered call fits how far off the team still is, and is not said again when a man it reported drops out of sight and comes back', () => {
+  assert.equal(closing(28), '28 metres out, moving up');
+  assert.equal(closing(15), 'closing in');
+  assert.equal(closing(5), 'going in');
+  const E = [55, 0, 20];
+  const solid = (x, y, z) => (x > 58 || Math.abs(z - 20) > 3) && Math.abs(x - 55) < 8 && Math.abs(z - 20) < 8;
+  const red = [man(E, 'red', { name: 'r1' }), man([56, 0, 21], 'red', { name: 'r2' })];
+  const A = team('Alpha', 'blue', [man([42, 0, 20], 'blue'), man([43, 0, 21], 'blue'), man([42, 0, 22], 'blue')], { seen: red.slice(), solid, peers: () => [A] });
+  const w = { time: 0, events: [], projectiles: [], enemies: [...A.members(), ...red], commandPost: null };
+  const sim = { world: w, fireRocket: () => {} };
+  stepCornered(sim, [A]);
+  const said = () => A.said.filter((s) => s.kind === 'contact');
+  assert.match(said()[0].text, /, closing in$/, `13 m off: closing in (${said()[0].text})`);
+  // r2 out of sight a moment, then back: no new call
+  for (const seen of [[red[0]], red.slice(), [red[1]], red.slice()]) {
+    A.seen = seen;
+    w.time += 1;
+    stepCornered(sim, [A]);
+  }
+  assert.equal(said().length, 1, 'said once');
 });
 
 /** A strike from the air: rockets onto the mark, after the ETA; the caller's men pulled out of its danger radius first. */

@@ -376,7 +376,12 @@ cabled to his radio.
 A team (either side) with its enemy in sight within 45 m, the enemy hemmed in (5 of 8 ways out
 blocked within 6 m, or a friendly team on its other side) or outnumbered two to one, reports it to
 all stations once: "All stations, Alpha: enemy cornered, grid 0055 0020, two men, static, closing
-in". The other teams of its side on the net, not in a fight, answer and move to cut off its ways
+in". Its last words fit how far off the team still is (`closing`): over 20 m "28 metres out, moving
+up", nearer "closing in", under 8 m "going in". Once a contact: a man of them dropping out of sight
+and back does not make it a new one; only a man not reported yet does, and not within 30 s of the
+last call. Likewise "threat has moved, now …" is said only when it is news (`threatNews`: moved 5 m,
+or a quarter of how far off it is, from where it was last said, 8 s on), not for every metre a
+guard paces. The other teams of its side on the net, not in a fight, answer and move to cut off its ways
 out (to points on its far side, spread round it). The leader calls fire support: a sniper of his
 side near (an aimed shot, sim/wounds.js shoot), or a tank crewed by his side (its gun laid on the
 mark, HE: ai/tankCrew.js fireMission), else through the command an air strike, a helicopter's gun
@@ -501,7 +506,12 @@ cabinet, a server room and a guard at a monitor wall.
   hardening plain, vandal-proof or armoured. They look with `perceive` (infrared while powered,
   through glass). A guard watching the monitor wall raises the guards in ~1 s (alarms.js
   sendGuards); a server with analytics in 3 s; else it is only recorded.
-- **Killing one**: cut its cable (it runs down the pole or along the wall: cutCable, or a round
+- **The cables** (sim/surveil.js cableRoute, drawn by render/surveil.js as they run): each camera's
+  power cable to its cabinet and data cable to its recorder go up to just under the ceiling and
+  along it square to the walls (z, then x), then down to what they feed; a pole camera's down its
+  pole and along the ground; the cabinets' main cables at their feet. One instanced mesh; a cut one
+  shows its gap where it was cut (`L.at`).
+- **Killing one**: cut its cable (it runs down the pole or along the ceiling: cutCable, or a round
   within 4 cm); the cabinet (its switch, its main cable, rounds, a charge); the servers (shot, blown,
   burnt over 75 °C, soaked by a sprinkler for 3 s); the camera itself by its hardening against each
   round's energy, a blow or a blast. The cabinet's lamps and the monitor wall go out with it; the

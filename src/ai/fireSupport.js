@@ -14,7 +14,8 @@ import { designate, stepLaserMarks, endMark } from './laserMark.js';
  *    hemmed in (its ways out blocked: walls round it, CORNER.blocked of 8 directions, or friendly
  *    teams on its other sides) or outnumbered by them, reports it on the radio to all stations:
  *    "All stations, Alpha: enemy cornered, grid 0412 0386, two men, heading north-east, closing
- *    in". Once a contact.
+ *    in" (its last words by how far off the team still is: closing). Once a contact (a man not
+ *    reported yet calls it again, not within CORNER.again s of the last).
  *  - The cordon: the other teams of its side on the net and not in a fight of their own answer and
  *    move to cut off its ways out: each to a point on the far side of the enemy from the reporting
  *    team (spread round it), ai/squad.js applyOrder 'flank'.
@@ -34,7 +35,13 @@ import { designate, stepLaserMarks, endMark } from './laserMark.js';
  *   requestSupport(sim, sq, p, kind)     a fire mission: 'heli' | 'jet' | 'sniper' | 'tank'
  *   stepSupport(sim, dt)                 the missions under way (ETA, danger close, the strike)
  */
-export const CORNER = { close: 45, blocked: 5, probe: 6 };
+export const CORNER = { close: 45, blocked: 5, probe: 6, far: 20, near: 8, again: 30 };
+/**
+ * What the team is doing about it, by how far off it still is (m): far off (over CORNER.far) the
+ * distance and "moving up"; nearer "closing in"; on top of it (under CORNER.near) "going in".
+ * ("closing in" with the team still 28 m out read as said too soon.)
+ */
+export const closing = (d) => (d > CORNER.far ? `${Math.round(d)} metres out, moving up` : d < CORNER.near ? 'going in' : 'closing in');
 export const SUPPORT = {
   heli: { eta: 18, danger: 30, via: 'command', label: 'gun run' },
   jet: { eta: 25, danger: 70, via: 'command', label: 'air strike' },
@@ -77,11 +84,20 @@ export function stepCornered(sim, squads) {
     const cornered = blocked >= CORNER.blocked || friends.length > 0;
     const outnumbering = al.length >= 2 * seen.length;
     if (!cornered && !outnumbering) continue;
-    const key = seen.map((h) => h.name ?? h.unit ?? '').join('|') || 'enemy';
-    if (sq.cornerReported === key) continue;
-    sq.cornerReported = key;
+    // (once a contact: again only for a man not reported yet, not when one of them drops out of
+    // sight and comes back into it, which made a new list of names each time and the call again)
+    const names = seen.map((h, k) => h.name ?? h.unit ?? `enemy ${k}`);
+    const told = (sq.cornerTold ??= new Set());
+    if (names.every((n) => told.has(n))) continue;
+    if ((w.time ?? 0) - (sq.cornerT ?? -Infinity) < CORNER.again && told.size) {
+      names.forEach((n) => told.add(n));
+      continue;
+    }
+    names.forEach((n) => told.add(n));
+    sq.cornerT = w.time ?? 0;
+    sq.cornerReported = names.join('|');
     const v = seen[0].vel ?? (seen[0].lastP ? [seen[0].p[0] - seen[0].lastP[0], 0, seen[0].p[2] - seen[0].lastP[2]] : [0, 0, 0]);
-    const text = `All stations, ${sq.unit}: enemy ${cornered ? 'cornered' : 'outnumbered'}, grid ${gridRef(E)}, ${NUM[seen.length] ?? seen.length} ${seen.length > 1 ? 'men' : 'man'}, ${heading(v)}, closing in`;
+    const text = `All stations, ${sq.unit}: enemy ${cornered ? 'cornered' : 'outnumbered'}, grid ${gridRef(E)}, ${NUM[seen.length] ?? seen.length} ${seen.length > 1 ? 'men' : 'man'}, ${heading(v)}, ${closing(d2(c, E))}`;
     const lead = sq.radioMan?.() ?? al[0];
     sq.say?.(lead, text, 'contact');
     (w.events ??= []).push({ type: 'cornered', pos: E.slice(), time: w.time ?? 0, name: sq.unit, text, cornered, blocked });

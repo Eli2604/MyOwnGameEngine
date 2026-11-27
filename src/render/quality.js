@@ -287,12 +287,14 @@ export function applyLive(P) {
  * of the scene from the mirrored eye, mirrorRes texels a side, at most `mirrors` of them, the
  * nearest) or, below, a polished surface that shows the sky's light (no extra render); the monitor
  * wall's camera feeds rendered feedRes texels wide, feedHz times a second each, feedsPerFrame of
- * them at most in one frame (the rest wait their turn).
+ * them at most in one frame (the rest wait their turn). A convex mirror: the room round it caught
+ * in a cube map convexRes texels a side, convexFaces of its six faces drawn again on a
+ * convexShare of the frames, while the eye is within convexNear m of it (0: the polished surface only).
  */
 export const SURVEIL_QUALITY = {
-  ultra: { mirror: 'planar', mirrors: 3, mirrorRes: 1024, feedRes: 512, feedHz: 15, feedsPerFrame: 2 },
-  high: { mirror: 'planar', mirrors: 1, mirrorRes: 512, feedRes: 320, feedHz: 8, feedsPerFrame: 1 },
-  medium: { mirror: 'planar', mirrors: 1, mirrorRes: 256, feedRes: 256, feedHz: 4, feedsPerFrame: 1 },
-  low: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 160, feedHz: 2, feedsPerFrame: 1 },
-  lowest: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 96, feedHz: 1, feedsPerFrame: 1 },
+  ultra: { mirror: 'planar', mirrors: 3, mirrorRes: 1024, feedRes: 512, feedHz: 15, feedsPerFrame: 2, convexRes: 256, convexFaces: 2, convexShare: 1, convexNear: 30 },
+  high: { mirror: 'planar', mirrors: 1, mirrorRes: 512, feedRes: 320, feedHz: 8, feedsPerFrame: 1, convexRes: 128, convexFaces: 1, convexShare: 0.5, convexNear: 25 },
+  medium: { mirror: 'planar', mirrors: 1, mirrorRes: 256, feedRes: 256, feedHz: 4, feedsPerFrame: 1, convexRes: 64, convexFaces: 1, convexShare: 0.2, convexNear: 15 },
+  low: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 160, feedHz: 2, feedsPerFrame: 1, convexRes: 32, convexFaces: 1, convexShare: 0.08, convexNear: 10 },
+  lowest: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 96, feedHz: 1, feedsPerFrame: 1, convexRes: 0, convexFaces: 0, convexShare: 0, convexNear: 0 },
 };

@@ -16,6 +16,8 @@ import { mergeByMaterial } from './mergeStatic.js';
  *  - steel:     a ship's watertight door: rounded panel, a raised stiffening frame,
  *               dog levers round the edge, hinge knuckles
  *  - aluminium with glass: a framed glass door with a push bar
+ *  - style 'security' (a prim's doorStyle): a painted steel door, pressed panels, kick plate,
+ *               butt hinges, a lever with a key cylinder, a closer, a hazard sign (the office's lab)
  *  - bars (`doorBars`): a dungeon gate of wrought-iron bars riveted to flat straps,
  *               with a heavy lock box (you see, and shoot, through it)
  *
@@ -265,7 +267,7 @@ export class DoorRenderer {
     pivot.rotation.y = wide === 0 ? 0 : -Math.PI / 2; // local +x along the door's width
     const leaf = new THREE.Group();
     pivot.add(leaf);
-    const type = d.bars ? 'bars' : main === 'steel' ? 'steel' : main === 'aluminium' ? 'glass' : glassBox ? 'office' : 'plank';
+    const type = d.bars ? 'bars' : d.style === 'security' ? 'security' : main === 'steel' ? 'steel' : main === 'aluminium' ? 'glass' : glassBox ? 'office' : 'plank';
     const parts = this[type](leaf, W, H, T, glassBox, lo, wide);
     leaf.traverse((o) => {
       if (o.isMesh) {
@@ -413,6 +415,52 @@ export class DoorRenderer {
       leaf.add(k);
     }
     return { mats: [mat] };
+  }
+
+  /**
+   * A steel security door (a lab's, a plant room's: the door style 'security'): a painted leaf
+   * pressed with two recessed panels, a stainless kick plate, three butt hinges, a lever handle on
+   * a long backplate with a key cylinder each side, an overhead closer's arm, a hazard sign.
+   */
+  security(leaf, W, H, T) {
+    const paint = new THREE.MeshStandardMaterial({ color: 0x6c7774, roughness: 0.5, metalness: 0.35 });
+    const recess = new THREE.MeshStandardMaterial({ color: 0x5b6562, roughness: 0.55, metalness: 0.35 });
+    const sign = new THREE.MeshStandardMaterial({ color: 0xe2b21c, roughness: 0.6 });
+    const ink = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.7 });
+    this.box(leaf, paint, W, H, T, W / 2, H / 2, 0);
+    for (const s of [-1, 1]) {
+      const z = s * (T / 2);
+      // two pressed panels: each a recess with a raised lip round it
+      for (const [y0, y1] of [[0.32, 1.0], [1.12, H - 0.16]]) {
+        const pw = W - 0.24, ph = y1 - y0, cy = (y0 + y1) / 2;
+        this.box(leaf, recess, pw, ph, 0.004, W / 2, cy, z + s * 0.001);
+        for (const [w2, h2, x, y] of [[pw + 0.03, 0.015, W / 2, y0], [pw + 0.03, 0.015, W / 2, y1], [0.015, ph, W / 2 - pw / 2, cy], [0.015, ph, W / 2 + pw / 2, cy]])
+          this.box(leaf, paint, w2, h2, 0.012, x, y, z + s * 0.004);
+      }
+      // the kick plate, the lever on its backplate, the key cylinder under it
+      this.box(leaf, this.m.alu, W - 0.06, 0.25, 0.003, W / 2, 0.14, z + s * 0.002);
+      this.box(leaf, this.m.alu, 0.045, 0.26, 0.008, W - 0.1, 1.02, z + s * 0.004);
+      const rose = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.03, 12).rotateX(Math.PI / 2), this.m.alu);
+      rose.position.set(W - 0.1, 1.08, z + s * 0.02);
+      leaf.add(rose);
+      this.box(leaf, this.m.alu, 0.15, 0.022, 0.022, W - 0.16, 1.08, z + s * 0.04);
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.014, 10).rotateX(Math.PI / 2), this.m.brass);
+      cyl.position.set(W - 0.1, 0.94, z + s * 0.012);
+      leaf.add(cyl);
+      // the sign at eye height: a yellow plate, a black band across it
+      this.box(leaf, sign, 0.26, 0.18, 0.003, W / 2, 1.55, z + s * 0.006);
+      this.box(leaf, ink, 0.2, 0.03, 0.002, W / 2, 1.58, z + s * 0.008);
+      this.box(leaf, ink, 0.12, 0.016, 0.002, W / 2, 1.52, z + s * 0.008);
+    }
+    // three butt hinges on the hinge edge, the closer's body and arm at the head (one side)
+    for (const y of [0.25, H / 2 + 0.1, H - 0.25]) {
+      const k = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.11, 8), this.m.steelDark);
+      k.position.set(-0.004, y, T / 2);
+      leaf.add(k);
+    }
+    this.box(leaf, this.m.steelDark, 0.3, 0.06, 0.05, 0.32, H - 0.1, -T / 2 - 0.03);
+    this.box(leaf, this.m.steelDark, 0.26, 0.015, 0.015, 0.5, H - 0.04, -T / 2 - 0.06);
+    return { mats: [paint, recess] };
   }
 
   /** A framed glass door. */

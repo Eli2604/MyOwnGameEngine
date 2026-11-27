@@ -278,7 +278,8 @@ the film is the same each time (headless, Math.random is seeded for the run).
     `grade`… The script's `look` gives a 2.39:1 frame, grain, a vignette and bloom.
 - `holdPlace: true` holds the place's heat and air while the film plays there (at sea far off its grid, and on the reef: nothing burns there)
   (`sim.thermoHold`, src/sim/simulation.js; the ships, the sea and the kraken still step). The
-  hand-over lets them go.
+  hand-over lets them go. While held nothing is put into the air (a wreck's steam, a car's exhaust:
+  only its look is stepped), since it does not move to carry it off.
 - Spots are `W([x, y, z])` in the place and `S([x, y, z])` aboard (x forward, y up from her
   waterline, z to port). The docks' spots are the shipyard's (`Y.spots`), so the opening follows
   the quay as it is built. The passengers and their clothes are in `CAST`.

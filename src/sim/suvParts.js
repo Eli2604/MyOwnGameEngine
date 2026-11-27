@@ -321,6 +321,10 @@ export function stepWreck(sim, c, dt) {
   W.smoke = Math.max(0, W.smoke - dt / 240);
   const w = sim.world;
   if ((W.steam <= 0 && W.smoke <= 0) || !w?.smoke || !sim.airCellAt) return;
+  // (the place's air held by a film, sim/simulation.js thermoHold: nothing carries it off or thins
+  // it, so what is put in piles up in the cells it passes; a steaming van left a wall of it along
+  // the road, 0.03 kg/m³ and growing while it stood)
+  if (sim.thermoHold) return;
   const S = c.spec;
   const p = carToWorld(c, [(S.L ?? 4.5) * 0.36, (S.H ?? 1.5) * 0.75, 0]);
   const a = sim.airCellAt(p[0], p[1], p[2]);

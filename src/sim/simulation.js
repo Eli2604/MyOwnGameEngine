@@ -283,8 +283,11 @@ export class Simulation {
     let stalled = false;
     // (thermoHold: a director holds the place's heat, air and weather on its voxels while what it films is
     // far off its grid, out at sea: src/intro/; what moves still moves. The time held is not made up.)
-    if (this.thermoHold) this.thermoAcc = 0;
-    else if ((this.thermoAcc + 1e-9 >= 1 / hz || this.noSleep) && !(stalled = this.airSolver.wait(this.thermoAcc))) {
+    if (this.thermoHold) {
+      this.thermoAcc = 0;
+      // (the cars' exhaust as it looks, its puffs off the pipe: nothing put into the held air, sim/exhaust.js)
+      stepExhaust(this, dt, D, { air: false });
+    } else if ((this.thermoAcc + 1e-9 >= 1 / hz || this.noSleep) && !(stalled = this.airSolver.wait(this.thermoAcc))) {
       const tdt = this.thermoAcc;
       this.thermoAcc = 0;
       this.thermoStep(tdt, W, D);

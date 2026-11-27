@@ -388,6 +388,8 @@ export function stepOccupants(sim, dt) {
  * alone is already past CRASH_DV; taken there, a 10 m/s ram counted as 4 and threw no one out.)
  */
 const PRE = 0.15;
+/** A move in one step past (its speed + slack m/s) × dt + m metres: put there, not driven (crashWatch). */
+export const TELEPORT = { slack: 25, m: 1 };
 export function crashWatch(sim, c, dt) {
   if (dt <= 0) return null;
   const w = sim.world, now = w.time ?? 0;
@@ -395,8 +397,25 @@ export function crashWatch(sim, c, dt) {
   const fwd = [Math.cos(c.yaw), -Math.sin(c.yaw)];
   const H = (c.uHist ??= []);
   let u = null;
+  // (put somewhere else, not driven there: a film's jump, a reset, a car placed again. Its move
+  // in a step far past what its own speed carries it is no speed: the watch starts over there.
+  // A jump back along the road read as 18 km/s backwards, then 21 m/s: a crash of that, the van
+  // stood with its engine dead and its windscreen crazed before the film began)
   if (c.lastP) {
-    u = ((p[0] - c.lastP[0]) * fwd[0] + (p[1] - c.lastP[1]) * fwd[1]) / dt;
+    const moved = Math.hypot(p[0] - c.lastP[0], p[1] - c.lastP[1]);
+    const sp = Math.max(Math.abs(c.u ?? 0), Math.hypot(c.vx ?? 0, c.vz ?? 0), H.length ? Math.abs(H[H.length - 1].u) : 0);
+    if (moved > (sp + TELEPORT.slack) * dt + TELEPORT.m) {
+      H.length = 0;
+      c.crashPulse = null;
+      c.lastP = p;
+      return null;
+    }
+  }
+  if (c.lastP) {
+    // (its own speed along itself, the physics', where it has one: its move over the step's dt
+    // jittered when the steps were uneven, a frame's dt against the rigid-body core's fixed steps,
+    // 27 m/s then 20 for a van holding 20: every car on the road "crashed" at once, again and again)
+    u = Number.isFinite(c.u) ? c.u : ((p[0] - c.lastP[0]) * fwd[0] + (p[1] - c.lastP[1]) * fwd[1]) / dt;
     H.push({ t: now, u });
     while (H.length && now - H[0].t > WINDOW) H.shift();
   }
@@ -425,6 +444,11 @@ export function crashWatch(sim, c, dt) {
   for (const q of H) if (Math.abs(q.u) > Math.abs(peak)) peak = q.u;
   const dir = Math.sign(peak) || 1;
   if (Math.abs(peak) - u * dir < CRASH_DV) return null;
+  // (its own speed, the physics', still all there: the step was longer than what moved it, a
+  // stalled frame (loading a place: every car on the road "crashed" at once, the van wrecked by
+  // the third), not a blow that stopped it)
+  const own = Number.isFinite(c.u) ? Math.abs(c.u) : Number.isFinite(c.vx) ? Math.hypot(c.vx, c.vz ?? 0) : null;
+  if (own != null && own > Math.abs(peak) - CRASH_DV * 0.5) return null;
   // the start of one: the speed it had just before (the sample before this one at least)
   let u0 = H[H.length - 2].u * dir;
   for (let k = 0; k < H.length - 1; k++) if (now - H[k].t <= PRE + 1e-9) u0 = Math.max(u0, H[k].u * dir);

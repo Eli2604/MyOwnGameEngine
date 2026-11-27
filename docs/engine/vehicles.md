@@ -520,7 +520,16 @@ round that misses ends.
   before it to where the drop ends (the slowest, or bounced back), not the first frame of it (at
   60 steps a second a wall's pulse is two or three frames, and the first alone is past
   `CRASH_DV`: taken there, a 10 m/s ram counted as 4 and threw no one out). An event `crash`
-  (its Δv) goes into `world.events`.
+  (its Δv) goes into `world.events`. A car **put** somewhere (a film's jump, a reset), its move in
+  a step far past what its own speed carries it (`TELEPORT`: speed + 25 m/s, + 1 m), is no speed:
+  the watch starts over there (the office film's van jumped back to the motorway read as a crash
+  of 3400 m/s: engine dead, windscreen crazed, steaming before the film began). Nor is a drop the
+  car's own (physics) speed does not share: a stalled frame, longer than the step its physics took,
+  read as every car on the road losing 7 m/s at once while a place loaded.
+- **Held air**: a wreck's steam and smoke, and a running engine's exhaust, go into the air only
+  while it moves: in a place a film holds (`sim.thermoHold`) nothing carries them off, and what
+  went in piled up in the cells it passed (a wall of it along the road, 0.03 kg/m³ and growing).
+  Held, the exhaust is stepped with the motion for its look only (its puffs: render/carWinter.js).
 - **What the car takes** (sim/suvParts.js `crashDamage`, any car, the SUV, a truck, a tank; a
   lighter knock on one of the SUV's parts is its `suvImpact`, above), by the Δv (a tank's over its
   armour, 8×); a new crash cannot start within 1 s of the last:

@@ -600,7 +600,7 @@ export function placeObject(world, obj, ownerIndex = -1) {
     if (p.door) {
       let d = world.doors.findIndex((x) => x.name === p.door && x.owner === ownerIndex);
       if (d < 0) {
-        world.doors.push({ name: p.door, voxels: [], glass: [], owner: ownerIndex, open: false, startOpen: !!p.doorOpen, locked: !!p.doorLocked, key: p.doorKey, bars: !!p.doorBars, center: [0, 0, 0], n: 0 });
+        world.doors.push({ name: p.door, voxels: [], glass: [], owner: ownerIndex, open: false, startOpen: !!p.doorOpen, locked: !!p.doorLocked, key: p.doorKey, bars: !!p.doorBars, style: p.doorStyle ?? null, center: [0, 0, 0], n: 0 });
         d = world.doors.length - 1;
       }
       doorTag = d + 1;
@@ -637,6 +637,7 @@ export function placeObject(world, obj, ownerIndex = -1) {
             variation: p.variation,
             anchored: y === 0 ? true : p.anchored,
             hidden: p.hidden,
+            finish: p.finish,
             density: p.density,
             group,
             paint: p.paint,
