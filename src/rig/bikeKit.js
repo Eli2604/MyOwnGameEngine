@@ -317,7 +317,8 @@ export const mirrorZ = (prof) => prof.map(([r, z]) => [r, -z]).reverse();
 /** A flat shape (points [[x, y], ...], smoothed through) extruded depth along z, centred on z = 0; bevelled. */
 export function extrude(pts, depth, { bevel = 0.004, bevelSeg = 2, curveSeg = 6, smooth = true, holes = [] } = {}) {
   const s = new THREE.Shape();
-  if (smooth) s.splineThru([...pts.map(([x, y]) => new THREE.Vector2(x, y)), new THREE.Vector2(pts[0][0], pts[0][1])]);
+  // (from its first point: a Shape's spline starts where the pen is, the origin if it was never moved)
+  if (smooth) s.moveTo(pts[0][0], pts[0][1]).splineThru([...pts.slice(1).map(([x, y]) => new THREE.Vector2(x, y)), new THREE.Vector2(pts[0][0], pts[0][1])]);
   else {
     s.moveTo(pts[0][0], pts[0][1]);
     for (const [x, y] of pts.slice(1)) s.lineTo(x, y);

@@ -317,8 +317,9 @@ export class CarRenderer {
         if (m.parts) poseSuvParts(m, c);
       }
       // the windscreen: crazed white (a head against it), or shattered (a hard one; a body through it)
-      if (c.windscreen === 'burst' && !m.crazed) m.crazed = crazeWindscreen(m, c);
-      if (c.windscreen === 'shattered') {
+      // (a bike has none: its rider thrown over the bars set it 'burst' and a pane was drawn over the bars)
+      if (c.windscreen === 'burst' && !m.crazed && !c.bk) m.crazed = crazeWindscreen(m, c);
+      if (c.windscreen === 'shattered' && !c.bk) {
         if (!m.shatter) {
           if (m.crazed && m.crazed !== true) m.body.remove(m.crazed);
           m.crazed = true;

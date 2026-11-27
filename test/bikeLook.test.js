@@ -70,6 +70,9 @@ test('on the rider\'s points: the grips round his hands on the turned bars, the 
         assert.ok(nearest(F, pp) < 0.05, `the pillion's peg (${cm(nearest(F, pp))})`);
       }
     }
+    // nothing of the frame down to the ground (a shape's outline once started at its origin: a spike to the road)
+    const low = Math.min(...vertsOf(M, (o) => /frame-near|steer-near/.test(o.name)).map((v) => v.y));
+    assert.ok(low > 0.15, `${kind}: its frame and steering clear of the ground (lowest ${cm(low)})`);
     // the saddle's top at seatTop where the rider sits (its foam rounded: within 1.5 cm; its top's vertices at its edges)
     const F = vertsOf(M, (o) => /frame-near/.test(o.name)).filter((v) => Math.abs(v.x - BIKES[kind].seatX) < 0.05 && Math.abs(v.z) < 0.13);
     const top = Math.max(...F.map((v) => v.y));
