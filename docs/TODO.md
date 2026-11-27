@@ -29,17 +29,37 @@ shortfalls of what was built, and the open topics. What the engine does support 
   [editor-and-tools.md](engine/editor-and-tools.md#editing-any-clip-in-the-rig-the-transport-the-clips-folder-save--save-as)).
   The parkour legs are fixed in the code that makes them (foot IK, the vaults' feet on the top, the
   climbs, drops and slide against their obstacles; test/parkourObstacles.test.js;
-  [people-and-ai.md](engine/people-and-ai.md#parkour-over-up-and-down-obstacles-aiparkourjs-operatorrigjs)). Left:
-  - a built-in's copy is keys laid over the generated clip, not a resampling of it ("a recording
-    of"): its curves show the changes, not the whole motion;
-  - no undo for an edit (Revert drops all of a clip's edits); no multi-select of keys or curves;
-  - a Save-as copy of a parkour act plays in place in the Rig (only the built-in acts are carried on
-    their root paths); the stand-ins and crowd figures do not play overrides;
-  - at the Obstacle slider's ends, where one foot is on the floor and the other on the top (the step
-    up and down of the step and side vaults), the one off the usual height is a few cm off;
-  - edits live in the browser and the library export; no way yet to write them into the repo's data;
-  - seen in the browser on the step vault only (paused, a bone picked, the paths, Save, Save as,
-    Revert); the climbs, mantle and drops checked by the node tests only.
+  [people-and-ai.md](engine/people-and-ai.md#parkour-over-up-and-down-obstacles-aiparkourjs-operatorrigjs)).
+  The second round (user, 2026-11-27) is done too
+  ([editor-and-tools.md](engine/editor-and-tools.md#undo-and-redo-and-the-keys-several-at-once)):
+  - **done:** undo and redo per edit (↶ ↷, Ctrl+Z / Ctrl+Y; rig/clipHistory.js) and the keys several
+    at once (the Keys section: picked, moved a frame, copied and pasted, deleted, scaled in time);
+  - **done:** the built-in's own motion under an edited copy's curves and paths (faint, dashed), and
+    ⤓ Bake to keys (the whole clip recorded into keys over the rest pose, to retime it);
+  - **done:** src/data/clips.js, the shipped animations the boot installs under the browser's; ⇪ To the
+    project writes it through the opt-in dev save (`serve.mjs --dev-save`, localhost only, that file
+    only) or downloads clips.json for `node scripts/clips.mjs merge`;
+  - **done:** the far crowd and the stand-ins walk as an overridden walk or run does (ai/crowdGait.js:
+    its swing and period); every OperatorFigure plays the overrides as before;
+  - **done:** a Save-as (duplicate, recording) of a parkour act keeps its move and is carried along its
+    path over the obstacle; the feet at the Obstacle slider's ends fitted to its height
+    (operator/rig.js fitParkour; the vaults' soles within 1.5 cm, the test tightened from 6 cm);
+  - **done:** one transport bar for the Clips folder and both docked editors; the bar above the hint line;
+  - **done:** the skeleton view (over the body, ghosted, alone; the picked bone; humans and the dragon)
+    and the flow of the moves (trails by speed with frame and key ticks, onion, strobe, velocity arrows),
+    built once per clip or edit (rig/motionViz.js).
+  - Left:
+    - the dog and the other animals are not on the Rig's stage, so their skeletons are not seen there
+      yet (`boneSkeleton` draws any object with bones once it is); the phoenix, helicopters and vehicles
+      have none drawn;
+    - the flow (trails, onion, strobe) is for the human clips on the transport; the dragon has the
+      skeleton only;
+    - the docked editors' own edits (the card's ✏️ adjustments) are not on undo; Bake keeps the 17
+      edited bones and the hips, not the weapon's or the fingers' tracks;
+    - the crowd's instanced figures take the override's swing and period only (their shader walk has
+      no other poses); seated, climbing and lying stand-ins are as before;
+    - the parkour fit moves the feet up and down only (an obstacle's other thickness or distance is the
+      root path's, as before).
   - (User, 2026-11-27.)
 - **Sculpting agents' body, fur and cloth in the Rig: a full sculpting tool** (user, 2026-11-27; PLAN3's agent designer asked for "clothing and looks … skin, hair, a dog's fur and markings", built only as a few pickers: [ai/agents.js LOOKS](../src/ai/agents.js)).
   - **The body from the inside out:** the layers are bone, muscle, fat and skin, so what is sculpted is also what the hit tests use.

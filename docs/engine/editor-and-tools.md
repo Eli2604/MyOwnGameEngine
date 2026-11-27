@@ -820,7 +820,8 @@ frame (rig/clipTransport.js, rig/stage.js `TR`, editor/clipEditor.js, ai/customA
   turn keyed over what the clip has there). The hand and foot balls are dragged (keyed where they are
   let go) or **📌 pinned here**; the root moved and turned with its six fields. **〰 Paths**: the paths
   of the hands (yellow, orange) and feet (blue, green) over the whole clip, drawn as lines (sampled
-  at 49 phases while he is held, again after each edit).
+  a frame each when the clip is taken up and again after each edit, playing or held; the built-in's
+  beside an edited copy's, faint and dashed).
 - **A built-in clip** is edited as **a copy over it** (`overrideClip`: its base the built-in itself,
   no keys, so it plays exactly as the built-in): the first edit puts the copy in use (`OVERRIDE[id]`,
   operator/rig.js plays it in the built-in's place) and keys the change at the frame shown. Its keys
@@ -839,23 +840,120 @@ frame (rig/clipTransport.js, rig/stage.js `TR`, editor/clipEditor.js, ai/customA
   - **↺ Revert to original**: the saved copy (and an edit not saved) dropped: the built-in as made.
   - Edits not saved are dropped when the Rig is left (the world plays what is saved).
 - **Persisted** as the custom clips are: the library in the browser (`fireSim.customAnims`, now
-  `{ clips, disciplines, overrides }`) and in the library export (⤓ Export: `exportAll` / `importAll`).
-  There is no route into the repo's own data yet: the project has no data file the game loads its
-  clips from, and the static server (scripts/serve.mjs) writes nothing. To ship an edit with the
-  game, export the library and either import it where it is played, or put its `overrides` into a
-  module the boot installs (main.js `installCustom` takes any library object).
-- **Not covered**: the docked animation editor (✏️ Edit on a card: timing, amplitude, IK offsets per
-  man or archetype) and the new-animation editor keep their own preview; the transport hides while
-  either is open. A Save-as copy of a parkour act plays in place (the stage carries only the
-  built-in acts along their root paths). The stand-ins and crowd figures (render/enemies.js) do not
-  play overrides (they have no clips).
+  `{ clips, disciplines, overrides }`) and in the library export (⤓ Export: `exportAll` / `importAll`),
+  and **into the project** (below).
+- **One transport for all three**: the docked editors (✏️ Edit on a card: timing, amplitude, IK
+  offsets per man or archetype; the new-animation editor) are played by the same bar and clock
+  (`transport: true` on editor/animEditor.js and editor/clipEditor.js: their Preview keeps only the
+  time read-out, the keys' and events' marks and the onion skin; Space and the arrows are the bar's).
+
+#### Undo and redo, and the keys several at once
+
+- **↶ ↷** on the bar's first row, **Ctrl+Z** and **Ctrl+Y** (or Ctrl+Shift+Z) undo and redo each edit
+  of the clip shown (rig/clipHistory.js `ClipHistory`, one per clip): a gizmo's drag or a slider's run
+  is one step (changes within 350 ms of each other, cut where the drag is let go), the clip put back in
+  the very object that is played; a bake is a step too. Saving, Save as and Revert start it afresh.
+  (The docked editors' own edits are not on it.)
+- **Keys** (a section of the Clips folder and of the new-animation editor): every key time over the
+  bones, the root and the IK on one line; a click picks one, Ctrl or Shift picks more, All, None. The
+  picked are moved a frame earlier or later (◀ ▶), copied and pasted at the time shown (every
+  channel's keys at those times, with their spacing), deleted, or scaled in time about the first
+  (×0.8 quicker, ×1.25 slower) (`moveKeys`, `copyKeys` / `pasteKeys`, `deleteKeys`, `scaleKeys`).
+
+#### The whole motion: the base line, and Bake to keys
+
+- An edited copy is keys laid over the built-in, so its keys are only the changes. The curves show
+  the **built-in's own motion under them**: a faint dashed line (its bones' turns from the rest pose,
+  its hips' move: ai/customAnims.js `sampleBase` from the clip the figure plays for his weapon), the
+  keyed curve over it as the whole (the built-in's turn with the key's added). On the stage the
+  hands' and feet's **paths** have the built-in's beside them, faint and dashed (sampled with the copy
+  out of use, once per clip and obstacle height).
+- **⤓ Bake to keys** (the Save row): the whole clip recorded into keys over the rest pose (`bakeClip`:
+  at 12 a second, 8..96 samples, each bone's turn rest⁻¹ · built-in · its key, the root the hips' move
+  plus the root keys; the IK pins and events kept; `base: '_rest'`, `baked: <id>`), so it can be
+  retimed as a whole (the Keys section). A baked copy is keyed with plain keys (no ease-in span). What
+  is not keys: the built-in's other tracks (the weapon's, the fingers') and what is laid over it at
+  run time (planted hands); a parkour act keeps its root path by its `act`.
+
+#### Into the project's data (src/data/clips.js)
+
+- **src/data/clips.js** holds the animations shipped with the game: `export default { kind:
+  'fireSim.clips', version, clips, disciplines, overrides }`. The boot's `installCustom` lays it under
+  the browser's own library (`shippedLibrary`, `mergeLibraries`: the browser's edit of the same clip
+  wins). Revert on a built-in the project ships an edit of goes back to that edit.
+- **⇪ To the project** (the Save row) puts the animations saved in this browser into it, over what
+  is there (`projectLibrary`):
+  - with the dev server's save on, `node scripts/serve.mjs [port] --dev-save` (or `FIRESIM_DEV_SAVE=1`):
+    `POST /__dev/clips` writes **src/data/clips.js and nothing else** (scripts/clipData.mjs), only from
+    this machine (a loopback address, the Host localhost or 127.0.0.1, the Origin this server), JSON of at
+    most 8 MB, normalized as the game loads it. Off by default (`GET /__dev/clips` says whether it is on);
+  - otherwise **clips.json** is downloaded: `node scripts/clips.mjs merge clips.json` puts it in
+    (also any ⤓ Export of the library; `--only id,id` for some of them). `node scripts/clips.mjs list`
+    shows what is shipped, `remove <id> …` takes one out.
+  - Commit src/data/clips.js like any source file.
+
+#### Where the overrides are played
+
+- Every OperatorFigure (the Rig, Play, the agents, the movies, the frigate's near crew, the boats' crews)
+  plays `OVERRIDE[id]` for `id`.
+- The far crowd and the stand-ins (render/crowdFigures.js: the instanced low-poly figures of
+  render/enemies.js `standIns`, render/cityLife.js, the frigate's far seamen, the submarine's crew)
+  have no clips: their walk is a swing in the vertex shader. Where the walk or the run is overridden
+  they walk as it does: ai/crowdGait.js `gaitOf` measures the override's thigh swing (the built-in's
+  pose with the copy's keys over it) against the built-in's and its period against the built-in's, and
+  CrowdFigures scales its swing and stride rate by them (`CROWD_GAIT`, read at each `begin()`). Their
+  other poses (seated, climbing, lying) are as before.
+- **A Save-as of a parkour act** (or a duplicate or recording of one) keeps its move (`act`: ai/
+  customAnims.js `parkourMoveOf`): the Rig carries it along the act's root path over its obstacle at the
+  Obstacle slider's height, its feet fitted as the act's are (operator/rig.js `fitParkour`).
+- **The parkour feet at the Obstacle slider's ends**: the clips' feet are laid out over the move's
+  nominal obstacle; the root rises by the obstacle's own height, so where one foot is on the floor and
+  the other on the top (the step and side vaults' step up and down) one was a few cm off. The figure is
+  told the obstacle (`fig.pkFit = { kind, geo, clip }`: the Rig's stage, render/enemies.js for the AI's
+  men) and each foot is put back where it belongs (its height in the obstacle's frame stretched from
+  the nominal top to this one: within 10 cm of the floor as it was, within 10 cm of the top or above
+  up or down by the difference, between in proportion), the leg reaching it; the thigh and shin are put
+  back at the next update. The vaults' soles are now within 1.5 cm of the top at every height
+  (test/parkourObstacles.test.js; it was 6 cm at the ends).
+
+#### Seeing the moves: the skeleton and the flow (rig/motionViz.js)
+
+- **🦴 Skeleton** (the bar): off, over the body, the body ghosted (a see-through material), or the
+  skeleton alone (the body hidden), playing or paused; the bone picked in orange, the rest pale blue.
+  On whatever the Rig shows: a human's bones (`figureSkeleton`: the squad's members too), any skinned
+  object (`boneSkeleton`), the dragon's chains (`chainSkeleton` over ai/dragon.js `dragonZones`: the
+  head, neck, body, tail, wings and legs; on the dragon the bar shows only this). The dog and the other
+  animals are not on the Rig's stage yet; once they are, with bones, `boneSkeleton` draws them.
+- **The flow of the moves**, from the clip sampled once (a frame each, 12..96, when it is taken up and
+  again after each edit, held or playing: `samplesFrom`; built by `FlowViz.update` only when that key
+  changes, shown each frame by switching what is visible):
+  - **Trails** of the chosen joints (the hands, feet, head, pelvis, the weapon's muzzle: the
+    "〰 The flow of the moves" folder under the Clips folder), coloured by speed (blue slow, green,
+    yellow, red at 5 m/s), a tick across them at each frame and a longer white one at each key;
+  - **Onion**: the whole skeleton a few frames before (blue) and after (orange) the one shown,
+    fading (how many each side, every how many frames);
+  - **Strobe**: the skeleton at every Nth frame along the root path: a vault as one picture;
+  - **➶** the velocity of the picked bone (or the joint chosen) where it is now.
+  A parkour act is sampled in the world (along its path); a clip played in place in his frame (the
+  flow goes with him).
+- The bar sits above the editor's hint line however many lines it wraps to (`stackBottom`, measured
+  now and then).
 
 Tests: test/clipTransport.test.js (the clock: exact pause, a frame's step, loop or held at the end,
-the speed; the bar's buttons, keys, scrub, read-out and marks; the Save row's states and the Save-as
-form), test/clipOverride.test.js (the copy plays as the built-in until keyed; a key at a frame
-changes the pose there and not away from it; a pinned foot on its point at its frame only; saved in
-the browser and the export, installed in the built-in's place for every figure, reverted; saved as a
-new animation with its name and group).
+the speed; the bar's buttons, keys, scrub, read-out and marks; undo and redo by button and key; the
+skeleton and flow toggles, the dragon's skeleton-only bar, the flow's options; above the hint; the Save
+row's states, Save-as form, bake and to the project), test/clipOverride.test.js (the copy plays as the
+built-in until keyed; a key at a frame changes the pose there and not away from it; a pinned foot on
+its point at its frame only; saved in the browser and the export, installed in the built-in's place for
+every figure, reverted; saved as a new animation with its name and group), test/clipHistory.test.js
+(undo and redo, a drag one step, the same object; the keys moved, deleted, scaled, copied and pasted),
+test/clipShip.test.js (a bake plays as the edited clip and as the built-in did; the project file read,
+written, merged and installed under the browser's; the crowd's walk as an overridden walk; a parkour
+Save-as carried along the act's path), test/motionViz.test.js (the skeleton over a human, a skinned
+object and the dragon, the picked bone, ghosted and hidden and put back; the flow built once per clip or
+edit, the trails' ticks and colours, onion and strobe frames, the arrow), test/clipEditor.test.js (the
+editor on the one transport, the Keys section, the base line in the curves),
+test/parkourObstacles.test.js (the feet at every height).
 
 ## Models from real 3D files (the model library)
 

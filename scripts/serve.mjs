@@ -7,10 +7,18 @@
  * straight from src/, and an import map (added to each HTML page as it is sent) points the bare
  * imports at node_modules: 'three', 'three/addons/…', 'three/examples/…', 'lil-gui'. The module
  * workers (operator/sculpt.worker.js, sim/prebuild.worker.js) import nothing bare, so they need
- * no map. Nothing is built, cached or written.
+ * no map. Nothing is built, cached or written, unless asked:
  *
  *   node scripts/serve.mjs [port]      (npm run serve; default port 5173)
  *   then http://localhost:5173/?scenario=temple&walk=1
+ *
+ *   node scripts/serve.mjs [port] --dev-save
+ *     (dev only, opt in) the Rig's "⇪ To the project" may write the project's shipped
+ *     animations: POST /__dev/clips with the library as JSON writes src/data/clips.js and nothing
+ *     else (scripts/clipData.mjs). Only from this machine (a loopback address, the Host header
+ *     localhost or 127.0.0.1, the request's Origin this server), JSON of at most 8 MB, checked as
+ *     the game loads it. GET /__dev/clips says whether it is on (the Rig downloads the file
+ *     otherwise: put it in with `node scripts/clips.mjs merge clips.json`).
  */
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
@@ -18,7 +26,38 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const PORT = Number(process.argv[2] ?? process.env.PORT ?? 5173);
+const ARGS = process.argv.slice(2);
+const DEV_SAVE = ARGS.includes('--dev-save') || process.env.FIRESIM_DEV_SAVE === '1';
+const PORT = Number(ARGS.find((a) => /^\d+$/.test(a)) ?? process.env.PORT ?? 5173);
+const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+
+/** POST /__dev/clips (--dev-save): the library into src/data/clips.js, from this machine only. */
+async function devClips(req, res) {
+  const say = (code, o) => res.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(o));
+  if (!DEV_SAVE) return say(404, { enabled: false });
+  const host = req.headers.host ?? '';
+  const origin = req.headers.origin;
+  if (!LOOPBACK.has(req.socket.remoteAddress) || !LOCAL_HOST.test(host) || (origin && origin !== `http://${host}`)) return say(403, { error: 'only from this machine' });
+  if (req.method === 'GET') return say(200, { enabled: true });
+  if (req.method !== 'POST' || !/^application\/json/i.test(req.headers['content-type'] ?? '')) return say(405, { error: 'POST JSON' });
+  let size = 0;
+  const parts = [];
+  for await (const c of req) {
+    size += c.length;
+    if (size > 8 << 20) return say(413, { error: 'too large' });
+    parts.push(c);
+  }
+  try {
+    const { libraryOf, writeClips, CLIPS_FILE } = await import('./clipData.mjs');
+    const { normalizeLibrary } = await import('../src/ai/customAnims.js');
+    const L = normalizeLibrary(libraryOf(Buffer.concat(parts).toString('utf8')));
+    await writeClips(CLIPS_FILE, L);
+    return say(200, { written: 'src/data/clips.js', clips: Object.keys(L.clips).length, overrides: Object.keys(L.overrides).length });
+  } catch (e) {
+    return say(400, { error: String(e?.message ?? e) });
+  }
+}
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -62,6 +101,7 @@ function withImportMap(html) {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`);
+    if (url.pathname === '/__dev/clips') return await devClips(req, res);
     let path = decodeURIComponent(url.pathname);
     if (path.endsWith('/')) path += 'index.html';
     const file = normalize(join(ROOT, path));
@@ -87,4 +127,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, () => {
   console.log(`fire-simulation (unbundled) on http://localhost:${PORT}/`);
   console.log(`  e.g. http://localhost:${PORT}/?scenario=temple&walk=1`);
+  if (DEV_SAVE) console.log('  --dev-save: the Rig may write src/data/clips.js (POST /__dev/clips, from this machine only)');
 });

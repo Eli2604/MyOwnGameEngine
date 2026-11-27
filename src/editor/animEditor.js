@@ -8,7 +8,8 @@ import { ADJ_BONES, BONE_LABELS, IK_TARGETS, ROOT_CHANNELS, PREVIEW_RATES, norma
  *   Timing     its length and speed (its period shown), looping or once, eased in and out, its
  *              blend in and out
  *   Preview    play or pause, the frame rate (1/24, 1/30, 1/60 s, or stepped with ◀ ▶ and the
- *              arrow keys), a scrub timeline
+ *              arrow keys), a scrub timeline (o.transport: the Rig's transport bar does all that
+ *              instead, rig/clipTransport.js; the time is read here)
  *   Bones      a bone from the list (or clicked on the figure): its amplitude, and its rotation
  *              (x, y, z) at the time shown: moving a slider keys it there; its curves below
  *   Root       the hips' height, the lean, the sway: keyed the same way
@@ -212,6 +213,14 @@ export function mountAnimEditor(el, o) {
     );
   }
   function drawPreview(box) {
+    if (o.transport) {
+      // (the Rig's transport bar plays it: rig/clipTransport.js, one bar for all the editors)
+      const time = mk('div', 'ae-read');
+      time.dataset.id = 'time';
+      ui.time = time;
+      box.append(mk('div', 'ae-dim', 'Played, paused, stepped and scrubbed on the transport bar at the bottom (Space, ← →).'), time);
+      return;
+    }
     const row = mk('div', 'ae-row');
     const play = btn(o.clock.playing ? '⏸' : '▶', () => {
       o.clock.playing = !o.clock.playing;
@@ -533,7 +542,7 @@ export function mountAnimEditor(el, o) {
       ui.play?.click();
     }
   };
-  globalThis.window?.addEventListener?.('keydown', key);
+  if (!o.transport) globalThis.window?.addEventListener?.('keydown', key);
   draw();
   return {
     refresh: draw,

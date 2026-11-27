@@ -883,6 +883,8 @@ export class EnemyRenderer {
 
   driveOperator(f, e, world, time, dt, k) {
     const g = f.group;
+    // a vault, climb or drop under way: its feet fitted to the obstacle's height (operator/rig.js fitParkour)
+    f.pkFit = e.trav && !e.trav.roll && e.trav.geo ? e.trav : null;
     // his looks as designed (ai/agents.js): clothing, skin, hair, tattoos, chains, ropes; none of
     // his own, his side's colour over the camouflage (ai/friendlyFire.js teamLooks: blue, red, green)
     // (a soldier only: a knight's tabard, a magician's robe, a resident's clothes keep their own)

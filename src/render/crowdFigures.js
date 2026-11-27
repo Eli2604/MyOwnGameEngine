@@ -27,6 +27,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
  * kerchief at the neck in its own colour (look.extra), a knitted cap or a tarred round hat with its
  * brim (FIG_FLAG.brim). About as many triangles as the plain one.
  */
+/** Where the crowd's walk comes from when the built-in walk or run is overridden (ai/crowdGait.js sets get: () → { walk, run }). */
+export const CROWD_GAIT = { get: null };
 export const CROWD_FIG = { hip: 0.9, shoulder: 1.44, stride: 1.5, walkAmp: 0.42, runAmp: 0.8, seatHip: 0.47 };
 /** Seated: the legs' and the arms' swing forward (rad, about the hips and the shoulders). */
 export const CROWD_FIG_SIT = { legs: 1.0, arms: 0.75 };
@@ -198,6 +200,8 @@ export class CrowdFigures {
     this.mesh.castShadow = true;
     this.mesh.frustumCulled = false;
     this.n = 0;
+    // the overridden walk and run (ai/crowdGait.js crowdGait: { walk, run } of { amp, rate }), or null
+    this.gait = null;
     this._m = new THREE.Matrix4();
     this._q = new THREE.Quaternion();
     this._e = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -218,6 +222,8 @@ export class CrowdFigures {
 
   begin() {
     this.n = 0;
+    // (the overridden walk and run, when ai/crowdGait.js is loaded: it registers itself)
+    this.gait = CROWD_GAIT.get?.() ?? null;
   }
 
   /**
@@ -266,9 +272,12 @@ export class CrowdFigures {
     const sp = down || sit || o.quat ? 0 : o.speed ?? 0;
     const climb = o.pose === 'climb' && !down && !o.quat;
     W[k * 4] = ((o.seed ?? k) * 2.399963) % (Math.PI * 2); // (the golden angle: neighbours out of step)
-    W[k * 4 + 1] = climb ? 1.6 : sp > 0.05 ? (Math.PI * 2 * sp) / (CROWD_FIG.stride * sc) : 0; // a full step cycle each stride
+    // (the walk or run overridden in the Rig: its swing and period, ai/crowdGait.js, set as this.gait)
+    const running = o.run || sp > 2.4;
+    const G = sp > 0.05 && !climb && !sit ? this.gait?.[running ? 'run' : 'walk'] : null;
+    W[k * 4 + 1] = climb ? 1.6 : sp > 0.05 ? ((Math.PI * 2 * sp) / (CROWD_FIG.stride * sc)) * (G?.rate ?? 1) : 0; // a full step cycle each stride
     // (seated: how far down, the legs and the arms held forward by the shader)
-    W[k * 4 + 2] = sit > 0 ? sit : climb ? 0.35 : sp > 0.05 ? (o.run || sp > 2.4 ? CROWD_FIG.runAmp : CROWD_FIG.walkAmp) : 0;
+    W[k * 4 + 2] = sit > 0 ? sit : climb ? 0.35 : sp > 0.05 ? (running ? CROWD_FIG.runAmp : CROWD_FIG.walkAmp) * (G?.amp ?? 1) : 0;
     W[k * 4 + 3] = (look.flags ?? 0) | (sit > 0 ? FIG_FLAG.sit : 0) | (climb ? FIG_FLAG.climb : 0);
     return k;
   }

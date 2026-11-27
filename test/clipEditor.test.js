@@ -133,3 +133,54 @@ test('the new animation’s editor: keys, root, IK, pose tools, events, needs, t
   assert.ok(calls.changed > 5);
   E.overlay.close();
 });
+
+test('in the Rig (one transport bar): no preview of its own; the keys several at once; the built-in’s motion under the curves', async () => {
+  const { mountClipEditor } = await import('../src/editor/clipEditor.js');
+  const { TransportClock } = await import('../src/rig/clipTransport.js');
+  const c = newClip({ name: 'Wave', group: 'Other', length: 1 });
+  c.bones.upperArmR = { amp: 1, keys: [[0.2, 0.1, 0, 0], [0.5, 0.4, 0, 0], [0.8, 0.1, 0, 0]] };
+  c.root = [[0.5, 0, 0.02, 0, 0, 0, 0]];
+  const el = doc.createElement('div');
+  doc.body.append(el);
+  const clock = new TransportClock();
+  let changed = 0;
+  // (the built-in under it: a swing of 0.6 rad on the arm, a dip of the hips)
+  const base = Array.from({ length: 49 }, (_, i) => [0.6 * Math.sin((i / 48) * Math.PI * 2), 0, 0]);
+  const keydown = [];
+  const add = globalThis.window.addEventListener;
+  globalThis.window.addEventListener = (t, f) => (t === 'keydown' ? keydown.push(f) : add(t, f));
+  const U = mountClipEditor(el, { get: () => c, clock, transport: true, sections: ['preview', 'keys', 'bones', 'root'], changed: () => changed++, baseOf: (k, name) => (k === 'bone' && name === 'upperArmR' ? base : k === 'root' ? base : null) });
+  globalThis.window.addEventListener = add;
+  const q2 = (s) => el.querySelector(s);
+  assert.equal(keydown.length, 0, 'the transport has the keys');
+  assert.equal(q2('[data-id="play"]'), null, 'no play of its own');
+  assert.ok(q2('[data-id="time"]') && q2('[data-id="onion"]'));
+  // the keys on their line: picked, moved a frame, copied and pasted, scaled, deleted
+  const marks = () => q2('[data-id="keyLine"]').children;
+  assert.equal(marks().length, 3);
+  marks()[1].click();
+  marks()[2].dispatch('click', { ctrlKey: true });
+  assert.match(q2('[data-id="keyRead"]').textContent, /3 key times · 2 picked/);
+  q2('[data-id="keyFwd"]').click();
+  assert.ok(Math.abs(c.bones.upperArmR.keys[1][0] - (0.5 + 1 / 30)) < 1e-9, 'a frame later');
+  assert.ok(Math.abs(c.root[0][0] - (0.5 + 1 / 30)) < 1e-9, 'every channel with it');
+  assert.ok(changed > 0);
+  q2('[data-id="keyCopy"]').click();
+  clock.seek(0.05, 1);
+  q2('[data-id="keyPaste"]').click();
+  assert.equal(c.bones.upperArmR.keys.length, 5);
+  q2('[data-id="keyAll"]').click();
+  q2('[data-id="keyScaleIn"]').click();
+  assert.ok(Math.max(...c.bones.upperArmR.keys.map((k) => k[0])) < 0.8, 'drawn together');
+  q2('[data-id="keyNone"]').click();
+  q2('[data-id="keyDelete"]').click();
+  assert.match(q2('[data-id="keyRead"]').textContent, /Pick keys first/);
+  // the curves: the built-in's faint line under the keyed one
+  q2('[data-bone="upperArmR"]').click();
+  const svg = el.querySelector('.ae-curves').children[0];
+  const paths = svg.children.filter((x) => x.tagName?.toLowerCase() === 'path');
+  assert.equal(paths.length, 2);
+  assert.equal(paths[0].dataset.base, '1', 'the built-in’s motion, faint, under the keyed curve');
+  U.dispose();
+  el.remove?.();
+});
