@@ -24,11 +24,11 @@
 import * as THREE from 'three';
 import { REST } from './rig.js';
 import { armFrames, surfaceValues, skinDetail, layersKey, MAX_SCARS } from '../sim/bodyLayers.js';
-import { surfaceBasis, meshNormals, bakeSurface, decodeField, sculptKey, SculptDoc, SculptSession, makePart } from '../sim/bodySculpt.js';
+import { surfaceBasis, meshNormals, bakeSurface, decodeField, sculptKey, SculptDoc, SculptSession, makePart, anchorsOf, smoothDirs } from '../sim/bodySculpt.js';
 
 /** How many designs' bakes are kept at once (near: the full meshes; coarse: the 'low' ones). */
 export const FLESH_BUDGET = { near: 12, coarse: 64 };
-/** Where the sculpt is read under a garment's surface (m). */
+/** Where the sculpt is read under a garment's surface (m), when its mesh does not say (userData.skinDepth: sculpt.js). */
 const INWARD = { carrier: 0.016 };
 
 let FR = null;
@@ -48,14 +48,19 @@ export function fleshKey(B) {
 
 /* ---------- each base mesh's shares of the layers (once, shared by every body) ---------- */
 const BASIS = new WeakMap();
-/** A base mesh made ready to bake: { base, nrm, index, W, meshN, aG, inward }. */
+/**
+ * A base mesh made ready to bake: { base, nrm, index, W, meshN, aG, at }. A garment's vertices read his
+ * sculpt and his muscle and fat on the bare body's skin under them (at: rig.js skinDepth), so his
+ * clothes sit over the body he was sculpted as.
+ */
 export function basisOf(geo, kind = 'person') {
   let M = BASIS.get(geo);
   if (M) return M;
   const base = geo.attributes.position.array, nrm = geo.attributes.normal.array;
   const index = geo.index.array;
   const aG = geo.attributes.aG?.array ?? null;
-  M = { base, nrm, index, aG, W: surfaceBasis(base, nrm, aG, bindFrames(), index), meshN: meshNormals(base, index), inward: INWARD[kind] ?? 0 };
+  const at = anchorsOf(base, nrm, geo.userData?.skinDepth ?? null, geo.userData?.skinDepth ? 0 : (INWARD[kind] ?? 0));
+  M = { base, nrm, index, aG, at, dn: smoothDirs(nrm, index), W: surfaceBasis(at, nrm, aG, bindFrames(), index), meshN: meshNormals(base, index) };
   BASIS.set(geo, M);
   return M;
 }
@@ -353,19 +358,29 @@ function rayTri(o, d, P, a, b, c) {
 /* ---------- the Rig's sculpt mode: a live copy edited in place ---------- */
 /**
  * Sculpting on a figure: his body's meshes (the full ones) replaced by live copies whose positions
- * and normals the brushes move in place. → { doc (SculptDoc), session (SculptSession), meshes
+ * and normals the brushes move in place. With `anat` (operator/rig.js loadAnatAssets: the bare body,
+ * head and hands) he is sculpted bare: his person's meshes show the bare body instead (the legs' mesh
+ * hidden: the bare body has its own), the sculpt kept on the skin, where his clothes read it after. → { doc (SculptDoc), session (SculptSession), meshes
  * ([{ mesh, part }]), stroke(brush, hit) (one dab, uploaded), setLayers(L) (muscle and fat changed:
  * re-baked live), begin() and end() (a stroke), undo(), redo(), pick(ray origin, dir) (the brush
  * under the mouse), body() (his body with the sculpt as it is now), close() (the live copies let go:
  * set his body after it) }.
  */
-export function startSculpt(fig, B) {
+export function startSculpt(fig, B, { anat = null } = {}) {
   const doc = new SculptDoc(B?.sculpt ?? null);
   let L = B?.layers ?? null;
   if (fig.A.lo) fig.setDetail(true);
   fig.autoDetailWas = fig.autoDetail;
   fig.autoDetail = false;
-  const entries = fig.lod.filter(([, k]) => k === 'person').map(([m, k, i]) => ({ m, base: fig.A[k][i], kind: k }));
+  const hidden = [];
+  const entries = [];
+  for (const [m, k, i] of fig.lod) {
+    if (k !== 'person') continue;
+    const base = anat ? anat[i] : fig.A[k][i];
+    // (keyed by his own base mesh: a setBody while sculpting (fleshFigure) finds the live copy in its place)
+    if (base) entries.push({ m, base, key: fig.A[k][i], kind: k, was: m.geometry });
+    else if (anat) hidden.push([m, m.visible, m.geometry]), (m.visible = false);
+  }
   fig.fleshLive = new Map();
   const meshes = [];
   const bake = () => {
@@ -378,7 +393,7 @@ export function startSculpt(fig, B) {
         g.setIndex(E.base.index);
         g.boundingSphere = E.base.boundingSphere?.clone() ?? null;
         E.geo = g;
-        fig.fleshLive.set(E.base, g);
+        fig.fleshLive.set(E.key, g);
       }
       E.part = makePart(M, bk);
       E.geo.setAttribute('position', new THREE.BufferAttribute(E.part.pos, 3));
@@ -452,13 +467,16 @@ export function startSculpt(fig, B) {
     /** A world move at a picked vertex, in the bind pose (the grab brush). */
     toBind: (h, d) => toBindDir(h.mesh, h.i, d),
     body: () => ({ ...(B ?? {}), layers: L, sculpt: doc.toJSON() }),
+    /** Sculpting the bare body (anat given), or his clothed meshes. */
+    bare: !!anat,
     close() {
       fig.fleshLive = null;
       fig.flesh = null;
       for (const E of entries) {
         E.geo.dispose();
-        E.m.geometry = E.base;
+        E.m.geometry = fig.A[E.kind][fig.lod.find(([m]) => m === E.m)[2]] ?? E.was;
       }
+      for (const [m, v, g] of hidden) (m.visible = v), (m.geometry = g);
       fig.autoDetail = fig.autoDetailWas ?? true;
     },
   };

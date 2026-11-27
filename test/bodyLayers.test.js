@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MUSCLE_KEYS, FAT_KEYS, NCH, normalizeLayers, layersPreset, LAYER_PRESET_KEYS, surfaceValues, surfaceOffset, tissueOf, skinDetail, layersStats } from '../src/sim/bodyLayers.js';
+import { MUSCLES, MUSCLE_KEYS, FAT_KEYS, NCH, normalizeLayers, layersPreset, LAYER_PRESET_KEYS, surfaceValues, surfaceOffset, tissueOf, skinDetail, layersStats } from '../src/sim/bodyLayers.js';
 import { Field, encodeField, decodeField, SculptDoc, SculptSession, makePart, bakeSurface, meshNormals, surfaceBasis, mirrorHit, normalizeSculpt, LAT } from '../src/sim/bodySculpt.js';
 import { normalizeBody, bodyStats, bodyPreset, bodyKey, isAverage } from '../src/sim/body.js';
 import { segmentOf, hitAt, pathThrough } from '../src/sim/anatomy.js';
@@ -68,7 +68,7 @@ test('layers shape the surface (the shared basis × his values) and the tissue d
   // surfaceOffset: a full share of a muscle at volume 1 moves it its thickness
   const w = new Float32Array(NCH);
   w[MUSCLE_KEYS.indexOf('biceps')] = 1;
-  assert.ok(Math.abs(surfaceOffset(w, surfaceValues(normalizeLayers({ muscle: { biceps: { v: 1, d: 0.3 } } }))) - 0.016) < 0.003);
+  assert.ok(Math.abs(surfaceOffset(w, surfaceValues(normalizeLayers({ muscle: { biceps: { v: 1, d: 0.3 } } }))) - MUSCLES.biceps.thick) < 0.003);
   // the anatomy: wider segments, more fat and muscle over the bone, the artery deeper
   for (const [k, more, deeper] of [['obese', 'dFat', 0.008], ['bodybuilder', 'dMuscle', 0.004]]) {
     const B = normalizeBody({ layers: layersPreset(k) });

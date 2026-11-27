@@ -239,8 +239,24 @@ world's man `e.body`, his figure and his anatomy (the brush sculpt alone changes
 - **The surface**: each vertex of the shared sculpt gets its share of every muscle and fat region once
   (`surfaceWeights`, by its region and place along a limb from rig.js skinWeights' `aG`, its height
   and facing; the upper arm's biceps on the inside of the elbow's bend, whatever pose the bind holds the
-  arms in): `surfaceBasis`, shared by every body. A body's displacement along the normal is those
-  shares × his values (`surfaceValues`, `surfaceOffset`).
+  arms in): `surfaceBasis`, shared by every body. A body's displacement along the normal (the normals
+  evened over the mesh, `smoothDirs`: a navel does not fold in) is those shares × his values
+  (`surfaceValues`, `surfaceOffset`).
+  - **The shares are the muscles' forms** (1 at a belly's middle, 0 at its edges and in its tendons): the
+    pectorals a fan from the sternum to the arm, the lower edge a shelf rising to the armpit, the serratus'
+    fingers under it; the deltoid a cap (all round but the armpit) narrowing to its insertion; the biceps a
+    belly with its tendon to the elbow, the brachialis beside it; the triceps' horseshoe (the outer and the
+    long head, the flat tendon above the elbow); the forearm full below the elbow, tapering into the
+    wrist's tendons; the lats the back's V, the trapezius' diamond; the abs' blocks (three tendinous lines
+    across, the linea alba down the middle) and the obliques; the glutes' domes; the quads (rectus, the
+    outer sweep, the teardrop over the knee, the adductors), the hamstrings parting at the knee; the
+    calf's two heads (the inner lower), the soleus, the tibialis. Fat: the belly (lowest in front, out to
+    the flanks), the hips, seat and outer thighs, the chest (a woman's breasts: that region up to 3×), the
+    backs of the arms, the cheeks and under the chin. A volume of 1 moves a belly's middle by its
+    `thick` (2.6–3.4 cm for the big groups). The presets (skinny, lean, athletic, bodybuilder, heavy,
+    obese, old, woman: the woman's also sets her skeleton, sim/body.js's woman, in the Rig) each have a
+    silhouette of their own (test/sculptFigure.test.js *the builds*: the arm, the thigh, the belly, the
+    chest's width and the bust measured on the bare body).
 - **The hit anatomy follows** (sim/anatomy.js `withTissue`, `tissueAt`): each segment's radius grows
   or shrinks by his muscle and fat over the average man's there (`tissueOf`); the vessels stay where
   they run round the bone (half the muscle's growth over them), so the depth from his skin to an
@@ -249,15 +265,31 @@ world's man `e.body`, his figure and his anatomy (the brush sculpt alone changes
   both. A fragment that reaches a skinny man's femoral artery stops short of an obese man's.
   **Mass and strength** (`layersStats` in body.js bodyStats): lean mass by the muscle, fat by his
   fraction; so mobility and the climber see them.
+- **The bare body** (operator/sculpt.js `anat`, `handsBare`; operator/rig.js `loadAnatAssets`): the man
+  under his clothes, sculpted as a base mesh for sculpting: the ribcage, the clavicles and the
+  trapezius' slope, the pectorals' plates, the lats and the shoulder blades, the spine's ridges, the
+  rectus and the obliques, the navel, the glutes; the deltoids, biceps, brachialis, triceps, the elbow,
+  the forearm's muscles; the thighs' quads, adductors and hamstrings, the knee and its cap, the calf's
+  heads, the tibialis, the ankle's bones, a bare foot with its toes; dark briefs (drawn by the mesh's uv,
+  skinShader.js); his bare head (faceBare) and bare hands (no gloves, cuffs or knuckle pads). Torso,
+  arms and legs are one closed mesh (labels 6 and 7 the legs, skinned as the legs' mesh), at the
+  person's spacing, sculpted in workers when the sculpt mode first opens (a few seconds), never in the
+  game. **His clothes sit over it**: every garment vertex (the person, the legs, the plate carrier) knows
+  how far it is out from the bare body's skin (`skinDepth`, worked out as it is sculpted: geometry
+  `userData.skinDepth`), and reads his sculpt and his muscles' shares there (sim/bodySculpt.js
+  `anchorsOf`), so the clothes follow the body he was sculpted as.
 - **Brush sculpting** (sim/bodySculpt.js): offsets on the base body in the bind pose, kept in a sparse
   lattice (6 mm cells, bricks of 8³ while edited), so they belong to places on the body, not to one
-  mesh's vertices: the near, coarse and bare meshes take the same sculpt, and it skins with every clip
-  and phase 1's bone maps. Layers (named, strength 0..2), a mask (invertible), symmetry (`mirrorHit`),
+  mesh's vertices: the bare body, the clothes over it and the near and coarse meshes take the same
+  sculpt, and it skins with every clip and phase 1's bone maps. A dab at the default radius (4 cm) and
+  strength (0.5) moves the middle ~4 mm. Layers (named, strength 0..2), a mask (invertible), symmetry (`mirrorHit`),
   undo and redo by stroke (`SculptDoc`); the brushes (`SculptSession`) work on the displayed mesh's
   vertices (neighbours for smooth, the plane under the brush for flatten and pinch, the held vertices
   for grab) and write each vertex's change into the active layer's cells by the trilinear weights.
-  **Saved sparse and quantized** (`encodeField`): the touched cells' keys as delta varints, the
-  offsets one byte each at the layer's own step, base64 (a chest patch of six dabs ~1.7 kB).
+  **Saved sparse, quantized and delta-coded** (`encodeField`, version 2; version 1 still read): the
+  touched cells as rows along x (a start and a length each), the offsets at the layer's own step as the
+  change from the cell before in the row, Rice-coded, base64: ~1.4 characters a cell (a stroke's 2,000
+  cells ~3 kB; version 1 took ~5.6 a cell).
 - **The figure** (operator/sculptLayers.js; OperatorFigure.setBody calls `fleshFigure`, setDetail
   `fleshDetail`): his design (`fleshKey`) baked once into his own copy of the body's meshes (person
   and plate carrier): positions (Float32) and normals (bytes); every other attribute, the index, the
@@ -270,20 +302,43 @@ world's man `e.body`, his figure and his anatomy (the brush sculpt alone changes
     update per man the same as the plain figure's (a few µs either way, noise).
   - The skin's detail (operator/skinShader.js, uniforms of his material; one shared program
     'operator-v10'): veins on the forearms, the backs of the hands and the neck; tendons; age;
-    scars; the sculpt view (`skinView`: his clothes drawn as his skin).
+    scars; the sculpt view (`skinView`: his clothes drawn as his skin, when he is sculpted clothed); the
+    bare body's briefs. **Veins** are the superficial veins where anatomy runs them, raised (a rounded rise
+    ~5 mm wide, ~1 mm high in the bump, bluish), as strong as his leanness and muscle show them: the
+    cephalic up the forearm's thumb side and the biceps' outer edge, the basilic up the little finger's
+    side, the median cubital across the elbow's front, the median vein up the forearm, a lean man's branch
+    across it, the back of the hand's arch and its veins, the external jugular down the neck's side
+    (behind the jaw to the collarbone; the anatomy's jugular, sim/anatomy.js, runs deep under it). Each
+    in its bone's own frame (along it, round it at right angles: constants of the one program,
+    `VEIN_FRAMES`, `HAND_FRAMES`), so it stays on the arm whatever its muscle; on the forearm the
+    cephalic and basilic wind round to its back towards the wrist, and a vein runs up the back's middle
+    (a pronated forearm, the rifle's hold, shows its back). Program 'operator-v11'.
   - **Weather masks** for phase 5 (`skinMasks(fig)`): 18 regions (head, neck, chest, belly, back,
     seat, each upper arm, forearm, hand, thigh, shin, foot) × wet, mud, snow, sweat, a uniform array
     (no texture): `set(region, channel, v)`, `each`, `clear`, `mud(M)`. Wet darkens and glosses,
     snow settles on what faces up, sweat glosses skin and darkens cloth. The world's mud (sim/mud.js,
     render/enemies.js) goes through `mud()`: the coarse `uMud` as before, and its regions.
-  - The Rig's sculpt mode edits a live copy (`startSculpt`): the brushes' vertices moved in place
-    and uploaded by range; `skinPositions` and `pickMeshes` find the brush on his posed meshes on the
-    CPU (any clip, any body) and take it back to the bind pose.
+  - The Rig's sculpt mode edits a live copy (`startSculpt(fig, B, { anat })`): on the bare body (its
+    meshes in the person's place, the legs' mesh hidden), the brushes' vertices moved in place and
+    uploaded by range; `skinPositions` and `pickMeshes` find the brush on his posed meshes on the CPU
+    (any clip, any body) and take it back to the bind pose.
+  - **The sculpt mode** (rig/sculptPanel.js): opens on his clothed meshes and moves onto the bare body
+    when it is in (`ready`); everything on his bones but his body's meshes is hidden (kit, weapons,
+    pouches, holster, sling, the belt's kit, a beard's shell; by their render layers, not their
+    visibility: the figure shows its sling by the clip every frame, which was the "strap" drawn over his
+    shoulders; 🎒 Kit shows them); 👕 Clothes shows him
+    dressed over the body as sculpted (and brushes through them). The brush is painted on his skin
+    under the mouse (its radius, its falloff; warm for the brushes, blue for the mask) and each dab
+    shows as it is made; **View**: front, side, back, ⛶ frame him (F), ⌖ the last place brushed
+    (Shift+F); the wheel zooms.
 - Tests: test/bodyLayers.test.js (the layers on the surface and in the anatomy, a hit's depths in a
   heavy and a lean man, the codec, the brushes, symmetry, masks, layers, undo, save and load into a
   squad), test/sculptFigure.test.js (the bake, offsets through five clips and two skeletons, the
   budget and the memory of 4, 20 and 100 agents, the weather masks, the sculpt mode's live copy),
-  test/sculptPanel.test.js (the Rig's panel).
+  test/sculptPanel.test.js (the Rig's panel: the bare body, the kit hidden, the views, the cursor),
+  test/sculptFigure.test.js *the bare body* (one closed skin mesh, the clothes' skin depths, a sculpted
+  chest the shirt follows) and *the builds* (the presets' silhouettes, the pectorals' shelf, the abs'
+  blocks).
 
 ### Faces that move
 

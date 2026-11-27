@@ -48,11 +48,25 @@ Captures are in `%TEMP%\claude\verify-round2\`. Being fixed now: the timeLab and
     dark-blue box and the lapping car's slab over its roof are gone; snow on the windscreen's foot
     and in the wheel arches is not drawn as its own cushion (the pane's snow lies thickest at its
     foot); the road on the hill is still stepped paving (not a ramp).
-- **Sculpt mode's look:**
-  - The clothes' ridges, pockets and straps become skin flaps, and the strap and belt are drawn as skin. Bare skin needs a real bare body (no clothing relief), with the kit hidden.
-  - The bodybuilder has sack-like pecs and tube limbs; skinny and average barely differ.
-  - Veins show only as thin engraved lines.
-  - One Inflate stroke saved 15 kB, and its effect wasn't visible.
+- ~~**Sculpt mode's look:**~~ Done (2026-11-27, docs/engine/people-and-ai.md "The bare body"): a bare
+  anatomical body to sculpt (sculpt.js `anat`, bare head and hands, everything carried hidden), the
+  clothes over it reading the sculpt on the skin under them; the muscles' shares are their anatomical
+  forms and the presets distinct (woman added); veins raised along the superficial veins' paths; a dab
+  stronger, the brush painted on the skin, front/side/back and framing; the sculpt saved delta- and
+  Rice-coded (~4× smaller). Left of it:
+  - the bare body is sculpted in the held-rifle bind pose: its hands keep the grip's curl, its arms
+    the rifle's hold (a relaxed or A-pose bind for sculpting would read better);
+  - the pectorals still read a little round on the average man; the bodybuilder's lower thigh and
+    calf show their bellies' ends as steps; the skinny man's pectoral edge shows as a ridge;
+  - the bare foot and toes are simple; no nails on the hands or feet; the neck is the bare head's
+    (thin for a heavy man: the head's mesh has no muscle of its own);
+  - the woman's build is a man's body with her skeleton, breasts and hips: no face or pelvis of her own;
+  - the veins' paths are per arm frame, not per vertex: a heavy sculpt (a grab) on the forearm can
+    move the skin off them by a few mm;
+  - the veins read faintly in the browser check (sculpt3-shots veins-*.png): soft ridges, most of the
+    forearm's on its underside in the held-rifle pose; their width and height want tuning by eye in a
+    relaxed pose (and a normal-map detail at the full LOD).
+  - the first seconds in sculpt mode show the old clothed body as skin without legs, until the bare body is ready (sculpt3-shots build-average-front.png): it needs a waiting state.
 - **The sky behind the helicopter** in the office film: a fine dither over the whole sky, and a hexagonal dotted band at the right edge.
 - **Terrain take-over:**
   - Each rebuild after a brush stroke or undo takes 50–85 s in the city and the forest. It needs an incremental rebuild of only the columns touched.
@@ -221,7 +235,7 @@ Captures are in `%TEMP%\claude\verify-round2\`. Being fixed now: the timeLab and
        - shadows are cast with the average body's low meshes; the hit zones (render ZONES) and the coarse prefilters are not widened with the fat;
        - the faces lab's faces are not sculpted with them (a sculpted face moves with the face rig approximately);
        - vessels and organs are shown in the sculpt view, not yet editable; the crowd's stand-ins have no flesh;
-       - the sculpt view draws the soldier's clothes as skin over his clothed sculpt: the shirt's hem at the waist and the shemagh's folds still show as ridges (a bare body sculpt would be cleaner).
+       - ~~the sculpt view draws the soldier's clothes as skin over his clothed sculpt~~ (2026-11-27: the bare body, `anat`).
     3. Fur and hair grooming.
     4. Cloth.
     5. The weather on all of it: wet, wind, mud, snow, sweat.
