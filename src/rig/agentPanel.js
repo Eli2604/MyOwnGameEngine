@@ -55,6 +55,8 @@ export function mountAgentPanel(el, o) {
   const inp = (type, value, on) => {
     const i = document.createElement('input');
     i.type = type;
+    // (a range's own bounds first, else its value is clamped to 0..100 in steps of 1: 0.45 became 0)
+    if (type === 'range') Object.assign(i, { min: -1e9, max: 1e9, step: 'any' });
     if (type === 'checkbox') i.checked = !!value;
     else i.value = value;
     i.addEventListener(type === 'range' || type === 'text' || type === 'color' ? 'input' : 'change', () => on(type === 'checkbox' ? i.checked : type === 'range' ? +i.value : i.value));

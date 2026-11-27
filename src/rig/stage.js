@@ -224,9 +224,9 @@ const CSS = `
 .rigst.ed{${DOCK_CSS};--ov-dock-w:${OVERLAY_WIDTH_CSS}}
 .rigst.ed.dockLOff{${DOCK_CSS_FOLD}}
 .rigst.ed.sculpting{--dockR:8px}
-.rigst.ed.sculpting .ed-props{display:none}
+.rigst.ed.sculpting .ed-props{display:none!important}
 .rigst.ed:has(> .ov-back.in:not([hidden])){${DOCK_CSS_OVERLAY}}
-.rigst.ed:has(> .ov-back.in:not([hidden])) .ed-outliner{display:none}
+.rigst.ed:has(> .ov-back.in:not([hidden])) .ed-outliner{display:none!important}
 .rigst.ed.dockLOff .ed-outliner{width:auto;padding:4px}
 .rigst.ed.dockLOff .ed-outliner > *:not(:first-child),.rigst.ed.dockLOff .ed-outliner > :first-child > :not(.collapse){display:none}
 .rigst.ed .ed-outliner button.collapse{margin-top:6px;width:100%;opacity:.8}

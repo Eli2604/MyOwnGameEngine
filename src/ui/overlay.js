@@ -175,6 +175,7 @@ if (typeof document !== 'undefined' && !document.getElementById('ov-style')) {
 .ov-node-clip .ov-btn { padding: 1px 7px; }
 .ov-node-clip small { color: #e8a33a; }
 .ov-node-all { font-size: 12px; color: #bbb; }
+.rigst .ov-panel button { text-transform: none; letter-spacing: 0; font-family: inherit; }
 .ov-back[hidden] { display: none !important; }
 .ov-back.in { position: absolute; z-index: 40; }
 .ov-back.in.dock { padding: 8px; }

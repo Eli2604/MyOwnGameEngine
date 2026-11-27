@@ -15,7 +15,7 @@ export const RIG_LAYOUT = {
   bar: 70,
   gap: 8,
   outliner: 240,
-  props: 300,
+  props: 316,
   overlay: { min: 380, frac: 0.46, max: 720 },
   fold: 40,
   strip: 132,
