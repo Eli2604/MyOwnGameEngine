@@ -72,8 +72,8 @@ Captures are in `%TEMP%\claude\verify-round2\`. Being fixed now: the timeLab and
   - Each rebuild after a brush stroke or undo takes 50–85 s in the city and the forest. It needs an incremental rebuild of only the columns touched.
   - A raise next to a building lifted its roof's ground and made it grassy.
 - **Riders (after the riders fix, merged):**
-  - A rider's backpack and slung rifle float detached above his back when he bends to the bars. The kit doesn't follow `reachFor`'s spine bend.
-  - The motorcycle model itself is crude (boxes, flat panels, a block engine). It needs a real trail bike: frame, fork, swingarm, engine and exhaust, tank and seat shapes, knobbly tyres, PBR materials; the bicycle likewise.
+  - ~~A rider's backpack and slung rifle float detached above his back when he bends to the bars. The kit doesn't follow `reachFor`'s spine bend.~~ Done: the worn kit put back on the skin each frame (operator/kitFollow.js; [vehicles.md](engine/vehicles.md#two-wheels-the-motorcycle-and-the-bicycle)).
+  - ~~The motorcycle model itself is crude (boxes, flat panels, a block engine). It needs a real trail bike: frame, fork, swingarm, engine and exhaust, tank and seat shapes, knobbly tyres, PBR materials; the bicycle likewise.~~ Done: rig/motorcycleMesh.js on rig/bikeKit.js (5 draw calls a motorcycle, 8 a bicycle; near and far builds; [vehicles.md](engine/vehicles.md#two-wheels-the-motorcycle-and-the-bicycle)).
 - **Body presets:** under the kit, the woman and heavy builds barely read. With echo on four men, the frame rate falls to 8–17 fps.
 
 ### Requested 2026-11-27: the editor's menus and navigation
