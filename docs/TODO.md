@@ -61,11 +61,31 @@ shortfalls of what was built, and the open topics. What the engine does support 
     - Fit, thickness, material (cotton, wool, leather, canvas) and colour.
     - Drawn with cloth simulation up close, by tier and distance. Garments replace the clothes painted on the soldier's body ([operator/garment.js](../src/operator/garment.js)).
   - **Saving:** saved with the agent (its library) and exported. Placed agents carry their sculpt, groom and clothes into scenes, Play and the films. Detail LOD by distance (the quality principle).
+  - **The weather on the body, fur and cloth, animated** (user, 2026-11-27).
+    - **Today:** mud from the terrain colours a figure in three zones, boots, legs and body, with how wet it still is ([sim/mud.js](../src/sim/mud.js), operator/shader.js `uMud`). Rain and wind don't reach skin, hair, fur or clothes.
+    - **Rain and water:**
+      - Skin, hair, fur and cloth get wet by exposure: rain from above and the wind's side, wading or swimming up to the water line, splashes.
+      - Wet means darker and glossier, cloth heavier and clinging to the body, fur and hair clumped and flattened, drops running and dripping off.
+      - Drying over time by the air's temperature, wind and sun; a shake-off for dogs and animals.
+    - **Wind:** hair, fur and loose cloth (coats, capes, flags of a scarf) move with the wind's speed, gusts and direction, through the cloth and fur simulation. The body leans into a strong wind.
+    - **Mud and dirt by the terrain:**
+      - Splashes and caking where the body touches or kicks it up: feet, legs, knees, hands, a fall's side.
+      - By the ground's surface (mud, sand, snow, dust, blood) and colour.
+      - Fur clotted with it; washed off by rain or water, dried and flaking.
+    - **Snow, frost and cold:** settling on shoulders, hair, fur and brims; rime on a beard; breath fog (exists for the cars' exhaust).
+    - **Heat:** sweat on the skin and dark patches in cloth after effort.
+    - **Simulated, not painted:**
+      - Per-region masks on the sculpted body, fur and garments, driven by the simulation's weather and terrain.
+      - The rig shows them live: the Rig's stage gets a weather panel to preview and tune.
+      - Detail scaled by tier and distance; the masks are cheap.
   - **Phases:**
     1. The skeleton's proportions and height, with the anatomy (bones, vessels, organs) following them in the hit tests.
     2. Muscle, fat and skin layers, and brush sculpting.
     3. Fur and hair grooming.
     4. Cloth.
+    5. The weather on all of it: wet, wind, mud, snow, sweat.
+
+    The masks start with phase 2 for the skin, and each later phase adds its own.
 - **The night sky** (user, 2026-11-27).
   - **Today:** the moon's position and phase come from the date, time and place ([sim/sky.js](../src/sim/sky.js)), and it lights the night by phase. The stars are hidden by cloud and haze.
   - **Wanted** (all by the scene's date and place where they can be, and lighting the ground and the agents' night sight, [perception.js](../src/ai/perception.js), where they do):
