@@ -309,8 +309,10 @@ world's man `e.body`, his figure and his anatomy (the brush sculpt alone changes
     side, the median cubital across the elbow's front, the median vein up the forearm, a lean man's branch
     across it, the back of the hand's arch and its veins, the external jugular down the neck's side
     (behind the jaw to the collarbone; the anatomy's jugular, sim/anatomy.js, runs deep under it). Each
-    in its bone's own frame (along it, round it: constants of the one program, `VEIN_FRAMES`,
-    `HAND_FRAMES`), so it stays on the arm whatever its muscle. Program 'operator-v11'.
+    in its bone's own frame (along it, round it at right angles: constants of the one program,
+    `VEIN_FRAMES`, `HAND_FRAMES`), so it stays on the arm whatever its muscle; on the forearm the
+    cephalic and basilic wind round to its back towards the wrist, and a vein runs up the back's middle
+    (a pronated forearm, the rifle's hold, shows its back). Program 'operator-v11'.
   - **Weather masks** for phase 5 (`skinMasks(fig)`): 18 regions (head, neck, chest, belly, back,
     seat, each upper arm, forearm, hand, thigh, shin, foot) × wet, mud, snow, sweat, a uniform array
     (no texture): `set(region, channel, v)`, `each`, `clear`, `mud(M)`. Wet darkens and glosses,
@@ -322,7 +324,9 @@ world's man `e.body`, his figure and his anatomy (the brush sculpt alone changes
     (any clip, any body) and take it back to the bind pose.
   - **The sculpt mode** (rig/sculptPanel.js): opens on his clothed meshes and moves onto the bare body
     when it is in (`ready`); everything on his bones but his body's meshes is hidden (kit, weapons,
-    pouches, holster, sling, the belt's kit, a beard's shell; 🎒 Kit shows them); 👕 Clothes shows him
+    pouches, holster, sling, the belt's kit, a beard's shell; by their render layers, not their
+    visibility: the figure shows its sling by the clip every frame, which was the "strap" drawn over his
+    shoulders; 🎒 Kit shows them); 👕 Clothes shows him
     dressed over the body as sculpted (and brushes through them). The brush is painted on his skin
     under the mouse (its radius, its falloff; warm for the brushes, blue for the mask) and each dab
     shows as it is made; **View**: front, side, back, ⛶ frame him (F), ⌖ the last place brushed

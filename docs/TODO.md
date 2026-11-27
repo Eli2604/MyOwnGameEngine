@@ -29,7 +29,10 @@ Captures are in `%TEMP%\claude\verify-round2\`. Being fixed now: the timeLab and
     (thin for a heavy man: the head's mesh has no muscle of its own);
   - the woman's build is a man's body with her skeleton, breasts and hips: no face or pelvis of her own;
   - the veins' paths are per arm frame, not per vertex: a heavy sculpt (a grab) on the forearm can
-    move the skin off them by a few mm.
+    move the skin off them by a few mm;
+  - the veins read faintly in the browser check (sculpt3-shots veins-*.png): soft ridges, most of the
+    forearm's on its underside in the held-rifle pose; their width and height want tuning by eye in a
+    relaxed pose (and a normal-map detail at the full LOD).
 - **The sky behind the helicopter** in the office film: a fine dither over the whole sky, and a hexagonal dotted band at the right edge.
 - **Terrain take-over:**
   - Each rebuild after a brush stroke or undo takes 50–85 s in the city and the forest. It needs an incremental rebuild of only the columns touched.

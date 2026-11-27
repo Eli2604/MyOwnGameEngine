@@ -36,8 +36,14 @@ const v3 = (a) => `vec3(${a.map((x) => x.toFixed(5)).join(',')})`;
 export const VEIN_FRAMES = SC.ARMS.map((A, i) => {
   const sx = i ? 1 : -1;
   const u = nz(sub(A.E, A.S)), f = nz(sub(A.C, A.E));
-  const b = perp(f, u), out = perp([sx, 0, 0], u);
-  const fb = perp(u.map((x) => -x), f), fo = perp([sx, 0, 0], f);
+  // (each bone's two axes round it at right angles: the angle round the bone is then the arc on the skin)
+  const cross = (a, c) => [a[1] * c[2] - a[2] * c[1], a[2] * c[0] - a[0] * c[2], a[0] * c[1] - a[1] * c[0]];
+  const across = (ax, fr) => {
+    const c = nz(cross(ax, fr));
+    return c[0] * sx < 0 ? c.map((x) => -x) : c;
+  };
+  const b = perp(f, u), out = across(u, b);
+  const fb = perp(u.map((x) => -x), f), fo = across(f, fb);
   return { S: A.S, E: A.E, C: A.C, u, b, out, f, fb, fo };
 });
 /** Per hand: the wrist, the knuckles' middle, across the knuckles, the back of the hand's way (figure space). */
@@ -60,12 +66,12 @@ export const SKIN_FRAG_DECL = 'uniform vec4 uSkL;uniform vec4 uSkM;uniform vec4 
 /** After the garment's functions (vn, vQ, fbm, lin, sc, sr, sh, vG in scope). */
 export const SKIN_FRAG_FN = `
 // (a vein's rise at a distance d (m) from its line, w its half-width: a rounded ridge)
-float vRise(float d,float w){float q=clamp(d/w,0.,1.);return sqrt(1.-q*q);}
+float vRise(float d,float w){float q=d/(w*3.);return exp(-2.5*q*q);} // (a soft ridge: no hard edge for the bump to alias on)
 // (the angle between two angles, wrapped)
 float dAng(float a,float b){float d=mod(a-b+3.14159,6.28318)-3.14159;return abs(d);}
 // the arm's superficial veins at p: (rise 0..1) by its frame; t along it (0 the shoulder, 1 the elbow, 2 the wrist)
 float armVeins(vec3 p,float t,vec3 S,vec3 E,vec3 U,vec3 B,vec3 O,vec3 F,vec3 FB,vec3 FO){
- float r=0.;float wig=.07*sin(t*19.+p.y*40.);
+ float r=0.;float wig=.05*sin(t*11.);
  if(t<1.05){vec3 d=p-S;vec3 q=d-U*dot(d,U);float R=max(length(q),.01);float th=atan(dot(q,O),dot(q,B));
   // the cephalic up the biceps' outer edge; the basilic up the inner side's lower half
   r=max(r,vRise(dAng(th,.95-.3*t+wig)*R,.0026)*smoothstep(.15,.35,t));
@@ -76,8 +82,10 @@ float armVeins(vec3 p,float t,vec3 S,vec3 E,vec3 U,vec3 B,vec3 O,vec3 F,vec3 FB,
  }else{vec3 d=p-E;vec3 q=d-F*dot(d,F);float R=max(length(q),.01);float th=atan(dot(q,FO),dot(q,FB));float s=clamp(t-1.,0.,1.);
   // the cephalic up the thumb's side (round towards the back at the wrist), the basilic up the little finger's,
   // the median vein up the middle, a branch across (a lean man's), the median cubital at the elbow
-  r=max(r,vRise(dAng(th,.55+.75*s+wig)*R,.0027-.0007*s));
-  r=max(r,vRise(dAng(th,-.6-.9*s+wig)*R,.0027-.0007*s)*smoothstep(1.,1.1,t));
+  r=max(r,vRise(dAng(th,.55+1.45*s*s+wig)*R,.0027-.0006*s));
+  r=max(r,vRise(dAng(th,-.6-1.8*s*s+wig)*R,.0027-.0006*s)*smoothstep(1.,1.1,t));
+  // (the back of the forearm: a vein up its middle from the wrist's back, where a pronated arm shows it)
+  r=max(r,.85*vRise(dAng(th,3.14159-.25*sin(s*7.)+wig)*R,.0022)*smoothstep(1.4,1.5,t));
   r=max(r,vRise(dAng(th,.05+.12*sin(s*9.)+wig)*R,.0022)*smoothstep(1.1,1.2,t)*(1.-smoothstep(1.75,1.9,t)));
   r=max(r,.8*vRise(dAng(th,mix(-.35,.9,clamp((s-.3)/.35,0.,1.)))*R,.002)*smoothstep(1.28,1.34,t)*(1.-smoothstep(1.62,1.68,t)));
   r=max(r,vRise(dAng(th,mix(.55,-.6,clamp((t-.96)/.14,0.,1.)))*R,.0026)*(1.-smoothstep(1.08,1.14,t)));
@@ -104,7 +112,7 @@ void skinDetail(vec3 p){
    float th=atan(abs(h.x),h.z),R=max(length(h.xz),.02);float k=clamp((-.07-h.y)/.13,0.,1.);
    v=vRise(dAng(th,1.2+.45*k+.05*sin(h.y*90.))*R,.0032)*smoothstep(-.065,-.085,h.y)*(1.-smoothstep(-.19,-.21,h.y))*.85;}}
   v*=uSkL.x;
-  if(v>0.){sh+=.0011*v;sc=mix(sc,sc*vec3(.78,.84,1.03),v*.45);}
+  if(v>0.){sh+=.0014*v;sc=mix(sc,sc*vec3(.76,.83,1.04),v*.5);}
  }
  // tendons: the backs of the hands to the knuckles, the wrist's front, the neck's cords
  if(uSkL.y>0.){

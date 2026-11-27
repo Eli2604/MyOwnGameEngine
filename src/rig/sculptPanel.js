@@ -54,14 +54,22 @@ export function openSculpt(env) {
   const kit = [];
   const walk = (o) => {
     if (o.userData?.anatomy) return;
-    if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !own.has(o) && o.visible) kit.push(o);
+    if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !own.has(o)) kit.push(o);
     for (const c of o.children) walk(c);
   };
   walk(fig.group);
   // (and his kit's own groups, as the figure names them)
   const holdsOwn = (o) => [...own].some((m) => { for (let p = m; p; p = p.parent) if (p === o) return true; return false; });
-  for (const o of [...Object.values(fig.parts ?? {}), fig.sling, fig.sheath, fig.flashBelt]) if (o?.isObject3D && o.visible && !kit.includes(o) && !holdsOwn(o)) kit.push(o);
-  const setKit = (on) => kit.forEach((o) => (o.visible = on));
+  for (const o of [...Object.values(fig.parts ?? {}), fig.sling, fig.sheath, fig.flashBelt]) if (o?.isObject3D && !kit.includes(o) && !holdsOwn(o)) kit.push(o);
+  // (hidden by their render layers, not their visibility: the figure shows a sling, a pouch or a weapon by
+  // its clip every frame, which a hidden flag would lose to; no layer: not drawn, nor in the shadows)
+  const kitAll = [...new Set(kit.flatMap((o) => {
+    const a = [];
+    o.traverse((c) => !own.has(c) && a.push(c));
+    return a;
+  }))];
+  const kitMask = kitAll.map((o) => o.layers.mask);
+  const setKit = (on) => kitAll.forEach((o, i) => (on ? (o.layers.mask = kitMask[i]) : o.layers.disableAll()));
   setKit(false);
   skinView(fig, true);
   const holdPose = (on) => {
@@ -86,7 +94,7 @@ export function openSculpt(env) {
   ring.visible = false;
   scene.add(ring);
   // the mask shown on him: his live meshes again, coloured where it holds
-  const maskMat = new THREE.MeshBasicMaterial({ color: 0x3060ff, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  const maskMat = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const maskMeshes = [];
   // (the overlay: the mask where it holds (blue) and the brush under the mouse (its falloff, warm), on his live meshes)
   let cursor = null;
@@ -293,6 +301,7 @@ export function openSculpt(env) {
     camera.lookAt(controls.target);
     controls.update();
     state.view = which;
+    for (const k of ['front', 'side', 'back']) body?.querySelector?.(`[data-id="view-${k}"]`)?.classList.toggle('on', k === which);
   };
   /** Framed: all of him ('all'), or the last place brushed ('brush'; none yet: all of him). */
   const frame = (what = 'all') => {

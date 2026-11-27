@@ -48,8 +48,11 @@ test('the sculpt mode: on his bare body, all he carries hidden, brushes, view an
   const body = doc.body.querySelector('.ov-body');
   for (const k of ['pull', 'push', 'smooth', 'inflate', 'pinch', 'flatten', 'crease', 'grab', 'mask', 'unmask']) assert.ok(body.querySelector(`[data-id="brush-${k}"]`), k);
   assert.ok(body.querySelectorAll('.sc-layer').length === 1);
-  assert.equal(fig.parts.helmet.visible, false, 'his kit off');
-  for (const k of ['rifle', 'pack', 'carrier', 'secondary']) assert.equal(fig.parts[k].visible, false, k);
+  // (hidden by their layers: the figure's own per-frame visibility cannot bring them back)
+  const drawn = (o) => o.layers.mask !== 0;
+  assert.equal(drawn(fig.parts.helmet), false, 'his kit off');
+  for (const o of [fig.parts.rifle, fig.parts.pack, fig.parts.carrier, fig.parts.secondary, fig.sling].filter(Boolean)) assert.equal(drawn(o), false, o.name);
+  if (fig.sling) fig.sling.visible = true;
   assert.equal(fig.mat.userData.uSkL.value[3], 1, 'his skin shown');
   for (const k of ['view-front', 'view-side', 'view-back', 'frame', 'frameBrush']) assert.ok(body.querySelector(`[data-id="${k}"]`), k);
   // the bare body: his person's meshes are the bare body's, the legs' mesh hidden (the bare body has its own)
@@ -81,9 +84,9 @@ test('the sculpt mode: on his bare body, all he carries hidden, brushes, view an
   assert.equal(o.live, false);
   assert.ok(B.sculpt?.layers[0].d.length > 10 && B.layers, 'saved: his sculpt and his layers');
   assert.deepEqual(man.body, B);
-  assert.equal(fig.parts.helmet.visible, true, 'his kit back');
+  assert.equal(drawn(fig.parts.helmet), true, 'his kit back');
   assert.equal(legs.visible, true, 'his legs back');
-  assert.equal(fig.parts.rifle.visible, true);
+  assert.equal(drawn(fig.parts.rifle), true);
   assert.equal(fig.mat.userData.uSkL.value[3], 0);
   assert.equal(controls.enabled, true);
 });

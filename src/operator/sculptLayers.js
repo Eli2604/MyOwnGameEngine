@@ -377,7 +377,8 @@ export function startSculpt(fig, B, { anat = null } = {}) {
   for (const [m, k, i] of fig.lod) {
     if (k !== 'person') continue;
     const base = anat ? anat[i] : fig.A[k][i];
-    if (base) entries.push({ m, base, kind: k, was: m.geometry });
+    // (keyed by his own base mesh: a setBody while sculpting (fleshFigure) finds the live copy in its place)
+    if (base) entries.push({ m, base, key: fig.A[k][i], kind: k, was: m.geometry });
     else if (anat) hidden.push([m, m.visible, m.geometry]), (m.visible = false);
   }
   fig.fleshLive = new Map();
@@ -392,7 +393,7 @@ export function startSculpt(fig, B, { anat = null } = {}) {
         g.setIndex(E.base.index);
         g.boundingSphere = E.base.boundingSphere?.clone() ?? null;
         E.geo = g;
-        fig.fleshLive.set(E.base, g);
+        fig.fleshLive.set(E.key, g);
       }
       E.part = makePart(M, bk);
       E.geo.setAttribute('position', new THREE.BufferAttribute(E.part.pos, 3));

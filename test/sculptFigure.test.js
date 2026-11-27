@@ -213,6 +213,9 @@ test('the bare body: an anatomical mesh to sculpt (no clothes), his clothes over
   for (let k = 0; k < 6; k++) S.stroke({ kind: 'pull', radius: 0.06, strength: 1 }, h);
   S.end();
   const B = normalizeBody(S.body());
+  // (his body set while he is sculpted (a slider, a stroke ending): the bare body stays on him)
+  f.setBody(normalizeBody(S.body()));
+  assert.equal(f.lod[0][0].geometry.attributes.position.count, anat[0].attributes.position.count);
   S.close();
   assert.equal(f.lod.find(([, k, i]) => k === 'person' && i === 1)[0].visible, true, 'the legs back');
   f.setBody(B);
