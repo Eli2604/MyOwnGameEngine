@@ -256,7 +256,10 @@ export function knows(m, act) {
   const node = ACT_NODE[act];
   if (!node) return true;
   const set = skillSet(m);
-  return !set || set.has(node);
+  if (!set || set.has(node)) return true;
+  // (a clip added to a node he has: his own tree's, the Rig's skill tree overlay, ai/agents.js nodeClips)
+  for (const [n, L] of Object.entries(m?.nodeClips ?? {})) if (set.has(n) && L.includes(act)) return true;
+  return false;
 }
 
 /** Acts done lying down (all a man who can only crawl does). */

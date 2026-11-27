@@ -177,11 +177,15 @@ const svgEl = (tag, attrs = {}, text = null) => {
 
 /**
  * Draw the tree into `el`. o: { getTree() → ids or null (null: no tree, everything), setTree(ids),
- * archetype() → key, onPreview(act) }. Returns { refresh(), dispose() }.
+ * archetype() → key, onPreview(act), onNode(id) }. Returns { refresh(), dispose(), toggle(id), select(id), selected() }.
+ * With onNode (the Rig's skill tree overlay): a click on a node selects it (its card: learn or forget it,
+ * its animations shown, added, removed) and previews its act; a double click learns or forgets it.
+ * Without: a click learns or forgets it, as the Play settings' tree does.
  */
 export function mountSkillTree(el, o) {
   const size = o.size ?? 360;
   let expanded = null;
+  let picked = null;
   const svg = svgEl('svg', { viewBox: `0 0 ${size} ${size}`, width: '100%', role: 'img', 'aria-label': 'Skill tree' });
   // (the frame grows past the square with what is in it: layoutTree's view; drawn at its own scale up to the box's width)
   svg.style.maxWidth = `${size}px`;
@@ -228,13 +232,21 @@ export function mountSkillTree(el, o) {
       const have = owned(nn.id);
       const reach = N.requires.every(owned);
       const g = svgEl('g', { tabindex: 0, role: 'button', 'aria-pressed': have, style: `cursor:${reach || have ? 'pointer' : 'not-allowed'}` });
+      if (picked === nn.id) g.appendChild(svgEl('circle', { cx: nn.x, cy: nn.y, r: nn.r + 4, fill: 'none', stroke: 'var(--accent, #e8a33a)', 'stroke-width': 2, 'data-picked': 1 }));
       g.appendChild(svgEl('circle', { cx: nn.x, cy: nn.y, r: nn.r, fill: have ? 'var(--accent, #e8a33a)' : BG, stroke: 'currentColor', 'stroke-opacity': reach || have ? 0.9 : 0.3 }));
       labelLines(N.label).forEach((line, k) => g.appendChild(svgEl('text', { x: nn.x, y: nn.y + nn.r + TREE_TEXT.line * (k + 1), 'text-anchor': 'middle', 'font-size': TREE_TEXT.node, fill: 'currentColor', 'fill-opacity': reach || have ? 0.95 : 0.4 }, line)));
       g.appendChild(svgEl('text', { x: nn.x, y: nn.y + 3, 'text-anchor': 'middle', 'font-size': 8, fill: have ? '#111' : 'currentColor' }, '★'.repeat(N.tier)));
       g.appendChild(svgEl('title', {}, `${N.label} (tier ${N.tier}${N.requires.length ? `; needs ${N.requires.map((r) => NODES[r].label).join(', ')}` : ''}): ${N.acts.join(', ')}`));
       // (a click learns or forgets it, and shows its first act on the figure: onPreview)
-      g.addEventListener('click', () => (toggle(nn.id), o.onPreview?.(N.acts[0], { click: true })));
-      g.addEventListener('keydown', (ev) => (ev.key === 'Enter' || ev.key === ' ') && toggle(nn.id));
+      g.dataset.node = nn.id;
+      if (o.onNode) {
+        g.addEventListener('click', () => (select(nn.id), o.onPreview?.(N.acts[0], { click: true })));
+        g.addEventListener('dblclick', () => toggle(nn.id));
+        g.addEventListener('keydown', (ev) => (ev.key === 'Enter' ? toggle(nn.id) : ev.key === ' ' && select(nn.id)));
+      } else {
+        g.addEventListener('click', () => (toggle(nn.id), o.onPreview?.(N.acts[0], { click: true })));
+        g.addEventListener('keydown', (ev) => (ev.key === 'Enter' || ev.key === ' ') && toggle(nn.id));
+      }
       g.addEventListener('mouseenter', () => o.onPreview?.(N.acts[0]));
       svg.appendChild(g);
     }
@@ -274,9 +286,18 @@ export function mountSkillTree(el, o) {
     svg.appendChild(svgEl('text', { x: C.x, y: C.y + 8, 'text-anchor': 'middle', 'font-size': 9, fill: 'currentColor' }, t ? level : 'everything'));
     svg.appendChild(svgEl('text', { x: C.x, y: C.y + 20, 'text-anchor': 'middle', 'font-size': 8, fill: 'currentColor', 'fill-opacity': 0.7 }, `${treePoints(t ?? all())} pts`));
   }
+  function select(id) {
+    picked = id && NODES[id] ? id : null;
+    if (picked && NODES[picked].d !== expanded) expanded = NODES[picked].d;
+    refresh();
+    o.onNode?.(picked);
+  }
   refresh();
   return {
     refresh,
+    toggle,
+    select,
+    selected: () => picked,
     expand(key) {
       expanded = key;
       refresh();

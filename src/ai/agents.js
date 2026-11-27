@@ -1,6 +1,7 @@
 import { SPECIES } from '../models/animal.js';
 import { cleanSet, mergeSets } from '../operator/animAdjust.js';
-import { normalizeBody } from '../sim/body.js';
+import { normalizeBody, bodyPreset } from '../sim/body.js';
+import { presetTree, closeTree, NODES } from './skills.js';
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -23,29 +24,59 @@ import { normalizeBody } from '../sim/body.js';
 export const LOOKS = {
   outfit: { value: '#5b6347', label: 'Clothing colour (over the camouflage)' },
   outfitAmount: { value: 0, min: 0, max: 1, step: 0.05, label: 'How much of it (0: the camouflage)' },
+  // the period garments drawn on the body (operator/garment.js DRAWN): in place of what he is deployed as wears
+  garment: { value: 'none', options: ['none', 'sailor', 'period', 'gentleman', 'pirate'], label: 'Period garment (drawn on the body; none: what he is deployed as wears)' },
+  garmentColour: { value: '#d9d4c4', label: "Garment colour (the shirt, a gentleman's coat)" },
   skin: { value: 'medium', options: ['light', 'medium', 'tan', 'dark'], label: 'Skin' },
   hair: { value: 'short', options: ['none', 'short', 'long', 'ponytail', 'beard'], label: 'Hair' },
   hairColour: { value: '#3a2a1c', label: 'Hair colour' },
+  // (garment.js faceOf: clean shaven, stubble; a full beard: operator/rig.js beardGeometry)
+  beard: { value: 'stubble', options: ['clean', 'stubble', 'full'], label: 'Beard' },
+  age: { value: 0.3, min: 0, max: 1, step: 0.05, label: 'Age (0 young, 1 old: grey, lined)' },
   tattoos: { value: false, label: 'Tattoos (the forearms)' },
   chains: { value: false, label: 'Chains (across the chest)' },
   ropes: { value: false, label: 'Ropes (a coil over the shoulder)' },
 };
+/** The Looks section's groups (rig/agentPanel.js), in its order. */
+export const LOOK_GROUPS = [
+  ['Clothing', ['outfit', 'outfitAmount', 'garment', 'garmentColour']],
+  ['Hair', ['hair', 'hairColour', 'beard']],
+  ['Skin and face', ['skin', 'age', 'tattoos']],
+  ['Extras', ['chains', 'ropes']],
+];
+/** A dog's and an animal's markings (kept with it; the world draws its breed's or species' coat). */
+export const MARKINGS = ['none', 'white chest', 'white socks', 'blaze', 'patches'];
+/**
+ * The outfit a figure wears (operator/rig.js setOutfit) for what he is deployed as and his looks: a
+ * period garment of his looks (garment.js) in place of the archetype's, in his colour.
+ */
+export function outfitFor(archetypeOutfit, looks) {
+  const g = looks?.garment;
+  if (!g || g === 'none') return archetypeOutfit ?? null;
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(looks.garmentColour ?? ''));
+  const v = m ? parseInt(m[1], 16) : 0xd9d4c4;
+  const o = { id: g, cloth: [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255] };
+  if (g === 'period' || g === 'pirate') o.waistcoat = [0.35, 0.22, 0.12];
+  if (g === 'pirate') o.boots = true;
+  return o;
+}
 export const KINDS = ['human', 'dog', 'animal', 'vehicle'];
 export const KIND_LABELS = { human: 'Human', dog: 'Dog', animal: 'Animal (cat, big cat, bird, snake, ...)', vehicle: 'Vehicle (car, SUV, tank, motorbike)' };
 /** The animals an agent can be (models/animal.js SPECIES) and the vehicles (their scene objects; the paint their bodyColor where they have one). */
 export const ANIMALS = Object.keys(SPECIES);
 export const VEHICLE_TYPES = { car: { label: 'Car', paint: true }, suv: { label: 'SUV', paint: false }, tank: { label: 'Tank', paint: false }, motorcycle: { label: 'Motorbike', paint: true } };
-const DEFAULT = { name: 'Soldier', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, body: null, dog: null, animal: null, vehicle: null, anim: null };
+const DEFAULT = { name: 'Soldier', kind: 'human', notes: '', nodeClips: null, archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, body: null, dog: null, animal: null, vehicle: null, anim: null };
 
 export function normalizeAgent(a = {}) {
   const o = { ...DEFAULT, ...a };
   o.name = String(o.name || 'Agent').slice(0, 40);
+  o.notes = String(o.notes ?? '').slice(0, 500);
   o.kind = KINDS.includes(o.kind) ? o.kind : 'human';
   o.looks = { ...Object.fromEntries(Object.entries(LOOKS).map(([k, F]) => [k, F.value])), ...(a.looks ?? {}) };
-  if (o.kind === 'dog') o.dog = { breed: 'shepherd', size: 1, tracking: 0.8, hunting: 0.6, guarding: 0.7, search: 0.6, ...(a.dog ?? {}) };
+  if (o.kind === 'dog') o.dog = { breed: 'shepherd', size: 1, markings: 'none', tracking: 0.8, hunting: 0.6, guarding: 0.7, search: 0.6, ...(a.dog ?? {}) };
   if (o.kind === 'animal') {
     const sp = SPECIES[a.animal?.species] ? a.animal.species : 'cat';
-    o.animal = { size: 1, hunts: false, ...(a.animal ?? {}), species: sp };
+    o.animal = { size: 1, hunts: false, markings: 'none', ...(a.animal ?? {}), species: sp };
     // (its coat one of its species': else its own)
     if (!SPECIES[sp].coats.includes(o.animal.coat)) o.animal.coat = 'auto';
   }
@@ -55,6 +86,8 @@ export function normalizeAgent(a = {}) {
   o.body = o.kind === 'human' ? normalizeBody(a.body) : null;
   // (a human's clips adjusted his way: only what changes something kept)
   o.anim = o.kind === 'human' ? cleanSet(a.anim) : null;
+  // (the clips added to his skill tree's nodes, his own: { node: [clip ids] })
+  o.nodeClips = cleanNodeClips(a.nodeClips);
   return o;
 }
 
@@ -67,12 +100,65 @@ export function describeAgent(a) {
   return `${A.archetype}${A.kit?.primary ? `, ${A.kit.primary}` : ''}`;
 }
 
-/** A few to start from (the library is empty the first time: the squad designer offers these). */
+/**
+ * The agents to start from: the library is seeded with them the first time (ensureLibrary), so the
+ * Rig's picker offers men who are not all one soldier: each his own tree, gear, hair, clothes,
+ * skin and build (sim/body.js BODY_PRESETS).
+ */
+const tree = (ids) => closeTree(ids.filter((id) => NODES[id]));
 export const AGENT_PRESETS = [
-  { name: 'Knight', kind: 'human', archetype: 'knight', kit: { primary: 'longsword', armour: 'plates' }, looks: { outfit: '#8a1c1c', outfitAmount: 0.7, hair: 'beard', chains: true } },
-  { name: 'Samurai', kind: 'human', archetype: 'samurai', kit: { primary: 'katana' }, looks: { hair: 'ponytail', hairColour: '#111111' } },
+  {
+    name: 'Foot soldier', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'regular', notes: 'The line infantryman: rifle, helmet, plate carrier.',
+    kit: { primary: 'rifle', helmet: true, armour: 'plates', pack: 'assault', sidearm: 'none' },
+    skills: presetTree('soldier', 'regular'),
+    looks: { outfitAmount: 0, hair: 'short', hairColour: '#3a2a1c', beard: 'stubble', skin: 'medium', age: 0.25 },
+    body: bodyPreset('average'),
+  },
+  {
+    name: 'Sniper', kind: 'human', archetype: 'soldier', role: 'marksman', skill: 'veteran', notes: "A long rifle, a ghillie green over the camouflage, the marksman's skills: firearms, peeking, stealth, hyper-focus.",
+    kit: { primary: 'marksman', helmet: false, armour: 'soft', pack: 'assault', sidearm: 'pistol', frag: 0, flash: 0 },
+    skills: tree(['firearms', 'peek', 'mirrorPeek', 'radio', 'knife', 'sneak', 'camouflage', 'shadow', 'focus', 'swim', 'jump']),
+    looks: { outfit: '#4d5a2e', outfitAmount: 0.45, hair: 'short', hairColour: '#6b4a2a', beard: 'full', skin: 'light', age: 0.4 },
+    body: bodyPreset('tallLean'),
+  },
+  {
+    name: 'Knight', kind: 'human', archetype: 'knight', skill: 'veteran', notes: 'Longsword, plate armour, a beard.',
+    kit: { primary: 'longsword', armour: 'plates', helmet: false, sidearm: 'none' },
+    skills: presetTree('knight', 'veteran'),
+    looks: { outfit: '#8a1c1c', outfitAmount: 0.7, hair: 'short', hairColour: '#5a3a1e', beard: 'full', chains: true, skin: 'light', age: 0.45 },
+    body: bodyPreset('heavy'),
+  },
+  {
+    name: 'Samurai', kind: 'human', archetype: 'samurai', skill: 'veteran', notes: 'Katana, lacquered armour, his hair tied back.',
+    kit: { primary: 'katana', sidearm: 'none' },
+    skills: presetTree('samurai', 'veteran'),
+    looks: { hair: 'ponytail', hairColour: '#111111', beard: 'clean', skin: 'tan', age: 0.35 },
+    body: bodyPreset('average'),
+  },
+  {
+    name: 'Medic', kind: 'human', archetype: 'soldier', role: 'medic', skill: 'regular', notes: "A carbine and the medic's bag: first aid, carrying the wounded.",
+    kit: { primary: 'carbine', medkit: 'bag', helmet: true, armour: 'plates', smoke: 3 },
+    skills: tree([...presetTree('soldier', 'recruit'), 'medic', 'radio']),
+    looks: { outfit: '#c8c8c0', outfitAmount: 0.15, hair: 'ponytail', hairColour: '#a0703a', beard: 'clean', skin: 'light', age: 0.2 },
+    body: bodyPreset('woman'),
+  },
+  {
+    name: 'Officer', kind: 'human', archetype: 'soldier', role: 'leader', skill: 'veteran', rank: 'CPT', notes: 'A pistol, the radio, no pack: he leads.',
+    kit: { primary: 'pistol', sidearm: 'none', pack: 'none', helmet: false, armour: 'soft', radio: 'handheld', frag: 0 },
+    skills: presetTree('soldier', 'veteran'),
+    looks: { outfit: '#3d4630', outfitAmount: 0.65, hair: 'short', hairColour: '#8a8a86', beard: 'clean', skin: 'medium', age: 0.75 },
+    body: bodyPreset('tallLean'),
+  },
+  {
+    name: 'Civilian', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'recruit', rank: '', notes: 'No weapon, no kit, everyday clothes: he swims, jumps, drives.',
+    kit: { primary: 'none', sidearm: 'none', armour: 'none', helmet: false, pack: 'none', radio: 'none', medkit: 'none', frag: 0, smoke: 0, flash: 0, knife: false, torch: false },
+    skills: tree(['swim', 'jump', 'bicycle', 'car']),
+    looks: { outfit: '#6a4f3a', outfitAmount: 1, hair: 'long', hairColour: '#1e1611', beard: 'stubble', skin: 'dark', age: 0.3 },
+    body: bodyPreset('shortStocky'),
+  },
   { name: 'Rifleman', kind: 'human', archetype: 'soldier', kit: { primary: 'rifle' }, looks: { ropes: true } },
   { name: 'Rex', kind: 'dog', dog: { breed: 'malinois', hunting: 0.9 } },
+  { name: 'Alley cat', kind: 'animal', animal: { species: 'cat' } },
   { name: 'Jeep', kind: 'vehicle', vehicle: { type: 'car', paint: '#4a5a3a' } },
 ];
 
@@ -147,7 +233,7 @@ export function animOf(a, sets = null) {
 export function agentToMan(a, animSets = null) {
   const A = normalizeAgent(a);
   const anim = animOf(A, animSets);
-  return { name: A.name, archetype: A.archetype, role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(anim ? { anim } : {}) };
+  return { name: A.name, archetype: A.archetype, role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(anim ? { anim } : {}), ...(A.nodeClips ? { nodeClips: JSON.parse(JSON.stringify(A.nodeClips)) } : {}) };
 }
 
 /** The vehicles a squad may have. */
@@ -176,4 +262,148 @@ export function squadFromAgents({ name = 'Squad', unit = 'Alpha', side = 'red', 
     params: { name, unit, side, size: Math.max(2, men.length), men: men.map((m) => agentToMan(m, animSets)), ...(Array.isArray(tactics) ? { training: 'custom', squadSkills: tactics.slice() } : {}) },
     ...(children.length ? { children } : {}),
   };
+}
+
+/* ================= the library as the Rig's picker uses it (editor/editor.js rigMenu, rig/agentPanel.js) ================= */
+
+/** The kinds' headings in the picker. */
+export const KIND_GROUPS = { human: 'Humans', dog: 'Dogs', animal: 'Animals', vehicle: 'Vehicles' };
+const SEEDED = 'fireSim.agents.seeded';
+/**
+ * The library, seeded the first time with the presets (AGENT_PRESETS: those missing by name are
+ * added; an agent of the user's own is never replaced). Returns the list.
+ */
+export function ensureLibrary(storage = globalThis.localStorage) {
+  const lib = loadLibrary(storage);
+  let seeded = false;
+  try {
+    seeded = storage?.getItem(SEEDED) === '1';
+  } catch {
+    seeded = false;
+  }
+  if (!seeded) {
+    for (const a of AGENT_PRESETS) if (!lib.some((q) => q.name === a.name)) lib.push(normalizeAgent(a));
+    saveLibrary(lib, storage);
+    try {
+      storage?.setItem(SEEDED, '1');
+    } catch {
+      /* (storage off: seeded again next time) */
+    }
+  }
+  return lib;
+}
+/** The library by kind, as the picker lists it: [{ kind, label, agents }] (kinds with none left out). */
+export function agentMenu(lib) {
+  return KINDS.map((kind) => ({ kind, label: KIND_GROUPS[kind], agents: lib.filter((a) => a.kind === kind) })).filter((g) => g.agents.length);
+}
+/** A name not yet in the library: base, else "base 2", "base 3"... */
+export function uniqueName(lib, base) {
+  const b = String(base || 'Agent').trim().slice(0, 36) || 'Agent';
+  if (!lib.some((a) => a.name === b)) return b;
+  for (let n = 2; ; n++) if (!lib.some((a) => a.name === `${b} ${n}`)) return `${b} ${n}`;
+}
+/** What a new agent can start from: blank, the presets of its kind, the library's. → [[key, label]] ('p:Name' a preset, 'l:Name' the library's, '' blank). */
+export function templatesFor(lib, kind) {
+  return [['', 'Blank'], ...AGENT_PRESETS.filter((a) => a.kind === kind).map((a) => [`p:${a.name}`, `Preset: ${a.name}`]), ...lib.filter((a) => a.kind === kind).map((a) => [`l:${a.name}`, `Copy of: ${a.name}`])];
+}
+/** A new agent into the library: its name (made unique), its kind, from a template (templatesFor's key). Returns it. */
+export function newAgent(lib, { name = '', kind = 'human', from = '' } = {}) {
+  const src = from.startsWith('p:') ? AGENT_PRESETS.find((a) => a.name === from.slice(2)) : from.startsWith('l:') ? lib.find((a) => a.name === from.slice(2)) : null;
+  const base = src && src.kind === kind ? JSON.parse(JSON.stringify(src)) : { kind };
+  const a = normalizeAgent({ ...base, kind, name: uniqueName(lib, name || src?.name || KIND_LABELS[kind].replace(/ \(.*/, '')) });
+  lib.push(a);
+  return a;
+}
+/** A copy under the next free name, beside it. Returns it (null: no such agent). */
+export function duplicateAgent(lib, name) {
+  const src = lib.find((a) => a.name === name);
+  if (!src) return null;
+  const a = normalizeAgent({ ...JSON.parse(JSON.stringify(src)), name: uniqueName(lib, `${src.name} copy`) });
+  lib.splice(lib.indexOf(src) + 1, 0, a);
+  return a;
+}
+/** Renamed (false: no such agent, an empty name, or the name taken). */
+export function renameAgent(lib, from, to) {
+  const a = lib.find((q) => q.name === from);
+  const n = String(to ?? '').trim().slice(0, 40);
+  if (!a || !n || (n !== from && lib.some((q) => q.name === n))) return false;
+  a.name = n;
+  return true;
+}
+export function deleteAgent(lib, name) {
+  const i = lib.findIndex((a) => a.name === name);
+  if (i < 0) return false;
+  lib.splice(i, 1);
+  return true;
+}
+/** The agent the Rig has selected (its name), kept in the browser. */
+const SEL = 'fireSim.rigAgent';
+export function loadRigAgent(storage = globalThis.localStorage) {
+  try {
+    return storage?.getItem(SEL) || null;
+  } catch {
+    return null;
+  }
+}
+export function saveRigAgent(name, storage = globalThis.localStorage) {
+  try {
+    if (name) storage?.setItem(SEL, name);
+    else storage?.removeItem?.(SEL);
+  } catch {
+    /* (storage off) */
+  }
+}
+
+/* ================= clips added to a skill tree's nodes (the skill tree overlay's + Add animation) ================= */
+
+/** { node: [clip ids] } kept clean (null: none). */
+export function cleanNodeClips(nc) {
+  if (!nc || typeof nc !== 'object') return null;
+  const o = {};
+  for (const [n, L] of Object.entries(nc)) {
+    const ids = (Array.isArray(L) ? L : []).filter((x) => typeof x === 'string' && x).filter((x, i, A) => A.indexOf(x) === i);
+    if (ids.length) o[n] = ids;
+  }
+  return Object.keys(o).length ? o : null;
+}
+/** A clip added to a node of an agent's tree (his own). Returns the agent. */
+export function addNodeClip(a, node, clip) {
+  a.nodeClips = cleanNodeClips({ ...(a.nodeClips ?? {}), [node]: [...(a.nodeClips?.[node] ?? []), clip] });
+  return a;
+}
+export function removeNodeClip(a, node, clip) {
+  a.nodeClips = cleanNodeClips({ ...(a.nodeClips ?? {}), [node]: (a.nodeClips?.[node] ?? []).filter((c) => c !== clip) });
+  return a;
+}
+/** The clips added for every agent of a kind ("for all agents of this kind"): { kind: { node: [ids] } }, in the browser. */
+const KIND_CLIPS = 'fireSim.nodeClips';
+export function loadKindClips(storage = globalThis.localStorage) {
+  try {
+    const S = JSON.parse(storage?.getItem(KIND_CLIPS) ?? '{}');
+    const o = {};
+    for (const k of KINDS) if (cleanNodeClips(S?.[k])) o[k] = cleanNodeClips(S[k]);
+    return o;
+  } catch {
+    return {};
+  }
+}
+export function saveKindClips(sets, storage = globalThis.localStorage) {
+  try {
+    storage?.setItem(KIND_CLIPS, JSON.stringify(sets ?? {}));
+    return true;
+  } catch {
+    return false;
+  }
+}
+/** The clips a node of an agent's tree holds beyond its own acts: [{ id, scope: 'agent' | 'kind' }]. */
+export function nodeClipsOf(a, node, kindSets = {}) {
+  const own = a?.nodeClips?.[node] ?? [];
+  const all = kindSets?.[a?.kind ?? 'human']?.[node] ?? [];
+  return [...own.map((id) => ({ id, scope: 'agent' })), ...all.filter((id) => !own.includes(id)).map((id) => ({ id, scope: 'kind' }))];
+}
+/** An agent's added clips with his kind's folded in (what his figure and the world's man carry: ai/skills.js knows). */
+export function mergedNodeClips(a, kindSets = {}) {
+  const o = {};
+  for (const src of [kindSets?.[a?.kind ?? 'human'], a?.nodeClips]) for (const [n, L] of Object.entries(src ?? {})) o[n] = [...new Set([...(o[n] ?? []), ...L])];
+  return cleanNodeClips(o);
 }

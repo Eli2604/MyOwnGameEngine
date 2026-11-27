@@ -10,7 +10,7 @@
  * (models/catacombs.js); killed, he drops it.
  */
 import { PATROL_PARAMS, drawnPatrol } from '../ai/patrol.js';
-import { fullKit, PACK, ARMOUR, RADIO } from '../ai/loadout.js';
+import { fullKit, PACK, ARMOUR, RADIO, PRIMARY } from '../ai/loadout.js';
 
 const LO = 'Loadout (each guard)';
 /**
@@ -64,6 +64,9 @@ export default {
     water: { value: 1, min: 0, max: 4, step: 0.5, label: 'Water (litres)', group: LO },
     fitness: { value: 0.5, min: 0, max: 1, step: 0.05, label: 'Fitness (0.5 a regular soldier)', group: LO },
     ...PATROL_PARAMS,
+    // an agent as designed in the Rig (ai/agents.js agentToMan: his name, what he is deployed as, tree,
+    // gear, looks, body, clips his way): each of them is he (Edit world's "From the Rig")
+    agent: { value: null, list: true, label: 'As designed in the Rig (an agent of the library)' },
   },
   build(p, { rng }) {
     const enemies = [];
@@ -76,8 +79,24 @@ export default {
     for (let k = 0; k < p.count; k++) {
       const a = rng() * Math.PI * 2;
       const r = rng() * p.spread;
-      enemies.push({ p: [Math.cos(a) * r, p.level, Math.sin(a) * r], area, routeStart: drawn ? -1 : k, key: p.key && k === 0 ? 'dungeon' : undefined, recoil: p.recoil ?? 1, fireMode: p.fireMode && p.fireMode !== 'weapon' ? p.fireMode : undefined, loadout: weaponOf(p.weapon, k), skill: p.skill && p.skill !== 'mixed' ? p.skill : undefined, sightRange: p.sightRange !== 22 ? p.sightRange : undefined, fov: p.fov, hearing: p.hearing, weaponLight: p.weaponLight === 'all' ? true : p.weaponLight === 'none' ? false : undefined, flashlight: p.flashlight !== false, forceScale: p.force ?? 1, ...(p.loadout === 'custom' ? { kit: guardKit(p, weaponOf(p.weapon, k) ?? 'rifle'), fitness: p.fitness ?? 0.5 } : {}) });
+      enemies.push({ p: [Math.cos(a) * r, p.level, Math.sin(a) * r], area, routeStart: drawn ? -1 : k, key: p.key && k === 0 ? 'dungeon' : undefined, recoil: p.recoil ?? 1, fireMode: p.fireMode && p.fireMode !== 'weapon' ? p.fireMode : undefined, loadout: weaponOf(p.weapon, k), skill: p.skill && p.skill !== 'mixed' ? p.skill : undefined, sightRange: p.sightRange !== 22 ? p.sightRange : undefined, fov: p.fov, hearing: p.hearing, weaponLight: p.weaponLight === 'all' ? true : p.weaponLight === 'none' ? false : undefined, flashlight: p.flashlight !== false, forceScale: p.force ?? 1, ...(p.loadout === 'custom' ? { kit: guardKit(p, weaponOf(p.weapon, k) ?? 'rifle'), fitness: p.fitness ?? 0.5 } : {}), ...agentFields(p.agent) });
     }
     return { prims: [], enemies };
   },
 };
+
+/** A guard's own fields from an agent (agentToMan's man), over the model's: none without one. */
+function agentFields(m) {
+  if (!m || typeof m !== 'object') return {};
+  return {
+    ...(m.name ? { name: m.name } : {}),
+    archetype: m.archetype ?? 'soldier',
+    ...(m.skill ? { skill: m.skill } : {}),
+    ...(m.skills ? { skills: m.skills } : {}),
+    ...(m.looks ? { looks: m.looks } : {}),
+    ...(m.body ? { body: m.body } : {}),
+    ...(m.anim ? { animAdjust: m.anim } : {}),
+    ...(m.nodeClips ? { nodeClips: m.nodeClips } : {}),
+    ...(m.kit ? { kit: fullKit(m.role, m.kit), loadout: PRIMARY[fullKit(m.role, m.kit).primary]?.loadout ?? 'rifle' } : {}),
+  };
+}

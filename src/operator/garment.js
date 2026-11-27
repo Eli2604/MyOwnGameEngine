@@ -104,10 +104,10 @@ export function faceOf(seed = 1, L = {}) {
   const hex = /^#?([0-9a-f]{6})$/i.exec(String(L.hairColour ?? ''));
   const hair = hex ? [0, 8, 16].map((b) => lin1(((parseInt(hex[1], 16) >> (16 - b)) & 255) / 255)).concat(1) : [0, 0, 0, 0];
   return {
-    face: [r(1), L.beard === false || L.hair === 'beard' ? 0 : 0.15 + 0.75 * r(2), (r(3) - 0.5) * 2, (r(4) - 0.5) * 2],
+    face: [r(1), L.beard === false || L.beard === 'clean' || L.beard === 'full' || L.hair === 'beard' ? 0 : 0.15 + 0.75 * r(2), (r(3) - 0.5) * 2, (r(4) - 0.5) * 2],
     face2: [r(5), dark ? 0.6 + 0.4 * r(6) : r(6) * 0.6, r(7), dark ? r(8) * 0.25 : r(8)],
     hair,
-    build: [L.build?.girth ?? (r(9) - 0.5) * 2, L.build?.belly ?? Math.max(0, r(10) * 1.6 - 0.7), L.age ?? r(11) * 0.85, L.hair === 'beard' || L.beard === true ? 1 : 0],
+    build: [L.build?.girth ?? (r(9) - 0.5) * 2, L.build?.belly ?? Math.max(0, r(10) * 1.6 - 0.7), L.age ?? r(11) * 0.85, L.hair === 'beard' || L.beard === true || L.beard === 'full' ? 1 : 0],
   };
 }
 

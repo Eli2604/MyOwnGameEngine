@@ -29,7 +29,8 @@
  * The phoenix (rig/phoenix.js): ?phoenix=1 ?pact= ?pzones=1 ?pspan= ?pheat= ?psize= ?pfly= ?phits= ?psteps= ?pspeed= ?pfollow=1 ?pdark=0.
  */
 import { saveFile } from '../ui/saveFile.js';
-import { mountAgentPanel } from './agentPanel.js';
+import { mountAgentPanel, sectionsFor } from './agentPanel.js';
+import { DOCK_CSS, DOCK_CSS_FOLD, DOCK_CSS_OVERLAY, OVERLAY_WIDTH_CSS } from './layout.js';
 import { openSculpt } from './sculptPanel.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -69,7 +70,8 @@ import { forgetCustom } from '../operator/rig.js';
 import { DISCIPLINES, DISCIPLINE_KEYS } from '../ai/skills.js';
 import { openNewClip, openClipEditor } from './overlays.js';
 import { GROUP_NAMES } from '../editor/animations.js';
-import { loadLibrary, saveLibrary, putAgent } from '../ai/agents.js';
+import { loadLibrary, saveLibrary, putAgent, outfitFor, loadKindClips, saveKindClips, mergedNodeClips, nodeClipsOf, addNodeClip, removeNodeClip } from '../ai/agents.js';
+import { setOverlaySection, shownOverlay, closeOverlays } from '../ui/overlay.js';
 import { animationGroups } from '../editor/animations.js';
 import { SKILL, SKILL_INFO } from '../ai/soldier.js';
 import { ROLES, ROLE_KEYS, KIT_FIELDS, PRIMARY as KIT_PRIMARY, SIDEARM, PACK, ARMOUR, RADIO, MEDKIT, BREATHER, fullKit, kitMass, mobility, loadSummary, diveStowage } from '../ai/loadout.js';
@@ -215,6 +217,33 @@ const CSS = `
 .rigst.ed .toast,.rigst.ed .build .lab{font-family:var(--body);text-transform:none;letter-spacing:0}
 .rigst.ed .toast{bottom:52px}
 @media (max-width:700px){.rigst.ed .fps{display:none}.rigst.ed .forcebox{left:8px;bottom:auto;top:calc(32vh + 16px)}}
+/* the layout rule (docs/engine/editor-and-tools.md "The editor's layout"): one left dock (the outliner, or
+   the section's overlay in its place), one right dock (the properties: the section's panel), the
+   stage's own tools in one strip along the bottom between them, read-outs in the bar; nothing over
+   another panel */
+.rigst.ed{${DOCK_CSS};--ov-dock-w:${OVERLAY_WIDTH_CSS}}
+.rigst.ed.dockLOff{${DOCK_CSS_FOLD}}
+.rigst.ed:has(> .ov-back.in:not([hidden])){${DOCK_CSS_OVERLAY}}
+.rigst.ed:has(> .ov-back.in:not([hidden])) .ed-outliner{display:none}
+.rigst.ed.dockLOff .ed-outliner{width:auto;padding:4px}
+.rigst.ed.dockLOff .ed-outliner > *:not(:first-child),.rigst.ed.dockLOff .ed-outliner > :first-child > :not(.collapse){display:none}
+.rigst.ed .ed-outliner button.collapse{margin-top:6px;width:100%;opacity:.8}
+.rigst.ed .rig-strip{position:absolute;left:var(--dockL);right:var(--dockR);bottom:8px;display:flex;flex-wrap:wrap-reverse;align-items:flex-end;justify-content:center;gap:8px;pointer-events:none;z-index:12;min-width:0}
+.rigst.ed .rig-strip > *{pointer-events:auto}
+.rigst.ed .rig-strip .transport.transport{position:static;left:auto;right:auto;bottom:auto;transform:none;margin:0;flex:1 1 380px;max-width:640px;min-width:0}
+.rigst.ed .rig-strip .forcebox{position:static;left:auto;right:auto;bottom:auto;top:auto;flex:0 1 250px;width:auto;min-width:200px}
+.rigst.ed:not([data-section="anim"]):not([data-section="dragon"]):not([data-section="phoenix"]):not([data-section="heli"]):not([data-section="vehicle"]) .rig-strip{display:none}
+.rigst.ed .toast{bottom:auto;top:12px;left:calc((var(--dockL) + 100% - var(--dockR)) / 2)}
+.rigst.ed .build{left:calc((var(--dockL) + 100% - var(--dockR)) / 2)}
+#modebar .rig-fps{position:static;display:flex;gap:6px;align-items:baseline;padding:0 8px;font:11px/1.2 ui-monospace,monospace;color:#a9a6a0;white-space:nowrap;background:none;border:0;min-width:0}
+#modebar .rig-fps b{font:600 13px system-ui,sans-serif;color:#eceae6}
+#modebar .rig-fps b.g{color:#8fb36a}#modebar .rig-fps b.y{color:#d9a441}#modebar .rig-fps b.r{color:#d4553b}
+#modebar .rig-fps canvas,#modebar .rig-fps [data-id="fpsT"]{display:none}
+body[data-mode="rig"] #editHint{display:none}
+.rigst .agStatus{font-size:12px;padding:4px 6px;border-radius:4px;background:rgba(143,179,106,.15);color:#cfe3b8}
+.rigst .agStatus.saving{background:rgba(217,164,65,.18);color:#ffd27a}
+.rigst .agStatus.failed,.rigst .agStatus.none{background:rgba(212,85,59,.15);color:#f2b8a8}
+.rigst textarea{width:100%;background:var(--widget-color,#1d1f18);color:var(--text-color,#eee);border:0;border-radius:3px;font:inherit;resize:vertical}
 `;
 
 const HTML = `
@@ -251,7 +280,9 @@ const HTML = `
     <div class="row"><button data-id="tgFlameTr" type="button" aria-pressed="false">Flame trooper (R2)</button><button data-id="tgUav" type="button" aria-pressed="false">Drone operator</button></div>
   </div>
   <div class="tabs" role="tablist" data-id="tabs">
-    <button type="button" role="tab" data-tab="agent" title="The agent as one definition: name, kind, skills, gear, clothing and looks; the library; the squad designer">Agent</button>
+    <button type="button" role="tab" data-tab="agent" title="The agent picked in 🦴 Rig ▾: its name, kind, notes; autosaved to the library; the squad designer">Agent</button>
+    <button type="button" role="tab" data-tab="looks" title="Clothing (colour, camouflage, period garments), hair and beard, skin and age, tattoos, chains, ropes: shown on him as they are set">Looks</button>
+    <button type="button" role="tab" data-tab="body" title="His skeleton's proportions (his height), the x-ray and echo of his anatomy, 🗿 Sculpt…">Body</button>
     <button type="button" role="tab" data-tab="skills" title="His skill tree and what he is deployed as">Skills</button>
     <button type="button" role="tab" data-tab="gear" title="What he carries (the loadout and its weight), the weapon in hand, armour, lights, senses, recoil; the gear that comes off">Gear &amp; loadout</button>
     <button type="button" role="tab" data-tab="anim" class="on" title="His clips (the animations), the obstacle of a parkour act">Clips</button>
@@ -263,6 +294,8 @@ const HTML = `
     <button type="button" role="tab" data-tab="vehicle" hidden title="The vehicle's acts and hit parts">Acts &amp; hit parts</button>
   </div>
   <section data-pane="agent" hidden><div data-id="agentPanel"></div></section>
+  <section data-pane="looks" hidden><div data-id="looksPanel"></div></section>
+  <section data-pane="body" hidden><div data-id="bodyPanel"></div></section>
 
   <section data-pane="anim">
     <div class="sumbox" data-id="animSum" aria-live="polite"></div>
@@ -295,7 +328,8 @@ s.fig.parts.rifle / .helmet / .pack / .mag</pre></details>
   </section>
 
   <section data-pane="skills" hidden>
-    <label class="sl"><span>Deployed as</span><select data-id="archSel" style="grid-column:2/4" aria-label="Deployed as"></select></label>
+    <div data-id="kindSkills"></div>
+    <label class="sl" data-human><span>Deployed as</span><select data-id="archSel" style="grid-column:2/4" aria-label="Deployed as"></select></label>
     <div class="sumbox" data-id="skillSum" aria-live="polite"></div>
     <button type="button" class="big" data-id="openTree" title="The full-size tree beside the figure: click a discipline to open it, a skill to learn or forget it (he shows its act)">🌳 Open skill tree</button>
     <p class="hint" data-id="skillHint">The selected human's skill tree (ai/skills.js), opened full size beside him. What he has not learnt is greyed out in the animations, and the AI does not do it. A soldier with no tree of his own can do everything.</p>
@@ -460,6 +494,8 @@ export function mountRig(root, opts = {}) {
     $('back').onclick = () => opts.onExit();
   }
   const tabsEl = $('tabs'), statsEl = $('stats');
+  // (the FPS read-out: in the editor's bar, out of the stage)
+  const FPS = $('fps');
   /* ================= in the editor: laid out as Edit world (editor/editor.js) ================= */
   // its list on the left (the editor's outliner: the figures, the acts, the hit zones), its
   // properties on the right (a lil-gui panel, as Edit world's), the stage between them; its
@@ -494,8 +530,19 @@ export function mountRig(root, opts = {}) {
     }
     statsEl.className = 'info';
     if (opts.toolbar) opts.toolbar.replaceChildren(tabsEl, statsEl);
+    // the layout rule (docs/engine/editor-and-tools.md): the FPS read-out in the bar, beside the stats;
+    // the stage's own tools (the transport, the Force box) in one strip along the bottom, between the docks
+    if (opts.toolbar) {
+      FPS.className = 'rig-fps';
+      opts.toolbar.append(FPS);
+    }
+    var strip = document.createElement('div');
+    strip.className = 'rig-strip';
+    strip.dataset.id = 'strip';
+    strip.append($('forceBox'));
+    root.append(strip);
     tabsEl.className = 'rigTabs';
-    ED = { list, props, gui, acts, top, actsHead, bottom, zoneKey: null };
+    ED = { list, props, gui, acts, top, actsHead, bottom, strip, zoneKey: null };
     // (a hit on the figure picks its zone in the select: the list follows)
     ED.timer = setInterval(() => {
       if (!shown || !ED.zoneSel || ED.zoneSel.value === ED.zoneKey) return;
@@ -675,7 +722,9 @@ export function mountRig(root, opts = {}) {
       if (this.kit) f.setLoadout(this.kit); // (the Loadout panel's: what he carries, drawn)
       // what he is deployed as and has learnt (the Skills tab: ai/archetypes.js, ai/skills.js)
       f.skills = this.skills ?? undefined;
-      if (this.archetype) f.setOutfit(ARCHETYPES[this.archetype].outfit);
+      f.nodeClips = this.nodeClips ?? undefined;
+      // (a period garment of his looks in place of the archetype's: ai/agents.js outfitFor)
+      if (this.archetype || this.looks?.garment) f.setOutfit(outfitFor(ARCHETYPES[this.archetype ?? 'soldier'].outfit, this.looks));
       // his looks (the Agent tab: hair, skin, tattoos, chains, a rope coil), over the outfit
       if (this.looks) f.setLooks(this.looks);
       // his body (the Agent tab's Body: sim/body.js) and his anatomy shown on him
@@ -1134,6 +1183,8 @@ export function mountRig(root, opts = {}) {
   function onChange() {
     const e = selected;
     if (!e) return;
+    // (the agent he is: what changed kept in the library, rig/agentPanel.js autosave)
+    agentUI?.touch?.();
     $('selName').textContent = e.name;
     $('selState').textContent = (e.d.dead ? 'down' : LABELS[e.fig.shown] || e.fig.shown) + (e.fig.armed ? '' : ' · unarmed') + ' · ' + e.hp + ' HP';
     const hp = $('selHp');
@@ -1274,29 +1325,71 @@ export function mountRig(root, opts = {}) {
    */
   // eslint-disable-next-line no-var
   var viewShift = 0, skillsOv = null, animsOv = null;
-  // (the side panel goes while one is open: the overlay is over it, and what of it showed round or through the overlay's edge was only clutter)
+  // the overlays open in the stage (under the editor's top bar), as its left dock: the outliner
+  // makes room for them (CSS: .rigst.ed:has(.ov-back.in:not([hidden])) .ed-outliner), the
+  // properties stay on the right, the figure framed between them (resize: viewFrame)
   const docked = (onClose) => ({
-    onOpen: (ov) => {
-      viewShift = ov.panel.getBoundingClientRect().right;
-      $('panel').classList.add('under');
+    host: root,
+    onOpen: () => {
+      // (without the editor's layout: the old side panel went under it)
+      if (!ED) $('panel').classList.add('under');
       resize();
     },
     onClose: () => {
-      viewShift = 0;
-      $('panel').classList.remove('under');
+      if (!ED) $('panel').classList.remove('under');
       resize();
       onClose();
     },
   });
-  /** The full-size skill tree of the selected human, beside him: a skill clicked is learnt or forgotten, and he shows its act. */
+  /** The clips added to a man's skill tree for every agent of his kind (the node card's "for all agents of his kind"). */
+  // eslint-disable-next-line no-var
+  var kindClips = loadKindClips();
+  /** His added clips (his own over his kind's) on him and his figure (ai/skills.js knows). */
+  function setNodeClips(e, own) {
+    e.ownNodeClips = own ?? null;
+    e.nodeClips = mergedNodeClips({ kind: 'human', nodeClips: e.ownNodeClips }, kindClips);
+    if (e.fig) e.fig.nodeClips = e.nodeClips;
+  }
+  /**
+   * The full-size skill tree of the selected human, as an overlay over the stage (its left dock),
+   * he beside it: a skill clicked shows its card (learn or forget it; ▶ its animations on him; + Add
+   * animation, for him or all of his kind; ＋ New animation…; ✕ an added one off).
+   */
   function openSkills() {
     if (!selected) return null;
     const e = selected;
+    if (tabsEl.querySelector('button.on')?.dataset.tab !== 'skills') clickTab('skills');
     skillsOv = openSkillsOverlay(e, {
       setTree: () => onChange(),
       onPreview: (act) => {
         if (LABELS[act] && e.fig.allows(act)) e.play(act);
       },
+      play: (id) => {
+        if (!LABELS[id]) return toast(`${id}: not a clip of this figure`);
+        if (!e.fig.allows(id)) return toast(`${e.name}: ${figCheck(id)?.why ?? 'not now'}`);
+        playAct(id);
+      },
+      label: (id) => LABELS[id] ?? id,
+      clips: () => animationGroups({ kind: 'human' }).map((g) => [g.group, g.clips.map((c) => [c.id, c.label])]),
+      nodeClips: (n) => nodeClipsOf({ kind: 'human', nodeClips: e.ownNodeClips ?? null }, n, kindClips),
+      addClip: (n, id, scope) => {
+        if (scope === 'kind') {
+          kindClips.human = addNodeClip({ nodeClips: kindClips.human ?? null }, n, id).nodeClips;
+          saveKindClips(kindClips);
+        }
+        setNodeClips(e, scope === 'kind' ? e.ownNodeClips : addNodeClip({ nodeClips: e.ownNodeClips ?? null }, n, id).nodeClips);
+        onChange();
+      },
+      removeClip: (n, id, scope) => {
+        if (scope === 'kind') {
+          kindClips.human = removeNodeClip({ nodeClips: kindClips.human ?? null }, n, id).nodeClips;
+          if (!kindClips.human) delete kindClips.human;
+          saveKindClips(kindClips);
+        }
+        setNodeClips(e, scope === 'kind' ? e.ownNodeClips : removeNodeClip({ nodeClips: e.ownNodeClips ?? null }, n, id).nodeClips);
+        onChange();
+      },
+      newClip: (n) => openNew({ node: n, stack: true }),
       ...docked(() => (skillsOv = null)),
     });
     return skillsOv;
@@ -1308,12 +1401,14 @@ export function mountRig(root, opts = {}) {
   // eslint-disable-next-line no-var
   var anatomyMode = 'off';
   agentUI = mountAgentPanel($('agentPanel'), {
+    panes: { looks: $('looksPanel'), body: $('bodyPanel'), skills: $('kindSkills') },
+    host: root,
     selected: () => selected,
-    reload: (e) => {
-      const lo = e.kit?.primary === 'none' ? 'unarmed' : 'rifle';
-      if (lo !== e.loadout) e.setLoadout(lo);
-      else e.makeFigure();
-      onChange();
+    // an agent of the library onto the figure, whole (the picker: editor/editor.js rigMenu)
+    applyAgent: (e, Ag) => applyAgent(e, Ag),
+    onAgent: (Ag) => {
+      showSections(Ag.kind);
+      opts.onAgent?.(Ag);
     },
     placeSquad: opts.placeSquad ? (node) => opts.placeSquad(node) : null,
     openSkills,
@@ -1336,8 +1431,11 @@ export function mountRig(root, opts = {}) {
     setLooks: (L) => {
       // (kept on him: a new figure, after a change of loadout or of what he is deployed as, wears them too)
       if (!selected) return;
+      const garment = (selected.looks?.garment ?? 'none') !== (L?.garment ?? 'none') || (L?.garment && L.garment !== 'none' && selected.looks?.garmentColour !== L.garmentColour);
       selected.looks = L;
-      selected.fig.setLooks?.(L);
+      // (a period garment on or off, or its colour: what he wears made again: outfitFor)
+      if (garment) selected.makeFigure();
+      else selected.fig.setLooks?.(L);
     },
     // his body (rig/bodyPanel.js): on his figure and in his hit tests; the x-ray and echo on every figure here
     body: () => selected?.body ?? null,
@@ -1355,8 +1453,9 @@ export function mountRig(root, opts = {}) {
     openSculpt: () => {
       const man = selected;
       if (!man) return null;
+      if (tabsEl.querySelector('button.on')?.dataset.tab !== 'body') clickTab('body');
       return openSculpt({
-        renderer, camera, controls, scene, man,
+        renderer, camera, controls, scene, man, host: root,
         setBody: (B, { live } = {}) => {
           man.body = man.d.body = B;
           man.fig.setBody(B);
@@ -1387,9 +1486,66 @@ export function mountRig(root, opts = {}) {
     selected.fig.skills = selected.skills ?? undefined;
     onChange();
   };
+  /**
+   * An agent of the library onto a man of the stage, whole: what he is deployed as, his role and
+   * experience, his gear, tree, looks (a period garment too), body, clips his way and the clips
+   * added to his tree; his figure made again.
+   */
+  function applyAgent(e, Ag) {
+    e.name = Ag.name;
+    e.archetype = Ag.archetype ?? 'soldier';
+    e.skill = Ag.skill ?? 'regular';
+    e.role = Ag.role ?? e.role;
+    e.skills = Ag.skills ? Ag.skills.slice() : null;
+    e.looks = { ...Ag.looks };
+    e.body = e.d.body = Ag.body ? JSON.parse(JSON.stringify(Ag.body)) : null;
+    e.anim = Ag.anim ? JSON.parse(JSON.stringify(Ag.anim)) : null;
+    setNodeClips(e, Ag.nodeClips ? JSON.parse(JSON.stringify(Ag.nodeClips)) : null);
+    const kit = fullKit(Ag.role ?? undefined, { ...archetypeKit(e.archetype), ...(Ag.kit ?? {}) });
+    e.kit = kit;
+    // (his figure made again: the loadout his primary needs, his kit drawn, his outfit, looks, body: makeFigure)
+    e.loadout = KIT_PRIMARY[kit.primary]?.rig ?? 'rifle';
+    e.makeFigure();
+    applyGear(e.fig, e.skill);
+    onChange();
+  }
+  /** The sections (the top bar's second row) an agent's kind has (rig/agentPanel.js sectionsFor); a man's stage only. */
+  function showSections(agentKind = agentUI?.agent()?.kind ?? 'human') {
+    if (!(kind === 'human' || kind === 'squad')) return;
+    const keep = sectionsFor(agentKind);
+    for (const b of tabsEl.querySelectorAll('button')) b.hidden = !keep.includes(b.dataset.tab);
+    for (const x of root.querySelectorAll('[data-pane="skills"] [data-human], [data-pane="skills"] [data-id="openTree"], [data-pane="skills"] [data-id="skillSum"], [data-pane="skills"] [data-id="skillHint"], [data-pane="skills"] [data-id="skillReset"]')) x.hidden = agentKind !== 'human';
+    const t = tabsEl.querySelector('button.on')?.dataset.tab;
+    if (!keep.includes(t)) openTab('agent');
+  }
+  // (Show hit areas pressed by hand, or by the Hit zones section)
+  let zonesByHand = false, zonesBySection = false;
   function openTab(t) {
     tabsEl.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.tab === t));
     $$('section[data-pane]').forEach((s) => (s.hidden = s.dataset.pane !== t));
+    root.dataset.section = t;
+    // (the clip's Save row in the bar: the Clips section's)
+    if (TR.saveHost) TR.saveHost.hidden = !(t === 'anim' || t === 'dragon' || t === 'phoenix' || t === 'heli' || t === 'vehicle');
+    // the overlays of the section left hidden, this one's shown again (ui/overlay.js)
+    setOverlaySection('rig', t);
+    // the Hit zones section: the zones drawn on him (over his body: x-ray), the one picked lit; off again after
+    zonesBySection = t === 'hit' || t === 'dragon' || t === 'phoenix' || t === 'heli' || t === 'vehicle';
+    showHitZones();
+    edRefresh();
+    resize();
+  }
+  /** The hit zones on the figures (and the dragon's, phoenix's, helicopter's, vehicles' hit parts) while their section is open or Show hit areas is on. */
+  function showHitZones() {
+    const on = zonesBySection || zonesByHand;
+    // (over the body, the one picked lit: operator/rig.js showZones)
+    showZones(on, +($('zoneSel')?.value ?? -1));
+    $('tgZones')?.setAttribute('aria-pressed', String(on));
+    for (const [r, id] of [[dragonRig, 'tgDZones'], [phoenixRig, 'tgPZones'], [heliRig, 'tgHZones'], [vehicleRig, 'tgVZones']]) {
+      if (!r) continue;
+      const want = zonesBySection || $(id)?.getAttribute('aria-pressed') === 'true';
+      r.showZones = want;
+      $(id)?.setAttribute('aria-pressed', String(want));
+    }
   }
   tabsEl.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => openTab(b.dataset.tab)));
   /** The tab as if clicked. */
@@ -1446,6 +1602,7 @@ export function mountRig(root, opts = {}) {
   function openAnims() {
     if (!selected) return null;
     const e = selected;
+    if (tabsEl.querySelector('button.on')?.dataset.tab !== 'anim') clickTab('anim');
     animsOv = openAnimsOverlay(e, { agent: () => animAgent(e), check: figCheck, play: playAct, edit: (id) => (CUSTOM[id] ? openClipEdit(id) : openAnimEdit(id)), edited: (id) => !!CUSTOM[id] || !!OVERRIDE[id] || !!animOfMan(e)?.[id], newClip: () => openNew(), ...docked(() => (animsOv = null)) });
     return animsOv;
   }
@@ -1556,7 +1713,7 @@ export function mountRig(root, opts = {}) {
     skillsOv?.refresh();
   }
   /** "+ New animation": its name, group and start; then its editor. */
-  function openNew() {
+  function openNew(pre = {}) {
     const e = selected;
     if (!e) return null;
     const clips = Object.entries(LABELS).filter(([id]) => !/_d$/.test(id) && clipInfo(id)).map(([id, l]) => [id, l]);
@@ -1578,9 +1735,12 @@ export function mountRig(root, opts = {}) {
         }
         customLibrary().clips[id] = c;
         keepCustom();
+        // (made from a skill node's card: on that node of his tree, he knows it through it)
+        if (pre.node) setNodeClips(e, addNodeClip({ nodeClips: e.ownNodeClips ?? null }, pre.node, id).nodeClips), onChange();
         openClipEdit(id);
         return '';
       },
+      stack: !!pre.stack,
       ...docked(() => {}),
     });
   }
@@ -2419,8 +2579,10 @@ export function mountRig(root, opts = {}) {
     flow: () => (TR.pathsDirty = TR.pathsDirty || !TR.S),
     active: () => shown && (trOn() || !!animEd),
   });
+  // (in the editor: in the bottom strip, with the Force box)
+  ED?.strip.append(TR.bar.el);
   {
-    const host = document.createElement('span');
+    const host = (TR.saveHost = document.createElement('span'));
     host.className = 'saveHost';
     tabsEl.after(host);
     TR.save = mountSaveRow(host, { state: trSaveState, save: trSave, saveAs: trSaveAs, revert: trRevert, groups: clipGroups, bake: trBake, toProject: trToProject });
@@ -2477,7 +2639,7 @@ export function mountRig(root, opts = {}) {
     fireMode = v;
     f1.setAttribute('aria-pressed', String(v));
   });
-  tg('tgZones', (v) => showZones(v));
+  tg('tgZones', (v) => ((zonesByHand = v), showHitZones()));
   tg('tgDrop', (v) => (dropOnDeath = v));
   $$('[data-det]').forEach((b) => (b.onclick = () => selected?.detach(b.dataset.det)));
   $('reequip').onclick = () => selected?.reequip();
@@ -2661,9 +2823,10 @@ export function mountRig(root, opts = {}) {
     z.len = +zL.value;
     z.mult = +zM.value;
     zoneUI();
-    for (const e of soldiers) for (const m of e.fig.zones) if (m.userData.zone === z) placeZone(m, z);
+    // (and fitted to his body again: operator/rig.js setBody places them on his own bones)
+    for (const e of soldiers) for (const m of e.fig.zones) if (m.userData.zone === z) placeZone(m, z), e.body && e.fig.setBody(e.body);
   }
-  zSel.onchange = zoneUI;
+  zSel.onchange = () => (zoneUI(), showHitZones());
   [zR, zL, zM].forEach((s) => (s.oninput = zoneApply));
   zoneUI();
   // clicks on a soldier: select him (and with Damage on click, hit him in that zone)
@@ -2757,7 +2920,7 @@ export function mountRig(root, opts = {}) {
         e.archetype = m.archetype ?? 'soldier';
         e.skills = m.skills ?? null;
         e.fig.skills = e.skills ?? undefined;
-        e.fig.setOutfit(ARCHETYPES[e.archetype].outfit);
+        e.fig.setOutfit(outfitFor(ARCHETYPES[e.archetype].outfit, m.looks));
         e.looks = m.looks ?? null;
         if (e.looks) e.fig.setLooks(e.looks);
         e.body = e.d.body = m.body ?? null;
@@ -2822,7 +2985,8 @@ export function mountRig(root, opts = {}) {
     statsEl.textContent = man ? humanStats() : STATS[kind];
     if (man) {
       const t = tabsEl.querySelector('button.on')?.dataset.tab;
-      openTab(['anim', 'hit', 'gear', 'skills', 'agent'].includes(t) ? t : 'anim');
+      openTab(['anim', 'hit', 'gear', 'skills', 'agent', 'looks', 'body'].includes(t) ? t : 'anim');
+      showSections();
       if (kind === 'squad') {
         if (what.unit) squadOpts.unit = what.unit;
         for (const [o, id] of [['flameTrooper', 'tgFlameTr'], ['droneOperator', 'tgUav']])
@@ -2855,7 +3019,15 @@ export function mountRig(root, opts = {}) {
     if ((what.loadout && what.loadout !== e.loadout) || e.d.dead) e.reset(what.loadout ?? e.loadout);
     if (what.name) e.name = what.name;
     select(e);
+    // the agent picked in the top bar (rig/agentPanel.js select: his whole definition on him); the
+    // first time, the one picked last
+    const ag = what.agent ?? (agentShown ? null : agentUI.current());
+    if (ag) {
+      agentShown = true;
+      agentUI.select(ag);
+    } else showSections();
   }
+  let agentShown = false;
 
   /* ================= the list on the left (in the editor: as Edit world's outliner) ================= */
   /**
@@ -2897,9 +3069,11 @@ export function mountRig(root, opts = {}) {
           'div',
           'tools',
           btn('add', 'Every clip, in groups as the skill tree is, beside the figure: a card plays it on him', () => $('openAnims').click(), '🎬 Clips…'),
-          btn('', 'His skill tree, full size beside him: a skill clicked is learnt or forgotten', () => $('openTree').click(), '🌳 Skills…'),
+          btn('', 'His skill tree, over the stage beside him: a skill clicked shows its card (learn it, its animations)', () => $('openTree').click(), '🌳 Skills…'),
         ),
       );
+      // the left dock's own collapse (the stage wider; the sections' panels stay on the right)
+      ED.top.append(btn('collapse', 'Fold this list away (the stage wider)', () => (root.classList.toggle('dockLOff'), edRefresh(), resize()), root.classList.contains('dockLOff') ? '»' : '« Fold'));
     }
     const pane = man ? null : kind === 'dragon' || kind === 'phoenix' ? kind : kind === 'helicopter' ? 'heli' : 'vehicle';
     for (const [k, g] of Object.entries(ED.acts)) g.hidden = k !== pane;
@@ -2909,7 +3083,8 @@ export function mountRig(root, opts = {}) {
     ED.zoneSel = zs;
     ED.zoneKey = zs?.value;
     ED.bottom.replaceChildren();
-    if (zs?.options?.length) {
+    // (only in the Hit zones section: its own list, not always in the outliner)
+    if (zs?.options?.length && (!man || root.dataset.section === 'hit')) {
       ED.bottom.append(mk('h4', '', man || kind === 'dragon' || kind === 'phoenix' ? 'Hit zones' : 'Hit parts'));
       const zl = mk('div', 'list zones');
       for (const op of zs.options)
@@ -2917,7 +3092,7 @@ export function mountRig(root, opts = {}) {
           btn(op.value === zs.value ? 'on' : '', 'Its size and damage in the properties', () => {
             zs.value = op.value;
             zs.dispatchEvent(new Event('change'));
-            if (man) clickTab('hit');
+            showHitZones();
             edRefresh();
           }, op.textContent),
         );
@@ -2981,7 +3156,7 @@ export function mountRig(root, opts = {}) {
     ready = true;
   });
   // ?tab=anim|hit|gear|dragon (the dragon's own options: rig/dragon.js), ?obj=car|jet|boat|squad|… (&vact= &vzones=1 &vhits=)
-  if (['anim', 'hit', 'gear', 'skills', 'agent'].includes(qs.get('tab'))) clickTab(qs.get('tab'));
+  if (['anim', 'hit', 'gear', 'skills', 'agent', 'looks', 'body'].includes(qs.get('tab'))) clickTab(qs.get('tab'));
   if (qs.get('dragon') || qs.get('tab') === 'dragon') setKind('dragon');
   else if (qs.get('phoenix') || qs.get('tab') === 'phoenix') setKind('phoenix');
   else if (qs.get('obj')) setKind(qs.get('obj'));
@@ -3229,21 +3404,41 @@ export function mountRig(root, opts = {}) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = w / h < 0.8 ? 52 : 36;
-    // an overlay docked on the left (openDocked): the picture moved over to the free part on its right
-    if (viewShift > 0 && viewShift < w - 120) camera.setViewOffset(w, h, -viewShift / 2, 0, w, h);
+    // the docks (the left one: the outliner or the overlay shown; the right one: the properties): the
+    // picture moved over to the free part between them, the figure framed in it
+    const F = viewFrame(w);
+    viewShift = (F.left - F.right) / 2;
+    if (Math.abs(viewShift) > 2 && F.left + F.right < w - 120) camera.setViewOffset(w, h, -viewShift, 0, w, h);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
+  /** How far the docks come over the stage, px: { left, right }. */
+  function viewFrame(w) {
+    const S = stage.getBoundingClientRect();
+    const ov = shownOverlay(root);
+    let left = 0, right = 0;
+    const lp = ov ? ov.panel : ED && !root.classList.contains('dockLOff') ? ED.list : null;
+    if (lp && !lp.hidden) {
+      const r = lp.getBoundingClientRect();
+      if (r.width) left = Math.max(0, r.right - S.left);
+    }
+    if (ED && !ED.props.hidden) {
+      const r = ED.props.getBoundingClientRect();
+      if (r.width) right = Math.max(0, S.right - r.left);
+    }
+    return { left: Math.min(left, w), right: Math.min(right, w) };
+  }
   if (qs.get('nopanel')) {
     $('panel').hidden = true;
-    $('fps').hidden = true;
+    FPS.hidden = true;
   }
   if (qs.get('cam')) {
     const c = qs.get('cam').split(',').map(Number);
     camera.position.set(c[0], c[1], c[2]);
     controls.target.set(c[3], c[4], c[5]);
   }
-  const fpsN = $('fpsN'), fpsD = $('fpsD'), fpsT = $('fpsT'), fpsG = $('fpsG').getContext('2d');
+  const fq = (id) => FPS.querySelector(`[data-id="${id}"]`);
+  const fpsN = fq('fpsN'), fpsD = fq('fpsD'), fpsT = fq('fpsT'), fpsG = fq('fpsG').getContext('2d');
   const hist = [];
   let acc = 0, frames = 0, lastShown = performance.now();
   const clock = new THREE.Clock();
@@ -3351,6 +3546,7 @@ export function mountRig(root, opts = {}) {
   }
   function dispose() {
     hide();
+    closeOverlays(root);
     disposed = true;
     TR.bar?.dispose();
     TR.flow?.dispose();
@@ -3376,6 +3572,12 @@ export function mountRig(root, opts = {}) {
     show,
     hide,
     select: selectWhat,
+    /** An agent of the library (its name) on the figure, whole: the top bar's picker. */
+    selectAgent: (name) => selectWhat({ kind: 'human', agent: name }),
+    /** The agent being made (rig/agentPanel.js): agent(), current(), library(), reload(), save(). */
+    get agents() {
+      return agentUI;
+    },
     dispose,
     /** Resolves once the soldiers are sculpted and on the field. */
     ready: readyP,

@@ -398,6 +398,8 @@ export function openSculpt(env) {
   const ov = openOverlay({
     title: `Sculpt: ${man.name}`,
     subtitle: 'Brush on him (the left button); turn round him beside him. His muscle, fat and skin below.',
+    host: env.host ?? null,
+    section: env.section,
     dock: 'left',
     mount: (b) => {
       body = b;

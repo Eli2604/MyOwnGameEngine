@@ -2,16 +2,16 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { installFakeDom } from './fakeDom.js';
-import { OperatorFigure, BONES } from '../src/operator/rig.js';
+import { OperatorFigure, BONES, ZONES, showZones, placeZone } from '../src/operator/rig.js';
 import { ARCHETYPES } from '../src/ai/archetypes.js';
 import { DISCIPLINE_KEYS, DISCIPLINES, presetTree } from '../src/ai/skills.js';
 import { animationGroups, clipAllowed, DOG_CLIPS, ANIMAL_CLIPS } from '../src/editor/animations.js';
-import { normalizeAgent, squadFromAgents, KINDS, AGENT_PRESETS } from '../src/ai/agents.js';
+import { normalizeAgent, squadFromAgents, KINDS, AGENT_PRESETS, LOOKS, LOOK_GROUPS } from '../src/ai/agents.js';
 
 // (the UI modules want a document when they load)
 const doc = installFakeDom();
 const { openSkillsOverlay, openAnimsOverlay, SKILL_TREE_SIZE } = await import('../src/rig/overlays.js');
-const { mountAgentPanel, squadDesigner } = await import('../src/rig/agentPanel.js');
+const { mountAgentPanel, squadDesigner, sectionsFor } = await import('../src/rig/agentPanel.js');
 
 /** A human of the Rig's stage, without the WebGL: what the overlays use of him. */
 function man(o = {}) {
@@ -22,13 +22,21 @@ function man(o = {}) {
 }
 const overlayBody = () => doc.body.querySelector('.ov-body');
 
-test("the Rig's Skills: the full-size tree in an overlay beside the figure; a skill clicked is learnt and he shows its act", () => {
+test("the Rig's Skills: the full-size tree in an overlay over the stage, the figure beside it; a skill clicked shows its card, Learn learns it, he shows its act", () => {
   const e = man();
   let changed = 0;
-  const S = openSkillsOverlay(e, { setTree: () => changed++ });
-  const back = doc.body.querySelector('.ov-back');
+  // the stage it opens in (rig/stage.js passes its root): its canvas stays mounted beside the overlay
+  const host = doc.createElement('div');
+  const canvas = doc.createElement('canvas');
+  host.append(canvas);
+  doc.body.append(host);
+  const S = openSkillsOverlay(e, { setTree: () => changed++, host });
+  const back = host.querySelector('.ov-back');
   assert.ok(back?.classList.contains('dock'), 'docked: the figure stays in sight beside it');
-  assert.ok(doc.body.querySelector('.ov-panel').classList.contains('dock'));
+  assert.ok(back.classList.contains('in'), 'in the stage, under the top bar (not over the whole window)');
+  assert.equal(back.parentNode, host);
+  assert.ok(host.children.includes(canvas), 'the stage stays mounted');
+  assert.ok(host.querySelector('.ov-panel').classList.contains('dock'));
   const svg = overlayBody().querySelector('svg');
   assert.equal(svg.getAttribute('viewBox'), `0 0 ${SKILL_TREE_SIZE} ${SKILL_TREE_SIZE}`, 'the large tree');
   assert.ok(SKILL_TREE_SIZE >= 600, 'not the side panel’s 360');
@@ -44,13 +52,19 @@ test("the Rig's Skills: the full-size tree in an overlay beside the figure; a sk
   assert.ok(nodes.length > 0, 'a skill within reach he has not got');
   const before = e.skills.length;
   nodes[0].click();
+  assert.equal(e.skills.length, before, 'a click selects it (its card), it does not learn it');
+  const card = S.overlay.body.querySelector('[data-id="nodeCard"]');
+  assert.equal(card.hidden, false, 'its card shown');
+  assert.ok(e.played.length >= 1, 'he shows its act');
+  assert.ok(Object.values(DISCIPLINES.parkour.nodes).some((N) => N.acts[0] === e.played.at(-1)));
+  card.querySelector('[data-id="nodeLearn"]').click();
   assert.ok(e.skills.length > before, 'learnt');
   assert.equal(e.fig.skills, e.skills, 'on the figure too');
   assert.equal(changed, 1);
-  assert.ok(e.played.length >= 1, 'he shows its act');
-  assert.ok(Object.values(DISCIPLINES.parkour.nodes).some((N) => N.acts[0] === e.played.at(-1)));
   S.overlay.close();
-  assert.equal(doc.body.querySelector('.ov-back'), null, 'closed');
+  assert.equal(host.querySelector('.ov-back'), null, 'closed');
+  assert.ok(host.children.includes(canvas), 'the stage still there');
+  host.remove();
 });
 
 test('the animations overlay: the groups and cards as animationGroups gives them; a card plays it on the figure', () => {
@@ -151,79 +165,67 @@ test('looks on the figure: hair, chains, a rope coil on its bones; skin, tattoos
   assert.equal(f.mat.userData.uTattoo.value, 0);
 });
 
-test('the Agent tab: name, kind, skills, gear, clothing and looks, body, animations — in that order; every kind; looks and body on the figure', () => {
-  const el = doc.createElement('div');
-  doc.body.append(el);
+test('the Rig per agent: Agent (name, kind, notes), Looks, Body and Skills each their own section; every kind its own looks; looks and body on the figure', () => {
+  const mem = new Map();
+  const storage = { getItem: (k) => (mem.has(k) ? mem.get(k) : null), setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  const el = doc.createElement('div'), looks = doc.createElement('div'), bodyEl = doc.createElement('div'), skills = doc.createElement('div');
+  doc.body.append(el, looks, bodyEl, skills);
   const e = man({ archetype: 'soldier', skills: null });
-  const calls = { looks: [], skills: 0, anims: 0, primary: [], body: [], anatomy: [] };
+  const calls = { looks: [], body: [], anatomy: [], sculpt: 0 };
   const ui = mountAgentPanel(el, {
+    storage,
+    delay: 0,
+    panes: { looks, body: bodyEl, skills },
     selected: () => e,
-    openSkills: () => calls.skills++,
-    openAnims: () => calls.anims++,
-    treeSummary: (x) => (x.textContent = 'summary'),
-    archetypes: [['soldier', 'Soldier'], ['knight', 'Knight']],
-    deployAs: (k) => (e.archetype = k),
-    primaries: [['rifle', 'Rifle'], ['longsword', 'Longsword']],
-    primary: () => 'rifle',
-    setPrimary: (k) => calls.primary.push(k),
-    sidearms: [['none', 'None'], ['pistol', 'Pistol']],
-    sidearm: () => 'none',
-    setSidearm: () => {},
+    applyAgent: () => {},
     setLooks: (L) => calls.looks.push(L),
     body: () => e.body ?? null,
     setBody: (B) => calls.body.push((e.body = B)),
     anatomy: (m) => calls.anatomy.push(m),
     anatomyMode: () => calls.anatomy.at(-1) ?? 'off',
+    openSculpt: () => calls.sculpt++,
   });
-  const steps = () => el.querySelectorAll('.lab').map((h) => h.textContent).filter((t) => /^\d\./.test(t));
-  assert.deepEqual(steps().map((t) => t.split(' ')[1]), ['Name', 'Kind', 'Skills', 'Gear', 'Clothing', 'Body', 'Animations']);
-  // the body (rig/bodyPanel.js): a preset, then a bone on its own; the height read out; the x-ray and echo
-  const preset = el.querySelector('[data-id="bodyPreset"]');
+  const labels = (x) => x.querySelectorAll('label').map((l) => l.children[0].textContent);
+  // the Agent section: its name, kind and notes (the rest have their own sections)
+  assert.deepEqual(labels(el), ['Name', 'Kind', 'Notes']);
+  assert.ok(el.querySelector('[data-id="agentStatus"]'), 'the autosave says what it did');
+  // Looks: its groups, every look there is (the period garment and the beard too)
+  const heads = looks.querySelectorAll('.lab').map((h) => h.textContent);
+  assert.deepEqual(heads, LOOK_GROUPS.map(([g]) => `Looks · ${g}`));
+  for (const k of Object.keys(LOOKS)) assert.ok(looks.querySelector(`[data-look="${k}"]`), k);
+  const g = looks.querySelector('[data-look="garment"]');
+  assert.deepEqual(g.children.map((o) => o.value), ['none', 'sailor', 'period', 'gentleman', 'pirate'], 'the garments operator/garment.js draws');
+  const chains = looks.querySelector('[data-look="chains"]');
+  chains.checked = true;
+  chains.dispatch('change');
+  assert.equal(calls.looks.at(-1).chains, true, 'shown on him at once');
+  const beard = looks.querySelector('[data-look="beard"]');
+  beard.value = 'full';
+  beard.dispatch('change');
+  assert.equal(calls.looks.at(-1).beard, 'full');
+  // Body: the skeleton (rig/bodyPanel.js) and Sculpt
+  const preset = bodyEl.querySelector('[data-id="bodyPreset"]');
   preset.value = 'tallLean';
   preset.dispatch('change');
   assert.equal(calls.body.at(-1).preset, 'tallLean');
-  assert.match(el.querySelector('[data-id="bodyStats"]').textContent, /Height 1.98 m/);
-  const thigh = el.querySelector('[data-body="thigh"]');
-  thigh.value = '1.2';
-  thigh.dispatch('input');
-  assert.equal(calls.body.at(-1).thigh, 1.2);
-  assert.match(el.querySelector('[data-id="bodyStats"]').textContent, /Height 2.01 m/, 'the height from the bones');
-  el.querySelector('[data-anatomy="xray"]').click();
-  el.querySelector('[data-anatomy="echo"]').click();
-  assert.deepEqual(calls.anatomy, ['xray', 'echo']);
-  // the kinds offered
+  assert.match(bodyEl.querySelector('[data-id="bodyStats"]').textContent, /Height 1.98 m/);
+  bodyEl.querySelector('[data-anatomy="xray"]').click();
+  assert.deepEqual(calls.anatomy, ['xray']);
+  // another kind: its own looks (breed, coat, size, markings) and skills; no body
   const kindSel = el.querySelectorAll('select')[0];
   assert.deepEqual(kindSel.children.map((o) => o.value), KINDS);
-  assert.ok(KINDS.includes('animal') && KINDS.includes('vehicle'));
-  // the buttons
-  el.querySelectorAll('button').find((b) => /Open skill tree/.test(b.textContent)).click();
-  el.querySelectorAll('button').find((b) => /Open animations/.test(b.textContent)).click();
-  assert.equal(calls.skills, 1);
-  assert.equal(calls.anims, 1);
-  // gear: the weapon
-  const weapon = el.querySelectorAll('label').find((l) => l.textContent.startsWith('Weapon')).querySelector('select');
-  weapon.value = 'longsword';
-  weapon.dispatch('change');
-  assert.deepEqual(calls.primary, ['longsword']);
-  // a look changed: on the figure at once
-  const chains = el.querySelectorAll('label').find((l) => l.textContent.startsWith('Chains')).querySelector('input');
-  chains.checked = true;
-  chains.dispatch('change');
-  assert.equal(calls.looks.at(-1).chains, true);
-  // another kind: its own steps
-  for (const k of ['dog', 'animal', 'vehicle']) {
-    kindSel.value = k;
-    el.querySelectorAll('select')[0].value = k;
-    el.querySelectorAll('select')[0].dispatch('change');
-    assert.equal(ui.agent().kind, k);
-    assert.ok(steps().length >= 4, `${k}: ${steps().join(' | ')}`);
-    assert.ok(el.querySelectorAll('button').some((b) => /Open animations/.test(b.textContent)), `${k}: its animations`);
-  }
+  kindSel.value = 'dog';
+  kindSel.dispatch('change');
+  assert.equal(ui.agent().kind, 'dog');
+  assert.ok(labels(looks).includes('Breed (build, coat)') && labels(looks).includes('Markings'));
+  assert.ok(labels(skills).includes('Tracking'));
+  assert.equal(bodyEl.children.length, 0, 'a dog: no human body section');
+  assert.deepEqual(sectionsFor('dog'), ['agent', 'looks', 'skills', 'anim']);
   el.querySelectorAll('select')[0].value = 'animal';
   el.querySelectorAll('select')[0].dispatch('change');
-  assert.ok(el.querySelectorAll('label').some((l) => l.textContent.startsWith('Species')));
-  assert.ok(el.querySelectorAll('label').some((l) => l.textContent.startsWith('Coat')));
-  el.remove();
+  assert.ok(labels(looks).includes('Species') && labels(looks).includes('Coat') && labels(looks).includes('Markings'));
+  assert.deepEqual(sectionsFor('human'), ['agent', 'looks', 'body', 'skills', 'gear', 'anim', 'hit']);
+  for (const x of [el, looks, bodyEl, skills]) x.remove();
 });
 
 test('the squad designer: name, members from the library (humans, dogs, vehicles), the tactics; placed as one object', () => {
@@ -307,4 +309,25 @@ test('stand-ins before the figures load: sitting and climbing poses, not a stand
   assert.equal(W(1)[3] & FIG_FLAG.climb, FIG_FLAG.climb);
   assert.ok(W(1)[1] > 0, 'reaching in turn');
   assert.equal(W(2)[3] & (FIG_FLAG.sit | FIG_FLAG.climb), 0, 'walking: neither');
+});
+
+test('the Hit zones section: the zones drawn on him, over his body (no depth test: they sit inside it), the one picked lit; off again', () => {
+  const bones = {};
+  for (const [name] of BONES) bones[name] = new THREE.Object3D();
+  // (a zone mesh on its bone, as OperatorFigure makes them)
+  const meshes = ZONES.map((z) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8), z.fill);
+    placeZone(m, z);
+    bones[z.bone].add(m);
+    return m;
+  });
+  assert.equal(meshes.length, ZONES.length);
+  assert.ok(meshes.every((m, i) => m.parent === bones[ZONES[i].bone] && m.scale.x > 0));
+  const head = ZONES.findIndex((z) => z.k === 'head');
+  showZones(true, head);
+  assert.ok(ZONES.every((z) => z.fill.visible && z.wire.visible), 'drawn');
+  assert.ok(ZONES.every((z) => z.fill.depthTest === false), 'over the body: else the skin hides them');
+  assert.ok(ZONES.every((z, i) => i === head || z.fill.opacity < ZONES[head].fill.opacity), 'the picked one lit');
+  showZones(false);
+  assert.ok(ZONES.every((z) => !z.fill.visible && !z.wire.visible));
 });

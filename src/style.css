@@ -492,6 +492,29 @@ body[data-mode] #hud {
   width: auto;
   color: var(--muted);
 }
+/* the Rig picker: the agents by kind, then its actions (editor/editor.js rigMenu) */
+#sceneMenu .sub {
+  margin: 6px 8px 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+#sceneMenu .row.agentActs {
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 4px;
+}
+#sceneMenu .row.agentActs button {
+  width: auto;
+  flex: 1 1 auto;
+  text-align: center;
+}
+#sceneMenu .row.agentActs button.add {
+  color: var(--accent);
+}
+#sceneMenu {
+  max-height: calc(100vh - var(--bar-h) - 16px);
+  overflow-y: auto;
+}
 :is(#outliner, .ed-outliner),
 :is(#props, .ed-props),
 #palette {

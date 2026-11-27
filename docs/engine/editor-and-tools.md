@@ -623,32 +623,58 @@ else by a download link as before.
 
 ## Agents and squads (the Rig)
 
-The Rig's **Agent** tab (rig/agentPanel.js `mountAgentPanel`) makes the selected figure an agent to
-keep (ai/agents.js), in this order:
+The Rig makes **named agents** (ai/agents.js): a foot soldier, a knight, a sniper, a medic… all of
+the human kind, each with his own skill tree, gear, hair, clothes, skin and build.
 
-1. **Name**;
-2. **Kind** (`KINDS`): a *human*; a *dog* (breed, size, tracking, hunting, guarding, search); an
-   *animal* (any species of models/animal.js: a cat, a big cat, a squirrel, a rabbit, a mouse, a
-   snake, a bird…; its size, coat and whether it hunts); a *vehicle* (car, SUV, tank, motorbike; a
-   car and a motorbike take a paint);
-3. **Skills**: who he is deployed as and his tree in a few lines, **🌳 Open skill tree**;
-4. **Gear**: his primary and his sidearm;
-5. **Clothing and looks**: clothing colour over the camouflage, skin, hair (short, long, a
-   ponytail, a beard) and its colour, tattoos, chains across the chest, a rope coiled over the
-   shoulder: shown on the figure as they are set, and drawn so in the world (render/enemies.js
-   `setLooks`);
-6. **Body** (rig/bodyPanel.js `mountBodySection`; sim/body.js): his skeleton's proportions. A preset
+**The picker.** The top bar's `🦴 Rig: <name> ▾` (editor/editor.js `rigMenu`) lists the agent
+library by kind (`agentMenu`): **Humans** (Foot soldier, Sniper, Knight, Samurai, Medic, Officer,
+Civilian, Rifleman, and the user's own), **Dogs** (Rex), **Animals** (Alley cat), **Vehicles** (Jeep);
+then **+ New agent…** (rig/agentPanel.js `openNewAgent`: its name, then its kind and what it starts
+from: blank, a preset of that kind, a copy of one in the library), **Duplicate**, **Rename…** and
+**Delete…** of the agent picked; then the other rig objects (a squad, the dragon, the phoenix, a
+car, a jet, a boat, the helicopter…). The library is seeded once with the presets
+(`ensureLibrary`, `AGENT_PRESETS`); one deleted is not put back.
+
+Picking an agent loads its whole definition onto the Rig's figure (rig/stage.js `applyAgent`): what
+he is deployed as, his role and experience, his kit, his tree, his looks (a period garment too), his
+body and sculpt, his clips adjusted his way and the clips added to his tree. The agent picked is
+kept for the next visit (`fireSim.rigAgent`), shown in the bar, and is what Edit world's **From the
+Rig** places: one guard (models/enemy.js `agent`: his name, tree, gear, looks, body, clips) where
+you click.
+
+**Saving: autosave.** Every change, in the Rig's sections or on the figure (his tree, gear, body,
+the clips added to his tree, a clip adjusted), is written to the agent in the library a moment
+later; the Agent section says **● Saving…**, then **✓ Saved: "Knight"** (or ⚠ when the browser
+will not keep it). Only the man the agent was loaded on is saved to it (in a squad, another man
+selected is not). A figure that is no agent of the library says so and offers **💾 Keep as a new
+agent**.
+
+**The sections** (the bar's second row, per kind of agent: rig/agentPanel.js `sectionsFor`):
+
+- a human: **Agent** · **Looks** · **Body** · **Skills** · **Gear & loadout** · **Clips** · **Hit zones**;
+- a dog: Agent · Looks · Skills · Clips; an animal or a vehicle: Agent · Looks · Clips.
+
+1. **Agent**: name (renamed in the library), kind (`KINDS`), notes; the autosave's state; 🪖 Squad designer….
+2. **Looks** (`LOOKS`, in `LOOK_GROUPS`), shown on him as they are set and drawn so in the world
+   (render/enemies.js `setLooks`, `outfitFor`):
+   - *Clothing*: its colour over the camouflage and how much of it; a **period garment** drawn on
+     the body (operator/garment.js: a seaman's, a villager's, a gentleman's coat, a pirate's) in
+     place of what he is deployed as wears, and its colour;
+   - *Hair*: none, short, long, a ponytail; its colour; the **beard** (clean shaven, stubble, full);
+   - *Skin and face*: skin tone, **age** (grey, lined), tattoos;
+   - *Extras*: chains across the chest, a rope coiled over the shoulder.
+   A dog's looks: breed (build, coat), size, markings; an animal's: species, coat, size, markings; a
+   vehicle's: type and paint.
+3. **Body** (rig/bodyPanel.js `mountBodySection`; sim/body.js): his skeleton's proportions. A preset
    to start from (average, tall and lean, short and stocky, heavy, woman, teenager), then each bone's
    length and width on its own slider (shown in cm where it is a length), live on the figure; his
    height (the bones' lengths added up), mass, reach and stride read out. **🦴 X-ray** and **🫀 Echo**
-   draw his own anatomy on the stage's figures, on their bones (operator/rig.js `showAnatomy`): set
-   two men to two presets (the squad's members) to see them side by side. Saved with the agent,
-   carried by a squad into scenes and Play; **↺ Average** puts his bones back (his muscle, fat and
-   sculpt kept);
+   draw his own anatomy on the stage's figures, on their bones (operator/rig.js `showAnatomy`).
+   **↺ Average** puts his bones back (his muscle, fat and sculpt kept);
    - **🗿 Sculpt…** (rig/sculptPanel.js `openSculpt`; the sculpting tool's phase 2): the sculpt mode.
      The selected man framed large on the stage, his kit off and his clothes drawn as his skin, his
      clip held where it is (⏸ Hold pose: sculpt in any pose; 🎒 Kit and 👕 Clothes bring them back),
-     the panel docked on the left:
+     the panel in the left dock:
      - **Brushes** (sim/bodySculpt.js): Pull, Push, Smooth, Inflate, Pinch, Flatten, Crease, Grab;
        🖌 Mask and 🧽 Unmask paint the mask. Radius (`[` `]`), strength, falloff (smooth, linear,
        sharp, constant), Symmetry (X: the trunk, head and legs across his middle; an arm onto the other
@@ -665,24 +691,61 @@ keep (ai/agents.js), in this order:
        how deep they are on him), Skin.
      - **Weather on his skin**: phase 5's masks previewed (wet, mud, snow, sweat).
      - The read-out: height, mass, fat, strength, veins, the sculpt's bytes as saved. Each stroke or
-       slider sets his body (`layers`, `sculpt`) on him; 💾 Save agent keeps it.
-7. **Animations**: what follows from his kind, skills and gear, **🎬 Open animations**.
+       slider sets his body (`layers`, `sculpt`) on him; the autosave keeps it with the agent.
+4. **Skills**: who he is deployed as, his tree in a few lines, **🌳 Open skill tree**; a dog's
+   tracking, hunting, guarding and search; an animal's hunting.
+5. **Gear & loadout**, **Clips**, **Hit zones**: as below.
 
-💾 Save agent keeps it in the library (in this browser); the presets (Knight, Samurai, Rifleman,
-Rex the dog, a Jeep: `AGENT_PRESETS`) are a start.
+**The skill tree** (rig/overlays.js `openSkillsOverlay`) opens as an overlay **over the stage, not a
+screen of its own**: in the stage under the top bar (ui/overlay.js `openOverlay({ host })`), as the
+left dock (the outliner makes room for it), the properties still on the right, the figure framed
+live between them (rig/stage.js `viewFrame`: the camera's view offset); ✕ or Esc closes it. A
+discipline clicked opens; a skill clicked is **selected**: its card over the tree
+(`mountNodeCard`):
 
-**The skill tree and the animations** open full size in overlays docked down the left of the view
-(rig/overlays.js `openSkillsOverlay`, `openAnimsOverlay`; ui/overlay.js `openOverlay({ dock: 'left' })`:
-no dimming, the view keeps the mouse, ✕ or Esc closes it), the view moved over so the figure stays
-live beside them (rig/stage.js: the camera's view offset). The overlay's panel is opaque and the
-Rig's side panel is hidden while one is open (nothing of it shows through or round the overlay). In the tree a click on a skill learns or
-forgets it and the figure plays its first act; a summary heads it. The animations are cards in
-groups (`animationGroups`: moving, weapons, close combat, blades and bows, ropes, water,
-vehicles…); a click plays one on the figure. A clip his kind, skills or gear rule out is greyed,
-the reason on its card ("needs a sword"); a dog, an animal (by its body: a feline stalks and
-pounces, only a viper strikes, only a buzzard soars) and a vehicle have clips of their own
-(editor/animations.js `DOG_CLIPS`, `ANIMAL_CLIPS`, `VEHICLE_CLIPS`). The **Skills** and **Animate**
-tabs show the same summaries and buttons.
+- **Learn** / **✓ Learnt: forget** (a double click on the skill does it too);
+- **▶ Show its animations**: its clips played on him one after another, beside the overlay; ▶ on
+  each one alone;
+- **+ Add animation**: any clip (the built-ins by group, the custom clips) put on this skill, for
+  him (saved with the agent: `nodeClips`) or, ticked, **for all agents of his kind**
+  (`fireSim.nodeClips`); he then knows it through that skill (ai/skills.js `knows`, the animations'
+  cards: "added to Firearms"), in the Rig and in the world (`agentToMan`);
+- **＋ New animation…**: the clip editor's New animation, stacked over the tree (← Back to it), the
+  new clip put on this skill;
+- **✕** takes an added clip off again.
+
+**The animations** (`openAnimsOverlay`) open the same way, in the Clips section: cards in groups
+(`animationGroups`: moving, weapons, close combat, blades and bows, ropes, water, vehicles…); a
+click plays one on the figure. A clip his kind, skills or gear rule out is greyed, the reason on its
+card ("needs a sword"); a dog, an animal and a vehicle have clips of their own
+(editor/animations.js `DOG_CLIPS`, `ANIMAL_CLIPS`, `VEHICLE_CLIPS`).
+
+**The Hit zones section** shows the zones on the figure while it is open: coloured volumes on his
+bones drawn over his body (operator/rig.js `showZones`: no depth test, since they sit mostly inside
+it and the skin hid them: that is why they "did not show"), the one picked brighter; a click on him
+picks one; their list is in the left dock in that section only (no longer always in the outliner).
+A dragon's, phoenix's, helicopter's or vehicle's hit parts are shown the same way while its section
+is open.
+
+### The editor's layout
+
+One rule for the Rig (rig/layout.js `RIG_LAYOUT`, `rigBoxes`; rig/stage.js's CSS is written from
+it):
+
+- **one left dock**: the outliner (the figures, the acts; the hit zones in the Hit zones section),
+  or the section's overlay in its place (the skill tree, the animations, the sculpt panel, a clip
+  editor); « Fold folds it to a tab;
+- **one right dock**: the properties, the active section's panel only;
+- **the stage's own tools** (the transport bar, the Force box) in one strip along the bottom between
+  the docks, only in the sections that use them (Clips, a creature's or vehicle's acts); the docks
+  never cover it;
+- **read-outs** (FPS, the stats) in the bar's second row; the editor's hint line is off in the Rig;
+- **one overlay at a time**: opening another closes the one shown, or, stacked (New animation from
+  a skill), goes over it with **← Back**; Esc closes the top one;
+- **the modules' lifecycle** (editor/topBar.js `setActive`, `own`; ui/overlay.js
+  `setOverlayModule`, `setOverlaySection`): each overlay belongs to the module (Scene, Rig, Story)
+  and section it was opened in. Switching module or section hides what belongs to the one left (its
+  overlays, its panels: the stage's own are hidden with it) and brings it back as it was on return.
 
 **Swords in both hands** (operator/rig.js): a knight's longsword or a samurai's katana is held in
 both hands: *Sword: on guard* (`swordGuard`, chūdan), *cut* (`swordCut`: over the shoulder and down
@@ -699,9 +762,12 @@ its dogs at their handlers' side, its animals and vehicles objects of their own 
 In Edit world, a squad's men have 🌳 Skill tree… and 🎬 Animations… (the same overlays over the
 view).
 
-Tests: test/rigOverlay.test.js (with a DOM stand-in, test/fakeDom.js: the tree beside the figure, a
-skill learnt and shown; the animation cards, a card played; clips ruled out with their reason; an
-agent's kind, skills and gear deciding its clips; looks on the figure; the Agent tab's order, every
+Tests: test/rigAgents.test.js (the presets, the picker by kind, new / duplicate / rename / delete,
+an agent picked onto the figure and autosaved, clips added to a skill node per agent and per kind,
+the modules' lifecycle, the layout rule's boxes at 1280×720 and 1920×1080) and test/rigOverlay.test.js
+(with a DOM stand-in, test/fakeDom.js: the tree in the stage beside the figure, a skill's card, learnt
+and shown; the hit zones drawn over the body; the animation cards, a card played; clips ruled out with their reason; an
+agent's kind, skills and gear deciding its clips; looks on the figure; the sections per agent, every
 kind; the squad designer; a sword in both hands; the stand-ins sitting and climbing before the
 figures load).
 
