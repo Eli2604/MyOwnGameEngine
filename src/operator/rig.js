@@ -65,6 +65,9 @@ import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { garmentOf, faceOf } from './garment.js';
 import { beardShell } from './faceRig.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
+import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature } from '../sim/body.js';
+import { SEGMENT, segmentOf } from '../sim/anatomy.js';
+import { anatomyGroups } from '../render/anatomyVision.js';
 
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const UP = new THREE.Vector3(0, 1, 0);
@@ -4614,6 +4617,72 @@ function strandTexture() {
   STRANDS.colorSpace = THREE.SRGBColorSpace;
   return STRANDS;
 }
+/* ================= his body: the skeleton's proportions (sim/body.js) ================= */
+/**
+ * The figure's bones laid out for a body (sim/body.js layout): each bone's map (its length along its
+ * rest axis, its width across: the neck, the arms, the legs; the trunk by its widths and the spine's
+ * lengths; the head, hands and feet by their size), the shoulders' offset by their width. The legs
+ * put the feet back on the ground: the hips' height is what the legs make it.
+ */
+const rax = (a, b) => [REST[b].x - REST[a].x, REST[b].y - REST[a].y, REST[b].z - REST[a].z];
+const RIG_NODES = [
+  { id: 'root', parent: null },
+  { id: 'hips', parent: 'root', M: (B) => diag3(bf(B, 'hips'), bf(B, 'waist'), bf(B, 'torsoW')) },
+  { id: 'spine', parent: 'hips', M: (B) => diag3(bf(B, 'torsoW'), bf(B, 'chest'), bf(B, 'torsoW')) },
+  { id: 'chest', parent: 'spine', M: (B) => diag3(bf(B, 'torsoW'), bf(B, 'chest'), bf(B, 'torsoW')) },
+  { id: 'neck', parent: 'chest', M: (B) => axis3(rax('neck', 'head'), bf(B, 'neck'), bf(B, 'neckW')) },
+  { id: 'head', parent: 'neck', M: (B) => uni3(bf(B, 'head')) },
+  ...['R', 'L'].flatMap((s) => [
+    { id: 'upperArm' + s, parent: 'chest', off: (B) => diag3(bf(B, 'shoulders'), bf(B, 'chest'), bf(B, 'torsoW')), M: (B) => axis3(rax('upperArm' + s, 'foreArm' + s), bf(B, 'upperArm'), bf(B, 'upperArmW')) },
+    { id: 'foreArm' + s, parent: 'upperArm' + s, M: (B) => axis3(rax('foreArm' + s, 'hand' + s), bf(B, 'foreArm'), bf(B, 'foreArmW')) },
+    { id: 'hand' + s, parent: 'foreArm' + s, M: (B) => uni3(bf(B, 'hand')) },
+  ]),
+  { id: 'weapon', parent: 'chest', off: () => I3 },
+  { id: 'mag', parent: 'weapon' },
+  { id: 'bag', parent: 'root' },
+  { id: 'drone', parent: 'root' },
+  ...['R', 'L'].flatMap((s) => [
+    { id: 'thigh' + s, parent: 'hips', M: (B) => axis3(rax('thigh' + s, 'shin' + s), bf(B, 'thigh'), bf(B, 'thighW')) },
+    { id: 'shin' + s, parent: 'thigh' + s, M: (B) => axis3(rax('shin' + s, 'foot' + s), bf(B, 'shin'), bf(B, 'shinW')) },
+    { id: 'foot' + s, parent: 'shin' + s, M: (B) => uni3(bf(B, 'foot')) },
+  ]),
+].map((n) => ({ ...n, J: REST[n.id].toArray() }));
+const RIG_UNDER = (() => {
+  const out = new Set(['hips']);
+  for (const [n, par] of BONES) if (out.has(par)) out.add(n);
+  return [...out];
+})();
+const RIG_GROUND = { node: 'footR', y: (B) => REST.footR.y * bf(B, 'foot'), under: RIG_UNDER };
+/** The figure's joints for a body: sim/body.js layout's { J, M, map }. */
+export const rigLayout = (B) => layout(RIG_NODES, B, RIG_GROUND);
+const m3v = (M, v, out) => out.set(M[0] * v.x + M[1] * v.y + M[2] * v.z, M[3] * v.x + M[4] * v.y + M[5] * v.z, M[6] * v.x + M[7] * v.y + M[8] * v.z);
+// (the bind's identity: a mesh bound to his skeleton keeps the skeleton's inverses, his body's)
+const BIND_I = new THREE.Matrix4();
+// the anatomy's segments on the figure's bones (render/anatomyVision.js drawn on him: the x-ray, the echo)
+const SEG_BONE = { head: 'head', neck: 'neck', chest: 'chest', abdomen: 'spine', pelvis: 'hips', trunk: 'spine' };
+for (const s of ['L', 'R']) for (const k of ['upperArm', 'foreArm', 'hand', 'thigh', 'shin', 'foot']) SEG_BONE[k + s] = k + s;
+const SEG_AXIS = {}; // a limb's anatomy axis turned onto the rig's rest axis
+for (const s of ['L', 'R']) {
+  for (const [k, c] of [['upperArm', 'foreArm'], ['foreArm', 'hand'], ['thigh', 'shin'], ['shin', 'foot']]) {
+    const sg = SEGMENT[k + s];
+    SEG_AXIS[k + s] = new THREE.Quaternion().setFromUnitVectors(V3(sg.b).sub(V3(sg.a)).normalize(), REST[c + s].clone().sub(REST[k + s]).normalize());
+  }
+  SEG_AXIS['hand' + s] = SEG_AXIS['foreArm' + s];
+}
+// (scratch: the per-frame fit allocates nothing)
+const _bv = Array.from({ length: 10 }, () => new THREE.Vector3());
+const _bq = Array.from({ length: 8 }, () => new THREE.Quaternion());
+/** Two bones (lengths a, b) from S to the target T, the elbow (knee) towards `pole`: the joint's place, into out. */
+function ik2(S, T, a, b, pole, out) {
+  const dir = _bv[8].copy(T).sub(S);
+  const d = Math.max(1e-4, Math.min(dir.length(), a + b - 1e-4));
+  dir.normalize();
+  const c = Math.max(-1, Math.min(1, (a * a + d * d - b * b) / (2 * a * d))), s = Math.sqrt(Math.max(0, 1 - c * c));
+  const pp = _bv[9].copy(pole).addScaledVector(dir, -pole.dot(dir));
+  if (pp.lengthSq() < 1e-10) pp.set(0, 0, 1).addScaledVector(dir, -dir.z);
+  pp.normalize();
+  return out.copy(S).addScaledVector(dir, a * c).addScaledVector(pp, a * s);
+}
 export class OperatorFigure {
   constructor(A, { zones = true, loadout = 'rifle' } = {}) {
     this.A = A;
@@ -4658,7 +4727,7 @@ export class OperatorFigure {
       m.frustumCulled = false;
       m.castShadow = m.receiveShadow = true;
       person.add(m);
-      m.bind(skel);
+      m.bind(skel, BIND_I);
     });
     // each frame, just before the body is drawn: full meshes near the camera, the low ones further off
     // (takes effect from the next frame; the shadow pass does not call it)
@@ -4668,7 +4737,7 @@ export class OperatorFigure {
     this.sling.frustumCulled = false;
     this.sling.castShadow = true;
     person.add(this.sling);
-    this.sling.bind(skel);
+    this.sling.bind(skel, BIND_I);
     const mk = (geo, key) => {
       const m = new THREE.Mesh(geo, mat);
       this.lod.push([m, key, -1]);
@@ -4706,7 +4775,7 @@ export class OperatorFigure {
     carrier.frustumCulled = false;
     carrier.castShadow = carrier.receiveShadow = true;
     person.add(carrier);
-    carrier.bind(skel);
+    carrier.bind(skel, BIND_I);
     this.armour = true;
     // the knife (in its sheath on the right thigh until drawn) and the flash-bang on the belt
     const knife = A.knife.clone();
@@ -5361,7 +5430,7 @@ export class OperatorFigure {
         b.castShadow = b.receiveShadow = true;
         b.visible = this.detail;
         body.parent.add(b);
-        b.bind(this.skel);
+        b.bind(this.skel, BIND_I);
         this.looksParts.push(b);
       }
     }
@@ -5865,6 +5934,8 @@ export class OperatorFigure {
       this.bones.hips.position.copy(this.ikHips);
       this.ikHips = null;
     }
+    // (and his body's fit: the clip's own hips, weapon and limbs back: setBody)
+    if (this.bodyRaw?.on) this.unfitPose();
     const bend = (b, q) => {
       b.quaternion.premultiply(q);
       this.bent.push([b, q.clone().invert()]);
@@ -5875,6 +5946,8 @@ export class OperatorFigure {
     this.mixer.update(dt);
     if (this.adjSet || this.adjWatch || this.adjCustom) this.applyAdjust(dt);
     if ((CUSTOM[this.shown] || OVERRIDE[this.shown]) && !this.sampling) this.clipEvents();
+    // the clip (the average man's) fitted to his body (setBody): his hips, his hands on the weapon, his feet
+    if (this.bodyLo) this.fitPose();
     // upper-body twist towards the aim point while moving (not when it is behind: no spinning)
     let want = 0;
     if (this.aimAt && MOVING[this.state] && AIMING[this.shown]) {
@@ -6311,7 +6384,7 @@ export class OperatorFigure {
     m.frustumCulled = false;
     m.castShadow = m.receiveShadow = true;
     (this.group.children.find((c) => c.name === 'person') ?? this.group).add(m);
-    m.bind(this.skel);
+    m.bind(this.skel, BIND_I);
     return m;
   }
   /**
@@ -7047,6 +7120,189 @@ export class OperatorFigure {
     }
     return this;
   }
+  /**
+   * His body (sim/body.js: each bone's length and width; null the average man's). The bones moved
+   * to his joints (the hips put where his legs make them: his feet on the ground), and the shared
+   * sculpt bound to them through each bone's map in the skeleton's inverses (a bone's length along
+   * it, its width across it), so the same meshes, material and shader skin onto any body: nothing
+   * re-sculpted, nothing compiled. The clips stay the average man's: each frame (fitPose) his hips
+   * drop and his feet step as his legs' length has them, the weapon is where his shoulders are and
+   * his hands reach its grips (or swing free with his arms' length). What hangs on his bones (the
+   * helmet, the pack, the kit on his belt, his hit zones) moves with them (fitBody); the x-ray and
+   * echo on him (showAnatomy) are his own anatomy's.
+   */
+  setBody(B = null) {
+    B = normalizeBody(B);
+    if (!B && !this.body) return this;
+    this.body = B;
+    const Lo = rigLayout(B);
+    const b = this.bones;
+    for (const [n, par] of BONES) {
+      if (!par || n === 'weapon' || n === 'mag' || n === 'bag' || n === 'drone') continue;
+      b[n].position.set(Lo.J[n][0] - Lo.J[par][0], Lo.J[n][1] - Lo.J[par][1], Lo.J[n][2] - Lo.J[par][2]);
+    }
+    // the bind: a vertex of bone i goes where its map puts it about that bone's joint (v' = J' + M (v − J))
+    const inv = this.skel.boneInverses;
+    BONES.forEach(([n], i) => {
+      const M = Lo.M[n], R = REST[n];
+      inv[i].set(M[0], M[1], M[2], -(M[0] * R.x + M[1] * R.y + M[2] * R.z), M[3], M[4], M[5], -(M[3] * R.x + M[4] * R.y + M[5] * R.z), M[6], M[7], M[8], -(M[6] * R.x + M[7] * R.y + M[8] * R.z), 0, 0, 0, 1);
+    });
+    const J = (n) => V3(Lo.J[n]);
+    if (B) {
+      const L = (this.bodyLo = { kLeg: legK(B), kArm: armK(B), hips: J('hips'), sh: diag3(bf(B, 'shoulders'), bf(B, 'chest'), bf(B, 'torsoW')), legIK: Math.abs(bf(B, 'thigh') - bf(B, 'shin')) > 1e-3, arm: {}, leg: {} });
+      for (const s of ['R', 'L']) {
+        const U = 'upperArm' + s, F = 'foreArm' + s, H = 'hand' + s;
+        const e1 = J(F).sub(J(U)), w1 = J(H).sub(J(F));
+        L.arm[s] = { S0: REST[U].clone().sub(REST.chest), e0: REST[F].clone().sub(REST[U]), w0: REST[H].clone().sub(REST[F]), S1: J(U).sub(J('chest')), e1, w1, la: e1.length(), lb: w1.length(), grip: REST[H].clone().sub(REST.weapon) };
+        const T = 'thigh' + s, S = 'shin' + s, Ft = 'foot' + s;
+        const k1 = J(S).sub(J(T)), a1 = J(Ft).sub(J(S));
+        L.leg[s] = { S0: REST[T].clone().sub(REST.hips), e0: REST[S].clone().sub(REST[T]), w0: REST[Ft].clone().sub(REST[S]), S1: J(T).sub(J('hips')), e1: k1, w1: a1, la: k1.length(), lb: a1.length() };
+      }
+    } else this.bodyLo = null;
+    this.fitBody(Lo);
+    if (this.anatomyMode && this.anatomyMode !== 'off') this.showAnatomy(this.anatomyMode);
+    return this;
+  }
+  /** His height (m), feet to crown (sim/body.js stature: his bones' lengths). */
+  get stature() {
+    return stature(this.body);
+  }
+  /**
+   * What hangs on his bones moved with his body's maps (sim/body.js): each part's place on its bone
+   * mapped (the pack out with a broad back, the kit on the belt with his hips, the sheath down his
+   * thigh), what is on his head scaled with it (the helmet, the hats, the goggles); his hit zones
+   * laid on his bones' new lengths and widths. A part put back by its own code (a knife drawn and
+   * sheathed) is taken as it is the next time.
+   */
+  fitBody(Lo = rigLayout(this.body)) {
+    const hk = bf(this.body, 'head');
+    const v = _bv[0];
+    for (const [n] of BONES) {
+      const M = Lo.M[n];
+      if (M === I3) continue;
+      const bone = this.bones[n];
+      for (const c of bone.children) {
+        if (c.isBone || c.userData.zone || c.userData.anatomy) continue;
+        let f = c.userData.fit0;
+        if (!f || f.parent !== bone || !c.position.equals(f.mapped) || (n === 'head' && !c.scale.equals(f.scaled))) f = c.userData.fit0 = { parent: bone, p: c.position.clone(), s: c.scale.clone(), mapped: new THREE.Vector3(), scaled: new THREE.Vector3() };
+        m3v(M, f.p, c.position);
+        f.mapped.copy(c.position);
+        if (n === 'head') c.scale.copy(f.s).multiplyScalar(hk);
+        f.scaled.copy(c.scale);
+      }
+    }
+    for (const m of this.zones) {
+      const z = m.userData.zone, M = Lo.M[z.bone], R = REST[z.bone];
+      const a = m3v(M, v.fromArray(z.a).sub(R), _bv[1]), b = m3v(M, _bv[2].fromArray(z.b).sub(R), _bv[2]);
+      const u = _bv[3].copy(b).sub(a).normalize();
+      const p = m3v(M, _bv[4].set(1, 0, 0).addScaledVector(u, -u.x).normalize(), _bv[4]);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(UP, u);
+      m.scale.set(z.r * p.length(), a.distanceTo(b) * z.len, z.r * p.length());
+    }
+    return this;
+  }
+  /** (update's: his body's fit of the last frame off again, the clip's own hips, weapon and limbs back) */
+  unfitPose() {
+    const R = this.bodyRaw;
+    this.bones.hips.position.copy(R.hips);
+    this.bones.weapon.position.copy(R.weapon);
+    for (let i = 0; i < R.n; i++) R.bones[i].quaternion.copy(R.q[i]);
+    R.n = 0;
+    R.on = false;
+  }
+  /**
+   * (update's, after the clip: the average man's pose fitted to his body) The hips' drop with his
+   * legs' length (his feet on the ground); the weapon's place with his shoulders; each hand to its
+   * grip on the weapon (or, free, where his arm's length takes it the clip's way), each foot where
+   * his leg puts it when the thigh and shin are not of one proportion. Bone transforms only, nothing
+   * allocated.
+   */
+  fitPose() {
+    const L = this.bodyLo, b = this.bones;
+    const R = (this.bodyRaw ??= { hips: new THREE.Vector3(), weapon: new THREE.Vector3(), bones: [], q: Array.from({ length: 12 }, () => new THREE.Quaternion()), n: 0, on: false });
+    R.hips.copy(b.hips.position);
+    R.weapon.copy(b.weapon.position);
+    R.n = 0;
+    R.on = true;
+    b.hips.position.sub(REST.hips).multiplyScalar(L.kLeg).add(L.hips);
+    m3v(L.sh, R.weapon, b.weapon.position);
+    const wDelta = _bv[0].copy(b.weapon.position).sub(R.weapon);
+    for (const s of ['R', 'L']) {
+      const A = L.arm[s];
+      const qU = b['upperArm' + s].quaternion, qUF = _bq[0].copy(qU).multiply(b['foreArm' + s].quaternion);
+      // the wrist where the clip has it (the average man's arm), and is that on the weapon's grip?
+      const Ws = _bv[1].copy(A.e0).applyQuaternion(qU).add(A.S0).add(_bv[2].copy(A.w0).applyQuaternion(qUF));
+      const G = _bv[2].copy(A.grip).applyQuaternion(b.weapon.quaternion).add(R.weapon);
+      const h = 1 - sm01((Ws.distanceTo(G) - 0.06) / 0.14);
+      const T = _bv[3].copy(Ws).sub(A.S0).multiplyScalar(L.kArm).add(A.S1);
+      if (h > 0) T.lerp(Ws.add(wDelta), h);
+      this.fitLimb(b['upperArm' + s], b['foreArm' + s], b['hand' + s], A, T);
+    }
+    if (L.legIK) {
+      for (const s of ['R', 'L']) {
+        const G = L.leg[s];
+        const qT = b['thigh' + s].quaternion, qTS = _bq[0].copy(qT).multiply(b['shin' + s].quaternion);
+        const As = _bv[1].copy(G.e0).applyQuaternion(qT).add(_bv[2].copy(G.w0).applyQuaternion(qTS));
+        const T = _bv[3].copy(As).multiplyScalar(L.kLeg).add(G.S1);
+        this.fitLimb(b['thigh' + s], b['shin' + s], b['foot' + s], G, T);
+      }
+    }
+  }
+  /** (fitPose's: two bones of his to a target T in their parent's frame, the end bone kept turned as the clip has it) */
+  fitLimb(U, F, H, A, T) {
+    const qU = U.quaternion, qF = F.quaternion;
+    const qUF = _bq[1].copy(qU).multiply(qF);
+    const E = _bv[4].copy(A.e1).applyQuaternion(qU).add(A.S1);
+    const W = _bv[5].copy(A.w1).applyQuaternion(qUF).add(E);
+    if (W.distanceToSquared(T) < 1e-6) return;
+    const R = this.bodyRaw;
+    for (const x of [U, F, H]) {
+      R.bones[R.n] = x;
+      R.q[R.n++].copy(x.quaternion);
+    }
+    const qHc = _bq[2].copy(qUF).multiply(H.quaternion);
+    const E1 = ik2(A.S1, T, A.la, A.lb, _bv[6].copy(E).sub(A.S1), _bv[7]);
+    const qU1 = _bq[3].setFromUnitVectors(E.sub(A.S1).normalize(), _bv[5].copy(E1).sub(A.S1).normalize()).multiply(qU);
+    const qUF1 = _bq[4].copy(qU1).multiply(qF);
+    qUF1.premultiply(_bq[5].setFromUnitVectors(_bv[4].copy(A.w1).applyQuaternion(qUF1).normalize(), _bv[5].copy(T).sub(E1).normalize()));
+    U.quaternion.copy(qU1);
+    F.quaternion.copy(qU1.invert().multiply(qUF1));
+    H.quaternion.copy(qUF1.invert().multiply(qHc));
+  }
+  /**
+   * His anatomy drawn on him (render/anatomyVision.js anatomyGroups): 'xray' his bones, 'echo' his
+   * vessels and organs, 'off' none. Each segment's on its bone (the limbs' turned from the anatomy's
+   * standing axis onto the bone's), so it moves with every clip, his own body's (sim/anatomy.js
+   * segmentsOf): what the hit tests meet. Seen through him (the Rig's Body section).
+   */
+  showAnatomy(mode = 'off') {
+    this.anatomyMode = mode;
+    for (const o of this.anatomyParts ?? []) {
+      o.parent?.remove(o);
+      o.traverse((m) => m.geometry?.dispose());
+    }
+    this.anatomyParts = [];
+    if (mode !== 'xray' && mode !== 'echo') return this;
+    const Lo = rigLayout(this.body);
+    for (const [id, g] of anatomyGroups(mode, this.body)) {
+      const bone = this.bones[SEG_BONE[id]];
+      if (!bone) continue;
+      const w = new THREE.Group();
+      w.userData.anatomy = true;
+      w.renderOrder = 10;
+      const q = SEG_AXIS[id];
+      const a = id === 'trunk' ? null : V3(segmentOf(this.body, id).a);
+      if (q) w.quaternion.copy(q), w.position.copy(a).applyQuaternion(q).negate();
+      else if (id.startsWith('foot')) w.position.copy(a).negate();
+      else w.position.fromArray(Lo.J[bone.name]).negate();
+      w.add(g);
+      w.traverse((m) => (m.frustumCulled = false));
+      bone.add(w);
+      this.anatomyParts.push(w);
+    }
+    return this;
+  }
   dispose() {
     for (const s of this.flames ?? []) s.parent?.remove(s);
     if (this.parts.tanks?.userData.onGround) this.parts.tanks.parent?.remove(this.parts.tanks);
@@ -7063,4 +7319,13 @@ export class OperatorFigure {
     this.group.parent?.remove(this.group);
     this.mat.dispose();
   }
+}
+// (what is hung on him later, his looks, his kit, his clothes, his weapons put back: fitted to his body too, setBody)
+for (const k of ['setLooks', 'setLoadout', 'setOutfit', 'setSword', 'setPrimary', 'setSidearm', 'reequip']) {
+  const f = OperatorFigure.prototype[k];
+  OperatorFigure.prototype[k] = function (...a) {
+    const r = f.apply(this, a);
+    if (this.body) this.fitBody();
+    return r;
+  };
 }

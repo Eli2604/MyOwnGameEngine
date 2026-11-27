@@ -151,11 +151,11 @@ test('looks on the figure: hair, chains, a rope coil on its bones; skin, tattoos
   assert.equal(f.mat.userData.uTattoo.value, 0);
 });
 
-test('the Agent tab: name, kind, skills, gear, clothing and looks, animations — in that order; every kind; looks on the figure', () => {
+test('the Agent tab: name, kind, skills, gear, clothing and looks, body, animations — in that order; every kind; looks and body on the figure', () => {
   const el = doc.createElement('div');
   doc.body.append(el);
   const e = man({ archetype: 'soldier', skills: null });
-  const calls = { looks: [], skills: 0, anims: 0, primary: [] };
+  const calls = { looks: [], skills: 0, anims: 0, primary: [], body: [], anatomy: [] };
   const ui = mountAgentPanel(el, {
     selected: () => e,
     openSkills: () => calls.skills++,
@@ -170,9 +170,27 @@ test('the Agent tab: name, kind, skills, gear, clothing and looks, animations �
     sidearm: () => 'none',
     setSidearm: () => {},
     setLooks: (L) => calls.looks.push(L),
+    body: () => e.body ?? null,
+    setBody: (B) => calls.body.push((e.body = B)),
+    anatomy: (m) => calls.anatomy.push(m),
+    anatomyMode: () => calls.anatomy.at(-1) ?? 'off',
   });
   const steps = () => el.querySelectorAll('.lab').map((h) => h.textContent).filter((t) => /^\d\./.test(t));
-  assert.deepEqual(steps().map((t) => t.split(' ')[1]), ['Name', 'Kind', 'Skills', 'Gear', 'Clothing', 'Animations']);
+  assert.deepEqual(steps().map((t) => t.split(' ')[1]), ['Name', 'Kind', 'Skills', 'Gear', 'Clothing', 'Body', 'Animations']);
+  // the body (rig/bodyPanel.js): a preset, then a bone on its own; the height read out; the x-ray and echo
+  const preset = el.querySelector('[data-id="bodyPreset"]');
+  preset.value = 'tallLean';
+  preset.dispatch('change');
+  assert.equal(calls.body.at(-1).preset, 'tallLean');
+  assert.match(el.querySelector('[data-id="bodyStats"]').textContent, /Height 1.98 m/);
+  const thigh = el.querySelector('[data-body="thigh"]');
+  thigh.value = '1.2';
+  thigh.dispatch('input');
+  assert.equal(calls.body.at(-1).thigh, 1.2);
+  assert.match(el.querySelector('[data-id="bodyStats"]').textContent, /Height 2.01 m/, 'the height from the bones');
+  el.querySelector('[data-anatomy="xray"]').click();
+  el.querySelector('[data-anatomy="echo"]').click();
+  assert.deepEqual(calls.anatomy, ['xray', 'echo']);
   // the kinds offered
   const kindSel = el.querySelectorAll('select')[0];
   assert.deepEqual(kindSel.children.map((o) => o.value), KINDS);

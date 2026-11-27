@@ -637,7 +637,14 @@ keep (ai/agents.js), in this order:
    ponytail, a beard) and its colour, tattoos, chains across the chest, a rope coiled over the
    shoulder: shown on the figure as they are set, and drawn so in the world (render/enemies.js
    `setLooks`);
-6. **Animations**: what follows from his kind, skills and gear, **🎬 Open animations**.
+6. **Body** (rig/bodyPanel.js `mountBodySection`; sim/body.js): his skeleton's proportions. A preset
+   to start from (average, tall and lean, short and stocky, heavy, woman, teenager), then each bone's
+   length and width on its own slider (shown in cm where it is a length), live on the figure; his
+   height (the bones' lengths added up), mass, reach and stride read out. **🦴 X-ray** and **🫀 Echo**
+   draw his own anatomy on the stage's figures, on their bones (operator/rig.js `showAnatomy`): set
+   two men to two presets (the squad's members) to see them side by side. Saved with the agent,
+   carried by a squad into scenes and Play; **↺ Average** puts him back;
+7. **Animations**: what follows from his kind, skills and gear, **🎬 Open animations**.
 
 💾 Save agent keeps it in the library (in this browser); the presets (Knight, Samurai, Rifleman,
 Rex the dog, a Jeep: `AGENT_PRESETS`) are a start.

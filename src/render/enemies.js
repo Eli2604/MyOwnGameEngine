@@ -889,6 +889,11 @@ export class EnemyRenderer {
       // (his face his own: seeded by who he is, garment.js faceOf)
       f.setLooks?.(looks ? { seed: e.id ?? e.name, ...looks } : null);
     }
+    // his body as designed (sim/body.js: his skeleton's proportions; a pooled figure takes each man's)
+    if (f.bodyOf !== (e.body ?? null)) {
+      f.bodyOf = e.body ?? null;
+      f.setBody?.(f.bodyOf);
+    }
     adjustFigure(f, e);
     g.visible = !e.devoured;
     if (e.devoured) return;
