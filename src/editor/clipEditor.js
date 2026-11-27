@@ -2,6 +2,7 @@ import { ADJ_BONES, BONE_LABELS, IK_TARGETS, PREVIEW_RATES, evalKeys, setKey, re
 import { HANDS } from '../ai/customReg.js';
 import { KINDS, EVENT_TYPES, ROOT6, copyPose, pastePose, mirrorAt, mirrorClip } from '../ai/customAnims.js';
 import { GROUP_NAMES } from './animations.js';
+import { keyTimes, moveKeys, deleteKeys, scaleKeys, copyKeys, pasteKeys } from '../rig/clipHistory.js';
 
 /**
  * A new animation and its editor (the Rig: "+ New animation" in the animations overlay and the
@@ -38,6 +39,15 @@ import { GROUP_NAMES } from './animations.js';
  * transport has Space and the arrows), o.keyAt(keys, u, value, rest) (how an edit is keyed: by
  * default a key there, setKey; the copy's: keyLocal, the motion round it held as it was), o.head
  * (the line at its top; null: none).
+ *
+ *   Keys       (all sections) the keys on a timeline: picked one by one (a click; Ctrl or Shift:
+ *              more), all or none; the picked moved a frame back or on, copied and pasted at the
+ *              time shown, deleted, or scaled in time (spread or drawn together about the first)
+ * o.transport (true): the Rig's transport bar plays it (rig/clipTransport.js: one bar for the Clips
+ * folder and the docked editors): the Preview has no play, step or scrub of its own, and no keys.
+ * o.baseOf(kind, name) (optional): the built-in's own motion under the keys, sampled (ai/customAnims.js
+ * sampleBase: [[x, y, z]] per phase; kind 'bone' or 'root'): drawn as a faint line in the curves, the
+ * keyed curve over it as the whole motion (the built-in's turn with the key's added).
  */
 const DEG = 180 / Math.PI;
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -184,7 +194,7 @@ export function mountClipEditor(el, o) {
   };
   let ui = {};
   let heads = [];
-  function curve(keys, ch, k, label, colour, width = 3) {
+  function curve(keys, ch, k, label, colour, width = 3, base = null) {
     const svg = document.createElementNS(SVGNS, 'svg');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.setAttribute('class', 'ae-curve');
@@ -192,9 +202,29 @@ export function mountClipEditor(el, o) {
     svg.setAttribute('height', H);
     svg.dataset.channel = label;
     const n = 64, v = new Array(width).fill(0), vals = [];
-    for (let i = 0; i <= n; i++) vals.push(evalKeys(keys, i / n, C().loop, v)[ch] * k);
-    const big = Math.max(0.2 * k, ...vals.map(Math.abs));
+    // (the built-in's own motion under the keys: its value at phase u, sampled)
+    const bAt = base?.length
+      ? (u) => {
+          const m = base.length - 1, x = Math.max(0, Math.min(m, u * m)), i = Math.min(m - 1, Math.floor(x)), f = x - i;
+          const a = base[i][ch] ?? 0, b = (base[i + 1] ?? base[i])[ch] ?? 0;
+          return (a + (b - a) * f) * k;
+        }
+      : () => 0;
+    for (let i = 0; i <= n; i++) vals.push(evalKeys(keys, i / n, C().loop, v)[ch] * k + bAt(i / n));
+    const bvals = base?.length ? Array.from({ length: n + 1 }, (_, i) => bAt(i / n)) : [];
+    const big = Math.max(0.2 * k, ...vals.map(Math.abs), ...bvals.map(Math.abs));
     const y = (val) => H / 2 - (val / big) * (H / 2 - 6);
+    if (bvals.length) {
+      const bp = document.createElementNS(SVGNS, 'path');
+      bp.setAttribute('d', bvals.map((val, i) => `${i ? 'L' : 'M'}${fmt((i / n) * W, 1)} ${fmt(y(val), 1)}`).join(' '));
+      bp.setAttribute('fill', 'none');
+      bp.setAttribute('stroke', '#c8c8c8');
+      bp.setAttribute('stroke-opacity', 0.35);
+      bp.setAttribute('stroke-dasharray', '3 2');
+      bp.setAttribute('stroke-width', 1.2);
+      bp.dataset.base = '1';
+      svg.append(bp);
+    }
     const path = document.createElementNS(SVGNS, 'path');
     path.setAttribute('d', vals.map((val, i) => `${i ? 'L' : 'M'}${fmt((i / n) * W, 1)} ${fmt(y(val), 1)}`).join(' '));
     path.setAttribute('fill', 'none');
@@ -210,7 +240,7 @@ export function mountClipEditor(el, o) {
     for (const key of keys) {
       const c = document.createElementNS(SVGNS, 'circle');
       c.setAttribute('cx', fmt(key[0] * W, 1));
-      c.setAttribute('cy', fmt(y(key[ch + 1] * k), 1));
+      c.setAttribute('cy', fmt(y(key[ch + 1] * k + bAt(key[0])), 1));
       c.setAttribute('r', 3.5);
       c.setAttribute('fill', colour);
       c.style.cursor = 'pointer';
@@ -277,6 +307,21 @@ export function mountClipEditor(el, o) {
     );
   }
   function drawPreview(box) {
+    if (o.transport) {
+      // (the Rig's transport bar plays it: the time, the keys and events along it, the onion)
+      const marks = mk('div', 'ae-marks');
+      marks.dataset.id = 'marks';
+      ui.marks = marks;
+      const time = mk('div', 'ae-read');
+      time.dataset.id = 'time';
+      ui.time = time;
+      box.append(mk('div', 'ae-dim', 'Played, paused, stepped and scrubbed on the transport bar at the bottom (Space, ← →).'), marks, time, check('Onion skin: the poses at the keys before and after, ghosts', st.onion, (v) => {
+        st.onion = v;
+        o.setOnion?.(v);
+      }, 'onion'));
+      drawMarks();
+      return;
+    }
     const row = mk('div', 'ae-row');
     const play = btn(o.clock.playing ? '⏸' : '▶', () => {
       o.clock.playing = !o.clock.playing;
@@ -336,6 +381,75 @@ export function mountClipEditor(el, o) {
         return m;
       }),
     );
+  }
+  /** The keys, several at once: picked on a timeline; moved, copied and pasted, deleted, scaled in time. */
+  st.sel = [];
+  st.copied = null;
+  function drawKeys(box) {
+    const line = mk('div', 'ae-marks ae-keysel');
+    line.dataset.id = 'keyLine';
+    ui.keyLine = line;
+    const read = mk('div', 'ae-read');
+    read.dataset.id = 'keyRead';
+    ui.keyRead = read;
+    const note = (m) => ui.keyRead && (ui.keyRead.textContent = m);
+    const frame = () => 1 / Math.max(1, o.clock.stepFps * per());
+    const act = (fn) => {
+      if (!st.sel.length) return note('Pick keys first (click them on the line; Ctrl or Shift: more)');
+      fn();
+      changed();
+      drawKeyLine();
+    };
+    const row = mk('div', 'ae-row');
+    row.append(
+      btn('All', () => ((st.sel = keyTimes(C())), drawKeyLine()), 'Pick every key', '', 'keyAll'),
+      btn('None', () => ((st.sel = []), drawKeyLine()), 'Pick none', '', 'keyNone'),
+      btn('◀', () => act(() => (st.sel = moveKeys(C(), st.sel, -frame()))), 'The picked keys a frame earlier', '', 'keyBack'),
+      btn('▶', () => act(() => (st.sel = moveKeys(C(), st.sel, frame()))), 'The picked keys a frame later', '', 'keyFwd'),
+      btn('⧉ Copy', () => {
+        if (!st.sel.length) return note('Pick keys first');
+        st.copied = copyKeys(C(), st.sel);
+        note(`${st.sel.length} key${st.sel.length === 1 ? '' : 's'} copied`);
+      }, 'The picked keys (every channel at their times)', '', 'keyCopy'),
+      btn('📋 Paste here', () => {
+        if (!st.copied) return note('Copy keys first');
+        st.sel = pasteKeys(C(), st.copied, phase());
+        changed();
+        drawKeyLine();
+      }, 'At the time shown, the first of them there', '', 'keyPaste'),
+      btn('✕ Delete', () => act(() => (deleteKeys(C(), st.sel), (st.sel = []))), 'Take the picked keys out', '', 'keyDelete'),
+    );
+    const row2 = mk('div', 'ae-row');
+    row2.append(
+      mk('span', 'ae-dim', 'Scale in time'),
+      btn('×0.8', () => act(() => (st.sel = scaleKeys(C(), st.sel, 0.8))), 'Draw them together (quicker), about the first', '', 'keyScaleIn'),
+      btn('×1.25', () => act(() => (st.sel = scaleKeys(C(), st.sel, 1.25))), 'Spread them out (slower), about the first', '', 'keyScaleOut'),
+    );
+    box.append(line, read, row, row2);
+    drawKeyLine();
+  }
+  function drawKeyLine() {
+    if (!ui.keyLine) return;
+    const T = keyTimes(C());
+    st.sel = st.sel.filter((u) => T.some((t) => Math.abs(t - u) < 1e-3));
+    ui.keyLine.replaceChildren(
+      ...T.map((u) => {
+        const on = st.sel.some((s) => Math.abs(s - u) < 1e-3);
+        const m = mk('span', 'ae-mk key' + (on ? ' on' : ''));
+        m.style.left = `${u * 100}%`;
+        m.title = `A key at ${fmt(u, 3)} (click: pick it; Ctrl or Shift: more)`;
+        m.dataset.u = fmt(u, 4);
+        m.addEventListener('click', (ev) => {
+          const more = ev?.ctrlKey || ev?.shiftKey || ev?.metaKey;
+          if (more) st.sel = on ? st.sel.filter((s) => Math.abs(s - u) > 1e-3) : [...st.sel, u];
+          else st.sel = [u];
+          seek(u);
+          drawKeyLine();
+        });
+        return m;
+      }),
+    );
+    if (ui.keyRead) ui.keyRead.textContent = `${T.length} key time${T.length === 1 ? '' : 's'} · ${st.sel.length} picked`;
   }
   function drawBones(box) {
     const c = C();
@@ -592,9 +706,11 @@ export function mountClipEditor(el, o) {
   function drawCurves() {
     heads = [];
     const c = C();
-    if (ui.curves && st.bone) ui.curves.replaceChildren(...['x', 'y', 'z'].map((ax, i) => curve(c.bones[st.bone]?.keys ?? [], i, DEG, `${ax} °`, COLOURS[i])));
-    if (ui.rootCurves) ui.rootCurves.replaceChildren(...ROOT6.map(([k], i) => curve(c.root, i, 1, `root ${k}`, COLOURS[i], 6)));
+    const bb = st.bone ? o.baseOf?.('bone', st.bone) : null, br = o.baseOf?.('root');
+    if (ui.curves && st.bone) ui.curves.replaceChildren(...['x', 'y', 'z'].map((ax, i) => curve(c.bones[st.bone]?.keys ?? [], i, DEG, `${ax} °`, COLOURS[i], 3, bb)));
+    if (ui.rootCurves) ui.rootCurves.replaceChildren(...ROOT6.map(([k], i) => curve(c.root, i, 1, `root ${k}`, COLOURS[i], 6, i < 3 ? br : null)));
     drawMarks();
+    drawKeyLine();
     tick(true);
   }
   function draw() {
@@ -609,6 +725,7 @@ export function mountClipEditor(el, o) {
     }
     if (on('clip')) drawClip(section('Clip'));
     if (on('preview')) drawPreview(section('Preview'));
+    if (on('keys')) drawKeys(section('Keys (several at once: move, copy, delete, scale in time)'));
     if (on('bones')) drawBones(section(o.sections ? 'Bones (turned at the frame shown)' : 'Bones (keyed over the whole body)'));
     if (on('root')) drawRoot(section(o.sections ? 'Root (moved and turned at the frame shown)' : 'Root (moved and turned: jumps, rolls, steps)'));
     if (on('ik')) drawIK(section(o.sections ? 'IK (a hand or foot pinned at the frame shown)' : 'IK (hands and feet on points, keyed)'));
@@ -663,7 +780,7 @@ export function mountClipEditor(el, o) {
       ui.play?.click();
     }
   };
-  if (o.keys !== false) globalThis.window?.addEventListener?.('keydown', key);
+  if (o.keys !== false && !o.transport) globalThis.window?.addEventListener?.('keydown', key);
   draw();
   return { refresh: draw, tick, selectBone, state: st, keyPhases, dispose: () => globalThis.window?.removeEventListener?.('keydown', key) };
 }
@@ -678,6 +795,8 @@ if (typeof document !== 'undefined' && !document.getElementById('ce-style')) {
 .ae-mk { position: absolute; top: 0; transform: translateX(-50%); cursor: pointer; font-size: 11px; line-height: 14px; }
 .ae-mk.key { width: 7px; height: 7px; top: 4px; background: #c9b994; transform: translateX(-50%) rotate(45deg); }
 .ae-mk.ev { color: #ffd27a; }
+.ae-keysel { height: 18px; background: rgba(255,255,255,.05); border-radius: 3px; }
+.ae-keysel .ae-mk.key.on { background: #ff9a4a; box-shadow: 0 0 0 2px rgba(255,154,74,.45); }
 `;
   document.head.append(s);
 }

@@ -4,6 +4,9 @@ import { DISCIPLINES, DISCIPLINE_KEYS, NODES, ACT_NODE } from './skills.js';
 import { MELEE } from './melee.js';
 import { LABELS, ONCE } from '../operator/rig.js';
 import { ADJ_BONES, evalKeys, setKey } from '../operator/animAdjust.js';
+import { MOVES as PK_MOVES } from './parkour.js';
+import SHIPPED from '../data/clips.js';
+import './crowdGait.js'; // (the crowd and stand-ins walk as an overridden walk or run does)
 
 /**
  * New animations made in the Rig (the animation editor's "+ New animation"): clips of one's own,
@@ -23,7 +26,10 @@ import { ADJ_BONES, evalKeys, setKey } from '../operator/animAdjust.js';
  *     needs: { hands: (customReg.js HANDS), kinds: ['human', 'dog', 'animal', 'vehicle'] },
  *     skill: null | { discipline, node, label, tier (1..4), cost, requires: [node ids] } }
  *
- *   of: (a built-in clip's edited copy only) the built-in it stands in for (its base too)
+ *   of: (a built-in clip's edited copy only) the built-in it stands in for (its base too, unless baked)
+ *   act: (a parkour act's copy, duplicate or Save-as) the parkour move whose root path it is
+ *        carried along (ai/parkour.js MOVES: the Rig carries it over its obstacle as the act)
+ *   baked: (bakeClip) the clip it was recorded from: its motion sampled into keys over the rest pose
  *
  * The library (loadCustom / saveCustom, in the browser beside the agents; exportAll / importAll
  * with them as one JSON): { clips: { id: clip }, disciplines: { key: { label, icon, colour } },
@@ -79,6 +85,8 @@ export function normalizeClip(c = {}) {
     skill: null,
   };
   if (typeof c.of === 'string' && c.of) o.of = c.of;
+  if (typeof c.act === 'string' && PK_MOVES[c.act]) o.act = c.act;
+  if (typeof c.baked === 'string' && c.baked) o.baked = c.baked;
   if (!o.needs.kinds.length) o.needs.kinds = ['human'];
   for (const [b, B] of Object.entries(c.bones ?? {})) if (ADJ_BONES.includes(b) && B) o.bones[b] = { amp: clamp(num(B.amp, 1), 0, 3), keys: keys(B.keys, 3) };
   for (const t of ['handL', 'handR', 'footL', 'footR']) {
@@ -116,6 +124,8 @@ export function normalizeClip(c = {}) {
 export function newClip(o = {}, sourceInfo = null) {
   const c = normalizeClip({ name: o.name, label: o.label, group: o.group, length: o.length ?? sourceInfo?.duration ?? 1, loop: o.loop ?? sourceInfo?.loops ?? false, blendIn: o.blendIn, blendOut: o.blendOut, needs: o.needs });
   if (o.from === 'duplicate' && o.source) c.base = o.source;
+  // (a parkour act duplicated or recorded: carried along its root path as the act is)
+  if (o.source && PK_MOVES[o.source] && o.from !== 'blank') c.act = o.source;
   return c;
 }
 
@@ -236,12 +246,142 @@ export function keyLocal(keys, u, v, rest, span = 0.1, loop = false) {
 }
 /** A clip (a built-in's copy, or a custom one) saved as a new animation in the library (o: { name, label, group }): its id. */
 export function saveAsClip(lib, src, o = {}) {
-  const c = normalizeClip({ ...JSON.parse(JSON.stringify(src)), id: null, of: null, name: o.name || src.name, label: o.label || o.name || src.label, group: o.group || src.group });
+  // (a parkour act's copy keeps its move: the new clip is carried along the act's root path)
+  const act = src.act ?? [src.of, src.base, src.baked].find((k) => PK_MOVES[k]) ?? null;
+  const c = normalizeClip({ ...JSON.parse(JSON.stringify(src)), id: null, of: null, act, name: o.name || src.name, label: o.label || o.name || src.label, group: o.group || src.group });
   let id = c.id, n = 2;
   while (lib.clips[id] || CUSTOM[id]) id = c.id + n++;
   c.id = id;
   lib.clips[id] = c;
   return id;
+}
+
+/** The parkour move a clip is carried along (ai/parkour.js MOVES): a built-in act's own, a copy's or a Save-as's act; else null. */
+export function parkourMoveOf(id) {
+  if (PK_MOVES[id]) return id;
+  const c = CUSTOM[id] ?? OVERRIDE[id];
+  return c?.act && PK_MOVES[c.act] ? c.act : null;
+}
+
+/* ---------- the built-in's motion sampled: the curves' base line, and "Bake to keys" ---------- */
+const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion(), _eu = new THREE.Euler();
+const trackAt = (clip, name, t) => {
+  const tr = clip?.tracks.find((x) => x.name === name);
+  return tr ? Array.from(tr.createInterpolant().evaluate(Math.max(0, Math.min(clip.duration, t)))) : null;
+};
+/**
+ * A mixer clip (src: THREE.AnimationClip) sampled at n + 1 phases (i / n): each bone's turn from
+ * the rest pose (rest: the '_rest' clip), as XYZ Euler (rad), and the hips moved from where they
+ * rest (m). → { n, bones: { b: [[x, y, z] per phase] }, root: [[x, y, z] per phase] }. The curves
+ * show it as the built-in's motion under an edited copy's keys (its "base line").
+ */
+export function sampleBase(src, rest, n = 48) {
+  const out = { n, bones: {}, root: [] };
+  if (!src) return out;
+  for (const b of ADJ_BONES) {
+    const a = trackAt(rest, b + '.quaternion', 0);
+    if (!a || !trackAt(src, b + '.quaternion', 0)) continue;
+    const A = [];
+    for (let i = 0; i <= n; i++) {
+      const s = trackAt(src, b + '.quaternion', (i / n) * src.duration);
+      _qa.fromArray(a).invert().multiply(_qb.fromArray(s));
+      _eu.setFromQuaternion(_qa, 'XYZ');
+      A.push([_eu.x, _eu.y, _eu.z]);
+    }
+    out.bones[b] = A;
+  }
+  const h0 = trackAt(rest, 'hips.position', 0);
+  for (let i = 0; i <= n; i++) {
+    const s = trackAt(src, 'hips.position', (i / n) * src.duration);
+    out.root.push(s && h0 ? [s[0] - h0[0], s[1] - h0[1], s[2] - h0[2]] : [0, 0, 0]);
+  }
+  return out;
+}
+/**
+ * "Bake to keys": a clip (a built-in's edited copy, its base the built-in; or a custom clip over a
+ * clip) recorded into keys over the rest pose, so the whole motion is there to retime and edit.
+ * At each sample (o.fps a second, 8..96 of them) every bone's turn is the base's (src: its mixer
+ * clip) with the copy's key over it (rest⁻¹ · src · key, as the layer plays it:
+ * operator/animAdjust.js), the root the hips' move plus the copy's root keys; its IK pins and
+ * events kept. Its base becomes '_rest' (baked: what it was recorded from). The base's other
+ * tracks (the weapon, the fingers) and what the game lays over it at run time (planted hands, a
+ * parkour act's root path: its act is kept for that) are not keys.
+ */
+export function bakeClip(c, src, rest, o = {}) {
+  const fps = o.fps ?? 12;
+  const n = Math.max(8, Math.min(96, Math.round(c.length * fps)));
+  const B = normalizeClip(JSON.parse(JSON.stringify(c)));
+  const m = B.loop ? n : n + 1;
+  const bones = {}, root = [];
+  const v3 = [0, 0, 0], v6 = [0, 0, 0, 0, 0, 0];
+  for (const b of ADJ_BONES) {
+    const a = trackAt(rest, b + '.quaternion', 0);
+    const has = !!(src && trackAt(src, b + '.quaternion', 0));
+    const K = c.bones[b]?.keys ?? [];
+    if (!a || (!has && !K.length)) continue;
+    const keys = [];
+    for (let i = 0; i < m; i++) {
+      const u = i / n;
+      const s = has ? trackAt(src, b + '.quaternion', u * src.duration) : a;
+      _qa.fromArray(a).invert().multiply(_qb.fromArray(s));
+      if (K.length) {
+        evalKeys(K, u, c.loop, v3);
+        _qa.multiply(_qc.setFromEuler(_eu.set(v3[0], v3[1], v3[2], 'XYZ')));
+      }
+      _eu.setFromQuaternion(_qa, 'XYZ');
+      keys.push([u, _eu.x, _eu.y, _eu.z]);
+    }
+    if (keys.some((k) => Math.abs(k[1]) + Math.abs(k[2]) + Math.abs(k[3]) > 1e-4)) bones[b] = { amp: 1, keys };
+  }
+  const h0 = trackAt(rest, 'hips.position', 0);
+  for (let i = 0; i < m; i++) {
+    const u = i / n;
+    const s = src && h0 ? trackAt(src, 'hips.position', u * src.duration) : null;
+    const r = c.root.length ? evalKeys(c.root, u, c.loop, v6) : [0, 0, 0, 0, 0, 0];
+    root.push([u, (s ? s[0] - h0[0] : 0) + r[0], (s ? s[1] - h0[1] : 0) + r[1], (s ? s[2] - h0[2] : 0) + r[2], r[3], r[4], r[5]]);
+  }
+  B.bones = bones;
+  B.root = root.some((k) => k.slice(1).some((x) => Math.abs(x) > 1e-4)) ? root : [];
+  const from = c.baked ?? (c.base !== '_rest' ? c.base : c.of) ?? null;
+  if (from) B.baked = from;
+  const act = c.act ?? [c.of, c.base].find((k) => PK_MOVES[k]);
+  if (act) B.act = act;
+  B.base = '_rest';
+  return B;
+}
+
+/* ---------- the project's shipped animations (src/data/clips.js) ---------- */
+let SHIPPED_N = null;
+/** The animations shipped with the game (src/data/clips.js), normalized. */
+export function shippedLibrary() {
+  return (SHIPPED_N ??= normalizeLibrary(SHIPPED ?? {}));
+}
+/** (tests) the shipped animations replaced: what installCustom lays under the browser's. */
+export function setShipped(lib) {
+  SHIPPED_N = normalizeLibrary(lib ?? {});
+  return SHIPPED_N;
+}
+/** Two libraries as one: b's clips, overrides and disciplines over a's. */
+export function mergeLibraries(a = emptyLibrary(), b = emptyLibrary()) {
+  return { clips: { ...(a.clips ?? {}), ...(b.clips ?? {}) }, disciplines: { ...(a.disciplines ?? {}), ...(b.disciplines ?? {}) }, overrides: { ...(a.overrides ?? {}), ...(b.overrides ?? {}) } };
+}
+/** A built-in's saved copy: the browser's, else the project's shipped one (null: none). */
+export function savedOverride(id, lib = LIB) {
+  return lib?.overrides?.[id] ?? shippedLibrary().overrides[id] ?? null;
+}
+/**
+ * The project's file as it should be with this library's animations in it (the Rig's "⇪ To the
+ * project", scripts/clips.mjs): the shipped ones, this library's over them. ids (optional): only
+ * those clips and overrides added. → { kind: 'fireSim.clips', version, clips, disciplines, overrides }.
+ */
+export function projectLibrary(lib = LIB, ids = null) {
+  const L = normalizeLibrary(lib);
+  if (ids) {
+    const keep = new Set(ids);
+    for (const k of Object.keys(L.clips)) if (!keep.has(k)) delete L.clips[k];
+    for (const k of Object.keys(L.overrides)) if (!keep.has(k)) delete L.overrides[k];
+  }
+  return { kind: 'fireSim.clips', version: 1, ...normalizeLibrary(mergeLibraries(shippedLibrary(), L)) };
 }
 
 /* ---------- the library ---------- */
@@ -257,7 +397,8 @@ export function normalizeLibrary(L = {}) {
   }
   for (const [k, c] of Object.entries(L?.overrides ?? {})) {
     if (!c || !k || k.startsWith(CUSTOM_PREFIX)) continue;
-    o.overrides[k] = normalizeClip({ ...c, of: k, base: k, id: overrideId(k) });
+    // (its base the built-in, unless it was baked into keys over the rest pose: bakeClip)
+    o.overrides[k] = normalizeClip({ ...c, of: k, base: c.base === '_rest' ? '_rest' : k, id: overrideId(k) });
   }
   for (const [k, D] of Object.entries(L?.disciplines ?? {})) {
     if (!/^[A-Za-z][\w-]*$/.test(k) || (DISCIPLINES[k] && !DISCIPLINES[k].custom)) continue;
@@ -324,19 +465,21 @@ function uninstall() {
 export function installCustom(lib = loadCustom()) {
   uninstall();
   LIB = normalizeLibrary(lib);
-  for (const [k, D] of Object.entries(LIB.disciplines)) {
+  // (the project's shipped animations under the browser's own: src/data/clips.js; an edit here wins)
+  const USE = mergeLibraries(shippedLibrary(), LIB);
+  for (const [k, D] of Object.entries(USE.disciplines)) {
     if (DISCIPLINES[k]) continue;
     DISCIPLINES[k] = { label: D.label, icon: D.icon, colour: D.colour, nodes: {}, custom: true };
     DISCIPLINE_KEYS.push(k);
     INSTALLED.discs.push(k);
   }
   // the built-in clips edited and saved: played in their place
-  for (const [k, c] of Object.entries(LIB.overrides)) {
+  for (const [k, c] of Object.entries(USE.overrides)) {
     OVERRIDE[k] = c;
     INSTALLED.overrides.push(k);
   }
   const placed = [];
-  for (const c of Object.values(LIB.clips)) {
+  for (const c of Object.values(USE.clips)) {
     CUSTOM[c.id] = c;
     LABELS[c.id] = c.label;
     if (!c.loop) ONCE[c.id] = 1;

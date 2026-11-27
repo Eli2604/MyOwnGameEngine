@@ -52,13 +52,16 @@ import { ARCHETYPES, ARCHETYPE_KEYS, archetypeKit } from '../ai/archetypes.js';
 import { openSkillsOverlay, openAnimsOverlay, openAnimEditor, drawTreeSummary } from './overlays.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { clipInfo } from '../operator/rig.js';
-import { PreviewClock, defaultAdjust, mergeSets, cleanSet, periodOf, loopsOf, IK_TARGETS } from '../operator/animAdjust.js';
+import { defaultAdjust, mergeSets, cleanSet, periodOf, loopsOf, IK_TARGETS } from '../operator/animAdjust.js';
 import { loadAnimSets, saveAnimSets, putAnimSet } from '../ai/agents.js';
 import { AnimGhost, IKGizmos, boneAt } from './animGhost.js';
 import { installCustom, saveCustom, customLibrary, newClip, recordFrom, disciplineKey, exportAll, importAll } from '../ai/customAnims.js';
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
-import { overrideClip, keyLocal, spanFor, saveAsClip } from '../ai/customAnims.js';
-import { TransportClock, mountTransport, mountSaveRow } from './clipTransport.js';
+import { overrideClip, keyLocal, spanFor, saveAsClip, bakeClip, sampleBase, savedOverride, projectLibrary, parkourMoveOf } from '../ai/customAnims.js';
+import { TransportClock, mountTransport, mountSaveRow, mountFlowOptions, FLOW0 } from './clipTransport.js';
+import { ClipHistory, keyTimes, restore as restoreClip } from './clipHistory.js';
+import { SkeletonView, FlowViz, figureSkeleton, chainSkeleton, samplesFrom, TRAIL_JOINTS } from './motionViz.js';
+import { dragonZones } from '../ai/dragon.js';
 import { mountClipEditor } from '../editor/clipEditor.js';
 import { ADJ_BONES, setKey } from '../operator/animAdjust.js';
 import { forgetCustom } from '../operator/rig.js';
@@ -688,7 +691,8 @@ export function mountRig(root, opts = {}) {
         toast(`${this.name}: ${whyNot(this.fig.handling, name).replace('Not with', 'not with')}`);
         return this;
       }
-      if (PARKOUR_ACTS[name]) return this.parkour(name);
+      // (a parkour act, or a clip made from one: carried along the act's root path: ai/customAnims.js parkourMoveOf)
+      if (PARKOUR_ACTS[name] || (CUSTOM[name] && parkourMoveOf(name))) return this.parkour(name);
       if (EVADE_ACTS[name]) return this.evade(name);
       if (CASUALTY_ACTS[name]?.partner) return this.casualty(name);
       if (MELEE_ACTS[name]?.d) return this.spar(name);
@@ -707,16 +711,20 @@ export function mountRig(root, opts = {}) {
      * the move's path (ai/parkour.js rootAt) while the clip plays, and it starts over after a pause.
      */
     parkour(kind, h = pkHeight) {
-      const act = PARKOUR_ACTS[kind];
-      h = parkourHeight(kind, h);
-      const n = PK_MOVES[kind].geo;
+      // (kind: the clip played; move: the act whose path and obstacle it goes over, its own or the one it was made from)
+      const move = parkourMoveOf(kind) ?? kind;
+      const act = PARKOUR_ACTS[move];
+      h = parkourHeight(move, h);
+      const n = PK_MOVES[move].geo;
       const geo = { ...n, h };
       if (act.prop === 'cover') geo.pre = n.pre;
       const yaw = this.d.yaw, dir = [Math.sin(yaw), Math.cos(yaw)];
       // where the move starts: the obstacle about his home
       const back = act.prop === 'wall' ? n.pre + n.thick / 2 : act.prop === 'cover' ? n.pre / 2 : n.pre;
       const from = [this.home[0] - dir[0] * back, act.prop === 'drop' ? h : 0, this.home[2] - dir[1] * back];
-      this.pk = { kind, t: 0, dur: PK_MOVES[kind].dur, geo, from, dir, yaw, wait: 0 };
+      this.pk = { kind, move, t: 0, dur: CUSTOM[kind]?.length ?? PK_MOVES[move].dur, geo, from, dir, yaw, wait: 0 };
+      // (its feet fitted to this obstacle's height: operator/rig.js fitParkour)
+      this.fig.pkFit = { kind: move, clip: kind, geo };
       this.pkProp = makeProp(act.prop, geo, from, yaw);
       scene.add(this.pkProp);
       this.fig.play(kind, { restart: true, fade: 0 });
@@ -831,7 +839,7 @@ export function mountRig(root, opts = {}) {
       const u = Math.min(1, P.t / P.dur);
       if (P.roll) this.d.p = rollPoint(P.kind, u, P.from, P.yaw);
       else {
-        const [f, up] = rootAt(P.kind, u, P.geo);
+        const [f, up] = rootAt(P.move ?? P.kind, u, P.geo);
         this.d.p = [P.from[0] + P.dir[0] * f, P.from[1] + up, P.from[2] + P.dir[1] * f];
       }
       this.d.yaw = P.yaw;
@@ -843,6 +851,7 @@ export function mountRig(root, opts = {}) {
       if (u >= 1) P.wait = 0.9;
     }
     endParkour() {
+      if (this.fig) this.fig.pkFit = null;
       if (!this.pk) return;
       if (this.pk.cas) this.pk.cas.dispose();
       this.d.yaw = this.pk.yaw;
@@ -1429,13 +1438,15 @@ export function mountRig(root, opts = {}) {
     e.anim ??= {};
     e.anim[id] ??= copy(animSets[arch]?.[id] ?? defaultAdjust());
     const get = () => ((e.anim ??= {})[id] ??= defaultAdjust());
-    animEd = { e, id, info, clock: new PreviewClock(), fig: null, ghost: null, ghostOn: false, gizmos: null, gizmosOn: true, bone: null, tried: 0 };
+    // (played on the Rig's transport bar: one clock and one bar for all the editors)
+    animEd = { e, id, info, clock: trTake(), fig: null, ghost: null, ghostOn: false, gizmos: null, gizmosOn: true, bone: null, tried: 0 };
     const A = animEd;
     const archLabel = ARCHETYPES[arch]?.label ?? arch;
     animEdOv = openAnimEditor(e, id, {
       info,
       get,
       clock: A.clock,
+      transport: true,
       changed: () => applyAnim(e),
       reading: () => (e.fig.adjLayer ? { slide: e.fig.adjLayer.slide, locked: e.fig.adjLayer.locked, reach: e.fig.adjLayer.reach } : null),
       setGhost: (on) => (A.ghostOn = on),
@@ -1538,13 +1549,14 @@ export function mountRig(root, opts = {}) {
     const e = selected;
     if (!e || e.d.dead || !CUSTOM[id]) return null;
     const get = () => customLibrary().clips[id];
-    animEd = { e, id, custom: true, info: { duration: get().length, loops: get().loop }, clock: new PreviewClock(), fig: null, ghost: null, ghostOn: false, gizmos: null, gizmosOn: true, bone: null, tried: 0, onion: null, onionOn: false };
+    animEd = { e, id, custom: true, info: { duration: get().length, loops: get().loop }, clock: trTake(), fig: null, ghost: null, ghostOn: false, gizmos: null, gizmosOn: true, bone: null, tried: 0, onion: null, onionOn: false };
     const Ed = animEd;
     e.patrol = null;
     e.fig.play(id, { fade: 0, restart: true });
     animEdOv = openClipEditor(e, id, {
       get,
       clock: Ed.clock,
+      transport: true,
       changed: () => {
         const c = get();
         forgetCustom(c);
@@ -1640,7 +1652,10 @@ export function mountRig(root, opts = {}) {
     if (!animEd && TR.gizmos) {
       TR.gizmos.dragging = ev.value ? ikDrag.object?.userData.ik ?? null : null;
       if (ev.value) trEditing();
-      else TR.ui?.refresh();
+      else {
+        trHistFlush(true);
+        TR.ui?.refresh();
+      }
       return;
     }
     if (!animEd?.gizmos) return;
@@ -1735,7 +1750,175 @@ export function mountRig(root, opts = {}) {
   // rotate gizmo, the hand and foot balls; the paths of the hands and feet over the clip.
   // eslint-disable-next-line no-var
   var TR = { clock: new TransportClock(), e: null, id: null, held: false, pick: null, drafts: {}, ui: null, edFor: undefined, bone: null, gizmos: null, gizmosOn: true, lines: null, pathsOn: true, pathsDirty: true, pathsAt: 0, lastU: 0, bar: null, save: null, boneDragging: false };
+  // (the undo and redo of each clip's edits: rig/clipHistory.js; the clip sampled once per edit, S,
+  // and the built-in under an edited copy, SB, for the paths and the flow: rig/motionViz.js; the
+  // skeleton view; the built-in's own motion for the curves' base line)
+  Object.assign(TR, { hist: {}, histDirty: false, S: null, SB: null, SBkey: null, sampleVer: 0, flow: null, flowF: FLOW0(), skel: null, skFig: null, skHuman: null, dragonSk: null, baseS: {} });
   const trOn = () => !!selected && !selected.d.dead && (kind === 'human' || kind === 'squad') && people() && !animEd;
+  /** The transport's clock for a docked editor (the card's ✏️ editor, the new animation's): from the start, playing. */
+  function trTake() {
+    if (TR.held) trRelease();
+    TR.clock.t = 0;
+    TR.clock.playing = true;
+    return TR.clock;
+  }
+  /** A docked editor's clip on the transport: its period and whether it loops. */
+  function trEdClip() {
+    const A = animEd;
+    const cus = A.custom ? CUSTOM[A.id] : null;
+    const a = cus ?? A.e.anim?.[A.id] ?? defaultAdjust();
+    return { T: Math.max(0.05, cus ? cus.length : periodOf(a, A.info.duration)), L: cus ? cus.loop : loopsOf(a, A.info.loops) };
+  }
+  function trEdStep(k) {
+    const c = trEdClip();
+    TR.clock.step(k, c.T, c.L);
+    animEdOv?.ui?.tick?.(true);
+  }
+  function trEdSeek(u) {
+    const c = trEdClip();
+    TR.clock.playing = false;
+    TR.clock.seek(u, c.T);
+    animEdOv?.ui?.tick?.(true);
+  }
+  /** The Save row's state: the Clips folder's clip only (not a docked editor's, not the dragon's skeleton). */
+  const trSaveState = () => {
+    const s = trState();
+    return s && !s.only && !s.editor ? s : null;
+  };
+  /* ---------- undo and redo (rig/clipHistory.js) ---------- */
+  /** The edits made this frame kept as a step (cut: the step ends here: a drag let go). */
+  function trHistFlush(cut = false) {
+    const H = TR.hist[TR.id], D = TR.drafts[TR.id];
+    if (TR.histDirty && H && D) H.commit(D.clip);
+    TR.histDirty = false;
+    if (cut) H?.cut();
+  }
+  function trUndoRedo(redo) {
+    const id = TR.id, D = TR.drafts[id], H = TR.hist[id];
+    if (!D || !H || !TR.e) return;
+    trHistFlush(true);
+    const base = D.clip.base;
+    if (!(redo ? H.redo(D.clip) : H.undo(D.clip))) return;
+    D.dirty = true;
+    forgetCustom(D.clip);
+    if (!TR.held) trPause();
+    // (baked or not: the clip it plays on changed)
+    if (D.clip.base !== base) trReplay(TR.e, id);
+    TR.edFor = undefined;
+    trMountEditor();
+    TR.pathsDirty = true;
+    TR.save?.refresh();
+  }
+  /* ---------- the clip sampled once per edit: the paths, the trails, onion, strobe (rig/motionViz.js) ---------- */
+  const _sv = new THREE.Vector3(), _sm = new THREE.Matrix4();
+  const flowOn = () => TR.flowF.trails || TR.flowF.onion || TR.flowF.strobe || TR.flowF.arrows;
+  function trSampleNow(e, c) {
+    TR.pathsDirty = false;
+    TR.pathsAt = performance.now();
+    if (TR.skFig !== e.fig) {
+      TR.skFig = e.fig;
+      TR.skHuman = figureSkeleton(e.fig);
+    }
+    const sk = TR.skHuman;
+    const n = Math.max(12, Math.min(96, Math.round(c.T * TR.clock.stepFps)));
+    // (a parkour act: in the world, along its path; else in his frame: the flow goes where he goes)
+    const space = c.P ? 'world' : 'figure';
+    const buf = new Float32Array(sk.names.length * 3);
+    const P = c.P, pt = P?.t, pw = P?.wait;
+    const u0 = TR.clock.u(c.T, c.loops);
+    const at = (u) => {
+      trHold(e, c, u);
+      e.update(0);
+      e.fig.group.updateMatrixWorld(true);
+      sk.read(buf);
+      if (space === 'figure') {
+        _sm.copy(e.fig.group.matrixWorld).invert();
+        for (let i = 0; i < buf.length; i += 3) _sv.fromArray(buf, i).applyMatrix4(_sm).toArray(buf, i);
+      }
+      const J = {};
+      const put = (k, o) => {
+        o.getWorldPosition(_sv);
+        if (space === 'figure') _sv.applyMatrix4(_sm);
+        J[k] = _sv.toArray();
+      };
+      for (const j of Object.keys(TRAIL_JOINTS)) if (e.fig.bones[j]) put(j, e.fig.bones[j]);
+      if (e.fig.flash) put('muzzle', e.fig.flash);
+      return { skel: buf, joints: J };
+    };
+    const D = TR.drafts[c.id];
+    const clip = D?.clip ?? CUSTOM[c.id] ?? OVERRIDE[c.id];
+    e.fig.sampling = true;
+    try {
+      TR.S = samplesFrom(at, { n, T: c.T, names: sk.names, pairs: sk.pairs, keys: clip ? keyTimes(clip) : [], space });
+      // the built-in under an edited copy: sampled with the copy out of use (once per clip and height)
+      if (D?.live && !D.custom && D.clip.base === c.id && OVERRIDE[c.id] === D.clip) {
+        const bk = `${c.id}|${e.fig.clipName(c.id)}|${pkHeight}|${n}`;
+        if (TR.SBkey !== bk) {
+          delete OVERRIDE[c.id];
+          try {
+            TR.SB = samplesFrom(at, { n, T: c.T, names: sk.names, pairs: sk.pairs, space });
+          } finally {
+            OVERRIDE[c.id] = D.clip;
+          }
+          TR.SBkey = bk;
+        }
+      } else {
+        TR.SB = null;
+        TR.SBkey = null;
+      }
+    } finally {
+      e.fig.sampling = false;
+      trHold(e, c, u0);
+      e.update(0);
+      if (P) {
+        P.t = pt;
+        P.wait = pw;
+      }
+      if (!TR.held) e.fig.setPhase(null);
+    }
+    TR.sampleVer++;
+    // the paths of the hands and feet (and the built-in's, faint)
+    for (const l of TR.lines.children) {
+      l.geometry.dispose();
+      const src = l.userData.base ? TR.SB : TR.S;
+      l.geometry = new THREE.BufferGeometry().setFromPoints(src ? src.frames.map((f) => new THREE.Vector3().fromArray(f.joints[l.name] ?? [0, 0, 0])) : []);
+      if (l.userData.base) l.computeLineDistances();
+    }
+  }
+  /** Each frame: the flow shown at the time shown (built again only after an edit: FlowViz.update's key). */
+  function trFlow(e, c) {
+    const F = TR.flowF;
+    TR.flow.update(String(TR.sampleVer), () => TR.S, () => (F.base !== false ? TR.SB : null), F.joints);
+    TR.flow.follow(e?.fig.group.matrixWorld);
+    TR.flow.root.visible = !!c;
+    if (!c) return;
+    const joint = TR.bone && TRAIL_JOINTS[TR.bone] ? TR.bone : F.joint;
+    TR.flow.show({ trails: F.trails, base: F.base, onion: F.onion ? F.onionN : 0, onionStep: F.onionStep, strobe: F.strobe ? F.strobeN : 0, arrows: F.arrows, joint }, TR.clock.u(c.T, c.loops));
+  }
+  /* ---------- the skeleton over whatever the Rig shows (rig/motionViz.js) ---------- */
+  function trSkeleton() {
+    const V = TR.skel;
+    if (!V || V.mode === 'off') return;
+    let src = null, body = null;
+    if (dragonRig?.active) {
+      TR.dragonSk ??= chainSkeleton(() => {
+        const d = dragonRig.stage.dragon;
+        return d?.spine ? dragonZones(d, dragonRig.stage.world).map((z) => ({ name: z.k, pts: z.pts.map((q) => q.p) })) : [];
+      }, dragonRig.group);
+      src = TR.dragonSk;
+      body = dragonRig.drawer?.figures?.[0]?.root ?? null;
+    } else if (selected?.fig && people()) {
+      if (TR.skFig !== selected.fig) {
+        TR.skFig = selected.fig;
+        TR.skHuman = figureSkeleton(selected.fig);
+      }
+      src = TR.skHuman;
+      body = selected.fig.group;
+    }
+    V.setSource(src, body);
+    V.pick(TR.bone ? [TR.bone] : animEd?.bone ? [animEd.bone] : []);
+    V.update();
+  }
   /** The clip on the transport: its id, its parkour act (the root path) if it is one, its period (s), whether it loops. */
   function trClip(e = TR.e) {
     const id = TR.id;
@@ -1747,21 +1930,35 @@ export function mountRig(root, opts = {}) {
   }
   /** What the bar and the Save row show. */
   function trState() {
+    // (nothing before the stage is shown: show() sets TR.live)
+    if (!TR.live) return null;
+    // (a docked editor open: its clip on the bar, played by it)
+    if (animEd && animEd.e === selected) {
+      const c = trEdClip();
+      return { id: animEd.id, label: LABELS[animEd.id] ?? animEd.id, T: c.T, loops: c.L, editor: true, builtin: !animEd.custom, overridden: !!OVERRIDE[animEd.id], edited: false };
+    }
+    // (the dragon: no clips here; the skeleton only)
+    if (dragonRig?.active) return { only: 'skeleton', label: '🐉 The dragon' };
     if (!TR.e || !TR.id || TR.e !== selected || !trOn()) return null;
     const c = trClip(selected);
     if (!c) return null;
-    const D = TR.drafts[TR.id];
-    return { id: TR.id, label: LABELS[TR.id] ?? TR.id, T: c.T, loops: c.loops, builtin: !isCustomId(TR.id), overridden: !!customLibrary().overrides?.[TR.id], edited: !!D?.dirty };
+    const D = TR.drafts[TR.id], H = TR.hist[TR.id];
+    return { id: TR.id, label: LABELS[TR.id] ?? TR.id, T: c.T, loops: c.loops, builtin: !isCustomId(TR.id), overridden: !!savedOverride(TR.id), edited: !!D?.dirty, canUndo: !!H?.canUndo || (TR.histDirty && !!H), canRedo: !!H?.canRedo, baked: (D?.clip ?? CUSTOM[TR.id])?.base === '_rest' };
   }
   /** The clip edited here (made the first time it is asked for: a built-in's copy, not yet in use; a custom clip itself). */
   function draftOf(id) {
     let D = TR.drafts[id];
     if (D) return D;
-    if (CUSTOM[id]) return (TR.drafts[id] = { clip: customLibrary().clips[id] ?? CUSTOM[id], custom: true, dirty: false, live: true });
-    const saved = customLibrary().overrides?.[id];
+    if (CUSTOM[id]) {
+      D = TR.drafts[id] = { clip: customLibrary().clips[id] ?? CUSTOM[id], custom: true, dirty: false, live: true };
+      TR.hist[id] = new ClipHistory(D.clip);
+      return D;
+    }
+    const saved = savedOverride(id);
     const info = clipInfo(id) ?? { duration: trClip()?.T ?? 1, loops: !ONCE[id] };
     const clip = saved ? JSON.parse(JSON.stringify(saved)) : overrideClip(id, info, LABELS[id] ?? id);
     D = TR.drafts[id] = { clip, custom: false, dirty: false, live: false };
+    TR.hist[id] = new ClipHistory(clip);
     return D;
   }
   /** An edit is being keyed: held where he is, the copy put in use (he plays it in the built-in's place from now on). */
@@ -1770,6 +1967,7 @@ export function mountRig(root, opts = {}) {
     if (!e || !id) return;
     const D = draftOf(id);
     D.dirty = true;
+    TR.histDirty = true;
     if (!TR.held) trPause();
     if (!D.live) {
       D.live = true;
@@ -1861,7 +2059,7 @@ export function mountRig(root, opts = {}) {
       // (an act picked: he plays it; a parkour act's name is its clip's)
       const k = TR.pick;
       TR.pick = null;
-      trAdopt(shown === k || PARKOUR_ACTS[k] ? k : shown);
+      trAdopt(shown === k || PARKOUR_ACTS[k] || parkourMoveOf(k) ? k : shown);
     } else if (shown !== TR.id) {
       // held (edited, paused): he stays on it; a once clip done and looping: again; else what he plays now
       if (TR.id && (TR.held || (TR.clock.loop && ONCE[TR.id] && TR.id !== 'die' && TR.id !== 'hit' && !e.d.dead))) trReplay(e, TR.id);
@@ -1889,6 +2087,7 @@ export function mountRig(root, opts = {}) {
   /** Each frame, after his update: the bar, the folder, the gizmos and the paths. */
   function trAfter() {
     const e = TR.e;
+    if (TR.histDirty) trHistFlush();
     TR.bar?.tick();
     TR.ui?.tick();
     if (Math.random() < 0.1) TR.save?.refresh();
@@ -1917,39 +2116,33 @@ export function mountRig(root, opts = {}) {
     } else if ((!on || !TR.bone) && boneDrag.object) boneDrag.detach();
     trPaths(e);
   }
-  /** The paths of the hands and feet over the clip (lines), worked out while he is held, again after an edit. */
+  /**
+   * The paths of the hands and feet over the clip (lines; the built-in's under an edited copy,
+   * faint and dashed) and the flow of the moves: the clip sampled once (trSampleNow) when it is
+   * taken up and again after each edit, held or playing; drawn from that until the next.
+   */
   const PATH_COLOURS = { handL: '#ffd27a', handR: '#ffb27c', footL: '#7cc8ff', footR: '#6cc070' };
   function trPaths(e) {
-    if (!TR.lines) {
+    if (!TR.flow) {
+      TR.flow = new FlowViz(scene);
       TR.lines = new THREE.Group();
       for (const [k, col] of Object.entries(PATH_COLOURS)) {
         const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthTest: false }));
         l.renderOrder = 8;
         l.name = k;
-        TR.lines.add(l);
+        const b = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineDashedMaterial({ color: col, transparent: true, opacity: 0.35, depthTest: false, dashSize: 0.03, gapSize: 0.02 }));
+        b.renderOrder = 7;
+        b.name = k;
+        b.userData.base = true;
+        TR.lines.add(l, b);
       }
-      scene.add(TR.lines);
+      TR.flow.root.add(TR.lines);
     }
     const c = e && trClip(e);
-    TR.lines.visible = !!c && TR.pathsOn && TR.held;
-    if (!c || !TR.pathsOn || !TR.held || !TR.pathsDirty || performance.now() - TR.pathsAt < 150) return;
-    TR.pathsDirty = false;
-    TR.pathsAt = performance.now();
-    const u0 = TR.clock.u(c.T, c.loops), n = 48;
-    const pts = { handL: [], handR: [], footL: [], footR: [] };
-    e.fig.sampling = true;
-    for (let i = 0; i <= n; i++) {
-      trHold(e, c, i / n);
-      e.update(0);
-      for (const k in pts) pts[k].push(e.fig.bones[k].getWorldPosition(new THREE.Vector3()));
-    }
-    e.fig.sampling = false;
-    trHold(e, c, u0);
-    e.update(0);
-    for (const l of TR.lines.children) {
-      l.geometry.dispose();
-      l.geometry = new THREE.BufferGeometry().setFromPoints(pts[l.name]);
-    }
+    TR.lines.visible = !!c && TR.pathsOn;
+    for (const l of TR.lines.children) if (l.userData.base) l.visible = TR.flowF.base !== false;
+    if (c && (TR.pathsOn || flowOn()) && TR.pathsDirty && performance.now() - TR.pathsAt > 150) trSampleNow(e, c);
+    trFlow(e, c);
   }
   /** A bone picked (on him, or in the folder's list): the rotate gizmo on it. */
   function trSelectBone(b) {
@@ -1968,7 +2161,10 @@ export function mountRig(root, opts = {}) {
     controls.enabled = !ev.value;
     TR.boneDragging = ev.value;
     if (ev.value) trEditing();
-    else TR.ui?.refresh();
+    else {
+      trHistFlush(true);
+      TR.ui?.refresh();
+    }
   });
   const _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _eu = new THREE.Euler();
   boneDrag.addEventListener('objectChange', () => {
@@ -1982,10 +2178,11 @@ export function mountRig(root, opts = {}) {
     const D = draftOf(TR.id), c = trClip();
     const u = TR.clock.u(c.T, c.loops);
     const keys = (D.clip.bones[b] ??= { amp: 1, keys: [] }).keys;
-    if (D.custom) setKey(keys, u, [_eu.x, _eu.y, _eu.z]);
+    if (D.custom || D.clip.base === '_rest') setKey(keys, u, [_eu.x, _eu.y, _eu.z]);
     else keyLocal(keys, u, [_eu.x, _eu.y, _eu.z], [0, 0, 0], spanFor(D.clip.length), D.clip.loop);
     forgetCustom(D.clip);
     TR.pathsDirty = true;
+    TR.histDirty = true;
   });
   /** A hand or foot ball dragged: its point (figure space) pinned at the frame shown, the limb reaching it. */
   function trDragIK(t) {
@@ -1999,6 +2196,7 @@ export function mountRig(root, opts = {}) {
     else keyLocal(keys, u, [p.x, p.y, p.z, 1], [p.x, p.y, p.z, 0], spanFor(D.clip.length), D.clip.loop);
     forgetCustom(D.clip);
     TR.pathsDirty = true;
+    TR.histDirty = true;
   }
   /** The Clips folder: the clip shown edited at the frame shown (its bones, root, hands and feet). */
   function trMountEditor() {
@@ -2019,13 +2217,16 @@ export function mountRig(root, opts = {}) {
     TR.ui = mountClipEditor(el, {
       get: () => draftOf(id).clip,
       clock: TR.clock,
-      sections: ['bones', 'root', 'ik'],
+      sections: ['keys', 'bones', 'root', 'ik'],
       keys: false,
+      // (the built-in's own motion under the keys, faint in the curves: ai/customAnims.js sampleBase)
+      baseOf: (k, name) => trBaseOf(id, k, name),
       head: D.custom ? ' · a new animation, edited at the frame shown' : ' · built-in: edited as a copy over it, at the frame shown',
       keyAt: (keys, u, v, rest) => {
         trEditing();
         const C = draftOf(id).clip;
-        return draftOf(id).custom ? setKey(keys, u, v) : keyLocal(keys, u, v, rest, spanFor(C.length), C.loop);
+        // (a custom clip, or a copy baked into keys: a key there; else eased in over the built-in)
+        return draftOf(id).custom || C.base === '_rest' ? setKey(keys, u, v) : keyLocal(keys, u, v, rest, spanFor(C.length), C.loop);
       },
       changed: () => trEditing(),
       endOf: (t) => {
@@ -2037,6 +2238,54 @@ export function mountRig(root, opts = {}) {
       selectBone: (b) => trSelectBone(b),
     });
   }
+  /** The built-in's own motion under clip id's keys (a bone's turns or the root's moves at 49 phases), or null (over the rest pose). */
+  function trBaseOf(id, k, name) {
+    const e = TR.e, D = TR.drafts[id];
+    const b = D?.clip.base;
+    if (!e || !b || b === '_rest') return null;
+    const key = e.fig.clipName(b);
+    const S = (TR.baseS[key] ??= sampleBase(e.fig.actions[key]?.getClip() ?? null, A.clips._rest, 48));
+    return k === 'bone' ? S.bones[name] ?? null : S.root;
+  }
+  /** ⤓ Bake to keys: the clip shown recorded into keys over the rest pose (ai/customAnims.js bakeClip), in place. */
+  function trBake() {
+    const e = TR.e, id = TR.id;
+    if (!e || !id) return '';
+    const D = draftOf(id);
+    if (D.clip.base === '_rest') return 'Its keys are the whole motion already';
+    const src = e.fig.actions[e.fig.clipName(D.clip.base)]?.getClip() ?? A.clips[D.clip.base];
+    if (!src || !A.clips._rest) return 'Nothing to bake it from';
+    trEditing();
+    const B = bakeClip(D.clip, src, A.clips._rest);
+    restoreClip(D.clip, JSON.stringify(B));
+    forgetCustom(D.clip);
+    trReplay(e, id);
+    TR.histDirty = true;
+    TR.edFor = undefined;
+    trMountEditor();
+    TR.pathsDirty = true;
+    TR.save?.refresh();
+    const n = Object.values(D.clip.bones).reduce((s, x) => s + x.keys.length, 0);
+    return `Baked: ${Object.keys(D.clip.bones).length} bones, ${n} keys and the root over the rest pose (Ctrl+Z to undo; Save to keep)`;
+  }
+  /** ⇪ To the project: the saved animations into src/data/clips.js (the dev server's save), else downloaded as clips.json. */
+  async function trToProject() {
+    const L = projectLibrary(customLibrary());
+    const json = JSON.stringify(L);
+    const n = `${Object.keys(L.clips).length} animations, ${Object.keys(L.overrides).length} overrides`;
+    try {
+      const r = await fetch('/__dev/clips', { method: 'POST', headers: { 'content-type': 'application/json' }, body: json });
+      if (r.ok) return `Written into the project: src/data/clips.js (${n}): shipped with the game from the next load`;
+    } catch {
+      /* (no dev server's save: downloaded instead) */
+    }
+    try {
+      saveFile(new Blob([json], { type: 'application/json' }), 'clips.json').catch(() => {}); // (ui/saveFile.js)
+    } catch {
+      /* (no download here) */
+    }
+    return `Downloaded clips.json (${n}): put it into the project with “node scripts/clips.mjs merge clips.json”, or run the server with --dev-save and press this again`;
+  }
   /** Put the library in use again after a save (keepCustom), the edits not saved still in use here. */
   function trKeep() {
     keepCustom();
@@ -2046,6 +2295,7 @@ export function mountRig(root, opts = {}) {
   function trDrop(id) {
     const D = TR.drafts[id];
     delete TR.drafts[id];
+    delete TR.hist[id];
     if (D && !D.custom && OVERRIDE[id] === D.clip) delete OVERRIDE[id];
   }
   /** Leaving the Rig: the edits not saved dropped (the world plays what is saved). */
@@ -2068,6 +2318,7 @@ export function mountRig(root, opts = {}) {
   function trSave() {
     const id = TR.id, D = TR.drafts[id];
     if (!id || !D?.dirty) return 'Nothing changed';
+    delete TR.hist[id];
     if (D.custom) {
       delete TR.drafts[id];
       trKeep();
@@ -2084,7 +2335,7 @@ export function mountRig(root, opts = {}) {
     const id = TR.id;
     if (!id) return '';
     const D = TR.drafts[id];
-    const src = D?.clip ?? CUSTOM[id] ?? customLibrary().overrides?.[id] ?? overrideClip(id, clipInfo(id) ?? { duration: trClip()?.T ?? 1, loops: !ONCE[id] }, LABELS[id] ?? id);
+    const src = D?.clip ?? CUSTOM[id] ?? savedOverride(id) ?? overrideClip(id, clipInfo(id) ?? { duration: trClip()?.T ?? 1, loops: !ONCE[id] }, LABELS[id] ?? id);
     const nid = saveAsClip(customLibrary(), src, { name, label: name, group });
     // (the edit not saved went into the new one: the built-in as it was, here)
     if (D && !D.custom) trDrop(id);
@@ -2100,38 +2351,58 @@ export function mountRig(root, opts = {}) {
     delete customLibrary().overrides?.[id];
     trKeep();
     trRefresh();
-    return `${LABELS[id] ?? id}: as made`;
+    // (the project ships an edit of it: that one plays: src/data/clips.js)
+    return savedOverride(id) ? `${LABELS[id] ?? id}: back to the project’s shipped edit (src/data/clips.js)` : `${LABELS[id] ?? id}: as made`;
   }
   TR.bar = mountTransport(root, {
     clock: TR.clock,
     state: trState,
-    pause: trPause,
-    play: trPlay,
-    step: trStepK,
-    seek: trSeek,
+    // (a docked editor open: the bar plays its clip on the same clock)
+    pause: () => (animEd ? (TR.clock.playing = false) : trPause()),
+    play: () => (animEd ? (TR.clock.playing = true) : trPlay()),
+    step: (k) => (animEd ? trEdStep(k) : trStepK(k)),
+    seek: (u) => (animEd ? trEdSeek(u) : trSeek(u)),
     paths: (on) => {
       TR.pathsOn = on;
       TR.pathsDirty = true;
     },
-    active: () => shown && trOn(),
+    undo: () => trUndoRedo(false),
+    redo: () => trUndoRedo(true),
+    skeleton: (m) => (TR.skel ??= new SkeletonView(scene)).setMode(m),
+    flowState: TR.flowF,
+    flow: () => (TR.pathsDirty = TR.pathsDirty || !TR.S),
+    active: () => shown && (trOn() || !!animEd),
   });
   {
     const host = document.createElement('span');
     host.className = 'saveHost';
     tabsEl.after(host);
-    TR.save = mountSaveRow(host, { state: trState, save: trSave, saveAs: trSaveAs, revert: trRevert, groups: clipGroups });
+    TR.save = mountSaveRow(host, { state: trSaveState, save: trSave, saveAs: trSaveAs, revert: trRevert, groups: clipGroups, bake: trBake, toProject: trToProject });
   }
   trMountEditor();
+  // the flow's options (which joints have trails, the onion's and the strobe's frames), under the Clips folder
+  {
+    const det = document.createElement('details');
+    det.className = 'clipEdit flowEdit';
+    det.dataset.id = 'flowEdit';
+    const sum = document.createElement('summary');
+    sum.className = 'lab';
+    sum.textContent = '〰 The flow of the moves (trails, onion, strobe)';
+    det.append(sum);
+    $('clipEdit')?.after(det);
+    mountFlowOptions(det, TR.flowF, () => TR.flow?.invalidate());
+  }
   // the Obstacle slider: the selected act's range; moving it replays the act over the new height
   let pkLast = null;
   const pkSlider = $('pkH');
   function pkShow(k) {
-    const a = PARKOUR_ACTS[k];
+    const m = parkourMoveOf(k) ?? k;
+    const a = PARKOUR_ACTS[m];
     if (!a) return;
     pkLast = k;
     pkSlider.min = a.min;
     pkSlider.max = a.max;
-    const h = parkourHeight(k, pkHeight);
+    const h = parkourHeight(m, pkHeight);
     pkSlider.value = h;
     $('pkHo').textContent = h.toFixed(2) + ' m';
   }
@@ -2972,6 +3243,7 @@ export function mountRig(root, opts = {}) {
       if (heliRig?.active) forceSound.heliEvents(heliRig.stage.world.events);
     }
     vehicleRig.update(dt);
+    if (A) trSkeleton();
     controls.update();
     renderer.render(scene, camera);
     frames++;
@@ -3010,6 +3282,7 @@ export function mountRig(root, opts = {}) {
   function show() {
     if (shown || disposed) return;
     shown = true;
+    TR.live = true;
     root.hidden = false;
     addEventListener('resize', resize);
     resize();
@@ -3022,6 +3295,7 @@ export function mountRig(root, opts = {}) {
   function hide() {
     if (!shown) return;
     shown = false;
+    TR.live = false;
     trDropUnsaved();
     renderer.setAnimationLoop(null);
     removeEventListener('resize', resize);
@@ -3031,6 +3305,8 @@ export function mountRig(root, opts = {}) {
     hide();
     disposed = true;
     TR.bar?.dispose();
+    TR.flow?.dispose();
+    TR.skel?.dispose();
     TR.ui?.dispose?.();
     clearInterval(ED?.timer);
     clearTimeout(toast.h);

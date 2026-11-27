@@ -157,3 +157,90 @@ test('the Save row: Save when edited, Save as a name and a group, Revert on an o
   R.refresh();
   assert.equal(q('clipRevert').hidden, true);
 });
+
+test('undo and redo on the bar (↶ ↷, Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z); the skeleton and the flow toggled; the dragon: the skeleton only', async () => {
+  const { stackBottom, mountFlowOptions, FLOW0 } = await import('../src/rig/clipTransport.js');
+  const C = new TransportClock();
+  const calls = [];
+  let state = { id: 'walk', label: 'Walk', T: 1.1, loops: true, canUndo: false, canRedo: false };
+  let keydown = null;
+  const add = globalThis.window.addEventListener;
+  globalThis.window.addEventListener = (t, f) => (t === 'keydown' ? (keydown = f) : add(t, f));
+  const el = doc.createElement('div');
+  const F = FLOW0();
+  const T = mountTransport(el, {
+    clock: C,
+    state: () => state,
+    undo: () => calls.push('undo'),
+    redo: () => calls.push('redo'),
+    skeleton: (m) => calls.push('skel:' + m),
+    flow: (f) => calls.push('flow:' + ['trails', 'onion', 'strobe', 'arrows'].filter((k) => f[k]).join()),
+    flowState: F,
+    active: () => true,
+  });
+  globalThis.window.addEventListener = add;
+  const q = (id) => el.querySelector(`[data-id="${id}"]`);
+  T.tick();
+  assert.equal(q('trUndo').disabled, true, 'nothing to undo');
+  state = { ...state, canUndo: true };
+  T.tick();
+  assert.equal(q('trUndo').disabled, false);
+  assert.equal(q('trRedo').disabled, true);
+  q('trUndo').click();
+  keydown({ code: 'KeyZ', ctrlKey: true, target: doc.body, preventDefault() {} });
+  keydown({ code: 'KeyY', ctrlKey: true, target: doc.body, preventDefault() {} });
+  keydown({ code: 'KeyZ', ctrlKey: true, shiftKey: true, target: doc.body, preventDefault() {} });
+  assert.deepEqual(calls, ['undo', 'undo', 'redo', 'redo']);
+  // (typing in a field: its own undo)
+  keydown({ code: 'KeyZ', ctrlKey: true, target: Object.assign(doc.createElement('input'), { type: 'text' }), preventDefault() {} });
+  assert.equal(calls.length, 4);
+  // the skeleton and the flow
+  const s = q('trSkel');
+  s.value = 'ghost';
+  s.dispatch('change');
+  assert.equal(calls.at(-1), 'skel:ghost');
+  q('trTrails').click();
+  q('trStrobe').click();
+  assert.equal(calls.at(-1), 'flow:trails,strobe');
+  assert.equal(F.trails && F.strobe, true, 'the options the stage reads');
+  assert.equal(q('trOnion').getAttribute('aria-pressed'), 'false');
+  // the dragon: no clip, only the skeleton on the bar
+  state = { only: 'skeleton', label: '🐉 The dragon' };
+  T.tick();
+  assert.equal(T.el.hidden, false);
+  assert.equal(q('trPlay').hidden, true);
+  assert.ok(!q('trSkel').hidden, 'the skeleton shown');
+  assert.equal(q('trName').textContent, '🐉 The dragon');
+  // the flow's options in the Clips folder
+  const box = doc.createElement('div');
+  const got = [];
+  mountFlowOptions(box, F, (f) => got.push(f.joints.join()));
+  const j = box.querySelector('[data-id="fj_muzzle"]');
+  j.checked = true;
+  j.dispatch('change');
+  assert.equal(got.at(-1), 'handL,handR,footL,footR,muzzle');
+  const sn = box.querySelector('[data-id="strobeN"]');
+  sn.value = '5';
+  sn.dispatch('input');
+  assert.equal(F.strobeN, 5);
+  // above the hint line, however many lines it wraps to
+  assert.equal(stackBottom(null, 700), 62, 'no hint: where it was');
+  assert.equal(stackBottom({ top: 660, height: 28 }, 700), 62, 'one line: room enough');
+  assert.equal(stackBottom({ top: 626, height: 50 }, 700), 82, 'two lines: lifted over them');
+  T.dispose();
+});
+
+test('the Save row: bake to keys, and to the project (a message, or a promise of one)', async () => {
+  let state = { id: 'walk', label: 'Walk', builtin: true, overridden: true, edited: false, baked: false };
+  const el = doc.createElement('div');
+  const R = mountSaveRow(el, { state: () => state, bake: () => 'Baked', toProject: () => Promise.resolve('Written') });
+  const q = (id) => el.querySelector(`[data-id="${id}"]`);
+  q('clipBake').click();
+  assert.equal(q('saveMsg').textContent, 'Baked');
+  q('clipToProject').click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(q('saveMsg').textContent, 'Written');
+  state = { ...state, baked: true };
+  R.refresh();
+  assert.equal(q('clipBake').disabled, true, 'baked already');
+});

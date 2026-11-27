@@ -48,7 +48,7 @@ import { knows } from '../ai/skills.js';
 import * as THREE from 'three';
 import { SC } from './sculpt.js';
 import { makeOperatorMaterial } from './shader.js';
-import { rootKeys, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
+import { rootKeys, rootAt as pkRootAt, mono, MOVES as PK_MOVES, PARKOUR } from '../ai/parkour.js';
 import { rollKeys, rollAt, ROLLS, ROLL, ROLL_LABELS } from '../ai/evade.js';
 import { recoilSpec, recoilAt, pullTime, pumpTimes } from '../ai/recoil.js';
 import { allows as handlingAllows } from '../ai/weapons.js';
@@ -60,7 +60,7 @@ import { FAST, ZIP, RAPPEL_QUICK, ROPE_T, WINDOW } from '../ai/rope.js';
 import { RT_T } from '../ai/retreat.js';
 import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
 import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
-import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt } from './animAdjust.js';
+import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solveLimb } from './animAdjust.js';
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { garmentOf, faceOf } from './garment.js';
 import { beardShell } from './faceRig.js';
@@ -3484,6 +3484,16 @@ export function operatorClips() {
  * loops, and what its hands and feet hold (the IK ends it uses: a hand on the weapon, on a target
  * such as the wheel or a hold, or free; the feet on the ground, the pedals or pegs, the footwell).
  */
+/** A built-in clip's key pose at phase u (its pose's channels: Euler arrays per bone; null: no such clip). */
+export function clipPose(name, u) {
+  const c = CLIPS[name];
+  if (!c) return null;
+  try {
+    return c[1](c[0] * u, u);
+  } catch {
+    return null;
+  }
+}
 export function clipInfo(name) {
   const c = CLIPS[name];
   if (!c) return null;
@@ -4423,6 +4433,10 @@ export function forgetCustom(c) {
   CUSTOM_C.delete(c);
 }
 const HEAD_FRAME = V3(P.H.o);
+// (fitParkour: the ankle's height over the sole, as the parkour keys place the feet)
+const PK_ANKLE = 0.1;
+const PK_BAND = 0.1;
+const _pkA = new THREE.Vector3();
 const NO_TWIST = 2.3;
 const ROPE_L = V3(P.rw(P.fgp.c)).sub(REST.handL); // the left palm (where it holds the foregrip)
 const ROPE_H = V3([0, 0.92, 0.17]).sub(REST.hips); // the belay device on the harness
@@ -5823,6 +5837,47 @@ export class OperatorFigure {
     return this;
   }
   /**
+   * A parkour act over an obstacle of another height than its clip was made for (pkFit: { kind:
+   * the move (ai/parkour.js MOVES), geo: the obstacle's, clip: the clip that plays it if not the
+   * move's own (a Save-as copy) }; whoever carries him along the move's root path sets it, null
+   * when done). The clip's feet are laid out over the move's nominal obstacle: a foot on its top
+   * at the nominal height, the other on the floor. The root goes up by the obstacle's own height,
+   * so where the two are between (the step up and down of the step and side vaults) a foot would
+   * be off by the difference times how far the root has risen. Each foot is put back where it
+   * belongs: its height in the obstacle's frame stretched from the nominal top to this one (on
+   * the floor, within PK_BAND of it: where it was; within it of the top or above: up or down by
+   * the difference; between: in proportion), the leg reaching it (two-bone IK).
+   */
+  fitParkour() {
+    const F = this.pkFit, a = this.current;
+    const kind = F?.kind;
+    if (!a || !PK_MOVES[kind] || this.shown !== (F.clip ?? kind)) return;
+    const g0 = PK_MOVES[kind].geo, g = { ...g0, ...(F.geo ?? {}) };
+    const drop = kind.startsWith('drop');
+    const H0 = drop ? -g0.h : g0.h, H = drop ? -g.h : g.h;
+    if (!H0 || Math.abs(H - H0) < 1e-4) return;
+    const u = Math.max(0, Math.min(1, a.time / a.getClip().duration));
+    const up0 = pkRootAt(kind, u, g0)[1], up = pkRootAt(kind, u, g)[1];
+    const B = this.bones, grp = this.group;
+    grp.updateMatrixWorld(true);
+    for (const s of ['L', 'R']) {
+      const foot = B['foot' + s];
+      const L = grp.worldToLocal(foot.getWorldPosition(_pkA));
+      // (the sole's height in the nominal obstacle's frame)
+      // (within PK_BAND of the floor or the top: with it; between: stretched)
+      const y = (L.y + up0 - PK_ANKLE) * Math.sign(H0), h0 = Math.abs(H0), h = Math.abs(H);
+      const b = Math.min(PK_BAND, h0 / 3);
+      const y2 = Math.sign(H0) * (y <= b ? y : y >= h0 - b ? y + (h - h0) : b + ((y - b) * (h - 2 * b)) / (h0 - 2 * b));
+      const dy = y2 + PK_ANKLE - up - L.y;
+      if (Math.abs(dy) < 1e-4) continue;
+      L.y += dy;
+      // (kept as the clip had them, put back at the next update: the mixer only writes a bone when its clip moves it)
+      const th = B['thigh' + s], sh = B['shin' + s];
+      (this.pkBent ??= []).push([th, th.quaternion.clone()], [sh, sh.quaternion.clone()]);
+      solveLimb(th, sh, foot, grp.localToWorld(L), null);
+    }
+  }
+  /**
    * World point the upper body turns to while it moves (null: look where you go). Taken as where
    * the target stands: while aiming he pitches the rifle up or down at its chest (1.2 m above it).
    */
@@ -5860,6 +5915,11 @@ export class OperatorFigure {
     // last frame's twist and look off again first: the mixer only writes a bone when its clip moves it
     for (let i = this.bent.length - 1; i >= 0; i--) this.bent[i][0].quaternion.premultiply(this.bent[i][1]);
     this.bent.length = 0;
+    // (the legs fitted to a parkour obstacle last frame back as the clip had them: fitParkour)
+    if (this.pkBent) {
+      for (const [b, q] of this.pkBent) b.quaternion.copy(q);
+      this.pkBent = null;
+    }
     // (and the hips put where an IK pose had them: back where the clip leaves them)
     if (this.ikHips) {
       this.bones.hips.position.copy(this.ikHips);
@@ -5874,6 +5934,7 @@ export class OperatorFigure {
     if (this.adjSet) this.easeAdjusted();
     this.mixer.update(dt);
     if (this.adjSet || this.adjWatch || this.adjCustom) this.applyAdjust(dt);
+    if (this.pkFit) this.fitParkour();
     if ((CUSTOM[this.shown] || OVERRIDE[this.shown]) && !this.sampling) this.clipEvents();
     // upper-body twist towards the aim point while moving (not when it is behind: no spinning)
     let want = 0;

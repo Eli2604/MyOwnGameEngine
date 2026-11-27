@@ -12,18 +12,46 @@ import { GROUP_NAMES } from '../editor/animations.js';
  *                          paths of the hands and feet shown, and what plays: its name, and
  *                          "overridden" (a built-in edited and saved: ai/customAnims.js) or
  *                          "edited, not saved".
- *     o: { clock (TransportClock), state() → { id, label, T (s), loops, overridden, edited } | null,
- *          pause(), play(), step(k), seek(u), paths(on), active() → may the keys act now }
+ *                          ↶ ↷ undo and redo an edit (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z); the skeleton
+ *                          (🦴: off, over the body, the body ghosted, alone) and the flow of the
+ *                          moves (Trails, Onion, Strobe, ➶ velocity: rig/motionViz.js). It is the
+ *                          one transport for the Clips folder and the docked editors (the card's ✏️
+ *                          editor, the new-animation editor) alike. Over an object with no clips
+ *                          (the dragon) only the skeleton shows on it (state's only: 'skeleton').
+ *                          It sits above the editor's hint line, however many lines that is.
+ *     o: { clock (TransportClock), state() → { id, label, T (s), loops, overridden, edited, canUndo,
+ *          canRedo, only } | null, pause(), play(), step(k), seek(u), paths(on), undo(), redo(),
+ *          skeleton(mode), flow(F: the flow's options, changed), flowState (its options: FLOW0),
+ *          active() → may the keys act now }
+ *   mountFlowOptions(el, F, changed)  the flow's options in the Clips folder: which joints have
+ *                          trails, the onion's frames each side and their step, the strobe's every
+ *                          Nth frame, the built-in's paths under the edit's, the velocity's joint
  *   mountSaveRow(el, o)    in the Rig's second row after its section buttons: 💾 Save (a built-in's
  *                          copy: it overrides the built-in everywhere it is played; a custom clip:
  *                          kept), Save as… (a new animation: its name and group), ↺ Revert to
  *                          original, and the mark.
- *     o: { state() → { id, label, builtin, overridden, edited } | null, save() → message,
- *          saveAs({ name, group }) → message, revert() → message, groups() → names }
+ *                          ⤓ Bake to keys (the whole clip sampled into keys: retimed as a recording);
+ *                          ⇪ To the project (the saved animations into src/data/clips.js: the dev
+ *                          server's save, or a download to merge with scripts/clips.mjs).
+ *     o: { state() → { id, label, builtin, overridden, edited, baked } | null, save() → message,
+ *          saveAs({ name, group }) → message, revert() → message, groups() → names,
+ *          bake() → message, toProject() → message or a promise of one }
  *
  * No three.js here, only the DOM (the tests drive it with test/fakeDom.js).
  */
 export const SPEEDS = [[0.1, '×0.1'], [0.25, '×0.25'], [0.5, '×0.5'], [1, '×1'], [1.5, '×1.5'], [2, '×2']];
+export const SKELETON_MODES = [['off', '🦴 Off'], ['over', '🦴 Over the body'], ['ghost', '🦴 Body ghosted'], ['only', '🦴 Skeleton only']];
+export const FLOW_JOINTS = { handL: 'Left hand', handR: 'Right hand', footL: 'Left foot', footR: 'Right foot', head: 'Head', hips: 'Pelvis', muzzle: 'Weapon muzzle' };
+/** The flow's options as they start: trails of the hands and feet, three onion frames each side, a strobe every 3rd frame. */
+export const FLOW0 = () => ({ trails: false, onion: false, strobe: false, arrows: false, base: true, joints: ['handL', 'handR', 'footL', 'footR'], onionN: 3, onionStep: 2, strobeN: 3, joint: 'handR' });
+/**
+ * Where the bar's bottom goes (px from the stage's bottom) so it sits above the hint line: hint
+ * (its rect, or null when hidden), the window's height, the gap. At least min.
+ */
+export function stackBottom(hint, viewH, gap = 8, min = 62) {
+  if (!hint || !(hint.height > 0)) return min;
+  return Math.max(min, Math.round(viewH - hint.top + gap));
+}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmt = (v, d = 2) => (Math.round(v * 10 ** d) / 10 ** d).toFixed(d);
 
@@ -134,12 +162,39 @@ export function mountTransport(el, o) {
   mark.dataset.id = 'trMark';
   // (two lines: the controls and the scrub; then its settings and what plays)
   const brk = mk('span', 'trBreak');
-  bar.append(play, back, fwd, scrub, time, brk, rate, speed, loop, paths, name, mark);
+  // undo and redo an edit
+  const undo = button('↶', 'Undo the last edit (Ctrl+Z)', () => o.undo?.(), 'trUndo');
+  const redo = button('↷', 'Redo it (Ctrl+Y)', () => o.redo?.(), 'trRedo');
+  // the skeleton and the flow of the moves (rig/motionViz.js)
+  const F = o.flowState ?? FLOW0();
+  const skel = select(SKELETON_MODES, 'off', (v) => o.skeleton?.(v), 'trSkel');
+  skel.title = 'The skeleton: its bones and joints over him (the picked bone in orange), with the body ghosted, or alone';
+  const flowBtn = (label, k, title, id) => {
+    const b = button(label, title, () => {
+      F[k] = !F[k];
+      b.setAttribute('aria-pressed', String(F[k]));
+      o.flow?.(F);
+    }, id);
+    b.setAttribute('aria-pressed', String(!!F[k]));
+    return b;
+  };
+  const trails = flowBtn('Trails', 'trails', 'Trails of the hands, feet (and more: the Clips folder) over the clip, coloured by speed (blue slow, red fast), a tick at each frame, a long one at each key', 'trTrails');
+  const onion = flowBtn('Onion', 'onion', 'Onion skin: the skeleton a few frames before (blue) and after (orange) the one shown, fading', 'trOnion');
+  const strobe = flowBtn('Strobe', 'strobe', 'Strobe: the skeleton at every Nth frame along his path: the whole move in one picture', 'trStrobe');
+  const arrows = flowBtn('➶', 'arrows', 'The velocity of the picked joint (an arrow: its length the speed)', 'trArrows');
+  bar.append(play, back, fwd, undo, redo, scrub, time, brk, rate, speed, loop, paths, skel, trails, onion, strobe, arrows, name, mark);
   el.append(bar);
+  const clipOnly = [play, back, fwd, undo, redo, scrub, time, brk, rate, speed, loop, paths, trails, onion, strobe, arrows, mark];
   const key = (e) => {
     if (!o.active?.()) return;
     const t = e.target?.tagName;
     if ((t === 'INPUT' && e.target.type !== 'range') || t === 'TEXTAREA' || t === 'SELECT' || e.target?.isContentEditable) return;
+    if ((e.ctrlKey || e.metaKey) && (e.code === 'KeyZ' || e.code === 'KeyY')) {
+      e.preventDefault?.();
+      if (e.code === 'KeyY' || e.shiftKey) o.redo?.();
+      else o.undo?.();
+      return;
+    }
     if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
       e.preventDefault?.();
       o.step?.(e.code === 'ArrowLeft' ? -1 : 1);
@@ -150,11 +205,29 @@ export function mountTransport(el, o) {
     }
   };
   globalThis.window?.addEventListener?.('keydown', key);
-  let lastU = -1;
+  let lastU = -1, placed = 0;
+  /** Above the hint line (#editHint), however many lines it has (checked now and then). */
+  function place(force = false) {
+    if (!force && ++placed % 20) return;
+    const h = globalThis.document?.getElementById?.('editHint');
+    const r = h && !h.hidden ? h.getBoundingClientRect?.() : null;
+    bar.style.bottom = stackBottom(r, globalThis.innerHeight ?? 0) + 'px';
+  }
   function tick() {
     const s = o.state?.();
     bar.hidden = !s;
     if (!s) return;
+    place();
+    // (an object with no clips: only the skeleton)
+    const only = s.only === 'skeleton';
+    for (const x of clipOnly) x.hidden = only;
+    bar.classList.toggle('skelOnly', only);
+    if (only) {
+      name.textContent = s.label ?? '';
+      return;
+    }
+    undo.disabled = !s.canUndo;
+    redo.disabled = !s.canRedo;
     play.textContent = C.playing ? '⏸' : '▶';
     const T = s.T, L = s.loops;
     const u = C.u(T, L);
@@ -169,9 +242,81 @@ export function mountTransport(el, o) {
     mark.title = s.edited ? 'Changed here: Save (the second row) to keep it, Revert to drop it' : s.overridden ? 'A built-in clip edited and saved: this copy plays in its place everywhere (Revert to original in the second row)' : '';
   }
   tick();
-  return { el: bar, tick, dispose: () => globalThis.window?.removeEventListener?.('keydown', key), get pathsOn() {
-    return pathsOn;
-  } };
+  place(true);
+  return {
+    el: bar,
+    tick,
+    place,
+    flow: F,
+    /** The skeleton's mode shown (when it is set from elsewhere). */
+    setSkeleton: (m) => (skel.value = m),
+    dispose: () => globalThis.window?.removeEventListener?.('keydown', key),
+    get pathsOn() {
+      return pathsOn;
+    },
+  };
+}
+
+/** The flow's options (in the Clips folder). Returns { el, refresh }. */
+export function mountFlowOptions(el, F, changed) {
+  const box = mk('div', 'flowOpts');
+  box.dataset.id = 'flowOpts';
+  const draw = () => {
+    box.replaceChildren();
+    box.append(mk('div', 'lab', 'Trails of'));
+    const row = mk('div', 'flowJoints');
+    for (const [j, label] of Object.entries(FLOW_JOINTS)) {
+      const l = mk('label', 'ae-ck');
+      const i = document.createElement('input');
+      i.type = 'checkbox';
+      i.checked = F.joints.includes(j);
+      i.dataset.id = 'fj_' + j;
+      i.addEventListener('change', () => {
+        F.joints = i.checked ? [...new Set([...F.joints, j])] : F.joints.filter((x) => x !== j);
+        changed?.(F);
+      });
+      l.append(i, mk('span', null, label));
+      row.append(l);
+    }
+    box.append(row);
+    const num = (label, k, min, max, id) => {
+      const l = mk('label', 'ae-sl');
+      const i = document.createElement('input');
+      i.type = 'range';
+      i.min = min;
+      i.max = max;
+      i.step = 1;
+      i.value = F[k];
+      i.dataset.id = id;
+      const b = mk('b', null, String(F[k]));
+      i.addEventListener('input', () => {
+        F[k] = +i.value;
+        b.textContent = i.value;
+        changed?.(F);
+      });
+      l.append(mk('span', null, label), i, b);
+      return l;
+    };
+    const base = mk('label', 'ae-ck');
+    const bi = document.createElement('input');
+    bi.type = 'checkbox';
+    bi.checked = F.base !== false;
+    bi.dataset.id = 'flowBase';
+    bi.addEventListener('change', () => {
+      F.base = bi.checked;
+      changed?.(F);
+    });
+    base.append(bi, mk('span', null, 'The built-in’s paths under the edit’s (faint, dashed)'));
+    const jl = mk('label', 'ae-sl');
+    jl.append(mk('span', null, 'Velocity of'), select(Object.entries(FLOW_JOINTS), F.joint, (v) => {
+      F.joint = v;
+      changed?.(F);
+    }, 'flowJoint'));
+    box.append(num('Onion: frames each side', 'onionN', 1, 8, 'onionN'), num('Onion: every how many frames', 'onionStep', 1, 6, 'onionStep'), num('Strobe: every Nth frame', 'strobeN', 1, 12, 'strobeN'), base, jl);
+  };
+  draw();
+  el.append(box);
+  return { el: box, refresh: draw };
 }
 
 /** The Save row (in the Rig's second row). Returns { el, refresh() }. */
@@ -191,6 +336,11 @@ export function mountSaveRow(el, o) {
     }
   }, 'clipSaveAs');
   const revert = button('↺ Revert to original', 'The built-in clip as made: the saved copy (and any edit not saved) dropped', () => say(o.revert?.()), 'clipRevert');
+  const bake = button('⤓ Bake to keys', 'The whole clip recorded into keys (every bone, the root, 12 a second) over the rest pose: the motion all there to retime and edit, not only the changes', () => say(o.bake?.()), 'clipBake');
+  const toProject = button('⇪ To the project', 'The animations saved in this browser into the project (src/data/clips.js: shipped with the game). With the dev server’s save on (serve.mjs --dev-save) it is written; else clips.json is downloaded to put in with scripts/clips.mjs', () => {
+    say('…');
+    Promise.resolve(o.toProject?.()).then(say, (e) => say(String(e?.message ?? e)));
+  }, 'clipToProject');
   const mark = mk('span', 'saveMark', '');
   mark.dataset.id = 'saveMark';
   // the Save as form: its name and group
@@ -213,7 +363,7 @@ export function mountSaveRow(el, o) {
   }, 'saveAsOk');
   const cancel = button('✕', 'Cancel', () => (form.hidden = true), 'saveAsCancel');
   form.append(nameIn, groupSel, ok, cancel);
-  row.append(save, saveAs, revert, mark, form, msg);
+  row.append(save, saveAs, revert, bake, toProject, mark, form, msg);
   el.append(row);
   function refresh() {
     const s = o.state?.();
@@ -222,6 +372,7 @@ export function mountSaveRow(el, o) {
     save.disabled = !s.edited;
     revert.disabled = !(s.builtin && (s.overridden || s.edited));
     revert.hidden = !s.builtin;
+    bake.disabled = !!s.baked;
     mark.textContent = s.edited ? '● edited' : s.overridden ? '● overridden' : '';
     mark.className = 'saveMark' + (s.edited ? ' edited' : s.overridden ? ' over' : '');
   }
@@ -254,7 +405,11 @@ if (typeof document !== 'undefined' && document.head && !document.getElementById
 .saveRow.saveRow .saveMsg{color:#a9a6a0;font-size:12px}
 .saveRow.saveRow .saveMark{white-space:nowrap}
 .transport.transport[hidden],.saveRow.saveRow[hidden],.saveRow.saveRow [hidden]{display:none}
-@media (max-width:900px){.transport.transport{width:calc(100% - 16px);min-width:0;bottom:70px}}
+.transport.transport button:disabled{opacity:.4;cursor:default}
+.transport.transport [hidden]{display:none}
+.transport.transport.skelOnly{width:auto;min-width:0}
+.rigst .flowOpts .flowJoints{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px}
+@media (max-width:900px){.transport.transport{width:calc(100% - 16px);min-width:0}}
 `;
   document.head.append(s);
 }

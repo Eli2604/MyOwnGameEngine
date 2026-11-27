@@ -12,7 +12,8 @@ import { PARKOUR_ACTS } from '../src/rig/objects.js';
  * height (rig/objects.js PARKOUR_ACTS, the Obstacle slider's range), and its legs and pelvis
  * sampled against the box: the joints stay out of it by a limb's thickness, the soles do not
  * sink into it, the vaults that step on it put a foot on its top, and the hips are over it while
- * he is.
+ * he is. The figure is told the obstacle (pkFit) as the rig and the AI tell it, so its feet are fitted
+ * to its height.
  */
 
 function figure() {
@@ -59,6 +60,7 @@ function points(f) {
 /** The move over its obstacle at height h, sampled at 101 points: per sample { u, root, points }. */
 function sweep(kind, h) {
   const g = { ...MOVES[kind].geo, h };
+  F.pkFit = { kind, geo: g };
   F.play(kind, { fade: 0, restart: true });
   const out = [];
   for (let i = 0; i <= 100; i++) {
@@ -95,9 +97,10 @@ for (const kind of Object.keys(MOVES)) {
           const d = depth(p, B, 0);
           if (d > sole.d) sole = { d, k, u: s.u };
         }
-      // the soles: on it, not in it (at its usual height to the centimetre; at the ends of the
-      // slider's range a few centimetres where a foot is on the floor and the other on the top)
-      const tol = h === act.h ? 0.03 : 0.06;
+      // the soles: on it, not in it: the vaults within 1.5 cm at every height of the slider's range
+      // (the step up and down, one foot on the floor and the other on the top, fitted to the
+      // obstacle's own height: operator/rig.js fitParkour), the climbs and drops within 3 cm
+      const tol = kind.startsWith('vault') ? 0.015 : 0.03;
       assert.ok(sole.d <= tol, `${kind} over ${h} m: ${sole.k} ${sole.d.toFixed(3)} m into it at u ${sole.u}`);
     }
   });
@@ -108,10 +111,10 @@ test('the step and side vaults put a foot on the top (at its height), the speed 
     const act = PARKOUR_ACTS[kind];
     for (const h of [act.min, act.h, act.max]) {
       const { B, samples } = sweep(kind, h);
-      // a sole on the top (within 5 cm of it, over it) for a stretch of the clip
+      // a sole on the top (within 3 cm of it, over it) for a stretch of the clip
       const on = samples.filter((s) => ['soleL', 'soleR'].some((k) => {
         const p = s.points.soles[k];
-        return p.z > B[0] && p.z < B[1] && Math.abs(p.y - B[3]) < 0.05;
+        return p.z > B[0] && p.z < B[1] && Math.abs(p.y - B[3]) < 0.03;
       }));
       if (kind === 'vaultSpeed') assert.equal(on.length, 0, `${kind} over ${h} m: the feet do not touch it`);
       else assert.ok(on.length >= 25, `${kind} over ${h} m: a foot on the top for ${on.length}% of the clip`);
