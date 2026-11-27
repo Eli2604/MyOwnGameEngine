@@ -360,6 +360,25 @@ round him and a blink away; by day with the enemy about and not onto him, night 
 fire by him with the enemy beyond it, a storm wind driving it at them; an enemy at arm's length
 lifted and flung, or blown back by a gust; an enemy in sight within 26 m, a fire bolt at his feet.
 
+**Gravity and time** (ai/zoneMagic.js; nodes under Telekinesis, Blink and Ward): weightless (0),
+light (1.6 m/s²), heavy (30: pinned), lift (7 m/s² up), well (12 m/s² to its middle), push (25
+m/s² out); slow (a quarter), haste (twice), stasis (frozen); and dispel (the spell zone nearest
+where he aims ends). Each a sphere on the point he aims at (or along his aim to the first solid) or
+round himself (`self`), its radius × (0.7 + 0.6 s) and duration × (0.6 + 0.8 s) by s, his share of
+the Magic branch; it comes on over 0.4 s and goes over 0.6 s. Costed, cooled down, cast with the
+spell clip and its flash like the rest; the zone itself is any zone
+([physics-and-sound.md](physics-and-sound.md#gravity-and-time-zones-simgravityjs-simtimezonesjs)).
+The magician uses them (ai/zoneTactics.js, before all but rain on a fire): stasis on a grenade
+coming in; a dispel of the enemy's zone over his own; heavy (or stasis) on a man charging him; lift
+on a man on a roof or out of his sight in cover; a well in the open between him and two in cover
+together; weightless on three bunched; slow on three crossing open ground; haste round two of his
+own going in; stasis on a fire spreading by him.
+
+**Men in the zones** (sim/zoneBodies.js, sim/timeZones.js): weightless they float off their feet,
+drift, grab holds and pull themselves out (their AI off till they land); light, they jump higher and
+fall slowly; heavy, slowed; pinned, flat; their way-finding keeps out of a zone they would float or
+be pinned in. In a time zone they and their clips run at its rate, held in stasis.
+
 ### Rock climbing (models/climbRock.js, ai/climb.js, walk/rockClimb.js)
 
 (What is new: your own fall ends as a ragdoll, pushed off the face, limp on the rock's and the

@@ -11,6 +11,7 @@ import { stirAir } from './stirrers.js';
 import { applyDrag } from './bodyAir.js';
 import { stepWindPressure, windProfile } from './airPressure.js';
 import { stepGas } from './gas.js';
+import { zoneAirVelocity } from './timeZones.js';
 
 const CP_AIR = 1005;
 const MAX_AIR_T = 1250;
@@ -294,6 +295,8 @@ export function stepAir(w, W, D, dt, sim) {
   applyDrag(w);
   // wind hoses and jets (sim/stirrers.js): their own air on top
   stirAir(w, dt);
+  // gravity and time zones (sim/timeZones.js): the rise of hot gas by the local pull, the flow by the rate there
+  if (w.gravityZones || w.timeZones) zoneAirVelocity(w);
   const stirM = w.stirList?.length ? w.stirM : null;
   const stirD = w.stirD;
   if (stirM) for (const a of w.stirList) velDirty.push(a);

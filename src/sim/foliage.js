@@ -1,4 +1,5 @@
 import { gravityAt } from './gravity.js';
+import { timeRateAt } from './timeZones.js';
 import { TREE_KINDS } from '../models/treeKinds.js';
 import { MAT } from './materials.js';
 import { weatherAt } from './weatherZones.js';
@@ -246,7 +247,10 @@ export function stepFoliage(sim, dt) {
   // the litter: flying (a flat thing's fall, rocking, carried by the air), lying, whirled up
   const air = [0, 0, 0];
   const keep = [];
+  const dtAll = dt;
   for (const q of L.flying) {
+    // (in a time zone: its own step, sim/timeZones.js; hung in stasis)
+    const dt = w.timeZones ? dtAll * timeRateAt(w, q.p) : dtAll;
     q.age += dt;
     airAt(w, q.p, air, W);
     const term = q.kind === 'petal' ? 0.55 : q.kind === 'needle' ? 1.6 : 1.1;
@@ -255,9 +259,13 @@ export function stepFoliage(sim, dt) {
     const rock = Math.sin(q.age * 5 + q.ph) * 0.6 * (q.kind === 'needle' ? 0.2 : 1);
     q.v[0] += (air[0] + rock * Math.cos(q.ph) - q.v[0]) * k;
     q.v[2] += (air[2] + rock * Math.sin(q.ph) - q.v[2]) * k;
-    // (in a gravity zone: it falls as the pull there is, or floats: sim/gravity.js)
-    const gs = w.gravityZones ? -gravityAt(w, q.p, GV)[1] / 9.81 : 1;
-    q.v[1] += (air[1] - term * gs - q.v[1]) * k;
+    // (in a gravity zone: it falls as the pull there is, which way it is, or floats: sim/gravity.js)
+    if (w.gravityZones) {
+      gravityAt(w, q.p, GV);
+      q.v[0] += (term * GV[0]) / 9.81 * k;
+      q.v[2] += (term * GV[2]) / 9.81 * k;
+      q.v[1] += (air[1] + (term * GV[1]) / 9.81 - q.v[1]) * k;
+    } else q.v[1] += (air[1] - term - q.v[1]) * k;
     for (let i = 0; i < 3; i++) q.p[i] += q.v[i] * dt;
     for (let i = 0; i < 3; i++) q.spin[i] += dt * (1 + Math.abs(q.v[1]));
     const gy = restY(w, q.p);

@@ -2,6 +2,7 @@ import { castSpell, whyNotSpell } from './magic.js';
 import { squadHostiles, sideOf } from './sides.js';
 import { knows } from './skills.js';
 import { grabPerson, release } from './telekinesis.js';
+import { zoneTactics } from './zoneTactics.js';
 
 /**
  * The magician in a fight (the squad AI's men deployed as magicians: ai/archetypes.js magician;
@@ -16,6 +17,10 @@ import { grabPerson, release } from './telekinesis.js';
  *  - an enemy at arm's length: thrown off by telekinesis (telekinesisPerson: lifted and flung) or
  *    blown back by a gust;
  *  - an enemy in sight within reach: a fire bolt at his feet (it lights what is there).
+ * And the gravity and time spells (ai/zoneTactics.js, before all but the rain on a fire): stasis on
+ * a grenade coming in, a dispel of the enemy's zone over his own, heavy on a charge, lift off a roof
+ * or out of cover, a well into the open, weightless on a bunch, slow on men crossing open ground,
+ * haste round his own team going in, stasis on a fire's spread.
  * Facing what he casts at; his clip and its glow are ai/magic.js's (m.casting).
  *
  *   stepMagicAI(sim, dt)
@@ -75,6 +80,15 @@ export function stepMagicAI(sim, dt) {
     // 1. fire by him or his own: rain on it
     const fire = fireNear(sim, m.p, REACH.fire);
     if (fire && knows(m, 'rainCall') && cast(sim, m, 'rainCall', { at: fire.p })) continue;
+    // 1b. the gravity and time spells, where they fit (ai/zoneTactics.js)
+    const z = zoneTactics(sim, m, { foes, sees, fire, now });
+    if (z) {
+      if (z.face) face(m, z.face);
+      if (cast(sim, m, z.spell, z.o)) {
+        m.zoneTactic = z.why;
+        continue;
+      }
+    }
     // 2. hurt, the enemy close: fog round him, then away
     const close = near[0];
     if ((m.health ?? 100) < 50 && close && close.d < REACH.escape) {

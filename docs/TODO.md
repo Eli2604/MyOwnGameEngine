@@ -101,49 +101,13 @@ shortfalls of what was built, and the open topics. What the engine does support 
     5. The weather on all of it: wet, wind, mud, snow, sweat.
 
     The masks start with phase 2 for the skin, and each later phase adds its own.
-- **Gravity: everything feels the zones, and a gravity spell** (user, 2026-11-27).
-  - **Today:**
-    - Gravity zones exist ([sim/gravity.js](../src/sim/gravity.js), PLAN2 F; the `gravityLab` scene): a box or sphere with a soft edge, a direction and a strength.
-    - Felt by loose pieces, shards, leaves, the rigid bodies and the walker. Not by the AI agents, animals, ragdolls, grenades, bullets, water, smoke, fire or driven vehicles.
-  - **Everything feels them:**
-    - **Agents and animals:** float, drift and grab for holds in zero-g; jump higher and fall slowly in light gravity; pinned and slowed in heavy gravity. Their AI knows a zone and avoids or uses it.
-    - **Ragdolls.**
-    - **Grenades, arrows, bullets:** their arcs bend.
-    - **Water:** a pond lifts out as drifting globes in zero-g.
-    - **Smoke, fire and gas:** buoyancy follows the local gravity, so a flame in zero-g is a sphere.
-    - **Vehicles:** grip from their weight, lifted off in reverse gravity.
-    - **Sand and snow.**
-  - **The gravity spell** in the Magic branch ([ai/magic.js](../src/ai/magic.js), the skill tree):
-    - The caster aims at a point and makes a temporary zone: weightless, light, heavy, reverse (lift), a well pulling to a point, or a push outward.
-    - Radius and duration grow with skill; it costs focus and has a cooldown.
-    - Its look: a shimmer, dust and debris showing the pull.
-    - The AI casters use it tactically ([ai/magicAI.js](../src/ai/magicAI.js)): heavy to stop a charge, lift to throw men off a roof or out of cover, a well to drag them into the open, weightless to strand a squad.
-    - Animated cast and a counter (a dispel or ward).
-  - Cheap where no zone is (the fast path stays).
-- **Time zones and a time spell** (user, 2026-11-27).
-  - **The zone:** a placeable zone (box or sphere, soft edge, like the gravity zones) whose time runs at its own speed, from frozen (stasis) through slow to fast.
-  - **Today:** time scales only for the whole world:
-    - the scene's `timeScale`;
-    - hyper-focus ([sim/focus.js](../src/sim/focus.js)): the world at a quarter of its speed and the focused man at half.
-  - **Inside a zone, everything runs at its rate:**
-    - agents, animals and their animations;
-    - ragdolls and rigid bodies;
-    - grenades, arrows and bullets: a bullet entering a slow zone crawls through it and is seen; one entering stasis hangs;
-    - fire's spread and burning, heat, smoke and gas flow;
-    - water and spray;
-    - falling debris, leaves, rain and snow;
-    - sound, pitched down or up.
-  - **At the edge:**
-    - things passing in or out change speed smoothly;
-    - something half in (a man's arm reaching in) is split as well as can be done;
-    - from outside, a slow zone looks like a still bubble; from inside, the world outside races.
-  - **The simulation:** the voxel grid and the air run one step for all, so a zone scales the rates of its cells (fire, heat, air flow), and the bodies, agents and particles take their own scaled time step. Cheap where no zone is.
-  - **The time spell** in the Magic branch, next to the gravity spell:
-    - slow a zone, haste a zone, or stasis (freeze), on a point or round the caster;
-    - radius and duration by skill, cost in focus, a cooldown, a dispel.
-    - The AI casters use it: stasis on a grenade or a charging enemy; slow a squad crossing open ground; haste their own team through a breach; freeze a fire's spread to get past.
-  - **Rendering:** the edge's shimmer, colour shifted (slow: blue; fast: warm), trails on fast things inside.
-  - **Placeable:** editable in Edit world like the gravity zones.
+- ~~**Gravity: everything feels the zones, and a gravity spell**~~ Done (user, 2026-11-27; [physics-and-sound.md](engine/physics-and-sound.md#gravity-and-time-zones-simgravityjs-simtimezonesjs), [people-and-ai.md](engine/people-and-ai.md#magic-and-telekinesis-aimagicjs-aitelekinesisjs)).
+  - **Built:** the men, dogs and animals float (drift, grab holds, pull themselves out, land), jump higher and fall slowly in light gravity, are slowed or pinned in heavy (sim/zoneBodies.js), their way-finding keeps out of a zone they would float or be pinned in; ragdolls, rigid bodies and the vehicles' world feel the zones (a car's grip from its weight, lifted in reverse); grenades, arrows, rockets and thrown men bend; hot gas rises against the local pull (a flame weightless a ball); a fountain's jet bends, a pond lifts out as globes weightless (sim/zoneWater.js, models/waterJet.js); sand and snow by the pull. The spells weightless, light, heavy, lift, well, push and dispel (ai/zoneMagic.js), used by the AI casters (ai/zoneTactics.js). Scene `gravityLab` (a guard floating off, fountains).
+  - **Left:** bullets do not bend in a gravity zone (rays; centimetres at fight ranges); the voxel water and a collapse's falling voxels keep the plain gravity (only the fountain's drops and the globes feel it); the squad's nav grid does not route round a zone (a man stops at its edge); a ward against a spell (a dispel ends one); the walker's (your) float is walk/walk.js's own; the gravity spell's look is the zone's shimmer and the cast's flash, no dust and debris pulled yet.
+- ~~**Time zones and a time spell**~~ Done (user, 2026-11-27; same pages).
+  - **Built:** the time zone (models/timeZone.js, Edit world: box or sphere, soft edge, rate 0 stasis .. fast; sim/timeZones.js), the rate blended across its edge (nothing jumps in speed). Inside at its rate: the men, dogs, animals and their clips (held in stasis), rigid bodies, vehicles and ragdolls (a per-body scaled step; fixed in stasis), grenades, arrows, rockets (the fuse too), bullets (crawling through a slow zone as a seen round, hung in stasis, a shot again out of it), the solids' heat and fire (dt × the rate of the air cell over each voxel), the air's heat, smoke, flames, gas and flow in its cells, debris, shards, leaves, water drops, snow settling, the sound from inside (pitched). The look (render/zoneFx.js): the edge shimmering, blue slow, ice stasis, warm fast, trails in fast zones. The spells slow, haste, stasis (and dispel). Scene `timeLab`.
+  - **Cost:** measured in one process, the same scene (a burning stack, three guards, a crate; 28×8×20 m at 0.2 m) stepped in alternating batches against the tree before this work: without zones no difference beyond the noise (2.78–3.16 ms against 2.97–3.36 ms a step, the order of the two deciding which is faster); with a gravity and a time zone over it about 7% more (2.18 against 2.03 ms).
+  - **Left:** something half in (a man's arm reaching in) takes the rate of his middle; from inside, the world outside does not race (the camera and your own walker are not in a zone's time); rain and the drawn snow falling are not slowed (render-side); the air's mixing and its heat exchange with the solids are not split by rate within a step (the change is scaled as a whole); the GPU air does not model zones (the CPU takes over while there is one); the fountain's drops are points, the globes plain spheres (no merging, no surface tension).
 - **The night sky** (user, 2026-11-27).
   - **Today:** the moon's position and phase come from the date, time and place ([sim/sky.js](../src/sim/sky.js)), and it lights the night by phase. The stars are hidden by cloud and haze.
   - **Wanted** (all by the scene's date and place where they can be, and lighting the ground and the agents' night sight, [perception.js](../src/ai/perception.js), where they do):

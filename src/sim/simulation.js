@@ -4,7 +4,10 @@ import { stepLaunchers } from './launchers.js';
 import { stepGunRests } from './gunRest.js';
 import { stepCatapults } from './catapult.js';
 import { stepActs, stepActors } from './acts.js';
-import { installGravity, gravityAt } from './gravity.js';
+import { gravityAt } from './gravity.js';
+import { zonePhysics, stepZoneRates, zoneAirBegin, zoneAirEnd, voxelRates, STILL } from './timeZones.js';
+import { stepZoneBodies, zoneHazard } from './zoneBodies.js';
+import { stepZoneWater } from './zoneWater.js';
 import { stepAlarms } from './alarms.js';
 import { stepSurveil } from './surveil.js';
 import { stepLights, FIRE_SAMPLE } from './lights.js';
@@ -363,7 +366,9 @@ export class Simulation {
     this.solidPassB(dt, D);
     stepVacuum(this, dt);
     lap('air solver');
+    if (w.timeZones) zoneAirBegin(this); // (a time zone's air cells: their change this step at their rate, sim/timeZones.js)
     this.airSolver.step(w, W, D, dt, this); // sim/air.js stepAir + blurRadiation, on the CPU or the GPU
+    if (w.timeZones) zoneAirEnd(this);
     lap('flames in the wind, webs, far radiation');
     stepFlameWind(this, dt); // candles and torches in the moving air: lean, flicker, blown out (sim/flameWind.js)
     stepWebs(this, dt, D); // spider webs: the air at them, dew, heat (sim/webs.js)
@@ -393,6 +398,11 @@ export class Simulation {
     // before its step as it comes (the boats' models, the drivers, the pilots), the world steps once
     // for all of them at the end (endVehicleFrame), then each takes what it did
     beginVehicleFrame(w, dt);
+    // gravity and time zones (sim/gravity.js, sim/timeZones.js; the spells' zones: ai/zoneMagic.js, stepped with
+    // the magic): the rates of the men, dogs and animals, who floats, who is pinned; nothing without a zone
+    stepZoneRates(this);
+    if (w.gravityZones || w.zoneFloaters) stepZoneBodies(this, dt);
+    if (w.waterDrops?.length || w.globes?.length || w.waterJets?.length || w.gravityZones) stepZoneWater(this, dt);
     lap('structure (collapse)');
     this.structure(dt);
     lap('debris, rigid bodies, furniture');
@@ -411,8 +421,11 @@ export class Simulation {
     stepMagicAI(this, dt);
     stepSupport(this, dt); // fire missions: ETA, danger close, the strike (ai/fireSupport.js) // the magicians cast in a fight: bolts, gusts, fog, rain on fire, wind, night (ai/magicAI.js)
     if (this.world.climbRocks?.length) stepClimbers(this, dt); // the climbers of a scene (models/climber.js)
-    // (gravity zones: the rigid bodies feel them too: sim/gravity.js)
-    if (w.gravityZones && this.rigid?.physics) installGravity(this.rigid.physics, w);
+    // (gravity and time zones: the rigid bodies, the vehicles' and debris' shared world feel them too: sim/timeZones.js)
+    if (w.gravityZones || w.timeZones) {
+      zonePhysics(this.rigid?.physics, w);
+      zonePhysics(w._physicsWorld, w);
+    }
     lap('launchers, actors, alarms, windows, foliage');
     stepLaunchers(this, dt); // the rocket trucks' pods, naval launchers, tanks firing (sim/launchers.js)
     if (this.world.gunRests) stepGunRests(this, dt); // a range's firing points (sim/gunRest.js, PLAN3 BN)
@@ -994,9 +1007,18 @@ export class Simulation {
     }
     const nxy = nx * ny;
     const sxy = anx * any;
+    // time zones (sim/timeZones.js): each voxel's step at the rate of the air cell over it; in stasis none
+    const VR = w.timeZones ? voxelRates(w) : null;
+    const dtAll = dt;
 
     for (let k = 0; k < n; k++) {
       const i = solids[k];
+      let dt = dtAll;
+      if (VR !== null) {
+        const xr = i % nx, rr = (i - xr) / nx, yr = rr % ny, rate = VR[(xr >> 1) + anx * ((yr >> 1) + any * (((rr - yr) / ny) >> 1))];
+        if (rate < STILL) continue;
+        dt = dtAll * rate;
+      }
       const m = mat[i];
       const Ti = temp[i]; // core: conduction with neighbouring voxels
       const Ts = skin[i]; // surface: exchange with gas and radiation
@@ -1085,8 +1107,10 @@ export class Simulation {
         const Ta = airT[a];
         dEx += g * (Ta - Ts) * dt;
         gx += g;
-        airG[a] += g;
-        airGT[a] += g * Ts;
+        // (in a time zone the air takes its heat at the zone's rate)
+        const gA = VR === null ? g : (g * dt) / dtAll;
+        airG[a] += gA;
+        airGT[a] += gA * Ts;
         // Flame contact: the gas touching the surface is at flame temperature.
         // That heat comes out of the flames' heat release (global budget below).
         const fT = (flameT !== undefined && flameT[a] > 0 ? flameT[a] : FLAME_TEMP) * fl;
@@ -1117,7 +1141,7 @@ export class Simulation {
         dEx -= P * dt;
         gx += 4 * eps * SIGMA * Tk3 * area;
         if (P > 0) {
-          radSrc[own] += P;
+          radSrc[own] += VR === null ? P : (P * dt) / dtAll;
           radEmit += P;
         }
         const absorb = eps * 0.5 * area * (radFar === null ? radField[own] : radField[own] + radFar[i]);
@@ -1177,9 +1201,21 @@ export class Simulation {
     const fau = this.fireAudio ?? null; // the fire's sound sources (sim/fireAudio.js), while listened to
     let maxT = -Infinity;
     let liquids = 0;
+    // time zones (sim/timeZones.js): its burning, drying, charring at the rate of the air cell over it; in stasis none
+    const VR = w.timeZones ? voxelRates(w) : null;
+    const dtAll = dt, anx = w.anx, any = w.any;
 
     for (let k = 0; k < n; k++) {
       const i = solids[k];
+      let dt = dtAll;
+      // (vr: its rate; what it gives the air as a power, W, at that rate of the world's time)
+      let vr = 1;
+      if (VR !== null) {
+        const xr = i % nx, rr = (i - xr) / nx, yr = rr % ny;
+        vr = VR[(xr >> 1) + anx * ((yr >> 1) + any * (((rr - yr) / ny) >> 1))];
+        if (vr < STILL) continue;
+        dt = dtAll * vr;
+      }
       const m = mat[i];
       const M = MATERIALS[m];
       const rho = M.density * w.dens[i]; // thin sheets/panels have a lower effective density
@@ -1524,12 +1560,12 @@ export class Simulation {
               const back = q * POOL_FEEDBACK;
               if (this.heatPool(x, y, z, back * dt, M.wickIds)) toAir -= back;
             }
-            airQ[fc] += toAir;
-            radSrc[fc] += q * RAD_FRACTION;
+            airQ[fc] += toAir * vr;
+            radSrc[fc] += q * RAD_FRACTION * vr;
             if (M.wickIds) this.consumeO2(fc, q, dt);
             else this.consumeO2Near(fc, q, dt);
             // a candle flame stands off the pool: its burning gas starts above the wick tip
-            flameAcc[M.wickIds && y + 2 < ny ? (x >> 1) + w.anx * (((y + 2) >> 1) + w.any * (z >> 1)) : fa] += q;
+            flameAcc[M.wickIds && y + 2 < ny ? (x >> 1) + w.anx * (((y + 2) >> 1) + w.any * (z >> 1)) : fa] += q * vr;
             const sm = (q * dt * smokeYield) / Hc;
             smoke[fc] += sm;
             smokeR[fc] += sm * sc[0];
@@ -1559,8 +1595,8 @@ export class Simulation {
           if (fuel[i] <= 1e-6) burnouts.push(i);
         } else f &= ~F_SMOLDER;
       }
-      hrr[i] = q;
-      hrrTotal += q;
+      hrr[i] = q * vr;
+      hrrTotal += q * vr;
 
       if (Cs === 0) T = Ts;
       if (cpT !== null) {
@@ -2085,7 +2121,9 @@ export class Simulation {
       threat: squad[0].threat,
       // guards: the guard AI moves them on their patrol and when they run from fire (ai/enemies.js)
       // (and a man on a rope or a cable: ai/rope.js moves him until he is off it)
-      ownMove: (m) => !!m.guardCtl || !!m.rope,
+      // (afloat in a gravity zone, held in a time zone's stasis: sim/zoneBodies.js, sim/timeZones.js)
+      zoneHazard: (p) => !!w.gravityZones && zoneHazard(w, p),
+      ownMove: (m) => !!m.guardCtl || !!m.rope || !!m.zoneFloat || (m.timeRate !== undefined && m.timeRate < STILL),
       // at a drop too deep to jump: a rope there, or one lowered by a man who carries one (m.ropes:
       // the squad model's coils), and down it (ai/ropeTeam.js, ai/rope.js); nobody has one: not that way
       rappel: (m, dir) => lowerRope(ai, m, dir),

@@ -647,3 +647,76 @@ flew; every step `DragonRagdoll.apply` writes its pose back (`d.spine`, `d.rolls
 `d.ragLegs`, `d.ragWing`), so `render/dragon.js` and the hit zones follow it. Killed in flight it
 plummets; its first hard hit on the ground is the crash (the impact, `dragonDown`, the noise,
 whoever is under it); blasts push it. Without rigid bodies it falls the old way.
+
+## Gravity and time zones (sim/gravity.js, sim/timeZones.js)
+
+Two kinds of zone over an area, placed in Edit world (models/gravityZone.js, models/timeZone.js) or
+made for a while by a spell (ai/zoneMagic.js: see [People and AI](people-and-ai.md#magic-and-telekinesis-aimagicjs-aitelekinesisjs)).
+Each is a box or a sphere with a soft edge (`edge` m: a smoothstep of the weight from 0 outside to 1
+inside, times the spell's `fade`), so whatever crosses an edge changes smoothly, never in a jump.
+Without a zone nothing of this runs: every consumer checks `w.gravityZones` / `w.timeZones` (a
+spell's zone list is taken away when its last zone ends) or the per-thing value the zone step set.
+
+**Gravity** (`gravityAt(w, p)`): the world's 9.81 m/s² down with the zones blended over it; a zone
+pulls along its direction at its strength, or (`radial: 'in' | 'out'`: the well and the push)
+towards or away from its middle. What feels it:
+- loose pieces, debris, shards, leaves (their whole pull, a sideways field too), grenades, arrows,
+  rockets (sim/explosions.js), men thrown hand-to-hand (ai/thrown.js);
+- the rigid bodies, the shared world of the vehicles and debris (a car's tyres carry what its
+  weight there is; pulled up, it lifts off) and the ragdolls, sim-side (sim/bodyRagdoll.js) and
+  drawn (render/enemies.js): `zonePhysics` adds the difference as a force on each body;
+- the men, dogs and animals (sim/zoneBodies.js), by their **footing** at the hips (`footing(g)`):
+  under 1 m/s², or pulled up or sideways harder than down, they **float**: off their feet with the
+  drift they had, the pull on them, a little drag, bumping off what they meet; after a second adrift
+  they grab whatever is within reach and pull themselves along it out of the zone; their own AI is
+  off (`m.zoneFloat`); when the pull comes back they fall and land (a thud; over 7 m/s it hurts).
+  **Light** (under 6): jumps and drops by 1/k (ai/parkour.js), steps down eased as slowly as they
+  fall there. **Heavy** (over 13): slowed by √(1/k); **pinned** (over 25): flat, not moving. The
+  guards' and the squads' way-finding keeps out of a zone they would float or be pinned in;
+- the air (sim/air.js → `zoneAirVelocity`): hot gas rises against the local pull, by its square
+  root: weightless a flame is a ball and its smoke hangs round it; in a sideways field the plume
+  goes sideways (with zones the air runs on the CPU);
+- water (sim/zoneWater.js): a fountain's jet (models/waterJet.js) is drops on arcs (`w.waterDrops`),
+  bending with the pull; a pond in a weightless or lifting zone gives up its top water as globes
+  (`w.globes`) that drift and wobble, and fall back out of it;
+- sand lifts at less wind and flies further in light gravity; snow settles only where it is pulled
+  down.
+
+Bullets are rays: their drop over a fight's ranges is centimetres, so a gravity zone does not bend
+them (a time zone does slow them: below).
+
+**Time** (`timeRateAt(w, p)`): 1 outside, the zone's `rate` inside (0 stasis, under 1 slow, over 1
+fast), blended across the edge. What runs at its rate:
+- the men, dogs and animals: their AI's step × their rate (`e.timeRate`, set each motion step;
+  held where they are in stasis), their clips too (render/enemies.js);
+- the rigid bodies, vehicles and ragdolls: each body its own scaled step (physics/world.js
+  `b.timeRate`); in stasis a body is fixed, a wall to the rest;
+- grenades, arrows, rockets: their dt × the rate (a grenade's fuse held in stasis). A bullet's ray
+  ends where it goes into a zone slower than 0.6: it goes on as a **round** (sim/explosions.js
+  `stepRound`), crawling in quarter-metre legs (each a short shot: what it meets it hits), seen
+  (render/zoneFx.js); in stasis it hangs; out of the slow it goes on as a shot with what is left of
+  its range;
+- the voxels: the solid passes step each voxel with dt × the rate of its air cell (its heating,
+  burning, charring; in stasis none), the power it gives the air scaled too; the air's change over
+  an air step in the zone cells is scaled by their rate (`zoneAirBegin`/`zoneAirEnd`: heat, smoke,
+  flames, steam, gas, oxygen frozen in stasis, doubled at 2), its flow too;
+- debris, shards, leaves, water drops and globes, snow settling;
+- sound: the events from inside carry their rate; audio/sound.js pitches their noise down or up.
+
+**Seen** (render/zoneFx.js): each zone's edge a shimmering shell (a fresnel rim, ripples running
+over it at the zone's own pace), its inside faintly tinted: gravity violet, slow blue, stasis ice,
+fast warm; trails behind what moves in a fast zone; the crawling rounds; the drops and globes.
+
+**Scenes**: `gravityLab` (weightless, the moon, sideways; a guard floating off, a fountain in each
+bay) and `timeLab` (a stasis with a fountain's jet hung where it enters and a frozen fire; a slow
+bubble with a fire at a crawl, a rifle firing through it and a guard walking in; a fast one with a
+maple shedding leaves and a fire burning out twice as fast).
+
+**Cost**: without a zone, the same per step as before (measured: docs/TODO.md). With zones, the
+air's zone cells are listed once while the zones stay as they are (a spell's fade rebuilds the list
+every twentieth of its ramp), and each thing in reach looks its rate or pull up per step.
+
+**Left**: something half in (a man's arm reaching in) takes the rate of his middle; from inside,
+the world outside does not race (the camera is not in the zone's time); the voxel water and the
+falling voxels of a collapse keep the plain gravity; tear gas's own settling and the rain keep the
+world's.

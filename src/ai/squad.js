@@ -1109,6 +1109,8 @@ export class SquadAI {
     this.host.creak(m.p, surface, { pace: 'shift', weight: 85 + (m.loadKg ?? 0), source: m, knows: (m.knownBoards ??= new Set()) });
   }
   move(m, dt) {
+    // (in a time zone: his own step, sim/timeZones.js)
+    if (m.timeRate !== undefined) dt *= m.timeRate;
     if (!m.moving) this.standCreak(m, dt); // (still since the last frame: his weight shifting on the boards)
     m.moving = false;
     m.speed = 0;
@@ -1220,7 +1222,15 @@ export class SquadAI {
         sp *= 0.8;
       }
     }
+    // (in a gravity zone: a long stride in the light, slowed in the heavy, pinned: sim/zoneBodies.js)
+    if (m.gravGait !== undefined) sp *= m.gravGait;
     const nx = m.p[0] + Math.sin(m.yaw) * sp * dt, nz = m.p[2] + Math.cos(m.yaw) * sp * dt;
+    // (not into a gravity zone he would float or be pinned in, from outside it: he stops at its edge)
+    if (this.host.zoneHazard?.([nx, m.p[1], nz]) && !this.host.zoneHazard(m.p)) {
+      m.path = null;
+      m.zoneHeld = this.time;
+      return;
+    }
     const fy = this.host.floor(nx, nz, m);
     // into deep water ahead: he wades in (no jump: it is water, not a drop)
     const into = this.host.water && fy != null && m.p[1] - fy > DROP_MIN ? this.waterAt(nx, nz, m) : null;
@@ -1964,7 +1974,7 @@ export class SquadAI {
           continue;
         }
         this.release(m, null);
-        if (!this.busy(m)) manage(this, m, dt, this.host.hostiles?.() ?? []);
+        if (!this.busy(m)) manage(this, m, m.timeRate === undefined ? dt : dt * m.timeRate, this.host.hostiles?.() ?? []);
         this.dodge(m);
         this.move(m, dt);
         if (!m.path && !this.busy(m) && !this.inv?.men.includes(m) && !m.group) {
@@ -2147,7 +2157,7 @@ export class SquadAI {
         continue;
       }
       // his weapon: reloading, switching, out of ammo, the knife in close combat
-      if (!m.goingFor && manage(this, m, dt, this.host.hostiles?.() ?? [])) continue;
+      if (!m.goingFor && manage(this, m, m.timeRate === undefined ? dt : dt * m.timeRate, this.host.hostiles?.() ?? [])) continue;
       if (m.anim === 'pickup' && m.goingFor) {
         this.host.pickup?.(m);
         m.goingFor = null;

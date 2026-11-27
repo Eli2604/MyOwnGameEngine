@@ -487,6 +487,9 @@ export function placeObject(world, obj, ownerIndex = -1) {
   if (built.monitor) (world.monitors ??= []).push({ ...built.monitor, p: toWorld(...built.monitor.p), face: dirToWorld(built.monitor.face), seat: toWorld(...built.monitor.seat), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
   if (built.mirror) (world.mirrorSpecs ??= []).push({ ...built.mirror, c: toWorld(...built.mirror.c), n: dirToWorld(built.mirror.n), owner: ownerIndex });
   if (built.gravityZone) (world.gravityZones ??= []).push({ params: built.gravityZone, c: toWorld(0, built.gravityZone.shape === 'sphere' ? built.gravityZone.width / 2 : built.gravityZone.height / 2, 0), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
+  // a time zone (models/timeZone.js: sim/timeZones.js), its middle as a gravity zone's; a fountain's jet (models/waterJet.js: sim/zoneWater.js)
+  if (built.timeZone) (world.timeZones ??= []).push({ params: built.timeZone, c: toWorld(0, built.timeZone.shape === 'sphere' ? built.timeZone.width / 2 : built.timeZone.height / 2, 0), across: dirToWorld([1, 0, 0]), owner: ownerIndex });
+  if (built.waterJet) (world.waterJets ??= []).push({ ...built.waterJet, p: toWorld(...built.waterJet.p), v: dirToWorld(built.waterJet.v), basin: { ...built.waterJet.basin, c: toWorld(...built.waterJet.basin.c) }, owner: ownerIndex, acc: 0 });
   if (built.window) (world.windows ??= []).push({ params: built.window, owner: ownerIndex, origin: toWorld(0, 0, 0), across: dirToWorld([1, 0, 0]), out: dirToWorld([0, 0, 1]) });
   if (built.vehicle) world.vehicles.push({ ...built.vehicle, seat: toWorld(...built.vehicle.seat), base: toWorld(0, 0, 0), heading: rot, owner: ownerIndex, obj });
   for (const sp of built.sprinklers ?? []) world.sprinklers.push({ actT: 68, rti: 50, rate: 1.0, radius: 2.0, ...sp, p: toWorld(...sp.p), bulb: world.ambient, active: false });

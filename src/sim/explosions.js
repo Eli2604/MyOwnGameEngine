@@ -6,7 +6,9 @@ const GROUND = new Set(['soil', 'quarrySand', 'grass', 'beachSand', 'sand', 'gra
 // a tree's wood and its foliage (models/tree.js)
 const TREE_WOOD = new Set(['oak', 'pine', 'willow', 'bark', 'deadWood'].map((n) => MAT[n]).filter(Boolean));
 const FOLIAGE = new Set(['leaves', 'needles', 'twigs'].map((n) => MAT[n]).filter(Boolean));
-import { raySolid, bulletHole, addDecal } from './wounds.js';
+import { raySolid, bulletHole, addDecal, shoot, CRAWL_RATE } from './wounds.js';
+import { gravityAt } from './gravity.js';
+import { timeRateAt, STILL } from './timeZones.js';
 import { boatBlast } from './boats.js';
 import { F_FALLING, F_ANCHOR } from './world.js';
 import { launchVoxel } from './vessels.js';
@@ -312,14 +314,66 @@ export function flashbang(sim, p, by = null) {
   }
 }
 
+const GV = [0, 0, 0];
+
+/**
+ * A round in a slow time zone (sim/wounds.js shoot: its way ended at the zone's edge): it goes on
+ * at its speed in the zone's time (crawling, seen in flight; in stasis it hangs), its way this step
+ * a short shot of its own (what it meets it hits, as a shot does); out of the slow, the rest of its
+ * way at once. Its range runs down as it goes; a round hung in stasis stays (till the zone ends).
+ * Returns whether it is still in flight.
+ */
+function stepRound(sim, g, dt, dtAll) {
+  const w = sim.world;
+  g.age = (g.age ?? 0) + dtAll;
+  const sp = Math.hypot(g.v[0], g.v[1], g.v[2]) || 1;
+  const d = [g.v[0] / sp, g.v[1] / sp, g.v[2] / sp];
+  if (g.age > 120 || g.left <= 0) return false;
+  // (in legs of at most LEG m, the rate looked up again at each: through the edge's blend it speeds up smoothly)
+  let left = dtAll;
+  for (let k = 0; k < 60 && left > 1e-6; k++) {
+    const r = k === 0 ? g.rate ?? 1 : timeRateAt(w, g.p);
+    g.rate = r;
+    if (r >= CRAWL_RATE) {
+      // out of the slow: on at full speed, the rest of its way
+      shoot(sim, g.p, d, { ...g.opts, range: g.left, inZone: false, quiet: true });
+      return false;
+    }
+    if (r < STILL) return true; // (hung in stasis)
+    const L = Math.min(g.left, sp * left * r, LEG);
+    const hit = shoot(sim, g.p, d, { ...g.opts, range: L, inZone: true, crawling: true });
+    if (hit && !hit.crawl) return false; // it hit someone or something
+    for (let c = 0; c < 3; c++) g.p[c] += d[c] * L;
+    g.left -= L;
+    left -= L / (sp * r);
+    if (g.left <= 0.05 || g.p[1] < -1) return false;
+  }
+  void dt;
+  return true;
+}
+const LEG = 0.25;
+
 export function stepProjectiles(sim, dt) {
   const w = sim.world;
   if (!w.projectiles.length) return;
   const h = w.h;
   const keep = [];
   const inside = (p) => p[0] >= 0 && p[2] >= 0 && p[1] >= 0 && p[0] < w.size[0] && p[2] < w.size[2] && p[1] < w.size[1];
+  // (gravity and time zones, sim/gravity.js, sim/timeZones.js: each its pull, its own time step)
+  const GZ = !!w.gravityZones?.length, TZ = !!w.timeZones?.length;
+  const dtAll = dt;
   for (const g of w.projectiles) {
     const type = g.type ?? 'grenade';
+    let dt = dtAll;
+    if (TZ) {
+      g.rate = timeRateAt(w, g.p);
+      dt = dtAll * g.rate;
+    } else if (g.rate !== undefined) g.rate = undefined;
+    // a round crawling through a slow zone (sim/wounds.js shoot): out again, a shot as it was
+    if (type === 'round') {
+      if (stepRound(sim, g, dt, dtAll)) keep.push(g);
+      continue;
+    }
     g.age = (g.age ?? 0) + dt;
     if (g.fuse !== undefined) g.fuse -= dt;
     let hit = false;
@@ -331,7 +385,10 @@ export function stepProjectiles(sim, dt) {
           const sp = Math.hypot(...g.v) || 1;
           for (let c = 0; c < 3; c++) g.v[c] += (g.v[c] / sp) * 60 * sdt; // motor
         }
-        g.v[1] -= 9.81 * sdt;
+        if (GZ) {
+          gravityAt(w, g.p, GV);
+          for (let c = 0; c < 3; c++) g.v[c] += GV[c] * sdt;
+        } else g.v[1] -= 9.81 * sdt;
         if (type === 'arrow') for (let c = 0; c < 3; c++) g.v[c] *= 1 - 0.02 * sdt;
         const prev = g.p.slice();
         for (let c = 0; c < 3; c++) g.p[c] += g.v[c] * sdt;

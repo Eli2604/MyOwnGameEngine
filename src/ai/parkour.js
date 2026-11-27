@@ -214,6 +214,8 @@ export function ability(m = {}) {
   const carry = m.carry ?? (m.squad === 'MG' ? 30 : m.squad === 'UAV' ? 27 : 22);
   const wk = handKind(m);
   const no = {};
+  // (in a gravity zone, sim/zoneBodies.js m.gravK: a jump and a drop by 1/k: high in the light, low in the heavy)
+  const J = m.gravK ? Math.min(3, Math.max(0.3, 1 / m.gravK)) : 1;
   // (ruled out by the weapon in his hands, or not learnt: ai/skills.js)
   for (const k of ['vaultSpeed', 'vaultSide', 'vaultStep', 'slideCover']) if (!allows(wk, k) || !knows(m, k)) no[k] = true;
   return {
@@ -221,12 +223,13 @@ export function ability(m = {}) {
     carry,
     weapon: wk,
     // wounded: no climbing at all; loaded: the jump climb only so high, very heavy none
-    climb: wounded || carry > 38 || !allows(wk, 'climbJump') || !knows(m, 'climbJump') ? 0 : carry > 28 ? 1.9 : LIMITS.climb[1],
+    climb: (wounded || carry > 38 || !allows(wk, 'climbJump') || !knows(m, 'climbJump') ? 0 : carry > 28 ? 1.9 : LIMITS.climb[1]) * J,
+    J,
     mantle: !wounded && carry <= 38 && allows(wk, 'mantle') && knows(m, 'mantle'),
     vaultK: (wounded ? 1.6 : carry > 28 ? 1.1 : 1) * paceOf(wk, 'vaultSide'), // how much slower his vaults are
     mantleK: paceOf(wk, 'mantle'),
     climbK: paceOf(wk, 'climbJump'),
-    drop: Math.min(wounded ? 1.5 : LIMITS.drop[1], dropMax(wk)),
+    drop: Math.min(wounded ? 1.5 : LIMITS.drop[1], dropMax(wk)) * J,
     roll: !wounded && allows(wk, 'dropRoll') && knows(m, 'dropRoll'),
     no, // moves the weapon rules out
   };
@@ -239,7 +242,7 @@ export function ability(m = {}) {
 export function moveFor(geo, a = ability(), mode = 'run') {
   if (!geo || a.none) return null;
   if (geo.type === 'down') {
-    if (!geo.room || geo.h < DROP_MIN || geo.h > Math.min(a.drop, LIMITS.drop[1])) return null;
+    if (!geo.room || geo.h < DROP_MIN || geo.h > Math.min(a.drop, LIMITS.drop[1] * (a.J ?? 1))) return null;
     return geo.h >= ROLL_FROM && a.roll ? 'dropRoll' : geo.h >= ROLL_FROM ? null : 'dropDown';
   }
   if (geo.type !== 'up') return null;
@@ -254,7 +257,7 @@ export function moveFor(geo, a = ability(), mode = 'run') {
   }
   if (!geo.standable || h < LIMITS.mantle[0]) return null;
   if (h <= LIMITS.mantle[1] && a.mantle && (mode !== 'run' || h <= LIMITS.vault[1] || h > a.climb)) return 'mantle';
-  if (h >= LIMITS.climb[0] && h <= Math.min(a.climb, LIMITS.climb[1])) return 'climbJump';
+  if (h >= LIMITS.climb[0] && h <= Math.min(a.climb, LIMITS.climb[1] * (a.J ?? 1))) return 'climbJump';
   return null;
 }
 

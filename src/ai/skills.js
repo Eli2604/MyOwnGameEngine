@@ -130,6 +130,17 @@ export const DISCIPLINES = {
       snowCall: { label: 'Call the snow (cost 50, 40 s)', tier: 3, acts: ['snowCall'], requires: ['rainCall'] },
       hailCall: { label: 'Call the hail (cost 55, 40 s)', tier: 4, acts: ['hailCall'], requires: ['rainCall'] },
       timeShift: { label: 'Turn the day: dawn, noon, dusk, night (cost 60, 60 s)', tier: 4, acts: ['timeShift'], requires: ['clearSky'] },
+      // gravity and time zones (ai/zoneMagic.js: a zone on a point or round him, radius and duration by skill)
+      dispel: { label: 'Dispel a zone (cost 15, 3 s)', tier: 2, acts: ['dispel'], requires: ['ward'] },
+      weightless: { label: 'Weightless (cost 30, 12 s)', tier: 2, acts: ['weightless'], requires: ['telekinesis'] },
+      light: { label: 'Light gravity (cost 20, 10 s)', tier: 2, acts: ['light'], requires: ['telekinesis'] },
+      heavy: { label: 'Heavy gravity (cost 30, 12 s)', tier: 3, acts: ['heavy'], requires: ['light'] },
+      lift: { label: 'Lift (cost 35, 14 s)', tier: 3, acts: ['lift'], requires: ['weightless'] },
+      well: { label: 'Gravity well (cost 40, 16 s)', tier: 4, acts: ['well'], requires: ['heavy'] },
+      push: { label: 'Gravity push (cost 35, 14 s)', tier: 4, acts: ['push'], requires: ['lift'] },
+      slow: { label: 'Slow time (cost 35, 15 s)', tier: 3, acts: ['slow'], requires: ['blink'] },
+      haste: { label: 'Haste (cost 35, 18 s)', tier: 3, acts: ['haste'], requires: ['slow'] },
+      stasis: { label: 'Stasis (cost 50, 25 s)', tier: 4, acts: ['stasis'], requires: ['slow'] },
     },
   },
   cloak: {

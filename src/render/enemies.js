@@ -15,6 +15,7 @@ import { PACE } from '../ai/patrol.js';
 import { lod, updateEvery } from './lod.js';
 import { FlashlightPool } from './flashlights.js';
 import { PhysicsWorld as RigidWorld, VoxelGridCollider } from '../physics/index.js';
+import { zonePhysics } from '../sim/timeZones.js';
 import { FigureRagdoll, RAGDOLLS, applyBones, simBones } from '../operator/ragdoll.js';
 import { FigurePool } from './figurePool.js';
 import { bareAssets, stripKit } from './bareFigure.js';
@@ -741,6 +742,8 @@ export class EnemyRenderer {
       return s;
     }), world);
     this.physics.step(dt);
+    // (the dead in a gravity or time zone: they float, or are pulled its way, at its rate: sim/timeZones.js)
+    if (this.ragWorld && (this.opWorld?.gravityZones || this.opWorld?.timeZones)) zonePhysics(this.ragWorld, this.opWorld);
     this.ragWorld?.step(dt);
     // the squads: routes, trails, tags, signals, threats; radio traffic
     const threats = [...new Set(list.filter((e) => e.squad && e.aimAt).map((e) => e.aimAt))];
@@ -1039,7 +1042,8 @@ export class EnemyRenderer {
     if (e.aimAt) f.droneTarget = new THREE.Vector3(e.aimAt[0], e.aimAt[1], e.aimAt[2]);
     f.droneGoal = e.droneGoal ? new THREE.Vector3(e.droneGoal[0], e.droneGoal[1], e.droneGoal[2]) : null;
     // the level of detail: the animation less often further off (the time it skipped made up)
-    f.lodDt += dt;
+    // (in a time zone his clips run at its rate: sim/timeZones.js e.timeRate; still in stasis)
+    f.lodDt += e.timeRate === undefined ? dt : dt * e.timeRate;
     // climbing: his hands and feet where ai/climbAI.js put them, his chest towards his hands
     if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose) : null);
     // his face (operator/faceAnim.js): what he is going through, a line of his said, whom he looks at

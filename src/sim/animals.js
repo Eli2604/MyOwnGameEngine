@@ -90,7 +90,9 @@ export function stepAnimals(sim, dt) {
   const eyes = eyesOf(sim);
   for (const a of w.animals) {
     if (a.dead) continue;
-    a.lodDt = (a.lodDt ?? 0) + dt;
+    // (afloat in a gravity zone: sim/zoneBodies.js has it; in a time zone its own step, held in stasis: sim/timeZones.js)
+    if (a.zoneFloat || (a.timeRate !== undefined && a.timeRate < 0.02)) continue;
+    a.lodDt = (a.lodDt ?? 0) + (a.timeRate === undefined ? dt : dt * a.timeRate);
     if (eyes.length) {
       let d = Infinity;
       for (const e of eyes) d = Math.min(d, Math.hypot(e[0] - a.p[0], e[1] - a.p[1], e[2] - a.p[2]));

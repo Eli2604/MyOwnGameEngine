@@ -2,6 +2,9 @@ import { stepThrown, THROW_FLIGHT, BODY } from '../ai/thrown.js';
 import { impact, computeImpact, groundMaterial, PERSON_KG } from './impact.js';
 import { REACT, MELEE, PAIR_D, resolveMelee, applyMelee, startMelee } from '../ai/melee.js';
 import { MATERIALS } from './materials.js';
+import { gravityAt } from './gravity.js';
+
+const GT = [0, 0, 0];
 
 /**
  * The men thrown in a world (ai/thrown.js: a body through the air, off walls, down ledges, rolling
@@ -24,6 +27,8 @@ export function thrownHost(sim) {
   })());
   return {
     solid,
+    // (a gravity zone's pull on him in the air: sim/gravity.js)
+    ...(w.gravityZones?.length ? { gravity: (p) => gravityAt(w, p, GT) } : {}),
     floor: (x, z, from) => {
       const h = w.h;
       for (let y = from; y > -h; y -= h * 0.5) if (solid(x, y - h * 0.25, z)) return Math.floor((y - h * 0.25) / h) * h + h;
