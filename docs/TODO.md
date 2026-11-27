@@ -6,6 +6,19 @@ shortfalls of what was built, and the open topics. What the engine does support 
 
 ## Open plan items
 
+### Requested 2026-11-27: the editor's menus and navigation
+
+- **The top bar in two levels.**
+  - **Top row:** the modules, each showing its current selection: `🌍 Scene: <name> ▾`, `🦴 Rig: <object> ▾`, `📖 Story: <storyline> ▾`.
+    - A module's selection is reused across the system. The rig's object is the one placed and played; the story's storyline is the one run in Play.
+  - **Second row:** the active module's own tools.
+    - Scene: ▶ Play · ✎ Edit world · ⛰ Terrain · ◇ Patrols · 🎬 Movie.
+    - Rig: clips, loadout, gear, hit zones, squad.
+    - Story: scenes, moments, endings, choices, ▶ Run.
+  - Today the scene picker sits apart on the right, its tools are split across both ends of one flat row, and Rig's and Story's selections are hidden in their panels ([editor.js buildUi](../src/editor/editor.js)).
+- **The Rig redesigned** to the same layout and widgets as Edit world: the list on the left, the properties on the right, the stage in the middle, and the same panels, buttons and shortcuts. Today it has a style of its own and is clumsier.
+- **Terrain mode on scenes built in code.** Only 9 of 84 scenes have a terrain object; the Terrain mode offers only "+ New terrain" on the others. A "Take over this ground" action would sample a scene's voxel ground into a terrain (heights plus painted surface areas), so the brushes edit the real landscape. (Proposed, not yet confirmed.)
+
 From [PLAN2](plans/PLAN2.md) all phases are built (J's harbour at work: its moving equipment is
 not voxels, the hull does not sail, the gate and the rail spur are not served:
 [PLAN2 phase J](plans/PLAN2.md#phase-j--the-harbour)).
