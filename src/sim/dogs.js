@@ -71,9 +71,12 @@ export function stepDogs(sim, dt) {
   scentAir(sim, dt);
   for (const d of w.dogs) {
     if (d.dead) continue;
-    d.t = (d.t ?? 0) + dt;
+    // (afloat in a gravity zone: sim/zoneBodies.js has it; in a time zone its own step, held in stasis: sim/timeZones.js)
+    if (d.zoneFloat || (d.timeRate !== undefined && d.timeRate < 0.02)) continue;
+    const ddt = d.timeRate === undefined ? dt : dt * d.timeRate;
+    d.t = (d.t ?? 0) + ddt;
     squadOrders(sim, d);
-    think(sim, d, dt);
+    think(sim, d, ddt);
   }
 }
 

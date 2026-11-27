@@ -1,4 +1,5 @@
 import { gravityAt } from './gravity.js';
+import { timeRateAt } from './timeZones.js';
 import { MATERIALS, MAT, cpAt, heatTo } from './materials.js';
 import { emitSound, LOUDNESS } from '../ai/perception.js';
 import { airStirAt } from './stirrers.js';
@@ -963,7 +964,10 @@ export function stepDebris(sim, dt) {
   if (!w.debris.length) return;
   const h = w.h;
   const keep = [];
+  const dtAll = dt;
   for (const d of w.debris) {
+    // (in a time zone: its own step, sim/timeZones.js; hung in stasis)
+    const dt = w.timeZones ? dtAll * timeRateAt(w, d.p) : dtAll;
     d.age += dt;
     const M = MATERIALS[d.mat];
     // quadratic drag of a voxel-sized fragment: light panels slow down fast

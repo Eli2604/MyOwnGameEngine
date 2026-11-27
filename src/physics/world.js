@@ -234,10 +234,12 @@ export class PhysicsWorld {
     for (const b of this.bodies) {
       if (!b.im) continue;
       const gs = b.gravityScale;
-      for (let a = 0; a < 3; a++) b.vel[a] += h * (g[a] * gs + b.force[a] * b.invMass);
+      // (a body in a time zone, sim/timeZones.js: its own step, h × its rate)
+      const hb = b.timeRate === undefined ? h : h * b.timeRate;
+      for (let a = 0; a < 3; a++) b.vel[a] += hb * (g[a] * gs + b.force[a] * b.invMass);
       const dw = m3mulv(T(), b.invIworld, b.torque);
-      for (let a = 0; a < 3; a++) b.angVel[a] += h * dw[a];
-      const ld = 1 / (1 + h * b.linearDamping), ad = 1 / (1 + h * b.angularDamping);
+      for (let a = 0; a < 3; a++) b.angVel[a] += hb * dw[a];
+      const ld = 1 / (1 + hb * b.linearDamping), ad = 1 / (1 + hb * b.angularDamping);
       for (let a = 0; a < 3; a++) {
         b.vel[a] *= ld;
         b.angVel[a] *= ad;
@@ -279,8 +281,9 @@ export class PhysicsWorld {
       b.ccdFrom[1] = b.pos[1];
       b.ccdFrom[2] = b.pos[2];
       const q0 = b.quat[0], q1 = b.quat[1], q2 = b.quat[2], q3 = b.quat[3];
-      for (let a = 0; a < 3; a++) b.pos[a] += h * b.vel[a];
-      qintegrate(b.quat, b.angVel, h);
+      const hb = b.timeRate === undefined ? h : h * b.timeRate;
+      for (let a = 0; a < 3; a++) b.pos[a] += hb * b.vel[a];
+      qintegrate(b.quat, b.angVel, hb);
       if (!finiteBody(b)) {
         // (back where it was this substep)
         b.pos[0] = b.ccdFrom[0];

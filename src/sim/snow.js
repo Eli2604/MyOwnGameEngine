@@ -1,4 +1,8 @@
 import { MATERIALS } from './materials.js';
+import { gravityAt } from './gravity.js';
+import { timeRateAt } from './timeZones.js';
+
+const GG = [0, 0, 0], GP = [0, 0, 0];
 
 /**
  * Snow lying on the ground, the roofs and whatever else is out under the sky.
@@ -336,6 +340,16 @@ export function stepSnow(sim, dt, D) {
       const c = Math.floor((j % S.sx) / S.k) + w.nx * Math.floor(Math.floor(j / S.sx) / S.k);
       Ta += ZT[c];
       fallJ = (RF[c] / 3600) * snowShare(Tamb + ZT[c]);
+    }
+    // (a gravity zone: no snow settles where nothing pulls it down, or it is pulled up or away;
+    // a time zone: it settles at its rate: sim/gravity.js, sim/timeZones.js)
+    if (fallJ > 0 && (w.gravityZones || w.timeZones)) {
+      const ax = a % w.anx, ayz = (a - ax) / w.anx, ay = ayz % w.any, az = (ayz - ay) / w.any;
+      GP[0] = (ax + 0.5) * w.ah;
+      GP[1] = (ay + 0.5) * w.ah;
+      GP[2] = (az + 0.5) * w.ah;
+      if (w.gravityZones) fallJ *= Math.max(0, Math.min(1, -gravityAt(w, GP, GG)[1] / 9.81));
+      if (w.timeZones) fallJ *= timeRateAt(w, GP);
     }
     let hailJ = hailF;
     if (HF) hailJ = HF[Math.floor((j % S.sx) / S.k) + w.nx * Math.floor(Math.floor(j / S.sx) / S.k)] / 3600;

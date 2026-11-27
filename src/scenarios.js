@@ -712,7 +712,7 @@ export const SCENARIOS = {
   },
   gravityLab: {
     name: 'Gravity zones: weightless, the moon, sideways (PLAN2 F)',
-    description: 'Three bays, each with its own gravity: weightless (the shards of its window and the leaves of its maple drift off and keep drifting; walk in and you float: Space up, C down), the moon\'s 1.6 m/s² (they sink slowly, bounce high) and a field pulling sideways (everything lands on one side). The windows break by themselves one after another; throw a grenade (3) at the crates. Edit world › Gravity zone: a box or a sphere, its strength and direction. sim/gravity.js.',
+    description: 'Three bays, each with its own gravity: weightless (the shards of its window and the leaves of its maple drift off and keep drifting; walk in and you float: Space up, C down), the moon\'s 1.6 m/s² (they sink slowly, bounce high) and a field pulling sideways (everything lands on one side). The windows break by themselves one after another; throw a grenade (3) at the crates. A guard walks his rounds into the weightless bay and floats off; a fountain in each bay (its jet as the pull bends it; weightless, its water lifts out as drifting globes). Edit world › Gravity zone: a box or a sphere, its strength and direction. sim/gravity.js.',
     world: { size: [36, 12, 16], h: 0.2, ground: 'concrete' },
     weather: w({ ambient: 14, windSpeed: 9, windDir: 90, time: 15, season: 'autumn', day: 300 }),
     timeScale: 1,
@@ -726,6 +726,9 @@ export const SCENARIOS = {
       { type: 'crate', params: { size: 0.6 }, x: 5.5, z: 9, y: 0.9 },
       { type: 'window', params: { width: 1.4, height: 1.6, glass: 'float', frame: 'aluminium', frameWidth: 0.05, inlets: 'grid', cols: 2, rows: 2, breakAt: 5 }, x: 9, z: 6, y: 0.8 },
       { type: 'tree', params: { species: 'maple', height: 4.5, crownRadius: 1.6, seed: 7 }, x: 8, z: 12, y: 'auto' },
+      // a guard on his rounds into it (he floats off his feet, drifts, grabs a hold: sim/zoneBodies.js) and a fountain (its jet a stream of globes, its basin lifting out)
+      { type: 'enemy', params: { count: 1, spread: 0, patrol: 'route', patrolWidth: 14, patrolDepth: 1 }, x: 11, z: 4 },
+      { type: 'waterJet', params: { radius: 0.8, height: 2.5, rate: 1 }, x: 4, z: 4 },
       // the moon's pull
       { type: 'gravityZone', params: { shape: 'box', width: 11, height: 14, depth: 16, strength: 1.62, dirY: -1, edge: 0.5 }, x: 18, z: 8, y: -2 },
       { type: 'crate', params: { size: 0.8 }, x: 16, z: 9, y: 'auto' },
@@ -733,6 +736,7 @@ export const SCENARIOS = {
       { type: 'crate', params: { size: 0.6 }, x: 16.5, z: 9, y: 0.9 },
       { type: 'window', params: { width: 1.4, height: 1.6, glass: 'float', frame: 'aluminium', frameWidth: 0.05, inlets: 'grid', cols: 2, rows: 2, breakAt: 8 }, x: 20, z: 6, y: 0.8 },
       { type: 'tree', params: { species: 'maple', height: 4.5, crownRadius: 1.6, seed: 18 }, x: 19, z: 12, y: 'auto' },
+      { type: 'waterJet', params: { radius: 0.8, height: 2.5, rate: 1 }, x: 15, z: 4 },
       // pulled sideways
       { type: 'gravityZone', params: { shape: 'box', width: 11, height: 14, depth: 16, strength: 9.81, dirX: 1, dirY: -0.4, edge: 0.5 }, x: 29, z: 8, y: -2 },
       { type: 'crate', params: { size: 0.8 }, x: 27, z: 9, y: 'auto' },
@@ -740,6 +744,7 @@ export const SCENARIOS = {
       { type: 'crate', params: { size: 0.6 }, x: 27.5, z: 9, y: 0.9 },
       { type: 'window', params: { width: 1.4, height: 1.6, glass: 'float', frame: 'aluminium', frameWidth: 0.05, inlets: 'grid', cols: 2, rows: 2, breakAt: 11 }, x: 31, z: 6, y: 0.8 },
       { type: 'tree', params: { species: 'maple', height: 4.5, crownRadius: 1.6, seed: 29 }, x: 30, z: 12, y: 'auto' },
+      { type: 'waterJet', params: { radius: 0.8, height: 2.5, rate: 1 }, x: 26, z: 4 },
     ],
   },
   skyValley: {

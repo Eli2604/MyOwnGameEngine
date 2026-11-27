@@ -6,6 +6,7 @@ import { carToWorld, carRot } from './carPhysics.js';
 import { windscreenOf, windscreenPoint } from './crashGlass.js';
 import { crushAll, dimsOf } from './crashDeform.js';
 import { blow, graze, outcome, healthOf, injuryList, dashInjuries } from './injury.js';
+import { zonePhysics } from './timeZones.js';
 
 /**
  * A man's body thrown by the sim as an articulated ragdoll (physics/ragdoll.js: his pelvis, torso,
@@ -289,6 +290,8 @@ export function stepBodies(sim, dt) {
   const S = STATE.get(sim.world);
   if (!S || !S.list.length || dt <= 0) return;
   const w = sim.world, pw = S.pw;
+  // (in a gravity zone the limbs float or are pulled its way; in a time zone they move at its rate: sim/timeZones.js)
+  if (w.gravityZones || w.timeZones) zonePhysics(pw, w);
   S.acc += dt;
   let n = 0;
   while (S.acc >= RAG.fixedDt - 1e-9 && n++ < 8) {

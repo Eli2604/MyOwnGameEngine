@@ -12,6 +12,26 @@ import { sideOf, hostile, PLAYER_SIDE } from '../ai/sides.js';
 import { armourPen, armourDamageK } from '../ai/loadout.js';
 import { rayAnimal, hurtAnimal } from './fear.js';
 import { SPECIES } from '../models/animal.js';
+import { timeRateAt } from './timeZones.js';
+
+/** A round's way into a time zone slower than this: it crawls through it as a projectile (sim/explosions.js 'round'). */
+export const CRAWL_RATE = 0.6;
+
+/**
+ * Where a round's way (from, unit d, up to max m) first goes into a slow time zone (rate under
+ * CRAWL_RATE: sim/timeZones.js), or null. Looked along in quarter metres (only with zones about).
+ */
+export function slowZoneOnRay(w, from, d, max) {
+  if (!w.timeZones?.length) return null;
+  const p = [0, 0, 0];
+  for (let t = 0; t <= max; t += 0.25) {
+    p[0] = from[0] + d[0] * t;
+    p[1] = from[1] + d[1] * t;
+    p[2] = from[2] + d[2] * t;
+    if (timeRateAt(w, p) < CRAWL_RATE) return { t, p: p.slice() };
+  }
+  return null;
+}
 
 /** What a round does to an animal (health points; a tiger has ~340, a shark ~250). */
 const BEAST_DMG = { rifle: 30, carbine: 26, mg: 34, marksman: 45, shotgun: 40, pistol: 16, secondary: 24, arrow: 20 };
@@ -272,10 +292,21 @@ export function shoot(sim, from, dir, opts = {}) {
   const E = opts.E ?? B0.E;
   const v = opts.v ?? B0.v;
   const wall = raySolid(w, from, d, range);
+  // a slow time zone on its way (sim/timeZones.js): the shot up to its edge, then the round crawls
+  // on through it, a projectile seen in flight (sim/explosions.js 'round'), hung in stasis
+  if (w.timeZones?.length && !opts.inZone) {
+    const z = slowZoneOnRay(w, from, d, wall ? wall.t : range);
+    if (z) {
+      const before = z.t > 0.05 ? shoot(sim, from, d, { ...opts, range: z.t, inZone: true, toZone: true }) : null;
+      if (before && (before.enemy || before.player || before.dragon || before.heli || before.boat || before.animal || before.ship || before.phoenix || before.wall || before.water)) return before;
+      (w.projectiles ??= []).push({ type: 'round', p: z.p, v: d.map((x) => x * v), left: range - z.t, weapon, E, opts: { player, shooter, firer, weapon, seg, tumble, E, v }, age: 0 });
+      return { crawl: true, at: z.p };
+    }
+  }
   const maxT = wall ? wall.t : range;
   // people along the ray before the wall
   let best = null;
-  for (let t = seg ? 0.03 : 0.2; t < maxT; t += 0.05) {
+  for (let t = opts.crawling || opts.quiet ? 0 : seg ? 0.03 : 0.2; t < maxT; t += 0.05) {
     const p = [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t];
     for (const e of w.enemies) {
       if (e === shooter || e.dead || ignore?.(e)) continue;
@@ -353,7 +384,7 @@ export function shoot(sim, from, dir, opts = {}) {
   const wetLeft = wet && wall && !skip ? E - BALLISTIC.water.R * (wall.t - wet.t) : E;
   const stopWet = wet && !best && (skip || !wall || wetLeft <= 20);
   // the report (ai/perception.js): a rifle's crack carries kilometres (who hears it goes to look only nearer)
-  if (!seg) emitSound(w, { pos: from, loudness_dB: LOUDNESS[weapon] ?? LOUDNESS.rifle, kind: shooter ? 'enemy' : 'gunshot', source: shooter ?? player ?? null });
+  if (!seg && !opts.crawling && !opts.quiet) emitSound(w, { pos: from, loudness_dB: LOUDNESS[weapon] ?? LOUDNESS.rifle, kind: shooter ? 'enemy' : 'gunshot', source: shooter ?? player ?? null });
   // the ones it cracks past (within ~1.5 m of the round's way, not hit): they know they are shot at
   // (ai/evade.js; ai/retreatRadio.js: pinned down) — the shooter's enemies (ai/sides.js: yours,
   // or a soldier's: the teams fight each other), not his own side; a ricochet's whine past a man
@@ -369,13 +400,15 @@ export function shoot(sim, from, dir, opts = {}) {
       if (Math.hypot(r[0] - d[0] * t, r[1] - d[1] * t, r[2] - d[2] * t) < 1.5) e.shotAt = { time: w.time, from: from.slice(), dir: d.slice(), ...(seg ? { ricochet: true } : {}) };
     }
   }
-  w.tracers.push({ a: from.slice(), b: end.slice(), t: w.time, ...(seg ? { seg } : {}) });
-  if (w.tracers.length > 40) w.tracers.shift();
+  if (!opts.crawling) {
+    w.tracers.push({ a: from.slice(), b: end.slice(), t: w.time, ...(seg ? { seg } : {}) });
+    if (w.tracers.length > 40) w.tracers.shift();
+  }
   // a candle or a wall torch on its way is knocked off (sim/candleHits.js); the round goes on
   projectileCandles(sim, from, end);
   // the shot, for the sound: the report from the muzzle, the crack of the round past whoever it
   // goes by (audio/sound.js; your own shots you hear from the walk-through); a ricochet whines
-  w.events.push({ type: 'shot', pos: from.slice(), end: end.slice(), weapon, speed: v, energy: E, by: seg ? (tumble ? 'ricochet' : 'through') : shooter ? 'ai' : 'player', time: w.time });
+  if (!opts.crawling) w.events.push({ type: 'shot', pos: from.slice(), end: end.slice(), weapon, speed: v, energy: E, by: seg ? (tumble ? 'ricochet' : 'through') : shooter ? 'ai' : 'player', time: w.time });
   // (a round with what it has left: its wound is that much less, a tumbling one tears more)
   const dmgK = seg ? Math.min(1.25, (E / B0.E) * (tumble ? 1.3 : 1)) : 1;
   if (best?.enemy) {

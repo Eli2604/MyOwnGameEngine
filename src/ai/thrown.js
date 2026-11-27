@@ -111,7 +111,13 @@ function blocked(host, c, r = BODY.r * 0.8) {
 
 function step(T, h, host, ev) {
   const c = T.c, v = T.v;
-  if (T.phase === 'air') v[1] -= G * h;
+  // (in a gravity zone, host.gravity: the pull there, any way: sim/gravity.js)
+  if (T.phase === 'air') {
+    if (host.gravity) {
+      const g = host.gravity(c);
+      for (let a = 0; a < 3; a++) v[a] += g[a] * h;
+    } else v[1] -= G * h;
+  }
   else {
     // rolling and sliding on: the ground's grip takes his speed off
     const sp = Math.hypot(v[0], v[2]);

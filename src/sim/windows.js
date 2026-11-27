@@ -1,4 +1,5 @@
 import { gravityAt } from './gravity.js';
+import { timeRateAt } from './timeZones.js';
 import { windowLayout, paneAt, insideOutline } from '../models/window.js';
 import { MATERIALS, MAT } from './materials.js';
 import { F_FALLING, F_LIQUID } from './world.js';
@@ -180,10 +181,12 @@ export function stepWindows(sim, dt) {
   const h = w.h;
   let budget = (w.shardSoundBudget = Math.min(30, (w.shardSoundBudget ?? 30) + dt * 60));
   const steps = Math.max(1, Math.ceil(dt / 0.02));
-  const ddt = dt / steps;
+  const ddt0 = dt / steps;
   for (const q of S) {
     if (q.rest) continue;
-    q.age += dt;
+    // (in a time zone: its own step, sim/timeZones.js; hung in stasis)
+    const ddt = w.timeZones ? ddt0 * timeRateAt(w, q.p) : ddt0;
+    q.age += ddt * steps;
     for (let s = 0; s < steps && !q.rest; s++) {
       if (w.gravityZones) {
         gravityAt(w, q.p, GV);

@@ -16,6 +16,8 @@ import { impact, groundMaterial, bodyLanding } from '../sim/impact.js';
 import { nextLeg, areaGoal, holdAt, paceOf, leashHolds, insideZone, clockHours } from './patrol.js';
 import { sideOf, hostile, PLAYER_SIDE } from './sides.js';
 import { applyKit } from './loadout.js';
+import { zoneHazard } from '../sim/zoneBodies.js';
+import { STILL } from '../sim/timeZones.js';
 
 /**
  * Enemies: people in the building who do not want to be found.
@@ -113,6 +115,8 @@ export class EnemyAI {
   blocked(x, z, y) {
     const w = this.world;
     if (x < R || z < R || x > w.size[0] - R || z > w.size[2] - R) return true;
+    // (a gravity zone he would float or be pinned in: not that way, sim/zoneBodies.js)
+    if (w.gravityZones && zoneHazard(w, [x, y, z])) return true;
     // (from over the highest step he takes: in a coarse world the next voxel of ground up is a step, not a wall)
     const lo = w.h * 1.1 > 0.45 ? this.stepUp() + 0.05 : 0.45;
     for (let hy = y + lo; hy <= y + EYE + 0.15; hy += w.h)
@@ -421,7 +425,11 @@ export class EnemyAI {
     this.heardUpTo = w.time;
     if (w.noises.length > 200) w.noises.splice(0, w.noises.length - 100);
     this.enlist();
+    const dtAll = dt;
     for (const e of w.enemies) {
+      // (in a time zone: his own step, sim/timeZones.js; held in stasis. Afloat in a gravity zone: sim/zoneBodies.js has him)
+      const dt = e.timeRate === undefined ? dtAll : dtAll * e.timeRate;
+      if (e.zoneFloat || dt < dtAll * STILL) continue;
       if (e.dead || (e.squad && !e.guard)) continue; // a soldiers' fire team has only its squad AI (ai/squad.js)
       if (e.rope) continue; // on a rope or a cable: ai/rope.js has him
       if (e.mount) continue; // on a horse, in a howdah: sim/mounts.js has him (and drops him when he is thrown)
@@ -871,7 +879,8 @@ export class EnemyAI {
     const dz = target[2] - e.p[2];
     const d = Math.hypot(dx, dz);
     if (d < 0.05) return;
-    const s = Math.min(d, speed * dt);
+    // (in a gravity zone: a long stride in the light, slowed in the heavy, pinned: sim/zoneBodies.js)
+    const s = Math.min(d, speed * dt * (e.gravGait ?? 1));
     const nx = e.p[0] + (dx / d) * s;
     const nz = e.p[2] + (dz / d) * s;
     if (this.crowded(e, nx, nz)) return;
@@ -902,7 +911,8 @@ export class EnemyAI {
       e.doorWait -= dt;
       return;
     }
-    e.p = [nx, e.p[1] + (fy - e.p[1]) * Math.min(1, dt * 10), nz];
+    // (a step down eased as slowly as he falls there: the moon's pull, a slow drop)
+    e.p = [nx, e.p[1] + (fy - e.p[1]) * Math.min(1, dt * 10 * (e.gravK !== undefined && fy < e.p[1] ? Math.sqrt(e.gravK) : 1)), nz];
     e.yaw = Math.atan2(dx, dz);
     e.moving = true;
     e.walkPhase = (e.walkPhase ?? 0) + s * 4;

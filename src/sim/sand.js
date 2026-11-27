@@ -1,6 +1,9 @@
 import { MAT } from './materials.js';
 import { F_LIQUID } from './world.js';
 import { airAt } from './airAt.js';
+import { gravityAt } from './gravity.js';
+
+const GS = [0, 0, 0];
 
 /**
  * Wind-blown sand (PLAN3 AB). Per column of the world whose top is sand (beachSand: a beach, an
@@ -46,8 +49,8 @@ export const SAND = {
 };
 
 /** Bagnold's threshold friction speed (m/s) of dry sand; damp sand needs more (none moves wet). */
-export function sandThreshold(moist = 0) {
-  const { A, rhoS, rhoAir, g, d } = SAND;
+export function sandThreshold(moist = 0, g = SAND.g) {
+  const { A, rhoS, rhoAir, d } = SAND;
   return A * Math.sqrt(((rhoS - rhoAir) / rhoAir) * g * d) * (1 + 6 * Math.max(0, moist));
 }
 
@@ -58,11 +61,13 @@ export const frictionSpeed = (u, z = 2) => (SAND.kappa * Math.max(0, u)) / Math.
 export const thresholdWind = (z = 2) => (sandThreshold(0) * Math.log(z / SAND.z0)) / SAND.kappa;
 
 /** The sand's mass flux (kg/m/s) at a friction speed u* (Lettau–Lettau); 0 under the threshold or wet. */
-export function sandFlux(uStar, moist = 0) {
+export function sandFlux(uStar, moist = 0, g = SAND.g) {
   if (moist >= SAND.wetStop) return 0;
-  const ut = sandThreshold(moist);
+  // (g: the pull there, a gravity zone's: sim/gravity.js; lighter, the grains lift at less wind and fly further)
+  const gg = Math.max(0.3, g);
+  const ut = sandThreshold(moist, gg);
   if (!(uStar > ut)) return 0;
-  return ((SAND.C * SAND.rhoAir) / SAND.g) * uStar * uStar * (uStar - ut);
+  return ((SAND.C * SAND.rhoAir) / gg) * uStar * uStar * (uStar - ut);
 }
 
 /** The world's sand columns: found once (the whole world), then kept up near them (things moving, the sand's own drifts). */
@@ -255,7 +260,7 @@ export function stepSand(sim, dt) {
         dz = air.vz / Math.hypot(air.vx, air.vz);
       }
     }
-    const f = sandFlux(frictionSpeed(u, 2), m);
+    const f = sandFlux(frictionSpeed(u, 2), m, w.gravityZones ? Math.max(0, -gravityAt(w, [((c % nx) + 0.5) * h, Y[c] + 0.5, (((c / nx) | 0) + 0.5) * h], GS)[1]) : SAND.g);
     q[c] = f;
     qx[c] = f * dx;
     qz[c] = f * dz;
