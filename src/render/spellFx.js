@@ -13,7 +13,7 @@ import * as THREE from 'three';
  *  - the weather's and the day's: a ring of cloud swirling up over him and widening while the sky
  *    turns (WEATHER_RAMP s), lit from inside.
  */
-const COLOR = { fireBolt: 0xff8a2a, gust: 0xbfe0ff, ward: 0xf2f2ff, blink: 0xc9a8ff, weather: 0x9a7cff, time: 0xffd36a };
+const COLOR = { fireBolt: 0xff8a2a, gust: 0xbfe0ff, ward: 0xf2f2ff, blink: 0xc9a8ff, weather: 0x9a7cff, time: 0xffd36a, weightless: 0xb69cff, light: 0xc8b8ff, heavy: 0x6a4cc8, lift: 0xd0a8ff, well: 0x5a3aa8, push: 0xe0c8ff, slow: 0x6fb8ff, haste: 0xffa040, stasis: 0xbfefff, dispel: 0xffffff };
 const colorOf = (spell) => COLOR[spell] ?? (spell === 'timeShift' ? COLOR.time : COLOR.weather);
 
 export class SpellFx {
