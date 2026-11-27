@@ -263,6 +263,33 @@ lowest neighbour's top so no gap shows at a step. Objects on it stand on its sur
 **mud** (wet soil: heavy, ~2.2 kJ/(kg·K), it holds water) and **tephra** (volcanic ash and
 cinders: porous basalt, ~1.1 t/m³, insulating, it melts as basalt does).
 
+**A taken-over ground** (the Terrain mode's *Take over this ground*, models/groundTakeover.js; see
+[editor-and-tools.md](editor-and-tools.md#terrain-the-ground-from-above)): a terrain with a
+`params.heightmap` (models/terrainHeightmap.js) holds the ground a scene built in code laid:
+
+```jsonc
+"heightmap": { "cell": 0.25, "nx": 212, "nz": 124, "x0": -26.5, "z0": -15.5,
+  "top": "4,0*20,1,…", "depth": "6*30,…", "s": "0*12,2*40,…", "fl": "0*26288",
+  "palette": [{ "surface": "grass", "top": "grass", "moisture": 0.2, "layers": [
+    { "m": "grass", "n": 1, "color": [0.32, 0.42, 0.2], "v": 0.06 },
+    { "m": "soil", "n": 0, "color": [0.3, 0.24, 0.16], "v": 0.06 }] }, …] }
+```
+
+Per node (`cell` metres apart from `x0`, `z0` in the terrain's frame, on the voxel columns'
+centres): `top` the ground's top in cells (saved as the step from its left neighbour), `depth` how
+deep its column goes, `s` its kind of ground (1 + its palette entry; 0: no ground there: a
+building's footprint, the sea), `fl` the water standing on it (cells); each run-length coded text. A palette entry's `layers` run
+from the top down (`n` cells thick; the last, `n` 0, to the column's bottom), each with the colour
+and colour variation the generator gave it (read back from the voxels' tints).
+The terrain's field starts from it (no ground where it has none) instead of the flat bed; its areas
+and brush layer apply over it as on any terrain, and a cell an area or a brush paints takes that
+surface's own materials. Its columns go as deep as the generator's did where the ground is as it
+was (else the usual shell, down to the lowest neighbour with ground), and are laid into empty cells
+only. The scene builds it after its other objects (models/voxelizer.js: they stand where they
+stood), the generator's ground stripped first by the same rule that sampled it, and before the
+vegetation its areas and brushes planted. Between nodes (built at another voxel size) the heights
+are bilinear.
+
 ### The forest floor: ground cover and webs in the trees
 
 Any vegetation setting (an area's of a terrain, a `vegetation` patch, the Terrain mode's 🌲 Plant

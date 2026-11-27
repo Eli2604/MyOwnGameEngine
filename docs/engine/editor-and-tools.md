@@ -968,10 +968,53 @@ a shop stood by, or slipped away from (*The city's police and riots* in
 
 **⛰ Terrain**, the fifth mode beside Play, Edit world, the Rig and Story (editor/terrainMode.js),
 edits the world's ground seen from above. The scene's terrain is picked by itself (several: a list
-at the top of the panel; none: **+ New terrain**, flat, covering the world, put first in the scene
-with what stood on the ground set on it). The camera looks straight down over the whole terrain;
-the wheel zooms, the right button pans, **V** tilts it to look at it in 3D (the middle button, or
-Alt + drag, then turns it), **F** fits it again. `?mode=terrain` opens it.
+at the top of the panel; none: **⛰ Take over this ground** or **+ New terrain**, flat, covering the
+world, put first in the scene with what stood on the ground set on it). The camera looks straight
+down over the whole terrain; the wheel zooms, the right button pans, **V** tilts it to look at it in
+3D (the middle button, or Alt + drag, then turns it), **F** fits it again. `?mode=terrain` opens it.
+
+**Take over this ground** (a scene whose ground is built in code: most of them, the intro's docks,
+the city, the great forest, the office…): the scene's voxel ground is sampled into a terrain
+(models/groundTakeover.js), a few rows of columns a frame with a progress line under the buttons,
+then the terrain is put last in the scene (the other objects keep their numbers, so their random
+details stay) and the scene is rebuilt from it; one undo step. The terrain holds the ground as a
+**height map** (models/terrainHeightmap.js, its `params.heightmap`) at the voxel size: per voxel
+column its top, how deep its column goes, its water, and what it is made of (a palette of the
+generator's layers from the top down, how thick each is, their colours and colour variation,
+read back from the voxels' tints, and the nearest terrain surface: grass, soil, sand, gravel,
+paving, rock…). When the scene builds, the generator's ground is stripped first and the terrain
+lays it again into the empty cells only (models/voxelizer.js buildScene): before any stroke the
+world is the same voxel for voxel (the docks, the city, the great forest, the village, the castle,
+the temple, the harbour: no voxel differs, the tints within one step of 255; see the differences
+below). From then on the brushes, areas, roads and water edit the real
+landscape; saving the scene (in the browser or Export JSON) keeps it, and loading it lays the
+terrain's ground in place of the generator's. A built-in scenario stays as it is in code until it
+is saved as a scene.
+
+Where the ground ends: per column, from its lowest solid voxel above the world's ground layer up,
+the voxels of a ground material (soil, grass, sand, gravel, rock, basalt, ash, mud; paving:
+concrete, a street's; not cut stone, sandstone or flagstones: masonry, a statue) laid by *the
+land* (the world's ground layer, or an object whose natural ground is the lowest voxel in at least
+64 columns and 1 % of them: fantasyLand, portLand, the island, the city's streets, the colossus's
+rock; never a tree, a boulder, a camp's sand), then the land's water on it. The first voxel that
+is not (a quay's masonry, a building's slab, a tree's trunk, a boat) is where the structures begin:
+it and all above it stay as they are. The world's ground layer (y = 0) is never taken; its bare
+columns are ground of height 0 (nothing to lay, but a brush raising there lays its material: the
+scenes whose ground is only that layer, the surveillance post, the orchard, the crag). Sizes: the
+docks 5 KB saved (5 kinds of ground), the city (300 × 300 m, 1 m voxels) 33 KB saved and 720 KB
+in memory while it builds (7 kinds), the great forest (96 × 76 m, 0.5 m voxels) 43 KB and 230 KB
+(4 kinds); sampling them takes 0.1–0.25 s in all, spread over frames. A rebuild costs the scene's
+own plus the strip and the terrain (~0.1–0.3 s for the city and the great forest), as on any
+terrain scene.
+
+Differences, where a generator does more than a palette holds: the island, the camp island and the
+dunes shade each column (or each voxel) a colour of its own, and the colossus's rock has a banded
+skin at the waterline (barnacles, weed) voxel by voxel: those come back with up to 12 colours per
+material (the island: 20 k voxels' tints off by more than a step, by up to ~20 %; its height map
+186 KB, 502 kinds; the camp 240 KB); a column of more than four layers keeps three and the rest
+as the fourth (the island: 69 voxels of the volcano's basalt under its soil). Left as they were:
+what the generators placed by their own ground heights (trees, props with a fixed height) stays at
+that height when the ground under it is lowered or raised.
 
 The panel on the left holds the tools (**1**–**0**):
 

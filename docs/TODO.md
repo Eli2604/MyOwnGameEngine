@@ -151,7 +151,11 @@ shortfalls of what was built, and the open topics. What the engine does support 
     - **Falling stars:** shooting stars any night, and meteor showers on their dates (Perseids, Geminids, …).
     - **Northern and southern lights** by latitude and a solar-activity setting: green and red curtains that move, lighting snow and water.
   - Scaled by quality tier, cheap on the laptop's medium.
-- **Terrain mode on scenes built in code.** Only 9 of 84 scenes have a terrain object; the Terrain mode offers only "+ New terrain" on the others. A "Take over this ground" action would sample a scene's voxel ground into a terrain (heights plus painted surface areas), so the brushes edit the real landscape. Buildings, quays, trees and props stay as they are; saving writes the terrain into the scene in place of the generator's ground. (Confirmed by the user, 2026-11-27.)
+- ~~**Terrain mode on scenes built in code.**~~ Done: **⛰ Take over this ground** beside "+ New terrain" ([editor/terrainMode.js](../src/editor/terrainMode.js), [models/groundTakeover.js](../src/models/groundTakeover.js), the terrain's height map [models/terrainHeightmap.js](../src/models/terrainHeightmap.js); [editor-and-tools.md](engine/editor-and-tools.md#terrain-the-ground-from-above)). The docks, the city and the great forest rebuild from their terrain voxel for voxel (test/terrainTakeover.test.js); the height maps 5–43 KB saved. What is left:
+  - What a generator placed at its own ground's height (trees, props, a quay's posts with a fixed height) stays at that height when the ground under it is raised or lowered; objects with y *auto* do not follow either (they are placed on the generator's ground, before the terrain).
+  - The generator still runs and its ground is stripped each build (~0.1–0.3 s more on the city and the great forest); a generator changed in code later changes what is stripped, not the terrain.
+  - Each place of a world is taken over by itself (its own terrain); the land round a place (render/edgeGround.js, the archipelago) and the sea (not voxels) are not part of it.
+  - Ground under a structure that is lowest in its column (a cellar's floor, a quay wall sunk in the land) and ground above a structure stay the generator's.
 
 From [PLAN2](plans/PLAN2.md) all phases are built (J's harbour at work: its moving equipment is
 not voxels, the hull does not sail, the gate and the rail spur are not served:
