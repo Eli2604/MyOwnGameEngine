@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CUSTOM, CUSTOM_PREFIX, HANDS } from './customReg.js';
+import { CUSTOM, OVERRIDE, CUSTOM_PREFIX, HANDS } from './customReg.js';
 import { DISCIPLINES, DISCIPLINE_KEYS, NODES, ACT_NODE } from './skills.js';
 import { MELEE } from './melee.js';
 import { LABELS, ONCE } from '../operator/rig.js';
@@ -23,8 +23,14 @@ import { ADJ_BONES, evalKeys, setKey } from '../operator/animAdjust.js';
  *     needs: { hands: (customReg.js HANDS), kinds: ['human', 'dog', 'animal', 'vehicle'] },
  *     skill: null | { discipline, node, label, tier (1..4), cost, requires: [node ids] } }
  *
+ *   of: (a built-in clip's edited copy only) the built-in it stands in for (its base too)
+ *
  * The library (loadCustom / saveCustom, in the browser beside the agents; exportAll / importAll
- * with them as one JSON): { clips: { id: clip }, disciplines: { key: { label, icon, colour } } }.
+ * with them as one JSON): { clips: { id: clip }, disciplines: { key: { label, icon, colour } },
+ * overrides: { builtin id: clip } }. An override is a built-in clip edited in the Rig (paused at a
+ * frame, its bones turned, a hand or foot pinned, the root moved) and saved: a clip of keys laid
+ * over the built-in (its base), played in its place wherever the built-in is (the Rig, Play, the
+ * agents, the movies: operator/rig.js plays OVERRIDE[id] for id); "Revert to original" takes it out.
  * installCustom(lib) puts them in use, everywhere at once: the figure plays them (operator/rig.js,
  * the keys in the same tables as the adjustments: operator/animAdjust.js), the cards show them
  * (editor/animations.js), the skill tree has their nodes and disciplines (ai/skills.js: an agent
@@ -72,6 +78,7 @@ export function normalizeClip(c = {}) {
     needs: { hands: HANDS[c.needs?.hands] ? c.needs.hands : 'any', kinds: (Array.isArray(c.needs?.kinds) ? c.needs.kinds : ['human']).filter((k) => KINDS.includes(k)) },
     skill: null,
   };
+  if (typeof c.of === 'string' && c.of) o.of = c.of;
   if (!o.needs.kinds.length) o.needs.kinds = ['human'];
   for (const [b, B] of Object.entries(c.bones ?? {})) if (ADJ_BONES.includes(b) && B) o.bones[b] = { amp: clamp(num(B.amp, 1), 0, 3), keys: keys(B.keys, 3) };
   for (const t of ['handL', 'handR', 'footL', 'footR']) {
@@ -198,16 +205,59 @@ export function recordFrom(c, src, rest, n = 8) {
   return c;
 }
 
+/* ---------- a built-in clip edited: its copy, keyed over it ---------- */
+/** The id an override's clip has (it is played under the built-in's own id). */
+export const overrideId = (builtin) => CUSTOM_PREFIX + 'edit_' + String(builtin).replace(/[^A-Za-z0-9_]/g, '');
+/**
+ * The editable copy of a built-in clip (info: its duration and whether it loops: operator/rig.js
+ * clipInfo): no keys yet, its base the built-in itself, so it plays exactly as the built-in until
+ * an edit keys something over it (its bones turned, the root moved, a hand or foot pinned).
+ */
+export function overrideClip(builtin, info = {}, label = builtin) {
+  return normalizeClip({ id: overrideId(builtin), name: String(label), label: String(label), group: 'Edited', base: builtin, of: builtin, length: info.duration ?? 1, loop: info.loops ?? false });
+}
+/** How far either side of an edit (a phase) the motion eases into it: about a quarter of a second, 4..20 % of the clip. */
+export const spanFor = (length) => clamp(0.25 / Math.max(0.1, length), 0.04, 0.2);
+/**
+ * A key set at phase u so that only the motion round it changes: where there is no key within
+ * span before (or after) it, one is put there first holding the curve as it is there (rest: its
+ * value with no keys: no change, for a layer over a clip; a limb not pinned, weight 0), so the
+ * edit eases in and out over span on either side (Catmull-Rom: operator/animAdjust.js evalKeys).
+ */
+export function keyLocal(keys, u, v, rest, span = 0.1, loop = false) {
+  const now = (x) => (keys.length ? evalKeys(keys, x, loop, rest.slice()) : rest.slice());
+  const a = u - span, b = u + span;
+  const before = keys.some((k) => k[0] < u - 1e-3 && k[0] >= a - 1e-6), after = keys.some((k) => k[0] > u + 1e-3 && k[0] <= b + 1e-6);
+  const va = a > 1e-3 && !before ? now(a) : null, vb = b < 1 - 1e-3 && !after ? now(b) : null;
+  if (va) setKey(keys, a, va);
+  if (vb) setKey(keys, b, vb);
+  setKey(keys, u, v);
+  return keys;
+}
+/** A clip (a built-in's copy, or a custom one) saved as a new animation in the library (o: { name, label, group }): its id. */
+export function saveAsClip(lib, src, o = {}) {
+  const c = normalizeClip({ ...JSON.parse(JSON.stringify(src)), id: null, of: null, name: o.name || src.name, label: o.label || o.name || src.label, group: o.group || src.group });
+  let id = c.id, n = 2;
+  while (lib.clips[id] || CUSTOM[id]) id = c.id + n++;
+  c.id = id;
+  lib.clips[id] = c;
+  return id;
+}
+
 /* ---------- the library ---------- */
 const KEY = 'fireSim.customAnims';
 export function emptyLibrary() {
-  return { clips: {}, disciplines: {} };
+  return { clips: {}, disciplines: {}, overrides: {} };
 }
 export function normalizeLibrary(L = {}) {
   const o = emptyLibrary();
   for (const c of Object.values(L?.clips ?? {})) {
     const n = normalizeClip(c);
     o.clips[n.id] = n;
+  }
+  for (const [k, c] of Object.entries(L?.overrides ?? {})) {
+    if (!c || !k || k.startsWith(CUSTOM_PREFIX)) continue;
+    o.overrides[k] = normalizeClip({ ...c, of: k, base: k, id: overrideId(k) });
   }
   for (const [k, D] of Object.entries(L?.disciplines ?? {})) {
     if (!/^[A-Za-z][\w-]*$/.test(k) || (DISCIPLINES[k] && !DISCIPLINES[k].custom)) continue;
@@ -243,7 +293,7 @@ export function importAll(text) {
 }
 
 /* ---------- in use ---------- */
-let INSTALLED = { clips: [], nodes: [], discs: [], melee: [], acts: [] };
+let INSTALLED = { clips: [], nodes: [], discs: [], melee: [], acts: [], overrides: [] };
 let LIB = emptyLibrary();
 /** The library in use (installCustom's). */
 export const customLibrary = () => LIB;
@@ -254,6 +304,7 @@ function uninstall() {
     delete ONCE[id];
   }
   for (const id of INSTALLED.melee) delete MELEE[id];
+  for (const id of INSTALLED.overrides) delete OVERRIDE[id];
   for (const [d, n] of INSTALLED.nodes) {
     if (DISCIPLINES[d]) delete DISCIPLINES[d].nodes[n];
     delete NODES[n];
@@ -267,7 +318,7 @@ function uninstall() {
     const i = DISCIPLINE_KEYS.indexOf(k);
     if (i >= 0) DISCIPLINE_KEYS.splice(i, 1);
   }
-  INSTALLED = { clips: [], nodes: [], discs: [], melee: [], acts: [] };
+  INSTALLED = { clips: [], nodes: [], discs: [], melee: [], acts: [], overrides: [] };
 }
 /** Put a library in use (the previous one taken out first): its clips, disciplines, nodes and melee moves. Returns it. */
 export function installCustom(lib = loadCustom()) {
@@ -278,6 +329,11 @@ export function installCustom(lib = loadCustom()) {
     DISCIPLINES[k] = { label: D.label, icon: D.icon, colour: D.colour, nodes: {}, custom: true };
     DISCIPLINE_KEYS.push(k);
     INSTALLED.discs.push(k);
+  }
+  // the built-in clips edited and saved: played in their place
+  for (const [k, c] of Object.entries(LIB.overrides)) {
+    OVERRIDE[k] = c;
+    INSTALLED.overrides.push(k);
   }
   const placed = [];
   for (const c of Object.values(LIB.clips)) {
@@ -313,6 +369,8 @@ export function installCustom(lib = loadCustom()) {
   }
   return LIB;
 }
+/** Is the built-in clip id overridden (edited in the Rig and saved)? */
+export const isOverridden = (id) => !!OVERRIDE[id];
 /** The built-in clip shown for a custom one where it cannot be played (a stand-in, a crowd figure; a clip gone: idle). */
 export function fallbackClip(id) {
   const c = CUSTOM[id];

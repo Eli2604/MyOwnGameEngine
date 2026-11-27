@@ -56,7 +56,11 @@ import { PreviewClock, defaultAdjust, mergeSets, cleanSet, periodOf, loopsOf, IK
 import { loadAnimSets, saveAnimSets, putAnimSet } from '../ai/agents.js';
 import { AnimGhost, IKGizmos, boneAt } from './animGhost.js';
 import { installCustom, saveCustom, customLibrary, newClip, recordFrom, disciplineKey, exportAll, importAll } from '../ai/customAnims.js';
-import { CUSTOM } from '../ai/customReg.js';
+import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
+import { overrideClip, keyLocal, spanFor, saveAsClip } from '../ai/customAnims.js';
+import { TransportClock, mountTransport, mountSaveRow } from './clipTransport.js';
+import { mountClipEditor } from '../editor/clipEditor.js';
+import { ADJ_BONES, setKey } from '../operator/animAdjust.js';
 import { forgetCustom } from '../operator/rig.js';
 import { DISCIPLINES, DISCIPLINE_KEYS } from '../ai/skills.js';
 import { openNewClip, openClipEditor } from './overlays.js';
@@ -176,6 +180,14 @@ const CSS = `
 .rigst.ed .panel .sumbox .t{font-family:var(--font-family);letter-spacing:0;text-transform:none;font-weight:600}
 .rigst.ed .panel .grid{gap:var(--spacing)}
 .rigst.ed .panel summary.lab{cursor:pointer}
+/* the Clips folder: the clip shown edited at the frame shown (rig/clipTransport.js, editor/clipEditor.js) */
+.rigst .clipEdit .ae-bones{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.rigst .clipEdit .ae-bone.on{box-shadow:inset 0 0 0 1px var(--accent)}
+.rigst .clipEdit .ae-bone.adj{color:#ffd27a}
+.rigst .clipEdit .ae-top{padding:4px 0}
+/* the transport bar: in the middle, between the list and the properties */
+.rigst.ed .transport.transport{left:276px;right:328px;transform:none;width:auto;max-width:620px;min-width:0;margin:0 auto}
+@media (max-width:900px){.rigst.ed .transport.transport{left:8px;right:8px}}
 /* the FPS and force read-outs: in the middle, clear of the list and the properties */
 .rigst.ed .fps{left:256px;right:auto;top:8px;font-size:11px;min-width:0;padding:4px 8px;border:0;border-radius:6px;background:var(--panel)}
 .rigst.ed .fps b{font-family:var(--body);font-size:16px}
@@ -253,6 +265,7 @@ const HTML = `
       <button data-id="tgAll" type="button" aria-pressed="false">Apply to all</button>
       <button data-id="tgFire" type="button" aria-pressed="false">Damage on click</button>
     </div>
+    <details class="clipEdit" data-id="clipEdit" open><summary class="lab">✏️ Edit the clip (at the frame shown)</summary><div data-id="clipEditBody"></div></details>
     <p class="hint">Click a soldier to select him. Grenade and flash-bang throws land 9 m in front of him; Radio keys the chest radio. Moving clips (walk, run, aim-walk, crawl, swim) send him round a small loop. Once-only clips (reload, jump, signals, hit) return to the previous state. Object › Squad puts a fire team in formation (Apply to all on: they play together; pick a member to work on him alone). Cover and hostiles are in the world.</p>
     <details><summary class="lab">Code API</summary>
 <pre>const rig = mountRig(el, { onExit });
@@ -1336,6 +1349,7 @@ export function mountRig(root, opts = {}) {
   let pkHeight = null; // the Obstacle slider (null: each act's own default)
   /** Play clip k on the selected man (or on all of them: Apply to all), as its card says. */
   function playAct(k) {
+    TR.pick = k; // (the transport follows the act picked)
     if (PEEK_ACTS[k]?.torch) {
       // the torch only with a hand free (the knife, a pistol, bare hands): ai/flashlight.js
       for (const e of allMode ? soldiers : [selected]) {
@@ -1383,7 +1397,7 @@ export function mountRig(root, opts = {}) {
   function openAnims() {
     if (!selected) return null;
     const e = selected;
-    animsOv = openAnimsOverlay(e, { agent: () => animAgent(e), check: figCheck, play: playAct, edit: (id) => (CUSTOM[id] ? openClipEdit(id) : openAnimEdit(id)), edited: (id) => !!CUSTOM[id] || !!animOfMan(e)?.[id], newClip: () => openNew(), ...docked(() => (animsOv = null)) });
+    animsOv = openAnimsOverlay(e, { agent: () => animAgent(e), check: figCheck, play: playAct, edit: (id) => (CUSTOM[id] ? openClipEdit(id) : openAnimEdit(id)), edited: (id) => !!CUSTOM[id] || !!OVERRIDE[id] || !!animOfMan(e)?.[id], newClip: () => openNew(), ...docked(() => (animsOv = null)) });
     return animsOv;
   }
   $('openAnims').onclick = openAnims;
@@ -1582,6 +1596,7 @@ export function mountRig(root, opts = {}) {
           const L = importAll(text);
           Object.assign(customLibrary().clips, L.custom.clips);
           Object.assign(customLibrary().disciplines, L.custom.disciplines);
+          Object.assign((customLibrary().overrides ??= {}), L.custom.overrides ?? {});
           const lib = loadLibrary();
           for (const ag of L.agents) putAgent(lib, ag);
           saveLibrary(lib);
@@ -1621,11 +1636,19 @@ export function mountRig(root, opts = {}) {
   scene.add(ikDrag.getHelper());
   ikDrag.addEventListener('dragging-changed', (ev) => {
     controls.enabled = !ev.value;
+    // (the transport's edit: a hand or foot dragged at the frame shown)
+    if (!animEd && TR.gizmos) {
+      TR.gizmos.dragging = ev.value ? ikDrag.object?.userData.ik ?? null : null;
+      if (ev.value) trEditing();
+      else TR.ui?.refresh();
+      return;
+    }
     if (!animEd?.gizmos) return;
     animEd.gizmos.dragging = ev.value ? ikDrag.object?.userData.ik ?? null : null;
     if (!ev.value) animEdOv?.ui?.refresh();
   });
   ikDrag.addEventListener('objectChange', () => {
+    if (!animEd && TR.gizmos?.dragging) return trDragIK(ikDrag.object.userData.ik);
     const A = animEd, t = ikDrag.object?.userData.ik;
     if (!A || !t || !A.gizmos?.dragging) return;
     const f = A.e.fig, L = f.adjLayer;
@@ -1702,6 +1725,403 @@ export function mountRig(root, opts = {}) {
     if (A.bone) e.fig.bones[A.bone].getWorldPosition(mk.position);
     animEdOv?.ui?.tick();
   }
+  /* ================= the transport: any clip he plays paused, stepped, scrubbed, and edited at that frame ================= */
+  // (rig/clipTransport.js: the bar at the bottom middle and the Save row in the second row; the
+  // Clips folder on the right edits the clip shown at the frame shown: editor/clipEditor.js)
+  // TR: its clock; the man and the clip it is on; held (paused, stepped, scrubbed or edited: he is
+  // posed at the clock's time, a parkour act's root path too, and his update gets no time); the
+  // clips edited here (drafts: a built-in's copy, ai/customAnims.js overrideClip, played in its
+  // place once edited; a custom clip itself) and whether they are saved; the bone picked, its
+  // rotate gizmo, the hand and foot balls; the paths of the hands and feet over the clip.
+  // eslint-disable-next-line no-var
+  var TR = { clock: new TransportClock(), e: null, id: null, held: false, pick: null, drafts: {}, ui: null, edFor: undefined, bone: null, gizmos: null, gizmosOn: true, lines: null, pathsOn: true, pathsDirty: true, pathsAt: 0, lastU: 0, bar: null, save: null, boneDragging: false };
+  const trOn = () => !!selected && !selected.d.dead && (kind === 'human' || kind === 'squad') && people() && !animEd;
+  /** The clip on the transport: its id, its parkour act (the root path) if it is one, its period (s), whether it loops. */
+  function trClip(e = TR.e) {
+    const id = TR.id;
+    if (!e || !id) return null;
+    const P = e.pk && !e.pk.cas && !e.pk.mel && e.pk.kind === id ? e.pk : null;
+    const cus = CUSTOM[id];
+    const T = P ? P.dur : cus ? cus.length : clipInfo(id)?.duration ?? e.fig.current?.getClip().duration ?? 1;
+    return { id, P, T: Math.max(0.05, T), loops: P ? false : cus ? cus.loop : !ONCE[id], custom: !!cus };
+  }
+  /** What the bar and the Save row show. */
+  function trState() {
+    if (!TR.e || !TR.id || TR.e !== selected || !trOn()) return null;
+    const c = trClip(selected);
+    if (!c) return null;
+    const D = TR.drafts[TR.id];
+    return { id: TR.id, label: LABELS[TR.id] ?? TR.id, T: c.T, loops: c.loops, builtin: !isCustomId(TR.id), overridden: !!customLibrary().overrides?.[TR.id], edited: !!D?.dirty };
+  }
+  /** The clip edited here (made the first time it is asked for: a built-in's copy, not yet in use; a custom clip itself). */
+  function draftOf(id) {
+    let D = TR.drafts[id];
+    if (D) return D;
+    if (CUSTOM[id]) return (TR.drafts[id] = { clip: customLibrary().clips[id] ?? CUSTOM[id], custom: true, dirty: false, live: true });
+    const saved = customLibrary().overrides?.[id];
+    const info = clipInfo(id) ?? { duration: trClip()?.T ?? 1, loops: !ONCE[id] };
+    const clip = saved ? JSON.parse(JSON.stringify(saved)) : overrideClip(id, info, LABELS[id] ?? id);
+    D = TR.drafts[id] = { clip, custom: false, dirty: false, live: false };
+    return D;
+  }
+  /** An edit is being keyed: held where he is, the copy put in use (he plays it in the built-in's place from now on). */
+  function trEditing() {
+    const e = TR.e, id = TR.id;
+    if (!e || !id) return;
+    const D = draftOf(id);
+    D.dirty = true;
+    if (!TR.held) trPause();
+    if (!D.live) {
+      D.live = true;
+      OVERRIDE[id] = D.clip;
+      trReplay(e, id);
+    }
+    forgetCustom(D.clip);
+    TR.pathsDirty = true;
+    TR.save?.refresh();
+  }
+  /** He plays it again from its start (the edited copy now; a parkour act's prop again), to be held at the clock's time. */
+  function trReplay(e, id) {
+    const pick = TR.pick;
+    e.play(id);
+    TR.pick = pick;
+    e.fig.watchAdjust(true);
+  }
+  /** Posed at phase u (a parkour act: its root on its path there). */
+  function trHold(e, c, u) {
+    if (e.fig.shown === c.id) e.fig.setPhase(u);
+    if (c.P) {
+      c.P.t = u * c.P.dur;
+      c.P.wait = 0;
+    }
+  }
+  function trPause() {
+    if (!TR.e) return;
+    TR.held = true;
+    TR.clock.playing = false;
+    TR.pathsDirty = true;
+    TR.e.fig.watchAdjust(true);
+  }
+  /** Play: an edited clip plays on the clock (held, looping as the bar says); else he is let go to play it as usual from there. */
+  function trPlay() {
+    const D = TR.drafts[TR.id];
+    if (D?.live && D.dirty && TR.held) {
+      const c = trClip();
+      if (c && TR.clock.t >= c.T - 1e-3) TR.clock.t = 0;
+      TR.clock.playing = true;
+      return;
+    }
+    trRelease();
+    TR.clock.playing = true;
+  }
+  /** He goes on by himself (his clip's own time from where it is held). */
+  function trRelease() {
+    const e = TR.e;
+    if (TR.held && e?.fig) {
+      e.fig.setPhase(null);
+      if (!animEd) e.fig.watchAdjust(false);
+    }
+    TR.held = false;
+    boneDrag.detach();
+    if (TR.gizmos && ikDrag.object && TR.gizmos.balls[ikDrag.object.userData.ik] === ikDrag.object) ikDrag.detach();
+  }
+  function trStepK(k) {
+    const c = trClip();
+    if (!c) return;
+    if (!TR.held) trPause();
+    TR.clock.step(k, c.T, c.loops);
+  }
+  function trSeek(u) {
+    const c = trClip();
+    if (!c) return;
+    if (!TR.held) trPause();
+    TR.clock.seek(u, c.T);
+  }
+  /** A clip he now plays: the transport on it (from its start, playing), its folder on the right. */
+  function trAdopt(id) {
+    if (TR.held) trRelease();
+    TR.id = id;
+    TR.clock.playing = true;
+    TR.lastU = 0;
+    TR.pathsDirty = true;
+    trMountEditor();
+  }
+  /** Each frame, before his update: the transport follows him or holds him. */
+  function trStep(dt) {
+    const e = trOn() ? selected : null;
+    if (TR.e && TR.e !== e) {
+      trRelease();
+      TR.e = null;
+      TR.id = null;
+    }
+    TR.e = e;
+    if (!e) return trMountEditor();
+    const shown = e.fig.shown;
+    if (TR.pick) {
+      // (an act picked: he plays it; a parkour act's name is its clip's)
+      const k = TR.pick;
+      TR.pick = null;
+      trAdopt(shown === k || PARKOUR_ACTS[k] ? k : shown);
+    } else if (shown !== TR.id) {
+      // held (edited, paused): he stays on it; a once clip done and looping: again; else what he plays now
+      if (TR.id && (TR.held || (TR.clock.loop && ONCE[TR.id] && TR.id !== 'die' && TR.id !== 'hit' && !e.d.dead))) trReplay(e, TR.id);
+      else trAdopt(shown);
+    }
+    const c = trClip(e);
+    if (!c) return;
+    if (TR.held) {
+      TR.clock.advance(dt, c.T, c.loops);
+      trHold(e, c, TR.clock.u(c.T, c.loops));
+    } else {
+      // following him: the clock at his clip's phase (paused there, that very pose is held)
+      const a = e.fig.current;
+      const u = c.P ? Math.min(1, c.P.t / c.P.dur) : a ? a.time / a.getClip().duration : 0;
+      const ended = c.P ? c.P.t >= c.P.dur - 1e-6 : c.loops && u < TR.lastU - 0.5;
+      if (!TR.clock.loop && ended) {
+        // (loop off: held on its last frame)
+        TR.clock.t = c.T;
+        trPause();
+        trHold(e, c, 1);
+      } else TR.clock.t = u * c.T;
+      TR.lastU = u;
+    }
+  }
+  /** Each frame, after his update: the bar, the folder, the gizmos and the paths. */
+  function trAfter() {
+    const e = TR.e;
+    TR.bar?.tick();
+    TR.ui?.tick();
+    if (Math.random() < 0.1) TR.save?.refresh();
+    const on = !!e && TR.held;
+    // the hand and foot balls (where the clip, and its pins, have them)
+    if (on && e.fig.adjLayer) {
+      TR.gizmos ??= new IKGizmos(scene);
+      const D = TR.drafts[TR.id];
+      const pins = {};
+      for (const t in IK_TARGETS) pins[t] = !!D?.clip.ik?.[t]?.keys.length;
+      TR.gizmos.visible = TR.gizmosOn;
+      TR.gizmos.place(e.fig.adjLayer, pins, camera);
+      const mk = TR.gizmos.mark;
+      mk.visible = !!TR.bone;
+      if (TR.bone) e.fig.bones[TR.bone].getWorldPosition(mk.position);
+    } else if (TR.gizmos) {
+      TR.gizmos.visible = false;
+      TR.gizmos.mark.visible = false;
+    }
+    // the picked bone's rotate gizmo, with the bone
+    if (on && TR.bone && !TR.boneDragging) {
+      const b = e.fig.bones[TR.bone];
+      b.getWorldPosition(boneProxy.position);
+      b.getWorldQuaternion(boneProxy.quaternion);
+      if (boneDrag.object !== boneProxy && !ikDrag.dragging) boneDrag.attach(boneProxy);
+    } else if ((!on || !TR.bone) && boneDrag.object) boneDrag.detach();
+    trPaths(e);
+  }
+  /** The paths of the hands and feet over the clip (lines), worked out while he is held, again after an edit. */
+  const PATH_COLOURS = { handL: '#ffd27a', handR: '#ffb27c', footL: '#7cc8ff', footR: '#6cc070' };
+  function trPaths(e) {
+    if (!TR.lines) {
+      TR.lines = new THREE.Group();
+      for (const [k, col] of Object.entries(PATH_COLOURS)) {
+        const l = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.9, depthTest: false }));
+        l.renderOrder = 8;
+        l.name = k;
+        TR.lines.add(l);
+      }
+      scene.add(TR.lines);
+    }
+    const c = e && trClip(e);
+    TR.lines.visible = !!c && TR.pathsOn && TR.held;
+    if (!c || !TR.pathsOn || !TR.held || !TR.pathsDirty || performance.now() - TR.pathsAt < 150) return;
+    TR.pathsDirty = false;
+    TR.pathsAt = performance.now();
+    const u0 = TR.clock.u(c.T, c.loops), n = 48;
+    const pts = { handL: [], handR: [], footL: [], footR: [] };
+    e.fig.sampling = true;
+    for (let i = 0; i <= n; i++) {
+      trHold(e, c, i / n);
+      e.update(0);
+      for (const k in pts) pts[k].push(e.fig.bones[k].getWorldPosition(new THREE.Vector3()));
+    }
+    e.fig.sampling = false;
+    trHold(e, c, u0);
+    e.update(0);
+    for (const l of TR.lines.children) {
+      l.geometry.dispose();
+      l.geometry = new THREE.BufferGeometry().setFromPoints(pts[l.name]);
+    }
+  }
+  /** A bone picked (on him, or in the folder's list): the rotate gizmo on it. */
+  function trSelectBone(b) {
+    TR.bone = ADJ_BONES.includes(b) ? b : null;
+    if (!TR.bone) boneDrag.detach();
+  }
+  // the picked bone turned with a gizmo: keyed at the frame shown (over what the clip has there)
+  const boneProxy = new THREE.Object3D();
+  scene.add(boneProxy);
+  const boneDrag = new TransformControls(camera, renderer.domElement);
+  boneDrag.setMode('rotate');
+  boneDrag.setSpace('local');
+  boneDrag.setSize(0.7);
+  scene.add(boneDrag.getHelper());
+  boneDrag.addEventListener('dragging-changed', (ev) => {
+    controls.enabled = !ev.value;
+    TR.boneDragging = ev.value;
+    if (ev.value) trEditing();
+    else TR.ui?.refresh();
+  });
+  const _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _eu = new THREE.Euler();
+  boneDrag.addEventListener('objectChange', () => {
+    const e = TR.e, b = TR.bone;
+    if (!TR.boneDragging || !e || !b) return;
+    const bone = e.fig.bones[b], L = e.fig.adjLayer;
+    // the bone's new turn (in its parent's frame), over the mixer's (the clip's own, before the keys)
+    bone.parent.getWorldQuaternion(_q0).invert().multiply(boneProxy.quaternion);
+    const base = L?.active ? L.savedQuat(ADJ_BONES.indexOf(b), _q1) : _q1.copy(bone.quaternion);
+    _eu.setFromQuaternion(base.invert().multiply(_q0), 'XYZ');
+    const D = draftOf(TR.id), c = trClip();
+    const u = TR.clock.u(c.T, c.loops);
+    const keys = (D.clip.bones[b] ??= { amp: 1, keys: [] }).keys;
+    if (D.custom) setKey(keys, u, [_eu.x, _eu.y, _eu.z]);
+    else keyLocal(keys, u, [_eu.x, _eu.y, _eu.z], [0, 0, 0], spanFor(D.clip.length), D.clip.loop);
+    forgetCustom(D.clip);
+    TR.pathsDirty = true;
+  });
+  /** A hand or foot ball dragged: its point (figure space) pinned at the frame shown, the limb reaching it. */
+  function trDragIK(t) {
+    const e = TR.e;
+    if (!e || !t) return;
+    const D = draftOf(TR.id), c = trClip();
+    const p = e.fig.group.worldToLocal(ikDrag.object.position.clone());
+    const u = TR.clock.u(c.T, c.loops);
+    const keys = (D.clip.ik[t] ??= { keys: [] }).keys;
+    if (D.custom) setKey(keys, u, [p.x, p.y, p.z, 1]);
+    else keyLocal(keys, u, [p.x, p.y, p.z, 1], [p.x, p.y, p.z, 0], spanFor(D.clip.length), D.clip.loop);
+    forgetCustom(D.clip);
+    TR.pathsDirty = true;
+  }
+  /** The Clips folder: the clip shown edited at the frame shown (its bones, root, hands and feet). */
+  function trMountEditor() {
+    const el = $('clipEditBody');
+    if (!el) return;
+    const id = TR.e ? TR.id : null;
+    if (TR.edFor === id) return;
+    TR.ui?.dispose?.();
+    TR.ui = null;
+    TR.edFor = id;
+    TR.bone = null;
+    if (!id) {
+      el.replaceChildren(Object.assign(document.createElement('p'), { className: 'hint', textContent: 'Play a clip on him (🎬 Clips…), pause it (Space, or the bar at the bottom), then pick a bone (click it on him) or drag a hand or foot ball: the edit is keyed at that frame. A built-in clip is edited as a copy over it; Save (the second row) makes it play in its place everywhere.' }));
+      return;
+    }
+    const D = draftOf(id);
+    el.replaceChildren();
+    TR.ui = mountClipEditor(el, {
+      get: () => draftOf(id).clip,
+      clock: TR.clock,
+      sections: ['bones', 'root', 'ik'],
+      keys: false,
+      head: D.custom ? ' · a new animation, edited at the frame shown' : ' · built-in: edited as a copy over it, at the frame shown',
+      keyAt: (keys, u, v, rest) => {
+        trEditing();
+        const C = draftOf(id).clip;
+        return draftOf(id).custom ? setKey(keys, u, v) : keyLocal(keys, u, v, rest, spanFor(C.length), C.loop);
+      },
+      changed: () => trEditing(),
+      endOf: (t) => {
+        const L = TR.e?.fig.adjLayer;
+        if (!L) return null;
+        return TR.e.fig.group.worldToLocal(L.targets[t].clone()).toArray().map((v) => Math.round(v * 1000) / 1000);
+      },
+      setGizmos: (on) => (TR.gizmosOn = on),
+      selectBone: (b) => trSelectBone(b),
+    });
+  }
+  /** Put the library in use again after a save (keepCustom), the edits not saved still in use here. */
+  function trKeep() {
+    keepCustom();
+    for (const [k, D] of Object.entries(TR.drafts)) if (D.live && D.dirty && !D.custom) OVERRIDE[k] = D.clip;
+  }
+  /** A built-in's copy given up: out of use (the saved one, if any, back). */
+  function trDrop(id) {
+    const D = TR.drafts[id];
+    delete TR.drafts[id];
+    if (D && !D.custom && OVERRIDE[id] === D.clip) delete OVERRIDE[id];
+  }
+  /** Leaving the Rig: the edits not saved dropped (the world plays what is saved). */
+  function trDropUnsaved() {
+    trRelease();
+    for (const [k, D] of Object.entries(TR.drafts)) if (!D.custom && D.dirty) trDrop(k);
+    installCustom(customLibrary());
+    TR.edFor = undefined;
+    trMountEditor();
+  }
+  /** The clip edited here on the stage again (after a save or a revert): held where it was. */
+  function trRefresh() {
+    const e = TR.e, id = TR.id;
+    if (e && id) trReplay(e, id);
+    TR.edFor = undefined;
+    trMountEditor();
+    TR.pathsDirty = true;
+    TR.save?.refresh();
+  }
+  function trSave() {
+    const id = TR.id, D = TR.drafts[id];
+    if (!id || !D?.dirty) return 'Nothing changed';
+    if (D.custom) {
+      delete TR.drafts[id];
+      trKeep();
+      trRefresh();
+      return `Saved: ${D.clip.label}`;
+    }
+    (customLibrary().overrides ??= {})[id] = D.clip;
+    delete TR.drafts[id];
+    trKeep();
+    trRefresh();
+    return `Saved: ${LABELS[id] ?? id} is overridden everywhere it is played (the Rig, Play, the agents, the movies)`;
+  }
+  function trSaveAs({ name, group }) {
+    const id = TR.id;
+    if (!id) return '';
+    const D = TR.drafts[id];
+    const src = D?.clip ?? CUSTOM[id] ?? customLibrary().overrides?.[id] ?? overrideClip(id, clipInfo(id) ?? { duration: trClip()?.T ?? 1, loops: !ONCE[id] }, LABELS[id] ?? id);
+    const nid = saveAsClip(customLibrary(), src, { name, label: name, group });
+    // (the edit not saved went into the new one: the built-in as it was, here)
+    if (D && !D.custom) trDrop(id);
+    else if (D?.custom) delete TR.drafts[id];
+    trKeep();
+    trRefresh();
+    return `Saved as “${name}” (${group}): a new animation, in 🎬 Clips… (${nid})`;
+  }
+  function trRevert() {
+    const id = TR.id;
+    if (!id || isCustomId(id)) return '';
+    trDrop(id);
+    delete customLibrary().overrides?.[id];
+    trKeep();
+    trRefresh();
+    return `${LABELS[id] ?? id}: as made`;
+  }
+  TR.bar = mountTransport(root, {
+    clock: TR.clock,
+    state: trState,
+    pause: trPause,
+    play: trPlay,
+    step: trStepK,
+    seek: trSeek,
+    paths: (on) => {
+      TR.pathsOn = on;
+      TR.pathsDirty = true;
+    },
+    active: () => shown && trOn(),
+  });
+  {
+    const host = document.createElement('span');
+    host.className = 'saveHost';
+    tabsEl.after(host);
+    TR.save = mountSaveRow(host, { state: trState, save: trSave, saveAs: trSaveAs, revert: trRevert, groups: clipGroups });
+  }
+  trMountEditor();
   // the Obstacle slider: the selected act's range; moving it replays the act over the new height
   let pkLast = null;
   const pkSlider = $('pkH');
@@ -1720,6 +2140,7 @@ export function mountRig(root, opts = {}) {
     $('pkHo').textContent = pkHeight.toFixed(2) + ' m';
     if (!pkLast) return;
     for (const e of allMode ? soldiers : [selected]) if (e?.pk && !e.pk.roll) e.play(pkLast);
+    TR.pathsDirty = true;
   };
   const tg = (id, fn) => {
     const b = $(id);
@@ -1938,6 +2359,21 @@ export function mountRig(root, opts = {}) {
     mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(mouse, camera);
     // the animation editor open: a target ball takes the drag gizmo, a bone of his is picked
+    // the transport paused on a clip: a hand or foot ball takes the drag gizmo, a bone of his is picked (the rotate gizmo on it)
+    if (!animEd && TR.held && TR.e) {
+      const g = TR.gizmosOn && TR.gizmos ? ray.intersectObjects(Object.values(TR.gizmos.balls), false)[0] : null;
+      if (g) {
+        boneDrag.detach();
+        ikDrag.attach(g.object);
+        return;
+      }
+      const b = TR.e.fig && boneAt(TR.e.fig, ray.ray);
+      if (b) {
+        if (TR.ui) TR.ui.selectBone(b);
+        else trSelectBone(b);
+        return;
+      }
+    }
     if (animEd) {
       const A = animEd;
       const g = A.gizmosOn && A.gizmos ? ray.intersectObjects(Object.values(A.gizmos.balls), false)[0] : null;
@@ -2496,7 +2932,8 @@ export function mountRig(root, opts = {}) {
   function tick(dt) {
     now += dt;
     for (let i = LATER.length - 1; i >= 0; i--) if (now >= LATER[i].at) LATER.splice(i, 1)[0].fn();
-    for (const e of soldiers) e.update(dt);
+    // (the man on the transport: held where it is, or at its speed)
+    for (const e of soldiers) e.update(e === TR.e ? (TR.held ? 0 : dt * TR.clock.speed) : dt);
     // their lights: the pool's few spot lights (render/flashlights.js)
     flashPool ??= new FlashlightPool(scene);
     flashPool.update(soldiers.map((e) => {
@@ -2516,8 +2953,10 @@ export function mountRig(root, opts = {}) {
       frozen = true;
     }
     if (frozen) dt = 0;
+    if (A) trStep(frozen ? 0 : dt);
     if (A && people()) tick(dt);
     if (animEd) stepAnimEdit(frozen ? 0 : dt);
+    if (A) trAfter();
     if (selected) {
       ring.position.set(selected.d.p[0], 0.02, selected.d.p[2]);
       ring.visible = !selected.d.dead && people();
@@ -2583,6 +3022,7 @@ export function mountRig(root, opts = {}) {
   function hide() {
     if (!shown) return;
     shown = false;
+    trDropUnsaved();
     renderer.setAnimationLoop(null);
     removeEventListener('resize', resize);
     root.hidden = true;
@@ -2590,6 +3030,8 @@ export function mountRig(root, opts = {}) {
   function dispose() {
     hide();
     disposed = true;
+    TR.bar?.dispose();
+    TR.ui?.dispose?.();
     clearInterval(ED?.timer);
     clearTimeout(toast.h);
     for (const e of soldiers) e.dispose();

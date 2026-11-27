@@ -61,7 +61,7 @@ import { RT_T } from '../ai/retreat.js';
 import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
 import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt } from './animAdjust.js';
-import { CUSTOM, isCustomId } from '../ai/customReg.js';
+import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { garmentOf, faceOf } from './garment.js';
 import { beardShell } from './faceRig.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
@@ -5667,8 +5667,8 @@ export class OperatorFigure {
   }
   /** The compiled adjustment of clip name (null: none). */
   adjOf(name) {
-    // (a custom clip: its own keys, compiled once for all figures)
-    const cus = CUSTOM[name];
+    // (a custom clip: its own keys, compiled once for all figures; a built-in one edited in the Rig: its saved copy's)
+    const cus = CUSTOM[name] ?? OVERRIDE[name];
     if (cus) {
       let C = CUSTOM_C.get(cus);
       if (!C) CUSTOM_C.set(cus, (C = compileCustom(cus)));
@@ -5681,7 +5681,7 @@ export class OperatorFigure {
   }
   /** How much faster the clip playing runs for its adjustment (its length and speed). */
   adjK(a = this.current, name = this.shown) {
-    const C = (this.adjSet || CUSTOM[name]) && a ? this.adjOf(name) : null;
+    const C = (this.adjSet || CUSTOM[name] || OVERRIDE[name]) && a ? this.adjOf(name) : null;
     return C ? compiledK(C, a.getClip().duration) : 1;
   }
   /**
@@ -5752,7 +5752,8 @@ export class OperatorFigure {
       MISSING.add(name);
       name = 'idle';
     }
-    const cus = CUSTOM[name];
+    // (a built-in clip edited in the Rig and saved: its copy, keyed over it, plays wherever it does)
+    const cus = CUSTOM[name] ?? OVERRIDE[name];
     name = this.arrange(name);
     if (!name) return this;
     this.restyle();
@@ -5873,7 +5874,7 @@ export class OperatorFigure {
     if (this.adjSet) this.easeAdjusted();
     this.mixer.update(dt);
     if (this.adjSet || this.adjWatch || this.adjCustom) this.applyAdjust(dt);
-    if (CUSTOM[this.shown]) this.clipEvents();
+    if ((CUSTOM[this.shown] || OVERRIDE[this.shown]) && !this.sampling) this.clipEvents();
     // upper-body twist towards the aim point while moving (not when it is behind: no spinning)
     let want = 0;
     if (this.aimAt && MOVING[this.state] && AIMING[this.shown]) {

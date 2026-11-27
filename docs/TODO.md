@@ -22,13 +22,24 @@ shortfalls of what was built, and the open topics. What the engine does support 
   the dragon's own controls are still their HTML widgets restyled with lil-gui's variables, not
   lil-gui controllers; room is kept for a clip transport bar at the bottom middle of the stage).
   Was: to the same layout and widgets as Edit world: the list on the left, the properties on the right, the stage in the middle, and the same panels, buttons and shortcuts. Today it has a style of its own and is clumsier.
-- **Editing any animation in the Rig.**
-  - **Today:** the clip editor ([clipEditor.js](../src/editor/clipEditor.js)) keys bones, the root and IK only for custom clips made with "+ New animation". The built-in moves (e.g. the parkour vault, ai/parkour.js) play in the Rig but can't be paused and edited there.
-  - **Wanted:** pause any clip and scrub to a frame. Drag bones, and drag or pin IK targets for hands and feet, at that frame.
-    - A built-in move is recorded into an editable copy on the first edit.
-    - Save makes that copy override the built-in everywhere it is used, with a way back to the original.
-    - Save as adds a new animation.
-  - **The vault:** the legs pass through the box; the feet must be put on its top. Check the other parkour moves against their obstacles too.
+- **Editing any animation in the Rig: done, what is left.** The transport bar (play, pause on Space,
+  steps on the arrows, scrub, speed, loop, the hands' and feet's paths), the ✏️ Edit the clip folder
+  (bones by the list, a click or a rotate gizmo; hands and feet dragged or pinned; the root) and
+  Save / Save as / Revert to original are built (rig/clipTransport.js, rig/stage.js;
+  [editor-and-tools.md](engine/editor-and-tools.md#editing-any-clip-in-the-rig-the-transport-the-clips-folder-save--save-as)).
+  The parkour legs are fixed in the code that makes them (foot IK, the vaults' feet on the top, the
+  climbs, drops and slide against their obstacles; test/parkourObstacles.test.js;
+  [people-and-ai.md](engine/people-and-ai.md#parkour-over-up-and-down-obstacles-aiparkourjs-operatorrigjs)). Left:
+  - a built-in's copy is keys laid over the generated clip, not a resampling of it ("a recording
+    of"): its curves show the changes, not the whole motion;
+  - no undo for an edit (Revert drops all of a clip's edits); no multi-select of keys or curves;
+  - a Save-as copy of a parkour act plays in place in the Rig (only the built-in acts are carried on
+    their root paths); the stand-ins and crowd figures do not play overrides;
+  - at the Obstacle slider's ends, where one foot is on the floor and the other on the top (the step
+    up and down of the step and side vaults), the one off the usual height is a few cm off;
+  - edits live in the browser and the library export; no way yet to write them into the repo's data;
+  - seen in the browser on the step vault only (paused, a bone picked, the paths, Save, Save as,
+    Revert); the climbs, mantle and drops checked by the node tests only.
   - (User, 2026-11-27.)
 - **Terrain mode on scenes built in code.** Only 9 of 84 scenes have a terrain object; the Terrain mode offers only "+ New terrain" on the others. A "Take over this ground" action would sample a scene's voxel ground into a terrain (heights plus painted surface areas), so the brushes edit the real landscape. Buildings, quays, trees and props stay as they are; saving writes the terrain into the scene in place of the generator's ground. (Confirmed by the user, 2026-11-27.)
 

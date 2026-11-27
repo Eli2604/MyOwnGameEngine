@@ -1,6 +1,6 @@
 import { ADJ_BONES, BONE_LABELS, IK_TARGETS, PREVIEW_RATES, evalKeys, setKey, removeKey } from '../operator/animAdjust.js';
 import { HANDS } from '../ai/customReg.js';
-import { KINDS, EVENT_TYPES, ROOT6, copyPose, pastePose, mirrorAt, mirrorClip, snapIK } from '../ai/customAnims.js';
+import { KINDS, EVENT_TYPES, ROOT6, copyPose, pastePose, mirrorAt, mirrorClip } from '../ai/customAnims.js';
 import { GROUP_NAMES } from './animations.js';
 
 /**
@@ -30,6 +30,14 @@ import { GROUP_NAMES } from './animations.js';
  * (figure space, now), setOnion(on), setGizmos(on), selectBone(name), disciplines() → [[key,
  * label, custom]], nodesOf(d) → [[id, label]], groups() → names, save() → message, remove() →
  * message, exportJSON() → message, back(), newClip() }. Returns { refresh, tick, selectBone, dispose }.
+ *
+ * In the Rig's Clips folder, on any clip played there (a built-in one's editable copy:
+ * ai/customAnims.js overrideClip), it is mounted with fewer sections and the Rig's transport bar
+ * (rig/clipTransport.js) for its preview: o.sections (the ones drawn: 'clip', 'preview', 'bones',
+ * 'root', 'ik', 'pose', 'events', 'needs', 'skill', 'save'; all if not given), o.keys (false: the
+ * transport has Space and the arrows), o.keyAt(keys, u, value, rest) (how an edit is keyed: by
+ * default a key there, setKey; the copy's: keyLocal, the motion round it held as it was), o.head
+ * (the line at its top; null: none).
  */
 const DEG = 180 / Math.PI;
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -154,6 +162,9 @@ export function mountClipEditor(el, o) {
   const C = () => o.get();
   const st = { bone: null, editing: 0, lastU: -1, onion: false, gizmos: true, newDisc: false, disc: { label: '', icon: '✦', colour: '#7c6cd8' }, clip: null, msg: '', eventType: 'hit' };
   const per = () => C().length;
+  const on = (s) => !o.sections || o.sections.includes(s);
+  // (an edit keyed at u: rest is its value with no keys, the layer's "no change")
+  const keyAt = (keys, u, v, rest) => (o.keyAt ? o.keyAt(keys, u, v, rest) : setKey(keys, u, v));
   const phase = () => o.clock.phase({}, C().length, C().loop);
   const changed = () => {
     o.changed?.();
@@ -341,7 +352,7 @@ export function mountClipEditor(el, o) {
     const b = st.bone;
     const rot = ['x', 'y', 'z'].map((ax) =>
       slider(`${BONE_LABELS[b]} ${ax} (°)`, { min: -180, max: 180, step: 0.5, value: 0, show: (v) => fmt(v, 1), id: 'rot' + ax }, () => {
-        setKey((C().bones[b] ??= { amp: 1, keys: [] }).keys, phase(), rot.map((r) => +r.input.value / DEG));
+        keyAt((C().bones[b] ??= { amp: 1, keys: [] }).keys, phase(), rot.map((r) => +r.input.value / DEG), [0, 0, 0]);
         changed();
       }, editing),
     );
@@ -364,7 +375,7 @@ export function mountClipEditor(el, o) {
   function drawRoot(box) {
     const sl = ROOT6.map(([k, label], i) =>
       slider(label, { min: i < 3 ? -2 : -3.2, max: i < 3 ? 2 : 3.2, step: i < 3 ? 0.005 : 0.01, value: 0, show: (v) => fmt(v, i < 3 ? 3 : 2), id: 'root_' + k }, () => {
-        setKey(C().root, phase(), sl.map((r) => +r.input.value));
+        keyAt(C().root, phase(), sl.map((r) => +r.input.value), [0, 0, 0, 0, 0, 0]);
         changed();
       }, editing),
     );
@@ -390,12 +401,13 @@ export function mountClipEditor(el, o) {
       row.append(
         btn('📌 Pin it here', () => {
           const p = o.endOf?.(t) ?? [0, 1, 0.3];
-          snapIK(C(), phase(), t, p, 1);
+          keyAt((C().ik[t] ??= { keys: [] }).keys, phase(), [p[0], p[1], p[2], 1], [p[0], p[1], p[2], 0]);
           changed();
           draw();
         }, `Key the ${T.label.toLowerCase()}'s point where it is now (snap it to its target at this key)`, '', 'pin_' + t),
         btn('Let go here', () => {
-          snapIK(C(), phase(), t, o.endOf?.(t) ?? [0, 1, 0.3], 0);
+          const p = o.endOf?.(t) ?? [0, 1, 0.3];
+          keyAt((C().ik[t] ??= { keys: [] }).keys, phase(), [p[0], p[1], p[2], 0], [p[0], p[1], p[2], 0]);
           changed();
           draw();
         }, 'A key at weight 0: the clip’s own limb from here', '', 'free_' + t),
@@ -414,7 +426,8 @@ export function mountClipEditor(el, o) {
       if (I) {
         const sl = ['x (his left)', 'y (up)', 'z (forward)', 'weight'].map((ax, i) =>
           slider(i < 3 ? `Point ${ax}, m` : 'Weight', { min: i === 3 ? 0 : i === 1 ? -0.5 : -1.5, max: i === 3 ? 1 : i === 1 ? 2.5 : 1.5, step: i === 3 ? 0.05 : 0.005, value: 0, show: (v) => fmt(v, i === 3 ? 2 : 3), id: `ik${i}_${t}` }, () => {
-            setKey(I.keys, phase(), sl.map((r) => +r.input.value));
+            const v = sl.map((r) => +r.input.value);
+            keyAt(I.keys, phase(), v, [v[0], v[1], v[2], 0]);
             changed();
           }, editing),
         );
@@ -589,19 +602,21 @@ export function mountClipEditor(el, o) {
     ui = {};
     heads = [];
     const c = C();
-    const top = mk('div', 'ae-top');
-    top.append(mk('b', null, c.label), mk('span', 'ae-dim', ` · new animation · ${c.group} · ${fmt(c.length)} s, ${c.loop ? 'looping' : 'once'}`));
-    el.append(top);
-    drawClip(section('Clip'));
-    drawPreview(section('Preview'));
-    drawBones(section('Bones (keyed over the whole body)'));
-    drawRoot(section('Root (moved and turned: jumps, rolls, steps)'));
-    drawIK(section('IK (hands and feet on points, keyed)'));
-    drawPose(section('Pose tools'));
-    drawEvents(section('Events on the timeline'));
-    drawNeeds(section('Needs'));
-    drawSkill(section('In the skill tree'));
-    drawSave(section('Save'));
+    if (o.head !== null) {
+      const top = mk('div', 'ae-top');
+      top.append(mk('b', null, c.label), mk('span', 'ae-dim', o.head ?? ` · new animation · ${c.group} · ${fmt(c.length)} s, ${c.loop ? 'looping' : 'once'}`));
+      el.append(top);
+    }
+    if (on('clip')) drawClip(section('Clip'));
+    if (on('preview')) drawPreview(section('Preview'));
+    if (on('bones')) drawBones(section(o.sections ? 'Bones (turned at the frame shown)' : 'Bones (keyed over the whole body)'));
+    if (on('root')) drawRoot(section(o.sections ? 'Root (moved and turned at the frame shown)' : 'Root (moved and turned: jumps, rolls, steps)'));
+    if (on('ik')) drawIK(section(o.sections ? 'IK (a hand or foot pinned at the frame shown)' : 'IK (hands and feet on points, keyed)'));
+    if (on('pose')) drawPose(section('Pose tools'));
+    if (on('events')) drawEvents(section('Events on the timeline'));
+    if (on('needs')) drawNeeds(section('Needs'));
+    if (on('skill')) drawSkill(section('In the skill tree'));
+    if (on('save')) drawSave(section('Save'));
     drawCurves();
   }
   function tick(force = false) {
@@ -648,7 +663,7 @@ export function mountClipEditor(el, o) {
       ui.play?.click();
     }
   };
-  globalThis.window?.addEventListener?.('keydown', key);
+  if (o.keys !== false) globalThis.window?.addEventListener?.('keydown', key);
   draw();
   return { refresh: draw, tick, selectBone, state: st, keyPhases, dispose: () => globalThis.window?.removeEventListener?.('keydown', key) };
 }
