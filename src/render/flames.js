@@ -3,12 +3,32 @@ import { F_BURNING } from '../sim/world.js';
 import { MATERIALS } from '../sim/materials.js';
 import { lod } from './lod.js';
 import { uploadRange } from './uploadRange.js';
+import { gravityAt } from '../sim/gravity.js';
 
 /** Flames thin out beyond `near` m (as it counts on the screen: render/lod.js), to `min` of the particles. */
 export const FLAME_LOD = { near: 12, min: 0.2 };
 /** How bright a deep fire's flames get at most: × their colour (where many overlap). */
 export const FLAME_SAT = 4;
 const FLAME_SAT_GLSL = FLAME_SAT.toFixed(1);
+
+const GZ = [0, 0, 0], PZ = [0, 0, 0];
+/**
+ * In a gravity zone (sim/gravity.js): out the way a flame rises there and how hard (× Earth's:
+ * against the pull, as the √ of its strength; nothing weightless), as the air's buoyancy is
+ * (sim/timeZones.js buildZoneAir). A spark falls the other way, as the pull over Earth's.
+ */
+function liftAt(w, x, y, z, out, spark) {
+  PZ[0] = x;
+  PZ[1] = y;
+  PZ[2] = z;
+  gravityAt(w, PZ, GZ);
+  const G = Math.hypot(GZ[0], GZ[1], GZ[2]);
+  const s = spark ? 1 / 9.81 : G > 1e-6 ? -Math.sqrt(G / 9.81) / G : 0;
+  out[0] = GZ[0] * s;
+  out[1] = GZ[1] * s;
+  out[2] = GZ[2] * s;
+  return out;
+}
 
 const VERT = /* glsl */ `
   attribute float aSize;
@@ -57,6 +77,9 @@ export class FlameRenderer {
     this.size0 = new Float32Array(max);
     this.kind = new Uint8Array(max); // 0 flame, 1 spark
     this.heat = new Float32Array(max);
+    // (each one's push: a flame's rise (Earth: 0, 1, 0), a spark's fall (0, -1, 0); turned in a gravity zone)
+    this.lift = new Float32Array(max * 3);
+    this._lift = null;
     this.alive = 0;
     this.color = new Float32Array(max * 4);
     this.size = new Float32Array(max);
@@ -106,6 +129,10 @@ export class FlameRenderer {
     this.size0[k] = size;
     this.kind[k] = kind;
     this.heat[k] = heat;
+    const U = this._lift;
+    this.lift[k * 3] = U ? U[0] : 0;
+    this.lift[k * 3 + 1] = U ? U[1] : kind === 1 ? -1 : 1;
+    this.lift[k * 3 + 2] = U ? U[2] : 0;
   }
 
   skipped(x, y, z) {
@@ -133,6 +160,8 @@ export class FlameRenderer {
       return d < FLAME_LOD.near ? 1 : Math.max(FLAME_LOD.min, FLAME_LOD.near / d);
     };
     const sxy0 = anx * any;
+    const zoned = !!w.gravityZones?.length;
+    const LIFT = (this._liftV ??= [0, 0, 1]);
     let total = 0;
     for (let a = 0; a < w.NA; a++) {
       if (flame[a] <= 0.04) continue;
@@ -163,6 +192,15 @@ export class FlameRenderer {
           const py = (ay + Math.random()) * ah;
           const pz = (az + Math.random()) * ah;
           const up = 0.4 + Math.sqrt(Math.max(0, airT[a] - 20) / 1000) * 1.2;
+          if (zoned) {
+            // (in a gravity zone: it rises against the pull there, as hard as the buoyancy; weightless
+            // it only spreads, all round, with the air: the flame a ball)
+            const U = (this._lift = liftAt(w, px, py, pz, LIFT, false));
+            const k = (0.7 + Math.random() * 0.5) * up;
+            const j = 0.35 * (1 - Math.min(1, Math.hypot(U[0], U[1], U[2])));
+            this.spawn(px, py, pz, vx[a] * 0.6 + U[0] * k + (Math.random() - 0.5) * (0.2 + j), vy[a] * 0.6 + U[1] * k + (Math.random() - 0.5) * (0.2 + j), vz[a] * 0.6 + U[2] * k + (Math.random() - 0.5) * (0.2 + j), lifeBase * (0.5 + Math.random() * 0.8), ah * (1.0 + fl * 1.1) * grow, 0, fl);
+            continue;
+          }
           this.spawn(
             px, py, pz,
             vx[a] * 0.8 + (Math.random() - 0.5) * 0.2, Math.max(vy[a] * 0.6, up) * (0.7 + Math.random() * 0.5), vz[a] * 0.8 + (Math.random() - 0.5) * 0.2,
@@ -188,6 +226,7 @@ export class FlameRenderer {
       const [x, y, z] = w.coords(i);
       if (this.skip.length && this.skipped((x + 0.5) * h, (y + 0.5) * h, (z + 0.5) * h)) continue;
       const a = w.airIndexOfVoxel(x, Math.min(w.ny - 1, y + 1), z);
+      if (zoned) this._lift = liftAt(w, (x + 0.5) * h, (y + 1) * h, (z + 0.5) * h, LIFT, true);
       this.spawn(
         (x + Math.random()) * h, (y + 1) * h, (z + Math.random()) * h,
         vx[a] + (Math.random() - 0.5) * 0.8, 1.2 + vy[a] * 0.8 + Math.random() * 1.5, vz[a] + (Math.random() - 0.5) * 0.8,
@@ -198,6 +237,7 @@ export class FlameRenderer {
       );
     }
 
+    this._lift = null;
     // --- flames on burning chunks in flight (world.rigidChunks: physics/chunkFire.js burns them
     // where they are): from their burning voxels at the body's pose, trailing behind as it flies
     for (const c of w.rigidChunks ?? []) {
@@ -250,6 +290,7 @@ export class FlameRenderer {
           this.size0[k] = this.size0[last];
           this.kind[k] = this.kind[last];
           this.heat[k] = this.heat[last];
+          for (let c = 0; c < 3; c++) this.lift[k * 3 + c] = this.lift[last * 3 + c];
         }
         continue;
       }
@@ -261,10 +302,16 @@ export class FlameRenderer {
         const a = ax + anx * (ay + any * az);
         const drag = Math.min(1, dt * 2.5);
         vel[k * 3] += (vx[a] - vel[k * 3]) * drag;
-        vel[k * 3 + 1] += (vy[a] - vel[k * 3 + 1]) * drag - 2.0 * dt;
-        vel[k * 3 + 2] += (vz[a] - vel[k * 3 + 2]) * drag;
+        const U = this.lift;
+        vel[k * 3] += U[k * 3] * 2.0 * dt;
+        vel[k * 3 + 1] += (vy[a] - vel[k * 3 + 1]) * drag + U[k * 3 + 1] * 2.0 * dt;
+        vel[k * 3 + 2] += (vz[a] - vel[k * 3 + 2]) * drag + U[k * 3 + 2] * 2.0 * dt;
       } else {
-        vel[k * 3 + 1] += 1.5 * dt; // flames accelerate upwards
+        // flames accelerate upwards (in a gravity zone: against its pull, none weightless)
+        const U = this.lift;
+        vel[k * 3] += U[k * 3] * 1.5 * dt;
+        vel[k * 3 + 1] += U[k * 3 + 1] * 1.5 * dt;
+        vel[k * 3 + 2] += U[k * 3 + 2] * 1.5 * dt;
       }
       pos[k * 3] += vel[k * 3] * dt;
       pos[k * 3 + 1] += vel[k * 3 + 1] * dt;

@@ -117,12 +117,39 @@ test('a guard in a slow zone runs at its rate; held in stasis', () => {
   assert.ok(Math.abs(e.timeRate - 0.25) < 1e-6);
 });
 
-test('the timeLab scene builds with its three bubbles', () => {
+test('the timeLab scene: each bubble round its props; the stasis comes on, the jet’s drops hang; the guard walks through the slow one', () => {
   assert.ok(SCENARIOS.timeLab);
   const sim = createSimulation(SCENARIOS.timeLab);
-  assert.equal(sim.world.timeZones.length, 3);
-  for (let i = 0; i < 10; i++) sim.step(0.1);
-  for (let i = 0; i < 20; i++) sim.step(0.1);
-  const hung = sim.world.waterDrops.filter((d) => d.p[0] > 3.6 && d.p[0] < 10);
+  const w = sim.world;
+  assert.equal(w.timeZones.length, 4, 'a stasis, a slow bubble with its deep core, a fast one');
+  // each prop in its bubble (the fires low and at their flames' top; the maple's crown; the rifle's line; the guard's route at his hips)
+  const at = (p) => timeRateAt({ timeZones: w.timeZones.map((Z) => ({ ...Z, fade: 1 })) }, p);
+  for (const y of [0.4, 1.4]) {
+    assert.equal(at([8, y, 8.5]), 0, `the stasis fire at ${y} m`);
+    assert.ok(Math.abs(at([18, y, 10]) - 0.25) < 0.01, `the slow fire at ${y} m (${at([18, y, 10])})`);
+    assert.ok(Math.abs(at([28.5, y, 7]) - 2) < 0.01, `the fast fire at ${y} m (${at([28.5, y, 7])})`);
+  }
+  for (const p of [[30, 2.6, 9], [30, 4, 9], [31.4, 3.4, 9], [28.6, 3.4, 9]]) assert.ok(at(p) > 1.9, `the maple's crown at ${p} (${at(p)})`);
+  const muzzle = [w.gunRests[0].p[0], w.gunRests[0].p[1], w.gunRests[0].p[2]], aim = w.gunRests[0].aims[0];
+  let slowest = 1, inSlow = 0;
+  for (let k = 0; k <= 50; k++) {
+    const r = at(muzzle.map((v, a) => v + (aim[a] - v) * (k / 50)));
+    slowest = Math.min(slowest, r);
+    if (r < 0.6) inSlow++;
+  }
+  assert.ok(slowest < 0.01 && inSlow > 20, `the rifle's line through the slow bubble and its core (slowest ${slowest}, ${inSlow} of 51 points slow)`);
+  const route = w.enemies[0].area.corners;
+  const mid = [(route[0][0] + route[1][0]) / 2, route[0][1] + 1, (route[0][2] + route[1][2]) / 2];
+  assert.ok(Math.abs(at(mid) - 0.25) < 0.01, `the guard's route through the slow bubble's middle (${at(mid)})`);
+  assert.ok(Math.max(at([route[0][0], route[0][1] + 1, route[0][2]]), at([route[1][0], route[1][1] + 1, route[1][2]])) > 0.6, 'and out to its edge');
+  assert.equal(w.enemies[0].hearing, 0, 'deaf to the rifle (else he goes to see, and off his round)');
+  // the stasis off till 6 s: the fire burns; then on, the jet's drops hung where they enter
+  assert.equal(timeRateAt(w, [8, 0.6, 8.5]), 1, 'the stasis not on yet');
+  for (let i = 0; i < 70; i++) sim.step(0.1);
+  assert.equal(timeRateAt(w, [8, 0.6, 8.5]), 0, 'the stasis on');
+  const hung = w.waterDrops.filter((d) => timeRateAt(w, d.p) < 0.05);
   assert.ok(hung.length > 3, `the fountain's drops hang in the stasis (${hung.length})`);
+  // the guard on his round in the slow bubble, not gone off to look
+  assert.ok(w.enemies[0].timeRate < 0.6, `the guard slowed (${w.enemies[0].timeRate})`);
+  assert.ok(Math.abs(w.enemies[0].p[2] - 8.6) < 0.6, `on his route (${w.enemies[0].p})`);
 });

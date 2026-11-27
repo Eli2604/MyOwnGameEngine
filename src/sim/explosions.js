@@ -339,7 +339,7 @@ function stepRound(sim, g, dt, dtAll) {
       shoot(sim, g.p, d, { ...g.opts, range: g.left, inZone: false, quiet: true });
       return false;
     }
-    if (r < STILL) return true; // (hung in stasis)
+    if (r < ROUND_STILL) return true; // (hung in stasis; a bare crawl, under STILL, still moves it)
     const L = Math.min(g.left, sp * left * r, LEG);
     const hit = shoot(sim, g.p, d, { ...g.opts, range: L, inZone: true, crawling: true });
     if (hit && !hit.crawl) return false; // it hit someone or something
@@ -352,6 +352,8 @@ function stepRound(sim, g, dt, dtAll) {
   return true;
 }
 const LEG = 0.25;
+/** A round hangs only where time all but stops (a stasis); slower than STILL it still crawls, seen (a deep slow's core: scenarios.js timeLab). */
+const ROUND_STILL = 1e-3;
 
 export function stepProjectiles(sim, dt) {
   const w = sim.world;

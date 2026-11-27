@@ -13,7 +13,9 @@ import { impact, groundMaterial } from './impact.js';
  *    anything solid (a wall, the floor, a crate: within HOLD_R; after his first second adrift) he grabs it (m.zoneFloat.hold) and
  *    pulls himself along it towards the way out of the zone (his drift damped, a push out). His
  *    own AI does not run (ai/enemies.js, ai/squad.js ownMove, sim/dogs.js, sim/animals.js skip
- *    him); his clip: treading the air (treadWater), pulling along a hold (swim).
+ *    him); his clip: treading the air (treadWater: the hands sculling, the legs loose), pulling
+ *    along a hold (swim); his body turning slowly as he drifts (m.zoneFloat.rot, spin: a tumble
+ *    head over heels and a roll, more after a knock; stopped on a hold), drawn by render/enemies.js.
  *    Out of it (the pull down again): he falls as the pull is, and lands (the speed down: a
  *    landing's thud; hard, it hurts: LAND_HURT), on his feet again, his AI on.
  *  - light (under 6 m/s²): m.gravK (the pull over Earth's): his jumps and drops scale by 1/k
@@ -103,7 +105,7 @@ export function stepZoneBodies(sim, dt) {
         const F = footing(gravityAt(w, m.thrown.c, G));
         if (F.kind === 'float') {
           m.p = [m.thrown.c[0], m.thrown.c[1] - 1, m.thrown.c[2]];
-          m.zoneFloat = { v: m.thrown.v.slice(), hold: false, t: 0, from: m.p[1] };
+          m.zoneFloat = { v: m.thrown.v.slice(), hold: false, t: 0, from: m.p[1], rot: [0, 0], spin: tumble(Math.hypot(...m.thrown.v) * 2) };
           m.thrown = null;
           m.limp = null;
           m.anim = 'treadWater';
@@ -128,7 +130,7 @@ export function stepZoneBodies(sim, dt) {
         // off his feet: his stride's drift, a little lift
         const yaw = m.yaw ?? 0;
         const sp = m.moving ? Math.min(2, m.speed || 1.2) : 0.15;
-        m.zoneFloat = { v: [Math.sin(yaw) * sp + G[0] * 0.05, LIFT0 + G[1] * 0.05, Math.cos(yaw) * sp + G[2] * 0.05], hold: false, t: 0, from: m.p[1] };
+        m.zoneFloat = { v: [Math.sin(yaw) * sp + G[0] * 0.05, LIFT0 + G[1] * 0.05, Math.cos(yaw) * sp + G[2] * 0.05], hold: false, t: 0, from: m.p[1], rot: [0, 0], spin: tumble(sp) };
         m.gravGait = 0;
         m.moving = false;
         m.path = null;
@@ -148,6 +150,34 @@ export function stepZoneBodies(sim, dt) {
       if (F.kind !== 'pinned' && m.pinned) m.pinned = false;
     }
   w.zoneFloaters = floating;
+}
+
+/** The slow tumble he goes into as his feet leave the ground (rad/s: head over heels, a roll), the faster the faster he went. */
+function tumble(sp) {
+  const s = () => (Math.random() < 0.5 ? -1 : 1);
+  const k = Math.min(2, 0.6 + sp * 0.5);
+  return [(0.2 + 0.15 * Math.random()) * k * s(), (0.08 + 0.1 * Math.random()) * k * s()];
+}
+
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+
+/**
+ * His body's turn afloat (m.zoneFloat.rot: [pitch, roll], rad, drawn by render/enemies.js about his
+ * hips): adrift he tumbles slowly on the spin he left the ground with (a knock off something adds
+ * to it); on a hold he stops it and comes round to face along it, as one pulling himself along.
+ */
+function stepTumble(Z, dt) {
+  Z.rot ??= [0, 0];
+  Z.spin ??= [0, 0];
+  if (Z.hold) {
+    const k = Math.exp(-2.5 * dt);
+    for (let a = 0; a < 2; a++) {
+      Z.spin[a] *= k;
+      Z.rot[a] = wrap(Z.rot[a] - wrap(Z.rot[a]) * (1 - Math.exp(-1.5 * dt)));
+    }
+    return;
+  }
+  for (let a = 0; a < 2; a++) Z.rot[a] = wrap(Z.rot[a] + Z.spin[a] * dt);
 }
 
 function clearFooting(m) {
@@ -203,6 +233,8 @@ function stepFloat(sim, m, dt0, solid) {
     const q = [p[0], p[1], p[2]];
     q[a] = n;
     if (solid(q[0], q[1] + mid, q[2]) || solid(q[0], q[1] + 0.05, q[2]) || (mid > 0.5 && solid(q[0], q[1] + 1.7, q[2]))) {
+      // (a knock off it sets him turning the more)
+      if (Z.spin && Math.abs(v[a]) > 0.2) Z.spin[a === 1 ? 0 : 1] += (Math.random() - 0.5) * Math.min(1, Math.abs(v[a]));
       v[a] *= -0.25;
       continue;
     }
@@ -220,6 +252,7 @@ function stepFloat(sim, m, dt0, solid) {
     m.dead = true;
     return false;
   }
+  stepTumble(Z, dt);
   m.anim = Z.hold ? 'swim' : 'treadWater';
   m.moving = false;
   // the pull down again and his feet on the floor: he lands

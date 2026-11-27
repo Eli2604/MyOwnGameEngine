@@ -15,7 +15,9 @@ import { proficiency } from './skills.js';
  *  - dispel: the spell zone nearest where he aims (within its reach) ends.
  *
  * Its radius and how long it lasts grow with his skill (the share of the Magic branch he has:
- * skills.js proficiency): radius × (0.7 + 0.6 s), duration × (0.6 + 0.8 s). It comes on over FADE_IN
+ * skills.js proficiency): radius × (0.7 + 0.6 s), duration × (0.6 + 0.8 s): at none, 8–9 s for
+ * a zone that lasts (weightless, light, heavy, well, slow, haste, stasis: long enough to see and use),
+ * up to 20 s at the most; lift (a throw upwards) and push (a blast) are short. It comes on over FADE_IN
  * s and goes over FADE_OUT s (the zone's fade: no jump at its start or end), its look a shimmer at
  * its edge (render/zoneFx.js), the cast's flash and colour (render/spellFx.js).
  *
@@ -29,15 +31,15 @@ export const REACH = 30;
 export const FADE_IN = 0.4;
 export const FADE_OUT = 0.6;
 export const ZONE_SPELLS = {
-  weightless: { kind: 'gravity', label: 'Weightless (cost 30, 12 s)', cost: 30, cooldown: 12, r: 4, dur: 10, zone: { strength: 0 } },
+  weightless: { kind: 'gravity', label: 'Weightless (cost 30, 12 s)', cost: 30, cooldown: 12, r: 4, dur: 14, zone: { strength: 0 } },
   light: { kind: 'gravity', label: 'Light gravity (cost 20, 10 s)', cost: 20, cooldown: 10, r: 5, dur: 14, zone: { strength: 1.62, dirY: -1 } },
-  heavy: { kind: 'gravity', label: 'Heavy gravity (cost 30, 12 s)', cost: 30, cooldown: 12, r: 3.5, dur: 7, zone: { strength: 30, dirY: -1 } },
+  heavy: { kind: 'gravity', label: 'Heavy gravity (cost 30, 12 s)', cost: 30, cooldown: 12, r: 3.5, dur: 14, zone: { strength: 30, dirY: -1 } },
   lift: { kind: 'gravity', label: 'Lift (cost 35, 14 s)', cost: 35, cooldown: 14, r: 3.5, dur: 4, zone: { strength: 7, dirY: 1 } },
-  well: { kind: 'gravity', label: 'Gravity well (cost 40, 16 s)', cost: 40, cooldown: 16, r: 6, dur: 5, zone: { strength: 12, radial: 'in' } },
+  well: { kind: 'gravity', label: 'Gravity well (cost 40, 16 s)', cost: 40, cooldown: 16, r: 6, dur: 14, zone: { strength: 12, radial: 'in' } },
   push: { kind: 'gravity', label: 'Gravity push (cost 35, 14 s)', cost: 35, cooldown: 14, r: 5, dur: 1.5, zone: { strength: 25, radial: 'out' } },
-  slow: { kind: 'time', label: 'Slow time (cost 35, 15 s)', cost: 35, cooldown: 15, r: 5, dur: 10, zone: { rate: 0.25 } },
-  haste: { kind: 'time', label: 'Haste (cost 35, 18 s)', cost: 35, cooldown: 18, r: 4, dur: 8, zone: { rate: 2 } },
-  stasis: { kind: 'time', label: 'Stasis (cost 50, 25 s)', cost: 50, cooldown: 25, r: 2.5, dur: 6, zone: { rate: 0 } },
+  slow: { kind: 'time', label: 'Slow time (cost 35, 15 s)', cost: 35, cooldown: 15, r: 5, dur: 15, zone: { rate: 0.25 } },
+  haste: { kind: 'time', label: 'Haste (cost 35, 18 s)', cost: 35, cooldown: 18, r: 4, dur: 14, zone: { rate: 2 } },
+  stasis: { kind: 'time', label: 'Stasis (cost 50, 25 s)', cost: 50, cooldown: 25, r: 2.5, dur: 15, zone: { rate: 0 } },
   dispel: { kind: 'dispel', label: 'Dispel a zone (cost 15, 3 s)', cost: 15, cooldown: 3, r: 6 },
 };
 

@@ -91,6 +91,31 @@ function tiltAboard(g, e) {
   g.quaternion.setFromRotationMatrix(_tiltM).multiply(_tiltQ.setFromAxisAngle(_Y, (e.seatYaw ?? 0) + Math.PI / 2));
 }
 
+/**
+ * Afloat in a gravity zone (sim/zoneBodies.js m.zoneFloat.rot: [pitch, roll]): the figure turned
+ * about his hips (a metre over his feet) as he tumbles; eased there and back (f.floatRot), so the
+ * turn comes on as his feet leave the ground and he comes upright again as he lands.
+ */
+const _flE = new THREE.Euler(), _flQ = new THREE.Quaternion(), _flV = new THREE.Vector3();
+function tiltAfloat(g, e, f, dt) {
+  const R = e.zoneFloat && !e.dead ? e.zoneFloat.rot : null;
+  const c = f.floatRot;
+  if (!R && !c) return;
+  const to = R ?? [0, 0];
+  const cur = c ?? (f.floatRot = [0, 0]);
+  const k = Math.min(1, dt * (R ? 3 : 6));
+  for (let a = 0; a < 2; a++) cur[a] += Math.atan2(Math.sin(to[a] - cur[a]), Math.cos(to[a] - cur[a])) * k;
+  if (!R && Math.abs(cur[0]) + Math.abs(cur[1]) < 1e-3) {
+    f.floatRot = null;
+    return;
+  }
+  _flQ.setFromEuler(_flE.set(cur[0], 0, cur[1], 'XYZ'));
+  g.quaternion.multiply(_flQ);
+  // (about the hips: his feet swing round them, not round his feet)
+  _flV.set(0, 1, 0).applyQuaternion(g.quaternion);
+  g.position.set(e.p[0], e.p[1] + 1 - _flV.y, e.p[2]).add(_flV.set(-_flV.x, 0, -_flV.z));
+}
+
 /** A man in a car's seat (not a bike's: its own branch) whose clip is a car clip (sim/cars.js placeAboard, sim/occupants.js): drawn in it. */
 /**
  * A man at rest on a seat or in bed (sim/acts.js sit: e.seated; a city resident at rest:
@@ -906,6 +931,7 @@ export class EnemyRenderer {
     g.position.set(e.p[0], e.p[1], e.p[2]);
     g.rotation.set(0, e.yaw ?? 0, 0);
     tiltAboard(g, e); // (aboard a helicopter: with its pitch and roll)
+    tiltAfloat(g, e, f, dt); // (afloat in a gravity zone: tumbling slowly, sim/zoneBodies.js)
     if ((e.stains?.length ?? 0) > (f.stainsSeen ?? 0)) {
       f.stainsSeen = e.stains.length;
       f.hitFlash();
@@ -928,6 +954,8 @@ export class EnemyRenderer {
       g.position.set(e.p[0], e.p[1], e.p[2]).add(new THREE.Vector3(0, -0.95, 0).applyEuler(g.rotation));
       name = e.dead ? 'die' : 'swim'; // (struggling; limp once dead)
     } else if (e.dead) name = 'die';
+    // afloat in a gravity zone (sim/zoneBodies.js): treading the air as he drifts, pulling himself along a hold
+    else if (e.zoneFloat && !sq) name = e.zoneFloat.hold ? 'swim' : 'treadWater';
     else if ((e.heliCrew != null || e.climber || e.actor || e.throwPair || e.catapultCrew || e.actTask) && e.guardCtl && e.anim) {
       // aboard a helicopter or on its cable (ai/helicopter.js): seated, at the door gun, kneeling in the door, roping
       name = e.anim;
@@ -1023,6 +1051,8 @@ export class EnemyRenderer {
       const moving = sq ? e.moving : sp > 0.05 || e.moving;
       f.setSpeed(moving ? Math.max(0.5, Math.min(1.8, (sq ? e.speed : f.speed) / MOVING[f.state])) : 0.001);
     }
+    // (afloat: the arms and legs drift slowly, as in water but slower: nothing to push against)
+    if (e.zoneFloat && !sq && !e.dead && f.shown === 'treadWater') f.setSpeed(0.55);
     if (!sq) f.setAim(null);
     // the weapon light (ai/flashlight.js: e.lightSrc 'weapon'); the hand torch is the figure's left hand (drive.js);
     // a rope coil on the pack while he carries one (ai/ropeTeam.js m.ropes: gone once lowered, in his hands as he throws it)
