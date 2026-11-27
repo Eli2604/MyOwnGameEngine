@@ -523,7 +523,9 @@ round that misses ends.
   (its Δv) goes into `world.events`. A car **put** somewhere (a film's jump, a reset), its move in
   a step far past what its own speed carries it (`TELEPORT`: speed + 25 m/s, + 1 m), is no speed:
   the watch starts over there (the office film's van jumped back to the motorway read as a crash
-  of 3400 m/s: engine dead, windscreen crazed, steaming before the film began).
+  of 3400 m/s: engine dead, windscreen crazed, steaming before the film began). Nor is a drop the
+  car's own (physics) speed does not share: a stalled frame, longer than the step its physics took,
+  read as every car on the road losing 7 m/s at once while a place loaded.
 - **Held air**: a wreck's steam and smoke, and a running engine's exhaust, go into the air only
   while it moves: in a place a film holds (`sim.thermoHold`) nothing carries them off, and what
   went in piled up in the cells it passed (a wall of it along the road, 0.03 kg/m³ and growing).

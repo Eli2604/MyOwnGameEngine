@@ -139,7 +139,8 @@ void main() {
     float l = dot(a, LUM);
     float lm = dot(uBase, LUM) * mix(1.0, textureLod(uARM, vec2(0.5), 12.0).r, uAO);
     a *= mix(1.0, clamp(lm / max(l, 1e-3), 0.5, 2.0), uCalm);
-    h = mix(h, 0.5, uCalm * 0.6);
+    // (its pits and pores shallower: the runtime darkens what lies low as dirt in the crevices)
+    h = mix(h, 0.6, uCalm);
   }
   gl_FragColor = vec4(clamp(a, 0.0, 1.0), h);
 #else

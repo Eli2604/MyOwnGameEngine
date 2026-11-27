@@ -412,7 +412,10 @@ export function crashWatch(sim, c, dt) {
     }
   }
   if (c.lastP) {
-    u = ((p[0] - c.lastP[0]) * fwd[0] + (p[1] - c.lastP[1]) * fwd[1]) / dt;
+    // (its own speed along itself, the physics', where it has one: its move over the step's dt
+    // jittered when the steps were uneven, a frame's dt against the rigid-body core's fixed steps,
+    // 27 m/s then 20 for a van holding 20: every car on the road "crashed" at once, again and again)
+    u = Number.isFinite(c.u) ? c.u : ((p[0] - c.lastP[0]) * fwd[0] + (p[1] - c.lastP[1]) * fwd[1]) / dt;
     H.push({ t: now, u });
     while (H.length && now - H[0].t > WINDOW) H.shift();
   }
@@ -441,6 +444,11 @@ export function crashWatch(sim, c, dt) {
   for (const q of H) if (Math.abs(q.u) > Math.abs(peak)) peak = q.u;
   const dir = Math.sign(peak) || 1;
   if (Math.abs(peak) - u * dir < CRASH_DV) return null;
+  // (its own speed, the physics', still all there: the step was longer than what moved it, a
+  // stalled frame (loading a place: every car on the road "crashed" at once, the van wrecked by
+  // the third), not a blow that stopped it)
+  const own = Number.isFinite(c.u) ? Math.abs(c.u) : Number.isFinite(c.vx) ? Math.hypot(c.vx, c.vz ?? 0) : null;
+  if (own != null && own > Math.abs(peak) - CRASH_DV * 0.5) return null;
   // the start of one: the speed it had just before (the sample before this one at least)
   let u0 = H[H.length - 2].u * dir;
   for (let k = 0; k < H.length - 1; k++) if (now - H[k].t <= PRE + 1e-9) u0 = Math.max(u0, H[k].u * dir);

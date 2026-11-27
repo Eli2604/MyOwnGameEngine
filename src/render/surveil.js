@@ -254,7 +254,7 @@ export class SurveilRenderer {
     const T = this.tier;
     if (!T.convexRes || typeof document === 'undefined') return null;
     const rt = new THREE.WebGLCubeRenderTarget(T.convexRes, { type: THREE.HalfFloatType, generateMipmaps: false });
-    const cam = new THREE.CubeCamera(0.05, 40, rt);
+    const cam = new THREE.CubeCamera(0.05, 25, rt);
     cam.position.set(M.c[0] + n.x * 0.12, M.c[1] + n.y * 0.12, M.c[2] + n.z * 0.12);
     this.group.add(cam);
     const mat = new THREE.MeshBasicMaterial({ color: 0xe6eaec, envMap: rt.texture, reflectivity: 1 });
@@ -277,6 +277,10 @@ export class SurveilRenderer {
       if (eye && Math.hypot(m.M.c[0] + off.x - eye.x, m.M.c[1] + off.y - eye.y, m.M.c[2] + off.z - eye.z) > T.convexNear) continue;
       for (const o of C.hide) o.visible = false;
       const prev = R.getRenderTarget();
+      // (the shadow maps as they are: drawn again for a 64-texel face they cost what the face did, twice over)
+      const sm = R.shadowMap, auto = sm.autoUpdate, need = sm.needsUpdate;
+      sm.autoUpdate = false;
+      sm.needsUpdate = false;
       if (!C.primed) {
         // (all six once, the first time: then a face or two a frame)
         C.cam.update(R, scene);
@@ -290,6 +294,8 @@ export class SurveilRenderer {
         }
       }
       R.setRenderTarget(prev);
+      sm.autoUpdate = auto;
+      sm.needsUpdate = need;
       for (const o of C.hide) o.visible = true;
     }
   }

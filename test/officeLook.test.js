@@ -44,6 +44,18 @@ test('a car put somewhere else (a film’s jump back along the road) is no crash
   }
   assert.equal(w.events.filter((e) => e.type === 'crash').length, 0, 'no crash from the jump');
   assert.ok(!c.wreck, 'not wrecked');
+  // a stalled frame (a place loading): the step 0.25 s long, the car moved only its physics' 0.05 s
+  for (const [step, moved] of [[0.25, 0.05], [1 / 60, 1 / 60], [1 / 60, 1 / 60], [0.3, 0.05], [1 / 60, 1 / 60]]) {
+    w.time += step;
+    c.x += 21 * moved;
+    crashWatch(sim, c, step);
+  }
+  for (let k = 0; k < 30; k++) {
+    w.time += dt;
+    c.x += 21 * dt;
+    crashWatch(sim, c, dt);
+  }
+  assert.equal(w.events.filter((e) => e.type === 'crash').length, 0, 'no crash from a stalled frame');
   // the same car into a wall: 21 to 0 in two frames
   for (const v of [8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]) {
     w.time += dt;

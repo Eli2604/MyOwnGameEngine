@@ -71,8 +71,8 @@ vec3 dressPattern(inout PbrS s, vec3 nw) {
     // painted plaster: emulsion over it evens its colour out and fills its pores (the scan's
     // trowel marks and specks, magnified at this scale, read as a rough stucco); a skirting at the
     // foot (uDY: the floors' tops)
-    s.a = mix(s.a, uPbrBase[int(uPbrLayer + 0.5)] * uPbrTint, 0.65);
-    s.n = normalize(mix(s.n, nw, 0.6));
+    s.a = mix(s.a, uPbrBase[int(uPbrLayer + 0.5)] * uPbrTint, 0.8);
+    s.n = normalize(mix(s.n, nw, 0.75));
     float fy = lp.y < uDY.y - 0.3 ? uDY.x : uDY.y;
     float sk = step(lp.y - fy, 0.1);
     s.a = mix(s.a, uDCol, sk);
@@ -233,11 +233,11 @@ export class OfficeDress {
     return {
       facade: dressMaterial('plaster', { scale: 0.35, color: [1.0, 0.99, 0.96], dirt: 0.12, moss: 0, normalScale: 0.6 }, K.facade, D, { name: 'facade', p: [1.5, 1.25, 0.0, B.ceilings[0]], col: [0.42, 0.43, 0.44] }),
       reveal: dressMaterial('plaster', { scale: 0.35, color: [1.0, 0.99, 0.96], dirt: 0.05, moss: 0, normalScale: 0.6 }, K.plain, D, { name: 'reveal' }),
-      wall: dressMaterial('plaster', { scale: 0.35, color: [1.05, 1.02, 0.96], dirt: 0, normalScale: 0.4, moss: 0, roughness: 0.9 }, K.wall, D, { name: 'wall', col: [0.28, 0.27, 0.26] }),
-      wallLab: dressMaterial('plaster', { scale: 0.35, color: [1.16, 1.17, 1.18], dirt: 0, normalScale: 0.3, moss: 0, roughness: 0.7 }, K.wall, D, { name: 'wallLab', col: [0.55, 0.57, 0.6] }),
-      wallHall: dressMaterial('plaster', { scale: 0.35, color: [0.98, 0.96, 0.9], dirt: 0, normalScale: 0.4, moss: 0, roughness: 0.9 }, K.wall, D, { name: 'wallHall', col: [0.22, 0.22, 0.23] }),
-      ceilA: dressMaterial('plaster', { scale: 0.25, color: [1.12, 1.12, 1.1], dirt: 0, moss: 0 }, K.ceiling, D, { name: 'ceilingA', emit: 1.6 }),
-      ceilB: dressMaterial('plaster', { scale: 0.25, color: [1.14, 1.15, 1.16], dirt: 0, moss: 0 }, K.ceiling, D, { name: 'ceilingB', emit: 1.6 }),
+      wall: dressMaterial('plaster', { scale: 0.8, color: [1.05, 1.02, 0.96], dirt: 0, decal: 0, normalScale: 0.4, moss: 0, roughness: 0.9 }, K.wall, D, { name: 'wall', col: [0.28, 0.27, 0.26] }),
+      wallLab: dressMaterial('plaster', { scale: 0.8, color: [1.16, 1.17, 1.18], dirt: 0, decal: 0, normalScale: 0.3, moss: 0, roughness: 0.7 }, K.wall, D, { name: 'wallLab', col: [0.55, 0.57, 0.6] }),
+      wallHall: dressMaterial('plaster', { scale: 0.8, color: [0.98, 0.96, 0.9], dirt: 0, decal: 0, normalScale: 0.4, moss: 0, roughness: 0.9 }, K.wall, D, { name: 'wallHall', col: [0.22, 0.22, 0.23] }),
+      ceilA: dressMaterial('plaster', { scale: 0.25, color: [1.12, 1.12, 1.1], dirt: 0, moss: 0, decal: 0 }, K.ceiling, D, { name: 'ceilingA', emit: 1.6 }),
+      ceilB: dressMaterial('plaster', { scale: 0.25, color: [1.14, 1.15, 1.16], dirt: 0, moss: 0, decal: 0 }, K.ceiling, D, { name: 'ceilingB', emit: 1.6 }),
       carpet: dressMaterial('cloth', { scale: 0.6, color: [0.52, 0.56, 0.62], dirt: 0.2, moss: 0, roughness: 1.2 }, K.carpet, D, { name: 'carpet' }),
       carpetGrey: dressMaterial('cloth', { scale: 0.6, color: [0.5, 0.5, 0.5], dirt: 0.2, moss: 0, roughness: 1.2 }, K.carpet, D, { name: 'carpetGrey' }),
       porcelain: dressMaterial('concrete', { scale: 0.3, color: [1.25, 1.22, 1.16], dirt: 0.1, moss: 0, normalScale: 0.3 }, K.porcelain, D, { name: 'porcelain', col: [0.36, 0.35, 0.33] }),

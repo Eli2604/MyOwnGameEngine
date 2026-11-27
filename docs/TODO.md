@@ -243,7 +243,8 @@ per-character work (faces, cloth, hair) is level of detail by distance.
   - the gas hardly leaves the lab; the choking is a hit clip with no cough;
   - sound: no heli rotor, no radio voices;
   - mended 2026-11-27 (officeLook): the motorway's smoke wall (a jump back read as a 3400 m/s crash,
-    the steaming wreck's steam piled up in the held air: sim/occupants.js TELEPORT, sim/suvParts.js
+    a stalled frame while the place loaded as a 7 m/s one for every car, the steaming wreck's steam
+    piled up in the held air: sim/occupants.js TELEPORT, sim/suvParts.js
     stepWreck); the window panes' rough stone (a voxel of wall left behind each pane); the walls'
     and pillars' rock look (the concrete scan calmed, the walls painted); the fume hood and the lab's
     door modelled; the throw shot side on. Left: the fume hood's model stays when its voxels are

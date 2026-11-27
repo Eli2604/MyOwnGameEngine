@@ -292,9 +292,9 @@ export function applyLive(P) {
  * convexShare of the frames, while the eye is within convexNear m of it (0: the polished surface only).
  */
 export const SURVEIL_QUALITY = {
-  ultra: { mirror: 'planar', mirrors: 3, mirrorRes: 1024, feedRes: 512, feedHz: 15, feedsPerFrame: 2, convexRes: 256, convexFaces: 3, convexShare: 1, convexNear: 30 },
-  high: { mirror: 'planar', mirrors: 1, mirrorRes: 512, feedRes: 320, feedHz: 8, feedsPerFrame: 1, convexRes: 128, convexFaces: 2, convexShare: 1, convexNear: 25 },
-  medium: { mirror: 'planar', mirrors: 1, mirrorRes: 256, feedRes: 256, feedHz: 4, feedsPerFrame: 1, convexRes: 64, convexFaces: 1, convexShare: 0.5, convexNear: 18 },
-  low: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 160, feedHz: 2, feedsPerFrame: 1, convexRes: 32, convexFaces: 1, convexShare: 0.17, convexNear: 12 },
+  ultra: { mirror: 'planar', mirrors: 3, mirrorRes: 1024, feedRes: 512, feedHz: 15, feedsPerFrame: 2, convexRes: 256, convexFaces: 2, convexShare: 1, convexNear: 30 },
+  high: { mirror: 'planar', mirrors: 1, mirrorRes: 512, feedRes: 320, feedHz: 8, feedsPerFrame: 1, convexRes: 128, convexFaces: 1, convexShare: 0.5, convexNear: 25 },
+  medium: { mirror: 'planar', mirrors: 1, mirrorRes: 256, feedRes: 256, feedHz: 4, feedsPerFrame: 1, convexRes: 64, convexFaces: 1, convexShare: 0.2, convexNear: 15 },
+  low: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 160, feedHz: 2, feedsPerFrame: 1, convexRes: 32, convexFaces: 1, convexShare: 0.08, convexNear: 10 },
   lowest: { mirror: 'env', mirrors: 0, mirrorRes: 0, feedRes: 96, feedHz: 1, feedsPerFrame: 1, convexRes: 0, convexFaces: 0, convexShare: 0, convexNear: 0 },
 };

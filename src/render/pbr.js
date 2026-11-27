@@ -110,7 +110,7 @@ export const PBR_LAYERS = [
   L('stoneAshlar', 2, [0.64, 0.6, 0.53], { relief: 0.025, moss: 0.8, dirt: 0.8, sharp: 1, tw: 0.35 }),
   L('stoneRubble', 2, [0.56, 0.53, 0.48], { relief: 0.05, moss: 1, dirt: 0.9, sharp: 0.7, tw: 0.35, hex: 1 }),
   L('brick', 2, [0.56, 0.3, 0.22], { relief: 0.014, moss: 0.6, dirt: 0.7, sharp: 1, tw: 0.4 }),
-  L('plaster', 2, [0.84, 0.81, 0.74], { relief: 0.004, moss: 0.3, dirt: 0.8, sharp: 1, tw: 1, hex: 1 }),
+  L('plaster', 2, [0.84, 0.81, 0.74], { relief: 0.004, moss: 0.3, dirt: 0.8, sharp: 1, tw: 1, hex: 1, calm: 0.5 }),
   L('timberPlanks', 2, [0.5, 0.38, 0.26], { relief: 0.008, moss: 0.4, dirt: 0.6, sharp: 1, tw: 0.6 }),
   L('timberBeam', 2, [0.42, 0.31, 0.21], { relief: 0.01, moss: 0.3, dirt: 0.6, sharp: 1, tw: 0.6 }),
   L('bark', 1, [0.43, 0.37, 0.3], { relief: 0.05, moss: 0.8, dirt: 0.3, sharp: 0.3, tw: 0.4, hex: 1 }),
