@@ -4,39 +4,82 @@ import * as THREE from 'three';
  * What the gravity and time zones look like (sim/gravity.js, sim/timeZones.js; the spells',
  * ai/zoneMagic.js), and the water that flies and floats in them (sim/zoneWater.js):
  *  - each zone's edge: a shell shimmering (a fresnel rim, ripples running over it), its inside
- *    faintly tinted: gravity violet, slow time blue (deeper the slower; stasis a pale ice cyan),
- *    fast time warm; a spell's zone as strong as its fade;
+ *    tinted as a volume (the shell's far side adds as much as the way through the zone is long:
+ *    deepest looking across its middle, faint at its edge): gravity violet (weightless a pale
+ *    lilac, a light pull a moonlit grey-blue, a strong or sideways one a deep purple), slow time
+ *    blue (deeper the slower; stasis a pale ice cyan), fast time warm; a spell's zone as strong as
+ *    its fade;
  *  - trails behind what moves fast inside a fast zone (the men, the projectiles, the drops);
  *  - the rounds crawling through a slow zone (sim/explosions.js 'round'): a bright slug with its
  *    wake, seen;
- *  - the fountains' drops (points) and the drifting globes of water (wobbling spheres).
+ *  - the fountains' drops (points, each with a short streak along its way: the arc of a jet reads
+ *    as a stream, not as specks) and the drifting globes of water (wobbling spheres).
  * Nothing is drawn, nor looked at, when the world has none of it.
  */
 const MAX_ZONES = 12, MAX_ROUNDS = 48, MAX_GLOBES = 96, MAX_DROPS = 1000, MAX_TRAILS = 64, TRAIL_N = 10;
+const STREAK = 0.06, STREAK_MAX = 0.35;
 
 const shellVert = /* glsl */ `
-  varying vec3 vN; varying vec3 vV; varying vec3 vP;
+  varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vW;
   void main() {
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vP = position;
+    vW = wp.xyz;
     vN = normalize(mat3(modelMatrix) * normal);
     vV = normalize(cameraPosition - wp.xyz);
     gl_Position = projectionMatrix * viewMatrix * wp;
   }`;
+// (the volume: on the shell's far side, the length of the way through the zone from where the view
+// enters it, or from the eye if it is inside, to here; in the zone's own frame: uCenter, uHalf, uYaw)
 const shellFrag = /* glsl */ `
   uniform vec3 uColor; uniform float uAlpha; uniform float uTime; uniform float uSpeed;
-  varying vec3 vN; varying vec3 vV; varying vec3 vP;
+  uniform vec3 uCenter; uniform vec3 uHalf; uniform float uYaw; uniform float uSphere; uniform float uVol;
+  varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec3 vW;
+  vec3 toLocal(vec3 v) { float c = cos(uYaw), s = sin(uYaw); return vec3(c * v.x - s * v.z, v.y, s * v.x + c * v.z); }
   void main() {
     float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
     float rim = pow(f, 2.5);
     float rip = 0.5 + 0.5 * sin(vP.y * 9.0 + vP.x * 5.0 - uTime * uSpeed * 3.0) * sin(vP.z * 7.0 + uTime * uSpeed * 2.0);
     float a = uAlpha * (0.05 + rim * (0.55 + 0.45 * rip));
-    gl_FragColor = vec4(uColor * (0.6 + 0.8 * rim), a);
+    vec3 col = uColor * (0.6 + 0.8 * rim);
+    if (!gl_FrontFacing) {
+      vec3 ro = toLocal(cameraPosition - uCenter);
+      vec3 seg = vW - cameraPosition;
+      float far = length(seg);
+      vec3 rd = toLocal(seg / far);
+      float near;
+      if (uSphere > 0.5) {
+        float b = dot(ro, rd), c = dot(ro, ro) - uHalf.x * uHalf.x;
+        near = -b - sqrt(max(0.0, b * b - c));
+      } else {
+        vec3 inv = 1.0 / (rd + vec3(1e-6));
+        vec3 t0 = (-uHalf - ro) * inv, t1 = (uHalf - ro) * inv;
+        vec3 tn = min(t0, t1);
+        near = max(max(tn.x, tn.y), tn.z);
+      }
+      float chord = max(0.0, far - max(near, 0.0));
+      float vol = uVol * (1.0 - exp(-chord * 0.12));
+      a = a * 0.5 + uAlpha * vol;
+      col = mix(col, uColor, 0.6);
+    }
+    gl_FragColor = vec4(col, a);
   }`;
 
-/** A zone's colour: gravity violet; time: slow blue (stasis ice), fast warm. */
+/**
+ * A zone's colour: gravity by its pull (weightless a pale lilac, a light pull a moonlit grey-blue,
+ * Earth's a violet, a strong or a sideways one deep purple); time: slow blue (stasis ice), fast warm.
+ */
 export function zoneColor(Z, time) {
-  if (!time) return new THREE.Color(0x9c7cff);
+  if (!time) {
+    const P = Z.params;
+    if (P.radial) return new THREE.Color(P.radial === 'in' ? 0x6a46e0 : 0xd0a8ff);
+    const s = P.strength ?? 0;
+    const side = Math.hypot(P.dirX ?? 0, P.dirZ ?? 0) > Math.abs(P.dirY ?? -1);
+    if (s < 0.5) return new THREE.Color(0xc8a8ff);
+    if (side) return new THREE.Color(0x8a4cff);
+    if (s < 6) return new THREE.Color(0x8ab0ff).lerp(new THREE.Color(0xb8a8ff), s / 6);
+    return new THREE.Color(0x9c7cff).lerp(new THREE.Color(0x6a3ad0), Math.min(1, (s - 9.81) / 20));
+  }
   const r = Z.params.rate;
   if (r < 0.02) return new THREE.Color(0xc4f4ff);
   if (r < 1) return new THREE.Color(0x3f8cff).lerp(new THREE.Color(0x9fd4ff), r);
@@ -51,7 +94,7 @@ export class ZoneFx {
     this.sphere = new THREE.SphereGeometry(0.5, 40, 24);
     this.box = new THREE.BoxGeometry(1, 1, 1, 8, 8, 8);
     this.shells = Array.from({ length: MAX_ZONES }, () => {
-      const mat = new THREE.ShaderMaterial({ vertexShader: shellVert, fragmentShader: shellFrag, uniforms: { uColor: { value: new THREE.Color() }, uAlpha: { value: 0 }, uTime: { value: 0 }, uSpeed: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+      const mat = new THREE.ShaderMaterial({ vertexShader: shellVert, fragmentShader: shellFrag, uniforms: { uColor: { value: new THREE.Color() }, uAlpha: { value: 0 }, uTime: { value: 0 }, uSpeed: { value: 1 }, uCenter: { value: new THREE.Vector3() }, uHalf: { value: new THREE.Vector3(1, 1, 1) }, uYaw: { value: 0 }, uSphere: { value: 1 }, uVol: { value: 0.35 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
       const m = new THREE.Mesh(this.sphere, mat);
       m.visible = false;
       m.renderOrder = 5;
@@ -70,15 +113,20 @@ export class ZoneFx {
     // the fountains' drops
     this.dropPos = new Float32Array(MAX_DROPS * 3);
     const dg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(this.dropPos, 3));
-    this.drops = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xd8efff, size: 0.05, transparent: true, opacity: 0.8, depthWrite: false }));
+    this.drops = new THREE.Points(dg, new THREE.PointsMaterial({ color: 0xd8efff, size: 0.07, transparent: true, opacity: 0.85, depthWrite: false }));
     this.drops.frustumCulled = false;
+    // (each drop's streak: from where it is back along its way, STREAK s of it, at most STREAK_MAX m)
+    this.streakPos = new Float32Array(MAX_DROPS * 6);
+    const sg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(this.streakPos, 3));
+    this.streaks = new THREE.LineSegments(sg, new THREE.LineBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.6, depthWrite: false }));
+    this.streaks.frustumCulled = false;
     // the trails in the fast zones
     this.trailPos = new Float32Array(MAX_TRAILS * (TRAIL_N - 1) * 6);
     this.trailCol = new Float32Array(MAX_TRAILS * (TRAIL_N - 1) * 6);
     const tg = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(this.trailPos, 3)).setAttribute('color', new THREE.BufferAttribute(this.trailCol, 3));
     this.trails = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.trails.frustumCulled = false;
-    this.root.add(this.rounds, this.globes, this.drops, this.trails);
+    this.root.add(this.rounds, this.globes, this.drops, this.streaks, this.trails);
     this.hist = new WeakMap();
     this.world = null;
     this.t = 0;
@@ -100,6 +148,7 @@ export class ZoneFx {
     for (const s of this.shells) s.visible = false;
     this.rounds.count = this.globes.count = 0;
     this.drops.geometry.setDrawRange(0, 0);
+    this.streaks.geometry.setDrawRange(0, 0);
     this.trails.geometry.setDrawRange(0, 0);
     if (!w) return;
     const G = w.gravityZones, T = w.timeZones;
@@ -110,10 +159,18 @@ export class ZoneFx {
       const P = Z.params;
       S.geometry = P.shape === 'sphere' ? this.sphere : this.box;
       S.position.set(Z.c[0], Z.c[1], Z.c[2]);
-      S.rotation.set(0, Math.atan2(-(Z.across?.[2] ?? 0), Z.across?.[0] ?? 1), 0);
+      const yaw = Math.atan2(-(Z.across?.[2] ?? 0), Z.across?.[0] ?? 1);
+      S.rotation.set(0, yaw, 0);
       if (P.shape === 'sphere') S.scale.setScalar(P.width);
       else S.scale.set(P.width, P.height, P.depth);
       const U = S.material.uniforms;
+      // (its volume, in its own frame: the shader undoes the turn)
+      U.uCenter.value.set(Z.c[0], Z.c[1], Z.c[2]);
+      U.uYaw.value = yaw;
+      U.uSphere.value = P.shape === 'sphere' ? 1 : 0;
+      if (P.shape === 'sphere') U.uHalf.value.setScalar(P.width / 2);
+      else U.uHalf.value.set(P.width / 2, P.height / 2, P.depth / 2);
+      U.uVol.value = time ? 0.3 : 0.4;
       U.uColor.value.copy(zoneColor(Z, time));
       U.uAlpha.value = (Z.fade ?? 1) * (time ? 0.9 : 0.7);
       U.uTime.value = this.t;
@@ -146,14 +203,26 @@ export class ZoneFx {
     if (n) this.globes.instanceMatrix.needsUpdate = true;
     // the drops
     n = 0;
+    const SP = this.streakPos;
     for (const d of w.waterDrops ?? []) {
       if (n >= MAX_DROPS) break;
       this.dropPos.set(d.p, n * 3);
+      const v = d.v, sp = Math.hypot(v[0], v[1], v[2]);
+      const k = sp > 1e-3 ? Math.min(STREAK, STREAK_MAX / sp) : 0;
+      const o = n * 6;
+      SP[o] = d.p[0];
+      SP[o + 1] = d.p[1];
+      SP[o + 2] = d.p[2];
+      SP[o + 3] = d.p[0] - v[0] * k;
+      SP[o + 4] = d.p[1] - v[1] * k;
+      SP[o + 5] = d.p[2] - v[2] * k;
       n++;
     }
     if (n) {
       this.drops.geometry.attributes.position.needsUpdate = true;
       this.drops.geometry.setDrawRange(0, n);
+      this.streaks.geometry.attributes.position.needsUpdate = true;
+      this.streaks.geometry.setDrawRange(0, n * 2);
     }
     // the trails of what moves in a fast zone
     if (T && rateAt) {

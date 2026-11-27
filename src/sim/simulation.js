@@ -906,10 +906,26 @@ export class Simulation {
         ht.caught = this.ignite(ht.pos, ht.igniteRadius, null, true) > 0;
       }
       const [px, py, pz] = ht.pos;
-      const r = Math.max(ht.radius, ah * 0.5);
-      const len = Math.max(ht.height, ah);
+      let r = Math.max(ht.radius, ah * 0.5);
+      let len = Math.max(ht.height, ah);
       // flame axis: straight up for burners, any direction for a jet (burst pipe)
       let [dx, dy, dz] = ht.dir ?? [0, 1, 0];
+      // in a gravity zone (sim/gravity.js) a burner's flame stands against the pull there, as tall
+      // as its buoyancy (√ of the pull over Earth's): sideways in a sideways field, weightless a
+      // ball round the burner (as wide as it would be tall over its fuel: its gas spreads all round)
+      let anyWay = !!ht.dir;
+      if (!ht.dir && w.gravityZones) {
+        const g = gravityAt(w, ht.pos, (this._htG ??= [0, 0, 0]));
+        const G = Math.hypot(g[0], g[1], g[2]);
+        if (Math.abs(g[1] + 9.81) > 1e-3 || G > 9.82 || G < 9.8) {
+          const k = Math.min(1.5, Math.sqrt(G / 9.81));
+          if (G > 1e-3) [dx, dy, dz] = [-g[0] / G, -g[1] / G, -g[2] / G];
+          const tall = len;
+          len = Math.max(ah, tall * k);
+          if (k < 0.6) r = Math.max(r, Math.min(tall * 0.45, r * 2.2) * (1 - k / 0.6) + r * (k / 0.6));
+          anyWay = true;
+        }
+      }
       const dl = Math.hypot(dx, dy, dz) || 1;
       dx /= dl;
       dy /= dl;
@@ -921,8 +937,10 @@ export class Simulation {
       const cells = [];
       const x0 = Math.max(0, Math.floor((Math.min(px, ex) - rMax) / ah));
       const x1 = Math.min(anx - 1, Math.floor((Math.max(px, ex) + rMax) / ah));
-      const y0 = Math.max(0, Math.floor((Math.min(py, ey) - (ht.dir ? rMax : 0)) / ah));
-      const y1 = Math.min(any - 1, Math.floor((Math.max(py, ey) + (ht.dir ? rMax : 0)) / ah));
+      const y0 = Math.max(0, Math.floor((Math.min(py, ey) - (anyWay ? rMax : 0)) / ah));
+      const y1 = Math.min(any - 1, Math.floor((Math.max(py, ey) + (anyWay ? rMax : 0)) / ah));
+      // (a weightless ball: all round the burner, behind its axis too)
+      const tMin = anyWay && !ht.dir && len < r * 2 ? -r / len : -0.05;
       const z0 = Math.max(0, Math.floor((Math.min(pz, ez) - rMax) / ah));
       const z1 = Math.min(anz - 1, Math.floor((Math.max(pz, ez) + rMax) / ah));
       for (let az = z0; az <= z1; az++)
@@ -932,7 +950,7 @@ export class Simulation {
             const cy = (ay + 0.5) * ah - py;
             const cz = (az + 0.5) * ah - pz;
             let t = (cx * dx + cy * dy + cz * dz) / len;
-            if (t < -0.05 || t > 1.05) continue;
+            if (t < tMin || t > 1.05) continue;
             t = t < 0 ? 0 : t > 1 ? 1 : t;
             const qx = cx - dx * t * len;
             const qy = cy - dy * t * len;

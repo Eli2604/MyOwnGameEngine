@@ -296,7 +296,21 @@ export function stepAir(w, W, D, dt, sim) {
   // wind hoses and jets (sim/stirrers.js): their own air on top
   stirAir(w, dt);
   // gravity and time zones (sim/timeZones.js): the rise of hot gas by the local pull, the flow by the rate there
-  if (w.gravityZones || w.timeZones) zoneAirVelocity(w);
+  // (the weather's wind at a cell, apart from what the fire drives there)
+  if (w.gravityZones || w.timeZones)
+    zoneAirVelocity(w, (a, out) => {
+      if (press) {
+        out[0] = windU[a];
+        out[1] = windV[a];
+        out[2] = windW[a];
+        return;
+      }
+      const ay = Math.floor(a / anx) % any;
+      const k = windProfile((ay + 0.5) * ah) * shelter[a];
+      out[0] = D.windX * k;
+      out[1] = 0;
+      out[2] = D.windZ * k;
+    });
   const stirM = w.stirList?.length ? w.stirM : null;
   const stirD = w.stirD;
   if (stirM) for (const a of w.stirList) velDirty.push(a);

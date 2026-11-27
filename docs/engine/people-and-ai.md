@@ -426,7 +426,8 @@ light (1.6 m/s²), heavy (30: pinned), lift (7 m/s² up), well (12 m/s² to its 
 m/s² out); slow (a quarter), haste (twice), stasis (frozen); and dispel (the spell zone nearest
 where he aims ends). Each a sphere on the point he aims at (or along his aim to the first solid) or
 round himself (`self`), its radius × (0.7 + 0.6 s) and duration × (0.6 + 0.8 s) by s, his share of
-the Magic branch; it comes on over 0.4 s and goes over 0.6 s. Costed, cooled down, cast with the
+the Magic branch (8–9 s at none for those that last, about 20 s at full skill; lift and push short);
+it comes on over 0.4 s and goes over 0.6 s. You cast them too: U / Shift+U to pick, I to cast where you look (walk/walk.js). Costed, cooled down, cast with the
 spell clip and its flash like the rest; the zone itself is any zone
 ([physics-and-sound.md](physics-and-sound.md#gravity-and-time-zones-simgravityjs-simtimezonesjs)).
 The magician uses them (ai/zoneTactics.js, before all but rain on a fire): stasis on a grenade

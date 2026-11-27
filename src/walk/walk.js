@@ -33,6 +33,7 @@ import { BikeRide } from './bikeRide.js';
 import { HorseRide } from './horseRide.js';
 import { RockClimb } from './rockClimb.js';
 import { knows } from '../ai/skills.js';
+import { ZONE_SPELLS } from '../ai/zoneMagic.js';
 import { pressureAt, suctionAt } from '../sim/vacuum.js';
 import { waterStirAt } from '../sim/stirrers.js';
 import { shoot, WEAPONS } from '../sim/wounds.js';
@@ -91,6 +92,12 @@ const AIR_LITRES = 2040;
  * heat), the gas temperature at your face, a rough visibility estimate and
  * warnings. Sound: breathing apparatus, fire, gas jet, hose, alarms.
  */
+/** The spells U goes through (ai/magic.js, ai/telekinesis.js; the zones: ai/zoneMagic.js). */
+export const SPELL_ORDER = ['fireBolt', 'gust', 'ward', 'blink', 'telekinesis', ...Object.keys(ZONE_SPELLS)];
+const BASIC_LABEL = { fireBolt: 'fire bolt', gust: 'gust', ward: 'ward (a wall of mist)', blink: 'blink', telekinesis: 'telekinesis (I: take hold / throw)' };
+/** What a spell is called where you pick it. */
+export const spellLabel = (s) => BASIC_LABEL[s] ?? ZONE_SPELLS[s]?.label ?? s;
+
 export class Walkthrough {
   constructor(view, hooks) {
     this.view = view;
@@ -235,8 +242,8 @@ export class Walkthrough {
         if (!this.focus.on && !startFocus(this.focus)) this.say(this.focus.reserve < 1.5 ? 'Not yet: your focus is spent' : '', 1.2);
         else this.say('Hyper-focus', 0.8);
       }
-      // magic (ai/magic.js, ai/telekinesis.js): U the next spell, I cast it
-      if (e.code === 'KeyU' && !e.repeat) this.nextSpell();
+      // magic (ai/magic.js, ai/telekinesis.js, ai/zoneMagic.js): U the next spell (Shift+U the one before), I cast it
+      if (e.code === 'KeyU' && !e.repeat) this.nextSpell(e.shiftKey ? -1 : 1);
       if (e.code === 'KeyI' && !e.repeat) this.castSpell();
       // see into people: x-ray (the bones), echo (the vessels and organs), off (render/anatomyVision.js)
       if (e.code === 'KeyY' && !e.repeat && this.view?.setVision) {
@@ -621,11 +628,16 @@ export class Walkthrough {
     }) ?? null;
   }
 
-  /** U: the next spell (fire bolt, gust, ward, blink, telekinesis). */
-  nextSpell() {
-    const order = ['fireBolt', 'gust', 'ward', 'blink', 'telekinesis'];
-    this.spell = order[(order.indexOf(this.spell) + 1) % order.length];
-    this.say(`Spell: ${{ fireBolt: 'fire bolt', gust: 'gust', ward: 'ward (a wall of mist)', blink: 'blink', telekinesis: 'telekinesis (I: take hold / throw)' }[this.spell]} (I: cast)`, 2);
+  /**
+   * U: the next spell (Shift+U: the one before): fire bolt, gust, ward, blink, telekinesis, then the
+   * gravity and time spells (ai/zoneMagic.js: weightless, light, heavy, lift, well, push, slow,
+   * haste, stasis, dispel), each a zone where you look (I).
+   */
+  nextSpell(step = 1) {
+    const order = SPELL_ORDER;
+    const i = order.indexOf(this.spell ?? 'fireBolt');
+    this.spell = order[(i + step + order.length) % order.length];
+    this.say(`Spell: ${spellLabel(this.spell)} (I: cast; U / Shift+U: the next / the one before)`, 2.5);
   }
   /** I: cast it where you look (your focus: 100, back by itself). */
   castSpell() {
