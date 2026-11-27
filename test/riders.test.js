@@ -83,15 +83,9 @@ test('the geometry: the grips, pegs and pedals the rider is put on are where the
     const c = { steer: 0.3, bk: { crank: 1.1 } };
     M.animate(c);
     M.group.updateMatrixWorld(true);
-    // (the grips: the meshes at the bars' ends; the pedals: the cranks' ends)
-    const grips = [], pedals = [];
-    M.group.traverse((o) => {
-      if (!o.isMesh) return;
-      const p = wp(o);
-      const g = o.geometry.parameters;
-      if (g?.radiusTop === 0.02 && g?.height > 0.1) grips.push(p);
-      if (g?.width === 0.09 && g?.depth === 0.07) pedals.push(p);
-    });
+    // (the grips: where the mesh puts the hands on its turned bars; the pedals: the cranks' ends.
+    // test/bikeLook.test.js holds the drawn grips, pegs and pedals round these points)
+    const grips = M.points.grips.map(wp), pedals = M.points.pedals.map(wp);
     assert.equal(grips.length, 2, `${kind}: its two grips`);
     for (const side of [-1, 1]) {
       const want = V(gripAt(kind, 0.3, side));

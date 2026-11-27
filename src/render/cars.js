@@ -199,12 +199,12 @@ export class CarRenderer {
     if (world) world.carShapes = this.shapes;
   }
 
-  /** The tier's detail (render/quality.js carBody: 0..2): the shaped bodies rebuilt at it. */
+  /** The tier's detail (render/quality.js carBody: 0..2): the shaped bodies and the bikes (rig/motorcycleMesh.js) rebuilt at it. */
   setQuality(P) {
     const d = P?.carBody ?? 1;
     if (d === this.detail) return;
     this.detail = d;
-    for (const [c, m] of [...this.items]) if (m.shaped) this.drop(c, m);
+    for (const [c, m] of [...this.items]) if (m.shaped || m.isBike) this.drop(c, m);
   }
 
   clear() {
@@ -281,7 +281,7 @@ export class CarRenderer {
       if (!m) {
         // (the luxury SUV: its own body, of parts: rig/suvMesh.js)
         // (a tank: hull, turret, tracks, rig/tankMesh.js; a rocket truck and its pod, rig/rocketTruckMesh.js)
-        m = c.bk ? buildMotorcycleMesh({ ...(c.params ?? {}), kind: c.bk.kind }) : c.spec?.dyn === 'multibody' ? buildSuvMesh(c.params ?? {}) : c.spec?.dyn === 'tracked' ? buildTankMesh(c.params ?? {}) : c.rl ? buildRocketTruckMesh(c.params ?? {}) : buildCarMesh(c.params ?? {});
+        m = c.bk ? buildMotorcycleMesh({ ...(c.params ?? {}), kind: c.bk.kind, detail: this.detail }) : c.spec?.dyn === 'multibody' ? buildSuvMesh(c.params ?? {}) : c.spec?.dyn === 'tracked' ? buildTankMesh(c.params ?? {}) : c.rl ? buildRocketTruckMesh(c.params ?? {}) : buildCarMesh(c.params ?? {});
         m.group.rotation.order = 'YZX'; // (R = Ry(yaw) · Rz(pitch) · Rx(roll): sim/carPhysics.js carRot)
         m.body.rotation.order = 'ZXY';
         this.group.add(m.group);
