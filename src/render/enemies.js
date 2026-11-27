@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const _Yax = new THREE.Vector3(0, 1, 0);
 import { loadOperatorAssets, OperatorFigure, PhysicsWorld, MOVING, ONCE, CAR_WORK, operatorStub } from '../operator/rig.js';
+import { skinMasks } from '../operator/sculptLayers.js';
 import { faceStateOf } from '../operator/faceAnim.js';
 import { SquadViz } from '../operator/squadviz.js';
 import { radioSay, shoutSay, flashBang } from '../audio/radio.js';
@@ -727,8 +728,8 @@ export class EnemyRenderer {
       // the mud on him (sim/mud.js): boots, legs, body, how wet
       const u = f.mat?.userData.uMud;
       if (u && (e.mud || u.value[0] + u.value[1] + u.value[2] > 0)) {
-        const M = e.mud ?? { boots: 0, legs: 0, body: 0, wet: 1 };
-        u.value = [M.boots, M.legs, M.body, M.wet];
+        // (through his skin's weather masks, operator/sculptLayers.js: the coarse uniform and its regions)
+        (f.wx ??= skinMasks(f)).mud(e.mud ?? { boots: 0, legs: 0, body: 0, wet: 1 });
       }
     });
     this.standIns(far.length ? waiting.concat(far) : waiting, time);

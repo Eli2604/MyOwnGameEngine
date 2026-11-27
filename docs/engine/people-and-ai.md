@@ -224,6 +224,67 @@ agent (ai/agents.js `body`) and carried into scenes and Play (models/squad.js me
   hands on the grips across clips, the bind, the x-ray on the figure, save and load through the
   library into a squad and Play, the climber's reach).
 
+### His muscle, fat and skin, and brush sculpting (sim/bodyLayers.js, sim/bodySculpt.js)
+
+The sculpting tool's second layer (docs/TODO.md, phase 2), kept in his body (`B.layers`, `B.sculpt`:
+sim/body.js normalizeBody), so it goes wherever phase 1's body goes: the agent, the squad's men, the
+world's man `e.body`, his figure and his anatomy (the brush sculpt alone changes neither anatomy nor mass).
+- **Muscle** (`MUSCLES`): neck, deltoids, chest, biceps, triceps, forearms, back (lats, traps), core,
+  glutes, quads, hamstrings, calves; each a volume (−1 wasted .. +1 a bodybuilder's) and a definition
+  (drawn as the edges of the muscle pressed in and its middle fuller, as far as his leanness lets it).
+  **Fat**: his body fat (4–45 %, the average man 18 %) and where it sits (belly, hips and seat, chest,
+  arms, face and chin). **Skin**: veins and tendons (by default by his leanness and muscle), age,
+  up to four scars (segments in the bind pose). Presets: lean, athletic, bodybuilder, skinny, heavy,
+  obese, old. Null is the average man.
+- **The surface**: each vertex of the shared sculpt gets its share of every muscle and fat region once
+  (`surfaceWeights`, by its region and place along a limb from rig.js skinWeights' `aG`, its height
+  and facing; the upper arm's biceps on the inside of the elbow's bend, whatever pose the bind holds the
+  arms in): `surfaceBasis`, shared by every body. A body's displacement along the normal is those
+  shares × his values (`surfaceValues`, `surfaceOffset`).
+- **The hit anatomy follows** (sim/anatomy.js `withTissue`, `tissueAt`): each segment's radius grows
+  or shrinks by his muscle and fat over the average man's there (`tissueOf`); the vessels stay where
+  they run round the bone (half the muscle's growth over them), so the depth from his skin to an
+  artery is his. `pathThrough` reports `depths` (how deep under his skin each bone, vessel and organ
+  was met) and `tissue` (the fat and muscle over the segment it went in at); the wound records keep
+  both. A fragment that reaches a skinny man's femoral artery stops short of an obese man's.
+  **Mass and strength** (`layersStats` in body.js bodyStats): lean mass by the muscle, fat by his
+  fraction; so mobility and the climber see them.
+- **Brush sculpting** (sim/bodySculpt.js): offsets on the base body in the bind pose, kept in a sparse
+  lattice (6 mm cells, bricks of 8³ while edited), so they belong to places on the body, not to one
+  mesh's vertices: the near, coarse and bare meshes take the same sculpt, and it skins with every clip
+  and phase 1's bone maps. Layers (named, strength 0..2), a mask (invertible), symmetry (`mirrorHit`),
+  undo and redo by stroke (`SculptDoc`); the brushes (`SculptSession`) work on the displayed mesh's
+  vertices (neighbours for smooth, the plane under the brush for flatten and pinch, the held vertices
+  for grab) and write each vertex's change into the active layer's cells by the trilinear weights.
+  **Saved sparse and quantized** (`encodeField`): the touched cells' keys as delta varints, the
+  offsets one byte each at the layer's own step, base64 (a chest patch of six dabs ~1.7 kB).
+- **The figure** (operator/sculptLayers.js; OperatorFigure.setBody calls `fleshFigure`, setDetail
+  `fleshDetail`): his design (`fleshKey`) baked once into his own copy of the body's meshes (person
+  and plate carrier): positions (Float32) and normals (bytes); every other attribute, the index, the
+  material and the program shared. Near the camera the full meshes' bake, further off the coarse
+  ('low') one; shared by every figure of the design; within `FLESH_BUDGET` (12 near, 64 coarse
+  designs), past it the average body. Nothing of it runs per frame.
+  - Cost (node, scripts/sculptCost.mjs): one near design 2.45 MB and ~60 ms to bake (163 k vertices);
+    a coarse one ~0.2 MB and ~8 ms (13.7 k). 4 agents (all near): 9.8 MB; 20 (4 near): 13.1 MB;
+    100 of their own designs (4 near, 64 coarse kept, the rest the average body): 22.8 MB. A frame's
+    update per man the same as the plain figure's (a few µs either way, noise).
+  - The skin's detail (operator/skinShader.js, uniforms of his material; one shared program
+    'operator-v10'): veins on the forearms, the backs of the hands and the neck; tendons; age;
+    scars; the sculpt view (`skinView`: his clothes drawn as his skin).
+  - **Weather masks** for phase 5 (`skinMasks(fig)`): 18 regions (head, neck, chest, belly, back,
+    seat, each upper arm, forearm, hand, thigh, shin, foot) × wet, mud, snow, sweat, a uniform array
+    (no texture): `set(region, channel, v)`, `each`, `clear`, `mud(M)`. Wet darkens and glosses,
+    snow settles on what faces up, sweat glosses skin and darkens cloth. The world's mud (sim/mud.js,
+    render/enemies.js) goes through `mud()`: the coarse `uMud` as before, and its regions.
+  - The Rig's sculpt mode edits a live copy (`startSculpt`): the brushes' vertices moved in place
+    and uploaded by range; `skinPositions` and `pickMeshes` find the brush on his posed meshes on the
+    CPU (any clip, any body) and take it back to the bind pose.
+- Tests: test/bodyLayers.test.js (the layers on the surface and in the anatomy, a hit's depths in a
+  heavy and a lean man, the codec, the brushes, symmetry, masks, layers, undo, save and load into a
+  squad), test/sculptFigure.test.js (the bake, offsets through five clips and two skeletons, the
+  budget and the memory of 4, 20 and 100 agents, the weather masks, the sculpt mode's live copy),
+  test/sculptPanel.test.js (the Rig's panel).
+
 ### Faces that move
 
 (operator/faceRig.js, operator/faceAnim.js; PLAN3 BV.) The lab page `faces.html` shows a sailor and

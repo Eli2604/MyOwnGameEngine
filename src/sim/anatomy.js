@@ -21,6 +21,7 @@
  * per body (cached), so a hit test costs what it did.
  */
 import { layout, axis3, diag3, uni3, vol3, bf, bodyKey, isAverage } from './body.js';
+import { tissueOf } from './bodyLayers.js';
 
 const L = 1; // (left: +x)
 const R = -1;
@@ -197,6 +198,22 @@ function scaleSegment(seg, Lo, B) {
     ...(seg.organs ? { organs: seg.organs.map((o) => ({ ...o, c: map(o.c), r: o.r * v })) } : {}),
   };
 }
+/**
+ * A segment under his muscle and fat (sim/bodyLayers.js tissueOf): its radius grown or shrunk by how
+ * much more or less of each he has there than the average man; the vessels kept where they run
+ * (their place round the bone, deep in the muscle: half its growth over them), so the depth from the
+ * skin to an artery is his; the organs where they are (a heavy belly's fat is over them). `tissue`:
+ * { skin, fat, muscle } (m) over it.
+ */
+function withTissue(seg, L) {
+  const T = tissueOf(L, seg.id);
+  if (!L) return { ...seg, tissue: T };
+  const r0 = seg.r;
+  const r = Math.max(seg.bone.r * 1.5 + 0.008, r0 + T.dMuscle + T.dFat);
+  return { ...seg, r, tissue: T, vessels: (seg.vessels ?? []).map((v) => ({ ...v, off: Math.min(0.95, (v.off * r0 + 0.5 * T.dMuscle) / r) })) };
+}
+/** The tissue over a segment of his (sim/bodyLayers.js tissueOf: { skin, fat, muscle }, m). */
+export const tissueAt = (B, id) => segmentOf(B, id)?.tissue ?? tissueOf(B?.layers ?? null, id);
 const BODIES = new Map(); // bodyKey → { segs, seg, G, Lo }
 const BY_OBJ = new WeakMap();
 const AVG_BODY = { segs: null, seg: null, G: G0, Lo: null };
@@ -209,7 +226,7 @@ function bodyOf(B) {
   o = BODIES.get(k);
   if (!o) {
     const Lo = anatomyLayout(B);
-    const segs = SEGMENTS.map((s) => scaleSegment(s, Lo, B));
+    const segs = SEGMENTS.map((s) => withTissue(scaleSegment(s, Lo, B), B.layers ?? null));
     o = { segs, seg: Object.fromEntries(segs.map((s) => [s.id, s])), G: { knee: Lo.J.shinL[1], hk: Lo.J.thighL[1] / 0.92, tk: bf(B, 'torsoW') }, Lo };
     if (BODIES.size > 256) BODIES.clear();
     BODIES.set(k, o);
@@ -285,7 +302,9 @@ export function hitAt(e, p) {
 /**
  * What a wound going in at p (world) along dir, `depth` m deep, passes through in segment P (from
  * hitAt): { bone (true: the bone hit), boneName, vessels [names], organs [names], bleed (L/min,
- * what is cut), effects [organ effects], depthIn (m) }. Organs are looked for in the trunk and
+ * what is cut), effects [organ effects], depthIn (m), depths ({ name: m under his skin where it met
+ * that bone, vessel or organ }), tissue (what was over the segment it went in at: { skin, fat,
+ * muscle }, m: his own, sim/bodyLayers.js) }. Organs are looked for in the trunk and
  * head segments it passes (a round through the chest can reach the abdomen's organs too).
  */
 export function pathThrough(e, P, p, dir, depth) {
@@ -293,7 +312,8 @@ export function pathThrough(e, P, p, dir, depth) {
   const d0 = dirToLocal(e, dir);
   const l = Math.hypot(...d0) || 1;
   const d = d0.map((v) => v / l);
-  const out = { bone: false, boneName: null, vessels: [], organs: [], bleed: 0, effects: [], depthIn: 0 };
+  const out = { bone: false, boneName: null, vessels: [], organs: [], bleed: 0, effects: [], depthIn: 0, depths: {}, tissue: null };
+  let entry = -1;
   const seen = new Set();
   const all = posed(e);
   const G = bodyOf(e.body).G;
@@ -310,6 +330,8 @@ export function pathThrough(e, P, p, dir, depth) {
     if (!cur) continue;
     out.depthIn = s;
     const seg = cur.seg;
+    if (entry < 0) (entry = s), (out.tissue = seg.tissue ?? tissueOf(null, seg.id));
+    const under = +(s - entry).toFixed(3);
     // the bone (a ring of bone for the pelvis and the skull: hit near the surface)
     const bd = seg.bone ? (seg.bone.ring ? Math.abs(cur.d - seg.bone.r * 0.9) : seg.bone.back ? backDist(cur, seg, q) : cur.d) : Infinity;
     if (seg.bone && bd < Math.max(seg.bone.r * (seg.bone.ring ? 0.25 : 1), 0.006) && !seen.has('bone:' + seg.id)) {
@@ -317,6 +339,7 @@ export function pathThrough(e, P, p, dir, depth) {
       out.bone = true;
       out.boneName = out.boneName ?? seg.bone.name;
       out.boneSeg = out.boneSeg ?? seg.id;
+      out.depths[seg.bone.name] = under;
     }
     // the vessels: their line through the segment (at an angle round the axis, off it)
     for (const v of seg.vessels ?? []) {
@@ -325,6 +348,7 @@ export function pathThrough(e, P, p, dir, depth) {
       if (Math.hypot(vp[0] - q[0], vp[1] - q[1], vp[2] - q[2]) < v.r + 0.008) {
         seen.add(v.name);
         out.vessels.push(v.name);
+        out.depths[v.name] = under;
         out.bleed += v.rate;
       }
     }
@@ -334,6 +358,7 @@ export function pathThrough(e, P, p, dir, depth) {
       if (Math.hypot(c[0] - q[0], c[1] - q[1], c[2] - q[2]) < o.r) {
         seen.add(o.name);
         out.organs.push(o.name);
+        out.depths[o.name] = under;
         out.bleed += o.rate;
         out.effects.push(o.effect);
       }

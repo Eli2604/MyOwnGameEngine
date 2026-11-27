@@ -30,6 +30,7 @@
  */
 import { saveFile } from '../ui/saveFile.js';
 import { mountAgentPanel } from './agentPanel.js';
+import { openSculpt } from './sculptPanel.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { OperatorFigure, loadOperatorAssets, PhysicsWorld, ZONES, showZones, placeZone, LABELS, MOVING, ONCE } from '../operator/rig.js';
@@ -1350,6 +1351,24 @@ export function mountRig(root, opts = {}) {
       for (const s of soldiers) s.fig.showAnatomy(m);
     },
     anatomyMode: () => anatomyMode,
+    // the sculpt mode (rig/sculptPanel.js): his muscle, fat, skin and brushes, the figure large beside its panel
+    openSculpt: () => {
+      const man = selected;
+      if (!man) return null;
+      return openSculpt({
+        renderer, camera, controls, scene, man,
+        setBody: (B, { live } = {}) => {
+          man.body = man.d.body = B;
+          man.fig.setBody(B);
+          if (!live) agentUI?.refreshBody();
+        },
+        anatomy: (m) => {
+          anatomyMode = m;
+          for (const s of soldiers) s.fig.showAnatomy(m);
+        },
+        anatomyMode: () => anatomyMode,
+      });
+    },
   });
   /** Deploy the selected human as an archetype: its kit, its outfit, its preset tree. */
   function deployAs(e, key) {
