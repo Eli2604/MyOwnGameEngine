@@ -28,14 +28,15 @@ One page (`index.html`, `src/editor/editor.js`) over one world, the voxel simula
 at the top has two levels (`src/editor/topBar.js`):
 
 - **The top row**: the modules, each showing what is selected in it: **🌍 Scene: <name> ▾**,
-  **🦴 Rig: <object> ▾**, **📖 Story: <storyline> ▾**. A click on a module's name makes it active
+  **🦴 Rig: <object> ▾**, **👥 Groups: <group> ▾**, **📖 Story: <storyline> ▾**. A click on a module's name makes it active
   (the Scene comes back in the mode it was in); its selection (▾) opens the module's picker: the
   Scene's (save, version history, export / import JSON, a new empty scene, what you saved, every
-  scenario), the Rig's characters and vehicles (and *+ Place* it in Edit world), the Story's
-  storylines (and a new one). Esc or a click elsewhere closes it.
+  scenario), the Rig's characters and vehicles (and *+ Place* it in Edit world), the groups (by heading; *+ New
+  group…*, Duplicate, Rename, Delete, *+ Place*), the Story's storylines (and a new one). Esc or a click elsewhere closes it.
 - **The second row**: the active module's tools. Scene: ▶ Play · ✎ Edit world · ⛰ Terrain ·
   ◇ Patrols · 🎬 Movie. Rig: its sections (Agent, Skills, Gear & loadout, Clips, Hit zones for a
-  human or a squad; one section for the others), the stage's figures on the right. Story: New
+  human or a squad; one section for the others), the stage's figures on the right. Groups: Members ·
+  Formation · Behaviour · Home area · Place (see [*Groups*](#groups-the--groups-module)). Story: New
   story, + Scene, + Moment, + Ending, + Talk, 💬 Conversations, ✚ Connect, ✕ Delete, ⤓ / ⤒,
   its counts and **▶ Run**.
 - **The selections are used across the editor** and kept in this browser
@@ -762,10 +763,10 @@ the ready (`walk_s`, `run_s`, `crouch_s`, `jump_s`); with a sword in hand his id
 clips become the guard and his stabs the cut (`SWORD_AS`), and the knights and samurai fight with
 them (ai/soldier.js). In the animations' Blades group, needing a sword.
 
-**🪖 Squad designer…**: a squad of agents from the library (how many of each), its name, call sign,
-side, a vehicle (a jeep, the SUV, a tank), and its tactics as a group (the squad's tree:
-strategies, drills, comms); Place in the world puts it where the view looks, its men as designed,
-its dogs at their handlers' side, its animals and vehicles objects of their own beside it.
+**👥 Groups: squads…** (the Agent section; the squad designer's place now): opens the 👥 Groups module,
+where squads, patrols and crews of the library's agents are made, named and placed (see
+[*Groups*](#groups-the--groups-module)). Outside the editor (the Rig's page on its own) the button is still
+the old **🪖 Squad designer…** overlay (rig/agentPanel.js `squadDesigner`).
 
 In Edit world, a squad's men have 🌳 Skill tree… and 🎬 Animations… (the same overlays over the
 view).
@@ -1050,6 +1051,83 @@ object and the dragon, the picked bone, ghosted and hidden and put back; the flo
 edit, the trails' ticks and colours, onion and strobe frames, the arrow), test/clipEditor.test.js (the
 editor on the one transport, the Keys section, the base line in the curves),
 test/parkourObstacles.test.js (the feet at every height).
+
+## Groups (the 👥 Groups module)
+
+The user's words: *"The menu should also allow for grouping of agents and saving these as flocks,
+herds, patrols... which can be given a name and used throughout the world editor then."*
+
+The top bar's **👥 Groups: <name> ▾**, after the Rig, makes **named groups of agents** (ai/groups.js),
+kept in a library beside the agents' (localStorage `fireSim.groups`, normalized, loaded and saved as
+the agents are; seeded once with the presets; exported and imported as JSON with their agents'
+definitions in them).
+
+**The picker** (editor/editor.js `groupsMenu`) lists the groups under three headings: **Squads,
+patrols and crews**; **Flocks, herds and packs**; **Schools and troops**. Then **+ New group…** (its
+name, its kind, what it starts from: blank, a preset of that kind, a copy of one in the library:
+src/groups/panel.js `openNewGroup`), **Duplicate**, **Rename…**, **Delete…** of the group picked
+(a scene that holds it keeps its copy), and **+ Place** it. The group picked is kept for the next
+visit (`fireSim.group`) and shown in the bar.
+
+**A group** (`normalizeGroup`):
+
+- its **name**, **kind** (squad, patrol, crew, flock, herd, pack, school, troop), **side** (friend:
+  blue, yours; enemy: red; neutral: nobody's), a squad's **call sign**, notes;
+- its **members**: agents of the library with counts (humans, dogs, animals, vehicles), or species
+  with counts (`GROUP_SPECIES`: every animal of models/animal.js and a new **starling**; a new **grey
+  wolf** and a sheepdog, run as dogs; gorillas and chimpanzees; the schooling fish). The first is the
+  leader;
+- its **formation** (`formationSlots`): a line, a wedge, a column, a circle, a loose herd, a flock
+  cloud (in the air for birds); its spacing and facing;
+- its **behaviour**: squad tactics (the squad's tree, ai/squadSkills.js, and its threat), a patrol
+  route with posts and waits (in order: loop, back and forth, one way), a crew's vehicle, flocking
+  (separation, alignment, cohesion, a wander target, speed), grazing and moving on, following the
+  leader, holding; fleeing from threats (alarmed at, calm again at) on any of them;
+- its **home area**: a radius or a polygon.
+
+**The presets** (`GROUP_PRESETS`): a fire team (an officer, two riflemen, a medic in a wedge), a
+two-man sniper team, a guard patrol of 3 on a square route with two posts, a jeep crew, a flock of 40
+starlings, a red deer herd, a sheep flock with its dog, a wolf pack in file, a sardine school, a
+gorilla troop.
+
+**The stage** (src/groups/stage.js; the panels src/groups/panel.js), by the editor's layout rule: the
+members in the left dock (★ the leader), the section's panel in the right dock, the sections in the
+bar's second row (**Members · Formation · Behaviour · Home area · Place**), the view framed between
+the docks: the group on a patch of ground in its formation, drawn by the world's own renderers
+(render/enemies.js, dogs.js, animals.js, apes.js; a school as small darts over sand under water),
+its home area (yellow) and a patrol's route (blue, its posts orange) on the ground. In Behaviour a
+strip along the bottom: **▶ Preview** plays the behaviour there (ai/groupBehaviour.js: boids for a
+flock or a school; grazing a step at a time, head down, the goal moved on; the others keeping their
+places behind a wandering or patrolling leader), **⏸**, **↺ Reset**, **⚠ Threat** (one comes near:
+a herd runs from it together, a flock wheels away). Every change is autosaved to the group.
+Members holds the squad designer's part (the library's agents with counts, by kind), Behaviour its
+tactics' cards; the Rig's Agent section has **👥 Groups: squads…** to come here.
+
+**Used everywhere:**
+
+- **Edit world**: *+ Add › From Groups* (or *Place* in the module, or *+ Place* in the picker) puts the
+  group in the scene as **one object** (models/agentGroup.js) that expands into its members when the
+  world is built, in its formation: its men a squad of their own (the squad AI, its tactics, side, call
+  sign; a patrol on its route, a crew boarding its vehicle), its dogs (at a squad's heel; a pack
+  ranging round; a herd's dog guarding it), its animals one herd or flock (sim/herds.js grazing and
+  flight; birds lifting off together), its apes a troop (sim/apes.js), its fish a school
+  (sim/seaLife.js, `schoolKinds`), its vehicles children beside it. A patrol's route is the object's
+  patrol path: drawn and edited with **◇ Patrols** (editor/patrolPanel.js). Its properties have
+  **👥 Open the group in Groups**.
+- **Play** runs them (the world's AIs, as above). Every member carries the group's name (`group`).
+- **The Story** names a group: a choice's condition **A group (👥 Groups)**: `{ group: 'Guard patrol',
+  state: 'down' | 'seen' | 'fled', count? }` (story/story.js `groupState`, fed by story/runner.js).
+- **Saved scenes** keep the group by its id with a copy of its definition, its agents' own in it
+  (`params.groupId`, `params.def`): the scene loads without the library.
+- `?mode=groups&group=<id>` opens the module on a group.
+
+Tests: test/groups.test.js (the library's new / duplicate / rename / delete, seeding, export and import;
+the ten presets, each its own; the formations; a group placed: its members in formation, a squad of
+their own, the patrol on its route, a crew's vehicle, a herd, a flock aloft, a pack, a school, a troop,
+into a built world; a flock flocking (cohesion, separation, alignment over the steps); a herd grazing,
+moving on and fleeing together; a patrol walking its route and waiting at its posts; the Story's group
+condition; the lifecycle Groups → Rig → Story → Scene → Groups bringing its panels and overlays back;
+the new group dialog; the layout rule at 1280×720 and 1920×1080), test/topBar.test.js (the four modules).
 
 ## Models from real 3D files (the model library)
 

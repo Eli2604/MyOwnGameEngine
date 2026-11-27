@@ -17,6 +17,8 @@ export const BREEDS = {
   malinois: { label: 'Belgian Malinois', withers: 0.6, kg: 28, coat: { back: [0.5, 0.33, 0.16], body: [0.66, 0.46, 0.24], belly: [0.74, 0.58, 0.38], mask: [0.07, 0.06, 0.05] }, fur: 0.022, ears: 'pricked', tail: 'plain' },
   labrador: { label: 'Labrador (black)', withers: 0.57, kg: 32, coat: { back: [0.05, 0.05, 0.05], body: [0.06, 0.06, 0.06], belly: [0.08, 0.08, 0.08], mask: [0.05, 0.05, 0.05] }, fur: 0.018, ears: 'drop', tail: 'otter' },
   husky: { label: 'Siberian husky', withers: 0.56, kg: 23, coat: { back: [0.32, 0.32, 0.34], body: [0.55, 0.55, 0.57], belly: [0.92, 0.92, 0.9], mask: [0.93, 0.93, 0.92] }, fur: 0.05, ears: 'pricked', tail: 'curled' },
+  // a grey wolf (a group's pack: ai/groups.js): bigger, grizzled grey over buff, a pale mask
+  wolf: { label: 'Grey wolf', withers: 0.75, kg: 40, coat: { back: [0.24, 0.22, 0.2], body: [0.46, 0.42, 0.36], belly: [0.78, 0.74, 0.66], mask: [0.82, 0.8, 0.74] }, fur: 0.055, ears: 'pricked', tail: 'bushy' },
 };
 export default {
   label: 'Dog (working dog)',

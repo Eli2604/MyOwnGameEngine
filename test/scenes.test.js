@@ -61,6 +61,11 @@ test('every model builds voxels with its default parameters', () => {
       assert.equal(countOwned(world, 0), 0, 'nothing of its own');
       continue;
     }
+    if (type === 'agentGroup') {
+      // (a group of the 👥 Groups library, models/agentGroup.js: its members, no voxels; with no group in it, nothing)
+      assert.equal(countOwned(world, 0), 0, 'a group is its members, not voxels');
+      continue;
+    }
     if (type === 'helicopter') {
       assert.equal(world.helis.length, 1, 'a helicopter flies (ai/helicopter.js) and is drawn, not voxels');
       continue;

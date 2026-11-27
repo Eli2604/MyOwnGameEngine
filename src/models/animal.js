@@ -132,6 +132,9 @@ Object.assign(COATS, {
   chaffinch: { base: [0.218, 0.112, 0.061], stripe: [0.006, 0.006, 0.006], belly: [0.612, 0.237, 0.173], pattern: 10, mane: [0.133, 0.199, 0.349], beak: [0.268, 0.268, 0.325], legs: [0.218, 0.133, 0.099], eye: [0, 0, 0] },
 });
 SPECIES.songbird = { label: 'Songbird (robin, great tit, chaffinch)', kind: 'bird', shoulder: 0.06, kg: 0.02, length: 0.14, span: 0.24, coats: ['robin', 'greatTit', 'chaffinch'], gaits: { walk: 0.3, trot: 0.6, run: 1.0 }, fly: 8, flap: 14, glides: 0.05, sight: 25, hear: 1.6, nose: 0.05, alertAt: 9, fleeAt: 5, flee: 'fly', jump: 0, calm: 10, perches: 0.95, hops: true, moves: [14, 26] };
+// a starling (a group's flock: ai/groups.js, a murmuration): glossy black with pale speckles, quick wingbeats, in flocks
+COATS.starling = { base: [0.03, 0.035, 0.04], stripe: [0.6, 0.55, 0.45], belly: [0.04, 0.045, 0.05], pattern: 10, mane: [0.08, 0.18, 0.12], beak: [0.6, 0.5, 0.12], legs: [0.35, 0.22, 0.2], eye: [0.02, 0.02, 0.02] };
+SPECIES.starling = { label: 'Starling (a flock)', kind: 'bird', shoulder: 0.08, kg: 0.08, length: 0.21, span: 0.38, coats: ['starling'], gaits: { walk: 0.5, trot: 0.9, run: 1.4 }, fly: 13, flap: 10, glides: 0.1, sight: 30, hear: 1.5, nose: 0.05, alertAt: 14, fleeAt: 7, flee: 'fly', jump: 0, calm: 12, perches: 0.6 };
 const COAT_OPTIONS = ['auto', 'tabby', 'black', 'ginger', 'white', 'red', 'grey', 'houseMouse', 'woodMouse', 'adder', 'adderBrown', 'bay', 'chestnut', 'dappleGrey', 'blackHorse', 'holstein', 'hereford', 'brownCow', 'sheepWhite', 'sheepBlackFace'];
 
 function rng(seed) {

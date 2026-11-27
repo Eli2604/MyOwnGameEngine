@@ -1,6 +1,6 @@
 import { setDrawbridge } from '../sim/castleCourt.js';
 import { setFeast } from '../sim/feast.js';
-import { newRun, feed, nodeOf } from './story.js';
+import { newRun, feed, nodeOf, groupState } from './story.js';
 import { talkerNear, startTalk, lineNow, repliesNow, choose, leave, applyAttitude } from './dialogue.js';
 
 /**
@@ -117,7 +117,8 @@ export class StoryRunner {
     const E = w?.events ?? [];
     const news = E.slice(this.seen);
     this.seen = E.length;
-    const taken = feed(S, R, news, dt, { place: this.h.place?.() });
+    // (a group named by the story: its members in this world, by the group's name: story.js groupState)
+    const taken = feed(S, R, news, dt, { place: this.h.place?.(), group: (name) => groupState(w, name) });
     for (const e of taken) {
       const a = e.action ?? {};
       if (a.message) this.h.say?.(a.message);

@@ -43,7 +43,7 @@ const KINDS = {
   dragon: { path: 'route', area: 'roamArea', frame: 'world', what: 'Round', point: 'stop' },
   vehicle: { path: 'lap', area: null, frame: 'object', what: 'Route', point: 'waypoint' },
 };
-const KIND_OF = { squad: 'squad', enemy: 'squad', campPatrol: 'squad', dragon: 'dragon', car: 'vehicle', suv: 'vehicle', tank: 'vehicle', rocketTruck: 'vehicle', motorcycle: 'vehicle', rowBoat: 'vehicle', motorBoat: 'vehicle', canoe: 'vehicle', sailBoat: 'vehicle' };
+const KIND_OF = { squad: 'squad', enemy: 'squad', campPatrol: 'squad', agentGroup: 'squad', dragon: 'dragon', car: 'vehicle', suv: 'vehicle', tank: 'vehicle', rocketTruck: 'vehicle', motorcycle: 'vehicle', rowBoat: 'vehicle', motorBoat: 'vehicle', canoe: 'vehicle', sailBoat: 'vehicle' };
 /** The models that have a drawn path (and area). */
 export const PATROL_TYPES = Object.fromEntries(Object.keys(KIND_OF).map((t) => [t, 1]));
 export const kindOf = (type) => KINDS[KIND_OF[type]] ?? null;

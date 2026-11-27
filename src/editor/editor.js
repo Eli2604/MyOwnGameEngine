@@ -33,7 +33,9 @@ import { defaultWeather, EXPOSURES, VARY, INSIDE_AIR, exposureOf, WATER_SETTINGS
 import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
 import { TopBar, moduleOf } from './topBar.js';
-import { ensureLibrary, saveLibrary, agentMenu, describeAgent, duplicateAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS } from '../ai/agents.js';
+import { ensureLibrary, saveLibrary, agentMenu, describeAgent, duplicateAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS, loadAnimSets } from '../ai/agents.js';
+// the 👥 Groups module (ai/groups.js, src/groups/): named groups of agents, placed as one object (models/agentGroup.js)
+import { ensureGroups, saveGroups, groupMenu, describeGroup, duplicateGroup, renameGroup, deleteGroup, loadGroupSel, saveGroupSel, groupObject, groupParams, GROUP_KINDS } from '../ai/groups.js';
 import { recordToPose, poseToRecord, applyRecord } from './gizmoPose.js';
 import { flattenObjects, toLocal, isPlace, kidsOf, uniquifyPlaces, placeKeys } from '../models/composite.js';
 import { TerrainEditing } from './terrainPanel.js';
@@ -68,6 +70,8 @@ const remembered = (k, dflt, ok = () => true) => {
 /** A rig object's name in the bar (its label without what is in brackets). */
 const rigLabel = (kind) => (RIG_OBJECTS.find((o) => o.kind === kind)?.label ?? kind).replace(/ \(.*\)$/, '');
 /** The scene object (models/index.js) that puts a rig object into a world: RIG_TYPES the other way round. */
+/** The editor's modes shown on a stage of their own (the world paused behind it). */
+const STAGE_MODES = ['rig', 'camp', 'story', 'groups'];
 export const RIG_PLACE = { human: 'enemy', squad: 'squad', dragon: 'dragon', car: 'car', jet: 'jet', boat: 'motorBoat', jetFlight: 'jetFlight', helicopter: 'helicopter', rowBoat: 'rowBoat' };
 /** Objects that are characters (no voxels of their own): rigged figures, shown in the rig. */
 const CHARACTERS = { squad: 'human', enemy: 'human', campPatrol: 'human', dragon: 'dragon' };
@@ -269,6 +273,9 @@ export class Editor {
     // the Rig's agent (ai/agents.js: a foot soldier, a knight, a sniper...): the human the Rig makes
     this.rigAgent = loadRigAgent() ?? ensureLibrary().find((a) => a.kind === 'human')?.name ?? null;
     this.showRigSelection();
+    // the Groups' group (ai/groups.js: the library seeded with the presets)
+    this.groupId = loadGroupSel() ?? ensureGroups()[0]?.id ?? null;
+    this.showGroupSelection();
     T.setSelection('story', 'Open the Story');
     this.menu = el('div', { id: 'sceneMenu', hidden: true });
     document.body.append(bar, this.menu);
@@ -344,7 +351,7 @@ export class Editor {
     const C = this.ctx;
     if (m === this.mode && m !== 'rig') return;
     const prev = this.mode;
-    if (prev === 'rig' || prev === 'camp' || prev === 'story') this.stages[prev]?.hide();
+    if (STAGE_MODES.includes(prev)) this.stages[prev]?.hide();
     // (the Scene module comes back to the mode it was in: editor/topBar.js)
     if (prev === 'play' || prev === 'edit' || prev === 'terrain') this.lastWorldMode = prev;
     this.mode = m;
@@ -384,13 +391,13 @@ export class Editor {
       C.state.running = true;
       if (prev === 'edit' || prev === 'terrain') C.restart();
     }
-    C.view.paused = m === 'rig' || m === 'camp' || m === 'story';
-    this.stageRoot.hidden = !(m === 'rig' || m === 'camp' || m === 'story');
+    C.view.paused = STAGE_MODES.includes(m);
+    this.stageRoot.hidden = !STAGE_MODES.includes(m);
     this.showStages();
-    if (m === 'rig' || m === 'camp' || m === 'story') {
+    if (STAGE_MODES.includes(m)) {
       this.stageRoot.querySelectorAll(':scope > div').forEach((d) => (d.hidden = d.dataset.stage !== m));
       // (nothing to show: the rig keeps what it had; the first time, the Rig's selection kept in this browser)
-      const target = m === 'rig' ? what ?? this.rigTarget() ?? (this.rigShown ? null : { kind: this.rigKind }) : null;
+      const target = m === 'rig' ? what ?? this.rigTarget() ?? (this.rigShown ? null : { kind: this.rigKind }) : m === 'groups' ? what ?? null : null;
       if (m === 'rig') this.rigShown = true;
       const st = await this.stage(m);
       if (this.mode !== m) return;
@@ -412,11 +419,13 @@ export class Editor {
     if (this.stages[m]) return this.stages[m];
     const box = el('div', { 'data-stage': m, class: 'stage' });
     this.stageRoot.append(box);
-    box.append(el('div', { class: 'loading' }, m === 'rig' ? 'Loading the rig…' : m === 'story' ? 'Loading the story…' : 'Loading the camp…'));
+    box.append(el('div', { class: 'loading' }, m === 'rig' ? 'Loading the rig…' : m === 'story' ? 'Loading the story…' : m === 'groups' ? 'Loading the groups…' : 'Loading the camp…'));
     const back = () => this.setMode(this.lastWorldMode ?? 'play');
     const params = new URLSearchParams(location.search);
     const st =
-      m === 'story'
+      m === 'groups'
+        ? (await import('../groups/stage.js')).mountGroups(box, this.groupsOpts())
+        : m === 'story'
         ? (async () => {
             const { mountStory } = await import('../story/storyPage.js');
             const { SCENARIOS } = await import('../scenarios.js');
@@ -438,6 +447,8 @@ export class Editor {
         ? (await import('../rig/stage.js')).mountRig(box, {
             params,
             placeSquad: (node) => this.placeSquad(node),
+            // (the squad designer's place now: the 👥 Groups module)
+            openGroups: () => this.openModule('groups'),
             // laid out as Edit world: its list left, its properties right, its sections in the bar's second row
             layout: 'editor',
             toolbar: this.topBar.tools('rig'),
@@ -459,7 +470,7 @@ export class Editor {
    */
   showStages() {
     for (const box of this.stageRoot.children) if (box.dataset?.stage) box.hidden = box.dataset.stage !== this.mode;
-    this.stageRoot.hidden = !(this.mode === 'rig' || this.mode === 'camp' || this.mode === 'story');
+    this.stageRoot.hidden = !STAGE_MODES.includes(this.mode);
   }
 
   /** A squad designed in the Rig (rig/agentPanel.js): into the scene where the view looks, selected in Edit world. */
@@ -531,6 +542,7 @@ export class Editor {
     const item = (label, fn, cls, title) => el('button', { class: cls, title, onclick: () => (this.toggleMenu(false), fn()) }, label);
     if (key === 'rig') return this.rigMenu(m, item);
     if (key === 'story') return void this.storyMenu(m, item);
+    if (key === 'groups') return this.groupsMenu(m, item);
     const C = this.ctx;
     m.append(el('h4', {}, 'This scene'));
     m.append(
@@ -663,13 +675,139 @@ export class Editor {
     m.append(el('h4', {}, 'New'), item('New storyline…', () => this.setMode('story').then(() => st.create())));
   }
 
+  /* ---------------- the 👥 Groups module (ai/groups.js, src/groups/) ---------------- */
+
+  /** The Groups' selection in the bar: the group's name. */
+  showGroupSelection() {
+    const G = ensureGroups().find((g) => g.id === this.groupId) ?? null;
+    this.topBar.setSelection('groups', G ? G.name : 'New group', G ? `${G.name} (${describeGroup(G, ensureLibrary())})` : undefined);
+  }
+
+  /** The Groups stage's options (src/groups/stage.js): the libraries, the group shown, placing, files. */
+  groupsOpts() {
+    return {
+      toolbar: this.topBar.tools('groups'),
+      groups: () => ensureGroups(),
+      agents: () => ensureLibrary(),
+      save: (lib) => saveGroups(lib),
+      groupId: this.groupId,
+      onGroup: (G) => {
+        this.groupId = G.id;
+        saveGroupSel(G.id);
+        this.showGroupSelection();
+      },
+      place: (G) => this.placeGroup(G),
+      exportJson: async (text, name) => {
+        const { saveFile } = await import('../ui/saveFile.js');
+        saveFile(new Blob([text], { type: 'application/json' }), name.replace(/[^\w.-]+/g, '-').toLowerCase()).catch((e) => alert(e.message));
+      },
+      importJson: (take) => {
+        const input = document.createElement('input');
+        input.type = 'file';
+        input.accept = 'application/json,.json';
+        input.onchange = async () => {
+          const added = take(await input.files[0].text());
+          if (!added.length) alert('No groups in that file.');
+        };
+        input.click();
+      },
+    };
+  }
+
+  /**
+   * The Groups' picker: the library's groups by heading (squads, patrols and crews; flocks, herds and
+   * packs; schools and troops), + New group…, Duplicate, Rename, Delete; + Place it in the scene.
+   */
+  groupsMenu(m, item) {
+    const lib = ensureGroups();
+    const A = ensureLibrary();
+    for (const c of groupMenu(lib)) {
+      m.append(el('h4', {}, c.label));
+      for (const G of c.groups) m.append(item(`${GROUP_KINDS[G.kind].icon} ${G.name}`, () => this.selectGroup(G.id), G.id === this.groupId ? 'on' : '', describeGroup(G, A)));
+    }
+    const cur = lib.find((g) => g.id === this.groupId) ?? null;
+    m.append(
+      el('div', { class: 'row agentActs groupActs' },
+        item('+ New group…', () => this.newGroup(lib), 'add', 'Its name, then its kind and what it starts from'),
+        ...(cur
+          ? [
+              item('Duplicate', () => this.groupAct('duplicate', cur.id), '', `A copy of ${cur.name}`),
+              item('Rename…', () => this.groupAct('rename', cur.id), '', `Rename ${cur.name}`),
+              item('Delete…', () => this.groupAct('delete', cur.id), 'x', `Delete ${cur.name} from the library`),
+            ]
+          : []),
+      ),
+    );
+    if (cur) m.append(el('h4', {}, 'Into the scene'), item(`+ Place: ${cur.name}`, () => this.placeGroup(cur), '', 'In Edit world, where the view looks, as one object'));
+  }
+
+  /** A group of the library picked: the Groups module on it, kept for the next visit. */
+  async selectGroup(id) {
+    this.groupId = id;
+    saveGroupSel(id);
+    this.showGroupSelection();
+    if (this.mode !== 'groups') await this.setMode('groups', id);
+    else this.stages.groups?.select(id);
+  }
+
+  /** + New group… (src/groups/panel.js openNewGroup): then picked. */
+  async newGroup(lib) {
+    const { openNewGroup } = await import('../groups/panel.js');
+    openNewGroup(lib, { save: (L) => saveGroups(L), onCreate: (G) => this.selectGroup(G.id) });
+  }
+
+  /** Duplicate, rename or delete a group of the library. */
+  groupAct(what, id) {
+    const lib = ensureGroups();
+    const G = lib.find((g) => g.id === id);
+    if (!G) return;
+    if (what === 'duplicate') {
+      const c = duplicateGroup(lib, id);
+      saveGroups(lib);
+      return c && this.selectGroup(c.id);
+    }
+    if (what === 'rename') {
+      const to = prompt(`Rename the group "${G.name}" to:`, G.name);
+      if (!to || to.trim() === G.name) return;
+      if (!renameGroup(lib, id, to)) return alert(`"${to.trim()}": that name is taken (or empty).`);
+      saveGroups(lib);
+      return this.selectGroup(id);
+    }
+    if (what === 'delete') {
+      if (!confirm(`Delete the group "${G.name}" from the library? (Scenes that hold it keep their copy.)`)) return;
+      deleteGroup(lib, id);
+      saveGroups(lib);
+      this.groupId = lib[0]?.id ?? null;
+      saveGroupSel(this.groupId);
+      this.showGroupSelection();
+      if (this.mode === 'groups') this.stages.groups?.panel.reload();
+    }
+  }
+
+  /** A group into the scene where the view looks, as one object (models/agentGroup.js), selected in Edit world. */
+  async placeGroup(G) {
+    const C = this.ctx;
+    const node = groupObject(G, ensureLibrary(), { animSets: loadAnimSets() });
+    const t = C.view.controls?.target;
+    const q = t ? C.view.root.worldToLocal(t.clone()) : null;
+    const [sx, , sz] = C.scene.world?.size ?? [40, 0, 40];
+    node.x = +(q?.x ?? sx / 2).toFixed(1);
+    node.z = +(q?.z ?? sz / 2).toFixed(1);
+    this.snapshot();
+    C.scene.objects.push(node);
+    await this.setMode('edit');
+    this.rebuild();
+    this.selectNode(node);
+    this.setHint(`Placed: the group ${G.name} (${describeGroup(G, ensureLibrary())}).${G.behaviour.mode === 'patrol' ? ' Its route: ◇ Patrols.' : ''}`);
+  }
+
   worldMode() {
     return this.mode === 'edit' || this.mode === 'terrain' ? this.mode : 'play';
   }
 
   open(desc, key) {
     const C = this.ctx;
-    if (this.mode === 'rig' || this.mode === 'camp' || this.mode === 'story') this.setMode(this.lastWorldMode ?? 'play');
+    if (STAGE_MODES.includes(this.mode)) this.setMode(this.lastWorldMode ?? 'play');
     if (key) C.state.scenario = key;
     this.select(-1);
     this.undo.length = this.redo.length = 0;
@@ -961,6 +1099,7 @@ export class Editor {
       gui.add({ open: () => this.setMode('terrain') }, 'open').name('⛰ Open in Terrain mode (from above, brushes, roads)');
     }
     this.patrol.folder(gui, ob); // (a squad's, a guard post's: its drawn patrol)
+    if (ob.type === 'agentGroup' && ob.params?.groupId) gui.add({ open: () => this.selectGroup(ob.params.groupId) }, 'open').name('👥 Open the group in Groups');
     if (RIG_TYPES[ob.type] && rigTargetFor(ob)) gui.add({ rig: () => this.setMode('rig', this.rigTarget()) }, 'rig').name(RIG_BUTTON[RIG_TYPES[ob.type]]);
   }
 
@@ -1067,8 +1206,15 @@ export class Editor {
       p.append(el('h4', {}, 'From the Rig'), el('div', { class: 'grp' }, el('button', { class: 'fromRig', title: `${ag.name}, as designed in the Rig (${describeAgent(ag)}): click where he should go`, onclick: () => this.startPlacing('enemy', { count: 1, spread: 0.5, agent: agentToMan(ag) }) }, `🦴 ${ag.name}`)));
     else if (rt && MODELS[rt])
       p.append(el('h4', {}, 'From the Rig'), el('div', { class: 'grp' }, el('button', { class: 'fromRig', title: `What the Rig has selected (${rigLabel(this.rigKind)}): click where it should go`, onclick: () => this.startPlacing(rt) }, `🦴 ${MODELS[rt].label.replace(/ \(.*\)$/, '')}`)));
+    // the groups of the 👥 Groups library (ai/groups.js): one object each, its members in formation (models/agentGroup.js)
+    const GL = ensureGroups();
+    if (GL.length) {
+      const g = el('div', { class: 'grp fromGroups' });
+      for (const G of GL) g.append(el('button', { class: 'fromGroup', title: `${describeGroup(G, ensureLibrary())}: click where it should go`, onclick: () => this.startPlacing('agentGroup', groupParams(G, ensureLibrary(), { animSets: loadAnimSets() })) }, `${GROUP_KINDS[G.kind]?.icon ?? '👥'} ${G.name}`));
+      p.append(el('h4', {}, 'From Groups'), g);
+    }
     for (const [t, ks] of GROUPS) add(t, ks);
-    add('Other', Object.keys(MODELS).filter((k) => k !== 'imported')); // (an imported model: from the library)
+    add('Other', Object.keys(MODELS).filter((k) => k !== 'imported' && k !== 'agentGroup')); // (an imported model: from the library)
   }
 
   startPlacing(type, params = null) {

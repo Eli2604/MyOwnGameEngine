@@ -195,7 +195,7 @@ function layoutArea(w, M, sp) {
     M.sharks.push(a);
   }
   // schools: their kinds by the water's
-  const kinds = sp.kind === 'reef' ? ['sardine', 'snapper', 'damsel'] : sp.kind === 'coast' ? ['sardine', 'snapper'] : ['sardine'];
+  const kinds = sp.schoolKinds?.length ? sp.schoolKinds : sp.kind === 'reef' ? ['sardine', 'snapper', 'damsel'] : sp.kind === 'coast' ? ['sardine', 'snapper'] : ['sardine'];
   for (let k = 0; k < (sp.schools ?? 0); k++) {
     const q = pickCell((cc) => cc.c.depth >= 1.2);
     if (!q) break;
