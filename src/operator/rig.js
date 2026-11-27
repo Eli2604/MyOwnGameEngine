@@ -230,6 +230,9 @@ export function pose0() {
     // aimed weapon moved, chest space; aYaw: turned, for a stance more square to the target; aPitch:
     // the muzzle raised, as from the hip)
     lGo: Z3(), rGo: Z3(), aOff: Z3(), aYaw: 0, aPitch: 0,
+    // the feet on points (figure space, the ankle; blended in by lFW / rFW: the leg solved to it,
+    // the sole level), the knee towards lKnee / rKnee (a figure-space direction; zero: forward)
+    lFT: Z3(), rFT: Z3(), lFW: 0, rFW: 0, lKnee: Z3(), rKnee: Z3(),
   };
 }
 function lerpPose(a, b, t) {
@@ -375,12 +378,41 @@ export function solve(ps) {
   const sc = Math.max(1e-3, 1 - ps.magHide);
   out.magScale = new THREE.Vector3(sc, sc, sc);
   out.hipsPos = REST.hips.clone().add(V3(ps.hipsPos));
+  if (ps.lFW > 0 || ps.rFW > 0) legIK(ps, out);
   const bq = eq(ps.bagR);
   out.bag = bq;
   out.bagPos = V3(ps.bagP).sub(V3(PACK_C).sub(REST.chest).applyQuaternion(bq));
   out.drone = eq(ps.droneR);
   out.dronePos = V3(ps.droneP);
   return out;
+}
+/**
+ * The feet on their points (pose lFT / rFT at weights lFW / rFW, figure space, the ankle): each leg
+ * solved as two bones from the hip to it (the knee towards lKnee / rKnee, else forward and a little
+ * out), the foot turned level (its sole flat on what it stands on); blended with the leg's own
+ * angles by the weight. A target out of reach: the leg straight towards it.
+ */
+const _ONE = new THREE.Vector3(1, 1, 1);
+function legIK(ps, out) {
+  const Mi = new THREE.Matrix4().compose(out.hipsPos, out.hips, _ONE).invert();
+  const qhi = out.hips.clone().invert();
+  for (const s of ['L', 'R']) {
+    const l = s.toLowerCase(), w = Math.min(1, ps[l + 'FW']);
+    if (!(w > 0)) continue;
+    const S = REST['thigh' + s], K0 = REST['shin' + s], A0 = REST['foot' + s];
+    // (the target in the hips' rest frame, as the hands' are put in the chest's)
+    const T = V3(ps[l + 'FT']).applyMatrix4(Mi).add(REST.hips);
+    const kp = V3(ps[l + 'Knee']);
+    if (kp.lengthSq() < 1e-6) kp.set(s === 'L' ? 0.15 : -0.15, 0, 1);
+    kp.applyQuaternion(qhi);
+    const E1 = ikV(S, T, S.distanceTo(K0), K0.distanceTo(A0), kp);
+    const qU = new THREE.Quaternion().setFromUnitVectors(K0.clone().sub(S).normalize(), E1.clone().sub(S).normalize());
+    const qF = new THREE.Quaternion().setFromUnitVectors(A0.clone().sub(K0).normalize(), T.clone().sub(E1).normalize().applyQuaternion(qU.clone().invert()));
+    const qFoot = out.hips.clone().multiply(qU).multiply(qF).invert();
+    out['thigh' + s].slerp(qU, w);
+    out['shin' + s].slerp(qF, w);
+    out['foot' + s].slerp(qFoot, w);
+  }
 }
 const QB = ['hips', 'spine', 'chest', 'neck', 'head', 'upperArmR', 'foreArmR', 'handR', 'upperArmL', 'foreArmL', 'handL', 'weapon', 'mag', 'thighR', 'shinR', 'footR', 'thighL', 'shinL', 'footL', 'bag', 'drone'];
 function makeClip(name, dur, fn) {
@@ -1608,15 +1640,19 @@ function pkClip(kind, build) {
         if (o.hp) p.hipsPos = [o.hp[0], o.hp[1] - REST.hips.y, o.hp[2]];
         if (o.lp) (p.lTW = o.lp.slice()), (p.lW = o.lw ?? 1);
         if (o.rp) (p.rTW = o.rp.slice()), (p.rW = o.rw ?? 1);
+        if (o.lf) (p.lFT = o.lf.slice()), (p.lFW = o.lfw ?? 1);
+        if (o.rf) (p.rFT = o.rf.slice()), (p.rFW = o.rfw ?? 1);
+        if (o.lk) p.lKnee = o.lk.slice();
+        if (o.rk) p.rKnee = o.rk.slice();
         return [kt, p];
       });
-      // a hand not planted at a key keeps the plant's place (so it blends in and out there)
-      for (const s of ['l', 'r']) {
-        const planted = keys.filter(([, p]) => p[s + 'W'] > 0);
+      // a hand (or foot) not placed at a key keeps the nearest place (so it blends in and out there)
+      for (const [s, T, W] of [['l', 'TW', 'W'], ['r', 'TW', 'W'], ['l', 'FT', 'FW'], ['r', 'FT', 'FW']]) {
+        const planted = keys.filter(([, p]) => p[s + W] > 0);
         for (const [kt, p] of keys)
-          if (!(p[s + 'W'] > 0) && planted.length) {
+          if (!(p[s + W] > 0) && planted.length) {
             const n = planted.reduce((a, b) => (Math.abs(b[0] - kt) < Math.abs(a[0] - kt) ? b : a));
-            p[s + 'TW'] = n[1][s + 'TW'].slice();
+            p[s + T] = n[1][s + T].slice();
           }
       }
     }
@@ -1629,6 +1665,8 @@ function pkClip(kind, build) {
     p.hipsPos = [p.hipsPos[0], p.hipsPos[1] - up, p.hipsPos[2] - f];
     p.lTW = [p.lTW[0], p.lTW[1] - up, p.lTW[2] - f];
     p.rTW = [p.rTW[0], p.rTW[1] - up, p.rTW[2] - f];
+    p.lFT = [p.lFT[0], p.lFT[1] - up, p.lFT[2] - f];
+    p.rFT = [p.rFT[0], p.rFT[1] - up, p.rFT[2] - f];
     return p;
   };
 }
@@ -1648,39 +1686,70 @@ const legs = (p, tr, sr, tl, sl, zr = 0, zl = 0) => {
   return p;
 };
 const PK_KEYS = {
-  // speed vault: run in, plant the left hand, legs tucked and swung over on the right side, the
-  // rifle in the right hand out for balance, land on the right foot and run on
+  // speed vault: run in, plant the left hand on the top, the legs tucked and swung over it on the
+  // right side (clear of it: the feet never touch it), the rifle in the right hand out for
+  // balance, land on the right foot and run on. The feet are placed (lf / rf: the ankles, in the
+  // obstacle's frame, its top at h 0.9 from z 0.7 to 1.1) so the legs go over the top, not through it.
   vaultSpeed: () => [
     [0, runAt(0), { hp: [0, HY - 0.05, 0] }],
-    [0.22, PK(legs(J({ ...ONE_HAND, spine: [0.45, 0, 0], head: [-0.3, 0, 0], lPole: [1, 0.2, -0.6] }), 0.4, 0.35, -1.2, 1.3, 0, 0.1), {}),
-      { hp: [0, HY - 0.12, 0.5], lp: [0.12, 0.93, 0.82], lw: 0.85 }],
+    [0.21, PK(legs(J({ ...ONE_HAND, spine: [0.45, 0, 0], head: [-0.3, 0, 0], lPole: [1, 0.2, -0.6] }), 0.4, 0.35, -1.2, 1.3, 0, 0.1), {}),
+      { hp: [0, HY - 0.12, 0.38], lp: [0.12, 0.93, 0.82], lw: 0.85, rf: [-0.1, 0.1, 0.36], lf: [0.1, 0.32, 0.12], rk: [-0.15, 0, 1], lk: [0.15, 0, 1] }],
+    [0.265, PK(legs(J({ ...ONE_HAND, hips: [0.03, 0.12, -0.1], spine: [0.4, 0, 0], head: [-0.25, -0.1, 0], lPole: [1, 0.3, -0.5] }), -0.6, 1.2, -0.9, 1.4, -0.2, 0), {}),
+      { hp: [-0.04, 1.04, 0.48], lp: [0.12, 0.93, 0.82], rf: [-0.18, 0.62, 0.36], lf: [-0.02, 0.78, 0.36], rk: [-0.6, 0.8, 0.2], lk: [-0.6, 0.8, 0.2] }],
+    [0.32, PK(legs(J({ ...ONE_HAND, hips: [0.05, 0.25, -0.2], spine: [0.35, 0, -0.05], head: [-0.2, -0.2, 0.05], lPole: [1, 0.3, -0.4] }), -1.2, 1.4, -1.3, 1.5, -0.4, -0.2), {}),
+      { hp: [-0.08, 1.24, 0.6], lp: [0.12, 0.93, 0.82], rf: [-0.32, 1.2, 0.56], lf: [-0.16, 1.28, 0.6], rk: [-1, 0.4, 0.2], lk: [-1, 0.4, 0.2] }],
     [0.42, PK(legs(J({ ...ONE_HAND, hips: [0.1, 0.45, -0.35], spine: [0.25, 0, -0.1], head: [-0.1, -0.35, 0.1], lPole: [1, 0.3, -0.4], wOff: [-0.05, 0.08, 0.05] }), -1.4, 1.2, -1.3, 1.4, -0.6, -0.35), {}),
-      { hp: [-0.15, 0.9 + 0.3, 0.95], lp: [0.12, 0.93, 0.82] }],
-    [0.62, PK(legs(J({ ...ONE_HAND, hips: [0.05, 0.15, 0], spine: [0.3, 0, 0], head: [-0.2, 0, 0], lT: [0.3, 1.2, 0.25], lPole: [1, -0.2, -1] }), -0.6, 0.6, 0.1, 0.9, -0.05, 0.1), {}),
-      { hp: [0, HY - 0.12, 1.45] }],
+      { hp: [-0.15, 1.24, 0.92], lp: [0.12, 0.93, 0.82], rf: [-0.48, 1.14, 0.9], lf: [-0.3, 1.2, 1.0], rk: [-1, 0.3, 0.4], lk: [-1, 0.3, 0.4] }],
+    [0.52, PK(legs(J({ ...ONE_HAND, hips: [0.08, 0.3, -0.2], spine: [0.25, 0, -0.05], head: [-0.15, -0.2, 0.05], lPole: [1, 0.3, -0.4] }), -1.0, 1.0, -1.0, 1.2, -0.3, -0.2), {}),
+      { hp: [-0.1, 1.16, 1.18], lp: [0.12, 0.93, 0.82], lw: 0.4, rf: [-0.35, 0.95, 1.3], lf: [-0.2, 1.08, 1.32], rk: [-0.5, 0, 1], lk: [-0.5, 0, 1] }],
+    [0.64, PK(legs(J({ ...ONE_HAND, hips: [0.05, 0.15, 0], spine: [0.3, 0, 0], head: [-0.2, 0, 0], lT: [0.3, 1.2, 0.25], lPole: [1, -0.2, -1] }), -0.6, 0.6, 0.1, 0.9, -0.05, 0.1), {}),
+      { hp: [0, HY - 0.1, 1.5], rf: [-0.12, 0.1, 1.56], lf: [0.05, 0.45, 1.4], rk: [-0.15, 0, 1], lk: [0.15, 0, 1] }],
+    [0.78, PK(legs(J({ ...ONE_HAND, spine: [0.25, 0, 0], head: [-0.15, 0, 0] }), -0.2, 0.4, 0.3, 0.5), {}),
+      { hp: [0, HY - 0.08, 1.68], rf: [-0.1, 0.1, 1.58], rfw: 0.6, lfw: 0 }],
     [0.95, runAt(0.5), { hp: [0, HY - 0.05, 1.9] }],
   ],
-  // side vault, one hand: slower and upright, the body turned side-on, both legs swung over
-  // together, the rifle held off to the side in the right hand
+  // side vault (a safety vault): slower and upright, the left hand on the top and the right foot
+  // on it beside the hand, the left leg swung over between them, down off it on the far side; the
+  // rifle held off to the side in the right hand (its top at h 0.9 from z 0.6 to 1.0)
   vaultSide: () => [
     [0, walkAt(0), { hp: [0, HY, 0] }],
-    [0.28, PK(legs(J({ ...ONE_HAND, spine: [0.35, 0, 0], head: [-0.25, 0, 0], lPole: [1, 0.2, -0.6] }), 0.25, 0.3, -0.5, 0.4), {}),
-      { hp: [0, HY - 0.1, 0.4], lp: [0.15, 0.93, 0.72] }],
-    [0.58, PK(legs(J({ ...ONE_HAND, hips: [0, 1.0, -0.2], spine: [0.15, -0.3, 0], head: [0, -0.6, 0], lPole: [1, 0.4, -0.2], wOff: [-0.06, 0.1, 0.04] }), -1.45, 0.5, -1.4, 0.6, -0.25, -0.1), {}),
-      { hp: [-0.1, 0.9 + 0.27, 0.8], lp: [0.15, 0.93, 0.72] }],
-    [0.83, PK(legs(J({ ...ONE_HAND, hips: [0, 0.4, 0], spine: [0.2, -0.1, 0], head: [-0.1, -0.2, 0] }), -0.5, 0.7, -0.1, 0.6, 0, 0.05), {}),
-      { hp: [0, HY - 0.15, 1.35], lp: [0.15, 0.93, 0.72], lw: 0.15 }],
+    [0.16, PK(legs(J({ ...ONE_HAND, spine: [0.25, 0, 0], head: [-0.2, 0, 0], lPole: [1, 0.2, -0.6] }), 0.3, 0.4, -0.3, 0.2), {}),
+      { hp: [0, HY - 0.06, 0.18], lf: [0.1, 0.1, 0.2], rf: [-0.1, 0.28, 0.04], rfw: 0.6 }],
+    [0.3, PK(legs(J({ ...ONE_HAND, spine: [0.45, 0, 0], head: [-0.3, 0, 0], lPole: [1, 0.2, -0.6] }), -1.5, 1.6, -0.1, 0.3), {}),
+      { hp: [0, 1.1, 0.15], lp: [0.15, 0.93, 0.72], lw: 0.8, lf: [0.1, 0.26, 0.2], rf: [-0.1, 1.04, 0.34], rk: [-0.1, 1, 0.2] }],
+    [0.44, PK(legs(J({ ...ONE_HAND, spine: [0.5, 0, 0], head: [-0.35, 0, 0], lPole: [1, 0.3, -0.4] }), -1.3, 1.9, -0.2, 0.6), {}),
+      { hp: [0, 1.32, 0.52], lp: [0.15, 0.93, 0.72], rf: [-0.1, 1.02, 0.72], rk: [-0.1, 0.6, 0.8], lf: [0.12, 0.56, 0.26] }],
+    [0.53, PK(legs(J({ ...ONE_HAND, spine: [0.45, -0.05, 0], head: [-0.3, -0.1, 0], lPole: [1, 0.3, -0.4] }), -1.2, 1.8, -1.5, 1.6), {}),
+      { hp: [0, 1.44, 0.64], lp: [0.15, 0.93, 0.72], rf: [-0.1, 1.0, 0.73], rk: [-0.1, 0.3, 1], lf: [0.16, 1.14, 0.4], lk: [0.3, 0.8, 0.5] }],
+    [0.64, PK(legs(J({ ...ONE_HAND, hips: [0, -0.3, 0], spine: [0.3, -0.1, 0], head: [-0.2, -0.2, 0], lPole: [1, 0.4, -0.2], wOff: [-0.06, 0.1, 0.04] }), -1.0, 1.4, -1.6, 1.0), {}),
+      { hp: [0, 1.5, 0.82], lp: [0.15, 0.93, 0.72], rf: [-0.1, 1.0, 0.74], rk: [-0.15, 0, 1], lf: [0.2, 1.17, 0.9], lk: [0.4, 0.3, 1] }],
+    [0.78, PK(legs(J({ ...ONE_HAND, spine: [0.25, -0.1, 0], head: [-0.15, -0.1, 0] }), -0.6, 1.4, -0.6, 0.6), {}),
+      { hp: [0, 1.38, 1.04], lp: [0.15, 0.93, 0.72], lw: 0.3, rf: [-0.1, 1.0, 0.78], rk: [-0.15, 0.7, 0.7], lf: [0.15, 0.95, 1.3], lk: [0.15, 0, 1] }],
+    [0.9, PK(legs(J({ ...ONE_HAND, spine: [0.2, 0, 0], head: [-0.1, 0, 0] }), -0.4, 1.2, -0.2, 0.4), {}),
+      { hp: [0, 1.04, 1.28], rf: [-0.1, 1.12, 0.94], rk: [-0.15, 0.5, 0.8], lf: [0.12, 0.1, 1.36] }],
+    [1.02, PK(legs(J({ ...ONE_HAND, spine: [0.15, 0, 0] }), -0.6, 0.9, 0.1, 0.2), {}),
+      { hp: [0, HY - 0.06, 1.52], rf: [-0.12, 0.72, 1.6], rfw: 0.7, lf: [0.12, 0.1, 1.38] }],
     [1.15, walkAt(0.5), { hp: [0, HY, 1.8] }],
   ],
-  // the lazy vault: a hand on it, the right leg lifted over, astride a moment, the left leg after
+  // the step vault: up onto the top with the right foot (the left arm out for balance), the left
+  // leg swung over it, down onto the left foot on the far side, the right foot after (its top at
+  // h 0.6 from z 0.5 to 0.8)
   vaultStep: () => [
     [0, walkAt(0), { hp: [0, HY, 0] }],
-    [0.2, PK(legs(J({ ...ONE_HAND, spine: [0.3, 0, 0], head: [-0.2, 0, 0] }), -1.0, 1.2, 0.2, 0.2, -0.25, 0), {}),
-      { hp: [0, HY - 0.06, 0.35], lp: [0.13, 0.63, 0.6] }],
-    [0.45, PK(legs(J({ ...ONE_HAND, hips: [0, 0, 0.15], spine: [0.25, 0, 0] }), -0.7, 0.3, 0.3, 1.4, -0.35, 0.7), {}),
-      { hp: [0, 1.02, 0.66], lp: [0.13, 0.63, 0.6] }],
-    [0.65, PK(legs(J({ ...ONE_HAND, spine: [0.15, 0, 0] }), -0.1, 0.3, -1.1, 1.3, 0, 0.25), {}),
-      { hp: [0, HY - 0.08, 1.0] }],
+    [0.145, PK(legs(J({ ...ONE_HAND, spine: [0.25, 0, 0], head: [-0.2, 0, 0], lT: [0.35, 1.15, 0.3] }), -0.9, 1.1, 0.2, 0.2), {}),
+      { hp: [0, HY - 0.03, 0.2], lf: [0.1, 0.1, 0.2], rf: [-0.1, 0.72, 0.28], rk: [-0.1, 0.8, 0.6] }],
+    [0.26, PK(legs(J({ ...ONE_HAND, spine: [0.35, 0, 0], head: [-0.25, 0, 0], lT: [0.4, 1.2, 0.35] }), -1.4, 1.8, 0.3, 0.3), {}),
+      { hp: [0, 1.02, 0.4], lf: [0.1, 0.16, 0.24], lk: [0.1, 0.6, 0.8], rf: [-0.1, 0.71, 0.62], rk: [-0.1, 0.5, 0.8] }],
+    [0.37, PK(legs(J({ ...ONE_HAND, spine: [0.3, 0, 0], head: [-0.2, 0, 0], lT: [0.45, 1.3, 0.3] }), -0.8, 1.0, 0.2, 1.4), {}),
+      { hp: [0, 1.34, 0.6], lf: [0.12, 0.9, 0.3], lk: [0.1, 0.9, 0.4], rf: [-0.1, 0.7, 0.62], rk: [-0.15, 0, 1] }],
+    [0.48, PK(legs(J({ ...ONE_HAND, spine: [0.2, 0, 0], head: [-0.15, 0, 0], lT: [0.45, 1.3, 0.35] }), -0.4, 0.6, -1.2, 1.2), {}),
+      { hp: [0, 1.4, 0.72], lf: [0.12, 0.95, 0.75], lk: [0.15, 0.3, 1], rf: [-0.1, 0.7, 0.62] }],
+    [0.58, PK(legs(J({ ...ONE_HAND, spine: [0.2, 0, 0], head: [-0.1, 0, 0], lT: [0.4, 1.25, 0.4] }), 0.2, 0.6, -0.8, 0.5), {}),
+      { hp: [0, 1.22, 0.92], lf: [0.12, 0.42, 1.08], rf: [-0.1, 0.7, 0.64] }],
+    [0.66, PK(legs(J({ ...ONE_HAND, spine: [0.2, 0, 0], head: [-0.1, 0, 0] }), 0.5, 0.9, -0.3, 0.2), {}),
+      { hp: [0, 0.98, 1.06], lf: [0.1, 0.1, 1.12], lk: [0.15, 0, 1], rf: [-0.1, 0.8, 0.74], rk: [-0.15, 0.6, 0.8] }],
+    [0.765, PK(legs(J({ ...ONE_HAND, spine: [0.15, 0, 0] }), -0.7, 1.1, 0.1, 0.2), {}),
+      { hp: [0, HY - 0.05, 1.22], lf: [0.1, 0.1, 1.14], rf: [-0.1, 0.7, 1.12], rk: [-0.15, 0.3, 1], rfw: 0.8 }],
     [0.85, walkAt(0.5), { hp: [0, HY, 1.4] }],
   ],
   // jump climb: run in, the rifle swung onto the back, a step up the wall, both hands on the
@@ -1688,17 +1757,21 @@ const PK_KEYS = {
   climbJump: () => [
     [0, runAt(0), { hp: [0, HY - 0.05, 0] }],
     [0.25, PK(legs(J({ sling: 0.6, lG: 0, lH: 0, rG: 0.3, rH: 0.3, spine: [0.3, 0, 0], lT: [0.25, 1.0, -0.15], rT: [-0.25, 1.0, -0.15] }), 0.4, 0.6, -0.9, 0.9), {}),
-      { hp: [0, HY - 0.12, 0.45] }],
+      { hp: [0, HY - 0.12, 0.42], rf: [-0.1, 0.1, 0.4], lf: [0.1, 0.38, 0.55] }],
     [0.45, PK(legs(J({ ...SLUNG, spine: [0.05, 0, 0], head: [-0.5, 0, 0], lPole: [1, -0.3, -0.4], rPole: [-1, -0.3, -0.4] }), 0.2, 0.8, -1.5, 1.3, 0, 0.1), {}),
-      { hp: [0, 1.25, 0.4], lp: [0.22, 2.0, 0.75], rp: [-0.22, 2.0, 0.75] }],
+      { hp: [0, 1.25, 0.4], lp: [0.22, 2.0, 0.75], rp: [-0.22, 2.0, 0.75], lf: [0.12, 0.62, 0.72], lk: [0.3, 0.3, 1], rf: [-0.1, 0.42, 0.22] }],
     [0.65, PK(legs(J({ ...SLUNG, spine: [0.1, 0, 0], head: [-0.3, 0, 0], lPole: [1, -0.5, -0.3], rPole: [-1, -0.5, -0.3] }), -0.3, 0.8, -1.0, 1.4), {}),
-      { hp: [0, 1.35, 0.6], lp: [0.22, 1.83, 0.95], rp: [-0.22, 1.83, 0.95] }],
+      { hp: [0, 1.38, 0.56], lp: [0.22, 1.83, 0.95], rp: [-0.22, 1.83, 0.95], lf: [0.14, 0.8, 0.72], lk: [0.8, -0.2, 0.5], rf: [-0.14, 0.72, 0.7], rk: [-0.8, -0.2, 0.5] }],
     [0.95, PK(legs(J({ ...SLUNG, spine: [0.25, 0, 0], head: [-0.2, 0, 0], lPole: [1, -0.6, -0.2], rPole: [-1, -0.6, -0.2] }), -0.9, 1.3, -0.9, 1.3, -0.08, 0.08), {}),
-      { hp: [0, 1.5, 0.65], lp: [0.22, 1.83, 0.95], rp: [-0.22, 1.83, 0.95] }],
+      { hp: [0, 1.5, 0.56], lp: [0.22, 1.83, 0.95], rp: [-0.22, 1.83, 0.95], lf: [0.16, 0.95, 0.72], lk: [0.8, -0.3, 0.4], rf: [-0.16, 0.85, 0.72], rk: [-0.8, -0.3, 0.4] }],
+    [1.08, PK(legs(J({ ...SLUNG, spine: [0.5, 0, 0], head: [-0.4, 0, 0], lPole: [1, -0.4, -0.4], rPole: [-1, -0.4, -0.4] }), -1.2, 1.6, -0.6, 1.1, -0.1, 0.05), {}),
+      { hp: [0, 1.84, 0.64], lp: [0.22, 1.83, 0.95], rp: [-0.22, 1.83, 0.95], lf: [0.16, 1.14, 0.72], lk: [0.8, -0.3, 0.4], rf: [-0.14, 1.66, 0.64], rk: [-0.3, 1, 0.1] }],
     [1.2, PK(legs(J({ ...SLUNG, spine: [0.75, 0, 0], head: [-0.6, 0, 0], lPole: [1, -0.2, -0.6], rPole: [-1, -0.2, -0.6] }), -1.6, 1.9, -0.3, 0.8, -0.1, 0), {}),
-      { hp: [0, 1.9, 0.8], lp: [0.22, 1.83, 0.95], rp: [-0.22, 1.83, 0.95] }],
+      { hp: [0, 2.16, 0.75], lp: [0.22, 1.83, 0.95], rp: [-0.22, 1.83, 0.95], lf: [0.15, 1.34, 0.72], lk: [0.8, -0.2, 0.2], rf: [-0.1, 1.98, 0.66], rk: [-0.1, -0.2, 1] }],
+    [1.35, PK(legs(J({ ...SLUNG, spine: [0.65, 0, 0], head: [-0.5, 0, 0] }), -1.4, 1.9, -0.9, 1.4), {}),
+      { hp: [0, 2.22, 0.92], lp: [0.22, 1.83, 0.95], rp: [-0.22, 1.83, 0.95], lf: [0.15, 2.04, 0.68], lk: [0.4, 0.6, 0.6], rf: [-0.1, 1.92, 0.78], rk: [-0.1, 0.2, 1] }],
     [1.5, PK(legs(J({ ...SLUNG, spine: [0.6, 0, 0], head: [-0.4, 0, 0] }), -1.3, 1.9, -0.6, 1.6), {}),
-      { hp: [0, 1.8 + 0.55, 1.05], lp: [0.22, 1.83, 0.95], rp: [-0.22, 1.83, 0.95], lw: 0.5, rw: 0.5 }],
+      { hp: [0, 1.8 + 0.55, 1.05], lp: [0.22, 1.83, 0.95], rp: [-0.22, 1.83, 0.95], lw: 0.5, rw: 0.5, lf: [0.12, 1.92, 1.12], lk: [0.15, 0.3, 1], rf: [-0.1, 1.9, 1.02], rk: [-0.15, 0.3, 1] }],
     [1.9, stance(pose0()), { hp: [0, 1.8 + HY - 0.02, 1.4] }],
   ],
   // mantle from a standstill: the rifle onto the back, hands on the edge, a little jump, press
@@ -1706,23 +1779,27 @@ const PK_KEYS = {
   mantle: () => [
     [0, stance(pose0()), { hp: [0, HY - 0.02, 0] }],
     [0.3, PK(legs(J({ ...SLUNG, spine: [0.2, 0, 0], head: [-0.2, 0, 0] }), -0.35, 0.6, -0.35, 0.6), {}),
-      { hp: [0, HY - 0.12, 0.0], lp: [0.22, 1.33, 0.36], rp: [-0.22, 1.33, 0.36] }],
+      { hp: [0, HY - 0.12, 0.0], lp: [0.22, 1.33, 0.36], rp: [-0.22, 1.33, 0.36], lf: [0.12, 0.1, -0.02], rf: [-0.12, 0.1, -0.02] }],
     [0.55, PK(legs(J({ ...SLUNG, spine: [0.2, 0, 0], head: [-0.2, 0, 0], lPole: [1, -0.6, -0.2], rPole: [-1, -0.6, -0.2] }), -0.4, 0.9, -0.4, 0.9), {}),
-      { hp: [0, 1.35, 0.02], lp: [0.22, 1.33, 0.36], rp: [-0.22, 1.33, 0.36] }],
+      { hp: [0, 1.35, 0.02], lp: [0.22, 1.33, 0.36], rp: [-0.22, 1.33, 0.36], lf: [0.14, 0.62, 0.1], lk: [0.8, -0.3, 0.4], rf: [-0.14, 0.56, 0.1], rk: [-0.8, -0.3, 0.4] }],
     [0.85, PK(legs(J({ ...SLUNG, spine: [0.65, 0, 0], head: [-0.5, 0, 0], lPole: [1, 0, -0.6], rPole: [-1, 0, -0.6] }), -0.2, 0.6, -0.2, 0.6), {}),
-      { hp: [0, 1.65, 0.15], lp: [0.22, 1.33, 0.36], rp: [-0.22, 1.33, 0.36] }],
+      { hp: [0, 1.65, 0.15], lp: [0.22, 1.33, 0.36], rp: [-0.22, 1.33, 0.36], lf: [0.15, 0.86, 0.1], lk: [0.8, -0.3, 0.3], rf: [-0.14, 1.02, 0.1], rk: [-0.8, -0.1, 0.3] }],
     [1.1, PK(legs(J({ ...SLUNG, spine: [0.75, 0, 0], head: [-0.6, 0, 0] }), -1.6, 2.0, -0.2, 0.6, -0.1, 0), {}),
-      { hp: [0, 1.3 + 0.6, 0.4], lp: [0.22, 1.33, 0.36], rp: [-0.22, 1.33, 0.36] }],
+      { hp: [0, 1.8, 0.4], lp: [0.22, 1.33, 0.36], rp: [-0.22, 1.33, 0.36], lf: [0.15, 1.02, 0.11], lk: [0.8, -0.2, 0.2], rf: [-0.1, 1.44, 0.18], rk: [-0.1, -0.2, 1] }],
+    [1.22, PK(legs(J({ ...SLUNG, spine: [0.6, 0, 0], head: [-0.45, 0, 0] }), -1.3, 1.9, -0.9, 1.6, -0.1, 0), {}),
+      { hp: [0, 1.9, 0.48], lp: [0.22, 1.33, 0.36], rp: [-0.22, 1.33, 0.36], lf: [0.15, 1.52, 0.1], lk: [0.4, 0.6, 0.6], rf: [-0.1, 1.42, 0.3], rk: [-0.1, 0.2, 1] }],
     [1.35, PK(legs(J({ ...SLUNG, spine: [0.4, 0, 0], head: [-0.3, 0, 0] }), -1.0, 1.6, -0.9, 1.6), {}),
-      { hp: [0, 1.3 + 0.7, 0.55], lp: [0.22, 1.33, 0.36], rp: [-0.22, 1.33, 0.36], lw: 0.3, rw: 0.3 }],
+      { hp: [0, 1.3 + 0.7, 0.55], lp: [0.22, 1.33, 0.36], rp: [-0.22, 1.33, 0.36], lw: 0.3, rw: 0.3, lf: [0.12, 1.43, 0.52], lk: [0.15, 0.3, 1], rf: [-0.1, 1.4, 0.62], rk: [-0.15, 0.3, 1] }],
     [1.7, stance(pose0()), { hp: [0, 1.3 + HY - 0.02, 0.8] }],
   ],
   // off a ledge: step off, the left arm out for balance, land on both feet and sink into it
   dropDown: () => [
     [0, walkAt(0), { hp: [0, HY, 0] }],
-    [0.2, PK(legs(J({ ...ONE_HAND, lT: [0.45, 1.25, 0.2], lPole: [1, -0.2, -0.6] }), -0.6, 0.5, 0.15, 0.3), {}), { hp: [0, HY - 0.05, 0.2] }],
+    [0.2, PK(legs(J({ ...ONE_HAND, lT: [0.45, 1.25, 0.2], lPole: [1, -0.2, -0.6] }), -0.6, 0.5, 0.15, 0.3), {}), { hp: [0, HY - 0.05, 0.2], rf: [-0.1, 0.16, 0.44], lf: [0.1, 0.1, 0.04] }],
+    // (the back foot off the edge: up first, then forward over it, so it does not drag through it)
+    [0.3, PK(legs(J({ ...ONE_HAND, lT: [0.45, 1.4, 0.18], lPole: [1, -0.1, -0.6] }), -0.5, 0.5, 0, 0.8), {}), { hp: [0, HY - 0.25, 0.32], rf: [-0.1, -0.05, 0.5], lf: [0.1, 0.2, 0.24] }],
     [0.4, PK(J({ ...ONE_HAND, lT: [0.45, 1.5, 0.15], lPole: [1, 0, -0.6], thighR: [-0.3, 0, -0.05], thighL: [-0.3, 0, 0.05], shinR: [0.5, 0, 0], shinL: [0.5, 0, 0], footR: [0.2, 0, 0], footL: [0.2, 0, 0] }), {}),
-      { hp: [0, HY - 0.55, 0.42] }],
+      { hp: [0, HY - 0.55, 0.42], rf: [-0.1, -0.4, 0.5], lf: [0.1, -0.35, 0.46], rfw: 0.5, lfw: 0.5 }],
     [0.56, PK(legs(J({ ...ONE_HAND, spine: [0.35, 0, 0], head: [-0.25, 0, 0], lT: [0.4, 1.3, 0.3], lPole: [1, -0.2, -0.6] }), -0.7, 1.2, -0.7, 1.2, -0.1, 0.1), {}),
       { hp: [0, -1.4 + 0.75, 0.6] }],
     [0.7, PK(legs(J({ ...ONE_HAND, spine: [0.45, 0, 0], head: [-0.3, 0, 0], lT: [0.3, 0.85, 0.4], lPole: [1, -0.2, -0.6] }), -1.1, 1.9, -1.1, 1.9, -0.12, 0.12), {}),
@@ -1734,8 +1811,9 @@ const PK_KEYS = {
     const tuck = (p, a, th = -1.9, sh = 2.2) => PK(J({ hips: [a, 0, 0], spine: [0.6, 0, 0], chest: [0.3, 0, 0], head: [0.7, 0, 0], thighR: [th, 0, -0.1], thighL: [th, 0, 0.1], shinR: [sh, 0, 0], shinL: [sh, 0, 0], footR: [-0.4, 0, 0], footL: [-0.4, 0, 0], wOff: [0, 0.05, -0.08] }), p);
     return [
       [0, walkAt(0), { hp: [0, HY, 0] }],
-      [0.16, PK(legs(J({ ...ONE_HAND, lT: [0.45, 1.3, 0.2] }), -0.6, 0.5, 0.15, 0.3), {}), { hp: [0, HY - 0.05, 0.2] }],
-      [0.35, PK(J({ ...ONE_HAND, lT: [0.45, 1.5, 0.15], thighR: [-0.3, 0, -0.05], thighL: [-0.3, 0, 0.05], shinR: [0.5, 0, 0], shinL: [0.5, 0, 0], footR: [0.2, 0, 0], footL: [0.2, 0, 0] }), {}), { hp: [0, HY - 0.9, 0.45] }],
+      [0.16, PK(legs(J({ ...ONE_HAND, lT: [0.45, 1.3, 0.2] }), -0.6, 0.5, 0.15, 0.3), {}), { hp: [0, HY - 0.05, 0.2], rf: [-0.1, 0.16, 0.44], lf: [0.1, 0.1, 0.04] }],
+      [0.25, PK(legs(J({ ...ONE_HAND, lT: [0.45, 1.4, 0.18] }), -0.5, 0.5, 0, 0.8), {}), { hp: [0, HY - 0.3, 0.32], rf: [-0.1, -0.1, 0.5], lf: [0.1, 0.2, 0.24] }],
+      [0.35, PK(J({ ...ONE_HAND, lT: [0.45, 1.5, 0.15], thighR: [-0.3, 0, -0.05], thighL: [-0.3, 0, 0.05], shinR: [0.5, 0, 0], shinL: [0.5, 0, 0], footR: [0.2, 0, 0], footL: [0.2, 0, 0] }), {}), { hp: [0, HY - 0.9, 0.45], rf: [-0.1, -0.75, 0.52], lf: [0.1, -0.7, 0.5], rfw: 0.5, lfw: 0.5 }],
       [0.54, PK(legs(J({ hips: [0.2, 0, 0], spine: [0.6, 0, 0], head: [-0.4, 0, 0] }), -1.2, 1.9, -1.2, 1.9, -0.12, 0.12), {}), { hp: [0, -2.6 + 0.6, 0.65] }],
       [0.7, tuck({}, 1.2, -1.6, 2.0), { hp: [0, -2.6 + 0.45, 0.95] }],
       [0.82, tuck({}, 3.0), { hp: [0, -2.6 + 0.5, 1.3] }],
@@ -1753,10 +1831,10 @@ const PK_KEYS = {
     const end = CLIPS.crouchAim[1](0, 0);
     return [
       [0, runAt(0), { hp: [0, HY - 0.05, 0] }],
-      [0.22, PK(legs(J({ ...ONE_HAND, spine: [-0.1, 0, 0] }), -1.2, 0.4, -0.3, 1.6, -0.05, 0.1), {}), { hp: [0, HY - 0.4, 0.75], lp: [0.36, 0.35, 0.45], lw: 0.6 }],
-      [0.4, seat(1.3), { hp: [0, HY - 0.72, 1.3], lp: [0.34, 0.22, 0.92] }],
-      [0.75, seat(2.3), { hp: [0, HY - 0.72, 2.25], lp: [0.34, 0.22, 1.87] }],
-      [0.92, PK(crouchLegs(J({ ...ONE_HAND })), { spine: [0.1, 0, 0] }), { hp: [0, HY - 0.45, 2.5], lp: [0.34, 0.22, 2.1], lw: 0 }],
+      [0.22, PK(legs(J({ ...ONE_HAND, spine: [-0.1, 0, 0] }), -1.2, 0.4, -0.3, 1.6, -0.05, 0.1), {}), { hp: [0, HY - 0.4, 0.75], lp: [0.36, 0.35, 0.45], lw: 0.6, rf: [-0.12, 0.12, 1.25], rfw: 0.6, lf: [0.12, 0.1, 0.8], lfw: 0.6 }],
+      [0.4, seat(1.3), { hp: [0, HY - 0.72, 1.3], lp: [0.34, 0.22, 0.92], rf: [-0.12, 0.07, 1.86], lf: [0.2, 0.07, 1.52], lk: [1, 0.4, 0.2] }],
+      [0.75, seat(2.3), { hp: [0, HY - 0.72, 2.15], lp: [0.34, 0.22, 1.77], rf: [-0.12, 0.07, 2.7], lf: [0.2, 0.07, 2.37], lk: [1, 0.4, 0.2] }],
+      [0.92, PK(crouchLegs(J({ ...ONE_HAND })), { spine: [0.1, 0, 0] }), { hp: [0, HY - 0.45, 2.5], lp: [0.34, 0.22, 2.1], lw: 0, rf: [-0.12, 0.1, 2.72], lf: [0.14, 0.1, 2.45], rfw: 0.5, lfw: 0.5, lk: [0.6, 0.3, 0.6] }],
       [1.1, end, { hp: [end.hipsPos[0], HY + end.hipsPos[1], 2.6 + end.hipsPos[2]] }],
     ];
   },
