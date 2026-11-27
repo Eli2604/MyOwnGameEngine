@@ -13,6 +13,10 @@
  */
 import * as THREE from 'three';
 import { GARMENT_UNIFORMS, GARMENT_VERT_DECL, GARMENT_VERT, GARMENT_VERT_NORMAL, GARMENT_FRAG_DECL, GARMENT_FRAG_FN, GARMENT_FRAG } from './garment.js';
+import { SKIN_UNIFORMS, skinUniformValues, SKIN_FRAG_DECL, SKIN_FRAG_FN, SKIN_VIEW, SKIN_AFTER } from './skinShader.js';
+
+// (the garment's surface with the skin's detail (skinShader.js): the sculpt view's clothes as skin, then veins, tendons, age, scars)
+const SKIN_GARMENT_FRAG = GARMENT_FRAG.replace(' if(gSkin)skinSurf(p,gFace);', SKIN_VIEW + ' if(gSkin)skinSurf(p,gFace);' + SKIN_AFTER);
 
 export const clayUniform = { value: 0 };
 // (the noise's loops bounded by a uniform (4) the compiler cannot see, so it keeps each loop once
@@ -26,9 +30,11 @@ export function makeOperatorMaterial() {
   const U = { clay: clayUniform, hit: { value: 0 }, cloth: { value: [0.5, 0.5, 0.5, 0] }, mud: { value: [0, 0, 0, 1] }, skin: { value: [0, 0, 0, 0] }, tattoo: { value: 0 } };
   // the clothes drawn on him and his face (garment.js: setOutfit's garmentOf, setLooks' faceOf)
   for (const k of GARMENT_UNIFORMS) U[k] = { value: [0, 0, 0, 0] };
+  // his skin's detail and the weather's masks (skinShader.js; operator/sculptLayers.js sets them)
+  Object.assign(U, skinUniformValues());
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   m.onBeforeCompile = (sh) => operatorShader(sh, U);
-  m.customProgramCacheKey = () => 'operator-v9';
+  m.customProgramCacheKey = () => 'operator-v10';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;
@@ -36,6 +42,7 @@ export function makeOperatorMaterial() {
   m.userData.uSkin = U.skin;
   m.userData.uTattoo = U.tattoo;
   m.userData.garment = Object.fromEntries(GARMENT_UNIFORMS.map((k) => [k, U[k]]));
+  for (const k of SKIN_UNIFORMS) m.userData[k] = U[k];
   return m;
 }
 
@@ -46,7 +53,7 @@ const LENS = `if(int(vId+.5)==7&&uClay<.5){vec3 vd=normalize(vViewPosition);vec3
  env+=vec3(.9)*smoothstep(.55,.7,k)*(1.-smoothstep(.85,.95,k))*.6;
  float fr=.04+.96*pow(1.-clamp(dot(normal,vd),0.,1.),5.);totalEmissiveRadiance+=env*(fr*.85+.07);}`;
 function operatorShader(sh, U) {
-  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];
+  sh.uniforms.uOpN=opN;sh.uniforms.uClay=U.clay;sh.uniforms.uHit=U.hit;sh.uniforms.uCloth=U.cloth;sh.uniforms.uMud=U.mud;sh.uniforms.uSkin=U.skin;sh.uniforms.uTattoo=U.tattoo;for(const k of GARMENT_UNIFORMS)sh.uniforms[k]=U[k];for(const k of SKIN_UNIFORMS)sh.uniforms[k]=U[k];
   sh.vertexShader=sh.vertexShader
    .replace('#include <common>','#include <common>\nattribute float aId;attribute vec2 aUV;attribute float aAO;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;'+GARMENT_VERT_DECL)
    .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+GARMENT_VERT_NORMAL)
@@ -54,7 +61,7 @@ function operatorShader(sh, U) {
   sh.fragmentShader=sh.fragmentShader
    .replace('#include <common>',`#include <common>
 uniform int uOpN;uniform float uClay;uniform float uHit;uniform vec4 uCloth;uniform vec4 uMud;uniform vec4 uSkin;uniform float uTattoo;flat varying float vId;varying vec2 vUV;varying vec3 vObj;varying float vAO;
-${GARMENT_FRAG_DECL}
+${GARMENT_FRAG_DECL}${SKIN_FRAG_DECL}
 float h31(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 // (its eight corners a loop of a bound the compiler cannot see (uOpN*2: 8): one hash compiled in each of the
 // noise's ~60 inlined calls, not eight; on D3D the figures' program compiled ~15 % faster)
@@ -81,7 +88,7 @@ float gFw;
 float aF(float f){return 1.-smoothstep(.15,.45,gFw*f);}
 float vQ(vec3 q,float f){float a=aF(f);if(a<=0.)return .5;return mix(.5,vn(q),a);}
 float vA(vec3 p,float f){return vQ(p*f,f);}
-${GARMENT_FRAG_FN}
+${GARMENT_FRAG_FN}${SKIN_FRAG_FN}
 void surf(){
  int id=int(vId+.5);vec3 p=vObj;sc=vec3(.5);sr=.8;sm=0.;sh=0.;sSheen=vec3(0.);sEm=vec3(0.);
  gFw=length(fwidth(p));float wv=vA(p,1400.);float rf=clamp(1.-gFw*220.*1.5,0.,1.);
@@ -122,11 +129,11 @@ void surf(){
    float row=fract(p.y*38.);sh+=.0012*smoothstep(.0,.06,row)*(1.-smoothstep(.56,.62,row));}
  if(id==0||id==17||id==18||id==9||id==12||id==15||id==4||id==19)sSheen=sc*.55+.03;
  if(uCloth.a>0.&&(id==0||id==17||id==18)){sc=mix(sc,lin(uCloth.rgb)*(.85+.3*vn(p*60.)),uCloth.a);}
-${GARMENT_FRAG}
+${SKIN_GARMENT_FRAG}
  if(uClay>.5){sc=lin(vec3(.74,.68,.62));sr=.65;sm=0.;sSheen=vec3(0.);sEm=vec3(0.);}
  if(uClay>1.5){float k=float(id);sc=.5+.5*cos(6.28*(k*.13+vec3(0.,.33,.67)));sh=0.;sm=0.;sr=1.;}
 }`)
-   .replace('#include <color_fragment>','#include <color_fragment>\nsurf();if(int(vId+.5)==1){if(uTattoo>0.&&abs(vObj.x)>.16&&vObj.y>.82&&vObj.y<1.22){float tt=smoothstep(.55,.59,fbm(vObj*26.))+smoothstep(.93,.97,abs(sin(vObj.y*70.+fbm(vObj*8.)*5.)))*.7;sc=mix(sc,lin(vec3(.08,.11,.18)),clamp(tt,0.,1.)*.85);}}if(uMud.x+uMud.y+uMud.z>0.){float mn=fbm(vObj*18.)*.6+fbm(vObj*55.)*.4;float mf=uMud.x*smoothstep(.2,.06,vObj.y)+uMud.y*smoothstep(.7,.15,vObj.y)*.9+uMud.z*.7;mf=smoothstep(.35,.75,mf*(.55+.9*mn));vec3 mc=mix(lin(vec3(.5,.42,.31)),lin(vec3(.2,.15,.1)),uMud.w);sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.95,.35,uMud.w),mf);}float aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=sc*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);')
+   .replace('#include <color_fragment>','#include <color_fragment>\nsurf();if(int(vId+.5)==1){if(uTattoo>0.&&abs(vObj.x)>.16&&vObj.y>.82&&vObj.y<1.22){float tt=smoothstep(.55,.59,fbm(vObj*26.))+smoothstep(.93,.97,abs(sin(vObj.y*70.+fbm(vObj*8.)*5.)))*.7;sc=mix(sc,lin(vec3(.08,.11,.18)),clamp(tt,0.,1.)*.85);}}if(uSkM.y>.5)wxSurf(vObj,int(vId+.5));if(uMud.x+uMud.y+uMud.z>0.){float mn=fbm(vObj*18.)*.6+fbm(vObj*55.)*.4;float mf=uMud.x*smoothstep(.2,.06,vObj.y)+uMud.y*smoothstep(.7,.15,vObj.y)*.9+uMud.z*.7;mf=smoothstep(.35,.75,mf*(.55+.9*mn));vec3 mc=mix(lin(vec3(.5,.42,.31)),lin(vec3(.2,.15,.1)),uMud.w);sc=mix(sc,mc*(.85+.3*mn),mf);sr=mix(sr,mix(.95,.35,uMud.w),mf);}float aoD=vAO*vAO*(3.-2.*vAO);diffuseColor.rgb=sc*mix(1.,aoD,.45);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.04,.02),uHit*.5);')
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=sr;')
    .replace('#include <metalnessmap_fragment>','float metalnessFactor=sm;')
    .replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n#ifdef USE_SHEEN\nmaterial.sheenColor=sSheen;\n#endif')

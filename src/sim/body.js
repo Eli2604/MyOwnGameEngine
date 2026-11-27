@@ -18,6 +18,9 @@
  * (or its own `off` map: the shoulders' width is not the chest's).
  */
 
+import { normalizeLayers, layersKey, layersStats } from './bodyLayers.js';
+import { normalizeSculpt } from './bodySculpt.js';
+
 /** The fields: a factor each (1 the average man), its range, its label (`note`: what it is); `cm`: the average man's length shown beside it. */
 export const BODY_FIELDS = {
   head: { label: 'Head size', min: 0.85, max: 1.15, cm: 20, group: 'Head and neck' },
@@ -74,7 +77,9 @@ export const BODY_PRESET_KEYS = Object.keys(BODY_PRESETS);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 /**
- * A body made whole: every field a finite factor in its range, `preset` the one it started from.
+ * A body made whole: every field a finite factor in its range, `preset` the one it started from;
+ * its muscle, fat and skin (`layers`, sim/bodyLayers.js) and its brush sculpt (`sculpt`,
+ * sim/bodySculpt.js) where they are not the average man's.
  * null, undefined or the average man unchanged: null (nothing to keep, nothing to do).
  */
 export function normalizeBody(b) {
@@ -88,16 +93,22 @@ export function normalizeBody(b) {
     o[k] = +clamp(v, F.min, F.max).toFixed(3);
     if (o[k] !== 1) any = true;
   }
+  const layers = normalizeLayers(b.layers);
+  if (layers) (o.layers = layers), (any = true);
+  const sculpt = normalizeSculpt(b.sculpt);
+  if (sculpt) (o.sculpt = sculpt), (any = true);
   return any ? o : null;
 }
 /** A preset's body (normalized; the average man: null). */
 export const bodyPreset = (k) => normalizeBody({ ...(BODY_PRESETS[k] ?? {}), preset: k });
 /** A factor of a body (null: the average man). */
 export const bf = (B, k) => B?.[k] ?? 1;
-/** Is it the average man's (nothing to change)? */
-export const isAverage = (B) => !B || BODY_KEYS.every((k) => bf(B, k) === 1);
-/** A short key for caching what follows from a body. */
-export const bodyKey = (B) => (isAverage(B) ? 'avg' : BODY_KEYS.map((k) => bf(B, k)).join(','));
+/** Are his bones the average man's (his muscle, fat and sculpt aside)? */
+export const isAverageSkeleton = (B) => !B || BODY_KEYS.every((k) => bf(B, k) === 1);
+/** Is it the average man's, as far as his anatomy, mass and stride go (his bones, muscle and fat; the brush sculpt is the skin's alone)? */
+export const isAverage = (B) => isAverageSkeleton(B) && !B?.layers;
+/** A short key for caching what follows from a body (his bones, muscle and fat). */
+export const bodyKey = (B) => (isAverage(B) ? 'avg' : BODY_KEYS.map((k) => bf(B, k)).join(',') + (B.layers ? '|' + layersKey(B.layers) : ''));
 
 /** The average man's measures (m), his feet at 0: the ankle, the leg's bones, the spine, the neck, the head to the crown. */
 export const AVG = { ankle: 0.1, shin: 0.42, thigh: 0.43, pelvis: 0.02, waist: 0.13, chest: 0.37, neck: 0.13, crown: 0.2, upperArm: 0.29, foreArm: 0.27, hand: 0.19, footL: 0.26, shoulders: 0.43, stature: 1.8 };
@@ -133,16 +144,18 @@ export const AVG_KG = 80;
  * What follows from his body: { stature (m), mass (kg: each segment's share by its volume),
  * reach (shoulder to fingertip, m), reachUp (standing, the fingertips over his head: the height he
  * reaches, m), stride (× the average man's: his legs), armK, legK, strength (× the average man's:
- * the muscle's cross-section, by the limbs' widths; phase 2 adds muscle itself) }.
+ * the muscle's cross-section, by the limbs' widths and his muscle), fat (his body fat, a fraction) }.
+ * His muscle and fat (sim/bodyLayers.js layersStats) weigh on the mass his bones' volume gives.
  */
 export function bodyStats(B) {
-  const mass = AVG_KG * MASS_FRAC.reduce((s, [f, v]) => s + f * v(B), 0) / MASS_FRAC.reduce((s, [f]) => s + f, 0);
+  const LS = layersStats(B?.layers ?? null);
+  const mass = LS.massK * AVG_KG * MASS_FRAC.reduce((s, [f, v]) => s + f * v(B), 0) / MASS_FRAC.reduce((s, [f]) => s + f, 0);
   const reach = AVG.upperArm * bf(B, 'upperArm') + AVG.foreArm * bf(B, 'foreArm') + AVG.hand * bf(B, 'hand');
   const h = stature(B);
   // (the shoulder joint sits ~0.38 m under the crown for the average man: the neck, the head, the clavicle)
   const shoulderY = h - (AVG.neck * bf(B, 'neck') + AVG.crown * bf(B, 'head') + 0.05 * bf(B, 'chest'));
-  const strength = ((bf(B, 'upperArmW') ** 2 + bf(B, 'thighW') ** 2) / 2) * (0.7 + 0.3 * bf(B, 'torsoW'));
-  return { stature: +h.toFixed(3), mass: +mass.toFixed(1), reach: +reach.toFixed(3), reachUp: +(shoulderY + reach).toFixed(3), stride: +legK(B).toFixed(3), armK: +armK(B).toFixed(3), legK: +legK(B).toFixed(3), strength: +strength.toFixed(3) };
+  const strength = LS.strengthK * ((bf(B, 'upperArmW') ** 2 + bf(B, 'thighW') ** 2) / 2) * (0.7 + 0.3 * bf(B, 'torsoW'));
+  return { stature: +h.toFixed(3), mass: +mass.toFixed(1), reach: +reach.toFixed(3), reachUp: +(shoulderY + reach).toFixed(3), stride: +legK(B).toFixed(3), armK: +armK(B).toFixed(3), legK: +legK(B).toFixed(3), strength: +strength.toFixed(3), fat: LS.fat };
 }
 
 /* ---------- the layout engine: joints and their maps (3×3, row-major, as arrays of 9) ---------- */

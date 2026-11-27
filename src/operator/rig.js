@@ -65,7 +65,8 @@ import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
 import { garmentOf, faceOf } from './garment.js';
 import { beardShell } from './faceRig.js';
 import { FaceAnim, faceView, faceLod } from './faceAnim.js';
-import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature } from '../sim/body.js';
+import { normalizeBody, layout, I3, diag3, axis3, uni3, bf, legK, armK, stature, isAverageSkeleton } from '../sim/body.js';
+import { fleshFigure, fleshDetail } from './sculptLayers.js';
 import { SEGMENT, segmentOf } from '../sim/anatomy.js';
 import { anatomyGroups } from '../render/anatomyVision.js';
 
@@ -5908,6 +5909,8 @@ export class OperatorFigure {
     this.detail = hi;
     const src = hi ? this.A : lo;
     for (const [m, k, i] of this.lod) m.geometry = i < 0 ? src[k] : src[k][i];
+    // (his muscle, fat and sculpt: the bake of these meshes for his design, operator/sculptLayers.js)
+    if (this.flesh) fleshDetail(this, hi);
     if (this.beardMesh) this.beardMesh.visible = hi;
     return true;
   }
@@ -7148,7 +7151,7 @@ export class OperatorFigure {
       inv[i].set(M[0], M[1], M[2], -(M[0] * R.x + M[1] * R.y + M[2] * R.z), M[3], M[4], M[5], -(M[3] * R.x + M[4] * R.y + M[5] * R.z), M[6], M[7], M[8], -(M[6] * R.x + M[7] * R.y + M[8] * R.z), 0, 0, 0, 1);
     });
     const J = (n) => V3(Lo.J[n]);
-    if (B) {
+    if (B && !isAverageSkeleton(B)) {
       const L = (this.bodyLo = { kLeg: legK(B), kArm: armK(B), hips: J('hips'), sh: diag3(bf(B, 'shoulders'), bf(B, 'chest'), bf(B, 'torsoW')), legIK: Math.abs(bf(B, 'thigh') - bf(B, 'shin')) > 1e-3, arm: {}, leg: {} });
       for (const s of ['R', 'L']) {
         const U = 'upperArm' + s, F = 'foreArm' + s, H = 'hand' + s;
@@ -7160,6 +7163,8 @@ export class OperatorFigure {
       }
     } else this.bodyLo = null;
     this.fitBody(Lo);
+    // his muscle, fat, skin and brush sculpt (sim/bodyLayers.js, sim/bodySculpt.js): his own bake of the body's meshes
+    fleshFigure(this, B);
     if (this.anatomyMode && this.anatomyMode !== 'off') this.showAnatomy(this.anatomyMode);
     return this;
   }
