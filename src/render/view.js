@@ -30,6 +30,8 @@ import { TankFx } from './tankFx.js';
 import { ImpactFx } from './impactFx.js';
 import { HailRenderer } from './hail.js';
 import { SpellFx } from './spellFx.js';
+import { ZoneFx } from './zoneFx.js';
+import { timeRateAt } from '../sim/timeZones.js';
 import { PropsRenderer } from './props.js';
 import { WebRenderer } from './webs.js';
 import { ClimbRockRenderer } from './climbRock.js';
@@ -279,6 +281,7 @@ export class View {
     this.flights = new FlightRenderer(this.root); // flights of jets in formation (ai/flight.js)
     this.helis = new HeliRenderer(this.root); // helicopters (ai/helicopter.js)
     this.spellFx = new SpellFx(this.root); // the spells cast: the staff's glow, bolts, swirling clouds (ai/magic.js)
+    this.zoneFx = new ZoneFx(this.root); // gravity and time zones: their shimmering edge, trails, crawling rounds, drops and globes (render/zoneFx.js)
     this.tankFx = new TankFx(this.root); // a tank gun's tracers, muzzle blasts and impacts (sim/tankGun.js)
     this.impactFx = new ImpactFx(this.root); // what a bullet throws out of what it strikes: sparks, dust, chips, splinters, dirt, water (sim/ballistics.js)
     this.props = new PropsRenderer(this.root); // masts, radars, deck detail
@@ -584,6 +587,7 @@ export class View {
     this.helis.setWorld(world);
     this.tankFx.setWorld(world);
     this.spellFx.setWorld(world);
+    this.zoneFx.setWorld(world);
     this.props.sunLight = this.sun; // stained glass: where its light falls, and how bright
     this.props.sunDir = new THREE.Vector3(...this.lightDir(this.weatherNow)).normalize();
     this.props.setWorld(world);
@@ -1635,6 +1639,7 @@ export class View {
     this.impactFx.update(dt, this.light ?? 1);
     this.spellFx.air = this.airLight(); // (the conjured cloud lit by the light there is: dim by night)
     this.spellFx.update(dt);
+    this.zoneFx.update(dt, this.world?.timeZones ? (p) => timeRateAt(this.world, p) : null);
     this.soldierFx.update(dt, this.time ?? 0, { camera: this.camera, dark: this.dark, light: this.light ?? 1, fog: this.weatherNow?.fog ?? 0, rain: this.weatherNow?.rain ?? 0 });
     this.props.update(dt);
     this.voxelDecals?.update(dt);

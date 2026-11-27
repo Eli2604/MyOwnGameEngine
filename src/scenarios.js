@@ -747,6 +747,32 @@ export const SCENARIOS = {
       { type: 'waterJet', params: { radius: 0.8, height: 2.5, rate: 1 }, x: 26, z: 4 },
     ],
   },
+  timeLab: {
+    name: 'Time zones: a stasis, a slow bubble, a fast one',
+    description: 'Three bubbles of time of their own. In the stasis (left) a fountain’s jet, leaning in from outside, stops where it enters: its drops hang in the air, more and more, and a log stack set alight stands frozen in its flame. In the slow one (middle, a quarter speed) a stack burns at a crawl, its smoke rising slowly, and the rounds of a rifle on its rest firing through it crawl across it, seen, then crack on at full speed out of the far side; a guard on his rounds slows as he walks in. In the fast one (right, twice as fast) a maple sheds its leaves in the wind at double time, a stack burns out twice as fast and what moves leaves trails. The edges shimmer: blue slow, ice stasis, warm fast; sounds from inside are pitched down or up. Edit world › Time zone: its shape, size, rate and edge. sim/timeZones.js.',
+    world: { size: [36, 12, 16], h: 0.2, ground: 'concrete' },
+    weather: w({ ambient: 14, windSpeed: 6, windDir: 90, time: 15, season: 'autumn', day: 300 }),
+    timeScale: 1,
+    view: { camera: [18, 6, 26] },
+    walkStart: { p: [18, null, 2], yaw: Math.PI / 2 },
+    objects: [
+      // stasis
+      { type: 'timeZone', params: { shape: 'sphere', width: 7, rate: 0, edge: 0.8 }, x: 7, z: 8, y: 0 },
+      // (its basin just outside the bubble, its jet leaning in: the arc stops where it enters, its drops hung there)
+      { type: 'waterJet', params: { radius: 0.7, height: 3, rate: 1.2, lean: 30 }, x: 2.4, z: 8 },
+      { type: 'woodPile', params: { arrangement: 'stack', logs: 8, logLength: 0.8, logRadius: 0.08, stones: false, kindling: true }, x: 8.5, z: 9, ignite: true },
+      // slow
+      { type: 'timeZone', params: { shape: 'sphere', width: 8, rate: 0.25, edge: 1 }, x: 18, z: 8, y: 0 },
+      { type: 'woodPile', params: { arrangement: 'stack', logs: 8, logLength: 0.8, logRadius: 0.08, stones: false, kindling: true }, x: 18, z: 10, ignite: true },
+      { type: 'gunRest', params: { every: 1.5, weapon: 'rifle', spread: 0.002, aims: '25.5, 1.3, 6' }, x: 11, z: 6 },
+      { type: 'rangeTarget', params: { material: 'steel', width: 0.8, height: 0.8, thickness: 0.1, raise: 0.4 }, x: 25.8, z: 6, rotation: 90 },
+      { type: 'enemy', params: { count: 1, spread: 0, patrol: 'route', patrolWidth: 16, patrolDepth: 1 }, x: 18, z: 4 },
+      // fast
+      { type: 'timeZone', params: { shape: 'sphere', width: 7, rate: 2, edge: 0.8 }, x: 30, z: 8, y: 0 },
+      { type: 'tree', params: { species: 'maple', height: 4.5, crownRadius: 1.6, seed: 31 }, x: 30, z: 9, y: 'auto' },
+      { type: 'woodPile', params: { arrangement: 'stack', logs: 8, logLength: 0.8, logRadius: 0.08, stones: false, kindling: true }, x: 28.5, z: 7, ignite: true },
+    ],
+  },
   skyValley: {
     name: 'Clouds over a valley, a shower on the hill, fog below (PLAN2 E)',
     description: 'Fair-weather cumulus drifting over hills on a breezy summer day, their shadows sweeping across the ground. A shower hangs over the east hill (rain there, dry beside it), snow falls on the top of the west hill in its own cold air and lies, fog lies in the valley (walk down into it and the air closes round you). Weather › Clouds: their cover, kind (cumulus, stratus, storm) and height. Add your own zone in Edit world › Weather zone. sim/clouds.js, sim/weatherZones.js.',

@@ -402,7 +402,7 @@ export class Simulation {
     // the magic): the rates of the men, dogs and animals, who floats, who is pinned; nothing without a zone
     stepZoneRates(this);
     if (w.gravityZones || w.zoneFloaters) stepZoneBodies(this, dt);
-    if (w.drops?.length || w.globes?.length || w.waterJets?.length || w.gravityZones) stepZoneWater(this, dt);
+    if (w.waterDrops?.length || w.globes?.length || w.waterJets?.length || w.gravityZones) stepZoneWater(this, dt);
     lap('structure (collapse)');
     this.structure(dt);
     lap('debris, rigid bodies, furniture');
@@ -1107,8 +1107,10 @@ export class Simulation {
         const Ta = airT[a];
         dEx += g * (Ta - Ts) * dt;
         gx += g;
-        airG[a] += g;
-        airGT[a] += g * Ts;
+        // (in a time zone the air takes its heat at the zone's rate)
+        const gA = VR === null ? g : (g * dt) / dtAll;
+        airG[a] += gA;
+        airGT[a] += gA * Ts;
         // Flame contact: the gas touching the surface is at flame temperature.
         // That heat comes out of the flames' heat release (global budget below).
         const fT = (flameT !== undefined && flameT[a] > 0 ? flameT[a] : FLAME_TEMP) * fl;
@@ -1139,7 +1141,7 @@ export class Simulation {
         dEx -= P * dt;
         gx += 4 * eps * SIGMA * Tk3 * area;
         if (P > 0) {
-          radSrc[own] += P;
+          radSrc[own] += VR === null ? P : (P * dt) / dtAll;
           radEmit += P;
         }
         const absorb = eps * 0.5 * area * (radFar === null ? radField[own] : radField[own] + radFar[i]);
@@ -1206,10 +1208,13 @@ export class Simulation {
     for (let k = 0; k < n; k++) {
       const i = solids[k];
       let dt = dtAll;
+      // (vr: its rate; what it gives the air as a power, W, at that rate of the world's time)
+      let vr = 1;
       if (VR !== null) {
-        const xr = i % nx, rr = (i - xr) / nx, yr = rr % ny, rate = VR[(xr >> 1) + anx * ((yr >> 1) + any * (((rr - yr) / ny) >> 1))];
-        if (rate < STILL) continue;
-        dt = dtAll * rate;
+        const xr = i % nx, rr = (i - xr) / nx, yr = rr % ny;
+        vr = VR[(xr >> 1) + anx * ((yr >> 1) + any * (((rr - yr) / ny) >> 1))];
+        if (vr < STILL) continue;
+        dt = dtAll * vr;
       }
       const m = mat[i];
       const M = MATERIALS[m];
@@ -1555,12 +1560,12 @@ export class Simulation {
               const back = q * POOL_FEEDBACK;
               if (this.heatPool(x, y, z, back * dt, M.wickIds)) toAir -= back;
             }
-            airQ[fc] += toAir;
-            radSrc[fc] += q * RAD_FRACTION;
+            airQ[fc] += toAir * vr;
+            radSrc[fc] += q * RAD_FRACTION * vr;
             if (M.wickIds) this.consumeO2(fc, q, dt);
             else this.consumeO2Near(fc, q, dt);
             // a candle flame stands off the pool: its burning gas starts above the wick tip
-            flameAcc[M.wickIds && y + 2 < ny ? (x >> 1) + w.anx * (((y + 2) >> 1) + w.any * (z >> 1)) : fa] += q;
+            flameAcc[M.wickIds && y + 2 < ny ? (x >> 1) + w.anx * (((y + 2) >> 1) + w.any * (z >> 1)) : fa] += q * vr;
             const sm = (q * dt * smokeYield) / Hc;
             smoke[fc] += sm;
             smokeR[fc] += sm * sc[0];
@@ -1590,8 +1595,8 @@ export class Simulation {
           if (fuel[i] <= 1e-6) burnouts.push(i);
         } else f &= ~F_SMOLDER;
       }
-      hrr[i] = q;
-      hrrTotal += q;
+      hrr[i] = q * vr;
+      hrrTotal += q * vr;
 
       if (Cs === 0) T = Ts;
       if (cpT !== null) {

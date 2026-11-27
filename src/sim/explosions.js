@@ -329,19 +329,29 @@ function stepRound(sim, g, dt, dtAll) {
   const sp = Math.hypot(g.v[0], g.v[1], g.v[2]) || 1;
   const d = [g.v[0] / sp, g.v[1] / sp, g.v[2] / sp];
   if (g.age > 120 || g.left <= 0) return false;
-  if ((g.rate ?? 1) >= CRAWL_RATE) {
-    // out of the slow: on at full speed, the rest of its way
-    shoot(sim, g.p, d, { ...g.opts, range: g.left, inZone: false, quiet: true });
-    return false;
+  // (in legs of at most LEG m, the rate looked up again at each: through the edge's blend it speeds up smoothly)
+  let left = dtAll;
+  for (let k = 0; k < 60 && left > 1e-6; k++) {
+    const r = k === 0 ? g.rate ?? 1 : timeRateAt(w, g.p);
+    g.rate = r;
+    if (r >= CRAWL_RATE) {
+      // out of the slow: on at full speed, the rest of its way
+      shoot(sim, g.p, d, { ...g.opts, range: g.left, inZone: false, quiet: true });
+      return false;
+    }
+    if (r < STILL) return true; // (hung in stasis)
+    const L = Math.min(g.left, sp * left * r, LEG);
+    const hit = shoot(sim, g.p, d, { ...g.opts, range: L, inZone: true, crawling: true });
+    if (hit && !hit.crawl) return false; // it hit someone or something
+    for (let c = 0; c < 3; c++) g.p[c] += d[c] * L;
+    g.left -= L;
+    left -= L / (sp * r);
+    if (g.left <= 0.05 || g.p[1] < -1) return false;
   }
-  if (dt <= 1e-9 || (g.rate ?? 1) < STILL) return true; // (hung in stasis)
-  const L = Math.min(g.left, sp * dt);
-  const r = shoot(sim, g.p, d, { ...g.opts, range: L, inZone: true, crawling: true });
-  if (r && !r.crawl) return false; // it hit someone or something
-  for (let c = 0; c < 3; c++) g.p[c] += d[c] * L;
-  g.left -= L;
-  return g.left > 0.05 && g.p[1] > -1;
+  void dt;
+  return true;
 }
+const LEG = 0.25;
 
 export function stepProjectiles(sim, dt) {
   const w = sim.world;

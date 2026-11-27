@@ -7,7 +7,7 @@ import { timeRateAt } from './timeZones.js';
  * voxels, pulled down): it flies, it floats.
  *
  *  - Fountain jets (models/waterJet.js, w.waterJets): the water out of the nozzle as drops
- *    (w.drops: { p, v, kg, age }), DROPS_PER_KG of them a kg, each on its own arc under the pull
+ *    (w.waterDrops: { p, v, kg, age }), DROPS_PER_KG of them a kg, each on its own arc under the pull
  *    where it is (sim/gravity.js), at the time rate where it is (sim/timeZones.js: slow, the jet
  *    crawls; stasis, its drops hang). The pump takes what it throws out of the basin's water; a
  *    drop back in the water gives it back; one that lands on anything else wets it (sim.addWater).
@@ -76,7 +76,7 @@ function draw(w, J, kg) {
 export function stepZoneWater(sim, dt) {
   const w = sim.world;
   const GZ = !!w.gravityZones?.length, TZ = !!w.timeZones?.length;
-  const drops = (w.drops ??= []);
+  const drops = (w.waterDrops ??= []);
   // the jets
   for (const J of w.waterJets ?? []) {
     if (J.on === false) continue;
@@ -107,7 +107,8 @@ export function stepZoneWater(sim, dt) {
         for (let a = 0; a < 3; a++) d.v[a] += GV[a] * ddt;
       } else d.v[1] -= 9.81 * ddt;
       for (let a = 0; a < 3; a++) d.p[a] += d.v[a] * ddt;
-      const i = solidOrWater(w, d.p);
+      // (clear of its own nozzle first)
+      const i = d.age > 0.1 ? solidOrWater(w, d.p) : -1;
       if (i >= 0 || d.p[1] < 0) {
         if (i >= 0) giveBack(sim, i, d.kg);
         continue;

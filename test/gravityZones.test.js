@@ -102,5 +102,5 @@ test('no zone: nothing of it is made, every path the plain one', () => {
   assert.equal(w.gravityZones, undefined);
   assert.equal(w.enemies[0].gravGait, undefined);
   assert.equal(w.enemies[0].timeRate, undefined);
-  assert.ok(!w.drops?.length && !w.globes?.length);
+  assert.ok(!w.waterDrops?.length && !w.globes?.length);
 });

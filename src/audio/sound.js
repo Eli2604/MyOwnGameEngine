@@ -281,9 +281,11 @@ export class SoundScape {
     const ctx = this.ctx;
     const src = ctx.createBufferSource();
     src.buffer = this.noise;
+    const k = this.pitch ?? 1;
+    if (k !== 1) src.playbackRate.value = k;
     const b = ctx.createBiquadFilter();
     b.type = filter;
-    b.frequency.value = freq;
+    b.frequency.value = freq * k;
     b.Q.value = q;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
@@ -502,6 +504,8 @@ export class SoundScape {
     const ev = state.events ?? [];
     for (; this.seenEvents < ev.length; this.seenEvents++) {
       const e = ev[this.seenEvents];
+      // (from inside a time zone, sim/timeZones.js e.rate: pitched down in a slow one, up in a fast one)
+      this.pitch = e.rate === undefined ? 1 : Math.max(0.25, Math.min(3, e.rate));
       if (e.type === 'explosion' && e.name === 'lightning') {
         // (its sound is the thunder: below)
       } else if (e.type === 'lightning') {
@@ -651,6 +655,7 @@ export class SoundScape {
         if (pl) this.noiseTo(pl.out, pl.t0, 0.4, 'bandpass', 4200, 2, 0.5 * pl.gain);
       } else if (FOREST_SOUNDS.has(e.type)) forestSound(this, e); // the giant spider, the songbirds, the monkeys (audio/forestSounds.js)
     }
+    this.pitch = 1;
   }
 
   /**
@@ -889,10 +894,11 @@ export class SoundScape {
   noiseTo(out, t, dur, type, freq, Q, level) {
     const src = this.ctx.createBufferSource();
     src.buffer = this.noise;
-    src.playbackRate.value = 0.6 + Math.random() * 0.3;
+    const k = this.pitch ?? 1;
+    src.playbackRate.value = (0.6 + Math.random() * 0.3) * k;
     const f = this.ctx.createBiquadFilter();
     f.type = type;
-    f.frequency.value = freq;
+    f.frequency.value = freq * k;
     f.Q.value = Q;
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
