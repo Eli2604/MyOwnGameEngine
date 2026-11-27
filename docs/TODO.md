@@ -6,6 +6,26 @@ shortfalls of what was built, and the open topics. What the engine does support 
 
 ## Open plan items
 
+### Browser check 2026-11-27, round 2: open look problems
+
+Captures are in `%TEMP%\claude\verify-round2\`. Being fixed now: the timeLab and gravityLab problems and spells from the page (branch zonesFix); the Rig's UI bugs (branch rigAgents); the riders on bikes (branch riders). Still open:
+
+- **winterPass:**
+  - The parked car's snow is a dark-blue box with fluffy edges, and the lapping car has a flat slab floating over its roof.
+  - Dark bare-soil streaks cut across the snow fields.
+  - The paving reads dry and matte, with no wet sheen; the black ice on the bridge isn't visible.
+  - The exhaust shows as white star-shaped sprites.
+- **Sculpt mode's look:**
+  - The clothes' ridges, pockets and straps become skin flaps, and the strap and belt are drawn as skin. Bare skin needs a real bare body (no clothing relief), with the kit hidden.
+  - The bodybuilder has sack-like pecs and tube limbs; skinny and average barely differ.
+  - Veins show only as thin engraved lines.
+  - One Inflate stroke saved 15 kB, and its effect wasn't visible.
+- **The sky behind the helicopter** in the office film: a fine dither over the whole sky, and a hexagonal dotted band at the right edge.
+- **Terrain take-over:**
+  - Each rebuild after a brush stroke or undo takes 50–85 s in the city and the forest. It needs an incremental rebuild of only the columns touched.
+  - A raise next to a building lifted its roof's ground and made it grassy.
+- **Body presets:** under the kit, the woman and heavy builds barely read. With echo on four men, the frame rate falls to 8–17 fps.
+
 ### Requested 2026-11-27: the editor's menus and navigation
 
 - ~~**The top bar in two levels.**~~ Done (editor/topBar.js; what is left: Play does not yet take
