@@ -59,6 +59,7 @@ import { makeLightBeam } from '../render/lightBeams.js';
 import { FAST, ZIP, RAPPEL_QUICK, ROPE_T, WINDOW } from '../ai/rope.js';
 import { RT_T } from '../ai/retreat.js';
 import { WHEEL_PHASE_RANGE } from '../sim/carPhysics.js';
+import { BIKES, BIKE_GEO, HIP_UP, ANKLE_ON, WRIST_BACK, gripAt, pedalAt, bikeToFigure } from '../sim/bikeDynamics.js';
 import { PRIMARY as KIT_PRIMARY, fullKit } from '../ai/loadout.js';
 import { AdjustLayer, compileAdjust, compileCustom, compiledK, easeRateAt, solveLimb } from './animAdjust.js';
 import { CUSTOM, OVERRIDE, isCustomId } from '../ai/customReg.js';
@@ -783,24 +784,54 @@ export const CAR_WORK = { carDrive: 1, carSit: 1, carEnter: 1, carDoorClose: 1, 
 
 /* ---------- on a motorcycle or a bicycle (sim/bikeDynamics.js; sim/cars.js placeAboard) ---------- */
 /**
- * Astride, in figure space (+z ahead, +x his left; his root on the pegs, the saddle 0.45 m over
- * it: sim/cars.js SEAT_DROP): the bars' middle and half their width (a motorcycle's, a bicycle's),
- * a bicycle's crank axle and its arm.
+ * Astride, in figure space (+z ahead, +x his left; his root RIDER_DROP under the saddle: sim/cars.js
+ * SEAT_DROP), from the bike's own geometry (sim/bikeDynamics.js BIKE_GEO, as rig/motorcycleMesh.js
+ * draws it): a point of the bike's frame where the rider of a motorcycle or a bicycle sees it.
  */
-export const BIKE_BARS = { motorcycle: { c: [0, 0.64, 0.58], half: 0.34 }, bicycle: { c: [0, 0.5, 0.64], half: 0.3 }, crank: [0, -0.2, 0.17], arm: 0.17 };
-/** The grips with the bars turned d (rad, + left: the left grip comes back to him): { l, r }. */
+const bikeSeat = (kind) => ({ at: [BIKES[kind].seatX, BIKES[kind].seatH, 0] });
+const onBike = (kind, l) => bikeToFigure(bikeSeat(kind), l);
+/** The bars' middle and half their width, straight (a motorcycle's, a bicycle's); a bicycle's crank axle and its arm. */
+export const BIKE_BARS = Object.fromEntries(['motorcycle', 'bicycle'].map((k) => {
+  const l = onBike(k, gripAt(k, 0, -1, WRIST_BACK)), r = onBike(k, gripAt(k, 0, 1, WRIST_BACK));
+  return [k, { c: l.map((v, i) => (v + r[i]) / 2), half: (l[0] - r[0]) / 2 }];
+}));
+BIKE_BARS.crank = onBike('bicycle', [...BIKE_GEO.bicycle.crank, 0]);
+BIKE_BARS.arm = BIKE_GEO.bicycle.arm;
+/** His wrists on the grips with the bars turned d (rad, + left: the left grip comes back to him), turned about the steering axis as the bars are: { l, r }. */
 export function barGrips(d = 0, kind = 'motorcycle') {
-  const { c, half: h } = BIKE_BARS[kind] ?? BIKE_BARS.motorcycle;
-  return { l: [c[0] + h * cos(d), c[1], c[2] - h * sin(d)], r: [c[0] - h * cos(d), c[1], c[2] + h * sin(d)] };
+  const k = kind === 'bicycle' ? 'bicycle' : 'motorcycle';
+  return { l: onBike(k, gripAt(k, d, -1, WRIST_BACK)), r: onBike(k, gripAt(k, d, 1, WRIST_BACK)) };
 }
 /** The bars' turn (rad) a ride clip's phase holds (0.5 straight; ends ± this). */
 export const BIKE_STEER = 0.6;
-/** On the saddle: the hips on it, the thighs forward, the knees in against the tank, the feet back on the pegs. */
-function saddleLegs(p) {
-  p.hipsPos = [0, -0.52, -0.04];
+/** His ankle with the ball of his foot on a peg or pedal at l (the bike's frame), in figure space. */
+const ankleOn = (kind, l) => onBike(kind, [l[0] - ANKLE_ON[0], l[1] + ANKLE_ON[1], l[2]]);
+/** The knees' way (figure space): forward, up a little, in to the tank (a motorcycle) or the top tube. */
+const KNEE_IN = { motorcycle: 0.22, bicycle: 0.12 };
+/**
+ * On the saddle: his hip joints HIP_UP over its top, the thighs forward, the knees in against the
+ * tank, the balls of his feet on the pegs (the legs solved to them: legIK, so the feet are where
+ * the bike's pegs are and the legs are bent to reach them).
+ */
+function saddleLegs(p, kind = 'motorcycle') {
+  const G = BIKE_GEO.motorcycle;
+  // (his hips' bone 0.02 over his hip joints: REST)
+  const seat = onBike(kind, [BIKES[kind].seatX, BIKE_GEO[kind].seatTop + HIP_UP, 0]);
+  p.hipsPos = [0, seat[1] - (REST.thighL.y - REST.hips.y) - REST.hips.y, seat[2]];
   p.thighR = [-1.2, 0, 0.05]; p.thighL = [-1.2, 0, -0.05];
   p.shinR = [1.75, 0, 0]; p.shinL = [1.75, 0, 0];
   p.footR = [-0.35, 0, 0]; p.footL = [-0.35, 0, 0];
+  if (kind === 'bicycle') return pedalFeet(p, 0);
+  p.lFT = ankleOn('motorcycle', [G.peg[0], G.peg[1], -G.peg[2]]); p.rFT = ankleOn('motorcycle', G.peg);
+  p.lFW = p.rFW = 1;
+  p.lKnee = [KNEE_IN.motorcycle, 0.35, 1]; p.rKnee = [-KNEE_IN.motorcycle, 0.35, 1];
+  return p;
+}
+/** A bicycle's: the feet on the pedals with the cranks turned a (rad: 0 the right pedal at the top). */
+function pedalFeet(p, a) {
+  p.lFT = ankleOn('bicycle', pedalAt(a, -1)); p.rFT = ankleOn('bicycle', pedalAt(a, 1));
+  p.lFW = p.rFW = 1;
+  p.lKnee = [KNEE_IN.bicycle, 0.35, 1]; p.rKnee = [-KNEE_IN.bicycle, 0.35, 1];
   return p;
 }
 /** Both hands on the grips (the bars turned d), leaning to them. */
@@ -809,9 +840,11 @@ function onBars(p, d = 0, kind = 'motorcycle', lean = 0.3) {
   p.spine = [lean, 0, 0]; p.chest = [0.1, 0, 0]; p.head = [-lean - 0.08, 0.6 * d, 0];
   return freeHands(p, l, r, [1, -0.5, -0.5], [-1, -0.5, -0.5]);
 }
-/** The left foot down on the ground (stopped), the bike leaning a little onto it. */
+/** The left foot down on the ground beside it (stopped: the bike leaning a little onto it), his hips a little over to that side. */
 function footDown(p) {
-  p.thighL = [-0.3, 0, -0.32]; p.shinL = [0.15, 0, 0]; p.footL = [0.2, 0, 0];
+  p.hipsPos = [p.hipsPos[0] + 0.04, p.hipsPos[1], p.hipsPos[2]];
+  // (the ground RIDER_DROP and the saddle's height under his root, a third of a metre out: sim/bikeDynamics.js groundFoot)
+  p.lFT = [0.32, -(BIKES.motorcycle.seatH - 0.45) + 0.12, 0.2]; p.lFW = 1; p.lKnee = [0.5, 0.2, 1];
   return p;
 }
 /**
@@ -830,18 +863,14 @@ function footDown(p) {
  *   bikeAim, bikeShoot   one-handed: the left hand on its grip, the weapon up in the right
  */
 export function bikeClipPose(name, u = 0.5, t = 0, kind = 'motorcycle') {
-  const p = saddleLegs(pose0());
+  const p = saddleLegs(pose0(), name === 'bikePedal' ? 'bicycle' : kind);
   const d = (u - 0.5) * 2 * BIKE_STEER;
   if (name === 'bikeRide') return onBars(p, d, kind);
   if (name === 'bikeFootDown') return footDown(onBars(p, 0, kind, 0.15));
   if (name === 'bikePedal') {
-    for (const [s, o] of [['R', 0], ['L', Math.PI]]) {
-      const f = TAU * u + o;
-      p['thigh' + s] = [-1.05 - 0.38 * cos(f), 0, s === 'R' ? 0.04 : -0.04];
-      p['shin' + s] = [1.25 + 0.55 * cos(f), 0, 0];
-      p['foot' + s] = [-0.15 + 0.25 * sin(f), 0, 0];
-    }
-    p.hipsPos = [0.012 * sin(TAU * u), -0.52, -0.04];
+    // (the feet on the pedals round the crank: u its turn)
+    pedalFeet(p, TAU * u);
+    p.hipsPos = [0.012 * sin(TAU * u), p.hipsPos[1], p.hipsPos[2]];
     onBars(p, 0, 'bicycle', 0.45);
     p.hips = [0, 0, 0.04 * sin(TAU * u)];
     return p;
@@ -852,7 +881,8 @@ export function bikeClipPose(name, u = 0.5, t = 0, kind = 'motorcycle') {
     return p;
   }
   if (name === 'bikeStand') {
-    p.hipsPos = [0, -0.22, -0.14];
+    // (up off the saddle, his weight on the pegs: the knees bent, his hips back over them)
+    p.hipsPos = [0, -0.25, -0.14];
     p.thighR = [-0.6, 0, 0.05]; p.thighL = [-0.6, 0, -0.05];
     p.shinR = [1.0, 0, 0]; p.shinL = [1.0, 0, 0];
     p.footR = [-0.4, 0, 0]; p.footL = [-0.4, 0, 0];
@@ -877,6 +907,8 @@ export function bikeClipPose(name, u = 0.5, t = 0, kind = 'motorcycle') {
     } else {
       over.thighR = [0.6, 0, -1.0]; over.shinR = [1.2, 0, 0]; over.footR = [0.3, 0, 0];
     }
+    // (the feet free of the pegs until he is over the saddle: the same targets, weighed in as he comes down)
+    for (const q of [side, over]) Object.assign(q, { lFT: ride.lFT, rFT: ride.rFT, lKnee: ride.lKnee, rKnee: ride.rKnee });
     const K = vault ? [[0, side], [0.45, over], [1, ride]] : [[0, side], [0.4, over], [0.7, ride], [1, ride]];
     return keyed(K, u);
   }
@@ -885,6 +917,7 @@ export function bikeClipPose(name, u = 0.5, t = 0, kind = 'motorcycle') {
     const off = freeHands(pose0(), [0.7, 1.4, 0.3], [-0.7, 1.4, 0.3], [1, 0.3, 0], [-1, 0.3, 0]);
     off.hips = [0.4, 0, 1.0]; off.hipsPos = [0.4, -0.2, 0.3]; off.spine = [-0.3, 0, 0.3]; off.head = [0.3, 0, 0];
     off.thighR = [-0.7, 0, 0.4]; off.thighL = [-0.2, 0, -0.5]; off.shinR = [0.9, 0, 0]; off.shinL = [0.5, 0, 0];
+    Object.assign(off, { lFT: ride.lFT, rFT: ride.rFT, lKnee: ride.lKnee, rKnee: ride.rKnee });
     return lerpPose(ride, off, sm01(Math.min(1, u * 1.6)));
   }
   // bikeAim, bikeShoot: the left hand on its grip, up with the weapon in the right
@@ -4466,6 +4499,9 @@ function turnWorld(bone, from, to) {
   bone.updateMatrixWorld(true);
 }
 /** Two bones to a target, any limb (an arm: upper, fore, hand; a leg: thigh, shin, foot). */
+const _ikA = new THREE.Vector3(), _ikB = new THREE.Vector3();
+/** A hand's target within this share of his arm's length (applyIKPose reach: the elbow a little bent). */
+const REACH_K = 0.96;
 export function limbIK(upper, lower, end, T, pole) {
   return armIK(upper, lower, end, T, pole);
 }
@@ -6188,6 +6224,9 @@ export class OperatorFigure {
    * bone there) and `torso` (a world direction: the line from his hips up to his neck turned onto
    * it, about his hips: pelvis, legs and all, not only the spine bent), `twist` (radians about
    * that line: his pelvis turned, + his right hip forward; his chest turned most of the way back).
+   * Or a rider's (render/riderIK.js): `seat` (a world point: his hip joints' middle put there, the
+   * clip's hips moved by as much), `w` ({ seat, hands, feet }: how much of each over the clip's own),
+   * `reach` (his back bent down towards the hands' targets when his arms do not reach them: reachFor).
    */
   setIKPose(p) {
     this.ikPose = p;
@@ -6235,14 +6274,64 @@ export class OperatorFigure {
       }
       g.updateMatrixWorld(true);
     }
+    // (a rider's, render/riderIK.js: his hip joints' middle onto the saddle, the clip's hips moved by
+    // as much as that takes, by its weight; w: how much of each target over the clip's own)
+    const W = P.w ?? null;
+    if (P.seat && (W?.seat ?? 1) > 0) {
+      const mid = B.thighL.getWorldPosition(_ikA).add(B.thighR.getWorldPosition(_ikB)).multiplyScalar(0.5);
+      const d = _ikB.copy(P.seat).sub(mid).multiplyScalar(W?.seat ?? 1);
+      if (d.lengthSq() > 1e-8) {
+        this.ikHips ??= B.hips.position.clone();
+        B.hips.position.copy(B.hips.parent.worldToLocal(B.hips.getWorldPosition(_ikA).add(d)));
+        B.hips.updateMatrixWorld(true);
+      }
+    }
+    // (reach: the hands' targets further than his arms go, his back bent towards them until they do:
+    // a rider down to his bars whatever his body, up on the pegs with his hips back)
+    if (P.reach && (W?.hands ?? 1) > 0) this.reachFor(P.hands);
     const fwd = new THREE.Vector3(0, 0, 1).transformDirection(g.matrixWorld);
     const up = new THREE.Vector3(0, 1, 0).transformDirection(g.matrixWorld);
+    const weigh = (T, end, w) => (w >= 1 ? T : end.getWorldPosition(new THREE.Vector3()).lerp(T, w));
     for (const s of ['L', 'R']) {
       const out = new THREE.Vector3(s === 'L' ? 1 : -1, 0, 0).transformDirection(g.matrixWorld);
-      const T = P.hands?.[s];
-      if (T) limbIK(B['upperArm' + s], B['foreArm' + s], B['hand' + s], T, P.elbow?.[s] ?? out.clone().multiplyScalar(0.8).addScaledVector(up, -0.6).addScaledVector(fwd, -0.3));
-      const Fp = P.feet?.[s];
-      if (Fp) limbIK(B['thigh' + s], B['shin' + s], B['foot' + s], Fp, P.knee?.[s] ?? fwd.clone().addScaledVector(out, 0.7).addScaledVector(up, 0.2));
+      const wh = W?.hands ?? 1, wf = W?.feet ?? 1;
+      const T = wh > 0 ? P.hands?.[s] : null;
+      if (T) limbIK(B['upperArm' + s], B['foreArm' + s], B['hand' + s], weigh(T, B['hand' + s], wh), P.elbow?.[s] ?? out.clone().multiplyScalar(0.8).addScaledVector(up, -0.6).addScaledVector(fwd, -0.3));
+      const Fp = wf > 0 ? P.feet?.[s] : null;
+      if (Fp) limbIK(B['thigh' + s], B['shin' + s], B['foot' + s], weigh(Fp, B['foot' + s], wf), P.knee?.[s] ?? fwd.clone().addScaledVector(out, 0.7).addScaledVector(up, 0.2));
+    }
+  }
+  /**
+   * (applyIKPose's) His spine and chest bent (undone next frame) until each hand's world target T.L /
+   * T.R is within his arm's reach of its shoulder (REACH_K of the arm's length): a few steps, each
+   * turning the torso about the axis that brings the shoulders towards the farthest hand's target.
+   */
+  reachFor(T) {
+    const B = this.bones;
+    const arm = (s) => B['upperArm' + s].getWorldPosition(_ikA).distanceTo(B['foreArm' + s].getWorldPosition(_ikB)) + B['foreArm' + s].getWorldPosition(_ikA).distanceTo(B['hand' + s].getWorldPosition(_ikB));
+    const reach = { L: REACH_K * arm('L'), R: REACH_K * arm('R') };
+    for (let it = 0; it < 5; it++) {
+      let worst = 0, side = null;
+      for (const s of ['L', 'R']) {
+        if (!T?.[s]) continue;
+        const ex = B['upperArm' + s].getWorldPosition(_ikA).distanceTo(T[s]) - reach[s];
+        if (ex > worst) (worst = ex), (side = s);
+      }
+      if (worst < 0.004) return;
+      const piv = B.spine.getWorldPosition(new THREE.Vector3());
+      const sh = B['upperArm' + side].getWorldPosition(new THREE.Vector3()).sub(piv);
+      const to = T[side].clone().sub(piv);
+      const axis = new THREE.Vector3().crossVectors(sh, to);
+      if (axis.lengthSq() < 1e-8) return;
+      axis.normalize();
+      const ang = Math.min(0.5, (1.15 * worst) / Math.max(0.2, sh.length()));
+      for (const [b, k] of [[B.spine, 0.55], [B.chest, 0.45]]) {
+        const pq = b.parent.getWorldQuaternion(new THREE.Quaternion());
+        const ql = pq.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(axis, ang * k)).multiply(pq);
+        b.quaternion.premultiply(ql);
+        this.bent.push([b, ql.invert()]);
+        b.updateMatrixWorld(true);
+      }
     }
   }
   /**

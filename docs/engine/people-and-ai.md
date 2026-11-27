@@ -1374,6 +1374,13 @@ map onto them: the intro's passengers in coat, waistcoat, breeches, stockings an
 round hat; the yard's captain (`CrewDrawing.lookOf`) in his blue coat with its skirts and his
 cocked hat.
 
+On a motorcycle or a bicycle the stand-in sits **astride** (`add(..., { astride, pedal, quat, pivot })`,
+`FIG_FLAG.astride`): turned with the bike, its hips on the saddle, the thighs forward and the shins
+bent back about the knee (`CROWD_ASTRIDE`), the legs out either side by the pegs, pedalling in turn on
+a bicycle, the arms forward to the bars; `footAt` / `astrideLeg` are the shader's legs in JS for the
+tests (render/enemies.js `bikeStandIn`; the plain soldier is posed the same way). Before, a rider
+waiting for his figure stood (or walked) on the bike, his feet at the pegs' height.
+
 `window.fire.figures()` says whether they are in: `{ ready, people: { loading, ready, lo }, crews:
 [{ name, loading, ready, lo }] }`. A still or a check waits on it (the capture helper's `FIGS=<s>`)
 rather than on a fixed time.

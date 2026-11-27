@@ -1,5 +1,6 @@
 import { carSpec, makeCar, sfx, massOf, hasEnergy, carRot, G } from './carPhysics.js';
 import { knows } from '../ai/skills.js';
+import { legK } from './body.js';
 
 /**
  * Two wheels (PLAN3 AE): a motorcycle (a ~165 kg, 48 kW trail bike) and a bicycle (13 kg, its
@@ -421,6 +422,108 @@ export function bikeToWorld(c, l) {
 export function bikeFrame(c) {
   const R = carRot(c.yaw, (c.pitchG ?? 0) + (c.bk?.fallen ? 0 : c.pitchS ?? 0), c.rollG ?? c.roll ?? 0);
   return { f: [R[0], R[3], R[6]], u: [R[1], R[4], R[7]], r: [R[2], R[5], R[8]] };
+}
+
+/**
+ * Where a rider meets each bike, in its frame (x forward, y up, z right; rig/motorcycleMesh.js
+ * draws its parts there): the saddle's top, the steering head and its rake, the bars over it (their
+ * height up the steering axis, their half-width), a motorcycle's footpegs (the rider's and the
+ * pillion's: x, y, the boot's z) and a bicycle's crank (its axle, its arm, the pedals' z).
+ */
+export const BIKE_GEO = {
+  motorcycle: { seatTop: 0.88, head: [0.5, 0.92], rake: 0.45, barH: 0.13, barHalf: 0.36, peg: [-0.18, 0.38, 0.19], pillionPeg: [-0.6, 0.44, 0.2] },
+  bicycle: { seatTop: 0.975, head: [0.43, 0.8], rake: 0.3, barH: 0.17, barHalf: 0.3, crank: [-0.05, 0.3], arm: 0.17, pedalZ: 0.12 },
+};
+/** A seat's figure root under it (his feet: the seat less this; = sim/cars.js SEAT_DROP). */
+export const RIDER_DROP = 0.45;
+/** m: his hip joints over the saddle's top (what he sits on is below them); the hand's middle in from a bar's end. */
+export const HIP_UP = 0.08, GRIP_IN = 0.06;
+/** m: his ankle from the ball of his foot on a peg or a pedal (back along the bike, up). */
+export const ANKLE_ON = [0.07, 0.085];
+
+/** m: his wrist behind the grip he holds (towards him, in the bars' own frame). */
+export const WRIST_BACK = 0.06;
+/**
+ * A grip's middle (side +1 the right, -1 the left) with the bars turned `steer` (rad), in the bike's
+ * frame; back (m) behind it towards the rider (WRIST_BACK: where his wrist is, holding it).
+ */
+export function gripAt(kind, steer = 0, side = 1, back = 0) {
+  const G = BIKE_GEO[bikeKind(kind)];
+  const x0 = -0.04 - back, y0 = G.barH, z0 = side * (G.barHalf - GRIP_IN);
+  // (as the mesh turns them: about the steering axis, then the head's rake)
+  const cs = Math.cos(steer), sn = Math.sin(steer);
+  const x1 = x0 * cs + z0 * sn, z1 = -x0 * sn + z0 * cs;
+  const cr = Math.cos(G.rake), sr = Math.sin(G.rake);
+  return [G.head[0] + x1 * cr - y0 * sr, G.head[1] + x1 * sr + y0 * cr, z1];
+}
+/** A bicycle's pedal (side +1 the right) with its cranks turned `crank` (rad; 0: the right one at the top), in its frame. */
+export function pedalAt(crank = 0, side = 1) {
+  const G = BIKE_GEO.bicycle;
+  return [G.crank[0] + side * G.arm * Math.sin(crank), G.crank[1] + side * G.arm * Math.cos(crank), side * G.pedalZ];
+}
+/** A point of the bike's frame in the figure space of the man on seat s (his root RIDER_DROP under it; +z ahead, +x his left). */
+export const bikeToFigure = (s, l) => [-l[2], l[1] - (s.at[1] - RIDER_DROP), l[0] - s.at[0]];
+/** A world point in the bike's frame (bikeToWorld's inverse, without the wheelie). */
+export function worldToBike(c, w) {
+  const R = carRot(c.yaw, c.pitchG ?? 0, c.rollG ?? c.roll ?? 0);
+  const d = [w[0] - c.x, w[1] - c.y, w[2] - c.z];
+  return [R[0] * d[0] + R[3] * d[1] + R[6] * d[2], R[1] * d[0] + R[4] * d[1] + R[7] * d[2], R[2] * d[0] + R[5] * d[1] + R[8] * d[2]];
+}
+const sm01 = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
+/**
+ * Where the man on seat s puts himself on it for the clip A (riderAnim's { anim, phase }), in the
+ * bike's frame: seat (his hip joints' middle, over the saddle), feet { L, R } (his ankles: the balls
+ * of his feet on the pegs, or on the pedals at the crank's turn; stopped, the left on the ground),
+ * hands { L, R } (on the grips at the bars' turn; a pillion's at the rider's waist), knee { L, R }
+ * (directions: forward, in to the tank or the top tube), w { seat, feet, hands } how much of each
+ * (getting on, the vault: the clip's own until he is over the saddle). null: the clip alone
+ * (thrown off). The renderers put the figure's hips, hands and feet there (render/riderIK.js,
+ * operator/rig.js applyIKPose), whatever his body (sim/body.js), however the bike leans and steers.
+ */
+export function riderPoints(c, s, A) {
+  if (!c?.bk || !s || !A?.anim || !/^bike/.test(A.anim) || A.anim === 'bikeFall') return null;
+  const K = c.bk, kind = bikeKind(K.kind), G = BIKE_GEO[kind];
+  const ankle = (p) => [p[0] - ANKLE_ON[0], p[1] + ANKLE_ON[1], p[2]];
+  const inK = kind === 'bicycle' ? 0.12 : 0.22;
+  const out = {
+    seat: [s.at[0], G.seatTop + (s.at[1] - BIKES[kind].seatH) + HIP_UP, s.at[2]],
+    feet: {}, hands: {}, knee: { L: [1, 0.35, -inK], R: [1, 0.35, inK] }, w: { seat: 1, feet: 1, hands: 1 },
+  };
+  if (!s.drive) {
+    // the pillion: his feet on the pillion pegs, his hands at the rider's waist
+    const P = G.pillionPeg ?? [s.at[0] - 0.05, 0.42, 0.2];
+    out.feet = { L: ankle([P[0], P[1], -P[2]]), R: ankle(P) };
+    out.hands = { L: [s.at[0] + 0.32, G.seatTop + 0.24, -0.15], R: [s.at[0] + 0.32, G.seatTop + 0.24, 0.15] };
+    return out;
+  }
+  out.hands = { L: gripAt(kind, c.steer ?? 0, -1, WRIST_BACK), R: gripAt(kind, c.steer ?? 0, 1, WRIST_BACK) };
+  if (kind === 'bicycle') out.feet = { L: ankle(pedalAt(K.crank ?? 0, -1)), R: ankle(pedalAt(K.crank ?? 0, 1)) };
+  else out.feet = { L: ankle([G.peg[0], G.peg[1], -G.peg[2]]), R: ankle(G.peg) };
+  const a = A.anim, u = A.phase ?? 1;
+  if (a === 'bikeFootDown') {
+    // (his hips slid over towards that foot; off a bicycle's saddle, forward and down over its top tube)
+    out.feet.L = groundFoot(c, s, -1);
+    // (shorter legs than the average man's, sim/body.js: further over and down, to reach the ground)
+    const short = Math.max(0, 1 - legK(typeof s.who?.body === 'object' ? s.who.body : null)) * 0.86;
+    out.seat = kind === 'bicycle' ? [s.at[0] + 0.2, 0.9 - 0.6 * short, -0.03 - 0.3 * short] : [out.seat[0], out.seat[1] - 0.05 - 0.6 * short, out.seat[2] - 0.07 - 0.3 * short];
+  }
+  else if (a === 'bikeStand') out.seat = null; // (up off the saddle, on the pegs: the clip's hips)
+  else if (a === 'bikeAim' || a === 'bikeShoot') out.hands.R = null; // (the weapon in the right)
+  else if (a === 'bikeMount') out.w.seat = out.w.feet = sm01((u - 0.5) / 0.2); // (a leg over, then down into the saddle)
+  else if (a === 'bikeVault') {
+    // running at it, his hands to the bars as he jumps; the saddle and the pegs as he lands
+    out.w.hands = sm01((u - 0.3) / 0.25);
+    out.w.seat = out.w.feet = sm01((u - 0.8) / 0.15);
+  }
+  return out;
+}
+/** His foot down on the ground beside it (side -1 the left), the ankle over the sole: in the bike's frame. */
+export function groundFoot(c, s, side = -1) {
+  const x = s.at[0] + (c.bk?.kind === 'bicycle' ? 0.3 : 0.1), z = side * 0.32;
+  // (the ground: level with its contact line, where the bike's lean puts it under that point)
+  const R = carRot(c.yaw, c.pitchG ?? 0, c.rollG ?? c.roll ?? 0);
+  const y = (0.1 - R[3] * x - R[5] * z) / Math.max(0.3, R[4]);
+  return [x, y, z];
 }
 
 /** The clip a man on it is in, and its phase (operator/rig.js bikeClipPose). */

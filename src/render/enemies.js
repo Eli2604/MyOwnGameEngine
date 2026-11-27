@@ -20,9 +20,11 @@ import { zonePhysics } from '../sim/timeZones.js';
 import { FigureRagdoll, RAGDOLLS, applyBones, simBones } from '../operator/ragdoll.js';
 import { FigurePool } from './figurePool.js';
 import { bareAssets, stripKit } from './bareFigure.js';
-import { CrowdFigures, CROWD_FIG, figureLook, seedOf } from './crowdFigures.js';
+import { CrowdFigures, CROWD_FIG, CROWD_ASTRIDE, figureLook, seedOf } from './crowdFigures.js';
 import { teamLooks } from '../ai/friendlyFire.js';
 import { BOARD, SIT_DUCK, ALIGHT } from '../sim/occupants.js';
+import { riderIK, dismountPose, DISMOUNT_T } from './riderIK.js';
+import { riderAnim, bikeToWorld, bikeFrame, BIKE_GEO, HIP_UP, RIDER_DROP } from '../sim/bikeDynamics.js';
 
 /**
  * The soldiers' level of detail (render/lod.js), by their size on the screen (radius ~0.9 m):
@@ -155,6 +157,35 @@ export function carRest(e) {
   return null;
 }
 /**
+ * A man on a motorcycle or a bicycle as the figures that are not the sculpted one draw him (the far
+ * crowd's stand-in, render/crowdFigures.js; the plain guard until the sculpted figures load):
+ * astride, not standing on it. hip: his hip joints' middle in the world (HIP_UP over the saddle, with
+ * the bike's lean and wheelie), hipY: that over his root (the figure's own frame), quat: the figure
+ * turned with the bike ([x, y, z, w]: its lean, pitch and heading), thigh: the thighs forward (rad;
+ * the knees bent back by CROWD_ASTRIDE.knee of it, the legs out either side), pedal: the pedalling's
+ * rate (rad/s; 0: the feet still on the pegs). null if he is not on one.
+ */
+const _bq = new THREE.Quaternion(), _bm = new THREE.Matrix4(), _bY = new THREE.Vector3(0, 1, 0);
+export function bikeStandIn(e) {
+  const c = e?.onBike;
+  if (!c?.bk || e.dead || e.ejected) return null;
+  const s = c.seats?.find((q) => q.who === e) ?? c.seats?.find((q) => q.drive);
+  if (!s) return null;
+  const kind = c.bk.kind === 'bicycle' ? 'bicycle' : 'motorcycle';
+  const G = BIKE_GEO[kind];
+  const y = G.seatTop + (s.drive ? 0 : s.at[1] - c.spec.B.seatH) + HIP_UP;
+  const F = bikeFrame(c);
+  _bm.makeBasis(_bv.set(...F.f), _bv2.set(...F.u), _bv3.set(...F.r));
+  _bq.setFromRotationMatrix(_bm).multiply(_tiltQ.setFromAxisAngle(_bY, Math.PI / 2));
+  const A = riderAnim(c, s, e);
+  return {
+    hip: bikeToWorld(c, [s.at[0], y, s.at[2]]), hipY: y - (s.at[1] - RIDER_DROP), quat: _bq.toArray(),
+    thigh: kind === 'bicycle' ? 0.35 : 0.8, pedal: A.anim === 'bikePedal' ? Math.max(2, Math.abs(c.u ?? 0) / c.spec.B.wheelR / 2.6) : 0,
+  };
+}
+const _bv = new THREE.Vector3(), _bv2 = new THREE.Vector3(), _bv3 = new THREE.Vector3();
+
+/**
  * The plain figure posed as a ragdoll the sim has (sim/bodyRagdoll.js m.body.bones: each part's
  * bone frame in the world, { p, q }; identity is the rig's rest pose, as the plain figure's own is
  * near enough): his hips where its pelvis is, every part turned as its body is, from its parent's.
@@ -254,6 +285,7 @@ export function resetFigure(f) {
   f.stainsSeen = 0;
   f.aiState = null;
   f.animT = f.rollT = f.previewT = undefined;
+  f.rideIK = f.rodeOn = f.offBike = f.rideEase = null;
   f.lodDt = 0;
   f.group.visible = true;
   f.play?.('idle', { restart: true, fade: 0 });
@@ -859,6 +891,13 @@ export class EnemyRenderer {
         C.add(B.hips.p[0], B.hips.p[1], B.hips.p[2], yw, look, { quat: B.spine.q, pivot: CROWD_FIG.hip, seed });
         continue;
       }
+      // on a motorcycle or a bicycle: astride it, turned with it (his hips on the saddle, the legs down
+      // either side to the pegs or pedals, the hands forward to the bars): not standing on it
+      const bk = bikeStandIn(e);
+      if (bk) {
+        C.add(bk.hip[0], bk.hip[1], bk.hip[2], yw, look, { astride: bk.thigh, pedal: bk.pedal, quat: bk.quat, pivot: CROWD_FIG.hip, seed });
+        continue;
+      }
       // in a car's seat or getting into it: sitting, leaning back against the seat back
       // (on a horse, in a howdah: seated, far off)
       if (e.mount && !e.dead) {
@@ -922,6 +961,14 @@ export class EnemyRenderer {
     f.speed = (f.speed ?? 0) * 0.8 + sp * 0.2;
     let name;
     const sq = e.squad && !e.guardCtl; // the squad AI animates it (a guard on patrol: the guard AI)
+    // off the bike he rode since the last frame, slowly and on his feet: he gets off it (render/riderIK.js)
+    if (f.rodeOn && !e.onBike && !e.bikeVault) {
+      const c = f.rodeOn;
+      f.rodeOn = null;
+      if (!e.dead && !e.ejected && !e.thrown && !e.body && !c.bk?.fallen && Math.abs(c.u ?? 0) < 3 && Math.hypot(c.x - e.p[0], c.z - e.p[2]) < 2.5) f.offBike = { c, t: 0 };
+    }
+    if (f.offBike && f.offBike.t >= DISMOUNT_T) f.offBike = null;
+    f.rideIK = null; // (set again below while he rides or gets off)
     if (e.held) {
       // seized by the dragon: held crosswise in its jaws, flailing
       g.rotation.set(-(e.heldPitch ?? 0), (e.heldYaw ?? 0) + Math.PI / 2, Math.PI / 2, 'YXZ');
@@ -987,14 +1034,34 @@ export class EnemyRenderer {
       f.setAim(null);
     } else if ((e.bikeVault || (e.onBike && (!sq || e.onBike.seats?.some((s) => s.who === e)))) && !e.dead && !e.ejected) {
       // on a motorcycle or a bicycle (sim/cars.js placeAboard: tilted with it by e.frame), or vaulting onto
-      // one (ai/riding.js): its clip at its phase
+      // one (ai/riding.js): its clip at its phase, and his hips, hands and feet put on its saddle, grips,
+      // pegs or pedals over it (render/riderIK.js: whatever his body, however it leans and steers)
       name = (e.bikeVault ? e.anim : e.bikeAnim ?? e.anim) ?? 'bikeRide';
       if (ONCE[name] ? e.animT !== f.animT || f.shown !== name : f.shown !== name) {
         f.animT = e.animT;
         f.play(name, { restart: !!ONCE[name], fade: 0.2 });
       }
-      f.setPhase(ONCE[name] ? null : (e.bikeVault ? e.animPhase : e.bikePhase ?? e.animPhase) ?? null);
+      const phase = ONCE[name] ? null : (e.bikeVault ? e.animPhase : e.bikePhase ?? e.animPhase) ?? null;
+      f.setPhase(phase);
       f.setAim(null);
+      const c = e.bikeVault?.c ?? e.onBike;
+      const s = c?.seats?.find((q) => q.who === e) ?? c?.seats?.find((q) => q.drive);
+      f.rideIK = c && s ? riderIK(f, c, s, { anim: name, phase }, dt) : null;
+      f.rodeOn = e.bikeVault ? null : c;
+      f.offBike = null;
+    } else if (f.offBike && f.offBike.t < DISMOUNT_T && !e.dead && !e.held && !e.ejected && !e.thrown && !e.body && !e.mount && !e.inCar) {
+      // getting off (render/riderIK.js dismountPose): the mount clip back, from the saddle down beside it
+      const O = f.offBike;
+      O.t += dt;
+      const D = dismountPose(O.c, e, Math.min(1, O.t / DISMOUNT_T));
+      g.position.set(D.p[0], D.p[1], D.p[2]);
+      g.quaternion.copy(D.q);
+      name = 'bikeMount';
+      if (f.shown !== name) f.play(name, { fade: 0.15 });
+      f.setPhase(D.phase);
+      f.setAim(null);
+      const s = O.c.seats?.find((q) => q.drive) ?? O.c.seats?.[0];
+      f.rideIK = s ? riderIK(f, O.c, s, { anim: 'bikeMount', phase: D.phase }, dt) : null;
     } else if (e.rope && !e.dead) {
       // posed by the rope module, whoever's AI he belongs to (a guard too): its clip, looped or once
       name = e.anim ?? 'idle';
@@ -1048,7 +1115,8 @@ export class EnemyRenderer {
     // (in a time zone his clips run at its rate: sim/timeZones.js e.timeRate; still in stasis)
     f.lodDt += e.timeRate === undefined ? dt : dt * e.timeRate;
     // climbing: his hands and feet where ai/climbAI.js put them, his chest towards his hands
-    if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose) : null);
+    // on a bike: his hips, hands and feet on its saddle, grips and pegs or pedals (render/riderIK.js)
+    if (f.setIKPose) f.setIKPose(e.onRock?.pose ? climbIK(e.onRock.pose) : f.rideIK ?? null);
     // his face (operator/faceAnim.js): what he is going through, a line of his said, whom he looks at
     // (his eyes to e.lookAt, or to you while he speaks to you); nothing of it away from the camera
     if (e.dead) f.setFaceState('dead');
@@ -1163,6 +1231,27 @@ export class EnemyRenderer {
       // in a car's seat, or getting into it: down into the seat by k, his back against the seat back
       // (the hips on the cushion, the thighs forward, the shins down to the pedals, his hands to the
       // wheel or his lap, turned with the car)
+      // astride a motorcycle or a bicycle (tilted with it: tiltAboard above): the hips on the saddle,
+      // the knees bent forward either side of it, the feet back down to the pegs or pedals, the hands to the bars
+      const bk = bikeStandIn(e);
+      if (bk) {
+        for (const [leg, s] of [[f.legL, 1], [f.legR, -1]]) {
+          leg.upper.rotation.set(-bk.thigh, 0, -0.22 * s); // (its legL on its -x: out is -z)
+          leg.lower.rotation.set(CROWD_ASTRIDE.knee * bk.thigh, 0, 0);
+          leg.foot.rotation.set(0, 0, 0);
+        }
+        f.hips.position.y = bk.hipY;
+        f.torso.rotation.set(0.3, 0, 0);
+        f.head.rotation.set(-0.25, 0, 0);
+        for (const [arm, s] of [[f.armL, 1], [f.armR, -1]]) {
+          arm.upper.rotation.set(-1.15, 0, -0.1 * s);
+          arm.lower.rotation.set(-0.3, 0, 0);
+        }
+        f.rifle.rotation.set(1.3, -0.2, 0.2);
+        f.rifle.position.set(0.05, 0.24, 0.2);
+        f.torch.visible = false;
+        return;
+      }
       const car = carRest(e);
       if (car) {
         const { k, lean } = car;

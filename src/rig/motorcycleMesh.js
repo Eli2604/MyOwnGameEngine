@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { BIKES } from '../sim/bikeDynamics.js';
+import { BIKES, BIKE_GEO } from '../sim/bikeDynamics.js';
 
 /**
  * A motorcycle's or a bicycle's mesh (PLAN3 AE; sim/bikeDynamics.js, models/motorcycle.js): an
@@ -16,6 +16,8 @@ export function buildMotorcycleMesh(p = {}) {
   const kind = p.kind === 'bicycle' ? 'bicycle' : 'motorcycle';
   const B = BIKES[kind];
   const half = B.wb / 2, R = B.wheelR;
+  // (where the rider's hands, feet and seat go: sim/bikeDynamics.js BIKE_GEO, riderPoints)
+  const GEO = BIKE_GEO[kind];
   const group = new THREE.Group();
   // (the body's pivot: the rear contact; everything in `frame`, back in the bike's own coordinates)
   const body = new THREE.Group();
@@ -72,8 +74,8 @@ export function buildMotorcycleMesh(p = {}) {
   };
   const rear = wheel(frame, V(-half, R));
   // the steering: a head tube raked back; the fork, the front wheel and the bars turn about its axis
-  const H = kind === 'bicycle' ? V(0.43, 0.8) : V(0.5, 0.92);
-  const rake = kind === 'bicycle' ? 0.3 : 0.45;
+  const H = V(GEO.head[0], GEO.head[1]);
+  const rake = GEO.rake;
   const head = new THREE.Group();
   head.position.copy(H);
   head.rotation.z = rake; // (its -y down the steering axis, forward of straight down)
@@ -87,8 +89,8 @@ export function buildMotorcycleMesh(p = {}) {
   front.g.rotation.z = -rake; // (the wheel upright again in the bike's frame)
   // the fork legs from the crown to the axle; the bars over the crown
   for (const s of [-1, 1]) tube(V(0, 0.08, s * (kind === 'bicycle' ? 0.05 : 0.09)), V(axle.x, axle.y, s * (kind === 'bicycle' ? 0.05 : 0.09)), kind === 'bicycle' ? 0.012 : 0.026, kind === 'bicycle' ? paint : chrome, steer);
-  const barH = kind === 'bicycle' ? 0.17 : 0.13;
-  const barHalf = kind === 'bicycle' ? 0.3 : 0.36;
+  const barH = GEO.barH;
+  const barHalf = GEO.barHalf;
   tube(V(0, 0.05, 0), V(-0.02, barH, 0), 0.016, black, steer);
   tube(V(-0.04, barH, -barHalf), V(-0.04, barH, barHalf), 0.012, kind === 'bicycle' ? alu : black, steer);
   for (const s of [-1, 1]) {
@@ -135,7 +137,9 @@ export function buildMotorcycleMesh(p = {}) {
     for (const s of [-1, 1]) tube(V(-0.22, 0.38, s * 0.1), V(-half, R, s * 0.1), 0.022, alu);
     tube(V(-0.3, 0.75, 0), V(-0.42, 0.42, 0), 0.03, new THREE.MeshStandardMaterial({ color: 0xd8a017, roughness: 0.4, metalness: 0.5 }));
     // the pegs and the gear and brake pedals
-    for (const s of [-1, 1]) tube(V(-0.18, 0.38, s * 0.12), V(-0.18, 0.38, s * 0.24), 0.015, black);
+    for (const s of [-1, 1]) tube(V(GEO.peg[0], GEO.peg[1], s * 0.12), V(GEO.peg[0], GEO.peg[1], s * 0.25), 0.015, black);
+    // (and the pillion's, behind)
+    for (const s of [-1, 1]) tube(V(GEO.pillionPeg[0], GEO.pillionPeg[1], s * 0.13), V(GEO.pillionPeg[0], GEO.pillionPeg[1], s * 0.24), 0.012, black);
   } else {
     // the diamond frame: top, down and seat tubes; the chain and seat stays
     const BB = V(-0.05, 0.3), ST = V(-0.2, 0.82), HT = V(H.x - 0.01, H.y + 0.03), HB = V(H.x + 0.04, H.y - 0.13);
@@ -161,14 +165,14 @@ export function buildMotorcycleMesh(p = {}) {
     frame.add(ring);
     tube(V(-0.05, 0.3, 0.06), V(-half, R, 0.06), 0.003, black); // (the chain's top run)
     cranks = new THREE.Group();
-    cranks.position.set(-0.05, 0.3, 0);
+    cranks.position.set(GEO.crank[0], GEO.crank[1], 0);
     frame.add(cranks);
     for (const s of [-1, 1]) {
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.17, 0.012), alu);
-      arm.position.set(0, (s * 0.17) / 2, s * 0.08);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.02, GEO.arm, 0.012), alu);
+      arm.position.set(0, (s * GEO.arm) / 2, s * 0.08);
       cranks.add(arm);
       const pd = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.015, 0.07), black);
-      pd.position.set(0, s * 0.17, s * 0.12);
+      pd.position.set(0, s * GEO.arm, s * GEO.pedalZ);
       cranks.add(pd);
       pedals.push(pd);
     }
