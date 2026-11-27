@@ -756,7 +756,8 @@ export const SCENARIOS = {
     name: 'Time zones: a stasis, a slow bubble, a fast one',
     description: 'Three bubbles of time of their own, each sunk into the ground round what it holds. In the stasis (left), which comes on after six seconds, a fountain’s jet arcs in from outside and stops where it enters: its drops hang in the air at the top of the arc, more and more, and a log stack burning since the start stands frozen in its flame. In the slow one (middle, a quarter speed) a stack burns at a crawl, its smoke rising slowly; a rifle on its rest fires across it, and in the bubble’s deep core (a hundredth of a speed and less) its rounds crawl, seen, then crack on at full speed out of the far side; a guard on his rounds (ear defenders on: the shots do not draw him) slows as he walks through it. In the fast one (right, twice as fast) a maple sheds its leaves in the wind at double time, a stack burns out twice as fast and what moves leaves trails. Each bubble tinted through and its edge shimmering: blue slow, ice stasis, warm fast; sounds from inside are pitched down or up. Edit world › Time zone: its shape, size, rate, edge and when it comes on. sim/timeZones.js.',
     world: { size: [36, 12, 16], h: 0.2, ground: 'concrete' },
-    weather: w({ ambient: 14, windSpeed: 6, windDir: 90, time: 15, season: 'autumn', day: 300 }),
+    // (a breeze, blowing away from the view: the fast bubble doubles it, and the smoke blown at the camera hid the bubbles)
+    weather: w({ ambient: 14, windSpeed: 2.5, windDir: 270, time: 15, season: 'autumn', day: 300 }),
     timeScale: 1,
     view: { camera: [18, 6, 26] },
     walkStart: { p: [18, null, 2], yaw: Math.PI / 2 },

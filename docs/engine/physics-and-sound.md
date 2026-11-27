@@ -737,7 +737,8 @@ pull sideways) and `timeLab` (each bubble sunk round its props, test/timeZones.t
 rate at each: a stasis coming on at 6 s, a fountain's jet arcing in from outside and hung at the
 top of its arc, a fire frozen burning; a slow bubble with a fire at a crawl, a rifle firing across
 its deep core (rate 0.004) where its rounds crawl, seen, and a guard (deaf to the rifle) on his
-round through it; a fast one with a maple shedding leaves and a fire burning out twice as fast).
+round through it; a fast one with a maple shedding leaves and a fire burning out twice as fast; a
+breeze of 2.5 m/s blowing away from the view: a fast zone doubles the wind in it, and at 6 m/s its smoke blew over the camera).
 
 **Spells in play**: U (Shift+U back) goes through the spells, the gravity and time ones after fire
 bolt, gust, ward, blink and telekinesis (walk/walk.js `SPELL_ORDER`); I casts it where you look
