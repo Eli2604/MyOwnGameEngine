@@ -171,6 +171,7 @@ export function applyLayer(F, p, S) {
       if (si < 0) continue;
       const Sf = S.SURFACES[S.SURFACE_KEYS[si]];
       surf[c] = si;
+      if (F.spec) F.spec[c] = 0; // (painted over a taken-over ground: the surface's own materials now)
       moist[c] = p.moisture ?? 0.2;
       tall[c] = Sf.grass ? p.tall ?? 0 : 0;
       snow[c] = Sf.snow ? p.snow ?? 0.3 : 0;

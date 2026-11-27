@@ -7,7 +7,8 @@ import { World, hash3, F_ANCHOR } from '../sim/world.js';
 import { MODELS, resolveParams } from './index.js';
 import { feastToWorld } from '../sim/feast.js';
 import { waterSurfaceAt } from '../sim/stirrers.js';
-import { resolveTree, rotationMatrix } from './composite.js';
+import { resolveTree, rotationMatrix, flattenObjects } from './composite.js';
+import { landOwners, stripGround, isTakeover } from './groundTakeover.js';
 import { placeSmithy } from '../sim/smithy.js';
 import { placeGroundCover } from '../sim/groundCover.js';
 import { spotToWorld, voyageToWorld } from '../voyage/spots.js';
@@ -253,16 +254,36 @@ export function buildScene(scene) {
 
   const ignitions = [];
   let spawn = null;
+  // a terrain that took over the ground of a scene built in code (models/groundTakeover.js): laid
+  // after the scene's own objects (they stand where they stood), the generator's ground stripped
+  // first; before the vegetation its areas and brushes planted (that stands on it)
+  const deferred = [];
+  const nOwn = flattenObjects(scene.objects ?? []).length;
+  const flush = () => {
+    if (!deferred.length) return;
+    const land = landOwners(world);
+    for (const [oi, obj] of deferred.splice(0)) {
+      stripGround(world, land);
+      const res = placeObject(world, obj, oi);
+      if (obj.ignite && res.ignite) ignitions.push(res.ignite);
+    }
+  };
   const tree = resolveTree(expandVegetation(scene.objects, ws.h), {
     h: ws.h,
     size: ws.size,
     placed: (oi, obj) => {
+      if (isTakeover(obj)) {
+        deferred.push([oi, obj]);
+        return ws.h + (typeof obj.y === 'number' ? obj.y : 0);
+      }
+      if (oi >= nOwn) flush();
       const res = placeObject(world, obj, oi);
       if (obj.ignite && res.ignite) ignitions.push(res.ignite);
       spawn ??= res.spawn;
       return world.origins[oi][1];
     },
   });
+  flush();
   anchorCutTrees(world);
   placeGroundCover(world); // mushrooms, grass, wildflowers by their ecology; the webs in the trees (sim/groundCover.js)
   world.objectTree = tree.map(({ path, depth, parent, end, rec, pose }) => ({ path, depth, parent, end, rec, pose }));
@@ -610,9 +631,10 @@ export function placeObject(world, obj, ownerIndex = -1) {
       const k = world.pickups.findIndex((x) => x.id === p.pickup && x.owner === ownerIndex);
       if (k >= 0) pickupTag = k + 1;
     }
-    for (let z = z0; z <= z1; z++)
-      for (let y = y0; y <= y1; y++)
-        for (let x = x0; x <= x1; x++) {
+    // (a height field unturned: each column only from its bottom to its top, not the whole box:
+    // a terrain over a big world is many prims as tall as its highest hill)
+    const colFast = p.shape === 'columns' && R[0] === 1 && R[4] === 1 && R[8] === 1;
+    const visit = (x, y, z) => {
           // world voxel centre -> local
           const wx = (x + 0.5) * h - ox;
           const wy = (y + 0.5) * h - oy;
@@ -621,14 +643,14 @@ export function placeObject(world, obj, ownerIndex = -1) {
           const lx = R[0] * wx + R[3] * wy + R[6] * wz;
           const ly = R[1] * wx + R[4] * wy + R[7] * wz;
           const lz = R[2] * wx + R[5] * wy + R[8] * wz;
-          if (!test(lx, ly, lz)) continue;
+          if (!test(lx, ly, lz)) return;
           const i = world.idx(x, y, z);
-          if (mode === 'fill' && world.mat[i]) continue;
-          if (mode === 'replace' && !world.mat[i]) continue;
-          if (fill < 1 && hash3(i * 13 + salt) > fill) continue;
+          if (mode === 'fill' && world.mat[i]) return;
+          if (mode === 'replace' && !world.mat[i]) return;
+          if (fill < 1 && hash3(i * 13 + salt) > fill) return;
           if (mode === 'carve') {
             if (world.mat[i]) world.clearVoxel(i);
-            continue;
+            return;
           }
           world.setVoxel(i, id, {
             moisture: p.moisture,
@@ -664,7 +686,23 @@ export function placeObject(world, obj, ownerIndex = -1) {
           }
           if (pipe) pipe.voxels.push(i);
           if (wpipe) wpipe.voxels.push(i);
+    };
+    if (colFast) {
+      for (let z = z0; z <= z1; z++)
+        for (let x = x0; x <= x1; x++) {
+          const ci = Math.floor(((x + 0.5) * h - ox - p.x0) / p.cell);
+          const ck = Math.floor(((z + 0.5) * h - oz - p.z0) / p.cell);
+          if (ci < 0 || ck < 0 || ci >= p.nx || ck >= p.nz) continue;
+          const c = ci + p.nx * ck;
+          if (!(p.hi[c] > p.lo[c])) continue;
+          const ya = Math.max(y0, Math.floor((p.lo[c] + oy) / h - 0.5) - 1);
+          const yb = Math.min(y1, Math.ceil((p.hi[c] + oy) / h - 0.5) + 1);
+          for (let y = ya; y <= yb; y++) visit(x, y, z);
         }
+    } else
+      for (let z = z0; z <= z1; z++)
+        for (let y = y0; y <= y1; y++)
+          for (let x = x0; x <= x1; x++) visit(x, y, z);
   }
 
   // the hull plating that survived the carving: where it goes missing below the waterline, the sea comes in

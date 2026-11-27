@@ -1,6 +1,7 @@
 import { VEG_PARAMS } from './vegetation.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { applyLayer } from './terrainLayer.js';
+import { decodeHeightmap, applyHeightmap } from './terrainHeightmap.js';
 
 /**
  * Terrain: the ground of a place, shaped by areas. A flat bed of ground (`base` metres thick, of
@@ -205,14 +206,21 @@ export function terrainField(p, h) {
   const base = p.base;
   const surf0 = Math.max(0, SURFACE_KEYS.indexOf(p.surface));
   const S0 = SURFACES[SURFACE_KEYS[surf0]];
-  const ground = new Float32Array(N).fill(base);
+  // (a ground taken over from a scene built in code: its height map, models/terrainHeightmap.js;
+  // no ground where it has none, the generator's own materials where it is as it was)
+  const HM = p.heightmap ? decodeHeightmap(p.heightmap) : null;
+  const ground = new Float32Array(N).fill(HM ? 0 : base);
   const surf = new Uint8Array(N).fill(surf0);
   const moist = new Float32Array(N).fill(p.moisture);
   const tall = new Float32Array(N).fill(p.tall ?? 0);
-  const fluid = new Float32Array(N).fill(S0.fluid ? base + (p.level ?? -0.2) : -Infinity);
+  const fluid = new Float32Array(N).fill(S0.fluid && !HM ? base + (p.level ?? -0.2) : -Infinity);
   const snow = new Float32Array(N).fill(S0.snow ? p.snow ?? 0.3 : 0);
+  const spec = HM ? new Uint16Array(N) : null; // (1 + its palette entry: the generator's materials; 0: the surface's own)
+  const depth = HM ? new Float32Array(N) : null; // (its column's depth under the top, m)
+  const ground0 = HM ? new Float32Array(N).fill(-1) : null; // (its ground as taken over: -1 none)
+  if (HM) applyHeightmap({ nx, nz, hx, hz, h, ground, surf, fluid, spec, depth, ground0 }, HM, { SURFACE_KEYS });
   // the border: a slope down to the world's ground (or a cliff)
-  if (p.edge > 0)
+  if (p.edge > 0 && !HM)
     for (let k = 0; k < nz; k++)
       for (let i = 0; i < nx; i++) {
         const d = Math.min(p.width / 2 - Math.abs((i - hx) * h), p.depth / 2 - Math.abs((k - hz) * h));
@@ -243,6 +251,7 @@ export function terrainField(p, h) {
         else ground[c] += a.height * w + rough;
         if (!S) continue; // ('keep': its height only)
         surf[c] = si;
+        if (spec) spec[c] = 0;
         moist[c] = a.moisture ?? p.moisture;
         tall[c] = S.grass ? a.tall ?? p.tall ?? 0 : 0;
         fluid[c] = S.fluid ? base + a.level : -Infinity;
@@ -250,9 +259,9 @@ export function terrainField(p, h) {
       }
   });
   // the brushes' layer over the areas (models/terrainLayer.js)
-  if (p.layer) applyLayer({ nx, nz, hx, hz, h, ground, surf, moist, tall, fluid, snow }, p, { SURFACES, SURFACE_KEYS });
+  if (p.layer) applyLayer({ nx, nz, hx, hz, h, ground, surf, moist, tall, fluid, snow, spec }, p, { SURFACES, SURFACE_KEYS });
   for (let c = 0; c < N; c++) if (ground[c] < 0) ground[c] = 0;
-  return { nx, nz, hx, hz, x0, z0, h, ground, surf, moist, tall, fluid, snow };
+  return { nx, nz, hx, hz, x0, z0, h, ground, surf, moist, tall, fluid, snow, ...(HM ? { spec, depth, ground0, palette: HM.palette } : {}) };
 }
 
 /** The colour of grass of a moisture (as the grass patch: cured straw to green). */
@@ -277,16 +286,49 @@ export function terrainPrims(p, F) {
     L.hi[c] = hi;
   };
   const shell = Math.max(p.shell ?? 1.2, 2 * h);
+  // a taken-over ground (models/terrainHeightmap.js): its columns as deep as the generator laid
+  // them, of its materials and colours where it is as it was; laid only into empty cells (what
+  // stands on it and in it, the buildings, quays and trees, as they were: models/groundTakeover.js)
+  const HM = !!F.spec;
+  // (each palette entry's layers, top down: their specs and keys, made once; a layer's key holds
+  // its place in the column, so two layers of one make in a column are two prims)
+  const PAL = HM
+    ? F.palette.map((E) =>
+        (E.layers ?? []).map((L, n) => {
+          const spec = { material: L.m, color: L.color, variation: L.v ?? 0.06, ...(n === 0 && E.moisture != null ? { moisture: E.moisture } : {}), anchored: !L.loose, mode: 'fill' };
+          return { spec, key: `hm|${n}|${L.m}|${L.color?.join(',')}|${spec.variation}|${spec.moisture ?? ''}|${L.loose ? 1 : 0}`, n: (L.n ?? 0) * h };
+        }),
+      )
+    : null;
+  const FLUID = { material: 'water', mode: 'fill' };
+  // down at least to its lowest neighbour's top (outside the terrain: the world's ground), so a
+  // step in the ground shows no gap under the shell (a taken-over ground: its neighbours with ground)
+  const nbt = (cc, out, y) => (out ? (HM ? y : 0) : HM && !(top[cc] > 0) ? y : top[cc]);
+  // (a taken-over column as it was: its ground as taken over, or none there)
+  const same = (cc, out) => out || F.ground0[cc] < 0 || Math.abs(top[cc] - F.ground0[cc]) < h * 0.01;
   for (let k = 0; k < nz; k++)
     for (let i = 0; i < nx; i++) {
       const c = i + nx * k;
       const y = top[c];
       const key = SURFACE_KEYS[surf[c]];
       const S = SURFACES[key];
-      // down at least to its lowest neighbour's top (outside the terrain: the world's ground), so a
-      // step in the ground shows no gap under the shell
-      const nb = Math.min(i > 0 ? top[c - 1] : 0, i < nx - 1 ? top[c + 1] : 0, k > 0 ? top[c - nx] : 0, k < nz - 1 ? top[c + nx] : 0);
-      const bottom = Math.max(0, Math.min(y - shell, nb - h));
+      const nb = Math.min(nbt(c - 1, i === 0, y), nbt(c + 1, i === nx - 1, y), nbt(c - nx, k === 0, y), nbt(c + nx, k === nz - 1, y));
+      // (a taken-over column whose ground and neighbours' are as they were: exactly as deep as it was)
+      const asWas = HM && F.depth[c] > 0 && same(c, false) && same(c - 1, i === 0) && same(c + 1, i === nx - 1) && same(c - nx, k === 0) && same(c + nx, k === nz - 1);
+      const bottom = asWas ? Math.max(0, y - F.depth[c]) : Math.max(0, Math.min(y - (HM && F.depth[c] > 0 ? F.depth[c] : shell), nb - h));
+      const E = HM && F.spec[c] ? PAL[F.spec[c] - 1] : null;
+      if (E) {
+        // its layers from the top down, each as thick as it was, the last one down to the bottom
+        let hi = y;
+        for (let n = 0; n < E.length && hi > bottom; n++) {
+          const lo = n === E.length - 1 || !(E[n].n > 0) ? bottom : Math.max(bottom, hi - E[n].n);
+          put(E[n].key, E[n].spec, c, lo, hi);
+          hi = lo;
+        }
+        const lv = q(fluid[c]);
+        if (lv > y) put('fluid|hm', FLUID, c, y, lv);
+        continue;
+      }
       const thick = (S.thick ?? 1) * h;
       const m = Math.round(moist[c] * 100) / 100;
       const topSpec = S.grass
@@ -307,6 +349,7 @@ export function terrainPrims(p, F) {
         if (lv > y) put(`fluid|${key}`, { material: S.fluid, ...(S.temp ? { temp: S.temp, color: S.fluidColor, variation: 0.05 } : {}) }, c, y, lv);
       }
     }
+  if (HM) for (const L of layers.values()) L.mode = 'fill'; // (a taken-over ground: into the empty cells only)
   return [...layers.values()];
 }
 
@@ -338,6 +381,8 @@ export default {
     areas: { value: DEFAULT_AREAS, list: true, label: 'Areas' },
     // (the Terrain mode's brush strokes: models/terrainLayer.js; null: none)
     layer: { value: null, list: true, label: 'Brush layer' },
+    // (a ground taken over from a scene built in code: models/terrainHeightmap.js, models/groundTakeover.js; null: none)
+    heightmap: { value: null, list: true, label: 'Taken-over ground (height map)' },
   },
   /** A new one: its areas its own (not the defaults' arrays). */
   create(o) {

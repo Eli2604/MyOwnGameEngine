@@ -30,6 +30,7 @@ import { VEG_PARAMS, VEG_KEYS } from '../models/vegetation.js';
 import { layerFor, encodeLayer, decodeLayer, layerEmpty, applyStroke, strokeCells, emptyLayer } from '../models/terrainLayer.js';
 import { MATERIALS, MAT } from '../sim/materials.js';
 import { isPlace } from '../models/composite.js';
+import { startTakeover } from '../models/groundTakeover.js';
 import { terrainFrame, areaAt } from './terrainPanel.js';
 import { norm360 } from './gizmoPose.js';
 
@@ -290,6 +291,54 @@ export class TerrainMode {
     this.k = ed.sel;
     ed.rebuild();
     this.fit();
+  }
+
+  /**
+   * Take over this ground: the scene's voxel ground (laid by its generators) sampled into a terrain
+   * with a height map (models/groundTakeover.js), a few rows of columns a frame with a progress
+   * line, then put in the scene (last: the other objects keep their numbers, and so their seeds)
+   * and the scene rebuilt from it, the generator's ground stripped (models/voxelizer.js). One undo step.
+   */
+  takeOver() {
+    if (this.taking) return Promise.resolve(null);
+    const ed = this.ed;
+    const C = ed.ctx;
+    // (sampled from the world as built: one that has run since, burnt or dug, is built afresh first)
+    if (C.sim?.world?.time > 0) C.restart();
+    const w = C.sim?.world;
+    if (!w) return Promise.resolve(null);
+    const T = startTakeover(w, { name: C.scene.name ?? '' });
+    const t0 = performance.now();
+    this.taking = { line: 'Taking over the ground: 0 %' };
+    this.refresh();
+    const show = (t) => {
+      this.taking.line = t;
+      if (this.progressEl) this.progressEl.textContent = t;
+    };
+    return new Promise((resolve) => {
+      const tick = () => {
+        // (about 8 ms of it a frame)
+        const f0 = performance.now();
+        let r;
+        do r = T.step(8);
+        while (!r.done && performance.now() - f0 < 8);
+        show(`Taking over the ground: ${Math.round(r.progress * 100)} % (${w.nx} × ${w.nz} columns)`);
+        if (!r.done) return void requestAnimationFrame(tick);
+        const { object, stats } = T.result();
+        this.taking = null;
+        ed.snapshot();
+        C.scene.objects.push(object);
+        ed.selectNode(object);
+        this.k = ed.sel;
+        const kb = (b) => (b / 1024).toFixed(0);
+        this.tookOver = `Took over ${stats.columns} of ${stats.of} columns (${stats.palette} kinds of ground) in ${((performance.now() - t0) / 1000).toFixed(1)} s · height map ${kb(stats.text)} KB saved, ${kb(stats.working)} KB in memory.`;
+        ed.rebuild();
+        this.fit();
+        this.refresh();
+        resolve(stats);
+      };
+      requestAnimationFrame(tick);
+    });
   }
 
   /* ---------------- the camera ---------------- */
@@ -678,9 +727,16 @@ export class TerrainMode {
         el('select', { title: 'The terrain you edit', onchange: (e) => ((this.k = +e.target.value), (ed.sel = this.k), (ed.terrain.area = -1), this.fit(), this.refresh()) }, ...terrains.map((t) => el('option', { value: t.k, selected: t.k === this.k }, `${t.node.params?.name ?? 'Terrain'} #${t.k + 1} (${t.node.params?.width ?? 30} × ${t.node.params?.depth ?? 30} m)`))),
       );
     if (!T) {
-      P.append(el('p', { class: 'muted' }, 'This scene has no terrain. A new one covers the world (flat: shape it with the brushes and areas).'), el('button', { class: 'wide', onclick: () => this.newTerrain() }, '+ New terrain'));
+      const busy = !!this.taking;
+      P.append(
+        el('p', { class: 'muted' }, 'This scene has no terrain: its ground is built in code. Take it over to shape the real landscape with the brushes and areas (its buildings, quays, trees and props stay as they are), or lay a new flat terrain over the world.'),
+        el('div', { class: 'row' }, el('button', { class: 'wide', id: 'takeOverGround', disabled: busy, title: 'Sample the scene’s ground (its heights, surfaces and water) into a terrain that then lays it: the brushes, areas, roads and water edit it. Saving the scene keeps it.', onclick: () => this.takeOver() }, '⛰ Take over this ground'), el('button', { class: 'wide', disabled: busy, onclick: () => this.newTerrain() }, '+ New terrain')),
+      );
+      this.progressEl = el('p', { class: 'hint' }, this.taking?.line ?? '');
+      P.append(this.progressEl);
       return;
     }
+    if (T.p.heightmap && this.tookOver) P.append(el('p', { class: 'hint' }, this.tookOver));
     // the view
     P.append(
       el('div', { class: 'row' }, el('button', { 'data-view': 'top', class: this.tilt ? '' : 'on', title: 'Straight down (V)', onclick: () => this.tilt && this.toggleTilt() }, '⊤ Top'), el('button', { 'data-view': 'tilt', class: this.tilt ? 'on' : '', title: 'Tilted, to look at it in 3D: the middle button or Alt + drag turns it (V)', onclick: () => this.tilt || this.toggleTilt() }, '◿ Tilt 3D'), el('button', { title: 'The whole terrain in view (F)', onclick: () => this.fit() }, '⤢ Fit')),
