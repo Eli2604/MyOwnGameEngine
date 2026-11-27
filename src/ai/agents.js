@@ -1,5 +1,6 @@
 import { SPECIES } from '../models/animal.js';
 import { cleanSet, mergeSets } from '../operator/animAdjust.js';
+import { normalizeBody } from '../sim/body.js';
 
 /**
  * Agents and squads as designed in the Rig (PLAN3 V). An agent, in the order it is made: its name
@@ -7,7 +8,8 @@ import { cleanSet, mergeSets } from '../operator/animAdjust.js';
  * bird, a snake...; a vehicle: a car, an SUV, a tank, a motorbike); a human's skill tree (ai/skills.js)
  * and who he is deployed as (ai/archetypes.js), his role and experience; his gear (ai/loadout.js
  * kit: the weapons, the kit); his clothing and looks (clothing and its colour, skin, hair, tattoos,
- * chains, ropes; a dog's breed and size, an animal's coat, a vehicle's paint). Its animations follow
+ * chains, ropes; a dog's breed and size, an animal's coat, a vehicle's paint); a human's body (sim/body.js:
+ * his skeleton's proportions, so his height; the anatomy his hits meet follows it). Its animations follow
  * from the kind, the skills and the gear (editor/animations.js); how a human plays them, his own
  * way, is his `anim` (the Rig's animation editor: { clip: adjustment }, operator/animAdjust.js),
  * over what is kept for everyone deployed as his archetype (loadAnimSets). A squad: its name, its members
@@ -33,7 +35,7 @@ export const KIND_LABELS = { human: 'Human', dog: 'Dog', animal: 'Animal (cat, b
 /** The animals an agent can be (models/animal.js SPECIES) and the vehicles (their scene objects; the paint their bodyColor where they have one). */
 export const ANIMALS = Object.keys(SPECIES);
 export const VEHICLE_TYPES = { car: { label: 'Car', paint: true }, suv: { label: 'SUV', paint: false }, tank: { label: 'Tank', paint: false }, motorcycle: { label: 'Motorbike', paint: true } };
-const DEFAULT = { name: 'Soldier', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, dog: null, animal: null, vehicle: null, anim: null };
+const DEFAULT = { name: 'Soldier', kind: 'human', archetype: 'soldier', role: 'rifleman', skill: 'regular', rank: 'PVT', kit: null, skills: null, looks: null, body: null, dog: null, animal: null, vehicle: null, anim: null };
 
 export function normalizeAgent(a = {}) {
   const o = { ...DEFAULT, ...a };
@@ -49,6 +51,8 @@ export function normalizeAgent(a = {}) {
   }
   if (o.kind === 'vehicle') o.vehicle = { type: 'car', paint: '#2f5fa8', ...(a.vehicle ?? {}) };
   if (o.kind === 'vehicle' && !VEHICLE_TYPES[o.vehicle.type]) o.vehicle.type = 'car';
+  // (a human's body: his skeleton's proportions, sim/body.js; the average man: null)
+  o.body = o.kind === 'human' ? normalizeBody(a.body) : null;
   // (a human's clips adjusted his way: only what changes something kept)
   o.anim = o.kind === 'human' ? cleanSet(a.anim) : null;
   return o;
@@ -143,7 +147,7 @@ export function animOf(a, sets = null) {
 export function agentToMan(a, animSets = null) {
   const A = normalizeAgent(a);
   const anim = animOf(A, animSets);
-  return { name: A.name, archetype: A.archetype, role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(anim ? { anim } : {}) };
+  return { name: A.name, archetype: A.archetype, role: A.role, skill: A.skill, rank: A.rank, ...(A.kit ? { kit: { ...A.kit } } : {}), ...(A.skills ? { skills: A.skills.slice() } : {}), looks: { ...A.looks }, ...(A.body ? { body: { ...A.body } } : {}), ...(anim ? { anim } : {}) };
 }
 
 /** The vehicles a squad may have. */

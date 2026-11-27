@@ -1,4 +1,5 @@
 import { HOLD_KIND, faceFrame, holdsNear } from '../models/climbRock.js';
+import { bodyStats, bf, isAverage, legK, AVG } from '../sim/body.js';
 
 /**
  * The climber on a rock face (docs/plans/PLAN1.md 5), pure: in the rock's own frame (models/climbRock.js:
@@ -45,6 +46,15 @@ import { HOLD_KIND, faceFrame, holdsNear } from '../models/climbRock.js';
  *    he gets his feet back on as soon as he can (nextMove: a foot first).
  */
 export const BODY = { mass: 75, arm: 0.74, leg: 0.95, shoulderUp: 0.46, head: 0.8, shoulderW: 0.19, hipW: 0.1, footBelow: 0.25 };
+/** A climber's measures for his own body (sim/body.js: his arms' reach, his legs, his trunk, shoulders and hips); none: BODY. */
+export function climbDims(B) {
+  if (isAverage(B)) return BODY;
+  const S = bodyStats(B);
+  return {
+    mass: (BODY.mass * S.mass) / 80, arm: (BODY.arm * S.reach) / 0.75, leg: BODY.leg * legK(B), shoulderUp: BODY.shoulderUp * (0.4 * bf(B, 'waist') + 0.6 * bf(B, 'chest')),
+    head: (BODY.head * S.stature) / AVG.stature, shoulderW: BODY.shoulderW * bf(B, 'shoulders'), hipW: BODY.hipW * bf(B, 'hips'), footBelow: BODY.footBelow * legK(B),
+  };
+}
 /**
  * How far the line of his body (hips, spine, neck: the bones) stays out from the face, m: his
  * pelvis, chest and face are ~0.12 – 0.14 m in front of it. On an overhang with his feet on, his
@@ -342,6 +352,7 @@ export function footTech(contacts, com, F) {
  * { ok, com, d (hips out from the face), up (his torso), tech, twist, hang, cut, sol, why }.
  */
 export function bodyPosition(contacts, F, opts = {}) {
+  const BD = opts.dims ?? BODY; // (his own measures: climbDims)
   const hands = contacts.filter((k) => HANDS.has(k.limb));
   const feet = contacts.filter((k) => !HANDS.has(k.limb));
   if (!contacts.length) return { ok: false, why: 'no contact' };
@@ -362,14 +373,14 @@ export function bodyPosition(contacts, F, opts = {}) {
     for (const k of contacts) {
       const side = k.limb.endsWith('L') ? 1 : -1;
       if (HANDS.has(k.limb)) {
-        const sh = add(add(com, mul(up, BODY.shoulderUp)), [side * BODY.shoulderW, 0, 0]);
-        if (len(sub(k.p, sh)) > BODY.arm + 0.04) return false;
+        const sh = add(add(com, mul(up, BD.shoulderUp)), [side * BD.shoulderW, 0, 0]);
+        if (len(sub(k.p, sh)) > BD.arm + 0.04) return false;
       } else {
-        const hip = add(com, [side * BODY.hipW, 0, 0]);
-        if (len(sub(k.p, hip)) > BODY.leg + 0.04) return false;
+        const hip = add(com, [side * BD.hipW, 0, 0]);
+        if (len(sub(k.p, hip)) > BD.leg + 0.04) return false;
         // (his feet below his hips: a high step, no higher; a hook out to the side, up to above them)
         const hook = tech[k.limb] === 'heel' || tech[k.limb] === 'toeHook';
-        if (!hook && k.p[1] > com[1] - BODY.footBelow) return false;
+        if (!hook && k.p[1] > com[1] - BD.footBelow) return false;
       }
     }
     return true;
@@ -383,7 +394,7 @@ export function bodyPosition(contacts, F, opts = {}) {
     if (overhang && feetOn && (d < (drop ? CLEAR.drop : CLEAR.overhang[0]) - 1e-9 || d > CLEAR.overhang[1] + 1e-9)) return null;
     const up = torsoDir(com, d, hm, F, feetOn);
     // (his chest and head: clear of the rock; under an overhang it is further out the higher it goes)
-    for (const s of [0.3, BODY.shoulderUp, BODY.head]) if (outOf(add(com, mul(up, s))) < Math.min(CLEAR.chest, CLEAR.head) - 0.01) return null;
+    for (const s of [0.3, BD.shoulderUp, BD.head]) if (outOf(add(com, mul(up, s))) < Math.min(CLEAR.chest, CLEAR.head) - 0.01) return null;
     if (!reachOk(com, up, tech)) return { reach: false };
     // a hook pulls: the force on him towards the hold across the face and in to the wall
     let cs = contacts.map((k) => {
@@ -466,7 +477,8 @@ export function stepPump(cl, sol, dt) {
 /** A climber on rock H (extractHolds), starting at the holds given (limb → hold, or { p } to smear). */
 export function newClimber(H, start, opts = {}) {
   const F = faceFrame(H.spec.lean);
-  const cl = { H, F, limbs: {}, pump: { handL: 0, handR: 0 }, level: opts.level ?? 'regular', falling: false, t: 0 };
+  // (opts.body: his body, sim/body.js: his reach, legs and trunk: climbDims)
+  const cl = { H, F, limbs: {}, pump: { handL: 0, handR: 0 }, level: opts.level ?? 'regular', falling: false, t: 0, dims: climbDims(opts.body), body0: opts.body ?? null };
   for (const l of LIMBS) cl.limbs[l] = start[l] ? (start[l].kind ? { hold: start[l] } : { p: start[l].p }) : null;
   settle(cl);
   return cl;
@@ -479,7 +491,7 @@ export function contactsOf(cl) {
 }
 /** Find his body for his contacts: { ok, … }; sets cl.com, cl.d, cl.sol. */
 export function settle(cl) {
-  const b = bodyPosition(contactsOf(cl), cl.F);
+  const b = bodyPosition(contactsOf(cl), cl.F, { dims: cl.dims });
   // (no stance with his feet on: they come off, he hangs from his hands)
   if (b.ok && b.cut) for (const l of b.cut) cl.limbs[l] = null;
   cl.body = b;
@@ -517,8 +529,9 @@ export function bestMove(cl, limb, dir = [0, 1, 0], opts = {}) {
   const hand = HANDS.has(limb);
   const side = limb.endsWith('L') ? 1 : -1;
   const com = cl.com ?? [0, 1, 0.3];
-  const root = hand ? add(add(com, mul(cl.body?.up ?? cl.F.U, BODY.shoulderUp)), [side * BODY.shoulderW, 0, 0]) : add(com, [side * BODY.hipW, 0, 0]);
-  const reach = (hand ? BODY.arm : BODY.leg) + 0.25 + (opts.extra ?? 0); // (his body moves with the limb; a dyno: further)
+  const D = cl.dims ?? BODY;
+  const root = hand ? add(add(com, mul(cl.body?.up ?? cl.F.U, D.shoulderUp)), [side * D.shoulderW, 0, 0]) : add(com, [side * D.hipW, 0, 0]);
+  const reach = (hand ? D.arm : D.leg) + 0.25 + (opts.extra ?? 0); // (his body moves with the limb; a dyno: further)
   // (a foot off the rock put back on: any foothold that holds him, the gain not asked)
   const place = !hand && !cl.limbs[limb] && opts.place;
   const from = cl.limbs[limb]?.hold?.p ?? cl.limbs[limb]?.p ?? root;
@@ -530,7 +543,7 @@ export function bestMove(cl, limb, dir = [0, 1, 0], opts = {}) {
     if (!place && gain < (opts.minGain ?? 0.05)) continue;
     const limbs = { ...cl.limbs, [limb]: { hold: h } };
     const contacts = LIMBS.filter((l) => limbs[l]).map((l) => contactOf(l, limbs[l], cl.F, cl));
-    const b = bodyPosition(contacts, cl.F);
+    const b = bodyPosition(contacts, cl.F, { dims: cl.dims });
     if (!b.ok) continue;
     // (a foot that cannot stay there is no move; a reach that cuts his feet loose: all on his arms)
     if (!hand && b.cut) continue;
@@ -548,13 +561,14 @@ export const DYNO = { reach: 0.55, minGain: 0.45 };
 export function dynoTarget(cl, dir = [0, 1, 0], opts = {}) {
   const com = cl.com ?? [0, 1, 0.3];
   const H = cl.H;
+  const D = cl.dims ?? BODY;
   let best = null;
   for (const limb of ['handL', 'handR']) {
     const other = limb === 'handL' ? 'handR' : 'handL';
     const side = limb.endsWith('L') ? 1 : -1;
-    const root = add(add(com, mul(cl.F.U, BODY.shoulderUp)), [side * BODY.shoulderW, 0, 0]);
+    const root = add(add(com, mul(cl.F.U, D.shoulderUp)), [side * D.shoulderW, 0, 0]);
     const from = cl.limbs[limb]?.hold?.p ?? root;
-    const cand = holdsNear(H, root, BODY.arm + 0.25 + DYNO.reach, (h) => h.kind !== 'smear' && h.kind !== 'undercling' && (!opts.allow || opts.allow(h, limb)));
+    const cand = holdsNear(H, root, D.arm + 0.25 + DYNO.reach, (h) => h.kind !== 'smear' && h.kind !== 'undercling' && (!opts.allow || opts.allow(h, limb)));
     for (const h of cand) {
       const gain = dot(sub(h.p, from), dir);
       if (gain < DYNO.minGain) continue;
@@ -565,7 +579,7 @@ export function dynoTarget(cl, dir = [0, 1, 0], opts = {}) {
       for (const keep of [true, false]) {
         const limbs = { [limb]: { hold: h }, [other]: keep ? cl.limbs[other] : null, footL: fL ? { hold: fL } : null, footR: fR ? { hold: fR } : null };
         const contacts = LIMBS.filter((l) => limbs[l]).map((l) => contactOf(l, limbs[l], cl.F, cl));
-        const bp = bodyPosition(contacts, cl.F);
+        const bp = bodyPosition(contacts, cl.F, { dims: cl.dims });
         if (!bp.ok) continue;
         const score = gain + h.quality - bp.sol.armForce * 0.3;
         if (!best || score > best.score) best = { limb, hold: h, limbs, body: bp, gain, score };

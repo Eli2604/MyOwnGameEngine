@@ -171,6 +171,58 @@ and feet.
 - **Echo**: arteries red, veins blue, the organs, a bleeding wound pulsing where it went in.
 - **How to switch it**: **Y** in the walk-through cycles normal / x-ray / echo; `?vision=xray|echo`;
   a film camera's **Vision**.
+- **His own body**: each man's figure is built for his body (`e.body`, below): a tall man's skeleton is
+  drawn tall.
+
+### His body: the skeleton's proportions (sim/body.js)
+
+The sculpting tool's first layer (docs/TODO.md, phase 1): each bone's length and width, kept with the
+agent (ai/agents.js `body`) and carried into scenes and Play (models/squad.js men, the world's man
+`e.body`, models/voxelizer.js). Null is the average man (1.80 m, 80 kg).
+- **Fields** (`BODY_FIELDS`, factors of the average man's): head size; neck length and width; the
+  chest (thoracic spine) and waist (lumbar) lengths; the torso's width; shoulder and hip width; each
+  arm and leg bone's length and width; hand and foot size. **Presets** (`BODY_PRESETS`): average,
+  tall and lean (1.98 m), short and stocky (1.60 m), heavy (120 kg), woman (1.69 m), teenager (1.61 m).
+- **Height is the result**: `stature(B)` adds the bones up, feet to crown; no field scales the whole.
+- **What follows** (`bodyStats`): mass (each segment's share by its volume), reach, the height he
+  reaches, stride, strength (the limbs' cross-section; muscle comes in phase 2).
+  - Mobility (ai/loadout.js `mobility(total, { build })`, `applyKit` from `m.body`): his mass carries
+    the load, his stride sets the walk, run and sprint (by the square root, as the Froude number
+    has it), his reach the jump climb, his legs the vault.
+  - Rock climbing (ai/climb.js `climbDims`, `newClimber(H, start, { body })`): his arm's reach, legs,
+    shoulders and hips decide which holds he reaches and where his body hangs.
+- **The layout** (`layout(nodes, B, ground)`): a tree of joints, each with its bone's map (along its
+  axis by the length, across by the width); a child joint is the parent's mapped joint plus the
+  parent's map of the offset (the shoulders' own width); the whole put back on his feet. The figure
+  and the anatomy both use it.
+- **The anatomy follows** (sim/anatomy.js `segmentsOf(B)`, cached per body): every segment's axis
+  where his bones put it, its radius, bone (radius, fracture energy by the cross-section, the spine
+  behind the axis), vessels (round the axis as a fraction of the radius) and organs (moved and scaled
+  with their segment). `posed`, `hitAt`, `pathThrough` and the wound records use the man's own;
+  crouched and lying he folds at his own knees and hips. So a round at 1.45 m goes through a tall
+  man's heart and a short man's skull. The x-ray and echo draw each body's own (`figure(mode,
+  stance, body)`; `anatomyGroups` for a figure to wear on its bones).
+- **The figure** (operator/rig.js `OperatorFigure.setBody`, render/enemies.js per man; pooled
+  figures take each man's):
+  - The bones are moved to his joints, and the shared sculpt is bound to them through each bone's
+    map in the skeleton's inverses (`v' = J' + M (v − J)`). The same meshes, material and shader skin
+    onto any body: nothing re-sculpted, no program compiled. Meshes bound later (a beard, a coat's
+    skirts) keep his inverses (bound with an identity bind matrix).
+  - The clips stay the average man's. Each frame `fitPose` fits them to him: his hips drop by his
+    legs' length (the feet planted where the clip has them, on the ground); the weapon is placed with
+    his shoulders; each hand reaches its grip (or, free, swings with his arm's length), and each foot
+    is put back when thigh and shin are of different proportions (two-bone IK in the parent's frame,
+    the end bone turned as the clip has it). It is undone at the start of the next frame, as the
+    twist and look are. Bone transforms only, nothing allocated: about 2–5 µs a man a frame (node).
+  - What hangs on his bones moves with them (`fitBody`): the pack, the belt's kit, the sheath, the
+    hats, helmet and goggles (scaled with his head); his hit zones (`ZONES`) on his bones' new
+    lengths and widths. Re-fitted after setLooks, setLoadout, setOutfit and the weapon setters.
+  - `showAnatomy('xray' | 'echo' | 'off')`: his own anatomy on his bones (the limbs turned from the
+    anatomy's standing axis onto the bone's), so it follows every clip.
+- Tests: test/body.test.js (the height from the bones, the presets, the anatomy inside the body for
+  the extremes, a hit meeting different structures in a tall and a short man, feet on the ground and
+  hands on the grips across clips, the bind, the x-ray on the figure, save and load through the
+  library into a squad and Play, the climber's reach).
 
 ### Faces that move
 

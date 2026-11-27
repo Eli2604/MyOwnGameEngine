@@ -658,6 +658,9 @@ export function mountRig(root, opts = {}) {
       if (this.archetype) f.setOutfit(ARCHETYPES[this.archetype].outfit);
       // his looks (the Agent tab: hair, skin, tattoos, chains, a rope coil), over the outfit
       if (this.looks) f.setLooks(this.looks);
+      // his body (the Agent tab's Body: sim/body.js) and his anatomy shown on him
+      if (this.body) f.setBody(this.body), (this.d.body = this.body);
+      if (anatomyMode && anatomyMode !== 'off') f.showAnatomy(anatomyMode);
       // his clips his way (the animation editor: his own, over his archetype's)
       f.setAnimAdjust(animOfMan(this));
       scene.add(f.group);
@@ -1096,6 +1099,7 @@ export function mountRig(root, opts = {}) {
   scene.add(ring);
   function select(e) {
     selected = e;
+    agentUI?.refreshBody?.();
     const i = soldiers.indexOf(e);
     if (i >= 0) $('memberSel').value = String(i);
     onChange();
@@ -1275,6 +1279,8 @@ export function mountRig(root, opts = {}) {
   // the Agent tab (rig/agentPanel.js): the selected human as one agent: name, kind, skills, gear, clothing and looks; the library; the squad designer
   // eslint-disable-next-line no-var
   var agentUI = null;
+  // eslint-disable-next-line no-var
+  var anatomyMode = 'off';
   agentUI = mountAgentPanel($('agentPanel'), {
     selected: () => selected,
     reload: (e) => {
@@ -1307,6 +1313,18 @@ export function mountRig(root, opts = {}) {
       selected.looks = L;
       selected.fig.setLooks?.(L);
     },
+    // his body (rig/bodyPanel.js): on his figure and in his hit tests; the x-ray and echo on every figure here
+    body: () => selected?.body ?? null,
+    setBody: (B) => {
+      if (!selected) return;
+      selected.body = selected.d.body = B;
+      selected.fig.setBody(B);
+    },
+    anatomy: (m) => {
+      anatomyMode = m;
+      for (const s of soldiers) s.fig.showAnatomy(m);
+    },
+    anatomyMode: () => anatomyMode,
   });
   /** Deploy the selected human as an archetype: its kit, its outfit, its preset tree. */
   function deployAs(e, key) {
@@ -2007,6 +2025,8 @@ export function mountRig(root, opts = {}) {
         e.fig.setOutfit(ARCHETYPES[e.archetype].outfit);
         e.looks = m.looks ?? null;
         if (e.looks) e.fig.setLooks(e.looks);
+        e.body = e.d.body = m.body ?? null;
+        e.fig.setBody(e.body);
       }
     });
     const ms = $('memberSel');

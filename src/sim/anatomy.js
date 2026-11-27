@@ -12,7 +12,16 @@
  * at the knees and hips), prone or crawling or down (lying along the way he faces). `hitAt(e, p)`:
  * the segment a world point is in; `wound path` (`pathThrough(e, seg, p, dir, depth)`): what a
  * round, a blade, a fragment going in at p along dir to `depth` m passes through.
+ *
+ * His own body (`e.body`, sim/body.js: the skeleton's proportions as designed in the Rig): SEGMENTS
+ * are the average man's; for any other body `segmentsOf(B)` moves every joint where his bones put
+ * it and scales each segment by its bone (its length along it, its width across): the bones, the
+ * vessels (their place round the axis a fraction of the radius) and the organs (moved and scaled
+ * with their segment) follow, and the stances fold him at his own knees and hips. Worked out once
+ * per body (cached), so a hit test costs what it did.
  */
+import { layout, axis3, diag3, uni3, vol3, bf, bodyKey, isAverage } from './body.js';
+
 const L = 1; // (left: +x)
 const R = -1;
 
@@ -119,26 +128,114 @@ export function stanceOf(e) {
   return 'stand';
 }
 
-/** A point of the standing body, put where it is in this stance (his own frame). */
-function pose(p, stance) {
+/**
+ * A point of the standing body, put where it is in this stance (his own frame). G: his legs (the
+ * body's: knee height, the hips' height over the average man's, the trunk's depth); none, the average man's.
+ */
+const G0 = { knee: 0.52, hk: 1, tk: 1 };
+function pose(p, stance, G = G0) {
   if (stance === 'stand') return p;
   if (stance === 'crouch') {
     // folded at the knees and the hips: everything above the knees comes down ~0.4 m, the trunk leans forward
-    if (p[1] <= 0.52) return [p[0], p[1] * 0.75, p[2] + (0.52 - p[1]) * 0.2];
-    const y = p[1] - 0.42;
-    return [p[0], y, p[2] + Math.max(0, y - 0.5) * 0.25];
+    if (p[1] <= G.knee) return [p[0], p[1] * 0.75, p[2] + (G.knee - p[1]) * 0.2];
+    const y = p[1] - 0.42 * G.hk;
+    return [p[0], y, p[2] + Math.max(0, y - 0.5 * G.hk) * 0.25];
   }
   // lying: along the way he faces, his head that way, a body's thickness off the ground
-  return [p[0], 0.13 + p[2] * 0.6, p[1] - 0.9];
+  return [p[0], 0.13 * G.tk + p[2] * 0.6, p[1] - 0.9 * G.hk];
 }
 
-/** A point of the standing body in a stance (his own frame). */
-export const posePoint = pose;
+/** A point of the standing body in a stance (his own frame); B: his body (sim/body.js; none: the average man's). */
+export const posePoint = (p, stance, B = null) => pose(p, stance, isAverage(B) ? G0 : bodyOf(B).G);
+
+/* ---------- his own body: the segments laid out by his bones (sim/body.js) ---------- */
+const axisOf = (id) => {
+  const s = SEGMENT[id];
+  return [s.b[0] - s.a[0], s.b[1] - s.a[1], s.b[2] - s.a[2]];
+};
+const limbs = (tag) => {
+  return [
+    { id: 'upperArm' + tag, parent: 'chest', J: SEGMENT['upperArm' + tag].a, off: (B) => diag3(bf(B, 'shoulders'), bf(B, 'chest'), bf(B, 'torsoW')), M: (B) => axis3(axisOf('upperArm' + tag), bf(B, 'upperArm'), bf(B, 'upperArmW')), w: 'upperArmW' },
+    { id: 'foreArm' + tag, parent: 'upperArm' + tag, J: SEGMENT['foreArm' + tag].a, M: (B) => axis3(axisOf('foreArm' + tag), bf(B, 'foreArm'), bf(B, 'foreArmW')), w: 'foreArmW' },
+    { id: 'hand' + tag, parent: 'foreArm' + tag, J: SEGMENT['hand' + tag].a, M: (B) => uni3(bf(B, 'hand')), w: 'hand' },
+    { id: 'thigh' + tag, parent: 'pelvis', J: SEGMENT['thigh' + tag].a, off: (B) => diag3(bf(B, 'hips'), bf(B, 'waist'), bf(B, 'torsoW')), M: (B) => axis3(axisOf('thigh' + tag), bf(B, 'thigh'), bf(B, 'thighW')), w: 'thighW' },
+    { id: 'shin' + tag, parent: 'thigh' + tag, J: SEGMENT['shin' + tag].a, M: (B) => axis3(axisOf('shin' + tag), bf(B, 'shin'), bf(B, 'shinW')), w: 'shinW' },
+    { id: 'foot' + tag, parent: 'shin' + tag, J: SEGMENT['foot' + tag].a, M: (B) => uni3(bf(B, 'foot')), w: 'foot' },
+  ];
+};
+/**
+ * The anatomy's joints (each segment's anchor: where it hangs from), their maps for a body. The
+ * pelvis anchored at the hip joints' height, the rest off it; the whole put on his feet (the
+ * ankle at its height over the ground).
+ */
+export const ANATOMY_NODES = [
+  { id: 'pelvis', parent: null, J: [0, 0.92, 0], M: (B) => diag3(bf(B, 'hips'), bf(B, 'waist'), bf(B, 'torsoW')), w: 'torsoW' },
+  { id: 'abdomen', parent: 'pelvis', J: [0, 0.96, 0], M: (B) => diag3(bf(B, 'torsoW'), bf(B, 'waist'), bf(B, 'torsoW')), w: 'torsoW' },
+  { id: 'chest', parent: 'abdomen', J: [0, 1.12, 0], M: (B) => diag3(bf(B, 'torsoW'), bf(B, 'chest'), bf(B, 'torsoW')), w: 'torsoW' },
+  { id: 'neck', parent: 'chest', J: [0, 1.45, 0], M: (B) => axis3(axisOf('neck'), bf(B, 'neck'), bf(B, 'neckW')), w: 'neckW' },
+  { id: 'head', parent: 'neck', J: [0, 1.56, 0.01], M: (B) => uni3(bf(B, 'head')), w: 'head' },
+  ...limbs('L'),
+  ...limbs('R'),
+];
+const ANATOMY_GROUND = { node: 'footL', y: (B) => SEGMENT.footL.a[1] * bf(B, 'foot'), under: ANATOMY_NODES.map((n) => n.id) };
+/** The anatomy's layout for a body (sim/body.js layout): { J, M, map(segId, p) }. */
+export const anatomyLayout = (B) => layout(ANATOMY_NODES, B, ANATOMY_GROUND);
+
+/** A segment for a body: its axis where his bones put it, its radius, bone, vessels and organs scaled with it. */
+function scaleSegment(seg, Lo, B) {
+  const node = ANATOMY_NODES.find((n) => n.id === seg.id);
+  const w = bf(B, node.w);
+  const map = (p) => Lo.map(seg.id, p);
+  const v = vol3(Lo.M[seg.id]);
+  return {
+    ...seg,
+    a: map(seg.a),
+    b: map(seg.b),
+    r: seg.r * w,
+    bone: { ...seg.bone, r: seg.bone.r * w, fracture: Math.round(seg.bone.fracture * w * w), ...(seg.bone.back ? { back: seg.bone.back * w } : {}) },
+    vessels: (seg.vessels ?? []).map((x) => ({ ...x, r: x.r * w })),
+    ...(seg.organs ? { organs: seg.organs.map((o) => ({ ...o, c: map(o.c), r: o.r * v })) } : {}),
+  };
+}
+const BODIES = new Map(); // bodyKey → { segs, seg, G, Lo }
+const BY_OBJ = new WeakMap();
+const AVG_BODY = { segs: null, seg: null, G: G0, Lo: null };
+/** What follows from a body for the anatomy (cached): { segs (his SEGMENTS), seg (by id), G (his legs, for the stances), Lo (the layout) }. */
+function bodyOf(B) {
+  if (isAverage(B)) return AVG_BODY;
+  let o = BY_OBJ.get(B);
+  if (o) return o;
+  const k = bodyKey(B);
+  o = BODIES.get(k);
+  if (!o) {
+    const Lo = anatomyLayout(B);
+    const segs = SEGMENTS.map((s) => scaleSegment(s, Lo, B));
+    o = { segs, seg: Object.fromEntries(segs.map((s) => [s.id, s])), G: { knee: Lo.J.shinL[1], hk: Lo.J.thighL[1] / 0.92, tk: bf(B, 'torsoW') }, Lo };
+    if (BODIES.size > 256) BODIES.clear();
+    BODIES.set(k, o);
+  }
+  BY_OBJ.set(B, o);
+  return o;
+}
+/** His segments (sim/body.js body; none or the average man's: SEGMENTS itself). */
+export function segmentsOf(B) {
+  return bodyOf(B).segs ?? SEGMENTS;
+}
+/** One of his segments by id. */
+export function segmentOf(B, id) {
+  return (bodyOf(B).seg ?? SEGMENT)[id];
+}
+/** A point of the average man's body that belongs to segment `id`, where it is in this body (standing). */
+export function bodyPoint(B, id, p) {
+  const o = bodyOf(B);
+  return o.Lo ? o.Lo.map(id, p) : p.slice();
+}
 
 /** His segments where they are now (his own frame): [{ seg, a, b }]. */
 export function posed(e) {
   const st = stanceOf(e);
-  return SEGMENTS.map((seg) => ({ seg, a: pose(seg.a, st), b: pose(seg.b, st), stance: st }));
+  const o = bodyOf(e.body);
+  return (o.segs ?? SEGMENTS).map((seg) => ({ seg, a: pose(seg.a, st, o.G), b: pose(seg.b, st, o.G), stance: st }));
 }
 
 /** A world point in his frame (his feet at the origin, +z his front, +x his left). */
@@ -199,6 +296,7 @@ export function pathThrough(e, P, p, dir, depth) {
   const out = { bone: false, boneName: null, vessels: [], organs: [], bleed: 0, effects: [], depthIn: 0 };
   const seen = new Set();
   const all = posed(e);
+  const G = bodyOf(e.body).G;
   const steps = Math.max(1, Math.ceil(depth / 0.01));
   for (let k = 0; k <= steps; k++) {
     const s = (k / steps) * depth;
@@ -232,7 +330,7 @@ export function pathThrough(e, P, p, dir, depth) {
     }
     for (const o of seg.organs ?? []) {
       if (seen.has(o.name)) continue;
-      const c = pose(o.c, cur.stance);
+      const c = pose(o.c, cur.stance, G);
       if (Math.hypot(c[0] - q[0], c[1] - q[1], c[2] - q[2]) < o.r) {
         seen.add(o.name);
         out.organs.push(o.name);

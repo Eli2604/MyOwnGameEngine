@@ -79,7 +79,11 @@ shortfalls of what was built, and the open topics. What the engine does support 
       - The rig shows them live: the Rig's stage gets a weather panel to preview and tune.
       - Detail scaled by tier and distance; the masks are cheap.
   - **Phases:**
-    1. The skeleton's proportions and height, with the anatomy (bones, vessels, organs) following them in the hit tests.
+    1. ~~The skeleton's proportions and height, with the anatomy (bones, vessels, organs) following them in the hit tests.~~ Done (2026-11-27, [sim/body.js](../src/sim/body.js); docs/engine/people-and-ai.md "His body"): each bone's length and width per agent (presets and per-bone sliders in the Rig's Agent tab, Body), height from the bones; the figure bound to them through the skeleton's inverses (shared sculpt and shader), the clips fitted each frame (hips by the legs, hands to the grips, feet planted); the anatomy's bones, vessels and organs moved and scaled with the segments in the hit tests and the x-ray and echo (also on the Rig's figure); mass, stride and reach into mobility and the climber; saved with the agent, carried into squads, scenes and Play. Left of it:
+       - the clips' own targets are the average man's: a very short man's hands fall a cm or two short of the rifle's grips at full stretch (the weapon is not pulled in), and contacts other than the grips and the planted feet (a ladder rung, a car's wheel, a partner's body in a drag) are not refitted;
+       - the coarse prefilters before the anatomy (ai/enemies.js hit box 0.45 m, sim/ordnance.js `manHit` 1.85 m tall) and the eye height for sight (1.6 m) are still the average man's;
+       - the crowd's and the city's stand-ins (render/crowdFigures.js), animals and dogs have no body yet;
+       - normals are skinned without the inverse transpose: a strongly non-uniform bone (a very broad, short limb) shades slightly off.
     2. Muscle, fat and skin layers, and brush sculpting.
     3. Fur and hair grooming.
     4. Cloth.

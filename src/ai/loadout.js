@@ -31,6 +31,7 @@
  * area (armourPen, armourDamageK: sim/wounds.js).
  */
 import { HANDLING } from './weapons.js';
+import { bodyStats, AVG } from '../sim/body.js';
 
 export const BODY_KG = 80; // the man himself
 export const UNIFORM_KG = 4; // uniform, boots, belt
@@ -297,23 +298,29 @@ const fitK = (fitness) => 0.75 + 0.5 * (Number.isFinite(fitness) ? Math.max(0, M
  * What a total load (kg, all of it) does to a man: speeds (m/s), acceleration (m/s²), stamina
  * (drain a second at a run, recovery a second at rest: of a full 1), how high he climbs (a jump
  * climb, m) and vaults, rope work, swimming, landings (fallK: × a rifleman's), the rattle he makes
- * moving (noiseDb, added to his footsteps).
+ * moving (noiseDb, added to his footsteps). build: his body (sim/body.js; none, the average man's):
+ * his mass (what he carries well, his landings), his stride (his speeds: with the leg's length, as
+ * the Froude number has it) and his reach (how high he climbs).
  */
-export function mobility(total, { body = BODY_KG, fitness = 0.5 } = {}) {
+export function mobility(total, { body = BODY_KG, fitness = 0.5, build = null } = {}) {
+  const S = build ? bodyStats(build) : null;
+  if (S) body = S.mass;
+  const st = S ? Math.sqrt(S.stride) : 1;
+  const rk = S ? S.reachUp / (AVG.stature + 0.37) : 1;
   const F = fitK(fitness);
   const f = total / (body * F); // the load as a fraction of what he can carry well
   const x = Math.max(0, f - 0.1) ** 1.3;
   return {
     load: +total.toFixed(1),
     fraction: +(total / body).toFixed(3),
-    walk: 1.5 / (1 + 0.45 * x),
-    run: 3.9 / (1 + 1.5 * x),
-    sprint: 6.2 / (1 + 2.4 * x),
+    walk: (st * 1.5) / (1 + 0.45 * x),
+    run: (st * 3.9) / (1 + 1.5 * x),
+    sprint: (st * 6.2) / (1 + 2.4 * x),
     accel: 3.6 / (1 + 2.2 * x),
     staminaDrain: ((1 + 3.5 * f) / 150) / F,
     staminaRecover: (F / 40) / (1 + f),
-    climb: Math.max(0, Math.min(2.3, 2.3 - 2.6 * Math.max(0, f - 0.32))),
-    vault: Math.max(0.5, Math.min(1.25, 1.25 - 1.2 * Math.max(0, f - 0.4))),
+    climb: rk * Math.max(0, Math.min(2.3, 2.3 - 2.6 * Math.max(0, f - 0.32))),
+    vault: (S ? S.legK : 1) * Math.max(0.5, Math.min(1.25, 1.25 - 1.2 * Math.max(0, f - 0.4))),
     ropeDown: total < 70,
     ropeClimb: total < 28 * F,
     swim: total <= 12 * F ? 'swims' : total <= 25 * F ? 'struggles' : 'sinks',
@@ -329,8 +336,8 @@ export const PACE_MAX = 1.12;
  * The AI's pace factors for a man (× the squad AI's speeds, which are a rifleman's): his load
  * without the primary (its own pace is in ai/weapons.js gaitK), as if he carried a rifle.
  */
-export function paceOf(total, primaryKg, fitness) {
-  const M = mobility(total - primaryKg + PRIMARY.rifle.kg, { fitness });
+export function paceOf(total, primaryKg, fitness, build = null) {
+  const M = mobility(total - primaryKg + PRIMARY.rifle.kg, { fitness, build });
   // (a light man is quicker, but the team's drills are paced for the fighting load: at most PACE_MAX)
   return { walk: Math.min(PACE_MAX, M.walk / REF.walk), run: Math.min(PACE_MAX, M.run / REF.run) };
 }
@@ -349,12 +356,13 @@ export function applyKit(m) {
   m.kitGiven = given;
   m.squadRole = roleOf(m); // (not m.role: a helicopter's crew have theirs, ai/helicopter.js)
   const W = kitMass(K);
-  const mob = mobility(W.total, { fitness: m.fitness });
+  // (his body, sim/body.js: his mass, stride and reach)
+  const mob = mobility(W.total, { fitness: m.fitness, build: m.body });
   m.loadKg = W.total;
   m.mob = mob;
   if (given) {
     m.carry ??= W.carry;
-    m.paceK = paceOf(W.total, PRIMARY[K.primary].kg, m.fitness);
+    m.paceK = paceOf(W.total, PRIMARY[K.primary].kg, m.fitness, m.body);
     m.fallK = mob.fallK;
   }
   m.swim = mob.swim;

@@ -70,7 +70,7 @@ export function startAIClimb(m, rec, lane, now = 0) {
   const H = holdsOf(rec);
   const st = startHolds(H, [lane.x, 0, 0], allow);
   if (!st.handL || !st.handR || !st.footL || !st.footR) return false;
-  const cl = newClimber(H, st, { level });
+  const cl = newClimber(H, st, { level, body: m.body });
   if (!cl.body.ok) return false;
   // (a top rope over his lane: tied in, ai/topRope.js)
   const rope = rec.spec.topRope && m.roped !== false ? { anchor: anchorOf(rec.spec, lane.x) } : null;
@@ -234,7 +234,7 @@ function stepRope(m, dt) {
   if (fresh) {
     const st = startHolds(cl.H, [F.at[0], F.at[1] - 0.97, 0], C.allow);
     if (st.handL && st.handR && st.footL && st.footR) {
-      const c2 = newClimber(cl.H, st, { level: C.level });
+      const c2 = newClimber(cl.H, st, { level: C.level, body: cl.body0 });
       if (c2.body.ok) {
         c2.pump = { ...cl.pump };
         C.cl = c2;

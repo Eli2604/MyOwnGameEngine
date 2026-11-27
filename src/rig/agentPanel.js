@@ -4,6 +4,7 @@ import { SPECIES } from '../models/animal.js';
 import { SQUAD_TREE, squadPreset } from '../ai/squadSkills.js';
 import { openOverlay } from '../ui/overlay.js';
 import { mountAnimations } from '../editor/animations.js';
+import { mountBodySection } from './bodyPanel.js';
 
 /**
  * The Rig's Agent tab (PLAN3 V): the selected figure as one agent to keep, made in the order it is
@@ -15,7 +16,9 @@ import { mountAnimations } from '../editor/animations.js';
  *  4. its gear: the weapon in his hands and his sidearm (the whole loadout: the Gear tab);
  *  5. its clothing and looks: clothing colour, skin, hair and its colour, tattoos, chains, ropes
  *     (shown on the figure as they are set); a dog's breed and size, an animal's coat, a vehicle's paint;
- *  6. its animations: what follows from 2–4 (editor/animations.js), 🎬 as cards beside him.
+ *  6. a human's body (rig/bodyPanel.js): his skeleton's proportions, so his height, by preset and
+ *     bone by bone, shown on him; the x-ray and echo of his own anatomy on the stage's figures;
+ *  7. its animations: what follows from 2–4 (editor/animations.js), 🎬 as cards beside him.
  * Saved to the library (ai/agents.js), loaded back. 🪖 Squad designer…: a squad of agents from the
  * library (its name, call sign, side, members, vehicle, its tactics as a group: ai/squadSkills.js),
  * placed in the world (opts.placeSquad).
@@ -23,12 +26,14 @@ import { mountAnimations } from '../editor/animations.js';
  * mountAgentPanel(el, { selected: () => the rig's selected human, reload(e), placeSquad(node),
  *   openSkills(), openAnims(), treeSummary(el), archetypes: [[key, label]], deployAs(key),
  *   primaries / sidearms: [[key, label]], primary(), setPrimary(k), sidearm(), setSidearm(k),
- *   setLooks(looks) }) → { refresh, refreshSummary, agent() }
+ *   setLooks(looks), body() (the selected man's), setBody(body), anatomy(mode), anatomyMode() })
+ *   → { refresh, refreshSummary, refreshBody, agent() }
  */
 export function mountAgentPanel(el, o) {
   const lib = loadLibrary();
   let A = normalizeAgent({ name: 'Soldier' });
   let sumEl = null;
+  let bodyUI = null;
   const field = (label, input) => {
     const r = document.createElement('label');
     r.className = 'sl ag';
@@ -72,7 +77,7 @@ export function mountAgentPanel(el, o) {
   // the figure's own (its archetype, kit, tree), with this tab's name, kind and looks
   const fromFigure = () => {
     const e = o.selected();
-    return normalizeAgent({ ...A, archetype: e?.archetype ?? A.archetype, skill: e?.skill ?? A.skill, kit: e?.kit ? { ...e.kit } : A.kit, skills: e?.skills ?? null, anim: e ? e.anim ?? null : A.anim });
+    return normalizeAgent({ ...A, archetype: e?.archetype ?? A.archetype, skill: e?.skill ?? A.skill, kit: e?.kit ? { ...e.kit } : A.kit, skills: e?.skills ?? null, anim: e ? e.anim ?? null : A.anim, body: e ? e.body ?? null : A.body });
   };
   const show = () => {
     if (A.kind === 'human') o.setLooks?.({ ...A.looks });
@@ -110,6 +115,13 @@ export function mountAgentPanel(el, o) {
         const set = (x) => ((A.looks[k] = x), show());
         el.append(field(F.label, F.options ? sel(F.options, v, set) : typeof F.value === 'boolean' ? inp('checkbox', v, set) : typeof F.value === 'number' ? Object.assign(inp('range', v, set), { min: F.min, max: F.max, step: F.step }) : inp('color', v, set)));
       }
+      step(6, "Body (his skeleton: his height is his bones')");
+      bodyUI = mountBodySection(el, {
+        get: () => (o.selected() ? o.body?.() ?? null : A.body),
+        set: (B) => ((A.body = B), o.setBody?.(B)),
+        anatomy: o.anatomy,
+        anatomyMode: o.anatomyMode,
+      });
     } else if (A.kind === 'dog') {
       step(3, 'Skills');
       for (const k of ['tracking', 'hunting', 'guarding', 'search']) el.append(field(k[0].toUpperCase() + k.slice(1), Object.assign(inp('range', A.dog[k], (v) => (A.dog[k] = v)), { min: 0, max: 1, step: 0.05 })));
@@ -131,7 +143,7 @@ export function mountAgentPanel(el, o) {
         el.append(field('Paint', inp('color', A.vehicle.paint, (v) => (A.vehicle.paint = v))));
       }
     }
-    step(A.kind === 'human' ? 6 : A.kind === 'vehicle' && !VEHICLE_TYPES[A.vehicle.type].paint ? 4 : 5, 'Animations (from its kind, skills and gear)');
+    step(A.kind === 'human' ? 7 : A.kind === 'vehicle' && !VEHICLE_TYPES[A.vehicle.type].paint ? 4 : 5, 'Animations (from its kind, skills and gear)');
     el.append(btn('🎬 Open animations', animsOf, 'Every clip it has, in groups; greyed what its skills or gear rule out, and why', 'big'));
     const row = document.createElement('div');
     row.className = 'row';
@@ -158,6 +170,7 @@ export function mountAgentPanel(el, o) {
           if (A.kit) e.kit = { ...A.kit };
           e.skills = A.skills;
           e.looks = { ...A.looks };
+          e.body = A.body ? { ...A.body } : null;
           // (his clips his way: the animation editor's)
           e.anim = A.anim ? JSON.parse(JSON.stringify(A.anim)) : null;
           if (e.fig) e.fig.skills = A.skills ?? undefined;
@@ -184,7 +197,7 @@ export function mountAgentPanel(el, o) {
     return A.name;
   }
   draw();
-  return { refresh: draw, refreshSummary: () => sumEl?.isConnected && o.treeSummary?.(sumEl), agent: () => A, save };
+  return { refresh: draw, refreshSummary: () => sumEl?.isConnected && o.treeSummary?.(sumEl), refreshBody: () => bodyUI?.refresh(), agent: () => A, save };
 }
 
 /** The squad designer (an overlay): its name, call sign, side, members from the library, vehicle, tactics. */
