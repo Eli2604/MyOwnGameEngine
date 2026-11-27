@@ -121,6 +121,8 @@ export function mountAgentPanel(el, o) {
         set: (B) => ((A.body = B), o.setBody?.(B)),
         anatomy: o.anatomy,
         anatomyMode: o.anatomyMode,
+        // (the sculpt mode: rig/sculptPanel.js, on the stage's selected man)
+        sculpt: o.openSculpt ? () => o.openSculpt() : null,
       });
     } else if (A.kind === 'dog') {
       step(3, 'Skills');

@@ -355,8 +355,9 @@ function rayTri(o, d, P, a, b, c) {
  * Sculpting on a figure: his body's meshes (the full ones) replaced by live copies whose positions
  * and normals the brushes move in place. → { doc (SculptDoc), session (SculptSession), meshes
  * ([{ mesh, part }]), stroke(brush, hit) (one dab, uploaded), setLayers(L) (muscle and fat changed:
- * re-baked live), undo(), redo(), pick(ray origin, dir) (the brush under the mouse), body() (his
- * body with the sculpt as it is now), end() }.
+ * re-baked live), begin() and end() (a stroke), undo(), redo(), pick(ray origin, dir) (the brush
+ * under the mouse), body() (his body with the sculpt as it is now), close() (the live copies let go:
+ * set his body after it) }.
  */
 export function startSculpt(fig, B) {
   const doc = new SculptDoc(B?.sculpt ?? null);
@@ -451,7 +452,7 @@ export function startSculpt(fig, B) {
     /** A world move at a picked vertex, in the bind pose (the grab brush). */
     toBind: (h, d) => toBindDir(h.mesh, h.i, d),
     body: () => ({ ...(B ?? {}), layers: L, sculpt: doc.toJSON() }),
-    end() {
+    close() {
       fig.fleshLive = null;
       fig.flesh = null;
       for (const E of entries) {

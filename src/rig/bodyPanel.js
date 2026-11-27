@@ -11,20 +11,26 @@ import { BODY_FIELDS, BODY_PRESETS, BODY_PRESET_KEYS, BODY_KEYS, normalizeBody, 
  *  - 🦴 X-ray (his bones) and 🫀 Echo (his vessels and organs) on the stage's figures: his own
  *    anatomy, what a round or a blade meets in him, following the body and every clip.
  *
+ *  - 🗿 Sculpt…: the sculpt mode (rig/sculptPanel.js): his muscle, fat and skin, and brushes on him.
+ *    What it made (the body's `layers` and `sculpt`) is kept through these sliders.
+ *
  * mountBodySection(el, { get: () => body | null, set(body), anatomy(mode: 'off' | 'xray' | 'echo'),
- *   anatomyMode: () => mode }) → { refresh }
+ *   anatomyMode: () => mode, sculpt?() }) → { refresh }
  */
 export function mountBodySection(el, o) {
   const box = document.createElement('div');
   box.className = 'bodySec';
   el.append(box);
   let B = { ...BODY_PRESETS.average, preset: 'average' };
+  // (his muscle, fat, skin and sculpt: the sculpt mode's, kept as they are)
+  let extra = {};
   const sliders = {};
   const read = document.createElement('div');
   read.className = 'sumbox';
   read.dataset.id = 'bodyStats';
   const fill = (b) => {
     const n = normalizeBody(b);
+    extra = { ...(n?.layers ? { layers: n.layers } : {}), ...(n?.sculpt ? { sculpt: n.sculpt } : {}) };
     B = { preset: b?.preset ?? 'average', ...Object.fromEntries(BODY_KEYS.map((k) => [k, n?.[k] ?? 1])) };
   };
   const shown = (k) => {
@@ -32,12 +38,12 @@ export function mountBodySection(el, o) {
     return F.cm ? `${Math.round(F.cm * v)} cm` : `×${v.toFixed(2)}`;
   };
   const readOut = () => {
-    const S = bodyStats(normalizeBody(B));
-    read.textContent = `Height ${S.stature.toFixed(2)} m (from his bones) · ${Math.round(S.mass)} kg · reach ${Math.round(S.reach * 100)} cm · stride ×${S.stride.toFixed(2)}`;
+    const S = bodyStats(normalizeBody({ ...B, ...extra }));
+    read.textContent = `Height ${S.stature.toFixed(2)} m (from his bones) · ${Math.round(S.mass)} kg · ${Math.round(S.fat * 100)} % fat · reach ${Math.round(S.reach * 100)} cm · stride ×${S.stride.toFixed(2)}`;
     for (const k of BODY_KEYS) if (sliders[k]) (sliders[k].input.value = B[k]), (sliders[k].val.textContent = shown(k));
   };
   const apply = () => {
-    o.set?.(normalizeBody(B));
+    o.set?.(normalizeBody({ ...B, ...extra }));
     readOut();
   };
   const draw = () => {
@@ -111,11 +117,22 @@ export function mountBodySection(el, o) {
     reset.textContent = '↺ Average';
     reset.title = 'Back to the average man';
     reset.addEventListener('click', () => {
+      const keep = extra; // (his bones back to the average man's; his muscle, fat and sculpt kept)
       fill(null);
+      extra = keep;
       apply();
       draw();
     });
     row.append(reset);
+    if (o.sculpt) {
+      const sc = document.createElement('button');
+      sc.type = 'button';
+      sc.textContent = '🗿 Sculpt…';
+      sc.title = 'His muscle, fat and skin, and brushes on him (the figure large, beside the panel)';
+      sc.dataset.id = 'openSculpt';
+      sc.addEventListener('click', () => o.sculpt());
+      row.append(sc);
+    }
     box.append(row);
     readOut();
   };

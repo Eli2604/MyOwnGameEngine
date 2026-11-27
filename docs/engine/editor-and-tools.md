@@ -643,7 +643,29 @@ keep (ai/agents.js), in this order:
    height (the bones' lengths added up), mass, reach and stride read out. **🦴 X-ray** and **🫀 Echo**
    draw his own anatomy on the stage's figures, on their bones (operator/rig.js `showAnatomy`): set
    two men to two presets (the squad's members) to see them side by side. Saved with the agent,
-   carried by a squad into scenes and Play; **↺ Average** puts him back;
+   carried by a squad into scenes and Play; **↺ Average** puts his bones back (his muscle, fat and
+   sculpt kept);
+   - **🗿 Sculpt…** (rig/sculptPanel.js `openSculpt`; the sculpting tool's phase 2): the sculpt mode.
+     The selected man framed large on the stage, his kit off and his clothes drawn as his skin, his
+     clip held where it is (⏸ Hold pose: sculpt in any pose; 🎒 Kit and 👕 Clothes bring them back),
+     the panel docked on the left:
+     - **Brushes** (sim/bodySculpt.js): Pull, Push, Smooth, Inflate, Pinch, Flatten, Crease, Grab;
+       🖌 Mask and 🧽 Unmask paint the mask. Radius (`[` `]`), strength, falloff (smooth, linear,
+       sharp, constant), Symmetry (X: the trunk, head and legs across his middle; an arm onto the other
+       arm by its own frame, as the arms hold the rifle differently). A ring on his skin under the
+       mouse; a stroke where he is hit, beside him the camera turns as ever.
+     - **Mask**: shown in blue on him, ⇄ Invert, ✕ Clear. **Layers**: each named, its strength 0..2
+       (dial it out, back in, or exaggerate it), the radio the brushed one, ＋ Layer, ✕. **↶ Undo /
+       ↷ Redo** (Ctrl+Z, Ctrl+Y) by stroke and by layer step.
+     - **Muscle** per group (volume −1..+1 and definition), **Fat** (his body fat 4–45 % and where it
+       sits: belly, hips, chest, arms, face), **Skin** (veins and tendons, by default by his leanness
+       and muscle; age; ✚ Scar: click its two ends on him), with build presets (lean, athletic,
+       bodybuilder, skinny, heavy, obese, old).
+     - **See into him**: 🦴 X-ray, 🫀 Echo (his vessels and organs with his muscle and fat as shells:
+       how deep they are on him), Skin.
+     - **Weather on his skin**: phase 5's masks previewed (wet, mud, snow, sweat).
+     - The read-out: height, mass, fat, strength, veins, the sculpt's bytes as saved. Each stroke or
+       slider sets his body (`layers`, `sculpt`) on him; 💾 Save agent keeps it.
 7. **Animations**: what follows from his kind, skills and gear, **🎬 Open animations**.
 
 💾 Save agent keeps it in the library (in this browser); the presets (Knight, Samurai, Rifleman,

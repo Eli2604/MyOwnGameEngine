@@ -95,7 +95,13 @@ shortfalls of what was built, and the open topics. What the engine does support 
        - the coarse prefilters before the anatomy (ai/enemies.js hit box 0.45 m, sim/ordnance.js `manHit` 1.85 m tall) and the eye height for sight (1.6 m) are still the average man's;
        - the crowd's and the city's stand-ins (render/crowdFigures.js), animals and dogs have no body yet;
        - normals are skinned without the inverse transpose: a strongly non-uniform bone (a very broad, short limb) shades slightly off.
-    2. Muscle, fat and skin layers, and brush sculpting.
+    2. ~~Muscle, fat and skin layers, and brush sculpting.~~ Done (2026-11-27, [sim/bodyLayers.js](../src/sim/bodyLayers.js), [sim/bodySculpt.js](../src/sim/bodySculpt.js), [operator/sculptLayers.js](../src/operator/sculptLayers.js), [rig/sculptPanel.js](../src/rig/sculptPanel.js); docs/engine/people-and-ai.md "His muscle, fat and skin"): muscle per group (volume, definition), fat (overall and where), skin (veins, tendons, age, scars); the surface baked per design into his own meshes (near full, far coarse, a budget; no program of his own, nothing per frame); the hit anatomy's tissue depths and vessels follow, mass and strength too; brushes (push, pull, smooth, inflate, pinch, flatten, crease, grab) with radius, strength, falloff, X symmetry, masks, layers, undo and redo, stored sparse and quantized in the bind pose; the Rig's sculpt mode (🗿 Sculpt… in the Body step); the weather's per-region masks (`skinMasks`), the mud their first user. Left of it:
+       - a near bake takes ~60 ms on the main thread when a sculpted design first comes within NEAR_DETAIL (a worker, or baking ahead, would hide it);
+       - the lattice's 6 mm cells blur a crease finer than that; thin parts (fingers, ears) take a stroke on both faces;
+       - definition is drawn by the displacement only (no normal-map detail of the fibres); the veins are a pattern, not the anatomy's vessels;
+       - shadows are cast with the average body's low meshes; the hit zones (render ZONES) and the coarse prefilters are not widened with the fat;
+       - the faces lab's faces are not sculpted with them (a sculpted face moves with the face rig approximately);
+       - vessels and organs are shown in the sculpt view, not yet editable; the crowd's stand-ins have no flesh.
     3. Fur and hair grooming.
     4. Cloth.
     5. The weather on all of it: wet, wind, mud, snow, sweat.

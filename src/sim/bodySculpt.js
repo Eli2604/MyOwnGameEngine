@@ -667,9 +667,9 @@ export class SculptSession {
   /** (the mask painted towards val at a point, by w) */
   splat(F, x, y, z, _d, w, val) {
     const fx = (x - LAT.O[0]) / LAT.H, fy = (y - LAT.O[1]) / LAT.H, fz = (z - LAT.O[2]) / LAT.H;
-    const ix = Math.round(fx), iy = Math.round(fy), iz = Math.round(fz);
+    const ix = Math.floor(fx), iy = Math.floor(fy), iz = Math.floor(fz);
     for (let c = 0; c < 8; c++) {
-      const X = ix - (c & 1), Y = iy - ((c >> 1) & 1), Z = iz - (c >> 2);
+      const X = ix + (c & 1), Y = iy + ((c >> 1) & 1), Z = iz + (c >> 2);
       if (X < 0 || Y < 0 || Z < 0 || X >= LAT.NX || Y >= LAT.NY || Z >= LAT.NZ) continue;
       const key = Field.key(X, Y, Z);
       this.doc.touch(F, key);

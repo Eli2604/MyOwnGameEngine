@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { segmentsOf, posePoint, stanceOf, bodyPoint } from '../sim/anatomy.js';
+import { tissueOf } from '../sim/bodyLayers.js';
 import { bodyKey } from '../sim/body.js';
 
 /**
@@ -7,7 +8,8 @@ import { bodyKey } from '../sim/body.js';
  *  - 'xray': the skeleton (each segment's bone, glowing white over a faint outline of the body);
  *    a broken bone (a wound that hit it) marked red where it broke;
  *  - 'echo': the vascular system and the organs, as an ultrasound shows them: arteries red, veins
- *    blue, the organs as soft shapes; a cut vessel, a bleeding wound pulsing where it went in.
+ *    blue, the organs as soft shapes; a cut vessel, a bleeding wound pulsing where it went in; his
+ *    muscle and fat as faint shells round each segment (sim/bodyLayers.js: how deep they are on him).
  * Off ('off'): nothing drawn. The view sets it (`View.setVision`): the walk-through (Y cycles it),
  * ?vision=xray|echo, a film camera's Vision.
  *
@@ -59,6 +61,8 @@ export function visionMats() {
     vein: new THREE.MeshBasicMaterial(seeThrough({ color: 0x2a60ff, opacity: 0.95 })),
     organ: new THREE.MeshBasicMaterial(seeThrough({ color: 0xff8a90, opacity: 0.5 })),
     bleed: new THREE.MeshBasicMaterial(seeThrough({ color: 0xff2010, opacity: 0.9 })),
+    muscle: new THREE.MeshBasicMaterial(seeThrough({ color: 0xc04a3a, opacity: 0.1 })),
+    fat: new THREE.MeshBasicMaterial(seeThrough({ color: 0xf2d270, opacity: 0.09 })),
   });
 }
 
@@ -81,6 +85,12 @@ function segmentMeshes(seg, mode, stance, B, mats) {
       out.push(cyl(off(a), off(b), seg.bone.r, mats.bone));
     } else out.push(cyl(a, b, seg.bone.r, mats.bone));
     return out;
+  }
+  // his muscle (under the fat and skin) and his fat (to the skin): shells round the segment
+  const T = seg.tissue ?? tissueOf(null, seg.id);
+  if (mats.muscle && seg.id !== 'head') {
+    out.push(cyl(a, b, Math.max(seg.bone.r, seg.r - T.fat - T.skin), mats.muscle));
+    out.push(cyl(a, b, seg.r, mats.fat));
   }
   for (const v of seg.vessels ?? []) {
     const pts = [];

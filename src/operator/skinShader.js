@@ -64,8 +64,8 @@ void wxSurf(vec3 p,int id){
  bool skin=id==1||id==16||id==20;
  // wet: darker and glossier
  sc*=mix(1.,skin?.85:.6,W.x);sr=mix(sr,skin?.2:.3,W.x);
- // mud: caked earth, broken by its noise
- if(W.y>0.){float mn=fbm(p*18.)*.6+fbm(p*55.)*.4;float mf=smoothstep(.35,.75,W.y*(.55+.9*mn));sc=mix(sc,lin(vec3(.42,.34,.24))*(.85+.3*mn),mf);sr=mix(sr,.9,mf);}
+ // mud: caked earth, broken by its noise (where the coarse mud (uMud) is on, it draws it: not twice)
+ if(W.y>0.&&uMud.x+uMud.y+uMud.z<=0.){float mn=fbm(p*18.)*.6+fbm(p*55.)*.4;float mf=smoothstep(.35,.75,W.y*(.55+.9*mn));sc=mix(sc,lin(vec3(.42,.34,.24))*(.85+.3*mn),mf);sr=mix(sr,.9,mf);}
  // snow: on what faces up
  if(W.z>0.){float up=inverseTransformDirection(normalize(vNormal),viewMatrix).y;float s=W.z*smoothstep(.15,.7,up)*(.55+.45*vn(p*40.));sc=mix(sc,vec3(.86,.88,.9),s);sr=mix(sr,.75,s);}
  // sweat: a sheen on the skin, dark patches in cloth
