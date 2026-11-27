@@ -31,10 +31,27 @@ shortfalls of what was built, and the open topics. What the engine does support 
   - **The vault:** the legs pass through the box; the feet must be put on its top. Check the other parkour moves against their obstacles too.
   - (User, 2026-11-27.)
 - **Sculpting agents' body, fur and cloth in the Rig: a full sculpting tool** (user, 2026-11-27; PLAN3's agent designer asked for "clothing and looks … skin, hair, a dog's fur and markings", built only as a few pickers: [ai/agents.js LOOKS](../src/ai/agents.js)).
-  - **Body:** brush sculpting on the skinned mesh as the main tool.
+  - **The body from the inside out:** the layers are bone, muscle, fat and skin, so what is sculpted is also what the hit tests use.
+    - **Height and proportions** set on the skeleton itself.
+      - Each bone's length and width: stature, limb, torso and neck lengths, shoulder and hip width, hand and foot size.
+      - Height is the result, not a scale: the animations, IK and gear fit follow the new skeleton.
+    - **Muscle:** per muscle group (neck, shoulders, chest, arms, back, core, glutes, thighs, calves), by volume and definition.
+    - **Fat:** body fat overall and where it sits.
+    - **Skin:** the surface over all of it, then sculpted with brushes.
+    - Each layer shapes the one above it.
+  - **The anatomy for the hit calculation:**
+    - **Today:** the skeleton, arteries, veins and organs in [sim/anatomy.js](../src/sim/anatomy.js) have the same fixed measurements for everyone. Broken bones, cut vessels and bleeding come from them, and the x-ray and echo views ([render/anatomyVision.js](../src/render/anatomyVision.js)) draw them.
+    - **Wanted:** they follow the sculpted body. Bones scale with the skeleton. Vessels and organs move with the bones and muscles. The depth of muscle and fat over each one is the sculpt's.
+    - So a bullet's or blade's path through a heavy or a thin man meets what is really there:
+      - what reaches a bone or artery;
+      - how deep the protection is;
+      - where an organ sits.
+    - Mass, reach and strength follow from the body as well.
+    - In the sculpt view, every layer can be shown, hidden and edited: bones, vessels and organs drawn as in x-ray and echo, with veins and arteries editable in their main paths.
+  - **Body sculpting:** brush sculpting on the skinned mesh as the main tool.
     - Brushes: push, pull, smooth, inflate, pinch, flatten, crease, grab.
     - Symmetry, masks and layers (each a strength to dial in or out). The sculpt is kept as offsets on the base body, so it skins and animates.
-    - Proportions (height, limbs, build) as layers too.
+    - Surface detail on the skin: visible veins, scars, tendons.
     - Faces join the faces lab's work ([faces.html](../faces.html)).
   - **Fur and hair:** grooming per vertex for dogs, animals, hair and beards.
     - Brushes: comb (direction), length, density, clump, curl, and colour or pattern paint.
@@ -44,7 +61,11 @@ shortfalls of what was built, and the open topics. What the engine does support 
     - Fit, thickness, material (cotton, wool, leather, canvas) and colour.
     - Drawn with cloth simulation up close, by tier and distance. Garments replace the clothes painted on the soldier's body ([operator/garment.js](../src/operator/garment.js)).
   - **Saving:** saved with the agent (its library) and exported. Placed agents carry their sculpt, groom and clothes into scenes, Play and the films. Detail LOD by distance (the quality principle).
-  - **Phases:** body sculpt first, then fur and hair grooming, then cloth.
+  - **Phases:**
+    1. The skeleton's proportions and height, with the anatomy (bones, vessels, organs) following them in the hit tests.
+    2. Muscle, fat and skin layers, and brush sculpting.
+    3. Fur and hair grooming.
+    4. Cloth.
 - **The night sky** (user, 2026-11-27).
   - **Today:** the moon's position and phase come from the date, time and place ([sim/sky.js](../src/sim/sky.js)), and it lights the night by phase. The stars are hidden by cloud and haze.
   - **Wanted** (all by the scene's date and place where they can be, and lighting the ground and the agents' night sight, [perception.js](../src/ai/perception.js), where they do):
