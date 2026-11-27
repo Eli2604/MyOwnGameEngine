@@ -93,6 +93,7 @@ import { PatchRenderer } from './patches.js';
 import { SnowRenderer } from './snow.js';
 import { GroundMarksRenderer } from './groundMarks.js';
 import { SandRenderer } from './sand.js';
+import { SnowDriftRenderer } from './snowDrift.js';
 import { ShoreRenderer } from './shore.js';
 import { WaveSprayRenderer } from './waveSpray.js';
 import { seaWind } from '../sim/waveSpray.js';
@@ -339,6 +340,7 @@ export class View {
     this.snow = new SnowRenderer(this.root); // snow lying (sim/snow.js)
     this.groundMarks = new GroundMarksRenderer(this.root); // ruts, furrows, wheel spray, boats' wakes (sim/groundContact.js)
     this.sandR = new SandRenderer(this.root); // wind-blown sand: grains skimming, ripples, drifts (sim/sand.js)
+    this.snowDriftR = new SnowDriftRenderer(this.root); // blowing snow: a ground blizzard, spindrift off the crests (sim/snowDrift.js)
     this.waveSpray = new WaveSprayRenderer(this.root); // the spray the waves throw off what stands in the sea (sim/waveSpray.js)
     this.breath = new BreathRenderer(this.root); // breath that shows in the cold
     this.carWinter = new CarWinterRenderer(this.root); // the cars' frost, snow, misted glass and exhaust plumes (sim/carWinter.js, sim/exhaust.js)
@@ -640,6 +642,7 @@ export class View {
     this.snow.setWorld(world);
     this.groundMarks.setWorld(world);
     this.sandR.setWorld(world);
+    this.snowDriftR.setWorld(world);
     this.smoke.setWorld(world);
     this.spray.setScale(world);
     this.surface.setWorld(world);
@@ -796,6 +799,7 @@ export class View {
     B.update(dt, this.time, scale, mouths, air);
     this.carWinter.light = B.light;
     this.carWinter.update(dt, w, scale, air, this._sd ? [this._sd.x, this._sd.y, this._sd.z] : null);
+    this.snowDriftR.update(dt, this.cameraLocal(), B.light, scale);
     this.tea.update(dt, scale, air, B.light, this.cameraLocal());
   }
 
@@ -1353,6 +1357,7 @@ export class View {
     this.cars?.setQuality(P); // (the plain cars' shaped bodies: render/carShape.js)
     this.helis?.setQuality?.(P); // (the helicopters' loft and blades: render/heliMesh.js, as fine as the cars')
     this.carWinter?.setQuality(P); // (the frost's pattern, the snow's shape, the plume's puffs: render/carWinter.js)
+    this.snowDriftR?.setQuality(P); // (the blowing snow's puffs: render/snowDrift.js)
     if (this.windowsR) this.windowsR.shardMax = fxOf(P).shards;
     // the creatures by the tier: the fish of a school drawn and from how far (render/seaLife.js), the apes' sculpt and fur (render/apes.js)
     this.seaLife?.setQuality?.(P);

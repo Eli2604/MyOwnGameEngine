@@ -161,8 +161,10 @@ export class SandRenderer {
     let n = 0;
     const [dx, dz] = F.dir;
     this.decals.material.uniforms.uDir.value.set(F.ripDir?.[0] ?? dx, F.ripDir?.[1] ?? dz);
-    for (let k = 0; k < F.cols.length; k++) {
-      const c = F.cols[k];
+    // (the sand columns, and the skin blown onto a road or a path beside them: sim/sand.js F.skin)
+    const cols = F.skin?.size ? [...F.cols, ...F.skin] : F.cols;
+    for (let k = 0; k < cols.length; k++) {
+      const c = cols[k];
       const x = ((c % nx) + 0.5) * h, z = (((c / nx) | 0) + 0.5) * h;
       const d = Math.hypot(x - cam[0], z - cam[2], F.y[c] - cam[1]);
       if (d > NEAR) continue;
@@ -234,7 +236,7 @@ export class SandRenderer {
         const c = cx + nx * cz;
         const y = F.y[c] + Math.max(0, F.drift[c]);
         // (into something standing up, into the water: gone; on down a step: it follows the ground)
-        if (y > g.g + 0.3 || F.liquid[c] || F.top[c] < 0) dead = true;
+        if (y > g.g + 0.3 || F.liquid[c] || F.top[c] < 0 || (!F.sand[c] && !(F.drift[c] > 0) && y > g.g + 0.05)) dead = true;
         else g.g = y;
       }
       if (dead) {

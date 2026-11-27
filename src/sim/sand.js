@@ -223,8 +223,12 @@ export function stepSand(sim, dt) {
   const fresh = !calm && F.shelterKey !== key;
   if (fresh) F.shelterKey = key;
   let moving = 0;
-  for (let n = 0; n < cols.length; n++) {
-    const c = cols[n];
+  // (and the skin of sand blown onto what is not sand: a road, a path, a pad beside the beach: carried on
+  // from there, so it does not stop at the sand's edge)
+  const skin = F.skin;
+  const all = skin?.size ? [...cols, ...skin] : cols;
+  for (let n = 0; n < all.length; n++) {
+    const c = all[n];
     // wet or dry
     let m = moist[c];
     if (strand[c]) m = 1;
@@ -283,8 +287,8 @@ export function stepSand(sim, dt) {
   const WAKE = Math.max(2, Math.round(1.5 / h));
   const give = (c, jx, jz, dh) => {
     if (dh <= 0) return;
-    // (no more to give than the drift scoured down to a voxel)
-    dh = Math.min(dh, drift[c] + vox);
+    // (no more to give than the drift scoured down to a voxel; off a skin on the road, what lies there)
+    dh = Math.min(dh, drift[c] + (sand[c] ? vox : 0));
     if (dh <= 0) return;
     if (jx < 0 || jz < 0 || jx >= nx || jz >= nz) {
       drift[c] -= dh;
@@ -299,11 +303,14 @@ export function stepSand(sim, dt) {
     if (rise > (sand[j] ? vox + 0.01 : 0.2)) return; // (stopped by it: stays here)
     drift[c] -= dh;
     if (!F.liquid[j]) drift[j] += dh;
-    // (on what is not sand, marram, a pad's edge: a skin of sand only)
-    if (!sand[j] && drift[j] > h * 0.9) drift[j] = h * 0.9;
+    // (on what is not sand, marram, a pad's edge, a road: a skin of sand only, carried on from there)
+    if (!sand[j]) {
+      if (drift[j] > h * 0.9) drift[j] = h * 0.9;
+      if (drift[j] > 1e-5 && !F.liquid[j]) (F.skin ??= new Set()).add(j);
+    }
   };
-  for (let n = 0; n < cols.length; n++) {
-    const c = cols[n];
+  for (let n = 0; n < all.length; n++) {
+    const c = all[n];
     if (!q[c]) continue;
     const cx = c % nx, cz = (c / nx) | 0;
     const ax = Math.abs(qx[c]), az = Math.abs(qz[c]);
@@ -336,6 +343,8 @@ export function stepSand(sim, dt) {
       give(c, jx, jz, q[c] * Math.min(0.4, SIDE + 0.6 * pull) * k);
     }
   }
+  // (a skin blown away: gone from the list)
+  if (skin) for (const c of skin) if (drift[c] <= 1e-5) (drift[c] = 0), skin.delete(c);
   settle(w, F);
   F.version++;
 }

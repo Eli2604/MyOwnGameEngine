@@ -5,7 +5,57 @@ import { MAT } from './materials.js';
 import { weatherAt } from './weatherZones.js';
 import { F_LIQUID } from './world.js';
 import { airAt as airCell } from './airAt.js';
+import { shelterAt } from './windShelter.js';
 const GV = [0, -9.81, 0]; // (a gravity zone's pull: sim/gravity.js)
+
+/**
+ * The wind a thing low over the ground at p feels, into out [x, y, z]: the air's where it is stirred
+ * (or the only wind there is), else the weather's near the ground (~0.75 of it at 2 m: its log profile
+ * at a foot up) in the lee of what stands upwind (sim/windShelter.js: behind a wall, a kerb's step, in
+ * a hollow it is slower; the air's grid near the ground is calmer than the weather's wind and
+ * coarser than a wall, so its own lee is not there).
+ */
+function windLow(w, p, out, W) {
+  airAt(w, p, out, W);
+  const U = W?.windSpeed ?? 0;
+  if (U < 0.5 || !w.nx || !w.colTop) return out;
+  const d = ((W?.windDir ?? 0) * Math.PI) / 180;
+  const ux = Math.cos(d), uz = Math.sin(d);
+  let f = shelterAt(w, p[0], p[2], ux, uz);
+  // (right in front of a wall, a kerb, a car: the wind there stalls, the eddy at its foot; what is
+  // blown at it stays at its foot, in a corner most of all, and is not lifted up its face)
+  const Y = w._shelter?.Y;
+  if (Y) {
+    const h = w.h;
+    const c0 = Math.floor(p[0] / h) + w.nx * Math.floor(p[2] / h);
+    for (const dd of [0.35, 0.8]) {
+      const ax = Math.floor((p[0] + ux * dd) / h), az = Math.floor((p[2] + uz * dd) / h);
+      if (ax < 0 || az < 0 || ax >= w.nx || az >= w.nz) continue;
+      if (Y[ax + w.nx * az] - (Y[c0] ?? 0) > 0.3) {
+        f *= dd < 0.5 ? 0.25 : 0.5;
+        break;
+      }
+    }
+  }
+  const gx = U * 0.75 * f * ux, gz = U * 0.75 * f * uz;
+  if (Math.hypot(gx, gz) >= Math.hypot(out[0], out[2]) * f) {
+    out[0] = gx;
+    out[2] = gz;
+  }
+  return out;
+}
+
+/** Is the voxel at p solid and not a tree's (a wall, a kerb, a rock: a leaf blown at it stops)? */
+function solidAt(w, p) {
+  const h = w.h;
+  const ix = Math.floor(p[0] / h), iy = Math.floor(p[1] / h), iz = Math.floor(p[2] / h);
+  if (ix < 0 || iy < 0 || iz < 0 || ix >= w.nx || iy >= w.ny || iz >= w.nz) return false;
+  const i = ix + w.nx * (iy + w.ny * iz);
+  const m = w.mat[i];
+  if (!m || m === MAT.leaves || m === MAT.needles || w.flags[i] & F_LIQUID) return false;
+  const trees = (w._treeOwners ??= new Set((w.trees ?? []).map((t) => t.owner).filter((o) => o != null)));
+  return !trees.has(w.owner[i]);
+}
 
 // the air's velocity at p into out [x, y, z] (the weather's wind where the air grid does not reach)
 const cell = {};
@@ -150,6 +200,14 @@ function restY(w, p) {
   return 0;
 }
 
+/** The count of leaves come to rest per voxel column (L.pile: the piles' heights), and q's column (−1 off the world). */
+function pileOf(w, L, p) {
+  const n = (L.pile ??= new Uint16Array(w.nx * w.nz));
+  const cx = Math.floor(p[0] / w.h), cz = Math.floor(p[2] / w.h);
+  const c = cx < 0 || cz < 0 || cx >= w.nx || cz >= w.nz ? -1 : cx + w.nx * cz;
+  return { n, c };
+}
+
 /** Shed n leaves (or petals) from tree t: particles in its crown. */
 function shed(w, t, n, kind, colour) {
   const L = litterOf(w);
@@ -252,7 +310,9 @@ export function stepFoliage(sim, dt) {
     // (in a time zone: its own step, sim/timeZones.js; hung in stasis)
     const dt = w.timeZones ? dtAll * timeRateAt(w, q.p) : dtAll;
     q.age += dt;
-    airAt(w, q.p, air, W);
+    // (low over the ground: the wind there, in the lee of what stands; higher up the air's)
+    if (q.p[1] - (q.gy ?? 0) < 2) windLow(w, q.p, air, W);
+    else airAt(w, q.p, air, W);
     const term = q.kind === 'petal' ? 0.55 : q.kind === 'needle' ? 1.6 : 1.1;
     const k = Math.min(1, dt * (q.kind === 'needle' ? 3 : 4));
     // (rocking from side to side as it falls)
@@ -266,11 +326,37 @@ export function stepFoliage(sim, dt) {
       q.v[2] += (term * GV[2]) / 9.81 * k;
       q.v[1] += (air[1] + (term * GV[1]) / 9.81 - q.v[1]) * k;
     } else q.v[1] += (air[1] - term - q.v[1]) * k;
+    const ox = q.p[0], oz = q.p[2];
     for (let i = 0; i < 3; i++) q.p[i] += q.v[i] * dt;
+    // (blown against a wall, a kerb, a parked car: it stops there and drops at its foot; they pile
+    // up against it, not through it)
+    // (along its way in steps under half a voxel: a gust's step jumped a thin wall)
+    let hit = false;
+    if (w.mat) {
+      const dx = q.p[0] - ox, dz = q.p[2] - oz;
+      const ns = Math.max(1, Math.ceil(Math.hypot(dx, dz) / (w.h * 0.45)));
+      const pp = [0, q.p[1], 0];
+      for (let s = 1; s <= ns && !hit; s++) {
+        pp[0] = ox + (dx * s) / ns;
+        pp[2] = oz + (dz * s) / ns;
+        hit = solidAt(w, pp);
+      }
+    }
+    if (hit) {
+      q.p[0] = ox;
+      q.p[2] = oz;
+      q.v[0] *= -0.1;
+      q.v[2] *= -0.1;
+      if (solidAt(w, q.p)) q.p[1] += w.h; // (it fell into the top of a step: onto it)
+    }
     for (let i = 0; i < 3; i++) q.spin[i] += dt * (1 + Math.abs(q.v[1]));
     const gy = restY(w, q.p);
+    q.gy = gy;
     if (q.p[1] <= gy + 0.01 || q.age > 120) {
-      q.p[1] = gy + 0.03; // (on the grass, not in it)
+      // (on the grass, not in it; on those already lying there: a pile grows where they come to rest)
+      const pile = pileOf(w, L, q.p);
+      q.p[1] = gy + 0.03 + 0.012 * Math.min(25, pile.n[pile.c] ?? 0);
+      if (pile.c >= 0) pile.n[pile.c] = Math.min(65535, pile.n[pile.c] + 1);
       q.v = [0, 0, 0];
       if (L.ground.length >= MAX_GROUND) L.ground.shift();
       L.ground.push(q);
@@ -289,13 +375,15 @@ export function stepFoliage(sim, dt) {
     const stay = [];
     for (const q of L.ground) {
       q.wet = Math.max(0, (q.wet ?? 0) + (wet ? dl / 60 : -dl / 900));
-      airAt(w, [q.p[0], q.p[1] + 0.3, q.p[2]], air, W);
+      windLow(w, [q.p[0], q.p[1] + 0.3, q.p[2]], air, W);
       const U = Math.hypot(air[0], air[2]);
       // (the wind a foot up it takes to lift it: a leaf caught in the grass holds; a petal goes easily)
       const need = (q.kind === 'petal' ? 3.2 : q.kind === 'needle' ? 6.5 : 5) * (1 + 3 * Math.min(1, q.wet));
       if (U > need && rnd(L) < dl * 0.04 * (U - need) ** 1.5 && L.flying.length < MAX_FLYING) {
         q.v = [air[0] * 0.6, 0.6 + (U - need) * 0.5 * rnd(L), air[2] * 0.6];
         q.age = 0;
+        const pile = pileOf(w, L, q.p);
+        if (pile.c >= 0 && pile.n[pile.c] > 0) pile.n[pile.c]--;
         q.p[1] += 0.05;
         L.flying.push(q);
         L.whirled = (L.whirled ?? 0) + 1;

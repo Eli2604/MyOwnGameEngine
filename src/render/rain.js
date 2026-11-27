@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { snowShare } from '../sim/snow.js';
 import { swirlPoint } from '../sim/stirrers.js';
+import { windShelter } from '../sim/windShelter.js';
+import { airAt } from '../sim/airAt.js';
 
 const SW = [0, 0];
 
@@ -190,7 +192,13 @@ export class RainRenderer {
     this.t += dt;
     this.updateDrips(dt, world);
     this.updateSplashes(dt, world, weather, eye);
-    if (nf > 0) this.updateFlakes(nf, world, weather);
+    // the wind they fall through: the weather's, its gusts eased in over a second (its drift is the
+    // integral of it: set at once, a gust moved every drop in the sky sideways in one frame)
+    const rad0 = (weather.windDir * Math.PI) / 180;
+    const ew = Math.min(1, dt * 1.2);
+    this.wx = (this.wx ?? Math.cos(rad0) * weather.windSpeed) + (Math.cos(rad0) * weather.windSpeed - (this.wx ?? 0)) * ew;
+    this.wz = (this.wz ?? Math.sin(rad0) * weather.windSpeed) + (Math.sin(rad0) * weather.windSpeed - (this.wz ?? 0)) * ew;
+    if (nf > 0) this.updateFlakes(nf, world, weather, dt);
     if (!n) return;
     let [sx, sy, sz] = world.size;
     // (the camera out at sea, off the place's grid: the rain falls round it, a box 90 m across, not over the far-off place)
@@ -204,9 +212,10 @@ export class RainRenderer {
     }
     const H = sy * 1.2;
     const speed = 7;
-    const rad = (weather.windDir * Math.PI) / 180;
-    const wx = Math.cos(rad) * weather.windSpeed;
-    const wz = Math.sin(rad) * weather.windSpeed;
+    const wx = this.wx, wz = this.wz;
+    const wU = Math.hypot(wx, wz);
+    // (the lee of what stands: the drops there fall straighter, sim/windShelter.js)
+    const SH = wU > 0.5 && ox === 0 && oz === 0 ? windShelter(world, wx / wU, wz / wU) : null;
     // (a streak as long as a drop goes in a 1/50 s exposure, along its way: a gale slants it, it does not stretch it to metres)
     const vAll = Math.hypot(wx, speed, wz);
     const len = Math.min(0.5, sy * 0.04, (vAll / 50) * 1.1);
@@ -222,6 +231,18 @@ export class RainRenderer {
       const drift = (H - y) / speed;
       let x = ((((s0 * sx + wx * drift) % sx) + sx) % sx) + ox;
       let z = ((((s1 * sz + wz * drift) % sz) + sz) % sz) + oz;
+      if (SH) {
+        // (low down behind a wall: it fell its last metres out of the wind, so it stands back towards it)
+        const c = Math.min(nx - 1, Math.floor(x / h)) + nx * Math.min(nz - 1, Math.floor(z / h));
+        const f = SH[c] ?? 1;
+        const Ht = world._shelter.lee[c] ?? 0;
+        const above = y - (colTop ? (colTop[c] + 1) * h : 0);
+        if (f < 0.95 && above < Ht * 1.3) {
+          const back = ((1 - f) * Math.max(0, Ht * 1.3 - above)) / speed;
+          x -= wx * back;
+          z -= wz * back;
+        }
+      }
       // (a wind hose whirls it round: sim/stirrers.js)
       if (swirl) [x, z] = swirlPoint(world, x, y, z, drift, SW);
       const o = k * 6;
@@ -247,31 +268,89 @@ export class RainRenderer {
     this.attr.needsUpdate = true;
   }
 
-  updateFlakes(n, world, weather) {
+  /**
+   * The flakes: each carried by the air where it is, integrated frame by frame (its offset kept): the
+   * weather's wind with its gusts eased in, slowed in the lee of what stands (sim/windShelter.js) and
+   * curling there (the eddy behind a wall turns back on itself: flakes rising and wheeling in it), the
+   * air's own where it is stirred (a hose, a rotor's downwash, a fire's draught: sim/airAt.js), a flutter
+   * of their own. A new one at the top of its fall starts afresh.
+   */
+  updateFlakes(n, world, weather, dt = 1 / 60) {
     const [sx, sy, sz] = world.size;
     const H = sy * 1.2;
     const speed = 1.0;
-    const rad = (weather.windDir * Math.PI) / 180;
-    const wx = Math.cos(rad) * weather.windSpeed;
-    const wz = Math.sin(rad) * weather.windSpeed;
+    const wx = this.wx ?? 0, wz = this.wz ?? 0;
+    const wU = Math.hypot(wx, wz);
     const { nx, nz, h, colTop } = world;
     const S = world.snow;
     const swirl = world.stirrers?.some((s) => s.kind === 'hose');
+    const SH = wU > 0.5 ? windShelter(world, wx / wU, wz / wU) : null;
+    const lee = SH ? world._shelter.lee : null;
+    if (!this.fox || this.fox.length !== this.max) {
+      this.fox = new Float32Array(this.max);
+      this.foz = new Float32Array(this.max);
+      this.fvy = new Float32Array(this.max);
+      this.fph = new Float32Array(this.max).fill(-1);
+    }
+    const A = (this._air ??= {});
+    const tick = (this._fk = ((this._fk ?? 0) + 1) & 7);
+    const t = this.t;
+    const step = Math.min(0.1, dt);
     for (let k = 0; k < n; k++) {
       // (the last flakes of the pool, so that sleet's drops and flakes are different ones)
       const q = this.max - 1 - k;
       const s0 = this.seed[q * 3];
       const s1 = this.seed[q * 3 + 1];
       const s2 = this.seed[q * 3 + 2];
-      const fall = ((this.t * speed * (0.8 + 0.4 * s2)) / H + s2) % 1;
-      const y = H * (1 - fall);
-      const drift = (H - y) / speed;
-      const flutter = 0.25 * Math.sin(this.t * (1.3 + s0) + s1 * 40);
-      let x = (((s0 * sx + wx * drift + flutter) % sx) + sx) % sx;
-      let z = (((s1 * sz + wz * drift + flutter * 0.7) % sz) + sz) % sz;
-      if (swirl) [x, z] = swirlPoint(world, x, y, z, drift, SW);
-      const cx = Math.min(nx - 1, Math.floor(x / h));
-      const cz = Math.min(nz - 1, Math.floor(z / h));
+      const fall = ((t * speed * (0.8 + 0.4 * s2)) / H + s2) % 1;
+      // (a new fall: from the top again, its offset gone)
+      if (fall < this.fph[q]) {
+        this.fox[q] = this.foz[q] = this.fvy[q] = 0;
+      }
+      this.fph[q] = fall;
+      const flutter = 0.25 * Math.sin(t * (1.3 + s0) + s1 * 40);
+      let x0 = (((s0 * sx + this.fox[q]) % sx) + sx) % sx;
+      let z0 = (((s1 * sz + this.foz[q]) % sz) + sz) % sz;
+      let y = H * (1 - fall) + this.fvy[q];
+      const cx = Math.min(nx - 1, Math.floor(x0 / h));
+      const cz = Math.min(nz - 1, Math.floor(z0 / h));
+      const c = cx + nx * cz;
+      // the wind at it: the weather's, in a lee slowed and wheeling below the top of what shelters it
+      let vx = wx, vz = wz, vy = 0;
+      if (SH) {
+        const f = SH[c], Ht = lee[c];
+        const gy = colTop ? (colTop[c] + 1) * h : 0;
+        if (f < 0.95 && y - gy < Ht * 1.3) {
+          vx *= f;
+          vz *= f;
+          // (the eddy: back towards the wall near the ground, up along it, over with the wind on top)
+          const e = (1 - f) * wU * 0.45;
+          const r = Math.max(0.5, Ht);
+          const a = ((y - gy) / r) * Math.PI + s2 * 6.28;
+          vx -= (wx / wU) * e * Math.cos(a);
+          vz -= (wz / wU) * e * Math.cos(a);
+          vy = e * 0.8 * Math.sin(a + t * 0.7);
+        }
+      }
+      // the air's own where it is stirred (sampled now and then: an eighth of the flakes a frame)
+      if ((q & 7) === tick) {
+        airAt(world, [x0, y, z0], A);
+        this.fair ??= new Float32Array(this.max * 3);
+        const stirred = A.inside && Math.hypot(A.vx, A.vz) > Math.hypot(vx, vz) + 1;
+        this.fair[q * 3] = stirred ? A.vx : NaN;
+        this.fair[q * 3 + 1] = stirred ? A.vy : 0;
+        this.fair[q * 3 + 2] = stirred ? A.vz : 0;
+      }
+      if (this.fair && this.fair[q * 3] === this.fair[q * 3]) {
+        vx = this.fair[q * 3];
+        vz = this.fair[q * 3 + 2];
+        vy += this.fair[q * 3 + 1];
+      }
+      this.fox[q] += vx * step;
+      this.foz[q] += vz * step;
+      this.fvy[q] = Math.max(-H, Math.min(H, this.fvy[q] + vy * step));
+      let x = x0 + flutter, z = z0 + flutter * 0.7;
+      if (swirl) [x, z] = swirlPoint(world, x, y, z, H * fall, SW);
       let top = colTop ? (colTop[cx + nx * cz] + 1) * h : 0;
       const st = S?.surfaceAt(x, z);
       if (st != null) top = Math.max(top, st);

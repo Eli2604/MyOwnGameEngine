@@ -9,9 +9,15 @@ export default {
     thickness: { value: 0.3, min: 0.1, max: 1, step: 0.05, label: 'Thickness (m)' },
     material: { value: 'brick', options: ['brick', 'concrete'], label: 'Material' },
     topping: { value: 'none', options: TOPPINGS, label: 'Wire along its top (the agents do not climb over it)' },
+    // (a bridge's deck, a slab driven on: its top drawn as a road's, render/worldSurface.js; else a
+    // flat top high over the ground is taken for a roof and drawn as ballast gravel)
+    topFinish: { value: 'none', options: ['none', 'asphalt', 'paving'], label: 'Its top laid as (a deck: asphalt)' },
   },
   build(p) {
     const color = p.material === 'brick' ? [0.72, 0.66, 0.56] : [0.66, 0.65, 0.62];
-    return { prims: [{ shape: 'box', min: [-p.length / 2, 0, -p.thickness / 2], max: [p.length / 2, p.height, p.thickness / 2], material: p.material, color }], wires: wireTopping(p.topping, p.length, p.height) };
+    const prims = [{ shape: 'box', min: [-p.length / 2, 0, -p.thickness / 2], max: [p.length / 2, p.height, p.thickness / 2], material: p.material, color }];
+    // (its top layer, the same material, drawn as what it is laid with: a voxel or so deep)
+    if (p.topFinish && p.topFinish !== 'none') prims.push({ shape: 'box', min: [-p.length / 2, Math.max(0, p.height - 0.3), -p.thickness / 2], max: [p.length / 2, p.height, p.thickness / 2], material: p.material, color, finish: p.topFinish });
+    return { prims, wires: wireTopping(p.topping, p.length, p.height) };
   },
 };

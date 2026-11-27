@@ -43,6 +43,72 @@ const NO_EAVE = new Set(['soil', 'grass', 'basalt', 'hillRock', 'bedrock', 'mud'
 const CAR_TYPES = new Set(['car', 'suv', 'rocketTruck']);
 const NO_SNOW_ON = new Set(['leaves', 'needles', 'twigs', 'water', 'gasoline']);
 
+/** Columns along x and z a terrace's edges are looked for (render/mesher.js GROUND_RAMP). */
+export const SNOW_RAMP = 24;
+
+/**
+ * Per column (m; −1 none): the ground's top laid on the ramp of its terrace, as render/mesher.js
+ * rampTop does it: from the next column a voxel lower along x or z to the next one a voxel higher,
+ * rising from half a voxel under its top to half a voxel over it; flat ground, a ridge, a cliff, a
+ * built top (not the ground: a roof, a wall) its own top. Kept while the ground's tops are the same.
+ */
+export function groundRamps(w, surf, topV) {
+  const { nx, nz, h, mat } = w;
+  const n = nx * nz;
+  // (the ground's columns' tops, in voxels; −1e6 not the ground)
+  const t = new Int32Array(n);
+  let hash = 0;
+  for (let c = 0; c < n; c++) {
+    const i = topV[c];
+    const g = surf[c] >= 0 && i >= 0 && NO_EAVE.has(MATERIALS[mat[i]].name);
+    t[c] = g ? Math.round(surf[c] / h) : -1e6;
+    hash = (Math.imul(hash, 31) + t[c]) | 0;
+  }
+  const C = w._snowRamps;
+  if (C && C.hash === hash && C.n === n) return C.r;
+  const R = SNOW_RAMP;
+  const r = new Float32Array(n).fill(-1);
+  for (let cz = 0; cz < nz; cz++)
+    for (let cx = 0; cx < nx; cx++) {
+      const c = cx + nx * cz;
+      const tc = t[c];
+      if (tc < -1e5) continue;
+      let sw = 0, sf = 0;
+      for (let ax = 0; ax < 2; ax++) {
+        let up = 0, dn = 0, flat = 0;
+        for (const sg of [-1, 1]) {
+          let d = 1;
+          for (; d <= R; d++) {
+            const X = ax ? cx : cx + sg * d, Z = ax ? cz + sg * d : cz;
+            const u = X < 0 || Z < 0 || X >= nx || Z >= nz ? -1e6 : t[X + nx * Z];
+            if (u === tc) continue;
+            if (u === tc + 1 && !up) up = d;
+            else if (u === tc - 1 && !dn) dn = d;
+            else d = -1;
+            break;
+          }
+          if (d > R) flat++;
+          if (d < 0) up = dn = -1;
+        }
+        if (up > 0 && dn > 0 && flat === 0) {
+          sw += 1 / (up + dn - 1);
+          sf += (dn - 0.5) / (up + dn - 1) / (up + dn - 1);
+        } else if (up > 0 && dn === 0 && flat === 1) {
+          const span = up + R;
+          sw += 1 / span;
+          sf += (R + 0.5) / span / span;
+        } else if (dn > 0 && up === 0 && flat === 1) {
+          const span = dn + R;
+          sw += 1 / span;
+          sf += (dn - 0.5) / span / span;
+        }
+      }
+      r[c] = (sw > 0 ? tc + sf / sw - 0.5 : tc) * h;
+    }
+  w._snowRamps = { hash, n, r };
+  return r;
+}
+
 export class SnowField {
   constructor(world, depth = 0) {
     const h = world.h;
@@ -122,6 +188,10 @@ export class SnowField {
         topV[c] = i;
         shade[c] = cover;
       }
+    // the ground's terraces of voxel steps under it laid onto ramps (as the drawn ground is,
+    // render/mesher.js groundRamp): a snowfield over a gentle slope is a slope, not a staircase
+    // (its treads lit and its risers in shade: dark bands across it in a low sun)
+    const rs = groundRamps(w, surf, topV);
     for (let z = 0; z < sz; z++)
       for (let x = 0; x < sx; x++) {
         const j = x + sx * z;
@@ -145,8 +215,15 @@ export class SnowField {
         const q = [surf[x0 + nx * z0], surf[x0 + 1 + nx * z0], surf[x0 + nx * (z0 + 1)], surf[x0 + 1 + nx * (z0 + 1)]];
         let b = own;
         if (q.every((v) => v >= 0 && Math.abs(v - own) <= h * 1.01)) {
-          const bil = (q[0] * (1 - fx) + q[1] * fx) * (1 - fz) + (q[2] * (1 - fx) + q[3] * fx) * fz;
-          b = Math.max(own, bil);
+          const r = rs ? [rs[x0 + nx * z0], rs[x0 + 1 + nx * z0], rs[x0 + nx * (z0 + 1)], rs[x0 + 1 + nx * (z0 + 1)]] : null;
+          if (r && rs[c] >= 0 && r.every((v) => v >= 0)) {
+            // (on the ground's ramps: no lower than half a voxel under its own top)
+            const bil = (r[0] * (1 - fx) + r[1] * fx) * (1 - fz) + (r[2] * (1 - fx) + r[3] * fx) * fz;
+            b = Math.max(own - h * 0.5, bil);
+          } else {
+            const bil = (q[0] * (1 - fx) + q[1] * fx) * (1 - fz) + (q[2] * (1 - fx) + q[3] * fx) * fz;
+            b = Math.max(own, bil);
+          }
         }
         // a voxel step left bare by the smoothing: the snow on it lies on its own top
         const old = this.base[j];
