@@ -398,12 +398,16 @@ export function openSculpt(env) {
   const ov = openOverlay({
     title: `Sculpt: ${man.name}`,
     subtitle: 'Brush on him (the left button); turn round him beside him. His muscle, fat and skin below.',
+    host: env.host ?? null,
+    section: env.section,
     dock: 'left',
     mount: (b) => {
       body = b;
       b.classList?.add('sculptPanel');
       // (the view's middle moved right of the panel: he is framed in what is free of it)
       requestAnimationFrame(() => {
+        // (the Rig frames him in the free stage between its docks: its own rule)
+        if (env.reframe) return env.reframe();
         const pr = b.parentElement?.getBoundingClientRect?.(), cr = canvas.getBoundingClientRect?.();
         if (!pr || !cr?.width || pr.right <= cr.left) return;
         const k = renderer.getPixelRatio?.() ?? 1, w = cr.width * k, h = cr.height * k;

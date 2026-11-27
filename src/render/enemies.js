@@ -1,6 +1,7 @@
 import { CUSTOM } from '../ai/customReg.js';
 import { fallbackClip } from '../ai/customAnims.js';
 import { archetypeOf } from '../ai/archetypes.js';
+import { outfitFor } from '../ai/agents.js';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 const _Yax = new THREE.Vector3(0, 1, 0);
@@ -1034,10 +1035,11 @@ export class EnemyRenderer {
     }
     // what he is deployed as (ai/archetypes.js): his outfit over the sculpt (after the kit: it takes the soldier's off)
     // (one's own: a city's resident in his clothes' colour, e.outfit)
-    if (f.setOutfit && f.outfitShown !== (e.outfit ?? e.archetype ?? 'soldier')) {
-      f.outfitShown = e.outfit ?? e.archetype ?? 'soldier';
+    if (f.setOutfit && f.outfitShown !== (e.outfit ?? (e.archetype ?? 'soldier') + (e.looks?.garment && e.looks.garment !== 'none' ? ':' + e.looks.garment + e.looks.garmentColour : ''))) {
+      f.outfitShown = e.outfit ?? (e.archetype ?? 'soldier') + (e.looks?.garment && e.looks.garment !== 'none' ? ':' + e.looks.garment + e.looks.garmentColour : '');
       // (his looks' clothing colour, set above, stays over it: OperatorFigure.setOutfit)
-      f.setOutfit(e.outfit ?? archetypeOf(e).outfit);
+      // (a period garment of his looks, as designed in the Rig, in place of his archetype's: ai/agents.js outfitFor)
+      f.setOutfit(e.outfit ?? outfitFor(archetypeOf(e).outfit, e.looks));
     }
     // a civilian's hands are empty (not up for a fight)
     if (e.civilian && f.weapon === 'fists') f.weapon = 'none';

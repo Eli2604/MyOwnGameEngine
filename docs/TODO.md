@@ -28,6 +28,49 @@ Captures are in `%TEMP%\claude\verify-round2\`. Being fixed now: the timeLab and
 
 ### Requested 2026-11-27: the editor's menus and navigation
 
+- ~~**The Rig around named agents** (user, 2026-11-27: "a foot soldier, a knight, a sniper, … all
+  from the human kind, each with a different skill tree, gear, hairstyle, clothes").~~ Done
+  ([editor-and-tools.md](engine/editor-and-tools.md#agents-and-squads-the-rig)):
+  - **done:** the top bar's 🦴 Rig picker lists the agent library by kind (Humans, Dogs, Animals,
+    Vehicles), then the other rig objects; + New agent… (name, kind, start from), Duplicate, Rename,
+    Delete; presets Foot soldier, Sniper, Knight, Samurai, Medic, Officer, Civilian (each its own tree,
+    gear, hair, beard, clothes, skin, age and build); an agent picked is loaded whole onto the figure;
+    **autosave** to the library, its state in the Agent section ("● Saving…", "✓ Saved");
+  - **done:** the Rig's sections per kind: Agent (name, kind, notes) · Looks · Body · Skills · Gear &
+    loadout · Clips · Hit zones; Looks its own section (clothing colour and camouflage, the period
+    garments of operator/garment.js, hair, beard, skin, age, tattoos, chains, ropes); Body its own
+    (bodyPanel and 🗿 Sculpt…); a dog's and an animal's looks (breed or species, coat, size, markings);
+  - **done:** the skill tree as an overlay in the stage (under the top bar, the figure live beside
+    it, Esc or ✕), and a skill's card: ▶ its animations on the figure, + Add animation (any clip, for
+    him or all of his kind), ＋ New animation… on that skill, ✕ remove;
+  - **done:** Edit world's From the Rig places the picked agent (one guard as designed: models/enemy.js `agent`);
+  - **left:** Play does not pick the Rig's agent where it picks a character of its own (the walk-in,
+    the player's man); dog and animal *markings* are kept with the agent but not yet drawn
+    (models/dog.js, render/animals.js draw the breed's or species' coat); a dog, animal or vehicle
+    agent is edited on the Rig's human stage (its own figure is not shown there); squad men of the
+    squad designer carry their agent's added clips, a squad's men edited in Edit world do not.
+- ~~**Panels piling up; hit zones a section of their own; subscreens staying on a module switch**
+  (user, 2026-11-27).~~ Done ([editor-and-tools.md](engine/editor-and-tools.md#the-editors-layout)):
+  one left dock (the outliner or the section's overlay), one right dock (the properties), the
+  transport and Force box in one bottom strip between them (only in Clips and the acts' sections),
+  FPS in the bar, one overlay at a time (stacked with ← Back), the overlays and panels of a module or
+  section hidden when another is active and restored on return (editor/topBar.js, ui/overlay.js);
+  the hit zones' list only in the Hit zones section, the zones drawn over the body there (they sat
+  inside it, depth-tested: hidden), the picked one lit; the dragon's, phoenix's, helicopter's and
+  vehicles' hit parts shown while their section is open.
+  - **left:** Edit world keeps its own panels (outliner, properties, palette, the patrol and movie
+    panels) as before: the rule is applied to the Rig; the dragon's, phoenix's, helicopter's and
+    vehicles' acts and hit parts are still one section each (not split into Acts and Hit parts); the
+    Rig's old standalone page (rig.html, without the editor's layout) keeps its old side panel.
+- ~~**The browser check's round 2 (2026-11-27)**~~ Done: the Story ▾ picker opened from the Rig no
+  longer draws the Story graph over the Rig (a stage not of the active mode is hidden: src/style.css,
+  editor.js showStages) and Esc closes the picker; the Force box and the transport share the bottom
+  strip; scrubbing, stepping or holding a clip no longer feeds the force and contact read-out (only
+  playing it); Save as… is a popover under its button, not inline in the bar; the game menu's ☰ sits
+  under the bar; place names lifted under the top bar are not drawn there; 🫀 Echo and 🦴 X-ray
+  toggle off on a second click; the Story graph fits the view beside its side panel; sculpting folds
+  the right dock and frames the figure in the free stage.
+  - **left:** mouse-wheel zoom in sculpt mode: see the browser check below.
 - ~~**The top bar in two levels.**~~ Done (editor/topBar.js; what is left: Play does not yet take
   the Rig's object where it picks a character or vehicle type of its own, only Edit world's palette
   does; Play runs the Story's storyline only from ▶ Run, not on every ▶ Play).

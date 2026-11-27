@@ -3556,10 +3556,18 @@ const ZWIRE = (() => {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
   return g;
 })();
-export function showZones(v) {
-  ZONES.forEach((z) => {
+/**
+ * The hit zones shown on every figure (the Rig's Hit zones section) or not. They sit mostly inside
+ * the body, so they are drawn over it (no depth test: an x-ray of them, else the skin hid them and
+ * they "did not show"); the one picked (its index in ZONES) brighter than the rest.
+ */
+export function showZones(v, pick = -1) {
+  ZONES.forEach((z, i) => {
     z.fill.visible = v;
     z.wire.visible = v;
+    z.fill.depthTest = z.wire.depthTest = false;
+    z.fill.opacity = i === pick ? 0.5 : 0.16;
+    z.wire.opacity = i === pick ? 1 : 0.55;
   });
 }
 export function placeZone(m, z) {
@@ -5436,7 +5444,7 @@ export class OperatorFigure {
     // fuller at the chin), skinned as his face and moved by its rig (the jaw); on his far meshes it is the
     // painted one only (garment.js: uBuild.w). (A sphere's band on the head bone was a beard on one jaw.)
     this.beardMesh = null;
-    if (L.hair === 'beard' || L.beard === true) {
+    if (L.hair === 'beard' || L.beard === true || L.beard === 'full') {
       const geo = beardGeometry(this.A.person?.[2]);
       const body = this.lod?.[0]?.[0];
       if (geo && body?.parent) {

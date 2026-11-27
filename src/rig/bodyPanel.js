@@ -106,8 +106,11 @@ export function mountBodySection(el, o) {
       b.title = title;
       b.dataset.anatomy = m;
       if (m === mode && m !== 'off') b.className = 'on';
+      if (m !== 'off') b.setAttribute('aria-pressed', String(m === mode));
+      // (a toggle: the one shown clicked again turns it off)
       b.addEventListener('click', () => {
-        o.anatomy?.(m);
+        const now = o.anatomyMode?.() ?? 'off';
+        o.anatomy?.(m !== 'off' && m === now ? 'off' : m);
         draw();
       });
       row.append(b);

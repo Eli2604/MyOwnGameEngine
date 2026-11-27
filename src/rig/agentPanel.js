@@ -1,4 +1,4 @@
-import { LOOKS, KINDS, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, loadLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES } from '../ai/agents.js';
+import { LOOKS, LOOK_GROUPS, MARKINGS, KINDS, KIND_LABELS, ANIMALS, VEHICLE_TYPES, AGENT_PRESETS, normalizeAgent, describeAgent, ensureLibrary, saveLibrary, putAgent, squadFromAgents, SQUAD_VEHICLES, renameAgent, newAgent, loadRigAgent, saveRigAgent, templatesFor } from '../ai/agents.js';
 import { BREEDS } from '../models/dog.js';
 import { SPECIES } from '../models/animal.js';
 import { SQUAD_TREE, squadPreset } from '../ai/squadSkills.js';
@@ -7,44 +7,56 @@ import { mountAnimations } from '../editor/animations.js';
 import { mountBodySection } from './bodyPanel.js';
 
 /**
- * The Rig's Agent tab (PLAN3 V): the selected figure as one agent to keep, made in the order it is
- * asked for:
- *  1. its name (a knight, a sniper, a handler);
- *  2. its kind: a human, a dog, an animal (a cat, a big cat, a bird, a snake...), a vehicle;
- *  3. its skills: a human's tree (who he is deployed as, the tree in a few lines, 🌳 the full tree
- *     beside him); a dog's tracking, hunting, guarding, search;
- *  4. its gear: the weapon in his hands and his sidearm (the whole loadout: the Gear tab);
- *  5. its clothing and looks: clothing colour, skin, hair and its colour, tattoos, chains, ropes
- *     (shown on the figure as they are set); a dog's breed and size, an animal's coat, a vehicle's paint;
- *  6. a human's body (rig/bodyPanel.js): his skeleton's proportions, so his height, by preset and
- *     bone by bone, shown on him; the x-ray and echo of his own anatomy on the stage's figures;
- *  7. its animations: what follows from 2–4 (editor/animations.js), 🎬 as cards beside him.
- * Saved to the library (ai/agents.js), loaded back. 🪖 Squad designer…: a squad of agents from the
- * library (its name, call sign, side, members, vehicle, its tactics as a group: ai/squadSkills.js),
- * placed in the world (opts.placeSquad).
+ * The Rig's agent (PLAN3 V; the named agents of the Rig's picker): one agent of the library
+ * (ai/agents.js: a foot soldier, a knight, a sniper, ...) on the Rig's figure, made in the Rig's
+ * sections (the top bar's second row, per kind of agent: rig/stage.js):
  *
- * mountAgentPanel(el, { selected: () => the rig's selected human, reload(e), placeSquad(node),
- *   openSkills(), openAnims(), treeSummary(el), archetypes: [[key, label]], deployAs(key),
- *   primaries / sidearms: [[key, label]], primary(), setPrimary(k), sidearm(), setSidearm(k),
- *   setLooks(looks), body() (the selected man's), setBody(body), anatomy(mode), anatomyMode() })
- *   → { refresh, refreshSummary, refreshBody, agent() }
+ *   Agent    its name (renamed in the library), its kind, notes; the autosave's state; the squad designer
+ *   Looks    a human's clothing (colour, how much over the camouflage, a period garment: operator/garment.js),
+ *            hair (style, colour, beard), skin and age, tattoos, chains, ropes, shown on him as they are set;
+ *            a dog's breed, size and markings; an animal's species, coat, size, markings; a vehicle's type and paint
+ *   Body     a human's skeleton (rig/bodyPanel.js) and 🗿 Sculpt…
+ *   Skills   a human's tree (the stage's own section); a dog's tracking, hunting, guarding, search; an animal's hunting
+ *
+ * Saving: autosave. Every change (here, or on the figure: its tree, gear, body, clips; the stage calls
+ * touch()) is written to the agent in the library a moment later; the Agent section says "● Saving…",
+ * then "✓ Saved". An agent selected (select(name): the picker) is loaded onto the figure whole
+ * (o.applyAgent: tree, gear, looks, body, clips his way, the clips added to his tree).
+ *
+ * mountAgentPanel(el, { panes: { looks, body, skills } (the sections' elements; else all in el),
+ *   selected: () => the rig's selected human, applyAgent(e, A), setLooks(looks), body(), setBody(B),
+ *   anatomy(m), anatomyMode(), openSculpt(), openAnims(), placeSquad(node), onAgent(A) (the selection
+ *   changed: the top bar's label, the sections for its kind), storage, delay (ms; 0: at once) })
+ *   → { refresh, refreshSummary, refreshBody, agent(), save(), select(name), touch(), library(), status() }
  */
 export function mountAgentPanel(el, o) {
-  const lib = loadLibrary();
+  const storage = o.storage ?? globalThis.localStorage;
+  const lib = ensureLibrary(storage);
+  const panes = { looks: o.panes?.looks ?? el, body: o.panes?.body ?? el, skills: o.panes?.skills ?? el };
+  const split = !!o.panes;
+  let current = null; // (its name in the library)
   let A = normalizeAgent({ name: 'Soldier' });
-  let sumEl = null;
+  let bound = null; // (the man it is on: only his changes are saved to it)
   let bodyUI = null;
+  let pending = null;
+  let state = 'none';
+  const delay = o.delay ?? 300;
+  const mk = (tag, cls, text) => {
+    const x = document.createElement(tag);
+    if (cls) x.className = cls;
+    if (text != null) x.textContent = text;
+    return x;
+  };
   const field = (label, input) => {
-    const r = document.createElement('label');
-    r.className = 'sl ag';
-    const s = document.createElement('span');
-    s.textContent = label;
-    r.append(s, input);
+    const r = mk('label', 'sl ag');
+    r.append(mk('span', null, label), input);
     return r;
   };
   const inp = (type, value, on) => {
     const i = document.createElement('input');
     i.type = type;
+    // (a range's own bounds first, else its value is clamped to 0..100 in steps of 1: 0.45 became 0)
+    if (type === 'range') Object.assign(i, { min: -1e9, max: 1e9, step: 'any' });
     if (type === 'checkbox') i.checked = !!value;
     else i.value = value;
     i.addEventListener(type === 'range' || type === 'text' || type === 'color' ? 'input' : 'change', () => on(type === 'checkbox' ? i.checked : type === 'range' ? +i.value : i.value));
@@ -56,150 +68,230 @@ export function mountAgentPanel(el, o) {
       const [k, label] = Array.isArray(v) ? v : [v, v];
       s.add(new Option(label, k, false, k === value));
     }
+    s.value = value;
     s.addEventListener('change', () => on(s.value));
     return s;
   };
-  const step = (n, text) => {
-    const h = document.createElement('div');
-    h.className = 'lab';
-    h.textContent = `${n}. ${text}`;
-    el.append(h);
-  };
-  const btn = (label, fn, title = '', cls = '') => {
-    const x = document.createElement('button');
+  const head = (to, text) => to.append(mk('div', 'lab', text));
+  const btn = (label, fn, title = '', cls = '', id = '') => {
+    const x = mk('button', cls, label);
     x.type = 'button';
-    x.textContent = label;
     x.title = title;
-    if (cls) x.className = cls;
+    if (id) x.dataset.id = id;
     x.addEventListener('click', fn);
     return x;
   };
-  // the figure's own (its archetype, kit, tree), with this tab's name, kind and looks
+  /** The figure's own (its archetype, kit, tree, body, clips his way), with this agent's name, kind, notes and looks. */
   const fromFigure = () => {
-    const e = o.selected();
-    return normalizeAgent({ ...A, archetype: e?.archetype ?? A.archetype, skill: e?.skill ?? A.skill, kit: e?.kit ? { ...e.kit } : A.kit, skills: e?.skills ?? null, anim: e ? e.anim ?? null : A.anim, body: e ? e.body ?? null : A.body });
+    const e = o.selected?.();
+    if (!e || A.kind !== 'human') return normalizeAgent(A);
+    return normalizeAgent({ ...A, archetype: e.archetype ?? A.archetype, skill: e.skill ?? A.skill, role: e.role ?? A.role, kit: e.kit ? { ...e.kit } : A.kit, skills: e.skills ?? null, anim: e.anim ?? null, body: e.body ?? null, nodeClips: 'ownNodeClips' in e ? e.ownNodeClips : A.nodeClips, looks: { ...A.looks } });
   };
   const show = () => {
     if (A.kind === 'human') o.setLooks?.({ ...A.looks });
   };
+  /* ---------- the autosave ---------- */
+  const statusEl = mk('div', 'agStatus');
+  statusEl.dataset.id = 'agentStatus';
+  function drawStatus() {
+    statusEl.className = 'agStatus ' + state;
+    statusEl.textContent =
+      state === 'saving' ? `● Saving “${A.name}”…` : state === 'saved' ? `✓ Saved: “${A.name}” (every change is kept in the library at once)` : state === 'failed' ? '⚠ Not saved: this browser would not keep it (storage off or full)' : 'Not an agent of the library: pick one in the 🦴 Rig picker, or keep this one as a new agent';
+  }
+  function save() {
+    clearTimeout(pending);
+    pending = null;
+    if (o.selected?.() && bound && o.selected() !== bound && A.kind === 'human') return A.name; // (another man selected: not his)
+    const next = A.kind === 'human' ? fromFigure() : normalizeAgent(A);
+    A = next;
+    const i = lib.findIndex((q) => q.name === (current ?? A.name));
+    if (i >= 0) lib[i] = next;
+    else putAgent(lib, next);
+    current = next.name;
+    state = saveLibrary(lib, storage) ? 'saved' : 'failed';
+    saveRigAgent(current, storage);
+    drawStatus();
+    return A.name;
+  }
+  /** Something changed (here or on the figure): saved a moment later. */
+  function touch() {
+    if (!current) return;
+    if (o.selected?.() && bound && o.selected() !== bound && A.kind === 'human') return;
+    // (nothing changed: nothing to save; the stage calls this after every act played)
+    const cur = lib.find((q) => q.name === current);
+    if (cur && state !== 'saving' && JSON.stringify(cur) === JSON.stringify(A.kind === 'human' ? fromFigure() : normalizeAgent(A))) return;
+    state = 'saving';
+    drawStatus();
+    clearTimeout(pending);
+    if (!delay) return void save();
+    pending = setTimeout(save, delay);
+  }
+  /** An agent of the library onto the figure, whole; it is the one edited from now on. */
+  function select(name) {
+    const a = lib.find((q) => q.name === name);
+    if (!a) return null;
+    clearTimeout(pending);
+    if (state === 'saving') save();
+    A = normalizeAgent(JSON.parse(JSON.stringify(a)));
+    current = A.name;
+    saveRigAgent(current, storage);
+    const e = o.selected?.();
+    bound = e ?? null;
+    if (e && A.kind === 'human') o.applyAgent?.(e, A);
+    show();
+    state = 'saved';
+    draw();
+    o.onAgent?.(A);
+    return A;
+  }
+  /* ---------- the sections ---------- */
+  function drawAgent() {
+    el.replaceChildren();
+    head(el, 'Agent');
+    const name = inp('text', A.name, () => {});
+    name.dataset.id = 'agentName';
+    name.addEventListener('change', () => {
+      const n = name.value.trim();
+      if (!n || n === A.name) return;
+      if (current && !renameAgent(lib, current, n)) {
+        name.value = A.name;
+        statusEl.textContent = `⚠ “${n}”: that name is taken`;
+        return;
+      }
+      A.name = n;
+      if (current) current = n;
+      touch();
+      o.onAgent?.(A);
+    });
+    el.append(field('Name', name));
+    el.append(field('Kind', sel(KINDS.map((k) => [k, KIND_LABELS[k]]), A.kind, (v) => ((A = normalizeAgent({ ...A, kind: v })), touch(), draw(), o.onAgent?.(A)))));
+    const notes = document.createElement('textarea');
+    notes.value = A.notes ?? '';
+    notes.rows = 3;
+    notes.dataset.id = 'agentNotes';
+    notes.placeholder = 'Who he is, what he is for';
+    notes.addEventListener('input', () => ((A.notes = notes.value), touch()));
+    el.append(field('Notes', notes));
+    el.append(mk('div', 'muted', A.kind === 'human' ? describeAgent(A) : `A ${describeAgent(A)}: this stage shows the humans; it is drawn in the world`));
+    drawStatus();
+    el.append(statusEl);
+    const row = mk('div', 'row');
+    if (!current) row.append(btn('💾 Keep as a new agent', () => { const n = newAgent(lib, { name: A.name, kind: A.kind }); current = A.name = n.name; bound = o.selected?.() ?? null; save(); draw(); o.onAgent?.(A); }, 'Into the library under its name', '', 'agentKeep'));
+    if (A.kind !== 'human') row.append(btn('🎬 Its animations', animsOf, 'What it does in the world', ''));
+    row.append(btn('🪖 Squad designer…', () => squadDesigner(lib, o), 'A squad of agents from the library: placed in the world'));
+    el.append(row);
+    el.append(mk('p', 'hint', 'New, duplicate, rename and delete agents in the top bar: 🦴 Rig ▾.'));
+  }
   /** Its animations (not a human: a list of what it does in the world; not played on this stage). */
-  const animsOf = () => {
+  function animsOf() {
     if (A.kind === 'human') return o.openAnims?.();
     return openOverlay({
       title: `Animations: ${A.name}`,
       subtitle: `What a ${describeAgent(A)} does (in the world: this stage shows the humans)`,
       wide: true,
+      host: o.host ?? null,
       mount: (body) => mountAnimations(body, A, () => {}),
     });
-  };
-  const draw = () => {
-    el.replaceChildren();
-    step(1, 'Name');
-    el.append(field('Name', inp('text', A.name, (v) => (A.name = v))));
-    step(2, 'Kind');
-    el.append(field('Kind', sel(KINDS.map((k) => [k, KIND_LABELS[k]]), A.kind, (v) => ((A = normalizeAgent({ ...A, kind: v })), draw()))));
+  }
+  function drawLooks(to) {
+    if (split) to.replaceChildren();
+    const ch = () => touch();
     if (A.kind === 'human') {
-      step(3, 'Skills (the tree; who he is deployed as)');
-      if (o.archetypes) el.append(field('Deployed as', sel(o.archetypes, o.selected()?.archetype ?? A.archetype, (v) => (o.deployAs?.(v), (A.archetype = v), draw()))));
-      sumEl = document.createElement('div');
-      sumEl.className = 'sumbox';
-      el.append(sumEl);
-      o.treeSummary?.(sumEl);
-      el.append(btn('🌳 Open skill tree', () => o.openSkills?.(), 'The full-size tree beside the figure', 'big'));
-      step(4, 'Gear (the whole loadout: the Gear tab)');
-      if (o.primaries) el.append(field('Weapon', sel(o.primaries, o.primary?.(), (v) => (o.setPrimary?.(v), draw()))));
-      if (o.sidearms) el.append(field('Sidearm', sel(o.sidearms, o.sidearm?.(), (v) => (o.setSidearm?.(v), draw()))));
-      step(5, 'Clothing and looks');
-      for (const [k, F] of Object.entries(LOOKS)) {
-        const v = A.looks[k];
-        const set = (x) => ((A.looks[k] = x), show());
-        el.append(field(F.label, F.options ? sel(F.options, v, set) : typeof F.value === 'boolean' ? inp('checkbox', v, set) : typeof F.value === 'number' ? Object.assign(inp('range', v, set), { min: F.min, max: F.max, step: F.step }) : inp('color', v, set)));
-      }
-      step(6, "Body (his skeleton: his height is his bones')");
-      bodyUI = mountBodySection(el, {
-        get: () => (o.selected() ? o.body?.() ?? null : A.body),
-        set: (B) => ((A.body = B), o.setBody?.(B)),
-        anatomy: o.anatomy,
-        anatomyMode: o.anatomyMode,
-        // (the sculpt mode: rig/sculptPanel.js, on the stage's selected man)
-        sculpt: o.openSculpt ? () => o.openSculpt() : null,
-      });
-    } else if (A.kind === 'dog') {
-      step(3, 'Skills');
-      for (const k of ['tracking', 'hunting', 'guarding', 'search']) el.append(field(k[0].toUpperCase() + k.slice(1), Object.assign(inp('range', A.dog[k], (v) => (A.dog[k] = v)), { min: 0, max: 1, step: 0.05 })));
-      step(4, 'Looks (drawn in the world: models/dog.js)');
-      el.append(field('Breed (build, coat)', sel(Object.keys(BREEDS), A.dog.breed, (v) => (A.dog.breed = v))));
-      el.append(field('Size', Object.assign(inp('range', A.dog.size, (v) => (A.dog.size = v)), { min: 0.6, max: 1.3, step: 0.05 })));
-    } else if (A.kind === 'animal') {
-      step(3, 'Species and skills');
-      el.append(field('Species', sel(ANIMALS.map((k) => [k, SPECIES[k].label]), A.animal.species, (v) => ((A = normalizeAgent({ ...A, animal: { ...A.animal, species: v, coat: 'auto' } })), draw()))));
-      if (SPECIES[A.animal.species].bite) el.append(field('Hunts (stalks a man)', inp('checkbox', A.animal.hunts, (v) => (A.animal.hunts = v))));
-      step(4, 'Looks: its coat, fur or feathers (drawn in the world: render/animals.js)');
-      el.append(field('Coat', sel(['auto', ...SPECIES[A.animal.species].coats], A.animal.coat, (v) => (A.animal.coat = v))));
-      el.append(field('Size', Object.assign(inp('range', A.animal.size, (v) => (A.animal.size = v)), { min: 0.7, max: 1.3, step: 0.05 })));
-    } else {
-      step(3, 'Which vehicle');
-      el.append(field('Type', sel(Object.entries(VEHICLE_TYPES).map(([k, V]) => [k, V.label]), A.vehicle.type, (v) => ((A.vehicle.type = v), draw()))));
-      if (VEHICLE_TYPES[A.vehicle.type].paint) {
-        step(4, 'Looks');
-        el.append(field('Paint', inp('color', A.vehicle.paint, (v) => (A.vehicle.paint = v))));
-      }
-    }
-    step(A.kind === 'human' ? 7 : A.kind === 'vehicle' && !VEHICLE_TYPES[A.vehicle.type].paint ? 4 : 5, 'Animations (from its kind, skills and gear)');
-    el.append(btn('🎬 Open animations', animsOf, 'Every clip it has, in groups; greyed what its skills or gear rule out, and why', 'big'));
-    const row = document.createElement('div');
-    row.className = 'row';
-    row.append(
-      btn('💾 Save agent', save, 'Into the library (this browser): a squad can be made of it'),
-      btn('🪖 Squad designer…', () => squadDesigner(lib, o), 'A squad of agents from the library: placed in the world'),
-    );
-    el.append(row);
-    // the library
-    const h2 = document.createElement('div');
-    h2.className = 'lab';
-    h2.textContent = `Agents in the library (${lib.length})`;
-    el.append(h2);
-    for (const a of lib) {
-      const r = document.createElement('div');
-      r.className = 'row ag-lib';
-      const n = document.createElement('span');
-      n.textContent = `${a.name} · ${describeAgent(a)}`;
-      const load = btn('Load', () => {
-        A = normalizeAgent(a);
-        const e = o.selected();
-        if (e && A.kind === 'human') {
-          e.archetype = A.archetype;
-          if (A.kit) e.kit = { ...A.kit };
-          e.skills = A.skills;
-          e.looks = { ...A.looks };
-          e.body = A.body ? { ...A.body } : null;
-          // (his clips his way: the animation editor's)
-          e.anim = A.anim ? JSON.parse(JSON.stringify(A.anim)) : null;
-          if (e.fig) e.fig.skills = A.skills ?? undefined;
-          o.reload?.(e);
+      for (const [g, keys] of LOOK_GROUPS) {
+        head(to, `Looks · ${g}`);
+        for (const k of keys) {
+          const F = LOOKS[k];
+          const v = A.looks[k];
+          const set = (x) => ((A.looks[k] = x), show(), ch());
+          const input = F.options ? sel(F.options, v, set) : typeof F.value === 'boolean' ? inp('checkbox', v, set) : typeof F.value === 'number' ? Object.assign(inp('range', v, set), { min: F.min, max: F.max, step: F.step }) : inp('color', v, set);
+          input.dataset.look = k;
+          to.append(field(F.label, input));
         }
-        show();
-        draw();
-      });
-      const del = btn('✕', () => {
-        lib.splice(lib.indexOf(a), 1);
-        saveLibrary(lib);
-        draw();
-      }, 'Delete it from the library');
-      r.append(n, load, del);
-      el.append(r);
+      }
+    } else if (A.kind === 'dog') {
+      head(to, 'Looks (drawn in the world: models/dog.js)');
+      to.append(field('Breed (build, coat)', sel(Object.keys(BREEDS).map((k) => [k, BREEDS[k].label ?? k]), A.dog.breed, (v) => ((A.dog.breed = v), ch()))));
+      to.append(field('Size', Object.assign(inp('range', A.dog.size, (v) => ((A.dog.size = v), ch())), { min: 0.6, max: 1.3, step: 0.05 })));
+      to.append(field('Markings', sel(MARKINGS, A.dog.markings, (v) => ((A.dog.markings = v), ch()))));
+    } else if (A.kind === 'animal') {
+      head(to, 'Looks: its coat, fur or feathers (drawn in the world: render/animals.js)');
+      to.append(field('Species', sel(ANIMALS.map((k) => [k, SPECIES[k].label]), A.animal.species, (v) => ((A = normalizeAgent({ ...A, animal: { ...A.animal, species: v, coat: 'auto' } })), ch(), draw()))));
+      to.append(field('Coat', sel(['auto', ...SPECIES[A.animal.species].coats], A.animal.coat, (v) => ((A.animal.coat = v), ch()))));
+      to.append(field('Size', Object.assign(inp('range', A.animal.size, (v) => ((A.animal.size = v), ch())), { min: 0.7, max: 1.3, step: 0.05 })));
+      to.append(field('Markings', sel(MARKINGS, A.animal.markings, (v) => ((A.animal.markings = v), ch()))));
+    } else {
+      head(to, 'Looks');
+      to.append(field('Type', sel(Object.entries(VEHICLE_TYPES).map(([k, V]) => [k, V.label]), A.vehicle.type, (v) => ((A.vehicle.type = v), ch(), draw()))));
+      if (VEHICLE_TYPES[A.vehicle.type].paint) to.append(field('Paint', inp('color', A.vehicle.paint, (v) => ((A.vehicle.paint = v), ch()))));
     }
-  };
-  /** Into the library (the human: as the figure is, his clips' adjustments too). Returns the name it is kept under. */
-  function save() {
-    if (A.kind === 'human') A = fromFigure();
-    putAgent(lib, A);
-    saveLibrary(lib);
-    draw();
-    return A.name;
+  }
+  function drawBody(to) {
+    if (split) to.replaceChildren();
+    bodyUI = null;
+    if (A.kind !== 'human') return;
+    head(to, "Body (his skeleton: his height is his bones')");
+    bodyUI = mountBodySection(to, {
+      get: () => (o.selected?.() ? o.body?.() ?? null : A.body),
+      set: (B) => ((A.body = B), o.setBody?.(B), touch()),
+      anatomy: o.anatomy,
+      anatomyMode: o.anatomyMode,
+      // (the sculpt mode: rig/sculptPanel.js, on the stage's selected man)
+      sculpt: o.openSculpt ? () => o.openSculpt() : null,
+    });
+  }
+  function drawSkills(to) {
+    if (split) to.replaceChildren();
+    if (A.kind === 'dog') {
+      head(to, 'Skills');
+      for (const k of ['tracking', 'hunting', 'guarding', 'search']) to.append(field(k[0].toUpperCase() + k.slice(1), Object.assign(inp('range', A.dog[k], (v) => ((A.dog[k] = v), touch())), { min: 0, max: 1, step: 0.05 })));
+    } else if (A.kind === 'animal' && SPECIES[A.animal.species].bite) {
+      head(to, 'Skills');
+      to.append(field('Hunts (stalks a man)', inp('checkbox', A.animal.hunts, (v) => ((A.animal.hunts = v), touch()))));
+    }
+  }
+  function draw() {
+    drawAgent();
+    drawLooks(panes.looks);
+    drawBody(panes.body);
+    drawSkills(panes.skills);
+  }
+  // the one selected last time (else the first of the library's humans)
+  const first = loadRigAgent(storage);
+  const start = lib.find((a) => a.name === first) ?? null;
+  if (start) {
+    A = normalizeAgent(start);
+    current = A.name;
+    state = 'saved';
   }
   draw();
-  return { refresh: draw, refreshSummary: () => sumEl?.isConnected && o.treeSummary?.(sumEl), refreshBody: () => bodyUI?.refresh(), agent: () => A, save };
+  return {
+    refresh: draw,
+    refreshSummary: () => {},
+    refreshBody: () => bodyUI?.refresh(),
+    agent: () => A,
+    current: () => current,
+    save,
+    select,
+    touch,
+    library: () => lib,
+    status: () => state,
+    /** The library changed elsewhere (the top bar's picker: new, rename, delete): read again. */
+    reload() {
+      const L = ensureLibrary(storage);
+      lib.splice(0, lib.length, ...L);
+      if (current && !lib.some((a) => a.name === current)) (current = null), (state = 'none');
+      draw();
+    },
+    /** Which sections this agent's kind has (the top bar's second row). */
+    sections: () => sectionsFor(A.kind),
+  };
+}
+
+/** The Rig's sections for an agent's kind (the top bar's second row: rig/stage.js shows these tabs). */
+export function sectionsFor(kind) {
+  if (kind === 'dog') return ['agent', 'looks', 'skills', 'anim'];
+  if (kind === 'animal' || kind === 'vehicle') return ['agent', 'looks', 'anim'];
+  return ['agent', 'looks', 'body', 'skills', 'gear', 'anim', 'hit'];
 }
 
 /** The squad designer (an overlay): its name, call sign, side, members from the library, vehicle, tactics. */
@@ -258,7 +350,7 @@ export function squadDesigner(lib, o = {}) {
           const add = document.createElement('button');
           add.className = 'ov-btn';
           add.dataset.id = 'presets';
-          add.textContent = '+ Knight, samurai, rifleman, a dog, a jeep';
+          add.textContent = '+ The presets: foot soldier, sniper, knight, samurai, medic, officer, civilian, a dog, a cat, a jeep';
           add.addEventListener('click', () => {
             for (const a of AGENT_PRESETS) putAgent(lib, a);
             saveLibrary(lib);
@@ -337,6 +429,69 @@ export function squadDesigner(lib, o = {}) {
           close();
         });
         left.append(go);
+      };
+      draw();
+    },
+  });
+}
+
+/**
+ * "+ New agent…" (the top bar's 🦴 Rig picker: editor/editor.js): its name, then its kind and what it
+ * starts from (blank, a preset of that kind, a copy of one in the library: ai/agents.js templatesFor).
+ * Created in the library and saved; onCreate(agent) then (the editor selects it).
+ */
+export function openNewAgent(lib, { onCreate, storage = globalThis.localStorage, host = null } = {}) {
+  const S = { name: '', kind: 'human', from: 'p:Foot soldier' };
+  return openOverlay({
+    title: 'New agent',
+    subtitle: 'Its name, its kind, and what it starts from (then made in the Rig: its looks, body, skills, gear)',
+    host,
+    section: null,
+    mount: (body, close) => {
+      const draw = () => {
+        body.replaceChildren();
+        const f = (label, input) => {
+          const r = document.createElement('label');
+          r.className = 'ov-field';
+          const s = document.createElement('span');
+          s.textContent = label;
+          r.append(s, input);
+          body.append(r);
+        };
+        const t = document.createElement('input');
+        t.type = 'text';
+        t.value = S.name;
+        t.placeholder = 'A sniper, a knight, a medic…';
+        t.dataset.id = 'naName';
+        t.addEventListener('input', () => (S.name = t.value));
+        f('1. Name', t);
+        const k = document.createElement('select');
+        k.dataset.id = 'naKind';
+        for (const kk of KINDS) k.add(new Option(KIND_LABELS[kk], kk, false, kk === S.kind));
+        k.value = S.kind;
+        k.addEventListener('change', () => {
+          S.kind = k.value;
+          S.from = templatesFor(lib, S.kind)[1]?.[0] ?? '';
+          draw();
+        });
+        f('2. Kind', k);
+        const tp = document.createElement('select');
+        tp.dataset.id = 'naFrom';
+        for (const [key, label] of templatesFor(lib, S.kind)) tp.add(new Option(label, key, false, key === S.from));
+        tp.value = S.from;
+        tp.addEventListener('change', () => (S.from = tp.value));
+        f('3. Start from', tp);
+        const go = document.createElement('button');
+        go.className = 'ov-btn main';
+        go.dataset.id = 'naCreate';
+        go.textContent = 'Create';
+        go.addEventListener('click', () => {
+          const a = newAgent(lib, { name: S.name.trim(), kind: S.kind, from: S.from });
+          saveLibrary(lib, storage);
+          close();
+          onCreate?.(a);
+        });
+        body.append(go);
       };
       draw();
     },

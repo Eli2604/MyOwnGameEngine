@@ -12,8 +12,15 @@
  * A module's selection is used across the editor: the Rig's object is the one Edit world's
  * palette offers first, the Story's storyline the one ▶ Run plays.
  *
+ * The modules' lifecycle (one place for it): setActive(key) makes a module active and the others
+ * leave the screen. Its overlays (ui/overlay.js: the skill tree, the animations, the sculpt panel, the
+ * clip editors) and the elements it owns (own(key, el): its panels) are hidden when another module
+ * is active and shown again, as they were, when it comes back; onLeave(key) / onEnter(key) for the
+ * rest (the editor's stages: editor/editor.js).
+ *
  * No three.js here, only the DOM (the tests drive it with test/fakeDom.js).
  */
+import { setOverlayModule } from '../ui/overlay.js';
 
 /** The modules, in the bar's order. */
 export const MODULES = [
@@ -49,12 +56,13 @@ const make = (tag, cls, text) => {
 
 export class TopBar {
   /**
-   * @param {{ brand?: string, onModule?: (key: string) => void, onPick?: (key: string, anchor: HTMLElement) => void, onMode?: (mode: string) => void }} o
+   * @param {{ brand?: string, onModule?: (key: string) => void, onPick?: (key: string, anchor: HTMLElement) => void, onMode?: (mode: string) => void, onLeave?: (key: string) => void, onEnter?: (key: string) => void }} o
    */
   constructor(o = {}) {
     this.o = o;
-    this.active = 'scene';
+    this.active = null;
     this.sel = {};
+    this.owned = {};
     const bar = (this.el = make('div', 'levels'));
     bar.id = 'modebar';
     const top = (this.top = make('div', 'top'));
@@ -103,12 +111,40 @@ export class TopBar {
     return this.rows[key];
   }
 
-  /** The module shown as active (its name lit, its tools in the second row). */
+  /** The module shown as active (its name lit, its tools in the second row); what the others had on the screen hidden, its own back. */
   setActive(key) {
+    const from = this.active;
     this.active = key;
     for (const [k, m] of Object.entries(this.mods)) m.box.classList.toggle('on', k === key);
     for (const [k, r] of Object.entries(this.rows)) r.hidden = k !== key;
     this.el.dataset.active = key;
+    if (globalThis.document?.body?.dataset) globalThis.document.body.dataset.module = key;
+    if (from !== key && from) this.o.onLeave?.(from);
+    setOverlayModule(key);
+    this.applyOwned();
+    if (from !== key) this.o.onEnter?.(key);
+  }
+
+  /** Elements of a module's own (its panels): on the screen only while it is active. */
+  own(key, ...els) {
+    (this.owned[key] ??= []).push(...els.filter(Boolean));
+    this.applyOwned();
+  }
+
+  /** The owned elements hidden (their own state kept) or given back their state. */
+  applyOwned() {
+    for (const [k, els] of Object.entries(this.owned))
+      for (const el of els) {
+        if (k === this.active) {
+          if (el._ownHidden !== undefined) {
+            el.hidden = el._ownHidden;
+            delete el._ownHidden;
+          }
+        } else if (el._ownHidden === undefined) {
+          el._ownHidden = !!el.hidden;
+          el.hidden = true;
+        }
+      }
   }
 
   /** The editor's mode: its module made active, the Scene's mode button lit. */

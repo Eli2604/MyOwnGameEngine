@@ -70,6 +70,15 @@ const FIREARM_CLIP = /^(aim|shoot|crouchAim|crouchShoot|proneAim|proneShoot|knee
 
 /** Can an agent ({ kind, skills: [node ids] | null (all), kit: { primary, sidearm, drone } }) do clip id? { allowed, why }. */
 export function clipAllowed(id, agent = {}) {
+  // a clip added to a node of his tree he has (the skill tree overlay's + Add animation: ai/agents.js nodeClips)
+  for (const [n, L] of Object.entries(agent.nodeClips ?? {}))
+    if (L.includes(id) && NODES[n] && (!Array.isArray(agent.skills) || agent.skills.includes(n))) {
+      const r = clipAllowedOwn(id, { ...agent, skills: null });
+      return r.allowed ? { allowed: true, why: 'added to ' + NODES[n].label } : r;
+    }
+  return clipAllowedOwn(id, agent);
+}
+function clipAllowedOwn(id, agent = {}) {
   const kit = agent.kit ?? {};
   const prim = kit.primary ?? 'rifle';
   // a custom clip (ai/customAnims.js): the kinds that play it, what it needs in his hands, its node in the tree

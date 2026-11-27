@@ -233,8 +233,8 @@ export function mountStory(root, o = {}) {
         sel = { kind: 'node', id: n.id };
         const p0 = [ev.clientX, ev.clientY], q0 = [n.x, n.y];
         const move = (e2) => {
-          n.x = Math.round(q0[0] + e2.clientX - p0[0]);
-          n.y = Math.round(q0[1] + e2.clientY - p0[1]);
+          n.x = Math.round(q0[0] + (e2.clientX - p0[0]) / fitK);
+          n.y = Math.round(q0[1] + (e2.clientY - p0[1]) / fitK);
           g.setAttribute('transform', `translate(${n.x},${n.y})`);
         };
         const up = () => {
@@ -249,9 +249,26 @@ export function mountStory(root, o = {}) {
       });
       svg.append(g);
     }
+    fitGraph(S, W, H);
     side();
   };
   svg.addEventListener('mousedown', () => ((sel = null), draw()));
+  /**
+   * The graph made to fit what the view has free (the side panel takes the right): wider or taller
+   * than it, drawn smaller (a viewBox), so no node is cut off under the panel; drags scaled back.
+   */
+  // eslint-disable-next-line no-var
+  var fitK = 1;
+  function fitGraph(S, W, H) {
+    const cw = svg.clientWidth, ch = svg.clientHeight;
+    if (!cw || !ch || !S?.nodes?.length) return void ((fitK = 1), svg.removeAttribute('viewBox'));
+    const pad = 40;
+    const x0 = Math.min(0, ...S.nodes.map((n) => n.x - pad)), y0 = Math.min(0, ...S.nodes.map((n) => n.y - pad));
+    const x1 = Math.max(...S.nodes.map((n) => n.x + W + pad)), y1 = Math.max(...S.nodes.map((n) => n.y + H + pad));
+    fitK = Math.min(1, cw / (x1 - x0), ch / (y1 - y0));
+    if (fitK >= 1 && x0 === 0 && y0 === 0) return void svg.removeAttribute('viewBox');
+    svg.setAttribute('viewBox', `${x0} ${y0} ${cw / fitK} ${ch / fitK}`);
+  }
 
   const side = () => {
     const P = $('side');

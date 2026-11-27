@@ -33,6 +33,7 @@ import { defaultWeather, EXPOSURES, VARY, INSIDE_AIR, exposureOf, WATER_SETTINGS
 import { skyFolder } from '../skyGui.js';
 import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
 import { TopBar, moduleOf } from './topBar.js';
+import { ensureLibrary, saveLibrary, agentMenu, describeAgent, duplicateAgent, renameAgent, deleteAgent, loadRigAgent, saveRigAgent, agentToMan, KIND_GROUPS } from '../ai/agents.js';
 import { recordToPose, poseToRecord, applyRecord } from './gizmoPose.js';
 import { flattenObjects, toLocal, isPlace, kidsOf, uniquifyPlaces, placeKeys } from '../models/composite.js';
 import { TerrainEditing } from './terrainPanel.js';
@@ -265,10 +266,20 @@ export class Editor {
     this.sceneBtn = T.mods.scene.pick;
     this.rigKind = remembered(RIG_KEY, 'human', (k) => RIG_OBJECTS.some((o) => o.kind === k));
     this.storyId = remembered(STORY_KEY, null);
-    T.setSelection('rig', rigLabel(this.rigKind));
+    // the Rig's agent (ai/agents.js: a foot soldier, a knight, a sniper...): the human the Rig makes
+    this.rigAgent = loadRigAgent() ?? ensureLibrary().find((a) => a.kind === 'human')?.name ?? null;
+    this.showRigSelection();
     T.setSelection('story', 'Open the Story');
     this.menu = el('div', { id: 'sceneMenu', hidden: true });
     document.body.append(bar, this.menu);
+    // Esc closes the picker (before anything else takes the key)
+    window.addEventListener?.('keydown', (e) => {
+      if ((e.code === 'Escape' || e.key === 'Escape') && !this.menu.hidden) {
+        e.stopPropagation();
+        e.preventDefault?.();
+        this.toggleMenu(false);
+      }
+    }, true);
     // a click elsewhere closes the picker
     document.addEventListener?.('pointerdown', (e) => {
       if (!this.menu.hidden && !this.menu.contains(e.target) && !bar.contains(e.target)) this.toggleMenu(false);
@@ -299,11 +310,17 @@ export class Editor {
     return this.setMode(k);
   }
 
+  /** The Rig's selection in the bar: its agent's name (a human's stage), else the object's. */
+  showRigSelection() {
+    const human = this.rigKind === 'human' && this.rigAgent;
+    this.topBar.setSelection('rig', human ? this.rigAgent : rigLabel(this.rigKind), human ? `${this.rigAgent} (an agent of the library)` : undefined);
+  }
+
   /** The Rig's object (its selection, rig/objects.js RIG_OBJECTS): in the bar, kept for the next visit. */
   setRigKind(kind, fromStage = false) {
     if (!RIG_OBJECTS.some((o) => o.kind === kind)) return;
     this.rigKind = kind;
-    this.topBar.setSelection('rig', rigLabel(kind));
+    this.showRigSelection();
     keep(RIG_KEY, kind);
     if (!fromStage && this.stages.rig && this.stages.rig.kind !== kind) this.stages.rig.select({ kind });
   }
@@ -369,6 +386,7 @@ export class Editor {
     }
     C.view.paused = m === 'rig' || m === 'camp' || m === 'story';
     this.stageRoot.hidden = !(m === 'rig' || m === 'camp' || m === 'story');
+    this.showStages();
     if (m === 'rig' || m === 'camp' || m === 'story') {
       this.stageRoot.querySelectorAll(':scope > div').forEach((d) => (d.hidden = d.dataset.stage !== m));
       // (nothing to show: the rig keeps what it had; the first time, the Rig's selection kept in this browser)
@@ -424,12 +442,24 @@ export class Editor {
             layout: 'editor',
             toolbar: this.topBar.tools('rig'),
             onKind: (k) => this.setRigKind(k, true),
+            onAgent: (A) => this.onRigAgent(A),
           })
         : (await import('../camp/stage.js')).mountCamp(box, { onExit: back, params });
     this.stages[m] = await st;
     box.querySelector(':scope > .loading')?.remove();
-    if (this.mode !== m) box.hidden = true; // (built for a picker, behind another mode)
+    // (built for a picker, behind another mode: only the active module's stage on the screen)
+    this.showStages();
     return this.stages[m];
+  }
+
+  /**
+   * The modules' stages (the Rig, the Story, the camp): the one of the mode shown, every other
+   * hidden (src/style.css: a hidden stage is never drawn, whatever display its own styles give it).
+   * A stage loaded for a picker (the Story's list of storylines, from the Rig) stays behind.
+   */
+  showStages() {
+    for (const box of this.stageRoot.children) if (box.dataset?.stage) box.hidden = box.dataset.stage !== this.mode;
+    this.stageRoot.hidden = !(this.mode === 'rig' || this.mode === 'camp' || this.mode === 'story');
   }
 
   /** A squad designed in the Rig (rig/agentPanel.js): into the scene where the view looks, selected in Edit world. */
@@ -530,15 +560,97 @@ export class Editor {
     }
   }
 
-  /** The Rig's picker: the characters and vehicles it rigs (rig/objects.js); the one picked is shown in the Rig. */
+  /**
+   * The Rig's picker: the agents of the library by kind (humans: a foot soldier, a knight, a sniper...;
+   * dogs; animals; vehicles: ai/agents.js), + New agent…, Duplicate, Rename, Delete; then the other
+   * objects it rigs (rig/objects.js: a squad, the dragon, a jet, a boat...). An agent picked is loaded
+   * onto the Rig's figure whole (its tree, gear, looks, body: rig/agentPanel.js select).
+   */
   rigMenu(m, item) {
-    m.append(el('h4', {}, 'Rig'));
-    for (const o of RIG_OBJECTS) m.append(item(o.label, () => (this.setRigKind(o.kind, true), this.setMode('rig', { kind: o.kind })), o.kind === this.rigKind ? 'on' : '', RIG_BUTTON[o.kind]));
+    const lib = ensureLibrary();
+    m.append(el('h4', {}, 'Agents'));
+    for (const g of agentMenu(lib)) {
+      m.append(el('div', { class: 'sub' }, g.label));
+      for (const a of g.agents) m.append(item(a.name, () => this.selectAgent(a.name), this.rigKind === 'human' && a.name === this.rigAgent ? 'on' : '', `${describeAgent(a)}${a.notes ? ` · ${a.notes}` : ''}`));
+    }
+    const cur = this.rigAgent && lib.some((a) => a.name === this.rigAgent) ? this.rigAgent : null;
+    m.append(
+      el('div', { class: 'row agentActs' },
+        item('+ New agent…', () => this.newAgent(lib), 'add', 'Its name, then its kind and what it starts from'),
+        ...(cur
+          ? [
+              item('Duplicate', () => this.agentAct('duplicate', cur), '', `A copy of ${cur}`),
+              item('Rename…', () => this.agentAct('rename', cur), '', `Rename ${cur}`),
+              item('Delete…', () => this.agentAct('delete', cur), 'x', `Delete ${cur} from the library`),
+            ]
+          : []),
+      ),
+    );
+    m.append(el('h4', {}, 'Other rig objects'));
+    for (const o of RIG_OBJECTS) if (o.kind !== 'human') m.append(item(o.label, () => (this.setRigKind(o.kind, true), this.setMode('rig', { kind: o.kind })), o.kind === this.rigKind ? 'on' : '', RIG_BUTTON[o.kind]));
     const t = RIG_PLACE[this.rigKind];
     if (t && MODELS[t]) {
       m.append(el('h4', {}, 'Into the scene'));
       m.append(item(`+ Place: ${MODELS[t].label.replace(/ \(.*\)$/, '')}`, () => this.placeFromLibrary(t), '', 'In Edit world: click where it should go'));
     }
+  }
+
+  /** An agent of the library picked: the Rig on it (its whole definition on the figure), kept for the next visit. */
+  selectAgent(name) {
+    this.rigAgent = name;
+    saveRigAgent(name);
+    this.setRigKind('human', true);
+    this.showRigSelection();
+    return this.setMode('rig', { kind: 'human', agent: name });
+  }
+
+  /** The agent the Rig is on now (its definition from the library), or null. */
+  rigAgentDef() {
+    return this.rigKind === 'human' && this.rigAgent ? ensureLibrary().find((a) => a.name === this.rigAgent) ?? null : null;
+  }
+
+  /** + New agent… (rig/agentPanel.js openNewAgent): then picked. */
+  async newAgent(lib) {
+    const { openNewAgent } = await import('../rig/agentPanel.js');
+    openNewAgent(lib, { onCreate: (a) => (this.stages.rig?.agents?.reload(), this.selectAgent(a.name)) });
+  }
+
+  /** Duplicate, rename or delete an agent of the library (the stage's own copy read again). */
+  agentAct(what, name) {
+    const lib = ensureLibrary();
+    if (what === 'duplicate') {
+      const a = duplicateAgent(lib, name);
+      if (!a) return;
+      saveLibrary(lib);
+      this.stages.rig?.agents?.reload();
+      return this.selectAgent(a.name);
+    }
+    if (what === 'rename') {
+      const to = prompt(`Rename the agent "${name}" to:`, name);
+      if (!to || to.trim() === name) return;
+      if (!renameAgent(lib, name, to)) return alert(`"${to.trim()}": that name is taken (or empty).`);
+      saveLibrary(lib);
+      this.stages.rig?.agents?.reload();
+      return this.selectAgent(to.trim());
+    }
+    if (what === 'delete') {
+      if (!confirm(`Delete the agent "${name}" from the library?`)) return;
+      deleteAgent(lib, name);
+      saveLibrary(lib);
+      this.rigAgent = lib.find((a) => a.kind === 'human')?.name ?? null;
+      saveRigAgent(this.rigAgent);
+      this.stages.rig?.agents?.reload();
+      if (this.rigAgent && this.mode === 'rig' && this.rigKind === 'human') return this.selectAgent(this.rigAgent);
+      this.showRigSelection();
+    }
+  }
+
+  /** The Rig's agent changed on its stage (picked, renamed there): the bar says so. */
+  onRigAgent(A) {
+    if (!A) return;
+    this.rigAgent = A.name;
+    saveRigAgent(A.name);
+    this.showRigSelection();
   }
 
   /** The Story's picker: the storylines kept in this browser; the one picked is the one ▶ Run plays. */
@@ -949,7 +1061,11 @@ export class Editor {
     p.append(el('button', { class: 'library', title: 'Your 3D files (glTF, GLB, OBJ): import, set up (size, collision, materials), place; the project models with pictures', onclick: () => ((p.hidden = true), this.openLibrary()) }, '📦 Model library (3D files)…'));
     // the Rig's selection (the top bar's 🦴 Rig): the character or vehicle being rigged, first
     const rt = RIG_PLACE[this.rigKind];
-    if (rt && MODELS[rt])
+    // an agent of the library (the Rig's): a man as designed, placed as one guard (models/enemy.js agent)
+    const ag = this.rigAgentDef();
+    if (ag?.kind === 'human')
+      p.append(el('h4', {}, 'From the Rig'), el('div', { class: 'grp' }, el('button', { class: 'fromRig', title: `${ag.name}, as designed in the Rig (${describeAgent(ag)}): click where he should go`, onclick: () => this.startPlacing('enemy', { count: 1, spread: 0.5, agent: agentToMan(ag) }) }, `🦴 ${ag.name}`)));
+    else if (rt && MODELS[rt])
       p.append(el('h4', {}, 'From the Rig'), el('div', { class: 'grp' }, el('button', { class: 'fromRig', title: `What the Rig has selected (${rigLabel(this.rigKind)}): click where it should go`, onclick: () => this.startPlacing(rt) }, `🦴 ${MODELS[rt].label.replace(/ \(.*\)$/, '')}`)));
     for (const [t, ks] of GROUPS) add(t, ks);
     add('Other', Object.keys(MODELS).filter((k) => k !== 'imported')); // (an imported model: from the library)

@@ -152,6 +152,10 @@ export class PlacesOverlay {
       shown.push({ it, x: v.x, y: v.y, w: it.label.scale.x * p00, h: it.label.scale.y * p11, d: camera.position.distanceTo(it.label.getWorldPosition(new THREE.Vector3())) });
     }
     shown.sort((a, b) => a.d - b.d);
+    // (the editor's top bar over the view's top: a name lifted under it is not drawn there)
+    const bar = globalThis.document?.getElementById?.('modebar');
+    const H = globalThis.innerHeight ?? 0;
+    const top = bar && H && !bar.hidden ? 1 - (2 * (bar.getBoundingClientRect?.().bottom ?? 0)) / H : 1;
     const placed = [];
     for (const q of shown) {
       let lift = 0;
@@ -162,6 +166,7 @@ export class PlacesOverlay {
         lift++;
       }
       q.it.label.center.y = -lift * 1.15;
+      if (q.y + lift * q.h * 1.15 + q.h > top) q.it.label.visible = false;
       placed.push({ x: q.x, y: q.y + lift * q.h * 1.15, w: q.w, h: q.h });
     }
   }
