@@ -50,6 +50,43 @@ winter pass's whole road and bridge deck were drawn as that snow, its gully hidd
 Steam is drawn only where the air cannot hold it (over its saturation): a fire's or a hose's
 steam, not the little the sea gives off over a whole scene.
 
+Over a gentle slope the snow lies on the ramps of the ground's terraces (sim/snow.js
+`groundRamps`, as render/mesher.js lays the drawn ground: from the next column a voxel lower to the
+next one a voxel higher), not on the voxel stairs: a staircase of snow lit on its treads and dark on
+its risers drew dark bands across the winter pass's fields in the low sun.
+
+**Snow blown by the wind** (sim/snowDrift.js, sim/windShelter.js, render/snowDrift.js), as the
+sand is: once a second over the snow field,
+
+- *what moves*: loose, dry, cold snow. The threshold friction speed (Li & Pomeroy) ~0.15 m/s for
+  fresh powder (~5 m/s at 2 m), ~0.5 m/s settled (350 kg/m³); a crust, wind slab or trodden snow
+  (≥ 400 kg/m³) holds, and so does wet snow (its surface at 0 °C with the air over +1.5 °C). The
+  surface is colder than the air after a clear night (~3 K under a clear sky), so a frosty dawn's
+  powder blows with the air just above freezing;
+- *the wind at the surface*: the weather's at 2 m with its gusts, in the lee of what stands
+  upwind (sim/windShelter.js: a wall, a car, a fence, a tree, a drift's crest: 0.15 of it right
+  behind, back to the open wind over ~10 heights) and sped up over what rises into it (a crest, a
+  windward slope: scoured); z0 ≈ 0.2 mm;
+- *the flux*: the saltation (Pomeroy & Gray) or, in a strong wind, the whole of it with what is
+  lifted into suspension (Tabler: ∝ U10^3.8): ~0.05 kg/m/s at 10 m/s, ~0.17 at 14;
+- *carried* in one sweep from the upwind edge: what is in the air over a cell relaxes towards what
+  the wind there can carry over ~1.5 m: where the wind slackens it lays down a drift (wind-packed,
+  300 kg/m³), where it speeds up it scours. Against what stands more than ~0.35 m over the snow it
+  piles up in front; half of what is in the air goes over and comes down in its lee; off an edge a
+  third stays on the lip (a cornice); a parked car catches some on its roof, bonnet and boot; a car
+  driving packs its tracks (they no longer blow). Over a cleared road beside a field the snow
+  carries on and part of it settles (less carried over bare ground): the winter pass's road gets
+  snow blown onto it in the gusts.
+
+Drawn near the camera (render/snowDrift.js; tier `snowDrift`: 4 000 / 3 000 / 1 500 / 600 / none
+puffs): a ground blizzard of faint soft puffs skimming a hand's breadth over the snow where it
+moves, hopping downwind, and spindrift lifted off the crests a metre or two, swirling and thinning.
+The falling flakes (render/rain.js) are carried by the wind where they are, integrated frame by
+frame (a gust eased in: their drift had been the wind × the time they had fallen, so a gust moved
+every flake in the sky at once), slowed in the lee of what stands and wheeling in its eddy, the
+air's own where it is stirred (a hose, a rotor's downwash, a fire's draught); the rain falls
+straighter in the lee.
+
 **Ice on the water** (Weather: "Ice on the water (m)", "Ice forms / melts faster (×)", "Hard
 frost", "Watch it freeze"; `&frost=1`, `&freeze=1`, `&ice=0.08`; sim/ice.js, render/ice.js): below
 freezing the ponds, the canal and the sheltered sea (inlets and a belt along the shore, not the
@@ -419,6 +456,18 @@ Drawn (render/sand.js) only near the camera: low streamers of grains skimming an
 downwind a hand's breadth over the dry sand, as many as the flux (none where it does not
 move); ripples on the dry sand, ~10 cm apart, their crests across the wind that made them
 (the rain smooths them); fresh drifts paler, rain-soaked sand darker.
+
+Sand blown onto what is not sand (a road, a path, a pad beside the beach) lies there as a skin
+(`F.skin`) and is carried on from there, so it crosses a road rather than stopping at the sand's
+last column; drawn there too.
+
+**Leaves** (sim/foliage.js): the dry litter lying is whirled up by the wind a foot over the ground
+(~0.75 of the 2 m wind, in the lee of what stands: sim/windShelter.js; stalled right in front of a
+wall, the eddy at its foot) and blown on in hops; a leaf blown at a wall, a kerb, a car stops there
+and drops at its foot (its way checked in steps under half a voxel: a gust's step jumped a thin
+wall). So they travel across the place and pile up in corners, against walls and kerbs, in hollows
+and in the lee; where they come to rest on others they lie higher (`L.pile`, per column). The
+counts stay bounded (`MAX_FLYING`, `MAX_GROUND`).
 
 Cost: the camp island (~4 000 sand columns, all its shores) adds ~2 ms once a second of
 simulated time (the lee is worked out again only when the wind turns or the ground changes;

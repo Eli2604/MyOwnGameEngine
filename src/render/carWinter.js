@@ -142,49 +142,49 @@ const PANE_FRAG = /* glsl */ `
   }
 `;
 
-const SNOW_VERT = /* glsl */ `
-  attribute float aProf;
-  uniform float uDepth;
-  uniform float uFrost;
-  varying float vProf;
-  varying vec3 vNw;
-  varying vec2 vXZ;
-  varying vec3 vWp;
-  void main() {
-    vProf = aProf;
-    vXZ = position.xz;
-    vec3 p = position;
-    p.y += uDepth * aProf + 0.004;
-    vNw = normalize(mat3(modelMatrix) * normal);
-    vec4 wp = modelMatrix * vec4(p, 1.0);
-    vWp = wp.xyz;
-    gl_Position = projectionMatrix * viewMatrix * wp;
-  }
-`;
-const SNOW_FRAG = /* glsl */ `
-  uniform float uDepth;
-  uniform float uFrost;
-  uniform float uLight;
-  uniform vec3 uSun;
-  varying float vProf;
-  varying vec3 vNw;
-  varying vec2 vXZ;
-  varying vec3 vWp;
-  float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-  void main() {
-    // the snow's cover: all of it where it is deep, thinning at its edges; the rime a thin sheet
-    float cover = clamp(uDepth / 0.01, 0.0, 1.0) * smoothstep(0.0, 0.25, vProf + (h21(floor(vXZ * 40.0)) - 0.5) * 0.15);
-    float rime = uFrost * 0.55 * (0.7 + 0.3 * h21(floor(vXZ * 90.0)));
-    float a = max(cover, rime);
-    if (a < 0.01) discard;
-    vec3 N = normalize(cross(dFdx(vWp), dFdy(vWp)));
-    if (dot(N, vNw) < 0.0) N = -N;
-    float sparkle = step(0.994, h21(floor(vXZ * 260.0))) * 0.5 * step(0.0, uSun.y);
-    float lit = 0.62 + 0.38 * max(0.0, dot(N, normalize(uSun)));
-    vec3 col = vec3(0.93, 0.95, 0.99) * lit + sparkle;
-    gl_FragColor = vec4(col * uLight, a);
-  }
-`;
+/**
+ * The snow on a car's roof, bonnet and boot: a lit, standard material (the scene's sun, sky light and
+ * shadows on it as on the snow on the ground; drawn by its own unlit shader it came out a dark blue
+ * slab in the dawn light), its cushion's shape set on the CPU when its depth changes (a few hundred
+ * vertices), its edge ragged where it thins out, the rime a thin grainy sheet.
+ */
+function snowMaterial() {
+  const U = { uDepth: { value: 0 }, uFrost: { value: 0 } };
+  const m = new THREE.MeshStandardMaterial({ color: 0xf2f5fa, roughness: 0.82, metalness: 0 });
+  m.userData.snow = U;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, U);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+attribute float aProf;
+varying float vProf;
+varying vec2 vXZ;`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+vProf = aProf;
+vXZ = position.xz;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+uniform float uDepth;
+uniform float uFrost;
+varying float vProf;
+varying vec2 vXZ;
+float csH(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }`)
+      .replace('#include <alphamap_fragment>', `#include <alphamap_fragment>
+  {
+    // the snow's cover: all of it where it is deep, thinning out ragged at its edges; the rime grainy
+    float cover = clamp(uDepth / 0.01, 0.0, 1.0) * smoothstep(0.0, 0.25, vProf + (csH(floor(vXZ * 40.0)) - 0.5) * 0.2);
+    float rime = uFrost * 0.55 * (0.7 + 0.3 * csH(floor(vXZ * 90.0)));
+    float k = max(cover, rime);
+    if (k < 0.5 * csH(floor(vXZ * 120.0)) + 0.02) discard;
+    // (the rime greyer: the paint shows between its crystals)
+    diffuseColor.rgb *= mix(0.72, 1.0, clamp(cover * 1.5, 0.0, 1.0));
+  }`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  roughnessFactor -= 0.4 * step(0.993, csH(floor(vXZ * 260.0)));`);
+  };
+  m.customProgramCacheKey = () => 'carSnow1';
+  return m;
+}
 
 const PUFF_VERT = /* glsl */ `
   attribute float aSize;
@@ -354,18 +354,18 @@ function buildCar(c, P, q, world) {
         idx.push(a, d, b, b, d, e);
       }
     const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
     geo.setAttribute('aProf', new THREE.Float32BufferAttribute(prof, 1));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: SNOW_VERT, fragmentShader: SNOW_FRAG, transparent: true, depthWrite: true,
-      uniforms: { uDepth: { value: 0 }, uFrost: { value: 0 }, uLight: { value: 1 }, uSun: { value: new THREE.Vector3(0.3, 1, 0.2) } },
-    });
+    const mat = snowMaterial();
     const mesh = new THREE.Mesh(geo, mat);
     mesh.renderOrder = 2;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     group.add(mesh);
-    surfs[id] = { mesh, mat };
+    // (the cushion's base, the depth it is raised to now: raised again when it changes by a millimetre)
+    surfs[id] = { mesh, mat, base: Float32Array.from(pos), prof: Float32Array.from(prof), d: -1 };
   }
   return { group, panes, surfs, q, shaped };
 }
@@ -549,12 +549,22 @@ export class CarWinterRenderer {
       R.tex2.needsUpdate = true;
     }
     for (const id of SURFACES) {
-      const U = m.surfs[id].mat.uniforms;
-      U.uDepth.value = W.surf[id].d;
+      const R = m.surfs[id];
+      const U = R.mat.userData.snow;
+      const d = W.surf[id].d;
+      U.uDepth.value = d;
       // (a plain car's rime is its paint's own: render/carShape.js)
       U.uFrost.value = m.shaped || (id === 'bonnet' && (c.engineT ?? -99) > 20) ? 0 : W.bodyFrost;
-      U.uLight.value = this.light;
-      if (sun) U.uSun.value.set(sun[0], sun[1], sun[2]);
+      R.mesh.visible = d > 0.0005 || U.uFrost.value > 0.01;
+      if (Math.abs(d - R.d) > 0.001) {
+        // the cushion raised to its depth (deepest in its middle, rounded off to nothing at its edges)
+        R.d = d;
+        const P = R.mesh.geometry.attributes.position;
+        for (let i = 0; i < R.prof.length; i++) P.array[i * 3 + 1] = R.base[i * 3 + 1] + d * R.prof[i] + 0.004;
+        P.needsUpdate = true;
+        R.mesh.geometry.computeVertexNormals();
+        R.mesh.geometry.computeBoundingSphere();
+      }
     }
   }
 

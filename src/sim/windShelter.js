@@ -31,15 +31,27 @@ function heights(w) {
 export function windShelter(w, ux, uz) {
   // (again when the wind turns by a few degrees; when the scene's shape changed, at most every 5 s:
   // a car moving changes it every step)
-  const key = `${Math.round((Math.atan2(uz, ux) * 180) / Math.PI / 4)}`;
-  const C = w._shelter;
+  // (a few kept, each for a way within 3° of its own: the drift and the flakes read the field at
+  // winds a little apart, and one kept only made them rebuild it in turn every frame)
+  const ang = Math.atan2(uz, ux);
+  const key = Math.round((ang * 180) / Math.PI);
   const geom = w.geomVersion ?? 0, now = w.time ?? 0;
-  if (C && C.key === key && (C.geom === geom || now - C.t < 5)) return C.f;
+  const all = (w._shelters ??= []);
+  for (const C of all) {
+    let d = Math.abs(C.ang - ang);
+    if (d > Math.PI) d = 2 * Math.PI - d;
+    if (d < (3 * Math.PI) / 180 && (C.geom === geom || now - C.t < 5)) {
+      w._shelter = C;
+      return C.f;
+    }
+  }
   const { nx, nz, h } = w;
   const Y = heights(w);
   const f = new Float32Array(nx * nz).fill(1);
   const lee = new Float32Array(nx * nz);
   const steps = Math.ceil(SHELTER.reach / h);
+  // (a big world: every few columns upwind past the first, ≤ ~6 M looks in all)
+  const stride = Math.max(1, Math.ceil((nx * nz * steps) / 6e6));
   const n = Math.hypot(ux, uz) || 1;
   const dx = ux / n, dz = uz / n;
   for (let cz = 0; cz < nz; cz++)
@@ -47,7 +59,7 @@ export function windShelter(w, ux, uz) {
       const c = cx + nx * cz;
       const y0 = Y[c];
       let s = 1, top = 0;
-      for (let k = 1; k <= steps; k++) {
+      for (let k = 1; k <= steps; k += k < 4 ? 1 : stride) {
         const jx = Math.floor(cx + 0.5 - dx * k), jz = Math.floor(cz + 0.5 - dz * k);
         if (jx < 0 || jz < 0 || jx >= nx || jz >= nz) break;
         const H = Y[jx + nx * jz] - y0;
@@ -60,7 +72,13 @@ export function windShelter(w, ux, uz) {
       f[c] = s;
       lee[c] = top;
     }
-  w._shelter = { key, geom, t: now, f, lee, ux: dx, uz: dz, Y };
+  const C = { key, ang, geom, t: now, f, lee, ux: dx, uz: dz, Y };
+  // (the one nearest the new way replaced if it was stale, else the oldest beyond three)
+  const stale = all.findIndex((e) => Math.abs(e.ang - ang) < (3 * Math.PI) / 180);
+  if (stale >= 0) all.splice(stale, 1);
+  all.push(C);
+  if (all.length > 3) all.shift();
+  w._shelter = C;
   return f;
 }
 

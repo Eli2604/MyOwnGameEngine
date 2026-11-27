@@ -167,7 +167,12 @@ a gusty 11 m/s side wind; yours on chains at the start).
   on the up-facing surface at the column's top: wet darker and glossy (on medium and up the water
   standing in the hollows), black ice a glaze hardly seen (a little darker and bluer, smoother than
   wet: the sky in it), a freezing rain's glaze paler, hoar frost white crystals on the high points,
-  most by the verges and the parapets. Copied over ≤ 4 times a second; by the tier (quality.js
+  most by the verges and the parapets. (2026-11-27: the browser check found the wet road reading dry
+  and matte and the bridge's black ice unseen: wet is now ~0.45 of the dry albedo, a little richer,
+  roughness 0.09 and the texture's relief mostly filled; black ice ~0.65 bluish, roughness 0.03, a
+  near-mirror at a slant. The winter pass's deck was drawn as ballast gravel, a flat top more than
+  2.5 m over the gully's floor taken for a roof: its top is laid as asphalt, models/wall.js
+  `topFinish`.) Copied over ≤ 4 times a second; by the tier (quality.js
   `roadIce`: 1 the tints and gloss on low and lowest, 2 the pools, crystals and a ragged edge, 3 the
   frost's glints on ultra). One texture fetch a fragment.
 - **Uphill**: the engine's torque through the gears against the slope: a car slows on 12 %, a truck
@@ -197,7 +202,9 @@ a gusty 11 m/s side wind; yours on chains at the start).
   a diesel's soot by its load and on a rev, its oxygen used. It drifts with the air and fills a closed
   garage. The coolant warms idling and driving (`c.engineT`). The plume shows by the gas's mixing line
   with the air (as breath does): thick white in a frost, next to nothing on a mild dry day, lingering
-  in damp; the puffs ride the air's wind, curl and thin. The snow under a tailpipe melts.
+  in damp; the puffs ride the air's wind, curl and thin. The snow under a tailpipe melts. Each puff a
+  soft gaussian sprite (its rim was five-lobed: the plume read as white stars), wide and faint, its
+  density mottled, so that they overlap into one plume.
 - **The car in winter**: each pane a grid of cells (temperature, frost, glaze, snow, a wet film with
   its antifreeze, mist inside), the cabin's air, snow on the roof, bonnet and boot, rime on the paint.
   A clear freezing night frosts it, snow lies on it parked, breath mists it inside.
@@ -212,8 +219,13 @@ a gusty 11 m/s side wind; yours on chains at the start).
   a lofted body over its hidden voxels (sedan, SUV, van or truck by its size: bonnet, raked screen,
   glasshouse, wheel arches, lamps, grille, mirrors, the seats and dash through the glass, clear-coated
   paint), dented where its voxels are gone, its paint burnt as they char. The frost is fern frost
-  grown from scratches and specks (render/frostCrystals.js); snow lies as cushions on its lines.
-  Tiers: `frostRes`, `frostTex`, `carSnowSeg`, `plume`, `carBody`.
+  grown from scratches and specks (render/frostCrystals.js); snow lies as cushions on its lines: on
+  the roof, the bonnet sloping to its nose and the boot, deepest in the middle and rounded off to
+  nothing at the edges, ragged where it thins. The cushions are lit as the ground's snow is (the sun,
+  the sky's light, shadows: a standard material, its shape raised on the CPU when the depth changes
+  by a millimetre); their own unlit shader made them a dark blue slab at dawn. Snow blown by the wind
+  at a parked car (sim/snowDrift.js) partly lies on it, the rest drifts against its side; a car
+  driving packs its tracks. Tiers: `frostRes`, `frostTex`, `carSnowSeg`, `plume`, `carBody`.
 
 ## Flying the jet (carrier scenario)
 

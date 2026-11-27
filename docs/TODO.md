@@ -10,11 +10,24 @@ shortfalls of what was built, and the open topics. What the engine does support 
 
 Captures are in `%TEMP%\claude\verify-round2\`. Being fixed now: the timeLab and gravityLab problems and spells from the page (branch zonesFix); the Rig's UI bugs (branch rigAgents); the riders on bikes (branch riders). Still open:
 
-- **winterPass:**
-  - The parked car's snow is a dark-blue box with fluffy edges, and the lapping car has a flat slab floating over its roof.
-  - Dark bare-soil streaks cut across the snow fields.
-  - The paving reads dry and matte, with no wet sheen; the black ice on the bridge isn't visible.
-  - The exhaust shows as white star-shaped sprites.
+- **winterPass** (branch winterLook, 2026-11-27):
+  - **done:** the exhaust's puffs soft gaussians, wide and faint (a five-lobed rim read as stars);
+    the wet road darker and glossier, the black ice a near-mirror bluish glaze (render/roadIce.js);
+    the bridge deck laid as asphalt (models/wall.js `topFinish`: it was drawn as a roof's ballast
+    gravel); the snow on the fields on the ground's terrace ramps, not voxel stairs (sim/snow.js
+    `groundRamps`: lit treads and dark risers banded the fields in the low sun, the likely cause of
+    the dark streaks: the simulation had no bare ground there); the car's snow cushions lit as the
+    ground's snow (their unlit shader went dark blue at dawn).
+  - **done (asked 2026-11-27: "wind can also take sand, leaves, snowflakes with it"):** snow blown
+    by the wind (sim/snowDrift.js: scour, drifts in the lee, cornices, onto the road, onto parked
+    cars; render/snowDrift.js: a ground blizzard and spindrift); the lee of what stands
+    (sim/windShelter.js); flakes and rain carried by the wind where they are, eddying in a lee
+    (render/rain.js); leaves stopped by walls, piling in corners and the lee (sim/foliage.js); sand
+    carried on across a road (sim/sand.js `F.skin`). Docs: weather-sky-water.md.
+  - **left:** see the browser check of winterLook (below, or its report) for whether the parked car's
+    dark-blue box and the lapping car's slab over its roof are gone; snow on the windscreen's foot
+    and in the wheel arches is not drawn as its own cushion (the pane's snow lies thickest at its
+    foot); the road on the hill is still stepped paving (not a ramp).
 - **Sculpt mode's look:**
   - The clothes' ridges, pockets and straps become skin flaps, and the strap and belt are drawn as skin. Bare skin needs a real bare body (no clothing relief), with the kit hidden.
   - The bodybuilder has sack-like pecs and tube limbs; skinny and average barely differ.

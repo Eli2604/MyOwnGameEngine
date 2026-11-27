@@ -50,6 +50,15 @@ export const DRIFT = {
 };
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+// (U10^3.8 by the friction speed, tabled: u* 0..3 m/s)
+const POW_N = 4096, POW_MAX = 3;
+const POW_K = (POW_N - 1) / POW_MAX;
+const POW_T = (() => {
+  const L10 = Math.log(10 / DRIFT.z0) / DRIFT.kappa;
+  const t = new Float64Array(POW_N);
+  for (let i = 0; i < POW_N; i++) t[i] = Math.pow((i / POW_K) * L10, 3.8);
+  return t;
+})();
 const smooth = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 
 /** The threshold friction speed (m/s) of snow of density rho (kg/m³) whose surface is at Ts °C. */
@@ -92,8 +101,10 @@ export function stepSnowDrift(sim, dt, D = {}) {
   if (!S || w.indoor || w.dark || w.vacuum) return;
   const F = driftOf(S);
   F.acc += dt;
-  if (F.acc < 1 / DRIFT.hz) return;
-  const t = Math.min(F.acc, 3) * Math.max(1, sim.weather?.snowSpeed ?? 1);
+  // (a big field, over ~600 000 cells: less often, its steps longer: the sweep ~5 ms a time on a laptop)
+  const every = Math.max(1 / DRIFT.hz, S.depth.length / 6e5);
+  if (F.acc < every) return;
+  const t = Math.min(F.acc, 3 * every) * Math.max(1, sim.weather?.snowSpeed ?? 1);
   F.acc = 0;
   const W = sim.weather ?? {};
   const U = Math.max(0, W.windSpeed ?? 0);
@@ -115,13 +126,17 @@ export function stepSnowDrift(sim, dt, D = {}) {
     packUnderCars(w, S);
     return;
   }
-  const { depth, rho, base, cover, sx, sz, sh, k } = S;
-  const { nx } = w;
+  const { depth, rho, base, cover, sx, sh, k } = S;
+  const { nx, nz } = w;
   const shelter = windShelter(w, ux, uz);
   const Y = w._shelter.Y; // (the columns' tops: what stands, cars too)
   const q = F.q, expo = F.expo;
-  const surf = (j) => base[j] + depth[j];
   const A = sh * sh;
+  // (the sweep goes over the voxel columns, the snow field's cell in each one's middle standing for
+  // its k × k: what it lays down or takes up spread over them; a quarter of the work of every cell)
+  const cw = sh * k;
+  const off = k >> 1;
+  const rep = (cx, cz) => cx * k + off + sx * (cz * k + off);
   const addMass = (j, m) => {
     const r = rho[j];
     const m0 = depth[j] * r * A;
@@ -135,38 +150,57 @@ export function stepSnowDrift(sim, dt, D = {}) {
     rho[j] = r2;
     depth[j] = nm / (r2 * A);
   };
+  // (what a column lays down (m > 0) or gives up (m < 0), over its cells that hold snow)
+  const addCol = (cx, cz, m) => {
+    const j0 = cx * k + sx * cz * k;
+    let n = 0;
+    for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) if (cover[j0 + b + sx * a]) n++;
+    if (!n) return;
+    const mm = m / n;
+    for (let a = 0; a < k; a++)
+      for (let b = 0; b < k; b++) {
+        const j = j0 + b + sx * a;
+        if (cover[j]) addMass(j, mm);
+      }
+  };
+  const colMass = (cx, cz) => {
+    const j0 = cx * k + sx * cz * k;
+    let m = 0;
+    for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) m += depth[j0 + b + sx * a] * rho[j0 + b + sx * a];
+    return m * A;
+  };
   // the speed-up over what rises into the wind: the snow's surface here over that 2 m upwind
-  const up = Math.max(1, Math.round(2 / sh));
+  const up = Math.max(1, Math.round(2 / cw));
   const ox = -Math.round(ux * up), oz = -Math.round(uz * up);
-  // carried downwind in one sweep from the upwind edge: the snow in the air over a cell (kg a
-  // step through its face, sh wide) relaxes towards what the wind there can carry over a few
+  // carried downwind in one sweep from the upwind edge: the snow in the air over a column (kg a
+  // step through its face, a column wide) relaxes towards what the wind there can carry over a few
   // metres (it does not stop dead behind a wall: it settles out over its lee); what it takes up
-  // comes from the cell's own loose snow, what it lets go of lies there. Into the next cell along
-  // x and along z by the wind's share each way
+  // comes from the column's own loose snow, what it lets go of lies there. Into the next column
+  // along x and along z by the wind's share each way
   const ax = Math.abs(ux), az = Math.abs(uz);
   const fx = ax / (ax + az);
   const sxg = ux >= 0 ? 1 : -1, szg = uz >= 0 ? 1 : -1;
-  const relax = Math.exp(-sh / DRIFT.relax);
-  const inX = (F.inX ??= new Float32Array(sx * sz)), inZ = (F.inZ ??= new Float32Array(sx * sz));
-  if (inX.length !== sx * sz) (F.inX = new Float32Array(sx * sz)), (F.inZ = new Float32Array(sx * sz));
+  const relax = Math.exp(-cw / DRIFT.relax);
+  const N = nx * nz;
+  if (!F.inX || F.inX.length !== N) (F.inX = new Float32Array(N)), (F.inZ = new Float32Array(N));
   const IX = F.inX, IZ = F.inZ;
   IX.fill(0);
   IZ.fill(0);
   const carHits = new Map();
-  const hopMax = Math.ceil(4 / sh);
-  const active = [];
+  const hopMax = Math.ceil(4 / cw);
   const utBare = snowThreshold(DRIFT.laid, Ts);
-  // (the next cell along (dx, dz) from j: what m reaching it does; into in-arrays, or laid, or gone)
-  const pass = (j, x, z, dx, dz, m, toX) => {
+  const surf = (j) => base[j] + depth[j];
+  // (the next column along (dx, dz) from (x, z) when it is not plain going: a wall, a car, an edge)
+  const pass = (x, z, dx, dz, m, toX) => {
     if (m <= 1e-12) return;
     const X = x + dx, Z = z + dz;
-    if (X < 0 || Z < 0 || X >= sx || Z >= sz) return; // (off the world's edge: gone)
-    const i = X + sx * Z;
-    const ci = Math.floor(X / k) + nx * Math.floor(Z / k);
+    if (X < 0 || Z < 0 || X >= nx || Z >= nz) return; // (off the world's edge: gone)
+    const j = rep(x, z), i = rep(X, Z);
+    const ci = X + nx * Z;
     const sTop = surf(j);
     if (Y[ci] - sTop > DRIFT.block && (!cover[i] || Y[ci] - surf(i) > DRIFT.block)) {
       // what stands over the snow (a wall, a car's side): a share in the air goes over it and comes
-      // down in its lee (the first cell past it it can lie on, within a few metres); a parked car
+      // down in its lee (the first column past it it can lie on, within a few metres); a parked car
       // catches some on its roof; the rest piles up in front of it
       const car = carOver(w, ci);
       let left = m;
@@ -175,70 +209,113 @@ export function stepSnowDrift(sim, dt, D = {}) {
         carHits.set(car, (carHits.get(car) ?? 0) + caught);
         left -= caught;
       }
-      let over = m * DRIFT.over;
+      const over = m * DRIFT.over;
       for (let s = 2; s <= hopMax; s++) {
         const X2 = x + dx * s, Z2 = z + dz * s;
-        if (X2 < 0 || Z2 < 0 || X2 >= sx || Z2 >= sz) {
+        if (X2 < 0 || Z2 < 0 || X2 >= nx || Z2 >= nz) {
           left -= over;
-          over = 0;
           break;
         }
-        const o = X2 + sx * Z2;
-        const co = Math.floor(X2 / k) + nx * Math.floor(Z2 / k);
-        if (cover[o] && Y[co] - surf(o) <= DRIFT.block) {
-          (toX ? IX : IZ)[o] += over;
+        const o = rep(X2, Z2);
+        if (cover[o] && Y[X2 + nx * Z2] - surf(o) <= DRIFT.block) {
+          (toX ? IX : IZ)[X2 + nx * Z2] += over;
           left -= over;
-          over = 0;
           break;
         }
       }
-      if (left > 0) addMass(j, left);
+      if (left > 0) addCol(x, z, left);
       return;
     }
     if (!cover[i]) return; // (into water, onto what holds none: gone)
     // off an edge: a share stays on its lip (a cornice)
     if (sTop - surf(i) > DRIFT.lip) {
-      addMass(j, m * DRIFT.cornice);
+      addCol(x, z, m * DRIFT.cornice);
       m *= 1 - DRIFT.cornice;
     }
-    (toX ? IX : IZ)[i] += m;
+    (toX ? IX : IZ)[ci] += m;
   };
-  for (let zz = 0; zz < sz; zz++) {
-    const z = szg > 0 ? zz : sz - 1 - zz;
-    for (let xx = 0; xx < sx; xx++) {
-      const x = sxg > 0 ? xx : sx - 1 - xx;
-      const j = x + sx * z;
-      const mIn = IX[j] + IZ[j];
+  const warm = 0.6 * smooth((Ts + 2) / 2.5);
+  const wet = Ts >= 0.5;
+  const kU = (DRIFT.kappa * U) / Math.log(2 / DRIFT.z0);
+  const L10 = Math.log(10 / DRIFT.z0) / DRIFT.kappa;
+  const salt0 = (0.68 * DRIFT.rhoAir) / DRIFT.g;
+  const tcw = t * cw;
+  let utLast = -1, utPow = 0;
+  const act = F.act && F.act.length === N ? F.act : (F.act = new Int32Array(N));
+  let na = 0;
+  const block = DRIFT.block, lip = DRIFT.lip;
+  for (let zz = 0; zz < nz; zz++) {
+    const z = szg > 0 ? zz : nz - 1 - zz;
+    const Z = z + oz;
+    const zIn = Z >= 0 && Z < nz;
+    for (let xx = 0; xx < nx; xx++) {
+      const x = sxg > 0 ? xx : nx - 1 - xx;
+      const c = x + nx * z;
+      const j = rep(x, z);
+      const mIn = IX[c] + IZ[c];
       q[j] = 0;
       if (!cover[j]) continue; // (what reached it went: water, the void)
-      // what the wind here can carry (kg a step through the cell): over its own snow, or over bare
+      // what the wind here can carry (kg a step through the column): over its own snow, or over bare
       // ground (a road: the grains lose their bed, less)
-      const bare = depth[j] < 0.003;
-      const ut = bare ? utBare : snowThreshold(rho[j], Ts);
+      const dj = depth[j];
+      const bare = dj < 0.003;
+      if (bare && mIn <= 1e-12) continue;
+      const r = rho[j];
+      const ut = wet ? Infinity : bare ? utBare : r >= DRIFT.crust ? Infinity : 0.15 + 0.35 * (r <= 100 ? 0 : r >= 350 ? 1 : (r - 100) / 250) + warm;
       let cap = 0;
       if (ut !== Infinity) {
-        const X = x + ox, Z = z + oz;
+        const X = x + ox;
         let e = 1;
-        if (X >= 0 && Z >= 0 && X < sx && Z < sz && cover[X + sx * Z]) e = 1 + clamp((0.75 * (surf(j) - surf(X + sx * Z))) / 2, -0.3, 0.6);
+        if (zIn && X >= 0 && X < nx) {
+          const u = rep(X, Z);
+          if (cover[u]) e = 1 + clamp((0.75 * (base[j] + dj - base[u] - depth[u])) / 2, -0.3, 0.6);
+        }
         expo[j] = e;
-        const c = Math.floor(x / k) + nx * Math.floor(z / k);
-        cap = snowFlux(snowFriction(U * shelter[c] * e), ut) * t * sh * (bare ? DRIFT.bare : 1);
+        const us = kU * shelter[c] * e;
+        if (us > ut) {
+          if (ut !== utLast) {
+            utLast = ut;
+            utPow = Math.exp(3.8 * Math.log(ut * L10));
+          }
+          // ((u* L10)^3.8 from a table: a pow a column was most of the sweep)
+          const fi = us * POW_K;
+          const i0 = fi < POW_N - 1 ? fi | 0 : POW_N - 2;
+          const pw = POW_T[i0] + (POW_T[i0 + 1] - POW_T[i0]) * (fi - i0);
+          const tab = (pw - utPow) / 233847;
+          const salt = (salt0 / us) * ut * (us * us - ut * ut);
+          cap = (tab > salt ? tab : salt) * tcw * (bare ? DRIFT.bare : 1);
+        }
       }
       if (mIn <= 1e-12 && cap <= 0) continue;
       let mOut = cap + (mIn - cap) * relax;
       if (mOut > mIn) {
         // (taken up: from its own loose snow, no more than half of it a step)
-        const own = bare || ut === Infinity ? 0 : depth[j] * rho[j] * A * 0.5;
+        const own = bare || ut === Infinity ? 0 : colMass(x, z) * 0.5;
         mOut = mIn + Math.min(mOut - mIn, own);
       }
-      if (mOut !== mIn) addMass(j, mIn - mOut);
+      if (mOut !== mIn) addCol(x, z, mIn - mOut);
       if (mOut <= 1e-9) continue;
-      q[j] = mOut / (t * sh);
-      if (q[j] > 1e-4) active.push(j);
-      pass(j, x, z, sxg, 0, mOut * fx, true);
-      pass(j, x, z, 0, szg, mOut * (1 - fx), false);
+      const qj = mOut / tcw;
+      q[j] = qj;
+      if (qj > 1e-4) act[na++] = j;
+      // on to the next column along x and along z: the usual case here, the rest in pass
+      const sTop = base[j] + depth[j];
+      const mx = mOut * fx, mz = mOut - mx;
+      const X1 = x + sxg;
+      if (X1 >= 0 && X1 < nx) {
+        const i = rep(X1, z);
+        if (cover[i] && Y[c + sxg] - sTop <= block && sTop - base[i] - depth[i] <= lip) IX[c + sxg] += mx;
+        else pass(x, z, sxg, 0, mx, true);
+      }
+      const Z1 = z + szg;
+      if (Z1 >= 0 && Z1 < nz) {
+        const i = rep(x, Z1);
+        if (cover[i] && Y[c + szg * nx] - sTop <= block && sTop - base[i] - depth[i] <= lip) IZ[c + szg * nx] += mz;
+        else pass(x, z, 0, szg, mz, false);
+      }
     }
   }
+  const active = act.subarray(0, na);
   F.moving = active.length;
   F.active = Int32Array.from(active);
   // a parked car: what was blown at it lies on its roof, bonnet and boot (spread over ~6 m²)
