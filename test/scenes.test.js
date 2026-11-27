@@ -23,9 +23,9 @@ test('every model builds voxels with its default parameters', () => {
       assert.ok(world.enemies.length > 0, 'enemies are characters, not voxels');
       continue;
     }
-    if (type === 'weatherZone' || type === 'gravityZone') {
-      // weather or gravity over an area, nothing built: the world knows it
-      assert.equal((type === 'weatherZone' ? world.weatherZones : world.gravityZones)?.length, 1, 'a zone');
+    if (type === 'weatherZone' || type === 'gravityZone' || type === 'timeZone') {
+      // weather, gravity or time over an area, nothing built: the world knows it
+      assert.equal((type === 'weatherZone' ? world.weatherZones : type === 'timeZone' ? world.timeZones : world.gravityZones)?.length, 1, 'a zone');
       continue;
     }
     if (type === 'candle') {
