@@ -30,6 +30,21 @@ shortfalls of what was built, and the open topics. What the engine does support 
     - Save as adds a new animation.
   - **The vault:** the legs pass through the box; the feet must be put on its top. Check the other parkour moves against their obstacles too.
   - (User, 2026-11-27.)
+- **Sculpting agents' body, fur and cloth in the Rig: a full sculpting tool** (user, 2026-11-27; PLAN3's agent designer asked for "clothing and looks … skin, hair, a dog's fur and markings", built only as a few pickers: [ai/agents.js LOOKS](../src/ai/agents.js)).
+  - **Body:** brush sculpting on the skinned mesh as the main tool.
+    - Brushes: push, pull, smooth, inflate, pinch, flatten, crease, grab.
+    - Symmetry, masks and layers (each a strength to dial in or out). The sculpt is kept as offsets on the base body, so it skins and animates.
+    - Proportions (height, limbs, build) as layers too.
+    - Faces join the faces lab's work ([faces.html](../faces.html)).
+  - **Fur and hair:** grooming per vertex for dogs, animals, hair and beards.
+    - Brushes: comb (direction), length, density, clump, curl, and colour or pattern paint.
+    - Drawn as shells or strands by tier.
+  - **Cloth:** a pattern editor.
+    - Garments from panels (shirt, coat, trousers, boots, hat, period clothes), sewn round the body.
+    - Fit, thickness, material (cotton, wool, leather, canvas) and colour.
+    - Drawn with cloth simulation up close, by tier and distance. Garments replace the clothes painted on the soldier's body ([operator/garment.js](../src/operator/garment.js)).
+  - **Saving:** saved with the agent (its library) and exported. Placed agents carry their sculpt, groom and clothes into scenes, Play and the films. Detail LOD by distance (the quality principle).
+  - **Phases:** body sculpt first, then fur and hair grooming, then cloth.
 - **The night sky** (user, 2026-11-27).
   - **Today:** the moon's position and phase come from the date, time and place ([sim/sky.js](../src/sim/sky.js)), and it lights the night by phase. The stars are hidden by cloud and haze.
   - **Wanted** (all by the scene's date and place where they can be, and lighting the ground and the agents' night sight, [perception.js](../src/ai/perception.js), where they do):
