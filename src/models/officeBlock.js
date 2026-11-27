@@ -154,7 +154,8 @@ export default {
     const [g, u] = B.floors;
     const [c0, c1] = B.ceilings;
     const concrete = { material: 'concrete', color: [0.72, 0.72, 0.7] };
-    const face = { material: 'concrete', color: [0.62, 0.64, 0.66] };
+    // (the outer walls: concrete, their voxels drawn as painted plaster wherever the finishes' tiles leave them bare)
+    const face = { material: 'concrete', color: [0.62, 0.64, 0.66], finish: 'plaster' };
     const plaster = { material: 'plaster', color: [0.86, 0.85, 0.82] };
     const prims = [
       // the ground floor's slab (a pale floor), the upper floor's slab with its parquet, the roof
@@ -178,16 +179,18 @@ export default {
     prims.push({ shape: 'box', min: [ex - 1, g, ez - t - 0.05], max: [ex + 1, g + 2.5, ez + 0.05], mode: 'carve' });
     const [lx, lz] = B.labDoor;
     prims.push({ shape: 'box', min: [lx - t - 0.05, g, lz - 0.55], max: [lx + 0.05, g + B.doorH + 0.1, lz + 0.55], mode: 'carve' });
-    prims.push({ shape: 'box', min: [lx - t, g, lz - 0.5], max: [lx, g + B.doorH, lz + 0.5], material: 'steel', color: [0.36, 0.4, 0.42], door: 'Lab door', doorLocked: true });
-    // the lab: three ventilation grilles under its ceiling, a fume hood on its north wall
+    prims.push({ shape: 'box', min: [lx - t, g, lz - 0.5], max: [lx, g + B.doorH, lz + 0.5], material: 'steel', color: [0.36, 0.4, 0.42], door: 'Lab door', doorLocked: true, doorStyle: 'security' });
+    // the lab: three ventilation grilles under its ceiling, a fume hood on its north wall (its voxels
+    // the hood's body for the simulation, hidden: drawn as one by render/officeDress.js, B.hood)
     for (const [vx, vz] of B.vents) prims.push({ shape: 'box', min: [vx - 0.35, c0 - 0.25, vz - 0.35], max: [vx + 0.35, c0, vz + 0.35], material: 'steel', color: [0.7, 0.72, 0.74], fill: 0.55, seed: vx });
-    prims.push({ shape: 'box', min: [8, g, -D + t], max: [10.25, g + 2.25, -D + t + 0.75], material: 'steel', color: [0.82, 0.84, 0.85], fill: 0.9 });
+    const hood = [8, g, -D + t, 10.25, g + 2.25, -D + t + 0.75];
+    prims.push({ shape: 'box', min: hood.slice(0, 3), max: hood.slice(3), material: 'steel', color: [0.82, 0.84, 0.85], hidden: true });
     prims.push({ shape: 'box', min: [8.25, g + 0.9, -D + t + 0.25], max: [10, g + 1.75, -D + t + 0.8], mode: 'carve' });
     // on the roof: the plant room's box (the air handling for the lab), a hatch
     prims.push({ shape: 'box', min: [6, B.roof, -5.5], max: [9.5, B.roof + 1.5, -2.5], material: 'steel', color: [0.6, 0.62, 0.6] });
     prims.push({ shape: 'box', min: [-7, B.roof, -5.5], max: [-6, B.roof + 0.5, -4.5], material: 'steel', color: [0.45, 0.47, 0.45] });
     // its finishes, drawn over its voxels (render/officeDress.js)
-    const props = [{ type: 'officeDress', p: [0, 0, 0], params: { B: { W: B.W, D: B.D, wall: t, floors: B.floors, ceilings: B.ceilings, roof: B.roof, doorH: B.doorH, rooms: B.rooms, entrance: B.entrance, labDoor: B.labDoor, windows: B.windows }, partitions, doors: doorsOf(), plant: [6, B.roof, -5.5, 9.5, B.roof + 1.5, -2.5], hatch: [-7, B.roof, -5.5, -6, B.roof + 0.5, -4.5] } }];
+    const props = [{ type: 'officeDress', p: [0, 0, 0], params: { B: { W: B.W, D: B.D, wall: t, floors: B.floors, ceilings: B.ceilings, roof: B.roof, doorH: B.doorH, rooms: B.rooms, entrance: B.entrance, labDoor: B.labDoor, windows: B.windows }, partitions, doors: doorsOf(), plant: [6, B.roof, -5.5, 9.5, B.roof + 1.5, -2.5], hood, hatch: [-7, B.roof, -5.5, -6, B.roof + 0.5, -4.5] } }];
     if (!p.furnished) return { prims, props };
     // the furniture (bodies: sim/furniture.js)
     const F = [];

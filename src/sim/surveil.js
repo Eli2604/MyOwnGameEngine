@@ -98,13 +98,16 @@ const nearestOf = (list, p, side, name) => {
 /**
  * A camera's cable to a cabinet or a server (to), as it would be run: from a pole camera down the
  * pole and along the ground to the foot of what it goes to, then up; from one on a wall or a ceiling
- * along at its height to over what it goes to, then down. { pts, a, b, cut }.
+ * up to just under the ceiling, along it square to the walls (along z, then x: in to a cabinet from
+ * its side, not along the main cable out of its front) to over what it goes to, then down. off (m):
+ * the run beside another's (a camera's data cable beside its power). { pts, a, b, cut }. Drawn as
+ * they run (render/surveil.js): what a cut is made at is what is seen.
  */
-export function cableRoute(c, to) {
+export function cableRoute(c, to, off = 0) {
   const floor = c.p[1] - (c.mount === 'ceiling' ? c.height - 0.32 : c.height) + 0.05;
-  const pts = c.mount === 'pole'
-    ? [c.p.slice(), [c.p[0], floor, c.p[2]], [to.p[0], floor, to.p[2]], to.p.slice()]
-    : [c.p.slice(), [to.p[0], c.p[1], to.p[2]], to.p.slice()];
+  const run = c.mount === 'pole' ? floor : c.p[1] + (c.mount === 'ceiling' ? 0.27 : 0.15);
+  const [x0, z0] = [c.p[0] + off, c.p[2] + off], [x1, z1] = [to.p[0] + off, to.p[2] + off];
+  const pts = [c.p.slice(), [x0, run, z0], [x0, run, z1], [x1, run, z1], to.p.slice()];
   return { pts, a: pts[0], b: pts[pts.length - 1], cut: false };
 }
 /** The distance from p to a cable (its runs). */
@@ -129,7 +132,7 @@ export function initSurveil(sim) {
     c.broken = false;
     c.cab = nearestOf(w.cabinets, c.p, c.side, c.cabinet);
     c.srv = nearestOf(w.servers, c.p, c.side, c.server);
-    c.cables = { power: c.cab ? cableRoute(c, c.cab) : null, data: c.srv ? cableRoute(c, c.srv) : null };
+    c.cables = { power: c.cab ? cableRoute(c, c.cab) : null, data: c.srv ? cableRoute(c, c.srv, 0.04) : null };
     c.panAng = 0;
     c.panDir = 1;
     c.base = c.face.slice();
@@ -231,6 +234,7 @@ export function cutCable(sim, p, r = 0.5, by = null) {
       if (L && !L.cut && cableDist(p, L) <= r) {
         L.cut = true;
         L.by = by;
+        L.at = p.slice(); // (where: the gap drawn there, render/surveil.js)
         cut.push({ what: `${key} cable`, camera: c });
       }
     }

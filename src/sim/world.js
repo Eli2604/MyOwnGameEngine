@@ -248,9 +248,31 @@ export class World {
     this.tint[i * 3] = clamp255(col[0] * n * 255);
     this.tint[i * 3 + 1] = clamp255(col[1] * n * 255);
     this.tint[i * 3 + 2] = clamp255(col[2] * n * 255);
+    this.setFinish(i, o.finish);
     this.listDirty = true;
     this.structureDirty = true;
     this.geomVersion++;
+  }
+
+  /**
+   * What a voxel's surface is drawn as, over what it is made of (a prim's `finish`: a concrete
+   * wall rendered and painted is 'plaster'): a name of the drawn materials (render/pbr.js layers;
+   * render/worldSurface.js reads it). The array made on first use (a world with none is as before);
+   * world.finishNames[k - 1] the name of finish[i] = k.
+   */
+  setFinish(i, name) {
+    if (!name && !this.finish) return;
+    if (!this.finish) {
+      this.finish = new Uint8Array(this.N);
+      this.finishNames = [];
+    }
+    if (!name) {
+      this.finish[i] = 0;
+      return;
+    }
+    let k = this.finishNames.indexOf(name);
+    if (k < 0) k = this.finishNames.push(name) - 1;
+    this.finish[i] = k + 1;
   }
 
   /**
@@ -295,6 +317,7 @@ export class World {
     this.crack[i] = 0;
     this.pickupTag[i] = 0;
     this.doorTag[i] = 0;
+    if (this.finish) this.finish[i] = 0;
     this.listDirty = true;
     this.structureDirty = true;
     this.geomVersion++;
@@ -339,6 +362,10 @@ export class World {
     this.tint[j * 3] = this.tint[i * 3];
     this.tint[j * 3 + 1] = this.tint[i * 3 + 1];
     this.tint[j * 3 + 2] = this.tint[i * 3 + 2];
+    if (this.finish) {
+      this.finish[j] = this.finish[i];
+      this.finish[i] = 0;
+    }
     this.mat[i] = 0;
     this.flags[i] = 0;
     this.hrr[i] = 0;

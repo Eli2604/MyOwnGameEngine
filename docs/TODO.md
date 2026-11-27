@@ -178,15 +178,17 @@ per-character work (faces, cloth, hair) is level of detail by distance.
   - the windows' glass states are not drawn (render/windows.js: frosted, misted, blinds, curtains),
     nor in the window model's editor params; other glass (the office's windows, a car's) is plain
     unless set in w.paneStates; screen-space reflections not done; the dragon untuned;
-  - a lit room is not in a non-planar mirror's reflection (a light probe or cube capture would be);
-    the convex mirror stays a polished env surface;
+  - the convex mirror shows the room from a cube map at its middle (render/surveil.js convexCube: a
+    face or two drawn again a frame, by tier), not a true reflection of each point (the parallax is
+    off for what is near it); the lowest tier keeps the polished surface (a dark disc at night);
   - the light: the furniture lamps do not go out with a cabinet's power; the lights are not occluded
     (LIGHT.through ~1/8 through a wall); a fire's light by voxel counts, not flame size; an indoor
     world (sky: false) is lit day and night; explosions give no flash; the player's view of the dark
     is the renderer's; a scene with view.dark counts as underground (no moon).
 - **Objects: security cameras and their power: built**
   ([PLAN3 phase CC](plans/PLAN3.md#phase-cc--security-cameras-and-their-power)). Left: the cables
-  are not drawn; a camera cannot be covered (a bag, paint); the darken drill stops at contact and
+  are drawn as they run (under the ceiling, square to the walls) but go straight through the walls
+  they cross (no ducts, no ceiling void); a camera cannot be covered (a bag, paint); the darken drill stops at contact and
   tries again only after 45 s; in surveilPost the first contact is still at ~4 s (a guard's torch over
   the team at ~36 m: the team's start or the guards' round wants moving); the feeds skip
   post-processing (no CCTV grain); the monitors give no light into the guard room; no UI to switch a
@@ -239,17 +241,17 @@ per-character work (faces, cloth, hair) is level of detail by distance.
   - the guards are puppets for the whole film; the laser's fire mission does not strike by itself;
     the gunner's pane is broken by the film before he fires;
   - the gas hardly leaves the lab; the choking is a hit clip with no cough;
-  - sound: no heli rotor, no radio voices.
+  - sound: no heli rotor, no radio voices;
+  - mended 2026-11-27 (officeLook): the motorway's smoke wall (a jump back read as a 3400 m/s crash,
+    the steaming wreck's steam piled up in the held air: sim/occupants.js TELEPORT, sim/suvParts.js
+    stepWreck); the window panes' rough stone (a voxel of wall left behind each pane); the walls'
+    and pillars' rock look (the concrete scan calmed, the walls painted); the fume hood and the lab's
+    door modelled; the throw shot side on. Left: the fume hood's model stays when its voxels are
+    blown away; the lab door's frame stays when the door is blown (meant), the cables of the
+    office's cameras run under its ceilings through its walls.
 
 ## Known shortfalls
 
-- The office film's motorway (found by the filmLight fix, 2026-11-27): the "headlight blob" on the van was not
-  its headlights (none are on at 16:12; `w.carBeams` empty) but a trail of dense smoke in the motorway's air
-  cells (up to 0.03 kg of soot in a 1 m cell: opaque), drawn as pale billboards (render/smoke.js) and spread
-  by the film's bloom. The bloom is mended (render/cinePost.js `CINE_BLOOM`); the smoke is not: the beat
-  holds the place's air (`holdPlace`), yet the smoke grew while held with the cars stopped, and in one run
-  the van stood stopped, engine off, its windscreen cracked, at bt 4 (a crash at the start or after a jump?).
-  Where it comes from (sim/exhaust.js, sim/suvParts.js smoke, the jump's reset) is for the film's owner.
 - The clouds' volume under a closed storm deck (office heliCall): the honeycomb is gone, a faint fine lattice
   of the interleaved-gradient jitter is left at a few frames a second (the blend with the frames before keeps
   little when frames are slow: `cloudBlend`). A per-frame rotated or blue-noise jitter would take the rest.

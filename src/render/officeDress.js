@@ -68,7 +68,11 @@ vec3 dressPattern(inout PbrS s, vec3 nw) {
     s.r = mix(s.r, 1.0, j);
     s.a *= 1.0 - 0.18 * smoothstep(0.7, 0.0, lp.y); // (splashed dirt along the foot)
   } else if (k == 2) {
-    // painted plaster; a skirting at the foot (uDY: the floors' tops)
+    // painted plaster: emulsion over it evens its colour out and fills its pores (the scan's
+    // trowel marks and specks, magnified at this scale, read as a rough stucco); a skirting at the
+    // foot (uDY: the floors' tops)
+    s.a = mix(s.a, uPbrBase[int(uPbrLayer + 0.5)] * uPbrTint, 0.65);
+    s.n = normalize(mix(s.n, nw, 0.6));
     float fy = lp.y < uDY.y - 0.3 ? uDY.x : uDY.y;
     float sk = step(lp.y - fy, 0.1);
     s.a = mix(s.a, uDCol, sk);
@@ -487,7 +491,11 @@ export class OfficeDress {
     const leafM = material('timberPlanks', { color: [1.05, 0.86, 0.66], scale: 0.3, moss: 0, space: 'object' });
     const unitM = material('steel', { color: '#c9ccc8', roughness: 1.8, metalness: 0.3, space: 'object' });
     const glassM = new THREE.MeshStandardMaterial({ color: 0x1d2a30, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
-    const geos = { alu: [], dark: [], white: [], leaf: [], unit: [], glass: [] };
+    const frameM = material('steel', { color: [0.42, 0.47, 0.46], roughness: 1.0, metalness: 0.35, dirt: 0.2, space: 'object' });
+    // (the fume hood's sash: clear glass, a little of the room in it; its airflow monitor's green readout)
+    const sashM = new THREE.MeshStandardMaterial({ color: 0xd8e6ea, roughness: 0.04, metalness: 0.15, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+    const litM = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.3, 1.6, 0.5) });
+    const geos = { alu: [], dark: [], white: [], leaf: [], unit: [], glass: [], frame: [], sash: [], lit: [] };
     const bx = (list, sx, sy, sz, x, y, z, ry = 0) => {
       const b = new THREE.BoxGeometry(sx, sy, sz);
       if (ry) b.rotateY(ry);
@@ -518,10 +526,63 @@ export class OfficeDress {
       bx(geos.alu, 0.03, 0.5, 0.05, x + (x < ex ? 0.36 : -0.36), g + 1.05, ez - t / 2 + 0.05);
     }
     bx(geos.dark, 3.4, 0.14, 1.6, ex, g + 2.95, ez + 0.8);
-    // the lab's door: a steel frame round it outside
+    // the lab's door (its leaf: render/doors.js 'security'): a pressed-steel frame, its jambs and
+    // head lining the opening through the wall, an architrave lip round it both faces, a stainless
+    // threshold
     const [lx, lz] = B.labDoor;
-    for (const z of [lz - 0.58, lz + 0.58]) bx(geos.dark, 0.08, B.doorH + 0.15, 0.08, lx + 0.04, g + (B.doorH + 0.15) / 2, z);
-    bx(geos.dark, 0.08, 0.08, 1.24, lx + 0.04, g + B.doorH + 0.14, lz);
+    const Hd = B.doorH;
+    for (const s of [-1, 1]) {
+      bx(geos.frame, t + 0.06, Hd + 0.08, 0.05, lx - t / 2, g + (Hd + 0.08) / 2, lz + s * 0.525);
+      for (const fx of [lx + 0.025, lx - t - 0.025]) bx(geos.frame, 0.05, Hd + 0.14, 0.09, fx, g + (Hd + 0.14) / 2, lz + s * 0.57);
+    }
+    bx(geos.frame, t + 0.06, 0.05, 1.1, lx - t / 2, g + Hd + 0.075, lz);
+    for (const fx of [lx + 0.025, lx - t - 0.025]) bx(geos.frame, 0.05, 0.09, 1.23, fx, g + Hd + 0.12, lz);
+    bx(geos.alu, t + 0.1, 0.015, 1.04, lx - t / 2, g + 0.0075, lz);
+    // the lab's fume hood (its voxels hidden: models/officeBlock.js): a base cabinet of two doors,
+    // an epoxy worktop, the hood's white enamelled body over it with its sash (glass in an aluminium
+    // frame, raised a hand's height: the gap the air goes in through), its baffle at the back, an
+    // airflow monitor on its post, a duct up to the ceiling
+    if (P.hood) {
+      const [x0, y0, z0, x1, y1, z1] = P.hood;
+      const hw = x1 - x0, hd = z1 - z0, cx = (x0 + x1) / 2;
+      const zf = z1; // (its front: +z, into the lab)
+      // the base cabinet, its two doors, their pulls, the plinth
+      bx(geos.white, hw, 0.8, hd - 0.05, cx, y0 + 0.45, z0 + (hd - 0.05) / 2);
+      bx(geos.dark, hw - 0.04, 0.08, hd - 0.12, cx, y0 + 0.04, z0 + (hd - 0.12) / 2);
+      for (const s of [-1, 1]) {
+        bx(geos.white, hw / 2 - 0.03, 0.72, 0.02, cx + s * (hw / 4), y0 + 0.47, zf - 0.04);
+        bx(geos.alu, 0.12, 0.015, 0.025, cx + s * 0.12, y0 + 0.75, zf - 0.015);
+      }
+      bx(geos.dark, 0.006, 0.72, 0.02, cx, y0 + 0.47, zf - 0.035);
+      // the worktop (dark epoxy, a raised lip at its front)
+      bx(geos.dark, hw + 0.02, 0.04, hd, cx, y0 + 0.87, z0 + hd / 2);
+      bx(geos.dark, hw + 0.02, 0.02, 0.03, cx, y0 + 0.9, zf - 0.01);
+      // the body: side panels with their airfoil posts, the top with the monitor, the back's baffle
+      for (const s of [-1, 1]) {
+        bx(geos.white, 0.1, y1 - y0 - 0.89, hd, cx + s * (hw / 2 - 0.05), y0 + 0.89 + (y1 - y0 - 0.89) / 2, z0 + hd / 2);
+        bx(geos.alu, 0.05, y1 - y0 - 1.0, 0.06, cx + s * (hw / 2 - 0.1), y0 + 0.92 + (y1 - y0 - 1.0) / 2, zf - 0.02);
+      }
+      bx(geos.white, hw, 0.36, hd, cx, y1 - 0.18, z0 + hd / 2);
+      bx(geos.dark, hw - 0.2, 0.08, 0.02, cx, y1 - 0.3, zf + 0.006);
+      bx(geos.unit, hw - 0.2, y1 - y0 - 1.3, 0.03, cx, y0 + 0.9 + (y1 - y0 - 1.3) / 2, z0 + 0.06);
+      for (const y of [y0 + 1.15, y0 + 1.5]) bx(geos.dark, hw - 0.24, 0.02, 0.012, cx, y, z0 + 0.08);
+      bx(geos.dark, 0.1, 0.14, 0.03, x1 - 0.12, y0 + 1.75, zf + 0.005);
+      bx(geos.lit, 0.07, 0.035, 0.005, x1 - 0.12, y0 + 1.78, zf + 0.022);
+      // the sash, raised: glass in its frame, a handle bar along its bottom rail
+      const sy0 = y0 + 1.22, sy1 = y1 - 0.38;
+      bx(geos.sash, hw - 0.26, sy1 - sy0 - 0.06, 0.008, cx, (sy0 + sy1) / 2, zf - 0.03);
+      bx(geos.alu, hw - 0.22, 0.04, 0.035, cx, sy0, zf - 0.03);
+      bx(geos.alu, hw - 0.22, 0.03, 0.035, cx, sy1, zf - 0.03);
+      for (const s of [-1, 1]) bx(geos.alu, 0.03, sy1 - sy0, 0.035, cx + s * (hw / 2 - 0.13), (sy0 + sy1) / 2, zf - 0.03);
+      bx(geos.alu, hw * 0.6, 0.02, 0.02, cx, sy0 - 0.02, zf + 0.0);
+      // the duct up from its top to the ceiling
+      const c0 = B.ceilings[0];
+      if (c0 > y1 + 0.05) {
+        const duct = new THREE.CylinderGeometry(0.14, 0.14, c0 - y1, 16);
+        duct.translate(cx + 0.3, (c0 + y1) / 2, z0 + hd * 0.45);
+        geos.unit.push(duct);
+      }
+    }
     // the doors inside: an architrave round each opening (both faces), the leaf open against the wall
     for (const d of P.doors ?? []) {
       const H = B.doorH;
@@ -563,6 +624,9 @@ export class OfficeDress {
     add(geos.leaf, leafM);
     add(geos.unit, unitM);
     add(geos.glass, glassM, false);
+    add(geos.frame, frameM);
+    add(geos.sash, sashM, false);
+    add(geos.lit, litM, false);
   }
 
   update(dt) {

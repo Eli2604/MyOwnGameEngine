@@ -161,7 +161,9 @@ const guardedOffice = {
     const t = Math.max(h, 0.25);
     const hex = p.color.replace('#', '');
     const col = [0, 2, 4].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255);
-    const wall = { material: p.wallMaterial, color: col, variation: 0.04, anchored: true };
+    // (concrete block rendered and painted, in and out: drawn as plaster, sim/world.js setFinish; bare,
+    // the library's concrete read as rock by night)
+    const wall = { material: p.wallMaterial, color: col, variation: 0.02, anchored: true, ...(p.wallMaterial === 'concrete' ? { finish: 'plaster' } : {}) };
     const thin = (m) => Math.min(1, Math.max(0.004, m / h));
     const glass = (min, max, extra = {}) => ({ shape: 'box', min, max, material: 'glass', color: [0.8, 0.88, 0.9], density: thin(0.008), anchored: true, ...extra });
     const carve = (min, max) => ({ shape: 'box', min, max, mode: 'carve' });

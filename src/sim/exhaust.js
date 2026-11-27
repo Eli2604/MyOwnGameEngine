@@ -180,9 +180,12 @@ function meltUnder(w, p, heat, dt) {
 
 /**
  * Each thermo step: every car with its engine running gives off its exhaust into the air at its
- * tailpipe; every car's engine warms or cools. c.exhaust: what the renderer draws (render/exhaust.js).
+ * tailpipe; every car's engine warms or cools. c.exhaust: what the renderer draws (render/carWinter.js).
+ * o.air false (the place's air held by a film: sim/simulation.js thermoHold, stepped with the motion
+ * then): only what it looks like, its puffs; nothing put into the air, which does not move to take it.
  */
-export function stepExhaust(sim, dt, D = {}) {
+export function stepExhaust(sim, dt, D = {}, o = {}) {
+  const air = o.air !== false;
   const w = sim.world;
   if (!w || !(dt > 0)) return;
   const Tamb = sim.weather?.ambient ?? w.ambient ?? 10;
@@ -198,9 +201,9 @@ export function stepExhaust(sim, dt, D = {}) {
     }
     const T = tailpipe(c);
     const p = carToWorld(c, T.at);
-    const a = emitInto(sim, p, X, dt, X.dark);
+    const a = air ? emitInto(sim, p, X, dt, X.dark) : -1;
     const Ta = a >= 0 ? w.airT[a] : Tamb;
-    meltUnder(w, p, X.heat, dt);
+    if (air) meltUnder(w, p, X.heat, dt);
     const back = carToWorld(c, [T.at[0] + T.dir[0], T.at[1] + T.dir[1], T.at[2] + T.dir[2]]);
     c.exhaust = {
       on: true, p, dir: [back[0] - p[0], back[1] - p[1], back[2] - p[2]],
@@ -211,7 +214,7 @@ export function stepExhaust(sim, dt, D = {}) {
   }
   // the city's traffic further off (only lane positions: src/city/traffic.js), stepped by the city
   const far = w.trafficExhaust;
-  if (far?.length) {
+  if (air && far?.length) {
     const X = { fuel: 0, water: 0, heat: 0, soot: 0 };
     for (const q of far) {
       const heavy = q.kind === 'bus' || q.kind === 'fire' || q.kind === 'van';

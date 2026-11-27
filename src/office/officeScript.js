@@ -692,7 +692,9 @@ export const OFFICE_SCRIPT = {
         { at: 0, key: 'guardComes', cam: 'static', name: 'the corridor: the guard comes', pos: [25.8, U + 1.45, 17.3], look: (I) => I.point('hallUp') ?? [22, U + 1.4, 17], lens: { focal: 40, fstop: 2 } },
         { at: 3, key: 'doorFire', cam: 'static', name: 'the doorway: the fire', pos: [18.4, U + 1.3, 13.1], look: [22.4, U + 1.3, 17.1], lens: { focal: 24, fstop: 2.8 } },
         { at: 8, key: 'board', cam: 'static', name: 'down the corridor: the board', pos: [29.5, U + 0.6, 17.4], look: (I) => I.point('a1') ?? [22, U + 1, 17], lookLag: 0.3, lens: { focal: 45, fstop: 2 } },
-        { at: 14, key: 'throw', cam: 'static', name: 'the blow, the throw', pos: [24.6, U + 1.2, 17.8], look: (I) => I.point('a1') ?? [27, U + 1, 16.4], lookLag: 0.2, lens: { focal: 28, fstop: 2.4 } },
+        // (side on, from the south office's doorway across the corridor: both men in profile, the
+        // throw across the frame; from behind a1, down the corridor, his back hid the whole fight)
+        { at: 14, key: 'throw', cam: 'static', name: 'the blow, the throw', pos: [28.6, U + 1.45, 18.9], look: (I) => { const a = I.point('a1'), b = I.point('roomN'); return a && b ? [(a[0] + b[0]) / 2, U + 1.0, (a[2] + b[2]) / 2] : [26.6, U + 1.0, 16.6]; }, lookLag: 0.35, lens: { focal: 24, fstop: 2.8 } },
         { at: 24, key: 'barricade', cam: 'static', name: 'the barricade', pos: [31.5, U + 1.5, 17.6], look: [36.8, U + 1.0, 17.1], lens: { focal: 30, fstop: 2.8 } },
         { at: 31, key: 'southOffice', cam: 'static', name: 'the south office', pos: [31.8, U + 1.5, 22.6], look: (I) => I.point('a3') ?? [28, U + 1.4, 19], lookLag: 0.25, lens: { focal: 28, fstop: 2.4 } },
       ],

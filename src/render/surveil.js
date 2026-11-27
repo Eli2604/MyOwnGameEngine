@@ -10,9 +10,14 @@ import { screenState } from '../sim/surveil.js';
  *    broken one tipped and dark;
  *  - the mirrors: on the higher tiers (render/quality.js SURVEIL_QUALITY) the nearest are real
  *    planar reflections (three's Reflector: the scene drawn again from the mirrored eye, at the
- *    tier's resolution); otherwise, and always for a convex one, a polished metal surface that
- *    shows the sky's light (the scene's environment map: no extra render); broken: dark and
- *    crazed;
+ *    tier's resolution); otherwise a polished metal surface that shows the sky's light (the scene's
+ *    environment map: no extra render); a convex one a cap of a sphere in its black rim, showing
+ *    the room round it from a cube map caught at its middle (a face or two drawn again a frame,
+ *    while the eye is near: the tier's convexRes, convexFaces; the polished surface at the lowest:
+ *    at night that was a dark disc); broken: dark and crazed;
+ *  - the cables: each camera's power cable to its cabinet and data cable to the recorder, as they
+ *    run (sim/surveil.js cableRoute: up to the ceiling, along it square to the walls, down), the
+ *    cabinets' main cables; one instanced mesh, a cut one with its gap;
  *  - the monitor wall: one screen per camera of its server, each a render target filled from the
  *    camera's own eye (its pan, its tilt) at the tier's resolution and rate, a few a frame in
  *    turn, shown as CCTV is (its own exposure; by night the infrared's grey; scan lines, a little
@@ -101,6 +106,10 @@ export function drawScreen(cv, kind, { ch = 1, name = '', time = 0, list = [] } 
 /** How metallic the mirrors drawn without a planar reflection are (1: only the environment map lights them). */
 export const MIRROR_LOOK = { polished: 0.6, metal: 0.75 };
 const tierOf = (name) => SURVEIL_QUALITY[name] ?? SURVEIL_QUALITY.medium;
+/** A cable drawn in pieces of at most this (m): a cut takes the one or two round it out. */
+export const CABLE_PIECE = 0.4;
+const _zero = new THREE.Matrix4().makeScale(0, 0, 0);
+const _v3 = new THREE.Vector3();
 
 function snowTexture() {
   const n = 64;
@@ -143,6 +152,9 @@ export class SurveilRenderer {
       metal: new THREE.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.18, metalness: MIRROR_LOOK.metal, envMapIntensity: 1.3 }),
       cracked: new THREE.MeshStandardMaterial({ color: 0x55595d, roughness: 0.6, metalness: 0.5 }),
       frame: new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 0.6, metalness: 0.3 }),
+      cable: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0 }),
+      // (a convex mirror's rim: the safety mirrors' black and its backing)
+      rim: new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.5, metalness: 0.1 }),
       snow: new THREE.MeshBasicMaterial({ map: typeof document !== 'undefined' ? snowTexture() : null, color: 0x999999 }),
       black: new THREE.MeshBasicMaterial({ color: 0x050607 }),
       // (a screen switched off: dark glass, a little gloss)
@@ -174,11 +186,130 @@ export class SurveilRenderer {
       this.group.remove(o);
       o.traverse((q) => q.geometry?.dispose());
     }
-    for (const m of this.mirrors) m.reflector?.dispose?.();
+    for (const m of this.mirrors) {
+      m.reflector?.dispose?.();
+      m.cube?.rt.dispose();
+      m.cube?.mat.dispose();
+    }
     for (const s of this.screens) s.rt?.dispose();
     this.items = [];
     this.mirrors = [];
     this.screens = [];
+    this.cables = null;
+  }
+
+  /**
+   * The cameras' cables (their power to the cabinet, their data to the recorder: sim/surveil.js
+   * cableRoute) and the cabinets' main cables, as they run: one instanced mesh of their pieces
+   * (≤ CABLE_PIECE m each), a cut one's pieces round where it was cut taken out (the gap).
+   */
+  buildCables(w) {
+    const runs = [];
+    for (const c of w.cctvs ?? [])
+      for (const key of ['power', 'data']) {
+        const L = c.cables?.[key];
+        if (L?.pts?.length > 1) runs.push({ L, pts: L.pts, r: key === 'power' ? 0.007 : 0.005, dark: key === 'data' });
+      }
+    for (const C of w.cabinets ?? []) if (C.main?.a && C.main?.b) runs.push({ L: C.main, pts: [C.main.a, C.main.b], r: 0.016, dark: false });
+    const pieces = [];
+    for (const R of runs)
+      for (let k = 1; k < R.pts.length; k++) {
+        const a = R.pts[k - 1], b = R.pts[k];
+        const len = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+        const n = Math.max(1, Math.ceil(len / CABLE_PIECE));
+        for (let j = 0; j < n; j++) {
+          const f0 = j / n, f1 = (j + 1) / n;
+          pieces.push({ R, a: a.map((v, i) => v + (b[i] - v) * f0), b: a.map((v, i) => v + (b[i] - v) * f1) });
+        }
+      }
+    if (!pieces.length) return;
+    const geo = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
+    const mesh = new THREE.InstancedMesh(geo, this.mat.cable, pieces.length);
+    mesh.name = 'surveilCables';
+    const up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3(), q = new THREE.Quaternion(), m4 = new THREE.Matrix4(), pos = new THREE.Vector3(), sc = new THREE.Vector3();
+    const col = new THREE.Color();
+    pieces.forEach((P, i) => {
+      d.set(P.b[0] - P.a[0], P.b[1] - P.a[1], P.b[2] - P.a[2]);
+      const len = d.length() + P.R.r; // (a hair past its ends: no gap at a bend)
+      q.setFromUnitVectors(up, d.normalize());
+      pos.set((P.a[0] + P.b[0]) / 2, (P.a[1] + P.b[1]) / 2, (P.a[2] + P.b[2]) / 2);
+      m4.compose(pos, q, sc.set(P.R.r, len, P.R.r));
+      mesh.setMatrixAt(i, m4);
+      mesh.setColorAt(i, col.setHex(P.R.dark ? 0x1b1c1e : 0x3a3c3f));
+      P.m = m4.clone();
+    });
+    mesh.castShadow = false;
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
+    this.cables = { mesh, pieces, cut: new Set() };
+  }
+
+  /**
+   * A convex mirror's cube map (the tier's convexRes; none at 0, or headless): a cube camera at its
+   * middle, a little out of it, and the mirror's material showing it (an unlit reflection of the
+   * room: the lamps, the walls, a man coming round the corner, as they are lit). Its faces are drawn
+   * again in turn (updateConvex), not all six in one frame.
+   */
+  convexCube(M, n) {
+    const T = this.tier;
+    if (!T.convexRes || typeof document === 'undefined') return null;
+    const rt = new THREE.WebGLCubeRenderTarget(T.convexRes, { type: THREE.HalfFloatType, generateMipmaps: false });
+    const cam = new THREE.CubeCamera(0.05, 40, rt);
+    cam.position.set(M.c[0] + n.x * 0.12, M.c[1] + n.y * 0.12, M.c[2] + n.z * 0.12);
+    this.group.add(cam);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xe6eaec, envMap: rt.texture, reflectivity: 1 });
+    return { rt, cam, mat, face: 0, primed: false, k: 0 };
+  }
+
+  /** The convex mirrors' cube maps: the tier's faces a frame, the nearest first, while the eye is near. */
+  updateConvex(R, scene) {
+    const T = this.tier;
+    if (!T.convexFaces || !R || !scene) return;
+    // (on a share of the frames: the low tiers redraw it less often)
+    this.convexAcc = (this.convexAcc ?? 0) + T.convexShare;
+    if (this.convexAcc < 1) return;
+    this.convexAcc -= 1;
+    const eye = this.view.camera?.getWorldPosition?.(_v3);
+    const off = this.parentOffset();
+    for (const m of this.mirrors) {
+      const C = m.cube;
+      if (!C || m.shown) continue;
+      if (eye && Math.hypot(m.M.c[0] + off.x - eye.x, m.M.c[1] + off.y - eye.y, m.M.c[2] + off.z - eye.z) > T.convexNear) continue;
+      for (const o of C.hide) o.visible = false;
+      const prev = R.getRenderTarget();
+      if (!C.primed) {
+        // (all six once, the first time: then a face or two a frame)
+        C.cam.update(R, scene);
+        C.primed = true;
+      } else {
+        for (let f = 0; f < T.convexFaces; f++) {
+          C.cam.updateMatrixWorld(true);
+          R.setRenderTarget(C.rt, C.face);
+          R.render(scene, C.cam.children[C.face]);
+          C.face = (C.face + 1) % 6;
+        }
+      }
+      R.setRenderTarget(prev);
+      for (const o of C.hide) o.visible = true;
+    }
+  }
+
+  /** A cable cut since: its pieces round the cut taken out. */
+  updateCables() {
+    const C = this.cables;
+    if (!C) return;
+    let changed = false;
+    for (const P of C.pieces) {
+      const L = P.R.L;
+      if (!L.cut || C.cut.has(P)) continue;
+      const at = L.at ?? L.a;
+      const mid = [(P.a[0] + P.b[0]) / 2, (P.a[1] + P.b[1]) / 2, (P.a[2] + P.b[2]) / 2];
+      if (Math.hypot(mid[0] - at[0], mid[1] - at[1], mid[2] - at[2]) > CABLE_PIECE * 0.75) continue;
+      C.cut.add(P);
+      C.mesh.setMatrixAt(C.pieces.indexOf(P), _zero);
+      changed = true;
+    }
+    if (changed) C.mesh.instanceMatrix.needsUpdate = true;
   }
 
   build() {
@@ -224,9 +355,24 @@ export class SurveilRenderer {
       let mesh;
       let reflector = null;
       if (M.kind === 'convex') {
-        mesh = new THREE.Mesh(new THREE.SphereGeometry(M.width / 2, 24, 12, 0, Math.PI * 2, 0, 0.6), this.mat.polished);
+        // a cap of a sphere, its rim the mirror's width across, standing out of its backing; it shows
+        // the room round it from its middle (a cube map: convexCube) at the tiers that draw one
+        const cap = 0.6, R = M.width / 2 / Math.sin(cap);
+        const cube = this.convexCube(M, n);
+        mesh = new THREE.Mesh(new THREE.SphereGeometry(R, 32, 10, 0, Math.PI * 2, 0, cap), cube?.mat ?? this.mat.polished);
         mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
-        mesh.position.set(M.c[0] - n.x * (M.width / 2) * 0.82, M.c[1] - n.y * (M.width / 2) * 0.82, M.c[2] - n.z * (M.width / 2) * 0.82);
+        const back = R * Math.cos(cap);
+        mesh.position.set(M.c[0] - n.x * back, M.c[1] - n.y * back, M.c[2] - n.z * back);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(M.width / 2, 0.018, 6, 32), this.mat.rim);
+        rim.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+        rim.position.set(M.c[0], M.c[1], M.c[2]);
+        this.group.add(rim);
+        if (cube) {
+          cube.hide = [mesh, rim];
+          this.mirrors.push({ M, mesh, reflector: null, n, cube });
+          this.group.add(mesh);
+          continue;
+        }
       } else if (this.tier.mirror === 'planar' && planar < this.tier.mirrors && M.kind !== 'water' && typeof document !== 'undefined') {
         planar++;
         const r = this.tier.mirrorRes;
@@ -248,6 +394,8 @@ export class SurveilRenderer {
       }
       this.mirrors.push({ M, mesh, reflector, n });
     }
+    // --- the cables, as they run
+    this.buildCables(w);
     // --- monitor walls: a screen per camera of its server
     for (const Mo of w.monitors ?? []) {
       const across = new THREE.Vector3(...Mo.across), face = new THREE.Vector3(...Mo.face);
@@ -308,6 +456,8 @@ export class SurveilRenderer {
       }
     }
     this.updateFeeds(time, sim);
+    this.updateCables();
+    this.updateConvex(this.view?.renderer, this.view?.scene);
   }
 
   parentOffset() {

@@ -277,7 +277,13 @@ The voxels stay the simulation; what is drawn over them is a mesh (*Graphics ›
   against it; 30 % of the scan's own hue kept), the scan's occlusion half in the albedo; the
   runtime's hex tiling and large-scale variation break up the repeat as before. A set missing (no
   file, no server) falls back to the procedural layer; `?scans=0` draws the procedural library
-  only, to compare.
+  only, to compare. A layer's `flat` takes a scan's blotches over a few tenths of its tile out, its
+  `calm` draws its light and dark in toward its mean with its relief and normal (concrete: flat 1,
+  calm 0.6; its scan is a weathered floor's, and on walls and pillars it read as rock in a cave).
+- **Finishes** (a prim's `finish`, sim/world.js `setFinish`, render/worldSurface.js): what a
+  voxel's surface is drawn as over what it is made of: a concrete wall rendered and painted is
+  `finish: 'plaster'` (surveilPost's guarded office, the office block's outer walls where its
+  tiles leave them bare); a per-voxel byte made only in a world that uses one.
 - **The bake, lazily and cached** (render/pbr.js `pbrWant`, `pbrTick`, `PBR_BAKE`): only the layers
   a scene shows are baked, as they are asked for (`material()` asks for its layer, the voxel
   surface for each chunk's), a few seconds' batch at a time from render/view.js's frame; a layer

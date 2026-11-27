@@ -141,6 +141,8 @@ const ONCE_T = { deployDrone: 7.0, signalMove: 1.6, signalHalt: 1.6, signalDown:
 const BEARING = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 /** s: a hostile seen is remembered this long (counted by the leader: knownHostiles); m: a friendly team this near shares what it sees. */
 export const KNOWN_T = 30, SHARE_R = 60;
+/** "Threat has moved" again only once it has moved m metres (or share × how far off it is) from where last said, s seconds on (Squad.threatNews). */
+export const THREAT_NEWS = { m: 5, share: 0.25, s: 8 };
 const NAME = { UAV: 'the drone operator', CMD: 'the commander', MG: 'the gunner', R1: 'rifleman one', R2: 'rifleman two' };
 const ROLE_NAME = { marksman: 'the marksman', grenadier: 'the grenadier', medic: 'the medic', radio: 'the radio operator', engineer: 'the engineer', rope: 'the rope man' };
 export const teamOf = (m) => (m.squad === 'UAV' ? 'U' : m.squad === 'CMD' || m.squad === 'R1' ? 'A' : 'B');
@@ -375,8 +377,21 @@ export class SquadAI {
         this.startPursuit();
         radioPeers(this).forEach((x, i) =>
           x.radioQueue.push({ at: x.time + 2.8 + i * 2.6, text: `${x.unit}, copy, in pursuit`, kind: 'reply', order: { kind: 'pursue' } }));
-      } else if (!away) this.report('threat');
+      } else if (!away && this.threatNews(p)) this.report('threat');
     }
+  }
+  /**
+   * Is where the threat now is news worth the radio? Moved far enough from where it was last said
+   * to be (THREAT_NEWS.m, or a share of how far off it is), and not just said: a guard pacing his
+   * patrol was "now 29 metres south", "now 28 metres south" on every metre he walked.
+   */
+  threatNews(p) {
+    const L = this.threatSaid;
+    const al = this.members().filter((m) => !m.dead);
+    const off = al.length ? dist2(centroid(al), p) : 0;
+    if (L && (this.time - L.t < THREAT_NEWS.s || Math.hypot(p[0] - L.p[0], p[2] - L.p[2]) < Math.max(THREAT_NEWS.m, THREAT_NEWS.share * off))) return false;
+    this.threatSaid = { p: [p[0], p[1] ?? 0, p[2]], t: this.time };
+    return true;
   }
 
   /* ---------- radio ---------- */
