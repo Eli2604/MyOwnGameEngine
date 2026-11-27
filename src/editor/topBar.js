@@ -1,0 +1,132 @@
+/**
+ * The editor's top bar, in two levels (editor/editor.js builds it, the panels add to it):
+ *
+ *   top row      the brand, then the modules: 🌍 Scene, 🦴 Rig, 📖 Story. Each shows what is
+ *                selected in it (the scene, the character or vehicle, the storyline): its name
+ *                makes the module active, its selection (▾) opens the module's picker.
+ *   second row   the active module's own tools: the Scene's ▶ Play, ✎ Edit world, ⛰ Terrain (and
+ *                the ◇ Patrols and 🎬 Movie toggles, editor/patrolPanel.js and cinemaPanel.js);
+ *                the Rig's sections (rig/stage.js puts them there); the Story's tools and ▶ Run
+ *                (story/storyPage.js puts them there).
+ *
+ * A module's selection is used across the editor: the Rig's object is the one Edit world's
+ * palette offers first, the Story's storyline the one ▶ Run plays.
+ *
+ * No three.js here, only the DOM (the tests drive it with test/fakeDom.js).
+ */
+
+/** The modules, in the bar's order. */
+export const MODULES = [
+  { key: 'scene', icon: '🌍', name: 'Scene', title: 'The scene: play it, edit its world, its ground, its patrols and its movie', pick: 'Open a scene, save this one, start a new one, import or export' },
+  { key: 'rig', icon: '🦴', name: 'Rig', title: 'Characters and vehicles (human, squad, dragon, car, jet, boat, …): their animations, gear and hit zones (R in Edit world)', pick: 'Pick the character or vehicle to rig' },
+  { key: 'story', icon: '📖', name: 'Story', title: 'The storylines: scenes, moments, endings and the choices between them, run in Play', pick: 'Pick the storyline' },
+];
+
+/** The Scene module's modes, its first tools (the world as it plays, as it is edited, its ground). */
+export const SCENE_MODES = [
+  ['play', '▶ Play', 'Run the world: tools, walk-in, squads, fire (P)'],
+  ['edit', '✎ Edit world', 'Place, move, turn and set up objects (E)'],
+  ['terrain', '⛰ Terrain', 'The ground from above: its areas, brushes (raise, lower, smooth, flatten, noise, paint, plant), roads, water'],
+];
+
+/** The module a mode of the editor belongs to (the drone camp's stage is a scene's). */
+export function moduleOf(mode) {
+  return mode === 'rig' || mode === 'story' ? mode : 'scene';
+}
+
+/** What the module's selection button says: the name, shortened, and the ▾. */
+export function selectionText(name, max = 28) {
+  const s = String(name ?? '').trim() || '—';
+  return s.length > max ? `${s.slice(0, max - 1)}…` : s;
+}
+
+const make = (tag, cls, text) => {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+};
+
+export class TopBar {
+  /**
+   * @param {{ brand?: string, onModule?: (key: string) => void, onPick?: (key: string, anchor: HTMLElement) => void, onMode?: (mode: string) => void }} o
+   */
+  constructor(o = {}) {
+    this.o = o;
+    this.active = 'scene';
+    this.sel = {};
+    const bar = (this.el = make('div', 'levels'));
+    bar.id = 'modebar';
+    const top = (this.top = make('div', 'top'));
+    top.append(make('span', 'brand', o.brand ?? 'World editor'));
+    const mods = make('div', 'modules');
+    this.mods = {};
+    this.rows = {};
+    for (const M of MODULES) {
+      const box = make('div', 'module');
+      box.dataset.module = M.key;
+      const name = make('button', 'mname', `${M.icon} ${M.name}:`);
+      name.title = M.title;
+      name.dataset.moduleName = M.key;
+      name.addEventListener('click', () => this.o.onModule?.(M.key));
+      const pick = make('button', 'msel');
+      pick.title = M.pick;
+      pick.dataset.pick = M.key;
+      const val = make('span', 'val', '—');
+      pick.append(val, make('span', 'caret', ' ▾'));
+      pick.addEventListener('click', () => this.o.onPick?.(M.key, pick));
+      box.append(name, pick);
+      mods.append(box);
+      this.mods[M.key] = { box, name, pick, val };
+      const row = make('div', 'toolrow');
+      row.dataset.tools = M.key;
+      row.hidden = M.key !== this.active;
+      this.rows[M.key] = row;
+    }
+    top.append(mods);
+    const tools = (this.toolsEl = make('div', 'tools'));
+    tools.append(...Object.values(this.rows));
+    bar.append(top, tools);
+    // the Scene's modes (the Patrols and Movie toggles are added after them by their panels)
+    for (const [m, label, title] of SCENE_MODES) {
+      const b = make('button', 'tool', label);
+      b.dataset.mode = m;
+      b.title = title;
+      b.addEventListener('click', () => this.o.onMode?.(m));
+      this.rows.scene.append(b);
+    }
+    this.setActive('scene');
+  }
+
+  /** The second row's container of a module's tools (where its panels put their buttons). */
+  tools(key) {
+    return this.rows[key];
+  }
+
+  /** The module shown as active (its name lit, its tools in the second row). */
+  setActive(key) {
+    this.active = key;
+    for (const [k, m] of Object.entries(this.mods)) m.box.classList.toggle('on', k === key);
+    for (const [k, r] of Object.entries(this.rows)) r.hidden = k !== key;
+    this.el.dataset.active = key;
+  }
+
+  /** The editor's mode: its module made active, the Scene's mode button lit. */
+  setMode(mode) {
+    for (const b of this.rows.scene.querySelectorAll('[data-mode]')) b.classList.toggle('on', b.dataset.mode === mode);
+    this.setActive(moduleOf(mode));
+  }
+
+  /** What a module has selected (its name in the bar; the tooltip says it in full). */
+  setSelection(key, name, title) {
+    const m = this.mods[key];
+    if (!m) return;
+    this.sel[key] = name;
+    m.val.textContent = selectionText(name);
+    m.pick.title = `${title ?? name ?? ''}${name ? ' · ' : ''}${MODULES.find((q) => q.key === key).pick}`;
+  }
+
+  selection(key) {
+    return this.sel[key] ?? null;
+  }
+}

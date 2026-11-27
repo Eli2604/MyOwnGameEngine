@@ -25,7 +25,26 @@ lean on Vite's transforms (`import.meta.glob`, `import.meta.env`) or on node's `
 ## The editor: Play, Edit world, Rig, Story, Terrain
 
 One page (`index.html`, `src/editor/editor.js`) over one world, the voxel simulation. The bar
-at the top switches between:
+at the top has two levels (`src/editor/topBar.js`):
+
+- **The top row**: the modules, each showing what is selected in it: **🌍 Scene: <name> ▾**,
+  **🦴 Rig: <object> ▾**, **📖 Story: <storyline> ▾**. A click on a module's name makes it active
+  (the Scene comes back in the mode it was in); its selection (▾) opens the module's picker: the
+  Scene's (save, version history, export / import JSON, a new empty scene, what you saved, every
+  scenario), the Rig's characters and vehicles (and *+ Place* it in Edit world), the Story's
+  storylines (and a new one). Esc or a click elsewhere closes it.
+- **The second row**: the active module's tools. Scene: ▶ Play · ✎ Edit world · ⛰ Terrain ·
+  ◇ Patrols · 🎬 Movie. Rig: its sections (Agent, Skills, Gear & loadout, Clips, Hit zones for a
+  human or a squad; one section for the others), the stage's figures on the right. Story: New
+  story, + Scene, + Moment, + Ending, + Talk, 💬 Conversations, ✚ Connect, ✕ Delete, ⤓ / ⤒,
+  its counts and **▶ Run**.
+- **The selections are used across the editor** and kept in this browser
+  (`fireEditor.rigObject`, `fireEditor.storyline`): the Rig's object is what Edit world's
+  *+ Add* palette offers first (*From the Rig*) and what the Rig opens on; the Story's storyline is
+  the one ▶ Run plays in Play. P, E and R keep working (P and E in the Rig too); `?mode=` opens a
+  mode as before.
+
+The modes:
 
 - **▶ Play** (P): the world runs, with everything under *Using it* below: the tools, the
   walk-through, squads, fire, the weather.
@@ -70,11 +89,17 @@ at the top switches between:
   patrol's circle); a squad with one patrols it in file as guards of its own team until contact
   (its threat offset unused), then fights as a fire team. On the leash: a man further than the
   leash outside the area (or the path, with no area) breaks off and runs back in, and they do
-  not go after a threat that far out. **◇ Patrols** in the mode bar shows every squad's path and
+  not go after a threat that far out. **◇ Patrols** (the Scene's tools in the top bar) shows every squad's path and
   area (Edit: all of the scene's, dim; Play: a debug overlay of the guards' patrols as the
   world has them).
-- **🦴 Rig** (R from a selected character or vehicle): a stage of its own (`rig/stage.js`) with an
-  **Object** drop-down: the *soldier* (every clip, loadouts, weapons, gear, hit zones), a *squad*
+- **🦴 Rig** (R from a selected character or vehicle): a stage of its own (`rig/stage.js`),
+  laid out as Edit world: on the left the editor's outliner (the object; a human's or the squad's
+  figures, a click selects one, and 🎬 Clips… / 🌳 Skills… beside him; a dragon's, phoenix's,
+  helicopter's or vehicle's acts, a click plays one; the hit zones or parts, a click picks one in
+  the properties), on the right the properties in a lil-gui panel as Edit world's `#props` (the same
+  widgets, fonts and spacing: `.ed-outliner` / `.ed-props` share the editor's CSS), the stage in
+  the middle with the FPS and force read-outs, the hint line under it, its sections in the bar's
+  second row. The object is picked in the top bar's **🦴 Rig ▾**: the *soldier* (every clip, loadouts, weapons, gear, hit zones), a *squad*
   (the fire team of `models/squad.js` in formation, playing clips together; pick a member, add a
   flame trooper or a drone operator), the *dragon* (acts, wings, hit zones), the *phoenix* (acts,
   flame wings, hit zones, rebirth), a *car* (idle, drive,
@@ -91,7 +116,7 @@ at the top switches between:
 - **📖 Story**: the storylines as a graph, played in Play (see *Story* below).
 - **⛰ Terrain**: the ground edited from above (see *Terrain* below).
 
-**Scene ▾**: save the scene in this browser, open what you saved, export / import JSON, a new
+**🌍 Scene ▾**: save the scene in this browser, open what you saved, export / import JSON, a new
 empty scene, and every scenario. The drone camp is a world of another scale (a swarm over
 kilometres of hills, `camp/stage.js`): it opens as a stage of its own, with a way back. The
 old pages `rig.html` and `camp.html` only send you on to the editor (`?mode=rig`,
@@ -165,7 +190,7 @@ Its properties, in folders:
   **⇢ View from camera**, **👁 Look through** (its picture with all its effects at the scrubbed
   time; Esc: back), **▶ Preview** (its move played).
 
-**🎬 Movie** (the mode bar): the timeline of the place you are in (saved with it as `movie`,
+**🎬 Movie** (the Scene's tools in the top bar): the timeline of the place you are in (saved with it as `movie`,
 `cinema/timeline.js`). A place has **sequences** (named; ＋ new, ⧉ duplicate, ✎ rename, 🗑
 delete; the one marked *plays* is what ▶ Play movie and Play use), each a track of camera
 **clips** under a time ruler (seconds of the movie, and below them, in green, of the simulation
@@ -581,7 +606,7 @@ about a second, with the steps a frame. Off, each mark costs one test of a flag.
 
 ### Scene version history
 
-**Scene ▾ › 🕘 Version history…** (editor/versions.js): the scene's versions, newest first, kept in
+**🌍 Scene ▾ › 🕘 Version history…** (editor/versions.js): the scene's versions, newest first, kept in
 this browser (IndexedDB `fireSimVersions`, by the scene's name): kept by hand (*Keep this version*,
 with a note), on *Save in this browser*, and by themselves every five minutes of editing while
 something changed (the last 20 automatic ones). *Open* puts one back as the scene (undo goes back
@@ -846,7 +871,7 @@ formed, an arrest, you among the arrested, a burglary, the police called, a shop
 looted, tear gas). A choice sets flags and counters, and loads the next scene (and its place),
 shows a message, or starts a riot in the city (`riot: { size }`: main.js starts it once the city
 is there). `?mode=story` opens this mode. Drag the nodes; ✚ Connect and click two nodes for a choice; the bar counts the storylines
-from the start to the endings. **▶ Play story** plays it from its start: the world's events go through
+from the start to the endings. **▶ Run** (in the bar's second row; the storyline is the one picked in **📖 Story ▾**) plays it from its start: the world's events go through
 it each frame (story/runner.js), the path taken lights up in the graph, and an ending keeps the
 playthrough. The stories are kept in the browser; ⤓ Export / ⤒ Import as JSON.
 

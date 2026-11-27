@@ -31,7 +31,8 @@ import { MATERIAL_NAMES } from '../sim/materials.js';
 import { SCENARIOS, cloneScene } from '../scenarios.js';
 import { defaultWeather, EXPOSURES, VARY, INSIDE_AIR, exposureOf, WATER_SETTINGS } from '../sim/weather.js';
 import { skyFolder } from '../skyGui.js';
-import { rigTargetFor, RIG_TYPES, RIG_BUTTON } from '../rig/objects.js';
+import { rigTargetFor, RIG_TYPES, RIG_BUTTON, RIG_OBJECTS } from '../rig/objects.js';
+import { TopBar, moduleOf } from './topBar.js';
 import { recordToPose, poseToRecord, applyRecord } from './gizmoPose.js';
 import { flattenObjects, toLocal, isPlace, kidsOf, uniquifyPlaces, placeKeys } from '../models/composite.js';
 import { TerrainEditing } from './terrainPanel.js';
@@ -45,6 +46,28 @@ import { SceneVersions } from './versions.js';
 import { openOverlay } from '../ui/overlay.js';
 
 const STORE = 'fireEditor.scenes';
+/** The Rig's and the Story's selections (the top bar's modules), kept in this browser. */
+const RIG_KEY = 'fireEditor.rigObject';
+const STORY_KEY = 'fireEditor.storyline';
+const keep = (k, v) => {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* (no storage: for this page only) */
+  }
+};
+const remembered = (k, dflt, ok = () => true) => {
+  try {
+    const v = localStorage.getItem(k);
+    return v != null && ok(v) ? v : dflt;
+  } catch {
+    return dflt;
+  }
+};
+/** A rig object's name in the bar (its label without what is in brackets). */
+const rigLabel = (kind) => (RIG_OBJECTS.find((o) => o.kind === kind)?.label ?? kind).replace(/ \(.*\)$/, '');
+/** The scene object (models/index.js) that puts a rig object into a world: RIG_TYPES the other way round. */
+export const RIG_PLACE = { human: 'enemy', squad: 'squad', dragon: 'dragon', car: 'car', jet: 'jet', boat: 'motorBoat', jetFlight: 'jetFlight', helicopter: 'helicopter', rowBoat: 'rowBoat' };
 /** Objects that are characters (no voxels of their own): rigged figures, shown in the rig. */
 const CHARACTERS = { squad: 'human', enemy: 'human', campPatrol: 'human', dragon: 'dragon' };
 // no voxels either: a whirlpool, a wind hose, a jet (sim/stirrers.js) are picked within 3 m
@@ -226,17 +249,30 @@ export class Editor {
   }
 
   /* ---------------- UI ---------------- */
+  /**
+   * The top bar in two levels (editor/topBar.js): the modules (🌍 Scene, 🦴 Rig, 📖 Story), each
+   * with what is selected in it and its picker (▾); below, the active module's tools.
+   */
   buildUi() {
-    const bar = (this.bar = el('div', { id: 'modebar' }));
-    const btn = (m, label, title) => el('button', { 'data-mode': m, title, onclick: () => this.setMode(m) }, label);
-    this.sceneBtn = el('button', { class: 'scene', title: 'Open a scene, save this one, start a new one', onclick: () => this.toggleMenu() }, 'Scene ▾');
-    bar.append(
-      el('span', { class: 'brand' }, 'World editor'),
-      el('div', { class: 'modes' }, btn('play', '▶ Play', 'Run the world: tools, walk-in, squads, fire (P)'), btn('edit', '✎ Edit world', 'Place, move, turn and set up objects (E)'), btn('rig', '🦴 Rig', 'Characters and vehicles (soldier, squad, dragon, car, jet, boat): their animations and hit zones (R)'), btn('story', '📖 Story', 'The storylines: scenes, moments, endings and the choices between them, run in Play'), btn('terrain', '⛰ Terrain', 'The ground from above: its areas, brushes (raise, lower, smooth, flatten, noise, paint, plant), roads, water')),
-      this.sceneBtn,
-    );
+    const T = (this.topBar = new TopBar({
+      onModule: (k) => this.openModule(k),
+      onPick: (k, at) => this.toggleMenu(this.menu.hidden || this.menuFor !== k, k, at),
+      onMode: (m) => this.setMode(m),
+    }));
+    const bar = (this.bar = T.el);
+    // (the Patrols and Movie toggles go with the scene's tools: editor/patrolPanel.js, cinemaPanel.js)
+    this.sceneTools = T.tools('scene');
+    this.sceneBtn = T.mods.scene.pick;
+    this.rigKind = remembered(RIG_KEY, 'human', (k) => RIG_OBJECTS.some((o) => o.kind === k));
+    this.storyId = remembered(STORY_KEY, null);
+    T.setSelection('rig', rigLabel(this.rigKind));
+    T.setSelection('story', 'Open the Story');
     this.menu = el('div', { id: 'sceneMenu', hidden: true });
     document.body.append(bar, this.menu);
+    // a click elsewhere closes the picker
+    document.addEventListener?.('pointerdown', (e) => {
+      if (!this.menu.hidden && !this.menu.contains(e.target) && !bar.contains(e.target)) this.toggleMenu(false);
+    });
     // edit mode: the outliner on the left, the properties on the right
     this.outliner = el('div', { id: 'outliner', hidden: true });
     this.props = el('div', { id: 'props', hidden: true });
@@ -245,11 +281,45 @@ export class Editor {
     document.body.append(this.outliner, this.props, this.palette, this.stageRoot);
     this.hint = el('div', { id: 'editHint', hidden: true });
     document.body.append(this.hint);
+    // the scene's name in the bar (a scene is loaded from elsewhere too: a story's action, a place, the Play GUI)
+    this.showScene();
+    setInterval(() => this.showScene(), 700);
+  }
+
+  /** The Scene module's selection: the scene's name. */
+  showScene() {
+    const n = this.ctx.scene?.name ?? 'Scene';
+    if (n !== this.topBar.selection('scene')) this.topBar.setSelection('scene', n);
+  }
+
+  /** A module made active: the Scene in the mode it was last in, the Rig, the Story. */
+  openModule(k) {
+    this.toggleMenu(false);
+    if (k === 'scene') return this.setMode(moduleOf(this.mode) === 'scene' ? this.mode : this.lastWorldMode ?? 'play');
+    return this.setMode(k);
+  }
+
+  /** The Rig's object (its selection, rig/objects.js RIG_OBJECTS): in the bar, kept for the next visit. */
+  setRigKind(kind, fromStage = false) {
+    if (!RIG_OBJECTS.some((o) => o.kind === kind)) return;
+    this.rigKind = kind;
+    this.topBar.setSelection('rig', rigLabel(kind));
+    keep(RIG_KEY, kind);
+    if (!fromStage && this.stages.rig && this.stages.rig.kind !== kind) this.stages.rig.select({ kind });
+  }
+
+  /** The Story's storyline (its selection): the one ▶ Run plays. */
+  setStory(S, fromStage = false) {
+    if (!S) return;
+    this.storyId = S.id;
+    this.topBar.setSelection('story', S.name);
+    keep(STORY_KEY, S.id);
+    if (!fromStage) this.stages.story?.select?.(S.id);
   }
 
   setHint(t) {
     this.hint.textContent = t ?? '';
-    this.hint.hidden = !t || this.mode !== 'edit';
+    this.hint.hidden = !t || (this.mode !== 'edit' && this.mode !== 'rig');
   }
 
   /** Switch mode: 'play', 'edit', 'rig' (or 'camp': the drone camp's stage). */
@@ -258,8 +328,11 @@ export class Editor {
     if (m === this.mode && m !== 'rig') return;
     const prev = this.mode;
     if (prev === 'rig' || prev === 'camp' || prev === 'story') this.stages[prev]?.hide();
+    // (the Scene module comes back to the mode it was in: editor/topBar.js)
+    if (prev === 'play' || prev === 'edit' || prev === 'terrain') this.lastWorldMode = prev;
     this.mode = m;
-    this.bar.querySelectorAll('[data-mode]').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
+    this.toggleMenu(false);
+    this.topBar.setMode(m);
     document.body.dataset.mode = m;
     const editing = m === 'edit';
     this.outliner.hidden = this.props.hidden = !editing;
@@ -281,7 +354,8 @@ export class Editor {
       C.state.running = false;
       this.refresh();
       this.setHint('Click an object to select it · drag the arrows to move, the ring to turn · Del removes · Ctrl+D duplicates · Ctrl+Z undo');
-    } else this.setHint(null);
+    } else if (m === 'rig') this.setHint('Click a figure to select it · drag to orbit, wheel to zoom · its parts and hit zones on the left, its properties on the right, its sections above · P plays, E edits the world');
+    else this.setHint(null);
     if (m === 'terrain') {
       if (C.walk.active) C.walk.exit();
       C.setTool('inspect');
@@ -297,11 +371,12 @@ export class Editor {
     this.stageRoot.hidden = !(m === 'rig' || m === 'camp' || m === 'story');
     if (m === 'rig' || m === 'camp' || m === 'story') {
       this.stageRoot.querySelectorAll(':scope > div').forEach((d) => (d.hidden = d.dataset.stage !== m));
+      // (nothing to show: the rig keeps what it had; the first time, the Rig's selection kept in this browser)
+      const target = m === 'rig' ? what ?? this.rigTarget() ?? (this.rigShown ? null : { kind: this.rigKind }) : null;
+      if (m === 'rig') this.rigShown = true;
       const st = await this.stage(m);
       if (this.mode !== m) return;
       st.show();
-      // (nothing to show: the rig keeps what it had, its own default the first time)
-      const target = m === 'rig' ? what ?? this.rigTarget() : null;
       if (target) st.select?.(target);
     }
     const u = new URL(location.href);
@@ -328,9 +403,12 @@ export class Editor {
             const { mountStory } = await import('../story/storyPage.js');
             const { SCENARIOS } = await import('../scenarios.js');
             return mountStory(box, {
-              onExit: back,
+              // its tools in the bar's second row; the storyline picked in the bar (editor/topBar.js)
+              toolbar: this.topBar.tools('story'),
+              storyId: this.storyId,
+              onStory: (S) => this.setStory(S, true),
               scenes: Object.entries(SCENARIOS).filter(([, s]) => !s.page).map(([k, s]) => [k, s.name]),
-              // ▶ Play story: from its start, in Play (main.js runs it: story/runner.js)
+              // ▶ Run: the storyline from its start, in Play (main.js runs it: story/runner.js)
               play: (S) => {
                 this.ctx.story?.start(S);
                 this.setMode('play');
@@ -339,10 +417,18 @@ export class Editor {
             });
           })()
         : m === 'rig'
-        ? (await import('../rig/stage.js')).mountRig(box, { onExit: back, params, placeSquad: (node) => this.placeSquad(node) })
+        ? (await import('../rig/stage.js')).mountRig(box, {
+            params,
+            placeSquad: (node) => this.placeSquad(node),
+            // laid out as Edit world: its list left, its properties right, its sections in the bar's second row
+            layout: 'editor',
+            toolbar: this.topBar.tools('rig'),
+            onKind: (k) => this.setRigKind(k, true),
+          })
         : (await import('../camp/stage.js')).mountCamp(box, { onExit: back, params });
     this.stages[m] = await st;
     box.querySelector(':scope > .loading')?.remove();
+    if (this.mode !== m) box.hidden = true; // (built for a picker, behind another mode)
     return this.stages[m];
   }
 
@@ -395,13 +481,27 @@ export class Editor {
     return this.sel;
   }
 
-  toggleMenu(show = this.menu.hidden) {
+  /**
+   * A module's picker (the top bar's ▾: editor/topBar.js), under its button: the Scene's (open,
+   * save, new, import, export), the Rig's objects, the Story's storylines.
+   */
+  toggleMenu(show = this.menu.hidden, key = this.menuFor ?? 'scene', anchor = null) {
     this.menu.hidden = !show;
+    for (const M of Object.values(this.topBar?.mods ?? {})) M.pick.classList.toggle('open', show && M.box.dataset.module === key);
     if (!show) return;
-    const C = this.ctx;
+    this.menuFor = key;
+    const r = (anchor ?? this.topBar.mods[key]?.pick)?.getBoundingClientRect?.();
+    if (r) {
+      this.menu.style.left = `${Math.max(8, Math.min(r.left, innerWidth - 352))}px`;
+      this.menu.style.right = 'auto';
+    }
     const m = this.menu;
     m.replaceChildren();
-    const item = (label, fn, cls) => el('button', { class: cls, onclick: () => (this.toggleMenu(false), fn()) }, label);
+    m.dataset.module = key;
+    const item = (label, fn, cls, title) => el('button', { class: cls, title, onclick: () => (this.toggleMenu(false), fn()) }, label);
+    if (key === 'rig') return this.rigMenu(m, item);
+    if (key === 'story') return void this.storyMenu(m, item);
+    const C = this.ctx;
     m.append(el('h4', {}, 'This scene'));
     m.append(
       item('Save in this browser…', () => this.save()),
@@ -430,13 +530,34 @@ export class Editor {
     }
   }
 
+  /** The Rig's picker: the characters and vehicles it rigs (rig/objects.js); the one picked is shown in the Rig. */
+  rigMenu(m, item) {
+    m.append(el('h4', {}, 'Rig'));
+    for (const o of RIG_OBJECTS) m.append(item(o.label, () => (this.setRigKind(o.kind, true), this.setMode('rig', { kind: o.kind })), o.kind === this.rigKind ? 'on' : '', RIG_BUTTON[o.kind]));
+    const t = RIG_PLACE[this.rigKind];
+    if (t && MODELS[t]) {
+      m.append(el('h4', {}, 'Into the scene'));
+      m.append(item(`+ Place: ${MODELS[t].label.replace(/ \(.*\)$/, '')}`, () => this.placeFromLibrary(t), '', 'In Edit world: click where it should go'));
+    }
+  }
+
+  /** The Story's picker: the storylines kept in this browser; the one picked is the one ▶ Run plays. */
+  async storyMenu(m, item) {
+    m.append(el('h4', {}, 'Loading the storylines…'));
+    const st = await this.stage('story');
+    if (this.menu.hidden || this.menuFor !== 'story') return;
+    m.replaceChildren(el('h4', {}, 'Storylines'));
+    for (const S of st.list()) m.append(item(S.name, () => (this.setStory(S), this.setMode('story')), S.id === this.storyId ? 'on' : '', `${S.nodes.length} nodes · ${S.edges.length} choices`));
+    m.append(el('h4', {}, 'New'), item('New storyline…', () => this.setMode('story').then(() => st.create())));
+  }
+
   worldMode() {
     return this.mode === 'edit' || this.mode === 'terrain' ? this.mode : 'play';
   }
 
   open(desc, key) {
     const C = this.ctx;
-    if (this.mode === 'rig' || this.mode === 'camp') this.setMode(this.lastWorldMode ?? 'play');
+    if (this.mode === 'rig' || this.mode === 'camp' || this.mode === 'story') this.setMode(this.lastWorldMode ?? 'play');
     if (key) C.state.scenario = key;
     this.select(-1);
     this.undo.length = this.redo.length = 0;
@@ -826,6 +947,10 @@ export class Editor {
     };
     // models from real 3D files, and every model with a picture (editor/modelLibraryUi.js)
     p.append(el('button', { class: 'library', title: 'Your 3D files (glTF, GLB, OBJ): import, set up (size, collision, materials), place; the project models with pictures', onclick: () => ((p.hidden = true), this.openLibrary()) }, '📦 Model library (3D files)…'));
+    // the Rig's selection (the top bar's 🦴 Rig): the character or vehicle being rigged, first
+    const rt = RIG_PLACE[this.rigKind];
+    if (rt && MODELS[rt])
+      p.append(el('h4', {}, 'From the Rig'), el('div', { class: 'grp' }, el('button', { class: 'fromRig', title: `What the Rig has selected (${rigLabel(this.rigKind)}): click where it should go`, onclick: () => this.startPlacing(rt) }, `🦴 ${MODELS[rt].label.replace(/ \(.*\)$/, '')}`)));
     for (const [t, ks] of GROUPS) add(t, ks);
     add('Other', Object.keys(MODELS).filter((k) => k !== 'imported')); // (an imported model: from the library)
   }
@@ -1150,8 +1275,10 @@ export class Editor {
     if (document.querySelector('.ov-back')) return; // (an overlay open over it: the model library, the object editor)
     const C = this.ctx;
     if (C.walk.active) return;
-    // modes: P play, E edit, R rig (not while typing; not in the rig's own stage keys)
-    if (!e.ctrlKey && !e.metaKey && !e.altKey && this.mode !== 'rig' && this.mode !== 'camp') {
+    // modes: P play, E edit, R rig (not while typing; not in the camp's own stage keys; in the
+    // Rig as in Edit world, its overlays aside: the animation and clip editors take keys there)
+    if (e.code === 'Escape' && !this.menu.hidden) return this.toggleMenu(false);
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && this.mode !== 'camp') {
       if (e.code === 'KeyP' && this.mode !== 'play') return this.setMode('play');
       if (e.code === 'KeyE' && this.mode !== 'edit') return this.setMode('edit');
       if (e.code === 'KeyR' && this.mode === 'edit') return this.setMode('rig', this.rigTarget());

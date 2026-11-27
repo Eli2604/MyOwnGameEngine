@@ -159,7 +159,7 @@ export class PatrolEditing {
     v.root.add(this.group);
     // the toggle: every squad's patrol in the view (Edit), a debug overlay (Play)
     this.btn = el('button', { class: 'patrols', title: "Show every squad's patrol path and area in the view (Edit; in Play: a debug overlay)", onclick: () => this.toggleAll() }, '◇ Patrols');
-    ed.bar.append(this.btn);
+    (ed.sceneTools ?? ed.bar).append(this.btn); // (the Scene module's tools: editor/topBar.js)
     this.btn.classList.toggle('on', this.showAll);
     // handles: a press on one picks it and drags it (not the orbit, not the gizmo, not a pick)
     const cv = v.renderer.domElement;

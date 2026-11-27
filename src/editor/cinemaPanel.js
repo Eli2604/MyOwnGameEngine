@@ -105,7 +105,7 @@ export class CinemaEditing {
     this.director.onSeqTime = (t) => this.showPlayhead(t, false);
     // the Movie button and panel
     this.btn = el('button', { class: 'movie', title: 'The movie of this place: its timeline of camera clips, play it, record it', onclick: () => this.toggleMovie() }, '🎬 Movie');
-    ed.bar.append(this.btn);
+    (ed.sceneTools ?? ed.bar).append(this.btn); // (the Scene module's tools: editor/topBar.js)
     this.panel = el('div', { id: 'moviePanel', hidden: true });
     document.body.append(this.panel);
     // the aim handle: dragged before the view's orbit and the gizmo get the pointer

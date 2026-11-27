@@ -305,35 +305,76 @@ body {
 }
 
 /* ===== the editor (editor/editor.js): mode bar, outliner, properties, palette, stages ===== */
+/* the top bar in two levels (editor/topBar.js): the modules with their selections, then the active one's tools */
+:root {
+  --bar-h: 70px;
+}
 #modebar {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: 40px;
+  height: var(--bar-h);
   display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 0 12px;
-  background: rgba(14, 14, 17, 0.92);
+  flex-direction: column;
+  background: rgba(14, 14, 17, 0.94);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   z-index: 20;
+}
+#modebar .top,
+#modebar .tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  min-width: 0;
+}
+#modebar .top {
+  height: 38px;
+}
+#modebar .tools {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.035);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+#modebar .toolrow,
+#modebar .rigTabs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1;
+}
+#modebar .rigTabs {
+  flex: none;
+}
+#modebar .toolrow[hidden],
+#modebar .tools [hidden] {
+  display: none;
 }
 #modebar .brand {
   font-weight: 600;
   color: var(--accent);
   white-space: nowrap;
 }
-#modebar .modes {
+#modebar .modules {
   display: flex;
-  margin: 0 auto;
+  gap: 6px;
+  min-width: 0;
+}
+#modebar .module {
+  display: flex;
+  align-items: center;
   background: rgba(255, 255, 255, 0.06);
   border-radius: 7px;
   padding: 2px;
+  min-width: 0;
 }
 #modebar button,
 #sceneMenu button,
-#outliner button,
+:is(#outliner, .ed-outliner) button,
 #palette button {
   font: inherit;
   color: var(--text);
@@ -343,33 +384,79 @@ body {
   padding: 5px 12px;
   cursor: pointer;
 }
-#modebar .modes button.on {
+#modebar .module .mname {
+  padding: 4px 4px 4px 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#modebar .module .msel {
+  padding: 4px 10px 4px 4px;
+  color: var(--muted);
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#modebar .module .msel .caret {
+  color: var(--muted);
+}
+#modebar .module.on {
+  background: var(--accent);
+}
+#modebar .module.on button,
+#modebar .module.on .msel .caret {
+  color: #1a1208;
+}
+#modebar .module.on button:hover,
+#modebar .module .msel.open {
+  background: rgba(0, 0, 0, 0.12);
+}
+/* the second row: the active module's tools, the one in use lit as Edit world's gizmo buttons */
+#modebar .tools button {
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+#modebar .tools button.on {
+  background: rgba(255, 154, 74, 0.25);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+#modebar .tools button.run {
   background: var(--accent);
   color: #1a1208;
   font-weight: 600;
+  margin-left: 4px;
+}
+#modebar .tools .info {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-left: auto;
+  padding-left: 8px;
 }
 #modebar button:hover:not(.on),
 #sceneMenu button:hover,
-#outliner button:hover:not(:disabled),
+:is(#outliner, .ed-outliner) button:hover:not(:disabled),
 #palette button:hover {
   background: rgba(255, 255, 255, 0.1);
 }
-#modebar .scene {
-  border: 1px solid rgba(255, 255, 255, 0.15);
+#modebar .module.on button:hover {
+  background: rgba(0, 0, 0, 0.12);
 }
 body[data-mode] > .lil-gui.root {
-  top: 48px;
-  max-height: calc(100vh - 56px);
+  top: calc(var(--bar-h) + 8px);
+  max-height: calc(100vh - var(--bar-h) - 16px);
 }
 body[data-mode] #hud {
-  top: 52px;
+  top: calc(var(--bar-h) + 12px);
 }
 #sceneMenu {
   position: fixed;
-  top: 44px;
+  top: calc(var(--bar-h) + 4px);
   right: 12px;
   width: min(340px, calc(100vw - 24px));
-  max-height: calc(100vh - 60px);
+  max-height: calc(100vh - var(--bar-h) - 20px);
   overflow-y: auto;
   background: rgba(20, 20, 24, 0.97);
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -405,24 +492,24 @@ body[data-mode] #hud {
   width: auto;
   color: var(--muted);
 }
-#outliner,
-#props,
+:is(#outliner, .ed-outliner),
+:is(#props, .ed-props),
 #palette {
   position: fixed;
-  top: 48px;
+  top: calc(var(--bar-h) + 8px);
   background: var(--panel);
   border-radius: 8px;
   z-index: 10;
 }
-#outliner {
+:is(#outliner, .ed-outliner) {
   left: 8px;
   width: 240px;
-  max-height: calc(100vh - 64px);
+  max-height: calc(100vh - var(--bar-h) - 24px);
   display: flex;
   flex-direction: column;
   padding: 8px;
 }
-#outliner h3,
+:is(#outliner, .ed-outliner) h3,
 #palette h3 {
   margin: 2px 4px 8px;
   font-size: 14px;
@@ -430,29 +517,29 @@ body[data-mode] #hud {
   display: flex;
   justify-content: space-between;
 }
-#outliner select {
+:is(#outliner, .ed-outliner) select {
   margin: 0 4px 6px;
   font: inherit;
 }
-#outliner .list {
+:is(#outliner, .ed-outliner) .list {
   overflow-y: auto;
   flex: 1;
   min-height: 60px;
 }
-#outliner h4 {
+:is(#outliner, .ed-outliner) h4 {
   margin: 4px 4px 2px;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--muted);
 }
-#outliner .list.places {
+:is(#outliner, .ed-outliner) .list.places {
   flex: none;
   min-height: 0;
   max-height: 30vh;
   margin-bottom: 6px;
 }
-#outliner .list button {
+:is(#outliner, .ed-outliner) .list button {
   display: flex;
   gap: 6px;
   width: 100%;
@@ -460,32 +547,32 @@ body[data-mode] #hud {
   padding: 3px 6px;
 }
 /* a place of a world: its name, and under it where it is, its size and its voxels */
-#outliner .list.places button {
+:is(#outliner, .ed-outliner) .list.places button {
   flex-direction: column;
   gap: 2px;
 }
-#outliner .list.places .facts {
+:is(#outliner, .ed-outliner) .list.places .facts {
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
 }
-#outliner .list.places .facts .tag {
+:is(#outliner, .ed-outliner) .list.places .facts .tag {
   margin-left: 0;
 }
 /* objects in objects: a place in an object (a world of its own), with a delete button */
-#outliner .list .row {
+:is(#outliner, .ed-outliner) .list .row {
   display: flex;
 }
-#outliner .list .row button:first-child {
+:is(#outliner, .ed-outliner) .list .row button:first-child {
   flex: 1;
   min-width: 0;
 }
-#outliner .list .row .x {
+:is(#outliner, .ed-outliner) .list .row .x {
   width: auto;
   flex: none;
   color: var(--muted);
 }
-#outliner .list .row.place button:first-child {
+:is(#outliner, .ed-outliner) .list .row.place button:first-child {
   font-style: italic;
 }
 /* the palette: put the new object inside the selected one */
@@ -494,15 +581,15 @@ body[data-mode] #hud {
   margin: 2px 6px 6px;
   font-size: 12px;
 }
-#outliner .list button.on {
+:is(#outliner, .ed-outliner) .list button.on {
   background: rgba(255, 154, 74, 0.25);
 }
-#outliner .n {
+:is(#outliner, .ed-outliner) .n {
   color: var(--muted);
   min-width: 1.6em;
   font-variant-numeric: tabular-nums;
 }
-#outliner .tag {
+:is(#outliner, .ed-outliner) .tag {
   margin-left: auto;
   font-size: 11px;
   color: var(--muted);
@@ -510,42 +597,42 @@ body[data-mode] #hud {
   border-radius: 4px;
   padding: 0 4px;
 }
-#outliner .tools {
+:is(#outliner, .ed-outliner) .tools {
   display: flex;
   gap: 4px;
   margin-top: 6px;
 }
-#outliner .tools button {
+:is(#outliner, .ed-outliner) .tools button {
   flex: 1;
   border: 1px solid rgba(255, 255, 255, 0.15);
   padding: 4px 6px;
 }
-#outliner .tools button.add {
+:is(#outliner, .ed-outliner) .tools button.add {
   background: var(--accent);
   color: #1a1208;
   font-weight: 600;
   border: 0;
 }
-#outliner button:disabled {
+:is(#outliner, .ed-outliner) button:disabled {
   opacity: 0.4;
   cursor: default;
 }
-#outliner .muted {
+:is(#outliner, .ed-outliner) .muted {
   color: var(--muted);
   margin: 4px 6px;
 }
-#props {
+:is(#props, .ed-props) {
   right: 8px;
-  max-height: calc(100vh - 64px);
+  max-height: calc(100vh - var(--bar-h) - 24px);
   overflow-y: auto;
 }
-#props .lil-gui {
+:is(#props, .ed-props) .lil-gui {
   --width: 300px;
 }
 #palette {
   left: 256px;
   width: min(460px, calc(100vw - 280px));
-  max-height: calc(100vh - 64px);
+  max-height: calc(100vh - var(--bar-h) - 24px);
   overflow-y: auto;
   padding: 8px;
   z-index: 12;
@@ -573,14 +660,14 @@ body[data-mode] #hud {
   border-radius: 6px;
   color: var(--muted);
   pointer-events: none;
-  z-index: 10;
+  z-index: 16; /* (over the Rig's stage too) */
 }
 body[data-mode='edit'] #toolhint {
   display: none;
 }
 #stageRoot {
   position: fixed;
-  inset: 40px 0 0 0;
+  inset: var(--bar-h) 0 0 0;
   z-index: 15;
   background: #111;
 }
@@ -602,11 +689,11 @@ body[data-mode='edit'] #toolhint {
   #modebar button {
     padding: 5px 8px;
   }
-  #outliner {
+  :is(#outliner, .ed-outliner) {
     width: calc(100vw - 16px);
     max-height: 32vh;
   }
-  #props {
+  :is(#props, .ed-props) {
     top: auto;
     bottom: 8px;
     left: 8px;
@@ -618,12 +705,12 @@ body[data-mode='edit'] #toolhint {
     width: calc(100vw - 16px);
   }
 }
-#outliner .tools.gm button.on {
+:is(#outliner, .ed-outliner) .tools.gm button.on {
   background: rgba(255, 154, 74, 0.25);
   border-color: var(--accent);
 }
-#outliner[hidden],
-#props[hidden],
+:is(#outliner, .ed-outliner)[hidden],
+:is(#props, .ed-props)[hidden],
 #palette[hidden],
 #sceneMenu[hidden],
 #stageRoot[hidden],
@@ -638,16 +725,16 @@ body[data-mode='edit'] #toolhint {
   z-index: auto;
 }
 /* a terrain's areas in its properties (editor/terrainPanel.js): the stack, buttons to add one */
-#props .terrainAreas {
+:is(#props, .ed-props) .terrainAreas {
   padding: 4px 6px 6px;
   font-size: 12px;
 }
-#props .terrainAreas .row {
+:is(#props, .ed-props) .terrainAreas .row {
   display: flex;
   gap: 2px;
   align-items: stretch;
 }
-#props .terrainAreas .row button {
+:is(#props, .ed-props) .terrainAreas .row button {
   width: auto;
   height: auto;
   flex: none;
@@ -658,11 +745,11 @@ body[data-mode='edit'] #toolhint {
   padding: 2px 4px;
   font: inherit;
 }
-#props .terrainAreas .row button:disabled {
+:is(#props, .ed-props) .terrainAreas .row button:disabled {
   opacity: 0.3;
   cursor: default;
 }
-#props .terrainAreas .row .name {
+:is(#props, .ed-props) .terrainAreas .row .name {
   flex: 1;
   min-width: 0;
   display: flex;
@@ -671,33 +758,33 @@ body[data-mode='edit'] #toolhint {
   overflow: hidden;
   white-space: nowrap;
 }
-#props .terrainAreas .row.on {
+:is(#props, .ed-props) .terrainAreas .row.on {
   background: rgba(255, 154, 74, 0.25);
   border-radius: 4px;
 }
-#props .terrainAreas .row.off .name {
+:is(#props, .ed-props) .terrainAreas .row.off .name {
   opacity: 0.5;
   text-decoration: line-through;
 }
-#props .terrainAreas .n,
-#props .terrainAreas .x,
-#props .terrainAreas .muted {
+:is(#props, .ed-props) .terrainAreas .n,
+:is(#props, .ed-props) .terrainAreas .x,
+:is(#props, .ed-props) .terrainAreas .muted {
   color: var(--muted);
 }
-#props .terrainAreas .tag {
+:is(#props, .ed-props) .terrainAreas .tag {
   font-size: 11px;
   color: var(--muted);
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 4px;
   padding: 0 4px;
 }
-#props .terrainAreas .add {
+:is(#props, .ed-props) .terrainAreas .add {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 6px;
 }
-#props .terrainAreas .add button {
+:is(#props, .ed-props) .terrainAreas .add button {
   flex: 1 0 auto;
   width: auto;
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -710,33 +797,33 @@ body[data-mode='edit'] #toolhint {
 }
 /* drawn patrols (editor/patrolPanel.js): the mode bar's toggle, the drawing buttons when on */
 #modebar button.patrols.on,
-#props .patrolPanel .add button.on {
+:is(#props, .ed-props) .patrolPanel .add button.on {
   background: rgba(79, 195, 255, 0.28);
   border-color: rgba(79, 195, 255, 0.7);
 }
-#props .patrolPanel .muted {
+:is(#props, .ed-props) .patrolPanel .muted {
   margin: 4px 0 2px;
 }
 /* film cameras and the movie (editor/cinemaPanel.js, cinema/director.js) */
 #modebar button.movie.on,
-#props .cinemaKeys .add button.on {
+:is(#props, .ed-props) .cinemaKeys .add button.on {
   background: rgba(255, 154, 74, 0.25);
   border-color: var(--accent);
 }
-#props .cinemaKeys .timeline {
+:is(#props, .ed-props) .cinemaKeys .timeline {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-#props .cinemaKeys .track {
+:is(#props, .ed-props) .cinemaKeys .track {
   position: relative;
   flex: 1;
 }
-#props .cinemaKeys .scrub {
+:is(#props, .ed-props) .cinemaKeys .scrub {
   width: 100%;
   margin: 10px 0 4px;
 }
-#props .cinemaKeys .marks {
+:is(#props, .ed-props) .cinemaKeys .marks {
   position: absolute;
   left: 7px;
   right: 7px;
@@ -744,7 +831,7 @@ body[data-mode='edit'] #toolhint {
   height: 8px;
   pointer-events: none;
 }
-#props .cinemaKeys .mark {
+:is(#props, .ed-props) .cinemaKeys .mark {
   position: absolute;
   top: 0;
   width: 7px;
@@ -753,14 +840,14 @@ body[data-mode='edit'] #toolhint {
   background: #6fd3ff;
   transform: rotate(45deg);
 }
-#props .cinemaKeys .time {
+:is(#props, .ed-props) .cinemaKeys .time {
   min-width: 52px;
   text-align: right;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
-#props .cinemaKeys .row input,
-#props .cinemaKeys .row select,
+:is(#props, .ed-props) .cinemaKeys .row input,
+:is(#props, .ed-props) .cinemaKeys .row select,
 #moviePanel input,
 #moviePanel select {
   font: inherit;
@@ -772,10 +859,10 @@ body[data-mode='edit'] #toolhint {
   padding: 1px 3px;
   min-width: 0;
 }
-#props .cinemaKeys .row input {
+:is(#props, .ed-props) .cinemaKeys .row input {
   width: 46px;
 }
-#props .cinemaKeys .row select {
+:is(#props, .ed-props) .cinemaKeys .row select {
   width: 78px;
 }
 #moviePanel {
@@ -1024,12 +1111,12 @@ body[data-mode='edit'] #toolhint {
 #moviePanel .shot.on .n {
   border-color: var(--accent);
 }
-#props .cinemaAim .row {
+:is(#props, .ed-props) .cinemaAim .row {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-#props .cinemaAim .row select {
+:is(#props, .ed-props) .cinemaAim .row select {
   flex: 1;
   min-width: 0;
   font: inherit;
@@ -1039,11 +1126,11 @@ body[data-mode='edit'] #toolhint {
   border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 3px;
 }
-#props .cinemaAim .add button.on {
+:is(#props, .ed-props) .cinemaAim .add button.on {
   background: rgba(255, 209, 102, 0.25);
   border-color: rgba(255, 209, 102, 0.8);
 }
-#props .cinemaAim .muted {
+:is(#props, .ed-props) .cinemaAim .muted {
   margin: 4px 0 2px;
   font-size: 11px;
 }
@@ -1126,10 +1213,10 @@ body[data-mode='play']:not(.gm-open) #gameMenuButton { display: block; }
 /* the Terrain mode (editor/terrainMode.js): a roomy panel on the left, the view from above beside it */
 #terrainMode {
   position: fixed;
-  top: 48px;
+  top: calc(var(--bar-h) + 8px);
   left: 8px;
   width: 350px;
-  max-height: calc(100vh - 64px);
+  max-height: calc(100vh - var(--bar-h) - 24px);
   overflow-y: auto;
   background: var(--panel);
   border-radius: 8px;

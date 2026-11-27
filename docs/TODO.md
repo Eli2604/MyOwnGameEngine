@@ -8,7 +8,9 @@ shortfalls of what was built, and the open topics. What the engine does support 
 
 ### Requested 2026-11-27: the editor's menus and navigation
 
-- **The top bar in two levels.**
+- ~~**The top bar in two levels.**~~ Done (editor/topBar.js; what is left: Play does not yet take
+  the Rig's object where it picks a character or vehicle type of its own, only Edit world's palette
+  does; Play runs the Story's storyline only from ▶ Run, not on every ▶ Play).
   - **Top row:** the modules, each showing its current selection: `🌍 Scene: <name> ▾`, `🦴 Rig: <object> ▾`, `📖 Story: <storyline> ▾`.
     - A module's selection is reused across the system. The rig's object is the one placed and played; the story's storyline is the one run in Play.
   - **Second row:** the active module's own tools.
@@ -16,7 +18,10 @@ shortfalls of what was built, and the open topics. What the engine does support 
     - Rig: clips, loadout, gear, hit zones, squad.
     - Story: scenes, moments, endings, choices, ▶ Run.
   - Today the scene picker sits apart on the right, its tools are split across both ends of one flat row, and Rig's and Story's selections are hidden in their panels ([editor.js buildUi](../src/editor/editor.js)).
-- **The Rig redesigned** to the same layout and widgets as Edit world: the list on the left, the properties on the right, the stage in the middle, and the same panels, buttons and shortcuts. Today it has a style of its own and is clumsier.
+- ~~**The Rig redesigned**~~ Done (rig/stage.js `layout: 'editor'`; what is left: the vehicles' and
+  the dragon's own controls are still their HTML widgets restyled with lil-gui's variables, not
+  lil-gui controllers; room is kept for a clip transport bar at the bottom middle of the stage).
+  Was: to the same layout and widgets as Edit world: the list on the left, the properties on the right, the stage in the middle, and the same panels, buttons and shortcuts. Today it has a style of its own and is clumsier.
 - **Terrain mode on scenes built in code.** Only 9 of 84 scenes have a terrain object; the Terrain mode offers only "+ New terrain" on the others. A "Take over this ground" action would sample a scene's voxel ground into a terrain (heights plus painted surface areas), so the brushes edit the real landscape. Buildings, quays, trees and props stay as they are; saving writes the terrain into the scene in place of the generator's ground. (Confirmed by the user, 2026-11-27.)
 
 From [PLAN2](plans/PLAN2.md) all phases are built (J's harbour at work: its moving equipment is
