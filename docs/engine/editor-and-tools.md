@@ -746,6 +746,14 @@ it):
   `setOverlayModule`, `setOverlaySection`): each overlay belongs to the module (Scene, Rig, Story)
   and section it was opened in. Switching module or section hides what belongs to the one left (its
   overlays, its panels: the stage's own are hidden with it) and brings it back as it was on return.
+- **pickers**: Esc closes the top bar's picker; a module's stage loaded for a picker (the Story's
+  storylines, opened from the Rig) stays hidden behind the active one (editor.js `showStages`);
+- **forms** that would make the bar's row wrap open as popovers (Save as…: its name and group under
+  its button; Enter saves, Esc closes);
+- **sculpting**: the sculpt panel takes the left dock, the right dock folds away, the figure is
+  framed in the free stage;
+- the Force read-out takes contacts from clips **played** only: one held, scrubbed or stepped by the
+  transport or an editor gives none (its parts jump between frames).
 
 **Swords in both hands** (operator/rig.js): a knight's longsword or a samurai's katana is held in
 both hands: *Sword: on guard* (`swordGuard`, chūdan), *cut* (`swordCut`: over the shoulder and down

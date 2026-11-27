@@ -42,6 +42,15 @@ shortfalls of what was built, and the open topics. What the engine does support 
     panels) as before: the rule is applied to the Rig; the dragon's, phoenix's, helicopter's and
     vehicles' acts and hit parts are still one section each (not split into Acts and Hit parts); the
     Rig's old standalone page (rig.html, without the editor's layout) keeps its old side panel.
+- ~~**The browser check's round 2 (2026-11-27)**~~ Done: the Story ▾ picker opened from the Rig no
+  longer draws the Story graph over the Rig (a stage not of the active mode is hidden: src/style.css,
+  editor.js showStages) and Esc closes the picker; the Force box and the transport share the bottom
+  strip; scrubbing, stepping or holding a clip no longer feeds the force and contact read-out (only
+  playing it); Save as… is a popover under its button, not inline in the bar; the game menu's ☰ sits
+  under the bar; place names lifted under the top bar are not drawn there; 🫀 Echo and 🦴 X-ray
+  toggle off on a second click; the Story graph fits the view beside its side panel; sculpting folds
+  the right dock and frames the figure in the free stage.
+  - **left:** mouse-wheel zoom in sculpt mode: see the browser check below.
 - ~~**The top bar in two levels.**~~ Done (editor/topBar.js; what is left: Play does not yet take
   the Rig's object where it picks a character or vehicle type of its own, only Edit world's palette
   does; Play runs the Story's storyline only from ▶ Run, not on every ▶ Play).

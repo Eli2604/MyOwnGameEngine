@@ -272,6 +272,14 @@ export class Editor {
     T.setSelection('story', 'Open the Story');
     this.menu = el('div', { id: 'sceneMenu', hidden: true });
     document.body.append(bar, this.menu);
+    // Esc closes the picker (before anything else takes the key)
+    window.addEventListener?.('keydown', (e) => {
+      if ((e.code === 'Escape' || e.key === 'Escape') && !this.menu.hidden) {
+        e.stopPropagation();
+        e.preventDefault?.();
+        this.toggleMenu(false);
+      }
+    }, true);
     // a click elsewhere closes the picker
     document.addEventListener?.('pointerdown', (e) => {
       if (!this.menu.hidden && !this.menu.contains(e.target) && !bar.contains(e.target)) this.toggleMenu(false);
@@ -378,6 +386,7 @@ export class Editor {
     }
     C.view.paused = m === 'rig' || m === 'camp' || m === 'story';
     this.stageRoot.hidden = !(m === 'rig' || m === 'camp' || m === 'story');
+    this.showStages();
     if (m === 'rig' || m === 'camp' || m === 'story') {
       this.stageRoot.querySelectorAll(':scope > div').forEach((d) => (d.hidden = d.dataset.stage !== m));
       // (nothing to show: the rig keeps what it had; the first time, the Rig's selection kept in this browser)
@@ -438,8 +447,19 @@ export class Editor {
         : (await import('../camp/stage.js')).mountCamp(box, { onExit: back, params });
     this.stages[m] = await st;
     box.querySelector(':scope > .loading')?.remove();
-    if (this.mode !== m) box.hidden = true; // (built for a picker, behind another mode)
+    // (built for a picker, behind another mode: only the active module's stage on the screen)
+    this.showStages();
     return this.stages[m];
+  }
+
+  /**
+   * The modules' stages (the Rig, the Story, the camp): the one of the mode shown, every other
+   * hidden (src/style.css: a hidden stage is never drawn, whatever display its own styles give it).
+   * A stage loaded for a picker (the Story's list of storylines, from the Rig) stays behind.
+   */
+  showStages() {
+    for (const box of this.stageRoot.children) if (box.dataset?.stage) box.hidden = box.dataset.stage !== this.mode;
+    this.stageRoot.hidden = !(this.mode === 'rig' || this.mode === 'camp' || this.mode === 'story');
   }
 
   /** A squad designed in the Rig (rig/agentPanel.js): into the scene where the view looks, selected in Edit world. */

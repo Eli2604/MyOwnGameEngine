@@ -406,6 +406,8 @@ export function openSculpt(env) {
       b.classList?.add('sculptPanel');
       // (the view's middle moved right of the panel: he is framed in what is free of it)
       requestAnimationFrame(() => {
+        // (the Rig frames him in the free stage between its docks: its own rule)
+        if (env.reframe) return env.reframe();
         const pr = b.parentElement?.getBoundingClientRect?.(), cr = canvas.getBoundingClientRect?.();
         if (!pr || !cr?.width || pr.right <= cr.left) return;
         const k = renderer.getPixelRatio?.() ?? 1, w = cr.width * k, h = cr.height * k;

@@ -210,7 +210,9 @@ test('the Rig per agent: Agent (name, kind, notes), Looks, Body and Skills each 
   assert.equal(calls.body.at(-1).preset, 'tallLean');
   assert.match(bodyEl.querySelector('[data-id="bodyStats"]').textContent, /Height 1.98 m/);
   bodyEl.querySelector('[data-anatomy="xray"]').click();
-  assert.deepEqual(calls.anatomy, ['xray']);
+  bodyEl.querySelector('[data-anatomy="echo"]').click();
+  bodyEl.querySelector('[data-anatomy="echo"]').click();
+  assert.deepEqual(calls.anatomy, ['xray', 'echo', 'off'], 'a toggle: Echo clicked again turns it off');
   // another kind: its own looks (breed, coat, size, markings) and skills; no body
   const kindSel = el.querySelectorAll('select')[0];
   assert.deepEqual(kindSel.children.map((o) => o.value), KINDS);

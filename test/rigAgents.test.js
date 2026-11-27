@@ -273,15 +273,16 @@ test('the layout rule: at 1280×720 and 1920×1080, in every section, with or wi
   for (const [w, h] of [[1280, 720], [1920, 1080]])
     for (const section of ['agent', 'looks', 'body', 'skills', 'gear', 'anim', 'hit', ...STRIP_SECTIONS])
       for (const overlay of [false, true])
-        for (const fold of [false, true]) {
-          const B = rigBoxes(w, h, { section, overlay, fold });
+        for (const [fold, sculpt] of [[false, false], [true, false], [false, true]]) {
+          const B = rigBoxes(w, h, { section, overlay, fold, sculpt });
           const list = Object.entries(B).filter(([k, b]) => b && k !== 'view');
           for (let i = 0; i < list.length; i++)
             for (let j = i + 1; j < list.length; j++) assert.ok(!overlaps(list[i][1], list[j][1]), `${w}×${h} ${section}${overlay ? ' +overlay' : ''}${fold ? ' folded' : ''}: ${list[i][0]} over ${list[j][0]}`);
           for (const [k, b] of list) assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= w && b.y + b.h <= h, `${k} on the screen`);
           if (B.strip) assert.ok(B.strip.w >= 200, `${w}: the strip has room (${B.strip.w})`);
-          assert.ok(B.view.w >= 180, `${w} ${section}: the figure has room (${B.view.w})`);
+          assert.ok(B.view.w >= (sculpt ? 400 : 180), `${w} ${section}${sculpt ? ' sculpting' : ''}: the figure has room (${B.view.w})`);
           assert.ok(!overlaps(B.view, B.left) && !overlaps(B.view, B.right));
+          if (sculpt) assert.equal(B.right, null, 'sculpting: the right dock folded away');
         }
   assert.equal(RIG_LAYOUT.bar, 70, 'src/style.css --bar-h');
 });

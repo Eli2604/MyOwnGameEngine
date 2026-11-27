@@ -740,6 +740,10 @@ body[data-mode='edit'] #toolhint {
 #editHint[hidden] {
   display: none;
 }
+/* a module's stage not active is never drawn (the Story's .story{display:flex} beat [hidden]: its graph showed over the Rig) */
+#stageRoot > .stage[hidden] {
+  display: none !important;
+}
 /* the rig and camp stages (rig/stage.js, camp/stage.js) under the mode bar, not over it */
 #stageRoot > .stage.rigst,
 #stageRoot > .stage.campst {
@@ -1186,7 +1190,7 @@ body[data-mode='play']:not(.devpanel) .lil-gui.autoPlace { display: none !import
 #walkStart { display: none !important; }
 #gameMenuButton {
   display: none;
-  position: fixed; top: 54px; left: 12px; z-index: 30;
+  position: fixed; top: calc(var(--bar-h) + 8px); left: 12px; z-index: 30;
   width: 40px; height: 40px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25);
   background: rgba(18,18,22,0.75); color: #eee; font-size: 20px; cursor: pointer;
 }

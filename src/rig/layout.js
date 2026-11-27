@@ -36,18 +36,20 @@ export const STRIP_SECTIONS = ['anim', 'dragon', 'phoenix', 'heli', 'vehicle'];
 
 /**
  * The boxes of the Rig's panels in a window of w × h (px), for a section, an overlay open or not, the
- * left dock folded or not: { bar, left, right, strip (null: none in this section), view }. Each
+ * left dock folded or not, sculpting or not: { bar, left, right (null: folded away), strip (null: none in this section), view }. Each
  * { x, y, w, h }.
  */
-export function rigBoxes(w, h, { section = 'anim', overlay = false, fold = false } = {}) {
+export function rigBoxes(w, h, { section = 'anim', overlay = false, fold = false, sculpt = false } = {}) {
+  // (sculpting: the sculpt panel is the left dock, the right dock folded away)
+  if (sculpt) overlay = true;
   const g = L.gap;
   const top = L.bar + g;
   const bar = { x: 0, y: 0, w, h: L.bar };
   const lw = leftDockWidth(w, { overlay, fold });
   // (an overlay: the whole height under the bar; the outliner, the folded tab: as tall as they need, down to the bottom at most)
   const left = { x: g, y: top, w: lw, h: fold && !overlay ? L.fold : h - top - g };
-  const right = { x: w - g - L.props, y: top, w: L.props, h: h - top - g };
-  const sx = left.x + left.w + g, ex = right.x - g;
+  const right = sculpt ? null : { x: w - g - L.props, y: top, w: L.props, h: h - top - g };
+  const sx = left.x + left.w + g, ex = right ? right.x - g : w - g;
   const strip = STRIP_SECTIONS.includes(section) ? { x: sx, y: h - g - L.strip, w: Math.max(0, ex - sx), h: L.strip } : null;
   const view = { x: sx, y: top, w: Math.max(0, ex - sx), h: (strip ? strip.y : h) - top - g };
   return { bar, left, right, strip, view };

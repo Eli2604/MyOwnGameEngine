@@ -332,6 +332,12 @@ export function mountSaveRow(el, o) {
     if (!form.hidden) {
       const s = o.state?.();
       nameIn.value = s ? `${s.label} (edited)` : '';
+      // (a popover under the button, over the stage: not inline, where it made the bar's row wrap)
+      const r = saveAs.getBoundingClientRect?.();
+      if (r && globalThis.innerWidth) {
+        form.style.left = `${Math.max(8, Math.min(r.left, globalThis.innerWidth - 360))}px`;
+        form.style.top = `${r.bottom + 6}px`;
+      }
       nameIn.focus?.();
     }
   }, 'clipSaveAs');
@@ -363,6 +369,12 @@ export function mountSaveRow(el, o) {
   }, 'saveAsOk');
   const cancel = button('✕', 'Cancel', () => (form.hidden = true), 'saveAsCancel');
   form.append(nameIn, groupSel, ok, cancel);
+  form.setAttribute('role', 'dialog');
+  form.setAttribute('aria-label', 'Save as a new animation');
+  form.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') (e.stopPropagation?.(), (form.hidden = true));
+    if (e.key === 'Enter') ok.click();
+  });
   row.append(save, saveAs, revert, bake, toProject, mark, form, msg);
   el.append(row);
   function refresh() {
@@ -400,7 +412,10 @@ if (typeof document !== 'undefined' && document.head && !document.getElementById
 .saveRow.saveRow{display:inline-flex;align-items:center;gap:6px;margin-left:12px;padding-left:12px;border-left:1px solid rgba(255,255,255,.15)}
 .saveRow.saveRow button{text-transform:none;letter-spacing:0}
 .saveRow.saveRow button:disabled{opacity:.4}
-.saveRow.saveRow .saveAsForm{display:inline-flex;gap:4px;align-items:center}
+.saveRow.saveRow .saveAsForm{position:fixed;z-index:70;display:flex;gap:6px;align-items:center;padding:8px 10px;border-radius:8px;background:rgb(24,24,28);border:1px solid rgba(255,154,74,.6);box-shadow:0 10px 30px rgba(0,0,0,.5)}
+.saveRow.saveRow .saveAsForm select{max-width:150px}
+.saveRow.saveRow{white-space:nowrap;flex-wrap:nowrap}
+.saveRow.saveRow .saveMsg{max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .saveRow.saveRow .saveAsForm input{background:#2a2a2f;color:#eceae6;border:0;border-radius:4px;height:22px;padding:0 6px;width:150px}
 .saveRow.saveRow .saveMsg{color:#a9a6a0;font-size:12px}
 .saveRow.saveRow .saveMark{white-space:nowrap}

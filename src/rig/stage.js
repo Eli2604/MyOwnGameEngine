@@ -223,6 +223,8 @@ const CSS = `
    another panel */
 .rigst.ed{${DOCK_CSS};--ov-dock-w:${OVERLAY_WIDTH_CSS}}
 .rigst.ed.dockLOff{${DOCK_CSS_FOLD}}
+.rigst.ed.sculpting{--dockR:8px}
+.rigst.ed.sculpting .ed-props{display:none}
 .rigst.ed:has(> .ov-back.in:not([hidden])){${DOCK_CSS_OVERLAY}}
 .rigst.ed:has(> .ov-back.in:not([hidden])) .ed-outliner{display:none}
 .rigst.ed.dockLOff .ed-outliner{width:auto;padding:4px}
@@ -1454,8 +1456,12 @@ export function mountRig(root, opts = {}) {
       const man = selected;
       if (!man) return null;
       if (tabsEl.querySelector('button.on')?.dataset.tab !== 'body') clickTab('body');
+      // (the sculpt panel is the left dock; the right dock folds away: the figure framed in the free stage)
+      root.classList.add('sculpting');
       return openSculpt({
         renderer, camera, controls, scene, man, host: root,
+        reframe: () => resize(),
+        onClose: () => (root.classList.remove('sculpting'), resize()),
         setBody: (B, { live } = {}) => {
           man.body = man.d.body = B;
           man.fig.setBody(B);
@@ -3304,9 +3310,13 @@ export function mountRig(root, opts = {}) {
       const a = e.fig.current;
       const act = e.fig.shown;
       const u = a ? (a.time % a.getClip().duration) / a.getClip().duration : 0;
-      const decls = impactsOf('human', act).filter((x) => x.t != null);
+      // (a clip held, scrubbed or stepped by the transport or an editor: no contacts; its parts jump
+      // between frames and read as a 27 kN landing. Only playing it counts)
+      const scrub = (TR.held && TR.e === e) || animEd?.e === e;
+      const decls = scrub ? [] : impactsOf('human', act).filter((x) => x.t != null);
       let T = F.track.get(e);
       if (!T) F.track.set(e, (T = { act, u, pos: {} }));
+      if (scrub) T.pos = {};
       for (const decl of decls) {
         const p = partPos(e, decl.part);
         const was = T.pos[decl.part];
