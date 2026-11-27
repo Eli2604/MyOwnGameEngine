@@ -142,7 +142,8 @@ function skinWeights(name, pos, lb) {
       const t = sm01((1.555 - p.y) / 0.05);
       w = [['head', 1 - t], ['neck', t]];
       G[i * 2] = 3;
-    } else if (name === 'legs') {
+    } else if (name === 'legs' || (lb && (lb[i] === 6 || lb[i] === 7))) {
+      // (the legs' mesh; the bare body's legs: sculpt.js anat, labels 6 and 7)
       const L = legs[p.x < 0 ? 0 : 1];
       const side = p.x < 0 ? 'R' : 'L';
       const u = segParam(p, L.hip, L.knee);
@@ -210,6 +211,8 @@ function geometryOf(d, off, skin) {
     g.setAttribute('skinWeight', new THREE.BufferAttribute(SW, 4));
     g.setAttribute('aG', new THREE.BufferAttribute(G, 2));
   }
+  // (a garment's: how far each vertex is out from the bare body's skin: operator/sculptLayers.js reads his sculpt there)
+  if (d.sk) g.userData.skinDepth = d.sk;
   g.computeBoundingSphere();
   return g;
 }
@@ -3608,7 +3611,7 @@ export function loadOperatorAssets({ lod = 'game', onProgress, sync = false, dis
       return A;
     }));
   }
-  cache[lod] = sculptParts(PARTS, LOD[lod], { onProgress, sync }).then(assemble);
+  cache[lod] = sculptParts(PARTS, LOD[lod], { onProgress, sync }).then((R) => Object.assign(assemble(R), { lod }));
   return cache[lod];
 }
 
@@ -3745,7 +3748,7 @@ export function sculptParts(names, H, { onProgress, sync = false } = {}) {
   });
 }
 /** Roughly what each part costs to sculpt (s, one thread: dealing them out evenly). */
-const SCULPT_COST = { face: 2.7, faceBare: 2.1, legs: 2, person: 1.8, personBare: 1.7, carrier: 1.4, helmet: 1.3, pack: 1.2, hands: 1.15, gun: 1, mag: 0.15 };
+const SCULPT_COST = { anat: 3.2, handsBare: 1.1, face: 2.7, faceBare: 2.1, legs: 2, person: 1.8, personBare: 1.7, carrier: 1.4, helmet: 1.3, pack: 1.2, hands: 1.15, gun: 1, mag: 0.15 };
 
 /**
  * The figures' shader compiled before their sculpt is done (it is the same program whatever the
@@ -3807,6 +3810,24 @@ export function loadSailorAssets({ lod = 'game', sync = false } = {}) {
       return S;
     }),
   );
+  return cache[key];
+}
+/**
+ * The bare body for sculpting (the Rig's sculpt mode, operator/sculptLayers.js startSculpt): sculpt.js
+ * 'anat' (torso, arms and legs one closed mesh: the forms of his muscles, no clothes), his bare head
+ * (faceBare) and his bare hands ('handsBare': no gloves), skinned as the person's meshes, at lod's
+ * spacings. Sculpted on demand (in workers), cached per lod. → Promise of [body, null (no legs of their
+ * own), face, hands] (A.person's order).
+ */
+export function loadAnatAssets({ lod = 'game', sync = false } = {}) {
+  const key = 'anat:' + lod;
+  if (cache[key]) return cache[key];
+  const H = LOD[lod] ?? LOD.game;
+  cache[key] = sculptParts(['anat', 'faceBare', 'handsBare'], { anat: H.person, faceBare: H.face, handsBare: H.hands }, { sync }).then((R) => {
+    toFigure(P.H, R.faceBare);
+    toFigure(P.R, R.handsBare);
+    return [geometryOf(R.anat, null, 'body'), null, geometryOf(R.faceBare, null, 'face'), geometryOf(R.handsBare, null, 'hands')];
+  });
   return cache[key];
 }
 /** The person's four meshes, bare: his body and face sculpted bare, the legs as they are, the hands ungloved. */
