@@ -17,6 +17,14 @@ shortfalls of what was built, and the open topics. What the engine does support 
     - Story: scenes, moments, endings, choices, ▶ Run.
   - Today the scene picker sits apart on the right, its tools are split across both ends of one flat row, and Rig's and Story's selections are hidden in their panels ([editor.js buildUi](../src/editor/editor.js)).
 - **The Rig redesigned** to the same layout and widgets as Edit world: the list on the left, the properties on the right, the stage in the middle, and the same panels, buttons and shortcuts. Today it has a style of its own and is clumsier.
+- **Editing any animation in the Rig.**
+  - **Today:** the clip editor ([clipEditor.js](../src/editor/clipEditor.js)) keys bones, the root and IK only for custom clips made with "+ New animation". The built-in moves (e.g. the parkour vault, ai/parkour.js) play in the Rig but can't be paused and edited there.
+  - **Wanted:** pause any clip and scrub to a frame. Drag bones, and drag or pin IK targets for hands and feet, at that frame.
+    - A built-in move is recorded into an editable copy on the first edit.
+    - Save makes that copy override the built-in everywhere it is used, with a way back to the original.
+    - Save as adds a new animation.
+  - **The vault:** the legs pass through the box; the feet must be put on its top. Check the other parkour moves against their obstacles too.
+  - (User, 2026-11-27.)
 - **Terrain mode on scenes built in code.** Only 9 of 84 scenes have a terrain object; the Terrain mode offers only "+ New terrain" on the others. A "Take over this ground" action would sample a scene's voxel ground into a terrain (heights plus painted surface areas), so the brushes edit the real landscape. Buildings, quays, trees and props stay as they are; saving writes the terrain into the scene in place of the generator's ground. (Confirmed by the user, 2026-11-27.)
 
 From [PLAN2](plans/PLAN2.md) all phases are built (J's harbour at work: its moving equipment is
