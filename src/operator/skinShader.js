@@ -9,28 +9,102 @@
  *  - uWx[18]: per region of the body (sculptLayers.js WX_REGIONS: head, neck, chest, belly, back, seat,
  *    each arm's upper and fore, each hand, each thigh, shin and foot) wet, mud, snow, sweat (0..1).
  *
- * Veins: the iso-lines of a stretched noise on the forearms (along them), the backs of the hands and
- * the neck's sides, raised and bluish. Tendons: the backs of the hands' lines to the knuckles, the
+ * Veins: the superficial veins where anatomy runs them, raised over the skin (a rounded rise a few mm
+ * wide, bluish under thin skin), as strong as his leanness and muscle show them (sim/bodyLayers.js
+ * skinDetail): the cephalic up the forearm's thumb side and the biceps' outer edge, the basilic up its
+ * little-finger side, the median cubital across the elbow's front between them, the median vein up the
+ * forearm's middle, the back of the hand's network (the arch over the metacarpals, the veins from it
+ * to the wrist), the external jugular down the neck's side from behind the jaw to the collarbone (the
+ * anatomy's jugular runs deep at sim/anatomy.js's angle 1.1: this one over it, under the skin). Each
+ * path is in the bone's own frame (along it, round it), so it stays on his arm whatever its muscle. Tendons: the backs of the hands' lines to the knuckles, the
  * wrist's front, the neck's cords. Age: blotches, a fine crepe, a drier skin.
  */
+import { SC } from './sculpt.js';
+
 export const SKIN_UNIFORMS = ['uSkL', 'uSkM', 'uScA', 'uScB', 'uWx'];
+
+/* ---------- the frames the veins run in (bind space, shared by every figure: constants of the one program) ---------- */
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const nz = (a) => {
+  const l = Math.hypot(...a) || 1;
+  return a.map((x) => x / l);
+};
+const perp = (v, u) => nz(sub(v, u.map((x) => x * dot(v, u))));
+const v3 = (a) => `vec3(${a.map((x) => x.toFixed(5)).join(',')})`;
+/** Per arm (0 right, 1 left): shoulder, elbow, wrist; the upper arm's along, front (the bend), out; the forearm's along, front, out. */
+export const VEIN_FRAMES = SC.ARMS.map((A, i) => {
+  const sx = i ? 1 : -1;
+  const u = nz(sub(A.E, A.S)), f = nz(sub(A.C, A.E));
+  const b = perp(f, u), out = perp([sx, 0, 0], u);
+  const fb = perp(u.map((x) => -x), f), fo = perp([sx, 0, 0], f);
+  return { S: A.S, E: A.E, C: A.C, u, b, out, f, fb, fo };
+});
+/** Per hand: the wrist, the knuckles' middle, across the knuckles, the back of the hand's way (figure space). */
+export const HAND_FRAMES = SC.HANDS.map((H) => {
+  const R = SC.P.R;
+  const w = (q) => [0, 1, 2].map((k) => R.o[k] + R.x[k] * q[0] + R.y[k] * q[1] + R.z[k] * q[2]);
+  const W = w(H.W), K0 = w(H.knuck[0]), K1 = w(H.knuck[1]), Km = K0.map((x, k) => (x + K1[k]) / 2);
+  const c = w(H.palmF.o);
+  const along = nz(sub(Km, W));
+  const back = perp(sub(Km, c), along);
+  return { W, Km, across: perp(sub(K1, K0), along), back, L: Math.hypot(...sub(Km, W)), Wd: Math.hypot(...sub(K1, K0)) };
+});
+const VEIN_CONST = VEIN_FRAMES.map((F, i) => `const vec3 VS${i}=${v3(F.S)},VE${i}=${v3(F.E)},VC${i}=${v3(F.C)},VU${i}=${v3(F.u)},VB${i}=${v3(F.b)},VO${i}=${v3(F.out)},VF${i}=${v3(F.f)},VFB${i}=${v3(F.fb)},VFO${i}=${v3(F.fo)};`).join('') +
+  HAND_FRAMES.map((H, i) => `const vec3 HW${i}=${v3(H.W)},HA${i}=${v3(nz(sub(H.Km, H.W)))},HC${i}=${v3(H.across)},HB${i}=${v3(H.back)};const vec2 HL${i}=vec2(${H.L.toFixed(4)},${H.Wd.toFixed(4)});`).join('');
 /** Its uniforms' starting values (each material its own). */
 export const skinUniformValues = () => ({ uSkL: { value: [0, 0, 0, 0] }, uSkM: { value: [0, 0, 0, 0] }, uScA: { value: new Float32Array(16) }, uScB: { value: new Float32Array(16) }, uWx: { value: new Float32Array(72) } });
 
-export const SKIN_FRAG_DECL = 'uniform vec4 uSkL;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];';
+export const SKIN_FRAG_DECL = 'uniform vec4 uSkL;uniform vec4 uSkM;uniform vec4 uScA[4];uniform vec4 uScB[4];uniform vec4 uWx[18];' + VEIN_CONST;
 
 /** After the garment's functions (vn, vQ, fbm, lin, sc, sr, sh, vG in scope). */
 export const SKIN_FRAG_FN = `
+// (a vein's rise at a distance d (m) from its line, w its half-width: a rounded ridge)
+float vRise(float d,float w){float q=clamp(d/w,0.,1.);return sqrt(1.-q*q);}
+// (the angle between two angles, wrapped)
+float dAng(float a,float b){float d=mod(a-b+3.14159,6.28318)-3.14159;return abs(d);}
+// the arm's superficial veins at p: (rise 0..1) by its frame; t along it (0 the shoulder, 1 the elbow, 2 the wrist)
+float armVeins(vec3 p,float t,vec3 S,vec3 E,vec3 U,vec3 B,vec3 O,vec3 F,vec3 FB,vec3 FO){
+ float r=0.;float wig=.07*sin(t*19.+p.y*40.);
+ if(t<1.05){vec3 d=p-S;vec3 q=d-U*dot(d,U);float R=max(length(q),.01);float th=atan(dot(q,O),dot(q,B));
+  // the cephalic up the biceps' outer edge; the basilic up the inner side's lower half
+  r=max(r,vRise(dAng(th,.95-.3*t+wig)*R,.0026)*smoothstep(.15,.35,t));
+  r=max(r,vRise(dAng(th,-1.05+wig)*R,.0028)*smoothstep(.45,.65,t));
+  // the median cubital: across the elbow's front, from the cephalic below to the basilic above
+  float mc=mix(.6,-1.,clamp((1.02-t)/.14,0.,1.));
+  r=max(r,vRise(dAng(th,mc)*R,.0026)*smoothstep(.84,.9,t));
+ }else{vec3 d=p-E;vec3 q=d-F*dot(d,F);float R=max(length(q),.01);float th=atan(dot(q,FO),dot(q,FB));float s=clamp(t-1.,0.,1.);
+  // the cephalic up the thumb's side (round towards the back at the wrist), the basilic up the little finger's,
+  // the median vein up the middle, a branch across (a lean man's), the median cubital at the elbow
+  r=max(r,vRise(dAng(th,.55+.75*s+wig)*R,.0027-.0007*s));
+  r=max(r,vRise(dAng(th,-.6-.9*s+wig)*R,.0027-.0007*s)*smoothstep(1.,1.1,t));
+  r=max(r,vRise(dAng(th,.05+.12*sin(s*9.)+wig)*R,.0022)*smoothstep(1.1,1.2,t)*(1.-smoothstep(1.75,1.9,t)));
+  r=max(r,.8*vRise(dAng(th,mix(-.35,.9,clamp((s-.3)/.35,0.,1.)))*R,.002)*smoothstep(1.28,1.34,t)*(1.-smoothstep(1.62,1.68,t)));
+  r=max(r,vRise(dAng(th,mix(.55,-.6,clamp((t-.96)/.14,0.,1.)))*R,.0026)*(1.-smoothstep(1.08,1.14,t)));
+  r*=1.-smoothstep(1.93,2.02,t);
+ }
+ return r;}
+// the back of the hand's network: the arch over the metacarpals, the veins from the knuckles to it and from it to the wrist
+float handVeins(vec3 p,vec3 W,vec3 A,vec3 C,vec3 Bk,vec2 L){
+ vec3 d=p-W;float back=dot(d,Bk);if(back<.004)return 0.;
+ float u=dot(d,A)/L.x,v=dot(d,C)/L.y;float r=0.;
+ float arch=.45+.12*v*v;r=max(r,vRise(abs(u-arch)*L.x,.0022)*(1.-smoothstep(.45,.62,abs(v))));
+ for(int k=0;k<3;k++){float vk=-.32+.32*float(k)+.05*sin(u*9.+float(k));r=max(r,vRise(abs(v-vk)*L.y,.0019)*smoothstep(arch-.02,arch+.04,u)*(1.-smoothstep(.85,.95,u)));}
+ for(int k=0;k<2;k++){float sd=float(k)*2.-1.;float vk=sd*(.48-.25*(arch-u));r=max(r,vRise(abs(v-vk)*L.y,.0023)*(1.-smoothstep(arch-.02,arch+.04,u))*smoothstep(-.15,0.,u));}
+ return r*smoothstep(.004,.009,back);}
 void skinDetail(vec3 p){
  float rg=vG.x,t=vG.y,ax=abs(p.x);
- // veins: the forearms (an arm from the elbow down), the backs of the hands, the neck's sides
+ // veins: raised along their paths (armVeins, handVeins, the external jugular), bluish under the skin
  if(uSkL.x>0.){
-  float fa=(rg>.5&&rg<1.5)?smoothstep(.95,1.2,t)*(1.-smoothstep(1.92,2.05,t))+.35*smoothstep(.45,.8,t)*(1.-smoothstep(.85,1.,t)):0.;
-  float hd=(rg>3.5&&rg<4.5)?1.:0.;
-  float nk=(1.-smoothstep(1.52,1.57,p.y))*smoothstep(1.4,1.45,p.y)*smoothstep(.022,.04,ax)*(1.-smoothstep(.06,.075,ax));
-  float wh=max(max(fa,hd*.9),nk*.8);
-  if(wh>0.){float n1=vQ(vec3(p.x*36.,p.y*11.+t*3.,p.z*36.),36.);float v=(1.-smoothstep(0.,.045,abs(n1-.5)))*wh*uSkL.x;
-   sh+=.00055*v;sc=mix(sc,sc*vec3(.74,.82,1.04),v*.55);}
+  float v=0.;
+  if(rg>.5&&rg<1.5)v=p.x<0.?armVeins(p,t,VS0,VE0,VU0,VB0,VO0,VF0,VFB0,VFO0):armVeins(p,t,VS1,VE1,VU1,VB1,VO1,VF1,VFB1,VFO1);
+  else if(rg>3.5&&rg<4.5){float a=handVeins(p,HW0,HA0,HC0,HB0,HL0),b=handVeins(p,HW1,HA1,HC1,HB1,HL1);v=max(a*step(length(p-HW0),length(p-HW1)),b*step(length(p-HW1),length(p-HW0)));}
+  else if(rg<.5||(rg>2.5&&rg<3.5)){vec3 h=headL(p);if(h.y<-.06&&h.y>-.21){
+   // the external jugular: from behind the jaw's angle down across the neck's side to the collarbone's middle
+   float th=atan(abs(h.x),h.z),R=max(length(h.xz),.02);float k=clamp((-.07-h.y)/.13,0.,1.);
+   v=vRise(dAng(th,1.2+.45*k+.05*sin(h.y*90.))*R,.0032)*smoothstep(-.065,-.085,h.y)*(1.-smoothstep(-.19,-.21,h.y))*.85;}}
+  v*=uSkL.x;
+  if(v>0.){sh+=.0011*v;sc=mix(sc,sc*vec3(.78,.84,1.03),v*.45);}
  }
  // tendons: the backs of the hands to the knuckles, the wrist's front, the neck's cords
  if(uSkL.y>0.){
@@ -75,4 +149,6 @@ void wxSurf(vec3 p,int id,float up){
 `;
 /** In GARMENT_FRAG, before the skin is drawn: the sculpt view (his clothes as skin); after: its detail. */
 export const SKIN_VIEW = ' if(uSkL.w>.5&&(id==0||id==17||id==18||id==9||id==12||id==4||id==15))gSkin=true;';
-export const SKIN_AFTER = ' if(gSkin&&(uSkL.x+uSkL.y+uSkL.z+uSkM.x)>0.)skinDetail(p);';
+export const SKIN_AFTER = ' if(gSkin&&(uSkL.x+uSkL.y+uSkL.z+uSkM.x)>0.)skinDetail(p);' +
+  // (the bare body's briefs, sculpt.js anat: its uv's v how much of them, smooth at their edges)
+  ' if(id==1&&vG.x<2.5&&vUV.y>.001){float bf=smoothstep(.35,.65,vUV.y);sc=mix(sc,lin(vec3(.16,.17,.19))*(.9+.15*vA(p,600.)),bf);sr=mix(sr,.85,bf);sh=mix(sh,.00025*vA(p,1500.),bf);sSheen=mix(sSheen,vec3(.08),bf);sEm*=1.-bf;}';

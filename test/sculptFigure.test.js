@@ -187,3 +187,71 @@ test('the Rig\'s sculpt mode: pick on the posed figure, undo and redo, muscle ch
   assert.ok(Math.abs(f.mat.userData.uScA.value[3] - 0.006) < 1e-6);
   assert.notEqual(f.lod[0][0].geometry, A.person[0]);
 });
+
+test('the bare body: an anatomical mesh to sculpt (no clothes), his clothes over it after (they read his sculpt on the skin under them)', async () => {
+  SL.clearFlesh();
+  const { loadAnatAssets } = await import('../src/operator/rig.js');
+  const anat = await loadAnatAssets({ lod: 'low', sync: true });
+  assert.equal(anat.length, 4);
+  assert.equal(anat[1], null, 'the legs are the bare body\'s own');
+  // one closed mesh, all skin (its briefs drawn by its uv), skinned to the legs' bones too
+  const g = anat[0], id = g.attributes.aId.array, G = g.attributes.aG.array;
+  assert.ok(id.every((v) => v === 1), 'no clothes, no kit');
+  assert.ok([...G].some((v, i) => i % 2 === 0 && v === 2), 'its legs skinned as legs');
+  assert.ok(g.attributes.aUV.array.some((v, i) => i % 2 === 1 && v > 0.5), 'the briefs');
+  // the clothes know how far out from the skin they are
+  assert.ok(A.person[0].userData.skinDepth?.length === A.person[0].attributes.position.count);
+  // sculpt the bare chest; the shirt over it follows
+  const f = new OperatorFigure(A);
+  f.setBody(null);
+  const S = SL.startSculpt(f, f.body, { anat });
+  assert.ok(S.bare);
+  f.group.updateMatrixWorld(true);
+  const h = S.pick([0.09, 1.28, 2], [0, 0, -1]);
+  assert.ok(h && h.mesh.geometry.attributes.position.count === anat[0].attributes.position.count, 'brushed on the bare body');
+  S.begin();
+  for (let k = 0; k < 6; k++) S.stroke({ kind: 'pull', radius: 0.06, strength: 1 }, h);
+  S.end();
+  const B = normalizeBody(S.body());
+  S.close();
+  assert.equal(f.lod.find(([, k, i]) => k === 'person' && i === 1)[0].visible, true, 'the legs back');
+  f.setBody(B);
+  const base = A.person[0].attributes.position.array, baked = f.lod[0][0].geometry.attributes.position.array;
+  let best = 0;
+  for (let i = 0; i < base.length; i += 3) if (Math.hypot(base[i] - 0.09, base[i + 1] - 1.28) < 0.05 && base[i + 2] > 0) best = Math.max(best, baked[i + 2] - base[i + 2]);
+  assert.ok(best > 0.008, `the shirt over the sculpted chest came out ${best}`);
+});
+
+test('the builds: each preset its own silhouette, the muscles\' forms where anatomy has them', async () => {
+  const { loadAnatAssets } = await import('../src/operator/rig.js');
+  const anat = await loadAnatAssets({ lod: 'low', sync: true });
+  const g = anat[0];
+  const m = (k) => {
+    const { pos } = SL.bakeBody(g, { layers: k === 'average' ? null : layersPreset(k) });
+    const G = g.attributes.aG.array;
+    let chestW = 0, bellyZ = -1, armR = 0, thighW = 0, waistW = 0, bustZ = -1;
+    for (let i = 0; i < pos.length / 3; i++) {
+      const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], rg = G[i * 2];
+      if (rg === 0 && y > 1.2 && y < 1.3) chestW = Math.max(chestW, Math.abs(x));
+      if (rg === 0 && y > 1.03 && y < 1.08) waistW = Math.max(waistW, Math.abs(x));
+      if (rg === 0 && y > 0.98 && y < 1.04 && Math.abs(x) < 0.04) bellyZ = Math.max(bellyZ, z);
+      if (rg === 1 && G[i * 2 + 1] > 0.45 && G[i * 2 + 1] < 0.65) armR = Math.max(armR, Math.hypot(x - (x < 0 ? -0.29 : 0.25), z - 0.06));
+      if (rg === 2 && y > 0.68 && y < 0.72) thighW = Math.max(thighW, Math.abs(x));
+      if (rg === 0 && y > 1.2 && y < 1.28 && Math.abs(x) > 0.06 && Math.abs(x) < 0.13) bustZ = Math.max(bustZ, z);
+    }
+    return { chestW, bellyZ, armR, thighW, waistW, bustZ };
+  };
+  const P = Object.fromEntries(['skinny', 'average', 'athletic', 'bodybuilder', 'heavy', 'obese', 'old', 'woman'].map((k) => [k, m(k)]));
+  console.log('# builds', JSON.stringify(Object.fromEntries(Object.entries(P).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).map(([a, b]) => [a, +b.toFixed(3)]))]))));
+  assert.ok(P.skinny.armR < P.average.armR - 0.005 && P.average.armR < P.athletic.armR && P.athletic.armR < P.bodybuilder.armR - 0.005 && P.bodybuilder.armR > P.average.armR + 0.012, 'the arm: skinny < average < athletic < bodybuilder');
+  assert.ok(P.skinny.thighW < P.average.thighW - 0.004 && P.bodybuilder.thighW > P.average.thighW + 0.015, 'the thigh');
+  assert.ok(P.obese.bellyZ > P.heavy.bellyZ + 0.02 && P.heavy.bellyZ > P.average.bellyZ + 0.015 && P.skinny.bellyZ < P.average.bellyZ, 'the belly');
+  assert.ok(P.bodybuilder.chestW > P.average.chestW + 0.01, 'the lats\' V');
+  assert.ok(P.woman.bustZ > P.average.bustZ + 0.025 && P.woman.armR < P.average.armR && P.old.bellyZ > P.average.bellyZ, 'the breasts and slighter arms of the woman, the belly of the old man');
+  // the shares: the pectorals' shelf (a muscle's middle 1, its lower edge falling to 0 within a few cm)
+  const { surfaceWeights, CHANNELS, NCH } = await import('../src/sim/bodyLayers.js');
+  const w = new Float32Array(NCH), F = SL.bindFrames();
+  const ch = (p, nn, gg, k) => surfaceWeights(p, nn, gg, F, w)[CHANNELS.indexOf(k)];
+  assert.ok(ch([0.08, 1.26, 0.11], [0, 0, 1], [0, 1.26], 'chest') > 0.6 && ch([0.08, 1.19, 0.11], [0, 0, 1], [0, 1.19], 'chest') < 0.1, 'the pectoral\'s lower edge');
+  assert.ok(ch([0.04, 1.08, 0.1], [0, 0, 1], [0, 1.08], 'abs') > ch([0.04, 1.115, 0.1], [0, 0, 1], [0, 1.115], 'abs') + 0.2, 'the abs\' blocks and the lines between');
+});

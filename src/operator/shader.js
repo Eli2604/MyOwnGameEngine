@@ -34,7 +34,7 @@ export function makeOperatorMaterial() {
   Object.assign(U, skinUniformValues());
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.8, metalness: 0, envMapIntensity: 0.8, sheen: 1, sheenRoughness: 0.55, sheenColor: 0xffffff });
   m.onBeforeCompile = (sh) => operatorShader(sh, U);
-  m.customProgramCacheKey = () => 'operator-v10';
+  m.customProgramCacheKey = () => 'operator-v11';
   m.userData.uHit = U.hit;
   m.userData.uCloth = U.cloth;
   m.userData.uMud = U.mud;

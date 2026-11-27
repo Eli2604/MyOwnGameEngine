@@ -13,9 +13,10 @@
  *  - in **layers**, each named, with a strength to dial it in or out (0 off, 1 as sculpted, more
  *    to exaggerate): the surface is the sum of each layer's offsets × its strength;
  *  - a **mask** (0..1 per cell, invertible): where it is, the brushes do not reach;
- *  - saved **sparse and quantized** (`encodeField`): the touched cells' keys delta-coded as varints,
- *    their offsets as one byte each at the layer's own step (its largest offset / 127, at least
- *    0.25 mm), in base64: a few bytes a cell (`SculptDoc.bytes`).
+ *  - saved **sparse, quantized and delta-coded** (`encodeField`): the touched cells as rows along x
+ *    (a start and a length each), their offsets at the layer's own step (its largest offset / 127, at
+ *    least 0.25 mm) as the change from the cell before in the row, Rice-coded (a few bits a value),
+ *    in base64 (`SculptDoc.bytes`).
  *
  * The brushes work on the displayed mesh's vertices (`SculptSession`: its bind positions with the
  * layers and the sculpt so far, normals, neighbours), each vertex's change written back into the
@@ -141,9 +142,46 @@ function pushVar(arr, v) {
   }
   arr.push(v);
 }
+/* (a bit stream: Rice codes of zig-zagged deltas) */
+class Bits {
+  constructor() {
+    this.out = [];
+    this.acc = 0;
+    this.n = 0;
+  }
+  put(v, nb) {
+    for (let i = nb - 1; i >= 0; i--) this.bit((v >>> i) & 1);
+  }
+  bit(b) {
+    this.acc = (this.acc << 1) | b;
+    if (++this.n === 8) this.out.push(this.acc), (this.acc = 0), (this.n = 0);
+  }
+  rice(v, k) {
+    let q = v >>> k;
+    // (a long run of ones is cut: 24 of them, then the value raw in 16 bits)
+    if (q >= 24) {
+      for (let i = 0; i < 24; i++) this.bit(1);
+      this.put(v, 16);
+      return;
+    }
+    while (q-- > 0) this.bit(1);
+    this.bit(0);
+    if (k) this.put(v & ((1 << k) - 1), k);
+  }
+  bytes() {
+    return this.n ? [...this.out, this.acc << (8 - this.n)] : this.out;
+  }
+}
+const riceLen = (v, k) => ((v >>> k) >= 24 ? 40 : (v >>> k) + 1 + k);
+const zz = (v) => (v < 0 ? -2 * v - 1 : 2 * v);
+const unzz = (u) => (u & 1 ? -(u + 1) / 2 : u / 2);
 /**
- * A field as a string: [version 1][comps][step: float32][count: varint][keys: delta varints]
- * [values: int8 (offsets: × step) or uint8 (a mask: × 1/255) per component], base64. '' for an empty field.
+ * A field as a string (version 2): [2][comps][step: float32][count: varint][runs: varint count, then
+ * per run (gap from the last run's end, length) as varints: the touched cells in rows along x]
+ * [per component: its Rice parameter, then each cell's quantized value (offsets: × step, a mask:
+ * × 1/255) as the change from the cell before it in its row, zig-zagged and Rice-coded], base64.
+ * A stroke's cells are rows of neighbours whose offsets change little from one to the next: a few
+ * bits a value, a couple of bytes a row. '' for an empty field. (Version 1, one byte a value, is read.)
  */
 export function encodeField(F) {
   const cells = [];
@@ -156,28 +194,53 @@ export function encodeField(F) {
   const mask = F.c === 1;
   const step = mask ? 1 / 255 : Math.max(max / 127, 0.00025);
   const q = (x) => (mask ? Math.round(Math.min(1, Math.max(0, x)) * 255) : Math.max(-127, Math.min(127, Math.round(x / step))));
-  const kept = cells.filter(([, v]) => v.some((x) => q(x) !== 0)).sort((a, b) => a[0] - b[0]);
+  const kept = cells.map(([k, v]) => [k, v.map(q)]).filter(([, v]) => v.some((x) => x !== 0)).sort((a, b) => a[0] - b[0]);
   if (!kept.length) return '';
   const head = new Uint8Array(6);
-  head[0] = 1;
+  head[0] = 2;
   head[1] = F.c;
   new DataView(head.buffer).setFloat32(2, step, true);
   const out = [...head];
   pushVar(out, kept.length);
-  let last = 0;
-  for (const [k] of kept) {
-    pushVar(out, k - last);
-    last = k;
+  // the rows: runs of consecutive keys
+  const runs = [];
+  for (let i = 0; i < kept.length; i++) {
+    const k = kept[i][0];
+    const r = runs[runs.length - 1];
+    if (r && k === r[0] + r[1]) r[1]++;
+    else runs.push([k, 1]);
   }
-  for (const [, v] of kept) for (const x of v) out.push(q(x) & 0xff);
-  return b64(Uint8Array.from(out));
+  pushVar(out, runs.length);
+  let end = 0;
+  for (const [k, n] of runs) {
+    pushVar(out, k - end);
+    pushVar(out, n);
+    end = k + n;
+  }
+  // the values: each the change from the one before it in its row
+  const B = new Bits();
+  for (let c = 0; c < F.c; c++) {
+    const d = new Array(kept.length);
+    let i = 0;
+    for (const [, n] of runs)
+      for (let j = 0; j < n; j++, i++) d[i] = zz(kept[i][1][c] - (j ? kept[i - 1][1][c] : 0));
+    let best = 0, bl = Infinity;
+    for (let k = 0; k < 8; k++) {
+      let l = 0;
+      for (const v of d) l += riceLen(v, k);
+      if (l < bl) (bl = l), (best = k);
+    }
+    B.put(best, 3);
+    for (const v of d) B.rice(v, best);
+  }
+  return b64(Uint8Array.from([...out, ...B.bytes()]));
 }
 /** A field back from encodeField's string (empty: an empty field). */
 export function decodeField(s, comps = 3) {
   const F = new Field(comps);
   if (!s) return F;
   const u = unb64(s);
-  if (u[0] !== 1) return F;
+  if (u[0] !== 1 && u[0] !== 2) return F;
   const c = u[1];
   const step = new DataView(u.buffer, u.byteOffset).getFloat32(2, true);
   let i = 6;
@@ -192,15 +255,54 @@ export function decodeField(s, comps = 3) {
   };
   const n = rd();
   const keys = new Array(n);
-  let k = 0;
-  for (let j = 0; j < n; j++) keys[j] = k += rd();
   const R = new Field(c);
-  for (let j = 0; j < n; j++) {
-    const v = R.cellAt(keys[j], true);
-    for (let q = 0; q < c; q++) {
-      const b = u[i++];
-      v[q] = c === 1 ? b / 255 : (b > 127 ? b - 256 : b) * step;
+  const val = (b) => (c === 1 ? b / 255 : b * step);
+  if (u[0] === 1) {
+    let k = 0;
+    for (let j = 0; j < n; j++) keys[j] = k += rd();
+    for (let j = 0; j < n; j++) {
+      const v = R.cellAt(keys[j], true);
+      for (let q = 0; q < c; q++) {
+        const b = u[i++];
+        v[q] = val(c === 1 ? b : b > 127 ? b - 256 : b);
+      }
     }
+    return R;
+  }
+  const nr = rd();
+  const first = [];
+  let end = 0, j = 0;
+  for (let r = 0; r < nr; r++) {
+    const k0 = end + rd(), len = rd();
+    for (let t = 0; t < len; t++) (keys[j + t] = k0 + t), first.push(t === 0);
+    j += len;
+    end = k0 + len;
+  }
+  // (the bit stream)
+  let byte = i, bit = 0;
+  const get = () => {
+    const b = (u[byte] >> (7 - bit)) & 1;
+    if (++bit === 8) (bit = 0), byte++;
+    return b;
+  };
+  const getN = (nb) => {
+    let v = 0;
+    for (let t = 0; t < nb; t++) v = (v << 1) | get();
+    return v;
+  };
+  const vals = keys.map(() => new Int16Array(c));
+  for (let q = 0; q < c; q++) {
+    const k = getN(3);
+    for (let t = 0; t < n; t++) {
+      let ones = 0;
+      while (ones < 24 && get()) ones++;
+      const v = ones === 24 ? getN(16) : (ones << k) | (k ? getN(k) : 0);
+      vals[t][q] = unzz(v) + (first[t] ? 0 : vals[t - 1][q]);
+    }
+  }
+  for (let t = 0; t < n; t++) {
+    const v = R.cellAt(keys[t], true);
+    for (let q = 0; q < c; q++) v[q] = val(vals[t][q]);
   }
   return R;
 }
@@ -429,6 +531,45 @@ export function surfaceBasis(base, nrm, aG, F, index = null, passes = 4) {
   }
   return W;
 }
+/**
+ * Where each vertex of a base mesh reads the sculpt and the layers' shares (Float32Array n × 3, bind
+ * space): on the bare body's skin under it. depth: per vertex, how far it is out from the skin (m: a
+ * garment's, operator/rig.js geometry userData.skinDepth), or one depth for all (inward); none: the
+ * vertex itself (the skin's own mesh).
+ */
+export function anchorsOf(base, nrm, depth = null, inward = 0) {
+  const n = base.length / 3;
+  if (!depth && !inward) return base;
+  const out = new Float32Array(base.length);
+  for (let i = 0; i < n; i++) {
+    const d = depth ? Math.max(-0.015, Math.min(0.09, depth[i])) : inward;
+    for (let k = 0; k < 3; k++) out[i * 3 + k] = base[i * 3 + k] - nrm[i * 3 + k] * d;
+  }
+  return out;
+}
+/**
+ * The directions the layers move the vertices along: the normals evened over the mesh's neighbours
+ * (passes), so a small pit or bump (the navel, a knuckle) does not fold in on itself when muscle and
+ * fat move the surface out by centimetres.
+ */
+export function smoothDirs(nrm, index, passes = 6) {
+  const n = nrm.length / 3;
+  let a = Float32Array.from(nrm), b = new Float32Array(nrm.length);
+  for (let p = 0; p < passes; p++) {
+    b.set(a);
+    for (let t = 0; t < index.length; t += 3)
+      for (let e = 0; e < 3; e++) {
+        const i = index[t + e] * 3, j = index[t + ((e + 1) % 3)] * 3;
+        for (let k = 0; k < 3; k++) (b[i + k] += a[j + k]), (b[j + k] += a[i + k]);
+      }
+    for (let i = 0; i < n; i++) {
+      const o = i * 3, l = Math.hypot(b[o], b[o + 1], b[o + 2]) || 1;
+      for (let k = 0; k < 3; k++) b[o + k] /= l;
+    }
+    [a, b] = [b, a];
+  }
+  return a;
+}
 /** Each vertex's area-weighted normal from the mesh (Float32Array n × 3, unit). */
 export function meshNormals(pos, index, out = new Float32Array(pos.length)) {
   out.fill(0);
@@ -451,8 +592,8 @@ export function meshNormals(pos, index, out = new Float32Array(pos.length)) {
  * The surface for a body on a mesh: { pos (Float32Array n × 3: bind positions moved by the layers
  * along their normals and by the sculpt's offsets), nrm (unit normals: the base's turned by what the
  * move did to the mesh's own), layer (the layers' part of the move) }.
- * M: { base, nrm, index, W (surfaceBasis), meshN (meshNormals of base), inward (m: where the sculpt
- * is read under the surface: a garment over the body) }; V: sim/bodyLayers.js surfaceValues (null:
+ * M: { base, nrm, index, W (surfaceBasis), meshN (meshNormals of base), at (anchorsOf: where each vertex
+ * reads the sculpt, on the skin under it; none: the vertex) }; V: sim/bodyLayers.js surfaceValues (null:
  * none); doc: a SculptDoc, or decoded layers [{ k, field }] (none: no sculpt).
  */
 export function bakeSurface(M, V, doc) {
@@ -461,15 +602,16 @@ export function bakeSurface(M, V, doc) {
   const layer = new Float32Array(n * 3);
   const w = new Float32Array(NCH);
   const layers = doc ? (doc.layers ?? doc) : null;
-  const inward = M.inward ?? 0;
+  const at = M.at ?? M.base;
   for (let i = 0; i < n; i++) {
     const o = i * 3;
     if (V) {
       for (let c = 0; c < NCH; c++) w[c] = M.W[i * NCH + c] / 255;
       const d = surfaceOffset(w, V);
-      for (let k = 0; k < 3; k++) layer[o + k] = M.nrm[o + k] * d;
+      const dn = M.dn ?? M.nrm;
+      for (let k = 0; k < 3; k++) layer[o + k] = dn[o + k] * d;
     }
-    if (layers) for (const l of layers) if (l.k) l.field.sample(M.base[o] - M.nrm[o] * inward, M.base[o + 1] - M.nrm[o + 1] * inward, M.base[o + 2] - M.nrm[o + 2] * inward, pos, o, l.k);
+    if (layers) for (const l of layers) if (l.k) l.field.sample(at[o], at[o + 1], at[o + 2], pos, o, l.k);
     for (let k = 0; k < 3; k++) pos[o + k] += layer[o + k];
   }
   return { pos, nrm: turnNormals(M, pos), layer };
@@ -519,6 +661,7 @@ export function makePart(M, baked) {
 }
 const gk = (x, y, z, G) => Math.floor(x / G) + 1000 * (Math.floor(y / G) + 1000 * Math.floor(z / G));
 /** The vertices of a part within r of p (bind space, on the displayed surface): [index, distance]. */
+export const nearVertices = (P, p, r) => near(P, p, r);
 function near(P, p, r) {
   const out = [];
   const reach = r + 0.08; // (the base: the displayed surface may be a few cm off it)
@@ -610,7 +753,8 @@ export class SculptSession {
     const n = Math.hypot(...N) > 1e-6 ? nz(N) : nz(h.n);
     const L = doc.layers[doc.active];
     if (!L || !L.k) return;
-    const step = R * 0.12 * s;
+    // (a dab at the default radius and strength moves the middle ~4 mm: a stroke reads at once)
+    const step = R * 0.2 * s;
     const d = [0, 0, 0];
     // each vertex's change (on the displayed surface), then into the active layer's lattice
     const acc = new Map();
@@ -651,8 +795,8 @@ export class SculptSession {
         }
         if (!d[0] && !d[1] && !d[2]) continue;
         // (the layer's strength: what it moves shows × k)
-        const b = P.M.base, ib = P.M.inward ?? 0;
-        this.gather(acc, b[o] - P.M.nrm[o] * ib, b[o + 1] - P.M.nrm[o + 1] * ib, b[o + 2] - P.M.nrm[o + 2] * ib, d, 1 / L.k);
+        const at = P.M.at ?? P.M.base;
+        this.gather(acc, at[o], at[o + 1], at[o + 2], d, 1 / L.k);
       }
     });
     // the lattice's cells: each the weighted mean of what its vertices asked
@@ -718,11 +862,11 @@ export class SculptSession {
     this.parts.forEach((P, pi) => {
       const ids = p ? near(P, p, r).map(([i]) => i) : Array.from({ length: P.n }, (_, i) => i);
       if (!ids.length) return;
-      const M = P.M, ib = M.inward ?? 0;
+      const M = P.M, at = M.at ?? M.base;
       for (const i of ids) {
         const o = i * 3;
         off[0] = off[1] = off[2] = 0;
-        this.doc.offsetAt(M.base[o] - M.nrm[o] * ib, M.base[o + 1] - M.nrm[o + 1] * ib, M.base[o + 2] - M.nrm[o + 2] * ib, off, 0);
+        this.doc.offsetAt(at[o], at[o + 1], at[o + 2], off, 0);
         for (let k = 0; k < 3; k++) P.pos[o + k] = M.base[o + k] + P.layer[o + k] + off[k];
         changed[pi].add(i);
       }

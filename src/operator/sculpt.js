@@ -470,13 +470,172 @@ var RIFLE_GROUPS=[
 ];
 function mapRifle(x,y,z){return runGroups(RIFLE_GROUPS,x,y,z);}
 
+// ================= THE BARE BODY: an anatomical base for sculpting (world space) =================
+// The man under his clothes, as a sculptor's base mesh: no seams, pockets, pads or straps, the forms
+// of the muscles over the skeleton at the average man's build (18 % fat: the masses there, their edges
+// soft). The Rig's sculpt mode shows and brushes it (operator/sculptLayers.js); his clothes are worn
+// over it (each clothed vertex reads his sculpt where the skin under it is: `skinDepth`).
+// Torso, arms and legs are one closed mesh (labels as BODY_GROUPS': 0 the trunk, 3 and 4 the arms;
+// 6 and 7 the legs: operator/rig.js skinWeights), with dark briefs (id 24) over the groin and seat.
+function ellF(o,ex,ey){var x=norm(ex),z=norm(cross(x,ey)),y=cross(z,x);return frame(o,x,y,z);}
+function sdEF(F,x,y,z,a,b,c){loc(F,x,y,z);return sdE(LX,LY,LZ,a,b,c);}
+var ANAT=(function(){
+  var o={};
+  // the chest's plates (pectorals: from the sternum out to the arm, the lower edge rising towards the armpit),
+  // the lats (the back's V: from under the armpit down and in to the waist), the shoulder blades
+  o.pec=[-1,1].map(function(sx){return ellF([sx*.07,1.305,.066],[sx,.22,.1*sx],[0,1,-.55]);});
+  o.lat=[-1,1].map(function(sx){return ellF([sx*.118,1.21,-.035],[sx,0,-.3*sx],[-.2*sx,1,0]);});
+  o.scap=[-1,1].map(function(sx){return ellF([sx*.088,1.33,-.08],[sx,0,-.4*sx],[0,1,0]);});
+  o.obl=[-1,1].map(function(sx){return ellF([sx*.115,1.0,.006],[sx,0,0],[0,1,0]);});
+  o.glu=[-1,1].map(function(sx){return ellF([sx*.072,.875,-.052],[sx,0,.3*sx],[0,1,0]);});
+  // the arms: a frame per bone (along it, towards the bend: the biceps' side, across)
+  o.arm=ARMS.map(function(A,i){
+    var sx=i?1:-1,u=norm(sub(A.E,A.S)),f=norm(sub(A.C,A.E));
+    var b=sub(f,mul(u,dot(f,u)));b=len(b)<1e-3?[0,0,1]:norm(b);
+    var out=norm(sub([sx,0,0],mul(u,u[0]*sx)));
+    var lu=len(sub(A.E,A.S));
+    var bf=norm(sub(mul(u,-1),mul(f,dot(mul(u,-1),f)))); // (the forearm's side towards the upper arm: its front)
+    var of=norm(cross(f,bf)); // (across the forearm)
+    return {S:A.S,E:A.E,C:A.C,u:u,f:f,b:b,out:out,lu:lu,sx:sx,
+      delt:ellF(add(add(A.S,mul(u,.03)),mul(out,.016)),u,b),
+      bic:ellF(add(add(A.S,mul(u,lu*.55)),mul(b,.02)),u,b),
+      brach:ellF(add(add(add(A.S,mul(u,lu*.72)),mul(b,.006)),mul(out,.018)),u,b),
+      tri:ellF(add(add(A.S,mul(u,lu*.38)),mul(b,-.022)),u,b),
+      fore:ellF(add(add(A.E,mul(f,.075)),mul(bf,.004)),f,bf),
+      brr:ellF(add(add(A.E,mul(f,.06)),mul(of,.016*sx)),f,bf),
+      bc:lerp(A.S,A.C,.5),br:Math.max(len(sub(A.S,A.C)),len(sub(A.E,A.S)),len(sub(A.E,A.C)))*.5+.16};
+  });
+  // the legs: hip, knee, ankle (as the soldier's), and the muscles' frames on each bone (x across, y along it)
+  o.leg=[-1,1].map(function(sx){
+    var hip=[sx*.1,.95,0],knee=[sx*.115,.52,.045],ank=[sx*.125,.12,.005];
+    var ut=norm(sub(hip,knee)),us=norm(sub(knee,ank));
+    var T=function(t,dx,dz){return ellF(add(lerp(hip,knee,t),[dx,0,dz]),[1,0,0],ut);};
+    var C=function(t,dx,dz){return ellF(add(lerp(knee,ank,t),[dx,0,dz]),[1,0,0],us);};
+    return {sx:sx,hip:hip,knee:knee,ank:ank,
+      vl:T(.5,sx*.03,.008),     // vastus lateralis: the outer sweep
+      rf:T(.42,0,.028),         // rectus femoris: down the front
+      vm:T(.8,-sx*.028,.02),    // vastus medialis: the teardrop over the knee
+      ad:T(.22,-sx*.034,-.004), // the adductors (the inner thigh)
+      ham:T(.45,0,-.03),        // the hamstrings
+      gm:C(.27,-sx*.016,-.03), // the calf's inner head, lower
+      gl:C(.22,sx*.018,-.026),  // and its outer head, higher
+      ta:C(.3,sx*.017,.02),     // tibialis anterior
+      c:[sx*.12,.48,.02],r:.62};
+  });
+  return o;
+})();
+// (the briefs, 0..1: over the groin and the seat, their edges smooth (the mesh's uv: the shader draws them))
+function briefs(x,y,z){var ax=Math.abs(x),top=.985-.22*Math.max(0,ax-.06);
+  var low=.79+(.5-.38*sm01((-z+.03)/.08))*Math.max(0,ax-.025);
+  return sm01((y-low+.004)/.008)*(1-sm01((y-top+.004)/.008));}
+function sm01(t){t=t<0?0:t>1?1:t;return t*t*(3-2*t);}
+function gTorsoA(x,y,z){
+  var ax=Math.abs(x),si=1,sx=1;x=ax;
+  // ribcage (its top wide under the shoulders), waist, pelvis
+  var d=sdE(x,y-1.262,z+.004,.148,.17,.1);
+  d=smin(d,sdE(x,y-1.37,z+.012,.165,.085,.09),.06);
+  d=smin(d,sdE(x,y-1.075,z-.002,.128,.13,.092),.075);
+  d=smin(d,sdE(x,y-.935,z+.008,.15,.1,.1),.065);
+  // the shoulders' girdle: the clavicles out to the shoulder, the trapezius' slope from the neck
+  d=smin(d,sdCap(x,y,z,[sx*.02,1.43,.048],[sx*.18,1.455,.0],.015,.016),.035);
+  d=smin(d,sdCap(x,y,z,[0,1.5,-.03],[sx*.17,1.445,-.025],.046,.03),.05);
+  d=smin(d,sdE(x,y-1.33,z+.058,.105,.13,.045),.06); // (the trapezius' middle over the upper back)
+  // the chest: two plates; the lats; the shoulder blades
+  d=smin(d,sdEF(ANAT.pec[si],x,y,z,.078,.074,.03),.03);
+  // the neck's base (the head's own neck goes up out of it)
+  d=smin(d,sdCap(x,y,z,[0,1.4,-.012],[0,1.5,-.004],.058,.056),.04);
+  d=smin(d,sdEF(ANAT.lat[si],x,y,z,.052,.13,.058),.05);
+  d=smin(d,sdEF(ANAT.scap[si],x,y,z,.058,.072,.024),.035);
+  // the spine's two ridges (erector spinae), the groove between them
+  d=smin(d,sdCap(x,y,z,[sx*.028,.97,-.08],[sx*.03,1.3,-.085],.026,.022),.035);
+  // the abdomen's wall (rectus), the obliques over the hips, the navel
+  d=smin(d,sdE(x,y-1.075,z-.062,.08,.13,.036),.05);
+  d=smin(d,sdEF(ANAT.obl[si],x,y,z,.05,.075,.07),.05);
+  d=smax(d,-sdSph(x,y-1.015,z-.108,.009),.007);
+  // the seat
+  d=smin(d,sdEF(ANAT.glu[si],x,y,z,.08,.095,.068),.05);
+  S(d,1,.03);
+}
+function gArmA(A,x,y,z){
+  var d=sdCap(x,y,z,A.S,A.E,.044,.034);
+  d=smin(d,sdSph(x-A.S[0],y-A.S[1],z-A.S[2],.05),.03);
+  d=smin(d,sdEF(A.delt,x,y,z,.085,.06,.06),.03);
+  d=smin(d,sdEF(A.bic,x,y,z,.085,.032,.032),.028);
+  d=smin(d,sdEF(A.brach,x,y,z,.05,.024,.024),.02);
+  d=smin(d,sdEF(A.tri,x,y,z,.1,.031,.037),.03);
+  d=smin(d,sdSph(x-A.E[0],y-A.E[1],z-A.E[2],.034),.025);
+  // the forearm: its muscles full below the elbow, tapering flat to the wrist
+  d=smin(d,sdCap(x,y,z,A.E,A.C,.034,.023),.025);
+  d=smin(d,sdEF(A.fore,x,y,z,.085,.036,.034),.035);
+  d=smin(d,sdEF(A.brr,x,y,z,.07,.022,.024),.02);
+  S(d,1,.05);
+}
+function gLegA(L,x,y,z){
+  var sx=L.sx;
+  var d=sdCap(x,y,z,L.hip,L.knee,.08,.05);
+  d=smin(d,sdEF(L.vl,x,y,z,.044,.17,.045),.04);
+  d=smin(d,sdEF(L.rf,x,y,z,.034,.17,.038),.04);
+  d=smin(d,sdEF(L.vm,x,y,z,.033,.065,.032),.03);
+  d=smin(d,sdEF(L.ad,x,y,z,.04,.13,.044),.04);
+  d=smin(d,sdEF(L.ham,x,y,z,.048,.17,.042),.04);
+  // the knee: its cap in front
+  d=smin(d,sdSph(x-L.knee[0],y-L.knee[1],z-L.knee[2],.044),.03);
+  d=smin(d,sdE(x-L.knee[0],y-L.knee[1]-.005,z-L.knee[2]-.034,.024,.028,.014),.012);
+  // the shin and the calf
+  d=smin(d,sdCap(x,y,z,L.knee,L.ank,.047,.03),.03);
+  d=smin(d,sdEF(L.gm,x,y,z,.037,.12,.039),.035);
+  d=smin(d,sdEF(L.gl,x,y,z,.032,.1,.034),.03);
+  d=smin(d,sdEF(L.ta,x,y,z,.018,.12,.017),.02);
+  // the ankle's bones, the heel, the foot, the toes (the sole flat)
+  var A=L.ank;
+  d=smin(d,sdSph(x-A[0]-sx*.022,y-A[1]+.012,z-A[2],.013),.01);
+  d=smin(d,sdSph(x-A[0]+sx*.02,y-A[1]+.004,z-A[2],.013),.01);
+  var f=sdE(x-A[0],y-.045,z+.045,.031,.042,.04);
+  f=smin(f,sdCap(x,y,z,[A[0],.05,-.03],[A[0]+sx*.008,.03,.12],.034,.024),.03);
+  f=smin(f,sdE(x-A[0]-sx*.008,y-.025,z-.125,.044,.022,.03),.025);
+  for(var t=0;t<5;t++){var tx=A[0]-sx*.026+sx*t*.0135,tz=.17-t*t*.0028-(t?.006:0),tr=t?.0068-.0006*t:.0105;
+    f=smin(f,sdCap(x,y,z,[tx,.022,.135],[tx+sx*.002*t,.013+(t?0:.002),tz],tr,tr*.92),.007);}
+  f=smax(f,-y,.006);
+  d=smin(d,f,.025);
+  S(d,1,.04);
+}
+function uvAnat(id,x,y,z){return [0,briefs(x,y,z)];}
+var ANAT_GROUPS=[
+  {c:[0,1.15,0],r:.34,f:gTorsoA},null,null,
+  {c:ANAT.arm[0].bc,r:ANAT.arm[0].br,f:function(x,y,z){gArmA(ANAT.arm[0],x,y,z);}},
+  {c:ANAT.arm[1].bc,r:ANAT.arm[1].br,f:function(x,y,z){gArmA(ANAT.arm[1],x,y,z);}},
+  null,
+  {c:ANAT.leg[0].c,r:ANAT.leg[0].r,f:function(x,y,z){gLegA(ANAT.leg[0],x,y,z);}},
+  {c:ANAT.leg[1].c,r:ANAT.leg[1].r,f:function(x,y,z){gLegA(ANAT.leg[1],x,y,z);}}
+];
+var mapAnat=null,mapHandsBare=null;
+/** The bare body's field (m, outside > 0): how far a point of his clothes is from his skin. */
+function skinDepth(x,y,z){mapAnat=mapAnat||mapOf(ANAT_GROUPS,[0,3,4,6,7]);return mapAnat(x,y,z);}
+function anatInit(){mapAnat=mapAnat||mapOf(ANAT_GROUPS,[0,3,4,6,7]);mapHandsBare=mapHandsBare||mapOf(HANDS_BARE,[4,5]);mapHeadSailor=mapHeadSailor||mapOf(HEAD_BARE,[0]);}
+// his bare hands (rifle-local, as the gloves): finer, no cuff, no knuckle pads
+function gHandBare(Hd,x,y,z){
+  loc(Hd.palmF,x,y,z);
+  var d=sdRB(LX,LY,LZ,.016,Hd.hl-.002,.024,.014);
+  for(var i=0;i<Hd.segs.length;i++){var s=Hd.segs[i];d=smin(d,sdCap(x,y,z,s[0],s[1],s[2]*.82,s[3]*.8),.006);}
+  // the knuckles: the bones under the skin
+  for(var k=0;k<2;k++)d=smin(d,sdSph(x-Hd.knuck[k][0],y-Hd.knuck[k][1],z-Hd.knuck[k][2],.0085),.008);
+  d=smin(d,sdCap(x,y,z,Hd.W,add(Hd.W,mul(Hd.n,.09)),.022,.023),.02);
+  U(d,1);
+}
+var HANDS_BARE=[null,null,null,null,
+  {c:HANDS[0].c,r:HANDS[0].r,f:function(x,y,z){gHandBare(HANDS[0],x,y,z);}},
+  {c:HANDS[1].c,r:HANDS[1].r,f:function(x,y,z){gHandBare(HANDS[1],x,y,z);}}];
+
 // ================= UVs =================
 // combined world-space field (all chunks) for occlusion
 // the shirt under the plate carrier is shaded as if the carrier were not there (it shows when he
 // goes without armour); everything else sees the whole body
 // the bare variant (SAILOR) sees the bare body and head, and no rifle
-var AO_BARE=false,mapBodyBare=null,SAILOR=false,mapBodySailor=null,mapHeadSailor=null;
+var AO_BARE=false,mapBodyBare=null,SAILOR=false,mapBodySailor=null,mapHeadSailor=null,ANATW=false;
 function mapWorld(x,y,z){
+  // (the bare body sees itself, the bare head and its bare hands: no clothes, no rifle)
+  if(ANATW){var da=skinDepth(x,y,z);var Hh=P.H.o,hx=x-Hh[0],hy=y-Hh[1],hz=z-Hh[2];if(Math.sqrt(hx*hx+hy*hy+hz*hz)-.24<da){loc(P.H,x,y,z);da=Math.min(da,mapHeadSailor(LX,LY,LZ));}
+    loc(P.R,x,y,z);var qx=LX,qy=LY,qz=LZ;if(sdRB(qx-.49,qy+.045,qz+.015,.52,.25,.16,0)<da)da=Math.min(da,mapHandsBare(qx,qy,qz));return da;}
   var d=SAILOR?mapBodySailor(x,y,z):AO_BARE?mapBodyBare(x,y,z):mapBody(x,y,z);if(y<1.1)d=Math.min(d,mapLegs(x,y,z));
   var H=P.H.o,dx=x-H[0],dy=y-H[1],dz=z-H[2],hb=Math.sqrt(dx*dx+dy*dy+dz*dz)-.24;
   if(hb<d){loc(P.H,x,y,z);var a=LX,b=LY,c=LZ;d=Math.min(d,SAILOR?mapHeadSailor(a,b,c):mapHead(a,b,c));}
@@ -506,14 +665,17 @@ function uvNone(){return [0,0];}
 function mapOf(G,idx){var sub=idx.map(function(i){return G[i];});return function(x,y,z){return runGroups(sub,x,y,z);};}
 var CHUNKS={
   body:{map:mapBody,uv:uvBody,b:[-.42,.8,-.37,.42,1.62,.44],h:.0042},
-  legs:{map:mapLegs,uv:uvNone,b:[-.26,-.01,-.14,.26,1.06,.21],h:.0045},
+  legs:{map:mapLegs,uv:uvNone,skin:1,b:[-.26,-.01,-.14,.26,1.06,.21],h:.0045},
   // the person without the plate carrier (the torso is whole beneath it); the carrier is a closed
   // mesh of its own, so the soldier can go without armour
-  person:{map:mapOf(BODY_GROUPS,[0,3,4,5]),uv:uvBody,lg:BODY_GROUPS,li:[0,3,4,5],bare:0,b:[-.42,.8,-.37,.42,1.62,.44],h:.0045},
+  person:{map:mapOf(BODY_GROUPS,[0,3,4,5]),uv:uvBody,lg:BODY_GROUPS,li:[0,3,4,5],bare:0,skin:1,b:[-.42,.8,-.37,.42,1.62,.44],h:.0045},
   // the seaman's (the bare variant): no shemagh; the head without headset, glasses and beard
-  personBare:{map:mapOf(BODY_GROUPS,[0,3,4]),uv:uvBody,lg:BODY_GROUPS,li:[0,3,4],sailor:1,b:[-.42,.8,-.37,.42,1.62,.44],h:.0045},
+  personBare:{map:mapOf(BODY_GROUPS,[0,3,4]),uv:uvBody,lg:BODY_GROUPS,li:[0,3,4],sailor:1,skin:1,b:[-.42,.8,-.37,.42,1.62,.44],h:.0045},
   faceBare:{F:P.H,map:mapOf(HEAD_BARE,[0]),uv:uvHead,sailor:1,b:[-.15,-.2,-.17,.15,.17,.17],h:.0021},
-  carrier:{map:mapOf(BODY_GROUPS,[1]),uv:uvBody,lg:BODY_GROUPS,li:[1],b:[-.24,.99,-.21,.24,1.54,.25],h:.0045},
+  // the bare body (the sculpt mode's): torso, arms and legs one mesh; his bare hands (rifle-local)
+  anat:{map:mapOf(ANAT_GROUPS,[0,3,4,6,7]),uv:uvAnat,lg:ANAT_GROUPS,li:[0,3,4,6,7],anat:1,b:[-.42,-.01,-.37,.42,1.62,.44],h:.0045},
+  handsBare:{F:P.R,map:mapOf(HANDS_BARE,[4,5]),uv:uvNone,lg:HANDS_BARE,li:[4,5],anat:1,b:[-.02,-.29,-.17,1.0,.2,.14],h:.0026},
+  carrier:{map:mapOf(BODY_GROUPS,[1]),uv:uvBody,lg:BODY_GROUPS,li:[1],skin:1,b:[-.24,.99,-.21,.24,1.54,.25],h:.0045},
   pack:{map:mapOf(BODY_GROUPS,[2]),uv:uvBody,b:[-.25,.95,-.36,.25,1.58,.2],h:.0045},
   face:{F:P.H,map:mapOf(HEAD_GROUPS,[0,2]),uv:uvHead,b:[-.15,-.2,-.17,.15,.17,.17],h:.0021},
   helmet:{F:P.H,map:mapOf(HEAD_GROUPS,[1]),uv:uvHead,b:[-.15,-.13,-.17,.15,.17,.17],h:.0021},
@@ -594,20 +756,24 @@ function polygonize(name,prog,hOverride){
   if(LG){LB=new Uint8Array(nv);for(p=0;p<nv;p++){var li=labelG(LG,P32[p*3],P32[p*3+1],P32[p*3+2]);LB[p]=C.li?C.li[li]:li;}}
   if(C.bare!=null&&!mapBodyBare)mapBodyBare=mapOf(BODY_GROUPS,[0,2,3,4,5]);
   SAILOR=!!C.sailor;if(SAILOR&&!mapBodySailor){mapBodySailor=mapOf(BODY_GROUPS,[0,3,4]);mapHeadSailor=mapOf(HEAD_BARE,[0]);}
+  ANATW=!!C.anat;if(ANATW)anatInit();
   var AO=new Float32Array(nv),F=C.F;
   for(p=0;p<nv;p++){AO_BARE=C.bare!=null&&LB[p]===C.bare;var lx=P32[p*3],ly=P32[p*3+1],lz=P32[p*3+2],qx=Nm[p*3],qy=Nm[p*3+1],qz=Nm[p*3+2];
     if(F){var wx3=F.o[0]+F.x[0]*lx+F.y[0]*ly+F.z[0]*lz,wy3=F.o[1]+F.x[1]*lx+F.y[1]*ly+F.z[1]*lz,wz3=F.o[2]+F.x[2]*lx+F.y[2]*ly+F.z[2]*lz;
       var nx3=F.x[0]*qx+F.y[0]*qy+F.z[0]*qz,ny3=F.x[1]*qx+F.y[1]*qy+F.z[1]*qz,nz3=F.x[2]*qx+F.y[2]*qy+F.z[2]*qz;lx=wx3;ly=wy3;lz=wz3;qx=nx3;qy=ny3;qz=nz3;}
     AO[p]=aoAt(lx+qx*.002,ly+qy*.002,lz+qz*.002,qx,qy,qz);
     if(prog&&(p&8191)===0)prog(.88+.12*p/nv);}
-  AO_BARE=false;NOFOLD=false;SAILOR=false;
+  AO_BARE=false;SAILOR=false;ANATW=false;
+  // (a garment's vertices: how far each is out from the bare body's skin, m: where his sculpt is read under it)
+  var SK=null;if(C.skin){SK=new Float32Array(nv);for(p=0;p<nv;p++)SK[p]=skinDepth(P32[p*3],P32[p*3+1],P32[p*3+2]);}
+  NOFOLD=false;
   var I32=nv>65535?new Uint32Array(idx):new Uint16Array(idx);
-  var out={lb:LB,ao:AO,pos:P32,nrm:Nm,id:Id,uv:UV,idx:I32,evals:evals,grid:[nx,ny,nz]};
+  var out={lb:LB,ao:AO,pos:P32,nrm:Nm,id:Id,uv:UV,idx:I32,evals:evals,grid:[nx,ny,nz]};if(SK)out.sk=SK;
   // the face's rig (faceRig.js): the mouth cut, its inside and teeth; a bare head's eyeballs and lids
   if(REAL){REAL=false;addFaceParts(out,{eyes:name==='faceBare',detail:h<=.0025});}
   return out;
 }
 // mapReal: a chunk's field as the face's rig sculpts it (REAL: the eyes' pits, faceRig.js), for the tests
-return {ARMS:ARMS,P:P,HF:HF,CHUNKS:CHUNKS,polygonize:polygonize,HANDS:HANDS,getId:function(){return ID;},mapReal:function(name,x,y,z){REAL=true;var d=CHUNKS[name].map(x,y,z);REAL=false;return d;}};
+return {ARMS:ARMS,P:P,HF:HF,CHUNKS:CHUNKS,polygonize:polygonize,HANDS:HANDS,ANAT:ANAT,skinDepth:function(x,y,z){var n=NOFOLD;NOFOLD=true;var d=skinDepth(x,y,z);NOFOLD=n;return d;},getId:function(){return ID;},mapReal:function(name,x,y,z){REAL=true;var d=CHUNKS[name].map(x,y,z);REAL=false;return d;}};
 })();
 

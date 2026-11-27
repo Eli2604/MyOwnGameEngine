@@ -32,7 +32,7 @@ test('the Body section keeps his muscle, fat and sculpt through its bone sliders
   assert.equal(opened, 1);
 });
 
-test('the sculpt mode: his kit off and his skin shown, brushes and layers in the panel, a stroke saved into his body; all put back on close', () => {
+test('the sculpt mode: on his bare body, all he carries hidden, brushes, view and layers in the panel, the brush painted on him, a stroke saved into his body; all put back on close', async () => {
   const fig = new OperatorFigure(A);
   fig.play('idle', { fade: 0 });
   for (let i = 0; i < 4; i++) fig.update(1 / 30);
@@ -49,11 +49,29 @@ test('the sculpt mode: his kit off and his skin shown, brushes and layers in the
   for (const k of ['pull', 'push', 'smooth', 'inflate', 'pinch', 'flatten', 'crease', 'grab', 'mask', 'unmask']) assert.ok(body.querySelector(`[data-id="brush-${k}"]`), k);
   assert.ok(body.querySelectorAll('.sc-layer').length === 1);
   assert.equal(fig.parts.helmet.visible, false, 'his kit off');
+  for (const k of ['rifle', 'pack', 'carrier', 'secondary']) assert.equal(fig.parts[k].visible, false, k);
   assert.equal(fig.mat.userData.uSkL.value[3], 1, 'his skin shown');
+  for (const k of ['view-front', 'view-side', 'view-back', 'frame', 'frameBrush']) assert.ok(body.querySelector(`[data-id="${k}"]`), k);
+  // the bare body: his person's meshes are the bare body's, the legs' mesh hidden (the bare body has its own)
+  await ui.ready;
+  assert.ok(ui.api.bare, 'on the bare body');
+  const legs = fig.lod.find(([, k, i]) => k === 'person' && i === 1)[0];
+  assert.equal(legs.visible, false);
+  assert.ok(ui.api.meshes[0].mesh.geometry.attributes.position.count > 100);
+  // the views: front, side, back round him; framed
+  ui.view('side');
+  const toCam = camera.position.clone().sub(controls.target).normalize();
+  assert.ok(Math.abs(toCam.x) > 0.9, 'from his side');
+  ui.frame('all');
+  assert.ok(camera.position.distanceTo(controls.target) > 1.5, 'all of him in view');
+  ui.view('front');
   // a stroke on his chest
   fig.group.updateMatrixWorld(true);
   const h = ui.api.pick([0.08, 1.3, 3], [0, 0, -1]);
   assert.ok(h);
+  // the brush painted on his skin under the mouse, gone off him
+  ui.paintCursor(h);
+  ui.paintCursor(null);
   ui.api.begin();
   ui.api.stroke(ui.state.brush, h);
   ui.api.end();
@@ -64,6 +82,8 @@ test('the sculpt mode: his kit off and his skin shown, brushes and layers in the
   assert.ok(B.sculpt?.layers[0].d.length > 10 && B.layers, 'saved: his sculpt and his layers');
   assert.deepEqual(man.body, B);
   assert.equal(fig.parts.helmet.visible, true, 'his kit back');
+  assert.equal(legs.visible, true, 'his legs back');
+  assert.equal(fig.parts.rifle.visible, true);
   assert.equal(fig.mat.userData.uSkL.value[3], 0);
   assert.equal(controls.enabled, true);
 });

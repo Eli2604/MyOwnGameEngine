@@ -1,17 +1,22 @@
 import * as THREE from 'three';
 import { openOverlay } from '../ui/overlay.js';
 import { MUSCLES, MUSCLE_KEYS, FAT_REGIONS, FAT_KEYS, FAT_RANGE, LAYERS_AVG, LAYER_PRESETS, LAYER_PRESET_KEYS, layersPreset, normalizeLayers, skinDetail, MAX_SCARS } from '../sim/bodyLayers.js';
-import { BRUSHES, BRUSH_KEYS, FALLOFFS } from '../sim/bodySculpt.js';
-import { normalizeBody, bodyStats } from '../sim/body.js';
+import { BRUSHES, BRUSH_KEYS, FALLOFFS, nearVertices } from '../sim/bodySculpt.js';
+import { normalizeBody, bodyStats, bodyPreset } from '../sim/body.js';
 import { startSculpt, skinView, skinMasks, WX_CHANNELS } from '../operator/sculptLayers.js';
+import { loadAnatAssets } from '../operator/rig.js';
 
 /**
  * The Rig's sculpt mode (the sculpting tool's phase 2; opened from the Agent tab's Body, 🗿 Sculpt…):
- * the selected man large on the stage, his clothes and kit off (his skin shown), and a panel docked
- * on the left:
+ * the selected man large on the stage, **bare**: his bare body (operator/rig.js loadAnatAssets: the
+ * forms of his muscles, no clothes; his bare head and hands), everything he carries hidden (kit,
+ * weapons, pouches, holster, sling, belt), and a panel docked on the left. 👕 Clothes shows him
+ * dressed (his clothes over the body as sculpted: they read his sculpt on the skin under them).
  *  - **Brushes** (sim/bodySculpt.js): push, pull, smooth, inflate, pinch, flatten, crease, grab, and
- *    the mask's paint and erase; radius, strength, falloff; X symmetry. Drawn on the figure under
- *    the mouse (a ring on his skin), in whatever pose he holds (Hold pose: his clip stopped).
+ *    the mask's paint and erase; radius, strength, falloff; X symmetry. The brush under the mouse is
+ *    painted on his skin (its radius and falloff), each dab shown as it is made, in whatever pose he
+ *    holds (Hold pose: his clip stopped).
+ *  - **View**: front, side, back; frame him (F), or the last place brushed (Shift+F); the wheel zooms.
  *  - **Mask**: paint, invert, clear, shown on him.
  *  - **Layers**: each named, its strength dialled in or out (0 .. 2), the active one brushed; add,
  *    remove. Undo and redo (Ctrl+Z, Ctrl+Y); [ and ] the radius.
@@ -38,13 +43,25 @@ export function openSculpt(env) {
   const { renderer, camera, controls, scene, man } = env;
   const fig = man.fig;
   const canvas = renderer.domElement;
-  const S = startSculpt(fig, normalizeBody(man.body));
+  // (clothed until his bare body is sculpted: then on it; `rebase`)
+  let S = startSculpt(fig, normalizeBody(man.body));
   let L = normalizeLayers(man.body?.layers) ?? null;
-  const state = { brush: { kind: 'pull', radius: 0.04, strength: 0.5, falloff: 'smooth', mirror: true }, hold: true, kit: false, skin: true, showMask: true, scar: null, wx: { channel: 'wet', v: 0 } };
-  // his kit off, his skin shown, his pose held, the camera on him
-  const kit = [...['helmet', 'pack', 'rifle', 'mag', 'secondary', 'carrier', 'knife', 'sidePistol', 'torch'].map((k) => fig.parts[k]), fig.sling, fig.sheath, fig.flashBelt].filter(Boolean);
-  const kitWas = kit.map((o) => o.visible);
-  const setKit = (on) => kit.forEach((o, i) => (o.visible = on && kitWas[i]));
+  let bones = null; // (a preset's skeleton over his: the woman's)
+  const state = { brush: { kind: 'pull', radius: 0.04, strength: 0.5, falloff: 'smooth', mirror: true }, hold: true, kit: false, clothes: false, showMask: true, scar: null, wx: { channel: 'wet', v: 0 }, lastHit: null };
+  // everything he carries hidden (whatever is on his bones but his body's own meshes: the kit, the
+  // weapons, the pouches, the holster, the sling, the belt's kit, a beard's shell; not his anatomy's x-ray)
+  const own = new Set(fig.lod.filter(([, k]) => k === 'person').map(([m]) => m));
+  const kit = [];
+  const walk = (o) => {
+    if (o.userData?.anatomy) return;
+    if ((o.isMesh || o.isLine || o.isPoints || o.isSprite) && !own.has(o) && o.visible) kit.push(o);
+    for (const c of o.children) walk(c);
+  };
+  walk(fig.group);
+  // (and his kit's own groups, as the figure names them)
+  const holdsOwn = (o) => [...own].some((m) => { for (let p = m; p; p = p.parent) if (p === o) return true; return false; });
+  for (const o of [...Object.values(fig.parts ?? {}), fig.sling, fig.sheath, fig.flashBelt]) if (o?.isObject3D && o.visible && !kit.includes(o) && !holdsOwn(o)) kit.push(o);
+  const setKit = (on) => kit.forEach((o) => (o.visible = on));
   setKit(false);
   skinView(fig, true);
   const holdPose = (on) => {
@@ -63,17 +80,20 @@ export function openSculpt(env) {
   controls.update();
 
   // the brush's ring on his skin
-  const ring = new THREE.Mesh(new THREE.RingGeometry(0.92, 1, 40), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.85, depthTest: false, side: THREE.DoubleSide }));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.95, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffd36b, transparent: true, opacity: 0.55, depthTest: false, side: THREE.DoubleSide }));
+  ring.add(new THREE.Mesh(new THREE.CircleGeometry(0.06, 12), ring.material));
   ring.renderOrder = 20;
   ring.visible = false;
   scene.add(ring);
   // the mask shown on him: his live meshes again, coloured where it holds
   const maskMat = new THREE.MeshBasicMaterial({ color: 0x3060ff, vertexColors: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const maskMeshes = [];
+  // (the overlay: the mask where it holds (blue) and the brush under the mouse (its falloff, warm), on his live meshes)
+  let cursor = null;
   const buildMask = () => {
     for (const m of maskMeshes) m.parent?.remove(m), m.geometry.dispose();
     maskMeshes.length = 0;
-    if (!state.showMask) return;
+    cursor = null;
     for (const { mesh, part } of S.meshes) {
       const g = new THREE.BufferGeometry();
       for (const k of ['position', 'skinIndex', 'skinWeight']) g.setAttribute(k, mesh.geometry.attributes[k]);
@@ -88,17 +108,45 @@ export function openSculpt(env) {
     }
     paintMask(null);
   };
+  const maskRGBA = (P, i) => {
+    const b = P.M.base;
+    const v = state.showMask ? S.doc.maskAt(b[i * 3], b[i * 3 + 1], b[i * 3 + 2]) : 0;
+    return [40, 90, 255, Math.round(v * 150)];
+  };
   const paintMask = (changed) => {
     maskMeshes.forEach((m, pi) => {
       const P = S.meshes[pi].part, c = m.geometry.attributes.color;
       const ids = changed ? changed[pi] : Array.from({ length: P.n }, (_, i) => i);
-      for (const i of ids) {
-        const b = P.M.base;
-        const v = S.doc.maskAt(b[i * 3], b[i * 3 + 1], b[i * 3 + 2]);
-        c.array.set([40, 90, 255, Math.round(v * 150)], i * 4);
-      }
+      for (const i of ids) c.array.set(maskRGBA(P, i), i * 4);
       c.needsUpdate = true;
       m.geometry.attributes.position = S.meshes[pi].mesh.geometry.attributes.position;
+    });
+  };
+  /** The brush painted on his skin under the mouse: its radius, its falloff (null: off him). */
+  const paintCursor = (h) => {
+    if (cursor)
+      cursor.forEach((ids, pi) => {
+        const m = maskMeshes[pi], P = S.meshes[pi]?.part;
+        if (!m || !P) return;
+        for (const i of ids) m.geometry.attributes.color.array.set(maskRGBA(P, i), i * 4);
+        m.geometry.attributes.color.needsUpdate = true;
+      });
+    cursor = null;
+    if (!h || state.scar) return;
+    const B = state.brush, fall = FALLOFFS[B.falloff] ?? FALLOFFS.smooth;
+    const warm = B.kind === 'mask' || B.kind === 'unmask' ? [90, 140, 255] : B.kind === 'push' || B.kind === 'crease' ? [255, 120, 70] : [255, 200, 90];
+    cursor = S.meshes.map(({ part }, pi) => {
+      const m = maskMeshes[pi];
+      if (!m) return [];
+      const c = m.geometry.attributes.color.array;
+      const ids = [];
+      for (const [i, d] of nearVertices(part, h.p, B.radius)) {
+        const w = fall(d / B.radius), edge = d > B.radius * 0.9 ? 1 : 0;
+        c.set([...warm, Math.round(Math.max(edge * 200, 35 + 90 * w))], i * 4);
+        ids.push(i);
+      }
+      m.geometry.attributes.color.needsUpdate = true;
+      return ids;
     });
   };
 
@@ -107,7 +155,7 @@ export function openSculpt(env) {
   const commit = (now = false) => {
     clearTimeout(commitT);
     const go = () => {
-      const B = normalizeBody({ ...S.body(), layers: L });
+      const B = normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L });
       man.body = B;
       env.setBody?.(B, { live: true });
       readOut();
@@ -168,11 +216,15 @@ export function openSculpt(env) {
     }
     const h = S.pick(R.origin.toArray(), R.direction.toArray());
     showRing(h);
+    paintCursor(h);
     if (!stroke || !h) return;
     if (stroke.last && Math.hypot(h.world[0] - stroke.last[0], h.world[1] - stroke.last[1], h.world[2] - stroke.last[2]) < state.brush.radius * 0.2) return;
     stroke.last = h.world;
+    state.lastHit = h.world;
     const ch = S.stroke(state.brush, h);
     if (state.showMask && (state.brush.kind === 'mask' || state.brush.kind === 'unmask')) paintMask(ch);
+    // (each dab shown at once: the moved vertices are uploaded by S.stroke, the overlay follows them)
+    paintCursor(S.pick(R.origin.toArray(), R.direction.toArray()) ?? h);
   };
   const onDown = (ev) => {
     if (ev.target !== canvas || ev.button !== 0) return;
@@ -225,11 +277,39 @@ export function openSculpt(env) {
     else if ((ev.ctrlKey || ev.metaKey) && (ev.code === 'KeyY' || (z && ev.shiftKey))) (redo(), ev.preventDefault());
     else if (ev.key === '[') setRadius(state.brush.radius / 1.15);
     else if (ev.key === ']') setRadius(state.brush.radius * 1.15);
+    else if (ev.code === 'KeyF' && !ev.ctrlKey && !ev.metaKey) frame(ev.shiftKey ? 'brush' : 'all');
   };
   window.addEventListener('pointerdown', onDown, true);
   window.addEventListener('pointermove', onMove, true);
   window.addEventListener('pointerup', onUp, true);
   window.addEventListener('keydown', onKey);
+  /* ---------- the view: front, side, back; framed on him or on the last place brushed ---------- */
+  const facing = () => new THREE.Vector3(0, 0, 1).applyQuaternion(fig.group.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+  /** The camera round him: 'front', 'side' (his left), 'back', at the distance it has. */
+  const view = (which) => {
+    const f = facing(), d = Math.max(0.6, camera.position.distanceTo(controls.target));
+    const dir = which === 'back' ? f.clone().negate() : which === 'side' ? new THREE.Vector3(f.z, 0, -f.x) : f;
+    camera.position.copy(controls.target).addScaledVector(dir, d).add(new THREE.Vector3(0, d * 0.05, 0));
+    camera.lookAt(controls.target);
+    controls.update();
+    state.view = which;
+  };
+  /** Framed: all of him ('all'), or the last place brushed ('brush'; none yet: all of him). */
+  const frame = (what = 'all') => {
+    fig.group.updateMatrixWorld(true);
+    let c, r;
+    if (what === 'brush' && state.lastHit) (c = new THREE.Vector3(...state.lastHit)), (r = Math.max(0.12, state.brush.radius * 4));
+    else {
+      const head = fig.bones.head.getWorldPosition(new THREE.Vector3()), feet = fig.group.getWorldPosition(new THREE.Vector3());
+      c = head.clone().add(feet).multiplyScalar(0.5);
+      r = head.distanceTo(feet) * 0.62 + 0.05;
+    }
+    const dir = camera.position.clone().sub(controls.target).normalize();
+    controls.target.copy(c);
+    camera.position.copy(c).addScaledVector(dir, r / Math.tan(((camera.fov ?? 36) * Math.PI) / 360));
+    camera.lookAt(c);
+    controls.update();
+  };
   const undo = () => {
     if (S.undo()) after();
   };
@@ -275,7 +355,7 @@ export function openSculpt(env) {
   };
   const readOut = () => {
     if (!readEl) return;
-    const B = normalizeBody({ ...S.body(), layers: L });
+    const B = normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L });
     const st = bodyStats(B);
     const sk = skinDetail(L);
     readEl.textContent = `${man.name}: ${st.stature.toFixed(2)} m · ${Math.round(st.mass)} kg · ${Math.round(st.fat * 100)} % fat · strength ×${st.strength.toFixed(2)} · veins ${Math.round(sk.veins * 100)} % · sculpt ${S.doc.bytes()} B saved`;
@@ -312,11 +392,21 @@ export function openSculpt(env) {
     const hist = el('div', { className: 'row' });
     hist.append(btn('↶ Undo', undo, 'Ctrl+Z', false, 'undo'), btn('↷ Redo', redo, 'Ctrl+Y', false, 'redo'));
     body.append(hist);
+    // the view
+    const vrow = el('div', { className: 'row' });
+    vrow.append(
+      btn('Front', () => view('front'), 'Look at him from the front', state.view === 'front', 'view-front'),
+      btn('Side', () => view('side'), 'From his left', state.view === 'side', 'view-side'),
+      btn('Back', () => view('back'), 'From behind', state.view === 'back', 'view-back'),
+      btn('⛶ Frame', () => frame('all'), 'All of him in view (F)', false, 'frame'),
+      btn('⌖ Frame brush', () => frame('brush'), 'The last place brushed, close (Shift+F)', false, 'frameBrush'),
+    );
+    body.append(head('View'), vrow);
     // the mask
     body.append(head('Mask'));
     const mk = el('div', { className: 'row' });
     mk.append(
-      btn(state.showMask ? '👁 Shown' : '👁 Hidden', () => ((state.showMask = !state.showMask), buildMask(), draw()), 'Show the mask on him', state.showMask, 'maskShow'),
+      btn(state.showMask ? '👁 Shown' : '👁 Hidden', () => ((state.showMask = !state.showMask), paintMask(null), draw()), 'Show the mask on him', state.showMask, 'maskShow'),
       btn('⇄ Invert', () => (S.doc.invertMask(), after()), 'What is held is free, what is free held'),
       btn('✕ Clear', () => (S.doc.clearMask(), after()), 'No mask'),
     );
@@ -351,6 +441,9 @@ export function openSculpt(env) {
       if (!mp.value) return;
       const P = layersPreset(mp.value);
       L = P ? normalizeLayers({ ...P, skin: { ...P.skin, scars: Lc.skin.scars } }) : null;
+      // (a build with a skeleton of its own: the woman's; the others keep his bones)
+      const bp = LAYER_PRESETS[mp.value].bones;
+      if (bp) bones = (({ layers, sculpt, ...b }) => b)(bodyPreset(bp) ?? {});
       layersChanged();
       commit();
       draw();
@@ -381,7 +474,7 @@ export function openSculpt(env) {
     const am = env.anatomyMode?.() ?? 'off';
     for (const [m, label] of [['xray', '🦴 X-ray'], ['echo', '🫀 Echo'], ['off', 'Skin']]) vw.append(btn(label, () => (env.anatomy?.(m), draw()), m === 'echo' ? 'His vessels and organs, his muscle and fat as shells over them' : '', am === m, 'anat-' + m));
     vw.append(
-      btn('👕 Clothes', () => ((state.skin = !state.skin), skinView(fig, state.skin), draw()), 'His clothes drawn, or his skin', !state.skin, 'clothes'),
+      btn('👕 Clothes', () => ((state.clothes = !state.clothes), rebase(), draw()), 'Him dressed: his clothes over the body as sculpted (brush through them), or bare', state.clothes, 'clothes'),
       btn('🎒 Kit', () => ((state.kit = !state.kit), setKit(state.kit), draw()), 'His helmet, pack, plate carrier and weapons', state.kit),
       btn('⏸ Hold pose', () => ((state.hold = !state.hold), holdPose(state.hold), draw()), 'His clip stopped where it is (sculpt in any pose)', state.hold, 'hold'),
     );
@@ -418,6 +511,26 @@ export function openSculpt(env) {
     },
     onClose: () => close(),
   });
+  /** The sculpt on the bare body (or, clothes on, on his clothed meshes): the doc as it is now kept. */
+  let anat = null;
+  function rebase() {
+    if (closed) return;
+    const bare = !state.clothes && !!anat;
+    if (S.bare === bare) return;
+    const B = normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L });
+    paintCursor(null);
+    S.close();
+    S = startSculpt(fig, B, { anat: bare ? anat : null });
+    skinView(fig, !state.clothes);
+    buildMask();
+  }
+  const ready = loadAnatAssets({ lod: fig.A.lod ?? 'game', sync: env.sync ?? typeof Worker === 'undefined' })
+    .then((A) => {
+      anat = A;
+      rebase();
+      return out;
+    })
+    .catch((e) => (console.warn('the bare body for sculpting did not load', e), out));
   let closed = false;
   function close() {
     if (closed) return;
@@ -427,9 +540,10 @@ export function openSculpt(env) {
     window.removeEventListener('pointermove', onMove, true);
     window.removeEventListener('pointerup', onUp, true);
     window.removeEventListener('keydown', onKey);
-    const B = normalizeBody({ ...S.body(), layers: L });
+    const B = normalizeBody({ ...S.body(), ...(bones ?? {}), layers: L });
     for (const m of maskMeshes) m.parent?.remove(m), m.geometry.dispose();
     scene.remove(ring);
+    paintCursor(null);
     S.close();
     skinView(fig, false);
     skinMasks(fig).clear();
@@ -442,12 +556,19 @@ export function openSculpt(env) {
     man.body = B;
     env.setBody?.(B, { live: false });
     if (ov.back?.isConnected) ov.close();
-    if (typeof window !== 'undefined' && window.rigSculpt?.api === S) window.rigSculpt = null;
+    if (typeof window !== 'undefined' && window.rigSculpt === out) window.rigSculpt = null;
     env.onClose?.();
   }
   const out = {
     close,
-    api: S,
+    get api() {
+      return S;
+    },
+    /** Resolves once he is on his bare body (the panel works before it, on his clothed meshes). */
+    ready,
+    view,
+    frame,
+    paintCursor,
     state,
     overlay: ov,
     /** His layers set from outside (a preset, a test, a capture): baked live, set on him. */
