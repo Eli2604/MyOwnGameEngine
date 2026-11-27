@@ -498,6 +498,65 @@ round that misses ends.
   (round the lap, over a kicker, stopped: the hips on the saddle, the feet on the pegs, the hands on
   the grips within 3 cm; the cyclist's feet on the pedals; a tall and a short body; the stand-ins
   astride).
+- **What they look like** (rig/motorcycleMesh.js on rig/bikeKit.js; the report: "the motorcycle
+  and bicycle models are crude: boxes, flat panels, a block engine"). Built on `BIKE_GEO`, so the
+  rider still fits: the grips where `gripAt` has his hands, the pegs and the pedals (`pedalAt`)
+  under his feet, the saddle's top at `seatTop` (the mesh's `points` say where; the tests hold the
+  drawn parts round them). The motorcycle is an air-cooled trail / enduro bike: a tubular steel
+  frame (the backbone, the split down tubes cradling the engine, the rails to the swingarm's pivot
+  plates, the subframe) with a rippled weld bead at each joint; an upside-down fork (black outer
+  tubes in orange triple clamps, gold inner tubes, the axle lugs, the guards); a box-section alloy
+  swingarm and the rear shock with its coil spring, preload collar and piggyback; the engine (the
+  crankcases, the clutch and ignition covers and their bolts, the finned barrel and head, the plug,
+  the carburettor and its boot to the airbox, the kick starter, the gear lever, the brake pedal);
+  the header (bronze and blue from its heat near the port) round to the silencer, a heat shield; a
+  shaped tank and its shrouds, the seat (rounded foam, its cover), the side panels and the number
+  plates with their digits, the high front mudguard, the tail, the rear plate; knobbly tyres (rows of
+  tread blocks), 36 crossed spokes, the hubs, wave discs and calipers; the chain's plates and
+  rollers round both sprockets; the bars with grips, levers, the master cylinder, mirrors; the lamp
+  in its mask. The bicycle is an aluminium hardtail: welded tubes, a rigid fork, spoked wheels with a
+  fine tread, disc brakes, the chainring on its spider and the cranks turning, the pedals kept level,
+  the chain over the nine-speed cassette and through the rear derailleur's jockey wheels, the front
+  derailleur, the saddle on its rails and post, flat bars with grips, levers and a shifter, the
+  cables, a bottle in its cage.
+  - **Cheap**: each moving group (the frame, the steering, each wheel, the cranks, each pedal, the
+    side stand) is one merged, indexed geometry, and every part's look (painted plastic with a clear
+    coat, brushed and anodised alloy, chrome, rubber, the lamp's and the tail light's glow, the mud) is
+    in its vertices: `color`, `aPbr` (roughness, metalness, mud, clear coat), `aEmit`. One material
+    for every bike (`bikeMaterial`: one shader program), so a motorcycle is 5 draw calls and a
+    bicycle 8, near or far. The mud is laid by the shader as splashes from a noise of the part's own
+    position (it sticks to a turning wheel), more on the tyres and the lower parts (`aPbr.z`: the
+    part's share × how low it sits), matte and without metal or clear coat under it.
+  - **Level of detail**: a near build and a far one (no spokes, tread blocks, chain links or small
+    parts, fewer sides: a fifth of the vertices), switched as the frame is drawn by the camera's
+    distance (`BIKE_LOD`: 18 m at medium, 30 m on high and ultra; a long lens brings it nearer).
+    By the tier (render/quality.js `carBody`, render/cars.js `setQuality` builds the bikes again):
+    the lowest only the far build; medium and low the near one at 8 sides a tube; high and ultra 12
+    sides, finer rings, and `MeshPhysicalMaterial`'s clear coat on the paint. At medium: a
+    motorcycle 74k vertices near, 17k far; a bicycle 58k and 7k.
+  - Every two-wheeler drawn is this one: render/cars.js builds it for any car with `c.bk` (the
+    motocross's bikes, an agent's or a squad's motorbike: ai/agents.js `VEHICLE_TYPES.motorcycle`,
+    models/motorcycle.js); the city's traffic has no two-wheelers.
+  - Tests: test/bikeLook.test.js (the grips, pegs, pedals and saddle on `BIKE_GEO`; the draw calls
+    and vertices at medium; near and far; the looks in the vertices; render/cars.js at the tier).
+- **The rider's kit on his bent back** (operator/kitFollow.js; the report: "the rider's backpack and
+  slung rifle float detached above his back when he bends to the bars"). The kit on the chest bone
+  (the pack and all on it, the carbine across the back, a rifle put on the back, the flame
+  trooper's tanks, the grenades on the carrier) and the long gun on the weapon bone while it is
+  slung was rigid on its bone, but the torso's skin is blended between the hips, the spine and the
+  chest by height (operator/rig.js `trunk`): bent to the bars by `reachFor` his back folded between
+  those bones while a 45 cm pack, its bottom down by his hips, swung out with the chest alone (15 cm
+  off his back). Now every frame, after the pose is final, each such part is moved by the least
+  that puts it back on the skin: two anchors at the ends of its long axis are taken back to the rest
+  figure from where the chest carries them and skinned as the torso's skin there is (the same
+  weights, the same bones' matrices, a body's maps included); the part is swung so its axis lies
+  along them and moved so its middle is theirs. The correction goes into the part's own matrix
+  while it is on the bone it is worn from (its position, quaternion and scale untouched: putting it
+  on, setting it down, fitting it to a body see what they set). On the bike the pack's middle stays
+  on his back (its pairs with the skin under it: median 0, its bottom lifting off his seat 6 cm at
+  the 90th percentile as a pack's does when a man leans forward; rigid it was 11 cm, 15 at worst),
+  the slung rifle on the pack within 3 cm; crouched, prone, crawling and over the vaults, no further
+  off than before. Tests: test/kitFollow.test.js.
 
 ## The people in a vehicle: getting in, seated, and a crash
 
