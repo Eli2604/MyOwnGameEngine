@@ -42,7 +42,11 @@ torch near it straight onto the snow), a hot surface under it; it loses heat to 
 not catch); off a roof's edge it drips: drops fall from the eaves onto the ground below, which
 gets the water. Feet press it down: a person (~13 kPa) packs fresh snow to ~400 kg/m³, a
 trail of footprints, lower and greyer; a dragon a broad groove; a blast clears it. Deep fresh
-snow slows you down in the walk-through. The other islands of the group turn white with it.
+snow slows you down in the walk-through. The other islands of the group turn white with it, and
+so does the land round a scene's box (render/edgeGround.js: its plane raised by the snow along the
+box's edge, so that it meets the snow inside). That land is a ring round the box, its footprint
+open (`edgeRing`): a plane through the box, raised so, lay over everything lower inside it (the
+winter pass's whole road and bridge deck were drawn as that snow, its gully hidden).
 Steam is drawn only where the air cannot hold it (over its saturation): a fire's or a hose's
 steam, not the little the sea gives off over a whole scene.
 

@@ -8,6 +8,7 @@ import { meshChunk, expandMesh, sampleMargin, SAMPLE_MARGIN_Y, GROUND_RAMP } fro
 import { meshPool } from './meshPool.js';
 import { PBR_LAYERS, PBR_OF_MAT, PBR_BASE_LINEAR, PBR, injectPBR, pbrWant } from './pbr.js';
 import { canopyOf, floorLayer } from './forestFloor.js';
+import { RoadIceLayer, ROAD_ICE_UNIFORMS, ROAD_ICE_HEAD, ROAD_ICE_BODY } from './roadIce.js';
 
 const CHUNK = 16; // voxels a side: the unit that is meshed again when its voxels change
 // (what is kept of a world left, built: WorldSurface stash)
@@ -99,7 +100,10 @@ export class WorldSurface {
     this.group = new THREE.Group();
     this.group.name = 'worldSurface';
     parent.add(this.group);
-    this.uniforms = { uPbrOn: { value: 1 } };
+    this.uniforms = { uPbrOn: { value: 1 }, ...ROAD_ICE_UNIFORMS() };
+    // the road's water, black ice and frost (sim/roadIce.js) over its surface (render/roadIce.js)
+    this.roadIce = new RoadIceLayer(this.uniforms);
+    this.roadIceQ = 2; // (quality presets: roadIce)
     pbrWant('char');
     this.material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 });
     this.material.onBeforeCompile = (shader) => {
@@ -110,12 +114,12 @@ export class WorldSurface {
       shader.fragmentShader = shader.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vGlow;')
         .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGlow;');
-      injectPBR(shader, 'voxel');
+      injectPBR(shader, 'voxel', 'world', false, { head: ROAD_ICE_HEAD, body: ROAD_ICE_BODY });
       addCloudShadow(shader);
       // (and the shore at the sea's edge: the swash, the ripple marks on its sand)
       addUnderwater(shader, 'vPbrP', { voxels: true, shore: `(abs(vPbrIds.x - ${L_SAND}.0) < 0.5 || abs(vPbrIds.x - ${L_WETSAND}.0) < 0.5)`, wet: { sand: `abs(vPbrIds.x - ${L_SAND}.0) < 0.5`, top: SHORE.wet, ragged: SHORE.ragged, soft: SHORE.soft, tint: SHORE.tint } });
     };
-    this.material.customProgramCacheKey = () => 'worldSurface5';
+    this.material.customProgramCacheKey = () => 'worldSurface6';
     this.mode = 'realistic';
     this.cut = 1;
     this.showGround = true;
@@ -286,6 +290,7 @@ export class WorldSurface {
     const cam = camera ? this.group.worldToLocal((this._cam ??= new THREE.Vector3()).copy(camera.position)) : null;
     if (this.forceAll || this.version !== w.geomVersion || cam) this.findDirty(cam, now);
     this.remesh(cam);
+    this.roadIce.update(w, this.mode === 'realistic' ? this.roadIceQ : 0, this.group, now);
     if (this.shadeNew) {
       this.shadeNew = false;
       this.shade(time, true);

@@ -115,8 +115,14 @@ function navCell(w, G, i, k) {
   // gate's arm) over it; not the floor of the hollow inside a terrain's shell (models/terrain.js: a
   // hill is a shell of voxels): air with the terrain over it is no way
   const terr = (G.terrainOwners ??= new Set((w.objectTree ?? []).map((e, k) => (e?.rec?.type === 'terrain' ? k : -2)).filter((k) => k >= 0)));
+  // A bridge's deck (a road over a gully, a field: the winter pass) has headroom under it too: the
+  // lowest surface is the ground under the deck, the deck no way at all, and a car's route ended at
+  // the bridge (past its end the car aimed behind it, the wheel at full lock: on the black ice it spun
+  // into the parapet). A road under it (an underpass) is still the way; ground that is no road under
+  // a road deck open to the sky, a slab ≤ DECK m thick: the deck is.
+  const DECK = 1.5;
   const surf = (cx, cz) => {
-    let top = -1, run = 0, under = 0, cand = null;
+    let top = -1, run = 0, under = 0, cand = null, low = null, slab = -1;
     for (let y = 0; y < w.ny; y++) {
       const i = cx + w.nx * (y + w.ny * cz);
       const m = mats[i];
@@ -128,7 +134,11 @@ function navCell(w, G, i, k) {
         }
       } else {
         if (cand) {
-          if (!terr.has(w.owner[i])) return cand;
+          if (!terr.has(w.owner[i])) {
+            if (low || ROADM[cand.m]) return low ?? cand;
+            low = cand;
+            slab = y;
+          }
           cand = null;
         }
         top = y;
@@ -136,7 +146,9 @@ function navCell(w, G, i, k) {
         run = 0;
       }
     }
-    return cand ?? (top >= 0 ? { y: (top + 1) * h, m: under } : null);
+    const hi = cand ?? (top >= 0 ? { y: (top + 1) * h, m: under } : null);
+    if (low) return hi && ROADM[hi.m] && hi.y - slab * h <= DECK ? hi : low;
+    return hi;
   };
   const c = i + G.nx * k;
   let lo = Infinity, hi = -Infinity, wet = false, roads = 0, n = 0;
@@ -370,15 +382,22 @@ function ahead(car, ctx, range, skip = null) {
   let best = null;
   const cy = Math.cos(car.yaw), sy = Math.sin(car.yaw);
   const S = car.spec;
-  const look = (p, r, what) => {
+  // (r: its reach along this car's way; rs: across it)
+  const look = (p, r, what, rs = r) => {
     const dx = p[0] - car.x, dz = p[2] - car.z;
     const lx = dx * cy - dz * sy, lz = dx * sy + dz * cy;
     if (lx < S.L / 2 - 0.5 || lx > range + S.L / 2) return;
-    if (Math.abs(lz) > S.W / 2 + r + 0.6) return;
+    if (Math.abs(lz) > S.W / 2 + rs + 0.6) return;
     const d = lx - S.L / 2 - r;
     if (!best || d < best.d) best = { d, off: lz, what };
   };
-  for (const o of ctx.cars ?? ctx.world?.cars ?? []) if (o !== car) look([o.x, o.y, o.z], Math.max(o.spec.W, o.spec.L) / 2, 'car');
+  // (another car by its box turned to this one's way: one parked by the road, 3.5 m off the lane's
+  // middle, was in the way of a circle its length across, and the van behind it stopped for good)
+  for (const o of ctx.cars ?? ctx.world?.cars ?? []) {
+    if (o === car) continue;
+    const c = Math.abs(Math.cos((o.yaw ?? 0) - car.yaw)), s = Math.abs(Math.sin((o.yaw ?? 0) - car.yaw));
+    look([o.x, o.y, o.z], (c * o.spec.L + s * o.spec.W) / 2, 'car', (c * o.spec.W + s * o.spec.L) / 2);
+  }
   for (const e of ctx.people?.() ?? []) if (!e.dead && e.aboard !== car.id && !car.seats.some((s) => s.who === e)) look(e.p, 0.4, 'man');
   // walls: the voxels a little over its bumper, along its heading
   const w = ctx.world;
@@ -445,10 +464,19 @@ export function stepDriver(car, dt, ctx = {}) {
   // backing out of where it is stuck
   if (D.backT > 0) {
     D.backT -= dt;
-    const pd = pedals(car, 0, 0.6);
-    car.input = { ...pd, steer: D.backSteer, handbrake: false };
+    // (up a hill: not backing down it under power (on the ice it ran away backwards at 3.4 m/s), but
+    // let back down by gravity on the brakes, slowly and straight)
+    const up = car.ground?.grade ?? Math.tan(car.pitchG ?? 0);
+    if (up > 0.05 || D.rollBack) {
+      setMode(car, 'D');
+      car.input = { throttle: 0, brake: car.u < -1.2 ? 0.7 : car.u > -0.6 ? 0 : 0.12, steer: 0, handbrake: false };
+    } else {
+      const pd = pedals(car, 0, 0.6);
+      car.input = { ...pd, steer: D.backSteer, handbrake: false };
+    }
     if (D.backT <= 0) {
       D.path = null;
+      D.rollBack = false;
       setMode(car, 'D');
     }
     return;
@@ -472,6 +500,20 @@ export function stepDriver(car, dt, ctx = {}) {
   const ld = Math.max(1, Math.hypot(lx, lz));
   const wb = S.a + S.b;
   let delta = Math.atan2(2 * wb * Math.sin(alpha), ld);
+  // past the end of a route that stops short of where it is going (the map had no way on): not a
+  // U-turn at full lock there (on ice: a spin) but a new plan; again no way: it gives this leg up
+  const last = D.path[D.path.length - 1];
+  if (lx < 0 && aim === last && Math.hypot(last[0] - D.target[0], last[2] - D.target[2]) > Math.max(3, D.radius)) {
+    D.shortEnds = (D.shortEnds ?? 0) + 1;
+    D.path = null;
+    if (D.shortEnds >= 2) {
+      D.done = true;
+      D.failed = true;
+      D.log.push('no way on');
+    }
+    car.input = { throttle: 0, brake: Math.min(1, speed / 6), steer: 0, handbrake: false };
+    return;
+  }
   if (lx < 0) delta = Math.sign(alpha || 1) * S.maxSteer;
   // a gate on the way: stop short of it, call, wait, through (gateStep)
   const gs = gateStep(car, D, ctx, dt);
@@ -531,7 +573,36 @@ export function stepDriver(car, dt, ctx = {}) {
     brk = 1;
   }
   if (car.mode !== 'D') setMode(car, 'D');
-  car.input = { throttle: thr, brake: brk, steer, handbrake: false };
+  // rolling back down a hill he is climbing (the grip or the engine not up to it): his foot down a
+  // moment more (the wheels spin), then on the brake, straight (on ice it slides back slowly);
+  // stopped, he holds it and tries again; twice no good: he lets it back down for a run at it
+  let steerOut = steer;
+  if (car.u > 3) D.hillTries = 0;
+  if (car.u < -0.3 && car.running && !D.direct) {
+    if (!(D.rollT > 0)) D.log.push('rolling back');
+    D.rollT = (D.rollT ?? 0) + dt;
+    D.holdT = 0;
+    if (D.rollT > 0.8) {
+      thr = 0;
+      brk = 1;
+      steerOut = 0;
+    }
+  } else if (D.rollT > 0) {
+    thr = 0;
+    brk = 1;
+    steerOut = 0;
+    if (speed < 0.2 && (D.holdT = (D.holdT ?? 0) + dt) > 1) {
+      D.rollT = D.holdT = 0;
+      D.hillTries = (D.hillTries ?? 0) + 1;
+      if (D.hillTries >= 2) {
+        D.hillTries = 0;
+        D.backT = 5;
+        D.rollBack = true;
+        D.log.push('back down for a run at it');
+      }
+    }
+  }
+  car.input = { throttle: thr, brake: brk, steer: steerOut, handbrake: false };
   D.seen = { ahead: ob, want: vWant };
   // stuck: the foot down, not going
   if (thr > 0.3 && speed < 0.3 && car.running) D.stuckT += dt;
