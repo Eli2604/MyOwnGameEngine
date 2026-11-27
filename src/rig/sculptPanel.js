@@ -421,7 +421,25 @@ export function openSculpt(env) {
     man.body = B;
     env.setBody?.(B, { live: false });
     if (ov.back?.isConnected) ov.close();
+    if (typeof window !== 'undefined' && window.rigSculpt?.api === S) window.rigSculpt = null;
     env.onClose?.();
   }
-  return { close, api: S, state, overlay: ov };
+  const out = {
+    close,
+    api: S,
+    state,
+    overlay: ov,
+    /** His layers set from outside (a preset, a test, a capture): baked live, set on him. */
+    setLayers(L2) {
+      L = normalizeLayers(L2);
+      layersChanged();
+      commit();
+      draw();
+    },
+    redraw: () => (draw(), buildMask()),
+    env,
+  };
+  // (the open sculpt mode, for the page's console and captures)
+  if (typeof window !== 'undefined') window.rigSculpt = out;
+  return out;
 }
