@@ -463,6 +463,29 @@ round that misses ends.
   on the grips, which turn with the bars; the figure tilted with the bike), the foot down,
   pedalling, a wheelie, standing on the pegs (off road, in the air), the vault onto a moving
   bike, falling off, one-handed aim and fire. `riderAnim` picks the clip from what the bike does.
+- **The rider seated on it, his legs at work** (the report: riders looked like a stiff figure put
+  on top of the bike). The bike's own geometry (`BIKE_GEO`: the saddle's top, the steering head and
+  its rake, the bars, the footpegs and the pillion's, a bicycle's crank) is what
+  rig/motorcycleMesh.js draws and what the rider is put on: `riderPoints(c, s, A)` gives, in the
+  bike's frame, his hip joints' middle `HIP_UP` (8 cm) over the saddle, his ankles with the balls of
+  his feet on the pegs (or on the pedals where the crank has turned them: `pedalAt`), his wrists on
+  the grips where the bars have turned (`gripAt`, about the raked steering axis), stopped his left
+  foot on the ground beside it (`groundFoot`; his hips slid over to it, off a bicycle's saddle onto
+  its top tube; further for shorter legs, sim/body.js), the knees forward and out by the tank; a
+  pillion's feet on his pegs, his hands at the rider's waist. Getting on and the vault weigh the
+  saddle and pegs in as he comes over (`w`). render/riderIK.js `riderIK` turns that into the
+  figure's IK pose (operator/rig.js `setIKPose`: `seat` moves the clip's hips so his hip joints are
+  there, the legs and arms solved to their points, `reach` bends his back down to the bars when
+  they are further than his arms go), every frame, for the world's riders (render/enemies.js) and
+  for you and anyone render/cars.js draws; a target that jumps when the clip changes is eased
+  there (`RIDE_EASE`), a pedal going round is followed exactly. So he sits on it, his legs either
+  side of it, whatever his body, however it leans, steers, wheelies or flies. The clips themselves
+  are baked onto the same points (the legs solved to the pegs and the pedals: pose `lFT`/`rFT`),
+  so the Rig's preview of them sits astride too. Getting off (render/enemies.js): the mount clip
+  back, from the saddle down beside it on its left (`dismountPose`, `DISMOUNT_T`).
+  The stand-ins (far off, or before the sculpted figures load: render/crowdFigures.js pose
+  `astride`, the plain soldier) sit astride it turned with it, the knees bent forward either side,
+  the feet down by the pegs, pedalling in turn on a bicycle (render/enemies.js `bikeStandIn`).
 - **Skills** (ai/skills.js 'vehicles': cycling, cars, motorcycles, off road, stunts, shooting from
   the saddle; ai/riding.js): a man takes a drive seat only of what he has learnt (`mayDrive`, in
   `boardCar`); you may, unskilled, and it wobbles. With the stunt skill he runs at a bike and
@@ -471,7 +494,10 @@ round that misses ends.
 - **You** (walk/bikeRide.js): E by it, W/S throttle and brakes (S at a standstill: walk it back),
   A/D steer (it leans), Space hop (held: wheelie), click fires one-handed, R the engine, E off.
 - The showcase: `motocross` (a dirt track with kickers, a rider lapping it, a stunt rider vaulting
-  onto a bicycle, a spare motorcycle for you). Tests: test/motorcycle.test.js.
+  onto a bicycle, a spare motorcycle for you). Tests: test/motorcycle.test.js, test/riders.test.js
+  (round the lap, over a kicker, stopped: the hips on the saddle, the feet on the pegs, the hands on
+  the grips within 3 cm; the cyclist's feet on the pedals; a tall and a short body; the stand-ins
+  astride).
 
 ## The people in a vehicle: getting in, seated, and a crash
 

@@ -8,6 +8,7 @@ import { buildTankMesh } from '../rig/tankMesh.js';
 import { buildRocketTruckMesh } from '../rig/rocketTruckMesh.js';
 import { buildMotorcycleMesh } from '../rig/motorcycleMesh.js';
 import { riderAnim, bikeToWorld } from '../sim/bikeDynamics.js';
+import { riderIK } from './riderIK.js';
 import { SUV_PARTS } from '../models/suv.js';
 import * as THREE from 'three';
 import { buildCarMesh } from '../rig/vehicleMeshes.js';
@@ -659,9 +660,13 @@ export class CarRenderer {
       const anim = s.who?.down ? 'woundedDown' : A.anim;
       if (fig.shown !== anim) fig.play(anim, { fade: 0.25 });
       fig.setPhase(A.phase);
+      // his hips on the saddle, his hands on the grips, his feet on the pegs or pedals (render/riderIK.js)
+      fig.group.updateMatrixWorld(true);
+      fig.setIKPose(riderIK(fig, c, s, { anim, phase: A.phase }, dt));
       fig.update(dt);
       return;
     }
+    fig.setIKPose(null);
     g.position.set(...this.seatRoot(c, s));
     g.quaternion.setFromEuler(_e.set(c.roll ?? 0, c.yaw, c.pitch ?? 0, 'YZX')).multiply(_q.setFromAxisAngle(_Y, Math.PI / 2));
     const anim = s.who?.down ? 'woundedDown' : s.drive ? 'carDrive' : 'carSit';

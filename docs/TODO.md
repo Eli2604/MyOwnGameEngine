@@ -886,7 +886,17 @@ scenes still too slow to play smoothly:
 - Motion-captured clips and smooth blending between motions.
 - Full-body inverse kinematics: feet on uneven ground, hands on grips and oars (a driver's hands
   on the steering wheel are done: operator/rig.js `wheelHands`; the frigate's crew's hands and feet
-  on ropes, bars, rungs and footropes too: `setIKPose`).
+  on ropes, bars, rungs and footropes too: `setIKPose`; a rider's hips on the saddle, his hands on
+  the grips and his feet on the pegs or pedals: render/riderIK.js).
+- Riders on bikes (2026-11-27, the report "they look as an object put on top of the other"): done
+  (sim/bikeDynamics.js `riderPoints`, render/riderIK.js, the stand-ins astride; test/riders.test.js;
+  [vehicles.md](engine/vehicles.md#two-wheels-the-motorcycle-and-the-bicycle)). What is left: getting
+  off is drawn only for the world's riders (render/enemies.js), not for you (your walking figure
+  takes over where walk/bikeRide.js puts you) and it slides his root sideways to where the AI put him
+  (ai/vehicles.js: 1.3 m out); the body leans with the bike, not more or less than it (no hanging
+  off in a bend, no counter-lean on the dirt); the head is not turned up when his back is bent down
+  to the bars (`reachFor`); a pillion's hands hold the rider's waist as a point, not his body; your
+  own figure on a bike (render/cars.js) is the average man's (no `setBody` there).
 - Facial animation beyond the faces' rig (PLAN3 BV: wrinkles, a tongue, lips by sound: see *Requested 2026-11-23*). (Ragdolls are done: the dead, the thrown, a climber's fall; physics/ragdoll.js.)
 
 ## Audio
