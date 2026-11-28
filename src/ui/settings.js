@@ -43,6 +43,10 @@ const A = [
   ['lamp', 'Helmet lamp', ['KeyL'], 15, 'Gear'],
   ['flashlight', 'Flashlight', ['KeyN'], null, 'Gear'],
   ['focus', 'Hyper-focus (time slows; with the skill)', ['KeyP'], 11, 'Act'],
+  // (the scope's breath is Shift held while aiming; its zoom the wheel; the launcher: the rifle's key again)
+  ['bulletCam', 'Bullet cam: follow your next round (Shift: the snipers’ shots)', ['F7'], null, 'Act'],
+  ['followCam', 'Follow what is in the air (a grenade, a rocket, an arrow, a drone)', ['F8'], null, 'Act'],
+  ['view', 'First / third person', ['KeyH', 'F6'], null, 'Game'],
   ['menu', 'Game menu', ['Escape'], 9, 'Game'],
   ['info', 'Scene information', ['F1'], 8, 'Game'],
   ['quickSave', 'Quick save', ['F5'], null, 'Game'],
@@ -62,6 +66,8 @@ export const WATER_REFLECTIONS = ['off', 'sky', 'planar'];
 
 /** Colour palettes (style.css body.palette-*; render/colors.js): normal, safe for red–green and for blue–yellow colour blindness. */
 export const PALETTES = ['normal', 'deutan', 'tritan'];
+/** First or third person (walk/viewMode.js). */
+export const VIEWS = ['first', 'third'];
 export const LANGUAGES = ['en', 'nl'];
 /** The language to start in: the browser's, if the game has it. */
 const browserLang = () => {
@@ -74,6 +80,8 @@ export function defaults() {
     v: 1,
     graphics: { quality: 'auto', worldSurface: 'smooth', renderScale: 1, shadows: true, detail: 1, grass: 1, fov: 72, viewDistance: 1000, waterReflections: 'planar' },
     sound: { master: 0.8, effects: 1, ambience: 1 },
+    // the view you play in: your eyes (your arms and weapon drawn) or over the shoulder (your whole figure): walk/viewMode.js
+    game: { view: 'first' },
     access: { lang: browserLang(), subtitles: true, subSize: 1, palette: 'normal', uiScale: 1, reduceMotion: false },
     controls: {
       sensitivity: 1,
@@ -115,6 +123,7 @@ export function load(storage = globalThis.localStorage) {
       waterReflections: WATER_REFLECTIONS.includes(g.waterReflections) ? g.waterReflections : D.graphics.waterReflections,
     },
     sound: { master: clamp(so.master, 0, 1, 0.8), effects: clamp(so.effects, 0, 1.5, 1), ambience: clamp(so.ambience, 0, 1.5, 1) },
+    game: { view: VIEWS.includes(s.game?.view) ? s.game.view : 'first' },
     access: {
       lang: LANGUAGES.includes(ac.lang) ? ac.lang : D.access.lang,
       subtitles: ac.subtitles !== false,

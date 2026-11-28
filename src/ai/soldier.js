@@ -26,6 +26,8 @@ import { recoilSpec } from './recoil.js';
 import { EXPERIENCE, nerveOf } from './experience.js';
 import { applyKit, PRIMARY, SIDEARM } from './loadout.js';
 import { FIGHT_D, pickMelee, startMelee, resolveMelee, applyMelee, defendAgainst } from './melee.js';
+import { reloadPlan, phasesCrossed } from './weaponState.js';
+import { swayState, sniperReady, afterShot, heartRateOf, stanceOf, holdMaxOf } from './sway.js';
 
 /** Expertise: scatter (x a regular's), reload and weapon-switch time (x), reaction (x). */
 // (control: how long he takes to bring the muzzle back down after a round, x a regular's: ai/recoil.js)
@@ -136,7 +138,34 @@ export function aimPoint(m, T, rand = Math.random) {
   const c = m.climb ?? 0;
   s += 0.6 * c * d;
   const g = () => (rand() + rand() + rand() - 1.5) * 1.15; // ~gaussian
-  return [T[0] + g() * s, T[1] + 0.9 + g() * s * 0.8 + 0.5 * c * d, T[2] + g() * s];
+  // a marksman on the scope (ai/sway.js): where his reticle is when the round goes (mrad: 1 is 10 cm at 100 m), across and up
+  let sx = 0, sy = 0;
+  if (m.sway && wk === 'marksman') {
+    sx = m.sway.x * 1e-3 * d;
+    sy = m.sway.y * 1e-3 * d;
+  }
+  const ux = d > 1e-6 ? (T[0] - m.p[0]) / d : 1, uz = d > 1e-6 ? (T[2] - m.p[2]) / d : 0;
+  return [T[0] + g() * s - uz * sx, T[1] + 0.9 + g() * s * 0.8 + 0.5 * c * d + sy, T[2] + g() * s + ux * sx];
+}
+
+/**
+ * A marksman behind his scope (the Sniper agent: ai/skills.js marksman; the same sway as yours,
+ * ai/sway.js): each step on target, the reticle's wander by his heart, stance, fatigue and
+ * experience; he holds his breath and takes the shot at a steady moment (true), or not yet. Any
+ * other weapon, or one without the skill or the scope: true (he fires as always).
+ */
+export function sniperTrigger(m, dt, o = {}) {
+  if (weaponKind(m) !== 'marksman' || m.weapon === 'secondary') return true;
+  if (m.skills && !knows(m, 'sniperScope')) return true;
+  if (m.kit?.attach && m.kit.attach.optic !== 'scope') return true;
+  m.sway ??= swayState({ holdMax: holdMaxOf(m.skill, m.fitness) });
+  const bipod = !!m.kit?.attach?.bipod;
+  const ctx = { hr: heartRateOf({ ...m, now: o.now }), stance: stanceOf({ prone: !!m.crawling, crouch: !m.crawling, rested: !!m.rested, bipod }), fatigue: 1 - (m.stamina ?? 1), aimK: skillOf(m).aim };
+  return sniperReady(m.sway, dt, ctx, { threshold: o.threshold ?? 0.9 * skillOf(m).aim, maxWait: o.maxWait ?? 9 });
+}
+/** His shot gone: he breathes out (ai/sway.js afterShot). */
+export function sniperFired(m) {
+  if (m.sway) afterShot(m.sway);
 }
 
 /** The weapon in his hands and its magazine. */
@@ -176,10 +205,18 @@ export function manage(sq, m, dt, enemies) {
     m.switching = null;
   }
   if (m.reloadUntil) {
+    // its phases (ai/weaponState.js, the same as yours): the empty magazine out (it drops and lies
+    // there: host.magDrop, sim/brass.js), a new one from the pouch, in, the bolt worked
+    const R = m.reloadPlan;
+    if (R) {
+      for (const p of phasesCrossed(R.plan, R.at, t - R.start)) if (p.name === 'release') sq.host.magDrop?.(m, R.gun, 0);
+      R.at = t - R.start;
+    }
     if (t < m.reloadUntil) return true;
     const c = current(m);
     m[c.mag] = c.A.size;
     m.reloadUntil = 0;
+    m.reloadPlan = null;
   }
   if (m.weapon === 'torch') return false;
   // a sword (a knight, a samurai: ai/loadout.js PRIMARY .sword): he goes in with it
@@ -243,7 +280,12 @@ export function manage(sq, m, dt, enemies) {
   if (m[c.mag] <= 0) {
     if (m[c.mags] > 0) {
       m[c.mags]--;
-      const dur = TIMES.reload * K.reload * (c.A === ARMS.mg ? 1.6 : c.A.reload ?? 1);
+      // (the plan of the reload: ai/weaponState.js reloadPlan, the gun's time × his experience; the
+      // same base times as always: TIMES.reload × the shotgun's, the pistol's, the gunner's belt)
+      const gun = c.A === ARMS.mg ? 'mg' : m.weapon === 'secondary' && c.A.kind === 'carbine' ? 'secondary' : c.A.kind;
+      const plan = reloadPlan(gun, { empty: true, skillK: K.reload });
+      const dur = plan.total;
+      m.reloadPlan = { plan, start: t, at: -1e-9, gun };
       m.reloadUntil = t + dur;
       sq.setAnim(m, 'reload', dur);
       m.signal = { text: 'RELOADING', until: t + Math.min(2, dur) };

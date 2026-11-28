@@ -152,6 +152,20 @@ export const DISCIPLINES = {
       shadow: { label: 'Hiding in shadow', tier: 3, acts: ['hideInShadow'], requires: ['sneak'] },
     },
   },
+  // the sniper's branch (user, 2026-11-28: "A sniper is a kind of human, which can handle sniper rifle
+  // gear"): not in any archetype's own list, so only a man given it has it (the Sniper agent:
+  // ai/agents.js); the scope, the breath held (ai/sway.js), the bipod, the ghillie suit (ai/loadout.js)
+  marksman: {
+    label: 'Marksman (sniper)',
+    icon: '🎯',
+    nodes: {
+      sniperRifle: { label: 'The sniper rifle (long single shots)', tier: 2, acts: ['sniperRifle'], requires: ['firearms'] },
+      sniperScope: { label: 'The telescopic sight: zoom, the mil-dot reticle, range and wind', tier: 2, acts: ['sniperScope', 'scopeZoom'], requires: ['sniperRifle'] },
+      bipod: { label: 'The bipod (prone, rested)', tier: 2, acts: ['bipod'], requires: ['sniperRifle'] },
+      breathControl: { label: 'Breath control: the reticle steadied for a shot', tier: 3, acts: ['holdBreath'], requires: ['sniperScope'] },
+      ghillie: { label: 'The ghillie suit (hard to see in the green)', tier: 3, acts: ['ghillie'], requires: ['sniperRifle', 'camouflage'] },
+    },
+  },
   equipment: {
     label: 'Equipment',
     icon: '🎒',

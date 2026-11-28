@@ -624,6 +624,10 @@ export class SoundScape {
         this.hailImpact(e);
       } else if (e.type === 'bulletImpact') {
         this.bulletImpact(e);
+      } else if (e.type === 'brassTick' && e.pos) {
+        // a spent case or a dropped magazine landing (sim/brass.js): brass (a steel magazine) on what it hit
+        const mag = e.kind === 'mag';
+        this.impact({ pos: e.pos, materials: [mag ? 'steel' : 'brass', e.surface ?? 'concrete'], energy: (mag ? 0.2 : 0.004) * e.speed * e.speed, mass: mag ? 0.4 : 0.007, speed: e.speed, radius: mag ? 0.02 : 0.005, size: mag ? 0.15 : 0.05, sizeA: mag ? 0.15 : 0.04 });
       } else if (e.type === 'enemyHit' && e.pos) {
         // a round into a man: a dull smack
         this.impact({ pos: e.pos, materials: ['steel', 'flesh'], energy: 60, mass: 0.01, speed: 300, radius: 0.004, size: 0.3, sizeA: 0.01 });
@@ -1671,11 +1675,13 @@ export class SoundScape {
    * A shot: the muzzle blast from the cartridge's energy (J: 5.56 mm ~1700, 7.62 ~3500, pistol
    * ~500), the supersonic crack when the round is faster than sound, the report off the walls.
    */
-  shot(energy = 1700, velocity = 900) {
+  shot(energy = 1700, velocity = 900, suppressed = false) {
     if (!this.running) return;
     const t = this.ctx.currentTime;
     const G = gunshot({ energy, velocity });
-    const k = G.gain / 1.6;
+    // (a suppressor, ai/attachments.js: the blast ~27 dB down, a dull cough; a supersonic round still cracks)
+    const k = (G.gain / 1.6) * (suppressed ? 0.12 : 1);
+    if (suppressed) this.burst(t, 0.03, 'bandpass', 1400, 0.9, 0.5 * (G.gain / 1.6));
     if (G.crack) this.burst(t, 0.05, 'highpass', 2500, 0.7, 1.1 * k);
     this.burst(t, 0.14, 'bandpass', G.cutoff / 2, 1.0, 1.0 * k);
     this.thump(t, 0.5 * k);
@@ -1685,7 +1691,8 @@ export class SoundScape {
   /** A gun fired by someone else, at e.pos: its report (sim/wounds.js BALLISTICS: the round's energy and speed). */
   gunReport(e) {
     const G = gunshot({ energy: e.energy ?? 1700, velocity: e.speed ?? 900 });
-    const pl = this.place(e.pos, G.gain * 1.3, 1.2, { ref: 3 });
+    // (suppressed: the report ~27 dB down, heard much less far: ai/attachments.js)
+    const pl = this.place(e.pos, G.gain * 1.3 * (e.suppressed ? 0.045 : 1), 1.2, { ref: 3 });
     if (!pl) return;
     const k = pl.gain;
     // the muzzle blast: a sharp broadband crack near, a duller boom far (the air takes the highs: place's lowpass)

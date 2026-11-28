@@ -23,9 +23,11 @@
 import { normalizeKind, normalizeSubjectId } from '../ai/human.js';
 import { sampleKeys, keysDuration, ease } from './keyframes.js';
 import { evalPath, pathDuration } from './path.js';
+import { followables } from './followCam.js';
 
 export const MOVES = ['static', 'keys', 'path', 'dolly', 'truck', 'crane', 'orbit', 'follow', 'track'];
-export const SUBJECTS = ['none', 'dragon', 'helicopter', 'human', 'boat', 'car', 'jet', 'phoenix'];
+// (what is in the air too, for a camera to ride with: cinema/followCam.js; a round for the bullet cam: sim/camRound.js)
+export const SUBJECTS = ['none', 'dragon', 'helicopter', 'human', 'boat', 'car', 'jet', 'phoenix', 'bullet', 'grenade', 'gl', 'rocket', 'arrow', 'drone'];
 
 const DEG = Math.PI / 180;
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -111,6 +113,13 @@ export function subjectsOf(world) {
   for (const ph of world.phoenixes ?? []) {
     const n = next('phoenix');
     put('phoenix', `phoenix:${n}`, `Phoenix ${n}`, ph.p, ph.yaw, 0.3);
+  }
+  // what is in the air (cinema/followCam.js followables): a round seen in flight, a grenade, a 40 mm
+  // grenade, a rocket, an arrow, a soldier's drone; each faced along its way (a follow camera rides behind it)
+  for (const f of followables(world)) {
+    const n = next(f.kind);
+    const yaw = Math.hypot(f.v[0], f.v[2]) > 0.3 ? Math.atan2(f.v[0], f.v[2]) : 0;
+    put(f.kind, `${f.kind}:${n}`, `${f.label} ${n}`, f.p, yaw, 0);
   }
   return out;
 }
