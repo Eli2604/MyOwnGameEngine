@@ -61,6 +61,7 @@ import { TreeRenderer } from './trees.js';
 import { pickScene } from './pick.js';
 import { vehiclePicker } from './pickVehicles.js';
 import { BloodRenderer } from './blood.js';
+import { BrassRenderer } from './brass.js';
 import { Ocean, shipFoamOf } from './ocean.js';
 import { ArchipelagoRenderer } from './archipelago.js';
 import { VolcanoRenderer } from './volcano.js';
@@ -315,6 +316,7 @@ export class View {
     this.terminal = new TerminalRenderer(this.root); // a container terminal at work: cranes, straddle carriers, boxes (src/harbour/terminal.js)
     this.gates = new GateRenderer(this.root); // gate arms swinging (sim/gates.js)
     this.blood = new BloodRenderer(this.root); // blood, bullet holes, shots
+    this.brass = new BrassRenderer(this.root); // spent cases and dropped magazines, the bullet cam's round (sim/brass.js, sim/camRound.js)
     this._camLocal = new THREE.Vector3();
     // flames and the extinguisher jet are drawn in a separate overlay pass (after the volumetric smoke)
     this.overlay = new THREE.Scene();
@@ -633,6 +635,7 @@ export class View {
     this.terminal.setWorld(world);
     this.gates.setWorld(world);
     this.blood.setWorld(world);
+    this.brass.setWorld(world);
     this.flames.setWorld(world);
     this.patches.clear();
     this.breath.clear();
@@ -1703,6 +1706,7 @@ export class View {
     this.terminal.update();
     this.gates.update(dt);
     this.blood.update(this.time);
+    this.brass.update(presetOf(this.quality.level).name);
     this.ossuary.update(this.time, this.root.worldToLocal(this._camLocal.copy(this.camera.position)));
     this.updateFlash(dt);
     this.updateBolts(dt);

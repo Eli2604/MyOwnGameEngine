@@ -402,6 +402,8 @@ export function mountStory(root, o = {}) {
         field('…its tag (to take it out again)', text(e.action.tag, (v) => act({ tag: v.trim() || undefined })));
       }
       field('Then take objects out (an id, name or tag)', text(e.action?.removeObject, (v) => act({ removeObject: v.trim() || undefined })));
+      // (the view rides with what is in the air: cinema/followCam.js; 'shot': your next round)
+      field('Then follow (a camera rides with it)', select([['', '—'], ['shot', 'Your next shot (the bullet cam)'], ['any', 'What is in the air, nearest'], ['grenade', 'A grenade'], ['gl', 'A 40 mm grenade'], ['rocket', 'A rocket'], ['arrow', 'An arrow'], ['drone', 'A drone'], ['bullet', 'A round in flight']], e.action?.followCam?.target ?? '', (v) => (e.action = { ...(e.action ?? {}), followCam: v ? { target: v } : undefined })));
     } else {
       h(S.name);
       field('Story name', text(S.name, (v) => (S.name = v)));

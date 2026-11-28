@@ -130,9 +130,9 @@ export const AGENT_PRESETS = [
     body: bodyPreset('average'),
   },
   {
-    name: 'Sniper', kind: 'human', archetype: 'soldier', role: 'marksman', skill: 'veteran', notes: "A long rifle, a ghillie green over the camouflage, the marksman's skills: firearms, peeking, stealth, hyper-focus.",
-    kit: { primary: 'marksman', helmet: false, armour: 'soft', pack: 'assault', sidearm: 'pistol', frag: 0, flash: 0 },
-    skills: tree(['firearms', 'peek', 'mirrorPeek', 'radio', 'knife', 'sneak', 'camouflage', 'shadow', 'focus', 'swim', 'jump']),
+    name: 'Sniper', kind: 'human', archetype: 'soldier', role: 'marksman', skill: 'veteran', notes: "A long rifle with its scope, bipod and suppressor, a ghillie suit over the camouflage; the marksman's branch (the scope, breath control, the bipod, the ghillie: ai/skills.js), peeking, stealth, hyper-focus.",
+    kit: { primary: 'marksman', helmet: false, armour: 'soft', pack: 'assault', sidearm: 'pistol', frag: 0, flash: 0, ghillie: true, attach: { optic: 'scope', bipod: true, muzzle: 'suppressor' } },
+    skills: tree(['firearms', 'peek', 'mirrorPeek', 'radio', 'knife', 'sneak', 'camouflage', 'shadow', 'focus', 'swim', 'jump', 'sniperRifle', 'sniperScope', 'bipod', 'breathControl', 'ghillie']),
     looks: { outfit: '#4d5a2e', outfitAmount: 0.45, hair: 'short', hairColour: '#6b4a2a', beard: 'full', skin: 'light', age: 0.4 },
     body: bodyPreset('tallLean'),
   },

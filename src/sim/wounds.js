@@ -290,7 +290,7 @@ export function shoot(sim, from, dir, opts = {}) {
   const d = dir.map((v) => v / l);
   const B0 = BALLISTICS[weapon] ?? BALLISTICS.rifle;
   const E = opts.E ?? B0.E;
-  const v = opts.v ?? B0.v;
+  const v = opts.v ?? B0.v * (opts.velK ?? 1); // (a suppressor: a little slower, ai/attachments.js velK)
   const wall = raySolid(w, from, d, range);
   // a slow time zone on its way (sim/timeZones.js): the shot up to its edge, then the round crawls
   // on through it, a projectile seen in flight (sim/explosions.js 'round'), hung in stasis
@@ -384,7 +384,8 @@ export function shoot(sim, from, dir, opts = {}) {
   const wetLeft = wet && wall && !skip ? E - BALLISTIC.water.R * (wall.t - wet.t) : E;
   const stopWet = wet && !best && (skip || !wall || wetLeft <= 20);
   // the report (ai/perception.js): a rifle's crack carries kilometres (who hears it goes to look only nearer)
-  if (!seg && !opts.crawling && !opts.quiet) emitSound(w, { pos: from, loudness_dB: LOUDNESS[weapon] ?? LOUDNESS.rifle, kind: shooter ? 'enemy' : 'gunshot', source: shooter ?? player ?? null });
+  // (a suppressor, ai/attachments.js: opts.dB off the report, so heard over a much shorter range)
+  if (!seg && !opts.crawling && !opts.quiet) emitSound(w, { pos: from, loudness_dB: (LOUDNESS[weapon] ?? LOUDNESS.rifle) + (opts.dB ?? 0), kind: shooter ? 'enemy' : 'gunshot', source: shooter ?? player ?? null, ...(opts.suppressed ? { suppressed: true } : {}) });
   // the ones it cracks past (within ~1.5 m of the round's way, not hit): they know they are shot at
   // (ai/evade.js; ai/retreatRadio.js: pinned down) — the shooter's enemies (ai/sides.js: yours,
   // or a soldier's: the teams fight each other), not his own side; a ricochet's whine past a man
@@ -408,7 +409,7 @@ export function shoot(sim, from, dir, opts = {}) {
   projectileCandles(sim, from, end);
   // the shot, for the sound: the report from the muzzle, the crack of the round past whoever it
   // goes by (audio/sound.js; your own shots you hear from the walk-through); a ricochet whines
-  if (!opts.crawling) w.events.push({ type: 'shot', pos: from.slice(), end: end.slice(), weapon, speed: v, energy: E, by: seg ? (tumble ? 'ricochet' : 'through') : shooter ? 'ai' : 'player', time: w.time });
+  if (!opts.crawling) w.events.push({ type: 'shot', pos: from.slice(), end: end.slice(), weapon, speed: v, energy: E, by: seg ? (tumble ? 'ricochet' : 'through') : shooter ? 'ai' : 'player', ...(opts.suppressed && !seg ? { suppressed: true } : {}), time: w.time });
   // (a round with what it has left: its wound is that much less, a tumbling one tears more)
   const dmgK = seg ? Math.min(1.25, (E / B0.E) * (tumble ? 1.3 : 1)) : 1;
   if (best?.enemy) {

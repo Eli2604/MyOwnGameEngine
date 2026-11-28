@@ -112,7 +112,7 @@ import { knows } from './skills.js';
 import { analyse, openGround, moveGroup, endGroup, stepGroups, clearTo, stepClearing, joinUp, doorOnPath, startBreach, breachStep } from './tactics.js';
 import { probe, moveFor, ability, geoFor, durFor, rootAt, rootEnd, costOf, surface, clear, MOVES as PK_MOVES, STEP, DROP_MIN } from './parkour.js';
 import { pickRoll, startRoll, stepRoll, worthRolling } from './evade.js';
-import { kit, manage, aimPoint, canShoot, spend, weaponKind, casualties, heavyFire, ARMS, TIMES, recoilOf, skillOf } from './soldier.js';
+import { kit, manage, aimPoint, canShoot, spend, weaponKind, casualties, heavyFire, ARMS, TIMES, recoilOf, skillOf, sniperTrigger, sniperFired } from './soldier.js';
 import { stepClimb } from './recoil.js';
 import { gaitK } from './weapons.js';
 import { stepStamina } from './loadout.js';
@@ -2203,7 +2203,11 @@ export class SquadAI {
       stepClimb(m, R, dt, false, skillOf(m).control);
       if (m.anim === SHOOT) {
         m.shotT = (m.shotT ?? 0) - dt;
-        if (m.shotT <= 0 && m.rounds > 0 && canShoot(m)) {
+        // a marksman on his scope waits for a steady moment, his breath held (ai/sway.js; ai/soldier.js sniperTrigger)
+        const steady = m.shotT <= 0 && m.rounds > 0 ? sniperTrigger(m, dt, { now: this.time }) : true;
+        if (!steady) m.fireT = Math.max(m.fireT, 0.2);
+        if (m.shotT <= 0 && m.rounds > 0 && canShoot(m) && steady) {
+          sniperFired(m);
           m.rounds--;
           m.shotT = R.gap;
           spend(m);

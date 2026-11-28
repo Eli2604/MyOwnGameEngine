@@ -53,6 +53,10 @@ import { stepRivers } from './river.js';
 import { stepProjectiles, stepGasPipes, explode } from './explosions.js';
 import { updateActivity, solidFields, solidAtRestIn } from './activity.js';
 import { stepWounds } from './wounds.js';
+import { stepBrass, ejectCase, dropMag, portOf } from './brass.js';
+import { stepCamRounds, spawnCamRound } from './camRound.js';
+import { attachEffects } from '../ai/attachments.js';
+import { GUN, gunKey } from '../ai/weaponState.js';
 import { stepVolcanoes } from './volcano.js';
 import { stepSprinklers, stepWater, stepFlood, stepLeaks, waterDamage } from './water.js';
 import { stepFloats } from './buoyancy.js';
@@ -418,6 +422,10 @@ export class Simulation {
     if (w.rivers?.length || w.mills?.length) stepRivers(this, dt); // rivers, the waterfall, water mills (sim/river.js)
     lap('projectiles, wounds, magic, climbers');
     stepProjectiles(this, dt);
+    // spent cases and dropped magazines falling, bouncing, settling (sim/brass.js: nothing while all lie still);
+    // a visible round for the bullet cam (sim/camRound.js: its hitscan fired when it arrives)
+    if (w.brass?.awake) stepBrass(w, dt);
+    if (w.camRounds?.length) stepCamRounds(this, dt);
     stepWounds(this, dt); // bleeding, drops of blood
     stepPhysiology(this, dt); // what the wounds do: blood, shock, pain, his limbs, self-aid (sim/physiology.js)
     stepGasExposure(this, dt); // tear gas breathed in: coughing, streaming eyes, out of the fight (sim/gas.js)
@@ -2209,9 +2217,28 @@ export class Simulation {
           e.holdFire = { time: w.time, why: 'ricochet' };
           return;
         }
-        e.flashUntil = w.time + 0.06;
-        const hit = shoot(this, muzzle, dir, { shooter: e, ignore: (o) => !hostile(side, sideOf(o)), player: hostile(side, PLAYER_SIDE) ? pl() : null, weapon });
+        // what is fitted to his weapon (ai/attachments.js: a suppressor quieter, a little slower, its flash small)
+        const gun = e.weapon === 'secondary' ? e.secArms ?? 'secondary' : e.kit?.primary ?? weapon;
+        const fx = e.weapon !== 'secondary' && e.kit?.attach ? attachEffects(gun, e.kit.attach) : null;
+        e.flashUntil = w.time + 0.06 * (fx?.flashK ?? 1);
+        // his spent case out of the port, a thing in the world (sim/brass.js)
+        const L = Math.hypot(...dir) || 1;
+        const P = portOf(muzzle, [dir[0] / L, dir[1] / L, dir[2] / L]);
+        ejectCase(w, P.port, P.right, GUN[gunKey(gun)]?.case ?? 'c556', { back: P.back, rand: () => this.rand() });
+        const opts = { shooter: e, ignore: (o) => !hostile(side, sideOf(o)), player: hostile(side, PLAYER_SIDE) ? pl() : null, weapon, ...(fx?.suppressed ? { suppressed: true, dB: fx.dB, velK: fx.velK } : {}) };
+        // the bullet cam on a sniper's shot (cinema/followCam.js; walk/walk.js Shift+F7): a visible round, the hitscan when it arrives
+        if (w.followSnipers && weapon === 'marksman') {
+          const r = spawnCamRound(this, muzzle, dir, opts);
+          w.camWanted = r.id;
+          return;
+        }
+        const hit = shoot(this, muzzle, dir, opts);
         if (hit?.player) w.playerHits.push({ zone: hit.zone, time: w.time, from: muzzle, weapon });
+      },
+      // a magazine out in his reload (ai/soldier.js manage: ai/weaponState.js phases): it drops at his side and lies there
+      magDrop: (e, gun, rounds = 0) => {
+        const s = Math.sin(e.yaw ?? 0), c = Math.cos(e.yaw ?? 0);
+        dropMag(w, [e.p[0] + s * 0.3 + c * 0.1, e.p[1] + (e.crawling ? 0.3 : 1.0), e.p[2] + c * 0.3 - s * 0.1], [s * 0.3, -0.5, c * 0.3], gun, rounds, { rand: () => this.rand(), yaw: e.yaw });
       },
       grenade: (e, from, vel) => this.throwGrenade(from, vel, 8e5, 2.5),
       // a wire at a door (ai/retreat.js): drawn while it is there (render/markers.js w.traps); its

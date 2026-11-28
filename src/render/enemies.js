@@ -1,4 +1,5 @@
 import { CUSTOM } from '../ai/customReg.js';
+import { attachToFigure } from '../operator/attachMeshes.js';
 import { fallbackClip } from '../ai/customAnims.js';
 import { archetypeOf } from '../ai/archetypes.js';
 import { outfitFor } from '../ai/agents.js';
@@ -1146,6 +1147,17 @@ export class EnemyRenderer {
     f.setGear({ thermal: !!e.thermal, light: e.lightSrc !== undefined ? !!e.lightOn && e.lightSrc === 'weapon' : !!e.light, rope: carriesCoil(e), mask: !!e.maskOn });
     if (e.aimAt) f.droneTarget = new THREE.Vector3(e.aimAt[0], e.aimAt[1], e.aimAt[2]);
     f.droneGoal = e.droneGoal ? new THREE.Vector3(e.droneGoal[0], e.droneGoal[1], e.droneGoal[2]) : null;
+    // (his drone in the air, where it is, for a camera to follow: cinema/followCam.js; in the world's frame, his figure's parent's)
+    if (f.droneFly && f.drone?.parent && f.group.parent) e.droneP = f.group.parent.worldToLocal(f.drone.getWorldPosition(new THREE.Vector3())).toArray();
+    else if (e.droneP) e.droneP = null;
+    // what is fitted to his weapon (ai/attachments.js: a scope, a suppressor, a launcher), drawn on it
+    if (e.kit?.attach && f.parts?.rifle) {
+      const key = f.primaryKind + JSON.stringify(e.kit.attach);
+      if (f.attachKey !== key) {
+        f.attachKey = key;
+        attachToFigure(f, e.kit.attach, f.primaryKind);
+      }
+    }
     // the level of detail: the animation less often further off (the time it skipped made up)
     // (in a time zone his clips run at its rate: sim/timeZones.js e.timeRate; still in stasis)
     f.lodDt += e.timeRate === undefined ? dt : dt * e.timeRate;

@@ -820,7 +820,7 @@ squad model's *Expertise*; mixed: a veteran commander, regulars, a recruit; guar
 sets how far his rounds scatter (more when moving, wounded in an arm, or far off) and how fast
 he reloads and switches weapons. **Ammunition is limited** for everyone: magazines (the gunner a
 belt), reloading with the animation; dry, he goes to the compact secondary, then the knife, and
-says so on the radio. Your rifle has 30 rounds and 4 spare magazines. **Body armour** (plates,
+says so on the radio. Your rifle has 30 rounds and 4 spare magazines (or what your loadout says); the magazines, the reload and the cases are the same for you as for them (below: *Weapons as things*). **Body armour** (plates,
 helmet; the model's *Body armour*) stops most rounds to the torso (a heavy round more often gets
 through, a knife never) and the helmet turns some. **Damage depends on the weapon and where it
 hits** (`sim/wounds.js` `WEAPONS`): rifle, the gunner's heavier round, buckshot, a pistol, the secondary's pistol
@@ -860,6 +860,60 @@ gun** and the **flame gun** (its tanks on his back); the carbine is everyone's s
   *Weapon* (rifle, shotgun, pistol, mixed).
 - **Rig**: the Gear tab's *Primary* select shows each weapon's poses (Animate tab), lists its
   grip, carry, aim and what it rules out, and greys out the acts it does not allow.
+
+### Weapons as things: magazines, cases, reloads, attachments (ai/weaponState.js, ai/attachments.js; PLAN3 CV)
+
+The same weapon rules for the soldiers and for you ([ai/weaponState.js](../../src/ai/weaponState.js)):
+
+- **Rounds**: each shot takes one from the magazine and throws its spent case out of the port: a
+  thing in the world ([sim/brass.js](../../src/sim/brass.js)) that falls, bounces, rolls, ticks as it
+  lands and lies there (see [physics-and-sound.md › Cases and magazines](physics-and-sound.md#cases-and-magazines-as-things-simbrassjs)).
+- **Spare magazines** are counted one by one with their rounds. A **tactical reload** (yours, R with
+  rounds left) puts the part-used magazine back in the pouch; a dry one drops the empty magazine,
+  which lies where it fell; one with rounds in it is picked up with E.
+- **The reload is in phases**: the magazine released, a new one drawn from the pouch, inserted, and,
+  the gun dry, the bolt worked (the charging handle, the pistol's slide, the MG's feed cover and belt;
+  a pump shotgun loaded shell by shell). Firing is held back until it is done; the time is the gun's
+  (the AI's old base times: 2.8 s, × 1.6 the gunner's belt, × 1.4 the shotgun, × 0.65 the pistol) ×
+  the experience's reload factor × what is fitted (`handlingK`). The AI drops its magazine at the
+  release (`host.magDrop`).
+- **Attachments** ([ai/attachments.js](../../src/ai/attachments.js); `kit.attach`, saved with the
+  agent): the optic (iron sights; a red dot ×1.5; a 4–12× scope with a mil-dot reticle), a
+  **suppressor** (the report 27 dB down: the AI hears it over a much shorter range; the flash small;
+  the round 2 % slower; 18 cm longer, 0.55 kg), a foregrip (the muzzle rises ×0.85), an under-barrel
+  **40 mm grenade launcher** (its own rounds, an arc, its own reload of 2.4 s), a **bipod** (deployed
+  lying or rested: the sway ×0.12, the rise ×0.35), a light, a laser. What fits which gun (no launcher
+  on the marksman rifle, no scope on a pistol, no suppressor on the shotgun); the marksman rifle comes
+  with its scope and bipod, the rifle and carbine with a red dot. Counted in the loadout's weight
+  (`kitMass`) and drawn on the weapon ([operator/attachMeshes.js](../../src/operator/attachMeshes.js)).
+- **The sniper**: the **marksman branch** of the skill tree (Marksman: the sniper rifle; the
+  telescopic sight; the bipod; breath control; the ghillie suit), in no archetype's own list: the
+  Sniper agent has it (with a scope, bipod, suppressor and a ghillie suit: camo 0.7 to the enemy's
+  eyes). Without it the scope on a marksman rifle and the bipod are greyed out in the Rig.
+- **The sway and the breath** ([ai/sway.js](../../src/ai/sway.js)): aiming, the sight wanders on two
+  slow sines and the breathing swing, its size 3.2 mrad for a regular standing at a resting pulse,
+  × (heart / 70)^1.3, × the stance (kneeling 0.62, prone 0.34, rested 0.24, on the bipod 0.12), ×
+  (1 + 1.4 · fatigue), × experience; each heartbeat twitches it. Holding the breath stills it to
+  × 0.22 for 3–7 s (experience, fitness), then the shake returns stronger (up to × 2.4, the heart
+  climbing) until you breathe; a recovery (× 1.8 easing back) follows, during which it cannot be held.
+  Your heart climbs while you run and eases standing. **The AI marksman** uses the same model: on
+  target he holds his breath and fires at the first steady moment, or before his hold runs out
+  (`sniperTrigger`); his round goes where his reticle is (`aimPoint`).
+- **Your weapon handling** ([walk/arms.js](../../src/walk/arms.js)) is one module for both views:
+  aim (the right button), fire, R (reload; the launcher's in its mode), 7 again (to the launcher and
+  back), the wheel (the zoom while aiming), Shift while aiming (the breath), F7 (the bullet cam on
+  your next round). The HUD: rounds / magazine, spare magazines, reloading, the launcher's rounds,
+  the zoom, the breath. Long shots drop and drift ([sim/bulletFlight.js](../../src/sim/bulletFlight.js)):
+  hold over by the reticle's dots.
+- **First or third person** (the game menu's Controls › View; H or F6 in play; kept as the setting:
+  [walk/viewMode.js](../../src/walk/viewMode.js)): the same logic either way (test/arms.test.js plays
+  one script in both and compares every event); only the camera and what is drawn differ. In first
+  person your arms and weapon with what is fitted ([walk/viewModel.js](../../src/walk/viewModel.js));
+  in third your whole figure over the shoulder playing the aim, the shots and the reload, the shot
+  from your muzzle to what the crosshair is on. What you breathe, reach, light and shoot from is
+  your eyes in both (`eyeP`): before, in third person, the face's air and heat, the helmet lamp's
+  glare, the flashlight's beam, a strike's reach and the muzzle were all taken at the camera 2.6 m
+  behind you. Through a scope the view is the scope's in both.
 
 ### Hand-to-hand: boxing and judo
 
@@ -1563,6 +1617,7 @@ What the people and the AI do not do yet, and what still looks wrong (moved from
 2026-11-28; the ones to act on are also one line each in [docs/TODO.md](../TODO.md#known-problems)).
 
 - The period figures (operator/garment.js: clothes drawn on the skinned body, faces painted): they are still the soldier's sculpt underneath, so a seaman's or a gentleman's legs keep a trace of the combat trousers' thigh pockets and knee pads (pulled in, not gone) and his feet the boots' shape (shoes and bare feet are painted on it); the shoulders are the soldier's (broad, padded); the coat's skirts are one skinned shell (no cloth simulation: in a deep crouch or a stride a thigh can show through); the folds are bump only (the silhouette is the body's); hats, kerchiefs, aprons, a woman's skirt and shawl are still rigid pieces on the bones; the eyes are real now at the full and game spacings (operator/faceRig.js: eyeballs, lids, the mouth cut; painted only on the far and low sculpts; the mouth's corners sealed since faces2: PLAN3 BV). A sculpt of its own for the bare body (no pockets, no boots, a neck and shoulders of a civilian, the real eye opening) would take these away. The clothed figure costs ~25 % more GPU time per covered pixel than before (figure lab, five figures filling the frame: ~57 → ~71 ms on the shared machine), with half the draw calls (81 against 172).
+- Weapons as things (PLAN3 CV, node-tested): the AI never makes a tactical reload and its grenadiers do not use the under-barrel launcher; your first-person arms are blocks and the reload is the gun tipping (no hands on the magazine); the ghillie suit is not drawn on the figure and its camo is not tied to the green round him; the scope is the camera's zoom with an overlay (no lens distortion, no range card); only your rounds past 100 m are bent by drop and wind (the AI's long shots are hitscans: he is taken to dial the range).
 - X-ray / echo vision draws the anatomy's simple pose per stance (standing, crouched, lying): the
   arms hang at the sides even when the figure holds its rifle up. Drive it from the figure's
   animated bones instead.

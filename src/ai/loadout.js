@@ -31,6 +31,7 @@
  * area (armourPen, armourDamageK: sim/wounds.js).
  */
 import { HANDLING } from './weapons.js';
+import { normalizeAttach, attachEffects, GUN_KINDS } from './attachments.js';
 import { bodyStats, AVG } from '../sim/body.js';
 
 export const BODY_KG = 80; // the man himself
@@ -91,6 +92,8 @@ export const FLAT = {
   drone: { label: 'Drone kit (in the pack)', kg: 4 },
   breach: { label: 'Breaching kit (charges, halligan)', kg: 7 },
   cutters: { label: 'Wire cutters', kg: 0.8 },
+  // a sniper's ghillie suit over the uniform (ai/skills.js marksman: ghillie): hard to see in the green
+  ghillie: { label: 'Ghillie suit', kg: 2.2 },
 };
 export const WATER_KG = 1.05; // a litre with its bottle
 
@@ -138,6 +141,7 @@ export const KIT_FIELDS = {
   cutters: { bool: true, label: 'Wire cutters' },
   knife: { bool: true, label: 'Knife' },
   torch: { bool: true, label: 'Hand torch' },
+  ghillie: { bool: true, label: "Ghillie suit (a sniper's: hard to see in the green)" },
   water: { min: 0, max: 4, step: 0.5, label: 'Water (litres)' },
   fins: { bool: true, label: 'Mask and fins (diving)' },
   breather: { options: Object.keys(BREATHER), label: 'Breathing set (diving)' },
@@ -149,7 +153,7 @@ export const KIT_FIELDS = {
 /** A rifleman's kit: the reference load (mobility() 1.0 on the AI's speeds). */
 export const BASE_KIT = Object.freeze({
   primary: 'rifle', mags: 5, sidearm: 'carbine', sideMags: 2, frag: 2, smoke: 1, flash: 2, gas: 0, mask: false, pack: 'assault', armour: 'plates', helmet: true, nvg: false, headcam: false,
-  radio: 'handheld', rope: false, medkit: 'ifak', drone: false, breach: false, cutters: false, knife: true, torch: true, water: 1,
+  radio: 'handheld', rope: false, medkit: 'ifak', drone: false, breach: false, cutters: false, knife: true, torch: true, ghillie: false, water: 1,
   fins: false, breather: 'none', drybag: false, weights: 0, diveWorn: false,
 });
 
@@ -214,6 +218,11 @@ export function fullKit(role = 'rifleman', over = {}) {
   const k = { ...BASE_KIT, ...(ROLES[role]?.kit ?? {}) };
   for (const [key, v] of Object.entries(over ?? {})) if (v !== undefined && key in KIT_FIELDS) k[key] = v;
   if (!PRIMARY[k.primary]) k.primary = 'rifle';
+  // (what is fitted to the primary, ai/attachments.js: kept with the kit and saved with the agent;
+  // what does not fit that gun dropped; none given: what it comes with, the marksman rifle's scope and bipod)
+  const gun = PRIMARY[k.primary].arms;
+  if (GUN_KINDS.includes(gun)) k.attach = normalizeAttach(gun, over?.attach);
+  else delete k.attach;
   // (the flame gun's tanks are on his back: no pack with them)
   if (k.primary === 'flamer' && k.pack !== 'none' && !over?.pack) k.pack = 'none';
   if (!BREATHER[k.breather]) k.breather = 'none';
@@ -268,6 +277,8 @@ export function kitMass(kit) {
   const add = (label, kg) => kg > 0 && items.push([label, +kg.toFixed(2)]);
   const P = PRIMARY[k.primary];
   add(P.label, P.kg);
+  // (what is fitted to it: optic, suppressor, the launcher and its rounds, bipod, light, laser)
+  if (k.attach) for (const [label, kg] of attachEffects(P.arms, k.attach).items) add(`  ${label}`, kg);
   if (P.mag) add(`${k.mags} spare ${k.primary === 'mg' ? 'belts' : k.primary === 'shotgun' ? 'shell reloads' : 'magazines'} + the one in it`, (k.mags + 1) * P.mag.kg);
   const S = SIDEARM[k.sidearm] ?? SIDEARM.none;
   add(S.label, S.kg);
@@ -376,6 +387,8 @@ export function applyKit(m) {
     if (K.mirror) m.mirror ??= true;
     if (K.rope) m.ropes ??= 1;
   }
+  // (a ghillie suit: hard to see, still and in the green: ai/perception.js noticeRate camo)
+  if (K.ghillie) m.camo ??= 0.7;
   if (K.primary === 'none') m.noKnife ??= !K.knife;
   return m;
 }
