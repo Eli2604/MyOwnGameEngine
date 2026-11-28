@@ -262,7 +262,8 @@ export function booleanMesh(a, b, op = 'subtract') {
     A.build(B.all());
     A.invert();
   }
-  return toMesh(A.all(), regions, !!(a.col || b.col), !!(a.uv && b.uv));
+  // (uv where either has them: an imported model's textures kept through a cut; the cutter's walls at 0, 0)
+  return toMesh(A.all(), regions, !!(a.col || b.col), !!(a.uv || b.uv));
 }
 
 export const BOOLEAN_OPS = { add: 'Add (join)', subtract: 'Subtract (cut away)', intersect: 'Intersect (keep the overlap)' };

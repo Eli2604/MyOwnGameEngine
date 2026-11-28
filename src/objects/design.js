@@ -102,6 +102,7 @@ export function cloneMesh(m) {
     col: m.col ? m.col.slice() : null,
     uv: m.uv ? m.uv.slice() : null,
     texture: m.texture ?? null,
+    ...(m.base ? { base: m.base.slice() } : {}),
   };
 }
 
@@ -212,8 +213,9 @@ export function mergeMeshes(a, b) {
     if (a.col) col.set(a.col);
     if (b.col) col.set(b.col, na * 3);
   }
-  const uv = a.uv && b.uv ? new Float32Array((na + nb) * 2) : null;
-  if (uv) uv.set(a.uv), uv.set(b.uv, na * 2);
+  // (uv where either has them: an imported model's texture kept through a join)
+  const uv = a.uv || b.uv ? new Float32Array((na + nb) * 2) : null;
+  if (uv) a.uv && uv.set(a.uv), b.uv && uv.set(b.uv, na * 2);
   return { pos, idx, reg, regions, col, uv, texture: a.texture ?? b.texture ?? null };
 }
 
@@ -252,11 +254,15 @@ export function splitLongEdges(m, maxLen, { near = null, maxTris = 400000, passe
     if (col) col.set(m.col);
     const uv = m.uv ? new Float32Array(nv * 2) : null;
     if (uv) uv.set(m.uv);
+    // (a layered sculpt's base surface: its midpoints too, objects/objectLayers.js)
+    const base = m.base ? new Float32Array(nv * 3) : null;
+    if (base) base.set(m.base);
     add.forEach(([a, b], j) => {
       const v = P.length / 3 + j;
       for (let k = 0; k < 3; k++) pos[v * 3 + k] = (P[a * 3 + k] + P[b * 3 + k]) / 2;
       if (col) for (let k = 0; k < 3; k++) col[v * 3 + k] = (m.col[a * 3 + k] + m.col[b * 3 + k]) / 2;
       if (uv) for (let k = 0; k < 2; k++) uv[v * 2 + k] = (m.uv[a * 2 + k] + m.uv[b * 2 + k]) / 2;
+      if (base) for (let k = 0; k < 3; k++) base[v * 3 + k] = (m.base[a * 3 + k] + m.base[b * 3 + k]) / 2;
     });
     const out = [];
     const reg = [];
@@ -290,6 +296,7 @@ export function splitLongEdges(m, maxLen, { near = null, maxTris = 400000, passe
     m.pos = pos;
     m.col = col;
     m.uv = uv;
+    if (base) m.base = base;
     m.idx = Uint32Array.from(out);
     m.reg = Uint8Array.from(reg);
     if (near) {
@@ -483,15 +490,19 @@ export function regionMaterials(m, texture = null) {
 /**
  * Any model (an Object3D read from a file) as one mesh: every mesh's triangles in the model's frame
  * (matrix M after), a region for each part (a mesh, or a material of one: guessed materials), its
- * vertex colours or its materials' colours as colours, its uv when every part has one.
+ * vertex colours or its materials' colours as colours, its uv when a part has one (0, 0 where one
+ * has none). materials: the result's `materials` the three.js material of each region (an imported
+ * model's textures are found by them: objects/textures.js regionMaps).
  */
-export function fromObject3D(root, M = null) {
+export function fromObject3D(root, M = null, { materials = false } = {}) {
   root.updateMatrixWorld(true);
   const meshes = [];
   root.traverse((o) => o.isMesh && o.geometry?.getAttribute('position') && meshes.push(o));
   const regions = [];
-  const P = [], C = [], U = [], I = [], R = [];
-  let allUv = true, anyCol = false;
+  const regionMats = [];
+  const P = [], C = [], U = [], I = [], R = [], BS = [];
+  let allBase = true;
+  let anyUv = false, anyCol = false;
   const v = new THREE.Vector3();
   // (a glTF mesh of several primitives: their meshes share the positions; read them once)
   const shared = new Map();
@@ -500,7 +511,10 @@ export function fromObject3D(root, M = null) {
     const pos = g.getAttribute('position');
     const col = g.getAttribute('color');
     const uv = g.getAttribute('uv');
-    if (!uv) allUv = false;
+    // (a layered sculpt's base surface, kept in the .glb as _BASE: objects/objectLayers.js)
+    const bs = g.getAttribute('_base');
+    if (!bs) allBase = false;
+    if (uv) anyUv = true;
     if (col) anyCol = true;
     const W = M ? new THREE.Matrix4().multiplyMatrices(M, mesh.matrixWorld) : mesh.matrixWorld;
     const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
@@ -514,6 +528,10 @@ export function fromObject3D(root, M = null) {
       if (col) C.push(col.getX(i), col.getY(i), col.getZ(i));
       else C.push(-1, -1, -1);
       U.push(uv ? uv.getX(i) : 0, uv ? uv.getY(i) : 0);
+      if (bs) {
+        v.fromBufferAttribute(bs, i).applyMatrix4(W);
+        BS.push(v.x, v.y, v.z);
+      }
     }
     const regionOf = new Map();
     const reg = (mi) => {
@@ -522,6 +540,7 @@ export function fromObject3D(root, M = null) {
         const name = [mesh.name || 'mesh', Mt?.name].filter(Boolean).join(' / ');
         const color = Mt?.color?.isColor ? `#${Mt.color.getHexString()}` : '#999999';
         regions.push({ name, color, material: guessMaterial(name, color, { metalness: Mt?.metalness ?? 0, opacity: Mt?.transparent ? Mt.opacity ?? 1 : 1 }), _col: Mt?.color?.isColor ? [Mt.color.r, Mt.color.g, Mt.color.b] : [0.6, 0.6, 0.6] });
+        regionMats.push(Mt ?? null);
         regionOf.set(mi, Math.min(255, regions.length - 1));
       }
       return regionOf.get(mi);
@@ -556,8 +575,10 @@ export function fromObject3D(root, M = null) {
     reg: Uint8Array.from(R),
     regions: regions.length ? regions : [defaultRegion(0)],
     col,
-    uv: allUv && meshes.length ? Float32Array.from(U) : null,
+    uv: anyUv && meshes.length ? Float32Array.from(U) : null,
     texture: null,
+    ...(materials ? { materials: regionMats } : {}),
+    ...(allBase && BS.length === P.length && P.length ? { base: Float32Array.from(BS) } : {}),
   };
 }
 
