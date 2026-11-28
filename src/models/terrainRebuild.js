@@ -120,5 +120,8 @@ export function regroundTerrain(world, rec, oi, oldParams, { nOwn = Infinity } =
   const changed = relayColumns(world, rec, oi, box, nOwn);
   if (changed < 0) return { ok: false, why: 'vegetation planted there' };
   world.rebuildLists();
+  // (the columns' tops and the air's view of the solids now, not at the simulation's next step: the
+  // editor's world is not running, and the picking and the snow read them)
+  if (world.derivedDirty) world.updateDerived();
   return { ok: true, box, changed, ms: now() };
 }
