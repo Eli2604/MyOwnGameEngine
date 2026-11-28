@@ -159,3 +159,37 @@ test('the conjured night is the clock’s night: the deep of it, navy not mauve'
     assert.ok(C.glow.b >= C.glow.r * 1.8 || C.glow.b < 1e-4, `${el}°: ${C.glow.getHexString()}`);
   }
 });
+
+test('the volume’s jitter is blue noise, held over slow frames while the light is steady (the office film’s dither)', async () => {
+  const { blueNoise, BLUE_N, cloudHold, CLOUD_HOLD, CloudRenderer } = await import('../src/render/clouds.js');
+  const b = blueNoise();
+  assert.equal(b.length, BLUE_N * BLUE_N);
+  // every value as often as the others (a flat histogram)...
+  const h = new Array(8).fill(0);
+  for (const v of b) h[v >> 5]++;
+  for (const n of h) assert.ok(Math.abs(n - b.length / 8) <= 2, h.join(' '));
+  // ...and neighbours far apart (blue: no clumps, no lattice; white noise ~85 of 256)
+  let d = 0;
+  for (let y = 0; y < BLUE_N; y++) for (let x = 0; x < BLUE_N; x++) d += Math.abs(b[y * BLUE_N + x] - b[y * BLUE_N + ((x + 1) % BLUE_N)]);
+  assert.ok(d / b.length > 92, `mean neighbour difference ${(d / b.length).toFixed(1)}`);
+  // at 2 frames a second the frames before are held while the light stays; when it changes, it follows
+  assert.ok(cloudHold(0.5) >= CLOUD_HOLD && cloudHold(1 / 30) === cloudBlend(1 / 30));
+  assert.ok(cloudHold(0.5, false, true) < 0.25 && cloudHold(0.5, true) < 0.25);
+  // the shader: the blue noise turned per frame (no interleaved gradient noise), the edge's history kept
+  const fs = new CloudRenderer({}).material.fragmentShader;
+  assert.match(fs, /texture2D\(uBlue/);
+  assert.doesNotMatch(fs, /52\.9829189/);
+  assert.match(fs, /uBlend \* uEdgeKeep/);
+  // the dome reads the picture through a tent of four taps
+  assert.match(SKY_CLOUDS_GLSL, /uCloudTexel \* 0\.75/);
+});
+
+test('the night sky by tier: the laptop’s medium draws fewer stars, fewer meteors and curtains', async () => {
+  const { SKY_TIERS } = await import('../src/render/nightSky.js');
+  assert.deepEqual(Object.keys(SKY_TIERS), QUALITY_LEVELS);
+  for (let i = 1; i < QUALITY_LEVELS.length; i++) {
+    const a = SKY_TIERS[QUALITY_LEVELS[i - 1]], b = SKY_TIERS[QUALITY_LEVELS[i]];
+    for (const k of Object.keys(b)) assert.ok(a[k] >= b[k], `${QUALITY_LEVELS[i - 1]}.${k} below ${QUALITY_LEVELS[i]}`);
+  }
+  assert.ok(SKY_TIERS.medium.aurora <= 2 && SKY_TIERS.medium.meteors <= 4 && SKY_TIERS.medium.starMag <= 5.5);
+});

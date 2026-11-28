@@ -59,6 +59,7 @@ export const SKY_SETTINGS = [
   { key: 'latitude', min: -89, max: 89, step: 0.5, label: 'Latitude (° N)' },
   { key: 'longitude', min: -180, max: 180, step: 0.5, label: 'Longitude (° E)' },
   { key: 'utcOffset', min: -12, max: 14, step: 0.5, label: 'Time zone (UTC ± h)' },
+  { key: 'kp', min: 0, max: 9, step: 0.5, label: 'Solar activity (Kp 0–9: the aurora)' },
 ];
 
 /**

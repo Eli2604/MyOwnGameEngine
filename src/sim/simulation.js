@@ -196,16 +196,19 @@ export class Simulation {
   /**
    * The sun and the moon now, by the sky's clock of the weather (sim/sky.js): sunDir (unit,
    * towards the sun, y up; also `sun`), its elevation and azimuth (°), moonDir, the moon's
-   * illumination, night 0..1. (What solar panels and the like follow.) Cached per moment.
+   * illumination (its light left: dimmed in the Earth's shadow), night 0..1 (by the sky's darkness:
+   * a total eclipse of the sun is a deep twilight), sunLight (the share of the sun's light an
+   * eclipse leaves), aurora 0..1. (What solar panels and the like follow; the agents' night sight.)
+   * Cached per moment.
    */
   get sky() {
     const W = this.weather;
     if (!W || !Number.isFinite(W.time)) return null;
-    const key = `${W.day}|${W.season}|${W.year}|${W.time}|${W.latitude}|${W.longitude}|${W.utcOffset}`;
+    const key = `${W.day}|${W.season}|${W.year}|${W.time}|${W.latitude}|${W.longitude}|${W.utcOffset}|${W.kp}`;
     if (this._skyKey !== key) {
       const S = skyState(W);
       this._skyKey = key;
-      this._sky = { sunDir: S.sun.dir, sun: S.sun.dir, elevation: S.sun.elevation, azimuth: S.sun.azimuth, moonDir: S.moon.dir, moonIllumination: S.moon.illumination, night: S.night, outdoors: W.sky !== false };
+      this._sky = { sunDir: S.sun.dir, sun: S.sun.dir, elevation: S.sun.elevation, azimuth: S.sun.azimuth, moonDir: S.moon.dir, moonIllumination: S.moon.light ?? S.moon.illumination, night: S.night, sunLight: S.sunLight ?? 1, aurora: S.aurora?.strength ?? 0, outdoors: W.sky !== false };
     }
     return this._sky;
   }

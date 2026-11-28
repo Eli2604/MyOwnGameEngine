@@ -1,13 +1,17 @@
 import * as THREE from 'three';
 import { SKY_CLOUDS_GLSL, CLOUD_UNIFORMS, CLOUD_SKY_UNIFORMS } from './clouds.js';
 import { cloudDensity } from '../sim/clouds.js';
+import { NightSky } from './nightSky.js';
+import { horizontal as horizontalOf, direction as directionOf } from '../sim/sky.js';
 
 /**
  * The sky over an outdoor scene by the time of day (sim/sky.js): a dome shaded from the
  * horizon to the zenith (day blue; the golden hour; the sunset's orange and red round the sun;
  * the civil and nautical twilight; the dark blue night), the sun's disc and glow, the stars
  * coming out as it darkens, and the moon: a disc lit on the side the sun is (its phase, from
- * where the two really stand).
+ * where the two really stand), orange and larger low down, greyed and turned copper-red in the
+ * Earth's shadow. The night sky's stars, planets, meteors and aurora: render/nightSky.js; the Milky
+ * Way and an eclipsed sun (the moon's disc over it, the corona, the sunset all round) in the dome.
  */
 
 // the sky by the sun's elevation (°): [elevation, zenith, horizon, glow round the sun, glow strength]
@@ -63,8 +67,44 @@ uniform vec3 uSunCol;
 uniform float uSunDisc;
 uniform float uFlash;
 uniform vec4 uUnder;
+uniform mat3 uGal;      // the scene → galactic coordinates (sim/nightSky.js galacticMatrix)
+uniform float uMilky;   // the Milky Way's strength (0: not seen)
+uniform int uMilkyOct;  // its noise's octaves (the tier's)
+uniform float uSunR;    // the drawn sun's radius (rad)
+uniform vec4 uEcl;      // an eclipse: the sun's and the moon's real radii (rad), the corona 0..1, the horizon's glow 0..1
+uniform vec3 uEclMoon;  // the moon's direction then
 varying vec3 vDir;
 ${SKY_CLOUDS_GLSL}
+float mwHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float mwNoise(vec3 x) {
+  vec3 i = floor(x), f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(mwHash(i), mwHash(i + vec3(1, 0, 0)), f.x), mix(mwHash(i + vec3(0, 1, 0)), mwHash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(mwHash(i + vec3(0, 0, 1)), mwHash(i + vec3(1, 0, 1)), f.x), mix(mwHash(i + vec3(0, 1, 1)), mwHash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
+}
+// the Milky Way along d: a band along the galactic equator, wider and brighter toward the middle
+// (Sagittarius, its bulge) and in Cygnus, mottled with star clouds, cut by the dust lanes (the
+// Great Rift from Cygnus to Sagittarius, north of the plane). (Procedural: the galactic frame from
+// the date and the place, the look from the band's known shape.)
+vec3 milkyWay(vec3 d) {
+  vec3 g = uGal * d;
+  float b = asin(clamp(g.z, -1.0, 1.0));
+  float l = atan(g.y, g.x);
+  float cl = cos(l);
+  float w = 0.09 + 0.05 * (0.5 + 0.5 * cl);
+  float band = exp(-b * b / (w * w));
+  float bulge = exp(-l * l / 0.12 - b * b / 0.026);
+  float bright = 0.45 + 0.55 * (0.5 + 0.5 * cl) + 0.3 * exp(-pow((l - 1.35) / 0.35, 2.0));
+  float n = 0.5, dust = 0.5;
+  if (uMilkyOct > 0) n = mwNoise(g * 17.0);
+  if (uMilkyOct > 1) n = n * 0.55 + 0.45 * mwNoise(g * 43.0);
+  if (uMilkyOct > 0) dust = mwNoise(g * 26.0 + 3.1);
+  if (uMilkyOct > 2) dust = dust * 0.65 + 0.35 * mwNoise(g * 70.0);
+  float m = band * bright * (0.45 + 0.8 * n) + bulge * (0.7 + 0.5 * n);
+  float rift = exp(-pow((b - 0.03 - 0.02 * sin(l * 3.0)) / 0.025, 2.0)) * smoothstep(1.3, 0.5, abs(l - 0.35));
+  m *= 1.0 - 0.8 * rift * smoothstep(0.25, 0.65, dust) - 0.35 * band * smoothstep(0.55, 0.85, dust);
+  return mix(vec3(0.62, 0.68, 0.85), vec3(0.95, 0.82, 0.62), bulge) * max(m, 0.0);
+}
 void main() {
   vec3 d = normalize(vDir);
   float h = d.y;
@@ -79,8 +119,36 @@ void main() {
   float band = pow(side, 2.5) * exp(-abs(h) * 7.0);
   col = mix(col, uGlow, clamp(uGlowK * (0.75 * band + 0.6 * pow(c, 6.0)), 0.0, 0.9));
   col += uGlow * uGlowK * pow(c, 90.0) * 0.6;
-  // the sun's disc
-  col += uSunCol * uSunDisc * smoothstep(0.99955, 0.99975, c) * 4.0;
+  // the Milky Way, faint, over the dark of the night (behind the clouds and the haze)
+  if (uMilky > 0.0) col += milkyWay(d) * uMilky * 0.016 * smoothstep(0.0, 0.25, h);
+  // the sun's disc (its limb darker); in an eclipse the moon's disc over it, drawn as much larger as
+  // the sun is (their real sizes and the distance between them in the sun's radii), the corona
+  vec3 sr = normalize(cross(uSunDir, abs(uSunDir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+  vec3 su = cross(sr, uSunDir);
+  vec2 q = vec2(dot(d, sr), dot(d, su)) / uSunR;
+  float r = length(q);
+  float cover = 0.0;
+  if (uEcl.y > 0.0 && c > 0.9) {
+    vec2 qm = vec2(dot(uEclMoon, sr), dot(uEclMoon, su)) / uEcl.x;
+    float km = uEcl.y / uEcl.x;
+    cover = smoothstep(km + 0.025, km - 0.025, length(q - qm));
+  }
+  float disc = c > 0.9 ? smoothstep(1.03, 0.97, r) : 0.0;
+  col += uSunCol * uSunDisc * disc * (0.55 + 0.45 * sqrt(max(0.0, 1.0 - r * r))) * (1.0 - cover) * 4.0;
+  if (uEcl.z > 0.0 && c > 0.9) {
+    float a = atan(q.y, q.x);
+    float str = 0.5 + 0.5 * (0.5 + 0.5 * sin(a * 2.0 + 1.3)) * (0.55 + 0.45 * sin(a * 9.0 + 0.7)) * (0.7 + 0.3 * sin(a * 23.0));
+    float ro = max(r, 1.0);
+    float cor = (2.2 * pow(ro, -7.0) + 0.6 * pow(ro, -2.6) * str) * smoothstep(0.97, 1.03, r);
+    vec3 corona = vec3(0.92, 0.95, 1.0) * cor;
+    // (prominences: pink at the limb here and there)
+    corona += vec3(1.0, 0.22, 0.35) * smoothstep(1.09, 1.0, r) * smoothstep(0.97, 1.0, r) * pow(max(0.0, sin(a * 7.0 + 2.0) * sin(a * 13.0 + 0.5)), 3.0) * 3.0;
+    col += corona * uEcl.z * (1.0 - cover);
+    // the moon's black disc against it
+    col = mix(col, col * 0.03, cover * uEcl.z);
+  }
+  // in totality a sunset all round the horizon (the sky beyond the shadow, lit)
+  if (uEcl.w > 0.0) col += vec3(1.0, 0.52, 0.22) * uEcl.w * 0.09 * exp(-max(h, 0.0) * 8.0) * smoothstep(-0.06, 0.01, h);
   // the clouds it looks through (render/clouds.js)
   col = skyClouds(col, d);
   // (lightning: the sky a little lit, capped: render/lightningFlash.js)
@@ -89,42 +157,6 @@ void main() {
   // level of the eye, brighter up towards the surface and fading to the dark of the deep below
   if (uUnder.a > 0.0) col = mix(col, uUnder.rgb * mix(0.22, 1.3, smoothstep(-0.75, 0.4, h)), uUnder.a);
   gl_FragColor = vec4(col, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}`;
-
-// the stars: points on the dome, each behind what lies between it and the eye: the clouds (the same
-// layer the dome looks up through, a star's light let through as much as the cloud lets the sky's)
-// and the haze and fog (the longer the path through it, the nearer the horizon)
-const starVert = /* glsl */ `
-attribute float aMag;
-uniform float uStarSize;
-varying vec3 vDir;
-varying float vMag;
-void main() {
-  vDir = position;
-  vMag = aMag;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  gl_PointSize = uStarSize * (0.7 + 0.9 * aMag);
-}`;
-const starFrag = /* glsl */ `
-uniform vec3 uStarColor;
-uniform float uStarOpacity;
-uniform float uStarFog;
-varying vec3 vDir;
-varying float vMag;
-${SKY_CLOUDS_GLSL}
-void main() {
-  float r = length(gl_PointCoord - 0.5);
-  float a = smoothstep(0.5, 0.15, r);
-  vec3 d = normalize(vDir);
-  // (what the clouds let through: the sky behind them, white against black)
-  float through = 1.0;
-  if (uCloudCover > 0.0) through = clamp(dot(skyClouds(vec3(1.0), d) - skyClouds(vec3(0.0), d), vec3(0.3333)), 0.0, 1.0);
-  float fogT = exp(-pow(uStarFog / max(d.y, 0.05), 2.0));
-  float o = uStarOpacity * a * through * fogT * smoothstep(-0.02, 0.06, d.y);
-  if (o < 0.004) discard;
-  gl_FragColor = vec4(uStarColor * (0.55 + 0.6 * vMag), o);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -139,20 +171,54 @@ const moonFrag = /* glsl */ `
 uniform vec3 uLight; // the sun's direction in the disc's frame (x right, y up, z towards the eye)
 uniform float uAlpha;
 uniform vec3 uTint;
+uniform vec4 uShadow; // the Earth's shadow on the disc: its middle (x, y), its umbra's and penumbra's radii (z, w), in the disc's radii (z 0: none)
 varying vec2 vUv;
 void main() {
   float r2 = dot(vUv, vUv);
   if (r2 > 1.0) discard;
   vec3 n = vec3(vUv, sqrt(1.0 - r2));
   float lit = smoothstep(-0.04, 0.08, dot(n, uLight));
+  // in the Earth's shadow: greyed in the penumbra, the umbra a dim copper red (the sunsets round
+  // the Earth's rim), darker toward its middle, a bluish rim at its edge (the ozone's)
+  vec3 ecl = vec3(1.0);
+  if (uShadow.z > 0.0) {
+    float ds = length(vUv - uShadow.xy);
+    float pen = smoothstep(uShadow.z, uShadow.w, ds);
+    ecl = vec3(0.18 + 0.82 * pow(pen, 0.9));
+    if (ds < uShadow.z) {
+      float deep = ds / uShadow.z;
+      ecl = mix(vec3(0.24, 0.045, 0.02), vec3(0.55, 0.16, 0.06), deep * deep) * 0.5 + vec3(0.04, 0.08, 0.12) * exp(-pow((ds - uShadow.z) / (0.12 * uShadow.z), 2.0));
+    }
+  }
   // its seas: a few darker patches
   float mare = 0.82 + 0.18 * smoothstep(0.35, 0.0, length(vUv - vec2(-0.25, 0.2))) * -1.0 + 0.1 * smoothstep(0.3, 0.0, length(vUv - vec2(0.3, -0.25))) * -1.0;
-  vec3 col = uTint * mare * (0.06 + 0.94 * lit); // (the dark side: a trace of earthshine)
+  vec3 col = uTint * mare * (0.06 + 0.94 * lit) * ecl; // (the dark side: a trace of earthshine)
   float edge = smoothstep(1.0, 0.92, r2);
   gl_FragColor = vec4(col, uAlpha * edge * max(lit, 0.18));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+
+/**
+ * The moon's colour and size by its height (° above the horizon): its light through the air (the
+ * air mass, Kasten & Young; the extinction per air mass k = 0.09, 0.15, 0.32 magnitudes in red,
+ * green, blue, more in haze: haze 0..1), white high up, yellow, then orange and red at the horizon,
+ * the eye keeping some of its brightness; and the moon illusion (larger near the horizon, ×1.3) and
+ * the refraction's flattening there. Returns { color (THREE.Color, its brightest channel ≤ 1), scale, squash }.
+ */
+export function moonTint(el, haze = 0, out = { color: new THREE.Color(), scale: 1, squash: 1 }) {
+  const h = Math.max(-1, el);
+  const X = Math.min(40, 1 / (Math.max(0, Math.sin((h * Math.PI) / 180)) + 0.50572 * (Math.max(0, h) + 6.07995) ** -1.6364));
+  const k = 1 + 2 * Math.max(0, Math.min(1, haze));
+  const t = [0.09, 0.15, 0.32].map((e) => 10 ** (-0.4 * e * k * (X - 1)));
+  const m = Math.max(...t);
+  const keep = m ** 0.6; // (the eye adapts: the low moon darker, not as dark as the air makes it)
+  out.color.setRGB(((0.96 * t[0]) / m) * keep, ((0.95 * t[1]) / m) * keep, ((0.9 * t[2]) / m) * keep);
+  const low = 1 - Math.max(0, Math.min(1, h / 25));
+  out.scale = 1 + 0.3 * low * low;
+  out.squash = 1 - 0.14 * (1 - Math.max(0, Math.min(1, (h + 1) / 7)));
+  return out;
+}
 
 /** The stars' strength (0..1) by the sun's elevation (°) and the weather's grey (rain, a storm's dark). */
 export function starOpacity(el, grey = 0) {
@@ -205,6 +271,12 @@ export class SkyRenderer {
       uSunDisc: { value: 1 },
       uFlash: { value: 0 },
       uUnder: { value: new THREE.Vector4(0, 0, 0, 0) }, // the water's colour, and 1 under the sea (setUnderwater)
+      uGal: { value: new THREE.Matrix3() },
+      uMilky: { value: 0 },
+      uMilkyOct: { value: 2 },
+      uSunR: { value: (1.5 * Math.PI) / 180 },
+      uEcl: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uEclMoon: { value: new THREE.Vector3(0, -1, 0) },
       ...CLOUD_UNIFORMS,
       ...CLOUD_SKY_UNIFORMS,
     };
@@ -232,31 +304,13 @@ export class SkyRenderer {
     dome.frustumCulled = false;
     this.dome = dome;
     this.group.add(dome);
-    // the stars (fixed: they do not wheel with the hours)
-    const n = 1800;
-    const pos = new Float32Array(n * 3);
-    let s = 12345;
-    const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-    for (let k = 0; k < n; k++) {
-      const u = rnd() * 1.1 - 0.1;
-      const a = rnd() * Math.PI * 2;
-      const r = Math.sqrt(1 - u * u);
-      pos.set([Math.cos(a) * r * 0.97, u * 0.97, Math.sin(a) * r * 0.97], k * 3);
-    }
-    const mag = new Float32Array(n);
-    for (let k = 0; k < n; k++) mag[k] = rnd() ** 3; // (most faint, a few bright)
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    g.setAttribute('aMag', new THREE.BufferAttribute(mag, 1));
-    this.starU = { uStarColor: { value: new THREE.Color(0xdfe6ff) }, uStarOpacity: { value: 0 }, uStarFog: { value: 0 }, uStarSize: { value: 1.6 } };
-    this.stars = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: { ...this.uniforms, ...this.starU }, vertexShader: starVert, fragmentShader: starFrag, transparent: true, depthWrite: false, fog: false }));
-    // (the clouds' picture's size for this draw, as for the dome's)
-    this.stars.onBeforeRender = this.cloudHook;
-    this.stars.renderOrder = -2;
-    this.stars.frustumCulled = false;
-    this.group.add(this.stars);
+    // the night sky: the catalogue's stars and the planets (one points draw), the meteors, the
+    // aurora (render/nightSky.js), behind the clouds as the dome is
+    this.night = new NightSky(this.group, this.uniforms, this.cloudHook);
+    this.stars = this.night.stars;
+    this.starU = this.night.starU;
     // the moon (drawn ~4× its size: a real one would be a speck)
-    this.moonU = { uLight: { value: new THREE.Vector3(0, 0, 1) }, uAlpha: { value: 1 }, uTint: { value: new THREE.Color(0xf4f1e6) } };
+    this.moonU = { uLight: { value: new THREE.Vector3(0, 0, 1) }, uAlpha: { value: 1 }, uTint: { value: new THREE.Color(0xf4f1e6) }, uShadow: { value: new THREE.Vector4(0, 0, 0, 0) } };
     this.moon = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: this.moonU, vertexShader: moonVert, fragmentShader: moonFrag, transparent: true, depthWrite: false, fog: false }));
     this.moon.renderOrder = -1;
     this.moon.frustumCulled = false;
@@ -264,15 +318,27 @@ export class SkyRenderer {
     this.sunDir = new THREE.Vector3(0, 1, 0);
     this.moonDir = new THREE.Vector3(0, -1, 0);
     this.cols = skyColors(45);
+    this.moonLook = moonTint(45);
+    this.lunar = null;
+  }
+
+  /** The quality's preset (render/quality.js): the night sky's share (render/nightSky.js SKY_TIERS). */
+  configure(P) {
+    this.night.configure(P);
+    this.uniforms.uMilkyOct.value = this.night.tier.milky;
   }
 
   /**
    * The sky for the state of the moment (sim/sky.js skyState) and the weather's grey (0 clear
    * .. 1 overcast). Returns its horizon colour (the fog, the background, the water's mirror).
+   * opts: { city (a town's glow 0..1), W (the weather's settings: the meteors' clock), haze }.
+   * In a solar eclipse the sky's colours are those of the sun at state.skyEl (deep twilight in
+   * totality), the sun's disc covered by the moon's, the corona and the horizon's glow drawn.
    */
-  set(state, grey = 0, horizon = new THREE.Color()) {
+  set(state, grey = 0, horizon = new THREE.Color(), opts = {}) {
     const el = state.sun.elevation;
-    skyColors(el, this.cols);
+    const skyEl = state.skyEl ?? el;
+    skyColors(skyEl, this.cols);
     const U = this.uniforms;
     this.sunDir.fromArray(state.sun.dir);
     this.moonDir.fromArray(state.moon.dir);
@@ -286,16 +352,32 @@ export class SkyRenderer {
     U.uGlow.value.copy(this.cols.glow);
     U.uGlowK.value = this.cols.glowK * (1 - 0.85 * grey);
     U.uSunDisc.value = el > -1 ? 1 - grey : 0;
-    // (the stars: each hidden by the cloud in front of it, and by the haze and the fog: starFog)
+    // (the stars, the planets, the meteors, the aurora: render/nightSky.js; each hidden by the cloud
+    // in front of it and by the haze and the fog: starFog)
     const cover = CLOUD_UNIFORMS.uCloudCover.value;
-    this.starU.uStarOpacity.value = starOpacity(el, grey);
-    this.stars.visible = this.starU.uStarOpacity.value > 0.01;
-    // the moon: above the horizon, fainter by day, hidden by cloud
+    const lm = this.night.set(state, { grey, cover, city: opts.city ?? 0, W: opts.W ?? null });
+    this.starU.uStarOpacity.value = 0.95 * (1 - 0.6 * Math.max(0, Math.min(1, grey)));
+    // the Milky Way: under a dark sky only (no moon, no town, no twilight)
+    U.uMilky.value = Math.max(0, Math.min(1, (lm - 4.6) / 1.4)) * (1 - grey);
+    U.uGal.value.set(...this.night.galactic);
+    // a solar eclipse: the moon's disc over the sun's, the corona near and in totality, the horizon's glow
+    const sol = state.eclipse?.solar;
+    if (sol) {
+      const corona = sol.total ? 1 : Math.max(0, Math.min(1, (sol.obscuration - 0.993) / 0.007)) ** 2 * 0.4;
+      const glow = sol.total ? 1 : Math.max(0, Math.min(1, (sol.obscuration - 0.96) / 0.04)) * 0.35;
+      U.uEcl.value.set((sol.rs * Math.PI) / 180, (sol.rm * Math.PI) / 180, corona * (1 - grey), glow * (1 - 0.7 * grey));
+      U.uEclMoon.value.fromArray(state.moon.dir);
+    } else U.uEcl.value.set(0, 0, 0, 0);
+    this.solar = !!sol;
+    // the moon: above the horizon, fainter by day, hidden by cloud; orange and larger low down (moonTint);
+    // greyed and red in the Earth's shadow (its disc's shading: update); in a solar eclipse the dome draws it
     const m = state.moon;
-    const night = Math.max(0, Math.min(1, (2 - el) / 10));
-    this.moon.visible = m.elevation > -1;
+    const night = Math.max(0, Math.min(1, (2 - skyEl) / 10));
+    this.moon.visible = m.elevation > -1 && !sol;
     this.moonU.uAlpha.value = (0.35 + 0.65 * night) * (1 - 0.9 * grey) * (1 - 0.6 * cover);
-    this.moonU.uTint.value.set(0xf4f1e6).multiplyScalar(0.55 + 0.45 * night);
+    moonTint(m.elevation, Math.min(1, grey + (opts.haze ?? 0)), this.moonLook);
+    this.moonU.uTint.value.copy(this.moonLook.color).multiplyScalar(0.55 + 0.45 * night);
+    this.lunar = state.eclipse?.lunar ? { ...state.eclipse.lunar, lat: state.lat, lst: state.lst } : null;
     return horizon.copy(U.uHorizon.value);
   }
 
@@ -304,7 +386,7 @@ export class SkyRenderer {
    * (per m) over a layer ~150 m deep, and the weather's fog (0..1), which hides them.
    */
   starFog(density = 0, fog = 0) {
-    this.starU.uStarFog.value = starFogOf(density, fog);
+    this.night.setFog(starFogOf(density, fog));
   }
 
   /** Under the sea (a THREE.Color: the water's) or not (null): the dome turns to the water, no moon or stars. */
@@ -313,20 +395,29 @@ export class SkyRenderer {
     if (col) U.set(col.r, col.g, col.b, 1);
     else U.w = 0;
     this.stars.visible = !col;
+    this.night.under = !!col;
     if (this.moon) this.moon.userData.underHidden = !!col;
   }
 
-  /** Each frame: round the camera, just inside its far plane; the moon faces it, lit from the sun. */
-  update(camera) {
+  /**
+   * Each frame: round the camera, just inside its far plane; the moon faces it, lit from the sun;
+   * the stars twinkle, the meteors fly, the aurora ripples (time: the view's seconds, dt the frame's).
+   */
+  update(camera, time = 0, dt = 0) {
     if (!this.group.visible) return;
     if (this.moon?.userData.underHidden) this.moon.visible = false;
     const R = camera.far * 0.85;
     this.group.position.copy(camera.position);
     this.dome.scale.setScalar(R);
     this.stars.scale.setScalar(R);
+    this.night.meteorMesh.scale.setScalar(R);
+    this.night.auroraGroup.scale.setScalar(R * 0.97);
+    if (this.night.under) this.night.meteorMesh.visible = this.night.auroraGroup.visible = false;
+    else this.night.update(time, dt);
     const md = this.moonDir;
     this.moon.position.copy(md).multiplyScalar(R * 0.9);
-    this.moon.scale.setScalar(R * 0.9 * Math.tan((2.2 * Math.PI) / 180));
+    const ms = R * 0.9 * Math.tan((2.2 * Math.PI) / 180) * this.moonLook.scale;
+    this.moon.scale.set(ms, ms * this.moonLook.squash, ms);
     // facing the eye (the dome's centre), upright
     this.moon.quaternion.setFromRotationMatrix((this._m ??= new THREE.Matrix4()).lookAt((this._o ??= new THREE.Vector3()), this.moon.position, (this._y ??= new THREE.Vector3(0, 1, 0))));
     // the sun's direction in the disc's frame: its right, its up, towards the eye
@@ -337,5 +428,18 @@ export class SkyRenderer {
     // (seen from the moon the sun lies along sunDir − a little of the moon's own direction: far off, the same)
     const L = (this._l ??= new THREE.Vector3()).copy(this.sunDir).sub((this._t ??= new THREE.Vector3()).copy(md).multiplyScalar(0.0026)).normalize();
     this.moonU.uLight.value.set(L.dot(right), L.dot(up), L.dot(eye));
+    // the Earth's shadow on it (sim/sky.js lunarEclipse: geocentric), in the disc's radii
+    const E = this.lunar;
+    if (E) {
+      const toDir = (ra, dec, v) => {
+        const p = horizontalOf(ra, dec, E.lat, E.lst);
+        return v.fromArray(directionOf(p.azimuth, p.elevation));
+      };
+      const sd = toDir(E.shadow.ra, E.shadow.dec, (this._sh ??= new THREE.Vector3()));
+      const mg = toDir(E.moon.ra, E.moon.dec, (this._mg ??= new THREE.Vector3()));
+      sd.sub(mg);
+      const rm = (E.rm * Math.PI) / 180;
+      this.moonU.uShadow.value.set(sd.dot(right) / rm, sd.dot(up) / rm, E.ru / E.rm, E.rp / E.rm);
+    } else this.moonU.uShadow.value.set(0, 0, 0, 0);
   }
 }

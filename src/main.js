@@ -1710,7 +1710,8 @@ if (asked && !SCENARIOS[asked.scenario].page) state.scenario = asked.scenario;
   // ...&dryGale=1: a dry, sunny gale off the sea (from the south): the beach's dry sand blows (sim/sand.js)
   if (qs.get('dryGale')) startWeather(DRY_GALE);
   // ...&time=21:30&day=172 (or &date=2026-06-21)&clock=running&timeSpeed=60&lat=51.5: the sky's
-  // clock (sim/sky.js): the time of day, the date, fixed or running and how fast, the latitude
+  // clock (sim/sky.js): the time of day, the date, fixed or running and how fast, the latitude;
+  // &kp=6: the sun's activity (the aurora: sim/aurora.js)
   {
     const o = {};
     const tm = /^(\d{1,2})(?::(\d{2}))?$/.exec(qs.get('time') ?? '');
@@ -1721,7 +1722,7 @@ if (asked && !SCENARIOS[asked.scenario].page) state.scenario = asked.scenario;
     if (Number(qs.get('year')) > 0) o.year = Math.round(Number(qs.get('year')));
     if (['fixed', 'running'].includes(qs.get('clock'))) o.clock = qs.get('clock');
     if (Number(qs.get('timeSpeed')) > 0) o.timeSpeed = Number(qs.get('timeSpeed'));
-    for (const [k, key] of [['lat', 'latitude'], ['lon', 'longitude'], ['tz', 'utcOffset']]) if (qs.get(k) !== null && Number.isFinite(Number(qs.get(k)))) o[key] = Number(qs.get(k));
+    for (const [k, key] of [['lat', 'latitude'], ['lon', 'longitude'], ['tz', 'utcOffset'], ['kp', 'kp']]) if (qs.get(k) !== null && Number.isFinite(Number(qs.get(k)))) o[key] = Number(qs.get(k));
     if (Object.keys(o).length) startWeather(o);
   }
   load(sc);

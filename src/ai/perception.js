@@ -192,12 +192,16 @@ export function headOf(a, now) {
  * high, underground, what of the sky's light gets indoors, what of a light on the other side of a
  * wall gets through (windows, doors).
  */
-export const LIGHT = { stars: 0.01, moon: 0.08, underground: 0.004, indoors: 0.35, through: 0.12 };
+export const LIGHT = { stars: 0.01, moon: 0.08, aurora: 0.03, underground: 0.004, indoors: 0.35, through: 0.12 };
 /**
  * The sky's light (0..1) from the sky's state (Simulation.sky: night 0..1, moonDir, moonIllumination,
  * outdoors) and the cloud cover (0..1): the day through the clouds (overcast ~0.6 of it), falling
  * off in the twilight; by night the moon (when up, by its phase) and the stars, both under the
  * clouds. A full moon in a clear sky ~0.09, moonless ~0.01, overcast and moonless ~0.003.
+ * The sky's state carries its eclipses and the aurora (sim/sky.js skyState): night follows the
+ * sky's darkness (a total eclipse of the sun is a deep twilight), moonIllumination the moon's light
+ * left (in the Earth's shadow ~1/1000), aurora 0..1 adds up to LIGHT.aurora (a strong one: about a
+ * quarter moon's), under the clouds.
  */
 export function skyLightOf(S, cover = 0) {
   if (!S) return 1;
@@ -207,7 +211,8 @@ export function skyLightOf(S, cover = 0) {
   const up = S.moonDir ? max(0, min(1, S.moonDir[1] * 4)) : 0;
   const moon = LIGHT.moon * (S.moonIllumination ?? 0) * up * (1 - 0.85 * c);
   const stars = LIGHT.stars * (1 - 0.7 * c);
-  return max(0, min(1, day + (moon + stars) * S.night));
+  const aurora = LIGHT.aurora * max(0, min(1, S.aurora ?? 0)) * (1 - 0.85 * c);
+  return max(0, min(1, day + (moon + stars + aurora) * S.night));
 }
 /** Is p indoors: a ceiling over its air cell (world.capped)? */
 export function indoorsOf(w, p) {
